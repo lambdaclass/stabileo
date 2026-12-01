@@ -95,4 +95,26 @@ describe('the building drawn as built', () => {
       expect(ray.intersectObjects(meshes, false), `${spec.typology}: open through the hole`).toHaveLength(0);
     }
   });
+
+  it('a hollow-core floor covers exactly what is drawn: corners inside a plank and a hole off the planks\' joints', () => {
+    const outline = [{ x: 0.05, y: 8 }, { x: 0, y: 2.6 }, { x: 2.1, y: 0 }, { x: 4.3, y: 0 }, { x: 6.4, y: 2.2 }, { x: 6.3, y: 8 }];
+    const hole = [{ x: 2.4, y: 3.1 }, { x: 3.6, y: 3.1 }, { x: 3.6, y: 4.75 }, { x: 2.4, y: 4.75 }];
+    const g = buildBuildingDetail([{ outline, holes: [hole], top: 3, typology: 'hollowCore', thickness: 0.2, direction: 'x' }], [])!;
+    const meshes: THREE.Mesh[] = [];
+    g.traverse((o) => { if ((o as THREE.Mesh).isMesh) { const m = (o as THREE.Mesh).clone(); m.raycast = THREE.Mesh.prototype.raycast; meshes.push(m); } });
+    const near = (p: { x: number; y: number }, poly: ReadonlyArray<{ x: number; y: number }>) => poly.some((a, i) => {
+      const b = poly[(i + 1) % poly.length]!, L2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
+      const t = Math.max(0, Math.min(1, ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / L2));
+      return Math.hypot(p.x - a.x - t * (b.x - a.x), p.y - a.y - t * (b.y - a.y)) < 0.02;
+    });
+    const wrong: string[] = [];
+    for (let x = -0.3; x <= 6.7; x += 0.1) for (let y = -0.3; y <= 8.3; y += 0.1) {
+      const p = { x, y };
+      if (near(p, outline) || near(p, hole) || Math.abs(y / 1.2 - Math.round(y / 1.2)) * 1.2 < 0.02) continue;
+      const solid = inside(p, outline) && !inside(p, hole);
+      const hit = new THREE.Raycaster(new THREE.Vector3(x, y, 10), new THREE.Vector3(0, 0, -1)).intersectObjects(meshes, false).length > 0;
+      if (hit !== solid) wrong.push(`${x.toFixed(1)},${y.toFixed(1)}:${solid ? 'missing' : 'extra'}`);
+    }
+    expect(wrong, 'planks where drawn, and only there').toEqual([]);
+  });
 });

@@ -134,5 +134,6 @@ wall's mesh node for node even where the wall stops short of the slab's corner, 
 the slab no longer forces a mesh that splits the wall's joint.
 
 In the solid and sections views a hollow-core floor's planks, cores included, are cut along an
-oblique side and around a hole as drawn, and holes are left out of joist, waffle and composite
+oblique side and around a hole as drawn, also where a corner of the outline or a hole's edge falls
+inside a plank, and holes are left out of joist, waffle and composite
 slabs too. The fixed support in 3D is a block whose four sides carry its hatching.

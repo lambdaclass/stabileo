@@ -6,6 +6,7 @@
  * is only what is seen, and it is not pickable.
  */
 import * as THREE from 'three';
+import polygonClipping, { type Polygon, type Ring } from 'polygon-clipping';
 import type { P2 } from '../model/building/draw-on-plan';
 import { ink3 } from '../theme/ink';
 
@@ -108,33 +109,82 @@ function slabOf(s: Soup, outline: readonly P2[], z0: number, z1: number, holes: 
   s.add(new THREE.ExtrudeGeometry(shape, { depth: z1 - z0, bevelEnabled: false }), new THREE.Matrix4().makeTranslation(0, 0, z0));
 }
 
+type V2 = THREE.Vector2;
+
 /**
- * A plank's section `shape` (across from the line at `c`, and up from `z0`) run along `along` from
- * the edge `ep` to the edge `eq`: each point of the section ends on the edge's line, so an oblique
- * side or a hole's edge cuts the plank, its cores too, as drawn.
+ * A plank's section, its outer loop and its cores' loops (across from the line at `c`, and up from
+ * `z0`), run along `along` from the edge `ep` to the edge `eq`: each point of the section ends on the
+ * edge's line, so an oblique side or a hole's edge cuts the plank, its cores too, as drawn. A wall
+ * whose points all lie across at an offset `inner` says is left out: the next piece of the plank goes on from it.
  */
-function plankBetween(s: Soup, shape: THREE.Shape, along: 'x' | 'y', c: number, ep: Edge, eq: Edge, z0: number) {
+function plankBetween(s: Soup, outer: V2[], holes: V2[][], along: 'x' | 'y', c: number, ep: Edge, eq: Edge, z0: number, inner: (off: number) => boolean) {
   const onLine = (e: Edge, off: number): number | null => {
     const [ac, bc, aa, ba] = along === 'x' ? [e.a.y, e.b.y, e.a.x, e.b.x] : [e.a.x, e.b.x, e.a.y, e.b.y];
     if (Math.abs(bc - ac) < 1e-9) return null;
     return aa + ((off - ac) / (bc - ac)) * (ba - aa);
   };
-  const { shape: outer, holes } = shape.extractPoints(10);
-  // Triangulated first: it drops each loop's repeated last point in place, which the walls must not have either.
   const tris = THREE.ShapeUtils.triangulateShape(outer, holes);
-  const P = (e: Edge, v: THREE.Vector2): THREE.Vector3 | null => {
+  const P = (e: Edge, v: V2): THREE.Vector3 | null => {
     const t = onLine(e, c + v.x);
     if (t === null) return null;
     return along === 'x' ? new THREE.Vector3(t, c + v.x, z0 + v.y) : new THREE.Vector3(c + v.x, t, z0 + v.y);
   };
-  const ends = [ep, eq].map((e) => [outer, ...holes].map((loop) => loop.map((v) => P(e, v))));
-  if (ends.some((loops) => loops.some((loop) => loop.some((v) => v === null)))) return;
+  const loops = [outer, ...holes];
+  const ends = [ep, eq].map((e) => loops.map((loop) => loop.map((v) => P(e, v))));
+  if (ends.some((ls) => ls.some((loop) => loop.some((v) => v === null)))) return;
   const [A, B] = ends as THREE.Vector3[][][];
-  // The two caps, the section laid on each end's line.
-  const flat = [...A[0]!, ...A.slice(1).flat()], flatB = [...B[0]!, ...B.slice(1).flat()];
+  const flat = A.flat(), flatB = B.flat();
   for (const [i, j, k] of tris) { s.tri(flat[i]!, flat[j]!, flat[k]!); s.tri(flatB[i]!, flatB[k]!, flatB[j]!); }
-  // The sides and the cores' walls, from end to end.
-  A.forEach((loop, l) => { for (let i = 0; i < loop.length; i++) { const j = (i + 1) % loop.length; s.quad(loop[i]!, loop[j]!, B[l]![j]!, B[l]![i]!); } });
+  loops.forEach((loop, l) => {
+    for (let i = 0; i < loop.length; i++) {
+      const j = (i + 1) % loop.length;
+      if (Math.abs(loop[i]!.x - loop[j]!.x) < 1e-7 && inner(c + loop[i]!.x)) continue;
+      s.quad(A[l]![i]!, A[l]![j]!, B[l]![j]!, B[l]![i]!);
+    }
+  });
+}
+
+const ring = (pts: readonly P2[]): Ring => pts.map((p) => [p.x, p.y] as [number, number]);
+const open = (r: Ring): Array<[number, number]> => {
+  const out = r.map(([x, y]) => [x, y] as [number, number]);
+  const a = out[0], b = out[out.length - 1];
+  if (out.length > 1 && a && b && a[0] === b[0] && a[1] === b[1]) out.pop();
+  return out;
+};
+
+/**
+ * A hollow-core plank of section `section` (a polygon in across, up, its cores as holes, centred on
+ * 0), laid between `s0` and `s1` across the span `along`, over the part of the slab `region` that
+ * strip holds. The strip is cut where the region's boundary turns, so between two cuts every piece of
+ * the plank runs from one straight edge to another, and its ends follow the outline, the holes and
+ * their corners exactly.
+ */
+function plankOver(s: Soup, region: Polygon[], section: Polygon, along: 'x' | 'y', s0: number, s1: number, z0: number) {
+  const strip: Polygon = along === 'x'
+    ? [[[-1e6, s0], [1e6, s0], [1e6, s1], [-1e6, s1], [-1e6, s0]]]
+    : [[[s0, -1e6], [s1, -1e6], [s1, 1e6], [s0, 1e6], [s0, -1e6]]];
+  const pieces = polygonClipping.intersection(region, strip);
+  for (const piece of pieces) {
+    const loops = piece.map((r) => open(r).map(([x, y]) => ({ x, y })));
+    const cuts = [...new Set(loops.flat().map((p) => (along === 'x' ? p.y : p.x)))].sort((a, b) => a - b);
+    // A wall of a piece lies inside the plank unless an edge of the plank runs along it there.
+    const edgeAt = (off: number) => loops.some((l) => l.some((p, i) => { const q = l[(i + 1) % l.length]!; const [pa, qa] = along === 'x' ? [p.y, q.y] : [p.x, q.x]; return Math.abs(pa - off) < 1e-7 && Math.abs(qa - off) < 1e-7; }));
+    const inner = (off: number) => off > cuts[0]! + 1e-7 && off < cuts[cuts.length - 1]! - 1e-7 && !edgeAt(off);
+    for (let k = 0; k + 1 < cuts.length; k++) {
+      const lo = cuts[k]!, hi = cuts[k + 1]!;
+      if (hi - lo < 1e-6) continue;
+      const mid = (lo + hi) / 2;
+      const band: Polygon = [[[lo - mid, -1], [hi - mid, -1], [hi - mid, 1e3], [lo - mid, 1e3], [lo - mid, -1]]];
+      const shifted: Polygon = section.map((r) => r.map(([u, v]) => [u + (s0 + s1) / 2 - mid, v] as [number, number]));
+      const cut = polygonClipping.intersection(shifted, band);
+      for (const ch of chordsWithEnds(loops, mid, along)) {
+        for (const part of cut) {
+          const [o, ...hs] = part.map((r) => open(r).map(([u, v]) => new THREE.Vector2(u, v)));
+          if (o && o.length >= 3) plankBetween(s, o, hs, along, mid, ch.ep, ch.eq, z0, inner);
+        }
+      }
+    }
+  }
 }
 
 /** A cross-section in (across, up) carried along a chord from `p` to `q`. */
@@ -184,15 +234,13 @@ function slabDetail(spec: SlabDetailSpec, concrete: Soup, lines: number[]) {
     const h = spec.thickness, hc = spec.hollowCore ?? { width: 1.2, cores: 6, diameter: Math.min(0.7 * spec.thickness, 0.15) };
     const d = spec.ribs?.direction ?? spec.direction ?? 'x';
     const [lo, hi] = d === 'x' ? [b.y0, b.y1] : [b.x0, b.x1];
+    const region = polygonClipping.difference([ring(spec.outline)], ...(spec.holes ?? []).map((hole) => [ring(hole)] as Polygon));
     for (let s0 = lo; s0 < hi - 0.05; s0 += hc.width) {
-      const w = Math.min(hc.width, hi - s0) - 0.01, cc = s0 + w / 2 + 0.005;
-      for (const ch of chordsWithEnds([spec.outline, ...(spec.holes ?? [])], cc, d)) {
-        const shape = new THREE.Shape();
-        shape.moveTo(-w / 2, 0); shape.lineTo(w / 2, 0); shape.lineTo(w / 2, h); shape.lineTo(-w / 2, h); shape.closePath();
-        const n = Math.max(1, Math.round(hc.cores * w / hc.width)), pitch = w / n, rr = Math.min(hc.diameter, pitch * 0.8) / 2;
-        for (let k = 0; k < n; k++) { const hole = new THREE.Path(); hole.absarc(-w / 2 + pitch * (k + 0.5), h / 2, rr, 0, Math.PI * 2, true); shape.holes.push(hole); }
-        plankBetween(concrete, shape, d, cc, ch.ep, ch.eq, top - h);
-      }
+      const w = Math.min(hc.width, hi - s0) - 0.01;
+      const n = Math.max(1, Math.round(hc.cores * w / hc.width)), pitch = w / n, rr = Math.min(hc.diameter, pitch * 0.8) / 2;
+      const cores: Ring[] = Array.from({ length: n }, (_, k) => Array.from({ length: 24 }, (_, i) => { const a = (i / 24) * Math.PI * 2; return [-w / 2 + pitch * (k + 0.5) + rr * Math.cos(a), h / 2 + rr * Math.sin(a)] as [number, number]; }));
+      const section: Polygon = [[[-w / 2, 0], [w / 2, 0], [w / 2, h], [-w / 2, h]], ...cores];
+      plankOver(concrete, region, section, d, s0 + 0.005, s0 + 0.005 + w, top - h);
     }
     return;
   }
