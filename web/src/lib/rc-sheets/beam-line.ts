@@ -827,10 +827,17 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
   const spanAdoptedOf = (a: LineAdopted, bars: LineBar[]): BeamAdopted[] => spans.map((s, k) => {
     const at = (xl: number) => sectionCage(a, bars, k, xl);
     const own = s.row.proposed;
+    const named = [s.row.demand.start.x, s.row.demand.span.x, s.row.demand.end.x];
+    const xs = [...new Set(s.row.demand.combos.flatMap((q) => q.stations ?? []).map((p) => p.x))].filter((x) => !named.some((n) => Math.abs(n - x) < 1e-9));
+    const stations = xs.map((x) => {
+      const { bot, top } = stationBars(a, bars, { k, xl: s.x0 + x });
+      return { x, top: top.length ? top : [{ count: 0, dia: 10 }], bottom: bot.length ? bot : [{ count: 0, dia: 10 }] };
+    });
     return {
       bottom: [a.bottom], top: [a.top], stirrups: a.stirrups?.[k] ?? own.stirrups,
       ...(own.torsionLong ? { torsionLong: own.torsionLong } : {}),
       at: { start: at(s.x0 + (s.row.demand.start.x)), span: at(s.x0 + s.row.demand.span.x), end: at(s.x0 + s.row.demand.end.x) },
+      ...(stations.length ? { stations } : {}),
     };
   });
   /**

@@ -76,6 +76,8 @@ export interface BeamAdopted {
   torsionLong?: BarGroup;
   /** The bars present at each section when they change along the span (a continuous beam's cut bars). */
   at?: Partial<Record<'start' | 'span' | 'end', { top: BarGroup[]; bottom: BarGroup[] }>>;
+  /** The bars working at each combination station between those sections, x along the span in m, each counted by the share of its strength developed there. */
+  stations?: Array<{ x: number; top: BarGroup[]; bottom: BarGroup[] }>;
 }
 
 /** Four corner bars, `nx` more on each face along b and `ny` on each face along h. */

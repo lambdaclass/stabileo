@@ -255,9 +255,13 @@ export function torsionLayout(d: Pick<BeamDemand, 'b' | 'h'>, c: Pick<BeamContex
   return { need, gap: Math.max(...sides.map((length, i) => length / intervals[i]!)), intervals };
 }
 
+const barsAtX = (d: BeamDemand, a: BeamAdopted, x: number) => {
+  const sec = SECTION_NAMES.find(name => Math.abs(sectionOf(d, name).x - x) < 1e-9);
+  return sec ? barsAt(a, sec) : a.stations?.find(s => Math.abs(s.x - x) < 1e-9) ?? a;
+};
+
 function stationCheck(d: BeamDemand, c: BeamContext, a: BeamAdopted, p: BeamStationAction) {
-  const sec = SECTION_NAMES.find(name => Math.abs(sectionOf(d, name).x - p.x) < 1e-9);
-  const bars = sec ? barsAt(a, sec) : a;
+  const bars = barsAtX(d, a, p.x);
   const sag = p.m >= 0, tension = sag ? bars.bottom : bars.top, comp = sag ? bars.top : bars.bottom;
   const st = a.stirrups, params = paramsOf(d, c, st.dia);
   const q = sectionQuery(c, d, tension, comp, st.dia, p.n, st, sag);
