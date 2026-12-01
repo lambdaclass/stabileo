@@ -56,4 +56,13 @@ describe('a spacing rounded down to its grid', () => {
       }
     }
   });
+
+  it('known wrong result: #2670 keeps an exact multiple of a step within a micrometre-millionth of 25 mm on that multiple', () => {
+    for (const step of [0.0249999999995, 0.0250000000005, 0.0249999999999, 0.0250000000001]) {
+      for (let m = 1; m <= 40; m++) {
+        const s = m * step;
+        expect(roundDown(s, step)).toBe(s);
+      }
+    }
+  });
 });

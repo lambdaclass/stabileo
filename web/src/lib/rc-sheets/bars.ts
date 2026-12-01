@@ -171,7 +171,7 @@ const nearest = (list: readonly number[], d: number): number =>
 
 const gridAt = (k: number, step: number): number => {
   const micro = Math.round(step * 1e6);
-  return Math.abs(step * 1e6 - micro) < 1e-6 ? (k * micro) / 1e6 : k * step;
+  return micro / 1e6 === step ? (k * micro) / 1e6 : k * step;
 };
 
 export const roundDown = (s: number, step = 0.025): number => {
