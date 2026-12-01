@@ -26,6 +26,7 @@ describe('the stairs of the sheets', () => {
     expect(buildSheetRows().stair).toEqual([]);
 
     const mat = [...modelStore.materials.values()].find((m) => m.name === 'H-25')!.id;
+    for (const n of [...modelStore.nodes.keys()]) modelStore.removeNode(n);
     const quads = buildFlightInto([{ x: 10, y: 0, z: 0 }, { x: 12.52, y: 0, z: 1.75 }, { x: 12.52, y: 1.2, z: 1.75 }, { x: 10, y: 1.2, z: 0 }], { divisions: 4, materialId: mat, waist: 0.18, stepLoad: 0, deadCase: modelStore.model.loadCases[0]!.id });
     for (const n of new Set(quads.flatMap((q) => modelStore.quads.get(q)!.nodes))) {
       const p = modelStore.nodes.get(n)!;
@@ -33,6 +34,7 @@ describe('the stairs of the sheets', () => {
     }
     saveStair({ id: 'd1', name: 'Desk', riser: 0.175, tread: 0.28, steps: 10, waist: 0.18, width: 1.2, landingBottom: 0.6, landingTop: 0.6, ends: 'monolithic', finishes: 1, live: 5 });
     solve();
+    expect(resultsStore.results3D?.displacements.length).toBe(modelStore.nodes.size);
     const rows = buildSheetRows();
     expect(rows.stair.map((r) => r.demand.source).sort()).toEqual(['desk', 'model']);
     const flight = rows.stair.find((r) => r.demand.source === 'model')!;
