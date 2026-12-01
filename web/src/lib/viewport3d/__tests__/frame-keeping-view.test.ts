@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { frameKeepingView } from '../camera';
+import { coveredTopPx, frameKeepingView } from '../camera';
 
 const nodes = new Map([[1, { x: 0, y: 0, z: 0 }], [2, { x: 10, y: 0, z: 0 }], [3, { x: 10, y: 6, z: 4 }]]);
 
@@ -21,5 +21,50 @@ describe('fitting the model without turning the camera', () => {
     expect(target.y).toBeCloseTo(3);
     expect(target.z).toBeCloseTo(2);
     expect(cam.position.distanceTo(target)).toBeCloseTo(15);
+  });
+});
+
+describe('fitting the model below the cards that float over the viewer', () => {
+  const portal = new Map([[1, { x: 0, y: 0, z: 0 }], [2, { x: 4, y: 0, z: 0 }], [3, { x: 4, y: 0, z: 3 }], [4, { x: 0, y: 0, z: 3 }]]);
+  const H = 555;
+  const W = 740;
+  const view = { clientHeight: H, clientWidth: W } as HTMLElement;
+
+  function framedRows(covered: number, ortho: boolean) {
+    const orthoCam = new THREE.OrthographicCamera();
+    const cam = ortho ? orthoCam : new THREE.PerspectiveCamera(50, W / H, 0.1, 1000);
+    cam.up.set(0, 0, 1);
+    cam.position.set(10, 10, 6);
+    const target = new THREE.Vector3(0, 0, 0);
+    frameKeepingView(cam, controlsAt(target), portal, orthoCam, view, covered);
+    cam.lookAt(target);
+    cam.updateMatrixWorld();
+    return [...portal.values()].map((n) => {
+      const p = new THREE.Vector3(n.x, n.y, n.z).project(cam);
+      return { row: ((1 - p.y) / 2) * H, col: ((p.x + 1) / 2) * W };
+    });
+  }
+
+  for (const ortho of [false, true]) {
+    it(`keeps every node out of a band covering the top ${ortho ? '(orthographic)' : '(perspective)'}`, () => {
+      const covered = 140;
+      expect(framedRows(0, ortho).some((p) => p.row < covered)).toBe(true);
+      for (const p of framedRows(covered, ortho)) {
+        expect(p.row).toBeGreaterThan(covered);
+        expect(p.row).toBeLessThan(H);
+        expect(p.col).toBeGreaterThan(0);
+        expect(p.col).toBeLessThan(W);
+      }
+    });
+  }
+
+  it('reads how far the cards over the top of the viewer reach, ignoring ones beside it or low in it', () => {
+    const rect = { top: 140, left: 0, right: 740, height: 555 };
+    expect(coveredTopPx(rect, [])).toBe(0);
+    expect(coveredTopPx(rect, [{ top: 150, bottom: 237, left: 10, right: 556 }])).toBe(97);
+    expect(coveredTopPx(rect, [{ top: 150, bottom: 237, left: 760, right: 900 }])).toBe(0);
+    expect(coveredTopPx(rect, [{ top: 600, bottom: 650, left: 10, right: 200 }])).toBe(0);
+    expect(coveredTopPx(rect, [{ top: 150, bottom: 150, left: 10, right: 200 }])).toBe(0);
+    expect(coveredTopPx(rect, [{ top: 150, bottom: 600, left: 10, right: 200 }])).toBe(277.5);
   });
 });

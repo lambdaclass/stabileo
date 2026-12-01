@@ -129,22 +129,47 @@ export function zoomToFit(
   }
 }
 
-/** The whole model in view, seen from where the camera already looks. */
+/** How far down from the viewer's top edge the cards floating over it reach, in px; at most half the viewer. */
+export function coveredTopPx(view: { top: number; left: number; right: number; height: number }, covers: Array<{ top: number; bottom: number; left: number; right: number }>): number {
+  let reach = 0;
+  for (const c of covers) {
+    if (c.bottom <= c.top || c.bottom <= view.top || c.right <= view.left || c.left >= view.right) continue;
+    if (c.top - view.top > view.height / 2) continue;
+    reach = Math.max(reach, c.bottom - view.top);
+  }
+  return Math.min(Math.max(0, reach), view.height / 2);
+}
+
+/**
+ * The whole model in view, seen from where the camera already looks. With `coveredTop` (px of
+ * `viewHeight` hidden under cards at the top) the model is framed in the part left below them.
+ */
 export function frameKeepingView(
   camera: THREE.Camera,
   controls: OrbitControls,
   nodes: Map<number, NodePosition>,
   orthoCamera: THREE.OrthographicCamera,
   container?: HTMLElement | null,
+  coveredTop = 0,
 ): void {
   if (!camera || !controls) return;
   const { center, maxDim } = getModelBounds(nodes);
   const dir = camera.position.clone().sub(controls.target);
   if (dir.lengthSq() < 1e-12) dir.set(1, 1, 0.6);
   dir.normalize();
-  const dist = maxDim * 1.5;
+  const viewHeight = container?.clientHeight ?? 0;
+  const covered = viewHeight > 0 ? Math.min(Math.max(0, coveredTop), viewHeight / 2) : 0;
+  const dist = (maxDim * 1.5) / (viewHeight > 0 ? 1 - covered / viewHeight : 1);
   controls.target.copy(center);
-  camera.position.copy(center).addScaledVector(dir, dist);
+  if (covered > 0) {
+    const up = camera.up.clone();
+    if (Math.abs(up.dot(dir)) > 0.999) up.set(0, 1, 0).applyQuaternion(camera.quaternion);
+    up.addScaledVector(dir, -up.dot(dir));
+    const persp = (camera as THREE.PerspectiveCamera).isPerspectiveCamera ? (camera as THREE.PerspectiveCamera) : null;
+    const viewWorldHeight = persp ? 2 * dist * Math.tan((persp.fov * Math.PI) / 360) : 2 * Math.max(1, dist * 0.5);
+    if (up.lengthSq() > 1e-12) controls.target.addScaledVector(up.normalize(), (covered / 2) * (viewWorldHeight / viewHeight));
+  }
+  camera.position.copy(controls.target).addScaledVector(dir, dist);
   controls.update();
   if ((camera as THREE.PerspectiveCamera).isPerspectiveCamera) {
     const persp = camera as THREE.PerspectiveCamera;
