@@ -9,6 +9,8 @@ import { pileCapacity } from '../model/foundation/piles';
 import { findProfile } from '../model/geotechnical';
 import { columnOn } from '../model/foundation/generate';
 import { planHalf } from '../model/building/build-on-grid';
+import { PHYSICAL_GROUP_KIND } from '../model/physical/types';
+import { plateLoops, plateSurfaceOf } from '../model/physical/plate';
 import { SETTLEMENT_CASE_ID } from '../engine/settlement-case';
 import { footingDemands, type FootingPier } from '../rc-sheets/footing-demands';
 import { tiePulls, withPulls } from '../rc-sheets/footing-ties';
@@ -89,18 +91,31 @@ function pickPiled<T extends { d: FootingDemand; f: { row: FootingRow } }>(made:
 }
 
 /** Up the column from its foot to the first node a beam or a slab frames into, m. */
-function storeyAbove(nodeId: number, first: number, atNode: (node: number) => readonly number[]): number | undefined {
+function storeyAbove(nodeId: number, first: number, atNode: (node: number) => readonly number[], shellAt: (node: number) => boolean): number | undefined {
   const z0 = modelStore.nodes.get(nodeId)?.z ?? 0;
   let at = nodeId, el: number | undefined = first;
   for (let k = 0; k < 50 && el !== undefined; k++) {
     const e = modelStore.elements.get(el);
     if (!e) return undefined;
     const top = e.nodeI === at ? e.nodeJ : e.nodeI;
-    const framed = atNode(top).some((id) => id !== el && columnOn(top) !== id);
+    const framed = shellAt(top) || atNode(top).some((id) => id !== el && columnOn(top) !== id);
     if (framed) return (modelStore.nodes.get(top)?.z ?? z0) - z0;
     at = top; el = columnOn(top);
   }
   return undefined;
+}
+
+function shellsAtNodes(): (node: number) => boolean {
+  let at: Set<number> | undefined;
+  return (node) => {
+    if (!at) {
+      at = new Set();
+      for (const q of modelStore.quads.values()) for (const n of q.nodes) at.add(n);
+      for (const p of modelStore.plates.values()) for (const n of p.nodes) at.add(n);
+      for (const g of modelStore.model.groups.values()) if (g.kind === PHYSICAL_GROUP_KIND && plateSurfaceOf(g)) for (const loop of [plateLoops(g).outer, ...plateLoops(g).holes]) for (const n of loop) at.add(n);
+    }
+    return at.has(node);
+  };
 }
 
 /** The elements framing into each node, built on first asking. */
@@ -115,12 +130,12 @@ function elementsAtNodes(): (node: number) => readonly number[] {
   };
 }
 
-function columnAt(nodeId: number, atNode: (node: number) => readonly number[]) {
+function columnAt(nodeId: number, atNode: (node: number) => readonly number[], shellAt: (node: number) => boolean) {
   const id = columnOn(nodeId);
   const half = id === undefined ? null : planHalf(id);
   if (id === undefined || !half) return null;
   const g = physicalGroups().find((x) => x.physical.kind === 'column' && (x.members.elements ?? []).includes(id));
-  const storey = storeyAbove(nodeId, id, atNode);
+  const storey = storeyAbove(nodeId, id, atNode, shellAt);
   return { b: 2 * half[0], h: 2 * half[1], name: g?.name ?? `E${id}`, ...(g ? { rowKey: `column:${g.id}:0` } : {}), ...(storey && storey > 0 ? { storey } : {}) };
 }
 
@@ -143,14 +158,14 @@ function strapMembers(): Array<{ group: number; key: string; a: number; b: numbe
 
 /** The footings the sheets design, read from the model's supports and footings and the results the other families read. */
 export function currentFootingDemands(sets: readonly DemandSet[], levelAt?: (z: number) => string, piers?: readonly FootingPier[]): FootingDemand[] {
-  const atNode = elementsAtNodes();
+  const atNode = elementsAtNodes(), shellAt = shellsAtNodes();
   const types = new Map(modelStore.model.loadCases.map((c) => [c.id, c.type ?? 'D']));
   const cases = [...resultsStore.perCase3D].filter(([id]) => id !== SETTLEMENT_CASE_ID).map(([id, result]) => ({ type: types.get(id) ?? 'D', result }));
   const demands = footingDemands({
     supportNodes: [...modelStore.supports.values()].map((s) => s.nodeId),
     nodes: modelStore.nodes as never,
     footings: [...modelStore.model.footings.values()],
-    columnAt: (n: number) => columnAt(n, atNode), soilOf, sets, cases, ...(levelAt ? { levelAt } : {}), ...(piers?.length ? { piers } : {}),
+    columnAt: (n: number) => columnAt(n, atNode, shellAt), soilOf, sets, cases, ...(levelAt ? { levelAt } : {}), ...(piers?.length ? { piers } : {}),
   });
   return withEdges(demands, { lines: designData().propertyLines ?? {}, setup: rcSheetsData().footingSetup ?? {}, straps: strapMembers() });
 }
