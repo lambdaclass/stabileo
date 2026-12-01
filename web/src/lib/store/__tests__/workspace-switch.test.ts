@@ -133,6 +133,22 @@ describe('what PRO holds that Basic computes differently', () => {
     expect(needsBasicCopy()).toBe(true);
   });
 
+  it('says which beams it could not join to the slab because they cannot be weighed', () => {
+    const snap: ModelSnapshot = {
+      ...modelStore.snapshot(),
+      nodes: [[1, { id: 1, x: 0, y: 0, z: 0 }], [2, { id: 2, x: 2, y: 0, z: 0 }], [3, { id: 3, x: 2, y: 2, z: 0 }], [4, { id: 4, x: 0, y: 2, z: 0 }]],
+      materials: [[1, { id: 1, name: 'H-25', e: 30000, nu: 0.2, rho: 25 }]],
+      sections: [[1, { id: 1, name: 'Drawn', a: 0.03, iy: 2.5e-5, iz: 2.25e-4, j: 8e-5, b: 0.3, h: 0.1, drawn: { version: 1, parts: [] } } as never]],
+      elements: [[7, { id: 7, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1, releaseI: { my: false, mz: false, t: false }, releaseJ: { my: false, mz: false, t: false } }]],
+      quads: [[1, { id: 1, nodes: [1, 2, 3, 4], materialId: 1, thickness: 0.2 }]],
+      loads: [],
+    };
+    const before = uiStore.toasts.length;
+    basicCopySnapshot(snap);
+    expect(uiStore.toasts.slice(before).map((x) => [x.type, x.message])).toEqual([['error', expect.stringContaining('7')]]);
+    expect(uiStore.toasts.at(-1)!.message).toContain('cannot be weighed');
+  });
+
   it('copies the model without shells, their loads, constraints or a PRO self-weight rule', () => {
     const snap: ModelSnapshot = {
       ...modelStore.snapshot(),

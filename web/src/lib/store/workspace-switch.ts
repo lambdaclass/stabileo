@@ -150,7 +150,9 @@ export function enterPlane(): 'ask' | 'done' {
  * (constraints, connectors, a scoped self-weight rule) is left out.
  */
 export function basicCopySnapshot(snapshot: ModelSnapshot): ModelSnapshot {
-  const converted = shellsAsMembers(snapshot).snapshot;
+  const conversion = shellsAsMembers(snapshot);
+  const converted = conversion.snapshot;
+  if (conversion.unweighed.length) uiStore.toast(tp('shellConv.unweighed', { ids: conversion.unweighed.join(', ') }), 'error');
   const { selfWeight: _rule, ...analysis } = converted.analysis ?? {};
   const groups = converted.groups?.map(([id, g]) => [id, {
     ...g, members: { ...g.members, plates: undefined, quads: undefined },

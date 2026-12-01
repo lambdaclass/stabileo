@@ -10949,6 +10949,7 @@ const zh: Translations = {
   "shellConv.arm": "刚臂",
   "shellConv.tBeam": "{name} + 楼板（T 形）",
   "shellConv.lBeam": "{name} + 楼板（L 形）",
+  "shellConv.unweighed": "梁 {ids} 无法计算重量（截面图形或材料密度无效），因此此视图不会将其与楼板连接：每根梁旁的楼板保持为单独的板带。",
   "view.selfWeightCaseLocked": "此视图代表分布在多个荷载工况中的自重规则。请在 PRO 中选择其工况。",
   "shellConv.stripMaterial": "{name}（楼板条带，承担楼板自重）",
   "shellConv.beamMaterial": "{name} + 楼板自重",

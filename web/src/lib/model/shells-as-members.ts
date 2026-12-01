@@ -34,6 +34,8 @@ export interface ShellConversion {
   wallColumns: number;
   arms: number;
   shellLoads: number;
+  /** Beams along a slab edge left unjoined because their section or material cannot be weighed. */
+  unweighed: number[];
 }
 
 interface Shell { key: string; kind: 'quad' | 'plate'; id: number; nodes: number[]; thickness: number; materialId: number; normal: V; area: number }
@@ -47,6 +49,35 @@ function polygonFrame(pts: V[]): { normal: V; area: number } {
   }
   const l = len(n);
   return { normal: l > 0 ? mul(n, 1 / l) : [0, 0, 1], area: l / 2 };
+}
+
+export function saintVenant(a: number, b: number): number {
+  const long = Math.max(a, b), short = Math.min(a, b);
+  if (short <= 0) return 0;
+  const r = long / short;
+  let sum = 0;
+  for (let k = 1; k <= 999; k += 2) sum += Math.tanh(k * Math.PI * r / 2) / k ** 5;
+  return (1 / 3 - (64 / (Math.PI ** 5 * r)) * sum) * long * short ** 3;
+}
+
+/**
+ * Torsion of a beam joined to the slab strip it replaces, as the larger of two partitions of the
+ * union: the beam whole with the slab under its footprint, or a column through the footprint with
+ * the beam's sides beyond it. Slab outside the footprint keeps the grillage share w·t³/6 (the
+ * orthogonal strips carry the rest of the plate's twist). `m` is the slab's shear modulus over the beam's.
+ */
+export function joinedTorsion(p: { jBeam: number; b: number; h: number; solid: boolean; oA: number; oB: number; wA: number; wB: number; t: number; m: number }): number {
+  const { jBeam, b, h, oA, oB, t, m } = p;
+  const o = oA + oB;
+  const outside = (w: number) => m * Math.min(w * t ** 3 / 6, saintVenant(w, t));
+  const strips = outside(p.wA - oA) + outside(p.wB - oB);
+  const whole = jBeam + m * saintVenant(o, Math.max(0, t - h)) + strips;
+  if (!p.solid || b <= 0 || h <= 0) return whole;
+  const k = Math.min(1, jBeam / saintVenant(b, h));
+  const weaker = Math.min(k, m);
+  const column = weaker * saintVenant(o, Math.max(h, t)) + (k - weaker) * saintVenant(o, h);
+  const sides = k * (saintVenant(b / 2 - oA, h) + saintVenant(b / 2 - oB, h));
+  return Math.max(whole, column + sides + strips);
 }
 
 const edgeKey = (a: number, b: number) => (a < b ? `${a}-${b}` : `${b}-${a}`);
@@ -83,7 +114,7 @@ export function shellsAsMembers(s: Snap): ShellConversion {
   };
   for (const [id, q] of s.quads ?? []) take('quad', id, q);
   for (const [id, p] of s.plates ?? []) take('plate', id, p);
-  const empty: ShellConversion = { snapshot: s, slabShells: 0, wallShells: 0, strips: 0, joined: 0, wallColumns: 0, arms: 0, shellLoads: 0 };
+  const empty: ShellConversion = { snapshot: s, slabShells: 0, wallShells: 0, strips: 0, joined: 0, wallColumns: 0, arms: 0, shellLoads: 0, unweighed: [] };
   if (shells.length === 0) return empty;
 
   const isWall = (sh: Shell) => Math.abs(sh.normal[2]) < WALL_NORMAL_Z;
@@ -177,6 +208,7 @@ export function shellsAsMembers(s: Snap): ShellConversion {
   for (const e of elements.values()) existingByEdge.set(edgeKey(e.nodeI, e.nodeJ), e.id);
   const memberOfEdge = new Map<string, number>();
   let strips = 0, joined = 0;
+  const unweighed: number[] = [];
   for (const [k, e] of edges) {
     const thick = e.tArea / e.area;
     const pa = nodes.get(e.a)!, pb = nodes.get(e.b)!;
@@ -213,15 +245,17 @@ export function shellsAsMembers(s: Snap): ShellConversion {
           { a: -oB * od * n, i: -(od * oB ** 3 / 12) * n, at: -oB / 2 },
         ]);
         const o = oA + oB, jBeam = sec.j ?? 0;
-        const j = ((wA + wB - o) * tt ** 3 / 6) * n + jBeam + (o * (tt ** 3 - od ** 3) / 6) * n;
+        const gb = eb / (1 + (materials.get(beamEl.materialId)?.nu ?? 0.2));
+        const m = es / (1 + (materials.get(e.materialId)?.nu ?? 0.2)) / gb;
+        const j = joinedTorsion({ jBeam, b: 2 * half, h, solid: sec.shape === 'rect' && !(sec as { drawn?: unknown }).drawn, oA, oB, wA, wB, t: tt, m });
         const flange = ((wA + wB) * tt - o * od) * n;
         const area = sec.a + flange;
         const shear = sectionShearAreas(sec as unknown as Section);
         const flanged = t(wB > 0 ? 'shellConv.tBeam' : 'shellConv.lBeam').replace('{name}', sec.name);
-        const sid = section(`T|${beamEl.sectionId}|${wA}|${wB}|${tt}|${n}`, (id) => {
+        const sid = section(`T|${beamEl.sectionId}|${wA}|${wB}|${tt}|${n}|${m}`, (id) => {
           const stand = {
             ...sec, id, name: flanged, a: area, iy: vertical, iz: lateral, j, declared: true,
-            ...(shear ? { shearAreas: { basis: 'declared', asY: shear.asY + (5 / 6) * n * o * (tt - od), asZ: shear.asZ + (5 / 6) * flange } } : {}),
+            ...(shear ? { shearAreas: { basis: 'declared', asY: shear.asY + (5 / 6) * m * o * (tt - od), asZ: shear.asZ + (5 / 6) * m * ((wA + wB) * tt - o * od) } } : {}),
           } as SnapSection & { drawn?: unknown };
           delete stand.drawn;
           return stand;
@@ -234,6 +268,7 @@ export function shellsAsMembers(s: Snap): ShellConversion {
         joined++;
         continue;
       }
+      if (sec) unweighed.push(beam!);
     }
     const sid = section(`S|${bw}|${tt}`, rect(t('shellConv.strip').replace('{b}', bw.toFixed(2)).replace('{t}', tt.toFixed(2)), bw, tt, bw * tt ** 3 / 6));
     memberOfEdge.set(k, addMember(e.a, e.b, derivedMaterial(e.materialId, 'strip', perMetre / (bw * tt)), sid, ey));
@@ -422,6 +457,6 @@ export function shellsAsMembers(s: Snap): ShellConversion {
     },
     slabShells: slabs.length,
     wallShells: walls.length,
-    strips, joined, wallColumns, arms, shellLoads,
+    strips, joined, wallColumns, arms, shellLoads, unweighed,
   };
 }

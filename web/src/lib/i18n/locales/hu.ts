@@ -10506,6 +10506,7 @@ const hu: Translations = {
   "shellConv.arm": "Merev kar",
   "shellConv.tBeam": "{name} + födém (T)",
   "shellConv.lBeam": "{name} + födém (L)",
+  "shellConv.unweighed": "A(z) {ids} gerendák súlya nem határozható meg (érvénytelen rajz vagy anyagsűrűség), ezért ez a nézet nem kapcsolja őket a födémhez: a mellettük lévő födém külön sáv marad.",
   "view.selfWeightCaseLocked": "Ez a nézet egy több teheresetre kiterjedő önsúlyszabályt képvisel. A tehereseteket a PRO-ban válassza ki.",
   "shellConv.stripMaterial": "{name} (födémsáv, a födém önsúlyával)",
   "shellConv.beamMaterial": "{name} + födémsúly",

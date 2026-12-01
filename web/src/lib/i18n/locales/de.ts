@@ -10836,6 +10836,7 @@ const de: Translations = {
   'shellConv.arm': 'Starrer Arm',
   'shellConv.tBeam': '{name} + Decke (T)',
   'shellConv.lBeam': '{name} + Decke (L)',
+  'shellConv.unweighed': 'Die Balken {ids} lassen sich nicht wiegen (ungültige Zeichnung oder Materialdichte), daher verbindet diese Ansicht sie nicht mit der Decke: die Decke neben jedem bleibt ein eigener Streifen.',
   'view.selfWeightCaseLocked': 'Diese Ansicht steht für eine Eigengewichtsregel über mehrere Lastfälle. Wählen Sie ihre Lastfälle in PRO.',
   'shellConv.stripMaterial': '{name} (Deckenstreifen, mit dem Gewicht der Decke)',
   'shellConv.beamMaterial': '{name} + Deckengewicht',

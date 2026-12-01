@@ -10836,6 +10836,7 @@ const fr: Translations = {
   'shellConv.arm': 'Bras rigide',
   'shellConv.tBeam': '{name} + dalle (T)',
   'shellConv.lBeam': '{name} + dalle (L)',
+  'shellConv.unweighed': 'Les poutres {ids} ne peuvent pas être pesées (dessin ou masse volumique du matériau non valide) : cette vue ne les joint pas à la dalle, la dalle à côté de chacune reste une bande séparée.',
   'view.selfWeightCaseLocked': 'Cette vue représente une règle de poids propre répartie sur plusieurs cas de charge. Choisissez ses cas dans PRO.',
   'shellConv.stripMaterial': '{name} (bande de dalle, avec le poids de la dalle)',
   'shellConv.beamMaterial': '{name} + poids de la dalle',

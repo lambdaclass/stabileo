@@ -8066,6 +8066,7 @@ const pt: Translations = {
   'shellConv.arm': 'Braço rígido',
   'shellConv.tBeam': '{name} + laje (T)',
   'shellConv.lBeam': '{name} + laje (L)',
+  'shellConv.unweighed': 'As vigas {ids} não podem ser pesadas (desenho ou densidade do material inválidos), então esta vista não as une à laje: a laje ao lado de cada uma fica como uma faixa separada.',
   'view.selfWeightCaseLocked': 'Esta vista representa uma regra de peso próprio distribuída em vários casos de carga. Escolha seus casos no PRO.',
   'shellConv.stripMaterial': '{name} (faixa de laje, com o peso da laje)',
   'shellConv.beamMaterial': '{name} + peso da laje',

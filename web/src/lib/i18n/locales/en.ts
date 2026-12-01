@@ -11355,6 +11355,7 @@ const en: Record<string, string> = {
   'shellConv.arm': 'Rigid arm',
   'shellConv.tBeam': '{name} + slab (T)',
   'shellConv.lBeam': '{name} + slab (L)',
+  'shellConv.unweighed': 'Beams {ids} cannot be weighed (invalid drawing or material density), so this view does not join them to the slab: the slab beside each stays a separate strip.',
   'view.selfWeightCaseLocked': 'This view stands for a self-weight rule spread over several load cases. Pick its cases in PRO.',
   'shellConv.stripMaterial': '{name} (slab strip, carrying the slab\'s weight)',
   'shellConv.beamMaterial': '{name} + slab weight',
