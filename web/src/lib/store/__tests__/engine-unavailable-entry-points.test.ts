@@ -136,9 +136,9 @@ describe('each entry point, with the engine down', () => {
     const ex = PRO_EXAMPLES.find((e) => e.combinations !== 'own')!;
     await expect(ex.load()).rejects.toBeInstanceOf(EngineUnavailableError);
     const before = uiStore.toasts.length;
-    expect(await runEngineActionAsync(async () => { await ex.load(); return true; })).toBeUndefined();
+    expect(await runEngineActionAsync(() => ex.load())).toBeUndefined();
     expect(uiStore.toasts.length).toBe(before + 1);
-    expect(read('lib/pro/load-pro-example.ts')).toMatch(/runEngineActionAsync\(async \(\) => \{ await ex\.load\(\); return true; \}\)/);
+    expect(read('lib/pro/load-pro-example.ts')).toMatch(/runEngineActionAsync\(\(\) => ex\.load\(\)\)/);
   });
 
   it('a PRO example chosen while the engine failed to load opens no tab and leaves the mode as it was', async () => {

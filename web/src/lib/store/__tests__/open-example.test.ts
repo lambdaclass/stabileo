@@ -124,9 +124,10 @@ describe('opening an example from another mode', () => {
     tabManager.switchTab(origin);
     const opening = openExampleIn('space', () => loadBasicExample('3d-cantilever-load', true));
     tabManager.switchTab(other);
-    expect(await opening).toBe(false);
-    expect(tabManager.activeTabId).toBe(other);
+    const result = await opening;
     expect(modelStore.nodes.size, 'the tab taken is still empty').toBe(0);
+    expect(result).toBe(false);
+    expect(tabManager.activeTabId).toBe(other);
     tabManager.switchTab(origin);
     expect(modelStore.nodes.size, 'nor did it reach the tab it was opened from').toBe(0);
   });
