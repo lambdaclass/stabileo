@@ -138,9 +138,11 @@ function memberKey(node) {
 function startupReach(ast) {
   const parents = new Map();
   const members = [];
+  const patterns = [];
   walk(ast, (node, ancestors) => {
     parents.set(node, ancestors.at(-1));
     if (node.type === 'MemberExpression') members.push(node);
+    if (node.type === 'ObjectPattern') patterns.push(node);
   });
   const assignedMembers = new Set();
   for (const member of members) {
@@ -171,7 +173,11 @@ function startupReach(ast) {
     const parent = parents.get(member);
     const untraced = name === null && (parent?.type === 'CallExpression' || parent?.type === 'NewExpression') && parent.callee === member;
     return (name === key || untraced) && inStartup(member);
-  });
+  }) || patterns.some(pattern => pattern.properties.some(property => {
+    const name = property.type === 'RestElement' || property.computed && property.key.type !== 'Literal'
+      ? null : String(property.key.name ?? property.key.value);
+    return (name === key || name === null) && inStartup(pattern);
+  }));
   const propertyKey = (fn, parent) => {
     if ((parent?.type === 'Property' || parent?.type === 'MethodDefinition' || parent?.type === 'PropertyDefinition') && parent.value === fn) {
       return parent.computed && parent.key.type !== 'Literal' ? null : String(parent.key.name ?? parent.key.value);

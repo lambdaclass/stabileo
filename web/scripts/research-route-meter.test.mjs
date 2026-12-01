@@ -417,6 +417,12 @@ for (const [site, call] of [
   ['a language-switch handler invoked through a string key at startup', "globalThis.picker['onChange']('nl');"],
   ['a language-switch handler read into a variable at startup', "const change = globalThis.picker.onChange; change('nl');"],
   ['an untraced computed call at startup beside a language-switch handler', "globalThis.picker[globalThis.key]('nl');"],
+  ['a language-switch handler destructured and invoked at startup', "const { onChange } = globalThis.picker; onChange('nl');"],
+  ['a language-switch handler destructured under a string key at startup', "const { 'onChange': change } = globalThis.picker; change('nl');"],
+  ['a language-switch handler destructured by assignment at startup', "let change; ({ onChange: change } = globalThis.picker); change('nl');"],
+  ['a language-switch handler destructured in the parameters of a startup function', "function wire({ onChange }) { onChange('nl'); } wire(globalThis.picker);"],
+  ['an untraced computed destructuring at startup beside a language-switch handler', "const { [globalThis.key]: change } = globalThis.picker; change('nl');"],
+  ['a rest destructuring at startup beside a language-switch handler', "const { ...handlers } = globalThis.picker; Object.values(handlers)[0]('nl');"],
 ]) {
   test(`known wrong result: #2613 — a selector with ${site} charges every dictionary`, t => {
     assert.deepEqual(landingAlternatives(selectorRoute(t, acceptedCalls + ' ' + call)), []);
@@ -441,6 +447,8 @@ for (const [site, calls] of [
   ['an object method only an event handler can call', ` globalThis.exporter = { run(loc) { return ${startupExport('loc')}; } };`],
   ['a member-assigned function beside an unrelated startup member call', exportAction + " globalThis.console.log('ready');"],
   ['a language-switch handler beside an unrelated startup member access', " globalThis.picker.label = 'x';"],
+  ['a language-switch handler beside an unrelated startup destructuring', " const { label } = globalThis.picker; globalThis.label = label;"],
+  ['a language-switch handler destructured only in an event handler', " globalThis.later = () => { const { onChange } = globalThis.picker; onChange('nl'); };"],
 ]) {
   test(`${site} still selects one dictionary`, t => {
     assert.deepEqual(landingAlternatives(exportRoute(t, calls)), ['it', 'nl']);
