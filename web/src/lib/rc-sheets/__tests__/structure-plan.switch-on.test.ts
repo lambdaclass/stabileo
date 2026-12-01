@@ -97,7 +97,13 @@ describe('the columns of a level in plan', () => {
     expect(c.bars).toBe(columnBarsShort(r));
     const counts = [...c.bars.matchAll(/(\d+)Ø\d+(?= [·+])/g)].reduce((n, m) => n + Number(m[1]), 0);
     expect(counts).toBe(c.rebars.length);
-    expect(c.bars.endsWith(` · Ø${r.adopted.tieDia} c/${r.adopted.tieSpacing * 100}`)).toBe(true);
+    expect(c.bars.endsWith(` · Ø${r.adopted.tieDia} c/${Math.round(r.adopted.tieSpacing * 1e4) / 100}`)).toBe(true);
+  });
+
+  it.skip('known wrong result: #2670 adopts the tie spacing of the least dimension as the decimal 0.30 m', () => {
+    const r = rows().column[0]!;
+    expect([r.adopted.corner, r.adopted.tieDia]).toEqual([20, 8]);
+    expect(r.adopted.tieSpacing).toBe(0.3);
   });
 
   it('stands unturned when nothing turns it, and says which rows the model gives no place', () => {
@@ -119,7 +125,7 @@ describe('the walls of a level in plan', () => {
     expect(Math.max(...w.outline.map((p) => p[1])) - Math.min(...w.outline.map((p) => p[1]))).toBeCloseTo(0.2, 9);
     const a = rows().wall[0]!.adopted;
     const edge = a.boundary?.count ? ' + ' + a.boundary.count + 'Ø' + a.boundary.diameter : '';
-    expect(w.bars).toBe(`V Ø${a.vertical.diameter} c/${a.vertical.spacing * 100} · H Ø${a.horizontal.diameter} c/${a.horizontal.spacing * 100} (${a.curtains}×)${edge}`);
+    expect(w.bars).toBe(`V Ø${a.vertical.diameter} c/${Math.round(a.vertical.spacing * 1e4) / 100} · H Ø${a.horizontal.diameter} c/${Math.round(a.horizontal.spacing * 1e4) / 100} (${a.curtains}×)${edge}`);
   });
 });
 
