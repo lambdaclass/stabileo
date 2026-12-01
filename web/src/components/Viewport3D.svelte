@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { axialPair } from '../lib/theme/axial-colors.svelte';
   import { themedContext } from '../lib/theme/ink';
   import { editorActivity } from '../lib/utils/editor-activity';
   const editorActive = editorActivity();
@@ -4653,10 +4654,11 @@
     viewport paints, so the two modes read identically.
   -->
   {#if resultsStore.screen.diagram === 'axialColor' && resultsStore.screen.results3D}
+    {@const ink = axialPair('#e5482a', '#2c6cb4')}
     <div class="diagram-legend">
-      <span class="legend-color" style="background: #e5482a;"></span>
+      <span class="legend-color" style:background={ink.tension}></span>
       <span class="legend-text">{t('viewport.tension')}</span>
-      <span class="legend-color" style="background: #2c6cb4; margin-left: 8px;"></span>
+      <span class="legend-color" style:background={ink.compression} style:margin-left="8px"></span>
       <span class="legend-text">{t('viewport.compression')}</span>
     </div>
   {/if}
