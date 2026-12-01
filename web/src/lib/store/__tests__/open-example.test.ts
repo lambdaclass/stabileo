@@ -144,6 +144,32 @@ describe('opening an example from another mode', () => {
     expect(uiStore.proPanelVisible).toBe(true);
   });
 
+  for (const order of ['newer first', 'older first'] as const) {
+    it(`an open that found the panel staged by another gives it back hidden once both fail, ${order}`, async () => {
+      modeLock.locked = true;
+      const origin = tabManager.activeTabId!;
+      let failOlder!: () => void;
+      const older = openExampleIn('pro', () => new Promise<boolean>((r) => { failOlder = () => r(false); }));
+      await vi.waitFor(() => expect(failOlder).toBeTypeOf('function'));
+      tabManager.switchTab(origin);
+      modeLock.locked = false;
+      uiStore.analysisMode = '3d';
+      expect(uiStore.proPanelVisible, 'the older open left the panel staged').toBe(true);
+      let failNewer!: () => void;
+      const newer = openExampleIn('pro', () => new Promise<boolean>((r) => { failNewer = () => r(false); }));
+      await vi.waitFor(() => expect(failNewer).toBeTypeOf('function'));
+      const ends = order === 'newer first' ? [[failNewer, newer], [failOlder, older]] as const : [[failOlder, older], [failNewer, newer]] as const;
+      ends[0][0]();
+      expect(await ends[0][1]).toBe(false);
+      expect(uiStore.proPanelVisible, 'the other is still being read').toBe(true);
+      ends[1][0]();
+      expect(await ends[1][1]).toBe(false);
+      expect(tabManager.activeTabId).toBe(origin);
+      expect(uiStore.analysisMode).toBe('3d');
+      expect(uiStore.proPanelVisible).toBe(false);
+    });
+  }
+
   it('a held tab keeps its new tab once the project was renamed or its drawing plane changed', async () => {
     const origin = tabManager.activeTabId!;
     const tabs = tabManager.tabs.length;

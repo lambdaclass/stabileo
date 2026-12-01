@@ -23,7 +23,7 @@ async function engineReady(): Promise<boolean> {
  * An example from another mode turns the tab to that mode, or opens a tab of its own when this one
  * is held in its mode. A PRO example needs the engine: without it nothing is opened or switched,
  * and when every open in flight on a tab fails, the tab and the mode go back to how the first of
- * them found it.
+ * them found it, and the panel to how the first open from that tab that staged it found it.
  */
 export async function openExampleIn(target: ExampleShelf, load: () => Promise<boolean>): Promise<boolean> {
   const origin = tabManager.activeTabId;
@@ -41,9 +41,13 @@ export async function openExampleIn(target: ExampleShelf, load: () => Promise<bo
     uiStore.analysisMode = 'pro';
     uiStore.proPanelVisible = true;
   }
-  const open = inFlight.get(opened) ?? { origin, created, staged: false, was, initial: stagedFingerprint(opened), pending: 0, loaded: false };
+  const open: InFlight = inFlight.get(opened) ?? { origin, created, staged: false, was: was.analysisMode, initial: stagedFingerprint(opened), pending: 0, loaded: false, panel: null };
   open.staged ||= staged;
-  if (staged) panelOwner = open;
+  if (staged && !open.panel) {
+    open.panel = panels.get(origin) ?? { origin, was: was.proPanelVisible, opens: new Set(), loaded: false };
+    open.panel.opens.add(open);
+    panels.set(origin, open.panel);
+  }
   open.pending++;
   inFlight.set(opened, open);
   let loaded = false;
@@ -54,7 +58,7 @@ export async function openExampleIn(target: ExampleShelf, load: () => Promise<bo
     if (--open.pending === 0) {
       inFlight.delete(opened);
       if (!open.loaded) undo(opened, open);
-      if (panelOwner === open) panelOwner = null;
+      release(open);
     }
   }
   return loaded;
@@ -64,14 +68,32 @@ interface InFlight {
   origin: string | null;
   created: boolean;
   staged: boolean;
-  was: { analysisMode: typeof uiStore.analysisMode; proPanelVisible: boolean };
+  was: typeof uiStore.analysisMode;
   initial: string;
   pending: number;
+  loaded: boolean;
+  panel: PanelHold | null;
+}
+
+interface PanelHold {
+  origin: string | null;
+  was: boolean;
+  opens: Set<InFlight>;
   loaded: boolean;
 }
 
 const inFlight = new Map<string, InFlight>();
-let panelOwner: InFlight | null = null;
+const panels = new Map<string | null, PanelHold>();
+
+function release(open: InFlight): void {
+  const hold = open.panel;
+  if (!hold) return;
+  hold.opens.delete(open);
+  hold.loaded ||= open.loaded;
+  if (hold.opens.size > 0) return;
+  panels.delete(hold.origin);
+  if (!hold.loaded && tabManager.activeTabId === hold.origin) uiStore.proPanelVisible = hold.was;
+}
 
 function stagedFingerprint(id: string): string {
   const tab = tabManager.tabs.find((x) => x.id === id);
@@ -87,10 +109,9 @@ function undo(opened: string, open: InFlight): void {
     if (here && origin) tabManager.switchTab(origin);
     tabManager.discardTab(opened);
   } else if (staged) {
-    if (here) uiStore.analysisMode = was.analysisMode;
-    else tabManager.setStoredMode(opened, was.analysisMode);
+    if (here) uiStore.analysisMode = was;
+    else tabManager.setStoredMode(opened, was);
   }
-  if (staged && panelOwner === open && tabManager.activeTabId === origin) uiStore.proPanelVisible = was.proPanelVisible;
 }
 
 export function holdsAnotherMode(target: ExampleShelf): boolean {
