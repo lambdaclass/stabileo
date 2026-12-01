@@ -28,15 +28,22 @@
   <a href="https://discord.gg/Q53rp7FKXA"><img src="https://img.shields.io/badge/Discord-sumate-5865F2?logo=discord&logoColor=white" alt="Discord"></a>
 </p>
 
-<p align="center">
-  <img src="docs/media/stabileo-ai-demo.gif" alt="Stabileo IA en el editor: se le pide un pórtico espacial de acero de tres pisos, propone el modelo como borrador y, una vez aplicado, el pórtico se resuelve y las barras se colorean según el esfuerzo axil" width="100%" />
-</p>
+<table>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/media/stabileo-ai-shed.gif" alt="Stabileo IA arma un galpón de acero de 15 por 30 m con cabriadas Howe a partir de una frase; al aplicarlo, el solver lo calcula y las barras muestran su aprovechamiento" width="100%" /></td>
+    <td width="50%" valign="top"><img src="docs/media/stabileo-ai-floor-plans.gif" alt="A partir de una imagen de las plantas de una casa de dos pisos, Stabileo IA arma su estructura de hormigón armado en PRO; al aplicarla, el solver la calcula y las losas muestran sus momentos flectores" width="100%" /></td>
+  </tr>
+  <tr>
+    <td valign="top"><b>Un galpón a partir de una frase.</b> Se le pide un galpón a dos aguas de 15 × 30 m con cabriadas Howe y Stabileo IA arma el borrador; lo aplicás, el solver lo calcula y cada barra muestra su aprovechamiento (σ/fy).</td>
+    <td valign="top"><b>Una estructura de hormigón a partir de los planos.</b> Con una imagen de las plantas de una casa, ubica los ejes sobre los muros y arma columnas, vigas y losas en PRO; el resultado muestra los momentos de las losas.</td>
+  </tr>
+</table>
 
 <p align="center"><sub>
-  Un adelanto de <strong>Stabileo IA</strong>, que está en desarrollo: el asistente propone un modelo,
-  vos lo aplicás y lo calcula el mismo solver que usás vos. El panel, el borrador, el cálculo y los
-  resultados son de la app; la respuesta del asistente en esta grabación está guionada, y el
-  aviso de segundo orden que la app muestra para este pórtico está oculto.
+  Un adelanto de <strong>Stabileo IA</strong>, que está en desarrollo. Las dos grabaciones son la app
+  misma: el panel, el borrador, el cálculo y los resultados. Las respuestas del asistente están
+  guionadas, la espera se muestra acelerada junto a su duración real estimada y los avisos de la app
+  están ocultos.
 </sub></p>
 
 **Estado:** el Básico y PRO están disponibles y los usan estudiantes, docentes e ingenieros. El
@@ -70,7 +77,7 @@ sección y por qué.
 | **Research** | Disponible | Papers publicados y benchmarks clásicos reproducidos sobre el motor de Stabileo, cada uno se corre en el navegador y se compara con su fuente. |
 | **Herramientas y juegos** | Disponible | Calculadoras y diagramas en vivo, incluido el círculo de Mohr en 2D y 3D, y un juego para practicar cuál es el diagrama correcto. |
 | **Educativo** | En desarrollo | El docente arma el ejercicio dentro de la app y lo reparte como un link. El alumno lo resuelve sin el resultado a la vista y le devuelve sus respuestas en un archivo o un código corto. |
-| **Stabileo IA** | En desarrollo | Un asistente que arma, revisa y explica modelos, sobre el mismo modelo estructurado y el mismo solver que usás vos. El panel ya está en el editor y funciona con tu propia clave de Anthropic (Claude) u OpenAI, que queda solo en tu navegador; el servicio de IA propio de Stabileo llega más adelante. La IA propone; el solver decide. |
+| **Stabileo IA** | En desarrollo | Un asistente que arma, revisa y explica modelos, sobre el mismo modelo estructurado y el mismo solver que usás vos. El panel ya está en el editor y funciona con tu propia clave de Anthropic (Claude) u OpenAI, que queda solo en tu navegador; en PRO también lee imágenes de planos y arma la estructura de hormigón sobre una grilla. El servicio de IA propio de Stabileo llega más adelante. La IA propone; el solver decide. |
 
 <table>
   <tr>

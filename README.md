@@ -28,15 +28,21 @@
   <a href="https://discord.gg/Q53rp7FKXA"><img src="https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white" alt="Discord"></a>
 </p>
 
-<p align="center">
-  <img src="docs/media/stabileo-ai-demo.gif" alt="Stabileo AI in the editor: asked for a three-storey steel space frame, it proposes the model as a draft; once applied, the frame is solved and its members are coloured by axial force" width="100%" />
-</p>
+<table>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/media/stabileo-ai-shed.gif" alt="Stabileo AI drafts a 15 by 30 m steel shed with Howe trusses from one sentence; once applied, the solver computes it and the members show their utilization" width="100%" /></td>
+    <td width="50%" valign="top"><img src="docs/media/stabileo-ai-floor-plans.gif" alt="Given an image of a two-storey house's floor plans, Stabileo AI builds its reinforced concrete structure in PRO; once applied, the solver computes it and the slabs show their bending moments" width="100%" /></td>
+  </tr>
+  <tr>
+    <td valign="top"><b>A shed from one sentence.</b> Asked for a 15 × 30 m gable shed with Howe trusses, Stabileo AI drafts it; you apply it, the solver computes it, and each member shows its utilization (σ/fy).</td>
+    <td valign="top"><b>A concrete structure from floor plans.</b> Given an image of a house's plans, it lays a grid on the walls and builds columns, beams and slabs in PRO; the result shows the slab moments.</td>
+  </tr>
+</table>
 
 <p align="center"><sub>
-  A preview of <strong>Stabileo AI</strong>, which is in development: the assistant proposes a model,
-  you apply it, and the same solver you use computes it. The panel, the draft, the solve and the
-  results are the app's own; the assistant's reply in this recording is scripted, and the
-  second-order notice the app shows for this frame is hidden.
+  A preview of <strong>Stabileo AI</strong>, which is in development. Both recordings are the app
+  itself: the panel, the draft, the solve and the results. The assistant's replies are scripted, the
+  wait is shown sped up next to its estimated real duration, and the app's notices are hidden.
 </sub></p>
 
 **Status:** Basic and PRO are available and used by students, teachers and engineers. Code design
@@ -70,7 +76,7 @@ why.
 | **Research** | Available | Published papers and classic benchmarks reproduced on the Stabileo engine, each one runnable in the browser and compared with its source. |
 | **Tools and games** | Available | Calculators and live diagrams, including Mohr's circle in 2D and 3D, and a game for practising which diagram is the right one. |
 | **Education** | In development | The teacher writes an exercise inside the app and hands it out as a link. The student solves it without the result in view and hands the answers back as a file or a short code. |
-| **Stabileo AI** | In development | An assistant that builds, reviews and explains models on the same structured model and the same solver you use. The panel is already in the editor and works with your own Anthropic (Claude) or OpenAI key, kept only in your browser; Stabileo's own AI service comes later. The AI proposes; the solver decides. |
+| **Stabileo AI** | In development | An assistant that builds, reviews and explains models on the same structured model and the same solver you use. The panel is already in the editor and works with your own Anthropic (Claude) or OpenAI key, kept only in your browser; in PRO it also reads images of floor plans and builds the concrete structure on a grid. Stabileo's own AI service comes later. The AI proposes; the solver decides. |
 
 <table>
   <tr>
