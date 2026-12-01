@@ -1511,7 +1511,7 @@ export async function amendWithPlateMeshesAsync(plans: readonly PlateMeshPlan[],
 }
 
 const meshRevision = () => [
-  historyStore.lastStep, modelStore.modelVersion, modelStore.model.groups, modelStore.nodes,
+  modelStore.projectEpoch, historyStore.lastStep, modelStore.modelVersion, modelStore.model.groups, modelStore.nodes,
   modelStore.elements, modelStore.quads, modelStore.plates, modelStore.loads, modelStore.supports,
   modelStore.model.constraints,
 ];
