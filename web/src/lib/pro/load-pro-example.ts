@@ -3,6 +3,8 @@ import { runEngineActionAsync } from '../store/engine-action';
 import { resetProjectProvenance } from '../store/project-provenance';
 import { uiStore, resultsStore, tabManager } from '../store';
 
+let fitTimers: ReturnType<typeof setTimeout>[] = [];
+
 export async function loadProExample(ex: ProExample): Promise<boolean> {
   if ((await runEngineActionAsync(async () => { await ex.load(); return true; })) !== true) return false;
   resetProjectProvenance();
@@ -12,7 +14,7 @@ export async function loadProExample(ex: ProExample): Promise<boolean> {
   tabManager.syncActiveTabName();
   resultsStore.clear();
   resultsStore.clear3D();
-  setTimeout(() => window.dispatchEvent(new Event('stabileo-zoom-to-fit')), 200);
-  setTimeout(() => window.dispatchEvent(new Event('stabileo-zoom-to-fit')), 600);
+  for (const timer of fitTimers) clearTimeout(timer);
+  fitTimers = [200, 600].map((ms) => setTimeout(() => window.dispatchEvent(new Event('stabileo-zoom-to-fit')), ms));
   return true;
 }
