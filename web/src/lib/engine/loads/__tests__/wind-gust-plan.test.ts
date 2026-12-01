@@ -44,7 +44,7 @@ const yForce = (p: ReturnType<typeof plan>, nodeIds: number[]) => forces(p).filt
 
 for (const selection of ['first', 'torsion', 'last', 'absent'] as const) it(`#2220 resultants select only the requested case ${selection}`, () => {
   const p = plan({ caseSet: 'all', directions: { x: true, y: true }, senses: ['+x', '+y'] }, tower(2));
-  const index = selection === 'first' ? p.cases.findIndex(c => c.type === 'W') : selection === 'last' ? p.cases.length - 1 : selection === 'absent' ? p.cases.length : p.cases.findIndex(c => c.nameKey === 'autoLoad.windCase2');
+  const index = selection === 'first' ? p.cases.findIndex(c => c.type === 'W') : selection === 'last' ? p.cases.length - 1 : selection === 'absent' ? p.cases.length : p.cases.findIndex(c => c.nameKey.startsWith('autoLoad.windCase2'));
   expect(index).toBeGreaterThanOrEqual(0);
   const expected = forces(p).filter(n => n.caseIndex === index);
   if (selection !== 'absent') expect(expected.length).toBeGreaterThan(0);
@@ -83,7 +83,7 @@ describe('a flexible building in the load plan', () => {
     const rigid = plan({ caseSet: 'all', directions: { x: true, y: true }, senses: ['+x', '+y'] });
     const model = tower();
     const torsion = (p: ReturnType<typeof plan>) => {
-      const i = p.cases.findIndex((c) => c.nameKey === 'autoLoad.windCase2' && String((c.nameParams as { dir?: string }).dir).includes('Y'));
+      const i = p.cases.findIndex((c) => c.nameKey.startsWith('autoLoad.windCase2') && String((c.nameParams as { dir?: string }).dir).includes('Y'));
       // About the plan's centre: the torsion is spread as forces over each level's nodes.
       let mz = 0, fy = 0;
       for (const n of forces(p, i)) {

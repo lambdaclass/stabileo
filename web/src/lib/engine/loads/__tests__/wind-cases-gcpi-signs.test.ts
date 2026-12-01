@@ -66,8 +66,8 @@ function expectRoof(actual: WindRoofLoad[], expected: (elementId: number, facet:
   }
   for (const r of roof) {
     const length = Math.hypot(r.lh, r.dz);
-    for (let i = 1; i < 20; i++) {
-      const x = length * i / 20;
+    for (let i = 0; i < 20; i++) {
+      const x = length * (i + 0.37) / 20;
       for (const facet of [0, 1]) {
         const want = expected(r.id, facet, x);
         if (magnitude(want) > 0) expect(magnitude(atMid(actual, r.id, facet, x))).toBeCloseTo(magnitude(want), 10);

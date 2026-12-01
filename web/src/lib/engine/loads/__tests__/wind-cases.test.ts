@@ -80,50 +80,48 @@ describe('the cases of Fig. 2.4-8', () => {
     }
   });
 
-  it('case 2: three quarters of it with MT = 0,75·F·(±0,15 B)', () => {
-    const [plus] = byKey('autoLoad.windCase2', { dir: '+X', e: '+' });
+  for (const gcpi of ['+', '−']) it(`case 2, internal pressure ${gcpi}: three quarters of it with MT = 0,75·F·(±0,15 B)`, () => {
+    const [plus] = byKey('autoLoad.windCase2Gcpi', { dir: '+X', e: '+', gcpi });
     const r = resultant(m, windEndResultants(m, plus!.distributed, plus!.nodal), bx / 2, by / 2);
     expect(r.fx).toBeCloseTo(0.75 * FX, 9);
     expect(r.mz).toBeCloseTo(0.75 * FX * 0.15 * by, 9);
-    const [minus] = byKey('autoLoad.windCase2', { dir: '+X', e: '−' });
+    const [minus] = byKey('autoLoad.windCase2Gcpi', { dir: '+X', e: '−', gcpi });
     expect(resultant(m, windEndResultants(m, minus!.distributed, minus!.nodal), bx / 2, by / 2).mz).toBeCloseTo(-0.75 * FX * 0.15 * by, 9);
   });
 
-  it('case 3: three quarters along both axes at once, without torsion', () => {
-    const [c] = byKey('autoLoad.windCase3', { dirX: '+X', dirY: '−Y' });
+  for (const gcpi of ['+', '−']) it(`case 3, internal pressure ${gcpi}: three quarters along both axes at once, without torsion`, () => {
+    const [c] = byKey('autoLoad.windCase3Gcpi', { dirX: '+X', dirY: '−Y', gcpi });
     const r = resultant(m, windEndResultants(m, c!.distributed, c!.nodal), bx / 2, by / 2);
     expect(r.fx).toBeCloseTo(0.75 * FX, 9);
     expect(r.fy).toBeCloseTo(-0.75 * FY, 9);
     expect(r.mz).toBeCloseTo(0, 9);
   });
 
-  it('case 4: 0,563 along both axes, with both torsions in one sense', () => {
-    const [c] = byKey('autoLoad.windCase4', { dirX: '+X', dirY: '+Y', e: '+' });
+  for (const gcpi of ['+', '−']) it(`case 4, internal pressure ${gcpi}: 0,563 along both axes, with both torsions in one sense`, () => {
+    const [c] = byKey('autoLoad.windCase4Gcpi', { dirX: '+X', dirY: '+Y', e: '+', gcpi });
     const r = resultant(m, windEndResultants(m, c!.distributed, c!.nodal), bx / 2, by / 2);
     expect(r.fx).toBeCloseTo(0.563 * FX, 9);
     expect(r.fy).toBeCloseTo(0.563 * FY, 9);
     expect(r.mz).toBeCloseTo(0.563 * (FX * 0.15 * by + FY * 0.15 * bx), 9);
   });
 
-  it('counts: 8 + 8 + 4 + 8 cases with a roof, both senses and both axes', () => {
-    expect(run.cases).toHaveLength(28);
+  it('counts: 8 + 16 + 8 + 16 cases with a roof, both senses and both axes', () => {
+    expect(run.cases).toHaveLength(48);
     const one = windLoadCases({ model: m, axes: axes(bx, by, h, FX, FY), set: 'cases13', directions: ['+x', '+y'], tributaryWidth: 2, speed: 45 });
-    // case 1: 2 directions × 2 internal-pressure signs; case 3: +X with +Y.
-    expect(one.cases).toHaveLength(4 + 1);
+    expect(one.cases).toHaveLength(4 + 2);
   });
 
   it('generates only the directions chosen', () => {
     const only = (directions: Parameters<typeof windLoadCases>[0]['directions']) =>
       windLoadCases({ model: m, axes: axes(bx, by, h, FX, FY), set: 'all', directions, tributaryWidth: 2, speed: 45 });
-    // One direction: case 1 (two internal-pressure signs) and case 2 (both eccentricities); no case 3 or 4.
     const minusX = only(['-x']);
-    expect(minusX.cases.map((c) => c.nameParams.dir)).toEqual(['−X', '−X', '−X', '−X']);
+    expect(minusX.cases.map((c) => c.nameParams.dir)).toEqual(['−X', '−X', '−X', '−X', '−X', '−X']);
     expect(minusX.notes.map((n) => n.key)).toContain('loadPlan.note.windCases34NeedBothAxes');
     // Three directions: cases 3 and 4 over the pairs (+X, +Y) and (−X, +Y).
     const three = only(['+x', '-x', '+y']);
-    const pairs = three.cases.filter((c) => c.nameKey === 'autoLoad.windCase3').map((c) => `${c.nameParams.dirX}${c.nameParams.dirY}`);
-    expect(pairs).toEqual(['+X+Y', '−X+Y']);
-    expect(three.cases).toHaveLength(6 + 6 + 2 + 4);
+    const pairs = three.cases.filter((c) => c.nameKey === 'autoLoad.windCase3Gcpi').map((c) => `${c.nameParams.dirX}${c.nameParams.dirY}${c.nameParams.gcpi}`);
+    expect(pairs).toEqual(['+X+Y+', '+X+Y−', '−X+Y+', '−X+Y−']);
+    expect(three.cases).toHaveLength(6 + 12 + 4 + 8);
   });
 });
 
