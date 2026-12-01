@@ -58,8 +58,8 @@ it.each([
   expect.soft(!!row.cracked).toBe(!!sheets);
   expect.soft(report.elements.filter(el => el.id.startsWith('rc-'))).toHaveLength(sheets ? 6 : 0);
   expect.soft(report.quantities.rebar.length > 0).toBe(!!sheets);
-  expect.soft(ifc.bars).toHaveLength(sheets ? 213 : 0);
-  expect.soft(writeIfc(ifc).match(/=IFCREINFORCINGBAR\(/g) ?? []).toHaveLength(sheets ? 213 : 0);
+  expect.soft(ifc.bars).toHaveLength(sheets ? 215 : 0);
+  expect.soft(writeIfc(ifc).match(/=IFCREINFORCINGBAR\(/g) ?? []).toHaveLength(sheets ? 215 : 0);
   expect.soft(ifc.members.some(member => member.props?.ReinforcementSheet)).toBe(!!sheets);
   expect.soft(Object.hasOwn(ifc.buildingProps ?? {}, 'ReinforcementMassKg')).toBe(!!sheets);
 });
