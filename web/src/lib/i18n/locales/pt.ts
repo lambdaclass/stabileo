@@ -8066,6 +8066,7 @@ const pt: Translations = {
   'shellConv.arm': 'Braço rígido',
   'shellConv.tBeam': '{name} + laje (T)',
   'shellConv.lBeam': '{name} + laje (L)',
+  'view.selfWeightCaseLocked': 'Esta vista representa uma regra de peso próprio distribuída em vários casos de carga. Escolha seus casos no PRO.',
   'shellConv.stripMaterial': '{name} (faixa de laje, com o peso da laje)',
   'shellConv.beamMaterial': '{name} + peso da laje',
   'shellConv.armMaterial': '{name} (braço rígido)',

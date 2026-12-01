@@ -10949,6 +10949,7 @@ const zh: Translations = {
   "shellConv.arm": "刚臂",
   "shellConv.tBeam": "{name} + 楼板（T 形）",
   "shellConv.lBeam": "{name} + 楼板（L 形）",
+  "view.selfWeightCaseLocked": "此视图代表分布在多个荷载工况中的自重规则。请在 PRO 中选择其工况。",
   "shellConv.stripMaterial": "{name}（楼板条带，承担楼板自重）",
   "shellConv.beamMaterial": "{name} + 楼板自重",
   "shellConv.armMaterial": "{name}（刚臂）",

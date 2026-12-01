@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { modelStore, uiStore, historyStore } from '../index';
-import { beginView, markViewLanded, restoreBase, viewBase, viewEdited, viewBadge, abandonView, storedViewTab } from '../view-base.svelte';
+import { beginView, markViewLanded, restoreBase, viewBase, viewEdited, viewBadge, abandonView, storedViewTab, chooseSelfWeightCase } from '../view-base.svelte';
 import { buildProjectFile } from '../file';
 import { resetSwitchBackup } from '../switch-2d';
 
@@ -162,6 +162,41 @@ describe('a tab that shows a reduced view of its own model', () => {
     restoreBase();
     expect(uiStore.includeSelfWeight).toBe(true);
     expect(modelStore.analysis?.selfWeight).toEqual([{ caseId: dead, direction: 'Z', factor: -1 }]);
+  });
+
+  it('a case picked in the view moves a custom rule on one case there, factor and scope kept; a rule over several cases refuses the pick', () => {
+    const proSlab = (rule: (dead: number, live: number) => Array<{ caseId: number; direction: 'Z'; factor: number; groupId?: number }>) => {
+      modelStore.clear();
+      uiStore.analysisMode = 'pro';
+      const a = modelStore.addNode(0, 0, 0), b = modelStore.addNode(4, 0, 0), c = modelStore.addNode(4, 4, 0), d = modelStore.addNode(0, 4, 0);
+      modelStore.addQuad([a, b, c, d], 1, 0.2);
+      const dead = modelStore.model.loadCases.find((lc) => lc.type === 'D')!.id;
+      const live = modelStore.model.loadCases.find((lc) => lc.type === 'L')!.id;
+      modelStore.restore({ ...modelStore.snapshot(), analysis: { selfWeight: rule(dead, live) } });
+      uiStore.includeSelfWeight = false;
+      uiStore.selfWeightCaseId = null;
+      beginView();
+      modelStore.restore({ ...modelStore.snapshot(), quads: [], analysis: undefined, analysisMode: '3d' });
+      uiStore.analysisMode = '3d';
+      markViewLanded();
+      return { dead, live };
+    };
+
+    let { live } = proSlab((dead) => [{ caseId: dead, direction: 'Z', factor: -1.2, groupId: 7 }]);
+    uiStore.includeSelfWeight = true;
+    expect(chooseSelfWeightCase(live)).toBe(true);
+    expect(buildProjectFile().snapshot.analysis?.selfWeight).toEqual([{ caseId: live, direction: 'Z', factor: -1.2, groupId: 7 }]);
+    restoreBase();
+    expect(modelStore.analysis?.selfWeight).toEqual([{ caseId: live, direction: 'Z', factor: -1.2, groupId: 7 }]);
+
+    const spread = proSlab((dead, l) => [{ caseId: dead, direction: 'Z', factor: -1.2 }, { caseId: l, direction: 'Z', factor: -0.5 }]);
+    ({ live } = spread);
+    uiStore.includeSelfWeight = true;
+    const toasts = uiStore.toasts.length;
+    expect(chooseSelfWeightCase(live)).toBe(false);
+    expect(uiStore.selfWeightCaseId).toBe(null);
+    expect(uiStore.toasts.length).toBe(toasts + 1);
+    expect(buildProjectFile().snapshot.analysis?.selfWeight).toEqual([{ caseId: spread.dead, direction: 'Z', factor: -1.2 }, { caseId: live, direction: 'Z', factor: -0.5 }]);
   });
 
   it('starts the view with its own undo, and gives the base back with the base’s', () => {

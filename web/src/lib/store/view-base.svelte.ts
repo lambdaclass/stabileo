@@ -5,6 +5,7 @@ import { historyStore, type ModelSnapshot, type SnapshotKind } from './history.s
 import { onSwitchReset, resetSwitchBackup } from './switch-2d';
 import { is3DWorkspace } from '../utils/workspace';
 import { GRAVITY_SELF_WEIGHT, planSelfWeight } from '../engine/analysis-settings';
+import { t } from '../i18n';
 
 export type BaseMode = 'pro' | '3d';
 
@@ -33,7 +34,7 @@ let landedVersion = -1;
 const weightKey = (on: boolean, caseId: number | null | undefined) => `${on}|${caseId ?? ''}`;
 
 /** Key order and id counters change when a tab is restored, without the model changing; detailing is redone by every design run. */
-function fingerprint(s: ModelSnapshot): string {
+export function modelFingerprint(s: ModelSnapshot): string {
   return JSON.stringify({ ...s, detailing: undefined, name: undefined, analysisMode: undefined, drawPlane2D: undefined, nextId: undefined },
     (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v));
 }
@@ -52,6 +53,31 @@ const customRule = (rule: NonNullable<ModelSnapshot['analysis']>['selfWeight']) 
   && !(rule.length === 1 && rule[0].direction === GRAVITY_SELF_WEIGHT.direction && rule[0].factor === GRAVITY_SELF_WEIGHT.factor
     && rule[0].elements === undefined && rule[0].groupId === undefined);
 
+type Rule = NonNullable<NonNullable<ModelSnapshot['analysis']>['selfWeight']>;
+
+const ruleCases = (rule: Rule) => new Set(rule.map((r) => r.caseId));
+
+function ruleMovedTo(rule: Rule, caseId: number | null, landedWeight: string, snapshot: ModelSnapshot): Rule | undefined {
+  if (caseId === null || landedWeight.split('|')[1] === String(caseId)) return undefined;
+  const cases = ruleCases(rule);
+  if (cases.size !== 1 || cases.has(caseId) || !(snapshot.loadCases ?? []).some((c) => c.id === caseId)) return undefined;
+  return rule.map((r) => ({ ...r, caseId }));
+}
+
+export function selfWeightCaseLocked(): boolean {
+  const rule = current?.mode === 'pro' ? current.snapshot.analysis?.selfWeight : undefined;
+  return rule !== undefined && customRule(rule) && ruleCases(rule).size > 1;
+}
+
+export function chooseSelfWeightCase(caseId: number): boolean {
+  if (selfWeightCaseLocked()) {
+    uiStore.toast(t('view.selfWeightCaseLocked'), 'info');
+    return false;
+  }
+  uiStore.selfWeightCaseId = caseId;
+  return true;
+}
+
 /**
  * The base as it is kept, with the self-weight switch the view ends with when it was changed there.
  * A PRO base's rule follows the switch: off clears it, even a custom one.
@@ -65,7 +91,11 @@ export function baseWithWeight(base: ViewBase, shown: Weight): Weight & { snapsh
   const withRule = (selfWeight: NonNullable<ModelSnapshot['analysis']>['selfWeight']) =>
     ({ ...out, snapshot: { ...base.snapshot, analysis: { ...base.snapshot.analysis, selfWeight } } });
   if (!shown.includeSelfWeight) return withRule([]);
-  if (customRule(base.snapshot.analysis?.selfWeight)) return out;
+  const rule = base.snapshot.analysis?.selfWeight;
+  if (customRule(rule)) {
+    const moved = ruleMovedTo(rule!, shown.selfWeightCaseId, landedWeight, base.snapshot);
+    return moved ? withRule(moved) : out;
+  }
   const cases = base.snapshot.loadCases ?? [];
   const caseId = shown.selfWeightCaseId !== null && cases.some((c) => c.id === shown.selfWeightCaseId)
     ? shown.selfWeightCaseId
@@ -105,7 +135,7 @@ export function beginView(): void {
 /** The view is on screen: what it is now counts as unedited, and its undo starts here. */
 export function markViewLanded(): void {
   if (!current) return;
-  current = { ...current, landed: fingerprint(modelStore.snapshot()), landedWeight: weightKey(uiStore.includeSelfWeight, uiStore.selfWeightCaseId) };
+  current = { ...current, landed: modelFingerprint(modelStore.snapshot()), landedWeight: weightKey(uiStore.includeSelfWeight, uiStore.selfWeightCaseId) };
   historyStore.setStacks([], [], [], []);
   landedVersion = modelStore.modelVersion;
 }
@@ -117,7 +147,7 @@ export function abandonView(): void {
 
 export function viewEdited(): boolean {
   if (!current?.landed || modelStore.modelVersion === landedVersion) return false;
-  return fingerprint(modelStore.snapshot()) !== current.landed;
+  return modelFingerprint(modelStore.snapshot()) !== current.landed;
 }
 
 /** The base back on screen, whole, with its own undo; the view is dropped. */
@@ -154,7 +184,7 @@ export function viewBadge(base: BaseMode | undefined, shown: string): string {
 export function storedViewTab<T extends { modelSnapshot: ModelSnapshot; analysisMode: string; viewBase?: ViewBase; simplified2D?: unknown; includeSelfWeight: boolean; selfWeightCaseId?: number | null }>(tab: T): T {
   if (!tab.viewBase) return tab;
   const base = normalised(tab.viewBase);
-  if (base.landed && fingerprint(tab.modelSnapshot) !== base.landed) {
+  if (base.landed && modelFingerprint(tab.modelSnapshot) !== base.landed) {
     return { ...tab, viewBase: { ...base, undo: { undo: [], redo: [], undoKinds: [], redoKinds: [] } } };
   }
   const kept = baseWithWeight(base, { includeSelfWeight: tab.includeSelfWeight, selfWeightCaseId: tab.selfWeightCaseId ?? null });

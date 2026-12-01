@@ -10845,6 +10845,7 @@ const tr: Translations = {
   'shellConv.arm': 'Rijit kol',
   'shellConv.tBeam': '{name} + döşeme (T)',
   'shellConv.lBeam': '{name} + döşeme (L)',
+  'view.selfWeightCaseLocked': "Bu görünüm birden fazla yük durumuna yayılmış bir öz ağırlık kuralını temsil ediyor. Durumlarını PRO'da seçin.",
   'shellConv.stripMaterial': '{name} (döşeme şeridi, döşeme ağırlığıyla)',
   'shellConv.beamMaterial': '{name} + döşeme ağırlığı',
   'shellConv.armMaterial': '{name} (rijit kol)',

@@ -12,6 +12,7 @@
   import { globalComponent, XYZ, modelRot, modelVec, planeGlobalValue, twoD, userRot, userVec } from '../../lib/axes/display';
   import { pruneStaleSelection } from '../../lib/store/selection-prune';
   import { setLoadCasesEnabled } from '../../lib/actions/load-cases';
+  import { chooseSelfWeightCase } from '../../lib/store/view-base.svelte';
 
   // Load cases and combinations: switched in Basic from the top of the fold, always on elsewhere.
   const casesShown = $derived(uiStore.showLoadCasePicker);
@@ -88,7 +89,7 @@
       {#if casesShown}
         <span class="sw-in">{t('table.selfWeightIn')}</span>
         <select class="sw-case" value={String(selfWeightCase ?? '')} disabled={!uiStore.includeSelfWeight}
-          onchange={(e) => { uiStore.selfWeightCaseId = parseInt(e.currentTarget.value); resultsStore.clear(); }}
+          onchange={(e) => { if (chooseSelfWeightCase(parseInt(e.currentTarget.value))) resultsStore.clear(); else e.currentTarget.value = String(selfWeightCase ?? ''); }}
           data-testid="selfweight-case">
           {#each modelStore.loadCases as lc}
             <option value={String(lc.id)}>{lc.type ? `${lc.type} · ` : ''}{caseNameShown(lc)}</option>

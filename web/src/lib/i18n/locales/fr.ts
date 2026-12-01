@@ -10836,6 +10836,7 @@ const fr: Translations = {
   'shellConv.arm': 'Bras rigide',
   'shellConv.tBeam': '{name} + dalle (T)',
   'shellConv.lBeam': '{name} + dalle (L)',
+  'view.selfWeightCaseLocked': 'Cette vue représente une règle de poids propre répartie sur plusieurs cas de charge. Choisissez ses cas dans PRO.',
   'shellConv.stripMaterial': '{name} (bande de dalle, avec le poids de la dalle)',
   'shellConv.beamMaterial': '{name} + poids de la dalle',
   'shellConv.armMaterial': '{name} (bras rigide)',

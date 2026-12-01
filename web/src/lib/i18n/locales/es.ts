@@ -11344,6 +11344,7 @@ const es: Record<string, string> = {
   'shellConv.arm': 'Brazo rígido',
   'shellConv.tBeam': '{name} + losa (T)',
   'shellConv.lBeam': '{name} + losa (L)',
+  'view.selfWeightCaseLocked': 'Esta vista representa una regla de peso propio repartida en varios estados de carga. Elegí sus estados en PRO.',
   'shellConv.stripMaterial': '{name} (franja de losa, con el peso de la losa)',
   'shellConv.beamMaterial': '{name} + peso de la losa',
   'shellConv.armMaterial': '{name} (brazo rígido)',

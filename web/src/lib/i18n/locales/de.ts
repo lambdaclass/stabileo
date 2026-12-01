@@ -10836,6 +10836,7 @@ const de: Translations = {
   'shellConv.arm': 'Starrer Arm',
   'shellConv.tBeam': '{name} + Decke (T)',
   'shellConv.lBeam': '{name} + Decke (L)',
+  'view.selfWeightCaseLocked': 'Diese Ansicht steht für eine Eigengewichtsregel über mehrere Lastfälle. Wählen Sie ihre Lastfälle in PRO.',
   'shellConv.stripMaterial': '{name} (Deckenstreifen, mit dem Gewicht der Decke)',
   'shellConv.beamMaterial': '{name} + Deckengewicht',
   'shellConv.armMaterial': '{name} (starrer Arm)',
