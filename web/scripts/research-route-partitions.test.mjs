@@ -160,3 +160,15 @@ test('known wrong result: #2613 — application use of a rendered dictionary bin
   assert.equal(measure(rendered), Buffer.byteLength('"gedeeld"'));
   assert.equal(measure(rendered + ' log(message);'), 0);
 });
+
+test('known wrong result: #2613 — an empty landing dictionary already shipped grows by at most the isolation limit', () => {
+  const before = footprint(0, 0);
+  const check = growth => {
+    const after = footprint(growth, 0);
+    reviewRouteGrowth({ [route]: before.bytes }, { [route]: after.bytes }, 'true', undefined,
+      { [route]: before.localeSizes }, { [route]: after.localeSizes });
+  };
+  check(128);
+  assert.throws(() => check(129), /dictionary growth/);
+  assert.throws(() => check(10000), /dictionary growth/);
+});

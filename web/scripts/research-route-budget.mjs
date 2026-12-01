@@ -57,7 +57,9 @@ function checkLocaleGrowth(route, locale, limit, before, after, allowance) {
     if (dictionary > total) throw new Error(`Invalid ${route} ${locale} dictionary measurement`);
     return total - dictionary;
   }
-  if (dictionaryLimit !== undefined && before.publicPayload?.[locale] > 0) {
+  const offeredBefore = () => before.publicPayload?.[locale] > 0 || Object.hasOwn(before.alternatives ?? {}, locale)
+    || (before.additiveLocales ?? []).includes(locale);
+  if (dictionaryLimit !== undefined && offeredBefore()) {
     const growth = count(after.publicPayload[locale]) - count(before.publicPayload[locale]);
     if (growth > RESEARCH_ISOLATION_BYTES) throw new Error(`${route} ${locale} dictionary growth ${growth} exceeds the existing footprint`);
   }
