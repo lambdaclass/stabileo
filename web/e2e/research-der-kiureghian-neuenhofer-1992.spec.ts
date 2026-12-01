@@ -8,6 +8,7 @@ test.describe('@smoke Der Kiureghian and Neuenhofer 1992 first version', () => {
       await page.setViewportSize(viewport);
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.goto(route('en'));
+      await expect(page.locator('#prerender')).toHaveCount(0);
       await expect(page.getByText('158 of 158 checks pass')).toBeVisible();
       await expect(page.getByTestId('msrs-source')).toHaveText('Precomputed replay (same solver)');
       await expect(page.getByTestId('msrs-z3')).toHaveText('46.4');

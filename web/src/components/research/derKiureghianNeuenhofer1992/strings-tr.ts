@@ -21,7 +21,7 @@ export const tr: Strings = {
   transpose: 'Durum 2’deki rijit kiriş için Tablo VII’nin 4 × 4 matrisleri bizimkilerin devriğiyle uyuşur (en büyük fark 0,013), basıldığı haliyle uyuşmaz (0,23’e kadar); esnek kiriş için basıldığı haliyle uyuşur (0,003).',
   tryHeading: 'Deneyin',
   try: 'Dalgaları yavaşlatın ve orta mesnet momentinin düştüğünü görün; hareketleri bağımsız yapın ve rijit kirişin momentinin sıçradığını görün.',
-  tryCase2: 'Yalnızca dalga geçişi',
+  tryCase2: 'Daha yavaş dalgalar, 200 m/s',
   tryCase5: 'Bağımsız mesnetler, rijit kiriş',
   tryEquations: 'Denklemlerin işaretiyle çapraz terim',
   checksHeading: 'Denetimler',

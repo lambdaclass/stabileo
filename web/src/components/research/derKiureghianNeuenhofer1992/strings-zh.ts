@@ -21,7 +21,7 @@ export const zh: Strings = {
   transpose: '对于工况 2 的刚性梁，表 VII 的 4 × 4 矩阵与我们结果的转置一致（最大差值 0.013），而与印刷形式不一致（最大 0.23）；对于柔性梁则与印刷形式一致（0.003）。',
   tryHeading: '动手试试',
   try: '降低波速，看中间支座弯矩下降；让各支座运动相互独立，看刚性梁的弯矩跃升。',
-  tryCase2: '仅行波效应',
+  tryCase2: '更慢的波速，200 m/s',
   tryCase5: '支座独立运动，刚性梁',
   tryEquations: '按公式符号计算交叉项',
   checksHeading: '校核',

@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import ExperimentShell from '../shell/ExperimentShell.svelte';
   import StabileoViewer from '../shell/StabileoViewer.svelte';
   import ExperimentLink from '../shell/ExperimentLink.svelte';
   import Chart from '../spectra/Chart.svelte';
   import { Playback } from '../shell/playback.svelte';
-  import { valueRange } from '../spectra/range';
+  import { frame, valueRange } from '../spectra/range';
   import { num } from '../shell/format';
   import { ABUTMENTS, eq22, eq23, eq24, eq25, faultH, GAMMAS, NUS, projection, recompute, responseTerms, RESPONSES, srssTerms, type Response, type Run } from './benchmark';
   import replay from '../../../../../research/benchmarks/menun-der-kiureghian-1998/results/stabileo_results.json';
@@ -53,6 +53,7 @@
     { key: 'srss', angle: 0, value: eq22(srssTerms(run, response), 0, gamma) },
   ] as const);
   const view = $derived(projection(run, mode, playback.shown / 30));
+  const camera = frame(untrack(() => view.xy), [12, 12], typeof matchMedia === 'function' && matchMedia('(max-width: 600px)').matches);
   const summary = (() => {
     const tz = responseTerms(replayRun, 'Mz');
     const wb = eq24(tz, 0.5);
@@ -138,7 +139,7 @@
         <label>{s.mode}<select bind:value={mode} onchange={() => playback.interact()}>{#each run.omega as _, m}<option value={m}>{m + 1}</option>{/each}</select></label>
       </div>
       {#if failed}<p role="alert">{s.error}</p>{/if}
-      <StabileoViewer plane="elevation" {...view} range={valueRange(view.values)} cellSize={4} title={s.viewer} unit="" deformScale={1} height="14rem" editorButton={false} showMesh={false} oninteract={() => playback.interact()} />
+      <StabileoViewer plane="elevation" {...view} range={valueRange(view.values)} view={camera} cellSize={2} title={s.viewer} unit="" deformScale={1} height="18rem" editorButton={false} showMesh={false} oninteract={() => playback.interact()} />
       <label class="slider">{s.step}<input type="range" min="0" max="30" value={playback.shown} oninput={e => playback.seek(Number(e.currentTarget.value))} /></label>
       <p class="note">{s.viewNote}</p>
       <Chart testid="smeby-angle" xLabel={s.angleAxis} yLabel={s.responses[response]} series={[

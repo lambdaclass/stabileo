@@ -21,7 +21,7 @@ export const pt: Strings = {
   transpose: 'Para a viga rígida no Caso 2, as matrizes 4 × 4 da Tabela VII coincidem com as nossas transpostas (maior diferença 0,013) e não como impressas (até 0,23); para a viga flexível coincidem como impressas (0,003).',
   tryHeading: 'Experimente',
   try: 'Deixe as ondas mais lentas e veja o momento sobre o apoio central cair; torne os movimentos independentes e veja o momento da viga rígida saltar.',
-  tryCase2: 'Só passagem de onda',
+  tryCase2: 'Ondas mais lentas, 200 m/s',
   tryCase5: 'Apoios independentes, viga rígida',
   tryEquations: 'Termo cruzado com o sinal das equações',
   checksHeading: 'Verificações',

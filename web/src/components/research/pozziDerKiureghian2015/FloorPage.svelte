@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import ExperimentShell from '../shell/ExperimentShell.svelte';
   import StabileoViewer from '../shell/StabileoViewer.svelte';
   import ExperimentLink from '../shell/ExperimentLink.svelte';
   import Chart from '../spectra/Chart.svelte';
   import { Playback } from '../shell/playback.svelte';
-  import { valueRange } from '../spectra/range';
+  import { frame, valueRange } from '../spectra/range';
   import { num } from '../shell/format';
   import { analyse, COUNTS, PERIODS, pfa, profile, projection, recompute, RULES, stationNode, type Modal, type Rule } from './benchmark';
   import replay from '../../../../../research/benchmarks/pozzi-der-kiureghian-2015/results/stabileo_results.json';
@@ -31,6 +31,7 @@
   let request = 0;
   const playback = new Playback(80);
   const view = $derived(projection(modal, analysis, mode, n, rule, playback.shown / 30));
+  const camera = frame(untrack(() => view.xy), [6, 0], typeof matchMedia === 'function' && matchMedia('(max-width: 600px)').matches, 0.5);
   const tones = { cqcRigid: 'accent', cqc: 'warn', srssRigid: 'good', srss: 'muted' } as const;
   const series = $derived(RULES.map(r => ({ points: profile(analysis, n, r), label: s.rules[r], tone: tones[r], dashed: r !== rule })));
   const low = stationNode(0.05);
@@ -113,7 +114,7 @@
         <label>{s.mode}<select bind:value={mode} onchange={() => playback.interact()}>{#each modal.modes.slice(0, 10) as _, m}<option value={m}>{m + 1}</option>{/each}</select></label>
       </div>
       {#if failed}<p role="alert">{s.error}</p>{/if}
-      <StabileoViewer plane="elevation" {...view} range={valueRange(view.values)} cellSize={1} title={s.viewer} unit="m/s²" deformScale={1} height="18rem" editorButton={false} showMesh={false} oninteract={() => playback.interact()} />
+      <StabileoViewer plane="elevation" {...view} range={valueRange(view.values)} view={camera} cellSize={2} title={s.viewer} unit="m/s²" deformScale={1} height="18rem" editorButton={false} showMesh={false} oninteract={() => playback.interact()} />
       <label class="slider">{s.step}<input type="range" min="0" max="30" value={playback.shown} oninput={e => playback.seek(Number(e.currentTarget.value))} /></label>
       <p class="note">{s.viewNote}</p>
       <Chart testid="floor-profile" xLabel={s.pfaAxis} yLabel={s.heightAxis} {series} />

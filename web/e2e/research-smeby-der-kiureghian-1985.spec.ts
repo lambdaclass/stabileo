@@ -6,6 +6,7 @@ test.describe('@smoke Smeby and Der Kiureghian 1985 first version', () => {
       await page.setViewportSize(viewport);
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.goto('/en/research/benchmarks/smeby-der-kiureghian-1985/');
+      await expect(page.locator('#prerender')).toHaveCount(0);
       await expect(page.getByText('11 of 11 checks pass')).toBeVisible();
       await expect(page.getByTestId('smeby-source')).toHaveText('Precomputed replay (same solver)');
       await expect(page.getByTestId('smeby-angle')).toBeVisible();

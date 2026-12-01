@@ -20,6 +20,7 @@ test.describe('@smoke Der Kiureghian 1981 first version', () => {
       await page.setViewportSize(viewport);
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.goto(route('en'));
+      await expect(page.locator('#prerender')).toHaveCount(0);
       await expect(page.getByText('31 of 31 checks pass')).toBeVisible();
       await expect(page.getByTestId('dk-source')).toHaveText('Precomputed replay (same solver)');
       await expect(page.getByTestId('dk-cqc-5')).toHaveText('7.835');
@@ -38,6 +39,7 @@ test.describe('@smoke Der Kiureghian 1981 first version', () => {
   test('Spanish page uses comma decimals and its own copy', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(route('es'));
+    await expect(page.locator('#prerender')).toHaveCount(0);
     await expect(page.getByTestId('dk-cqc-5')).toHaveText('7,835');
     await expect(page.getByRole('heading', { name: 'El edificio' })).toBeVisible();
   });

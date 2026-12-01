@@ -6,6 +6,7 @@ test.describe('@smoke Wang and Der Kiureghian 2014 first version', () => {
       await page.setViewportSize(viewport);
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.goto('/en/research/benchmarks/wang-der-kiureghian-2014/');
+      await expect(page.locator('#prerender')).toHaveCount(0);
       await expect(page.getByText('10 of 10 checks pass')).toBeVisible();
       await expect(page.getByTestId('ritz-source')).toHaveText('Precomputed replay (same solver)');
       await expect(page.getByTestId('ritz-error')).toBeVisible();

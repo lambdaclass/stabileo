@@ -70,8 +70,6 @@ export function omegaFor(p: number, inp: MsrsInput): number {
 }
 
 type Complex = [number, number];
-const mul = (a: Complex, b: Complex): Complex => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]];
-const conj = (a: Complex): Complex => [a[0], -a[1]];
 const transfer = (w: number, wi: number, xi: number): Complex => {
   const re = wi * wi - w * w;
   const im = 2 * xi * wi * w;
@@ -89,19 +87,67 @@ export function coherency(w: number, k: number, l: number, spec: CoherencyCase, 
   return [magnitude * Math.cos(phase), magnitude * Math.sin(phase)];
 }
 
+/** The nodes and weights of logIntegral (weight includes dω = ω d ln ω), so integrands can be tabulated once. */
+function logGrid(lo = 1e-3, hi = 3000, panels = 3000) {
+  const a = Math.log(lo);
+  const h = (Math.log(hi) - a) / panels;
+  const w = new Float64Array(panels * GL5.length);
+  const weight = new Float64Array(panels * GL5.length);
+  for (let q = 0; q < panels; q++) {
+    const mid = a + (q + 0.5) * h;
+    GL5.forEach(([x, wt], g) => {
+      const at = q * GL5.length + g;
+      w[at] = Math.exp(mid + 0.5 * h * x);
+      weight[at] = wt * 0.5 * h * w[at];
+    });
+  }
+  return { w, weight };
+}
+
+let grid: ReturnType<typeof logGrid> | null = null;
+const psdTables = new WeakMap<MsrsInput, Float64Array>();
+
 /** Eqs. (13)–(16) with the cross PSDs of Eqs. (20)–(22), integrated over ω ≥ 0 (twice the real part). */
 export function correlations(omega: number[], spec: CoherencyCase, inp: MsrsInput): Correlations {
+  grid ??= logGrid();
+  const { w, weight } = grid;
+  const N = w.length;
+  let G = psdTables.get(inp);
+  if (!G) { G = Float64Array.from(w, v => psd(v, inp)); psdTables.set(inp, G); }
   const n = omega.length;
   const supports = inp.supportX.length;
-  const su = Math.sqrt(displacementVariance(inp));
-  const ss = omega.map(wi => Math.sqrt(2 * logIntegral(w => { const h = transfer(w, wi, inp.xi); return (h[0] ** 2 + h[1] ** 2) * psd(w, inp); })));
   const range = (m: number) => Array.from({ length: m }, (_, i) => i);
-  const uu = range(supports).map(k => range(supports).map(l =>
-    2 * logIntegral(w => coherency(w, k, l, spec, inp)[0] * psd(w, inp) / w ** 4) / su ** 2));
-  const us = range(supports).map(k => range(supports).map(l => range(n).map(j =>
-    2 * logIntegral(w => -mul(conj(transfer(w, omega[j], inp.xi)), coherency(w, k, l, spec, inp))[0] * psd(w, inp) / (w * w)) / (su * ss[j]))));
-  const sss = range(supports).map(k => range(supports).map(l => range(n).map(i => range(n).map(j =>
-    2 * logIntegral(w => mul(mul(transfer(w, omega[i], inp.xi), conj(transfer(w, omega[j], inp.xi))), coherency(w, k, l, spec, inp))[0] * psd(w, inp)) / (ss[i] * ss[j])))));
+  const H = omega.map(wi => {
+    const re = new Float64Array(N), im = new Float64Array(N);
+    for (let q = 0; q < N; q++) { const h = transfer(w[q], wi, inp.xi); re[q] = h[0]; im[q] = h[1]; }
+    return { re, im };
+  });
+  const C = range(supports).map(k => range(supports).map(l => {
+    const re = new Float64Array(N), im = new Float64Array(N);
+    for (let q = 0; q < N; q++) { const c = coherency(w[q], k, l, spec, inp); re[q] = c[0]; im[q] = c[1]; }
+    return { re, im };
+  }));
+  const sum = (f: (q: number) => number) => { let t = 0; for (let q = 0; q < N; q++) t += weight[q] * f(q); return t; };
+  const su = Math.sqrt(displacementVariance(inp));
+  const ss = H.map(({ re, im }) => Math.sqrt(2 * sum(q => (re[q] ** 2 + im[q] ** 2) * G[q])));
+  const uu = range(supports).map(k => range(supports).map(l => 2 * sum(q => C[k][l].re[q] * G[q] / w[q] ** 4) / su ** 2));
+  const us = range(supports).map(k => range(supports).map(l => range(n).map(j => {
+    const { re, im } = H[j], c = C[k][l];
+    return 2 * sum(q => -(re[q] * c.re[q] + im[q] * c.im[q]) * G[q] / (w[q] * w[q])) / (su * ss[j]);
+  })));
+  // Swapping (k, i) with (l, j) conjugates the integrand, so the real part, and the coefficient, is the same.
+  const sss = range(supports).map(() => range(supports).map(() => range(n).map(() => new Array<number>(n).fill(0))));
+  for (let k = 0; k < supports; k++) for (let i = 0; i < n; i++) for (let l = 0; l < supports; l++) for (let j = 0; j < n; j++) {
+    if (l * n + j < k * n + i) continue;
+    const ar = H[i].re, ai = H[i].im, br = H[j].re, bi = H[j].im, cr = C[k][l].re, ci = C[k][l].im;
+    let t = 0;
+    for (let q = 0; q < N; q++) {
+      const pr = ar[q] * br[q] + ai[q] * bi[q];
+      const pi = ai[q] * br[q] - ar[q] * bi[q];
+      t += weight[q] * ((pr * cr[q] - pi * ci[q]) * G[q]);
+    }
+    sss[k][l][i][j] = sss[l][k][j][i] = 2 * t / (ss[i] * ss[j]);
+  }
   return { uu, us, ss: sss };
 }
 

@@ -6,6 +6,7 @@ test.describe('@smoke Menun and Der Kiureghian first versions', () => {
       await page.setViewportSize(viewport);
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.goto('/en/research/benchmarks/menun-der-kiureghian-1998/');
+      await expect(page.locator('#prerender')).toHaveCount(0);
       await expect(page.getByText('6 of 6 checks pass')).toBeVisible();
       await expect(page.getByTestId('multi-source')).toHaveText('Precomputed replay (same solver)');
       await expect(page.getByTestId('multi-critical')).toContainText('Critical angle: 108.8°');
@@ -21,6 +22,7 @@ test.describe('@smoke Menun and Der Kiureghian first versions', () => {
   test('envelope page draws the ellipse and turns with θ', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/es/research/benchmarks/menun-der-kiureghian-2000/');
+    await expect(page.locator('#prerender')).toHaveCount(0);
     await expect(page.getByTestId('multi-ellipse')).toBeVisible();
     await page.getByTestId('multi-theta').fill('60');
     await expect(page.getByTestId('multi-ellipse')).toBeVisible();

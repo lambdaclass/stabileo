@@ -21,7 +21,7 @@ export const es: Strings = {
   transpose: 'Para la viga rígida en el caso 2, las matrices 4 × 4 de la tabla VII coinciden con las nuestras traspuestas (diferencia máxima 0,013) y no tal como están impresas (hasta 0,23); para la viga flexible coinciden tal como están impresas (0,003).',
   tryHeading: 'Probalo',
   try: 'Hacé más lentas las ondas y mirá cómo baja el momento sobre el apoyo central; volvé independientes los movimientos y mirá cómo salta el momento de la viga rígida.',
-  tryCase2: 'Sólo paso de onda',
+  tryCase2: 'Ondas más lentas, 200 m/s',
   tryCase5: 'Apoyos independientes, viga rígida',
   tryEquations: 'Término cruzado con el signo de las ecuaciones',
   checksHeading: 'Comprobaciones',

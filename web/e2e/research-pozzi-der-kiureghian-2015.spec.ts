@@ -6,6 +6,7 @@ test.describe('@smoke Pozzi and Der Kiureghian 2015 first version', () => {
       await page.setViewportSize(viewport);
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.goto('/en/research/benchmarks/pozzi-der-kiureghian-2015/');
+      await expect(page.locator('#prerender')).toHaveCount(0);
       await expect(page.getByText('21 of 21 checks pass')).toBeVisible();
       await expect(page.getByTestId('floor-source')).toHaveText('Precomputed replay (same solver)');
       await expect(page.getByTestId('floor-base')).toContainText('3.99 m/s²');

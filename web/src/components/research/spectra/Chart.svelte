@@ -4,7 +4,8 @@
   type Series = { points: [number, number][]; label: string; tone: 'accent' | 'muted' | 'warn' | 'good'; dashed?: boolean };
   type Props = { series: Series[]; xLabel: string; yLabel: string; equal?: boolean; height?: number; testid?: string };
   let { series, xLabel, yLabel, equal = false, height = 220, testid }: Props = $props();
-  const W = 360;
+  let measured = $state(360);
+  const W = $derived(Math.max(240, measured || 360));
   const pad = { l: 52, r: 10, t: 10, b: 34 };
   const all = $derived(series.flatMap(s => s.points));
   const box = $derived.by(() => {
@@ -24,7 +25,7 @@
   const fmt = (v: number) => num(v, { sig: 3 });
 </script>
 
-<figure class="chart" data-testid={testid}>
+<figure class="chart" data-testid={testid} bind:clientWidth={measured}>
   <svg viewBox="0 0 {W} {height}" role="img" aria-label="{yLabel} / {xLabel}">
     {#each ticks(box.y0, box.y1) as y}<line class="grid" x1={pad.l} x2={W - pad.r} y1={sy(y)} y2={sy(y)} /><text class="tick" x={pad.l - 4} y={sy(y) + 4} text-anchor="end">{fmt(y)}</text>{/each}
     {#each ticks(box.x0, box.x1) as x}<text class="tick" x={sx(x)} y={height - pad.b + 14} text-anchor="middle">{fmt(x)}</text>{/each}

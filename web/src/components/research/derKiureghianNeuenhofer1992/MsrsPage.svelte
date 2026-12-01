@@ -1,12 +1,12 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import ExperimentShell from '../shell/ExperimentShell.svelte';
   import StabileoViewer from '../shell/StabileoViewer.svelte';
   import ExperimentLink from '../shell/ExperimentLink.svelte';
   import { Playback } from '../shell/playback.svelte';
-  import { valueRange } from '../spectra/range';
+  import { frame, valueRange } from '../spectra/range';
   import { num } from '../shell/format';
-  import { analyse, BEAMS, CASES, paperTables, projection, recompute, type BeamName, type CaseId, type Structure } from './benchmark';
+  import { analyse, BEAMS, CASES, input, paperTables, projection, recompute, type BeamName, type CaseId, type Structure } from './benchmark';
   import replay from '../../../../../research/benchmarks/der-kiureghian-neuenhofer-1992/results/stabileo_results.json';
   import validation from '../../../../../research/benchmarks/der-kiureghian-neuenhofer-1992/VALIDATION.json';
   import published from '../../../../../research/benchmarks/der-kiureghian-neuenhofer-1992/reference-results/published_comparison.json';
@@ -50,10 +50,12 @@
   const current = $derived(analyse(structures[beam], caseId, vApp, sign));
   const reference = $derived(analyse(structures[beam], '1', vApp, sign));
   const view = $derived(projection(modal, mode, playback.shown / 30));
+  const camera = frame(untrack(() => view.xy), [0, 8], typeof matchMedia === 'function' && matchMedia('(max-width: 600px)').matches);
   const flexible1 = analyse(replayStructures.flexible, '1');
   const flexible2 = analyse(replayStructures.flexible, '2');
   const paperRow = (q: number) => (beam === 'flexible' ? paperTables.tableVIII : paperTables.tableIX)[`z${q + 1}` as 'z1'][Number(caseId) - 1];
   const atPaper = $derived(vApp === 400);
+  const wavePassage = $derived(Boolean((input.cases as Record<CaseId, { vApp?: number | null }>)[caseId].vApp));
 
   async function run() {
     const id = ++request;
@@ -98,6 +100,7 @@
     if (p.beam === 'flexible' || p.beam === 'stiff') setBeam(p.beam);
     if (typeof p.case === 'string' && (CASES as string[]).includes(p.case)) caseId = p.case as CaseId;
     if (p.sign === 1 || p.sign === -1) sign = p.sign;
+    if (typeof p.vApp === 'number' && V_APP.includes(p.vApp)) vApp = p.vApp;
   }
   const actions = { goToStep: (step: number) => playback.seek(step), setParams, showTab: () => host.scrollIntoView({ behavior: 'smooth' }) };
   onMount(() => {
@@ -125,7 +128,7 @@
     <p>{fill(s.result, { m1: num(flexible1.peaks[2].total, { dp: 1 }), m2: num(flexible2.peaks[2].total, { dp: 1 }) })}</p>
     <h2>{s.signHeading}</h2><p>{s.sign}</p><p>{s.transpose}</p>
     <h2>{s.tryHeading}</h2><p>{s.try}</p>
-    <p><ExperimentLink params={{ beam: 'flexible', case: '2' }}>{s.tryCase2}</ExperimentLink> · <ExperimentLink params={{ beam: 'stiff', case: '5' }}>{s.tryCase5}</ExperimentLink> · <ExperimentLink params={{ sign: 1 }}>{s.tryEquations}</ExperimentLink></p>
+    <p><ExperimentLink params={{ beam: 'flexible', case: '2', vApp: 200 }}>{s.tryCase2}</ExperimentLink> · <ExperimentLink params={{ beam: 'stiff', case: '5' }}>{s.tryCase5}</ExperimentLink> · <ExperimentLink params={{ sign: 1 }}>{s.tryEquations}</ExperimentLink></p>
     <h2 id="checks">{s.checksHeading}</h2>
     <p>{fill(s.checks, { n: String(checks.length), max: largest })}</p>
     <p>{s.comparisonIntro}</p><p>{s.failures}</p>
@@ -142,12 +145,12 @@
       <div class="controls">
         <label>{s.beam}<select data-testid="msrs-beam" value={beam} onchange={e => setBeam(e.currentTarget.value as BeamName)}>{#each BEAMS as b}<option value={b}>{s[b]}</option>{/each}</select></label>
         <label>{s.case}<select data-testid="msrs-case" bind:value={caseId} onchange={() => playback.interact()}>{#each CASES as c, i}<option value={c}>{s.cases[i]}</option>{/each}</select></label>
-        <label>{s.vApp}<select data-testid="msrs-vapp" bind:value={vApp} onchange={() => playback.interact()}>{#each V_APP as v}<option value={v}>{speed(v)}</option>{/each}</select></label>
+        <label>{s.vApp}<select data-testid="msrs-vapp" bind:value={vApp} disabled={!wavePassage} onchange={() => playback.interact()}>{#each V_APP as v}<option value={v}>{speed(v)}</option>{/each}</select></label>
         <label>{s.signLabel}<select data-testid="msrs-sign" bind:value={sign} onchange={() => playback.interact()}><option value={-1}>{s.signPaper}</option><option value={1}>{s.signEquations}</option></select></label>
         <label>{s.mode}<select bind:value={mode} onchange={() => playback.interact()}>{#each [0, 1, 2, 3] as m}<option value={m}>{m + 1}</option>{/each}</select></label>
       </div>
       {#if failed}<p role="alert">{s.error}</p>{/if}
-      <StabileoViewer plane="elevation" {...view} range={valueRange(view.values)} cellSize={2.5} title={s.viewer} unit="" deformScale={1} height="14rem" editorButton={false} showMesh={false} oninteract={() => playback.interact()} />
+      <StabileoViewer plane="elevation" {...view} range={valueRange(view.values)} view={camera} cellSize={2} title={s.viewer} unit="" deformScale={1} height="18rem" editorButton={false} showMesh={false} oninteract={() => playback.interact()} />
       <label class="slider">{s.step}<input type="range" min="0" max="30" value={playback.shown} oninput={e => playback.seek(Number(e.currentTarget.value))} /></label>
       <p class="note">{s.viewNote}</p>
       <div class="scroll">

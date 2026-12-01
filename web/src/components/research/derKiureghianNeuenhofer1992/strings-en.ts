@@ -20,7 +20,7 @@ export const en = {
   transpose: 'For the stiff beam in Case 2, the 4 × 4 matrices of Table VII agree with ours transposed (largest difference 0.013) and not as printed (up to 0.23); for the flexible beam they agree as printed (0.003).',
   tryHeading: 'Try it',
   try: 'Slow the waves down and watch the moment over the middle support fall; make the motions independent and watch the stiff beam’s moment jump.',
-  tryCase2: 'Wave passage only',
+  tryCase2: 'Slower waves, 200 m/s',
   tryCase5: 'Independent supports, stiff beam',
   tryEquations: 'Cross term with the sign of the equations',
   checksHeading: 'Checks',

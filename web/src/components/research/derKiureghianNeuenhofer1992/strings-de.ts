@@ -21,7 +21,7 @@ export const de: Strings = {
   transpose: 'Für den steifen Träger in Fall 2 stimmen die 4 × 4-Matrizen der Tabelle VII mit unseren transponierten überein (größte Abweichung 0,013), nicht wie gedruckt (bis 0,23); für den weichen Träger stimmen sie wie gedruckt (0,003).',
   tryHeading: 'Ausprobieren',
   try: 'Verlangsamen Sie die Wellen und sehen Sie das Moment über dem Mittelauflager sinken; machen Sie die Bewegungen unabhängig und sehen Sie das Moment des steifen Trägers springen.',
-  tryCase2: 'Nur Wellenlaufzeit',
+  tryCase2: 'Langsamere Wellen, 200 m/s',
   tryCase5: 'Unabhängige Auflager, steifer Träger',
   tryEquations: 'Kreuzterm mit dem Vorzeichen der Gleichungen',
   checksHeading: 'Prüfungen',

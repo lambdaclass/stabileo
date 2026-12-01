@@ -21,7 +21,7 @@ export const hu: Strings = {
   transpose: 'A merev gerenda 2. esetében a VII. táblázat 4 × 4-es mátrixai a mieink transzponáltjával egyeznek (legnagyobb eltérés 0,013), nem a nyomtatott formában (akár 0,23); a hajlékony gerendánál a nyomtatott formában egyeznek (0,003).',
   tryHeading: 'Próbálja ki',
   try: 'Lassítsa le a hullámokat, és nézze, ahogy a középső támasz feletti nyomaték csökken; tegye függetlenné a mozgásokat, és nézze, ahogy a merev gerenda nyomatéka megugrik.',
-  tryCase2: 'Csak hullámterjedés',
+  tryCase2: 'Lassabb hullámok, 200 m/s',
   tryCase5: 'Független támaszok, merev gerenda',
   tryEquations: 'Vegyes tag az egyenletek előjelével',
   checksHeading: 'Ellenőrzések',

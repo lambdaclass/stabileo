@@ -23,6 +23,18 @@ export function msrsPeaks(replay: Replay, beam: BeamName, basisOf: Basis, caseId
   return peaks(a, eff, basisOf.omega, corr, input, -1).map(p => p.total);
 }
 
+const studied = new WeakMap<Beam, Map<string, number[]>>();
+
+/** msrsPeaks of `count` Ritz vectors or modes, kept per beam so the page computes each basis once. */
+export function studyPeaks(replay: Replay, beam: BeamName, kind: 'ldr' | 'modes', count: number): number[] {
+  const b = replay[beam];
+  const cache = studied.get(b) ?? new Map<string, number[]>();
+  studied.set(b, cache);
+  const key = `${kind}-${count}`;
+  if (!cache.has(key)) cache.set(key, msrsPeaks(replay, beam, basis(replay, beam, kind, count)));
+  return cache.get(key)!;
+}
+
 /** The beam with a basis vector as displacement (its ordinate as colour). */
 export function projection(replay: Replay, vector: number[], amplitude: number) {
   const nodes = Object.values(shared.solver.nodes);

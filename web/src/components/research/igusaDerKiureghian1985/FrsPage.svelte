@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import ExperimentShell from '../shell/ExperimentShell.svelte';
   import StabileoViewer from '../shell/StabileoViewer.svelte';
   import ExperimentLink from '../shell/ExperimentLink.svelte';
   import Chart from '../spectra/Chart.svelte';
   import { Playback } from '../shell/playback.svelte';
-  import { valueRange } from '../spectra/range';
+  import { frame, valueRange } from '../spectra/range';
   import { num } from '../shell/format';
   import { FREQUENCIES, projection, recompute, RATIOS, spectrum, tunedPair, type InputName } from './benchmark';
   import replay from '../../../../../research/benchmarks/igusa-der-kiureghian-1985/results/stabileo_results.json';
@@ -35,6 +35,7 @@
   const curves = $derived(RATIOS.map((r, k) => ({ points: spectrum(r, input).map((v, i) => [FREQUENCIES[i], v] as [number, number]), label: r ? num(r) : s.none, tone: tones[k], dashed: r !== ratio })));
   const pair = $derived(tunedPair(Math.max(ratio, 0.0002)));
   const view = $derived(projection(modal, mode, playback.shown / 30));
+  const camera = frame(untrack(() => view.xy), [6, 0], typeof matchMedia === 'function' && matchMedia('(max-width: 600px)').matches, 0.5);
   const at = (r: number) => Math.max(...spectrum(r, 'wideBand', FREQUENCIES.filter(f => f > 3 && f < 6)));
   const summary = { none: num(at(0), { dp: 1 }), r1: num(at(RATIOS[1]), { dp: 1 }), r2: num(at(RATIOS[2]), { dp: 1 }), r3: num(at(RATIOS[3]), { dp: 1 }) };
 
@@ -110,7 +111,7 @@
         <label>{s.mode}<select bind:value={mode} onchange={() => playback.interact()}>{#each modal.modes as _, m}<option value={m}>{m + 1}</option>{/each}</select></label>
       </div>
       {#if failed}<p role="alert">{s.error}</p>{/if}
-      <StabileoViewer plane="elevation" {...view} range={valueRange(view.values)} cellSize={3} title={s.viewer} unit="" deformScale={1} height="16rem" editorButton={false} showMesh={false} oninteract={() => playback.interact()} />
+      <StabileoViewer plane="elevation" {...view} range={valueRange(view.values)} view={camera} cellSize={2} title={s.viewer} unit="" deformScale={1} height="18rem" editorButton={false} showMesh={false} oninteract={() => playback.interact()} />
       <label class="slider">{s.step}<input type="range" min="0" max="30" value={playback.shown} oninput={e => playback.seek(Number(e.currentTarget.value))} /></label>
       <p class="note">{s.viewNote}</p>
       <Chart testid="frs-curves" xLabel={s.frequencyAxis} yLabel={s.spectrumAxis} series={curves} />

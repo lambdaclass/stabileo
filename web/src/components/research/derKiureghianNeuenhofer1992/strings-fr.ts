@@ -21,7 +21,7 @@ export const fr: Strings = {
   transpose: 'Pour la poutre raide dans le cas 2, les matrices 4 × 4 du tableau VII concordent avec les nôtres transposées (plus grand écart 0,013) et non telles qu’imprimées (jusqu’à 0,23) ; pour la poutre souple elles concordent telles qu’imprimées (0,003).',
   tryHeading: 'Essayez',
   try: 'Ralentissez les ondes et regardez le moment sur l’appui central baisser ; rendez les mouvements indépendants et regardez le moment de la poutre raide bondir.',
-  tryCase2: 'Passage d’onde seul',
+  tryCase2: 'Ondes plus lentes, 200 m/s',
   tryCase5: 'Appuis indépendants, poutre raide',
   tryEquations: 'Terme croisé avec le signe des équations',
   checksHeading: 'Vérifications',

@@ -1,13 +1,13 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import ExperimentShell from '../shell/ExperimentShell.svelte';
   import StabileoViewer from '../shell/StabileoViewer.svelte';
   import ExperimentLink from '../shell/ExperimentLink.svelte';
   import Chart from '../spectra/Chart.svelte';
   import { Playback } from '../shell/playback.svelte';
-  import { valueRange } from '../spectra/range';
+  import { frame, valueRange } from '../spectra/range';
   import { num } from '../shell/format';
-  import { basis, COUNTS, msrsPeaks, projection, recompute, REFERENCE_MODES, type BeamName, type Replay } from './benchmark';
+  import { basis, COUNTS, projection, recompute, REFERENCE_MODES, studyPeaks, type BeamName, type Replay } from './benchmark';
   import replayData from '../../../../../research/benchmarks/wang-der-kiureghian-2014/results/stabileo_results.json';
   import validation from '../../../../../research/benchmarks/wang-der-kiureghian-2014/VALIDATION.json';
   import { ritzLocale, ritzStrings } from './strings';
@@ -31,16 +31,17 @@
   const playback = new Playback(80);
   const pct = (v: number) => `${num(100 * v, { dp: 1 })} %`;
   const study = $derived.by(() => {
-    const exact = msrsPeaks(replay, beam, basis(replay, beam, 'modes', REFERENCE_MODES));
-    const rows = COUNTS.map(n => ({ n, ldr: msrsPeaks(replay, beam, basis(replay, beam, 'ldr', n)), modes: msrsPeaks(replay, beam, basis(replay, beam, 'modes', n)) }));
+    const exact = studyPeaks(replay, beam, 'modes', REFERENCE_MODES);
+    const rows = COUNTS.map(n => ({ n, ldr: studyPeaks(replay, beam, 'ldr', n), modes: studyPeaks(replay, beam, 'modes', n) }));
     return { exact, rows };
   });
   const shown = $derived(basis(replay, beam, kind, count));
   const view = $derived(projection(replay, shown.vectors[Math.min(vector, shown.vectors.length - 1)], playback.shown / 30));
+  const camera = frame(untrack(() => view.xy), [0, 8], typeof matchMedia === 'function' && matchMedia('(max-width: 600px)').matches);
   const error = (v: number[], q: number) => v[q] / study.exact[q] - 1;
   const firstStudy = (() => {
-    const exact = msrsPeaks(original, 'flexible', basis(original, 'flexible', 'modes', REFERENCE_MODES));
-    const at = (kind_: 'ldr' | 'modes', n: number) => msrsPeaks(original, 'flexible', basis(original, 'flexible', kind_, n))[3] / exact[3] - 1;
+    const exact = studyPeaks(original, 'flexible', 'modes', REFERENCE_MODES);
+    const at = (kind_: 'ldr' | 'modes', n: number) => studyPeaks(original, 'flexible', kind_, n)[3] / exact[3] - 1;
     return { l3: pct(at('ldr', 3)), m3: pct(-at('modes', 3)), l6: pct(Math.abs(at('ldr', 6))), m6: pct(Math.abs(at('modes', 6))) };
   })();
 
@@ -117,7 +118,7 @@
         <label>{s.response}<select bind:value={response} onchange={() => playback.interact()}>{#each s.responses as r, q}<option value={q}>{r}</option>{/each}</select></label>
       </div>
       {#if failed}<p role="alert">{s.error}</p>{/if}
-      <StabileoViewer plane="elevation" {...view} range={valueRange(view.values)} cellSize={2.5} title={s.viewer} unit="" deformScale={1} height="14rem" editorButton={false} showMesh={false} oninteract={() => playback.interact()} />
+      <StabileoViewer plane="elevation" {...view} range={valueRange(view.values)} view={camera} cellSize={2} title={s.viewer} unit="" deformScale={1} height="18rem" editorButton={false} showMesh={false} oninteract={() => playback.interact()} />
       <label class="slider">{s.step}<input type="range" min="0" max="30" value={playback.shown} oninput={e => playback.seek(Number(e.currentTarget.value))} /></label>
       <p class="note">{s.viewNote}</p>
       <Chart testid="ritz-error" xLabel={s.countAxis} yLabel={s.errorAxis} series={[

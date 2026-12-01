@@ -71,3 +71,9 @@ it('the research shell passes the plane through and types it as required', () =>
   expect(shell).not.toMatch(/\bplane\?: /);
   expect(shell).toMatch(/\.\.\.props, plane \}/);
 });
+
+it('gives the viewer a whole number of nodes per cell: 2 for bars, 3 for triangles, 4 for quads', () => {
+  const literal = svelteFiles(research).flatMap((file) => [...readFileSync(file, 'utf8').matchAll(/\bcellSize=\{\s*([\d.]+)\s*\}/g)].map((m) => ({ file: relative(research, file), size: Number(m[1]) })));
+  expect(literal.length).toBeGreaterThan(0);
+  expect(literal.filter(({ size }) => ![2, 3, 4].includes(size))).toEqual([]);
+});

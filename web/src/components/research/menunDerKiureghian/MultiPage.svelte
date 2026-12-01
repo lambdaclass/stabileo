@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import ExperimentShell from '../shell/ExperimentShell.svelte';
   import StabileoViewer from '../shell/StabileoViewer.svelte';
   import ExperimentLink from '../shell/ExperimentLink.svelte';
   import Chart from '../spectra/Chart.svelte';
   import { Playback } from '../shell/playback.svelte';
-  import { valueRange } from '../spectra/range';
+  import { frame, valueRange } from '../spectra/range';
   import { num } from '../shell/format';
   import { cqc3, criticalAngle, ellipse, percentageRules, responseMatrix } from '../spectra/multicomponent';
   import { ABUTMENTS, benchmark, components, GAMMAS, projection, recompute, responseTerms, RESPONSES, type Response, type Run } from './benchmark';
@@ -43,6 +43,7 @@
   const box = (a: number, b: number) => [[-a, -b], [a, -b], [a, b], [-a, b], [-a, -b]] as [number, number][];
   const outer = $derived([responseTerms(run, 'My'), responseTerms(run, 'Mz')].map(x => cqc3(x, criticalAngle(x), gamma)));
   const view = $derived(projection(run, mode, playback.shown / 30));
+  const camera = frame(untrack(() => view.xy), [12, 12], typeof matchMedia === 'function' && matchMedia('(max-width: 600px)').matches);
   const replayT = responseTerms(replayRun, 'Mz');
   const gain = cqc3(replayT, criticalAngle(replayT), 0.85) / percentageRules(replayT, 0.85).srss - 1;
   const X0 = responseMatrix([components(replayRun, 'My'), components(replayRun, 'Mz')], replayRun.omega, benchmark.xi, 0, 0.85);
@@ -102,7 +103,7 @@
     <h2>{s.tryHeading}</h2>
     <p>{variant === 'cqc3' ? fill(s.cqc3Result, { angle: num(critical * 180 / Math.PI, { dp: 1 }), gain: pct(gain) }) : fill(s.envelopeResult, { fill: pct(fillFraction) })}</p>
     <p>{variant === 'cqc3' ? s.cqc3Try : s.envelopeTry}</p>
-    <p><ExperimentLink params={{ gamma: 1 }}>{s.tryGammaOne}</ExperimentLink> · <ExperimentLink params={{ abutment: 1e6 }}>{s.tryStiff}</ExperimentLink> · <ExperimentLink params={{ theta: 60 }}>{s.tryTheta}</ExperimentLink></p>
+    <p><ExperimentLink params={{ gamma: 1 }}>{s.tryGammaOne}</ExperimentLink> · <ExperimentLink params={{ abutment: 1e6 }}>{s.tryStiff}</ExperimentLink>{#if variant === 'envelope'} · <ExperimentLink params={{ theta: 60 }}>{s.tryTheta}</ExperimentLink>{/if}</p>
     <h2>{s.stepsHeading}</h2><p>{s.steps}</p>
     <h2 id="checks">{s.checksHeading}</h2>
     <p>{fill(s.checks, { n: String(checks.length), max: largest })}</p>
@@ -125,7 +126,7 @@
         <label>{s.mode}<select bind:value={mode} onchange={() => playback.interact()}>{#each run.omega as _, m}<option value={m}>{m + 1}</option>{/each}</select></label>
       </div>
       {#if failed}<p role="alert">{s.error}</p>{/if}
-      <StabileoViewer plane="elevation" {...view} range={valueRange(view.values)} cellSize={4} title={s.viewer} unit="" deformScale={1} height="14rem" editorButton={false} showMesh={false} oninteract={() => playback.interact()} />
+      <StabileoViewer plane="elevation" {...view} range={valueRange(view.values)} view={camera} cellSize={2} title={s.viewer} unit="" deformScale={1} height="18rem" editorButton={false} showMesh={false} oninteract={() => playback.interact()} />
       <label class="slider">{s.step}<input type="range" min="0" max="30" value={playback.shown} oninput={e => playback.seek(Number(e.currentTarget.value))} /></label>
       <p class="note">{s.viewNote}</p>
       {#if variant === 'cqc3'}
