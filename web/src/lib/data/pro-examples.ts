@@ -159,6 +159,16 @@ async function loadExampleModel(ex: ProExample, beforeLoads?: () => Promise<void
   // The regulation's combinations come from the engine: an example opened while it is still
   // loading waits for it rather than fail.
   try { await initSolver(); } catch { throw new EngineUnavailableError("the example's combinations"); }
+  const previous = modelStore.snapshot();
+  try {
+    await installExample(ex, beforeLoads);
+  } catch (err) {
+    modelStore.batch(() => modelStore.restore(previous));
+    throw err;
+  }
+}
+
+async function installExample(ex: ProExample, beforeLoads?: () => Promise<void>): Promise<void> {
   if (ex.source === 'code') await loadCodeFile(ex.id, ex.codeFile ?? PUBLISHED_CODE_FILES[ex.id as keyof typeof PUBLISHED_CODE_FILES]);
   else await modelStore.loadExample(ex.id);
   const generate = ex.loads === 'generator' ? generateExampleLoads : undefined;
