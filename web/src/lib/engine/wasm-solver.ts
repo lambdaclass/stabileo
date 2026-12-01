@@ -2232,6 +2232,28 @@ export function solveHarmonic3D(config: any): any {
   return tagCertifyJob(JSON.parse(wasmSolveHarmonic3d(json)), { name: 'certify_harmonic_3d', args: [json] });
 }
 
+/** The harmonic sweep off the main thread, or on it where workers cannot run. */
+export async function solveHarmonic3DAsync(config: any, run: (json: string) => Promise<any> = harmonic3DInWorkerLazy): Promise<any> {
+  if (!wasmReady || !wasmSolveHarmonic3d) throw new Error('WASM harmonic 3D solver not available.');
+  if (config.solver && config.solver.nodes instanceof Map) {
+    config = { ...config, solver: input3DToWireObject(config.solver) };
+  }
+  const json = finiteWireJson(config);
+  let result;
+  try {
+    result = await run(json);
+  } catch (e) {
+    if (!(e instanceof Error) || e.name !== 'PoolUnavailableError') throw e;
+    result = JSON.parse(wasmSolveHarmonic3d(json));
+  }
+  return tagCertifyJob(result, { name: 'certify_harmonic_3d', args: [json] });
+}
+
+async function harmonic3DInWorkerLazy(json: string): Promise<any> {
+  const { harmonic3DInWorker } = await import('./solver-pool');
+  return harmonic3DInWorker(json);
+}
+
 // ─── Creep & Shrinkage Solvers ────────────────────────────────────
 
 /** Solve 2D creep & shrinkage analysis via WASM. */

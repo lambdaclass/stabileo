@@ -5,6 +5,7 @@ import { dwellingFloorLoads } from './load-generator-inputs';
  * cases by position, and the generator's wind on a pressure profile.
  */
 import { test, expect, loadModel } from './fixtures';
+import { openProAnalysis } from './pro-analysis';
 import type { Page } from '@playwright/test';
 
 test.use({ viewport: { width: 1280, height: 800 } });
@@ -13,16 +14,15 @@ const cases = (page: Page) => page.evaluate(() => window.__stabileo.loadCases())
 test.describe('@smoke PRO dynamics and moving loads as cases', () => {
   test('a user spectrum and a spectral case in the results and the combinations', async ({ pro: page }) => {
     await loadModel(page, '3d-portal-frame');
-    await page.getByTestId('pr-stage-analyse').click();
-    await page.getByTestId('pr-cmd-advanced').click();
+    await page.getByTestId('pr-stage-model').click();
+    await page.getByTestId('pr-cmd-loads').click();
+    await page.getByTestId('load-tab-dynamics').click();
     await page.getByTestId('us-add').click();
     await expect(page.getByTestId('us-table')).toBeVisible();
     await page.getByTestId('us-table').fill('0; 0,3\n0,5; 0,8\n2; 0,2');
     await page.getByTestId('us-apply').click();
-    await expect(page.getByTestId('spectral-source').locator('option')).toHaveCount(2);
 
-    await page.getByTestId('pr-stage-model').click();
-    await page.getByTestId('pr-cmd-loads').click();
+    await page.getByTestId('load-tab-cases').click();
     await page.getByTestId('lc-new-type').selectOption('E');
     await page.getByTestId('lc-new-name').fill('Spectrum X');
     await page.getByTestId('lc-new-add').click();
@@ -45,9 +45,7 @@ test.describe('@smoke PRO dynamics and moving loads as cases', () => {
       await window.__stabileoActions.loadExample('3d-portal-frame');
       window.__stabileoActions.selectElements([7, 5, 8]);
     });
-    await page.getByTestId('pr-stage-analyse').click();
-    await page.getByTestId('pr-cmd-advanced').click();
-    await page.getByTestId('adv-chip-moving').click();
+    await openProAnalysis(page, 'movingLoads');
     await page.getByTestId('moving-preset').selectOption({ label: 'AASHTO HL-93 tandem' });
     await expect(page.getByTestId('moving-gauge')).toHaveValue('1.8');
     const n0 = (await cases(page)).length;

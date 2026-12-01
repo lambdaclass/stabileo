@@ -6,6 +6,14 @@ const deskOn = (place: DeskTab): boolean => deskUi.open && deskUi.tab === place;
 import { TWO_D_INTERNAL_FORCE_LABELS as F2D } from '../geometry/coordinate-system';
 import { resultsStore } from '../store/results.svelte';
 import { uiStore } from '../store/ui.svelte';
+import { PRO_ANALYSIS_GROUPS, proAnalyses, type ProAnalysis, type ProAnalysisGroup } from '../store/pro-analyses.svelte';
+
+const GROUP_ICON: Record<ProAnalysisGroup, string> = { dynamics: 'modal', stability: 'buckling', movingLoads: 'influence' };
+const ANALYSIS_ICON: Record<ProAnalysis, string> = {
+  modal: 'modal', timeHistory: 'timeHistory', harmonic: 'harmonic',
+  buckling: 'buckling', secondOrder: 'secondOrder', pushover: 'pushover',
+  influenceLines: 'influence', movingLoads: 'moving',
+};
 
 /**
  * PRO's command tree — ONE definition, read by every surface that shows it.
@@ -107,7 +115,7 @@ export type ProCmd = {
  * A group of commands. `menu`: drawn by the desktop ribbon as one button that opens its commands
  * on demand, for tools a reader reaches for now and then; the phone grid lists them as any group.
  */
-export type ProGroup = { id: string; labelKey: string; cmds: ProCmd[]; menu?: boolean };
+export type ProGroup = { id: string; labelKey: string; cmds: ProCmd[]; menu?: boolean; icon?: string };
 export type ProStage = { id: string; labelKey: string; home: string; groups: ProGroup[] };
 
 /**
@@ -295,10 +303,24 @@ function allProStages(ctx: ProStageContext): ProStage[] {
           labelKey: 'proRibbon.groupRun',
           cmds: [
             { id: 'solve', labelKey: 'pro.solve', icon: 'solve', action: onSolve, enabled: () => canSolve },
-            { id: 'advanced', labelKey: 'ribbon.advanced', icon: 'advanced', tab: 'advanced' },
             { id: 'diagnostics', labelKey: 'pro.diagnosticsTitle', descKey: 'proRibbon.diagnosticsDesc', icon: 'diagnostics', tab: 'diagnostics' },
           ],
         },
+        ...PRO_ANALYSIS_GROUPS.map((g): ProGroup => ({
+          id: g.id,
+          labelKey: g.labelKey,
+          icon: GROUP_ICON[g.id],
+          menu: true,
+          cmds: g.analyses.map((a): ProCmd => ({
+            id: a,
+            labelKey: `proAnalysis.${a}`,
+            descKey: `proAnalysis.${a}Desc`,
+            icon: ANALYSIS_ICON[a],
+            tab: 'advanced',
+            action: () => { proAnalyses.view = a; },
+            activeWhen: () => proAnalyses.isOpen(a),
+          })),
+        })),
         /*
          * The diagrams belong in the ribbon, as they do in Basic.
          *

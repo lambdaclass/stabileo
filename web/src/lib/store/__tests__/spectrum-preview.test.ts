@@ -21,6 +21,7 @@ import { designSpectrum } from '../../codes/cirsoc103/spectrum';
 import { isWasmReady } from '../../engine/wasm-solver';
 import { t, tp } from '../../i18n';
 import { previewCodeSpectrum } from '../spectrum-preview';
+import { proAnalyses } from '../pro-analyses.svelte';
 
 afterEach(() => { flags.failure = 'none'; });
 
@@ -55,9 +56,10 @@ describe('code spectrum previews', () => {
     expect(() => previewCodeSpectrum({ zone: 3, site: 'SD' })).toThrow(TypeError);
   });
 
-  it.each(['missing', 'refused'] as const)('renders the %s engine failure in the Advanced panel', (failure) => {
+  it.each(['missing', 'refused'] as const)('renders the %s engine failure in the time history panel', (failure) => {
     expect(isWasmReady()).toBe(true);
     flags.failure = failure;
+    proAnalyses.view = 'timeHistory';
     const html = render(ProAdvancedTab, { props: { advancedResults: {} } }).body;
     expect(html).toContain('data-testid="spectral-basis"');
     expect(html).toContain(failure === 'missing'

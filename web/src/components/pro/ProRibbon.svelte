@@ -430,7 +430,7 @@
                 title={t(g.labelKey)}
                 data-testid="pr-more-{g.id}"
               >
-                <span class="pr-icon"><Icon name="data" size={20} /></span>
+                <span class="pr-icon"><Icon name={g.icon ?? 'data'} size={20} /></span>
                 <span class="pr-cmd-label">{t(g.labelKey)} ▾</span>
               </button>
               {#if moreOpen === g.id}

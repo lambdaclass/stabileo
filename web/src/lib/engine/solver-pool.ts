@@ -248,7 +248,7 @@ async function ensurePool(): Promise<void> {
  * because the caller's fallback swallows the throw, so this string may be the only trace
  * the failure ever leaves.
  */
-function runJob(type: 'solve' | 'solve3d' | 'pdelta3d' | 'certify2d' | 'certify3d' | 'certify' | 'nonlinear-step' | 'nonlinear-free', input: any, target?: PoolWorker, extra: Record<string, unknown> = {}): Promise<any> {
+function runJob(type: 'solve' | 'solve3d' | 'pdelta3d' | 'harmonic3d' | 'certify2d' | 'certify3d' | 'certify' | 'nonlinear-step' | 'nonlinear-free', input: any, target?: PoolWorker, extra: Record<string, unknown> = {}): Promise<any> {
   const pw = target ?? pool.reduce((a, b) => (a.pending.size <= b.pending.size ? a : b));
   const msgId = nextId++;
   return new Promise((resolve, reject) => {
@@ -296,6 +296,15 @@ export async function solve3DInWorker(input: any): Promise<any> {
 export async function pdelta3DInWorker(input: any, maxIter: number, tol: number): Promise<any> {
   await ensurePool();
   return runJob('pdelta3d', input, undefined, { maxIter, tol });
+}
+
+/**
+ * A 3D harmonic sweep in a worker, from its finite JSON config.
+ * @throws PoolUnavailableError when Workers are unavailable — caller should fall back to the sync solver
+ */
+export async function harmonic3DInWorker(json: string): Promise<any> {
+  await ensurePool();
+  return runJob('harmonic3d', json);
 }
 
 /**

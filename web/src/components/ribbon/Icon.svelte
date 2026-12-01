@@ -332,6 +332,38 @@
     <path d="M9 9h10v11H9zM15 9V4H5v11h4" />
   {:else if name === 'paste'}
     <path d="M9 5H6v15h12V5h-3M9 3h6v4H9zM9 12h6M9 16h4" />
+  {:else if name === 'modal'}
+    <path d="M6 20V4M18 20V4" stroke-dasharray="2 2" />
+    <path d="M6 20c0-6 2-10 6-12M18 20c0-6-2-10-6-12" />
+    <path d="M3 20h18" />
+  {:else if name === 'timeHistory'}
+    <path d="M3 12h18M3 4v16" />
+    <path d="M4 12c1.2-6 2.4-6 3.6 0s2.4 5 3.6 0 2.4-3.5 3.6 0 2.4 2 3.6 0" />
+  {:else if name === 'harmonic'}
+    <path d="M3 20h18M3 4v16" />
+    <path d="M4 18c4 0 6-1 7.5-11 .3-2 1.2-2 1.5 0C14.5 17 17 18 21 18" />
+  {:else if name === 'buckling'}
+    <path d="M12 3v2M10 3h4M8 21h8" />
+    <path d="M12 5c-4 4-4 10 0 14" />
+    <path d="M12 5v14" stroke-dasharray="2 2" />
+  {:else if name === 'secondOrder'}
+    <path d="M8 21h8M10 3l4 3" />
+    <path d="M12 21l2-15" />
+    <path d="M12 21V6" stroke-dasharray="2 2" />
+    <path d="M14 6h5M17 4l2 2-2 2" />
+  {:else if name === 'pushover'}
+    <path d="M3 20h18M3 4v16" />
+    <path d="M4 19c2-6 4-9 7-10s6-1 9-1" />
+    <circle cx="11" cy="9" r="1.2" />
+  {:else if name === 'influence'}
+    <path d="M3 9h18" />
+    <path d="M3 9l11 8 7-8" />
+    <path d="M3 9v3M21 9v3" />
+  {:else if name === 'moving'}
+    <path d="M3 13h18" />
+    <path d="M5 13V8h9v5M14 10h3l2 3" />
+    <circle cx="8" cy="16" r="1.6" />
+    <circle cx="16" cy="16" r="1.6" />
   {:else if name === 'diagnostics'}
     <path d="M12 4l9 16H3zM12 10v4.5M12 17.2v.3" />
   {:else if name === 'close'}

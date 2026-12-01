@@ -11,7 +11,8 @@ import { timeHistoryRefusal } from '../dynamics/time-history-refusal';
 const source = readFileSync(new URL('../../../components/pro/ProAdvancedTab.svelte', import.meta.url), 'utf8');
 // Execute the actual component handlers with their reactive bindings represented by this scope.
 function handler(name: string, scope: Record<string, any>) {
-  const start = source.indexOf(`  function ${name}(`);
+  const plain = source.indexOf(`  function ${name}(`);
+  const start = plain >= 0 ? plain : source.indexOf(`  async function ${name}(`);
   const end = source.indexOf('\n  }', start) + 4;
   const js = ts.transpile(source.slice(start, end), { target: ts.ScriptTarget.ES2022 });
   return new Function('scope', `with (scope) { ${js}; return ${name}; }`)(scope);
@@ -25,6 +26,8 @@ function setup() {
     modalElapsed: null, bucklingElapsed: null, pdeltaElapsed: null, pdeltaRefused: null,
     numModes: 2, numBucklingModes: 2, solveError: null, solving: false,
     buildInput: () => ({}), buildDynamicInput: () => ({ input: {}, densities: new Map() }),
+    sourcedInput: () => ({}), imperfect: (input: any) => input, imperfOn: false, imperfRatio: 0.005, sourceLabel: () => 'all',
+    stamp: vi.fn(), modelStamp: () => '1:1',
     modelStore: { modelVersion: 1 }, knownIssueResultDisposition, errorText, eigenRefusalText, localizeEngineText,
     amplification: () => ({ b2: 1.2, stable: true }),
     t: (s: string) => s, tp: (_s: string, p: any) => p.error,
@@ -54,10 +57,8 @@ describe('advanced reruns retire panel, viewport and report results', () => {
       const run = handler('handleModal', scope);
       run();
       scope.resultsStore.spectralResult3D = { baseShearX: 13579 };
-      scope.spectralResult = { baseShearX: 13579 };
       run();
       expect(scope.resultsStore.spectralResult3D).toBeNull();
-      expect(scope.spectralResult).toBeNull();
     }
   });
   it.each(['Modal', 'Buckling'] as const)('%s success then thrown/string refusal cannot retain factors or modes', name => {
@@ -146,50 +147,6 @@ it('moving-load catch renders the localized refusal rather than its JSON', () =>
   expect(render(new Error('Connection lost'))).toBe('Connection lost');
 });
 
-it('spectral success followed by string or thrown refusal retires report and local results', () => {
-  for (const throws of [true, false]) {
-    const scope = setup();
-    Object.assign(scope, {
-      modalResult: { modes: [] }, modalModelVersion: 1, modelStore: { modelVersion: 1, model: {} },
-      spectralSource: 'code', codeSpectrum: { zone: 3 }, siteClass: 'SD', destinationGroup: 'B', spectralR: 1,
-      spectralCombination: 'SRSS', spectralXi: 0.05, HORIZONTAL_DIRECTIONS: ['X', 'Y'],
-      RISK_FACTOR: { B: 1 }, isBlocked: () => false, spectrumPoints: () => [], spectralModesFrom: () => [],
-      wasmSpectral3D: () => ({ baseShear: 12345 }),
-    });
-    scope.resultsStore.clearSpectral3D = vi.fn();
-    const run = handler('handleSpectral', scope); run();
-    expect(scope.advancedResults.spectral.baseShearX).toBe(12345);
-    expect(scope.recheckStore.noteSolved).toHaveBeenCalledWith('spectral');
-    scope.recheckStore.noteSolved.mockClear();
-    scope.wasmSpectral3D = () => { if (throws) throw refusal; return refusal; };
-    run();
-    expect(scope.spectralResult).toBeNull();
-    expect(scope.advancedResults.spectral).toBeUndefined();
-    expect(scope.resultsStore.clearSpectral3D).toHaveBeenCalledTimes(2);
-    expect(scope.recheckStore.noteSolved, 'a refused run is not recorded').not.toHaveBeenCalled();
-    expect(scope.solveError).toContain('#741');
-    expect(scope.solveError).not.toContain('structuredDiagnostics');
-  }
-});
-
-it('spectral returned with a refusal publishes no base shear', () => {
-  const scope = setup();
-  Object.assign(scope, {
-    modalResult: { modes: [] }, modalModelVersion: 1, modelStore: { modelVersion: 1, model: {} },
-    spectralSource: 'code', codeSpectrum: { zone: 3 }, siteClass: 'SD', destinationGroup: 'B', spectralR: 1,
-    spectralCombination: 'SRSS', spectralXi: 0.05, HORIZONTAL_DIRECTIONS: ['X', 'Y'],
-    RISK_FACTOR: { B: 1 }, isBlocked: () => false, spectrumPoints: () => [], spectralModesFrom: () => [],
-    wasmSpectral3D: () => ({ baseShear: 12345, structuredDiagnostics: [diagnostic] }),
-  });
-  scope.resultsStore.clearSpectral3D = vi.fn();
-  handler('handleSpectral', scope)();
-  expect(scope.spectralResult).toBeNull();
-  expect(scope.advancedResults.spectral).toBeUndefined();
-  expect(JSON.stringify(scope.advancedResults)).not.toContain('12345');
-  expect(scope.solveError).toContain('#741');
-  expect(scope.solving).toBe(false);
-});
-
 it('time-history success then refusal clears chart, peaks and selected node', () => {
   const th = readFileSync(new URL('../../../components/pro/dynamics/TimeHistoryPanel.svelte', import.meta.url), 'utf8');
   const start = th.indexOf('  function run() {'), end = th.indexOf('\n  }', start) + 4;
@@ -214,46 +171,39 @@ it.each([
   expect(() => compile(s, { filename: path, generate: 'server' })).not.toThrow();
 });
 
-it.each([
-  ['handleHarmonic', 'harmResult', 'solveHarmonic3D'],
-  ['handleWinkler', 'winklerResult', 'solveWinkler3D'],
-  ['handleSSI', 'ssiResult', 'solveSSI3D'],
-  ['handleStaged', 'stagedResult', 'solveStaged3D'],
-  ['handleCreep', 'creepResult', 'creepSteps'],
-] as const)('%s success then a thrown refusal leaves no previous numbers', (name, field, solver) => {
+it('handleHarmonic success then a thrown refusal leaves no previous numbers', async () => {
   for (const failure of [new Error(refusal), refusal]) {
     const scope = setup();
     Object.assign(scope, {
       harmNPoints: 2, harmFMin: 1, harmFMax: 2, harmNodeId: 1, harmDamping: 0.05, harmDir: 'X', harmonicElapsed: null,
-      densityRecord: () => ({}), defaultFreeNode: () => 1, performance: { now: () => 0 },
-      winklerSprings: [], ssiSprings: [], ssiMaxIter: 10, ssiTolerance: 1e-6, finishSolve3D: () => {}, asModel: (r: any) => r,
-      hasPieces: () => false, stagedRefusal: () => null, stages: [], uiStore: { includeSelfWeight: false, axisConvention3D: 'rightHand' },
-      modelStore: { modelVersion: 1, nodes: new Map(), elements: new Map(), supports: new Map(), loads: [], materials: new Map([[1, { fy: 25 }]]),
-        sections: new Map(), quads: new Map(), plates: new Map(), constraints: [], connectors: [], analysis: {}, model: { groups: [], loadCases: [] } },
-      caseSolverLoads3D: () => [], stagedLoadsByCase: () => ({ loads: [], indicesOf: new Map() }), stagedStagesPayload: () => [],
-      concreteMaterials: () => new Map([[1, { fy: 25 }]]), creepFc: 25, creepRH: 70, creepH0: 200, creepAge: 28, creepCementClass: 'N',
-      creepTimeSteps: [{ time: 100 }], solve3D: () => ({}),
-      harmResult: null, winklerResult: null, ssiResult: null, stagedResult: null, creepResult: null,
+      densityRecord: () => ({}), defaultFreeNode: () => 1, performance: { now: () => 0 }, harmResult: null,
     });
-    scope.resultsStore.results3D = null;
-    scope.resultsStore.setResults3D = vi.fn((r: any) => { scope.resultsStore.results3D = r; });
-    scope.resultsStore.clear3D = vi.fn(() => { scope.resultsStore.results3D = null; });
-    scope.winklerPublished = null;
-    scope.ssiPublished = null;
-    const clean = { peakAmplitude: 12345, displacements: [{ ux: 12345 }], results: { displacements: [{ ux: 12345 }] }, stages: [{ maxDisp: 12345 }] };
-    scope[solver] = vi.fn().mockReturnValueOnce(solver === 'creepSteps' ? [clean] : clean).mockImplementationOnce(() => { throw failure; });
-    const run = handler(name, scope);
-    run();
-    expect(JSON.stringify(scope[field])).toContain('12345');
-    const published = scope.resultsStore.results3D;
-    if (name === 'handleWinkler' || name === 'handleSSI') expect(JSON.stringify(published)).toContain('12345');
-    run();
-    expect(scope[field]).toBeNull();
-    expect(JSON.stringify(scope.resultsStore.results3D ?? null)).not.toContain('12345');
+    scope.solveHarmonic3DAsync = vi.fn().mockResolvedValueOnce({ peakAmplitude: 12345 }).mockRejectedValueOnce(failure);
+    const run = handler('handleHarmonic', scope);
+    await run();
+    expect(JSON.stringify(scope.harmResult)).toContain('12345');
+    expect(scope.advancedResults.harmonic.peakAmplitude).toBe(12345);
+    await run();
+    expect(scope.harmResult).toBeNull();
     expect(scope.solveError).toContain('#741');
     expect(scope.solveError).not.toContain('structuredDiagnostics');
     expect(scope.solving).toBe(false);
   }
+});
+
+it('a harmonic sweep that finishes after the model changed is not shown', async () => {
+  const scope = setup();
+  let version = 1;
+  Object.assign(scope, {
+    harmNPoints: 2, harmFMin: 1, harmFMax: 2, harmNodeId: 1, harmDamping: 0.05, harmDir: 'X', harmonicElapsed: null,
+    densityRecord: () => ({}), defaultFreeNode: () => 1, performance: { now: () => 0 }, harmResult: null,
+    modelStamp: () => `1:${version}`,
+    solveHarmonic3DAsync: vi.fn(async () => { version = 2; return { peakAmplitude: 12345 }; }),
+  });
+  await handler('handleHarmonic', scope)();
+  expect(scope.harmResult).toBeNull();
+  expect(scope.advancedResults.harmonic).toBeUndefined();
+  expect(scope.solving).toBe(false);
 });
 
 it('a moving-load envelope returned with a refusal shows the refusal and no envelope values', async () => {
@@ -274,15 +224,15 @@ it('a moving-load envelope returned with a refusal shows the refusal and no enve
   expect(scope.notes.join()).not.toContain('#741');
 });
 
-it('records a harmonic run in the stamp only when its result is not refused', () => {
+it('records a harmonic run in the stamp only when its result is not refused', async () => {
   for (const [result, recorded] of [[{ peakAmplitude: 0.01, responsePoints: [] }, true], [{ structuredDiagnostics: [diagnostic] }, false]] as const) {
     const scope = setup();
     Object.assign(scope, {
       densityRecord: () => ({}), defaultFreeNode: () => 1, harmNodeId: null, harmFMin: 1, harmFMax: 2, harmNPoints: 2,
       harmDamping: 0.05, harmDir: 'X', harmResult: null, harmonicElapsed: null,
-      solveHarmonic3D: () => result,
+      solveHarmonic3DAsync: async () => result,
     });
-    handler('handleHarmonic', scope)();
+    await handler('handleHarmonic', scope)();
     expect(scope.solveError).toBeNull();
     expect(scope.recheckStore.noteSolved.mock.calls).toEqual(recorded ? [['harmonic']] : []);
   }

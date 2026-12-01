@@ -72,6 +72,7 @@
   import ProShellTab from './ProShellTab.svelte';
   import ProSpecificationsTab from './spec/ProSpecificationsTab.svelte';
   import ProAdvancedTab from './ProAdvancedTab.svelte';
+  import { proAnalyses, analysisGroupLabel } from '../../lib/store/pro-analyses.svelte';
   import ProDiagnosticsTab from './ProDiagnosticsTab.svelte';
   /*
    * The metallic tab renders the WORKFLOW, and the workflow renders `SteelPanel` as its last
@@ -93,6 +94,8 @@
   // activeTab is shared via uiStore.proActiveTab so App.svelte can render the nav strip
   const activeTab = $derived(uiStore.proActiveTab as ProTab);
   let advancedResultsRef = $state<Record<string, any>>({});
+  let advancedSeen = $state(false);
+  $effect.pre(() => { if (activeTab === 'advanced') advancedSeen = true; });
   let tabError = $state<string | null>(null);
   let showReportDialog = $state(false);
   let solving = $state(false);
@@ -261,7 +264,7 @@
       else names the open tab.
     -->
     {#if !uiStore.isMobile}
-      <span class="pro-head-title" data-testid="pro-panel-title">{t(TAB_TITLE[activeTab] ?? 'pro.tabNodes')}</span>
+      <span class="pro-head-title" data-testid="pro-panel-title">{t(activeTab === 'advanced' ? analysisGroupLabel(proAnalyses.view) : TAB_TITLE[activeTab] ?? 'pro.tabNodes')}</span>
     {/if}
     <!--
       The model-diagnostics chip is NOT here any more.
@@ -344,8 +347,6 @@
           <ProSpecificationsTab />
         {:else if activeTab === 'loads'}
           <ProLoadsTab />
-        {:else if activeTab === 'advanced'}
-          <ProAdvancedTab bind:advancedResults={advancedResultsRef} />
         {:else if activeTab === 'results'}
           <ProResultsTab />
         <!--
@@ -361,6 +362,12 @@
       <AiDrawer docked />
     {:else if activeTab === 'diagnostics'}
           <ProDiagnosticsTab />
+        {/if}
+        <!-- Kept mounted once opened: its runs stay while another panel is shown, and retire with the model they describe. -->
+        {#if advancedSeen}
+          <div style:display={activeTab === 'advanced' ? null : 'none'}>
+            <ProAdvancedTab bind:advancedResults={advancedResultsRef} />
+          </div>
         {/if}
       </svelte:boundary>
     {/if}

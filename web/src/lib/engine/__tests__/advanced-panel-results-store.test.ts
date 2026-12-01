@@ -1,12 +1,10 @@
 /**
- * Imperfections, staged construction and creep keep their results in the Advanced panel.
+ * The analyses of the Advanced panel keep their results to themselves.
  *
- * Each of them used to call `resultsStore.setResults3D`, which replaces the project's results:
- * it cleared every solved case, combination, envelope and governing set and bumped the solve
- * generation, so running one wiped the combinations, the report printed it as the analysis
- * results and design went stale. Staged construction published member forces that are wrong
- * besides (see `staged-final-state.test.ts`). The panel shows each one's peaks instead, as it
- * did before they were published.
+ * `resultsStore.setResults3D` replaces the project's results: it clears every solved case,
+ * combination, envelope and governing set and bumps the solve generation, so an analysis that
+ * called it wiped the combinations, the report printed it as the analysis results and design
+ * went stale. Imperfections, staged construction and creep did. P-Δ publishes to its own slot.
  *
  * A source-level guard: the handlers live in a Svelte component, and what matters is that none
  * of them writes to the results store at all.
@@ -32,11 +30,14 @@ function body(name: string): string {
 }
 
 describe('Advanced panel analyses that leave the project results alone', () => {
-  for (const name of ['handleImperfections', 'handleStaged', 'handleCreep']) {
-    it(`${name} keeps its result in the panel`, () => {
-      const b = body(name);
-      expect(b).not.toMatch(/resultsStore\s*\.\s*set/);
-      expect(b).toMatch(/(imperfResult|stagedResult|creepResult)\s*=/);
+  for (const name of ['imperfect', 'handleCorotational', 'handlePushover', 'handleHarmonic', 'handleInfluenceLine3D', 'handleBuckling', 'handleModal']) {
+    it(`${name} does not replace the project's results`, () => {
+      expect(body(name)).not.toMatch(/resultsStore\s*\.\s*setResults3D/);
     });
   }
+  it('P-Δ publishes only to its own slot', () => {
+    const b = body('handlePDelta');
+    expect(b).not.toMatch(/resultsStore\s*\.\s*setResults3D/);
+    expect(b).toMatch(/resultsStore\.setPDeltaResult3D\(/);
+  });
 });

@@ -115,7 +115,7 @@ it('the actual P-Delta panel handler with shortening withholds the result and di
   modelStore.updateSupport(sup.id, { dofRestraints: { tx: true, ty: true, tz: true, rx: false, ry: false, rz: false }, dz: -0.00001 });
   const source = readFileSync(new URL('../../../components/pro/ProAdvancedTab.svelte', import.meta.url), 'utf8');
   resultsStore.setPDeltaResult3D(previous);
-  const scope: any = { pdeltaResult: { ...previous, ...amplification(previous) }, pdeltaRefused: null, pdeltaElapsed: null, advancedResults: {}, solving: false, solveError: null, buildInput: centerlineInput, wasmPDelta3D: wasm.solvePDelta3D, knownIssueResultDisposition, amplification, resultsStore, t, tp, errorText };
+  const scope: any = { pdeltaResult: { ...previous, ...amplification(previous) }, pdeltaRefused: null, pdeltaElapsed: null, advancedResults: {}, solving: false, solveError: null, buildInput: centerlineInput, sourcedInput: () => centerlineInput({ caseDisplacements: true }), imperfect: (input: unknown) => input, imperfOn: false, sourceLabel: () => '', stamp: () => {}, wasmPDelta3D: wasm.solvePDelta3D, knownIssueResultDisposition, amplification, resultsStore, t, tp, errorText };
   function handler(name: string) {
     const script = source.slice(source.indexOf('>', source.indexOf('<script')) + 1, source.indexOf('</script>'));
     const parsed = ts.createSourceFile('ProAdvancedTab.ts', script, ts.ScriptTarget.ES2022, true, ts.ScriptKind.TS);

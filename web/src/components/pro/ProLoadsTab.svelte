@@ -16,6 +16,9 @@
   import WriteCard from './WriteCard.svelte';
   import { drawState } from '../../lib/store/draw-state.svelte';
   import ProAutoLoadsDialog from './ProAutoLoadsDialog.svelte';
+  import MassSourcePanel from './dynamics/MassSourcePanel.svelte';
+  import ProUserSpectra from './dynamics/ProUserSpectra.svelte';
+  import { proAnalyses } from '../../lib/store/pro-analyses.svelte';
   import type { AutoLoadFocus } from './ProAutoLoadsDialog.svelte';
 
   let showAutoLoadsDialog = $state(false);
@@ -136,7 +139,8 @@
    * Which part of the load definition is being edited. Cases first: a load
    * belongs to a case, so the case is chosen before the load exists.
    */
-  let loadSection = $state('cases');
+  let loadSection = $state(proAnalyses.takeLoadsSection() ?? 'cases');
+  $effect(() => { const asked = proAnalyses.takeLoadsSection(); if (asked) loadSection = asked; });
 
   let autoLoadsFocus = $state<AutoLoadFocus | null>(null);
 </script>
@@ -184,6 +188,7 @@
         { id: 'cases', labelKey: 'pro.loadCases', n: loadCases.length },
         { id: 'combos', labelKey: 'pro.combos', n: combinations.length },
         { id: 'floor', labelKey: 'floorLoad.tab', n: null },
+        { id: 'dynamics', labelKey: 'proAnalysis.massAndSpectra', n: null },
       ] as sec (sec.id)}
         <button
           class="load-tab"
@@ -214,8 +219,15 @@
     <div class="pro-section-content"><ProFloorLoadSection /></div>
   {/if}
 
+  {#if loadSection === 'dynamics'}
+    <div class="pro-section-content" data-testid="loads-dynamics">
+      <MassSourcePanel report={proAnalyses.massReport} />
+      <ProUserSpectra />
+    </div>
+  {/if}
 
-  <ProLoadTables />
+
+  {#if loadSection !== 'dynamics'}<ProLoadTables />{/if}
 </div>
 
 <!-- LRFD Combination Generator Modal -->

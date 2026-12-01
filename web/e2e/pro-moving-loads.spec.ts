@@ -3,6 +3,7 @@
  * lane load becomes an ordinary load case. The numbers are pinned in `moving-loads-3d.test.ts`.
  */
 import { test, expect } from './fixtures';
+import { openProAnalysis } from './pro-analysis';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -13,9 +14,7 @@ test.describe('@smoke moving loads in PRO', () => {
       // Beams 7 (5→7), 5 (5→6) and 8 (6→8): one row through nodes 7, 5, 6, 8.
       window.__stabileoActions.selectElements([7, 5, 8]);
     });
-    await page.getByTestId('pr-stage-analyse').click();
-    await page.getByTestId('pr-cmd-advanced').click();
-    await page.getByTestId('adv-chip-moving').click();
+    await openProAnalysis(page, 'movingLoads');
     await expect(page.getByTestId('moving-path')).toContainText('3');
     await page.getByTestId('moving-run').click();
     await expect(page.getByTestId('moving-table')).toBeVisible({ timeout: 45_000 });
@@ -36,9 +35,7 @@ test.describe('@smoke moving loads in PRO', () => {
       await window.__stabileoActions.loadExample('3d-portal-frame');
       window.__stabileoActions.selectElements([5, 6]);
     });
-    await page.getByTestId('pr-stage-analyse').click();
-    await page.getByTestId('pr-cmd-advanced').click();
-    await page.getByTestId('adv-chip-moving').click();
+    await openProAnalysis(page, 'movingLoads');
     await page.getByTestId('moving-run').click();
     await expect(page.getByTestId('moving-error')).toContainText(/one continuous chain/);
   });
