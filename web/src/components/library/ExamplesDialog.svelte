@@ -63,7 +63,7 @@
     </div>
 
     {#if shelf === 'pro'}
-      <ProExampleGallery {groups} onLoad={choosePro} replaces={() => !opensElsewhere('pro')} />
+      <ProExampleGallery {groups} onLoad={choosePro} replaces={() => !holdsAnotherMode('pro')} />
     {:else}
       <div class="lib-grid" data-tour="examples-section">
         {#each items as ex (ex.id)}
