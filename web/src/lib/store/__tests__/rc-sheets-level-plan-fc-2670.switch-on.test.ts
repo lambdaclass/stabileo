@@ -18,7 +18,8 @@ async function solved(weaken?: string): Promise<ReturnType<typeof buildSheetRows
   syncDefinedLoadsForAnalysis(); recognizePhysicalElements();
   if (weaken) {
     const g = physicalGroups().find((x) => x.id === Number(weaken.split(':')[1]))!;
-    const quads = g.members.quads.map((q) => modelStore.quads.get(q)!);
+    const quads = (g.members.quads ?? []).map((q) => modelStore.quads.get(q)!);
+    expect(quads.length).toBeGreaterThan(0);
     const { id: _id, ...same } = modelStore.materials.get(quads[0]!.materialId)!;
     const weak = modelStore.addMaterial({ ...same, name: 'H-15', fc: 15 } as never);
     for (const q of quads) q.materialId = weak;

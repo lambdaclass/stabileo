@@ -19,7 +19,7 @@ function layOut(existing: SlabPackage[]) {
     panels: [{ key: 'A', name: 'A', rect: { x0: 0, x1: 5, y0: 0, y1: 5 }, h: 0.2, row, twoWay: true, ln: { x: 5, y: 5 }, edges: () => [] }],
     packages,
     add: (pk: NewPackage, bars?: number) => { packages.push({ ...pk, id: `n${packages.length}`, mark: '', count: bars ?? 1, length: pk.to - pk.from, weight: 0 }); },
-    cover: 0.02, diameters: [8, 10, 12], mandrel: (d) => 0.004 * d, ldh: () => 0.15, lap: () => LAP,
+    cover: 0.02, diameters: [8, 10, 12], mandrel: (d) => 0.004 * d, ldh: () => 0.15, anchorAt: (available) => ({ available, needed: 0.15, hook: true, ok: 0.15 <= available + 1e-9 }), lap: () => LAP,
   };
   const out = integrityBars(plan, { beams: [], columns: [column] }, 3, 0.05);
   return { packages, x: out.find((k) => k.dir === 'x')! };
