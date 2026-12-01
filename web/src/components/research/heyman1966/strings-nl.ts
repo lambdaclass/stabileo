@@ -29,7 +29,7 @@ export const nl: Strings = {
   milankovitch: 'α = {a}°, werkelijke gewichten tegenover Milankovitch',
   ccr: 'α = {a}°, gewicht op de hartlijn tegenover CCR',
   quantities: { eta: 'Minimale dikte t/r', beta: 'Flankscharnier β', h: 'Genormaliseerde horizontale spatkracht H/(w r)' },
-  heyman: 'Dezelfde tabel geeft Heymans gesloten vorm, die dunner is: t/r = {h90} bij α = 90°, {d90} onder Milankovitch, en {d145} bij α = 145°. Zoals Rizzi et al. uitleggen, maakt die de resultante raakend aan de buik in plaats van de drukkrachtlijn. We tonen hem ter vergelijking en toetsen er niet aan.',
+  heyman: 'Dezelfde tabel geeft Heymans gesloten vorm, die dunner is: t/r = {h90} bij α = 90°, {d90} onder Milankovitch, en {d145} bij α = 145°. Zoals Rizzi et al. uitleggen, maakt die de resultante, en niet de drukkrachtlijn, rakend aan de buik (intrados). We tonen hem ter vergelijking en toetsen er niet aan.',
   convergence: 'Met weinig wigstenen kunnen de scharnieren alleen op voegen zitten, dus t/r nadert de gepubliceerde waarde van onderaf: {n51} met 51 wigstenen, {n101} met 101 en {n201} met 201. Een onafhankelijke implementatie van hetzelfde model in Python met de HiGHS-solver geeft dezelfde waarden tot op {python}.',
 
   ringHeading: 'Een ring onder een puntlast',

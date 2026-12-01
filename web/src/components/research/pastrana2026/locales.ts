@@ -5,7 +5,7 @@ type FormStrings = Pick<ResearchStrings, FormKey>;
 
 export const pastranaLocales: Record<'de' | 'fr' | 'tr', FormStrings> = {
   de: {
-    researchLanguages: "Diese Seite ist auf {languages} verfügbar. Für andere Sprachen wird die englische Fassung angezeigt.",
+    researchLanguages: "Diese Seite ist auf {languages} verfügbar. In anderen Sprachen wird die englische Fassung angezeigt.",
     formPositionError: 'Größte Positionsabweichung zur Referenz',
     formForceError: 'Größte Kraftabweichung zur Referenz',
     formTitle: 'Vier Seile, ein Gleichgewicht',

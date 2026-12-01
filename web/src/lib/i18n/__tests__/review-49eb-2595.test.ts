@@ -43,7 +43,7 @@ it.each([
 
 it.each([
   ['it', feher.it.halfShort, /prima metà della lunghezza d’arco/i],
-  ['it', feher.it.startLost, /solutore.*stato iniziale.*possibile.*scatto/i],
+  ['it', feher.it.startLost, /solutore.*ramo iniziale.*possibile.*scatto/i],
   ['it', articleStrings(STRINGS.it, 'it').springsFoamComparison, /margine di confronto di 0,003.*incertezza di digitalizzazione ±0,002/],
   ['it', STRINGS.it.formMethod, /forza assiale di trazione divisa per la lunghezza/],
   ['it', hubTranslations.it['tools.topic.beams.lead'], /travature reticolari.*sforzi assiali.*spostamenti nodali/],

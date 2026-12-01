@@ -690,7 +690,7 @@ const hu: Strings = {
 
 const it: Strings = {
   paperMeshes: "Mesh dell’articolo",
-  validationDescription: "Il flusso Ricerca calcola la mensola rettilinea e i telai con il motore nativo e con WebAssembly di produzione. Tutte le verifiche registrate in VALIDATION.json devono passare: casi regolari e telai rispetto ai riferimenti, teoria di Timoshenko rispetto alla Tabella 3, copertura rispetto alla Tabella 5 e confronto fra i due motori. I due valori fuori piano con distorsione sono controlli di regressione, esclusi dal conteggio dell’accuratezza. Entrambi i motori devono rifiutare i due casi nel piano. Tutti e sei i casi di gusci MITC4 hanno riferimenti. Quattro restituiscono spostamenti e due risultati nel piano sono trattenuti. I quattro valori calcolati sono confrontati con gli spostamenti in punta del paper, 0.4321 e 0.1081 (Tabella 3, p. 10, come riportati in una trascrizione pubblica), che la teoria della trave di Timoshenko riproduce a tutte e quattro le cifre. I sei casi di telaio sono confrontati con formule di Eulero–Bernoulli, non con il paper.",
+  validationDescription: "Il flusso Ricerca calcola la mensola rettilinea e i telai con il motore nativo e con WebAssembly di produzione. Tutte le verifiche registrate in VALIDATION.json devono passare: casi regolari e telai rispetto ai riferimenti, teoria di Timoshenko rispetto alla Tabella 3, copertura rispetto alla Tabella 5 e confronto fra i due motori. I due valori fuori piano con distorsione sono controlli di regressione, esclusi dal conteggio dell’accuratezza. Entrambi i motori devono trattenere i due casi nel piano. Tutti e sei i casi di gusci MITC4 hanno riferimenti. Quattro restituiscono spostamenti e due risultati nel piano sono trattenuti. I quattro valori calcolati sono confrontati con gli spostamenti in punta del paper, 0.4321 e 0.1081 (Tabella 3, p. 10, come riportati in una trascrizione pubblica), che la teoria della trave di Timoshenko riproduce a tutte e quattro le cifre. I sei casi di telaio sono confrontati con formule di Eulero–Bernoulli, non con il paper.",
   validationHeading: "Cosa verifica la CI",
   variant: "Risultato calcolato a {deg}°",
   skewHint: "L’articolo usa 45°. A 0° la mesh è regolare. Ogni modifica avvia il motore di produzione.",
@@ -888,7 +888,7 @@ const zh: Strings = {
 const nl: Strings = {
   ...card.nl,
   paperMeshes: "Netten uit de publicatie",
-  validationDescription: "De onderzoeksworkflow berekent de rechte uitkraging en portalen zowel native als met WebAssembly. Alle controles in VALIDATION.json moeten slagen: reguliere gevallen en portalen tegenover hun referenties, Timoshenko tegenover tabel 3, het dak tegenover tabel 5 en native tegenover WebAssembly. De twee vervormde waarden uit het vlak bewaken regressies zonder nauwkeurigheidsclaim. Beide versies moeten de twee gevallen in het vlak weigeren. Voor de zes MITC4-schaalgevallen zijn er referenties. Vier leveren verplaatsingen op en twee resultaten in het vlak worden niet vrijgegeven. De vier berekende waarden worden vergeleken met de verplaatsingen van het uiteinde uit het artikel, 0.4321 en 0.1081 (tabel 3, p. 10, zoals gegeven in een openbare transcriptie), die de timoshenko-ligger-theorie op alle vier de cijfers reproduceert. De zes raamwerkgevallen worden vergeleken met euler–bernoulli-formules, niet met het artikel.",
+  validationDescription: "De onderzoeksworkflow berekent de rechte uitkraging en portalen zowel native als met WebAssembly. Alle controles in VALIDATION.json moeten slagen: reguliere gevallen en portalen tegenover hun referenties, Timoshenko tegenover tabel 3, het dak tegenover tabel 5 en native tegenover WebAssembly. De twee vervormde waarden uit het vlak bewaken regressies zonder nauwkeurigheidsclaim. Beide versies moeten de twee gevallen in het vlak achterhouden. Voor de zes MITC4-schaalgevallen zijn er referenties. Vier leveren verplaatsingen op en twee resultaten in het vlak worden niet vrijgegeven. De vier berekende waarden worden vergeleken met de verplaatsingen van het uiteinde uit het artikel, 0.4321 en 0.1081 (tabel 3, p. 10, zoals gegeven in een openbare transcriptie), die de timoshenko-ligger-theorie op alle vier de cijfers reproduceert. De zes raamwerkgevallen worden vergeleken met euler–bernoulli-formules, niet met het artikel.",
   validationHeading: "Controles in CI",
   variant: "Berekende uitkomst bij {deg}°",
   skewHint: "De publicatie gebruikt 45°; bij 0° is het net regelmatig. Elke wijziging start de solver.",
@@ -980,7 +980,7 @@ const nl: Strings = {
   curved_shell_flat_patch_test_distorted: 'Gekromde schaal, vervormd patchveld',
   solid_shell_patch_test_distorted: 'Volumeschaal, vervormd patchveld',
   'solid-scordelis_lo_roof': 'SHB8 · Scordelis–Lo-dak',
-  'solid-pinched_cylinder_with_diaphragms': 'SHB8 · samengedrukte cilinder',
+  'solid-pinched_cylinder_with_diaphragms': 'SHB8 · ingeknepen cilinder',
   'solid-hemisphere_with_hole': 'SHB8 · halve bol met gat',
 };
 
