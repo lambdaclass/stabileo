@@ -16261,6 +16261,7 @@ const de: Translations = {
   "rcSheets.line.bentOn": "In diesem Balken",
   "rcSheets.line.bentOff": "Nicht in diesem Balken",
   "rcSheets.v.forcesMissing": "Schnittgrößen aller Kombinationen (diesen fehlen sie: das Bauteil wurde dafür nicht nachgewiesen)",
+  "rcSheets.v.spanLineUnchecked": "Vom Trägerzug nachgewiesene Bewehrung (die in diesem Feld gewählten Stäbe weichen von denen des Trägerzugs ab: Integrität, Durchlaufbewehrung, Abstufung und Verankerung wurden dafür nicht nachgewiesen; den Trägerzug übernehmen)",
   "rcSheets.v.obliqueRoll": "Eine Biegeebene über das ganze Feld (diese Teile sind weder aufrecht noch um eine Vierteldrehung gedreht: das Feld wurde nicht nachgewiesen)",
   "rcSheets.v.colLapFit": "Übergreifung der Stäbe aus dem Geschoss darunter im Bereich, den die Norm dafür vorsieht",
   "rcSheets.v.axialOnly": "Normalkraft, wo kein Moment wirkt",

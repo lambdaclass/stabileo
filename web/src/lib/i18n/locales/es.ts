@@ -16414,6 +16414,7 @@ const es: Record<string, string> = {
   "rcSheets.line.bentOn": "En esta viga",
   "rcSheets.line.bentOff": "No en esta viga",
   "rcSheets.v.forcesMissing": "Esfuerzos de todas las combinaciones (faltan los de estas: el elemento no se verificó con ellas)",
+  "rcSheets.v.spanLineUnchecked": "Armadura verificada por la línea de vigas (las barras adoptadas en este tramo difieren de las de la línea: no se verificaron con ellas integridad, continuidad, cortes ni anclajes; adoptar la línea)",
   "rcSheets.v.obliqueRoll": "Un único plano de flexión en todo el tramo (estas piezas no están ni derechas ni giradas un cuarto de vuelta: el tramo no se verificó)",
   "rcSheets.v.colLapFit": "Empalme de las barras del piso de abajo dentro del lugar que le da el reglamento",
   "rcSheets.v.axialOnly": "Esfuerzo axil donde no hay momento",

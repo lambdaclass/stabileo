@@ -16425,6 +16425,7 @@ const en: Record<string, string> = {
   "rcSheets.line.bentOn": "In this beam",
   "rcSheets.line.bentOff": "Not in this beam",
   "rcSheets.v.forcesMissing": "Forces of every combination (these lack them: the member was not checked for them)",
+  "rcSheets.v.spanLineUnchecked": "Bars checked by the beam line (this span's adopted bars differ from the line's: integrity, continuity, cutoffs and anchorage were not checked on them; adopt the line)",
   "rcSheets.v.obliqueRoll": "One bending plane for the whole span (these pieces are rolled neither upright nor by a quarter turn: the span was not checked)",
   "rcSheets.v.colLapFit": "Lap of the bars from the storey below within the room its code gives it",
   "rcSheets.v.axialOnly": "Axial force where there is no moment",

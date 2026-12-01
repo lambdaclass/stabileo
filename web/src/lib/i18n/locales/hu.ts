@@ -16277,6 +16277,7 @@ const hu: Translations = {
   "rcSheets.v.punchingNoForces": "Átszúródás: az oszlopnak egyik kombinációból sincs igénybevétele",
   "rcSheets.v.punchingNotEstablished": "Átszúródás: az oszlop által átadott nyíróerő nem volt meghatározható",
   "rcSheets.v.forcesMissing": "Minden kombináció igénybevételei (ezeknél hiányoznak: az elemet ezekre nem ellenőriztük)",
+  "rcSheets.v.spanLineUnchecked": "A gerendasor által ellenőrzött vasalás (ebben a mezőben elfogadott betétek eltérnek a gerendasorétól: integritást, folytonosságot, lépcsőzést és lehorgonyzást ezekre nem ellenőriztük; fogadja el a gerendasort)",
   "rcSheets.v.obliqueRoll": "Egyetlen hajlítási sík a teljes mezőben (ezek az elemek sem állók, sem negyed fordulattal elforgatottak: a mezőt nem ellenőriztük)",
   "rcSheets.v.colLapFit": "Az alsó szintről érkező vasak toldása a szabvány által adott helyen belül",
   "rcSheets.v.axialOnly": "Normálerő ott, ahol nincs nyomaték",

@@ -16261,6 +16261,7 @@ const fr: Translations = {
   "rcSheets.line.bentOn": "Dans cette poutre",
   "rcSheets.line.bentOff": "Pas dans cette poutre",
   "rcSheets.v.forcesMissing": "Efforts de toutes les combinaisons (ils manquent pour celles-ci : l'élément n'a pas été vérifié pour elles)",
+  "rcSheets.v.spanLineUnchecked": "Armatures vérifiées par la file de poutres (les barres adoptées dans cette travée diffèrent de celles de la file : intégrité, continuité, arrêts et ancrages n'ont pas été vérifiés pour elles ; adopter la file)",
   "rcSheets.v.obliqueRoll": "Un seul plan de flexion sur toute la travée (ces éléments ne sont ni droits ni tournés d'un quart de tour : la travée n'a pas été vérifiée)",
   "rcSheets.v.colLapFit": "Recouvrement des barres de l'étage inférieur dans la place que lui donne le règlement",
   "rcSheets.v.axialOnly": "Effort normal là où il n'y a pas de moment",

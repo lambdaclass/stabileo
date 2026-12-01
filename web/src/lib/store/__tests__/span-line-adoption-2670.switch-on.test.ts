@@ -40,7 +40,7 @@ const spans = ['beam:1:0', 'beam:1:1'];
 const adopted = (p: ModelSnapshot) => p.designData!.rcSheets!.adopted as Record<string, BeamAdopted>;
 
 describe.skipIf(!__PUBLIC_FEATURES__.proRcSheets)('a beam span adopted on its own, apart from its line', () => {
-  it.skip('known wrong result: #2670 fails the span row whose bars the line\'s checks never saw', () => {
+  it('fails the span row whose bars the line\'s checks never saw', () => {
     const sheets = reopen(snapshot());
     const line = sheets.line.find((l) => l.spanAdopted.length === 2)!;
     expect(line.verifications.find((v) => v.label === 'rcSheets.v.lineIntegrity')?.ok).toBe(true);
@@ -52,7 +52,7 @@ describe.skipIf(!__PUBLIC_FEATURES__.proRcSheets)('a beam span adopted on its ow
     }
   });
 
-  it.skip('known wrong result: #2670 writes the span member to IFC as failing, not satisfying', () => {
+  it('writes the span member to IFC as failing, not satisfying', () => {
     reopen(snapshot());
     const ifc = projectIfcInput((k) => en[k] ?? k, 'en', 'adopted-frame');
     const beams = ifc.members.filter((m) => m.kind === 'beam' && m.props?.ReinforcementSheet);
