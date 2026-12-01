@@ -10829,7 +10829,7 @@ const fr: Translations = {
   'downgrade.simplifiedHead': 'Repris simplifié',
   'downgrade.slabsAsGrillage': '{n} coques de dalle → un grillage de barres avec leur largeur participante ; là où il y a des poutres, elles s’y ajoutent en section en T',
   'downgrade.wallsAsColumns': '{n} coques de voile → des poteaux larges dans l’axe de chaque voile',
-  'downgrade.shellLoadsAsMember': '{n} charges sur coques → des charges réparties sur ces barres',
+  'downgrade.shellLoadsAsMember': '{n} charges sur coques → des charges réparties sur les barres des dalles, et des forces et moments nodaux aux nœuds et poteaux des voiles',
   'downgrade.shellThermal': '{n} charges thermiques sur coques',
   'shellConv.strip': 'Bande de dalle {b} × {t} m',
   'shellConv.wallColumn': 'Poteau de voile {l} × {t} m',

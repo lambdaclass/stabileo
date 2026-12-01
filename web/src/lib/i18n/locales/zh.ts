@@ -10942,7 +10942,7 @@ const zh: Translations = {
   "downgrade.simplifiedHead": "简化后转入",
   "downgrade.slabsAsGrillage": "{n} 个楼板壳单元 → 按协同宽度组成的杆件格栅；有梁处与梁合并为 T 形截面",
   "downgrade.wallsAsColumns": "{n} 个墙壳单元 → 位于各墙轴线上的宽柱",
-  "downgrade.shellLoadsAsMember": "{n} 个壳单元荷载 → 作用在这些杆件上的分布荷载",
+  "downgrade.shellLoadsAsMember": "{n} 个壳单元荷载 → 楼板杆件上的分布荷载，以及墙体节点和柱上的节点力和力矩",
   "downgrade.shellThermal": "{n} 个壳单元温度荷载",
   "shellConv.strip": "楼板条带 {b} × {t} m",
   "shellConv.wallColumn": "墙柱 {l} × {t} m",

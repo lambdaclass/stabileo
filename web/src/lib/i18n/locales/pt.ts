@@ -8059,7 +8059,7 @@ const pt: Translations = {
   'downgrade.simplifiedHead': 'Passa simplificado',
   'downgrade.slabsAsGrillage': '{n} placas de laje → uma grelha de barras com sua largura colaborante; onde há vigas, somam-se a elas como seção T',
   'downgrade.wallsAsColumns': '{n} placas de parede → pilares largos no eixo de cada parede',
-  'downgrade.shellLoadsAsMember': '{n} cargas sobre placas → cargas distribuídas sobre essas barras',
+  'downgrade.shellLoadsAsMember': '{n} cargas sobre placas → cargas distribuídas sobre as barras das lajes, e forças e momentos nodais nos nós e pilares das paredes',
   'downgrade.shellThermal': '{n} cargas térmicas sobre placas',
   'shellConv.strip': 'Faixa de laje {b} × {t} m',
   'shellConv.wallColumn': 'Pilar de parede {l} × {t} m',

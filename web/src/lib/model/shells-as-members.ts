@@ -53,9 +53,10 @@ const edgeKey = (a: number, b: number) => (a < b ? `${a}-${b}` : `${b}-${a}`);
  * grillage (each mesh edge a member as wide as the strip it gathers, as deep as the slab, with
  * the grillage torsion b·t³/6), joined into the beam that already runs along an edge as a T
  * section; every wall becomes a wide column on its axis with rigid arms to the nodes where
- * something meets it at each level. Shell loads become member loads: each shell's resultant
- * shared equally among its edges as a uniform load per metre, so the total is kept. The slabs'
- * own weight, which the strips do not carry, is added as a load in the self-weight case.
+ * something meets it at each level. A slab load becomes linear loads on the slab's edge members,
+ * keeping its force and moment; a wall load becomes nodal forces at the corners something holds,
+ * the rest moved to the column with the moment of the move. The slab's weight goes into the
+ * density of the members that replace it, so it follows the self-weight switch like any member's.
  */
 export function shellsAsMembers(s: Snap): ShellConversion {
   const nodes = new Map(s.nodes.map(([id, n]) => [id, [n.x, n.y, n.z ?? 0] as V]));
@@ -134,10 +135,11 @@ export function shellsAsMembers(s: Snap): ShellConversion {
     const was = memberLoads.get(k) ?? { i: [0, 0, 0] as V, j: [0, 0, 0] as V };
     memberLoads.set(k, { i: add(was.i, wI), j: add(was.j, wJ) });
   };
-  const nodalAdds = new Map<string, V>();
-  const pushNodal = (nodeId: number, caseId: number | undefined, f: V) => {
+  const nodalAdds = new Map<string, { f: V; m: V }>();
+  const pushNodal = (nodeId: number, caseId: number | undefined, f: V, m: V = [0, 0, 0]) => {
     const k = `${nodeId}|${caseId ?? ''}`;
-    nodalAdds.set(k, add(nodalAdds.get(k) ?? [0, 0, 0], f));
+    const was = nodalAdds.get(k) ?? { f: [0, 0, 0] as V, m: [0, 0, 0] as V };
+    nodalAdds.set(k, { f: add(was.f, f), m: add(was.m, m) });
   };
 
   // ── Slabs: a grillage along the mesh edges ──
@@ -240,10 +242,10 @@ export function shellsAsMembers(s: Snap): ShellConversion {
     wallGroups.push(...groups.values());
   }
 
-  const wallOwners = new Map<number, number>();
-  wallGroups.forEach((g, gi) => { for (const sh of g) for (const n of sh.nodes) wallOwners.set(n, (wallOwners.get(n) ?? 0) | (1 << Math.min(gi, 30))); });
+  const wallOwners = new Map<number, Set<number>>();
+  wallGroups.forEach((g, gi) => { for (const sh of g) for (const n of sh.nodes) wallOwners.set(n, (wallOwners.get(n) ?? new Set()).add(gi)); });
   const attachment = (n: number) => usedByMembers.has(n) || supported.has(n) || nodalLoaded.has(n) || slabNodes.has(n)
-    || ((wallOwners.get(n) ?? 0) & ((wallOwners.get(n) ?? 0) - 1)) !== 0;
+    || (wallOwners.get(n)?.size ?? 0) > 1;
 
   const nodeAt = new Map<string, number>();
   for (const [id, p] of nodes) nodeAt.set(`${round(p[0], 1e-6)}|${round(p[1], 1e-6)}|${round(p[2], 1e-6)}`, id);
@@ -311,7 +313,7 @@ export function shellsAsMembers(s: Snap): ShellConversion {
     }
   }
 
-  /** A wall shell's corner force goes to that corner when something holds it, else to the column at its level. */
+  /** A wall shell's corner force goes to that corner when something holds it, else to the column at its level with the moment of the move. */
   const wallCornerTarget = (sh: Shell, n: number): number | undefined => {
     if (attachment(n)) return n;
     const g = wallGroups.find((gr) => gr.includes(sh));
@@ -328,7 +330,7 @@ export function shellsAsMembers(s: Snap): ShellConversion {
   const kept: Snap['loads'] = [];
   for (const l of s.loads) {
     if (l.type === 'thermalQuad3d') continue;
-    if (l.type !== 'surface3d') { kept.push(l); continue; }
+    if (l.type !== 'surface3d') { kept.push({ ...l, data: { ...l.data } }); continue; }
     const data = l.data as unknown as ShellLoadSpec & { quadId: number; on?: 'plate'; caseId?: number };
     const sh = byKey.get(`${data.on === 'plate' ? 'p' : 'q'}${data.quadId}`);
     if (!sh) continue;
@@ -336,7 +338,12 @@ export function shellsAsMembers(s: Snap): ShellConversion {
     if (!r) continue;
     shellLoads++;
     if (isWall(sh)) {
-      sh.nodes.forEach((n, i) => { const to = wallCornerTarget(sh, n); if (to !== undefined) pushNodal(to, data.caseId, r.forces[i] as V); });
+      sh.nodes.forEach((n, i) => {
+        const to = wallCornerTarget(sh, n);
+        if (to === undefined) return;
+        const f = r.forces[i] as V;
+        pushNodal(to, data.caseId, f, cross(sub(nodes.get(n)!, nodes.get(to)!), f));
+      });
     } else {
       spreadOnEdges(sh, r.forces as V[], data.caseId);
     }
@@ -349,9 +356,9 @@ export function shellsAsMembers(s: Snap): ShellConversion {
       ...(c ? { caseId: Number(c) } : {}),
     } });
   }
-  for (const [k, f] of nodalAdds) {
+  for (const [k, { f, m }] of nodalAdds) {
     const [n, c] = k.split('|');
-    kept.push({ type: 'nodal3d', data: { id: newId('load'), nodeId: Number(n), fx: f[0], fy: f[1], fz: f[2], mx: 0, my: 0, mz: 0, ...(c ? { caseId: Number(c) } : {}) } });
+    kept.push({ type: 'nodal3d', data: { id: newId('load'), nodeId: Number(n), fx: f[0], fy: f[1], fz: f[2], mx: m[0], my: m[1], mz: m[2], ...(c ? { caseId: Number(c) } : {}) } });
   }
   for (const l of kept) { delete (l.data as Record<string, unknown>).fromDef; delete (l.data as Record<string, unknown>).generatedBy; }
 

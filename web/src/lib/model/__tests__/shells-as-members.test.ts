@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { shellsAsMembers } from '../shells-as-members';
+import { shellLoadForces } from '../../engine/shell-load-integration';
 import { modelStore, uiStore } from '../../store';
 import type { ModelSnapshot } from '../../store/history.svelte';
 
@@ -141,5 +142,79 @@ describe('shells read as members for Basic', () => {
     expect(col, 'the column is the wall, 4 m by 0.20 m').toBeTruthy();
     const r = solveBasic3D(c.snapshot, false);
     expect(r.reactions.reduce((acc, x) => acc + x.fy, 0)).toBeCloseTo(-2 * 4 * 3, 6);
+  });
+
+  it('leaves the model it reads as it was, generation markers on its other loads included', () => {
+    const s = slabOnColumns();
+    s.loads.push({ type: 'nodal3d', data: { id: 9, nodeId: 20, fx: 1, fy: 0, fz: 0, mx: 0, my: 0, mz: 0, caseId: 1, fromDef: 3, generatedBy: 'floorLoad' } });
+    const before = structuredClone(s);
+    const c = shellsAsMembers(s);
+    expect(s).toEqual(before);
+    const nodal = c.snapshot.loads.find((l) => l.type === 'nodal3d' && l.data.id === 9)!;
+    expect(nodal.data.fromDef).toBeUndefined();
+    expect(nodal.data.generatedBy).toBeUndefined();
+    expect(nodal.data.fx).toBe(1);
+  });
+
+  it('a corner where two walls meet gets its arms however many walls come before them', () => {
+    const lWalls = (offset: number): ModelSnapshot => {
+      const s = { ...wallOnFooting(), nodes: [], quads: [], supports: [], loads: [], nextId: { node: 1, material: 2, section: 1, element: 1, support: 1, load: 1, loadCase: 2, combination: 1, quad: 1, plate: 1 } } as ModelSnapshot;
+      let node = 1, quad = 1;
+      const wall = (pts: Array<[number, number, number]>) => {
+        const ids = pts.map(([x, y, z]) => {
+          const hit = s.nodes.find(([, n]) => n.x === x && n.y === y && n.z === z);
+          if (hit) return hit[0];
+          s.nodes.push([node, { id: node, x, y, z }]);
+          return node++;
+        });
+        s.quads!.push([quad, { id: quad, nodes: ids, materialId: 1, thickness: 0.2 }]);
+        quad++;
+      };
+      for (let i = 0; i < offset; i++) wall([[10 * i, 100, 0], [10 * i + 2, 100, 0], [10 * i + 2, 100, 3], [10 * i, 100, 3]]);
+      wall([[0, 0, 0], [4, 0, 0], [4, 0, 3], [0, 0, 3]]);
+      wall([[0, 0, 0], [0, 4, 0], [0, 4, 3], [0, 0, 3]]);
+      s.nextId = { ...s.nextId!, node, quad };
+      return s;
+    };
+    const alone = shellsAsMembers(lWalls(0));
+    expect(alone.arms, 'each wall reaches the shared edge at both levels').toBe(4);
+    for (const offset of [29, 31, 40]) expect(shellsAsMembers(lWalls(offset)).arms, `${offset} walls before`).toBe(4);
+  });
+
+  it('a wall pressure that varies along the wall keeps its moment when free corners go to the column', () => {
+    const s = wallOnFooting();
+    const pts = new Map(s.nodes.map(([id, n]) => [id, [n.x, n.y, n.z ?? 0] as [number, number, number]]));
+    s.loads = s.loads.map((l) => {
+      const q = s.quads!.find(([id]) => id === l.data.quadId)![1];
+      return { ...l, data: { ...l.data, qNodes: q.nodes.map((n) => 2.5 * pts.get(n)![0]) } };
+    });
+    const moment = (r: [number, number, number], f: [number, number, number]) => [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
+    const want = [0, 0, 0], wantF = [0, 0, 0];
+    for (const l of s.loads) {
+      const q = s.quads!.find(([id]) => id === l.data.quadId)![1];
+      const r = shellLoadForces('quad', q.nodes.map((n) => { const p = pts.get(n)!; return { x: p[0], y: p[1], z: p[2] }; }), l.data as never)!;
+      q.nodes.forEach((n, i) => {
+        const f = r.forces[i] as [number, number, number];
+        moment(pts.get(n)!, f).forEach((m, k) => { want[k] += m; });
+        f.forEach((v, k) => { wantF[k] += v; });
+      });
+    }
+    expect(wantF[1], 'hand check: 2.5·x over 4 m × 3 m').toBeCloseTo(60, 9);
+    expect(want[2], 'hand check: ∫∫ 2.5·x² dx dz').toBeCloseTo(160, 9);
+    expect(want[0], 'hand check: −∫∫ 2.5·x·z dx dz').toBeCloseTo(-90, 9);
+
+    const c = shellsAsMembers(s);
+    const at = new Map(c.snapshot.nodes.map(([id, n]) => [id, [n.x, n.y, n.z ?? 0] as [number, number, number]]));
+    const got = [0, 0, 0], gotF = [0, 0, 0];
+    for (const l of c.snapshot.loads) {
+      if (l.type !== 'nodal3d') continue;
+      const d = l.data as { nodeId: number; fx: number; fy: number; fz: number; mx: number; my: number; mz: number };
+      const f: [number, number, number] = [d.fx, d.fy, d.fz];
+      moment(at.get(d.nodeId)!, f).forEach((m, k) => { got[k] += m; });
+      [d.mx, d.my, d.mz].forEach((m, k) => { got[k] += m; });
+      f.forEach((v, k) => { gotF[k] += v; });
+    }
+    gotF.forEach((v, k) => expect(v, `force ${'xyz'[k]}`).toBeCloseTo(wantF[k], 9));
+    got.forEach((v, k) => expect(v, `moment about ${'xyz'[k]}`).toBeCloseTo(want[k], 9));
   });
 });

@@ -11337,7 +11337,7 @@ const es: Record<string, string> = {
   'downgrade.simplifiedHead': 'Pasa simplificado',
   'downgrade.slabsAsGrillage': '{n} placas de losa → un emparrillado de barras con su ancho colaborante; donde hay vigas, se suman a ellas como sección T',
   'downgrade.wallsAsColumns': '{n} placas de tabique → columnas anchas en el eje de cada muro',
-  'downgrade.shellLoadsAsMember': '{n} cargas sobre placas → cargas distribuidas sobre esas barras',
+  'downgrade.shellLoadsAsMember': '{n} cargas sobre placas → cargas distribuidas sobre las barras de las losas, y fuerzas y momentos nodales en los nodos y columnas de los muros',
   'downgrade.shellThermal': '{n} cargas térmicas sobre placas',
   'shellConv.strip': 'Franja de losa {b} × {t} m',
   'shellConv.wallColumn': 'Columna de muro {l} × {t} m',

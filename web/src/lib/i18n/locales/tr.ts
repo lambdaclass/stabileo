@@ -10838,7 +10838,7 @@ const tr: Translations = {
   'downgrade.simplifiedHead': 'Sadeleştirilerek geçer',
   'downgrade.slabsAsGrillage': '{n} döşeme kabuğu → katkı genişlikleriyle çubuklardan bir ızgara; kiriş olan yerlerde onlara T kesit olarak eklenir',
   'downgrade.wallsAsColumns': '{n} perde kabuğu → her perdenin ekseninde geniş kolonlar',
-  'downgrade.shellLoadsAsMember': '{n} kabuk yükü → bu çubuklar üzerinde yayılı yükler',
+  'downgrade.shellLoadsAsMember': '{n} kabuk yükü → döşeme çubukları üzerinde yayılı yükler, perdelerde ise düğüm ve kolonlarda düğüm kuvvetleri ve momentleri',
   'downgrade.shellThermal': '{n} kabuk sıcaklık yükü',
   'shellConv.strip': 'Döşeme şeridi {b} × {t} m',
   'shellConv.wallColumn': 'Perde kolonu {l} × {t} m',

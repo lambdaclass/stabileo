@@ -10829,7 +10829,7 @@ const de: Translations = {
   'downgrade.simplifiedHead': 'Vereinfacht übernommen',
   'downgrade.slabsAsGrillage': '{n} Deckenschalen → ein Trägerrost aus Stäben mit ihrer mitwirkenden Breite; wo Balken liegen, wirken sie mit ihnen als T-Querschnitt',
   'downgrade.wallsAsColumns': '{n} Wandschalen → breite Stützen in der Achse jeder Wand',
-  'downgrade.shellLoadsAsMember': '{n} Lasten auf Schalen → Streckenlasten auf diesen Stäben',
+  'downgrade.shellLoadsAsMember': '{n} Lasten auf Schalen → Streckenlasten auf den Stäben der Decken, und Knotenkräfte und -momente an den Knoten und Stützen der Wände',
   'downgrade.shellThermal': '{n} Temperaturlasten auf Schalen',
   'shellConv.strip': 'Deckenstreifen {b} × {t} m',
   'shellConv.wallColumn': 'Wandstütze {l} × {t} m',

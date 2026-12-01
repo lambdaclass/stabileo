@@ -11348,7 +11348,7 @@ const en: Record<string, string> = {
   'downgrade.simplifiedHead': 'Carried over simplified',
   'downgrade.slabsAsGrillage': '{n} slab shells → a grillage of members with their tributary width; where there are beams, they join them as a T section',
   'downgrade.wallsAsColumns': '{n} wall shells → wide columns on each wall’s axis',
-  'downgrade.shellLoadsAsMember': '{n} loads on shells → distributed loads on those members',
+  'downgrade.shellLoadsAsMember': '{n} loads on shells → distributed loads on the slab members, and nodal forces and moments on the walls’ nodes and columns',
   'downgrade.shellThermal': '{n} thermal loads on shells',
   'shellConv.strip': 'Slab strip {b} × {t} m',
   'shellConv.wallColumn': 'Wall column {l} × {t} m',
