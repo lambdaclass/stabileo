@@ -496,10 +496,19 @@ function createDesignRunStore() {
    * passes its own, as the engine's tests pass theirs to `runDesign`.
    */
   function designAll(opts: { maxRunMs?: number } = {}): CommandResult {
+    const stages = designAllStages(opts);
+    let stage = stages.next();
+    while (!stage.done) stage = stages.next();
+    return stage.value;
+  }
+
+  function* designAllStages(opts: { maxRunMs?: number } = {}): Generator<void, CommandResult, void> {
     const d = computeDemands();
     if (!d.ok) return d;
+    yield;
     const c = runCodeCheck();
     if (!c.ok) return c;
+    yield;
     /*
      * Undesigned: no bars, and no refusal either. A refused member has no bars because the design
      * ran on it and refused, and its refusal is kept with the project (`design-refusals.ts`). Read
@@ -523,7 +532,7 @@ function createDesignRunStore() {
       && !verificationStore.outcomeFor(id) && !manualOverrides.has(id));
     if (answerLost) {
       const again = all.filter((id) => !manualOverrides.has(id));
-      return autoDesign(again.length > 0 ? again : all, { maxRunMs: opts.maxRunMs });
+      return yield* autoDesignStages(again.length > 0 ? again : all, { maxRunMs: opts.maxRunMs });
     }
     const undesigned: number[] = [];
     for (const id of all) {
@@ -532,7 +541,7 @@ function createDesignRunStore() {
       undesigned.push(id);
     }
     const target = undesigned.length > 0 ? undesigned : all;
-    return autoDesign(target, { maxRunMs: opts.maxRunMs });
+    return yield* autoDesignStages(target, { maxRunMs: opts.maxRunMs });
   }
 
   /**
@@ -873,6 +882,7 @@ function createDesignRunStore() {
     autoDesign,
     autoDesignStages,
     designAll,
+    designAllStages,
     designOne,
     /** The bound concrete design code, or none. */
     currentAdapter: adapter,
