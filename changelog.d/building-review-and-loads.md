@@ -107,3 +107,19 @@ beam tool takes over, the slabs step keeps a load being drawn, and the site and 
 it; a paused drawing resumes as the new step's. Esc stops drawing, as a right click does, also
 with the panel's draw button or a select of the bar still focused, and Enter closes a stair or a
 polyline from there too.
+
+Any beam drawn flush with the columns' outer faces is an edge or party-wall beam: it stays where it
+was drawn and frames into the columns, whatever its typology, so the separate «edge» typology is
+gone. A wall drawn the same way now keeps its line at both ends, from the foot of one column's axis
+to the other, tied rigidly to each column; before, an end inside a column was pulled to its axis.
+Walls take doors and windows on each storey, drawn on the plan with two points along the wall or
+added in the wall's fold, meshed as rectangles around them.
+
+A slab placed by a click no longer needs a panel closed on all four sides: where no beam or wall
+closes it, the panel runs between aligned columns and loose ends, or along another slab's free
+side, and those sides are free. Every slab says how it rests (on all sides, with free edges, as a
+cantilever, on columns, with its joists reaching no support, or on nothing) in the bar when placed,
+in its fold and in the review, and the slabs step dashes the free sides of every slab on the plan.
+A slab's side along another slab rests on it, continuous. A slab's corners have grips to move them,
+and «Fit to its supports» places it again so that a beam drawn later under a free side carries it.
+Holes are drawn in a slab by rectangle as well as by polygon, and closed again from its fold.

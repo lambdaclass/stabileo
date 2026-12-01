@@ -657,4 +657,49 @@ test.describe('@smoke drawing the building on the plan', () => {
     await page.keyboard.press('Escape');
     expect((await model(page)).groups?.filter(([, g]) => g.data?.kind === 'column') ?? [], 'a drag places nothing').toHaveLength(0);
   });
+
+  test('a slab in a panel open on one side rests on its wall and beams and shows its free side; a hole by rectangle; a door in a wall flush with the columns, from the plan and from its fold', async ({ pro: page }) => {
+    await levelsOnly(page);
+    await page.getByTestId('building-columns-draw').click();
+    for (const [x, y] of [[0, 0], [6, 0], [6, 5], [0, 5]] as const) {
+      await click(page, x - 0.15, y - 0.15, 0);
+      await click(page, x + 0.15, y + 0.15, 0);
+    }
+    // A wall flush with the left columns' outer faces, drawn as a long rectangle with the column tool.
+    await click(page, -0.15, 0, 0);
+    await click(page, 0, 5, 0);
+    await expect.poll(async () => (await model(page)).groups?.filter(([, g]) => g.data?.kind === 'wall').length).toBe(1);
+    await page.getByTestId('plan-draw-kind-beam').click();
+    await expect(page.getByTestId('plan-draw-beam-typology').locator('option[value="edge"]'), 'no «edge» typology: any beam drawn at the edge is one').toHaveCount(0);
+    for (const [a, b] of [[[0, -0.1], [6, 0.1]], [[0, 4.9], [6, 5.1]]] as const) {
+      await click(page, a[0], a[1], 3);
+      await click(page, b[0], b[1], 3);
+    }
+    await page.getByTestId('building-tab-slabs').click();
+    await expect(page.getByTestId('plan-draw-kind-slab')).toHaveAttribute('aria-checked', 'true');
+    await click(page, 3, 2.5, 3);
+    await expect.poll(async () => (await model(page)).groups?.filter(([, g]) => g.data?.kind === 'slab').length, 'the panel open on its right closes between the columns').toBe(1);
+    await expect(page.getByTestId('plan-slab-edge-free'), 'its one free side dashed on the plan').toHaveCount(1);
+    await page.getByTestId('plan-draw-mode-holeRect').click();
+    await click(page, 2, 2, 3);
+    await click(page, 3, 3, 3);
+    await expect.poll(async () => ((await model(page)).groups?.find(([, g]) => g.data?.kind === 'slab')?.[1].data?.surface as { loops?: number[] } | undefined)?.loops?.length, 'a hole by two corners').toBe(2);
+    await page.keyboard.press('Escape');
+    await page.getByTestId('slab-open-L1').click();
+    await expect(page.getByTestId('slab-rest-L1')).toHaveAttribute('data-rest', 'freeEdges');
+    await expect(page.getByTestId('slab-noholes-L1')).toBeVisible();
+
+    await page.getByTestId('building-tab-columns').click();
+    await page.getByTestId('building-columns-draw').click();
+    await page.getByTestId('plan-draw-mode-opening').click();
+    await click(page, -0.075, 2, 0);
+    await click(page, -0.075, 2.9, 0);
+    const openings = async () => ((await model(page)).groups?.find(([, g]) => g.data?.kind === 'wall')?.[1].data?.openings as unknown[] | undefined)?.length ?? 0;
+    await expect.poll(openings, 'a door by two points along the wall').toBe(1);
+    await page.keyboard.press('Escape');
+    await page.getByTestId('wall-open-M1').click();
+    await page.getByTestId('wall-add-window-M1').click();
+    await expect.poll(openings, 'and a window from its fold').toBe(2);
+    await expect(page.getByTestId('wall-opening-width-M1-0')).toBeVisible();
+  });
 });

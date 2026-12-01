@@ -22,7 +22,7 @@
 
   /** The ways a column of each typology is drawn: steel and filled tubes are placed by their fixed point. */
   const columnModes = (tp: string, kind: CompositeKind): ColumnMode[] => tp === 'steel' || (tp === 'composite' && !encased(kind)) ? ['point']
-    : tp === 'composite' ? ['corners', 'capture', 'side'] : tp === 'timber' ? ['corners', 'capture', 'point', 'side'] : ['corners', 'capture', 'polyline', 'point', 'side'];
+    : tp === 'composite' ? ['corners', 'capture', 'side'] : tp === 'timber' ? ['corners', 'capture', 'point', 'side'] : ['corners', 'capture', 'polyline', 'point', 'side', 'opening'];
   const STEEL_FAMILIES = COLUMN_PROFILE_FAMILIES, BEAM_FAMILIES = BEAM_PROFILE_FAMILIES;
   const BRACE_FAMILIES = ['UPN', 'L', 'RHS', 'SHS', 'CHS', 'IPE'];
   function profile(name: string) {
@@ -35,7 +35,9 @@
     planDraw.setTypology('composite');
   }
   const BEAM_MODES: BeamMode[] = ['rect', 'capture', 'axis', 'faces', 'diagonal'];
-  const SLAB_MODES: SlabMode[] = ['panel', 'rect', 'polygon', 'hole'];
+  const SLAB_MODES: SlabMode[] = ['panel', 'rect', 'polygon'];
+  /** A hole in a slab of this ceiling, drawn as a slab is: by two corners, or corner by corner. */
+  const HOLE_MODES: SlabMode[] = ['holeRect', 'hole'];
   const LOAD_MODES: LoadMode[] = ['point', 'line', 'rect', 'polygon'];
   const keyOf = (k: PlanDrawKind) => t(`planDraw.key.${k}`).toLowerCase();
   const ALIGN = [[1, '◧'], [0, '◫'], [-1, '◨']] as const;
@@ -58,6 +60,7 @@
   const drawMaterial = $derived.by((): { fam: TypologyFamily | null; base: 'column' | 'wall' | 'beam' | 'slab'; kind: 'column' | 'wall' | 'beam' | 'slab' | 'steel' | 'timber' } | null => {
     const k = planDraw.kind;
     const pick = (fam: TypologyFamily | null, base: 'column' | 'wall' | 'beam' | 'slab') => ({ fam, base, kind: fam === 'steel' ? 'steel' as const : fam === 'timber' ? 'timber' as const : base });
+    if (k === 'column' && c.mode === 'opening') return null;
     if (k === 'column') return c.mode === 'polyline' ? pick('concrete', 'wall') : pick(typologyFamily('column', c.typology), 'column');
     if (k === 'beam') return pick(b.mode === 'diagonal' ? 'steel' : typologyFamily('beam', b.typology), 'beam');
     if (k === 'slab' || k === 'stair') return pick('concrete', 'slab');
@@ -122,26 +125,28 @@
       {/each}
     </div>
     {#if planDraw.kind !== 'stair'}
-      <span class="pd-sep"></span>
-      <span class="pd-cap">{t('planDraw.method')}</span>
       {#if planDraw.kind === 'column'}
-        <div class="pd-seg" role="radiogroup" aria-label={t('planDraw.method')}>
+        <span class="pd-grp"><span class="pd-sep"></span><span class="pd-cap">{t('planDraw.method')}</span><div class="pd-seg" role="radiogroup" aria-label={t('planDraw.method')}>
           {#each columnModes(c.typology, c.composite.kind) as m (m)}<button class:on={c.mode === m} role="radio" aria-checked={c.mode === m} disabled={m === 'capture' && !planDraw.canCapture}
             title={t(m === 'capture' ? (planDraw.canCapture ? 'planDraw.captureColumnHint' : 'planDraw.captureNeedsTemplate') : `planDraw.mode.${m}`)} onclick={() => planDraw.setMode(m)} data-testid="plan-draw-mode-{m}">{t(`planDraw.mode.${m}`)}</button>{/each}
-        </div>
+        </div></span>
       {:else if planDraw.kind === 'slab'}
-        <div class="pd-seg" role="radiogroup" aria-label={t('planDraw.method')}>
+        <span class="pd-grp"><span class="pd-sep"></span><span class="pd-cap">{t('planDraw.method')}</span><div class="pd-seg" role="radiogroup" aria-label={t('planDraw.method')}>
           {#each SLAB_MODES as m (m)}<button class:on={sl.mode === m} role="radio" aria-checked={sl.mode === m} onclick={() => planDraw.setMode(m)} title={t(`planDraw.slabMode.${m}Hint`)} data-testid="plan-draw-mode-{m}">{t(`planDraw.slabMode.${m}`)}</button>{/each}
-        </div>
+        </div></span>
+        <span class="pd-grp"><span class="pd-sep"></span><span class="pd-cap">{t('planDraw.slabMode.hole')}</span>
+        <div class="pd-seg" role="radiogroup" aria-label={t('planDraw.slabMode.hole')}>
+          {#each HOLE_MODES as m (m)}<button class:on={sl.mode === m} role="radio" aria-checked={sl.mode === m} onclick={() => planDraw.setMode(m)} title={t(`planDraw.slabMode.${m}Hint`)} data-testid="plan-draw-mode-{m}">{t(m === 'hole' ? 'planDraw.slabMode.polygon' : 'planDraw.slabMode.rect')}</button>{/each}
+        </div></span>
       {:else if planDraw.kind === 'load'}
-        <div class="pd-seg" role="radiogroup" aria-label={t('planDraw.method')}>
+        <span class="pd-grp"><span class="pd-sep"></span><span class="pd-cap">{t('planDraw.method')}</span><div class="pd-seg" role="radiogroup" aria-label={t('planDraw.method')}>
           {#each LOAD_MODES as m (m)}<button class:on={ld.mode === m} role="radio" aria-checked={ld.mode === m} onclick={() => planDraw.setMode(m)} title={t(`planDraw.loadMode.${m}Hint`)} data-testid="plan-draw-mode-{m}">{t(`planDraw.loadMode.${m}`)}</button>{/each}
-        </div>
+        </div></span>
       {:else if planDraw.kind === 'beam'}
-        <div class="pd-seg" role="radiogroup" aria-label={t('planDraw.method')}>
+        <span class="pd-grp"><span class="pd-sep"></span><span class="pd-cap">{t('planDraw.method')}</span><div class="pd-seg" role="radiogroup" aria-label={t('planDraw.method')}>
           {#each BEAM_MODES as m (m)}<button class:on={b.mode === m} role="radio" aria-checked={b.mode === m} disabled={m === 'capture' && !planDraw.canCapture}
             title={t(m === 'capture' ? (planDraw.canCapture ? 'planDraw.captureBeamHint' : 'planDraw.captureNeedsTemplate') : `planDraw.mode.${m}`)} onclick={() => planDraw.setMode(m)} data-testid="plan-draw-mode-{m}">{t(`planDraw.mode.${m}`)}</button>{/each}
-        </div>
+        </div></span>
       {/if}
     {/if}
     <span class="pd-grow"></span>
@@ -149,7 +154,17 @@
     <button class="pd-x" onclick={() => planDraw.stop()} aria-label={t('planDraw.exit')} title="{t('planDraw.exit')} ({t('planDraw.rightClickStops')})" data-testid="plan-draw-exit">×</button>
   </div>
   <div class="pd-row pd-params">
-    {#if planDraw.kind === 'column'}
+    {#if planDraw.kind === 'column' && c.mode === 'opening'}
+      <div class="pd-g">
+        <div class="pd-seg" role="radiogroup" aria-label={t('planDraw.opening')}>
+          <button class:on={c.opening.sill <= 1e-6} role="radio" aria-checked={c.opening.sill <= 1e-6} onclick={() => (c.opening = { sill: 0, height: 2.1 })} data-testid="plan-draw-opening-door">{t('planDraw.door')}</button>
+          <button class:on={c.opening.sill > 1e-6} role="radio" aria-checked={c.opening.sill > 1e-6} onclick={() => (c.opening = { sill: 1, height: 1.2 })} data-testid="plan-draw-opening-window">{t('planDraw.window')}</button>
+        </div>
+        {#if c.opening.sill > 1e-6}<label class="pd-size" title={t('planDraw.sillHint')}><span class="pd-cap">{t('planDraw.sill')}</span><input value={cm(c.opening.sill)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v) c.opening.sill = v; }} data-testid="plan-draw-opening-sill" /> cm</label>{/if}
+        <label class="pd-size"><span class="pd-cap">{t('planDraw.openingHeight')}</span><input value={cm(c.opening.height)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v) c.opening.height = v; }} data-testid="plan-draw-opening-height" /> cm</label>
+        <span class="pd-cap">{t('planDraw.openingHint')}</span>
+      </div>
+    {:else if planDraw.kind === 'column'}
       <div class="pd-g">
         <label class="pd-size" title={t('planDraw.typologyHint')}><span class="pd-cap">{t('physical.typology')}</span>
           <select value={c.typology} onchange={(e) => planDraw.setTypology(e.currentTarget.value)} data-testid="plan-draw-typology">
@@ -231,6 +246,8 @@
           <label class="pd-size" title={t('planDraw.loadSizeHint')}><span class="pd-cap">{t('planDraw.loadSize')}</span><input value={cm(ld.size)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v) ld.size = v; }} data-testid="plan-draw-load-size" /> cm</label>
         {/if}
       </div>
+    {:else if planDraw.kind === 'slab' && (sl.mode === 'hole' || sl.mode === 'holeRect')}
+      <div class="pd-g"><span class="pd-cap" data-testid="plan-draw-hole-hint">{t('planDraw.holeHint')}</span></div>
     {:else if planDraw.kind === 'slab'}
       <div class="pd-g">
         <label class="pd-size" title={t('planDraw.slabTypologyHint')}><span class="pd-cap">{t('physical.typology')}</span>
@@ -305,7 +322,9 @@
       </div>
     {/if}
     <div class="pd-g pd-where">
-      {#if planDraw.kind === 'column'}
+      {#if planDraw.kind === 'column' && c.mode === 'opening'}
+        <span class="pd-cap">{t('building.storey')} · {t('planDraw.thisLevel')}</span>
+      {:else if planDraw.kind === 'column'}
         <label class="pd-check" title={t('building.fixBaseHint')}><input type="checkbox" bind:checked={c.fixBase} data-testid="plan-draw-fix-base" /> {t('building.fixBase')}</label>
         <span class="pd-cap">{t('building.storey')}</span>
         <label class="pd-size">{t('planDraw.from')} <select bind:value={c.levelFrom} data-testid="plan-draw-from"><option value="">{t('planDraw.thisLevel')}</option>{#each levels as l (l.id)}<option value={l.id}>{l.name}</option>{/each}</select></label>
@@ -343,6 +362,7 @@
   .pd-check { display: inline-flex; align-items: center; gap: 4px; color: var(--st-text-2); }
   .pd-kinds button { display: inline-flex; align-items: center; gap: 4px; }
   .pd-grow { flex: 1; }
+  .pd-grp { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
   .pd-sep { width: 1px; align-self: stretch; margin: 2px 0; background: var(--st-hair-strong); }
   .pd-seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: 4px; background: var(--st-surface-2); }
   .pd-seg button { border: none; background: none; color: var(--st-text-2); font-size: 0.7rem; padding: 2px 7px; border-radius: 3px; cursor: pointer; }

@@ -38,13 +38,13 @@
   {#if issues.length === 0}
     <p class="br-ok" data-testid="building-review-ok">{t('building.review.none')}</p>
   {:else}
-    <p class="pk-hint">{tp('building.review.count', { n: issues.length })}</p>
+    <p class="pk-hint">{tp('building.review.count', { n: issues.filter((i) => i.severity !== 'info').length })}</p>
     {#each byStorey as s (s.name)}
       <h5 class="br-h">{s.name}</h5>
       <ul class="br-list">
         {#each s.list as i, k (k)}
-          <li class="br-row"><button class="br-item" class:err={i.severity === 'error'} onclick={() => go(i)} data-testid="building-issue-{i.kind}">
-            {tp(`building.review.${i.kind}`, { name: i.name ?? '', slab: i.slab ?? '' })}
+          <li class="br-row"><button class="br-item" class:err={i.severity === 'error'} class:info={i.severity === 'info'} onclick={() => go(i)} data-testid="building-issue-{i.kind}">
+            {tp(`building.review.${i.kind}`, { name: i.name ?? '', slab: i.slab ?? '', n: i.n ?? 0 })}
           </button>
           {#if i.kind === 'stairOnSlab'}<button class="pk-btn br-fix" onclick={() => asLoads(i)} data-testid="building-issue-fix-{i.name}">{t('building.review.stairAsLoads')}</button>{/if}</li>
         {/each}
@@ -60,6 +60,7 @@
   .br-item { width: 100%; text-align: left; border: none; border-left: 2px solid var(--st-warn); background: var(--st-surface-2); color: var(--st-text);
     font-size: 0.68rem; padding: 3px 6px; cursor: pointer; }
   .br-item.err { border-left-color: var(--st-danger, var(--st-accent)); }
+  .br-item.info { border-left-color: var(--st-hair-strong); color: var(--st-text-2); }
   .br-item:hover { background: var(--st-surface-3); }
   .br-row { display: flex; gap: 4px; align-items: stretch; }
   .br-fix { flex: none; font-size: 0.64rem; white-space: nowrap; }
