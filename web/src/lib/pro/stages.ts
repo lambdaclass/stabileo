@@ -25,7 +25,7 @@ const analysisMenus: ProMenu[] = PRO_ANALYSIS_GROUPS.map((g) => ({
     descKey: `proAnalysis.${a}Desc`,
     icon: ANALYSIS_ICON[a],
     tab: 'advanced',
-    action: () => { proAnalyses.view = a; },
+    action: () => proAnalyses.open(a),
     activeWhen: () => proAnalyses.isOpen(a),
   })),
 }));

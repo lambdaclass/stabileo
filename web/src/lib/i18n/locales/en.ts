@@ -6194,6 +6194,7 @@ const en: Record<string, string> = {
   'proRibbon.groupLoads': 'Loads',
   'proRibbon.groupRun': 'Run',
   'proAnalysis.groupStudies': "Advanced analysis",
+  'proAnalysis.discardedStale': "The model changed while the sweep ran: run it again.",
   'proAnalysis.groupDynamics': "Dynamics",
   'proAnalysis.groupStability': "Stability",
   'proAnalysis.groupMoving': "Moving loads",

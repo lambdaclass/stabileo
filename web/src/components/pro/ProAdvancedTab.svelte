@@ -150,7 +150,7 @@
    * Each result is shown only for the model it was computed on: an edit, an undo or another project
    * retires it, with what it published to the viewport and to the report.
    */
-  const modelStamp = () => `${modelStore.loadEpoch}:${modelStore.modelVersion}`;
+  const modelStamp = () => `${modelStore.loadEpoch}:${modelStore.modelVersion}:${uiStore.includeSelfWeight}:${uiStore.axisConvention3D}`;
   let stamps = $state<Partial<Record<ProAnalysis, string>>>({});
   function stamp(a: ProAnalysis) { stamps = { ...stamps, [a]: modelStamp() }; }
   $effect(() => {
@@ -224,6 +224,7 @@
 
   function handlePDelta() {
     forgetPDelta();
+    nlCorot = null;
     solveError = null;
     solving = true;
     pdeltaElapsed = null;
@@ -394,12 +395,22 @@
   let harmNodeId = $state<number | null>(null);
   let harmResult = $state<any | null>(null);
 
+  /*
+   * The sweep runs off the main thread, so it keeps its own running flag and error: the other
+   * analyses stay usable meanwhile, and a failure is shown on the harmonic panel, not on whichever
+   * one is open when it arrives.
+   */
+  let harmRunning = $state(false);
+  let harmError = $state<string | null>(null);
+
   async function handleHarmonic() {
-    solveError = null;
+    harmError = null;
     harmResult = null;
-    solving = true;
+    if (advancedResults.harmonic) { const { harmonic: _gone, ...rest } = advancedResults; advancedResults = rest; }
+    harmRunning = true;
     harmonicElapsed = null;
     const at = modelStamp();
+    const direction = harmDir, damping = harmDamping;
     try {
       const dyn = buildDynamicInput();
       const input = dyn.input;
@@ -415,23 +426,24 @@
         solver: input,
         densities,
         frequencies,
-        dampingRatio: harmDamping,
+        dampingRatio: damping,
         responseNodeId,
-        responseDof: harmDir.toLowerCase(),
+        responseDof: direction.toLowerCase(),
       });
-      // The model changed while the sweep ran: its answer describes a model that is gone.
-      if (at !== modelStamp()) { solving = false; return; }
+      if (at !== modelStamp()) { harmError = t('proAnalysis.discardedStale'); harmRunning = false; return; }
       harmonicElapsed = performance.now() - t0;
       harmResult = res;
       if (!knownIssueResultDisposition(res).refused) {
         recheckStore.noteSolved('harmonic');
-        advancedResults = { ...advancedResults, harmonic: { disposition: knownIssueResultDisposition(res), node: responseNodeId, direction: harmDir, damping: harmDamping, peakAmplitude: res.peakAmplitude, peakFrequency: res.peakFrequency } };
+        advancedResults = { ...advancedResults, harmonic: { disposition: knownIssueResultDisposition(res), node: responseNodeId, direction, damping, peakAmplitude: res.peakAmplitude, peakFrequency: res.peakFrequency } };
       }
       stamp('harmonic');
     } catch (e: any) {
-      solveError = tp('adv.failed', { analysis: t('adv.name.harmonic'), error: errorText(e, t('pro.unknownError')) });
+      harmError = at !== modelStamp()
+        ? t('proAnalysis.discardedStale')
+        : tp('adv.failed', { analysis: t('adv.name.harmonic'), error: errorText(e, t('pro.unknownError')) });
     }
-    solving = false;
+    harmRunning = false;
   }
 
   // ─── Second order: P-Δ (`handlePDelta`) or large displacements ─────────────
@@ -529,6 +541,7 @@
   function handlePushover() {
     solveError = null;
     nlResult = null;
+    if (advancedResults.pushover) { const { pushover: _gone, ...rest } = advancedResults; advancedResults = rest; }
     solving = true;
     try {
       let input = pushPattern === 'loads' ? sourcedInput({ caseDisplacements: false }) : buildInput();
@@ -743,8 +756,9 @@
             </select>
           </label>
         </div>
-        <button class="adv-run-btn" onclick={handleHarmonic} disabled={!hasModel || solving || !wasmAvailable} data-testid="adv-run-harmonic">{solving ? t('pro.solving') : t('pro.runHarmonic')}</button>
-        {#if solving}<span class="adv-hint" data-testid="harmonic-running">{t('proAnalysis.runningInBackground')}</span>{/if}
+        <button class="adv-run-btn" onclick={handleHarmonic} disabled={!hasModel || harmRunning || !wasmAvailable} data-testid="adv-run-harmonic">{harmRunning ? t('pro.solving') : t('pro.runHarmonic')}</button>
+        {#if harmRunning}<span class="adv-hint" data-testid="harmonic-running">{t('proAnalysis.runningInBackground')}</span>{/if}
+      {#if harmError}<div class="adv-error" data-testid="harmonic-error">{localizeEngineText(harmError)}</div>{/if}
       </div>
       <Hint text={t('adv.help.harmonic')} />
       {#each knownIssueResultDisposition(harmResult).messages as message}<div class="adv-alert" role="alert">{message}</div>{/each}

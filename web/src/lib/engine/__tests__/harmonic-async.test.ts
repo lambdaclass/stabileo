@@ -42,6 +42,13 @@ describe('the harmonic sweep off the main thread', () => {
     expect(fallback.peakAmplitude).toBe(direct.peakAmplitude);
   });
 
+  it('solves on the main thread when the worker has no sweep of its own', async () => {
+    const c = config();
+    const direct = wasm.solveHarmonic3D(c);
+    const fallback = await wasm.solveHarmonic3DAsync(c, async () => { throw new Error(wasm.HARMONIC_WORKER_UNAVAILABLE); });
+    expect(fallback.peakAmplitude).toBe(direct.peakAmplitude);
+  });
+
   it('passes an engine refusal on rather than solving again', async () => {
     await expect(wasm.solveHarmonic3DAsync(config(), async () => { throw new Error('refused'); })).rejects.toThrow('refused');
   });

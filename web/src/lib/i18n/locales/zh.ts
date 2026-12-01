@@ -5938,6 +5938,7 @@ const zh: Translations = {
   "proRibbon.groupLoads": "荷载",
   "proRibbon.groupRun": "运行",
   "proAnalysis.groupStudies": "高级分析",
+  "proAnalysis.discardedStale": "扫频期间模型已更改：请重新运行。",
   "proAnalysis.groupDynamics": "动力",
   "proAnalysis.groupStability": "稳定",
   "proAnalysis.groupMoving": "移动荷载",

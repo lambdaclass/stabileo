@@ -7010,6 +7010,7 @@ const pt: Translations = {
   'proRibbon.groupRestraints': 'Vínculos',
   'proRibbon.groupRun': 'Executar',
   'proAnalysis.groupStudies': "Análise avançada",
+  'proAnalysis.discardedStale': "O modelo mudou enquanto a varredura rodava: rode-a de novo.",
   'proAnalysis.groupDynamics': "Dinâmica",
   'proAnalysis.groupStability': "Estabilidade",
   'proAnalysis.groupMoving': "Cargas móveis",

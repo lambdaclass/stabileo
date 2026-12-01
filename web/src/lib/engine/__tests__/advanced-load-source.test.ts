@@ -61,6 +61,8 @@ describe('the loads an advanced analysis runs on', () => {
     expect(refusal('combo:2')).toBe('proAnalysis.loadsSpectral');
     expect(refusal('case:3')).toBe('proAnalysis.loadsImposed');
     expect(refusal('combo:9')).toBe('proAnalysis.loadsGone');
+    const orphan = { ...(base as object), combinations: [{ id: 3, name: 'D+X', factors: [{ caseId: 1, factor: 1 }, { caseId: 99, factor: 1.5 }] }] } as never;
+    expect(loadSourceRefusal(orphan, 'combo:3'), 'a combination naming a deleted case is not solved short of it').toBe('proAnalysis.loadsGone');
     expect(() => withLoadSource(base, { loads: [] } as never, 'combo:1', false, false)).toThrow('proAnalysis.loadsNotLinear');
   });
 });

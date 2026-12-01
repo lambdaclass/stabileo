@@ -27,7 +27,7 @@ function setup() {
     numModes: 2, numBucklingModes: 2, solveError: null, solving: false,
     buildInput: () => ({}), buildDynamicInput: () => ({ input: {}, densities: new Map() }),
     sourcedInput: () => ({}), imperfect: (input: any) => input, imperfOn: false, imperfRatio: 0.005, sourceLabel: () => 'all',
-    stamp: vi.fn(), modelStamp: () => '1:1',
+    stamp: vi.fn(), modelStamp: () => '1:1', harmError: null, harmRunning: false, nlCorot: null,
     modelStore: { modelVersion: 1 }, knownIssueResultDisposition, errorText, eigenRefusalText, localizeEngineText,
     amplification: () => ({ b2: 1.2, stable: true }),
     t: (s: string) => s, tp: (_s: string, p: any) => p.error,
@@ -185,9 +185,11 @@ it('handleHarmonic success then a thrown refusal leaves no previous numbers', as
     expect(scope.advancedResults.harmonic.peakAmplitude).toBe(12345);
     await run();
     expect(scope.harmResult).toBeNull();
-    expect(scope.solveError).toContain('#741');
-    expect(scope.solveError).not.toContain('structuredDiagnostics');
-    expect(scope.solving).toBe(false);
+    expect(scope.advancedResults.harmonic, 'the report does not keep the earlier sweep').toBeUndefined();
+    expect(scope.harmError).toContain('#741');
+    expect(scope.harmError).not.toContain('structuredDiagnostics');
+    expect(scope.harmRunning).toBe(false);
+    expect(scope.solveError, 'another analysis on screen is not handed the error').toBeNull();
   }
 });
 
@@ -203,7 +205,23 @@ it('a harmonic sweep that finishes after the model changed is not shown', async 
   await handler('handleHarmonic', scope)();
   expect(scope.harmResult).toBeNull();
   expect(scope.advancedResults.harmonic).toBeUndefined();
-  expect(scope.solving).toBe(false);
+  expect(scope.harmError).toBe('proAnalysis.discardedStale');
+  expect(scope.harmRunning).toBe(false);
+});
+
+it('a harmonic report names the direction and damping it was solved with, not the ones typed meanwhile', async () => {
+  const scope = setup();
+  Object.assign(scope, {
+    harmNPoints: 2, harmFMin: 1, harmFMax: 2, harmNodeId: 1, harmDamping: 0.05, harmDir: 'X', harmonicElapsed: null,
+    densityRecord: () => ({}), defaultFreeNode: () => 1, performance: { now: () => 0 }, harmResult: null,
+  });
+  scope.solveHarmonic3DAsync = vi.fn(async (config: any) => {
+    scope.harmDir = 'Y';
+    scope.harmDamping = 0.2;
+    return { peakAmplitude: 1, dir: config.responseDof };
+  });
+  await handler('handleHarmonic', scope)();
+  expect(scope.advancedResults.harmonic).toMatchObject({ direction: 'X', damping: 0.05 });
 });
 
 it('a moving-load envelope returned with a refusal shows the refusal and no envelope values', async () => {
@@ -233,7 +251,7 @@ it('records a harmonic run in the stamp only when its result is not refused', as
       solveHarmonic3DAsync: async () => result,
     });
     await handler('handleHarmonic', scope)();
-    expect(scope.solveError).toBeNull();
+    expect(scope.harmError).toBeNull();
     expect(scope.recheckStore.noteSolved.mock.calls).toEqual(recorded ? [['harmonic']] : []);
   }
 });

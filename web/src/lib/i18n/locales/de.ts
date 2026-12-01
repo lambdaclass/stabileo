@@ -5738,6 +5738,7 @@ const de: Translations = {
   'proRibbon.groupLoads': 'Lasten',
   'proRibbon.groupRun': 'Berechnung',
   'proAnalysis.groupStudies': "Erweiterte Berechnung",
+  'proAnalysis.discardedStale': "Das Modell hat sich während des Durchlaufs geändert: erneut starten.",
   'proAnalysis.groupDynamics': "Dynamik",
   'proAnalysis.groupStability': "Stabilität",
   'proAnalysis.groupMoving': "Wanderlasten",

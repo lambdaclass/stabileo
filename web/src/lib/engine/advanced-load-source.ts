@@ -28,7 +28,8 @@ function casesOf(model: SourceModel, source: { kind: 'case' | 'combo'; id: numbe
   const combo = model.combinations.find((c) => c.id === source.id);
   if (!combo) return null;
   const ids = new Set(combo.factors.filter((f) => f.factor !== 0).map((f) => f.caseId));
-  return model.loadCases.filter((c) => ids.has(c.id));
+  const cases = model.loadCases.filter((c) => ids.has(c.id));
+  return cases.length === ids.size && cases.length > 0 ? cases : null;
 }
 
 /** Why a source cannot be solved as one static load set, as an i18n key; null when it can. */

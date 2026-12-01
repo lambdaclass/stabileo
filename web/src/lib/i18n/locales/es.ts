@@ -6187,6 +6187,7 @@ const es: Record<string, string> = {
   'proRibbon.groupLoads': 'Cargas',
   'proRibbon.groupRun': 'Ejecutar',
   'proAnalysis.groupStudies': "Análisis avanzado",
+  'proAnalysis.discardedStale': "El modelo cambió mientras corría el barrido: volvé a correrlo.",
   'proAnalysis.groupDynamics': "Dinámica",
   'proAnalysis.groupStability': "Estabilidad",
   'proAnalysis.groupMoving': "Cargas móviles",

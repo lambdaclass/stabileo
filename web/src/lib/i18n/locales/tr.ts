@@ -5747,6 +5747,7 @@ const tr: Translations = {
   'proRibbon.groupLoads': 'Yükler',
   'proRibbon.groupRun': 'Çalıştır',
   'proAnalysis.groupStudies': "İleri analiz",
+  'proAnalysis.discardedStale': "Tarama sürerken model değişti: yeniden çalıştırın.",
   'proAnalysis.groupDynamics': "Dinamik",
   'proAnalysis.groupStability': "Stabilite",
   'proAnalysis.groupMoving': "Gezici yükler",

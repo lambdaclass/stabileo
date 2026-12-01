@@ -365,7 +365,7 @@
         {/if}
         <!-- Kept mounted once opened: its runs stay while another panel is shown, and retire with the model they describe. -->
         {#if advancedSeen}
-          <div style:display={activeTab === 'advanced' ? null : 'none'}>
+          <div style:display={activeTab === 'advanced' ? 'contents' : 'none'}>
             <ProAdvancedTab bind:advancedResults={advancedResultsRef} />
           </div>
         {/if}

@@ -5738,6 +5738,7 @@ const fr: Translations = {
   'proRibbon.groupLoads': 'Charges',
   'proRibbon.groupRun': 'Lancer',
   'proAnalysis.groupStudies': "Analyse avancée",
+  'proAnalysis.discardedStale': "Le modèle a changé pendant le balayage : relancez-le.",
   'proAnalysis.groupDynamics': "Dynamique",
   'proAnalysis.groupStability': "Stabilité",
   'proAnalysis.groupMoving': "Charges mobiles",

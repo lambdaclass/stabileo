@@ -2232,6 +2232,9 @@ export function solveHarmonic3D(config: any): any {
   return tagCertifyJob(JSON.parse(wasmSolveHarmonic3d(json)), { name: 'certify_harmonic_3d', args: [json] });
 }
 
+/** What a worker answers when it cannot sweep: the main thread then does. */
+export const HARMONIC_WORKER_UNAVAILABLE = 'Worker harmonic not available';
+
 /** The harmonic sweep off the main thread, or on it where workers cannot run. */
 export async function solveHarmonic3DAsync(config: any, run: (json: string) => Promise<any> = harmonic3DInWorkerLazy): Promise<any> {
   if (!wasmReady || !wasmSolveHarmonic3d) throw new Error('WASM harmonic 3D solver not available.');
@@ -2243,7 +2246,8 @@ export async function solveHarmonic3DAsync(config: any, run: (json: string) => P
   try {
     result = await run(json);
   } catch (e) {
-    if (!(e instanceof Error) || e.name !== 'PoolUnavailableError') throw e;
+    const unavailable = e instanceof Error && (e.name === 'PoolUnavailableError' || e.message === HARMONIC_WORKER_UNAVAILABLE);
+    if (!unavailable) throw e;
     result = JSON.parse(wasmSolveHarmonic3d(json));
   }
   return tagCertifyJob(result, { name: 'certify_harmonic_3d', args: [json] });

@@ -5460,6 +5460,7 @@ const hu: Translations = {
   "proRibbon.groupLoads": "Terhek",
   "proRibbon.groupRun": "Futtatás",
   "proAnalysis.groupStudies": "Haladó analízis",
+  "proAnalysis.discardedStale": "A modell megváltozott a söprés közben: futtassa újra.",
   "proAnalysis.groupDynamics": "Dinamika",
   "proAnalysis.groupStability": "Stabilitás",
   "proAnalysis.groupMoving": "Mozgó terhek",

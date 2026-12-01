@@ -16,7 +16,7 @@
  * Inputs/outputs are plain JS objects — structured-cloned both ways, no JSON text.
  */
 
-import { finiteObjectWire, certificateOnly, isCertifyExport, readCertifyAnswer, solvePDelta3DWire } from './wasm-solver';
+import { finiteObjectWire, certificateOnly, isCertifyExport, readCertifyAnswer, solvePDelta3DWire, HARMONIC_WORKER_UNAVAILABLE } from './wasm-solver';
 import { nonlinearWorkerReply, nonlinearWorkerSession } from './nonlinear-worker-session';
 import { finishSolve3D } from './solve-finish';
 
@@ -129,7 +129,7 @@ self.onmessage = async (e: MessageEvent) => {
   if (msg.type === 'harmonic3d') {
     const harmonic = wasmExports.solve_harmonic_3d as ((json: string) => string) | undefined;
     if (!ready || !harmonic) {
-      self.postMessage({ type: 'result', id: msg.id, error: 'Worker harmonic not available' });
+      self.postMessage({ type: 'result', id: msg.id, error: HARMONIC_WORKER_UNAVAILABLE });
       return;
     }
     try {
