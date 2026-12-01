@@ -845,7 +845,7 @@ export async function stateSuiteCovers(page: Page): Promise<void> {
 
 /** The beams' role in the lateral-force-resisting system, set in the design data's chapter 18 section, which opens folded. */
 export async function setLateralBeams(page: Page, role: string): Promise<void> {
-  if (!BUILD_FEATURES.proPlatesUnified) {
+  if (!BUILD_FEATURES.proRcSheets) {
     await page.getByTestId('design-data-lateral-beams').selectOption(role);
     return;
   }
