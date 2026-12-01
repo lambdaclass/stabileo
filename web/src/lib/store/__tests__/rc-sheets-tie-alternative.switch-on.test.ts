@@ -67,8 +67,18 @@ describe('stirrups the project does not allow', () => {
 
     const line = rows.line[0]!;
     const spans = rows.beam.filter((r) => r.demand.line?.group === line.group);
-    expect(lineRowStatus(line, spans)).toBe('fail');
-    expect(lineAlternatives(line, spans)[0]).toEqual({ kind: 'ties', from: [6], to: 8, list: [6, 8] });
+    expect(lineRowStatus(line, spans)).toBe('ok');
+    expect(lineAlternatives(line, spans)).toEqual([]);
+    for (const r of spans) {
+      expect(r.adopted.stirrups).toMatchObject({ dia: 6, legs: 4 });
+      expect(r.adopted.stirrups.spacing).toBeCloseTo(0.075, 9);
+      const ve = r.verifications.find((v) => v.label === 'rcSheets.v.seisBeamVe')!;
+      const av = 4 * Math.PI * 0.006 ** 2 / 4, d = 0.556, b = 0.3;
+      const phiVn = 0.75 * (av * 420e3 * d / 0.075 + 0.17 * Math.sqrt(30) * b * d * 1000);
+      expect(ve.capacity).toBe(`${phiVn.toFixed(2).replace('.', ',')} kN`);
+      expect(ve.ok).toBe(true);
+      expect(r.verifications.filter((v) => v.label.startsWith('rcSheets.v.seis')).every((v) => v.ok)).toBe(true);
+    }
 
     expect(applyAlternative(column, first!)).toEqual({ name: 'Ø8', created: false, members: 0, plates: 0 });
     expect(designData().stirrupDiametersMm).toEqual([6, 8]);
