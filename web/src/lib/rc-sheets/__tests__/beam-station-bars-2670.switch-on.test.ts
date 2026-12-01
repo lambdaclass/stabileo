@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { beamRow, type BeamDemand, type BeamEnd, type SectionEnv } from '../beam-row';
-import { beamLine } from '../beam-line';
-import { groupsArea } from '../bars';
+import { beamLine, barActsAt, CIRSOC_LINE } from '../beam-line';
+import { groupsArea, barArea } from '../bars';
 import { makeFmt } from '../format';
 
 const fmt = makeFmt('.');
@@ -65,6 +65,34 @@ describe('a combination station between the named sections of a span in a line',
         expect(s.x).toBeGreaterThan(d.start.x);
       }
     }
+  });
+
+  it('credits a bar crossing a station inside its development length only for the share it has developed', () => {
+    let partial = 0;
+    for (let at = 1; at < n; at++) {
+      if (at === n / 2) continue;
+      const { line } = lineAt(at);
+      for (const k of [0, 1, 2]) {
+        for (const s of line.spanAdopted[k]!.stations ?? []) {
+          const xl = spanStart(line, k) + s.x;
+          const acting = line.bars.filter((b) => barActsAt(b, 'bottom', xl));
+          const layer = { count: acting.reduce((m, b) => m + b.bars.count, 0), width: 0.25 };
+          let expected = 0, full = 0, hookedShort = false;
+          for (const b of acting) {
+            const ld = CIRSOC_LINE.development(ctx as never, b.bars.dia, false, 0.5, layer);
+            const share = Math.min(1, b.hooks[0] ? 1 : (xl - b.from) / ld, b.hooks[1] ? 1 : (b.to - xl) / ld);
+            if ((b.hooks[0] && xl - b.from < ld) || (b.hooks[1] && b.to - xl < ld)) hookedShort = true;
+            full += b.bars.count * barArea(b.bars.dia);
+            expected += share > 1e-3 ? b.bars.count * share * barArea(b.bars.dia) : 0;
+          }
+          if (hookedShort || expected >= full - 1e-9) continue;
+          partial++;
+          expect(groupsArea(s.bottom)).toBeCloseTo(expected, 6);
+          expect(groupsArea(s.bottom)).toBeLessThan(full - 1e-6);
+        }
+      }
+    }
+    expect(partial).toBeGreaterThan(0);
   });
 
   it('keeps the named sections on their own cage', () => {

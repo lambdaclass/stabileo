@@ -81,3 +81,19 @@ describe('exporting the drawings of a beam with no possible reinforcement', () =
     expect(refusedPlans(failing, { families: ['beam'], levels: ['N9'] })).toEqual([]);
   });
 });
+
+describe('exporting the drawings of a passing proposal that was never adopted', () => {
+  const { line: proposal, inLine: spans } = twoSpanLine(5, 4, 0.25, true);
+  const passing: SheetRows = { ...rows, beam: spans, line: [proposal] };
+
+  it('draws and downloads it as it is proposed', () => {
+    expect(proposal.isAdopted).toBe(false);
+    expect(proposal.status).toBe('ok');
+    expect(spans.map((r) => r.status)).not.toContain('fail');
+    expect(refusedPlans(passing, { families: ['beam'], levels: null })).toEqual([]);
+    expect(exportRcPlans(passing, req({ dxf: false, selection: { families: [], levels: null, element: proposal.key } }), tr)).toBeGreaterThan(0);
+    expect(saved.map((s) => s.name)).toEqual(['Torre-Norte-rcSheets.plans.fileName.pdf']);
+    expect(exportRcPlans(passing, req(), tr)).toBeGreaterThan(0);
+    expect(saved).toHaveLength(2);
+  });
+});

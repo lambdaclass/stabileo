@@ -5,7 +5,7 @@ import { amendWithPlateMeshesAsync, physicalPlates, plateStatus, type PlateMeshP
 import { ensurePhysicalModel } from '../plates-from-shells';
 import { cutPlateCells, plateFigure } from '../plate-shape';
 
-const page = vi.hoisted(() => ({ drawMs: 0, drawn: [] as number[], spins: 0 }));
+const page = vi.hoisted(() => ({ drawMs: 0, drawn: [] as number[], clock: null as null | { t: number; tick: number } }));
 
 vi.mock('../mesh-progress.svelte', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../mesh-progress.svelte')>();
@@ -13,8 +13,7 @@ vi.mock('../mesh-progress.svelte', async (importOriginal) => {
     ...actual,
     nextFrame: async () => {
       await actual.nextFrame();
-      const until = performance.now() + page.drawMs;
-      while (performance.now() < until) page.spins++;
+      if (page.clock) page.clock.t += page.drawMs;
       page.drawn.push(performance.now());
     },
   };
@@ -59,14 +58,20 @@ it('on the seven-storey building, a hole cut while the page takes longer to draw
   expect(job).not.toBeNull();
   const { plan, then } = job!;
 
+  const sliceMs = 120, tick = 5;
   page.drawMs = 1000;
   page.drawn = [];
+  page.clock = { t: 0, tick };
+  const clock = page.clock;
+  const now = vi.spyOn(performance, 'now').mockImplementation(() => (clock.t += clock.tick));
   const sliceEnds: number[] = [];
   const done: number[] = [];
   let report;
   try {
-    report = await amendWithPlateMeshesAsync([plan], (d) => { sliceEnds.push(performance.now()); done.push(d); });
+    report = await amendWithPlateMeshesAsync([plan], (d) => { sliceEnds.push(performance.now()); done.push(d); }, sliceMs);
   } finally {
+    now.mockRestore();
+    page.clock = null;
     page.drawMs = 0;
   }
   expect(report?.refused).toEqual([]);
@@ -79,7 +84,10 @@ it('on the seven-storey building, a hole cut while the page takes longer to draw
     return { drawing: start - sliceEnds[k]!, meshing: end - start };
   });
   expect(slices.length).toBeGreaterThan(1);
-  for (const s of slices) expect(s.meshing).toBeLessThan(s.drawing);
+  for (const s of slices) {
+    expect(s.drawing).toBeGreaterThanOrEqual(1000);
+    expect(s.meshing).toBeLessThanOrEqual(sliceMs + 3 * tick);
+  }
   expect(physicalPlates().every((p) => plateStatus(p.id) === 'current')).toBe(true);
   expect(fingerprint()).toBe(atOnce);
 }, 240_000);

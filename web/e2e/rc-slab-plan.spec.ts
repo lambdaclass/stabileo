@@ -51,7 +51,10 @@ if (BUILD_FEATURES.proRcSheets) {
       expect(m, 'the strip count is stated').not.toBeNull();
       return { ok: Number(m![1]), of: Number(m![2]) };
     };
+    const checkIds = async () => ((await fig.getByTestId('rc-plan-checks').getAttribute('data-checks')) ?? '').split('|').filter(Boolean);
     const strips = await stripCount();
+    const stripIds = await checkIds();
+    expect(stripIds).toHaveLength(strips.of);
     expect(strips.of).toBeGreaterThan(4);
     expect(strips.ok).toBe(strips.of);
     await expect(fig.getByTestId('rc-plan-checks')).not.toHaveClass(/\bbad\b/);
@@ -148,8 +151,16 @@ if (BUILD_FEATURES.proRcSheets) {
     await expect(fig.locator('[data-testid="rc-plan-bar"][data-kind="corner"]').first()).toBeVisible();
     await expect(fig.getByTestId('rc-plan-checks')).not.toHaveClass(/\bbad\b/);
     const bentStrips = await stripCount();
-    expect(bentStrips.ok).toBe(bentStrips.of);
-    expect(bentStrips.of).toBeGreaterThanOrEqual(strips.of);
+    await expect(fig.getByTestId('rc-plan-checks')).toHaveText(`Franjas verificadas con el área que piden los paños: ${bentStrips.of} de ${bentStrips.of}`);
+    const bentIds = await checkIds();
+    expect(bentIds).toHaveLength(bentStrips.of);
+    const added = [...bentIds];
+    for (const id of stripIds) {
+      const at = added.indexOf(id);
+      expect(at, `${id} is still checked once the bars are bent`).toBeGreaterThanOrEqual(0);
+      added.splice(at, 1);
+    }
+    for (const id of added) expect(id, 'a check bending adds is a corner sample').toMatch(/^corner:/);
     await expect(fig.getByTestId('rc-plan-short')).toHaveCount(0);
     await fig.screenshot({ path: test.info().outputPath('slab-plan-bent.png') });
   });

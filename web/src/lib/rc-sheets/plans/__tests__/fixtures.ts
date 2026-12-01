@@ -16,7 +16,7 @@ const env = (x: number, pos: number, neg: number): SectionEnv => ({ x, pos: { va
 export const bctx = { mat: { fc: 30, fy: 420 }, cover: 0.025, stirrupDia: 8, diameters: [10, 12, 16, 20, 25], torsion: 'equilibrium' as const };
 
 /** A two-span continuous beam on three columns, hogging over the middle one. */
-export function twoSpanLine(L1 = 5, L2 = 4) {
+export function twoSpanLine(L1 = 5, L2 = 4, half = 0.15, combined = false) {
   const span = (k: number, L: number): BeamDemand => {
     const stations = Array.from({ length: 21 }, (_, i) => {
       const x = (i / 20) * L, t = x / L;
@@ -25,13 +25,15 @@ export function twoSpanLine(L1 = 5, L2 = 4) {
     return {
       key: `beam:1:${k}`, name: `V1-${k + 1}`, level: 'N1', length: L, b: 0.25, h: 0.5,
       start: env(0, 0, k === 1 ? 260 : 0), span: env(L / 2, 150, 0), end: env(L, 0, k === 0 ? 260 : 0),
-      negAny: { value: 0 }, nNegAny: 0, vu: { value: 240 }, nAtV: 0, tu: { value: 0 }, combos: [], env: stations,
-      supportHalf: { start: 0.15, end: 0.15 }, ends: { start: { kind: 'column', half: 0.15 }, end: { kind: 'column', half: 0.15 } },
+      negAny: { value: 0 }, nNegAny: 0, vu: { value: 240 }, nAtV: 0, tu: { value: 0 }, env: stations,
+      combos: combined ? [{ combo: 'U', mStart: k === 1 ? -260 : 0, mSpan: 150, mEnd: k === 0 ? -260 : 0, mPos: 150, mNeg: 260, xPos: L / 2, xNeg: k === 0 ? L : 0, nStart: 0, nSpan: 0, nEnd: 0, v: 240, nV: 0, t: 0 }] : [],
+      supportHalf: { start: half, end: half }, ends: { start: { kind: 'column', half }, end: { kind: 'column', half } },
       line: { group: 1, index: k, spans: 2, startNode: k + 1, endNode: k + 2, lineName: 'V1' },
     };
   };
   const rows = [beamRow(span(0, L1), bctx, undefined, fmt), beamRow(span(1, L2), bctx, undefined, fmt)];
-  return { line: { ...beamLine(rows, bctx, undefined, fmt), level: 'N1' }, rows };
+  const line = { ...beamLine(rows, bctx, undefined, fmt), level: 'N1' };
+  return { line, rows, inLine: rows.map((r, k) => beamRow(r.demand, bctx, line.spanAdopted[k], fmt)) };
 }
 
 export function columnStack() {
