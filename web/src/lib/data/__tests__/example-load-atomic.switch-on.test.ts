@@ -5,7 +5,7 @@ import '../../store/index';
 import { initSolver } from '../../engine/wasm-solver';
 import { exampleProgress } from '../../store/example-progress.svelte';
 import { msg } from '../../codes/message';
-import { PRO_EXAMPLES } from '../pro-examples';
+import { PRO_EXAMPLES, exampleEntry } from '../pro-examples';
 
 const refuse = vi.hoisted(() => ({ on: false }));
 vi.mock(import('../../store/saved-loads'), async (original) => {
@@ -79,12 +79,14 @@ describe('an example load and the work around it', () => {
 
   it('refuses without restoring when the model is edited while the loads are coming', async () => {
     await frame.load();
-    refuse.on = true;
     const step = exampleProgress.step.bind(exampleProgress);
     vi.spyOn(exampleProgress, 'step').mockImplementation((s) => { step(s); if (s === 'loads') modelStore.addNode(77, 77, 0); });
     await expect(house.load()).rejects.toMatchObject({ key: 'pro.examples.loadSuperseded' });
     expect([...modelStore.nodes.values()].some((n) => n.x === 77 && n.y === 77)).toBe(true);
     expect(modelStore.elements.size).toBe(house.stats.members);
+    expect(modelStore.loads.length).toBe(0);
+    expect(modelStore.model.loadCases.some((c) => c.type === 'W')).toBe(false);
+    expect(modelStore.combinations.length).toBe(0);
     expect(exampleProgress.now).toBeNull();
   }, 300_000);
 
@@ -103,5 +105,49 @@ describe('an example load and the work around it', () => {
     await house.load();
     expect(modelStore.elements.size).toBe(house.stats.members);
     expect(modelStore.model.loadCases.some((c) => c.type === 'W')).toBe(true);
+  }, 300_000);
+
+  function houseWith(during: () => void): typeof house {
+    const real = house.codeFile!;
+    return exampleEntry({ id: house.id, source: 'code', codeFile: async () => { const file = await real(); during(); return file; }, group: 'rcBuildings', tags: [], stats: house.stats, selfWeight: 'all', combinations: 'own', loads: 'generator' });
+  }
+
+  it('does not install over a project opened while the example is fetched', async () => {
+    await frame.load();
+    const other = modelStore.snapshot();
+    const opened = content();
+    modelStore.clear();
+    modelStore.addNode(1, 2, 3);
+    await expect(houseWith(() => modelStore.restore(other)).load()).rejects.toMatchObject({ key: 'pro.examples.loadSuperseded' });
+    expect(modelStore.elements.size).toBe(frame.stats.members);
+    expect(content()).toBe(opened);
+  }, 300_000);
+
+  it('does not install over an edit made while the example is fetched', async () => {
+    await frame.load();
+    await expect(houseWith(() => modelStore.addNode(66, 66, 0)).load()).rejects.toMatchObject({ key: 'pro.examples.loadSuperseded' });
+    expect([...modelStore.nodes.values()].some((n) => n.x === 66 && n.y === 66)).toBe(true);
+    expect(modelStore.elements.size).toBe(frame.stats.members);
+  }, 300_000);
+
+  it('neither generates loads over nor rolls back a project opened right after the example is installed', async () => {
+    await frame.load();
+    const other = modelStore.snapshot();
+    const opened = content();
+    const present = uiStore.useNative3DPresentation.bind(uiStore);
+    vi.spyOn(uiStore, 'useNative3DPresentation').mockImplementation(() => { present(); queueMicrotask(() => modelStore.restore(other)); });
+    await expect(house.load()).rejects.toMatchObject({ key: 'pro.examples.loadSuperseded' });
+    expect(modelStore.elements.size).toBe(frame.stats.members);
+    expect(content()).toBe(opened);
+  }, 300_000);
+
+  it('restores the project it found when the step before the loads throws', async () => {
+    await frame.load();
+    const before = content();
+    const step = exampleProgress.step.bind(exampleProgress);
+    vi.spyOn(exampleProgress, 'step').mockImplementation((s) => { step(s); if (s === 'loads') throw new Error('progress failed'); });
+    await expect(house.load()).rejects.toThrow('progress failed');
+    expect(content()).toBe(before);
+    expect(exampleProgress.now).toBeNull();
   }, 300_000);
 });

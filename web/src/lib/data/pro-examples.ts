@@ -162,17 +162,27 @@ async function loadExampleModel(ex: ProExample, beforeLoads?: () => Promise<void
   // The regulation's combinations come from the engine: an example opened while it is still
   // loading waits for it rather than fail.
   try { await initSolver(); } catch { throw new EngineUnavailableError("the example's combinations"); }
-  const install = await stageExample(ex);
   modelStore.settlePending('read');
+  const superseded = () => new EngineMessageError(msg('pro.examples.loadSuperseded', { example: msg(ex.nameKey) }));
+  const found = modelStamp();
+  const install = await stageExample(ex);
+  if (modelStamp() !== found) throw superseded();
   const previous = modelStore.snapshot();
   const rollback = (err: unknown): never => { modelStore.batch(() => modelStore.restore(previous)); throw err; };
-  try { await install(); } catch (err) { rollback(err); }
+  let epoch = -1;
+  try {
+    const installing = install();
+    epoch = modelStore.loadEpoch;
+    await installing;
+  } catch (err) { if (epoch !== -1 && modelStore.loadEpoch !== epoch) throw superseded(); rollback(err); }
+  if (modelStore.loadEpoch !== epoch) throw superseded();
   const generate = ex.loads === 'generator' ? generateExampleLoads : undefined;
   if (generate) {
     await tick();
+    if (modelStore.loadEpoch !== epoch) throw superseded();
     const installed = modelStamp();
-    await beforeLoads?.();
-    if (modelStamp() !== installed) throw new EngineMessageError(msg('pro.examples.loadSuperseded', { example: msg(ex.nameKey) }));
+    try { await beforeLoads?.(); } catch (err) { if (modelStamp() !== installed) throw superseded(); rollback(err); }
+    if (modelStamp() !== installed) throw superseded();
   }
   try { finishExample(ex, generate); } catch (err) { rollback(err); }
 }
