@@ -24,8 +24,10 @@ describe("the roof pane's automatic weight class", () => {
     expect(dialog).not.toMatch(/plan\?\.roofWeight/);
     const pane = dialog.match(/<ProRoofLoadSection[^>]*autoWeight=\{(\w+)\}/);
     expect(pane).not.toBeNull();
-    // What the pane is given is computed by the plan's own rule, from the model.
-    expect(dialog).toMatch(new RegExp(`const ${pane![1]} = \\$derived\\([^;]*roofWeightFor\\(`));
+    const derived = dialog.match(new RegExp(`\\n  const ${pane![1]} = \\$derived\\(([\\s\\S]*?)\\n  (?:const|let) `));
+    expect(derived).not.toBeNull();
+    expect(derived![1]).toMatch(/roofWeightFor\(loadPlanModel\(\), /);
+    expect(derived![1]).not.toMatch(/plan\b/);
   });
 
   it('roofWeightFor finds the class the plan finds: a 20 cm concrete slab with light finishes is heavy', () => {
