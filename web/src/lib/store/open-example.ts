@@ -8,6 +8,7 @@ import { runEngineActionAsync } from './engine-action';
 import { initSolver } from '../engine/wasm-solver';
 import { EngineUnavailableError } from '../engine/engine-unavailable';
 import { clearPhoneSheet } from '../examples/basic-examples';
+import { modelFingerprint } from './view-base.svelte';
 
 const opensElsewhere = (target: ExampleShelf) => target !== currentWorkspace() && modeLock.locked;
 
@@ -23,6 +24,8 @@ async function engineReady(): Promise<boolean> {
  * is held in its mode. A PRO example needs the engine: without it nothing is opened or switched,
  * and an example that does not load leaves the tab and the mode as they were.
  */
+let generation = 0;
+
 export async function openExampleIn(target: ExampleShelf, load: () => Promise<boolean>): Promise<boolean> {
   const origin = tabManager.activeTabId;
   if (target === 'pro' && !(await engineReady())) return false;
@@ -33,15 +36,18 @@ export async function openExampleIn(target: ExampleShelf, load: () => Promise<bo
   const created = opensElsewhere(target);
   if (created) tabManager.createTab();
   const opened = tabManager.activeTabId;
-  if (target === 'pro' && uiStore.appMode !== 'pro') {
+  const initial = modelFingerprint(modelStore.snapshot());
+  const staged = target === 'pro' && uiStore.appMode !== 'pro';
+  if (staged) {
     uiStore.analysisMode = 'pro';
     uiStore.proPanelVisible = true;
   }
+  const mine = ++generation;
   let loaded = false;
   try {
     loaded = await load();
   } finally {
-    if (!loaded && opened) undo({ origin, opened, created, was });
+    if (!loaded && opened && mine === generation) undo({ origin, opened, created, staged, initial, was });
   }
   return loaded;
 }
@@ -50,28 +56,29 @@ interface Staged {
   origin: string | null;
   opened: string;
   created: boolean;
+  staged: boolean;
+  initial: string;
   was: { analysisMode: typeof uiStore.analysisMode; proPanelVisible: boolean };
 }
 
-function untouched(id: string): boolean {
+function untouched(id: string, initial: string): boolean {
   const s = id === tabManager.activeTabId ? modelStore.snapshot() : tabManager.tabs.find((tab) => tab.id === id)?.modelSnapshot;
-  return !!s && s.nodes.length === 0 && s.elements.length === 0 && !s.quads?.length && !s.plates?.length;
+  return !!s && modelFingerprint(s) === initial;
 }
 
-function undo({ origin, opened, created, was }: Staged): void {
+function undo({ origin, opened, created, staged, initial, was }: Staged): void {
   const here = tabManager.activeTabId === opened;
   if (created) {
-    if (!untouched(opened)) return;
+    if (!untouched(opened, initial)) return;
     if (here && origin) tabManager.switchTab(origin);
     tabManager.discardTab(opened);
+    if (staged) uiStore.proPanelVisible = was.proPanelVisible;
     return;
   }
-  if (!here) {
-    tabManager.setStoredMode(opened, was.analysisMode);
-    return;
-  }
-  uiStore.analysisMode = was.analysisMode;
+  if (!staged) return;
   uiStore.proPanelVisible = was.proPanelVisible;
+  if (here) uiStore.analysisMode = was.analysisMode;
+  else tabManager.setStoredMode(opened, was.analysisMode);
 }
 
 export function holdsAnotherMode(target: ExampleShelf): boolean {

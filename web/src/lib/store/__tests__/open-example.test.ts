@@ -86,6 +86,40 @@ describe('opening an example from another mode', () => {
     expect(tabManager.activeTabId, 'not pulled back').toBe(other);
     expect(uiStore.analysisMode, 'the tab taken keeps its own mode').toBe('2d');
     expect(tabManager.tabs.find((tab) => tab.id === origin)!.analysisMode).toBe('3d');
+    expect(uiStore.proPanelVisible, 'and the panel the staging opened is closed again').toBe(false);
+  });
+
+  it('an open read out by a newer one leaves the newer one its mode and panel', async () => {
+    let supersede!: () => void;
+    const first = openExampleIn('pro', () => new Promise<boolean>((r) => { supersede = () => r(false); }));
+    await vi.waitFor(() => expect(supersede).toBeTypeOf('function'));
+    let finish!: () => void;
+    const second = openExampleIn('pro', () => new Promise<boolean>((r) => { finish = () => r(true); }));
+    await vi.waitFor(() => expect(finish).toBeTypeOf('function'));
+    supersede();
+    expect(await first).toBe(false);
+    expect(uiStore.analysisMode).toBe('pro');
+    expect(uiStore.proPanelVisible).toBe(true);
+    finish();
+    expect(await second).toBe(true);
+    expect(uiStore.analysisMode).toBe('pro');
+  });
+
+  it('a held tab keeps its new tab once anything was set up in it, not only geometry', async () => {
+    modeLock.locked = true;
+    const origin = tabManager.activeTabId!;
+    const tabs = tabManager.tabs.length;
+    let fail!: () => void;
+    const opening = openExampleIn('pro', () => new Promise<boolean>((r) => { fail = () => r(false); }));
+    await vi.waitFor(() => expect(fail).toBeTypeOf('function'));
+    const opened = tabManager.activeTabId;
+    expect(opened).not.toBe(origin);
+    modelStore.addLoadCase('Wind X', 'W');
+    fail();
+    expect(await opening).toBe(false);
+    expect(tabManager.activeTabId).toBe(opened);
+    expect(tabManager.tabs.length).toBe(tabs + 1);
+    modeLock.locked = false;
   });
 
   it('a held tab: the new tab is dropped behind a user who left it, and kept with what they drew in it', async () => {
