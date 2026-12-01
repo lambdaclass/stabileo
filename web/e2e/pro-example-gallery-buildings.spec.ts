@@ -19,10 +19,18 @@ if (BUILD_FEATURES.proPlatesUnified) {
     const ids = await gallery.locator('.pg-card').evaluateAll((cards) => cards.slice(0, 5).map((c) => c.getAttribute('data-example')));
     expect(ids).toEqual(['pro-rc-house', 'pro-rc-four-storey', 'pro-rc-steel-columns', 'pro-rc-lift-core', 'pro-rc-party-wall']);
 
+    await page.evaluate(() => {
+      const seen: string[] = [];
+      (window as unknown as { __exampleSteps: string[] }).__exampleSteps = seen;
+      new MutationObserver(() => {
+        const step = document.querySelector('[data-testid="example-progress"]')?.getAttribute('data-step');
+        if (step && seen[seen.length - 1] !== step) seen.push(step);
+      }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-step'] });
+    });
     await gallery.locator('[data-example="pro-rc-party-wall"] .pp-ex').click();
-    await expect(page.getByTestId('example-progress')).toBeVisible();
     await expect.poll(() => page.evaluate(() => window.__stabileo.elementIds().length), { timeout: 90_000 }).toBe(410);
     await expect(page.getByTestId('example-progress')).toHaveCount(0);
+    expect(await page.evaluate(() => (window as unknown as { __exampleSteps: string[] }).__exampleSteps)).toEqual(['model', 'loads', 'draw']);
     const plates = await page.evaluate(() => window.__stabileo.physicalMembers().filter((m) => m.kind === 'slab' || m.kind === 'wall').length);
     expect(plates, 'slabs, walls, flights and landings as plates').toBe(287);
     await page.screenshot({ path: test.info().outputPath('party-wall.png') });
