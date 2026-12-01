@@ -60,12 +60,13 @@ function plasticSetup() {
 
 /**
  * Whether the collapse analysis of the model as it stands would be released: the same engine check
- * `plasticCollapse2D` applies. `unchecked` when the run stops before it, with its own message.
+ * `plasticCollapse2D` applies. `unchecked` when the run refuses the model before it, with its own
+ * message; `withheld` when there is no model to analyse.
  */
 export function plasticRelease(): PlasticRelease {
   let setup: ReturnType<typeof plasticSetup>;
   try { setup = plasticSetup(); } catch { return 'unchecked'; }
-  if (!setup) return 'unchecked';
+  if (!setup) return 'withheld';
   try {
     return certifiedCollapse2D(setup.input, setup.mp, setup.np).kind === 'exact' ? 'certified' : 'withheld';
   } catch {

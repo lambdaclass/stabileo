@@ -66,6 +66,25 @@ describe('one release check for 2D plastic collapse (#758)', () => {
     expect(stepBlockedReason('plasticKinematic')).toBe('knownIssue.PL-2D-INVARIANCE');
   }, 120_000);
 
+  it('a beam with no horizontal restraint is refused as a mechanism by the run and the steps, not withheld with #758', async () => {
+    await load('hidden-mechanism');
+    expect(plasticRelease()).toBe('unchecked');
+    expect(panel()).toBeNull();
+    expect(() => runPlasticCollapse()).toThrow(/mechanism/);
+    expect(panelRun()).toBe('refused');
+    for (const id of ['plasticKinematic', 'plasticStatic']) {
+      expect(stepsVerdict(id)).toEqual({ ok: false, reason: { key: 'steps.req.unstable' } });
+      expect(stepBlockedReason(id)).toBeNull();
+    }
+  }, 120_000);
+
+  it('an empty model is withheld from the plastic step links', () => {
+    modelStore.clear();
+    uiStore.analysisMode = '2d';
+    expect(plasticRelease()).toBe('withheld');
+    expect(stepBlockedReason('plasticKinematic')).toBe('knownIssue.PL-2D-INVARIANCE');
+  });
+
   it('on every 2D example the panel withholds exactly what the run withholds', async () => {
     const mismatches: string[] = [];
     for (const name of fixtureNames2D()) {
