@@ -10,6 +10,7 @@ import { test, expect, alSection } from './fixtures';
 
 if (BUILD_FEATURES.proPlatesUnified) {
   test.afterEach(async ({ pro: page }) => {
+    if (page.isClosed()) return;
     await page.evaluate(() => {
       const frame = (window as unknown as { __exampleStepsFrame?: number }).__exampleStepsFrame;
       if (frame !== undefined) cancelAnimationFrame(frame);
