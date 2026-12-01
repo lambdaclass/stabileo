@@ -2,7 +2,9 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import * as wasmSolver from '../../engine/wasm-solver';
 import { historyStore, modelStore, uiStore } from '..';
 import { placeFrame, placeSlabs } from '../../model/building/build-on-grid';
-import { physicalPlates, plateStatus } from '../physical-plates';
+import { physicalPlates, plateEntry, plateStatus } from '../physical-plates';
+
+const plateEntryGroup = (id: number) => plateEntry(id)!.group;
 import { ensurePhysicalModel } from '../plates-from-shells';
 import { closePlateHole, cutPlateCells, plateFigure, setPlateSideSagitta, type ShapeRemesh } from '../plate-shape';
 import { remeshInBackground } from '../mesh-apply';
@@ -99,6 +101,25 @@ describe('a shape edit made from a click meshes the plate behind the progress ca
 
   it('on the seven-storey building, the curve the plate-shape spec makes meshes its neighbours as meshing at once does', async () => {
     await compare(building, (id, remesh) => setPlateSideSagitta(id, 0, 0.8, remesh));
+  }, 240_000);
+
+  it('on the seven-storey building, a hole cut behind the card closes behind the card as closing it at once does', async () => {
+    const cut = async (): Promise<number> => {
+      const id = await building();
+      const fig = plateFigure(id)!;
+      const xs = fig.points.map((q) => q[0]!), ys = fig.points.map((q) => q[1]!);
+      const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+      const chosen = new Set(fig.cells.map((c, i) => [i, c.reduce((t, k) => t + fig.points[k]![0]!, 0) / c.length, c.reduce((t, k) => t + fig.points[k]![1]!, 0) / c.length] as const)
+        .filter(([, x, y]) => (x - x0) / (x1 - x0) > 0.32 && (x - x0) / (x1 - x0) < 0.45 && (y - y0) / (y1 - y0) > 0.45 && (y - y0) / (y1 - y0) < 0.64).map(([i]) => i));
+      expect(chosen.size).toBeGreaterThan(0);
+      expect(cutPlateCells(id, fig, chosen, remeshInBackground)).toBeNull();
+      await settled();
+      expect(plateLoops(plateEntryGroup(id)).holes).toHaveLength(1);
+      expect(plateStatus(id)).toBe('current');
+      historyStore.clear();
+      return id;
+    };
+    await compare(cut, (id, remesh) => closePlateHole(id, 0, remesh));
   }, 240_000);
 
   it('an edit made while the mesh is going in stops it, and the plate is left waiting for its mesh', async () => {
