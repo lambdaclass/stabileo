@@ -1443,7 +1443,7 @@ const steelNl: Translations = {
   "steel.b41.c22": "Flenzen van kokerdoorsneden",
   "steel.b41.c23": "Ronde buizen",
   "steel.e4.evaluatedI": "Dubbel symmetrisch I-profiel met J en Cw: E.4.4 gebruikt de opgegeven torsieparameters. De standaardwaarden zijn kz = 1 (verdraaiing verhinderd, welving vrij aan de uiteinden) en Lz = L (staaflengte).",
-  "steel.bracing.hint": "Verband per flens en lengtes per as. Punten in meters vanaf het begin van de staaf: de bovenflens is maatgevend onder positief moment, de onderflens onder negatief. Lx en Ly vervangen L in de buigknik om elke as. De gaten en de factor U van de nettodoorsnede worden opgegeven in de eindverbinding van de staaf.",
+  "steel.bracing.hint": "Geef de posities van het verband per flens op in meters vanaf het begin van de staaf. Een positief buigend moment drukt de bovenflens, een negatief de onderflens. Controleer bij enkelvoudig symmetrische doorsneden met dubbele kromming beide flenzen volgens F.1(4). Lx en Ly vervangen L in de buigknik om elke as. De gaten en de factor U van de nettodoorsnede worden opgegeven in de eindverbinding van de staaf.",
   "steel.bracing.top": "Afgesteunde punten van de bovenflens (m)",
   "steel.bracing.bottom": "Afgesteunde punten van de onderflens (m)",
   "steel.sheet.lengthWeight": "L = {l} m · {kg} kg",

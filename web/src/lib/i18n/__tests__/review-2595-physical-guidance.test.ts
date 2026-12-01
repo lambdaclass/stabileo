@@ -101,6 +101,7 @@ it.each([
   ["hu","szimmetrikus szelvényt feltételezve"],
   ["it","assumendo una sezione simmetrica"],
   ["zh","假定截面对称"],
+  ["nl","bij symmetrie van de doorsnede om de buigas"],
 ] as const)('known wrong result: #2595 — %s qualifies the equal-modulus assumption', (locale, phrase) => {
   expect(allDictFor(locale)['c301.f.f4Rpc']).toContain(phrase);
 });

@@ -25,8 +25,17 @@ const ghLead: Record<string, string> = {
   nl: 'Als de constructie kinematisch stabiel is, volstaat bij GH = 0',
 };
 
+const ghPositive: Record<string, string> = {
+  es: 'con GH > 0 hacen falta GH ecuaciones de compatibilidad', en: 'GH > 0 requires GH compatibility equations',
+  pt: 'com GH > 0 são necessárias GH equações de compatibilidade', de: 'bei GH > 0 sind GH Verträglichkeitsbedingungen nötig',
+  fr: 'il faut GH équations de compatibilité avec GH > 0', tr: 'GH > 0 olduğunda GH adet süreklilik (uygunluk) denklemi gerekir',
+  hu: 'GH > 0 esetén pedig GH darab kompatibilitási egyenletre van szükség', it: 'con GH > 0 servono GH equazioni di congruenza',
+  zh: 'GH > 0 时需要 GH 个协调方程', nl: 'bij GH > 0 GH compatibiliteitsvergelijkingen nodig',
+};
+
 it.each(locales)('%s applies the stability condition to both indeterminacy clauses', (locale) => {
   expect(allDictFor(locale)['course.statics.gh.what']).toContain(ghLead[locale]);
+  expect(allDictFor(locale)['course.statics.gh.what']).toContain(ghPositive[locale]);
 });
 
 it.each(locales)('%s counts the unit action as one contribution to the external virtual work', (locale) => {
@@ -39,7 +48,7 @@ const axialComponent: Record<string, string> = {
   es: 'no tienen componente axial distribuida', en: 'have no distributed axial component', pt: 'não têm componente axial distribuída',
   de: 'keinen verteilten axialen Anteil', fr: 'pas de composante axiale répartie', hu: 'nincs megoszló tengelyirányú összetevője',
   tr: 'yayılı eksenel bileşeni olmadığında', it: 'non hanno una componente assiale distribuita', zh: '没有轴向分布分量',
-  nl: 'verdeelde axiale belasting',
+  nl: 'geen verdeelde axiale component hebben',
 };
 
 const pointLoadRefusal = /nodal and member point loads|cargas nodales y puntuales|cargas nodais e pontuais|Einzellasten am Stab|charges nodales et ponctuelles|koncentrált terhek esetén|tekil yükler için|carichi nodali o puntuali|杆上集中荷载|knoop- en puntlasten|puntlasten op (de|een) staaf/;
@@ -101,7 +110,7 @@ it.each(locales)('known wrong result: #2613 — %s gives the smooth-hinge moment
 it.each(locales)('%s does not infer a different mechanism from a virtual-work disagreement', (locale) => {
   const text = allDictFor(locale)['course.plastic.mech.vwDiffer'];
   expect(text).toContain('λc');
-  expect(text).not.toMatch(/mechanism in the figure is not|mecanismo que muestra la figura no es|mecanismo da figura não é|Mechanismus in der Abbildung ist nicht|mécanisme de la figure n’est pas|ábrán látható mechanizmus nem|meccanismo in figura non è|mechanisme in de figuur is niet|şekildeki mekanizma|图中的机构不是/);
+  expect(text).not.toMatch(/mechanism in the figure is not|mecanismo que muestra la figura no es|mecanismo da figura não é|Mechanismus in der Abbildung ist nicht|mécanisme de la figure n’est pas|ábrán látható mechanizmus nem|meccanismo in figura non è|mechanisme in de figuur is niet|[şŞ]ekildeki mekanizma[^.]*değil|图中的机构不是/);
 });
 
 it('Dutch G.6 names shear parallel to the flanges', async () => {
@@ -140,9 +149,15 @@ it.each(locales)('%s SDOF refusal does not claim omitted masses always raise the
 it.each(Object.keys(nodalInertia))('%s says only the segments give the rotations no mass in the lumped caption', (locale) => {
   const caption = allDictFor(locale)['course.dynamics.mass.lumped.caption'];
   expect(caption).toContain(nodalInertia[locale]);
-  expect(caption).not.toMatch(/The rotations have no mass|Los giros no tienen masa|As rotações não têm massa/);
+  expect(caption).not.toMatch(/The rotations have no mass|Los giros no tienen masa|As rotações não têm massa|Die Verdrehungen haben keine Masse|Les rotations n.ont (?:aucune|pas de) masse|Az elfordulásoknak nincs tömege|Le rotazioni non hanno massa|De rotaties hebben geen massa|Dönmelerin kütlesi yok|转动没有质量/i);
 });
 
 it('the Italian point-mass help names the step-by-step explanations', () => {
   expect(allDictFor('it')['course.dynamics.ui.points.help']).toContain('le spiegazioni passo dopo passo');
+});
+
+it('the virtual-work ban catches the Turkish claim, not the bare noun phrase', () => {
+  const ban = /[şŞ]ekildeki mekanizma[^.]*değil/;
+  expect('Şekildeki mekanizma gerçek göçme mekanizması değil.').toMatch(ban);
+  expect('Şekildeki mekanizma için λc hesaplanır.').not.toMatch(ban);
 });

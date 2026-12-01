@@ -261,7 +261,7 @@ const words: Translations = {
   "course.dynamics.mass.cut.one": "Con n = 1 le aste non vengono tagliate. Aumenta n nel pannello Dinamica per vedere come cambiano le frequenze.",
   "course.dynamics.mass.lumped.lead": "Con la massa concentrata, metà della massa di ogni segmento va a ciascun estremo, in entrambe le traslazioni. Per il primo segmento:",
   "course.dynamics.mass.lumped.caption": "Matrice di massa concentrata di un segmento, negli assi locali (t). I segmenti non danno massa rotazionale; sulle rotazioni agisce solo un’inerzia rotazionale nodale assegnata.",
-  "course.dynamics.mass.lumped.why": "La concentrazione delle masse annulla i termini rotazionali di massa dell’elemento. La condensazione statica è esatta solo per rotazioni con inerzia nulla nel sistema assemblato, comprese le inerzie nodali assegnate. Questa approssimazione tende a dare frequenze inferiori a quelle esatte.",
+  "course.dynamics.mass.lumped.why": "La condensazione statica delle rotazioni è esatta solo se hanno inerzia nulla nella matrice di massa assemblata. Un’inerzia rotazionale nodale assegnata resta anche con la massa concentrata delle aste.",
   "course.dynamics.mass.cons.lead": "La massa consistente nasce dall’energia cinetica del segmento, con le velocità interpolate dalle stesse funzioni di forma della rigidezza: lineari lungo l’asse e cubiche in flessione.",
   "course.dynamics.mass.cons.shape": "I termini 140 e 70 sono la parte assiale; quelli con 156, 54, 22L, 13L, 4L² e 3L² derivano dall’integrazione dei prodotti delle funzioni cubiche di flessione.",
   "course.dynamics.mass.cons.caption": "Matrice di massa consistente dello stesso segmento, negli assi locali (t, t·m, t·m²).",

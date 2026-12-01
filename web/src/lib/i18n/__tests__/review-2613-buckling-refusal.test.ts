@@ -26,7 +26,7 @@ it.each(Object.keys(multiplicity))('%s adds counts of modes, eigenvalues counted
 const firstRise: Record<string, string> = {
   es: 'supera cero por primera vez', en: 'first rises above zero', pt: 'supera zero pela primeira vez',
   de: 'erstmals über null steigt', fr: 'dépasse zéro pour la première fois', hu: 'először nő nulla fölé',
-  tr: 'ilk kez sıfırın üstüne çıktığı', zh: '首次大于零', it: 'primo salto del conteggio sopra zero', nl: 'minstens één bedraagt',
+  tr: 'ilk kez sıfırın üstüne çıktığı', zh: '首次大于零', it: 'primo salto del conteggio sopra zero', nl: 'voor het eerst boven nul uitkomt',
 };
 
 it.each(Object.keys(firstRise))('%s places λ₁ at the first rise of the count, not at a count of one', (locale) => {

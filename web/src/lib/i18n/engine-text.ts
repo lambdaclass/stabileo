@@ -199,7 +199,7 @@ const frameSwingMechanism: Record<Locale, string> = {
   fr: 'Le nœud {node} présente un mécanisme. Une barre peut pivoter autour d’une extrémité articulée sans se déformer ni déplacer ses appuis.',
   hu: 'A(z) {node} csomópontnál mechanizmus van. Egy rúd a csuklós vége körül alakváltozás és a megtámasztások elmozdulása nélkül elfordulhat.',
   it: 'Il nodo {node} presenta un meccanismo. Un’asta del telaio può ruotare attorno a un’estremità svincolata senza deformarsi né spostare gli appoggi.',
-  nl: 'Knoop {node} vormt een mechanisme. Een raamwerkstaaf kan om een vrijgegeven uiteinde draaien zonder vervorming of verplaatsing van de opleggingen.',
+  nl: 'Knoop {node} vormt een mechanisme. Een raamwerkstaaf kan om een vrijgegeven uiteinde draaien zonder zelf te vervormen of de opleggingen te verplaatsen.',
   pt: 'Há um mecanismo no nó {node}. Uma barra pode girar em torno de uma extremidade liberada sem se deformar nem deslocar seus apoios.',
   tr: '{node} düğümünde bir mekanizma var. Bir çubuk, şekil değiştirmeden veya mesnetlerini hareket ettirmeden mafsallı ucu etrafında dönebilir.',
   zh: '节点 {node} 处存在机构。一根框架杆可绕释放端转动，杆件无应变，约束处无位移。',

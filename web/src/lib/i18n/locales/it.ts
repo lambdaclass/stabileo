@@ -3053,7 +3053,7 @@ const it: Translations = {
   'dsm.prev': "← Precedente",
   'dsm.next': "Successivo →",
   'dsm.mode3dBanner': "Modalità 3D — 6 GDL/nodo (u, v, w, θx, θy, θz) · Matrici 12×12 (telaio) / 6×6 (traliccio)",
-  'dsm.mode2dBanner3dof': "Modalità 2D — 3 GDL/nodo (ux, uy, θz) · Matrici 6×6 (telaio) / 4×4 (traliccio)",
+  'dsm.mode2dBanner3dof': "Modalità 2D — 3 GDL/nodo (ux, uz, θy) · Matrici 6×6 (telaio) / 4×4 (traliccio)",
   'dsm.mode2dBanner2dof': "Modalità 2D — 2 GDL/nodo (ux, uy) · Matrici 4×4 (telaio) / 4×4 (traliccio)",
   'dsm.step1.explanation': "Il primo passo è assegnare un <strong>indice globale</strong> a ogni grado di libertà (GDL) della struttura.",
   'dsm.step1.ordering': "I GDL <span class=\"free\">liberi</span> vengono numerati per primi (da 0 a {nFree}), seguiti da quelli <span class=\"restr\">vincolati</span> (da {nFreeStart} a {nTotal}).",

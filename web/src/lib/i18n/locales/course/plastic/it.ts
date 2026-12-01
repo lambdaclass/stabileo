@@ -118,7 +118,7 @@ const words: Translations = {
   "course.plastic.trace.hinge": "La cerniera {i} viene posta nell’asta {member}, x = {x}: il momento conserva il segno allo snervamento, con |M| = Mp e la sezione ruota liberamente.",
   "course.plastic.trace.yield": "L’asta {member} plasticizza (cerniera {i}): mantiene lo sforzo con il segno allo snervamento, con |N| = Np e non aggiunge altra rigidezza.",
   "course.plastic.trace.collapse": "Con questa cerniera la struttura discretizzata diventa un meccanismo. Stima incrementale del moltiplicatore di collasso: λ ≈ {lambda}.",
-  "course.plastic.trace.noMechanism": "Nel modello discretizzato non si trova un ulteriore evento di snervamento a flessione (Mp) o assiale (Np).",
+  "course.plastic.trace.noMechanism": "Nel modello discretizzato, con questo schema di carico, non si trova un ulteriore evento di snervamento a flessione (Mp) o assiale (Np).",
   "course.plastic.trace.next": "Con la nuova cerniera la struttura ha un’incognita iperstatica in meno, e il passo successivo la risolve così.",
   "course.plastic.curve.title": "Diagramma λ–spostamento",
   "course.plastic.curve.help": "Ogni punto è un passo dell’analisi. Tra due passi la struttura è lineare, quindi i segmenti sono rettilinei. Rispetto a uno spostamento coniugato al carico, ogni nuova cerniera abbassa la rigidezza e la pendenza; un singolo spostamento nodale o una rotazione di cerniera possono comportarsi diversamente, perché la ridistribuzione può invertirne l’incremento o renderlo più ripido. Quando il meccanismo si forma, lo spostamento cresce mentre λ no: è il plateau di collasso.",

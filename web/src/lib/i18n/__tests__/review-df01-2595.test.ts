@@ -13,7 +13,7 @@ import { unfinishedProClaims } from '../pro-copy';
 it.each([
   ['course.plastic.trace.collapse', /stima incrementale/i],
   ['course.dynamics.mdof.part.caption', /direzionale.*rᵀM\*r del modello ridotto sulle coordinate attive/],
-  ['course.dynamics.mass.lumped.why', /inerzia.*nulla.*sistema assemblato/],
+  ['course.dynamics.mass.lumped.why', /inerzia.*nulla.*matrice di massa assemblata/],
   ['course.second-order.doc.bk.internalMode', /una o più aste.*spostamenti nodali/i],
   ['course.second-order.bk.internalNote', /una o più aste.*spostamenti nodali/i],
   ['course.second-order.pd.ampLine', /rapporto.*secondo.*primo ordine/i],
@@ -119,7 +119,7 @@ it.each([
 
 it.each([
   ['course.dynamics.mdof.part.caption', /rᵀM\*r del modello ridotto sulle coordinate attive/],
-  ['course.dynamics.mass.lumped.why', /inerzia nulla nel sistema assemblato/],
+  ['course.dynamics.mass.lumped.why', /inerzia nulla nella matrice di massa assemblata/],
   ['course.plastic.trace.collapse', /stima incrementale/i],
 ] as const)('known wrong result: #2595 — %s qualifies the reported quantity', (key, condition) => {
   expect(allDictFor('it')[key]).toMatch(condition);

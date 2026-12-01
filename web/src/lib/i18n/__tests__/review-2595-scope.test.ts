@@ -95,7 +95,7 @@ it.each([
   ['pt', 'eixo de flexão', 'provisória'], ['de', 'Biegeachse', 'vorläufig'],
   ['fr', 'axe de flexion', 'provisoire'], ['tr', 'eğilme eksenine', 'geçici'],
   ['hu', 'hajlítási tengelyre', 'ideiglenes'], ['it', 'asse di flessione', 'provvisoria'],
-  ['zh', '弯曲轴', '暂定'],
+  ['zh', '弯曲轴', '暂定'], ['nl', 'buigas', 'voorlopig'],
 ] as const)('known wrong result: #2595 — %s identifies the F.4 symmetry axis and provisional Case 17 limit', (locale, axis, provisional) => {
   const dictionary = allDictFor(locale);
   expect(dictionary['c301.f.f4Rpc']).toContain(axis);
