@@ -24,12 +24,17 @@ export interface ViewBase {
 let current = $state.raw<ViewBase | null>(null);
 let warned = false;
 let landedVersion = -1;
+let landedWeight = '';
 
-/** Key order and id counters change when a tab is restored, without the model changing. */
-function fingerprint(s: ModelSnapshot): string {
-  return JSON.stringify({ ...s, detailing: undefined, name: undefined, analysisMode: undefined, drawPlane2D: undefined, nextId: undefined },
+const weightKey = (on: boolean, caseId: number | null | undefined) => `${on}|${caseId ?? ''}`;
+
+/** Key order and id counters change when a tab is restored, without the model changing; detailing is redone by every design run. */
+function fingerprint(s: ModelSnapshot, weight: string): string {
+  return weight + JSON.stringify({ ...s, detailing: undefined, name: undefined, analysisMode: undefined, drawPlane2D: undefined, nextId: undefined },
     (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v));
 }
+
+const shownWeight = () => weightKey(uiStore.includeSelfWeight, uiStore.selfWeightCaseId);
 
 export const viewBase = {
   get current(): ViewBase | null { return current; },
@@ -62,9 +67,10 @@ export function beginView(): void {
 /** The view is on screen: what it is now counts as unedited, and its undo starts here. */
 export function markViewLanded(): void {
   if (!current) return;
-  current = { ...current, landed: fingerprint(modelStore.snapshot()) };
+  current = { ...current, landed: fingerprint(modelStore.snapshot(), shownWeight()) };
   historyStore.setStacks([], [], [], []);
   landedVersion = modelStore.modelVersion;
+  landedWeight = shownWeight();
 }
 
 /** A view that was begun and never installed, because the reduction refused. */
@@ -73,8 +79,8 @@ export function abandonView(): void {
 }
 
 export function viewEdited(): boolean {
-  if (!current?.landed || modelStore.modelVersion === landedVersion) return false;
-  return fingerprint(modelStore.snapshot()) !== current.landed;
+  if (!current?.landed || (modelStore.modelVersion === landedVersion && shownWeight() === landedWeight)) return false;
+  return fingerprint(modelStore.snapshot(), shownWeight()) !== current.landed;
 }
 
 /** The base back on screen, whole, with its own undo; the view is dropped. */
@@ -110,7 +116,7 @@ export function viewBadge(base: BaseMode | undefined, shown: string): string {
 export function storedViewTab<T extends { modelSnapshot: ModelSnapshot; analysisMode: string; viewBase?: ViewBase; simplified2D?: unknown; includeSelfWeight: boolean; selfWeightCaseId?: number | null }>(tab: T): T {
   const base = tab.viewBase;
   if (!base) return tab;
-  if (base.landed && fingerprint(tab.modelSnapshot) !== base.landed) {
+  if (base.landed && fingerprint(tab.modelSnapshot, weightKey(tab.includeSelfWeight, tab.selfWeightCaseId)) !== base.landed) {
     return { ...tab, viewBase: { ...base, undo: { undo: [], redo: [], undoKinds: [], redoKinds: [] } } };
   }
   return {

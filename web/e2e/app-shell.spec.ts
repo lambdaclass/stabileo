@@ -335,6 +335,22 @@ test.describe('@smoke examples on a phone', () => {
   });
 });
 
+test.describe('@smoke leaving Educational on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  for (const [choice, url] of [['plane', /\/app\/basic/], ['space', /\/app\/basic/], ['pro', /\/app\/pro/]] as const) {
+    test(`the mode menu takes an exercise to ${choice}`, async ({ page }) => {
+      await page.goto('/app/education?e2e=1');
+      await page.waitForFunction(() => !!window.__stabileo, null, { timeout: 45_000 });
+      const select = page.locator('.mode-select-mobile');
+      await expect(select).toHaveValue('educativo');
+      await select.selectOption(choice);
+      await expect(page).toHaveURL(url);
+      await expect(select).toHaveValue(choice);
+    });
+  }
+});
+
 test.describe('@smoke the side panel follows the model between modes', () => {
   test('Members in Basic is Members in PRO; a PRO-only tab comes back as Model data on the nodes', async ({ page }) => {
     await openBasic(page);

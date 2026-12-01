@@ -1681,7 +1681,10 @@
           onchange={(e) => {
             const v = e.currentTarget.value;
             if (v === 'educativo') switchAppMode('educativo');
-            else switchWorkspace(v as Workspace);
+            else if (uiStore.appMode === 'educativo') {
+              switchAppMode(v === 'pro' ? 'pro' : 'basico');
+              if (v === 'space') switchWorkspace('space');
+            } else switchWorkspace(v as Workspace);
             e.currentTarget.value = uiStore.appMode === 'educativo' ? 'educativo' : currentWorkspace();
           }}
         >
@@ -2238,12 +2241,12 @@
                   dropped > 0 ? `${dropped} ${t('switch2d.leftBehind')}` : '',
                 ].filter(Boolean).join(' · ')}
               </span>
-            {/if}
-            {#if viewBase.current}
-              <span class="view-actions">
               {#if (st.droppedLoads ?? 0) > 0}
                 <span class="dropped-loads" data-testid="s2d-dropped-loads" data-count={st.droppedLoads}>{st.droppedLoads} {t('switch2d.loadsLeftBehind')}</span>
               {/if}
+            {/if}
+            {#if viewBase.current}
+              <span class="view-actions">
                 <button class="view-btn" data-testid="view-back" onclick={() => switchWorkspace(viewBase.current?.mode === 'pro' ? 'pro' : 'space')}>
                   {tp('view.backTo', { base: viewBaseName })}
                 </button>
@@ -3046,10 +3049,10 @@
   .simplified-banner.view-only { box-shadow: inset 3px 0 0 var(--st-accent), 0 8px 24px -10px rgba(0, 0, 0, 0.6); }
   .vb-title { color: var(--st-text); font-weight: 600; white-space: nowrap; }
   .simplified-stats { flex: 1 1 120px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--st-text-3); }
+  .dropped-loads { flex: none; white-space: nowrap; font-weight: 600; color: var(--st-warn); }
   .view-badge {
     padding: 1px 6px;
     border: 1px solid var(--st-hair-strong);
-  .dropped-loads { flex: none; white-space: nowrap; font-weight: 600; color: var(--st-warn); }
     border-radius: 3px;
     font-family: var(--st-mono);
     font-size: 0.64rem;

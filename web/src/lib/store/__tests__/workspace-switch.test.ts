@@ -11,7 +11,7 @@ import {
   leaveProInPlace, moveCutToNewTab, needsBasicCopy, openBasicCopy, proOnlyContent, viewNoticeClosable,
   viewProInBasic,
 } from '../workspace-switch';
-import { sliceAt } from '../switch-2d';
+import { hasBackup, sliceAt } from '../switch-2d';
 
 function portal2D() {
   modelStore.addNode(0, 0);
@@ -206,6 +206,33 @@ describe('a cut into the plane goes to its own tab', () => {
     enterSpace();
     expect(currentWorkspace()).toBe('space');
     expect(uiStore.simplified2DStats, 'a cut taken up to space is a model of its own').toBeNull();
+  });
+});
+
+describe('a cut kept without a view, taken up to PRO', () => {
+  beforeEach(() => {
+    tabManager.init();
+    uiStore.analysisMode = '3d';
+    modelStore.clear();
+  });
+
+  it('brings the space model back, not the slice', () => {
+    modelStore.addNode(0, 0, 0);
+    modelStore.addNode(0, 0, 3);
+    modelStore.addNode(0, 5, 0);
+    modelStore.addNode(0, 5, 3);
+    modelStore.addElement(1, 2, 'frame');
+    modelStore.addElement(3, 4, 'frame');
+    modelStore.addElement(2, 4, 'frame');
+    expect(sliceAt('xz', 0).ok).toBe(true);
+    expect(modelStore.elements.size).toBe(1);
+    expect(hasBackup()).toBe(true);
+
+    enterPro();
+    expect(currentWorkspace()).toBe('pro');
+    expect(modelStore.elements.size).toBe(3);
+    expect(hasBackup()).toBe(false);
+    expect(uiStore.simplified2DStats).toBeNull();
   });
 });
 

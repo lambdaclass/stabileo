@@ -37,6 +37,33 @@ describe('a tab that shows a reduced view of its own model', () => {
     expect(file.appMode).toBe('basico');
   });
 
+  it('saves an edited view as it is, as a saved session does', () => {
+    beginView();
+    showPartOfIt();
+    markViewLanded();
+    modelStore.updateNode(1, 1, 0, 0);
+    const file = buildProjectFile();
+    expect(file.snapshot.nodes).toHaveLength(3);
+    expect(file.snapshot.nodes.find(([id]) => id === 1)?.[1].x).toBe(1);
+    expect(file.analysisMode).toBe('2d');
+  });
+
+  it('counts a self-weight switch flipped in the view as an edit', () => {
+    uiStore.includeSelfWeight = true;
+    uiStore.selfWeightCaseId = null;
+    beginView();
+    showPartOfIt();
+    markViewLanded();
+    expect(viewEdited()).toBe(false);
+    uiStore.includeSelfWeight = false;
+    expect(viewEdited()).toBe(true);
+    uiStore.includeSelfWeight = true;
+    expect(viewEdited()).toBe(false);
+    const tab = { modelSnapshot: modelStore.snapshot(), analysisMode: '2d', viewBase: viewBase.current!, simplified2D: null, includeSelfWeight: false, selfWeightCaseId: null };
+    expect(storedViewTab(tab).viewBase, 'a session keeps the view whose weight was switched off').toBeDefined();
+    expect(storedViewTab({ ...tab, includeSelfWeight: true }).viewBase).toBeUndefined();
+  });
+
   it('starts the view with its own undo, and gives the base back with the base’s', () => {
     const undoBefore = historyStore.getStacks().undo.length;
     expect(undoBefore).toBeGreaterThan(0);
@@ -87,7 +114,7 @@ describe('a tab that shows a reduced view of its own model', () => {
     beginView();
     showPartOfIt();
     markViewLanded();
-    const tab = { modelSnapshot: modelStore.snapshot(), analysisMode: '2d', viewBase: viewBase.current!, simplified2D: null, includeSelfWeight: false, selfWeightCaseId: null };
+    const tab = { modelSnapshot: modelStore.snapshot(), analysisMode: '2d', viewBase: viewBase.current!, simplified2D: null, includeSelfWeight: uiStore.includeSelfWeight, selfWeightCaseId: uiStore.selfWeightCaseId };
     const kept = storedViewTab(tab);
     expect(kept.viewBase).toBeUndefined();
     expect(kept.analysisMode).toBe('3d');

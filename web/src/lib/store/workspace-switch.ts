@@ -117,10 +117,11 @@ export function enterSpace(): void {
   }
 }
 
-/** Up to PRO: the same model. An empty one starts with PRO's material pair, as a new PRO tab does. */
+/** Up to PRO: the same model, a cut's space original included. An empty one starts with PRO's material pair, as a new PRO tab does. */
 export function enterPro(): void {
   if (leaveView()?.base === 'pro') return;
-  forgetCut();
+  if (hasBackup()) restore3D();
+  else forgetCut();
   const empty = modelStore.nodes.size === 0 && modelStore.elements.size === 0;
   resultsStore.clear();
   resultsStore.clear3D();
