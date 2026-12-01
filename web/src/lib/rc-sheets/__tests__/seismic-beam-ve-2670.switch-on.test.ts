@@ -30,6 +30,8 @@ const sa = { ...line.spanAdopted[0]!, stirrups: line.zones.find((z) => z.span ==
 const seis = (o: Partial<BeamDemand>) => beamSeismic({ ...d, ...o }, { ...ctx, overstrength: 1.25 }, sa, (sec) => sa.at![sec]!, fmt);
 const ve = (r: ReturnType<typeof seis>) => r.checks.find((k) => k.label === 'rcSheets.v.seisBeamVe')!;
 
+const issue2670 = process.env.RUN_KNOWN_WRONG === '2670' ? it : it.skip;
+
 describe('#2670 the capacity shear of a seismic beam', () => {
   it.each([0.3, 0.1])('divides the probable moments by the actual clear span, %s m', (clear) => {
     const ref = seis({ faces: { start: 0.2, end: 0.2, shearAt: 0.45 } });
@@ -59,5 +61,16 @@ describe('#2670 the capacity shear of a seismic beam', () => {
     const r = seis({ combos: [...d.combos.map((k) => ({ ...k, seismic: true })), { ...d.combos[0]!, combo: 'D', v: 33, seismic: false }] });
     expect(r.vg).toBe(33);
     expect(Number.isFinite(r.ve)).toBe(true);
+  });
+
+  issue2670('known wrong result: #2670 the gravity shear of the cases governs over a larger gravity combination, so Vc is dropped as the code\'s Ve asks', () => {
+    const combos = [...d.combos.map((k) => ({ ...k, seismic: true })), { ...d.combos[0]!, combo: '1.2D + 1.6L', v: 400, seismic: false }];
+    const r = seis({ combos, gravityShear: 20 });
+    expect(r.vg).toBe(20);
+    expect(r.ve - r.vg).toBeCloseTo(seis({ combos }).ve - 400, 6);
+  });
+
+  issue2670('known wrong result: #2670 cases not solved fail the Ve check', () => {
+    expect(ve(seis({ combos: [{ ...d.combos[0]!, v: 33, seismic: false }], gravityShear: NaN })).ok).toBe(false);
   });
 });
