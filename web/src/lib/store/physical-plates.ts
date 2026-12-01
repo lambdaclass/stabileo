@@ -139,8 +139,9 @@ function featuresOf(
   const mine = new Set(loops.owned);
   const { owned, shellNodes, chains } = sharedFeatures();
   const inMine = new Map<number, number>();
-  for (const q of shellIdsOf(e.group).quads) for (const n of modelStore.quads.get(q)?.nodes ?? []) inMine.set(n, (inMine.get(n) ?? 0) + 1);
-  for (const p of shellIdsOf(e.group).plates) for (const n of modelStore.plates.get(p)?.nodes ?? []) inMine.set(n, (inMine.get(n) ?? 0) + 1);
+  const ids = shellIdsOf(e.group);
+  for (const q of ids.quads) for (const n of modelStore.quads.get(q)?.nodes ?? []) inMine.set(n, (inMine.get(n) ?? 0) + 1);
+  for (const p of ids.plates) for (const n of modelStore.plates.get(p)?.nodes ?? []) inMine.set(n, (inMine.get(n) ?? 0) + 1);
   const neighbours = new Set<number>();
   for (const [n, c] of shellNodes) if (c > (replaced?.get(n) ?? inMine.get(n) ?? 0)) neighbours.add(n);
   const loopNodes = new Set([...loops.outer, ...loops.holes.flat()]);
@@ -244,8 +245,9 @@ export function adoptCurrentMesh(id: number, opts: { original?: boolean } = {}):
   if (!e || !f) return;
   const cells: number[][] = [], index = new Map<number, number>(), points: Vec3[] = [];
   const at = (n: number) => { let k = index.get(n); if (k === undefined) { const p = modelStore.nodes.get(n)!; k = points.push([p.x, p.y, p.z ?? 0]) - 1; index.set(n, k); } return k; };
-  for (const q of shellIdsOf(e.group).quads) { const sh = modelStore.quads.get(q); if (sh) cells.push(sh.nodes.map(at)); }
-  for (const q of shellIdsOf(e.group).plates) { const sh = modelStore.plates.get(q); if (sh) cells.push(sh.nodes.map(at)); }
+  const ids = shellIdsOf(e.group);
+  for (const q of ids.quads) { const sh = modelStore.quads.get(q); if (sh) cells.push(sh.nodes.map(at)); }
+  for (const q of ids.plates) { const sh = modelStore.plates.get(q); if (sh) cells.push(sh.nodes.map(at)); }
   if (!cells.length) return;
   writeSurface(id, (s) => {
     const original = s.meshed ? s.meshed.original : opts.original;
@@ -337,7 +339,8 @@ export function plateStatus(id: number): PlateStatus {
   if (!e) s = 'invalid';
   else {
     const f = featuresOf(e);
-    const shells = shellIdsOf(e.group).quads.length + shellIdsOf(e.group).plates.length;
+    const ids = shellIdsOf(e.group);
+    const shells = ids.quads.length + ids.plates.length;
     if (!f || !plateMeshInventoryHolds(modelStore.model, e.group)) s = 'invalid';
     else if (!e.surface.meshed || shells === 0) s = 'unmeshed';
     else s = signatureOf(e, f, specOf(e)) === storedKey(e.surface.meshed) && (e.surface.meshed.original || !meshHangsNeighbours(e, f)) ? 'current' : 'stale';
@@ -368,7 +371,8 @@ export function coarseAsModelled(e: PlateEntry): boolean {
   const limit = 1.5 * specOf(e).size;
   let coarse = false;
   if (localLoadsOn(e) > 0) { coarseMemo.map.set(e.id, false); return false; }
-  const shells = [...shellIdsOf(e.group).quads.map((q) => modelStore.quads.get(q)?.nodes), ...shellIdsOf(e.group).plates.map((q) => modelStore.plates.get(q)?.nodes)];
+  const ids = shellIdsOf(e.group);
+  const shells = [...ids.quads.map((q) => modelStore.quads.get(q)?.nodes), ...ids.plates.map((q) => modelStore.plates.get(q)?.nodes)];
   for (const ns of shells) {
     if (!ns || coarse) break;
     for (let i = 0; i < ns.length && !coarse; i++) {
@@ -479,8 +483,9 @@ export function setPlateProperties(id: number, props: { materialId?: number; thi
   if (props.materialId !== undefined && !modelStore.materials.has(props.materialId)) return;
   modelStore.batch(() => {
     writeSurface(id, (s) => ({ ...s, ...props }));
-    for (const q of shellIdsOf(e.group).quads) modelStore.updateQuad(q, props);
-    for (const q of shellIdsOf(e.group).plates) modelStore.updatePlate(q, props);
+    const ids = shellIdsOf(e.group);
+    for (const q of ids.quads) modelStore.updateQuad(q, props);
+    for (const q of ids.plates) modelStore.updatePlate(q, props);
   });
 }
 

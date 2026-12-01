@@ -45,7 +45,8 @@ describe('a plate whose group lists a shell twice', () => {
     expect(once.localLoads).toBe(1);
     listShellsTwice(id);
     const twice = planPlateMesh(id, { size: 0.5, followMembers: true, element: 'quad' })!;
-    expect({ keptNodes: twice.keptNodes, localLoads: twice.localLoads }).toEqual({ keptNodes: once.keptNodes, localLoads: once.localLoads });
+    expect(once.cells).toBeGreaterThan(0);
+    expect({ keptNodes: twice.keptNodes, localLoads: twice.localLoads, cells: twice.cells }).toEqual({ keptNodes: once.keptNodes, localLoads: once.localLoads, cells: once.cells });
   });
 
   it('applies the requested remesh and drops its one local load once, not refusing it as interrupted', () => {
@@ -57,7 +58,12 @@ describe('a plate whose group lists a shell twice', () => {
     expect(plan.localLoads).toBe(1);
     const r = applyPlateMeshes([plan]);
     expect(r.refused).toEqual([]);
-    expect({ plates: r.plates, droppedLocalLoads: r.droppedLocalLoads }).toEqual({ plates: 1, droppedLocalLoads: 1 });
+    expect({ plates: r.plates, droppedLocalLoads: r.droppedLocalLoads, cells: r.cells }).toEqual({ plates: 1, droppedLocalLoads: 1, cells: plan.cells });
+    expect(plan.cells).toBeGreaterThan(0);
+    const listed = plateShellKeys(id);
+    expect(new Set(listed).size).toBe(listed.length);
+    expect(listed.length).toBe(plan.cells);
+    expect(modelStore.quads.size + modelStore.plates.size).toBe(plan.cells);
     expect(modelStore.loads.filter((l) => l.type === 'surface3d')).toEqual([]);
   });
 });
