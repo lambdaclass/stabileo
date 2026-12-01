@@ -8,18 +8,18 @@ const covered = (out: FootingDemand[]) => out.flatMap((d) => [d.key, ...(d.carri
 const pairs = (out: FootingDemand[]) => out.map((d) => (d.carried ? `${d.key}+${d.carried.key}` : d.key)).sort();
 
 describe('#2670 c60 rc-sheets-footings.ts:243: adopting combined footings keeps every column once', () => {
-  it.skip('known wrong result: #2670: A–B then B–C keeps C', () => {
+  it('A–B then B–C keeps C', () => {
     const out = withAdoptedCombined(all(), { A: { with: 'B' }, B: { with: 'C' } } as never);
     expect(covered(out)).toEqual(['A', 'B', 'C']);
     expect(pairs(out)).toEqual(['A+B', 'C']);
   });
 
-  it.skip('known wrong result: #2670: B–C then A–B, in the other order, keeps every column', () => {
+  it('B–C then A–B, in the other order, keeps every column', () => {
     const out = withAdoptedCombined(all(), { B: { with: 'C' }, A: { with: 'B' } } as never);
     expect(covered(out)).toEqual(['A', 'B', 'C']);
   });
 
-  it.skip('known wrong result: #2670: C–B with A–B gives B to one footing only', () => {
+  it('C–B with A–B gives B to one footing only', () => {
     const out = withAdoptedCombined(all(), { A: { with: 'B' }, C: { with: 'B' } } as never);
     expect(covered(out)).toEqual(['A', 'B', 'C']);
     expect(pairs(out)).toEqual(['A+B', 'C']);

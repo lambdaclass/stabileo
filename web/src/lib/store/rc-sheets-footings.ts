@@ -242,12 +242,13 @@ function collapseModelGroups(demands: readonly FootingDemand[]): FootingDemand[]
 /** The demands with the combined footings adopted before: each carrying its second column, whose own footing is then gone. */
 export function withAdoptedCombined(demands: readonly FootingDemand[], adopted: Readonly<Record<string, Adopted>>): FootingDemand[] {
   const carried = new Map<string, FootingDemand>();
+  const gone = new Set<string>();
   for (const d of demands) {
     const w = (adopted[d.key] as FootingAdopted | undefined)?.with;
     const o = w ? demands.find((x) => x.key === w && x.key !== d.key) : undefined;
-    if (o && !d.carried && !carried.has(o.key) && !carried.has(d.key)) carried.set(d.key, o);
+    const taken = (k: string) => carried.has(k) || gone.has(k);
+    if (o && !d.carried && !o.carried && !taken(o.key) && !taken(d.key)) { carried.set(d.key, o); gone.add(o.key); }
   }
-  const gone = new Set([...carried.values()].map((x) => x.key));
   return demands.filter((d) => !gone.has(d.key)).map((d) => (carried.has(d.key) ? { ...d, carried: carried.get(d.key)! } : d));
 }
 
