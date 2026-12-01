@@ -4,8 +4,7 @@ import { nodeEditorReach } from '../../whatif/node-editor-reach';
  * another node, a support to another node, a node (and the members meeting it) to another place.
  * Each is checked against the statics of a simply supported beam, and none survives leaving.
  */
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { onTestFinished } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi, onTestFinished } from 'vitest';
 import { modelStore, historyStore, uiStore } from '..';
 import * as calc from '../../engine/live-calc';
 import { resultsStore } from '..';

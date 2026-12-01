@@ -88,6 +88,26 @@ test.describe('switching a 3D model to 2D', () => {
     await expect(page.locator('.simplified-banner')).toHaveCount(0);
   });
 
+  test('names the load a cut left behind inside the visible banner at the narrowest desktop width', async ({ page }) => {
+    await page.setViewportSize({ width: 800, height: 700 });
+    await page.getByTestId('ws-plane').click();
+    await page.getByTestId('s2d-cut-10').click();
+    await page.getByTestId('s2d-apply').click();
+    const banner = page.locator('.simplified-banner');
+    const droppedLoads = page.getByTestId('s2d-dropped-loads');
+    await expect(droppedLoads).toBeVisible();
+    const b = (await banner.boundingBox())!;
+    const d = (await droppedLoads.boundingBox())!;
+    expect(b.x).toBeGreaterThanOrEqual(0);
+    expect(b.x + b.width, 'the banner ends inside the window').toBeLessThanOrEqual(800);
+    expect(d.width).toBeGreaterThan(0);
+    expect(d.x, 'the load count starts inside the banner').toBeGreaterThanOrEqual(b.x);
+    expect(d.x + d.width, 'and ends inside it').toBeLessThanOrEqual(b.x + b.width);
+    expect(d.y).toBeGreaterThanOrEqual(b.y);
+    expect(d.y + d.height).toBeLessThanOrEqual(b.y + b.height);
+    expect(await droppedLoads.evaluate((el) => el.scrollWidth <= el.clientWidth), 'the load count is shown whole').toBe(true);
+  });
+
   test('flags a cut that brings nothing to stand on', async ({ page }) => {
     await page.getByTestId('ws-plane').click();
     // Cutting by height takes a roof level: members, and no support under them.

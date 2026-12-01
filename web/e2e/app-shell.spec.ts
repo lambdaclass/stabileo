@@ -564,6 +564,26 @@ test.describe('@smoke one tab, three modes', () => {
 
   });
 
+  test('a view notice closed on one view comes back on the next', async ({ page }) => {
+    await page.goto('/app/pro?e2e=1');
+    await page.waitForFunction(() => !!window.__stabileo, null, { timeout: 45_000 });
+    await loadModel(page, 'full-stadium');
+    expect(await shells(page)).toBeGreaterThan(0);
+    await page.getByTestId('ws-space').click();
+    await page.getByTestId('pro-to-basic-view').click();
+    const banner = page.getByTestId('view-banner');
+    await expect(banner).toBeVisible();
+    await page.getByTestId('view-banner-close').click();
+    await expect(banner).toHaveCount(0);
+
+    await page.getByTestId('ws-pro').click();
+    await expect(tabs(page).first()).toHaveAttribute('data-mode', 'PRO');
+    await page.getByTestId('ws-space').click();
+    await page.getByTestId('pro-to-basic-view').click();
+    await expect(tabs(page).first()).toHaveAttribute('data-mode', 'PRO → 3D');
+    await expect(banner, 'a notice closed on one view comes back on the next').toBeVisible();
+  });
+
   test('to edit, the view moves to a new tab and this one is PRO again', async ({ page }) => {
     await openShellModel(page);
     const plates = await shells(page);
