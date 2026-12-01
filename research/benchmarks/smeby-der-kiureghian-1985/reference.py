@@ -76,7 +76,7 @@ for name, component in COMPONENTS.items():
     t = (quad(r1, r1), quad(r2, r2), quad(r1, r2))
     srss = (quad(r1, r1, False), quad(r2, r2, False), quad(r1, r2, False))
     critical = eq23(t)
-    entry = {'terms': t, 'critical': critical, 'byGamma': {}}
+    entry = {'terms': list(t), 'critical': critical, 'byGamma': {}}
     for gamma in GAMMAS:
         key = f'{gamma:g}'
         wilson = eq24(t, gamma) if gamma < 1 else critical
