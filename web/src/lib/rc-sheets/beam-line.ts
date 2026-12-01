@@ -267,6 +267,8 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
   const dev = (_c: BeamContext, dia: number, top: boolean, h: number, layer?: BarLayer) => code.development(c, dia, top, h, layer);
   const lapOf = (_c: BeamContext, dia: number, top: boolean, h: number, spliceClass?: 'A' | 'B', layer?: BarLayer) => code.lap(c, dia, top, h, spliceClass, layer);
   const sorted = [...rows].sort((p, q) => (p.demand.line?.index ?? 0) - (q.demand.line?.index ?? 0));
+  const impossible = sorted.some((r) => ![r.req.bottom, r.req.top, r.req.compression?.top ?? 0, r.req.compression?.bottom ?? 0].every(Number.isFinite));
+  const finite = (x: number) => (Number.isFinite(x) ? x : 0);
   let x = 0;
   const hoopDiameter = (k: number) => adopted?.stirrups?.[k]?.dia ?? sorted[k]?.proposed.stirrups.dia ?? c.stirrupDia;
   const spans: Span[] = sorted.map((row, k) => { const s = { row, x0: x, L: row.length, b: row.b, h: row.h, d: row.h - c.cover - hoopDiameter(k) / 1000 - 0.01 }; x += row.length; return s; });
@@ -317,7 +319,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     // The rows' bottom requirement already includes §9.6.1.3's 4/3·As.
     const minBottom = Math.min(Math.max(...spans.map((s) => code.minBottom(c, s.b, s.d))), Math.max(...sorted.map((r) => r.req.bottom)));
     const seis = c.seismic ? { top: 0.25 * faceNeg, bottom: 0.5 * faceNeg } : { top: 0, bottom: 0 };
-    const comp = sorted.reduce((m, r) => ({ top: Math.max(m.top, r.req.compression?.top ?? 0), bottom: Math.max(m.bottom, r.req.compression?.bottom ?? 0) }), { top: 0, bottom: 0 });
+    const comp = sorted.reduce((m, r) => ({ top: Math.max(m.top, finite(r.req.compression?.top ?? 0)), bottom: Math.max(m.bottom, finite(r.req.compression?.bottom ?? 0)) }), { top: 0, bottom: 0 });
     const aCb = Math.max(minBottom, bottomRunNeed(), seis.bottom, floor.bottom, comp.bottom);
     const narrowest = Math.min(...spans.map((s) => s.b));
     const runDia = longs.filter((d) => d >= botDia)
@@ -1354,7 +1356,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
       check('rcSheets.v.seisBeamHalf', seismicStrength.every(r => r.halfOk), { clause: '§18.6.3.2' }),
     ] : []),
     ...(missingStations.length ? [check('rcSheets.v.lineStations', false, { demand: missingStations.map(s => s.row.name).join(', ') })] : []),
-    check('rcSheets.v.lineEnvelope', !missingStations.length && worst <= 1 + 1e-6, { clause: code.text.clause.envelope, ratio: worst }),
+    check('rcSheets.v.lineEnvelope', !impossible && !missingStations.length && worst <= 1 + 1e-6, { clause: code.text.clause.envelope, ratio: impossible ? Infinity : worst }),
     ...((sh) => (sh ? [check('rcSheets.v.lineMinimum', false, { clause: code.text.clause.minimum ?? code.text.clause.envelope, demand: `${sh.face === 'bottom' ? '↓' : '↑'} ${fmt(sh.need)} cm² (x = ${fmt(sh.x)} m)`, capacity: `${fmt(sh.provided)} cm²`, ratio: sh.need / Math.max(1e-9, sh.provided) })] : [check('rcSheets.v.lineMinimum', true, { clause: code.text.clause.minimum ?? code.text.clause.envelope })]))(shortestOf(lineSteel)),
     check('rcSheets.v.lineBottomRun', groupsArea([a.bottom]) >= runNeed - 1e-6 && a.bottom.count >= 2, { clause: code.text.clause.bottomRun, demand: `≥ ${fmt(runNeed)} cm²`, capacity: `${fmt(groupsArea([a.bottom]))} cm²`, ratio: runNeed / Math.max(1e-9, groupsArea([a.bottom])) }),
     ...(perimeter ? [check('rcSheets.v.lineIntegrity', groupsArea([a.top]) >= integrityTop - 1e-6 && a.top.count >= 2 && a.bottom.count >= 2, { clause: code.text.clause.integrity, demand: `↑ ≥ ${fmt(integrityTop)} cm²`, capacity: `${fmt(groupsArea([a.top]))} cm²` })] : []),
