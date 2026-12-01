@@ -32,7 +32,7 @@ export interface ServiceGroups {
 /**
  * The live load's share in the project's sustained service combination: a service combination
  * with only dead cases at 1.0 and live cases at one factor below 1.0 (EN 1990's quasi-permanent
- * G + ψ2·Q, ASCE 7's D + 0.5L). Undefined where the project has none.
+ * G + ψ2·Q, ASCE 7's D + 0.5L), the largest where several state one. Undefined where the project has none.
  */
 export function sustainedShare(): number | undefined {
   const caseType = new Map(modelStore.loadCases.map((c) => [c.id, (c.type || '').toUpperCase()]));
@@ -48,7 +48,7 @@ export function sustainedShare(): number | undefined {
     const psi = live[0]!.factor;
     if (psi > 0 && psi < 1 - 1e-6 && live.every((f) => Math.abs(f.factor - psi) < 1e-6)) found.push(psi);
   }
-  return found.length ? Math.min(...found) : undefined;
+  return found.length ? Math.max(...found) : undefined;
 }
 
 /** Each load group summed at 1.0 from the cases solved apart; null without them or without a dead case. */
