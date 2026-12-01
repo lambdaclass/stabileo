@@ -101,3 +101,9 @@ bar after the element it belongs to. A stair modeled with plates that rests on a
 the review and in its stair's fold, with a button to put it on its supports as loads, and the
 analysis names the stair when that joint stops it: a stair's plates are not meshed again to meet a
 slab's, so that joint cannot be solved yet.
+
+Opening another step while drawing hands the drawing to that step: from columns to beams the
+beam tool takes over, the slabs step keeps a load being drawn, and the site and storeys steps stop
+it; a paused drawing resumes as the new step's. Esc stops drawing, as a right click does, also
+with the panel's draw button or a select of the bar still focused, and Enter closes a stair or a
+polyline from there too.

@@ -8,7 +8,7 @@
    */
   import { modelStore, uiStore } from '../../lib/store';
   import { t, tp } from '../../lib/i18n';
-  import { buildingUi, BUILDING_TOOLS, type BuildingTool } from '../../lib/store/building-ui.svelte';
+  import { buildingUi, BUILDING_TOOLS, STEP_DRAWS, type BuildingTool } from '../../lib/store/building-ui.svelte';
   import BuildingSite from './building/BuildingSite.svelte';
   import BuildingColumns from './building/BuildingColumns.svelte';
   import BuildingBeams from './building/BuildingBeams.svelte';
@@ -63,6 +63,14 @@
     if (planDraw.active) return;
     const wait = setTimeout(() => adoptDrawnElsewhere(), 300);
     return () => clearTimeout(wait);
+  });
+  // Another step opened while drawing: the drawing becomes that step's.
+  let stepBefore = untrack(() => tool);
+  $effect(() => {
+    const now = tool;
+    if (now === stepBefore) return;
+    stepBefore = now;
+    untrack(() => planDraw.followStep(STEP_DRAWS[now]));
   });
   /** Whether the row of steps is shown; kept for the next visit. */
   const STEPS_KEY = 'stabileo-building-steps';

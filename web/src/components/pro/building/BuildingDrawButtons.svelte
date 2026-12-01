@@ -7,22 +7,13 @@
   import { planDraw, type PlanDrawKind } from '../../../lib/store/plan-draw.svelte';
   import { drawGlyphOf } from '../../../lib/viewport3d/draw-glyphs';
   import DrawGlyph from '../../viewport/DrawGlyph.svelte';
-  import type { BuildingTool } from '../../../lib/store/building-ui.svelte';
+  import { STEP_DRAWS, type BuildingTool } from '../../../lib/store/building-ui.svelte';
 
   let { tool }: { tool: BuildingTool } = $props();
 
-  /** What each step draws, its own first; the test id each one keeps. */
-  const TOOLS: Partial<Record<BuildingTool, Array<{ kind: PlanDrawKind; label: string; testid: string }>>> = {
-    columns: [{ kind: 'column', label: 'building.col.draw', testid: 'building-columns-draw' }],
-    beams: [{ kind: 'beam', label: 'building.beam.draw', testid: 'building-beams-draw' }],
-    slabs: [
-      { kind: 'slab', label: 'building.slab.draw', testid: 'building-slabs-draw' },
-      { kind: 'load', label: 'building.slab.loads', testid: 'building-loads-draw' },
-    ],
-    stairs: [{ kind: 'stair', label: 'building.stairs.draw', testid: 'building-stairs-draw' }],
-    review: [{ kind: 'load', label: 'building.slab.loads', testid: 'building-loads-draw' }],
-  };
-  const list = $derived(TOOLS[tool] ?? []);
+  const LABEL: Record<PlanDrawKind, string> = { column: 'building.col.draw', beam: 'building.beam.draw', slab: 'building.slab.draw', stair: 'building.stairs.draw', load: 'building.slab.loads' };
+  const TESTID: Record<PlanDrawKind, string> = { column: 'building-columns-draw', beam: 'building-beams-draw', slab: 'building-slabs-draw', stair: 'building-stairs-draw', load: 'building-loads-draw' };
+  const list = $derived(STEP_DRAWS[tool].map((kind) => ({ kind, label: LABEL[kind], testid: TESTID[kind] })));
 
   function press(k: PlanDrawKind) {
     if (planDraw.kind === k) planDraw.stop();

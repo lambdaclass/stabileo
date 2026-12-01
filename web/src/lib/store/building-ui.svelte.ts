@@ -7,9 +7,14 @@ import { modelStore } from './model.svelte';
 import { designData, patchDesignData } from './design-data';
 import { familyOfMaterial, type TypologyFamily } from '../model/building/typology-defaults';
 import type { BuildingMaterialKind } from '../model/design-data';
+import type { PlanDrawKind } from './plan-draw.svelte';
 
 export type BuildingTool = 'site' | 'storeys' | 'columns' | 'beams' | 'slabs' | 'stairs' | 'review';
 export const BUILDING_TOOLS: readonly BuildingTool[] = ['site', 'storeys', 'columns', 'beams', 'slabs', 'stairs', 'review'];
+/** What each step draws on the plan, its own first. */
+export const STEP_DRAWS: Record<BuildingTool, readonly PlanDrawKind[]> = {
+  site: [], storeys: [], columns: ['column'], beams: ['beam'], slabs: ['slab', 'load'], stairs: ['stair'], review: ['load'],
+};
 
 let tool = $state<BuildingTool>('columns');
 /** Whether the loads are drawn while the building is modelled: off, so they do not cover what is drawn; turned on from «Review and loads». */
