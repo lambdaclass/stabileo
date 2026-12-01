@@ -20,16 +20,39 @@ import type { Serviceable } from '../../rc-sheets/deflection';
 
 beforeAll(async () => { await wasmSolver.initSolver(); });
 
+async function solveSevenStorey(): Promise<void> {
+  modelStore.clear(); historyStore.clear(); resultsStore.clear(); uiStore.analysisMode = 'pro';
+  await galleryExample('pro-edificio-7p').load();
+  ensurePhysicalModel();
+  meshBeforeAnalysis.value = true;
+  preparePlatesForAnalysis();
+  syncDefinedLoadsForAnalysis(); recognizePhysicalElements();
+  resultsStore.setResults3D(modelStore.solve3D(false, false, true) as never);
+  publishCombinations3D(modelStore.solveCombinations3D(false, false, true) as never);
+}
+
+const BALCONIES = ['L4', 'L11', 'L18', 'L25', 'L32', 'L39', 'L46'];
+const NO_SERVICE = { 'cirsoc201-2025': 'rcSheets.v.deflectionNoService', 'aci318-19': 'rcSheets.v.deflectionNoService', 'ts500-2000': 'rcSheets.ts500.u.deflectionNoService' } as const;
+
 describe('the seven-storey balconies', () => {
+  it('fail their deflection, never read it, while a roof live load has no service combination to read it with', async () => {
+    await solveSevenStorey();
+    expect(modelStore.model.loadCases.some((c) => c.type === 'Lr')).toBe(true);
+    for (const code of Object.keys(NO_SERVICE) as Array<keyof typeof NO_SERVICE>) {
+      setSheetCode(code);
+      const slabs = buildSheetRows().slab;
+      for (const name of BALCONIES) {
+        const r = slabs.find((x) => x.name === name)!;
+        const at = `${code} ${name}`;
+        expect(r.status, at).toBe('fail');
+        expect(r.verifications.filter((v) => !v.ok).map((v) => v.label), at).toContain(NO_SERVICE[code]);
+        expect(r.verifications.some((v) => v.label.endsWith('.deflection')), at).toBe(false);
+      }
+    }
+  }, 600_000);
+
   it('verify their deflection with the root strip\'s moment, tension-controlled, in CIRSOC, ACI and TS 500', async () => {
-    modelStore.clear(); historyStore.clear(); resultsStore.clear(); uiStore.analysisMode = 'pro';
-    await galleryExample('pro-edificio-7p').load();
-    ensurePhysicalModel();
-    meshBeforeAnalysis.value = true;
-    preparePlatesForAnalysis();
-    syncDefinedLoadsForAnalysis(); recognizePhysicalElements();
-    resultsStore.setResults3D(modelStore.solve3D(false, false, true) as never);
-    publishCombinations3D(modelStore.solveCombinations3D(false, false, true) as never);
+    await solveSevenStorey();
     for (const code of ['cirsoc201-2025', 'aci318-19', 'ts500-2000'] as const) {
       setSheetCode(code);
       const balconies = buildSheetRows().slab.filter((r) => (r.demand as Serviceable).service?.strip?.reference === 'root');
