@@ -668,7 +668,7 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
     column.push(columnAt(d, new Map()));
     yield step();
   }
-  const joint = { fc: (r: ColumnRow) => fcOfElements(groupOf(r.key)?.members.elements), beamFc: (b: BeamRow) => fcOfElements(groupOf(b.key)?.members.elements), fy, cover: dd.covers.column, beamCover: dd.covers.beam, settings: seismicSettings() };
+  const joint = { fc: (r: ColumnRow) => fcOfElements(groupOf(r.key)?.members.elements), beamFc: (b: BeamRow) => fcOfElements(groupOf(b.key)?.members.elements), fy, cover: (r: ColumnRow) => coverOf('column', r.key), beamCover: (b: BeamRow) => coverOf('beam', b.key), settings: seismicSettings() };
   if (seismic) column = strongColumns(column, beam, joint, (minMn) => { below.clear(); return D.columns.map((d) => columnAt(d, minMn)); });
   const slabBars = listIn(dd.slabDiametersMm ?? SLAB_MESH_DIAMETERS, SLAB_BAR_RANGE);
   const baseFaces = Object.entries(dd.slabBase ?? {}).filter((x): x is [string, { diameter: number; spacing: number }] => !!x[1]);
@@ -909,7 +909,7 @@ function strongColumns(columns: ColumnRow[], beams: BeamRow[], c: JointContext, 
       for (const id of j.columns) {
         const r = byId.get(id);
         if (!r || r.isAdopted) continue;
-        const own = columnJointSection(r, c.fc(r), c.fy, c.cover);
+        const own = columnJointSection(r, c.fc(r), c.fy, c.cover(r));
         if (!own.axial) continue;
         const want = columnLeastMn(own.section, c.fc(r), c.fy, own.axial) * (sc.required / sc.sumColumns) * 1.01;
         if (want > (minMn.get(r.key) ?? 0) + 1e-3) { minMn.set(r.key, want); grown = true; }

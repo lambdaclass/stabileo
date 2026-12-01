@@ -8,7 +8,7 @@ import { columnBars, type ColumnRow } from './column-row';
 import type { Fmt } from './format';
 import { check, ratioOf, type CheckLine } from './types';
 
-export interface JointContext { fc: (r: ColumnRow) => number; beamFc: (b: BeamRow) => number; fy: number; cover: number; beamCover: number; settings: SeismicDesignSettings }
+export interface JointContext { fc: (r: ColumnRow) => number; beamFc: (b: BeamRow) => number; fy: number; cover: (r: ColumnRow) => number; beamCover: (b: BeamRow) => number; settings: SeismicDesignSettings }
 type P = { id: number; x: number; y: number; z?: number };
 
 const layers = (g: readonly BarGroup[]) => g.filter((x) => x.count > 0).map((x, row) => ({ count: x.count, diameter: x.dia, row }));
@@ -38,7 +38,7 @@ export function frameJoints(columns: ColumnRow[], beams: BeamRow[], nodes: Reado
     const st = b.adopted.stirrups, stirrups = { diameter: st.dia, legs: st.legs, spacing: st.spacing };
     members.push({
       id: -(i + 1), kind: 'beam', role: 'primary', nodeI: line.startNode, nodeJ: line.endNode, L: b.length,
-      b: b.b, h: b.h, cover: c.beamCover, fc: c.beamFc(b), fy: c.fy, stirrupDia: st.dia,
+      b: b.b, h: b.h, cover: c.beamCover(b), fc: c.beamFc(b), fy: c.fy, stirrupDia: st.dia,
       r: { regions: { topStartLayers: layers(at('start').top), topEndLayers: layers(at('end').top), bottomSpanLayers: layers(mostBottom(at)), stirrupsSupport: stirrups }, stirrups },
       ...(b.demand.faces ? { faceHalf: [b.demand.faces.start, b.demand.faces.end] as [number, number] } : {}),
     });
@@ -50,9 +50,9 @@ export function frameJoints(columns: ColumnRow[], beams: BeamRow[], nodes: Reado
     columnId.set(r, i + 1);
     members.push({
       id: i + 1, kind: 'column', role: 'primary', nodeI: n.bottom, nodeJ: n.top, L: r.demand.length,
-      b: r.b, h: r.h, cover: c.cover, fc, fy: c.fy, stirrupDia: a.tieDia,
+      b: r.b, h: r.h, cover: c.cover(r), fc, fy: c.fy, stirrupDia: a.tieDia,
       r: { column: { cornerDia: a.corner, faceDia: Math.max(a.dx, a.dy), nBottom: a.nx, nTop: a.nx, nLeft: a.ny, nRight: a.ny }, stirrups: { diameter: a.tieDia, legs: 2 + (r.checks.crossties.confined?.x ?? r.checks.crossties.x), spacing: a.tieSpacing } },
-      ...columnJointSection(r, fc, c.fy, c.cover),
+      ...columnJointSection(r, fc, c.fy, c.cover(r)),
       vu: Math.max(0, ...r.demand.cases.map((k) => Math.max(k.vx ?? 0, k.vy ?? 0))),
     });
   });
