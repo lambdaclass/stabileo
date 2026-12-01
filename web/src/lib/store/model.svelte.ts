@@ -1266,6 +1266,8 @@ function createModelStore() {
    * not write its draft there.
    */
   let loadEpoch = $state(0);
+  let projectEpoch = $state(0);
+  const newProject = () => { projectEpoch++; _onNewProject?.(); };
 
   function canRemapDistributedLoadInXY(source: ModelData, load: DistributedLoad3D): boolean {
     if (load.qXI || load.qXJ || load.qZI || load.qZJ) return false;
@@ -1948,7 +1950,7 @@ function createModelStore() {
      * `restore()`, which is also the undo path and must not. Session state that belongs to the
      * project (the last floor and footing runs) is dropped through it.
      */
-    announceNewProject(): void { _onNewProject?.(); },
+    announceNewProject(): void { newProject(); },
 
     /** Register a callback fired after a reinforcement transaction commits, with the
      *  set of element ids written. Wired in store/index.ts so this store never
@@ -2348,6 +2350,7 @@ function createModelStore() {
 
     get modelVersion() { return modelVersion; },
     get loadEpoch() { return loadEpoch; },
+    get projectEpoch() { return projectEpoch; },
 
     get model() { return model; },
     get nodes() { return model.nodes; },
@@ -3935,7 +3938,7 @@ function createModelStore() {
     clear(): void {
       loadEpoch++;
       _onReplaced?.();
-      _onNewProject?.();
+      newProject();
       if (!_undoBatching) _pushUndo?.();
       if (uiStore.analysisPlane2D === undefined) uiStore.drawPlane2D = 'xy';
       model.name = t('tabBar.newStructure');

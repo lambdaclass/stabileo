@@ -209,15 +209,40 @@ describe('the rows when the results are gone', () => {
     expect(sheetsStale()).toBe(false);
   });
 
-  it('with the results there, another model\'s rows are kept only to say they are out of date', async () => {
+  it('with the results there, another model\'s rows are let go', async () => {
+    solvedFrame();
+    await designSheets();
+    modelStore.clear(); resultsStore.clear();
+    solvedFrame();
+    expect(resultsStore.results3D).not.toBeNull();
+    await refreshSheetEdits();
+    expect(sheetsRun.rows).toBeNull();
+    expect(sheetsRun.stamp).toBeNull();
+    expect(sheetsStale()).toBe(false);
+  });
+});
+
+describe('the rows of the same project', () => {
+  it('a view restored by undo, which bumps the load epoch, keeps them current', async () => {
     solvedFrame();
     await designSheets();
     const rows = sheetsRun.rows!;
-    modelStore.clear(); resultsStore.clear();
-    solvedFrame();
+    const epoch = modelStore.loadEpoch;
+    modelStore.restoreViewsOnly(modelStore.snapshot());
+    expect(modelStore.loadEpoch).toBe(epoch + 1);
+    expect(resultsStore.results3D).not.toBeNull();
     await refreshSheetEdits();
     expect(sheetsRun.rows).toBe(rows);
-    expect(sheetsStale()).toBe(true);
+    expect(sheetsStale()).toBe(false);
+  });
+
+  it('another project announced with results there lets them go', async () => {
+    solvedFrame();
+    await designSheets();
+    modelStore.announceNewProject();
+    expect(resultsStore.results3D).not.toBeNull();
+    await refreshSheetEdits();
+    expect(sheetsRun.rows).toBeNull();
   });
 });
 
