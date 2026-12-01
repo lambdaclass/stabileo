@@ -57,9 +57,9 @@ import '../../engine/design/adapters/unsupported-adapter';
 
 vi.mock(import('../../engine/design/candidate-search'), async (importOriginal) => {
   const actual = await importOriginal();
-  const runDesign: typeof actual.runDesign = (adapter, contexts, options) =>
-    actual.runDesign(adapter, contexts, { ...options, clock: () => 0 });
-  return { ...actual, runDesign };
+  const runDesignSteps: typeof actual.runDesignSteps = (adapter, contexts, options) =>
+    actual.runDesignSteps(adapter, contexts, { ...options, clock: () => 0 });
+  return { ...actual, runDesignSteps };
 });
 
 beforeAll(async () => {

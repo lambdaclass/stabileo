@@ -381,21 +381,11 @@ function createDesignRunStore() {
     abortFlag = { aborted: false };
     progress = { done: 0, total: ctxs.length, verified: 0, elementId: -1 };
     try {
-      let paused = 0;
-      const steps = runDesignSteps(a, ctxs, {
+      const summary = yield* runDesignSteps(a, ctxs, {
         signal: abortFlag,
         maxRunMs: opts.maxRunMs ?? DEFAULT_RUN_MS,
         onProgress: (p) => { progress = p; },
-        clock: () => performance.now() - paused,
       });
-      let step = steps.next();
-      while (!step.done) {
-        const pausedAt = performance.now();
-        yield;
-        paused += performance.now() - pausedAt;
-        step = steps.next();
-      }
-      const summary = step.value;
       yield;
       summary.outcomes = spanOutcomesToPieces(summary.outcomes, ctxOf);
       publishOutcomes(summary, opts.deferDetailing ?? false);
