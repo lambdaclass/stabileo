@@ -23,13 +23,22 @@ function identifiers(node, name) {
   return found;
 }
 
+function bindings(node) {
+  if (node.type === 'VariableDeclarator') return [node.id];
+  if (node.type === 'CatchClause') return node.param ? [node.param] : [];
+  if (functionTypes.has(node.type)) return [...(node.type === 'FunctionDeclaration' && node.id ? [node.id] : []), ...node.params];
+  if (node.type === 'ClassDeclaration' && node.id) return [node.id];
+  return [];
+}
+
 function isAssigned(scope, name) {
   let assigned = false;
-  walk(scope, (node, ancestors) => {
-    const target = node.type === 'AssignmentExpression' ? node.left : node.type === 'UpdateExpression' ? node.argument : null;
+  walk(scope, node => {
+    const target = node.type === 'AssignmentExpression' ? node.left : node.type === 'UpdateExpression' ? node.argument
+      : node.type === 'ForOfStatement' || node.type === 'ForInStatement' ? node.left : null;
     if (target?.type === 'Identifier' && target.name === name) assigned = true;
-    if (target && target.type !== 'Identifier' && target.type !== 'MemberExpression') assigned = true;
-    if (node.type === 'VariableDeclarator' && identifiers(node.id, name).length) assigned ||= ancestors.at(-1)?.kind !== 'const';
+    if (target && target.type !== 'Identifier' && target.type !== 'MemberExpression' && target.type !== 'VariableDeclaration') assigned = true;
+    if (bindings(node).some(binding => identifiers(binding, name).length)) assigned = true;
   });
   return assigned;
 }

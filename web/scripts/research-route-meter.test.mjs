@@ -370,6 +370,19 @@ for (const [site, call] of [
   });
 }
 
+for (const [form, selector] of [
+  ['a for-of that declares its own locale', "export function ensure(loc) { for (const loc of ['nl', 'it']) loaders[loc](); }"],
+  ['a for-of that assigns the parameter', "export function ensure(loc) { for (loc of ['nl', 'it']) loaders[loc](); }"],
+  ['a for-in that assigns the parameter', "export function ensure(loc) { for (loc in { nl: 1, it: 1 }) loaders[loc](); }"],
+  ['an inner block binding that shadows the parameter', "export function ensure(loc) { { const loc = globalThis.locale; return loaders[loc](); } }"],
+]) {
+  test(`known wrong result: #2613 — a selector with ${form} charges every dictionary`, t => {
+    const fixture = selectorRoute(t, acceptedCalls);
+    fixture.write('src/select.js', "import { loaders } from 'virtual:public-i18n'; " + selector + " export function choose(locale) { return ensure(locale); } export const i18n = { get locale() { return 'en'; } };");
+    assert.deepEqual(landingAlternatives(fixture), []);
+  });
+}
+
 const exportModule = "import { choose } from '../../select.js'; export function ensureExport(locale) { return choose(locale); }";
 const exportAction = " globalThis.exportPdf = (loc) => import('./lib/i18n/export-locale.js').then(m => m.ensureExport(loc));";
 
