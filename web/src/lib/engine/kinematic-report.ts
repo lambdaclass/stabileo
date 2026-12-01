@@ -400,7 +400,7 @@ export function generateKinematicReport(
 
   // ── Step 3b: Per-element analysis ──
 
-  const elementAnalysis = rankRefusal ? [] : generatePerElementAnalysis(
+  const elementAnalysis = rankRefusal || invalidInput ? [] : generatePerElementAnalysis(
     input, classification, mechanismNodes, unconstrainedDofs, supportDetails,
   );
 
@@ -1043,7 +1043,6 @@ function supportDetailsByNode(rows: PlaneSupportDetail[]): Map<number, PlaneSupp
       restrained,
       dofs: restrained.length,
       restrainedDofs: `${held.restrainedDofs}; ${row.restrainedDofs}`,
-      ...(held.inclinedNormal === undefined && row.inclinedNormal !== undefined ? { inclinedNormal: row.inclinedNormal } : {}),
     });
   }
   return byNode;

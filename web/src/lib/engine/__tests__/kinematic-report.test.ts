@@ -780,3 +780,17 @@ it('nonparallel inclined rollers leave no tangential translation free', () => {
   const parallel = generateKinematicReport(input)!.elementAnalysis.find(member => member.elemId === 1)!.dofBreakdown.summary;
   expect(parallel).toContain('u_t');
 });
+
+it('two inclined rollers at one node are refused data, so no member is classified from them', () => {
+  for (const second of [3 * Math.PI / 4, Math.PI / 4]) {
+    const input = makeInput({ nodes: [[1, 0, 0], [2, 4, 0]], elements: [[1, 1, 2, 'frame']],
+      supports: [[1, 1, 'inclinedRoller'], [2, 1, 'inclinedRoller']] });
+    input.supports.get(1)!.angle = Math.PI / 4;
+    input.supports.get(2)!.angle = second;
+    const report = generateKinematicReport(input)!;
+    expect(report.invalidInput).toMatch(/Node 1 has several supports \(1, 2\)/);
+    expect(report.rankChecked).toBe(false);
+    expect(report.isSolvable).toBe(false);
+    expect(report.elementAnalysis).toEqual([]);
+  }
+});
