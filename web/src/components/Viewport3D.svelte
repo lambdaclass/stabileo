@@ -1515,6 +1515,7 @@
   // Hiding or isolating in the view (store/view-state): the scene and every overlay on it
   // are rebuilt from the visible part of the model. Nothing in the model changes.
   $effect(() => {
+    if (sceneHeld()) return;
     viewVisibility.version;
     void viewCategories.hiddenKey;
     untrack(() => {
@@ -1534,6 +1535,7 @@
 
   // Meshed plates as pieces or with their mesh: only the drawing changes.
   $effect(() => {
+    if (sceneHeld()) return;
     void uiStore.platesShowMesh;
     if (__PUBLIC_FEATURES__.proPlatesUnified) {
       void resultsStore.results3D;
@@ -1575,12 +1577,14 @@
   // The slabs and walls as members or as their mesh (`shell-members.ts`): results arriving or
   // cleared, the view's switch, the model crossing the size, all redraw them and the mesh's nodes.
   $effect(() => {
+    if (sceneHeld()) return;
     meshHidden();
     untrack(() => { syncShells(); syncNodes(); syncShellOffsets(); });
     invalidate();
   });
 
   $effect(() => {
+    if (sceneHeld()) return;
     uiStore.renderMode3D;
     syncElements();
     invalidate();
