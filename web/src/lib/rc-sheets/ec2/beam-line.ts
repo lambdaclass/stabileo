@@ -29,7 +29,7 @@ export function ec2LineCode(set: Ec2Set): LineCode {
       const r = shearCapacity(q.demand.b, d, groupsArea(q.tension) * 1e-4, st.spacing > 0 ? (st.legs * barArea(st.dia) * 1e-4) / st.spacing : 0, m, set.p, (q.nc ?? 0) / (q.demand.b * q.demand.h * KPA));
       return { design: r.vrd, nominal: r.vrd };
     },
-    cutoff: (input) => ({ legality: input.inTensionZone ? 'lowShear' : 'notInTension', extraStirrups: null }),
+    cutoff: (input) => ({ legality: input.pastNeed.length < input.pastNeed.development - 1e-6 ? 'illegal' : input.inTensionZone ? 'lowShear' : 'notInTension', extraStirrups: null }),
     stirrupMax: (_c, _b, d) => set.p.linkMaxSpacing * d,
     text: {
       cutoff: {

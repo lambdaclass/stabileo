@@ -30,7 +30,10 @@ const step = (x: number) => Math.ceil(x / 0.05 - 1e-9) * 0.05;
 export interface LineQuery { demand: Pick<BeamDemand, 'b' | 'h' | 'flange'>; tension: BarGroup[]; compression: BarGroup[]; sd: number; sagging: boolean; /** Axial force with the moment, kN, + compression. */ nc?: number }
 
 /** What a stopped bar's point needs (CIRSOC 201 and ACI 318 §9.7.3.5; another code its own rule), as `evaluateCutoff` takes it. */
-export type CutoffInput = Omit<Parameters<typeof evaluateCutoff>[0], 'edition'>;
+export type CutoffInput = Omit<Parameters<typeof evaluateCutoff>[0], 'edition'> & {
+  /** How far the cut bar runs past the last point, inward from the cut, where the bars that continue fall short of the envelope, and the bar's straight development length, m. */
+  pastNeed: { length: number; development: number };
+};
 
 /** The code's rules a continuous beam's bars are laid out by: lengths in m, areas in cm², forces in kN and kN·m. */
 export interface LineCode {
@@ -421,7 +424,16 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     if (!adjacent.length) return { legality: 'illegal' as const, ok: false };
     const capacity = (e: typeof adjacent[number]) => Math.min(...(['top', 'bottom'] as const).map(f =>
       code.shear(c, query(s, local(e.x)[f], local(e.x)[f === 'top' ? 'bottom' : 'top'], st.dia, f === 'bottom', e.nV ?? 0), st).design));
+    const sag = face === 'bottom';
+    const inward = env.map((e) => {
+      const cont = capQueries([query(s, local(e.x)[face], local(e.x)[sag ? 'top' : 'bottom'], st.dia, sag, sag ? e.nPos ?? 0 : e.nNeg ?? 0)])[0] ?? 0;
+      return { dist: towardEnd ? x - e.x : e.x - x, excess: (sag ? e.pos : e.neg) - cont };
+    }).filter((p) => p.dist >= -1e-9).sort((p, q) => p.dist - q.dist);
+    const short = inward.findIndex((p) => p.excess > 1e-6);
+    const before = inward[short - 1], at = inward[short];
+    const pastNeed = short < 0 ? Infinity : !before || !at ? 0 : before.dist + ((at.dist - before.dist) * -before.excess) / (at.excess - before.excess);
     const r = code.cutoff({
+      pastNeed: { length: pastNeed, development: dev(c, dia, face === 'top', s.h) },
       theoretical: towardEnd ? x - ext : x + ext, d: s.d, diameterMm: dia, stations: adjacent.map(e => ({ x, v: e.v })),
       placedAt: x, vn: Math.min(...adjacent.map(capacity)), b: s.b, fy: c.mat.fy,
       continuingDoubleArea: adjacent.every(e => {

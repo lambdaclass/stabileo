@@ -52,7 +52,7 @@ function cutDevelopment(set: Ec2Set, rows: ReturnType<typeof rowsOf>, lay: LineL
 }
 
 describe('#2670 EC2 bar cut-offs, 9.2.1.3(3): lbd past the point the shifted envelope no longer needs the bar', () => {
-  it.skip.each([['EN', 140, EC2_SET], ['EN', 300, EC2_SET], ['BS EN', 140, UK_SET], ['BS EN', 300, UK_SET]] as const)('known wrong result: #2670: %s, %s kN·m over the support: every cut bar runs lbd past where it is last needed', (_n, hog, set) => {
+  it.each([['EN', 140, EC2_SET], ['EN', 300, EC2_SET], ['BS EN', 140, UK_SET], ['BS EN', 300, UK_SET]] as const)('%s, %s kN·m over the support: every cut bar runs lbd past where it is last needed', (_n, hog, set) => {
     const rows = rowsOf(set, hog);
     const lay = makeBeamLine(set)(rows, ctx, undefined, f);
     for (const c of cutDevelopment(set, rows, lay)) expect(c.free, `${c.mark} at ${c.x}`).toBeGreaterThanOrEqual(c.lbd - 1e-6);
