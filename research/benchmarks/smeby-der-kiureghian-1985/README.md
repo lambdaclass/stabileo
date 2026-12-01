@@ -50,11 +50,11 @@ The page reruns the production modal solver for three abutment stiffnesses.
 
 ## Findings
 
-For M_z at the base of column 4 the critical angle is 71.2° for every γ, as Eq. (23) says. Eq. (24)
-moves with γ (65.8°, 60.5° and 49.0° for γ = 0.25, 0.5 and 0.87) and loses 0.4–1.6% of the critical
-response; for M_y it loses up to 5.7%. Dropping the modal correlation underestimates M_z by 21% at
-γ = 1: the bridge's close modes do not move in perpendicular planes, the paper's second condition
-for SRSS.
+For M_z at the base of column 4 the critical angle is 71.4° for every γ, as Eq. (23) says. Eq. (24)
+moves with γ (64.1°, 59.1° and 48.5° for γ = 0.25, 0.5 and 0.87) and loses 0.7–1.6% of the critical
+response; for M_y it loses up to 5.6%. Dropping the modal correlation underestimates M_z by 7% and
+M_y by 10% at γ = 1: the bridge's close modes do not move in perpendicular planes, the paper's second
+condition for SRSS.
 
 ## Not reproduced
 
