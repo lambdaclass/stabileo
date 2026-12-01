@@ -183,7 +183,7 @@ export function shellsAsMembers(s: Snap): ShellConversion {
         const n = es / eb;
         const As = bw * tt * n;
         const Is = (bw * tt ** 3 / 12) * n;
-        const off = sec.h ? Math.max(0, (sec.h - tt) / 2) : 0;
+        const off = sec.h ? Math.abs(sec.h - tt) / 2 : 0;
         const Ab = sec.a;
         const iy = (sec.iy ?? sec.iz) + Is + (Ab * As * off * off) / (Ab + As);
         const iz = sec.iz + (tt * bw ** 3 / 12) * n;

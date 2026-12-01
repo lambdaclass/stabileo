@@ -130,6 +130,19 @@ describe('shells read as members for Basic', () => {
     expect(r.reactions.reduce((acc, x) => acc + x.fz, 0)).toBeCloseTo(80 + 80 + 4 * 25 * 0.09 * 3 + beams, 6);
   });
 
+  it('a T section adds the slab at its centroid distance from the beam, also for a band beam shallower than the slab', () => {
+    const iyOfJoined = (sec: typeof beam) => {
+      const s = slabOnColumns(true);
+      s.sections = [[1, column], [2, sec]] as ModelSnapshot['sections'];
+      const c = shellsAsMembers(s);
+      const sid = c.snapshot.elements.find(([id]) => id === 40)![1].sectionId;
+      return c.snapshot.sections.find(([id]) => id === sid)![1].iy!;
+    };
+    expect(iyOfJoined(beam)).toBeCloseTo(0.0020833 + 1 * 0.2 ** 3 / 12 + ((0.1 * 0.2) / 0.3) * 0.15 ** 2, 10);
+    const band = { id: 2, name: 'Band 30x10', a: 0.03, iy: 2.5e-5, iz: 2.25e-4, j: 8e-5, b: 0.3, h: 0.1, shape: 'rect' };
+    expect(iyOfJoined(band)).toBeCloseTo(7.56884e-4, 9);
+  });
+
   it('a wall becomes a wide column with rigid arms to its supports, and its pressure reaches the ground', () => {
     const c = shellsAsMembers(wallOnFooting());
     expect(c.wallShells).toBe(4);
