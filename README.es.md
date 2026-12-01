@@ -230,8 +230,8 @@ cuando usás Stabileo IA.
 - **Uso anónimo** (qué herramientas se usan, nada de tus modelos y sin vincularlo a tu cuenta):
   está activado con una cuenta y, sin cuenta, solo se comparte si lo elegís; lo cambiás en
   Configuración o en tu perfil.
-- **Proyectos guardados:** se usan, anonimizados, para mejorar Stabileo. Viene activado, y lo
-  desactivás al registrarte o en tu perfil.
+- **Proyectos guardados:** se usan, anonimizados, para mejorar Stabileo solo si lo permitís. Viene
+  apagado, y lo activás al registrarte o en tu perfil.
 - **Cookies publicitarias** (el píxel de Meta y Google Tag Manager): se cargan solo si las aceptás.
 
 Cada punto, con cuánto tiempo se guarda y cómo ejercer tus derechos, está en la

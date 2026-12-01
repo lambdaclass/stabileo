@@ -25,7 +25,7 @@ const body: StandingPage['i18n']['en'] = {
         "Konto: der Name, die E-Mail-Adresse und die Kennung, die Google uns bei der Anmeldung mit Ihrem Google-Konto übermittelt, sowie, wenn Sie sie angeben, Unternehmen, Position, Land und Sprache. Passwörter speichern wir nicht.",
         "Sitzungen: die IP-Adresse und der Browser jeder Anmeldung, zum Schutz Ihres Kontos.",
         "Einwilligungen: was Sie wann akzeptiert haben, mit der IP-Adresse und dem Browser, die Sie dabei verwendet haben.",
-        "Cloud-Projekte: diejenigen, die Sie aus Ihrem Konto heraus speichern. Mit der Kontoerstellung ist aktiviert, dass wir sie anonymisiert zur Verbesserung von Stabileo verwenden; Sie können das jederzeit in Ihrem Profil abschalten.",
+        "Cloud-Projekte: diejenigen, die Sie aus Ihrem Konto heraus speichern. Dass wir sie anonymisiert zur Verbesserung von Stabileo verwenden, ist standardmäßig deaktiviert: Sie aktivieren es bei der Kontoerstellung oder jederzeit in Ihrem Profil und können es dort wieder abschalten.",
         "Feedback: was Sie uns aus Ihrem Profil schreiben und, wenn Sie es anhängen, das geöffnete Modell.",
         "Anonyme Nutzung: mit Konto ab der Kontoerstellung aktiviert, ohne Konto nur, wenn Sie sie teilen möchten. Sie können das jederzeit in den Einstellungen oder in Ihrem Profil ändern. Welche Werkzeuge Sie verwenden, ohne Daten aus Ihren Modellen und ohne Verknüpfung mit Ihrem Konto."
       ]

@@ -251,8 +251,8 @@ comment, and the part of it a request is about goes to the AI provider when you 
 - **Anonymous usage** (which tools are used, nothing from your models, not linked to your account)
   is on with an account and only shared without one if you choose to; you change it in Settings
   or in your profile.
-- **Saved projects** are used, anonymized, to improve Stabileo. It starts on, and you turn it off
-  when signing up or in your profile.
+- **Saved projects** are used, anonymized, to improve Stabileo only if you allow it. It starts off,
+  and you turn it on when signing up or in your profile.
 - **Advertising cookies** (the Meta pixel and Google Tag Manager) load only if you accept them.
 
 Every item, with how long it is kept and how to exercise your rights, is in the

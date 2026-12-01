@@ -33,7 +33,7 @@
   type Step = { kind: 'idle' } | { kind: 'waiting'; cancel: () => void } | { kind: 'terms'; token: string; email: string; placement: string };
   let step = $state<Step>({ kind: 'idle' });
   let accept = $state(false);
-  let allowResearch = $state(true);
+  let allowResearch = $state(false);
   let shareUsage = $state(false);
   let busy = $state(false);
   let error = $state<string | null>(null);
@@ -82,7 +82,7 @@
         toEditor();
       } else {
         accept = false;
-        allowResearch = true;
+        allowResearch = false;
         shareUsage = false;
         tracking.signUpClick(placement);
         step = { kind: 'terms', token: outcome.token, email: outcome.email, placement };

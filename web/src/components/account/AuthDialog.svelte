@@ -26,7 +26,7 @@
   } = $props();
 
   let acceptTerms = $state(false);
-  let allowResearch = $state(true);
+  let allowResearch = $state(false);
   let busy = $state(false);
   let error = $state<string | null>(null);
   let fields = $state<Record<string, string>>({});
@@ -38,7 +38,7 @@
     if (open) untrack(() => {
       step = { kind: 'start' };
       acceptTerms = false;
-      allowResearch = true;
+      allowResearch = false;
       error = null;
       fields = {};
     });
