@@ -146,7 +146,7 @@ describe('sections the assistant may use', () => {
       nodes: [[1, { id: 1, x: 0, y: 0 }], [2, { id: 2, x: 6, y: 0 }]],
       elements: [[1, { id: 1, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1 }]],
       materials: [[1, { id: 1, name: 'Steel A36', e: 200000, nu: 0.3 }]],
-      sections: [[1, { id: 1, name: 'IPE 300', a: 53.8e-4, iz: 8356e-8 }], [2, { id: 2, name: 'Mi viga 30x60', a: 0.18, iz: 0.0054, b: 0.3, h: 0.6, shape: 'rect' }]],
+      sections: [[1, { id: 1, name: 'IPE 300', a: 53.8e-4, iy: 8356e-8, iz: 604e-8 }], [2, { id: 2, name: 'Mi viga 30x60', a: 0.18, iz: 0.0054, b: 0.3, h: 0.6, shape: 'rect' }]],
       supports: [[1, { id: 1, nodeId: 1, type: 'pinned' }], [2, { id: 2, nodeId: 2, type: 'rollerX' }]],
       loads: [],
     };
@@ -165,7 +165,7 @@ describe('the key in an answer', () => {
     nodes: [[1, { id: 1, x: 0, y: 0 }], [2, { id: 2, x: 6, y: 0 }]],
     elements: [[1, { id: 1, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1 }]],
     materials: [[1, { id: 1, name: 'Steel A36', e: 200000, nu: 0.3 }]],
-    sections: [[1, { id: 1, name: 'IPE 300', a: 53.8e-4, iz: 8356e-8 }]],
+    sections: [[1, { id: 1, name: 'IPE 300', a: 53.8e-4, iy: 8356e-8, iz: 604e-8 }]],
     supports: [[1, { id: 1, nodeId: 1, type: 'pinned' }], [2, { id: 2, nodeId: 2, type: 'rollerX' }]],
     loads: [],
   };
@@ -184,7 +184,7 @@ describe('the key in an answer', () => {
       nodes: [[1, { id: 1, x: 0, y: 0 }], [2, { id: 2, x: 6, y: 0 }]],
       elements: [[1, { id: 1, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1 }]],
       materials: [[1, { id: 1, name: `Steel ${KEY}`, e: 200000, nu: 0.3 }]],
-      sections: [[1, { id: 1, name: 'IPE 300', a: 53.8e-4, iz: 8356e-8 }]],
+      sections: [[1, { id: 1, name: 'IPE 300', a: 53.8e-4, iy: 8356e-8, iz: 604e-8 }]],
       supports: [[1, { id: 1, nodeId: 1, type: 'pinned' }], [2, { id: 2, nodeId: 2, type: 'rollerX' }]],
       interpretation: 'x',
     } }]);
@@ -207,7 +207,7 @@ describe('the dimension of the model on the canvas', () => {
     nodes: [[1, { id: 1, x: 0, y: 0 }], [2, { id: 2, x: 6, y: 0 }]],
     elements: [[1, { id: 1, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1 }]],
     materials: [[1, { id: 1, name: 'Steel A36', e: 200000, nu: 0.3 }]],
-    sections: [[1, { id: 1, name: 'IPE 300', a: 53.8e-4, iz: 8356e-8 }]],
+    sections: [[1, { id: 1, name: 'IPE 300', a: 53.8e-4, iy: 8356e-8, iz: 604e-8 }]],
     supports: [[1, { id: 1, nodeId: 1, type: 'pinned' }], [2, { id: 2, nodeId: 2, type: 'rollerX' }]],
     loads: [],
   };
