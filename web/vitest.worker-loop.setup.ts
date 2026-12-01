@@ -1,7 +1,7 @@
 import { relative } from 'node:path';
 import { performance } from 'node:perf_hooks';
-import { clearInterval, setInterval } from 'node:timers';
-import { afterAll } from 'vitest';
+import { clearInterval, setImmediate, setInterval } from 'node:timers';
+import { afterAll, afterEach } from 'vitest';
 
 const sampleIntervalMs = 50;
 const warnAtMs = 30_000;
@@ -16,6 +16,8 @@ function sample() {
 }
 
 const sampler = setInterval(sample, sampleIntervalMs).unref();
+
+afterEach(() => new Promise<void>((resolve) => setImmediate(resolve)));
 
 afterAll((suite) => {
   sample();
