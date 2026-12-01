@@ -730,7 +730,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-042",
-          "Instabilità 2D: il fattore delle aste con compressione concentrata dove la pendenza trasversale del modo di instabilità è massima risultava alto (da +43 % a +68 % per un’asta)",
+          "Per la mensola 2D con un’asta il fattore era sovrastimato del 43 % con compressione massima in punta e sottostimato del 37 % con compressione massima al vincolo. La concentrazione della compressione dove la pendenza trasversale del modo di instabilità |w′| è massima può rendere non cautelativo l’uso dello sforzo medio.",
           "Alta",
           "Risolto nella 0.5.0"
         ],

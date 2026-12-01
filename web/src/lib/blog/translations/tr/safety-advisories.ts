@@ -379,7 +379,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-042",
-          "2B burkulma: basıncın burkulma modunun enine eğiminin en büyük olduğu bölgede yoğunlaştığı çubukların katsayısı yüksek çıkıyordu (tek çubukta +%43 ile +%68)",
+          "Tek çubuklu 2B konsolda en büyük basınç uçta iken katsayı 43 % fazla, mesnette iken 37 % eksikti. Basınç, burkulma modunun enine eğimi |w′| en büyük olan bölgede yoğunlaştığında ortalama kuvvet yaklaşımı güvensiz olabilir.",
           "Yüksek",
           "0.5.0'da düzeltildi"
         ],

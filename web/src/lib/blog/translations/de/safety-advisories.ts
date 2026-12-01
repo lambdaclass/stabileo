@@ -379,7 +379,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-042",
-          "2D-Knicken: Der Faktor von Stäben, deren Druck sich im Bereich der größten Querneigung der Knickform konzentriert, kam zu hoch heraus (+43 % bis +68 % bei einem Stab)",
+          "Beim 2D-Kragarm mit einem Stab lag der Faktor bei maximalem Druck an der Spitze um 43 % zu hoch, bei maximalem Druck am Auflager um 37 % zu niedrig. Eine Druckkonzentration im Bereich der größten Querneigung |w′| der Knickform kann die Näherung mit der mittleren Stabkraft unsicher machen.",
           "Hoch",
           "Behoben in 0.5.0"
         ],

@@ -256,6 +256,19 @@ it.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'zh', 'it', 'nl'] as const)(
 );
 
 it.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'zh', 'it', 'nl'] as const)(
+  'known wrong result: #2613 — %s safety advisories page describes SA-2026-042 as the 0.5.0 release notes do',
+  locale => {
+    const row = (slug: string) => findPost(slug)!.i18n[locale]!.blocks
+      .flatMap(block => block.k === 'table' ? block.rows : [])
+      .find(r => r[0] === 'SA-2026-042')!;
+    const release = row('stabileo-0-5-0')[2];
+    const advisory = row('safety-advisories')[1];
+    expect(advisory).toBe(release);
+    expect(advisory).toMatch(/43\D[\s\S]*37\D/);
+  },
+);
+
+it.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'zh', 'it', 'nl'] as const)(
   'known wrong result: #2613 — %s gives the conservative Cb for unknown brace positions throughout the release guidance',
   locale => {
     const source = readFileSync(new URL('../../../../../docs/releases/v0.6.1' + (locale === 'en' ? '' : '.' + locale) + '.md', import.meta.url), 'utf8');

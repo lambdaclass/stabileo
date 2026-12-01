@@ -730,7 +730,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-042",
-          "2D-knik: de factor van staven met druk geconcentreerd waar de dwarshelling van de knikvorm het grootst is kwam te hoog uit (+43 % tot +68 % voor één staaf)",
+          "Voor de 2D-console met één staaf was de knikfactor 43 % te hoog bij maximale druk aan de top en 37 % te laag bij maximale druk aan de inklemming. Als de druk zich concentreert waar de dwarshelling |w′| van de knikvorm het grootst is, kan de benadering met de gemiddelde normaalkracht onveilig zijn.",
           "Hoog",
           "Verholpen in 0.5.0"
         ],

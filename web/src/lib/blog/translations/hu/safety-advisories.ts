@@ -530,7 +530,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-042",
-          "2D kihajlás: azoknál a rudaknál, amelyekben a nyomóerő a kihajlási alak legnagyobb keresztirányú meredekségű szakaszán összpontosul, a tényező túl nagy lett (egy rúdnál +43 % és +68 % között)",
+          "Az egyrudas 2D-s konzol tényezője 43 %-kal nagyobb volt, ha a nyomás a csúcson volt a legnagyobb, és 37 %-kal kisebb, ha a támasznál. Ha a nyomóerő ott összpontosul, ahol a kihajlási alak keresztirányú meredeksége |w′| a legnagyobb, az átlagerővel számított tényező a biztonság kárára tévedhet.",
           "Magas",
           "Javítva: 0.5.0"
         ],
