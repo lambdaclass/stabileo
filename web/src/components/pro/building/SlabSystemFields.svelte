@@ -81,8 +81,8 @@
 
 <style>
   .ssf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: 6px; }
-  .ssf-grid label { display: flex; flex-direction: column; gap: 2px; font-size: 0.66rem; color: var(--st-text-2); min-width: 0; }
-  .ssf-grid input, .ssf-grid select { font-size: 0.72rem; min-width: 0; }
+  .ssf-grid :global(label) { display: flex; flex-direction: column; gap: 2px; font-size: 0.66rem; color: var(--st-text-2); min-width: 0; }
+  .ssf-grid :global(input), .ssf-grid :global(select) { font-size: 0.72rem; min-width: 0; }
   .ssf-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; font-size: 0.66rem; color: var(--st-text-2); }
   .ssf-seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: 4px; background: var(--st-surface-2); }
   .ssf-seg button { border: none; background: none; color: var(--st-text-2); font-size: 0.66rem; padding: 1px 8px; border-radius: 3px; cursor: pointer; }

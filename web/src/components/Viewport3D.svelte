@@ -50,6 +50,7 @@
   import { circulationShellKeys } from '../lib/model/building/circulation-on-plan';
   import { isInternalZone } from '../lib/model/use-zones';
   import { asBuiltShown, buildingDetailSpecs } from '../lib/viewport3d/building-detail';
+  import { byElement, modelColours } from '../lib/viewport3d/model-colours.svelte';
   import { buildBuildingDetail } from '../lib/three/slab-detail';
   import { buildingView } from '../lib/store/building-view.svelte';
   import { underlayView } from '../lib/store/underlay-view.svelte';
@@ -1557,6 +1558,12 @@
   });
 
   $effect(() => { if (__PUBLIC_FEATURES__.proRcSheets && sceneHost.solo) untrack(() => { handleMouseLeave(); uiStore.clearSelection(); }); });
+  // The colours by element: a change of scheme or colour, of how members are coloured, or of what an element is.
+  $effect(() => {
+    void modelColours.version; void uiStore.elementColorMode; void uiStore.analysisMode; void modelStore.model.groups;
+    untrack(() => { syncElements(); syncShells(); syncSelection(); });
+    invalidate();
+  });
 
   // Meshed plates as pieces or with their mesh: only the drawing changes.
   $effect(() => {
@@ -2026,8 +2033,9 @@
   $effect(() => {
     const list = uiStore.analysisMode === 'pro' ? modelStore.model.footings.values() : [];
     const nodes = modelStore.nodes;
+    const color = byElement() ? modelColours.hex('footing') : undefined;
     if (!scene) return;
-    footingsGroup = syncFootings(scene, footingsGroup, list, nodes);
+    footingsGroup = syncFootings(scene, footingsGroup, list, nodes, color);
     invalidate();
   });
 
@@ -2061,7 +2069,7 @@
   // The building drawn as built in the solid and sections views (PRO): ribbed and hollow-core slabs, steps.
   let detailGroup: THREE.Group | null = null;
   $effect(() => {
-    void modelStore.modelVersion; void modelStore.model.groups; void buildingView.stairs;
+    void modelStore.modelVersion; void modelStore.model.groups; void buildingView.stairs; void modelColours.version; void uiStore.elementColorMode;
     const on = asBuiltShown();
     if (!scene) return;
     if (detailGroup) { scene.remove(detailGroup); disposeObject(detailGroup); detailGroup = null; }

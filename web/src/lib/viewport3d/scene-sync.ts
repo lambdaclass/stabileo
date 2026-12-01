@@ -52,6 +52,8 @@ function materialTint(materialId: number | undefined): number | undefined {
 }
 import { physicalPlates, plateFaceShift } from '../store/physical-plates';
 import { asBuiltShellKeys, asBuiltShown } from './building-detail';
+import { byElement, memberElementColour, shellFaceColour } from './model-colours.svelte';
+import { physicalDataOf } from '../model/physical';
 import { piece } from '../store/curved-members';
 import { plateGeometry, plateLoops } from '../model/physical/plate';
 import { syncStairSteps } from './stair-steps-sync';
@@ -211,11 +213,12 @@ function* iterateIds(ni: NodesInstanced): IterableIterator<[number, number]> {
 
 /**
  * A member's colour when nothing is selected and no result owns it: its category's (section,
- * material or group, `uiStore.elementColorMode`), or the type colour, frame or truss.
+ * material or group, `uiStore.elementColorMode`), in PRO's solid views what it is (`model-colours`), or the type colour, frame or truss.
  */
-function memberBaseColour(elem: { id: number; type?: string; materialId: number; sectionId: number }, wireframe: boolean, groupOf: Map<number, number> | null): number {
+function memberBaseColour(elem: { id: number; type?: string; materialId: number; sectionId: number; nodeI: number; nodeJ: number }, wireframe: boolean, groupOf: Map<number, number> | null): number {
   const cat = colourCategory(elem, uiStore.elementColorMode, groupOf ? (id) => groupOf.get(id) : undefined);
   if (cat !== null) return categoryHex(cat);
+  if (!wireframe && byElement()) return memberElementColour(elem);
   const isTruss = elem.type === 'truss';
   return wireframe ? (isTruss ? COLORS.truss : COLORS.frameWire) : (isTruss ? COLORS.truss : COLORS.frame);
 }
@@ -589,7 +592,8 @@ function syncShellsNow(ctx: SceneSyncContext): void {
     const nodes = plate.nodes.map(nid => getNode(nid));
     if (nodes.some(n => !n)) continue;
     const [n0, n1, n2] = shiftForOffset(nodes as Array<{ x: number; y: number; z: number }>, plate.offset);
-    const signature = sig(project2D, [n0, n1, n2], [...plate.nodes], plate.thickness, plate.materialId) + netKey(key);
+    const faceColor = shellFaceColour(key, plate.materialId, plate.nodes, shellColorForMaterial(plate.materialId));
+    const signature = sig(project2D, [n0, n1, n2], [...plate.nodes], plate.thickness, plate.materialId) + netKey(key) + `|c${faceColor}`;
 
     const existing = ctx.shellGroups.get(key);
     if (existing && existing.userData.shellSig === signature) {
@@ -601,7 +605,7 @@ function syncShellsNow(ctx: SceneSyncContext): void {
       disposeObject(existing);
     }
     const group = createPlateMesh(n0, n1, n2, id, {
-      renderMode, thickness: plate.thickness, faceColor: shellColorForMaterial(plate.materialId),
+      renderMode, thickness: plate.thickness, faceColor,
       ...(physical?.slab.get(key) ? { physicalLayers: physical.slab.get(key)!.layers } : {}),
     });
     group.userData.shellSig = signature;
@@ -617,7 +621,8 @@ function syncShellsNow(ctx: SceneSyncContext): void {
     const nodes = quad.nodes.map(nid => getNode(nid));
     if (nodes.some(n => !n)) continue;
     const [n0, n1, n2, n3] = shiftForOffset(nodes as Array<{ x: number; y: number; z: number }>, quad.offset);
-    const signature = sig(project2D, [n0, n1, n2, n3], [...quad.nodes], quad.thickness, quad.materialId) + netKey(key);
+    const faceColor = shellFaceColour(key, quad.materialId, quad.nodes, shellColorForMaterial(quad.materialId));
+    const signature = sig(project2D, [n0, n1, n2, n3], [...quad.nodes], quad.thickness, quad.materialId) + netKey(key) + `|c${faceColor}`;
 
     const existing = ctx.shellGroups.get(key);
     if (existing && existing.userData.shellSig === signature) {
@@ -629,7 +634,7 @@ function syncShellsNow(ctx: SceneSyncContext): void {
       disposeObject(existing);
     }
     const group = createQuadMesh(n0, n1, n2, n3, id, {
-      renderMode, thickness: quad.thickness, faceColor: shellColorForMaterial(quad.materialId),
+      renderMode, thickness: quad.thickness, faceColor,
       ...(physical?.slab.get(key) ? { physicalLayers: physical.slab.get(key)!.layers } : {}),
     });
     group.userData.shellSig = signature;
@@ -655,12 +660,15 @@ function syncShellsNow(ctx: SceneSyncContext): void {
       const d = [p[0] - f.o[0], p[1] - f.o[1], p[2] - f.o[2]];
       return [d[0]! * f.u[0] + d[1]! * f.u[1] + d[2]! * f.u[2], d[0]! * f.v[0] + d[1]! * f.v[1] + d[2]! * f.v[2]];
     };
-    const signature = `${renderMode}|${pl.surface.materialId}|${pl.surface.thickness}|${dz}|` + [outer, ...holes].map((l) => l.map((n) => `${n.x}:${n.y}:${n.z}`).join(';')).join('|');
+    const d = physicalDataOf(pl.group);
+    const loops = plateLoops(pl.group);
+    const faceColor = shellFaceColour(key, pl.surface.materialId, loops.outer, shellColorForMaterial(pl.surface.materialId), d ? { kind: d.kind, ...(d.typology ? { typology: d.typology } : {}), group: pl.id } : undefined);
+    const signature = `${renderMode}|${pl.surface.materialId}|${pl.surface.thickness}|${dz}|${faceColor}|` + [outer, ...holes].map((l) => l.map((n) => `${n.x}:${n.y}:${n.z}`).join(';')).join('|');
     const existing = ctx.shellGroups.get(key);
     if (existing && existing.userData.shellSig === signature) { seen.add(key); continue; }
     if (existing) { ctx.shellsParent.remove(existing); disposeObject(existing); }
     const group = createPhysicalPlateMesh(outer, holes,
-      { outer: geo.outer.map(uv), holes: geo.holes.map((h) => h.map(uv)) }, pl.id, { renderMode, faceColor: shellColorForMaterial(pl.surface.materialId), thickness: pl.surface.thickness });
+      { outer: geo.outer.map(uv), holes: geo.holes.map((h) => h.map(uv)) }, pl.id, { renderMode, faceColor, thickness: pl.surface.thickness });
     group.userData.shellSig = signature;
     ctx.shellsParent.add(group);
     ctx.shellGroups.set(key, group);

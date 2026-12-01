@@ -30,6 +30,7 @@ export interface SlabDetailSpec {
   angle?: number;
   /** A composite slab's deck: its rib height, pitch and the rib's width at the bottom and top, m. */
   deck?: { height: number; pitch: number; bottom: number; top: number };
+  color?: number;
 }
 
 /** A stair or ramp as built: its flights, its landings with their top at their level, its waist. */
@@ -40,6 +41,7 @@ export interface StairDetailSpec {
   waist: number;
   /** Put on its supports as loads, so not in the analysis model: drawn see-through. */
   asLoads?: boolean;
+  color?: number;
 }
 
 /** Whether a slab of this typology is drawn as built rather than as its plate. */
@@ -309,16 +311,18 @@ function stairDetail(st: StairDetailSpec, s: Soup) {
 
 export function buildBuildingDetail(slabs: readonly SlabDetailSpec[], stairs: readonly StairDetailSpec[]): THREE.Group | null {
   if (!slabs.length && !stairs.length) return null;
-  const concrete = new Soup(), loadsOnly = new Soup(), lines: number[] = [];
-  for (const s of slabs) slabDetail(s, concrete, lines);
-  for (const st of stairs) stairDetail(st, st.asLoads ? loadsOnly : concrete);
+  const solid = new Map<number, Soup>(), loadsOnly = new Map<number, Soup>(), lines: number[] = [];
+  const soup = (m: Map<number, Soup>, c: number | undefined) => { const k = c ?? CONCRETE(); return m.get(k) ?? m.set(k, new Soup()).get(k)!; };
+  for (const s of slabs) slabDetail(s, soup(solid, s.color), lines);
+  for (const st of stairs) stairDetail(st, soup(st.asLoads ? loadsOnly : solid, st.color));
   const group = new THREE.Group();
   group.name = 'buildingDetail';
   group.userData.noPick = true;
-  const c = concrete.mesh(CONCRETE());
-  if (c) group.add(c);
-  const g = loadsOnly.mesh(CONCRETE());
-  if (g) { const mat = g.material as THREE.MeshStandardMaterial; mat.transparent = true; mat.opacity = 0.3; mat.depthWrite = false; group.add(g); }
+  for (const [color, s] of solid) { const c = s.mesh(color); if (c) group.add(c); }
+  for (const [color, s] of loadsOnly) {
+    const g = s.mesh(color);
+    if (g) { const mat = g.material as THREE.MeshStandardMaterial; mat.transparent = true; mat.opacity = 0.3; mat.depthWrite = false; group.add(g); }
+  }
   if (lines.length) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(lines), 3));
