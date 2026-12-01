@@ -1,7 +1,9 @@
 {
   "id": "wind-cases-negative-internal-pressure",
   "date": "2026-12-01",
-  "prs": [],
+  "prs": [
+    2687
+  ],
   "area": "loads",
   "when": {
     "all": [
