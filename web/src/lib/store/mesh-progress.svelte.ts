@@ -14,6 +14,12 @@ export function heldWhileMeshing(count: () => number): () => number | null {
   return () => (__PUBLIC_FEATURES__.proPlatesUnified && meshRunning() ? last : (last = count()));
 }
 
+/** `read` as last read outside a plate-mesh run, read once if a run starts before it ever was. */
+export function keptWhileMeshing<T>(read: () => T): () => T {
+  let last: { value: T } | null = null;
+  return () => (__PUBLIC_FEATURES__.proPlatesUnified && meshRunning() && last ? last : (last = { value: read() })).value;
+}
+
 export function setMeshProgress(phase: 'planning' | 'meshing', done: number, total: number, why: MeshProgressFor = 'analysis'): void {
   meshProgress.now = { phase, done, total, for: why };
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { endMeshProgress, heldWhileMeshing, setMeshProgress } from '../mesh-progress.svelte';
+import { endMeshProgress, heldWhileMeshing, keptWhileMeshing, setMeshProgress } from '../mesh-progress.svelte';
 
 afterEach(() => endMeshProgress());
 
@@ -24,5 +24,18 @@ describe('a count held while a plate mesh goes in', () => {
     expect(count()).toBe(2);
     endMeshProgress();
     expect(count()).toBe(0);
+  });
+
+  it('keeps a value read before the run, reads it once if the run came first, and reads again after', () => {
+    let reads = 0, value = 'before';
+    const rows = keptWhileMeshing(() => { reads++; return value; });
+    setMeshProgress('meshing', 0, 4, 'plates');
+    expect(rows()).toBe('before');
+    value = 'during';
+    expect(rows()).toBe('before');
+    expect(reads).toBe(1);
+    endMeshProgress();
+    expect(rows()).toBe('during');
+    expect(reads).toBe(2);
   });
 });

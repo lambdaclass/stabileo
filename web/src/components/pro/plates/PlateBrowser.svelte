@@ -2,6 +2,7 @@
   import { modelStore, resultsStore, uiStore } from '../../../lib/store';
   import { t, tp } from '../../../lib/i18n';
   import { physicalPlates, plateStatus, platesNeedingMesh } from '../../../lib/store/physical-plates';
+  import { keptWhileMeshing } from '../../../lib/store/mesh-progress.svelte';
   import { plateArea, plateGeometry } from '../../../lib/model/physical/plate';
   import { fmtQ, unitQ } from '../../../lib/store/display-units.svelte';
   import { byLevel, plateLevelKey, plateMeshState, thicknessText } from './plate-state';
@@ -19,7 +20,7 @@
     return `${z >= 0 ? '+' : ''}${fmtQ(z, 'length')} ${unitQ('length')}`;
   };
 
-  const rows = $derived.by(() => {
+  const rows = $derived.by(keptWhileMeshing(() => {
     void modelStore.modelVersion; void modelStore.model.groups;
     return physicalPlates().map((p) => {
       const geo = plateGeometry(modelStore, p.group);
@@ -30,7 +31,7 @@
         area: geo ? plateArea(geo) : null, thickness: p.surface.thickness, state: plateMeshState(p, status),
       };
     }).sort((a, b) => a.z - b.z || Number(a.wall) - Number(b.wall) || a.name.localeCompare(b.name, undefined, { numeric: true }));
-  });
+  }));
   const levelIds = $derived([...new Set(rows.map((r) => r.level))]);
   $effect(() => {
     if (level !== 'all' && !levelIds.includes(level)) level = 'all';
