@@ -43,7 +43,7 @@ export function stationIndex(points: readonly Vec3[]): StationIndex {
   function within(lo: Vec3, hi: Vec3, keep: (p: Vec3) => boolean): Vec3[] {
     if (axes.some(axis => hi[axis] < bounds[axis]![0] || lo[axis] > bounds[axis]![1])) return [];
     const from = axes.map(axis => cellOf(lo[axis], axis)), to = axes.map(axis => cellOf(hi[axis], axis));
-    const visits = axes.reduce((n, axis) => n * (to[axis]! - from[axis]! + 1), 1);
+    const visits = axes.reduce<number>((n, axis) => n * (to[axis]! - from[axis]! + 1), 1);
     const inBox = (p: Vec3) => axes.every(axis => p[axis] >= lo[axis] && p[axis] <= hi[axis]) && keep(p);
     if (visits >= buckets.size) return points.filter(inBox);
     const hits: Vec3[] = [];
