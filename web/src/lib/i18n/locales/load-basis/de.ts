@@ -2,6 +2,7 @@ import type { Translations } from '../../types';
 
 const messages: Translations = {
   "pro.examples.loadGenerationRefused": "Die Lasten für {example} konnten nicht erzeugt werden. {reasons}",
+  "pro.examples.loadSuperseded": "Das Laden von {example} wurde abgebrochen: Das Modell hat sich geändert, während seine Lasten erzeugt wurden, und bleibt so, wie Sie es verlassen haben, ohne die Lasten des Beispiels.",
   "loadPlan.warning.replacedDefinitions": "Der Plan ersetzt {n} von ihm erzeugte Flächenlastdefinitionen.",
   "loadPlan.warning.independentLoadsKept": "In den betroffenen Lastfällen bleiben {n} von anderen Werkzeugen erzeugte Lasten erhalten.",
   "plates.meshFieldsKept": "Das Netz von {names} wurde beibehalten. Beim Entfernen oder Ersetzen ginge eine Last verloren oder Material, Dicke, Versatz oder Krümmung einer Zelle würden geändert.",

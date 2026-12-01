@@ -44,12 +44,21 @@ export async function loadCodeExample(id: CodeExampleId, codeFile = offeredCodeF
 }
 
 export async function loadCodeFile(id: string, codeFile: () => Promise<{ default: string }>): Promise<void> {
+  (await stageCodeFile(id, codeFile))();
+}
+
+export async function stageCodeFile(id: string, codeFile: () => Promise<{ default: string }>): Promise<() => void> {
   const parsed = codeToModel((await codeFile()).default);
-  if (!parsed.snapshot) {
+  const code = parsed.snapshot;
+  if (!code) {
     throw new Error(`${id}: ${parsed.errors.map((e) => `line ${e.line}: ${e.message}`).join('; ')}`);
   }
+  return () => installCode(code);
+}
+
+function installCode(code: NonNullable<ReturnType<typeof codeToModel>['snapshot']>): void {
   modelStore.clear();
-  const { snapshot } = mergeCode(modelStore.snapshot(), parsed.snapshot);
+  const { snapshot } = mergeCode(modelStore.snapshot(), code);
   modelStore.batch(() => modelStore.restore(snapshot));
   modelStore.refreshCanonicalSections();
   uiStore.useNative3DPresentation();

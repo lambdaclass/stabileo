@@ -2,6 +2,7 @@ import type { Translations } from '../../types';
 
 const messages: Translations = {
   "pro.examples.loadGenerationRefused": "{example} için yükler oluşturulamadı. {reasons}",
+  "pro.examples.loadSuperseded": "{example} yüklemesi durduruldu: yükleri üretilirken model değişti ve örneğin yükleri olmadan bıraktığınız gibi kalıyor.",
   "loadPlan.warning.replacedDefinitions": "Plan, ürettiği {n} döşeme yükü tanımını değiştirecek.",
   "loadPlan.warning.independentLoadsKept": "Plan, ilgili yük durumlarında başka araçların oluşturduğu {n} yükü korur.",
   "plates.meshFieldsKept": "{names} ağı korundu. Ağın kaldırılması veya değiştirilmesi bir yükü kaldırır ya da bir hücrenin malzemesini, kalınlığını, dışmerkezliğini veya eğriliğini değiştirir.",

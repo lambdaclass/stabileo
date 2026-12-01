@@ -2,6 +2,7 @@ import type { Translations } from '../../types';
 
 const messages: Translations = {
   "pro.examples.loadGenerationRefused": "Não foi possível gerar as cargas de {example}. {reasons}",
+  "pro.examples.loadSuperseded": "O carregamento de {example} foi interrompido: o modelo mudou enquanto suas cargas eram geradas, e fica como você o deixou, sem as cargas do exemplo.",
   "loadPlan.warning.replacedDefinitions": "O plano substituirá {n} definições de cargas de piso que gerou.",
   "loadPlan.warning.independentLoadsKept": "O plano mantém {n} cargas criadas por outras ferramentas nos casos afetados.",
   "plates.meshFieldsKept": "A malha de {names} foi mantida. Removê-la ou substituí-la eliminaria uma carga ou alteraria o material, a espessura, a excentricidade ou a curvatura de uma célula.",

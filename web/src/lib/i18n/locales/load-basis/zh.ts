@@ -2,6 +2,7 @@ import type { Translations } from '../../types';
 
 const messages: Translations = {
   "pro.examples.loadGenerationRefused": "无法为“{example}”生成荷载。{reasons}",
+  "pro.examples.loadSuperseded": "已停止加载 {example}：生成其荷载期间模型发生了变化，模型保持您离开时的状态，不含该示例的荷载。",
   "loadPlan.warning.replacedDefinitions": "方案将替换自身生成的 {n} 项楼面荷载定义。",
   "loadPlan.warning.independentLoadsKept": "方案会保留其他工具在相关工况中生成的 {n} 项荷载。",
   "plates.meshFieldsKept": "已保留 {names} 的网格。移除或替换网格会丢失荷载，或改变单元的材料、厚度、偏移量或曲率。",

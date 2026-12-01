@@ -57,3 +57,51 @@ describe('an example whose loads are refused', () => {
     expect(modelStore.loads.length + [...modelStore.model.groups.values()].filter((g) => g.kind === 'floorLoad').length).toBeGreaterThan(0);
   }, 300_000);
 });
+
+describe('an example load and the work around it', () => {
+  it('settles pending work in full before the snapshot a refused load restores', async () => {
+    await frame.load();
+    const settled = modelStore.nodes.size + 1;
+    let applied = false;
+    const drop = modelStore.untilSettled((why) => {
+      if (why !== 'read' || applied) return;
+      applied = true;
+      drop();
+      modelStore.addNode(90, 90, 0);
+    });
+    refuse.on = true;
+    await expect(house.load()).rejects.toMatchObject({ key: 'pro.examples.loadGenerationRefused' });
+    drop();
+    expect(applied).toBe(true);
+    expect(modelStore.nodes.size).toBe(settled);
+    expect(modelStore.elements.size).toBe(frame.stats.members);
+  }, 300_000);
+
+  it('refuses without restoring when the model is edited while the loads are coming', async () => {
+    await frame.load();
+    refuse.on = true;
+    const step = exampleProgress.step.bind(exampleProgress);
+    vi.spyOn(exampleProgress, 'step').mockImplementation((s) => { step(s); if (s === 'loads') modelStore.addNode(77, 77, 0); });
+    await expect(house.load()).rejects.toMatchObject({ key: 'pro.examples.loadSuperseded' });
+    expect([...modelStore.nodes.values()].some((n) => n.x === 77 && n.y === 77)).toBe(true);
+    expect(modelStore.elements.size).toBe(house.stats.members);
+    expect(exampleProgress.now).toBeNull();
+  }, 300_000);
+
+  it('does not generate loads over another project opened while the loads are coming', async () => {
+    await frame.load();
+    const step = exampleProgress.step.bind(exampleProgress);
+    vi.spyOn(exampleProgress, 'step').mockImplementation((s) => { step(s); if (s === 'loads') { modelStore.clear(); modelStore.addNode(5, 5, 0); } });
+    await expect(house.load()).rejects.toMatchObject({ key: 'pro.examples.loadSuperseded' });
+    expect(modelStore.nodes.size).toBe(1);
+    expect(modelStore.elements.size).toBe(0);
+    expect(modelStore.loads.length).toBe(0);
+  }, 300_000);
+
+  it('still loads in full when nothing happens while the loads are coming', async () => {
+    await frame.load();
+    await house.load();
+    expect(modelStore.elements.size).toBe(house.stats.members);
+    expect(modelStore.model.loadCases.some((c) => c.type === 'W')).toBe(true);
+  }, 300_000);
+});

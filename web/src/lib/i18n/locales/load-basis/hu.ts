@@ -2,6 +2,7 @@ import type { Translations } from '../../types';
 
 const messages: Translations = {
   "pro.examples.loadGenerationRefused": "Nem sikerült létrehozni a terheket ehhez a példához: {example}. {reasons}",
+  "pro.examples.loadSuperseded": "{example} betöltése leállt: a modell megváltozott, miközben a terhei készültek, és úgy marad, ahogy hagyta, a példa terhei nélkül.",
   "loadPlan.warning.replacedDefinitions": "A terv az általa létrehozott födémteher-definíciók közül ennyit cserél le: {n}.",
   "loadPlan.warning.independentLoadsKept": "Az érintett teheresetekben megmaradó, más eszközök által létrehozott terhek száma: {n}.",
   "plates.meshFieldsKept": "A(z) {names} hálója megmaradt. Törlése vagy cseréje egy teher elvesztésével, illetve egy cella anyagának, vastagságának, külpontosságának vagy görbületének megváltozásával járna.",

@@ -40,7 +40,10 @@ import { withOrigin } from '../codes/families';
 import { CIRSOC101_BASIS } from '../codes/families/cirsoc';
 import { expandCombinations, modelCombinationCases, presentSymbols } from '../engine/loads/combination-cases';
 import { addGeneratedCombinations } from '../store/generated-combinations';
-import { loadCodeFile, GENERATED_BUILDING_FILES, PUBLISHED_CODE_FILES } from '../templates/examples';
+import { stageCodeFile, GENERATED_BUILDING_FILES, PUBLISHED_CODE_FILES } from '../templates/examples';
+import { getFixture } from '../templates/fixture-index';
+import { EngineMessageError, msg } from '../codes/message';
+import { tick } from 'svelte';
 import { PRO_EXAMPLE_FIXES, declareSteelGrades } from './pro-example-fixes';
 import { localiseExampleNames } from './example-names';
 import { sheetPlacement } from '../store/sheet-placement';
@@ -159,20 +162,30 @@ async function loadExampleModel(ex: ProExample, beforeLoads?: () => Promise<void
   // The regulation's combinations come from the engine: an example opened while it is still
   // loading waits for it rather than fail.
   try { await initSolver(); } catch { throw new EngineUnavailableError("the example's combinations"); }
+  const install = await stageExample(ex);
+  modelStore.settlePending('read');
   const previous = modelStore.snapshot();
-  try {
-    await installExample(ex, beforeLoads);
-  } catch (err) {
-    modelStore.batch(() => modelStore.restore(previous));
-    throw err;
+  const rollback = (err: unknown): never => { modelStore.batch(() => modelStore.restore(previous)); throw err; };
+  try { await install(); } catch (err) { rollback(err); }
+  const generate = ex.loads === 'generator' ? generateExampleLoads : undefined;
+  if (generate) {
+    await tick();
+    const installed = modelStamp();
+    await beforeLoads?.();
+    if (modelStamp() !== installed) throw new EngineMessageError(msg('pro.examples.loadSuperseded', { example: msg(ex.nameKey) }));
   }
+  try { finishExample(ex, generate); } catch (err) { rollback(err); }
 }
 
-async function installExample(ex: ProExample, beforeLoads?: () => Promise<void>): Promise<void> {
-  if (ex.source === 'code') await loadCodeFile(ex.id, ex.codeFile ?? PUBLISHED_CODE_FILES[ex.id as keyof typeof PUBLISHED_CODE_FILES]);
-  else await modelStore.loadExample(ex.id);
-  const generate = ex.loads === 'generator' ? generateExampleLoads : undefined;
-  if (generate) await beforeLoads?.();
+const modelStamp = () => `${modelStore.loadEpoch}:${modelStore.modelVersion}`;
+
+async function stageExample(ex: ProExample): Promise<() => void | Promise<void>> {
+  if (ex.source === 'code') return stageCodeFile(ex.id, ex.codeFile ?? PUBLISHED_CODE_FILES[ex.id as keyof typeof PUBLISHED_CODE_FILES]);
+  const fetched = await getFixture(ex.id)?.();
+  return () => modelStore.loadExample(ex.id, undefined, { fetched });
+}
+
+function finishExample(ex: ProExample, generate: typeof generateExampleLoads | undefined): void {
   modelStore.batch(() => {
     PRO_EXAMPLE_FIXES[ex.id]?.();
     if (sheetPlacement && designData().placement) sheetPlacement.applyPlacement();

@@ -4832,6 +4832,7 @@ function createModelStore() {
     async loadExample(name: string, fixture?: () => Promise<unknown>, options: {
       keepCombinations?: boolean;
       defaults?: { material: Material; section: Section };
+      fetched?: unknown;
     } = {}): Promise<void> {
       const loader = fixture ?? getFixture(name);
       if (!loader) return;
@@ -4840,7 +4841,7 @@ function createModelStore() {
       // first, the PRO panel's self-weight effect ran during this await, found an empty model
       // without a rule and stated `selfWeight: []` for it, and the check below then took that
       // [] for the example's own rule: the example solved without its self-weight.
-      const json = await loader() as JSONModel;
+      const json = (options.fetched ?? await loader()) as JSONModel;
       validateFixtureReferences(json);
       const seed = options.defaults ? { ...options.defaults.material, id: defaultMaterial.id } : defaultMaterial;
       const first = json.materials.find(m => m.id === seed.id && m.name === seed.name && m.e === seed.e);
@@ -4848,7 +4849,8 @@ function createModelStore() {
       const steelFields = bundledSteel ? { userDefined: defaultMaterial.userDefined, fy: defaultMaterial.fy, fu: defaultMaterial.fu } : {};
       const authored = first && typeof first.nu === 'number' && typeof first.rho === 'number'
         ? { ...steelFields, ...first, name: seed.name, e: seed.e, nu: first.nu, rho: first.rho } : undefined;
-      const opts = { ...options, firstMaterialInstalled: !!authored };
+      const { fetched: _fetched, ...given } = options;
+      const opts = { ...given, firstMaterialInstalled: !!authored };
       this.batch(() => {
         this.clear();
         if (opts.defaults) {
