@@ -23,4 +23,14 @@ describe('the reinforcement sheets testing notice', () => {
     }
     expect(en[KEY]).toBe('New module in testing: check results independently');
   });
+
+  it('has its ribbon badge in all eight offered languages', () => {
+    for (const locale of OFFERED_LOCALES) {
+      const text = DICTS[locale]['rcSheets.testingBadge'];
+      expect(text, locale).toBeTypeOf('string');
+      expect(text!.trim().length, locale).toBeGreaterThan(1);
+      if (locale !== 'en') expect(text, locale).not.toBe(en['rcSheets.testingBadge']);
+    }
+    expect(en['rcSheets.testingBadge']).toBe('Testing');
+  });
 });

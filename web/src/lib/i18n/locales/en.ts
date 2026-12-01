@@ -15801,6 +15801,7 @@ const en: Record<string, string> = {
   "rcSheets.title": "Reinforcement sheets",
   "rcSheets.desc": "Computes the main reinforcement of beams, columns and slabs with {code}, one row per member, from the forces of the design combinations. Stabileo proposes the bars; you adopt or change them, and each row shows its calculation step by step.",
   "rcSheets.testingNotice": "New module in testing: check results independently",
+  "rcSheets.testingBadge": "Testing",
   "rcSheets.open": "Open the sheets",
   "rcSheets.export": "Export to Excel",
   "rcSheets.close": "Close",

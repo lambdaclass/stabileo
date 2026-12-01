@@ -80,6 +80,7 @@ export type ProCmd = {
    * `title` reaches neither a keyboard nor a screen reader.
    */
   descKey?: string;
+  testing?: boolean;
   /**
    * The steps still missing, as i18n keys, when the command is gated.
    *
@@ -349,7 +350,7 @@ function allProStages(ctx: ProStageContext): ProStage[] {
           cmds: [
             { id: 'report', labelKey: 'pro.reportBtn', icon: 'project', action: onReport, enabled: () => canReport },
             ...(__PUBLIC_FEATURES__.proRcSheets ? [{
-              id: 'rcSheets', labelKey: 'rcSheets.cmd', descKey: 'rcSheets.cmdDesc', icon: 'data', tab: 'rcSheets',
+              id: 'rcSheets', labelKey: 'rcSheets.cmd', descKey: 'rcSheets.cmdDesc', icon: 'data', tab: 'rcSheets', testing: true,
             } satisfies ProCmd] : []),
           ],
         },

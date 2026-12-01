@@ -15639,6 +15639,7 @@ const fr: Translations = {
   "rcSheets.title": "Feuilles de ferraillage",
   "rcSheets.desc": "Calcule les armatures principales des poutres, poteaux et dalles selon {code}, une ligne par élément, avec les efforts des combinaisons de calcul. Stabileo propose les barres ; vous les adoptez ou les modifiez, et chaque ligne montre son calcul pas à pas.",
   "rcSheets.testingNotice": "Nouveau module en test : vérifiez les résultats de façon indépendante",
+  "rcSheets.testingBadge": "En test",
   "rcSheets.open": "Ouvrir les feuilles",
   "rcSheets.export": "Exporter vers Excel",
   "rcSheets.close": "Fermer",
