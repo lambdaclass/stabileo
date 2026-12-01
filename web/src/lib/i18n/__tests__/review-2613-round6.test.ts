@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
+import { gameStrings } from '../../../components/diagram-game/strings';
 import { HEIGHT, TIE_MM, tieLevels } from '../../../components/examples/rc-column';
 
 const repo = (file: string) => readFileSync(new URL('../../../../../' + file, import.meta.url), 'utf8');
@@ -49,4 +50,8 @@ it('the column results-change note states the tie rule the elevation draws', () 
   expect(ties[0]).toBeCloseTo(endCover, 12);
   expect(HEIGHT - ties.at(-1)!).toBeCloseTo(endCover, 12);
   expect(tieLevels(0.06, endCover)[0]).toBeCloseTo(0.03, 12);
+});
+
+it('the Dutch misplaced-inflection hint says the option puts the inflection point in the wrong place', () => {
+  expect(gameStrings.nl['tag.inflectionMisplaced']).toMatch(/^Het buigpunt ligt op de verkeerde plaats: het hoort waar de kromming van het diagram van teken wisselt\./);
 });
