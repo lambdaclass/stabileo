@@ -38,6 +38,7 @@
    * branch has already fixed twice.
    */
   import { onDestroy } from 'svelte';
+  import { meshRunning } from '../../lib/store/mesh-progress.svelte';
   import { runEngineActionAsync } from '../../lib/store/engine-action';
   import { t } from '../../lib/i18n';
   import { leaveSelfWeightRule, selfWeightRuleEffect } from '../../lib/store/self-weight-migration';
@@ -128,11 +129,11 @@
     return checkCurrentModel().filter(d => d.severity === 'error');
   }
 
-  /** Reactive count of blocking model errors (for UI state). */
+  let lastErrorCount = 0;
   const modelErrorCount = $derived.by(() => {
-    // Touch reactive deps
+    if (__PUBLIC_FEATURES__.proPlatesUnified && meshRunning()) return lastErrorCount;
     void(modelStore.nodes.size + modelStore.elements.size + modelStore.supports.size + modelStore.loads.length);
-    return getModelErrors().length;
+    return lastErrorCount = getModelErrors().length;
   });
 
   async function handleSolve() {

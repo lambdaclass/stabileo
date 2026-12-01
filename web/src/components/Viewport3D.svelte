@@ -14,6 +14,7 @@
   import { contourOptions } from '../lib/store/contour-options.svelte';
   import { nextMember } from '../lib/store/next-member.svelte';
   import { onMount, onDestroy, untrack } from 'svelte';
+  import { meshRunning } from '../lib/store/mesh-progress.svelte';
   import { t, tp } from '../lib/i18n';
   import * as THREE from 'three';
   import '../styles/viewer-chrome.css';
@@ -1510,6 +1511,7 @@
   });
 
   // ─── Reactive effects ────────────────────────────────────────
+  const sceneHeld = () => __PUBLIC_FEATURES__.proPlatesUnified && meshRunning();
   // Hiding or isolating in the view (store/view-state): the scene and every overlay on it
   // are rebuilt from the visible part of the model. Nothing in the model changes.
   $effect(() => {
@@ -1543,7 +1545,7 @@
   });
 
   $effect(() => {
-    // Trigger on model changes
+    if (sceneHeld()) return;
     modelStore.nodes;
     syncNodes();
     syncElements(); // elements depend on nodes for position
@@ -1554,6 +1556,7 @@
   });
 
   $effect(() => {
+    if (sceneHeld()) return;
     modelStore.elements;
     syncElements();
     syncLoads(); // loads reference elements
@@ -1561,6 +1564,7 @@
   });
 
   $effect(() => {
+    if (sceneHeld()) return;
     modelStore.plates;
     modelStore.quads;
     uiStore.renderMode3D; // flat ↔ extruded slab rebuild
@@ -1590,6 +1594,7 @@
   });
 
   $effect(() => {
+    if (sceneHeld()) return;
     modelStore.supports;
     uiStore.showSupports;
     void viewVisibility.version;
@@ -1616,6 +1621,7 @@
   });
 
   $effect(() => {
+    if (sceneHeld()) return;
     modelStore.loads;
     uiStore.unitSystem;
     uiStore.showLoads3D;
@@ -1913,6 +1919,7 @@
   // 'selected' mode (nested reads are tracked), so 'always' mode does not
   // dispose + rebuild every triad on each selection click.
   $effect(() => {
+    if (sceneHeld()) return;
     uiStore.localAxesMode3D;
     uiStore.shellAxesMode3D;
     uiStore.analysisMode;
@@ -1927,6 +1934,7 @@
 
   // Member-offset preview: ghost centerline + offset line + rigid arms.
   $effect(() => {
+    if (sceneHeld()) return;
     modelStore.elements;
     modelStore.nodes;
     modelStore.modelVersion;
@@ -1937,6 +1945,7 @@
 
   // Shell-offset preview: rigid arms + ghost outline of the offset surface.
   $effect(() => {
+    if (sceneHeld()) return;
     modelStore.plates;
     modelStore.quads;
     modelStore.nodes;
@@ -1947,6 +1956,7 @@
   });
 
   $effect(() => {
+    if (sceneHeld()) return;
     modelStore.nodes;
     modelStore.elements;
     uiStore.showNodeLabels3D;
@@ -1967,6 +1977,7 @@
   // Constraints, member ends and notes, beside the members.
   let viewOverlaysGroup: THREE.Group | null = null;
   $effect(() => {
+    if (sceneHeld()) return;
     void modelStore.nodes; void modelStore.elements; void modelStore.model.constraints; void modelStore.notes;
     void viewState.showConstraints; void viewState.showMemberEnds; void viewState.labelsOnSelection; void viewVisibility.version;
     if (viewState.showMemberEnds && viewState.labelsOnSelection) void uiStore.selectedElements;

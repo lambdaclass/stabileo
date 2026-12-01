@@ -1402,14 +1402,14 @@ function meshingRun(plans: readonly PlateMeshPlan[], forAnalysis = false, planne
     }
   };
   const closes = sliceBoundaries(ok);
-  const applySlice = (from: number, sliceMs: number) => {
+  const applySlice = (from: number, sliceMs: number, stop?: (done: number) => boolean) => {
     const end = performance.now() + sliceMs;
     const byShell = shellAreaLoads();
     let done = from;
     do {
       const p = ok[done++]!;
       meshOne(p, byShell);
-    } while (done < ok.length && performance.now() < end);
+    } while (done < ok.length && !stop?.(done) && performance.now() < end);
     finish(done === ok.length);
     syncLoadDefs();
     return done;
@@ -1477,9 +1477,9 @@ type RunProgress = { done: number; before: unknown[]; restored?: boolean; cancel
 
 const changedSince = (at: RunProgress) => at.cancelled || at.restored || meshRevision().some((value, index) => value !== at.before[index]);
 
-function applyNext(run: ReturnType<typeof meshingRun>, at: RunProgress, sliceMs: number) {
+function applyNext(run: ReturnType<typeof meshingRun>, at: RunProgress, sliceMs: number, stop?: (done: number) => boolean) {
   at.applying = true;
-  try { at.done = run.applySlice(at.done, sliceMs); } finally { at.applying = false; }
+  try { at.done = run.applySlice(at.done, sliceMs, stop); } finally { at.applying = false; }
 }
 
 async function applyMeshingRunAsync({ run, revision }: AsyncMeshingRun, onProgress: ((done: number, total: number) => void) | undefined, sliceMs: number, amend: boolean): Promise<PlateMeshReport> {
@@ -1491,7 +1491,7 @@ async function applyMeshingRunAsync({ run, revision }: AsyncMeshingRun, onProgre
     if (why === 'restore') at.restored = true;
     const complete = why === 'read';
     if (complete ? at.done === run.ok.length : run.settled(at.done)) return;
-    modelStore.amendLastStep(() => { while (complete ? at.done < run.ok.length : !run.settled(at.done)) applyNext(run, at, 0); });
+    modelStore.amendLastStep(() => applyNext(run, at, Infinity, complete ? undefined : run.settled));
     at.before = meshRevision();
   });
   try {

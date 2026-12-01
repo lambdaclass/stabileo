@@ -5,6 +5,9 @@
 export type MeshProgressFor = 'analysis' | 'plates';
 export const meshProgress = $state<{ now: { phase: 'planning' | 'meshing'; done: number; total: number; for: MeshProgressFor } | null }>({ now: null });
 
+const running = $derived(!!meshProgress.now);
+export const meshRunning = (): boolean => running;
+
 export function setMeshProgress(phase: 'planning' | 'meshing', done: number, total: number, why: MeshProgressFor = 'analysis'): void {
   meshProgress.now = { phase, done, total, for: why };
 }
