@@ -48,7 +48,7 @@ function fingerprint(): string {
   return JSON.stringify({ nodes, quads, tris, groups, loads });
 }
 
-it.skip('known wrong result: #2670 on the seven-storey building, a hole cut while the page takes longer to draw than a slice meshes in slices no shorter than the drawing between them, to the same mesh as meshing at once', async () => {
+it('on the seven-storey building, a hole cut while the page takes longer to draw than a slice meshes in slices no shorter than the drawing between them, to the same mesh as meshing at once', async () => {
   const id = await building();
   expect(cut(id)).toBeNull();
   const atOnce = fingerprint();

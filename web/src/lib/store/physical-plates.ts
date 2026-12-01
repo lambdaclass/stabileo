@@ -1378,8 +1378,9 @@ function applyMeshingRun(run: ReturnType<typeof meshingRun>): PlateMeshReport {
 }
 
 /**
- * The same as one undo step, in slices of about `sliceMs`, with a frame between them for the page
- * to draw `onProgress` (plates done of the total).
+ * The same as one undo step, in slices of at least `sliceMs` and no shorter than the page took to
+ * draw the slice before, with a frame between them for the page to draw `onProgress` (plates done
+ * of the total). `sliceMs` 0 puts one plate in each slice.
  */
 export async function applyPlateMeshesAsync(plans: readonly PlateMeshPlan[], onProgress?: (done: number, total: number) => void, sliceMs = 120): Promise<PlateMeshReport> {
   const run = await meshingRunAsync(plans, false, sliceMs);
@@ -1420,6 +1421,7 @@ async function applyMeshingRunAsync(run: ReturnType<typeof meshingRun>, onProgre
   let done = 0;
   let before = meshRevision();
   onProgress?.(0, run.ok.length);
+  let sliceEnd = performance.now();
   while (done < run.ok.length) {
     await nextFrame();
     if (meshRevision().some((value, index) => value !== before[index])) {
@@ -1427,11 +1429,13 @@ async function applyMeshingRunAsync(run: ReturnType<typeof meshingRun>, onProgre
       return run.report;
     }
     if (done === 0 && !run.asPlanned()) return run.refuseAll();
-    const apply = () => { done = run.applySlice(done, sliceMs); };
+    const budget = sliceMs > 0 ? Math.max(sliceMs, performance.now() - sliceEnd) : 0;
+    const apply = () => { done = run.applySlice(done, budget); };
     if (done === 0 && !amend) modelStore.batch(apply);
     else modelStore.amendLastStep(apply);
     before = meshRevision();
     onProgress?.(done, run.ok.length);
+    sliceEnd = performance.now();
   }
   return run.report;
 }
