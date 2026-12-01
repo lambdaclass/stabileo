@@ -1277,6 +1277,26 @@ function* conformingMeshes(plans: readonly PlateMeshPlan[], report: PlateMeshRep
   return [];
 }
 
+/** Where a slice may end: after a plate only when no plate before it shares a mesh node with one after it. */
+function sliceBoundaries(ok: readonly ReadyPlateMesh[]): boolean[] {
+  const weld = weldTolerance();
+  const indexed = ok.map((p) => stationIndex(p.mesh.points));
+  const lastTouching = ok.map((_p, i) => {
+    let last = i;
+    for (let j = i + 1; j < ok.length; j++) {
+      if (indexed[i]!.overlaps(indexed[j]!) && ok[j]!.mesh.points.some((point) => indexed[i]!.has(point, weld))) last = j;
+    }
+    return last;
+  });
+  const closes = [true];
+  let reach = -1;
+  for (let i = 0; i < ok.length; i++) {
+    reach = Math.max(reach, lastTouching[i]!);
+    closes.push(reach <= i);
+  }
+  return closes;
+}
+
 function meshingRun(plans: readonly PlateMeshPlan[], forAnalysis = false, planned = planConformingMeshes(plans, forAnalysis)) {
   const { report, ok } = planned;
   if (!forAnalysis) {
@@ -1351,6 +1371,7 @@ function meshingRun(plans: readonly PlateMeshPlan[], forAnalysis = false, planne
       report.analysisBlock = t('foundation.inconsistentPlateSprings');
     }
   };
+  const closes = sliceBoundaries(ok);
   const applySlice = (from: number, sliceMs: number) => {
     const end = performance.now() + sliceMs;
     const byShell = shellAreaLoads();
@@ -1364,7 +1385,8 @@ function meshingRun(plans: readonly PlateMeshPlan[], forAnalysis = false, planne
   };
   const asPlanned = () => ok.every((p) => { const e = plateEntry(p.id); return !e || localLoadsOn(e) <= p.localLoads; });
   const refuseAll = () => { for (const p of ok) report.refused.push({ id: p.id, reason: 'interrupted' }); return report; };
-  return { report, ok, applySlice, asPlanned, refuseAll, syncLoadDefs };
+  const settled = (done: number) => closes[done]!;
+  return { report, ok, applySlice, settled, asPlanned, refuseAll, syncLoadDefs };
 }
 
 /** Put the planned meshes in, replacing each plate's old one, as one undo step. */
@@ -1420,24 +1442,36 @@ const meshRevision = () => [
 
 async function applyMeshingRunAsync(run: ReturnType<typeof meshingRun>, onProgress: ((done: number, total: number) => void) | undefined, sliceMs: number, amend: boolean): Promise<PlateMeshReport> {
   if (!run.ok.length) return run.report;
-  let done = 0;
+  const at = { done: 0 };
+  const release = modelStore.untilSettled(() => {
+    if (!run.settled(at.done)) modelStore.amendLastStep(() => { while (!run.settled(at.done)) at.done = run.applySlice(at.done, 0); });
+  });
+  try {
+    return await sliceMeshingRun(run, at, onProgress, sliceMs, amend);
+  } finally {
+    release();
+  }
+}
+
+async function sliceMeshingRun(run: ReturnType<typeof meshingRun>, at: { done: number }, onProgress: ((done: number, total: number) => void) | undefined, sliceMs: number, amend: boolean): Promise<PlateMeshReport> {
   let before = meshRevision();
   onProgress?.(0, run.ok.length);
   let sliceEnd = performance.now();
-  while (done < run.ok.length) {
+  while (at.done < run.ok.length) {
     await nextFrame();
     if (meshRevision().some((value, index) => value !== before[index])) {
       run.syncLoadDefs();
-      for (const p of run.ok.slice(done)) run.report.refused.push({ id: p.id, reason: 'interrupted' });
+      for (const p of run.ok.slice(at.done)) run.report.refused.push({ id: p.id, reason: 'interrupted' });
       return run.report;
     }
-    if (done === 0 && !run.asPlanned()) return run.refuseAll();
+    const first = at.done === 0;
+    if (first && !run.asPlanned()) return run.refuseAll();
     const budget = sliceMs > 0 ? Math.max(sliceMs, performance.now() - sliceEnd) : 0;
-    const apply = () => { done = run.applySlice(done, budget); };
-    if (done === 0 && !amend) modelStore.batch(apply);
+    const apply = () => { at.done = run.applySlice(at.done, budget); };
+    if (first && !amend) modelStore.batch(apply);
     else modelStore.amendLastStep(apply);
     before = meshRevision();
-    onProgress?.(done, run.ok.length);
+    onProgress?.(at.done, run.ok.length);
     sliceEnd = performance.now();
   }
   return run.report;

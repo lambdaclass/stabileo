@@ -1465,6 +1465,13 @@ function createModelStore() {
 
   // History integration — set externally to avoid circular import
   let _pushUndo: (() => void) | null = null;
+  const _unsettled = new Set<() => void>();
+  let _settling = false;
+  const settlePending = () => {
+    if (_settling) return;
+    _settling = true;
+    try { for (const settle of [..._unsettled]) settle(); } finally { _settling = false; }
+  };
   /** History push that does NOT bump modelVersion or fire the mutation hook.
    *  Used only by reinforcementTransaction (reinforcement does not affect forces). */
   let _pushUndoSilent: (() => void) | null = null;
@@ -1912,7 +1919,7 @@ function createModelStore() {
 
   return {
     _setHistoryPush(fn: (kind: SnapshotKind) => void) {
-      _pushUndo = () => { modelVersion++; _onMutation?.(); fn('structural'); };
+      _pushUndo = () => { settlePending(); modelVersion++; _onMutation?.(); fn('structural'); };
       // Same history snapshot, WITHOUT the modelVersion bump and WITHOUT firing the
       // results-invalidation hook. Required for reinforcement transactions: a rebar
       // edit must be undoable, but it must not destroy the structural analysis.
@@ -2282,6 +2289,7 @@ function createModelStore() {
      */
     withoutUndo<T>(fn: () => T): T {
       if (_undoBatching) return fn();
+      settlePending();
       _undoBatching = true;
       try { return fn(); } finally { _undoBatching = false; }
     },
@@ -2541,7 +2549,16 @@ function createModelStore() {
       _captureProvenance = fn;
     },
 
+    /** Work the model must finish before any edit, undo or restore lands, as `settle` does; the returned function drops it. */
+    untilSettled(settle: () => void): () => void {
+      _unsettled.add(settle);
+      return () => { _unsettled.delete(settle); };
+    },
+
+    settlePending,
+
     restore(rawSnapshot: ModelSnapshot, beforeInstall?: () => void): void {
+      settlePending();
       // ── Why the incoming snapshot is unwrapped before anything reads it ──────────
       //
       // Every family below is copied ONE level deep (`{ ...v }`), which is enough to stop the
