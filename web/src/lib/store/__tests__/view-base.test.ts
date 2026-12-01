@@ -48,20 +48,74 @@ describe('a tab that shows a reduced view of its own model', () => {
     expect(file.analysisMode).toBe('2d');
   });
 
-  it('counts a self-weight switch flipped in the view as an edit', () => {
+  it('saves the base after the self-weight switch is flipped in the view, with the switch as the view ends', () => {
     uiStore.includeSelfWeight = true;
     uiStore.selfWeightCaseId = null;
     beginView();
     showPartOfIt();
     markViewLanded();
-    expect(viewEdited()).toBe(false);
     uiStore.includeSelfWeight = false;
-    expect(viewEdited()).toBe(true);
-    uiStore.includeSelfWeight = true;
     expect(viewEdited()).toBe(false);
+    const file = buildProjectFile();
+    expect(file.snapshot.nodes).toHaveLength(4);
+    expect(file.analysisMode).toBe('3d');
+    expect(file.includeSelfWeight).toBe(false);
+
     const tab = { modelSnapshot: modelStore.snapshot(), analysisMode: '2d', viewBase: viewBase.current!, simplified2D: null, includeSelfWeight: false, selfWeightCaseId: null };
-    expect(storedViewTab(tab).viewBase, 'a session keeps the view whose weight was switched off').toBeDefined();
-    expect(storedViewTab({ ...tab, includeSelfWeight: true }).viewBase).toBeUndefined();
+    const stored = storedViewTab(tab);
+    expect(stored.viewBase).toBeUndefined();
+    expect(stored.modelSnapshot.nodes).toHaveLength(4);
+    expect(stored.includeSelfWeight).toBe(false);
+    expect(storedViewTab({ ...tab, includeSelfWeight: true }).includeSelfWeight).toBe(true);
+
+    restoreBase();
+    expect(modelStore.nodes.size).toBe(4);
+    expect(uiStore.includeSelfWeight, 'leaving the view keeps the switch too').toBe(false);
+  });
+
+  it('reads a view stamped with the switch in front of the model, or without it, as landed', () => {
+    uiStore.includeSelfWeight = true;
+    uiStore.selfWeightCaseId = null;
+    beginView();
+    showPartOfIt();
+    markViewLanded();
+    const geometry = viewBase.current!.landed;
+    const tab = { modelSnapshot: modelStore.snapshot(), analysisMode: '2d', simplified2D: null, includeSelfWeight: false, selfWeightCaseId: null };
+    const older = storedViewTab({ ...tab, viewBase: { ...viewBase.current!, landed: `true|${geometry}`, landedWeight: undefined } });
+    expect(older.viewBase).toBeUndefined();
+    expect(older.modelSnapshot.nodes).toHaveLength(4);
+    expect(older.includeSelfWeight, 'the stamp said on, the view ends off').toBe(false);
+    const oldest = storedViewTab({ ...tab, viewBase: { ...viewBase.current!, landed: geometry, landedWeight: undefined } });
+    expect(oldest.viewBase).toBeUndefined();
+    expect(oldest.includeSelfWeight, 'with no stamp the base keeps its own').toBe(true);
+
+    viewBase.adopt({ ...viewBase.current!, landed: `true|${geometry}`, landedWeight: undefined });
+    expect(viewBase.current!.landed).toBe(geometry);
+    expect(viewBase.current!.landedWeight).toBe('true|');
+  });
+
+  it('a PRO base takes the switch flipped in its Basic view as its own plain self-weight rule', () => {
+    modelStore.clear();
+    uiStore.analysisMode = 'pro';
+    const a = modelStore.addNode(0, 0, 0), b = modelStore.addNode(4, 0, 0), c = modelStore.addNode(4, 4, 0), d = modelStore.addNode(0, 4, 0);
+    modelStore.addQuad([a, b, c, d], 1, 0.2);
+    const dead = modelStore.model.loadCases.find((lc) => lc.type === 'D')!.id;
+    modelStore.restore({ ...modelStore.snapshot(), analysis: { selfWeight: [{ caseId: dead, direction: 'Z', factor: -1 }] } });
+    uiStore.includeSelfWeight = true;
+    uiStore.selfWeightCaseId = dead;
+    beginView();
+    modelStore.restore({ ...modelStore.snapshot(), quads: [], analysis: undefined, analysisMode: '3d' });
+    uiStore.analysisMode = '3d';
+    markViewLanded();
+
+    uiStore.includeSelfWeight = false;
+    const off = buildProjectFile();
+    expect(off.snapshot.quads).toHaveLength(1);
+    expect(off.appMode).toBe('pro');
+    expect(off.snapshot.analysis?.selfWeight).toEqual([]);
+
+    uiStore.includeSelfWeight = true;
+    expect(buildProjectFile().snapshot.analysis?.selfWeight).toEqual([{ caseId: dead, direction: 'Z', factor: -1 }]);
   });
 
   it('starts the view with its own undo, and gives the base back with the base’s', () => {
