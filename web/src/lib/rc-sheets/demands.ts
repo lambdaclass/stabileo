@@ -412,9 +412,10 @@ export function beamDemands(m: DemandInput): BeamDemand[] {
       const flex = 'my' as const, shear = 'vz' as const;
       const L = span.reduce((s, r) => s + lengthOf(m, r.e), 0);
       const stations = m.sets.map((set) => runStations(m, span, set, bending));
-      const faceI = m.faces && m.faceOffset ? Math.min(L / 3, m.faceOffset(first.id, span[0]!.forward ? 'i' : 'j')) : 0;
       const lastEl = span[span.length - 1]!;
-      const faceJ = m.faces && m.faceOffset ? Math.min(L / 3, m.faceOffset(lastEl.e.id, lastEl.forward ? 'j' : 'i')) : 0;
+      const clearI = m.faceOffset ? Math.min(L / 3, m.faceOffset(first.id, span[0]!.forward ? 'i' : 'j')) : 0;
+      const clearJ = m.faceOffset ? Math.min(L / 3, m.faceOffset(lastEl.e.id, lastEl.forward ? 'j' : 'i')) : 0;
+      const faceI = m.faces ? clearI : 0, faceJ = m.faces ? clearJ : 0;
       const x0 = faceI, x1 = L - faceJ;
       const dv = 0.9 * sec.h;
       const startNode = span[0]!.forward ? first.nodeI : first.nodeJ, endNode = lastEl.forward ? lastEl.e.nodeJ : lastEl.e.nodeI;
@@ -477,7 +478,7 @@ export function beamDemands(m: DemandInput): BeamDemand[] {
         ...((ps, pe) => (ps || pe ? { posts: { ...(ps ? { start: ps } : {}), ...(pe ? { end: pe } : {}) } } : {}))(postAt(m, inc, mine, startNode, named), postAt(m, inc, mine, endNode, named)),
         ...(m.slabSides ? { perimeter: span.some(({ e }) => m.slabSides!(e.id) < 2) } : {}),
         env,
-        ...((fl) => (fl === 'unknown' ? { flangeUnknown: true as const } : fl ? { flange: fl } : {}))(m.flangeSides && !turned ? flangeOf(m, inc, span, tee ? tee.bw : sec.b, x1 - x0, tee) : null),
+        ...((fl) => (fl === 'unknown' ? { flangeUnknown: true as const } : fl ? { flange: fl } : {}))(m.flangeSides && !turned ? flangeOf(m, inc, span, tee ? tee.bw : sec.b, L - clearI - clearJ, tee) : null),
         ...((sl) => (sl ? { slabs: sl } : {}))(slabsAlong(m, span)),
         ...(missing.length ? { missing } : {}),
         ...(oblique.length ? { oblique } : {}),

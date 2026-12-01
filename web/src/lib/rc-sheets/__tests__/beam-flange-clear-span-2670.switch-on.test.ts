@@ -23,9 +23,7 @@ const beam = (sides: FlangeSide[], faces: boolean, half?: number) => {
   } as never)[0]!;
 };
 
-const issue2670 = process.env.RUN_KNOWN_WRONG === '2670' ? it : it.skip;
-
-issue2670('known wrong result: #2670 sizes a T flange from the clear span between the support faces when the faces are not taken', () => {
+it('sizes a T flange from the clear span between the support faces when the faces are not taken', () => {
   expect(beam(TEE, false, 0.2).flange).toMatchObject({ bf: 1.65, kind: 'T' });
 });
 
@@ -33,7 +31,7 @@ it('sizes a T flange from the clear span between the support faces when the face
   expect(beam(TEE, true, 0.2).flange).toMatchObject({ bf: 1.65, kind: 'T' });
 });
 
-issue2670('known wrong result: #2670 sizes an L flange from the clear span between the support faces when the faces are not taken', () => {
+it('sizes an L flange from the clear span between the support faces when the faces are not taken', () => {
   expect(beam(ELL, false, 0.2).flange?.bf).toBeCloseTo(0.25 + 5.6 / 12, 6);
 });
 
@@ -41,7 +39,7 @@ it('sizes an L flange from the clear span between the support faces when the fac
   expect(beam(ELL, true, 0.2).flange?.bf).toBeCloseTo(0.25 + 5.6 / 12, 6);
 });
 
-issue2670('known wrong result: #2670 caps each face at a third of the span, as the faces themselves are', () => {
+it('caps each face at a third of the span, as the faces themselves are', () => {
   expect(beam(TEE, false, 3).flange?.bf).toBeCloseTo(0.25 + 2 * (6 - 2 * (6 / 3)) / 8, 6);
 });
 
