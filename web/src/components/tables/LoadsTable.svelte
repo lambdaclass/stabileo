@@ -12,7 +12,7 @@
   import { globalComponent, XYZ, modelRot, modelVec, planeGlobalValue, twoD, userRot, userVec } from '../../lib/axes/display';
   import { pruneStaleSelection } from '../../lib/store/selection-prune';
   import { setLoadCasesEnabled } from '../../lib/actions/load-cases';
-  import { chooseSelfWeightCase } from '../../lib/store/view-base.svelte';
+  import { chooseSelfWeightCase, selfWeightCaseLocked } from '../../lib/store/view-base.svelte';
 
   // Load cases and combinations: switched in Basic from the top of the fold, always on elsewhere.
   const casesShown = $derived(uiStore.showLoadCasePicker);
@@ -32,6 +32,7 @@
     if (chosen !== null && cases.some((c) => c.id === chosen)) return chosen;
     return (cases.find((c) => c.type === 'D') ?? cases[0])?.id ?? null;
   });
+  const caseLocked = $derived(selfWeightCaseLocked());
 
 
 
@@ -88,8 +89,9 @@
       </label>
       {#if casesShown}
         <span class="sw-in">{t('table.selfWeightIn')}</span>
-        <select class="sw-case" value={String(selfWeightCase ?? '')} disabled={!uiStore.includeSelfWeight}
-          onchange={(e) => { if (chooseSelfWeightCase(parseInt(e.currentTarget.value))) resultsStore.clear(); else e.currentTarget.value = String(selfWeightCase ?? ''); }}
+        <select class="sw-case" value={String(selfWeightCase ?? '')} disabled={!uiStore.includeSelfWeight || caseLocked}
+          title={caseLocked ? t('view.selfWeightCaseLocked') : undefined}
+          onchange={(e) => { if (chooseSelfWeightCase(parseInt(e.currentTarget.value))) resultsStore.clear(); }}
           data-testid="selfweight-case">
           {#each modelStore.loadCases as lc}
             <option value={String(lc.id)}>{lc.type ? `${lc.type} · ` : ''}{caseNameShown(lc)}</option>

@@ -1,4 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import { render } from 'svelte/server';
+import LoadsTable from '../../../components/tables/LoadsTable.svelte';
+import { t } from '../../i18n';
 import { modelStore, uiStore, historyStore } from '../index';
 import { beginView, markViewLanded, restoreBase, viewBase, viewEdited, viewBadge, abandonView, storedViewTab, chooseSelfWeightCase } from '../view-base.svelte';
 import { buildProjectFile } from '../file';
@@ -182,8 +185,13 @@ describe('a tab that shows a reduced view of its own model', () => {
       return { dead, live };
     };
 
+    const caseSelect = () => {
+      uiStore.loadCasesEnabled = true;
+      return /<select class="sw-case[^>]*>/.exec(render(LoadsTable).body)![0];
+    };
     let { live } = proSlab((dead) => [{ caseId: dead, direction: 'Z', factor: -1.2, groupId: 7 }]);
     uiStore.includeSelfWeight = true;
+    expect(caseSelect()).not.toContain('disabled');
     expect(chooseSelfWeightCase(live)).toBe(true);
     expect(buildProjectFile().snapshot.analysis?.selfWeight).toEqual([{ caseId: live, direction: 'Z', factor: -1.2, groupId: 7 }]);
     restoreBase();
@@ -196,7 +204,10 @@ describe('a tab that shows a reduced view of its own model', () => {
     expect(chooseSelfWeightCase(live)).toBe(false);
     expect(uiStore.selfWeightCaseId).toBe(null);
     expect(uiStore.toasts.length).toBe(toasts + 1);
+    expect(caseSelect()).toContain('disabled');
+    expect(caseSelect()).toContain(`title="${t('view.selfWeightCaseLocked')}"`);
     expect(buildProjectFile().snapshot.analysis?.selfWeight).toEqual([{ caseId: spread.dead, direction: 'Z', factor: -1.2 }, { caseId: live, direction: 'Z', factor: -0.5 }]);
+    uiStore.loadCasesEnabled = false;
   });
 
   it('starts the view with its own undo, and gives the base back with the base’s', () => {

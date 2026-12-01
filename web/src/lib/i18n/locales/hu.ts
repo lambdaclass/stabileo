@@ -10506,7 +10506,7 @@ const hu: Translations = {
   "shellConv.arm": "Merev kar",
   "shellConv.tBeam": "{name} + födém (T)",
   "shellConv.lBeam": "{name} + födém (L)",
-  "view.selfWeightCaseLocked": "Ez a nézet egy több teheresetre kiterjedő önsúlyszabályt képvisel. A teherseteket a PRO-ban válassza ki.",
+  "view.selfWeightCaseLocked": "Ez a nézet egy több teheresetre kiterjedő önsúlyszabályt képvisel. A tehereseteket a PRO-ban válassza ki.",
   "shellConv.stripMaterial": "{name} (födémsáv, a födém önsúlyával)",
   "shellConv.beamMaterial": "{name} + födémsúly",
   "shellConv.armMaterial": "{name} (merev kar)",
