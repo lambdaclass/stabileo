@@ -11,27 +11,32 @@ const doc: { activeElement: El | null } = { activeElement: null };
 afterEach(() => vi.unstubAllGlobals());
 
 describe('modalFocus', () => {
-  it('keeps a fixed control, which has no offsetParent, in the trap and skips one that is not drawn', async () => {
+  it('keeps fixed controls, which have no offsetParent, in the trap and skips undrawn ones at either end', async () => {
     vi.stubGlobal('HTMLElement', El);
     vi.stubGlobal('document', doc);
-    const close = new El('close'), hidden = new El('hidden', 0), ok = new El('ok');
+    const before = new El('before', 0), close = new El('close'), ok = new El('ok'), after = new El('after', 0);
+    const all = [before, close, ok, after];
     let onKey: (e: { key: string; shiftKey: boolean; preventDefault(): void }) => void = () => {};
     const dialog = Object.assign(new El('dialog'), {
-      querySelectorAll: () => [close, hidden, ok],
-      contains: (el: unknown) => el === close || el === hidden || el === ok,
+      querySelectorAll: () => all,
+      contains: (el: unknown) => all.includes(el as El),
       hasAttribute: () => true,
       addEventListener: (_: string, f: typeof onKey) => { onKey = f; },
       removeEventListener: () => {},
     });
     const { modalFocus } = await import('../modal-focus');
     modalFocus(dialog as unknown as HTMLElement);
-    expect(doc.activeElement).toBe(close);
+    expect(doc.activeElement, 'the first drawn control takes the focus').toBe(close);
+    const press = (shiftKey: boolean) => {
+      const e = { key: 'Tab', shiftKey, preventDefault: vi.fn() };
+      onKey(e);
+      return e.preventDefault.mock.calls.length > 0;
+    };
+    expect(press(false), 'Tab from close goes on to ok, the browser’s own step').toBe(false);
     ok.focus();
-    const tab = { key: 'Tab', shiftKey: false, preventDefault: vi.fn() };
-    onKey(tab);
-    expect(tab.preventDefault).toHaveBeenCalled();
+    expect(press(false), 'ok is the last drawn control').toBe(true);
     expect(doc.activeElement).toBe(close);
-    onKey({ ...tab, shiftKey: true });
+    expect(press(true), 'close is the first drawn control').toBe(true);
     expect(doc.activeElement).toBe(ok);
   });
 });
