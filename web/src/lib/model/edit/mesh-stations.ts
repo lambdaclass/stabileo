@@ -27,21 +27,32 @@ interface StationIndex {
 }
 
 export function stationIndex(points: readonly Vec3[]): StationIndex {
-  const sorted = axes.map(axis => [...points].sort((a, b) => a[axis] - b[axis]));
-  const bounds = sorted.map((list, axis) => [list[0]?.[axis] ?? Infinity, list.at(-1)?.[axis] ?? -Infinity] as const);
-  const widest = axes.reduce((best, axis) =>
-    bounds[axis]![1] - bounds[axis]![0] > bounds[best]![1] - bounds[best]![0] ? axis : best,
-  );
-  function* range(axis: typeof axes[number], lo: number, hi: number) {
-    const list = sorted[axis]!;
-    let start = 0, end = list.length;
-    while (start < end) {
-      const mid = (start + end) >>> 1;
-      if (list[mid]![axis] < lo) start = mid + 1;
-      else end = mid;
+  const bounds = axes.map(axis => points.reduce(([lo, hi], p) => [Math.min(lo, p[axis]), Math.max(hi, p[axis])] as const, [Infinity, -Infinity] as const));
+  const span = Math.max(0, ...bounds.map(([lo, hi]) => hi - lo));
+  const size = span > 0 ? span / Math.max(1, Math.ceil(Math.sqrt(points.length))) : 1;
+  const counts = bounds.map(([lo, hi]) => (Number.isFinite(lo) ? Math.floor((hi - lo) / size) : 0) + 1);
+  const cellOf = (value: number, axis: number) => Math.min(counts[axis]! - 1, Math.max(0, Math.floor((value - bounds[axis]![0]) / size)));
+  const order = new Map<Vec3, number>();
+  const buckets = new Map<number, Vec3[]>();
+  points.forEach((p, i) => {
+    if (!order.has(p)) order.set(p, i);
+    const key = (cellOf(p[0], 0) * counts[1]! + cellOf(p[1], 1)) * counts[2]! + cellOf(p[2], 2);
+    const bucket = buckets.get(key);
+    if (bucket) bucket.push(p); else buckets.set(key, [p]);
+  });
+  function within(lo: Vec3, hi: Vec3, keep: (p: Vec3) => boolean): Vec3[] {
+    if (axes.some(axis => hi[axis] < bounds[axis]![0] || lo[axis] > bounds[axis]![1])) return [];
+    const from = axes.map(axis => cellOf(lo[axis], axis)), to = axes.map(axis => cellOf(hi[axis], axis));
+    const visits = axes.reduce((n, axis) => n * (to[axis]! - from[axis]! + 1), 1);
+    const inBox = (p: Vec3) => axes.every(axis => p[axis] >= lo[axis] && p[axis] <= hi[axis]) && keep(p);
+    if (visits >= buckets.size) return points.filter(inBox);
+    const hits: Vec3[] = [];
+    for (let i = from[0]!; i <= to[0]!; i++) for (let j = from[1]!; j <= to[1]!; j++) for (let k = from[2]!; k <= to[2]!; k++) {
+      for (const p of buckets.get((i * counts[1]! + j) * counts[2]! + k) ?? []) if (inBox(p)) hits.push(p);
     }
-    for (let i = start; i < list.length && list[i]![axis] <= hi; i++) yield list[i]!;
+    return hits;
   }
+  const sortedOn = (axis: number, hits: Vec3[]) => hits.sort((p, q) => p[axis] - q[axis] || order.get(p)! - order.get(q)!);
   return {
     overlaps(other: StationIndex) {
       return bounds.every(([lo, hi], axis) => hi + 1e-4 >= other.bounds[axis]![0] && lo - 1e-4 <= other.bounds[axis]![1]);
@@ -49,17 +60,13 @@ export function stationIndex(points: readonly Vec3[]): StationIndex {
     bounds,
     between(a: Vec3, b: Vec3) {
       const axis = axes.reduce((best, k) => Math.abs(b[k] - a[k]) > Math.abs(b[best] - a[best]) ? k : best);
-      const lo = Math.min(a[axis], b[axis]) - 1e-4;
-      const hi = Math.max(a[axis], b[axis]) + 1e-4;
-      const hits: Vec3[] = [];
-      for (const p of range(axis, lo, hi)) if (strictlyOrAt(p, a, b, false)) hits.push(p);
-      return hits;
+      const pad = (k: number) => k === axis ? 1e-4 : 2e-4;
+      const lo = axes.map(k => Math.min(a[k], b[k]) - pad(k)) as Vec3, hi = axes.map(k => Math.max(a[k], b[k]) + pad(k)) as Vec3;
+      return sortedOn(axis, within(lo, hi, p => strictlyOrAt(p, a, b, false)));
     },
     has(point: Vec3, weld: number) {
-      for (const p of range(widest, point[widest] - weld, point[widest] + weld)) {
-        if (sameMeshNode(p, point, weld)) return true;
-      }
-      return false;
+      const lo = axes.map(k => point[k] - 2 * weld) as Vec3, hi = axes.map(k => point[k] + 2 * weld) as Vec3;
+      return within(lo, hi, p => sameMeshNode(p, point, weld)).length > 0;
     },
   };
 }
