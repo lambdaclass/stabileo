@@ -355,6 +355,12 @@ export function platesNeedingMesh(opts: { coarse?: boolean } = {}): number[] {
   return physicalPlates().filter((p) => { const s = plateStatus(p.id); return s === 'unmeshed' || s === 'stale' || (coarse && s === 'current' && coarseAsModelled(p)); }).map((p) => p.id);
 }
 
+export function plateMeshSummary(): { total: number; pending: number[]; ids: number[] } {
+  void modelStore.modelVersion; void modelStore.model.groups;
+  const ids = physicalPlates().map((p) => p.id);
+  return { total: ids.length, pending: platesNeedingMesh(), ids };
+}
+
 let coarseMemo: { version: number; groups: unknown; loads: unknown; map: Map<number, boolean> } | null = null;
 /**
  * Shells that came with the model and are coarser than the plate's mesh size, such as one shell

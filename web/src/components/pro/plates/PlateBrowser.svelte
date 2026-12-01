@@ -1,7 +1,7 @@
 <script lang="ts">
   import { modelStore, resultsStore, uiStore } from '../../../lib/store';
   import { t, tp } from '../../../lib/i18n';
-  import { physicalPlates, plateStatus, platesNeedingMesh } from '../../../lib/store/physical-plates';
+  import { physicalPlates, plateMeshSummary, plateStatus } from '../../../lib/store/physical-plates';
   import { keptWhileMeshing } from '../../../lib/store/mesh-progress.svelte';
   import { plateArea, plateGeometry } from '../../../lib/model/physical/plate';
   import { fmtQ, unitQ } from '../../../lib/store/display-units.svelte';
@@ -41,7 +41,8 @@
   const counts = $derived({ all: rows.length, slab: rows.filter((r) => !r.wall).length, wall: rows.filter((r) => r.wall).length });
   const selected = $derived(uiStore.selectedPlates);
   const allShown = $derived(shown.length > 0 && shown.every((r) => selected.has(r.id)));
-  const pending = $derived.by(() => { void rows; return platesNeedingMesh(); });
+  const summary = $derived.by(keptWhileMeshing(plateMeshSummary));
+  const pending = $derived(summary.pending);
   let meshIds = $state<number[] | null>(null);
   let listEl = $state<HTMLDivElement | null>(null);
   $effect(() => {
