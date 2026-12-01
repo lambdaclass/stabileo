@@ -17,7 +17,7 @@ export function scaleMetres(value: number, power: 2 | 3): number {
 }
 
 export function centimetres(metres: number, decimal: ',' | '.' | Fmt = '.'): string {
-  const cm = scaleMetres(metres, 2);
+  const cm = Number(scaleMetres(metres, 2).toPrecision(12));
   const text = String(cm);
   if (typeof decimal !== 'function') return text.replace('.', decimal);
   const [mantissa, exponent] = text.split('e');
