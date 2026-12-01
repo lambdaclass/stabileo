@@ -1,4 +1,3 @@
-import { expectMembraneRefusal } from '../../engine/__tests__/containment-helper';
 /**
  * A wall designed as a member through the production command: placed with an opening on a grid,
  * solved, designed by `generateFloors`; it reports its geometry, gets the opening bars, and a
@@ -67,9 +66,15 @@ describe('a wall designed as a member', () => {
     expect(modelStore.solveCombinations3D(false, false, true)).toEqual(expect.stringMatching(/wall.*slab.*shared nodes/i));
   });
 
-  it('withholds the paved wall while SH-MITC4-DISTORTION (#798) is open', () => {
+  it('meshes the wall round its opening as rectangles, so its results are not withheld as distorted (#798)', () => {
     build(opening, { slab: false });
-    expectMembraneRefusal(() => modelStore.solveCombinations3D(false, false, true));
+    const wall = [...modelStore.model.groups.values()].find((g) => (g.data as { kind?: string } | undefined)?.kind === 'wall')!;
+    for (const q of wall.members.quads ?? []) {
+      const ns = modelStore.quads.get(q)!.nodes.map((n) => modelStore.nodes.get(n)!);
+      const zs = new Set(ns.map((n) => Math.round((n.z ?? 0) * 1e6))), ys = new Set(ns.map((n) => Math.round(n.x * 1e6)));
+      expect([zs.size, ys.size], 'each shell a rectangle in the wall\'s plane').toEqual([2, 2]);
+    }
+    expect(typeof modelStore.solveCombinations3D(false, false, true)).not.toBe('string');
   });
 
   it('geometry, opening bars, and saved bars that govern, designed from published combination results', () => {

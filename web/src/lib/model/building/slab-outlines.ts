@@ -12,6 +12,8 @@ import type { P2 } from './draw-on-plan';
 export interface SlabOutline {
   id: number; name: string;
   pts: P2[];
+  /** Its holes, each a loop in plan. */
+  holes: P2[][];
   /** The level its nodes are on, m. */
   z: number;
   rise: number;
@@ -30,13 +32,21 @@ export function slabOutlines(): SlabOutline[] {
     const ids = surface ? (g.members.nodes ?? []).slice(0, surface.loops[0] ?? 0) : g.physical.meshAtSolve?.panel ?? [];
     const ns = ids.map((n) => modelStore.nodes.get(n)).filter((n): n is NonNullable<typeof n> => !!n);
     if (ns.length < 3) continue;
+    const holes: P2[][] = [];
+    if (surface) {
+      let at = surface.loops[0] ?? 0;
+      for (const k of surface.loops.slice(1)) {
+        holes.push((g.members.nodes ?? []).slice(at, at + k).map((n) => modelStore.nodes.get(n)).filter((n): n is NonNullable<typeof n> => !!n).map((n) => ({ x: n.x, y: n.y })));
+        at += k;
+      }
+    }
     const first = (g.members.quads ?? [])[0];
     const thickness = surface?.thickness ?? (first !== undefined ? modelStore.quads.get(first)?.thickness : undefined) ?? 0;
     const d = g.data as { ribs?: { h: number }; precast?: { depth: number } } | undefined;
     const ribbed = g.physical.typology === 'joist' || g.physical.typology === 'waffle';
     const depth = Math.max(thickness, (ribbed ? d?.ribs?.h : undefined) ?? d?.precast?.depth ?? thickness);
     out.push({
-      id: g.id, name: g.name, pts: ns.map((n) => ({ x: n.x, y: n.y })), z: ns[0]!.z ?? 0, rise: surface?.rise ?? 0, thickness, depth,
+      id: g.id, name: g.name, pts: ns.map((n) => ({ x: n.x, y: n.y })), holes, z: ns[0]!.z ?? 0, rise: surface?.rise ?? 0, thickness, depth,
       edges: g.physical.edges ?? [], ...(g.physical.typology ? { typology: g.physical.typology } : {}),
     });
   }

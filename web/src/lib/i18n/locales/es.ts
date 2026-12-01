@@ -18335,7 +18335,7 @@ const es: Record<string, string> = {
   "building.slab.rest.joistsLoose": "Viguetas sin apoyo",
   "building.slab.rest.onNothing": "Sin apoyo",
   "building.slab.restHint.framed": "Todos sus lados apoyan en vigas, tabiques u otra losa.",
-  "building.slab.restHint.freeEdges": "Los lados libres se ven con trazo discontinuo en la planta. Si alguno debería apoyar, dibujá la viga o el tabique debajo y tocá «Ajustar a sus apoyos».",
+  "building.slab.restHint.freeEdges": "Los lados libres se ven con trazo discontinuo en la planta. Para apoyar uno, seleccioná la losa y tocá el + en el medio de ese lado: se lleva a la viga o el tabique más cercano. Si todavía no existe, dibujalo y tocá «Ajustar a sus apoyos».",
   "building.slab.restHint.cantilever": "Apoya en un solo lado: un balcón o un alero. Si no lo es, falta una viga o un tabique en el lado opuesto.",
   "building.slab.restHint.onColumns": "Una losa sin vigas: el análisis la apoya en las columnas que tiene debajo; revisá el punzonado.",
   "building.slab.restHint.joistsLoose": "Las viguetas corren hacia lados libres. Cambiá su dirección o dibujá las vigas donde apoyan.",
@@ -18352,5 +18352,10 @@ const es: Record<string, string> = {
   "building.wall.width": "Ancho",
   "building.wall.removeOpening": "Quitar el hueco",
   "building.wall.openingsHint": "También se dibujan en la planta con el método «Hueco» de columnas y tabiques.",
+  "planDraw.support.slab": "losa",
+  "planDraw.support.free": "libre",
+  "buildEdit.gripRest": "Apoyar este lado en la viga o el tabique que corre más cerca",
+  "buildEdit.refused.restSide": "No hay una viga ni un tabique a lo largo de ese lado a menos de 1,5 m.",
+  "buildEdit.done.restSide": "{name}: el lado quedó apoyado",
 };
 export default es;

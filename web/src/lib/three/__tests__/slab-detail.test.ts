@@ -54,4 +54,45 @@ describe('the building drawn as built', () => {
     const co = box(buildBuildingDetail([{ outline, top: 3, typology: 'composite', thickness: 0.12 }], [])!);
     expect(co.min.z, "the sheet drawn just under the deck").toBeCloseTo(2.878, 3);
   });
+
+  const vertices = (g: THREE.Object3D) => {
+    const out: THREE.Vector3[] = [];
+    g.traverse((o) => { const p = (o as THREE.Mesh).geometry?.getAttribute?.('position'); if (p && (o as THREE.Mesh).isMesh) for (let i = 0; i < p.count; i++) out.push(new THREE.Vector3().fromBufferAttribute(p, i)); });
+    return out;
+  };
+  const inside = (p: { x: number; y: number }, poly: ReadonlyArray<{ x: number; y: number }>) => {
+    let r = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i]!, b = poly[j]!; if ((a.y > p.y) !== (b.y > p.y) && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) r = !r; }
+    return r;
+  };
+
+  it('a hollow-core floor with an oblique side is cut along it, its planks and cores, not stepped', () => {
+    const outline = [{ x: 0, y: 0 }, { x: 6, y: 0 }, { x: 4, y: 4.8 }, { x: 0, y: 4.8 }];
+    const vs = vertices(buildBuildingDetail([{ outline, top: 3, typology: 'hollowCore', thickness: 0.2, direction: 'x' }], [])!);
+    expect(vs.length).toBeGreaterThan(0);
+    // On the oblique side x = 6 − 2y/4.8: no point past it, and the planks reach it at every y.
+    expect(vs.every((v) => v.x <= 6 - (2 * v.y) / 4.8 + 1e-6), 'nothing past the oblique side').toBe(true);
+    const onSide = vs.filter((v) => Math.abs(v.x - (6 - (2 * v.y) / 4.8)) < 1e-6);
+    expect(new Set(onSide.map((v) => Math.round(v.y * 10))).size, 'the side is met along its whole length').toBeGreaterThan(30);
+  });
+
+  it('a hole is left out of the planks, of a joist slab\'s topping and ribs, and of a composite slab', () => {
+    const outline = [{ x: 0, y: 0 }, { x: 6, y: 0 }, { x: 6, y: 4.8 }, { x: 0, y: 4.8 }];
+    const hole = [{ x: 2, y: 2 }, { x: 3.5, y: 2 }, { x: 3.5, y: 3.2 }, { x: 2, y: 3.2 }];
+    const shrunk = [{ x: 2.01, y: 2.01 }, { x: 3.49, y: 2.01 }, { x: 3.49, y: 3.19 }, { x: 2.01, y: 3.19 }];
+    for (const spec of [
+      { outline, holes: [hole], top: 3, typology: 'hollowCore', thickness: 0.2, direction: 'x' as const },
+      { outline, holes: [hole], top: 3, typology: 'joist', thickness: 0.25, ribs: { ...DEFAULT_RIBS, direction: 'y' as const } },
+      { outline, holes: [hole], top: 3, typology: 'composite', thickness: 0.12 },
+    ]) {
+      const g = buildBuildingDetail([spec], [])!;
+      const vs = vertices(g);
+      expect(vs.some((v) => inside(v, shrunk)), `${spec.typology}: no point inside the hole`).toBe(false);
+      // A ray down through the hole's middle meets nothing.
+      const ray = new THREE.Raycaster(new THREE.Vector3(2.75, 2.6, 10), new THREE.Vector3(0, 0, -1));
+      const meshes: THREE.Mesh[] = [];
+      g.traverse((o) => { if ((o as THREE.Mesh).isMesh) { const m = (o as THREE.Mesh).clone(); m.raycast = THREE.Mesh.prototype.raycast; meshes.push(m); } });
+      expect(ray.intersectObjects(meshes, false), `${spec.typology}: open through the hole`).toHaveLength(0);
+    }
+  });
 });

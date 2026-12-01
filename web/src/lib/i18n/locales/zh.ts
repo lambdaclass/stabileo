@@ -17921,7 +17921,7 @@ const zh: Translations = {
   "building.slab.rest.joistsLoose": "肋无支承",
   "building.slab.rest.onNothing": "无支承",
   "building.slab.restHint.framed": "各边均支承在梁、墙或另一楼板上。",
-  "building.slab.restHint.freeEdges": "自由边在平面上以虚线显示。若某边应有支承，请在其下方绘制梁或墙，然后点击「贴合支承」。",
+  "building.slab.restHint.freeEdges": "自由边在平面上以虚线显示。要使某边获得支承，请选中楼板并点击该边中点的 +：该边将移到最近的梁或墙上。若尚无梁或墙，请先绘制，再点击「贴合支承」。",
   "building.slab.restHint.cantilever": "仅一边支承：阳台或挑檐。若不是，则对边缺少梁或墙。",
   "building.slab.restHint.onColumns": "无梁楼板：分析将其支承在下方的柱上；请验算冲切。",
   "building.slab.restHint.joistsLoose": "肋朝向自由边。请改变肋的方向，或绘制其支承的梁。",
@@ -17938,6 +17938,11 @@ const zh: Translations = {
   "building.wall.width": "宽度",
   "building.wall.removeOpening": "删除洞口",
   "building.wall.openingsHint": "也可在平面上用柱和墙的「洞口」方法绘制。",
+  "planDraw.support.slab": "楼板",
+  "planDraw.support.free": "自由",
+  "buildEdit.gripRest": "将此边支承到最近的梁或墙上",
+  "buildEdit.refused.restSide": "该边 1.5 m 范围内没有沿其走向的梁或墙。",
+  "buildEdit.done.restSide": "{name}：该边已支承",
 };
 
 export default zh;

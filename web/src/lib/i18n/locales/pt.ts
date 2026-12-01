@@ -17988,7 +17988,7 @@ const pt: Translations = {
   "building.slab.rest.joistsLoose": "Vigotas sem apoio",
   "building.slab.rest.onNothing": "Sem apoio",
   "building.slab.restHint.framed": "Todos os lados apoiam em vigas, paredes ou outra laje.",
-  "building.slab.restHint.freeEdges": "Os lados livres aparecem tracejados na planta. Se algum deveria apoiar, desenhe a viga ou a parede abaixo e toque em «Ajustar aos apoios».",
+  "building.slab.restHint.freeEdges": "Os lados livres aparecem tracejados na planta. Para apoiar um, selecione a laje e toque no + no meio desse lado: ele vai para a viga ou parede mais próxima. Se ainda não existir, desenhe-a e toque em «Ajustar aos apoios».",
   "building.slab.restHint.cantilever": "Apoia em um só lado: uma sacada ou um beiral. Se não for, falta uma viga ou parede no lado oposto.",
   "building.slab.restHint.onColumns": "Uma laje sem vigas: a análise a apoia nos pilares que tem abaixo; verifique a punção.",
   "building.slab.restHint.joistsLoose": "As vigotas correm para lados livres. Mude a direção ou desenhe as vigas onde apoiam.",
@@ -18005,5 +18005,10 @@ const pt: Translations = {
   "building.wall.width": "Largura",
   "building.wall.removeOpening": "Remover a abertura",
   "building.wall.openingsHint": "Também se desenham na planta com o método «Abertura» de pilares e paredes.",
+  "planDraw.support.slab": "laje",
+  "planDraw.support.free": "livre",
+  "buildEdit.gripRest": "Apoiar este lado na viga ou parede mais próxima",
+  "buildEdit.refused.restSide": "Não há viga nem parede ao longo desse lado a menos de 1,5 m.",
+  "buildEdit.done.restSide": "{name}: o lado ficou apoiado",
 };
 export default pt;

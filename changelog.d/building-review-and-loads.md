@@ -123,3 +123,16 @@ in its fold and in the review, and the slabs step dashes the free sides of every
 A slab's side along another slab rests on it, continuous. A slab's corners have grips to move them,
 and «Fit to its supports» places it again so that a beam drawn later under a free side carries it.
 Holes are drawn in a slab by rectangle as well as by polygon, and closed again from its fold.
+
+A slab side counts as resting on a wall or beam when they carry it from end to end together with
+what it runs into at its ends, so a slab over two walls in an L rests on both; its side goes onto
+the wall's axis, where the wall's mesh meets it, as it does onto a beam's line. While a slab is
+drawn, and while one of its corners is moved, each side shows what carries it, named, or dashed
+where free, and a side carried only in part shows which stretch. A selected slab has a + in the
+middle of each free side that rests it on the beam or wall running nearest it. A slab meets a
+wall's mesh node for node even where the wall stops short of the slab's corner, and a column under
+the slab no longer forces a mesh that splits the wall's joint.
+
+In the solid and sections views a hollow-core floor's planks, cores included, are cut along an
+oblique side and around a hole as drawn, and holes are left out of joist, waffle and composite
+slabs too. The fixed support in 3D is a block whose four sides carry its hatching.

@@ -199,7 +199,11 @@ function openPanels(z: number): number[][] {
 const panelAt = (p: P2, z: number): P2[] | null => panelAround(p, z, panels(z)) ?? panelAround(p, z, openPanels(z));
 
 /** A point asked for by an edit (`model/building/edit-physical.ts`): taken with the snaps and aids, then handed to `run`. */
-export interface PlanPick { action: string; from: P2 | null; z: number; run: (p: P2) => string | null }
+export interface PlanPick {
+  action: string; from: P2 | null; z: number; run: (p: P2) => string | null;
+  /** The slab outline the point would give, to show which of its sides would rest on what; `self` is that slab. */
+  outline?: (p: P2) => P2[]; self?: number;
+}
 let pick = $state<PlanPick | null>(null);
 /** The kind drawn when a right click stopped the drawing, to take it up again with one click. */
 let paused = $state<PlanDrawKind | null>(null);
@@ -624,6 +628,13 @@ export const planDraw = {
   get beamLevel(): Level | undefined { return kind === 'beam' || kind === 'slab' || kind === 'load' ? beamLevel() : undefined; },
   /** The sides of the slab the next click would place, and what carries each. */
   get slabEdges(): SlabEdge[] {
+    if (pick?.outline && hover) {
+      const o = pick.outline(hover);
+      if (o.length < 3) return [];
+      const key = `${modelStore.modelVersion}:${pick.z}:${pick.self ?? ''}`;
+      if (framingCache?.key !== key) framingCache = { key, at: framingAt(pick.z, pick.self) };
+      return slabFraming(ccw(o), pick.z, framingCache.at);
+    }
     if (pick || kind !== 'slab' || slab.mode === 'hole' || slab.mode === 'holeRect' || !hover) return [];
     const outline = this.preview;
     if (outline.length < 3) return [];
@@ -762,6 +773,7 @@ export const planDraw = {
   },
   /** Every outline the next click would place: one, or one per wall of a polyline. */
   get outlines(): P2[][] {
+    if (pick?.outline) return hover ? [pick.outline(hover)] : [];
     if (pick) { const one = this.preview; return one.length ? [one] : []; }
     if (kind === 'stair') {
       const c = this.circulation;

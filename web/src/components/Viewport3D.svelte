@@ -2456,7 +2456,7 @@
     if (sn.grid) { const s = uiStore.snapWorld3D(ground.x, ground.y, z); return { x: s.x, y: s.y, mode: 'grid' }; }
     return free;
   }
-  let planHint = $state<{ snap: { sx: number; sy: number; mode: string; label?: string } | null; outlines: string[]; frames: string[]; guides: Array<{ x1: number; y1: number; x2: number; y2: number }>; acquired: Array<{ x: number; y: number }>; mx: number; my: number; text: string; free: Array<{ x1: number; y1: number; x2: number; y2: number }>; empty: Array<{ points: string; x: number; y: number }> } | null>(null);
+  let planHint = $state<{ snap: { sx: number; sy: number; mode: string; label?: string } | null; outlines: string[]; frames: string[]; guides: Array<{ x1: number; y1: number; x2: number; y2: number }>; acquired: Array<{ x: number; y: number }>; mx: number; my: number; text: string; sides: Array<{ x1: number; y1: number; x2: number; y2: number; mx: number; my: number; kind: 'held' | 'free'; label?: string }>; empty: Array<{ points: string; x: number; y: number }> } | null>(null);
   let planHintFrame = 0;
   let planHintEvent: MouseEvent | null = null;
   let planLast: { cx: number; cy: number; p: { x: number; y: number; mode?: string; label?: string } | null } | null = null;
@@ -2484,7 +2484,18 @@
     const into = planDraw.frames;
     const frames = (into?.outlines ?? []).map((o) => o.map((q) => { const s = projectToScreen(q.x, q.y, z); return `${s.x},${s.y}`; }).join(' '));
     const text = planDraw.typed ? `${planDraw.typed} m ⏎` : into?.text ?? planDraw.size ?? (len !== null ? `${len.toFixed(2)} m` : '');
-    const free = planDraw.slabEdges.filter((ed) => ed.support === 'free').map((ed) => { const a = projectToScreen(ed.a.x, ed.a.y, z), b = projectToScreen(ed.b.x, ed.b.y, z); return { x1: a.x, y1: a.y, x2: b.x, y2: b.y }; });
+    // Each side of the slab the next click gives: what carries it, solid and named; free, dashed; a side partly carried, both.
+    const sides = planDraw.slabEdges.flatMap((ed) => {
+      const at = (t: number) => projectToScreen(ed.a.x + (ed.b.x - ed.a.x) * t, ed.a.y + (ed.b.y - ed.a.y) * t, z);
+      const seg = (lo: number, hi: number, kind: 'held' | 'free', label?: string) => { const a = at(lo), b = at(hi), m = at((lo + hi) / 2); return { x1: a.x, y1: a.y, x2: b.x, y2: b.y, mx: m.x, my: m.y, kind, ...(label ? { label } : {}) }; };
+      if (ed.support !== 'free') return [seg(0, 1, 'held', t(`planDraw.support.${ed.support}`))];
+      const held = ed.held ?? [];
+      const out = held.map(([lo, hi]) => seg(lo, hi, 'held'));
+      let from = 0;
+      for (const [lo, hi] of held) { if (lo > from + 1e-6) out.push(seg(from, lo, 'free')); from = Math.max(from, hi); }
+      if (from < 1 - 1e-6) out.push(seg(from, 1, 'free', t('planDraw.support.free')));
+      return out;
+    });
     // Tracking lines across the view through the points picked up, and the polar ray from the last point.
     const far = 1e3;
     const guides = trackLines.map((l) => {
@@ -2503,7 +2514,7 @@
     }
     const acquired = planDraw.acquired.map((q) => { const s = projectToScreen(q.x, q.y, z); return { x: s.x, y: s.y }; });
     const empty = planDraw.emptyPanels.map((p) => { const c = projectToScreen(p.center.x, p.center.y, z); return { points: p.outline.map((q) => { const s = projectToScreen(q.x, q.y, z); return `${s.x},${s.y}`; }).join(' '), x: c.x, y: c.y }; });
-    planHint = { snap, outlines, frames, guides, acquired, mx: cx - rect.left, my: cy - rect.top, text, free, empty };
+    planHint = { snap, outlines, frames, guides, acquired, mx: cx - rect.left, my: cy - rect.top, text, sides, empty };
   }
   $effect(() => {
     void planDraw.points; void planDraw.typed; void planDraw.column.b; void planDraw.column.h; void planDraw.column.angle; void planDraw.column.fixedPoint;
@@ -4745,7 +4756,10 @@
       {#each planHint.acquired as q, i (i)}<path class="pd-acq" d="M {q.x - 4} {q.y} h 8 M {q.x} {q.y - 4} v 8" />{/each}
       {#each planHint.frames as f, i (i)}<polygon class="pd-frames" points={f} data-testid="plan-draw-frames" />{/each}
       {#each planHint.outlines as o, i (i)}<polygon points={o} data-testid="plan-draw-outline" />{/each}
-      {#each planHint.free as f, i (i)}<line class="pd-free" x1={f.x1} y1={f.y1} x2={f.x2} y2={f.y2} data-testid="plan-draw-free-edge" />{/each}
+      {#each planHint.sides as f, i (i)}
+        <line class={f.kind === 'free' ? 'pd-free' : 'pd-held'} x1={f.x1} y1={f.y1} x2={f.x2} y2={f.y2} data-testid={f.kind === 'free' ? 'plan-draw-free-edge' : 'plan-draw-held-edge'} />
+        {#if f.label}<text class="pd-side-label" class:free={f.kind === 'free'} x={f.mx} y={f.my - 6}>{f.label}</text>{/if}
+      {/each}
       {#if planHint.snap}<g data-testid="plan-draw-snap" data-mode={planHint.snap.mode}>{@render osnapGlyph(planHint.snap.mode, planHint.snap.sx, planHint.snap.sy, planHint.snap.label)}</g>{/if}
       {#if planHint.text}<text class="nh-text" x={planHint.mx + 14} y={planHint.my + 22}>{planHint.text}</text>{/if}
     </svg>
@@ -5081,7 +5095,10 @@
   .node-hint { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; overflow: visible; }
   .vp-plan-resume { display: flex; align-items: center; gap: 4px; }
   .vp-resume-x { border: none; background: var(--st-surface); color: var(--st-text-2); border-radius: 4px; cursor: pointer; padding: 2px 6px; }
-  .plan-draw-hint .pd-free { stroke: var(--st-warn, #e0a030); stroke-width: 3; }
+  .plan-draw-hint .pd-free { stroke: var(--st-warn, #e0a030); stroke-width: 3; stroke-dasharray: 7 5; }
+  .plan-draw-hint .pd-held { stroke: var(--st-ok); stroke-width: 3.5; }
+  .plan-draw-hint .pd-side-label { font-size: 10px; font-weight: 600; fill: var(--st-ok); text-anchor: middle; paint-order: stroke; stroke: var(--st-surface); stroke-width: 3px; }
+  .plan-draw-hint .pd-side-label.free { fill: var(--st-warn, #e0a030); }
   .plan-draw-hint .pd-empty { fill: var(--st-accent); fill-opacity: 0.06; stroke: var(--st-accent); stroke-opacity: 0.35; stroke-dasharray: 4 3; }
   .plan-draw-hint .pd-empty-q { fill: var(--st-accent); font-size: 18px; font-weight: 600; text-anchor: middle; dominant-baseline: middle; }
   .plan-draw-hint polygon { fill: color-mix(in srgb, var(--st-accent) 18%, transparent); stroke: var(--st-accent); stroke-width: 1.5; stroke-dasharray: 5 3; }

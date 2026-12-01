@@ -11,7 +11,7 @@ import { physicalGroups } from '../../store/physical';
 import { deletePlate, plateEntry, setPlateHoles, setPlateProperties, setPlateRise } from '../../store/physical-plates';
 import { PHYSICAL_GROUP_KIND, type PhysicalData } from '../physical/types';
 import { placeBeamOnPlan, type P2 } from './draw-on-plan';
-import { placeSlabOnPlan, slabOutlineOnPlan } from './slab-on-plan';
+import { framingAt, placeSlabOnPlan, slabOutlineOnPlan } from './slab-on-plan';
 import { deleteCirculation, isCirculation } from './circulation-on-plan';
 import { slabOutlines, type SlabOutline } from './slab-outlines';
 import { insidePolygon, panelAround } from './slab-panels';
@@ -384,6 +384,52 @@ export function replaceSlab(id: number, corners: P2[]): number | null {
     out = placeAsWas(w, corners);
   });
   return out;
+}
+
+/**
+ * Rest a slab's side on the beam or wall that runs nearest it and along it, within `reach`: the side
+ * goes onto the support's line, its corners sliding along the sides next to it. `a` and `b` are the
+ * side's ends, corners of the outline. The new slab's id, or null when nothing runs near it.
+ */
+export function restSideOn(id: number, a: P2, b: P2, reach = 1.5): number | null {
+  const o = slabOutlines().find((x) => x.id === id);
+  if (!o) return null;
+  const n = o.pts.length;
+  const ia = o.pts.findIndex((p) => Math.hypot(p.x - a.x, p.y - a.y) < 1e-6), ib = o.pts.findIndex((p) => Math.hypot(p.x - b.x, p.y - b.y) < 1e-6);
+  const L = Math.hypot(b.x - a.x, b.y - a.y);
+  if (ia < 0 || ib < 0 || L < 1e-6) return null;
+  const t = { x: (b.x - a.x) / L, y: (b.y - a.y) / L }, mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  const at = framingAt(o.z, id);
+  const lines = [...at.beams.map((bm) => ({ a: bm.a, b: bm.b, A: bm.A, B: bm.B })), ...at.walls.map((w) => ({ a: w.A, b: w.B, A: w.A, B: w.B }))];
+  let best: { a: P2; b: P2; d: number } | null = null;
+  for (const l of lines) {
+    const M = Math.hypot(l.B.x - l.A.x, l.B.y - l.A.y);
+    if (M < 1e-6) continue;
+    const u = { x: (l.B.x - l.A.x) / M, y: (l.B.y - l.A.y) / M };
+    if (Math.abs(t.x * u.y - t.y * u.x) > Math.sin((5 * Math.PI) / 180)) continue;
+    const d = Math.abs((mid.x - l.a.x) * u.y - (mid.y - l.a.y) * u.x);
+    const s = (p: P2) => (p.x - a.x) * t.x + (p.y - a.y) * t.y;
+    const overlap = Math.min(L, Math.max(s(l.A), s(l.B))) - Math.max(0, Math.min(s(l.A), s(l.B)));
+    if (d > reach || overlap < Math.min(0.3, L / 2)) continue;
+    if (!best || d < best.d) best = { a: l.a, b: l.b, d };
+  }
+  if (!best || best.d < 1e-6) return null;
+  const line = { a: best.a, b: best.b };
+  const prev = { a: o.pts[(ia + n - 1) % n]!, b: a }, next = { a: b, b: o.pts[(ib + 1) % n]! };
+  const foot = (p: P2) => { const M = Math.hypot(line.b.x - line.a.x, line.b.y - line.a.y), u = { x: (line.b.x - line.a.x) / M, y: (line.b.y - line.a.y) / M }, s = (p.x - line.a.x) * u.x + (p.y - line.a.y) * u.y; return { x: line.a.x + u.x * s, y: line.a.y + u.y * s }; };
+  const pts = o.pts.map((p) => ({ ...p }));
+  for (let k = ia; ; k = (k + 1) % n) { pts[k] = foot(pts[k]!); if (k === ib) break; }
+  pts[ia] = meetLines(prev, line) ?? pts[ia]!;
+  pts[ib] = meetLines(next, line) ?? pts[ib]!;
+  return replaceSlab(id, pts);
+}
+
+function meetLines(p: { a: P2; b: P2 }, q: { a: P2; b: P2 }): P2 | null {
+  const r = { x: p.b.x - p.a.x, y: p.b.y - p.a.y }, s = { x: q.b.x - q.a.x, y: q.b.y - q.a.y };
+  const den = r.x * s.y - r.y * s.x;
+  if (Math.abs(den) < 1e-12) return null;
+  const k = ((q.a.x - p.a.x) * s.y - (q.a.y - p.a.y) * s.x) / den;
+  return { x: p.a.x + r.x * k, y: p.a.y + r.y * k };
 }
 
 /** Close a slab's holes: its outline stays, the holes' corners go. One undo step; false when the slab has none or is not a plate. */

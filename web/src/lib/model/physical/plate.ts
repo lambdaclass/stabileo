@@ -21,7 +21,7 @@
  * Pure: the model in, geometry and decisions out.
  */
 import { cross, dot, norm, unit, type Vec3 } from '../edit/affine';
-import type { MeshInput, MeshOutput } from '../edit/mesher';
+import type { MeshInput, MeshOutput, SideSpec } from '../edit/mesher';
 
 export interface PlateMeshSpec {
   /** Target element size, m. */
@@ -460,27 +460,40 @@ export function plateSignature(
 
 /** The mesher's input for a plate. */
 export function plateMeshInput(geo: PlateGeometry, spec: PlateMeshSpec, features: { points: Vec3[]; segments: Array<[Vec3, Vec3]> } | null): MeshInput {
-  // A side a neighbour's mesh already meets takes that mesh's spacing: as many divisions as the
-  // neighbour's points on it make, so the two meshes meet node to node whatever their sizes. The
-  // other sides keep the element size.
+  // A side a neighbour's mesh already meets takes that mesh's points as its stations, the stretches
+  // between them cut to the element size, so the two meshes meet node to node whatever their sizes
+  // and wherever the neighbour's mesh stops short of the side's ends. The other sides keep the size.
   const met = geo.outer.map((a, i) => {
     const b = geo.outer[(i + 1) % geo.outer.length]!;
-    const ab = sub(b, a), L2 = dot(ab, ab);
-    const count = (features?.points ?? []).filter((p) => {
+    const ab = sub(b, a), L2 = dot(ab, ab), L = Math.sqrt(L2);
+    const ts = (features?.points ?? []).flatMap((p) => {
       const t = dot(sub(p, a), ab) / L2;
-      if (t <= 1e-9 || t >= 1 - 1e-9) return false;
-      return norm(sub(p, [a[0] + ab[0] * t, a[1] + ab[1] * t, a[2] + ab[2] * t])) <= PLANE_TOL;
-    }).length;
-    return { count, length: Math.sqrt(L2) };
+      if (t <= 1e-9 || t >= 1 - 1e-9) return [];
+      return norm(sub(p, [a[0] + ab[0] * t, a[1] + ab[1] * t, a[2] + ab[2] * t])) <= PLANE_TOL ? [t] : [];
+    }).sort((x, y) => x - y).filter((t, k, all) => k === 0 || (t - all[k - 1]!) * L > 1e-6);
+    const stations: number[] = [];
+    const keys = [0, ...ts, 1];
+    // Between two of the neighbour's points the side follows its mesh. A stretch at an end longer than
+    // the neighbour's spacing runs past where its mesh stops, and is cut to the size.
+    const inner = ts.slice(1).map((t, k) => (t - ts[k]!) * L).sort((x, y) => x - y);
+    const step = inner.length ? inner[Math.floor(inner.length / 2)]! : spec.size;
+    for (let k = 1; k < keys.length; k++) {
+      const lo = keys[k - 1]!, hi = keys[k]!, end = k === 1 || k === keys.length - 1;
+      const n = end && (hi - lo) * L > 1.5 * step ? Math.max(1, Math.round(((hi - lo) * L) / spec.size)) : 1;
+      for (let j = 1; j < n; j++) stations.push(lo + ((hi - lo) * j) / n);
+      if (k < keys.length - 1) stations.push(hi);
+    }
+    return { count: ts.length, length: L, stations };
   });
-  let sides = met.some((x) => x.count > 0) ? met.map((x) => ({ divisions: x.count > 0 ? x.count + 1 : Math.max(1, Math.round(x.length / spec.size)) })) : undefined;
-  // Four sides: the side opposite a met one takes its divisions, so the mesh stays a grid (the
+  let sides: SideSpec[] | undefined = met.some((x) => x.count > 0) ? met.map((x) => (x.count > 0 ? { divisions: x.stations.length + 1, stations: x.stations } : { divisions: Math.max(1, Math.round(x.length / spec.size)) })) : undefined;
+  // Four sides: the side opposite a met one takes its stations mirrored, so the mesh stays a grid (the
   // mesher's structured path needs opposite sides equal) and no midpoint lands on the met side.
   if (sides && sides.length === 4 && geo.holes.length === 0) {
     for (const [i, j] of [[0, 2], [1, 3]] as const) {
       const mi = met[i]!.count > 0, mj = met[j]!.count > 0;
-      if (mi && !mj) sides[j] = { ...sides[i]! };
-      else if (mj && !mi) sides[i] = { ...sides[j]! };
+      const mirror = (k: number): SideSpec => ({ divisions: sides![k]!.divisions, ...(sides![k]!.stations ? { stations: sides![k]!.stations!.map((t) => 1 - t).reverse() } : {}) });
+      if (mi && !mj) sides[j] = mirror(i);
+      else if (mj && !mi) sides[i] = mirror(j);
     }
   }
   return {

@@ -8,7 +8,13 @@ import { slabOutlines } from './slab-outlines';
 
 /** What carries a slab's side: a beam, a wall, the slab next to it (continuous across the side), or nothing. */
 export type EdgeSupport = 'beam' | 'wall' | 'slab' | 'free';
-export interface SlabEdge { a: P2; b: P2; support: EdgeSupport; line?: { a: P2; b: P2 } }
+export interface SlabEdge {
+  a: P2; b: P2; support: EdgeSupport;
+  /** The line through the support's nodes, where the side goes so the slab's mesh shares them. */
+  line?: { a: P2; b: P2 };
+  /** On a free side, the stretches that do rest on something, as parts of its [0, 1]: a side drawn past a wall's end. */
+  held?: Array<[number, number]>;
+}
 
 /**
  * How far off a support a slab's side may be drawn and still rest on it: a side drawn to the face of
@@ -67,20 +73,39 @@ export function framingAt(z: number, self?: number): FramingAt {
 
 export function slabFraming(corners: readonly P2[], z: number, at: FramingAt = framingAt(z)): SlabEdge[] {
   const { beams, walls, columns, slabs } = at;
+  // What a side runs into at its ends or across it also carries it there: a column, or a wall or beam meeting it at a corner.
+  const boxes = [...columns, ...walls.map((w) => bandCorners(w.A, w.B, w.width)), ...beams.map((bm) => bandCorners(bm.A, bm.B, bm.width))];
   return corners.map((a, k) => {
     const b = corners[(k + 1) % corners.length]!;
     const L = Math.hypot(b.x - a.x, b.y - a.y);
-    const onBeams = beams.map((bm) => ({ bm, span: along(a, b, bm.A, bm.B, bm.width) })).filter((x) => x.span);
-    if (onBeams.length && covers([...onBeams.map((x) => x.span!), ...columns.map((f) => across(a, b, f)).filter((s): s is [number, number] => s !== null)], L)) {
-      const bm = onBeams.reduce((p, q) => (q.span![1] - q.span![0] > p.span![1] - p.span![0] ? q : p)).bm;
-      return { a, b, support: 'beam' as const, line: { a: bm.a, b: bm.b } };
-    }
-    const onWalls = walls.map((w) => along(a, b, w.A, w.B, w.width)).filter((s): s is [number, number] => s !== null);
-    if (onWalls.length && covers(onWalls, L)) return { a, b, support: 'wall' as const };
-    const onSlabs = slabs.flatMap((o) => o.pts.map((p, i) => along(a, b, p, o.pts[(i + 1) % o.pts.length]!, 0))).filter((s): s is [number, number] => s !== null);
-    if (onSlabs.length && covers(onSlabs, L)) return { a, b, support: 'slab' as const };
-    return { a, b, support: 'free' as const };
+    type Run = { kind: Exclude<EdgeSupport, 'free'>; span: [number, number]; line?: { a: P2; b: P2 } };
+    const runs: Run[] = [];
+    for (const bm of beams) { const span = along(a, b, bm.A, bm.B, bm.width); if (span) runs.push({ kind: 'beam', span, line: { a: bm.a, b: bm.b } }); }
+    for (const w of walls) { const span = along(a, b, w.A, w.B, w.width); if (span) runs.push({ kind: 'wall', span, line: { a: w.A, b: w.B } }); }
+    for (const o of slabs) o.pts.forEach((p, i) => { const span = along(a, b, p, o.pts[(i + 1) % o.pts.length]!, 0); if (span) runs.push({ kind: 'slab', span }); });
+    if (!runs.length) return { a, b, support: 'free' as const };
+    const crossing = boxes.map((f) => across(a, b, f)).filter((x): x is [number, number] => x !== null);
+    if (!covers([...runs.map((r) => r.span), ...crossing], L)) return { a, b, support: 'free' as const, held: union(runs.map((r) => r.span)) };
+    // Carried by the kind that runs longest along it; a beam's or a wall's line is where the side goes.
+    const best = runs.reduce((p, q) => (q.span[1] - q.span[0] > p.span[1] - p.span[0] + 1e-9 ? q : p));
+    return { a, b, support: best.kind, ...(best.line ? { line: best.line } : {}) };
   });
+}
+
+/** Intervals of [0, 1] merged where they overlap. */
+function union(spans: Array<[number, number]>): Array<[number, number]> {
+  const out: Array<[number, number]> = [];
+  for (const [lo, hi] of [...spans].sort((p, q) => p[0] - q[0])) {
+    const last = out[out.length - 1];
+    if (last && lo <= last[1] + 1e-9) last[1] = Math.max(last[1], hi); else out.push([lo, hi]);
+  }
+  return out;
+}
+
+function bandCorners(A: P2, B: P2, w: number): P2[] {
+  const L = Math.hypot(B.x - A.x, B.y - A.y) || 1;
+  const n = { x: -(B.y - A.y) / L * w / 2, y: (B.x - A.x) / L * w / 2 };
+  return [{ x: A.x - n.x, y: A.y - n.y }, { x: B.x - n.x, y: B.y - n.y }, { x: B.x + n.x, y: B.y + n.y }, { x: A.x + n.x, y: A.y + n.y }];
 }
 
 /** The sides of a slab already placed, as they rest now: on what is drawn around it, not on itself. */

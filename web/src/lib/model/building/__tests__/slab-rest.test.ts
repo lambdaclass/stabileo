@@ -18,7 +18,8 @@ import { placeSlabOnPlan } from '../slab-on-plan';
 import { placeWallOnPlan, setWallOpenings, wallStorey } from '../wall-on-plan';
 import { slabOutlines } from '../slab-outlines';
 import { slabSupport } from '../slab-support';
-import { removeSlabHoles, replaceSlab } from '../edit-physical';
+import { removeSlabHoles, replaceSlab, restSideOn } from '../edit-physical';
+import { slabSides } from '../slab-on-plan';
 import { buildingIssues } from '../review';
 import { seatSlabSystem, DEFAULT_RIBS } from '../slab-systems';
 import type { Level } from '../../grid';
@@ -196,5 +197,37 @@ describe('edge beams and walls flush with the columns\' outer faces', () => {
     expect(g.physical.openings![0]).toMatchObject({ sill: 0, height: 2.1 });
     expect(g.physical.openings![0]!.offset).toBeCloseTo(2, 6);
     expect(g.physical.openings![0]!.width).toBeCloseTo(1, 6);
+  });
+});
+
+describe('a slab drawn by polygon over two walls in an L', () => {
+  const wallAxis = (a: [number, number], b: [number, number]) => placeWallOnPlan({ a: { x: a[0], y: a[1] }, b: { x: b[0], y: b[1] }, thickness: 0.2, levels, levelFrom: 'N0', levelTo: 'N1', materialId: 1, meshSize: 0.5, fixBase: true });
+
+  it('rests on both walls though its corner is drawn at the L\'s outer corner, past each wall\'s line, and goes onto their axes', () => {
+    wallAxis([0, 0], [0, 5]); wallAxis([0, 0], [6, 0]);
+    placeSlabOnPlan({ corners: [{ x: -0.1, y: -0.1 }, { x: 6, y: -0.1 }, { x: 6, y: 5 }, { x: -0.1, y: 5 }], level: P1, thickness: 0.15, materialId: 1 });
+    const r = rest('L1');
+    expect(r.sides.filter((e) => e.support === 'wall'), 'both arms of the L').toHaveLength(2);
+    expect(slabs()[0]!.pts.some((p) => Math.abs(p.x) < 1e-6 && Math.abs(p.y) < 1e-6), 'its corner on the walls\' axes, where their meshes meet it').toBe(true);
+  });
+
+  it('says which stretch of a side a shorter wall carries, and a side drawn off a wall is rested on it by its grip', () => {
+    wallAxis([0, 0], [0, 3]);
+    placeSlabOnPlan({ corners: [{ x: 0, y: 0 }, { x: 4, y: 0 }, { x: 4, y: 5 }, { x: 0, y: 5 }], level: P1, thickness: 0.15, materialId: 1 });
+    const left = slabSides(slabs()[0]!).find((e) => Math.abs(e.a.x) < 1e-6 && Math.abs(e.b.x) < 1e-6)!;
+    expect(left.support).toBe('free');
+    expect(left.held, 'the wall carries three fifths of it').toHaveLength(1);
+    expect(left.held![0]![1] - left.held![0]![0]).toBeCloseTo(0.6, 3);
+
+    modelStore.clear(); historyStore.clear(); modelStore.setGrid({ axes: [], levels });
+    wallAxis([0, 0], [0, 5]); wallAxis([0, 0], [6, 0]);
+    placeSlabOnPlan({ corners: [{ x: 0.6, y: 0 }, { x: 6, y: 0 }, { x: 6, y: 5 }, { x: 0.6, y: 5 }], level: P1, thickness: 0.15, materialId: 1 });
+    expect(rest('L1').sides.filter((e) => e.support === 'wall'), 'drawn 0.6 m off the left wall').toHaveLength(1);
+    const o = slabs()[0]!;
+    const off = o.pts.filter((p) => Math.abs(p.x - 0.6) < 1e-6);
+    expect(restSideOn(o.id, off.find((p) => p.y > 4)!, off.find((p) => p.y < 1)!)).not.toBeNull();
+    expect(rest('L1').sides.filter((e) => e.support === 'wall'), 'its grip rests it on the wall').toHaveLength(2);
+    expect(Math.min(...slabs()[0]!.pts.map((p) => p.x))).toBeCloseTo(0, 6);
+    expect(restSideOn(slabs()[0]!.id, { x: 6, y: 0 }, { x: 6, y: 5 }), 'nothing runs near its right side').toBeNull();
   });
 });

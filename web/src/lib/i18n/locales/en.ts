@@ -18346,7 +18346,7 @@ const en: Record<string, string> = {
   "building.slab.rest.joistsLoose": "Joists unsupported",
   "building.slab.rest.onNothing": "Unsupported",
   "building.slab.restHint.framed": "Every side rests on a beam, a wall or another slab.",
-  "building.slab.restHint.freeEdges": "Free sides are dashed on the plan. If one should rest on something, draw the beam or wall under it and press «Fit to its supports».",
+  "building.slab.restHint.freeEdges": "Free sides are dashed on the plan. To rest one, select the slab and press the + in the middle of that side: it goes onto the nearest beam or wall. If there is none yet, draw it and press «Fit to its supports».",
   "building.slab.restHint.cantilever": "It rests on one side only: a balcony or an eave. If it is not one, a beam or wall is missing on the opposite side.",
   "building.slab.restHint.onColumns": "A slab with no beams: the analysis rests it on the columns under it; check punching.",
   "building.slab.restHint.joistsLoose": "The joists run towards free sides. Change their direction or draw the beams they rest on.",
@@ -18363,5 +18363,10 @@ const en: Record<string, string> = {
   "building.wall.width": "Width",
   "building.wall.removeOpening": "Remove the opening",
   "building.wall.openingsHint": "They are also drawn on the plan with the «Opening» method of columns and walls.",
+  "planDraw.support.slab": "slab",
+  "planDraw.support.free": "free",
+  "buildEdit.gripRest": "Rest this side on the beam or wall running nearest it",
+  "buildEdit.refused.restSide": "No beam or wall runs along that side within 1.5 m.",
+  "buildEdit.done.restSide": "{name}: the side now rests on its support",
 };
 export default en;

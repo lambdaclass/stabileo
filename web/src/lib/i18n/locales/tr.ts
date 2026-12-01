@@ -18184,7 +18184,7 @@ const tr: Translations = {
   "building.slab.rest.joistsLoose": "Dişler mesnetsiz",
   "building.slab.rest.onNothing": "Mesnetsiz",
   "building.slab.restHint.framed": "Tüm kenarları kirişlere, perdelere veya başka bir döşemeye oturuyor.",
-  "building.slab.restHint.freeEdges": "Serbest kenarlar planda kesik çizgiyle görünür. Biri oturmalıysa altına kirişi veya perdeyi çizin ve «Mesnetlerine uydur»a basın.",
+  "building.slab.restHint.freeEdges": "Serbest kenarlar planda kesik çizgiyle görünür. Birini oturtmak için döşemeyi seçin ve o kenarın ortasındaki +'ya basın: en yakın kirişe veya perdeye taşınır. Henüz yoksa onu çizin ve «Mesnetlerine uydur»a basın.",
   "building.slab.restHint.cantilever": "Yalnızca bir kenarına oturuyor: bir balkon ya da saçak. Değilse karşı kenarda bir kiriş veya perde eksik.",
   "building.slab.restHint.onColumns": "Kirişsiz bir döşeme: analiz onu altındaki kolonlara oturtur; zımbalamayı kontrol edin.",
   "building.slab.restHint.joistsLoose": "Dişler serbest kenarlara doğru gidiyor. Yönlerini değiştirin ya da oturdukları kirişleri çizin.",
@@ -18201,6 +18201,11 @@ const tr: Translations = {
   "building.wall.width": "Genişlik",
   "building.wall.removeOpening": "Boşluğu kaldır",
   "building.wall.openingsHint": "Planda kolon ve perdelerin «Boşluk» yöntemiyle de çizilirler.",
+  "planDraw.support.slab": "döşeme",
+  "planDraw.support.free": "serbest",
+  "buildEdit.gripRest": "Bu kenarı en yakın kirişe veya perdeye oturt",
+  "buildEdit.refused.restSide": "Bu kenar boyunca 1,5 m içinde kiriş veya perde yok.",
+  "buildEdit.done.restSide": "{name}: kenar artık mesnedine oturuyor",
 };
 
 export default tr;
