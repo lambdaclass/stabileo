@@ -1562,6 +1562,125 @@
    "contacts": []
   },
   {
+   "id": "menun-der-kiureghian-1998",
+   "doi": "10.1193/1.1585993",
+   "crossref": {
+    "title": "8. A Replacement for the 30%, 40%, and SRSS Rules for Multicomponent Seismic Analysis",
+    "authors": [
+     "Charles Menun",
+     "Armen Der Kiureghian"
+    ],
+    "year": 1998,
+    "venue": "Earthquake Spectra"
+   },
+   "area": "seismic",
+   "keywords": [
+    "CQC3",
+    "multicomponent excitation",
+    "critical orientation",
+    "percentage rules"
+   ],
+   "summary": "Presents the CQC3 rule for combining the responses to three orthogonal ground motion components when the principal axes of the motion are not aligned with the structure, shows that the SRSS, 30% and 40% rules are special cases valid only under particular conditions, and gives a closed form for the critical orientation; a curved bridge example compares the rules.",
+   "summary_source": "full-text",
+   "code": [],
+   "data": [],
+   "methods": [
+    "modal analysis",
+    "response spectrum",
+    "CQC3"
+   ],
+   "dependencies": [],
+   "complexity": "low",
+   "relevance": "Our curved bridge after the paper's Figure 2 (its Caltrans model is not published) on the production modal and static solvers; modal maxima checked against the production CQC spectrum solver, Eqs. (8) and (9) against an independent rotated-input computation. No published number is compared. See research/benchmarks/menun-der-kiureghian-1998/README.md.",
+   "status": "numerically-validated",
+   "stage": "first-version",
+   "reviews": [],
+   "reproduced_published_results": false,
+   "benchmarks": [
+    "CQC3 against the rotated-input CQC",
+    "critical orientation"
+   ],
+   "implementation": "benchmarks/menun-der-kiureghian-1998",
+   "page": "web/src/components/research/menunDerKiureghian/Cqc3Page.svelte",
+   "contacts": []
+  },
+  {
+   "id": "menun-der-kiureghian-2000",
+   "doi": "10.1061/(ASCE)0733-9445(2000)126:4(467)",
+   "crossref": {
+    "title": "Envelopes for Seismic Response Vectors. I: Theory",
+    "authors": [
+     "Charles Menun",
+     "Armen Der Kiureghian"
+    ],
+    "year": 2000,
+    "venue": "Journal of Structural Engineering"
+   },
+   "area": "seismic",
+   "keywords": [
+    "response vector",
+    "elliptical envelope",
+    "multicomponent excitation"
+   ],
+   "summary": "Shows that, for a known orientation of the principal axes of ground motion, a vector of simultaneous seismic responses is bounded by an ellipsoid defined by a response matrix built from the CQC3 cross terms, whose principal axes are its eigenvectors, and extends the envelope to an unknown orientation.",
+   "summary_source": "full-text",
+   "code": [],
+   "data": [],
+   "methods": [
+    "response spectrum",
+    "CQC3",
+    "elliptical envelope"
+   ],
+   "dependencies": [],
+   "complexity": "low",
+   "relevance": "The elliptical envelope of the two base moments of a column of our curved bridge, from the production modal and static solvers; the ellipse's support function and semi-axes checked against the CQC of each projection. See research/benchmarks/menun-der-kiureghian-1998/README.md.",
+   "status": "numerically-validated",
+   "stage": "first-version",
+   "reviews": [],
+   "reproduced_published_results": false,
+   "benchmarks": [
+    "elliptical envelope against projected CQC"
+   ],
+   "implementation": "benchmarks/menun-der-kiureghian-1998",
+   "page": "web/src/components/research/menunDerKiureghian/EnvelopePage.svelte",
+   "contacts": []
+  },
+  {
+   "id": "menun-der-kiureghian-2000b",
+   "doi": "10.1061/(ASCE)0733-9445(2000)126:4(474)",
+   "crossref": {
+    "title": "Envelopes for Seismic Response Vectors. II: Application",
+    "authors": [
+     "Charles Menun",
+     "Armen Der Kiureghian"
+    ],
+    "year": 2000,
+    "venue": "Journal of Structural Engineering"
+   },
+   "area": "seismic",
+   "keywords": [
+    "response vector",
+    "column design",
+    "time-history comparison"
+   ],
+   "summary": "",
+   "summary_source": null,
+   "code": [],
+   "data": [],
+   "methods": [
+    "elliptical envelope",
+    "time history"
+   ],
+   "dependencies": [],
+   "complexity": "medium",
+   "relevance": "The companion application (six-storey building in DRAIN-3DX, time-history comparisons and reinforced concrete column designs). Its theory runs on the menun-der-kiureghian-2000 page; the building and the designs are not reproduced.",
+   "status": "proposed",
+   "reproduced_published_results": false,
+   "benchmarks": [],
+   "implementation": null,
+   "contacts": []
+  },
+  {
    "id": "horne-1979",
    "doi": "10.1016/c2013-0-05820-3",
    "crossref": {

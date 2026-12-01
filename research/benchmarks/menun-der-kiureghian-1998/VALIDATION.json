@@ -1,0 +1,49 @@
+{
+  "checks": [
+    {
+      "metric": "relative difference",
+      "name": "CQC N of column 4 for input along X: modal responses against the production spectrum solver",
+      "observed": 4.421284785376687e-16,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "CQC My of column 4 for input along X: modal responses against the production spectrum solver",
+      "observed": 0.0,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "CQC Mz of column 4 for input along X: modal responses against the production spectrum solver",
+      "observed": 0.0,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "CQC N of column 4 for input along Y: modal responses against the production spectrum solver",
+      "observed": 1.9093932283945225e-16,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "CQC My of column 4 for input along Y: modal responses against the production spectrum solver",
+      "observed": 0.0,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "CQC Mz of column 4 for input along Y: modal responses against the production spectrum solver",
+      "observed": 1.6338871235077374e-16,
+      "passed": true,
+      "tolerance": 1e-8
+    }
+  ],
+  "command": "cargo test --locked --manifest-path engine/Cargo.toml --test solver menun_der_kiureghian_1998 -- --nocapture",
+  "reviews": [],
+  "stage": "first-version"
+}

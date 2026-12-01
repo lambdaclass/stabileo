@@ -41,6 +41,8 @@
     "/research/benchmarks/lee-frame-1968",
     "/research/benchmarks/macneal-harder-1985",
     "/research/benchmarks/mattiasson-elastica",
+    "/research/benchmarks/menun-der-kiureghian-1998",
+    "/research/benchmarks/menun-der-kiureghian-2000",
     "/research/benchmarks/navier-plate",
     "/research/benchmarks/newmark-1959",
     "/research/benchmarks/plastic-collapse",
@@ -128,7 +130,9 @@
     "/research/benchmarks/cqc-1981",
     "/research/benchmarks/riks-crisfield",
     "/research/benchmarks/der-kiureghian-1981",
-    "/research/benchmarks/der-kiureghian-neuenhofer-1992"
+    "/research/benchmarks/der-kiureghian-neuenhofer-1992",
+    "/research/benchmarks/menun-der-kiureghian-1998",
+    "/research/benchmarks/menun-der-kiureghian-2000"
   ],
   "researchLocales": {
     "/research": [
@@ -336,6 +340,24 @@
       "zh"
     ],
     "/research/benchmarks/der-kiureghian-neuenhofer-1992": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "zh"
+    ],
+    "/research/benchmarks/menun-der-kiureghian-1998": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "zh"
+    ],
+    "/research/benchmarks/menun-der-kiureghian-2000": [
       "en",
       "es",
       "pt",

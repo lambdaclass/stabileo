@@ -320,6 +320,18 @@ jobs:
         run: |
           python3 -I research/benchmarks/der-kiureghian-neuenhofer-1992/reference.py
           nix develop -c sh -c 'cd web && npx vitest run src/components/research/derKiureghianNeuenhofer1992'
+      - name: Menun and Der Kiureghian 1998 production modal maxima match the spectrum solver, VALIDATION.json and replay
+        run: |
+          cp research/benchmarks/menun-der-kiureghian-1998/VALIDATION.json "$RUNNER_TEMP/cqc3-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/cqc3-committed.json" > research/benchmarks/menun-der-kiureghian-1998/VALIDATION.json
+          CQC3_VALIDATION_OUT="$PWD/research/benchmarks/menun-der-kiureghian-1998/VALIDATION.json" CQC3_REPLAY_OUTPUT="$RUNNER_TEMP/cqc3-replay.json" nix develop -c cargo test --locked --manifest-path engine/Cargo.toml --test solver menun_der_kiureghian_1998 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/menun-der-kiureghian-1998/VALIDATION.json'))['checks']; sys.exit(len(c) != 6 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/cqc3-committed.json" research/benchmarks/menun-der-kiureghian-1998/VALIDATION.json
+          python3 -I research/tools/compare_evidence.py research/benchmarks/menun-der-kiureghian-1998/results/stabileo_results.json "$RUNNER_TEMP/cqc3-replay.json"
+      - name: Menun and Der Kiureghian CQC3 and envelopes against the stdlib reference
+        run: |
+          python3 -I research/benchmarks/menun-der-kiureghian-1998/reference.py
+          nix develop -c sh -c 'cd web && npx vitest run src/components/research/menunDerKiureghian'
       - name: Compute native results from the engine-owned cases
         run: |
           MACNEAL_HARDER_RESULTS="$RUNNER_TEMP/macneal-native.json" nix develop -c cargo test --locked --manifest-path engine/Cargo.toml --test shells macneal_harder::browser_cases

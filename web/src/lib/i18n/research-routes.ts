@@ -14,6 +14,8 @@ const PUBLISHED: Record<string, readonly string[]> = {
   '/research/benchmarks/cqc-1981': ALL,
   '/research/benchmarks/dadeppo-arch-1975': ALL,
   '/research/benchmarks/der-kiureghian-1981': ALL,
+  '/research/benchmarks/menun-der-kiureghian-2000': ALL,
+  '/research/benchmarks/menun-der-kiureghian-1998': ALL,
   '/research/benchmarks/der-kiureghian-neuenhofer-1992': ALL,
   '/research/optimisation/fairclough-2026': ALL,
   '/research/stability/feher-sipos-varkonyi-2026': ALL,

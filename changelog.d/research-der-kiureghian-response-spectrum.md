@@ -11,5 +11,9 @@ the production modal solver, in eight languages:
 - `/research/benchmarks/der-kiureghian-neuenhofer-1992`: the multi-support response spectrum
   method on the paper's two-span beam, five coherency cases, against Tables II–IX (627 of 654
   published numbers within tolerance).
+- `/research/benchmarks/menun-der-kiureghian-1998` and `/research/benchmarks/menun-der-kiureghian-2000`:
+  CQC3, the critical orientation, the 30% and 40% rules, and the elliptical envelope of the base
+  moments of a column, on our curved bridge after the paper's geometry (the paper's model is not
+  published, so no published number is compared).
 
 This is research, not a design tool.

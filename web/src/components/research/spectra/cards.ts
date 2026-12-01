@@ -1,4 +1,6 @@
 import { card as dk1981 } from '../derKiureghian1981/card';
+import { envelopeCard as envelope2000 } from '../menunDerKiureghian/card';
+import { cqc3Card as cqc31998 } from '../menunDerKiureghian/card';
 import { card as msrs1992 } from '../derKiureghianNeuenhofer1992/card';
 
 type Card = { title: string; hook: string };
@@ -6,6 +8,8 @@ type Dictionary = Record<string, { title: string; lead: string }>;
 
 const PAGES: Record<string, Dictionary> = {
   'der-kiureghian-1981': dk1981,
+  'menun-der-kiureghian-2000': envelope2000,
+  'menun-der-kiureghian-1998': cqc31998,
   'der-kiureghian-neuenhofer-1992': msrs1992,
 };
 

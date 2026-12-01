@@ -186,6 +186,18 @@ export const EXPERIMENTS: Experiment[] = [
     thumbnail: 'research-thumbs/der-kiureghian-neuenhofer-1992.svg', thumbnailAlt: "Two-span beam with the first mode shape from our production run", thumbnailQuery: '',
     code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/der-kiureghian-neuenhofer-1992',
   },
+  {
+    paperId: 'menun-der-kiureghian-1998', path: '/research/benchmarks/menun-der-kiureghian-1998',
+    name: "From which side does the earthquake come?", hook: "The CQC3 rule on a curved bridge: the response for every orientation of the ground motion, the critical angle and the 30% and 40% rules it replaces.",
+    thumbnail: 'research-thumbs/menun-der-kiureghian-1998.svg', thumbnailAlt: "Plan of the curved bridge with its first mode from our production run", thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/menun-der-kiureghian-1998',
+  },
+  {
+    paperId: 'menun-der-kiureghian-2000', path: '/research/benchmarks/menun-der-kiureghian-2000',
+    name: "An ellipse instead of a box", hook: "Elliptical envelopes of seismic response vectors on the bridge’s column moments.",
+    thumbnail: 'research-thumbs/menun-der-kiureghian-2000.svg', thumbnailAlt: "Ellipse and rectangle of the column-base moments from our run", thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/menun-der-kiureghian-2000',
+  },
 
   {
     paperId: 'riks-1979',

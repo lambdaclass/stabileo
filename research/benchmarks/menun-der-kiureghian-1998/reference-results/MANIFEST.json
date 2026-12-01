@@ -1,0 +1,8 @@
+{
+  "what": "closed-form.json: independent stdlib evaluation (reference.py) of Eq. (8) of Menun and Der Kiureghian (1998) and of the rotated-input CQC it must equal, the critical orientation of Eq. (9) checked by a sweep, and the response matrices of Menun and Der Kiureghian (2000) for two pairs of column-base forces, all from the replayed production modal maxima. No paper text, figures or external code copied; the bridge is our illustration.",
+  "source": "../reference.py, ../README.md",
+  "command": "python3 -I research/benchmarks/menun-der-kiureghian-1998/reference.py --write",
+  "files_sha256": {
+    "closed-form.json": "a554fd72fde57666b6e3e6109efccb7ecdbccb5707d48d216b7e449ae4627fb0"
+  }
+}
