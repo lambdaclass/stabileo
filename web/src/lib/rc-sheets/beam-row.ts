@@ -81,6 +81,8 @@ export interface BeamDemand {
   env?: Array<{ x: number; pos: number; neg: number; v: number; vPos?: number; vNeg?: number; t?: number; nPos?: number; nNeg?: number; nV?: number }>;
   /** Half the support's extent along the beam at each end, m. */
   supportHalf?: { start: number; end: number };
+  /** The gravity shear 1,2D + L from the solved cases, kN, larger end; NaN where the cases are not solved. */
+  gravityShear?: number;
   /** What holds each end of the span: a column or wall, a support alone, a beam it frames into, or nothing (a cantilever's tip). */
   ends?: { start: BeamEnd; end: BeamEnd };
   posts?: { start?: SupportPost; end?: SupportPost };

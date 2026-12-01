@@ -4,6 +4,7 @@
  * solve is redone), the storeys' stiffness and the soft ones amplified in the design forces, and
  * the capacity-design checks of the last pass with the hoops and ties they ask for.
  */
+import { gravityEndShears } from '../engine/design/seismic/gravity-shear';
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
 import { verificationStore } from './verification.svelte';
@@ -210,16 +211,7 @@ function frameInput(): FrameMember[] {
       stirrupDia: ctx.material.stirrupDia, r,
     };
     if (ctx.elementType === 'beam') {
-      // Gravity shear at the ends, 1,2D + L, from the cases.
-      const vg: [number, number] = [0, 0];
-      for (const [cid, res] of resultsStore.perCase3D) {
-        const t = cases.get(cid), k = t === 'D' ? 1.2 : t === 'L' ? 1.0 : 0;
-        const fi = k ? res.elementForces?.find((x) => x.elementId === ends.i) : undefined;
-        const fj = k ? res.elementForces?.find((x) => x.elementId === ends.j) : undefined;
-        if (!fi || !fj) continue;
-        const at = (f: typeof fi, end: boolean) => (ctx.axes.shear === 'Vy' ? (end ? f.vyEnd : f.vyStart) : (end ? f.vzEnd : f.vzStart));
-        vg[0] += k * at(fi, ends.iAtJ); vg[1] += k * at(fj, !ends.jAtI);
-      }
+      const vg = gravityEndShears(resultsStore.perCase3D, (cid) => cases.get(cid), ends, ctx.axes.shear === 'Vy' ? 'Vy' : 'Vz');
       // The slab beside the beam: the shells sharing both nodes of its (first) element, each side a flange.
       const first = modelStore.model.elements.get(ends.i) ?? e;
       const sides = quads.filter((q) => q.nodes.includes(first.nodeI) && q.nodes.includes(first.nodeJ));

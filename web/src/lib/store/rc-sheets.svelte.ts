@@ -1,3 +1,4 @@
+import { gravityEndShears } from '../engine/design/seismic/gravity-shear';
 import { SLAB_MESH_DIAMETERS } from '../model/reinforcement-bars';
 import { sheetAssumptionDefaults } from '../model/sheet-design-assumptions';
 import { sheetStairs } from './rc-sheets-stairs';
@@ -40,7 +41,7 @@ import { sheetStoreys, swayParts } from './rc-sheets-sway';
 import { setBeamAggregate } from '../rc-sheets/bars';
 import { setRowClearFactor } from '../rc-sheets/column-layout';
 import { CRITERIA, criteriaKey, criteriaOf, readCriteria, type CriterionId } from '../rc-sheets/criteria';
-import type { BeamRow } from '../rc-sheets/beam-row';
+import type { BeamDemand, BeamRow } from '../rc-sheets/beam-row';
 import { lineRowStatus, type LineAdopted, type LineLayout } from '../rc-sheets/beam-line';
 import type { ColumnRow, StackPlace } from '../rc-sheets/column-row';
 import { stackOver } from '../rc-sheets/column-stack';
@@ -360,6 +361,18 @@ function flangeFilter(): (elementId: number) => boolean {
   return (id) => ids.has(id);
 }
 
+function attachGravityShear(beams: readonly BeamDemand[]): void {
+  const types = new Map(modelStore.model.loadCases.map((c) => [c.id, c.type]));
+  const solved = (['D', 'L'] as const).every((t) => !modelStore.model.loadCases.some((c) => c.type === t) || [...types].some(([id, ty]) => ty === t && resultsStore.perCase3D.has(id)));
+  for (const d of beams) {
+    const ids = d.memberKeys?.map((k) => Number(k.slice(1))) ?? [];
+    const first = modelStore.elements.get(ids[0] ?? -1), last = modelStore.elements.get(ids[ids.length - 1] ?? -1);
+    if (!first || !last || !d.line || !solved) { d.gravityShear = NaN; continue; }
+    const vg = gravityEndShears(resultsStore.perCase3D, (id) => types.get(id), { i: first.id, iAtJ: first.nodeI !== d.line.startNode, j: last.id, jAtI: last.nodeJ !== d.line.endNode }, 'Vz');
+    d.gravityShear = Math.max(Math.abs(vg[0]), Math.abs(vg[1]));
+  }
+}
+
 function demandInput(sets: DemandSet[], dead: AnalysisResults3D[], opts: { faces: boolean; flange: boolean; flangeIn: (elementId: number) => boolean; swayKMin: number }): DemandInput {
   const supportsByNode = new Map([...modelStore.supports.values()].map((s) => [s.nodeId, s]));
   const namer = storeyNamer();
@@ -561,6 +574,7 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
       return levelGeometry(input, name, zs.length ? zs.reduce((a, z) => a + z, 0) / zs.length : 0);
     });
     attachService(input, beams, slabs, levels, (g) => { const pg = byGroup.get(g.id); return pg ? physicalThickness(pg) : null; }, european, liveShare);
+    attachGravityShear(beams);
     dem = { beams, columns, slabs, levels, walls, punching, groupsRev, opts: optsKey };
     demandCache.set(key, dem);
   }

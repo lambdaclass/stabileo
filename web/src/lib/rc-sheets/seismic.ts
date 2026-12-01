@@ -60,7 +60,7 @@ function gravityShear(combos: Array<{ seismic?: boolean; v: number }>): number {
 }
 
 export function beamSeismic(
-  d: SeismicSection & { length: number; faces?: { start: number; end: number }; combos: Array<{ seismic?: boolean; v: number }>; vu: { value: number } },
+  d: SeismicSection & { length: number; faces?: { start: number; end: number }; combos: Array<{ seismic?: boolean; v: number }>; vu: { value: number }; gravityShear?: number },
   c: { mat: { fc: number; fy: number }; cover: number; overstrength: number },
   a: BeamAdopted, at: (s: 'start' | 'span' | 'end') => BeamSide, fmt: Fmt,
 ): { checks: CheckLine[]; steps: Step[]; sZone: number; ve: number; vg: number; ln: number; veCapped: boolean; more: { top: number; bottom: number } } {
@@ -75,7 +75,7 @@ export function beamSeismic(
   const dPrime = faceLayout(S.top, d.b, c.cover, sd).centroidFromFace;
   const ln = Math.max(0, d.length - (d.faces ? d.faces.start + d.faces.end : 0));
   const dbMin = Math.min(...[...S.top, ...S.bottom, ...E.top, ...E.bottom].filter((g) => g.count > 0).map((g) => g.dia), 99);
-  const vg = gravityShear(d.combos);
+  const vg = d.gravityShear ?? gravityShear(d.combos);
   const cap = beamCapacityShear({
     b: d.b, h: d.h, d: dEff, dPrime, fc: c.mat.fc, fy: c.mat.fy, fyt: c.mat.fy,
     ends: [endSteel(S), endSteel(E)],
