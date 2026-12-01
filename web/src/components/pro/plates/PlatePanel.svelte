@@ -15,6 +15,8 @@
     setPlateProperties, type PlateStatus,
   } from '../../../lib/store/physical-plates';
   import { closePlateHole, plateSideShapes, setPlateSideSagitta } from '../../../lib/store/plate-shape';
+  import { remeshInBackground } from '../../../lib/store/mesh-apply';
+  import { meshProgress } from '../../../lib/store/mesh-progress.svelte';
   import { plateArea, plateGeometry, plateLoops } from '../../../lib/model/physical/plate';
   import { removeFloorLoadDef } from '../../../lib/store/defined-loads';
   import { declarePhysicalTypology } from '../../../lib/store/physical';
@@ -81,12 +83,12 @@
 
   function straighten(k: number) {
     if (!one) return;
-    const p = setPlateSideSagitta(one.id, k, 0);
+    const p = setPlateSideSagitta(one.id, k, 0, remeshInBackground);
     message = p ? t(`plates.shapeProblem.${p}`) : t('plates.shape.straightened');
   }
   function closeHole(k: number) {
     if (!one) return;
-    const p = closePlateHole(one.id, k);
+    const p = closePlateHole(one.id, k, remeshInBackground);
     message = p ? t(`plates.shapeProblem.${p}`) : t('plates.shape.holeClosed');
   }
   /** Definitions on the plate's level that reach it as well as its own: a slab's, by elevation. */
@@ -205,11 +207,11 @@
           {#each curved as c (c.k)}
             <div class="pp-line" data-testid="plate-curved-side-{c.k}">
               <span>{tp('plates.shape.sideN', { n: c.k + 1 })}: {c.followsMember ? t('plates.shape.followsMember') : tp('plates.shape.sagittaOf', { s: significantNumber(c.sagitta, 'length', uiStore.unitSystem, 3), unit: unitQ('length') })}</span>
-              {#if !c.followsMember}<button class="pp-x" onclick={() => straighten(c.k)} title={t('plates.sideStraighten')} data-testid="plate-side-straight-{c.k}">×</button>{/if}
+              {#if !c.followsMember}<button class="pp-x" disabled={!!meshProgress.now} onclick={() => straighten(c.k)} title={t('plates.sideStraighten')} data-testid="plate-side-straight-{c.k}">×</button>{/if}
             </div>
           {/each}
           {#each loops.holes as h, i (i)}
-            <div class="pp-line" data-testid="plate-hole-{i}"><span>{tp('plates.shape.holeN', { n: i + 1, corners: h.length })}</span><button class="pp-x" onclick={() => closeHole(i)} title={t('plates.shape.closeHole')}>×</button></div>
+            <div class="pp-line" data-testid="plate-hole-{i}"><span>{tp('plates.shape.holeN', { n: i + 1, corners: h.length })}</span><button class="pp-x" disabled={!!meshProgress.now} onclick={() => closeHole(i)} title={t('plates.shape.closeHole')}>×</button></div>
           {/each}
           <div class="pp-actions">
             <button class="pp-btn" onclick={() => (shapeOpen = 'holes')} data-testid="plate-shape-open-holes">{t('plates.shape.editHoles')}…</button>

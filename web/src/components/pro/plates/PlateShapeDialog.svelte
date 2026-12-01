@@ -16,6 +16,8 @@
   import QuantityInput from '../loads/QuantityInput.svelte';
   import { modalPortal } from '../../../lib/utils/portal';
   import { meshSizeText } from './plate-state';
+  import { remeshInBackground } from '../../../lib/store/mesh-apply';
+  import { meshProgress } from '../../../lib/store/mesh-progress.svelte';
 
   let { id, onclose, start = 'holes' }: { id: number; onclose: () => void; start?: 'holes' | 'sides' } = $props();
 
@@ -111,15 +113,15 @@
   function cut() {
     if (!figure) return;
     const n = chosen.size;
-    const p = cutPlateCells(id, figure, chosen);
+    const p = cutPlateCells(id, figure, chosen, remeshInBackground);
     say(p, tp('plates.shape.cut', { n }));
     if (!p) chosen = new Set();
   }
-  function closeHole(k: number) { say(closePlateHole(id, k), t('plates.shape.holeClosed')); }
+  function closeHole(k: number) { say(closePlateHole(id, k, remeshInBackground), t('plates.shape.holeClosed')); }
   function pickSide(k: number) { if (mode !== 'sides') return; side = k; sagitta = sides[k]?.sagitta ?? 0; message = null; }
   function curve(value: number) {
     if (side === null) return;
-    say(setPlateSideSagitta(id, side, value), Math.abs(value) < 1e-9 ? t('plates.shape.straightened') : t('plates.shape.curved'));
+    say(setPlateSideSagitta(id, side, value, remeshInBackground), Math.abs(value) < 1e-9 ? t('plates.shape.straightened') : t('plates.shape.curved'));
     sagitta = sides[side]?.sagitta ?? value;
   }
   const picked = $derived(side !== null ? sides[side] ?? null : null);
@@ -165,13 +167,13 @@
 
     {#if mode === 'holes'}
       <div class="psd-row">
-        <button class="psd-btn primary" disabled={!chosen.size} onclick={cut} data-testid="plate-shape-cut">{tp('plates.shape.cutN', { n: chosen.size })}</button>
+        <button class="psd-btn primary" disabled={!chosen.size || !!meshProgress.now} onclick={cut} data-testid="plate-shape-cut">{tp('plates.shape.cutN', { n: chosen.size })}</button>
         <button class="psd-btn" disabled={!chosen.size} onclick={() => (chosen = new Set())} data-testid="plate-shape-clear">{t('plates.shape.clearPick')}</button>
       </div>
       {#each holes as h, k (k)}
         <div class="psd-row" data-testid="plate-shape-hole-row-{k}">
           <span>{tp('plates.shape.holeN', { n: k + 1, corners: h.length })}</span>
-          <button class="psd-btn" onclick={() => closeHole(k)} data-testid="plate-shape-close-{k}">{t('plates.shape.closeHole')}</button>
+          <button class="psd-btn" disabled={!!meshProgress.now} onclick={() => closeHole(k)} data-testid="plate-shape-close-{k}">{t('plates.shape.closeHole')}</button>
         </div>
       {/each}
     {:else if picked && side !== null}
@@ -184,8 +186,8 @@
           <label>{t('plates.shape.sagitta')}
             <QuantityInput value={sagitta} quantity="length" cls="psd-num" testid="plate-shape-sagitta" onchange={(v) => (sagitta = v)} />
           </label>
-          <button class="psd-btn primary" disabled={Math.abs(sagitta) < 1e-9} onclick={() => curve(sagitta)} data-testid="plate-shape-curve">{t('plates.sideCurve')}</button>
-          <button class="psd-btn" disabled={picked.mid === null} onclick={() => curve(0)} data-testid="plate-shape-straight">{t('plates.sideStraighten')}</button>
+          <button class="psd-btn primary" disabled={Math.abs(sagitta) < 1e-9 || !!meshProgress.now} onclick={() => curve(sagitta)} data-testid="plate-shape-curve">{t('plates.sideCurve')}</button>
+          <button class="psd-btn" disabled={picked.mid === null || !!meshProgress.now} onclick={() => curve(0)} data-testid="plate-shape-straight">{t('plates.sideStraighten')}</button>
         {/if}
       </div>
       {#if !picked.followsMember}<Hint text={tp('plates.shape.sagittaHint', { max: fmtQ(picked.length / 2, 'length'), unit: unitQ('length') })} />{/if}

@@ -6,7 +6,7 @@
 import { modelStore } from './model.svelte';
 import { retainedPlateNodes } from './plate-node-references';
 import {
-  applyPlateMeshes, arcEdgeBetween, editPlateHole, planPlateMesh, plateEntry, plateSides, plateStatus, setPlateLoops, setPlateSideArc,
+  applyPlateMeshes, arcEdgeBetween, type PlateMeshPlan, editPlateHole, planPlateMesh, plateEntry, plateSides, plateStatus, setPlateLoops, setPlateSideArc,
 } from './physical-plates';
 import { plateGeometry, plateLoops, type PlateFrame, type PlateProblem } from '../model/physical/plate';
 import type { Vec3 } from '../model/edit/affine';
@@ -48,13 +48,18 @@ export function plateFigure(id: number): PlateFigure | null {
   return { points: plan.mesh.points, cells: plan.mesh.cells, nodes: plan.mesh.points.map(() => null), frame, source: 'plan' };
 }
 
+/** How an edited plate gets its new mesh into the edit's undo step; `then` runs once it is in. */
+export type ShapeRemesh = (plan: PlateMeshPlan, then: () => void) => void;
+
+export const remeshNow: ShapeRemesh = (plan, then) => { applyPlateMeshes([plan]); then(); };
+
 /** Mesh the plate again with its own settings, when it had a mesh; a mesh with loads put by hand on its elements is left for its panel. */
-function remeshIfMeshed(id: number): void {
+function remeshIfMeshed(id: number, remesh: ShapeRemesh, then: () => void = () => {}): void {
   const e = plateEntry(id);
   const shells = (e?.group.members.quads?.length ?? 0) + (e?.group.members.plates?.length ?? 0);
-  if (!e || !shells) return;
-  const plan = planPlateMesh(id);
-  if (plan?.mesh && plan.localLoads === 0) applyPlateMeshes([plan]);
+  const plan = e && shells ? planPlateMesh(id) : null;
+  if (plan?.mesh && plan.localLoads === 0) remesh(plan, then);
+  else then();
 }
 
 /** Outward in the plate's plane, square to side a→b of the outline wound `turn` about the plate's normal (+1 counter-clockwise). */
@@ -100,7 +105,7 @@ function removeShapeNodes(plate: number, detached: readonly number[]): void {
  * Curve outline side `side` by `sagitta` (m, out of the plate when positive), or straighten it
  * (0 or null): the arc goes through a point that far from the chord's midpoint.
  */
-export function setPlateSideSagitta(id: number, side: number, sagitta: number | null): PlateShapeProblem | null {
+export function setPlateSideSagitta(id: number, side: number, sagitta: number | null, remesh: ShapeRemesh = remeshNow): PlateShapeProblem | null {
   const e = plateEntry(id);
   const geo = e ? plateGeometry(modelStore, e.group) : null;
   const sd = plateSides(id)[side];
@@ -123,8 +128,7 @@ export function setPlateSideSagitta(id: number, side: number, sagitta: number | 
       if (problem) modelStore.removeNode(mid);
     }
     if (problem) return;
-    if (oldMid !== null) removeShapeNodes(id, [oldMid]);
-    remeshIfMeshed(id);
+    remeshIfMeshed(id, remesh, () => { if (oldMid !== null) removeShapeNodes(id, [oldMid]); });
   });
   return problem;
 }
@@ -175,7 +179,7 @@ const signedArea = (loop: number[], uv: Array<[number, number]>) => {
  * Take cells of the figure out of the plate: those inside it make a hole, those along the outline
  * cut a notch in it. The plate's holes and outline become what the cells left bound.
  */
-export function cutPlateCells(id: number, figure: PlateFigure, chosen: ReadonlySet<number>): PlateShapeProblem | null {
+export function cutPlateCells(id: number, figure: PlateFigure, chosen: ReadonlySet<number>, remesh: ShapeRemesh = remeshNow): PlateShapeProblem | null {
   const e = plateEntry(id);
   if (!e) return 'needNodes';
   if (!chosen.size) return 'nothingChosen';
@@ -219,13 +223,13 @@ export function cutPlateCells(id: number, figure: PlateFigure, chosen: ReadonlyS
     const holes = holeLoops.map((l) => corners(l, uv, keep).map(idOf));
     problem = setPlateLoops(id, outer, holes, sameOutline ? (e.surface.arcMids ?? []).filter((k) => k < loops.outer.length) : []);
     if (problem) { for (const n of made) modelStore.removeNode(n); return; }
-    remeshIfMeshed(id);
+    remeshIfMeshed(id, remesh);
   });
   return problem;
 }
 
 /** Close hole `k` of the plate: its area is plate again. */
-export function closePlateHole(id: number, k: number): PlateShapeProblem | null {
+export function closePlateHole(id: number, k: number, remesh: ShapeRemesh = remeshNow): PlateShapeProblem | null {
   const e = plateEntry(id);
   if (!e) return 'needNodes';
   const loops = plateLoops(e.group);
@@ -234,8 +238,7 @@ export function closePlateHole(id: number, k: number): PlateShapeProblem | null 
   modelStore.batch(() => {
     problem = editPlateHole(id, { remove: k });
     if (problem) return;
-    remeshIfMeshed(id);
-    removeShapeNodes(id, loops.holes[k]!);
+    remeshIfMeshed(id, remesh, () => removeShapeNodes(id, loops.holes[k]!));
   });
   return problem;
 }

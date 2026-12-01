@@ -1141,12 +1141,45 @@ function refineGridToStations(p: ReadyPlateMesh, stationsOn: (a: Vec3, b: Vec3) 
   return withSharedMesh(p, refined);
 }
 
-function planConformingMeshes(plans: readonly PlateMeshPlan[], report: PlateMeshReport, forAnalysis: boolean): ReadyPlateMesh[] {
-  const outside = tartan;
-  try { return conformingMeshes(plans, report, forAnalysis); } finally { tartan = outside; }
+type ConformingPlanning = { report: PlateMeshReport; next: () => IteratorResult<void, ReadyPlateMesh[]> };
+
+/** Each step runs with the planning's own lines in `tartan` and puts back whatever was there. */
+function conformingPlanning(plans: readonly PlateMeshPlan[], forAnalysis: boolean): ConformingPlanning {
+  const report: PlateMeshReport = { plates: 0, cells: 0, refused: [], droppedLocalLoads: 0, keptNodes: 0 };
+  const steps = conformingMeshes(plans, report, forAnalysis);
+  let lines: Map<number, AxisLines> | null = null;
+  const next = () => {
+    const outside = tartan;
+    tartan = lines;
+    try { return steps.next(); } finally { lines = tartan; tartan = outside; }
+  };
+  return { report, next };
 }
 
-function conformingMeshes(plans: readonly PlateMeshPlan[], report: PlateMeshReport, forAnalysis: boolean): ReadyPlateMesh[] {
+function planConformingMeshes(plans: readonly PlateMeshPlan[], forAnalysis: boolean): { report: PlateMeshReport; ok: ReadyPlateMesh[] } {
+  const planning = conformingPlanning(plans, forAnalysis);
+  for (;;) {
+    const step = planning.next();
+    if (step.done) return { report: planning.report, ok: step.value };
+  }
+}
+
+async function planConformingMeshesAsync(plans: readonly PlateMeshPlan[], forAnalysis: boolean, sliceMs: number): Promise<{ report: PlateMeshReport; ok: ReadyPlateMesh[] } | null> {
+  const planning = conformingPlanning(plans, forAnalysis);
+  let end = performance.now() + sliceMs;
+  let before = meshRevision();
+  for (;;) {
+    const step = planning.next();
+    if (step.done) return { report: planning.report, ok: step.value };
+    if (performance.now() < end) continue;
+    await nextFrame();
+    if (meshRevision().some((value, index) => value !== before[index])) return null;
+    before = meshRevision();
+    end = performance.now() + sliceMs;
+  }
+}
+
+function* conformingMeshes(plans: readonly PlateMeshPlan[], report: PlateMeshReport, forAnalysis: boolean): Generator<void, ReadyPlateMesh[]> {
   const requested = new Map(plans.map(p => [p.id, p]));
   const participating = forAnalysis ? plans : plans.filter(readyPlateMesh);
   const specs = new Map(participating.map(p => [p.id, p.spec]));
@@ -1184,6 +1217,7 @@ function conformingMeshes(plans: readonly PlateMeshPlan[], report: PlateMeshRepo
       else if (p.localLoads > (requested.get(id)?.localLoads ?? 0)) report.refused.push({ id, reason: 'interrupted' });
       else if (regionOccupied(p.input, p.mesh.plane, undefined, meshedAgain)) report.refused.push({ id, reason: 'occupied' });
       else drafts.push(p);
+      yield;
     }
     if (report.refused.length) return [];
 
@@ -1199,13 +1233,16 @@ function conformingMeshes(plans: readonly PlateMeshPlan[], report: PlateMeshRepo
       const next = grids.map((p, i) => refineGridToStations(p, stationsFor[i]!, weld));
       if (next.every((p, i) => p === grids[i])) break;
       grids = next;
+      yield;
       stationsFor = sharedStationsFor(grids, existing, frame);
+      yield;
     }
     const final: ReadyPlateMesh[] = [];
     for (const [i, p] of grids.entries()) {
       const mesh = meshStations(p.mesh, stationsFor[i]!, weld);
       if (!mesh) report.refused.push({ id: p.id, reason: 'cannotMesh' });
       else final.push(withSharedMesh(p, mesh));
+      yield;
     }
     if (report.refused.length) return [];
 
@@ -1227,6 +1264,7 @@ function conformingMeshes(plans: readonly PlateMeshPlan[], report: PlateMeshRepo
         }
         break;
       }
+      yield;
     }
     if (report.refused.length) return [];
     if (!expanded) {
@@ -1240,9 +1278,8 @@ function conformingMeshes(plans: readonly PlateMeshPlan[], report: PlateMeshRepo
   return [];
 }
 
-function meshingRun(plans: readonly PlateMeshPlan[], forAnalysis = false) {
-  const report: PlateMeshReport = { plates: 0, cells: 0, refused: [], droppedLocalLoads: 0, keptNodes: 0 };
-  const ok = planConformingMeshes(plans, report, forAnalysis);
+function meshingRun(plans: readonly PlateMeshPlan[], forAnalysis = false, planned = planConformingMeshes(plans, forAnalysis)) {
+  const { report, ok } = planned;
   if (!forAnalysis) {
     for (const plan of plans) {
       if (!readyPlateMesh(plan)) report.refused.push({ id: plan.id, reason: plan.refused ?? 'cannotMesh' });
@@ -1345,30 +1382,55 @@ function applyMeshingRun(run: ReturnType<typeof meshingRun>): PlateMeshReport {
  * to draw `onProgress` (plates done of the total).
  */
 export async function applyPlateMeshesAsync(plans: readonly PlateMeshPlan[], onProgress?: (done: number, total: number) => void, sliceMs = 120): Promise<PlateMeshReport> {
-  return applyMeshingRunAsync(meshingRun(plans), onProgress, sliceMs);
+  const run = await meshingRunAsync(plans, false, sliceMs);
+  if (!run) return interrupted(plans);
+  return applyMeshingRunAsync(run, onProgress, sliceMs, false);
 }
 
-async function applyMeshingRunAsync(run: ReturnType<typeof meshingRun>, onProgress?: (done: number, total: number) => void, sliceMs = 120): Promise<PlateMeshReport> {
+async function meshingRunAsync(plans: readonly PlateMeshPlan[], forAnalysis: boolean, sliceMs: number): Promise<ReturnType<typeof meshingRun> | null> {
+  const planned = await planConformingMeshesAsync(plans, forAnalysis, sliceMs);
+  return planned && meshingRun(plans, forAnalysis, planned);
+}
+
+const interrupted = (plans: readonly PlateMeshPlan[]): PlateMeshReport => (
+  { plates: 0, cells: 0, refused: plans.map((p) => ({ id: p.id, reason: 'interrupted' as const })), droppedLocalLoads: 0, keptNodes: 0 }
+);
+
+/**
+ * The same, planned a frame later and put into the last undo step instead of a new one; null,
+ * with nothing meshed, when the model changed during that frame.
+ */
+export async function amendWithPlateMeshesAsync(plans: readonly PlateMeshPlan[], onProgress?: (done: number, total: number) => void, sliceMs = 120): Promise<PlateMeshReport | null> {
+  const before = meshRevision();
+  await nextFrame();
+  if (meshRevision().some((value, index) => value !== before[index])) return null;
+  const run = await meshingRunAsync(plans, false, sliceMs);
+  if (!run) return interrupted(plans);
+  return applyMeshingRunAsync(run, onProgress, sliceMs, true);
+}
+
+const meshRevision = () => [
+  historyStore.lastStep, modelStore.modelVersion, modelStore.model.groups, modelStore.nodes,
+  modelStore.elements, modelStore.quads, modelStore.plates, modelStore.loads, modelStore.supports,
+  modelStore.model.constraints,
+];
+
+async function applyMeshingRunAsync(run: ReturnType<typeof meshingRun>, onProgress: ((done: number, total: number) => void) | undefined, sliceMs: number, amend: boolean): Promise<PlateMeshReport> {
   if (!run.ok.length) return run.report;
   let done = 0;
-  const revision = () => [
-    historyStore.lastStep, modelStore.modelVersion, modelStore.model.groups, modelStore.nodes,
-    modelStore.elements, modelStore.quads, modelStore.plates, modelStore.loads, modelStore.supports,
-    modelStore.model.constraints,
-  ];
-  let before = revision();
+  let before = meshRevision();
   onProgress?.(0, run.ok.length);
   while (done < run.ok.length) {
     await nextFrame();
-    if (revision().some((value, index) => value !== before[index])) {
+    if (meshRevision().some((value, index) => value !== before[index])) {
       for (const p of run.ok.slice(done)) run.report.refused.push({ id: p.id, reason: 'interrupted' });
       return run.report;
     }
     if (done === 0 && !run.asPlanned()) return run.refuseAll();
     const apply = () => { done = run.applySlice(done, sliceMs); };
-    if (done === 0) modelStore.batch(apply);
+    if (done === 0 && !amend) modelStore.batch(apply);
     else modelStore.amendLastStep(apply);
-    before = revision();
+    before = meshRevision();
     onProgress?.(done, run.ok.length);
   }
   return run.report;
@@ -1530,7 +1592,9 @@ export async function preparePlatesForAnalysisAsync(recognizePhysicalModel?: () 
   try {
     const plans = await planPlateMeshes(targets.ids, undefined, { onProgress: (done, total) => setMeshProgress('planning', done, total) });
     if (!plans) return { ok: false, reason: 'refused', plates: plateNames(targets.ids) };
-    const r = await applyMeshingRunAsync(meshingRun(plans, true), (done, total) => setMeshProgress('meshing', done, total));
+    const run = await meshingRunAsync(plans, true, 120);
+    if (!run) return { ok: false, reason: 'refused', plates: plateNames(targets.ids) };
+    const r = await applyMeshingRunAsync(run, (done, total) => setMeshProgress('meshing', done, total), 120, false);
     return checkPreparedPlates(r);
   } finally {
     endMeshProgress();
