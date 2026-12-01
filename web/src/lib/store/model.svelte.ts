@@ -29,6 +29,7 @@ import {
   cloneStoredJointDesigns, type StoredJointDesigns,
 } from '../connection/joint-choices';
 import type { RevisionVector } from '../codes/revisions';
+export type SettleReason = 'edit' | 'restore' | 'read';
 import {
   defaultFootingMatPreferences, migrateFootingMatPreferences, migrateFootings, newFooting,
   type Footing, type FootingMatPreferences,
@@ -1318,6 +1319,7 @@ function createModelStore() {
    * The returned object is a shallow copy safe for passing to solver functions.
    */
   function remapModelForPlane(plane: DrawPlane, includeSelfWeight = false): ModelData | string {
+    settlePending('read');
     if (uiStore.analysisPlane2D === undefined) throw new ModelInputError(t('svc.savedPlaneRequired'));
     const shellRefusal = shellsRequirePro3D(model);
     if (shellRefusal) return shellRefusal;
@@ -1465,12 +1467,12 @@ function createModelStore() {
 
   // History integration — set externally to avoid circular import
   let _pushUndo: (() => void) | null = null;
-  const _unsettled = new Set<() => void>();
+  const _unsettled = new Set<(why: SettleReason) => void>();
   let _settling = false;
-  const settlePending = () => {
+  const settlePending = (why: SettleReason = 'edit') => {
     if (_settling) return;
     _settling = true;
-    try { for (const settle of [..._unsettled]) settle(); } finally { _settling = false; }
+    try { for (const settle of [..._unsettled]) settle(why); } finally { _settling = false; }
   };
   /** History push that does NOT bump modelVersion or fire the mutation hook.
    *  Used only by reinforcementTransaction (reinforcement does not affect forces). */
@@ -1728,6 +1730,7 @@ function createModelStore() {
   }
 
   function analysisModel3D(isPro: boolean, includeSelfWeight: boolean): ModelData | string {
+    settlePending('read');
     const refusal = (!isPro && shellsRequirePro3D(model)) || modelInputRefusal(model);
     if (refusal) return refusal;
     return {
@@ -2390,6 +2393,7 @@ function createModelStore() {
     get kinematicResult() { return lastKinematicResult; },
 
     snapshot(): ModelSnapshot {
+      settlePending();
       // $state.snapshot() is the official Svelte 5 API to deeply unwrap reactive proxies
       // into plain JavaScript objects. This avoids all proxy-related serialization issues.
       const snap = $state.snapshot({ ...model, footings: authoredFootings, detailing: undefined }) as unknown as ReturnType<typeof $state.snapshot<typeof model>>;
@@ -2549,8 +2553,8 @@ function createModelStore() {
       _captureProvenance = fn;
     },
 
-    /** Work the model must finish before any edit, undo or restore lands, as `settle` does; the returned function drops it. */
-    untilSettled(settle: () => void): () => void {
+    /** Work told before any edit, undo, restore or analysis read lands, so it can finish or know it was undone; the returned function drops it. */
+    untilSettled(settle: (why: SettleReason) => void): () => void {
       _unsettled.add(settle);
       return () => { _unsettled.delete(settle); };
     },
@@ -2558,7 +2562,7 @@ function createModelStore() {
     settlePending,
 
     restore(rawSnapshot: ModelSnapshot, beforeInstall?: () => void): void {
-      settlePending();
+      settlePending('restore');
       // ── Why the incoming snapshot is unwrapped before anything reads it ──────────
       //
       // Every family below is copied ONE level deep (`{ ...v }`), which is enough to stop the

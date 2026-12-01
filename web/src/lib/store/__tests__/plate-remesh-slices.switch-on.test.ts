@@ -48,7 +48,7 @@ function fingerprint(): string {
   return JSON.stringify({ nodes, quads, tris, groups, loads });
 }
 
-it('on the seven-storey building, a hole cut while the page takes longer to draw than a slice meshes in slices no shorter than the drawing between them, to the same mesh as meshing at once', async () => {
+it('on the seven-storey building, a hole cut while the page takes longer to draw than a slice meshes in slices that do not grow with the drawing between them, to the same mesh as meshing at once', async () => {
   const id = await building();
   expect(cut(id)).toBeNull();
   const atOnce = fingerprint();
@@ -59,7 +59,7 @@ it('on the seven-storey building, a hole cut while the page takes longer to draw
   expect(job).not.toBeNull();
   const { plan, then } = job!;
 
-  page.drawMs = 300;
+  page.drawMs = 1000;
   page.drawn = [];
   const sliceEnds: number[] = [];
   const done: number[] = [];
@@ -79,7 +79,7 @@ it('on the seven-storey building, a hole cut while the page takes longer to draw
     return { drawing: start - sliceEnds[k]!, meshing: end - start };
   });
   expect(slices.length).toBeGreaterThan(1);
-  for (const s of slices.slice(0, -1)) expect(s.meshing).toBeGreaterThanOrEqual(s.drawing);
+  for (const s of slices) expect(s.meshing).toBeLessThan(s.drawing);
   expect(physicalPlates().every((p) => plateStatus(p.id) === 'current')).toBe(true);
   expect(fingerprint()).toBe(atOnce);
 }, 240_000);

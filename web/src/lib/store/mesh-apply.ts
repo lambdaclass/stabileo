@@ -26,12 +26,20 @@ export async function meshPlatesInModel(plans: readonly PlateMeshPlan[], ids: re
 
 /** A shape edit's plate meshed behind the progress card, into the edit's undo step, so the click that made it returns at once. */
 export const remeshInBackground: ShapeRemesh = (plan, then) => {
-  if (meshProgress.now) { remeshNow(plan, then); return; }
+  if (meshProgress.now) {
+    modelStore.settlePending('read');
+    remeshNow(plan, then);
+    return;
+  }
   setMeshProgress('meshing', 0, 1, 'plates');
   void amendWithPlateMeshesAsync([plan], (done, n) => setMeshProgress('meshing', done, n, 'plates'))
     .then((r) => {
       if (r && !r.refused.some((x) => x.reason === 'interrupted')) modelStore.amendLastStep(then);
       if (r && (r.refused.length || r.analysisBlock)) uiStore.toast(plateMeshReportMessage(r), 'error');
+    })
+    .catch((err: unknown) => {
+      console.error(err);
+      uiStore.toast(plateMeshReportMessage({ plates: 0, cells: 0, refused: [{ id: plan.id, reason: 'cannotMesh' }], droppedLocalLoads: 0, keptNodes: 0 }), 'error');
     })
     .finally(endMeshProgress);
 };

@@ -246,7 +246,7 @@ function createHistoryStore() {
 
     undo(): void {
       if (undoStack.length === 0) return;
-      modelStore.settlePending();
+      modelStore.settlePending('restore');
       const current = { ...modelStore.snapshot(), presentation3D: presentationNow() };
       const kind = undoKinds.pop() ?? 'structural';
       const prev = undoStack.pop()!;
@@ -272,7 +272,7 @@ function createHistoryStore() {
 
     redo(): void {
       if (redoStack.length === 0) return;
-      modelStore.settlePending();
+      modelStore.settlePending('restore');
       const current = { ...modelStore.snapshot(), presentation3D: presentationNow() };
       const kind = redoKinds.pop() ?? 'structural';
       const next = redoStack.pop()!;
