@@ -76,6 +76,8 @@ if (BUILD_FEATURES.proRcSheets && BUILD_FEATURES.proPlatesUnified) {
     const centered = await page.evaluate(() => JSON.parse(window.__stabileo.serializeProject()));
     await fixed.selectOption('px');
     await expect(fixed).toHaveValue('px');
+    await expect(ws.getByTestId('rc-stale')).toBeVisible();
+    await expect(ws.getByTestId('rc-redesign')).toBeEnabled();
     const saved = await page.evaluate(() => JSON.parse(window.__stabileo.serializeProject()));
     expect(saved.snapshot.designData?.placement?.columns?.[stack[0]!]).toBe('px');
     const stored = () => page.evaluate(k => JSON.parse(window.__stabileo.serializeProject()).snapshot.designData?.placement?.columns?.[k], stack[0]!);

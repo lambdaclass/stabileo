@@ -17,6 +17,7 @@ import { changeSheetCode, clearSheets, designSheets, refreshSheetEdits, sheetsRu
 import { setFootingSetup, setFootingSizing, setFoundationSystem } from '../rc-sheets-footings';
 import { patchDesignData } from '../design-data';
 import { solveAndDesign } from '../rc-sheets-solve.svelte';
+import { columnStacks, placementData, setColumnFixedPoint } from '../placement';
 import { setScheduleSettings } from '../rc-sheets-schedule';
 
 beforeAll(async () => { await initSolver(); });
@@ -181,6 +182,41 @@ describe('designing the sheets on asking', () => {
     const b = modelStore.solveCombinations3D(false, false, true);
     if (!b || typeof b === 'string') throw new Error(String(b));
     publishCombinations3D(b);
+    expect(sheetsStale()).toBe(true);
+  });
+});
+
+describe('the rows when the results are gone', () => {
+  it('an edit of the model made in the sheets, such as a column\'s fixed point, keeps them, out of date', async () => {
+    solvedFrame();
+    await designSheets();
+    const rows = sheetsRun.rows!;
+    const stack = columnStacks()[0]!.key;
+    setColumnFixedPoint(stack, 'px');
+    expect(placementData().columns?.[stack]).toBe('px');
+    expect(resultsStore.results3D).toBeNull();
+    await refreshSheetEdits();
+    expect(sheetsRun.rows).toBe(rows);
+    expect(sheetsStale()).toBe(true);
+  });
+
+  it('another project opened, or the model cleared, lets them go', async () => {
+    solvedFrame();
+    await designSheets();
+    modelStore.clear(); resultsStore.clear();
+    await refreshSheetEdits();
+    expect(sheetsRun.rows).toBeNull();
+    expect(sheetsStale()).toBe(false);
+  });
+
+  it('with the results there, another model\'s rows are kept only to say they are out of date', async () => {
+    solvedFrame();
+    await designSheets();
+    const rows = sheetsRun.rows!;
+    modelStore.clear(); resultsStore.clear();
+    solvedFrame();
+    await refreshSheetEdits();
+    expect(sheetsRun.rows).toBe(rows);
     expect(sheetsStale()).toBe(true);
   });
 });

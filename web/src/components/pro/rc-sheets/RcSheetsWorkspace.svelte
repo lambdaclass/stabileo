@@ -172,7 +172,7 @@
     <strong class="rcw-name">{t('rcSheets.title')}</strong>
     <span class="rcw-code" data-testid="rc-code"><RcCodePicker compact /></span>
     <span class="rcw-dim rcw-basis">{basisText}</span>
-    {#if stale && !sheetsRun.progress}<span class="rcw-dim rcw-stale" data-testid="rc-stale">{t('rcSheets.staleShort')}</span><button type="button" class="rcs-btn" onclick={designSheets} data-testid="rc-redesign">{t('rcSheets.redesign')}</button>{/if}
+    {#if stale && !sheetsRun.progress}<span class="rcw-dim rcw-stale" data-testid="rc-stale">{t('rcSheets.staleShort')}</span><button type="button" class="rcs-btn" onclick={() => (resultsStore.results3D ? designSheets() : solveAndDesign())} disabled={sheetsSolve.busy} data-testid="rc-redesign">{t('rcSheets.redesign')}</button>{/if}
     <div class="rcw-tabs" role="tablist">
       {#each SHEET_TABS as k (k)}
         <button type="button" role="tab" aria-selected={!schedule && tab === k} class:on={!schedule && tab === k} data-testid={`rc-tab-${k}`} title={t(`rcSheets.tab.${k}`)} onclick={() => { tab = k; schedule = false; level = ''; openKey = null; highlight = []; }}>

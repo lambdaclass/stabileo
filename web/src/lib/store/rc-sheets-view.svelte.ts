@@ -32,6 +32,8 @@ interface Stamp {
   footings: string;
   locale: string;
   foundation: string;
+  /** The model the rows belong to (`loadEpoch`): with no results, only another model's rows are let go. */
+  epoch: number;
 }
 
 class SheetRun {
@@ -59,6 +61,7 @@ function stampNow(): Stamp {
     modelVersion: modelStore.modelVersion,
     design: JSON.stringify({ rest, sheets, code: sheetCode() }), adopted: JSON.stringify({ adopted: adopted ?? null, bentLines, footingSetup, footingSizing, propertyLines, foundationSystem, foundingElevation, presumedBearingKPa, presumedPile, shown: foundationSystem ? null : footingPreview.system, compare: footingPreview.compare }),
     footings: JSON.stringify({ footingSetup, footingSizing, propertyLines, foundationSystem, foundingElevation, presumedBearingKPa, presumedPile }), locale: i18n.locale, foundation: foundationStamp(),
+    epoch: modelStore.loadEpoch,
   };
 }
 
@@ -132,7 +135,9 @@ export function clearSheets(): void {
 
 /**
  * Keeps the rows on a bar layout adopted in the sheets, or a change of language: each row comes
- * from its cache, nothing is designed again. Drops them when the results are gone. Call it while a
+ * from its cache, nothing is designed again. Drops them when the results are gone with the model
+ * they were designed on (a project opened, a model cleared); an edit of that model leaves them out
+ * of date. Call it while a
  * component that shows rows is created.
  */
 export function followSheetEdits(): void {
@@ -141,8 +146,10 @@ export function followSheetEdits(): void {
 
 /** The step `followSheetEdits` takes on every change it reads; a change only the footings read is designed in steps, the promise settling when it is. */
 export function refreshSheetEdits(): Promise<void> | void {
-  // No results (a project opened, a model cleared): the rows were another model's.
-  if (!resultsStore.results3D) { if (sheetsRun.rows && !sheetsRun.progress) clearSheets(); return; }
+  if (!resultsStore.results3D) {
+    if (sheetsRun.rows && !sheetsRun.progress && sheetsRun.stamp?.epoch !== modelStore.loadEpoch) clearSheets();
+    return;
+  }
   const s = stampNow();
   const was = sheetsRun.stamp;
   if (!was || !sheetsRun.rows || sheetsRun.progress || !sameInputs(was, s)) return;
