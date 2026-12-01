@@ -198,7 +198,7 @@ describe('reinforcement sheets from a solved model', () => {
     setRcOption('flange', true);
     const beam = buildSheetRows().beam[0]!;
     expect(beam.demand.flange!.hf).toBeCloseTo(0.15, 6);
-    expect(beam.demand.flange!.bf).toBeCloseTo(0.3 + 5 / 12, 3);
+    expect(beam.demand.flange!.bf).toBeCloseTo(0.3 + (5 - 2 * 0.2) / 12, 3);
     expect(beam.steps[0]!.steps.some((x) => x.label === 'rcSheets.s.flange')).toBe(true);
   });
 
