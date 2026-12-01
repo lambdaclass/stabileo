@@ -7,7 +7,7 @@ import { evaluateBeamSections, type BeamSectionQuery } from '../engine/codes/arg
 import { beta1, minFlexuralSteelCm2, ductilityStrain, phiFromStrain, shearSqrtFc, tensionControlledStrain } from '../engine/codes/argentina/cirsoc201-basis';
 import { crackControlMaxSpacing } from '../codes/cirsoc201/crack-control';
 import { checkTorsion2025 } from '../codes/cirsoc201/torsion';
-import { ConcurrentDemand } from '../engine/concurrent-demand';
+import { ConcurrentDemand, type ConcurrentSectionDemand } from '../engine/concurrent-demand';
 import { transverseSpacingLimits } from '../codes/cirsoc201/transverse-spacing';
 import { proposeSkin } from '../codes/cirsoc201/skin';
 import { mainBarCoverMm } from '../codes/cirsoc201/cover';
@@ -25,9 +25,19 @@ export const compressionMargin = (c: { criteria?: Criteria }): number => 1 + cri
 /** How many pairs of faces `searchFaces` tries, the lightest first. */
 const SEARCH_PAIRS = 600;
 
-const shearTorsion = (vu: number, tu: number, compression = 0) => ConcurrentDemand.fromStations({ elementId: 0, length: 1, stationTs: [0], comboResults: [{
-  comboId: 0, comboName: '', stations: [{ t: 0, x: 0, n: -compression, my: 0, mz: 0, vy: vu, vz: 0, torsion: tu }],
-}] })[0]!.section('Mz');
+const shearTorsionMemo = new Map<string, ConcurrentSectionDemand>();
+const exactKey = (x: number): string => (Object.is(x, -0) ? '-0' : String(x));
+function shearTorsion(vu: number, tu: number, compression = 0): ConcurrentSectionDemand {
+  const key = `${exactKey(vu)}|${exactKey(tu)}|${exactKey(compression)}`;
+  let demand = shearTorsionMemo.get(key);
+  if (demand) return demand;
+  demand = ConcurrentDemand.fromStations({ elementId: 0, length: 1, stationTs: [0], comboResults: [{
+    comboId: 0, comboName: '', stations: [{ t: 0, x: 0, n: -compression, my: 0, mz: 0, vy: vu, vz: 0, torsion: tu }],
+  }] })[0]!.section('Mz');
+  if (shearTorsionMemo.size >= 4096) shearTorsionMemo.clear();
+  shearTorsionMemo.set(key, demand);
+  return demand;
+}
 
 export type SectionName = 'start' | 'span' | 'end';
 export const SECTION_NAMES: readonly SectionName[] = ['start', 'span', 'end'];
