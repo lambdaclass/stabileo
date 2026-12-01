@@ -31,12 +31,13 @@ if (BUILD_FEATURES.proPlatesUnified) {
         if (last?.[0] !== step) seen.push([step, shown]);
         else if (shown) last[1] = true;
       };
+      const watch = window as unknown as { __exampleStepsFrame: number };
       const everyFrame = () => {
         const c = document.querySelector(card);
         if (c) note(c);
-        requestAnimationFrame(everyFrame);
+        watch.__exampleStepsFrame = requestAnimationFrame(everyFrame);
       };
-      requestAnimationFrame(everyFrame);
+      watch.__exampleStepsFrame = requestAnimationFrame(everyFrame);
       new MutationObserver((records) => {
         for (const r of records) {
           if (r.type === 'attributes') {
@@ -127,6 +128,7 @@ if (BUILD_FEATURES.proPlatesUnified) {
     await expect(page.locator('.toast-error').filter({ hasText: 'Could not generate loads for' })).toContainText('A height band has no physical carrier for its wind load.');
     await expect(page.getByTestId('example-progress')).toHaveCount(0);
     expect((await steps()).map(([step]) => step)).not.toContain('draw');
+    await page.evaluate(() => cancelAnimationFrame((window as unknown as { __exampleStepsFrame: number }).__exampleStepsFrame));
     const after = await page.evaluate(() => ({
       census: window.__stabileo.modelCensus(),
       cases: window.__stabileo.loadCaseNames(),

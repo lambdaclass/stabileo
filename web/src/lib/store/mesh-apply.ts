@@ -2,7 +2,7 @@
  * The plates' own meshing, run in the model behind a closed dialog: the progress card at the
  * viewer's foot while it runs (`mesh-progress.svelte.ts`), the plates selected and a toast after.
  */
-import { plateMeshReportMessage } from './plate-mesh-report';
+import { plateMeshReportMessage, plateRefusalMessage } from './plate-mesh-report';
 import { uiStore } from './ui.svelte';
 import { amendWithPlateMeshesAsync, applyPlateMeshesAsync, type PlateMeshPlan, type PlateMeshReport } from './physical-plates';
 import { modelStore } from './model.svelte';
@@ -39,7 +39,7 @@ export const remeshInBackground: ShapeRemesh = (plan, then) => {
     })
     .catch((err: unknown) => {
       console.error(err);
-      uiStore.toast(plateMeshReportMessage({ plates: 0, cells: 0, refused: [{ id: plan.id, reason: 'cannotMesh' }], droppedLocalLoads: 0, keptNodes: 0 }), 'error');
+      uiStore.toast(plateRefusalMessage(plan.id, 'cannotMesh'), 'error');
     })
     .finally(endMeshProgress);
 };
