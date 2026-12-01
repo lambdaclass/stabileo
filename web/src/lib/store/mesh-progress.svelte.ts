@@ -18,8 +18,18 @@ export function setMeshProgress(phase: 'planning' | 'meshing', done: number, tot
   meshProgress.now = { phase, done, total, for: why };
 }
 
+let atMeshEnd: Array<() => void> = [];
+
+export function whenMeshEnds(run: () => void): void {
+  if (meshProgress.now) atMeshEnd.push(run);
+  else run();
+}
+
 export function endMeshProgress(): void {
   meshProgress.now = null;
+  const waiting = atMeshEnd;
+  atMeshEnd = [];
+  for (const run of waiting) run();
 }
 
 /**
