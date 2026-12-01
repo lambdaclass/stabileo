@@ -871,6 +871,7 @@ function createDesignRunStore() {
     designFamilies,
     designFamilyStages,
     autoDesign,
+    autoDesignStages,
     designAll,
     designOne,
     /** The bound concrete design code, or none. */
