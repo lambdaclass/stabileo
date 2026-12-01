@@ -1429,7 +1429,9 @@ function meshingRun(plans: readonly PlateMeshPlan[], forAnalysis = false, planne
   const asPlanned = () => ok.every((p) => { const e = plateEntry(p.id); return !e || localLoadsOn(e) <= p.localLoads; });
   const refuseAll = () => { for (const p of ok) report.refused.push({ id: p.id, reason: 'interrupted' }); return report; };
   const settled = (done: number) => closes[done]!;
+  const project = modelStore.projectEpoch;
   const interrupt = () => {
+    if (modelStore.projectEpoch !== project) cellsOf.clear();
     for (const id of [...cellsOf.keys()]) {
       const m = plateEntry(id)?.group.members;
       if (!m || meshKey(m.quads, m.plates) !== placed.get(id)) cellsOf.delete(id);
@@ -1540,7 +1542,7 @@ async function sliceMeshingRun(run: ReturnType<typeof meshingRun>, at: RunProgre
     at.before = meshRevision();
     onProgress?.(at.done, run.ok.length);
   }
-  return run.report;
+  return changedSince(at) ? run.interrupt() : run.report;
 }
 /** The plates every shell of which is among `keys`. */
 export function platesWholeIn(keys: ReadonlySet<string>): number[] {

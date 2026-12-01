@@ -1,6 +1,7 @@
 import { it, expect } from 'vitest';
 import { historyStore, modelStore, uiStore } from '..';
 import { applyPlateMeshes, applyPlateMeshesAsync, createPlate, planPlateMesh, plateEntry } from '../physical-plates';
+import { adoptStoredProject } from '../file';
 
 function slabs(): number[] {
   modelStore.clear(); historyStore.clear(); uiStore.analysisMode = 'pro';
@@ -140,4 +141,42 @@ it('an edit and then one undo between slices still reports the plates whose mesh
   expect(r.plates).toBe(2);
   expect(r.cells).toBe(ids.slice(0, 2).reduce((n, id) => n + plateEntry(id)!.group.members.quads!.length + (plateEntry(id)!.group.members.plates?.length ?? 0), 0));
   expect(r.refused).toEqual([{ id: ids[2], reason: 'interrupted' }]);
+});
+
+it('an undo from the progress callback after the last slice reports none of the plates it took back', async () => {
+  const ids = slabs();
+  const plans = ids.map((id) => planPlateMesh(id, { size: 0.5, element: 'quad' })!);
+  const before = fingerprint(ids);
+  let undone = false;
+  const r = await applyPlateMeshesAsync(plans, (done, total) => { if (done === total && !undone) { undone = true; historyStore.undo(); } }, 0);
+  expect(undone).toBe(true);
+  expect(fingerprint(ids)).toEqual(before);
+  expect(r.plates).toBe(0);
+  expect(r.cells).toBe(0);
+  expect(r.refused.map((x) => x.id).sort()).toEqual([...ids].sort());
+  expect(r.refused.every((x) => x.reason === 'interrupted')).toBe(true);
+});
+
+it('another project opened between slices with the same plate and shell ids reports none of its meshes as this run\'s', async () => {
+  const ids = slabs();
+  const plans = ids.map((id) => planPlateMesh(id, { size: 0.5, element: 'quad' })!);
+  const start = modelStore.snapshot();
+  applyPlateMeshes(plans);
+  const other = modelStore.snapshot();
+  const otherShells = ids.map((id) => plateEntry(id)!.group.members.quads!.join(','));
+  modelStore.restore(start); historyStore.clear();
+  let opened = false;
+  const r = await applyPlateMeshesAsync(ids.map((id) => planPlateMesh(id, { size: 0.5, element: 'quad' })!), (done) => {
+    if (done > 0 && !opened) {
+      opened = true;
+      expect(plateEntry(ids[0]!)!.group.members.quads!.join(',')).toBe(otherShells[0]);
+      adoptStoredProject(other, 'Otro');
+    }
+  }, 0);
+  expect(opened).toBe(true);
+  expect(ids.map((id) => plateEntry(id)!.group.members.quads!.join(','))).toEqual(otherShells);
+  expect(r.plates).toBe(0);
+  expect(r.cells).toBe(0);
+  expect(r.refused.map((x) => x.id).sort()).toEqual([...ids].sort());
+  expect(r.refused.every((x) => x.reason === 'interrupted')).toBe(true);
 });
