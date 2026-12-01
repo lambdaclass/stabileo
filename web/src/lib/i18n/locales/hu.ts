@@ -17601,7 +17601,7 @@ const hu: Translations = {
   "planDraw.beamTypologyHint": "Mi a következő gerenda, és így hol áll a födémhez képest.",
   "planDraw.beamWidthHint": "Tengelyével rajzolva a gerenda szélessége, cm.",
   "planDraw.diagonalHint": "Padlótól mennyezetig, csuklós",
-  "planDraw.direction": "A bordák iránya",
+  "planDraw.direction": "A gerendák vagy pallók iránya",
   "planDraw.flatHint": "A lapos gerenda a födém vastagságú.",
   "planDraw.placed.hole": "Áttörés kivágva",
   "planDraw.placed.stair": "{n} fellépő, {quads} lemez",
@@ -17919,6 +17919,14 @@ const hu: Translations = {
   "buildEdit.gripRest": "Ennek az oldalnak a legközelebbi gerendára vagy falra fektetése",
   "buildEdit.refused.restSide": "Ennél az oldalnál 1,5 m-en belül nem fut gerenda vagy fal.",
   "buildEdit.done.restSide": "{name}: az oldal most felfekszik",
+  "planDraw.directionHint": "A gerendák, üreges födémpallók vagy trapézlemez-bordák iránya, az X tengelytől mért szögként; az X és az Y tengelyre állítja. A kazettás födém bordái ebben az irányban és erre merőlegesen futnak.",
+  "planDraw.directionWaffle": "A bordák iránya",
+  "planDraw.plankWidth": "Pallószélesség",
+  "planDraw.plankWidthHint": "Egy üreges födémpalló szélessége a gyártó adatlapja szerint: általában 120 cm, de 60 vagy 240 cm is.",
+  "spec.slabSystem": "Födémrendszer",
+  "spec.slabSystemHint": "A födém típusa, ahogy az épületrajz megadja, a lemezeszközzel rajzolt lemeznél is: monolit, gerendás, kazettás, üreges pallós, öszvér, utófeszített vagy talajon fekvő, bordáival vagy pallóival, azok irányával és anyagával. A számítás az egyenértékű merevségét és valódi súlyát veszi, az alaprajz és a 3D pedig úgy rajzolja, ahogy épül.",
+  "spec.slabSystemNone": "Jelöljön ki egy födémet vagy a lemezeszközzel rajzolt vízszintes lemezt, hogy rendszert adjon neki. A különálló héjelemek nem kapnak rendszert: előbb képezzen belőlük lemezt.",
+  "spec.item.slabSystem": "Egy födém típusa, bordái vagy pallói és azok iránya, kézzel rajzolt lemeznél is.",
 };
 
 export default hu;

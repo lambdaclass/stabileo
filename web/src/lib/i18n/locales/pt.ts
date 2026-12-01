@@ -17692,7 +17692,7 @@ const pt: Translations = {
   "planDraw.beamTypologyHint": "O que é a próxima viga, e por isso onde fica em relação à laje.",
   "planDraw.beamWidthHint": "Desenhada pelo eixo, a largura da viga, em cm.",
   "planDraw.diagonalHint": "Do piso ao teto, articulada",
-  "planDraw.direction": "Direção das nervuras",
+  "planDraw.direction": "Direção das vigotas ou placas",
   "planDraw.flatHint": "A viga chata tem a altura da laje.",
   "planDraw.placed.hole": "Abertura cortada",
   "planDraw.placed.stair": "{n} espelhos, {quads} placas",
@@ -18010,5 +18010,13 @@ const pt: Translations = {
   "buildEdit.gripRest": "Apoiar este lado na viga ou parede mais próxima",
   "buildEdit.refused.restSide": "Não há viga nem parede ao longo desse lado a menos de 1,5 m.",
   "buildEdit.done.restSide": "{name}: o lado ficou apoiado",
+  "planDraw.directionHint": "A direção das vigotas, placas ou nervuras da fôrma de aço, como ângulo a partir do eixo X; X e Y a colocam sobre um eixo. As nervuras de uma laje nervurada bidirecional seguem essa direção e a perpendicular a ela.",
+  "planDraw.directionWaffle": "Direção das nervuras",
+  "planDraw.plankWidth": "Largura da placa",
+  "planDraw.plankWidthHint": "A largura de cada placa alveolar, conforme a ficha do fabricante: em geral 120 cm, também 60 ou 240 cm.",
+  "spec.slabSystem": "Sistema de laje",
+  "spec.slabSystemHint": "O tipo de laje como o desenho do edifício o define, também para uma placa desenhada com a ferramenta de placas: maciça, com vigotas, nervurada bidirecional, alveolar, mista, protendida ou sobre o solo, com suas nervuras ou placas, a direção em que correm e seu material. A análise usa sua rigidez equivalente e seu peso real, e a planta e o 3D a desenham como é construída.",
+  "spec.slabSystemNone": "Selecione uma laje, ou uma placa horizontal desenhada com a ferramenta de placas, para lhe dar um sistema. Cascas soltas não recebem sistema: primeiro forme uma placa com elas.",
+  "spec.item.slabSystem": "O tipo de uma laje, suas nervuras ou placas e a direção em que correm, também numa placa desenhada à mão.",
 };
 export default pt;

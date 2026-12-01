@@ -9,6 +9,8 @@ import { modelStore } from '../../store/model.svelte';
 import { physicalGroups } from '../../store/physical';
 import { plateEntry } from '../../store/physical-plates';
 import { DEFAULT_RIBS, type Ribs } from './slab-systems';
+import { HOLLOW_CORE_WIDTH } from './slab-catalogue';
+import { angleAxis, spanAngleOf } from './slab-span';
 import { assignType, beamFitOnSlabs, beamShape, fitBeam, replaceBeam, slabsAlongLine } from './edit-physical';
 import { beamAxisZ } from './typology-defaults';
 import { compositeSection, sectionForProfile, type CompositeKind } from './catalogue-section';
@@ -114,7 +116,14 @@ export function editBeam(id: number, c: BeamEdit): number | null {
 }
 
 export interface SlabState {
-  typology: string; thickness: number; ribs: Ribs; direction: 'x' | 'y'; rise: number; deck?: string; subgrade?: number; materialId: number;
+  typology: string; thickness: number; ribs: Ribs;
+  /** The axis nearer `angle`; given alone in an edit, it sets the angle to that axis. */
+  direction: 'x' | 'y';
+  /** The direction the joists, planks or deck ribs run, degrees from X; a waffle's first family of ribs. */
+  angle: number;
+  rise: number; deck?: string; subgrade?: number; materialId: number;
+  /** A hollow-core plank's width, m. */
+  plankWidth: number;
 }
 
 /** What a slab is now, as the drawing asks for it: its type, its depth or ribs, rise, deck, soil. */
@@ -122,23 +131,25 @@ export function slabState(id: number): SlabState | null {
   const g = physical(id);
   const o = slabOutlines().find((x) => x.id === id);
   if (!g || !o) return null;
-  const d = (g.data ?? {}) as { ribs?: Ribs & { direction?: 'x' | 'y' }; spanDirection?: 'x' | 'y'; precast?: { depth: number; deck?: string }; subgrade?: number };
+  const d = (g.data ?? {}) as { ribs?: Ribs & { direction?: 'x' | 'y' }; precast?: { depth: number; deck?: string; width?: number }; subgrade?: number };
   const first = (g.members.quads ?? [])[0];
   const materialId = plateEntry(id)?.surface.materialId ?? (first !== undefined ? modelStore.quads.get(first)?.materialId : undefined) ?? 1;
-  const { direction: ribDir, ...ribs } = d.ribs ?? { ...DEFAULT_RIBS };
+  const { direction: _axis, loadId: _load, ...ribs } = (d.ribs ?? { ...DEFAULT_RIBS }) as Ribs & { direction?: 'x' | 'y'; loadId?: number };
+  const angle = spanAngleOf(g.data) ?? 0;
   return {
     typology: g.physical.typology ?? 'solid', thickness: d.precast?.depth ?? o.thickness, ribs: { ...DEFAULT_RIBS, ...ribs },
-    direction: ribDir ?? d.spanDirection ?? 'x', rise: o.rise, materialId,
+    direction: angleAxis(angle), angle, rise: o.rise, materialId, plankWidth: d.precast?.width ?? HOLLOW_CORE_WIDTH,
     ...(d.precast?.deck ? { deck: d.precast.deck } : {}), ...(d.subgrade ? { subgrade: d.subgrade } : {}),
   };
 }
 
-/** A slab's type, depth, ribs, rise, deck or soil changed, as the drawing gives them; the beams along it fitted again. */
+/** A slab's type, depth, ribs, direction, rise, deck or soil changed, as the drawing gives them; the beams along it fitted again. */
 export function editSlab(id: number, patch: Partial<SlabState>): boolean {
   const g = physical(id);
   const now = slabState(id);
   if (!g || !now) return false;
-  return assignType([g], null, { ...now, ...patch }) > 0;
+  const angle = patch.angle ?? (patch.direction ? (patch.direction === 'x' ? 0 : 90) : now.angle);
+  return assignType([g], null, { ...now, ...patch, direction: angle }) > 0;
 }
 
 export interface WallEdit { typology?: string; thickness?: number; materialId?: number }

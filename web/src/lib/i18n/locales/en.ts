@@ -18050,7 +18050,7 @@ const en: Record<string, string> = {
   "planDraw.beamTypologyHint": "What the next beam is, and so where it sits against the slab.",
   "planDraw.beamWidthHint": "Drawn by its axis, the beam's width, cm.",
   "planDraw.diagonalHint": "From the floor to the ceiling, pinned",
-  "planDraw.direction": "Direction of the ribs",
+  "planDraw.direction": "Direction of the joists or planks",
   "planDraw.flatHint": "A flat beam is as deep as the slab.",
   "planDraw.placed.hole": "Hole cut",
   "planDraw.placed.stair": "{n} risers, {quads} plates",
@@ -18368,5 +18368,13 @@ const en: Record<string, string> = {
   "buildEdit.gripRest": "Rest this side on the beam or wall running nearest it",
   "buildEdit.refused.restSide": "No beam or wall runs along that side within 1.5 m.",
   "buildEdit.done.restSide": "{name}: the side now rests on its support",
+  "planDraw.directionHint": "The direction the joists, planks or deck ribs run, as an angle from the X axis; X and Y set it along an axis. A waffle's ribs run along it and square to it.",
+  "planDraw.directionWaffle": "Direction of the ribs",
+  "planDraw.plankWidth": "Plank width",
+  "planDraw.plankWidthHint": "A hollow-core plank's width, from the producer's sheet: usually 120 cm, also 60 or 240 cm.",
+  "spec.slabSystem": "Slab system",
+  "spec.slabSystemHint": "A slab's type as the building's drawing gives it, for a plate drawn with the plate tool too: solid, joist, waffle, hollow-core, composite, post-tensioned or on grade, with its ribs or planks, the direction they run and its material. The analysis takes its equivalent stiffness and real weight, and the plan and the 3D views draw it as built.",
+  "spec.slabSystemNone": "Select a slab, or a horizontal plate drawn with the plate tool, to give it a system. Loose shells take none: make a plate of them first.",
+  "spec.item.slabSystem": "A slab's type, its ribs or planks and the direction they run, on a plate drawn by hand too.",
 };
 export default en;

@@ -18039,7 +18039,7 @@ const es: Record<string, string> = {
   "planDraw.beamTypologyHint": "Qué es la próxima viga, y por eso dónde queda respecto de la losa.",
   "planDraw.beamWidthHint": "Dibujada por su eje, el ancho de la viga, en cm.",
   "planDraw.diagonalHint": "Del piso al techo, articulada",
-  "planDraw.direction": "Dirección de los nervios",
+  "planDraw.direction": "Dirección de viguetas o placas",
   "planDraw.flatHint": "La viga plana tiene el canto de la losa.",
   "planDraw.placed.hole": "Hueco cortado",
   "planDraw.placed.stair": "{n} alzadas, {quads} placas",
@@ -18357,5 +18357,13 @@ const es: Record<string, string> = {
   "buildEdit.gripRest": "Apoyar este lado en la viga o el tabique que corre más cerca",
   "buildEdit.refused.restSide": "No hay una viga ni un tabique a lo largo de ese lado a menos de 1,5 m.",
   "buildEdit.done.restSide": "{name}: el lado quedó apoyado",
+  "planDraw.directionHint": "La dirección de las viguetas, placas o nervios de la chapa, como ángulo desde el eje X; X e Y la ponen sobre un eje. Los nervios de una casetonada van en esa dirección y a escuadra con ella.",
+  "planDraw.directionWaffle": "Dirección de los nervios",
+  "planDraw.plankWidth": "Ancho de placa",
+  "planDraw.plankWidthHint": "El ancho de cada placa alveolar, según la ficha del fabricante: suele ser 120 cm, también 60 o 240 cm.",
+  "spec.slabSystem": "Sistema de losa",
+  "spec.slabSystemHint": "El tipo de losa tal como lo da el dibujo del edificio, también para una placa dibujada con la herramienta de placas: maciza, de viguetas, casetonada, alveolar, colaborante, postesada o sobre terreno, con sus nervios o placas, la dirección en que van y su material. El análisis toma su rigidez equivalente y su peso real, y la planta y el 3D la dibujan como se construye.",
+  "spec.slabSystemNone": "Seleccioná una losa, o una placa horizontal dibujada con la herramienta de placas, para darle un sistema. Los elementos de cáscara sueltos no lo toman: primero armá una placa con ellos.",
+  "spec.item.slabSystem": "El tipo de una losa, sus nervios o placas y la dirección en que van, también en una placa dibujada a mano.",
 };
 export default es;

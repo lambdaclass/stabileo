@@ -112,6 +112,18 @@ describe('how a slab rests', () => {
   });
 });
 
+describe('joists at an angle', () => {
+  it('rest where they run onto a beam, whatever their angle; along the beams they are loose', () => {
+    column(0, 0); column(6, 0); column(6, 4); column(0, 4);
+    beam([0, 0], [6, 0]); beam([0, 4], [6, 4]);
+    const r = placeSlabOnPlan({ corners: [{ x: 0, y: 0 }, { x: 6, y: 0 }, { x: 6, y: 4 }, { x: 0, y: 4 }], level: P1, thickness: 0.25, materialId: 1, typology: 'joist' });
+    seatSlabSystem(r.groupId!, 'joist', DEFAULT_RIBS, 70);
+    expect(rest('L1').rest, 'at 70° they reach the beams along X').toBe('framed');
+    seatSlabSystem(r.groupId!, 'joist', DEFAULT_RIBS, 20);
+    expect(rest('L1').rest, 'at 20° they reach the free sides').toBe('joistsLoose');
+  });
+});
+
 describe('a slab placed again', () => {
   it('over a corner moved, and fitted to a beam drawn later under its free side', () => {
     column(0, 0); column(6, 0); column(6, 5); column(0, 5);
