@@ -14,29 +14,48 @@ CATALOGUE = 'research/papers.json'
 EXAMPLES = 'web/src/lib/data/pro-examples.ts'
 OFFERED = 'web/src/lib/i18n/offered.ts'
 COMPLETE = 'web/src/lib/i18n/locales/complete'
-OFFERED_LIST = re.compile(r'export const OFFERED_LOCALES[^=]*= \(\[([^\]]*)')
+FEATURES = 'web/config/features.json'
+OFFERED_LIST = re.compile(r'export const OFFERED_LOCALES[^=]*=([^;]*);')
+# A literal code, or a spread offered only when a feature flag is on: ...(research ? ['hu' as const] : [])
+OFFERED_ITEM = re.compile(r"\.\.\.\((\w+) \? \[([^\]]*)\] : \[\]\)|'([a-z]{2})'")
+ENTRY = re.compile(r"entry\(\{\s*id: '[^']+'.*?stats: \{([^}]*)\}", re.DOTALL)
 
 NAMES = {
     'en': {'en': 'English', 'es': 'Spanish', 'pt': 'Portuguese', 'de': 'German', 'fr': 'French',
-           'tr': 'Turkish', 'zh': 'Chinese', 'hu': 'Hungarian', 'it': 'Italian', 'nl': 'Dutch'},
+           'tr': 'Turkish', 'zh': 'Chinese', 'hu': 'Hungarian', 'it': 'Italian', 'nl': 'Dutch',
+           'ru': 'Russian', 'id': 'Indonesian', 'ja': 'Japanese', 'vi': 'Vietnamese', 'ko': 'Korean',
+           'pl': 'Polish', 'ar': 'Arabic', 'hi': 'Hindi'},
     'es': {'en': 'inglés', 'es': 'español', 'pt': 'portugués', 'de': 'alemán', 'fr': 'francés',
-           'tr': 'turco', 'zh': 'chino', 'hu': 'húngaro', 'it': 'italiano', 'nl': 'neerlandés'},
+           'tr': 'turco', 'zh': 'chino', 'hu': 'húngaro', 'it': 'italiano', 'nl': 'neerlandés',
+           'ru': 'ruso', 'id': 'indonesio', 'ja': 'japonés', 'vi': 'vietnamita', 'ko': 'coreano',
+           'pl': 'polaco', 'ar': 'árabe', 'hi': 'hindi'},
 }
 
 READMES = {'README.md': 'en', 'README.es.md': 'es'}
 
 
+def is_ignored(attribute):
+    return attribute.startswith('#[ignore') or (attribute.startswith('#[cfg_attr') and 'ignore' in attribute)
+
+
 def validation_tests(root):
+    """Test functions under the published-source folders, not counting ignored ones. Comments and
+    blank lines between the attributes and the `fn` keep the attributes, as rustc does."""
     count = 0
     paths = sorted(p for folder in PUBLISHED for p in (root / VALIDATION / folder).rglob('*.rs'))
     for path in paths:
         attributes = []
         for line in path.read_text(encoding='utf-8').splitlines():
-            stripped = line.strip()
-            if stripped.startswith('#['):
-                attributes.append(stripped)
+            rest = line.strip()
+            while rest.startswith('#['):
+                end = rest.find(']')
+                if end < 0:
+                    break
+                attributes.append(rest[:end + 1].replace(' ', ''))
+                rest = rest[end + 1:].strip()
+            if not rest or rest.startswith('//'):
                 continue
-            if '#[test]' in attributes and not any(a.startswith('#[ignore') for a in attributes):
+            if '#[test]' in attributes and not any(is_ignored(a) for a in attributes):
                 count += 1
             attributes = []
     return count
@@ -55,10 +74,12 @@ def research(root):
 
 def examples(root):
     text = (root / EXAMPLES).read_text(encoding='utf-8')
-    entries = re.findall(r"entry\(\{ id: '[^']+'.*?stats: \{([^}]*)\}", text)
-    if not entries:
-        raise SystemExit(f'{EXAMPLES}: no entry({{ id, stats }}) found')
+    entries = ENTRY.findall(text)
+    if not entries or len(entries) != text.count('entry({'):
+        raise SystemExit(f"{EXAMPLES}: read {len(entries)} entry({{ id, stats }}) of {text.count('entry({')}")
     members = [int(m) for s in entries for m in re.findall(r'members: (\d+)', s)]
+    if not members:
+        raise SystemExit(f'{EXAMPLES}: no example states its members')
     return len(entries), max(members)
 
 
@@ -67,7 +88,16 @@ def languages(root):
     found = OFFERED_LIST.search(text)
     if not found:
         raise SystemExit(f'{OFFERED}: OFFERED_LOCALES not found')
-    codes = re.findall(r"'([a-z]{2})'", found[1])
+    production = json.loads((root / FEATURES).read_text(encoding='utf-8'))['production']
+    codes = []
+    for gate, gated, code in OFFERED_ITEM.findall(found[1]):
+        if not gate:
+            codes.append(code)
+            continue
+        if gate not in production:
+            raise SystemExit(f'{OFFERED}: {gate} is not a feature in {FEATURES}')
+        if production[gate]:
+            codes += re.findall(r"'([a-z]{2})'", gated)
     complete = root / COMPLETE
     offered = []
     for code in codes:
@@ -95,6 +125,9 @@ def series(items, lang):
 
 
 def block(f, lang):
+    unnamed = [c for c in f['languages'] if c not in NAMES[lang]]
+    if unnamed:
+        raise SystemExit(f"scripts/readme-facts.py: add the name of {', '.join(unnamed)} to NAMES")
     names = series([NAMES[lang][c] for c in f['languages']], lang)
     if lang == 'es':
         lines = [
