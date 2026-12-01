@@ -360,7 +360,7 @@ const stepsNl: Translations = {
   "steps.frames.shear.ends": "Dwarskrachten aan de uiteinden",
   "steps.frames.axial.title": "Normaalkrachten",
   "steps.frames.axial.intro": "De normaalkrachten volgen uit het krachtenevenwicht van elke knoop, met de dwarskrachten al bekend en de aangebrachte belastingen. De translatiereacties van de opleggingen komen uit hetzelfde stelsel.",
-  "steps.frames.axial.why": "Elke knoop ontvangt, met omgekeerd teken, de krachten die hij op de staafuiteinden uitoefent: de normaalkracht N (trek positief) langs de staaf en de dwarskracht V erdwars.",
+  "steps.frames.axial.why": "Elke knoop ontvangt, met omgekeerd teken, de krachten die hij op de staafuiteinden uitoefent: de normaalkracht N (trek positief) langs de staaf en de dwarskracht V dwars erop.",
   "steps.frames.axial.solved": "Oplossing van de knoopvergelijkingen",
   "steps.frames.axial.caption": "Normaalkrachten (trek positief).",
   "steps.frames.axial.state": "Toestand",

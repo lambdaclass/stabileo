@@ -60,6 +60,14 @@ it('the Portuguese steel guidance requires declared thicknesses and Fu and never
   }
 });
 
+it('the Portuguese steel guidance applies the 1,5·My cap and limits Cb to the scope of F.1.1', () => {
+  const pt = steelPt as Record<string, string>;
+  expect(pt['steel.assume.noPlasticMomentCap']).toContain('limita Mp a 1,5·My onde a F.2.1 ou a F.6.1');
+  expect(pt['steel.assume.noPlasticMomentCap']).not.toMatch(/não é aplicado|sem limite|não tem limite/);
+  expect(pt['steel.assume.momentGradientIsUnity']).toContain('só dentro do âmbito da F.1.1');
+  expect(pt['steel.assume.momentGradientIsUnity']).toContain('monossimétrica em curvatura dupla');
+});
+
 it('the Dutch free-body labels follow the English and drop the Spanish term despiece', async () => {
   const { default: nl } = await import('../locales/nl');
   for (const key of ['advHelp.despiece.label', 'viewExport.despieceNote', 'figures.despiece', 'calcReport.partDespieceLong']) {
@@ -67,3 +75,20 @@ it('the Dutch free-body labels follow the English and drop the Spanish term desp
   }
   expect(nl['viewExport.despieceNote']).toContain('Geavanceerd › ' + nl['advHelp.despiece.label']);
 });
+
+it('the Dutch and Italian copy reads as the English it translates', async () => {
+  const [{ default: nl }, { default: it }, { default: stepsNl }, { STRINGS }, { zh: heymanZh }] = await Promise.all([
+    import('../locales/nl'), import('../locales/it'), import('../locales/steps/nl'),
+    import('../../../components/research/i18n'), import('../../../components/research/heyman1966/strings-zh'),
+  ]);
+  const dutch = nl as Record<string, string>, italian = it as Record<string, string>, steps = stepsNl as Record<string, string>;
+  expect(dutch['demo.basics3d.desc']).toBe('Dezelfde drie stappen, in drie dimensies.');
+  expect(dutch['direct.state.unstable']).toBe('instabiel');
+  expect(Object.values(dutch).join('\n')).not.toMatch(/\bonstabiel/);
+  expect(steps['steps.frames.axial.why']).toContain('de dwarskracht V dwars erop');
+  expect(italian['account.google.signedInAs']).toBe('L’accesso avviene con il tuo account Google ({email}).');
+  for (const key of ['beamSkin.none', 'beamSkin.add', 'beamSkin.remove']) expect(italian[key]).toContain('di pelle');
+  expect(STRINGS.nl.springsHoneySeries).toBe('Ons resultaat, periodiek netwerk, k_radiaal = 10⁻³');
+  expect(heymanZh.tableIntro).toContain('半张角 α 列出');
+});
+

@@ -2856,7 +2856,7 @@ export const STRINGS: Record<'en' | 'es' | 'pt' | 'it' | 'zh' | 'nl', ResearchSt
     springsBulkSeries: "Compressiemodulus B / k",
     springsShearSeries: "Glijdingsmodulus G / k",
     springsHoneyPaperSeries: "Artikel, vgl. (23)",
-    springsHoneySeries: "Onze, periodiek netwerk, k_radiaal = 10⁻³",
+    springsHoneySeries: "Ons resultaat, periodiek netwerk, k_radiaal = 10⁻³",
     springsOrderedPaperSeries: "Artikel, vgl. (9) van het aanvullende materiaal",
     springsEqualWeightSeries: "Onze, veren met gelijk gewicht (k ∝ 1/ℓ²)",
     springsHookeanSeries: "Onze, gelijke hookeaanse veren (vgl. 3)",
