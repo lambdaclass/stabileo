@@ -7,50 +7,69 @@
 
 <p align="center">
   <strong>Structural analysis, in a browser tab.</strong><br>
-  Open-source structural engineering software. The solver runs on your machine:
-  nothing to install, no licences, no account.
+  Free, open-source software for structural analysis and design. The solver runs on your own
+  computer, inside the browser.
 </p>
 
 <p align="center">
   <a href="https://stabileo.com"><strong>Open the editor</strong></a> ·
   <a href="docs/guide/en/README.md"><strong>Read the guide</strong></a> ·
+  <a href="https://stabileo.com/en/research/">Research</a> ·
   <a href="https://stabileo.com/en/blog/">Blog</a> ·
+  <a href="https://discord.gg/Q53rp7FKXA">Discord</a> ·
   <a href="README.es.md">Leer en español</a>
 </p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue.svg" alt="License"></a>
   <a href="https://github.com/lambdaclass/stabileo/actions/workflows/ci.yml"><img src="https://github.com/lambdaclass/stabileo/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/lambdaclass/stabileo/tags"><img src="https://img.shields.io/github/v/tag/lambdaclass/stabileo?label=version&sort=semver" alt="Version"></a>
+  <a href="https://github.com/lambdaclass/stabileo/stargazers"><img src="https://img.shields.io/github/stars/lambdaclass/stabileo?style=flat" alt="Stars"></a>
+  <a href="https://discord.gg/Q53rp7FKXA"><img src="https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white" alt="Discord"></a>
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/pro-building-en.webp" alt="A seven-storey reinforced concrete building in Stabileo PRO, with the slab bending moments shown as contours" width="100%" />
+  <img src="docs/media/stabileo-ai-demo.gif" alt="Stabileo AI in the editor: asked for a two-storey steel frame, it proposes the model as a draft; once applied, the frame is solved and the deformed shape and bending moments are shown" width="100%" />
 </p>
+
+<p align="center"><sub>
+  A preview of <strong>Stabileo AI</strong>, which is in development: the assistant proposes a model,
+  you apply it, and the same solver you use computes it. The panel, the model, the solve and the
+  diagrams are the app; the assistant's reply in this recording is scripted.
+  <a href="docs/media/stabileo-ai-demo.mp4">MP4</a>.
+</sub></p>
+
+**Status:** Basic and PRO are available and used by students, teachers and engineers. Code design
+(reinforcement sheets, detailing, connections), Education and Stabileo AI are in development.
+**Want to help?** Reproduce a paper in [Stabileo Research](research/CONTRIBUTING.md), review a
+translation in your language, or come and talk to us on [Discord](https://discord.gg/Q53rp7FKXA). See
+[Contributing](#contributing).
 
 ---
 
 ## What it is
 
-Stabileo is structural analysis and design software that runs in any modern browser, with an AI
-assistant in development. You model, load, solve
-and read results in 2D and 3D. The analysis engine is written in Rust and compiled to WebAssembly,
-so it runs on your own computer: the model is not sent to a server to be solved.
+Stabileo is structural analysis and design software that runs in any modern browser. You model,
+load, solve and read results in 2D and 3D. The analysis engine is written in Rust and compiled to
+WebAssembly, so it runs on your own computer: the model is not sent to a server to be solved.
+It is free to use; with a free account you also keep your projects in the cloud and open them
+from any computer.
 
 It was born in the structures courses at [FIUBA](http://www.fi.uba.ar/) (University of Buenos
 Aires), and it keeps that origin: besides giving the answer, **it shows the working**: the degree
 of indeterminacy, the stiffness matrix step by step, which torsion theory applies to a section and
 why.
 
-The interface is available in **English, Spanish, Portuguese, German, French and Turkish**.
-
 ## The modes
 
 | Mode | Status | What it does |
 |------|--------|--------------|
-| **Basic** | Available | Frame and truss structures in 2D and 3D. Axial, shear and moment diagrams, stresses, and advanced tools: kinematic analysis, section analysis, second order, buckling, modal analysis, plastic collapse, influence lines and the stiffness method step by step. Models load from Excel templates, save to a file or travel in a link. |
+| **Basic** | Available | Frame and truss structures in 2D and 3D. Axial, shear and moment diagrams, stresses, and advanced tools: kinematic analysis, section analysis, second order, buckling, modal analysis, plastic collapse, influence lines and the stiffness method step by step. Models load from Excel templates, save to a file or to your account, or travel in a link. |
 | **PRO** | Available | Finite elements and complex models: slabs and walls as plates and shells, constraints, code-based load generation, import from AutoCAD (DXF), Excel or IFC, and dynamic, staged and non-linear analysis. Code design (reinforcement, detailing and connections) is a separate switch in PRO, still in development and off by default. |
+| **Research** | Available | Published papers and classic benchmarks reproduced on the Stabileo engine, each one runnable in the browser and compared with its source. |
+| **Tools and games** | Available | Calculators and live diagrams, including Mohr's circle in 2D and 3D, and a game for practising which diagram is the right one. |
 | **Education** | In development | The teacher writes an exercise inside the app and hands it out as a link. The student solves it without the result in view and hands the answers back as a file or a short code. |
-| **Stabileo AI** | In development | An agent being built to create, review and explain models, working on the same structured model and the same solver you use. The AI proposes; the solver decides. |
+| **Stabileo AI** | In development | An assistant that builds, reviews and explains models on the same structured model and the same solver you use. The panel is already in the editor and works with your own Anthropic (Claude) or OpenAI key, kept only in your browser; Stabileo's own AI service comes later. The AI proposes; the solver decides. |
 
 <table>
   <tr>
@@ -61,6 +80,42 @@ The interface is available in **English, Spanish, Portuguese, German, French and
     <td><sub>Basic 2D: the moment diagram of a portal frame, with the results table.</sub></td>
     <td><sub>Kinematic analysis: the degree formula says zero, the stiffness matrix finds the mechanism.</sub></td>
   </tr>
+  <tr>
+    <td width="50%"><img src="web/public/screenshots/3d-industrial-800.webp" alt="A steel industrial building in Basic 3D, with its members coloured by axial force" /></td>
+    <td width="50%"><img src="docs/screenshots/pro-building-en.webp" alt="A seven-storey reinforced concrete building in Stabileo PRO, with the slab bending moments shown as contours" /></td>
+  </tr>
+  <tr>
+    <td><sub>Basic 3D: an industrial building, its members coloured by axial force.</sub></td>
+    <td><sub>PRO: a seven-storey concrete building, the slab moments as contours.</sub></td>
+  </tr>
+</table>
+
+## Checked, in numbers
+
+<!-- readme-facts:start -->
+- **616** tests that check the engine against published sources: benchmarks such as NAFEMS and MacNeal–Harder, verification manuals, textbook problems and other programs' answers ([`engine/tests/validation`](engine/tests/validation)).
+- **21** papers and classic benchmarks reproduced in [Stabileo Research](https://stabileo.com/en/research/), runnable in the browser; **4** of them compared figure by figure with the published paper. The catalogue holds **51** papers ([`research/papers.yaml`](research/papers.yaml)).
+- **24** ready-to-solve examples in PRO, from a first plane frame to a tower of 3,414 members.
+- The interface in **8** languages: Spanish, English, Portuguese, German, French, Turkish, Chinese and Hungarian.
+<!-- readme-facts:end -->
+
+These numbers are measured from the repository by [`scripts/readme-facts.py`](scripts/readme-facts.py),
+and CI fails when they fall out of date (`make readme.facts` rewrites them).
+
+Each Research page runs in the browser and puts its numbers next to the paper's, differences
+included:
+
+<table>
+<tr>
+<td width="33%" valign="top"><a href="https://stabileo.com/en/research/mechanics/gay-neto-2014/"><img src="web/public/research-thumbs/gay-neto-2014.svg" alt="A riser lifted off the seabed" width="100%"></a><br><b>A riser lifted off the seabed</b><br><sub>An 835 m line pulled off the seabed: a geometrically exact rod with seabed contact, checked element by element against the authors' code.</sub></td>
+<td width="33%" valign="top"><a href="https://stabileo.com/en/research/fracture/shauer-2025/"><img src="web/public/research-thumbs/shauer-2025.webp" alt="Phase-field fracture of a notched plate" width="100%"></a><br><b>Phase-field fracture of a notched plate</b><br><sub>An AT2 phase-field crack forms and runs, checked step by step against the author's code.</sub></td>
+<td width="33%" valign="top"><a href="https://stabileo.com/en/research/benchmarks/mattiasson-elastica/"><img src="web/public/research-thumbs/mattiasson-elastica.svg" alt="Cantilever elastica" width="100%"></a><br><b>Mattiasson: cantilever elastica</b><br><sub>A cantilever curls under a tip force; the corotational solver against elliptic integrals and Mattiasson's table.</sub></td>
+</tr>
+<tr>
+<td width="33%" valign="top"><a href="https://stabileo.com/en/research/mechanics/heyman-1966/"><img src="web/public/research-thumbs/heyman-1966.svg" alt="How thin can a stone arch be?" width="100%"></a><br><b>How thin can a stone arch be?</b><br><sub>Heyman's least thickness of a masonry arch and the collapse load of a ring, from a linear program over every hinge mechanism.</sub></td>
+<td width="33%" valign="top"><a href="https://stabileo.com/en/research/benchmarks/dadeppo-arch-1975/"><img src="web/public/research-thumbs/dadeppo-arch-1975.svg" alt="DaDeppo–Schmidt deep arch" width="100%"></a><br><b>DaDeppo–Schmidt deep arch</b><br><sub>A 215° arch under a crown load, traced by the arc-length solver and checked against the published limit load.</sub></td>
+<td width="33%" valign="top"><a href="https://stabileo.com/en/research/optimization/andreassen-2011/"><img src="web/public/research-thumbs/andreassen-2011.svg" alt="Topology optimization of an MBB beam" width="100%"></a><br><b>Topology optimization of an MBB beam</b><br><sub>Material redistributed with SIMP, both filters compared against the authors' code.</sub></td>
+</tr>
 </table>
 
 ## Documentation
@@ -89,9 +144,8 @@ operating system, need installation and licence servers, and are closed source. 
 solvers such as [OpenSees](https://opensees.berkeley.edu/) are powerful, but they are driven by
 scripts and have no visual interface of their own.
 
-- **Local computation.** The solver runs in your browser through WebAssembly. You open
-  [stabileo.com](https://stabileo.com) and start, with nothing to install and no model sent to a
-  server.
+- **Local computation.** The solver runs in your browser through WebAssembly: the model is solved
+  on your computer, not on a server.
 - **Live recalculation.** With live calculation turned on, moving a node, changing a load or
   resizing a section solves the model again and updates the results.
 - **Explained results.** The advanced tools lay out the formulas, the data and the intermediate
@@ -117,7 +171,8 @@ several posts embed the real editor on the model they describe. Two to start wit
   and DKT elements for plates and shells, sparse Cholesky factorisation for large models.
 - **Interface:** Svelte 5 and TypeScript, Three.js for 3D, KaTeX for the step-by-step equations.
 - **Validation:** checked against analytical solutions, NAFEMS benchmarks, the ANSYS Verification
-  Manual, Code_Aster and textbook problems. See [BENCHMARKS.md](docs/BENCHMARKS.md).
+  Manual, Code_Aster and textbook problems. See [BENCHMARKS.md](docs/BENCHMARKS.md) and
+  [Checked, in numbers](#checked-in-numbers).
 - **Certified results:** after a solve, the engine can prove bounds on how far its answers are from
   the exact solution, with the checks' soundness proved in Lean. See
   [CERTIFY.md](testing/docs/CERTIFY.md).
@@ -180,6 +235,22 @@ make test.backend  # backend tests
 
 See [CLAUDE.md](CLAUDE.md) for the conventions and [specs/](specs/) for the backend design.
 
+## Privacy
+
+Calculations run on your computer, and autosave, preferences and open projects stay in your
+browser. A model reaches our servers only when you save it to your account or attach it to a
+comment, and the part of it a request is about goes to the AI provider when you use Stabileo AI.
+
+- **Anonymous usage** (which tools are used, nothing from your models, not linked to your account)
+  is on with an account and only shared without one if you choose to; you change it in Settings
+  or in your profile.
+- **Saved projects:** whether they may be used, anonymized, to improve Stabileo is a choice in your
+  profile.
+- **Advertising cookies** (the Meta pixel and Google Tag Manager) load only if you accept them.
+
+Every item, with how long it is kept and how to exercise your rights, is in the
+[privacy policy](https://stabileo.com/en/privacy/).
+
 ## Contributing
 
 Stabileo is built in the open, with the people who use it. Reports, ideas, discussions and code
@@ -188,6 +259,15 @@ are all welcome.
 **The best place to start is our [Discord](https://discord.gg/Q53rp7FKXA)**: it is where we chat
 about the project, answer questions and discuss what comes next, in English and Spanish. Come
 and say hello.
+
+Three ways in that need no knowledge of the rest of the code:
+
+- **Reproduce a paper in Stabileo Research.** One directory under `research/` and one catalogue
+  entry, opened as a pull request: see [research/CONTRIBUTING.md](research/CONTRIBUTING.md).
+- **Review a translation.** If you read the interface in your own language and something sounds
+  wrong, tell us; every language lives in [`web/src/lib/i18n/locales/`](web/src/lib/i18n/locales/).
+- **Report what breaks.** A model that solves wrong, refuses or confuses you is the most useful
+  issue there is. Attach the model's share link.
 
 Every channel is also gathered on **[linktr.ee/stabileo](https://linktr.ee/stabileo)**:
 
@@ -200,7 +280,8 @@ Every channel is also gathered on **[linktr.ee/stabileo](https://linktr.ee/stabi
 | [LinkedIn](https://www.linkedin.com/company/stabileo) | Spanish | Project news |
 
 **Code.** Pull requests are welcome. For larger changes, open an issue first to discuss the
-approach. The [technical documentation](docs/README.md) is the place to start.
+approach. The [technical documentation](docs/README.md) is the place to start, and
+[CONTRIBUTING.md](CONTRIBUTING.md) says what CI runs on each kind of change.
 
 ## Security
 
