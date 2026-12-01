@@ -701,12 +701,40 @@ export function liftableLoads(e: PlateEntry, byShell = shellAreaLoads()): Return
   return e.physical.kind === 'slab' ? uniformLoads(plateShellKeys(e.id), byShell) : { gone: [], cases: [] };
 }
 
-function localLoadsOn(e: PlateEntry, lifted = liftableLoads(e)): number {
+interface PlanIndex {
+  byShell: ReturnType<typeof shellAreaLoads>;
+  loadsOn: Map<string, Array<(typeof modelStore.loads)[number]>>;
+  held: Set<number>;
+  shellsAt: Map<number, number>;
+}
+
+function planIndex(): PlanIndex {
+  const loadsOn: PlanIndex['loadsOn'] = new Map();
+  for (const load of modelStore.loads) {
+    if (load.type !== 'surface3d' && load.type !== 'thermalQuad3d') continue;
+    const d = load.data as { on?: string; quadId: number };
+    const key = `${d.on === 'plate' ? 'p' : 'q'}${d.quadId}`;
+    (loadsOn.get(key) ?? loadsOn.set(key, []).get(key)!).push(load);
+  }
+  const held = plateNodeReferences();
+  for (const sp of modelStore.supports.values()) held.add(sp.nodeId);
+  for (const l of modelStore.loads) if ('nodeId' in l.data) held.add((l.data as { nodeId: number }).nodeId);
+  const shellsAt = new Map<number, number>();
+  for (const shell of [...modelStore.quads.values(), ...modelStore.plates.values()]) for (const n of new Set(shell.nodes)) shellsAt.set(n, (shellsAt.get(n) ?? 0) + 1);
+  return { byShell: shellAreaLoads(), loadsOn, held, shellsAt };
+}
+
+const plateShellLoads = (e: PlateEntry, index: PlanIndex) => [
+  ...(e.group.members.quads ?? []).flatMap((q) => index.loadsOn.get(`q${q}`) ?? []),
+  ...(e.group.members.plates ?? []).flatMap((p) => index.loadsOn.get(`p${p}`) ?? []),
+];
+
+function localLoadsOn(e: PlateEntry, lifted = liftableLoads(e), loads: Iterable<(typeof modelStore.loads)[number]> = modelStore.loads): number {
   const liftable = new Set(lifted.gone);
   const quads = new Set(e.group.members.quads ?? []), plates = new Set(e.group.members.plates ?? []);
   const groups = modelStore.model.groups;
   const unmaterialized = cellPressureDefinitions(groups, e.id, quads, plates);
-  const local = modelStore.loads.filter(load => {
+  const local = [...loads].filter(load => {
     if (load.type !== 'surface3d' && load.type !== 'thermalQuad3d') return false;
     const d = load.data;
     if (liftable.has(d.id) || !(d.on === 'plate' ? plates : quads).has(d.quadId)) return false;
@@ -717,17 +745,16 @@ function localLoadsOn(e: PlateEntry, lifted = liftableLoads(e)): number {
   return local.length + unmaterialized.size;
 }
 
+const indexedLocalLoads = (e: PlateEntry, index: PlanIndex) => localLoadsOn(e, liftableLoads(e, index.byShell), plateShellLoads(e, index));
+
 /** Nodes of a plate's mesh that something other than its own shells holds. */
-function keptMeshNodes(e: PlateEntry): number {
+function keptMeshNodes(e: PlateEntry, index = planIndex()): number {
   const owned = plateLoops(e.group).owned;
   if (!owned.length) return 0;
-  const mine = new Set([...(e.group.members.quads ?? []).map((q) => `q${q}`), ...(e.group.members.plates ?? []).map((p) => `p${p}`)]);
-  const busy = plateNodeReferences();
-  for (const sp of modelStore.supports.values()) busy.add(sp.nodeId);
-  for (const l of modelStore.loads) if ('nodeId' in l.data) busy.add((l.data as { nodeId: number }).nodeId);
-  for (const q of modelStore.quads.values()) if (!mine.has(`q${q.id}`)) q.nodes.forEach((n) => busy.add(n));
-  for (const p of modelStore.plates.values()) if (!mine.has(`p${p.id}`)) p.nodes.forEach((n) => busy.add(n));
-  return owned.filter((n) => busy.has(n)).length;
+  const mine = new Map<number, number>();
+  const shells = [...(e.group.members.quads ?? []).map((q) => modelStore.quads.get(q)), ...(e.group.members.plates ?? []).map((p) => modelStore.plates.get(p))];
+  for (const shell of shells) if (shell) for (const n of new Set(shell.nodes)) mine.set(n, (mine.get(n) ?? 0) + 1);
+  return owned.filter((n) => index.held.has(n) || (index.shellsAt.get(n) ?? 0) > (mine.get(n) ?? 0)).length;
 }
 
 /**
@@ -756,23 +783,25 @@ export async function planPlateMeshes(ids: readonly number[], spec?: Partial<Pla
 }
 
 function planPlateMeshesNow(ids: readonly number[]): PlateMeshPlan[] {
-  const meshedAgain = new Set(ids.flatMap(plateShellKeys)), lines = batchTartan(ids);
-  return ids.map((id) => planPlateMesh(id, undefined, { meshedAgain, lines })).filter((plan): plan is PlateMeshPlan => !!plan);
+  const meshedAgain = new Set(ids.flatMap(plateShellKeys)), lines = batchTartan(ids), index = planIndex();
+  return ids.map((id) => planPlateMesh(id, undefined, { meshedAgain, lines, index })).filter((plan): plan is PlateMeshPlan => !!plan);
 }
 
 /** One plate's plan, synchronously. */
-export function planPlateMesh(id: number, specOverride?: Partial<PlateMeshSpec>, opts: { meshedAgain?: ReadonlySet<string>; replaced?: ReadonlyMap<number, number>; lines?: Map<number, AxisLines> } = {}): PlateMeshPlan | null {
+export function planPlateMesh(id: number, specOverride?: Partial<PlateMeshSpec>, opts: { meshedAgain?: ReadonlySet<string>; replaced?: ReadonlyMap<number, number>; lines?: Map<number, AxisLines>; index?: PlanIndex } = {}): PlateMeshPlan | null {
   if (!opts.lines) return planPlateMeshNow(id, specOverride, opts);
   const outside = tartan;
   tartan = opts.lines;
   try { return planPlateMeshNow(id, specOverride, opts); } finally { tartan = outside; }
 }
 
-function planPlateMeshNow(id: number, specOverride?: Partial<PlateMeshSpec>, opts: { meshedAgain?: ReadonlySet<string>; replaced?: ReadonlyMap<number, number> } = {}): PlateMeshPlan | null {
+function planPlateMeshNow(id: number, specOverride?: Partial<PlateMeshSpec>, opts: { meshedAgain?: ReadonlySet<string>; replaced?: ReadonlyMap<number, number>; index?: PlanIndex } = {}): PlateMeshPlan | null {
   const e = plateEntry(id);
   if (!e) return null;
   const spec = specOf(e, specOverride);
-  const base = { id, name: e.name, spec, localLoads: localLoadsOn(e), keptNodes: keptMeshNodes(e) };
+  const base = opts.index
+    ? { id, name: e.name, spec, localLoads: indexedLocalLoads(e, opts.index), keptNodes: keptMeshNodes(e, opts.index) }
+    : { id, name: e.name, spec, localLoads: localLoadsOn(e), keptNodes: keptMeshNodes(e) };
   const geometry = plateMeshGeometry(modelStore.model, e.group, spec);
   if (geometry.refused) {
     return { ...base, mesh: null, refused: geometry.refused, cells: 0, quality: null, signature: '', input: null, mixed: false };
@@ -1189,6 +1218,7 @@ function* conformingMeshes(plans: readonly PlateMeshPlan[], report: PlateMeshRep
     ...[...modelStore.plates.values()].map(shell => ({ key: `p${shell.id}`, nodes: shell.nodes })),
   ];
   const weld = weldTolerance();
+  const index = planIndex();
   while (specs.size) {
     const replaced = new Map<number, number>();
     const meshedAgain = new Set<string>();
@@ -1210,7 +1240,7 @@ function* conformingMeshes(plans: readonly PlateMeshPlan[], report: PlateMeshRep
     tartan = tartanOf(specs.keys(), specs, replaced);
     const drafts: ReadyPlateMesh[] = [];
     for (const [id, spec] of specs) {
-      const p = planPlateMesh(id, spec, { meshedAgain, replaced });
+      const p = planPlateMesh(id, spec, { meshedAgain, replaced, index });
       if (!p || !readyPlateMesh(p)) report.refused.push({ id, reason: p?.refused ?? 'cannotMesh' });
       else if (p.localLoads && (forAnalysis || !requested.has(id))) report.refused.push({ id, reason: 'localLoads' });
       else if (p.localLoads > (requested.get(id)?.localLoads ?? 0)) report.refused.push({ id, reason: 'interrupted' });
@@ -1256,7 +1286,7 @@ function* conformingMeshes(plans: readonly PlateMeshPlan[], report: PlateMeshRep
         const e = id === undefined ? null : plateEntry(id);
         const preview = id === undefined ? undefined : requested.get(id);
         if (!e || (!forAnalysis && preview && !readyPlateMesh(preview))) report.refused.push({ id: candidate.id, reason: 'cannotMesh' });
-        else if (localLoadsOn(e)) report.refused.push({ id: e.id, reason: 'localLoads' });
+        else if (indexedLocalLoads(e, index)) report.refused.push({ id: e.id, reason: 'localLoads' });
         else {
           specs.set(e.id, specOf(e));
           expanded = true;
