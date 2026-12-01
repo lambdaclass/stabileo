@@ -24,6 +24,7 @@ describe('overlapping manual solves', () => {
     const n2 = modelStore.addNode(5, 0, 0);
     modelStore.addElement(n1, n2, 'frame');
     modelStore.addSupport(n1, 'fixed');
+    for (const c of modelStore.model.loadCases.filter(c => c.id !== 1)) modelStore.removeLoadCase(c.id);
     uiStore.analysisMode = 'pro';
     vi.spyOn(wasm, 'isWasmReady').mockReturnValue(true);
     solveProgress.dismiss();
