@@ -6,6 +6,7 @@ const text = (locale: string) => (ALL_DICTS as Record<string, Record<string, str
 const SHARED: Record<string, string> = {
   en: 'several bars share', es: 'varias barras', pt: 'várias barras', de: 'mehrere Stäbe',
   fr: 'plusieurs barres', tr: 'birden fazla çubuk', zh: '多根杆件', hu: 'több rúd',
+  ar: 'عدة قضبان', hi: 'कई सदस्य', id: 'beberapa batang', it: 'più aste', ja: '複数の部材', ko: '여러 부재', ru: 'Если стержней несколько',
 };
 
 describe('known wrong result: #1927 — the free body explanation covers a support shared by several bars', () => {
