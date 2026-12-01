@@ -35,13 +35,15 @@
 <p align="center"><sub>
   A preview of <strong>Stabileo AI</strong>, which is in development: the assistant proposes a model,
   you apply it, and the same solver you use computes it. The panel, the draft, the solve and the
-  results are the app's own; the assistant's reply in this recording is scripted.
+  results are the app's own; the assistant's reply in this recording is scripted, and the
+  second-order notice the app shows for this frame is hidden.
 </sub></p>
 
 **Status:** Basic and PRO are available and used by students, teachers and engineers. Code design
 (reinforcement sheets, detailing, connections), Education and Stabileo AI are in development.
-**Want to help?** Reproduce a paper in [Stabileo Research](research/CONTRIBUTING.md), review a
-translation in your language, or come and talk to us on [Discord](https://discord.gg/Q53rp7FKXA). See
+**Want to help?** Pick an issue labelled [good first issue](https://github.com/lambdaclass/stabileo/labels/good%20first%20issue) or
+[help wanted](https://github.com/lambdaclass/stabileo/labels/help%20wanted), reproduce a paper in [Stabileo Research](research/CONTRIBUTING.md),
+review a translation in your language, or come and talk to us on [Discord](https://discord.gg/Q53rp7FKXA). See
 [Contributing](#contributing).
 
 ---
@@ -243,8 +245,8 @@ comment, and the part of it a request is about goes to the AI provider when you 
 - **Anonymous usage** (which tools are used, nothing from your models, not linked to your account)
   is on with an account and only shared without one if you choose to; you change it in Settings
   or in your profile.
-- **Saved projects:** whether they may be used, anonymized, to improve Stabileo is a choice in your
-  profile.
+- **Saved projects** are used, anonymized, to improve Stabileo. It starts on, and you turn it off
+  when signing up or in your profile.
 - **Advertising cookies** (the Meta pixel and Google Tag Manager) load only if you accept them.
 
 Every item, with how long it is kept and how to exercise your rights, is in the
@@ -259,8 +261,10 @@ are all welcome.
 about the project, answer questions and discuss what comes next, in English and Spanish. Come
 and say hello.
 
-Three ways in that need no knowledge of the rest of the code:
+Four ways in that need no knowledge of the rest of the code:
 
+- **Pick a labelled issue.** [good first issue](https://github.com/lambdaclass/stabileo/labels/good%20first%20issue) for a first pull request,
+  [help wanted](https://github.com/lambdaclass/stabileo/labels/help%20wanted) for ones that need a little more context.
 - **Reproduce a paper in Stabileo Research.** One directory under `research/` and one catalogue
   entry, opened as a pull request: see [research/CONTRIBUTING.md](research/CONTRIBUTING.md).
 - **Review a translation.** If you read the interface in your own language and something sounds

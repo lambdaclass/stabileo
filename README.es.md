@@ -35,12 +35,14 @@
 <p align="center"><sub>
   Un adelanto de <strong>Stabileo IA</strong>, que está en desarrollo: el asistente propone un modelo,
   vos lo aplicás y lo calcula el mismo solver que usás vos. El panel, el borrador, el cálculo y los
-  resultados son de la app; la respuesta del asistente en esta grabación está guionada.
+  resultados son de la app; la respuesta del asistente en esta grabación está guionada, y el
+  aviso de segundo orden que la app muestra para este pórtico está oculto.
 </sub></p>
 
 **Estado:** el Básico y PRO están disponibles y los usan estudiantes, docentes e ingenieros. El
 diseño según norma (planillas de armado, detallado, uniones), el modo Educativo y Stabileo IA están
-en desarrollo. **¿Querés ayudar?** Reproducí un paper en [Stabileo Research](research/CONTRIBUTING.md),
+en desarrollo. **¿Querés ayudar?** Tomá un *issue* con la etiqueta [good first issue](https://github.com/lambdaclass/stabileo/labels/good%20first%20issue) o
+[help wanted](https://github.com/lambdaclass/stabileo/labels/help%20wanted), reproducí un paper en [Stabileo Research](research/CONTRIBUTING.md),
 revisá la traducción a tu idioma o vení a charlar a [Discord](https://discord.gg/Q53rp7FKXA). Ver
 [Colaborar](#colaborar).
 
@@ -221,8 +223,8 @@ cuando usás Stabileo IA.
 - **Uso anónimo** (qué herramientas se usan, nada de tus modelos y sin vincularlo a tu cuenta):
   está activado con una cuenta y, sin cuenta, solo se comparte si lo elegís; lo cambiás en
   Configuración o en tu perfil.
-- **Proyectos guardados:** si se pueden usar, anonimizados, para mejorar Stabileo es una opción de
-  tu perfil.
+- **Proyectos guardados:** se usan, anonimizados, para mejorar Stabileo. Viene activado, y lo
+  desactivás al registrarte o en tu perfil.
 - **Cookies publicitarias** (el píxel de Meta y Google Tag Manager): se cargan solo si las aceptás.
 
 Cada punto, con cuánto tiempo se guarda y cómo ejercer tus derechos, está en la
@@ -237,8 +239,10 @@ el código son bienvenidos.
 sobre el proyecto, respondemos dudas y discutimos lo que viene, en español y en inglés. Sumate y
 saludá.
 
-Tres formas de sumarte sin conocer el resto del código:
+Cuatro formas de sumarte sin conocer el resto del código:
 
+- **Tomar un *issue* etiquetado.** [good first issue](https://github.com/lambdaclass/stabileo/labels/good%20first%20issue) para un primer pull request,
+  [help wanted](https://github.com/lambdaclass/stabileo/labels/help%20wanted) para los que piden un poco más de contexto.
 - **Reproducir un paper en Stabileo Research.** Una carpeta en `research/` y una entrada en el
   catálogo, en un pull request: ver [research/CONTRIBUTING.md](research/CONTRIBUTING.md).
 - **Revisar una traducción.** Si usás la interfaz en tu idioma y algo suena mal, avisanos; cada
