@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
+import { HEIGHT, TIE_MM, tieLevels } from '../../../components/examples/rc-column';
 
 const repo = (file: string) => readFileSync(new URL('../../../../../' + file, import.meta.url), 'utf8');
 const row = (file: string, id: string) => repo(file).split('\n').find((line) => line.startsWith(`| [${id}]`)) ?? '';
@@ -36,4 +37,16 @@ it('the Italian and Dutch SA-2026-106 rechecks compare the mesh with the specifi
   }
   expect(repo('docs/releases/v0.6.4.it.md')).toContain('Un arco ambiguo blocca la ridiscretizzazione');
   expect(repo('docs/releases/v0.6.4.nl.md')).toContain('Een dubbelzinnige boog blokkeert opnieuw meshen');
+});
+
+it('the column results-change note states the tie rule the elevation draws', () => {
+  const note = repo('docs/results-changes/2026-11-column-example-and-compatibility.md');
+  expect(note).toContain('first and last ties at the cover plus half a tie diameter from each end, or half the maximum spacing if that is smaller');
+  expect(note).not.toContain('half a nominal spacing from each end');
+  expect(note).not.toContain('centers the run of ties');
+  const endCover = 0.04 + TIE_MM / 2000;
+  const ties = tieLevels(0.32, endCover);
+  expect(ties[0]).toBeCloseTo(endCover, 12);
+  expect(HEIGHT - ties.at(-1)!).toBeCloseTo(endCover, 12);
+  expect(tieLevels(0.06, endCover)[0]).toBeCloseTo(0.03, 12);
 });
