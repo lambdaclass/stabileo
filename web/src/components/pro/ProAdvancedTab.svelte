@@ -681,12 +681,9 @@
           <input type="number" class="adv-num" bind:value={numModes} min={1} max={50} />
         </label>
         <label class="adv-check"><input type="checkbox" bind:checked={modalAuto} data-testid="modal-auto" /> {t('pro.modalAuto')}</label>
+        <button class="adv-link" onclick={() => proAnalyses.openMassAndSpectra()} title={t('proAnalysis.massFromLoads')} data-testid="adv-open-mass">{t('proAnalysis.massAndSpectra')}</button>
       </div>
-      <p class="adv-hint" data-testid="adv-mass-source">
-        {t('proAnalysis.massFromLoads')}
-        <button class="adv-link" onclick={() => proAnalyses.openMassAndSpectra()} data-testid="adv-open-mass">{t('proAnalysis.massAndSpectra')}</button>
-      </p>
-      <p class="adv-hint" data-testid="adv-diaphragms">{tp('pro.diaphragmsFromModel', { n: diaphragmCount })}</p>
+      {#if diaphragmCount > 0}<p class="adv-hint" data-testid="adv-diaphragms">{tp('pro.diaphragmsFromModel', { n: diaphragmCount })}</p>{/if}
       <Hint text={axisNamesIn(t('adv.help.modal'))} />
       {#each knownIssueResultDisposition(modalResult).messages as message}<div class="adv-alert" role="alert">{message}</div>{/each}
       {#if modalResult && !knownIssueResultDisposition(modalResult).refused}

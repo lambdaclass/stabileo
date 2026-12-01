@@ -59,7 +59,7 @@ test.describe('@smoke PRO analyses', () => {
   test('the modal analysis sends its mass to Loads, where the mass source and the spectra are kept', async ({ pro: page }) => {
     await loadModel(page, '3d-portal-frame');
     await openProAnalysis(page, 'modal');
-    await expect(page.getByTestId('adv-diaphragms')).toBeVisible();
+    await expect(page.getByTestId('adv-diaphragms'), 'a model without diaphragms is not told about them').toHaveCount(0);
     await page.getByTestId('adv-open-mass').click();
     await expect(page.getByTestId('pro-panel-title')).toHaveText('Loads');
     await expect(page.getByTestId('load-tab-dynamics')).toHaveAttribute('aria-selected', 'true');
