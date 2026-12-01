@@ -80,3 +80,31 @@ it('an edit kept out of the history after the first slice also finds both plates
   expect(sharedEdge(ids[0]!).length).toBe(7);
   expect(sharedEdge(ids[1]!)).toEqual(sharedEdge(ids[0]!));
 });
+
+it('a read right after an undo between slices applies none of the remesh planned before it', async () => {
+  const ids = slabs();
+  const found = fingerprint(ids);
+  const plans = ids.map((id) => planPlateMesh(id, { size: 0.5, element: 'quad' })!);
+  let undone = false;
+  const r = await applyPlateMeshesAsync(plans, (done) => {
+    if (done > 0 && !undone) { undone = true; historyStore.undo(); modelStore.settlePending('read'); }
+  }, 0);
+  expect(undone).toBe(true);
+  expect(fingerprint(ids)).toEqual(found);
+  expect(r.refused.map((x) => x.id).sort()).toEqual([...ids].sort());
+  expect(r.refused.every((x) => x.reason === 'interrupted')).toBe(true);
+});
+
+it('a read right after an edit between slices applies none of the plates planned before the edit and left unsettled', async () => {
+  const ids = slabs();
+  const apart = fingerprint([ids[2]!]);
+  const plans = ids.map((id) => planPlateMesh(id, { size: 0.5, element: 'quad' })!);
+  let added = -1;
+  const r = await applyPlateMeshesAsync(plans, (done) => {
+    if (done > 0 && added < 0) { added = modelStore.addNode(50, 50, 0); modelStore.settlePending('read'); }
+  }, 0);
+  expect(added).toBeGreaterThan(0);
+  expect(fingerprint([ids[2]!])).toEqual(apart);
+  expect(r.refused).toEqual([{ id: ids[2], reason: 'interrupted' }]);
+  expect(r.plates).toBe(2);
+});

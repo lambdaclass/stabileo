@@ -1443,7 +1443,9 @@ const meshRevision = () => [
   modelStore.model.constraints,
 ];
 
-type RunProgress = { done: number; before: unknown[]; restored?: boolean; applying?: boolean };
+type RunProgress = { done: number; before: unknown[]; restored?: boolean; cancelled?: boolean; applying?: boolean };
+
+const changedSince = (at: RunProgress) => at.cancelled || at.restored || meshRevision().some((value, index) => value !== at.before[index]);
 
 function applyNext(run: ReturnType<typeof meshingRun>, at: RunProgress, sliceMs: number) {
   at.applying = true;
@@ -1454,8 +1456,9 @@ async function applyMeshingRunAsync({ run, revision }: AsyncMeshingRun, onProgre
   if (!run.ok.length) return run.report;
   const at: RunProgress = { done: 0, before: revision };
   const release = modelStore.untilSettled((why) => {
+    if (at.applying || at.done === 0) { if (why === 'restore') at.restored = true; return; }
+    if (changedSince(at)) { at.cancelled = true; return; }
     if (why === 'restore') at.restored = true;
-    if (at.applying || at.done === 0) return;
     const complete = why === 'read';
     if (complete ? at.done === run.ok.length : run.settled(at.done)) return;
     modelStore.amendLastStep(() => { while (complete ? at.done < run.ok.length : !run.settled(at.done)) applyNext(run, at, 0); });
@@ -1472,7 +1475,7 @@ async function sliceMeshingRun(run: ReturnType<typeof meshingRun>, at: RunProgre
   onProgress?.(0, run.ok.length);
   while (at.done < run.ok.length) {
     await nextFrame();
-    if (meshRevision().some((value, index) => value !== at.before[index])) {
+    if (changedSince(at)) {
       for (const p of run.ok.slice(at.restored ? 0 : at.done)) run.report.refused.push({ id: p.id, reason: 'interrupted' });
       return run.report;
     }
