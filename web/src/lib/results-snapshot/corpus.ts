@@ -79,6 +79,7 @@ export const CORPUS: SnapshotCase[] = [
   // ── PRO: self-weight rules, combinations, shells, advanced analyses ──
   { name: 'pro-3d-portal-frame', source: ex('3d-portal-frame'), workspace: 'pro', advanced: ['pdelta', 'modal', 'spectral', 'buckling'], group: 'pro', covers: 'PRO frame: P-Δ, modal, spectral, buckling' },
   { name: 'pro-3d-tower', source: ex('3d-tower'), workspace: 'pro', advanced: ['pdelta', 'modal', 'buckling'], group: 'pro', covers: 'PRO braced tower: P-Δ, modal, buckling' },
+  { name: 'pro-edificio-7p', source: ex('pro-edificio-7p'), workspace: 'pro', group: 'pro', covers: 'Seven-storey gallery frame and core column redesign' },
   { name: 'pro-deep-beam-shell', source: ex('deep-beam-shell'), workspace: 'pro', group: 'pro', covers: 'PRO shell (MITC4 quads in membrane)' },
   { name: 'pro-rc-qa-diagnostic-shells', source: ex('rc-qa-diagnostic-shells'), workspace: 'pro', group: 'pro', covers: 'PRO slab and wall shells with frame members, combinations' },
   { name: 'pro-mat-foundation', source: ex('mat-foundation'), workspace: 'pro', group: 'pro', covers: 'PRO mat on plates with a frame' },
