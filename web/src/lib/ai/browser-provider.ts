@@ -1,4 +1,5 @@
 import type {
+  BuildOptions,
   BuildModelResponse,
   ConversationMessage,
   ExplainDiagnosticResponse,
@@ -229,6 +230,9 @@ function inMode(outcome: ToolOutcome, mode: AnalysisMode): ToolOutcome {
 }
 
 function toBuildResponse(outcome: ToolOutcome, raw: string, meta: ReviewMeta): BuildModelResponse {
+  if (outcome.kind === 'building') {
+    return { snapshot: null, building: outcome.spec, message: outcome.message, changeSummary: outcome.changeSummary, rawAiResponse: raw, meta };
+  }
   if (outcome.kind === 'snapshot') {
     return { snapshot: outcome.snapshot, message: outcome.message, changeSummary: outcome.changeSummary, rawAiResponse: raw, meta };
   }
@@ -248,6 +252,7 @@ export async function buildModel(
   messages?: ConversationMessage[],
   solverDiagnostics?: SolverDiagnosticMsg[],
   signal?: AbortSignal,
+  opts: BuildOptions = {},
 ): Promise<BuildModelResponse> {
   validateBuildRequest(description, analysisMode, messages, solverDiagnostics);
   if (modelContext) {
@@ -266,24 +271,25 @@ export async function buildModel(
     }
   }
   const current = currentSnapshot ? { ...currentSnapshot, analysisMode: mode } : undefined;
-  const system = buildSystemPrompt(sanitizeLocale(locale), mode, modelContext, current, axesStore.frame);
-  const conversation = buildConversation(description, messages, solverDiagnostics);
+  const pro = opts.pro === true;
+  const system = buildSystemPrompt(sanitizeLocale(locale), mode, modelContext, current, axesStore.frame, pro);
+  const conversation = buildConversation(description, messages, solverDiagnostics, opts.images);
   checkPromptSize(system, conversation.map((m) => m.content).join(''));
   const resp = await complete(creds, {
     system,
     messages: conversation,
     maxTokens: 32000,
-    tools: toolDefinitions(mode, current !== undefined),
+    tools: toolDefinitions(mode, current !== undefined, pro),
     signal,
   });
   let built: BuildModelResponse;
   try {
-    built = buildFromResponse(resp, mode, current);
+    built = buildFromResponse(resp, mode, current, pro);
   } catch (err) {
     if (err instanceof AiActionError && mentionsKey(err.message, creds.apiKey)) throw new AiActionError(t('ai.err.keyInAnswer'));
     throw err;
   }
-  if (built.snapshot && mentionsKey(JSON.stringify(built.snapshot), creds.apiKey)) throw new AiActionError(t('ai.err.keyInAnswer'));
+  if ((built.snapshot || built.building) && mentionsKey(JSON.stringify(built.snapshot ?? built.building), creds.apiKey)) throw new AiActionError(t('ai.err.keyInAnswer'));
   const clean = (v: string | undefined): string | undefined => (v === undefined ? v : scrubKey(v, creds.apiKey));
   return { ...built, message: scrubKey(built.message, creds.apiKey), changeSummary: clean(built.changeSummary), rawAiResponse: clean(built.rawAiResponse) };
 }
@@ -292,14 +298,14 @@ const keyParts = (apiKey: string): string[] => (apiKey ? [apiKey, apiKey.slice(0
 const mentionsKey = (text: string, apiKey: string): boolean => keyParts(apiKey).some((part) => text.includes(part));
 const scrubKey = (text: string, apiKey: string): string => keyParts(apiKey).reduce((out, part) => out.split(part).join('[key]'), text);
 
-function buildFromResponse(resp: LlmResponse, mode: AnalysisMode, current?: Record<string, unknown>): BuildModelResponse {
+function buildFromResponse(resp: LlmResponse, mode: AnalysisMode, current: Record<string, unknown> | undefined, pro: boolean): BuildModelResponse {
   const meta = metaOf(resp);
   if (resp.toolCalls.length > 1) throw new AiActionError(t('ai.err.oneChange'));
   const checked = (outcome: ToolOutcome): ToolOutcome => inMode(outcome, mode);
   const call = resp.toolCalls[0];
   if (call) {
     const raw = `tool_call: ${call.name}(${JSON.stringify(call.input)})`;
-    const outcome = outcomeFromToolCall(call.name, call.input, current);
+    const outcome = outcomeFromToolCall(call.name, call.input, current, pro);
     if (!outcome) throw new AiActionError(`the ${JSON.stringify(call.name)} call could not be read as a tool with valid parameters; nothing was built`);
     return toBuildResponse(checked(outcome), raw, meta);
   }

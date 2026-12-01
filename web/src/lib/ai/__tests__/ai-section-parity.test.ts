@@ -64,7 +64,7 @@ describe('the AI section table is the app catalogue', () => {
       const p = profileByName(name)!;
       const s = lookupSection(name)!;
       expect(s).toEqual({
-        name: p.name, a: p.a * 1e-4, iz: p.iy * 1e-8, iy: p.iz * 1e-8, h: p.h * 1e-3, b: p.b * 1e-3,
+        name: p.name, a: p.a * 1e-4, iy: p.iy * 1e-8, iz: p.iz * 1e-8, h: p.h * 1e-3, b: p.b * 1e-3,
         tw: (p.tw ?? p.t!) * 1e-3, tf: (p.tf ?? p.t!) * 1e-3, shape: familyToShape(p.family),
         ...(p.j != null ? { j: p.j * 1e-8 } : {}),
       });
@@ -82,9 +82,37 @@ describe('the AI section table is the app catalogue', () => {
 
 describe('an AI-built model and the same profiles picked by hand', () => {
   it('give the same section properties, J and displacements in 3D', () => {
-    const ai = aiSnapshot('3d', 'create_portal_frame_3d', { width: 6, depth: 4, height: 3 });
+    const ai = aiSnapshot('3d', 'create_portal_frame_3d', { width: 6, depth: 4, height: 3, beam_section: 'IPE 400' });
     expect(ai.sections.every(([, s]) => s.j === undefined)).toBe(true);
+    for (const [, s] of ai.sections) {
+      const full = profileToSectionFull(profileByName(String(s.name))!);
+      expect({ iy: s.iy, iz: s.iz }, `${s.name} declares the app's axes, so it bends right even before its geometry is resolved`).toEqual({ iy: full.iy, iz: full.iz });
+    }
     expectSame(solved(ai, '3d'), solved(handPicked(ai), '3d'));
+  });
+
+  it('a create_model cantilever with the listed IPE 400 values bends about its strong axis, as the profile picked in the app', () => {
+    const ipe = lookupSection('IPE 400')!;
+    expect(ipe.iy).toBeCloseTo(23130e-8, 12);
+    expect(ipe.iz).toBeCloseTo(1318e-8, 12);
+    const cantilever = (mode: '2d' | '3d') => ({
+      analysis_mode: mode,
+      nodes: [{ id: 1, x: 0, y: 0, ...(mode === '3d' ? { z: 0 } : {}) }, { id: 2, x: 5, y: 0, ...(mode === '3d' ? { z: 0 } : {}) }],
+      elements: [{ id: 1, type: 'frame', nodeI: 1, nodeJ: 2, sectionId: 1, materialId: 1 }],
+      materials: [{ id: 1, name: 'Steel A36', e: 200000, nu: 0.3, rho: 78.5, fy: 250 }],
+      sections: [{ id: 1, name: 'IPE 400', a: ipe.a, iz: ipe.iz, iy: ipe.iy }],
+      supports: [{ id: 1, nodeId: 1, type: mode === '3d' ? 'fixed3d' : 'fixed' }],
+      loads: [mode === '3d'
+        ? { type: 'nodal3d', data: { id: 1, nodeId: 2, fx: 0, fy: 0, fz: -10, mx: 0, my: 0, mz: 0 } }
+        : { type: 'nodal', data: { id: 1, nodeId: 2, fx: 0, fz: -10, my: 0 } }],
+    });
+    expect(aiSnapshot('2d', 'create_model', cantilever('2d')).sections[0]![1]).toMatchObject({ iy: ipe.iy, iz: ipe.iz, shape: 'I', h: 0.4, b: 0.18 });
+    const ai = aiSnapshot('3d', 'create_model', cantilever('3d'));
+    expect(ai.sections[0]![1]).toMatchObject({ iy: ipe.iy, iz: ipe.iz, shape: 'I', h: 0.4, b: 0.18 });
+    const a = solved(ai, '3d');
+    expectSame(a, solved(handPicked(ai), '3d'));
+    const tip = a.displacements.find((d) => d.nodeId === 2)!;
+    expect(Math.abs(tip.uz)).toBeCloseTo((10 * 5 ** 3) / (3 * 200e6 * 23130e-8), 5);
   });
 
   it('give the same displacements in 2D', () => {

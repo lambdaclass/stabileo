@@ -9,7 +9,10 @@
 
 import { getElevation, hasElevation, VERTICAL_AXIS, type CoordinateNode } from '../geometry/coordinate-system';
 import { APP_VERSION } from '../build-info';
+import { t } from '../i18n';
 import { aiKeys } from './keys.svelte';
+import type { LlmImage } from './providers/types';
+import type { BuildingSpec } from './capabilities/building-spec';
 
 const BACKEND_URL = import.meta.env.VITE_AI_BACKEND_URL || 'http://localhost:3001';
 const API_KEY = import.meta.env.VITE_AI_API_KEY || '';
@@ -67,6 +70,8 @@ export interface InterpretResultsResponse {
 
 export interface BuildModelResponse {
   snapshot: Record<string, unknown> | null;
+  /** A building to place with the Building commands (PRO), in place of a snapshot. */
+  building?: BuildingSpec;
   message: string;
   changeSummary?: string;
   scopeRefusal?: boolean;
@@ -351,7 +356,16 @@ export async function interpretResults(
 export interface ConversationMessage {
   role: 'user' | 'assistant';
   content: string;
+  images?: LlmImage[];
 }
+
+export interface BuildOptions {
+  /** Images attached to this turn: only the browser providers take them. */
+  images?: LlmImage[];
+  pro?: boolean;
+}
+
+export const aiTakesImages = (): boolean => aiKeys.active !== null;
 
 export interface SolverDiagnosticMsg {
   code: string;
@@ -368,13 +382,15 @@ export async function buildModel(
   messages?: ConversationMessage[],
   solverDiagnostics?: SolverDiagnosticMsg[],
   signal?: AbortSignal,
+  opts: BuildOptions = {},
 ): Promise<BuildModelResponse> {
   const creds = aiKeys.active;
   if (creds) {
     return (await browserProvider()).buildModel(
-      creds, description, locale ?? 'en', analysisMode ?? '2d', modelContext, currentSnapshot, messages, solverDiagnostics, signal,
+      creds, description, locale ?? 'en', analysisMode ?? '2d', modelContext, currentSnapshot, messages, solverDiagnostics, signal, opts,
     );
   }
+  if (opts.images?.length || messages?.some((m) => m.images?.length)) throw new Error(t('ai.attach.backendNoImages'));
   const body: Record<string, unknown> = {
     description,
     locale: locale ?? 'en',
@@ -382,7 +398,7 @@ export async function buildModel(
   };
   if (modelContext) body.modelContext = modelContext;
   if (currentSnapshot) body.currentSnapshot = currentSnapshot;
-  if (messages && messages.length > 0) body.messages = messages;
+  if (messages && messages.length > 0) body.messages = messages.map(({ role, content }) => ({ role, content }));
   if (solverDiagnostics && solverDiagnostics.length > 0) body.solverDiagnostics = solverDiagnostics;
 
   const raw: any = await post('/api/ai/build-model', body, signal);

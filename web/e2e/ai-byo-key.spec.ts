@@ -238,7 +238,7 @@ test.describe('@smoke AI with your own key', () => {
       nodes: [{ id: 1, x: 0, y: 0 }, { id: 2, x: 5, y: 0 }],
       elements: [{ id: 1, type: 'frame', nodeI: 1, nodeJ: 99, materialId: 1, sectionId: 1 }],
       materials: [{ id: 1, name: 'Steel', e: 200000, nu: 0.3, rho: 78.5, fy: 250 }],
-      sections: [{ id: 1, name: 'IPE 300', a: 0.00538, iz: 0.0000836 }],
+      sections: [{ id: 1, name: 'IPE 300', a: 0.00538, iy: 0.0000836, iz: 0.00000604 }],
       supports: [{ id: 1, nodeId: 1, type: 'fixed' }],
       interpretation: 'Broken.',
     });
