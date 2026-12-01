@@ -66,7 +66,7 @@
   import ContactMenu from './components/ContactMenu.svelte';
   import {
     loadAutosave, clearAutosave,
-    loadWorkspaceFromLocalStorage, saveWorkspaceToLocalStorage, workspaceNeedsDetailing, restoreWorkspaceDetailing, snapshotHoldsWork,
+    loadWorkspaceFromLocalStorage, saveWorkspaceToLocalStorage, requestWorkspaceSave, workspaceNeedsDetailing, restoreWorkspaceDetailing, snapshotHoldsWork,
     downloadCanvasPNG, downloadDataUrlPNG, onProjectOpened, noteBasicSelfWeightRuleIfNeeded, adoptStoredProject,
     type DedalFile,
   } from './lib/store/file';
@@ -1121,7 +1121,7 @@
     // finishes, because losing one of those to a 30 s window is losing the run.
     autosaveInterval = setInterval(() => {
       void requestAutosave('timer');
-      if (!uiStore.embedMode && !uiStore.viewerMode) saveWorkspaceToLocalStorage();
+      if (!uiStore.embedMode && !uiStore.viewerMode) requestWorkspaceSave();
     }, 30_000);
 
     // Mobile responsive: track window width

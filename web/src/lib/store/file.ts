@@ -883,6 +883,7 @@ import type { ResultProvenance } from '../provenance/result-provenance';
 import { provenanceTextLines } from '../provenance/result-provenance';
 import { askAboutOverlapsInModel } from '../model/edit/connection-questions';
 import { viewVisibility } from './view-state.svelte';
+import { meshProgress, whenMeshEnds } from './mesh-progress.svelte';
 
 // ─── Export Excel ────────────────────────────────────────────────
 
@@ -1318,6 +1319,19 @@ function refsIn(text: string | null): string[] {
 
 function storedWorkspaceRefs(): string[] {
   return [...refsIn(storedWorkspaceText()), ...readWorkspaceBackups().flatMap((b) => refsIn(b.raw))];
+}
+
+let workspaceAfterMesh = false;
+
+/** The timer's workspace save: during a plate-mesh run it waits for the run to end, then saves once. */
+export function requestWorkspaceSave(): void {
+  if (__PUBLIC_FEATURES__.proPlatesUnified && meshProgress.now) {
+    if (workspaceAfterMesh) return;
+    workspaceAfterMesh = true;
+    whenMeshEnds(() => { workspaceAfterMesh = false; saveWorkspaceToLocalStorage(); });
+    return;
+  }
+  saveWorkspaceToLocalStorage();
 }
 
 /** For a caller about to reload the page. */
