@@ -689,8 +689,8 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
   }
   const planOf = (g: LevelGeometry) => {
     const rows = atFloorHeight(slab.filter((r) => (r.level ?? '') === g.level));
-    const first = groupOf(rows[0]?.key ?? '');
-    const ctx = { mat: { fc: fcOfShells(first?.members.quads ?? [], first?.members.plates ?? []), fy }, cover: dd.covers.slab, diameters: slabBars, bent: data.slabBentBars === true, columnInset: dd.covers.column + dd.stirrupDiaMm / 1000 + Math.max(0, ...dd.longDiametersMm.filter((x) => x <= 16)) / 2000, criteria: crit };
+    const fcs = rows.flatMap((r) => { const fc = rowFc.get(r.key); return fc === undefined ? [] : [fc]; });
+    const ctx = { mat: { fc: fcs.length ? Math.min(...fcs) : fcOfShells([], []), fy }, cover: dd.covers.slab, diameters: slabBars, bent: data.slabBentBars === true, columnInset: dd.covers.column + dd.stirrupDiaMm / 1000 + Math.max(0, ...dd.longDiametersMm.filter((x) => x <= 16)) / 2000, criteria: crit };
     return slabPlan(g.level, rows, g, ctx, rules.slabPlan);
   };
   let slabPlans = D.levels.map(planOf).filter((p) => p.panels.length);

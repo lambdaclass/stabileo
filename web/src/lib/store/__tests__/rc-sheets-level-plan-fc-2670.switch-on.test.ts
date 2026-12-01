@@ -29,7 +29,7 @@ async function solved(weaken?: string): Promise<ReturnType<typeof buildSheetRows
 }
 
 describe('#2670 a level slab plan on panels of different concrete', () => {
-  it.skip('known wrong result: #2670: hooks its bars for the weakest panel of the level, whichever panel that is', async () => {
+  it('hooks its bars for the weakest panel of the level, whichever panel that is', async () => {
     const base = await solved();
     const plan = base.slabPlan.find((p) => p.panels.length >= 2)!;
     const panels = base.slab.filter((r) => (r.level ?? '') === plan.level).slice(0, 2).map((r) => ({ key: r.key, name: r.name }));
