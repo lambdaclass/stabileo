@@ -160,7 +160,7 @@ The user works with their own global axes. ${convention}
 export function buildSystemPrompt(locale: string, mode: string, ctx?: ModelContext, snapshot?: Record<string, unknown>, axes?: AxesFrame, pro = false): string {
   const safeLocale = sanitizeLocale(locale);
   const capabilities = promptText(mode);
-  const context = (ctx ? contextSection(ctx) : '') + (snapshot ? snapshotSection(snapshot) : '') + (axes ? userAxesSection(axes, mode) : '') + (pro && mode === '3d' ? floorPlanGuidance() : '');
+  const context = (ctx ? contextSection(ctx) : '') + (snapshot ? snapshotSection(snapshot) : '') + (axes ? userAxesSection(axes, mode) : '') + (pro && is3DWorkspace(mode) ? floorPlanGuidance() : '');
   return `You are a helpful assistant embedded in Stabileo, a structural analysis app.
 
 Respond in locale: ${safeLocale}
