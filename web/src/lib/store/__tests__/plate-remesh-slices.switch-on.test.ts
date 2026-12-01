@@ -5,7 +5,7 @@ import { amendWithPlateMeshesAsync, physicalPlates, plateStatus, type PlateMeshP
 import { ensurePhysicalModel } from '../plates-from-shells';
 import { cutPlateCells, plateFigure } from '../plate-shape';
 
-const page = vi.hoisted(() => ({ drawMs: 0, drawn: [] as number[], clock: null as null | { t: number; tick: number } }));
+const page = vi.hoisted(() => ({ drawMs: 0, drawn: [] as number[], spins: 0, clock: null as null | { t: number; tick: number } }));
 
 vi.mock('../mesh-progress.svelte', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../mesh-progress.svelte')>();
@@ -14,6 +14,10 @@ vi.mock('../mesh-progress.svelte', async (importOriginal) => {
     nextFrame: async () => {
       await actual.nextFrame();
       if (page.clock) page.clock.t += page.drawMs;
+      else {
+        const until = performance.now() + page.drawMs;
+        while (performance.now() < until) page.spins++;
+      }
       page.drawn.push(performance.now());
     },
   };
@@ -88,6 +92,41 @@ it('on the seven-storey building, a hole cut while the page takes longer to draw
     expect(s.drawing).toBeGreaterThanOrEqual(1000);
     expect(s.meshing).toBeLessThanOrEqual(sliceMs + 3 * tick);
   }
+  expect(physicalPlates().every((p) => plateStatus(p.id) === 'current')).toBe(true);
+  expect(fingerprint()).toBe(atOnce);
+}, 240_000);
+
+it('on the seven-storey building, through the default slice budget and the real clock, each slice meshes in less time than the page took to draw before it', async () => {
+  const id = await building();
+  expect(cut(id)).toBeNull();
+  const atOnce = fingerprint();
+
+  expect(await building()).toBe(id);
+  let job: { plan: PlateMeshPlan; then: () => void } | null = null;
+  expect(cut(id, (plan, then) => { job = { plan, then }; })).toBeNull();
+  const { plan, then } = job!;
+
+  page.drawMs = 1000;
+  page.drawn = [];
+  const sliceEnds: number[] = [];
+  const done: number[] = [];
+  let report;
+  try {
+    report = await amendWithPlateMeshesAsync([plan], (d) => { sliceEnds.push(performance.now()); done.push(d); });
+  } finally {
+    page.drawMs = 0;
+  }
+  expect(report?.refused).toEqual([]);
+  modelStore.amendLastStep(then);
+
+  expect(done[0]).toBe(0);
+  expect(done.at(-1)).toBe(physicalPlates().length);
+  const slices = sliceEnds.slice(1).map((end, k) => {
+    const start = page.drawn.filter((t) => t > sliceEnds[k]! && t <= end).at(-1)!;
+    return { drawing: start - sliceEnds[k]!, meshing: end - start };
+  });
+  expect(slices.length).toBeGreaterThan(1);
+  for (const s of slices) expect(s.meshing).toBeLessThan(s.drawing);
   expect(physicalPlates().every((p) => plateStatus(p.id) === 'current')).toBe(true);
   expect(fingerprint()).toBe(atOnce);
 }, 240_000);

@@ -9,6 +9,10 @@ import { BUILD_FEATURES } from './build-features';
 import { test, expect, alSection } from './fixtures';
 
 if (BUILD_FEATURES.proPlatesUnified) {
+  test.afterEach(async ({ pro: page }) => {
+    await page.evaluate(() => cancelAnimationFrame((window as unknown as { __exampleStepsFrame?: number }).__exampleStepsFrame ?? 0)).catch(() => {});
+  });
+
   test('@slow the gallery opens on the concrete buildings, one loads with the generator\'s wind, its dialog on its settings, and the party wall is refused whole', async ({ pro: page }) => {
     test.setTimeout(180_000);
     await page.getByTestId('pr-project').click();
