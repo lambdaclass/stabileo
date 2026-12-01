@@ -1,7 +1,7 @@
 ### Fixed
 #### Analysis
 
-The note shown when a temperature gradient acts on a section with no stated depth now gives the size of the error: for an IPE 300 the equivalent rectangle √(12·I/A) is about 44 % too deep, so the gradient moment comes out about 30 % low. It used to say a quarter too deep.
+The note shown when a temperature gradient acts on a section with no stated depth now gives the size of the error: for an IPE 300 the equivalent rectangle √(12·I/A) is about 44 % too deep, so the gradient moment comes out about 31 % low. It used to say a quarter too deep.
 
 #### Research
 
