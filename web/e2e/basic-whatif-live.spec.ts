@@ -755,3 +755,103 @@ test('@slow #1927 the stress colour map paints a chosen combination', async ({ p
   await expect(page.locator('.cs-legend')).toBeVisible();
   await expect(page.getByTestId('colour-map-envelope-no-state')).toHaveCount(0);
 });
+
+test('@slow #1927 a moment reads with one sign in a combination and in the envelope: hover, click, section panel and diagram labels', async ({ page }) => {
+  await loadTwoPointEnvelope(page);
+  const texts = await page.evaluateHandle(() => {
+    const values = new Set<string>();
+    const canvas = document.querySelector('.viewport2d-wrapper > canvas');
+    const clear = CanvasRenderingContext2D.prototype.clearRect;
+    CanvasRenderingContext2D.prototype.clearRect = function(...args) {
+      if (this.canvas === canvas) values.clear();
+      return clear.apply(this, args);
+    };
+    const fillText = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function(...args) {
+      if (this.canvas === canvas) values.add(args[0]);
+      return fillText.apply(this, args);
+    };
+    return values;
+  });
+  const at = await page.evaluate(() => {
+    const a = window.__stabileo.nodeScreenPos(1)!, b = window.__stabileo.nodeScreenPos(2)!;
+    return { x: a.x + 0.75 * (b.x - a.x), y: a.y + 0.75 * (b.y - a.y) };
+  });
+  const num = (s: string) => Number(s.replace(',', '.'));
+  const read = () => texts.evaluate(values => [...values]);
+  const probe = async (pattern: RegExp) => {
+    await expect.poll(async () => (await read()).some(v => pattern.test(v))).toBe(true);
+    return (await read()).flatMap(v => { const m = pattern.exec(v); return m ? [m.slice(1)] : []; });
+  };
+  const labels = async () => {
+    await expect.poll(async () => (await read()).some(v => /^-?[\d.,]+ kN·m$/.test(v))).toBe(true);
+    return (await read()).filter(v => /^-?[\d.,]+ kN·m$/.test(v)).map(v => num(v.split(' ')[0]!));
+  };
+  const hoverAndClick = async (pattern: RegExp) => {
+    await page.mouse.move(at.x, at.y);
+    const hovered = await probe(pattern);
+    await page.mouse.click(at.x, at.y);
+    await page.mouse.move(at.x, at.y - 40);
+    await texts.evaluate(values => values.clear());
+    await page.mouse.move(at.x + 3, at.y - 41);
+    const clicked = await probe(pattern);
+    await page.mouse.click(at.x, at.y - 120);
+    return { hovered, clicked };
+  };
+
+  const envelope = await hoverAndClick(/^M (Min|Max) = ([-\d.,]+) kN·m$/);
+  for (const reading of [envelope.hovered, envelope.clicked]) {
+    const byName = Object.fromEntries(reading.map(([name, v]) => [name, num(v!)]));
+    expect(byName.Min).toBeCloseTo(-5 / 18, 2);
+    expect(byName.Max).toBeCloseTo(35 / 18, 2);
+  }
+  const envelopeLabels = await labels();
+  expect(envelopeLabels).toContain(-6.94);
+  expect(envelopeLabels).not.toContain(6.94);
+  expect(envelopeLabels).toContain(2.31);
+  expect(envelopeLabels).not.toContain(-2.31);
+
+  await page.getByTestId('results-view-bar').locator('select').first().selectOption('combo_1');
+  await texts.evaluate(values => values.clear());
+  const combination = await hoverAndClick(/^M = ([-\d.,]+) kN·m$/);
+  for (const reading of [combination.hovered, combination.clicked]) {
+    expect(reading).toHaveLength(1);
+    expect(num(reading[0]![0]!)).toBeCloseTo(-5 / 18, 2);
+  }
+  const combinationLabels = await labels();
+  expect(combinationLabels).toContain(-6.94);
+  expect(combinationLabels).not.toContain(6.94);
+  expect(combinationLabels).toContain(-1.39);
+  expect(combinationLabels).not.toContain(1.39);
+
+  await openAdvancedFunction(page, 'stress');
+  await page.mouse.click(at.x, at.y);
+  const panelMoment = page.locator('.ssp-force').filter({ has: page.locator('.ssp-force-label', { hasText: /^M$/ }) }).locator('.ssp-force-value');
+  await expect(panelMoment).toHaveText(/kN·m/);
+  expect(num((await panelMoment.innerText()).split(' ')[0]!)).toBeCloseTo(-5 / 18, 2);
+});
+
+test('@slow #1927 hovering a withheld envelope stress map gives the envelope reason, not a diagram-extrema notice', async ({ page }) => {
+  await loadTwoPointEnvelope(page);
+  await page.getByTestId('rb-cmd-stress').click();
+  await expect(page.getByTestId('colour-map-envelope-no-state')).toBeVisible();
+  const texts = await page.evaluateHandle(() => {
+    const values: string[] = [];
+    const fillText = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function(...args) {
+      values.push(args[0]);
+      return fillText.apply(this, args);
+    };
+    return values;
+  });
+  const at = await page.evaluate(() => {
+    const a = window.__stabileo.nodeScreenPos(1)!, b = window.__stabileo.nodeScreenPos(2)!;
+    return { x: a.x + 0.75 * (b.x - a.x), y: a.y + 0.75 * (b.y - a.y) };
+  });
+  await page.mouse.move(at.x, at.y);
+  const reason = await page.getByTestId('colour-map-envelope-no-state').innerText();
+  await expect.poll(() => texts.evaluate(values => values.some(v => v.startsWith('x/L')))).toBe(true);
+  const drawn = await texts.evaluate(values => [...values]);
+  expect(drawn).toContain(reason.trim());
+  expect(drawn.some(v => /extrem/i.test(v))).toBe(false);
+});

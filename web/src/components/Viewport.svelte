@@ -126,7 +126,7 @@
   let clickedQuery: DiagramQuery | null = null;
 
   // Diagram hover state (real-time value as mouse moves)
-  let diagramHover: { elementId: number; t: number; value: number | null; worldX: number; worldY: number; diagram: DiagramType; label?: string; unit?: string; qty?: 'force' | 'moment' | 'stress' | null; lines?: string[]; bounds?: [number, number]; range?: DiagramKind } | null = null;
+  let diagramHover: { elementId: number; t: number; value: number | null; worldX: number; worldY: number; diagram: DiagramType; label?: string; unit?: string; qty?: 'force' | 'moment' | 'stress' | null; lines?: string[]; bounds?: [number, number]; range?: DiagramKind; notice?: string } | null = null;
 
   function diagramSource(): DiagramSource {
     const envelope = resultsStore.screen.envelopeActive ? resultsStore.screen.envelope2D : null;
@@ -145,6 +145,10 @@
 
   function diagramExtremaNotice(): string {
     return t(DIAGRAM_EXTREMA_UNAVAILABLE);
+  }
+
+  function envelopeStressNotice(): string {
+    return t('colorMap.envelopeNoState');
   }
 
 
@@ -1622,7 +1626,7 @@
 
         const xPos = (diagramHover.t * 100).toFixed(1);
         if (diagramHover.value === null) {
-          drawTooltip(s.x + 12, s.y - 25, [diagramExtremaNotice(), `x/L = ${xPos}%`]);
+          drawTooltip(s.x + 12, s.y - 25, [diagramHover.notice ?? diagramExtremaNotice(), `x/L = ${xPos}%`]);
         } else if (diagramHover.bounds && diagramHover.range) {
           drawTooltip(s.x + 12, s.y - 25, [...rangeLines(diagramHover.range, diagramHover.bounds), `x/L = ${xPos}%`]);
         } else if (diagramHover.lines) {
@@ -2630,7 +2634,7 @@
                   : cmKind === 'sigmaMax' ? Math.max(Math.abs(st.sigmaStart ?? 0), Math.abs(st.sigmaEnd ?? 0))
                   : Math.max(Math.abs(st.tauStart ?? 0), Math.abs(st.tauEnd ?? 0));
                 const label = cmKind === 'stressRatio' ? 'σ/fy' : cmKind === 'vonMises' ? 'σvM' : cmKind === 'sigmaMax' ? 'σ' : 'τ';
-                diagramHover = { elementId: nearElem.id, t, value, worldX: wx, worldY: wy, label, qty: cmKind === 'stressRatio' ? null : 'stress', diagram: dt };
+                diagramHover = { elementId: nearElem.id, t, value, worldX: wx, worldY: wy, label, qty: cmKind === 'stressRatio' ? null : 'stress', diagram: dt, ...(ef ? {} : { notice: envelopeStressNotice() }) };
               } else {
                 diagramHover = null;
               }
