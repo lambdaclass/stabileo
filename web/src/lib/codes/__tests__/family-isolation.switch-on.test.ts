@@ -32,14 +32,18 @@ function every(p: ReturnType<typeof buildLoadPlan>): EngineMessage[] {
   return [...p.derivation, ...p.assumptions, ...p.unsupportedKeys, ...p.blockedKeys, ...p.combinations.flatMap((c) => c.notes ?? [])];
 }
 
-describe.each(Object.keys(INPUTS) as Array<Exclude<LoadFamilyChoice, 'cirsoc'>>)('%s: only its own codes', (family) => {
+function familyPlan(family: Exclude<LoadFamilyChoice, 'cirsoc'>, dtUniform: number) {
   const { roof, codeInputs } = INPUTS[family];
-  const p = buildLoadPlan(planInput(family, {
+  return buildLoadPlan(planInput(family, {
     occupancyKey: loadCodeFor(FAMILY_STACKS[family].loads)!.role === 'loads' ? (loadCodeFor(FAMILY_STACKS[family].loads) as { defaultOccupancy?: string }).defaultOccupancy! : '',
     codeInputs, wind: WIND, snow: SNOW, ...(FAMILY_STACKS[family].seismic ? { seismic: SEISMIC_ON(false) } : {}),
     roof: { use: 'occupancy', occupancyKey: roof, dead: 2, slopeDeg: 0 }, partitionLive: 0.8, applyLiveReduction: true, patterns: 'all',
-    gravity: { mode: 'panels' }, thermal: { dtUniform: 20, dtGradient: 0 }, combinationSet: 'both',
+    gravity: { mode: 'panels' }, thermal: { dtUniform, dtGradient: 0 }, combinationSet: 'both',
   }));
+}
+
+describe.each(Object.keys(INPUTS) as Array<Exclude<LoadFamilyChoice, 'cirsoc'>>)('%s: only its own codes', (family) => {
+  const p = familyPlan(family, family === 'us' ? 0 : 20);
   it('is ready, or refused only for the concentrated roof load ASCE 7-22 asks for and the generator does not place', () => {
     expect(otherRefusals(p)).toEqual([]);
     expect(p.blockedKeys.map((m) => m.key)).toEqual(family === 'us' ? ['loads.asce7.blocked.concentratedRoof'] : []);
@@ -61,6 +65,14 @@ describe.each(Object.keys(INPUTS) as Array<Exclude<LoadFamilyChoice, 'cirsoc'>>)
     expect(p.cases.some((c) => c.type === 'W')).toBe(true);
     expect(p.cases.some((c) => c.type === 'S')).toBe(true);
     if (FAMILY_STACKS[family].seismic) expect(p.cases.some((c) => c.type === 'E')).toBe(true);
+  });
+});
+
+describe('us: a temperature action', () => {
+  it('withholds the ASCE 7-22 strength set, which does not combine T', () => {
+    const p = familyPlan('us', 20);
+    expect(otherRefusals(p)).toEqual(['loads.asce7.combo.notCombined']);
+    expect(p.combinations).toEqual([]);
   });
 });
 
