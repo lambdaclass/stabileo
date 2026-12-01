@@ -16,22 +16,30 @@ export const LOAD_TARGET: Record<Load['type'], LoadTarget> = {
   surface3d: 'shell', thermalQuad3d: 'shell',
 };
 
-const targetId = (l: Load): number => {
-  const d = l.data as { nodeId?: number; elementId?: number; quadId?: number };
-  return (LOAD_TARGET[l.type] === 'node' ? d.nodeId : LOAD_TARGET[l.type] === 'member' ? d.elementId : d.quadId)!;
+/** Where a load stands in the index: a shell load's number is a quad's, or a plate's with `on: 'plate'`, and the two count separately. */
+export type IndexedTarget = 'node' | 'member' | 'quad' | 'plate';
+
+const placeOf = (l: Load): [IndexedTarget, number] | undefined => {
+  const d = l.data as { nodeId?: number; elementId?: number; quadId?: number; on?: unknown };
+  switch (LOAD_TARGET[l.type]) {
+    case 'node': return ['node', d.nodeId!];
+    case 'member': return ['member', d.elementId!];
+    case 'shell': return [d.on === 'plate' ? 'plate' : 'quad', d.quadId!];
+    default: return undefined;
+  }
 };
 
 export interface LoadTargetIndex {
-  readonly of: Readonly<Record<LoadTarget, ReadonlyMap<number, readonly Load[]>>>;
-  on(target: LoadTarget, ids: Iterable<number>): boolean;
+  readonly of: Readonly<Record<IndexedTarget, ReadonlyMap<number, readonly Load[]>>>;
+  on(target: IndexedTarget, ids: Iterable<number>): boolean;
 }
 
 export function indexLoadsByTarget(loads: readonly Load[]): LoadTargetIndex {
-  const of: Record<LoadTarget, Map<number, Load[]>> = { node: new Map(), member: new Map(), shell: new Map() };
+  const of: Record<IndexedTarget, Map<number, Load[]>> = { node: new Map(), member: new Map(), quad: new Map(), plate: new Map() };
   for (const l of loads) {
-    const target = LOAD_TARGET[l.type];
-    if (!target) continue;
-    const m = of[target], id = targetId(l);
+    const place = placeOf(l);
+    if (!place) continue;
+    const [target, id] = place, m = of[target];
     (m.get(id) ?? m.set(id, []).get(id)!).push(l);
   }
   return {

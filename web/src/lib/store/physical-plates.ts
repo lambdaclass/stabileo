@@ -710,10 +710,10 @@ export function shellAreaLoads(): ShellAreaLoads {
   if (memo) return memo;
   const plain = (d: SurfaceLoad3D) => Object.keys(d).every((k) => ['id', 'quadId', 'on', 'q', 'caseId'].includes(k));
   const out = new Map<string, Array<{ id: number; caseId: number; q: number }>>();
-  for (const l of [...index.of.shell.values()].flat()) {
+  for (const [prefix, bucket] of [['q', index.of.quad], ['p', index.of.plate]] as const) for (const l of [...bucket.values()].flat()) {
     if (l.type !== 'surface3d') continue;
     const d = l.data as SurfaceLoad3D;
-    const key = `${d.on === 'plate' ? 'p' : 'q'}${d.quadId}`;
+    const key = `${prefix}${d.quadId}`;
     // A load without a case is in case 1, as everywhere loads are read (`load-ops.ts`).
     (out.get(key) ?? out.set(key, []).get(key)!).push({ id: d.id, caseId: d.caseId ?? 1, q: plain(d) && !scenarioSurfaceIntentOf(l) ? d.q : NaN });
   }
@@ -736,9 +736,8 @@ interface PlanIndex {
 function planIndex(): PlanIndex {
   const loadsOn: PlanIndex['loadsOn'] = new Map();
   const loads = modelStore.loadsByTarget();
-  for (const load of [...loads.of.shell.values()].flat()) {
-    const d = load.data as { on?: string; quadId: number };
-    const key = `${d.on === 'plate' ? 'p' : 'q'}${d.quadId}`;
+  for (const [prefix, bucket] of [['q', loads.of.quad], ['p', loads.of.plate]] as const) for (const load of [...bucket.values()].flat()) {
+    const key = `${prefix}${(load.data as { quadId: number }).quadId}`;
     (loadsOn.get(key) ?? loadsOn.set(key, []).get(key)!).push(load);
   }
   const held = plateNodeReferences();

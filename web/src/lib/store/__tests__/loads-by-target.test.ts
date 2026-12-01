@@ -34,8 +34,10 @@ describe('the loads-by-target index', () => {
     const index = indexLoadsByTarget([...loads, { type: 'unknown', data: { id: 99, nodeId: n[0] } } as unknown as Load]);
     const ids = (xs: readonly Load[] | undefined) => (xs ?? []).map((l) => l.data.id);
     const of = (pred: (l: Load) => boolean) => loads.filter(pred).map((l) => l.data.id);
-    expect(ids(index.of.shell.get(q1))).toEqual(of((l) => l.type === 'surface3d' && l.data.quadId === q1));
-    expect(ids(index.of.shell.get(7))).toEqual(of((l) => l.type === 'surface3d' && l.data.quadId === 7));
+    expect(ids(index.of.quad.get(q1))).toEqual(of((l) => l.type === 'surface3d' && l.data.quadId === q1));
+    expect(ids(index.of.plate.get(7))).toEqual(of((l) => l.type === 'surface3d' && l.data.quadId === 7));
+    expect(index.of.quad.has(7)).toBe(false);
+    expect(index.of.plate.has(q1)).toBe(false);
     expect(ids(index.of.member.get(e1))).toEqual(of((l) => 'elementId' in l.data && l.data.elementId === e1));
     expect(ids(index.of.member.get(e2))).toEqual(of((l) => 'elementId' in l.data && l.data.elementId === e2));
     expect([...index.of.node.keys()]).toEqual([n[2], n[4]]);
@@ -60,6 +62,49 @@ describe('the loads-by-target index', () => {
       act(m);
       expect(plain(modelStore.loads), name).toEqual(expected);
     }
+  });
+
+  it('a quad and a plate with the same number keep their loads apart, in the index, the area loads and on delete', () => {
+    const n = [modelStore.addNode(0, 0, 0), modelStore.addNode(4, 0, 0), modelStore.addNode(4, 4, 0), modelStore.addNode(0, 4, 0)];
+    const quad = modelStore.addQuad([n[0]!, n[1]!, n[2]!, n[3]!], 1, 0.2);
+    const plate = modelStore.addPlate([n[0]!, n[1]!, n[2]!], 1, 0.2);
+    expect(plate).toBe(quad);
+    const build = () => {
+      modelStore.addLoadEntry({ type: 'surface3d', data: { id: 0, quadId: quad, q: -3, caseId: 1 } } as Load);
+      modelStore.addLoadEntry({ type: 'surface3d', data: { id: 0, quadId: plate, on: 'plate', q: -5, caseId: 1 } } as Load);
+      modelStore.addLoadEntry({ type: 'thermalQuad3d', data: { id: 0, quadId: quad, dtUniform: 10, dtGradient: 0, caseId: 1 } } as Load);
+      modelStore.addLoadEntry({ type: 'thermalQuad3d', data: { id: 0, quadId: plate, on: 'plate', dtUniform: 20, dtGradient: 0, caseId: 1 } } as Load);
+    };
+    build();
+    const loads = plain(modelStore.loads);
+    const onQuad = loads.filter((l) => !(l.data as { on?: string }).on), onPlate = loads.filter((l) => (l.data as { on?: string }).on === 'plate');
+    expect(onQuad.map((l) => l.type)).toEqual(['surface3d', 'thermalQuad3d']);
+    expect(onPlate.map((l) => l.type)).toEqual(['surface3d', 'thermalQuad3d']);
+    const index = modelStore.loadsByTarget();
+    expect(index.of.quad.get(quad)!.map((l) => l.data.id)).toEqual(onQuad.map((l) => l.data.id));
+    expect(index.of.plate.get(plate)!.map((l) => l.data.id)).toEqual(onPlate.map((l) => l.data.id));
+    expect(Object.fromEntries(shellAreaLoads())).toEqual({ [`q${quad}`]: [{ id: onQuad[0]!.data.id, caseId: 1, q: -3 }], [`p${plate}`]: [{ id: onPlate[0]!.data.id, caseId: 1, q: -5 }] });
+
+    modelStore.removeShells({ quads: [quad] });
+    expect(plain(modelStore.loads)).toEqual(onPlate);
+    expect(modelStore.loadsByTarget().on('quad', [quad])).toBe(false);
+    expect(modelStore.loadsByTarget().on('plate', [plate])).toBe(true);
+    expect(Object.fromEntries(shellAreaLoads())).toEqual({ [`p${plate}`]: [{ id: onPlate[0]!.data.id, caseId: 1, q: -5 }] });
+    expect(modelStore.plates.has(plate)).toBe(true);
+
+    modelStore.clear();
+    const m = [modelStore.addNode(0, 0, 0), modelStore.addNode(4, 0, 0), modelStore.addNode(4, 4, 0), modelStore.addNode(0, 4, 0)];
+    expect(modelStore.addQuad([m[0]!, m[1]!, m[2]!, m[3]!], 1, 0.2)).toBe(quad);
+    expect(modelStore.addPlate([m[0]!, m[1]!, m[2]!], 1, 0.2)).toBe(plate);
+    build();
+    const again = plain(modelStore.loads);
+    const keptOnQuad = again.filter((l) => !(l.data as { on?: string }).on);
+    expect(keptOnQuad.length).toBe(2);
+    modelStore.removeShells({ plates: [plate] });
+    expect(plain(modelStore.loads)).toEqual(keptOnQuad);
+    expect(modelStore.loadsByTarget().on('plate', [plate])).toBe(false);
+    expect(modelStore.loadsByTarget().on('quad', [quad])).toBe(true);
+    expect(Object.fromEntries(shellAreaLoads())).toEqual({ [`q${quad}`]: [{ id: keptOnQuad[0]!.data.id, caseId: 1, q: -3 }] });
   });
 
   it('a split member carries its loads, and a split of an unloaded member leaves the list as it was', () => {

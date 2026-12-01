@@ -62,7 +62,7 @@ import { pruneScopes, scopeBundle3D, type ResultScopes } from '../engine/result-
 import type { CombinationRule } from '../engine/loads/combination-rules';
 import { isCompositeCase } from '../engine/loads/combination-cases';
 import { splitElementLoads, segmentFields, memberLoadGeometry } from '../model/edit/member-split';
-import { LOAD_TARGET, indexLoadsByTarget, type LoadTarget, type LoadTargetIndex } from '../model/loads/load-target-index';
+import { LOAD_TARGET, indexLoadsByTarget, type IndexedTarget, type LoadTargetIndex } from '../model/loads/load-target-index';
 import { variableCutSection, variableRefusal } from '../section/variable';
 import { findCoincidentNode } from '../engine/mesh-weld';
 import { NodeIndex } from '../model/edit/node-index';
@@ -1782,7 +1782,7 @@ function createModelStore() {
     return loadIndexMemo.index;
   }
 
-  function retainLoads(target: LoadTarget, ids: ReadonlySet<number>, keep: (load: Load) => boolean): void {
+  function retainLoads(target: IndexedTarget, ids: ReadonlySet<number>, keep: (load: Load) => boolean): void {
     if (loadIndex().on(target, ids)) model.loads = model.loads.filter(keep);
   }
 
@@ -1906,14 +1906,14 @@ function createModelStore() {
       // Cascade to surface/thermal loads on these quads — otherwise the load
       // dangles (still in the loads table, .ded and URL share) and is silently
       // dropped at solve time (convertSurfaceLoad: `if (!quad) return out`).
-      retainLoads('shell', quads, l => !onShell(l, quads));
+      retainLoads('quad', quads, l => !onShell(l, quads));
     }
     if (plates.size) {
       for (const id of plates) model.plates.delete(id);
       dropFromGroups('plates', plates);
       if (!_bulkMutating) model.plates = new Map(model.plates);
       // The loads on them go with them, as a quad's do.
-      retainLoads('shell', plates, (l) => !((l.type === 'surface3d' || l.type === 'thermalQuad3d') && plates.has(l.data.quadId) && l.data.on === 'plate'));
+      retainLoads('plate', plates, (l) => !((l.type === 'surface3d' || l.type === 'thermalQuad3d') && plates.has(l.data.quadId) && l.data.on === 'plate'));
     }
   }
 
