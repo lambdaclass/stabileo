@@ -33,6 +33,7 @@ export const tr: Strings = {
   viewer: 'Santral üretim modelinin mod şekli', viewNote: 'Koruma yapısı solda, iç yapı aynı taban üzerinde 10 m sağda çizilmiştir; mod şekli kaydırıcıyla büyür.',
   step: 'Genlik',
   frequencyAxis: 'Salınıcı frekansı · Hz', spectrumAxis: 'Kat spektrumu / yer ivmesi',
+  modeRow: 'Mod 2', oscillatorRow: 'Salınıcı', uncoupled: 'Kütle yokken bağlaşım olmaz: santralin 2. modu ve salınıcı kendi frekans ve sönümlerini korur.',
   pairHeading: 'Mod 2’ye ayarlı salınıcı', perturbationColumn: 'Denk. (3)–(4)', exactColumn: 'Tam çift', frequencies: 'Üretim frekansları · Hz',
   frequency: 'Frekans',
 };

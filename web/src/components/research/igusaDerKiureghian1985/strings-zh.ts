@@ -33,6 +33,7 @@ export const zh: Strings = {
   viewer: '核电站生产模型的振型', viewNote: '左侧为安全壳，内部结构画在同一基础右侧 10 m 处；振型随滑块增大。',
   step: '幅值',
   frequencyAxis: '振子频率 · Hz', spectrumAxis: '楼面谱 / 地面加速度',
+  modeRow: '第 2 阶模态', oscillatorRow: '振子', uncoupled: '质量为零时两者不耦合：核电站第 2 阶模态与振子各自保持原有的频率和阻尼。',
   pairHeading: '与第 2 阶模态调谐的振子', perturbationColumn: '式 (3)–(4)', exactColumn: '精确调谐对', frequencies: '生产模型频率 · Hz',
   frequency: '频率',
 };

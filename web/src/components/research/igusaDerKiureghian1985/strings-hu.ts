@@ -33,6 +33,7 @@ export const hu: Strings = {
   viewer: 'Az erőmű termelési modelljének rezgésalakja', viewNote: 'A védőépület balra, a belső szerkezet ugyanazon az alapon 10 m-rel jobbra rajzolva; a rezgésalak a csúszkával növekszik.',
   step: 'Amplitúdó',
   frequencyAxis: 'Az oszcillátor frekvenciája · Hz', spectrumAxis: 'Szintspektrum / talajgyorsulás',
+  modeRow: '2. rezgésalak', oscillatorRow: 'Oszcillátor', uncoupled: 'Tömeg nélkül nincs csatolás: az erőmű 2. rezgésalakja és az oszcillátor megtartja saját frekvenciáját és csillapítását.',
   pairHeading: 'A 2. rezgésalakra hangolt oszcillátor', perturbationColumn: '(3)–(4) egyenlet', exactColumn: 'Pontos pár', frequencies: 'Termelési sajátfrekvenciák · Hz',
   frequency: 'Sajátfrekvencia',
 };

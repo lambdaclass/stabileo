@@ -33,6 +33,7 @@ export const fr: Strings = {
   viewer: 'Déformée modale du modèle de production de la centrale', viewNote: 'Enceinte à gauche, internes dessinés 10 m à droite sur la même base ; la déformée modale croît avec le curseur.',
   step: 'Amplitude',
   frequencyAxis: 'Fréquence de l’oscillateur · Hz', spectrumAxis: 'Spectre de plancher / accélération du sol',
+  modeRow: 'Mode 2', oscillatorRow: 'Oscillateur', uncoupled: 'Sans masse, rien ne se couple : le mode 2 de la centrale et l’oscillateur gardent chacun leur fréquence et leur amortissement.',
   pairHeading: 'Oscillateur accordé sur le mode 2', perturbationColumn: 'Éq. (3)–(4)', exactColumn: 'Paire exacte', frequencies: 'Fréquences de production · Hz',
   frequency: 'Fréquence',
 };

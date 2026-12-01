@@ -33,6 +33,7 @@ export const de: Strings = {
   viewer: 'Eigenform des Produktionsmodells des Kraftwerks', viewNote: 'Containment links, Einbauten 10 m rechts auf derselben Basis gezeichnet; die Eigenform wächst mit dem Schieberegler.',
   step: 'Amplitude',
   frequencyAxis: 'Schwingerfrequenz · Hz', spectrumAxis: 'Geschossspektrum / Bodenbeschleunigung',
+  modeRow: 'Eigenform 2', oscillatorRow: 'Schwinger', uncoupled: 'Ohne Masse gibt es keine Kopplung: Eigenform 2 des Kraftwerks und der Schwinger behalten jeweils ihre Frequenz und ihre Dämpfung.',
   pairHeading: 'Auf Eigenform 2 abgestimmter Schwinger', perturbationColumn: 'Gl. (3)–(4)', exactColumn: 'Exaktes Paar', frequencies: 'Produktionseigenfrequenzen · Hz',
   frequency: 'Eigenfrequenz',
 };

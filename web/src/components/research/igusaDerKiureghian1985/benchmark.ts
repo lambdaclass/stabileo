@@ -19,12 +19,24 @@ export function spectrum(ratio: number, input: InputName, frequencies = FREQUENC
   return frequencies.map(f => floorSpectrum(TABLE_MODES, oscillator(ratio, f), INPUTS[input], ratio > 0));
 }
 
-/** The oscillator tuned to structure mode 2 (4.444 Hz, φ₉ = 1): Eqs. (3)–(4) against the exact pair. */
+export const TUNED_HZ = TABLE_MODES[1].omega / (2 * Math.PI);
+
+/** Floor spectrum of the oscillator tuned to structure mode 2, at exactly its frequency. */
+export const tunedSpectrum = (ratio: number, input: InputName = 'wideBand') => spectrum(ratio, input, [TUNED_HZ])[0];
+
+/**
+ * The oscillator tuned to structure mode 2 (4.444 Hz, φ₉ = 1): Eqs. (3)–(4) against the exact pair. Without mass
+ * nothing couples, and both columns give mode 2 and the oscillator as they are.
+ */
 export function tunedPair(ratio: number, detuning = 1) {
   const mode = TABLE_MODES[1];
   const osc = { ...oscillator(ratio, 0), omega: mode.omega * detuning };
+  if (ratio === 0) {
+    const apart = [{ omega: mode.omega, zeta: mode.zeta }, { omega: osc.omega, zeta: osc.zeta }];
+    return { coupled: false, perturbation: apart, exact: apart };
+  }
   const p = perturbation(mode, osc);
-  return { perturbation: [p.structure, p.oscillator].sort((a, b) => a.omega - b.omega), exact: exactPair(mode, osc) };
+  return { coupled: true, perturbation: [p.structure, p.oscillator].sort((a, b) => a.omega - b.omega), exact: exactPair(mode, osc) };
 }
 
 export function model(): SolverInput {

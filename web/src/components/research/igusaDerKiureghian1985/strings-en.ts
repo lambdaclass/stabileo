@@ -32,6 +32,7 @@ export const en = {
   viewer: 'Mode shape of the production plant model', viewNote: 'Containment on the left, internals drawn 10 m to the right on the same base; the mode shape grows with the slider.',
   step: 'Amplitude',
   frequencyAxis: 'Oscillator frequency · Hz', spectrumAxis: 'Floor spectrum / PGA',
+  modeRow: 'Mode 2', oscillatorRow: 'Oscillator', uncoupled: 'With no mass nothing couples: mode 2 of the plant and the oscillator keep their own frequencies and damping.',
   pairHeading: 'Oscillator tuned to mode 2', perturbationColumn: 'Eqs. (3)–(4)', exactColumn: 'Exact pair', frequencies: 'Production frequencies · Hz',
   frequency: 'Frequency',
 };

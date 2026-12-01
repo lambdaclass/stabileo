@@ -7,7 +7,7 @@
   import { Playback } from '../shell/playback.svelte';
   import { frame, valueRange } from '../spectra/range';
   import { num } from '../shell/format';
-  import { FREQUENCIES, projection, recompute, RATIOS, spectrum, tunedPair, type InputName } from './benchmark';
+  import { FREQUENCIES, projection, recompute, RATIOS, spectrum, tunedPair, tunedSpectrum, type InputName } from './benchmark';
   import replay from '../../../../../research/benchmarks/igusa-der-kiureghian-1985/results/stabileo_results.json';
   import validation from '../../../../../research/benchmarks/igusa-der-kiureghian-1985/VALIDATION.json';
   import published from '../../../../../research/benchmarks/igusa-der-kiureghian-1985/reference-results/published_comparison.json';
@@ -33,11 +33,10 @@
   const playback = new Playback(80);
   const tones = ['muted', 'good', 'accent', 'warn'] as const;
   const curves = $derived(RATIOS.map((r, k) => ({ points: spectrum(r, input).map((v, i) => [FREQUENCIES[i], v] as [number, number]), label: r ? num(r) : s.none, tone: tones[k], dashed: r !== ratio })));
-  const pair = $derived(tunedPair(Math.max(ratio, 0.0002)));
+  const pair = $derived(tunedPair(ratio));
   const view = $derived(projection(modal, mode, playback.shown / 30));
   const camera = frame(untrack(() => view.xy), [6, 0], typeof matchMedia === 'function' && matchMedia('(max-width: 600px)').matches, 0.5);
-  const at = (r: number) => Math.max(...spectrum(r, 'wideBand', FREQUENCIES.filter(f => f > 3 && f < 6)));
-  const summary = { none: num(at(0), { dp: 1 }), r1: num(at(RATIOS[1]), { dp: 1 }), r2: num(at(RATIOS[2]), { dp: 1 }), r3: num(at(RATIOS[3]), { dp: 1 }) };
+  const summary = { none: num(tunedSpectrum(0), { dp: 1 }), r1: num(tunedSpectrum(RATIOS[1]), { dp: 1 }), r2: num(tunedSpectrum(RATIOS[2]), { dp: 1 }), r3: num(tunedSpectrum(RATIOS[3]), { dp: 1 }) };
 
   async function run() {
     const id = ++request;
@@ -119,9 +118,10 @@
       <div class="scroll">
         <table data-testid="frs-pair">
           <thead><tr><th scope="col"></th><th scope="col">{s.perturbationColumn}</th><th scope="col">{s.exactColumn}</th></tr></thead>
-          <tbody>{#each pair.exact as e, i}<tr><th scope="row">{i + 1}</th><td>{num(pair.perturbation[i].omega / (2 * Math.PI), { dp: 3 })} Hz · ζ {num(pair.perturbation[i].zeta, { dp: 4 })}</td><td>{num(e.omega / (2 * Math.PI), { dp: 3 })} Hz · ζ {num(e.zeta, { dp: 4 })}</td></tr>{/each}</tbody>
+          <tbody>{#each pair.exact as e, i}<tr><th scope="row">{pair.coupled ? i + 1 : [s.modeRow, s.oscillatorRow][i]}</th><td>{num(pair.perturbation[i].omega / (2 * Math.PI), { dp: 3 })} Hz · ζ {num(pair.perturbation[i].zeta, { dp: 4 })}</td><td>{num(e.omega / (2 * Math.PI), { dp: 3 })} Hz · ζ {num(e.zeta, { dp: 4 })}</td></tr>{/each}</tbody>
         </table>
       </div>
+      {#if !pair.coupled}<p class="note" data-testid="frs-uncoupled">{s.uncoupled}</p>{/if}
       <p class="note" data-testid="frs-frequencies">{s.frequencies}: {modal.modes.slice(0, 5).map(m => num(m.frequency, { dp: 3 })).join(' · ')}</p>
     </div>
   {/snippet}

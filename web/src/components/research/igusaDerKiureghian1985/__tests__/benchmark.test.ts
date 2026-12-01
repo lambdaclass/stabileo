@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import { FREQUENCIES, projection, publishedRows, RATIOS, spectrum, tunedPair } from '../benchmark';
+import { benchmark, FREQUENCIES, projection, publishedRows, RATIOS, spectrum, TABLE_MODES, TUNED_HZ, tunedPair, tunedSpectrum } from '../benchmark';
 import replay from '../../../../../../research/benchmarks/igusa-der-kiureghian-1985/results/stabileo_results.json';
 import closedForm from '../../../../../../research/benchmarks/igusa-der-kiureghian-1985/reference-results/closed-form.json';
 
@@ -44,4 +44,21 @@ it('keeps the committed Table III comparison equal to what the replay gives', ()
   expect(committed.map(r => r.id)).toEqual(rows.map(r => r.id));
   committed.forEach((r, i) => { expect(Math.abs(r.computed - rows[i].computed)).toBeLessThan(1e-9); expect(r.passed).toBe(rows[i].passed); });
   expect(projection(modal, 0, 1).cells.length % 2).toBe(0);
+});
+
+it('evaluates the summary at the oscillator tuned to mode 2, 4.444 Hz, where the peak falls with every mass ratio', () => {
+  expect(TUNED_HZ).toBeCloseTo(4.444, 3);
+  const values = RATIOS.map(r => tunedSpectrum(r));
+  RATIOS.forEach((r, k) => expect(values[k]).toBeCloseTo(spectrum(r, 'wideBand', [TUNED_HZ])[0], 12));
+  expect(values[0]).toBeCloseTo(35.5, 1);
+  for (let k = 1; k < values.length; k++) expect(values[k]).toBeLessThan(values[k - 1]);
+});
+
+it('shows mode 2 and the oscillator apart when the oscillator has no mass', () => {
+  const pair = tunedPair(0);
+  expect(pair.coupled).toBe(false);
+  expect(pair.exact).toEqual(pair.perturbation);
+  expect(pair.exact.map(e => e.omega / (2 * Math.PI))).toEqual([TUNED_HZ, TUNED_HZ]);
+  expect(pair.exact.map(e => e.zeta)).toEqual([TABLE_MODES[1].zeta, benchmark.oscillator.damping]);
+  expect(tunedPair(0.0002).coupled).toBe(true);
 });

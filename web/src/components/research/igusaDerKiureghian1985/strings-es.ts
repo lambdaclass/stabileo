@@ -33,6 +33,7 @@ export const es: Strings = {
   viewer: 'Forma modal del modelo de producción de la planta', viewNote: 'Contención a la izquierda, internos dibujados 10 m a la derecha sobre la misma base; la forma modal crece con el deslizador.',
   step: 'Amplitud',
   frequencyAxis: 'Frecuencia del oscilador · Hz', spectrumAxis: 'Espectro de piso / aceleración del suelo',
+  modeRow: 'Modo 2', oscillatorRow: 'Oscilador', uncoupled: 'Sin masa no hay acoplamiento: el modo 2 de la planta y el oscilador conservan cada uno su frecuencia y su amortiguamiento.',
   pairHeading: 'Oscilador sintonizado con el modo 2', perturbationColumn: 'Ec. (3)–(4)', exactColumn: 'Par exacto', frequencies: 'Frecuencias de producción · Hz',
   frequency: 'Frecuencia',
 };
