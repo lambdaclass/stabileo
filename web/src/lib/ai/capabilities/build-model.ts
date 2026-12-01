@@ -8,7 +8,7 @@ import { executeAction } from './generators';
 import {
   AiActionError, MAX_LIST_LEN, MAX_MESSAGES, checkListLen, checkText, promptLabel, promptLine, sanitizeLocale,
 } from './limits';
-import { type AnalysisMode, promptText } from './registry';
+import { type AnalysisMode, CREATE_BUILDING_TOOL, promptText } from './registry';
 import { validateSnapshot } from './validate-snapshot';
 import { asU64 } from './snapshot-json';
 import { lookupSection } from './sections';
@@ -17,7 +17,6 @@ import { t, tp } from '../../i18n';
 import { supportTypeShown } from '../../axes/user-names';
 import type { LlmImage } from '../providers/types';
 import { floorPlanGuidance } from '../prompts';
-import { CREATE_BUILDING_TOOL } from './registry';
 import { buildingSummary, parseBuildingSpec, type BuildingSpec } from '../../pro/ai-building/spec';
 
 export type ToolOutcome =
@@ -234,8 +233,7 @@ function withCatalogueGeometry(entry: unknown): unknown {
   if (!Array.isArray(entry) || !isPlainObject(entry[1]) || typeof entry[1].name !== 'string') return entry;
   const listed = lookupSection(entry[1].name);
   if (!listed) return entry;
-  const [id, data] = entry as [number, Record<string, unknown>];
-  return [id, { ...sectionToJson(id, listed)[1], ...(data.id !== undefined ? { id: data.id } : {}) }];
+  return sectionToJson(entry[0] as number, listed);
 }
 
 function runAction(action: BuildAction, current?: Record<string, unknown>): Record<string, unknown> {

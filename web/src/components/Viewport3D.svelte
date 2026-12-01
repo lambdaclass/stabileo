@@ -1160,7 +1160,7 @@
     });
 
     // Listen for global zoom-to-fit event (dispatched by F key from Toolbar)
-    const handleZoomToFitEvent = () => { zoomToFit(); }; // zoomToFit() calls invalidate() internally
+    const handleZoomToFitEvent = (e: Event) => { zoomToFit({ tight: (e as CustomEvent<{ tight?: boolean } | null>).detail?.tight === true }); }; // zoomToFit() calls invalidate() internally
     window.addEventListener('stabileo-zoom-to-fit', handleZoomToFitEvent);
     /*
      * The preset views, asked for from outside.
@@ -4256,9 +4256,9 @@
   // ═══════════════════════════════════════════════════════════════
 
 
-  function zoomToFit() {
+  function zoomToFit(opts: { tight?: boolean } = {}) {
     if (uiStore.planView3D) { framePlan(); return; }
-    _zoomToFit(camera, controls, modelStore.nodes, orthoCamera, container);
+    _zoomToFit(camera, controls, modelStore.nodes, orthoCamera, container, opts);
     invalidate();
   }
 
@@ -4801,7 +4801,7 @@
           aria-label={t('ribbon.close')}
           tabindex="-1"
         ></button>
-        <ViewMenu3D pro={uiStore.analysisMode === 'pro'} onfit={zoomToFit} onview={setView} onprojection={(m) => { if (uiStore.cameraMode3D !== m) toggleCameraMode(); }} onclose={() => (camMenuOpen = false)} />
+        <ViewMenu3D pro={uiStore.analysisMode === 'pro'} onfit={() => zoomToFit()} onview={setView} onprojection={(m) => { if (uiStore.cameraMode3D !== m) toggleCameraMode(); }} onclose={() => (camMenuOpen = false)} />
       {/if}
     </div>
   </div>
