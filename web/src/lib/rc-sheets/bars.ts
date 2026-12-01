@@ -169,7 +169,11 @@ export function beamFaceWithBars(AsCm2: number, count: number, b: number, cover:
 const nearest = (list: readonly number[], d: number): number =>
   list.length ? list.reduce((a, x) => (Math.abs(x - d) < Math.abs(a - d) ? x : a)) : d;
 
-export const roundDown = (s: number, step = 0.025): number => Math.round(Math.max(step, Math.floor(s / step + 1e-9) * step) * 1e6) / 1e6;
+export const roundDown = (s: number, step = 0.025): number => {
+  const k = Math.max(1, Math.floor(s / step + 1e-9));
+  const micro = Math.round(step * 1e6);
+  return Math.abs(step * 1e6 - micro) < 1e-6 ? (k * micro) / 1e6 : k * step;
+};
 
 /**
  * Stirrups for `perLeg` cm²/m a leg: the project's default stirrup, or the next allowed one, as wide

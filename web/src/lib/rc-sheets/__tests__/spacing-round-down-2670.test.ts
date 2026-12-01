@@ -12,11 +12,32 @@ describe('a spacing rounded down to its grid', () => {
     expect(roundDown(0.6, 0.05)).toBe(0.6);
   });
 
-  it('never goes below one step, nor above the spacing it is given', () => {
+  it('never goes below one step, and from one step up never above the spacing it is given', () => {
     expect(roundDown(0.01)).toBe(0.025);
     expect(roundDown(0.0249)).toBe(0.025);
     expect(roundDown(0.025)).toBe(0.025);
     expect(roundDown(0.1249)).toBe(0.1);
     expect(roundDown(0.125)).toBe(0.125);
+  });
+
+  it('keeps a grid that is not exact in micrometres on its multiples, never above the spacing it is given', () => {
+    expect(roundDown(0.1000008, 0.0333336)).toBeLessThanOrEqual(0.1000008);
+    expect(roundDown(0.1000008, 0.0333336)).toBeCloseTo(3 * 0.0333336, 12);
+    expect(roundDown(0.0999999, 0.0333336)).toBeCloseTo(2 * 0.0333336, 12);
+  });
+
+  it('from one step up, never returns more than the spacing it is given, on any grid', () => {
+    const steps = [0.025, 0.05, 0.01, 0.0333336, 0.0123457, 1 / 30, 0.0175, 0.0071];
+    let seed = 2670;
+    const next = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+    for (const step of steps) {
+      for (let i = 0; i < 4000; i++) {
+        const s = step + next() * 0.6;
+        const r = roundDown(s, step);
+        expect(r).toBeLessThanOrEqual(s + 1e-9 * step);
+        expect(r).toBeGreaterThan(s - step - 1e-9);
+        expect(Math.abs(r / step - Math.round(r / step))).toBeLessThan(1e-6);
+      }
+    }
   });
 });
