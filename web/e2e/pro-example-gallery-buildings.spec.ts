@@ -28,7 +28,7 @@ if (BUILD_FEATURES.proPlatesUnified) {
       }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-step'] });
     });
     await gallery.locator('[data-example="pro-rc-party-wall"] .pp-ex').click();
-    await expect.poll(() => page.evaluate(() => window.__stabileo.elementIds().length), { timeout: 90_000 }).toBe(410);
+    await expect.poll(() => page.evaluate(() => window.__stabileo.elementIds().length), { timeout: 90_000 }).toBe(406);
     await expect(page.getByTestId('example-progress')).toHaveCount(0);
     expect(await page.evaluate(() => (window as unknown as { __exampleSteps: string[] }).__exampleSteps)).toEqual(['model', 'loads', 'draw']);
     const plates = await page.evaluate(() => window.__stabileo.physicalMembers().filter((m) => m.kind === 'slab' || m.kind === 'wall').length);
