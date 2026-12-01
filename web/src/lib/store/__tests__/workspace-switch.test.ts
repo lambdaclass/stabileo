@@ -25,6 +25,14 @@ function portal2D() {
   modelStore.addSupport(4, 'fixed');
 }
 
+function twoPostsAndABeam() {
+  const a = modelStore.addNode(0, 0, 0), b = modelStore.addNode(0, 0, 3);
+  const c = modelStore.addNode(0, 5, 0), d = modelStore.addNode(0, 5, 3);
+  modelStore.addElement(a, b, 'frame');
+  modelStore.addElement(c, d, 'frame');
+  modelStore.addElement(b, d, 'frame');
+}
+
 const geometry = () => ({
   nodes: [...modelStore.nodes.values()].map((n) => [n.x, n.y, n.z ?? 0]),
   elements: [...modelStore.elements.values()].map((e) => [e.nodeI, e.nodeJ]),
@@ -175,13 +183,7 @@ describe('a cut into the plane goes to its own tab', () => {
   });
 
   it('keeps the space model in its tab, and the cut and its banner in the new one', () => {
-    modelStore.addNode(0, 0, 0);
-    modelStore.addNode(0, 0, 3);
-    modelStore.addNode(0, 5, 0);
-    modelStore.addNode(0, 5, 3);
-    modelStore.addElement(1, 2, 'frame');
-    modelStore.addElement(3, 4, 'frame');
-    modelStore.addElement(2, 4, 'frame');
+    twoPostsAndABeam();
     const spaceTab = tabManager.activeTabId!;
 
     expect(sliceAt('xz', 0).ok).toBe(true);
@@ -217,13 +219,7 @@ describe('a cut kept without a view, taken up to PRO', () => {
   });
 
   it('brings the space model back, not the slice', () => {
-    modelStore.addNode(0, 0, 0);
-    modelStore.addNode(0, 0, 3);
-    modelStore.addNode(0, 5, 0);
-    modelStore.addNode(0, 5, 3);
-    modelStore.addElement(1, 2, 'frame');
-    modelStore.addElement(3, 4, 'frame');
-    modelStore.addElement(2, 4, 'frame');
+    twoPostsAndABeam();
     expect(sliceAt('xz', 0).ok).toBe(true);
     expect(modelStore.elements.size).toBe(1);
     expect(hasBackup()).toBe(true);
@@ -233,6 +229,20 @@ describe('a cut kept without a view, taken up to PRO', () => {
     expect(modelStore.elements.size).toBe(3);
     expect(hasBackup()).toBe(false);
     expect(uiStore.simplified2DStats).toBeNull();
+  });
+
+  it('taken up to space, brings the space model back without the slice’s solution or a stale space one', () => {
+    twoPostsAndABeam();
+    resultsStore.setResults3D({ displacements: [], reactions: [], elementForces: [] } as unknown as AnalysisResults3D);
+    expect(sliceAt('xz', 0).ok).toBe(true);
+    resultsStore.setResults({ displacements: [], reactions: [], elementForces: [] } as unknown as AnalysisResults);
+    expect(hasBackup()).toBe(true);
+
+    enterSpace();
+    expect(currentWorkspace()).toBe('space');
+    expect(modelStore.elements.size).toBe(3);
+    expect(resultsStore.results).toBeNull();
+    expect(resultsStore.results3D).toBeNull();
   });
 });
 
@@ -264,13 +274,7 @@ describe('which view notices may be closed', () => {
 
   it('a cut may not, for as long as it is on screen', () => {
     uiStore.analysisMode = '3d';
-    modelStore.addNode(0, 0, 0);
-    modelStore.addNode(0, 0, 3);
-    modelStore.addNode(0, 5, 0);
-    modelStore.addNode(0, 5, 3);
-    modelStore.addElement(1, 2, 'frame');
-    modelStore.addElement(3, 4, 'frame');
-    modelStore.addElement(2, 4, 'frame');
+    twoPostsAndABeam();
     expect(sliceAt('xz', 0).ok).toBe(true);
     expect(uiStore.simplified2DStats?.offset).toBe(0);
     expect(viewNoticeClosable()).toBe(false);
