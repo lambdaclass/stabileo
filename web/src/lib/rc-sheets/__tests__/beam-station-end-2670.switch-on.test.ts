@@ -12,11 +12,11 @@ const input = (faceJ: number) => ({
 });
 
 describe('#2670 a beam station within rounding of the span end', () => {
-  it.skip.each([5e-6, 9e-6])('known wrong result: #2670: a support face %s m inside the end of a 5.12346 m span is read, not past the span', (faceJ) => {
+  it.each([5e-6, 9e-6])('a support face %s m inside the end of a 5.12346 m span is read, not past the span', (faceJ) => {
     const d = beamDemands(input(faceJ) as never)[0]!;
     expect(d.env!.every((s) => s.x >= 0 && s.x <= L)).toBe(true);
     expect(d.env!.some((s) => s.x === L - faceJ)).toBe(true);
-    expect(d.env!.some((s) => s.x === L)).toBe(true);
+    expect(d.env!.filter((s) => s.x > L - 5e-5)).toHaveLength(1);
   });
 
   it('a face 1 mm inside the end keeps its station exactly (negative)', () => {

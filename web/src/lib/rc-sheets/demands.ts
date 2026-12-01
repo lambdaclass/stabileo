@@ -262,6 +262,15 @@ function bendingSection(m: DemandInput, run: ReadonlyArray<{ e: El }>): { b: num
   return { b: Math.min(...secs.map((x) => x!.b)), h: Math.min(...secs.map((x) => x!.h)) };
 }
 
+function spanStations(L: number, extra: readonly number[]): number[] {
+  const byKey = new Map<number, number>();
+  for (const x of [...extra, ...Array.from({ length: 33 }, (_, i) => (i / 32) * L)]) {
+    const at = Math.min(L, Math.max(0, x)), key = Math.round(at * 1e4);
+    if (!byKey.has(key)) byKey.set(key, at);
+  }
+  return [...byKey.values()].sort((p, q) => p - q);
+}
+
 function forcesAt(m: DemandInput, run: Array<{ e: El; forward: boolean }>, set: DemandSet, x: number, read: Reading = unrolled): StationForces | undefined {
   const by = forcesOf(set);
   let offset = 0;
@@ -418,7 +427,7 @@ export function beamDemands(m: DemandInput): BeamDemand[] {
       const start = emptySection(x0), mid = emptySection(xStar), end = emptySection(x1);
       let negAny: Signed = { value: 0 }, nNegAny = 0, vu: Signed = { value: 0 }, nV = 0, tu: Signed = { value: 0 };
       const combos: BeamComboForces[] = [];
-      const xs = [...new Set([...Array.from({ length: 33 }, (_, i) => (i / 32) * L), x0, x1, xStar].map((x) => x === L ? L : Math.round(x * 1e4) / 1e4))].sort((p, q) => p - q);
+      const xs = spanStations(L, [x0, x1, xStar]);
       const env = xs.map((x) => ({ x, pos: 0, neg: 0, v: 0, vPos: 0, vNeg: 0, t: 0, nPos: 0, nNeg: 0, nV: 0 }));
       const missing: string[] = [];
       m.sets.forEach((set, i) => {
