@@ -11,18 +11,28 @@ import {
 import { type AnalysisMode, promptText } from './registry';
 import { validateSnapshot } from './validate-snapshot';
 import { asU64 } from './snapshot-json';
+import { lookupSection } from './sections';
+import { sectionToJson } from './builder';
 import { t, tp } from '../../i18n';
 import { supportTypeShown } from '../../axes/user-names';
+import type { LlmImage } from '../providers/types';
+import { floorPlanGuidance } from '../prompts';
+import { CREATE_BUILDING_TOOL } from './registry';
+import { buildingCounts, parseBuildingSpec, type BuildingSpec } from './building-spec';
 
 export type ToolOutcome =
   | { kind: 'snapshot'; snapshot: Record<string, unknown>; message: string; changeSummary?: string }
+  | { kind: 'building'; spec: BuildingSpec; message: string; changeSummary: string }
   | { kind: 'refusal'; message: string }
   | { kind: 'text'; message: string };
 
 export interface ChatTurn {
   role: 'user' | 'assistant';
   content: string;
+  images?: LlmImage[];
 }
+
+export const MAX_CONVERSATION_IMAGES = 8;
 
 const VERTICAL_AXIS_3D = 'z';
 const DEFAULT_HORIZONTAL_PLANE_3D = 'XY';
@@ -64,10 +74,12 @@ export function buildConversation(
   description: string,
   history?: ConversationMessage[],
   diagnostics?: SolverDiagnosticMsg[],
+  images?: LlmImage[],
 ): ChatTurn[] {
   const turns: ChatTurn[] = [];
   for (const msg of history ?? []) {
-    turns.push({ role: msg.role === 'assistant' || (msg.role as string) === 'ai' ? 'assistant' : 'user', content: msg.content });
+    const role = msg.role === 'assistant' || (msg.role as string) === 'ai' ? 'assistant' : 'user';
+    turns.push({ role, content: msg.content, ...(role === 'user' && msg.images?.length ? { images: msg.images.map(plainImage) } : {}) });
   }
   if (diagnostics && diagnostics.length > 0) {
     const lines = diagnostics.map((d) => `- [${promptLabel(d.severity)}] ${promptLabel(d.code)}: ${promptLine(d.message)}`);
@@ -76,8 +88,24 @@ export function buildConversation(
       content: `The solver found these issues with your model:\n${lines.join('\n')}\n\nPlease fix them by calling create_model again with corrected data.`,
     });
   }
-  turns.push({ role: 'user', content: description });
-  return turns;
+  turns.push({ role: 'user', content: description, ...(images?.length ? { images: images.map(plainImage) } : {}) });
+  return keepNewestImages(turns, MAX_CONVERSATION_IMAGES);
+}
+
+const plainImage = (img: LlmImage): LlmImage => ({ mediaType: img.mediaType, data: img.data });
+
+/** The newest images kept, up to `max`; an older turn that loses its images says so in its text. */
+function keepNewestImages(turns: ChatTurn[], max: number): ChatTurn[] {
+  let room = max;
+  return turns.slice().reverse().map((turn) => {
+    if (!turn.images?.length) return turn;
+    const kept = turn.images.slice(0, Math.max(0, room));
+    room -= kept.length;
+    if (kept.length === turn.images.length) return turn;
+    const dropped = turn.images.length - kept.length;
+    const note = `[${dropped} image(s) attached to this message earlier are not sent again]`;
+    return { role: turn.role, content: `${turn.content}\n${note}`, ...(kept.length ? { images: kept } : {}) };
+  }).reverse();
 }
 
 function contextSection(c: ModelContext): string {
@@ -130,10 +158,10 @@ The user works with their own global axes. ${convention}
 - When the user gives coordinates, loads or directions, read them in their axes and convert them to model axes before calling a tool.`;
 }
 
-export function buildSystemPrompt(locale: string, mode: string, ctx?: ModelContext, snapshot?: Record<string, unknown>, axes?: AxesFrame): string {
+export function buildSystemPrompt(locale: string, mode: string, ctx?: ModelContext, snapshot?: Record<string, unknown>, axes?: AxesFrame, pro = false): string {
   const safeLocale = sanitizeLocale(locale);
   const capabilities = promptText(mode);
-  const context = (ctx ? contextSection(ctx) : '') + (snapshot ? snapshotSection(snapshot) : '') + (axes ? userAxesSection(axes, mode) : '');
+  const context = (ctx ? contextSection(ctx) : '') + (snapshot ? snapshotSection(snapshot) : '') + (axes ? userAxesSection(axes, mode) : '') + (pro && mode === '3d' ? floorPlanGuidance() : '');
   return `You are a helpful assistant embedded in Stabileo, a structural analysis app.
 
 Respond in locale: ${safeLocale}
@@ -198,7 +226,16 @@ function assembleCreateModel(p: Extract<BuildAction, { action: 'create_model' }>
     },
   };
   validateSnapshot(snapshot);
-  return snapshot;
+  return { ...snapshot, sections: sections.map(withCatalogueGeometry) };
+}
+
+/** A listed profile carries its catalogue geometry, so it is solved as the same profile picked in the app. */
+function withCatalogueGeometry(entry: unknown): unknown {
+  if (!Array.isArray(entry) || !isPlainObject(entry[1]) || typeof entry[1].name !== 'string') return entry;
+  const listed = lookupSection(entry[1].name);
+  if (!listed) return entry;
+  const [id, data] = entry as [number, Record<string, unknown>];
+  return [id, { ...sectionToJson(id, listed)[1], ...(data.id !== undefined ? { id: data.id } : {}) }];
 }
 
 function runAction(action: BuildAction, current?: Record<string, unknown>): Record<string, unknown> {
@@ -271,13 +308,30 @@ function outcomeFromAction(action: BuildAction, interpretation: string, current:
   };
 }
 
-export function outcomeFromToolCall(name: string, input: unknown, currentSnapshot?: Record<string, unknown>): ToolOutcome | null {
+export function buildingSummary(s: BuildingSpec): string {
+  const n = buildingCounts(s);
+  const cm = (v: number) => Math.round(v * 100);
+  return tp('ai.sum.building', {
+    nx: s.axesX.length, ny: s.axesY.length, stories: s.levels.length - 1,
+    columns: n.columns, beams: n.beams, slabs: n.slabs, walls: n.walls,
+    column: `${cm(s.column.b)}×${cm(s.column.h)}`, beam: `${cm(s.beam.b)}×${cm(s.beam.h)}`, slab: cm(s.slabThickness),
+    d: s.deadLoad, l: s.liveLoad,
+  });
+}
+
+export function outcomeFromToolCall(name: string, input: unknown, currentSnapshot?: Record<string, unknown>, pro = false): ToolOutcome | null {
   let interpretation = '';
   let params: unknown = input;
   if (isPlainObject(input)) {
     const { interpretation: interp, ...rest } = input;
     if (typeof interp === 'string') interpretation = interp;
     params = rest;
+  }
+  if (name === CREATE_BUILDING_TOOL) {
+    if (!pro) throw new AiActionError(t('ai.bld.onlyPro'));
+    const spec = parseBuildingSpec(params);
+    const summary = buildingSummary(spec);
+    return { kind: 'building', spec, message: interpretation || summary, changeSummary: summary };
   }
   const action = parseAction(name, params);
   if (!action) return null;
