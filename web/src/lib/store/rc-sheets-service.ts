@@ -155,7 +155,7 @@ export function groundMembers(groups: readonly DemandGroup[], beams: readonly Pi
  * A span's load groups where the total sags most: each group's chord deflection times EI there,
  * and its moment where the total sagging moment peaks (at the root of a cantilever, as hogging).
  */
-function beamService(d: BeamDemand, own: Partial<Record<Group, BeamDemand>>, sets: ServiceGroups): ServiceSpan | null {
+export function beamService(d: BeamDemand, own: Partial<Record<Group, BeamDemand>>, sets: ServiceGroups): ServiceSpan | null {
   const root = d.ends?.start.kind === 'free' ? 'end' : d.ends?.end.kind === 'free' ? 'start' : undefined;
   const curve = (g: Group) => {
     const env = own[g]?.env;
