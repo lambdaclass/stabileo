@@ -108,6 +108,7 @@ it('on the seven-storey building, through the default slice budget and the real 
 
   page.drawMs = 1000;
   page.drawn = [];
+  page.spins = 0;
   const sliceEnds: number[] = [];
   const done: number[] = [];
   let report;
@@ -126,6 +127,8 @@ it('on the seven-storey building, through the default slice budget and the real 
     return { drawing: start - sliceEnds[k]!, meshing: end - start };
   });
   expect(slices.length).toBeGreaterThan(1);
+  expect(page.spins).toBeGreaterThan(0);
+  for (const s of slices) expect(s.drawing).toBeGreaterThanOrEqual(1000);
   for (const s of slices) expect(s.meshing).toBeLessThan(s.drawing);
   expect(physicalPlates().every((p) => plateStatus(p.id) === 'current')).toBe(true);
   expect(fingerprint()).toBe(atOnce);

@@ -10,7 +10,10 @@ import { test, expect, alSection } from './fixtures';
 
 if (BUILD_FEATURES.proPlatesUnified) {
   test.afterEach(async ({ pro: page }) => {
-    await page.evaluate(() => cancelAnimationFrame((window as unknown as { __exampleStepsFrame?: number }).__exampleStepsFrame ?? 0)).catch(() => {});
+    await page.evaluate(() => {
+      const frame = (window as unknown as { __exampleStepsFrame?: number }).__exampleStepsFrame;
+      if (frame !== undefined) cancelAnimationFrame(frame);
+    });
   });
 
   test('@slow the gallery opens on the concrete buildings, one loads with the generator\'s wind, its dialog on its settings, and the party wall is refused whole', async ({ pro: page }) => {
