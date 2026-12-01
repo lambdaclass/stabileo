@@ -532,8 +532,7 @@ test.describe('@smoke one tab, three modes', () => {
     await expect(tabs(page).first()).toHaveAttribute('data-mode', 'PRO → 2D');
     const banner = page.getByTestId('view-banner');
     expect((await banner.boundingBox())!.height, 'the view notice takes at most two rows').toBeLessThan(64);
-    await page.getByTestId('view-banner-close').click();
-    await expect(banner).toHaveCount(0);
+    await expect(page.getByTestId('view-banner-close'), 'a projection that leaves the slab-only self-weight out keeps its notice').toHaveCount(0);
     await expect(tabs(page).first()).toHaveAttribute('data-mode', 'PRO → 2D');
 
     await page.getByTestId('ws-pro').click();
@@ -544,12 +543,6 @@ test.describe('@smoke one tab, three modes', () => {
     expect(await shells(page)).toBe(plates);
     expect(await members(page)).toBe(before);
 
-    await page.getByTestId('ws-space').click();
-    await page.getByTestId('pro-to-basic-view').click();
-    await page.getByTestId('ws-plane').click();
-    await page.getByTestId('s2d-mode-project').click();
-    await page.getByTestId('s2d-apply').click();
-    await expect(banner, 'a notice closed on one view comes back on the next').toBeVisible();
   });
 
   test('to edit, the view moves to a new tab and this one is PRO again', async ({ page }) => {

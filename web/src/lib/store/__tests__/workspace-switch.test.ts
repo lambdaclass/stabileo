@@ -8,7 +8,8 @@ import type { AnalysisResults } from '../model.svelte';
 import type { AnalysisResults3D } from '../../engine/types-3d';
 import {
   basicCopySnapshot, basicSelfWeight, currentWorkspace, enterPlane, enterPro, enterSpace,
-  leaveProInPlace, moveCutToNewTab, needsBasicCopy, openBasicCopy, proOnlyContent,
+  leaveProInPlace, moveCutToNewTab, needsBasicCopy, openBasicCopy, proOnlyContent, viewNoticeClosable,
+  viewProInBasic,
 } from '../workspace-switch';
 import { sliceAt } from '../switch-2d';
 
@@ -205,5 +206,46 @@ describe('a cut into the plane goes to its own tab', () => {
     enterSpace();
     expect(currentWorkspace()).toBe('space');
     expect(uiStore.simplified2DStats, 'a cut taken up to space is a model of its own').toBeNull();
+  });
+});
+
+describe('which view notices may be closed', () => {
+  beforeEach(() => {
+    tabManager.init();
+    uiStore.analysisMode = 'pro';
+    modelStore.clear();
+  });
+
+  const slabOnPosts = () => {
+    const a = modelStore.addNode(0, 0, 0), b = modelStore.addNode(4, 0, 0);
+    const c = modelStore.addNode(4, 4, 0), d = modelStore.addNode(0, 4, 0);
+    modelStore.addQuad([a, b, c, d], 1, 0.2);
+  };
+
+  it('a view that only reads shells as members may be closed', () => {
+    slabOnPosts();
+    viewProInBasic();
+    expect(viewNoticeClosable()).toBe(true);
+  });
+
+  it('a view that leaves out part of the PRO model may not', () => {
+    slabOnPosts();
+    modelStore.restore({ ...modelStore.snapshot(), analysis: { selfWeight: [{ caseId: 1, direction: 'Z', factor: -1, groupId: 1 }] } });
+    viewProInBasic();
+    expect(viewNoticeClosable()).toBe(false);
+  });
+
+  it('a cut may not, for as long as it is on screen', () => {
+    uiStore.analysisMode = '3d';
+    modelStore.addNode(0, 0, 0);
+    modelStore.addNode(0, 0, 3);
+    modelStore.addNode(0, 5, 0);
+    modelStore.addNode(0, 5, 3);
+    modelStore.addElement(1, 2, 'frame');
+    modelStore.addElement(3, 4, 'frame');
+    modelStore.addElement(2, 4, 'frame');
+    expect(sliceAt('xz', 0).ok).toBe(true);
+    expect(uiStore.simplified2DStats?.offset).toBe(0);
+    expect(viewNoticeClosable()).toBe(false);
   });
 });

@@ -73,6 +73,9 @@ test.describe('switching a 3D model to 2D', () => {
     const droppedLoads = page.getByTestId('s2d-dropped-loads');
     await expect(droppedLoads).toBeVisible();
     expect(Number(await droppedLoads.getAttribute('data-count'))).toBeGreaterThan(0);
+    await expect(page.locator('.simplified-stats [data-testid="s2d-dropped-loads"]'), 'the load count is never the part an ellipsis cuts').toHaveCount(0);
+    expect(await droppedLoads.evaluate((el) => el.scrollWidth <= el.clientWidth), 'the load count is shown whole').toBe(true);
+    await expect(page.getByTestId('view-banner-close'), 'a cut keeps its notice for as long as it is on screen').toHaveCount(0);
 
     // The frame is a view in the same tab, and the tab says what it is a view of.
     const tabs = page.locator('.tab-bar .tab');

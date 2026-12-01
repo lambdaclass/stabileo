@@ -52,6 +52,20 @@ export function proOnlyContent(): ProOnly {
   };
 }
 
+/** Whether Basic leaves out part of this PRO model, rather than only reading its shells as members. */
+export function basicLeavesOut(snapshot: ModelSnapshot): boolean {
+  return (snapshot.constraints?.length ?? 0) > 0 || (snapshot.connectors?.length ?? 0) > 0
+    || snapshot.loads.some((l) => l.type === 'thermalQuad3d')
+    || basicSelfWeight(snapshot.analysis?.selfWeight) === null;
+}
+
+/** A cut, or a view that leaves something out, keeps its notice on screen; only a plain view's may be closed. */
+export function viewNoticeClosable(): boolean {
+  const base = viewBase.current;
+  if (!base || uiStore.simplified2DMode || uiStore.simplified2DStats) return false;
+  return base.mode !== 'pro' || !basicLeavesOut(base.snapshot);
+}
+
 export function needsBasicCopy(p: ProOnly = proOnlyContent()): boolean {
   return p.shells + p.shellLoads + p.constraints + p.connectors > 0 || p.selfWeightRule;
 }

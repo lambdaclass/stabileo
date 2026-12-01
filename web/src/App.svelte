@@ -87,7 +87,7 @@
   import { projectSettings } from './lib/store/project-settings.svelte';
   import {
     currentWorkspace, enterPlane, enterPro, enterSpace, leaveProInPlace, needsBasicCopy, openBasicCopy,
-    viewProInBasic, moveViewToNewTab, viewName, type Workspace,
+    viewProInBasic, moveViewToNewTab, viewName, viewNoticeClosable, type Workspace,
   } from './lib/store/workspace-switch';
   import { viewBase, viewEdited } from './lib/store/view-base.svelte';
   import { modeLock } from './lib/store/mode-lock.svelte';
@@ -2208,7 +2208,7 @@
         <!-- The colour map's scale. One component for both viewports: the ramp
              is defined once, so the legend that explains it should be too. -->
         <ColourScaleLegend />
-        {#if (uiStore.simplified2DMode || viewBase.current || cutStats) && viewBannerHidden !== viewBannerKey}
+        {#if (uiStore.simplified2DMode || viewBase.current || cutStats) && !(viewNoticeClosable() && viewBannerHidden === viewBannerKey)}
           {@const st = cutStats}
           {@const dropped = st ? (st.droppedCrossing ?? 0) + (st.droppedElsewhere ?? 0) : 0}
           <div class="simplified-banner" class:view-only={!uiStore.simplified2DMode} role="status" data-testid="view-banner">
@@ -2236,12 +2236,14 @@
                   st.removedElements > 0 ? `${st.removedElements} ${t('app.simplified2d.removed')}` : '',
                   st.duplicateElements > 0 ? `${st.duplicateElements} ${t('app.simplified2d.duplicates')}` : '',
                   dropped > 0 ? `${dropped} ${t('switch2d.leftBehind')}` : '',
-                ].filter(Boolean).join(' · ')}{#if (st.droppedLoads ?? 0) > 0}<span data-testid="s2d-dropped-loads" data-count={st.droppedLoads}
-                  >{st.mergedNodes + st.removedElements + st.duplicateElements + dropped > 0 ? ' · ' : ''}{st.droppedLoads} {t('switch2d.loadsLeftBehind')}</span>{/if}
+                ].filter(Boolean).join(' · ')}
               </span>
             {/if}
             {#if viewBase.current}
               <span class="view-actions">
+              {#if (st.droppedLoads ?? 0) > 0}
+                <span class="dropped-loads" data-testid="s2d-dropped-loads" data-count={st.droppedLoads}>{st.droppedLoads} {t('switch2d.loadsLeftBehind')}</span>
+              {/if}
                 <button class="view-btn" data-testid="view-back" onclick={() => switchWorkspace(viewBase.current?.mode === 'pro' ? 'pro' : 'space')}>
                   {tp('view.backTo', { base: viewBaseName })}
                 </button>
@@ -2250,7 +2252,9 @@
                 </button>
               </span>
             {/if}
-            <button class="vb-close" title={t('view.hideNotice')} aria-label={t('view.hideNotice')} onclick={() => (viewBannerHidden = viewBannerKey)} data-testid="view-banner-close">×</button>
+            {#if viewNoticeClosable()}
+              <button class="vb-close" title={t('view.hideNotice')} aria-label={t('view.hideNotice')} onclick={() => (viewBannerHidden = viewBannerKey)} data-testid="view-banner-close">×</button>
+            {/if}
           </div>
         {/if}
         <!--
@@ -3045,6 +3049,7 @@
   .view-badge {
     padding: 1px 6px;
     border: 1px solid var(--st-hair-strong);
+  .dropped-loads { flex: none; white-space: nowrap; font-weight: 600; color: var(--st-warn); }
     border-radius: 3px;
     font-family: var(--st-mono);
     font-size: 0.64rem;
