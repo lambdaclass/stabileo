@@ -43,7 +43,7 @@ import { addGeneratedCombinations } from '../store/generated-combinations';
 import { stageCodeFile, GENERATED_BUILDING_FILES, PUBLISHED_CODE_FILES } from '../templates/examples';
 import { getFixture } from '../templates/fixture-index';
 import { EngineMessageError, msg } from '../codes/message';
-import { tick } from 'svelte';
+import { flushSync, tick } from 'svelte';
 import { PRO_EXAMPLE_FIXES, declareSteelGrades } from './pro-example-fixes';
 import { localiseExampleNames } from './example-names';
 import { sheetPlacement } from '../store/sheet-placement';
@@ -159,28 +159,29 @@ function regulationCombinations(bothSenses: boolean): void {
 }
 
 async function loadExampleModel(ex: ProExample, beforeLoads?: () => Promise<void>): Promise<void> {
+  const superseded = () => new EngineMessageError(msg('pro.examples.loadSuperseded', { example: msg(ex.nameKey) }));
+  modelStore.settlePending('read');
+  const found = modelStamp();
   // The regulation's combinations come from the engine: an example opened while it is still
   // loading waits for it rather than fail.
   try { await initSolver(); } catch { throw new EngineUnavailableError("the example's combinations"); }
-  modelStore.settlePending('read');
-  const superseded = () => new EngineMessageError(msg('pro.examples.loadSuperseded', { example: msg(ex.nameKey) }));
-  const found = modelStamp();
+  if (modelStamp() !== found) throw superseded();
   const install = await stageExample(ex);
   if (modelStamp() !== found) throw superseded();
   const previous = modelStore.snapshot();
   const rollback = (err: unknown): never => { modelStore.batch(() => modelStore.restore(previous)); throw err; };
-  let epoch = -1;
+  let installed = '';
   try {
     const installing = install();
-    epoch = modelStore.loadEpoch;
+    flushSync();
+    installed = modelStamp();
     await installing;
-  } catch (err) { if (epoch !== -1 && modelStore.loadEpoch !== epoch) throw superseded(); rollback(err); }
-  if (modelStore.loadEpoch !== epoch) throw superseded();
+  } catch (err) { if (installed && modelStamp() !== installed) throw superseded(); rollback(err); }
+  if (modelStamp() !== installed) throw superseded();
   const generate = ex.loads === 'generator' ? generateExampleLoads : undefined;
   if (generate) {
     await tick();
-    if (modelStore.loadEpoch !== epoch) throw superseded();
-    const installed = modelStamp();
+    if (modelStamp() !== installed) throw superseded();
     try { await beforeLoads?.(); } catch (err) { if (modelStamp() !== installed) throw superseded(); rollback(err); }
     if (modelStamp() !== installed) throw superseded();
   }

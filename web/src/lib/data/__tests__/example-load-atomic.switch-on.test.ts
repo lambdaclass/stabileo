@@ -13,6 +13,12 @@ vi.mock(import('../../store/saved-loads'), async (original) => {
   return { ...real, generateSavedLoads: () => (refuse.on ? [msg('loadPlan.blocked.unmeshedPlateThermal')] : real.generateSavedLoads()) };
 });
 
+const solver = vi.hoisted(() => ({ during: undefined as (() => void) | undefined }));
+vi.mock(import('../../engine/wasm-solver'), async (original) => {
+  const real = await original();
+  return { ...real, initSolver: async () => { await real.initSolver(); const during = solver.during; solver.during = undefined; during?.(); } };
+});
+
 const house = PRO_EXAMPLES.find((e) => e.id === 'pro-rc-house')!;
 const frame = PRO_EXAMPLES.find((e) => e.id === 'pro-plane-frame-seismic')!;
 
@@ -29,7 +35,7 @@ function recordSteps(): string[] {
 }
 
 beforeAll(async () => { await initSolver(); });
-beforeEach(() => { uiStore.analysisMode = 'pro'; refuse.on = false; });
+beforeEach(() => { uiStore.analysisMode = 'pro'; refuse.on = false; solver.during = undefined; });
 afterEach(() => { uiStore.analysisMode = '3d'; refuse.on = false; vi.restoreAllMocks(); });
 
 describe('an example whose loads are refused', () => {
@@ -149,5 +155,38 @@ describe('an example load and the work around it', () => {
     await expect(house.load()).rejects.toThrow('progress failed');
     expect(content()).toBe(before);
     expect(exampleProgress.now).toBeNull();
+  }, 300_000);
+
+  it('neither generates loads over nor rolls back an edit queued right after the example is installed', async () => {
+    await frame.load();
+    const present = uiStore.useNative3DPresentation.bind(uiStore);
+    let queued = false;
+    vi.spyOn(uiStore, 'useNative3DPresentation').mockImplementation(() => { present(); if (!queued) { queued = true; queueMicrotask(() => modelStore.addNode(55, 55, 0)); } });
+    await expect(house.load()).rejects.toMatchObject({ key: 'pro.examples.loadSuperseded' });
+    expect([...modelStore.nodes.values()].some((n) => n.x === 55 && n.y === 55)).toBe(true);
+    expect(modelStore.elements.size).toBe(house.stats.members);
+    expect(modelStore.loads.length).toBe(0);
+    expect(modelStore.model.loadCases.some((c) => c.type === 'W')).toBe(false);
+    expect(modelStore.combinations.length).toBe(0);
+  }, 300_000);
+
+  it('does not install over an edit made while the engine is loading', async () => {
+    await frame.load();
+    solver.during = () => modelStore.addNode(44, 44, 0);
+    await expect(house.load()).rejects.toMatchObject({ key: 'pro.examples.loadSuperseded' });
+    expect([...modelStore.nodes.values()].some((n) => n.x === 44 && n.y === 44)).toBe(true);
+    expect(modelStore.elements.size).toBe(frame.stats.members);
+  }, 300_000);
+
+  it('does not install over a project opened while the engine is loading', async () => {
+    await frame.load();
+    const other = modelStore.snapshot();
+    const opened = content();
+    modelStore.clear();
+    modelStore.addNode(1, 2, 3);
+    solver.during = () => modelStore.restore(other);
+    await expect(house.load()).rejects.toMatchObject({ key: 'pro.examples.loadSuperseded' });
+    expect(modelStore.elements.size).toBe(frame.stats.members);
+    expect(content()).toBe(opened);
   }, 300_000);
 });
