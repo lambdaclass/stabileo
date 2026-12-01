@@ -10,7 +10,7 @@
  * hx is held to min(350 mm; 2·t/3).
  */
 import { shearSqrtFc } from '../engine/codes/argentina/cirsoc201-basis';
-import { barArea } from './bars';
+import { barArea, roundDown } from './bars';
 import { tieDiaFor } from './column-row';
 import type { Fmt } from './format';
 import { allowedTie, check, tieDiametersOf, tieFloorOf, type CheckLine, type Step, type TransverseList, type WallAdopted } from './types';
@@ -37,7 +37,6 @@ export interface WallSeismic {
 }
 
 const so = (hx: number) => Math.min(0.15, Math.max(0.1, (100 + (350 - hx * 1000) / 3) / 1000));
-const floorTo = (x: number, step: number) => Math.round(Math.max(step, Math.floor(x / step + 1e-9) * step) * 1e6) / 1e6;
 
 /** hw/lw of §18.10.2.2, hw the height of the whole wall over all its storeys. */
 export const wallAspect = (d: { length: number; height: number }, ctx: { wallHeight?: number }): number => (ctx.wallHeight ?? d.height) / d.length;
@@ -84,7 +83,7 @@ export function wallSeismic(
   if (special) {
     const extent = Math.max(c - 0.1 * L, c / 2, 0), capped = extent > L / 2 + 1e-9;
     boundaryLength = Math.min(L / 2, extent);
-    const sMax = floorTo(Math.min(t / 3, (6 * dbMin) / 1000, so(hx)), 0.025);
+    const sMax = roundDown(Math.min(t / 3, (6 * dbMin) / 1000, so(hx)), 0.025);
     floorCheck([['t/3', t / 3], ['6·db', (6 * dbMin) / 1000], ['so', so(hx)]], '6·db', '§18.10.6.4(e)');
     const core = Math.max(0.05, boundaryLength - ctx.cover);
     const legsAcross = Math.max(2, Math.ceil(core / hx) + 1), legsAlong = 2;
@@ -118,7 +117,7 @@ export function wallSeismic(
     if (rho > 2.8 / fy) {
       boundaryLength = zone;
       const selected = allowedTie(ctx, requiredTie);
-      hoops = { dia: selected ?? tieDiametersOf(ctx).at(-1)!, spacing: floorTo(Math.min(0.2, (8 * dbMin) / 1000), 0.025), legsAcross: 2, legsAlong: 2, clause: '§18.10.6.5(a)' };
+      hoops = { dia: selected ?? tieDiametersOf(ctx).at(-1)!, spacing: roundDown(Math.min(0.2, (8 * dbMin) / 1000), 0.025), legsAcross: 2, legsAlong: 2, clause: '§18.10.6.5(a)' };
       floorCheck([['200 mm', 0.2], ['8·db', (8 * dbMin) / 1000]], '8·db', '§18.10.6.5(a)');
       checks.push(check('rcSheets.v.wallEdgeTies', selected !== null, { clause: '§18.10.6.5(a)', demand: `ρ = ${fmt(rho * 100, 2)} % > 2.8/fy = ${fmt(280 / fy, 2)} %`, capacity: `Ø${hoops.dia} c/${fmt(hoops.spacing * 100, 1)}` }));
     }

@@ -10,7 +10,7 @@
  */
 import { withSection, type Bar } from '../engine/codes/argentina/cirsoc201-section';
 import { CIRSOC201_DESIGN_EDITION } from '../engine/codes/argentina/cirsoc201-basis';
-import { barArea } from './bars';
+import { barArea, roundDown } from './bars';
 import { barClearance, columnLayout, growColumn, rowClear } from './column-layout';
 import { tieDiaFor, tieSpacingLimit, type ColumnDemand } from './column-row';
 import { inwardOf } from './column-stack';
@@ -176,7 +176,7 @@ export function checkPier(pier: Pick<Pier, 'outline' | 'centroid'>, bars: readon
 export function zoneTies(start: ColumnAdopted, a: ColumnAdopted, d: { b: number; h: number }, c: TransverseList, hoops?: { dia: number; spacing: number }): Pick<ColumnAdopted, 'tieDia' | 'tieSpacing'> {
   const dias = [a.corner, a.dx, a.dy, a.inner?.dia ?? a.corner];
   const tie = Math.max(allowedTie(c, tieDiaFor(Math.max(...dias))) ?? tieDiametersOf(c).at(-1)!, start.tieDia, hoops?.dia ?? 0);
-  const limit = Math.floor(tieSpacingLimit(Math.min(...dias), tie, Math.min(d.b, d.h)) / 0.025 + 1e-9) * 0.025;
+  const limit = roundDown(tieSpacingLimit(Math.min(...dias), tie, Math.min(d.b, d.h)));
   return { tieDia: tie, tieSpacing: Math.round(Math.min(start.tieSpacing, limit, hoops?.spacing ?? Infinity) * 1000) / 1000 };
 }
 

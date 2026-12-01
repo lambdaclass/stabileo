@@ -14,7 +14,7 @@
 import { t as translate } from '../i18n';
 import { wallCurtainLayout } from './wall-curtain-layout';
 import { wallVerticalBars } from './wall-member';
-import { barArea } from './bars';
+import { barArea, roundDown } from './bars';
 import { ACI_COLUMN, CIRSOC_COLUMN, tieSpacingLimit } from './column-row';
 import type { WallRow } from './wall-row';
 import { allowedTie, check, type CheckLine, type SheetCode } from './types';
@@ -38,9 +38,8 @@ export interface WallDetail {
 }
 
 export const wallCodeFamily = (code: SheetCode): 'aci' | 'ec2' | 'ts500' => (code === 'en1992-1-1' || code === 'bs-en1992-1-1' ? 'ec2' : code === 'ts500-2000' ? 'ts500' : 'aci');
-const floorTo = (x: number, step: number) => Math.round(Math.max(step, Math.floor(x / step + 1e-9) * step) * 1e6) / 1e6;
 /** At most `limit`, on the grid of `step` where `step` fits under it, else on 25 mm: never above the limit. */
-const notAbove = (limit: number, step: number) => (step <= limit + 1e-9 ? floorTo(limit, step) : floorTo(limit, 0.025));
+const notAbove = (limit: number, step: number) => (step <= limit + 1e-9 ? roundDown(limit, step) : roundDown(limit, 0.025));
 
 export function columnSize(outline: readonly P[]): { b: number; h: number } {
   const [p0, p1, p2] = outline as [P, P, P];
@@ -123,9 +122,9 @@ export function wallDetail(row: WallRow, code: SheetCode): WallDetail {
     let ties: NonNullable<WallDetail['boundary']>['ties'] = null;
     if (fam === 'aci' && rho > 0.01) {
       const dia = tieFor(big);
-      ties = { dia, spacing: floorTo(tieSpacingLimit(small, dia, t), 0.025), clause: '§11.7.4.1, §25.7.2.1' };
+      ties = { dia, spacing: roundDown(tieSpacingLimit(small, dia, t), 0.025), clause: '§11.7.4.1, §25.7.2.1' };
     } else if (fam === 'ec2' && rho > 0.02) {
-      ties = { dia: pick(Math.max(6, big / 4)), spacing: floorTo(Math.min(20 * small / 1000, t, 0.4), 0.025), clause: '9.6.4(1), 9.5.3(3)' };
+      ties = { dia: pick(Math.max(6, big / 4)), spacing: roundDown(Math.min(20 * small / 1000, t, 0.4), 0.025), clause: '9.6.4(1), 9.5.3(3)' };
     }
     boundary = { length: zone, rho, ties };
     notes.push(ties

@@ -1,7 +1,7 @@
 import { slabProvisions } from '../engine/codes/argentina/losas';
 import { minClearSpacingColumn } from '../codes/cirsoc201/spacing';
 import { pileCapacity, pileCentres } from '../model/foundation/piles';
-import { barArea } from './bars';
+import { barArea, roundDown } from './bars';
 import { DEFAULT_AGGREGATE_MM } from './types';
 import { critOf } from './criteria';
 import { shiftAt } from './footing-balance';
@@ -420,7 +420,7 @@ export const PILE_PHI = 0.55;
 /** A pile's bars as columns are, the soil confining it (GA §8.5): at least the criterion's share of its section and six bars, enough that φ·0,80·Po carries the largest factored load (§22.4.2.1, φ of Table 13.4.3.2), and hoops at the code's spacing (§25.7.2.1). */
 export function pileBars(D: number, pu: number, c: Pick<FootingContext, 'fc' | 'fy' | 'criteria' | 'aggregate'>, tu = 0): CapPiles['bars'] & { hoop: CapPiles['hoop'] } {
   const Ap = (Math.PI * D * D) / 4, min = critOf(c).footingPileMinSteel * Ap * 1e4;
-  const cage = (count: number, dia: number) => { const hd = dia > 25 ? 10 : 8; return { count, dia, hoop: { dia: hd, spacing: Math.floor(Math.min(16 * dia / 1000, 48 * hd / 1000, D, 0.3) / 0.025 + 1e-9) * 0.025 } }; };
+  const cage = (count: number, dia: number) => { const hd = dia > 25 ? 10 : 8; return { count, dia, hoop: { dia: hd, spacing: roundDown(Math.min(16 * dia / 1000, 48 * hd / 1000, D, 0.3)) } }; };
   let strongest: ReturnType<typeof cage> | null = null;
   for (const dia of PILE_BARS) for (let count = 6; count <= 24; count += 2) {
     const k = cage(count, dia), fits = pileCageFits(pileCageClear(D, k, k.hoop.dia, c.aggregate));

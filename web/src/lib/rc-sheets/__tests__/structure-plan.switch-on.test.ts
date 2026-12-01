@@ -100,7 +100,7 @@ describe('the columns of a level in plan', () => {
     expect(c.bars.endsWith(` · Ø${r.adopted.tieDia} c/${Math.round(r.adopted.tieSpacing * 1e4) / 100}`)).toBe(true);
   });
 
-  it.skip('known wrong result: #2670 adopts the tie spacing of the least dimension as the decimal 0.30 m', () => {
+  it('known wrong result: #2670 adopts the tie spacing of the least dimension as the decimal 0.30 m', () => {
     const r = rows().column[0]!;
     expect([r.adopted.corner, r.adopted.tieDia]).toEqual([20, 8]);
     expect(r.adopted.tieSpacing).toBe(0.3);

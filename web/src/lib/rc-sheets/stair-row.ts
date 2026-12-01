@@ -20,7 +20,7 @@
 import { stairDesign, type StairDesign, type StairDesignSpec } from '../engine/design/slabs/stairs';
 import { slabVc } from '../engine/design/slabs/one-way-shear';
 import { treadCount } from '../model/stair';
-import { barArea } from './bars';
+import { barArea, roundDown } from './bars';
 import { keyText } from './criteria';
 import { stripCapacity, stripStrain } from '../engine/codes/argentina/losas';
 import { cirsocSlabDevelopment } from './slab-row';
@@ -97,7 +97,7 @@ const r3 = (v: number) => Math.round(v * 1000) / 1000;
 const PHI_SHEAR = 0.75;
 
 /** The largest spacing in 25 mm steps giving `as`, m²/m, with bars of `dia`, within `max`. */
-const spacingFor = (as: number, dia: number, max: number) => Math.max(0.075, Math.min(max, Math.floor((barArea(dia) * 1e-4) / Math.max(as, 1e-9) / 0.025 + 1e-9) * 0.025));
+const spacingFor = (as: number, dia: number, max: number) => Math.max(0.075, Math.min(max, roundDown((barArea(dia) * 1e-4) / Math.max(as, 1e-9))));
 const perMetre = (b: { dia: number; spacing: number }) => (barArea(b.dia) * 1e-4) / b.spacing;
 const strip = (as: number, h: number, d: number, c: StairContext) => {
   if (!(as > 0)) return { phiMn: 0, ductile: false };
