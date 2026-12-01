@@ -10849,7 +10849,7 @@ const tr: Translations = {
   'shellConv.armMaterial': '{name} (rijit kol)',
   'downgrade.constraints': '{n} diyafram ve rijit bağlantı',
   'downgrade.connectors': 'Düğümler arasında {n} bağlayıcı',
-  'downgrade.selfWeight': 'Gruplara göre ya da başka yönde öz ağırlık: Temel kendi öz ağırlık anahtarını kullanır',
+  'downgrade.selfWeight': 'Gruplara göre, başka yönde ya da birden fazla durumda öz ağırlık: dışarıda kalır ve Temel’in öz ağırlık anahtarı kapalı başlar',
   'downgrade.rest': 'Görünümde düzenledikleriniz Profesyonel’e dönmez; yine de düzenlerseniz, dönüşte ayrı bir sekmede saklanır.',
   'downgrade.viewSpace': 'Temel 3D’de görüntüle',
   'downgrade.viewPlane': 'Temel 2D’de görüntüle',

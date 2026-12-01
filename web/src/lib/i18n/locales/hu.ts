@@ -10510,7 +10510,7 @@ const hu: Translations = {
   "shellConv.armMaterial": "{name} (merev kar)",
   "downgrade.constraints": "{n} tárcsa és merev kapcsolat",
   "downgrade.connectors": "{n} összekötő csomópontok között",
-  "downgrade.selfWeight": "Csoportonkénti vagy más irányú önsúly: az Alap a saját önsúlykapcsolóját használja",
+  "downgrade.selfWeight": "Csoportonkénti, más irányú vagy több teheresetben megadott önsúly: kimarad, és az Alap önsúlykapcsolója kikapcsolva indul",
   "downgrade.rest": "Amit a nézetben szerkesztesz, nem kerül vissza a Professzionálisba; ha mégis szerkeszted, visszaváltáskor külön lapon marad meg.",
   "downgrade.viewSpace": "Megtekintés Alap 3D-ben",
   "downgrade.viewPlane": "Megtekintés Alap 2D-ben",

@@ -59,9 +59,9 @@ export function needsBasicCopy(p: ProOnly = proOnlyContent()): boolean {
 /** A derived model's name: the tab's own, then what it was taken as. */
 const nameWith = (suffix: string) => `${modelStore.model.name || ''} (${suffix})`.trim();
 
-/** Basic's toggle set from PRO's rule; a rule it cannot state leaves the weight on. */
+/** Basic's toggle set from PRO's rule; a rule it cannot state is left out, not widened to every member. */
 function adoptBasicWeight(weight: ReturnType<typeof basicSelfWeight>): void {
-  uiStore.includeSelfWeight = weight?.on ?? true;
+  uiStore.includeSelfWeight = weight?.on ?? false;
   uiStore.selfWeightCaseId = weight?.caseId ?? null;
 }
 
@@ -97,6 +97,8 @@ export function enterSpace(): void {
   if (hasBackup()) restore3D();
   else {
     forgetCut();
+    resultsStore.clear();
+    resultsStore.clear3D();
     uiStore.analysisMode = '3d';
   }
 }

@@ -11359,7 +11359,7 @@ const en: Record<string, string> = {
   'shellConv.armMaterial': '{name} (rigid arm)',
   'downgrade.constraints': '{n} diaphragms and rigid links',
   'downgrade.connectors': '{n} connectors between nodes',
-  'downgrade.selfWeight': 'Self-weight by groups or in another direction: Basic uses its self-weight switch',
+  'downgrade.selfWeight': 'Self-weight by groups, in another direction or in several cases: left out, and Basic’s self-weight switch starts off',
   'downgrade.rest': 'What you edit in the view does not go back to Professional; if you edit it anyway, it is kept in a separate tab when you return.',
   'downgrade.viewSpace': 'View in Basic 3D',
   'downgrade.viewPlane': 'View in Basic 2D',

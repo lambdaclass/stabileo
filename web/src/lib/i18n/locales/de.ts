@@ -10840,7 +10840,7 @@ const de: Translations = {
   'shellConv.armMaterial': '{name} (starrer Arm)',
   'downgrade.constraints': '{n} Scheiben und starre Kopplungen',
   'downgrade.connectors': '{n} Verbinder zwischen Knoten',
-  'downgrade.selfWeight': 'Eigengewicht nach Gruppen oder in anderer Richtung: Basis verwendet seinen Eigengewichtsschalter',
+  'downgrade.selfWeight': 'Eigengewicht nach Gruppen, in anderer Richtung oder in mehreren Lastfällen: entfällt, und der Eigengewichtsschalter von Basis ist zunächst aus',
   'downgrade.rest': 'Was Sie in der Ansicht bearbeiten, geht nicht zu Professionell zurück; bearbeiten Sie sie trotzdem, bleibt sie beim Zurückwechseln in einem eigenen Tab.',
   'downgrade.viewSpace': 'In Basis 3D ansehen',
   'downgrade.viewPlane': 'In Basis 2D ansehen',

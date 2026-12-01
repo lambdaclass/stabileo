@@ -8070,7 +8070,7 @@ const pt: Translations = {
   'shellConv.armMaterial': '{name} (braço rígido)',
   'downgrade.constraints': '{n} diafragmas e ligações rígidas',
   'downgrade.connectors': '{n} conectores entre nós',
-  'downgrade.selfWeight': 'O peso próprio por grupos ou em outra direção: o Básico usa sua chave de peso próprio',
+  'downgrade.selfWeight': 'O peso próprio por grupos, em outra direção ou em vários casos: é omitido, e a chave de peso próprio do Básico começa desligada',
   'downgrade.rest': 'O que você editar na vista não volta ao Profissional; se editar mesmo assim, ao voltar fica em uma aba separada.',
   'downgrade.viewSpace': 'Ver no Básico 3D',
   'downgrade.viewPlane': 'Ver no Básico 2D',

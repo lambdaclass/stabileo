@@ -10953,7 +10953,7 @@ const zh: Translations = {
   "shellConv.armMaterial": "{name}（刚臂）",
   "downgrade.constraints": "{n} 个刚性隔板和刚性连接",
   "downgrade.connectors": "{n} 个节点间连接器",
-  "downgrade.selfWeight": "按组或其他方向的自重：基础模式使用其自重开关",
+  "downgrade.selfWeight": "按组、其他方向或多个工况的自重：将被省略，基础模式的自重开关初始为关闭",
   "downgrade.rest": "在视图中所做的编辑不会回到专业版；如果仍然编辑，返回时会保留在单独的标签页中。",
   "downgrade.viewSpace": "在基础 3D 中查看",
   "downgrade.viewPlane": "在基础 2D 中查看",

@@ -2,7 +2,10 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { modelStore } from '../model.svelte';
 import { uiStore } from '../ui.svelte';
 import { tabManager } from '../tabs.svelte';
+import { resultsStore } from '../results.svelte';
 import type { ModelSnapshot } from '../history.svelte';
+import type { AnalysisResults } from '../model.svelte';
+import type { AnalysisResults3D } from '../../engine/types-3d';
 import {
   basicCopySnapshot, basicSelfWeight, currentWorkspace, enterPlane, enterPro, enterSpace,
   leaveProInPlace, moveCutToNewTab, needsBasicCopy, openBasicCopy, proOnlyContent,
@@ -53,6 +56,19 @@ describe('one model, three ways of working on it', () => {
     expect(geometry()).toEqual(before);
   });
 
+  it('drops a solution taken in the plane, and a stale space one, on the way up to space', () => {
+    portal2D();
+    enterSpace();
+    resultsStore.setResults3D({ displacements: [], reactions: [], elementForces: [] } as unknown as AnalysisResults3D);
+    expect(enterPlane()).toBe('done');
+    resultsStore.setResults({ displacements: [], reactions: [], elementForces: [] } as unknown as AnalysisResults);
+
+    enterSpace();
+    expect(currentWorkspace()).toBe('space');
+    expect(resultsStore.results).toBeNull();
+    expect(resultsStore.results3D).toBeNull();
+  });
+
   it('gives an empty model PRO’s material pair, and leaves a model with members as it is', () => {
     enterPro();
     expect(modelStore.materials.size).toBeGreaterThan(1);
@@ -78,6 +94,26 @@ describe('what PRO holds that Basic computes differently', () => {
     expect(basicSelfWeight([{ caseId: 2, direction: 'Z', factor: -1, groupId: 1 }])).toBeNull();
     expect(basicSelfWeight([{ caseId: 2, direction: 'X', factor: 1 }])).toBeNull();
     expect(basicSelfWeight([{ caseId: 1, direction: 'Z', factor: -1 }, { caseId: 2, direction: 'Z', factor: -1 }])).toBeNull();
+  });
+
+  it('leaves Basic’s self-weight off when PRO’s rule is one Basic cannot state', () => {
+    const a = modelStore.addNode(0, 0, 0), b = modelStore.addNode(4, 0, 0);
+    modelStore.addElement(a, b, 'frame');
+    const rules = [
+      [{ caseId: 1, direction: 'Z', factor: -1, groupId: 1 }],
+      [{ caseId: 1, direction: 'X', factor: 1 }],
+      [{ caseId: 1, direction: 'Z', factor: -1 }, { caseId: 2, direction: 'Z', factor: -1 }],
+    ] as const;
+    for (const rule of rules) {
+      const proTab = tabManager.activeTabId!;
+      modelStore.restore({ ...modelStore.snapshot(), analysis: { selfWeight: rule.map((r) => ({ ...r })) } });
+      uiStore.includeSelfWeight = true;
+      uiStore.selfWeightCaseId = 1;
+      openBasicCopy('Basic');
+      expect(uiStore.includeSelfWeight, JSON.stringify(rule)).toBe(false);
+      expect(uiStore.selfWeightCaseId).toBeNull();
+      tabManager.switchTab(proTab);
+    }
   });
 
   it('counts shells and constraints, and asks for a copy when there are any', () => {

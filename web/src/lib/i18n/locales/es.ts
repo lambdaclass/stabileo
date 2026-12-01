@@ -11348,7 +11348,7 @@ const es: Record<string, string> = {
   'shellConv.armMaterial': '{name} (brazo rígido)',
   'downgrade.constraints': '{n} diafragmas y enlaces rígidos',
   'downgrade.connectors': '{n} conectores entre nodos',
-  'downgrade.selfWeight': 'El peso propio por grupos o en otra dirección: Básico usa su interruptor de peso propio',
+  'downgrade.selfWeight': 'El peso propio por grupos, en otra dirección o en varios casos: se omite, y el interruptor de peso propio de Básico empieza apagado',
   'downgrade.rest': 'Lo que edites en la vista no vuelve a Profesional; si lo editás igual, al volver queda en una pestaña aparte.',
   'downgrade.viewSpace': 'Ver en Básico 3D',
   'downgrade.viewPlane': 'Ver en Básico 2D',

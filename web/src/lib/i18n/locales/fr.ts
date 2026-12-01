@@ -10840,7 +10840,7 @@ const fr: Translations = {
   'shellConv.armMaterial': '{name} (bras rigide)',
   'downgrade.constraints': '{n} diaphragmes et liaisons rigides',
   'downgrade.connectors': '{n} connecteurs entre nœuds',
-  'downgrade.selfWeight': 'Le poids propre par groupes ou dans une autre direction : Basique utilise son interrupteur de poids propre',
+  'downgrade.selfWeight': 'Le poids propre par groupes, dans une autre direction ou dans plusieurs cas : omis, et l’interrupteur de poids propre de Basique est d’abord désactivé',
   'downgrade.rest': 'Ce que vous modifiez dans la vue ne revient pas en Professionnel ; si vous la modifiez quand même, elle est gardée dans un onglet à part au retour.',
   'downgrade.viewSpace': 'Voir en Basique 3D',
   'downgrade.viewPlane': 'Voir en Basique 2D',
