@@ -12,7 +12,7 @@ afterEach(() => { setLocale('en'); uiStore.proActiveTab = 'nodes'; });
 const badge = (html: string) => /<span[^>]*data-testid="pr-cmd-testing-rcSheets"[^>]*>([^<]*)<\/span>/.exec(html)?.[1];
 const hint = (html: string) => /<span[^>]*data-testid="pr-cmd-why-rcSheets"[^>]*>([^<]*)<\/span>/.exec(html)?.[1];
 
-describe.skipIf(!__PUBLIC_FEATURES__.proRcSheets)('the ribbon command that opens the reinforcement sheets says the module is in testing', () => {
+describe('the ribbon command that opens the reinforcement sheets says the module is in testing', () => {
   it('shows the badge on the button and the full notice in its description', () => {
     setLocale('en');
     uiStore.proActiveTab = 'rcSheets';

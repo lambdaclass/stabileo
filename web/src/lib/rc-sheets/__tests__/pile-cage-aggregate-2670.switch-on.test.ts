@@ -21,7 +21,7 @@ const clearOf = (D: number, count: number, dia: number, hoop: number) => {
 const section = (r: { verifications: { label: string; ok: boolean }[] }) => r.verifications.find((v) => v.label === 'rcSheets.v.pileSection')!;
 const cage = { bars: { count: 14, dia: 16 }, hoop: { dia: 8, spacing: 0.25 } };
 
-describe.skipIf(!__PUBLIC_FEATURES__.proRcSheets).each(['cirsoc201-2025', 'aci318-19'] as const)('a pile cage under %s reads the project aggregate', (code) => {
+describe.each(['cirsoc201-2025', 'aci318-19'] as const)('a pile cage under %s reads the project aggregate', (code) => {
   const footingRow = rulesFor(code).footingRow;
   const base = footingRow(demand(2000), ctx, undefined, fmt)!;
   const adopt = { ...base.adopted, piles: { ...base.adopted.piles!, ...cage } };
@@ -50,7 +50,7 @@ describe.skipIf(!__PUBLIC_FEATURES__.proRcSheets).each(['cirsoc201-2025', 'aci31
   });
 });
 
-describe.skipIf(!__PUBLIC_FEATURES__.proRcSheets)('a pile cap under EC2', () => {
+describe('a pile cap under EC2', () => {
   it('carries no pile cage: its footings are not covered and keep the soil checks only', () => {
     const r = rulesFor('en1992-1-1').footingRow(demand(2000), { ...ctx, aggregate: 50 }, undefined, fmt)!;
     expect(r.uncovered).toBe(true);

@@ -39,7 +39,7 @@ function reopen(project: ModelSnapshot) {
 const spans = ['beam:1:0', 'beam:1:1'];
 const adopted = (p: ModelSnapshot) => p.designData!.rcSheets!.adopted as Record<string, BeamAdopted>;
 
-describe.skipIf(!__PUBLIC_FEATURES__.proRcSheets)('a beam span adopted on its own, apart from its line', () => {
+describe('a beam span adopted on its own, apart from its line', () => {
   it('fails the span row whose bars the line\'s checks never saw', () => {
     const sheets = reopen(snapshot());
     const line = sheets.line.find((l) => l.spanAdopted.length === 2)!;
