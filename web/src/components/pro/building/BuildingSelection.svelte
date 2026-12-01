@@ -11,13 +11,12 @@
   import { uiStore } from '../../../lib/store/ui.svelte';
   import { planDraw } from '../../../lib/store/plan-draw.svelte';
   import { buildingUi } from '../../../lib/store/building-ui.svelte';
-  import { physicalPlates } from '../../../lib/store/physical-plates';
   import { beamAxisZ, typologyFamily } from '../../../lib/model/building/typology-defaults';
   import { sectionForProfile } from '../../../lib/model/building/catalogue-section';
   import type { P2 } from '../../../lib/model/building/draw-on-plan';
   import {
     alignBeamFace, assignType, beamShape, copyBeams, deleteElements, extendBeamTo, joinBeams, moveElements,
-    selectedPhysical, setEndReleased, setFixedPoint, slabsAlong, splitBeamAt, type Picked,
+    selectedPhysical, selectPhysical, setEndReleased, setFixedPoint, slabsAlong, splitBeamAt, type Picked,
   } from '../../../lib/model/building/edit-physical';
 
   const picked = $derived.by(() => {
@@ -26,6 +25,7 @@
   });
   const beams = $derived(picked.filter((g) => g.physical.kind === 'beam'));
   const columns = $derived(picked.filter((g) => g.physical.kind === 'column'));
+  const walls = $derived(picked.filter((g) => g.physical.kind === 'wall'));
   const slabs = $derived(picked.filter((g) => g.physical.kind === 'slab'));
   const one = $derived(beams.length === 1 && picked.length === 1 ? beams[0]! : null);
   const shape = $derived.by(() => { void modelStore.modelVersion; return one ? beamShape(one) : null; });
@@ -33,24 +33,17 @@
   const parting = $derived.by(() => { void modelStore.modelVersion; return one ? slabsAlong(one) : []; });
   let asking = $state(false);
   let done = $state('');
-  $effect(() => { void picked; asking = false; });
+  /** The selection an edit left, so its message goes when another selection is made, not when the edit replaces the elements. */
+  let doneFor = '';
+  const pickedKey = $derived(picked.map((g) => g.id).sort((a, b) => a - b).join(','));
+  $effect(() => { if (pickedKey !== doneFor) { done = ''; asking = false; } });
 
   const levelZ = (g: Picked) => modelStore.grid?.levels.find((l) => l.id === (g.physical.levelTo ?? g.physical.levelFrom))?.z ?? uiStore.nodeCreateZ;
   const nameOf = (id: number) => modelStore.model.groups.get(id)?.name ?? `#${id}`;
 
   /** Select what an edit left: the beams placed again have new bars. */
-  function select(ids: number[]) {
-    const els = new Set<number>(), plates: number[] = [];
-    for (const id of ids) {
-      const g = modelStore.model.groups.get(id);
-      if (!g) continue;
-      for (const e of g.members.elements ?? []) els.add(e);
-      if (physicalPlates().some((p) => p.id === id)) plates.push(id);
-    }
-    uiStore.setSelection(new Set(), els, true);
-    if (plates.length) uiStore.selectPlates(plates, true);
-  }
-  const say = (text: string) => { done = text; return text; };
+  const select = (ids: number[]) => selectPhysical(ids);
+  const say = (text: string) => { done = text; doneFor = selectedPhysical().map((g) => g.id).sort((a, b) => a - b).join(','); return text; };
 
   /** Ask for a point on the plan, at the selection's level. */
   function pick(action: string, from: P2 | null, run: (p: P2) => string | null) {
@@ -107,7 +100,7 @@
       materialId: buildingUi.materialFor(typologyFamily('beam', b.typology), 'beam'),
       ...(sectionId !== null ? { sectionId } : { rect: true, width }),
     } : null;
-    const slab = slabs.length ? { thickness: s.thickness, typology: s.typology, ribs: s.ribs, direction: s.direction, materialId: buildingUi.material('slab') } : null;
+    const slab = slabs.length ? { thickness: s.thickness, typology: s.typology, ribs: s.ribs, direction: s.direction, materialId: buildingUi.material('slab'), rise: s.rise, deck: s.deck, subgrade: s.subgrade } : null;
     const before = new Set(modelStore.model.groups.keys());
     const keep = picked.filter((g) => g.physical.kind !== 'beam').map((g) => g.id);
     const n = assignType(picked, beam, slab);
@@ -134,7 +127,7 @@
     </header>
 
     <div class="bs-row">
-      <button class="pk-btn" onclick={() => twoPoints('move')} disabled={!columns.length && !beams.length} title={t('buildEdit.moveHint')} data-testid="edit-move">{t('buildEdit.move')}</button>
+      <button class="pk-btn" onclick={() => twoPoints('move')} disabled={!columns.length && !walls.length && !beams.length} title={t('buildEdit.moveHint')} data-testid="edit-move">{t('buildEdit.move')}</button>
       <button class="pk-btn" onclick={() => twoPoints('copy')} disabled={!beams.length} title={t('buildEdit.copyHint')} data-testid="edit-copy">{t('buildEdit.copy')}</button>
       <button class="pk-btn" onclick={assign} disabled={!beams.length && !slabs.length} title={t('buildEdit.assignHint')} data-testid="edit-assign">{t('buildEdit.assign')}</button>
       <button class="pk-btn bs-del" onclick={() => (parting.length === 2 ? (asking = true) : remove())} data-testid="edit-delete">{t('buildEdit.delete')}</button>

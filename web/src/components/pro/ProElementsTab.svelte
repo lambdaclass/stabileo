@@ -15,6 +15,7 @@
   import { drawState } from '../../lib/store/draw-state.svelte';
   import { memberSpecifications } from '../../lib/pro/specification-list';
   import { arcThroughThree, chordError } from '../../lib/model/curved-member';
+  import { physicalGroups } from '../../lib/store/physical';
 
 
   interface ElemRow {
@@ -71,6 +72,8 @@
     return e ? memberSpecifications(e, t, modelStore.model) : [];
   };
   /** The axial behaviour reads as its value (Truss, Cable); the rest by what they are. */
+  /** The physical element each bar belongs to (a column C1, a beam V3), shown where the bar has no name of its own. */
+  const ofElement = $derived.by(() => { void modelStore.model.groups; return new Map(physicalGroups().flatMap((g) => (g.members.elements ?? []).map((id) => [id, g.name] as const))); });
   const specLabel = (x: { what: string; value: string }) => (x.what === t('spec.members.axial') ? x.value : x.what);
   /** Specifications › Members on this member, or on the whole selection when `keep`. */
   function openSpec(id: number, keep = false) {
@@ -423,7 +426,8 @@
               {#if row.id !== null}
                 {@const id = row.id}
                 <!-- Kept on the model, edited here; one undo step that leaves the results standing. -->
-                <input type="text" data-col="name" value={modelStore.elements.get(id)?.name ?? ''} placeholder={t('pro.namePlaceholder')}
+                <input type="text" data-col="name" value={modelStore.elements.get(id)?.name ?? ''} placeholder={ofElement.get(id) ?? t('pro.namePlaceholder')}
+                  title={ofElement.has(id) ? tp('pro.memberOf', { name: ofElement.get(id)! }) : undefined}
                   onkeydown={(e) => { if (e.key === 'Enter') (e.currentTarget as HTMLInputElement).blur(); }}
                   onchange={(e) => modelStore.renameElement(id, e.currentTarget.value)} data-testid="elem-name-{id}" />
               {/if}

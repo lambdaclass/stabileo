@@ -10,6 +10,9 @@ import * as THREE from 'three';
 import type { P2 } from '../model/building/draw-on-plan';
 import { createTextSprite } from './selection-helpers';
 
+/** Text in model units, as a plan of formwork writes it: about 15 cm high. */
+const textLabel = (text: string, color: string): THREE.Sprite => { const s = createTextSprite(text, color, 28); s.scale.multiplyScalar(2.2); return s; };
+
 export interface SlabSymbol {
   outline: P2[];
   /** The slab's top, m. */
@@ -20,7 +23,7 @@ export interface SlabSymbol {
   rise?: number;
 }
 
-const COLOR = 0x8fa3b3, RAISED = 0xd9a441, RELEASED = 0xe8eef3, LOAD = 0x5fb0e0;
+const COLOR = 0x8fa3b3, RAISED = 0xd9a441, RELEASED = 0xe8eef3, LOAD = 0x5fb0e0, PENDING = 0xe0a030;
 
 /** The segments where the line `y = c` (or `x = c`) cuts a polygon, inside it. */
 function chords(outline: readonly P2[], c: number, along: 'x' | 'y'): Array<[number, number]> {
@@ -55,7 +58,14 @@ export function buildSlabSymbols(list: readonly SlabSymbol[], releases: readonly
     const seg = (a: P2, b: P2) => pts.push(a.x, a.y, z, b.x, b.y, z);
     const xs = s.outline.map((p) => p.x), ys = s.outline.map((p) => p.y);
     const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-    if (s.ribs && s.ribs.spacing > 0.05) {
+    if (s.typology === 'pending') {
+      for (let i = 0; i < s.outline.length; i++) seg(s.outline[i]!, s.outline[(i + 1) % s.outline.length]!);
+      const q = textLabel('?', '#e0a030');
+      q.position.set((x0 + x1) / 2, (y0 + y1) / 2, z);
+      q.scale.multiplyScalar(2);
+      q.userData.noPick = true;
+      group.add(q);
+    } else if (s.ribs && s.ribs.spacing > 0.05) {
       const dirs: Array<'x' | 'y'> = s.typology === 'waffle' ? ['x', 'y'] : [s.ribs.direction];
       for (const d of dirs) {
         const [lo, hi] = d === 'x' ? [y0, y1] : [x0, x1];
@@ -71,13 +81,13 @@ export function buildSlabSymbols(list: readonly SlabSymbol[], releases: readonly
     if (s.rise) for (let i = 0; i < s.outline.length; i++) seg(s.outline[i]!, s.outline[(i + 1) % s.outline.length]!);
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pts), 3));
-    const mat = new THREE.LineBasicMaterial({ color: s.rise ? RAISED : COLOR, transparent: true, opacity: 0.8, depthTest: false });
+    const mat = new THREE.LineBasicMaterial({ color: s.typology === 'pending' ? PENDING : s.rise ? RAISED : COLOR, transparent: true, opacity: 0.8, depthTest: false });
     const lines = new THREE.LineSegments(geo, mat);
     lines.renderOrder = 4;
     lines.userData.noPick = true;
     group.add(lines);
     if (s.rise) {
-      const label = createTextSprite(`${s.rise > 0 ? '+' : '−'}${Math.abs(s.rise).toFixed(2)}`, '#d9a441', 30);
+      const label = textLabel(`${s.rise > 0 ? '+' : '−'}${Math.abs(s.rise).toFixed(2)}`, '#d9a441');
       label.position.set((x0 + x1) / 2, (y0 + y1) / 2 - Math.min(y1 - y0, 2) * 0.3, z);
       label.userData.noPick = true;
       group.add(label);
@@ -94,7 +104,7 @@ export function buildSlabSymbols(list: readonly SlabSymbol[], releases: readonly
     lines.userData.noPick = true;
     group.add(lines);
     const cx = l.outline.reduce((s, p) => s + p.x, 0) / l.outline.length, cy = l.outline.reduce((s, p) => s + p.y, 0) / l.outline.length;
-    const label = createTextSprite(l.label, '#5fb0e0', 40);
+    const label = textLabel(l.label, '#5fb0e0');
     label.position.set(cx, cy, z - 0.005);
     label.userData.noPick = true;
     group.add(label);

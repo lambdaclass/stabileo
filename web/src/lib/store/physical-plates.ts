@@ -69,6 +69,15 @@ export function plateOfShell(key: string): number | null {
   return null;
 }
 
+/** The physical element other than a plate (a stair, a ramp, a wall) whose mesh holds the shell `key`. */
+export function physicalOfShell(key: string): number | null {
+  const kind = key[0] === 'q' ? 'quads' : key[0] === 'p' ? 'plates' : null;
+  const id = Number(key.slice(1));
+  if (!kind || !Number.isFinite(id)) return null;
+  for (const g of modelStore.model.groups.values()) if (physicalDataOf(g) && !plateSurfaceOf(g) && g.members[kind]?.includes(id)) return g.id;
+  return null;
+}
+
 /** The selection keys of a plate's shells. */
 export function plateShellKeys(id: number): string[] {
   const g = modelStore.model.groups.get(id);
@@ -156,12 +165,74 @@ function writeSurface(id: number, surface: PlateSurface | ((s: PlateSurface) => 
 const faceOffset = (face: PlateSurface['face'], thickness: number, rise = 0) =>
   face ? { frame: 'global' as const, x: 0, y: 0, z: rise + (face === 'top' ? -1 : 1) * thickness / 2 } : undefined;
 
-/** Every shell of a plate offset so its face lies on its nodes, unless the shell was offset by hand. */
+/** How far up a plate's middle surface lies from its nodes, m: where its shells will be once meshed. */
+export function plateFaceShift(surface: PlateSurface): number {
+  return faceOffset(surface.face, surface.thickness, surface.rise)?.z ?? 0;
+}
+
+/** Every shell of a plate offset so its face lies on its nodes, by its own thickness, unless the shell was offset by hand. */
 function seatPlateFace(quads: readonly number[], plates: readonly number[], surface: PlateSurface, force = false): void {
-  const off = faceOffset(surface.face, surface.thickness, surface.rise);
-  if (!off) return;
-  for (const q of quads) if (force || !modelStore.quads.get(q)?.offset) modelStore.setShellOffset('quad', q, off);
-  for (const q of plates) if (force || !modelStore.plates.get(q)?.offset) modelStore.setShellOffset('plate', q, off);
+  if (!surface.face) return;
+  for (const q of quads) {
+    const shell = modelStore.quads.get(q);
+    if (shell && (force || !shell.offset || isFaceOffset(shell.offset, surface, shell.thickness))) modelStore.setShellOffset('quad', q, faceOffset(surface.face, shell.thickness ?? surface.thickness, surface.rise)!);
+  }
+  for (const q of plates) {
+    const shell = modelStore.plates.get(q);
+    if (shell && (force || !shell.offset || isFaceOffset(shell.offset, surface, shell.thickness))) modelStore.setShellOffset('plate', q, faceOffset(surface.face, shell.thickness ?? surface.thickness, surface.rise)!);
+  }
+}
+
+/** Whether a shell's offset is the one its plate's face gives it (for any of the plate's thicknesses), not one set by hand. */
+function isFaceOffset(off: { x?: number; y?: number; z?: number } | undefined, surface: PlateSurface, thickness?: number): boolean {
+  if (!off || !surface.face) return false;
+  if (Math.abs(off.x ?? 0) > 1e-9 || Math.abs(off.y ?? 0) > 1e-9) return false;
+  const ts = [thickness, surface.thickness, ...(surface.zones ?? []).map((z) => z.thickness)].filter((t): t is number => t !== undefined);
+  return ts.some((t) => Math.abs((off.z ?? 0) - faceOffset(surface.face, t, surface.rise)!.z) < 1e-9);
+}
+
+/** The shells of a plate inside one of its zones take the zone's thickness; the others the plate's. */
+function applyThicknessZones(quads: readonly number[], plates: readonly number[], surface: PlateSurface): void {
+  const zones = surface.zones ?? [];
+  const inZone = (nodes: readonly number[]) => {
+    const pts = nodes.map((n) => modelStore.nodes.get(n)).filter((n): n is NonNullable<typeof n> => !!n);
+    if (!pts.length) return undefined;
+    const c = { x: pts.reduce((a, p) => a + p.x, 0) / pts.length, y: pts.reduce((a, p) => a + p.y, 0) / pts.length };
+    return zones.find((z) => pointInRing(c, z.outline));
+  };
+  for (const q of quads) { const shell = modelStore.quads.get(q); if (shell) { const z = inZone(shell.nodes); const t = z?.thickness ?? surface.thickness; if (shell.thickness !== t) modelStore.updateQuad(q, { thickness: t }); } }
+  for (const q of plates) { const shell = modelStore.plates.get(q); if (shell) { const z = inZone(shell.nodes); const t = z?.thickness ?? surface.thickness; if (shell.thickness !== t) modelStore.updatePlate(q, { thickness: t }); } }
+}
+
+function pointInRing(p: { x: number; y: number }, ring: ReadonlyArray<[number, number]>): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i]!, [xj, yj] = ring[j]!;
+    if ((yi > p.y) !== (yj > p.y) && p.x < ((xj - xi) * (p.y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+/** Give a plate its zones of another thickness, on its definition and on the shells it has now; one undo step. */
+export function setPlateZones(id: number, zones: PlateSurface['zones']): void {
+  const e = plateEntry(id);
+  if (!e) return;
+  modelStore.batch(() => {
+    writeSurface(id, (s) => { const { zones: _z, ...rest } = s; void _z; return zones && zones.length ? { ...rest, zones } : rest; });
+    const next = plateEntry(id)!;
+    applyThicknessZones(next.group.members.quads ?? [], next.group.members.plates ?? [], next.surface);
+    seatPlateFace(next.group.members.quads ?? [], next.group.members.plates ?? [], next.surface, true);
+  });
+}
+
+/** Raise or lower a slab off its level (its nodes stay; its face goes up), on its definition and its shells; one undo step. */
+export function setPlateRise(id: number, rise: number): void {
+  const e = plateEntry(id);
+  if (!e || !Number.isFinite(rise)) return;
+  modelStore.batch(() => {
+    writeSurface(id, (s) => { const { rise: _r, ...rest } = s; void _r; return Math.abs(rise) > 1e-9 ? { ...rest, rise } : rest; });
+    if (e.surface.face) seatPlateFace(e.group.members.quads ?? [], e.group.members.plates ?? [], { ...e.surface, rise }, true);
+  });
 }
 
 /** Change a plate's material or thickness, on its definition and its shells; one undo step. */
@@ -174,7 +245,9 @@ export function setPlateProperties(id: number, props: { materialId?: number; thi
     writeSurface(id, (s) => ({ ...s, ...props }));
     for (const q of e.group.members.quads ?? []) modelStore.updateQuad(q, props);
     for (const q of e.group.members.plates ?? []) modelStore.updatePlate(q, props);
-    if (props.thickness !== undefined && e.surface.face) seatPlateFace(e.group.members.quads ?? [], e.group.members.plates ?? [], { ...e.surface, thickness: props.thickness }, true);
+    const surface = { ...e.surface, ...props };
+    if (props.thickness !== undefined && surface.zones?.length) applyThicknessZones(e.group.members.quads ?? [], e.group.members.plates ?? [], surface);
+    if (props.thickness !== undefined && e.surface.face) seatPlateFace(e.group.members.quads ?? [], e.group.members.plates ?? [], surface, true);
   });
 }
 
@@ -448,11 +521,11 @@ function removePlateMesh(id: number, preserveNodes?: ReadonlySet<number>): { rem
 function editedPlateShells(e: PlateEntry) {
   const quads = (e.group.members.quads ?? []).flatMap(id => {
     const quad = modelStore.quads.get(id);
-    return quad && (quad.offset !== undefined || quad.curved) ? [quad] : [];
+    return quad && ((quad.offset !== undefined && !isFaceOffset(quad.offset, e.surface, quad.thickness)) || quad.curved) ? [quad] : [];
   });
   const plates = (e.group.members.plates ?? []).flatMap(id => {
     const plate = modelStore.plates.get(id);
-    return plate?.offset !== undefined ? [plate] : [];
+    return plate?.offset !== undefined && !isFaceOffset(plate.offset, e.surface, plate.thickness) ? [plate] : [];
   });
   return [...quads, ...plates];
 }
@@ -524,6 +597,7 @@ export function applyPlateMeshes(plans: readonly PlateMeshPlan[]): PlateMeshRepo
       const g = modelStore.model.groups.get(p.id)!;
       const loops = plateLoops(g);
       modelStore.setGroupMembers(p.id, { ...g.members, nodes: [...loops.outer, ...loops.holes.flat(), ...created], quads: r.quads, plates: r.plates });
+      applyThicknessZones(r.quads, r.plates, e.surface);
       seatPlateFace(r.quads, r.plates, e.surface);
       writeSurface(p.id, (s) => ({ ...s, mesh: p.spec, meshed: { signature: p.signature, cells: r.quads.length + r.plates.length, quality: p.quality! } }));
       report.plates++;

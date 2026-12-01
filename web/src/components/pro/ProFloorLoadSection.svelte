@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isInternalZone } from '../../lib/model/use-zones';
   import OutdatedNotice from './design/OutdatedNotice.svelte';
   import { caseNameShown } from '../../lib/axes/case-names';
   import { axisName } from '../../lib/axes/display';
@@ -22,7 +23,7 @@
   import { physicalGroups } from '../../lib/store/physical';
 
   const floorGroups = $derived([...modelStore.model.groups.values()].filter((g) => g.kind === 'floor' && (g.members.elements?.length ?? 0) > 0));
-  const zones = $derived([...modelStore.model.groups.values()].filter((g) => g.kind === 'loadZone'));
+  const zones = $derived([...modelStore.model.groups.values()].filter((g) => g.kind === 'loadZone' && !isInternalZone(g)));
   /** The slabs placed or recognised (`model/physical`): a load on one goes onto its shells. */
   const slabs = $derived(physicalGroups().filter((g) => g.physical.kind === 'slab' && (g.members.quads?.length ?? 0) + (g.members.plates?.length ?? 0) > 0));
   /** The levels to offer: the grid's, or else every elevation that has horizontal beams. */

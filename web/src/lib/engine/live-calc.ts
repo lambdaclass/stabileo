@@ -17,7 +17,9 @@ import { noteSolve } from '../telemetry/instrument.svelte';
 import { meshDeferredSlabs, representFootprints } from '../model/building/deferred-slabs';
 import { platesNeedingMesh, preparePlatesForAnalysis } from '../store/physical-plates';
 import { noteBaseSolveInput } from '../store/result-provenance';
-import { floorLoadBlockMessage, syncDefinedLoadsForAnalysis } from '../store/defined-loads';
+import { syncDefinedLoadsForAnalysis } from '../store/defined-loads';
+import { analysisBlockMessage } from '../store/analysis-blocks';
+import { syncSubgradeSprings } from '../model/building/subgrade';
 import { spectralOrSay } from '../actions/solve';
 import { nodesOnMembers } from './nodes-on-members';
 import { localizeEngineText } from '../i18n/engine-text';
@@ -117,7 +119,7 @@ export async function runLiveCalc(analysisMode: string, axisConvention3D: string
   // Floor loads kept as definitions, current before the guard is taken: the edit that started this
   // solve may not have been rewritten yet (`store/defined-loads.ts`).
   if (is3DWorkspace(analysisMode)) {
-    const blocked = floorLoadBlockMessage();
+    const blocked = analysisBlockMessage();
     if (blocked) {
       nextSolveGuard();
       resultsStore.clear3D();
@@ -125,6 +127,7 @@ export async function runLiveCalc(analysisMode: string, axisConvention3D: string
       return;
     }
     syncDefinedLoadsForAnalysis();
+    syncSubgradeSprings();
   }
   const isStale = nextSolveGuard();
   try {
@@ -308,7 +311,7 @@ export async function runGlobalSolve(options: { directBase?: boolean } = {}): Pr
   // Floor loads kept as definitions are rewritten first when the model moved under them, so the
   // guard below starts from the model that is solved (`store/defined-loads.ts`).
   if (uiStore.is3DWorkspace) {
-    const error = floorLoadBlockMessage();
+    const error = analysisBlockMessage();
     if (error) {
       nextSolveGuard();
       resultsStore.clear3D();
@@ -316,6 +319,7 @@ export async function runGlobalSolve(options: { directBase?: boolean } = {}): Pr
       return { ok: false, error };
     }
     syncDefinedLoadsForAnalysis();
+    syncSubgradeSprings();
   }
   // Supersede any in-flight solve (live calc or an earlier manual solve).
   const isStale = nextSolveGuard();

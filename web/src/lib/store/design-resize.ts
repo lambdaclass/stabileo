@@ -30,7 +30,9 @@ import { uiStore } from './ui.svelte';
 import { verificationStore } from './verification.svelte';
 import { designEverything, type DeskReport, type DeskRunOptions } from './design-desk';
 import { publishCombinations3D } from './active-results';
-import { floorLoadBlockMessage, syncDefinedLoadsForAnalysis } from './defined-loads';
+import { syncDefinedLoadsForAnalysis } from './defined-loads';
+import { analysisBlockMessage } from './analysis-blocks';
+import { syncSubgradeSprings } from '../model/building/subgrade';
 import { spectralCaseResults } from './spectral-cases';
 import { physicalGroups } from './physical';
 import { computeLocalAxes3D, memberRoll } from '../engine/local-axes-3d';
@@ -71,12 +73,13 @@ const JOINT_LIMITS = new Set(['anchorage', 'congestion']);
 export function solveForDesign(): boolean {
   representFootprints();
   meshDeferredSlabs();
-  const error = floorLoadBlockMessage();
+  const error = analysisBlockMessage();
   if (error) {
     uiStore.toast(error, 'error');
     return false;
   }
   syncDefinedLoadsForAnalysis();
+  syncSubgradeSprings();
   const isPro = uiStore.analysisMode === 'pro';
   const left = uiStore.axisConvention3D === 'leftHand';
   const r = modelStore.solve3D(uiStore.includeSelfWeight, left, isPro);

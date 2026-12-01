@@ -52,7 +52,7 @@ test.describe('@smoke drawing the building on the plan', () => {
     await page.getByTestId('building-tab-beams').click();
     await page.getByTestId('building-beams-draw').click();
     await expect(page.getByTestId('plan-draw-kind-beam')).toHaveAttribute('aria-checked', 'true');
-    await expect(page.getByTestId('building-storey-select').locator('option:checked'), 'the storey stays the one its columns were drawn on').toContainText('N0');
+    await expect(page.getByTestId('plan-view-level').locator('option:checked'), 'the storey stays the one its columns were drawn on').toContainText('N0');
     await expect(page.getByTestId('plan-draw-level'), 'and its beams go on its ceiling').toContainText('N1');
     await page.getByTestId('plan-draw-mode-axis').click();
     await page.getByTestId('plan-draw-width').fill('20');
@@ -109,9 +109,9 @@ test.describe('@smoke drawing the building on the plan', () => {
 
     await page.getByTestId('plan-draw-exit').click();
     await page.getByTestId('building-tab-beams').click();
-    await page.getByTestId('building-storey-select').selectOption({ index: 0 });
+    await page.getByTestId('plan-view-level').selectOption({ index: 0 });
     await expect(page.getByTestId('building-storey-borrowed'), 'the storey above draws over the one below').toContainText('N0');
-    await page.getByTestId('building-storey-select').selectOption({ index: 1 });
+    await page.getByTestId('plan-view-level').selectOption({ index: 1 });
     await expect(page.getByTestId('building-storey-template')).toContainText('plan');
     await page.getByTestId('building-beams-draw').click();
     await page.getByTestId('plan-draw-mode-faces').click();
@@ -324,13 +324,81 @@ test.describe('@smoke drawing the building on the plan', () => {
     await expect.poll(async () => (await risers.evaluateAll((els) => els.map((e) => Number((e as HTMLInputElement).value)))).reduce((a, b) => a + b, 0), 'the rise in risers of about 17.5 cm, the pointer the next corner').toBe(17);
     await page.keyboard.press('Enter');
     await expect.poll(async () => (await model(page)).groups?.filter(([, g]) => g.data?.kind === 'stair').length).toBe(1);
+    await expect(page.getByTestId('building-stairs-placed')).toContainText('E1');
+    await page.getByTestId('building-stair-as-loads').click();
+    await expect(page.getByTestId('building-stair-as-loads')).toHaveAttribute('aria-checked', 'true');
+    await page.getByTestId('building-stair-as-plates').click();
 
-    await page.getByTestId('building-stairs-draw').click();
+    await expect(page.getByTestId('building-stairs-draw'), 'the stair tool stays on after a stair is placed, its button pressed').toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByTestId('drafting-aids'), 'the aids sit on the status bar while drawing').toBeVisible();
     const polar = page.getByTestId('aid-polar');
     const was = await polar.getAttribute('aria-pressed');
     await page.keyboard.press('F10');
     await expect(polar).not.toHaveAttribute('aria-pressed', was!);
+  });
+
+  test('each step lists what it drew, to rename, pick and edit again: a beam\'s typology, a slab\'s type, a stair\'s width, a column\'s profile', async ({ pro: page }) => {
+    await levelsOnly(page);
+    await page.getByTestId('building-columns-draw').click();
+    for (const [x, y] of [[0, 0], [6, 0], [6, 5], [0, 5]] as const) {
+      await click(page, x - 0.15, y - 0.15, 0);
+      await click(page, x + 0.15, y + 0.15, 0);
+    }
+    await expect.poll(async () => (await model(page)).elements.length).toBe(4);
+    await page.getByTestId('plan-draw-exit').click();
+    await page.getByTestId('building-tab-beams').click();
+    await page.getByTestId('building-beams-draw').click();
+    for (const [a, b] of [[[0, -0.1], [6, 0.1]], [[5.9, 0], [6.1, 5]], [[0, 4.9], [6, 5.1]], [[-0.1, 0], [0.1, 5]]] as const) {
+      await click(page, a[0], a[1], 3);
+      await click(page, b[0], b[1], 3);
+    }
+    await expect.poll(async () => (await model(page)).groups?.filter(([, g]) => g.data?.kind === 'beam').length).toBe(4);
+    await page.getByTestId('plan-draw-exit').click();
+    await page.getByTestId('building-tab-slabs').click();
+    await page.getByTestId('building-slabs-draw').click();
+    await click(page, 3, 2.5, 3);
+    await expect.poll(async () => (await model(page)).groups?.filter(([, g]) => g.data?.kind === 'slab').length).toBe(1);
+    await page.getByTestId('plan-draw-exit').click();
+
+    const group = async (name: string) => (await model(page)).groups?.find(([, g]) => (g as { name?: string }).name === name)?.[1];
+    await page.getByTestId('building-tab-beams').click();
+    await expect(page.getByTestId('building-beam-list')).toBeVisible();
+    await page.getByTestId('beam-open-V1').click();
+    await page.getByTestId('beam-typology-V1').selectOption('inverted');
+    await expect.poll(async () => (await group('V1'))?.data?.typology, 'placed again as an inverted beam').toBe('inverted');
+    await page.getByTestId('beam-name-V1').fill('VA');
+    await page.getByTestId('beam-name-V1').press('Enter');
+    await expect.poll(async () => (await group('VA'))?.data?.kind).toBe('beam');
+    await page.getByTestId('beam-select-V2').click();
+    await expect(page.getByTestId('beam-typology-V2'), 'picked in the model, its fold opens').toBeVisible();
+
+    await page.getByTestId('building-tab-slabs').click();
+    await page.getByTestId('slab-open-L1').click();
+    await page.getByTestId('slab-typology-L1').selectOption('waffle');
+    await expect.poll(async () => (await group('L1'))?.data?.typology).toBe('waffle');
+    await expect(page.getByTestId('slab-ribs-h-L1'), 'a waffle takes its ribs, not a thickness').toBeVisible();
+
+    await page.getByTestId('building-tab-stairs').click();
+    await page.getByTestId('building-stairs-draw').click();
+    await click(page, 1, 7, 0);
+    await page.keyboard.type('@4.5;0');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await model(page)).groups?.filter(([, g]) => g.data?.kind === 'stair').length).toBe(1);
+    await page.getByTestId('plan-draw-exit').click();
+    await page.getByTestId('stair-open-E1').click();
+    await expect(page.getByTestId('stair-preview-E1')).toBeVisible();
+    await expect(page.getByTestId('stair-apply-E1'), 'nothing to apply until a value changes').toBeDisabled();
+    await page.getByTestId('stair-width-E1').fill('150');
+    await page.getByTestId('stair-width-E1').press('Enter');
+    await page.getByTestId('stair-apply-E1').click();
+    await expect.poll(async () => ((await group('E1'))?.data?.circulation as { width?: number } | undefined)?.width).toBeCloseTo(1.5, 6);
+
+    await page.getByTestId('building-tab-columns').click();
+    await page.getByTestId('column-open-C1').click();
+    await page.getByTestId('column-typology-C1').selectOption('steel');
+    await expect.poll(async () => (await group('C1'))?.data?.typology).toBe('steel');
+    await expect(page.getByTestId('column-profile-C1-family'), 'a steel column shows its profile').toBeVisible();
   });
 
   test('the selection edits what was drawn: a beam between two slabs asks which stays, an end is released, a beam is extended to a picked point', async ({ pro: page }) => {
@@ -409,5 +477,269 @@ test.describe('@smoke drawing the building on the plan', () => {
     const v5 = m.groups!.find(([, g]) => (g as unknown as { name: string }).name === 'V5')![1] as unknown as { members: { elements: number[] } };
     const xs = v5.members.elements.flatMap((id) => { const e = m.elements.find(([k]) => k === id)![1]; return [pos.get(e.nodeI)!.x, pos.get(e.nodeJ)!.x]; });
     expect(Math.max(...xs), 'it reaches the beam on the far side').toBeGreaterThan(5.8);
+
+    const v5y = async () => {
+      const mm = await model(page);
+      const p = new Map(mm.nodes);
+      const g = mm.groups!.find(([, x]) => (x as unknown as { name: string }).name === 'V5')![1] as unknown as { members: { elements: number[] } };
+      const e = mm.elements.find(([k]) => k === g.members.elements[0])![1];
+      return p.get(e.nodeI)!.y;
+    };
+    const y0 = await v5y();
+    await expect(page.getByTestId('plan-grip-mid'), 'grips on the beam selected').toBeVisible();
+    await page.getByTestId('plan-grip-mid').click();
+    await expect(page.getByTestId('plan-pick-bar')).toBeVisible();
+    await page.keyboard.type('@0;0.5');
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('plan-pick-bar')).toHaveCount(0);
+    await expect.poll(async () => Math.round(((await v5y()) - y0) * 1000) / 1000, 'moved half a metre by its middle grip').toBe(0.5);
+  });
+
+  test('a boundary closes a panel without stiffness, and a joist slab placed there runs across the beam clicked', async ({ pro: page }) => {
+    await levelsOnly(page);
+    await page.getByTestId('building-columns-draw').click();
+    for (const [x, y] of [[0, 0], [6, 0], [6, 5], [0, 5]] as const) {
+      await click(page, x - 0.15, y - 0.15, 0);
+      await click(page, x + 0.15, y + 0.15, 0);
+    }
+    await expect.poll(async () => (await model(page)).elements.length).toBe(4);
+    await page.getByTestId('plan-draw-exit').click();
+    await page.getByTestId('building-tab-beams').click();
+    await page.getByTestId('building-beams-draw').click();
+    for (const [a, b] of [[[0, -0.1], [6, 0.1]], [[5.9, 0], [6.1, 5]], [[-0.1, 0], [0.1, 5]]] as const) {
+      await click(page, a[0], a[1], 3);
+      await click(page, b[0], b[1], 3);
+    }
+    await page.getByTestId('plan-draw-mode-axis').click();
+    await page.getByTestId('plan-draw-beam-typology').selectOption('boundary');
+    await click(page, 0, 5, 3);
+    await click(page, 6, 5, 3);
+    await page.keyboard.press('Escape');
+    const bars = (await model(page)).elements.length;
+    await expect.poll(async () => (await model(page)).groups?.filter(([, g]) => g.data?.typology === 'boundary').length).toBe(1);
+    expect((await model(page)).elements.length, 'a boundary adds no bar').toBe(bars);
+    await expect(page.getByTestId('plan-draw-bar'), 'Esc stops drawing, with a select of the bar still focused').toBeHidden();
+    await expect(page.getByTestId('boundary-row-Z1')).toBeVisible();
+
+    await page.getByTestId('building-tab-slabs').click();
+    await page.getByTestId('building-slabs-draw').click();
+    await page.getByTestId('plan-draw-slab-typology').selectOption('joist');
+    await click(page, 3, 2.5, 3);
+    await expect(page.getByTestId('plan-pick-bar'), 'it asks for the beam the joists rest on').toBeVisible();
+    await click(page, 3, 0, 3);
+    await expect(page.getByTestId('plan-pick-bar')).toHaveCount(0);
+    const slab = (await model(page)).groups!.find(([, g]) => g.data?.kind === 'slab')![1].data as { edges: string[]; ribs: { direction: string } };
+    expect(slab.ribs.direction, 'across the beam along x').toBe('y');
+    expect(slab.edges.filter((e) => e === 'free'), 'the boundary side is free').toHaveLength(1);
+  });
+
+  test('a right click stops drawing and a button takes it up again; a slab picked in plan shows what carries it; the foundation level goes under the storeys', async ({ pro: page }) => {
+    await levelsOnly(page);
+    await page.getByTestId('building-columns-draw').click();
+    for (const [x, y] of [[0, 0], [6, 0], [6, 5], [0, 5]] as const) {
+      await click(page, x - 0.15, y - 0.15, 0);
+      await click(page, x + 0.15, y + 0.15, 0);
+    }
+    await expect(page.getByTestId('plan-draw-right-click')).toBeVisible();
+    const mid = await at(page, 3, 7, 0);
+    await page.mouse.click(mid.x, mid.y, { button: 'right' });
+    await expect(page.getByTestId('plan-draw-bar')).toHaveCount(0);
+    await expect(page.getByTestId('plan-draw-resume')).toBeVisible();
+    await page.getByTestId('plan-draw-resume').click();
+    await expect(page.getByTestId('plan-draw-kind-column')).toHaveAttribute('aria-checked', 'true');
+    await page.getByTestId('plan-draw-kind-beam').click();
+    for (const [a, b] of [[[0, -0.1], [6, 0.1]], [[5.9, 0], [6.1, 5]], [[-0.1, 0], [0.1, 5]]] as const) {
+      await click(page, a[0], a[1], 3);
+      await click(page, b[0], b[1], 3);
+    }
+    await page.getByTestId('plan-draw-kind-slab').click();
+    await page.getByTestId('plan-draw-mode-rect').click();
+    await click(page, 0.2, 0.2, 3);
+    await click(page, 5.8, 5, 3);
+    await expect.poll(async () => (await model(page)).groups?.filter(([, g]) => g.data?.kind === 'slab').length).toBe(1);
+    const slab = (await model(page)).groups!.find(([, g]) => g.data?.kind === 'slab')![1].data as { edges: string[] };
+    expect(slab.edges.filter((e) => e === 'free'), 'three sides on beams, one free').toHaveLength(1);
+    await page.getByTestId('plan-draw-exit').click();
+    await page.getByTestId('pr-select').click();
+    await page.getByTestId('select-mode-shells').click();
+    await click(page, 3, 2.5, 3);
+    await expect(page.getByTestId('plan-slab-edge-held')).toHaveCount(3);
+    await expect(page.getByTestId('plan-slab-edge-free')).toHaveCount(1);
+
+    await ribbonCmd(page, 'building');
+    await page.getByTestId('building-tab-storeys').click();
+    await page.getByTestId('storey-foundation').fill('1.5');
+    await page.getByTestId('storey-foundation').press('Enter');
+    await expect.poll(async () => (await page.evaluate(() => JSON.parse(window.__stabileo.serializeProject()) as { snapshot: { grid: { levels: Array<{ z: number; foundation?: boolean }> } } })).snapshot.grid.levels.find((l) => l.foundation)?.z).toBe(-1.5);
+  });
+
+  test('the view\'s button takes the figure of what is drawn and stops it; a click on a stair in plan takes the stair, not the slab over it', async ({ pro: page }) => {
+    await levelsOnly(page);
+    await page.getByTestId('building-columns-draw').click();
+    await expect(page.getByTestId('pointer-mode')).toHaveAttribute('data-mode', 'draw-column');
+    await expect(page.getByTestId('building-columns-draw'), 'the panel\'s button pressed while it draws').toHaveAttribute('aria-pressed', 'true');
+    for (const [x, y] of [[0, 0], [6, 0], [6, 5], [0, 5]] as const) {
+      await click(page, x - 0.15, y - 0.15, 0);
+      await click(page, x + 0.15, y + 0.15, 0);
+    }
+    await page.getByTestId('plan-draw-kind-beam').click();
+    await expect(page.getByTestId('pointer-mode')).toHaveAttribute('data-mode', 'draw-beam');
+    await expect(page.getByTestId('plan-draw-right-drag'), 'the bar says a right drag moves the view').toBeVisible();
+    const before = await at(page, 0, 0, 0);
+    await page.mouse.move(before.x + 40, before.y - 200);
+    await page.mouse.down({ button: 'right' });
+    await page.mouse.move(before.x + 120, before.y - 200, { steps: 6 });
+    await page.mouse.up({ button: 'right' });
+    await expect(page.getByTestId('plan-draw-bar'), 'a right drag moves the view and keeps drawing').toBeVisible();
+    await expect.poll(async () => (await at(page, 0, 0, 0)).x - before.x).toBeGreaterThan(40);
+    for (const [a, b] of [[[0, -0.1], [6, 0.1]], [[5.9, 0], [6.1, 5]], [[-0.1, 0], [0.1, 5]], [[0, 4.9], [6, 5.1]]] as const) {
+      await click(page, a[0], a[1], 3);
+      await click(page, b[0], b[1], 3);
+    }
+    await page.getByTestId('plan-draw-kind-slab').click();
+    await click(page, 3, 2.5, 3);
+    await expect.poll(async () => (await model(page)).groups?.filter(([, g]) => g.data?.kind === 'slab').length).toBe(1);
+    await page.getByTestId('plan-draw-kind-stair').click();
+    await click(page, 1, 1.2, 0);
+    await click(page, 5, 1.2, 0);
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await model(page)).groups?.filter(([, g]) => g.data?.kind === 'stair').length).toBe(1);
+    await page.getByTestId('pointer-mode').click();
+    await expect(page.getByTestId('plan-draw-bar'), 'a click on the view\'s button stops drawing').toHaveCount(0);
+
+    const ids = async () => { const g = (await model(page)).groups!; return { stair: g.find(([, x]) => x.data?.kind === 'stair')![0], slab: g.find(([, x]) => x.data?.kind === 'slab')![0] }; };
+    const { stair, slab } = await ids();
+    await page.getByTestId('pr-select').click();
+    await page.getByTestId('select-mode-shells').click();
+    await click(page, 3, 1.2, 0);
+    await expect.poll(async () => (await page.evaluate(() => window.__stabileo.plateSelection())).plates, 'the stair under the ceiling\'s slab').toEqual([stair]);
+    await click(page, 3, 3.8, 3);
+    await expect.poll(async () => (await page.evaluate(() => window.__stabileo.plateSelection())).plates, 'the slab where there is no stair').toEqual([slab]);
+  });
+
+  test('the drawing follows the step opened, and Esc stops it with the panel\'s button still focused; a left drag moves the view without drawing', async ({ pro: page }) => {
+    await levelsOnly(page);
+    await page.getByTestId('building-columns-draw').click();
+    await click(page, -0.15, -0.15, 0);
+    await page.getByTestId('building-tab-beams').click();
+    await expect(page.getByTestId('plan-draw-kind-beam'), 'the beams step draws beams').toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByTestId('building-beams-draw')).toHaveAttribute('aria-pressed', 'true');
+    await page.getByTestId('building-tab-slabs').click();
+    await expect(page.getByTestId('plan-draw-kind-slab')).toHaveAttribute('aria-checked', 'true');
+    await page.getByTestId('building-tab-storeys').click();
+    await expect(page.getByTestId('plan-draw-bar'), 'the storeys draw nothing on the plan').toHaveCount(0);
+
+    await page.getByTestId('building-tab-columns').click();
+    await page.getByTestId('building-columns-draw').click();
+    await expect(page.getByTestId('building-columns-draw')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('plan-draw-bar'), 'Esc stops drawing').toHaveCount(0);
+    await expect(page.getByTestId('pointer-mode')).not.toHaveAttribute('data-mode', /^draw-/);
+
+    await page.getByTestId('building-tab-stairs').click();
+    await page.getByTestId('building-stairs-draw').click();
+    await click(page, 1, 1.2, 0);
+    await click(page, 5, 1.2, 0);
+    await page.getByTestId('building-stairs-draw').focus();
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await model(page)).groups?.filter(([, g]) => g.data?.kind === 'stair').length, 'Enter closes the stair, not the focused button').toBe(1);
+    await expect(page.getByTestId('building-stairs-draw')).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('Escape');
+
+    await page.getByTestId('building-tab-columns').click();
+    await page.getByTestId('building-columns-draw').click();
+    const before = await at(page, 0, 0, 0);
+    await page.mouse.move(before.x + 40, before.y - 200);
+    await page.mouse.down();
+    await page.mouse.move(before.x + 140, before.y - 200, { steps: 8 });
+    await page.mouse.up();
+    await expect.poll(async () => (await at(page, 0, 0, 0)).x - before.x).toBeGreaterThan(40);
+    await page.keyboard.press('Escape');
+    expect((await model(page)).groups?.filter(([, g]) => g.data?.kind === 'column') ?? [], 'a drag places nothing').toHaveLength(0);
+  });
+
+  test('a slab in a panel open on one side rests on its wall and beams and shows its free side; a hole by rectangle; a door in a wall flush with the columns, from the plan and from its fold', async ({ pro: page }) => {
+    await levelsOnly(page);
+    await page.getByTestId('building-columns-draw').click();
+    for (const [x, y] of [[0, 0], [6, 0], [6, 5], [0, 5]] as const) {
+      await click(page, x - 0.15, y - 0.15, 0);
+      await click(page, x + 0.15, y + 0.15, 0);
+    }
+    // A wall flush with the left columns' outer faces, drawn as a long rectangle with the column tool.
+    await click(page, -0.15, 0, 0);
+    await click(page, 0, 5, 0);
+    await expect.poll(async () => (await model(page)).groups?.filter(([, g]) => g.data?.kind === 'wall').length).toBe(1);
+    await page.getByTestId('plan-draw-kind-beam').click();
+    await expect(page.getByTestId('plan-draw-beam-typology').locator('option[value="edge"]'), 'no «edge» typology: any beam drawn at the edge is one').toHaveCount(0);
+    for (const [a, b] of [[[0, -0.1], [6, 0.1]], [[0, 4.9], [6, 5.1]]] as const) {
+      await click(page, a[0], a[1], 3);
+      await click(page, b[0], b[1], 3);
+    }
+    await page.getByTestId('building-tab-slabs').click();
+    await expect(page.getByTestId('plan-draw-kind-slab')).toHaveAttribute('aria-checked', 'true');
+    await click(page, 3, 2.5, 3);
+    await expect.poll(async () => (await model(page)).groups?.filter(([, g]) => g.data?.kind === 'slab').length, 'the panel open on its right closes between the columns').toBe(1);
+    await expect(page.getByTestId('plan-slab-edge-free'), 'its one free side dashed on the plan').toHaveCount(1);
+    await page.getByTestId('plan-draw-mode-holeRect').click();
+    await click(page, 2, 2, 3);
+    await click(page, 3, 3, 3);
+    await expect.poll(async () => ((await model(page)).groups?.find(([, g]) => g.data?.kind === 'slab')?.[1].data?.surface as { loops?: number[] } | undefined)?.loops?.length, 'a hole by two corners').toBe(2);
+    await page.keyboard.press('Escape');
+    await page.getByTestId('slab-open-L1').click();
+    await expect(page.getByTestId('slab-rest-L1')).toHaveAttribute('data-rest', 'freeEdges');
+    await expect(page.getByTestId('slab-noholes-L1')).toBeVisible();
+
+    await page.getByTestId('building-tab-columns').click();
+    await page.getByTestId('building-columns-draw').click();
+    await page.getByTestId('plan-draw-mode-opening').click();
+    await click(page, -0.075, 2, 0);
+    await click(page, -0.075, 2.9, 0);
+    const openings = async () => ((await model(page)).groups?.find(([, g]) => g.data?.kind === 'wall')?.[1].data?.openings as unknown[] | undefined)?.length ?? 0;
+    await expect.poll(openings, 'a door by two points along the wall').toBe(1);
+    await page.keyboard.press('Escape');
+    await page.getByTestId('wall-open-M1').click();
+    await page.getByTestId('wall-add-window-M1').click();
+    await expect.poll(openings, 'and a window from its fold').toBe(2);
+    await expect(page.getByTestId('wall-opening-width-M1-0')).toBeVisible();
+  });
+
+  test('a polygon slab over two walls in an L shows which sides rest while it is drawn, and the + on a free side rests it on the wall', async ({ pro: page }) => {
+    await levelsOnly(page);
+    await page.getByTestId('building-columns-draw').click();
+    await page.getByTestId('plan-draw-mode-polyline').click();
+    await click(page, 0, 5, 0);
+    await click(page, 0, 0, 0);
+    await click(page, 6, 0, 0);
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await model(page)).groups?.filter(([, g]) => g.data?.kind === 'wall').length).toBe(2);
+    await page.getByTestId('building-tab-slabs').click();
+    await page.getByTestId('plan-draw-mode-polygon').click();
+    // Drawn 0.6 m off the left wall: the bottom side rests on the wall, the others are free.
+    await click(page, 0.6, 0, 3);
+    await click(page, 6, 0, 3);
+    await click(page, 6, 5, 3);
+    const hover = await at(page, 0.6, 5, 3);
+    await page.mouse.move(hover.x, hover.y);
+    await expect(page.getByTestId('plan-draw-held-edge').first(), 'the side on the wall, solid, while drawing').toBeAttached();
+    await expect(page.getByTestId('plan-draw-free-edge').first()).toBeAttached();
+    await click(page, 0.6, 5, 3);
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await model(page)).groups?.filter(([, g]) => g.data?.kind === 'slab').length).toBe(1);
+    await page.keyboard.press('Escape');
+    await page.getByTestId('slab-open-L1').click();
+    await page.getByTestId('slab-select-L1').click();
+    const grips = page.locator('[data-testid^="plan-grip-rest-"]');
+    await expect(grips.first()).toBeVisible();
+    const boxes = await grips.evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { id: e.getAttribute('data-testid')!, x: r.x }; }));
+    const left = boxes.reduce((a, b) => (b.x < a.x ? b : a));
+    await page.getByTestId(left.id).click();
+    const minX = async () => {
+      const g = (await model(page)).groups?.find(([, x]) => x.data?.kind === 'slab');
+      const ids = (g?.[1] as { members?: { nodes?: number[] } } | undefined)?.members?.nodes ?? [];
+      const xs = (await model(page)).nodes.filter(([id]) => ids.includes(id)).map(([, n]) => n.x);
+      return xs.length ? Math.min(...xs) : NaN;
+    };
+    await expect.poll(minX, 'its left side moved onto the wall').toBeCloseTo(0, 3);
+    await expect(page.getByTestId('slab-rest-L1')).toHaveAttribute('data-rest', 'freeEdges');
   });
 });

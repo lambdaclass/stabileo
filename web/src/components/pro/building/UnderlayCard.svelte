@@ -22,6 +22,7 @@
 </script>
 
 <div class="ul-card" data-testid="underlay-card">
+  <h5 class="ul-h">{t('underlay.dxfTitle')}</h5>
   <Hint text={t('underlay.hint')} />
   <UnderlayImport {levels} {level} onlaid={(n) => (note = n)} />
   {#if note}<p class="pk-hint" role="status" data-testid="underlay-note">{note}</p>{/if}
@@ -38,6 +39,7 @@
 </div>
 
 <style>
+  .ul-h { margin: 0 0 4px; font-size: 0.66rem; font-weight: 600; color: var(--st-text-2); text-transform: uppercase; letter-spacing: 0.04em; }
   .ul-all { display: flex; align-items: center; gap: 4px; font-size: 0.66rem; color: var(--st-text-2); margin-top: 4px; }
   .ul-table { width: 100%; border-collapse: collapse; font-size: 0.66rem; margin-top: 6px; }
   .ul-table :global(th) { text-align: left; font-weight: 500; color: var(--st-text-3); padding: 1px 3px; }

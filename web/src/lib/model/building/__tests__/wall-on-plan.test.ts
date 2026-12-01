@@ -50,3 +50,55 @@ describe('a wall drawn on the plan', () => {
     expect(placeWallOnPlan({ a: { x: 0, y: 0 }, b: { x: 4, y: 0 }, thickness: 0.2, levels, levelFrom: 'N1', levelTo: 'N1', materialId: 1, meshSize: 1 }).refused).toBe('levels');
   });
 });
+
+describe('a wall drawn flush with the columns\' outer faces', () => {
+  beforeEach(() => { modelStore.clear(); historyStore.clear(); });
+
+  const wallNodes = () => {
+    const g = physicalGroups().find((x) => x.physical.kind === 'wall')!;
+    const m = modelStore.model.groups.get(g.id)!.members, ids = new Set<number>();
+    for (const q of [...(m.quads ?? []).map((i) => modelStore.quads.get(i)!), ...(m.plates ?? []).map((i) => modelStore.plates.get(i)!)]) for (const n of q.nodes) ids.add(n);
+    return [...ids].map((n) => modelStore.nodes.get(n)!);
+  };
+
+  it('stays on its line at both ends, from column axis to column axis, tied to each column', () => {
+    column(0, 0); column(0, 6);
+    // A 0.15 m wall whose outer face is the columns' outer face, x = -0.15: its axis at x = -0.075.
+    const r = wall({ x: -0.15, y: -0.15 }, { x: 0, y: 6.15 });
+    expect(r.created).toBe(1);
+    const ns = wallNodes();
+    expect(ns.every((n) => Math.abs(n.x + 0.075) < 1e-6), 'every node on the drawn line, neither end pulled to the axis').toBe(true);
+    const ys = ns.map((n) => n.y);
+    expect([Math.min(...ys), Math.max(...ys)], 'from the foot of one column axis to the other').toEqual([0, 6]);
+    const ties = modelStore.constraints.filter((c) => c.type === 'rigidLink');
+    expect(ties.length, 'the two ends at the top tied to their columns; the held base needs none').toBe(2);
+    for (const c of ties) {
+      const m = modelStore.nodes.get((c as { masterNode: number }).masterNode)!, sl = modelStore.nodes.get((c as { slaveNode: number }).slaveNode)!;
+      expect(Math.hypot(m.x - sl.x, m.y - sl.y)).toBeCloseTo(0.075, 6);
+      expect(m.z).toBe(sl.z);
+    }
+  });
+
+  it('on its axis, ends on the columns\' nodes as before, with no tie', () => {
+    column(0, 0); column(0, 6);
+    wall({ x: -0.075, y: -0.15 }, { x: 0.075, y: 6.15 });
+    expect(wallNodes().every((n) => Math.abs(n.x) < 1e-6)).toBe(true);
+    expect(modelStore.constraints).toHaveLength(0);
+  });
+
+  it('takes a door that reaches the floor and a window above it', () => {
+    column(0, 0); column(6, 0);
+    const l = beamFromRect({ x: 0.15, y: -0.1 }, { x: 5.85, y: 0.1 })!;
+    const r = placeWallOnPlan({ a: l.a, b: l.b, thickness: 0.2, levels, levelFrom: 'N0', levelTo: 'N1', materialId: 1, meshSize: 0.5, openings: [{ offset: 1, width: 1, sill: 0, height: 2.1 }, { offset: 3.5, width: 1.5, sill: 1, height: 1.2 }] });
+    expect(r.created).toBe(1);
+    const g = physicalGroups().find((x) => x.physical.kind === 'wall')!;
+    expect(g.physical.openings).toHaveLength(2);
+    const centroids = [...(modelStore.model.groups.get(g.id)!.members.quads ?? [])].map((q) => {
+      const ns = modelStore.quads.get(q)!.nodes.map((n) => modelStore.nodes.get(n)!);
+      return { x: ns.reduce((s, n) => s + n.x, 0) / ns.length, z: ns.reduce((s, n) => s + (n.z ?? 0), 0) / ns.length };
+    });
+    expect(centroids.some((c) => c.x > 1 && c.x < 2 && c.z < 2.1), 'no shell in the door').toBe(false);
+    expect(centroids.some((c) => c.x > 3.5 && c.x < 5 && c.z > 1 && c.z < 2.2), 'no shell in the window').toBe(false);
+    expect(placeWallOnPlan({ a: l.a, b: l.b, thickness: 0.2, levels, levelFrom: 'N0', levelTo: 'N1', materialId: 1, meshSize: 0.5, openings: [{ offset: 5.5, width: 1, sill: 0, height: 2.1 }] }).refused, 'one past its end').toBe('opening');
+  });
+});

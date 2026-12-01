@@ -277,6 +277,8 @@ export interface StabileoTestHooks {
   loadFaceScreenPos(id: number): { x: number; y: number } | null;
   /** The case new loads go to, and the load tables show. */
   activeLoadCaseId(): number;
+  /** Whether the 3-D view draws the loads. */
+  loadsShown(): boolean;
   /** The nodes the model rings while drawing: a member's first node, a plate's corners. */
   drawPicked(): number[];
   nodeCount(): number;
@@ -771,6 +773,7 @@ export function installE2EHooks(): void {
       return projectWorld((f[k]! + f[k + 3]!) / 2, (f[k + 1]! + f[k + 4]!) / 2, (f[k + 2]! + f[k + 5]!) / 2);
     },
     activeLoadCaseId: () => uiStore.activeLoadCaseId,
+    loadsShown: () => uiStore.showLoads3D,
     loadFaceScreenPos: (id: number) => {
       const f = (window as unknown as { __loadAreas?: Map<number, number[][]> }).__loadAreas?.get(id)?.[0];
       if (!f || f.length < 9) return null;
