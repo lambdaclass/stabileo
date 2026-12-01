@@ -54,8 +54,10 @@ if (BUILD_FEATURES.proRcSheets) {
     await solveModel(page);
     await page.getByTestId('pr-stage-analyse').click();
     await page.getByTestId('pr-cmd-rcSheets').click();
-    await expect(page.getByTestId('rc-design')).toBeEnabled({ timeout: 30_000 });
-    await page.getByTestId('rc-design').click();
+    await expect(page.getByTestId('rc-stale')).toBeVisible();
+    await expect(page.getByTestId('rc-design')).toHaveCount(0);
+    await page.getByTestId('rc-redesign').click();
+    await expect(page.getByTestId('rc-stale')).toHaveCount(0, { timeout: 30_000 });
     await expect(page.getByTestId('rc-open-beam')).toBeEnabled({ timeout: 30_000 });
     await page.getByTestId('rc-open-beam').click();
     const resized = ws.getByTestId('rc-row').and(page.locator(`[data-key=${JSON.stringify(key)}]`));
