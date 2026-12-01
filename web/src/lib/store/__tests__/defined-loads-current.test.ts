@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { modelStore, uiStore, historyStore } from '..';
 import { addFloorLoadDef, syncDefinedLoads, expandDefinitions } from '../defined-loads';
 import { definitionsCurrent, type FloorLoadDef } from '../../model/loads/floor-definitions';
-import type { Load } from '../../model/types';
+import type { Load } from '../model.svelte';
 
 function bay() {
   modelStore.clear();
