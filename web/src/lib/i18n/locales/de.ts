@@ -15418,7 +15418,7 @@ const de: Translations = {
   "planDraw.beamTypologyHint": "Was der nächste Balken ist, und damit wo er zur Decke liegt.",
   "planDraw.beamWidthHint": "Über seine Achse gezeichnet, die Breite des Balkens in cm.",
   "planDraw.diagonalHint": "Vom Boden zur Decke, gelenkig",
-  "planDraw.direction": "Richtung der Rippen",
+  "planDraw.direction": "Richtung der Träger oder Platten",
   "planDraw.flatHint": "Der Flachbalken ist so hoch wie die Decke.",
   "planDraw.placed.hole": "Öffnung geschnitten",
   "planDraw.placed.stair": "{n} Steigungen, {quads} Platten",
@@ -15736,6 +15736,14 @@ const de: Translations = {
   "buildEdit.gripRest": "Diese Seite auf den nächstliegenden Träger oder die nächste Wand legen",
   "buildEdit.refused.restSide": "Kein Träger und keine Wand verläuft innerhalb von 1,5 m entlang dieser Seite.",
   "buildEdit.done.restSide": "{name}: die Seite liegt jetzt auf",
+  "planDraw.directionHint": "Die Richtung der Träger, Platten oder Profilblechrippen als Winkel zur X-Achse; X und Y legen sie auf eine Achse. Die Rippen einer Kassettendecke laufen in dieser Richtung und rechtwinklig dazu.",
+  "planDraw.directionWaffle": "Richtung der Rippen",
+  "planDraw.plankWidth": "Plattenbreite",
+  "planDraw.plankWidthHint": "Die Breite einer Hohlplatte laut Datenblatt des Herstellers: meist 120 cm, auch 60 oder 240 cm.",
+  "spec.slabSystem": "Deckensystem",
+  "spec.slabSystemHint": "Der Deckentyp, wie ihn die Gebäudezeichnung vergibt, auch für eine mit dem Plattenwerkzeug gezeichnete Platte: massiv, Balkendecke, Kassettendecke, Hohlplatten, Verbunddecke, vorgespannt oder auf Grund, mit ihren Rippen oder Platten, deren Richtung und ihrem Material. Die Berechnung nimmt ihre äquivalente Steifigkeit und ihr wirkliches Gewicht, und Grundriss und 3D zeichnen sie, wie sie gebaut wird.",
+  "spec.slabSystemNone": "Wählen Sie eine Decke oder eine waagerechte, mit dem Plattenwerkzeug gezeichnete Platte, um ihr ein System zu geben. Lose Schalenelemente erhalten keines: bilden Sie zuerst eine Platte daraus.",
+  "spec.item.slabSystem": "Der Typ einer Decke, ihre Rippen oder Platten und deren Richtung, auch bei einer von Hand gezeichneten Platte.",
 };
 
 export default de;

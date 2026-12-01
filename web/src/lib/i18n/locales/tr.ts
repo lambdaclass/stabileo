@@ -15418,7 +15418,7 @@ const tr: Translations = {
   "planDraw.beamTypologyHint": "Sonraki kirişin ne olduğu, dolayısıyla döşemeye göre nerede durduğu.",
   "planDraw.beamWidthHint": "Aksından çizildiğinde kirişin genişliği, cm.",
   "planDraw.diagonalHint": "Tabandan tavana, mafsallı",
-  "planDraw.direction": "Nervürlerin yönü",
+  "planDraw.direction": "Kirişçiklerin veya plakların yönü",
   "planDraw.flatHint": "Yassı kiriş döşeme kalınlığındadır.",
   "planDraw.placed.hole": "Boşluk açıldı",
   "planDraw.placed.stair": "{n} rıht, {quads} plak",
@@ -15736,6 +15736,14 @@ const tr: Translations = {
   "buildEdit.gripRest": "Bu kenarı en yakın kirişe veya perdeye oturt",
   "buildEdit.refused.restSide": "Bu kenar boyunca 1,5 m içinde kiriş veya perde yok.",
   "buildEdit.done.restSide": "{name}: kenar artık mesnedine oturuyor",
+  "planDraw.directionHint": "Kirişçiklerin, boşluklu döşeme plaklarının veya trapez sac nervürlerinin yönü, X ekseninden açı olarak; X ve Y onu bir eksene koyar. Kaset döşemenin nervürleri bu yönde ve ona dik uzanır.",
+  "planDraw.directionWaffle": "Nervürlerin yönü",
+  "planDraw.plankWidth": "Plak genişliği",
+  "planDraw.plankWidthHint": "Her boşluklu plağın genişliği, üreticinin föyüne göre: genellikle 120 cm, ayrıca 60 veya 240 cm.",
+  "spec.slabSystem": "Döşeme sistemi",
+  "spec.slabSystemHint": "Döşeme tipi, bina çiziminin verdiği şekliyle, plak aracıyla çizilmiş bir plak için de: dolu, kirişçikli, kaset, boşluklu, kompozit, ard germeli veya zemine oturan; nervürleri veya plakları, uzandıkları yön ve malzemesiyle. Analiz eşdeğer rijitliğini ve gerçek ağırlığını alır; plan ve 3B onu yapıldığı gibi çizer.",
+  "spec.slabSystemNone": "Sistem vermek için bir döşeme veya plak aracıyla çizilmiş yatay bir plak seçin. Serbest kabuk elemanları sistem almaz: önce onlardan bir plak oluşturun.",
+  "spec.item.slabSystem": "Bir döşemenin tipi, nervürleri veya plakları ve uzandıkları yön, elle çizilmiş bir plakta da.",
 };
 
 export default tr;

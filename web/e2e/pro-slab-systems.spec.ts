@@ -1,0 +1,78 @@
+import { test, expect, loadModel, ribbonCmd } from './fixtures';
+
+type Page = import('@playwright/test').Page;
+
+test.use({ viewport: { width: 1440, height: 900 } });
+
+/*
+ * A slab's system wherever the slab came from: a plate drawn by hand with the plate tool takes any
+ * type the building's drawing gives, from Specifications › Surfaces, with its ribs and the angle
+ * they run at; a slab drawn in the building takes its angle from the drawing bar and from its list.
+ */
+
+type Group = { name: string; kind: string; data?: Record<string, unknown> };
+const groups = async (page: Page): Promise<Group[]> => {
+  const p = JSON.parse(await page.evaluate(() => window.__stabileo.serializeProject())) as { snapshot: { groups?: Array<[number, Group]> } };
+  return (p.snapshot.groups ?? []).map(([, g]) => g);
+};
+const slab = async (page: Page, name: string) => (await groups(page)).find((g) => g.name === name)?.data as
+  | { typology?: string; spanAngle?: number; ribs?: { spacing?: number }; precast?: { width?: number }; hollowCore?: { width?: number } } | undefined;
+
+test.describe('@smoke slab systems', () => {
+  test('a plate drawn with the plate tool becomes a waffle at 30° from Specifications, and then hollow-core planks 60 cm wide', async ({ pro: page }) => {
+    await loadModel(page, '3d-portal-frame');
+    await page.getByTestId('pr-stage-model').click();
+    await page.getByTestId('pr-cmd-shells').click();
+    await page.getByTestId('draw-plate').click();
+    const at = (id: number) => page.evaluate((n) => window.__stabileo.nodeScreenPos(n), id);
+    for (const n of [5, 6, 8, 7, 5]) { await page.waitForTimeout(80); const p = (await at(n))!; await page.mouse.click(p.x, p.y); }
+    await expect.poll(() => page.evaluate(() => window.__stabileo.plates().length)).toBe(1);
+    await page.getByTestId('draw-stop').click();
+    const name = (await groups(page)).find((g) => (g.data as { surface?: unknown } | undefined)?.surface)!.name;
+
+    await page.getByTestId('pr-cmd-specifications').click();
+    await page.getByTestId('spec-section-surfaces').click();
+    const card = page.getByTestId('spec-slab-system');
+    await expect(card).toBeVisible();
+    await card.getByTestId(`slab-typology-${name}`).selectOption('waffle');
+    await expect.poll(async () => (await slab(page, name))?.typology).toBe('waffle');
+    await card.getByTestId(`slab-ribs-spacing-${name}`).fill('70');
+    await card.getByTestId(`slab-ribs-spacing-${name}`).press('Tab');
+    await card.getByTestId(`slab-angle-${name}`).fill('30');
+    await card.getByTestId(`slab-angle-${name}`).press('Tab');
+    await expect.poll(async () => (await slab(page, name))?.spanAngle).toBeCloseTo(30, 6);
+    expect((await slab(page, name))?.ribs?.spacing).toBeCloseTo(0.7, 6);
+
+    await card.getByTestId(`slab-typology-${name}`).selectOption('hollowCore');
+    await expect(card.getByTestId(`slab-plank-width-${name}`)).toBeVisible();
+    await card.getByTestId(`slab-plank-width-${name}`).fill('60');
+    await card.getByTestId(`slab-plank-width-${name}`).press('Tab');
+    await expect.poll(async () => (await slab(page, name))?.hollowCore?.width).toBeCloseTo(0.6, 6);
+    expect((await slab(page, name))?.spanAngle, 'the angle kept through the change of type').toBeCloseTo(30, 6);
+    await card.getByTestId(`slab-dir-${name}-y`).click();
+    await expect.poll(async () => (await slab(page, name))?.spanAngle).toBeCloseTo(90, 6);
+  });
+
+  test('a joist slab drawn at 45° from the bar, turned from its list', async ({ pro: page }) => {
+    await page.getByTestId('pr-stage-model').click();
+    await ribbonCmd(page, 'building');
+    await page.getByTestId('grid-heights').fill('3');
+    await page.getByTestId('grid-generate-levels').click();
+    await page.getByTestId('grid-open-building').click();
+    await page.getByTestId('building-tab-slabs').click();
+    await page.getByTestId('building-slabs-draw').click().catch(() => {});
+    await page.getByTestId('plan-draw-slab-typology').selectOption('joist');
+    await page.getByTestId('plan-draw-slab-angle').fill('45');
+    await page.getByTestId('plan-draw-slab-angle').press('Tab');
+    await page.getByTestId('plan-draw-mode-rect').click();
+    const pt = async (x: number, y: number) => (await page.evaluate(([a, b]) => window.__stabileo.worldScreenPos(a!, b!, 3), [x, y]))!;
+    for (const [x, y] of [[0, 0], [5, 4]] as const) { const s = await pt(x, y); await page.mouse.click(s.x, s.y); }
+    await expect.poll(async () => (await slab(page, 'L1'))?.spanAngle).toBeCloseTo(45, 6);
+    await page.keyboard.press('Escape');
+    await page.getByTestId('slab-open-L1').click();
+    await page.getByTestId('slab-angle-L1').fill('120');
+    await page.getByTestId('slab-angle-L1').press('Tab');
+    await expect.poll(async () => (await slab(page, 'L1'))?.spanAngle).toBeCloseTo(120, 6);
+    await expect(page.getByTestId('slab-angle-L1')).toHaveValue('120');
+  });
+});

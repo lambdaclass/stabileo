@@ -13,6 +13,7 @@
   import { TYPOLOGIES } from '../../lib/model/physical/types';
   import { profileByName } from '../../lib/data/steel-profiles';
   import { DECKS } from '../../lib/model/building/slab-catalogue';
+  import { spanDegrees, SPANNED_SLABS as SPANNED } from '../../lib/model/building/slab-span';
   import { SUBGRADE_PRESETS } from '../../lib/model/building/subgrade';
   import { buildingUi } from '../../lib/store/building-ui.svelte';
   import { historyStore } from '../../lib/store/history.svelte';
@@ -276,10 +277,14 @@
             <label class="pd-size" title={t('planDraw.deckHint')}><span class="pd-cap">{t('planDraw.deck')}</span><select bind:value={sl.deck} data-testid="plan-draw-deck">{#each DECKS as d (d.key)}<option value={d.key}>{d.key.replace('x', '×')}</option>{/each}</select></label>
           {/if}
         {/if}
-        {#if sl.typology === 'joist' || sl.typology === 'hollowCore' || sl.typology === 'composite'}
-          <div class="pd-seg" role="radiogroup" aria-label={t('planDraw.direction')} title={t('planDraw.direction')}>
-            {#each ['x', 'y'] as const as d (d)}<button class:on={sl.direction === d} role="radio" aria-checked={sl.direction === d} onclick={() => (sl.direction = d)} data-testid="plan-draw-slab-dir-{d}">{axisName(d === 'x' ? 0 : 1)}</button>{/each}
+        {#if sl.typology === 'hollowCore'}
+          <label class="pd-size" title={t('planDraw.plankWidthHint')}><span class="pd-cap">{t('planDraw.plankWidth')}</span><input value={cm(sl.plankWidth)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v && v >= 0.3) sl.plankWidth = v; }} data-testid="plan-draw-plank-width" /> cm</label>
+        {/if}
+        {#if SPANNED.has(sl.typology)}
+          <div class="pd-seg" role="radiogroup" aria-label={t('planDraw.direction')} title={t('planDraw.directionHint')}>
+            {#each [0, 90] as const as a (a)}<button class:on={sl.angle === a} role="radio" aria-checked={sl.angle === a} onclick={() => (sl.angle = a)} data-testid="plan-draw-slab-dir-{a === 0 ? 'x' : 'y'}">{axisName(a === 0 ? 0 : 1)}</button>{/each}
           </div>
+          <label class="pd-size" title={t('planDraw.directionHint')}><span class="pd-cap pd-sym">∠</span><input value={Math.round(sl.angle * 10) / 10} onchange={(e) => { const n = parseFloat(e.currentTarget.value.replace(',', '.')); if (Number.isFinite(n)) sl.angle = spanDegrees(n); e.currentTarget.value = String(Math.round(sl.angle * 10) / 10); }} data-testid="plan-draw-slab-angle" />°</label>
         {/if}
         <label class="pd-size" title={t('planDraw.riseHint')}><span class="pd-cap">{t('planDraw.rise')}</span><input value={cm(sl.rise) || ''} placeholder="0" onchange={(e) => { const n = parseFloat(e.currentTarget.value.replace(',', '.')); sl.rise = Number.isFinite(n) ? n / 100 : 0; }} data-testid="plan-draw-rise" /> cm</label>
       </div>

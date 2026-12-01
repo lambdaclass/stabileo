@@ -15133,7 +15133,7 @@ const zh: Translations = {
   "planDraw.beamTypologyHint": "下一根梁的类型，决定其相对楼板的位置。",
   "planDraw.beamWidthHint": "按轴线绘制时的梁宽，cm。",
   "planDraw.diagonalHint": "从楼面到顶板，铰接",
-  "planDraw.direction": "肋的方向",
+  "planDraw.direction": "密肋或板的方向",
   "planDraw.flatHint": "扁梁的高度等于板厚。",
   "planDraw.placed.hole": "已开洞",
   "planDraw.placed.stair": "{n} 级踏步，{quads} 块板",
@@ -15451,6 +15451,14 @@ const zh: Translations = {
   "buildEdit.gripRest": "将此边支承到最近的梁或墙上",
   "buildEdit.refused.restSide": "该边 1.5 m 范围内没有沿其走向的梁或墙。",
   "buildEdit.done.restSide": "{name}：该边已支承",
+  "planDraw.directionHint": "密肋、空心板或压型钢板肋的方向，以与 X 轴的夹角表示；X 和 Y 将其设为沿轴线。井字楼板的肋沿此方向及其垂直方向布置。",
+  "planDraw.directionWaffle": "肋的方向",
+  "planDraw.plankWidth": "板宽",
+  "planDraw.plankWidthHint": "每块空心板的宽度，按厂家资料：通常为 120 cm，也有 60 或 240 cm。",
+  "spec.slabSystem": "楼板体系",
+  "spec.slabSystemHint": "按建筑绘图给出的楼板类型，也适用于用板工具绘制的板：实心板、密肋板、井字楼板、空心板、组合楼板、后张预应力板或地面板，连同其肋或板、其方向和材料。分析采用其等效刚度和实际自重，平面图和三维视图按施工方式绘制。",
+  "spec.slabSystemNone": "选择一块楼板，或用板工具绘制的水平板，为其指定体系。零散的壳单元不能指定：请先用它们组成一块板。",
+  "spec.item.slabSystem": "楼板的类型、其肋或板及其方向，手绘的板也适用。",
 };
 
 export default zh;

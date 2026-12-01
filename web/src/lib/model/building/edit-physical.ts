@@ -16,6 +16,7 @@ import { deleteCirculation, isCirculation } from './circulation-on-plan';
 import { slabOutlines, type SlabOutline } from './slab-outlines';
 import { insidePolygon, panelAround } from './slab-panels';
 import { seatSlabSystem, DEFAULT_RIBS, type Ribs } from './slab-systems';
+import { spanAngleOf, type SpanDir } from './slab-span';
 import type { Level } from '../grid';
 
 export type Picked = ModelGroup & { physical: PhysicalData };
@@ -323,7 +324,7 @@ export function fitBeam(id: number): number | null {
 /** What a slab is placed with, to place it again over another outline as it was. */
 interface SlabAsWas {
   level: Level; name: string; thickness: number; materialId: number; typology?: string; rise: number;
-  ribs?: Ribs & { direction?: 'x' | 'y' }; precast?: { depth: number; deck?: string }; spanDirection?: 'x' | 'y'; subgrade?: number;
+  ribs?: Ribs & { direction?: 'x' | 'y' }; precast?: { depth: number; deck?: string; width?: number }; angle: number; subgrade?: number;
   holes: P2[][];
 }
 
@@ -331,7 +332,7 @@ function slabAsWas(id: number): SlabAsWas | null {
   const o = slabOutlines().find((x) => x.id === id), g = modelStore.model.groups.get(id);
   const level = o ? modelStore.grid?.levels.find((l) => Math.abs(l.z - o.z) < 1e-6) : undefined;
   if (!o || !g || !level) return null;
-  const physical = (g.data ?? {}) as unknown as PhysicalData & { ribs?: Ribs & { direction?: 'x' | 'y' }; surface?: { materialId?: number }; precast?: { depth: number; deck?: string }; spanDirection?: 'x' | 'y'; subgrade?: number };
+  const physical = (g.data ?? {}) as unknown as PhysicalData & { ribs?: Ribs & { direction?: 'x' | 'y' }; surface?: { materialId?: number }; precast?: { depth: number; deck?: string; width?: number }; subgrade?: number };
   const firstShell = (g.members.quads ?? [])[0];
   const materialId = physical.surface?.materialId ?? (firstShell !== undefined ? modelStore.quads.get(firstShell)?.materialId : undefined) ?? 1;
   const holes: P2[][] = [];
@@ -344,8 +345,8 @@ function slabAsWas(id: number): SlabAsWas | null {
   return {
     level, name: o.name, thickness: o.thickness || 0.15, materialId, rise: o.rise, holes,
     ...(o.typology ? { typology: o.typology } : {}), ...(physical.ribs ? { ribs: physical.ribs } : {}),
-    ...(physical.precast ? { precast: { depth: physical.precast.depth, ...(physical.precast.deck ? { deck: physical.precast.deck } : {}) } } : {}),
-    ...(physical.spanDirection ? { spanDirection: physical.spanDirection } : {}), ...(physical.subgrade ? { subgrade: physical.subgrade } : {}),
+    ...(physical.precast ? { precast: { depth: physical.precast.depth, ...(physical.precast.deck ? { deck: physical.precast.deck } : {}), ...(physical.precast.width ? { width: physical.precast.width } : {}) } } : {}),
+    angle: spanAngleOf(g.data) ?? 0, ...(physical.subgrade ? { subgrade: physical.subgrade } : {}),
   };
 }
 
@@ -355,8 +356,8 @@ function placeAsWas(w: SlabAsWas, corners: P2[]): number | null {
   if (r.groupId === undefined) return null;
   modelStore.renameGroup(r.groupId, w.name);
   const now = modelStore.model.groups.get(r.groupId)!;
-  modelStore.setGroupData(r.groupId, { ...(now.data ?? {}), ...(w.precast ? { precast: w.precast } : {}), ...(w.spanDirection ? { spanDirection: w.spanDirection } : {}), ...(w.subgrade ? { subgrade: w.subgrade } : {}) });
-  seatSlabSystem(r.groupId, w.typology, w.ribs ?? DEFAULT_RIBS, w.ribs?.direction ?? w.spanDirection ?? 'x');
+  modelStore.setGroupData(r.groupId, { ...(now.data ?? {}), ...(w.precast ? { precast: w.precast } : {}), ...(w.subgrade ? { subgrade: w.subgrade } : {}) });
+  seatSlabSystem(r.groupId, w.typology, w.ribs ?? DEFAULT_RIBS, w.angle);
   const outline = slabOutlines().find((o) => o.id === r.groupId)?.pts ?? corners;
   const kept = w.holes.filter((h) => h.every((p) => insidePolygon(p, outline)));
   if (kept.length) {
@@ -476,7 +477,7 @@ export function deleteElements(list: readonly Picked[], keep?: number): number {
 }
 
 /** Give the elements the type being drawn: beams their typology and depth (or profile), slabs their thickness, type and rise. */
-export function assignType(list: readonly Picked[], beam: BeamChange | null, slab: { thickness: number; typology: string; ribs: Ribs; direction: 'x' | 'y'; materialId: number; rise?: number; deck?: string; subgrade?: number } | null): number {
+export function assignType(list: readonly Picked[], beam: BeamChange | null, slab: { thickness: number; typology: string; ribs: Ribs; direction: SpanDir; materialId: number; rise?: number; deck?: string; subgrade?: number; plankWidth?: number } | null): number {
   let n = 0;
   modelStore.batch(() => {
     for (const g of list) {
@@ -490,7 +491,7 @@ export function assignType(list: readonly Picked[], beam: BeamChange | null, sla
         if (plateEntry(g.id)) setPlateProperties(g.id, { thickness: slab.thickness, materialId: slab.materialId });
         else for (const q of fresh.members.quads ?? []) modelStore.updateQuad(q, { thickness: slab.thickness, materialId: slab.materialId });
         const now = modelStore.model.groups.get(g.id)!;
-        const precast = slab.typology === 'hollowCore' || slab.typology === 'composite' ? { precast: { depth: slab.thickness, ...(slab.deck ? { deck: slab.deck } : {}), ...((now.data as { precast?: { loadId?: number } } | undefined)?.precast?.loadId !== undefined ? { loadId: (now.data as { precast: { loadId: number } }).precast.loadId } : {}) } } : {};
+        const precast = slab.typology === 'hollowCore' || slab.typology === 'composite' ? { precast: { depth: slab.thickness, ...(slab.deck ? { deck: slab.deck } : {}), ...(slab.typology === 'hollowCore' && slab.plankWidth ? { width: slab.plankWidth } : {}), ...((now.data as { precast?: { loadId?: number } } | undefined)?.precast?.loadId !== undefined ? { loadId: (now.data as { precast: { loadId: number } }).precast.loadId } : {}) } } : {};
         modelStore.setGroupData(g.id, { ...(now.data ?? {}), typology: slab.typology, ...precast, ...(slab.typology === 'onGrade' && slab.subgrade ? { subgrade: slab.subgrade } : {}) });
         seatSlabSystem(g.id, slab.typology, slab.ribs, slab.direction);
         if (slab.rise !== undefined) setPlateRise(g.id, slab.rise);

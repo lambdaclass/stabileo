@@ -15418,7 +15418,7 @@ const fr: Translations = {
   "planDraw.beamTypologyHint": "Ce qu’est la prochaine poutre, et donc où elle se place par rapport à la dalle.",
   "planDraw.beamWidthHint": "Dessinée par son axe, la largeur de la poutre, en cm.",
   "planDraw.diagonalHint": "Du sol au plafond, articulée",
-  "planDraw.direction": "Direction des nervures",
+  "planDraw.direction": "Direction des poutrelles ou des dalles",
   "planDraw.flatHint": "La poutre plate a l’épaisseur de la dalle.",
   "planDraw.placed.hole": "Trémie découpée",
   "planDraw.placed.stair": "{n} contremarches, {quads} plaques",
@@ -15736,6 +15736,14 @@ const fr: Translations = {
   "buildEdit.gripRest": "Appuyer ce côté sur la poutre ou le voile le plus proche",
   "buildEdit.refused.restSide": "Aucune poutre ni aucun voile ne longe ce côté à moins de 1,5 m.",
   "buildEdit.done.restSide": "{name} : le côté repose maintenant sur son appui",
+  "planDraw.directionHint": "La direction des poutrelles, des dalles alvéolées ou des nervures du bac acier, en angle depuis l'axe X ; X et Y la placent sur un axe. Les nervures d'une dalle à caissons suivent cette direction et sa perpendiculaire.",
+  "planDraw.directionWaffle": "Direction des nervures",
+  "planDraw.plankWidth": "Largeur de dalle",
+  "planDraw.plankWidthHint": "La largeur de chaque dalle alvéolée, selon la fiche du fabricant : en général 120 cm, aussi 60 ou 240 cm.",
+  "spec.slabSystem": "Système de plancher",
+  "spec.slabSystemHint": "Le type de plancher tel que le dessin du bâtiment le donne, aussi pour une plaque dessinée avec l'outil de plaques : pleine, à poutrelles, à caissons, alvéolée, collaborante, précontrainte ou sur terre-plein, avec ses nervures ou ses dalles, leur direction et son matériau. Le calcul prend sa rigidité équivalente et son poids réel, et le plan et la 3D le dessinent tel qu'il est construit.",
+  "spec.slabSystemNone": "Sélectionnez une dalle, ou une plaque horizontale dessinée avec l'outil de plaques, pour lui donner un système. Les éléments de coque isolés n'en prennent pas : formez d'abord une plaque avec eux.",
+  "spec.item.slabSystem": "Le type d'un plancher, ses nervures ou ses dalles et leur direction, aussi sur une plaque dessinée à la main.",
 };
 
 export default fr;

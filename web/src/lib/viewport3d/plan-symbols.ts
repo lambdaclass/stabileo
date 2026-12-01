@@ -1,6 +1,6 @@
 /**
  * Everything the plan view of a storey draws over the model, as a plan of formwork: the slabs of
- * its ceiling (crossed, ribbed, raised), the beams' released ends and the loads drawn there, the
+ * its ceiling (each drawn as its type is built, `slab-symbols.ts`), the beams' released ends and the loads drawn there, the
  * boundaries dashed, the concrete columns and walls cut through hatched (a composite one with its steel profile inside), each column and beam named with its size (a
  * steel one with its profile), and the stairs that start on its floor or arrive at it, as a plan draws them (`stair-plan.ts`).
  */
@@ -16,6 +16,7 @@ import { planLoadSymbols } from '../model/building/load-on-plan';
 import { supportsAtLevel, supportCorners } from '../model/building/plan-supports';
 import { familyOfMaterial } from '../model/building/typology-defaults';
 import { slabOutlines } from '../model/building/slab-outlines';
+import { spanAngleOf } from '../model/building/slab-span';
 import { profileOutline } from '../model/building/catalogue-section';
 import { boundariesAt } from '../model/building/boundary-on-plan';
 import { storedCirculations } from '../model/building/circulation-on-plan';
@@ -27,8 +28,15 @@ const cm = (m: number) => Math.round(m * 100);
 
 function slabsAt(z: number): SlabSymbol[] {
   return slabOutlines().filter((o) => Math.abs(o.z - z) < 1e-6).map((o) => {
-    const d = modelStore.model.groups.get(o.id)?.data as { ribs?: { spacing: number; direction: 'x' | 'y' } } | undefined;
-    return { outline: o.pts, z: z + o.rise, ...(o.typology ? { typology: o.typology } : {}), ...(d?.ribs ? { ribs: d.ribs } : {}), ...(o.rise ? { rise: o.rise } : {}) };
+    const data = modelStore.model.groups.get(o.id)?.data;
+    const d = data as { ribs?: { spacing: number; rib?: number }; hollowCore?: { width?: number }; deck?: { pitch?: number }; surface?: { zones?: Array<{ outline: Array<[number, number]> }> } } | undefined;
+    const angle = spanAngleOf(data);
+    return {
+      outline: o.pts, holes: o.holes, z: z + o.rise, ...(o.typology ? { typology: o.typology } : {}), ...(o.rise ? { rise: o.rise } : {}),
+      ...(d?.ribs ? { ribs: { spacing: d.ribs.spacing, ...(d.ribs.rib ? { rib: d.ribs.rib } : {}) } } : {}),
+      ...(angle !== null ? { angle } : {}), ...(d?.hollowCore?.width ? { plankWidth: d.hollowCore.width } : {}), ...(d?.deck?.pitch ? { deckPitch: d.deck.pitch } : {}),
+      ...(d?.surface?.zones?.length ? { solid: d.surface.zones.map((zn) => zn.outline.map(([x, y]) => ({ x, y }))) } : {}),
+    };
   });
 }
 
