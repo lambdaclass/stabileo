@@ -3,8 +3,8 @@ import { runEngineActionAsync } from '../store/engine-action';
 import { resetProjectProvenance } from '../store/project-provenance';
 import { uiStore, resultsStore, tabManager } from '../store';
 
-export async function loadProExample(ex: ProExample): Promise<void> {
-  if ((await runEngineActionAsync(async () => { await ex.load(); return true; })) !== true) return;
+export async function loadProExample(ex: ProExample): Promise<boolean> {
+  if ((await runEngineActionAsync(async () => { await ex.load(); return true; })) !== true) return false;
   resetProjectProvenance();
   uiStore.showLengths3D = false;
   uiStore.hideNodeIds();
@@ -14,4 +14,5 @@ export async function loadProExample(ex: ProExample): Promise<void> {
   resultsStore.clear3D();
   setTimeout(() => window.dispatchEvent(new Event('stabileo-zoom-to-fit')), 200);
   setTimeout(() => window.dispatchEvent(new Event('stabileo-zoom-to-fit')), 600);
+  return true;
 }

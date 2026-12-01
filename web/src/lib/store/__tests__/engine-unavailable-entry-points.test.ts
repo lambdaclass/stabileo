@@ -141,6 +141,32 @@ describe('each entry point, with the engine down', () => {
     expect(read('lib/pro/load-pro-example.ts')).toMatch(/runEngineActionAsync\(async \(\) => \{ await ex\.load\(\); return true; \}\)/);
   });
 
+  it('a PRO example chosen while the engine failed to load opens no tab and leaves the mode as it was', async () => {
+    const { tabManager } = await import('../tabs.svelte');
+    const { modeLock } = await import('../mode-lock.svelte');
+    const { openExampleIn } = await import('../open-example');
+    const { loadProExample } = await import('../../pro/load-pro-example');
+    tabManager.init();
+    modelStore.clear();
+    uiStore.analysisMode = '3d';
+    uiStore.proPanelVisible = false;
+    const tabs = tabManager.tabs.length, active = tabManager.activeTabId;
+    flags.init = 'down';
+    for (const locked of [true, false]) {
+      modeLock.locked = locked;
+      for (const n of [...uiStore.toasts]) uiStore.dismissToast(n.id);
+      const load = vi.fn(() => loadProExample(PRO_EXAMPLES[0]));
+      expect(await openExampleIn('pro', load)).toBe(false);
+      expect(load).not.toHaveBeenCalled();
+      expect(tabManager.tabs.length).toBe(tabs);
+      expect(tabManager.activeTabId).toBe(active);
+      expect(uiStore.analysisMode).toBe('3d');
+      expect(uiStore.proPanelVisible).toBe(false);
+      expect(uiStore.toasts.map((n) => n.type)).toEqual(['error']);
+    }
+    modeLock.locked = false;
+  });
+
   it('the code spectrum of a spectral case: the reason, as the string the solve reports', () => {
     regulationsStore.configureRole('seismic', { zone: 3, site: 'SB' }, true);
     expect(typeof codeSa()).toBe('function');
