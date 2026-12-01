@@ -3,8 +3,8 @@
  * group: the dead cases, the live cases, and the roof live, snow and rain cases, each at 1.0 from
  * the cases solved apart. A beam span's comes from its own moment diagram; a slab panel's from its
  * shells' vertical displacements, measured from its supporting edges when beams or walls hold all
- * four, from its root when it is a cantilever, else from its corners. A member on the ground (a
- * mat, a beam on springs) is not checked.
+ * four, from its root when it is a cantilever, else from its corners. A member bedded on its supports (a
+ * mat, a grade beam held at every node) is not checked.
  */
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
@@ -120,19 +120,36 @@ function commonShape(values: number[][]) {
 
 const ZERO: LoadState = { k: 0, m: 0 };
 
-/** Nodes of the slabs that rest on the ground: half or more of their nodes supported. */
-function groundSlabs(groups: readonly DemandGroup[], input: DemandInput): { keys: Set<string>; nodes: Set<number> } {
+/** A member rests on the ground only where every node it has is held and one of them lies inside its rim. */
+export function bedded(nodes: ReadonlySet<number>, rim: ReadonlySet<number>, held: (n: number) => boolean): boolean {
+  return nodes.size > 0 && [...nodes].every(held) && [...nodes].some((n) => !rim.has(n));
+}
+
+function shellRim(shells: readonly { nodes: readonly number[] }[]): Set<number> {
+  const count = new Map<string, number>();
+  for (const s of shells) s.nodes.forEach((a, i) => {
+    const b = s.nodes[(i + 1) % s.nodes.length]!;
+    const k = a < b ? `${a}:${b}` : `${b}:${a}`;
+    count.set(k, (count.get(k) ?? 0) + 1);
+  });
+  return new Set([...count].filter(([, c]) => c === 1).flatMap(([k]) => k.split(':').map(Number)));
+}
+
+/** The slabs and beam spans that rest on the ground, by demand key, and the nodes of those slabs. */
+export function groundMembers(groups: readonly DemandGroup[], beams: readonly Pick<BeamDemand, 'key' | 'memberKeys' | 'line'>[], input: DemandInput): { keys: Set<string>; nodes: Set<number> } {
   const keys = new Set<string>(), nodes = new Set<number>();
   for (const g of groups) {
-    const ns = new Set([...g.quads.flatMap((id) => input.shells.quads?.get(id)?.nodes ?? []), ...g.plates.flatMap((id) => input.shells.plates?.get(id)?.nodes ?? [])]);
-    if (!ns.size) continue;
-    const held = [...ns].filter((n) => input.supportNodes.has(n)).length;
-    if (held >= 0.5 * ns.size) { keys.add(`slab:${g.id}`); for (const n of ns) nodes.add(n); }
+    const shells = [...g.quads.map((id) => input.shells.quads?.get(id)), ...g.plates.map((id) => input.shells.plates?.get(id))].filter((s): s is NonNullable<typeof s> => !!s);
+    const ns = new Set(shells.flatMap((s) => s.nodes));
+    if (bedded(ns, shellRim(shells), (n) => input.supportNodes.has(n))) { keys.add(`slab:${g.id}`); for (const n of ns) nodes.add(n); }
+  }
+  for (const d of beams) {
+    const ns = new Set(d.memberKeys.flatMap((k) => { const e = input.elements.get(Number(k.slice(1))); return e ? [e.nodeI, e.nodeJ] : []; }));
+    const rim = new Set([d.line?.startNode, d.line?.endNode].filter((n): n is number => n !== undefined));
+    if (bedded(ns, rim, (n) => input.supportNodes.has(n) || nodes.has(n))) keys.add(d.key);
   }
   return { keys, nodes };
 }
-
-const onSprings = (n: number) => [...modelStore.supports.values()].some((s) => s.nodeId === n && (s.type === 'spring' || s.type === 'spring3d'));
 
 /**
  * A span's load groups where the total sags most: each group's chord deflection times EI there,
@@ -264,15 +281,14 @@ export function attachService(input: DemandInput, beams: readonly BeamDemand[], 
   const record = (s: Serviceable, sv: ServiceSpan | null) => {
     if (sv) variants.set(s, [...(variants.get(s) ?? []), sv]);
   };
-  const ground = groundSlabs(input.groups.filter((g) => g.kind !== 'wall'), input);
+  const ground = groundMembers(input.groups.filter((g) => g.kind !== 'wall'), beams, input);
   for (const sets of plans.length ? plans : [null]) {
     const one = (g: Group): DemandSet[] => (sets?.results[g] ? [{ name: g, result: sets.results[g]! }] : []);
     const byKey = <T extends { key: string }>(list: readonly T[]) => new Map(list.map((x) => [x.key, x]));
     const beamBy = Object.fromEntries(GROUPS.map((g) => [g, one(g).length ? byKey(beamDemands({ ...input, sets: one(g), faces: false })) : new Map()])) as Record<Group, Map<string, BeamDemand>>;
     for (const d of beams) {
       const s = d as BeamDemand & Serviceable;
-      const ends = [d.line?.startNode, d.line?.endNode].filter((n): n is number => n !== undefined);
-      if (ends.length === 2 && ends.every((n) => ground.nodes.has(n) || onSprings(n))) { s.serviceOff = true; continue; }
+      if (ground.keys.has(d.key)) { s.serviceOff = true; continue; }
       const sv = sets ? beamService(d, Object.fromEntries(GROUPS.map((g) => [g, beamBy[g].get(d.key)])) as Partial<Record<Group, BeamDemand>>, sets) : null;
       record(s, sv);
     }

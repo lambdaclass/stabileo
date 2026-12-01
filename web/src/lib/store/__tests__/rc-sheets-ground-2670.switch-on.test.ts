@@ -56,15 +56,15 @@ function beamCase(count: number, held: (k: number) => 'spring' | 'pinned' | null
 describe('#2670 c61 rc-sheets-service.ts:130/275: only a member bedded on its supports is on the ground', () => {
   beforeEach(() => modelStore.clear());
 
-  it.skip('known wrong result: #2670: a suspended 4 × 4 m slab held along its four edges keeps its deflection check', () => {
+  it('a suspended 4 × 4 m slab held along its four edges keeps its deflection check', () => {
     expect(slabCase(4, (i, j) => i === 0 || j === 0 || i === 4 || j === 4)).toBe(false);
   });
 
-  it.skip('known wrong result: #2670: a slab held at its rim and at all but one inner node keeps its check', () => {
+  it('a slab held at its rim and at all but one inner node keeps its check', () => {
     expect(slabCase(4, (i, j) => !(i === 2 && j === 2))).toBe(false);
   });
 
-  it.skip('known wrong result: #2670: a single panel on four corner posts keeps its check', () => {
+  it('a single panel on four corner posts keeps its check', () => {
     expect(slabCase(1, () => true)).toBe(false);
   });
 
@@ -72,11 +72,11 @@ describe('#2670 c61 rc-sheets-service.ts:130/275: only a member bedded on its su
     expect(slabCase(4, () => true)).toBe(true);
   });
 
-  it.skip('known wrong result: #2670: a beam on springs at both ends only keeps its check', () => {
+  it('a beam on springs at both ends only keeps its check', () => {
     expect(beamCase(4, (k) => (k === 0 || k === 4 ? 'spring' : null))).toBe(false);
   });
 
-  it.skip('known wrong result: #2670: a single-element beam between two springs keeps its check', () => {
+  it('a single-element beam between two springs keeps its check', () => {
     expect(beamCase(1, () => 'spring')).toBe(false);
   });
 
@@ -84,7 +84,7 @@ describe('#2670 c61 rc-sheets-service.ts:130/275: only a member bedded on its su
     expect(beamCase(4, () => 'spring')).toBe(true);
   });
 
-  it.skip('known wrong result: #2670: a grade beam with one inner node free keeps its check', () => {
+  it('a grade beam with one inner node free keeps its check', () => {
     expect(beamCase(4, (k) => (k === 2 ? null : 'spring'))).toBe(false);
   });
 });
