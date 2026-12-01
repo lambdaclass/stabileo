@@ -58,7 +58,7 @@ if (BUILD_FEATURES.proRcSheets) {
     expect(group.ends).toEqual([[6, 0, 3.5], [11, 0, 3.5]]);
     expect(group.ids).toHaveLength(1);
     const beam = ws.locator(`[data-testid="rc-row"][data-key="line:${group.ids[0]}"]`);
-    const name = (await beam.locator('td').first().textContent())!.trim();
+    const name = (await beam.locator('td').first().textContent())!.trim().replace(/[P✕✎]$/, '');
     await beam.click();
     await expect(ws.getByTestId('rc-line-svg')).toBeVisible();
 
@@ -66,7 +66,7 @@ if (BUILD_FEATURES.proRcSheets) {
     const dialog = ws.getByTestId('rc-plans-dialog');
     await expect(dialog).toBeVisible();
     await expect(dialog.getByTestId('rc-plans-scope-current')).toBeChecked();
-    await expect(dialog).toContainText(name.replace(/P$/, ''));
+    await expect(dialog).toContainText(`(${name})`);
     await expect(dialog.getByTestId('rc-plans-format')).toHaveValue('A3');
     await expect(dialog.getByTestId('rc-plans-scale-elevation')).toHaveValue('20');
     await expect(dialog.getByTestId('rc-plans-scale-plan')).toHaveValue('50');
@@ -96,7 +96,7 @@ if (BUILD_FEATURES.proRcSheets) {
     for (const [w, h] of boxes) { expect(w).toBeCloseTo(pt(420), 1); expect(h).toBeCloseTo(pt(297), 1); }
     expectBeamScale(pdf);
     expect(pdf).toContain('MP 1234');
-    expect(pdf).toContain(`(${name.replace(/P$/, '')}`);
+    expect(pdf).toContain(`(${name}`);
 
     await ws.getByTestId('rc-plans-export').click();
     await dialog.getByTestId('rc-plans-format').selectOption('A1');
