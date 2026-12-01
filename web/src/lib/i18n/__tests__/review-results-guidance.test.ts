@@ -13,7 +13,7 @@ it.each([
   ['it', 'snow-roof-connectivity', 'explanation', 'esposizione sopravento'],
   ['it', 'workbook-support-rotations', 'title', 'cartella di lavoro'],
   ['it', 'workbook-support-rotations', 'explanation', 'cartella di lavoro'],
-  ['nl', 'f62-channel-minimum-modulus', 'title', 'ontbreekt zonder geverifieerd weerstandsmoment'],
+  ['nl', 'f62-channel-minimum-modulus', 'title', 'vermeldt het kleinste weerstandsmoment om de zwakke as'],
   ['nl', 'rc-drawn-joint-and-corner-verification', 'title', 'verankering en beugelhoeken'],
   ['nl', 'snow-fallback-runs', 'title', 'dakreeksen'],
 ] as const)('known wrong result: #2613 — %s notice %s %s identifies %s', (locale, id, field, term) => {
@@ -23,7 +23,7 @@ it.each([
 
 it('known wrong result: #2613 — the new channel notice carries its own Dutch recheck instructions', () => {
   expect(channelNotice.title).toHaveProperty('nl');
-  expect(channelNotice.explanation).toHaveProperty('nl', expect.stringContaining('verst verwijderde flensrand'));
+  expect(channelNotice.explanation).toHaveProperty('nl', expect.stringContaining('grootste loodrechte afstand van de zwakke zwaartepuntsas tot een uiterste vezel'));
   expect(conditionHolds(channelNotice.when, new Set(['steelCirsoc301', 'steelChannelMembers', 'frameMembers']))).toBe(true);
   for (const features of [[], ['steelCirsoc301'], ['steelChannelMembers'], ['steelCirsoc301', 'steelChannelMembers']]) {
     expect(conditionHolds(channelNotice.when, new Set(features))).toBe(features.length === 2);

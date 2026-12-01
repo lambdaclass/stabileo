@@ -170,8 +170,10 @@ it.each(Array.from({ length: 10 }, (_, index) => 54 + index))('known wrong resul
 
 it('known wrong result: #2613 — the Dutch channel report notice identifies the governing edge', () => {
   const notice = registry.changes.find(change => change.id === 'f62-channel-minimum-modulus');
-  expect(notice?.explanation.nl).toContain('verst verwijderde flensrand');
-  expect(notice?.title.nl).toContain('weerstandsmoment');
+  expect(notice?.explanation.nl).toContain('cmax de grootste loodrechte afstand van de zwakke zwaartepuntsas tot een uiterste vezel');
+  expect(notice?.explanation.nl).not.toContain('verst verwijderde flensrand');
+  expect(notice?.explanation.nl).not.toMatch(/I\/H/);
+  expect(notice?.title.nl).toContain('kleinste weerstandsmoment');
 });
 
 it('known wrong result: #2613 — a channel with missing yield stress cannot claim a computed Sy', () => {

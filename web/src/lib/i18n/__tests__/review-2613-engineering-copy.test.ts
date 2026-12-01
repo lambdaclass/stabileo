@@ -107,7 +107,7 @@ it.each([
 });
 
 it.each([
-  ["nl", "rc-other-codes-torsion-unchecked", "voor ACI 318 boven de toepasselijke torsiedrempel van 22.7.1.1. Voor massieve niet-voorgespannen staven zonder normaalkracht is die φ·0.083·λ·√f'c·Acp²/pcp, met f′c in MPa, Acp in mm² en pcp in mm. Deel het resultaat in N·mm door 10⁶ voor vergelijking met kN·m. Controleer bij normaalkracht de toepasselijke drempel met die normaalkracht"],
+  ["nl", "rc-other-codes-torsion-unchecked", "voor ACI 318 boven de toepasselijke torsiedrempel van 22.7.1.1. Voor massieve niet-voorgespannen staven zonder normaalkracht (Nu = 0) is die φ·0.083·λ·√f'c·Acp²/pcp, met f′c in MPa, Acp in mm² en pcp in mm. Deel het resultaat in N·mm door 10⁶ voor vergelijking met kN·m. Controleer bij normaalkracht de toepasselijke drempel met die normaalkracht"],
   ["nl", "aluminium-weak-axis-shear", "dwarskracht die buiging om de zwakke as veroorzaakt (bij een rechtopstaand I-profiel: dwarskracht evenwijdig aan de flenzen)"],
   ["nl", "buckling-3d-round-off-compression-refused", "binnen de krachtsonzekerheid uit de afrondfout van zijn verlenging maal EA/L"],
   ["nl", "footing-shear-lambda-s", "De weerstanden van funderingen tegen eenrichtingsdwarskracht en pons bevatten"],
