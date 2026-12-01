@@ -89,7 +89,13 @@ export function plateOfShell(key: string): number | null {
 /** The selection keys of a plate's shells. */
 export function plateShellKeys(id: number): string[] {
   const g = modelStore.model.groups.get(id);
-  return [...(g?.members.quads ?? []).map((q) => `q${q}`), ...(g?.members.plates ?? []).map((p) => `p${p}`)];
+  if (!g) return [];
+  const { quads, plates } = shellIdsOf(g);
+  return [...quads.map((q) => `q${q}`), ...plates.map((p) => `p${p}`)];
+}
+
+export function shellIdsOf(g: ModelGroup): { quads: number[]; plates: number[] } {
+  return { quads: [...new Set(g.members.quads ?? [])], plates: [...new Set(g.members.plates ?? [])] };
 }
 uiStore.setPlateShellResolver(plateShellKeys);
 
@@ -132,8 +138,8 @@ function featuresOf(
   const mine = new Set(loops.owned);
   const { owned, shellNodes, chains } = sharedFeatures();
   const inMine = new Map<number, number>();
-  for (const q of e.group.members.quads ?? []) for (const n of modelStore.quads.get(q)?.nodes ?? []) inMine.set(n, (inMine.get(n) ?? 0) + 1);
-  for (const p of e.group.members.plates ?? []) for (const n of modelStore.plates.get(p)?.nodes ?? []) inMine.set(n, (inMine.get(n) ?? 0) + 1);
+  for (const q of shellIdsOf(e.group).quads) for (const n of modelStore.quads.get(q)?.nodes ?? []) inMine.set(n, (inMine.get(n) ?? 0) + 1);
+  for (const p of shellIdsOf(e.group).plates) for (const n of modelStore.plates.get(p)?.nodes ?? []) inMine.set(n, (inMine.get(n) ?? 0) + 1);
   const neighbours = new Set<number>();
   for (const [n, c] of shellNodes) if (c > (replaced?.get(n) ?? inMine.get(n) ?? 0)) neighbours.add(n);
   const loopNodes = new Set([...loops.outer, ...loops.holes.flat()]);
@@ -237,8 +243,8 @@ export function adoptCurrentMesh(id: number, opts: { original?: boolean } = {}):
   if (!e || !f) return;
   const cells: number[][] = [], index = new Map<number, number>(), points: Vec3[] = [];
   const at = (n: number) => { let k = index.get(n); if (k === undefined) { const p = modelStore.nodes.get(n)!; k = points.push([p.x, p.y, p.z ?? 0]) - 1; index.set(n, k); } return k; };
-  for (const q of e.group.members.quads ?? []) { const sh = modelStore.quads.get(q); if (sh) cells.push(sh.nodes.map(at)); }
-  for (const q of e.group.members.plates ?? []) { const sh = modelStore.plates.get(q); if (sh) cells.push(sh.nodes.map(at)); }
+  for (const q of shellIdsOf(e.group).quads) { const sh = modelStore.quads.get(q); if (sh) cells.push(sh.nodes.map(at)); }
+  for (const q of shellIdsOf(e.group).plates) { const sh = modelStore.plates.get(q); if (sh) cells.push(sh.nodes.map(at)); }
   if (!cells.length) return;
   writeSurface(id, (s) => {
     const original = s.meshed ? s.meshed.original : opts.original;
@@ -330,7 +336,7 @@ export function plateStatus(id: number): PlateStatus {
   if (!e) s = 'invalid';
   else {
     const f = featuresOf(e);
-    const shells = (e.group.members.quads?.length ?? 0) + (e.group.members.plates?.length ?? 0);
+    const shells = shellIdsOf(e.group).quads.length + shellIdsOf(e.group).plates.length;
     if (!f || !plateMeshInventoryHolds(modelStore.model, e.group)) s = 'invalid';
     else if (!e.surface.meshed || shells === 0) s = 'unmeshed';
     else s = signatureOf(e, f, specOf(e)) === storedKey(e.surface.meshed) && (e.surface.meshed.original || !meshHangsNeighbours(e, f)) ? 'current' : 'stale';
@@ -361,7 +367,7 @@ export function coarseAsModelled(e: PlateEntry): boolean {
   const limit = 1.5 * specOf(e).size;
   let coarse = false;
   if (localLoadsOn(e) > 0) { coarseMemo.map.set(e.id, false); return false; }
-  const shells = [...(e.group.members.quads ?? []).map((q) => modelStore.quads.get(q)?.nodes), ...(e.group.members.plates ?? []).map((q) => modelStore.plates.get(q)?.nodes)];
+  const shells = [...shellIdsOf(e.group).quads.map((q) => modelStore.quads.get(q)?.nodes), ...shellIdsOf(e.group).plates.map((q) => modelStore.plates.get(q)?.nodes)];
   for (const ns of shells) {
     if (!ns || coarse) break;
     for (let i = 0; i < ns.length && !coarse; i++) {
@@ -472,8 +478,8 @@ export function setPlateProperties(id: number, props: { materialId?: number; thi
   if (props.materialId !== undefined && !modelStore.materials.has(props.materialId)) return;
   modelStore.batch(() => {
     writeSurface(id, (s) => ({ ...s, ...props }));
-    for (const q of e.group.members.quads ?? []) modelStore.updateQuad(q, props);
-    for (const q of e.group.members.plates ?? []) modelStore.updatePlate(q, props);
+    for (const q of shellIdsOf(e.group).quads) modelStore.updateQuad(q, props);
+    for (const q of shellIdsOf(e.group).plates) modelStore.updatePlate(q, props);
   });
 }
 
@@ -503,8 +509,8 @@ export function setPlateOffset(id: number, offset: import('../model/element-3d-m
   if (!e) return;
   modelStore.batch(() => {
     writeSurface(id, (s) => { const { offset: _old, ...rest } = s; return offset ? { ...rest, offset: { ...offset } } : rest; });
-    for (const q of e.group.members.quads ?? []) modelStore.setShellOffset('quad', q, offset);
-    for (const q of e.group.members.plates ?? []) modelStore.setShellOffset('plate', q, offset);
+    for (const q of shellIdsOf(e.group).quads) modelStore.setShellOffset('quad', q, offset);
+    for (const q of shellIdsOf(e.group).plates) modelStore.setShellOffset('plate', q, offset);
   });
 }
 
@@ -725,13 +731,13 @@ function planIndex(): PlanIndex {
 }
 
 const plateShellLoads = (e: PlateEntry, index: PlanIndex) => [
-  ...(e.group.members.quads ?? []).flatMap((q) => index.loadsOn.get(`q${q}`) ?? []),
-  ...(e.group.members.plates ?? []).flatMap((p) => index.loadsOn.get(`p${p}`) ?? []),
+  ...shellIdsOf(e.group).quads.flatMap((q) => index.loadsOn.get(`q${q}`) ?? []),
+  ...shellIdsOf(e.group).plates.flatMap((p) => index.loadsOn.get(`p${p}`) ?? []),
 ];
 
 function localLoadsOn(e: PlateEntry, lifted = liftableLoads(e), loads: Iterable<(typeof modelStore.loads)[number]> = modelStore.loads): number {
   const liftable = new Set(lifted.gone);
-  const quads = new Set(e.group.members.quads ?? []), plates = new Set(e.group.members.plates ?? []);
+  const quads = new Set(shellIdsOf(e.group).quads), plates = new Set(shellIdsOf(e.group).plates);
   const groups = modelStore.model.groups;
   const unmaterialized = cellPressureDefinitions(groups, e.id, quads, plates);
   const local = [...loads].filter(load => {
@@ -752,7 +758,7 @@ function keptMeshNodes(e: PlateEntry, index = planIndex()): number {
   const owned = plateLoops(e.group).owned;
   if (!owned.length) return 0;
   const mine = new Map<number, number>();
-  const shells = [...(e.group.members.quads ?? []).map((q) => modelStore.quads.get(q)), ...(e.group.members.plates ?? []).map((p) => modelStore.plates.get(p))];
+  const shells = [...shellIdsOf(e.group).quads.map((q) => modelStore.quads.get(q)), ...shellIdsOf(e.group).plates.map((p) => modelStore.plates.get(p))];
   for (const shell of shells) if (shell) for (const n of new Set(shell.nodes)) mine.set(n, (mine.get(n) ?? 0) + 1);
   return owned.filter((n) => index.held.has(n) || (index.shellsAt.get(n) ?? 0) > (mine.get(n) ?? 0)).length;
 }
@@ -873,7 +879,7 @@ function neighbourEdges(e: PlateEntry, f: { geo: { outer: Vec3[]; holes: Vec3[][
   const near = new Map<number, Vec3>();
   for (const n of f.neighbours) { const p = v3(n); if (p && onLoops(loops, p)) near.set(n, p); }
   if (near.size < 2) return [];
-  const mine = new Set([...(e.group.members.quads ?? []).map((q) => `q${q}`), ...(e.group.members.plates ?? []).map((q) => `p${q}`)]);
+  const mine = new Set([...shellIdsOf(e.group).quads.map((q) => `q${q}`), ...shellIdsOf(e.group).plates.map((q) => `p${q}`)]);
   const out: Array<[Vec3, Vec3]> = [];
   const take = (key: string, ns: readonly number[]) => {
     if (mine.has(key) || skip?.has(key)) return;
@@ -892,8 +898,8 @@ function meshHangsNeighbours(e: PlateEntry, f = featuresOf(e)): boolean {
   if (!points.length) return false;
   const edges: Array<[Vec3, Vec3]> = [];
   const add = (ns: readonly number[] | undefined) => ns?.forEach((a, i) => { const pa = v3(a), pb = v3(ns[(i + 1) % ns.length]!); if (pa && pb) edges.push([pa, pb]); });
-  for (const q of e.group.members.quads ?? []) add(modelStore.quads.get(q)?.nodes);
-  for (const q of e.group.members.plates ?? []) add(modelStore.plates.get(q)?.nodes);
+  for (const q of shellIdsOf(e.group).quads) add(modelStore.quads.get(q)?.nodes);
+  for (const q of shellIdsOf(e.group).plates) add(modelStore.plates.get(q)?.nodes);
   return hangsOn(points, edges);
 }
 
@@ -1010,8 +1016,8 @@ function removePlateMesh(id: number, updateNeighbours = true, preserveNodes?: Re
       const given = spread.has(sp.id) ? sideTypeAt(e.surface.edgeSupports, sp.nodeId) : undefined;
       if (given !== undefined && plainSupport(sp.nodeId) === given) modelStore.removeSupport(sp.id);
     }
-    const quads = (e.group.members.quads ?? []).filter((q) => modelStore.quads.has(q));
-    const plates = (e.group.members.plates ?? []).filter((p) => modelStore.plates.has(p));
+    const quads = shellIdsOf(e.group).quads.filter((q) => modelStore.quads.has(q));
+    const plates = shellIdsOf(e.group).plates.filter((p) => modelStore.plates.has(p));
     if (quads.length || plates.length) modelStore.bulkMutate(() => modelStore.removeShells({ quads, plates }));
     respringAt(springNodes);
     // The members the mesh cut, whole again where the cut node is the mesh's and holds nothing else.
@@ -1042,11 +1048,11 @@ function removePlateMesh(id: number, updateNeighbours = true, preserveNodes?: Re
 }
 
 function editedPlateShells(e: PlateEntry) {
-  const quads = (e.group.members.quads ?? []).flatMap(id => {
+  const quads = shellIdsOf(e.group).quads.flatMap(id => {
     const quad = modelStore.quads.get(id);
     return quad && hasLocalCellProperties(quad, e.surface, true) ? [quad] : [];
   });
-  const plates = (e.group.members.plates ?? []).flatMap(id => {
+  const plates = shellIdsOf(e.group).plates.flatMap(id => {
     const plate = modelStore.plates.get(id);
     return plate && hasLocalCellProperties(plate, e.surface, false) ? [plate] : [];
   });
