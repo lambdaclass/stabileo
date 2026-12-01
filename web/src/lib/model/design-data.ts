@@ -340,3 +340,8 @@ export const REBAR_GRADES: ReadonlyArray<{ name: string; fy: number }> = [
 export function concreteFc(m: { fc?: number; fy?: number } | undefined): number | undefined {
   return m?.fc ?? m?.fy;
 }
+
+/** A member's cover, m: the largest of its elements' covers, each the one a person set for it, else its kind's. */
+export function memberCover(dd: Pick<ProjectDesignData, 'covers' | 'coverByElement'>, kind: DesignKind, elements: readonly number[]): number {
+  return elements.length ? Math.max(...elements.map((id) => dd.coverByElement?.[String(id)] ?? dd.covers[kind])) : dd.covers[kind];
+}

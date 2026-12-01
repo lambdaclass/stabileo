@@ -25,7 +25,7 @@ import { beamFlangeSides, beamSlabsBeside } from '../engine/design/beam-flange';
 import { columnJointSection, frameJoints, jointChecks, type JointContext } from '../rc-sheets/joints';
 import { withLapFit } from '../rc-sheets/column-ties';
 import { columnLeastMn } from '../engine/design/seismic/frame-checks';
-import { concreteFc, type DesignKind, type ProjectDesignData } from '../model/design-data';
+import { concreteFc, memberCover, type DesignKind, type ProjectDesignData } from '../model/design-data';
 import { developsAtFace, lateralReadingOf, spanLateralReading } from '../model/lateral-system';
 import { beamDemands, columnDemands, levelGeometry, punchingDemands, slabDemands, wallDemands, type DemandGroup, type DemandInput, type DemandSet } from '../rc-sheets/demands';
 import { atFloorHeight, slabPlan, type LevelGeometry, type LevelPlan } from '../rc-sheets/slab-plan';
@@ -326,11 +326,7 @@ function levelName(id: string | undefined, namer: (z: number) => string): string
 
 const isDeadCase = (type: string) => type.toUpperCase() === 'D';
 
-/** A member's cover, m: the largest a person set for one of its elements, else its kind's. */
-export function memberCover(dd: Pick<ProjectDesignData, 'covers' | 'coverByElement'>, kind: DesignKind, elements: readonly number[]): number {
-  const own = elements.map((id) => dd.coverByElement?.[String(id)]).filter((x): x is number => x !== undefined);
-  return own.length ? Math.max(...own) : dd.covers[kind];
-}
+export { memberCover };
 
 /** The top bars a slab joint's depth is read to, mm: the thickest its level's slabs adopt on top, else the thickest the project allows them. */
 export function topBarAt(slabs: readonly SlabRow[], level: string | undefined, allowed: readonly number[]): number {

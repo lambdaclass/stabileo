@@ -6,6 +6,7 @@ import { resultsStore } from './results.svelte';
 import { sheetsRun, sheetsStale } from './rc-sheets-view.svelte';
 import { decimalFor, makeFmt } from '../rc-sheets/format';
 import { designData } from './design-data';
+import { memberCover } from '../model/design-data';
 import { physicalGroups } from './physical';
 import { buildSheetRows, liveAdopted, rcSheetsData, sheetCode, type SheetRows } from './rc-sheets.svelte';
 import { beamDemands, type DemandInput } from '../rc-sheets/demands';
@@ -52,7 +53,7 @@ export function sheetsForDocuments(): SheetRows | null {
 export function adoptedSpanSteel(span: number[], h: number, b: number, read: SheetBeamBarsReader = sheetBeamBars()): SpanSteel | null {
   const bars = span.map(read).find((x) => !!x);
   if (!bars || !bars.span.bottom.length) return null;
-  const cover = designData().covers.beam;
+  const cover = memberCover(designData(), 'beam', span);
   const As = groupsArea(bars.span.bottom) * 1e-4, AsPrime = groupsArea(bars.span.top) * 1e-4;
   const d = h - faceLayout(bars.span.bottom, b, cover, bars.stirrupDia).centroidFromFace;
   const dPrime = faceLayout(bars.span.top, b, cover, bars.stirrupDia).centroidFromFace;
