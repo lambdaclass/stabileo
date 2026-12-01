@@ -87,7 +87,8 @@
 <ExperimentShell paperId="wang-der-kiureghian-2014" name={s.title} lead={s.lead} {actions} locale={ritzLocale()} citationRelation={s.citation}
   referenceLabel={s.referenceLabel}
   verification={{ reference: { kind: 'checks', passed: checks.filter(c => c.passed).length, total: checks.length, href: '#checks' }, published: { kind: 'none', why: s.noPublished } }}
-  sourcePath="research/benchmarks/wang-der-kiureghian-2014">
+  sourcePath="research/benchmarks/wang-der-kiureghian-2014"
+>
   {#snippet article()}
     <h2>{s.ideaHeading}</h2><p>{s.idea}</p>
     <h2>{s.modelHeading}</h2><p>{s.model}</p>

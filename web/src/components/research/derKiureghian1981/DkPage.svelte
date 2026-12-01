@@ -94,7 +94,8 @@
   referenceLabel={s.referenceLabel} publishedLabel={s.publishedLabel}
   verification={{ reference: { kind: 'checks', passed: checks.filter(c => c.passed).length, total: checks.length, href: '#checks' }, published: { kind: 'checks', passed: comparison.filter(c => c.passed).length, total: comparison.length, href: '#comparison' } }}
   {comparison} {comparisonNames}
-  sourcePath="research/benchmarks/der-kiureghian-1981">
+  sourcePath="research/benchmarks/der-kiureghian-1981"
+>
   {#snippet article()}
     <h2>{s.ideaHeading}</h2><p>{s.idea}</p>
     <h2>{s.modelHeading}</h2><p>{s.model}</p>

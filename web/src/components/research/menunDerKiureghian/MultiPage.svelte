@@ -93,7 +93,8 @@
 <ExperimentShell paperId={variant === 'cqc3' ? 'menun-der-kiureghian-1998' : 'menun-der-kiureghian-2000'} name={card.title} lead={card.lead} {actions} locale={multiLocale()} citationRelation={s.citation}
   referenceLabel={s.referenceLabel}
   verification={{ reference: { kind: 'checks', passed: checks.filter(c => c.passed).length, total: checks.length, href: '#checks' }, published: { kind: 'none', why: s.noPublished } }}
-  sourcePath="research/benchmarks/menun-der-kiureghian-1998">
+  sourcePath="research/benchmarks/menun-der-kiureghian-1998"
+>
   {#snippet article()}
     <h2>{s.ideaHeading}</h2><p>{variant === 'cqc3' ? s.cqc3Idea : s.envelopeIdea}</p>
     <h2>{s.modelHeading}</h2><p>{s.model}</p>

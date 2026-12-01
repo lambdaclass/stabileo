@@ -82,7 +82,8 @@
 <ExperimentShell paperId="pozzi-der-kiureghian-2015" name={s.title} lead={s.lead} {actions} locale={floorLocale()} citationRelation={s.citation}
   referenceLabel={s.referenceLabel}
   verification={{ reference: { kind: 'checks', passed: checks.filter(c => c.passed).length, total: checks.length, href: '#checks' }, published: { kind: 'none', why: s.noPublished } }}
-  sourcePath="research/benchmarks/pozzi-der-kiureghian-2015">
+  sourcePath="research/benchmarks/pozzi-der-kiureghian-2015"
+>
   {#snippet article()}
     <h2>{s.ideaHeading}</h2><p>{s.idea}</p>
     <h2>{s.modelHeading}</h2><p>{s.model}</p>

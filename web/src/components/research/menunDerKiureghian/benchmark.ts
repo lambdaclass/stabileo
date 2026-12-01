@@ -55,7 +55,7 @@ export class BenchmarkFailure extends Error {}
 export async function recompute(abutment: number): Promise<Run> {
   const engine = await import('../../../lib/engine/wasm-solver');
   await engine.initSolver();
-  const modal = engine.solveModal3D(model(abutment), new Map([[1, shared.densities['1']]]), shared.numModes) as unknown as Run['modal'] & { modes: { omega: number; period: number; participationX: number; participationY: number }[] };
+  const modal = engine.solveModal3D(model(abutment), new Map([[1, shared.densities['1']]]), shared.numModes) as unknown as { modes: { displacements: Displacement[]; omega: number; period: number; participationX: number; participationY: number }[] };
   if (modal.modes.length !== shared.numModes) throw new BenchmarkFailure('modal');
   const perMode = modal.modes.map(mode => {
     const result = engine.solve3D(model(abutment, mode.displacements)) as unknown as { elementForces: Record<string, number>[] };

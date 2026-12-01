@@ -108,7 +108,8 @@
 <ExperimentShell paperId="smeby-der-kiureghian-1985" name={s.title} lead={s.lead} {actions} locale={smebyLocale()} citationRelation={s.citation}
   referenceLabel={s.referenceLabel}
   verification={{ reference: { kind: 'checks', passed: checks.filter(c => c.passed).length, total: checks.length, href: '#checks' }, published: { kind: 'none', why: s.noPublished } }}
-  sourcePath="research/benchmarks/smeby-der-kiureghian-1985">
+  sourcePath="research/benchmarks/smeby-der-kiureghian-1985"
+>
   {#snippet article()}
     <h2>{s.ideaHeading}</h2><p>{s.idea}</p>
     <h2>{s.modelHeading}</h2><p>{s.model}</p>

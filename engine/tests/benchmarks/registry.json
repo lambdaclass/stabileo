@@ -2685,6 +2685,359 @@
           }
         }
       ]
+    },
+    {
+      "id": "der-kiureghian-1981",
+      "files": [
+        "engine/tests/benchmarks/der_kiureghian_1981.json",
+        "engine/tests/benchmarks/der_kiureghian_1981.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "First natural frequency of the torsionally coupled building",
+          "unit": "Hz",
+          "references": [
+            {
+              "source": "Closed-form modes of the shear building with eccentric floors after Der Kiureghian (1981), Earthquake Eng. Struct. Dyn. 9, 419-435, DOI 10.1002/eqe.4290090503",
+              "location": "research/benchmarks/der-kiureghian-1981/reference.py (Jacobi eigenvalues)",
+              "value": 2.000844451559762,
+              "unit": "Hz"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-08,
+            "justification": "Regression bound for a ten-coordinate eigenproblem solved by the general 3D modal solver (observed maximum below 1e-10); not an accuracy target.",
+            "evidence": "research/benchmarks/der-kiureghian-1981/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/der_kiureghian_1981.json",
+              "pointer": "/relativeTolerance",
+              "consumers": [
+                {
+                  "file": "engine/tests/benchmarks/der_kiureghian_1981.rs",
+                  "bindings": {
+                    "tolerance": "case[\"relativeTolerance\"].as_f64().unwrap()"
+                  },
+                  "assertions": [
+                    "got.is_finite() && (got - want).abs() <= tolerance * want.abs()"
+                  ]
+                }
+              ]
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py builds the floor mass and stiffness matrices in Python with no engine code; the engine runs its general 3D modal solver on a frame model with diaphragms.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "The paper's comparison with its Table 1 is a separate published comparison with its own reading tolerance; this quantity is the closed form only.",
+            "issue": 1481,
+            "reviewed": "Recorded with the Der Kiureghian response-spectrum series; to be reviewed in its pull request"
+          }
+        }
+      ]
+    },
+    {
+      "id": "der-kiureghian-neuenhofer-1992",
+      "files": [
+        "engine/tests/benchmarks/der_kiureghian_neuenhofer_1992.json",
+        "engine/tests/benchmarks/der_kiureghian_neuenhofer_1992.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "First circular frequency of the flexible two-span beam",
+          "unit": "rad/s",
+          "references": [
+            {
+              "source": "Closed-form lumped-mass two-span beam of Der Kiureghian & Neuenhofer (1992), Earthquake Eng. Struct. Dyn. 21(8), 713-740, DOI 10.1002/eqe.4290210805",
+              "location": "research/benchmarks/der-kiureghian-neuenhofer-1992/reference.py",
+              "value": 6.279424058971622,
+              "unit": "rad/s"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-08,
+            "justification": "Regression bound for a 38-coordinate beam solved by the production static and modal solvers (observed maximum below 1e-9); not an accuracy target.",
+            "evidence": "research/benchmarks/der-kiureghian-neuenhofer-1992/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/der_kiureghian_neuenhofer_1992.json",
+              "pointer": "/relativeTolerance",
+              "consumers": [
+                {
+                  "file": "engine/tests/benchmarks/der_kiureghian_neuenhofer_1992.rs",
+                  "bindings": {
+                    "tolerance": "case[\"relativeTolerance\"].as_f64().unwrap()"
+                  },
+                  "assertions": [
+                    "got.is_finite() && (got - want).abs() <= tolerance * scale"
+                  ]
+                }
+              ]
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py assembles the beam and its influence vectors in Python with no engine code.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "The paper's tables are compared separately with their printed precision; this quantity is the closed form only.",
+            "issue": 1481,
+            "reviewed": "Recorded with the Der Kiureghian response-spectrum series; to be reviewed in its pull request"
+          }
+        }
+      ]
+    },
+    {
+      "id": "menun-der-kiureghian-1998",
+      "files": [
+        "engine/tests/benchmarks/menun_der_kiureghian_1998.json",
+        "engine/tests/benchmarks/menun_der_kiureghian_1998.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "CQC moment Mz at the base of column 4 for input along X",
+          "unit": "kN·m",
+          "references": [
+            {
+              "source": "CQC of the modal maxima (Wilson, Der Kiureghian & Bayo 1981, Eq. 14) from the per-mode column forces, as used by Menun & Der Kiureghian (1998), Earthquake Spectra, DOI 10.1193/1.1585993",
+              "location": "research/benchmarks/menun-der-kiureghian-1998/results/stabileo_results.json (engine.X.mz)",
+              "value": 18386.152016221684,
+              "unit": "kN·m"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-08,
+            "justification": "Two routes through the same modal results (per-mode imposed-displacement statics against the production spectrum solver) agree to rounding (observed maximum below 1e-14).",
+            "evidence": "research/benchmarks/menun-der-kiureghian-1998/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/menun_der_kiureghian_1998.json",
+              "pointer": "/relativeTolerance",
+              "consumers": [
+                {
+                  "file": "engine/tests/benchmarks/menun_der_kiureghian_1998.rs",
+                  "bindings": {
+                    "tolerance": "case[\"relativeTolerance\"].as_f64().unwrap()"
+                  },
+                  "assertions": [
+                    "(ours - engine_value).abs() <= tolerance * engine_value.abs()"
+                  ]
+                }
+              ]
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "The test combines per-mode static solves itself; the production spectrum solver combines its own modal forces.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "The paper's bridge model is not published; the only reference is the CQC of our own modal maxima.",
+            "issue": 1481,
+            "reviewed": "Recorded with the Der Kiureghian response-spectrum series; to be reviewed in its pull request"
+          }
+        }
+      ]
+    },
+    {
+      "id": "pozzi-der-kiureghian-2015",
+      "files": [
+        "engine/tests/benchmarks/pozzi_der_kiureghian_2015.json",
+        "engine/tests/benchmarks/pozzi_der_kiureghian_2015.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Second natural frequency of the uniform cantilever with T1 = 1 s",
+          "unit": "Hz",
+          "references": [
+            {
+              "source": "Continuous Euler-Bernoulli cantilever, roots of cosh(bL)cos(bL) + 1 = 0, Pozzi & Der Kiureghian (2015), Earthquake Eng. Struct. Dyn. 44(12), 2111-2127, DOI 10.1002/eqe.2583, Appendix A",
+              "location": "research/benchmarks/pozzi-der-kiureghian-2015/closed_form_cantilever.py",
+              "value": 6.266893025770666,
+              "unit": "Hz"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.002,
+            "justification": "Discretisation bound for 200 lumped-mass elements on the first twenty modes (observed maximum 5e-4).",
+            "evidence": "research/benchmarks/pozzi-der-kiureghian-2015/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/pozzi_der_kiureghian_2015.json",
+              "pointer": "/frequencyTolerance/relative",
+              "consumers": [
+                {
+                  "file": "engine/tests/benchmarks/pozzi_der_kiureghian_2015.rs",
+                  "bindings": {
+                    "relative": "tolerance[\"relative\"].as_f64().unwrap()"
+                  },
+                  "assertions": [
+                    "observed <= relative"
+                  ]
+                }
+              ]
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "closed_form_cantilever.py solves the continuous cantilever's characteristic equation with no engine code.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "The only reference is the continuous cantilever; the paper's figures are not read.",
+            "issue": 1481,
+            "reviewed": "Recorded with the Der Kiureghian response-spectrum series; to be reviewed in its pull request"
+          }
+        }
+      ]
+    },
+    {
+      "id": "igusa-der-kiureghian-1985",
+      "files": [
+        "engine/tests/benchmarks/igusa_der_kiureghian_1985.json",
+        "engine/tests/benchmarks/igusa_der_kiureghian_1985.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "First natural frequency of the plant model",
+          "unit": "Hz",
+          "references": [
+            {
+              "source": "Independent shear-beam model of our reading of Tables I-II of Igusa & Der Kiureghian (1985), Earthquake Eng. Struct. Dyn. 13, DOI 10.1002/eqe.4290130508",
+              "location": "research/benchmarks/igusa-der-kiureghian-1985/primary.py",
+              "value": 1.8135845855479373,
+              "unit": "Hz"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.001,
+            "justification": "Bound for the frame idealisation against the shear-beam model of the same reading (observed maximum below 1e-4).",
+            "evidence": "research/benchmarks/igusa-der-kiureghian-1985/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/igusa_der_kiureghian_1985.rs",
+              "pattern": "assert!\\(observed <= (1e-3),"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "primary.py assembles the 11-coordinate model in Python with no engine code.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "The paper's Table III is compared separately and only its first frequency matches; the reference here is our independent model.",
+            "issue": 1481,
+            "reviewed": "Recorded with the Der Kiureghian response-spectrum series; to be reviewed in its pull request"
+          }
+        }
+      ]
+    },
+    {
+      "id": "wang-der-kiureghian-2014",
+      "files": [
+        "engine/tests/benchmarks/wang_der_kiureghian_2014.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "First circular frequency of the flexible two-span beam from all 38 modes",
+          "unit": "rad/s",
+          "references": [
+            {
+              "source": "Closed-form lumped-mass two-span beam of Der Kiureghian & Neuenhofer (1992), as used by Wang & Der Kiureghian (2014), Earthquake Eng. Struct. Dyn. 43(15), 2283-2297, DOI 10.1002/eqe.2447",
+              "location": "engine/tests/benchmarks/der_kiureghian_neuenhofer_1992.json (reference.flexible.omega)",
+              "value": 6.279424058971622,
+              "unit": "rad/s"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-08,
+            "justification": "Regression bound for the full 38-mode production modal solve against the four-mode case (observed maximum below 1e-11).",
+            "evidence": "research/benchmarks/wang-der-kiureghian-2014/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/wang_der_kiureghian_2014.rs",
+              "pattern": "assert!\\(observed < (1e-8)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "The 1992 reference frequencies come from reference.py in Python with no engine code.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "The paper's bridges are not published; the only reference is the 1992 beam's closed form.",
+            "issue": 1481,
+            "reviewed": "Recorded with the Der Kiureghian response-spectrum series; to be reviewed in its pull request"
+          }
+        }
+      ]
+    },
+    {
+      "id": "smeby-der-kiureghian-1985",
+      "files": [
+        "engine/tests/benchmarks/smeby_der_kiureghian_1985.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Mean peak Mz at the base of column 4 at the critical angle, gamma = 0.5",
+          "unit": "kN·m",
+          "references": [
+            {
+              "source": "Eq. (22) at the angle of Eq. (23), Smeby & Der Kiureghian (1985), Earthquake Eng. Struct. Dyn. 13(1), 1-12, DOI 10.1002/eqe.4290130103, on the production modes of the menun-der-kiureghian-1998 bridge",
+              "location": "research/benchmarks/smeby-der-kiureghian-1985/reference.py (responses.Mz.byGamma.0.5.atCritical)",
+              "value": 47204.901563987245,
+              "unit": "kN·m"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-12,
+            "justification": "Eq. (22) and CQC along the principal axes combined by SRSS are algebraically equal; the bound is rounding (observed maximum 3e-15).",
+            "evidence": "research/benchmarks/smeby-der-kiureghian-1985/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/smeby_der_kiureghian_1985.rs",
+              "pattern": "worst,\\s*(1e-12)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py evaluates Eq. (22) in Python from the committed modal results with no engine code.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "The paper's structures are not published; the only reference is Eq. (22) on our bridge.",
+            "issue": 1481,
+            "reviewed": "Recorded with the Der Kiureghian response-spectrum series; to be reviewed in its pull request"
+          }
+        },
+        {
+          "quantity": "h1 of Eq. (26) for the example fault at nu = 0",
+          "unit": "1",
+          "references": [
+            {
+              "source": "Eq. (26), Smeby & Der Kiureghian (1985), Earthquake Eng. Struct. Dyn. 13(1), 1-12, DOI 10.1002/eqe.4290130103, with a = 70, d = 20, l = 100",
+              "location": "research/benchmarks/smeby-der-kiureghian-1985/reference.py (fault)",
+              "value": 0.544941921792577,
+              "unit": "1"
+            }
+          ],
+          "tolerance": {
+            "absolute": 1e-09,
+            "justification": "Gauss-Legendre quadrature of a smooth integrand over 400 panels; the bound is rounding (observed maximum 2e-15).",
+            "evidence": "research/benchmarks/smeby-der-kiureghian-1985/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/smeby_der_kiureghian_1985.rs",
+              "pattern": "e1,\\s*(1e-9)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "The test integrates the geometry of Figure 6 directly; Eq. (26) is the paper's closed form.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "The integral is derived from the paper's own figure; no other source gives h1 for this fault.",
+            "issue": 1481,
+            "reviewed": "Recorded with the Der Kiureghian response-spectrum series; to be reviewed in its pull request"
+          }
+        }
+      ]
     }
   ]
 }

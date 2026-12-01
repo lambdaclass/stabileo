@@ -10,7 +10,7 @@ export type Basis = { omega: number[]; vectors: number[][]; loads: number[][] };
 export function jacobiEigen(A: number[][]): { values: number[]; vectors: number[][] } {
   const n = A.length;
   const a = A.map(r => [...r]);
-  const V = a.map((_, i) => a.map((__, j) => (i === j ? 1 : 0)));
+  const V: number[][] = a.map((_, i) => a.map((__, j) => (i === j ? 1 : 0)));
   for (let sweep = 0; sweep < 100; sweep++) {
     let off = 0;
     let diag = 0;
