@@ -58,6 +58,27 @@ describe('fitting the model below the cards that float over the viewer', () => {
     });
   }
 
+  it('keeps an oblique perspective view out of a band covering the top half', () => {
+    const tilted = new Map([[1, { x: 0, y: 0, z: 4 }], [2, { x: 4, y: 4, z: 0 }], [3, { x: 4, y: 4, z: 4 }]]);
+    for (const up of [new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0)]) {
+      const cam = new THREE.PerspectiveCamera(50, W / H, 0.1, 1000);
+      cam.up.copy(up);
+      const target = new THREE.Vector3(2, 2, 2);
+      cam.position.copy(target).add(new THREE.Vector3(-1, -1, 1));
+      frameKeepingView(cam, controlsAt(target), tilted, new THREE.OrthographicCamera(), view, H / 2);
+      cam.lookAt(target);
+      cam.updateMatrixWorld();
+      for (const n of tilted.values()) {
+        const p = new THREE.Vector3(n.x, n.y, n.z).project(cam);
+        const row = ((1 - p.y) / 2) * H, col = ((p.x + 1) / 2) * W;
+        expect(row, `node at ${n.x},${n.y},${n.z}, up ${up.toArray()}`).toBeGreaterThan(H / 2);
+        expect(row).toBeLessThan(H);
+        expect(col).toBeGreaterThan(0);
+        expect(col).toBeLessThan(W);
+      }
+    }
+  });
+
   it('reads how far the cards over the top of the viewer reach, ignoring ones beside it or low in it', () => {
     const rect = { top: 140, left: 0, right: 740, height: 555 };
     expect(coveredTopPx(rect, [])).toBe(0);

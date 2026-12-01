@@ -140,6 +140,37 @@ export function coveredTopPx(view: { top: number; left: number; right: number; h
   return Math.min(Math.max(0, reach), view.height / 2);
 }
 
+const FIT_MARGIN = 0.8;
+
+/**
+ * Puts `target` where a perspective camera looking along `-dir` with screen-up `up` sees every
+ * corner of the box inside the viewer below its top `coveredFraction`, and returns its distance.
+ */
+function fitBoxBelowCover(target: THREE.Vector3, dir: THREE.Vector3, up: THREE.Vector3, center: THREE.Vector3, size: THREE.Vector3, fovDeg: number, aspect: number, coveredFraction: number): number {
+  const f = dir.clone().negate();
+  const r = new THREE.Vector3().crossVectors(f, up).normalize();
+  const tanV = Math.tan((fovDeg * Math.PI) / 360) * FIT_MARGIN;
+  const tanH = tanV * aspect;
+  const top = tanV * (1 - 2 * coveredFraction);
+  const half = Math.max(size.x, size.y, size.z) > 1e-6 ? size.clone().multiplyScalar(0.5) : new THREE.Vector3(1, 1, 1);
+  const corners: THREE.Vector3[] = [];
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
+    corners.push(new THREE.Vector3(center.x + sx * half.x, center.y + sy * half.y, center.z + sz * half.z));
+  }
+  const reach = (n: THREE.Vector3) => Math.max(...corners.map((p) => n.dot(p)));
+  const sTop = reach(up.clone().addScaledVector(f, -top));
+  const sBottom = reach(up.clone().negate().addScaledVector(f, -tanV));
+  const sRight = reach(r.clone().addScaledVector(f, -tanH));
+  const sLeft = reach(r.clone().negate().addScaledVector(f, -tanH));
+  const z = Math.min(-(sTop + sBottom) / (top + tanV), -(sRight + sLeft) / (2 * tanH));
+  const y = (sTop + top * z - sBottom - tanV * z) / 2;
+  const x = (sRight + tanH * z - sLeft - tanH * z) / 2;
+  const eye = r.clone().multiplyScalar(x).addScaledVector(up, y).addScaledVector(f, z);
+  const dist = Math.max(f.dot(center.clone().sub(eye)), 1e-3);
+  target.copy(eye).addScaledVector(f, dist);
+  return dist;
+}
+
 /**
  * The whole model in view, seen from where the camera already looks. With `coveredTop` (px of
  * `viewHeight` hidden under cards at the top) the model is framed in the part left below them.
@@ -153,21 +184,28 @@ export function frameKeepingView(
   coveredTop = 0,
 ): void {
   if (!camera || !controls) return;
-  const { center, maxDim } = getModelBounds(nodes);
+  const { center, size, maxDim } = getModelBounds(nodes);
   const dir = camera.position.clone().sub(controls.target);
   if (dir.lengthSq() < 1e-12) dir.set(1, 1, 0.6);
   dir.normalize();
   const viewHeight = container?.clientHeight ?? 0;
   const covered = viewHeight > 0 ? Math.min(Math.max(0, coveredTop), viewHeight / 2) : 0;
-  const dist = (maxDim * 1.5) / (viewHeight > 0 ? 1 - covered / viewHeight : 1);
+  let dist = (maxDim * 1.5) / (viewHeight > 0 ? 1 - covered / viewHeight : 1);
   controls.target.copy(center);
   if (covered > 0) {
     const up = camera.up.clone();
     if (Math.abs(up.dot(dir)) > 0.999) up.set(0, 1, 0).applyQuaternion(camera.quaternion);
     up.addScaledVector(dir, -up.dot(dir));
-    const persp = (camera as THREE.PerspectiveCamera).isPerspectiveCamera ? (camera as THREE.PerspectiveCamera) : null;
-    const viewWorldHeight = persp ? 2 * dist * Math.tan((persp.fov * Math.PI) / 360) : 2 * Math.max(1, dist * 0.5);
-    if (up.lengthSq() > 1e-12) controls.target.addScaledVector(up.normalize(), (covered / 2) * (viewWorldHeight / viewHeight));
+    if (up.lengthSq() > 1e-12) {
+      up.normalize();
+      const persp = (camera as THREE.PerspectiveCamera).isPerspectiveCamera ? (camera as THREE.PerspectiveCamera) : null;
+      if (persp && container && container.clientWidth > 0) {
+        dist = fitBoxBelowCover(controls.target, dir, up, center, size, persp.fov, container.clientWidth / viewHeight, covered / viewHeight);
+      } else {
+        const viewWorldHeight = 2 * Math.max(1, dist * 0.5);
+        controls.target.addScaledVector(up, (covered / 2) * (viewWorldHeight / viewHeight));
+      }
+    }
   }
   camera.position.copy(controls.target).addScaledVector(dir, dist);
   controls.update();
