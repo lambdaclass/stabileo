@@ -10497,7 +10497,7 @@ const hu: Translations = {
   "downgrade.keepsLine": "{nodes} csomópont, {members} rúd, {supports} támasz és {loads} teher, az esetekkel és kombinációkkal",
   "downgrade.drops": "Az Alap ezeket nem mutatja és nem számítja",
   "downgrade.simplifiedHead": "Egyszerűsítve kerül át",
-  "downgrade.slabsAsGrillage": "{n} födémhéj → rudakból álló tartórács az együttdolgozó szélességükkel; ahol gerenda van, T-keresztmetszetként hozzáadódnak",
+  "downgrade.slabsAsGrillage": "{n} födémhéj → rudakból álló tartórács a befolyási szélességükkel; ahol gerenda van, T-keresztmetszetként hozzáadódnak",
   "downgrade.wallsAsColumns": "{n} falhéj → széles oszlopok minden fal tengelyében",
   "downgrade.shellLoadsAsMember": "{n} héjteher → megoszló terhek a födémek rúdjain, a falakon pedig csomóponti erők és nyomatékok a csomópontokban és oszlopokban",
   "downgrade.shellThermal": "{n} hőmérsékleti héjteher",

@@ -8057,7 +8057,7 @@ const pt: Translations = {
   'downgrade.keepsLine': '{nodes} nós, {members} barras, {supports} apoios e {loads} cargas, com seus casos e combinações',
   'downgrade.drops': 'O Básico não mostra nem calcula',
   'downgrade.simplifiedHead': 'Passa simplificado',
-  'downgrade.slabsAsGrillage': '{n} placas de laje → uma grelha de barras com sua largura colaborante; onde há vigas, somam-se a elas como seção T',
+  'downgrade.slabsAsGrillage': '{n} placas de laje → uma grelha de barras com sua largura tributária; onde há vigas, somam-se a elas como seção T',
   'downgrade.wallsAsColumns': '{n} placas de parede → pilares largos no eixo de cada parede',
   'downgrade.shellLoadsAsMember': '{n} cargas sobre placas → cargas distribuídas sobre as barras das lajes, e forças e momentos nodais nos nós e pilares das paredes',
   'downgrade.shellThermal': '{n} cargas térmicas sobre placas',
