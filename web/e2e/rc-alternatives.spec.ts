@@ -20,6 +20,12 @@ if (BUILD_FEATURES.proRcSheets) {
 
     await page.getByTestId('pr-stage-analyse').click();
     await page.getByTestId('pr-cmd-rcSheets').click();
+    await page.getByTestId('rc-dd-edit').click();
+    const beamCover = page.getByTestId('design-data-cover-beam');
+    await beamCover.fill('30');
+    await beamCover.dispatchEvent('change');
+    await expect(beamCover).toHaveValue('30');
+    await page.getByTestId('rc-dd-edit').click();
     await expect(page.getByTestId('rc-design')).toBeEnabled({ timeout: 30_000 });
     await page.getByTestId('rc-design').click();
     await expect(page.getByTestId('rc-open-beam')).toBeEnabled({ timeout: 30_000 });
