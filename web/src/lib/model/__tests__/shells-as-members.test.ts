@@ -167,7 +167,7 @@ describe('shells read as members for Basic', () => {
           s.nodes.push([node, { id: node, x, y, z }]);
           return node++;
         });
-        s.quads!.push([quad, { id: quad, nodes: ids, materialId: 1, thickness: 0.2 }]);
+        s.quads!.push([quad, { id: quad, nodes: ids as [number, number, number, number], materialId: 1, thickness: 0.2 }]);
         quad++;
       };
       for (let i = 0; i < offset; i++) wall([[10 * i, 100, 0], [10 * i + 2, 100, 0], [10 * i + 2, 100, 3], [10 * i, 100, 3]]);
