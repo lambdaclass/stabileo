@@ -130,17 +130,20 @@ describe('shells read as members for Basic', () => {
     expect(r.reactions.reduce((acc, x) => acc + x.fz, 0)).toBeCloseTo(80 + 80 + 4 * 25 * 0.09 * 3 + beams, 6);
   });
 
-  it('a T section adds the slab at its centroid distance from the beam, also for a band beam shallower than the slab', () => {
-    const iyOfJoined = (sec: typeof beam) => {
+  it('a beam joined to its slab strip counts the concrete they share once: an L at the slab edge, a T inside it', () => {
+    const iyOfJoined = (sec: typeof beam, inside: boolean) => {
       const s = slabOnColumns(true);
       s.sections = [[1, column], [2, sec]] as ModelSnapshot['sections'];
+      if (inside) s.elements.push([45, { id: 45, type: 'frame', nodeI: 4, nodeJ: 5, materialId: 1, sectionId: 2, releaseI: R, releaseJ: R }]);
       const c = shellsAsMembers(s);
-      const sid = c.snapshot.elements.find(([id]) => id === 40)![1].sectionId;
+      const sid = c.snapshot.elements.find(([id]) => id === (inside ? 45 : 40))![1].sectionId;
       return c.snapshot.sections.find(([id]) => id === sid)![1].iy!;
     };
-    expect(iyOfJoined(beam)).toBeCloseTo(0.0020833 + 1 * 0.2 ** 3 / 12 + ((0.1 * 0.2) / 0.3) * 0.15 ** 2, 10);
     const band = { id: 2, name: 'Band 30x10', a: 0.03, iy: 2.5e-5, iz: 2.25e-4, j: 8e-5, b: 0.3, h: 0.1, shape: 'rect' };
-    expect(iyOfJoined(band)).toBeCloseTo(7.56884e-4, 9);
+    expect(iyOfJoined(band, true), 'inside the 2.00 m strip the band is slab: 2.0 x 0.2^3 / 12').toBeCloseTo(1.333333e-3, 9);
+    expect(iyOfJoined(band, false), 'at the edge its outer half adds 0.15 x 0.10 beside the 1.00 m strip').toBeCloseTo(7.140504e-4, 9);
+    expect(iyOfJoined(beam, true), 'web 0.20 x 0.50 with 1.80 x 0.20 of flange').toBeCloseTo(5.0441696e-3, 9);
+    expect(iyOfJoined(beam, false), 'web 0.20 x 0.50 with 0.90 x 0.20 of flange').toBeCloseTo(4.129729e-3, 9);
   });
 
   it('a wall becomes a wide column with rigid arms to its supports, and its pressure reaches the ground', () => {
