@@ -50,6 +50,7 @@
     "/research/benchmarks/pozzi-der-kiureghian-2015",
     "/research/benchmarks/riks-crisfield",
     "/research/benchmarks/shell-obstacle-course",
+    "/research/benchmarks/smeby-der-kiureghian-1985",
     "/research/benchmarks/wang-der-kiureghian-2014",
     "/research/form-finding/pastrana-2026",
     "/research/fracture/shauer-2025",
@@ -138,7 +139,8 @@
     "/research/benchmarks/menun-der-kiureghian-2000",
     "/research/benchmarks/pozzi-der-kiureghian-2015",
     "/research/benchmarks/igusa-der-kiureghian-1985",
-    "/research/benchmarks/wang-der-kiureghian-2014"
+    "/research/benchmarks/wang-der-kiureghian-2014",
+    "/research/benchmarks/smeby-der-kiureghian-1985"
   ],
   "researchLocales": {
     "/research": [
@@ -391,6 +393,15 @@
       "zh"
     ],
     "/research/benchmarks/wang-der-kiureghian-2014": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "zh"
+    ],
+    "/research/benchmarks/smeby-der-kiureghian-1985": [
       "en",
       "es",
       "pt",

@@ -2,20 +2,22 @@ use dedaliano_engine::{solver::{linear, modal, spectral}, types::*};
 use serde_json::{json, Value};
 use std::collections::HashMap;
 
+pub(crate) fn rho(wi: f64, wj: f64, xi: f64) -> f64 {
+    let ratio = wj / wi;
+    8.0 * xi * xi * (1.0 + ratio) * ratio.powf(1.5) / ((1.0 - ratio * ratio).powi(2) + 4.0 * xi * xi * ratio * (1.0 + ratio).powi(2))
+}
+
 fn cqc(r: &[f64], omega: &[f64], xi: f64) -> f64 {
     let mut s = 0.0;
     for i in 0..r.len() {
         for j in 0..r.len() {
-            let ratio = omega[j] / omega[i];
-            let rho = 8.0 * xi * xi * (1.0 + ratio) * ratio.powf(1.5)
-                / ((1.0 - ratio * ratio).powi(2) + 4.0 * xi * xi * ratio * (1.0 + ratio).powi(2));
-            s += rho * r[i] * r[j];
+            s += rho(omega[i], omega[j], xi) * r[i] * r[j];
         }
     }
     s.sqrt()
 }
 
-fn interpolate(points: &[Value], period: f64) -> f64 {
+pub(crate) fn interpolate(points: &[Value], period: f64) -> f64 {
     let at = |i: usize, k: &str| points[i][k].as_f64().unwrap();
     for i in 1..points.len() {
         if period <= at(i, "period") {
@@ -26,15 +28,12 @@ fn interpolate(points: &[Value], period: f64) -> f64 {
     at(points.len() - 1, "sa")
 }
 
-#[test]
-fn curved_bridge_modal_responses_against_production_spectrum() {
-    let case: Value = serde_json::from_str(include_str!("menun_der_kiureghian_1998.json")).unwrap();
+/// Production modes of the bridge and, per mode, the end forces of the target column under the imposed mode shape.
+pub(crate) fn column_modal_forces(case: &Value) -> (modal::ModalResult3D, Vec<Vec<f64>>) {
     let solver: SolverInput3D = serde_json::from_value(case["solver"].clone()).unwrap();
     let densities: HashMap<String, f64> = serde_json::from_value(case["densities"].clone()).unwrap();
     let count = case["numModes"].as_u64().unwrap() as usize;
     let column = case["targetColumn"].as_u64().unwrap() as usize;
-    let xi = case["xi"].as_f64().unwrap();
-    let tolerance = case["relativeTolerance"].as_f64().unwrap();
     let modes = modal::solve_modal_3d(&solver, &densities, count).unwrap();
     assert_eq!(modes.modes.len(), count);
     let mut per_mode = vec![];
@@ -51,6 +50,17 @@ fn curved_bridge_modal_responses_against_production_spectrum() {
         per_mode.push(vec![f.n_start, f.vy_start, f.vz_start, f.mx_start, f.my_start, f.mz_start,
                            f.n_end, f.vy_end, f.vz_end, f.mx_end, f.my_end, f.mz_end]);
     }
+    (modes, per_mode)
+}
+
+#[test]
+fn curved_bridge_modal_responses_against_production_spectrum() {
+    let case: Value = serde_json::from_str(include_str!("menun_der_kiureghian_1998.json")).unwrap();
+    let count = case["numModes"].as_u64().unwrap() as usize;
+    let column = case["targetColumn"].as_u64().unwrap() as usize;
+    let xi = case["xi"].as_f64().unwrap();
+    let tolerance = case["relativeTolerance"].as_f64().unwrap();
+    let (modes, per_mode) = column_modal_forces(&case);
     let omega: Vec<f64> = modes.modes.iter().map(|m| m.omega).collect();
     let points = case["spectrum"]["points"].as_array().unwrap().clone();
     let sd: Vec<f64> = modes.modes.iter().map(|m| interpolate(&points, m.period) * 9.81 / (m.omega * m.omega)).collect();

@@ -69,6 +69,8 @@ mod pozzi_der_kiureghian_2015;
 mod igusa_der_kiureghian_1985;
 #[path = "../benchmarks/wang_der_kiureghian_2014.rs"]
 mod wang_der_kiureghian_2014;
+#[path = "../benchmarks/smeby_der_kiureghian_1985.rs"]
+mod smeby_der_kiureghian_1985;
 #[path = "../lee_frame.rs"]
 mod lee_frame;
 #[path = "../benchmarks/dadeppo_arch.rs"]

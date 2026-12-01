@@ -39,6 +39,7 @@ The plan every page and contribution follows is [DESIGN.md](DESIGN.md).
 | `benchmarks/pozzi-der-kiureghian-2015/` | First version: peak floor acceleration by CQC with the rigid contribution of truncated modes on the paper's T₁ = 1 s cantilever |
 | `benchmarks/igusa-der-kiureghian-1985/` | First version: floor response spectra with oscillator–structure interaction on the paper's nuclear plant model; perturbation formulas against the exact tuned pair |
 | `benchmarks/wang-der-kiureghian-2014/` | First version: multiple-support response spectrum analysis with load-dependent Ritz vectors on the 1992 two-span beam; Ritz vectors against modes for 3, 6 and 9 vectors |
+| `benchmarks/smeby-der-kiureghian-1985/` | First version: modal combination for two horizontal components along unknown principal axes on the 1998 curved bridge; critical angle, Wilson–Button angle, random direction and random epicentre along a fault |
 | `benchmarks/navier-plate/` | First version: one simply supported plate, production DKT vs the thin-plate Navier series and MITC4 (hard support) vs the Reissner–Mindlin series; published `results/stabileo_results.json` |
 | `benchmarks/lee-frame-1968/` | First-version pinned Lee frame, production arc-length replay, mesh and step study, first-peak comparison with a measured reading of a published figure and a tabulated later solution (2 review rounds) |
 | `numerical-methods/riks-crisfield/` | Production arc-length benchmarks against closed-form snap-through paths, with native/WASM parity checks |

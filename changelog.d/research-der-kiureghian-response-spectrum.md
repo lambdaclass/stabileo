@@ -24,5 +24,8 @@ the production modal solver, in eight languages:
 - `/research/benchmarks/wang-der-kiureghian-2014`: the multiple-support rule with load-dependent
   Ritz vectors on the 1992 two-span beam; six Ritz vectors get the shear near the middle support
   closer than six modes.
+- `/research/benchmarks/smeby-der-kiureghian-1985`: the multicomponent rule with the critical angle,
+  a random direction and a random epicentre along a fault on the curved bridge; the critical angle
+  does not move with γ, and SRSS over the modes misses the column moment by a fifth.
 
 This is research, not a design tool.

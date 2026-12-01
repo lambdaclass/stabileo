@@ -216,6 +216,12 @@ export const EXPERIMENTS: Experiment[] = [
     thumbnail: 'research-thumbs/wang-der-kiureghian-2014.svg', thumbnailAlt: "Shear error against the number of vectors, Ritz vectors against modes, from our run", thumbnailQuery: '',
     code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/wang-der-kiureghian-2014',
   },
+  {
+    paperId: 'smeby-der-kiureghian-1985', path: '/research/benchmarks/smeby-der-kiureghian-1985',
+    name: "Which way the earthquake comes from", hook: "Modal combination for two horizontal components along unknown principal axes: the critical angle, a random direction and a random epicentre along a fault.",
+    thumbnail: 'research-thumbs/smeby-der-kiureghian-1985.svg', thumbnailAlt: "Column moment against the orientation of the ground motion for four intensity ratios, from our run", thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/smeby-der-kiureghian-1985',
+  },
 
   {
     paperId: 'riks-1979',

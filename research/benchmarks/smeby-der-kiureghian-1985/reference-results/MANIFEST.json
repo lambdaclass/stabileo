@@ -1,0 +1,8 @@
+{
+  "what": "closed-form.json: independent stdlib evaluation (reference.py) of Eqs. (22)-(27) from the committed production modes and column-4 forces of the curved bridge (research/benchmarks/menun-der-kiureghian-1998/results/stabileo_results.json): Eq. (22) every 2 degrees, the critical angle of Eq. (23), the angle of Eq. (24) and the response there, Eq. (25) for a uniform angle and for an epicentre uniform along the paper's example fault at 13 orientations, and the SRSS-over-modes error, for N, My and Mz and four values of gamma. No paper text, figures or external code copied.",
+  "source": "../reference.py, ../README.md",
+  "command": "python3 -I research/benchmarks/smeby-der-kiureghian-1985/reference.py --write",
+  "files_sha256": {
+    "closed-form.json": "5bee54ed59d032e03406cf24944b2da408806102c28f7e1e5564ba3d807145e7"
+  }
+}

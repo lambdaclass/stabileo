@@ -1,4 +1,5 @@
 import { card as dk1981 } from '../derKiureghian1981/card';
+import { card as smeby1985 } from '../smebyDerKiureghian1985/card';
 import { card as wang2014 } from '../wangDerKiureghian2014/card';
 import { card as igusa1985 } from '../igusaDerKiureghian1985/card';
 import { card as pozzi2015 } from '../pozziDerKiureghian2015/card';
@@ -11,6 +12,7 @@ type Dictionary = Record<string, { title: string; lead: string }>;
 
 const PAGES: Record<string, Dictionary> = {
   'der-kiureghian-1981': dk1981,
+  'smeby-der-kiureghian-1985': smeby1985,
   'wang-der-kiureghian-2014': wang2014,
   'igusa-der-kiureghian-1985': igusa1985,
   'pozzi-der-kiureghian-2015': pozzi2015,

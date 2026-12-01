@@ -368,6 +368,17 @@ jobs:
         run: |
           python3 -I research/benchmarks/wang-der-kiureghian-2014/reference.py
           nix develop -c sh -c 'cd web && npx vitest run src/components/research/wangDerKiureghian2014'
+      - name: Smeby and Der Kiureghian 1985 rules on the production bridge match the committed VALIDATION.json
+        run: |
+          cp research/benchmarks/smeby-der-kiureghian-1985/VALIDATION.json "$RUNNER_TEMP/smeby-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/smeby-committed.json" > research/benchmarks/smeby-der-kiureghian-1985/VALIDATION.json
+          SMEBY1985_VALIDATION_OUT="$PWD/research/benchmarks/smeby-der-kiureghian-1985/VALIDATION.json" nix develop -c cargo test --locked --manifest-path engine/Cargo.toml --test solver smeby_der_kiureghian_1985 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/smeby-der-kiureghian-1985/VALIDATION.json'))['checks']; sys.exit(len(c) != 11 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/smeby-committed.json" research/benchmarks/smeby-der-kiureghian-1985/VALIDATION.json
+      - name: Smeby and Der Kiureghian 1985 rules against the stdlib reference
+        run: |
+          python3 -I research/benchmarks/smeby-der-kiureghian-1985/reference.py
+          nix develop -c sh -c 'cd web && npx vitest run src/components/research/smebyDerKiureghian1985'
       - name: Compute native results from the engine-owned cases
         run: |
           MACNEAL_HARDER_RESULTS="$RUNNER_TEMP/macneal-native.json" nix develop -c cargo test --locked --manifest-path engine/Cargo.toml --test shells macneal_harder::browser_cases
