@@ -11343,6 +11343,7 @@ const es: Record<string, string> = {
   'shellConv.wallColumn': 'Columna de muro {l} × {t} m',
   'shellConv.arm': 'Brazo rígido',
   'shellConv.tBeam': '{name} + losa (T)',
+  'shellConv.lBeam': '{name} + losa (L)',
   'shellConv.stripMaterial': '{name} (franja de losa, con el peso de la losa)',
   'shellConv.beamMaterial': '{name} + peso de la losa',
   'shellConv.armMaterial': '{name} (brazo rígido)',

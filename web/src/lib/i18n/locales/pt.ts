@@ -8065,6 +8065,7 @@ const pt: Translations = {
   'shellConv.wallColumn': 'Pilar de parede {l} × {t} m',
   'shellConv.arm': 'Braço rígido',
   'shellConv.tBeam': '{name} + laje (T)',
+  'shellConv.lBeam': '{name} + laje (L)',
   'shellConv.stripMaterial': '{name} (faixa de laje, com o peso da laje)',
   'shellConv.beamMaterial': '{name} + peso da laje',
   'shellConv.armMaterial': '{name} (braço rígido)',

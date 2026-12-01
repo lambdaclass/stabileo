@@ -10948,6 +10948,7 @@ const zh: Translations = {
   "shellConv.wallColumn": "墙柱 {l} × {t} m",
   "shellConv.arm": "刚臂",
   "shellConv.tBeam": "{name} + 楼板（T 形）",
+  "shellConv.lBeam": "{name} + 楼板（L 形）",
   "shellConv.stripMaterial": "{name}（楼板条带，承担楼板自重）",
   "shellConv.beamMaterial": "{name} + 楼板自重",
   "shellConv.armMaterial": "{name}（刚臂）",

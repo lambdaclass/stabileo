@@ -10505,6 +10505,7 @@ const hu: Translations = {
   "shellConv.wallColumn": "Faloszlop {l} × {t} m",
   "shellConv.arm": "Merev kar",
   "shellConv.tBeam": "{name} + födém (T)",
+  "shellConv.lBeam": "{name} + födém (L)",
   "shellConv.stripMaterial": "{name} (födémsáv, a födém önsúlyával)",
   "shellConv.beamMaterial": "{name} + födémsúly",
   "shellConv.armMaterial": "{name} (merev kar)",

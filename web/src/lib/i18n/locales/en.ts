@@ -11354,6 +11354,7 @@ const en: Record<string, string> = {
   'shellConv.wallColumn': 'Wall column {l} × {t} m',
   'shellConv.arm': 'Rigid arm',
   'shellConv.tBeam': '{name} + slab (T)',
+  'shellConv.lBeam': '{name} + slab (L)',
   'shellConv.stripMaterial': '{name} (slab strip, carrying the slab\'s weight)',
   'shellConv.beamMaterial': '{name} + slab weight',
   'shellConv.armMaterial': '{name} (rigid arm)',

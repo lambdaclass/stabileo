@@ -10844,6 +10844,7 @@ const tr: Translations = {
   'shellConv.wallColumn': 'Perde kolonu {l} × {t} m',
   'shellConv.arm': 'Rijit kol',
   'shellConv.tBeam': '{name} + döşeme (T)',
+  'shellConv.lBeam': '{name} + döşeme (L)',
   'shellConv.stripMaterial': '{name} (döşeme şeridi, döşeme ağırlığıyla)',
   'shellConv.beamMaterial': '{name} + döşeme ağırlığı',
   'shellConv.armMaterial': '{name} (rijit kol)',

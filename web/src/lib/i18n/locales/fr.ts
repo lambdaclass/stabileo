@@ -10835,6 +10835,7 @@ const fr: Translations = {
   'shellConv.wallColumn': 'Poteau de voile {l} × {t} m',
   'shellConv.arm': 'Bras rigide',
   'shellConv.tBeam': '{name} + dalle (T)',
+  'shellConv.lBeam': '{name} + dalle (L)',
   'shellConv.stripMaterial': '{name} (bande de dalle, avec le poids de la dalle)',
   'shellConv.beamMaterial': '{name} + poids de la dalle',
   'shellConv.armMaterial': '{name} (bras rigide)',

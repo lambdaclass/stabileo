@@ -131,19 +131,48 @@ describe('shells read as members for Basic', () => {
   });
 
   it('a beam joined to its slab strip counts the concrete they share once: an L at the slab edge, a T inside it', () => {
-    const iyOfJoined = (sec: typeof beam, inside: boolean) => {
+    const joined = (sec: typeof beam, inside: boolean) => {
       const s = slabOnColumns(true);
       s.sections = [[1, column], [2, sec]] as ModelSnapshot['sections'];
       if (inside) s.elements.push([45, { id: 45, type: 'frame', nodeI: 4, nodeJ: 5, materialId: 1, sectionId: 2, releaseI: R, releaseJ: R }]);
       const c = shellsAsMembers(s);
       const sid = c.snapshot.elements.find(([id]) => id === (inside ? 45 : 40))![1].sectionId;
-      return c.snapshot.sections.find(([id]) => id === sid)![1].iy!;
+      return c.snapshot.sections.find(([id]) => id === sid)![1];
     };
     const band = { id: 2, name: 'Band 30x10', a: 0.03, iy: 2.5e-5, iz: 2.25e-4, j: 8e-5, b: 0.3, h: 0.1, shape: 'rect' };
-    expect(iyOfJoined(band, true), 'inside the 2.00 m strip the band is slab: 2.0 x 0.2^3 / 12').toBeCloseTo(1.333333e-3, 9);
-    expect(iyOfJoined(band, false), 'at the edge its outer half adds 0.15 x 0.10 beside the 1.00 m strip').toBeCloseTo(7.140504e-4, 9);
-    expect(iyOfJoined(beam, true), 'web 0.20 x 0.50 with 1.80 x 0.20 of flange').toBeCloseTo(5.0441696e-3, 9);
-    expect(iyOfJoined(beam, false), 'web 0.20 x 0.50 with 0.90 x 0.20 of flange').toBeCloseTo(4.129729e-3, 9);
+    const cases = [
+      { sec: band, inside: true, iy: 1.3333333e-3, iz: 1.3333333e-1, j: 2.6666667e-3, name: 'Band 30x10 + slab (T)' },
+      { sec: band, inside: false, iy: 7.1405039e-4, iz: 2.1308164e-2, j: 1.3733333e-3, name: 'Band 30x10 + slab (L)' },
+      { sec: beam, inside: true, iy: 5.0441696e-3, iz: 1.3353333e-1, j: 3.2306667e-3, name: 'V 20x50 + slab (T)' },
+      { sec: beam, inside: false, iy: 4.129729e-3, iz: 3.1929762e-2, j: 2.0853333e-3, name: 'V 20x50 + slab (L)' },
+    ];
+    for (const k of cases) {
+      const sec = joined(k.sec, k.inside);
+      const label = `${k.sec.name} ${k.inside ? 'inside' : 'at the edge'}`;
+      expect(sec.iy!, `${label}: iy`).toBeCloseTo(k.iy, 9);
+      expect(sec.iz!, `${label}: iz`).toBeCloseTo(k.iz, 7);
+      expect(sec.j!, `${label}: j`).toBeCloseTo(k.j, 9);
+      expect(sec.name, label).toBe(k.name);
+    }
+  });
+
+  it('a beam takes from each side only the slab strip that side gathers', () => {
+    const nodes: ModelSnapshot['nodes'] = [[0, 0], [2, 0], [0, 0.1], [2, 0.1], [0, 1], [2, 1]]
+      .map(([x, y], k) => [k + 1, { id: k + 1, x, y, z: 0 }]);
+    const band = { id: 1, name: 'Band 30x10', a: 0.03, iy: 2.5e-5, iz: 2.25e-4, j: 8e-5, b: 0.3, h: 0.1, shape: 'rect' };
+    const s = {
+      nodes,
+      elements: [[10, { id: 10, type: 'frame', nodeI: 3, nodeJ: 4, materialId: 1, sectionId: 1, releaseI: R, releaseJ: R }]],
+      quads: [[1, { id: 1, nodes: [1, 2, 4, 3], materialId: 1, thickness: 0.2 }], [2, { id: 2, nodes: [3, 4, 6, 5], materialId: 1, thickness: 0.2 }]],
+      plates: [], materials: [[1, concrete]], sections: [[1, band]], supports: [], loads: [], loadCases: [], combinations: [],
+      nextId: { node: 7, material: 2, section: 2, element: 11, support: 1, load: 1, loadCase: 1, combination: 1, quad: 3, plate: 1 },
+    } as unknown as ModelSnapshot;
+    const c = shellsAsMembers(s);
+    const sid = c.snapshot.elements.find(([id]) => id === 10)![1].sectionId;
+    const sec = c.snapshot.sections.find(([id]) => id === sid)![1];
+    expect(sec.iy!, 'band over 0.05 + 0.45 of strip: 0.60 x 0.10 over 0.50 x 0.10').toBeCloseTo(3.6439394e-4, 9);
+    expect(sec.iz!, '0.10 x 0.10 of band beside 0.50 x 0.20 of strip, about their common centroid').toBeCloseTo(2.9098485e-3, 9);
+    expect(sec.j!, 'the strip, plus the third of the band outside it').toBeCloseTo(6.9333333e-4, 9);
   });
 
   it('a wall becomes a wide column with rigid arms to its supports, and its pressure reaches the ground', () => {

@@ -120,6 +120,11 @@ export function shellsAsMembers(s: Snap): ShellConversion {
   };
   const rect = (name: string, b: number, h: number, j: number) => (id: number): SnapSection =>
     ({ id, name, a: b * h, iy: b * h ** 3 / 12, iz: h * b ** 3 / 12, j, b, h, shape: 'rect', declared: true }) as SnapSection;
+  const centroidalI = (parts: Array<{ a: number; i: number; at: number }>) => {
+    const area = parts.reduce((acc, p) => acc + p.a, 0);
+    const c = parts.reduce((acc, p) => acc + p.a * p.at, 0) / area;
+    return parts.reduce((acc, p) => acc + p.i + p.a * (p.at - c) ** 2, 0);
+  };
   const NO_RELEASE = { my: false, mz: false, t: false };
   const addMember = (nodeI: number, nodeJ: number, materialId: number, sectionId: number, localY?: V) => {
     const id = newId('element');
@@ -143,7 +148,7 @@ export function shellsAsMembers(s: Snap): ShellConversion {
   };
 
   // ── Slabs: a grillage along the mesh edges ──
-  const edges = new Map<string, { a: number; b: number; width: number; tArea: number; area: number; weight: number; materialId: number; normal: V; shells: number }>();
+  const edges = new Map<string, { a: number; b: number; width: number; sides: number[]; tArea: number; area: number; weight: number; materialId: number; normal: V; shells: number }>();
   for (const sh of slabs) {
     const n = sh.nodes.length;
     for (let i = 0; i < n; i++) {
@@ -151,8 +156,9 @@ export function shellsAsMembers(s: Snap): ShellConversion {
       const L = len(sub(nodes.get(b)!, nodes.get(a)!));
       if (L <= 0) continue;
       const k = edgeKey(a, b);
-      const e = edges.get(k) ?? { a: Math.min(a, b), b: Math.max(a, b), width: 0, tArea: 0, area: 0, weight: 0, materialId: sh.materialId, normal: sh.normal, shells: 0 };
+      const e = edges.get(k) ?? { a: Math.min(a, b), b: Math.max(a, b), width: 0, sides: [], tArea: 0, area: 0, weight: 0, materialId: sh.materialId, normal: sh.normal, shells: 0 };
       e.shells++;
+      e.sides.push(sh.area / ((n / 2) * L));
       e.width += sh.area / ((n / 2) * L);
       e.tArea += sh.thickness * sh.area;
       e.area += sh.area;
@@ -183,21 +189,27 @@ export function shellsAsMembers(s: Snap): ShellConversion {
         const es = materials.get(e.materialId)?.e ?? eb;
         const n = es / eb;
         const h = sec.h ?? 0;
-        const beamWidth = h > 0 ? sec.a / h : 0;
-        const ow = Math.min(e.shells > 1 ? beamWidth : beamWidth / 2, bw);
+        const half = h > 0 ? sec.a / h / 2 : 0;
+        const [wA, wB] = [round(e.sides[0]), round(e.sides.slice(1).reduce((acc, w) => acc + w, 0))].sort((x, y) => y - x);
+        const oA = Math.min(half, wA), oB = Math.min(half, wB);
         const od = Math.min(h, tt);
-        const parts = [
-          { a: sec.a, i: sec.iy ?? sec.iz, y: h > 0 ? h / 2 : tt / 2 },
-          { a: bw * tt * n, i: (bw * tt ** 3 / 12) * n, y: tt / 2 },
-          { a: -ow * od * n, i: -(ow * od ** 3 / 12) * n, y: od / 2 },
-        ];
-        const area = parts.reduce((acc, p) => acc + p.a, 0);
-        const yc = parts.reduce((acc, p) => acc + p.a * p.y, 0) / area;
-        const iy = parts.reduce((acc, p) => acc + p.i + p.a * (p.y - yc) ** 2, 0);
-        const iz = sec.iz + (tt * bw ** 3 / 12 - od * ow ** 3 / 12) * n;
-        const j = (sec.j ?? 0) + (bw * tt ** 3 / 6 - ow * od ** 3 / 6) * n;
-        const sid = section(`T|${beamEl.sectionId}|${bw}|${tt}|${round(n, 1e-3)}|${e.shells > 1 ? 'mid' : 'edge'}`, (id) => ({
-          ...sec, id, name: t('shellConv.tBeam').replace('{name}', sec.name), iy, iz, j, declared: true,
+        const vertical = centroidalI([
+          { a: sec.a, i: sec.iy ?? sec.iz, at: h > 0 ? h / 2 : tt / 2 },
+          { a: (wA + wB) * tt * n, i: ((wA + wB) * tt ** 3 / 12) * n, at: tt / 2 },
+          { a: -(oA + oB) * od * n, i: -((oA + oB) * od ** 3 / 12) * n, at: od / 2 },
+        ]);
+        const lateral = centroidalI([
+          { a: sec.a, i: sec.iz, at: 0 },
+          { a: wA * tt * n, i: (tt * wA ** 3 / 12) * n, at: wA / 2 },
+          { a: wB * tt * n, i: (tt * wB ** 3 / 12) * n, at: -wB / 2 },
+          { a: -oA * od * n, i: -(od * oA ** 3 / 12) * n, at: oA / 2 },
+          { a: -oB * od * n, i: -(od * oB ** 3 / 12) * n, at: -oB / 2 },
+        ]);
+        const shared = sec.a > 0 ? Math.min(1, (oA + oB) * od / sec.a) : 0;
+        const j = ((wA + wB) * tt ** 3 / 6) * n + ((oA + oB) * od ** 3 / 6) * (1 - n) + (sec.j ?? 0) * (1 - shared);
+        const flanged = t(wB > 0 ? 'shellConv.tBeam' : 'shellConv.lBeam').replace('{name}', sec.name);
+        const sid = section(`T|${beamEl.sectionId}|${wA}|${wB}|${tt}|${round(n, 1e-3)}`, (id) => ({
+          ...sec, id, name: flanged, iy: vertical, iz: lateral, j, declared: true,
         }) as SnapSection);
         const rhoBeam = materials.get(beamEl.materialId)?.rho ?? 0;
         const materialId = perMetre > 0 ? derivedMaterial(beamEl.materialId, 'beam', rhoBeam + perMetre / weighedArea) : beamEl.materialId;

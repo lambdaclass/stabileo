@@ -10835,6 +10835,7 @@ const de: Translations = {
   'shellConv.wallColumn': 'Wandstütze {l} × {t} m',
   'shellConv.arm': 'Starrer Arm',
   'shellConv.tBeam': '{name} + Decke (T)',
+  'shellConv.lBeam': '{name} + Decke (L)',
   'shellConv.stripMaterial': '{name} (Deckenstreifen, mit dem Gewicht der Decke)',
   'shellConv.beamMaterial': '{name} + Deckengewicht',
   'shellConv.armMaterial': '{name} (starrer Arm)',
