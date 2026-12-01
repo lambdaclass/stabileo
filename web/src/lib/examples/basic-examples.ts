@@ -1,4 +1,4 @@
-import { uiStore, modelStore, resultsStore } from '../store';
+import { uiStore, modelStore, resultsStore, tabManager } from '../store';
 
 export interface BasicExample { id: string; nameKey: string; descKey: string }
 
@@ -45,7 +45,10 @@ export async function loadBasicExample(id: string, to3D: boolean): Promise<boole
   resultsStore.clear();
   resultsStore.forgetView();
   resultsStore.clear3D();
-  setTimeout(() => window.dispatchEvent(new Event('stabileo-zoom-to-fit')), 50);
+  const tab = tabManager.activeTabId, epoch = modelStore.loadEpoch;
+  setTimeout(() => {
+    if (tabManager.activeTabId === tab && modelStore.loadEpoch === epoch) window.dispatchEvent(new Event('stabileo-zoom-to-fit'));
+  }, 50);
   return true;
 }
 
