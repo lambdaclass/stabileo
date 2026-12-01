@@ -81,6 +81,7 @@ test.describe('switching a 3D model to 2D', () => {
     const tabs = page.locator('.tab-bar .tab');
     await expect(tabs).toHaveCount(1);
     await expect(tabs.first()).toHaveAttribute('data-mode', '3D → 2D');
+    await expect(tabs.first(), 'a screen reader hears what the tab shows').toHaveAttribute('aria-label', /^3D → 2D · /);
     await page.getByTestId('ws-space').click();
     await expect.poll(() => count(page), { timeout: 30_000 }).toBe(before);
     await expect(tabs.first()).toHaveAttribute('data-mode', '3D');
@@ -161,6 +162,10 @@ test.describe('switching a 3D model to 2D', () => {
     await expect(tabs.nth(1)).toHaveAttribute('data-mode', '2D');
     await expect(tabs.nth(1).locator('input')).toHaveValue(/3D → 2D/);
     await expect(page.getByTestId('toast-view-to-tab'), 'its button has no view left to move').toHaveCount(0);
+
+    await tabs.nth(1).click();
+    await expect.poll(() => count(page)).toBeLessThan(before);
+    expect(await page.evaluate((n) => window.__stabileo.nodePosition(n), id), 'the kept tab holds the edit').toMatchObject({ x: 0.5, y: 0.5 });
   });
 });
 

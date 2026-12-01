@@ -4524,7 +4524,7 @@
     -->
     <PointerModeButton />
     {#if !uiStore.isMobile}
-      <button onclick={fitThenHome} title={t('appShell.fitThenHome')} aria-label={t('viewport3d.zoomToFit')} data-testid="dock-fit">
+      <button onclick={fitThenHome} title={t('appShell.fitThenHome')} aria-label={t('appShell.fitThenHome')} data-testid="dock-fit">
         <Icon name="fit" size={17} />
       </button>
       <span class="view-dock-rule" aria-hidden="true"></span>

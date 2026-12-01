@@ -46,7 +46,7 @@
   }
 </script>
 
-<div class="ot" data-testid="office-templates">
+<div class="ot" role="group" aria-label={t('templates.title')} data-testid="office-templates">
   <Hint text={t('templates.hint')} />
   <div class="ot-row">
     <input bind:value={name} placeholder={t('templates.name')} data-testid="ot-name" />

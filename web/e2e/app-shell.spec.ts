@@ -426,7 +426,10 @@ test.describe('@smoke the project’s properties, apart from saving and exportin
     await dialog.getByTestId('ps-page-regulations').click();
     await expect(dialog.getByTestId('project-regulations')).toBeVisible();
     await dialog.getByTestId('ps-page-templates').click();
-    await expect(dialog.getByTestId('office-templates')).toBeVisible();
+    const templates = dialog.getByTestId('office-templates');
+    await expect(templates).toBeVisible();
+    await expect(templates, 'the group is named, its summary heading gone').toHaveAttribute('role', 'group');
+    await expect(templates).toHaveAttribute('aria-label', /\S/);
 
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
