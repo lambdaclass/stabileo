@@ -24,9 +24,18 @@ const SEAM = [
 ];
 
 describe('PRO screens that name global axes go through the display layer', () => {
+  const FRAMED = /axes\/(display|axes\.svelte|typed-frame)'/;
+  const WRAPPERS = ['lib/model/edit/length-point.ts'];
+  for (const w of WRAPPERS) {
+    it(`${w} reads the user frame for the screens that import it`, () => {
+      expect(read(w)).toMatch(FRAMED);
+    });
+  }
   for (const f of SEAM) {
     it(`${f} reads the user frame`, () => {
-      expect(read(f)).toMatch(/axes\/(display|axes\.svelte|typed-frame)'/);
+      const source = read(f);
+      const through = WRAPPERS.some((w) => source.includes(`/${w.replace(/\.ts$/, '')}'`));
+      expect(through || FRAMED.test(source)).toBe(true);
     });
   }
 
