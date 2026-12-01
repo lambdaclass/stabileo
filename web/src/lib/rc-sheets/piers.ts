@@ -206,19 +206,31 @@ export function insideConvex(p: P, poly: readonly P[], margin = 0): boolean {
 }
 
 /** Second moments of an outline about its centroid, m⁴: Ix about the axis along X, Iy about the axis along Y. */
-export function outlineInertia(o: Pier['outline'], c: P): { ix: number; iy: number } {
-  let ix = 0, iy = 0;
+export function outlineInertia(o: Pier['outline'], c: P): { ix: number; iy: number; ixy: number } {
+  let ix = 0, iy = 0, ixy = 0;
   const add = (r: readonly P[], s: number) => {
-    let a = 0, jx = 0, jy = 0;
+    let a = 0, jx = 0, jy = 0, jxy = 0;
     for (let i = 0; i < r.length; i++) {
       const p = { x: r[i]!.x - c.x, y: r[i]!.y - c.y }, q = { x: r[(i + 1) % r.length]!.x - c.x, y: r[(i + 1) % r.length]!.y - c.y };
       const k = p.x * q.y - q.x * p.y;
       a += k; jx += (p.y * p.y + p.y * q.y + q.y * q.y) * k; jy += (p.x * p.x + p.x * q.x + q.x * q.x) * k;
+      jxy += (p.x * q.y + 2 * p.x * p.y + 2 * q.x * q.y + q.x * p.y) * k;
     }
     const sg = Math.sign(a) * s;
-    ix += sg * jx / 12; iy += sg * jy / 12;
+    ix += sg * jx / 12; iy += sg * jy / 12; ixy += sg * jxy / 24;
   };
   add(o.outer, 1);
   for (const h of o.holes) add(h, -1);
-  return { ix: Math.abs(ix), iy: Math.abs(iy) };
+  return { ix: Math.abs(ix), iy: Math.abs(iy), ixy };
+}
+
+/** Whether a combination of axial force (compression positive) and moments about the centroidal x and y axes, of either sign, pulls a corner of the outline, with the product of inertia. */
+export function outlinePulled(o: Pier['outline'], c: P, area: number, combos: ReadonlyArray<{ n: number; mx: number; my: number }>): boolean {
+  const { ix, iy, ixy } = outlineInertia(o, c);
+  const det = ix * iy - ixy * ixy;
+  if (!(det > 0) || !(area > 0)) return true;
+  return combos.some((k) => [k.mx, -k.mx].some((a) => [k.my, -k.my].some((b) => o.outer.some((v) => {
+    const x = v.x - c.x, y = v.y - c.y;
+    return k.n / area - ((a * iy - b * ixy) * y + (b * ix - a * ixy) * x) / det < -1e-9;
+  }))));
 }

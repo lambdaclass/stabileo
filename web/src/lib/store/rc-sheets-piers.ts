@@ -3,7 +3,7 @@
  * pier designed once its storey's walls come up (`pier-row.ts`), and at the foundation the groups
  * of walls each footing stands under.
  */
-import { outlineInertia, recognizePiers, type Pier, type PierColumn, type PierWall } from '../rc-sheets/piers';
+import { outlinePulled, recognizePiers, type Pier, type PierColumn, type PierWall } from '../rc-sheets/piers';
 import { legDemand, pierCombos, pierDowelPlaces, zoneCandidates, zoneHosts } from '../rc-sheets/pier-design';
 import { columnOfPier, designPier, unloaded, type PierDesign } from '../rc-sheets/pier-row';
 import { stackOver } from '../rc-sheets/column-stack';
@@ -104,9 +104,7 @@ export function pierColumnRow(p: PierDesign, d: ColumnDemand, prev: ColumnRow | 
  */
 export function pierDowels(p: PierDesign, cover: (key: string) => number, fc: number, fy: number): NonNullable<FootingColumn['bars']> & { dowelMin: number } {
   const legs = p.legs.filter((r) => !!r.demand.plan).map((r) => ({ key: r.key, wall: { plan: r.demand.plan!, thickness: r.thickness }, cover: cover(r.key), adopted: r.adopted }));
-  const c = p.pier.centroid, { ix, iy } = outlineInertia(p.pier.outline, c);
-  const far = p.pier.outline.outer.reduce((m, q) => ({ x: Math.max(m.x, Math.abs(q.x - c.x)), y: Math.max(m.y, Math.abs(q.y - c.y)) }), { x: 0, y: 0 });
-  const tension = p.combos.some((k) => k.n / p.pier.area - (Math.abs(k.mx) * far.y) / Math.max(ix, 1e-9) - (Math.abs(k.my) * far.x) / Math.max(iy, 1e-9) < 0);
+  const tension = outlinePulled(p.pier.outline, p.pier.centroid, p.pier.area, p.combos);
   const zoneLap = (dia: number) => verticalLap({ fc, fy }, dia, tension);
   const lapOf = (leg: string | undefined, dia: number) => Math.max(zoneLap(dia), (leg ? p.legs.find((r) => r.key === leg)?.vLaps?.find((x) => x.dia === dia)?.lap : undefined) ?? 0);
   const at = pierDowelPlaces(legs, p.zones).map((b) => ({ x: b.x, y: b.y, n: b.n, dia: b.dia, lap: lapOf(b.leg, b.dia) }));
