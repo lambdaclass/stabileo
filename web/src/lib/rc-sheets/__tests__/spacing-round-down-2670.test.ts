@@ -40,4 +40,20 @@ describe('a spacing rounded down to its grid', () => {
       }
     }
   });
+
+  it('known wrong result: #2670 rounds a spacing just below a multiple of the grid down a step, not up to the multiple', () => {
+    expect(roundDown(0.10000079998, 0.0333336)).toBeLessThanOrEqual(0.10000079998);
+    expect(roundDown(0.10000079998, 0.0333336)).toBeCloseTo(2 * 0.0333336, 12);
+    const steps = [0.025, 0.05, 0.01, 0.0333336, 0.0123457, 1 / 30, 0.0175, 0.0071];
+    for (const step of steps) {
+      for (let m = 2; m <= 40; m++) {
+        for (const gap of [1e-13, 1e-12, 1e-11, 1e-10, 1e-9, 1e-8]) {
+          const s = m * step - gap;
+          const r = roundDown(s, step);
+          expect(r).toBeLessThanOrEqual(s);
+          expect(Math.round(r / step)).toBe(m - 1);
+        }
+      }
+    }
+  });
 });

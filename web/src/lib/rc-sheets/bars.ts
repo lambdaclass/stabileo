@@ -169,10 +169,14 @@ export function beamFaceWithBars(AsCm2: number, count: number, b: number, cover:
 const nearest = (list: readonly number[], d: number): number =>
   list.length ? list.reduce((a, x) => (Math.abs(x - d) < Math.abs(a - d) ? x : a)) : d;
 
-export const roundDown = (s: number, step = 0.025): number => {
-  const k = Math.max(1, Math.floor(s / step + 1e-9));
+const gridAt = (k: number, step: number): number => {
   const micro = Math.round(step * 1e6);
   return Math.abs(step * 1e6 - micro) < 1e-6 ? (k * micro) / 1e6 : k * step;
+};
+
+export const roundDown = (s: number, step = 0.025): number => {
+  const k = Math.max(1, Math.floor(s / step + 1e-9));
+  return k > 1 && gridAt(k, step) > s + 8 * Number.EPSILON * Math.abs(s) ? gridAt(k - 1, step) : gridAt(k, step);
 };
 
 /**
