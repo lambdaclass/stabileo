@@ -1108,7 +1108,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-106",
-          "Opnieuw meshen kon de complementaire boog van een gekromde plaatrand gebruiken. Verifieer het net tegen de opgegeven hoek, bouw getroffen netten opnieuw op, en bereken analyse en ontwerptoetsingen opnieuw.",
+          "Opnieuw meshen kon de complementaire boog van een gekromde plaatrand gebruiken. Verifieer het net tegen de opgegeven boog, bouw getroffen netten opnieuw op, en bereken analyse en ontwerptoetsingen opnieuw.",
           "Hoog",
           "Ingedamd in 0.6.4"
         ],

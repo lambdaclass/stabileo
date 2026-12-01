@@ -193,7 +193,7 @@ it.each(['en', 'es', 'pt', 'de', 'fr', 'hu', 'it', 'tr', 'zh', 'nl'])(
 
 it.each([
   ["105", "../advisories/SA-2026-105-restored-planar-moment-edits.md", "Verifieer en voer de bedoelde momenten opnieuw in, en bereken daarna getroffen analyses en ontwerptoetsingen opnieuw."],
-  ["106", "../advisories/SA-2026-106-complementary-plate-remesh-arc.md", "Verifieer het net tegen de opgegeven hoek, bouw getroffen netten opnieuw op, en bereken analyse en ontwerptoetsingen opnieuw."],
+  ["106", "../advisories/SA-2026-106-complementary-plate-remesh-arc.md", "Verifieer het net tegen de opgegeven boog, bouw getroffen netten opnieuw op, en bereken analyse en ontwerptoetsingen opnieuw."],
   ["107", "../advisories/SA-2026-107-plate-remesh-shell-edits.md", "Verifieer en herstel de bedoelde schaaleigenschappen voordat je analyse en ontwerptoetsingen opnieuw uitvoert."],
 ])('known wrong result: #2613 — both Dutch releases link and explain the recheck for SA-2026-%s', (number, destination, action) => {
   const row = (version: string) => readFileSync(new URL('../../../../../docs/releases/v' + version + '.nl.md', import.meta.url), 'utf8')

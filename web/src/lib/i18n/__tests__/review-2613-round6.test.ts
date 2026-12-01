@@ -23,3 +23,17 @@ it('the Dutch 0.6.1 concurrent-force row names SA-2026-071', () => {
   const line = repo('docs/releases/v0.6.1.nl.md').split('\n').find((l) => l.includes('2026-11-complete-concurrent-demands.md'));
   expect(line).toContain('(SA-2026-071)');
 });
+
+it('the Italian and Dutch SA-2026-106 rechecks compare the mesh with the specified arc, not an angle', () => {
+  for (const [file, arc, angle] of [
+    ['docs/releases/v0.6.3.it.md', 'rispetto all’arco specificato', /angolo/],
+    ['docs/releases/v0.6.4.it.md', 'rispetto all’arco specificato', /angolo/],
+    ['docs/releases/v0.6.3.nl.md', 'tegen de opgegeven boog', /\bhoek\b/],
+    ['docs/releases/v0.6.4.nl.md', 'tegen de opgegeven boog', /\bhoek\b/],
+  ] as const) {
+    expect(row(file, 'SA-2026-106'), file).toContain(arc);
+    expect(row(file, 'SA-2026-106'), file).not.toMatch(angle);
+  }
+  expect(repo('docs/releases/v0.6.4.it.md')).toContain('Un arco ambiguo blocca la ridiscretizzazione');
+  expect(repo('docs/releases/v0.6.4.nl.md')).toContain('Een dubbelzinnige boog blokkeert opnieuw meshen');
+});

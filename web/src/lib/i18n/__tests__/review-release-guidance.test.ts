@@ -23,9 +23,9 @@ it.each([
   ["0.6.3.it", "section-stress-cut-magnitudes", "tensione tangenziale con il suo segno"],
   ["0.6.4.it", "| [SA-2026-129]", "ricostruisci gli inviluppi dalle nuove scansioni"],
   ["0.6.4.it", "| [SA-2026-125]", "un grado di libertà impedito condiviso"],
-  ["0.6.3.it", "| [SA-2026-106]", "angolo specificato"],
-  ["0.6.4.it", "| [SA-2026-106]", "Verifica la mesh rispetto all’angolo specificato, ricostruisci le mesh interessate e riesegui analisi e verifiche di progetto"],
-  ["0.6.4.it", "- La ridiscretizzazione segue", "angolo ambiguo"],
+  ["0.6.3.it", "| [SA-2026-106]", "arco specificato"],
+  ["0.6.4.it", "| [SA-2026-106]", "Verifica la mesh rispetto all’arco specificato, ricostruisci le mesh interessate e riesegui analisi e verifiche di progetto"],
+  ["0.6.4.it", "- La ridiscretizzazione segue", "arco ambiguo"],
 ] as const)('known wrong result: #2613 — release %s at %s states %s', (edition, anchor, expected) => {
   const release = readFileSync(new URL('../../../../../docs/releases/v' + edition + '.md', import.meta.url), 'utf8');
   const rows = release.split('\n').filter(line => line.includes(anchor));

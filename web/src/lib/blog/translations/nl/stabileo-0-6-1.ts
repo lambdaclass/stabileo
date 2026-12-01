@@ -124,7 +124,7 @@ const body: PostBody =  {
         ],
         [
           "80",
-          "Staaftoetsingen vereisen volledige gelijktijdige snedekrachten en momenten. Versie 0.6.1 kon onvolledige gegevens accepteren. Controleer onafhankelijk of herbereken met 0.6.2 of later"
+          "Staaftoetsingen vereisen volledige gelijktijdige snedekrachten en momenten. Versie 0.6.1 kon onvolledige gegevens accepteren. Controleer onafhankelijk of herbereken met 0.6.2 of later (SA-2026-071)"
         ],
         [
           "80",
