@@ -63,7 +63,7 @@ if (BUILD_FEATURES.proRcSheets && BUILD_FEATURES.proPlatesUnified) {
     expect(await drawn()).toBe(true);
     const withResults = await solves();
     await ws.getByTestId('rc-redesign').click();
-    await expect(ws.getByTestId('rc-stale')).toHaveCount(0, { timeout: 60_000 });
+    await expect(ws.getByTestId('rc-stale')).toHaveCount(0, { timeout: 30_000 });
     expect(await solves()).toBe(withResults);
 
     await ws.getByTestId('rc-tab-vertical').click();
@@ -98,7 +98,7 @@ if (BUILD_FEATURES.proRcSheets && BUILD_FEATURES.proPlatesUnified) {
     expect(await drawn()).toBe(false);
     const withoutResults = await solves();
     await ws.getByTestId('rc-redesign').click();
-    await expect(ws.getByTestId('rc-stale')).toHaveCount(0, { timeout: 60_000 });
+    await expect(ws.getByTestId('rc-stale')).toHaveCount(0, { timeout: 30_000 });
     expect(await drawn()).toBe(true);
     expect(await solves()).toBeGreaterThan(withoutResults);
     await expect(fixed).toHaveValue('px');
