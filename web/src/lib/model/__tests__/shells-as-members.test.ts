@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { shellsAsMembers } from '../shells-as-members';
+import { joinedTorsion, shellsAsMembers } from '../shells-as-members';
 import { shellLoadForces } from '../../engine/shell-load-integration';
 import { createSectionWeight } from '../../section/weight';
 import { modelStore, uiStore } from '../../store';
@@ -178,7 +178,7 @@ describe('shells read as members for Basic', () => {
     expect(sec.j!).toBeCloseTo(6.3898092542e-4, 12);
   });
 
-  const bandBetween = (quads: Array<Array<[number, number, number]>>, thickness: number, extra: Partial<typeof beam> = {}) => {
+  const bandBetween = (quads: Array<Array<[number, number, number]>>, thickness: number, extra: Partial<typeof beam> = {}, slabE = concrete.e) => {
     const pts: Array<[number, number, number]> = [];
     const at = (p: [number, number, number]) => {
       const i = pts.findIndex((q) => q.every((v, k) => v === p[k]));
@@ -190,11 +190,11 @@ describe('shells read as members for Basic', () => {
     const band = { id: 1, name: 'Band 30x10', a: 0.03, iy: 2.5e-5, iz: 2.25e-4, j: 8e-5, b: 0.3, h: 0.1, shape: 'rect', ...extra };
     const s = {
       elements: [[10, { id: 10, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1, releaseI: R, releaseJ: R }]],
-      quads: quads.map((q, k) => [k + 1, { id: k + 1, nodes: q.map(at), materialId: 1, thickness }]),
-      plates: [], materials: [[1, concrete]], sections: [[1, band]], supports: [], loads: [], loadCases: [], combinations: [],
+      quads: quads.map((q, k) => [k + 1, { id: k + 1, nodes: q.map(at), materialId: slabE === concrete.e ? 1 : 2, thickness }]),
+      plates: [], materials: [[1, concrete], [2, { ...concrete, id: 2, e: slabE }]], sections: [[1, band]], supports: [], loads: [], loadCases: [], combinations: [],
     } as unknown as ModelSnapshot;
     s.nodes = pts.map(([x, y, z], k) => [k + 1, { id: k + 1, x, y, z }]);
-    s.nextId = { node: pts.length + 1, material: 2, section: 2, element: 11, support: 1, load: 1, loadCase: 1, combination: 1, quad: quads.length + 1, plate: 1 };
+    s.nextId = { node: pts.length + 1, material: 3, section: 2, element: 11, support: 1, load: 1, loadCase: 1, combination: 1, quad: quads.length + 1, plate: 1 };
     const c = shellsAsMembers(s);
     const sid = c.snapshot.elements.find(([id]) => id === 10)![1].sectionId;
     return { sec: c.snapshot.sections.find(([id]) => id === sid)![1], c };
@@ -238,16 +238,16 @@ describe('shells read as members for Basic', () => {
   it('torsion follows the slab past the beam depth with no step, never below the beam nor above the rectangles it is made of', () => {
     const jAt = (side: number, t: number) => bandBetween(strips(side), t, deep).sec.j!;
     expect(jAt(0.2, 0.5)).toBeCloseTo(9.4e-4, 12);
-    expect(jAt(0.2, 0.501)).toBeCloseTo(9.425092362e-4, 12);
+    expect(jAt(0.2, 0.501)).toBeCloseTo(9.4250924003e-4, 12);
     expect(jAt(0.2, 0.499)).toBeCloseTo(9.4e-4, 12);
-    expect(jAt(0.2, 0.6)).toBeCloseTo(1.1911110588e-3, 12);
+    expect(jAt(0.2, 0.6)).toBeCloseTo(1.1937457737e-3, 12);
     const ceiling = (w: number, t: number) => {
       const o = 2 * Math.min(0.1, w), outside = 2 * bound(w - Math.min(0.1, w), t);
       const beamWhole = bound(0.2, 0.5) + bound(o, Math.max(0, t - 0.5));
       const column = bound(o, Math.max(0.5, t)) + 2 * bound(0.1 - Math.min(0.1, w), 0.5);
       return Math.max(beamWhole, column) + outside;
     };
-    const lipschitz = (w: number, t: number) => (2 * w + 0.2) * Math.max(t, 0.5) ** 2;
+    const growth = (fixed: number, growing: number) => growing >= fixed ? fixed ** 3 / 3 : fixed * growing ** 2;
     let was = jAt(0.2, 0.4);
     for (let k = 1; k <= 200; k++) {
       const t = 0.4 + k * 0.001;
@@ -255,17 +255,21 @@ describe('shells read as members for Basic', () => {
       expect(now).toBeGreaterThanOrEqual(9.4e-4);
       expect(now).toBeLessThanOrEqual(ceiling(0.1, t));
       expect(now - was).toBeGreaterThanOrEqual(-1e-15);
-      expect(now - was).toBeLessThanOrEqual(lipschitz(0.1, t) * 0.001);
+      expect(now - was).toBeLessThanOrEqual(t > 0.5 ? 0.001 * (growth(0.2, t) + growth(0.2, t - 0.5)) + 1e-15 : 1e-15);
       was = now;
     }
     for (const t of [0.3, 0.6]) {
       let prev = jAt(0.02, t);
       for (let k = 2; k <= 30; k++) {
-        const now = jAt(0.02 * k, t);
+        const w = 0.01 * k, now = jAt(0.02 * k, t);
+        const o1 = 2 * Math.min(0.1, w), o0 = 2 * Math.min(0.1, w - 0.01);
+        const strip1 = w - Math.min(0.1, w), strip0 = w - 0.01 - Math.min(0.1, w - 0.01);
+        const step = (o1 - o0) * (growth(Math.max(0.5, t), o1) + growth(Math.max(0, t - 0.5), o1))
+          + 2 * (strip1 - strip0) * Math.max(t ** 3 / 6, growth(t, strip1));
         expect(now).toBeGreaterThanOrEqual(9.4e-4);
-        expect(now).toBeLessThanOrEqual(ceiling(0.01 * k, t));
+        expect(now).toBeLessThanOrEqual(ceiling(w, t));
         expect(now - prev).toBeGreaterThanOrEqual(-1e-15);
-        expect(now - prev).toBeLessThanOrEqual(lipschitz(0.01 * k, t) * 0.01);
+        expect(now - prev).toBeLessThanOrEqual(step + 1e-15);
         prev = now;
       }
     }
@@ -275,6 +279,27 @@ describe('shells read as members for Basic', () => {
     const solid = { ...deep, j: 9.974602988327e-4 };
     expect(bandBetween(strips(0.2), 0.6, solid).sec.j!).toBeCloseTo(1.2639212688e-3, 12);
     expect(bandBetween(strips(0.2), 0.6, solid).sec.j!).toBeLessThan(0.6 * 0.2 ** 3 / 3);
+  });
+
+  it('a slab stiffer than the beam below it adds its layer at its own modulus, and torsion never falls as the slab stiffens', () => {
+    const solid = { ...deep, j: 9.974602988327e-4 };
+    const soft = bandBetween(strips(0.2), 0.6, solid).sec.j!;
+    const stiff = bandBetween(strips(0.2), 0.6, solid, 2 * concrete.e).sec.j!;
+    expect(soft).toBeCloseTo(1.2639212688e-3, 12);
+    expect(stiff).toBeCloseTo(1.3096576042e-3, 12);
+    expect(stiff).toBeGreaterThan(soft);
+    for (const jBeam of [9.4e-4, solid.j]) {
+      for (const t of [0.3, 0.6]) {
+        const at = (m: number) => joinedTorsion({ jBeam, b: 0.2, h: 0.5, solid: true, oA: 0.1, oB: 0.1, wA: 0.1, wB: 0.1, t, m });
+        let prev = at(0.5);
+        for (let k = 1; k <= 250; k++) {
+          const now = at(0.5 + 0.01 * k);
+          expect(now).toBeGreaterThanOrEqual(jBeam);
+          expect(now - prev).toBeGreaterThanOrEqual(-1e-15);
+          prev = now;
+        }
+      }
+    }
   });
 
   it('a slab of another Poisson ratio adds to shear areas and torsion by the shear modulus ratio, in a section of its own', () => {

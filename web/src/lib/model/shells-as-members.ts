@@ -62,9 +62,10 @@ export function saintVenant(a: number, b: number): number {
 
 /**
  * Torsion of a beam joined to the slab strip it replaces, as the larger of two partitions of the
- * union: the beam whole with the slab under its footprint, or a column through the footprint with
- * the beam's sides beyond it. Slab outside the footprint keeps the grillage share w·t³/6 (the
- * orthogonal strips carry the rest of the plate's twist). `m` is the slab's shear modulus over the beam's.
+ * union: the beam whole with the slab under its footprint, or a column through the footprint at
+ * the weaker material, each material's excess over it counted over its own layer, with the beam's
+ * sides beyond it. Slab outside the footprint keeps the grillage share w·t³/6 (the orthogonal
+ * strips carry the rest of the plate's twist). `m` is the slab's shear modulus over the beam's.
  */
 export function joinedTorsion(p: { jBeam: number; b: number; h: number; solid: boolean; oA: number; oB: number; wA: number; wB: number; t: number; m: number }): number {
   const { jBeam, b, h, oA, oB, t, m } = p;
@@ -75,7 +76,7 @@ export function joinedTorsion(p: { jBeam: number; b: number; h: number; solid: b
   if (!p.solid || b <= 0 || h <= 0) return whole;
   const k = Math.min(1, jBeam / saintVenant(b, h));
   const weaker = Math.min(k, m);
-  const column = weaker * saintVenant(o, Math.max(h, t)) + (k - weaker) * saintVenant(o, h);
+  const column = weaker * saintVenant(o, Math.max(h, t)) + (k - weaker) * saintVenant(o, h) + (m - weaker) * saintVenant(o, Math.max(0, t - h));
   const sides = k * (saintVenant(b / 2 - oA, h) + saintVenant(b / 2 - oB, h));
   return Math.max(whole, column + sides + strips);
 }
