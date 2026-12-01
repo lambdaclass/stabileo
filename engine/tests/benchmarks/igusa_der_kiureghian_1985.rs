@@ -9,6 +9,7 @@ fn primary_system_modes_against_independent_model() {
     let densities: HashMap<String, f64> = serde_json::from_value(case["densities"].clone()).unwrap();
     let count = case["numModes"].as_u64().unwrap() as usize;
     let result = modal::solve_modal_2d(&solver, &densities, count).unwrap();
+    assert_eq!(result.modes.len(), count);
     let mut checks = vec![];
     for (i, mode) in result.modes.iter().enumerate() {
         let want = case["reference"]["frequencies"][i].as_f64().unwrap();

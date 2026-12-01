@@ -425,8 +425,8 @@
     "nodeJ": 17,
     "materialId": 1,
     "sectionId": 1,
-    "releaseMyEnd": true,
-    "releaseMzEnd": true
+    "releaseMyStart": true,
+    "releaseMzStart": true
    },
    "17": {
     "id": 17,
@@ -555,8 +555,8 @@
     "nodeJ": 33,
     "materialId": 1,
     "sectionId": 1,
-    "releaseMyEnd": true,
-    "releaseMzEnd": true
+    "releaseMyStart": true,
+    "releaseMzStart": true
    },
    "33": {
     "id": 33,

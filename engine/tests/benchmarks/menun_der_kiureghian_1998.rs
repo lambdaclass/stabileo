@@ -80,6 +80,7 @@ fn curved_bridge_modal_responses_against_production_spectrum() {
                 cqc(&r, &omega, xi)
             };
             let ours = end(0).max(end(6));
+            assert!(engine_value.abs() > 1e-9, "{direction} {name}: the spectrum solver returned no response to compare against");
             assert!((ours - engine_value).abs() <= tolerance * engine_value.abs(), "{direction} {name}: {ours} != {engine_value}");
             checks.push(json!({"name": format!("CQC {name} of column 4 for input along {direction}: modal responses against the production spectrum solver"),
                 "metric": "relative difference", "observed": (ours - engine_value).abs() / engine_value.abs(), "tolerance": tolerance, "passed": true}));
@@ -102,5 +103,40 @@ fn curved_bridge_modal_responses_against_production_spectrum() {
         let mut evidence: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
         evidence["checks"] = Value::Array(checks);
         std::fs::write(path, serde_json::to_string_pretty(&evidence).unwrap() + "\n").unwrap();
+    }
+}
+
+/// The bridge's two in-span hinges sit 25 ft before columns 2 and 4, on the deck node before the column cap,
+/// never on the cap itself.
+#[test]
+fn curved_bridge_hinges_sit_25_ft_before_columns_2_and_4() {
+    let case: Value = serde_json::from_str(include_str!("menun_der_kiureghian_1998.json")).unwrap();
+    let solver = &case["solver"];
+    let node = |id: u64| {
+        let n = &solver["nodes"][id.to_string()];
+        [n["x"].as_f64().unwrap(), n["y"].as_f64().unwrap(), n["z"].as_f64().unwrap()]
+    };
+    let elements: Vec<&Value> = solver["elements"].as_object().unwrap().values().collect();
+    let flag = |e: &Value, k: &str| e[k].as_bool().unwrap_or(false);
+    let mut hinges: Vec<(u64, u64)> = elements.iter().filter_map(|e| {
+        let (i, j) = (e["nodeI"].as_u64().unwrap(), e["nodeJ"].as_u64().unwrap());
+        match (flag(e, "releaseMyStart") && flag(e, "releaseMzStart"), flag(e, "releaseMyEnd") && flag(e, "releaseMzEnd")) {
+            (true, false) => Some((i, j)),
+            (false, true) => Some((j, i)),
+            (false, false) => None,
+            _ => panic!("element {} is released at both ends", e["id"]),
+        }
+    }).collect();
+    hinges.sort();
+    let tops: Vec<u64> = case["columns"].as_array().unwrap().iter()
+        .map(|c| solver["elements"][c.as_u64().unwrap().to_string()]["nodeJ"].as_u64().unwrap()).collect();
+    assert_eq!(hinges.len(), 2);
+    for ((hinge, toward), top) in hinges.iter().zip([tops[1], tops[3]]) {
+        assert_eq!(*toward, top, "the hinged element must frame into the cap of the column it precedes");
+        assert!(!tops.contains(hinge), "hinge on the cap of a column at node {hinge}");
+        assert!(hinge < &top, "hinge at node {hinge} is after the column at node {top}");
+        let (a, b) = (node(*hinge), node(top));
+        let distance = ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt();
+        assert!((distance - 25.0 * 0.3048).abs() < 1e-3, "hinge {distance} m from the column at node {top}");
     }
 }

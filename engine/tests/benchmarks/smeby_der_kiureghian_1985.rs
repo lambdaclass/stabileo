@@ -26,7 +26,7 @@ fn eq22(t: &Terms, theta: f64, gamma: f64) -> f64 {
 
 /// Eq. (23): both roots in [0, π), the larger response first.
 fn eq23(t: &Terms) -> f64 {
-    let root = (-0.5 * (2.0 * t.r12 / (t.r11 - t.r22)).atan()).rem_euclid(PI);
+    let root = (-0.5 * (2.0 * t.r12).atan2(t.r11 - t.r22)).rem_euclid(PI);
     let other = (root + PI / 2.0).rem_euclid(PI);
     if eq22(t, root, 0.0) >= eq22(t, other, 0.0) { root } else { other }
 }
@@ -77,9 +77,9 @@ fn multicomponent_rule_on_the_production_bridge() {
     let points = case["spectrum"]["points"].as_array().unwrap().clone();
     let sd: Vec<f64> = modes.modes.iter().map(|m| interpolate(&points, m.period) * 9.81 / (m.omega * m.omega)).collect();
     let mut checks = vec![];
-    let mut push = |name: String, observed: f64, tolerance: f64| {
+    let mut push = |name: String, metric: &str, observed: f64, tolerance: f64| {
         assert!(observed <= tolerance, "{name}: {observed} > {tolerance}");
-        checks.push(json!({"name": name, "metric": "relative difference", "observed": observed, "tolerance": tolerance, "passed": true}));
+        checks.push(json!({"name": name, "metric": metric, "observed": observed, "tolerance": tolerance, "passed": true}));
     };
     for (component, name) in [(0, "N"), (4, "My"), (5, "Mz")] {
         let r1: Vec<f64> = (0..omega.len()).map(|i| per_mode[i][component] * modes.modes[i].participation_x * sd[i]).collect();
@@ -95,20 +95,20 @@ fn multicomponent_rule_on_the_production_bridge() {
                 worst = worst.max(relative(eq22(&t, theta, gamma), direct));
             }
         }
-        push(format!("{name} of column 4: Eq. (22) against CQC along the principal axes combined by SRSS, γ = 0.25, 0.5, 0.87, 36 angles"), worst, 1e-12);
+        push(format!("{name} of column 4: Eq. (22) against CQC along the principal axes combined by SRSS, γ = 0.25, 0.5, 0.87, 36 angles"), "relative difference", worst, 1e-12);
         let critical = eq23(&t);
         let mut drift = 0.0f64;
         for gamma in GAMMAS {
             let grid = (0..36000).map(|k| PI * k as f64 / 36000.0).fold(0.0f64, |m, th| m.max(eq22(&t, th, gamma)));
             drift = drift.max((grid - eq22(&t, critical, gamma)).max(0.0) / grid);
         }
-        push(format!("{name} of column 4: Eq. (23) gives the maximum of Eq. (22) over 36000 angles for every γ"), drift, 1e-9);
+        push(format!("{name} of column 4: Eq. (23) gives the maximum of Eq. (22) over 36000 angles for every γ"), "relative difference", drift, 1e-9);
         let mut mean = 0.0f64;
         for gamma in GAMMAS {
             let average = (0..360).map(|k| eq22(&t, 2.0 * PI * k as f64 / 360.0, gamma).powi(2)).sum::<f64>() / 360.0;
             mean = mean.max(relative(eq25(&t, gamma, 0.5, 0.0), average.sqrt()));
         }
-        push(format!("{name} of column 4: Eq. (25) with h₁ = 0.5, h₂ = 0 against the mean square of Eq. (22) over a uniform angle"), mean, 1e-12);
+        push(format!("{name} of column 4: Eq. (25) with h₁ = 0.5, h₂ = 0 against the mean square of Eq. (22) over a uniform angle"), "relative difference", mean, 1e-12);
     }
     let (mut e1, mut e2) = (0.0f64, 0.0f64);
     for k in 0..8 {
@@ -118,8 +118,8 @@ fn multicomponent_rule_on_the_production_bridge() {
         e1 = e1.max((c1 - n1).abs());
         e2 = e2.max((c2 - n2).abs());
     }
-    push("Eq. (26): h₁ against the integral over an epicentre uniform along the example fault, 8 orientations".into(), e1, 1e-9);
-    push("Eq. (27): h₂ against the integral over an epicentre uniform along the example fault, 8 orientations".into(), e2, 1e-9);
+    push("Eq. (26): h₁ against the integral over an epicentre uniform along the example fault, 8 orientations".into(), "absolute difference", e1, 1e-9);
+    push("Eq. (27): h₂ against the integral over an epicentre uniform along the example fault, 8 orientations".into(), "absolute difference", e2, 1e-9);
     if let Ok(path) = std::env::var("SMEBY1985_VALIDATION_OUT") {
         let mut evidence: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
         evidence["checks"] = Value::Array(checks);

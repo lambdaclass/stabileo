@@ -30,12 +30,12 @@ const best = (t: Terms, root: number, gamma: number) => {
 };
 
 /** Eq. (23): the critical angle, the same for every γ. */
-export const eq23 = (t: Terms) => best(t, -0.5 * Math.atan(2 * t.R12 / (t.R1sq - t.R2sq)), 0);
+export const eq23 = (t: Terms) => best(t, -0.5 * Math.atan2(2 * t.R12, t.R1sq - t.R2sq), 0);
 
 /** Eq. (24), Wilson and Button's critical angle as the paper restates it; at γ = 1 every angle gives the same response. */
 export function eq24(t: Terms, gamma: number): number {
   if (gamma >= 1) return eq23(t);
-  return best(t, 0.5 * Math.atan(2 * (1 + gamma * gamma) * Math.sqrt(t.R1sq * t.R2sq) / ((1 - gamma * gamma) * (t.R1sq - t.R2sq))), gamma);
+  return best(t, 0.5 * Math.atan2(2 * (1 + gamma * gamma) * Math.sqrt(t.R1sq * t.R2sq), (1 - gamma * gamma) * (t.R1sq - t.R2sq)), gamma);
 }
 
 /** Eq. (25): root mean square of Eq. (22) over a random orientation with h₁ = E[sin²Θ], h₂ = E[sin Θ cos Θ]. */

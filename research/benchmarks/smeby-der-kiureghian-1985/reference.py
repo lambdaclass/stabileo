@@ -48,11 +48,11 @@ def best(t, root, gamma):
 
 
 def eq23(t):
-    return best(t, -0.5 * math.atan(2 * t[2] / (t[0] - t[1])), 0.0)
+    return best(t, -0.5 * math.atan2(2 * t[2], t[0] - t[1]), 0.0)
 
 
 def eq24(t, gamma):
-    return best(t, 0.5 * math.atan(2 * (1 + gamma ** 2) * math.sqrt(t[0] * t[1]) / ((1 - gamma ** 2) * (t[0] - t[1]))), gamma)
+    return best(t, 0.5 * math.atan2(2 * (1 + gamma ** 2) * math.sqrt(t[0] * t[1]), (1 - gamma ** 2) * (t[0] - t[1])), gamma)
 
 
 def eq25(t, gamma, h1, h2):

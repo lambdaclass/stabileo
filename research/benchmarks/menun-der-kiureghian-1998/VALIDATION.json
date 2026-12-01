@@ -3,7 +3,7 @@
     {
       "metric": "relative difference",
       "name": "CQC N of column 4 for input along X: modal responses against the production spectrum solver",
-      "observed": 4.421284785376687e-16,
+      "observed": 2.1539900982932562e-16,
       "passed": true,
       "tolerance": 1e-8
     },
@@ -17,28 +17,28 @@
     {
       "metric": "relative difference",
       "name": "CQC Mz of column 4 for input along X: modal responses against the production spectrum solver",
-      "observed": 0.0,
+      "observed": 3.3779097162704966e-16,
       "passed": true,
       "tolerance": 1e-8
     },
     {
       "metric": "relative difference",
       "name": "CQC N of column 4 for input along Y: modal responses against the production spectrum solver",
-      "observed": 1.9093932283945225e-16,
+      "observed": 1.3114975755991208e-16,
       "passed": true,
       "tolerance": 1e-8
     },
     {
       "metric": "relative difference",
       "name": "CQC My of column 4 for input along Y: modal responses against the production spectrum solver",
-      "observed": 0.0,
+      "observed": 3.6642310930663843e-16,
       "passed": true,
       "tolerance": 1e-8
     },
     {
       "metric": "relative difference",
       "name": "CQC Mz of column 4 for input along Y: modal responses against the production spectrum solver",
-      "observed": 1.6338871235077374e-16,
+      "observed": 3.024388774034053e-16,
       "passed": true,
       "tolerance": 1e-8
     }

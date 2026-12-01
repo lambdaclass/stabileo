@@ -53,7 +53,7 @@ fn flexibility_influence_and_modes_of_the_two_span_beam() {
         let reference: Vec<f64> = serde_json::from_value(case["reference"][name]["omega"].clone()).unwrap();
         for (i, w) in reference.iter().enumerate() {
             let observed = (omega[i] - w).abs() / w;
-            assert!(observed < 1e-8);
+            assert!(observed < 1e-8, "{name} beam: ω{} = {} against {w} of the 1992 case", i + 1, omega[i]);
             checks.push(json!({"name": format!("{name} beam: ω{} of all {} modes against the four of the 1992 case", i + 1, free.len()), "metric": "relative difference", "observed": observed, "tolerance": 1e-8, "passed": true}));
         }
         let shapes: Vec<Vec<f64>> = modes.modes.iter().map(|m| free.iter().map(|&n| m.displacements.iter().find(|d| d.node_id == n).unwrap().uz).collect()).collect();

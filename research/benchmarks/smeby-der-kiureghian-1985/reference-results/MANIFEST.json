@@ -3,6 +3,6 @@
   "source": "../reference.py, ../README.md",
   "command": "python3 -I research/benchmarks/smeby-der-kiureghian-1985/reference.py --write",
   "files_sha256": {
-    "closed-form.json": "5bee54ed59d032e03406cf24944b2da408806102c28f7e1e5564ba3d807145e7"
+    "closed-form.json": "001dce1208c28a8b3459260e916af04fd975a018da5e3971d5c1674f87aa383b"
   }
 }

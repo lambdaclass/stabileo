@@ -23,7 +23,7 @@ are not in the paper, so Figure 3 cannot be recomputed and no published number i
 spans on a 1432 ft (436 m) radius, four single 8 ft (2.44 m) columns 50 ft (15.2 m) high with fixed
 bases, in-span hinges (moment releases) 25 ft before columns 2 and 4, abutments on horizontal
 springs of 2 × 10⁵ kN/m. Deck A = 7 m², I = 6 m⁴ (vertical) and 120 m⁴ (horizontal), J = 15 m⁴;
-E = 25 GPa, 2500 kg/m³; 15 modes (95% of the mass in X, 88% in Y). Spectrum: 0.3 g, a linear rise
+E = 25 GPa, 2500 kg/m³; 15 modes (95% of the mass in X, 90% in Y). Spectrum: 0.3 g, a linear rise
 from 1 to 2.5 at 0.1 s, plateau to 0.6 s, then 1/T; 5% damping.
 
 ## What is checked

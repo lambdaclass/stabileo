@@ -45,3 +45,12 @@ it('keeps the critical angle for every γ, while Eq. (24) moves with γ and lose
   expect(faultH(0)[0]).toBeCloseTo(1 - 0.2 * (Math.atan(3.5) + Math.atan(1.5)), 12);
   expect(eq25(t, 1, 0.3, 0.2)).toBeCloseTo(eq22(t, 0.7, 1), 9);
 });
+
+it('gives a finite critical angle for a response that is the same along every axis', () => {
+  const t = { R1sq: 4, R2sq: 4, R12: 0 };
+  for (const gamma of [0.25, 0.5, 0.87, 1]) {
+    expect(Number.isFinite(eq23(t))).toBe(true);
+    expect(Number.isFinite(eq24(t, gamma))).toBe(true);
+    expect(eq22(t, eq24(t, gamma), gamma)).toBeCloseTo(eq22(t, 0, gamma), 12);
+  }
+});

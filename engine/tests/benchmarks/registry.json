@@ -2802,7 +2802,7 @@
             {
               "source": "CQC of the modal maxima (Wilson, Der Kiureghian & Bayo 1981, Eq. 14) from the per-mode column forces, as used by Menun & Der Kiureghian (1998), Earthquake Spectra, DOI 10.1193/1.1585993",
               "location": "research/benchmarks/menun-der-kiureghian-1998/results/stabileo_results.json (engine.X.mz)",
-              "value": 18386.152016221684,
+              "value": 21539.822627991107,
               "unit": "kN·m"
             }
           ],
@@ -2955,7 +2955,7 @@
           "test_tolerances": [
             {
               "file": "engine/tests/benchmarks/wang_der_kiureghian_2014.rs",
-              "pattern": "assert!\\(observed < (1e-8)\\)"
+              "pattern": "assert!\\(observed < (1e-8),"
             }
           ],
           "independent_of_derivation": true,
@@ -2982,7 +2982,7 @@
             {
               "source": "Eq. (22) at the angle of Eq. (23), Smeby & Der Kiureghian (1985), Earthquake Eng. Struct. Dyn. 13(1), 1-12, DOI 10.1002/eqe.4290130103, on the production modes of the menun-der-kiureghian-1998 bridge",
               "location": "research/benchmarks/smeby-der-kiureghian-1985/reference.py (responses.Mz.byGamma.0.5.atCritical)",
-              "value": 47204.901563987245,
+              "value": 51075.563961547545,
               "unit": "kN·m"
             }
           ],

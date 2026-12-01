@@ -3,6 +3,6 @@
   "source": "../reference.py, ../README.md",
   "command": "python3 -I research/benchmarks/menun-der-kiureghian-1998/reference.py --write",
   "files_sha256": {
-    "closed-form.json": "a554fd72fde57666b6e3e6109efccb7ecdbccb5707d48d216b7e449ae4627fb0"
+    "closed-form.json": "930d115b5f316ca5812691b68a05e81e7cf9c29b1383dd1e6529e62c0b3f7615"
   }
 }
