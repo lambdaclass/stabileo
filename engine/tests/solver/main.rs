@@ -59,6 +59,8 @@ mod tower_fixture_test;
 mod cqc_1981;
 #[path = "../benchmarks/der_kiureghian_1981.rs"]
 mod der_kiureghian_1981;
+#[path = "../benchmarks/der_kiureghian_neuenhofer_1992.rs"]
+mod der_kiureghian_neuenhofer_1992;
 #[path = "../lee_frame.rs"]
 mod lee_frame;
 #[path = "../benchmarks/dadeppo_arch.rs"]

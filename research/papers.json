@@ -1520,6 +1520,48 @@
    "contacts": []
   },
   {
+   "id": "der-kiureghian-neuenhofer-1992",
+   "doi": "10.1002/eqe.4290210805",
+   "crossref": {
+    "title": "Response spectrum method for multi‐support seismic excitations",
+    "authors": [
+     "Armen Der Kiureghian",
+     "Ansgar Neuenhofer"
+    ],
+    "year": 1992,
+    "venue": "Earthquake Engineering & Structural Dynamics"
+   },
+   "area": "seismic",
+   "keywords": [
+    "multi-support excitation",
+    "spatial variability",
+    "coherency",
+    "response spectrum"
+   ],
+   "summary": "Develops a response spectrum method for linear structures whose supports move differently, accounting for wave passage, loss of coherency and local soil through a coherency function and the spectrum at each support. The combination rule includes the pseudo-static and dynamic parts and their covariance; on a two-span beam, spatial variability mostly reduces the response, by up to about 30%, but can amplify it for stiff structures.",
+   "summary_source": "full-text",
+   "code": [],
+   "data": [],
+   "methods": [
+    "modal analysis",
+    "random vibration",
+    "multi-support response spectrum"
+   ],
+   "dependencies": [],
+   "complexity": "medium",
+   "relevance": "The paper's two-span beam on the production 2D modal and static solvers (Tables II–IV to 1e-8 against an independent finite-element model), its correlation integrals and Eq. (25) against Tables V–IX (627 of 654 published numbers within tolerance). The stiff beam's Case 2 matrices in Table VII agree with ours transposed, and the cross-term sign of Table VI is opposite to Eqs. (15) and (21). See research/benchmarks/der-kiureghian-neuenhofer-1992/README.md.",
+   "status": "numerically-validated",
+   "stage": "first-version",
+   "reviews": [],
+   "reproduced_published_results": false,
+   "benchmarks": [
+    "two-span beam, Tables II to IX"
+   ],
+   "implementation": "benchmarks/der-kiureghian-neuenhofer-1992",
+   "page": "web/src/components/research/derKiureghianNeuenhofer1992/MsrsPage.svelte",
+   "contacts": []
+  },
+  {
    "id": "horne-1979",
    "doi": "10.1016/c2013-0-05820-3",
    "crossref": {

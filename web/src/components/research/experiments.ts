@@ -180,6 +180,12 @@ export const EXPERIMENTS: Experiment[] = [
     thumbnail: 'research-thumbs/der-kiureghian-1981.svg', thumbnailAlt: 'CQC envelope of X displacement on the five-storey building from our run', thumbnailQuery: '',
     code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/der-kiureghian-1981',
   },
+  {
+    paperId: 'der-kiureghian-neuenhofer-1992', path: '/research/benchmarks/der-kiureghian-neuenhofer-1992',
+    name: "A bridge shaken at three supports", hook: "The multi-support response spectrum method on the paper’s two-span beam: wave passage and loss of coherence, against Tables II–IX.",
+    thumbnail: 'research-thumbs/der-kiureghian-neuenhofer-1992.svg', thumbnailAlt: "Two-span beam with the first mode shape from our production run", thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/der-kiureghian-neuenhofer-1992',
+  },
 
   {
     paperId: 'riks-1979',

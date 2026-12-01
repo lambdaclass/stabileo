@@ -12,6 +12,7 @@ import { translations as heyman } from '../heyman1966/strings';
 import { translations as snap } from '../vella2024/strings';
 import { translations as cqc } from '../cqc1981/strings';
 import { translations as dk1981 } from '../derKiureghian1981/strings';
+import { translations as msrs1992 } from '../derKiureghianNeuenhofer1992/strings';
 import { translations as ferrari } from '../ferrari2025/strings';
 import { strings as dadeppo } from '../dadeppo1975/i18n';
 import { translations as fairclough } from '../fairclough2026/translations';
@@ -49,6 +50,7 @@ const DICTIONARIES: Record<string, object[]> = {
   '/research/mechanics/vella-2024': [snap],
   '/research/benchmarks/cqc-1981': [cqc],
   '/research/benchmarks/der-kiureghian-1981': [dk1981],
+  '/research/benchmarks/der-kiureghian-neuenhofer-1992': [msrs1992],
   '/research/benchmarks/dadeppo-arch-1975': [dadeppo],
   '/research/optimisation/fairclough-2026': [fairclough],
   '/research/stability/ferrari-sigmund-2025': [ferrari],
