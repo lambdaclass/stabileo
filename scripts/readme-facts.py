@@ -14,6 +14,7 @@ CATALOGUE = 'research/papers.json'
 EXAMPLES = 'web/src/lib/data/pro-examples.ts'
 OFFERED = 'web/src/lib/i18n/offered.ts'
 COMPLETE = 'web/src/lib/i18n/locales/complete'
+OFFERED_LIST = re.compile(r'export const OFFERED_LOCALES[^=]*= \(\[([^\]]*)')
 
 NAMES = {
     'en': {'en': 'English', 'es': 'Spanish', 'pt': 'Portuguese', 'de': 'German', 'fr': 'French',
@@ -63,7 +64,7 @@ def examples(root):
 
 def languages(root):
     text = (root / OFFERED).read_text(encoding='utf-8')
-    found = re.search(r'export const OFFERED_LOCALES[^=]*= \(\[([^\]]*)', text)
+    found = OFFERED_LIST.search(text)
     if not found:
         raise SystemExit(f'{OFFERED}: OFFERED_LOCALES not found')
     codes = re.findall(r"'([a-z]{2})'", found[1])
