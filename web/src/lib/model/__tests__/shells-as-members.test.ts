@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { shellsAsMembers } from '../shells-as-members';
 import { shellLoadForces } from '../../engine/shell-load-integration';
+import { createSectionWeight } from '../../section/weight';
 import { modelStore, uiStore } from '../../store';
 import type { ModelSnapshot } from '../../store/history.svelte';
 
@@ -141,8 +142,8 @@ describe('shells read as members for Basic', () => {
     };
     const band = { id: 2, name: 'Band 30x10', a: 0.03, iy: 2.5e-5, iz: 2.25e-4, j: 8e-5, b: 0.3, h: 0.1, shape: 'rect' };
     const cases = [
-      { sec: band, inside: true, a: 0.4, iy: 1.3333333e-3, iz: 1.3333333e-1, j: 2.6666667e-3, name: 'Band 30x10 + slab (T)' },
-      { sec: band, inside: false, a: 0.215, iy: 7.1405039e-4, iz: 2.1308164e-2, j: 1.3733333e-3, name: 'Band 30x10 + slab (L)' },
+      { sec: band, inside: true, a: 0.4, iy: 1.3333333e-3, iz: 1.3333333e-1, j: 2.6966667e-3, name: 'Band 30x10 + slab (T)' },
+      { sec: band, inside: false, a: 0.215, iy: 7.1405039e-4, iz: 2.1308164e-2, j: 1.3883333e-3, name: 'Band 30x10 + slab (L)' },
       { sec: beam, inside: true, a: 0.46, iy: 5.0441696e-3, iz: 1.3353333e-1, j: 3.34e-3, name: 'V 20x50 + slab (T)' },
       { sec: beam, inside: false, a: 0.28, iy: 4.129729e-3, iz: 3.1929762e-2, j: 2.14e-3, name: 'V 20x50 + slab (L)' },
     ];
@@ -174,7 +175,7 @@ describe('shells read as members for Basic', () => {
     expect(sec.a).toBeCloseTo(0.11, 12);
     expect(sec.iy!).toBeCloseTo(3.6439394e-4, 9);
     expect(sec.iz!).toBeCloseTo(2.9098485e-3, 9);
-    expect(sec.j!).toBeCloseTo(6.9333333e-4, 9);
+    expect(sec.j!).toBeCloseTo(7.1333333e-4, 9);
   });
 
   const bandBetween = (quads: Array<Array<[number, number, number]>>, thickness: number, extra: Partial<typeof beam> = {}) => {
@@ -215,15 +216,119 @@ describe('shells read as members for Basic', () => {
     ], 0.2);
     expect(sec.a).toBeCloseTo(0.1518, 12);
     expect(sec.iy!).toBeCloseTo(5.0435310e-4, 11);
-    expect(sec.j!).toBeCloseTo(9.72e-4, 12);
+    expect(sec.j!).toBeCloseTo(9.92e-4, 12);
   });
 
   it('the stand-in shears laterally with its flange and weighs what beam and slab weigh', () => {
     const { sec, c } = bandBetween([[[0, 0, 0], [2, 0, 0], [2, 2, 0], [0, 2, 0]]], 0.2, { shearAreas: { basis: 'geometry' } } as never);
-    expect((sec as { shearAreas?: unknown }).shearAreas).toEqual({ basis: 'declared', asY: expect.closeTo(0.025, 12), asZ: expect.closeTo(0.17916667, 8) });
+    expect((sec as { shearAreas?: unknown }).shearAreas).toEqual({ basis: 'declared', asY: expect.closeTo(0.0375, 12), asZ: expect.closeTo(0.17916667, 8) });
     const el = c.snapshot.elements.find(([id]) => id === 10)![1];
     const rho = c.snapshot.materials.find(([id]) => id === el.materialId)![1].rho;
     expect(rho * sec.a).toBeCloseTo(25 * 0.03 + 25 * 0.2 * 4 / 4 / 2, 12);
+  });
+
+  const deep = { name: 'V 20x50', a: 0.1, iy: 0.0020833, iz: 0.00033333, j: 0.00094, b: 0.2, h: 0.5 };
+  const strips = (side: number): Array<Array<[number, number, number]>> => [
+    [[0, 0, 0], [2, 0, 0], [2, side, 0], [0, side, 0]],
+    [[0, 0, 0], [0, -side, 0], [2, -side, 0], [2, 0, 0]],
+  ];
+
+  it('torsion grows with the slab past the beam depth by what the deeper slab adds, with no step at t = h', () => {
+    const jAt = (side: number, t: number) => bandBetween(strips(side), t, deep).sec.j!;
+    expect(jAt(0.2, 0.5)).toBeCloseTo(9.4e-4, 12);
+    expect(jAt(0.2, 0.501)).toBeCloseTo(9.650500333e-4, 12);
+    expect(jAt(0.2, 0.499)).toBeCloseTo(9.4e-4, 12);
+    let was = jAt(0.2, 0.4);
+    for (let k = 1; k <= 200; k++) {
+      const t0 = 0.4 + (k - 1) * 0.001, t1 = 0.4 + k * 0.001;
+      const now = jAt(0.2, t1);
+      expect(now).toBeGreaterThanOrEqual(9.4e-4);
+      expect(now - was).toBeGreaterThanOrEqual(-1e-15);
+      expect(now - was).toBeLessThanOrEqual(0.2 * (t1 ** 3 - t0 ** 3) / 6 + 1e-12);
+      was = now;
+    }
+    for (const t of [0.3, 0.6]) {
+      let prev = jAt(0.02, t);
+      for (let k = 2; k <= 30; k++) {
+        const now = jAt(0.02 * k, t);
+        expect(now).toBeGreaterThanOrEqual(9.4e-4);
+        expect(now - prev).toBeGreaterThanOrEqual(-1e-15);
+        expect(now - prev).toBeLessThanOrEqual(0.02 * t ** 3 / 6 + 1e-12);
+        prev = now;
+      }
+    }
+  });
+
+  it('a band grown by a slab as wide as it is the 0.30 × 0.20 rectangle, vertical and lateral shear included', () => {
+    const { sec } = bandBetween(strips(0.3), 0.2, { shearAreas: { basis: 'geometry' } } as never);
+    expect(sec.a).toBeCloseTo(0.06, 12);
+    expect(sec.iy!).toBeCloseTo(2e-4, 12);
+    expect(sec.iz).toBeCloseTo(4.5e-4, 12);
+    expect(sec.j!).toBeCloseTo(4.3e-4, 12);
+    expect((sec as { shearAreas?: unknown }).shearAreas).toEqual({ basis: 'declared', asY: expect.closeTo(0.05, 12), asZ: expect.closeTo(0.05, 12) });
+  });
+
+  const cantileverTip = (sec: Record<string, unknown>, L: number, fy: number, fz: number) => {
+    const s = {
+      nodes: [[1, { id: 1, x: 0, y: 0, z: 0 }], [2, { id: 2, x: L, y: 0, z: 0 }]],
+      elements: [[1, { id: 1, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1, releaseI: R, releaseJ: R }]],
+      quads: [], plates: [], materials: [[1, concrete]], sections: [[1, { ...sec, id: 1 }]],
+      supports: [[1, { id: 1, nodeId: 1, type: 'fixed3d' }]],
+      loads: [{ type: 'nodal3d', data: { id: 1, nodeId: 2, fx: 0, fy, fz, mx: 0, my: 0, mz: 0, caseId: 1 } }],
+      loadCases: [{ id: 1, type: 'L', name: 'Live' }], combinations: [],
+      nextId: { node: 3, material: 2, section: 2, element: 2, support: 2, load: 2, loadCase: 2, combination: 1, quad: 1, plate: 1 },
+    } as unknown as ModelSnapshot;
+    return solveBasic3D(s, false).displacements.find((d) => d.nodeId === 2)!;
+  };
+
+  it('the engine pairs asY with iy for the vertical (local z) deflection and asZ with iz for the lateral one', () => {
+    const E = 30000 * 1000, G = E / (2 * 1.2), L = 0.5;
+    const tip = cantileverTip({ name: 'probe', a: 0.05, iy: 1e-4, iz: 4e-4, j: 1e-4, b: 0.3, h: 0.2, declared: true, shearAreas: { basis: 'declared', asY: 1e-3, asZ: 5e-3 } }, L, 10, -10);
+    expect(tip.uz).toBeCloseTo(-(10 * L ** 3 / (3 * E * 1e-4) + 10 * L / (G * 1e-3)), 12);
+    expect(tip.uy).toBeCloseTo(10 * L ** 3 / (3 * E * 4e-4) + 10 * L / (G * 5e-3), 12);
+  });
+
+  it('the stand-in of a band in a slab as wide as it deflects like the solid 0.30 × 0.20 rectangle, shear included', () => {
+    const { sec } = bandBetween(strips(0.3), 0.2, { shearAreas: { basis: 'geometry' } } as never);
+    const E = 30000 * 1000, G = E / (2 * 1.2), L = 0.5, P = 10;
+    const tip = cantileverTip(sec as never, L, P, -P);
+    expect(tip.uz).toBeCloseTo(-(P * L ** 3 / (3 * E * (0.3 * 0.2 ** 3 / 12)) + P * L / (G * (5 / 6) * 0.06)), 12);
+    expect(tip.uy).toBeCloseTo(P * L ** 3 / (3 * E * (0.2 * 0.3 ** 3 / 12)) + P * L / (G * (5 / 6) * 0.06), 12);
+  });
+
+  it('beams under slabs of different stiffness keep sections of their own, each weighing beam and slab', () => {
+    const stiffer = { ...concrete, id: 2, name: 'H-25b', e: 30012 };
+    const band = { id: 1, name: 'Band 30x10', a: 0.03, iy: 2.5e-5, iz: 2.25e-4, j: 8e-5, b: 0.3, h: 0.1, shape: 'rect' };
+    const nodes: ModelSnapshot['nodes'] = [[0, 0], [2, 0], [2, 2], [0, 2], [0, 10], [2, 10], [2, 12], [0, 12]]
+      .map(([x, y], k) => [k + 1, { id: k + 1, x, y, z: 0 }]);
+    const s = {
+      nodes,
+      elements: [
+        [10, { id: 10, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1, releaseI: R, releaseJ: R }],
+        [11, { id: 11, type: 'frame', nodeI: 5, nodeJ: 6, materialId: 1, sectionId: 1, releaseI: R, releaseJ: R }],
+      ],
+      quads: [[1, { id: 1, nodes: [1, 2, 3, 4], materialId: 1, thickness: 0.2 }], [2, { id: 2, nodes: [5, 6, 7, 8], materialId: 2, thickness: 0.2 }]],
+      plates: [], materials: [[1, concrete], [2, stiffer]], sections: [[1, band]], supports: [], loads: [], loadCases: [], combinations: [],
+      nextId: { node: 9, material: 3, section: 2, element: 12, support: 1, load: 1, loadCase: 1, combination: 1, quad: 3, plate: 1 },
+    } as unknown as ModelSnapshot;
+    const c = shellsAsMembers(s);
+    const of = (id: number) => {
+      const el = c.snapshot.elements.find(([k]) => k === id)![1];
+      return { sec: c.snapshot.sections.find(([k]) => k === el.sectionId)![1], rho: c.snapshot.materials.find(([k]) => k === el.materialId)![1].rho };
+    };
+    const [a, b] = [of(10), of(11)];
+    expect(a.sec.a).toBeCloseTo(0.215, 12);
+    expect(b.sec.a).toBeCloseTo(0.03 + 1.0004 * 0.185, 12);
+    expect(a.rho * a.sec.a).toBeCloseTo(25 * 0.03 + 2.5, 12);
+    expect(b.rho * b.sec.a).toBeCloseTo(25 * 0.03 + 2.5, 12);
+  });
+
+  it('a drawn beam in a slab weighs its drawn concrete and the slab, whatever its reference material', () => {
+    const drawn = { version: 1, refMaterialId: 1, parts: [{ id: 1, shape: { kind: 'rect', b: 0.3, h: 0.1 }, at: [0, 0], rotationDeg: 0 }] };
+    const { sec, c } = bandBetween([[[0, 0, 0], [2, 0, 0], [2, 2, 0], [0, 2, 0]]], 0.2, { drawn } as never);
+    const el = c.snapshot.elements.find(([id]) => id === 10)![1];
+    const materials = new Map(c.snapshot.materials.map(([id, m]) => [id, m]));
+    expect(createSectionWeight(materials)(sec as never, el.materialId)).toBeCloseTo(25 * 0.03 + 25 * 0.2 * 4 / 4 / 2, 12);
   });
 
   it('a wall becomes a wide column with rigid arms to its supports, and its pressure reaches the ground', () => {

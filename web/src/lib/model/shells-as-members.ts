@@ -2,6 +2,7 @@ import type { ModelSnapshot } from '../store/history.svelte';
 import { shellLoadForces, type ShellLoadSpec } from '../engine/shell-load-integration';
 import { t } from '../i18n';
 import { sectionShearAreas } from '../section/shear-areas';
+import { createSectionWeight } from '../section/weight';
 import type { Section } from '../store/model.svelte';
 
 type V = [number, number, number];
@@ -127,6 +128,10 @@ export function shellsAsMembers(s: Snap): ShellConversion {
     const c = parts.reduce((acc, p) => acc + p.a * p.at, 0) / area;
     return parts.reduce((acc, p) => acc + p.i + p.a * (p.at - c) ** 2, 0);
   };
+  const sectionWeight = createSectionWeight(materials);
+  const weightOf = (sec: SnapSection, materialId: number) => {
+    try { return sectionWeight(sec as never, materialId); } catch { return undefined; }
+  };
   const NO_RELEASE = { my: false, mz: false, t: false };
   const addMember = (nodeI: number, nodeJ: number, materialId: number, sectionId: number, localY?: V) => {
     const id = newId('element');
@@ -182,11 +187,10 @@ export function shellsAsMembers(s: Snap): ShellConversion {
     const beam = existingByEdge.get(k);
     const beamEl = beam !== undefined ? elements.get(beam) : undefined;
     const beamSec = beamEl?.type === 'frame' ? sections.get(beamEl.sectionId) : undefined;
-    const drawnAreas = (beamSec as unknown as { drawn?: { areas?: Array<{ materialId: number | null; a: number }> } } | undefined)?.drawn?.areas;
-    const weighedArea = drawnAreas?.length ? drawnAreas.reduce((acc, p) => acc + (p.materialId == null ? p.a : 0), 0) : beamSec?.a ?? 0;
-    if (beamEl && beamEl.type === 'frame' && !(perMetre > 0 && weighedArea <= 0)) {
+    if (beamEl && beamEl.type === 'frame') {
       const sec = beamSec;
-      if (sec) {
+      const beamWeight = sec ? weightOf(sec, beamEl.materialId) : undefined;
+      if (sec && beamWeight !== undefined) {
         const eb = materials.get(beamEl.materialId)?.e ?? 1;
         const es = materials.get(e.materialId)?.e ?? eb;
         const n = es / eb;
@@ -209,19 +213,21 @@ export function shellsAsMembers(s: Snap): ShellConversion {
           { a: -oB * od * n, i: -(od * oB ** 3 / 12) * n, at: -oB / 2 },
         ]);
         const o = oA + oB, jBeam = sec.j ?? 0;
-        const share = half > 0 ? Math.min(1, o / (2 * half)) : 0;
-        const core = tt > h && share > 0 ? jBeam * (1 - share) + Math.max(jBeam * share, o * (n * tt ** 3 + (1 - n) * od ** 3) / 6) : jBeam;
-        const j = ((wA + wB - o) * tt ** 3 / 6) * n + core;
+        const j = ((wA + wB - o) * tt ** 3 / 6) * n + jBeam + (o * (tt ** 3 - od ** 3) / 6) * n;
         const flange = ((wA + wB) * tt - o * od) * n;
         const area = sec.a + flange;
         const shear = sectionShearAreas(sec as unknown as Section);
         const flanged = t(wB > 0 ? 'shellConv.tBeam' : 'shellConv.lBeam').replace('{name}', sec.name);
-        const sid = section(`T|${beamEl.sectionId}|${wA}|${wB}|${tt}|${round(n, 1e-3)}`, (id) => ({
-          ...sec, id, name: flanged, a: area, iy: vertical, iz: lateral, j, declared: true,
-          ...(shear ? { shearAreas: { basis: 'declared', asY: shear.asY, asZ: shear.asZ + (5 / 6) * flange } } : {}),
-        }) as SnapSection);
+        const sid = section(`T|${beamEl.sectionId}|${wA}|${wB}|${tt}|${n}`, (id) => {
+          const stand = {
+            ...sec, id, name: flanged, a: area, iy: vertical, iz: lateral, j, declared: true,
+            ...(shear ? { shearAreas: { basis: 'declared', asY: shear.asY + (5 / 6) * n * o * (tt - od), asZ: shear.asZ + (5 / 6) * flange } } : {}),
+          } as SnapSection & { drawn?: unknown };
+          delete stand.drawn;
+          return stand;
+        });
         const rhoBeam = materials.get(beamEl.materialId)?.rho ?? 0;
-        const rho = drawnAreas?.length ? rhoBeam + perMetre / weighedArea : (rhoBeam * sec.a + perMetre) / area;
+        const rho = (beamWeight + perMetre) / area;
         const materialId = round(rho, 1e-9) !== round(rhoBeam, 1e-9) ? derivedMaterial(beamEl.materialId, 'beam', rho) : beamEl.materialId;
         elements.set(beam!, { ...beamEl, sectionId: sid, materialId });
         memberOfEdge.set(k, beam!);
