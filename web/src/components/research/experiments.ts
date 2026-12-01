@@ -210,6 +210,12 @@ export const EXPERIMENTS: Experiment[] = [
     thumbnail: 'research-thumbs/igusa-der-kiureghian-1985.svg', thumbnailAlt: "Floor response spectra for four oscillator masses from our run", thumbnailQuery: '',
     code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/igusa-der-kiureghian-1985',
   },
+  {
+    paperId: 'wang-der-kiureghian-2014', path: '/research/benchmarks/wang-der-kiureghian-2014',
+    name: "Ritz vectors that know where the load is", hook: "Load-dependent Ritz vectors in multi-support response spectrum analysis: fewer vectors than modes for the same accuracy.",
+    thumbnail: 'research-thumbs/wang-der-kiureghian-2014.svg', thumbnailAlt: "Shear error against the number of vectors, Ritz vectors against modes, from our run", thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/wang-der-kiureghian-2014',
+  },
 
   {
     paperId: 'riks-1979',

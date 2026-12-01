@@ -21,5 +21,8 @@ the production modal solver, in eight languages:
 - `/research/benchmarks/igusa-der-kiureghian-1985`: floor response spectra with
   oscillator–structure interaction on the paper's 11-DOF nuclear plant; the tuned peak falls as
   the equipment mass grows.
+- `/research/benchmarks/wang-der-kiureghian-2014`: the multiple-support rule with load-dependent
+  Ritz vectors on the 1992 two-span beam; six Ritz vectors get the shear near the middle support
+  closer than six modes.
 
 This is research, not a design tool.

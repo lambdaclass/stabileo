@@ -26,6 +26,7 @@ const expected: Record<string, string[]> = {
   'cqc1981/CqcPage.svelte': ['elevation'],
   'dadeppo1975/ArchPage.svelte': ['elevation'],
   'derKiureghian1981/DkPage.svelte': ['elevation'],
+  'wangDerKiureghian2014/RitzPage.svelte': ['elevation'],
   'igusaDerKiureghian1985/FrsPage.svelte': ['elevation'],
   'pozziDerKiureghian2015/FloorPage.svelte': ['elevation'],
   'menunDerKiureghian/MultiPage.svelte': ['elevation'],

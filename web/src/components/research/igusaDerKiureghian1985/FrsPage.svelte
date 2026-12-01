@@ -85,7 +85,7 @@
   {#snippet article()}
     <h2>{s.ideaHeading}</h2><p>{s.idea}</p>
     <h2>{s.modelHeading}</h2><p>{s.model}</p>
-    <h2>{s.inputHeading}</h2><p>{s.input}</p>
+    <h2>{s.inputHeading}</h2><p>{s.inputText}</p>
     <h2>{s.resultHeading}</h2><p>{fill(s.result, summary)}</p>
     <h2>{s.tryHeading}</h2><p>{s.try}</p>
     <p><ExperimentLink params={{ ratio: 0.01 }}>{s.tryHeavy}</ExperimentLink> · <ExperimentLink params={{ input: 'narrowBand' }}>{s.tryNarrow}</ExperimentLink></p>

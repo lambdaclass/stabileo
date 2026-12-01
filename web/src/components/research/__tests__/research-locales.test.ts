@@ -12,6 +12,7 @@ import { translations as heyman } from '../heyman1966/strings';
 import { translations as snap } from '../vella2024/strings';
 import { translations as cqc } from '../cqc1981/strings';
 import { translations as dk1981 } from '../derKiureghian1981/strings';
+import { translations as wangDerKiureghian2014Strings } from '../wangDerKiureghian2014/strings';
 import { translations as igusaDerKiureghian1985Strings } from '../igusaDerKiureghian1985/strings';
 import { translations as pozziDerKiureghian2015Strings } from '../pozziDerKiureghian2015/strings';
 import { translations as menunDerKiureghianStrings } from '../menunDerKiureghian/strings';
@@ -53,6 +54,7 @@ const DICTIONARIES: Record<string, object[]> = {
   '/research/mechanics/vella-2024': [snap],
   '/research/benchmarks/cqc-1981': [cqc],
   '/research/benchmarks/der-kiureghian-1981': [dk1981],
+  '/research/benchmarks/wang-der-kiureghian-2014': [wangDerKiureghian2014Strings],
   '/research/benchmarks/igusa-der-kiureghian-1985': [igusaDerKiureghian1985Strings],
   '/research/benchmarks/pozzi-der-kiureghian-2015': [pozziDerKiureghian2015Strings],
   '/research/benchmarks/menun-der-kiureghian-2000': [menunDerKiureghianStrings],

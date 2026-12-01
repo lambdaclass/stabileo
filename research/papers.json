@@ -1767,6 +1767,48 @@
    "contacts": []
   },
   {
+   "id": "wang-der-kiureghian-2014",
+   "doi": "10.1002/eqe.2447",
+   "crossref": {
+    "title": "Multiple‐support response spectrum analysis using load‐dependent Ritz vectors",
+    "authors": [
+     "Ziqi Wang",
+     "Armen Der Kiureghian"
+    ],
+    "year": 2014,
+    "venue": "Earthquake Engineering & Structural Dynamics"
+   },
+   "area": "seismic",
+   "keywords": [
+    "load-dependent Ritz vectors",
+    "multiple-support excitation",
+    "response spectrum",
+    "spatial variability"
+   ],
+   "summary": "Uses load-dependent Ritz vectors with the multiple-support response spectrum (MSRS) rule for structures under spatially varying ground motion, adapts the MSRS truncation rules to them and introduces two ways of selecting the vectors for multicomponent analysis; on idealized models of two real bridges, the Ritz-vector method is generally more accurate than the original MSRS method and at least as accurate as its extension with the static contribution of truncated modes.",
+   "summary_source": "full-text",
+   "code": [],
+   "data": [],
+   "methods": [
+    "response spectrum",
+    "random vibration",
+    "Ritz vectors"
+   ],
+   "dependencies": [],
+   "complexity": "low",
+   "relevance": "The Ritz-vector MSRS rule on the 1992 two-span beam, with the flexibility matrix, unit-load responses, influence vectors and all 38 modes from the production static and modal solvers; Ritz frequencies and MSRS peaks against an independent stdlib implementation. The paper's bridges are not published, so no published number is compared. See research/benchmarks/wang-der-kiureghian-2014/README.md.",
+   "status": "numerically-validated",
+   "stage": "first-version",
+   "reviews": [],
+   "reproduced_published_results": false,
+   "benchmarks": [
+    "Ritz vectors against modes for 3, 6 and 9 vectors on the two-span beam"
+   ],
+   "implementation": "benchmarks/wang-der-kiureghian-2014",
+   "page": "web/src/components/research/wangDerKiureghian2014/RitzPage.svelte",
+   "contacts": []
+  },
+  {
    "id": "horne-1979",
    "doi": "10.1016/c2013-0-05820-3",
    "crossref": {
