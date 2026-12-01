@@ -74,18 +74,20 @@
     if (e.key === 'F10') { e.preventDefault(); e.stopPropagation(); planDraw.setAid('polar', !planDraw.aids.polar); return; }
     if (e.key === 'F11') { e.preventDefault(); e.stopPropagation(); planDraw.setAid('track', !planDraw.aids.track); return; }
     const el = e.target as HTMLElement | null;
-    if (el && (el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) {
-      if (e.key === 'Escape' || e.key === 'Enter') el.blur();
-      return;
+    const typingIn = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
+    if (typingIn || el?.tagName === 'SELECT') {
+      if (e.key === 'Escape' || e.key === 'Enter') el!.blur();
+      if (typingIn || e.key !== 'Escape') return;
     }
-    // A dialog, a menu or a focused button keeps its own keys.
-    if (el && (el.tagName === 'BUTTON' || el.tagName === 'A' || el.closest('[role="dialog"], [role="menu"], [role="listbox"]'))) return;
-    const take = () => { e.preventDefault(); e.stopPropagation(); };
+    // A dialog or a menu keeps its own keys. A focused button keeps Space, and Enter while nothing is half drawn: the button that began a drawing stays focused, and its keys are the drawing's.
+    if (el?.closest('[role="dialog"], [role="menu"], [role="listbox"]')) return;
     const pending = planDraw.points.length > 0 || planDraw.typed !== '' || planDraw.picking !== null;
+    if (el && (el.tagName === 'BUTTON' || el.tagName === 'A') && (e.key === ' ' || (e.key === 'Enter' && !pending))) return;
+    const take = () => { e.preventDefault(); e.stopPropagation(); };
     if (TYPED_KEY.test(e.key)) { if (planDraw.typing) { planDraw.type(e.key); take(); } }
     else if (e.key === 'Enter') { if (planDraw.typed) { planDraw.enter(); take(); } else if (!planDraw.picking && planDraw.finish()) take(); }
     else if (e.key === 'Backspace') { planDraw.back(); take(); }
-    else if (e.key === 'Escape') { planDraw.cancel(); if (pending) take(); }
+    else if (e.key === 'Escape') { planDraw.pause(); if (el && el !== document.body) el.blur(); take(); }
     else if (planDraw.kind === 'stair' && e.key.toLowerCase() === 'r') { planDraw.toggleNextPiece(); take(); }
     else if (planDraw.kind === 'column' && c.mode === 'point' && e.key.toLowerCase() === 'r') { c.angle = (c.angle + 90) % 360; take(); }
     else if (e.key.length === 1 && !pending) {

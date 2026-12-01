@@ -518,7 +518,7 @@ test.describe('@smoke drawing the building on the plan', () => {
     const bars = (await model(page)).elements.length;
     await expect.poll(async () => (await model(page)).groups?.filter(([, g]) => g.data?.typology === 'boundary').length).toBe(1);
     expect((await model(page)).elements.length, 'a boundary adds no bar').toBe(bars);
-    await page.getByTestId('plan-draw-exit').click();
+    await expect(page.getByTestId('plan-draw-bar'), 'Esc stops drawing, with a select of the bar still focused').toBeHidden();
     await expect(page.getByTestId('boundary-row-Z1')).toBeVisible();
 
     await page.getByTestId('building-tab-slabs').click();
@@ -615,5 +615,46 @@ test.describe('@smoke drawing the building on the plan', () => {
     await expect.poll(async () => (await page.evaluate(() => window.__stabileo.plateSelection())).plates, 'the stair under the ceiling\'s slab').toEqual([stair]);
     await click(page, 3, 3.8, 3);
     await expect.poll(async () => (await page.evaluate(() => window.__stabileo.plateSelection())).plates, 'the slab where there is no stair').toEqual([slab]);
+  });
+
+  test('the drawing follows the step opened, and Esc stops it with the panel\'s button still focused; a left drag moves the view without drawing', async ({ pro: page }) => {
+    await levelsOnly(page);
+    await page.getByTestId('building-columns-draw').click();
+    await click(page, -0.15, -0.15, 0);
+    await page.getByTestId('building-tab-beams').click();
+    await expect(page.getByTestId('plan-draw-kind-beam'), 'the beams step draws beams').toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByTestId('building-beams-draw')).toHaveAttribute('aria-pressed', 'true');
+    await page.getByTestId('building-tab-slabs').click();
+    await expect(page.getByTestId('plan-draw-kind-slab')).toHaveAttribute('aria-checked', 'true');
+    await page.getByTestId('building-tab-storeys').click();
+    await expect(page.getByTestId('plan-draw-bar'), 'the storeys draw nothing on the plan').toHaveCount(0);
+
+    await page.getByTestId('building-tab-columns').click();
+    await page.getByTestId('building-columns-draw').click();
+    await expect(page.getByTestId('building-columns-draw')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('plan-draw-bar'), 'Esc stops drawing').toHaveCount(0);
+    await expect(page.getByTestId('pointer-mode')).not.toHaveAttribute('data-mode', /^draw-/);
+
+    await page.getByTestId('building-tab-stairs').click();
+    await page.getByTestId('building-stairs-draw').click();
+    await click(page, 1, 1.2, 0);
+    await click(page, 5, 1.2, 0);
+    await page.getByTestId('building-stairs-draw').focus();
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await model(page)).groups?.filter(([, g]) => g.data?.kind === 'stair').length, 'Enter closes the stair, not the focused button').toBe(1);
+    await expect(page.getByTestId('building-stairs-draw')).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('Escape');
+
+    await page.getByTestId('building-tab-columns').click();
+    await page.getByTestId('building-columns-draw').click();
+    const before = await at(page, 0, 0, 0);
+    await page.mouse.move(before.x + 40, before.y - 200);
+    await page.mouse.down();
+    await page.mouse.move(before.x + 140, before.y - 200, { steps: 8 });
+    await page.mouse.up();
+    await expect.poll(async () => (await at(page, 0, 0, 0)).x - before.x).toBeGreaterThan(40);
+    await page.keyboard.press('Escape');
+    expect((await model(page)).groups?.filter(([, g]) => g.data?.kind === 'column') ?? [], 'a drag places nothing').toHaveLength(0);
   });
 });

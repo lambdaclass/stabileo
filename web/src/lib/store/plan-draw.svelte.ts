@@ -447,6 +447,11 @@ export const planDraw = {
     paused = k;
   },
   resume() { if (paused) this.start(paused); },
+  /** Another step opened: the drawing, going or paused, becomes that step's own, or stops where the step draws nothing. */
+  followStep(kinds: readonly PlanDrawKind[]) {
+    if (kind && !kinds.includes(kind)) { if (kinds[0]) this.start(kinds[0]); else this.stop(); }
+    if (paused && !kinds.includes(paused)) paused = kinds[0] ?? null;
+  },
   forgetPause() { paused = null; },
   /** Ask for a point on the plan for an edit; the drawing in progress, if any, waits. */
   startPick(p: PlanPick) {
@@ -650,7 +655,6 @@ export const planDraw = {
     if (points.length) points = points.slice(0, -1);
     else this.stop();
   },
-  cancel() { if (pick) { this.endPick(); return; } if (points.length || typed) { points = []; typed = ''; } else this.stop(); },
   type(ch: string) { if (kind || pick) typed += ch; },
   /** The point typed (`drafting-input.ts`): a length towards the pointer, relative, polar or absolute. */
   enter() {

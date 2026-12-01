@@ -249,3 +249,28 @@ describe('drawing on the plan', () => {
     planDraw.slab.typology = 'solid';
   });
 });
+
+describe('the drawing follows the step opened', () => {
+  it('becomes the next step\'s own, keeps a kind the step also draws, and stops where the step draws nothing', async () => {
+    const { STEP_DRAWS } = await import('../building-ui.svelte');
+    planDraw.start('column');
+    planDraw.followStep(STEP_DRAWS.slabs);
+    expect(planDraw.kind).toBe('slab');
+    planDraw.start('load');
+    planDraw.followStep(STEP_DRAWS.slabs);
+    expect(planDraw.kind, 'the slabs step draws loads too').toBe('load');
+    planDraw.followStep(STEP_DRAWS.storeys);
+    expect(planDraw.active).toBe(false);
+  });
+
+  it('carries a paused drawing to the new step, for its resume button', async () => {
+    const { STEP_DRAWS } = await import('../building-ui.svelte');
+    planDraw.start('beam');
+    planDraw.pause();
+    planDraw.followStep(STEP_DRAWS.stairs);
+    expect(planDraw.active).toBe(false);
+    expect(planDraw.paused).toBe('stair');
+    planDraw.followStep(STEP_DRAWS.site);
+    expect(planDraw.paused).toBeNull();
+  });
+});
