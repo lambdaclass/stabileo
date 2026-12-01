@@ -5,6 +5,7 @@ import { nodeEditorReach } from '../../whatif/node-editor-reach';
  * Each is checked against the statics of a simply supported beam, and none survives leaving.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { onTestFinished } from 'vitest';
 import { modelStore, historyStore, uiStore } from '..';
 import * as calc from '../../engine/live-calc';
 import { resultsStore } from '..';
@@ -363,14 +364,13 @@ for (const workspace of ['2d', '3d'] as const) {
     whatIf.setSupportNode(s3, n2);
     settle();
     const toast = vi.spyOn(uiStore, 'toast');
-    try {
-      whatIf.setSupportNode(s1, n2);
-      settle();
-      expect(toast).toHaveBeenCalledTimes(1);
-      const [message] = toast.mock.calls[0];
-      expect(message).toMatch(/\S/);
-      expect(uiStore.toasts.some((n) => n.message === message), 'the notice is on screen').toBe(true);
-    } finally { toast.mockRestore(); }
+    onTestFinished(() => toast.mockRestore());
+    whatIf.setSupportNode(s1, n2);
+    settle();
+    expect(toast).toHaveBeenCalledTimes(1);
+    const [message] = toast.mock.calls[0];
+    expect(message).toMatch(/\S/);
+    expect(uiStore.toasts.some((n) => n.message === message), 'the notice is on screen').toBe(true);
     expect(modelStore.supports.get(s1)?.nodeId).toBe(n1);
     expect(modelStore.supports.get(s3)?.nodeId).toBe(n2);
   });
@@ -380,14 +380,13 @@ for (const workspace of ['2d', '3d'] as const) {
       uiStore.analysisMode = workspace;
       whatIf.open();
       const toast = vi.spyOn(uiStore, 'toast');
-      try {
-        whatIf.setSupportAlong(s3, m1, t);
-        settle();
-        expect(toast).toHaveBeenCalledTimes(1);
-        const [message] = toast.mock.calls[0];
-        expect(message).toMatch(/\S/);
-        expect(uiStore.toasts.some((n) => n.message === message), 'the notice is on screen').toBe(true);
-      } finally { toast.mockRestore(); }
+      onTestFinished(() => toast.mockRestore());
+      whatIf.setSupportAlong(s3, m1, t);
+      settle();
+      expect(toast).toHaveBeenCalledTimes(1);
+      const [message] = toast.mock.calls[0];
+      expect(message).toMatch(/\S/);
+      expect(uiStore.toasts.some((n) => n.message === message), 'the notice is on screen').toBe(true);
       expect(modelStore.elements.size).toBe(2);
       expect(modelStore.supports.get(s3)?.nodeId).toBe(n3);
     });
