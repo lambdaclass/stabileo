@@ -1,0 +1,34 @@
+export const card = {
+  en: {
+    title: 'Close modes, measured by random vibration',
+    lead: 'A five-storey building whose translation and torsion modes sit at 2.00 and 2.11 Hz. The paper builds its response spectrum method from random vibration and shows how far SRSS falls from the mean peak response; we rebuild the building on the production modal solver and recompute its Table I.',
+  },
+  es: {
+    title: 'Modos próximos, medidos con vibraciones aleatorias',
+    lead: 'Un edificio de cinco pisos cuyos modos de traslación y torsión están en 2,00 y 2,11 Hz. El artículo arma su método de espectro de respuesta desde las vibraciones aleatorias y muestra cuánto se aleja SRSS de la respuesta pico media; reconstruimos el edificio con el solver modal de producción y recalculamos su tabla I.',
+  },
+  pt: {
+    title: 'Modos próximos, medidos por vibração aleatória',
+    lead: 'Um edifício de cinco pavimentos cujos modos de translação e torção ficam em 2,00 e 2,11 Hz. O artigo constrói seu método de espectro de resposta a partir da vibração aleatória e mostra o quanto o SRSS se afasta da resposta de pico média; reconstruímos o edifício no solver modal de produção e recalculamos sua Tabela I.',
+  },
+  de: {
+    title: 'Eng benachbarte Eigenformen, gemessen mit Zufallsschwingungen',
+    lead: 'Ein fünfgeschossiges Gebäude, dessen Translations- und Torsionseigenformen bei 2,00 und 2,11 Hz liegen. Der Aufsatz leitet sein Antwortspektrenverfahren aus der Theorie der Zufallsschwingungen her und zeigt, wie weit SRSS von der mittleren Spitzenantwort abweicht; wir bauen das Gebäude mit dem Modallöser der Produktion nach und berechnen seine Tabelle I neu.',
+  },
+  fr: {
+    title: 'Modes rapprochés, mesurés par les vibrations aléatoires',
+    lead: 'Un bâtiment de cinq niveaux dont les modes de translation et de torsion se situent à 2,00 et 2,11 Hz. L’article construit sa méthode du spectre de réponse à partir des vibrations aléatoires et montre à quel point SRSS s’écarte de la réponse de pointe moyenne ; nous reconstruisons le bâtiment avec le solveur modal de production et recalculons son tableau I.',
+  },
+  tr: {
+    title: 'Yakın modlar, rastgele titreşimle ölçülüyor',
+    lead: 'Öteleme ve burulma modları 2,00 ve 2,11 Hz’de olan beş katlı bir bina. Makale, tepki spektrumu yöntemini rastgele titreşim kuramından kurar ve SRSS’nin ortalama tepe tepkiden ne kadar uzaklaştığını gösterir; binayı üretim modal çözücüsünde yeniden kuruyor ve Tablo I’i yeniden hesaplıyoruz.',
+  },
+  hu: {
+    title: 'Közeli rezgésalakok véletlen rezgéssel mérve',
+    lead: 'Egy ötszintes épület, amelynek eltolódási és csavarodási rezgésalakja 2,00 és 2,11 Hz-nél van. A cikk a véletlen rezgések elméletéből építi fel válaszspektrum-módszerét, és megmutatja, mennyire tér el az SRSS az átlagos csúcsválasztól; az épületet a termelési modális megoldóval újraépítjük, és újraszámoljuk az I. táblázatát.',
+  },
+  zh: {
+    title: '用随机振动衡量的密集模态',
+    lead: '一栋五层建筑，其平动与扭转模态分别位于 2.00 Hz 和 2.11 Hz。论文从随机振动理论出发建立反应谱方法，并说明 SRSS 与平均峰值反应相差多远；我们在生产模态求解器上重建这栋建筑，并重新计算其表 I。',
+  },
+};

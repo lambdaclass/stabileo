@@ -1232,6 +1232,49 @@ papers:
   implementation: benchmarks/cqc-1981
   page: web/src/components/research/cqc1981/CqcPage.svelte
   contacts: []
+- id: der-kiureghian-1981
+  doi: 10.1002/eqe.4290090503
+  crossref:
+    title: A response spectrum method for random vibration analysis of mdf systems
+    authors:
+    - Armen Der Kiureghian
+    year: 1981
+    venue: Earthquake Engineering & Structural Dynamics
+  area: seismic
+  keywords:
+  - random vibration
+  - response spectrum
+  - CQC
+  - peak factors
+  summary: Derives modal combination rules for the mean and standard deviation of the peak response of
+    a linear multi-degree-of-freedom structure under stationary wide-band Gaussian input specified by
+    its mean response spectrum, using first-order modal correlation coefficients and peak factors. A
+    torsionally coupled five-storey building with closely spaced modes, under 20 simulated records,
+    shows the rules agree with simulation while SRSS errs by up to 27% in translation and by more than
+    a factor of two in rotation.
+  summary_source: full-text
+  code: []
+  data: []
+  methods:
+  - modal analysis
+  - random vibration
+  - response spectrum
+  dependencies: []
+  complexity: low
+  relevance: The paper's own five-storey building (Figure 6) on the production 3D modal solver, its
+    Eqs. (26), (28), (31) and (33) with the analytic mean spectrum of the paper's Kanai-Tajimi input,
+    against Figure 6 and Table I (127 of 130 published numbers within tolerance; the simulated records
+    are not reproduced). See research/benchmarks/der-kiureghian-1981/README.md.
+  status: numerically-validated
+  stage: first-version
+  reviews: []
+  reproduced_published_results: false
+  benchmarks:
+  - ten frequencies of Figure 6
+  - Table I mean peak, CQC, SRSS and RMS responses
+  implementation: benchmarks/der-kiureghian-1981
+  page: web/src/components/research/derKiureghian1981/DkPage.svelte
+  contacts: []
 - id: horne-1979
   doi: 10.1016/c2013-0-05820-3
   crossref:

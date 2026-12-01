@@ -36,6 +36,7 @@
     "/research",
     "/research/benchmarks/cqc-1981",
     "/research/benchmarks/dadeppo-arch-1975",
+    "/research/benchmarks/der-kiureghian-1981",
     "/research/benchmarks/lee-frame-1968",
     "/research/benchmarks/macneal-harder-1985",
     "/research/benchmarks/mattiasson-elastica",
@@ -124,7 +125,8 @@
     "/research/mechanics/vella-2024",
     "/research/mechanics/gay-neto-2014",
     "/research/benchmarks/cqc-1981",
-    "/research/benchmarks/riks-crisfield"
+    "/research/benchmarks/riks-crisfield",
+    "/research/benchmarks/der-kiureghian-1981"
   ],
   "researchLocales": {
     "/research": [
@@ -314,6 +316,15 @@
       "zh"
     ],
     "/research/benchmarks/shell-obstacle-course": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "zh"
+    ],
+    "/research/benchmarks/der-kiureghian-1981": [
       "en",
       "es",
       "pt",

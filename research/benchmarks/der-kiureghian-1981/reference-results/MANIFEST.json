@@ -1,0 +1,10 @@
+{
+  "what": "closed-form.json: independent stdlib evaluation (reference.py) of the building's eigenproblem, the analytic mean spectrum of the paper's Kanai-Tajimi input and Eqs. (26), (28), (29), (31), (33). paper-table-1.json: Table I and Figure 6 of the paper, transcribed by hand. published_comparison.json: the paper against Stabileo, written by web/src/components/research/derKiureghian1981/__tests__/benchmark.test.ts from the replayed production modes. No paper text, figures or external code copied.",
+  "source": "../reference.py, ../README.md",
+  "command": "python3 -I research/benchmarks/der-kiureghian-1981/reference.py --write",
+  "files_sha256": {
+    "closed-form.json": "093a242f8757f4d21708884c41a8ef8d7d566b85c8b2defe49ccd7257ccf8cf0",
+    "paper-table-1.json": "7476e1588272a4e3ba2cde4fcd6c921d7d228a87c83ed272dad0303887cbbd67",
+    "published_comparison.json": "017b974bb373a566138d2976825dd174297164b23f9eaffcf91c45154d01ef17"
+  }
+}
