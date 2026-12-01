@@ -99,8 +99,8 @@ describe('wind cases 2 to 4 with both signs of the internal pressure', () => {
       for (const a of axes) for (const s of [1, -1] as const) for (const e of [1, -1] as const) {
         const c = find('autoLoad.windCase2Gcpi', { dir: direction(a.axis, s), e: sign(e), gcpi: sign(g) });
         expectRoof(roofPart(c), scaledAt(roofFor(a, s, g), 0.75));
-        const reference = find('autoLoad.windCase2Gcpi', { dir: direction(a.axis, s), e: sign(e), gcpi: '+' });
-        expect(lateralPart(c)).toEqual(lateralPart(reference));
+        const otherSign = find('autoLoad.windCase2Gcpi', { dir: direction(a.axis, s), e: sign(e), gcpi: sign(-g) });
+        expect(lateralPart(c)).toEqual(lateralPart(otherSign));
       }
     });
 
@@ -108,8 +108,8 @@ describe('wind cases 2 to 4 with both signs of the internal pressure', () => {
       for (const sx of [1, -1] as const) for (const sy of [1, -1] as const) {
         const c = find('autoLoad.windCase3Gcpi', { dirX: direction('x', sx), dirY: direction('y', sy), gcpi: sign(g) });
         expectRoof(roofPart(c), largerAt(roofFor(ax, sx, g), roofFor(ay, sy, g), 1));
-        const reference = find('autoLoad.windCase3Gcpi', { dirX: direction('x', sx), dirY: direction('y', sy), gcpi: '+' });
-        expect(lateralPart(c)).toEqual(lateralPart(reference));
+        const otherSign = find('autoLoad.windCase3Gcpi', { dirX: direction('x', sx), dirY: direction('y', sy), gcpi: sign(-g) });
+        expect(lateralPart(c)).toEqual(lateralPart(otherSign));
       }
     });
 
@@ -117,8 +117,8 @@ describe('wind cases 2 to 4 with both signs of the internal pressure', () => {
       for (const sx of [1, -1] as const) for (const sy of [1, -1] as const) for (const e of [1, -1] as const) {
         const c = find('autoLoad.windCase4Gcpi', { dirX: direction('x', sx), dirY: direction('y', sy), e: sign(e), gcpi: sign(g) });
         expectRoof(roofPart(c), largerAt(roofFor(ax, sx, g), roofFor(ay, sy, g), 0.75));
-        const reference = find('autoLoad.windCase4Gcpi', { dirX: direction('x', sx), dirY: direction('y', sy), e: sign(e), gcpi: '+' });
-        expect(lateralPart(c)).toEqual(lateralPart(reference));
+        const otherSign = find('autoLoad.windCase4Gcpi', { dirX: direction('x', sx), dirY: direction('y', sy), e: sign(e), gcpi: sign(-g) });
+        expect(lateralPart(c)).toEqual(lateralPart(otherSign));
       }
     });
   }
@@ -135,5 +135,15 @@ describe('wind cases 2 to 4 with both signs of the internal pressure', () => {
     const keys = out.cases.map(c => c.nameKey);
     expect(keys.filter(k => k.endsWith('Gcpi'))).toEqual([]);
     expect([keys.filter(k => k === 'autoLoad.windCase1').length, keys.filter(k => k === 'autoLoad.windCase2').length, keys.filter(k => k === 'autoLoad.windCase3').length, keys.filter(k => k === 'autoLoad.windCase4').length]).toEqual([4, 8, 4, 8]);
+  });
+
+  it('a plan with roof carriers and GCpi = 0 keeps one case per combination of direction and eccentricity', () => {
+    const noInternal = axes.map(a => ({ ...a, gcpi: 0 }));
+    const out = windLoadCases({ model: m, axes: noInternal, set: 'all', directions: WIND_DIRECTIONS, tributaryWidth, speed: 45 });
+    const keys = out.cases.map(c => c.nameKey);
+    expect(keys.filter(k => k.endsWith('Gcpi'))).toEqual([]);
+    expect([keys.filter(k => k === 'autoLoad.windCase1').length, keys.filter(k => k === 'autoLoad.windCase2').length, keys.filter(k => k === 'autoLoad.windCase3').length, keys.filter(k => k === 'autoLoad.windCase4').length]).toEqual([4, 8, 4, 8]);
+    expect(keys).toHaveLength(24);
+    for (const c of out.cases) expect(roofPart(c).length).toBeGreaterThan(0);
   });
 });
