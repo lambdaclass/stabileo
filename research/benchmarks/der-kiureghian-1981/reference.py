@@ -164,7 +164,7 @@ def combine(R):
     p, q = peak_factors(nu, delta)
     eq31 = math.sqrt(sum(rho(0, omega[i], omega[j]) * R[i] * R[j] for i in range(n) for j in range(n)))
     eq33 = math.sqrt(sum(v * v for v in R))
-    return {'eq28': p * math.sqrt(lam0), 'eq29': q * math.sqrt(lam0), 'eq31': eq31, 'eq33': eq33,
+    return {'eq26': math.sqrt(lam0), 'eq28': p * math.sqrt(lam0), 'eq29': q * math.sqrt(lam0), 'eq31': eq31, 'eq33': eq33,
             'nu': nu, 'delta': delta}
 
 
