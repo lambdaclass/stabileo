@@ -50,3 +50,21 @@ it('answers on an empty set and on one point', () => {
   expect(stationIndex([one]).between([0, 0, 0], [1, 0, 0])).toEqual([one]);
   expect(stationIndex([one]).has([0.5, 0, 0], 1e-6)).toBe(true);
 });
+
+it('keeps each repeated reference to a point at its own place among stations tied on the sort axis', () => {
+  const p: Vec3 = [2, 0, 0], q: Vec3 = [2, 5e-5, 0];
+  const few = stationIndex([p, q, p]);
+  const found = few.between([0, 0, 0], [4, 0, 0]);
+  expect(found).toHaveLength(3);
+  expect(found[0]).toBe(p);
+  expect(found[1]).toBe(q);
+  expect(found[2]).toBe(p);
+  const grid: Vec3[] = [];
+  for (let x = 0; x <= 40; x += 1) for (let y = 0; y <= 40; y += 1) grid.push([x, y, 7]);
+  const many = stationIndex([...grid, p, q, p]);
+  const tied = many.between([0, 0, 0], [4, 0, 0]);
+  expect(tied).toHaveLength(3);
+  expect(tied[0]).toBe(p);
+  expect(tied[1]).toBe(q);
+  expect(tied[2]).toBe(p);
+});

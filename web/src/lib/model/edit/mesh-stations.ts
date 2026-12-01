@@ -32,27 +32,25 @@ export function stationIndex(points: readonly Vec3[]): StationIndex {
   const size = span > 0 ? span / Math.max(1, Math.ceil(Math.sqrt(points.length))) : 1;
   const counts = bounds.map(([lo, hi]) => (Number.isFinite(lo) ? Math.floor((hi - lo) / size) : 0) + 1);
   const cellOf = (value: number, axis: number) => Math.min(counts[axis]! - 1, Math.max(0, Math.floor((value - bounds[axis]![0]) / size)));
-  const order = new Map<Vec3, number>();
-  const buckets = new Map<number, Vec3[]>();
+  const buckets = new Map<number, number[]>();
   points.forEach((p, i) => {
-    if (!order.has(p)) order.set(p, i);
     const key = (cellOf(p[0], 0) * counts[1]! + cellOf(p[1], 1)) * counts[2]! + cellOf(p[2], 2);
     const bucket = buckets.get(key);
-    if (bucket) bucket.push(p); else buckets.set(key, [p]);
+    if (bucket) bucket.push(i); else buckets.set(key, [i]);
   });
-  function within(lo: Vec3, hi: Vec3, keep: (p: Vec3) => boolean): Vec3[] {
+  function within(lo: Vec3, hi: Vec3, keep: (p: Vec3) => boolean): number[] {
     if (axes.some(axis => hi[axis] < bounds[axis]![0] || lo[axis] > bounds[axis]![1])) return [];
     const from = axes.map(axis => cellOf(lo[axis], axis)), to = axes.map(axis => cellOf(hi[axis], axis));
     const visits = axes.reduce<number>((n, axis) => n * (to[axis]! - from[axis]! + 1), 1);
-    const inBox = (p: Vec3) => axes.every(axis => p[axis] >= lo[axis] && p[axis] <= hi[axis]) && keep(p);
-    if (visits >= buckets.size) return points.filter(inBox);
-    const hits: Vec3[] = [];
+    const inBox = (i: number) => { const p = points[i]!; return axes.every(axis => p[axis] >= lo[axis] && p[axis] <= hi[axis]) && keep(p); };
+    if (visits >= buckets.size) return points.map((_p, i) => i).filter(inBox);
+    const hits: number[] = [];
     for (let i = from[0]!; i <= to[0]!; i++) for (let j = from[1]!; j <= to[1]!; j++) for (let k = from[2]!; k <= to[2]!; k++) {
-      for (const p of buckets.get((i * counts[1]! + j) * counts[2]! + k) ?? []) if (inBox(p)) hits.push(p);
+      for (const n of buckets.get((i * counts[1]! + j) * counts[2]! + k) ?? []) if (inBox(n)) hits.push(n);
     }
     return hits;
   }
-  const sortedOn = (axis: number, hits: Vec3[]) => hits.sort((p, q) => p[axis] - q[axis] || order.get(p)! - order.get(q)!);
+  const sortedOn = (axis: number, hits: number[]) => hits.sort((i, j) => points[i]![axis] - points[j]![axis] || i - j).map(i => points[i]!);
   return {
     overlaps(other: StationIndex) {
       return bounds.every(([lo, hi], axis) => hi + 1e-4 >= other.bounds[axis]![0] && lo - 1e-4 <= other.bounds[axis]![1]);
