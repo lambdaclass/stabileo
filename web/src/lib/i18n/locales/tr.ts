@@ -14917,7 +14917,7 @@ const tr: Translations = {
   "admin.metrics.newAccountsHelp": "Son {n} günde oluşturulanlar.",
   "admin.metrics.active7dHelp": "Son bir hafta içinde uygulamayı oturum açarak kullanan hesaplar.",
   "admin.metrics.consentUsageHelp": "Profilinde bunu kapatmamış hesaplar.",
-  "admin.metrics.consentResearchHelp": "Kaydedilmiş projelerinin, anonimleştirilerek, Stabileo’yu geliştirmek için kullanılmasına izin vermeyi seçen hesaplar. Varsayılan olarak kapalı: kayıt olurken veya profillerinde açarlar.",
+  "admin.metrics.consentResearchHelp": "Kaydedilmiş projelerinin, anonimleştirilerek, Stabileo’yu geliştirmek için kullanılmasına izin veren hesaplar. Varsayılan olarak açık: kayıt olurken veya profillerinde kapatırlar.",
   "admin.metrics.usageOff": "Anonim kullanım toplama Ayarlar’da kapalı, bu yüzden ziyaretler ve \"İnsanların kullandıkları\" sıfırda kalır. Açtığınız andan itibaren sayar, geriye dönük saymaz. Hesap sayıları veritabanından gelir ve her durumda kaydedilir.",
   "admin.metrics.usageOffLink": "Ayarlar’a git",
   "admin.ads.trigger.project_files": "Proje paneli uyarısı: kaydet ve aç",

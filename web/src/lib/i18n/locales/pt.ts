@@ -203,7 +203,7 @@ const pt: Translations = {
   'admin.metrics.newAccountsHelp': 'Criadas nos últimos {n} dias.',
   'admin.metrics.active7dHelp': 'Contas que usaram o app com a sessão iniciada na última semana.',
   'admin.metrics.consentUsageHelp': 'Contas que não o desativaram no perfil.',
-  'admin.metrics.consentResearchHelp': 'Contas que escolheram permitir o uso de seus projetos salvos, anonimizados, para melhorar o Stabileo. Vem desligado: ligam ao se cadastrar ou no perfil.',
+  'admin.metrics.consentResearchHelp': 'Contas que permitem o uso de seus projetos salvos, anonimizados, para melhorar o Stabileo. Vem ligado: desligam ao se cadastrar ou no perfil.',
   'admin.metrics.usageOff': 'A coleta de uso anônimo está desligada em Configurações, então as visitas e "O que usam" ficam em zero. Ela conta a partir de quando você a liga, nunca para trás. Os números de contas vêm do banco de dados e são registrados de qualquer forma.',
   'admin.metrics.usageOffLink': 'Ir para Configurações',
   'admin.ads.trigger.project_files': 'Aviso do painel Projeto: salvar e abrir',

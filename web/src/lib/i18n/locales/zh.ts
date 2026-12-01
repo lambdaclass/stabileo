@@ -234,7 +234,7 @@ const zh: Translations = {
   "admin.metrics.newAccountsHelp": "最近 {n} 天内创建。",
   "admin.metrics.active7dHelp": "最近一周内登录并使用过应用的账户。",
   "admin.metrics.consentUsageHelp": "未在个人资料中关闭此项的账户。",
-  "admin.metrics.consentResearchHelp": "选择允许将其保存的项目匿名化后用于改进 Stabileo 的账户。默认关闭：在注册时或个人资料中开启。",
+  "admin.metrics.consentResearchHelp": "允许将其保存的项目匿名化后用于改进 Stabileo 的账户。默认开启：可在注册时或个人资料中关闭。",
   "admin.metrics.usageOff": "匿名使用数据收集已在设置中关闭，因此访问和\"用户使用的功能\"保持为零。从开启之时起计数，不会追溯。账户数据来自数据库，无论如何都会记录。",
   "admin.metrics.usageOffLink": "前往设置",
   "admin.ads.trigger.project_files": "项目面板提示：保存与打开",

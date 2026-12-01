@@ -14644,7 +14644,7 @@ const hu: Translations = {
   "admin.metrics.newAccountsHelp": "Az elmúlt {n} napban létrehozva.",
   "admin.metrics.active7dHelp": "Fiókok, amelyekkel az elmúlt héten bejelentkezve használták az alkalmazást.",
   "admin.metrics.consentUsageHelp": "Fiókok, amelyek profiljában nem kapcsolták ki.",
-  "admin.metrics.consentResearchHelp": "Fiókok, amelyek engedélyezték mentett projektjeik névtelenített felhasználását a Stabileo fejlesztésére. Alapból ki van kapcsolva: regisztráláskor vagy a profilban kapcsolják be.",
+  "admin.metrics.consentResearchHelp": "Fiókok, amelyek engedélyezik mentett projektjeik névtelenített felhasználását a Stabileo fejlesztésére. Alapból be van kapcsolva: regisztráláskor vagy a profilban kapcsolják ki.",
   "admin.metrics.usageOff": "A névtelen használati adatgyűjtés ki van kapcsolva a Beállításokban, ezért a látogatások és a „Mit használnak” nullán marad. A bekapcsolástól számol, visszamenőleg nem. A fiókszámok az adatbázisból jönnek, és mindenképp rögzülnek.",
   "admin.metrics.usageOffLink": "Ugrás a Beállításokhoz",
   "admin.ads.trigger.project_files": "Projekt panel értesítése: mentés és megnyitás",

@@ -203,7 +203,7 @@ const en: Record<string, string> = {
   'admin.metrics.newAccountsHelp': 'Created in the last {n} days.',
   'admin.metrics.active7dHelp': 'Accounts that used the app signed in during the last week.',
   'admin.metrics.consentUsageHelp': 'Accounts that did not turn it off in their profile.',
-  'admin.metrics.consentResearchHelp': 'Accounts that chose to allow the use of their saved projects, anonymized, to improve Stabileo. Off by default: they turn it on when signing up or in their profile.',
+  'admin.metrics.consentResearchHelp': 'Accounts that allow the use of their saved projects, anonymized, to improve Stabileo. On by default: they turn it off when signing up or in their profile.',
   'admin.metrics.usageOff': 'Anonymous usage collection is off in Settings, so visits and "What people use" stay at zero. It counts from when you turn it on, never backwards. The account figures come from the database and are recorded either way.',
   'admin.metrics.usageOffLink': 'Go to Settings',
   'admin.ads.trigger.project_files': 'Project panel notice: save and open',

@@ -203,7 +203,7 @@ const es: Record<string, string> = {
   'admin.metrics.newAccountsHelp': 'Creadas en los últimos {n} días.',
   'admin.metrics.active7dHelp': 'Cuentas que usaron la app con la sesión iniciada en la última semana.',
   'admin.metrics.consentUsageHelp': 'Cuentas que no lo apagaron en su perfil.',
-  'admin.metrics.consentResearchHelp': 'Cuentas que eligieron permitir el uso de sus proyectos guardados, anonimizados, para mejorar Stabileo. Viene apagado: lo prenden al registrarse o en su perfil.',
+  'admin.metrics.consentResearchHelp': 'Cuentas que permiten el uso de sus proyectos guardados, anonimizados, para mejorar Stabileo. Viene prendido: lo apagan al registrarse o en su perfil.',
   'admin.metrics.usageOff': 'La recolección de uso anónimo está apagada en Ajustes, así que las visitas y «Qué usan» quedan en cero. Cuenta desde que la prendés, nunca hacia atrás. Las cifras de cuentas salen de la base de datos y se registran igual.',
   'admin.metrics.usageOffLink': 'Ir a Ajustes',
   'admin.ads.trigger.project_files': 'Aviso del panel Proyecto: guardar y abrir',

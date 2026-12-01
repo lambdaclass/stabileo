@@ -14917,7 +14917,7 @@ const fr: Translations = {
   "admin.metrics.newAccountsHelp": "Créés au cours des {n} derniers jours.",
   "admin.metrics.active7dHelp": "Comptes ayant utilisé l'application connectés au cours de la dernière semaine.",
   "admin.metrics.consentUsageHelp": "Comptes qui n'ont pas désactivé cette option dans leur profil.",
-  "admin.metrics.consentResearchHelp": "Comptes qui ont choisi d’autoriser l’utilisation de leurs projets enregistrés, anonymisés, pour améliorer Stabileo. Désactivé par défaut : ils l’activent à l’inscription ou dans leur profil.",
+  "admin.metrics.consentResearchHelp": "Comptes qui autorisent l’utilisation de leurs projets enregistrés, anonymisés, pour améliorer Stabileo. Activé par défaut : ils le désactivent à l’inscription ou dans leur profil.",
   "admin.metrics.usageOff": "La collecte d’usage anonyme est désactivée dans les Réglages : les visites et « Ce que les gens utilisent » restent à zéro. Elle compte à partir de son activation, jamais rétroactivement. Les chiffres des comptes viennent de la base de données et sont enregistrés dans tous les cas.",
   "admin.metrics.usageOffLink": "Aller aux Réglages",
   "admin.ads.trigger.project_files": "Avis du panneau Projet : enregistrer et ouvrir",
