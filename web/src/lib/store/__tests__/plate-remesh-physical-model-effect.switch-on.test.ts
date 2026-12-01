@@ -52,10 +52,10 @@ async function remeshReadingThePhysicalModel(read: () => void) {
   expect(fingerprint()).toBe(atOnce);
 }
 
-it.skip('known wrong result: reading the physical model off the model between the slices of the curve on the seven-storey building leaves the remesh to its slices, and it lands as meshing at once does', async () => {
+it('reading the physical model off the model between the slices of the curve on the seven-storey building leaves the remesh to its slices, and it lands as meshing at once does', async () => {
   await remeshReadingThePhysicalModel(() => { ensurePhysicalModel(); });
 }, 600_000);
 
-it.skip('known wrong result: the effect that reads the physical model waits while the remesh runs, and it lands as meshing at once does', async () => {
+it('the effect that reads the physical model waits while the remesh runs, and it lands as meshing at once does', async () => {
   await remeshReadingThePhysicalModel(() => { ensurePhysicalModelEffect(); });
 }, 600_000);

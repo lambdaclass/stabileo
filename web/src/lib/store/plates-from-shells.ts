@@ -18,6 +18,7 @@ import type { Vec3 } from '../model/edit/affine';
 import { adoptCurrentMesh, physicalPlates, plateLevels, plateLoadDef, plateNamer, plateOfShell, plateStatus, shellAreaLoads, uniformLoads } from './physical-plates';
 import { syncDefinedLoads } from './defined-loads';
 import { whatIf } from './whatif.svelte';
+import { meshProgress } from './mesh-progress.svelte';
 import { applyRecognition, planRecognition } from './physical-recognition';
 
 const TOL = 1e-6;
@@ -282,6 +283,8 @@ function shellLoadCount(keys: readonly string[]): number {
   }).length;
 }
 
+const slabsWaitingForSolveMesh = () => [...modelStore.model.groups.values()].some((g) => (physicalDataOf(g) as { meshAtSolve?: unknown } | null)?.meshAtSolve);
+
 /**
  * Slabs placed to be meshed by the solve, as projects before plates kept them (`meshAtSolve`): each
  * made the plate it is, waiting for its mesh or with the one the solve gave it. Returns how many.
@@ -289,7 +292,7 @@ function shellLoadCount(keys: readonly string[]): number {
 export function platesFromMeshAtSolve(): number {
   if (!unifiedPlates()) return 0;
   let n = 0;
-  if (![...modelStore.model.groups.values()].some((g) => (physicalDataOf(g) as { meshAtSolve?: unknown } | null)?.meshAtSolve)) return n;
+  if (!slabsWaitingForSolveMesh()) return n;
   modelStore.batch(() => {
     for (const g of [...modelStore.model.groups.values()]) {
       const d = physicalDataOf(g) as (PhysicalData & { meshAtSolve?: { size: number; meshed: boolean } }) | null;
@@ -315,7 +318,7 @@ export function ensurePlates(): number {
   // Basic 3D has no plates: there a slab waiting for its mesh stays one, and the solve meshes it (`deferred-slabs.ts`).
   if (!unifiedPlates() || whatIf.active || uiStore.analysisMode !== 'pro') return 0;
   let n = 0;
-  modelStore.withoutUndo(() => { n = platesFromMeshAtSolve(); });
+  if (slabsWaitingForSolveMesh()) modelStore.withoutUndo(() => { n = platesFromMeshAtSolve(); });
   const loose = looseShells();
   if (loose.length) modelStore.withoutUndo(() => { n += platesFromShells(loose, { inferred: true }).length; });
   return n;
@@ -352,5 +355,6 @@ export function physicalModelReadable(): boolean {
 export function ensurePhysicalModelEffect(): void {
   void modelStore.modelVersion;
   void modelStore.loadEpoch;
+  if (meshProgress.now) return;
   untrack(ensurePhysicalModel);
 }
