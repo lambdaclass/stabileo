@@ -2732,7 +2732,7 @@
             "kind": "single-reference",
             "reason": "The paper's comparison with its Table 1 is a separate published comparison with its own reading tolerance; this quantity is the closed form only.",
             "issue": 1481,
-            "reviewed": "Recorded with the Der Kiureghian response-spectrum series; to be reviewed in its pull request"
+            "reviewed": "Recorded with the Der Kiureghian response-spectrum series; to be reviewed in PR #2697"
           }
         }
       ]
@@ -2783,7 +2783,7 @@
             "kind": "single-reference",
             "reason": "The paper's tables are compared separately with their printed precision; this quantity is the closed form only.",
             "issue": 1481,
-            "reviewed": "Recorded with the Der Kiureghian response-spectrum series; to be reviewed in its pull request"
+            "reviewed": "Recorded with the Der Kiureghian response-spectrum series; to be reviewed in PR #2697"
           }
         }
       ]
@@ -2834,7 +2834,7 @@
             "kind": "single-reference",
             "reason": "The paper's bridge model is not published; the only reference is the CQC of our own modal maxima.",
             "issue": 1481,
-            "reviewed": "Recorded with the Der Kiureghian response-spectrum series; to be reviewed in its pull request"
+            "reviewed": "Recorded with the Der Kiureghian response-spectrum series; to be reviewed in PR #2697"
           }
         }
       ]
@@ -2885,7 +2885,7 @@
             "kind": "single-reference",
             "reason": "The only reference is the continuous cantilever; the paper's figures are not read.",
             "issue": 1481,
-            "reviewed": "Recorded with the Der Kiureghian response-spectrum series; to be reviewed in its pull request"
+            "reviewed": "Recorded with the Der Kiureghian response-spectrum series; to be reviewed in PR #2697"
           }
         }
       ]
@@ -2925,7 +2925,7 @@
             "kind": "single-reference",
             "reason": "The paper's Table III is compared separately and only its first frequency matches; the reference here is our independent model.",
             "issue": 1481,
-            "reviewed": "Recorded with the Der Kiureghian response-spectrum series; to be reviewed in its pull request"
+            "reviewed": "Recorded with the Der Kiureghian response-spectrum series; to be reviewed in PR #2697"
           }
         }
       ]
@@ -2964,7 +2964,7 @@
             "kind": "single-reference",
             "reason": "The paper's bridges are not published; the only reference is the 1992 beam's closed form.",
             "issue": 1481,
-            "reviewed": "Recorded with the Der Kiureghian response-spectrum series; to be reviewed in its pull request"
+            "reviewed": "Recorded with the Der Kiureghian response-spectrum series; to be reviewed in PR #2697"
           }
         }
       ]
@@ -3003,7 +3003,7 @@
             "kind": "single-reference",
             "reason": "The paper's structures are not published; the only reference is Eq. (22) on our bridge.",
             "issue": 1481,
-            "reviewed": "Recorded with the Der Kiureghian response-spectrum series; to be reviewed in its pull request"
+            "reviewed": "Recorded with the Der Kiureghian response-spectrum series; to be reviewed in PR #2697"
           }
         },
         {
@@ -3034,7 +3034,7 @@
             "kind": "single-reference",
             "reason": "The integral is derived from the paper's own figure; no other source gives h1 for this fault.",
             "issue": 1481,
-            "reviewed": "Recorded with the Der Kiureghian response-spectrum series; to be reviewed in its pull request"
+            "reviewed": "Recorded with the Der Kiureghian response-spectrum series; to be reviewed in PR #2697"
           }
         }
       ]
