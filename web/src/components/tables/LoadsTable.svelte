@@ -1,7 +1,7 @@
 <script lang="ts">
   import { caseNameShown } from '../../lib/axes/case-names';
   import { selectRow, frameRow, focusRow, rowSelected } from '../../lib/actions/table-row-select';
-  import { modelStore, uiStore, historyStore, resultsStore } from '../../lib/store';
+  import { modelStore, uiStore, resultsStore } from '../../lib/store';
   import CombosTable from './CombosTable.svelte';
   import { t } from '../../lib/i18n';
   // Values are typed in the unit system chosen under Settings and kept in SI.
@@ -34,9 +34,8 @@
 
 
 
-  function deleteLoad(index: number) {
-    historyStore.pushState();
-    modelStore.loads.splice(index, 1);
+  function deleteLoad(loadId: number) {
+    if (!modelStore.removeLoad(loadId)) return;
     // A deleted load leaves the selection too, or the bar keeps editing nothing.
     pruneStaleSelection();
   }
@@ -105,7 +104,7 @@
     <tr><th>#</th>{#if casesShown}<th>{t('table.case')}</th>{/if}<th>{t('table.type')}</th><th>{t('table.target')}</th><th>{t('table.values')}</th><th></th></tr>
   </thead>
   <tbody>
-    {#each modelStore.loads as load, i}
+    {#each modelStore.loads as load}
       <tr class:row-sel={rowSelected('load', load.data.id)} onclick={(e) => selectRow(e, 'load', load.data.id)}
         ondblclick={(e) => frameRow(e, 'load', load.data.id)} onfocusin={(e) => focusRow(e, 'load', load.data.id)}>
         <!-- The load's own number, the one selection by number and the drawing use. -->
@@ -195,7 +194,7 @@
             <span class="load-field">a<UnitInput value={d.a} qty="length" onchange={(v) => updateLoadField(d.id, 'a', String(v))} unit={false} /><span class="lf-unit">{unitQ('length')}</span></span>
           {/if}
         </td>
-        <td><button class="del" onclick={() => deleteLoad(i)}>&#10005;</button></td>
+        <td><button class="del" onclick={() => deleteLoad(load.data.id)}>&#10005;</button></td>
       </tr>
     {/each}
   </tbody>

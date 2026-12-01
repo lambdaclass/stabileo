@@ -145,6 +145,30 @@ describe('the loads-by-target index', () => {
     expect(Object.fromEntries(shellAreaLoads())).toEqual(reference());
   });
 
+  it('a load moved to another shell with the list length unchanged is seen by the index, the area loads and a delete', () => {
+    for (const inBatch of [false, true]) {
+      modelStore.clear();
+      const m = loadedModel();
+      const q2 = modelStore.addQuad([m.n[1]!, m.n[4]!, m.n[2]!, m.n[3]!], 1, 0.2);
+      const on = (q: number, caseId: number) => modelStore.loads.find((l) => l.type === 'surface3d' && l.data.quadId === q && l.data.caseId === caseId)!.data.id;
+      const kept = on(m.q1, 1), moved = on(m.q1, 2);
+      expect(modelStore.loadsByTarget().of.quad.get(m.q1)!.map((l) => l.data.id)).toEqual([kept, moved]);
+      expect(shellAreaLoads().get(`q${m.q1}`)!.map((x) => x.id)).toEqual([kept, moved]);
+      expect(shellAreaLoads().has(`q${q2}`)).toBe(false);
+      const length = modelStore.loads.length;
+      const retarget = () => modelStore.replaceLoads(plain(modelStore.loads).map((l) => (l.data.id === moved ? { ...l, data: { ...l.data, quadId: q2 } } as Load : l)));
+      if (inBatch) modelStore.batch(retarget);
+      else retarget();
+      expect(modelStore.loads.length).toBe(length);
+      expect(modelStore.loadsByTarget().of.quad.get(m.q1)!.map((l) => l.data.id), String(inBatch)).toEqual([kept]);
+      expect(modelStore.loadsByTarget().of.quad.get(q2)!.map((l) => l.data.id)).toEqual([moved]);
+      expect(shellAreaLoads().get(`q${m.q1}`)!.map((x) => x.id)).toEqual([kept]);
+      expect(shellAreaLoads().get(`q${q2}`)).toEqual([{ id: moved, caseId: 2, q: -2 }]);
+      modelStore.removeShells({ quads: [q2] });
+      expect(modelStore.loads.map((l) => l.data.id).filter((id) => id === moved || id === kept)).toEqual([kept]);
+    }
+  });
+
   it('nothing outside the store rewrites a load in place without changing the list (the index is keyed on the list)', () => {
     const root = join(__dirname, '../../..');
     const files: string[] = [];
@@ -157,7 +181,11 @@ describe('the loads-by-target index', () => {
     };
     walk(root);
     const inPlace = /(modelStore|model)(\.model)?\.loads(\[[^\]]+\]\s*=[^=]|\.(sort|reverse|fill|copyWithin)\()/;
-    const hits = files.flatMap((f) => readFileSync(f, 'utf8').split('\n').map((line, i) => [line, `${relative(root, f)}:${i + 1}`] as const).filter(([line]) => inPlace.test(line)).map(([, at]) => at));
-    expect(hits).toEqual([]);
+    const storeListEdit = /modelStore(\.model)?\.loads(\.(splice|push|pop|shift|unshift)\(|\[[^\]]+\]\.data\.\w+\s*=[^=])/;
+    const targetWrite = /\.data\.(nodeId|elementId|quadId|on)\s*=[^=]/;
+    const hitsOf = (pattern: RegExp) => files.flatMap((f) => readFileSync(f, 'utf8').split('\n').map((line, i) => [line, `${relative(root, f)}:${i + 1}`] as const).filter(([line]) => pattern.test(line)).map(([, at]) => at));
+    expect(hitsOf(inPlace)).toEqual([]);
+    expect(hitsOf(storeListEdit)).toEqual([]);
+    expect(hitsOf(targetWrite)).toEqual([]);
   });
 });
