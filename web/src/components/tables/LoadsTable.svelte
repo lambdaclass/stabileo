@@ -89,14 +89,15 @@
       </label>
       {#if casesShown}
         <span class="sw-in">{t('table.selfWeightIn')}</span>
-        <select class="sw-case" value={String(selfWeightCase ?? '')} disabled={!uiStore.includeSelfWeight || caseLocked}
-          title={caseLocked ? t('view.selfWeightCaseLocked') : undefined}
-          onchange={(e) => { if (chooseSelfWeightCase(parseInt(e.currentTarget.value))) resultsStore.clear(); }}
-          data-testid="selfweight-case">
-          {#each modelStore.loadCases as lc}
-            <option value={String(lc.id)}>{lc.type ? `${lc.type} · ` : ''}{caseNameShown(lc)}</option>
-          {/each}
-        </select>
+        <span class="sw-case-wrap" title={caseLocked ? t('view.selfWeightCaseLocked') : undefined}>
+          <select class="sw-case" value={String(selfWeightCase ?? '')} disabled={!uiStore.includeSelfWeight || caseLocked}
+            onchange={(e) => { if (chooseSelfWeightCase(parseInt(e.currentTarget.value))) resultsStore.clear(); }}
+            data-testid="selfweight-case">
+            {#each modelStore.loadCases as lc}
+              <option value={String(lc.id)}>{lc.type ? `${lc.type} · ` : ''}{caseNameShown(lc)}</option>
+            {/each}
+          </select>
+        </span>
       {/if}
     </div>
     {#if casesShown}<CombosTable />{/if}
@@ -352,8 +353,9 @@
     color: var(--st-text);
     font-size: 0.72rem;
     cursor: pointer;
-    max-width: 55%;
+    max-width: 100%;
   }
+  .sw-case-wrap { display: inline-flex; max-width: 55%; }
   .sw-case:disabled { opacity: 0.5; }
   .selfweight-row span {
     font-weight: 500;

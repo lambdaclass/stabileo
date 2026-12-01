@@ -187,11 +187,12 @@ describe('a tab that shows a reduced view of its own model', () => {
 
     const caseSelect = () => {
       uiStore.loadCasesEnabled = true;
-      return /<select class="sw-case[^>]*>/.exec(render(LoadsTable).body)![0];
+      return /<span class="sw-case-wrap[^>]*>\s*<select class="sw-case[^>]*>/.exec(render(LoadsTable).body)![0];
     };
     let { live } = proSlab((dead) => [{ caseId: dead, direction: 'Z', factor: -1.2, groupId: 7 }]);
     uiStore.includeSelfWeight = true;
     expect(caseSelect()).not.toContain('disabled');
+    expect(caseSelect()).not.toContain('title=');
     expect(chooseSelfWeightCase(live)).toBe(true);
     expect(buildProjectFile().snapshot.analysis?.selfWeight).toEqual([{ caseId: live, direction: 'Z', factor: -1.2, groupId: 7 }]);
     restoreBase();
@@ -205,7 +206,8 @@ describe('a tab that shows a reduced view of its own model', () => {
     expect(uiStore.selfWeightCaseId).toBe(null);
     expect(uiStore.toasts.length).toBe(toasts + 1);
     expect(caseSelect()).toContain('disabled');
-    expect(caseSelect()).toContain(`title="${t('view.selfWeightCaseLocked')}"`);
+    expect(caseSelect()).toMatch(new RegExp(`^<span class="sw-case-wrap[^>]*title="${t('view.selfWeightCaseLocked')}"[^>]*>`));
+    expect(/<select[^>]*>/.exec(caseSelect())![0]).not.toContain('title=');
     expect(buildProjectFile().snapshot.analysis?.selfWeight).toEqual([{ caseId: spread.dead, direction: 'Z', factor: -1.2 }, { caseId: live, direction: 'Z', factor: -0.5 }]);
     uiStore.loadCasesEnabled = false;
   });

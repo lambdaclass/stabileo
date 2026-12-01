@@ -118,6 +118,32 @@ describe('opening an example from another mode', () => {
     modeLock.locked = false;
   });
 
+  it('a failed open in a new tab leaves the panel to a newer open that staged it on the tab it came from', async () => {
+    modeLock.locked = true;
+    const origin = tabManager.activeTabId!;
+    let fail!: () => void;
+    const first = openExampleIn('pro', () => new Promise<boolean>((r) => { fail = () => r(false); }));
+    await vi.waitFor(() => expect(fail).toBeTypeOf('function'));
+    expect(tabManager.activeTabId).not.toBe(origin);
+    tabManager.switchTab(origin);
+    modeLock.locked = false;
+    uiStore.analysisMode = '3d';
+    uiStore.proPanelVisible = false;
+    let finish!: () => void;
+    const second = openExampleIn('pro', () => new Promise<boolean>((r) => { finish = () => r(true); }));
+    await vi.waitFor(() => expect(finish).toBeTypeOf('function'));
+    expect(tabManager.activeTabId).toBe(origin);
+    expect(uiStore.proPanelVisible).toBe(true);
+    fail();
+    expect(await first).toBe(false);
+    expect(tabManager.activeTabId).toBe(origin);
+    expect(uiStore.analysisMode).toBe('pro');
+    expect(uiStore.proPanelVisible).toBe(true);
+    finish();
+    expect(await second).toBe(true);
+    expect(uiStore.proPanelVisible).toBe(true);
+  });
+
   it('a held tab keeps its new tab once the project was renamed or its drawing plane changed', async () => {
     const origin = tabManager.activeTabId!;
     const tabs = tabManager.tabs.length;

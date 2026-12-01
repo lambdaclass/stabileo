@@ -43,6 +43,7 @@ export async function openExampleIn(target: ExampleShelf, load: () => Promise<bo
   }
   const open = inFlight.get(opened) ?? { origin, created, staged: false, was, initial: stagedFingerprint(opened), pending: 0, loaded: false };
   open.staged ||= staged;
+  if (staged) panelOwner = open;
   open.pending++;
   inFlight.set(opened, open);
   let loaded = false;
@@ -53,6 +54,7 @@ export async function openExampleIn(target: ExampleShelf, load: () => Promise<bo
     if (--open.pending === 0) {
       inFlight.delete(opened);
       if (!open.loaded) undo(opened, open);
+      if (panelOwner === open) panelOwner = null;
     }
   }
   return loaded;
@@ -69,6 +71,7 @@ interface InFlight {
 }
 
 const inFlight = new Map<string, InFlight>();
+let panelOwner: InFlight | null = null;
 
 function stagedFingerprint(id: string): string {
   const tab = tabManager.tabs.find((x) => x.id === id);
@@ -76,7 +79,8 @@ function stagedFingerprint(id: string): string {
   return s ? JSON.stringify([modelFingerprint(s), s.name ?? null, s.drawPlane2D ?? null, tab?.name ?? null]) : '';
 }
 
-function undo(opened: string, { origin, created, staged, was, initial }: InFlight): void {
+function undo(opened: string, open: InFlight): void {
+  const { origin, created, staged, was, initial } = open;
   const here = tabManager.activeTabId === opened;
   if (created) {
     if (stagedFingerprint(opened) !== initial) return;
@@ -86,7 +90,7 @@ function undo(opened: string, { origin, created, staged, was, initial }: InFligh
     if (here) uiStore.analysisMode = was.analysisMode;
     else tabManager.setStoredMode(opened, was.analysisMode);
   }
-  if (staged && tabManager.activeTabId === origin) uiStore.proPanelVisible = was.proPanelVisible;
+  if (staged && panelOwner === open && tabManager.activeTabId === origin) uiStore.proPanelVisible = was.proPanelVisible;
 }
 
 export function holdsAnotherMode(target: ExampleShelf): boolean {
