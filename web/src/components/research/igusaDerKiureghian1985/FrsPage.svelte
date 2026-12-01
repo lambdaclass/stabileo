@@ -5,6 +5,7 @@
   import ExperimentLink from '../shell/ExperimentLink.svelte';
   import Chart from '../spectra/Chart.svelte';
   import { Playback } from '../shell/playback.svelte';
+  import { valueRange } from '../spectra/range';
   import { num } from '../shell/format';
   import { FREQUENCIES, projection, recompute, RATIOS, spectrum, tunedPair, type InputName } from './benchmark';
   import replay from '../../../../../research/benchmarks/igusa-der-kiureghian-1985/results/stabileo_results.json';
@@ -109,7 +110,7 @@
         <label>{s.mode}<select bind:value={mode} onchange={() => playback.interact()}>{#each modal.modes as _, m}<option value={m}>{m + 1}</option>{/each}</select></label>
       </div>
       {#if failed}<p role="alert">{s.error}</p>{/if}
-      <StabileoViewer plane="elevation" {...view} cellSize={3} title={s.viewer} unit="" deformScale={1} height="16rem" editorButton={false} showMesh={false} oninteract={() => playback.interact()} />
+      <StabileoViewer plane="elevation" {...view} range={valueRange(view.values)} cellSize={3} title={s.viewer} unit="" deformScale={1} height="16rem" editorButton={false} showMesh={false} oninteract={() => playback.interact()} />
       <label class="slider">{s.step}<input type="range" min="0" max="30" value={playback.shown} oninput={e => playback.seek(Number(e.currentTarget.value))} /></label>
       <p class="note">{s.viewNote}</p>
       <Chart testid="frs-curves" xLabel={s.frequencyAxis} yLabel={s.spectrumAxis} series={curves} />

@@ -142,16 +142,17 @@ export function publishedRows(modal: Modal, analysis = analyse(modal)): Publishe
   };
   const rows = table.figure6.frequenciesHz.map((f, i) => row(`f${i + 1}`, `frequency ${i + 1}`, table.figure6.source, 'Hz', f,
     modal.modes[i].frequency, 'absolute difference', FREQUENCY_TOLERANCE));
+  const source = `${table.source}; Eqs. (28), (31) and (33) printed as ratios to the simulated mean`;
   for (const kind of KINDS) {
     const { unit, rows: published } = table.responses[kind];
     table.levels.forEach((level, r) => {
       const ours = analysis.responses[kind][level - 1];
       const simulated = published[r][0];
       for (const eq of ['eq28', 'eq31', 'eq33'] as const) {
-        rows.push(row(`${kind}-${level}-${eq}`, `${kind} ${level} ${eq}`, `${table.source}; ratio × simulated mean`, unit,
+        rows.push(row(`${kind}-${level}-${eq}`, `${kind} ${level} ${eq}`, source, unit,
           published[r][COLUMN[eq]] * simulated, ours[eq], 'relative difference', RESPONSE_TOLERANCE));
       }
-      rows.push(row(`${kind}-${level}-eq26`, `${kind} ${level} eq26`, table.source, unit, published[r][6],
+      rows.push(row(`${kind}-${level}-eq26`, `${kind} ${level} eq26`, source, unit, published[r][6],
         ours.eq26, 'relative difference', RESPONSE_TOLERANCE));
     });
   }

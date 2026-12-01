@@ -5,6 +5,7 @@
   import ExperimentLink from '../shell/ExperimentLink.svelte';
   import Chart from '../spectra/Chart.svelte';
   import { Playback } from '../shell/playback.svelte';
+  import { valueRange } from '../spectra/range';
   import { num } from '../shell/format';
   import { analyse, COUNTS, PERIODS, pfa, profile, projection, recompute, RULES, stationNode, type Modal, type Rule } from './benchmark';
   import replay from '../../../../../research/benchmarks/pozzi-der-kiureghian-2015/results/stabileo_results.json';
@@ -112,7 +113,7 @@
         <label>{s.mode}<select bind:value={mode} onchange={() => playback.interact()}>{#each modal.modes.slice(0, 10) as _, m}<option value={m}>{m + 1}</option>{/each}</select></label>
       </div>
       {#if failed}<p role="alert">{s.error}</p>{/if}
-      <StabileoViewer plane="elevation" {...view} cellSize={1} title={s.viewer} unit="m/s²" deformScale={1} height="18rem" editorButton={false} showMesh={false} oninteract={() => playback.interact()} />
+      <StabileoViewer plane="elevation" {...view} range={valueRange(view.values)} cellSize={1} title={s.viewer} unit="m/s²" deformScale={1} height="18rem" editorButton={false} showMesh={false} oninteract={() => playback.interact()} />
       <label class="slider">{s.step}<input type="range" min="0" max="30" value={playback.shown} oninput={e => playback.seek(Number(e.currentTarget.value))} /></label>
       <p class="note">{s.viewNote}</p>
       <Chart testid="floor-profile" xLabel={s.pfaAxis} yLabel={s.heightAxis} {series} />

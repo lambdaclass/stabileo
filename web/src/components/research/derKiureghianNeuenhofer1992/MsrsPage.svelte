@@ -4,6 +4,7 @@
   import StabileoViewer from '../shell/StabileoViewer.svelte';
   import ExperimentLink from '../shell/ExperimentLink.svelte';
   import { Playback } from '../shell/playback.svelte';
+  import { valueRange } from '../spectra/range';
   import { num } from '../shell/format';
   import { analyse, BEAMS, CASES, paperTables, projection, recompute, type BeamName, type CaseId, type Structure } from './benchmark';
   import replay from '../../../../../research/benchmarks/der-kiureghian-neuenhofer-1992/results/stabileo_results.json';
@@ -146,7 +147,7 @@
         <label>{s.mode}<select bind:value={mode} onchange={() => playback.interact()}>{#each [0, 1, 2, 3] as m}<option value={m}>{m + 1}</option>{/each}</select></label>
       </div>
       {#if failed}<p role="alert">{s.error}</p>{/if}
-      <StabileoViewer plane="elevation" {...view} cellSize={2.5} title={s.viewer} unit="" deformScale={1} height="14rem" editorButton={false} showMesh={false} oninteract={() => playback.interact()} />
+      <StabileoViewer plane="elevation" {...view} range={valueRange(view.values)} cellSize={2.5} title={s.viewer} unit="" deformScale={1} height="14rem" editorButton={false} showMesh={false} oninteract={() => playback.interact()} />
       <label class="slider">{s.step}<input type="range" min="0" max="30" value={playback.shown} oninput={e => playback.seek(Number(e.currentTarget.value))} /></label>
       <p class="note">{s.viewNote}</p>
       <div class="scroll">

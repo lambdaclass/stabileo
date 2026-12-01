@@ -5,6 +5,7 @@
   import ExperimentLink from '../shell/ExperimentLink.svelte';
   import Chart from '../spectra/Chart.svelte';
   import { Playback } from '../shell/playback.svelte';
+  import { valueRange } from '../spectra/range';
   import { num } from '../shell/format';
   import { cqc3, criticalAngle, ellipse, percentageRules, responseMatrix } from '../spectra/multicomponent';
   import { ABUTMENTS, benchmark, components, GAMMAS, projection, recompute, responseTerms, RESPONSES, type Response, type Run } from './benchmark';
@@ -124,7 +125,7 @@
         <label>{s.mode}<select bind:value={mode} onchange={() => playback.interact()}>{#each run.omega as _, m}<option value={m}>{m + 1}</option>{/each}</select></label>
       </div>
       {#if failed}<p role="alert">{s.error}</p>{/if}
-      <StabileoViewer plane="elevation" {...view} cellSize={4} title={s.viewer} unit="" deformScale={1} height="14rem" editorButton={false} showMesh={false} oninteract={() => playback.interact()} />
+      <StabileoViewer plane="elevation" {...view} range={valueRange(view.values)} cellSize={4} title={s.viewer} unit="" deformScale={1} height="14rem" editorButton={false} showMesh={false} oninteract={() => playback.interact()} />
       <label class="slider">{s.step}<input type="range" min="0" max="30" value={playback.shown} oninput={e => playback.seek(Number(e.currentTarget.value))} /></label>
       <p class="note">{s.viewNote}</p>
       {#if variant === 'cqc3'}

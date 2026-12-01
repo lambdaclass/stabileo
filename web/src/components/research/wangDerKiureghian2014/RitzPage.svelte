@@ -5,6 +5,7 @@
   import ExperimentLink from '../shell/ExperimentLink.svelte';
   import Chart from '../spectra/Chart.svelte';
   import { Playback } from '../shell/playback.svelte';
+  import { valueRange } from '../spectra/range';
   import { num } from '../shell/format';
   import { basis, COUNTS, msrsPeaks, projection, recompute, REFERENCE_MODES, type BeamName, type Replay } from './benchmark';
   import replayData from '../../../../../research/benchmarks/wang-der-kiureghian-2014/results/stabileo_results.json';
@@ -116,7 +117,7 @@
         <label>{s.response}<select bind:value={response} onchange={() => playback.interact()}>{#each s.responses as r, q}<option value={q}>{r}</option>{/each}</select></label>
       </div>
       {#if failed}<p role="alert">{s.error}</p>{/if}
-      <StabileoViewer plane="elevation" {...view} cellSize={2.5} title={s.viewer} unit="" deformScale={1} height="14rem" editorButton={false} showMesh={false} oninteract={() => playback.interact()} />
+      <StabileoViewer plane="elevation" {...view} range={valueRange(view.values)} cellSize={2.5} title={s.viewer} unit="" deformScale={1} height="14rem" editorButton={false} showMesh={false} oninteract={() => playback.interact()} />
       <label class="slider">{s.step}<input type="range" min="0" max="30" value={playback.shown} oninput={e => playback.seek(Number(e.currentTarget.value))} /></label>
       <p class="note">{s.viewNote}</p>
       <Chart testid="ritz-error" xLabel={s.countAxis} yLabel={s.errorAxis} series={[

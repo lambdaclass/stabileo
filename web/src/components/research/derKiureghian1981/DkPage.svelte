@@ -4,6 +4,7 @@
   import StabileoViewer from '../shell/StabileoViewer.svelte';
   import ExperimentLink from '../shell/ExperimentLink.svelte';
   import { Playback } from '../shell/playback.svelte';
+  import { valueRange } from '../spectra/range';
   import { num } from '../shell/format';
   import { analyse, benchmark, DAMPING, ECCENTRICITIES, KINDS, paperTable, projection, recompute, STOREYS, type Kind, type Modal } from './benchmark';
   import replay from '../../../../../research/benchmarks/der-kiureghian-1981/results/stabileo_results.json';
@@ -123,7 +124,7 @@
         <label>{s.damping}<select data-testid="dk-xi" value={xi} onchange={ev => { xi = Number(ev.currentTarget.value); playback.interact(); }}>{#each DAMPING as v}<option value={v}>{pct(v)}</option>{/each}</select></label>
       </div>
       {#if failed}<p role="alert">{s.error}</p>{/if}
-      <StabileoViewer plane="elevation" {...view} cellSize={2} title={s.viewer} unit="cm" deformScale={1} height="18rem" editorButton={false} showMesh={false} oninteract={() => playback.interact()} />
+      <StabileoViewer plane="elevation" {...view} range={valueRange(view.values)} cellSize={2} title={s.viewer} unit="cm" deformScale={1} height="18rem" editorButton={false} showMesh={false} oninteract={() => playback.interact()} />
       <label class="slider">{s.step}<input type="range" min="0" max="30" value={playback.shown} oninput={ev => playback.seek(Number(ev.currentTarget.value))} /></label>
       <p class="note">{s.viewNote}</p>
       <label>{s.response}<select data-testid="dk-kind" bind:value={kind} onchange={() => playback.interact()}>{#each KINDS as k}<option value={k}>{s.kinds[k]}</option>{/each}</select></label>
