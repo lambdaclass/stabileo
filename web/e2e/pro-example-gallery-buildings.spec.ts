@@ -1,15 +1,15 @@
 /**
- * The PRO gallery opens on its concrete buildings, and one of them loads, saying so while it does,
- * its slabs, walls and stair plates not meshed yet, with the wind the load generator writes from the
- * settings it brings; the generator opens on those settings, the
- * earthquake left for the reader to add. The catalogue and the loads are pinned in
+ * The PRO gallery opens on its concrete buildings, and one of them loads, saying so on a visible card
+ * while it does, its slabs and walls not meshed yet, with the wind the load generator writes from the
+ * settings it brings; the generator opens on those settings, the earthquake left for the reader to
+ * add. The party wall, whose overrun walls carry no wind band, is refused and leaves the model as it was. The catalogue and the loads are pinned in
  * `data/__tests__/pro-examples-gallery.switch-on.test.ts`.
  */
 import { BUILD_FEATURES } from './build-features';
 import { test, expect, alSection } from './fixtures';
 
 if (BUILD_FEATURES.proPlatesUnified) {
-  test('@slow the gallery opens on the concrete buildings and one loads with the generator\'s wind, its dialog on its settings', async ({ pro: page }) => {
+  test('@slow the gallery opens on the concrete buildings, one loads with the generator\'s wind, its dialog on its settings, and the party wall is refused whole', async ({ pro: page }) => {
     test.setTimeout(180_000);
     await page.getByTestId('pr-project').click();
     await page.getByTestId('pp-examples').click();
@@ -20,34 +20,62 @@ if (BUILD_FEATURES.proPlatesUnified) {
     expect(ids).toEqual(['pro-rc-house', 'pro-rc-four-storey', 'pro-rc-steel-columns', 'pro-rc-lift-core', 'pro-rc-party-wall']);
 
     await page.evaluate(() => {
-      const seen: string[] = [];
-      (window as unknown as { __exampleSteps: string[] }).__exampleSteps = seen;
+      const seen: Array<[string, boolean]> = [];
+      (window as unknown as { __exampleSteps: Array<[string, boolean]> }).__exampleSteps = seen;
       const card = '[data-testid="example-progress"]';
-      const note = (step: string | null) => { if (step && seen[seen.length - 1] !== step) seen.push(step); };
+      const note = (c: Element) => {
+        const step = c.getAttribute('data-step');
+        const shown = c.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && c.getBoundingClientRect().height > 0;
+        if (step && seen[seen.length - 1]?.[0] !== step) seen.push([step, shown]);
+      };
       new MutationObserver((records) => {
         for (const r of records) {
           if (r.type === 'attributes') {
-            if ((r.target as Element).matches(card)) note(r.oldValue);
+            if ((r.target as Element).matches(card)) note(r.target as Element);
             continue;
           }
-          for (const n of r.removedNodes) {
+          for (const n of r.addedNodes) {
             if (!(n instanceof Element)) continue;
-            for (const c of [n, ...n.querySelectorAll(card)]) if (c.matches(card)) note(c.getAttribute('data-step'));
+            for (const c of [n, ...n.querySelectorAll(card)]) if (c.matches(card)) note(c);
           }
         }
-      }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ['data-step'] });
+      }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-step'] });
     });
-    await gallery.locator('[data-example="pro-rc-party-wall"] .pp-ex').click();
-    await expect.poll(() => page.evaluate(() => window.__stabileo.elementIds().length), { timeout: 90_000 }).toBe(406);
+    const steps = () => page.evaluate(() => (window as unknown as { __exampleSteps: Array<[string, boolean]> }).__exampleSteps.splice(0));
+
+    await gallery.locator('[data-example="pro-rc-house"] .pp-ex').click();
+    await expect.poll(() => page.evaluate(() => window.__stabileo.elementIds().length), { timeout: 90_000 }).toBe(42);
     await expect(page.getByTestId('example-progress')).toHaveCount(0);
-    expect(await page.evaluate(() => (window as unknown as { __exampleSteps: string[] }).__exampleSteps)).toEqual(['model', 'loads', 'draw']);
-    const plates = await page.evaluate(() => window.__stabileo.physicalMembers().filter((m) => m.kind === 'slab' || m.kind === 'wall').length);
-    expect(plates, 'slabs, walls, flights and landings as plates').toBe(287);
-    await page.screenshot({ path: test.info().outputPath('party-wall.png') });
-    const cases = await page.evaluate(() => window.__stabileo.loadCaseNames());
-    expect(cases.filter((n) => /^Wind \+Y/.test(n)).length).toBeGreaterThan(0);
-    expect(cases.some((n) => /Wind [+−-]X/.test(n))).toBe(false);
-    expect(cases.some((n) => /seismic|earthquake/i.test(n))).toBe(false);
+    expect(await steps(), 'each step shown on a visible card').toEqual([['model', true], ['loads', true], ['draw', true]]);
+    expect(await page.evaluate(() => window.__stabileo.plates().length), 'slabs and walls as plates').toBe(8);
+    await page.screenshot({ path: test.info().outputPath('house.png') });
+    const loaded = await page.evaluate(() => ({
+      census: window.__stabileo.modelCensus(),
+      cases: window.__stabileo.loadCaseNames(),
+      types: (window.__stabileo.loadCases() as Array<{ type?: string }>).map((c) => c.type ?? ''),
+      combinations: window.__stabileo.entityData('setting', 'combinations'),
+    }));
+    expect(loaded.census.nodes).toBe(27);
+    expect(loaded.types).toContain('W');
+    expect(loaded.types).not.toContain('E');
+    expect(loaded.cases.some((n) => /seismic|earthquake/i.test(n))).toBe(false);
+    expect(loaded.census.combinations).toBeGreaterThan(0);
+
+    await page.getByTestId('pr-project').click();
+    await page.getByTestId('pp-examples').click();
+    await gallery.locator('[data-example="pro-rc-party-wall"] .pp-ex').click();
+    await gallery.locator('[data-example="pro-rc-party-wall"] .pg-go').click();
+    await expect(page.locator('.toast-error').filter({ hasText: 'Could not generate loads for' })).toContainText('A height band has no physical carrier for its wind load.');
+    await expect(page.getByTestId('example-progress')).toHaveCount(0);
+    expect((await steps()).map(([step]) => step)).not.toContain('draw');
+    const after = await page.evaluate(() => ({
+      census: window.__stabileo.modelCensus(),
+      cases: window.__stabileo.loadCaseNames(),
+      types: (window.__stabileo.loadCases() as Array<{ type?: string }>).map((c) => c.type ?? ''),
+      combinations: window.__stabileo.entityData('setting', 'combinations'),
+    }));
+    expect(after, 'the house back as it was, nothing of the party wall left').toEqual(loaded);
+    expect(await page.evaluate(() => window.__stabileo.plates().length)).toBe(8);
 
     await page.getByTestId('pr-stage-model').click();
     await page.getByTestId('pr-cmd-loads').click();
