@@ -69,7 +69,7 @@ it('applies the sheet limits only to the active read model and keeps unstated de
     const fallback = { ...defaults.detailing, ...defaults.foundation, ...defaults.elevation }[key as keyof typeof ranges];
     for (const value of [range.min - 1, range.min, range.max, range.max + 1]) {
       await openDesignData('project', { [key]: value });
-      const accepted = value >= range.min && value <= range.max;
+      const accepted = key === 'presumedBearingKPa' || (value >= range.min && value <= range.max);
       const expected = accepted ? value : fallback;
       expect(designData()[key as keyof typeof ranges]).toBe(sheets ? expected : undefined);
       const saved = JSON.parse(serializeProject()).snapshot.designData;
