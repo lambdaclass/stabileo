@@ -144,7 +144,7 @@ export function groundMembers(groups: readonly DemandGroup[], beams: readonly Pi
     if (bedded(ns, shellRim(shells), (n) => input.supportNodes.has(n))) { keys.add(`slab:${g.id}`); for (const n of ns) nodes.add(n); }
   }
   for (const d of beams) {
-    const ns = new Set(d.memberKeys.flatMap((k) => { const e = input.elements.get(Number(k.slice(1))); return e ? [e.nodeI, e.nodeJ] : []; }));
+    const ns = new Set((d.memberKeys ?? []).flatMap((k) => { const e = input.elements.get(Number(k.slice(1))); return e ? [e.nodeI, e.nodeJ] : []; }));
     const rim = new Set([d.line?.startNode, d.line?.endNode].filter((n): n is number => n !== undefined));
     if (bedded(ns, rim, (n) => input.supportNodes.has(n) || nodes.has(n))) keys.add(d.key);
   }
