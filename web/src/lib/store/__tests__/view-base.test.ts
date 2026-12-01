@@ -118,6 +118,52 @@ describe('a tab that shows a reduced view of its own model', () => {
     expect(buildProjectFile().snapshot.analysis?.selfWeight).toEqual([{ caseId: dead, direction: 'Z', factor: -1 }]);
   });
 
+  it('a PRO base with a rule Basic cannot state never keeps it under a switch turned off in the view, and gets a rule when it is turned on', () => {
+    const proSlab = (selfWeight: Array<{ caseId: number; direction: 'Z'; factor: number }> | undefined, on: boolean) => {
+      modelStore.clear();
+      uiStore.analysisMode = 'pro';
+      const a = modelStore.addNode(0, 0, 0), b = modelStore.addNode(4, 0, 0), c = modelStore.addNode(4, 4, 0), d = modelStore.addNode(0, 4, 0);
+      modelStore.addQuad([a, b, c, d], 1, 0.2);
+      const dead = modelStore.model.loadCases.find((lc) => lc.type === 'D')!.id;
+      modelStore.restore({ ...modelStore.snapshot(), analysis: { selfWeight: selfWeight?.map((r) => ({ ...r, caseId: dead })) } });
+      uiStore.includeSelfWeight = on;
+      uiStore.selfWeightCaseId = on ? dead : null;
+      beginView();
+      modelStore.restore({ ...modelStore.snapshot(), quads: [], analysis: undefined, analysisMode: '3d' });
+      uiStore.analysisMode = '3d';
+      uiStore.includeSelfWeight = on;
+      uiStore.selfWeightCaseId = on ? dead : null;
+      markViewLanded();
+      return dead;
+    };
+    const heavier = [{ caseId: 0, direction: 'Z' as const, factor: -1.2 }];
+
+    proSlab(heavier, true);
+    uiStore.includeSelfWeight = false;
+    const off = buildProjectFile();
+    expect(off.includeSelfWeight).toBe(false);
+    expect(off.snapshot.analysis?.selfWeight, 'saved: the switch is off and no rule is left to apply the weight').toEqual([]);
+    restoreBase();
+    expect(uiStore.includeSelfWeight).toBe(false);
+    expect(modelStore.analysis?.selfWeight, 'back in PRO: no weight either').toEqual([]);
+
+    let dead = proSlab(heavier, false);
+    uiStore.includeSelfWeight = true;
+    const on = buildProjectFile();
+    expect(on.includeSelfWeight).toBe(true);
+    expect(on.snapshot.analysis?.selfWeight, 'turned on, the custom rule is the weight').toEqual([{ caseId: dead, direction: 'Z', factor: -1.2 }]);
+    restoreBase();
+    expect(uiStore.includeSelfWeight).toBe(true);
+    expect(modelStore.analysis?.selfWeight).toEqual([{ caseId: dead, direction: 'Z', factor: -1.2 }]);
+
+    dead = proSlab(undefined, false);
+    uiStore.includeSelfWeight = true;
+    expect(buildProjectFile().snapshot.analysis?.selfWeight, 'no rule yet: the plain one is written').toEqual([{ caseId: dead, direction: 'Z', factor: -1 }]);
+    restoreBase();
+    expect(uiStore.includeSelfWeight).toBe(true);
+    expect(modelStore.analysis?.selfWeight).toEqual([{ caseId: dead, direction: 'Z', factor: -1 }]);
+  });
+
   it('starts the view with its own undo, and gives the base back with the base’s', () => {
     const undoBefore = historyStore.getStacks().undo.length;
     expect(undoBefore).toBeGreaterThan(0);

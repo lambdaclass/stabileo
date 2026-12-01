@@ -48,25 +48,30 @@ function normalised(base: ViewBase): ViewBase {
   return { ...base, landed: base.landed.slice(m[0].length), landedWeight: base.landedWeight ?? m[0] };
 }
 
-const plainRule = (rule: NonNullable<ModelSnapshot['analysis']>['selfWeight']) => rule !== undefined && (rule.length === 0
-  || (rule.length === 1 && rule[0].direction === GRAVITY_SELF_WEIGHT.direction && rule[0].factor === GRAVITY_SELF_WEIGHT.factor
-    && rule[0].elements === undefined && rule[0].groupId === undefined));
+const customRule = (rule: NonNullable<ModelSnapshot['analysis']>['selfWeight']) => rule !== undefined && rule.length > 0
+  && !(rule.length === 1 && rule[0].direction === GRAVITY_SELF_WEIGHT.direction && rule[0].factor === GRAVITY_SELF_WEIGHT.factor
+    && rule[0].elements === undefined && rule[0].groupId === undefined);
 
-/** The base as it is kept, with the self-weight switch the view ends with when it was changed there. */
+/**
+ * The base as it is kept, with the self-weight switch the view ends with when it was changed there.
+ * A PRO base's rule follows the switch: off clears it, even a custom one.
+ */
 export function baseWithWeight(base: ViewBase, shown: Weight): Weight & { snapshot: ModelSnapshot } {
   const kept = { snapshot: base.snapshot, includeSelfWeight: base.includeSelfWeight, selfWeightCaseId: base.selfWeightCaseId };
   const landedWeight = normalised(base).landedWeight;
   if (landedWeight === undefined || weightKey(shown.includeSelfWeight, shown.selfWeightCaseId) === landedWeight) return kept;
   const out = { ...kept, includeSelfWeight: shown.includeSelfWeight, selfWeightCaseId: shown.selfWeightCaseId };
-  const rule = base.snapshot.analysis?.selfWeight;
-  if (base.mode !== 'pro' || !plainRule(rule)) return out;
+  if (base.mode !== 'pro') return out;
+  const withRule = (selfWeight: NonNullable<ModelSnapshot['analysis']>['selfWeight']) =>
+    ({ ...out, snapshot: { ...base.snapshot, analysis: { ...base.snapshot.analysis, selfWeight } } });
+  if (!shown.includeSelfWeight) return withRule([]);
+  if (customRule(base.snapshot.analysis?.selfWeight)) return out;
   const cases = base.snapshot.loadCases ?? [];
   const caseId = shown.selfWeightCaseId !== null && cases.some((c) => c.id === shown.selfWeightCaseId)
     ? shown.selfWeightCaseId
     : planSelfWeight(cases as Parameters<typeof planSelfWeight>[0], true).selfWeight[0]?.caseId;
-  if (shown.includeSelfWeight && caseId === undefined) return kept;
-  const selfWeight = shown.includeSelfWeight ? [{ caseId: caseId!, ...GRAVITY_SELF_WEIGHT }] : [];
-  return { ...out, snapshot: { ...base.snapshot, analysis: { ...base.snapshot.analysis, selfWeight } } };
+  if (caseId === undefined) return kept;
+  return withRule([{ caseId, ...GRAVITY_SELF_WEIGHT }]);
 }
 
 export const viewBase = {
