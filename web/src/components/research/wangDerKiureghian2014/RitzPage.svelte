@@ -18,8 +18,9 @@
   const largest = $derived(num(Math.max(...checks.map(c => c.observed)), { sig: 2 }));
   const original = replayData as unknown as Replay;
   let replay = $state<Replay>(original);
-  let source = $state<'replay' | 'live'>('replay');
+  let live = $state<Record<BeamName, boolean>>({ flexible: false, stiff: false });
   let beam = $state<BeamName>('flexible');
+  const source = $derived(live[beam] ? 'live' : 'replay');
   let count = $state(6);
   let kind = $state<'ldr' | 'modes'>('ldr');
   let vector = $state(0);
@@ -55,7 +56,7 @@
       const result = await recompute(which, replay);
       if (id !== request) return;
       replay = { ...replay, [which]: result } as Replay;
-      source = 'live';
+      live = { ...live, [which]: true };
       playback.seek(30);
     } catch {
       if (id === request) failed = true;
@@ -66,7 +67,7 @@
   function stop() { request += 1; busy = false; playback.pause(); }
   function restart() {
     stop();
-    replay = original; source = 'replay'; failed = false; beam = 'flexible'; count = 6; kind = 'ldr'; vector = 0; response = 3;
+    replay = original; live = { flexible: false, stiff: false }; failed = false; beam = 'flexible'; count = 6; kind = 'ldr'; vector = 0; response = 3;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) { playback.seek(30); return; }
     playback.seek(0);
     playback.play();

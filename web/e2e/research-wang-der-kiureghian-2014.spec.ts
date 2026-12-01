@@ -18,6 +18,11 @@ test.describe('@smoke Wang and Der Kiureghian 2014 first version', () => {
       await page.getByRole('button', { name: 'Recompute live' }).click();
       await expect(page.getByTestId('ritz-source')).toHaveText('Live result (production WASM)', { timeout: 60000 }); // slow-ok: 38 production static solves and a modal solve of the beam.
       await expect(page.getByTestId('ritz-ldr-6')).toHaveText('14.98');
+      await page.getByTestId('ritz-beam').selectOption('flexible');
+      await expect(page.getByTestId('ritz-source')).toHaveText('Precomputed replay (same solver)');
+      await expect(page.getByTestId('ritz-ldr-6')).toHaveText('208.8');
+      await page.getByTestId('ritz-beam').selectOption('stiff');
+      await expect(page.getByTestId('ritz-source')).toHaveText('Live result (production WASM)');
     });
   }
 });

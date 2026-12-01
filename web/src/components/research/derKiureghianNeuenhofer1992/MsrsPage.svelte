@@ -33,9 +33,13 @@
   })));
   const largest = $derived(num(Math.max(...checks.map(c => c.observed)), { sig: 2 }));
   const replayStructures = Object.fromEntries(BEAMS.map(b => [b, replay[b] as Structure])) as Record<BeamName, Structure>;
+  type Modal = { modes: { displacements: { nodeId: number; uz: number }[] }[] };
+  type Source = 'replay' | 'live';
+  const replayModals = Object.fromEntries(BEAMS.map(b => [b, replay[b].modal as Modal])) as Record<BeamName, Modal>;
+  const replaySources = Object.fromEntries(BEAMS.map(b => [b, 'replay'])) as Record<BeamName, Source>;
   let structures = $state<Record<BeamName, Structure>>({ ...replayStructures });
-  let modal = $state(replay.flexible.modal as { modes: { displacements: { nodeId: number; uz: number }[] }[] });
-  let source = $state<'replay' | 'live'>('replay');
+  let modals = $state<Record<BeamName, Modal>>({ ...replayModals });
+  let sources = $state<Record<BeamName, Source>>({ ...replaySources });
   let beam = $state<BeamName>('flexible');
   let caseId = $state<CaseId>('2');
   let vApp = $state(400);
@@ -47,6 +51,8 @@
   let request = 0;
   const playback = new Playback(80);
   const V_APP = [200, 400, 800, 1600];
+  const modal = $derived(modals[beam]);
+  const source = $derived(sources[beam]);
   const current = $derived(analyse(structures[beam], caseId, vApp, sign));
   const reference = $derived(analyse(structures[beam], '1', vApp, sign));
   const view = $derived(projection(modal, mode, playback.shown / 30));
@@ -66,11 +72,13 @@
     try {
       const result = await recompute(which);
       if (id !== request) return;
-      structures = { ...structures, [which]: result };
       const engine = await import('../../../lib/engine/wasm-solver');
       const { model } = await import('./benchmark');
-      modal = engine.solveModal(model(which), new Map([[1, 0]]), 4) as unknown as typeof modal;
-      source = 'live';
+      const shapes = engine.solveModal(model(which), new Map([[1, 0]]), 4) as unknown as Modal;
+      if (id !== request) return;
+      structures = { ...structures, [which]: result };
+      modals = { ...modals, [which]: shapes };
+      sources = { ...sources, [which]: 'live' };
       playback.seek(30);
     } catch {
       if (id === request) failed = true;
@@ -82,9 +90,9 @@
   function restart() {
     stop();
     structures = { ...replayStructures };
-    modal = replay.flexible.modal as typeof modal;
+    modals = { ...replayModals };
+    sources = { ...replaySources };
     beam = 'flexible'; caseId = '2'; vApp = 400; sign = -1; mode = 0;
-    source = 'replay';
     failed = false;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) { playback.seek(30); return; }
     playback.seek(0);
@@ -92,7 +100,6 @@
   }
   function setBeam(next: BeamName) {
     beam = next;
-    modal = (source === 'live' ? modal : replay[next].modal) as typeof modal;
     playback.interact();
   }
   function setParams(p: Record<string, unknown>) {
@@ -163,7 +170,7 @@
           </tbody>
         </table>
       </div>
-      <p class="note">{s.frequencies}: {structures[beam].omega.map(w => num(w, { dp: 2 })).join(' · ')}</p>
+      <p class="note" data-testid="msrs-frequencies">{s.frequencies}: {structures[beam].omega.map(w => num(w, { dp: 2 })).join(' · ')}</p>
     </div>
   {/snippet}
 </ExperimentShell>

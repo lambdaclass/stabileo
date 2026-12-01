@@ -19,6 +19,13 @@ test.describe('@smoke Der Kiureghian and Neuenhofer 1992 first version', () => {
       await page.getByRole('button', { name: 'Recompute live' }).click();
       await expect(page.getByTestId('msrs-source')).toHaveText('Live result (production WASM)', { timeout: 60000 }); // slow-ok: production WASM modal and four static solves of the beam.
       await expect(page.getByTestId('msrs-z3')).toHaveText('60.6');
+      await page.getByTestId('msrs-beam').selectOption('stiff');
+      await expect(page.getByTestId('msrs-source')).toHaveText('Precomputed replay (same solver)');
+      await expect(page.getByTestId('msrs-frequencies')).toContainText('25.12 · 39.25');
+      await page.getByTestId('msrs-beam').selectOption('flexible');
+      await expect(page.getByTestId('msrs-source')).toHaveText('Live result (production WASM)');
+      await expect(page.getByTestId('msrs-frequencies')).toContainText('6.28 · 9.81');
+      await expect(page.getByTestId('msrs-z3')).toHaveText('60.6');
       await page.getByRole('button', { name: 'Restart', exact: true }).click();
       await expect(page.getByTestId('msrs-source')).toHaveText('Precomputed replay (same solver)');
     });
