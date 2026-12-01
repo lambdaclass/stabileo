@@ -1430,6 +1430,49 @@ papers:
   benchmarks: []
   implementation: null
   contacts: []
+- id: pozzi-der-kiureghian-2015
+  doi: 10.1002/eqe.2583
+  crossref:
+    title: Response spectrum analysis for floor acceleration
+    authors:
+    - Matteo Pozzi
+    - Armen Der Kiureghian
+    year: 2015
+    venue: Earthquake Engineering & Structural Dynamics
+  area: seismic
+  keywords:
+  - peak floor acceleration
+  - rigid contribution
+  - truncated modes
+  - CQC
+  summary: Develops a CQC rule for peak floor acceleration that adds the rigid contribution of the
+    truncated modes through the residual of the modal expansion of the influence vector, with
+    correlation coefficients from a PSD compatible with the design spectrum and a correction from
+    pseudo- to total acceleration; on a cantilever, a few modes then suffice and the base moves with
+    the ground, while rules without the rigid part fail near the base.
+  summary_source: full-text
+  code: []
+  data: []
+  methods:
+  - modal analysis
+  - random vibration
+  - floor response
+  dependencies: []
+  complexity: low
+  relevance: The paper's T1 = 1 s cantilever on the production 2D modal solver (first twenty frequencies
+    within 0.05% of the continuous beam), Eqs. (9), (16)-(18) with a spectrum of the paper's shape; the
+    paper gives its results only in figures, so no published number is compared. See
+    research/benchmarks/pozzi-der-kiureghian-2015/README.md.
+  status: numerically-validated
+  stage: first-version
+  reviews: []
+  reproduced_published_results: false
+  benchmarks:
+  - cantilever frequencies against the closed form
+  - peak floor acceleration with and without the rigid contribution
+  implementation: benchmarks/pozzi-der-kiureghian-2015
+  page: web/src/components/research/pozziDerKiureghian2015/FloorPage.svelte
+  contacts: []
 - id: horne-1979
   doi: 10.1016/c2013-0-05820-3
   crossref:

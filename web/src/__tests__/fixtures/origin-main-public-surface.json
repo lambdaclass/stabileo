@@ -46,6 +46,7 @@
     "/research/benchmarks/navier-plate",
     "/research/benchmarks/newmark-1959",
     "/research/benchmarks/plastic-collapse",
+    "/research/benchmarks/pozzi-der-kiureghian-2015",
     "/research/benchmarks/riks-crisfield",
     "/research/benchmarks/shell-obstacle-course",
     "/research/form-finding/pastrana-2026",
@@ -132,7 +133,8 @@
     "/research/benchmarks/der-kiureghian-1981",
     "/research/benchmarks/der-kiureghian-neuenhofer-1992",
     "/research/benchmarks/menun-der-kiureghian-1998",
-    "/research/benchmarks/menun-der-kiureghian-2000"
+    "/research/benchmarks/menun-der-kiureghian-2000",
+    "/research/benchmarks/pozzi-der-kiureghian-2015"
   ],
   "researchLocales": {
     "/research": [
@@ -358,6 +360,15 @@
       "zh"
     ],
     "/research/benchmarks/menun-der-kiureghian-2000": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "zh"
+    ],
+    "/research/benchmarks/pozzi-der-kiureghian-2015": [
       "en",
       "es",
       "pt",

@@ -198,6 +198,12 @@ export const EXPERIMENTS: Experiment[] = [
     thumbnail: 'research-thumbs/menun-der-kiureghian-2000.svg', thumbnailAlt: "Ellipse and rectangle of the column-base moments from our run", thumbnailQuery: '',
     code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/menun-der-kiureghian-2000',
   },
+  {
+    paperId: 'pozzi-der-kiureghian-2015', path: '/research/benchmarks/pozzi-der-kiureghian-2015',
+    name: "Floor acceleration and the modes you left out", hook: "CQC for peak floor acceleration with the rigid contribution of truncated modes, on the paper’s T₁ = 1 s cantilever.",
+    thumbnail: 'research-thumbs/pozzi-der-kiureghian-2015.svg', thumbnailAlt: "Peak floor acceleration profile of the cantilever from our run", thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/pozzi-der-kiureghian-2015',
+  },
 
   {
     paperId: 'riks-1979',

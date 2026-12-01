@@ -15,5 +15,8 @@ the production modal solver, in eight languages:
   CQC3, the critical orientation, the 30% and 40% rules, and the elliptical envelope of the base
   moments of a column, on our curved bridge after the paper's geometry (the paper's model is not
   published, so no published number is compared).
+- `/research/benchmarks/pozzi-der-kiureghian-2015`: peak floor acceleration with the rigid
+  contribution of truncated modes on the paper's cantilever; three modes suffice with it, fifty do
+  not without it near the base.
 
 This is research, not a design tool.
