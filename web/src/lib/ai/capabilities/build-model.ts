@@ -18,7 +18,7 @@ import { supportTypeShown } from '../../axes/user-names';
 import type { LlmImage } from '../providers/types';
 import { floorPlanGuidance } from '../prompts';
 import { CREATE_BUILDING_TOOL } from './registry';
-import { buildingCounts, parseBuildingSpec, type BuildingSpec } from './building-spec';
+import { buildingSummary, parseBuildingSpec, type BuildingSpec } from '../../pro/ai-building/spec';
 
 export type ToolOutcome =
   | { kind: 'snapshot'; snapshot: Record<string, unknown>; message: string; changeSummary?: string }
@@ -306,17 +306,6 @@ function outcomeFromAction(action: BuildAction, interpretation: string, current:
     message: preferSummary && interpretation === '' ? summary : interpretation,
     changeSummary: summary,
   };
-}
-
-export function buildingSummary(s: BuildingSpec): string {
-  const n = buildingCounts(s);
-  const cm = (v: number) => Math.round(v * 100);
-  return tp('ai.sum.building', {
-    nx: s.axesX.length, ny: s.axesY.length, stories: s.levels.length - 1,
-    columns: n.columns, beams: n.beams, slabs: n.slabs, walls: n.walls,
-    column: `${cm(s.column.b)}×${cm(s.column.h)}`, beam: `${cm(s.beam.b)}×${cm(s.beam.h)}`, slab: cm(s.slabThickness),
-    d: s.deadLoad, l: s.liveLoad,
-  });
 }
 
 export function outcomeFromToolCall(name: string, input: unknown, currentSnapshot?: Record<string, unknown>, pro = false): ToolOutcome | null {

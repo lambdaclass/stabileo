@@ -61,6 +61,8 @@ test.describe('@smoke Stabileo AI builds a concrete house from its floor plans',
     await page.getByTestId('ai-key-save').click();
     await expect(page.getByTestId('ai-key-bar')).toBeVisible();
 
+    const before = await page.evaluate(() => window.__stabileo.overlays3D());
+    expect(Object.values(before)).toContain(true);
     await page.getByTestId('ai-attach-input').setInputFiles(PLANS.pathname);
     await expect(page.getByTestId('ai-attachment')).toHaveCount(1);
     await page.locator('.chat-input').fill('Two-storey house, about 10 × 10 m per floor plus the garage.');
@@ -71,7 +73,13 @@ test.describe('@smoke Stabileo AI builds a concrete house from its floor plans',
     await expect(page.getByTestId('ai-attachment')).toHaveCount(0);
     await expect(page.locator('.chat-user .chat-images img')).toHaveCount(1);
     await expect(page.locator('.chat-msg.chat-ai').last()).toContainText('The garage is left out.');
-    await expect(page.locator('.change-summary').last()).toContainText('4 × 4 axes, 2 stories: 16 columns, 48 beams, 18 slabs');
+    await expect(page.locator('.change-summary').last()).toHaveText('Concrete building on a grid of 4 × 4 axes, 2 storeys: 16 columns, 48 beams, 18 slabs. Columns 25×25 cm, beams 20×40 cm, slabs 12 cm; D = 2 and L = 2 kN/m² on the slabs.');
+    const overlays = () => page.evaluate(() => window.__stabileo.overlays3D());
+    expect(await overlays()).toEqual({ nodeLabels: false, elementLabels: false, lengths: false, loads: false });
+    await expect.poll(async () => {
+      const target = (await page.evaluate(() => window.__stabileo.cameraState()))?.target ?? [0, 0, 0];
+      return Math.hypot(target[0] - 5, target[1] - 5);
+    }, { message: 'the camera frames the house, not the empty model' }).toBeLessThan(1);
 
     expect(seen).toHaveLength(1);
     const body = seen[0]!;
@@ -84,6 +92,7 @@ test.describe('@smoke Stabileo AI builds a concrete house from its floor plans',
     await expect(apply).toHaveCount(0);
     await expect.poll(() => page.evaluate(() => window.__stabileo.resultIds().cases), { timeout: 30_000 }).toEqual(expect.arrayContaining([1, 2]));
     await expect(page.locator('.chat-msg.chat-system').last()).toContainText(/applied and solved/);
+    expect(await overlays()).toEqual(before);
 
     const snapshot = await page.evaluate(() => JSON.parse(window.__stabileo.serializeProject()).snapshot);
     const groups = (snapshot.groups ?? []) as Array<[number, { kind: string; data?: { kind?: string; levelFrom?: string; levelTo?: string } }]>;

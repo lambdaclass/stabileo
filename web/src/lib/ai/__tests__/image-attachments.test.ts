@@ -94,7 +94,7 @@ describe('a PRO build with a plan attached', () => {
     expect(resp.snapshot).toBeNull();
     expect(resp.building?.axesX).toEqual([0, 5]);
     expect(resp.message).toBe('One bay, 5 × 4 m, taken from your message.');
-    expect(resp.changeSummary).toMatch(/^Concrete building on a grid of 2 × 2 axes, 1 stories: 4 columns, 4 beams, 1 slabs/);
+    expect(resp.changeSummary).toMatch(/^Concrete building on a grid of 2 × 2 axes, 1 storey: 4 columns, 4 beams, 1 slab\. /);
     const sent = bodies[0]!;
     expect((sent.tools as Array<{ name: string }>).map((t) => t.name)).toContain('create_building');
     expect(sent.system).toContain('## Buildings from floor plans (PRO)');

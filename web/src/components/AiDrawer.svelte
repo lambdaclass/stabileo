@@ -1,6 +1,5 @@
 <script lang="ts">
   import { is3DWorkspace } from '../lib/utils/workspace';
-  import { viewportCanvas } from '../lib/utils/viewport-canvas';
   import { resultsStore, modelStore, uiStore, historyStore } from '../lib/store';
   import { t, tp, i18n } from '../lib/i18n';
   import { aiKeys } from '../lib/ai/keys.svelte';
@@ -11,7 +10,8 @@
   import { compactSnapshotForAi, isValidReleaseShape, normalizeSnapshotReleases } from '../lib/ai/build-model';
   import { aiTakesImages } from '../lib/ai/client';
   import { AttachmentTray, dataUrl, type AiImage } from '../lib/ai/attachments.svelte';
-  import { draftBuilding } from '../lib/ai/building-draft';
+  import { draftBuilding } from '../lib/pro/ai-building/draft';
+  import { extentOf, frameModel, quietDraftView, restoreDraftView } from '../lib/ai/draft-view';
   import AiAttachButton from './ai/AiAttachButton.svelte';
   import AiAttachmentStrip from './ai/AiAttachmentStrip.svelte';
 
@@ -63,6 +63,7 @@
   }
 
   const tray = new AttachmentTray();
+  $effect(() => () => restoreDraftView());
   const takesImages = $derived(aiKeys.active !== null && aiTakesImages());
   const inPro = $derived(uiStore.analysisMode === 'pro');
   let lastImages: AiImage[] = [];
@@ -360,7 +361,10 @@
     if (!pendingDraft) return;
 
     // Model is already on canvas — just solve
+    const extent = extentOf(modelStore.nodes.values());
     await runGlobalSolve();
+    restoreDraftView();
+    if (extentOf(modelStore.nodes.values()) !== extent) frameModel();
 
     pendingDraft = null;
     justApplied = true;
@@ -385,6 +389,8 @@
   function handleCancel() {
     // Revert to previous model via undo
     historyStore.undo();
+    restoreDraftView();
+    frameModel();
     pendingDraft = null;
     chatMessages.push({
       role: 'system',
@@ -396,6 +402,7 @@
   function handleRetry() {
     // Revert and resend
     historyStore.undo();
+    restoreDraftView();
     pendingDraft = null;
     if (lastDescription) {
       handleBuildSend(lastDescription);
@@ -494,8 +501,8 @@
       historyStore.undo();
       throw err;
     }
-    const canvas = viewportCanvas();
-    if (canvas && modelStore.nodes.size > 0) uiStore.zoomToFit(modelStore.nodes.values(), canvas.width, canvas.height);
+    quietDraftView();
+    frameModel();
     const draft = $state.snapshot(modelStore.snapshot()) as unknown as Record<string, unknown>;
     pendingDraft = draft;
     chatMessages.push({
@@ -525,11 +532,8 @@
     resultsStore.clear();
     modelStore.restore(snapshot);
 
-    // Zoom to fit
-    const canvas = viewportCanvas();
-    if (canvas && modelStore.nodes.size > 0) {
-      uiStore.zoomToFit(modelStore.nodes.values(), canvas.width, canvas.height);
-    }
+    quietDraftView();
+    frameModel();
   }
 
   // ─── One-click review after build ───

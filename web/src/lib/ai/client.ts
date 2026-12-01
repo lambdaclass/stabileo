@@ -12,7 +12,7 @@ import { APP_VERSION } from '../build-info';
 import { t } from '../i18n';
 import { aiKeys } from './keys.svelte';
 import type { LlmImage } from './providers/types';
-import type { BuildingSpec } from './capabilities/building-spec';
+import type { BuildingSpec } from '../pro/ai-building/spec';
 
 const BACKEND_URL = import.meta.env.VITE_AI_BACKEND_URL || 'http://localhost:3001';
 const API_KEY = import.meta.env.VITE_AI_API_KEY || '';
