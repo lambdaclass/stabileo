@@ -405,5 +405,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "writeLoad.sameAsI",
   "writeLoad.sketch.plan",
   "xls.col.supportType",
-  "planDraw.key.load"
+  "planDraw.key.load",
+  "buildEdit.kindTyp"
 ];

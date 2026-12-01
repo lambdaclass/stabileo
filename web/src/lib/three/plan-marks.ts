@@ -1,6 +1,6 @@
 /**
  * What a plan of formwork draws over the elements, for the plan view: concrete cut through hatched,
- * a composite column's steel profile inside its concrete, each element's name and size beside it, and a stair's risers with the arrow that goes up it (a
+ * a steel column's profile filled, inside its concrete when composite, each element's name and size beside it, and a stair's risers with the arrow that goes up it (a
  * ramp's arrow with its slope). Lines drawn over the model, not pickable.
  */
 import * as THREE from 'three';
@@ -12,7 +12,7 @@ import { slabChords } from './slab-detail';
 /** Text in model units, as a plan of formwork writes it: about 15 cm high. */
 const textLabel = (text: string, color: string): THREE.Sprite => { const s = createTextSprite(text, color, 28); s.scale.multiplyScalar(2.2); return s; };
 
-const HATCH = 0x9aa4ad, STAIR = 0xc8d2da, STEEL = 0x8fb6e6, DROP = 0xd25fd2;
+const HATCH = 0x9aa4ad, STAIR = 0xc8d2da, STEEL = 0x5f95dd, STEEL_EDGE = 0xdcebff, DROP = 0xd25fd2;
 
 function lines(pts: number[], color: number, order = 5, opacity = 1): THREE.LineSegments {
   const geo = new THREE.BufferGeometry();
@@ -56,8 +56,17 @@ export function buildPlanMarks(o: { hatch: P2[][]; labels: PlanLabel[]; stairs: 
   }
   if (profiles.length) {
     const pts: number[] = [];
-    for (const out of profiles) out.forEach((p, k) => { const q = out[(k + 1) % out.length]!; pts.push(p.x, p.y, z, q.x, q.y, z); });
-    group.add(lines(pts, STEEL, 7));
+    const fill = new THREE.MeshBasicMaterial({ color: STEEL, transparent: true, opacity: 0.85, depthTest: false, depthWrite: false, side: THREE.DoubleSide });
+    for (const out of profiles) {
+      out.forEach((p, k) => { const q = out[(k + 1) % out.length]!; pts.push(p.x, p.y, z, q.x, q.y, z); });
+      const m = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(out.map((p) => new THREE.Vector2(p.x, p.y)))), fill);
+      m.position.z = z;
+      m.renderOrder = 7;
+      m.userData.noPick = true;
+      m.raycast = () => {};
+      group.add(m);
+    }
+    group.add(lines(pts, STEEL_EDGE, 8));
   }
   if (drops.length) {
     const pts: number[] = [];

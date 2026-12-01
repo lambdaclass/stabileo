@@ -74,5 +74,36 @@ test.describe('@smoke slab systems', () => {
     await page.getByTestId('slab-angle-L1').press('Tab');
     await expect.poll(async () => (await slab(page, 'L1'))?.spanAngle).toBeCloseTo(120, 6);
     await expect(page.getByTestId('slab-angle-L1')).toHaveValue('120');
+
+    await page.getByTestId('pr-select').click();
+    await page.getByTestId('select-mode-shells').click();
+    const mid = await pt(2.5, 2);
+    await page.mouse.click(mid.x, mid.y);
+    const card = page.getByTestId('building-selection');
+    await expect(card, 'the slab picked shows its own fields, as in its list').toBeVisible();
+    await expect(card.getByTestId('slab-typology-L1')).toHaveValue('joist');
+    await expect(card.getByTestId('edit-move'), 'what does not apply to a slab is not offered').toHaveCount(0);
+    await expect(card.getByTestId('edit-assign'), 'the button says what it turns the slab into').toContainText(/slab · \d+ cm/i);
+    await card.getByTestId('slab-typology-L1').selectOption('hollowCore');
+    await expect.poll(async () => (await slab(page, 'L1'))?.typology).toBe('hollowCore');
+    expect((await slab(page, 'L1'))?.spanAngle, 'the angle kept').toBeCloseTo(120, 6);
+  });
+
+  test('the model colours: told apart or realistic, each one editable, kept in the browser', async ({ pro: page }) => {
+    await page.keyboard.press('ControlOrMeta+k');
+    await page.keyboard.type('Settings');
+    await page.keyboard.press('Enter');
+    const scheme = page.getByTestId('cfg-model-colours-scheme');
+    await expect(scheme).toHaveValue('distinct');
+    await scheme.selectOption('realistic');
+    await page.getByTestId('cfg-model-colours-edit').click();
+    const joist = page.getByTestId('cfg-model-colour-slab.joist');
+    await expect(joist).toHaveValue('#a9a9a4');
+    await joist.fill('#ff8800');
+    const stored = async () => JSON.parse(await page.evaluate(() => localStorage.getItem('stabileo-model-colours') ?? 'null')) as { scheme: string; custom: Record<string, Record<string, string>> };
+    await expect.poll(async () => (await stored()).custom.realistic['slab.joist']).toBe('#ff8800');
+    expect((await stored()).scheme).toBe('realistic');
+    await page.getByTestId('cfg-model-colours-reset').click();
+    await expect(joist).toHaveValue('#a9a9a4');
   });
 });

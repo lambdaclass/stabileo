@@ -3,6 +3,7 @@
   import { upLabel } from '../../lib/axes/frame';
   import { uiStore, resultsStore } from '../../lib/store';
   import LocaleSelect from '../LocaleSelect.svelte';
+  import ModelColoursConfig from './ModelColoursConfig.svelte';
 
   /**
    * The floor sizes worth offering, in metres.
@@ -404,6 +405,7 @@
               <option value="spheres">{t('config.nodeStyleSpheres')}</option>
             </select>
           </div>
+          {#if uiStore.analysisMode === 'pro'}<ModelColoursConfig />{/if}
         {:else}
           <div class="input-group">
             <HelpTip text={t('config.tip.color')}><label>{t('config.color')}:</label></HelpTip>

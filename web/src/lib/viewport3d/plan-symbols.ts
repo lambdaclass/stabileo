@@ -45,7 +45,7 @@ const familyOf = (materialId: number | undefined) => {
   return (m ? familyOfMaterial(m) : null) ?? 'other';
 };
 
-/** The columns and walls standing up to `ceiling`, and the beams on it: hatch for the concrete ones, a label for each. */
+/** The columns and walls standing up to `ceiling`, and the beams on it: hatch for the concrete ones, the steel profile of a steel or composite column, a label for each. */
 function cutAndNamed(ceiling: number, clear: readonly P2[][] = []): { hatch: P2[][]; labels: PlanLabel[]; profiles: P2[][] } {
   const hatch: P2[][] = [], labels: PlanLabel[] = [], profiles: P2[][] = [];
   const groups = new Map(physicalGroups().map((g) => [g.name, g]));
@@ -57,7 +57,7 @@ function cutAndNamed(ceiling: number, clear: readonly P2[][] = []): { hatch: P2[
     if (fam === 'concrete') hatch.push(supportCorners(s));
     if (s.kind !== 'column' || !s.name) continue;
     const sec = el ? modelStore.sections.get(el.sectionId) : undefined;
-    const steel = sec?.composite ? profileOutline(sec.composite.profile) : null;
+    const steel = sec?.composite ? profileOutline(sec.composite.profile) : fam === 'steel' && sec ? profileOutline(sec.name) ?? [[-s.hu, -s.hv], [s.hu, -s.hv], [s.hu, s.hv], [-s.hu, s.hv]] : null;
     if (steel) { const v = { x: -s.u.y, y: s.u.x }; profiles.push(steel.map(([x, y]) => ({ x: s.center.x + s.u.x * x + v.x * y, y: s.center.y + s.u.y * x + v.y * y }))); }
     const size = fam === 'steel' ? sec?.name ?? '' : `${cm(s.hu * 2)}×${cm(s.hv * 2)}`;
     labels.push({ at: { x: s.center.x + s.hu + 0.25, y: s.center.y + s.hv + 0.2 }, text: `${s.name} ${size}`.trim(), color: COLOR[fam] });

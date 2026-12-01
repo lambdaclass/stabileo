@@ -4,7 +4,7 @@
    * commands but on the selection: move and copy by two points, delete (a beam between two slabs
    * asks which slab stays), and for beams extend or trim an end, set a face on a line, split,
    * join, release an end and take the type being drawn; for columns their fixed point; for slabs
-   * the type being drawn. A point is taken on the plan with the snaps and aids of the drawing.
+   * their system, edited in place, or the type being drawn. A point is taken on the plan with the snaps and aids of the drawing.
    */
   import { t, tp } from '../../../lib/i18n';
   import { modelStore } from '../../../lib/store/model.svelte';
@@ -14,6 +14,9 @@
   import { beamAxisZ, typologyFamily } from '../../../lib/model/building/typology-defaults';
   import { sectionForProfile } from '../../../lib/model/building/catalogue-section';
   import type { P2 } from '../../../lib/model/building/draw-on-plan';
+  import { slabState } from '../../../lib/model/building/element-edits';
+  import SlabSystemFields from './SlabSystemFields.svelte';
+  import { kindTypName } from '../../../lib/viewport3d/model-colours.svelte';
   import {
     alignBeamFace, assignType, beamShape, copyBeams, deleteElements, extendBeamTo, joinBeams, moveElements,
     selectedPhysical, selectPhysical, setEndReleased, setFixedPoint, slabsAlong, splitBeamAt, type Picked,
@@ -100,7 +103,7 @@
       materialId: buildingUi.materialFor(typologyFamily('beam', b.typology), 'beam'),
       ...(sectionId !== null ? { sectionId } : { rect: true, width }),
     } : null;
-    const slab = slabs.length ? { thickness: s.thickness, typology: s.typology, ribs: s.ribs, direction: s.direction, materialId: buildingUi.material('slab'), rise: s.rise, deck: s.deck, subgrade: s.subgrade } : null;
+    const slab = slabs.length ? { thickness: s.thickness, typology: s.typology, ribs: s.ribs, direction: s.angle, plankWidth: s.plankWidth, materialId: buildingUi.material('slab'), rise: s.rise, deck: s.deck, subgrade: s.subgrade } : null;
     const before = new Set(modelStore.model.groups.keys());
     const keep = picked.filter((g) => g.physical.kind !== 'beam').map((g) => g.id);
     const n = assignType(picked, beam, slab);
@@ -115,6 +118,22 @@
     say(tp('buildEdit.done.delete', { n }));
   }
 
+  /** The selected slabs' systems, edited in place as in their list. */
+  const slabFields = $derived.by(() => {
+    void modelStore.model.groups; void modelStore.modelVersion;
+    return slabs.slice(0, 8).flatMap((g) => { const st = slabState(g.id); return st ? [{ id: g.id, name: g.name, s: st }] : []; });
+  });
+  const cm = (m: number) => Math.round(m * 100);
+  /** What the drawing bar would give: its beam to beams, its slab to slabs. */
+  const barType = $derived.by(() => {
+    const b = planDraw.beam, s = planDraw.slab;
+    const beam = `${kindTypName('beam', b.typology)}${b.typology === 'steel' ? ` ${b.profile}` : ` · ${cm(b.height)} cm`}`;
+    const ribbed = s.typology === 'joist' || s.typology === 'waffle';
+    const slab = `${kindTypName('slab', s.typology)} · ${cm(ribbed ? s.ribs.h : s.thickness)} cm`;
+    return beams.length && slabs.length ? null : beams.length ? beam : slabs.length ? slab : null;
+  });
+  const kinds = $derived([...new Set(picked.map((g) => t(`physical.kind.${g.physical.kind}`)))].join(', '));
+
   const FP = [-1, 0, 1] as const;
   const fixed = $derived(columns.length === 1 ? columns[0]!.physical.fixedPoint ?? [0, 0] : null);
 </script>
@@ -122,14 +141,23 @@
 {#if picked.length && !planDraw.picking}
   <section class="pk-card bs" data-testid="building-selection">
     <header class="bs-head">
-      <span class="pk-heading">{t('buildEdit.title')}</span>
-      <span class="bs-names" data-testid="building-selection-names">{picked.slice(0, 6).map((g) => g.name).join(' · ')}{picked.length > 6 ? ` +${picked.length - 6}` : ''}</span>
+      <span class="pk-heading" data-testid="building-selection-names">{picked.slice(0, 6).map((g) => g.name).join(' · ')}{picked.length > 6 ? ` +${picked.length - 6}` : ''}</span>
+      <span class="bs-names">{kinds}</span>
     </header>
 
-    <div class="bs-row">
-      <button class="pk-btn" onclick={() => twoPoints('move')} disabled={!columns.length && !walls.length && !beams.length} title={t('buildEdit.moveHint')} data-testid="edit-move">{t('buildEdit.move')}</button>
-      <button class="pk-btn" onclick={() => twoPoints('copy')} disabled={!beams.length} title={t('buildEdit.copyHint')} data-testid="edit-copy">{t('buildEdit.copy')}</button>
-      <button class="pk-btn" onclick={assign} disabled={!beams.length && !slabs.length} title={t('buildEdit.assignHint')} data-testid="edit-assign">{t('buildEdit.assign')}</button>
+    {#each slabFields as sl (sl.id)}
+      {#if slabFields.length > 1}<p class="bs-slab">{sl.name}</p>{/if}
+      <SlabSystemFields id={sl.id} name={sl.name} s={sl.s} />
+    {/each}
+
+    <div class="bs-row bs-actions">
+      {#if columns.length || walls.length || beams.length}
+        <button class="pk-btn" onclick={() => twoPoints('move')} title={t('buildEdit.moveHint')} data-testid="edit-move">{t('buildEdit.move')}</button>
+      {/if}
+      {#if beams.length}<button class="pk-btn" onclick={() => twoPoints('copy')} title={t('buildEdit.copyHint')} data-testid="edit-copy">{t('buildEdit.copy')}</button>{/if}
+      {#if beams.length || slabs.length}
+        <button class="pk-btn" onclick={assign} title={t('buildEdit.assignHint')} data-testid="edit-assign">{barType ? tp('buildEdit.assignTo', { what: barType }) : t('buildEdit.assign')}</button>
+      {/if}
       <button class="pk-btn bs-del" onclick={() => (parting.length === 2 ? (asking = true) : remove())} data-testid="edit-delete">{t('buildEdit.delete')}</button>
     </div>
 
@@ -172,7 +200,6 @@
       </div>
     {/if}
 
-    <p class="pk-hint bs-hint">{t('buildEdit.hint')}</p>
     {#if done}<p class="pk-hint bs-done" role="status" data-testid="edit-done">✓ {done}</p>{/if}
   </section>
 {/if}
@@ -191,6 +218,7 @@
   .bs-fp { display: inline-grid; grid-template-columns: repeat(3, 11px); gap: 2px; }
   .bs-fp button { width: 11px; height: 11px; padding: 0; border: 1px solid var(--st-hair-strong); border-radius: 2px; background: var(--st-surface); cursor: pointer; }
   .bs-fp button.on { background: var(--st-accent); border-color: var(--st-accent); }
-  .bs-hint { margin: 4px 0 0; font-size: 0.64rem; }
+  .bs-actions { margin-top: 6px; }
+  .bs-slab { margin: 6px 0 2px; font-size: 0.7rem; font-weight: 600; color: var(--st-text); }
   .bs-done { margin: 2px 0 0; color: var(--st-ok); font-size: 0.66rem; }
 </style>

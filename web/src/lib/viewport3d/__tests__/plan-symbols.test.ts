@@ -8,7 +8,7 @@ import { footprintAt, placeBeamOnPlan, placeColumnOnPlan } from '../../model/bui
 import { layoutCirculation } from '../../model/building/circulation';
 import { placeCirculation } from '../../model/building/circulation-on-plan';
 import { hatchChords } from '../../three/plan-marks';
-import { compositeSection } from '../../model/building/catalogue-section';
+import { compositeSection, sectionForProfile } from '../../model/building/catalogue-section';
 import { planSymbols } from '../plan-symbols';
 import type { Level } from '../../model/grid';
 
@@ -47,9 +47,22 @@ describe('the plan of formwork over a storey', () => {
     const sectionId = compositeSection({ kind: 'encasedRect', profile: 'HEB 160', b: 0.4, h: 0.4, concreteId: concrete })!;
     placeColumnOnPlan({ footprint: footprintAt({ x: 0, y: 0 }, 0.4, 0.4, 0, [0, 0]), fixedPoint: [0, 0], levels, levelFrom: 'N0', levelTo: 'N1', materialId: concrete, sectionId });
     const marks = planSymbols(0, 3)!.getObjectByName('planMarks')!;
-    const steel = marks.children.find((c) => c instanceof THREE.LineSegments && ((c as THREE.LineSegments).material as THREE.LineBasicMaterial).color.getHex() === 0x8fb6e6) as THREE.LineSegments | undefined;
+    const steel = marks.children.find((c) => c instanceof THREE.LineSegments && ((c as THREE.LineSegments).material as THREE.LineBasicMaterial).color.getHex() === 0xdcebff) as THREE.LineSegments | undefined;
     expect(steel).toBeDefined();
     const pos = steel!.geometry.getAttribute('position');
     expect(pos.count, 'the twelve sides of the H').toBe(24);
+    expect(marks.children.some((c) => c instanceof THREE.Mesh), 'filled').toBe(true);
+  });
+
+  it('fills a steel column\'s profile, so it stands out from the slab under it', () => {
+    const steelMat = modelStore.addMaterial({ name: 'A36', e: 200000, nu: 0.3, rho: 78.5, fy: 250 } as never);
+    const sectionId = sectionForProfile('HEB 200')!;
+    placeColumnOnPlan({ footprint: footprintAt({ x: 0, y: 0 }, 0.2, 0.2, 0, [0, 0]), fixedPoint: [0, 0], levels, levelFrom: 'N0', levelTo: 'N1', materialId: steelMat, sectionId });
+    const marks = planSymbols(0, 3)!.getObjectByName('planMarks')!;
+    const fill = marks.children.find((c) => c instanceof THREE.Mesh) as THREE.Mesh | undefined;
+    expect(fill, 'the H filled in steel blue').toBeDefined();
+    expect((fill!.material as THREE.MeshBasicMaterial).color.getHex()).toBe(0x5f95dd);
+    const edge = marks.children.find((c) => c instanceof THREE.LineSegments && ((c as THREE.LineSegments).material as THREE.LineBasicMaterial).color.getHex() === 0xdcebff) as THREE.LineSegments;
+    expect(edge.geometry.getAttribute('position').count).toBe(24);
   });
 });

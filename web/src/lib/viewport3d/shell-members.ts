@@ -19,6 +19,7 @@ import { viewState, visiblePlates, visibleQuads } from '../store/view-state.svel
 import { physicalGroups } from '../store/physical';
 import { buildTimelapse } from '../store/build-timelapse.svelte';
 import { shellColorForMaterial, SHELL_EDGE_COLOR } from '../three/create-shell-mesh';
+import { shellFaceColour } from './model-colours.svelte';
 import { disposeObject } from '../three/selection-helpers';
 import { projectNodeToScene } from '../geometry/coordinate-system';
 
@@ -81,7 +82,7 @@ export function syncShellMembers(ctx: MembersCtx, project2D: boolean, on: boolea
     for (const q of g.members.quads ?? []) memberOf.set(`q${q}`, `g${g.id}`);
     for (const p of g.members.plates ?? []) memberOf.set(`p${p}`, `g${g.id}`);
   }
-  const batches = new Map<string, Array<{ key: string; nodes: readonly number[]; materialId: number }>>();
+  const batches = new Map<string, Array<{ key: string; nodes: readonly number[]; materialId: number; colour?: number }>>();
   const add = (key: string, s: { nodes: readonly number[]; materialId: number; thickness: number }) => {
     const b = memberOf.get(key) ?? `m${s.materialId}|t${s.thickness}`;
     (batches.get(b) ?? batches.set(b, []).get(b)!).push({ key, nodes: s.nodes, materialId: s.materialId });
@@ -95,7 +96,8 @@ export function syncShellMembers(ctx: MembersCtx, project2D: boolean, on: boolea
     const pts = new Map<number, { x: number; y: number; z: number }>();
     let sig = `${mode}|${project2D ? 1 : 0}`;
     for (const s of shells) {
-      sig += `|${s.key}:${s.materialId}`;
+      s.colour = shellFaceColour(s.key, s.materialId, s.nodes, shellColorForMaterial(s.materialId));
+      sig += `|${s.key}:${s.materialId}:${s.colour}`;
       for (const n of s.nodes) {
         if (!pts.has(n)) { const node = m.nodes.get(n); if (node) pts.set(n, projectNodeToScene(node, project2D)); }
         const p = pts.get(n);
@@ -114,14 +116,14 @@ export function syncShellMembers(ctx: MembersCtx, project2D: boolean, on: boolea
   for (const [bk, g] of members) if (!seen.has(bk)) { ctx.shellsParent.remove(g); disposeObject(g); members.delete(bk); }
 }
 
-function buildMember(shells: Array<{ key: string; nodes: readonly number[]; materialId: number }>, pts: Map<number, { x: number; y: number; z: number }>, wire: boolean): THREE.Group {
+function buildMember(shells: Array<{ key: string; nodes: readonly number[]; materialId: number; colour?: number }>, pts: Map<number, { x: number; y: number; z: number }>, wire: boolean): THREE.Group {
   const pos: number[] = [], col: number[] = [], faceKeys: string[] = [];
   const edgeUse = new Map<string, [number, number, number]>();
   const c = new THREE.Color();
   for (const s of shells) {
     const p = s.nodes.map((n) => pts.get(n));
     if (p.some((x) => !x)) continue;
-    c.setHex(shellColorForMaterial(s.materialId));
+    c.setHex(s.colour ?? shellColorForMaterial(s.materialId));
     const tris = p.length === 4 ? [[0, 1, 2], [0, 2, 3]] : [[0, 1, 2]];
     for (const t of tris) {
       for (const k of t) { pos.push(p[k]!.x, p[k]!.y, p[k]!.z); col.push(c.r, c.g, c.b); }
