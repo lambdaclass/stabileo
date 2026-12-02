@@ -288,11 +288,11 @@
 
 .diagram-btn:hover {
   background: var(--st-surface-3);
-  color: white;
+  color: var(--st-text);
 }
 
 .diagram-btn.active {
-  background: var(--st-accent);
+  background: var(--st-accent-fill);
   border-color: var(--st-danger);
-  color: white;
+  color: var(--st-text-on-accent);
 }

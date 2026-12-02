@@ -451,6 +451,10 @@
   import { examCodeFromPath, examPath, modeToPath, pathToMode, slugifyTabName, type AppMode } from './lib/app-mode';
   import { publicI18n, ensurePublicLocale } from './lib/i18n/store.svelte';
   import AiDrawer from './components/AiDrawer.svelte';
+  import { theme, applyTheme } from './lib/store/theme.svelte';
+  import { refreshCanvasTheme } from './lib/canvas/theme';
+  import { setSceneTheme } from './lib/three/selection-helpers';
+  import { setInkTheme } from './lib/theme/ink';
   import { splitAllAtNodes } from './lib/model/edit/cut-members';
 
   /** The solve's "disconnected structure" toast offers this: cut every member at the nodes on it. */
@@ -1184,6 +1188,23 @@
     });
     if (needed) untrack(() => accountGate.requireForEditor(() => navigatePublic('/')));
   });
+
+  function paintTheme(t: 'dark' | 'light'): void {
+    setInkTheme(t === 'light');
+    refreshCanvasTheme();
+    setSceneTheme(t === 'light');
+  }
+  paintTheme(theme.current);
+  let paintedTheme = $state(theme.current);
+  $effect(() => {
+    const t = theme.current;
+    if (t === untrack(() => paintedTheme)) return;
+    paintTheme(t);
+    paintedTheme = t;
+    if (uiStore.is3DWorkspace) void tick().then(() => requestAnimationFrame(() => window.dispatchEvent(new Event('stabileo-restore-camera-3d'))));
+  });
+  onMount(() => () => applyTheme(theme.current, 'public'));
+  $effect(() => applyTheme(theme.current, publicActive ? 'public' : 'editor'));
 
   onMount(() => {
     if (accountsEnabled) void authStore.init();
@@ -2233,11 +2254,13 @@
     <div class="main-area" bind:this={mainAreaEl}>
       <main class="viewport-container">
         <ContainmentBanner preserveModel disposition={uiStore.is3DWorkspace ? resultsStore.knownIssues3D : resultsStore.knownIssues}>
+        {#key paintedTheme}
         {#if !uiStore.is3DWorkspace}
           <Viewport />
         {:else}
           <Viewport3D />
         {/if}
+        {/key}
         </ContainmentBanner>
         {#if uiStore.appMode === 'pro' || uiStore.appMode === 'basico'}<PlacementHud />{/if}
         {#if uiStore.appMode === 'pro' && !uiStore.viewerMode}<ProDrawBar />{/if}
@@ -3002,8 +3025,8 @@
     cursor: pointer;
     transition: all 0.12s;
   }
-  .pb-tool:hover { color: var(--st-text); background: rgba(26, 74, 122, 0.4); }
-  .pb-tool.active { color: var(--st-text); background: var(--st-accent); border-color: var(--st-danger); }
+  .pb-tool:hover { color: var(--st-text); background: color-mix(in srgb, var(--st-blue) 40%, transparent); }
+  .pb-tool.active { color: var(--st-text-on-accent); background: var(--st-accent-fill); border-color: var(--st-danger); }
   .pb-group {
     display: flex; align-items: center; gap: 3px;
     height: 30px; padding: 0 10px;
@@ -3032,7 +3055,7 @@
     cursor: pointer;
     transition: all 0.12s;
   }
-  .pb-undo:hover:not(:disabled) { color: var(--st-text); background: rgba(26, 74, 122, 0.4); }
+  .pb-undo:hover:not(:disabled) { color: var(--st-text); background: color-mix(in srgb, var(--st-blue) 40%, transparent); }
   .pb-undo:disabled { opacity: 0.25; cursor: not-allowed; }
   .pb-divider { width: 1px; height: 20px; background: var(--st-surface-3); margin: 0 4px; flex-shrink: 0; }
   .pb-spacer { flex: 1; }
@@ -3061,8 +3084,8 @@
     cursor: pointer;
     transition: all 0.1s;
   }
-  .pb-dd-item:hover { color: var(--st-text); background: rgba(26, 74, 122, 0.4); }
-  .pb-dd-item.active { color: var(--st-text); background: var(--st-accent); }
+  .pb-dd-item:hover { color: var(--st-text); background: color-mix(in srgb, var(--st-blue) 40%, transparent); }
+  .pb-dd-item.active { color: var(--st-text-on-accent); background: var(--st-accent-fill); }
   .pb-dd-item:first-child { border-radius: 4px 4px 0 0; }
   .pb-dd-item:last-child { border-radius: 0 0 4px 4px; }
   .pn-toggle {
@@ -3258,7 +3281,7 @@
     touch-action: none;
   }
   .pro-resize-handle:hover, .pro-resize-handle:active {
-    background: rgba(78, 205, 196, 0.5);
+    background: color-mix(in srgb, var(--st-value) 50%, transparent);
   }
 
   .edu-sidebar {
@@ -3294,19 +3317,19 @@
      replaced pushed the whole application down by its own height on load, which is
      why it was removed upstream. */
   .autosave-older {
-    background: #3e2a1a;
-    border: 1px solid #6e4a2a;
+    background: var(--st-warn-bg);
+    border: 1px solid color-mix(in srgb, var(--st-warn) 45%, transparent);
     border-radius: 4px;
     padding: 0.15rem 0.5rem;
   }
 
   .autosave-stamp {
-    color: #999;
+    color: var(--st-text-2);
     font-variant-numeric: tabular-nums;
   }
 
   .autosave-warning {
-    color: #ffb347;
+    color: var(--st-warn);
     max-width: 46rem;
   }
 
@@ -3320,12 +3343,12 @@
   }
 
   .banner-btn.restore {
-    background: var(--st-accent);
-    color: white;
+    background: var(--st-accent-fill);
+    color: var(--st-text-on-accent);
   }
 
   .banner-btn.restore:hover {
-    background: var(--st-danger);
+    background: var(--st-accent-fill-hover);
   }
 
   .banner-btn.discard {
@@ -3335,7 +3358,7 @@
 
   .banner-btn.discard:hover {
     background: var(--st-hair-strong);
-    color: white;
+    color: var(--st-text);
   }
 
   /*
@@ -3368,12 +3391,12 @@
   }
 
   .btn-primary {
-    background: var(--st-accent);
-    color: white;
+    background: var(--st-accent-fill);
+    color: var(--st-text-on-accent);
   }
 
   .btn-primary:hover {
-    background: var(--st-danger);
+    background: var(--st-accent-fill-hover);
   }
 
   .btn-secondary {
@@ -3827,7 +3850,7 @@
     transition: all 0.15s;
   }
   .toast-action:hover {
-    background: var(--st-accent);
+    background: var(--st-accent-fill);
     color: var(--st-text-on-accent);
   }
 
@@ -4054,7 +4077,7 @@
 
   .mobile-bar-btn:active {
     background: var(--st-surface-3);
-    color: white;
+    color: var(--st-text);
   }
 
   /* ─── Mobile PRO upper toolbar ─── */
@@ -4265,10 +4288,10 @@
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%234ecdc4'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 8px center;
-    box-shadow: 0 1px 4px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.05);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.3), inset 0 1px 0 color-mix(in srgb, var(--st-text) 5%, transparent);
     text-shadow: 0 1px 2px rgba(0,0,0,0.4);
   }
-  .mode-select-mobile:focus { border-color: var(--st-interactive); outline: none; box-shadow: 0 0 0 2px rgba(78, 205, 196, 0.25); }
+  .mode-select-mobile:focus { border-color: var(--st-interactive); outline: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--st-value) 25%, transparent); }
   .mode-select-mobile option { background: var(--st-surface); color: var(--st-text); font-weight: 500; padding: 6px; }
 
   /* ===== Mobile Responsive ===== */
@@ -4526,8 +4549,8 @@
     bottom: 12px;
     left: 50%;
     transform: translateX(-50%);
-    background: rgba(220, 38, 38, 0.95);
-    color: white;
+    background: var(--st-danger-fill);
+    color: var(--st-text-on-accent);
     padding: 6px 14px;
     border-radius: 6px;
     font-size: 0.75rem;
@@ -4547,9 +4570,9 @@
     justify-content: center;
   }
   .live-calc-error-actions button {
-    background: none;
+    background: var(--st-danger-fill);
     border: none;
-    color: rgba(255, 255, 255, 0.85);
+    color: var(--st-text-on-accent);
     cursor: pointer;
     font-size: 0.7rem;
     text-decoration: underline;
@@ -4559,7 +4582,7 @@
     color: white;
   }
   .live-calc-error-sep {
-    color: rgba(255, 255, 255, 0.5);
+    color: var(--st-text-on-accent);
     font-size: 0.7rem;
   }
 

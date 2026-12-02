@@ -177,7 +177,7 @@
     width: 22px; height: 22px; flex: none; border-radius: 50%; cursor: pointer; font-size: 0.72rem; font-weight: 700;
     border: 1px solid var(--st-hair-strong); background: var(--st-surface-2); color: var(--st-text-2);
   }
-  .sc-help.on { background: var(--st-accent); border-color: var(--st-accent); color: #fff; }
+  .sc-help.on { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .sc-helptext { margin: 0.35rem 0 0.2rem; font-size: 0.76rem; line-height: 1.45; color: var(--st-text); }
   .sc-req { margin: 0.3rem 0 0.2rem; font-size: 0.74rem; line-height: 1.4; color: var(--st-text-2); }
   .sc-req span { color: var(--st-text); }
@@ -188,7 +188,7 @@
   .sc-fn { background: none; color: var(--st-interactive); border-color: var(--st-hair) !important; }
   .sc-fn:hover { color: var(--st-text); }
   .sc-actions button { font-size: 0.74rem; padding: 0.25rem 0.7rem; border-radius: 4px; cursor: pointer; border: 1px solid var(--st-hair-strong); }
-  .sc-open { background: var(--st-accent); border-color: var(--st-accent) !important; color: #fff; }
+  .sc-open { background: var(--st-accent-fill); border-color: var(--st-accent-fill) !important; color: var(--st-text-on-accent); }
   .sc-open:disabled { opacity: 0.4; cursor: default; }
   .sc-example { background: var(--st-surface-2); color: var(--st-text-2); }
   .sc-example:hover:not(:disabled) { color: var(--st-text); }

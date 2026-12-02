@@ -45,7 +45,7 @@
     width: 100%;
     height: auto;
     aspect-ratio: 16 / 10;
-    background: #071322;
+    background: var(--st-bg);
   }
   .xp-member { fill: none; stroke-width: 1.7; stroke-linecap: round; vector-effect: non-scaling-stroke; }
   .xp-light { stroke-width: 1.1; }
@@ -56,7 +56,16 @@
   .xp-shell { fill: rgba(150, 178, 206, 0.16); stroke: none; }
   .xp-shell.dense { fill: rgba(150, 178, 206, 0.1); }
   .xp-outline { fill: none; stroke: rgba(170, 196, 222, 0.55); stroke-width: 0.8; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-  .xp-node { fill: #dde7f2; }
+  .xp-node { fill: var(--st-text); }
   .xp-support { fill: #8fa0b4; }
   .xp-support.fixed { fill: #cdd8e4; stroke: #46586c; stroke-width: 0.5; }
+  :global(:root[data-theme='light']) .xp { background: #eef2f5; }
+  :global(:root[data-theme='light']) .xp-member { filter: saturate(1.25) brightness(0.68); }
+  :global(:root[data-theme='light']) .xp-band { stroke: #2c4257; filter: none; }
+  :global(:root[data-theme='light']) .xp-shell { fill: rgba(44, 66, 87, 0.12); }
+  :global(:root[data-theme='light']) .xp-shell.dense { fill: rgba(44, 66, 87, 0.08); }
+  :global(:root[data-theme='light']) .xp-outline { stroke: rgba(44, 66, 87, 0.5); }
+  :global(:root[data-theme='light']) .xp-node { fill: #2f3c48; }
+  :global(:root[data-theme='light']) .xp-support { fill: #66737e; }
+  :global(:root[data-theme='light']) .xp-support.fixed { fill: #3f4d59; stroke: #eef2f5; }
 </style>

@@ -391,7 +391,7 @@
     background: var(--st-surface-2);
     color: var(--st-text-2);
   }
-  .bp-help.on { background: var(--st-accent); border-color: var(--st-accent); color: var(--st-text-on-accent, #fff); }
+  .bp-help.on { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent, #fff); }
 
   .bp-helptext {
     flex: none;

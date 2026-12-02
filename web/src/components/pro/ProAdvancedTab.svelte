@@ -2171,7 +2171,7 @@
   .cum-warn { color: var(--st-warn); }
   .adv-limits { margin: 0 0 6px; padding: 4px 8px 4px 20px; font-size: 0.75rem; color: var(--st-warn); background: var(--st-surface-2); border-radius: 3px; }
   .adv-mode-row { cursor: pointer; }
-  .adv-mode-row:hover td { background: var(--st-surface-2, rgba(255,255,255,0.04)); }
+  .adv-mode-row:hover td { background: var(--st-surface-2, color-mix(in srgb, var(--st-text) 4%, transparent)); }
   .adv-mode-on td { color: var(--st-accent); }
   .adv-refused { margin: 4px 0 0; font-size: 0.75rem; color: var(--st-warn); line-height: 1.4; }
   @media (max-width: 810px) {

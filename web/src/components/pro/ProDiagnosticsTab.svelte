@@ -507,8 +507,8 @@
 
   .diag-badge.sev-error { background: rgba(229, 72, 42, 0.2); color: var(--st-accent); }
   .diag-badge.sev-warning { background: rgba(217, 164, 65, 0.2); color: var(--st-warn); }
-  .diag-badge.sev-info { background: rgba(127, 212, 204, 0.2); color: var(--st-value); }
-  .diag-badge.sev-all { background: rgba(255, 255, 255, 0.08); color: var(--st-text-3); }
+  .diag-badge.sev-info { background: color-mix(in srgb, var(--st-value) 20%, transparent); color: var(--st-value); }
+  .diag-badge.sev-all { background: color-mix(in srgb, var(--st-text) 8%, transparent); color: var(--st-text-3); }
 
   .diag-list {
     display: flex;
@@ -533,7 +533,7 @@
   }
 
   .diag-item:hover {
-    background: rgba(127, 212, 204, 0.05);
+    background: color-mix(in srgb, var(--st-value) 5%, transparent);
   }
 
   .diag-icon {
@@ -553,7 +553,7 @@
     font-size: 0.65rem;
     font-weight: 600;
     text-transform: uppercase;
-    background: rgba(255, 255, 255, 0.05);
+    background: color-mix(in srgb, var(--st-text) 5%, transparent);
     color: var(--st-text-3);
     flex-shrink: 0;
   }

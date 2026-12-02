@@ -1065,8 +1065,8 @@
   .src-tab:hover { border-color: var(--st-hair-strong); color: var(--st-text); }
 
   .src-tab.active {
-    background: var(--st-accent);
-    border-color: var(--st-accent);
+    background: var(--st-accent-fill);
+    border-color: var(--st-accent-fill);
     color: var(--st-text-on-accent);
     font-weight: 600;
   }
@@ -1162,8 +1162,8 @@
 
   /* The action of the step is on the accent; everything beside it is hairline. */
   .btn-primary {
-    background: var(--st-accent);
-    border: 1px solid var(--st-accent);
+    background: var(--st-accent-fill);
+    border: 1px solid var(--st-accent-fill);
     color: var(--st-text-on-accent);
     font-family: var(--st-sans);
     font-weight: 600;
@@ -1174,7 +1174,7 @@
     transition: background 0.12s, border-color 0.12s;
   }
 
-  .btn-primary:hover:not(:disabled) { background: var(--st-accent-hover); border-color: var(--st-accent-hover); }
+  .btn-primary:hover:not(:disabled) { background: var(--st-accent-fill-hover); border-color: var(--st-accent-fill-hover); }
 
   .btn-primary:disabled {
     background: none;

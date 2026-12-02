@@ -4,6 +4,7 @@
  * and the project's text notes. One group, rebuilt when any of it changes.
  */
 import * as THREE from 'three';
+import { ink3 } from '../theme/ink';
 import { modelStore } from '../store/model.svelte';
 import { uiStore } from '../store/ui.svelte';
 import { viewState, visibleElements } from '../store/view-state.svelte';
@@ -11,9 +12,16 @@ import { createTextSpriteCached, disposeObject } from '../three/selection-helper
 import { projectNodeToScene } from '../geometry/coordinate-system';
 
 /** Lines per constraint kind: link-like ones solid, diaphragms and MPCs dashed. */
-const CONSTRAINT_COLOUR: Record<string, number> = {
-  rigidLink: 0xf4a261, diaphragm: 0x7fd4cc, equalDOF: 0xe9c46a, eccentricConnection: 0xe76f51, linearMPC: 0xa8dadc,
-};
+function constraintColour(kind: string): number {
+  switch (kind) {
+    case 'rigidLink': return ink3(0xf4a261);
+    case 'diaphragm': return ink3(0x7fd4cc);
+    case 'equalDOF': return ink3(0xe9c46a);
+    case 'eccentricConnection': return ink3(0xe76f51);
+    case 'linearMPC': return ink3(0xa8dadc);
+    default: return ink3(0xffffff);
+  }
+}
 
 export function buildViewOverlays(project2D: boolean): THREE.Group | null {
   const group = new THREE.Group();
@@ -38,9 +46,10 @@ export function buildViewOverlays(project2D: boolean): THREE.Group | null {
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
       const dashed = kind === 'diaphragm' || kind === 'linearMPC';
+      const color = constraintColour(kind);
       const mat = dashed
-        ? new THREE.LineDashedMaterial({ color: CONSTRAINT_COLOUR[kind] ?? 0xffffff, dashSize: 0.15, gapSize: 0.1, depthTest: false, transparent: true, opacity: 0.9 })
-        : new THREE.LineBasicMaterial({ color: CONSTRAINT_COLOUR[kind] ?? 0xffffff, depthTest: false, transparent: true, opacity: 0.9 });
+        ? new THREE.LineDashedMaterial({ color, dashSize: 0.15, gapSize: 0.1, depthTest: false, transparent: true, opacity: 0.9 })
+        : new THREE.LineBasicMaterial({ color, depthTest: false, transparent: true, opacity: 0.9 });
       const lines = new THREE.LineSegments(geo, mat);
       if (dashed) lines.computeLineDistances();
       lines.renderOrder = 5;
