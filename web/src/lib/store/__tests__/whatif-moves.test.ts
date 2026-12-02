@@ -1113,3 +1113,32 @@ it.each(['2d', '3d'] as const)('known wrong result: #2491 a selection without re
     run.mockRestore();
   }
 });
+
+describe('a what-if change that scales or moves no load', () => {
+  it('keeps the load list the baseline restored, and installs a new one once a load moves', () => {
+    modelStore.addPointLoadOnElement(m1, 1, P);
+    modelStore.addNodalLoad(n2, 0, P);
+    whatIf.open();
+    const writes: unknown[] = [];
+    const descriptor = Object.getOwnPropertyDescriptor(modelStore.model, 'loads')!;
+    Object.defineProperty(modelStore.model, 'loads', {
+      configurable: true,
+      enumerable: descriptor.enumerable,
+      get: descriptor.get,
+      set(value) { writes.push(value); descriptor.set!.call(this, value); },
+    });
+    try {
+      whatIf.setNodeShift(n2, 1, 0.5);
+      settle();
+      expect(writes).toHaveLength(1);
+      expect(modelStore.model.loads).toBe(writes[0]);
+      whatIf.setLoadAt(0, 3);
+      settle();
+      expect(writes.length).toBe(3);
+      expect((modelStore.model.loads[0]!.data as { a: number }).a).toBe(3);
+      expect(modelStore.model.loads[1]).toBe((writes[1] as readonly unknown[])[1]);
+    } finally {
+      Object.defineProperty(modelStore.model, 'loads', descriptor);
+    }
+  });
+});
