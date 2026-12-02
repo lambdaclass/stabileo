@@ -651,10 +651,10 @@ test.describe('@smoke the light theme', () => {
     await expect.poll(async () => Math.min(...await cornerPixel(page, scene)), { message: 'the 3D scene is light too' }).toBeGreaterThan(200);
 
     const toggle = page.getByTestId('theme-toggle');
-    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(toggle).toHaveAccessibleName('Switch to dark mode');
     await toggle.click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await expect(toggle).toHaveAccessibleName('Switch to light mode');
     await expect.poll(async () => Math.max(...await cornerPixel(page, scene))).toBeLessThan(90);
     if (!(await page.getByTestId('cfg-theme').isVisible())) await page.getByTestId('rb-settings').click();
     await expect(page.getByTestId('cfg-theme'), 'the title bar button and Settings are one setting').toHaveValue('dark');
@@ -690,10 +690,20 @@ test.describe('@smoke the light theme', () => {
     expect(Math.max(...after.pos.map((v, i) => Math.abs(v - before.pos[i])))).toBeLessThan(1e-6);
   });
 
-  test('the title bar toggle is a desktop control; a phone keeps the choice in Settings', async ({ page }) => {
+  test('the title bar toggle is a desktop control; a phone switches the theme in Settings and keeps it', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openBasic(page);
     await expect(page.getByTestId('theme-toggle')).toHaveCount(0);
+    const html = page.locator('html');
+    const pick = (await html.getAttribute('data-theme')) === 'light' ? 'dark' : 'light';
+    await page.getByTestId('rb-settings').click();
+    await page.getByTestId('cfg-theme').selectOption(pick);
+    await expect(html).toHaveAttribute('data-theme', pick);
+    await page.reload();
+    await page.waitForFunction(() => !!window.__stabileo, null, { timeout: 45_000 });
+    await expect(html).toHaveAttribute('data-theme', pick);
+    if (!(await page.getByTestId('cfg-theme').isVisible())) await page.getByTestId('rb-settings').click();
+    await expect(page.getByTestId('cfg-theme')).toHaveValue(pick);
   });
 
   test('on a tablet the toggle gives its width back to the title bar', async ({ page }) => {

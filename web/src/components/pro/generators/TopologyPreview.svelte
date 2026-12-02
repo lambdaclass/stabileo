@@ -89,7 +89,7 @@
     overflow: hidden;
   }
   svg { flex: 1 1 auto; width: 100%; min-height: 0; display: block; padding: 4px; box-sizing: border-box; }
-  .footprint { fill: rgba(120, 160, 200, 0.07); stroke: rgba(120, 160, 200, 0.28); stroke-width: 0.02; }
+  .footprint { fill: var(--st-plan-fill); stroke: var(--st-plan-outline); stroke-width: 0.02; }
   .node { fill: var(--st-text); }
   .support { fill: var(--st-text-3); }
   /* A fixed base is filled solid and hatched by a darker stroke — distinguishable from a

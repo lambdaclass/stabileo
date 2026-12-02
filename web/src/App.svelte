@@ -1113,7 +1113,6 @@
     if (t === untrack(() => paintedTheme)) return;
     paintTheme(t);
     paintedTheme = t;
-    theme.notify();
     if (uiStore.is3DWorkspace) void tick().then(() => requestAnimationFrame(() => window.dispatchEvent(new Event('stabileo-restore-camera-3d'))));
   });
   onMount(() => () => applyTheme(theme.current, 'public'));
@@ -2971,7 +2970,7 @@
     transition: all 0.12s;
   }
   .pb-tool:hover { color: var(--st-text); background: color-mix(in srgb, var(--st-blue) 40%, transparent); }
-  .pb-tool.active { color: var(--st-text-on-accent); background: var(--st-accent); border-color: var(--st-danger); }
+  .pb-tool.active { color: var(--st-text-on-accent); background: var(--st-accent-fill); border-color: var(--st-danger); }
   .pb-group {
     display: flex; align-items: center; gap: 3px;
     height: 30px; padding: 0 10px;
@@ -3030,7 +3029,7 @@
     transition: all 0.1s;
   }
   .pb-dd-item:hover { color: var(--st-text); background: color-mix(in srgb, var(--st-blue) 40%, transparent); }
-  .pb-dd-item.active { color: var(--st-text-on-accent); background: var(--st-accent); }
+  .pb-dd-item.active { color: var(--st-text-on-accent); background: var(--st-accent-fill); }
   .pb-dd-item:first-child { border-radius: 4px 4px 0 0; }
   .pb-dd-item:last-child { border-radius: 0 0 4px 4px; }
   .pn-toggle {
@@ -3288,12 +3287,12 @@
   }
 
   .banner-btn.restore {
-    background: var(--st-accent);
-    color: white;
+    background: var(--st-accent-fill);
+    color: var(--st-text-on-accent);
   }
 
   .banner-btn.restore:hover {
-    background: var(--st-danger);
+    background: var(--st-accent-fill-hover);
   }
 
   .banner-btn.discard {
@@ -3303,7 +3302,7 @@
 
   .banner-btn.discard:hover {
     background: var(--st-hair-strong);
-    color: white;
+    color: var(--st-text);
   }
 
   /*
@@ -3336,12 +3335,12 @@
   }
 
   .btn-primary {
-    background: var(--st-accent);
-    color: white;
+    background: var(--st-accent-fill);
+    color: var(--st-text-on-accent);
   }
 
   .btn-primary:hover {
-    background: var(--st-danger);
+    background: var(--st-accent-fill-hover);
   }
 
   .btn-secondary {
@@ -3795,7 +3794,7 @@
     transition: all 0.15s;
   }
   .toast-action:hover {
-    background: var(--st-accent);
+    background: var(--st-accent-fill);
     color: var(--st-text-on-accent);
   }
 
@@ -4018,7 +4017,7 @@
 
   .mobile-bar-btn:active {
     background: var(--st-surface-3);
-    color: white;
+    color: var(--st-text);
   }
 
   /* ─── Mobile PRO upper toolbar ─── */
@@ -4490,8 +4489,8 @@
     bottom: 12px;
     left: 50%;
     transform: translateX(-50%);
-    background: rgba(220, 38, 38, 0.95);
-    color: white;
+    background: var(--st-danger-fill);
+    color: var(--st-text-on-accent);
     padding: 6px 14px;
     border-radius: 6px;
     font-size: 0.75rem;
@@ -4511,9 +4510,9 @@
     justify-content: center;
   }
   .live-calc-error-actions button {
-    background: none;
+    background: var(--st-danger-fill);
     border: none;
-    color: color-mix(in srgb, var(--st-text) 85%, transparent);
+    color: var(--st-text-on-accent);
     cursor: pointer;
     font-size: 0.7rem;
     text-decoration: underline;
@@ -4523,7 +4522,7 @@
     color: white;
   }
   .live-calc-error-sep {
-    color: color-mix(in srgb, var(--st-text) 50%, transparent);
+    color: var(--st-text-on-accent);
     font-size: 0.7rem;
   }
 

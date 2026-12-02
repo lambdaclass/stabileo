@@ -309,6 +309,6 @@
   .rg-check a { color: #255d9e; }
   .rg-dialog-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
   .rg-ghost { background: none; border: 1px solid #c2cdd7; border-radius: 3px; padding: 8px 16px; font: inherit; cursor: pointer; min-height: 44px; }
-  .rg-submit { background: #e5482a; color: #fff; border: 0; border-radius: 3px; padding: 8px 20px; font: inherit; font-weight: 600; cursor: pointer; min-height: 44px; }
+  .rg-submit { background: #c4401f; color: #fff; border: 0; border-radius: 3px; padding: 8px 20px; font: inherit; font-weight: 600; cursor: pointer; min-height: 44px; }
   .rg-submit:disabled { opacity: 0.6; cursor: default; }
 </style>

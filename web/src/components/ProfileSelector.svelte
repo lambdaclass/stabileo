@@ -208,9 +208,9 @@
   }
 
   .tab-btn.active {
-    background: var(--st-accent);
-    border-color: var(--st-accent);
-    color: white;
+    background: var(--st-accent-fill);
+    border-color: var(--st-accent-fill);
+    color: var(--st-text-on-accent);
   }
 
   /* Section shape preview */

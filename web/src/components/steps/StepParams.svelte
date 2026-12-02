@@ -77,7 +77,7 @@
     width: 20px; height: 20px; flex: none; border-radius: 50%; cursor: pointer; font-size: 0.68rem; font-weight: 700;
     border: 1px solid var(--st-hair-strong); background: var(--st-surface-2); color: var(--st-text-2);
   }
-  .sp-help.on { background: var(--st-accent); border-color: var(--st-accent); color: #fff; }
+  .sp-help.on { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .sp-text { margin: 0.25rem 0 0.1rem; font-size: 0.74rem; line-height: 1.45; color: var(--st-text-2); }
   @media (pointer: coarse) { .sp-help { width: 28px; height: 28px; } .sp-row select, .sp-row input { min-height: 32px; } }
 </style>

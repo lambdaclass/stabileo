@@ -197,7 +197,7 @@
   .pmd-seg { display: inline-flex; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); overflow: hidden; }
   .pmd-seg button { padding: 3px 9px; background: none; border: none; color: var(--st-text-2); font: inherit; cursor: pointer; }
   .pmd-seg button + button { border-left: 1px solid var(--st-hair-strong); }
-  .pmd-seg button.on { background: var(--st-accent); color: #fff; }
+  .pmd-seg button.on { background: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .pmd-hint { margin: 0; color: var(--st-text-3); font-size: 0.7rem; }
   .pmd-progress { display: flex; gap: 8px; align-items: center; }
   .pmd-table { width: 100%; border-collapse: collapse; }
@@ -210,6 +210,6 @@
   .pmd-msg { margin: 0; color: var(--st-text); }
   .pmd-actions { display: flex; justify-content: flex-end; gap: 8px; }
   .pmd-btn { padding: 4px 12px; background: var(--st-surface-3); color: var(--st-text-2); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); font: inherit; cursor: pointer; }
-  .pmd-btn.primary { background: var(--st-accent); border-color: var(--st-accent); color: #fff; }
+  .pmd-btn.primary { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .pmd-btn:disabled { opacity: 0.5; cursor: default; }
 </style>

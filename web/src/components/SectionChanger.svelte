@@ -748,7 +748,7 @@
     transition: all 0.15s;
   }
   .tab-btn:hover { background: var(--st-surface-2); color: var(--st-text); }
-  .tab-btn.active { background: var(--st-accent); border-color: var(--st-accent); color: white; }
+  .tab-btn.active { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
 
   /*
    * The old preview styles lived here and were deleted, not merged.
@@ -785,8 +785,8 @@
   /* Selected reads as selected the same way every other control in the app
      does — filled with the accent — rather than with a colour of its own. */
   .code-btn.active {
-    background: var(--st-accent);
-    border-color: var(--st-accent);
+    background: var(--st-accent-fill);
+    border-color: var(--st-accent-fill);
     color: var(--st-text-on-accent);
   }
   .series-label {
@@ -956,7 +956,7 @@
     font-weight: 600;
     transition: all 0.15s;
   }
-  .confirm-btn:hover { background: var(--st-accent); color: white; }
+  .confirm-btn:hover { background: var(--st-accent-fill-hover); color: var(--st-text-on-accent); }
 
   .amorph-warning {
     margin-top: 0.5rem;

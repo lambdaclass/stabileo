@@ -208,6 +208,6 @@
 
   .add-btn:hover {
     background: var(--st-surface-3);
-    color: white;
+    color: var(--st-text);
   }
 </style>

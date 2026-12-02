@@ -374,8 +374,8 @@
   .ds-pw:hover { border-color: var(--st-hair-strong); color: var(--st-text); }
 
   .ds-pw.on {
-    background: var(--st-accent);
-    border-color: var(--st-accent);
+    background: var(--st-accent-fill);
+    border-color: var(--st-accent-fill);
     color: var(--st-text-on-accent);
   }
 

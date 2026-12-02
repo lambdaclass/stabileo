@@ -509,9 +509,9 @@
   .tour-prev:hover { background: var(--st-surface-3); color: var(--st-text); }
 
   .tour-next {
-    background: var(--st-accent);
+    background: var(--st-accent-fill);
     border: 1px solid transparent;
-    color: white;
+    color: var(--st-text-on-accent);
     padding: 0.4rem 1.1rem;
     border-radius: 6px;
     font-size: 0.8rem;
@@ -519,7 +519,7 @@
     cursor: pointer;
     transition: all 0.15s;
   }
-  .tour-next:hover:not(:disabled) { background: var(--st-danger); }
+  .tour-next:hover:not(:disabled) { background: var(--st-accent-fill-hover); }
   .tour-next:disabled { opacity: 0.45; cursor: not-allowed; }
 
   .tour-finish {

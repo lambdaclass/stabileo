@@ -18,10 +18,8 @@ let pref = $state<ThemePref>(stored());
 let systemLight = $state(query?.matches ?? false);
 query?.addEventListener?.('change', (e) => { systemLight = e.matches; });
 if (typeof window !== 'undefined') {
-  window.addEventListener('storage', (e) => { if (e.key === THEME_KEY) pref = parsePref(e.newValue); });
+  window.addEventListener('storage', (e) => { if (e.key === THEME_KEY || e.key === null) pref = stored(); });
 }
-
-const listeners = new Set<(t: Theme) => void>();
 
 export function resolveTheme(p: ThemePref, prefersLight: boolean): Theme {
   if (p === 'system') return prefersLight ? 'light' : 'dark';
@@ -37,14 +35,6 @@ export const theme = {
   get current(): Theme { return resolveTheme(pref, systemLight); },
   get light(): boolean { return this.current === 'light'; },
   toggle(): void { this.pref = this.light ? 'dark' : 'light'; },
-  /** Canvas and WebGL colours are read once; they redraw through this when the theme changes. */
-  onChange(fn: (t: Theme) => void): () => void {
-    listeners.add(fn);
-    return () => listeners.delete(fn);
-  },
-  notify(): void {
-    for (const fn of listeners) fn(this.current);
-  },
 };
 
 const THEME_COLOR: Record<ThemeSurface, Record<Theme, string>> = {

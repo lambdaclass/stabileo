@@ -11,7 +11,6 @@
   onclick={() => theme.toggle()}
   title={label}
   aria-label={label}
-  aria-pressed={theme.light}
   data-testid="theme-toggle"
 ><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true"><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.5" /><path class="half" d="M10 2.75a7.25 7.25 0 0 1 0 14.5z" fill="currentColor" /></svg></button>
 

@@ -20,6 +20,16 @@ test.describe('@smoke one theme for the site and the editor', () => {
       await expect(html(bare), 'the boot script picks the theme before any module runs').toHaveAttribute('data-theme', 'light');
       await bare.close();
 
+      const blocked = await page.context().newPage();
+      await blocked.addInitScript(() => {
+        Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('denied', 'SecurityError'); } });
+      });
+      await blocked.route(/\.js(\?|$)/, (route) => route.abort());
+      await blocked.goto('/en/blog/');
+      await expect(html(blocked), 'storage that cannot be read still leaves the system theme').toHaveAttribute('data-theme', 'light');
+      await expect(blocked.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#f4f7fa');
+      await blocked.close();
+
       await siteToggle(page).click();
       await expect(html(page)).not.toHaveAttribute('data-theme');
       expect(await stored(page)).toBe('dark');
@@ -35,10 +45,12 @@ test.describe('@smoke one theme for the site and the editor', () => {
       await page.goto('/en/');
       await expect(html(page)).not.toHaveAttribute('data-theme');
       const toggle = siteToggle(page);
-      await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+      await expect(toggle).toHaveAccessibleName('Switch to light mode');
+      await expect(toggle, 'an action label is not a toggle state').not.toHaveAttribute('aria-pressed');
       await toggle.click();
       await expect(html(page)).toHaveAttribute('data-theme', 'light');
-      await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+      await expect(toggle).toHaveAccessibleName('Switch to dark mode');
+      await expect(toggle).not.toHaveAttribute('aria-pressed');
       expect(await page.locator('.landing').evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(246, 248, 250)');
 
       await page.goto('/app/basic?e2e=1');
@@ -51,14 +63,26 @@ test.describe('@smoke one theme for the site and the editor', () => {
       const header = page.locator('#app .site-header');
       await expect(header).toBeVisible();
       await expect(html(page)).not.toHaveAttribute('data-theme');
-      await expect(header.getByTestId('theme-toggle')).toHaveAttribute('aria-pressed', 'false');
+      await expect(header.getByTestId('theme-toggle')).toHaveAccessibleName('Switch to light mode');
     });
 
     test('the prerendered pages carry the site dark default, so the boot script only has to switch to light', async ({ request }) => {
-      for (const path of ['/en/', '/es/blog/', '/en/research/']) {
-        const html = await (await request.get(path)).text();
-        expect(html, path).toMatch(/<html lang="\w+">/);
+      const pages: Array<[string, string, string]> = [
+        ['/en/', 'en', 'Structural analysis you can check.'],
+        ['/es/blog/', 'es', 'Notas sobre el solver, las verificaciones normativas'],
+        ['/en/research/', 'en', 'Research in structural engineering'],
+      ];
+      for (const [path, lang, text] of pages) {
+        const response = await request.get(path);
+        expect(response.status(), path).toBe(200);
+        const html = await response.text();
+        expect(html, path).toContain(`<html lang="${lang}">`);
         expect(html, path).toContain('name="theme-color" content="#0c1620"');
+        const start = html.indexOf('<div id="prerender">');
+        const end = html.indexOf('<div id="app">', start);
+        expect(start, `${path} is prerendered`).toBeGreaterThan(-1);
+        expect(end, path).toBeGreaterThan(start);
+        expect(html.slice(start, end), path).toContain(text);
       }
     });
 

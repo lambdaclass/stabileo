@@ -37,11 +37,19 @@ function sceneLiterals(path: string): number {
     .reduce((n, l) => n + (l.replace(/ink3\(0x[0-9a-fA-F]{6}\)/g, '').match(/0x[0-9a-fA-F]{6}\b/g)?.length ?? 0), 0);
 }
 
-/** 2D contexts taken without `themedContext` / `themeCanvas`, whose colours the light theme cannot reach. */
-function rawContexts(path: string): number {
-  return readFileSync(path, 'utf8').split('\n')
-    .filter((l) => /getContext\('2d'\)/.test(l) && !/themeCanvas\(|themedContext\(/.test(l)).length;
+/** 2D contexts not handed straight to `themeCanvas`, nor taken with `themedContext`, so the light theme cannot reach their colours. */
+function rawContextsIn(text: string): number {
+  let n = 0;
+  for (const m of text.matchAll(/\bgetContext\s*(?:\?\.\s*)?\(\s*(['"`])2d\1\s*[,)]/g)) {
+    const before = text.slice(0, m.index).replace(/\s*\??\.\s*$/, '');
+    const receiver = /([\w$.!?\])]+)$/.exec(before)?.[1] ?? '';
+    const wrapped = new RegExp(`themeCanvas\\(\\s*${receiver.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`).test(before);
+    if (!wrapped) n++;
+  }
+  return n;
 }
+
+const rawContexts = (path: string) => rawContextsIn(readFileSync(path, 'utf8'));
 
 function census() {
   const styles: Record<string, number> = {};
@@ -69,10 +77,47 @@ function census() {
 
 type Census = ReturnType<typeof census>;
 
+describe('the raw-context census', () => {
+  it('counts every way of asking for a 2D context, and none that goes through the theme', () => {
+    expect(rawContextsIn(`const a = c.getContext('2d');`)).toBe(1);
+    expect(rawContextsIn(`const a = c.getContext("2d");`)).toBe(1);
+    expect(rawContextsIn(`const a = c.getContext('2d', { willReadFrequently: true });`)).toBe(1);
+    expect(rawContextsIn(`const a = c.getContext( "2d" , opts);`)).toBe(1);
+    expect(rawContextsIn(`const a = themeCanvas(c.getContext("2d")!);`)).toBe(0);
+    expect(rawContextsIn(`const a = themeCanvas(\n  this.canvas.getContext('2d')!,\n);`)).toBe(0);
+  });
+
+  it('counts a call split across lines', () => {
+    expect(rawContextsIn(`const a = c.getContext(\n  '2d',\n  { alpha: false },\n);`)).toBe(1);
+    expect(rawContextsIn(`const a = c\n  .getContext('2d');`)).toBe(1);
+    expect(rawContextsIn(`const a = c?.getContext(\n'2d');`)).toBe(1);
+    expect(rawContextsIn(`const a = c.getContext ('2d');`)).toBe(1);
+    expect(rawContextsIn(`const a = c.getContext\n  ('2d');`)).toBe(1);
+    expect(rawContextsIn(`const a = c.getContext?.('2d');`)).toBe(1);
+    expect(rawContextsIn(`const a = themeCanvas(c.getContext ('2d')!);`)).toBe(0);
+    expect(rawContextsIn(`const a = themeCanvas(\n  c\n    .getContext(\n      '2d',\n    )!,\n);`)).toBe(0);
+  });
+
+  it('exempts only the call themeCanvas wraps, not a raw one beside it', () => {
+    expect(rawContextsIn(`const a = themeCanvas(c.getContext('2d')!), b = d.getContext('2d');`)).toBe(1);
+    expect(rawContextsIn(`const b = d.getContext('2d'); const a = themeCanvas(c.getContext('2d')!);`)).toBe(1);
+    expect(rawContextsIn(`themeCanvas(x); const b = d.getContext('2d');`)).toBe(1);
+    expect(rawContextsIn(`const n = themedContext(c); const b = d.getContext('2d');`)).toBe(1);
+    expect(rawContextsIn(`const a = c.getContext('webgl2');`)).toBe(0);
+    expect(rawContextsIn(`const a = c.getContext('2dx');`)).toBe(0);
+  });
+});
+
+const updating = process.env.UPDATE_THEME_BASELINE === '1';
+
 describe('new code follows the theme, in the editor and on the public pages', () => {
   const now = census();
-  if (process.env.UPDATE_THEME_BASELINE) writeFileSync(BASELINE, `${JSON.stringify(now, null, 1)}\n`);
+  if (updating) writeFileSync(BASELINE, `${JSON.stringify(now, null, 1)}\n`);
   const base = JSON.parse(readFileSync(BASELINE, 'utf8')) as Census;
+
+  it('the baseline is checked, not rewritten, in this run', () => {
+    expect(updating, 'the baseline was re-recorded; run again without UPDATE_THEME_BASELINE to check it').toBe(false);
+  });
 
   const grew = (kind: keyof Census) => Object.entries(now[kind])
     .filter(([f, n]) => n > (base[kind][f] ?? 0))
@@ -88,5 +133,23 @@ describe('new code follows the theme, in the editor and on the public pages', ()
 
   it('2D canvases are themed', () => {
     expect(grew('contexts'), 'take the context with themedContext(canvas) from lib/theme/ink').toEqual([]);
+  });
+});
+
+describe('a context kept across draws is taken again after a theme switch', () => {
+  const callers = [...files(join(SRC, 'components'), /\.svelte$/), ...files(join(SRC, 'lib'), /\.ts$/)]
+    .filter((p) => themed(p) && !p.endsWith('theme/ink.ts') && /\bthemeCanvas\(/.test(readFileSync(p, 'utf8')))
+    .map(rel);
+
+  it('only the 2D viewport keeps a themed context; every other caller takes it per draw with themedContext', () => {
+    expect(callers).toEqual(['components/Viewport.svelte']);
+    expect(readFileSync(join(SRC, 'components/Viewport.svelte'), 'utf8')).toMatch(/onMount\(\(\) => \{[^]*?ctx = themeCanvas\(canvas\.getContext\('2d'\)!\);/);
+  });
+
+  it('the 2D viewport remounts under the painted theme, after the ink theme is set', () => {
+    const app = readFileSync(join(SRC, 'App.svelte'), 'utf8');
+    expect(app).toMatch(/\{#key paintedTheme\}\s*\{#if !uiStore\.is3DWorkspace\}\s*<Viewport \/>/);
+    expect(app).toMatch(/function paintTheme\([^)]*\): void \{\s*setInkTheme\(/);
+    expect(app).toMatch(/paintTheme\(t\);\s*paintedTheme = t;/);
   });
 });
