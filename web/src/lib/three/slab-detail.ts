@@ -44,6 +44,9 @@ export interface StairDetailSpec {
   color?: number;
 }
 
+/** A wall carried as a load (an infill, a partition): its line, floor, top and thickness; drawn see-through. */
+export interface WallDetailSpec { a: P2; b: P2; z0: number; z1: number; thickness: number; color?: number }
+
 /** Whether a slab of this typology is drawn as built rather than as its plate. */
 export const DETAILED_SLABS: ReadonlySet<string> = new Set(['joist', 'waffle', 'hollowCore', 'composite']);
 
@@ -309,12 +312,18 @@ function stairDetail(st: StairDetailSpec, s: Soup) {
   for (const l of st.landings) for (const part of l.parts) slabOf(s, part, l.z - st.waist, l.z);
 }
 
-export function buildBuildingDetail(slabs: readonly SlabDetailSpec[], stairs: readonly StairDetailSpec[]): THREE.Group | null {
-  if (!slabs.length && !stairs.length) return null;
+export function buildBuildingDetail(slabs: readonly SlabDetailSpec[], stairs: readonly StairDetailSpec[], walls: readonly WallDetailSpec[] = []): THREE.Group | null {
+  if (!slabs.length && !stairs.length && !walls.length) return null;
   const solid = new Map<number, Soup>(), loadsOnly = new Map<number, Soup>(), lines: number[] = [];
   const soup = (m: Map<number, Soup>, c: number | undefined) => { const k = c ?? CONCRETE(); return m.get(k) ?? m.set(k, new Soup()).get(k)!; };
   for (const s of slabs) slabDetail(s, soup(solid, s.color), lines);
   for (const st of stairs) stairDetail(st, soup(st.asLoads ? loadsOnly : solid, st.color));
+  for (const w of walls) {
+    const L = Math.hypot(w.b.x - w.a.x, w.b.y - w.a.y);
+    if (L < 1e-6) continue;
+    const n = { x: -(w.b.y - w.a.y) / L * w.thickness / 2, y: (w.b.x - w.a.x) / L * w.thickness / 2 };
+    slabOf(soup(loadsOnly, w.color), [{ x: w.a.x - n.x, y: w.a.y - n.y }, { x: w.b.x - n.x, y: w.b.y - n.y }, { x: w.b.x + n.x, y: w.b.y + n.y }, { x: w.a.x + n.x, y: w.a.y + n.y }], w.z0, w.z1);
+  }
   const group = new THREE.Group();
   group.name = 'buildingDetail';
   group.userData.noPick = true;

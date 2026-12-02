@@ -9,7 +9,7 @@ import { slabOutlines } from '../model/building/slab-outlines';
 import { spanAngleOf } from '../model/building/slab-span';
 import { buildingView } from '../store/building-view.svelte';
 import { storedCirculations } from '../model/building/circulation-on-plan';
-import { DETAILED_SLABS, type SlabDetailSpec, type StairDetailSpec } from '../three/slab-detail';
+import { DETAILED_SLABS, type SlabDetailSpec, type StairDetailSpec, type WallDetailSpec } from '../three/slab-detail';
 import { byElement, modelColours, shellColourKey } from './model-colours.svelte';
 
 /** Whether the building is drawn as built: in PRO's solid and sections views, but not in the plan view, which draws the plan of formwork. */
@@ -22,7 +22,7 @@ export function detailedSlabIds(): Set<number> {
   return new Set(slabOutlines().filter((o) => DETAILED_SLABS.has(o.typology ?? '')).map((o) => o.id));
 }
 
-export function buildingDetailSpecs(): { slabs: SlabDetailSpec[]; stairs: StairDetailSpec[] } {
+export function buildingDetailSpecs(): { slabs: SlabDetailSpec[]; stairs: StairDetailSpec[]; walls: WallDetailSpec[] } {
   const slabs: SlabDetailSpec[] = [];
   for (const o of slabOutlines()) {
     const ty = o.typology ?? '';
@@ -47,7 +47,14 @@ export function buildingDetailSpecs(): { slabs: SlabDetailSpec[]; stairs: StairD
       ...(byElement() ? { color: modelColours.hex('stair') } : {}),
     });
   }
-  return { slabs, stairs };
+  const walls: WallDetailSpec[] = [];
+  for (const g of modelStore.model.groups.values()) {
+    const d = g.data as { kind?: string; typology?: string; carried?: { a: WallDetailSpec['a']; b: WallDetailSpec['b']; z0: number; z1: number; thickness: number } } | undefined;
+    if (d?.kind !== 'wall' || !d.carried) continue;
+    const c = d.carried;
+    walls.push({ a: c.a, b: c.b, z0: c.z0, z1: c.z1, thickness: c.thickness, ...(byElement() ? { color: modelColours.hex(shellColourKey('wall', d.typology, false)) } : {}) });
+  }
+  return { slabs, stairs, walls };
 }
 
 /** The shells drawn as built instead (`P`/`q`/`p` keys of the scene), to be shown only as ghosts. */

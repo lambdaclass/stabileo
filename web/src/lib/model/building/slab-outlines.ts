@@ -29,10 +29,11 @@ export function slabOutlines(): SlabOutline[] {
   for (const g of physicalGroups()) {
     if (g.physical.kind !== 'slab') continue;
     const surface = plateSurfaceOf(g);
-    const ids = surface ? (g.members.nodes ?? []).slice(0, surface.loops[0] ?? 0) : g.physical.meshAtSolve?.panel ?? [];
+    const loose = !surface && !g.physical.meshAtSolve ? shellLoops([...(g.members.quads ?? []), ...(g.members.plates ?? []).map((p) => -p - 1)]) : null;
+    const ids = surface ? (g.members.nodes ?? []).slice(0, surface.loops[0] ?? 0) : loose ? loose[0] ?? [] : g.physical.meshAtSolve?.panel ?? [];
     const ns = ids.map((n) => modelStore.nodes.get(n)).filter((n): n is NonNullable<typeof n> => !!n);
     if (ns.length < 3) continue;
-    const holes: P2[][] = [];
+    const holes: P2[][] = (loose ?? []).slice(1).map((l) => l.map((n) => modelStore.nodes.get(n)!).filter(Boolean).map((n) => ({ x: n.x, y: n.y })));
     if (surface) {
       let at = surface.loops[0] ?? 0;
       for (const k of surface.loops.slice(1)) {
@@ -51,4 +52,42 @@ export function slabOutlines(): SlabOutline[] {
     });
   }
   return out;
+}
+
+/**
+ * The loops of node ids that bound a set of shells (quad ids, and plate ids as `-id - 1`): the
+ * sides only one shell has, chained. The loop of largest area in plan first, then the holes.
+ */
+export function shellLoops(shells: readonly number[]): number[][] {
+  const count = new Map<string, [number, number]>();
+  for (const k of shells) {
+    const nodes = k >= 0 ? modelStore.quads.get(k)?.nodes : modelStore.plates.get(-k - 1)?.nodes;
+    if (!nodes) continue;
+    nodes.forEach((a, i) => {
+      const b = nodes[(i + 1) % nodes.length]!;
+      const key = a < b ? `${a},${b}` : `${b},${a}`;
+      if (count.has(key)) count.delete(key); else count.set(key, [a, b]);
+    });
+  }
+  const next = new Map<number, number[]>();
+  for (const [a, b] of count.values()) { next.set(a, [...(next.get(a) ?? []), b]); next.set(b, [...(next.get(b) ?? []), a]); }
+  const seen = new Set<string>();
+  const loops: number[][] = [];
+  for (const [a0, b0] of count.values()) {
+    const k0 = a0 < b0 ? `${a0},${b0}` : `${b0},${a0}`;
+    if (seen.has(k0)) continue;
+    const loop = [a0];
+    let prev = a0, cur = b0;
+    seen.add(k0);
+    while (cur !== a0 && loop.length <= count.size) {
+      loop.push(cur);
+      const nx = (next.get(cur) ?? []).find((n) => { const k = n < cur ? `${n},${cur}` : `${cur},${n}`; return n !== prev && !seen.has(k); });
+      if (nx === undefined) break;
+      seen.add(nx < cur ? `${nx},${cur}` : `${cur},${nx}`);
+      prev = cur; cur = nx;
+    }
+    if (loop.length >= 3) loops.push(loop);
+  }
+  const area = (l: number[]) => { const p = l.map((n) => modelStore.nodes.get(n)!).filter(Boolean); return Math.abs(p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]!; return s + a.x * b.y - b.x * a.y; }, 0)) / 2; };
+  return loops.sort((x, y) => area(y) - area(x));
 }

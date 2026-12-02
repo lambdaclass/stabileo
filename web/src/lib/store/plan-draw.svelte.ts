@@ -18,6 +18,7 @@ import { DEFAULT_RIBS, seatSlabSystem } from '../model/building/slab-systems';
 import { angleName, lineDegrees, spanDegrees } from '../model/building/slab-span';
 import { physicalPlates, setPlateHoles } from './physical-plates';
 import { placeWallOnPlan, setWallOpenings, wallStorey, type WallStorey } from '../model/building/wall-on-plan';
+import { DEFAULT_MASONRY, type WallMasonry } from '../model/building/masonry-units';
 import { beamEnds, clipToSupports, supportCorners, supportsAtLevel, type Support } from '../model/building/plan-supports';
 import { captureBand, captureRect } from '../model/building/template-capture';
 import { segmentsNear, underlayLevelFor } from '../model/osnap';
@@ -106,7 +107,7 @@ const column = $state({
   as: 'auto' as 'auto' | 'column' | 'wall',
   /** A steel column's profile, and a composite's kind and profile (`model/building/catalogue-section.ts`). */
   profile: 'HEB 200', composite: { kind: 'encasedRect' as CompositeKind, profile: 'HEB 160' },
-  wallTypology: 'concrete', wallThickness: 0.2, wallAlign: 0 as -1 | 0 | 1, wallMesh: 1,
+  wallTypology: 'concrete', wallMasonry: { ...DEFAULT_MASONRY } as WallMasonry, wallThickness: 0.2, wallAlign: 0 as -1 | 0 | 1, wallMesh: 1,
   /** The opening cut by the `opening` mode: a door from the floor, or a window over its sill, m. */
   opening: { sill: 0, height: 2.1 },
 });
@@ -339,14 +340,15 @@ function span(): { from: string; to: string } {
 
 function placeWalls(lines: Array<{ a: P2; b: P2 }>, thickness: number) {
   const { from, to } = span();
-  let made = 0, shells = 0, refused: string | undefined;
+  let made = 0, shells = 0, refused: string | undefined, system: string | undefined;
   modelStore.batch(() => {
     for (const l of lines) {
       const r = placeWallOnPlan({ a: l.a, b: l.b, thickness, levels: levels(), levelFrom: from, levelTo: to,
-        materialId: buildingUi.material('wall'), meshSize: column.wallMesh, typology: column.wallTypology, fixBase: column.fixBase });
-      made += r.created; shells += r.shells; refused ??= r.refused;
+        materialId: buildingUi.material('wall'), meshSize: column.wallMesh, typology: column.wallTypology, masonry: column.wallMasonry, fixBase: column.fixBase });
+      made += r.created; shells += r.shells; refused ??= r.refused; system ??= r.system;
     }
   });
+  if (system) uiStore.toast(t(`building.wall.refused.${system}`), 'info');
   if (made === 0) uiStore.toast(t(refused === 'size' || refused === 'levels' ? `planDraw.refused.${refused}` : `building.refused.${refused ?? 'cannotMesh'}`), 'error');
   else last = `✓ ${tp('planDraw.placed.walls', { n: lines.length, shells })}`;
 }

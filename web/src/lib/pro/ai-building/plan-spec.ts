@@ -7,7 +7,8 @@ import { LANDING_RESTS, type LandingRest } from '../../model/building/landing-re
 export type XY = [number, number];
 
 export interface PlanColumn { at: XY; b: number; h: number; angle: number; from: string; to: string }
-export interface PlanWall { from: XY; to: XY; thickness: number; bottom: string; top: string; masonry: boolean }
+/** `type`: concrete, load-bearing masonry, a masonry infill of a frame bay, or a partition that carries nothing (its weight a load). */
+export interface PlanWall { from: XY; to: XY; thickness: number; bottom: string; top: string; type: 'concrete' | 'masonry' | 'infill' | 'partition' }
 export interface PlanBeam { level: string; from: XY; to: XY; b: number; h: number; flat: boolean }
 export interface PlanSlab { level: string; at?: XY; outline?: XY[]; thickness: number; type: SlabType; direction?: number }
 export interface PlanStair { path: XY[]; width: number; bottom: string; top: string; plates: boolean; landing: LandingRest }
@@ -34,6 +35,7 @@ const RANGES = {
 
 const fail = (key: string, params: Record<string, string | number> = {}): never => { throw new AiActionError(tp(key, params)); };
 const bad = (detail: string): never => fail('ai.bld.bad', { detail });
+const oneOf = <T extends string>(v: unknown, of: readonly T[], at: string): T => (of.includes(v as T) ? (v as T) : bad(`${at} must be one of ${of.join(', ')}`));
 
 function num(v: unknown, name: string): number {
   if (typeof v !== 'number' || !Number.isFinite(v)) bad(`${name} must be a number`);
@@ -102,7 +104,7 @@ export function parsePlanBuildingSpec(input: unknown): PlanBuildingSpec {
     const [bottom, top] = span(o, n, 'bottom', 'top');
     const a = xy(o.from, `${n}.from`), b = xy(o.to, `${n}.to`);
     if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 0.3) bad(`${n} is shorter than 0.3 m`);
-    return { from: a, to: b, thickness: inRange('wall.thickness', num(o.thickness, `${n}.thickness`)), bottom, top, masonry: o.masonry === true };
+    return { from: a, to: b, thickness: inRange('wall.thickness', num(o.thickness, `${n}.thickness`)), bottom, top, type: o.type === undefined ? (o.masonry === true ? 'masonry' : 'concrete') : oneOf(o.type, ['concrete', 'masonry', 'infill', 'partition'] as const, `${n}.type`) };
   });
   const beams = list(p.beams, 'beams', (o, n): PlanBeam => {
     const a = xy(o.from, `${n}.from`), b = xy(o.to, `${n}.to`);

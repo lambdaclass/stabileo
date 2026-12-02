@@ -91,11 +91,12 @@ export function memberColourKey(kind: string | undefined, typology: string | und
 export function shellColourKey(kind: string | undefined, typology: string | undefined, horizontal: boolean): ColourKey {
   if (kind === 'stair') return 'stair';
   if (kind === 'ramp') return 'slab.ramp';
+  if (kind === 'slab' && typology === 'stair') return 'stair';
   if (kind === 'slab') {
     const k = `slab.${typology ?? 'solid'}`;
     return (COLOUR_KEYS as readonly string[]).includes(k) ? (k as ColourKey) : 'slab.solid';
   }
-  if (kind === 'wall') return typology === 'masonry' ? 'wall.masonry' : typology === 'basement' ? 'wall.basement' : 'wall.concrete';
+  if (kind === 'wall') return typology === 'masonry' || typology === 'infill' || typology === 'partition' ? 'wall.masonry' : typology === 'basement' ? 'wall.basement' : 'wall.concrete';
   return horizontal ? 'slab.solid' : 'wall.concrete';
 }
 

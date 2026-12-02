@@ -2075,7 +2075,7 @@
     const on = asBuiltShown();
     if (!scene) return;
     if (detailGroup) { scene.remove(detailGroup); disposeObject(detailGroup); detailGroup = null; }
-    if (on) { const d = buildingDetailSpecs(); detailGroup = buildBuildingDetail(d.slabs, d.stairs); if (detailGroup) scene.add(detailGroup); }
+    if (on) { const d = buildingDetailSpecs(); detailGroup = buildBuildingDetail(d.slabs, d.stairs, d.walls); if (detailGroup) scene.add(detailGroup); }
     if (sceneCtx) ghostDetailedSlabs(sceneCtx);
     invalidate();
   });
