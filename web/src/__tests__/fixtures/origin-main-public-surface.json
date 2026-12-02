@@ -367,6 +367,7 @@
       "de",
       "fr",
       "tr",
+      "it",
       "zh"
     ],
     "/research/benchmarks/der-kiureghian-neuenhofer-1992": [
@@ -376,6 +377,7 @@
       "de",
       "fr",
       "tr",
+      "it",
       "zh"
     ],
     "/research/benchmarks/menun-der-kiureghian-1998": [
@@ -385,6 +387,7 @@
       "de",
       "fr",
       "tr",
+      "it",
       "zh"
     ],
     "/research/benchmarks/menun-der-kiureghian-2000": [
@@ -394,6 +397,7 @@
       "de",
       "fr",
       "tr",
+      "it",
       "zh"
     ],
     "/research/benchmarks/pozzi-der-kiureghian-2015": [
@@ -403,6 +407,7 @@
       "de",
       "fr",
       "tr",
+      "it",
       "zh"
     ],
     "/research/benchmarks/igusa-der-kiureghian-1985": [
@@ -412,6 +417,7 @@
       "de",
       "fr",
       "tr",
+      "it",
       "zh"
     ],
     "/research/benchmarks/wang-der-kiureghian-2014": [
@@ -421,6 +427,7 @@
       "de",
       "fr",
       "tr",
+      "it",
       "zh"
     ],
     "/research/benchmarks/smeby-der-kiureghian-1985": [
@@ -430,6 +437,7 @@
       "de",
       "fr",
       "tr",
+      "it",
       "zh"
     ]
   }
