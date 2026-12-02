@@ -9,11 +9,11 @@
   import { errorText } from '../../lib/utils/error-text';
   import { centerlineInput } from '../../lib/store/dynamic-input';
   import { caseSolverLoads3D } from '../../lib/engine/solver-service';
-  import { stagedLoadsByCase, stagedStagesPayload, stagedRefusal, stagedDefaultCaseIds, stagedCasesRefusal, parseStageIds, stageIdsBad, stageFieldBad, stageDraftsWithout, type PanelStage, type StageIdField, type StageDrafts } from '../../lib/engine/advanced-analyses';
+  import { stagedLoadsByCase, stagedStagesPayload, stagedRefusal, stagedDefaultCaseIds, stagedCasesRefusal, stageIdsBad, stageFieldBad, stageDraftsWithout, type PanelStage, type StageIdField, type StageDrafts } from '../../lib/engine/advanced-analyses';
   import { variableExpansionFor } from '../../lib/engine/variable-members';
   import { solveStaged3D } from '../../lib/engine/wasm-solver';
   import { siteData, stagesForAnalysis } from '../../lib/store/site.svelte';
-  import { proAnalyses } from '../../lib/store/pro-analyses.svelte';
+  import { proAnalyses, stageKnownIds as knownFor } from '../../lib/store/pro-analyses.svelte';
 
   let { result = $bindable(null), solving = $bindable(false), disabled, onError, onRan }: {
     result: any | null;
@@ -31,10 +31,8 @@
 
   const peak = (ds: any[]) => formatAmplitudeMm(Math.max(...ds.map((d: any) => Math.hypot(d.ux ?? 0, d.uy ?? 0, d.uz ?? 0))));
 
-  const knownFor = (f: StageIdField) => new Set(f.startsWith('elements') ? elementIds : f.startsWith('plates') ? plateIds : quadIds);
-  let draftsAt = $state<{ epoch: number; drafts: StageDrafts }>({ epoch: -1, drafts: {} });
-  const drafts = $derived(draftsAt.epoch === modelStore.loadEpoch ? draftsAt.drafts : {});
-  const setDrafts = (next: StageDrafts) => { draftsAt = { epoch: modelStore.loadEpoch, drafts: next }; };
+  const drafts = $derived(proAnalyses.stageDrafts);
+  const setDrafts = (next: StageDrafts) => { proAnalyses.stageDrafts = next; };
   const badIds = $derived(stageIdsBad(stages, drafts, knownFor));
   const badOf = (i: number, f: StageIdField) => stageFieldBad(stages[i][f], drafts[`${i}:${f}`], knownFor(f)).length > 0;
   const idText = (i: number, f: StageIdField) => drafts[`${i}:${f}`] ?? stages[i][f].join(',');
@@ -46,13 +44,12 @@
 
   function editIds(i: number, f: StageIdField, text: string) {
     setDrafts({ ...drafts, [`${i}:${f}`]: text });
-    const { ids, bad } = parseStageIds(text, knownFor(f));
-    if (bad.length === 0) edit(i, { [f]: ids });
   }
 
   function removeStage(i: number) {
+    const kept = stages.filter((_, k) => k !== i);
     setDrafts(stageDraftsWithout(drafts, i));
-    proAnalyses.stages = stages.filter((_, k) => k !== i);
+    proAnalyses.stages = kept;
   }
 
   function fromPhases() {

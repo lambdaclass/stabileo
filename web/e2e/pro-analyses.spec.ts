@@ -157,6 +157,10 @@ test.describe('@smoke PRO analyses', () => {
     await page.getByTestId('adv-tab-staged').click();
     await expect(page.getByTestId('stage-0'), 'the stages stay while another analysis is shown').toBeVisible();
     await expect(page.getByTestId('staged-summary')).toBeVisible();
+    await page.getByTestId('stage-elements-0').fill('1,2,3');
+    await expect(page.getByTestId('stage-ids-invalid'), 'a valid edit').toHaveCount(0);
+    await expect(page.getByTestId('adv-run-staged')).toBeEnabled();
+    await expect(page.getByTestId('staged-summary'), 'the result goes with the stages it was computed for').toHaveCount(0);
 
     const ids = page.getByTestId('stage-elements-0');
     const run = page.getByTestId('adv-run-staged');
@@ -221,6 +225,52 @@ test.describe('@smoke PRO analyses', () => {
     const summary = page.getByTestId('staged-summary');
     await expect(summary).toContainText(`δmax=${tipMm} mm`, { timeout: 30_000 });
     await expect(summary).toContainText(`: ${tipMm} mm`);
+  });
+
+  test('a stage id that becomes valid when its member is added is the id that runs', async ({ pro: page }) => {
+    const P = 10, L = 4, E = 200_000, I = 1e-4;
+    const mm = (d: number) => String(Number((d * 1000).toPrecision(3)));
+    const tip = (P * L ** 3) / (3 * E * 1000 * I), slope = (P * L ** 2) / (2 * E * 1000 * I);
+    const oneMember = mm(tip), twoMembers = mm(tip + slope * L);
+    expect([oneMember, twoMembers]).toEqual(['10.7', '26.7']);
+    expect(await page.evaluate((f) => window.__stabileoActions.loadProject(f), {
+      version: '2.0', name: 'Cantilever and an unbuilt tip', analysisMode: 'pro',
+      snapshot: {
+        solvedWith: CURRENT_STAMP,
+        nodes: [[1, { id: 1, x: 0, y: 0, z: 0 }], [2, { id: 2, x: L, y: 0, z: 0 }], [3, { id: 3, x: 2 * L, y: 0, z: 0 }]],
+        elements: [[1, { id: 1, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1 }]],
+        materials: [[1, { id: 1, name: 'Steel', e: E, nu: 0.3, rho: 0, fy: 355 }]],
+        sections: [[1, { id: 1, name: 'Beam', a: 0.01, iy: I, iz: I, j: 2e-4 }]],
+        supports: [[1, { id: 1, nodeId: 1, type: 'fixed3d' }]],
+        loads: [{ type: 'nodal3d', data: { id: 1, nodeId: 2, caseId: 1, fx: 0, fy: 0, fz: -P, mx: 0, my: 0, mz: 0 } }],
+        loadCases: [{ id: 1, name: 'Dead', type: 'D' }],
+        combinations: [],
+        nextId: { node: 4, element: 2, material: 2, section: 2, support: 2, load: 2, loadCase: 2, combination: 1 },
+      },
+    })).toBe(true);
+    await openProAnalysis(page, 'staged');
+    await page.getByTestId('stage-add').click();
+    const ids = page.getByTestId('stage-elements-0');
+    await expect(ids).toHaveValue('1');
+    await ids.fill('1,2');
+    await expect(ids).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.getByTestId('adv-run-staged')).toBeDisabled();
+
+    await page.getByTestId('pr-stage-model').click();
+    await page.getByTestId('pr-cmd-elements').click();
+    await page.getByTestId('write-element').click();
+    await page.getByTestId('write-element-i').fill('2');
+    await page.getByTestId('write-element-j').fill('3');
+    await page.keyboard.press('Enter');
+    await expect.poll(() => page.evaluate(() => window.__stabileo.elementIds())).toEqual([1, 2]);
+
+    await openProAnalysis(page, 'staged');
+    await expect(ids, 'the draft outlives leaving the panel').toHaveValue('1,2');
+    await expect(ids).toHaveAttribute('aria-invalid', 'false');
+    await page.getByTestId('adv-run-staged').click();
+    const summary = page.getByTestId('staged-summary');
+    await expect(summary, 'the run builds the members the field shows').toContainText(`δmax=${twoMembers} mm`, { timeout: 30_000 });
+    await expect(summary).not.toContainText(`δmax=${oneMember} mm`);
   });
 
   test('another project starts the pickers afresh', async ({ pro: page }) => {

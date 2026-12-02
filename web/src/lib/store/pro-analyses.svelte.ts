@@ -2,7 +2,7 @@ import { uiStore } from './ui.svelte';
 import { proNav } from './pro-nav.svelte';
 import { modelStore } from './model.svelte';
 import type { MassSourceReport } from '../engine/dynamics/mass-source';
-import type { PanelStage } from '../engine/advanced-analyses';
+import { stagesWithDrafts, type PanelStage, type StageDrafts, type StageIdField } from '../engine/advanced-analyses';
 
 export const PRO_ANALYSIS_GROUPS = [
   { id: 'dynamics', labelKey: 'proAnalysis.groupDynamics', analyses: ['modal', 'timeHistory', 'harmonic'] },
@@ -27,7 +27,12 @@ const modelAt = () => `${modelStore.loadEpoch}:${modelStore.modelVersion}`;
 
 let view = $state<ProAnalysis>('modal');
 let mass = $state<{ at: string; report: MassSourceReport } | null>(null);
-let staged = $state<{ epoch: number; stages: PanelStage[] }>({ epoch: -1, stages: [] });
+let staged = $state<{ epoch: number; stages: PanelStage[]; drafts: StageDrafts }>({ epoch: -1, stages: [], drafts: {} });
+const stagedNow = () => (staged.epoch === modelStore.loadEpoch ? staged : { stages: [], drafts: {} });
+
+export function stageKnownIds(f: StageIdField): Set<number> {
+  return new Set(f.startsWith('elements') ? modelStore.elements.keys() : f.startsWith('plates') ? modelStore.plates.keys() : modelStore.quads.keys());
+}
 let loadsSection = $state<string | null>(null);
 
 export const proAnalyses = {
@@ -47,6 +52,8 @@ export const proAnalyses = {
   takeLoadsSection(): string | null { const s = loadsSection; loadsSection = null; return s; },
   get massReport(): MassSourceReport | null { return mass && mass.at === modelAt() ? mass.report : null; },
   set massReport(r: MassSourceReport | null) { mass = r ? { at: modelAt(), report: r } : null; },
-  get stages(): PanelStage[] { return staged.epoch === modelStore.loadEpoch ? staged.stages : []; },
-  set stages(s: PanelStage[]) { staged = { epoch: modelStore.loadEpoch, stages: s }; },
+  get stages(): PanelStage[] { const now = stagedNow(); return stagesWithDrafts(now.stages, now.drafts, stageKnownIds); },
+  set stages(s: PanelStage[]) { staged = { epoch: modelStore.loadEpoch, stages: s, drafts: stagedNow().drafts }; },
+  get stageDrafts(): StageDrafts { return stagedNow().drafts; },
+  set stageDrafts(d: StageDrafts) { staged = { epoch: modelStore.loadEpoch, stages: stagedNow().stages, drafts: d }; },
 };

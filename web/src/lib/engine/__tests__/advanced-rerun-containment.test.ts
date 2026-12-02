@@ -336,19 +336,21 @@ function movingScope(extra: Record<string, any>) {
   } as Record<string, any>;
 }
 
-it('a load-train envelope is discarded when the train changes during the sweep, and kept when only the selection does', async () => {
+it('a load-train envelope is discarded when the train or the second path changes during the sweep, and kept when only the selection does', async () => {
   const moving = readFileSync(new URL('../../../components/pro/ProMovingLoadsPanel.svelte', import.meta.url), 'utf8');
   const asked = moving.match(/  const sweepAsked = [^\n]+/)![0];
-  for (const change of ['train', 'selection'] as const) {
+  for (const change of ['train', 'path2', 'selection'] as const) {
     const scope = movingScope({ train: 'HS20', spacingStep: 1, pathIds: [1, 2], path2Ids: [], step: 0.5, gauge: 1.8 });
     scope.vehicle = () => scope.train;
     scope.sweepAsked = new Function('scope', `with (scope) { ${ts.transpile(asked, { target: ts.ScriptTarget.ES2022 })}; return sweepAsked; }`)(scope);
     scope.sweepTrains3D = async () => {
-      if (change === 'train') scope.train = 'HL93'; else scope.pathIds = [7];
+      if (change === 'train') scope.train = 'HL93';
+      else if (change === 'path2') scope.path2Ids = [9];
+      else scope.pathIds = [7];
       return { positions: 4, path: [], elements: new Map() };
     };
     await movingSweep(scope)();
-    if (change === 'train') {
+    if (change !== 'selection') {
       expect(scope.result, change).toBeNull();
       expect(scope.error, change).toBe('proAnalysis.discardedStale');
     } else {

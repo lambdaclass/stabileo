@@ -269,11 +269,12 @@ export function stagedCaseChoices<C extends StagedCase>(cases: readonly C[]): C[
   return cases.filter((c) => !c.spectral);
 }
 
-const imposedCaseIds = (model: StagedModel) => new Set(model.loads.filter((l) => l.type === 'displacement3d').map((l) => (l.data as { caseId?: number }).caseId ?? 1));
+const loadCaseId = (l: { data: unknown }) => (l.data as { caseId?: number }).caseId ?? 1;
+const imposedCaseIds = (model: StagedModel) => new Set(model.loads.filter((l) => l.type === 'displacement3d').map(loadCaseId));
 
 export function stagedDefaultCaseIds(model: StagedModel): number[] {
-  const imposed = imposedCaseIds(model);
-  return stagedCaseChoices(model.loadCases).filter((c) => !imposed.has(c.id)).map((c) => c.id);
+  const loaded = new Set(model.loads.map(loadCaseId));
+  return model.loadCases.filter((c) => !c.spectral || loaded.has(c.id)).map((c) => c.id);
 }
 
 export function stagedCasesRefusal(model: StagedModel, stages: readonly Pick<PanelStage, 'caseIds'>[]): string | null {
@@ -307,6 +308,19 @@ export function stageFieldBad(stored: readonly number[], draft: string | undefin
 
 export function stageIdsBad(stages: readonly PanelStage[], drafts: StageDrafts, known: (f: StageIdField) => ReadonlySet<number>): string[] {
   return stages.flatMap((stage, i) => STAGE_ID_FIELDS.flatMap((f) => stageFieldBad(stage[f], drafts[`${i}:${f}`], known(f))));
+}
+
+export function stagesWithDrafts(stages: readonly PanelStage[], drafts: StageDrafts, known: (f: StageIdField) => ReadonlySet<number>): PanelStage[] {
+  return stages.map((stage, i) => {
+    let resolved = stage;
+    for (const f of STAGE_ID_FIELDS) {
+      const draft = drafts[`${i}:${f}`];
+      if (draft === undefined) continue;
+      const { ids, bad } = parseStageIds(draft, known(f));
+      if (bad.length === 0) resolved = { ...resolved, [f]: ids };
+    }
+    return resolved;
+  });
 }
 
 export function stageDraftsWithout(drafts: StageDrafts, removed: number): StageDrafts {
