@@ -168,6 +168,7 @@
     else if (a === 'pushover') nlResult = null;
     else if (a === 'harmonic') harmResult = null;
     else if (a === 'influenceLines') ilResult = null;
+    if (analysisGroup(a) === 'dynamics') proAnalyses.massReport = null;
     const key = REPORT_KEY[a];
     if (key && key in advancedResults) { const { [key]: _report, ...kept } = advancedResults; advancedResults = kept; }
   }
