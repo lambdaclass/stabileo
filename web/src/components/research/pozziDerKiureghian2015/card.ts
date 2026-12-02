@@ -6,5 +6,6 @@ export const card = {
   fr: { title: 'L’accélération de plancher et les modes laissés de côté', lead: 'La CQC de l’accélération maximale de plancher avec la contribution rigide des modes tronqués, sur la console de T₁ = 1 s de l’article : avec elle trois modes suffisent ; sans elle cinquante ne suffisent pas.' },
   tr: { title: 'Kat ivmesi ve dışarıda bırakılan modlar', lead: 'Makalenin T₁ = 1 s konsolunda, kesilen modların rijit katkısıyla en büyük kat ivmesi için CQC: bu katkıyla üç mod yeterlidir, onsuz elli mod bile yetmez.' },
   hu: { title: 'Szintgyorsulás és a kihagyott rezgésalakok', lead: 'CQC a legnagyobb szintgyorsulásra a levágott rezgésalakok merev hozzájárulásával, a cikk T₁ = 1 s-os konzolján: vele három rezgésalak elég, nélküle ötven sem.' },
+  it: { title: 'L’accelerazione di piano e i modi che hai lasciato fuori', lead: 'CQC per l’accelerazione di picco di piano con il contributo rigido dei modi troncati, sulla mensola con T₁ = 1 s dell’articolo: con esso bastano tre modi, senza non ne bastano cinquanta.' },
   zh: { title: '楼面加速度与被截断的模态', lead: '在论文中 T₁ = 1 s 的悬臂梁上，用 CQC 计算楼面峰值加速度并计入截断模态的刚性贡献：计入后三阶模态即足够，不计入则五十阶也不够。' },
 };

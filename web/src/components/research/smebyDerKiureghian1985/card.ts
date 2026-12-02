@@ -6,5 +6,6 @@ export const card = {
   fr: { title: 'De quel côté vient le séisme', lead: 'Combinaison modale pour deux composantes horizontales selon des axes principaux inconnus sur le pont courbe : l’angle critique, une direction aléatoire et un épicentre aléatoire le long d’une faille.' },
   tr: { title: 'Deprem hangi yönden geliyor', lead: 'Eğri köprüde, bilinmeyen asal eksenler boyunca iki yatay bileşen için modal birleştirme: kritik açı, rastgele bir yön ve bir fay boyunca rastgele bir dış merkez.' },
   hu: { title: 'Melyik irányból jön a földrengés', lead: 'Modális kombináció két vízszintes komponensre ismeretlen főtengelyek mentén az ívelt hídon: a kritikus szög, véletlen irány és egy törésvonal mentén véletlen epicentrum.' },
+  it: { title: 'Da dove arriva il terremoto', lead: 'Combinazione modale per due componenti orizzontali lungo assi principali sconosciuti sul ponte curvo: l’angolo critico, una direzione aleatoria e un epicentro aleatorio lungo una faglia.' },
   zh: { title: '地震从哪个方向来', lead: '在曲线桥上，针对沿未知主轴的两个水平分量进行模态组合：临界角、随机方向，以及沿断层随机分布的震中。' },
 };

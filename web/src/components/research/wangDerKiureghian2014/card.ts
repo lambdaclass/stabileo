@@ -6,5 +6,6 @@ export const card = {
   fr: { title: 'Des vecteurs de Ritz qui savent où est la charge', lead: 'Analyse par spectre de réponse à excitation multi-appuis avec des vecteurs de Ritz dépendant de la charge sur la poutre à deux travées : combien de vecteurs valent combien de modes.' },
   tr: { title: 'Yükün nerede olduğunu bilen Ritz vektörleri', lead: 'İki açıklıklı kirişte yüke bağlı Ritz vektörleriyle çok mesnetli tepki spektrumu analizi: kaç vektör kaç moda denk gelir.' },
   hu: { title: 'Ritz-vektorok, amelyek tudják, hol a teher', lead: 'Többtámaszú válaszspektrum-analízis teherfüggő Ritz-vektorokkal a kéttámaszközű gerendán: hány vektor ér annyit, mint hány rezgésalak.' },
+  it: { title: 'Vettori di Ritz che sanno dov’è il carico', lead: 'Analisi con spettro di risposta multi-appoggio e vettori di Ritz dipendenti dal carico sulla trave a due campate: quanti vettori valgono quanti modi.' },
   zh: { title: '知道荷载位置的 Ritz 向量', lead: '在两跨连续梁上用荷载相关 Ritz 向量进行多点激励反应谱分析：多少个向量相当于多少阶模态。' },
 };

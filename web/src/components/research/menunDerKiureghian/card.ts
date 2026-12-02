@@ -6,6 +6,7 @@ export const cqc3Card = {
   fr: { title: 'De quel côté vient le séisme ?', lead: 'La règle CQC3 sur un pont courbe : la réponse pour chaque orientation du mouvement du sol, l’angle critique et les règles des 30 % et 40 % qu’elle remplace.' },
   tr: { title: 'Deprem hangi yönden geliyor?', lead: 'Eğri bir köprüde CQC3 kuralı: yer hareketinin her doğrultusu için tepki, kritik açı ve yerini aldığı %30 ve %40 kuralları.' },
   hu: { title: 'Melyik irányból jön a rengés?', lead: 'A CQC3-szabály egy íves hídon: a válasz a talajmozgás minden irányára, a kritikus szög, valamint a 30%-os és 40%-os szabály, amelyet felvált.' },
+  it: { title: 'Da quale lato arriva il terremoto?', lead: 'La regola CQC3 su un ponte curvo: la risposta per ogni orientamento del moto del suolo, l’angolo critico e le regole del 30% e del 40% che sostituisce.' },
   zh: { title: '地震从哪个方向来？', lead: '在一座曲线桥上应用 CQC3 规则：地面运动各个方向下的反应、临界角，以及它所取代的 30% 和 40% 规则。' },
 };
 
@@ -17,5 +18,6 @@ export const envelopeCard = {
   fr: { title: 'Une ellipse plutôt qu’un rectangle', lead: 'Enveloppes elliptiques de vecteurs de réponse sismique : le couple de moments en pied d’une pile de pont, borné par une ellipse que le rectangle des pointes séparées surestime.' },
   tr: { title: 'Kutu yerine bir elips', lead: 'Deprem tepki vektörlerinin eliptik zarfları: bir köprü ayağının tabanındaki moment çifti, ayrı tepelerden oluşan kutunun fazla tahmin ettiği bir elipsle sınırlanır.' },
   hu: { title: 'Ellipszis téglalap helyett', lead: 'Szeizmikus válaszvektorok elliptikus burkolói: egy hídpillér talpán ébredő nyomatékpár, amelyet egy ellipszis határol, és amelyet a külön csúcsokból álló téglalap túlbecsül.' },
+  it: { title: 'Un’ellisse invece di un rettangolo', lead: 'Inviluppi ellittici di vettori di risposta sismica: la coppia di momenti alla base di una pila da ponte, delimitata da un’ellisse che il rettangolo dei picchi separati sovrastima.' },
   zh: { title: '用椭圆代替矩形', lead: '地震反应向量的椭圆包络：桥墩底部的一对弯矩，由一个椭圆界定，而各自峰值构成的矩形会高估它。' },
 };

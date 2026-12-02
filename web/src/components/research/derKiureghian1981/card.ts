@@ -27,6 +27,10 @@ export const card = {
     title: 'Közeli rezgésalakok véletlen rezgéssel mérve',
     lead: 'Egy ötszintes épület, amelynek eltolódási és csavarodási rezgésalakja 2,00 és 2,11 Hz-nél van. A cikk a véletlen rezgések elméletéből építi fel válaszspektrum-módszerét, és megmutatja, mennyire tér el az SRSS az átlagos csúcsválasztól; az épületet a termelési modális megoldóval újraépítjük, és újraszámoljuk az I. táblázatát.',
   },
+  it: {
+    title: 'Modi ravvicinati, misurati con le vibrazioni aleatorie',
+    lead: 'Un edificio di cinque piani i cui modi di traslazione e di torsione si trovano a 2,00 e 2,11 Hz. L’articolo costruisce il suo metodo dello spettro di risposta a partire dalle vibrazioni aleatorie e mostra quanto SRSS si discosti dalla risposta di picco media; ricostruiamo l’edificio con il solutore modale di produzione e ricalcoliamo la sua Tabella I.',
+  },
   zh: {
     title: '用随机振动衡量的密集模态',
     lead: '一栋五层建筑，其平动与扭转模态分别位于 2.00 Hz 和 2.11 Hz。论文从随机振动理论出发建立反应谱方法，并说明 SRSS 与平均峰值反应相差多远；我们在生产模态求解器上重建这栋建筑，并重新计算其表 I。',
