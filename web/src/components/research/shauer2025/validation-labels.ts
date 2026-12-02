@@ -341,6 +341,22 @@ const labels: Record<string, Record<string, string>> = {
     "force": "파단을 포함한 힘",
     "mirror": "절점 손상, 참조 또는 대칭 반사"
   },
+  'pl': {
+    "mesh": "Odciski siatek",
+    "steps": "Liczba kroków obciążenia",
+    "iterations": "Iteracje w każdym kroku",
+    "damage": "Maksymalne uszkodzenie w każdym kroku",
+    "stress": "Naprężenie w środku w każdym kroku",
+    "damageField": "Uszkodzenie w węzłach",
+    "displacementField": "Przemieszczenie węzła",
+    "analytic": "Naprężenie w środku / rozwiązanie 1D AT2, max d < 0.25",
+    "peakStep": "Krok siły szczytowej",
+    "peak": "Siła szczytowa",
+    "preForce": "Siła do szczytu włącznie",
+    "preDamage": "Maksymalne uszkodzenie do szczytu włącznie",
+    "force": "Siła łącznie z pęknięciem",
+    "mirror": "Uszkodzenie w węzłach, odniesienie lub odbicie lustrzane"
+  },
   "zh": {
     "mesh": "网格指纹",
     "steps": "荷载步数",
@@ -474,6 +490,14 @@ const metrics: Record<string, Record<string, string>> = {
   'ko': {
     "exact": "정확",
     "relative difference": "상대 차이",
+    "absolute difference / AT2 peak stress": "|Δσ| / σc",
+    "max absolute difference": "max |Δd|",
+    "max absolute difference / max |u|": "max |Δu| / max |u|",
+    "absolute difference, kN": "|ΔF| (kN)"
+  },
+  'pl': {
+    "exact": "Dokładnie",
+    "relative difference": "Różnica względna",
     "absolute difference / AT2 peak stress": "|Δσ| / σc",
     "max absolute difference": "max |Δd|",
     "max absolute difference / max |u|": "max |Δu| / max |u|",

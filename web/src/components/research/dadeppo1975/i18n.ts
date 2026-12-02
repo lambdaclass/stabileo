@@ -506,6 +506,52 @@ const ko: Strings = {
   chartLabel: '단계 번호에 따른 PR²/EI', chartData: '곡선 데이터(20단계마다)', slider: '단계 {step}: PR²/EI = {load}',
 };
 
+const pl: Strings = {
+  validationLabel: "Sprawdzone w CI",
+  rowLoad: "Obciążenie graniczne PR²/EI, 40 elementów",
+  rowU: "u/R w kluczu w punkcie granicznym, 40 elementów",
+  rowV: "v/R w kluczu w punkcie granicznym, 40 elementów",
+  rowRot: "Obrót w kluczu w punkcie granicznym, 40 elementów",
+  elements: "Elementy",
+  elementsOption: "Elementów: {n}",
+  meshLive: "Rozwiąż łuk na żywo z inną siatką:",
+  meshRun: "Elementów: {n}",
+  verdictStudy: "Zgodne z natywnym badaniem siatki z {n} elementami; osiągnięto gałąź opadającą",
+  verdictStudyFail: "Różni się od natywnego badania siatki z {n} elementami",
+  matchesStudy: "Zgodne z natywnym badaniem",
+  differsStudy: "Różni się od natywnego badania",
+  meshNote: "Tolerancje wyprowadzono dla 40 elementów. Przy 20 lub 80 elementach ostatnia kolumna porównuje to obliczenie z natywnym badaniem siatki.",
+  title: 'DaDeppo–Schmidt: głęboki łuk w punkcie granicznym',
+  hook: 'Łuk 215°, obciążenie w kluczu i produkcyjny solwer metody długości łuku, sprawdzone względem opublikowanego obciążenia granicznego i stanu klucza.',
+  model: 'Jeden łuk utwierdzono-przegubowy',
+  description: 'Łuk kołowy z utwierdzonym lewym końcem i przegubowym prawym przenosi w kluczu skierowaną w dół siłę skupioną o stałym kierunku. Czterdzieści prostych korotacyjnych elementów prętowych przybliża rozwarcie 215°. Niesymetryczne podpory pozwalają kluczowi przesunąć się w stronę końca przegubowego przed pierwszym punktem granicznym.',
+  units: 'Przyjmujemy R = 1 m, EI = 1 kN·m² i EA = 10⁶ kN. Obciążenie odniesienia wynosi 1 kN, więc mnożnik obciążenia solwera równa się PR²/EI. Często cytowane P = 897 odpowiada R = 100 i EI = 10⁶: jego wartość znormalizowana to 8.97, a nie 897.',
+  comparison: 'Porównanie z artykułem',
+  referenceText: 'Porównujemy z tabelą 1 artykułu z 1975 roku w postaci zacytowanej przez jego współautora R. Schmidta w dyskusji z 2000 roku (J. Eng. Mech. 126(12), s. 1308): obciążenie graniczne PR²/EI oraz przemieszczenia w kluczu u/R, v/R i obrót w punkcie granicznym, zaokrąglone do pokazanych cyfr. Tabela powyżej podaje każdą wartość obok naszej.',
+  signs: 'u jest dodatnie w stronę końca przegubowego, a v w dół; obrót porównuje się z obrotem klucza ry w Stabileo, który w punkcie granicznym jest dodatni.',
+  sourceLink: 'Zobacz wartości zacytowane przez Schmidta',
+  method: 'Produkcyjny solwer metody długości łuku Crisfielda śledzi równowagę za szczytem z użyciem istniejących korotacyjnych elementów prętowych. Punkt graniczny wyznacza parabola przez trzy kroki wokół największego obciążenia; stan klucza w tym punkcie jest interpolowany z obliczeń zatrzymanych na tych trzech krokach. Przeglądarka modelu pokazuje przemieszczenia w rzeczywistej skali.',
+  studyHeading: 'Badanie siatki i tolerancje',
+  studyText: 'Ten sam łuk rozwiązano przy 20, 40 i 80 elementach. Każda tolerancja to 1.25 raza oszacowany błąd dyskretyzacji dla 40 elementów (ekstrapolacja Richardsona z obserwowanym rzędem) plus pół jednostki ostatniej opublikowanej cyfry. Po ekstrapolacji do zerowej długości elementu każda wielkość zgadza się z wartością opublikowaną w granicach jej zaokrąglenia i oszacowania błędu dla 80 elementów, więc +0.46% w obciążeniu granicznym przy 40 elementach to błąd dyskretyzacji. Zmniejszenie o połowę kroku metody długości łuku zmienia obciążenie graniczne o mniej niż 10⁻⁶ (względnie); dziesięciokrotnie większa sztywność osiowa zmienia je o mniej niż 10⁻⁴.',
+  studyCaption: 'Wartości w punkcie granicznym przy 20, 40 i 80 elementach',
+  extrapolated: 'Ekstrapolowane',
+  inspect: 'Obejrzyj łuk w pobliżu szczytu (krok {step})',
+  replayNote: 'Klatki odtworzenia to wyniki końcowe powtarzanych obliczeń tym samym solwerem, zatrzymywanych co dwadzieścia kroków. Proces roboczy na żywo powtarza te obliczenia, ponieważ produkcyjne API zwraca pełne przemieszczenia węzłów tylko na końcu. Krzywa pokazuje każdy zbieżny krok; jej oś pozioma to numer kroku, a nie przemieszczenie klucza.',
+  notYet: 'Poza tą stroną',
+  limitations: ['Pełna opublikowana krzywa równowagi i drugi punkt graniczny.', 'Inne kąty rozwarcia, wyboczenie z płaszczyzny, kontakt lub nieliniowość materiałowa.'],
+  noAuthorCode: 'Bez porównania: nie użyto kodu autorów.',
+  livePath: 'Ścieżka na żywo', shortPath: 'Krótka ścieżka · 20 kroków (przed szczytem)', fullPath: 'Pełny przykład porównawczy · kroków: {n}',
+  replay: 'Wcześniej obliczony przebieg (ten sam solwer)', live: 'Obliczenia na żywo', cached: 'Wynik zapisany w przeglądarce', running: 'Obliczanie…',
+  run: 'Przelicz na żywo', stop: 'Zatrzymaj', restart: 'Uruchom ponownie', step: 'Krok', displacement: 'Wartość przemieszczenia',
+  limit: 'W punkcie granicznym', quantity: 'Wielkość', reference: 'Opublikowane', stabileo: 'Stabileo, elementów: {n}', difference: 'Różnica', tolerance: 'Tolerancja',
+  pass: 'Spełnione', fail: 'Niespełnione',
+  verdictPass: 'Wszystkie cztery w granicach tolerancji; osiągnięto gałąź opadającą', verdictFail: 'Poza tolerancją', incomplete: 'Niepełna ścieżka: {n} z {total} kroków',
+  errorSolve: 'Solwer nie ukończył tej ścieżki.', errorInvalid: 'Solwer zwrócił niepełny wynik.',
+  qLoad: 'Obciążenie graniczne PR²/EI', qU: 'Klucz u/R', qV: 'Klucz v/R', qRot: 'Obrót klucza (rad)',
+  largest: 'Największe PR²/EI na ścieżce',
+  chartLabel: 'PR²/EI w funkcji numeru kroku', chartData: 'Dane krzywej (co 20 kroków)', slider: 'Krok {step}: PR²/EI = {load}',
+};
+
 const zh: Strings = {
   title: 'DaDeppo–Schmidt：处于极限状态的深拱',
   hook: '一个 215° 的拱，拱顶受荷载，用生产环境的弧长求解器计算，并与已发表的极限荷载和拱顶状态核对。',
@@ -585,5 +631,5 @@ const nl: Strings = {
   chartLabel: 'PR²/EI tegen stapnummer', chartData: 'Curvegegevens (elke 20 stappen)', slider: 'Stap {step}: PR²/EI = {load}',
 };
 
-export const strings: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 'tr' | 'hu' | 'it' | 'zh' | 'nl' | 'ru' | 'id' | 'ja' | 'vi' | 'ko', Strings> = { en, es, pt, de, fr, tr, hu, it, ru, id, ja, vi, ko, zh, nl };
+export const strings: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 'tr' | 'hu' | 'it' | 'zh' | 'nl' | 'ru' | 'id' | 'ja' | 'vi' | 'ko' | 'pl', Strings> = { en, es, pt, de, fr, tr, hu, it, ru, id, ja, vi, ko, pl, zh, nl };
 export const archStrings = (locale: string): Strings => strings[locale as keyof typeof strings] ?? en;

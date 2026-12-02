@@ -108,6 +108,14 @@ const S: Record<'es' | 'en', PaperStrings> & Partial<Record<PublicLocale, PaperS
     metaTitle: '검증된 해석기 위에 구조 계산 에이전트 개발하기(논문) — Stabileo',
     metaDescription: '논문 전문: 구조 계산용 AI 에이전트는 검증된 해석기를 조율하기만 하고 스스로 수치를 만들어 내지 않을 때에만 신뢰할 수 있습니다.',
   },
+  pl: {
+    venue: 'Zaprezentowano na 29. Argentyńskich Dniach Inżynierii Konstrukcyjnej (JAIE 2026).',
+    download: 'Pobierz PDF',
+    original: 'Oryginał w języku hiszpańskim (PDF)',
+    language: '',
+    metaTitle: 'Tworzenie agenta do obliczeń konstrukcyjnych na bazie zweryfikowanego solwera (artykuł) — Stabileo',
+    metaDescription: 'Pełny artykuł: agent AI do obliczeń konstrukcyjnych jest niezawodny tylko wtedy, gdy steruje zweryfikowanym solwerem i nigdy sam nie podaje liczb.',
+  },
   zh: {
     venue: '发表于第 29 届阿根廷结构工程会议（JAIE 2026）。',
     download: '下载 PDF',

@@ -61,6 +61,10 @@ export const ferrariCard = {
     title: "Roorda 골조: 임계하중과 좌굴 후 기울기",
     lead: "Roorda 골조는 비대칭으로 좌굴합니다. 임계하중과 λ/λ₁의 선형 계수 α는 벤치마크 허용 오차를 충족합니다. 2차 계수 β는 허용 오차를 벗어납니다.",
   },
+  pl: {
+    title: "Rama Roorda: obciążenie krytyczne i nachylenie ścieżki pokrytycznej",
+    lead: "Rama Roorda ulega wyboczeniu asymetrycznemu. Jej obciążenie krytyczne i liniowy współczynnik α dla λ/λ₁ mieszczą się w tolerancjach przykładu porównawczego. Współczynnik kwadratowy β przekracza swoją tolerancję.",
+  },
 };
 
 export const ferrariLocale = (): keyof typeof ferrariCard => (publicI18n.locale in ferrariCard ? publicI18n.locale as keyof typeof ferrariCard : 'en');

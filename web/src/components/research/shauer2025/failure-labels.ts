@@ -150,6 +150,18 @@ const translations: Record<Locale, Record<ComparisonFailure, string>> = {
     'peak-step': "최댓값이 다른 단계에서 발생",
     'iterations': "반복 횟수가 다름",
   },
+  pl: {
+    'frame-order': "Brakujące lub nieuporządkowane klatki",
+    'nonfinite-step': "Nieprawidłowe wyniki kroku",
+    'nonconverged': "Kroki bez zbieżności",
+    'load-coordinate-mismatch': "Różni się czas lub przemieszczenie",
+    'damage-max': "Różni się maksymalne uszkodzenie",
+    'fields': "Niezgodne pola węzłowe lub naprężenia",
+    'force-relative': "Przekroczona względna tolerancja siły",
+    'force-absolute': "Przekroczona bezwzględna tolerancja siły",
+    'peak-step': "Maksimum występuje w innym kroku",
+    'iterations': "Różna liczba iteracji",
+  },
   zh: {
     'frame-order': "帧缺失或顺序错误",
     'nonfinite-step': "步骤结果无效",

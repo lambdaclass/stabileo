@@ -217,7 +217,7 @@ describe('run state', () => {
 
 describe('locales', () => {
   it('translates the page into every public locale with the same keys', () => {
-    expect(Object.keys(strings).sort()).toEqual(['de', 'en', 'es', 'fr', 'hu', 'id', 'it', 'ja', 'ko', 'nl', 'pt', 'ru', 'tr', 'vi', 'zh']);
+    expect(Object.keys(strings).sort()).toEqual(['de', 'en', 'es', 'fr', 'hu', 'id', 'it', 'ja', 'ko', 'nl', 'pl', 'pt', 'ru', 'tr', 'vi', 'zh']);
     for (const locale of PUBLIC_LOCALES) expect(navierLocale(locale)).toBe(locale);
     expect(navierLocale('ar')).toBe('en');
     for (const s of Object.values(strings)) {

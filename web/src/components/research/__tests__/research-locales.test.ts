@@ -28,7 +28,7 @@ import { pastranaLocales } from '../pastrana2026/locales';
 import { strings as shell } from '../shell1985/i18n';
 import { translations as shellArticle } from '../shell1985/article';
 
-const ALL = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko'];
+const ALL = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko', 'pl'];
 const defined = (...dictionaries: object[]) => {
   const { research } = buildFeatures();
   return ALL.filter(locale => (locale !== 'hu' || research) && dictionaries.every(dict => locale in dict));

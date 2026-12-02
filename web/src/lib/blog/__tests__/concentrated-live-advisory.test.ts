@@ -27,6 +27,7 @@ const locales: [PublicLocale, string, string][] = [
   ['ja', '高', '0.6.2 で修正済み'],
   ['vi', 'Cao', 'Đã sửa trong 0.6.2'],
   ['ko', '높음', '0.6.2에서 수정됨'],
+  ['pl', 'Wysoka', 'Poprawiono w 0.6.2'],
 ];
 
 it('#2207 covers every public advisory locale', () => {

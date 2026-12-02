@@ -24,6 +24,7 @@ const LANGUAGE: Record<Locale, string> = {
   ja: '日本語',
   vi: 'Tiếng Việt',
   ko: '한국어',
+  pl: 'Polski',
   zh: '中文',
   nl: 'Nederlands',
 };
@@ -145,6 +146,15 @@ const COPY: Record<Locale, Copy> = {
     tools: '도구',
     blog: '블로그',
     app: '앱 열기',
+  },
+  pl: {
+    title: 'Nie znaleziono strony',
+    lead: 'Pod tym adresem nie ma żadnej strony. Mogła zostać przeniesiona albo link zawiera literówkę.',
+    home: 'Strona główna',
+    research: 'Research',
+    tools: 'Narzędzia',
+    blog: 'Blog',
+    app: 'Otwórz aplikację',
   },
   zh: {
     title: '页面未找到',

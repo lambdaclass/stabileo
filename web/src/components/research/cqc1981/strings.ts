@@ -35,7 +35,7 @@ const en = {
 
 export type CqcStrings = typeof en;
 
-export const translations: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 'tr' | 'hu' | 'it' | 'zh' | 'nl' | 'ru' | 'id' | 'ja' | 'vi' | 'ko', CqcStrings> = {
+export const translations: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 'tr' | 'hu' | 'it' | 'zh' | 'nl' | 'ru' | 'id' | 'ja' | 'vi' | 'ko' | 'pl', CqcStrings> = {
   en,
   es: {
     srss: 'SRSS', cqc: 'CQC',
@@ -396,6 +396,37 @@ export const translations: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 'tr' | 'hu'
   viewer: '지붕 X 변위', viewNote: 'Stabileo 뷰어의 축측 투영. 변형 ×40. 애니메이션은 포락선의 크기를 조절하는 것이며 시간이력이 아닙니다.',
   step: '포락선 표시', rule: '조합',
   error: '실시간 계산에 실패했습니다',
+},
+  pl: {
+  damping: "Tłumienie ξ",
+  dampingNote: "Zmień modalny współczynnik tłumienia ξ: zależy od niego tylko CQC, przez ρ, a strona ponownie uruchamia produkcyjny solwer spektrum i wzór zamknięty dla tej wartości. 9 sprawdzeń dotyczy wartości domyślnej, ξ = 5%.",
+  tryDamping: "Spróbuj ξ = 20%",
+  srss: 'SRSS', cqc: 'CQC',
+  title: 'Postacie o bliskich częstotliwościach: SRSS a CQC',
+  metaTitle: 'SRSS a CQC (1981) — Stabileo Research',
+  metaDescription: 'Postacie budynku o bliskich częstotliwościach porównane z odniesieniem w postaci zamkniętej.',
+  lead: 'Jedna mała idealizacja budynku ścinanego 3D, rozwiązana produkcyjnym silnikiem analizy modalnej i spektrum odpowiedzi.',
+  citation: '”, ilustracja metody na podstawie',
+  model: 'Przykład', description: 'Cztery słupy utwierdzone u podstawy, o wysokości 3 m, na rzucie 4 × 3 m. Każdy węzeł stropodachu ma masę 5 t w kierunku X. Obroty węzłów stropodachu i przesunięcia Y/Z są zablokowane; więzy równego przesunięcia X łączą każdą parę poprzeczną. Dwa osiowe ściągi stropodachu sprzęgają dwie pozostałe współrzędne. To nasza ilustracja metody, a nie oryginalny budynek z artykułu.',
+  method: 'Odniesienie w postaci zamkniętej', equations: 'Zredukowane macierze to M = diag(10, 10) t i K = [[1020, −20], [−20, 1230]] kN/m. Rozwiąż det(K − ω²M) = 0; znormalizuj każdą postać do jednostkowej masy modalnej. Dla Sa = 1 m/s² modalne siły poprzeczne w podstawie wynoszą Γ²Sa. SRSS pomija wyrazy mieszane; CQC zachowuje ich korelację przy równym tłumieniu ξ = 5%.',
+  rhoSource: 'To współczynnik korelacji przy równym tłumieniu według Wilsona, Der Kiureghiana i Bayo (1981), równ. (14), s. 191; na s. 190 wyjaśniono, dlaczego wyrazy mieszane zachowują znak. Zakłada on równe tłumienie modalne, ruch podłoża trwający długo w porównaniu z okresami modalnymi oraz szerokie, gładkie spektrum. Poniższe wartości odniesienia to wyniki w postaci zamkniętej dla tego przykładu, a nie dane z tabeli I artykułu.',
+  explanation: 'Artykuł proponuje CQC, aby zmniejszyć błędy kombinacji modalnej, i odzyskuje SRSS dla dobrze rozdzielonych częstotliwości. Tutaj SRSS daje mniejszą siłę poprzeczną w podstawie niż CQC. Ta różnica jest liczona względem oszacowania CQC, a nie jako zmierzony błąd względem zapisu trzęsienia ziemi.',
+  referenceLabel: 'Względem postaci zamkniętej',
+  publishedNote: 'Budynek i tabele z artykułu nie są używane: ta strona sprawdza własny przykład z dwiema postaciami względem postaci zamkniętej.',
+  comparison: 'Siła poprzeczna w podstawie · kN', roofHeading: 'Obwiednia przemieszczenia X stropodachu · mm', node: 'Węzeł',
+  modalHeading: 'Dane modalne', quantity: 'Wielkość', f1: 'Częstotliwość 1 · Hz', f2: 'Częstotliwość 2 · Hz', rho: 'Korelacja modalna ρ',
+  impliedNote: 'ρ w Stabileo jest odtwarzane z jego własnych wyników: ρ = (V_CQC² − V_SRSS²) / (2 V₁ V₂), gdzie Vᵢ to jego modalne siły poprzeczne w podstawie.',
+  reference: 'Postać zamknięta', result: 'Stabileo', delta: 'Różnica · %',
+  deficit: 'SRSS względem CQC · %',
+  checksHeading: 'Sprawdzenia',
+  tolerance: `Sprawdzenie regresyjne wymaga różnicy względnej ≤ ${relativeBound} dla obu częstotliwości modalnych, sumy efektywnych mas modalnych w kierunku X oraz, dla każdej kombinacji (SRSS i CQC), siły poprzecznej w podstawie i przemieszczenia X w węzłach stropodachu ${firstRoof} i ${secondRoof} (sprawdzenia: ${checkCount}). Obliczenia natywne mają maksymalną różnicę względną ≈ {max}. Ta granica chroni to małe, dobrze uwarunkowane zadanie o dwóch współrzędnych przed regresjami; nie jest celem dokładności, a zgodność solwera z postacią zamkniętą nic nie mówi o dokładności fizycznej.`,
+  scope: 'Zakres',
+  limitations: ['Porównanie dotyczy postaci zamkniętej tego przykładu o dwóch współrzędnych; własny budynek i tabele liczbowe z artykułu nie są odtwarzane.', 'Brak analizy w dziedzinie czasu: żadna z reguł nie jest porównywana z zapisem ruchu podłoża.', 'Jedna kondygnacja bez odpowiedzi skrętnej. Zmieniane są tylko oferowane współczynniki tłumienia.'],
+  run: 'Przelicz na żywo', stop: 'Zatrzymaj', restart: 'Uruchom ponownie', running: 'Obliczanie…',
+  replay: 'Wcześniej obliczony przebieg (ten sam solwer)', live: 'Wynik na żywo (produkcyjny WASM)',
+  viewer: 'Przemieszczenie X stropodachu', viewNote: 'Rzut aksonometryczny w przeglądarce modelu Stabileo. Odkształcenie ×40; animacja skaluje obwiednię, to nie jest analiza w dziedzinie czasu.',
+  step: 'Wyświetlanie obwiedni', rule: 'Kombinacja',
+  error: 'Obliczenia na żywo nie powiodły się',
 },
   zh: {
     srss: 'SRSS', cqc: 'CQC',

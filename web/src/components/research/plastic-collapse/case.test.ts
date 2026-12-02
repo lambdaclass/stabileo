@@ -173,7 +173,7 @@ describe('page text', () => {
       const flat = JSON.stringify(locale);
       expect(flat).not.toMatch(/"\s*"/);
     }
-    expect(Object.keys(strings).sort()).toEqual(['de', 'en', 'es', 'fr', 'hu', 'id', 'it', 'ja', 'ko', 'nl', 'pt', 'ru', 'tr', 'vi', 'zh']);
+    expect(Object.keys(strings).sort()).toEqual(['de', 'en', 'es', 'fr', 'hu', 'id', 'it', 'ja', 'ko', 'nl', 'pl', 'pt', 'ru', 'tr', 'vi', 'zh']);
   });
   it('builds the model description from the solved parameters', () => {
     for (const locale of Object.values(strings)) {

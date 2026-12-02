@@ -148,6 +148,7 @@ const fixedReleaseRanges: Record<PublicLocale, string> = {
   "ja": "SA-2026-001 から 004 はバージョン 0.2.0 で、SA-2026-005 から 020 はバージョン 0.3.0 で",
   "vi": "SA-2026-001 đến 004 đã được sửa trong phiên bản 0.2.0, SA-2026-005 đến 020 trong phiên bản 0.3.0",
   "ko": "SA-2026-001부터 004까지는 버전 0.2.0에서, SA-2026-005부터 020까지는 버전 0.3.0에서",
+  "pl": "SA-2026-001 do 004 poprawiono w wersji 0.2.0, od SA-2026-005 do 020 w wersji 0.3.0",
   "nl": "SA-2026-001 tot 004 zijn verholpen in versie 0.2.0 en SA-2026-005 tot 020 in versie 0.3.0"
 };
 

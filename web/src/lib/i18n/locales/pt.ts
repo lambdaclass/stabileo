@@ -4736,6 +4736,7 @@ const pt: Translations = {
   'lang.it': 'Italiano',
   'lang.ja': '日本語',
   'lang.ko': '한국어',
+  'lang.pl': 'Polski',
   'lang.pt': 'Português',
   'lang.ru': 'Русский',
   'lang.tr': 'Türkçe',

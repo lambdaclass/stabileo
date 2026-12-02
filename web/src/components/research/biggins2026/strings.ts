@@ -436,6 +436,41 @@ const ko: Strings = {
   parameterNotice: '재계산이 끝날 때까지 표시된 결과는 계산된 매개변수를 그대로 유지합니다.',
 };
 
+const pl: Strings = {
+  comparisonNames: {"threshold-70": "Próg przeskoku α/√ε, układ wyśrodkowany na 70% rozpiętości", "k1": "Pierwsza antysymetryczna postać Eulera płaskiej belki obustronnie utwierdzonej: liczba falowa k₁/π", "k0": "Podstawowa postać Eulera płaskiej belki obustronnie utwierdzonej: liczba falowa k₀/π"},
+  resultParameters: "Obliczone parametry",
+  alpha: "Krzywizna preferowana α = Lκ₀",
+  force: "Siła podłużna f = NL²/EI (dodatnia: ściskanie; ujemna: rozciąganie)",
+  coordinates: "Utwierdzony na obu końcach. Współrzędne to x/L i w/L; α to krzywizna preferowana pomnożona przez rozpiętość L.",
+  referenceCaveat: "Domyślny optymalizator autorów i kwadratura dla profilu prostokątnego dają małe nieregularności; ich wynik dla 70% to {software}, a artykuł podaje {published}.",
+
+  title: 'Przeskok łuków przez rozkład krzywizny',
+  lead: 'Zmień szerokość zakrzywionego odcinka i przesuń próg, przy którym płaski łuk przeskakuje na drugą stronę.',
+  model: 'Od wyboczenia Eulera do skoku równowagi',
+  theory: 'Łuk utwierdzony poziomo magazynuje skrócenie końców w swoim kształcie. Rozkład krzywizny preferowanej sprzęga się z jego postaciami wyboczenia. Równania (2) i (3), arXiv v2, strony 3–4, dają równowagę przy małych kątach i widmo ściskania. Ograniczamy ten eksperyment do wyśrodkowanego rozkładu prostokątnego.',
+  method: 'Produkcyjny solwer wyboczenia ram 2D w Stabileo oblicza 16 postaci na 64 elementach. Warstwa badawcza rzutuje krzywiznę na te postacie i rozwiązuje warunek ściskania z artykułu. Ten sam kod Rust działa tu jako WASM i generuje odtworzenie.',
+  limits: 'To model równowagi płaskiego, nierozciągliwego łuku. Skok łączy stany równowagi; nie symuluje dynamiki przeskoku ani nie odtwarza pomiarów laboratoryjnych. Metoda długości łuku w silniku produkcyjnym odrzuca wymuszone przemieszczenia i obciążenia termiczne, więc nie jest używana dla tej ścieżki sterowanej krzywizną. Obejmuje to tylko rozkłady wyśrodkowane i małe skrócenie końców.',
+  evidence: 'Przy szerokości pobudzonej 70% artykuł podaje α/√ε = {threshold} (arXiv v2, strona 3, po równ. 2). Nakładka jest generowana ponownie z oprogramowania autorów dla małych kątów z rekordu Zenodo 18256271 na licencji CC-BY-4.0. To odniesienie numeryczne, a nie walidacja eksperymentalna.',
+  checks: 'Walidacja i źródła',
+  checkLabels: {"max relative threshold error against 31 Zenodo software outputs": 'Krzywa z Zenodo: maksymalny błąd względny', "64 elements / 16 modes vs 96 elements / 24 modes: max relative threshold change": 'Zagęszczanie siatki i liczby postaci', "Euler f0 relative error": 'Pierwsza siła krytyczna Eulera', "Euler f1 relative error": 'Druga siła krytyczna Eulera'} as Record<string, string>,
+  publishedValue: 'Opublikowany próg przy szerokości 70%',
+  width: 'Szerokość pobudzona γ',
+  compression: 'Skrócenie końców ε',
+  threshold: 'Próg przeskoku α',
+  normalized: 'Znormalizowany próg α/√ε',
+  mode: 'Pierwsza antysymetryczna postać wyboczenia',
+  arch: 'Równowaga łuku',
+  jump: 'Sekwencja stanów równowagi; skok nie ma fizycznego czasu trwania',
+  run: 'Przelicz na żywo', stop: 'Zatrzymaj', restart: 'Uruchom ponownie',
+  error: 'Nie udało się wczytać solwera lub zakończyć obliczeń. Poprzedni wynik pozostaje dostępny.',
+  computing: 'Obliczanie w Stabileo…',
+  paper: 'Artykuł i równania uzupełniające',
+  data: 'Dane i oprogramowanie w Zenodo',
+  ours: 'Postacie Stabileo + równania płaskiego łuku',
+  reference: 'Oprogramowanie autorów w Zenodo',
+  parameterNotice: 'Wyświetlane wyniki zachowują obliczone parametry do czasu zakończenia ponownego obliczenia.',
+};
+
 const zh: Strings = {
   "title": "曲率分布诱发拱的突跳屈曲",
   "lead": "改变曲线段的宽度，移动浅拱换向的阈值。",
@@ -516,5 +551,5 @@ const nl: Strings = {
     "Euler f1 relative error": "Relatieve fout in de tweede eulerlast"
   }
 };
-export const translations: Record<string, Strings> = { en, es, pt, de, fr, tr, hu, it, ru, id, ja, vi, ko, zh, nl };
+export const translations: Record<string, Strings> = { en, es, pt, de, fr, tr, hu, it, ru, id, ja, vi, ko, pl, zh, nl };
 export const archStrings = (): Strings => translations[publicI18n.locale] ?? en;

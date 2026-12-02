@@ -13,6 +13,7 @@ import { id as lazyId } from 'virtual:app-i18n/id';
 import { ja as lazyJa } from 'virtual:app-i18n/ja';
 import { vi as lazyVi } from 'virtual:app-i18n/vi';
 import { ko as lazyKo } from 'virtual:app-i18n/ko';
+import { pl as lazyPl } from 'virtual:app-i18n/pl';
 import en from '../locales/en';
 import es from '../locales/es';
 import pt from '../locales/pt';
@@ -28,6 +29,7 @@ import id from '../locales/id';
 import ja from '../locales/ja';
 import vi from '../locales/vi';
 import ko from '../locales/ko';
+import pl from '../locales/pl';
 import browserDe from '../locales/browser/de';
 import fullDe from '../locales/full/de';
 import browserFr from '../locales/browser/fr';
@@ -52,11 +54,13 @@ import browserVi from '../locales/browser/vi';
 import fullVi from '../locales/full/vi';
 import browserKo from '../locales/browser/ko';
 import fullKo from '../locales/full/ko';
+import browserPl from '../locales/browser/pl';
+import fullPl from '../locales/full/pl';
 import { isComplete } from '../offered';
 import type { Translations } from '../types';
 
-const LOCALES = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko'] as const;
-const LAZY = ['de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko'] as const;
+const LOCALES = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko', 'pl'] as const;
+const LAZY = ['de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko', 'pl'] as const;
 
 async function mesherDictionary(locale: typeof LOCALES[number]): Promise<Translations> {
   if (!__PUBLIC_FEATURES__.proPlatesUnified) return {};
@@ -76,7 +80,7 @@ function expectExactPartition(expected: Translations, ...dictionaries: Translati
 }
 
 it.each(LOCALES.filter(isComplete))('#2365 %s dictionaries preserve every translation exactly once', async locale => {
-  const source = { en, es, pt, de, fr, tr, hu, it: itDict, zh, nl, ru, id, ja, vi, ko }[locale];
+  const source = { en, es, pt, de, fr, tr, hu, it: itDict, zh, nl, ru, id, ja, vi, ko, pl }[locale];
   const mesher = await mesherDictionary(locale);
   if (__PUBLIC_FEATURES__.proPlatesUnified) {
     expect(mesher).toEqual(Object.fromEntries(Object.entries(source).filter(([key]) => key.startsWith('mesher.'))));
@@ -90,7 +94,7 @@ it.each(LOCALES.filter((l) => !isComplete(l)))('%s, not offered, ships no public
 });
 
 it.each(LAZY.filter(isComplete))('%s lazy app dictionary shares public strings without dropping app translations', locale => {
-  expect({ de: lazyDe, fr: lazyFr, tr: lazyTr, hu: lazyHu, it: lazyIt, zh: lazyZh, nl: lazyNl, ru: lazyRu, id: lazyId, ja: lazyJa, vi: lazyVi, ko: lazyKo }[locale]).toEqual(appEntries[locale]);
+  expect({ de: lazyDe, fr: lazyFr, tr: lazyTr, hu: lazyHu, it: lazyIt, zh: lazyZh, nl: lazyNl, ru: lazyRu, id: lazyId, ja: lazyJa, vi: lazyVi, ko: lazyKo, pl: lazyPl }[locale]).toEqual(appEntries[locale]);
 });
 
 it.each(([
@@ -106,6 +110,7 @@ it.each(([
   ['ja', browserJa, fullJa],
   ['vi', browserVi, fullVi],
   ['ko', browserKo, fullKo],
+  ['pl', browserPl, fullPl],
 ] as const).filter(([locale]) => isComplete(locale)))('#2365 %s browser dictionaries match the Node-compatible full dictionary', async (locale, browser, full) => {
   expectExactPartition(full, browser, await mesherDictionary(locale));
 });
