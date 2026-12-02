@@ -39,6 +39,10 @@ export const archCard = {
     title: 'Seberapa tipis lengkung batu dapat dibuat?',
     hook: 'Voussoir kaku, tanpa tarik: temukan tebal minimum lengkung lingkaran dan beban yang membuat cincin runtuh, dengan program linear dan setiap mekanisme sendi.',
   },
+  ja: {
+    title: '石のアーチはどこまで薄くできるか',
+    hook: '剛なせり石、引張なし。線形計画法とすべてのヒンジ機構を使って、円弧アーチの最小厚さと、リングが崩壊する荷重を求めます。',
+  },
   zh: {
     title: '石拱可以有多薄？',
     hook: '刚性拱石，不承受拉力：用线性规划和所有铰机构，求出圆弧拱的最小厚度，以及使拱环倒塌的荷载。',

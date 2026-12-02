@@ -21,6 +21,7 @@ const LANGUAGE: Record<Locale, string> = {
   it: 'Italiano',
   ru: 'Русский',
   id: 'Bahasa Indonesia',
+  ja: '日本語',
   zh: '中文',
   nl: 'Nederlands',
 };
@@ -115,6 +116,15 @@ const COPY: Record<Locale, Copy> = {
     tools: 'Alat',
     blog: 'Blog',
     app: 'Buka aplikasi',
+  },
+  ja: {
+    title: 'ページが見つかりません',
+    lead: 'このアドレスにはページがありません。移動したか、リンクが誤っている可能性があります。',
+    home: 'ホーム',
+    research: 'リサーチ',
+    tools: 'ツール',
+    blog: 'ブログ',
+    app: 'アプリを開く',
   },
   zh: {
     title: '页面未找到',

@@ -21,6 +21,7 @@ const regenerationAction: Record<PublicLocale, string> = {
   nl: 'Genereer alle betreffende gegenereerde oppervlaktebelastingen opnieuw en voer daarna berekeningen, combinaties en ontwerptoetsingen opnieuw uit.',
   ru: 'Заново сформируйте все затронутые сформированные нагрузки на площадь, затем повторите расчёты, сочетания и проверки проектирования.',
   id: 'Buat ulang semua beban luasan hasil pembuatan yang terpengaruh, lalu jalankan ulang analisis, kombinasi, dan pemeriksaan desain.',
+  ja: '生成された影響を受けるすべての面荷重を再生成し、解析、荷重組合せ、設計の検討を再実行してください。',
 };
 
 const document = (path: string) => readFileSync(new URL(`../../../../../docs/${path}`, import.meta.url), 'utf8');
@@ -35,6 +36,7 @@ for (const [issue, sa, name, notice] of [[2176, 'SA-2026-073', 'snow-crossing-mo
     ['nl', 'Hoog', 'Verholpen in 0.6.2'],
     ['ru', 'Высокая', 'Исправлено в 0.6.2'],
     ['id', 'Tinggi', 'Diperbaiki di 0.6.2'],
+    ['ja', '高', '0.6.2 で修正済み'],
   ])(`#${issue} %s has the assigned advisory and regeneration notice`, (locale, severity, status) => {
     const blocks = (locale === 'hu' ? hu : findPost('safety-advisories')!.i18n[locale]!).blocks;
     const table = blocks.find(b => b.k === 'table');
@@ -44,7 +46,7 @@ for (const [issue, sa, name, notice] of [[2176, 'SA-2026-073', 'snow-crossing-mo
     expect(rows[0]!.slice(2)).toEqual([severity, status]);
     expect(rows[0]![1]).toContain(`#${issue}`);
     if (issue === 2172) {
-      const unsplit = { en: 'unsplit sloped rafter', es: 'sin subdividir', pt: 'sem subdivisão', de: 'ungeteilter geneigter Sparren', fr: 'non subdivisé', tr: 'bölünmemiş eğimli mertek', hu: 'felosztatlan ferde szarufa', it: 'puntone inclinato non suddiviso', zh: '未拆分的坡屋面斜梁', nl: 'ongesplitst schuin spantbeen', ru: 'наклонная стропильная нога над отдельной нижней панелью', id: 'atap miring yang tidak dipecah di atas panel bawah terpisah' };
+      const unsplit = { en: 'unsplit sloped rafter', es: 'sin subdividir', pt: 'sem subdivisão', de: 'ungeteilter geneigter Sparren', fr: 'non subdivisé', tr: 'bölünmemiş eğimli mertek', hu: 'felosztatlan ferde szarufa', it: 'puntone inclinato non suddiviso', zh: '未拆分的坡屋面斜梁', nl: 'ongesplitst schuin spantbeen', ru: 'наклонная стропильная нога над отдельной нижней панелью', id: 'atap miring yang tidak dipecah di atas panel bawah terpisah', ja: '分割されていない勾配垂木' };
       expect(rows[0]![1]).toContain(unsplit[locale]);
       expect(notice.explanation[locale]).toContain(unsplit[locale]);
       if (locale === 'nl') expect(document('releases/v0.6.2.nl.md')).toContain(unsplit.nl);
@@ -53,7 +55,7 @@ for (const [issue, sa, name, notice] of [[2176, 'SA-2026-073', 'snow-crossing-mo
     expect(rows[0]![1]).toContain(regenerationAction[locale]);
     expect(notice.explanation[locale]).toContain(regenerationAction[locale]);
     expect(document(`advisories/${sa}-${name}.md`).replace(/\s+/g, ' ')).toContain(regenerationAction.en);
-    expect(blocks.some(b => b.k === 'note' && b.t === `${sa} — ${status}${locale === 'zh' ? '。' : '.'}`)).toBe(true);
+    expect(blocks.some(b => b.k === 'note' && b.t === `${sa} — ${status}${(locale === 'zh' || locale === 'ja') ? '。' : '.'}`)).toBe(true);
     expect(blocks.some(b => b.k === 'ext' && b.label === sa && b.href.endsWith(`/docs/advisories/${sa}-${name}.md`))).toBe(true);
     expect(notice.explanation[locale]).toContain(sa);
     expect(notice.when).toEqual({ all: issue === 2172 ? ['generatedLoads'] : ['snow', 'generatedLoads'] });

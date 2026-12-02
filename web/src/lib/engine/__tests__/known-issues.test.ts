@@ -50,7 +50,7 @@ describe('known-issue warnings in the reader’s language', () => {
   });
 
   it('names the member and section of a 3D plastic refusal for missing capacity, in every offered language (#1525)', async () => {
-    await Promise.all(['de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id'].map(ensureLocale));
+    await Promise.all(['de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja'].map(ensureLocale));
     const d = { code: 'plastic_capacity_missing', severity: 'error', elementIds: [7], value: 12, message: 'ENGINE' };
     const error = JSON.stringify({ message: 'ENGINE', structuredDiagnostics: [d] });
     for (const loc of OFFERED_LOCALES) {
@@ -68,7 +68,7 @@ describe('known-issue warnings in the reader’s language', () => {
   });
 
   it('describes the certified lower bound and uncertified raw steps in every offered language', async () => {
-    await Promise.all(['de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id'].map(ensureLocale));
+    await Promise.all(['de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja'].map(ensureLocale));
     const warning = { code: 'known_issue', severity: 'warning', phase: 'PL-3D-CERTIFICATE-MISMATCH', value: 1760, message: 'ENGINE' };
     const clauses = {
       en: [/certified lower bound/, /steps and hinges/, /not certified/],
@@ -83,6 +83,7 @@ describe('known-issue warnings in the reader’s language', () => {
       nl: [/gecertificeerde ondergrens/, /stappen en scharnieren/, /niet door dit interval gecertificeerd/],
       ru: [/сертифицированной нижней границей/, /Шаги нагружения и шарниры/, /не сертифицируются/],
       id: [/batas bawah tersertifikasi/, /Langkah inkremental dan sendi/, /tidak disertifikasi/],
+      ja: [/保証された下界/, /増分ステップとヒンジ/, /保証されていません/],
     };
     for (const loc of OFFERED_LOCALES) {
       setLocale(loc);
@@ -95,7 +96,7 @@ describe('known-issue warnings in the reader’s language', () => {
   });
 
   it('translates the plastic resource-budget refusal and preserves its limit details', async () => {
-    await Promise.all(['de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id'].map(ensureLocale));
+    await Promise.all(['de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja'].map(ensureLocale));
     const prefix = 'exact plastic LP resource budget exceeded';
     const engine = readFileSync('../engine/src/certify/plastic_budget.rs', 'utf8');
     expect(engine).toContain(prefix);
@@ -111,7 +112,7 @@ describe('known-issue warnings in the reader’s language', () => {
   });
 
   it('has a sentence for every finding the engine contains, in every offered language', async () => {
-    await Promise.all(['de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id'].map(ensureLocale));
+    await Promise.all(['de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja'].map(ensureLocale));
     expect(OFFERED_LOCALES.every(isOfferedLocale)).toBe(true);
     const registry = readFileSync('../engine/src/known_issues.rs', 'utf8');
     const ids = [...registry.matchAll(/Entry \{ id: "([^"]+)"/g)].map(match => match[1]);
@@ -153,7 +154,7 @@ describe('known-issue warnings in the reader’s language', () => {
   });
 
   it('says a warped MITC4 or MITC9 shell is withheld above the refusal band and only warned below it (#1057)', async () => {
-    await Promise.all(['de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id'].map(ensureLocale));
+    await Promise.all(['de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja'].map(ensureLocale));
     for (const element of ['MITC4', 'MITC9']) {
       const phase = `SH-WARPED-${element}`;
       for (const loc of OFFERED_LOCALES) {

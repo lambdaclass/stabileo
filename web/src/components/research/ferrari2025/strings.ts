@@ -437,7 +437,43 @@ const id: FerrariStrings = {
   rows: {"lambda-numerical": "Beban kritis λ₁, nilai numerik makalah", "lambda-closed": "Beban kritis λ₁, bentuk tertutup", "alpha-closed": "koefisien linear α (λ/λ₁), bentuk tertutup", "beta-closed": "koefisien kuadratik β (λ/λ₁), bentuk tertutup"},
 };
 
-export const translations = { en, es, pt, de, fr, tr, hu, it, zh, nl, ru, id };
+const ja: FerrariStrings = {
+  title: ferrariCard.ja.title,
+  checksLabel: "公表値、有限差分、ネイティブ実行との照合",
+  lead: ferrariCard.ja.lead,
+  scope: "再現する内容",
+  scopeText: "§2.1.2 の単純な Roorda フレームを、本番エンジンのみで扱います。線形座屈解析で、論文のモデルの座屈荷重 λ₁ が得られます。λ/λ₁ の係数 α と β は、完全なフレームの分岐経路から得ます。本番の共回転ソルバーで点ごとに追跡します。アプリは、不完全なフレームも本番の弧長ソルバーで追跡します。初期不整の符号はどちらにも対応します。",
+  model: "長さ {length} m の部材 2 本。外側の端部はピン、隅角部は剛接合。E = {young} MPa、A = {area} m²、J = {inertia} m⁴。隅角部に下向き {force} kN の基準荷重が作用します。不完全な経路では、そこに基準モーメント {moment} kN·m を加えます。部材あたり {elements} 要素。",
+  methodHeading: "α と β の計算方法",
+  method: `完全なフレームの隅角部を剛い回転ばねで回転角 θ に保ったまま隅角部の荷重を増やします。隅角部に作用するモーメントがばねの復元モーメントと釣り合うときの荷重係数が、分岐経路上の点 λ(θ) です。θ = ±h、±2h、±3h の 6 点で 5 次の多項式 ${momentFit} が決まるので、α と β は、隅角部の回転角に関する経路のテイラー係数の推定値になります。θ は荷重が増える側を正とします。論文の閉形式解は部材が伸びないと仮定しているため、これらの点では軸方向に論文の {factor} 倍の剛性をもつ部材を用い、部材あたり {elements} 要素とします。${perfectBranch}。`,
+  extensible: "公表された断面積では、軸方向の縮みが最初の荷重ステップから隅角部を回転させます。h を半分にすると α は {first} から {second} に変わります。この抽出方法では、伸びる部材のフレームに対して安定した α は得られません。",
+  beta: "β は一致しません。当方の値は、隅角部の回転角では {beta}、論文が述べるモード座標（二次補正に直交する座屈モードへの射影）では {modal} です。論文の値は {paper} です。論文は β がどの二次の座標に対するものかを述べていません。そのため、合格になる座標を選ぶことはせず、この行を不合格として示します。",
+  tolerances: "許容値: λ₁ は丸めた数値解の 10⁻⁴ 以内、閉形式解の 0.1% 以内。α は 0.4% 以内、β は 1.1% 以内とします。これは論文自身の数値解と閉形式解の差を、0.1% 単位で切り上げた値です。",
+  evidence: "追加の検証",
+  evidenceText: "当方の α は、部材あたり 40 要素の場合とその Richardson 外挿値との間で {mesh}（相対）、ステップ h を半分にすると {step}、軸剛性を 10 分の 1 にすると {stiff} 変化します。1 要素のエネルギーの 4 次までのすべての偏導関数は、中心差分と {derivative} 以内で一致します（許容値 {derivativeTolerance}）。保存したすべての経路サンプルは、本番の弧長ソルバーで再現されます。",
+  missing: "対象外: 最適化の検討、図 2b の経路の漸近近似、複数のモード、704 部材の構造、および実験。",
+  replay: "事前計算のリプレイ（同じ本番ソルバー）",
+  live: "ブラウザーでのライブ計算",
+  cached: "このブラウザーのキャッシュ結果",
+  run: "ライブで再計算",
+  stop: "停止",
+  restart: "リプレイを再開",
+  step: "経路サンプル",
+  failed: "ライブ計算に失敗しました。最後に表示したデータを保持しています。",
+  path: "Evenwichtspad van de booglengtesolver",
+  theta: "隅角部の回転角 (rad)",
+  lambda: "荷重係数 λ",
+  viewer: "Roorda フレームの変位",
+  disclaimer: "リサーチであり、設計ツールではありません。",
+  imperfection: "初期不整",
+  signs: "論文は初期不整の両方の符号を追跡しています。{opposite} kN·m では、当方の経路は荷重が下がる側へ曲がります。柱の縮みが、そのモーメントよりも大きく隅角部を回転させるためです。{larger} kN·m では、荷重が増える分岐をたどります。",
+  tryNegative: "逆向きのモーメントで追跡",
+  tryLarger: "より大きな逆向きのモーメントで追跡",
+  pathNote: "保存したすべての経路サンプルは、ネイティブの本番解析と照合し、ブラウザーのソルバーはネイティブの最終状態と照合しています。経路は図 2b とは比較していません。",
+  rows: {"lambda-numerical": "座屈荷重 λ₁、論文の数値解", "lambda-closed": "座屈荷重 λ₁、閉形式解", "alpha-closed": "一次係数 α (λ/λ₁)、閉形式解", "beta-closed": "二次係数 β (λ/λ₁)、閉形式解"},
+};
+
+export const translations = { en, es, pt, de, fr, tr, hu, it, zh, nl, ru, id, ja };
 export { ferrariLocale };
 export const ferrariStrings = () => translations[ferrariLocale()];
 export const fill = (template: string, values: Record<string, string>) =>
