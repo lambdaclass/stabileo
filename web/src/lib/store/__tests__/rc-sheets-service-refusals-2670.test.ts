@@ -17,7 +17,7 @@ import type { Locale } from '../../i18n/offered';
 
 const DISTORTED = { code: 'known_issue', severity: 'warning', phase: 'SH-MITC4-DISTORTION', message: 'distorted quadrilaterals within bounds' };
 const WITHHELD = { code: 'known_issue', severity: 'error', phase: 'BU-BOUND', value: 741, message: 'ENGINE WITHHELD THIS CASE' };
-const withheld = (locale: Locale = i18n.locale) => `${tAt('knownIssue.BU-BOUND', locale)} (#741)`;
+const withheld = (locale: Locale = i18n.locale as Locale) => `${tAt('knownIssue.BU-BOUND', locale)} (#741)`;
 
 function solved(fz: number): AnalysisResults3D {
   const model: SolverInput3D = {
