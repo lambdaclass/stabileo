@@ -41,6 +41,7 @@
   import MaterialEditor from './components/MaterialEditor.svelte';
   import SectionEditor from './components/SectionEditor.svelte';
   import { modelStore, uiStore, resultsStore, dsmStepsStore, fmStepsStore, tabManager, historyStore } from './lib/store';
+  import { fitRequest, frameWhenDue } from './lib/store/fit-request.svelte';
   import { explainedSteps } from './lib/store/explained-steps.svelte';
   import { markEngineReady, markEngineFailed } from './lib/store/engine-status.svelte';
   import { EDIT_TOOLS } from './lib/store/ui.svelte';
@@ -328,6 +329,11 @@
    * quietly gone back to Zoom-to-fit.
    */
   const camPicked = $derived(camActions.find((c) => c.id === camPickId) ?? camActions[0]);
+
+  $effect(() => {
+    const r = fitRequest.pending;
+    if (r) return frameWhenDue(r, () => window.dispatchEvent(new Event('stabileo-zoom-to-fit')));
+  });
 
   let sheetWasOpen = false;
   $effect(() => {
