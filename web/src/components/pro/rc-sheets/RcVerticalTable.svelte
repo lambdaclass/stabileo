@@ -82,14 +82,14 @@
       {:else}
         {@const p = it.pier}
         <tr class="row pier st-{p.status}" class:open={openKey === p.key} onclick={() => toggle(p.key)} data-testid="rc-pier-row" data-key={p.key}>
-          <td class="nm">{p.name}</td>
+          <td class="nm">{p.name}{#if p.needs}<span class="tag none" title={t(p.needs)} data-testid="rc-needs-input-tag">✕</span>{/if}</td>
           <td class="ty">{t('rcSheets.vtype.pier')}</td>
           <td>{storeyLabel(p.level ?? '', t)}</td>
           <td class="dim">{p.columns.map((c) => `${c.name} ${fmt(c.b * 100, 0)}×${fmt(c.h * 100, 0)}`).join(' · ')}</td>
           <td class="n"></td><td class="n"></td><td class="n"></td><td class="n"></td>
           <td colspan="2" class="dim">{zones(p)}</td>
           <td class="n">{fmt(p.ratio, 2)}</td>
-          <td class="stc" data-testid="rc-row-status">{t(`rcSheets.status.${p.status}`)}</td>
+          <td class="stc" data-testid="rc-row-status">{t(p.needs ?? `rcSheets.status.${p.status}`)}</td>
         </tr>
         {#if openKey === p.key}
           <tr class="detail">

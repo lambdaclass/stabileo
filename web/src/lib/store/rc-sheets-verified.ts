@@ -1,16 +1,18 @@
 import type { SheetRows } from './rc-sheets.svelte';
 import type { PlanFamily } from '../rc-sheets/plans/sheets';
 import { unverifiedProposal } from './rc-sheets-resize';
+import { meshRefused } from '../rc-sheets/vertical-list';
 
 export interface UnverifiedRow { family: PlanFamily; key: string; name: string; level?: string | undefined }
 
 export function unverifiedRows(rows: SheetRows): UnverifiedRow[] {
+  const refusedPiers = new Set(rows.wall.filter((w) => w.pier && meshRefused(w)).map((w) => w.pier!.key));
   const spans = (group: number) => rows.beam.filter((r) => r.demand.line?.group === group);
   const of = (family: PlanFamily, list: ReadonlyArray<{ key: string; name: string; level?: string | undefined }>, none: (i: number) => boolean) =>
     list.flatMap((r, i) => (none(i) ? [{ family, key: r.key, name: r.name, level: r.level }] : []));
   return [
     ...of('beam', rows.line, (i) => unverifiedProposal(rows.line[i]!, spans(rows.line[i]!.group))),
-    ...of('vertical', rows.column, (i) => unverifiedProposal(rows.column[i]!)),
+    ...of('vertical', rows.column, (i) => unverifiedProposal(rows.column[i]!) || (!rows.column[i]!.isAdopted && refusedPiers.has(rows.column[i]!.pier?.key ?? ''))),
     ...of('vertical', rows.wall, (i) => unverifiedProposal(rows.wall[i]!)),
     ...of('footing', rows.footing, (i) => unverifiedProposal(rows.footing[i]!)),
     ...of('stair', rows.stair, (i) => unverifiedProposal(rows.stair[i]!)),
