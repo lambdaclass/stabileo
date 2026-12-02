@@ -23,7 +23,7 @@ import { beamEnds, clipToSupports, supportCorners, supportsAtLevel, type Support
 import { captureBand, captureRect } from '../model/building/template-capture';
 import { segmentsNear, underlayLevelFor } from '../model/osnap';
 import type { BuildingTool } from './building-ui.svelte';
-import { isWallShape, polylineWalls, wallFromFootprint } from '../model/building/column-or-wall';
+import { isWallShape, polylineWalls, wallFromFootprint, WALL_RATIO } from '../model/building/column-or-wall';
 import { compositeSection, encased, profileOutline, sectionForProfile, type CompositeKind } from '../model/building/catalogue-section';
 import { profileByName } from '../data/steel-profiles';
 import { aided, typedPoint } from '../model/building/drafting-input';
@@ -151,7 +151,15 @@ function captured(p: P2): { column: Footprint | null; beam: { a: P2; b: P2; widt
   if (captureCache?.key === key) return captureCache;
   const near = templateNear();
   let column: Footprint | null = null, beam: { a: P2; b: P2; width: number } | null = null;
-  if (near && kind === 'column') column = captureRect(near, p);
+  if (near && kind === 'column') {
+    column = captureRect(near, p);
+    // No closed outline around the click: the band between a wall's two faces, a leg of a core's U or an L.
+    const band = column ? null : captureBand(near, p);
+    if (band) {
+      const L = Math.hypot(band.b.x - band.a.x, band.b.y - band.a.y);
+      if (L > WALL_RATIO * band.width) column = { center: { x: (band.a.x + band.b.x) / 2, y: (band.a.y + band.b.y) / 2 }, u: band.u, v: { x: -band.u.y, y: band.u.x }, b: L, h: band.width };
+    }
+  }
   if (near && kind === 'beam') {
     const band = captureBand(near, p);
     const ceiling = beamLevel();

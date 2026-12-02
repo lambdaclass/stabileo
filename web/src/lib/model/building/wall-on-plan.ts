@@ -73,6 +73,46 @@ export function tieEnds(a: P2, b: P2, z0: number, z1: number) {
   for (const p of [a, b]) for (const z of [z0, z1]) tieToColumn(p, z, nodeAt);
 }
 
+/** The walls standing from `z0` to `z1`, meshed, with their line. */
+function storeyWalls(z0: number, z1: number): Array<{ gid: number; w: WallStorey }> {
+  const out: Array<{ gid: number; w: WallStorey }> = [];
+  for (const g of modelStore.model.groups.values()) {
+    if ((g.data as { kind?: string } | undefined)?.kind !== 'wall') continue;
+    const w = wallStorey(g.id);
+    if (w && Math.abs(w.z0 - z0) < 1e-6 && Math.abs(w.z1 - z1) < 1e-6) out.push({ gid: g.id, w });
+  }
+  return out;
+}
+
+const dot = (p: P2, q: P2) => p.x * q.x + p.y * q.y;
+const minus = (p: P2, q: P2): P2 => ({ x: p.x - q.x, y: p.y - q.y });
+const along = (p: P2, u: P2, s: number): P2 => ({ x: p.x + u.x * s, y: p.y + u.y * s });
+/** Walls that meet at less than this sine are taken as running on: no corner between them. */
+const SQUARE_ENOUGH = 0.17;
+const SNAP = 0.05;
+
+/**
+ * Where a wall's end `p` goes when it lies within another wall's thickness, the wall drawn by a
+ * face, captured from the template or ending on the other's face: along its own line, onto the
+ * other's axis, so the two share the corner's line of nodes. `out` points from the wall out
+ * through this end. Also which end of the other wall moves there to close an L, or none (a T).
+ */
+function endAtWall(p: P2, out: P2, t: number, walls: ReadonlyArray<{ gid: number; w: WallStorey }>): { p: P2; meet?: { gid: number; end: 'a' | 'b' | null } } {
+  for (const o of walls) {
+    const L = o.w.length;
+    if (L < 1e-6) continue;
+    const e = { x: (o.w.b.x - o.w.a.x) / L, y: (o.w.b.y - o.w.a.y) / L }, n = { x: -e.y, y: e.x };
+    const un = dot(out, n);
+    if (Math.abs(un) < SQUARE_ENOUGH) continue;
+    const off = dot(minus(p, o.w.a), n), s = dot(minus(p, o.w.a), e), half = o.w.thickness / 2;
+    if (Math.abs(off) > half + SNAP || s < -half - t / 2 - SNAP || s > L + half + t / 2 + SNAP) continue;
+    const x = along(p, out, -off / un), sx = dot(minus(x, o.w.a), e);
+    const end = Math.abs(sx) <= t / 2 + SNAP ? 'a' : Math.abs(sx - L) <= t / 2 + SNAP ? 'b' : null;
+    return { p: x, meet: { gid: o.gid, end } };
+  }
+  return { p };
+}
+
 /**
  * A wall drawn on the plan by its axis, from one level to another, one meshed panel per storey,
  * like the walls placed between axes: the columns and beams in its plane are cut to share its
@@ -95,13 +135,42 @@ export function placeWallOnPlan(d: WallOnPlan): WallPlaced {
   modelStore.batch(() => {
     for (let k = 0; k + 1 < lv.length; k++) {
       const z0 = lv[k]!.z, z1 = lv[k + 1]!.z;
-      const a = endAtColumn(s0, dir, z0), b = endAtColumn(s1, dir, z0);
-      if (!openingsFit(openings, Math.hypot(b.x - a.x, b.y - a.y), z1 - z0)) { out.refused = 'opening'; continue; }
-      const r = meshStorey(a, b, z0, z1, { ...d, openings });
+      let a = endAtColumn(s0, dir, z0), b = endAtColumn(s1, dir, z0);
+      // Its ends onto the axes of the walls they reach, and the ends of other walls that reach it onto its own axis.
+      const others = storeyWalls(z0, z1);
+      const back = { x: -dir.x, y: -dir.y };
+      const atA = a === s0 ? endAtWall(a, back, d.thickness, others) : { p: a }, atB = b === s1 ? endAtWall(b, dir, d.thickness, others) : { p: b };
+      a = atA.p; b = atB.p;
+      const moves: Array<{ gid: number; end: 'a' | 'b'; to: P2 }> = [];
+      if (atA.meet?.end) moves.push({ gid: atA.meet.gid, end: atA.meet.end, to: a });
+      if (atB.meet?.end) moves.push({ gid: atB.meet.gid, end: atB.meet.end, to: b });
+      // Another wall ending in this one's thickness: its end moved onto this axis.
+      const self = [{ gid: -1, w: { ...others[0]?.w, a, b, z0, z1, thickness: d.thickness, materialId: d.materialId, length: Math.hypot(b.x - a.x, b.y - a.y), mesh: d.meshSize } as WallStorey }];
+      for (const o of others) {
+        const u = { x: (o.w.b.x - o.w.a.x) / o.w.length, y: (o.w.b.y - o.w.a.y) / o.w.length };
+        for (const end of ['a', 'b'] as const) {
+          if (moves.some((m) => m.gid === o.gid && m.end === end)) continue;
+          const r = endAtWall(o.w[end], end === 'a' ? { x: -u.x, y: -u.y } : u, o.w.thickness, self);
+          if (r.meet) moves.push({ gid: o.gid, end, to: r.p });
+        }
+      }
+      const lines = new Map<number, { a: P2; b: P2 }>();
+      for (const m of moves) {
+        const o = others.find((x) => x.gid === m.gid)!;
+        lines.set(m.gid, { ...(lines.get(m.gid) ?? { a: o.w.a, b: o.w.b }), [m.end]: m.to });
+      }
+      for (const [gid, line] of lines) reshapeWall(gid, others.find((x) => x.gid === gid)!.w, line);
+      // Its openings stay where they were drawn, measured from where it now starts.
+      const shift = atA.meet ? dot(minus(s0, a), dir) : 0;
+      const here = openings.map((o) => ({ ...o, offset: o.offset + shift }));
+      if (!openingsFit(here, Math.hypot(b.x - a.x, b.y - a.y), z1 - z0)) { out.refused = 'opening'; continue; }
+      const r = meshStorey(a, b, z0, z1, { ...d, openings: here });
       if ('refused' in r) { out.refused = r.refused; continue; }
+      // The walls it meets meshed again to meet its corner's line of nodes.
+      for (const m of [atA.meet, atB.meet]) if (m && modelStore.model.groups.has(m.gid)) setWallOpenings(m.gid, wallOpeningsOf(m.gid));
       const id = declare(name(), r, {
         kind: 'wall', provenance: 'declared', levelFrom: lv[k]!.id, levelTo: lv[k + 1]!.id, ...(d.typology ? { typology: MASONRY_WALLS.has(d.typology) ? 'concrete' : d.typology } : {}),
-        ...(openings.length ? { openings: openings.map((w) => ({ ...w })) } : {}),
+        ...(here.length ? { openings: here } : {}),
       });
       out.created++; out.shells += r.quads.length + r.plates.length; out.groups.push(id);
       if (d.fixBase && Math.abs(z0 - lowest) < 1e-9 && id !== undefined) supportWallBase(id);
@@ -140,11 +209,12 @@ export function wallStorey(groupId: number): WallStorey | null {
 
 /**
  * One storey of a wall meshed again with these doors and windows, measured from its start
- * (`wallStorey`): its name, typology, held base and ties kept. One undo step; the storey's new
- * group, or why not (`mesh` leaves it meshed as it was).
+ * (`wallStorey`), or along another `line`: its group, name, typology, held base and ties kept.
+ * One undo step; the storey's group, or why not (`mesh` leaves it meshed as it was).
  */
-export function setWallOpenings(groupId: number, openings: readonly WallOpening[], size?: number): number | 'fit' | 'mesh' {
-  const w = wallStorey(groupId);
+export function setWallOpenings(groupId: number, openings: readonly WallOpening[], size?: number, line?: { a: P2; b: P2 }): number | 'fit' | 'mesh' {
+  const stood = wallStorey(groupId);
+  const w = stood && line ? { ...stood, a: line.a, b: line.b, length: Math.hypot(line.b.x - line.a.x, line.b.y - line.a.y) } : stood;
   const meshSize = size ?? w?.mesh ?? 0.5;
   const g = modelStore.model.groups.get(groupId);
   if (!w || !g) return 'mesh';
@@ -157,7 +227,6 @@ export function setWallOpenings(groupId: number, openings: readonly WallOpening[
   let failed: 'mesh' | null = null;
   let made = groupId;
   modelStore.batch(() => {
-    modelStore.removeGroup(g.id);
     for (const q of g.members.quads ?? []) if (modelStore.quads.has(q)) modelStore.removeQuad(q);
     for (const q of g.members.plates ?? []) if (modelStore.plates.has(q)) modelStore.removePlate(q);
     const was = (data.openings as WallOpening[] | undefined) ?? [];
@@ -167,7 +236,9 @@ export function setWallOpenings(groupId: number, openings: readonly WallOpening[
     if ('refused' in r) { failed = 'mesh'; use = was; r = meshStorey(w.a, w.b, w.z0, w.z1, { thickness: w.thickness, materialId: w.materialId, meshSize, openings: was }); }
     if ('refused' in r) return;
     const { openings: _drop, ...rest } = data;
-    const id = declare(g.name, r, { ...(rest as unknown as Parameters<typeof declare>[2]), ...(use.length ? { openings: use.map((o) => ({ ...o })) } : {}) });
+    const id = g.id;
+    modelStore.setGroupMembers(id, { ...(modelStore.model.groups.get(id)?.members ?? {}), quads: r.quads, plates: r.plates });
+    modelStore.setGroupData(id, { ...rest, ...(use.length ? { openings: use.map((o) => ({ ...o })) } : {}) });
     const used = new Set<number>();
     for (const e of modelStore.elements.values()) { used.add(e.nodeI); used.add(e.nodeJ); }
     for (const q of modelStore.quads.values()) for (const n of q.nodes) used.add(n);
@@ -179,4 +250,14 @@ export function setWallOpenings(groupId: number, openings: readonly WallOpening[
     tieEnds(w.a, w.b, w.z0, w.z1);
   });
   return failed ?? made;
+}
+
+const wallOpeningsOf = (gid: number): WallOpening[] => ((modelStore.model.groups.get(gid)?.data as { openings?: WallOpening[] } | undefined)?.openings ?? []);
+
+/** A storey of a wall meshed again along a new line, its doors and windows kept where they stand. */
+function reshapeWall(gid: number, was: WallStorey, line: { a: P2; b: P2 }): void {
+  if (Math.hypot(line.a.x - was.a.x, line.a.y - was.a.y) + Math.hypot(line.b.x - was.b.x, line.b.y - was.b.y) < 1e-6) return;
+  const e = { x: (was.b.x - was.a.x) / was.length, y: (was.b.y - was.a.y) / was.length };
+  const shift = dot(minus(was.a, line.a), e);
+  setWallOpenings(gid, wallOpeningsOf(gid).map((o) => ({ ...o, offset: o.offset + shift })), was.mesh, line);
 }

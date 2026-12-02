@@ -562,8 +562,9 @@ function syncShellsNow(ctx: SceneSyncContext): void {
   syncShellMembers(ctx, project2D, merged);
   const drawn = (key: string) => !merged || uiStore.selectedShells.has(key);
   const physical = renderMode === 'sections' && !project2D ? projectPhysicalFrame() : null;
+  const netOf = (key: string) => physical?.slab.get(key) ?? physical?.wall.get(key);
   const netKey = (key: string) => {
-    const s = physical?.slab.get(key);
+    const s = netOf(key);
     return s ? `|ph:${s.volume.toFixed(9)}:${s.layers.length}` : '';
   };
 
@@ -602,7 +603,7 @@ function syncShellsNow(ctx: SceneSyncContext): void {
     }
     const group = createPlateMesh(n0, n1, n2, id, {
       renderMode, thickness: plate.thickness, faceColor,
-      ...(physical?.slab.get(key) ? { physicalLayers: physical.slab.get(key)!.layers } : {}),
+      ...(netOf(key) ? { physicalLayers: netOf(key)!.layers } : {}),
     });
     group.userData.shellSig = signature;
     ctx.shellsParent.add(group);
@@ -631,7 +632,7 @@ function syncShellsNow(ctx: SceneSyncContext): void {
     }
     const group = createQuadMesh(n0, n1, n2, n3, id, {
       renderMode, thickness: quad.thickness, faceColor,
-      ...(physical?.slab.get(key) ? { physicalLayers: physical.slab.get(key)!.layers } : {}),
+      ...(netOf(key) ? { physicalLayers: netOf(key)!.layers } : {}),
     });
     group.userData.shellSig = signature;
     ctx.shellsParent.add(group);
