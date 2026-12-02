@@ -20,6 +20,12 @@ if (BUILD_FEATURES.proRcSheets) {
     await expect(page.getByTestId('rc-sheets-panel')).toBeVisible();
     await page.getByTestId('rc-design').click();
     await expect(page.getByTestId('rc-open-beam')).toBeEnabled({ timeout: 30_000 }); // slow-ok: the sheets design every member and combination before the families open
+    const covers = page.getByTestId('rc-covers-apply');
+    if (await covers.count()) {
+      await covers.click();
+      await expect(page.getByTestId('rc-covers-under')).toHaveCount(0);
+      await expect(page.getByTestId('rc-open-beam')).toBeEnabled({ timeout: 60_000 }); // slow-ok: the new covers design every member again
+    }
     await page.getByTestId('rc-open-beam').click();
 
     const ws = page.getByTestId('rc-sheets-workspace');
