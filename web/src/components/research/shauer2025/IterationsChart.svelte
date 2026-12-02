@@ -87,7 +87,7 @@
     left: 0 !important;
     top: 6px;
     pointer-events: none;
-    background: var(--lp-ink, #0c1620);
+    background: var(--lp-ground, #0c1620);
     border: 1px solid var(--hair);
     color: var(--fg);
     font: var(--rs-micro) var(--st-sans);

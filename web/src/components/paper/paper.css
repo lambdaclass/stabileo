@@ -3,7 +3,7 @@
    above tables and below figures, and bracketed numeric citations. */
 
 .paper-site {
-  background: var(--lp-ink);
+  background: var(--lp-ground);
   min-height: 100vh;
 }
 
@@ -40,6 +40,12 @@
 .paper-site .pp-download:hover { filter: brightness(1.08); }
 .paper-site .pp-original { color: #c9d3dc; font-size: 0.86rem; }
 .paper-site .pp-original:hover { color: #fff; }
+
+:root[data-theme='light'] .paper-site .pp-bar { color: #22313d; }
+:root[data-theme='light'] .paper-site .pp-lang { color: #4f5f6d; }
+:root[data-theme='light'] .paper-site .pp-original { color: #22313d; }
+:root[data-theme='light'] .paper-site .pp-original:hover { color: #0c1620; }
+:root[data-theme='light'] .paper-site .pp-sheet { box-shadow: 0 1px 3px rgba(22, 38, 54, 0.12), 0 10px 30px rgba(22, 38, 54, 0.1); }
 
 .paper-site .pp-sheet {
   background: #fff;

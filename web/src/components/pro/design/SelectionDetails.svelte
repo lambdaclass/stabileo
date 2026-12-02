@@ -197,19 +197,19 @@
     display: grid; grid-template-columns: auto 1fr; gap: 0.1rem 0.5rem;
     margin: 0; font-size: 0.74rem;
   }
-  dt { color: var(--text-muted, #8b93a3); }
+  dt { color: var(--text-muted, var(--st-text-2)); }
   /* Its sibling `ConflictInspector` marked its `dd` as a figure column and this one never did,
      though both report measured values in the same rail — a clearance in one, a diameter and
      a length in the other. Same treatment now. */
   dd { margin: 0; font-family: var(--st-mono); font-variant-numeric: tabular-nums; }
-  .hint { margin: 0; font-size: 0.72rem; color: var(--text-muted, #8b93a3); }
+  .hint { margin: 0; font-size: 0.72rem; color: var(--text-muted, var(--st-text-2)); }
   .sel-status { margin: 0.3rem 0 0; font-size: 0.74rem; }
   /* The same amber the workspace banner uses. One colour, one meaning — so this pair and
      `TorsionBanner`'s moved to the tokens together. Tokenising one of the two would have
      broken the equality this comment exists to state. */
   .sel-torsion { margin: 0.25rem 0 0; font-size: 0.74rem; color: var(--st-text); }
   .sel-torsion strong { color: var(--st-warn); }
-  .lim { color: var(--text-muted, #8b93a3); }
+  .lim { color: var(--text-muted, var(--st-text-2)); }
   /*
     The pin's reach is a SENTENCE, so it leaves the figure rail its `dd` sits in: the tabular
     numerals and the monospace are for a diameter and a length, and a clause set in them reads
@@ -235,11 +235,11 @@
   }
   .sel-reason {
     margin: 0.15rem 0 0; font-size: 0.7rem; line-height: 1.35;
-    color: var(--text-muted, #8b93a3);
+    color: var(--text-muted, var(--st-text-2));
   }
   .sel-actions { display: flex; gap: 0.35rem; margin-top: 0.3rem; }
   .sel-actions button {
-    background: none; border: 1px solid var(--st-border, #2c3444); border-radius: 4px;
+    background: none; border: 1px solid var(--st-border, var(--st-hair-strong)); border-radius: 4px;
     color: inherit; font-size: 0.72rem; padding: 0.2rem 0.45rem; cursor: pointer;
   }
   .sel-actions button:hover { border-color: var(--st-interactive); color: var(--st-text); }

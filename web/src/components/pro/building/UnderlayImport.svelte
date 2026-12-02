@@ -182,7 +182,7 @@
   .ul-layers { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 0.66rem; max-height: 9rem; overflow: auto; }
   .ul-layers .off { opacity: 0.6; }
   .ul-n { color: var(--st-text-3); }
-  .ul-preview { width: 100%; max-width: 320px; background: var(--st-ink); border: 1px solid var(--st-hair); border-radius: var(--st-radius); cursor: crosshair; }
+  .ul-preview { width: 100%; max-width: 320px; background: var(--st-bg); border: 1px solid var(--st-hair); border-radius: var(--st-radius); cursor: crosshair; }
   .ul-preview path { fill: none; stroke: #9a8f7a; stroke-width: 0.5; }
   .ul-preview rect { fill: none; stroke: var(--st-text-3); stroke-dasharray: 3 2; }
   .ul-preview rect.on { stroke: var(--st-accent); stroke-dasharray: none; }

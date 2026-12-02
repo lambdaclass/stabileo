@@ -85,10 +85,10 @@
   .grid { stroke: var(--rs-plot-grid); stroke-width: 1; }
   .axis { stroke: var(--rs-plot-axis); stroke-width: 1.25; }
   .tick, .label { fill: var(--fg-2); font: var(--rs-micro) var(--st-sans); font-variant-numeric: tabular-nums; }
-  .limit { fill: var(--st-warn); stroke: var(--lp-ink); stroke-width: 2; }
+  .limit { fill: var(--st-warn); stroke: var(--lp-ground); stroke-width: 2; }
   .path-legend { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin: .5rem 0 0; padding: 0; list-style: none; color: var(--fg-2); font: var(--rs-micro) var(--st-sans); }
   .path-legend li { display: flex; align-items: center; gap: .35rem; }
   .limit-label { color: var(--st-warn); }
   .limit-ring { fill: none; stroke: var(--st-warn); stroke-width: 2.5; }
-  .current { fill: var(--rs-plot-ours); stroke: var(--lp-ink); stroke-width: 2; }
+  .current { fill: var(--rs-plot-ours); stroke: var(--lp-ground); stroke-width: 2; }
 </style>

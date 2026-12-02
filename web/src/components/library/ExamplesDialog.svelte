@@ -143,7 +143,7 @@
   .lib-ask { display: flex; align-items: center; gap: 6px; padding: 0 8px 8px; font-size: 0.7rem; color: var(--st-text-2); }
   .lib-ask span { flex: 1; }
   .lib-go, .lib-no { font: inherit; font-size: 0.7rem; padding: 2px 8px; border-radius: var(--st-radius); cursor: pointer; }
-  .lib-go { background: var(--st-accent); color: var(--st-text-on-accent); border: none; }
+  .lib-go { background: var(--st-accent-fill); color: var(--st-text-on-accent); border: none; }
   .lib-no { background: none; color: var(--st-text-2); border: 1px solid var(--st-hair); }
 
   @media (max-width: 767px) {

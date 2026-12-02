@@ -253,7 +253,7 @@
     position: relative;
     left: 0 !important;
     pointer-events: none;
-    background: var(--lp-ink, #0c1620);
+    background: var(--lp-ground, #0c1620);
     border: 1px solid var(--hair);
     color: var(--fg);
     font: max(12px, var(--rs-micro)) / 1.5 var(--st-sans);
