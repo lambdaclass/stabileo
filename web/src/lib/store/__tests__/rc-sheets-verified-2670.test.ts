@@ -10,7 +10,8 @@ import type { SheetRows } from '../rc-sheets.svelte';
 import { check } from '../../rc-sheets/types';
 import { WALL_MESH_CHECK } from '../../rc-sheets/wall-mesh-notice';
 import { DEFAULT_PLAN_SCALES } from '../../rc-sheets/plans/sheets';
-import { columnStack, tr, wall } from '../../rc-sheets/plans/__tests__/fixtures';
+import { columnStack, fmt, tr, wall } from '../../rc-sheets/plans/__tests__/fixtures';
+import { structurePlanDrawing } from '../../rc-sheets/plans/structure-plan';
 import en from '../../i18n/locales/en';
 
 const verified = wall();
@@ -67,10 +68,25 @@ describe('the structure plans of an export', () => {
     const plan = { family: 'vertical' as const, level: 'N1', items: [item(verified), item(meshRefused), col], unplaced: [], slabs: [], axes: [] } as unknown as StructurePlan;
     const items = planRows(rows, { families: ['vertical'], levels: null }, [plan]).structure.flatMap((sp) => sp.items);
     expect(items.map((it) => it.key)).toEqual([verified.key, meshRefused.key, col.key]);
-    expect(items[1]).toEqual({ ...item(meshRefused), bars: '' });
+    expect(items[1]).toEqual({ ...item(meshRefused), bars: '', notVerified: true });
     expect(items[0]).toEqual(item(verified));
     expect(items[2]).toEqual(col);
     const refusedCol = planRows({ ...rows, column: [{ ...columnStack()[0]!, key: col.key, status: 'fail', isAdopted: false }] }, { families: ['vertical'], levels: null }, [plan]).structure.flatMap((sp) => sp.items)[2]!;
-    expect(refusedCol).toEqual({ ...col, bars: '', rebars: [] });
+    expect(refusedCol).toEqual({ ...col, bars: '', rebars: [], notVerified: true });
+  });
+
+  it('label a member that does not verify Not verified, a hand-set one with its bars kept, and a verified one plainly', () => {
+    const rows = rowsOf([verified, meshRefused, handSet]);
+    const item = (r: typeof verified) => ({ kind: 'wall' as const, key: r.key, name: r.name, status: 'ok' as const, bars: 'Ø10 c/20', a: [0, 0] as [number, number], b: [3, 0] as [number, number], thickness: r.thickness, outline: [] });
+    const plan = { family: 'vertical' as const, level: 'N1', items: [item(verified), item(meshRefused), item(handSet)], unplaced: [], slabs: [], axes: [] } as unknown as StructurePlan;
+    const sp = planRows(rows, { families: ['vertical'], levels: null }, [plan]).structure[0]!;
+    expect(sp.items.map((it) => it.notVerified ?? false)).toEqual([false, true, true]);
+    expect(sp.items[2]).toEqual({ ...item(handSet), notVerified: true });
+    const texts = structurePlanDrawing(sp, { scale: 100, fmt, tr, group: 'g' }).primitives.flatMap((p) => (p.kind === 'text' ? [p.text] : []));
+    const of = (n: string) => texts.filter((t) => t.startsWith(`${n} `));
+    expect(of('M1')).toHaveLength(1);
+    expect(of('M1')[0]).not.toContain('rcSheets.fig.unverified');
+    expect(of('M2')).toEqual([expect.stringMatching(/ · rcSheets\.fig\.unverified$/)]);
+    expect(of('M3')).toEqual([expect.stringMatching(/ · rcSheets\.fig\.unverified$/)]);
   });
 });

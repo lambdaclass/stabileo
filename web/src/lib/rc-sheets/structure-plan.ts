@@ -23,7 +23,7 @@ export type StructureFamily = 'beam' | 'column' | 'wall' | 'vertical';
 export const STRUCTURE_FAMILIES: readonly StructureFamily[] = ['beam', 'vertical'];
 export type PlanStatus = RowStatus;
 
-interface ItemBase { key: string; name: string; status: PlanStatus; bars: string; check?: CheckLine }
+interface ItemBase { key: string; name: string; status: PlanStatus; bars: string; check?: CheckLine; notVerified?: boolean }
 
 /** A line of beams: each span from axis to axis with its width, where a bar is cut, and a tick across the beam where bars are lapped, m in plan. */
 export interface PlanBeamItem extends ItemBase { kind: 'beam'; spans: Array<{ a: Pt; b: Pt; width: number }>; cuts: Pt[]; splices: Array<[Pt, Pt]> }

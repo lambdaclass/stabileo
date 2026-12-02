@@ -39,8 +39,8 @@ export function incompletePlans(rows: SheetRows, sel: PlanSelection): { name: st
 
 export function planRows(rows: SheetRows, sel: PlanSelection, structure: readonly StructurePlan[] = sel.element ? [] : structurePlansOf(rows)) {
   const out = new Set(unverifiedRows(rows).map((r) => r.key));
-  const geometryOnly = (it: StructurePlan['items'][number]) => (out.has(it.key) ? { ...it, bars: '', ...(it.kind === 'column' ? { rebars: [] } : {}) } : it);
-  const unverified = handSetUnverifiedRows(rows).map((r) => r.key);
+  const unverified = handSetUnverifiedRows(rows).map((r) => r.key), marked = new Set(unverified);
+  const geometryOnly = (it: StructurePlan['items'][number]) => (out.has(it.key) ? { ...it, bars: '', notVerified: true, ...(it.kind === 'column' ? { rebars: [] } : {}) } : marked.has(it.key) ? { ...it, notVerified: true } : it);
   const incomplete = incompleteRows(rows).map(({ key, name, with: w }) => ({ key, name, with: w }));
   return { ...verifiedRows(rows), structure: structure.map((sp) => ({ ...sp, items: sp.items.map(geometryOnly) })), ...(unverified.length ? { unverified } : {}), ...(incomplete.length ? { incomplete } : {}) };
 }
