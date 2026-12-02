@@ -90,6 +90,18 @@ const translations: Record<Locale, Record<ComparisonFailure, string>> = {
     'peak-step': "A csúcs más lépésben jelentkezik",
     'iterations': "Eltérő iterációszám",
   },
+  ru: {
+    'frame-order': "Пропущенные или неупорядоченные кадры",
+    'nonfinite-step': "Недопустимые результаты шага",
+    'nonconverged': "Шаги без сходимости",
+    'load-coordinate-mismatch': "Отличается время или перемещение",
+    'damage-max': "Отличается максимальное повреждение",
+    'fields': "Не пройдены проверки узловых полей или напряжений",
+    'force-relative': "Превышен относительный допуск по силе",
+    'force-absolute': "Превышен абсолютный допуск по силе",
+    'peak-step': "Пик на другом шаге",
+    'iterations': "Отличается число итераций",
+  },
   zh: {
     'frame-order': "帧缺失或顺序错误",
     'nonfinite-step': "步骤结果无效",

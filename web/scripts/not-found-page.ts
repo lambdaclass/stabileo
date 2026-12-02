@@ -19,6 +19,7 @@ const LANGUAGE: Record<Locale, string> = {
   tr: 'Türkçe',
   hu: 'Magyar',
   it: 'Italiano',
+  ru: 'Русский',
   zh: '中文',
   nl: 'Nederlands',
 };
@@ -95,6 +96,15 @@ const COPY: Record<Locale, Copy> = {
     tools: 'Strumenti',
     blog: 'Blog',
     app: 'Apri l’app',
+  },
+  ru: {
+    title: 'Страница не найдена',
+    lead: 'По этому адресу страницы нет. Возможно, она переехала или в ссылке опечатка.',
+    home: 'Главная',
+    research: 'Исследования',
+    tools: 'Инструменты',
+    blog: 'Блог',
+    app: 'Открыть приложение',
   },
   zh: {
     title: '页面未找到',

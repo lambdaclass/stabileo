@@ -24,6 +24,7 @@ const OG_LOCALE: Record<PublicLocale, string> = {
 	tr: 'tr_TR',
 	hu: 'hu_HU',
 	it: 'it_IT',
+	ru: 'ru_RU',
 	zh: 'zh_CN',
 	nl: 'nl_NL'
 };
