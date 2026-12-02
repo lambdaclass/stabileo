@@ -12515,7 +12515,7 @@ const de: Translations = {
   "ai.attach.refused.tooLarge": "Das Bild ist zu groß, auch verkleinert auf {side} px.",
   "ai.attach.refused.unreadable": "Das Bild konnte nicht gelesen werden.",
   "ai.attach.defaultPrompt": "Erstellen Sie das Tragwerk, das diese Pläne zeigen.",
-  "ai.attach.hintPro": "Hängen Sie Fotos von Grundrissen an, und Stabileo AI erstellt das Betontragwerk auf einem Raster.",
+  "ai.attach.hintPro": "Hängen Sie Fotos der Grundrisse oder die DXF-Zeichnung selbst an, und Stabileo AI erstellt das Stahlbetontragwerk: aus Bildern auf einem Raster, aus einer DXF auf der Zeichnung.",
   "ai.sum.building": "Betongebäude auf einem Raster von {nx} × {ny} Achsen, {levels}: {parts}. {sizes}{loads}.",
   "ai.sum.bld.storeys.one": "{n} Geschoss",
   "ai.sum.bld.storeys.other": "{n} Geschosse",
@@ -18270,6 +18270,10 @@ const de: Translations = {
   "modelColours.where": "Das Schema (unterscheidbar oder realistisch) und jede Farbe werden unter Einstellungen › Modell geändert.",
   "buildEdit.assignTo": "Ändern in: {what}",
   "buildEdit.kindTyp": "{kind} ({typ})",
+  "ai.sum.planBuilding": "Stahlbetongebäude auf der Vorlage, {levels}: {parts}{loads}.",
+  "ai.sum.bld.stairs.one": "{n} Treppe",
+  "ai.sum.bld.stairs.other": "{n} Treppen",
+  "ai.attach.buttonDxf": "Grundrissbilder oder eine DXF-Zeichnung anhängen",
 };
 
 export default de;

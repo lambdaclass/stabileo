@@ -327,6 +327,33 @@ export function buildingToolDefinition(): ToolDef {
   };
 }
 
+export const CREATE_BUILDING_ON_PLAN_TOOL = 'create_building_on_plan';
+
+const pt = { type: 'array', items: { type: 'number' }, minItems: 2, maxItems: 2, description: '[x, y] in metres, in the template\'s coordinates' };
+const CREATE_BUILDING_ON_PLAN_SCHEMA: Record<string, unknown> = {
+  type: 'object',
+  properties: {
+    levels: { type: 'array', description: 'Levels from the lowest up; the first is the foundation, where the columns and walls that start on it are fixed', items: { type: 'object', properties: { name: { type: 'string' }, elevation: { type: 'number', description: 'm' } }, required: ['name', 'elevation'] } },
+    columns: { type: 'array', description: 'Columns by their centre, rising from one level to another', items: { type: 'object', properties: { at: pt, b: { type: 'number', description: 'Side along the angle, m' }, h: { type: 'number', description: 'm' }, angle: { type: 'number', description: 'Degrees from X; 0 by default' }, from: { type: 'string', description: 'Level name' }, to: { type: 'string', description: 'Level name' } }, required: ['at', 'b', 'h', 'from', 'to'] } },
+    walls: { type: 'array', description: 'Concrete or masonry walls along their axis, from a level up to another', items: { type: 'object', properties: { from: pt, to: pt, thickness: { type: 'number', description: 'm' }, bottom: { type: 'string' }, top: { type: 'string' }, masonry: { type: 'boolean' } }, required: ['from', 'to', 'thickness', 'bottom', 'top'] } },
+    beams: { type: 'array', description: 'Beams along their axis at a level, their top on it; an end inside a column frames into it', items: { type: 'object', properties: { level: { type: 'string' }, from: pt, to: pt, b: { type: 'number', description: 'Width, m' }, h: { type: 'number', description: 'Depth, m' }, flat: { type: 'boolean', description: 'A flat beam within the slab' } }, required: ['level', 'from', 'to', 'b', 'h'] } },
+    slabs: { type: 'array', description: 'Slabs at a level: a point inside the panel closed by beams and walls (at), or the outline when it has free edges', items: { type: 'object', properties: { level: { type: 'string' }, at: pt, outline: { type: 'array', items: pt }, thickness: { type: 'number', description: 'm; a joist or waffle slab\'s total depth' }, type: { type: 'string', enum: ['solid', 'joist', 'waffle', 'hollowCore'] }, direction: { type: 'number', description: 'Degrees from X the joists or planks run' } }, required: ['level', 'thickness'] } },
+    stairs: { type: 'array', description: 'Stairs by their walking line, corner by corner, from a level up to another', items: { type: 'object', properties: { path: { type: 'array', items: pt }, width: { type: 'number', description: 'm' }, bottom: { type: 'string' }, top: { type: 'string' } }, required: ['path', 'width', 'bottom', 'top'] } },
+    dead_load: { type: 'number', description: 'Superimposed dead load on the slabs, kN/m²' },
+    live_load: { type: 'number', description: 'Live load on the slabs, kN/m²' },
+    interpretation: INTERPRETATION,
+  },
+  required: ['levels', 'columns', 'beams', 'slabs', 'interpretation'],
+};
+
+export function planBuildingToolDefinition(): ToolDef {
+  return {
+    name: CREATE_BUILDING_ON_PLAN_TOOL,
+    description: 'Build a reinforced-concrete building over the drawing loaded as a template in PRO, by coordinates in metres on the template: columns where the drawing puts them, walls and beams along its lines, slabs in the panels they close, stairs by their walking line. Use it when a DXF template is loaded; it replaces the model on the canvas and keeps the template',
+    input_schema: structuredClone(CREATE_BUILDING_ON_PLAN_SCHEMA),
+  };
+}
+
 export function toolDefinitions(analysisMode: string, hasModel: boolean, pro = false): ToolDef[] {
   const gens = hasModel ? [...generatorCatalog(), ...editToolCatalog()] : generatorCatalog();
   const tools: ToolDef[] = [];
@@ -351,6 +378,6 @@ export function toolDefinitions(analysisMode: string, hasModel: boolean, pro = f
     description: "Create an arbitrary structural model by specifying nodes, elements, supports, and loads directly. Use this when no predefined generator matches the user's request.",
     input_schema: structuredClone(CREATE_MODEL_SCHEMA),
   });
-  if (pro && isSpaceProtocol(analysisMode)) tools.push(buildingToolDefinition());
+  if (pro && isSpaceProtocol(analysisMode)) tools.push(buildingToolDefinition(), planBuildingToolDefinition());
   return tools;
 }

@@ -8,7 +8,7 @@ import { executeAction } from './generators';
 import {
   AiActionError, MAX_LIST_LEN, MAX_MESSAGES, checkListLen, checkText, promptLabel, promptLine, sanitizeLocale,
 } from './limits';
-import { type AnalysisMode, CREATE_BUILDING_TOOL, promptText } from './registry';
+import { type AnalysisMode, CREATE_BUILDING_TOOL, CREATE_BUILDING_ON_PLAN_TOOL, promptText } from './registry';
 import { validateSnapshot } from './validate-snapshot';
 import { asU64 } from './snapshot-json';
 import { lookupSection } from './sections';
@@ -18,10 +18,11 @@ import { supportTypeShown } from '../../axes/user-names';
 import type { LlmImage } from '../providers/types';
 import { floorPlanGuidance } from '../prompts';
 import { buildingSummary, parseBuildingSpec, type BuildingSpec } from '../../pro/ai-building/spec';
+import { parsePlanBuildingSpec, planBuildingSummary, type PlanBuildingSpec } from '../../pro/ai-building/plan-spec';
 
 export type ToolOutcome =
   | { kind: 'snapshot'; snapshot: Record<string, unknown>; message: string; changeSummary?: string }
-  | { kind: 'building'; spec: BuildingSpec; message: string; changeSummary: string }
+  | { kind: 'building'; spec: BuildingSpec | PlanBuildingSpec; message: string; changeSummary: string }
   | { kind: 'refusal'; message: string }
   | { kind: 'text'; message: string };
 
@@ -313,6 +314,12 @@ export function outcomeFromToolCall(name: string, input: unknown, currentSnapsho
     const { interpretation: interp, ...rest } = input;
     if (typeof interp === 'string') interpretation = interp;
     params = rest;
+  }
+  if (name === CREATE_BUILDING_ON_PLAN_TOOL) {
+    if (!pro) throw new AiActionError(t('ai.bld.onlyPro'));
+    const spec = parsePlanBuildingSpec(params);
+    const summary = planBuildingSummary(spec);
+    return { kind: 'building', spec, message: interpretation || summary, changeSummary: summary };
   }
   if (name === CREATE_BUILDING_TOOL) {
     if (!pro) throw new AiActionError(t('ai.bld.onlyPro'));

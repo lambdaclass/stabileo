@@ -12515,7 +12515,7 @@ const fr: Translations = {
   "ai.attach.refused.tooLarge": "L'image est trop lourde, même réduite à {side} px.",
   "ai.attach.refused.unreadable": "L'image n'a pas pu être lue.",
   "ai.attach.defaultPrompt": "Construisez la structure que montrent ces plans.",
-  "ai.attach.hintPro": "Joignez des photos de plans d'étage et Stabileo AI construit la structure en béton sur une trame.",
+  "ai.attach.hintPro": "Joignez des photos des plans, ou le dessin DXF lui-même, et Stabileo AI construit la structure en béton : sur une grille à partir d'images, sur le dessin à partir d'un DXF.",
   "ai.sum.building": "Bâtiment en béton sur une trame de {nx} × {ny} axes, {levels} : {parts}. {sizes}{loads}.",
   "ai.sum.bld.storeys.one": "{n} étage",
   "ai.sum.bld.storeys.other": "{n} étages",
@@ -18270,6 +18270,10 @@ const fr: Translations = {
   "modelColours.where": "Le schéma (distinctes ou réalistes) et chaque couleur se changent dans Paramètres › Modèle.",
   "buildEdit.assignTo": "Passer à : {what}",
   "buildEdit.kindTyp": "{kind} {typ}",
+  "ai.sum.planBuilding": "Bâtiment en béton sur le gabarit, {levels} : {parts}{loads}.",
+  "ai.sum.bld.stairs.one": "{n} escalier",
+  "ai.sum.bld.stairs.other": "{n} escaliers",
+  "ai.attach.buttonDxf": "Joindre des images de plans ou un dessin DXF",
 };
 
 export default fr;
