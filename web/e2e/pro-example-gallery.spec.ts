@@ -50,7 +50,8 @@ test.describe('@slow example replacement in both galleries', () => {
   test('known wrong result: #2670 cancelling the next example keeps the complete open model', async ({ pro: page }) => {
     const openGallery = async () => {
       await page.getByTestId('pr-project').click();
-      await page.getByTestId('pp-examples').click();
+      await page.getByTestId('tb-file').click();
+      await page.getByTestId('tb-open-example').click();
       return page.getByTestId('pp-gallery');
     };
     const gallery = await openGallery();

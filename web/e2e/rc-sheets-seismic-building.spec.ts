@@ -121,7 +121,8 @@ if (BUILD_FEATURES.proRcSheets) {
       await page.evaluate(() => window.__stabileoActions.loadExample('pro-edificio-7p', 'publishedGallery'));
     } else {
       await page.getByTestId('pr-project').click();
-      await page.getByTestId('pp-examples').click();
+      await page.getByTestId('tb-file').click();
+      await page.getByTestId('tb-open-example').click();
       await page.getByTestId('pp-gallery').locator('[data-example="pro-edificio-7p"] .pp-ex').click();
     }
     await expect.poll(() => page.evaluate(() => window.__stabileo.elementIds().length), { timeout: 60_000 }).toBeGreaterThan(0);

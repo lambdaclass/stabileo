@@ -20,7 +20,8 @@ if (BUILD_FEATURES.proPlatesUnified) {
   test('@slow the gallery opens on the concrete buildings, one loads with the generator\'s wind, its dialog on its settings, and the party wall is refused whole', async ({ pro: page }) => {
     test.setTimeout(180_000);
     await page.getByTestId('pr-project').click();
-    await page.getByTestId('pp-examples').click();
+    await page.getByTestId('tb-file').click();
+    await page.getByTestId('tb-open-example').click();
     const gallery = page.getByTestId('pp-gallery');
     await expect(gallery.locator('.pg-group').first()).toHaveText('Reinforced concrete buildings');
     await expect(gallery.locator('.pg-group').nth(1)).toHaveText('Steel buildings');
@@ -127,7 +128,8 @@ if (BUILD_FEATURES.proPlatesUnified) {
     expect([...named].sort(), 'wind in each configured direction and no other').toEqual([...wind.configured].sort());
 
     await page.getByTestId('pr-project').click();
-    await page.getByTestId('pp-examples').click();
+    await page.getByTestId('tb-file').click();
+    await page.getByTestId('tb-open-example').click();
     const partyWall = gallery.locator('[data-example="pro-rc-party-wall"]');
     await partyWall.locator('.pp-ex').click();
     await expect(partyWall.getByTestId('pp-example-confirm'), 'with a model open the card asks first and loads nothing').toBeVisible();
