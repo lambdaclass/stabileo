@@ -89,22 +89,27 @@ const PUBLIC_PAGES = [
   '/en/games/', '/en/games/diagram-game/', '/en/paper/', '/en/privacy/',
 ];
 
-/** The page scrolls inside `.landing` on most public routes; every screenful is read. */
+const MAX_SCREENS = 60;
+
+/** The page scrolls inside `.landing` on most public routes; every screenful is read, top to bottom. */
 async function scanPublic(page: Page, light: boolean): Promise<Finding[]> {
   const found = new Map<string, Finding>();
-  const positions = await page.evaluate(() => {
+  const { step } = await page.evaluate(() => {
     const el = [...document.querySelectorAll<HTMLElement>('.landing, .paper-site')].find((e) => e.scrollHeight > e.clientHeight + 40) ?? document.scrollingElement as HTMLElement;
     (window as unknown as { __scroller: HTMLElement }).__scroller = el;
-    const step = Math.max(1, Math.floor(el.clientHeight * 0.9));
-    const end = Math.max(0, el.scrollHeight - el.clientHeight);
-    const out: number[] = [];
-    for (let y = 0; y < end && out.length < 24; y += step) out.push(y);
-    return [...out, end];
+    return { step: Math.max(1, Math.floor(el.clientHeight * 0.9)) };
   });
-  for (const y of positions) {
+  const end = () => page.evaluate(() => { const el = (window as unknown as { __scroller: HTMLElement }).__scroller; return Math.max(0, el.scrollHeight - el.clientHeight); });
+  const read = async (y: number) => {
     await page.evaluate((y) => { (window as unknown as { __scroller: HTMLElement }).__scroller.scrollTop = y; }, y);
     await page.waitForTimeout(250);
     for (const f of await scan(page, light)) found.set(`${f.where}|${f.text}`, f);
+  };
+  let screens = 0;
+  for (let y = 0; ; y = Math.min(y + step, await end())) {
+    if (++screens > MAX_SCREENS) throw new Error(`${page.url()} is taller than ${MAX_SCREENS} screens; raise MAX_SCREENS rather than leave its bottom unread`);
+    await read(y);
+    if (y >= await end()) break;
   }
   return [...found.values()];
 }
