@@ -35,7 +35,7 @@ const en = {
 
 export type CqcStrings = typeof en;
 
-export const translations: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 'tr' | 'hu' | 'it' | 'zh' | 'nl' | 'ru', CqcStrings> = {
+export const translations: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 'tr' | 'hu' | 'it' | 'zh' | 'nl' | 'ru' | 'id', CqcStrings> = {
   en,
   es: {
     srss: 'SRSS', cqc: 'CQC',
@@ -272,6 +272,37 @@ export const translations: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 'tr' | 'hu'
   viewer: 'Перемещение покрытия по X', viewNote: 'Аксонометрическая проекция в просмотрщике Stabileo. Деформация ×40; анимация масштабирует огибающую, это не расчёт во временной области.',
   step: 'Показ огибающей', rule: 'Сочетание',
   error: 'Расчёт в реальном времени не удался',
+},
+  id: {
+  damping: "Redaman ξ",
+  dampingNote: "Ubah rasio redaman modal ξ: hanya CQC yang bergantung padanya, melalui ρ, dan halaman ini menjalankan ulang solver spektrum produksi serta bentuk tertutupnya untuk nilai tersebut. 9 pemeriksaan berlaku untuk nilai bawaan, ξ = 5%.",
+  tryDamping: "Coba ξ = 20%",
+  srss: 'SRSS', cqc: 'CQC',
+  title: 'Ragam berjarak dekat: SRSS vs CQC',
+  metaTitle: 'SRSS vs CQC (1981) — Stabileo Research',
+  metaDescription: 'Ragam gedung berjarak dekat dibandingkan dengan acuan bentuk tertutup.',
+  lead: 'Satu idealisasi gedung geser 3D kecil, dihitung oleh mesin modal dan spektrum respons versi produksi.',
+  citation: '”, ilustrasi metode berdasarkan',
+  model: 'Contohnya', description: 'Empat kolom jepit di dasar, tinggi 3 m pada denah 4 × 3 m. Setiap titik simpul atap memikul 5 t dalam X. Rotasi atap dan translasi Y/Z dikekang; kendala sama-X menghubungkan setiap pasangan melintang. Dua pengikat atap aksial memasangkan dua koordinat yang tersisa. Ini adalah ilustrasi kami atas metode tersebut, bukan gedung asli dalam makalah.',
+  method: 'Acuan bentuk tertutup', equations: 'Matriks tereduksi adalah M = diag(10, 10) t dan K = [[1020, −20], [−20, 1230]] kN/m. Selesaikan det(K − ω²M) = 0; normalkan setiap ragam ke massa modal satuan. Untuk Sa = 1 m/s², geser dasar modal adalah Γ²Sa. SRSS membuang suku silang; CQC mempertahankan korelasi redaman-sama-nya pada ξ = 5%.',
+  rhoSource: 'Ini adalah koefisien korelasi redaman-sama dari Wilson, Der Kiureghian dan Bayo (1981), Pers. (14), hal. 191; hal. 190 menjelaskan mengapa suku silang mempertahankan tandanya. Ini mengandaikan redaman modal yang sama, gerakan tanah yang berlangsung lama dibandingkan periode modal, dan spektrum yang lebar dan mulus. Nilai acuan di bawah adalah hasil bentuk tertutup untuk contoh ini, bukan data dari Tabel I makalah.',
+  explanation: 'Makalah mengusulkan CQC untuk mengurangi galat kombinasi ragam dan kembali ke SRSS untuk frekuensi yang terpisah dengan baik. Di sini SRSS lebih rendah daripada CQC untuk geser dasar. Perbedaan ini relatif terhadap taksiran CQC, bukan galat terukur terhadap rekaman gempa.',
+  referenceLabel: 'Terhadap bentuk tertutup',
+  publishedNote: 'Gedung dan tabel makalah tidak digunakan: halaman ini memeriksa contoh dua ragamnya sendiri terhadap bentuk tertutup.',
+  comparison: 'Geser dasar · kN', roofHeading: 'Selubung perpindahan X atap · mm', node: 'Titik simpul',
+  modalHeading: 'Data modal', quantity: 'Besaran', f1: 'Frekuensi 1 · Hz', f2: 'Frekuensi 2 · Hz', rho: 'Korelasi modal ρ',
+  impliedNote: 'ρ Stabileo dipulihkan dari hasilnya sendiri: ρ = (V_CQC² − V_SRSS²) / (2 V₁ V₂), dengan Vᵢ adalah geser dasar modalnya.',
+  reference: 'Bentuk tertutup', result: 'Stabileo', delta: 'Selisih · %',
+  deficit: 'SRSS relatif terhadap CQC · %',
+  checksHeading: 'Pemeriksaan',
+  tolerance: `Pemeriksaan regresi mensyaratkan selisih relatif ≤ ${relativeBound} untuk kedua frekuensi modal, jumlah massa modal efektif pada X, dan, untuk setiap kombinasi (SRSS dan CQC), geser dasar serta perpindahan X pada titik simpul atap ${firstRoof} dan ${secondRoof} (${checkCount} pemeriksaan). Eksekusi native memiliki selisih relatif maksimum ≈ {max}. Batas ini menjaga masalah dua koordinat yang kecil dan berkondisi baik ini dari regresi; ini bukan target akurasi, dan kesesuaian antara solver dan bentuk tertutup tidak mengatakan apa pun tentang akurasi fisik.`,
+  scope: 'Cakupan',
+  limitations: ['Perbandingan dilakukan dengan bentuk tertutup contoh dua koordinat ini; gedung dan tabel numerik makalah itu sendiri tidak direproduksi.', 'Tanpa riwayat waktu: tidak ada aturan yang diukur terhadap rekaman gerakan tanah.', 'Satu tingkat tanpa respons torsi. Hanya rasio redaman yang ditawarkan yang divariasikan.'],
+  run: 'Hitung ulang langsung', stop: 'Berhenti', restart: 'Mulai ulang', running: 'Menghitung…',
+  replay: 'Pemutaran ulang prahitung (solver yang sama)', live: 'Hasil langsung (WASM produksi)',
+  viewer: 'Perpindahan X atap', viewNote: 'Proyeksi aksonometri di penampil Stabileo. Deformasi ×40; animasi menskalakan selubung, bukan riwayat waktu.',
+  step: 'Tampilan selubung', rule: 'Kombinasi',
+  error: 'Perhitungan langsung gagal',
 },
   zh: {
     srss: 'SRSS', cqc: 'CQC',

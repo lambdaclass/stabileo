@@ -23,6 +23,7 @@ const locales: [PublicLocale, string, string][] = [
   ['zh', '高', '已在 0.6.2 中修复'],
   ['nl', 'Hoog', 'Verholpen in 0.6.2'],
   ['ru', 'Высокая', 'Исправлено в 0.6.2'],
+  ['id', 'Tinggi', 'Diperbaiki di 0.6.2'],
 ];
 
 it('#2207 covers every public advisory locale', () => {

@@ -401,7 +401,43 @@ const ru: FerrariStrings = {
   rows: {"lambda-numerical": "Критическая нагрузка λ₁, численное значение из статьи", "lambda-closed": "Критическая нагрузка λ₁, замкнутое решение", "alpha-closed": "линейный коэффициент α (λ/λ₁), замкнутое решение", "beta-closed": "квадратичный коэффициент β (λ/λ₁), замкнутое решение"},
 };
 
-export const translations = { en, es, pt, de, fr, tr, hu, it, zh, nl, ru };
+const id: FerrariStrings = {
+  title: ferrariCard.id.title,
+  checksLabel: "Terhadap nilai terpublikasi, selisih hingga, dan hitungan native",
+  lead: ferrariCard.id.lead,
+  scope: "Apa yang direproduksi",
+  scopeText: "Portal Roorda sederhana pada §2.1.2, hanya dengan mesin produksi. Tekuk linear memberikan beban kritis λ₁ dari model makalah. Koefisien α dan β dari λ/λ₁ berasal dari cabang bifurkasi portal sempurna, yang dilacak titik demi titik dengan solver korotasional produksi. Aplikasi juga melacak portal tak sempurna dengan solver panjang busur produksi, untuk kedua tanda ketaksempurnaan.",
+  model: "Dua batang sepanjang {length} m, bertumpuan sendi pada ujung luar dan dihubungkan secara kaku di sudut. E = {young} MPa, A = {area} m², J = {inertia} m⁴. Beban acuan ke bawah {force} kN bekerja di sudut. Lintasan tak sempurna menambahkan momen acuan {moment} kN·m di sana; {elements} elemen per batang.",
+  methodHeading: "Cara α dan β dihitung",
+  method: `Pegas rotasi kaku menahan sudut portal sempurna pada rotasi θ sementara beban sudut dinaikkan; faktor beban saat momen sudut yang bekerja menyeimbangkan momen pegas pemulih adalah satu titik λ(θ) dari cabang bifurkasi. Enam titik semacam itu, θ = ±h, ±2h dan ±3h, menentukan polinomial ${momentFit} berderajat lima, sehingga α dan β memperkirakan koefisien Taylor cabang tersebut terhadap rotasi sudut, dengan θ positif pada sisi tempat beban naik. Bentuk tertutup makalah mengasumsikan batang tak dapat memanjang, sehingga titik-titik ini memakai batang yang {factor} kali lebih kaku secara aksial daripada milik makalah, dengan {elements} elemen per batang. ${perfectBranch}.`,
+  extensible: "Dengan luas penampang terpublikasi, pemendekan aksial memutar sudut sejak langkah beban pertama. Membagi dua h mengubah α dari {first} menjadi {second}. Ekstraksi ini tidak memberikan α yang stabil untuk portal yang dapat memanjang.",
+  beta: "β tidak sesuai. Milik kami {beta} pada rotasi sudut dan {modal} pada koordinat modal yang dijelaskan makalah, yaitu proyeksi pada ragam tekuk yang ortogonal terhadap koreksi orde kedua; makalah memberikan {paper}. Makalah tidak menyebutkan koordinat orde kedua mana yang dirujuk β-nya, sehingga kami menampilkan baris ini sebagai kegagalan dan tidak memilih koordinat yang akan membuatnya lulus.",
+  tolerances: "Toleransi: λ₁ dalam 10⁻⁴ dari nilai numerik yang dibulatkan dan dalam 0.1% dari bentuk tertutup; α dalam 0.4% dan β dalam 1.1%, yaitu selisih makalah itu sendiri antara nilai numerik dan bentuk tertutupnya, dibulatkan ke atas ke 0.1% berikutnya.",
+  evidence: "Pemeriksaan lanjutan",
+  evidenceText: "α kami berubah sebesar {mesh} (relatif) antara 40 elemen per batang dan ekstrapolasi Richardson-nya, sebesar {step} ketika langkah h dibagi dua, dan sebesar {stiff} ketika kekakuan aksial dibagi sepuluh. Setiap turunan parsial energi satu elemen hingga orde empat sesuai dengan selisih pusat dalam {derivative} (toleransi {derivativeTolerance}). Setiap sampel lintasan yang tersimpan direproduksi oleh solver panjang busur produksi.",
+  missing: "Tidak tercakup: studi optimasi, pendekatan asimtotik lintasan pada Gambar 2b, ragam jamak, rakitan 704 batang, dan percobaan apa pun.",
+  replay: "Pemutaran ulang yang telah dihitung (solver produksi yang sama)",
+  live: "Perhitungan langsung di peramban Anda",
+  cached: "Hasil tersimpan dari peramban ini",
+  run: "Hitung ulang langsung",
+  stop: "Hentikan",
+  restart: "Mulai ulang pemutaran",
+  step: "Sampel lintasan",
+  failed: "Perhitungan langsung gagal. Data terakhir yang ditampilkan dipertahankan.",
+  path: "Evenwichtspad van de booglengtesolver",
+  theta: "Rotasi sudut (rad)",
+  lambda: "Faktor beban λ",
+  viewer: "Perpindahan portal Roorda",
+  disclaimer: "Riset, bukan alat desain.",
+  imperfection: "Ketaksempurnaan",
+  signs: "Makalah melacak kedua tanda ketaksempurnaan. Dengan {opposite} kN·m lintasan kami tetap berbelok ke sisi tempat beban turun: pemendekan kolom memutar sudut lebih besar daripada momen itu. Dengan {larger} kN·m lintasan mengikuti cabang tempat beban naik.",
+  tryNegative: "Lacak momen berlawanan",
+  tryLarger: "Lacak momen berlawanan yang lebih besar",
+  pathNote: "Setiap sampel lintasan yang tersimpan diperiksa terhadap solusi produksi native, dan solver peramban terhadap keadaan akhir native. Lintasan tidak dibandingkan dengan Gambar 2b.",
+  rows: {"lambda-numerical": "Beban kritis λ₁, nilai numerik makalah", "lambda-closed": "Beban kritis λ₁, bentuk tertutup", "alpha-closed": "koefisien linear α (λ/λ₁), bentuk tertutup", "beta-closed": "koefisien kuadratik β (λ/λ₁), bentuk tertutup"},
+};
+
+export const translations = { en, es, pt, de, fr, tr, hu, it, zh, nl, ru, id };
 export { ferrariLocale };
 export const ferrariStrings = () => translations[ferrariLocale()];
 export const fill = (template: string, values: Record<string, string>) =>
