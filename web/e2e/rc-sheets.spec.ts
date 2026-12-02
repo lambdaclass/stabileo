@@ -1,7 +1,7 @@
 import { BUILD_FEATURES } from './build-features';
 import { test, expect, loadModel, releaseCore, solveModel } from './fixtures';
 import { setDesignOption } from './design-options';
-import { ENV_V } from '../src/lib/rc-sheets/line-charts';
+import { ENV_V } from '../src/lib/rc-sheets/line-chart-layout';
 import { decimalFor, makeFmt } from '../src/lib/rc-sheets/format';
 if (BUILD_FEATURES.proRcSheets) {
 
