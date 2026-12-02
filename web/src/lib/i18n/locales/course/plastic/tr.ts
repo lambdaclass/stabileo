@@ -105,7 +105,7 @@ const words: Translations = {
   'course.plastic.st.upper': 'Üst sınır',
   'course.plastic.st.boundsCaption': 'Her deneme λc değerini bir alt ve bir üst sınır arasına alır.',
   'course.plastic.st.result': 'İki sınır çakışır: λc = {lambda}.',
-  'course.plastic.st.unfinished': 'Denemeler kendiliğinden kapanmadı; tüm mekanizmalar üzerindeki en küçük değer λc = {lambda} verir.',
+  'course.plastic.st.unfinished': 'Denemeler kapanmadı. İncelenen mekanizmalar bir üst sınır verir: λc ≤ {lambda}.',
 
   'course.plastic.whatIsIt': 'Arkasında ne var?',
   'course.plastic.rotationTitle': 'Bu adıma kadar mafsalda biriken plastik dönme',

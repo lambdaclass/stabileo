@@ -87,7 +87,7 @@ const body: PostBody = {
       "k": "ul",
       "items": [
         "Çerçeveler ve kafes kirişler için uçtan uca sertifikalar: bağımsız bir denetleyici rijitliği ve yükleri modelden yeniden kurar ve yer değiştirmeleri yalnızca hesap motorunun kurduğu matrislere karşı değil, modele karşı sertifikalandırır. Şimdiden motor ile modelin uyuşmadığı üç durum buldu.",
-        "Aynı model her zaman bit bit aynı sayıları verir; her rapor, çalışma kitabı ve CSV dosyası kendisini hangi sürümün ve hangi verilerin ürettiğini kaydeder.",
+        "Aynı çözücü derlemesi ve çalışma ortamında tekrarlanan çözümler bit düzeyinde aynıdır. Her rapor, çalışma kitabı ve CSV sürümü ve girdileri kaydeder.",
         "CIRSOC 201 betonarme boyutlandırması hesap motorundaki tek bir uygulamadan gelir.",
         "Plaklar ve kabuklar için ağ hatası tahminleri, sertifikalı olarak değil, her zaman tahmin olarak gösterilir."
       ]

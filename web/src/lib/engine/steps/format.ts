@@ -6,31 +6,23 @@
  */
 
 /** A number in KaTeX, with `sig` significant figures (trailing zeros dropped). */
-export function num(v: number, sig = 4): string {
+export function num(v: number, sig = 4, zeroBelow = 1e-12): string {
   if (!Number.isFinite(v)) return v > 0 ? '\\infty' : v < 0 ? '-\\infty' : '\\text{—}';
-  if (Math.abs(v) < 1e-12) return '0';
-  const a = Math.abs(v);
-  const e = Math.floor(Math.log10(a));
-  if (e >= 6 || e <= -4) {
-    const ms = trim((v / 10 ** e).toPrecision(sig));
-    if (ms === '1') return `10^{${e}}`;
-    if (ms === '-1') return `-10^{${e}}`;
-    return `${ms} \\cdot 10^{${e}}`;
-  }
-  return trim(roundSig(v, sig));
+  if (v === 0 || Math.abs(v) < zeroBelow) return '0';
+  const { digits, exponent } = decimalParts(v, sig);
+  if (exponent === undefined) return digits;
+  if (digits === '1') return `10^{${exponent}}`;
+  if (digits === '-1') return `-10^{${exponent}}`;
+  return `${digits} \\cdot 10^{${exponent}}`;
 }
 
 /** The same number as plain text (tables, captions). */
-export function numText(v: number, sig = 4): string {
+export function numText(v: number, sig = 4, zeroBelow = 1e-12): string {
   if (!Number.isFinite(v)) return '—';
-  if (Math.abs(v) < 1e-12) return '0';
-  const a = Math.abs(v);
-  const e = Math.floor(Math.log10(a));
-  if (e >= 6 || e <= -4) {
-    const m = trim((v / 10 ** e).toPrecision(sig)).replace('-', '−');
-    return `${m}·10${superscript(e)}`;
-  }
-  return trim(roundSig(v, sig)).replace('-', '−');
+  if (v === 0 || Math.abs(v) < zeroBelow) return '0';
+  const { digits, exponent } = decimalParts(v, sig);
+  const text = digits.replace('-', '−');
+  return exponent === undefined ? text : `${text}·10${superscript(exponent)}`;
 }
 
 const SUP: Record<string, string> = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
@@ -55,9 +47,23 @@ export function settle(v: number, target: number, scale: number): { rel: string;
 }
 
 /** A number inside a sum or product: wrapped in parentheses when negative. */
-export function par(v: number, sig = 4): string {
-  const s = num(v, sig);
+export function par(v: number, sig = 4, zeroBelow = 1e-12): string {
+  const s = num(v, sig, zeroBelow);
   return v < 0 ? `(${s})` : s;
+}
+
+export function balanceSubstitution(ends: number[], applied: number, reaction: number): string {
+  const rounded = (v: number, digits: number) => {
+    if (v === 0) return 0;
+    const parts = decimalParts(v, digits);
+    return Number(parts.digits + 'e' + (parts.exponent ?? 0));
+  };
+  let digits = 4;
+  for (; digits < 17; digits++) {
+    const sum = ends.reduce((total, v) => total + rounded(v, digits), 0) - rounded(applied, digits);
+    if (num(sum, 4, 0) === num(reaction, 4, 0)) break;
+  }
+  return ends.map(value => par(value, digits, 0)).join(' + ') + ' - ' + par(applied, digits, 0);
 }
 
 /** A signed term to append to a sum: "+ 3.2" or "- 3.2". */
@@ -65,12 +71,15 @@ export function term(v: number, sig = 4): string {
   return v < 0 ? `- ${num(-v, sig)}` : `+ ${num(v, sig)}`;
 }
 
-function roundSig(v: number, sig: number): string {
-  const a = Math.abs(v);
-  // Integers up to 6 digits keep all their digits (4889, not 4889.0 or 4890).
-  if (Number.isInteger(v) && a < 1e6) return String(v);
-  const digits = Math.max(0, sig - 1 - Math.floor(Math.log10(a)));
-  return v.toFixed(Math.min(digits, 10));
+function decimalParts(v: number, sig: number): { digits: string; exponent?: number } {
+  const order = Number(v.toExponential().split('e')[1]);
+  if (order >= 6 || order <= -4) {
+    const [mantissa, exponent] = v.toExponential(sig - 1).split('e');
+    return { digits: trim(mantissa!), exponent: Number(exponent) };
+  }
+  if (Number.isInteger(v)) return { digits: String(v) };
+  const places = Math.max(0, Math.min(100, sig - 1 - order));
+  return { digits: trim(v.toFixed(places)) };
 }
 
 function trim(s: string): string {

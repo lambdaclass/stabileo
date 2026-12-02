@@ -7,7 +7,7 @@ import reference from '../../../../../../research/form-finding/pastrana-2026/ref
 import frames from '../../../../../../research/form-finding/pastrana-2026/results/stabileo_results.json';
 import { setLocale, publicI18n, PUBLIC_LOCALES } from '../../../../lib/i18n/store.svelte';
 import { rs, researchLocale, STRINGS } from '../../i18n';
-import { paperTextLocale } from '../../text-locale';
+import { paperLanguageNotice, paperTextLocale } from '../../text-locale';
 const baseline = frames.at(-1)!;
 
 describe('four-cable model handoff', () => {
@@ -68,6 +68,7 @@ describe('four-cable model handoff', () => {
         setLocale(locale);
         expect(paperTextLocale('pastrana-2026')).toBe(locale);
         expect(researchLocale()).toBe(locale);
+        expect(paperLanguageNotice('pastrana-2026').length).toBeGreaterThan(locale === 'zh' ? 20 : 40);
         if (locale !== 'en') for (const key of ['formTitle', 'formLead', 'formScope', 'formMethod', 'formEvidence', 'formLimits', 'formExportNote', 'editInStabileo'] as const) expect(rs()[key]).not.toBe(STRINGS.en[key]);
         expect(rs().formScope).toContain('2.1');
         expect(rs().formReference).toContain('9a17fd379071fb3511ca914f46e8d1e8c286460e');
@@ -75,4 +76,20 @@ describe('four-cable model handoff', () => {
       }
     } finally { setLocale(original); }
   });
+});
+
+it.each([
+  ['it', /inglese.*spagnolo.*portoghese.*italiano.*cinese/, 'ungherese', 'Per le altre lingue viene visualizzato il testo inglese.'],
+  ['de', /Englisch.*Spanisch.*Portugiesisch.*Italienisch.*Chinesisch/, 'Ungarisch', 'In anderen Sprachen wird die englische Fassung angezeigt.'],
+  ['fr', /anglais.*espagnol.*portugais.*italien.*chinois/, 'hongrois', 'Pour les autres langues, la version anglaise est affichée.'],
+  ['tr', /İngilizce.*İspanyolca.*Portekizce.*İtalyanca.*Çince/, 'Macarca', 'Diğer dillerde İngilizce sürüm gösterilir.'],
+] as const)('known wrong result: #2595 — %s reader sees the available Pastrana translations', (locale, languages, hungarian, fallback) => {
+  const original = publicI18n.locale;
+  try {
+    setLocale(locale);
+    const notice = paperLanguageNotice('pastrana-2026');
+    expect(notice).toMatch(languages);
+    expect(notice.includes(hungarian)).toBe(PUBLIC_LOCALES.includes('hu'));
+    expect(notice).toContain(fallback);
+  } finally { setLocale(original); }
 });
