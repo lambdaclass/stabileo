@@ -21,6 +21,7 @@
   import AiBuildStatus from './ai/AiBuildStatus.svelte';
   import { buildReplay, finishReplay, playReplay } from '../lib/ai/build-replay.svelte';
   import { countDraft, emptyCounts, type DraftCounts } from '../lib/ai/stream-progress';
+  import { clearLivePreview, previewOf, showLivePreview } from '../lib/ai/live-preview.svelte';
   import type { LlmProgress } from '../lib/ai/providers/types';
 
   /**
@@ -125,7 +126,7 @@
   let streamCounts = $state<DraftCounts>(emptyCounts());
   let buildStartedAt = $state(0);
   let lastCountAt = 0;
-  $effect(() => () => finishReplay());
+  $effect(() => () => { finishReplay(); clearLivePreview(); });
 
   function startStream() {
     streamPhase = null;
@@ -137,9 +138,10 @@
     streamPhase = p.phase;
     if (p.input === undefined) return;
     const now = performance.now();
-    if (now - lastCountAt < 150) return;
+    if (now - lastCountAt < 200) return;
     lastCountAt = now;
     streamCounts = countDraft(p.input);
+    if (buildReplay.live) showLivePreview(previewOf(p.tool, p.input));
   }
   function revealDraft() {
     if (buildReplay.live) void playReplay();
@@ -304,7 +306,7 @@
       const sent = contexts.length ? `${text}\n\n${contexts.join('\n\n')}` : text;
       const resp = await buildModel(sent, i18n.locale, mode, ctx, currentSnap, conversationHistory.length > 0 ? conversationHistory : undefined, undefined, ac.signal, { images, pro: inPro, onProgress: onStreamProgress });
 
-      // Remove building indicator
+      clearLivePreview();
       chatMessages = chatMessages.filter(m => !m.isBuilding);
 
       // Track conversation history
@@ -392,6 +394,7 @@
       }
       scrollChatToBottom();
     } finally {
+      clearLivePreview();
       buildLoading = false;
       abortController = null;
     }
@@ -484,6 +487,7 @@
         { pro: inPro, onProgress: onStreamProgress },
       );
 
+      clearLivePreview();
       chatMessages = chatMessages.filter(m => !m.isBuilding);
 
       // Track in conversation history
@@ -543,6 +547,7 @@
       chatMessages.push({ role: 'ai', text: e.message || t('ai.fixFailed') });
       scrollChatToBottom();
     } finally {
+      clearLivePreview();
       buildLoading = false;
     }
   }

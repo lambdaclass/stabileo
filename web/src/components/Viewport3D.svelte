@@ -63,6 +63,8 @@
   import { syncFootings } from '../lib/three/footings-3d';
   import { osnapUnderlays, underlayLevelFor } from '../lib/model/osnap';
   import { PlacementGhost } from '../lib/three/placement-ghost';
+  import { livePreview } from '../lib/ai/live-preview.svelte';
+  import { IDENTITY } from '../lib/model/edit/affine';
   import { placementStore } from '../lib/store/placement.svelte';
   import { editPreview } from '../lib/store/edit-preview.svelte';
   import { snapToAxes } from '../lib/model/grid';
@@ -2611,6 +2613,28 @@
     if (!previewGhost) previewGhost = new PlacementGhost(scene, 0x7fd17f);
     if (frag && previewFragment !== frag) { previewGhost.setFragment(frag); previewFragment = frag; }
     previewGhost.showCopies(frag ? editPreview.transforms : [], editPreview.points);
+    invalidate();
+  });
+
+  let aiGhost: PlacementGhost | null = null;
+  let aiGhostExtent = '';
+  let aiGhostFramedAt = 0;
+  $effect(() => {
+    void livePreview.revision;
+    if (!scene) return;
+    const frag = livePreview.fragment;
+    if (!frag) { aiGhost?.hide(); aiGhostExtent = ''; invalidate(); return; }
+    if (!aiGhost) aiGhost = new PlacementGhost(scene, 0x4ecdc4);
+    aiGhost.setFragment(frag);
+    aiGhost.showCopies([{ A: IDENTITY, t: [0, 0, 0] }], []);
+    const nodes = new Map(frag.nodes.map((n) => [n.id, n]));
+    const { center, size } = _getModelBounds(nodes);
+    const extent = [center.x, center.y, center.z, size.x, size.y, size.z].map((v) => Math.round(v / 2)).join(',');
+    if (extent !== aiGhostExtent && performance.now() - aiGhostFramedAt > 1200 && camera && controls) {
+      aiGhostExtent = extent;
+      aiGhostFramedAt = performance.now();
+      untrack(() => _zoomToFit(camera, controls, nodes as never, orthoCamera, container, { tight: true }));
+    }
     invalidate();
   });
 
