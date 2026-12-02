@@ -212,7 +212,9 @@ function assembleCreateModel(p: Extract<BuildAction, { action: 'create_model' }>
   const materials = toTuples(p.materials);
   const sections = toTuples(p.sections);
   const supports = toTuples(p.supports);
-  const loads = p.loads ? [...p.loads] : [];
+  const loadId = (l: unknown) => asU64(isPlainObject(l) && isPlainObject(l.data) ? l.data.id : undefined);
+  let nextLoad = (p.loads ?? []).reduce<number>((m, l) => Math.max(m, loadId(l) ?? 0), 0) + 1;
+  const loads = (p.loads ?? []).map((l) => (isPlainObject(l) && isPlainObject(l.data) && l.data.id === undefined ? { ...l, data: { ...l.data, id: nextLoad++ } } : l));
   const snapshot = {
     analysisMode: p.analysis_mode,
     nodes, elements, materials, sections, supports, loads,
@@ -222,7 +224,7 @@ function assembleCreateModel(p: Extract<BuildAction, { action: 'create_model' }>
       material: maxId(materials) + 1,
       section: maxId(sections) + 1,
       support: maxId(supports) + 1,
-      load: loads.reduce<number>((m, l) => Math.max(m, asU64(isPlainObject(l) && isPlainObject(l.data) ? l.data.id : undefined) ?? 0), 0) + 1,
+      load: nextLoad,
     },
   };
   validateSnapshot(snapshot);
