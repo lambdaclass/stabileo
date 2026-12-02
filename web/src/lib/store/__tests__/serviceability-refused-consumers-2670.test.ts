@@ -184,4 +184,32 @@ describe('#2670 the report lists a not-verified deflection once per span, as it 
     expect(rows[0]!.status).toBe('unverified');
     expect(rows[0]!.span).toBe(`${Math.min(...frames)}–${Math.max(...frames)}`);
   });
+
+  it('a span whose concrete half is not verified and whose steel half has a value: one row, not verified', () => {
+    beam(false);
+    const [first] = [...modelStore.elements.keys()];
+    expect(modelStore.splitElementAtPoint(first!, 0.5)).not.toBeNull();
+    const frames = [...modelStore.elements.values()].filter((x) => x.type === 'frame').map((x) => x.id).sort((a, b) => a - b);
+    const steel = modelStore.addMaterial({ name: 'S235', e: 200000, nu: 0.3, rho: 0, fy: 235, fu: 360 } as never);
+    modelStore.updateElementMaterial(frames[1]!, steel);
+    const refs = [['D ref', 'D', 6], ['L ref', 'L', 4]].map(([name, type, q]) => {
+      const id = modelStore.addLoadCase(name as string, type as string);
+      for (const el of frames) modelStore.addDistributedLoad3D(el, 0, 0, -(q as number), -(q as number), undefined, undefined, id);
+      modelStore.updateLoadCaseFields(id, { reference: true });
+      return id;
+    });
+    const comp = modelStore.addLoadCase('D+L comp', 'D');
+    modelStore.updateLoadCaseFields(comp, { includes: refs.map((caseId) => ({ caseId, factor: 1 })) });
+    const combo = modelStore.solveCombinations3D(false, false, true);
+    if (!combo || typeof combo === 'string') throw new Error(String(combo));
+    resultsStore.setCombinationResults3D(combo.perCase, combo.perCombo, combo.envelope);
+    const run = deflectionChecks();
+    expect(run.unverified.get(frames[0]!)).toEqual({ kind: 'composite', cases: ['D ref'] });
+    expect(run.rows.get(frames[1]!)!.family).toBe('steel');
+    expect(run.rows.get(frames[1]!)!.deflection.span).toEqual(frames);
+    const config: ReportConfig = { companyName: '', companyLogo: null, sections: { modelData: false, results: true, advancedAnalysis: false, storyDrift: false, diagnostics: false, quantities: false, loads: false, envelope: false, statics: false, deflections: true } } as never;
+    const rows = buildProReportData({ config, t })!.deflections!;
+    expect(rows.map((r) => [r.span, r.status])).toEqual([[`${frames[0]}–${frames[1]}`, 'unverified']]);
+  });
 });
+

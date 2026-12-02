@@ -327,7 +327,7 @@ export function buildProReportData(opts: {
   });
   data.deflections = [...unverifiedDeflections, ...[...deflectionRun.rows.values()].flatMap((c) => {
     const key = c.deflection.span.join(',');
-    if (seen.has(key)) return [];
+    if (seen.has(key) || c.deflection.span.some((id) => deflectionRun.unverified.has(id))) return [];
     seen.add(key);
     return [{
       span: spanName(c.deflection.span),
