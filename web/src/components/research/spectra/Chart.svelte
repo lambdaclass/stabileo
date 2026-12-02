@@ -45,8 +45,8 @@
   .line { fill: none; stroke-width: 2; }
   .accent { stroke: var(--accent, #f59e0b); color: var(--accent, #f59e0b); }
   .muted { stroke: var(--fg-2); color: var(--fg-2); }
-  .warn { stroke: #ef4444; color: #ef4444; }
-  .good { stroke: #10b981; color: #10b981; }
+  .warn { stroke: var(--st-red-text); color: var(--st-red-text); }
+  .good { stroke: var(--st-green-text); color: var(--st-green-text); }
   .dashed { stroke-dasharray: 5 4; }
   figcaption { font-size: max(12px, .8rem); color: var(--fg-2); }
   .key { font-weight: 600; }
