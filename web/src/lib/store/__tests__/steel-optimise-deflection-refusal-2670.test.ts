@@ -116,5 +116,9 @@ describe('#2670 a ruled member with no deflection row is not verified, never ski
     const run = deflectionChecks();
     expect(run.rows.has(beam)).toBe(true);
     expect(run.unverified.size).toBe(0);
+    steelOptimise.run('member', [beam], { deflection: true });
+    expect(steelOptimise.error).toBeNull();
+    expect(steelOptimise.rows.map((r) => r.elementIds)).toEqual([[beam]]);
+    expect(steelOptimise.rows[0]!.result.chosen).toBeTruthy();
   });
 });
