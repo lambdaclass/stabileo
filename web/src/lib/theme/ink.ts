@@ -78,7 +78,7 @@ function luminance([r, g, b]: [number, number, number]): number {
   return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
 }
 
-/** A hue comes out dark enough for 3:1 on the light grounds (#eef2f5 and white); a grey or a dark fill swaps its lightness. */
+/** Greys and dark fills swap their lightness rather than darken, so they come out pale. */
 export function toLight([r, g, b, a]: Rgba): Rgba {
   const [h, s, l] = rgbToHsl(r, g, b);
   let nl = l;
@@ -119,6 +119,14 @@ type StyleProp = (typeof STYLE_PROPS)[number];
 type Authored = Map<StyleProp, { given: string; shown: unknown }>;
 const themed = new WeakSet<CanvasRenderingContext2D>();
 
+function accessor(obj: object, prop: string): PropertyDescriptor | undefined {
+  for (let o = Object.getPrototypeOf(obj); o; o = Object.getPrototypeOf(o)) {
+    const d = Object.getOwnPropertyDescriptor(o, prop);
+    if (d) return d.get && d.set ? d : undefined;
+  }
+  return undefined;
+}
+
 /**
  * In the light theme, every colour this context is given passes through `ink`, so drawing code keeps
  * writing the dark palette. Gradients and patterns pass untouched. In the dark theme the context is
@@ -129,11 +137,11 @@ export function themeCanvas(ctx: CanvasRenderingContext2D): CanvasRenderingConte
   themed.add(ctx);
   let authored: Authored = new Map();
   const saved: Authored[] = [];
+  const forget = () => { authored = new Map(); saved.length = 0; };
   for (const prop of STYLE_PROPS) {
-    let d: PropertyDescriptor | undefined;
-    for (let o = Object.getPrototypeOf(ctx); o && !d; o = Object.getPrototypeOf(o)) d = Object.getOwnPropertyDescriptor(o, prop);
-    if (!d?.set || !d.get) continue;
-    const { get, set } = d;
+    const d = accessor(ctx, prop);
+    if (!d) continue;
+    const { get, set } = d as Required<Pick<PropertyDescriptor, 'get' | 'set'>>;
     Object.defineProperty(ctx, prop, {
       configurable: true,
       get() {
@@ -153,7 +161,18 @@ export function themeCanvas(ctx: CanvasRenderingContext2D): CanvasRenderingConte
   ctx.restore = function () { restore.call(this); const top = saved.pop(); if (top) authored = top; };
   if (typeof ctx.reset === 'function') {
     const { reset } = ctx;
-    ctx.reset = function () { reset.call(this); authored = new Map(); saved.length = 0; };
+    ctx.reset = function () { reset.call(this); forget(); };
+  }
+  const canvas = ctx.canvas as object | undefined;
+  for (const dim of canvas ? ['width', 'height'] : []) {
+    const d = accessor(canvas!, dim);
+    if (!d) continue;
+    const { get, set } = d as Required<Pick<PropertyDescriptor, 'get' | 'set'>>;
+    Object.defineProperty(canvas, dim, {
+      configurable: true,
+      get() { return get.call(this); },
+      set(v: unknown) { set.call(this, v); forget(); },
+    });
   }
   return ctx;
 }

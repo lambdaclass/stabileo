@@ -110,3 +110,21 @@ describe('new code follows the theme, in the editor and on the public pages', ()
     expect(grew('contexts'), 'take the context with themedContext(canvas) from lib/theme/ink').toEqual([]);
   });
 });
+
+describe('a context kept across draws is taken again after a theme switch', () => {
+  const callers = [...files(join(SRC, 'components'), /\.svelte$/), ...files(join(SRC, 'lib'), /\.ts$/)]
+    .filter((p) => themed(p) && !p.endsWith('theme/ink.ts') && /\bthemeCanvas\(/.test(readFileSync(p, 'utf8')))
+    .map(rel);
+
+  it('only the 2D viewport keeps a themed context; every other caller takes it per draw with themedContext', () => {
+    expect(callers).toEqual(['components/Viewport.svelte']);
+    expect(readFileSync(join(SRC, 'components/Viewport.svelte'), 'utf8')).toMatch(/onMount\(\(\) => \{[^]*?ctx = themeCanvas\(canvas\.getContext\('2d'\)!\);/);
+  });
+
+  it('the 2D viewport remounts under the painted theme, after the ink theme is set', () => {
+    const app = readFileSync(join(SRC, 'App.svelte'), 'utf8');
+    expect(app).toMatch(/\{#key paintedTheme\}\s*\{#if !uiStore\.is3DWorkspace\}\s*<Viewport \/>/);
+    expect(app).toMatch(/function paintTheme\([^)]*\): void \{\s*setInkTheme\(/);
+    expect(app).toMatch(/paintTheme\(t\);\s*paintedTheme = t;/);
+  });
+});
