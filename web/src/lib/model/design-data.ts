@@ -236,7 +236,6 @@ export function minimumCover(kind: DesignKind, exposure: Exposure, largestBarMm:
 export const minimumCoverFor = (d: ProjectDesignData, kind: DesignKind): number =>
   minimumCover(kind, d.exposure[kind], largestBar(d, kind), { stirrupMm: d.stirrupDiaMm, control: d.executionControl !== false });
 
-/** The same minimum from CIRSOC 201-2025 Table 20.5.1.3.1 under every build, m: what the reinforcement sheets check covers against. */
 export const tableCoverFor = (d: ProjectDesignData, kind: DesignKind): number =>
   specifiedCoverMm({ element: kind, exposure: d.exposure[kind], dbMm: sheetLargestBar(d, kind), stirrupMm: d.stirrupDiaMm, control: d.executionControl !== false }) / 1000;
 
@@ -248,7 +247,6 @@ export function largestBar(d: ProjectDesignData, kind: DesignKind): number {
   return sheetLargestBar(d, kind);
 }
 
-/** The largest bar the reinforcement sheets' rows of a kind choose among, mm, under every build. */
 export function sheetLargestBar(d: ProjectDesignData, kind: DesignKind): number {
   if (kind === 'wall') return Math.max(...(d.wallDiametersMm ?? [d.wallBarDiaMm]));
   if (kind === 'slab') return Math.max(...(d.slabDiametersMm ?? SLAB_MESH_DIAMETERS));

@@ -10,7 +10,6 @@ const NEEDS: Readonly<Record<string, string>> = {
   [WALL_MESH_CHECK]: 'rcSheets.status.needsMesh',
 };
 
-/** The input a failing row lacks, as a status key, when every check it fails is a refusal for missing input that more steel cannot settle; null otherwise. */
 export function missingInput(row: { status: RowStatus; verifications: readonly { label: string; ok: boolean }[] }): string | null {
   if (row.status !== 'fail') return null;
   const failing = row.verifications.filter((v) => !v.ok);

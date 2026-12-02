@@ -64,7 +64,7 @@ if (BUILD_FEATURES.proRcSheets) {
       await expect(page.getByTestId('rc-walls-no-mesh')).toHaveCount(0);
     } else {
       await expect(page.getByTestId('rc-mesh-walls')).toHaveCount(0);
-      const unmeshed = Number(/^(\d+) tabiques? (?:es|son) un solo elemento/.exec(await page.getByTestId('rc-walls-no-mesh').innerText())?.[1]);
+      const unmeshed = Number(/^(\d+) tabiques? tienen? menos de dos elementos/.exec(await page.getByTestId('rc-walls-no-mesh').innerText())?.[1]);
       expect(unmeshed).toBeGreaterThan(0);
       await expect(page.getByTestId('rc-walls-no-mesh')).toContainText('esta versión no malla los tabiques');
       const failing = Number(/(\d+) no verifican?/.exec(await page.getByTestId('rc-open-vertical').innerText())?.[1]);

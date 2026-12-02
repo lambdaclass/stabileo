@@ -28,7 +28,6 @@ const baseName = (tr: Tr) => `${(modelStore.model.name || 'stabileo').replace(/[
 /** The author the title block starts from: the project's designer. */
 export const defaultPlanAuthor = (): string => modelStore.model.projectInfo?.designer?.name ?? '';
 
-/** The elements the selection asks for whose proposal does not verify: they are not drawn. */
 export function refusedPlans(rows: SheetRows, sel: PlanSelection): string[] {
   return unverifiedRows(rows).filter((r) => (sel.element ? r.key === sel.element : sel.families.includes(r.family) && (!sel.levels || sel.levels.includes(r.level ?? '')))).map((r) => r.name);
 }

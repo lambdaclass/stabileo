@@ -4,7 +4,6 @@ import { unverifiedProposal } from './rc-sheets-resize';
 
 export interface UnverifiedRow { family: PlanFamily; key: string; name: string; level?: string | undefined }
 
-/** The rows whose proposal does not verify, in the families a drawing or a schedule builds from. */
 export function unverifiedRows(rows: SheetRows): UnverifiedRow[] {
   const spans = (group: number) => rows.beam.filter((r) => r.demand.line?.group === group);
   const of = (family: PlanFamily, list: ReadonlyArray<{ key: string; name: string; level?: string | undefined }>, none: (i: number) => boolean) =>
@@ -18,7 +17,6 @@ export function unverifiedRows(rows: SheetRows): UnverifiedRow[] {
   ];
 }
 
-/** The rows with every unverified proposal taken out: what plans and schedules are built from. */
 export function verifiedRows(rows: SheetRows): SheetRows {
   const out = new Set(unverifiedRows(rows).map((r) => r.key));
   if (!out.size) return rows;

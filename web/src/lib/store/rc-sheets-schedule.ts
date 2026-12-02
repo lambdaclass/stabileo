@@ -40,7 +40,6 @@ export function setScheduleViewChoice(view: ScheduleView): void {
 /** The code the rows were designed to, from the name they carry. */
 export const rowsCode = (rows: Pick<SheetRows, 'code'>): SheetCode => SHEET_CODE_LIST.find((c) => SHEET_CODES[c].name === rows.code) ?? 'cirsoc201-2025';
 
-/** Every verified proposal's bars; a row whose proposal does not verify is left out (`unverifiedRows`). */
 export function sheetsSchedule(rows: SheetRows): BendingSchedule {
   const dd = designData();
   return { ...bendingSchedule(verifiedRows(rows), { code: rowsCode(rows), slabCover: dd.covers.slab, endZones: dd.columnEndZones === true, ...scheduleSettings() }), ...(rows.levels ? { levels: rows.levels } : {}) };

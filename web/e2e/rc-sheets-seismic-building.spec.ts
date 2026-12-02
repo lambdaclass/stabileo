@@ -145,7 +145,7 @@ if (BUILD_FEATURES.proRcSheets) {
       await page.keyboard.press('Escape');
       await expect(open, `${f} rows`).toContainText(new RegExp(`\\b${n} failing`));
     }
-    if (unmeshed) await expect(page.getByTestId('rc-walls-no-mesh'), 'the three core walls, one shell along their base on each of the seven storeys').toContainText(/^21 walls are a single element along their base/);
+    if (unmeshed) await expect(page.getByTestId('rc-walls-no-mesh'), 'the three core walls, one shell along their base on each of the seven storeys').toContainText(/^21 walls have fewer than two elements along their base/);
     else await expect(page.getByTestId('rc-walls-no-mesh')).toHaveCount(0);
 
     await page.getByTestId('rc-open-vertical').click();
@@ -179,7 +179,7 @@ if (BUILD_FEATURES.proRcSheets) {
       await expect(page.getByTestId('rc-walls-no-mesh')).toHaveCount(0);
       await expect(page.getByTestId('rc-open-vertical')).toContainText(/\b3 failing/);
     } else {
-      await expect(page.getByTestId('rc-walls-no-mesh'), 'the three core walls, one shell along their base on each of the seven storeys').toContainText(/^21 walls are a single element along their base/);
+      await expect(page.getByTestId('rc-walls-no-mesh'), 'the three core walls, one shell along their base on each of the seven storeys').toContainText(/^21 walls have fewer than two elements along their base/);
       await expect(page.getByTestId('rc-open-vertical')).toContainText(/\b21 failing/);
     }
     await slabsHoldBalconiesRefused(page);
