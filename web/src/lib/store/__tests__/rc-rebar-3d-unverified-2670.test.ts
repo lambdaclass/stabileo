@@ -31,8 +31,14 @@ describe('the 3D bars of a proposal that does not verify', () => {
     expect(meshes(g).reduce((n, m) => n + m.count, 0)).toBe(4);
   });
 
-  it('leaves verified and hand-set bars as they were', () => {
-    for (const rows of [rowsOf([]), rowsOf(['L1'], true)]) {
+  it('draws hand-set bars that fail in the unverified colour too', () => {
+    const rows = rowsOf(['L1'], true), marked = markUnverified(bars(), rows);
+    expect(marked.map((b) => b.unverified === true)).toEqual([true, false, false, false]);
+    expect(unverifiedShown(marked, rows)).toEqual(['L1']);
+  });
+
+  it('leaves verified bars as they were', () => {
+    for (const rows of [rowsOf([])]) {
       const marked = markUnverified(bars(), rows);
       expect(marked.some((b) => b.unverified)).toBe(false);
       expect(unverifiedShown(marked, rows)).toEqual([]);

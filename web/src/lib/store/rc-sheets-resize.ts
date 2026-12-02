@@ -272,6 +272,15 @@ export function unverifiedProposal(row: SheetRow | LineLayout, spans: readonly B
   return row.status === 'fail' && (row.family === 'punching' || !row.isAdopted) && !(row.family === 'footing' && onlyOverlaps(row));
 }
 
+export function notVerified(row: SheetRow | LineLayout, spans: readonly BeamRow[] = []): boolean {
+  const status = 'spanAdopted' in row ? lineRowStatus(row, spans) : row.status;
+  return (status === 'fail' || status === 'none') && !('family' in row && row.family === 'footing' && onlyOverlaps(row));
+}
+
+export function notBuilt(row: SheetRow | LineLayout, spans: readonly BeamRow[] = []): boolean {
+  return notVerified(row, spans) && ('spanAdopted' in row ? !row.isAdopted : row.family === 'punching' || !row.isAdopted);
+}
+
 export function noArrangement(row: SheetRow | LineLayout, spans: readonly BeamRow[] = []): boolean {
   return !rowNeeds(row, spans) && unverifiedProposal(row, spans);
 }

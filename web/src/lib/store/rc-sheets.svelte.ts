@@ -942,13 +942,10 @@ export const familyRows = (rows: SheetRows, f: SheetFamily): SheetRow[] => rows[
 
 export async function downloadRcSheets(rows: SheetRows, tr: (k: string) => string): Promise<void> {
   const { exportToExcel } = await import('../export/excel');
-  const { rcSheetsWorkbook } = await import('../rc-sheets/workbook');
-  const { sheetsSchedule } = await import('./rc-sheets-schedule');
+  const { sheetsWorkbook } = await import('./rc-sheets-workbook');
   const { recordSheetsExport } = await import('./rc-sheets-exports');
-  const { structurePlansOf } = await import('./rc-structure-plan');
-  const { settingOut } = await import('../rc-sheets/fixed-points');
   const name = (modelStore.model.name || 'stabileo').replace(/[^\w.-]+/g, '-');
   const filename = `${name}-${tr('rcSheets.fileName')}.xlsx`;
-  await exportToExcel({ filename, onlyExtras: true, extraSheets: rcSheetsWorkbook(rows, tr, sheetsSchedule(rows), settingOut(structurePlansOf(rows), rows.levels ?? [], modelStore.grid?.axes ?? [])), provenance: false });
+  await exportToExcel({ filename, onlyExtras: true, extraSheets: sheetsWorkbook(rows, tr), provenance: false });
   recordSheetsExport('rcWorkbook', filename, SHEET_FAMILIES.filter((f) => rows[f].length).map((f) => tr(`rcSheets.family.${f}`)).join(', '));
 }

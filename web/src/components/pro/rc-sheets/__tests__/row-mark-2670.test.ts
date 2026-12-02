@@ -13,7 +13,7 @@ const noFit = { ...wall(), key: 'wall:3:0', name: 'M3', status: 'fail' as const,
 const handSet = { ...meshOnly, key: 'wall:4:0', name: 'M4', isAdopted: true };
 
 const tableOf = (row: typeof verified) => render(RcVerticalTable, { props: {
-  items: [{ kind: 'row', row }], rows: {} as SheetRows, code: 'CIRSOC 201-2025',
+  items: [{ kind: 'row', row }], rows: {} as SheetRows, code: 'cirsoc201-2025',
   endZones: false, slabCover: 0.025, edited: new Set<string>(), onpick() {}, onleave() {},
 } }).body;
 

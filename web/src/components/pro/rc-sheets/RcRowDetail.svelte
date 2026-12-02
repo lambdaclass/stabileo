@@ -17,16 +17,18 @@
   import RcFixedPoint from './RcFixedPoint.svelte';
   import RcFigureUnverified from './RcFigureUnverified.svelte';
   import { showRebarOf } from '../../../lib/store/rc-rebar-3d.svelte';
-  import { unverifiedProposal } from '../../../lib/store/rc-sheets-resize';
+  import { notBuilt, notVerified } from '../../../lib/store/rc-sheets-resize';
 
   let { row: r, rows, code, endZones, slabCover, onleave }: { row: SheetRow; rows: SheetRows; code: SheetCode; endZones: boolean; slabCover: number; onleave: () => void } = $props();
 </script>
 
 {#if r.family !== 'punching'}<button type="button" class="rcs-btn rcw-3d" onclick={() => { showRebarOf(r); onleave(); }} data-testid="rc-view-3d">{t('rcSheets.r3d.show')}</button>{/if}
 {#if r.family === 'stair'}
+  {#if notVerified(r)}<RcFigureUnverified />{/if}
   <RcStairDetail row={r} />
 {:else if r.family === 'footing'}
   {#if r.status === 'fail' && !r.isAdopted}<RcResize row={r} walls={rows.wall} {onleave} />{/if}
+  {#if notVerified(r)}<RcFigureUnverified />{/if}
   <RcFootingDetail row={r} {code} />
 {:else}
   <RcResize row={r} walls={rows.wall} {onleave} />
@@ -34,16 +36,16 @@
 {/if}
 {#if r.family === 'column'}
   <RcFixedPoint row={r} />
-  {#if unverifiedProposal(r)}<RcFigureUnverified />{/if}
+  {#if notVerified(r)}<RcFigureUnverified />{/if}
   <div class="rcw-secs">
     <RcColumnSection row={r} all={rows.column} {code} {endZones} />
     <RcColumnElevation row={r} rows={rows.column} {code} {endZones} />
   </div>
 {:else if r.family === 'slab'}
-  {#if unverifiedProposal(r)}<RcFigureUnverified />{/if}
+  {#if notVerified(r)}<RcFigureUnverified />{/if}
   <div class="rcw-secs"><RcSlabLayers row={r} cover={slabCover} /></div>
 {:else if r.family === 'wall'}
-  {#if unverifiedProposal(r)}<p class="rcw-unverified" role="status" data-testid="rc-wall-unverified">{t('rcSheets.wallFig.unverified')}</p>{:else}<div class="rcw-secs"><RcWallDetail row={r} {code} /></div>{/if}
+  {#if notBuilt(r)}<p class="rcw-unverified" role="status" data-testid="rc-wall-unverified">{t('rcSheets.wallFig.unverified')}</p>{:else}{#if notVerified(r)}<RcFigureUnverified />{/if}<div class="rcw-secs"><RcWallDetail row={r} {code} /></div>{/if}
 {:else if r.family === 'punching' && r.figure}
   <div class="rcw-secs"><RcPunchingSvg fig={r.figure} name={r.name} /></div>
 {/if}

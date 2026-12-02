@@ -12,7 +12,7 @@ import { ghost3d, type Ghost3d } from '../rc-sheets/rebar-3d-ghost';
 import type { PieceOptions } from '../rc-sheets/schedule/pieces';
 import type { SheetFamily } from '../rc-sheets/types';
 import { storeyOf } from '../rc-sheets/storeys';
-import { unverifiedRows } from './rc-sheets-verified';
+import { handSetUnverifiedRows, unverifiedRows } from './rc-sheets-verified';
 
 export type Rebar3dFamily = SheetFamily;
 export const REBAR_FAMILIES: readonly Rebar3dFamily[] = ['beam', 'column', 'slab', 'wall', 'punching', 'footing', 'stair'];
@@ -139,14 +139,14 @@ function withStoreys<T extends Pick<Rebar3d, 'family' | 'level' | 'storey'>>(ite
 }
 
 export function markUnverified<T extends Pick<Rebar3d, 'rows' | 'unverified'>>(bars: T[], rows: SheetRows): T[] {
-  const out = new Set(unverifiedRows(rows).map((r) => r.key));
+  const out = new Set([...unverifiedRows(rows), ...handSetUnverifiedRows(rows)].map((r) => r.key));
   if (out.size) for (const b of bars) if (b.rows.length && b.rows.every((k) => out.has(k))) b.unverified = true;
   return bars;
 }
 
 export function unverifiedShown(bars: readonly Pick<Rebar3d, 'rows' | 'unverified'>[], rows: SheetRows): string[] {
   const keys = new Set(bars.flatMap((b) => (b.unverified ? b.rows : [])));
-  return unverifiedRows(rows).filter((r) => keys.has(r.key)).map((r) => r.name);
+  return [...unverifiedRows(rows), ...handSetUnverifiedRows(rows)].filter((r) => keys.has(r.key)).map((r) => r.name);
 }
 
 let memo: { rows: SheetRows; key: string; bars: Rebar3d[] } | null = null;

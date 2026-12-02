@@ -1,22 +1,22 @@
 import type { SheetRows } from './rc-sheets.svelte';
 import type { PlanFamily } from '../rc-sheets/plans/sheets';
-import { unverifiedProposal } from './rc-sheets-resize';
+import { notBuilt, notVerified } from './rc-sheets-resize';
 import { meshRefused } from '../rc-sheets/vertical-list';
 
 export interface UnverifiedRow { family: PlanFamily; key: string; name: string; level?: string | undefined }
 
 export function unverifiedRows(rows: SheetRows): UnverifiedRow[] {
-  const refusedPiers = new Set(rows.wall.filter((w) => w.pier && meshRefused(w)).map((w) => w.pier!.key));
+  const refusedPiers = new Set(rows.wall.filter((w) => w.pier && (meshRefused(w) || !w.pier.ok)).map((w) => w.pier!.key));
   const spans = (group: number) => rows.beam.filter((r) => r.demand.line?.group === group);
   const of = (family: PlanFamily, list: ReadonlyArray<{ key: string; name: string; level?: string | undefined }>, none: (i: number) => boolean) =>
     list.flatMap((r, i) => (none(i) ? [{ family, key: r.key, name: r.name, level: r.level }] : []));
   return [
-    ...of('beam', rows.line, (i) => unverifiedProposal(rows.line[i]!, spans(rows.line[i]!.group))),
-    ...of('slab', rows.slab, (i) => sharingPanels(rows, rows.slab.filter((r) => unverifiedProposal(r)).map((r) => r.key)).has(rows.slab[i]!.key)),
-    ...of('vertical', rows.column, (i) => unverifiedProposal(rows.column[i]!) || (!rows.column[i]!.isAdopted && refusedPiers.has(rows.column[i]!.pier?.key ?? ''))),
-    ...of('vertical', rows.wall, (i) => unverifiedProposal(rows.wall[i]!)),
-    ...of('footing', rows.footing, (i) => unverifiedProposal(rows.footing[i]!)),
-    ...of('stair', rows.stair, (i) => unverifiedProposal(rows.stair[i]!)),
+    ...of('beam', rows.line, (i) => notBuilt(rows.line[i]!, spans(rows.line[i]!.group))),
+    ...of('slab', rows.slab, (i) => sharingPanels(rows, rows.slab.filter((r) => notBuilt(r)).map((r) => r.key)).has(rows.slab[i]!.key)),
+    ...of('vertical', rows.column, (i) => notBuilt(rows.column[i]!) || (!rows.column[i]!.isAdopted && refusedPiers.has(rows.column[i]!.pier?.key ?? ''))),
+    ...of('vertical', rows.wall, (i) => notBuilt(rows.wall[i]!) || (!rows.wall[i]!.isAdopted && refusedPiers.has(rows.wall[i]!.pier?.key ?? ''))),
+    ...of('footing', rows.footing, (i) => notBuilt(rows.footing[i]!)),
+    ...of('stair', rows.stair, (i) => notBuilt(rows.stair[i]!)),
   ];
 }
 
@@ -31,6 +31,20 @@ function sharingPanels(rows: SheetRows, failing: readonly string[]): Set<string>
     }
   }
   return out;
+}
+
+export function handSetUnverifiedRows(rows: SheetRows): UnverifiedRow[] {
+  const spans = (group: number) => rows.beam.filter((r) => r.demand.line?.group === group);
+  const set = <R extends { key: string; name: string; level?: string | undefined; isAdopted: boolean }>(family: PlanFamily, list: readonly R[], failing: (r: R) => boolean) =>
+    list.filter((r) => r.isAdopted && failing(r)).map((r) => ({ family, key: r.key, name: r.name, level: r.level }));
+  return [
+    ...set('beam', rows.line, (r) => notVerified(r, spans(r.group))),
+    ...set('slab', rows.slab, (r) => notVerified(r)),
+    ...set('vertical', rows.column, (r) => notVerified(r)),
+    ...set('vertical', rows.wall, (r) => notVerified(r) || (!!r.pier && !r.pier.ok)),
+    ...set('footing', rows.footing, (r) => notVerified(r)),
+    ...set('stair', rows.stair, (r) => notVerified(r)),
+  ];
 }
 
 export function verifiedRows(rows: SheetRows): SheetRows {

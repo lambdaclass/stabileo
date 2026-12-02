@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { modelStore } from '../model.svelte';
 import '../index';
-import { buildPlanExport, refusedPlans } from '../rc-plans-export';
+import { buildPlanExport, planRows, refusedPlans } from '../rc-plans-export';
+import type { StructurePlan } from '../../rc-sheets/structure-plan';
 import { sheetsSchedule } from '../rc-sheets-schedule';
 import { noArrangement, rowNeeds, unverifiedProposal } from '../rc-sheets-resize';
 import { unverifiedRows, verifiedRows } from '../rc-sheets-verified';
@@ -55,5 +56,21 @@ describe('a wall that fails only its mesh check is not built from', () => {
     const rows = rowsOf([handSet]);
     expect(refusedPlans(rows, { families: ['vertical'], levels: null })).toEqual([]);
     expect(wallMarks(rows, handSet.key)).toBeGreaterThan(0);
+  });
+});
+
+describe('the structure plans of an export', () => {
+  it('keep the geometry of a member that does not verify, without its bars', () => {
+    const rows = rowsOf([verified, meshRefused]);
+    const item = (r: typeof verified) => ({ kind: 'wall' as const, key: r.key, name: r.name, status: 'ok' as const, bars: 'Ø10 c/20', a: [0, 0] as [number, number], b: [3, 0] as [number, number], thickness: r.thickness, outline: [] });
+    const col = { kind: 'column' as const, key: 'column:9:0', name: 'C9', status: 'ok' as const, bars: '4Ø16', at: [0, 0] as [number, number], rotDeg: 0, b: 0.3, h: 0.3, outline: [], rebars: [{ at: [0, 0] as [number, number], dia: 16 }] };
+    const plan = { family: 'vertical' as const, level: 'N1', items: [item(verified), item(meshRefused), col], unplaced: [], slabs: [], axes: [] } as unknown as StructurePlan;
+    const items = planRows(rows, { families: ['vertical'], levels: null }, [plan]).structure.flatMap((sp) => sp.items);
+    expect(items.map((it) => it.key)).toEqual([verified.key, meshRefused.key, col.key]);
+    expect(items[1]).toEqual({ ...item(meshRefused), bars: '' });
+    expect(items[0]).toEqual(item(verified));
+    expect(items[2]).toEqual(col);
+    const refusedCol = planRows({ ...rows, column: [{ ...columnStack()[0]!, key: col.key, status: 'fail', isAdopted: false }] }, { families: ['vertical'], levels: null }, [plan]).structure.flatMap((sp) => sp.items)[2]!;
+    expect(refusedCol).toEqual({ ...col, bars: '', rebars: [] });
   });
 });
