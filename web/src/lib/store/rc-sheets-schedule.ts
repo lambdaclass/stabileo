@@ -8,7 +8,7 @@ import { DEFAULT_SCHEDULE_VIEW, isScheduleView, type ScheduleView } from '../rc-
 import { SHEET_CODE_LIST, SHEET_CODES, type MarkScope, type SheetCode } from '../rc-sheets/types';
 import { currentSheetRows } from './rc-sheets-view.svelte';
 import { recordSheetsExport } from './rc-sheets-exports';
-import { verifiedRows } from './rc-sheets-verified';
+import { handSetUnverifiedRows, verifiedRows } from './rc-sheets-verified';
 
 export function scheduleSettings(): { waste: number; scope: MarkScope } {
   const s = rcSheetsData().schedule;
@@ -42,7 +42,8 @@ export const rowsCode = (rows: Pick<SheetRows, 'code'>): SheetCode => SHEET_CODE
 
 export function sheetsSchedule(rows: SheetRows): BendingSchedule {
   const dd = designData();
-  return { ...bendingSchedule(verifiedRows(rows), { code: rowsCode(rows), slabCover: dd.covers.slab, endZones: dd.columnEndZones === true, ...scheduleSettings() }), ...(rows.levels ? { levels: rows.levels } : {}) };
+  const unverified = handSetUnverifiedRows(rows).map((r) => r.key);
+  return { ...bendingSchedule(verifiedRows(rows), { code: rowsCode(rows), slabCover: dd.covers.slab, endZones: dd.columnEndZones === true, ...scheduleSettings() }), ...(rows.levels ? { levels: rows.levels } : {}), ...(unverified.length ? { unverified } : {}) };
 }
 
 const baseName = () => (modelStore.model.name || 'stabileo').replace(/[^\w.-]+/g, '-');

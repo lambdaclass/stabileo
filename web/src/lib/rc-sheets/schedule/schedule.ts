@@ -70,6 +70,8 @@ export interface BendingSchedule {
   confirm?: string;
   /** The levels from the lowest up, where the rows know them: the level view groups by storey (`storeys.ts`). */
   levels?: string[];
+  /** Keys of hand-set elements whose bars are listed but do not verify. */
+  unverified?: string[];
 }
 
 export const letterMark = (i: number): string => String.fromCharCode(65 + (i % 26)) + (i >= 26 ? String(Math.floor(i / 26)) : '');

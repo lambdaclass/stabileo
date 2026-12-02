@@ -51,12 +51,19 @@ function summary(s: BendingSchedule, tr: Tr, col: { dia: number; count: number; 
   ];
 }
 
+function unverifiedMark(s: BendingSchedule, tr: Tr): { head: string[]; cell: (keys: readonly string[]) => string[] } {
+  const out = new Set(s.unverified ?? []);
+  if (!out.size) return { head: [], cell: () => [] };
+  return { head: [tr('rcSheets.bbs.verification')], cell: (keys) => [keys.some((k) => out.has(k)) ? tr('rcSheets.fig.unverified') : ''] };
+}
+
 function elementTable(s: BendingSchedule, tr: Tr): Array<Array<string | number>> {
   const bbs = (k: string) => tr(`rcSheets.bbs.${k}`);
-  const head = [bbs('element'), tr('rcSheets.col.level'), bbs('mark'), 'Ø (mm)', bbs('kind'), bbs('perElement'), bbs('equal'), bbs('total'), bbs('shape'), bbs('unitLength'), bbs('totalLength'), 'kg'];
+  const marked = unverifiedMark(s, tr);
+  const head = [bbs('element'), tr('rcSheets.col.level'), bbs('mark'), 'Ø (mm)', bbs('kind'), bbs('perElement'), bbs('equal'), bbs('total'), bbs('shape'), bbs('unitLength'), bbs('totalLength'), 'kg', ...marked.head];
   const body = s.rows.map((r: ScheduleRow) => [
     safeText(r.element), safeText(r.level ?? ''), r.mark, r.dia, kindsText(r.kinds, tr), r.perElement, r.equal, r.total,
-    shapeText(r.shape), r2(r.unitLength), r2(r.totalLength), r1(r.kg),
+    shapeText(r.shape), r2(r.unitLength), r2(r.totalLength), r1(r.kg), ...marked.cell(r.elements),
   ]);
   return [head, ...body, ...summary(s, tr, { dia: 3, count: 7, length: 10 })];
 }
@@ -67,14 +74,15 @@ function mergedTable(s: BendingSchedule, view: Exclude<ScheduleView, 'element'>,
   const v = scheduleView(s, view);
   const grouped = view !== 'unified';
   const pct = Math.round(s.waste * 1000) / 10;
-  const head = [...(grouped ? [bbs(`groupBy.${view}`)] : []), bbs('elements'), bbs('mark'), 'Ø (mm)', bbs('kind'), bbs('total'), bbs('shape'), bbs('unitLength'), bbs('totalLength'), 'kg', `kg + ${pct} %`];
+  const marked = unverifiedMark(s, tr);
+  const head = [...(grouped ? [bbs(`groupBy.${view}`)] : []), bbs('elements'), bbs('mark'), 'Ø (mm)', bbs('kind'), bbs('total'), bbs('shape'), bbs('unitLength'), bbs('totalLength'), 'kg', `kg + ${pct} %`, ...marked.head];
   const out: Array<Array<string | number>> = [head];
   for (const g of v.groups) {
     const title = groupTitle(g, tr);
     for (const r of g.rows) {
       out.push([
         ...(grouped ? [safeText(title)] : []), safeText(usesText(r.uses)), r.marks.join(', '), r.dia, r.kinds.map((k) => tr(kindKey(k))).join(', '), r.count,
-        shapeText(r.shape), r2(r.unitLength), r2(r.totalLength), r1(r.kg), r1(r.withWaste),
+        shapeText(r.shape), r2(r.unitLength), r2(r.totalLength), r1(r.kg), r1(r.withWaste), ...marked.cell(r.uses.map((u) => u.key)),
       ]);
     }
     if (grouped) out.push([safeText(title), bbs('subtotal'), '', '', '', g.count, '', '', r2(g.length), r1(g.kg), r1(g.withWaste)]);
@@ -107,6 +115,7 @@ export function bvbsLegs(s: BarShape): BvbsBar['legs'] {
 }
 
 export const fabricationIssue = (s: BendingSchedule): string | null => {
+  if (s.unverified?.length) return 'rcSheets.bbs.unverifiedFabrication';
   if (s.fabricationBlock) return s.fabricationBlock;
   if (!s.rows.every((r) => bendsFit(r.shape))) return 'rcSheets.bbs.unbendable';
   return s.rows.every((r) => !r.shape.laps && r.unitLength > 0 && r.unitLength <= STOCK_LENGTH) ? null : 'rcSheets.bbs.unresolvedCuts';

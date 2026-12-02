@@ -17160,6 +17160,8 @@ const de: Translations = {
   "rcSheets.leftOut.torsionUnchecked": "{name} ({level}): Stützentorsion von {tu} kN·m ungeprüft.",
   "rcSheets.bbs.unresolvedCuts": "Für die Fertigung müssen Zuschnitte in Handelslänge und die Stoßlagen feststehen.",
   "rcSheets.bbs.unbendable": "Die Biegungen eines Stabs passen nicht auf seine Schenkel: ein Schenkel ist kürzer, als die Bögen an seinen Enden davon beanspruchen.",
+  "rcSheets.bbs.verification": "Nachweis",
+  "rcSheets.bbs.unverifiedFabrication": "Diese Liste enthält von Hand festgelegte Stäbe, die nicht nachgewiesen sind (im CSV als Nicht nachgewiesen markiert): Eine Biegemaschinendatei wird erst geschrieben, wenn sie nachgewiesen sind.",
   "rcSheets.v.noForceCombos": "Keine Kombination liefert Schnittgrößen für den Nachweis",
   "rcSheets.v.colPatternDowels": "Separate Anschlussstäbe bei unterschiedlicher Stabanordnung",
   "rcSheets.cut.extension": "§9.7.3.3 · Δx < max(d, 12db) = {mm} mm",

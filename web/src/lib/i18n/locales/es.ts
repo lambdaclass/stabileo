@@ -17312,6 +17312,8 @@ const es: Record<string, string> = {
   "rcSheets.leftOut.torsionUnchecked": "{name} ({level}): no se verificó la torsión de {tu} kN·m en la columna.",
   "rcSheets.bbs.unresolvedCuts": "La fabricación requiere cortes dentro del largo comercial y empalmes definidos.",
   "rcSheets.bbs.unbendable": "Los doblados de una barra no caben en sus tramos: un tramo es más corto que lo que toman los arcos de sus extremos.",
+  "rcSheets.bbs.verification": "Verificación",
+  "rcSheets.bbs.unverifiedFabrication": "Hay barras fijadas a mano que no verifican en esta planilla (marcadas Sin verificar en el CSV): no se escribe archivo para dobladora hasta que verifiquen.",
   "rcSheets.v.noForceCombos": "Ninguna combinación aporta esfuerzos para verificar el miembro",
   "rcSheets.v.colPatternDowels": "Esperas independientes para distribuciones distintas",
   "rcSheets.cut.extension": "§9.7.3.3 · Δx < max(d, 12db) = {mm} mm",

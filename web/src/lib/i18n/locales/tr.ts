@@ -17161,6 +17161,8 @@ const tr: Translations = {
   "rcSheets.leftOut.torsionUnchecked": "{name} ({level}): kolonun {tu} kN·m burulması kontrol edilmedi.",
   "rcSheets.bbs.unresolvedCuts": "İmalat için ticari boya sığan parçalar ve tanımlı ek yerleri gerekir.",
   "rcSheets.bbs.unbendable": "Bir çubuğun bükümleri kollarına sığmıyor: bir kol, uçlarındaki yayların ondan aldığından kısa.",
+  "rcSheets.bbs.verification": "Doğrulama",
+  "rcSheets.bbs.unverifiedFabrication": "Bu listede elle belirlenmiş, doğrulanmayan çubuklar var (CSV'de Doğrulanmadı olarak işaretli): doğrulanana kadar bükme makinesi dosyası yazılmaz.",
   "rcSheets.v.noForceCombos": "Eleman kontrolü için iç kuvvet sağlayan birleşim yok",
   "rcSheets.v.colPatternDowels": "Farklı donatı düzenleri için ayrı filizler",
   "rcSheets.cut.extension": "§9.7.3.3 · Δx < max(d, 12db) = {mm} mm",

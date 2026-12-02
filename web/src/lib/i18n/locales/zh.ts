@@ -16898,6 +16898,8 @@ const zh: Translations = {
   "rcSheets.leftOut.torsionUnchecked": "{name}（{level}）：柱的 {tu} kN·m 扭矩未经校核。",
   "rcSheets.bbs.unresolvedCuts": "加工前须确定每根钢筋的接头位置和不超过原材长度的下料尺寸。",
   "rcSheets.bbs.unbendable": "钢筋的弯折放不下：某一直线段短于其两端弯弧所占的长度。",
+  "rcSheets.bbs.verification": "验算",
+  "rcSheets.bbs.unverifiedFabrication": "本表中有手动设定且未通过验算的钢筋（在 CSV 中标为未验证）：在其通过验算之前不生成弯筋机文件。",
   "rcSheets.v.noForceCombos": "没有可用于构件验算的组合内力",
   "rcSheets.v.colPatternDowels": "不同布筋采用独立插筋",
   "rcSheets.cut.extension": "§9.7.3.3 · Δx < max(d, 12db) = {mm} mm",

@@ -17323,6 +17323,8 @@ const en: Record<string, string> = {
   "rcSheets.leftOut.torsionUnchecked": "{name} ({level}): column torsion of {tu} kN·m is unchecked.",
   "rcSheets.bbs.unresolvedCuts": "Fabrication requires individual cuts within stock length and a defined splice layout.",
   "rcSheets.bbs.unbendable": "A bar's bends do not fit on its legs: a leg is shorter than the arcs at its ends take from it.",
+  "rcSheets.bbs.verification": "Verification",
+  "rcSheets.bbs.unverifiedFabrication": "Hand-set bars that do not verify are in this schedule (marked Not verified in the CSV): no bending-machine file is written until they verify.",
   "rcSheets.v.noForceCombos": "No combination has member forces to verify",
   "rcSheets.v.colPatternDowels": "Separate dowels for different bar layouts",
   "rcSheets.cut.extension": "§9.7.3.3 · Δx < max(d, 12db) = {mm} mm",
