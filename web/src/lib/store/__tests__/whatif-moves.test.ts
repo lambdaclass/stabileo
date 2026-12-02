@@ -979,32 +979,40 @@ it.each(['2d', '3d'] as const)('review #2491 preserves accepted supports at a cr
   } finally { reuse.mockRestore(); }
 });
 
-it.each(['2d', '3d'] as const)('review #2491 explicit destinations follow a reused baseline node in %s', mode => {
-  uiStore.analysisMode = mode;
-  const joint = modelStore.addNode(2, 0);
-  const type = mode === '3d' ? 'nodal3d' : 'nodal';
-  for (const force of [P, 2 * P]) {
-    if (mode === '3d') modelStore.addNodalLoad3D(n2, 0, 0, force, 0, 0, 0);
-    else modelStore.addNodalLoad(n2, 0, force);
-  }
-  const original = modelStore.splitMember.bind(modelStore);
-  const reuse = vi.spyOn(modelStore, 'splitMember').mockImplementation((id, stations, options) =>
-    original(id, stations, { ...options, reuseNodeTol: 0.01 }));
-  try {
-    whatIf.open();
-    whatIf.setLoadAlong(0, m1, 0.5);
-    settle();
-    expect(modelStore.loads[0]).toMatchObject({ data: { nodeId: joint } });
-    whatIf.setSupportNode(s1, joint);
-    whatIf.setLoadNode(1, joint);
-    settle();
-    whatIf.setNodeShift(joint, 0, 1);
-    settle();
-    expect(modelStore.loads[0]).not.toMatchObject({ data: { nodeId: joint } });
-    expect.soft(modelStore.loads[1]).toMatchObject({ type, data: { nodeId: joint } });
-    expect(modelStore.loads.map(magnitude)).toEqual([P, 2 * P]);
-    expect(modelStore.supports.get(s1)?.nodeId).toBe(joint);
-  } finally { reuse.mockRestore(); }
+describe.each([['identical', [P, P]], ['distinct', [P, 2 * P]]] as const)('with %s loads at the node', (_, forces) => {
+  it.each(['2d', '3d'] as const)('review #2491 explicit destinations follow a reused baseline node in %s', mode => {
+    uiStore.analysisMode = mode;
+    const joint = modelStore.addNode(2, 0);
+    const type = mode === '3d' ? 'nodal3d' : 'nodal';
+    for (const force of forces) {
+      if (mode === '3d') modelStore.addNodalLoad3D(n2, 0, 0, force, 0, 0, 0);
+      else modelStore.addNodalLoad(n2, 0, force);
+    }
+    const ids = modelStore.loads.map(l => l.data.id);
+    expect(new Set(ids).size).toBe(2);
+    const original = modelStore.splitMember.bind(modelStore);
+    const reuse = vi.spyOn(modelStore, 'splitMember').mockImplementation((id, stations, options) =>
+      original(id, stations, { ...options, reuseNodeTol: 0.01 }));
+    try {
+      whatIf.open();
+      whatIf.setLoadAlong(0, m1, 0.5);
+      settle();
+      expect(modelStore.loads[0]).toMatchObject({ data: { nodeId: joint } });
+      const first = modelStore.loads[0];
+      whatIf.setSupportNode(s1, joint);
+      whatIf.setLoadNode(1, joint);
+      settle();
+      expect(modelStore.loads[0]).toEqual(first);
+      expect(modelStore.loads[1]).toMatchObject({ type, data: { id: ids[1], nodeId: joint } });
+      whatIf.setNodeShift(joint, 0, 1);
+      settle();
+      expect(modelStore.loads[0]).not.toMatchObject({ data: { nodeId: joint } });
+      expect.soft(modelStore.loads[1]).toMatchObject({ type, data: { id: ids[1], nodeId: joint } });
+      expect(modelStore.loads.map(l => l.data.id)).toEqual(ids);
+      expect(modelStore.loads.map(magnitude)).toEqual(forces);
+      expect(modelStore.supports.get(s1)?.nodeId).toBe(joint);
+    } finally { reuse.mockRestore(); }
+  });
 });
 
 it.each([[0], [0, 0.5], [0.5, 1], [0, 0.8, 0.4, 1]])('review #2491 Explore rejects incomplete spatial curves at %j', (...stations) => {
