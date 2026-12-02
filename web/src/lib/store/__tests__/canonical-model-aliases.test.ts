@@ -436,7 +436,7 @@ it('#2370 strips only zero padding from a complete planar nodal vector across mo
   expect.soft(() => fragmentFromJSONModel(fixture(file))).not.toThrow();
   modelStore.clear();
   accept(() => loadFixture(fixture(file), modelStore.fixtureApi() as never));
-  await expect.soft(modelStore.loadExample('padded-vector-test', async () => fixture(file))).resolves.toBeUndefined();
+  await expect.soft(modelStore.loadExample('padded-vector-test', async () => fixture(file))).resolves.toBe(true);
   check(modelStore.loads[0]?.data);
   accept(() => modelStore.replaceLoads([entry as never]));
   modelStore.replaceLoads([]);

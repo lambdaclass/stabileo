@@ -31,7 +31,7 @@ test.describe('switching a 3D model to 2D', () => {
   });
 
   test('asks before throwing the third dimension away', async ({ page }) => {
-    await page.getByTestId('rb-cmd-dim').click();
+    await page.getByTestId('ws-plane').click();
     await expect(page.locator('.s2d')).toBeVisible();
     // And staying in 3D leaves the model exactly as it was.
     const before = await count(page);
@@ -41,7 +41,7 @@ test.describe('switching a 3D model to 2D', () => {
   });
 
   test('offers the cuts the model actually has', async ({ page }) => {
-    await page.getByTestId('rb-cmd-dim').click();
+    await page.getByTestId('ws-plane').click();
     // The warehouse has frames every 2.5 m along Y — the cuts are read off
     // the model, so this is the model's own grid, not a guess.
     const chips = page.locator('.s2d-cut');
@@ -54,7 +54,7 @@ test.describe('switching a 3D model to 2D', () => {
     const before = await count(page);
     expect(before).toBeGreaterThan(100);
 
-    await page.getByTestId('rb-cmd-dim').click();
+    await page.getByTestId('ws-plane').click();
     await page.getByTestId('s2d-cut-10').click();
     await page.getByTestId('s2d-apply').click();
 
@@ -73,14 +73,43 @@ test.describe('switching a 3D model to 2D', () => {
     const droppedLoads = page.getByTestId('s2d-dropped-loads');
     await expect(droppedLoads).toBeVisible();
     expect(Number(await droppedLoads.getAttribute('data-count'))).toBeGreaterThan(0);
+    await expect(page.locator('.simplified-stats [data-testid="s2d-dropped-loads"]'), 'the load count is never the part an ellipsis cuts').toHaveCount(0);
+    expect(await droppedLoads.evaluate((el) => el.scrollWidth <= el.clientWidth), 'the load count is shown whole').toBe(true);
+    await expect(page.getByTestId('view-banner-close'), 'a cut keeps its notice for as long as it is on screen').toHaveCount(0);
 
-    // Back up: the original returns, not the frame in a 3D viewport.
-    await page.getByTestId('rb-cmd-dim').click();
+    // The frame is a view in the same tab, and the tab says what it is a view of.
+    const tabs = page.locator('.tab-bar .tab');
+    await expect(tabs).toHaveCount(1);
+    await expect(tabs.first()).toHaveAttribute('data-mode', '3D → 2D');
+    await expect(tabs.first(), 'a screen reader hears what the tab shows').toHaveAttribute('aria-label', /^3D → 2D · /);
+    await page.getByTestId('ws-space').click();
     await expect.poll(() => count(page), { timeout: 30_000 }).toBe(before);
+    await expect(tabs.first()).toHaveAttribute('data-mode', '3D');
+    await expect(page.locator('.simplified-banner')).toHaveCount(0);
+  });
+
+  test('names the load a cut left behind inside the visible banner at the narrowest desktop width', async ({ page }) => {
+    await page.setViewportSize({ width: 800, height: 700 });
+    await page.getByTestId('ws-plane').click();
+    await page.getByTestId('s2d-cut-10').click();
+    await page.getByTestId('s2d-apply').click();
+    const banner = page.locator('.simplified-banner');
+    const droppedLoads = page.getByTestId('s2d-dropped-loads');
+    await expect(droppedLoads).toBeVisible();
+    const b = (await banner.boundingBox())!;
+    const d = (await droppedLoads.boundingBox())!;
+    expect(b.x).toBeGreaterThanOrEqual(0);
+    expect(b.x + b.width, 'the banner ends inside the window').toBeLessThanOrEqual(800);
+    expect(d.width).toBeGreaterThan(0);
+    expect(d.x, 'the load count starts inside the banner').toBeGreaterThanOrEqual(b.x);
+    expect(d.x + d.width, 'and ends inside it').toBeLessThanOrEqual(b.x + b.width);
+    expect(d.y).toBeGreaterThanOrEqual(b.y);
+    expect(d.y + d.height).toBeLessThanOrEqual(b.y + b.height);
+    expect(await droppedLoads.evaluate((el) => el.scrollWidth <= el.clientWidth), 'the load count is shown whole').toBe(true);
   });
 
   test('flags a cut that brings nothing to stand on', async ({ page }) => {
-    await page.getByTestId('rb-cmd-dim').click();
+    await page.getByTestId('ws-plane').click();
     // Cutting by height takes a roof level: members, and no support under them.
     await page.getByTestId('s2d-plane-xy').click();
     await expect(page.locator('.s2d-cut-flag').first()).toBeVisible();
@@ -88,7 +117,7 @@ test.describe('switching a 3D model to 2D', () => {
 
   test('projects the whole structure when that is what was asked', async ({ page }) => {
     const before = await count(page);
-    await page.getByTestId('rb-cmd-dim').click();
+    await page.getByTestId('ws-plane').click();
     await page.getByTestId('s2d-mode-project').click();
     await page.getByTestId('s2d-apply').click();
     await expect(page.locator('.simplified-banner')).toBeVisible();
@@ -108,9 +137,9 @@ test.describe('switching a 3D model to 2D', () => {
     expect(projected).toBeGreaterThan(0);
     expect(projected).toBeLessThan(before);
 
-    await page.getByTestId('rb-cmd-dim').click();
+    await page.getByTestId('view-back').click();
     await expect.poll(() => count(page), { timeout: 30_000 }).toBe(before);
-    await page.getByTestId('rb-cmd-dim').click();
+    await page.getByTestId('ws-plane').click();
     // Back to slice explicitly: the dialog remembers the mode across
     // openings, which is right for a user repeating a choice and a trap for
     // a test that assumes the default.
@@ -120,14 +149,43 @@ test.describe('switching a 3D model to 2D', () => {
     await expect.poll(() => count(page)).toBeLessThan(projected);
   });
 
-  test('asks twice before erasing the model', async ({ page }) => {
+  test('opens the cut in a new tab to edit it, and leaves the building in its own', async ({ page }) => {
     const before = await count(page);
-    await page.getByTestId('rb-cmd-dim').click();
-    await page.getByTestId('s2d-erase').click();
-    // Still there: the first press only asks.
-    expect(await count(page)).toBe(before);
-    await page.getByTestId('s2d-erase-confirm').click();
-    await expect.poll(() => count(page)).toBe(0);
+    await page.getByTestId('ws-plane').click();
+    await page.getByTestId('s2d-cut-10').click();
+    await page.getByTestId('s2d-new-tab').click();
+    await expect.poll(() => count(page)).toBeLessThan(before);
+    const tabs = page.locator('.tab-bar .tab');
+    await expect(tabs).toHaveCount(2);
+    await expect(tabs.nth(1)).toHaveAttribute('data-mode', '2D');
+    await expect(page.getByTestId('view-badge')).toHaveCount(0);
+    await tabs.nth(0).click();
+    await expect.poll(() => count(page), { timeout: 30_000 }).toBe(before);
+    await expect(tabs.nth(0)).toHaveAttribute('data-mode', '3D');
+  });
+
+  test('an edited cut goes to a tab of its own on the way back up, and the building comes back whole', async ({ page }) => {
+    const before = await count(page);
+    await page.getByTestId('ws-plane').click();
+    await page.getByTestId('s2d-cut-10').click();
+    await page.getByTestId('s2d-apply').click();
+    await expect.poll(() => count(page)).toBeLessThan(before);
+    const id = await page.evaluate(() => window.__stabileo.nodeIds()[0]);
+    await page.evaluate((n) => window.__stabileoActions.moveNode(n, 0.5, 0.5, 0), id);
+    await expect(page.getByTestId('toast-view-to-tab')).toBeVisible();
+
+    await page.getByTestId('ws-space').click();
+    await expect.poll(() => count(page), { timeout: 30_000 }).toBe(before);
+    const tabs = page.locator('.tab-bar .tab');
+    await expect(tabs).toHaveCount(2);
+    await expect(tabs.nth(0)).toHaveAttribute('data-mode', '3D');
+    await expect(tabs.nth(1)).toHaveAttribute('data-mode', '2D');
+    await expect(tabs.nth(1).locator('input')).toHaveValue(/3D → 2D/);
+    await expect(page.getByTestId('toast-view-to-tab'), 'its button has no view left to move').toHaveCount(0);
+
+    await tabs.nth(1).click();
+    await expect.poll(() => count(page)).toBeLessThan(before);
+    expect(await page.evaluate((n) => window.__stabileo.nodePosition(n), id), 'the kept tab holds the edit').toMatchObject({ x: 0.5, y: 0.5 });
   });
 });
 
@@ -136,8 +194,8 @@ test.describe('a flat model needs no question', () => {
     await openBasic(page);
     await loadModel(page, 'two-story-frame');
     // Already 2D; going up and back down must not interrogate the user.
-    await page.getByTestId('rb-cmd-dim').click();   // → 3D
-    await page.getByTestId('rb-cmd-dim').click();   // → 2D
+    await page.getByTestId('ws-space').click();
+    await page.getByTestId('ws-plane').click();
     await expect(page.locator('.s2d')).toHaveCount(0);
   });
 });

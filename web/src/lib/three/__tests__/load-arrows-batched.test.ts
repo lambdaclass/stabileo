@@ -52,8 +52,16 @@ describe('load-arrows-batched', () => {
     expect(c.cones.length).toBe(1);
     expect(c.cones[0].count).toBe(800); // 8 arrows per load
     expect(c.meshes).toBe(0);
-    expect(c.sprites).toBe(100); // qI == qJ → only the qI label
-    expect(g.children.length).toBeLessThanOrEqual(3 + 100);
+    expect(c.sprites, 'past the readable count only the arrows are drawn').toBe(0);
+    expect(g.children.length).toBeLessThanOrEqual(3);
+  });
+
+  it('labels every load while their values can still be read', () => {
+    const b = createLoadArrowsBatched();
+    for (let i = 0; i < 40; i++) {
+      b.addDistributedLoad({ x: i * 5, y: 0, z: 0 }, { x: i * 5 + 5, y: 0, z: 0 }, -5, -5, 10, 'Z', undefined, 0xff4444);
+    }
+    expect(leafCounts(b.build()).sprites).toBe(40);
   });
 
   it('points axis=Z gravity arrows downward with tips on the element', () => {

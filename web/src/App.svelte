@@ -45,7 +45,7 @@
   import { markEngineReady, markEngineFailed } from './lib/store/engine-status.svelte';
   import { EDIT_TOOLS } from './lib/store/ui.svelte';
   import { syncModelTabWithResults } from './lib/store/view-mode';
-  import { t, i18n, setLocale } from './lib/i18n';
+  import { t, tp, i18n, setLocale } from './lib/i18n';
   import { planeName } from './lib/axes/user-names';
   import { DRAW_PLANES } from './lib/geometry/plane-projection';
   import { LOCALE_NAMES } from './lib/i18n/offered';
@@ -75,6 +75,25 @@
   import Ribbon from './components/ribbon/Ribbon.svelte';
   import BasicPanel from './components/ribbon/BasicPanel.svelte';
   import ToolOptionsBar from './components/ribbon/ToolOptionsBar.svelte';
+  import TitleBarCommands from './components/shell/TitleBarCommands.svelte';
+  import TitleBarAside from './components/shell/TitleBarAside.svelte';
+  import WorkspaceSwitch from './components/shell/WorkspaceSwitch.svelte';
+  import StartCard from './components/library/StartCard.svelte';
+  import ExamplesDialog from './components/library/ExamplesDialog.svelte';
+  import TutorialsDialog from './components/library/TutorialsDialog.svelte';
+  import { examplesUi } from './lib/store/examples-ui.svelte';
+  import ProToBasicDialog from './components/shell/ProToBasicDialog.svelte';
+  import ProjectSettingsDialog from './components/shell/ProjectSettingsDialog.svelte';
+  import { projectSettings } from './lib/store/project-settings.svelte';
+  import {
+    currentWorkspace, enterPlane, enterPro, enterSpace, leaveProInPlace, needsBasicCopy, openBasicCopy,
+    viewProInBasic, moveViewToNewTab, viewName, viewNoticeClosable, type Workspace,
+  } from './lib/store/workspace-switch';
+  import { viewBase, viewEdited } from './lib/store/view-base.svelte';
+  import { modeLock } from './lib/store/mode-lock.svelte';
+  import { basicPanelFor, proTabFor } from './lib/store/panel-carry';
+  import ModeLockDialog from './components/shell/ModeLockDialog.svelte';
+  import { shellLayout } from './lib/store/shell-layout.svelte';
 
   /**
    * Which right-hand panel the ribbon has opened, if any.
@@ -84,7 +103,9 @@
    * right, so the canvas keeps the window and the drawing does not shift
    * sideways when a panel appears.
    */
-  let basicPanel = $state<string | null>(null);
+  let basicPanel = $state<string | null>(
+    typeof window !== 'undefined' && window.innerWidth >= 768 && shellLayout.panelOpenAtStart ? 'data' : null,
+  );
   /** Which Model-data tab the last Properties command asked for. */
   let basicDataTab = $state<string>('nodes');
 
@@ -97,6 +118,11 @@
    * state covers every path there is.
    */
   $effect(() => { syncModelTabWithResults(basicPanel, basicDataTab); });
+
+  $effect(() => {
+    const open = basicPanel !== null;
+    if (uiStore.appMode === 'basico' && !uiStore.isMobile) untrack(() => shellLayout.rememberPanelOpen(open));
+  });
 
   /*
    * Switching Educational OFF has to leave the reader where it found them.
@@ -700,9 +726,102 @@
   const modeSnapshots = new Map<AppMode, ModelSnapshot>();
   let currentAppMode = $state<AppMode>(typeof window !== 'undefined' ? pathToMode(location.pathname) : 'basico');
 
+  function startTutorial(id: string) {
+    if (uiStore.appMode === 'basico') { startDemo(id); return; }
+    tabManager.createTab();
+    uiStore.analysisMode = '2d';
+    syncModeRoute();
+    setTimeout(() => startDemo(id), 400);
+  }
+
+  /** The address follows the mode of the tab on screen. */
+  function syncModeRoute() {
+    currentAppMode = uiStore.appMode;
+    replaceAppUrl(currentAppMode, modelStore.model.name);
+  }
+
+  /* The function open in the side panel follows the model between Basic and PRO, as it does between 2D and 3D. */
+  let panelMode: string | null = null;
+  $effect(() => {
+    const mode = uiStore.appMode;
+    untrack(() => {
+      const prev = panelMode;
+      panelMode = mode;
+      if (prev === null || prev === mode || uiStore.isMobile) return;
+      if (prev === 'basico' && mode === 'pro') {
+        const tab = proTabFor(basicPanel, basicDataTab);
+        if (tab) uiStore.proActiveTab = tab;
+      } else if (prev === 'pro' && mode === 'basico') {
+        if (!uiStore.proPanelVisible) { basicPanel = null; return; }
+        const next = basicPanelFor(uiStore.proActiveTab);
+        basicDataTab = next.dataTab;
+        basicPanel = next.panel;
+      }
+    });
+  });
+
+  /** Which mode the tab is shown in, and what it takes to change it. */
+  const workspace = $derived(currentWorkspace());
+  let downgradeTo = $state<'space' | 'plane' | null>(null);
+
+  function switchWorkspace(target: Workspace) {
+    const from = currentWorkspace();
+    if (from === target) return;
+    if (modeLock.locked) { modeLock.ask(target); return; }
+    if (target === 'pro') {
+      enterPro();
+      uiStore.proPanelVisible = true;
+      uiStore.rightDrawerOpen = false;
+    } else if (from === 'pro') {
+      if (needsBasicCopy()) { downgradeTo = target; return; }
+      leaveProInPlace();
+      if (target === 'plane' && enterPlane() === 'ask') uiStore.switchTo2DPrompt = true;
+    } else if (target === 'space') {
+      enterSpace();
+    } else if (enterPlane() === 'ask') {
+      uiStore.switchTo2DPrompt = true;
+    }
+    syncModeRoute();
+  }
+
+  function copyToBasic() {
+    const target = downgradeTo;
+    downgradeTo = null;
+    openBasicCopy(t('downgrade.copySuffix'));
+    if (target === 'plane' && enterPlane() === 'ask') uiStore.switchTo2DPrompt = true;
+    syncModeRoute();
+  }
+
+  function viewInBasic() {
+    const target = downgradeTo;
+    downgradeTo = null;
+    viewProInBasic();
+    if (target === 'plane' && enterPlane() === 'ask') uiStore.switchTo2DPrompt = true;
+    syncModeRoute();
+  }
+
+  let viewBannerHidden = $state<string | null>(null);
+  const cutStats = $derived(uiStore.is3DWorkspace ? null : uiStore.simplified2DStats);
+  $effect(() => { if (!viewBase.current && !uiStore.simplified2DMode && !cutStats) viewBannerHidden = null; });
+  const viewBannerKey = $derived(`${tabManager.activeTabId}|${viewBase.current?.mode ?? ''}|${uiStore.analysisMode}|${uiStore.simplified2DStats?.plane ?? ''}|${uiStore.simplified2DStats?.offset ?? ''}`);
+  const viewBaseName = $derived(viewBase.current?.mode === 'pro' ? t('appShell.modeProfessional') : t('appShell.modeSpace'));
+
+  $effect(() => {
+    void modelStore.modelVersion;
+    untrack(() => {
+      if (!viewBase.current || viewBase.warned || !viewEdited()) return;
+      viewBase.warned = true;
+      uiStore.toast(tp('view.editedNote', { base: viewBaseName }), 'info', 'view-to-tab', true);
+    });
+  });
+
   function switchAppMode(target: AppMode) {
     const prev = currentAppMode;
     if (target === prev) return;
+    if (target !== 'educativo' && prev !== 'educativo') {
+      switchWorkspace(target === 'pro' ? 'pro' : uiStore.is3DWorkspace ? 'space' : 'plane');
+      return;
+    }
     // Save current model into the mode we're leaving
     modeSnapshots.set(prev, modelStore.snapshot());
     // Clear results + UI state
@@ -710,7 +829,6 @@
     resultsStore.diagramType = 'none';
     historyStore.clear();
     uiStore.proPanelVisible = true;
-    uiStore.proPanelWidth = 540;
     uiStore.rightDrawerOpen = false;
     // Restore target mode's model or start empty
     const saved = modeSnapshots.get(target);
@@ -834,6 +952,19 @@
 
   // In the viewer nothing is edited from the keyboard, and the command search is the editor's.
   const publicActive = $derived(showLanding || showBlog || showExperiment || showPaper);
+
+  /* Switching to a tab in another mode moves the address with it; the mode a page opens in is the route's. */
+  let shownTab: string | null = null;
+  $effect(() => {
+    const id = tabManager.activeTabId;
+    untrack(() => {
+      const switched = shownTab !== null && id !== shownTab;
+      shownTab = id;
+      const mode = uiStore.appMode;
+      if (!switched || publicActive || mode === currentAppMode || mode === 'educativo' || currentAppMode === 'educativo') return;
+      syncModeRoute();
+    });
+  });
   const editorActive = $derived(!showLanding && !showBlog && !showExperiment && !showPaper && !uiStore.viewerMode);
   provideEditorActivity(() => editorActive);
   $effect(() => { if (publicActive) return manualPublicScrollRestoration(); document.documentElement.lang = t('file.htmlLang'); });
@@ -1392,10 +1523,13 @@
       /* REMOVED, not zeroed: Basic's panel publishes the same property, and
          writing 0 here would overwrite the width it had just announced. */
       root.style.removeProperty('--st-right-panel-w');
+      root.style.removeProperty('--st-left-panel-w');
       return;
     }
     const w = uiStore.proPanelVisible ? uiStore.proPanelWidth : 0;
-    root.style.setProperty('--st-right-panel-w', `${w}px`);
+    const left = shellLayout.panelSide === 'left' && !uiStore.isMobile;
+    root.style.setProperty('--st-right-panel-w', `${left ? 0 : w}px`);
+    root.style.setProperty('--st-left-panel-w', `${left ? w : 0}px`);
   });
 
   /*
@@ -1424,7 +1558,7 @@
     const place = () => {
       const r = el.getBoundingClientRect();
       let lift = 12;
-      for (const lg of el.querySelectorAll<HTMLElement>(LEGEND_SELECTOR)) {
+      for (const lg of el.querySelectorAll<HTMLElement>(`${LEGEND_SELECTOR}, .view-dock`)) {
         const b = lg.getBoundingClientRect();
         if (b.width === 0 || b.height === 0) continue;
         // Only a legend under the toast column (the viewer's right 26 rem, all of it on a phone) is in its way.
@@ -1464,13 +1598,14 @@
       if (!rafId) {
         rafId = requestAnimationFrame(() => {
           rafId = 0;
-          const delta = startX - lastX;
+          const delta = shellLayout.panelSide === 'left' ? lastX - startX : startX - lastX;
           uiStore.proPanelWidth = Math.max(360, Math.min(maxW, startWidth + delta));
         });
       }
     }
     function onUp() {
       if (rafId) cancelAnimationFrame(rafId);
+      shellLayout.rememberWidth();
       window.removeEventListener('mousemove', onMove);
       window.removeEventListener('mouseup', onUp);
       document.body.style.cursor = '';
@@ -1524,8 +1659,8 @@
 <div class="app-container" class:embed-mode={uiStore.embedMode || uiStore.viewerMode} class:viewer-mode={uiStore.viewerMode} class:hidden-behind-landing={publicActive}>
   <header class="app-header" class:has-autosave={showAutosaveBanner}>
     <div class="logo">
-      <button class="logo-home" onclick={() => { history.pushState(null, '', '/'); syncRouteState(); }} title={t('app.backHome')}>
-        <span class="logo-icon">△</span>
+      <button class="logo-home" onclick={() => { history.pushState(null, '', '/'); syncRouteState(); }} title={t('app.backHome')} aria-label={t('app.backHome')} data-testid="tb-home">
+        <span class="logo-mark" aria-hidden="true"><span class="logo-icon">△</span><span class="logo-house"><Icon name="home" size={17} /></span></span>
         <span class="logo-text">Stabileo</span>
       </button>
       <!--
@@ -1540,9 +1675,22 @@
       {#if eduStore.isHandout}
         <span class="handout-title" data-testid="edu-handout-title">{eduStore.exercise?.title}</span>
       {:else if uiStore.isMobile}
-        <select class="mode-select-mobile" value={uiStore.appMode} onchange={(e) => switchAppMode(e.currentTarget.value as AppMode)}>
-          <option value="basico">{t('app.modeBasic')}</option>
-          <option value="pro">{t('app.modePro')}</option>
+        <select
+          class="mode-select-mobile"
+          value={uiStore.appMode === 'educativo' ? 'educativo' : workspace}
+          onchange={(e) => {
+            const v = e.currentTarget.value;
+            if (v === 'educativo') switchAppMode('educativo');
+            else if (uiStore.appMode === 'educativo') {
+              switchAppMode(v === 'pro' ? 'pro' : 'basico');
+              if (v === 'space') switchWorkspace('space');
+            } else switchWorkspace(v as Workspace);
+            e.currentTarget.value = uiStore.appMode === 'educativo' ? 'educativo' : currentWorkspace();
+          }}
+        >
+          <option value="plane">{t('appShell.modePlane')}</option>
+          <option value="space">{t('appShell.modeSpace')}</option>
+          <option value="pro">{t('appShell.modeProfessional')}</option>
           <!--
             Educational is not offered here any more; see the toggle below.
             The option is still RENDERED when that is where you already are,
@@ -1553,27 +1701,22 @@
             <option value="educativo">{t('app.modeEdu')} ({t('app.betaBadge')})</option>
           {/if}
         </select>
-      {:else}
-        <!--
-          Two modes, not three.
-          ─────────────────────
-          Educational stopped being a separate application: it is a panel
-          inside Basic, switched on from Settings. Leaving its button here
-          would have said the opposite — that it is a third place to be,
-          with its own model and its own canvas — which is the claim the
-          move was made to retract.
-
-          The MODE still exists and `/app/education` still resolves to it.
-          That is deliberate: a handed-out exercise is a link, and links
-          that already exist have to keep opening. What is gone is the way
-          IN from here, not the destination.
-        -->
+      {:else if uiStore.appMode === 'educativo'}
         <div class="mode-toggle" data-tour="mode-toggle">
-          <button class:active={uiStore.appMode === 'basico'} onclick={() => switchAppMode('basico')}>
-            {t('app.modeBasic')}
-          </button>
-          <button class:active={uiStore.appMode === 'pro'} class="pro-mode-btn" onclick={() => switchAppMode('pro')}>{t('app.modePro')}</button>
+          <button onclick={() => switchAppMode('basico')}>{t('app.modeBasic')}</button>
+          <button class="pro-mode-btn" onclick={() => switchAppMode('pro')}>{t('app.modePro')}</button>
         </div>
+      {:else}
+        <TitleBarCommands
+          mode={uiStore.appMode === 'pro' ? 'pro' : 'basico'}
+          projectActive={uiStore.appMode === 'pro'
+            ? uiStore.proPanelVisible && uiStore.proActiveTab === 'project'
+            : basicPanel === 'project'}
+          onProject={() => {
+            if (uiStore.appMode === 'pro') { uiStore.proActiveTab = 'project'; uiStore.proPanelVisible = true; }
+            else openBasicPanel('project');
+          }}
+        />
       {/if}
     </div>
     {#if !eduStore.isHandout}
@@ -1598,6 +1741,9 @@
     {/if}
 
     <div class="header-actions">
+      {#if !uiStore.isMobile && !eduStore.isHandout && (uiStore.appMode === 'basico' || uiStore.appMode === 'pro')}
+        <TitleBarAside />
+      {/if}
       <button class="btn btn-help" onclick={() => uiStore.showHelp = true} title={t('app.keyboardShortcuts')}>
         ?
       </button>
@@ -1778,8 +1924,14 @@
     variant dropping a command — see `Ribbon.svelte`.
   -->
   {#if uiStore.appMode === 'basico'}
-    <Ribbon onOpenPanel={openBasicPanel} activePanel={basicPanel} activeDataTab={basicDataTab} />
-    <ToolOptionsBar />
+    {#if uiStore.isMobile}
+      <Ribbon onOpenPanel={openBasicPanel} activePanel={basicPanel} activeDataTab={basicDataTab} />
+    {:else}
+      <div class="ribbon-shell">
+        <WorkspaceSwitch current={workspace} onSwitch={switchWorkspace} />
+        <Ribbon onOpenPanel={openBasicPanel} activePanel={basicPanel} activeDataTab={basicDataTab} />
+      </div>
+    {/if}
   {/if}
 
   {#if !uiStore.is3DWorkspace && uiStore.analysisPlane2D === undefined}
@@ -1804,6 +1956,7 @@
   <div
     class="app-body"
     class:app-body-pro={uiStore.appMode === 'pro'}
+    class:panels-left={shellLayout.panelSide === 'left' && !uiStore.isMobile}
     class:app-body-bottom-bar={uiStore.isMobile && uiStore.appMode !== 'basico'}
     class:app-body-sheet={uiStore.isMobile
       && ((uiStore.appMode === 'basico' && !!basicPanel)
@@ -1811,7 +1964,8 @@
   >
 
     {#if uiStore.appMode === 'pro' && !uiStore.isMobile && !uiStore.viewerMode}
-      <!-- svelte-ignore a11y_no_static_element_interactions -->
+      <div class="ribbon-shell">
+        <WorkspaceSwitch current={workspace} onSwitch={switchWorkspace} />
         <ProRibbon
           onSolve={() => { uiStore.proPanelVisible = true; proPanelRef?.solve(); }}
           onReport={() => { uiStore.proPanelVisible = true; proPanelRef?.report(); }}
@@ -1822,9 +1976,8 @@
           proPanel={uiStore.proActiveTab}
           onOpenProject={() => { uiStore.proActiveTab = 'project'; uiStore.proPanelVisible = true; }}
         />
+      </div>
     {/if}
-    <!-- What the next click in the model does while drawing, under the bar that started it. -->
-    {#if uiStore.appMode === 'pro' && !uiStore.viewerMode}<ProDrawBar />{/if}
 
     <!--
       PRO's phone bar.
@@ -2032,6 +2185,11 @@
         {/if}
         </ContainmentBanner>
         {#if uiStore.appMode === 'pro' || uiStore.appMode === 'basico'}<PlacementHud />{/if}
+        {#if uiStore.appMode === 'pro' && !uiStore.viewerMode}<ProDrawBar />{/if}
+        {#if uiStore.appMode === 'basico' && !uiStore.isMobile && !uiStore.viewerMode}<ToolOptionsBar />{/if}
+        {#if (uiStore.appMode === 'pro' || uiStore.appMode === 'basico') && !uiStore.viewerMode && !uiStore.embedMode && !eduStore.isHandout && !(deskDocked && deskUi.open)}
+          <StartCard mode={uiStore.appMode === 'pro' ? 'pro' : 'basico'} />
+        {/if}
         {#if uiStore.appMode === 'pro'}{#if !uiStore.viewerMode}<StoreyScopeBar />{/if}<ProLinkedLayer />{/if}
         <!-- Instruction for the armed-but-unanswered stress mode. Inside the
              viewport container because it points at the canvas it belongs to. -->
@@ -2053,48 +2211,52 @@
         <!-- The colour map's scale. One component for both viewports: the ramp
              is defined once, so the legend that explains it should be too. -->
         <ColourScaleLegend />
-        {#if uiStore.simplified2DMode}
-          {@const st = uiStore.simplified2DStats}
-          <div class="simplified-banner">
-            <!--
-              A slice and a projection are different models with different
-              things wrong with them, and the banner is the only place that
-              says which one you are looking at. "Simplified" covered both and
-              told you nothing about either — a cut at Y = 6 is not simplified,
-              it is one frame of the building, and reading its results as the
-              whole structure's is the mistake this line exists to prevent.
-            -->
-            <span>
+        {#if (uiStore.simplified2DMode || viewBase.current || cutStats) && !(viewNoticeClosable() && viewBannerHidden === viewBannerKey)}
+          {@const st = cutStats}
+          {@const dropped = st ? (st.droppedCrossing ?? 0) + (st.droppedElsewhere ?? 0) : 0}
+          <div class="simplified-banner" class:view-only={!uiStore.simplified2DMode} role="status" data-testid="view-banner">
+            {#if viewBase.current}<span class="view-badge" data-testid="view-badge">{viewName()}</span>{/if}
+            <span class="vb-title">
               {#if st?.offset !== undefined && st.plane}
-                {t('switch2d.sliceBanner')} — {st.plane === 'xy' ? 'Z' : st.plane === 'xz' ? 'Y' : 'X'} = {st.offset} m
-              {:else}
+                {t('view.cut')} · {st.plane === 'xy' ? 'Z' : st.plane === 'xz' ? 'Y' : 'X'} = {st.offset} m
+              {:else if st}
                 {t('app.simplified2d.banner')}
+              {:else}
+                {tp('view.banner', { base: viewBaseName })}
               {/if}
             </span>
             {#if st}
-              <span class="simplified-stats">
-                {st.mergedNodes > 0 ? `${st.mergedNodes} ${t('app.simplified2d.merged')}` : ''}
-                {st.removedElements > 0 ? ` · ${st.removedElements} ${t('app.simplified2d.removed')}` : ''}
-                {st.duplicateElements > 0 ? ` · ${st.duplicateElements} ${t('app.simplified2d.duplicates')}` : ''}
-                {(st.droppedCrossing ?? 0) + (st.droppedElsewhere ?? 0) > 0
-                  ? ` · ${(st.droppedCrossing ?? 0) + (st.droppedElsewhere ?? 0)} ${t('switch2d.leftBehind')}`
-                  : ''}
-                <!--
-                  And the load, which is the one that has to survive to HERE.
-                  The dialog warns before the cut; this banner is what stays on
-                  screen while the results are read. Missing members make a
-                  frame look weaker than it is, and a reader distrusts it.
-                  Missing LOAD makes it look stronger — it solves, reports zero,
-                  and reads as safe — so the count belongs in the standing
-                  context and not only in the moment before the decision.
-                -->
-                {#if (st.droppedLoads ?? 0) > 0}
-                  <!-- Its own element, with a test id, so the guard on it can
-                       be written without pinning a translated string. -->
-                  <span data-testid="s2d-dropped-loads" data-count={st.droppedLoads}
-                  >{' · '}{st.droppedLoads} {t('switch2d.loadsLeftBehind')}</span>
-                {/if}
+              <!-- The load left behind stays in view while results are read: a frame short of load reads as safe. -->
+              <span class="simplified-stats" title={[
+                  st.mergedNodes > 0 ? `${st.mergedNodes} ${t('app.simplified2d.merged')}` : '',
+                  st.removedElements > 0 ? `${st.removedElements} ${t('app.simplified2d.removed')}` : '',
+                  st.duplicateElements > 0 ? `${st.duplicateElements} ${t('app.simplified2d.duplicates')}` : '',
+                  dropped > 0 ? `${dropped} ${t('switch2d.leftBehind')}` : '',
+                  (st.droppedLoads ?? 0) > 0 ? `${st.droppedLoads} ${t('switch2d.loadsLeftBehind')}` : '',
+                ].filter(Boolean).join(' · ')}>
+                {[
+                  st.mergedNodes > 0 ? `${st.mergedNodes} ${t('app.simplified2d.merged')}` : '',
+                  st.removedElements > 0 ? `${st.removedElements} ${t('app.simplified2d.removed')}` : '',
+                  st.duplicateElements > 0 ? `${st.duplicateElements} ${t('app.simplified2d.duplicates')}` : '',
+                  dropped > 0 ? `${dropped} ${t('switch2d.leftBehind')}` : '',
+                ].filter(Boolean).join(' · ')}
               </span>
+              {#if (st.droppedLoads ?? 0) > 0}
+                <span class="dropped-loads" data-testid="s2d-dropped-loads" data-count={st.droppedLoads}>{st.droppedLoads} {t('switch2d.loadsLeftBehind')}</span>
+              {/if}
+            {/if}
+            {#if viewBase.current}
+              <span class="view-actions">
+                <button class="view-btn" data-testid="view-back" onclick={() => switchWorkspace(viewBase.current?.mode === 'pro' ? 'pro' : 'space')}>
+                  {tp('view.backTo', { base: viewBaseName })}
+                </button>
+                <button class="view-btn" data-testid="view-edit-in-tab" onclick={() => { moveViewToNewTab(); syncModeRoute(); }}>
+                  {t('view.editInTab')}
+                </button>
+              </span>
+            {/if}
+            {#if viewNoticeClosable()}
+              <button class="vb-close" title={t('view.hideNotice')} aria-label={t('view.hideNotice')} onclick={() => (viewBannerHidden = viewBannerKey)} data-testid="view-banner-close">×</button>
             {/if}
           </div>
         {/if}
@@ -2220,7 +2382,7 @@
             title={t('proRibbon.reopenPanel')}
             aria-label={t('proRibbon.reopenPanel')}
             data-testid="pro-panel-reopen"
-          ><span class="ppr-text">‹ {t('proRibbon.reopenPanel')}</span></button>
+          ><span class="ppr-text">{shellLayout.panelSide === 'left' ? '›' : '‹'} {t('proRibbon.reopenPanel')}</span></button>
         {/if}
       {:else if uiStore.appMode === 'educativo'}
         <aside class="sidebar right edu-sidebar">
@@ -2260,6 +2422,19 @@
     {/if}
   {/if}
   {#if __PUBLIC_FEATURES__.accounts && accountsEnabled}<AccountGateDialog /><FeedbackDialog />{/if}
+  {#if downgradeTo}
+    <ProToBasicDialog target={downgradeTo} onView={viewInBasic} onCopy={copyToBasic} onStay={() => (downgradeTo = null)} />
+  {/if}
+  {#if modeLock.asking}
+    <ModeLockDialog current={workspace} target={modeLock.asking}
+      onUnlock={() => { const to = modeLock.asking!; modeLock.locked = false; switchWorkspace(to); }}
+      onCancel={() => modeLock.cancel()} />
+  {/if}
+  {#if uiStore.appMode === 'basico' || uiStore.appMode === 'pro'}
+    {#if examplesUi.view === 'examples'}<ExamplesDialog mode={uiStore.appMode === 'pro' ? 'pro' : 'basico'} onModeChange={syncModeRoute} />{/if}
+    {#if examplesUi.view === 'tutorials'}<TutorialsDialog onStart={startTutorial} />{/if}
+  {/if}
+  {#if uiStore.appMode === 'pro' && projectSettings.page}<ProjectSettingsDialog />{/if}
 
   <!--
     Mobile drawers (overlay on top of canvas) — PRO and Education only.
@@ -2383,7 +2558,7 @@
 
 {#if uiStore.toasts.length > 0}
   <div class="toast-container" class:toast-over-sheet={uiStore.isMobile && uiStore.appMode === 'basico' && basicPanel !== null}>
-    {#each uiStore.toasts as toast}
+    {#each uiStore.toasts as toast (toast.id)}
       <div class="toast toast-{toast.type}">
         <span>{toast.message}</span>
         {#if toast.actionId === 'split-at-nodes'}
@@ -2405,6 +2580,11 @@
         {#if toast.actionId === 'kinematic'}
           <button class="toast-action" onclick={() => { uiStore.showKinematicPanel = true; uiStore.dismissToast(toast.id); }}>
             {t('app.viewKinematic')}
+          </button>
+        {/if}
+        {#if toast.actionId === 'view-to-tab'}
+          <button class="toast-action" data-testid="toast-view-to-tab" onclick={() => { uiStore.dismissToast(toast.id); moveViewToNewTab(); syncModeRoute(); }}>
+            {t('view.editInTab')}
           </button>
         {/if}
         <button class="toast-dismiss" onclick={() => uiStore.dismissToast(toast.id)} title={t('toast.dismiss')}>&times;</button>
@@ -2603,6 +2783,14 @@
   }
   .logo-home:hover .logo-text { color: var(--st-text); }
   .logo-home:hover .logo-icon { color: var(--st-accent-hover); }
+  .logo-home { border-radius: var(--st-radius-lg); padding: 2px 8px 2px 4px; margin-left: -4px; transition: background 0.15s; }
+  .logo-home:hover, .logo-home:focus-visible { background: color-mix(in srgb, var(--st-text) 7%, transparent); }
+  .logo-mark { position: relative; display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; }
+  .logo-mark > * { grid-area: 1 / 1; transition: opacity 0.18s ease, transform 0.18s ease; }
+  .logo-house { display: grid; place-items: center; color: var(--st-accent); opacity: 0; transform: translateY(3px) scale(0.85); }
+  .logo-home:hover .logo-icon, .logo-home:focus-visible .logo-icon { opacity: 0; transform: translateY(-3px) scale(0.85); }
+  .logo-home:hover .logo-house, .logo-home:focus-visible .logo-house { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) { .logo-mark > * { transition: none; } }
 
   .logo-icon {
     font-size: 1.5rem;
@@ -2666,20 +2854,10 @@
     color: var(--st-text);
   }
 
-  .mode-toggle button.active {
-    background: var(--st-accent);
-    color: white;
-  }
-
   .mode-toggle button.pro-mode-btn {
     background: var(--st-surface-2);
     color: var(--st-warn);
     border-left: 1px solid var(--st-hair);
-  }
-
-  .mode-toggle button.pro-mode-btn.active {
-    background: var(--st-accent);
-    color: white;
   }
 
   .pro-panel-close {
@@ -2847,22 +3025,108 @@
   .pn-settings-gear { font-size: 1rem; }
   .simplified-banner {
     position: absolute;
-    top: 4px;
-    left: 50%;
-    transform: translateX(-50%);
+    left: 0;
+    right: 0;
+    bottom: 62px;
     z-index: 90;
-    background: rgba(233, 69, 96, 0.9);
-    color: white;
-    padding: 3px 12px;
-    border-radius: 4px;
-    font-size: 0.7rem;
-    font-weight: 600;
+    width: max-content;
+    max-width: calc(100% - 24px);
+    margin: 0 auto;
     display: flex;
-    gap: 0.5rem;
+    flex-wrap: wrap;
     align-items: center;
-    pointer-events: none;
+    column-gap: 10px;
+    row-gap: 4px;
+    padding: 4px 4px 4px 12px;
+    background: color-mix(in srgb, var(--st-surface) 94%, transparent);
+    border: 1px solid var(--st-hair-strong);
+    border-radius: 10px;
+    box-shadow: inset 3px 0 0 var(--st-warn), 0 8px 24px -10px rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(4px);
+    font-size: 0.72rem;
+    color: var(--st-text-2);
   }
-  .simplified-stats { font-weight: 400; opacity: 0.85; }
+  .simplified-banner.view-only { box-shadow: inset 3px 0 0 var(--st-accent), 0 8px 24px -10px rgba(0, 0, 0, 0.6); }
+  .vb-title { color: var(--st-text); font-weight: 600; white-space: nowrap; }
+  .simplified-stats { flex: 1 1 120px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--st-text-3); }
+  .dropped-loads { flex: none; white-space: nowrap; font-weight: 600; color: var(--st-warn); }
+  .view-badge {
+    padding: 1px 6px;
+    border: 1px solid var(--st-hair-strong);
+    border-radius: 3px;
+    font-family: var(--st-mono);
+    font-size: 0.64rem;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    color: var(--st-accent);
+  }
+  .view-actions { display: flex; gap: 4px; }
+  .view-btn {
+    padding: 2px 8px;
+    border: 1px solid var(--st-hair-strong);
+    border-radius: var(--st-radius);
+    background: var(--st-surface-2);
+    color: var(--st-text);
+    font: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .view-btn:hover { background: var(--st-surface-3); }
+  .vb-close {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: none;
+    border-radius: var(--st-radius);
+    background: none;
+    color: var(--st-text-3);
+    font-size: 0.95rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .vb-close:hover { background: var(--st-surface-3); color: var(--st-text); }
+  @media (min-width: 641px) {
+    .viewport-container :global(.containment-notice) {
+      top: auto;
+      bottom: 104px;
+      left: 0;
+      right: 0;
+      width: max-content;
+      max-width: min(760px, calc(100% - 24px));
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 4px 4px 12px;
+      border: 1px solid var(--st-hair-strong);
+      border-radius: 10px;
+      background: color-mix(in srgb, var(--st-surface) 94%, transparent);
+      box-shadow: inset 3px 0 0 var(--st-warn), 0 8px 24px -10px rgba(0, 0, 0, 0.6);
+      color: var(--st-text-2);
+      font-size: 0.72rem;
+      pointer-events: auto;
+    }
+    .viewport-container :global(.containment-notice.refused) { box-shadow: inset 3px 0 0 var(--st-danger, #e5484d), 0 8px 24px -10px rgba(0, 0, 0, 0.6); color: var(--st-text); }
+    .viewport-container :global(.containment-notice p) { flex: 1; min-width: 0; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .viewport-container :global(.containment-notice p + p) { display: none; }
+    .viewport-container :global(.containment-notice .cn-toggle) {
+      display: block;
+      order: 1;
+      flex: none;
+      padding: 2px 8px;
+      border: 1px solid var(--st-hair-strong);
+      border-radius: var(--st-radius);
+      background: var(--st-surface-2);
+      color: var(--st-text);
+      font: inherit;
+      cursor: pointer;
+    }
+    .viewport-container :global(.containment-notice.open) { display: block; max-height: 40vh; overflow-y: auto; padding: 8px 12px; }
+    .viewport-container :global(.containment-notice.open p) { white-space: normal; margin: 4px 0; }
+    .viewport-container :global(.containment-notice.open p + p) { display: block; }
+    .viewport-container :global(.containment-notice.open .cn-toggle) { float: right; margin: 0 0 4px 8px; }
+  }
   /* The positioned ancestor the panel measures `top: 100%` from. Without it the panel lands
      one whole app-body below the window — see the note beside the button. */
 
@@ -3197,6 +3461,26 @@
   .app-body.app-body-pro {
     flex-direction: column;
   }
+  @media (min-width: 768px) and (max-width: 1100px) {
+    .logo-text { display: none; }
+    .header-actions { gap: 0.35rem; }
+    .header-actions .btn-help { display: none; }
+    .app-header :global(.tab-bar) { min-width: 104px; }
+  }
+  .ribbon-shell {
+    display: flex;
+    align-items: stretch;
+    flex: none;
+    min-width: 0;
+  }
+  .ribbon-shell > :global(.ribbon), .ribbon-shell > :global(.pro-ribbon) { flex: 1; min-width: 0; }
+  .panels-left :global(.basic-panel),
+  .panels-left .sidebar.right,
+  .panels-left .pro-panel-reopen { order: -1; }
+  .panels-left .sidebar.right { border-left: none; border-right: 1px solid var(--st-hair); }
+  .panels-left .pro-panel-reopen { border-left: none; border-right: 1px solid var(--st-hair); }
+  .panels-left .pro-resize-handle { left: auto; right: 0; }
+  .panels-left .pro-panel-close { right: 10px; }
   .app-body-inner {
     display: contents;
   }
@@ -3408,16 +3692,21 @@
     pointer-events: none;
   }
 
+  @media (min-width: 768px) {
+    .toast-container { bottom: var(--st-toast-bottom, 72px); }
+  }
+
   .toast {
     position: relative;
-    padding: 0.6rem 2rem 0.6rem 1rem;
+    padding: 0.5rem 2rem 0.5rem 0.85rem;
     /* The toast itself is interactive again — it has a ✕ and sometimes an action. */
     pointer-events: auto;
     border-radius: 6px;
-    font-size: 0.85rem;
+    font-size: 0.78rem;
+    line-height: 1.4;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
     animation: toast-in 0.3s ease;
-    max-width: 350px;
+    max-width: min(460px, calc(100vw - 32px));
     display: flex;
     flex-direction: column;
     gap: 0.4rem;

@@ -92,7 +92,7 @@ function expectWordsExist(doc: StepDoc) {
 }
 
 describe('method of joints', () => {
-  for (const name of ['truss', 'warren-truss', 'howe-truss']) {
+  for (const name of ['truss', 'warren-truss', 'pratt-truss', 'howe-truss']) {
     it(`matches the matrix solve on '${name}'`, async () => {
       const ctx = await example(name);
       expect(joints.applies(ctx)).toEqual({ ok: true });
@@ -219,8 +219,8 @@ describe('method of sections', () => {
     }
   });
 
-  it('works on the Warren and Howe trusses', async () => {
-    for (const name of ['warren-truss', 'howe-truss']) {
+  it('works on the Warren, Pratt and Howe trusses', async () => {
+    for (const name of ['warren-truss', 'pratt-truss', 'howe-truss']) {
       const ctx = await example(name);
       expect(sections.applies(ctx)).toEqual({ ok: true });
       expectCompareAgrees(sections.build!(ctx), 1e-6);

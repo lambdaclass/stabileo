@@ -4,8 +4,16 @@
   import { modelStore, uiStore } from '../lib/store';
   import TabSwitcherMobile from './TabSwitcherMobile.svelte';
   import { t } from '../lib/i18n';
+  import { viewBase, viewBadge, type ViewBase } from '../lib/store/view-base.svelte';
 
   let tabBarEl: HTMLDivElement;
+
+  /** The tab's badge: its mode, or its own model's mode then the one it is shown in ("PRO → 3D"). */
+  function modeBadge(tab: { id: string; analysisMode: string; viewBase?: ViewBase }): string {
+    const active = tab.id === tabManager.activeTabId;
+    const mode = active ? uiStore.analysisMode : tab.analysisMode;
+    return viewBadge((active ? viewBase.current : tab.viewBase)?.mode, mode);
+  }
 
   function handleNameInput(tabId: string, e: Event) {
     const el = e.target as HTMLInputElement;
@@ -58,6 +66,8 @@
     <div
       class="tab"
       class:active={tab.id === tabManager.activeTabId}
+      data-mode={modeBadge(tab)}
+      aria-label="{modeBadge(tab)} · {tab.id === tabManager.activeTabId ? modelStore.model.name : tab.name}"
       onclick={(e) => handleTabClick(tab.id, e)}
       role="tab"
       tabindex="0"
@@ -134,6 +144,22 @@
     background: rgba(255, 255, 255, 0.04);
     border-color: #333;
   }
+
+  .tab::before {
+    content: attr(data-mode);
+    flex: none;
+    margin-right: 0.2rem;
+    padding: 0 0.25rem;
+    border: 1px solid var(--st-hair-strong);
+    border-radius: 3px;
+    font-family: var(--st-mono);
+    font-size: 0.56rem;
+    line-height: 1.5;
+    white-space: nowrap;
+    color: var(--st-text-3);
+  }
+
+  .tab.active::before { color: var(--st-accent); border-color: color-mix(in srgb, var(--st-accent) 45%, transparent); }
 
   .tab.active {
     background: rgba(233, 69, 96, 0.1);
