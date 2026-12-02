@@ -19,6 +19,8 @@
   import { drawAxisGizmoOn } from '../lib/viewport3d/axis-gizmo';
   import { axesStore } from '../lib/axes/axes.svelte';
   import { forgetGizmoPress, pressOnGizmo, releaseOnGizmo } from '../lib/axes/gizmo-press';
+  import { overGizmo } from '../lib/axes/gizmo-press';
+  import AxesAffordance from './AxesAffordance.svelte';
   import { userComponent, XYZ, along, modelAxisOf, modelLoad3D, planeDistributedLoad, planeGlobalAngle, twoD } from '../lib/axes/display';
   import { nodeMoveArgs3D, nodeShown3D } from '../lib/axes/node-coords';
   import { relabelComponents, supportTypeShown } from '../lib/axes/user-names';
@@ -92,7 +94,7 @@
   import { toDisplay } from '../lib/utils/units';
   import type { StationBound3D } from '../lib/engine/wasm-solver';
   import { getGroundIntersection as _getGroundIntersection, findNodeHit as _findNodeHit, findElementHit as _findElementHit, segmentIntersectsRect2D, worldPerPixel } from '../lib/viewport3d/picking';
-  import { getModelBounds as _getModelBounds, zoomToFit as _zoomToFit, setView as _setView, placeOverhead, type PresetView, handleResize as _handleResize, syncOrthoFrustum as _syncOrthoFrustum, nearPlaneFor, farPlaneFor } from '../lib/viewport3d/camera';
+  import { getModelBounds as _getModelBounds, zoomToFit as _zoomToFit, frameKeepingView, coveredTopPx, setView as _setView, placeOverhead, type PresetView, handleResize as _handleResize, syncOrthoFrustum as _syncOrthoFrustum, nearPlaneFor, farPlaneFor } from '../lib/viewport3d/camera';
   import { createFrameCoalescer } from '../lib/viewport3d/frame-coalesce';
   import { planeNormal, projectNodeToScene, setCameraUp, shouldProjectModelToXZ, GLOBAL_X, GLOBAL_Y, GLOBAL_Z } from '../lib/geometry/coordinate-system';
   import { setCameraProbe, setWorldProjector } from '../lib/viewport3d/camera-probe';
@@ -3594,6 +3596,7 @@
 
   function handleMouseMove(e: MouseEvent) {
     updateMouseNDC(e);
+    gizmoHover = uiStore.showAxes3D && overGizmo(e, axesHit3D);
     if (!camera || !initialized) return;
 
     // Update status bar with 3D world position (cheap single-plane raycast)
@@ -3881,6 +3884,7 @@
 
   function handleMouseLeave() {
     forgetGizmoPress(axesHit3D);
+    gizmoHover = false;
     drawFeedback.setTarget(null);
     nodeHint = null;
     stretchHint = null;
@@ -4029,6 +4033,26 @@
     invalidate();
   }
 
+  function frameView() {
+    if (uiStore.planView3D) { framePlan(); return; }
+    const covers = [...document.querySelectorAll('[data-covers-model]')].map((el) => el.getBoundingClientRect());
+    frameKeepingView(camera, controls, modelStore.nodes, orthoCamera, container, container ? coveredTopPx(container.getBoundingClientRect(), covers) : 0);
+    invalidate();
+  }
+
+  let framedAt: { pose: number[]; model: number } | null = null;
+  const cameraPose = () => (controls ? [...camera.position.toArray(), ...controls.target.toArray()] : []);
+  /** Outside the plan view, a second press with the camera still where the first left it, on the same model, goes back to the home view. */
+  function fitThenHome() {
+    if (!controls) return;
+    const now = cameraPose();
+    const reach = Math.max(1e-6, camera.position.distanceTo(controls.target));
+    const still = framedAt !== null && framedAt.model === modelStore.modelVersion && now.every((v, i) => Math.abs(v - framedAt!.pose[i]) < reach * 0.01);
+    if (still && !uiStore.planView3D) setView('iso');
+    else frameView();
+    framedAt = { pose: cameraPose(), model: modelStore.modelVersion };
+  }
+
   // ─── Navigation: what a drag does, and the plan view ──────────
   /**
    * What the mouse does to the camera. By default a left drag orbits (right drag and Shift slide).
@@ -4174,6 +4198,7 @@
   // ─── 3D Axis gizmo (bottom-left corner) ────────────────────
   let gizmoCanvas: HTMLCanvasElement | null = null;
   let axesHit3D: HTMLButtonElement | undefined = $state();
+  let gizmoHover = $state(false);
 
   /*
    * A second window on a saved view, in the lower-right corner of the same canvas.
@@ -4378,7 +4403,7 @@
   class="viewport3d-wrapper"
   class:split-main={splitOn}
   bind:this={container}
-  style="cursor: {cursorStyle};"
+  style="cursor: {gizmoHover ? 'pointer' : cursorStyle};"
   onmousedown={handleMouseDown}
   onpointerdowncapture={onRightDown}
   onpointerupcapture={onRightUp}
@@ -4489,7 +4514,7 @@
     canvas is not competing with a nine-high column.
   -->
   {#if !(uiStore.isMobile && uiStore.appMode === 'pro')}
-  <div class="camera-controls" data-tour="camera-controls" style="top: {uiStore.floatingToolsTopOffset}px">
+  <div class="camera-controls" class:view-dock={!uiStore.isMobile} data-tour="camera-controls" style:top={uiStore.isMobile ? `${uiStore.floatingToolsTopOffset}px` : undefined}>
     <!--
       ── Two buttons, not nine ────────────────────────────────────────
       The stack had grown to nine: fit, three axis views, projection,
@@ -4504,6 +4529,12 @@
       picking a view is a thing you do once, not a mode you live in.
     -->
     <PointerModeButton />
+    {#if !uiStore.isMobile}
+      <button onclick={fitThenHome} title={t('appShell.fitThenHome')} aria-label={t('appShell.fitThenHome')} data-testid="dock-fit">
+        <Icon name="fit" size={17} />
+      </button>
+      <span class="view-dock-rule" aria-hidden="true"></span>
+    {/if}
 
     <div class="cam-menu-wrap">
       <button
@@ -4527,7 +4558,7 @@
           aria-label={t('ribbon.close')}
           tabindex="-1"
         ></button>
-        <ViewMenu3D pro={uiStore.analysisMode === 'pro'} onfit={zoomToFit} onview={setView} onprojection={(m) => { if (uiStore.cameraMode3D !== m) toggleCameraMode(); }} onclose={() => (camMenuOpen = false)} />
+        <ViewMenu3D pro={uiStore.analysisMode === 'pro'} onfit={frameView} onhome={() => setView('iso')} onview={setView} onprojection={(m) => { if (uiStore.cameraMode3D !== m) toggleCameraMode(); }} onclose={() => (camMenuOpen = false)} />
       {/if}
     </div>
   </div>
@@ -4708,6 +4739,7 @@
   ></canvas>
   {#if __PUBLIC_FEATURES__.globalAxes && uiStore.showAxes3D}
     <button type="button" class="axis-gizmo-hit" bind:this={axesHit3D} title={t('axes.open')} aria-label={t('axes.open')} data-testid="axes-open-3d" onclick={() => { axesStore.pickerOpen = true; }}></button>
+    <AxesAffordance hover={gizmoHover} size={80} z={10} />
   {/if}
 
   <!-- Shell contour legend (visible only while a shell contour map is active) -->
@@ -4726,6 +4758,7 @@
     height: 100%;
     position: relative;
     overflow: hidden;
+    container-type: size;
   }
   .viewport3d-wrapper.split-main { width: 50%; }
 

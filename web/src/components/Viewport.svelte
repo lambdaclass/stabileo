@@ -23,7 +23,10 @@
   import { planeDistributedLoad, planeGlobalAngle, planeGlobalValue, twoD } from '../lib/axes/display';
   import { axesStore } from '../lib/axes/axes.svelte';
   import { forgetGizmoPress, pressOnGizmo, releaseOnGizmo } from '../lib/axes/gizmo-press';
+  import { overGizmo } from '../lib/axes/gizmo-press';
+  import AxesAffordance from './AxesAffordance.svelte';
   let axesHit2D: HTMLButtonElement | undefined = $state();
+  let gizmoHover = $state(false);
   import { projectNode, to2D, to3D } from '../lib/geometry/plane-projection';
   import { placementStore } from '../lib/store/placement.svelte';
   import { drawPlacementGhost } from '../lib/canvas/draw-placement';
@@ -2470,6 +2473,7 @@
   }
 
   function handleMouseMove(e: MouseEvent) {
+    gizmoHover = uiStore.showAxes && overGizmo(e, axesHit2D);
     const rect = canvas.getBoundingClientRect();
     const mx = e.clientX - rect.left;
     const my = e.clientY - rect.top;
@@ -2815,6 +2819,7 @@
   }
 
   function getCursor(): string {
+    if (gizmoHover) return 'pointer';
     switch (uiStore.currentTool) {
       case 'pan': return isPanning ? 'grabbing' : 'grab';
       case 'select':
@@ -3371,6 +3376,7 @@
     onmousemove={(e) => { touchInput = false; handleMouseMove(e); }}
     onmouseup={handleMouseUp}
     onmouseleave={(e) => { forgetGizmoPress(axesHit2D); handleMouseUp(e); }}
+    onpointerleave={() => { gizmoHover = false; }}
     ondblclick={handleDblClick}
     onwheel={handleWheel}
     oncontextmenu={handleContextMenu}
@@ -3388,9 +3394,10 @@
   ></canvas>
   {#if __PUBLIC_FEATURES__.globalAxes && uiStore.showAxes}
     <button type="button" class="axes-hit-2d" bind:this={axesHit2D} title={t('axes.open')} aria-label={t('axes.open')} data-testid="axes-open-2d" onclick={() => { axesStore.pickerOpen = true; }}></button>
+    <AxesAffordance hover={gizmoHover} size={76} z={2} />
   {/if}
 
-  <div class="viewport-controls" style="top: {uiStore.floatingToolsTopOffset}px">
+  <div class="viewport-controls" class:view-dock={!uiStore.isMobile} style:top={uiStore.isMobile ? `${uiStore.floatingToolsTopOffset}px` : undefined}>
     <!-- Pointer mode first: it is the control used most, and it took this slot
          from zoom-to-fit, which moved down one. -->
     <PointerModeButton />
@@ -3450,6 +3457,27 @@
     justify-content: center;
     transition: background 0.15s, color 0.15s;
   }
+
+  .viewport-controls.view-dock {
+    top: auto;
+    bottom: 14px;
+    left: 0;
+    right: 0;
+    width: max-content;
+    margin: 0 auto;
+    flex-direction: row;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    background: color-mix(in srgb, var(--st-surface) 92%, transparent);
+    border: 1px solid var(--st-hair-strong);
+    border-radius: 10px;
+    box-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.6);
+    transition: none;
+  }
+
+  .viewport-controls.view-dock button { border-color: transparent; background: transparent; }
+  .viewport-controls.view-dock button:hover { background: var(--st-surface-3); color: var(--st-text); }
 
   .vp-delete {
     display: flex;

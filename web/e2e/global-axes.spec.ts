@@ -69,6 +69,36 @@ if (BUILD_FEATURES.globalAxes) test.describe('Global axes enabled', () => {
     expect(JSON.stringify(after)).not.toBe(JSON.stringify(before));
   });
 
+  async function triadAffordance(p: import('@playwright/test').Page, testid: string) {
+    const cursorAt = (x: number, y: number) =>
+      p.evaluate(({ x, y }) => getComputedStyle(document.elementFromPoint(x, y)!).cursor, { x, y });
+    const triad = (await p.getByTestId(testid).boundingBox())!;
+    const mark = p.locator('.axes-affordance');
+    const cx = triad.x + triad.width / 2, cy = triad.y + triad.height / 2;
+    await expect(mark).toBeVisible();
+    await expect(mark.locator('.axes-affordance-caret')).toBeAttached();
+    await expect(mark).not.toHaveClass(/hover/);
+
+    await p.mouse.move(cx, cy);
+    await expect(mark).toHaveClass(/hover/);
+    await expect(mark.locator('.axes-affordance-label')).toHaveCSS('opacity', '1');
+    expect(await cursorAt(cx, cy)).toBe('pointer');
+
+    await p.mouse.move(cx + 300, cy - 300);
+    await expect(mark).not.toHaveClass(/hover/);
+    expect(await cursorAt(cx, cy)).not.toBe('pointer');
+  }
+
+  test('@smoke the triad shows it can be clicked: a caret at rest; a highlight, a hand and its name under the pointer', async ({ pro: page }) => {
+    await triadAffordance(page, 'axes-open-3d');
+  });
+
+  test('@smoke the plane triad shows it the same way', async ({ page }) => {
+    await page.goto('/app/basic?e2e=1');
+    await page.waitForFunction(() => !!window.__stabileo, null, { timeout: 45_000 });
+    await triadAffordance(page, 'axes-open-2d');
+  });
+
   test('@smoke Settings links to the axes picker', async ({ pro: page }) => {
     await page.getByTestId('pro-settings').click();
     await expect(page.getByTestId('cfg-axes-summary')).toContainText('Z');
