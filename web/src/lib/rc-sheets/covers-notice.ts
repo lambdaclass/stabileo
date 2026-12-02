@@ -4,7 +4,7 @@
  */
 import { scaleMetres } from './format';
 import { foundationBaseCover } from '../codes/cirsoc201/cover';
-import { DESIGN_KINDS, largestBar, minimumCoverFor, withCirsocCovers, type DesignKind, type ProjectDesignData, type StoredDesignData } from '../model/design-data';
+import { DESIGN_KINDS, coversUnderMinimum, sheetLargestBar, tableCoverFor, withCirsocCovers, type DesignKind, type ProjectDesignData, type StoredDesignData } from '../model/design-data';
 
 /** The covers the program stored in every project before it kept only what someone stated, m. */
 export const OLD_DEFAULT_COVER = 0.025;
@@ -31,7 +31,7 @@ export function coverOrigin(stored: Pick<StoredDesignData, 'covers'>, kind: Desi
 type MainBarMm = (dbMm: number, control: boolean) => number;
 
 function ruleOf(d: ProjectDesignData, kind: DesignKind, mainBarMm: MainBarMm): CoverRule {
-  const control = d.executionControl !== false, add = control ? 0 : 5, dbAdd = control ? 5 : 10, db = largestBar(d, kind);
+  const control = d.executionControl !== false, add = control ? 0 : 5, dbAdd = control ? 5 : 10, db = sheetLargestBar(d, kind);
   if (foundationBaseCover(kind, d.exposure[kind])) return { kind: 'ground' };
   if (d.exposure[kind] !== 'interior') return { kind: 'exposed' };
   if (kind === 'slab' || kind === 'wall') return { kind: 'mesh', db, base: 25 + add, dbAdd };
@@ -43,9 +43,8 @@ const mm = (m: number) => scaleMetres(m, 3);
 
 /** The kinds under the table, with where their cover comes from and why the table asks more. */
 export function coverShortfalls(d: ProjectDesignData, stored: Pick<StoredDesignData, 'covers'>, mainBarMm: MainBarMm): CoverShortfall[] {
-  const table = withCirsocCovers(d).covers;
-  return DESIGN_KINDS.map((kind) => ({ kind, cover: d.covers[kind], minimum: minimumCoverFor(d, kind) }))
-    .filter((x) => x.cover < x.minimum - 1e-9)
+  const table = withCirsocCovers(d, tableCoverFor).covers;
+  return coversUnderMinimum(d, tableCoverFor)
     .map((x) => ({ kind: x.kind, cover: mm(x.cover), minimum: mm(x.minimum), target: mm(table[x.kind]), origin: coverOrigin(stored, x.kind), rule: ruleOf(d, x.kind, mainBarMm) }));
 }
 

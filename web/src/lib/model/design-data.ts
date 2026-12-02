@@ -236,9 +236,20 @@ export function minimumCover(kind: DesignKind, exposure: Exposure, largestBarMm:
 export const minimumCoverFor = (d: ProjectDesignData, kind: DesignKind): number =>
   minimumCover(kind, d.exposure[kind], largestBar(d, kind), { stirrupMm: d.stirrupDiaMm, control: d.executionControl !== false });
 
+/** The same minimum from CIRSOC 201-2025 Table 20.5.1.3.1 under every build, m: what the reinforcement sheets check covers against. */
+export const tableCoverFor = (d: ProjectDesignData, kind: DesignKind): number =>
+  specifiedCoverMm({ element: kind, exposure: d.exposure[kind], dbMm: sheetLargestBar(d, kind), stirrupMm: d.stirrupDiaMm, control: d.executionControl !== false }) / 1000;
+
+type CoverMinimum = (d: ProjectDesignData, kind: DesignKind) => number;
+
 /** The largest bar a kind of element takes under these data, mm: from the bars its rows choose among, not another family's. */
 export function largestBar(d: ProjectDesignData, kind: DesignKind): number {
   if (!unifiedPlates()) return kind === 'wall' ? d.wallBarDiaMm : Math.max(0, ...d.longDiametersMm);
+  return sheetLargestBar(d, kind);
+}
+
+/** The largest bar the reinforcement sheets' rows of a kind choose among, mm, under every build. */
+export function sheetLargestBar(d: ProjectDesignData, kind: DesignKind): number {
   if (kind === 'wall') return Math.max(...(d.wallDiametersMm ?? [d.wallBarDiaMm]));
   if (kind === 'slab') return Math.max(...(d.slabDiametersMm ?? SLAB_MESH_DIAMETERS));
   const range = kind === 'beam' ? BEAM_BAR_RANGE : kind === 'column' ? COLUMN_BAR_RANGE : null;
@@ -247,15 +258,15 @@ export function largestBar(d: ProjectDesignData, kind: DesignKind): number {
 }
 
 /** The kinds whose stated cover is under the table's minimum for their exposure. */
-export function coversUnderMinimum(d: ProjectDesignData): Array<{ kind: DesignKind; cover: number; minimum: number }> {
-  return DESIGN_KINDS.map((kind) => ({ kind, cover: d.covers[kind], minimum: minimumCoverFor(d, kind) }))
+export function coversUnderMinimum(d: ProjectDesignData, minimumOf: CoverMinimum = minimumCoverFor): Array<{ kind: DesignKind; cover: number; minimum: number }> {
+  return DESIGN_KINDS.map((kind) => ({ kind, cover: d.covers[kind], minimum: minimumOf(d, kind) }))
     .filter((x) => x.cover < x.minimum - 1e-9);
 }
 
 /** Every cover set to the table's minimum for its exposure, rounded up to 5 mm: the CIRSOC preset. */
-export function withCirsocCovers(d: ProjectDesignData): ProjectDesignData {
+export function withCirsocCovers(d: ProjectDesignData, minimumOf: CoverMinimum = minimumCoverFor): ProjectDesignData {
   const covers = { ...d.covers };
-  for (const k of DESIGN_KINDS) covers[k] = Math.ceil(minimumCoverFor(d, k) * 200 - 1e-9) / 200;
+  for (const k of DESIGN_KINDS) covers[k] = Math.ceil(minimumOf(d, k) * 200 - 1e-9) / 200;
   return { ...d, covers };
 }
 
