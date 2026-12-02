@@ -16,6 +16,7 @@ import type { Serviceable } from '../../rc-sheets/deflection';
 import type { SlabFace } from '../../rc-sheets/slab-row';
 import { woodArmer } from '../../engine/wood-armer';
 import { DEFLECTION_ROOF_SERVICE, DEFLECTION_ROOF_SERVICE_TS500 } from '../../rc-sheets/missing-input';
+import { localizeCriterion } from '../../rc-sheets/criteria';
 
 beforeAll(async () => { await wasmSolver.initSolver(); });
 
@@ -101,7 +102,8 @@ describe('the seven-storey balconies', () => {
       for (const [name, m] of members) {
         expect(m.service, name).toBeUndefined();
         expect(m.serviceRefusal?.cases, name).toEqual([dead.name, 'D2']);
-        expect(m.serviceRefusal?.message, name).toContain('lists its quads differently');
+        expect(m.serviceRefusal?.message, name).toMatch(/^\{e:/);
+        expect(localizeCriterion(m.serviceRefusal?.message, (k) => k), name).toContain('lists its quads differently');
       }
     } finally { for (const s of spies) s.mockRestore(); modelStore.removeLoadCase(second); }
   }, 300000);
