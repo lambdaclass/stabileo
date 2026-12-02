@@ -5,8 +5,10 @@ import { meshRefused } from '../rc-sheets/vertical-list';
 
 export interface UnverifiedRow { family: PlanFamily; key: string; name: string; level?: string | undefined }
 
+const refusedPiersOf = (rows: SheetRows) => new Set(rows.wall.filter((w) => w.pier && (meshRefused(w) || !w.pier.ok)).map((w) => w.pier!.key));
+
 export function unverifiedRows(rows: SheetRows): UnverifiedRow[] {
-  const refusedPiers = new Set(rows.wall.filter((w) => w.pier && (meshRefused(w) || !w.pier.ok)).map((w) => w.pier!.key));
+  const refusedPiers = refusedPiersOf(rows);
   const spans = (group: number) => rows.beam.filter((r) => r.demand.line?.group === group);
   const of = (family: PlanFamily, list: ReadonlyArray<{ key: string; name: string; level?: string | undefined }>, none: (i: number) => boolean) =>
     list.flatMap((r, i) => (none(i) ? [{ family, key: r.key, name: r.name, level: r.level }] : []));
@@ -34,14 +36,16 @@ export function incompleteRows(rows: SheetRows): IncompleteRow[] {
 }
 
 export function handSetUnverifiedRows(rows: SheetRows): UnverifiedRow[] {
+  const refusedPiers = refusedPiersOf(rows);
+  const inRefusedPier = (r: { pier?: { key: string } | undefined }) => refusedPiers.has(r.pier?.key ?? '');
   const spans = (group: number) => rows.beam.filter((r) => r.demand.line?.group === group);
   const set = <R extends { key: string; name: string; level?: string | undefined; isAdopted: boolean }>(family: PlanFamily, list: readonly R[], failing: (r: R) => boolean) =>
     list.filter((r) => r.isAdopted && failing(r)).map((r) => ({ family, key: r.key, name: r.name, level: r.level }));
   return [
     ...set('beam', rows.line, (r) => notVerified(r, spans(r.group))),
     ...set('slab', rows.slab, (r) => notVerified(r)),
-    ...set('vertical', rows.column, (r) => notVerified(r)),
-    ...set('vertical', rows.wall, (r) => notVerified(r) || (!!r.pier && !r.pier.ok)),
+    ...set('vertical', rows.column, (r) => notVerified(r) || inRefusedPier(r)),
+    ...set('vertical', rows.wall, (r) => notVerified(r) || inRefusedPier(r)),
     ...set('footing', rows.footing, (r) => notVerified(r)),
     ...set('stair', rows.stair, (r) => notVerified(r)),
   ];

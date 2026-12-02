@@ -92,6 +92,20 @@ describe('automatic reinforcement is built only from a row that verifies', () =>
     const passing = rowsOf({ wall: [{ ...w, status: 'ok', pier: { ...pier, ok: true, ratio: 0.8 } }], column: [c] });
     expect(unverifiedRows(passing)).toEqual([]);
   });
+
+  it('keeps a hand-set zone column of a pier that fails its combined check, marked not verified, though its own check passes', () => {
+    const w = wall();
+    const pier = { key: 'pier:1', name: 'T1', ratio: 1.2, ok: false, combo: 'U', columns: [], shared: 0 };
+    const c = { ...columnStack()[0]!, status: 'ok' as const, isAdopted: true, pier: { key: 'pier:1', name: 'T1', walls: [w.key], host: w.key } };
+    const rows = rowsOf({ wall: [{ ...w, status: 'ok', pier }], column: [c] });
+    expect(unverifiedRows(rows).map((r) => r.key)).toEqual([w.key]);
+    expect(handSetUnverifiedRows(rows).map((r) => r.key)).toEqual([c.key]);
+    expect(verifiedRows(rows).column.map((r) => r.key)).toEqual([c.key]);
+    const bars = markUnverified([{ element: 'C1', rows: [c.key], family: 'column', kind: 'colLong', tone: 'long', dia: 16, mandrel: 64, segments: [[[0, 0, 0], [0, 0, 1]]] } as unknown as Rebar3d], rows);
+    expect(bars[0]!.unverified).toBe(true);
+    const passing = rowsOf({ wall: [{ ...w, status: 'ok', pier: { ...pier, ok: true, ratio: 0.8 } }], column: [c] });
+    expect(handSetUnverifiedRows(passing)).toEqual([]);
+  });
 });
 
 describe('a drawing of reinforcement that does not verify is marked wherever it is shown', () => {
