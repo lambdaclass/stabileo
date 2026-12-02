@@ -16483,6 +16483,7 @@ const hu: Translations = {
   "rcSheets.v.deflectionRoofService": "Lehajlás: a tető hasznos terhét tartalmazó használati kombinációkból nem olvasható ki",
   "rcSheets.status.needsCases": "Hiányoznak a külön megoldott teheresetek",
   "rcSheets.status.needsRoofService": "Hiányzik a tetőteherrel számolt használati érték",
+  "rcSheets.status.needsMesh": "Sűrűbb háló szükséges",
   "rcSheets.ts500.u.deflection": "Lehajlás (a TS 500 szövegével még ellenőrizendő)",
   "rcSheets.ts500.u.deflectionDepth": "Lehajlás: számítás nélküli legkisebb magasság (a TS 500 szövegével még ellenőrizendő)",
   "rcSheets.ts500.u.deflectionNoService": "Lehajlás: külön megoldott teheresetek nélkül nem számítható (a TS 500 szövegével még ellenőrizendő)",

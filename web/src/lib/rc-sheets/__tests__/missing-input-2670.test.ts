@@ -3,6 +3,7 @@ import { aciDeflection, ts500Deflection, type DeflectionInput } from '../deflect
 import { crackedInertia, effectiveInertia } from '../../codes/cirsoc201/effective-inertia';
 import { makeFmt } from '../format';
 import { DEFLECTION_ROOF_SERVICE, missingInput } from '../missing-input';
+import { WALL_MESH_CHECK } from '../wall-mesh-notice';
 import { noArrangement, rowNeeds } from '../../store/rc-sheets-resize';
 import type { SheetRow } from '../../store/rc-sheets.svelte';
 import * as wasmSolver from '../../engine/wasm-solver';
@@ -71,6 +72,15 @@ describe('a row that fails only for missing input', () => {
       expect(noArrangement(row), label).toBe(false);
     }
   });
+  it('names a wall that fails only its mesh check as needing a finer mesh, and not one whose base also fails', () => {
+    const wall = (verifications: Array<{ label: string; ok: boolean }>) => ({ family: 'wall', key: 'wall:1:0', status: 'fail', isAdopted: false, verifications }) as unknown as SheetRow;
+    const meshOnly = wall([line('rcSheets.v.wallFlexure', true), line(WALL_MESH_CHECK, false)]);
+    expect(rowNeeds(meshOnly)).toBe('rcSheets.status.needsMesh');
+    expect(noArrangement(meshOnly)).toBe(false);
+    const alsoBase = wall([line(WALL_MESH_CHECK, false), line('rcSheets.v.wallBase', false)]);
+    expect(rowNeeds(alsoBase)).toBeNull();
+    expect(noArrangement(alsoBase)).toBe(true);
+  });
   it('still has no reinforcement possible when a strength check fails too', () => {
     const row = slabRow([line('rcSheets.v.flexure', false), line(NO_SERVICE, false)]);
     expect(rowNeeds(row)).toBeNull();
@@ -82,7 +92,7 @@ describe('a row that fails only for missing input', () => {
   });
   it('has its status in every sheet language', () => {
     for (const [code, dict] of Object.entries({ en, es, pt, de, fr, tr, hu, zh })) {
-      for (const k of [DEFLECTION_ROOF_SERVICE, 'rcSheets.status.needsCases', 'rcSheets.status.needsRoofService']) expect((dict as Record<string, string>)[k], `${code} ${k}`).toMatch(/\S/);
+      for (const k of [DEFLECTION_ROOF_SERVICE, 'rcSheets.status.needsCases', 'rcSheets.status.needsRoofService', 'rcSheets.status.needsMesh']) expect((dict as Record<string, string>)[k], `${code} ${k}`).toMatch(/\S/);
     }
   });
 });

@@ -241,9 +241,17 @@ if (BUILD_FEATURES.proRcSheets) {
       }, Number(key.split(':')[1]));
       expect(support.nodes, key).toBeGreaterThan(1);
       expect(support.fixed, key).toBe(support.nodes);
-      await expect(ws.locator(`[data-testid="rc-row"][data-key="${key}"]`).getByTestId('rc-row-status')).toHaveText(/^(Verifica|Holgada)$/);
+      await expect(ws.locator(`[data-testid="rc-row"][data-key="${key}"]`).getByTestId('rc-row-status')).toHaveText(BUILD_FEATURES.proPlatesUnified ? /^(Verifica|Holgada)$/ : /^Necesita una malla más fina$/);
     }
-    await expect(walls.filter({ hasText: 'N1' }).first()).toContainText('Verifica');
+    if (BUILD_FEATURES.proPlatesUnified) {
+      await expect(walls.filter({ hasText: 'N1' }).first()).toContainText('Verifica');
+    } else {
+      await expect(walls.filter({ hasText: 'N1' }).first().getByTestId('rc-row-status')).toHaveText('Necesita una malla más fina');
+      await expect(walls.and(ws.locator('.st-fail'))).toHaveCount(await walls.count());
+      await walls.filter({ hasText: 'N1' }).first().click();
+      await expect(ws.getByTestId('rc-checks').first()).toContainText('Malla insuficiente para el momento en el plano');
+      await walls.filter({ hasText: 'N1' }).first().click();
+    }
     // A wall's bars: the verticals and the horizontals, the U-bars that close its edges, each kind switched by itself.
     await walls.filter({ hasText: 'N1' }).first().click();
     const wallFig = ws.getByTestId('rc-wall-detail');

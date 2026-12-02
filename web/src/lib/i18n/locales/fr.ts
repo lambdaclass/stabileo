@@ -16815,6 +16815,7 @@ const fr: Translations = {
   "rcSheets.v.deflectionRoofService": "Flèche : illisible à partir des combinaisons de service avec la charge d’exploitation de toiture",
   "rcSheets.status.needsCases": "Cas de charge résolus séparément manquants",
   "rcSheets.status.needsRoofService": "Lecture de service avec la charge de toiture manquante",
+  "rcSheets.status.needsMesh": "Nécessite un maillage plus fin",
   "rcSheets.ts500.u.deflection": "Flèche (à confirmer dans le texte de la TS 500)",
   "rcSheets.ts500.u.deflectionDepth": "Flèche : hauteur minimale sans calcul (à confirmer dans le texte de la TS 500)",
   "rcSheets.ts500.u.deflectionNoService": "Flèche : incalculable sans les cas de charge résolus séparément (à confirmer dans le texte de la TS 500)",

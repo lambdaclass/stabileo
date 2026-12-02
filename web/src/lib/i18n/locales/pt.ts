@@ -16620,6 +16620,7 @@ const pt: Translations = {
   "rcSheets.v.deflectionRoofService": "Flecha: não pode ser lida das combinações de serviço com a sobrecarga de cobertura",
   "rcSheets.status.needsCases": "Faltam os casos de carga resolvidos separadamente",
   "rcSheets.status.needsRoofService": "Falta uma leitura de serviço com a carga de cobertura",
+  "rcSheets.status.needsMesh": "Precisa de uma malha mais fina",
   "rcSheets.ts500.u.deflection": "Flecha (a confirmar com o texto da TS 500)",
   "rcSheets.ts500.u.deflectionDepth": "Flecha: altura mínima sem cálculo (a confirmar com o texto da TS 500)",
   "rcSheets.ts500.u.deflectionNoService": "Flecha: não pode ser calculada sem os casos de carga resolvidos separadamente (a confirmar com o texto da TS 500)",

@@ -16815,6 +16815,7 @@ const de: Translations = {
   "rcSheets.v.deflectionRoofService": "Durchbiegung: aus den Gebrauchskombinationen mit der Dachnutzlast nicht ablesbar",
   "rcSheets.status.needsCases": "Getrennt berechnete Lastfälle fehlen",
   "rcSheets.status.needsRoofService": "Gebrauchswert mit der Dachlast fehlt",
+  "rcSheets.status.needsMesh": "Braucht ein feineres Netz",
   "rcSheets.ts500.u.deflection": "Durchbiegung (am Text der TS 500 noch zu bestätigen)",
   "rcSheets.ts500.u.deflectionDepth": "Durchbiegung: Mindesthöhe ohne Berechnung (am Text der TS 500 noch zu bestätigen)",
   "rcSheets.ts500.u.deflectionNoService": "Durchbiegung: ohne getrennt berechnete Lastfälle nicht berechenbar (am Text der TS 500 noch zu bestätigen)",

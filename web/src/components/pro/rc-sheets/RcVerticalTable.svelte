@@ -7,6 +7,7 @@
   import type { VerticalItem, VerticalPier, VerticalRow } from '../../../lib/rc-sheets/vertical-list';
   import type { SheetRows } from '../../../lib/store/rc-sheets.svelte';
   import { showRebarOf } from '../../../lib/store/rc-rebar-3d.svelte';
+  import { rowNeeds } from '../../../lib/store/rc-sheets-resize';
   import RcRowDetail from './RcRowDetail.svelte';
   import RcPierSection from './RcPierSection.svelte';
   import RcChecks from './RcChecks.svelte';
@@ -61,7 +62,7 @@
       <td>H Ø{a.horizontal.diameter} c/{cm(a.horizontal.spacing)}</td>
       <td class="n">{fmt(r.utilization, 2)}</td>
     {/if}
-    <td class="stc" data-testid="rc-row-status">{t(nothingFits(r) ? 'rcSheets.status.noArrangement' : `rcSheets.status.${r.status}`)}</td>
+    <td class="stc" data-testid="rc-row-status">{t(rowNeeds(r) ?? (nothingFits(r) ? 'rcSheets.status.noArrangement' : `rcSheets.status.${r.status}`))}</td>
   </tr>
   {#if openKey === r.key}
     <tr class="detail"><td colspan={COLS}><div class="rcw-detail"><RcRowDetail row={r} {rows} {code} {endZones} {slabCover} {onleave} /></div></td></tr>
