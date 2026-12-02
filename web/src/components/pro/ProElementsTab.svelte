@@ -527,7 +527,7 @@
   .pro-btn:hover { background: var(--st-surface-3); color: var(--st-text); }
 
   .pro-btn-active {
-    background: var(--st-accent) !important;
+    background: var(--st-accent-fill) !important;
     border-color: var(--st-danger) !important;
     color: var(--st-text-on-accent) !important;
   }

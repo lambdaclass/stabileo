@@ -15,7 +15,7 @@
   "components/ReproduceDialog.svelte": 2,
   "components/SectionChanger.svelte": 1,
   "components/SectionDrawing.svelte": 2,
-  "components/SectionEditor.svelte": 2,
+  "components/SectionEditor.svelte": 1,
   "components/SectionStressPanel.svelte": 11,
   "components/SelectionPanel.svelte": 1,
   "components/SwitchTo2DDialog.svelte": 1,
@@ -89,7 +89,7 @@
   "components/pro/desk/DeskGuide.svelte": 1,
   "components/pro/generators/ProGeneratorsPanel.svelte": 1,
   "components/pro/generators/SectionFigure.svelte": 5,
-  "components/pro/generators/TopologyPreview.svelte": 4,
+  "components/pro/generators/TopologyPreview.svelte": 2,
   "components/pro/loads/ProWriteLoadCard.svelte": 1,
   "components/pro/loads/UseZonesFromTemplate.svelte": 1,
   "components/pro/loads/UseZonesPlanDialog.svelte": 1,
@@ -142,7 +142,6 @@
   "lib/three/create-shell-mesh.ts": 10,
   "lib/three/create-support-gizmo.ts": 1,
   "lib/three/deformed-shape-3d.ts": 1,
-  "lib/three/diagram-render-3d.ts": 16,
   "lib/three/elements-batched.ts": 1,
   "lib/three/footings-3d.ts": 4,
   "lib/three/joint-meshes.ts": 2,
@@ -161,11 +160,10 @@
   "lib/viewport3d/build-timelapse-view.ts": 7,
   "lib/viewport3d/grid.ts": 2,
   "lib/viewport3d/load-handles.ts": 1,
-  "lib/viewport3d/results-sync.ts": 18,
+  "lib/viewport3d/results-sync.ts": 12,
   "lib/viewport3d/scene-setup.ts": 3,
   "lib/viewport3d/scene-sync.ts": 4,
-  "lib/viewport3d/shell-overlay.ts": 2,
-  "lib/viewport3d/view-overlays.ts": 5
+  "lib/viewport3d/shell-overlay.ts": 2
  },
  "contexts": {
   "lib/export/containment.ts": 2,
@@ -176,6 +174,7 @@
   "lib/theme/ink.ts": 1,
   "lib/three/selection-helpers.ts": 4,
   "lib/viewport3d/build-timelapse-view.ts": 1,
-  "lib/viewport3d/grid.ts": 1
+  "lib/viewport3d/grid.ts": 1,
+  "lib/viewport3d/timelapse-compositor.ts": 1
  }
 }

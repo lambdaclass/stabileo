@@ -195,7 +195,7 @@
 
   .undo-redo-btn:hover:not(:disabled) {
     background: var(--st-surface-3);
-    color: white;
+    color: var(--st-text);
   }
 
   .undo-redo-btn:disabled {
@@ -239,17 +239,17 @@
   }
 
   .dim-toggle button.active {
-    background: var(--st-accent);
-    color: white;
+    background: var(--st-accent-fill);
+    color: var(--st-text-on-accent);
   }
 
   .solve-btn {
     width: 100%;
     padding: 0.5rem 0.5rem;
-    background: var(--st-accent);
+    background: var(--st-accent-fill);
     border: 1px solid var(--st-danger);
     border-radius: 4px;
-    color: white;
+    color: var(--st-text-on-accent);
     cursor: pointer;
     font-size: 0.8rem;
     font-weight: 600;
@@ -258,7 +258,7 @@
   }
 
   .solve-btn:hover:not(:disabled) {
-    background: var(--st-danger);
+    background: var(--st-accent-fill-hover);
   }
 
   .solve-btn:disabled {
@@ -287,7 +287,7 @@
 
   .solve-btn.solve-steps:hover {
     background: var(--st-surface-3);
-    color: white;
+    color: var(--st-text);
   }
 
   .mode-3d-note {
@@ -349,7 +349,7 @@
   }
   .plane-btn:hover {
     background: var(--st-surface-3);
-    color: white;
+    color: var(--st-text);
     border-color: var(--st-interactive);
   }
   .plane-label {
@@ -371,8 +371,8 @@
     flex: unset;
   }
   .plane-btn-destructive:hover {
-    background: var(--st-accent);
-    color: white;
+    background: var(--st-accent-fill);
+    color: var(--st-text-on-accent);
   }
   .plane-modal-footer {
     display: flex;

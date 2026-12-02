@@ -180,8 +180,8 @@
   }
 
   .ft-btn.active {
-    background: var(--st-accent);
-    border-color: var(--st-accent);
+    background: var(--st-accent-fill);
+    border-color: var(--st-accent-fill);
     color: var(--st-text-on-accent);
   }
 
@@ -214,8 +214,8 @@
   }
 
   .ft-close:hover {
-    background: var(--st-accent);
-    color: white;
+    background: var(--st-accent-fill);
+    color: var(--st-text-on-accent);
   }
 
   /* Options row */
@@ -255,8 +255,8 @@
   }
 
   .ft-opt-btn.active {
-    background: var(--st-accent);
-    border-color: var(--st-accent);
+    background: var(--st-accent-fill);
+    border-color: var(--st-accent-fill);
     color: var(--st-text-on-accent);
   }
 
@@ -307,7 +307,7 @@
 
   .ft-reopen:hover {
     background: var(--st-surface-3);
-    color: white;
+    color: var(--st-text);
     border-color: var(--st-interactive);
   }
 

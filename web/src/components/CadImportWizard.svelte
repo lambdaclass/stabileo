@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { themedContext } from '../lib/theme/ink';
+  import { canvasToken, themedContext } from '../lib/theme/ink';
   import { saveFile } from '../lib/export/save-file';
   import { askAboutOverlapsInModel } from '../lib/model/edit/connection-questions';
   import { viewVisibility } from '../lib/store/view-state.svelte';
@@ -405,9 +405,8 @@
   function drawRegions(c: HTMLCanvasElement, view: PreviewView): void {
     const ctx = themedContext(c);
     if (!ctx) return;
-    const css = getComputedStyle(c);
-    const warn = css.getPropertyValue('--st-warn').trim() || '#d9a441';
-    const accent = css.getPropertyValue('--st-accent').trim() || '#e5482a';
+    const warn = canvasToken(c, '--st-warn', '#d9a441');
+    const accent = canvasToken(c, '--st-accent', '#e5482a');
     const X = (x: number) => view.offsetX + x * view.scale, Y = (y: number) => view.offsetY - y * view.scale;
     floorRegions.forEach((r, i) => {
       const w = sanitizeWin(r);
@@ -1479,10 +1478,10 @@
     background: var(--st-surface-3); color: var(--st-text); border: 1px solid var(--st-hair-strong);
   }
   .btn:hover:not(:disabled) { border-color: var(--st-text-2); color: var(--st-text); }
-  .btn.primary:hover:not(:disabled), .btn.apply:hover:not(:disabled) { background: var(--st-accent-hover); border-color: var(--st-accent-hover); color: var(--st-text-on-accent); }
+  .btn.primary:hover:not(:disabled), .btn.apply:hover:not(:disabled) { background: var(--st-accent-fill-hover); border-color: var(--st-accent-fill-hover); color: var(--st-text-on-accent); }
   .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-  .btn.primary { background: var(--st-accent); color: var(--st-text-on-accent); border-color: var(--st-accent); }
-  .btn.apply { background: var(--st-accent); color: var(--st-text-on-accent); border-color: var(--st-accent); font-weight: 600; }
+  .btn.primary { background: var(--st-accent-fill); color: var(--st-text-on-accent); border-color: var(--st-accent-fill); }
+  .btn.apply { background: var(--st-accent-fill); color: var(--st-text-on-accent); border-color: var(--st-accent-fill); font-weight: 600; }
 
   /* PR [14] — unit sanity, crop, contribution, inference, multi-floor, preview, diagnostics */
   .unit-warn {

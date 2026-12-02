@@ -436,7 +436,7 @@
 
   .prop > span:first-child { color: var(--st-text-3); }
   .prop > span:last-child { color: var(--st-text); font-variant-numeric: tabular-nums; }
-  .agg-error { margin: 0.35rem 0 0; padding: 0.3rem 0.5rem; border-radius: 4px; background: var(--st-accent); color: var(--st-text-on-accent); font-size: 0.8rem; }
+  .agg-error { margin: 0.35rem 0 0; padding: 0.3rem 0.5rem; border-radius: 4px; background: var(--st-accent-fill); color: var(--st-text-on-accent); font-size: 0.8rem; }
   .pro-mat {
     display: flex;
     flex-direction: column;

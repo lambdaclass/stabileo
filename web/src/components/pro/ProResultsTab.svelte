@@ -1182,13 +1182,13 @@
     font-size: 0.8rem;
     font-weight: 600;
     color: var(--st-text-on-accent);
-    background: linear-gradient(135deg, var(--st-accent), var(--st-accent));
-    border: 1px solid var(--st-accent);
+    background: var(--st-accent-fill);
+    border: 1px solid var(--st-accent-fill);
     border-radius: 4px;
     cursor: pointer;
   }
 
-  .pro-solve-btn:hover { background: linear-gradient(135deg, var(--st-danger), var(--st-accent)); }
+  .pro-solve-btn:hover { background: var(--st-accent-fill-hover); }
   .pro-solve-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
   .pro-sw-label {

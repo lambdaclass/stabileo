@@ -223,10 +223,10 @@
   .mrp-solve {
     width: 100%;
     padding: 8px;
-    background: var(--st-accent);
+    background: var(--st-accent-fill);
     border: none;
     border-radius: 6px;
-    color: white;
+    color: var(--st-text-on-accent);
     font-size: 0.8rem;
     font-weight: 600;
     cursor: pointer;
@@ -234,7 +234,7 @@
   }
 
   .mrp-solve:active {
-    background: var(--st-accent);
+    background: var(--st-accent-fill);
   }
 
   .mrp-solve:disabled {
@@ -270,9 +270,9 @@
   }
 
   .mrp-btn.active {
-    background: var(--st-accent);
+    background: var(--st-accent-fill);
     border-color: var(--st-danger);
-    color: white;
+    color: var(--st-text-on-accent);
   }
 
   /* Scale row */
@@ -313,7 +313,7 @@
 
   .mrp-step:active {
     background: var(--st-surface-3);
-    color: white;
+    color: var(--st-text);
   }
 
   .mrp-scale-val {

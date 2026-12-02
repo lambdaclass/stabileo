@@ -41,7 +41,7 @@
     float: right; margin: 0 0 4px 6px; width: 20px; height: 20px; border-radius: 50%; cursor: pointer;
     font-size: 0.66rem; font-weight: 700; border: 1px solid var(--st-hair-strong); background: var(--st-surface-2); color: var(--st-text-2);
   }
-  .ps-help.on { background: var(--st-accent); border-color: var(--st-accent); color: #fff; }
+  .ps-help.on { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .ps-helptext {
     clear: both; margin: 0 0 6px; padding: 6px 8px; border-radius: 6px; font-size: 0.68rem; line-height: 1.45; color: var(--st-text);
     background: color-mix(in srgb, var(--st-value) 8%, transparent); border: 1px solid color-mix(in srgb, var(--st-value) 30%, transparent);

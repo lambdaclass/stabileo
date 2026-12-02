@@ -91,7 +91,7 @@
     font-size: 0.72rem; cursor: pointer; font-family: inherit;
   }
   .ff-seg button + button { border-left: 1px solid var(--st-hair-strong); }
-  .ff-seg button.on { background: var(--st-accent); color: #fff; }
+  .ff-seg button.on { background: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .ff-note { font-size: 0.7rem; line-height: 1.45; color: var(--st-text-2); margin: 6px 0 2px; }
   .ff-count { font-size: 0.72rem; font-variant-numeric: tabular-nums; color: var(--st-text-2); margin: 2px 0 4px; }
   .ff-count.ok { color: var(--st-ok); font-weight: 600; }
@@ -107,7 +107,7 @@
   .ff-ok { font-size: 0.7rem; line-height: 1.45; color: var(--st-ok); margin: 6px 0; }
   .ff-actions { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
   .ff-primary {
-    flex: 1; padding: 5px 8px; border: none; border-radius: 6px; background: var(--st-accent); color: #fff;
+    flex: 1; padding: 5px 8px; border: none; border-radius: 6px; background: var(--st-accent-fill); color: var(--st-text-on-accent);
     font-size: 0.74rem; font-weight: 600; cursor: pointer; font-family: inherit;
   }
   .ff-secondary {

@@ -134,7 +134,7 @@
     border: 1px solid var(--st-hair-strong);
   }
   .sd-cancel { background: transparent; color: var(--st-text-2); }
-  .sd-go { background: var(--st-danger); border-color: var(--st-danger); color: #fff; }
+  .sd-go { background: var(--st-danger-fill); border-color: var(--st-danger-fill); color: var(--st-text-on-accent); }
   /* Touch: targets a thumb can hit (the handoff's 44 px rule). */
   @media (pointer: coarse) {
     .sd-btn { min-height: 40px; min-width: 44px; justify-content: center; }

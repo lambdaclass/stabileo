@@ -263,6 +263,8 @@
   */
   --st-text-3: #64798a;
   --st-text-on-accent: #fff;
+  --st-plan-fill: rgba(120, 160, 200, 0.07);
+  --st-plan-outline: rgba(120, 160, 200, 0.28);
 
   /* ── Semantic: roles ───────────────────────────────────────────────────
      The turquoise #4ecdc4 was the single most used colour in the app: 407
@@ -277,6 +279,8 @@
      bold); this darker fill gives 5.12:1, and 3.56:1 against ink as a control. Hover 6.13:1. */
   --st-accent-fill: #c4401f;
   --st-accent-fill-hover: #b0381b;
+  --st-danger-fill: #b0174a;
+  --st-danger-fill-hover: #931440;
   --st-accent-hover: #f05a3c;
   --st-selected: var(--st-vermillion);      /* THIS object is selected */
   --st-selected-bg: var(--st-vermillion-dim);
@@ -429,8 +433,6 @@
   :root { --st-ribbon-body-h: 49px; }
 }
 
-/* Dark theme of the editor: slate greys rather than the ink of the public pages, which have no
-   `data-theme` and keep the values above. */
 :root[data-theme='dark'] {
   color-scheme: dark;
 
@@ -446,7 +448,9 @@
   --st-text-2: #a9b2be;
   --st-text-3: #8e99a6;
 
-  --st-blue-text: #5b9be0;
+  --st-green-text: #2fbb75;
+  --st-blue-text: #72a9e4;
+  --st-red-text: #ec8a7c;
   --st-interactive: var(--st-blue-text);
 
   --st-accent: #f2643f;
@@ -457,8 +461,6 @@
   --st-canvas-axis: rgba(170, 182, 198, 0.3);
 }
 
-/* Light theme, on the editor root (`data-theme="light"`). The canvas and the 3D scene do not read these:
-   they keep the dark values and convert them in `lib/theme/ink.ts`. */
 :root[data-theme='light'] {
   color-scheme: light;
 
@@ -485,6 +487,8 @@
   --st-selected-bg: rgba(229, 72, 42, 0.12);
   --st-interactive: var(--st-blue-text);
   --st-value: #0d6d66;
+  --st-plan-fill: rgba(52, 66, 79, 0.05);
+  --st-plan-outline: var(--st-text-3);
   --st-focus: #2c6cb4;
 
   --st-danger-bg: rgba(192, 57, 43, 0.1);

@@ -89,18 +89,30 @@ const PUBLIC_PAGES = [
   '/en/games/', '/en/games/diagram-game/', '/en/paper/', '/en/privacy/',
 ];
 
-/** The page scrolls inside `.landing` on most public routes; every screenful is read. */
+const MAX_SCREENS = 60;
+
+/** The page scrolls inside `.landing` on most public routes; every screenful is read, top to bottom. */
 async function scanPublic(page: Page, light: boolean): Promise<Finding[]> {
   const found = new Map<string, Finding>();
-  const steps = await page.evaluate(() => {
+  const { step } = await page.evaluate(() => {
     const el = [...document.querySelectorAll<HTMLElement>('.landing, .paper-site')].find((e) => e.scrollHeight > e.clientHeight + 40) ?? document.scrollingElement as HTMLElement;
     (window as unknown as { __scroller: HTMLElement }).__scroller = el;
-    return Math.min(25, Math.ceil(el.scrollHeight / innerHeight));
+    return { step: Math.max(1, Math.floor(el.clientHeight * 0.9)) };
   });
-  for (let i = 0; i < steps; i++) {
-    await page.evaluate((i) => { (window as unknown as { __scroller: HTMLElement }).__scroller.scrollTop = i * innerHeight * 0.9; }, i);
+  const end = () => page.evaluate(() => { const el = (window as unknown as { __scroller: HTMLElement }).__scroller; return Math.max(0, el.scrollHeight - el.clientHeight); });
+  const scrollTop = () => page.evaluate(() => (window as unknown as { __scroller: HTMLElement }).__scroller.scrollTop);
+  const read = async (y: number) => {
+    await page.evaluate((y) => { (window as unknown as { __scroller: HTMLElement }).__scroller.scrollTo({ top: y, behavior: 'instant' }); }, y);
+    await expect.poll(async () => Math.abs((await scrollTop()) - y), { message: `${page.url()} did not scroll to ${y}` }).toBeLessThanOrEqual(1);
     await page.waitForTimeout(250);
     for (const f of await scan(page, light)) found.set(`${f.where}|${f.text}`, f);
+    return scrollTop();
+  };
+  let screens = 0;
+  for (let y = 0; ; y = Math.min(y + step, await end())) {
+    if (++screens > MAX_SCREENS) throw new Error(`${page.url()} is taller than ${MAX_SCREENS} screens; raise MAX_SCREENS rather than leave its bottom unread`);
+    const at = await read(y);
+    if (at >= (await end()) - 1) break;
   }
   return [...found.values()];
 }

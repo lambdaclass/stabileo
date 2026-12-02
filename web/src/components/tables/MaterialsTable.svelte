@@ -161,7 +161,7 @@
 
   .row-action-btn:hover {
     background: var(--st-surface-3);
-    color: white;
+    color: var(--st-text);
   }
 
   .del {
@@ -199,7 +199,7 @@
 
   .add-btn:hover {
     background: var(--st-surface-3);
-    color: white;
+    color: var(--st-text);
   }
 
   @media (pointer: coarse), (max-width: 767px) {

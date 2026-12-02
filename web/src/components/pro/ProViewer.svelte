@@ -94,7 +94,7 @@
   .vw-seg button.on { background: var(--st-selected-bg); color: var(--st-text); }
   .vw-spacer { flex: 1; }
   .vw-btn { border: 1px solid var(--st-hair-strong); background: var(--st-surface-2); color: var(--st-text); border-radius: var(--st-radius); padding: 4px 10px; cursor: pointer; font-size: 0.72rem; }
-  .vw-primary { background: var(--st-accent); border-color: var(--st-accent); color: var(--st-text-on-accent); }
+  .vw-primary { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .vw-gallery { position: fixed; top: calc(var(--viewer-bar, 52px) + 4px); right: 12px; z-index: 900; width: min(360px, calc(100vw - 24px));
     max-height: calc(100vh - var(--viewer-bar, 52px) - 16px); max-height: calc(100dvh - var(--viewer-bar, 52px) - 16px); overflow-y: auto;
     background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-radius: 8px; padding: 8px 10px; font-size: 0.72rem; }

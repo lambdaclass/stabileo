@@ -957,7 +957,7 @@
     font-weight: 600;
     transition: all 0.2s;
   }
-  .action-btn:hover:not(:disabled) { background: var(--st-surface-3); color: white; }
+  .action-btn:hover:not(:disabled) { background: var(--st-surface-3); color: var(--st-text); }
   .action-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
   /* ─── Loading ─── */

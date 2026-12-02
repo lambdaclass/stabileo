@@ -1551,8 +1551,8 @@
   }
 
   .ssp-close:hover {
-    background: var(--st-accent);
-    color: white;
+    background: var(--st-accent-fill);
+    color: var(--st-text-on-accent);
   }
 
   .ssp-body {

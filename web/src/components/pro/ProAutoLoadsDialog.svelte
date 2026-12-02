@@ -1392,7 +1392,7 @@
   .al-reg-role { min-width: 10rem; color: var(--st-text-3); }
   .al-reg-name { flex: 1; color: var(--st-text-2); }
   .al-reg-state { font-size: 0.62rem; padding: 1px 6px; border-radius: 3px; background: var(--st-surface-3); color: var(--st-text-2); }
-  .al-state-stale { background: var(--st-accent); color: var(--st-text-on-accent, #fff); }
+  .al-state-stale { background: var(--st-accent-fill); color: var(--st-text-on-accent, #fff); }
 
   /* ── Preview ── */
   .al-preview { padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 8px; }
@@ -1414,8 +1414,8 @@
   @keyframes al-spin { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { .al-spinner { animation: none; } }
   .al-btn { height: 30px; padding: 0 16px; border-radius: var(--st-radius); font: inherit; font-size: 0.74rem; font-weight: 600; cursor: pointer; border: 1px solid transparent; }
-  .al-btn-primary { background: var(--st-accent); color: var(--st-text-on-accent, #fff); }
-  .al-btn-primary:hover:not(:disabled) { background: var(--st-accent-hover, var(--st-accent)); }
+  .al-btn-primary { background: var(--st-accent-fill); color: var(--st-text-on-accent, #fff); }
+  .al-btn-primary:hover:not(:disabled) { background: var(--st-accent-fill-hover); }
   .al-btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
   .al-btn-secondary { background: none; border-color: var(--st-hair-strong); color: var(--st-text-2); }
   .al-btn-secondary:hover { color: var(--st-text); border-color: var(--st-text-3); }

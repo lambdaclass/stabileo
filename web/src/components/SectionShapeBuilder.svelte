@@ -494,7 +494,7 @@
   }
 
   .confirm-btn:hover {
-    background: var(--st-accent);
-    color: white;
+    background: var(--st-accent-fill-hover);
+    color: var(--st-text-on-accent);
   }
 </style>
