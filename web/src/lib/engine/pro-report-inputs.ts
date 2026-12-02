@@ -30,6 +30,7 @@ import { transformSnapshot } from '../model/code/frame';
 import type { Load } from '../store/model.svelte';
 import { definitionName, type DefinitionModel } from '../model/loads/floor-definitions';
 import { deflectionChecks } from '../store/serviceability';
+import { caseSumRefusalText } from '../store/case-sum';
 import { seismicDrifts } from './seismic-drift';
 import { regulationsStore } from '../store/regulations.svelte';
 import { findBehaviour } from '../codes/cirsoc103/behaviour';
@@ -317,7 +318,9 @@ export function buildProReportData(opts: {
   };
   data.statics = staticsRows();
   const seen = new Set<string>();
-  data.deflections = [...deflectionChecks().rows.values()].flatMap((c) => {
+  const deflectionRun = deflectionChecks();
+  const unverifiedDeflections = [...deflectionRun.unverified].map(([id, r]) => ({ span: String(id), status: 'unverified' as const, reason: caseSumRefusalText(r) }));
+  data.deflections = [...unverifiedDeflections, ...[...deflectionRun.rows.values()].flatMap((c) => {
     const key = c.deflection.span.join(',');
     if (seen.has(key)) return [];
     seen.add(key);
@@ -326,7 +329,7 @@ export function buildProReportData(opts: {
       L: c.deflection.L, delta: c.check.deltaTotal, limit: ruleLabel(c.rule, !!c.deflection.cantilever),
       direction: c.rule.direction, ratio: c.check.ratio, status: c.check.status, cantilever: !!c.deflection.cantilever,
     }];
-  }).sort((a, b) => b.ratio - a.ratio);
+  }).sort((a, b) => b.ratio - a.ratio)];
   const drift = reportStoryDrifts(reportFrame);
   data.storyDrifts = drift.drifts;
   if (drift.basis) data.storyDriftBasis = drift.basis;

@@ -1,10 +1,12 @@
 import { modelStore } from './model.svelte';
 import { combineResults3D } from '../engine/wasm-solver';
 import type { AnalysisResults3D } from '../engine/types-3d';
+import { localizeEngineText } from '../i18n/engine-text';
+import { t } from '../i18n';
 
 export type CaseSumRefusal =
   | { kind: 'unsolved'; cases: string[] }
-  | { kind: 'engine'; cases: string[]; message: string };
+  | { kind: 'engine'; cases: string[]; message: string; detail: string };
 
 export type CaseSum = { result: AnalysisResults3D; refusal?: undefined } | { result?: undefined; refusal: CaseSumRefusal };
 
@@ -31,7 +33,14 @@ export function sumCases(factors: ReadonlyArray<{ caseId: number; factor: number
   try {
     result = combineResults3D(used, perCase as Map<number, AnalysisResults3D>, modelStore.plates) as AnalysisResults3D | null;
   } catch (error) {
-    return { refusal: { kind: 'engine', cases: names, message: engineMessage(error) } };
+    const raw = engineMessage(error);
+    return { refusal: { kind: 'engine', cases: names, message: localizeEngineText(raw), detail: raw } };
   }
-  return result ? { result } : { refusal: { kind: 'engine', cases: names, message: '' } };
+  return result ? { result } : { refusal: { kind: 'engine', cases: names, message: t('caseSum.noResult'), detail: '' } };
+}
+
+export function caseSumRefusalText(r: CaseSumRefusal): string {
+  return r.kind === 'unsolved'
+    ? t('caseSum.unsolved').replace('{cases}', r.cases.join(', '))
+    : t('caseSum.notSummed').replace('{cases}', r.cases.join(' + ')).replace('{reason}', r.message);
 }

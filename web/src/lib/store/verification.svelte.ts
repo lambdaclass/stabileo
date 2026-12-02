@@ -96,6 +96,7 @@ export type DisplayStatus =
  *                §9.6.3.1 does not exempt and the engine does (`ProvidedRebarResult.shallowMinShear`).
  */
 export type MemberHoldKind = 'analysis' | 'detailing' | 'deflection' | 'refused' | 'seismic' | 'enginePending';
+export type DeflectionHold = { kind: 'fail' } | { kind: 'unverified'; reason: string };
 export interface MemberHold { kind: MemberHoldKind; key: string; params?: Record<string, string | number> }
 
 /**
@@ -224,7 +225,7 @@ function createVerificationStore() {
   let detailingIssueProvider: ((elementId: number) => readonly string[]) | null = null;
   /** Whether the member's seismic checks ran only as a substitute (wired in index.ts). */
   let seismicSubstituteProvider: ((elementId: number) => boolean) | null = null;
-  let serviceabilityProvider: ((elementId: number) => boolean) | null = null;
+  let serviceabilityProvider: ((elementId: number) => DeflectionHold | null) | null = null;
   /** A refusal kept with the project (`design-refusals.ts`), for a member this session has not designed. */
   let refusalProvider: ((elementId: number) => MemberDesignOutcome | undefined) | null = null;
 
@@ -468,13 +469,13 @@ function createVerificationStore() {
     _setRefusalProvider(fn: (elementId: number) => MemberDesignOutcome | undefined) {
       refusalProvider = fn;
     },
-    /** Wired in store/index.ts: whether the member's deflection check fails (`serviceability.ts`). */
-    _setServiceabilityProvider(fn: (elementId: number) => boolean) {
+    /** Wired in store/index.ts: whether the member's deflection check fails or could not be computed (`serviceability.ts`). */
+    _setServiceabilityProvider(fn: (elementId: number) => DeflectionHold | null) {
       serviceabilityProvider = fn;
     },
-    /** Whether the member's deflection check (CIRSOC 201 Tabla 24.2.2, CIRSOC 301 L) fails. */
+    /** Whether the member's deflection check (CIRSOC 201 Tabla 24.2.2, CIRSOC 301 L) fails or is not verified. */
     serviceabilityFails(elementId: number): boolean {
-      return serviceabilityProvider?.(elementId) ?? false;
+      return !!serviceabilityProvider?.(elementId);
     },
 
     /**
@@ -718,7 +719,9 @@ function createVerificationStore() {
       if (v?.verdict === 'pointJoint') holds.push({ kind: 'analysis', key: 'verdict.hold.analysis', params: { ...(v.params ?? {}) } });
       const open = detailingIssueProvider?.(elementId) ?? [];
       if (open.length) holds.push({ kind: 'detailing', key: 'verdict.hold.detailing', params: { n: open.length, keys: [...new Set(open)].join(', ') } });
-      if (contexts.has(elementId) && serviceabilityProvider?.(elementId)) holds.push({ kind: 'deflection', key: 'verdict.hold.deflection' });
+      const deflection = contexts.has(elementId) ? serviceabilityProvider?.(elementId) : null;
+      if (deflection?.kind === 'fail') holds.push({ kind: 'deflection', key: 'verdict.hold.deflection' });
+      if (deflection?.kind === 'unverified') holds.push({ kind: 'deflection', key: 'verdict.hold.deflectionUnverified', params: { reason: deflection.reason } });
       const o = this.outcomeFor(elementId)?.outcome;
       if (o && o !== 'VERIFIED' && o !== 'PROVISIONAL_BIAXIAL') holds.push({ kind: 'refused', key: 'verdict.hold.refused', params: { outcome: o } });
       if (seismicSubstituteProvider?.(elementId)) holds.push({ kind: 'seismic', key: 'verdict.hold.seismic' });

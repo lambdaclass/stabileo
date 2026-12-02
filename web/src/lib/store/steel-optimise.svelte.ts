@@ -24,6 +24,7 @@ import { memberLengths } from '../engine/steel/unbraced-length';
 import { memberEndsFor } from '../engine/steel/tension-connection';
 import { lightestPassing, seriesVerdicts, verdictFor, type OptimiseMember, type OptimiseResult, type CandidateVerdict, type OptimiseCriteria } from '../engine/steel/profile-optimise';
 import { deflectionChecks } from './serviceability';
+import { caseSumRefusalText } from './case-sum';
 import { ALL_PROFILES, profileToSectionFull, type ProfileFamily, type SteelProfile } from '../data/steel-profiles';
 import type { AnalysisResults3D } from '../engine/types-3d';
 import { isDesignedMember, maskAxialDemand } from '../engine/design/behaviour-demands';
@@ -247,6 +248,8 @@ function createSteelOptimise() {
       const withheld = designCombinationsWithheld();
       if (withheld) { rows = []; error = withheld; return; }
       if (scope === 'group' && modelStore.model.groups.size === 0) { rows = []; error = 'opt.noGroups'; return; }
+      const unverified = settings.deflection ? deflectionChecks(ids).refusal : undefined;
+      if (unverified) { rows = []; error = 'opt.deflectionUnverified'; errorDetail = caseSumRefusalText(unverified); return; }
       const out: OptimiseRow[] = [];
       for (const [key, g] of groups(scope, ids)) {
         const { members } = membersFor(g.elementIds);

@@ -17,6 +17,7 @@ import { storedRefusal } from './design-refusals';
 import { detailingStore } from './detailing.svelte';
 import { designRunStore } from './design-run.svelte';
 import { deflectionChecks } from './serviceability';
+import { caseSumRefusalText, type CaseSumRefusal } from './case-sum';
 import { seismicState } from './seismic-design.svelte';
 import { seismicMemberCheckRows } from '../engine/design/check-rows-families';
 import { is3DWorkspace } from '../utils/workspace';
@@ -263,17 +264,20 @@ verificationStore._setSeismicSubstituteProvider((elementId) => {
 
 // The members whose deflection check fails, from the same check the memoria prints
 // (`serviceability.ts`), computed once per solve, deflection limits and reinforcement.
-let deflectionIndex: { key: unknown[]; fail: Set<number> } | null = null;
+let deflectionIndex: { key: unknown[]; held: Map<number, CaseSumRefusal | 'fail'> } | null = null;
 verificationStore._setServiceabilityProvider((elementId) => {
-  const key = [resultsStore.perCase3D, resultsStore.perCombo3D, resultsStore.results3D, modelStore.deflectionLimits, modelStore.elements];
+  const key = [resultsStore.perCase3D, resultsStore.perCombo3D, resultsStore.results3D, modelStore.deflectionLimits, modelStore.elements, modelStore.loads, modelStore.loadCases, modelStore.analysis];
   const reinf = [...modelStore.elements.values()].map((e) => e.reinforcement);
   if (!deflectionIndex || deflectionIndex.key.length !== key.length + reinf.length
     || ![...key, ...reinf].every((k, i) => k === deflectionIndex!.key[i])) {
-    const fail = new Set<number>();
-    for (const [id, r] of deflectionChecks().rows) if (r.check.status === 'fail') fail.add(id);
-    deflectionIndex = { key: [...key, ...reinf], fail };
+    const held = new Map<number, CaseSumRefusal | 'fail'>();
+    const run = deflectionChecks();
+    for (const [id, r] of run.rows) if (r.check.status === 'fail') held.set(id, 'fail');
+    for (const [id, r] of run.unverified) held.set(id, r);
+    deflectionIndex = { key: [...key, ...reinf], held };
   }
-  return deflectionIndex.fail.has(elementId);
+  const h = deflectionIndex.held.get(elementId);
+  return !h ? null : h === 'fail' ? { kind: 'fail' } : { kind: 'unverified', reason: caseSumRefusalText(h) };
 });
 
 // Let uiStore ask modelStore whether the current model is flat 2D, without

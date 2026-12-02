@@ -32,6 +32,7 @@ import { corbelChecks, couplingChecks, openingChecks } from './special-elements'
 import { infillChecks, masonryWallChecks } from './masonry-infill';
 import { dowelChecks, hssJointChecks } from './special-connections';
 import { deflectionChecks } from './serviceability';
+import { caseSumRefusalText } from './case-sum';
 import { concreteCheckRows, steelCheckRows } from '../engine/design/check-rows';
 import { currentFloorReadings, currentFootingReadings } from './floor-readings';
 import { jointShearCheckRows, seismicJointCheckRows, seismicMemberCheckRows } from '../engine/design/check-rows-families';
@@ -75,7 +76,16 @@ function scopeOf(matrix: CapabilityMatrix, code: string, tr: Tr): ScopeEntry[] {
  */
 export function deflectionCheckRows(): Map<number, CheckRow> {
   const out = new Map<number, CheckRow>();
-  for (const [id, r] of deflectionChecks().rows) {
+  const run = deflectionChecks();
+  for (const [id, refusal] of run.unverified) {
+    const e = modelStore.model.elements.get(id), steel = e ? isSteel(e.materialId) : false;
+    out.set(id, {
+      code: steel ? 'cirsoc-301' : 'cirsoc-201', edition: steel ? '2018' : '2025', clause: steel ? 'L.1' : '24.2.2',
+      title: 'Deflection', titleKey: 'check.deflection', inputs: [], ratio: null, status: 'notVerified',
+      derivation: [caseSumRefusalText(refusal)],
+    });
+  }
+  for (const [id, r] of run.rows) {
     const d = r.check;
     if (!d) continue;
     const e = modelStore.model.elements.get(id), steel = e ? isSteel(e.materialId) : false;

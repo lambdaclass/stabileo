@@ -1,0 +1,143 @@
+import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
+import { historyStore, modelStore, resultsStore, uiStore } from '../index';
+import { verificationStore } from '../verification.svelte';
+import { deflectionChecks } from '../serviceability';
+import { serviceSets } from '../service-deflection';
+import { deflectionCheckRows } from '../memoria-inputs';
+import { buildListing } from '../listings';
+import { steelOptimise } from '../steel-optimise.svelte';
+import { buildProReportData } from '../../engine/pro-report-inputs';
+import { generateReportHtml, type ReportConfig } from '../../engine/pro-report';
+import { t } from '../../i18n';
+import * as wasmSolver from '../../engine/wasm-solver';
+import type { AnalysisResults3D } from '../../engine/types-3d';
+import { stateSuiteCovers } from './suite-covers';
+
+beforeAll(async () => {
+  await new Promise((r) => setTimeout(r, 0));
+  expect(wasmSolver.isSolverReady(), 'real WASM solver required').toBe(true);
+});
+afterEach(() => vi.restoreAllMocks());
+
+const WITHHELD = { code: 'known_issue', severity: 'error', phase: 'BU-BOUND', value: 741, message: 'ENGINE WITHHELD THIS CASE' };
+const flagged = (r: AnalysisResults3D) => ({ ...r, structuredDiagnostics: [...(r.structuredDiagnostics ?? []), WITHHELD] }) as AnalysisResults3D;
+
+function beam(steel: boolean): number {
+  modelStore.clear(); historyStore.clear(); resultsStore.clear(); uiStore.analysisMode = 'pro';
+  stateSuiteCovers();
+  const mat = steel
+    ? modelStore.addMaterial({ name: 'S275', e: 200000, nu: 0.3, rho: 0, fy: 275 })
+    : modelStore.addMaterial({ name: 'H-25', e: 23500, nu: 0.2, rho: 0, fy: 25, fc: 25 });
+  const sec = steel
+    ? modelStore.addSection({ name: 'IPE 300', a: 0.00538, iy: 8.356e-5, iz: 6.04e-6, j: 2.01e-7, b: 0.15, h: 0.3, shape: 'I' } as never)
+    : modelStore.addSection({ name: '30×60', a: 0.18, iy: 0.0054, iz: 0.00135, j: 0.0037, b: 0.3, h: 0.6, shape: 'rect' } as never);
+  const a = modelStore.addNode(0, 0, 3), b = modelStore.addNode(6, 0, 3);
+  modelStore.addSupport(a, 'fixed3d' as never); modelStore.addSupport(b, 'pinned3d' as never);
+  const e = modelStore.addElement(a, b, 'frame');
+  modelStore.updateElementMaterial(e, mat); modelStore.updateElementSection(e, sec);
+  modelStore.updateElement(e, { releaseI: { my: true, mz: false, t: false } } as never);
+  modelStore.addDistributedLoad3D(e, 0, 0, -15, -15, undefined, undefined, 1);
+  modelStore.addDistributedLoad3D(e, 0, 0, -10, -10, undefined, undefined, 2);
+  modelStore.setDeflectionLimits({ rules: [{ id: 1, scope: { kind: 'memberKind', value: 'beam' }, n: 360, direction: 'resultant' }] });
+  const combo = modelStore.solveCombinations3D(false, false, true);
+  if (!combo || typeof combo === 'string') throw new Error(String(combo));
+  resultsStore.setCombinationResults3D(combo.perCase, combo.perCombo, combo.envelope);
+  return e;
+}
+
+const caseName = (id: number) => modelStore.loadCases.find((c) => c.id === id)!.name;
+
+function withPerCase(edit: (m: Map<number, AnalysisResults3D>) => void) {
+  const m = new Map(resultsStore.perCase3D);
+  edit(m);
+  vi.spyOn(resultsStore, 'perCase3D', 'get').mockImplementation(() => m);
+}
+
+const scenarios = {
+  'the engine refuses the gravity sum': () => withPerCase((m) => m.set(2, flagged(m.get(2)!))),
+  'a loaded live case has no result': () => withPerCase((m) => m.delete(2)),
+} as const;
+
+describe('#2670 a gravity sum that cannot be formed reads as "not verified" in every consumer, never as "no deflection check"', () => {
+  for (const [what, setUp] of Object.entries(scenarios)) {
+    for (const steel of [false, true]) {
+      describe(`${what}, ${steel ? 'steel' : 'concrete'} beam`, () => {
+        it('the run lists the beam as not verified with the cases, and no passing row', () => {
+          const e = beam(steel);
+          setUp();
+          const run = deflectionChecks();
+          expect(run.rows.has(e)).toBe(false);
+          const r = run.unverified.get(e)!;
+          expect(r).toBeDefined();
+          expect(r.cases).toContain(caseName(2));
+          expect(serviceSets().basis).toBe('refused');
+        });
+
+        it('the verification verdict holds the beam with the reason', () => {
+          const e = beam(steel);
+          setUp();
+          expect(verificationStore.serviceabilityFails(e)).toBe(true);
+          verificationStore.setDemandData(new Map([[e, { elementType: 'beam' } as never]]));
+          const hold = verificationStore.memberHolds(e).find((h) => h.kind === 'deflection');
+          expect(hold?.key).toBe('verdict.hold.deflectionUnverified');
+          expect(String(hold?.params?.reason)).toContain(caseName(2));
+        });
+
+        it('the memoria prints a not-verified deflection row naming the cases', () => {
+          const e = beam(steel);
+          setUp();
+          const row = deflectionCheckRows().get(e)!;
+          expect(row.status).toBe('notVerified');
+          expect(row.ratio).toBeNull();
+          expect(row.derivation!.join(' ')).toContain(caseName(2));
+        });
+
+        it('the report prints the beam as not verified with the reason', () => {
+          const e = beam(steel);
+          setUp();
+          const config: ReportConfig = { companyName: '', companyLogo: null, sections: { modelData: false, results: true, advancedAnalysis: false, storyDrift: false, diagnostics: false, quantities: false, loads: false, envelope: false, statics: false, deflections: true } } as never;
+          const data = buildProReportData({ config, t })!;
+          const row = data.deflections!.find((d) => d.span === String(e))!;
+          expect(row.status).toBe('unverified');
+          expect('reason' in row && row.reason).toContain(caseName(2));
+          const html = generateReportHtml(data);
+          expect(html).toContain('data-unverified="1"');
+        });
+
+        it('the beam listing prints "not verified" with the reason in the deflection column', () => {
+          const e = beam(steel);
+          setUp();
+          verificationStore.setDemandData(new Map([[e, { elementType: 'beam' } as never]]));
+          const rows = buildListing('beams', 'en').rows;
+          expect(rows.length).toBeGreaterThan(0);
+          for (const r of rows) {
+            expect(String(r.deflection)).toContain(t('list.deflectionUnverified'));
+            expect(String(r.deflection)).toContain(caseName(2));
+          }
+        });
+      });
+    }
+  }
+
+  for (const [what, setUp] of Object.entries(scenarios)) {
+    it(`the steel optimiser refuses its deflection criterion when ${what}`, () => {
+      const e = beam(true);
+      setUp();
+      steelOptimise.runWithEngine('member', [e], { deflection: true });
+      expect(steelOptimise.error).toBe('opt.deflectionUnverified');
+      expect(steelOptimise.errorDetail).toContain(caseName(2));
+      expect(steelOptimise.rows).toEqual([]);
+    });
+  }
+
+  for (const steel of [false, true]) {
+    it(`a ${steel ? 'steel' : 'concrete'} beam with every gravity case solved still gets its deflection row`, () => {
+      const e = beam(steel);
+      const run = deflectionChecks();
+      expect(run.unverified.size).toBe(0);
+      expect(run.rows.get(e)!.check.deltaTotal).toBeGreaterThan(0);
+      expect(verificationStore.serviceabilityFails(e)).toBe(run.rows.get(e)!.check.status === 'fail');
+      expect(deflectionCheckRows().get(e)!.status).not.toBe('notVerified');
+    });
+  }
+});

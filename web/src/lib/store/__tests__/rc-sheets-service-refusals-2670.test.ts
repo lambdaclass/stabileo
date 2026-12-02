@@ -58,14 +58,14 @@ describe('#2670 every engine refusal to sum the service groups is a visible refu
     expect(thrown).toContain('SH-MITC4-DISTORTION');
     const sum = sumCases([{ caseId: 2, factor: 1 }, { caseId: l2, factor: 1 }], perCase);
     expect(sum.result).toBeUndefined();
-    expect(sum.refusal).toEqual({ kind: 'engine', cases: liveNames(), message: expect.stringContaining('distorted MITC4') });
+    expect(sum.refusal).toEqual({ kind: 'engine', cases: liveNames(), message: expect.stringContaining('distorted MITC4'), detail: expect.stringContaining('distorted MITC4') });
     expect(sumCases([{ caseId: 2, factor: 0.5 }, { caseId: l2, factor: 0.5 }], perCase).result!.displacements.length).toBeGreaterThan(0);
   });
 
   it('a case the engine withholds: the sum refuses with the engine message', () => {
     perCase.set(l2, flagged(perCase.get(l2)!, WITHHELD));
     expect(engineError(() => combineResults3D([{ caseId: 2, factor: 1 }, { caseId: l2, factor: 1 }], perCase, modelStore.plates))).toContain('ENGINE WITHHELD THIS CASE');
-    expect(sumCases([{ caseId: 2, factor: 1 }, { caseId: l2, factor: 1 }], perCase).refusal).toEqual({ kind: 'engine', cases: liveNames(), message: 'ENGINE WITHHELD THIS CASE' });
+    expect(sumCases([{ caseId: 2, factor: 1 }, { caseId: l2, factor: 1 }], perCase).refusal).toEqual({ kind: 'engine', cases: liveNames(), message: 'ENGINE WITHHELD THIS CASE', detail: 'ENGINE WITHHELD THIS CASE' });
   });
 
   it('attachService gives every beam and slab no service state and the engine reason, instead of throwing', () => {
@@ -105,7 +105,7 @@ describe('#2670 every engine refusal to sum the service groups is a visible refu
     expect(svc!.basis).toBe('refused');
     expect(svc!.sets).toEqual([]);
     expect(svc!.names).toEqual([modelStore.loadCases.find((c) => c.id === 1)!.name, ...liveNames()]);
-    expect(svc!.refusal).toContain('distorted MITC4');
+    expect(svc!.refusal).toEqual({ kind: 'engine', cases: svc!.names, message: expect.stringContaining('distorted MITC4'), detail: expect.stringContaining('distorted MITC4') });
   });
 
   it('the service deflection panel still sums the gravity cases when the engine accepts them', () => {

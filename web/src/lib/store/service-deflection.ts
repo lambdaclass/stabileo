@@ -19,7 +19,7 @@
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
 import { activePerCombo3D } from './active-results';
-import { sumCases } from './case-sum';
+import { sumCases, type CaseSumRefusal } from './case-sum';
 import { memberLocalCurve, chordDeflection, tangentDeflection, eiOf, type ChordDeflection, type LocalCurve } from '../engine/member-deflection';
 import { deflectionSpans, type Span, type SpanModel } from '../engine/deflection-spans';
 import { constraintNodes } from '../engine/steel/unbraced-length';
@@ -31,10 +31,19 @@ import type { AnalysisResults3D, Displacement3D, ElementForces3D } from '../engi
 
 export type DeflectionBasis = 'service' | 'gravity' | 'unfactored' | 'factored' | 'shown' | 'refused';
 
-export interface ServiceSets { basis: DeflectionBasis; names: string[]; sets: Array<{ id: number; name: string; results: AnalysisResults3D }>; refusal?: string }
+export interface ServiceSets { basis: DeflectionBasis; names: string[]; sets: Array<{ id: number; name: string; results: AnalysisResults3D }>; refusal?: CaseSumRefusal }
 
-/** The case types that act together under gravity in service: dead, live, roof live, snow, rain. */
-const GRAVITY = new Set(['D', 'L', 'LR', 'S', 'R']);
+/**
+ * The declared, loaded, non-composite cases of `types`, whether or not they have a result: a sum
+ * over them refuses a missing one instead of leaving it out.
+ */
+export function gravityCases(types: readonly string[]) {
+  const loaded = new Set<number>([
+    ...modelStore.loads.map((l) => (l.data as { caseId?: number }).caseId ?? 1),
+    ...(modelStore.analysis?.selfWeight ?? []).map((w) => w.caseId),
+  ]);
+  return modelStore.loadCases.filter((c) => types.includes((c.type || '').toUpperCase()) && !isCompositeCase(c) && loaded.has(c.id));
+}
 /** The id of the gravity sum among the sets; cases take their negated ids, combinations theirs. */
 const GRAVITY_SUM_ID = -1e9;
 
@@ -63,17 +72,11 @@ export function serviceSets(): ServiceSets {
   const perCase = resultsStore.perCase3D;
   if (perCase.size > 0) {
     const caseName = new Map(modelStore.loadCases.map((c) => [c.id, c.name]));
-    // Only the cases that carry something: an empty default case would only lengthen the name.
-    const loaded = new Set<number>([
-      ...modelStore.loads.map((l) => (l.data as { caseId?: number }).caseId ?? 1),
-      ...(modelStore.analysis?.selfWeight ?? []).map((w) => w.caseId),
-    ]);
-    // A composite case is the sum of cases already here, whatever its type (`isCompositeCase`).
-    const gravity = modelStore.loadCases.filter((c) => GRAVITY.has((c.type || '').toUpperCase()) && !isCompositeCase(c) && perCase.has(c.id) && loaded.has(c.id));
+    const gravity = gravityCases(['D', 'L', 'LR', 'S', 'R']);
     const sets: ServiceSets['sets'] = [];
-    if (gravity.length > 1) {
+    if (gravity.length > 1 || gravity.some((c) => !perCase.has(c.id))) {
       const sum = sumCases(gravity.map((c) => ({ caseId: c.id, factor: 1 })), perCase);
-      if (sum.refusal) return { basis: 'refused', names: sum.refusal.cases, sets: [], refusal: sum.refusal.kind === 'engine' ? sum.refusal.message : '' };
+      if (sum.refusal) return { basis: 'refused', names: sum.refusal.cases, sets: [], refusal: sum.refusal };
       sets.push({ id: GRAVITY_SUM_ID, name: gravity.map((c) => c.name).join(' + '), results: sum.result });
     }
     for (const [id, results] of perCase) sets.push({ id: -id, name: caseName.get(id) ?? String(id), results });
