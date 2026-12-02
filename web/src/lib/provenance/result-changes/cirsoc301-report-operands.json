@@ -1,0 +1,42 @@
+{
+  "id": "cirsoc301-report-operands",
+  "date": "2026-11-29",
+  "prs": [
+    2595
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "steelCirsoc301"
+    ]
+  },
+  "quantities": [
+    "steel"
+  ],
+  "title": {
+    "en": "CIRSOC 301 reports retain shear and shear-lag operands",
+    "es": "Los informes CIRSOC 301 conservan los operandos del corte y del retraso de corte",
+    "pt": "Os relatórios CIRSOC 301 preservam os fatores do cálculo de cisalhamento e de shear lag",
+    "de": "CIRSOC-301-Berichte erhalten die Rechenwerte für Querkraft und Schubverzögerung",
+    "fr": "Les rapports CIRSOC 301 conservent les facteurs de cisaillement et de traînage de cisaillement",
+    "tr": "CIRSOC 301 raporlarında kesme ve kayma gecikmesi hesap terimleri korunur",
+    "hu": "A CIRSOC 301 jelentések megőrzik a nyírás és a nyírási késés számítási tényezőit",
+    "it": "Le relazioni CIRSOC 301 conservano i fattori del taglio e dello shear lag",
+    "zh": "CIRSOC 301 报告保留抗剪和剪切滞后计算中的因子"
+  },
+  "explanation": {
+    "en": "Regenerate copied steel reports. Rounded connection dimensions, shear areas and shear coefficients could give different results when substituted into the printed calculation. Member resistances are unchanged.",
+    "es": "Regenera los informes de acero copiados. Al redondear las dimensiones de la unión, las áreas de corte y sus coeficientes, la sustitución impresa podía dar otro resultado. Las resistencias de las barras se mantienen.",
+    "pt": "Gere novamente os relatórios de aço copiados. As dimensões da ligação, as áreas de cisalhamento e os coeficientes arredondados podiam produzir outro resultado na substituição impressa. As resistências das barras permanecem iguais.",
+    "de": "Erstellen Sie kopierte Stahlbauberichte erneut. Gerundete Anschlussmaße, Schubflächen und Schubbeiwerte konnten beim Nachrechnen ein anderes Ergebnis liefern. Die Stabtragfähigkeiten bleiben gleich.",
+    "fr": "Régénérez les rapports acier copiés. Les dimensions d’assemblage, les aires et les coefficients de cisaillement arrondis pouvaient donner un autre résultat dans le calcul imprimé. Les résistances des barres restent identiques.",
+    "tr": "Kopyalanmış çelik raporlarını yeniden oluşturun. Yuvarlanmış birleşim boyutları, kesme alanları ve kesme katsayıları basılı bağıntıda farklı sonuç verebiliyordu. Çubuk dayanımları değişmedi.",
+    "hu": "Készítse el újra a másolt acélszerkezeti jelentéseket. A kerekített kapcsolati méretek, nyírt területek és nyírási tényezők a leírt képletbe helyettesítve eltérő eredményt adhattak. A rudak ellenállása változatlan.",
+    "it": "Rigenera le relazioni in acciaio copiate. Le dimensioni del collegamento, le aree di taglio e i coefficienti arrotondati potevano dare un risultato diverso nella sostituzione stampata. Le resistenze delle aste restano invariate.",
+    "zh": "请重新生成已复制的钢结构报告。将取整后的连接尺寸、抗剪面积和剪切系数代入报告中的公式，可能得到不同结果。构件承载力保持不变。"
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-cirsoc301-report-operands.md",
+    "heading": "Reading a printed steel report"
+  }
+}

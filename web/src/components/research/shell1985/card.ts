@@ -27,6 +27,10 @@ export const card = {
     title: 'Héjelemek akadálypályája — Belytschko et al. (1985)',
     hook: 'Finomítsa a tető és a henger hálóját a pontosság élő ellenőrzéséhez. A motor a #798 miatt visszatartja a félgömb eredményét.',
   },
+  it: {
+    title: 'Prove sui gusci curvi — Belytschko et al. (1985)',
+    hook: 'Raffina le mesh della copertura e del cilindro per verificare gli spostamenti nel browser. Il motore rifiuta l’emisfero per #798.',
+  },
   zh: {
     title: '壳单元障碍赛 — Belytschko et al. (1985)',
     hook: '加密屋面和圆柱网格，实时检查位移精度。由于已知问题 #798，引擎不提供半球结果。',

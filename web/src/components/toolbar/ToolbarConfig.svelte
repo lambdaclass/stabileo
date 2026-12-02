@@ -148,7 +148,7 @@
       </div>
     {/if}
     {#if isPro}
-      {@render check(t('config.tip.smoothOrbit'), t('config.smoothOrbit'), uiStore.smoothOrbit3D, (v) => { uiStore.smoothOrbit3D = v; })}
+      {@render check(t('config.smoothOrbitHint'), t('config.smoothOrbit'), uiStore.smoothOrbit3D, (v) => { uiStore.smoothOrbit3D = v; })}
     {/if}
   </section>
 

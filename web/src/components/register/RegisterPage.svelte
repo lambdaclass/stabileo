@@ -5,7 +5,8 @@
    */
   import './register-i18n';
   import { onMount } from 'svelte';
-  import { tPublic as t, tpPublic as tp, publicI18n } from '../../lib/i18n/store.svelte';
+  import { tPublic as t, tpPublic as tp, publicI18n, type PublicLocale } from '../../lib/i18n/store.svelte';
+  import { publishedLocales } from '../../lib/i18n/published';
   import { applyPageMeta, restorePageMeta } from '../../lib/page-meta';
   import { authStore } from '../../lib/store/auth.svelte';
   import { usageConsent } from '../../lib/telemetry/consent.svelte';
@@ -50,7 +51,8 @@
   onMount(() => {
     prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     void authStore.init();
-    applyPageMeta({ title: t('register.metaTitle'), description: t('register.metaDescription'), locale: publicI18n.locale, path: '/register' });
+    // Only the languages the page is built in: its hreflang set must name those and no others.
+    applyPageMeta({ title: t('register.metaTitle'), description: t('register.metaDescription'), locale: publicI18n.locale, path: '/register', written: publishedLocales('/register') as readonly PublicLocale[] });
     return restorePageMeta;
   });
 

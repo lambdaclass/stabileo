@@ -80,7 +80,7 @@ const body: StandingPage['i18n']['en'] = {
         "Egyetlen modell: megrajzolja vagy importálja a szerkezetet (DXF, IFC vagy Excel-sablon), és az ellenőrzések ugyanazokat az erőket használják, mint a számítás, anélkül hogy bármit kézzel át kellene másolni egy másik táblázatba.",
         "A CIRSOC 101, 102, 103 és 104 szerinti terhek és kombinációk a projekt adataiból generálódnak.",
         "Minden rúd a kihasználtságával és a mértékadó szabványponttal zárul, és minden lépés megtekinthető.",
-        "A megoldó az Ön számítógépén fut: a modellt nem küldjük semmilyen szerverre megoldásra. A kód nyílt (AGPL-3.0).",
+        "Böngészőben indított elemzéskor a számítás helyben, a számítógépén fut. A kód nyílt (AGPL-3.0).",
         "Ugyanaz a modell mindig ugyanazokat a számokat adja, és minden jelentés rögzíti a verziót és az adatokat, amelyekből készült."
       ]
     },

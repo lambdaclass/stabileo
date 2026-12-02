@@ -195,7 +195,7 @@ const body: PostBody = {
         ],
         [
           "73",
-          "L’analyse modale préserve l’espace physique de la masse"
+          "L’analyse modale préserve l’image de la matrice de masse"
         ],
         [
           "75",
