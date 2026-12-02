@@ -1,11 +1,13 @@
-"""Every job that can run on a self-hosted runner clears sparse checkout state before its first checkout.
+"""Every actions/checkout of a job that can run on a self-hosted runner is preceded by a sparse state reset of its destination.
 
 A non-cone sparse checkout leaves core.sparseCheckout=true in the reused workspace's .git/config, which
 actions/checkout's `sparse-checkout disable` does not undo, so later full checkouts get the sparse set alone.
-A job counts as hosted (a fresh VM per job) only when every runs-on label is a literal GitHub or Ubicloud one.
+A job counts as hosted (a fresh VM per job) only when every runs-on label is in HOSTED.
 """
 from pathlib import Path
+import posixpath
 import re
+import shlex
 import sys
 
 import yaml
@@ -13,63 +15,107 @@ import yaml
 NAME = 'Clear sparse checkout state from earlier jobs'
 RUN = ('rm -f .git/index.lock .git/config.lock .git/info/sparse-checkout .git/config.worktree && '
        'if [ -f .git/config ]; then git config --file .git/config --unset-all core.sparseCheckout || [ $? -eq 5 ]; fi')
-STEP = {'name': NAME, 'working-directory': '${{ github.workspace }}', 'run': RUN}
-HOSTED = re.compile(r'(ubuntu|windows|macos|ubicloud)-[A-Za-z0-9._-]+')
+HOSTED = frozenset({
+    'ubuntu-latest', 'ubuntu-24.04', 'ubuntu-22.04', 'ubuntu-slim', 'ubuntu-24.04-arm', 'ubuntu-22.04-arm',
+    'windows-latest', 'windows-2025', 'windows-2022', 'windows-11-arm',
+    'macos-latest', 'macos-26', 'macos-15', 'macos-14', 'macos-13', 'macos-15-intel',
+    'macos-latest-large', 'macos-15-large', 'macos-14-large', 'macos-13-large',
+    'macos-latest-xlarge', 'macos-15-xlarge', 'macos-14-xlarge', 'macos-13-xlarge',
+    'ubicloud-standard-2', 'ubicloud-standard-4', 'ubicloud-standard-8', 'ubicloud-standard-16',
+    'ubicloud-standard-30', 'ubicloud-standard-2-arm', 'ubicloud-standard-4-arm', 'ubicloud-standard-8-arm',
+    'ubicloud-standard-16-arm', 'ubicloud-standard-30-arm',
+})
+STATUS_FUNCTION = re.compile(r'\b(always|failure|cancelled|success)\s*\(', re.IGNORECASE)
+BOOL = 'tag:yaml.org,2002:bool'
+
+
+class Loader(yaml.SafeLoader):
+    yaml_implicit_resolvers = {
+        first: [(tag, regexp) for tag, regexp in resolvers if tag != BOOL]
+        for first, resolvers in yaml.SafeLoader.yaml_implicit_resolvers.items()
+    }
+
+
+Loader.add_implicit_resolver(BOOL, re.compile(r'^(?:true|True|TRUE|false|False|FALSE)$'), list('tTfF'))
 
 
 def jobs(text):
-    root = yaml.compose(text)
-    if not isinstance(root, yaml.MappingNode):
-        return []
-    node = next((v for k, v in root.value if k.value == 'jobs'), None)
-    if not isinstance(node, yaml.MappingNode):
-        return []
-    data = yaml.safe_load(text)['jobs']
-    return [(k.value, k.start_mark.line + 1, data[k.value]) for k, _ in node.value]
+    loader = Loader(text)
+    try:
+        root = loader.get_single_node()
+        if not isinstance(root, yaml.MappingNode):
+            return []
+        node = next((v for k, v in root.value if k.value == 'jobs'), None)
+        if not isinstance(node, yaml.MappingNode):
+            return []
+        return [(k.value, k.start_mark.line + 1, loader.construct_document(v)) for k, v in node.value]
+    finally:
+        loader.dispose()
 
 
 def hosted(runs_on):
     labels = [runs_on] if isinstance(runs_on, str) else runs_on
-    return (isinstance(labels, list) and bool(labels)
-            and all(isinstance(label, str) and HOSTED.fullmatch(label) for label in labels))
+    return isinstance(labels, list) and bool(labels) and all(isinstance(label, str) and label in HOSTED for label in labels)
 
 
-def violation(job):
-    steps = job.get('steps') or []
-    checkout = next((i for i, s in enumerate(steps)
-                     if isinstance(s, dict) and str(s.get('uses', '')).strip().startswith('actions/checkout@')), None)
-    if checkout is None:
-        return None
-    allowed = [STEP]
-    if 'if' in steps[checkout]:
-        allowed.append({**STEP, 'if': steps[checkout]['if']})
-    reset = next((i for i, s in enumerate(steps) if s in allowed), None)
-    if reset is None:
-        return 'has no'
-    if reset > checkout:
-        return 'runs actions/checkout before its'
+def destination(checkout):
+    path = str((checkout.get('with') or {}).get('path') or '').strip()
+    if '${{' in path:
+        return path
+    path = posixpath.normpath(path or '.')
+    return '' if path == '.' else path
+
+
+def reset_step(dest):
+    run = RUN if not dest else f'if [ -d {shlex.quote(dest)} ]; then cd {shlex.quote(dest)} && {RUN}; fi'
+    return {'name': NAME, 'working-directory': '${{ github.workspace }}', 'run': run}
+
+
+def is_checkout(step):
+    return isinstance(step, dict) and str(step.get('uses', '')).strip().startswith('actions/checkout@')
+
+
+def violation(steps, i):
+    checkout = steps[i]
+    expected = reset_step(destination(checkout))
+    if 'if' in checkout:
+        if STATUS_FUNCTION.search(str(checkout['if'])):
+            return f'gives an actions/checkout a status function in its if:, so it runs after a failed "{NAME}"', expected
+        expected = {**expected, 'if': checkout['if']}
+    if i == 0 or steps[i - 1] != expected:
+        return f'has no "{NAME}" step for its destination, with the same if:, right before an actions/checkout', expected
     return None
 
 
-def violations(root):
+def violations(root, expected_steps=None):
     root = Path(root)
     out = []
     for wf in sorted((root / '.github/workflows').glob('*.y*ml')):
         for name, line, job in jobs(wf.read_text()):
             if not isinstance(job, dict) or hosted(job.get('runs-on')):
                 continue
-            found = violation(job)
-            if found:
-                out.append(f'{wf.relative_to(root).as_posix()}:{line} job {name} {found} "{NAME}" step')
+            steps = job.get('steps') or []
+            for i, step in enumerate(steps):
+                if not is_checkout(step):
+                    continue
+                found = violation(steps, i)
+                if found:
+                    problem, expected = found
+                    target = destination(step) or 'the workspace'
+                    out.append(f'{wf.relative_to(root).as_posix()}:{line} job {name} {problem} '
+                               f'(step {i + 1}, into {target})')
+                    if expected_steps is not None:
+                        expected_steps.append(expected)
     return out
 
 
 if __name__ == '__main__':
-    found = violations(Path(__file__).resolve().parents[2])
-    for v in found:
+    expected = []
+    found = violations(Path(__file__).resolve().parents[2], expected)
+    for v, step in zip(found, expected):
         print(v)
+        print(yaml.safe_dump([step], sort_keys=False, width=1000))
     if found:
-        print('a self-hosted runner reuses the workspace: put this step, with no other keys, before the first '
-              'actions/checkout of each job:')
-        print(yaml.safe_dump([STEP], sort_keys=False, width=1000))
+        print('a self-hosted runner reuses the workspace: put the step above, with no other keys, right before each '
+              'actions/checkout, with the same if: as the checkout and no status function in it')
         sys.exit(1)
