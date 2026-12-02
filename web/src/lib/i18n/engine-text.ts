@@ -237,7 +237,7 @@ const ENGINE_SENTENCES: ReadonlyArray<[string, string]> = [
   ['Singular stiffness matrix', 'svc.engine.singular'],
 ];
 
-export function localizeEngineText(message: string, translate: Translate = active): string {
+export function localizeEngineText(message: string, translate: LocaleTranslate = activeTranslator): string {
   const rankRefusal = asCodedRefusal(message, 'reduced_stiffness_rank');
   const original = rankRefusal instanceof CodedRefusal ? rankRefusal.message : message;
   const axialJoint = AXIAL_JOINT_REASON.exec(original);
@@ -246,7 +246,7 @@ export function localizeEngineText(message: string, translate: Translate = activ
     const diagnosis = fill(AXIAL_JOINT_MECHANISM, { node }, translate);
     if (!axes) return diagnosis;
     const labels = axes.split(', ').map((axis) => translate(`kin.dof3dU${userLetterIn(axesStore.frame, axis).toLowerCase()}`));
-    const components = new Intl.ListFormat(i18n.locale).format(labels);
+    const components = new Intl.ListFormat(translate.locale).format(labels);
     return `${diagnosis} ${fill(AXIAL_JOINT_COMPONENTS, { components }, translate)}`;
   }
   const modalSwing = refusalDiagnostic(message, 'reduced_stiffness_rank');
@@ -310,7 +310,10 @@ const SELF_CHECKS = new Set(['static_residual', 'static_balance', 'modal_residua
 const SELF_CHECK_REFUSAL = /REFUSE: self-check ([a-z_]+)(?::(\d+))?: ([^\n]*)/g;
 
 type Translate = (key: string) => string;
-const active: Translate = (key) => tAt(key, i18n.locale);
+export type LocaleTranslate = { (key: string): string; readonly locale: Locale };
+export const translatorAt = (locale: Locale): LocaleTranslate => Object.assign((key: string) => tAt(key, locale), { locale });
+export const activeTranslator: LocaleTranslate = Object.defineProperty((key: string) => tAt(key, i18n.locale), 'locale', { get: () => i18n.locale }) as LocaleTranslate;
+const active: Translate = activeTranslator;
 
 function fill(key: string, params: Record<string, string>, translate: Translate = active): string {
   return translate(key).replace(/\{(\w+)\}/g, (whole, name: string) => params[name] ?? whole);

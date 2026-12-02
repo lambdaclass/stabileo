@@ -15,6 +15,8 @@ import { designData } from './design-data';
 import { levelNamer, measure } from './takeoff';
 import { deflectionChecks } from './serviceability';
 import { caseSumRefusalText } from './case-sum';
+import { translatorAt } from '../i18n/engine-text';
+import type { Locale } from '../i18n/offered';
 import { stairChecks } from './stairs-pt';
 import { corbelChecks, openingChecks } from './special-elements';
 import { designLength } from './design-spans-store';
@@ -91,7 +93,7 @@ export function buildListing(id: ListingId, locale: string): Listing {
         const v = verificationStore.providedFor(eid);
         const dv = defl.get(eid), L = designLength(eid, ctxOf);
         const refused = run.unverified.get(eid);
-        const lx = refused ? `${tr('list.deflectionUnverified')}: ${caseSumRefusalText(refused, tr)}` : dv && dv.measured > 1e-9 ? `L/${Math.round(L / dv.measured)}` : '—';
+        const lx = refused ? `${tr('list.deflectionUnverified')}: ${caseSumRefusalText(refused, translatorAt(locale as Locale))}` : dv && dv.measured > 1e-9 ? `L/${Math.round(L / dv.measured)}` : '—';
         for (const c of v?.checks ?? []) {
           const reg = regionOf(c.regionRange);
           rows.push({

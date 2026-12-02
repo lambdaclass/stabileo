@@ -1,3 +1,4 @@
+import { activeTranslator } from '../../i18n/engine-text';
 import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
 import { historyStore, modelStore, resultsStore, uiStore } from '../index';
 import { verificationStore } from '../verification.svelte';
@@ -20,7 +21,7 @@ beforeAll(async () => {
 });
 afterEach(() => { vi.restoreAllMocks(); setLocale('es'); });
 
-const trOf = (dict: Record<string, string>) => (k: string) => dict[k] ?? k;
+const trOf = (dict: Record<string, string>, locale: 'es' | 'en') => Object.assign((k: string) => dict[k] ?? k, { locale });
 
 function beam(n: number): number {
   modelStore.clear(); historyStore.clear(); resultsStore.clear(); uiStore.analysisMode = 'pro';
@@ -52,10 +53,10 @@ describe('#2670 the Deflections table shows a member-level "not verified" under 
     liveUnsolvedUnderServiceEnvelope();
     expect(serviceSets().basis).toBe('service');
     const run = deflectionChecks();
-    const cell = deflectionCell(run, [e], false, t);
+    const cell = deflectionCell(run, [e], false, activeTranslator);
     expect(cell).toEqual({ kind: 'unverified', reason: caseSumRefusalText(run.unverified.get(e)!) });
     expect(cell.kind === 'unverified' && cell.reason).toContain(liveName());
-    const csv = deflectionCsvCells(cell, t);
+    const csv = deflectionCsvCells(cell, activeTranslator);
     expect(csv.slice(0, 2)).toEqual(['', '']);
     expect(String(csv[2])).toContain(t('defl.unverified'));
     expect(String(csv[2])).toContain(liveName());
@@ -65,11 +66,11 @@ describe('#2670 the Deflections table shows a member-level "not verified" under 
     const e = beam(360);
     vi.spyOn(modelStore, 'resultScopes', 'get').mockImplementation(() => ({ envelopes: [{ id: 1, name: 'SLS', purpose: 'service', comboIds: [], caseIds: [1] }] }) as never);
     const run = deflectionChecks();
-    const cell = deflectionCell(run, [e], false, t);
+    const cell = deflectionCell(run, [e], false, activeTranslator);
     expect(cell.kind).toBe('check');
     if (cell.kind !== 'check') throw new Error('check');
     expect(cell.ratio).toBe(run.rows.get(e)!.check.ratio);
-    expect(deflectionCsvCells(cell, t)[2]).toBe(run.rows.get(e)!.check.ratio);
+    expect(deflectionCsvCells(cell, activeTranslator)[2]).toBe(run.rows.get(e)!.check.ratio);
   });
 });
 
@@ -79,11 +80,11 @@ describe('#2670 a sum refusal carries no language: it is translated where it is 
     const pc = new Map(resultsStore.perCase3D); pc.delete(2);
     const r = sumCases([{ caseId: 1, factor: 1 }, { caseId: 2, factor: 1 }], pc).refusal!;
     expect(r).toEqual({ kind: 'unsolved', cases: [liveName()] });
-    expect(caseSumRefusalText(r, trOf(es))).toBe(es['caseSum.unsolved'].replace('{cases}', liveName()));
-    expect(caseSumRefusalText(r, trOf(en))).toBe(en['caseSum.unsolved'].replace('{cases}', liveName()));
+    expect(caseSumRefusalText(r, trOf(es, 'es'))).toBe(es['caseSum.unsolved'].replace('{cases}', liveName()));
+    expect(caseSumRefusalText(r, trOf(en, 'en'))).toBe(en['caseSum.unsolved'].replace('{cases}', liveName()));
     const nul = { kind: 'engine' as const, cases: ['A', 'B'], detail: '' };
-    expect(caseSumRefusalText(nul, trOf(en))).toBe(en['caseSum.notSummed'].replace('{cases}', 'A + B').replace('{reason}', en['caseSum.noResult']));
-    expect(caseSumRefusalText(nul, trOf(es))).toBe(es['caseSum.notSummed'].replace('{cases}', 'A + B').replace('{reason}', es['caseSum.noResult']));
+    expect(caseSumRefusalText(nul, trOf(en, 'en'))).toBe(en['caseSum.notSummed'].replace('{cases}', 'A + B').replace('{reason}', en['caseSum.noResult']));
+    expect(caseSumRefusalText(nul, trOf(es, 'es'))).toBe(es['caseSum.notSummed'].replace('{cases}', 'A + B').replace('{reason}', es['caseSum.noResult']));
   });
 
   it('the verdict hold follows a language change after the run', () => {
@@ -140,9 +141,9 @@ describe('#2670 the Deflections table lists a not-verified member with no deflec
     expect(run.unverified.has(e)).toBe(true);
     const rows = tableOf(run);
     expect(rows).toEqual([{ id: e, span: [e] }]);
-    const cell = deflectionCell(run, rows[0]!.span, undefined, t);
+    const cell = deflectionCell(run, rows[0]!.span, undefined, activeTranslator);
     expect(cell).toEqual({ kind: 'unverified', reason: caseSumRefusalText(run.unverified.get(e)!) });
-    expect(deflectionCsvRow(rows[0]!, cell, t)).toEqual([String(e), '', '', '', '', '', '', '', '', '', '', `${t('defl.unverified')}: ${caseSumRefusalText(run.unverified.get(e)!)}`]);
+    expect(deflectionCsvRow(rows[0]!, cell, activeTranslator)).toEqual([String(e), '', '', '', '', '', '', '', '', '', '', `${t('defl.unverified')}: ${caseSumRefusalText(run.unverified.get(e)!)}`]);
   });
 
   it('a member cut in two is one not-verified row naming both elements', () => {
@@ -170,6 +171,6 @@ describe('#2670 the Deflections table lists a not-verified member with no deflec
     const rows = tableOf(run);
     expect(rows.length).toBe(1);
     expect(rows[0]!.d!.max).toBeGreaterThan(0);
-    expect(deflectionCsvRow(rows[0]!, deflectionCell(run, rows[0]!.span, undefined, t), t)[11]).toBe(run.rows.get(e)!.check.ratio);
+    expect(deflectionCsvRow(rows[0]!, deflectionCell(run, rows[0]!.span, undefined, activeTranslator), activeTranslator)[11]).toBe(run.rows.get(e)!.check.ratio);
   });
 });

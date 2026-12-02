@@ -11,8 +11,7 @@ import { aciDeflection, ts500Deflection, DEFAULT_SUSTAINED, type DeflectionInput
 import { crackedInertia, effectiveInertia } from '../../codes/cirsoc201/effective-inertia';
 import { makeFmt } from '../../rc-sheets/format';
 import { engineText, localizeCriterion } from '../../rc-sheets/criteria';
-import { localizeEngineText } from '../../i18n/engine-text';
-import { t } from '../../i18n';
+import { activeTranslator, localizeEngineText, translatorAt, type LocaleTranslate } from '../../i18n/engine-text';
 import { tAt } from '../../i18n/store.svelte';
 
 const DISTORTED = { code: 'known_issue', severity: 'warning', phase: 'SH-MITC4-DISTORTION', message: 'distorted quadrilaterals within bounds' };
@@ -34,7 +33,7 @@ const flagged = (r: AnalysisResults3D, d: object) => ({ ...r, structuredDiagnost
 const engineError = (f: () => unknown) => { try { f(); } catch (e) { return String(e instanceof Error ? e.message : e); } return null; };
 
 const f = makeFmt('.');
-const shown = (m: string | undefined, tr: (key: string) => string = t) => localizeCriterion(m, tr, (d) => localizeEngineText(d, tr));
+const shown = (m: string | undefined, tr: LocaleTranslate = activeTranslator) => localizeCriterion(m, tr, (d) => localizeEngineText(d, tr));
 const MECH = { crackedInertia, effectiveInertia };
 const deepEnough = (o: Partial<DeflectionInput>): DeflectionInput => ({
   member: 'beam', section: { b: 0.3, h: 0.3, d: 0.25, dPrime: 0.05, As: 10e-4, AsPrime: 0, AsReq: 9e-4 }, L: 8, ends: 'simple', fc: 25, fy: 420, settings: { supports: 'fragile' }, ...o,
@@ -261,8 +260,8 @@ describe('#2670 serviceGroups reads every group through the engine combiner, a g
     const step = aciDeflection(MECH, 'cirsoc').check(deepEnough({ refusal }), f).group.steps.at(-1)!;
     expect(step).toEqual({ label: 'rcSheets.s.defl.notSummed', formula: 'L1 + L2', value: refusal.message, ok: false });
     expect(tAt('svc.engine.mechanism', 'es')).not.toBe(tAt('svc.engine.mechanism', 'en'));
-    expect(shown(step.value, (k) => tAt(k, 'es'))).toBe(tAt('svc.engine.mechanism', 'es'));
-    expect(shown(step.value, (k) => tAt(k, 'en'))).toBe(tAt('svc.engine.mechanism', 'en'));
+    expect(shown(step.value, translatorAt('es'))).toBe(tAt('svc.engine.mechanism', 'es'));
+    expect(shown(step.value, translatorAt('en'))).toBe(tAt('svc.engine.mechanism', 'en'));
   });
 
   const withQuads = (r: AnalysisResults3D, quads: ReturnType<typeof quad>[]) => ({ ...r, quadStresses: quads }) as AnalysisResults3D;

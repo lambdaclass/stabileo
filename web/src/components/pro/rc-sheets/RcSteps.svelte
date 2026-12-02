@@ -4,11 +4,11 @@
   import { localizeDecimals } from '../../../lib/rc-sheets/view-helpers';
   import type { StepGroup } from '../../../lib/rc-sheets/types';
   import { localizeCriterion } from '../../../lib/rc-sheets/criteria';
-  import { localizeEngineText } from '../../../lib/i18n/engine-text';
+  import { localizeEngineText, activeTranslator } from '../../../lib/i18n/engine-text';
 
   let { groups }: { groups: StepGroup[] } = $props();
   const comma = $derived(decimalFor(i18n.locale) === ',');
-  const num = (s: string | undefined) => localizeDecimals(localizeCriterion(s, t, (d) => localizeEngineText(d, t)), comma);
+  const num = (s: string | undefined) => localizeDecimals(localizeCriterion(s, t, (d) => localizeEngineText(d, activeTranslator)), comma);
 </script>
 
 <div class="rcs-steps" data-testid="rc-steps">

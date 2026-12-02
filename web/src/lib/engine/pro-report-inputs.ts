@@ -323,7 +323,7 @@ export function buildProReportData(opts: {
   const spanName = (span: readonly number[]) => (span.length > 1 ? `${span[0]}–${span[span.length - 1]}` : String(span[0]));
   const unverifiedDeflections = memberSpans(deflectionRun.unverified.keys()).map((span) => {
     const r = deflectionRun.unverified.get(span.find((id) => deflectionRun.unverified.has(id))!)!;
-    return { span: spanName(span), status: 'unverified' as const, reason: caseSumRefusalText(r, (k) => t(k)) };
+    return { span: spanName(span), status: 'unverified' as const, reason: caseSumRefusalText(r) };
   });
   data.deflections = [...unverifiedDeflections, ...[...deflectionRun.rows.values()].flatMap((c) => {
     const key = c.deflection.span.join(',');

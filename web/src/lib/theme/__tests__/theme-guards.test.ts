@@ -194,7 +194,7 @@ function shields(name: string, invalidated: ReadonlySet<string>, tokens: Tokens,
 }
 
 function read(text: string, invalidated: ReadonlySet<string>, tokens: Tokens, seen: ReadonlySet<string>): { valid: boolean; dark: number } {
-  return varRefs(text).reduce((acc, r) => {
+  return varRefs(text).reduce<{ valid: boolean; dark: number }>((acc, r) => {
     if (DARK_INK.test(r.name)) {
       const rest = r.fallback === null ? { valid: true, dark: 0 } : read(r.fallback, invalidated, tokens, seen);
       return { valid: acc.valid, dark: acc.dark + 1 + rest.dark };

@@ -205,7 +205,6 @@ describe('#2670 the immediate deflection due to a load is the peak of the pointw
 const combine = (factors: Array<{ caseId: number; factor: number }>) =>
   wasmSolver.combineResults3D(factors, resultsStore.perCase3D as Map<number, AnalysisResults3D>, modelStore.plates) as AnalysisResults3D;
 const caseId = (name: string) => modelStore.loadCases.find((c) => c.name === name)!.id;
-const nameOf = (id: number) => modelStore.loadCases.find((c) => c.id === id)!.name;
 
 function liveReferenceInCombination(el: number) {
   const ref = modelStore.addLoadCase('L2 ref', 'L');

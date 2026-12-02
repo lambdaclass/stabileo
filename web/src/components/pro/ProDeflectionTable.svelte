@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { activeTranslator } from '../../lib/i18n/engine-text';
   import { downloadResultText } from '../../lib/export/provenance-attach';
   /**
    * Member deflections relative to the chord: under service loads, or for the result set on
@@ -28,7 +29,7 @@
     const sets = source === 'service' ? svc.sets : shown ? [{ id: 0, name: '', results: shown }] : [];
     return deflectionTableRows(serviceDeflections(ids, sets).values(), run, memberSpans);
   });
-  const cellOf = (r: { span: number[]; d?: { cantilever?: boolean } }) => (run ? deflectionCell(run, r.span, r.d?.cantilever, t) : { kind: 'none' as const });
+  const cellOf = (r: { span: number[]; d?: { cantilever?: boolean } }) => (run ? deflectionCell(run, r.span, r.d?.cantilever, activeTranslator) : { kind: 'none' as const });
   const mm = (m: number) => (m * 1000).toFixed(2);
   const spanOver = (L: number, d: number) => (d > 0 ? `L/${Math.round(L / d)}` : 'L/∞');
   const spanLabel = (ids: number[]) => (ids.length > 1 ? `${ids[0]}–${ids[ids.length - 1]} (${ids.length})` : String(ids[0]));
@@ -40,7 +41,7 @@
   function csv() {
     void downloadResultText(toCsv(
       [t('pro.elemLabel'), 'L (m)', 'δ (mm)', 'x (m)', 'L/δ', 'δy (mm)', 'δz (mm)', t('tables.source'), t('defl.cantilever'), t('defl.limits.rule'), t('defl.limits.direction'), t('defl.limits.ratio')],
-      rows.map((r) => deflectionCsvRow(r, cellOf(r), t)),
+      rows.map((r) => deflectionCsvRow(r, cellOf(r), activeTranslator)),
     ), 'deflections.csv', 'text/csv;charset=utf-8');
   }
 </script>

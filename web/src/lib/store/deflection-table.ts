@@ -1,9 +1,10 @@
 import { ruleLabel } from '../engine/deflection-limits';
 import { caseSumRefusalText } from './case-sum';
+import type { LocaleTranslate } from '../i18n/engine-text';
 import type { ServiceabilityRun } from './serviceability';
 import type { MemberDeflection } from './service-deflection';
 
-type Tr = (key: string) => string;
+type Tr = LocaleTranslate;
 
 export type DeflectionCell =
   | { kind: 'check'; rule: string; direction: string; ratio: number; status: string; family: string; deltaTotal: number; limit: number }
