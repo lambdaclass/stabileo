@@ -14,6 +14,7 @@ import type { physicalGroups } from './physical';
 import { angleAxis, spanVector } from '../model/building/slab-span';
 
 type Group = ReturnType<typeof physicalGroups>[number];
+/** A panel's shell: a quad or a triangle (their ids are distinct). */
 type Quad = { id: number; nodes: number[]; materialId: number; thickness: number };
 
 export interface PanelReading {
@@ -32,7 +33,7 @@ export interface PanelReading {
 }
 
 export function readSlabPanel(g: Group, direction?: 'x' | 'y', angle?: number): PanelReading | null {
-  const quads = (g.members.quads ?? []).map((id) => modelStore.quads.get(id)).filter(Boolean) as Quad[];
+  const quads = [...(g.members.quads ?? []).map((id) => modelStore.quads.get(id)), ...(g.members.plates ?? []).map((id) => modelStore.plates.get(id))].filter(Boolean) as Quad[];
   if (!quads.length) return null;
   const pts = quads.flatMap((q) => q.nodes.map((n) => modelStore.nodes.get(n)!)).filter(Boolean);
   const box = { x0: Math.min(...pts.map((p) => p.x)), x1: Math.max(...pts.map((p) => p.x)), y0: Math.min(...pts.map((p) => p.y)), y1: Math.max(...pts.map((p) => p.y)) };
@@ -46,7 +47,7 @@ export function readSlabPanel(g: Group, direction?: 'x' | 'y', angle?: number): 
   const pos: Array<{ at: number; m: number }> = [], neg: Array<{ at: number; m: number }> = [];
   let vMax = 0;
   const ids = new Set(quads.map((q) => q.id));
-  for (const r of per.values()) for (const s of r.quadStresses ?? []) if (ids.has(s.elementId)) vMax = Math.max(vMax, Math.abs((s.qx ?? 0) * u.x + (s.qy ?? 0) * u.y));
+  for (const r of per.values()) for (const s of [...(r.quadStresses ?? []), ...(r.plateStresses ?? [])]) if (ids.has(s.elementId)) vMax = Math.max(vMax, Math.abs((s.qx ?? 0) * u.x + (s.qy ?? 0) * u.y));
   for (const [at, rowIds] of rowsBy) {
     let hi = 0, lo = 0;
     for (const r of per.values()) {
@@ -82,7 +83,7 @@ function rowsAlong(quads: readonly Quad[], deg: number): Array<[number, number[]
 
 /** Mean bending moment across a row, per metre, about the face normal to the direction `deg`, in one result set; null when the row has none. */
 function rowMean(r: Results, rowIds: readonly number[], deg: number): number | null {
-  const st = new Map((r.quadStresses ?? []).map((s) => [s.elementId, s]));
+  const st = new Map([...(r.quadStresses ?? []), ...(r.plateStresses ?? [])].map((s) => [s.elementId, s]));
   const u = spanVector(deg);
   const vals = rowIds.map((id) => st.get(id)).filter(Boolean).map((s) => s!.mx * u.x * u.x + s!.my * u.y * u.y + 2 * s!.mxy * u.x * u.y);
   return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;

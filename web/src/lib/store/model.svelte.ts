@@ -1799,6 +1799,13 @@ function createModelStore() {
     if (loadIndex().on(target, ids)) model.loads = model.loads.filter(keep);
   }
 
+  /** Quads and plates are read together by element id (results, floor design): a new one never takes an id the other kind has. */
+  function nextShellId(): number {
+    const id = Math.max(nextId.quad, nextId.plate);
+    nextId.quad = nextId.plate = id + 1;
+    return id;
+  }
+
   function dropFromGroups(family: keyof GroupMembers, ids: ReadonlySet<number>): void {
     let touched = false;
     for (const [gid, g] of model.groups) {
@@ -3095,12 +3102,12 @@ function createModelStore() {
     addShellEntry(kind: 'quad' | 'plate', fields: Omit<Quad, 'id'> | Omit<Plate, 'id'>): number {
       if (!_undoBatching) _pushUndo?.();
       if (kind === 'quad') {
-        const id = nextId.quad++;
+        const id = nextShellId();
         model.quads.set(id, { ...JSON.parse(JSON.stringify(fields)), id } as Quad);
         if (!_bulkMutating) model.quads = new Map(model.quads);
         return id;
       }
-      const id = nextId.plate++;
+      const id = nextShellId();
       model.plates.set(id, { ...JSON.parse(JSON.stringify(fields)), id } as Plate);
       if (!_bulkMutating) model.plates = new Map(model.plates);
       return id;
@@ -3408,7 +3415,7 @@ function createModelStore() {
 
     addPlate(nodes: [number, number, number], materialId: number, thickness: number, metadata?: Pick<Plate, 'offset'>): number {
       if (!_undoBatching) _pushUndo?.();
-      const id = nextId.plate++;
+      const id = nextShellId();
       model.plates.set(id, { id, nodes, materialId, thickness, ...(metadata?.offset ? { offset: { ...metadata.offset } } : {}) });
       if (!_bulkMutating) model.plates = new Map(model.plates);
       return id;
@@ -3439,7 +3446,7 @@ function createModelStore() {
 
     addQuad(nodes: [number, number, number, number], materialId: number, thickness: number, metadata?: Pick<Quad, 'offset' | 'curved'>): number {
       if (!_undoBatching) _pushUndo?.();
-      const id = nextId.quad++;
+      const id = nextShellId();
       model.quads.set(id, {
         id, nodes, materialId, thickness,
         ...(metadata?.offset ? { offset: { ...metadata.offset } } : {}),
