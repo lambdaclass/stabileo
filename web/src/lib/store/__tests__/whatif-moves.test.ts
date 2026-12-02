@@ -16,6 +16,7 @@ import { whatIf } from '../whatif.svelte';
 import { fmtQ, unitQ, displayUnits } from '../display-units.svelte';
 import { loadLabel } from '../../whatif/load-label';
 import type { AnalysisResults3D } from '../../engine/types-3d';
+import type { Load } from '../model.svelte';
 import { percentChange, response2D, response3D } from '../../whatif/response';
 
 const P = -12;
@@ -42,6 +43,9 @@ function rz(r: ReturnType<typeof solve>, node: number) {
   return reaction!.rz;
 }
 const settle = () => vi.advanceTimersByTime(40);
+const station = (l: Load) => l.type === 'pointOnElement' || l.type === 'pointOnElement3d'
+  ? (l.data as { a: number }).a
+  : (l.data as { nodeId: number }).nodeId;
 
 beforeEach(() => {
   whatIf.abandon();
@@ -1118,6 +1122,7 @@ describe('a what-if change that scales or moves no load', () => {
   it('keeps the load list the baseline restored, and installs a new one once a load moves', () => {
     modelStore.addPointLoadOnElement(m1, 1, P);
     modelStore.addNodalLoad(n2, 0, P);
+    modelStore.addPointLoadOnElement(m2, 2, P);
     whatIf.open();
     const writes: unknown[] = [];
     const descriptor = Object.getOwnPropertyDescriptor(modelStore.model, 'loads')!;
@@ -1132,11 +1137,42 @@ describe('a what-if change that scales or moves no load', () => {
       settle();
       expect(writes).toHaveLength(1);
       expect(modelStore.model.loads).toBe(writes[0]);
+      const restored = writes[0] as readonly Load[];
+      expect(restored.map(station)).toEqual([1, n2, 2]);
       whatIf.setLoadAt(0, 3);
       settle();
       expect(writes.length).toBe(3);
       expect((modelStore.model.loads[0]!.data as { a: number }).a).toBe(3);
       expect(modelStore.model.loads[1]).toBe((writes[1] as readonly unknown[])[1]);
+      expect(modelStore.model.loads[2]).toBe((writes[1] as readonly unknown[])[2]);
+      expect(modelStore.model.loads.map(station)).toEqual([3, n2, 2]);
+    } finally {
+      Object.defineProperty(modelStore.model, 'loads', descriptor);
+    }
+  });
+  it('keeps the restored list when every load factor is back to 1', () => {
+    modelStore.addPointLoadOnElement(m1, 1, P);
+    modelStore.addNodalLoad(n2, 0, P);
+    whatIf.open();
+    whatIf.setLoadFactor(0, 2);
+    whatIf.setLoadFactor(1, 3);
+    settle();
+    expect(modelStore.model.loads.map((l) => (l.data as { p?: number }).p ?? (l.data as { fz: number }).fz)).toEqual([2 * P, 3 * P]);
+    const writes: unknown[] = [];
+    const descriptor = Object.getOwnPropertyDescriptor(modelStore.model, 'loads')!;
+    Object.defineProperty(modelStore.model, 'loads', {
+      configurable: true,
+      enumerable: descriptor.enumerable,
+      get: descriptor.get,
+      set(value) { writes.push(value); descriptor.set!.call(this, value); },
+    });
+    try {
+      whatIf.setLoadFactor(0, 1);
+      whatIf.setLoadFactor(1, 1);
+      settle();
+      expect(writes).toHaveLength(1);
+      expect(modelStore.model.loads).toBe(writes[0]);
+      expect(modelStore.model.loads.map((l) => (l.data as { p?: number }).p ?? (l.data as { fz: number }).fz)).toEqual([P, P]);
     } finally {
       Object.defineProperty(modelStore.model, 'loads', descriptor);
     }

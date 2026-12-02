@@ -68,8 +68,8 @@ describe('a bulk edit publishes every write to the constraint and load lists', (
     modelStore.addLoadEntry(load(-5));
     const suppliedLoads = Object.freeze([...modelStore.model.loads]);
     const suppliedLinks = Object.freeze([...modelStore.model.constraints]);
-    const loadsBefore = [...suppliedLoads];
-    const linksBefore = [...suppliedLinks];
+    const loadsBefore = JSON.parse(JSON.stringify(suppliedLoads));
+    const linksBefore = JSON.parse(JSON.stringify(suppliedLinks));
     modelStore.bulkMutate(() => {
       modelStore.model.loads = suppliedLoads;
       modelStore.addLoadEntry(load(3));
