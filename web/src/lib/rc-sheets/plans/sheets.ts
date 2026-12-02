@@ -86,7 +86,7 @@ export function planDrawings(rows: PlanRows, sel: PlanSelection, o: PlanOptions)
   const marked = (ds: DrawingInput[], names?: readonly string[]) => ds.map((d) => ({ ...d, title: `${d.title} — ${o.tr('rcSheets.fig.unverified')}${names ? ` (${names.join(', ')})` : ''}` }));
   const mark = (key: string, ds: DrawingInput[]) => (flagged.has(key) ? marked(ds) : ds);
   const markItems = (d: DrawingInput, items: readonly { key: string; name: string }[]) => {
-    const names = items.filter((it) => flagged.has(it.key)).map((it) => it.name);
+    const names = [...new Set(items.filter((it) => flagged.has(it.key)).map((it) => it.name))];
     return names.length ? marked([d], names)[0]! : d;
   };
   const structure = (f: PlanFamily) => {
@@ -107,7 +107,8 @@ export function planDrawings(rows: PlanRows, sel: PlanSelection, o: PlanOptions)
     const lowest = [...vertical].sort((a, b) => rank(a.level) - rank(b.level))[0];
     if (lowest && levelOk(sel, lowest.level)) {
       const axes = lowest.axes.map((a) => (Math.abs(a.a[0] - a.b[0]) < 1e-9 ? { name: a.name, axis: 'x' as const, at: a.a[0] } : { name: a.name, axis: 'y' as const, at: a.a[1] }));
-      drawings.push(markItems(settingOutDrawing(lowest, settingOut(vertical, order, axes), { ...p, group: group('vertical', lowest.level) }), lowest.items.filter((it) => it.kind === 'column')));
+      const so = settingOut(vertical, order, axes);
+      drawings.push(markItems(settingOutDrawing(lowest, so, { ...p, group: group('vertical', lowest.level) }), [...lowest.items.filter((it) => it.kind === 'column'), ...so.flatMap((r) => r.members)]));
     }
   }
   drawings.push(...alike(rows.column.filter((r) => want('vertical', r.key, r.level)), (row) => mark(row.key, columnPlans(row, rows.column, { ...e, code: o.code, endZones: o.endZones, group: group('vertical', row.level) }))));

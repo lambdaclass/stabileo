@@ -90,3 +90,33 @@ describe('the level plans of the beams and the verticals that show a hand-set el
     });
   }
 });
+
+describe('the setting out of the column stacks, drawn from the lowest level', () => {
+  const colKey = columnStack()[0]!.key;
+  const fixed = (stack: string, at: [number, number]) => ({ kind: 'c' as const, stack, at, rotDeg: 0, centre: at, shift: 0 });
+  const col = (key: string, name: string, at: [number, number], stack: string) => ({ kind: 'column' as const, key, name, status: 'ok' as const, bars: '4Ø16', at, rotDeg: 0, b: 0.3, h: 0.3, outline: [], rebars: [{ at, dia: 16 }], fixed: fixed(stack, at) });
+  const plan = (level: string, items: unknown[]) => ({ family: 'vertical', level, items, unplaced: [], slabs: [], axes: [] }) as unknown as StructurePlan;
+  const settingTitles = (status: 'ok' | 'fail', plans: StructurePlan[]) => {
+    const sel: PlanSelection = { families: ['vertical'], levels: null };
+    const opts = { format: 'A3' as const, scales: DEFAULT_PLAN_SCALES, code: 'cirsoc201-2025' as const, endZones: false, slabCover: 0.02, fmt, tr };
+    const { drawings } = planDrawings({ ...planRows(columnRows(status, true), sel, plans), levels: ['N1', 'N2'] }, sel, opts);
+    return drawings.filter((d) => d.key.startsWith('setting:')).map((d) => d.title);
+  };
+  const cases: Array<[string, StructurePlan[]]> = [
+    ['a stack that starts above the lowest level', [plan('N1', [col('column:9:0', 'C9', [4, 0], 'B')]), plan('N2', [col(colKey, 'C1', [0, 0], 'A')])]],
+    ['a stack whose upper storey fails', [plan('N1', [col('column:5:0', 'C5', [0, 0], 'A'), col('column:9:0', 'C9', [4, 0], 'B')]), plan('N2', [col(colKey, 'C1', [0, 0], 'A')])]],
+  ];
+  for (const [what, plans] of cases) {
+    it(`names the failing hand-set column of ${what}`, () => {
+      const titles = settingTitles('fail', plans);
+      expect(titles.length, what).toBe(1);
+      expect(titles[0], what).toContain(`${MARK} (C1)`);
+    });
+
+    it(`leaves the setting out of ${what} unmarked when that column verifies`, () => {
+      const titles = settingTitles('ok', plans);
+      expect(titles.length, what).toBe(1);
+      expect(titles[0], what).not.toContain(MARK);
+    });
+  }
+});
