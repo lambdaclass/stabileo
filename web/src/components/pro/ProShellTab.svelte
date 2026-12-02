@@ -401,7 +401,7 @@
   .corner-seg { display: inline-flex; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); overflow: hidden; }
   .corner-seg button { padding: 2px 8px; background: none; border: none; color: var(--st-text-2); font: inherit; cursor: pointer; }
   .corner-seg button + button { border-left: 1px solid var(--st-hair-strong); }
-  .corner-seg button.on { background: var(--st-accent); color: #fff; }
+  .corner-seg button.on { background: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .node-row { display: inline-flex; gap: 4px; }
   .pro-shells {
     display: flex;
@@ -426,7 +426,7 @@
     font: inherit; font-size: 0.7rem; white-space: nowrap; cursor: pointer;
   }
   .dim-like:hover { color: var(--st-text); border-color: var(--st-accent); }
-  .dim-like.on { background: var(--st-accent); border-color: var(--st-accent); color: #fff; }
+  .dim-like.on { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .dim-like:focus-visible { outline: 2px solid var(--st-focus); outline-offset: 2px; }
 
   .pro-shells-actions { display: inline-flex; gap: 6px; }
@@ -587,8 +587,8 @@
     align-items: flex-start;
     gap: 6px;
     padding: 6px 8px;
-    background: rgba(127, 212, 204, 0.06);
-    border: 1px solid rgba(127, 212, 204, 0.15);
+    background: color-mix(in srgb, var(--st-value) 6%, transparent);
+    border: 1px solid color-mix(in srgb, var(--st-value) 15%, transparent);
     border-radius: 4px;
     font-size: 0.68rem;
     line-height: 1.45;
@@ -626,7 +626,7 @@
     margin: 6px 8px 10px;
     border: 1px solid var(--st-surface-3);
     border-radius: 4px;
-    background: rgba(20, 40, 60, 0.4);
+    background: color-mix(in srgb, var(--st-surface-3) 60%, transparent);
   }
   .shell-info-toggle {
     width: 100%; text-align: left; background: none; border:  1px solid var(--st-hair); cursor: pointer;

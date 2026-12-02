@@ -133,6 +133,6 @@
   .rpl-none { font-size: 0.72rem; color: var(--st-warn); }
   .rpl-apply { display: flex; flex-wrap: wrap; gap: 6px; }
   .rpl-apply button { font-size: 0.72rem; padding: 4px 10px; border: 1px solid var(--st-hair-strong); border-radius: 4px; background: var(--st-surface-2); color: var(--st-text); cursor: pointer; }
-  .rpl-apply button.primary { background: var(--st-accent); border-color: var(--st-accent); color: #fff; }
+  .rpl-apply button.primary { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .rpl-note { font-size: 0.72rem; color: var(--st-text-3); }
 </style>

@@ -121,12 +121,12 @@
     font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
-    color: #cfd6e4;
-    background: rgba(255, 255, 255, 0.06);
+    color: var(--st-text);
+    background: color-mix(in srgb, var(--st-text) 6%, transparent);
     border: 1px solid #3a4256;
   }
-  .pfa:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
-  .pfa:focus-visible { outline: 2px solid #4ecdc4; outline-offset: 1px; }
+  .pfa:hover { background: color-mix(in srgb, var(--st-text) 14%, transparent); color: var(--st-text); }
+  .pfa:focus-visible { outline: 2px solid var(--st-value); outline-offset: 1px; }
 
   .bar {
     padding: 3px 10px;

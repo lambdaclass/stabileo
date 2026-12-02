@@ -13,6 +13,7 @@
   import BrandMark from '../landing/BrandMark.svelte';
   import PublicLink from '../landing/PublicLink.svelte';
   import OpenEditorButton from '../landing/OpenEditorButton.svelte';
+  import ThemeToggle from '../ThemeToggle.svelte';
 
   let stars = $state<number | null>(null);
   let open = $state(false);
@@ -74,6 +75,7 @@
     {/if}
 
     <div class="nav-actions" style:margin-left={__PUBLIC_FEATURES__.accounts && actions ? 'auto' : null}>
+      <ThemeToggle class="nav-theme" toLight={t('landing.themeToLight')} toDark={t('landing.themeToDark')} />
       {#if !__PUBLIC_FEATURES__.accounts || !actions}
       <a class="nav-gh" href={REPO_URL} target="_blank" rel="noreferrer" aria-label={t('landing.navGithubRepo')}>
         <svg viewBox="0 0 24 24" fill="currentColor" width="13" height="13" aria-hidden="true" focusable="false">

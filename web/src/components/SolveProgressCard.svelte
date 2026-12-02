@@ -86,5 +86,5 @@
   progress::-moz-progress-bar { background: var(--st-accent); border-radius: 3px; }
   .spc-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 2px; }
   .spc-btn { font-size: 0.74rem; padding: 3px 10px; border-radius: 4px; border: 1px solid var(--st-hair-strong); background: var(--st-surface-2); color: var(--st-text); cursor: pointer; }
-  .spc-primary { background: var(--st-accent); border-color: var(--st-accent); color: var(--st-text-on-accent, #fff); }
+  .spc-primary { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
 </style>

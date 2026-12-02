@@ -167,7 +167,7 @@ export class ShellBatch {
       delete mat.userData.halftone;
       mat.visible = true;
       mat.vertexColors = true;
-      colorOf(mat)!.set(0xffffff);
+      colorOf(mat)!.setRGB(1, 1, 1);
       const mesh = lines ? new THREE.LineSegments(geo, mat) : new THREE.Mesh(geo, mat);
       mesh.renderOrder = list[0]!.renderOrder;
       mesh.userData[BATCH] = true;

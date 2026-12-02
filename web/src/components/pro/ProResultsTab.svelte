@@ -1186,14 +1186,14 @@
     padding: 6px 20px;
     font-size: 0.8rem;
     font-weight: 600;
-    color: var(--st-text);
-    background: linear-gradient(135deg, var(--st-accent), var(--st-accent));
-    border: 1px solid var(--st-accent);
+    color: var(--st-text-on-accent);
+    background: var(--st-accent-fill);
+    border: 1px solid var(--st-accent-fill);
     border-radius: 4px;
     cursor: pointer;
   }
 
-  .pro-solve-btn:hover { background: linear-gradient(135deg, var(--st-danger), var(--st-accent)); }
+  .pro-solve-btn:hover { background: var(--st-accent-fill-hover); }
   .pro-solve-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
   .pro-sw-label {
@@ -1390,7 +1390,7 @@
   /* Peak |value| summary footer row */
   .pro-res-table tfoot .shell-peak-row td {
     border-top: 1px solid var(--st-surface-3); font-size: 0.6rem; color: var(--st-value);
-    font-weight: 600; background: rgba(20, 40, 60, 0.4);
+    font-weight: 600; background: color-mix(in srgb, var(--st-surface-3) 60%, transparent);
   }
   .pro-res-table tfoot .shell-peak-row td:first-child { text-align: left; font-family: inherit; }
 
@@ -1474,7 +1474,7 @@
     border-radius: 3px;
   }
 
-  .pq-extreme { background: rgba(127, 212, 204, 0.12); }
+  .pq-extreme { background: color-mix(in srgb, var(--st-value) 12%, transparent); }
   .pq-extreme .col-num { color: var(--st-value); font-weight: 600; }
 
   .pro-query-export {

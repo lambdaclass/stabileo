@@ -71,10 +71,10 @@
   figcaption { font-size: 0.7rem; font-weight: 600; color: var(--st-text-2); }
   .slab { fill: var(--st-surface-3, rgba(128, 128, 128, 0.12)); stroke: none; }
   .edge { stroke: var(--st-text-2); stroke-width: 2; }
-  .col { fill: rgba(128, 128, 128, 0.45); stroke: var(--st-text-2); stroke-width: 1; }
+  .col { fill: color-mix(in srgb, var(--st-text-3) 45%, transparent); stroke: var(--st-text-2); stroke-width: 1; }
   .perim { fill: none; stroke: var(--st-accent, #4ecdc4); stroke-width: 1.8; stroke-dasharray: 6 3; }
-  .studs { fill: none; stroke: #e0a03c; stroke-width: 1.2; }
-  .integ { stroke: #2a9d8f; stroke-width: 1.6; }
+  .studs { fill: none; stroke: var(--st-rc-c3); stroke-width: 1.2; }
+  .integ { stroke: var(--st-rc-integ); stroke-width: 1.6; }
   .dim { stroke: var(--st-text-3); stroke-width: 1; }
   .lbl { font-size: 10px; fill: var(--st-text); text-anchor: middle; font-family: var(--st-mono); }
   .lbl.small { font-size: 9px; fill: var(--st-text-2); }

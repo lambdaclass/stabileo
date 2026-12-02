@@ -37,6 +37,6 @@
   .notice-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 2px; }
   .notice-text { flex-basis: 100%; }
   .notice-actions button { min-height: 44px; padding: 0 10px; border: 1px solid var(--st-hair-strong); border-radius: 4px; background: transparent; color: var(--st-text); font: inherit; cursor: pointer; }
-  .notice-actions button.primary { background: var(--st-accent); border-color: var(--st-accent); color: #fff; }
+  .notice-actions button.primary { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .notice-actions button:disabled { opacity: 0.5; cursor: not-allowed; }
 </style>

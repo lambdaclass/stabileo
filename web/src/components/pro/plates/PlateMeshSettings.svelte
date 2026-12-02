@@ -46,10 +46,10 @@
 <style>
   .pmd-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   .pmd-row label, .pmd-check { display: inline-flex; gap: 5px; align-items: center; }
-  select { padding: 2px 4px; background: var(--st-ink); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); font: inherit; }
-  .pmd-row :global(input.pmd-num) { width: 64px; padding: 2px 5px; background: var(--st-ink); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); font-family: var(--st-font-mono, monospace); }
+  select { padding: 2px 4px; background: var(--st-bg); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); font: inherit; }
+  .pmd-row :global(input.pmd-num) { width: 64px; padding: 2px 5px; background: var(--st-bg); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); font-family: var(--st-font-mono, monospace); }
   .pmd-seg { display: inline-flex; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); overflow: hidden; }
   .pmd-seg button { padding: 3px 9px; background: none; border: none; color: var(--st-text-2); font: inherit; cursor: pointer; }
   .pmd-seg button + button { border-left: 1px solid var(--st-hair-strong); }
-  .pmd-seg button.on { background: var(--st-accent); color: #fff; }
+  .pmd-seg button.on { background: var(--st-accent-fill); color: var(--st-text-on-accent); }
 </style>

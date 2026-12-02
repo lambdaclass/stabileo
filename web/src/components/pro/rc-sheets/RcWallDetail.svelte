@@ -196,19 +196,19 @@
   .tg { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
   .tg.off { opacity: 0.5; cursor: default; }
   .sw { width: 14px; height: 0; border-top: 2px solid var(--c); display: inline-block; }
-  .tg-v, .v { --c: #4ecdc4; }
-  .tg-h, .h { --c: #5b8def; }
-  .tg-u, .u { --c: #e0a03c; }
-  .tg-t, .t, .x { --c: #d9607a; }
+  .tg-v, .v { --c: var(--st-rc-c1); }
+  .tg-h, .h { --c: var(--st-rc-c2); }
+  .tg-u, .u { --c: var(--st-rc-c3); }
+  .tg-t, .t, .x { --c: var(--st-rc-c4); }
   .conc { fill: var(--st-surface-3, rgba(128, 128, 128, 0.12)); stroke: var(--st-text-3); stroke-width: 1; }
-  .zone { fill: rgba(217, 96, 122, 0.08); stroke: none; }
-  .col { fill: rgba(91, 141, 239, 0.1); stroke: var(--st-text-2); stroke-width: 1; stroke-dasharray: 3 2; }
+  .zone { fill: color-mix(in srgb, var(--st-rc-c4) 8%, transparent); stroke: none; }
+  .col { fill: color-mix(in srgb, var(--st-rc-c2) 10%, transparent); stroke: var(--st-text-2); stroke-width: 1; stroke-dasharray: 3 2; }
   .v line { stroke: var(--c); stroke-width: 1; opacity: 0.8; }
   .v line.bnd { stroke-width: 2.2; opacity: 1; }
   .v circle { fill: var(--c); }
   .v circle.bnd { fill: var(--st-text); }
   .h line { stroke: var(--c); stroke-width: 1; }
-  .dw { --c: #e8705f; }
+  .dw { --c: var(--st-rc-dw); }
   .dw line { stroke: var(--c); stroke-width: 1.2; }
   .u line, .u path { stroke: var(--c); stroke-width: 1.6; fill: none; }
   .t line, .t rect, .x line { stroke: var(--c); stroke-width: 1.2; fill: none; }

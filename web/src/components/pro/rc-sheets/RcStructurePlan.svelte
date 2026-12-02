@@ -120,7 +120,7 @@
   .bubble { fill: var(--st-surface); stroke: var(--st-text-3); stroke-width: 0.8; }
   .bname { font-size: 9px; fill: var(--st-text-2); text-anchor: middle; dominant-baseline: central; }
   .item { cursor: pointer; outline: none; }
-  .fixed { fill: #d4145a; stroke: var(--st-surface); stroke-width: 0.8; }
+  .fixed { fill: var(--st-rc-fixed); stroke: var(--st-surface); stroke-width: 0.8; }
   .beam { stroke: var(--c); opacity: 0.35; stroke-linecap: butt; }
   .beam-axis { stroke: var(--c); stroke-width: 1.2; }
   .cut { fill: var(--st-surface); stroke: var(--c); stroke-width: 1; }

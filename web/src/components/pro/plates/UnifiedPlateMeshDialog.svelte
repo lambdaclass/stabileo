@@ -171,9 +171,9 @@
   .pmd-table th { color: var(--st-text-3); font-weight: 500; }
   .pmd-table tr.refused td { color: var(--st-danger, #e06c6c); }
   .pmd-table td.warn, .pmd-note td { color: var(--st-warn, #d9a441); }
-  .pmd-svg { background: var(--st-ink); border: 1px solid var(--st-hair); border-radius: var(--st-radius); align-self: center; }
+  .pmd-svg { background: var(--st-bg); border: 1px solid var(--st-hair); border-radius: var(--st-radius); align-self: center; }
   .pmd-svg { overflow: visible; }
-  .pmd-svg polygon { fill: rgba(78, 205, 196, 0.12); stroke: var(--st-accent); stroke-width: 0.6; }
+  .pmd-svg polygon { fill: color-mix(in srgb, var(--st-value) 12%, transparent); stroke: var(--st-accent); stroke-width: 0.6; }
   .pmd-first { stroke: var(--st-text); stroke-width: 2.5; }
   .pmd-tag, .pmd-axes text { fill: var(--st-text); font-size: 10px; }
   .pmd-axes line { stroke: var(--st-text); stroke-width: 1.4; }
@@ -181,6 +181,6 @@
   .pmd-note-line { margin: 0; padding: 5px 8px; border-left: 2px solid var(--st-accent); background: var(--st-surface-2, rgba(255, 255, 255, 0.03)); color: var(--st-text-2); }
   .pmd-actions { display: flex; justify-content: flex-end; gap: 8px; }
   .pmd-btn { padding: 4px 12px; background: var(--st-surface-3); color: var(--st-text-2); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); font: inherit; cursor: pointer; }
-  .pmd-btn.primary { background: var(--st-accent); border-color: var(--st-accent); color: #fff; }
+  .pmd-btn.primary { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .pmd-btn:disabled { opacity: 0.5; cursor: default; }
 </style>

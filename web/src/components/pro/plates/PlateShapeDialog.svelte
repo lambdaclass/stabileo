@@ -209,28 +209,28 @@
   .psd-seg { display: inline-flex; align-self: flex-start; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); overflow: hidden; }
   .psd-seg button { padding: 3px 10px; background: none; border: none; color: var(--st-text-2); font: inherit; cursor: pointer; }
   .psd-seg button + button { border-left: 1px solid var(--st-hair-strong); }
-  .psd-seg button.on { background: var(--st-accent); color: #fff; }
+  .psd-seg button.on { background: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .psd-note, .psd-dim { margin: 0; color: var(--st-text-3); }
-  .psd-svg { width: 100%; height: auto; background: var(--st-ink); border: 1px solid var(--st-hair); border-radius: var(--st-radius); touch-action: none; user-select: none; }
+  .psd-svg { width: 100%; height: auto; background: var(--st-bg); border: 1px solid var(--st-hair); border-radius: var(--st-radius); touch-action: none; user-select: none; }
   .psd-outline { fill: none; stroke: none; }
-  .psd-cell { fill: rgba(78, 205, 196, 0.1); stroke: rgba(78, 205, 196, 0.55); stroke-width: 0.7; }
+  .psd-cell { fill: color-mix(in srgb, var(--st-value) 10%, transparent); stroke: color-mix(in srgb, var(--st-value) 55%, transparent); stroke-width: 0.7; }
   .psd-svg.holes .psd-cell { cursor: pointer; }
-  .psd-svg.holes .psd-cell:hover { fill: rgba(78, 205, 196, 0.28); }
+  .psd-svg.holes .psd-cell:hover { fill: color-mix(in srgb, var(--st-value) 28%, transparent); }
   .psd-cell.on, .psd-svg.holes .psd-cell.on:hover { fill: var(--st-danger, #e06c6c); fill-opacity: 0.55; stroke: var(--st-danger, #e06c6c); }
   .psd-box { fill: none; stroke: var(--st-text); stroke-width: 1; stroke-dasharray: 4 3; pointer-events: none; }
-  .psd-hole { fill: var(--st-ink); stroke: var(--st-warn, #d9a441); stroke-width: 1.5; stroke-dasharray: 4 3; }
+  .psd-hole { fill: var(--st-bg); stroke: var(--st-warn, #d9a441); stroke-width: 1.5; stroke-dasharray: 4 3; }
   .psd-side { fill: none; stroke: var(--st-text); stroke-width: 2; }
   .psd-side.curved { stroke: var(--st-warn, #d9a441); }
   .psd-side.sel { stroke: var(--st-accent); stroke-width: 4; }
   .psd-side-hit { fill: none; stroke: transparent; stroke-width: 16; cursor: pointer; }
   .psd-side-hit:focus-visible { outline: none; stroke: var(--st-focus, #6aa9ff); stroke-opacity: 0.4; }
-  .psd-label { fill: var(--st-text); font-size: 12px; font-weight: 600; paint-order: stroke; stroke: var(--st-ink); stroke-width: 3px; pointer-events: none; }
+  .psd-label { fill: var(--st-text); font-size: 12px; font-weight: 600; paint-order: stroke; stroke: var(--st-bg); stroke-width: 3px; pointer-events: none; }
   .psd-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .psd-row label { display: inline-flex; gap: 5px; align-items: center; }
-  .psd :global(input.psd-num) { width: 72px; padding: 2px 5px; background: var(--st-ink); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); font-family: var(--st-font-mono, monospace); }
+  .psd :global(input.psd-num) { width: 72px; padding: 2px 5px; background: var(--st-bg); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); font-family: var(--st-font-mono, monospace); }
   .psd-msg { margin: 0; color: var(--st-text); }
   .psd-actions { display: flex; justify-content: flex-end; }
   .psd-btn { padding: 4px 12px; background: var(--st-surface-3); color: var(--st-text-2); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); font: inherit; cursor: pointer; }
-  .psd-btn.primary { background: var(--st-accent); border-color: var(--st-accent); color: #fff; }
+  .psd-btn.primary { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .psd-btn:disabled { opacity: 0.5; cursor: default; }
 </style>

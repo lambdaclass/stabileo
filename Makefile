@@ -207,6 +207,7 @@ check.fail-closed:
 
 lint.repo:
 	$(NIX_RUN) node scripts/check-agent-mistakes.mjs
+	$(NIX_RUN) python3 -B -I .github/scripts/check-self-hosted-workspace.py
 
 test.agent-mistakes:
 	$(NIX_RUN) node --test scripts/tests/check-agent-mistakes.test.mjs
@@ -636,6 +637,7 @@ test.ci-scripts: test.research-wasm-paths test.switch-on-e2e test.testing-move t
 	python3 -B -I scripts/tests/test_ci_aggregate.py
 	python3 -B -I scripts/tests/test_production_parity.py
 	python3 -B -I scripts/tests/test_full_history_checkouts.py
+	$(NIX_RUN) python3 -B -I scripts/tests/test_self_hosted_workspace.py
 	python3 -B -I scripts/tests/test_ci_selection.py
 	python3 -B -I scripts/tests/test_check_wall_clock_tests.py
 	python3 -B -I scripts/tests/test_check_fail_closed.py

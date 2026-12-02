@@ -108,10 +108,10 @@
   .conc { fill: var(--st-surface-3, rgba(128, 128, 128, 0.12)); stroke: var(--st-text-3); stroke-width: 1; }
   .layer line { stroke: var(--c); stroke-width: 1.1; opacity: 0.9; }
   .layer circle { fill: var(--c); }
-  .rsl-bottomX, .layer-bottomX { --c: #4ecdc4; }
-  .rsl-bottomY, .layer-bottomY { --c: #5b8def; }
-  .rsl-topX, .layer-topX { --c: #e0a03c; }
-  .rsl-topY, .layer-topY { --c: #d9607a; }
+  .rsl-bottomX, .layer-bottomX { --c: var(--st-rc-c1); }
+  .rsl-bottomY, .layer-bottomY { --c: var(--st-rc-c2); }
+  .rsl-topX, .layer-topX { --c: var(--st-rc-c3); }
+  .rsl-topY, .layer-topY { --c: var(--st-rc-c4); }
   .dim { font-size: 10px; fill: var(--st-text-3); text-anchor: middle; font-family: var(--st-mono); }
   .dim.start { text-anchor: start; }
   .axes line { stroke: var(--st-text-3); }

@@ -80,8 +80,9 @@
 <style>
   .r3d { display: flex; flex-direction: column; gap: 6px; }
   .r3d-btn { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 12px; border: 1px solid var(--st-accent); border-radius: var(--st-radius); background: var(--st-surface-2); color: var(--st-text); font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
-  .r3d-btn:hover:not(:disabled) { background: var(--st-surface-3); }
-  .r3d-btn.on { background: var(--st-accent); color: #fff; }
+  .r3d-btn:hover:not(:disabled) { background: var(--st-surface-3); color: var(--st-text); }
+  .r3d-btn.on { background: var(--st-accent-fill); color: var(--st-text-on-accent); }
+  .r3d-btn.on:hover:not(:disabled) { background: var(--st-accent-fill-hover); color: var(--st-text-on-accent); }
   .r3d-btn:disabled { opacity: 0.55; cursor: default; border-color: var(--st-hair-strong); }
   .r3d-btn:focus-visible { outline: 2px solid var(--st-focus); outline-offset: 2px; }
   .r3d-n { margin-left: auto; font-size: 0.7rem; font-weight: 400; opacity: 0.85; font-family: var(--st-mono); }
@@ -94,6 +95,6 @@
   .r3d-fams { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 0.72rem; color: var(--st-text-2); }
   .r3d-fams label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
   .r3d-ghost { display: flex; align-items: center; gap: 6px; font-size: 0.74rem; color: var(--st-text-2); cursor: pointer; }
-  .r3d-unverified { margin: 0; padding: 4px 8px; border-left: 3px solid #ff2bd6; font-size: 0.72rem; line-height: 1.4; color: var(--st-text); }
+  .r3d-unverified { margin: 0; padding: 4px 8px; border-left: 3px solid var(--st-rc-unverified); font-size: 0.72rem; line-height: 1.4; color: var(--st-text); }
   .r3d-hint { margin: 0; font-size: 0.68rem; line-height: 1.45; color: var(--st-text-3); }
 </style>

@@ -68,7 +68,7 @@
     color: var(--st-text);
     font: inherit;
     font-size: 0.78rem;
-    color-scheme: dark;
+    color-scheme: inherit;
   }
   .pi input:focus-visible { outline: 2px solid var(--st-focus); outline-offset: 1px; }
   .pi input:disabled { opacity: 0.45; }

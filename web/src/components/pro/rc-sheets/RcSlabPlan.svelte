@@ -144,10 +144,10 @@
   .rsp-fit { width: 100%; overflow-x: auto; }
   .leg { font-size: 8px; fill: var(--c); font-family: var(--st-mono); }
   .lbl { font-size: 9px; fill: var(--c); text-anchor: middle; font-family: var(--st-mono); font-weight: 600; }
-  .bottom-x { --c: #2a9d8f; }
-  .bottom-y { --c: #3d6fd6; }
-  .top-x { --c: #d08a1e; }
-  .top-y { --c: #c64a6a; }
+  .bottom-x { --c: var(--st-rc-plan-bx); }
+  .bottom-y { --c: var(--st-rc-plan-by); }
+  .top-x { --c: var(--st-rc-plan-tx); }
+  .top-y { --c: var(--st-rc-plan-ty); }
   .k-bent .rod { stroke-width: 2.2; }
   .k-corner .rod { stroke-dasharray: 6 2; }
   .k-integrity .rod { stroke-width: 2.6; }

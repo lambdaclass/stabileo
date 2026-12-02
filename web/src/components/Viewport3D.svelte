@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { themedContext } from '../lib/theme/ink';
   import { editorActivity } from '../lib/utils/editor-activity';
   const editorActive = editorActivity();
   import { is3DWorkspace } from '../lib/utils/workspace';
@@ -1180,6 +1181,7 @@
       setCameraUp(camera);
       camera.position.set(pos.x, pos.y, pos.z);
       controls.target.set(tgt.x, tgt.y, tgt.z);
+      if (camera === orthoCamera && uiStore.cameraOrthoZoom3D > 0) { orthoCamera.zoom = uiStore.cameraOrthoZoom3D; orthoCamera.updateProjectionMatrix(); }
       controls.update();
       invalidate();
     };
@@ -1422,7 +1424,7 @@
   const fbView = new THREE.Vector3();
   function drawFreeBody3D(): void {
     if (!fbCanvas || !container) return;
-    const g = fbCanvas.getContext('2d');
+    const g = themedContext(fbCanvas);
     if (!g) return;
     const on = resultsStore.diagramType === 'despiece' && !!resultsStore.results3D && !buildTimelapse.active && (!__PUBLIC_FEATURES__.proRcSheets || !sceneHost.solo);
     if (!on) {
@@ -4803,8 +4805,8 @@
     z-index: 50;
     pointer-events: none;
     font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
-    color: #cfe8ff;
-    background: rgba(10, 18, 28, 0.82);
+    color: var(--st-text);
+    background: color-mix(in srgb, var(--st-bg) 82%, transparent);
     border: 1px solid rgba(120, 180, 255, 0.25);
     border-radius: 6px;
     padding: 6px 8px;
@@ -4851,7 +4853,7 @@
     color: var(--st-text-2);
   }
   .lasso-path { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 15; }
-  .lasso-path polygon { fill: rgba(127, 212, 204, 0.12); stroke: #7fd4cc; stroke-width: 1.5; stroke-dasharray: 4 3; }
+  .lasso-path polygon { fill: color-mix(in srgb, var(--st-value) 12%, transparent); stroke: #7fd4cc; stroke-width: 1.5; stroke-dasharray: 4 3; }
 
   /* The card positions itself; this only keeps presses on it off the model. */
   .vp-prompt, .vp-hidden-chip { display: contents; }
@@ -4885,7 +4887,7 @@
   .clip-axis-btns button {
     width: 24px;
     height: 24px;
-    border: 1px solid #445;
+    border: 1px solid var(--st-hair-strong);
     border-radius: 3px;
     background: transparent;
     color: var(--st-text-2);
@@ -4904,7 +4906,7 @@
     accent-color: #4ecdc4;
   }
   .clip-val {
-    color: #aabbcc;
+    color: var(--st-text-2);
     font-size: 0.65rem;
     min-width: 30px;
     text-align: right;
@@ -4921,8 +4923,8 @@
   }
 
   .coord-dialog {
-    background: #16213e;
-    border: 1px solid #0f3460;
+    background: var(--st-surface);
+    border: 1px solid var(--st-hair-strong);
     border-radius: 8px;
     padding: 1rem 1.25rem;
     min-width: 200px;
@@ -4931,7 +4933,7 @@
 
   .coord-title {
     font-size: 0.85rem;
-    color: #4ecdc4;
+    color: var(--st-value);
     margin-bottom: 0.75rem;
     font-weight: 600;
   }
@@ -4945,7 +4947,7 @@
 
   .coord-row label {
     width: 20px;
-    color: #aaa;
+    color: var(--st-text-2);
     font-size: 0.8rem;
     font-weight: 600;
     text-align: center;
@@ -4953,10 +4955,10 @@
 
   .coord-row input {
     flex: 1;
-    background: #0f3460;
-    border: 1px solid #1a4a7a;
+    background: var(--st-surface-3);
+    border: 1px solid var(--st-hair-strong);
     border-radius: 4px;
-    color: #eee;
+    color: var(--st-text);
     padding: 0.3rem 0.5rem;
     font-size: 0.85rem;
     text-align: right;
@@ -4965,7 +4967,7 @@
 
   .coord-row input:focus {
     outline: none;
-    border-color: #4ecdc4;
+    border-color: var(--st-value);
   }
 
   .coord-actions {
@@ -4977,27 +4979,27 @@
 
   .coord-btn-ok {
     padding: 0.3rem 0.8rem;
-    background: #e94560;
+    background: var(--st-accent-fill);
     border: none;
     border-radius: 4px;
-    color: white;
+    color: var(--st-text-on-accent);
     font-size: 0.8rem;
     cursor: pointer;
   }
 
-  .coord-btn-ok:hover { background: #ff6b6b; }
+  .coord-btn-ok:hover { background: var(--st-accent-fill-hover); }
 
   .coord-btn-cancel {
     padding: 0.3rem 0.8rem;
-    background: #2a2a4e;
+    background: var(--st-surface-3);
     border: none;
     border-radius: 4px;
-    color: #aaa;
+    color: var(--st-text-2);
     font-size: 0.8rem;
     cursor: pointer;
   }
 
-  .coord-btn-cancel:hover { background: #3a3a5e; }
+  .coord-btn-cancel:hover { background: color-mix(in srgb, var(--st-text) 10%, var(--st-surface-3)); }
 
   .diagram-legend {
     position: absolute;
@@ -5006,10 +5008,10 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    background: rgba(10, 15, 30, 0.85);
+    background: color-mix(in srgb, var(--st-bg) 85%, transparent);
     padding: 5px 12px;
     border-radius: 5px;
-    border: 1px solid #334;
+    border: 1px solid var(--st-hair-strong);
     pointer-events: none;
     z-index: 10;
   }
@@ -5022,7 +5024,7 @@
   }
 
   .legend-text {
-    color: #ccd;
+    color: var(--st-text-2);
     font-size: 0.78rem;
     font-family: monospace;
   }
@@ -5033,23 +5035,22 @@
      without relying on hue alone. */
   .legend-stale {
     margin-left: 6px;
-    background:
-      repeating-linear-gradient(45deg, #8a8f7a 0 3px, #5d6154 3px 6px);
+    background: repeating-linear-gradient(45deg, #8a8f7a 0 3px, #5d6154 3px 6px);
   }
   .legend-unavailable { margin-left: 6px; }
   .legend-current { margin-left: 0; }
 
   .hover-tooltip {
     position: absolute;
-    background: rgba(10, 15, 30, 0.92);
-    color: #ccd;
+    background: color-mix(in srgb, var(--st-bg) 92%, transparent);
+    color: var(--st-text-2);
     padding: 4px 10px;
     border-radius: 4px;
     font-size: 0.75rem;
     font-family: monospace;
     pointer-events: none;
     white-space: nowrap;
-    border: 1px solid #334;
+    border: 1px solid var(--st-hair-strong);
     z-index: 20;
   }
 
@@ -5060,8 +5061,8 @@
     z-index: 15;
   }
   .box-select-rect.window-mode {
-    border: 1px solid #4ecdc4;
-    background: rgba(78, 205, 196, 0.08);
+    border: 1px solid var(--st-value);
+    background: color-mix(in srgb, var(--st-value) 8%, transparent);
   }
   .box-select-rect.crossing-mode {
     border: 1px dashed #44bb44;
@@ -5082,7 +5083,7 @@
   .tl-stage :global(canvas.tl-frame) {
     display: block;
     flex: none;
-    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--st-text) 6%, transparent);
   }
   .axis-gizmo-hit {
     position: absolute;

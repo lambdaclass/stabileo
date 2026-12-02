@@ -109,6 +109,6 @@
   .pg-ask { display: flex; align-items: center; gap: 0.4rem; padding: 0 0.5rem 0.45rem; font-size: 0.66rem; color: var(--st-text-2); }
   .pg-ask span { flex: 1; }
   .pg-go, .pg-no { font-size: 0.66rem; padding: 0.15rem 0.5rem; border-radius: var(--st-radius); cursor: pointer; }
-  .pg-go { background: var(--st-accent); color: var(--st-text-on-accent); border: none; }
+  .pg-go { background: var(--st-accent-fill); color: var(--st-text-on-accent); border: none; }
   .pg-no { background: none; color: var(--st-text-2); border: 1px solid var(--st-hair); }
 </style>

@@ -229,7 +229,7 @@
 
   .example-item:hover {
     background: var(--st-surface-3);
-    color: white;
+    color: var(--st-text);
   }
 
   .example-name {
@@ -292,7 +292,7 @@
 
   .file-btn:hover:not(:disabled) {
     background: var(--st-surface-3);
-    color: white;
+    color: var(--st-text);
   }
 
   .file-btn:disabled {

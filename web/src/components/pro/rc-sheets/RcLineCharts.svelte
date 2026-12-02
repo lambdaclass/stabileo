@@ -90,10 +90,10 @@
   .small.end { text-anchor: end; }
   .envaxis { stroke: var(--st-text-3); stroke-width: 0.7; }
   .mu { stroke: none; }
-  .mu.pos { fill: rgba(78, 205, 196, 0.22); }
-  .mu.neg { fill: rgba(232, 93, 74, 0.22); }
+  .mu.pos { fill: color-mix(in srgb, var(--st-rc-c1) 22%, transparent); }
+  .mu.neg { fill: color-mix(in srgb, var(--st-rc-neg) 22%, transparent); }
   .phim, .phiv { fill: none; stroke: var(--st-text); stroke-width: 1.3; stroke-dasharray: 5 3; }
-  .vu { fill: rgba(224, 160, 60, 0.25); stroke: none; }
+  .vu { fill: color-mix(in srgb, var(--st-rc-c3) 25%, transparent); stroke: none; }
   .phim.off, .phiv.off { opacity: 0.35; stroke-dasharray: 1 4; }
   .prov { fill: none; stroke: var(--st-ok); stroke-width: 1.6; }
   .req { fill: none; stroke: var(--st-danger); stroke-width: 1.4; }

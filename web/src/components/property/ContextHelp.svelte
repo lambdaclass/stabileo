@@ -74,7 +74,7 @@
 
 <style>
   .help-panel {
-    background: #1a2a3e;
+    background: var(--st-surface-3);
     border: 1px solid #2a4a6e;
     border-radius: 6px;
     padding: 0.75rem;
@@ -83,7 +83,7 @@
 
   .help-title {
     font-size: 0.8rem;
-    color: #4ecdc4;
+    color: var(--st-value);
     font-weight: 700;
     text-transform: none;
     letter-spacing: 0;
@@ -101,7 +101,7 @@
 
   .help-steps li {
     font-size: 0.75rem;
-    color: #bbb;
+    color: var(--st-text-2);
     padding-left: 0.5rem;
     border-left: 2px solid #2a4a6e;
   }

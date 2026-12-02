@@ -432,12 +432,12 @@
      `--st-warn`, which is the very border this banner already used. Now the fill and the
      rule come from one hue. */
   .banner-warn { background: var(--st-warn-bg); border: 1px solid var(--st-warn); color: var(--st-text); }
-  .banner-info { background: rgba(127, 212, 204,0.11); border: 1px solid var(--st-hair-strong); color: var(--st-text); }
+  .banner-info { background: color-mix(in srgb, var(--st-value) 11%, transparent); border: 1px solid var(--st-hair-strong); color: var(--st-text); }
   .banner-stale { border: 1px solid var(--st-text-3); color: var(--st-text);
     background: repeating-linear-gradient(45deg, rgba(138,143,122,0.16) 0 6px, rgba(93,97,84,0.16) 6px 12px); }
-  .banner-btn { padding: 2px 8px; background: rgba(255,255,255,0.08);
-    border: 1px solid rgba(255,255,255,0.18); border-radius: 3px; color: inherit;
+  .banner-btn { padding: 2px 8px; background: color-mix(in srgb, var(--st-text) 8%, transparent);
+    border: 1px solid color-mix(in srgb, var(--st-text) 18%, transparent); border-radius: 3px; color: inherit;
     font-size: 0.7rem; font-weight: 600; cursor: pointer; }
-  .banner-btn:hover { background: rgba(255,255,255,0.16); }
+  .banner-btn:hover { background: color-mix(in srgb, var(--st-text) 16%, transparent); }
   .banner-btn:focus-visible { outline: 2px solid var(--st-value); outline-offset: 1px; }
 </style>

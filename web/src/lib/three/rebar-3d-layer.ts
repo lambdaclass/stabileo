@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Rebar3d, RebarTone } from '../rc-sheets/rebar-3d';
+import { plainContext } from '../theme/ink';
 
 export type Host = { scene: THREE.Scene; redraw: () => void };
 
@@ -30,7 +31,7 @@ export function toneColour(tone: RebarTone): THREE.Color {
 export function tokenColour(token: string, fallback: string): THREE.Color {
   if (typeof document === 'undefined' || !token) return new THREE.Color(fallback);
   const raw = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
-  if (probe === undefined) probe = document.createElement('canvas').getContext('2d');
+  if (probe === undefined) probe = plainContext(document.createElement('canvas'));
   if (!raw || !probe) return new THREE.Color(fallback);
   probe.fillStyle = fallback;
   probe.fillStyle = raw;

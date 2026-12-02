@@ -67,7 +67,7 @@
 <style>
   .pm-in { width: 58px; padding: 2px 4px; font: inherit; font-size: 0.7rem; text-align: right; color: var(--st-text); background: var(--st-surface-3); border: 1px solid var(--st-hair); border-radius: 3px; }
   .pm-x { background: none; border: none; color: var(--st-text-3); cursor: pointer; font-size: 0.9rem; padding: 0 4px; }
-  .pm-x:hover { color: #e5484d; }
+  .pm-x:hover { color: var(--st-danger); }
   .pm-row { display: flex; gap: 6px; }
   .pm-add { padding: 4px 10px; border-radius: 4px; cursor: pointer; font: inherit; font-size: 0.7rem; background: var(--st-surface-2); border: 1px solid var(--st-hair-strong); color: var(--st-text-2); }
 </style>

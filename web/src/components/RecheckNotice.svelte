@@ -259,7 +259,7 @@
     cursor: pointer;
   }
   .rc-btn:disabled, .rc-banner-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-  .rc-primary { background: var(--st-accent, #4a90d9); border-color: var(--st-accent, #4a90d9); color: #fff; }
+  .rc-primary { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .rc-advisory { border-color: var(--st-danger, #d9534f); }
   /* Only one of .rc and .rc-list may scroll: a drag on a nested list never reaches the controls below it. */
   @media (max-height: 520px) {
