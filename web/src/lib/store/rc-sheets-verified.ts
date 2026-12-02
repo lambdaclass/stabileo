@@ -12,7 +12,7 @@ export function unverifiedRows(rows: SheetRows): UnverifiedRow[] {
     list.flatMap((r, i) => (none(i) ? [{ family, key: r.key, name: r.name, level: r.level }] : []));
   return [
     ...of('beam', rows.line, (i) => unverifiedProposal(rows.line[i]!, spans(rows.line[i]!.group))),
-    ...of('slab', rows.slab, (i) => unverifiedProposal(rows.slab[i]!)),
+    ...of('slab', rows.slab, (i) => sharingPanels(rows, rows.slab.filter((r) => unverifiedProposal(r)).map((r) => r.key)).has(rows.slab[i]!.key)),
     ...of('vertical', rows.column, (i) => unverifiedProposal(rows.column[i]!) || (!rows.column[i]!.isAdopted && refusedPiers.has(rows.column[i]!.pier?.key ?? ''))),
     ...of('vertical', rows.wall, (i) => unverifiedProposal(rows.wall[i]!)),
     ...of('footing', rows.footing, (i) => unverifiedProposal(rows.footing[i]!)),
@@ -20,10 +20,23 @@ export function unverifiedRows(rows: SheetRows): UnverifiedRow[] {
   ];
 }
 
+function sharingPanels(rows: SheetRows, failing: readonly string[]): Set<string> {
+  const out = new Set(failing);
+  const packages = rows.slabPlan.flatMap((p) => p.packages);
+  for (let grown = out.size > 0; grown;) {
+    grown = false;
+    for (const pk of packages) {
+      if (!pk.panels.some((k) => out.has(k))) continue;
+      for (const k of pk.panels) if (!out.has(k)) { out.add(k); grown = true; }
+    }
+  }
+  return out;
+}
+
 export function verifiedRows(rows: SheetRows): SheetRows {
   const out = new Set(unverifiedRows(rows).map((r) => r.key));
   if (!out.size) return rows;
   const keep = <R extends { key: string }>(list: R[]) => list.filter((r) => !out.has(r.key));
-  const slabPlan = rows.slabPlan.map((p) => (p.packages.some((pk) => pk.panels.every((k) => out.has(k))) ? { ...p, packages: p.packages.filter((pk) => !pk.panels.every((k) => out.has(k))) } : p));
+  const slabPlan = rows.slabPlan.map((p) => (p.packages.some((pk) => pk.panels.some((k) => out.has(k))) ? { ...p, packages: p.packages.filter((pk) => !pk.panels.some((k) => out.has(k))) } : p));
   return { ...rows, line: keep(rows.line), column: keep(rows.column), slab: keep(rows.slab), slabPlan, wall: keep(rows.wall), footing: keep(rows.footing), stair: keep(rows.stair) };
 }

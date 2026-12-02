@@ -49,6 +49,19 @@ export function wall() {
   return wallRow(d, { mat: { fc: 30, fy: 420 }, cover: 0.025, barDia: 12, diameters: [10, 12, 16, 20, 25] }, undefined, fmt);
 }
 
+export function detachedFloor() {
+  const sctx = { mat: { fc: 25, fy: 420 }, cover: 0.02, diameters: [6, 8, 10, 12, 16] };
+  const demand = (key: string, x0: number, x1: number, m: [number, number, number, number]): SlabDemand => ({
+    key, name: key, level: 'N1', lx: x1 - x0, ly: 5, h: 0.15, bounds: { x0, x1, y0: 0, y1: 5, z: 3 },
+    m: { bottomX: { value: m[0] }, bottomY: { value: m[1] }, topX: { value: m[2] }, topY: { value: m[3] } },
+  });
+  const beam = (x1: number, y1: number, x2: number, y2: number): PlanBeam => ({ x1, y1, x2, y2, b: 0.2, kind: 'beam' });
+  const rules = rulesFor('cirsoc201-2025');
+  const rows = [demand('L1', 0, 4, [8, 5, 12, 6]), demand('L2', 4, 9, [10, 6, 14, 7]), demand('L3', 20, 24, [8, 5, 12, 6])].map((d) => rules.slabRow(d, sctx, undefined, fmt));
+  const geom: LevelGeometry = { level: 'N1', beams: [beam(0, 0, 0, 5), beam(4, 0, 4, 5), beam(9, 0, 9, 5), beam(0, 0, 9, 0), beam(0, 5, 9, 5), beam(20, 0, 20, 5), beam(24, 0, 24, 5), beam(20, 0, 24, 0), beam(20, 5, 24, 5)], columns: [{ x: 0, y: 0, b: 0.3, h: 0.3 }] };
+  return { plan: slabPlan('N1', rows, geom, { ...sctx, bent: false }), rows };
+}
+
 export function level() {
   const sctx = { mat: { fc: 25, fy: 420 }, cover: 0.02, diameters: [6, 8, 10, 12, 16] };
   const demand = (key: string, x0: number, x1: number, m: [number, number, number, number]): SlabDemand => ({
