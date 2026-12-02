@@ -525,9 +525,9 @@
   }
 
   .ft-opt-btn.active {
-    background: var(--st-accent);
+    background: var(--st-accent-fill);
     border-color: var(--st-danger);
-    color: white;
+    color: var(--st-text-on-accent);
   }
 
   .ft-sup-btn {
@@ -652,17 +652,17 @@
     align-items: center;
     gap: 4px;
     padding: 2px 6px;
-    background: var(--st-accent);
+    background: var(--st-accent-fill);
     border: 1px solid var(--st-danger);
     border-radius: 3px;
-    color: white;
+    color: var(--st-text-on-accent);
     cursor: pointer;
     font-size: 0.65rem;
     white-space: nowrap;
   }
 
   .ft-load-delete:hover {
-    background: var(--st-danger);
+    background: var(--st-accent-fill-hover);
   }
 
   .ft-load-done {

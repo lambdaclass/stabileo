@@ -246,8 +246,8 @@
   }
 
   .btn-danger {
-    background: var(--st-accent);
-    color: white;
+    background: var(--st-accent-fill);
+    color: var(--st-text-on-accent);
   }
 
   .btn-danger:hover {

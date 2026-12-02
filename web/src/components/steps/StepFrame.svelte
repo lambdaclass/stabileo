@@ -100,7 +100,7 @@
     border: 1px solid var(--st-hair-strong); border-radius: 4px; background: var(--st-surface-2); color: var(--st-text-2);
   }
   .sf-nav button.past { color: var(--st-text); }
-  .sf-nav button.on { background: var(--st-accent); border-color: var(--st-accent); color: #fff; }
+  .sf-nav button.on { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .sf-nav-end { margin-left: auto; display: flex; align-items: center; }
   .sf-nav-end :global(.sf-toggle) {
     min-width: 0; background: none; border: 1px solid var(--st-hair-strong); color: var(--st-text-2); font-family: inherit;
@@ -112,7 +112,7 @@
   /* The sketch and the formulas size themselves to this width: it must not change as the scrollbar comes and goes. */
   .sf-body { flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; scrollbar-gutter: stable; padding: 0.3rem 0.75rem 0.8rem; min-height: 0; }
   .sf-step { margin: 0.5rem 0 0.4rem; font-size: 0.92rem; color: var(--st-text); line-height: 1.35; }
-  .sf-num { display: inline-block; padding: 0.05rem 0.45rem; margin-right: 0.3rem; border-radius: 3px; background: color-mix(in srgb, var(--st-accent) 85%, #000); color: #fff; font-size: 0.72rem; font-weight: 600; }
+  .sf-num { display: inline-block; padding: 0.05rem 0.45rem; margin-right: 0.3rem; border-radius: 3px; background: var(--st-accent-fill); color: var(--st-text-on-accent); font-size: 0.72rem; font-weight: 600; }
   .sf-foot { display: flex; justify-content: space-between; align-items: center; padding: 0.4rem 0.75rem; border-top: 1px solid var(--st-hair); flex: none; }
   .sf-foot button {
     background: transparent; border: 1px solid var(--st-hair-strong); border-radius: 4px; font-family: inherit;

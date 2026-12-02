@@ -214,8 +214,8 @@
   }
 
   .ft-close:hover {
-    background: var(--st-accent);
-    color: white;
+    background: var(--st-accent-fill);
+    color: var(--st-text-on-accent);
   }
 
   /* Options row */
@@ -307,7 +307,7 @@
 
   .ft-reopen:hover {
     background: var(--st-surface-3);
-    color: white;
+    color: var(--st-text);
     border-color: var(--st-interactive);
   }
 

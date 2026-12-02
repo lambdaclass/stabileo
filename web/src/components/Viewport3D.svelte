@@ -4941,10 +4941,10 @@
 
   .coord-btn-ok {
     padding: 0.3rem 0.8rem;
-    background: var(--st-accent);
+    background: var(--st-accent-fill);
     border: none;
     border-radius: 4px;
-    color: white;
+    color: var(--st-text-on-accent);
     font-size: 0.8rem;
     cursor: pointer;
   }

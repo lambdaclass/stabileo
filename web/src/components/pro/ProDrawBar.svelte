@@ -181,7 +181,7 @@
   .db-seg { display: inline-flex; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); overflow: hidden; }
   .db-seg button { padding: 2px 8px; background: none; border: none; color: var(--st-text-2); font: inherit; cursor: pointer; }
   .db-seg button + button { border-left: 1px solid var(--st-hair-strong); }
-  .db-seg button.on { background: var(--st-accent); color: #fff; }
+  .db-seg button.on { background: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .db-chips { display: inline-flex; gap: 4px; }
   .db-chip {
     min-width: 26px; padding: 1px 5px; text-align: center;

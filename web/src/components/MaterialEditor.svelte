@@ -197,8 +197,8 @@
   }
 
   .btn-ok {
-    background: var(--st-accent);
-    color: white;
+    background: var(--st-accent-fill);
+    color: var(--st-text-on-accent);
   }
   .btn-ok:hover { background: #ff6b6b; }
 

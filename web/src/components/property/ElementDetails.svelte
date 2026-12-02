@@ -474,9 +474,9 @@
   }
 
   .hinge-btn.active {
-    background: var(--st-accent);
+    background: var(--st-accent-fill);
     border-color: #ff6b6b;
-    color: white;
+    color: var(--st-text-on-accent);
   }
 
   .hinge-btn.active:hover {
@@ -499,8 +499,8 @@
   }
 
   .btn-danger {
-    background: var(--st-accent);
-    color: white;
+    background: var(--st-accent-fill);
+    color: var(--st-text-on-accent);
   }
 
   .btn-danger:hover {

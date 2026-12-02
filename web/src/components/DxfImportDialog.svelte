@@ -458,11 +458,10 @@
   .btn-primary {
     background: var(--st-accent-fill);
     color: var(--st-text-on-accent);
-    color: white;
   }
 
   .btn-primary:hover:not(:disabled) {
-    background: var(--st-danger);
+    background: var(--st-accent-fill-hover);
   }
 
   .btn-primary:disabled {
@@ -478,6 +477,6 @@
 
   .btn-secondary:hover {
     background: var(--st-hair-strong);
-    color: white;
+    color: var(--st-text);
   }
 </style>

@@ -279,6 +279,7 @@
      bold); this darker fill gives 5.12:1, and 3.56:1 against ink as a control. Hover 6.13:1. */
   --st-accent-fill: #c4401f;
   --st-accent-fill-hover: #b0381b;
+  --st-danger-fill: var(--st-red);
   --st-accent-hover: #f05a3c;
   --st-selected: var(--st-vermillion);      /* THIS object is selected */
   --st-selected-bg: var(--st-vermillion-dim);

@@ -238,7 +238,7 @@
 
   .review-btn:hover:not(:disabled) {
     background: var(--st-surface-3);
-    color: white;
+    color: var(--st-text);
   }
 
   .review-btn:disabled {

@@ -3287,12 +3287,12 @@
   }
 
   .banner-btn.restore {
-    background: var(--st-accent);
-    color: white;
+    background: var(--st-accent-fill);
+    color: var(--st-text-on-accent);
   }
 
   .banner-btn.restore:hover {
-    background: var(--st-danger);
+    background: var(--st-accent-fill-hover);
   }
 
   .banner-btn.discard {
@@ -3302,7 +3302,7 @@
 
   .banner-btn.discard:hover {
     background: var(--st-hair-strong);
-    color: white;
+    color: var(--st-text);
   }
 
   /*
@@ -3335,12 +3335,12 @@
   }
 
   .btn-primary {
-    background: var(--st-accent);
-    color: white;
+    background: var(--st-accent-fill);
+    color: var(--st-text-on-accent);
   }
 
   .btn-primary:hover {
-    background: var(--st-danger);
+    background: var(--st-accent-fill-hover);
   }
 
   .btn-secondary {
@@ -4017,7 +4017,7 @@
 
   .mobile-bar-btn:active {
     background: var(--st-surface-3);
-    color: white;
+    color: var(--st-text);
   }
 
   /* ─── Mobile PRO upper toolbar ─── */
