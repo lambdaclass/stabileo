@@ -1776,6 +1776,9 @@ function createModelStore() {
   }
 
   let loadIndexMemo: { loads: Load[]; length: number; index: LoadTargetIndex } | undefined;
+  function rekeyLoadIndex(same: { from: Load[]; to: Load[] } | undefined): void {
+    if (same && loadIndexMemo?.loads === same.from) loadIndexMemo.loads = same.to;
+  }
   function loadIndex(): LoadTargetIndex {
     const loads = model.loads;
     if (loadIndexMemo?.loads !== loads || loadIndexMemo.length !== loads.length) loadIndexMemo = { loads, length: loads.length, index: indexLoadsByTarget(loads) };
@@ -2334,7 +2337,7 @@ function createModelStore() {
       const ownUndoBatch = !_undoBatching;
       if (ownUndoBatch) _undoBatching = true;
       _bulkMutating = true;
-      loadList.begin();
+      rekeyLoadIndex(loadList.begin());
       constraintList.begin();
       try {
         fn();
@@ -2349,7 +2352,7 @@ function createModelStore() {
         model.sections = new Map(model.sections);
         model.plates = new Map(model.plates);
         model.quads = new Map(model.quads);
-        loadList.publish();
+        rekeyLoadIndex(loadList.publish());
         constraintList.publish();
         modelVersion++;
         _onMutation?.();
@@ -4628,7 +4631,9 @@ function createModelStore() {
       if (isDefinedLoadData(model.loads.find(l => l.data.id === loadId))) return;
       if (!_undoBatching) _pushUndo?.();
       const load = model.loads.find(l => l.data.id === loadId);
-      if (load) (load.data as any).caseId = caseId;
+      if (!load) return;
+      (load.data as any).caseId = caseId;
+      model.loads = [...model.loads];
     },
 
     solveLoadSets2D(includeSelfWeight: boolean, drawPlane: DrawPlane) {

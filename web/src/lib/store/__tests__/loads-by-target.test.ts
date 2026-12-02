@@ -28,6 +28,36 @@ function loadedModel() {
 }
 
 describe('the loads-by-target index', () => {
+  it('keeps the load list and its index when a bulk edit leaves every load in place, and rebuilds them when it does not', () => {
+    const m = loadedModel();
+    const free = modelStore.addNode(20, 20, 0);
+    const loads = modelStore.loads, index = modelStore.loadsByTarget();
+    modelStore.bulkMutate(() => modelStore.removeNodes([free]));
+    expect(modelStore.nodes.has(free)).toBe(false);
+    expect(modelStore.loads).toBe(loads);
+    expect(modelStore.loadsByTarget()).toBe(index);
+    modelStore.bulkMutate(() => modelStore.updateLoad(loads[0]!.data.id, { q: -8 }));
+    expect(modelStore.loads).not.toBe(loads);
+    expect(shellAreaLoads().get(`q${m.q1}`)![0]).toMatchObject({ q: -8 });
+    const edited = modelStore.loads;
+    modelStore.bulkMutate(() => modelStore.addLoadEntries([]));
+    expect(modelStore.loads).toBe(edited);
+    const loadsNow = modelStore.loads;
+    const swapped = [loadsNow[1]!, loadsNow[0]!, ...loadsNow.slice(2)];
+    modelStore.bulkMutate(() => modelStore.replaceLoads(swapped));
+    expect(modelStore.loads).not.toBe(loadsNow);
+    expect(modelStore.loads.map((l) => l.data.id)).toEqual(swapped.map((l) => l.data.id));
+    expect(plain([...modelStore.loadsByTarget().of.quad.get(m.q1)!])).toEqual(plain(indexLoadsByTarget(modelStore.loads).of.quad.get(m.q1)!));
+
+    const before = modelStore.loads;
+    const last = before[before.length - 1]!;
+    modelStore.bulkMutate(() => { modelStore.removeLoad(last.data.id); modelStore.addLoadEntry(plain([last])[0]!); });
+    expect(modelStore.loads).not.toBe(before);
+    expect(modelStore.loads).toHaveLength(before.length);
+    expect(modelStore.loadsByTarget().of.node.get(m.n[4]!)!.map((l) => l.data.id)).toEqual(indexLoadsByTarget(modelStore.loads).of.node.get(m.n[4]!)!.map((l) => l.data.id));
+    expect(modelStore.loadsByTarget().of.node.get(m.n[4]!)![0]).toBe(modelStore.loads[modelStore.loads.length - 1]);
+  });
+
   it('lists each target\'s loads in the order of the load list, and nothing for an unknown type', () => {
     const { n, e1, e2, q1 } = loadedModel();
     const loads = modelStore.loads;
@@ -138,9 +168,14 @@ describe('the loads-by-target index', () => {
     modelStore.updateLoad(id, { q: -9 });
     expect(Object.fromEntries(shellAreaLoads())).toEqual(reference());
     expect(shellAreaLoads().get(`q${m.q1}`)![0]!.q).toBe(-9);
+    modelStore.updateLoadCaseId(id, 4);
+    expect(shellAreaLoads().get(`q${m.q1}`)![0]!.caseId).toBe(4);
+    modelStore.bulkMutate(() => modelStore.updateLoadCaseId(id, 5));
+    expect(shellAreaLoads().get(`q${m.q1}`)![0]!.caseId).toBe(5);
+    expect(Object.fromEntries(shellAreaLoads())).toEqual(reference());
     modelStore.batch(() => {
       modelStore.addLoadEntry({ type: 'surface3d', data: { id: 0, quadId: m.q1, q: -4, caseId: 3 } } as Load);
-      expect(shellAreaLoads().get(`q${m.q1}`)!.map((x) => x.caseId)).toEqual([1, 2, 3]);
+      expect(shellAreaLoads().get(`q${m.q1}`)!.map((x) => x.caseId)).toEqual([5, 2, 3]);
     });
     expect(Object.fromEntries(shellAreaLoads())).toEqual(reference());
   });
