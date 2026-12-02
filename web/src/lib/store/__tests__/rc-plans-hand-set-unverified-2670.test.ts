@@ -129,6 +129,14 @@ describe('the setting out of the column stacks, drawn from the lowest level', ()
     expect(titles[0]).toContain(`${MARK} (C1 · N1, C1 · N2)`);
   });
 
+  it('tells two columns of one name on one level apart by the coordinates the drawing prints for each', () => {
+    const plans = [plan('N1', [col(colKey, 'C1', [0, 0], 'A'), col('column:77:0', 'C1', [4, 2], 'B')])];
+    const titles = settingTitles('fail', plans);
+    expect(titles.length).toBe(1);
+    expect(titles[0]).toContain(`${MARK} (C1 · N1 (${fmt(0, 3)}; ${fmt(0, 3)}))`);
+    expect(titles[0]).not.toContain(`(${fmt(4, 3)}; ${fmt(2, 3)})`);
+  });
+
   it('names a failing column of the lowest level once, though the drawing and its stack both list it', () => {
     const titles = settingTitles('fail', [plan('N1', [col(colKey, 'C1', [0, 0], 'A')])]);
     expect(titles.length).toBe(1);

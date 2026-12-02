@@ -85,10 +85,13 @@ export function planDrawings(rows: PlanRows, sel: PlanSelection, o: PlanOptions)
   const flagged = new Set(rows.unverified ?? []);
   const marked = (ds: DrawingInput[], names?: readonly string[]) => ds.map((d) => ({ ...d, title: `${d.title} — ${o.tr('rcSheets.fig.unverified')}${names ? ` (${names.join(', ')})` : ''}` }));
   const mark = (key: string, ds: DrawingInput[]) => (flagged.has(key) ? marked(ds) : ds);
-  const markItems = (d: DrawingInput, items: readonly { key: string; name: string; level: string }[], at: string) => {
+  const markItems = (d: DrawingInput, items: readonly { key: string; name: string; level: string; place?: string }[], at: string) => {
     const failing = [...new Map(items.filter((it) => flagged.has(it.key)).map((it) => [it.key, it])).values()];
-    const keysOf = (name: string) => new Set(items.filter((it) => it.name === name).map((it) => it.key)).size;
-    const names = failing.map((it) => (it.level !== at || keysOf(it.name) > 1 ? `${it.name} · ${it.level || '—'}` : it.name));
+    const keysOf = (name: string, level?: string) => new Set(items.filter((it) => it.name === name && (level === undefined || it.level === level)).map((it) => it.key)).size;
+    const names = failing.map((it) => {
+      const named = it.level !== at || keysOf(it.name) > 1 ? `${it.name} · ${it.level || '—'}` : it.name;
+      return keysOf(it.name, it.level) > 1 && it.place ? `${named} ${it.place}` : named;
+    });
     return names.length ? marked([d], names)[0]! : d;
   };
   const structure = (f: PlanFamily) => {
@@ -110,7 +113,9 @@ export function planDrawings(rows: PlanRows, sel: PlanSelection, o: PlanOptions)
     if (lowest && levelOk(sel, lowest.level)) {
       const axes = lowest.axes.map((a) => (Math.abs(a.a[0] - a.b[0]) < 1e-9 ? { name: a.name, axis: 'x' as const, at: a.a[0] } : { name: a.name, axis: 'y' as const, at: a.a[1] }));
       const so = settingOut(vertical, order, axes);
-      drawings.push(markItems(settingOutDrawing(lowest, so, { ...p, group: group('vertical', lowest.level) }), [...lowest.items.filter((it) => it.kind === 'column').map((it) => ({ key: it.key, name: it.name, level: lowest.level })), ...so.flatMap((r) => r.members)], lowest.level));
+      const place = new Map(so.flatMap((r) => r.members.map((m) => [m.key, `(${o.fmt(r.x, 3)}; ${o.fmt(r.y, 3)})`] as const)));
+      const placed = (it: { key: string; name: string; level: string }) => ({ ...it, ...(place.has(it.key) ? { place: place.get(it.key)! } : {}) });
+      drawings.push(markItems(settingOutDrawing(lowest, so, { ...p, group: group('vertical', lowest.level) }), [...lowest.items.filter((it) => it.kind === 'column').map((it) => ({ key: it.key, name: it.name, level: lowest.level })), ...so.flatMap((r) => r.members)].map(placed), lowest.level));
     }
   }
   drawings.push(...alike(rows.column.filter((r) => want('vertical', r.key, r.level)), (row) => mark(row.key, columnPlans(row, rows.column, { ...e, code: o.code, endZones: o.endZones, group: group('vertical', row.level) }))));
