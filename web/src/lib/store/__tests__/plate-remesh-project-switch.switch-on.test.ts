@@ -30,28 +30,45 @@ async function slabRow() {
   return { ids, plans };
 }
 
+const fingerprint = () => JSON.stringify(modelStore.snapshot());
+const history = () => {
+  const stacks = historyStore.getStacks();
+  return { undo: historyStore.undoCount, redo: historyStore.redoCount, last: historyStore.lastStep, stacks: JSON.stringify(stacks) };
+};
 const revision = () => [modelStore.modelVersion, modelStore.model.groups, modelStore.nodes, modelStore.elements, modelStore.quads, modelStore.plates, modelStore.loads, modelStore.supports];
 
-async function switchAtLastSlice(prepare: () => () => void) {
+async function switchAtSlice(prepare: () => () => void, at: 'first' | 'last') {
   const { ids, plans } = await slabRow();
   const open = prepare();
   const epoch = modelStore.projectEpoch;
   let moved: boolean[] | null = null;
+  let opened: { model: string; revision: unknown[]; history: ReturnType<typeof history> } | null = null;
   const report = await applyPlateMeshesAsync(plans, (done, total) => {
-    if (done !== total || moved) return;
+    if (moved || (at === 'last' ? done !== total : done !== 1)) return;
     const before = revision();
     open();
     moved = revision().map((v, i) => v !== before[i]);
+    opened = { model: fingerprint(), revision: revision(), history: history() };
   }, 0);
-  expect(moved, 'the last slice reached the progress callback').not.toBeNull();
+  expect(moved, `the ${at} slice reached the progress callback`).not.toBeNull();
+  const now = opened!;
+  expect(fingerprint(), 'the opened project\'s model after the run').toBe(now.model);
+  revision().forEach((v, i) => expect(v, `revision part ${i} after the run`).toBe(now.revision[i]));
+  const h = history();
+  expect(h.undo, 'undo steps after the run').toBe(now.history.undo);
+  expect(h.redo, 'redo steps after the run').toBe(now.history.redo);
+  expect(h.last, 'last undo step after the run').toBe(now.history.last);
+  expect(h.stacks, 'undo and redo stacks after the run').toBe(now.history.stacks);
   expect(modelStore.projectEpoch).toBe(epoch + 1);
   expect(meshProgress.now).toBeNull();
   return { ids, report, moved: moved! };
 }
 
+let tabs = 0;
+
 beforeAll(async () => { await wasmSolver.initSolver(); });
 
-describe('another project opened from the last slice of a background remesh', () => {
+describe('another project opened from a slice of a background remesh', () => {
   const opens: Array<{ name: string; identitiesMove: boolean; prepare: () => () => void }> = [
     {
       name: 'a .ded open or autosave restore (adoptStoredProject) of the same model',
@@ -62,10 +79,11 @@ describe('another project opened from the last slice of a background remesh', ()
       name: 'a tab switch to a tab holding the same model',
       identitiesMove: true,
       prepare: () => {
+        const twin = `twin-of-the-row-${++tabs}`;
         tabManager.init();
         tabManager.syncCurrentTab();
-        tabManager.addTabs([{ ...tabManager.activeTab!, id: 'twin-of-the-row', name: 'Twin', modelSnapshot: modelStore.snapshot() }]);
-        return () => { tabManager.switchTab('twin-of-the-row'); expect(tabManager.activeTab!.id).toBe('twin-of-the-row'); };
+        tabManager.addTabs([{ ...tabManager.activeTab!, id: twin, name: 'Twin', modelSnapshot: modelStore.snapshot() }]);
+        return () => { tabManager.switchTab(twin); expect(tabManager.activeTab!.id).toBe(twin); };
       },
     },
     {
@@ -75,9 +93,9 @@ describe('another project opened from the last slice of a background remesh', ()
     },
   ];
 
-  for (const o of opens) {
-    it(`reports no plate as meshed: ${o.name}`, async () => {
-      const run = await switchAtLastSlice(o.prepare);
+  for (const o of opens) for (const at of ['first', 'last'] as const) {
+    it(`reports no plate as meshed and leaves the opened project as it was, from the ${at} slice: ${o.name}`, async () => {
+      const run = await switchAtSlice(o.prepare, at);
       expect(run.moved.some(Boolean), 'whether the mesh revision moves').toBe(o.identitiesMove);
       expect(run.report.plates).toBe(0);
       expect(run.report.cells).toBe(0);

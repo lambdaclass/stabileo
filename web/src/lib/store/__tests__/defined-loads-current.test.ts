@@ -43,6 +43,29 @@ describe('the check that the definitions\' loads are current', () => {
     expect(syncDefinedLoads()).toBeNull();
   });
 
+  it('sees a generated load\'s magnitude changed in place with its ids kept, and the rewrite puts the magnitude back', () => {
+    bay();
+    expect(current()).toBe(true);
+    const loaded = fromDef().filter((l) => l.type === 'distributed3d' && (l.data as { qZI?: number }).qZI);
+    expect(loaded.length).toBeGreaterThan(0);
+    const target = loaded[0]!.data as unknown as { id: number; elementId: number; caseId: number; fromDef: number; qZI: number; qZJ: number; a?: number; b?: number };
+    const ids = { id: target.id, elementId: target.elementId, caseId: target.caseId, fromDef: target.fromDef };
+    const place = (d: typeof target) => JSON.stringify([d.elementId, d.caseId, d.fromDef, d.a ?? null, d.b ?? null]);
+    const at = place(target);
+    const sameTarget = () => fromDef().map((l) => l.data as unknown as typeof target).filter((d) => place(d) === at);
+    expect(sameTarget()).toHaveLength(1);
+    const magnitude = { qZI: target.qZI, qZJ: target.qZJ };
+    target.qZI = magnitude.qZI * 3;
+    target.qZJ = magnitude.qZJ * 3;
+    expect({ id: target.id, elementId: target.elementId, caseId: target.caseId, fromDef: target.fromDef }).toEqual(ids);
+    expect(current()).toBe(false);
+    expect(syncDefinedLoads()).not.toBeNull();
+    const back = sameTarget();
+    expect(back).toHaveLength(1);
+    expect({ qZI: back[0]!.qZI, qZJ: back[0]!.qZJ }).toEqual(magnitude);
+    expect(current()).toBe(true);
+  });
+
   it('sees a field added in place to a stored load', () => {
     bay();
     (fromDef()[0]!.data as unknown as Record<string, unknown>).extra = 1;
