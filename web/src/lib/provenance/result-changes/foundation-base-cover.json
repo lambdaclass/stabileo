@@ -18,6 +18,7 @@
     "pt": "Cobrimento na base da fundação",
     "tr": "Temel tabanında beton örtüsü",
     "hu": "Betonfedés az alapfenéken",
+    "it": "Copriferro alla base della fondazione",
     "zh": "基础底面的混凝土保护层"
   },
   "explanation": {
@@ -28,6 +29,7 @@
     "pt": "Verifique o cobrimento e confirme a camada de limpeza sob a fundação. Confira as armaduras e as alturas úteis.",
     "tr": "Temel tabanında net beton örtüsünü ve grobeton tabakasını doğrulayın. Donatıyı ve faydalı yükseklikleri yeniden kontrol edin.",
     "hu": "Ellenőrizze az alapfenék betonfedését és a szerelőbetont. Ellenőrizze újra a vasalást és a hasznos magasságokat.",
+    "it": "Verificare il copriferro netto e confermare il magrone sotto gli elementi alla base della fondazione. Ricontrollare l’armatura e le altezze utili riviste.",
     "zh": "核查基础底面构件的净保护层和混凝土垫层，重新校核钢筋及有效高度。"
   },
   "changelog": {

@@ -6,15 +6,16 @@ import de from '../locales/de';
 import fr from '../locales/fr';
 import tr from '../locales/tr';
 import hu from '../locales/hu';
+import itDict from '../locales/it';
 import zh from '../locales/zh';
 import { OFFERED_LOCALES, type Locale } from '../offered';
 
-const DICTS: Record<Locale, Record<string, string>> = { en, es, pt, de, fr, tr, hu, zh };
+const DICTS: Record<Locale, Record<string, string>> = { en, es, pt, de, fr, tr, hu, it: itDict, zh };
 const KEY = 'rcSheets.testingNotice';
 
 describe('the reinforcement sheets testing notice', () => {
-  it('is translated in all eight offered languages', () => {
-    expect([...OFFERED_LOCALES].sort()).toEqual(['de', 'en', 'es', 'fr', 'hu', 'pt', 'tr', 'zh']);
+  it('is translated in all nine offered languages', () => {
+    expect([...OFFERED_LOCALES].sort()).toEqual(['de', 'en', 'es', 'fr', 'hu', 'it', 'pt', 'tr', 'zh']);
     for (const locale of OFFERED_LOCALES) {
       const text = DICTS[locale][KEY];
       expect(text, locale).toBeTypeOf('string');
@@ -24,7 +25,7 @@ describe('the reinforcement sheets testing notice', () => {
     expect(en[KEY]).toBe('New module in testing: check results independently');
   });
 
-  it('has its ribbon badge in all eight offered languages', () => {
+  it('has its ribbon badge in all nine offered languages', () => {
     for (const locale of OFFERED_LOCALES) {
       const text = DICTS[locale]['rcSheets.testingBadge'];
       expect(text, locale).toBeTypeOf('string');

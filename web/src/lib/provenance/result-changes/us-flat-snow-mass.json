@@ -19,6 +19,7 @@
     "fr": "Neige sur toit plat dans le poids sismique américain",
     "tr": "ABD deprem ağırlığında düz çatı kar yükü",
     "hu": "Lapostető-hóteher az amerikai szeizmikus súlyban",
+    "it": "Neve su copertura piana nel peso sismico USA",
     "zh": "美国规范地震重量中的平屋面雪荷载"
   },
   "explanation": {
@@ -29,6 +30,7 @@
     "fr": "Régénérez les charges de neige et de séisme. Une surface sans neige équilibrée peut contribuer au poids sismique par sa charge de neige sur toit plat.",
     "tr": "Kar ve deprem yüklerini yeniden oluşturun. Dengeli kar yükü sıfır olan yüzeyin düz çatı kar yükü deprem ağırlığına girebilir.",
     "hu": "Állítsa elő újra a hó- és földrengésterheket. Zérus kiegyensúlyozott hóteher esetén a lapostető-hóteher még növelheti a szeizmikus súlyt.",
+    "it": "Rigenerare i carichi di neve e sismici. Una superficie con neve bilanciata nulla può comunque contribuire al peso sismico con la neve su copertura piana.",
     "zh": "请重新生成雪荷载和地震荷载。均衡雪荷载为零的屋面仍可能以平屋面雪荷载计入地震重量。"
   },
   "changelog": {

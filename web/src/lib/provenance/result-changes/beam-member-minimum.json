@@ -18,6 +18,7 @@
     "fr": "Armatures minimales sur toute la poutre",
     "tr": "Kirişin tamamında minimum donatı",
     "hu": "Minimális vasalás a teljes gerendán",
+    "it": "Armatura minima della trave estesa a tutto l’elemento",
     "zh": "整根梁的最小配筋"
   },
   "explanation": {
@@ -28,6 +29,7 @@
     "fr": "Revérifiez les armatures enregistrées. Le minimum réduit exige un surplus dans chaque section de la poutre.",
     "tr": "Kaydedilen kiriş donatısını yeniden kontrol edin. Azaltılmış minimum için her kesitte donatı fazlası gerekir.",
     "hu": "Ellenőrizze a mentett gerendavasalást. A csökkentett minimumhoz minden keresztmetszetben többletvasalás szükséges.",
+    "it": "Ricontrollare l’armatura salvata delle travi. Il minimo ridotto richiede un’armatura in eccesso in ogni sezione dell’elemento.",
     "zh": "请复核已保存的梁配筋。采用较低的最小配筋量时，梁的每个截面均须有足够的富余钢筋。"
   },
   "changelog": {

@@ -18,6 +18,7 @@
     "pt": "Flexão com concreto de alta resistência pelo Eurocódigo 2",
     "tr": "Eurocode 2 yüksek dayanımlı betonda eğilme",
     "hu": "Nagy szilárdságú beton hajlítása az Eurocode 2 szerint",
+    "it": "Flessione in Eurocodice 2 per calcestruzzi ad alta resistenza",
     "zh": "欧洲规范 2 高强混凝土受弯设计"
   },
   "explanation": {
@@ -28,6 +29,7 @@
     "pt": "Verifique a profundidade da linha neutra e a armadura das vigas e lajes acima de C50/60 conforme o anexo nacional selecionado.",
     "tr": "C50/60 üzerindeki betonla tasarlanan kiriş ve döşemelerde tarafsız eksen derinliğini ve donatıyı seçilen ulusal eke göre kontrol edin.",
     "hu": "C50/60 felett ellenőrizze a gerendák és lemezek semleges tengelyének mélységét és vasalását a választott nemzeti melléklet szerint.",
+    "it": "Ricontrollare la profondità dell’asse neutro e l’armatura in travi e solette con classe superiore a C50/60 secondo l’Appendice Nazionale selezionata.",
     "zh": "对高于 C50/60 的混凝土梁和板，请按所选国家附录重新核查中和轴深度及配筋。"
   },
   "changelog": {

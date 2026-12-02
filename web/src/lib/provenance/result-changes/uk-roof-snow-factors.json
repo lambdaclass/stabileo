@@ -19,6 +19,7 @@
     "fr": "Coefficients thermique et d’exposition de la neige au Royaume-Uni",
     "tr": "Birleşik Krallık kar yükü maruziyet ve ısı katsayıları",
     "hu": "Brit hóteher kitettségi és hőtényezői",
+    "it": "Coefficienti di esposizione e termico della neve nel Regno Unito",
     "zh": "英国雪荷载的暴露与热力系数"
   },
   "explanation": {
@@ -29,6 +30,7 @@
     "fr": "Régénérez les charges de neige et les charges sismiques associées avec Ce = Ct = 1 selon NA.2.15 et NA.2.16.",
     "tr": "NA.2.15 ve NA.2.16 uyarınca Ce = Ct = 1 ile çatı kar yüklerini ve bunlara bağlı deprem yüklerini yeniden oluşturun.",
     "hu": "Állítsa elő újra a hóterheket és az ezektől függő földrengésterheket Ce = Ct = 1 értékkel az NA.2.15 és NA.2.16 szerint.",
+    "it": "Rigenerare i carichi di neve in copertura del Regno Unito e i carichi sismici che ne dipendono usando Ce = Ct = 1 secondo NA.2.15 e NA.2.16.",
     "zh": "请按 NA.2.15 和 NA.2.16 取 Ce = Ct = 1，重新生成屋面雪荷载及相关地震荷载。"
   },
   "changelog": {

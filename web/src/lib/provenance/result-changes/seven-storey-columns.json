@@ -17,6 +17,7 @@
     "fr": "Poteaux de l’exemple de sept étages",
     "tr": "Yedi katlı örneğin kolonları",
     "hu": "A hétszintes példa oszlopai",
+    "it": "Colonne dell’esempio in galleria a sette piani",
     "zh": "七层示例的框架柱"
   },
   "explanation": {
@@ -27,6 +28,7 @@
     "fr": "L’exemple utilise désormais des poteaux carrés de 400 mm à tous les niveaux. Une nouvelle ouverture depuis la galerie modifie le poids propre, les efforts et les armatures parasismiques.",
     "tr": "Örneğin tüm katlarında artık 400 mm kare kolonlar kullanılır. Örnek galeriden yeniden açıldığında öz ağırlık, eleman iç kuvvetleri ve deprem donatısı değişir.",
     "hu": "A példa minden szintjén 400 mm oldalhosszúságú négyzetes oszlopok állnak. A galériából újra megnyitva megváltozik az önsúly, az elemek igénybevétele és a földrengésre méretezett vasalás.",
+    "it": "L’esempio ora usa colonne quadrate da 400 mm a tutti i piani. Riaprendo l’esempio della galleria cambiano il peso proprio, le sollecitazioni degli elementi e l’armatura sismica.",
     "zh": "示例各层现均采用边长 400 mm 的方柱。从图库重新打开示例后，自重、构件内力和抗震配筋均会变化。"
   },
   "changelog": {

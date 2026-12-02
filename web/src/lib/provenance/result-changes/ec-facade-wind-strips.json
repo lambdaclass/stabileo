@@ -18,6 +18,7 @@
     "fr": "Efforts de vent en façade par niveau selon l’Eurocode",
     "tr": "Eurocode’a göre kat bazında cephe rüzgâr kuvvetleri",
     "hu": "Szintenkénti homlokzati szélteher az Eurocode szerint",
+    "it": "Forze del vento sulla facciata per livello secondo l’Eurocodice",
     "zh": "欧洲规范各层立面风力"
   },
   "explanation": {
@@ -28,6 +29,7 @@
     "fr": "Régénérez les cas de vent pour inclure la surface tributaire à la base et la hauteur de référence de chaque bande au vent.",
     "tr": "Tabanın yük alanını ve rüzgâr alan her şeridin referans yüksekliğini içerecek şekilde rüzgâr yük durumlarını yeniden oluşturun.",
     "hu": "Generálja újra a széltehereseteket az alaphoz tartozó felülettel és az egyes szél felőli sávok referencia-magasságával.",
+    "it": "Rigenerare i casi di vento per includere l’area di influenza alla base e l’altezza di riferimento di ciascuna fascia sopravento.",
     "zh": "请重新生成风荷载工况，计入底部受荷面积及各迎风条带的参考高度。"
   },
   "changelog": {

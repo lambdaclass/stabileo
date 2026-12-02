@@ -18,6 +18,7 @@
     "fr": "Barres verticales des voiles à l’espacement retenu",
     "tr": "Perde düşey donatısı seçilen aralıkta",
     "hu": "Falak függőleges vasai a választott osztásközzel",
+    "it": "Barre verticali della parete al passo adottato",
     "zh": "墙竖向钢筋按采用间距布置"
   },
   "explanation": {
@@ -28,6 +29,7 @@
     "fr": "Recalculez le voile et régénérez les plans. Les barres verticales étaient comptées sur la longueur du voile mais réparties entre les barres d’extrémité, et pouvaient être plus espacées que prévu ; aucun intervalle ne dépasse plus l’espacement retenu.",
     "tr": "Perde tasarımını ve detaylarını yenileyin. Düşey donatı perde boyuna göre sayılıp uç donatılar arasına yerleştiriliyordu ve seçilen aralıktan daha seyrek kalabiliyordu. Artık hiçbir aralık seçilen değeri aşmaz.",
     "hu": "Számítsa újra a falat és a vasalási terveket. A függőleges vasakat a fal hosszából számolta, de a szélső vasak közé osztotta el, így ritkábban kerülhettek a választottnál. Most egyik osztásköz sem haladja meg a választott értéket.",
+    "it": "Rieseguire il progetto della parete e rigenerare i dettagli costruttivi. Le barre verticali venivano contate in base alla lunghezza della parete ma disposte tra le barre di estremità, quindi potevano trovarsi a distanza maggiore del passo adottato; ora il numero di barre mantiene ogni intervallo entro tale passo.",
     "zh": "请重新计算墙体并生成配筋详图。竖向钢筋原按墙长计数、却布置在两端钢筋之间，间距可能大于采用值；现在任何间距都不超过采用值。"
   },
   "changelog": {

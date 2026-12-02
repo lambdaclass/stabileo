@@ -25,6 +25,7 @@ import de from '../../i18n/locales/de';
 import fr from '../../i18n/locales/fr';
 import tr from '../../i18n/locales/tr';
 import hu from '../../i18n/locales/hu';
+import itDict from '../../i18n/locales/it';
 import zh from '../../i18n/locales/zh';
 
 const f = makeFmt('.');
@@ -92,7 +93,7 @@ describe('a row that fails only for missing input', () => {
     expect(missingInput({ status: 'fail', verifications: [] })).toBeNull();
   });
   it('keeps TS 500\'s qualification that the check is still to be confirmed against its text', () => {
-    for (const [code, dict] of Object.entries({ en, es, pt, de, fr, tr, hu, zh })) {
+    for (const [code, dict] of Object.entries({ en, es, pt, de, fr, tr, hu, it: itDict, zh })) {
       const d = dict as Record<string, string>;
       expect(d[DEFLECTION_ROOF_SERVICE_TS500], code).not.toBe(d[DEFLECTION_ROOF_SERVICE]);
       expect(d[DEFLECTION_ROOF_SERVICE_TS500]!.startsWith(d[DEFLECTION_ROOF_SERVICE]!), code).toBe(true);
@@ -102,7 +103,7 @@ describe('a row that fails only for missing input', () => {
   });
 
   it('has its status in every sheet language', () => {
-    for (const [code, dict] of Object.entries({ en, es, pt, de, fr, tr, hu, zh })) {
+    for (const [code, dict] of Object.entries({ en, es, pt, de, fr, tr, hu, it: itDict, zh })) {
       for (const k of [DEFLECTION_ROOF_SERVICE, DEFLECTION_ROOF_SERVICE_TS500, 'rcSheets.status.needsCases', 'rcSheets.status.needsRoofService', 'rcSheets.status.needsMesh']) expect((dict as Record<string, string>)[k], `${code} ${k}`).toMatch(/\S/);
     }
   });

@@ -18,6 +18,7 @@
     "fr": "Admissibilité du système parasismique selon l’ASCE",
     "tr": "ASCE deprem taşıyıcı sistem uygunluğu",
     "hu": "A földrengési teherhordó rendszer megengedhetősége az ASCE szerint",
+    "it": "Idoneità del sistema sismico ASCE",
     "zh": "ASCE 抗震体系适用性"
   },
   "explanation": {
@@ -28,6 +29,7 @@
     "fr": "Vérifiez le système, la catégorie et la hauteur selon le tableau 12.2-1, puis régénérez les cas sismiques américains.",
     "tr": "Sistem, kategori ve yüksekliği Tablo 12.2-1’e göre kontrol edip ABD deprem yük durumlarını yeniden oluşturun.",
     "hu": "Ellenőrizze a rendszert, a kategóriát és a magasságot a 12.2-1. táblázat alapján, majd generálja újra az amerikai földrengési tehereseteket.",
+    "it": "Verificare il sistema sismico, la categoria e l’altezza rispetto alla Tabella 12.2-1 e rigenerare i casi sismici US.",
     "zh": "请按表 12.2-1 核查抗震体系、类别及高度，然后重新生成美国规范地震工况。"
   },
   "changelog": {

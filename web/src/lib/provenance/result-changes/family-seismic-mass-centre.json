@@ -18,6 +18,7 @@
     "fr": "Forces sismiques au centre de masse de l’étage",
     "tr": "Kat kütle merkezinde deprem kuvvetleri",
     "hu": "Földrengési erők a szint tömegközéppontjában",
+    "it": "Forze sismiche nel baricentro delle masse di piano",
     "zh": "地震力作用于楼层质心"
   },
   "explanation": {
@@ -28,6 +29,7 @@
     "fr": "Régénérez les cas sismiques statiques ASCE, EN et turcs. Vérifiez les équipements fixes, les masses ponctuelles, les composantes orthogonales et les deux excentricités accidentelles.",
     "tr": "ASCE, EN ve Türk yönetmeliği statik deprem yüklerini yeniden oluşturun. Sabit ekipman ve noktasal kütle konumlarını, dik doğrultudaki yükleri ve her iki tesadüfi dışmerkezliği kontrol edin.",
     "hu": "Generálja újra az ASCE, az EN és a török szabvány szerinti statikus földrengési tehereseteket. Ellenőrizze a berendezések és ponttömegek helyét, a merőleges terheket és mindkét véletlen külpontosságot.",
+    "it": "Rigenerare i casi sismici statici ASCE, EN e turchi. Rivedere le posizioni delle attrezzature permanenti e delle masse puntuali dichiarate, incluso il carico ortogonale ed entrambe le eccentricità accidentali.",
     "zh": "请重新生成 ASCE、EN 和土耳其规范的静力地震工况。核查固定设备及集中质量的位置、正交荷载分量和两个方向的偶然偏心。"
   },
   "changelog": {

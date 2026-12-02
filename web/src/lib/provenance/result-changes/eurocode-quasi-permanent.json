@@ -19,6 +19,7 @@
     "fr": "Actions favorables dans les combinaisons quasi permanentes",
     "tr": "Yarı kalıcı birleşimlerde elverişli etkiler",
     "hu": "Kedvező hatások a kváziállandó kombinációkban",
+    "it": "Azioni favorevoli nelle combinazioni quasi permanenti",
     "zh": "准永久组合中的有利作用"
   },
   "explanation": {
@@ -29,6 +30,7 @@
     "fr": "Régénérez les combinaisons de service. Une charge d’exploitation ou de neige favorable pouvait masquer un effet défavorable.",
     "tr": "Kullanım birleşimlerini yeniden oluşturun. Elverişli hareketli yük veya kar yükü olumsuz bir etkiyi gizleyebiliyordu.",
     "hu": "Állítsa elő újra a használhatósági kombinációkat. A kedvező hasznos teher vagy hóteher elfedhetett egy kedvezőtlen hatást.",
+    "it": "Rigenerare le combinazioni di esercizio. I carichi variabili o da neve favorevoli potevano in precedenza nascondere una risposta sfavorevole.",
     "zh": "请重新生成正常使用组合。原有利活荷载或雪荷载可能掩盖不利效应。"
   },
   "changelog": {

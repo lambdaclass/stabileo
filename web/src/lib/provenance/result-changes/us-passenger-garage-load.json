@@ -19,6 +19,7 @@
     "fr": "Charge concentrée des garages pour voitures aux États-Unis",
     "tr": "ABD binek araç garajlarında tekil yük",
     "hu": "Koncentrált teher amerikai személygépkocsi-garázsokban",
+    "it": "Carico concentrato nelle autorimesse USA per autovetture",
     "zh": "美国乘用车停车库的集中荷载"
   },
   "explanation": {
@@ -29,6 +30,7 @@
     "fr": "La seule charge répartie omettait la vérification de la charge concentrée selon ASCE 7-22 §4.10.1. Modélisez cette charge et comparez les effets dimensionnants.",
     "tr": "Yalnızca yayılı yük kullanıldığında ASCE 7-22 §4.10.1 tekil yük kontrolü eksik kalıyordu. Tekil yükü modelleyip belirleyici etkileri karşılaştırın.",
     "hu": "A megoszló teher önmagában kihagyta az ASCE 7-22 §4.10.1 szerinti koncentrált teher vizsgálatát. Modellezze a terhet és hasonlítsa össze a hatásokat.",
+    "it": "Il solo carico uniforme dell’autorimessa ometteva la verifica del carico concentrato del veicolo di ASCE 7-22 §4.10.1. Modellare tale carico e confrontare gli effetti determinanti.",
     "zh": "仅施加均布荷载会遗漏 ASCE 7-22 第 4.10.1 节的集中荷载验算。请建立集中荷载工况并比较控制效应。"
   },
   "changelog": {

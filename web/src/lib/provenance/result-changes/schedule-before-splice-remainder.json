@@ -15,6 +15,7 @@
     "de": "Restlänge vor dem Stoß",
     "fr": "Chute avant raccordement",
     "hu": "Maradék a toldás előtt",
+    "it": "Sfrido prima della giunzione",
     "tr": "Ek öncesi kalan uzunluk",
     "zh": "搭接前的余料"
   },
@@ -25,6 +26,7 @@
     "de": "Erstellen Sie Listen mit überlangen Stäben erneut. Der Rest dieser Positionen und die Summe gelten vor Berücksichtigung des Stoßes.",
     "fr": "Régénérez les nomenclatures contenant des barres de longueur supérieure à la longueur commerciale. La chute de ces repères et le total sont indiqués avant raccordement.",
     "hu": "Készítse el újra a kereskedelmi hossznál hosszabb rudak kimutatását. E tételek maradéka és az összesítés a toldás előtti érték.",
+    "it": "Rigenerare le distinte contenenti marchi di lunghezza eccessiva. Lo sfrido riportato e il totale precedono la maggiorazione per la giunzione.",
     "tr": "Ticari boyu aşan donatıların cetvellerini yeniden oluşturun. Bu pozların kalan uzunluğu ve toplam, ek payından öncedir.",
     "zh": "请重新生成包含超长钢筋的下料表。这些编号的余料及合计均为计入搭接前的数值。"
   },

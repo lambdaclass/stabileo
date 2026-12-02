@@ -16,6 +16,7 @@
     "fr": "Effort tranchant de capacité des poteaux sismiques",
     "tr": "Deprem kolonlarında kapasite kesme kuvveti",
     "hu": "Szeizmikus oszlopok kapacitás szerinti nyíróereje",
+    "it": "Taglio di capacità delle colonne sismiche",
     "zh": "抗震柱的能力设计剪力"
   },
   "explanation": {
@@ -26,6 +27,7 @@
     "fr": "Un effort normal intermédiaire peut donner un moment probable supérieur à celui des deux bornes. Vérifiez le cisaillement et les armatures transversales des poteaux sismiques.",
     "tr": "Ara bir eksenel kuvvet, iki uç değerden de daha büyük olası moment verebilir. Kolon kesme kuvvetini ve enine donatıyı yeniden kontrol edin.",
     "hu": "A tartomány belsejében a normálerő nagyobb várható nyomatékot eredményezhet, mint a végpontokban. Ellenőrizze az oszlop nyírását és keresztirányú vasalását.",
+    "it": "Una forza assiale intermedia può dare un momento probabile maggiore di quello di entrambe le estremità. Ricontrollare il taglio e l’armatura trasversale delle colonne sismiche.",
     "zh": "轴力区间内部的可能弯矩可大于两个端点处的弯矩。请重新验算抗震柱的剪力和横向钢筋。"
   },
   "changelog": {

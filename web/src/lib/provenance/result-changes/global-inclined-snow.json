@@ -19,7 +19,8 @@
     "fr": "Poids sismique des charges de neige globales sur barres inclinées",
     "tr": "Eğik elemanlarda global kar yüklerinin deprem ağırlığı",
     "zh": "斜杆上全局雪荷载的地震重量",
-    "hu": "Ferde rudak globális hóterhének szeizmikus súlya"
+    "hu": "Ferde rudak globális hóterhének szeizmikus súlya",
+    "it": "Peso sismico dei carichi di neve globali sugli elementi inclinati"
   },
   "explanation": {
     "en": "A vertical global snow load per metre of member contributes over its true length. Review generated seismic weights if the snow case includes this load on a sloping member.",
@@ -29,7 +30,8 @@
     "fr": "Une charge de neige verticale globale par mètre de barre agit sur la longueur réelle. Vérifiez les poids sismiques générés si une barre inclinée porte cette charge.",
     "tr": "Eleman metresi başına tanımlanan global düşey kar yükü gerçek uzunluk boyunca etkir. Eğik bir elemanda bu yük bulunuyorsa üretilen deprem ağırlıklarını denetleyin.",
     "zh": "按杆长每米定义的全局竖向雪荷载应沿实际杆长积分。若倾斜杆件承受这种雪荷载，请核查生成的地震重量。",
-    "hu": "A rúdméterenként megadott globális függőleges hóteher a tényleges rúdhosszon hat. Ha ferde rúdon ilyen hóteher szerepel, ellenőrizze a számított szeizmikus súlyokat."
+    "hu": "A rúdméterenként megadott globális függőleges hóteher a tényleges rúdhosszon hat. Ha ferde rúdon ilyen hóteher szerepel, ellenőrizze a számított szeizmikus súlyokat.",
+    "it": "Un carico di neve globale verticale per metro di elemento contribuisce sulla sua lunghezza reale. Rivedere i pesi sismici generati se il caso di neve include questo carico su un elemento inclinato."
   },
   "changelog": {
     "file": "docs/results-changes/2026-11-global-inclined-snow.md",

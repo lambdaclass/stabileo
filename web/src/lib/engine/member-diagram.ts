@@ -278,10 +278,13 @@ export function checkedCurveValue(curve: Pick<DiagramCurve, 'value'>, station: D
   return curve.value(station);
 }
 
-export function diagramCurvePoints(curve: Pick<DiagramCurve, 'cuts' | 'value'>, critical: readonly DiagramExtremum[]): (DiagramStation & { value: number })[] {
+export function diagramCurvePoints(
+  curve: Pick<DiagramCurve, 'cuts' | 'value'>, critical: readonly DiagramExtremum[],
+  endLimit: 'inside' | 'both' = 'inside',
+): (DiagramStation & { value: number })[] {
   const jumps = new Map<number, number>();
   for (const t of curve.cuts) {
-    if (t === 1) continue;
+    if (t === 1 && endLimit === 'inside') continue;
     const right = curve.value({ t, right: true });
     if (right !== curve.value({ t })) jumps.set(t, right);
   }

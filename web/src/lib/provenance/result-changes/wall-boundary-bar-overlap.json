@@ -18,6 +18,7 @@
     "fr": "Barres de rive des deux extrémités du voile séparées",
     "tr": "Perdenin iki ucundaki uç donatıları ayrık",
     "hu": "A fal két végének peremvasai elkülönítve",
+    "it": "Barre di bordo dei due estremi della parete tenute separate",
     "zh": "墙两端边缘钢筋互不重叠"
   },
   "explanation": {
@@ -28,6 +29,7 @@
     "fr": "Recalculez le voile et régénérez les plans. Sur un voile court, les barres de rive des deux extrémités pouvaient se croiser ou tomber au même point et être comptées toutes deux ; une telle disposition est désormais refusée et le calcul ne propose que des barres de rive qui tiennent.",
     "tr": "Perde tasarımını ve detaylarını yenileyin. Kısa bir perdede iki ucun uç donatıları birbirini geçebiliyor veya aynı noktaya düşüp ikisi de sayılabiliyordu. Artık böyle bir yerleşim reddedilir ve tasarım yalnızca sığan uç donatısı önerir.",
     "hu": "Számítsa újra a falat és a vasalási terveket. Rövid falnál a két vég peremvasai átnyúlhattak egymáson vagy egy pontba eshettek, és mindkettő beszámított. Az ilyen elrendezést most elutasítja, és csak elférő peremvasat javasol.",
+    "it": "Rieseguire il progetto della parete e rigenerare i dettagli costruttivi. In una parete corta le barre di bordo dei due estremi potevano incrociarsi o coincidere nello stesso punto ed essere contate entrambe; tale disposizione ora viene rifiutata e il progetto propone solo barre di bordo che vi stanno.",
     "zh": "请重新计算墙体并生成配筋详图。短墙两端的边缘钢筋可能相互穿越或落在同一点而被重复计入；现在此类布置会被拒绝，设计只提出能放下的边缘钢筋。"
   },
   "changelog": {

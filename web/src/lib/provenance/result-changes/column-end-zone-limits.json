@@ -18,6 +18,7 @@
     "fr": "Dimensions des zones d’extrémité des poteaux",
     "tr": "Kolon uç bölgesi boyutları",
     "hu": "Oszlopvégi zónák méretei",
+    "it": "Dimensioni della zona di estremità dei pilastri",
     "zh": "柱端区尺寸"
   },
   "explanation": {
@@ -28,6 +29,7 @@
     "fr": "Recalculez les poteaux à cadres resserrés aux extrémités. L’arrondi pouvait raccourcir la zone ou augmenter l’espacement admis.",
     "tr": "Uç etriyeleri sıklaştırılmış kolonları yeniden hesaplayın. Yuvarlama, bölgeyi kısaltabiliyor veya izin verilen aralığı artırabiliyordu.",
     "hu": "Számítsa újra a sűrített végkengyelezésű oszlopokat. A kerekítés rövidíthette a zónát vagy növelhette a megengedett kiosztást.",
+    "it": "Rigenerare i pilastri con staffe di estremità più fitte. L’arrotondamento poteva accorciare la zona richiesta o aumentare l’interasse ammesso.",
     "zh": "重新生成柱端箍筋加密的柱。原舍入方式可能缩短加密区或增大允许间距。"
   },
   "changelog": {

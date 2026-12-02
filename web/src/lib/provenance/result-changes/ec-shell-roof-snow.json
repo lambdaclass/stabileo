@@ -18,6 +18,7 @@
     "pt": "Neve do Eurocódigo em coberturas de cascas",
     "tr": "Kabuk çatılarda Eurocode kar yükü",
     "hu": "Eurocode szerinti hóteher héjtetőkön",
+    "it": "Neve Eurocodice su coperture portate da gusci",
     "zh": "壳单元屋面的欧标雪荷载"
   },
   "explanation": {
@@ -28,6 +29,7 @@
     "pt": "Verifique a neve e a massa sísmica nas cascas expostas da cobertura. Defina a neve explicitamente antes de utilizar a análise.",
     "tr": "Açıkta kalan kabuk çatılarda kar yükünü ve deprem kütlesini kontrol edin. Sonuçları kullanmadan önce çatı karını açıkça tanımlayın.",
     "hu": "Ellenőrizze a fedetlen héjtetők hóterhét és szeizmikus tömegét. Az eredmények felhasználása előtt adja meg a tető hóterhét.",
+    "it": "Verificare la copertura della neve e la massa sismica per le coperture a guscio esposte. Definire esplicitamente la neve di copertura prima di fare affidamento sull’analisi.",
     "zh": "请复核外露屋面壳单元的雪荷载及地震质量，并在采用分析结果之前显式定义屋面雪荷载。"
   },
   "changelog": {

@@ -162,7 +162,7 @@ export function loadForces(pm: PlaneModel, nodes?: Set<number>): NonNullable<Ske
 }
 
 /** The reactions as arrows: known ones in their actual sense, unknown ones dashed in the positive sense. */
-export function reactionForces(pm: PlaneModel, comps: RComp[], known: Known | null, nodes?: Set<number>): NonNullable<Sketch['forces']> {
+export function reactionForces(pm: PlaneModel, comps: RComp[], known: Known | null, nodes?: Set<number>, snapForce = (v: number) => Math.abs(v) > EPS ? v : 0): NonNullable<Sketch['forces']> {
   const out: NonNullable<Sketch['forces']> = [];
   for (const c of comps) {
     if (nodes && !nodes.has(c.node)) continue;
@@ -170,7 +170,7 @@ export function reactionForces(pm: PlaneModel, comps: RComp[], known: Known | nu
     const v = known?.get(c.id);
     if (v === undefined) {
       out.push({ x: n.x, z: n.z, fx: c.dir === 'x' ? 1 : 0, fz: c.dir === 'z' ? 1 : 0, label: rPlain(pm, c.node, c.dir), color: 'unknown', dashed: true });
-    } else if (Math.abs(v) > EPS) {
+    } else if (snapForce(v) !== 0) {
       const sg = Math.sign(v);
       out.push({ x: n.x, z: n.z, fx: c.dir === 'x' ? sg : 0, fz: c.dir === 'z' ? sg : 0, label: `${rPlain(pm, c.node, c.dir)} = ${numText(Math.abs(v))} kN`, color: 'reaction' });
     }
@@ -208,11 +208,11 @@ export function structureSketch(pm: PlaneModel): Sketch {
 }
 
 /** A free body with its supports taken away (their reactions are drawn instead). */
-export function freeBodySketch(pm: PlaneModel, comps: RComp[], known: Known | null): Sketch {
+export function freeBodySketch(pm: PlaneModel, comps: RComp[], known: Known | null, snapForce?: (value: number) => number): Sketch {
   const sk = structureSketch(pm);
   sk.supports = [];
   sk.dims = undefined;
-  sk.forces = [...(sk.forces ?? []), ...reactionForces(pm, comps, known)];
+  sk.forces = [...(sk.forces ?? []), ...reactionForces(pm, comps, known, undefined, snapForce)];
   return sk;
 }
 
@@ -237,17 +237,17 @@ export function memberForceTable(pm: PlaneModel, ids: number[], N: Map<number, n
   return { kind: 'table', head: [tx('steps.common.member'), { tex: `N\\ [${KN}]` }, tx(`${P}state`)], rows, caption: tx(`${P}forcesCaption`) };
 }
 
-export function reactionTable(pm: PlaneModel, comps: RComp[], known: Known, snap: (v: number) => number, moments?: Map<number, number>): Block {
+export function reactionTable(pm: PlaneModel, comps: RComp[], known: Known, snap: (v: number) => number, displayMoments?: ReadonlyMap<number, number>): Block {
   const nodes = [...new Set(comps.map((c) => c.node))];
   const rows: Cell[][] = nodes.map((node) => {
     const cx = comps.find((c) => c.node === node && c.dir === 'x');
     const cz = comps.find((c) => c.node === node && c.dir === 'z');
     const row: Cell[] = [nodeName(pm, node), cx ? { tex: num(snap(known.get(cx.id) ?? 0)) } : '—', cz ? { tex: num(snap(known.get(cz.id) ?? 0)) } : '—'];
-    if (moments) row.push(moments.has(node) ? { tex: num(snap(moments.get(node)!)) } : '—');
+    if (displayMoments) row.push(displayMoments.has(node) ? { tex: num(displayMoments.get(node)!, 4, 0) } : '—');
     return row;
   });
   const head: Cell[] = [tx('steps.common.support'), { tex: `R_x\\ [${KN}]` }, { tex: `R_z\\ [${KN}]` }];
-  if (moments) head.push({ tex: `M\\ [${KNM}]` });
+  if (displayMoments) head.push({ tex: `M\\ [${KNM}]` });
   return { kind: 'table', head, rows, caption: tx(`${P}reactionsCaption`) };
 }
 

@@ -18,6 +18,7 @@
     "fr": "Pression de vent ASCE à la hauteur moyenne de toiture",
     "tr": "Ortalama çatı yüksekliğinde ASCE rüzgâr basıncı",
     "hu": "ASCE szélnyomás az átlagos tetőmagasságban",
+    "it": "Pressione del vento ASCE all’altezza media della copertura",
     "zh": "平均屋面高度处的 ASCE 风压"
   },
   "explanation": {
@@ -28,6 +29,7 @@
     "fr": "Régénérez les cas de vent ASCE des toits inclinés. La pression de référence utilise la moyenne des hauteurs de l’égout et du faîtage au-dessus de la base.",
     "tr": "Eğimli çatılar için ASCE rüzgâr yüklerini yeniden oluşturun. Referans basınçta saçak ve mahyanın tabandan yüksekliklerinin ortalaması kullanılır.",
     "hu": "Generálja újra a ferde tetők ASCE széltehereseteit. A referencianyomás az eresz és a gerinc alap feletti magasságának átlagát használja.",
+    "it": "Rigenerare i casi di vento ASCE per le coperture inclinate. La pressione di riferimento ora usa la media tra l’altezza di gronda e quella di colmo rispetto alla base.",
     "zh": "请重新生成坡屋面的 ASCE 风荷载工况。参考风压采用檐口和屋脊相对基底高度的平均值。"
   },
   "changelog": {

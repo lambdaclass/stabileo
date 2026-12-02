@@ -19,6 +19,7 @@
     "fr": "Renseigner les charges permanentes avant la génération",
     "tr": "Üretimden önce sabit yükleri tanımlayın",
     "hu": "Az állandóterhek tisztázása a tehergenerálás előtt",
+    "it": "Risolvere le righe dei carichi permanenti prima della generazione",
     "zh": "生成前核实永久荷载条目"
   },
   "explanation": {
@@ -29,6 +30,7 @@
     "fr": "Une ligne sans référence de catalogue ou sans épaisseur requise pouvait compter pour zéro. Précisez la charge surfacique ou supprimez la ligne et vérifiez les charges générées.",
     "tr": "Katalog kaydı veya gerekli kalınlık eksikse satır sıfır yük verebiliyordu. Yüzey yükünü girin veya satırı kaldırıp üretilen yükleri inceleyin.",
     "hu": "Hiányzó katalógustétel vagy vastagság esetén a sor korábban nulla terhet adhatott. Adja meg a felületi terhet vagy törölje a sort, és ellenőrizze a generált terheket.",
+    "it": "Una riga di catalogo salvata poteva contribuire con valore nullo quando mancava la voce o lo spessore richiesto. Specificarne la pressione o rimuovere la riga e rivedere i carichi generati.",
     "zh": "目录条目或所需厚度缺失时，该行以前可能按零荷载计入。请指定面荷载或删除该行，然后复核生成的荷载。"
   },
   "changelog": {

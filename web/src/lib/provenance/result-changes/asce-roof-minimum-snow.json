@@ -18,6 +18,7 @@
     "fr": "Charge de neige minimale ASCE sur les toits",
     "tr": "Çatılarda ASCE asgari kar yükü",
     "hu": "ASCE szerinti minimális tetőhóteher",
+    "it": "Neve minima ASCE sulle coperture",
     "zh": "ASCE 屋面最低雪荷载"
   },
   "explanation": {
@@ -28,6 +29,7 @@
     "fr": "Régénérez la neige et recalculez les combinaisons. Le minimum dépend de la pente non arrondie ou de la corde entre égout et sommet sur une voûte.",
     "tr": "Kar yükünü yeniden üretip birleşimleri çözün. Asgari basınç, yuvarlanmamış eğime veya eğri çatılarda saçak ile tepe arasındaki kiriş açısına bağlıdır.",
     "hu": "Generálja újra a hóterheket és számítsa újra a kombinációkat. A minimumot a kerekítetlen hajlás, íves tetőnél az eresz és a tetőpont közötti húr határozza meg.",
+    "it": "Rigenerare la neve sulla copertura e rieseguire le combinazioni. La pressione minima usa l’intera pendenza della superficie nelle coperture inclinate e la corda gronda-colmo in quelle curve.",
     "zh": "请重新生成屋面雪荷载并计算组合。最低雪压按未经舍入的坡度确定，曲面屋盖采用檐口至拱顶的弦线倾角。"
   },
   "changelog": {

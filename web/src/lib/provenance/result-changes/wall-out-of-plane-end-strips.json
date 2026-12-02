@@ -18,6 +18,7 @@
     "fr": "Vérification hors plan des bandes d’extrémité d’un voile",
     "tr": "Perde uç şeritlerinin düzlem dışı kontrolü",
     "hu": "A fal szélső sávjainak síkra merőleges ellenőrzése",
+    "it": "Verifica fuori piano delle fasce di estremità di una parete",
     "zh": "墙端部条带的平面外验算"
   },
   "explanation": {
@@ -28,6 +29,7 @@
     "fr": "Recalculez le voile. Les barres verticales étaient vérifiées hors plan sur une bande d’un mètre avec l’effort normal moyen Pu/L, même lorsque le moment dans le plan tend une extrémité. Chaque bande d’extrémité est maintenant vérifiée à Pu/L ± 6·Mu/L², la plus défavorable gouverne.",
     "tr": "Perde tasarımını yenileyin. Düşey çubuklar, düzlem içi moment bir ucu çekmeye soksa bile ortalama eksenel kuvvet Pu/L ile bir metrelik şeritte düzlem dışı kontrol ediliyordu. Artık her uç şerit Pu/L ± 6·Mu/L² ile kontrol edilir ve elverişsiz olan belirleyicidir.",
     "hu": "Számítsa újra a falat. A függőleges vasakat síkra merőlegesen egy méteres sávon az átlagos Pu/L normálerővel ellenőrizte, akkor is, ha a síkbeli nyomaték az egyik végét húzza. Most mindkét szélső sávot Pu/L ± 6·Mu/L² erővel ellenőrzi, és a kedvezőtlenebb a mértékadó.",
+    "it": "Rieseguire il progetto della parete. Le barre verticali venivano verificate fuori piano su una fascia di un metro con la forza assiale media Pu/L della parete, anche quando il momento nel piano mette in trazione un estremo. Ora ciascuna fascia di estremità è verificata con Pu/L ± 6·Mu/L² e governa la peggiore.",
     "zh": "请重新计算墙体。即使平面内弯矩使一端受拉，竖向钢筋的平面外验算仍按平均轴力 Pu/L 的一米条带进行。现在两端条带分别按 Pu/L ± 6·Mu/L² 验算，取不利者控制。"
   },
   "changelog": {

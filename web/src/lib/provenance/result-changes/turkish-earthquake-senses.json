@@ -18,6 +18,7 @@
     "pt": "Os dois sentidos do sismo horizontal nas combinações turcas",
     "tr": "Türk deprem birleşimlerinde yatay etkinin her iki işareti",
     "hu": "A vízszintes földrengéshatás mindkét előjele a török kombinációkban",
+    "it": "Entrambi i versi orizzontali del sisma nelle combinazioni turche",
     "zh": "土耳其荷载组合中的正反向水平地震作用"
   },
   "explanation": {
@@ -28,6 +29,7 @@
     "pt": "Gere novamente as combinações sísmicas e repita a análise para incluir a força horizontal e a torção acidental no sentido oposto.",
     "tr": "Ters yöndeki yatay kuvveti ve ek burulmayı hesaba katmak için deprem birleşimlerini yeniden üretin ve analizi tekrarlayın.",
     "hu": "A fordított vízszintes erő és véletlen csavarás figyelembevételéhez állítsa elő újra a földrengési kombinációkat és futtassa újra a számítást.",
+    "it": "Rigenerare le combinazioni sismiche e rieseguire l’analisi per includere la forza orizzontale di verso opposto e la torsione accidentale.",
     "zh": "请重新生成地震组合并重新分析，以计入反向水平力及相应的偶然扭矩。"
   },
   "changelog": {

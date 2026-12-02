@@ -101,7 +101,7 @@ const words: Translations = {
   "course.plastic.st.upper": "上限",
   "course.plastic.st.boundsCaption": "每次试算都把 λc 夹在一个下限和一个上限之间。",
   "course.plastic.st.result": "两个界限重合：λc = {lambda}。",
-  "course.plastic.st.unfinished": "试算没有自行闭合；所有机构中的最小值给出 λc = {lambda}。",
+  "course.plastic.st.unfinished": "试算未闭合，所考察的机构给出上界：λc ≤ {lambda}。",
   "course.plastic.whatIsIt": "背后是什么？",
   "course.plastic.rotationTitle": "截至该步铰处累积的塑性转角",
   "course.plastic.rotationNote": "θp 是每个铰的塑性转角：截面在屈服而不破坏的过程中必须转过的角度。机构的最后一个铰的 θp = 0。",

@@ -19,6 +19,7 @@
     "fr": "Masse sismique des parkings en Turquie",
     "tr": "Otoparkların deprem kütlesi",
     "hu": "Török parkolók szeizmikus tömege",
+    "it": "Massa sismica dei parcheggi turchi",
     "zh": "土耳其停车场的地震质量"
   },
   "explanation": {
@@ -29,6 +30,7 @@
     "fr": "Régénérez les charges sismiques du parking. Le tableau 4.3 du TBDY 2018 inclut 30 % de sa charge d’exploitation dans la masse.",
     "tr": "Otoparkın deprem yüklerini yeniden üretin. TBDY 2018 Tablo 4.3 uyarınca hareketli yükün %30’u kütleye katılır.",
     "hu": "Számítsa újra a parkoló szeizmikus terheit. A TBDY 2018 4.3. táblázata szerint a hasznos teher 30%-a veendő figyelembe a tömegben.",
+    "it": "Rigenerare i carichi sismici per i parcheggi. La Tabella 4.3 della TBDY 2018 include nella massa il 30% del loro carico variabile.",
     "zh": "请重新生成停车场的地震荷载。根据 TBDY 2018 表 4.3，停车场活荷载的 30% 计入地震质量。"
   },
   "changelog": {

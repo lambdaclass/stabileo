@@ -18,6 +18,7 @@
     "fr": "Transfert signé entre semelles reliées",
     "tr": "Denge kirişli temeller arasında işaretli kuvvet aktarımı",
     "hu": "Előjeles erőátadás az összekötött alapok között",
+    "it": "Trasferimento con segno tra plinti collegati da trave di fondazione",
     "zh": "系梁基础之间的有符号力传递"
   },
   "explanation": {
@@ -28,6 +29,7 @@
     "fr": "Vérifiez la pression au sol, les armatures des deux semelles et la longrine. Un moment de poteau pouvait modifier la force verticale totale.",
     "tr": "Her iki temelin zemin basıncını, donatısını ve denge kirişini kontrol edin. Kolon momenti toplam düşey kuvveti değiştirebiliyordu.",
     "hu": "Ellenőrizze mindkét alap talpfeszültségét, vasalását és az összekötő gerendát. Az oszlopnyomaték korábban megváltoztathatta a függőleges erők összegét.",
+    "it": "Ricontrollare la pressione di contatto, l’armatura e la trave di collegamento di entrambi i plinti. Le reazioni dei casi precedenti potevano guadagnare o perdere forza verticale quando agiva un momento di colonna.",
     "zh": "请复核两座基础的基底压力、配筋和系梁。柱弯矩曾可能导致总竖向反力增加或减少。"
   },
   "changelog": {

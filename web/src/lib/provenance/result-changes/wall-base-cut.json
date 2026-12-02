@@ -18,6 +18,7 @@
     "fr": "Efforts des voiles au bord inférieur",
     "tr": "Perde taban kenarındaki iç kuvvetler",
     "hu": "Fal-igénybevételek az alsó élen",
+    "it": "Risultanti della parete sul bordo di base",
     "zh": "墙底边缘的截面内力"
   },
   "explanation": {
@@ -28,6 +29,7 @@
     "fr": "Vérifiez les voiles de largeur variable et les maillages triangulaires. La coupe pouvait utiliser la largeur et le bras de levier du haut de l’élément.",
     "tr": "Değişken genişlikli ve üçgen ağlı perdeleri yeniden kontrol edin. Önceki kesit elemanın üst genişliğini ve moment kolunu kullanabiliyordu.",
     "hu": "Ellenőrizze újra a változó szélességű és háromszöghálós falakat. A metszet korábban az elem tetejének szélességét és erőkarját használhatta.",
+    "it": "Ricontrollare le pareti rastremate e le mesh triangolari di parete. Il taglio precedente poteva usare la larghezza e il braccio della sommità di un guscio.",
     "zh": "请复核变宽墙体及采用三角形网格的墙体。原截面可能使用单元顶部的宽度和力臂。"
   },
   "changelog": {

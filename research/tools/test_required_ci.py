@@ -151,12 +151,33 @@ check_stacked_group(['web/src/lib/provenance/result-changes.json'], 'false')
 check_stacked_group(['research/papers.json'], 'true')
 
 measured = [step for step in route if 'check-research-route-size.mjs' in step.get('run', '')]
+def check_transition_meter():
+    step = next(s for s in route if 'transition' in s.get('name', '').lower())
+    assert re.fullmatch(r'[0-9a-f]{40}', step['env']['METER_REV'])
+    assert 'git archive "$METER_REV" web/scripts' in step['run']
+    assert step['run'].count('node "$meter"') == 1
+    assert step['run'].count('node --import "$reader" "$meter"') == 1
+
+
+def check_meter_dependencies():
+    step = next(s for s in route if 'METER_REV' in s.get('env', {}))
+    assert 'web/package.json web/package-lock.json' in step['run']
+    assert 'npm ci --prefix "$meter_root/web"' in step['run']
+
+
+check_transition_meter()
+check_meter_dependencies()
 assert measured and all('if' not in step for step in measured)
 assert measured[0]['env']['RESEARCH_ISOLATION'] == '${{ steps.scope.outputs.research }}'
-assert not any(line.strip().startswith('cp ') for line in measured[0]['run'].splitlines())
-assert '.github/scripts/route-size-from-base.sh route-main .' in measured[0]['run']
-assert 'node .route-base/check-research-route-size.mjs' in measured[0]['run']
-assert 'product-route-growth-budgets.json' not in measured[0]['run']
+def check_meter_commands(steps):
+    for step in steps:
+        assert not any(line.strip().startswith('cp ') for line in step['run'].splitlines())
+        assert 'product-route-growth-budgets.json' not in step['run']
+
+
+check_meter_commands(measured)
+assert 'route-tools/.github/scripts/route-size-from-base.sh route-main .' in measured[0]['run']
+assert 'node --import "$reader" .route-base/check-research-route-size.mjs' in measured[1]['run']
 assert 'force_routes' not in jobs['research'].get('with', {})
 assert 'FORCE_ROUTES' not in scope['env']
 triggers = research.get('on', research.get(True))
@@ -189,7 +210,7 @@ for caller, event, route_only, expected in [
     ('Research', 'pull_request', False, {'catalog-online'}),
     ('CI', 'pull_request', False, set(research['jobs']) - {'catalog-online'}),
     ('CI', 'merge_group', False, set(research['jobs']) - {'catalog-online'}),
-    ('CI', 'pull_request', True, {'route-size'}),
+    ('CI', 'pull_request', True, {'route-candidate', 'route-size', 'route-tests'}),
     ('Research', 'push', False, {'catalog-online'}),
     ('CI', 'push', False, set(research['jobs']) - {'catalog-online'}),
     ('Research', 'schedule', False, set(research['jobs'])),
@@ -404,6 +425,107 @@ class ResearchCacheTests(unittest.TestCase):
                 for relative in ['src/lib.rs', 'Cargo.toml', 'Cargo.lock', 'build.sh', 'build.rs', 'wasm/build.rs', 'build/linker.ld', 'wasm/build/memory-limits.json', '.cargo/config.toml', 'wasm/build.sh']:
                     assert invalidated(checkout / crate / relative) == {name}, (crate, relative)
         print('ok research caches invalidate for their own inputs, and every engine change for all of them')
+
+
+
+class TransitionMeterTest(unittest.TestCase):
+    def test_base_decision_precedes_candidate_tests(self):
+        base = next(i for i, s in enumerate(route) if 'route-main.json' in s.get('run', '') and '--update' in s['run'])
+        tests = research['jobs']['route-tests']
+        self.assertIn('route-size', tests['needs'])
+        self.assertTrue(any('node --test scripts/research-route-budget.test.mjs' in s.get('run', '') for s in tests['steps']))
+        self.assertFalse(any('node --test' in s.get('run', '') for s in route))
+        self.assertIn('GITHUB_OUTPUT', route[base]['run'])
+        transition = next(s for s in route if 'METER_REV' in s.get('env', {}))
+        self.assertNotIn('route-main.json', transition['run'])
+
+    def test_inverting_the_transition_condition_skips_the_required_comparison(self):
+        step = next(s for s in route if 'METER_REV' in s.get('env', {}))
+        original = step['run']
+        try:
+            step['run'] = original.replace('"$BASE_PARTITIONED" != true', '"$BASE_PARTITIONED" = true')
+            with self.assertRaises(AssertionError):
+                self.test_candidate_cannot_update_the_baseline()
+        finally:
+            step['run'] = original
+
+    def test_candidate_cannot_update_the_baseline(self):
+        step = next(s for s in route if 'METER_REV' in s.get('env', {}))
+        commands = step['run']
+        with tempfile.TemporaryDirectory() as scratch:
+            work = pathlib.Path(scratch)
+            for path, size in [('route-main/web', '100'), ('web', '1000')]:
+                (work / path).mkdir(parents=True)
+                (work / path / 'size').write_text(size)
+            scripts = work / 'fixture/web/scripts'
+            scripts.mkdir(parents=True)
+            meter = scripts / 'check-research-route-size.mjs'
+            meter.write_text("""
+import { readFileSync, writeFileSync } from 'node:fs';
+const baseline = process.argv[process.argv.indexOf('--baseline') + 1];
+const size = Number(readFileSync((process.env.ROUTE_ARTIFACT ?? '.') + '/size'));
+if (process.argv.includes('--update')) writeFileSync(baseline, String(size));
+else if (size > Number(readFileSync(baseline))) process.exitCode = 1;
+""")
+            script = """
+git() { tar -c -C "$RUNNER_TEMP/fixture" web; }
+nix() { shift 3; "$@"; }
+""" + commands
+            reader = work / 'route-tools/web/scripts/read-route-artifact.mjs'
+            reader.parent.mkdir(parents=True)
+            reader.write_text('export {};')
+            artifact = work / 'route-artifact'
+            artifact.mkdir()
+            retry = work / 'route-tools/.github/scripts/retry-infra.sh'
+            retry.parent.mkdir(parents=True)
+            retry.write_text('#!/bin/sh\nexit 0\n')
+            retry.chmod(0o755)
+            base = next(s for s in route if s.get('id') == 'route_base')
+            self.assertEqual(step['env']['BASE_PARTITIONED'], '${{ steps.route_base.outputs.partitioned }}')
+            predicate = base['run'].split('--update"\n')[1]
+            def decision(baseline):
+                (work / 'route-main.json').write_text(baseline)
+                output = work / 'step-output'
+                output.write_text('')
+                subprocess.run(['bash', '-e', '-c', predicate], cwd=work, check=True,
+                               env={**os.environ, 'RUNNER_TEMP': scratch, 'GITHUB_OUTPUT': str(output)})
+                return output.read_text().strip().removeprefix('partitioned=')
+            partitioned = decision('{}')
+            (work / 'route-main.json').write_text('{"publicLocales": {}}')
+            for size, status in [('1000', 1), ('100', 0)]:
+                (artifact / 'size').write_text(size)
+                (work / 'web/size').write_text('0')
+                result = subprocess.run(['bash', '-e', '-c', script], cwd=work,
+                                        env={**os.environ, 'RUNNER_TEMP': scratch, 'BASE_PARTITIONED': partitioned, 'METER_REV': step['env']['METER_REV']})
+                self.assertEqual(result.returncode, status)
+                self.assertEqual((work / 'route-partition.json').read_text(), '100')
+            (work / 'route-partition.json').unlink()
+            partitioned = decision('{"publicLocales": {}}')
+            (work / 'route-main.json').write_text('{}')
+            subprocess.run(['bash', '-e', '-c', script], cwd=work, check=True,
+                           env={**os.environ, 'RUNNER_TEMP': scratch, 'BASE_PARTITIONED': partitioned, 'METER_REV': step['env']['METER_REV']})
+            self.assertFalse((work / 'route-partition.json').exists())
+
+
+class RouteIsolationTest(unittest.TestCase):
+    def test_compare_job_consumes_candidate_artifacts_without_running_its_build(self):
+        comparison = research['jobs']['route-size']
+        self.assertIn('route-candidate', comparison.get('needs', []))
+        self.assertTrue(any('actions/download-artifact@' in s.get('uses', '') for s in comparison['steps']))
+        build = research['jobs']['route-candidate']
+        self.assertEqual(build['runs-on'], 'ubuntu-24.04')
+        self.assertTrue(any('cd web && npm ci' in s.get('run', '') for s in build['steps']))
+        for step in comparison['steps']:
+            command = step.get('run', '')
+            self.assertNotIn('cd web && npm ci', command)
+            self.assertNotIn('vite build', command)
+            self.assertNotIn('nix develop . -c', command)
+        self.assertTrue(all('ROUTE_ARTIFACT=' in s['run'] and 'node --import "$reader"' in s['run'] for s in measured[1:]))
+
+    def test_candidate_budget_copy_is_rejected(self):
+        candidate = next(s for s in measured if 'candidate' in s.get('name', '').lower())
+        with self.assertRaises(AssertionError):
+            check_meter_commands([*measured, {**candidate, 'run': candidate['run'] + '\ncp product-route-growth-budgets.json .'}])
 
 
 if __name__ == '__main__':

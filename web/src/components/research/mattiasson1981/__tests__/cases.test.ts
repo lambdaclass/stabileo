@@ -72,8 +72,8 @@ describe('Mattiasson evidence', () => {
       expect(compare(moment, o).pass).toBe(ratio < 1);
     }
   });
-  it('has eight complete, translated dictionaries and no unresolved claims', () => {
-    expect(Object.keys(strings)).toEqual(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'zh']);
+  it('has complete, translated dictionaries and no unresolved claims', () => {
+    expect(Object.keys(strings)).toEqual(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh']);
     for (const [locale, dictionary] of Object.entries(strings)) {
       expect(Object.keys(dictionary)).toEqual(Object.keys(strings.en));
       expect(Object.values(dictionary).every(s => s.length > 0)).toBe(true);

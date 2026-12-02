@@ -19,6 +19,7 @@
     "fr": "Périodes sismiques empiriques selon le TBDY",
     "tr": "TBDY ampirik deprem periyotları",
     "hu": "Török empirikus rezgésidők",
+    "it": "Periodi sismici empirici turchi",
     "zh": "土耳其规范的经验地震周期"
   },
   "explanation": {
@@ -29,6 +30,7 @@
     "pt": "Gere novamente as cargas sísmicas com o coeficiente de cada sistema. Confira o coeficiente das paredes pela equação 4.28a.",
     "tr": "Deprem yüklerini her sistem için öngörülen katsayıyla yeniden oluşturun. Perde sisteminin proje katsayısını Denk. 4.28a ile kontrol edin.",
     "hu": "Állítsa elő újra a földrengésterheket a rendszerenként előírt tényezővel. A falrendszer tényezőjét ellenőrizze a 4.28a egyenlet szerint.",
+    "it": "Rigenerare i carichi sismici con il coefficiente prescritto per ciascun sistema strutturale. Verificare il coefficiente di progetto per i sistemi a pareti rispetto all’Eq. 4.28a.",
     "zh": "请按各结构体系规定的系数重新生成地震荷载，并按式 4.28a 核查墙体体系的项目系数。"
   },
   "changelog": {

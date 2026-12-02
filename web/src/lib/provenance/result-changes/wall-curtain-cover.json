@@ -18,6 +18,7 @@
     "fr": "Position des armatures dans les voiles minces",
     "tr": "İnce perdelerde donatı konumu",
     "hu": "Vasalás helyzete vékony falakban",
+    "it": "Armatura posizionata nelle pareti sottili",
     "zh": "薄墙钢筋的实际位置"
   },
   "explanation": {
@@ -28,6 +29,7 @@
     "fr": "Recalculez le voile et régénérez les plans. Les deux lits doivent respecter l’enrobage et la résistance hors plan tient compte de leurs positions réelles.",
     "tr": "Perde tasarımını ve detaylarını yenileyin. Her iki donatı yönü pas payına uymalıdır. Düzlem dışı dayanım gerçek donatı konumlarını kullanır.",
     "hu": "Számítsa újra a falat és a vasalási terveket. Mindkét rúdiránynak el kell férnie a betonfedésen belül. A síkra merőleges hajlítás a tényleges helyzetet veszi figyelembe.",
+    "it": "Rieseguire il progetto della parete e rigenerare i dettagli costruttivi. Le barre incrociate devono rientrare nel copriferro e la resistenza fuori piano usa i loro baricentri effettivi.",
     "zh": "请重新计算墙体并生成配筋详图。两向钢筋均须满足保护层要求，面外承载力按实际钢筋位置计算。"
   },
   "changelog": {

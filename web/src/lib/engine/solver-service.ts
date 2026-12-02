@@ -1,3 +1,4 @@
+import { planeLettersShown, relabelAxes } from '../axes/user-names';
 import { accountingCaseSources, accountingMemberPieces, accountingProjection, accountingSource, copyAccountingLoad, scenarioSurfaceIntentOf, type AccountingCaseSources, type ScenarioSurfaceIntent } from './accounting-source';
 import { EngineCheckError, EngineUnavailableError } from './engine-unavailable';
 import { assembledMagnitudes3D, LoadVector, scaleAssembledMagnitudes3D, zero, type MemberLinePieces, type Wrench } from './accounting-math';
@@ -628,7 +629,7 @@ function preflightModel2D(model: ModelData): { error: string | null; connectedNo
       if (L2d < 1e-6) {
         const dz = Math.abs((nj.z ?? 0) - (ni.z ?? 0));
         if (dz > 1e-6) {
-          return { error: t('svc.zeroLength2dButZ').replace('{n}', String(elem.id)).replace('{dz}', dz.toFixed(3)), connectedNodes };
+          return { error: relabelAxes(t('svc.zeroLength2dButZ')).replace('{n}', String(elem.id)).replace('{dz}', dz.toPrecision(4)), connectedNodes };
         }
         return { error: t('svc.zeroLengthElement').replace('{n}', String(elem.id)).replace('{ni}', String(elem.nodeI)).replace('{nj}', String(elem.nodeJ)), connectedNodes };
       }
@@ -816,8 +817,8 @@ function structuralChecks2D(input: SolverInput): string | null {
   {
     const rollers = supports.filter(s => s.type === 'rollerX' || s.type === 'rollerZ' || s.type === 'inclinedRoller');
     if (supports.length >= 2) {
-      if (supports.every(s => s.type === 'rollerX')) return t('svc.unstableAllRollersX');
-      if (supports.every(s => s.type === 'rollerZ')) return t('svc.unstableAllRollersY');
+      if (supports.every(s => s.type === 'rollerX')) return planeLettersShown(t('svc.unstableAllRollersX'));
+      if (supports.every(s => s.type === 'rollerZ')) return planeLettersShown(t('svc.unstableAllRollersY'));
       const pts = supports.map(s => input.nodes.get(s.nodeId)).filter((n): n is NonNullable<typeof n> => !!n);
       const allCollinear = pts.length < 3 ? false : (() => {
         const x0 = pts[0].x, z0 = pts[0].z;

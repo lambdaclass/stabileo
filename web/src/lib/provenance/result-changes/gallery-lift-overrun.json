@@ -18,6 +18,7 @@
     "fr": "Voiles en tête de gaine d’ascenseur",
     "tr": "Asansör kuyu üstü duvarları",
     "hu": "A felvonóakna felső falai",
+    "it": "Pareti del vano di extracorsa dell’ascensore",
     "zh": "电梯井顶部墙体"
   },
   "explanation": {
@@ -28,6 +29,7 @@
     "fr": "Vérifiez les quatre montants en double au-dessus de la toiture dans les exemples d’ascenseur enregistrés. Vérifiez le vent sur les voiles avant de relancer le calcul.",
     "tr": "Kaydedilmiş asansör örneklerinde çatı üzerindeki dört mükerrer çubuğu inceleyin. Analizi yenilemeden önce kabukların rüzgâr yüklerini doğrulayın.",
     "hu": "A mentett felvonópéldákban ellenőrizze a tető feletti négy megkettőzött rudat. Újraszámítás előtt ellenőrizze a héjak szélterheit.",
+    "it": "Verificare i quattro elementi di spalla duplicati sopra la copertura degli esempi di ascensore salvati. Controllare i carichi di vento sui gusci prima di rieseguire l’analisi.",
     "zh": "请检查已保存电梯示例中屋面上方的四根重复杆件。重新分析前请核实壳单元的风荷载。"
   },
   "changelog": {

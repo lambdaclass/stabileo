@@ -416,6 +416,7 @@ describe('the safety-advisories post quotes the advisories', () => {
     fr: 'Supprimez du modèle les cas de charge vides dont vous avez confirmé qu’ils sont obsolètes, y compris ceux qui étaient déjà vides dans la version 0.6.4. Régénérez les combinaisons et vérifiez qu’elles excluent les identifiants de ces cas avant de relancer les analyses concernées.',
     hu: 'Távolítsa el a modellből a bizonyítottan elavult üres tehereseteket, azokat is, amelyek már a 0.6.4-es verzióban üresek voltak. Hozza létre újra a kombinációkat, és az érintett számítások megismétlése előtt ellenőrizze, hogy a kombinációk nem tartalmazzák ezeket a tehereset-azonosítókat.',
     tr: 'Artık geçerli olmadığını doğruladığınız boş yük durumlarını, 0.6.4 sürümünde zaten boş olanlar dahil, modelden kaldırın. Birleşimleri yeniden oluşturun ve etkilenen analizleri tekrarlamadan önce bu yük durumu kimliklerinin birleşimlerde yer almadığını doğrulayın.',
+    it: 'Rimuovi dal modello i casi di carico vuoti che hai verificato essere obsoleti, compresi quelli già vuoti nella versione 0.6.4. Rigenera le combinazioni e verifica che escludano gli identificativi di questi casi prima di ripetere le analisi interessate.',
     zh: '从模型中删除经确认已失效的空荷载工况，包括在 0.6.4 版中已经为空的工况。重新生成组合，并在重新进行受影响的分析前，核实新组合不含这些工况的编号。',
   };
 
@@ -456,12 +457,14 @@ describe('the safety-advisories post quotes the advisories', () => {
     ['fr', 'sur toute la longueur de la jonction prévue'],
     ['hu', 'a tervezett csatlakozás teljes hosszában'],
     ['tr', 'amaçlanan birleşimin tamamı boyunca'],
+    ['it', 'lungo tutta la giunzione prevista'],
     ['zh', '沿整个预期连接线'],
   ])('SA-2026-127 %s requires full-length shared mesh connectivity', (locale, wording) => {
     expectAdvisoryWording(locale, 'SA-2026-127', wording);
   });
 
   it.each<[PublicLocale, string]>([
+    ['it', 'aste dei modelli piani (2D), indipendentemente dalla sezione'],
     ['es', 'barras de modelos planos (2D), independientemente de su sección'],
     ['pt', 'barras de modelos planos (2D), independentemente da seção transversal'],
   ])('SA-2026-128 %s identifies 2D models regardless of section', (locale, wording) => {
@@ -476,6 +479,7 @@ describe('the safety-advisories post quotes the advisories', () => {
     fr: 'Lorsque l’essieu et la charge ponctuelle permanente coïncident exactement, ils produisent un seul saut d’effort tranchant dû aux deux charges. L’effort tranchant entre les charges a des limites unilatérales lorsque l’essieu s’approche de la charge permanente ou la dépasse. Vérifiez les deux limites avec l’essieu juste avant et juste après la charge permanente.',
     hu: 'Az egy helyre eső tengelyterhelés és állandó pontteher egyetlen, együttes nyíróerőugrást okoz. A két teher közötti nyíróerőnek egyoldali határértékei vannak, amikor a tengely megközelíti vagy éppen elhagyja a pontterhet. Ellenőrizze mindkét határértéket a pontteher előtt és után közvetlenül elhelyezkedő tengellyel.',
     tr: 'Aks ve kalıcı tekil yük tam olarak aynı konumdayken iki yük birlikte tek bir kesme kuvveti sıçraması oluşturur. Aks tekil yüke yaklaşırken veya onu geçerken iki yük arasındaki kesme kuvvetinin tek taraflı limitleri vardır. Aks tekil yükün hemen önündeyken ve hemen arkasındayken her iki limiti de kontrol edin.',
+    it: 'Quando l’asse e il carico puntuale permanente coincidono esattamente, producono un unico salto di taglio combinato. Il taglio tra i due carichi ha limiti unilaterali quando l’asse si avvicina al carico o lo oltrepassa. Verifica entrambi i limiti con l’asse appena prima e appena dopo il carico.',
     zh: '车轴与永久点荷载的位置完全重合时，两项荷载共同产生一次剪力跳变。车轴接近或刚越过该荷载时，两者之间的剪力分别趋于相应的单侧极限。请检查车轴紧邻该荷载前后两个位置所对应的单侧极限。',
   };
 
@@ -593,6 +597,7 @@ describe('the safety-advisories post quotes the advisories', () => {
       fr: 'Corrigé dans 0.6.2',
       tr: '0.6.2 sürümünde düzeltildi',
       hu: 'Javítva a 0.6.2 verzióban',
+      it: 'Risolto nella 0.6.2',
       zh: '已在 0.6.2 中修复',
     };
     const fixedIds = fixed.map(({ id }) => id).sort();
@@ -725,4 +730,84 @@ describe('translations added as files', () => {
   it('refuse a file that names nothing', () => {
     expect(() => addTranslations([item()], (p) => p.slug, { './translations/de/no-such-post.ts': { title: 'de' } })).toThrow();
   });
+});
+
+it.each([
+  ['en', 'Mechanism modes detected', 'Unconstrained degrees of freedom'],
+  ['it', 'Modi di meccanismo rilevati', 'Gradi di libertà non vincolati'],
+] as const)('%s counts the unrestrained frame coordinates separately from the mechanism', (locale, modes, coordinates) => {
+  const post = findPost('conceptual-side-advanced-tools')!;
+  const rows = post.i18n[locale]!.blocks.flatMap(block => block.k === 'table' ? block.rows : []);
+  const result = (label: string) => rows.find(row => row[1] === label)?.[2];
+  expect(result(modes)).toBe('1');
+  expect(result(coordinates)).toBe(String(3 * 3 - 3));
+});
+
+it.each([
+  ['en', '.', 'the minimum', 'strength'],
+  ['it', ',', 'il minimo', 'la resistenza'],
+] as const)('%s sizes the four bending examples at the depth shown for the illustrated bars', (locale, decimal, minimum, strength) => {
+  const post = findPost('verificacion-flexion-cirsoc-201')!;
+  const table = post.i18n[locale]!.blocks.find(block => block.k === 'table' && block.head.includes('As,min [cm²]'));
+  if (table?.k !== 'table') throw new Error('Missing minimum-steel table');
+  expect(table.rows).toEqual([
+    ['15', '1.13', '2.38', minimum], ['30', '2.30', '2.38', minimum],
+    ['60', '4.76', '2.38', strength], ['90', '7.43', '2.38', strength],
+  ].map(row => row.map(cell => cell.replace('.', decimal))));
+});
+
+const minimumSteelException = {
+  it: /solo se tutte le sezioni contengono almeno 4\/3 dell’armatura richiesta dall’analisi in quella sezione/,
+  en: /only if every section provides at least 4\/3 of the reinforcement required there by analysis/,
+  es: /solo se aplica si en todas las secciones se dispone al menos 4\/3 de la armadura requerida allí por el análisis/,
+  pt: /só se aplica se todas as seções tiverem pelo menos 4\/3 da armadura exigida pela análise naquela seção/,
+  de: /gilt nur, wenn in jedem Querschnitt mindestens das 4\/3-Fache der dort rechnerisch erforderlichen Bewehrung vorhanden ist/,
+  fr: /ne s’applique que si chaque section contient au moins 4\/3 de l’armature requise à cet endroit par le calcul/,
+  hu: /csak akkor alkalmazható, ha minden keresztmetszetben rendelkezésre áll az ott számítás szerint szükséges vasalás legalább 4\/3-a/,
+  tr: /ancak her kesitte o kesit için analizle gereken donatının en az 4\/3’ü sağlanırsa/,
+  zh: /仅在所有截面提供的钢筋面积均不少于各自分析所需面积的 4\/3 时适用/,
+};
+
+function checkCrossover(note: Block) {
+  expect(note.k === 'p' && note.t).toMatch(/Mu = 31[.,]1 kN·m(?![\p{L}\p{N}·/^²³])/u);
+  expect(note.k === 'p' && note.t).toMatch(/§9\.6\.1\.2.*§9\.6\.1\.3.*(?<!\d)4\/3(?![\d/]|[.,]\d)/);
+}
+
+it('known wrong result: #2595 — detects the obsolete reinforcement crossover', () => {
+  expect(() => checkCrossover({ k: 'p', t: 'Mu = 31.5 kN·m. §9.6.1.2, §9.6.1.3, 4/3' })).toThrow();
+});
+
+it.each(['en', 'es', 'pt', 'de', 'fr', 'hu', 'it', 'tr', 'zh'] as const)(
+  'known wrong result: #2595 — %s states the minimum reinforcement assumption at the crossover',
+  locale => {
+    const blocks = findPost('verificacion-flexion-cirsoc-201')!.i18n[locale]!.blocks;
+    const table = blocks.findIndex(block => block.k === 'table' && block.head.some(cell => /^As,m[ií]n \[cm²\]$/.test(cell)));
+    expect(table).toBeGreaterThanOrEqual(0);
+    const note = blocks[table + 1];
+    checkCrossover(note);
+    expect(note.k === 'p' && note.t).toMatch(minimumSteelException[locale]);
+  },
+);
+
+it.each(['Mu = 31.1 kN·mm, §9.6.1.2, §9.6.1.3, 4/3', 'Mu = 31.1 kN·m, §9.6.1.2, §9.6.1.3, 4/30'])(
+  'known wrong result: #2595 — rejects an incomplete unit or fraction token in %s', text => {
+    expect(() => checkCrossover({ k: 'p', t: text })).toThrow();
+  },
+);
+
+it('known wrong result: #2595 — the reinforcement exception is a lower bound at every section', () => {
+  const blocks = findPost('verificacion-flexion-cirsoc-201')!.i18n.en!.blocks;
+  const note = blocks.find(b => b.k === 'p' && b.t.includes('§9.6.1.3'));
+  if (note?.k !== 'p') throw new Error('Missing reinforcement exception');
+  checkCrossover(note);
+  expect(note.t).toMatch(minimumSteelException.en);
+  expect(note.t.replace('at least', 'at most')).not.toMatch(minimumSteelException.en);
+});
+
+it('known wrong result: #2595 — the exception depends on reinforcement required by analysis', () => {
+  expect('only if every section provides at least 4/3 of the minimum reinforcement').not.toMatch(minimumSteelException.en);
+});
+
+it('known wrong result: #2595 — reject length squared in the crossover moment unit', () => {
+  expect(() => checkCrossover({ k: 'p', t: 'Mu = 31.1 kN·m^2. §9.6.1.2, §9.6.1.3, 4/3' })).toThrow();
 });

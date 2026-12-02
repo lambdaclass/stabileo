@@ -20,6 +20,7 @@
     "fr": "Résistance en flexion du poteau fort",
     "tr": "Güçlü kolon moment dayanımı",
     "hu": "Az erős oszlop nyomatéki ellenállása",
+    "it": "Resistenza a momento per il criterio trave debole-colonna forte",
     "zh": "强柱抗弯承载力"
   },
   "explanation": {
@@ -30,6 +31,7 @@
     "fr": "Vérifiez les armatures parasismiques proposées et adoptées des poteaux pour toute la plage d’effort normal de chaque étage.",
     "tr": "Önerilen ve seçilen kolon deprem donatısını her katın tüm eksenel kuvvet aralığında yeniden kontrol edin.",
     "hu": "Ellenőrizze a javasolt és az elfogadott oszlopvasalást minden szint teljes normálerő-tartományára.",
+    "it": "Ricontrollare l’armatura sismica proposta e adottata delle colonne sull’intero intervallo di forza assiale di ciascun piano.",
     "zh": "请按每层完整的轴力范围重新验算建议和已采用的柱抗震配筋。"
   },
   "changelog": {

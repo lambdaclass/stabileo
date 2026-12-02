@@ -20,7 +20,8 @@
     "fr": "Neige sur panneaux de pente indéterminée",
     "tr": "Çatı eğimi belirlenemeyen panellerde kar",
     "zh": "屋面坡度不确定的板块雪荷载",
-    "hu": "Hóteher meghatározatlan hajlású tetőmezőkön"
+    "hu": "Hóteher meghatározatlan hajlású tetőmezőkön",
+    "it": "Neve su pannelli con falda di copertura non risolta"
   },
   "explanation": {
     "en": "When the roof plane above a loaded panel cannot be determined, automatic snow generation stops. Review previous snow cases for panels partially covered by pitched roof surfaces.",
@@ -30,7 +31,8 @@
     "fr": "La génération des charges de neige s’arrête si le plan de toiture au-dessus d’un panneau chargé est indéterminé. Vérifiez les cas précédents sur les panneaux partiellement couverts par des versants inclinés.",
     "tr": "Yüklü bir panelin üzerindeki çatı düzlemi belirlenemiyorsa kar yükü üretimi durur. Eğimli çatı yüzeylerinin kısmen örttüğü panellerin önceki kar yükü durumlarını inceleyin.",
     "zh": "无法确定受荷板块上方的屋面平面时，自动雪荷载生成将停止。请复核仅部分被倾斜屋面覆盖的板块以往的雪荷载工况。",
-    "hu": "Ha a terhelt mező feletti tetősík nem határozható meg, a hóteher generálása leáll. Ellenőrizze a ferde tetősíkokkal csak részben fedett mezők korábbi hótehereseteit."
+    "hu": "Ha a terhelt mező feletti tetősík nem határozható meg, a hóteher generálása leáll. Ellenőrizze a ferde tetősíkokkal csak részben fedett mezők korábbi hótehereseteit.",
+    "it": "Quando non è possibile determinare il piano di copertura sopra un pannello caricato, la generazione automatica della neve si interrompe. Rivedere i casi di neve precedenti per i pannelli parzialmente coperti da superfici di copertura inclinate."
   },
   "changelog": {
     "file": "docs/results-changes/2026-11-ambiguous-panel-snow.md",

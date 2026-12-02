@@ -18,6 +18,7 @@
     "fr": "Armatures de poutre aux profondeurs adoptées",
     "tr": "Seçilen donatı derinliklerinde kiriş hesabı",
     "hu": "Gerendavasalás a választott betétek mélységében",
+    "it": "Armatura delle travi alle profondità delle barre posizionate",
     "zh": "按选定钢筋位置计算梁配筋"
   },
   "explanation": {
@@ -28,6 +29,7 @@
     "fr": "Vérifiez la fiche de poutre optionnelle. Les armatures comprimées et tendues sont calculées aux profondeurs des barres adoptées.",
     "tr": "İsteğe bağlı kiriş föyünü yeniden kontrol edin. Gerekli basınç ve çekme donatısı seçilen çubukların derinliklerine göre hesaplanır.",
     "hu": "Ellenőrizze az opcionális gerendalapot. A szükséges nyomott és húzott vasalást a kiválasztott betétek mélységével számítjuk.",
+    "it": "Ricontrollare la tabella facoltativa delle travi. Le armature compresse e tese richieste ora usano le profondità delle barre selezionate.",
     "zh": "请复核可选的梁设计表。所需受压和受拉钢筋面积现按选定钢筋的实际位置计算。"
   },
   "changelog": {

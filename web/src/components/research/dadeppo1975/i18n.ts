@@ -230,6 +230,52 @@ const hu: Strings = {
   chartLabel: 'PR²/EI a lépésszám függvényében', chartData: 'A görbe adatai (20 lépésenként)', slider: '{step}. lépés: PR²/EI = {load}',
   validationLabel: 'A folyamatos integrációban ellenőrizve', rowLoad: 'PR²/EI határteher, 40 elem', rowU: 'A kulcspont u/R értéke a határpontban, 40 elem', rowV: 'A kulcspont v/R értéke a határpontban, 40 elem', rowRot: 'A kulcspont elfordulása a határpontban, 40 elem', elements: 'Elemek', elementsOption: '{n} elem', meshLive: 'Az ív élő számítása más hálóval:', meshRun: '{n} elem', verdictStudy: 'Egyezik a natív {n} elemes hálóvizsgálattal; a leszálló ágat elérte', verdictStudyFail: 'Eltér a natív {n} elemes hálóvizsgálattól', matchesStudy: 'Egyezik a natív vizsgálattal', differsStudy: 'Eltér a natív vizsgálattól', meshNote: 'A tűrések 40 elemre vannak levezetve. 20 vagy 80 elemnél az utolsó oszlop ezt a futást a natív hálóvizsgálattal veti össze.',
 };
+const it: Strings = {
+  validationLabel: "Verificato in CI",
+  rowLoad: "Carico limite PR²/EI, 40 elementi",
+  rowU: "Spostamento u/R in chiave al punto limite, 40 elementi",
+  rowV: "Spostamento v/R in chiave al punto limite, 40 elementi",
+  rowRot: "Rotazione in chiave al punto limite, 40 elementi",
+  elements: "Elementi",
+  elementsOption: "{n} elementi",
+  meshLive: "Calcola l’arco con una mesh diversa:",
+  meshRun: "{n} elementi",
+  verdictStudy: "Concorda con lo studio nativo a {n} elementi. Raggiunto il ramo discendente.",
+  verdictStudyFail: "Differisce dallo studio nativo a {n} elementi",
+  matchesStudy: "Concorda con lo studio nativo",
+  differsStudy: "Differisce dallo studio nativo",
+  meshNote: "Le tolleranze sono ricavate per 40 elementi. Con 20 o 80 elementi l’ultima colonna confronta il risultato con lo studio nativo su quella mesh.",
+  title: 'DaDeppo–Schmidt: un arco alto al suo limite',
+  hook: 'Un arco di 215°, un carico in chiave e il solutore arc-length di produzione, confrontati con il carico limite pubblicato e lo stato in chiave.',
+  model: 'Un arco incastrato–incernierato',
+  description: 'Un arco circolare con estremità sinistra incastrata ed estremità destra a cerniera porta in chiave un carico concentrato verso il basso di direzione fissa. Quaranta elementi di telaio corotazionali rettilinei approssimano l’apertura di 215°. I vincoli asimmetrici lasciano che la chiave oscilli verso l’estremità a cerniera prima del primo punto limite.',
+  units: 'Usiamo R = 1 m, EI = 1 kN·m² ed EA = 10⁶ kN. Il carico di riferimento è 1 kN, quindi il moltiplicatore dei carichi del solutore è uguale a PR²/EI. Il P = 897 spesso citato usa R = 100 ed EI = 10⁶: il suo valore normalizzato è 8,97, non 897.',
+  comparison: 'Confronto con l’articolo',
+  referenceText: 'Confrontiamo con la Tabella 1 dell’articolo del 1975 citata dal coautore R. Schmidt in una discussione del 2000 (J. Eng. Mech. 126(12), p. 1308): al punto limite PR²/EI = 8,97, in chiave u/R = 0,6116, v/R = 1,1372 e rotazione 0,0498, arrotondati alle cifre mostrate.',
+  signs: 'u è positivo verso l’estremità a cerniera e v verso il basso; la rotazione è confrontata con la rotazione in chiave ry di Stabileo, che è positiva al punto limite.',
+  sourceLink: 'Leggi i valori citati da Schmidt',
+  method: 'Il solutore arc-length di Crisfield di produzione segue l’equilibrio oltre il picco con i telai corotazionali esistenti. Il punto limite è collocato da una parabola per i tre passi attorno al carico massimo; lo stato in chiave lì è interpolato da esecuzioni fermate a quei tre passi. Il visualizzatore usa la vera scala degli spostamenti.',
+  studyHeading: 'Studio della mesh e tolleranze',
+  studyText: 'Lo stesso arco è stato risolto con 20, 40 e 80 elementi. Ogni tolleranza è 1,25 volte l’errore di discretizzazione stimato a 40 elementi (estrapolazione di Richardson con l’ordine osservato) più mezza unità nell’ultima cifra pubblicata. Estrapolata a lunghezza degli elementi nulla, ogni grandezza concorda con il valore pubblicato entro il suo arrotondamento e la stima dell’errore a 80 elementi, quindi il +0,46% nel carico limite a 40 elementi è errore di discretizzazione. Dimezzare il passo arc-length cambia il carico limite per meno di 10⁻⁶ (relativo); una rigidezza assiale dieci volte maggiore lo cambia per meno di 10⁻⁴.',
+  studyCaption: 'Valori al punto limite con 20, 40 e 80 elementi',
+  extrapolated: 'Estrapolato',
+  inspect: 'Esamina l’arco vicino al picco (passo 260)',
+  replayNote: 'I fotogrammi della riproduzione sono risultati finali di esecuzioni ripetute dello stesso solutore, fermate ogni venti passi. Il worker dal vivo ripete quelle esecuzioni perché l’API di produzione restituisce gli spostamenti nodali completi solo al passo finale. La curva mostra ogni passo convergente; il suo asse orizzontale è il numero di passo, non lo spostamento in chiave.',
+  notYet: 'Fuori da questa pagina',
+  limitations: ['La curva di equilibrio pubblicata completa e il secondo punto limite.', 'Altri angoli di apertura, instabilità fuori piano, contatto o non linearità del materiale.'],
+  noAuthorCode: 'Non confrontato: non è stato usato alcun codice degli autori.',
+  livePath: 'Percorso dal vivo', shortPath: 'Percorso breve · 20 passi (prima del picco)', fullPath: 'Benchmark completo · {n} passi',
+  replay: 'Riproduzione precalcolata (stesso solutore)', live: 'Calcolo dal vivo', cached: 'Risultato nella cache del browser', running: 'Calcolo in corso…',
+  run: 'Ricalcola dal vivo', stop: 'Ferma', restart: 'Riavvia', step: 'Passo', displacement: 'Modulo dello spostamento',
+  limit: 'Al punto limite', quantity: 'Grandezza', reference: 'Pubblicato', stabileo: 'Stabileo, 40 elementi', difference: 'Differenza', tolerance: 'Tolleranza',
+  pass: 'Superato', fail: 'Non superato',
+  verdictPass: 'Tutte e quattro entro la tolleranza; ramo discendente raggiunto', verdictFail: 'Fuori tolleranza', incomplete: 'Percorso incompleto: {n} passi su {total}',
+  errorSolve: 'Il solutore non ha completato questo percorso.', errorInvalid: 'Il solutore ha restituito un risultato incompleto.',
+  qLoad: 'Carico limite PR²/EI', qU: 'In chiave u/R', qV: 'In chiave v/R', qRot: 'Rotazione in chiave (rad)',
+  largest: 'Massimo PR²/EI lungo il percorso',
+  chartLabel: 'PR²/EI rispetto al numero di passo', chartData: 'Dati della curva (ogni 20 passi)', slider: 'Passo {step}: PR²/EI = {load}',
+};
+
 const zh: Strings = {
   title: 'DaDeppo–Schmidt：处于极限状态的深拱',
   hook: '一个 215° 的拱，拱顶受荷载，用生产环境的弧长求解器计算，并与已发表的极限荷载和拱顶状态核对。',
@@ -263,5 +309,5 @@ const zh: Strings = {
   validationLabel: '已在持续集成中检查', rowLoad: '极限荷载 PR²/EI，40 个单元', rowU: '极值点处拱顶 u/R，40 个单元', rowV: '极值点处拱顶 v/R，40 个单元', rowRot: '极值点处拱顶转角，40 个单元', elements: '单元数', elementsOption: '{n} 个单元', meshLive: '用其他网格实时求解该拱：', meshRun: '{n} 个单元', verdictStudy: '与原生 {n} 单元网格研究一致；已到达下降段', verdictStudyFail: '与原生 {n} 单元网格研究不一致', matchesStudy: '与原生研究一致', differsStudy: '与原生研究不一致', meshNote: '容差是按 40 个单元推导的。取 20 或 80 个单元时，最后一列改为将本次计算与原生网格研究比较。',
 };
 
-export const strings: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 'tr' | 'hu' | 'zh', Strings> = { en, es, pt, de, fr, tr, hu, zh };
+export const strings: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 'tr' | 'hu' | 'it' | 'zh', Strings> = { en, es, pt, de, fr, tr, hu, it, zh };
 export const archStrings = (locale: string): Strings => strings[locale as keyof typeof strings] ?? en;

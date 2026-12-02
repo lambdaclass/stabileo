@@ -18,6 +18,7 @@
     "fr": "Barres d’ouverture des voiles à une nappe",
     "tr": "Tek katlı perdelerde boşluk donatısı",
     "hu": "Egyrétegű falak nyílásvasai",
+    "it": "Barre d’apertura di una parete a strato singolo",
     "zh": "单层配筋墙的洞口钢筋"
   },
   "explanation": {
@@ -28,6 +29,7 @@
     "fr": "Recalculez le voile. À côté d’une ouverture, deux Ø16 par côté étaient exigées même pour un voile à une nappe ; l’article 11.7.5.1 demande une barre de 16 mm avec une nappe et deux avec deux nappes, et la vérification suit désormais le nombre de nappes.",
     "tr": "Perde tasarımını yenileyin. Boşluk yanında tek katlı perdelerde de her yanda iki Ø16 isteniyordu; 11.7.5.1 tek katta bir, iki katta iki adet 16 mm çubuk ister. Kontrol artık kat sayısına göre yapılır.",
     "hu": "Számítsa újra a falat. Nyílás mellett egyrétegű falnál is oldalanként két Ø16-ot kért; a 11.7.5.1 egy rétegnél egy, két rétegnél két 16 mm-es vasat ír elő, és az ellenőrzés most a rétegszámot követi.",
+    "it": "Rieseguire il progetto della parete. Accanto a un’apertura a una parete a strato singolo venivano richiesti due Ø16 per lato; il §11.7.5.1 richiede un Ø16 in una parete con uno strato e due in una con due strati, e la verifica ora segue il numero di strati.",
     "zh": "请重新计算墙体。洞口旁的单层配筋墙也被要求每侧两根Ø16；第11.7.5.1条规定单层配筋为一根16 mm钢筋、双层为两根，现在验算按配筋层数执行。"
   },
   "changelog": {
