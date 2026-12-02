@@ -10,5 +10,6 @@ import stepsNl from '../i18n/locales/steps/nl';
 import stepsRu from '../i18n/locales/steps/ru';
 import stepsId from '../i18n/locales/steps/id';
 import stepsJa from '../i18n/locales/steps/ja';
+import stepsVi from '../i18n/locales/steps/vi';
 
-registerFeatureDictionaries({ es: stepsEs, en: stepsEn, pt: stepsPt, de: stepsDe, fr: stepsFr, tr: stepsTr, hu: stepsHu, it: stepsIt, zh: stepsZh, nl: stepsNl, ru: stepsRu, id: stepsId, ja: stepsJa });
+registerFeatureDictionaries({ es: stepsEs, en: stepsEn, pt: stepsPt, de: stepsDe, fr: stepsFr, tr: stepsTr, hu: stepsHu, it: stepsIt, zh: stepsZh, nl: stepsNl, ru: stepsRu, id: stepsId, ja: stepsJa, vi: stepsVi });

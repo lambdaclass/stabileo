@@ -44,6 +44,7 @@ import nl from './full/nl';
 import ru from './full/ru';
 import id from './full/id';
 import ja from './full/ja';
+import vi from './full/vi';
 import ar from './ar';
 import steelEs from './steel/es';
 import steelEn from './steel/en';
@@ -59,6 +60,7 @@ import stepsNl from './steps/nl';
 import stepsRu from './steps/ru';
 import stepsId from './steps/id';
 import stepsJa from './steps/ja';
+import stepsVi from './steps/vi';
 import { isComplete } from '../offered';
 
 /**
@@ -81,7 +83,7 @@ export const ALL_DICTS: Record<string, Translations> = {
   es: { ...es, ...steelEs, ...stepsEs },
   en: { ...en, ...steelEn, ...stepsEn },
   pt: { ...pt, ...steelPt, ...stepsPt },
-  de: { ...de, ...stepsDe }, fr: { ...fr, ...stepsFr }, tr: { ...tr, ...stepsTr }, hu: { ...hu, ...stepsHu }, it: { ...it, ...stepsIt }, zh: { ...zh, ...stepsZh }, nl: { ...nl, ...stepsNl }, ja: { ...ja, ...stepsJa }, id: { ...id, ...stepsId }, ru: { ...ru, ...stepsRu },
+  de: { ...de, ...stepsDe }, fr: { ...fr, ...stepsFr }, tr: { ...tr, ...stepsTr }, hu: { ...hu, ...stepsHu }, it: { ...it, ...stepsIt }, zh: { ...zh, ...stepsZh }, nl: { ...nl, ...stepsNl }, vi: { ...vi, ...stepsVi }, ja: { ...ja, ...stepsJa }, id: { ...id, ...stepsId }, ru: { ...ru, ...stepsRu },
   hi, ko, ar,
 };
 
@@ -96,10 +98,10 @@ export function allDictFor(locale: string): Record<string, string> {
 }
 
 export function completeLocales(): string[] {
-  return ['es', 'en', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja'].filter(isComplete);
+  return ['es', 'en', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi'].filter(isComplete);
 }
 
 export function partialLocales(): string[] {
   const complete = completeLocales();
-  return ['de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja'].filter((l) => !complete.includes(l));
+  return ['de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi'].filter((l) => !complete.includes(l));
 }

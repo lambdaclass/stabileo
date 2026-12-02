@@ -1,4 +1,4 @@
-type Summary = { en: string; es: string; pt: string; hu: string; it: string; zh: string; nl: string; ru: string; id: string; ja: string };
+type Summary = { en: string; es: string; pt: string; hu: string; it: string; zh: string; nl: string; ru: string; id: string; ja: string; vi: string };
 
 export const CATALOGUE_SUMMARIES: Record<string, Summary> = {
   'feher-2026': {
@@ -10,6 +10,7 @@ export const CATALOGUE_SUMMARIES: Record<string, Summary> = {
     ru: 'Изучает, как симметричные вырезы меняют устойчивость исходно плоской полосы, изогнутой между вертикальными заделками и нагруженной в середине, по модели эластики переменной жёсткости.',
     id: 'Mempelajari bagaimana potongan simetris mengubah stabilitas pita yang awalnya datar, dilengkungkan di antara penjepit vertikal dan dibebani di titik tengahnya, menggunakan model elastika berkekakuan variabel.',
     ja: '鉛直のクランプの間で曲げ、中央に荷重をかけた初期に平らな帯板について、対称な切り込みが安定性をどう変えるかを、剛性が変化するエラスティカのモデルで調べています。',
+    vi: 'Nghiên cứu tác động của các vết cắt đối xứng lên tính ổn định của một dải phẳng ban đầu, bị uốn giữa các ngàm thẳng đứng và chịu tải tại điểm giữa, bằng mô hình elastica có độ cứng thay đổi.',
     zh: "研究对称切口如何改变一条初始为平直、在竖向夹具之间弯曲并在跨中受荷的窄板条的稳定性，采用变刚度弹性曲线（elastica）模型。",
     nl: "Onderzoekt hoe symmetrische insnijdingen de stabiliteit veranderen van een aanvankelijk vlakke strip die tussen verticale klemmen is gebogen en op het midden wordt belast, met een elastica-model met variabele stijfheid.",
   },
@@ -22,6 +23,7 @@ export const CATALOGUE_SUMMARIES: Record<string, Summary> = {
     ru: 'Оптимизация схемы ground structure для ферм ограничена числом возможных стержней. В статье представлен итерационный метод добавления стержней на основе генерации столбцов линейного программирования: он стартует с редко связанной исходной сетки и добавляет стержни по мере необходимости, пока не будет достигнута доказуемо оптимальная схема, и справляется с задачами с очень большим числом возможных стержней.',
     id: 'Optimasi tata letak ground structure pada rangka batang dibatasi oleh jumlah batang potensial. Makalah ini menyajikan metode penambahan batang secara iteratif, yang dibangun di atas pembangkitan kolom pemrograman linear, yang dimulai dari ground structure dengan keterhubungan jarang dan menambahkan batang seperlunya hingga tata letak yang terbukti optimal tercapai, sehingga mampu menangani masalah dengan jumlah batang potensial yang sangat besar.',
     ja: 'トラスのグランドストラクチャー法による配置最適化は、候補部材の数に制約されます。この論文は、線形計画の列生成に基づく、部材を逐次追加する反復法を示します。疎につないだグランドストラクチャーから始めて、必要に応じて部材を追加し、最適性が証明される配置に到達します。非常に多数の候補部材を持つ問題も扱えます。',
+    vi: 'Tối ưu hóa bố trí giàn theo ground structure bị giới hạn bởi số thanh tiềm năng. Bài báo trình bày một phương pháp thêm thanh lặp, xây dựng trên sinh cột của quy hoạch tuyến tính, bắt đầu từ một ground structure liên kết thưa và thêm thanh khi cần cho đến khi đạt được bố trí tối ưu đã được chứng minh, xử lý được các bài toán có số thanh tiềm năng rất lớn.',
     zh: "桁架的基结构（ground structure）布局优化受限于潜在杆件的数量。该论文提出一种基于线性规划列生成的迭代加杆方法：从稀疏连接的基结构出发，按需逐步加入杆件，直至得到可证明的最优布局，能够处理潜在杆件数量极大的问题。",
     nl: "Layoutoptimalisatie van vakwerken met een ground structure wordt beperkt door het aantal mogelijke staven. Het artikel presenteert een iteratieve methode die staven toevoegt, gebouwd op kolomgeneratie met lineair programmeren, en die start met een ijl verbonden ground structure en staven toevoegt waar nodig tot de aantoonbaar optimale layout is bereikt, ook voor problemen met zeer veel mogelijke staven.",
   },
@@ -34,6 +36,7 @@ export const CATALOGUE_SUMMARIES: Record<string, Summary> = {
     ru: 'Октет-ферменные микрорешётки, изготовленные проекционной микростереолитографией из полимеров, металлов и керамики. Поскольку их элементы работают на осевую силу, а не на изгиб, материалы очень жёсткие и прочные при малой плотности.',
     id: 'Mikrolatis rangka oktet yang dibuat dengan mikrostereolitografi proyeksi dari polimer, logam, dan keramik. Karena batang-batangnya memikul beban secara aksial dan bukan lentur, bahan ini sangat kaku dan kuat untuk kerapatannya yang rendah.',
     ja: '投影型マイクロ光造形法により、ポリマー、金属、セラミックスで作るオクテットトラスのマイクロ格子です。ストラットは曲げではなく軸方向に荷重を受けるため、低密度でありながら非常に剛く強い材料になります。',
+    vi: 'Các vi dàn octet được chế tạo bằng vi lập thể quang khắc chiếu từ polyme, kim loại và gốm. Vì các thanh của chúng chịu tải dọc trục thay vì chịu uốn, các vật liệu này rất cứng và bền so với khối lượng riêng thấp của chúng.',
     zh: "采用投影微立体光刻技术，以聚合物、金属和陶瓷制成的八面体桁架（octet-truss）微点阵。由于杆件以轴向受力而非受弯方式承载，这类材料在密度很低的情况下仍具有很高的刚度和强度。",
     nl: "Octet-vakwerk-microroosters, gemaakt met projectie-microstereolithografie uit polymeren, metalen en keramiek. Omdat hun staven axiale krachten opnemen in plaats van te buigen, zijn de materialen voor hun lage dichtheid zeer stijf en sterk.",
   },
@@ -46,6 +49,7 @@ export const CATALOGUE_SUMMARIES: Record<string, Summary> = {
     ru: 'Приближает упругий континуум рисунчатым каркасом из стержней с подходящими упругими свойствами. Подход охватывает несколько задач о напряжениях и изгибе и показан на примерах.',
     id: 'Mendekati kontinum elastis dengan kerangka batang berpola yang memiliki sifat elastis yang sesuai. Pendekatan ini mencakup beberapa masalah tegangan dan lentur dan diilustrasikan dengan contoh.',
     ja: '弾性連続体を、適切な弾性特性をもつ棒のパターン状の骨組で近似します。この手法はいくつかの応力問題と曲げ問題に適用でき、例で示されています。',
+    vi: 'Xấp xỉ một môi trường liên tục đàn hồi bằng một hệ khung thanh có quy luật với các đặc trưng đàn hồi phù hợp. Cách tiếp cận này bao quát một số bài toán ứng suất và uốn và được minh họa bằng các ví dụ.',
     zh: "以具有合适弹性性质的杆件按规则图案组成的框架来近似弹性连续体。该方法可用于多类应力和弯曲问题，并通过算例加以说明。",
     nl: "Benadert een elastisch continuüm met een patroonvormig raamwerk van staven met geschikte elastische eigenschappen. De aanpak omvat meerdere spannings- en buigingsproblemen en wordt met voorbeelden toegelicht.",
   },
@@ -58,6 +62,7 @@ export const CATALOGUE_SUMMARIES: Record<string, Summary> = {
     ru: 'Вводит полное квадратичное сочетание для модальных максимумов при сейсмическом воздействии. В изученных примерах оно уменьшает погрешности сочетания форм, а при хорошо разнесённых собственных частотах приближается к SRSS.',
     id: 'Memperkenalkan kombinasi kuadratik lengkap untuk maksimum ragam gempa. Pada contoh yang dipelajari, metode ini mengurangi galat kombinasi ragam, dan mendekati SRSS ketika frekuensi alami terpisah dengan baik.',
     ja: '地震時のモード最大値に対する完全二次結合を導入します。検討した例ではモード結合の誤差を減らし、固有振動数が十分に離れている場合は SRSS に近づきます。',
+    vi: 'Giới thiệu tổ hợp bậc hai đầy đủ cho các cực đại dạng dao động trong động đất. Trong các ví dụ được nghiên cứu, nó làm giảm sai số tổ hợp các dạng, và tiến gần SRSS khi các tần số riêng cách nhau xa.',
     zh: "针对地震模态最大值提出完全二次组合（CQC）。在所研究的算例中，它减小了模态组合误差；当自振频率相隔较远时，它趋近于 SRSS。",
     nl: "Introduceert de volledige kwadratische combinatie voor seismische modale maxima. In de bestudeerde voorbeelden verkleint ze modale combinatiefouten en nadert ze SRSS wanneer eigenfrequenties goed gescheiden zijn.",
   },
@@ -70,6 +75,7 @@ export const CATALOGUE_SUMMARIES: Record<string, Summary> = {
     ru: 'Обсуждает практические требования к общим оболочечным элементам, объясняет четырёхузловую формулировку со смешанной интерполяцией и вводит восьмиузловой элемент на том же подходе.',
     id: 'Membahas persyaratan praktis untuk elemen cangkang umum, menjelaskan formulasi interpolasi campuran empat titik simpul, dan memperkenalkan elemen delapan titik simpul dengan pendekatan yang sama.',
     ja: '一般的なシェル要素に求められる実用上の要件を論じ、四節点の混合補間による定式化を説明したうえで、同じ方法による八節点要素を導入します。',
+    vi: 'Thảo luận các yêu cầu thực tế đối với phần tử vỏ tổng quát, giải thích công thức nội suy hỗn hợp bốn nút và giới thiệu một phần tử tám nút dùng cùng cách tiếp cận.',
     zh: "讨论一般壳单元的实用要求，阐述一种四节点混合插值格式，并采用同样的方法提出一种八节点单元。",
     nl: "Bespreekt praktische eisen aan algemene schaalelementen, legt een gemengde interpolatieformulering met vier knopen uit en introduceert een element met acht knopen volgens dezelfde aanpak.",
   },
@@ -82,6 +88,7 @@ export const CATALOGUE_SUMMARIES: Record<string, Summary> = {
     ru: 'Представляет недорогую оценку глобальной погрешности в энергетической норме и локальных погрешностей конечных элементов. Оценки направляют адаптивное уточнение или перестроение сетки для достижения выбранной точности.',
     id: 'Menyajikan penaksir murah untuk galat norma energi global dan galat elemen hingga lokal. Taksiran ini memandu penghalusan adaptif atau desain ulang mesh untuk mencapai akurasi yang dipilih.',
     ja: '全体のエネルギーノルムと局所の有限要素誤差を、低コストで推定する方法を示します。この推定値は、目標の精度に達するための適応的な細分化やメッシュの再設計の指針になります。',
+    vi: 'Trình bày một bộ ước lượng rẻ cho sai số chuẩn năng lượng toàn cục và sai số phần tử hữu hạn cục bộ. Các ước lượng này định hướng việc tinh chỉnh thích nghi hoặc thiết kế lại lưới để đạt độ chính xác mong muốn.',
     zh: "提出一种低成本的估计方法，用于估计全局能量范数误差和局部有限元误差。这些估计可用于指导自适应加密或网格重新划分，以达到所选定的精度。",
     nl: "Presenteert een goedkope schatter van globale energienorm- en lokale eindige-elementenfouten. De schattingen sturen adaptieve verfijning of herontwerp van het elementennet om een gekozen nauwkeurigheid te bereiken.",
   },
@@ -94,6 +101,7 @@ export const CATALOGUE_SUMMARIES: Record<string, Summary> = {
     ru: 'Выводит четырёхузловой линейно-упругий элемент изгиба пластины как частный случай общей оболочечной формулировки и оценивает его предсказания на примерах решений.',
     id: 'Menurunkan elemen lentur pelat elastis linear empat titik simpul sebagai kasus khusus dari formulasi cangkang umum dan menggunakan solusi contoh untuk menilai prediksinya.',
     ja: '四節点の線形弾性板曲げ要素を、一般的なシェル定式化の特別な場合として導出し、例題の解でその予測性能を評価します。',
+    vi: 'Suy ra một phần tử uốn tấm đàn hồi tuyến tính bốn nút như một trường hợp đặc biệt của công thức vỏ tổng quát và dùng các lời giải ví dụ để đánh giá các dự đoán của nó.',
     zh: "将四节点线弹性板弯曲单元作为一般壳格式的特例推导出来，并通过算例解评估其预测结果。",
     nl: "Leidt een lineair-elastisch plaatbuigingselement met vier knopen af als bijzonder geval van een algemene schaalformulering en beoordeelt de voorspellingen aan de hand van voorbeeldoplossingen.",
   },
@@ -106,6 +114,7 @@ export const CATALOGUE_SUMMARIES: Record<string, Summary> = {
     ru: 'Сравнивает трёхузловые треугольные элементы изгиба пластины с девятью степенями свободы по перемещениям. Теоретические и численные оценки отдают предпочтение формулировкам дискретного Кирхгофа и гибридных напряжений среди рассмотренных вариантов.',
     id: 'Membandingkan elemen lentur pelat segitiga tiga titik simpul dengan sembilan derajat kebebasan perpindahan. Penilaian teoretis dan numerik lebih menyukai formulasi Kirchhoff diskret dan tegangan hibrida di antara alternatif yang diperiksa.',
     ja: '変位の自由度が九つの三節点三角形板曲げ要素を比較します。理論的評価と数値的評価の両方で、検討した中では離散 Kirchhoff 型とハイブリッド応力型の定式化が優れていました。',
+    vi: 'So sánh ba phần tử uốn tấm tam giác ba nút với chín bậc tự do chuyển vị. Các đánh giá lý thuyết và số cho thấy công thức Kirchhoff rời rạc và công thức ứng suất lai là tốt hơn trong số các phương án được xem xét.',
     zh: "比较九位移自由度的三节点三角形板弯曲单元。理论与数值评估表明，在所考察的方案中，离散 Kirchhoff 格式和混合应力格式更优。",
     nl: "Vergelijkt driehoekige plaatbuigingselementen met drie knopen en negen verplaatsingsvrijheidsgraden. Theoretische en numerieke beoordelingen geven van de onderzochte alternatieven de voorkeur aan de discrete-Kirchhoff- en hybride-spanningsformuleringen.",
   },
@@ -118,6 +127,7 @@ export const CATALOGUE_SUMMARIES: Record<string, Summary> = {
     ru: 'Представляет девятиузловые и шестнадцатиузловые оболочечные элементы MITC, которые связывают интерполированные ковариантные мембранные и сдвиговые деформации с полем перемещений. Численные тесты оценивают их точность.',
     id: 'Menyajikan elemen cangkang MITC sembilan titik simpul dan enam belas titik simpul yang mengikat regangan membran dan geser kovarian terinterpolasi ke medan perpindahan. Uji numerik menilai kinerja prediksinya.',
     ja: '補間した共変の膜ひずみとせん断ひずみを変位場に結びつける、九節点と十六節点の MITC シェル要素を示します。数値試験でその予測性能を評価します。',
+    vi: 'Trình bày các phần tử vỏ MITC chín nút và mười sáu nút, gắn các biến dạng màng và biến dạng cắt hiệp biến được nội suy với trường chuyển vị. Các thử nghiệm số đánh giá hiệu quả dự đoán của chúng.',
     zh: "提出九节点和十六节点 MITC 壳单元，将插值的协变薄膜应变和剪切应变与位移场联系起来。数值试验评估了它们的预测性能。",
     nl: "Presenteert MITC-schaalelementen met negen en zestien knopen die geïnterpoleerde covariante membraan- en afschuifrekken aan het verplaatsingsveld koppelen. Numerieke tests beoordelen hun voorspellende prestaties.",
   },
@@ -130,6 +140,7 @@ export const CATALOGUE_SUMMARIES: Record<string, Summary> = {
     ru: 'Объясняет, как геометрия и граничные условия определяют, преобладает ли в тонкой оболочке мембранная работа или изгиб. Предлагает тестовые задачи для оценки сходимости и её зависимости от толщины оболочки.',
     id: 'Menjelaskan bagaimana geometri dan kondisi batas menentukan apakah cangkang tipis didominasi oleh aksi membran atau lentur. Mengusulkan kasus uji untuk mengevaluasi konvergensi dan ketergantungannya pada tebal cangkang.',
     ja: '薄いシェルが膜作用と曲げのどちらに支配されるかを、形状と境界条件がどう決めるかを説明します。収束性とその板厚依存性を評価するための試験問題も提案します。',
+    vi: 'Giải thích hình học và điều kiện biên quyết định một vỏ mỏng bị chi phối bởi tác dụng màng hay uốn. Đề xuất các trường hợp thử để đánh giá sự hội tụ và sự phụ thuộc của nó vào chiều dày vỏ.',
     zh: "阐明几何和边界条件如何决定薄壳以薄膜作用还是以弯曲作用为主。提出用于评估收敛性及其对壳厚度依赖性的测试算例。",
     nl: "Legt uit hoe geometrie en randvoorwaarden bepalen of een dunne schaal wordt gedomineerd door membraanwerking of buiging. Stelt testgevallen voor om convergentie en de afhankelijkheid ervan van de schaaldikte te beoordelen.",
   },
@@ -142,6 +153,7 @@ export const CATALOGUE_SUMMARIES: Record<string, Summary> = {
     ru: 'Сравнивает три трактовки исходно закрученной балки с разным распределением закрутки и разными поперечными сечениями. Численные результаты определяют эталон MacNeal–Harder как линейно закрученную балку с криволинейными кромками.',
     id: 'Membandingkan tiga interpretasi balok yang terpilin awal dengan distribusi puntir dan penampang yang berbeda. Hasil numerik mengidentifikasi acuan MacNeal-Harder sebagai balok terpilin linear dengan tepi melengkung.',
     ja: 'ねじれの分布や断面が異なる、初期ねじれのある梁の三つの解釈を比較します。数値結果から、MacNeal-Harder の基準は、縁が曲線になった線形ねじれの梁であると分かります。',
+    vi: 'So sánh ba cách diễn giải một dầm xoắn ban đầu với các phân bố xoắn và tiết diện khác nhau. Các kết quả số xác định tham chiếu MacNeal-Harder là một dầm xoắn tuyến tính có các cạnh cong.',
     zh: "比较初始扭转梁的三种解释，涉及不同的扭转分布和截面。数值结果表明，MacNeal-Harder 基准算例是一根边缘弯曲的线性扭转梁。",
     nl: "Vergelijkt drie interpretaties van een aanvankelijk gedraaide ligger met verschillende wringingsverdelingen en doorsneden. De numerieke resultaten identificeren de MacNeal-Harder-referentie als een lineair gedraaide ligger met gekromde randen.",
   },
@@ -154,6 +166,7 @@ export const CATALOGUE_SUMMARIES: Record<string, Summary> = {
     ru: 'Оценивает оболочечные элементы MITC на избранных тестовых задачах по основным критериям анализа оболочек. Приведённые результаты поддерживают их применение в общих инженерных задачах.',
     id: 'Mengevaluasi elemen cangkang MITC pada beberapa soal uji terpilih menggunakan kriteria dasar analisis cangkang. Hasil yang dilaporkan mendukung penggunaannya untuk aplikasi rekayasa umum.',
     ja: 'シェル解析の基本的な基準に基づき、選んだ試験問題で MITC シェル要素を評価します。報告された結果は、一般的な工学の用途での使用を裏づけています。',
+    vi: 'Đánh giá các phần tử vỏ MITC trên một số bài toán thử chọn lọc theo các tiêu chí cơ bản của phân tích vỏ. Các kết quả được báo cáo ủng hộ việc dùng chúng cho các ứng dụng kỹ thuật tổng quát.',
     zh: "以壳分析的基本准则，在若干选定的测试问题上评估 MITC 壳单元。所报告的结果支持将其用于一般工程应用。",
     nl: "Evalueert MITC-schaalelementen op geselecteerde testproblemen met fundamentele criteria voor schaalanalyse. De gerapporteerde resultaten ondersteunen hun gebruik voor algemene technische toepassingen.",
   },
@@ -387,7 +400,7 @@ export const CATALOGUE_SUMMARIES: Record<string, Summary> = {
   },
 };
 
-const TRANSLATED: readonly string[] = ['es', 'pt', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja'];
+const TRANSLATED: readonly string[] = ['es', 'pt', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi'];
 
 export function summaryEntryIn(paper: { id: string; summary?: string | null }, locale: string): { text: string; lang: string } {
   const own = CATALOGUE_SUMMARIES[paper.id];

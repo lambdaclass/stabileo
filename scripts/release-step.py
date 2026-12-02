@@ -21,7 +21,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 REGISTRY = ROOT / "web/src/lib/provenance/result-changes"
-LANGUAGES = [("es", "Spanish"), ("pt", "Portuguese"), ("de", "German"), ("fr", "French"), ("tr", "Turkish"), ("hu", "Hungarian"), ("it", "Italian"), ("zh", "Chinese"), ("nl", "Dutch"), ("ru", "Russian"), ("id", "Indonesian"), ("ja", "Japanese")]
+LANGUAGES = [("es", "Spanish"), ("pt", "Portuguese"), ("de", "German"), ("fr", "French"), ("tr", "Turkish"), ("hu", "Hungarian"), ("it", "Italian"), ("zh", "Chinese"), ("nl", "Dutch"), ("ru", "Russian"), ("id", "Indonesian"), ("ja", "Japanese"), ("vi", "Vietnamese")]
 ENGINE = "dedaliano-engine"
 INLINE = re.compile(r"(\]\(\s*<?)\.\./")
 REFERENCE = re.compile(r"^( {0,3}\[[^\]]+\]:\s*<?)\.\./", re.M)
