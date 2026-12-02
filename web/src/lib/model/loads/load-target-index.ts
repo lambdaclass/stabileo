@@ -21,11 +21,11 @@ export type IndexedTarget = 'node' | 'member' | 'quad' | 'plate';
 
 const placeOf = (l: Load): [IndexedTarget, number] | undefined => {
   const d = l.data as { nodeId?: number; elementId?: number; quadId?: number; on?: unknown };
+  if (!Object.hasOwn(LOAD_TARGET, l.type)) return undefined;
   switch (LOAD_TARGET[l.type]) {
     case 'node': return ['node', d.nodeId!];
     case 'member': return ['member', d.elementId!];
     case 'shell': return [d.on === 'plate' ? 'plate' : 'quad', d.quadId!];
-    default: return undefined;
   }
 };
 
