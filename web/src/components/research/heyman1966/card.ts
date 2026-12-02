@@ -51,6 +51,10 @@ export const archCard = {
     title: '석조 아치는 얼마나 얇을 수 있을까?',
     hook: '인장이 없는 강체 쐐기석: 선형계획법과 모든 힌지 메커니즘으로 원형 아치의 최소 두께와 링이 붕괴하는 하중을 구합니다.',
   },
+  pl: {
+    title: 'Jak cienki może być kamienny łuk?',
+    hook: 'Sztywne klińce, brak rozciągania: znajdź najmniejszą grubość łuku kołowego i obciążenie, które powoduje zniszczenie pierścienia, za pomocą programowania liniowego i wszystkich mechanizmów przegubowych.',
+  },
   zh: {
     title: '石拱可以有多薄？',
     hook: '刚性拱石，不承受拉力：用线性规划和所有铰机构，求出圆弧拱的最小厚度，以及使拱环倒塌的荷载。',

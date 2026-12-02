@@ -4,7 +4,7 @@ import { CATALOGUE_SUMMARIES } from './catalogue-summaries';
 type Summary = { en: string; es: string; pt: string; hu: string; zh: string; de?: string; fr?: string; tr?: string };
 
 /** `en` is the papers.yaml summary each translation was made from; a test fails when they differ. */
-export const SUMMARIES: Record<string, Summary & { it: string; nl: string; ru: string; id: string; ja: string; vi: string; ko: string }> = {
+export const SUMMARIES: Record<string, Summary & { it: string; nl: string; ru: string; id: string; ja: string; vi: string; ko: string; pl: string }> = {
   ...CATALOGUE_SUMMARIES,
   'shauer-2025': {
     en: 'An educational single-file Python implementation of two-dimensional phase-field fracture with linear quadrilateral elements. It provides sparse and dense examples of a bar in tension and a single-edge notched plate, plus a sparse three-point bending example, with VTK output and stress or reaction-force plots for comparison.',
@@ -17,6 +17,7 @@ export const SUMMARIES: Record<string, Summary & { it: string; nl: string; ru: s
     ja: '線形四角形要素による 二次元のフェーズフィールド破壊を、教育用に単一の Python ファイルで実装したものです。引張を受ける棒と、片側ノッチ付きの板について、疎行列版と密行列版の例を備え、さらに疎行列版の 三点曲げの例も含み、比較用に VTK 出力と応力または反力のグラフを提供します。',
     vi: 'Một bản cài đặt Python giáo dục trong một tệp duy nhất cho bài toán đứt gãy trường pha hai chiều với phần tử tứ giác tuyến tính. Nó cung cấp các ví dụ thưa và đặc về một thanh chịu kéo và một tấm có khía một cạnh, cùng một ví dụ thưa về uốn ba điểm, với đầu ra VTK và các đồ thị ứng suất hoặc phản lực để so sánh.',
     ko: '선형 사각형 요소를 사용한 2차원 위상장(phase-field) 파괴의 교육용 단일 파일 Python 구현입니다. 인장을 받는 봉과 단일 가장자리 노치 판의 희소 및 밀집 예제, 그리고 희소 3점 휨 예제를 제공하며, 비교를 위한 VTK 출력과 응력 또는 반력 그래프를 포함합니다.',
+    pl: 'Edukacyjna, jednoplikowa implementacja w Pythonie dwuwymiarowego pękania metodą pola fazowego z liniowymi elementami czworokątnymi. Zawiera przykłady pręta rozciąganego i płyty z jednostronnym karbem w wersji z macierzami rzadkimi i gęstymi oraz przykład zginania trójpunktowego z macierzami rzadkimi, z wynikami w formacie VTK i wykresami naprężeń lub sił reakcji do porównań.',
     zh: "一份用于教学的单文件 Python 实现，采用线性四边形单元求解二维相场断裂问题。它提供受拉杆和单边切口板的稀疏与稠密算例，以及一个稀疏的三点弯曲算例，并输出 VTK 文件，附有应力或反力曲线图以供对比。",
     nl: "Een educatieve Python-implementatie in één bestand van tweedimensionale faseveldbreuk met lineaire vierhoekige elementen. Ze biedt ijle en dichte voorbeelden van een staaf op trek en een plaat met een zijdelingse kerf, plus een ijl voorbeeld van driepuntsbuiging, met VTK-uitvoer en spannings- of reactiekrachtgrafieken ter vergelijking.",
   },
@@ -31,6 +32,7 @@ export const SUMMARIES: Record<string, Summary & { it: string; nl: string; ru: s
     ja: "任意のフックのばねネットワークの弾性連続体を、形状とトポロジーだけから導きます。各三角形の非アフィン変形は連立一次方程式から求め、得られたポアソン比とヤング係数を、整列した三角格子、凹角に転じるハニカム、オーゼティックになる泡状の不規則格子の帯を引張るシミュレーションと比較します。",
     vi: "Suy ra môi trường liên tục đàn hồi của một mạng lò xo Hooke bất kỳ chỉ từ hình học và cấu trúc liên kết của nó, với biến dạng không afin của từng tam giác thu được từ một hệ tuyến tính, rồi so sánh các hệ số Poisson và mô đun Young thu được với mô phỏng các dải kéo giãn của lưới tam giác có trật tự, một tổ ong chuyển thành lõm vào, và một lưới mất trật tự dạng bọt trở thành auxetic.",
     ko: "임의의 Hooke 스프링 네트워크의 탄성 연속체를 기하와 위상만으로 유도하며, 모든 삼각형의 비아핀 변형을 선형 방정식계로 구하고, 그 결과로 얻은 푸아송비와 영 계수를 규칙적인 삼각 격자, 재진입형으로 변하는 벌집 구조, 오제틱 거동을 보이는 발포체 같은 무질서 격자의 인장 스트립 시뮬레이션과 비교합니다.",
+    pl: "Wyprowadza ośrodek sprężysty odpowiadający dowolnej sieci sprężyn Hooke’a wyłącznie z jej geometrii i topologii, z nieafiniczną deformacją każdego trójkąta otrzymaną z układu liniowego, i porównuje wynikające z tego współczynniki Poissona i moduły Younga z symulacjami rozciąganych pasków uporządkowanych sieci trójkątnych, plastra miodu, który staje się wklęsły, oraz nieuporządkowanej sieci podobnej do piany, która staje się auksetyczna.",
     zh: "仅根据几何和拓扑，推导出由任意胡克弹簧网络构成的弹性连续体，其中每个三角形的非仿射变形由一个线性方程组求得；并将所得的泊松比和杨氏模量，与规则三角形点阵、变为内凹形的蜂窝点阵以及变为拉胀的泡沫状无序点阵的拉伸窄条模拟结果进行比较。",
     nl: "Leidt het elastische continuüm van een willekeurig netwerk van hookeaanse veren af uit alleen de geometrie en topologie ervan, waarbij de niet-affiene vervorming van elke driehoek uit een lineair stelsel volgt, en vergelijkt de resulterende dwarscontractiecoëfficiënten en elasticiteitsmoduli met simulaties van uitgerekte stroken van geordende driehoekige roosters, een honingraat die re-entrant wordt en een schuimachtig wanordelijk rooster dat auxetisch wordt.",
   },
@@ -45,6 +47,7 @@ export const SUMMARIES: Record<string, Summary & { it: string; nl: string; ru: s
     ja: '99 行のトポロジー最適化コードを教育用に発展させたもので、密度フィルタリングを加え、事前割り当てとベクトル化により計算効率を高めています。',
     vi: 'Một phiên bản kế thừa mang tính giáo dục của mã tối ưu hóa topo 99 dòng bổ sung bộ lọc mật độ và cải thiện hiệu quả tính toán nhờ cấp phát trước và vector hóa.',
     ko: '99줄 위상 최적화 코드의 교육용 후속 코드로, 밀도 필터링을 추가하고 사전 할당과 벡터화로 계산 효율을 높였습니다.',
+    pl: 'Edukacyjny następca 99-liniowego kodu optymalizacji topologii dodaje filtrowanie gęstości i poprawia wydajność obliczeniową dzięki wstępnej alokacji i wektoryzacji.',
     zh: "这份教学用代码是 99 行拓扑优化程序的后继版本，增加了密度过滤，并通过预分配内存和向量化提高了计算效率。",
     nl: "Een educatieve opvolger van de topologie-optimalisatiecode van 99 regels voegt dichtheidsfiltering toe en verbetert de rekenefficiëntie door voorallocatie en vectorisatie.",
   },
@@ -59,6 +62,7 @@ export const SUMMARIES: Record<string, Summary & { it: string; nl: string; ru: s
     ja: "トラスと骨組の寸法およびトポロジー最適化に、Koiter の漸近的な座屈後展開を用います。最初の 二つの漸近係数（初期の座屈後の勾配と曲率）を拘束することで座屈後の応答を整えて不整への感度を下げ、同じ展開で非線形応答を近似することで、載荷終了時のコンプライアンスなどの指標を最適化できます。",
     vi: "Dùng khai triển tiệm cận sau mất ổn định của Koiter trong tối ưu hóa kích thước và topo của giàn và khung. Việc ràng buộc hai hệ số tiệm cận đầu tiên (độ dốc và độ cong sau mất ổn định ban đầu) định hình đáp ứng sau mất ổn định và giảm độ nhạy với khuyết tật, và chính khai triển đó xấp xỉ đáp ứng phi tuyến để có thể tối ưu hóa các đại lượng như độ mềm ở cuối quá trình gia tải.",
     ko: "트러스와 골조의 치수 및 위상 최적화에 Koiter의 점근적 후좌굴 전개를 사용합니다. 처음 두 점근 계수(초기 후좌굴 기울기와 곡률)를 제약하면 후좌굴 응답이 정해지고 초기 결함 민감도가 낮아지며, 같은 전개로 비선형 응답을 근사하여 하중 종료 시점의 컴플라이언스 같은 지표를 최적화할 수 있습니다.",
+    pl: "Wykorzystuje asymptotyczne rozwinięcie pokrytyczne Koitera w optymalizacji wymiarów i topologii kratownic i ram. Ograniczenie dwóch pierwszych współczynników asymptotycznych (początkowego nachylenia i krzywizny ścieżki pokrytycznej) kształtuje odpowiedź pokrytyczną i zmniejsza wrażliwość na imperfekcje, a to samo rozwinięcie przybliża odpowiedź nieliniową, dzięki czemu można optymalizować miary takie jak podatność końcowa.",
     zh: "将 Koiter 渐近后屈曲展开用于桁架和框架的尺寸与拓扑优化。约束前两个渐近系数（初始后屈曲斜率和曲率），可以塑造后屈曲响应并降低缺陷敏感性；同一展开还可近似非线性响应，从而对端部柔度等指标进行优化。",
     nl: "Gebruikt de asymptotische naknikontwikkeling van Koiter bij dimensionerings- en topologie-optimalisatie van vakwerken en raamwerken. Door de eerste twee asymptotische coëfficiënten (initiële helling en kromming van het naknikpad) te begrenzen, wordt het naknikgedrag gestuurd en de imperfectiegevoeligheid verlaagd, en dezelfde ontwikkeling benadert het niet-lineaire gedrag, zodat grootheden zoals de eindcompliantie kunnen worden geoptimaliseerd.",
   },
@@ -73,6 +77,7 @@ export const SUMMARIES: Record<string, Summary & { it: string; nl: string; ru: s
     ja: '平衡集合が複雑なトポロジーを持つ構造の準静的な形状制御を提案し、一定荷重の下で 二つの回転クランプに曲げられた帯に適用します。安定な平衡に留まるアクチュエーターの経路を選び、スナップスルーなしに 二つの安定な形状の間を移る経路も含みます。',
     vi: 'Đề xuất điều khiển hình dạng bán tĩnh cho các kết cấu có tập cân bằng với topo phức tạp, và áp dụng cho một dải uốn thành hai kẹp quay dưới tải cố định, chọn các đường điều khiển cơ cấu chấp hành luôn nằm trên các cân bằng ổn định, kể cả một đường giữa hai hình dạng ổn định mà không bị vồng ngược.',
     ko: '평형 집합의 위상이 복잡한 구조물의 준정적 형상 제어를 제안하며, 고정 하중 아래 두 개의 회전 클램프로 구부러진 스트립에 적용합니다. 안정한 평형 상태에 머무르는 액추에이터 경로를 선택하며, 스냅스루 없이 두 안정 형상 사이를 오가는 경로도 포함합니다.',
+    pl: 'Proponuje quasi-statyczne sterowanie kształtem konstrukcji, których zbiory stanów równowagi mają złożoną topologię, i stosuje je do taśmy wygiętej i zamocowanej w dwóch obrotowych uchwytach pod stałym obciążeniem, wybierając ścieżki siłowników, które pozostają na statecznych stanach równowagi, w tym ścieżkę między dwoma statecznymi kształtami bez przeskoku.',
     zh: "针对平衡集具有复杂拓扑的结构，提出准静态形状控制方法，并将其应用于在固定荷载下弯成两个旋转夹具的板条，选取始终停留在稳定平衡状态上的作动器路径，其中包括一条在两种稳定形状之间不发生突跳屈曲的路径。",
     nl: "Stelt quasi-statische vormsturing voor van constructies waarvan de evenwichtsverzamelingen een complexe topologie hebben, en past die toe op een strip die onder een vaste belasting in twee draaiklemmen is gebogen, met actuatorpaden die op stabiele evenwichten blijven, waaronder een pad tussen twee stabiele vormen zonder doorklappen.",
   },
@@ -104,6 +109,7 @@ export const SUMMARIES: Record<string, Summary & { it: string; nl: string; ru: s
     ja: '好ましい曲率が長さ方向と時間で変化するアーチについての、エラスティカ理論と光機械的な実験です。浅いアーチの理論により、曲率のパターンを Euler 座屈モードに射影します。基本モードと重なるとアーチはスナップし、ほかのパターンでは高次モードへ連続的に切り替わります。エネルギー解放が最大でしきい値が最小のパターンを求め、境界で荷重を受ける受動的な予曲げアーチにも同じ制御を適用します。',
     vi: 'Lý thuyết đường đàn hồi và thí nghiệm quang cơ trên một vòm có độ cong ưu tiên thay đổi dọc theo chiều dài và theo thời gian. Một lý thuyết vòm nông chiếu mẫu độ cong lên các dạng mất ổn định Euler; phần chồng lấn với dạng cơ bản làm vòm bật ngược, các mẫu khác cho một chuyển đổi liên tục sang dạng cao hơn. Tìm ra các mẫu có năng lượng giải phóng lớn nhất và ngưỡng thấp nhất, và cách điều khiển tương tự áp dụng cho các vòm cong sẵn thụ động chịu tải ở biên.',
     ko: '선호 곡률이 길이 방향과 시간에 따라 변하는 아치에 대한 엘라스티카 이론과 광기계 실험입니다. 얕은 아치 이론은 곡률 패턴을 Euler 좌굴 모드에 투영하며, 기본 모드와 겹치면 아치가 스냅하고 다른 패턴은 더 높은 모드로 연속적으로 전환됩니다. 에너지 방출이 가장 크고 임계값이 가장 낮은 패턴을 찾으며, 경계에서 하중을 받는 수동 사전 곡률 아치에도 같은 제어가 적용됩니다.',
+    pl: 'Teoria elastyki i eksperymenty fotomechaniczne na łuku, którego preferowana krzywizna zmienia się wzdłuż długości i w czasie. Teoria łuku o małej wyniosłości rzutuje rozkład krzywizny na postacie wyboczenia Eulera; nakładanie się z postacią podstawową powoduje przeskok łuku, inne rozkłady dają ciągłe przejście do wyższej postaci. Wyznaczono rozkłady o największym uwalnianiu energii i najniższym progu, a to samo sterowanie dotyczy biernych, wstępnie zakrzywionych łuków obciążonych na brzegach.',
     zh: "针对一种拱的弹性曲线（elastica）理论与光力学实验，该拱的预设曲率沿其长度方向和时间变化。浅拱理论将曲率分布投影到 Euler 屈曲模态上；与基本模态有重叠时拱会发生突跳，其他分布则连续切换到更高阶模态。文中找到了能量释放最大且阈值最低的分布，同样的控制方法也适用于边界受荷的被动预弯拱。",
     nl: "Elastica-theorie en foto-mechanische experimenten aan een boog waarvan de voorkeurskromming varieert over zijn lengte en in de tijd. Een theorie voor flauwe bogen projecteert het krommingspatroon op de Euler-knikvormen; overlap met de grondvorm laat de boog doorklappen, andere patronen geven een continue overgang naar een hogere vorm. Patronen met de grootste energievrijgave en de laagste drempel worden gevonden, en dezelfde sturing geldt voor passieve voorgekromde bogen die aan de randen worden belast.",
   },
@@ -118,6 +124,7 @@ export const SUMMARIES: Record<string, Summary & { it: string; nl: string; ru: s
     ja: 'JAX FDM ライブラリは、力密度法でピン接合の棒系の平衡形状を計算し、目標と制約に対して勾配ベースの最適化で力密度、荷重、支点位置を調整することで、逆設計問題を解きます。JAX で書かれているため、シミュレーションは微分可能で JIT コンパイルされます。',
     vi: 'Thư viện JAX FDM tính hình dạng cân bằng của các hệ thanh liên kết khớp bằng phương pháp mật độ lực và giải các bài toán thiết kế ngược bằng cách điều chỉnh mật độ lực, tải trọng và vị trí gối tựa với tối ưu hóa dựa trên gradient theo các mục tiêu và ràng buộc; được viết bằng JAX nên mô phỏng khả vi và được biên dịch JIT.',
     ko: 'JAX FDM 라이브러리는 힘 밀도법으로 핀 접합 부재계의 평형 형상을 계산하고, 목표와 제약에 대해 경사 기반 최적화로 힘 밀도, 하중, 지점 위치를 조정하여 역설계 문제를 풉니다. JAX로 작성되어 시뮬레이션이 미분 가능하고 JIT 컴파일됩니다.',
+    pl: 'Biblioteka JAX FDM oblicza kształty równowagi układów prętów połączonych przegubowo metodą gęstości sił i rozwiązuje zadania projektowania odwrotnego, dobierając gęstości sił, obciążenia i położenia podpór optymalizacją gradientową względem celów i ograniczeń; jest napisana w JAX, więc symulacja jest różniczkowalna i kompilowana JIT.',
     zh: "JAX FDM 库用力密度法计算铰接杆系的平衡形状，并通过调整力密度、荷载和支座位置，以梯度优化方法针对目标和约束求解逆向设计问题；该库用 JAX 编写，因此模拟可微分且经 JIT 编译。",
     nl: "De JAX FDM-bibliotheek berekent evenwichtsvormen van scharnierend verbonden staafsystemen met de krachtdichtheidsmethode en lost inverse ontwerpproblemen op door krachtdichtheden, belastingen en oplegposities af te stemmen met gradiëntgebaseerde optimalisatie tegen doelen en randvoorwaarden; geschreven in JAX, zodat de simulatie differentieerbaar en JIT-gecompileerd is.",
   },
@@ -132,6 +139,7 @@ export const SUMMARIES: Record<string, Summary & { it: string; nl: string; ru: s
     ja: 'この論文は、等応力のカテナリーと円錐の制約を用いて、設計に依存する自重をグリッドシェルのトポロジーと形状の最適化に取り入れます。最初の再現は、表 1 の 五節点の正方形だけを、正規化した単位重量 1.65 で扱います。',
     vi: 'Bài báo đưa trọng lượng bản thân phụ thuộc thiết kế vào tối ưu hóa topo và hình học của mái lưới vỏ (gridshell) bằng các đường dây xích ứng suất đều và các ràng buộc conic. Lần tái lập đầu tiên chỉ bao gồm hình vuông năm nút ở Bảng 1 tại trọng lượng đơn vị chuẩn hóa 1.65.',
     ko: '이 논문은 등응력 현수선과 원뿔 제약을 사용하여 설계에 따라 달라지는 자중을 그리드셸의 위상 및 형상 최적화에 반영합니다. 첫 번째 재현은 정규화 단위 중량 1.65에서 표 1의 5절점 정사각형만 다룹니다.',
+    pl: 'Artykuł uwzględnia zależny od projektu ciężar własny w optymalizacji topologii i geometrii powłok siatkowych z użyciem krzywych łańcuchowych o równych naprężeniach i ograniczeń stożkowych. Pierwsze odtworzenie obejmuje tylko pięciowęzłowy kwadrat z tablicy 1 przy znormalizowanym ciężarze jednostkowym 1.65.',
     zh: "该论文利用等应力悬链线和圆锥约束，将与设计相关的自重纳入网壳的拓扑与几何优化。第一次复现仅涵盖表 1 中的五节点方形算例，归一化单位重量为 1.65。",
     nl: "Het artikel verwerkt ontwerpafhankelijk eigen gewicht in de topologie- en geometrie-optimalisatie van roosterschalen met kettinglijnen van gelijke spanning en kegelvormige randvoorwaarden. De eerste reproductie omvat alleen het vierkant met vijf knopen uit tabel 1 bij genormaliseerd eenheidsgewicht 1,65.",
   },
@@ -146,6 +154,7 @@ export const SUMMARIES: Record<string, Summary & { it: string; nl: string; ru: s
     ja: '有限要素の精度を評価するための、パッチテストと、梁、板、シェルの問題を提案します。四角形の板要素と六面体ソリッド要素への適用により、重要な精度パラメータに対する感度を示します。',
     vi: 'Đề xuất các phép thử mảnh (patch test) và các bài toán dầm, tấm và vỏ để đánh giá độ chính xác của phần tử hữu hạn. Các ứng dụng cho phần tử tấm tứ giác và phần tử khối gạch minh họa độ nhạy với các tham số quan trọng về độ chính xác.',
     ko: '유한요소 정확도를 평가하기 위한 패치 테스트와 보, 판, 쉘 문제를 제안합니다. 사각형 판 요소와 솔리드 벽돌 요소에 적용하여 주요 정확도 매개변수에 대한 민감도를 보여 줍니다.',
+    pl: 'Proponuje testy łaty (patch tests) oraz zadania belkowe, płytowe i powłokowe do oceny dokładności elementów skończonych. Zastosowania do czworokątnych elementów płytowych i bryłowych elementów sześciościennych ilustrują wrażliwość na ważne parametry dokładności.',
     zh: "提出用于评估有限元精度的分片试验以及梁、板和壳问题。对四边形板单元和实体砖单元的应用，说明了其对重要精度参数的敏感性。",
     nl: "Stelt patchtests en ligger-, plaat- en schaalproblemen voor om de nauwkeurigheid van eindige elementen te beoordelen. Toepassingen op vierhoekige plaatelementen en volumeblokelementen laten de gevoeligheid voor belangrijke nauwkeurigheidsparameters zien.",
   },
@@ -160,6 +169,7 @@ export const SUMMARIES: Record<string, Summary & { it: string; nl: string; ru: s
     ja: '応答スペクトル解析におけるモード合成の誤差を減らすため、完全 二次結合 (CQC) を提案します。この手法は、固有振動数が十分に離れている場合には SRSS に近づきます。',
     vi: 'Đề xuất tổ hợp bậc hai đầy đủ để giảm sai số tổ hợp dạng dao động trong phân tích phổ phản ứng; phương pháp tiến gần đến SRSS khi các tần số riêng cách xa nhau.',
     ko: '응답스펙트럼 해석에서 모드 조합 오차를 줄이기 위해 완전 2차 조합(CQC)을 제안하며, 고유진동수가 충분히 떨어져 있을 때 이 방법은 SRSS에 가까워집니다.',
+    pl: 'Proponuje pełną kombinację kwadratową, aby zmniejszyć błędy kombinacji modalnej w analizie spektrum odpowiedzi; metoda zbliża się do SRSS dla dobrze rozseparowanych częstotliwości drgań własnych.',
     zh: "提出完全二次组合（CQC），以减小反应谱分析中的模态组合误差；当自振频率相隔较远时，该方法趋近于 SRSS。",
     nl: "Stelt de volledige kwadratische combinatie voor om modale combinatiefouten in responsspectrumanalyse te verkleinen; de methode nadert SRSS bij goed gescheiden eigenfrequenties.",
   },

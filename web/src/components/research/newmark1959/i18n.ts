@@ -247,6 +247,32 @@ const ko: Strings = {
   alt: '실무용 Newmark 실행의 축 방향 변위 이력',
 };
 
+const pl: Strings = {
+  title: 'Metoda średniego przyspieszenia Newmarka',
+  metaTitle: 'Newmark (1959) — Stabileo Research',
+  metaDescription: 'Produkcyjna metoda średniego przyspieszenia Newmarka w porównaniu z dokładną odpowiedzią układu o jednym stopniu swobody na wymuszenie skokowe.',
+  lead: 'Jeden nietłumiony stopień swobody pod nagle przyłożoną stałą siłą. Zwiększ krok czasowy, aby zobaczyć wzrost okresu numerycznego.',
+  model: 'Przykład',
+  description: 'Osiowy pręt ramowy o długości {L} m, utwierdzony z lewej strony, z prawej z jedynie swobodnym przesunięciem osiowym. E = {E} MPa, A = {A} m², umowna gęstość = {rho} kg/m³. Konsystentna masa osiowa daje m = ρAL/3 = {m} t i k = EA/L = {k} kN/m. Skok siły {F} kN działa od t = 0; początkowe przemieszczenie i prędkość są zerowe. To dokładny przykład porównawczy MES dla układu o jednym stopniu swobody, a nie rozwiązanie pręta jako ośrodka ciągłego.',
+  method: 'Produkcyjny solwer 3D analizy w dziedzinie czasu działa przez istniejącą nakładkę WASM, z β = ¼, γ = ½ i bez tłumienia. Odtworzenie to natywne obliczenie tym samym solwerem Rust. Nie używa się żadnego nowego schematu całkowania.',
+  reference: 'Dokładne odniesienie', difference: 'Różnica', measured: 'Stabileo T (s)', predicted: 'Przewidywanie dyskretne Tₙ (s)',
+  formula: 'u(t) = (F/k)[1 − cos(ωt)], ω = √(k/m) = {omega} rad/s, T = 2π/ω = {T} s. Dyskretne rozwiązanie metodą średniego przyspieszenia to uₙ = (F/k)[1 − cos(nθ)] przy θ = 2 atan(ωΔt/2), więc jego okres wynosi Tₙ = πΔt / atan(ωΔt/2). Okresy poniżej mierzy się z kolejnych przejść w górę przez u = F/k; interpolacja wpływa na pomiary przy dużym kroku.',
+  comparison: 'Wydłużenie okresu w funkcji kroku czasowego', elongation: 'Wydłużenie względem T (%)',
+  errors: 'Różnice przemieszczeń', discreteError: 'Maks. |u − uₙ| (m)', continuousError: 'Maks. |u − u(t)| (mm)', bound: 'Oszacowanie opóźnienia fazowego (mm)',
+  error: 'Maksymalna różnica przemieszczeń (mm)',
+  tolerance: 'Sprawdzenia, obliczane z pokazanych przebiegów czasowych (podążają za przeliczeniem na żywo): każda próbka zgadza się z rozwiązaniem dyskretnym uₙ z dokładnością do 10⁻¹⁰ m; każdy zmierzony okres zgadza się z Tₙ z dokładnością do 0.5%; maksymalna różnica względem rozwiązania ciągłego pozostaje poniżej oszacowania opóźnienia fazowego 2(F/k)·sin(min(π, N(ωΔt − θ))/2) + 10⁻¹⁰ m (zapas numeryczny), które wynika z uₙ na N krokach; przy Δt/T = 0.025 jest też mniejsza niż 0.5 mm w ciągu czterech okresów. Większe kroki celowo pokazują większe błędy.',
+  published: 'Brak: ta strona sprawdza metodę względem dokładnych rozwiązań w postaci zamkniętej; nie odtwarza rysunku ani tabeli wydrukowanych w artykule.',
+  notYet: 'Jeszcze nie', limitations: ['Opublikowane rysunki i przykłady numeryczne z artykułu.', 'Tłumienie, obciążenie harmoniczne, odpowiedź nieliniowa i ramy o wielu stopniach swobody.', 'To nie jest certyfikacja inżynierska.'],
+  replay: 'Wcześniej obliczony przebieg (ten sam solwer)', live: 'Obliczenia na żywo w twojej przeglądarce', cached: 'Wynik zapisany (obliczony w tej przeglądarce)',
+  run: 'Przelicz na żywo', stop: 'Zatrzymaj', restart: 'Uruchom ponownie', busy: 'Obliczanie…', step: 'Krok czasowy', sample: 'Próbka',
+  sampleValue: 'Próbka {i} z {n}, t = {t} s',
+  speed: 'Odtwarzanie przy każdym kroku czasowym jest {x} razy wolniejsze niż w czasie rzeczywistym, więc dłuższy okres naprawdę trwa dłużej.',
+  displacement: 'Przemieszczenie osiowe', time: 'Czas (s)', scaled: 'Deformacja ×10; lewy węzeł utwierdzony, prawy prowadzony osiowo.',
+  tryCoarse: 'Wypróbuj największy krok czasowy', failure: 'Obliczenia nie powiodły się; zachowano poprzedni wynik.',
+  paper: 'Artykuł opisuje procedurę całkowania krok po kroku w czasie dla dynamiki konstrukcji. Tutaj sprawdzamy jej wariant średniego przyspieszenia na celowo małym, liniowym przykładzie porównawczym; nie twierdzimy, że odtwarzamy rysunek z artykułu.',
+  alt: 'Przebieg przemieszczenia osiowego z naszego produkcyjnego obliczenia metodą Newmarka',
+};
+
 const zh: Strings = {
   title: 'Newmark 平均加速度法',
   metaTitle: 'Newmark (1959) — Stabileo Research',
@@ -372,7 +398,7 @@ const tr: Strings = {
   paper: 'Makale, yapı dinamiği için adım adım bir zaman integrasyonu yöntemi tanımlar. Burada onun ortalama ivme özel durumunu bilerek küçük tutulmuş doğrusal bir test üzerinde deniyoruz; makaledeki bir şekli yeniden ürettiğimizi iddia etmiyoruz.',
   alt: 'Ürün çözücüsüyle yaptığımız Newmark çalıştırmasından eksenel yer değiştirme zaman geçmişi',
 };
-export const translations = { en, es, pt, de, fr, tr, hu, it, ru, id, ja, vi, ko, zh, nl };
+export const translations = { en, es, pt, de, fr, tr, hu, it, ru, id, ja, vi, ko, pl, zh, nl };
 export const strings = () => translations[researchLocale() as keyof typeof translations] ?? translations.en;
 export const fill = (template: string, values: Record<string, string>) =>
   template.replace(/\{(\w+)\}/g, (match, key: string) => values[key] ?? match);

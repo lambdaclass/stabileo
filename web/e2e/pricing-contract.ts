@@ -316,6 +316,27 @@ export const PRICING = {
       "일부 전문 모듈은 유료이며, 대학에는 해당 모듈이 무료로 제공됩니다.",
       "Stabileo AI와 대용량 클라우드 연산은 대학을 포함한 모든 사용자가 비용을 부담하며, 실제 소요 비용을 충당하는 수준으로 책정됩니다."
     ]
+  },
+  "pl": {
+    "modules": [
+      "Basic",
+      "PRO · Analiza",
+      "PRO · Wymiarowanie normowe",
+      "Stabileo AI",
+      "Edukacja"
+    ],
+    "audiences": [
+      "Firmy i osoby prywatne",
+      "Uczelnie"
+    ],
+    "free": "Darmowe",
+    "paid": "Płatne",
+    "atCost": "Płatne po kosztach",
+    "intro": "Podstawowy program do analizy konstrukcji w przeglądarce jest otwartoźródłowy i darmowy dla wszystkich. Niektóre specjalistyczne moduły są płatne; uczelnie otrzymują je bezpłatnie. Za Stabileo AI i intensywne obliczenia w chmurze płacą wszyscy, również uczelnie, po cenie pokrywającej ich koszt.",
+    "notes": [
+      "Niektóre specjalistyczne moduły są płatne; uczelnie otrzymują je bezpłatnie.",
+      "Za Stabileo AI i intensywne obliczenia w chmurze płacą wszyscy, również uczelnie, po cenie pokrywającej ich koszt."
+    ]
   }
 } satisfies Record<Locale, { modules: string[]; audiences: string[]; free: string; paid: string; atCost: string; intro: string; notes: string[] }>;
 
@@ -335,6 +356,7 @@ export const OBSOLETE_PRICING: Record<Locale, RegExp> = {
   ja: /開発(?:期間)?中は無料|すべて無料|全て無料|例外なく|国公立大学|開発に参加/,
   vi: /miễn phí (?:trong (?:suốt )?(?:thời gian|giai đoạn) phát triển|khi còn phát triển)|mọi thứ (?:đều )?miễn phí|không có ngoại lệ|đại học công lập|tham gia phát triển/i,
   ko: /개발 (?:기간 )?(?:중|동안)(?:에는)? (?:모두 )?무료|모두 무료|전부 무료|예외 없이|국공립 대학|개발에 참여/,
+  pl: /darmow\w* (?:w trakcie|podczas|w czasie)|wszystko (?:jest )?darmowe|bez wyjątków|uczelni\w* publiczn|udział\w* w (?:jego |jej )?rozwoju|współtwórc/i,
   zh: /开发期间[^。]*免费|开发阶段[^。]*免费|一切(?:均)?免费|全部免费|无一例外|公立高校|参与其开发|参与开发/,
 };
 

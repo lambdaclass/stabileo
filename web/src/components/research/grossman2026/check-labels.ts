@@ -12,6 +12,7 @@ const labels: Record<string, Record<string, string>> = {
     'ja': "三角格子の体積弾性率",
     'vi': "Mô đun thể tích mạng tam giác",
     'ko': "삼각 격자 체적 탄성계수",
+    'pl': "Moduł objętościowy sieci trójkątnej",
     "zh": "三角形点阵体积模量",
     "nl": "Compressiemodulus driehoeksrooster"
   },
@@ -28,6 +29,7 @@ const labels: Record<string, Record<string, string>> = {
     'ja': "三角格子のせん断弾性率",
     'vi': "Mô đun cắt mạng tam giác",
     'ko': "삼각 격자 전단 탄성계수",
+    'pl': "Moduł ścinania sieci trójkątnej",
     "zh": "三角形点阵剪切模量",
     "nl": "Glijdingsmodulus driehoeksrooster"
   },
@@ -44,6 +46,7 @@ const labels: Record<string, Record<string, string>> = {
     'ja': "三角格子の Poisson 比 = 1/3",
     'vi': "Hệ số Poisson mạng tam giác = 1/3",
     'ko': "삼각 격자 푸아송비 = 1/3",
+    'pl': "Współczynnik Poissona sieci trójkątnej = 1/3",
     "zh": "三角形点阵泊松比 = 1/3",
     "nl": "Poisson driehoeksrooster = 1/3"
   },
@@ -60,6 +63,7 @@ const labels: Record<string, Record<string, string>> = {
     'ja': "三角格子の等方性",
     'vi': "Tính đẳng hướng mạng tam giác",
     'ko': "삼각 격자 등방성",
+    'pl': "Izotropia sieci trójkątnej",
     "zh": "三角形点阵各向同性",
     "nl": "Isotropie driehoeksrooster"
   },
@@ -76,6 +80,7 @@ const labels: Record<string, Record<string, string>> = {
     'ja': "非アフィン変位がゼロ",
     'vi': "Chuyển vị phi afin bằng không",
     'ko': "비아핀 변위 없음",
+    'pl': "Zerowe przemieszczenie nieafiniczne",
     "zh": "无非仿射位移",
     "nl": "Geen niet-affiene verplaatsing"
   },
@@ -92,6 +97,7 @@ const labels: Record<string, Record<string, string>> = {
     'ja': "周期的な剛性 = Cauchy–Born",
     'vi': "Độ cứng tuần hoàn = Cauchy–Born",
     'ko': "주기 강성 = Cauchy–Born",
+    'pl': "Sztywność periodyczna = Cauchy–Born",
     "zh": "周期性刚度 = Cauchy–Born",
     "nl": "Periodieke stijfheid = Cauchy–Born"
   },
@@ -108,6 +114,7 @@ const labels: Record<string, Record<string, string>> = {
     'ja': "Cauchy の関係",
     'vi': "Quan hệ Cauchy",
     'ko': "Cauchy 관계",
+    'pl': "Relacja Cauchy’ego",
     "zh": "Cauchy 关系",
     "nl": "Cauchy-relatie"
   },
@@ -124,6 +131,7 @@ const labels: Record<string, Record<string, string>> = {
     'ja': "正方格子：せん断がゼロ",
     'vi': "Mạng vuông: cắt bằng không",
     'ko': "정사각 격자: 전단 없음",
+    'pl': "Sieć kwadratowa: zerowe ścinanie",
     "zh": "正方形点阵：剪切模量为零",
     "nl": "Vierkant rooster: glijdingsmodulus nul"
   },
@@ -140,6 +148,7 @@ const labels: Record<string, Record<string, string>> = {
     'ja': "正方格子：軸剛性",
     'vi': "Mạng vuông: độ cứng dọc trục",
     'ko': "정사각 격자: 축강성",
+    'pl': "Sieć kwadratowa: sztywność osiowa",
     "zh": "正方形点阵：轴向刚度",
     "nl": "Vierkant rooster: axiale stijfheid"
   },
@@ -156,6 +165,7 @@ const labels: Record<string, Record<string, string>> = {
     'ja': "引張を受ける正方格子：C33 = 2t",
     'vi': "Mạng vuông chịu kéo: C33 = 2t",
     'ko': "인장을 받는 정사각 격자: C33 = 2t",
+    'pl': "Sieć kwadratowa przy rozciąganiu: C33 = 2t",
     "zh": "受拉正方形点阵：C33 = 2t",
     "nl": "Vierkant rooster onder trek: C33 = 2t"
   },
@@ -172,6 +182,7 @@ const labels: Record<string, Record<string, string>> = {
     'ja': "非線形エネルギーとテンソル C",
     'vi': "Năng lượng phi tuyến và tenxơ C",
     'ko': "비선형 에너지와 텐서 C",
+    'pl': "Energia nieliniowa i tensor C",
     "zh": "非线性能量与 C 张量",
     "nl": "Niet-lineaire energie en tensor C"
   },
@@ -188,6 +199,7 @@ const labels: Record<string, Record<string, string>> = {
     'ja': "プレストレスを含むエネルギー",
     'vi': "Năng lượng có ứng suất trước",
     'ko': "프리스트레스가 있는 에너지",
+    'pl': "Energia z naciągiem wstępnym",
     "zh": "含预应力的能量",
     "nl": "Energie met voorspanning"
   },
@@ -204,6 +216,7 @@ const labels: Record<string, Record<string, string>> = {
     'ja': "回転不変性",
     'vi': "Bất biến theo phép quay",
     'ko': "회전 불변성",
+    'pl': "Niezmienniczość względem obrotu",
     "zh": "旋转不变性",
     "nl": "Invariantie onder rotatie"
   },
@@ -220,6 +233,7 @@ const labels: Record<string, Record<string, string>> = {
     'ja': "希釈 z = 3",
     'vi': "Pha loãng z = 3",
     'ko': "희석 z = 3",
+    'pl': "Rozrzedzenie z = 3",
     "zh": "稀化 z = 3",
     "nl": "Verdunning z = 3"
   },
@@ -236,6 +250,7 @@ const labels: Record<string, Record<string, string>> = {
     'ja': "希釈 z = 5.4：G/k ≥ 0.1",
     'vi': "Pha loãng z = 5.4: G/k ≥ 0.1",
     'ko': "희석 z = 5.4: G/k ≥ 0.1",
+    'pl': "Rozrzedzenie z = 5.4: G/k ≥ 0.1",
     "zh": "稀化 z = 5.4：G/k ≥ 0.1",
     "nl": "Verdunning z = 5.4: G/k ≥ 0.1"
   },
@@ -252,6 +267,7 @@ const labels: Record<string, Record<string, string>> = {
     'ja': "製品版エンジンとの変位の比較",
     'vi': "Chuyển vị so với bộ giải bản sản xuất",
     'ko': "실제 엔진과의 변위 비교",
+    'pl': "Przemieszczenia względem silnika produkcyjnego",
     "zh": "位移与生产环境求解器对比",
     "nl": "Verplaatsingen ten opzichte van de productie-engine"
   },
@@ -268,6 +284,7 @@ const labels: Record<string, Record<string, string>> = {
     'ja': "製品版エンジンとの力の比較",
     'vi': "Lực so với bộ giải bản sản xuất",
     'ko': "실제 엔진과의 힘 비교",
+    'pl': "Siły względem silnika produkcyjnego",
     "zh": "力与生产环境求解器对比",
     "nl": "Krachten ten opzichte van de productie-engine"
   },
@@ -284,6 +301,7 @@ const labels: Record<string, Record<string, string>> = {
     'ja': "13 × 52 の帯：寸法による偏り",
     'vi': "Dải 13 × 52: sai lệch do kích thước",
     'ko': "13 × 52 띠: 크기 편향",
+    'pl': "Pasek 13 × 52: wpływ rozmiaru",
     "zh": "13 × 52 条带：尺寸效应",
     "nl": "Strip 13 × 52: afmetingseffect"
   },
@@ -300,6 +318,7 @@ const labels: Record<string, Record<string, string>> = {
     'ja': "幅 26 の帯：ν = 0.354",
     'vi': "Dải rộng 26: ν = 0.354",
     'ko': "폭 26 띠: ν = 0.354",
+    'pl': "Pasek o szerokości 26: ν = 0.354",
     "zh": "条带宽度 26：ν = 0.354",
     "nl": "Strip met breedte 26: ν = 0.354"
   },
@@ -316,6 +335,7 @@ const labels: Record<string, Record<string, string>> = {
     'ja': "幅 52 の帯：ν = 0.345",
     'vi': "Dải rộng 52: ν = 0.345",
     'ko': "폭 52 띠: ν = 0.345",
+    'pl': "Pasek o szerokości 52: ν = 0.345",
     "zh": "条带宽度 52：ν = 0.345",
     "nl": "Strip met breedte 52: ν = 0.345"
   },
@@ -332,6 +352,7 @@ const labels: Record<string, Record<string, string>> = {
     'ja': "Richardson 外挿",
     'vi': "Ngoại suy Richardson",
     'ko': "Richardson 외삽",
+    'pl': "Ekstrapolacja Richardsona",
     "zh": "Richardson 外推",
     "nl": "Richardson-extrapolatie"
   },
@@ -348,6 +369,7 @@ const labels: Record<string, Record<string, string>> = {
     'ja': "補足の式 (9)：逆数の二乗の剛性",
     'vi': "Pt. (9) bổ sung: độ cứng tỷ lệ nghịch bình phương",
     'ko': "보충 식 (9): 역제곱 강성",
+    'pl': "Równ. (9) z materiałów uzupełniających: sztywność odwrotnie proporcjonalna do kwadratu",
     "zh": "补充材料式 (9)：反平方刚度",
     "nl": "Aanvullende vgl. (9): omgekeerd-kwadratische afhankelijkheid van de stijfheid"
   },
@@ -364,6 +386,7 @@ const labels: Record<string, Record<string, string>> = {
     'ja': "等しい定数：ν = 1/6",
     'vi': "Các hằng số bằng nhau: ν = 1/6",
     'ko': "동일 상수: ν = 1/6",
+    'pl': "Równe stałe: ν = 1/6",
     "zh": "相同常数：ν = 1/6",
     "nl": "Gelijke constanten: ν = 1/6"
   },
@@ -380,6 +403,7 @@ const labels: Record<string, Record<string, string>> = {
     'ja': "式 (9)：ν = 8/27",
     'vi': "Pt. (9): ν = 8/27",
     'ko': "식 (9): ν = 8/27",
+    'pl': "Równ. (9): ν = 8/27",
     "zh": "式 (9)：ν = 8/27",
     "nl": "Vgl. (9): ν = 8/27"
   },
@@ -396,6 +420,7 @@ const labels: Record<string, Record<string, string>> = {
     'ja': "図 7：計算した線、741 点",
     'vi': "Hình 7: đường đã tính, 741 điểm",
     'ko': "Fig. 7: 계산선, 741개 점",
+    'pl': "Rys. 7: linia obliczeniowa, 741 punktów",
     "zh": "图 7：计算线，741 个点",
     "nl": "Fig. 7: berekende lijn, 741 punten"
   },
@@ -412,6 +437,7 @@ const labels: Record<string, Record<string, string>> = {
     'ja': "ハニカム：式 (23)、k = 10⁻³",
     'vi': "Tổ ong: pt. (23), k = 10⁻³",
     'ko': "벌집: 식 (23), k = 10⁻³",
+    'pl': "Plaster miodu: równ. (23), k = 10⁻³",
     "zh": "蜂窝：式 (23)，k = 10⁻³",
     "nl": "Honingraat: vgl. (23), k = 10⁻³"
   },
@@ -428,6 +454,7 @@ const labels: Record<string, Record<string, string>> = {
     'ja': "ハニカム：式 (23)、k = 10⁻⁶",
     'vi': "Tổ ong: pt. (23), k = 10⁻⁶",
     'ko': "벌집: 식 (23), k = 10⁻⁶",
+    'pl': "Plaster miodu: równ. (23), k = 10⁻⁶",
     "zh": "蜂窝：式 (23)，k = 10⁻⁶",
     "nl": "Honingraat: vgl. (23), k = 10⁻⁶"
   },
@@ -443,6 +470,7 @@ const labels: Record<string, Record<string, string>> = {
     "ja": "図 9：平均弾性係数 (η = 0.01)",
     "vi": "Hình 9: mô đun trung bình (η = 0.01)",
     "ko": "그림 9: 평균 탄성계수 (η = 0.01)",
+    "pl": "Rys. 9: średnie moduły (η = 0.01)",
     "zh": "图 9：平均模量 (η = 0.01)",
     it: 'Fig. 9: moduli medi (η = 0.01)',
     nl: 'Fig. 9: gemiddelde moduli (η = 0.01)'
@@ -460,6 +488,7 @@ const labels: Record<string, Record<string, string>> = {
     'ja': "図 5：周期的な手順と帯の手順の比較",
     'vi': "Hình 5: so sánh giữa các quy trình tuần hoàn và dải",
     'ko': "Fig. 5: 주기 프로토콜과 띠 프로토콜의 비교",
+    'pl': "Rys. 5: porównanie protokołów periodycznych i pasków",
     "zh": "图 5：周期性单元与条带的比较",
     "nl": "Fig. 5: vergelijking tussen periodieke cellen en stroken"
   },
@@ -476,6 +505,7 @@ const labels: Record<string, Record<string, string>> = {
     'ja': "手順間のゼロ交差",
     'vi': "Cắt qua không giữa các quy trình",
     'ko': "프로토콜 간 영점 교차",
+    'pl': "Przejście przez zero między protokołami",
     "zh": "不同方案间的过零点",
     "nl": "Nuldoorgang tussen protocollen"
   },
@@ -492,6 +522,7 @@ const labels: Record<string, Record<string, string>> = {
     'ja': "η = 0.5 での周期的アンサンブルの回帰",
     'vi': "Hồi quy của tập hợp tuần hoàn tại η = 0.5",
     'ko': "η = 0.5에서 주기 앙상블 회귀",
+    'pl': "Regresja zbioru periodycznego przy η = 0.5",
     "zh": "η = 0.5 时周期性系综的回归",
     "nl": "Regressie van het periodieke ensemble bij η = 0.5"
   }
@@ -519,6 +550,7 @@ const comparisonLabels: Record<string, Record<string, string>> = {
     ja: "秩序格子、ν（補足の式 9）、7 種の格子 × 37 方位",
     vi: "Mạng có trật tự, ν (Phương trình bổ sung 9), 7 mạng × 37 hướng",
     ko: "정렬 격자, ν (보충 식 9), 7개 격자 × 37개 방향",
+    pl: "Uporządkowane sieci, ν (równanie 9 z materiałów uzupełniających), 7 sieci × 37 orientacji",
     es: 'Redes ordenadas, ν (ec. 9 suplementaria), 7 redes × 37 orientaciones',
     pt: 'Redes ordenadas, ν (eq. 9 suplementar), 7 redes × 37 orientações',
     de: 'Geordnete Gitter, ν (ergänzende Gl. 9), 7 Gitter × 37 Orientierungen',
@@ -536,6 +568,7 @@ const comparisonLabels: Record<string, Record<string, string>> = {
     ja: "(3, 2) 格子のヤング率の方位依存性に三角形の面積を掛けたもの",
     vi: "Mô đun Young của mạng (3, 2) theo hướng, nhân với diện tích tam giác",
     ko: "(3, 2) 격자의 방향에 따른 영 계수에 삼각형 면적을 곱한 값",
+    pl: "Moduł Younga sieci (3, 2) w funkcji orientacji, pomnożony przez pole trójkąta",
     es: 'Módulo de Young de la red (3, 2) según la orientación, por el área del triángulo',
     pt: 'Módulo de Young da rede (3, 2) em função da orientação, vezes a área do triângulo',
     de: 'Elastizitätsmodul des (3, 2)-Gitters über der Orientierung, mal Dreiecksfläche',
@@ -553,6 +586,7 @@ const comparisonLabels: Record<string, Record<string, string>> = {
     ja: "ハニカムの ν、式 (23)、柔らかい中心ばね k = 10⁻³",
     vi: "ν của tổ ong, Pt. (23), lò xo giữa mềm k = 10⁻³",
     ko: "벌집 ν, 식 (23), 연성 중심 스프링 k = 10⁻³",
+    pl: "ν plastra miodu, równ. (23), miękkie sprężyny środkowe k = 10⁻³",
     es: 'Panal: ν según la ec. (23), resortes centrales blandos k = 10⁻³',
     pt: 'Colmeia: ν pela eq. (23), molas centrais macias k = 10⁻³',
     de: 'Waben: ν nach Gl. (23), weiche Mittelfedern k = 10⁻³',
@@ -570,6 +604,7 @@ const comparisonLabels: Record<string, Record<string, string>> = {
     ja: "ハニカムの ν、式 (23)、柔らかい中心ばね k = 10⁻⁶",
     vi: "ν của tổ ong, Pt. (23), lò xo giữa mềm k = 10⁻⁶",
     ko: "벌집 ν, 식 (23), 연성 중심 스프링 k = 10⁻⁶",
+    pl: "ν plastra miodu, równ. (23), miękkie sprężyny środkowe k = 10⁻⁶",
     es: 'Panal: ν según la ec. (23), resortes centrales blandos k = 10⁻⁶',
     pt: 'Colmeia: ν pela eq. (23), molas centrais macias k = 10⁻⁶',
     de: 'Waben: ν nach Gl. (23), weiche Mittelfedern k = 10⁻⁶',
@@ -587,6 +622,7 @@ const comparisonLabels: Record<string, Record<string, string>> = {
     ja: "三角格子の体積弾性率 B（図 9、η = {eta}）",
     vi: "Mô đun thể tích B của mạng tam giác (Hình 9, η = {eta})",
     ko: "삼각 격자의 체적 탄성계수 B (그림 9, η = {eta})",
+    pl: "Moduł ściśliwości objętościowej B sieci trójkątnej (rys. 9, η = {eta})",
     es: 'Módulo volumétrico B de la red triangular (Fig. 9, η = {eta})',
     pt: 'Módulo volumétrico B da rede triangular (Fig. 9, η = {eta})',
     de: 'Kompressionsmodul B des Dreiecksgitters (Abb. 9, η = {eta})',
@@ -604,6 +640,7 @@ const comparisonLabels: Record<string, Record<string, string>> = {
     ja: "三角格子のせん断弾性率 G（図 9、η = {eta}）",
     vi: "Mô đun cắt G của mạng tam giác (Hình 9, η = {eta})",
     ko: "삼각 격자의 전단 탄성계수 G (그림 9, η = {eta})",
+    pl: "Moduł ścinania G sieci trójkątnej (rys. 9, η = {eta})",
     es: 'Módulo de corte G de la red triangular (Fig. 9, η = {eta})',
     pt: 'Módulo de cisalhamento G da rede triangular (Fig. 9, η = {eta})',
     de: 'Schubmodul G des Dreiecksgitters (Abb. 9, η = {eta})',
@@ -621,6 +658,7 @@ const comparisonLabels: Record<string, Record<string, string>> = {
     ja: "フォームの ν、周期境界の平均と図 5 のストリップの誤差バー（η = 0 … {last}、プロトコルは異なる）",
     vi: "ν của bọt, trung bình tuần hoàn so với thanh sai số của dải ở Hình 5 (η = 0 … {last}; giao thức khác nhau)",
     ko: "폼 ν, 그림 5 스트립 오차 막대에 대한 주기 평균 (η = 0 … {last}, 프로토콜이 다름)",
+    pl: "ν piany, średnia dla komórek okresowych względem słupków błędów z rys. 5 dla pasków (η = 0 … {last}; różne protokoły)",
     es: 'Espuma: ν periódico medio frente a las barras de error de la Fig. 5 (η = 0 … {last}; protocolos distintos)',
     pt: 'Espuma: ν periódico médio diante das barras de erro da Fig. 5 (η = 0 … {last}; protocolos diferentes)',
     de: 'Schaum: mittleres periodisches ν gegen die Fehlerbalken der Abb. 5 (η = 0 … {last}; verschiedene Protokolle)',
@@ -638,6 +676,7 @@ const comparisonLabels: Record<string, Record<string, string>> = {
     ja: "フォームの ν がゼロを横切る乱れ η（周期セル、論文はストリップを使用）",
     vi: "Độ rối loạn η tại đó ν của bọt đổi qua không (ô tuần hoàn; bài báo dùng dải)",
     ko: "폼의 ν가 0을 지나는 무질서도 η (주기 셀, 논문은 스트립 사용)",
+    pl: "Nieuporządkowanie η, przy którym ν piany przechodzi przez zero (komórki okresowe; w artykule użyto pasków)",
     es: 'Desorden η en que el ν de la espuma cruza cero (celdas periódicas; el artículo usó franjas)',
     pt: 'Desordem η em que o ν da espuma cruza zero (células periódicas; o artigo usou faixas)',
     de: 'Unordnung η, bei der ν des Schaums null wird (periodische Zellen; der Artikel nutzt Streifen)',
@@ -655,6 +694,7 @@ const comparisonLabels: Record<string, Record<string, string>> = {
     ja: "η = {eta} でのストリップの ν（13 × 52、10 サンプルの平均）",
     vi: "ν của dải tại η = {eta} (13 × 52, trung bình của 10 mẫu)",
     ko: "η = {eta}에서의 스트립 ν (13 × 52, 표본 10개의 평균)",
+    pl: "ν paska przy η = {eta} (13 × 52, średnia z 10 próbek)",
     es: 'ν de la franja en η = {eta} (13 × 52, media de 10 muestras)',
     pt: 'ν da faixa em η = {eta} (13 × 52, média de 10 amostras)',
     de: 'ν des Streifens bei η = {eta} (13 × 52, Mittel aus 10 Proben)',

@@ -260,6 +260,26 @@ export const ko = {
   "scalarViewer.keyboard": "키보드: 화살표 키는 이동, Shift+화살표는 3D 궤도 회전, + 와 -는 확대/축소, 0 또는 Home은 화면 맞춤",
 };
 
+export const pl = {
+  "scalarViewer.view": "Widok",
+  "scalarViewer.viewOptions": "Opcje widoku",
+  "scalarViewer.close": "Zamknij",
+  "scalarViewer.fit": "Pokaż wszystko",
+  "scalarViewer.plan": "2D (rzut, obracanie zablokowane)",
+  "scalarViewer.orbit": "3D (obracanie)",
+  "scalarViewer.switchProjection": "Przełączaj między widokiem z góry a obracaniem w 3D",
+  "scalarViewer.viewer": "Przeglądarka modelu Stabileo",
+  "scalarViewer.position": "poz.:",
+  "scalarViewer.zoom": "powiększenie:",
+  "scalarViewer.model": "model:",
+  "scalarViewer.bars": "węzły: {nodes}, pręty: {cells}",
+  "scalarViewer.elements": "węzły: {nodes}, elementy: {cells}",
+  "scalarViewer.openEditor": "Otwórz w edytorze",
+  "scalarViewer.soon": " (wkrótce)",
+  "scalarViewer.editorNote": "Otwieranie eksperymentów w edytorze pojawi się wraz z trybem badań",
+  "scalarViewer.keyboard": "Klawiatura: strzałki przesuwają widok, Shift+strzałki obracają w 3D, + i - powiększają i pomniejszają, 0 lub Home dopasowuje widok",
+};
+
 export const zh = {
   "scalarViewer.view": "视图",
   "scalarViewer.viewOptions": "视图选项",
