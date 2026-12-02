@@ -3109,7 +3109,7 @@
   }
   .vb-close:hover { background: var(--st-surface-3); color: var(--st-text); }
   @media (min-width: 641px) {
-    .viewport-container :global(.containment-notice) {
+    .viewport-container :global(.containment-notice.published) {
       top: auto;
       bottom: 104px;
       left: 0;
@@ -3129,10 +3129,10 @@
       font-size: 0.72rem;
       pointer-events: auto;
     }
-    .viewport-container :global(.containment-notice.refused) { box-shadow: inset 3px 0 0 var(--st-danger, #e5484d), 0 8px 24px -10px rgba(0, 0, 0, 0.6); color: var(--st-text); }
-    .viewport-container :global(.containment-notice p) { flex: 1; min-width: 0; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .viewport-container :global(.containment-notice p + p) { display: none; }
-    .viewport-container :global(.containment-notice .cn-toggle) {
+    .viewport-container :global(.containment-notice.published.refused) { box-shadow: inset 3px 0 0 var(--st-danger, #e5484d), 0 8px 24px -10px rgba(0, 0, 0, 0.6); color: var(--st-text); }
+    .viewport-container :global(.containment-notice.published p) { flex: 1; min-width: 0; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .viewport-container :global(.containment-notice.published p + p) { display: none; }
+    .viewport-container :global(.containment-notice.published .cn-toggle) {
       display: block;
       order: 1;
       flex: none;
@@ -3144,10 +3144,10 @@
       font: inherit;
       cursor: pointer;
     }
-    .viewport-container :global(.containment-notice.open) { display: block; max-height: 40vh; overflow-y: auto; padding: 8px 12px; }
-    .viewport-container :global(.containment-notice.open p) { white-space: normal; margin: 4px 0; }
-    .viewport-container :global(.containment-notice.open p + p) { display: block; }
-    .viewport-container :global(.containment-notice.open .cn-toggle) { float: right; margin: 0 0 4px 8px; }
+    .viewport-container :global(.containment-notice.published.open) { display: block; max-height: 40vh; overflow-y: auto; padding: 8px 12px; }
+    .viewport-container :global(.containment-notice.published.open p) { white-space: normal; margin: 4px 0; }
+    .viewport-container :global(.containment-notice.published.open p + p) { display: block; }
+    .viewport-container :global(.containment-notice.published.open .cn-toggle) { float: right; margin: 0 0 4px 8px; }
   }
   /* The positioned ancestor the panel measures `top: 100%` from. Without it the panel lands
      one whole app-body below the window — see the note beside the button. */

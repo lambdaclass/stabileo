@@ -7,7 +7,7 @@
 </script>
 
 {#if disposition.messages.length}
-  <div class="containment-notice" class:refused={disposition.refused} class:open role="alert" data-testid="containment-notice">
+  <div class="containment-notice published" class:refused={disposition.refused} class:open role="alert" data-testid="containment-notice">
     <button class="cn-toggle" aria-expanded={open} onclick={() => (open = !open)} data-testid="containment-toggle">{open ? t('containment.less') : t('containment.more')}</button>
     {#each disposition.messages as message}<p>{message}</p>{/each}
   </div>

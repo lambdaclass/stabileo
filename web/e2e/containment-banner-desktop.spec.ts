@@ -23,7 +23,12 @@ test(title, async ({ page }) => {
   if (!BUILD_FEATURES.proPlatesUnified) {
     await expect(notice).toBeVisible();
     await expect(notice.locator('p').filter({ hasText: '#1551' })).toBeVisible();
-    await expect(toggle).toBeHidden();
+    await expect(toggle).toBeVisible();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect((await notice.boundingBox())!.height).toBeLessThan(40);
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(notice.locator('p').filter({ hasText: '#1551' })).toBeVisible();
     return;
   }
   await expect(toggle).toBeVisible();
