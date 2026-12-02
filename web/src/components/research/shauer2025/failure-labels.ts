@@ -138,6 +138,18 @@ const translations: Record<Locale, Record<ComparisonFailure, string>> = {
     'peak-step': "Đỉnh xảy ra ở bước khác",
     'iterations': "Số lần lặp khác nhau",
   },
+  ko: {
+    'frame-order': "프레임 누락 또는 순서 오류",
+    'nonfinite-step': "유효하지 않은 단계 결과",
+    'nonconverged': "수렴하지 않은 단계",
+    'load-coordinate-mismatch': "시간 또는 변위가 다름",
+    'damage-max': "최대 손상이 다름",
+    'fields': "절점 필드 또는 응력 검토 실패",
+    'force-relative': "상대 힘 허용오차 초과",
+    'force-absolute': "절대 힘 허용오차 초과",
+    'peak-step': "최댓값이 다른 단계에서 발생",
+    'iterations': "반복 횟수가 다름",
+  },
   zh: {
     'frame-order': "帧缺失或顺序错误",
     'nonfinite-step': "步骤结果无效",

@@ -10,6 +10,7 @@ export const shearConvention = {
   id: 'gaya geser positif bekerja ke bawah pada sisi potongan segmen kiri dan ke atas pada sisi potongan segmen kanan',
   ja: '正のせん断力は、左側の部分の切断面では下向き、右側の部分の切断面では上向きに作用する',
   vi: 'lực cắt dương tác dụng hướng xuống trên mặt cắt của đoạn bên trái và hướng lên trên mặt cắt của đoạn bên phải',
+  ko: '양의 전단력은 왼쪽 부분의 절단면에서는 아래 방향으로, 오른쪽 부분의 절단면에서는 위 방향으로 작용합니다',
   zh: '正剪力在左段切面向下作用，在右段切面向上作用',
   nl: 'positieve dwarskracht werkt omlaag op het snedevlak van het linkerdeel en omhoog op het snedevlak van het rechterdeel',
   hu: 'a pozitív nyíróerő a bal oldali szakasz vágási felületén lefelé, a jobb oldali szakaszén felfelé hat',

@@ -17,7 +17,7 @@ import {
 } from '..';
 import { findStandingPage } from '../../blog/pages';
 
-const LOCALES = ['es', 'en', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi'] as const;
+const LOCALES = ['es', 'en', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko'] as const;
 const changelogPage = findStandingPage('/changelog')!;
 const SCREENSHOTS = resolve(__dirname, '../../../../public/screenshots');
 
@@ -117,6 +117,7 @@ describe('the changelog', () => {
     expect(formatChangeDate('2026-10-23', 'ja')).toBe('2026年10月23日');
     // Older ICU data puts a comma before the year in Vietnamese, and CI runs an older Node than local machines.
     expect(formatChangeDate('2026-10-23', 'vi')).toMatch(/^23 tháng 10,? 2026$/);
+    expect(formatChangeDate('2026-10-23', 'ko')).toBe('2026년 10월 23일');
   });
 });
 
@@ -199,5 +200,7 @@ describe('the changelog helpers', () => {
     expect(formatChangeMonth('2026-02-01', 'ja')).toBe('2026年2月');
     expect(changeStamp(week, 'vi')).toEqual({ big: '2', small: 'Tháng 10' });
     expect(formatChangeMonth('2026-02-01', 'vi')).toBe('Tháng 2 năm 2026');
+    expect(changeStamp(week, 'ko')).toEqual({ big: '2', small: '10월' });
+    expect(formatChangeMonth('2026-02-01', 'ko')).toBe('2026년 2월');
   });
 });

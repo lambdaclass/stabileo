@@ -11,6 +11,7 @@ export const riserTitle = {
   id: 'Riser yang terangkat dari dasar laut',
   ja: '海底から持ち上げたライザー',
   vi: 'Một ống đứng được nhấc khỏi đáy biển',
+  ko: '해저에서 들어 올린 라이저',
   zh: '从海床抬起的立管',
   nl: 'Een riser die van de zeebodem wordt getild',
 };
@@ -28,6 +29,7 @@ export const riserHook = {
   id: "Lintasan sepanjang 835 m terbaring di dasar laut, ditarik pada ujung bebasnya dan diangkat 186 m. Lihat di mana ia meninggalkan tanah dan di mana momen lentur mutlak memuncak pada bagian yang menggantung di dekat dasar laut.",
   ja: "海底に横たわる全長 835 m の管を、自由端で引いて 186 m 持ち上げます。管が海底を離れる位置と、海底近くの吊られた部分で曲げモーメントの絶対値がどこでピークになるかを見てください。",
   vi: "Một đường ống dài 835 m nằm trên đáy biển, được kéo ở đầu tự do và nhấc lên 186 m. Hãy xem nó rời khỏi mặt đất ở đâu và nơi mô men uốn tuyệt đối đạt đỉnh trong phần treo gần đáy biển.",
+  ko: "835 m의 선이 해저에 놓여 있다가 자유단이 당겨져 186 m 들어 올려집니다. 선이 지면에서 떨어지는 곳과, 해저 근처 떠 있는 부분에서 휨모멘트의 절댓값이 최대가 되는 곳을 살펴보세요.",
   zh: '一根 835 m 长的管线平躺在海床上，从其自由端拉动并抬起 186 m。观察它从何处离开地面，以及弯矩绝对值在靠近海床的悬空段何处达到峰值。',
   nl: 'Een leiding van 835 m ligt op de zeebodem, wordt aan het vrije uiteinde getrokken en 186 m opgetild. Vergelijk het grootste absolute buigmoment in het vrijhangende deel met het halve plateaumoment waarmee het raakpunt op de bodem wordt geschat.',
 };

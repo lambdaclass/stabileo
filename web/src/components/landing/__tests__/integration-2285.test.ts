@@ -38,6 +38,7 @@ const terms = {
   id: { compression: 'Tekan' },
   ja: { compression: '圧縮' },
   vi: { compression: 'Nén' },
+  ko: { compression: '압축' },
 };
 
 function caption(html: string) {

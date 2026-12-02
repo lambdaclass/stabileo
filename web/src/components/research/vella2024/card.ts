@@ -27,6 +27,10 @@ export const snapCard = {
     title: 'Tốc độ nhả ảnh hưởng thế nào đến tính không đối xứng của dải vồng ngược',
     hook: 'Một dải thép ngàm ở một góc nghiêng vồng ngược từ dạng đảo sang dạng tự nhiên. Kéo hai đầu ra xa nhau từ từ thì một độ không đối xứng rất nhỏ tăng lên hàng chục lần trong lúc vồng ngược. Ở tốc độ nhả cao, độ không đối xứng đỉnh vẫn nhỏ hơn hai lần giá trị trước khi vồng ngược (A < 2).',
   },
+  ko: {
+    title: '해제 속도가 스냅 스트립의 비대칭에 미치는 영향',
+    hook: '비스듬히 고정된 강재 스트립은 뒤집힌 형상에서 원래 형상으로 스냅합니다. 양 끝을 천천히 당겨 벌리면 아주 작은 비대칭이 도약하는 동안 수십 배로 커집니다. 해제 속도가 높으면 최대 비대칭은 스냅 이전 값의 두 배 미만(A < 2)에 머뭅니다.',
+  },
   es: {
     title: 'Cómo afecta la velocidad de liberación a la asimetría de una lámina',
     hook: 'Una lámina de acero empotrada en ángulo salta de su forma invertida a la natural. Si los extremos se separan despacio, una asimetría mínima crece decenas de veces durante el salto. Al separar los extremos rápido, la asimetría máxima queda por debajo del doble de su valor previo al salto (A < 2).',

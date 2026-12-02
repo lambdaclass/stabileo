@@ -93,7 +93,7 @@ it.each([['K − ω²M', 'K + ω²M'], ['m/s²', 'm/s'], [') t', ') t/m'], ['kN/
 
 it('supplies complete keys with the same numbers in all public locales', () => {
   checkEquations(translations.en.equations);
-  for (const locale of ['es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi'] as const) {
+  for (const locale of ['es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko'] as const) {
     expect(Object.keys(translations[locale]).sort()).toEqual(Object.keys(translations.en).sort());
     checkEquations(translations[locale].equations);
     expect(translations[locale].limitations).toHaveLength(3);
