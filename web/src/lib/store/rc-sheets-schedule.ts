@@ -8,6 +8,7 @@ import { DEFAULT_SCHEDULE_VIEW, isScheduleView, type ScheduleView } from '../rc-
 import { SHEET_CODE_LIST, SHEET_CODES, type MarkScope, type SheetCode } from '../rc-sheets/types';
 import { currentSheetRows } from './rc-sheets-view.svelte';
 import { recordSheetsExport } from './rc-sheets-exports';
+import { verifiedRows } from './rc-sheets-verified';
 
 export function scheduleSettings(): { waste: number; scope: MarkScope } {
   const s = rcSheetsData().schedule;
@@ -39,9 +40,10 @@ export function setScheduleViewChoice(view: ScheduleView): void {
 /** The code the rows were designed to, from the name they carry. */
 export const rowsCode = (rows: Pick<SheetRows, 'code'>): SheetCode => SHEET_CODE_LIST.find((c) => SHEET_CODES[c].name === rows.code) ?? 'cirsoc201-2025';
 
+/** Every verified proposal's bars; a row whose proposal does not verify is left out (`unverifiedRows`). */
 export function sheetsSchedule(rows: SheetRows): BendingSchedule {
   const dd = designData();
-  return { ...bendingSchedule(rows, { code: rowsCode(rows), slabCover: dd.covers.slab, endZones: dd.columnEndZones === true, ...scheduleSettings() }), ...(rows.levels ? { levels: rows.levels } : {}) };
+  return { ...bendingSchedule(verifiedRows(rows), { code: rowsCode(rows), slabCover: dd.covers.slab, endZones: dd.columnEndZones === true, ...scheduleSettings() }), ...(rows.levels ? { levels: rows.levels } : {}) };
 }
 
 const baseName = () => (modelStore.model.name || 'stabileo').replace(/[^\w.-]+/g, '-');

@@ -255,14 +255,21 @@ if (BUILD_FEATURES.proRcSheets) {
     // A wall's bars: the verticals and the horizontals, the U-bars that close its edges, each kind switched by itself.
     await walls.filter({ hasText: 'N1' }).first().click();
     const wallFig = ws.getByTestId('rc-wall-detail');
-    await expect(wallFig).toBeVisible();
-    await expect(wallFig.getByTestId('rc-wall-plan').getByTestId('rc-wall-plan-ends').locator('path')).toHaveCount(2);
-    await expect(wallFig).toContainText(/Horquillas en los bordes|Una sola cortina: las horizontales terminan con gancho/);
-    await expect(wallFig.getByTestId('rc-wall-note').filter({ hasText: 'Tabique ordinario (capítulo 11)' })).toHaveCount(1);
-    await expect(wallFig.getByTestId('rc-wall-plan-column-tag').first()).toHaveText('C1 40×40');
-    await wallFig.getByTestId('rc-wall-layer-vertical').uncheck();
-    await expect(wallFig.getByTestId('rc-wall-elev-vertical')).toHaveCount(0);
-    await expect(wallFig.getByTestId('rc-wall-elev-horizontal')).toHaveCount(1);
+    if (BUILD_FEATURES.proPlatesUnified) {
+      await expect(wallFig).toBeVisible();
+      await expect(wallFig.getByTestId('rc-wall-plan').getByTestId('rc-wall-plan-ends').locator('path')).toHaveCount(2);
+      await expect(wallFig).toContainText(/Horquillas en los bordes|Una sola cortina: las horizontales terminan con gancho/);
+      await expect(wallFig.getByTestId('rc-wall-note').filter({ hasText: 'Tabique ordinario (capítulo 11)' })).toHaveCount(1);
+      await expect(wallFig.getByTestId('rc-wall-plan-column-tag').first()).toHaveText('C1 40×40');
+      await wallFig.getByTestId('rc-wall-layer-vertical').uncheck();
+      await expect(wallFig.getByTestId('rc-wall-elev-vertical')).toHaveCount(0);
+      await expect(wallFig.getByTestId('rc-wall-elev-horizontal')).toHaveCount(1);
+    } else {
+      await expect(ws.getByTestId('rc-wall-unverified')).toHaveText('Sin verificar: no se dibujan barras hasta que el tabique verifique.');
+      await expect(wallFig).toHaveCount(0);
+      await expect(ws.getByTestId('rc-wall-plan-ends')).toHaveCount(0);
+      await expect(ws.getByTestId('rc-wall-elev-ends')).toHaveCount(0);
+    }
 
     // The code is switched from the sheets themselves: every family is designed again to it at once; the choice is the project's.
     const picker = ws.getByTestId('rc-code').getByTestId('rc-code-select');

@@ -267,11 +267,15 @@ export function goToRow(row: SheetRow | LineLayout, target: GotoTarget): boolean
   return false;
 }
 
-/** A row whose own proposal does not verify: with its section and concrete the sheets find no arrangement. Bars set by hand are the engineer's, not a proposal. */
-export function noArrangement(row: SheetRow | LineLayout, spans: readonly BeamRow[] = []): boolean {
-  if (rowNeeds(row, spans)) return false;
+/** A row whose own proposal does not verify, for whatever reason, a missing input among them: nothing may be built from it. Bars set by hand are the engineer's, not a proposal. */
+export function unverifiedProposal(row: SheetRow | LineLayout, spans: readonly BeamRow[] = []): boolean {
   if ('spanAdopted' in row) return !row.isAdopted && lineRowStatus(row, spans) === 'fail';
   return row.status === 'fail' && (row.family === 'punching' || !row.isAdopted) && !(row.family === 'footing' && onlyOverlaps(row));
+}
+
+/** An unverified proposal that more input would not settle: with its section and concrete the sheets find no arrangement. */
+export function noArrangement(row: SheetRow | LineLayout, spans: readonly BeamRow[] = []): boolean {
+  return !rowNeeds(row, spans) && unverifiedProposal(row, spans);
 }
 
 /** The status key naming the input a row lacks, when that is all it fails for. */

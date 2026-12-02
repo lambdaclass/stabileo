@@ -16,6 +16,7 @@
   import RcStairDetail from './RcStairDetail.svelte';
   import RcFixedPoint from './RcFixedPoint.svelte';
   import { showRebarOf } from '../../../lib/store/rc-rebar-3d.svelte';
+  import { unverifiedProposal } from '../../../lib/store/rc-sheets-resize';
 
   let { row: r, rows, code, endZones, slabCover, onleave }: { row: SheetRow; rows: SheetRows; code: SheetCode; endZones: boolean; slabCover: number; onleave: () => void } = $props();
 </script>
@@ -39,7 +40,7 @@
 {:else if r.family === 'slab'}
   <div class="rcw-secs"><RcSlabLayers row={r} cover={slabCover} /></div>
 {:else if r.family === 'wall'}
-  <div class="rcw-secs"><RcWallDetail row={r} {code} /></div>
+  {#if unverifiedProposal(r)}<p class="rcw-unverified" role="status" data-testid="rc-wall-unverified">{t('rcSheets.wallFig.unverified')}</p>{:else}<div class="rcw-secs"><RcWallDetail row={r} {code} /></div>{/if}
 {:else if r.family === 'punching' && r.figure}
   <div class="rcw-secs"><RcPunchingSvg fig={r.figure} name={r.name} /></div>
 {/if}
@@ -57,6 +58,7 @@
 
 <style>
   details { margin: 4px 0 8px; }
+  .rcw-unverified { font-size: 0.72rem; color: var(--st-danger); margin: 4px 0 8px; }
   summary { cursor: pointer; font-size: 0.72rem; font-weight: 600; color: var(--st-text-2); margin-bottom: 4px; }
   .rcs-btn { font-size: 0.72rem; border: 1px solid var(--st-hair); background: var(--st-surface-2); color: var(--st-text); border-radius: 4px; padding: 3px 8px; cursor: pointer; }
   .rcw-3d { float: right; margin: 2px 0 4px 8px; }

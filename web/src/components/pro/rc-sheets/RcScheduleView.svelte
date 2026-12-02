@@ -15,6 +15,7 @@
   import RcExportLog from './RcExportLog.svelte';
   import { currentSheetRows, sheetsStale } from '../../../lib/store/rc-sheets-view.svelte';
   import { storeyLabel, storeyOf } from '../../../lib/rc-sheets/storeys';
+  import { unverifiedRows } from '../../../lib/store/rc-sheets-verified';
 
   let { rows, onopen = () => {} }: { rows: SheetRows; onopen?: (el: ElementRef, marks: string[]) => void } = $props();
   const COMPACT = 3;
@@ -22,6 +23,7 @@
   const fmt = $derived(makeFmt(decimalFor(i18n.locale)));
   const settings = $derived.by(() => { void modelStore.designData; return scheduleSettings(); });
   const s = $derived.by(() => { void settings; return sheetsSchedule(rows); });
+  const unverified = $derived(unverifiedRows(rows).map((r) => r.name));
   const pct = $derived(fmt(settings.waste * 100, 0));
   let view = $state<ScheduleView>(scheduleViewChoice());
   const v = $derived(scheduleView(s, view));
@@ -83,6 +85,7 @@
     <button type="button" class="rcs-btn" title={t('rcSheets.bbs.bvbsTitle')} onclick={() => downloadSchedule(rows, 'bvbs', t, view)} disabled={!currentSheetRows(rows) || !s.rows.length || !fabricationReady(s)} data-testid="rc-bbs-bvbs">{t('rcSheets.bbs.bvbs')}</button>
   </div>
   {#if stale}<p class="dim warn" role="status" data-testid="rc-bbs-stale">{t('rcSheets.exportStale')}</p>{/if}
+  {#if unverified.length}<p class="dim warn" role="alert" data-testid="rc-bbs-unverified">{tp('rcSheets.bbs.unverified', { names: unverified.join(', ') })}</p>{/if}
   {#if !s.rows.length}
     <p class="dim" data-testid="rc-bbs-empty">{t('rcSheets.bbs.empty')}</p>
   {:else if ordering}

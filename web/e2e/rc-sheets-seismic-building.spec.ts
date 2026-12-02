@@ -6,23 +6,24 @@ if (BUILD_FEATURES.proRcSheets) {
 
   /**
    * The seven-storey concrete building solved as the app solves it and designed by the sheets with
-   * chapter 18: opened from its gallery card no row fails, the core's walls standing on the base the
+   * chapter 18: opened from its gallery card no other row fails, the core's walls standing on the base the
    * card holds, and a column states its hoops against Ash and hx; with its core base released, the
    * core's ground-floor walls fail, for resting on a node, until one click holds their bases. The
-   * balconies are 15 cm thick for a 1.85 m projection: under Table 7.3.1.1's ℓ/10
-   * their long-term deflection is calculated, and the bottom mesh at the root, read as compression
-   * steel (§24.2.4.1.2), brings it within ℓ/240.
+   * balconies' deflection cannot be read from service combinations that carry the roof live load,
+   * so each of the seven is refused for that reason alone.
    */
   test.use({ appLocale: 'en' });
 
-  /** No slab fails, the balconies' deflection among them. */
-  async function slabsHold(page: Page): Promise<void> {
-    await expect(page.getByTestId('rc-open-slab')).toContainText(/\b0 failing/);
+  const BALCONIES = 7;
+
+  /** Every slab holds except the seven balconies, whose deflection is refused, and only for the roof live load's service reading. */
+  async function slabsHoldBalconiesRefused(page: Page): Promise<void> {
+    await expect(page.getByTestId('rc-open-slab')).toContainText(new RegExp(`\\b${BALCONIES} failing`));
     await page.getByTestId('rc-open-slab').click();
     const ws = page.getByTestId('rc-sheets-workspace');
     await ws.getByTestId('rc-tab-slab').click();
     await expect(ws.getByTestId('rc-row').first()).toBeVisible();
-    await expect(ws.locator('[data-testid="rc-row"].st-fail')).toHaveCount(0);
+    await expect(ws.locator('[data-testid="rc-row"].st-fail')).toHaveCount(BALCONIES);
     const balconies = BUILD_FEATURES.proPlatesUnified ? await page.evaluate(() => {
       const snap = JSON.parse(window.__stabileo.serializeProject()).snapshot as {
         groups: [number, { members: { nodes?: number[]; quads?: number[] }; data?: { kind?: string } }][];
@@ -44,19 +45,19 @@ if (BUILD_FEATURES.proRcSheets) {
     const keys = balconies
       ? balconies.map(b => `slab:${b.id}`)
       : await ws.getByTestId('rc-row').evaluateAll(rows => rows.filter(r => /\bCant\.\s+15\s+2\.00 × 10\.00\b/.test((r as HTMLElement).innerText)).map(r => r.getAttribute('data-key')!));
-    expect(keys).toHaveLength(7);
+    expect(keys).toHaveLength(BALCONIES);
+    expect((await ws.locator('[data-testid="rc-row"].st-fail').evaluateAll(rows => rows.map(r => r.getAttribute('data-key')!))).sort()).toEqual([...keys].sort());
     for (const key of keys) {
       const balcony = ws.locator(`[data-testid="rc-row"][data-key="${key}"]`);
       await expect(balcony).toHaveCount(1);
+      await expect(balcony.getByTestId('rc-row-status')).toHaveText('Needs a service reading with the roof load');
       await balcony.click();
-      const deflection = ws.getByTestId('rc-checks').getByRole('row').filter({ has: page.getByRole('cell', { name: 'Deflection', exact: true }) });
-      await expect(deflection.locator('.st')).toHaveText('✓');
-      const demand = /^Δ = ([\d.]+) mm$/.exec((await deflection.locator('td.n').nth(0).innerText()).trim());
-      expect(demand).not.toBeNull();
-      const limit = (2 - 0.30 / 2) * 1000 / 240;
-      await expect(deflection.locator('td.n').nth(1)).toHaveText(`≤ ℓ/240 = ${limit.toFixed(1)} mm`);
-      expect(Number(demand![1])).toBeGreaterThan(0);
-      expect(Number(demand![1])).toBeLessThanOrEqual(Number(limit.toFixed(1)));
+      const bad = ws.getByTestId('rc-checks').locator('tr.bad');
+      await expect(bad).toHaveCount(1);
+      await expect(bad.locator('td').first()).toHaveText('Deflection: cannot be read from the service combinations with the roof live load');
+      await expect(bad.locator('.st')).toHaveText('✗');
+      await expect(bad.locator('td.n').nth(0)).toHaveText('');
+      await expect(ws.getByTestId('rc-checks').getByRole('row').filter({ has: page.getByRole('cell', { name: 'Deflection', exact: true }) })).toHaveCount(0);
     }
     await page.keyboard.press('Escape');
   }
@@ -114,7 +115,7 @@ if (BUILD_FEATURES.proRcSheets) {
     await expect(page.getByTestId('rc-open-vertical')).toBeEnabled();
   }
 
-  test('@slow the seven-storey example designs with the seismic provisions and no row fails', async ({ pro: page }) => {
+  test('@slow the seven-storey example designs with the seismic provisions and only the balconies' deflection is refused', async ({ pro: page }) => {
     test.setTimeout(300_000);
     await expect.poll(() => page.evaluate(() => window.__stabileo?.solverReady() ?? false), { timeout: 60_000 }).toBe(true);
     if (BUILD_FEATURES.proPlatesUnified) {
@@ -131,7 +132,7 @@ if (BUILD_FEATURES.proRcSheets) {
 
     await designSeismic(page);
 
-    await slabsHold(page);
+    await slabsHoldBalconiesRefused(page);
     await expectNoAdoptedFootings(page);
     for (const f of ['beam', 'vertical']) {
       const open = page.getByTestId(`rc-open-${f}`);
@@ -172,7 +173,7 @@ if (BUILD_FEATURES.proRcSheets) {
       await expect(page.getByTestId('rc-walls-no-mesh'), 'the three core walls, one shell along their base on each of the seven storeys').toContainText(/^21 walls are a single element along their base/);
       await expect(page.getByTestId('rc-open-vertical')).toContainText(/\b21 failing/);
     }
-    await slabsHold(page);
+    await slabsHoldBalconiesRefused(page);
 
     await page.getByTestId('rc-open-vertical').click();
     const ws = page.getByTestId('rc-sheets-workspace');
@@ -188,7 +189,7 @@ if (BUILD_FEATURES.proRcSheets) {
     await ground.first().click();
     await ws.getByTestId('rc-wall-hold-base').click();
     await expect(ws.getByTestId('rc-wall-hold-base')).toHaveCount(0, { timeout: 180_000 });
-    for (const [f, n] of [['beam', 0], ['vertical', unmeshed], ['slab', 0]] as const) {
+    for (const [f, n] of [['beam', 0], ['vertical', unmeshed], ['slab', BALCONIES]] as const) {
       await ws.getByTestId(`rc-tab-${f}`).click();
       await expect(ws.getByTestId('rc-row').first()).toBeVisible({ timeout: 180_000 });
       await expect(ws.locator('[data-testid="rc-row"].st-fail'), `${f} rows`).toHaveCount(n, { timeout: 60_000 });

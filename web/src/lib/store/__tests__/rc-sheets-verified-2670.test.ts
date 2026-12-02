@@ -1,0 +1,59 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import { modelStore } from '../model.svelte';
+import '../index';
+import { buildPlanExport, refusedPlans } from '../rc-plans-export';
+import { sheetsSchedule } from '../rc-sheets-schedule';
+import { noArrangement, rowNeeds, unverifiedProposal } from '../rc-sheets-resize';
+import { unverifiedRows, verifiedRows } from '../rc-sheets-verified';
+import type { SheetRows } from '../rc-sheets.svelte';
+import { check } from '../../rc-sheets/types';
+import { WALL_MESH_CHECK } from '../../rc-sheets/wall-mesh-notice';
+import { DEFAULT_PLAN_SCALES } from '../../rc-sheets/plans/sheets';
+import { columnStack, tr, wall } from '../../rc-sheets/plans/__tests__/fixtures';
+import en from '../../i18n/locales/en';
+
+const verified = wall();
+const meshRefused = { ...wall(), key: 'wall:2:0', name: 'M2', status: 'fail' as const, verifications: [...wall().verifications, check(WALL_MESH_CHECK, false, { clause: '', demand: '1', capacity: '≥ 2' })] };
+const handSet = { ...meshRefused, key: 'wall:3:0', name: 'M3', isAdopted: true };
+const rowsOf = (walls: SheetRows['wall']): SheetRows => ({ beam: [], line: [], column: columnStack(), slab: [], slabPlan: [], wall: walls, punching: [], footing: [], stair: [], code: 'CIRSOC 201-2025', basis: 'combinations', combos: 1 });
+const project = { name: 'P', author: '', licence: '', date: '2026-12-02' };
+const wallPlan = (rows: SheetRows, key: string) => buildPlanExport(rows, { selection: { families: [], levels: null, element: key }, format: 'A3', scales: DEFAULT_PLAN_SCALES, dxf: true, pdf: false, author: '', licence: '' }, tr, project, 'p');
+const wallMarks = (rows: SheetRows, key: string) => sheetsSchedule(rows).rows.filter((r) => r.family === 'wall' && r.elements.includes(key)).length;
+
+beforeEach(() => { modelStore.clear(); });
+
+describe('a wall that fails only its mesh check is not built from', () => {
+  it('is an unverified proposal that needs a finer mesh, not one with no reinforcement possible', () => {
+    expect(verified.status).not.toBe('fail');
+    expect(rowNeeds(meshRefused)).toBe('rcSheets.status.needsMesh');
+    expect(noArrangement(meshRefused)).toBe(false);
+    expect(unverifiedProposal(meshRefused)).toBe(true);
+    expect(unverifiedProposal(verified)).toBe(false);
+    expect(unverifiedProposal(handSet)).toBe(false);
+  });
+
+  it('is left out of the plans export, by itself and in its family, and named as not verified', () => {
+    const rows = rowsOf([verified, meshRefused]);
+    expect(refusedPlans(rows, { families: ['vertical'], levels: null })).toEqual(['M2']);
+    expect(refusedPlans(rows, { families: [], levels: null, element: meshRefused.key })).toEqual(['M2']);
+    expect(wallPlan(rows, meshRefused.key).sheets).toBe(0);
+    expect(wallPlan(rows, verified.key).sheets).toBeGreaterThan(0);
+    expect(en['rcSheets.plans.refused']).toBe('Not verified, not drawn: {names}.');
+  });
+
+  it('puts no bar in the bending schedule, while a verified wall and the columns keep theirs', () => {
+    const rows = rowsOf([verified, meshRefused]);
+    expect(wallMarks(rowsOf([meshRefused]), meshRefused.key)).toBe(0);
+    expect(wallMarks(rows, meshRefused.key)).toBe(0);
+    expect(wallMarks(rows, verified.key)).toBeGreaterThan(0);
+    expect(sheetsSchedule(rows).rows.filter((r) => r.family === 'column').length).toBeGreaterThan(0);
+    expect(unverifiedRows(rows).map((r) => r.name)).toEqual(['M2']);
+    expect(verifiedRows(rows).wall.map((r) => r.name)).toEqual(['M1']);
+  });
+
+  it('keeps bars set by hand, which are the engineer\'s, in the plans and the schedule', () => {
+    const rows = rowsOf([handSet]);
+    expect(refusedPlans(rows, { families: ['vertical'], levels: null })).toEqual([]);
+    expect(wallMarks(rows, handSet.key)).toBeGreaterThan(0);
+  });
+});

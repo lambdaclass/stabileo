@@ -12,6 +12,7 @@ import { elementsBetween } from './rc-sheets-reinforcement';
 import { sheetBars3d } from './rc-rebar-3d.svelte';
 import { developedLength3d } from '../rc-sheets/rebar-3d';
 import type { SheetRows } from './rc-sheets.svelte';
+import { verifiedRows } from './rc-sheets-verified';
 import type { IfcExportInput } from '../ifc/ifc-writer';
 
 type Bar = IfcExportInput['bars'][number];
@@ -23,7 +24,7 @@ const LIGATURES = new Set(['stirrup', 'stirrupTie', 'hanger', 'hoop', 'crossTie'
 export function sheetsIfcBars(rows: SheetRows): Bar[] {
   const names = new Map<string, string>([...rows.line, ...rows.column].map((r) => [r.key, r.name]));
   const count = new Map<string, number>();
-  return sheetBars3d(rows).filter((b) => b.family === 'beam' || b.family === 'column').flatMap((b) => b.segments.map((points) => {
+  return sheetBars3d(verifiedRows(rows)).filter((b) => b.family === 'beam' || b.family === 'column').flatMap((b) => b.segments.map((points) => {
     const n = count.get(b.element) ?? 0;
     count.set(b.element, n + 1);
     return { id: `${b.element}:${n}`, mark: b.mark ?? `Ø${b.dia}`, diameter: b.dia / 1000, role: LIGATURES.has(b.kind) ? 'ligature' as const : 'main' as const, assembly: names.get(b.element) ?? b.element, length: developedLength3d(points, b.mandrel, b.dia), points };
