@@ -312,6 +312,7 @@ describe('reinforcement sheets from a solved model', () => {
     const bent = ln.bars.filter((b) => b.kind === 'bent');
     expect(bent.length).toBeGreaterThan(0);
     expect(ln.status).toBe('ok');
+    for (const l of [straight, ln]) for (const x of l.shear.filter((e) => e.checked)) expect(x.v, `x = ${x.x}`).toBeLessThanOrEqual(x.phiVn + 1e-6);
     expect(ln.envelope.every((e) => e.pos <= e.phiPos + 1e-6 && e.neg <= e.phiNeg + 1e-6)).toBe(true);
     for (const b of bent) {
       expect(b.runs.map((r) => r.face)).toEqual(['top', 'bottom', 'top']);
