@@ -141,3 +141,27 @@ describe('#2670 a gravity sum that cannot be formed reads as "not verified" in e
     });
   }
 });
+
+describe('#2670 a Tabla 24.2.2 reading whose load sum cannot be formed is not verified, never a zero live deflection', () => {
+  const serviceEnvelope = () => vi.spyOn(modelStore, 'resultScopes', 'get').mockImplementation(() => ({ envelopes: [{ id: 1, name: 'SLS', purpose: 'service', comboIds: [], caseIds: [1] }] }) as never);
+
+  it('ℓ/360 under a service envelope with the loaded live case unsolved: not verified, naming the live case', () => {
+    const e = beam(false);
+    serviceEnvelope();
+    withPerCase((m) => m.delete(2));
+    expect(serviceSets().basis).toBe('service');
+    const run = deflectionChecks();
+    expect(run.rows.has(e)).toBe(false);
+    expect(run.unverified.get(e)).toEqual({ kind: 'unsolved', cases: [caseName(2)] });
+    expect(deflectionCheckRows().get(e)!.status).toBe('notVerified');
+  });
+
+  it('ℓ/360 under a service envelope with every case solved still reads δ(D + L) − δ(D)', () => {
+    const e = beam(false);
+    serviceEnvelope();
+    const run = deflectionChecks();
+    expect(run.unverified.size).toBe(0);
+    expect(run.rows.get(e)!.reading).toBe('immediateLive');
+    expect(run.rows.get(e)!.check.deltaTotal).toBeGreaterThan(0);
+  });
+});
