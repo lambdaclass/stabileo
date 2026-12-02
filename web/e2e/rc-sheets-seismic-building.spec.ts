@@ -134,7 +134,8 @@ if (BUILD_FEATURES.proRcSheets) {
 
     await slabsHoldBalconiesRefused(page);
     await expectNoAdoptedFootings(page);
-    for (const f of ['beam', 'vertical']) {
+    const unmeshed = BUILD_FEATURES.proPlatesUnified ? 0 : 21;
+    for (const [f, n] of [['beam', 0], ['vertical', unmeshed]] as const) {
       const open = page.getByTestId(`rc-open-${f}`);
       await expect(open).toBeEnabled();
       await open.click();
@@ -142,13 +143,21 @@ if (BUILD_FEATURES.proRcSheets) {
       await expect(family.getByTestId(`rc-table-${f}`)).toBeVisible();
       await expect(family.getByTestId('rc-row').first()).toBeVisible();
       await page.keyboard.press('Escape');
-      await expect(open, `${f} rows`).toContainText(/\b0 failing/);
+      await expect(open, `${f} rows`).toContainText(new RegExp(`\\b${n} failing`));
     }
+    if (unmeshed) await expect(page.getByTestId('rc-walls-no-mesh'), 'the three core walls, one shell along their base on each of the seven storeys').toContainText(/^21 walls are a single element along their base/);
+    else await expect(page.getByTestId('rc-walls-no-mesh')).toHaveCount(0);
 
     await page.getByTestId('rc-open-vertical').click();
     const ws = page.getByTestId('rc-sheets-workspace');
     await ws.getByTestId('rc-tab-vertical').click();
-    await expect(ws.locator('[data-testid="rc-row"].st-fail')).toHaveCount(0);
+    await expect(ws.locator('[data-testid="rc-row"].st-fail')).toHaveCount(unmeshed);
+    if (unmeshed) {
+      const walls = ws.locator('[data-testid="rc-row"][data-family="wall"]');
+      await expect(walls).toHaveCount(unmeshed);
+      await expect(walls.and(ws.locator('.st-fail'))).toHaveCount(unmeshed);
+      for (const status of await walls.getByTestId('rc-row-status').allInnerTexts()) expect(status.trim()).toBe('Needs a finer wall mesh');
+    }
     await expect(ws.getByTestId('rc-pier-row').filter({ hasText: 'Fails' })).toHaveCount(0);
     await ws.locator('[data-testid="rc-row"][data-family="column"]').first().click();
     const checks = ws.getByTestId('rc-checks').first();
