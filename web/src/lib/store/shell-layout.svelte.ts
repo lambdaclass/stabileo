@@ -12,9 +12,12 @@ function write(key: string, value: string): void {
   try { localStorage.setItem(key, value); } catch { /* private window */ }
 }
 
+const clampWidth = (v: number) => Math.min(1200, Math.max(240, v));
+
 function storedWidth(): number {
-  const v = Number(read(WIDTH_KEY));
-  return Number.isFinite(v) && v >= 240 && v <= 1200 ? v : DEFAULT_PANEL_WIDTH;
+  const raw = read(WIDTH_KEY);
+  const v = Number(raw);
+  return raw && Number.isFinite(v) && v > 0 ? clampWidth(v) : DEFAULT_PANEL_WIDTH;
 }
 
 let side = $state<PanelSide>(read(KEY) === 'right' ? 'right' : 'left');
@@ -33,7 +36,7 @@ export const shellLayout = {
   /** One width for the docked panel in every mode; set while dragging, kept with `rememberWidth`. */
   get panelWidth(): number { return width; },
   set panelWidth(v: number) { width = v; },
-  rememberWidth(): void { write(WIDTH_KEY, String(Math.round(width))); },
+  rememberWidth(): void { write(WIDTH_KEY, String(Math.round(clampWidth(width)))); },
   get panelOpenAtStart(): boolean { return read(OPEN_KEY) !== 'closed'; },
   rememberPanelOpen(open: boolean): void { write(OPEN_KEY, open ? 'open' : 'closed'); },
 };

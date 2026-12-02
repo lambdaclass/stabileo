@@ -52,6 +52,20 @@ export function proOnlyContent(): ProOnly {
   };
 }
 
+/** Whether Basic leaves out part of this PRO model, rather than only reading its shells as members. */
+export function basicLeavesOut(snapshot: ModelSnapshot): boolean {
+  return (snapshot.constraints?.length ?? 0) > 0 || (snapshot.connectors?.length ?? 0) > 0
+    || snapshot.loads.some((l) => l.type === 'thermalQuad3d')
+    || basicSelfWeight(snapshot.analysis?.selfWeight) === null;
+}
+
+/** A cut, or a view that leaves something out, keeps its notice on screen; only a plain view's may be closed. */
+export function viewNoticeClosable(): boolean {
+  const base = viewBase.current;
+  if (!base || uiStore.simplified2DMode || uiStore.simplified2DStats) return false;
+  return base.mode !== 'pro' || !basicLeavesOut(base.snapshot);
+}
+
 export function needsBasicCopy(p: ProOnly = proOnlyContent()): boolean {
   return p.shells + p.shellLoads + p.constraints + p.connectors > 0 || p.selfWeightRule;
 }
@@ -59,9 +73,9 @@ export function needsBasicCopy(p: ProOnly = proOnlyContent()): boolean {
 /** A derived model's name: the tab's own, then what it was taken as. */
 const nameWith = (suffix: string) => `${modelStore.model.name || ''} (${suffix})`.trim();
 
-/** Basic's toggle set from PRO's rule; a rule it cannot state leaves the weight on. */
+/** Basic's toggle set from PRO's rule; a rule it cannot state is left out, not widened to every member. */
 function adoptBasicWeight(weight: ReturnType<typeof basicSelfWeight>): void {
-  uiStore.includeSelfWeight = weight?.on ?? true;
+  uiStore.includeSelfWeight = weight?.on ?? false;
   uiStore.selfWeightCaseId = weight?.caseId ?? null;
 }
 
@@ -97,14 +111,17 @@ export function enterSpace(): void {
   if (hasBackup()) restore3D();
   else {
     forgetCut();
+    resultsStore.clear();
+    resultsStore.clear3D();
     uiStore.analysisMode = '3d';
   }
 }
 
-/** Up to PRO: the same model. An empty one starts with PRO's material pair, as a new PRO tab does. */
+/** Up to PRO: the same model, a cut's space original included. An empty one starts with PRO's material pair, as a new PRO tab does. */
 export function enterPro(): void {
   if (leaveView()?.base === 'pro') return;
-  forgetCut();
+  if (hasBackup()) restore3D();
+  else forgetCut();
   const empty = modelStore.nodes.size === 0 && modelStore.elements.size === 0;
   resultsStore.clear();
   resultsStore.clear3D();
@@ -133,7 +150,9 @@ export function enterPlane(): 'ask' | 'done' {
  * (constraints, connectors, a scoped self-weight rule) is left out.
  */
 export function basicCopySnapshot(snapshot: ModelSnapshot): ModelSnapshot {
-  const converted = shellsAsMembers(snapshot).snapshot;
+  const conversion = shellsAsMembers(snapshot);
+  const converted = conversion.snapshot;
+  if (conversion.unweighed.length) uiStore.toast(tp('shellConv.unweighed', { ids: conversion.unweighed.join(', ') }), 'error');
   const { selfWeight: _rule, ...analysis } = converted.analysis ?? {};
   const groups = converted.groups?.map(([id, g]) => [id, {
     ...g, members: { ...g.members, plates: undefined, quads: undefined },

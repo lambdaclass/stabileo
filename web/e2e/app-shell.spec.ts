@@ -335,6 +335,22 @@ test.describe('@smoke examples on a phone', () => {
   });
 });
 
+test.describe('@smoke leaving Educational on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  for (const [choice, url] of [['plane', /\/app\/basic/], ['space', /\/app\/basic/], ['pro', /\/app\/pro/]] as const) {
+    test(`the mode menu takes an exercise to ${choice}`, async ({ page }) => {
+      await page.goto('/app/education?e2e=1');
+      await page.waitForFunction(() => !!window.__stabileo, null, { timeout: 45_000 });
+      const select = page.locator('.mode-select-mobile');
+      await expect(select).toHaveValue('educativo');
+      await select.selectOption(choice);
+      await expect(page).toHaveURL(url);
+      await expect(select).toHaveValue(choice);
+    });
+  }
+});
+
 test.describe('@smoke the side panel follows the model between modes', () => {
   test('Members in Basic is Members in PRO; a PRO-only tab comes back as Model data on the nodes', async ({ page }) => {
     await openBasic(page);
@@ -410,7 +426,10 @@ test.describe('@smoke the project’s properties, apart from saving and exportin
     await dialog.getByTestId('ps-page-regulations').click();
     await expect(dialog.getByTestId('project-regulations')).toBeVisible();
     await dialog.getByTestId('ps-page-templates').click();
-    await expect(dialog.getByTestId('office-templates')).toBeVisible();
+    const templates = dialog.getByTestId('office-templates');
+    await expect(templates).toBeVisible();
+    await expect(templates, 'the group is named, its summary heading gone').toHaveAttribute('role', 'group');
+    await expect(templates).toHaveAttribute('aria-label', /\S/);
 
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
@@ -532,8 +551,7 @@ test.describe('@smoke one tab, three modes', () => {
     await expect(tabs(page).first()).toHaveAttribute('data-mode', 'PRO → 2D');
     const banner = page.getByTestId('view-banner');
     expect((await banner.boundingBox())!.height, 'the view notice takes at most two rows').toBeLessThan(64);
-    await page.getByTestId('view-banner-close').click();
-    await expect(banner).toHaveCount(0);
+    await expect(page.getByTestId('view-banner-close'), 'a projection that leaves the slab-only self-weight out keeps its notice').toHaveCount(0);
     await expect(tabs(page).first()).toHaveAttribute('data-mode', 'PRO → 2D');
 
     await page.getByTestId('ws-pro').click();
@@ -544,11 +562,25 @@ test.describe('@smoke one tab, three modes', () => {
     expect(await shells(page)).toBe(plates);
     expect(await members(page)).toBe(before);
 
+  });
+
+  test('a view notice closed on one view comes back on the next', async ({ page }) => {
+    await page.goto('/app/pro?e2e=1');
+    await page.waitForFunction(() => !!window.__stabileo, null, { timeout: 45_000 });
+    await loadModel(page, 'full-stadium');
+    expect(await shells(page)).toBeGreaterThan(0);
     await page.getByTestId('ws-space').click();
     await page.getByTestId('pro-to-basic-view').click();
-    await page.getByTestId('ws-plane').click();
-    await page.getByTestId('s2d-mode-project').click();
-    await page.getByTestId('s2d-apply').click();
+    const banner = page.getByTestId('view-banner');
+    await expect(banner).toBeVisible();
+    await page.getByTestId('view-banner-close').click();
+    await expect(banner).toHaveCount(0);
+
+    await page.getByTestId('ws-pro').click();
+    await expect(tabs(page).first()).toHaveAttribute('data-mode', 'PRO');
+    await page.getByTestId('ws-space').click();
+    await page.getByTestId('pro-to-basic-view').click();
+    await expect(tabs(page).first()).toHaveAttribute('data-mode', 'PRO → 3D');
     await expect(banner, 'a notice closed on one view comes back on the next').toBeVisible();
   });
 

@@ -174,10 +174,14 @@ test.describe('@smoke the two controls over a 3D model', () => {
     await expect(dock).toHaveClass(/view-dock/);
     const count = await dock.locator('button').count();
     expect(count, 'the pointer mode, fit (twice: the home view) and the view menu').toBe(3);
+    const fit = page.getByTestId('dock-fit');
+    await expect(fit, 'its name says what the second press does').toHaveAttribute('aria-label', (await fit.getAttribute('title'))!);
     const box = (await dock.boundingBox())!;
     const vp = (await page.locator('.viewport-container').boundingBox())!;
     expect(Math.abs(box.x + box.width / 2 - (vp.x + vp.width / 2)), 'centred under the model').toBeLessThan(4);
-    expect(vp.y + vp.height - (box.y + box.height), 'at the foot of the viewport').toBeLessThan(40);
+    const gap = vp.y + vp.height - (box.y + box.height);
+    expect(gap, 'at the foot of the viewport').toBeLessThan(40);
+    expect(gap, 'inside the viewport').toBeGreaterThanOrEqual(0);
   });
 
   test('fit frames the model as it is turned, and a second press goes back to the home view', async ({ page }) => {
@@ -200,9 +204,12 @@ test.describe('@smoke the two controls over a 3D model', () => {
     await page.getByTestId('cam-menu').click();
     await page.getByTestId('cam-view-top').click();
     await page.getByTestId('dock-fit').click();
+    const framed = (await page.evaluate(() => window.__stabileo.cameraState()))!;
     await page.evaluate(() => window.__stabileoActions.moveNode(window.__stabileo.nodeIds()[0], 40, 40, 0));
     await page.getByTestId('dock-fit').click();
     expect(angle(await dir(), top), 'after an edit the press frames the new model again').toBeLessThan(1);
+    const reframed = (await page.evaluate(() => window.__stabileo.cameraState()))!;
+    expect(Math.hypot(...reframed.target.map((v, k) => v - framed.target[k])), 'the frame moves toward the node taken 40 m out').toBeGreaterThan(5);
     await page.getByTestId('cam-menu').click();
     await page.getByTestId('cam-view-front').click();
     await page.getByTestId('cam-menu').click();

@@ -95,7 +95,7 @@
   import { toDisplay } from '../lib/utils/units';
   import type { StationBound3D } from '../lib/engine/wasm-solver';
   import { getGroundIntersection as _getGroundIntersection, findNodeHit as _findNodeHit, findElementHit as _findElementHit, segmentIntersectsRect2D, worldPerPixel } from '../lib/viewport3d/picking';
-  import { getModelBounds as _getModelBounds, zoomToFit as _zoomToFit, frameKeepingView, setView as _setView, placeOverhead, type PresetView, handleResize as _handleResize, syncOrthoFrustum as _syncOrthoFrustum, nearPlaneFor, farPlaneFor } from '../lib/viewport3d/camera';
+  import { getModelBounds as _getModelBounds, zoomToFit as _zoomToFit, frameKeepingView, coveredTopPx, setView as _setView, placeOverhead, type PresetView, handleResize as _handleResize, syncOrthoFrustum as _syncOrthoFrustum, nearPlaneFor, farPlaneFor } from '../lib/viewport3d/camera';
   import { createFrameCoalescer } from '../lib/viewport3d/frame-coalesce';
   import { planeNormal, projectNodeToScene, setCameraUp, shouldProjectModelToXZ, GLOBAL_X, GLOBAL_Y, GLOBAL_Z } from '../lib/geometry/coordinate-system';
   import { setCameraProbe, setWorldProjector } from '../lib/viewport3d/camera-probe';
@@ -4032,19 +4032,20 @@
 
   function frameView() {
     if (uiStore.planView3D) { framePlan(); return; }
-    frameKeepingView(camera, controls, modelStore.nodes, orthoCamera, container);
+    const covers = [...document.querySelectorAll('[data-covers-model]')].map((el) => el.getBoundingClientRect());
+    frameKeepingView(camera, controls, modelStore.nodes, orthoCamera, container, container ? coveredTopPx(container.getBoundingClientRect(), covers) : 0);
     invalidate();
   }
 
   let framedAt: { pose: number[]; model: number } | null = null;
   const cameraPose = () => (controls ? [...camera.position.toArray(), ...controls.target.toArray()] : []);
-  /** A second press with the camera still where the first left it, on the same model, goes back to the home view. */
+  /** Outside the plan view, a second press with the camera still where the first left it, on the same model, goes back to the home view. */
   function fitThenHome() {
     if (!controls) return;
     const now = cameraPose();
     const reach = Math.max(1e-6, camera.position.distanceTo(controls.target));
     const still = framedAt !== null && framedAt.model === modelStore.modelVersion && now.every((v, i) => Math.abs(v - framedAt!.pose[i]) < reach * 0.01);
-    if (still) setView('iso');
+    if (still && !uiStore.planView3D) setView('iso');
     else frameView();
     framedAt = { pose: cameraPose(), model: modelStore.modelVersion };
   }
@@ -4526,7 +4527,7 @@
     -->
     <PointerModeButton />
     {#if !uiStore.isMobile}
-      <button onclick={fitThenHome} title={t('appShell.fitThenHome')} aria-label={t('viewport3d.zoomToFit')} data-testid="dock-fit">
+      <button onclick={fitThenHome} title={t('appShell.fitThenHome')} aria-label={t('appShell.fitThenHome')} data-testid="dock-fit">
         <Icon name="fit" size={17} />
       </button>
       <span class="view-dock-rule" aria-hidden="true"></span>

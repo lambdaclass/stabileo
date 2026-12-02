@@ -73,15 +73,39 @@ test.describe('switching a 3D model to 2D', () => {
     const droppedLoads = page.getByTestId('s2d-dropped-loads');
     await expect(droppedLoads).toBeVisible();
     expect(Number(await droppedLoads.getAttribute('data-count'))).toBeGreaterThan(0);
+    await expect(page.locator('.simplified-stats [data-testid="s2d-dropped-loads"]'), 'the load count is never the part an ellipsis cuts').toHaveCount(0);
+    expect(await droppedLoads.evaluate((el) => el.scrollWidth <= el.clientWidth), 'the load count is shown whole').toBe(true);
+    await expect(page.getByTestId('view-banner-close'), 'a cut keeps its notice for as long as it is on screen').toHaveCount(0);
 
     // The frame is a view in the same tab, and the tab says what it is a view of.
     const tabs = page.locator('.tab-bar .tab');
     await expect(tabs).toHaveCount(1);
     await expect(tabs.first()).toHaveAttribute('data-mode', '3D → 2D');
+    await expect(tabs.first(), 'a screen reader hears what the tab shows').toHaveAttribute('aria-label', /^3D → 2D · /);
     await page.getByTestId('ws-space').click();
     await expect.poll(() => count(page), { timeout: 30_000 }).toBe(before);
     await expect(tabs.first()).toHaveAttribute('data-mode', '3D');
     await expect(page.locator('.simplified-banner')).toHaveCount(0);
+  });
+
+  test('names the load a cut left behind inside the visible banner at the narrowest desktop width', async ({ page }) => {
+    await page.setViewportSize({ width: 800, height: 700 });
+    await page.getByTestId('ws-plane').click();
+    await page.getByTestId('s2d-cut-10').click();
+    await page.getByTestId('s2d-apply').click();
+    const banner = page.locator('.simplified-banner');
+    const droppedLoads = page.getByTestId('s2d-dropped-loads');
+    await expect(droppedLoads).toBeVisible();
+    const b = (await banner.boundingBox())!;
+    const d = (await droppedLoads.boundingBox())!;
+    expect(b.x).toBeGreaterThanOrEqual(0);
+    expect(b.x + b.width, 'the banner ends inside the window').toBeLessThanOrEqual(800);
+    expect(d.width).toBeGreaterThan(0);
+    expect(d.x, 'the load count starts inside the banner').toBeGreaterThanOrEqual(b.x);
+    expect(d.x + d.width, 'and ends inside it').toBeLessThanOrEqual(b.x + b.width);
+    expect(d.y).toBeGreaterThanOrEqual(b.y);
+    expect(d.y + d.height).toBeLessThanOrEqual(b.y + b.height);
+    expect(await droppedLoads.evaluate((el) => el.scrollWidth <= el.clientWidth), 'the load count is shown whole').toBe(true);
   });
 
   test('flags a cut that brings nothing to stand on', async ({ page }) => {
@@ -158,6 +182,10 @@ test.describe('switching a 3D model to 2D', () => {
     await expect(tabs.nth(1)).toHaveAttribute('data-mode', '2D');
     await expect(tabs.nth(1).locator('input')).toHaveValue(/3D → 2D/);
     await expect(page.getByTestId('toast-view-to-tab'), 'its button has no view left to move').toHaveCount(0);
+
+    await tabs.nth(1).click();
+    await expect.poll(() => count(page)).toBeLessThan(before);
+    expect(await page.evaluate((n) => window.__stabileo.nodePosition(n), id), 'the kept tab holds the edit').toMatchObject({ x: 0.5, y: 0.5 });
   });
 });
 
