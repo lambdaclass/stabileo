@@ -131,8 +131,17 @@ if (BUILD_FEATURES.proRcSheets) {
       expect(phiVnIn).toMatch(PATH);
     } else {
       expect(phiVnOut, 'a φVn above the chart is drawn along the whole line at its top').toMatch(PATH);
-      const top = Number((await ws.getByTestId('rc-env-vu-scale').textContent())!.match(/^(\d+) kN$/)![1]);
-      const off = Number((await ws.getByTestId('rc-env-phivn-off').textContent())!.match(/^↥ (\d+) kN$/)![1]);
+      const axis = ws.getByTestId('rc-env-v-axis');
+      const [x1, x2, yAxis] = await Promise.all(['x1', 'x2', 'y1'].map(async (a) => Number(await axis.getAttribute(a))));
+      const pts = [...phiVnOut.matchAll(/([\d.]+),([\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])] as const);
+      const xs = pts.map((p) => p[0]), ys = [...new Set(pts.map((p) => p[1]))];
+      expect(Math.abs(Math.min(...xs) - x1), 'from the line\'s start, to the path\'s 0.1 rounding').toBeLessThanOrEqual(0.05 + 1e-9);
+      expect(Math.abs(Math.max(...xs) - x2), 'to the line\'s end').toBeLessThanOrEqual(0.05 + 1e-9);
+      expect(ys, 'only at the chart\'s top and bottom edges').toHaveLength(2);
+      expect(Math.abs((ys[0]! + ys[1]!) / 2 - yAxis), 'the edges are symmetric about the shear axis').toBeLessThanOrEqual(0.05 + 1e-9);
+      const top = Number(await ws.getByTestId('rc-env-vu-scale').getAttribute('data-value'));
+      const off = Number(await ws.getByTestId('rc-env-phivn-off').getAttribute('data-value'));
+      expect(top).toBeGreaterThan(0);
       expect(off, 'it is clipped only where it exceeds three times the shear demand').toBeGreaterThan(3 * top);
     }
     await expect(ws.getByTestId('rc-env-mu-scale')).toHaveText(/^\d+ kN·m$/);

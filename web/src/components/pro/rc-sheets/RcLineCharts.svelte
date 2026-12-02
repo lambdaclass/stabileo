@@ -49,7 +49,7 @@
     <text x={left - 6} y={yM - ENV_M / 2 + 10} class="small end">Mu⁻</text>
     <text x={left - 6} y={yM + ENV_M / 2 - 2} class="small end">Mu⁺</text>
     <text x={right + 4} y={yM - ENV_M / 2 + 10} class="small start">φMn</text>
-    <line x1={X(0)} y1={yV} x2={X(line.length)} y2={yV} class="envaxis" />
+    <line x1={X(0)} y1={yV} x2={X(line.length)} y2={yV} class="envaxis" data-testid="rc-env-v-axis" />
     <path d={vuPos} class="vu" />
     <path d={vuNeg} class="vu" />
     <path d={phiVPos.inside + ' ' + phiVNeg.inside} class="phiv" data-testid="rc-env-phivn" />
@@ -57,9 +57,9 @@
     <text x={left - 6} y={yV - ENV_V / 2 + 10} class="small end">Vu</text>
     <text x={right + 4} y={yV - ENV_V / 2 + 10} class="small start">±φVn</text>
     <text x={right + 4} y={yM + 4} class="small start" data-testid="rc-env-mu-scale">{fmt(muTop, 0)} kN·m</text>
-    <text x={right + 4} y={yV - 2} class="small start" data-testid="rc-env-vu-scale">{fmt(vuTop, 0)} kN</text>
+    <text x={right + 4} y={yV - 2} class="small start" data-testid="rc-env-vu-scale" data-value={vuTop}>{fmt(vuTop, 0)} kN</text>
     {#if phiMTop > mMax}<text x={right + 4} y={yM + ENV_M / 2 - 2} class="small start" data-testid="rc-env-phimn-off">↧ {fmt(phiMTop, 0)} kN·m</text>{/if}
-    {#if phiVTop > vMax}<text x={right + 4} y={yV - ENV_V / 2 + 22} class="small start" data-testid="rc-env-phivn-off">↥ {fmt(phiVTop, 0)} kN</text>{/if}
+    {#if phiVTop > vMax}<text x={right + 4} y={yV - ENV_V / 2 + 22} class="small start" data-testid="rc-env-phivn-off" data-value={phiVTop}>↥ {fmt(phiVTop, 0)} kN</text>{/if}
   </g>
 {:else if steel}
   <g data-testid="rc-line-steel">
