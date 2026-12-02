@@ -46,6 +46,21 @@ describe('shellLayout', () => {
     expect((await import('../shell-layout.svelte')).shellLayout.panelWidth).toBe(512);
   });
 
+  it('keeps a width beyond the limits at the nearest limit instead of falling back to the default', async () => {
+    const { shellLayout, DEFAULT_PANEL_WIDTH } = await import('../shell-layout.svelte');
+    shellLayout.panelWidth = 1800;
+    shellLayout.rememberWidth();
+    expect(localStorage.getItem('stabileo-panel-width')).toBe('1200');
+    vi.resetModules();
+    expect((await import('../shell-layout.svelte')).shellLayout.panelWidth).toBe(1200);
+    vi.resetModules();
+    localStorage.setItem('stabileo-panel-width', '120');
+    expect((await import('../shell-layout.svelte')).shellLayout.panelWidth).toBe(240);
+    vi.resetModules();
+    localStorage.setItem('stabileo-panel-width', 'wide');
+    expect((await import('../shell-layout.svelte')).shellLayout.panelWidth).toBe(DEFAULT_PANEL_WIDTH);
+  });
+
   it('opens the panel at start until it is closed, and then remembers that', async () => {
     const { shellLayout } = await import('../shell-layout.svelte');
     expect(shellLayout.panelOpenAtStart).toBe(true);

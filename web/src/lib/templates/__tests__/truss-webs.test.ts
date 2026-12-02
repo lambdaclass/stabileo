@@ -31,6 +31,13 @@ describe('the bundled Pratt and Howe trusses are what their names say', () => {
     expect(s.length).toBe(4);
     expect(s.every((d) => d === 1)).toBe(true);
     expect((howe as Fixture).nodes).toEqual((pratt as Fixture).nodes);
+    const at = new Map((pratt as Fixture).nodes.map((n) => [n.id, n]));
+    const chordsAndPosts = (f: Fixture) => f.elements
+      .filter(({ nodeI, nodeJ }) => at.get(nodeI)!.x === at.get(nodeJ)!.x || at.get(nodeI)!.y === at.get(nodeJ)!.y)
+      .map(({ nodeI, nodeJ }) => [Math.min(nodeI, nodeJ), Math.max(nodeI, nodeJ)].join('-'))
+      .sort();
+    expect(chordsAndPosts(howe as Fixture)).toEqual(chordsAndPosts(pratt as Fixture));
+    expect(chordsAndPosts(pratt as Fixture).length).toBe((pratt as Fixture).elements.length - 4);
   });
 
   it('solved under their panel loads, Pratt diagonals are in tension and Howe diagonals in compression', () => {
@@ -41,7 +48,11 @@ describe('the bundled Pratt and Howe trusses are what their names say', () => {
       if (typeof out === 'string' || !out) throw new Error('the truss must solve');
       return out.elementForces.filter((e) => e.elementId >= 14).map((e) => e.nStart);
     };
-    expect(diagonalForces(pratt).every((n) => n > 0)).toBe(true);
-    expect(diagonalForces(howe).every((n) => n < 0)).toBe(true);
+    const p = diagonalForces(pratt), h = diagonalForces(howe);
+    modelStore.clear();
+    expect(p).toHaveLength(4);
+    expect(h).toHaveLength(4);
+    expect(p.every((n) => n > 0)).toBe(true);
+    expect(h.every((n) => n < 0)).toBe(true);
   });
 });

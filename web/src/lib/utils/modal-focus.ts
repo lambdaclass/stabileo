@@ -3,7 +3,7 @@ const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select
 /** Keeps the keyboard inside a modal while it is open, and hands focus back to what opened it. */
 export function modalFocus(node: HTMLElement) {
   const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  const items = () => [...node.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.offsetParent !== null || el === document.activeElement);
+  const items = () => [...node.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.getClientRects().length > 0 || el === document.activeElement);
   if (!node.contains(document.activeElement)) {
     if (!node.hasAttribute('tabindex')) node.tabIndex = -1;
     (items()[0] ?? node).focus({ preventScroll: true });

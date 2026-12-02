@@ -1,4 +1,4 @@
-import { uiStore, modelStore, resultsStore } from '../store';
+import { uiStore, modelStore, resultsStore, tabManager } from '../store';
 
 export interface BasicExample { id: string; nameKey: string; descKey: string }
 
@@ -37,15 +37,19 @@ export const EXAMPLES_3D: readonly BasicExample[] = [
   { id: '3d-nave-industrial', nameKey: 'ex.3d-nave-industrial', descKey: 'ex.3d-nave-industrial.desc' },
 ];
 
-export async function loadBasicExample(id: string, to3D: boolean): Promise<void> {
+export async function loadBasicExample(id: string, to3D: boolean): Promise<boolean> {
   const want = to3D ? '3d' : '2d';
   if (uiStore.analysisMode !== want) uiStore.analysisMode = want;
-  await modelStore.loadExample(id);
+  if (!(await modelStore.loadExample(id))) return false;
   uiStore.hideNodeIds();
   resultsStore.clear();
   resultsStore.forgetView();
   resultsStore.clear3D();
-  setTimeout(() => window.dispatchEvent(new Event('stabileo-zoom-to-fit')), 50);
+  const tab = tabManager.activeTabId, epoch = modelStore.loadEpoch;
+  setTimeout(() => {
+    if (tabManager.activeTabId === tab && modelStore.loadEpoch === epoch) window.dispatchEvent(new Event('stabileo-zoom-to-fit'));
+  }, 50);
+  return true;
 }
 
 /** On a phone the panel is a sheet over the model: get it out of the way of what just loaded. */

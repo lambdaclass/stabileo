@@ -68,7 +68,7 @@
 <svelte:window onkeydown={onKey} />
 
 {#if drawState.active}
-  <div class="db" role="toolbar" aria-label={capitalized(tp('pro.drawWhat', { what: title }))} data-testid="pro-draw-bar" data-tool={tool}>
+  <div class="db" role="toolbar" aria-label={capitalized(tp('pro.drawWhat', { what: title }))} data-testid="pro-draw-bar" data-tool={tool} data-covers-model>
     <div class="db-head">
       <span class="db-title"><Icon name={icon} size={14} /> {capitalized(tp('pro.drawWhat', { what: title }))}</span>
       <details class="db-osnap" data-testid="osnap-menu">

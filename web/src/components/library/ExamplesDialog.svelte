@@ -3,11 +3,9 @@
   import { t } from '../../lib/i18n';
   import { modelStore, uiStore } from '../../lib/store';
   import { examplesUi } from '../../lib/store/examples-ui.svelte';
-  import { EXAMPLES_2D, EXAMPLES_3D, clearPhoneSheet, loadBasicExample, type BasicExample } from '../../lib/examples/basic-examples';
+  import { EXAMPLES_2D, EXAMPLES_3D, loadBasicExample, type BasicExample } from '../../lib/examples/basic-examples';
   import { PRO_EXAMPLES, proExampleGroups, type ProExample } from '../../lib/pro/example-catalog';
-  import { tabManager } from '../../lib/store/tabs.svelte';
-  import { modeLock } from '../../lib/store/mode-lock.svelte';
-  import { currentWorkspace } from '../../lib/store/workspace-switch';
+  import { holdsAnotherMode, openExampleIn } from '../../lib/store/open-example';
   import type { ExampleShelf } from '../../lib/store/examples-ui.svelte';
   import { loadProExample } from '../../lib/pro/load-pro-example';
   import ProExampleGallery from '../pro/ProExampleGallery.svelte';
@@ -22,23 +20,12 @@
   let asking = $state<string | null>(null);
   const hasModel = () => modelStore.nodes.size > 0 || modelStore.elements.size > 0;
 
-  /** An example from another mode turns the tab to that mode, or opens a tab of its own when this one is held in its mode. */
-  async function openIn(target: ExampleShelf, load: () => Promise<void>) {
-    examplesUi.close();
-    clearPhoneSheet();
-    if (opensElsewhere(target)) tabManager.createTab();
-    if (target === 'pro' && uiStore.appMode !== 'pro') {
-      uiStore.analysisMode = 'pro';
-      uiStore.proPanelVisible = true;
-    }
-    await load();
-    onModeChange?.();
+  async function openIn(target: ExampleShelf, load: () => Promise<boolean>) {
+    if (await openExampleIn(target, load)) onModeChange?.();
   }
 
-  const opensElsewhere = (target: ExampleShelf) => target !== currentWorkspace() && modeLock.locked;
-
   function chooseBasic(ex: BasicExample) {
-    if (hasModel() && !opensElsewhere(shelf) && asking !== ex.id) { asking = ex.id; return; }
+    if (hasModel() && !holdsAnotherMode(shelf) && asking !== ex.id) { asking = ex.id; return; }
     asking = null;
     const space = shelf === 'space';
     void openIn(shelf, () => loadBasicExample(ex.id, space));
@@ -76,7 +63,7 @@
     </div>
 
     {#if shelf === 'pro'}
-      <ProExampleGallery {groups} onLoad={choosePro} replaces={() => !opensElsewhere('pro')} />
+      <ProExampleGallery {groups} onLoad={choosePro} replaces={() => !holdsAnotherMode('pro')} />
     {:else}
       <div class="lib-grid" data-tour="examples-section">
         {#each items as ex (ex.id)}

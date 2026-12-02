@@ -67,6 +67,7 @@
       class="tab"
       class:active={tab.id === tabManager.activeTabId}
       data-mode={modeBadge(tab)}
+      aria-label="{modeBadge(tab)} · {tab.id === tabManager.activeTabId ? modelStore.model.name : tab.name}"
       onclick={(e) => handleTabClick(tab.id, e)}
       role="tab"
       tabindex="0"
