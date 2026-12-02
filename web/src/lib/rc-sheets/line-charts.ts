@@ -5,7 +5,7 @@ import { ENV_GAP, ENV_M, ENV_S, ENV_V, LEGEND } from './line-chart-layout';
 
 export type ChartKind = 'moment' | 'steel';
 
-export { ENV_GAP, ENV_M, ENV_S, ENV_V, LEGEND };
+export * from './line-chart-layout';
 export const chartHeight = (kind: ChartKind): number => (kind === 'moment' ? ENV_M + ENV_GAP + ENV_V + 30 : LEGEND + 2 * ENV_S + 30);
 
 export const finite = (v: number): number => (Number.isFinite(v) ? v : 0);
