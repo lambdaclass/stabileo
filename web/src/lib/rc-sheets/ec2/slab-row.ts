@@ -33,7 +33,7 @@ export function makeSlabRow(set: Ec2Set) {
     const own = d as SlabDemand & Serviceable;
     const given = (c as SlabContext & { deflection?: DeflectionSettings }).deflection;
     const sv = sustainedServiceMoment(own, given);
-    const serviceAt = (f: SlabFace) => sustainedFaceMoment(own, given, f) ?? (own.service?.strip?.face === f ? sv.ms : null);
+    const serviceAt = (f: SlabFace) => sustainedFaceMoment(own, given, f) ?? (own.service?.strip?.reference === 'root' && own.service.strip.face === f ? sv.ms : null);
 
     const faceOf = (f: SlabFace, a: SlabAdopted, guess: number): FaceEval => {
       const side = f.startsWith('bottom') ? 'bottom' : 'top';

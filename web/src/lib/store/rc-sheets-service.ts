@@ -254,6 +254,20 @@ export function rootMoment(d: Pick<SlabDemand, 'topField' | 'bounds'>, root: key
   return width > 0 ? sum / width : null;
 }
 
+export function slabFaces(own: Partial<Record<Group, SlabDemand>>, sets: ServiceGroups): { faces?: NonNullable<ServiceSpan['faces']> } {
+  const dead = own.dead?.moments;
+  if (!dead) return {};
+  const keys = Object.keys(dead);
+  if (!keys.length) return {};
+  const field = (k: Group) => {
+    if (!sets.results[k]) return {};
+    const m = own[k]?.moments;
+    return m && Object.keys(m).length === keys.length && keys.every((key) => key in m) ? m : null;
+  };
+  const live = field('live'), roof = field('roof');
+  return live && roof ? { faces: { dead, live, roof } } : {};
+}
+
 function slabService(
   d: SlabDemand, g: DemandGroup, input: DemandInput, edges: SlabEdges | undefined, sets: ServiceGroups, own: Partial<Record<Group, SlabDemand>>,
 ): ServiceSpan | null {
@@ -286,8 +300,7 @@ function slabService(
   const eiPerM = mat.e * 1000 * (d.h ** 3) / 12;
   const momentOf = (k: Group) => (root && own[k] ? rootMoment(own[k]!, root) : null) ?? own[k]?.m[face].value ?? 0;
   const state = (k: Group): LoadState => (sags[k] ? { k: (sags[k]!.get(at) ?? 0) * eiPerM, m: momentOf(k) } : ZERO);
-  const fieldOf = (k: Group) => own[k]?.moments;
-  const faces = root ? {} : { faces: { dead: fieldOf('dead')!, live: fieldOf('live') ?? {}, roof: fieldOf('roof') ?? {} } };
+  const faces = root ? {} : slabFaces(own, sets);
   return { dead: state('dead'), live: state('live'), roof: state('roof'), ...(sets.combined ? { states: { total: state('roof'), sustained: state('live') } } : {}), ...faces, names: sets.names, ...(sets.psiCombo !== undefined ? { psiCombo: sets.psiCombo } : {}), strip: { face, reference } };
 }
 

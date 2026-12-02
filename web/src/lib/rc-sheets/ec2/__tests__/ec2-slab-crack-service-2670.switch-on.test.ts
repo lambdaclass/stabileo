@@ -27,7 +27,7 @@ const refusal = (r: ReturnType<typeof row>) => r.verifications.find((v) => v.lab
 
 describe('EC2 slab crack control reads σs from the stored service moment (#2670)', () => {
   it('takes σs from the sustained service moment on the cracked section', () => {
-    const r = row(slab({ service: service(18, 10) }), ctx, adopted, f);
+    const r = row(slab({ service: { ...service(18, 10), faces: { dead: { a: [18, 0, 0] }, live: { a: [10, 0, 0] }, roof: {} } } }), ctx, adopted, f);
     const m = matOf(25, 500, EC2_SET.p);
     const ms = 18 + DEFAULT_SUSTAINED * 10;
     const hand = crackedSteelStress(ms, meshArea(adopted.bottomX) * 1e-4, 1, r.faces.bottomX.d, m, DEFAULT_CREEP);
@@ -96,10 +96,13 @@ describe('EC2 slab crack control reads every face from its own quasi-permanent m
     expect(refusal(r)).toBeUndefined();
   });
 
-  it('reads the strip face as it did before the faces were stored', () => {
+  it('refuses the strip face, never reads the strip moment instead, where a span that is not a cantilever carries no face moments', () => {
     const withFaces = row(slab({ ...twoSpan, service: continuous() }, 0.22), ctx, bars, f);
     const stripOnly = row(slab({ ...twoSpan, m: { ...twoSpan.m, topX: { value: 0 } }, service: service(sag(g), sag(q)) }, 0.22), ctx, bars, f);
-    expect(crackOf(withFaces, 'bottomX').sigma).toBeCloseTo(crackOf(stripOnly, 'bottomX').sigma, 12);
+    expect(crackOf(withFaces, 'bottomX').sigma).toBeCloseTo(hand(withFaces, 'bottomX', sag(g) + DEFAULT_SUSTAINED * sag(q)), 9);
+    expect(crackOf(stripOnly, 'bottomX')).toMatchObject({ noService: true, sigma: 0 });
+    expect(refusal(stripOnly)?.ok).toBe(false);
+    expect(stripOnly.status).toBe('fail');
   });
 
   it('reads a solved sustained combination from its own face moments, not the total ones', () => {
@@ -116,12 +119,12 @@ describe('EC2 slab crack control reads every face from its own quasi-permanent m
     expect(crackOf(r, 'topX').sigma).toBeCloseTo(hand(r, 'topX', 1.5 * hog(g) + DEFAULT_SUSTAINED * hog(q)), 9);
   });
 
-  it('still refuses the top face, and reads the strip, when one alternative carries no face moments', () => {
+  it('refuses every face in tension, the strip too, when one alternative carries no face moments', () => {
     const a = continuous(), b = service(sag(g), sag(q));
     const r = row(slab({ ...twoSpan, service: { ...a, alternatives: [a, b] } }, 0.22), ctx, bars, f);
     expect(crackOf(r, 'topX').noService).toBe(true);
+    expect(crackOf(r, 'bottomX')).toMatchObject({ noService: true, sigma: 0 });
     expect(refusal(r)?.ok).toBe(false);
-    expect(crackOf(r, 'bottomX').sigma).toBeCloseTo(hand(r, 'bottomX', sag(g) + DEFAULT_SUSTAINED * sag(q)), 9);
   });
 
   it('combines dead and live where they act together: a dead peak and a live peak at different places do not add', () => {
