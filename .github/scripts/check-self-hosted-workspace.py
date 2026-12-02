@@ -25,7 +25,10 @@ HOSTED = frozenset({
     'ubicloud-standard-30', 'ubicloud-standard-2-arm', 'ubicloud-standard-4-arm', 'ubicloud-standard-8-arm',
     'ubicloud-standard-16-arm', 'ubicloud-standard-30-arm',
 })
-STATUS_FUNCTION = re.compile(r'\b(always|failure|cancelled|success)\s*\(', re.IGNORECASE)
+STATUS_FUNCTION = re.compile(r'\b(always|failure|cancelled|success)\b', re.IGNORECASE)
+ENV_REFERENCE = re.compile(r'\benv\b', re.IGNORECASE)
+LITERAL_PATH = re.compile(r'^[A-Za-z0-9_][A-Za-z0-9._/-]*$')
+BASH = re.compile(r'^bash(\s+(-[A-Za-z-]+|pipefail|errexit|nounset|\{0\}))*$')
 BOOL = 'tag:yaml.org,2002:bool'
 
 
@@ -59,31 +62,50 @@ def hosted(runs_on):
 
 
 def destination(checkout):
-    path = str((checkout.get('with') or {}).get('path') or '').strip()
-    if '${{' in path:
-        return path
-    path = posixpath.normpath(path or '.')
-    return '' if path == '.' else path
+    options = checkout.get('with')
+    if options is None:
+        return ''
+    if not isinstance(options, dict):
+        return None
+    if 'path' not in options:
+        return ''
+    path = options['path']
+    if not isinstance(path, str) or not LITERAL_PATH.match(path) or '..' in path.split('/'):
+        return None
+    return posixpath.normpath(path)
 
 
 def reset_step(dest):
-    run = RUN if not dest else f'if [ -d {shlex.quote(dest)} ]; then cd {shlex.quote(dest)} && {RUN}; fi'
+    run = RUN if not dest else f'if [ -d "$GITHUB_WORKSPACE/{dest}" ]; then cd "$GITHUB_WORKSPACE/{dest}" && {RUN}; fi'
     return {'name': NAME, 'working-directory': '${{ github.workspace }}', 'run': run}
 
 
 def is_checkout(step):
-    return isinstance(step, dict) and str(step.get('uses', '')).strip().startswith('actions/checkout@')
+    return isinstance(step, dict) and str(step.get('uses', '')).strip().lower().startswith('actions/checkout@')
 
 
 def violation(steps, i):
     checkout = steps[i]
-    expected = reset_step(destination(checkout))
+    dest = destination(checkout)
+    if dest is None:
+        return 'self-hosted checkout path must be a literal path inside the workspace', None
+    expected = reset_step(dest)
     if 'if' in checkout:
-        if STATUS_FUNCTION.search(str(checkout['if'])):
-            return f'gives an actions/checkout a status function in its if:, so it runs after a failed "{NAME}"', expected
-        expected = {**expected, 'if': checkout['if']}
-    if i == 0 or steps[i - 1] != expected:
-        return f'has no "{NAME}" step for its destination, with the same if:, right before an actions/checkout', expected
+        condition = str(checkout['if'])
+        if STATUS_FUNCTION.search(condition):
+            return f'gives an actions/checkout a status function in its if:, so it can run after a failed "{NAME}"', expected
+        if ENV_REFERENCE.search(condition):
+            return 'gives an actions/checkout an if: that reads env, which a step before it can change', expected
+    previous = steps[i - 1] if i > 0 else None
+    if isinstance(previous, dict) and previous.get('name') == NAME:
+        if 'if' in previous:
+            return f'gives "{NAME}" an if:, which it must not have', expected
+        if 'shell' in previous:
+            if not isinstance(previous['shell'], str) or not BASH.match(previous['shell'].strip()):
+                return f'runs "{NAME}" in a shell other than bash', expected
+            previous = {k: v for k, v in previous.items() if k != 'shell'}
+    if previous != expected:
+        return f'has no "{NAME}" step for its destination right before an actions/checkout', expected
     return None
 
 
@@ -101,7 +123,8 @@ def violations(root, expected_steps=None):
                 found = violation(steps, i)
                 if found:
                     problem, expected = found
-                    target = destination(step) or 'the workspace'
+                    target = destination(step)
+                    target = 'the workspace' if target == '' else target or 'an unproven path'
                     out.append(f'{wf.relative_to(root).as_posix()}:{line} job {name} {problem} '
                                f'(step {i + 1}, into {target})')
                     if expected_steps is not None:
@@ -114,8 +137,9 @@ if __name__ == '__main__':
     found = violations(Path(__file__).resolve().parents[2], expected)
     for v, step in zip(found, expected):
         print(v)
-        print(yaml.safe_dump([step], sort_keys=False, width=1000))
+        if step is not None:
+            print(yaml.safe_dump([step], sort_keys=False, width=1000))
     if found:
-        print('a self-hosted runner reuses the workspace: put the step above, with no other keys, right before each '
-              'actions/checkout, with the same if: as the checkout and no status function in it')
+        print('a self-hosted runner reuses the workspace: put the step above right before each actions/checkout, '
+              'with no if: and no other keys except shell: bash; the checkout\'s if: may not use a status function or env')
         sys.exit(1)

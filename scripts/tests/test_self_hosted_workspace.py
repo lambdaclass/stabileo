@@ -15,7 +15,7 @@ RESET = '''      - name: {name}
         working-directory: ${{{{ github.workspace }}}}
         run: {run}
 '''.format(name=check.NAME, run=check.RUN)
-PATH_RUN = f'if [ -d route-main ]; then cd route-main && {check.RUN}; fi'
+PATH_RUN = f'if [ -d "$GITHUB_WORKSPACE/route-main" ]; then cd "$GITHUB_WORKSPACE/route-main" && {check.RUN}; fi'
 PATH_RESET = RESET.replace(check.RUN, PATH_RUN)
 CHECKOUT = '''      - uses: actions/checkout@abc # v7
         with:
@@ -77,10 +77,52 @@ class Workflows(unittest.TestCase):
             with self.subTest(extra=extra):
                 self.assertEqual(len(violations(RESET + f'        {extra}\n' + CHECKOUT)), 1)
 
-    def test_a_step_with_the_checkouts_own_condition_counts(self):
+    def test_a_reset_with_any_condition_fails_and_an_unconditional_reset_covers_a_guarded_checkout(self):
         condition = "        if: github.event_name != 'schedule'\n"
-        self.assertEqual(violations(RESET + condition + CHECKOUT.replace('        with:', condition + '        with:')), [])
-        self.assertEqual(len(violations(RESET + condition + CHECKOUT)), 1)
+        guarded = CHECKOUT.replace('        with:', condition + '        with:')
+        self.assertEqual(violations(RESET + guarded), [])
+        for checkout in (guarded, CHECKOUT):
+            with self.subTest(checkout=checkout):
+                found = violations(RESET + condition + checkout)
+                self.assertEqual(len(found), 1)
+                self.assertIn('an if:, which it must not have', found[0])
+
+    def test_a_checkout_condition_that_reads_env_fails(self):
+        for condition in ("env.RUN == 'true'", "${{ ENV.run }}", "env['RUN'] == 'true'"):
+            with self.subTest(condition=condition):
+                found = violations(RESET + CHECKOUT.replace('        with:', f'        if: {condition}\n        with:'))
+                self.assertEqual(len(found), 1)
+                self.assertIn('reads env', found[0])
+        self.assertEqual(violations(RESET + CHECKOUT.replace(
+            '        with:', "        if: steps.plan.outputs.run == 'true'\n        with:")), [])
+
+    def test_a_checkout_path_must_be_a_literal_path_inside_the_workspace(self):
+        for path in ('${{ inputs.dir }}', 'a${{ inputs.dir }}', '-route-main', '/tmp/route-main', '../route-main',
+                     'route-main/../../x', './route-main', '.', "''", '"route main"', '5', '[a]'):
+            with self.subTest(path=path):
+                found = violations(PATH_RESET + PATH_CHECKOUT.replace('path: route-main', f'path: {path}'))
+                self.assertEqual(len(found), 1)
+                self.assertIn('self-hosted checkout path must be a literal path inside the workspace', found[0])
+        for path in ('route-main/', 'route-main//'):
+            with self.subTest(path=path):
+                self.assertEqual(violations(PATH_RESET + PATH_CHECKOUT.replace('path: route-main', f'path: {path}')), [])
+        nested = PATH_RESET.replace('route-main', 'deps/route_main.v2')
+        self.assertEqual(violations(nested + PATH_CHECKOUT.replace('route-main', 'deps/route_main.v2')), [])
+
+    def test_a_mixed_case_checkout_action_needs_the_step(self):
+        mixed = CHECKOUT.replace('actions/checkout@abc', 'Actions/Checkout@abc')
+        self.assertEqual(len(violations(mixed)), 1)
+        self.assertEqual(violations(RESET + mixed), [])
+
+    def test_the_reset_may_name_bash_as_its_shell_and_no_other(self):
+        for shell in ('bash', 'bash -e {0}', 'bash --noprofile --norc -eo pipefail {0}'):
+            with self.subTest(shell=shell):
+                self.assertEqual(violations(RESET + f"        shell: '{shell}'\n" + CHECKOUT), [])
+        for shell in ('pwsh', 'cmd', 'python', 'sh', 'bash; rm -rf .', 'bash -c "exit 0" {0}', 'Bash'):
+            with self.subTest(shell=shell):
+                found = violations(RESET + f"        shell: '{shell}'\n" + CHECKOUT)
+                self.assertEqual(len(found), 1)
+                self.assertIn('in a shell other than bash', found[0])
 
     def test_every_self_hosted_runs_on_form_needs_the_step(self):
         for runs_on in ('\n      - self-hosted\n      - stabileo', '[self-hosted, linux]', 'stabileo',
@@ -120,10 +162,6 @@ class Workflows(unittest.TestCase):
                 self.assertEqual(len(found), 1)
                 self.assertIn('into route-main', found[0])
         self.assertEqual(violations(RESET + CHECKOUT + PATH_RESET + PATH_CHECKOUT), [])
-        for path in ('./route-main', 'route-main/'):
-            with self.subTest(path=path):
-                self.assertEqual(violations(PATH_RESET + PATH_CHECKOUT.replace('route-main', path)), [])
-        self.assertEqual(violations(RESET + CHECKOUT.replace('        with:', '        with:\n          path: .')), [])
 
     def test_a_checkout_condition_that_runs_after_a_failed_reset_fails(self):
         for condition in ('always()', "failure() || github.event_name == 'push'", '${{ !cancelled() }}',
@@ -285,9 +323,10 @@ class ReusedWorkspace(unittest.TestCase):
 
     def test_the_path_step_passes_without_the_directory_and_clears_it_when_present(self):
         with tempfile.TemporaryDirectory() as tmp:
+            env = {**GIT_ENV, 'GITHUB_WORKSPACE': tmp}
             for shell in ('bash -e -c', 'sh -c'):
                 with self.subTest(shell=shell):
-                    result = subprocess.run([*shell.split(), PATH_RUN], cwd=tmp, env=GIT_ENV, capture_output=True)
+                    result = subprocess.run([*shell.split(), PATH_RUN], cwd=tmp, env=env, capture_output=True)
                     self.assertEqual(result.returncode, 0)
                     self.assertEqual(os.listdir(tmp), [])
             runner = Runner(tmp)
@@ -295,7 +334,9 @@ class ReusedWorkspace(unittest.TestCase):
             runner.job('one')
             git(runner.work, 'config', 'core.sparseCheckout', 'true')
             (runner.work / '.git/config.lock').write_text('')
-            result = subprocess.run(['bash', '-e', '-c', PATH_RUN], cwd=tmp, env=GIT_ENV, capture_output=True, text=True)
+            elsewhere = Path(tmp) / 'elsewhere' / 'route-main'
+            elsewhere.mkdir(parents=True)
+            result = subprocess.run(['bash', '-e', '-c', PATH_RUN], cwd=elsewhere.parent, env=env, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(git(runner.work, 'config', 'core.sparseCheckout', ok=False).returncode, 1)
             self.assertFalse((runner.work / '.git/config.lock').exists())
