@@ -101,8 +101,9 @@
     </style>
     <script>
       if (/^\/app(\/|$)/.test(location.pathname)) document.documentElement.classList.add('app-boot');
+      var stPref = null;
+      try { stPref = localStorage.getItem('stabileo-theme'); } catch (e) {}
       try {
-        var stPref = localStorage.getItem('stabileo-theme');
         var stLight = stPref === 'light' || (stPref !== 'dark' && matchMedia('(prefers-color-scheme: light)').matches);
         var stEditor = /^\/app(\/|$)/.test(location.pathname);
         if (stEditor || stLight) document.documentElement.dataset.theme = stLight ? 'light' : 'dark';

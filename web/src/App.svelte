@@ -1113,7 +1113,6 @@
     if (t === untrack(() => paintedTheme)) return;
     paintTheme(t);
     paintedTheme = t;
-    theme.notify();
     if (uiStore.is3DWorkspace) void tick().then(() => requestAnimationFrame(() => window.dispatchEvent(new Event('stabileo-restore-camera-3d'))));
   });
   onMount(() => () => applyTheme(theme.current, 'public'));
