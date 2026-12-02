@@ -108,7 +108,16 @@ if (BUILD_FEATURES.proRcSheets) {
     await expect(ws.getByTestId('rc-foundation-none')).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(ws).toHaveCount(0);
-    await expect(open).toContainText(/\b\d+ failing/);
+    await open.click();
+    await expect(ws.getByTestId('rc-foundation-adopted')).toBeVisible();
+    const sheet = ws.locator('[data-testid="rc-row"][data-key^="footing:"]');
+    const members = await sheet.count();
+    const failing = await ws.locator('[data-testid="rc-row"].st-fail[data-key^="footing:"]').count();
+    expect(members, 'the adopted layout lists its footings in the sheet').toBeGreaterThan(0);
+    expect(await ws.locator('[data-testid="rc-row"]').count(), 'the footing sheet lists footings only').toBe(members);
+    await page.keyboard.press('Escape');
+    await expect(ws).toHaveCount(0);
+    await expect(open).toHaveText(new RegExp(`${members === 1 ? '1 member' : `${members} members`} · ${failing === 1 ? '1 failing' : `${failing} failing`}$`));
     await expect(open).not.toContainText('not adopted');
   }
 

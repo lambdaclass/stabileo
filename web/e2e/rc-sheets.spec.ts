@@ -134,6 +134,19 @@ if (BUILD_FEATURES.proRcSheets) {
     const covers = await ws.getByTestId('rc-section').evaluateAll((figs) => figs.map((f) => Number(f.getAttribute('data-cover'))));
     expect(covers.length).toBeGreaterThan(0);
     expect(covers.map((c) => Math.round(c * 1000)), 'the redesigned beam is drawn with the applied cover').toEqual(covers.map(() => target));
+    const drawn = await ws.getByTestId('rc-section').evaluateAll((figs) => figs.map((f) => {
+      const n = (el: Element, a: string) => Number(el.getAttribute(a));
+      const k = n(f, 'data-scale'), tie = n(f, 'data-tie') / 1000;
+      const outline = f.querySelector('[data-testid="rc-section-outline"]')!;
+      const hoop = f.querySelector('.hoop')!;
+      const box = hoop.tagName === 'rect'
+        ? { x0: n(hoop, 'x'), y0: n(hoop, 'y'), x1: n(hoop, 'x') + n(hoop, 'width'), y1: n(hoop, 'y') + n(hoop, 'height') }
+        : (() => { const p = hoop.getAttribute('points')!.trim().split(/\s+/).map((q) => q.split(',').map(Number)); const xs = p.map((q) => q[0]!), ys = p.map((q) => q[1]!); return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) }; })();
+      const ox0 = n(outline, 'x'), oy0 = n(outline, 'y'), ox1 = ox0 + n(outline, 'width'), oy1 = oy0 + n(outline, 'height');
+      return [box.x0 - ox0, ox1 - box.x1, box.y0 - oy0, oy1 - box.y1].map((px) => px / k - tie / 2);
+    }));
+    expect(drawn.length).toBe(covers.length);
+    for (const [i, sides] of drawn.entries()) for (const [j, c] of sides.entries()) expect(Math.abs(c * 1000 - target), `section ${i}, side ${j}: the stirrup's outer face drawn at the applied cover`).toBeLessThanOrEqual(1e-6);
     // The bars drawn apart and the schedule's marks on them and beside each section go away together.
     await expect(ws.getByTestId('rc-line-marks')).toContainText('A');
     await expect(ws.getByTestId('rc-section-marks').first()).toContainText('A');

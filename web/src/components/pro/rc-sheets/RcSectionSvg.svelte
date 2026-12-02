@@ -21,7 +21,7 @@
   const faceY = (top: boolean) => { const ys = drawing.bars.filter((b) => (top ? b.y > drawing.h / 2 : b.y <= drawing.h / 2)).map((b) => Y(b.y)); return ys.length ? (top ? Math.min(...ys) : Math.max(...ys)) : Y(top ? drawing.h : 0); };
 </script>
 
-<figure class="rcs-fig" data-testid="rc-section" data-cover={drawing.cover}>
+<figure class="rcs-fig" data-testid="rc-section" data-cover={drawing.cover} data-scale={k} data-tie={drawing.tieDia}>
   <figcaption>{title}</figcaption>
   <svg viewBox="0 0 {W + 2 * PAD + (marks ? MARKW : 0)} {hh + 2 * PAD}" width={W + 2 * PAD + (marks ? MARKW : 0)} height={hh + 2 * PAD} role="img" aria-label={title}>
     {#if fl}
@@ -29,7 +29,7 @@
       <line x1={X(-left)} y1={PAD - 9} x2={X(drawing.b + right)} y2={PAD - 9} class="lead" />
       <text x={(X(-left) + X(drawing.b + right)) / 2} y={PAD - 12} class="dim" data-testid="rc-section-be">be = {len(fl.bf)}</text>
     {/if}
-    <rect x={X(0)} y={PAD} width={w} height={hh} class="conc" />
+    <rect x={X(0)} y={PAD} width={w} height={hh} class="conc" data-testid="rc-section-outline" />
     {#if drawing.hoop}
       {@const hp = drawing.hoop}
       <polyline points={P(hp.pts)} class="hoop" style="stroke-width: {sw}px" data-testid="rc-section-hoop" />
