@@ -166,6 +166,12 @@ export interface ProvidedSummaryCounts {
 }
 
 function createVerificationStore() {
+  const deflectionHolds = (elementId: number): MemberHold[] => {
+    const d = serviceabilityProvider?.(elementId);
+    if (d?.kind === 'fail') return [{ kind: 'deflection', key: 'verdict.hold.deflection' }];
+    if (d?.kind === 'unverified') return [{ kind: 'deflection', key: 'verdict.hold.deflectionUnverified', params: { reason: d.reason } }];
+    return [];
+  };
   // ── Legacy CIRSOC-specific results (memos, interaction diagrams, required steel) ──
   let concreteVerifs = $state<ElementVerification[]>([]);
   let steelVerifs = $state<SteelVerification[]>([]);
@@ -469,7 +475,6 @@ function createVerificationStore() {
     _setRefusalProvider(fn: (elementId: number) => MemberDesignOutcome | undefined) {
       refusalProvider = fn;
     },
-    /** Wired in store/index.ts: whether the member's deflection check fails or could not be computed (`serviceability.ts`). */
     _setServiceabilityProvider(fn: (elementId: number) => DeflectionHold | null) {
       serviceabilityProvider = fn;
     },
@@ -719,9 +724,7 @@ function createVerificationStore() {
       if (v?.verdict === 'pointJoint') holds.push({ kind: 'analysis', key: 'verdict.hold.analysis', params: { ...(v.params ?? {}) } });
       const open = detailingIssueProvider?.(elementId) ?? [];
       if (open.length) holds.push({ kind: 'detailing', key: 'verdict.hold.detailing', params: { n: open.length, keys: [...new Set(open)].join(', ') } });
-      const deflection = contexts.has(elementId) ? serviceabilityProvider?.(elementId) : null;
-      if (deflection?.kind === 'fail') holds.push({ kind: 'deflection', key: 'verdict.hold.deflection' });
-      if (deflection?.kind === 'unverified') holds.push({ kind: 'deflection', key: 'verdict.hold.deflectionUnverified', params: { reason: deflection.reason } });
+      if (contexts.has(elementId)) holds.push(...deflectionHolds(elementId));
       const o = this.outcomeFor(elementId)?.outcome;
       if (o && o !== 'VERIFIED' && o !== 'PROVISIONAL_BIAXIAL') holds.push({ kind: 'refused', key: 'verdict.hold.refused', params: { outcome: o } });
       if (seismicSubstituteProvider?.(elementId)) holds.push({ kind: 'seismic', key: 'verdict.hold.seismic' });
@@ -748,7 +751,7 @@ function createVerificationStore() {
     memberVerdict(elementId: number): MemberVerdict {
       const local = this.localStatus(elementId);
       const sv = steelMap.get(elementId);
-      const holds = sv ? steelHolds(sv) : this.memberHolds(elementId);
+      const holds = sv ? [...steelHolds(sv), ...deflectionHolds(elementId)] : this.memberHolds(elementId);
       const ctx = contexts.get(elementId);
       const assumptions: MemberAssumption[] = ctx?.elementType === 'beam' && ctx.lateral?.role === 'undeclared'
         ? [{ key: 'verdict.assume.lateral' }] : [];

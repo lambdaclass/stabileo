@@ -11,3 +11,7 @@ When the gravity load cases could not be added up for the deflection check (the 
 #### Ordinary load plans are not refused by the deflection check (2026-12-02)
 
 A reference load case (loads taken only by a composite case) and a case not solved on its own outside every combination, such as the flat-roof snow case a load plan writes, made every beam's deflection read as not verified; they are no longer waited for. A floor live load on a model with no dead load (self-weight off) now reads the immediate live-load deflection of the CIRSOC 201 Tabla 24.2.2 row instead of the long-term total, and a load sum that cannot be formed refuses only the Tabla 24.2.2 readings that use it: an unsolved snow case no longer blocks the ℓ/360 floor check.
+
+#### A steel member's verdict carries its deflection check (2026-12-02)
+
+A steel member checked to CIRSOC 301 took its verdict from its strength checks alone: a beam whose deflection exceeded its limit, or could not be computed, still read as passing in the verdict, the counts and the viewport. Its deflection now fails the verdict, or leaves it not verified with the reason, as it does for a concrete member.

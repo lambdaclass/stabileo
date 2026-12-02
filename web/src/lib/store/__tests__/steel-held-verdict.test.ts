@@ -8,6 +8,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { historyStore, modelStore, resultsStore, uiStore } from '../index';
 import { verificationStore } from '../verification.svelte';
 import { runSteelCheck } from '../steel-check';
+import { deflectionChecks } from '../serviceability';
 import { holdText } from '../member-verdict';
 import es from '../../i18n/locales/es';
 import steelEs from '../../i18n/locales/steel/es';
@@ -47,6 +48,11 @@ function solveAndCheck(): void {
 }
 
 const IPE300 = { name: 'IPE 300', a: 53.8e-4, iy: 8356e-8, iz: 604e-8, h: 0.3, b: 0.15, tw: 0.0071, tf: 0.0107, j: 20.1e-8, shape: 'I', profileFamily: 'IPE' };
+const deflectionHolds = (e: number) => {
+  const run = deflectionChecks();
+  expect(run.unverified.has(e)).toBe(false);
+  return run.rows.get(e)?.check.status === 'fail' ? [{ kind: 'deflection', key: 'verdict.hold.deflection' }] : [];
+};
 const echo = (k: string, p?: Record<string, string | number>) => `${k}${p ? JSON.stringify(p) : ''}`;
 
 describe('a steel member held by its CIRSOC 301 check', () => {
@@ -65,7 +71,7 @@ describe('a steel member held by its CIRSOC 301 check', () => {
     const v = verificationStore.memberVerdict(e);
     expect(v.local).toBe('unavailable');
     expect(v.status).toBe('unavailable');
-    expect(v.holds).toEqual([{ kind: 'refused', key: 'verdict.hold.steelFabrication', params: expect.objectContaining({ rolled: expect.any(String), welded: expect.any(String) }) }]);
+    expect(v.holds).toEqual([{ kind: 'refused', key: 'verdict.hold.steelFabrication', params: expect.objectContaining({ rolled: expect.any(String), welded: expect.any(String) }) }, ...deflectionHolds(e)]);
     expect(verificationStore.getDisplayStatus(e)).toBe('unavailable');
     expect(verificationStore.getDisplayRatio(e)).toBeNull();
     expect(es['verdict.hold.steelFabrication']).toContain('depende de si el perfil es laminado o soldado');
@@ -75,8 +81,9 @@ describe('a steel member held by its CIRSOC 301 check', () => {
     modelStore.updateSection(sectionId, { fabrication: 'rolled' });
     solveAndCheck();
     const asRolled = verificationStore.memberVerdict(e);
-    expect(['ok', 'warn']).toContain(asRolled.status);
-    expect(asRolled.holds).toEqual([]);
+    expect(['ok', 'warn']).toContain(asRolled.local);
+    expect(asRolled.holds).toEqual(deflectionHolds(e));
+    expect(asRolled.status).toBe(asRolled.holds.length ? 'fail' : asRolled.local);
     modelStore.updateSection(sectionId, { fabrication: 'welded' });
     solveAndCheck();
     expect(verificationStore.memberVerdict(e).status).toBe('fail');
@@ -87,7 +94,7 @@ describe('a steel member held by its CIRSOC 301 check', () => {
     const v = verificationStore.memberVerdict(e);
     expect(v.status).toBe('unavailable');
     // The engine's refusal (`c301.refuse.fShape`, «§F.7–F.11 no implementados»), once for the member.
-    expect(v.holds).toEqual([{ kind: 'refused', key: 'verdict.hold.steelNotEvaluated', params: { clause: 'F', what: 'c301.refuse.fShape', shape: 'RHS' } }]);
+    expect(v.holds).toEqual([{ kind: 'refused', key: 'verdict.hold.steelNotEvaluated', params: { clause: 'F', what: 'c301.refuse.fShape', shape: 'RHS' } }, ...deflectionHolds(e)]);
     // The reason names the clause and, in words, what was left out.
     const text = holdText(v.holds.find((h) => h.key === 'verdict.hold.steelNotEvaluated')!, echo);
     expect(text).toContain('"clause":"F"');
