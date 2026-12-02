@@ -55,6 +55,23 @@ describe('the workbook\'s beam bar schedule', () => {
   });
 });
 
+describe('the workbook\'s beam bar schedule names and headers', () => {
+  it('writes a left-out line\'s name literally, even with replacement patterns in it', () => {
+    const rows = lineRows('fail', false);
+    const named = { ...rows, line: rows.line.map((l) => ({ ...l, name: 'V$&1$$' })) };
+    const notice = sheetsWorkbook(named, (k: string) => (k === 'rcSheets.bbs.unverified' ? 'Left out: {names}.' : k)).find((s) => s.name === 'rcSheets.sheet.schedule')!.rows[2];
+    expect(notice).toEqual(['Left out: V$&1$$.']);
+  });
+
+  it('heads the verification column when a hand-set line that fails is listed, and only then', () => {
+    const header = (rows: SheetRows) => sheetsWorkbook(rows, tr).find((s) => s.name === 'rcSheets.sheet.schedule')!.rows[1]!;
+    const marked = header(lineRows('fail', true)), plain = header(lineRows('ok', false));
+    expect(marked).toEqual([...plain, 'rcSheets.bbs.verification']);
+    expect(plain).not.toContain('rcSheets.bbs.verification');
+    expect(marked.length).toBe(barRows(lineRows('fail', true))[0]!.length);
+  });
+});
+
 describe('automatic reinforcement is built only from a row that verifies', () => {
   it('leaves out a row with no verdict, and keeps one that passes or warns', () => {
     const [c1, c2] = columnStack();

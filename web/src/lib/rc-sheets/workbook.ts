@@ -72,9 +72,10 @@ export function rcSheetsWorkbook(rows: { beam: BeamRow[]; line?: LineLayout[]; c
       k.length ? r2(Math.max(...k.map((x) => x.pu))) : '—', k.length ? r2(Math.max(...k.map((x) => x.mu))) : '—', k.length ? r2(Math.max(...k.map((x) => x.vu))) : '—',
       r3(r.req.rhoL * 100), r3(r.req.rhoT * 100), [wallLabel(r.adopted), ...(r.pier?.columns.filter((c) => c.host).map((c) => `${safeText(c.name)}: ${c.label} · ${tieLabel({ tieDia: c.tieDia, tieSpacing: c.tieSpacing })}`) ?? [])].join(' · '), r3(worst(r.verifications)), state(r.status)]);
   }
-  const schedule: WorkbookSheet['rows'] = [head, [name, level, tr('rcSheets.line.mark'), tr('rcSheets.line.kind'), tr('rcSheets.col.bars'), tr('rcSheets.line.from'), tr('rcSheets.line.to'), tr('rcSheets.line.length'), 'kg']];
+  const markedLine = (rows.line ?? []).some((l) => unverified.marked.has(l.key) && !unverified.left.has(l.key));
+  const schedule: WorkbookSheet['rows'] = [head, [name, level, tr('rcSheets.line.mark'), tr('rcSheets.line.kind'), tr('rcSheets.col.bars'), tr('rcSheets.line.from'), tr('rcSheets.line.to'), tr('rcSheets.line.length'), 'kg', ...(markedLine ? [tr('rcSheets.bbs.verification')] : [])]];
   const left = (rows.line ?? []).filter((l) => unverified.left.has(l.key));
-  if (left.length) schedule.push([tr('rcSheets.bbs.unverified').replace('{names}', left.map((l) => safeText(l.name)).join(', '))]);
+  if (left.length) schedule.push([tr('rcSheets.bbs.unverified').replace('{names}', () => left.map((l) => safeText(l.name)).join(', '))]);
   for (const l of rows.line ?? []) {
     if (unverified.left.has(l.key)) continue;
     const mark = unverified.marked.has(l.key) ? [tr('rcSheets.fig.unverified')] : [];
