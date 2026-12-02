@@ -4258,8 +4258,15 @@
 
   function zoomToFit(opts: { tight?: boolean } = {}) {
     if (uiStore.planView3D) { framePlan(); return; }
-    _zoomToFit(camera, controls, modelStore.nodes, orthoCamera, container, opts);
+    _zoomToFit(camera, controls, modelStore.nodes.size ? modelStore.nodes : templateCorners(), orthoCamera, container, opts);
     invalidate();
+  }
+  /** With nothing modelled yet, a fit frames the templates: what there is to model over. */
+  function templateCorners(): Map<number, { x: number; y: number; z: number }> {
+    const shown = modelStore.underlays.filter((u) => u.visible);
+    const e = laidExtent(shown);
+    const z = shown[0]?.z ?? 0;
+    return e ? new Map([[1, { x: e.x0, y: e.y0, z }], [2, { x: e.x1, y: e.y1, z }]]) : modelStore.nodes;
   }
 
   // ─── Navigation: what a drag does, and the plan view ──────────

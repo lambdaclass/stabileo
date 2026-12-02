@@ -467,7 +467,9 @@ export function planPlateMesh(id: number, specOverride?: Partial<PlateMeshSpec>)
     const { gridCells, bandCells, cellA, cellB, ...mesh } = g;
     return preview(mesh, bandCells > 0, { gridCells, bandCells, cellA, cellB });
   }
-  const mesh = generateMesh(input);
+  // Quads off a grid are three per triangle, distorted, and too stiff in membrane bending (#798): such a plate is meshed in triangles.
+  const free = generateMesh(input);
+  const mesh = free && spec.element === 'quad' && !free.structured ? generateMesh({ ...input, element: 'tri' }) ?? free : free;
   if (!mesh) return { ...base, mesh: null, refused: 'cannotMesh', cells: 0, quality: null, signature, input, mixed: false };
   if (mesh.cells.length > MAX_MESH_CELLS) return { ...base, mesh: null, refused: 'tooManyCells', cells: mesh.cells.length, quality: null, signature, input, mixed: false };
   return preview(mesh, spec.element === 'quad' && !mesh.structured);

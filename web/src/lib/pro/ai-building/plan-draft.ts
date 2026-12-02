@@ -8,13 +8,15 @@ import { DEFAULT_RIBS, seatSlabSystem } from '../../model/building/slab-systems'
 import { patchGroupData } from '../../model/building/declare';
 import { HOLLOW_CORE_WIDTH } from '../../model/building/slab-catalogue';
 import { layoutCirculation } from '../../model/building/circulation';
-import { placeCirculation } from '../../model/building/circulation-on-plan';
+import { placeCirculation, placeCirculationAsLoads } from '../../model/building/circulation-on-plan';
 import { addSlabLoads, concreteId, fixBase, type BuildingPlaced } from './draft';
 import type { PlanBuildingSpec, XY } from './plan-spec';
 import { slabOutlines } from '../../model/building/slab-outlines';
 import polygonClipping, { type Ring } from 'polygon-clipping';
 
 const WALL_MESH = 1;
+/** A stair's live load at least, kN/m² of plan. */
+const STAIR_LIVE = 3;
 /** Shared area past which a slab is on top of another, m². */
 const OVERLAP = 0.05;
 
@@ -80,8 +82,9 @@ export function placePlanBuilding(s: PlanBuildingSpec): BuildingPlaced & { refus
   });
   s.stairs.forEach((st, i) => {
     const spec = { path: st.path.map(p2), width: st.width, zFrom: id.get(st.bottom)!.z, zTo: id.get(st.top)!.z, riserTarget: 0.175, maxSlope: 0.08 };
-    const r = placeCirculation(spec, layoutCirculation(spec), { materialId, waist: 0.15 });
-    if (!r.created) refuse('stair', i, 'layout', `${st.bottom}→${st.top} from ${at(st.path[0]!)}`);
+    const layout = layoutCirculation(spec);
+    const placed = st.plates ? placeCirculation(spec, layout, { materialId, waist: 0.15 }).created > 0 : placeCirculationAsLoads(spec, layout, { materialId, waist: 0.15, live: Math.max(s.liveLoad, STAIR_LIVE) }).loads > 0;
+    if (!placed) refuse('stair', i, 'layout', `${st.bottom}→${st.top} from ${at(st.path[0]!)}`);
   });
 
   fixBase(levels[0]!.z);

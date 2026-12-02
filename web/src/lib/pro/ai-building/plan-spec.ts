@@ -9,7 +9,7 @@ export interface PlanColumn { at: XY; b: number; h: number; angle: number; from:
 export interface PlanWall { from: XY; to: XY; thickness: number; bottom: string; top: string; masonry: boolean }
 export interface PlanBeam { level: string; from: XY; to: XY; b: number; h: number; flat: boolean }
 export interface PlanSlab { level: string; at?: XY; outline?: XY[]; thickness: number; type: SlabType; direction?: number }
-export interface PlanStair { path: XY[]; width: number; bottom: string; top: string }
+export interface PlanStair { path: XY[]; width: number; bottom: string; top: string; plates: boolean }
 export type SlabType = 'solid' | 'joist' | 'waffle' | 'hollowCore';
 
 export interface PlanBuildingSpec {
@@ -125,7 +125,7 @@ export function parsePlanBuildingSpec(input: unknown): PlanBuildingSpec {
   const stairs = list(p.stairs, 'stairs', (o, n): PlanStair => {
     const [bottom, top] = span(o, n, 'bottom', 'top');
     if (!Array.isArray(o.path) || o.path.length < 2) bad(`${n}.path must list at least two points`);
-    return { path: (o.path as unknown[]).map((q, i) => xy(q, `${n}.path[${i}]`)), width: inRange('stair.width', num(o.width, `${n}.width`)), bottom, top };
+    return { path: (o.path as unknown[]).map((q, i) => xy(q, `${n}.path[${i}]`)), width: inRange('stair.width', num(o.width, `${n}.width`)), bottom, top, plates: o.plates === true };
   });
   const deadLoad = p.dead_load === undefined ? 0 : num(p.dead_load, 'dead_load');
   const liveLoad = p.live_load === undefined ? 0 : num(p.live_load, 'live_load');
