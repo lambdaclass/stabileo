@@ -53,7 +53,7 @@
     <path d={vuPos} class="vu" />
     <path d={vuNeg} class="vu" />
     <path d={phiVPos.inside + ' ' + phiVNeg.inside} class="phiv" data-testid="rc-env-phivn" />
-    <path d={phiVPos.outside + ' ' + phiVNeg.outside} class="phiv off" />
+    <path d={phiVPos.outside + ' ' + phiVNeg.outside} class="phiv off" data-testid="rc-env-phivn-out" />
     <text x={left - 6} y={yV - ENV_V / 2 + 10} class="small end">Vu</text>
     <text x={right + 4} y={yV - ENV_V / 2 + 10} class="small start">±φVn</text>
     <text x={right + 4} y={yM + 4} class="small start" data-testid="rc-env-mu-scale">{fmt(muTop, 0)} kN·m</text>

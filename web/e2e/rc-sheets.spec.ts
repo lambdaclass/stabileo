@@ -124,7 +124,17 @@ if (BUILD_FEATURES.proRcSheets) {
     await expect(ws.getByTestId('rc-track')).toHaveCount(0);
     await ws.getByTestId('rc-marks-toggle').check();
     await expect(ws.getByTestId('rc-line-envelope')).toBeVisible();
-    await expect(ws.getByTestId('rc-env-phivn')).toHaveAttribute('d', /^(M[\d.]+,[\d.]+( L[\d.]+,[\d.]+)+ ?)+$/);
+    const PATH = /^(M[\d.]+,[\d.]+( L[\d.]+,[\d.]+)+ ?)+$/;
+    const phiVnIn = (await ws.getByTestId('rc-env-phivn').getAttribute('d'))!.trim();
+    const phiVnOut = (await ws.getByTestId('rc-env-phivn-out').getAttribute('d'))!.trim();
+    if (phiVnIn) {
+      expect(phiVnIn).toMatch(PATH);
+    } else {
+      expect(phiVnOut, 'a φVn above the chart is drawn along the whole line at its top').toMatch(PATH);
+      const top = Number((await ws.getByTestId('rc-env-vu-scale').textContent())!.match(/^(\d+) kN$/)![1]);
+      const off = Number((await ws.getByTestId('rc-env-phivn-off').textContent())!.match(/^↥ (\d+) kN$/)![1]);
+      expect(off, 'it is clipped only where it exceeds three times the shear demand').toBeGreaterThan(3 * top);
+    }
     await expect(ws.getByTestId('rc-env-mu-scale')).toHaveText(/^\d+ kN·m$/);
     await expect(ws.getByTestId('rc-env-vu-scale')).toHaveText(/^\d+ kN$/);
     await ws.getByTestId('rc-envelope-toggle').uncheck();
