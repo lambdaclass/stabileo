@@ -61,17 +61,17 @@ export function fixedSymbol(f: ColumnFixed, r: number): { kind: 'circle'; c: Pt;
 }
 
 /** One column's setting out: its fixed point from the model's origin, and from the nearest axis each way, m; how far its stack's sections move off their axes. */
-export interface SettingOut { stack: string; name: string; kind: FixedPointKind; x: number; y: number; axisX: { name: string; d: number } | null; axisY: { name: string; d: number } | null; shift: number; members: Array<{ key: string; name: string }> }
+export interface SettingOut { stack: string; name: string; kind: FixedPointKind; x: number; y: number; axisX: { name: string; d: number } | null; axisY: { name: string; d: number } | null; shift: number; members: Array<{ key: string; name: string; level: string }> }
 
 /** Every column stack's setting out, from the lowest level it stands on, by name. */
 export function settingOut(plans: readonly StructurePlan[], levels: readonly string[], axes: ReadonlyArray<{ name: string; axis: 'x' | 'y'; at: number }>): SettingOut[] {
   const rank = (l: string) => { const i = levels.indexOf(l); return i < 0 ? levels.length : i; };
-  const byStack = new Map<string, { item: PlanColumnItem; rank: number; shift: number; members: Array<{ key: string; name: string }> }>();
+  const byStack = new Map<string, { item: PlanColumnItem; rank: number; shift: number; members: Array<{ key: string; name: string; level: string }> }>();
   for (const p of plans) for (const it of p.items) {
     if (it.kind !== 'column' || !it.fixed) continue;
     const r = rank(p.level), cur = byStack.get(it.fixed.stack);
     const shift = Math.max(cur?.shift ?? 0, it.fixed.shift);
-    const members = [...(cur?.members ?? []), { key: it.key, name: it.name }];
+    const members = [...(cur?.members ?? []), { key: it.key, name: it.name, level: p.level }];
     if (!cur || r < cur.rank) byStack.set(it.fixed.stack, { item: it, rank: r, shift, members }); else Object.assign(cur, { shift, members });
   }
   const near = (axis: 'x' | 'y', v: number) => {

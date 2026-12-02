@@ -96,10 +96,10 @@ describe('the setting out of the column stacks, drawn from the lowest level', ()
   const fixed = (stack: string, at: [number, number]) => ({ kind: 'c' as const, stack, at, rotDeg: 0, centre: at, shift: 0 });
   const col = (key: string, name: string, at: [number, number], stack: string) => ({ kind: 'column' as const, key, name, status: 'ok' as const, bars: '4Ø16', at, rotDeg: 0, b: 0.3, h: 0.3, outline: [], rebars: [{ at, dia: 16 }], fixed: fixed(stack, at) });
   const plan = (level: string, items: unknown[]) => ({ family: 'vertical', level, items, unplaced: [], slabs: [], axes: [] }) as unknown as StructurePlan;
-  const settingTitles = (status: 'ok' | 'fail', plans: StructurePlan[]) => {
+  const settingTitles = (status: 'ok' | 'fail', plans: StructurePlan[], rows = columnRows(status, true)) => {
     const sel: PlanSelection = { families: ['vertical'], levels: null };
     const opts = { format: 'A3' as const, scales: DEFAULT_PLAN_SCALES, code: 'cirsoc201-2025' as const, endZones: false, slabCover: 0.02, fmt, tr };
-    const { drawings } = planDrawings({ ...planRows(columnRows(status, true), sel, plans), levels: ['N1', 'N2'] }, sel, opts);
+    const { drawings } = planDrawings({ ...planRows(rows, sel, plans), levels: ['N1', 'N2'] }, sel, opts);
     return drawings.filter((d) => d.key.startsWith('setting:')).map((d) => d.title);
   };
   const cases: Array<[string, StructurePlan[]]> = [
@@ -110,7 +110,7 @@ describe('the setting out of the column stacks, drawn from the lowest level', ()
     it(`names the failing hand-set column of ${what}`, () => {
       const titles = settingTitles('fail', plans);
       expect(titles.length, what).toBe(1);
-      expect(titles[0], what).toContain(`${MARK} (C1)`);
+      expect(titles[0], what).toContain(`${MARK} (C1 · N2)`);
     });
 
     it(`leaves the setting out of ${what} unmarked when that column verifies`, () => {
@@ -119,4 +119,20 @@ describe('the setting out of the column stacks, drawn from the lowest level', ()
       expect(titles[0], what).not.toContain(MARK);
     });
   }
+
+  it('names two failing columns of one stack that share a name once each, by level', () => {
+    const [low, high] = columnStack();
+    const rows = base({ column: columnStack().map((c) => (c.key === low!.key || c.key === high!.key ? { ...c, status: 'fail' as const, isAdopted: true } : { ...c, status: 'ok' as const })) });
+    const plans = [plan('N1', [col(high!.key, 'C1', [0, 0], 'A')]), plan('N2', [col(low!.key, 'C1', [0, 0], 'A')])];
+    const titles = settingTitles('fail', plans, rows);
+    expect(titles.length).toBe(1);
+    expect(titles[0]).toContain(`${MARK} (C1 · N1, C1 · N2)`);
+  });
+
+  it('names a failing column of the lowest level once, though the drawing and its stack both list it', () => {
+    const titles = settingTitles('fail', [plan('N1', [col(colKey, 'C1', [0, 0], 'A')])]);
+    expect(titles.length).toBe(1);
+    expect(titles[0]).toContain(`${MARK} (C1)`);
+    expect(titles[0]).not.toContain('C1,');
+  });
 });
