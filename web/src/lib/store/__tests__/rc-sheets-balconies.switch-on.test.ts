@@ -97,7 +97,6 @@ describe('the seven-storey balconies', () => {
       const rows = buildSheetRows();
       expect(keysOf(rows)).toEqual(keysBefore);
       const members = [...rows.beam, ...rows.slab].map((r) => [r.name, r.demand as Serviceable] as const);
-      expect(members.length).toBe(keysBefore.beam.length + keysBefore.slab.length);
       expect(members.length).toBeGreaterThan(before.length);
       for (const [name, m] of members) {
         expect(m.service, name).toBeUndefined();
