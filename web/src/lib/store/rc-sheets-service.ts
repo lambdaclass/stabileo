@@ -14,7 +14,7 @@ import { uzAt, type DeflectionModel } from '../engine/detailing/slab-deflection'
 import { beamDemands, slabDemands, type DemandGroup, type DemandInput, type DemandSet } from '../rc-sheets/demands';
 import { DEFAULT_SUSTAINED, cantileverRoot, chordCurve, governingChordStations, slabEdges, type LoadState, type Serviceable, type ServiceSpan, type SlabEdges } from '../rc-sheets/deflection';
 import type { BeamDemand } from '../rc-sheets/beam-row';
-import type { SlabDemand, SlabFace } from '../rc-sheets/slab-row';
+import { SLAB_FACES, type SlabDemand, type SlabFace } from '../rc-sheets/slab-row';
 import type { LevelGeometry } from '../rc-sheets/slab-plan';
 import type { AnalysisResults3D } from '../engine/types-3d';
 
@@ -277,7 +277,9 @@ function slabService(
   const eiPerM = mat.e * 1000 * (d.h ** 3) / 12;
   const momentOf = (k: Group) => (root && own[k] ? rootMoment(own[k]!, root) : null) ?? own[k]?.m[face].value ?? 0;
   const state = (k: Group): LoadState => (sags[k] ? { k: (sags[k]!.get(at) ?? 0) * eiPerM, m: momentOf(k) } : ZERO);
-  return { dead: state('dead'), live: state('live'), roof: state('roof'), ...(sets.combined ? { states: { total: state('roof'), sustained: state('live') } } : {}), names: sets.names, ...(sets.psiCombo !== undefined ? { psiCombo: sets.psiCombo } : {}), strip: { face, reference } };
+  const facesOf = (k: Group) => Object.fromEntries(SLAB_FACES.map((f) => [f, own[k]?.m[f].value ?? 0])) as Record<SlabFace, number>;
+  const faces = root ? {} : { faces: { dead: facesOf('dead'), live: facesOf('live'), roof: facesOf('roof') } };
+  return { dead: state('dead'), live: state('live'), roof: state('roof'), ...(sets.combined ? { states: { total: state('roof'), sustained: state('live') } } : {}), ...faces, names: sets.names, ...(sets.psiCombo !== undefined ? { psiCombo: sets.psiCombo } : {}), strip: { face, reference } };
 }
 
 /**

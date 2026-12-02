@@ -7,3 +7,5 @@ Under EN 1992-1-1 every continuous beam line was refused for crack control, beca
 The bottom face of a continuous beam now reads σs at the largest quasi-permanent sagging moment along the span, instead of at the station where the total moment peaks, which could lie where the sustained moment is smaller.
 
 Where the solve of a load group lacks the forces of some element of a beam span or slab, that member now gets no service state (its crack check is refused and its deflection reads the depth tables alone) instead of reading that group's moments as zero.
+
+Under EN 1992-1-1 the crack check of a slab thicker than 200 mm now reads every face, the top faces over continuous supports among them, from that face's quasi-permanent moment (7.3.3): each load group's largest moment on the face, combined as dead + ψ2·live, or read from the project's solved sustained service combination. Before, only the face the deflection reads was checked and every other face in tension was refused. A cantilever still reads its root strip, and a face is still refused where a service alternative carries no face moments or the service state is unsolved.

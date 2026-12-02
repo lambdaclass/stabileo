@@ -37,6 +37,8 @@ export interface ServiceSpan {
   dead: LoadState; live: LoadState; roof: LoadState;
   /** Each group's moment along a beam span (sagging positive), where its supports' hogging is read. */
   along?: { dead: number[]; live: number[]; roof: number[] };
+  /** Each group's largest moment on each face of a slab panel, kN·m/m; none for a cantilever, whose strip reads its root. */
+  faces?: Record<'dead' | 'live' | 'roof', Record<SlabFace, number>>;
   unsolved?: true;
   /** The load cases of each group, as the steps name them. */
   names: { dead: string; live: string; roof: string };

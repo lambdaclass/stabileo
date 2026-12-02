@@ -3,7 +3,7 @@ import type { Fmt } from '../format';
 import { SLAB_FACES, slabSpan, withBase, type SlabContext, type SlabDemand, type SlabFace, type SlabFaceResult, type SlabRow } from '../slab-row';
 import { check, ratioOf, type CheckLine, type ComboTable, type MeshBars, type SlabAdopted, type Step, type StepGroup, isGenerous } from '../types';
 import { flexuralSteel, matOf, maxBarSpacing, minSteel, modifiedMaxDia, momentCapacity, shearCapacity, xuLimit, type Ec2Set, type Mat } from './basis';
-import { crackedSteelStress, sustainedServiceMoment } from './beam-checks';
+import { crackedSteelStress, sustainedFaceMoment, sustainedServiceMoment } from './beam-checks';
 import type { DeflectionSettings, Serviceable } from '../deflection';
 
 const MAX_ITERATIONS = 10;
@@ -31,8 +31,9 @@ export function makeSlabRow(set: Ec2Set) {
     const crackChecked = d.h > 0.2 + 1e-9;
     const xl = xuLimit(m.fck, p);
     const own = d as SlabDemand & Serviceable;
-    const sv = sustainedServiceMoment(own, (c as SlabContext & { deflection?: DeflectionSettings }).deflection);
-    const serviceAt = (f: SlabFace) => (own.service?.strip?.face === f ? sv.ms : null);
+    const given = (c as SlabContext & { deflection?: DeflectionSettings }).deflection;
+    const sv = sustainedServiceMoment(own, given);
+    const serviceAt = (f: SlabFace) => sustainedFaceMoment(own, given, f) ?? (own.service?.strip?.face === f ? sv.ms : null);
 
     const faceOf = (f: SlabFace, a: SlabAdopted, guess: number): FaceEval => {
       const side = f.startsWith('bottom') ? 'bottom' : 'top';

@@ -1,5 +1,6 @@
 import { barArea, faceLayout, meshArea, proposeMesh } from '../bars';
 import type { BarGroup, MeshBars } from '../types';
+import type { SlabFace } from '../slab-row';
 import type { Ec2Params } from '../../engine/design/eurocode/ec2-params';
 import { maxBarSpacing, modifiedMaxDia, type Mat } from './basis';
 import { combinedStates, resolved, sustainedAlong, type DeflectionSettings, type Serviceable } from '../deflection';
@@ -43,6 +44,13 @@ export function sustainedServiceMoment(own: Serviceable, given: DeflectionSettin
   const hog = along.every((a) => a?.length) ? Math.max(0, ...along.flatMap((a) => a!.map((m) => -m))) : null;
   const sag = spans.map((x, i) => along[i]?.length ? Math.max(...along[i]!) : combinedStates(x, resolved(given, x).sustained).sustained.m);
   return { ms: Math.max(0, ...sag), hog, creep };
+}
+
+export function sustainedFaceMoment(own: Serviceable, given: DeflectionSettings | undefined, f: SlabFace): number | null {
+  if (own.serviceOff || !own.service || own.service.unsolved) return null;
+  const spans = own.service.alternatives?.length ? own.service.alternatives : [own.service];
+  if (spans.some((x) => x.unsolved || !x.faces)) return null;
+  return Math.max(0, ...spans.map((x) => (x.states ? x.faces!.live[f] : x.faces!.dead[f] + resolved(given, x).sustained * x.faces!.live[f])));
 }
 
 export function crackedSteelStress(ms: number, as: number, b: number, d: number, m: Mat, creep: number): number {

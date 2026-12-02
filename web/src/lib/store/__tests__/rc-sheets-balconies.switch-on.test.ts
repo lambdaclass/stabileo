@@ -33,6 +33,19 @@ const BALCONIES = ['L4', 'L11', 'L18', 'L25', 'L32', 'L39', 'L46'];
 const NO_SERVICE = { 'cirsoc201-2025': DEFLECTION_ROOF_SERVICE, 'aci318-19': DEFLECTION_ROOF_SERVICE, 'ts500-2000': DEFLECTION_ROOF_SERVICE_TS500 } as const;
 
 describe('the seven-storey balconies', () => {
+  it('carry each load group\'s moment on every slab face, the strip face equal to the moment the deflection reads', async () => {
+    await solveSevenStorey(false);
+    setSheetCode('en1992-1-1');
+    const rows = buildSheetRows().slab;
+    const held = rows.filter((r) => { const sv = (r.demand as Serviceable).service; return !!sv && !sv.unsolved && sv.strip?.reference !== 'root'; });
+    expect(held.length).toBeGreaterThan(0);
+    for (const r of held) for (const sv of (r.demand as Serviceable).service!.alternatives ?? [(r.demand as Serviceable).service!]) {
+      expect(sv.faces, r.name).toBeDefined();
+      for (const k of ['dead', 'live', 'roof'] as const) expect(sv.faces![k][sv.strip!.face], `${r.name} ${k}`).toBe(sv[k].m);
+    }
+    expect(held.some((r) => (r.demand as Serviceable).service!.faces!.dead.topX > 0 || (r.demand as Serviceable).service!.faces!.dead.topY > 0)).toBe(true);
+  }, 300000);
+
   it('fail their deflection, never read it, while a roof live load has no service combination to read it with', async () => {
     await solveSevenStorey();
     expect(modelStore.model.loadCases.some((c) => c.type === 'Lr')).toBe(true);

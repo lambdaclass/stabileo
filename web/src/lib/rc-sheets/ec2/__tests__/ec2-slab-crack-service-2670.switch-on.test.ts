@@ -72,3 +72,61 @@ describe('EC2 slab crack control reads σs from the stored service moment (#2670
   });
 });
 
+
+describe('EC2 slab crack control reads every face from its own quasi-permanent moment (7.3.3)', () => {
+  const L = 5, g = 6, q = 3;
+  const hog = (w: number) => (w * L * L) / 8, sag = (w: number) => (9 * w * L * L) / 128;
+  const faces = (w: number) => ({ bottomX: sag(w), bottomY: 0, topX: hog(w), topY: 0 });
+  const continuous = (extra: Partial<ServiceSpan> = {}): ServiceSpan => ({ ...service(sag(g), sag(q)), faces: { dead: faces(g), live: faces(q), roof: faces(0) }, ...extra });
+  const twoSpan = { lx: L, ly: 12, m: { bottomX: { value: sag(1.35 * g + 1.5 * q) }, bottomY: { value: 0 }, topX: { value: hog(1.35 * g + 1.5 * q) }, topY: { value: 0 } } };
+  const bars = { bottomX: mesh(10, 0.15), bottomY: mesh(8, 0.25), topX: mesh(12, 0.15), topY: mesh(0, 0) };
+  const m = matOf(25, 500, EC2_SET.p);
+  type Cracked = { crack: { sigma: number; noService: boolean } | null };
+  const crackOf = (r: ReturnType<typeof row>, face: 'bottomX' | 'topX') => (r.faces[face] as typeof r.faces[typeof face] & Cracked).crack!;
+  const hand = (r: ReturnType<typeof row>, face: 'bottomX' | 'topX', ms: number) => crackedSteelStress(ms, meshArea(bars[face]) * 1e-4, 1, r.faces[face].d, m, DEFAULT_CREEP);
+
+  it('reads the top face over the middle support of two equal spans at the quasi-permanent wL²/8', () => {
+    const r = row(slab({ ...twoSpan, service: continuous() }, 0.22), ctx, bars, f);
+    const ms = hog(g) + DEFAULT_SUSTAINED * hog(q);
+    expect(hand(r, 'topX', ms)).toBeGreaterThan(0);
+    expect(crackOf(r, 'topX')).toMatchObject({ noService: false });
+    expect(crackOf(r, 'topX').sigma).toBeCloseTo(hand(r, 'topX', ms), 9);
+    expect(crackOf(r, 'bottomX').sigma).toBeCloseTo(hand(r, 'bottomX', sag(g) + DEFAULT_SUSTAINED * sag(q)), 9);
+    expect(refusal(r)).toBeUndefined();
+  });
+
+  it('reads the strip face as it did before the faces were stored', () => {
+    const withFaces = row(slab({ ...twoSpan, service: continuous() }, 0.22), ctx, bars, f);
+    const stripOnly = row(slab({ ...twoSpan, m: { ...twoSpan.m, topX: { value: 0 } }, service: service(sag(g), sag(q)) }, 0.22), ctx, bars, f);
+    expect(crackOf(withFaces, 'bottomX').sigma).toBeCloseTo(crackOf(stripOnly, 'bottomX').sigma, 12);
+  });
+
+  it('reads a solved sustained combination from its own face moments, not the total ones', () => {
+    const sustained = { bottomX: 9, bottomY: 0, topX: 21, topY: 0 }, total = { bottomX: 14, bottomY: 0, topX: 33, topY: 0 };
+    const sv = continuous({ states: { sustained: { k: 0, m: 9 }, total: { k: 0, m: 14 } }, faces: { dead: faces(g), live: sustained, roof: total } });
+    const r = row(slab({ ...twoSpan, service: sv }, 0.22), ctx, bars, f);
+    expect(crackOf(r, 'topX').sigma).toBeCloseTo(hand(r, 'topX', 21), 9);
+    expect(hand(r, 'topX', 33) - hand(r, 'topX', 21)).toBeGreaterThan(10);
+  });
+
+  it('reads the largest top-face moment of every service alternative', () => {
+    const a = continuous(), b = continuous({ faces: { dead: { ...faces(g), topX: 1.5 * hog(g) }, live: faces(q), roof: faces(0) } });
+    const r = row(slab({ ...twoSpan, service: { ...a, alternatives: [a, b] } }, 0.22), ctx, bars, f);
+    expect(crackOf(r, 'topX').sigma).toBeCloseTo(hand(r, 'topX', 1.5 * hog(g) + DEFAULT_SUSTAINED * hog(q)), 9);
+  });
+
+  it('still refuses the top face, and reads the strip, when one alternative carries no face moments', () => {
+    const a = continuous(), b = service(sag(g), sag(q));
+    const r = row(slab({ ...twoSpan, service: { ...a, alternatives: [a, b] } }, 0.22), ctx, bars, f);
+    expect(crackOf(r, 'topX').noService).toBe(true);
+    expect(refusal(r)?.ok).toBe(false);
+    expect(crackOf(r, 'bottomX').sigma).toBeCloseTo(hand(r, 'bottomX', sag(g) + DEFAULT_SUSTAINED * sag(q)), 9);
+  });
+
+  it('refuses every face, not σs = 0, where the service state is unsolved even with face moments', () => {
+    const r = row(slab({ ...twoSpan, service: continuous({ unsolved: true }) }, 0.22), ctx, bars, f);
+    expect(crackOf(r, 'topX')).toMatchObject({ noService: true, sigma: 0 });
+    expect(crackOf(r, 'bottomX')).toMatchObject({ noService: true, sigma: 0 });
+    expect(r.status).toBe('fail');
+  });
+});
