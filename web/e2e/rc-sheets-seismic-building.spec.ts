@@ -115,7 +115,7 @@ if (BUILD_FEATURES.proRcSheets) {
     await expect(page.getByTestId('rc-open-vertical')).toBeEnabled();
   }
 
-  test('@slow the seven-storey example designs with the seismic provisions and only the balconies' deflection is refused', async ({ pro: page }) => {
+  test('@slow the seven-storey example designs with the seismic provisions and only the balconies\' deflection is refused', async ({ pro: page }) => {
     test.setTimeout(300_000);
     await expect.poll(() => page.evaluate(() => window.__stabileo?.solverReady() ?? false), { timeout: 60_000 }).toBe(true);
     if (BUILD_FEATURES.proPlatesUnified) {
