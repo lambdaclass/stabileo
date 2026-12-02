@@ -11,8 +11,30 @@ import { layoutCirculation } from '../../model/building/circulation';
 import { placeCirculation } from '../../model/building/circulation-on-plan';
 import { addSlabLoads, concreteId, fixBase, type BuildingPlaced } from './draft';
 import type { PlanBuildingSpec, XY } from './plan-spec';
+import { slabOutlines } from '../../model/building/slab-outlines';
+import polygonClipping, { type Ring } from 'polygon-clipping';
 
 const WALL_MESH = 1;
+/** Shared area past which a slab is on top of another, m². */
+const OVERLAP = 0.05;
+
+function ringArea(r: readonly [number, number][]): number {
+  let a = 0;
+  for (let i = 0; i < r.length; i++) { const p = r[i]!, q = r[(i + 1) % r.length]!; a += p[0] * q[1] - q[0] * p[1]; }
+  return Math.abs(a) / 2;
+}
+
+/** The slab already at `z` that a new outline would lie on, by name. */
+function slabUnder(corners: readonly P2[], z: number): string | null {
+  const ring: Ring = corners.map((p) => [p.x, p.y] as [number, number]);
+  for (const o of slabOutlines()) {
+    if (Math.abs(o.z - z) > 1e-6) continue;
+    const shared = polygonClipping.intersection([ring], [o.pts.map((p) => [p.x, p.y] as [number, number])]);
+    const area = shared.reduce((n, poly) => n + ringArea(poly[0]!) - poly.slice(1).reduce((h, r) => h + ringArea(r), 0), 0);
+    if (area > OVERLAP) return o.name ?? `#${o.id}`;
+  }
+  return null;
+}
 const p2 = ([x, y]: XY): P2 => ({ x, y });
 
 function ccw(pts: P2[]): P2[] {
@@ -28,26 +50,30 @@ export function placePlanBuilding(s: PlanBuildingSpec): BuildingPlaced & { refus
   modelStore.setGrid({ axes: [], levels });
   const materialId = concreteId();
   const out = { columns: 0, beams: 0, slabs: 0, walls: 0, supports: 0, floorLoads: 0, refused: [] as string[] };
-  const refuse = (what: string, i: number, why: string) => out.refused.push(`${what} ${i + 1}: ${why}`);
+  const refuse = (what: string, i: number, why: string, where: string) => out.refused.push(`${what} ${i + 1} (${where}): ${why}`);
+  const at = ([x, y]: XY) => `${+x.toFixed(2)}, ${+y.toFixed(2)}`;
 
   s.columns.forEach((c, i) => {
     const r = placeColumnOnPlan({ footprint: footprintAt(p2(c.at), c.b, c.h, c.angle, [0, 0]), fixedPoint: [0, 0], levels, levelFrom: id.get(c.from)!.id, levelTo: id.get(c.to)!.id, materialId, typology: 'concrete', fixBase: c.from === base });
-    if (r.refused) refuse('column', i, r.refused); else out.columns++;
+    if (r.refused) refuse('column', i, r.refused, `${c.from}→${c.to} at ${at(c.at)}`); else out.columns++;
   });
   s.walls.forEach((w, i) => {
     const r = placeWallOnPlan({ a: p2(w.from), b: p2(w.to), thickness: w.thickness, levels, levelFrom: id.get(w.bottom)!.id, levelTo: id.get(w.top)!.id, materialId, meshSize: WALL_MESH, typology: w.masonry ? 'masonry' : 'concrete', fixBase: w.bottom === base });
-    if (r.refused) refuse('wall', i, r.refused); else out.walls++;
+    if (r.refused) refuse('wall', i, r.refused, `${w.bottom}→${w.top} ${at(w.from)} to ${at(w.to)}`); else out.walls++;
   });
   s.beams.forEach((b, i) => {
     const r = placeBeamOnPlan({ a: p2(b.from), b: p2(b.to), width: b.b, height: b.h, level: id.get(b.level)!, materialId, typology: b.flat ? 'flat' : 'dropped', topFlush: true });
-    if (r.refused) refuse('beam', i, r.refused); else out.beams++;
+    if (r.refused) refuse('beam', i, r.refused, `${b.level} ${at(b.from)} to ${at(b.to)}`); else out.beams++;
   });
   s.slabs.forEach((sl, i) => {
     const level = id.get(sl.level)!;
+    const where = `${sl.level} at ${at(sl.at ?? sl.outline![0]!)}`;
     const corners = sl.outline ? sl.outline.map(p2) : panelAround(p2(sl.at!), level.z) ?? panelAround(p2(sl.at!), level.z, openPanelsAt(level.z));
-    if (!corners) { refuse('slab', i, 'noPanel'); return; }
+    if (!corners) { refuse('slab', i, 'noPanel', where); return; }
+    const under = slabUnder(corners, level.z);
+    if (under) { refuse('slab', i, `overlaps ${under}`, where); return; }
     const r = placeSlabOnPlan({ corners: ccw(corners), level, thickness: sl.thickness, materialId, typology: sl.type });
-    if (r.refused || r.groupId === undefined) { refuse('slab', i, r.refused ?? 'shape'); return; }
+    if (r.refused || r.groupId === undefined) { refuse('slab', i, r.refused ?? 'shape', where); return; }
     if (sl.type === 'hollowCore') patchGroupData(r.groupId, { precast: { depth: sl.thickness, width: HOLLOW_CORE_WIDTH } });
     if (sl.type !== 'solid') seatSlabSystem(r.groupId, sl.type, { ...DEFAULT_RIBS, h: Math.max(sl.thickness, 0.15) }, sl.direction ?? 0);
     out.slabs++;
@@ -55,7 +81,7 @@ export function placePlanBuilding(s: PlanBuildingSpec): BuildingPlaced & { refus
   s.stairs.forEach((st, i) => {
     const spec = { path: st.path.map(p2), width: st.width, zFrom: id.get(st.bottom)!.z, zTo: id.get(st.top)!.z, riserTarget: 0.175, maxSlope: 0.08 };
     const r = placeCirculation(spec, layoutCirculation(spec), { materialId, waist: 0.15 });
-    if (!r.created) refuse('stair', i, 'layout');
+    if (!r.created) refuse('stair', i, 'layout', `${st.bottom}→${st.top} from ${at(st.path[0]!)}`);
   });
 
   fixBase(levels[0]!.z);

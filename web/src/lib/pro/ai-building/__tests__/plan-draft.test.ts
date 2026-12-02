@@ -47,6 +47,12 @@ describe('a building drafted by coordinates on the template', () => {
     expect(modelStore.elements.size).toBe(0);
   });
 
+  it('refuses a slab laid on another at the same level, naming it', () => {
+    const placed = draftBuilding(parsePlanBuildingSpec({ ...house, slabs: [...house.slabs, { level: 'P1', at: [2, 2], thickness: 0.15 }] }));
+    expect((placed as { refused?: string[] }).refused).toEqual([expect.stringMatching(/^slab 3 \(P1 at 2, 2\): overlaps L\d+$/)]);
+    expect(placed.slabs).toBe(2);
+  });
+
   it('keeps the template it was drawn over', () => {
     addUnderlays([{ id: 'ul-1', name: 'plan', z: 0, segments: [0, 0, 6, 0], dx: 0, dy: 0, rotationDeg: 0, visible: true }]);
     draftBuilding(parsePlanBuildingSpec(house));
@@ -55,7 +61,7 @@ describe('a building drafted by coordinates on the template', () => {
 
   it('reports a slab whose point lies in no panel instead of failing the building', () => {
     const placed = draftBuilding(parsePlanBuildingSpec({ ...house, slabs: [{ level: 'P1', at: [30, 30], thickness: 0.12 }] }));
-    expect((placed as { refused?: string[] }).refused).toEqual(['slab 1: noPanel']);
+    expect((placed as { refused?: string[] }).refused).toEqual(['slab 1 (P1 at 30, 30): noPanel']);
     expect(placed.columns).toBe(4);
   });
 

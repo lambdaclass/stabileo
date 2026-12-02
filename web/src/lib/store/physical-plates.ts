@@ -659,31 +659,42 @@ export function preparePlatesForAnalysis(): PlatePreparation {
     const error = wallSlabRefusal(modelStore.model);
     return error ? { ok: false, reason: 'wallSlab', error } : { ok: true, meshed, cells };
   };
-  const need = needsMesh.map(p => p.id);
+  let need = needsMesh.map(p => p.id);
   if (!need.length) return checked(0, 0);
   const names = (ids: number[]) => ids.map((id) => plateEntry(id)?.name ?? `#${id}`);
   if (!meshBeforeAnalysis.value) return { ok: false, reason: 'needsMesh', plates: names(need) };
-  const plans: PlateMeshPlan[] = [];
-  for (const id of need) {
-    const plan = planPlateMesh(id);
-    if (!plan) return { ok: false, reason: 'invalid', plates: names([id]) };
-    plans.push(plan);
+  let plates = 0, cells = 0;
+  for (let round = 0; round < MESH_ROUNDS && need.length; round++) {
+    const plans: PlateMeshPlan[] = [];
+    for (const id of need) {
+      const plan = planPlateMesh(id);
+      if (!plan) return { ok: false, reason: 'invalid', plates: names([id]) };
+      plans.push(plan);
+    }
+    // Loads put by hand on the old mesh's elements cannot follow a new mesh: the plate is meshed
+    // from its panel, whose plan lists them, never here where they would vanish unseen.
+    const loaded = plans.filter((p) => p.localLoads > 0);
+    if (loaded.length) return { ok: false, reason: 'localLoads', plates: names(loaded.map((p) => p.id)) };
+    const r = applyPlateMeshes(plans);
+    if (r.refused.length) {
+      const messages = r.refused.flatMap(({ id, reason }) => {
+        const message = plateRemeshMessage(names([id])[0]!, reason);
+        return message ? [message] : [];
+      });
+      if (messages.length) return { ok: false, reason: 'remeshBlocked', error: messages.join(' ') };
+      return { ok: false, reason: 'refused', plates: names(r.refused.map(x => x.id)) };
+    }
+    plates += r.plates; cells += r.cells;
+    // A mesh can put nodes on a neighbour meshed before it in this pass: that neighbour is meshed again, to meet them.
+    const after = physicalPlateProblems(modelStore.model);
+    if (after.invalid.length || after.ambiguousSweep.length) break;
+    need = after.needsMesh.map(p => p.id);
   }
-  // Loads put by hand on the old mesh's elements cannot follow a new mesh: the plate is meshed
-  // from its panel, whose plan lists them, never here where they would vanish unseen.
-  const loaded = plans.filter((p) => p.localLoads > 0);
-  if (loaded.length) return { ok: false, reason: 'localLoads', plates: names(loaded.map((p) => p.id)) };
-  const r = applyPlateMeshes(plans);
-  if (r.refused.length) {
-    const messages = r.refused.flatMap(({ id, reason }) => {
-      const message = plateRemeshMessage(names([id])[0]!, reason);
-      return message ? [message] : [];
-    });
-    if (messages.length) return { ok: false, reason: 'remeshBlocked', error: messages.join(' ') };
-    return { ok: false, reason: 'refused', plates: names(r.refused.map(x => x.id)) };
-  }
-  return checked(r.plates, r.cells);
+  return checked(plates, cells);
 }
+
+/** Passes over the plates a mesh left out of date before the analysis gives up and names them. */
+const MESH_ROUNDS = 4;
 
 /**
  * The plates a marquee takes: by their shells when meshed (all of them in a window, any of them

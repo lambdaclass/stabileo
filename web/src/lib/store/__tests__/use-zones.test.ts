@@ -224,10 +224,11 @@ describe('use zones over two floors', () => {
     expect(plan.finishNoCase).toEqual([{ zoneId: z1, zone: 'Estar' }]);
   });
 
-  it('refuses preparation when the curved balcony leaves unmatched stations on the next slab', () => {
+  it('meshes the curved balcony and the slab beside it until they meet, and the floor solves', () => {
     floorWithCurvedBalcony(3);
-    expect(preparePlatesForAnalysis()).toEqual({ ok: false, reason: 'needsMesh', plates: ['B3'] });
-    expect(modelStore.solve3D(false, false, true)).toEqual(expect.stringContaining('B3'));
+    expect(preparePlatesForAnalysis()).toMatchObject({ ok: true, meshed: 3 });
+    const res = modelStore.solve3D(false, false, true);
+    expect(typeof res, String(res)).not.toBe('string');
   });
 
   it('puts a zone drawn before its plate is meshed onto the slab, not onto the members', () => {

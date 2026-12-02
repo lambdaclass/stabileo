@@ -260,6 +260,39 @@ describe('a physical plate', () => {
     expect([plateStatus(A), plateStatus(B)]).toEqual(['current', 'current']);
   });
 
+  it('an L-shaped plate meshed beside a meshed one keeps its stations on the shared side, so both stay current and analysis is ready in one pass', () => {
+    modelStore.clear(); historyStore.clear(); uiStore.analysisMode = 'pro';
+    const n = (x: number, y: number) => modelStore.addNode(x, y, 0);
+    const a0 = n(0, 0), a1 = n(4, 0), a2 = n(4, 4), a3 = n(0, 4), l1 = n(8, 0), l2 = n(8, 6), l3 = n(2, 6), l4 = n(2, 4);
+    const A = (createPlate({ outline: [a0, a1, a2, a3], materialId: 1, thickness: 0.2 }) as { id: number }).id;
+    const L = (createPlate({ outline: [a1, l1, l2, l3, l4, a2], materialId: 1, thickness: 0.2 }) as { id: number }).id;
+    const onShared = (id: number) => new Set((modelStore.model.groups.get(id)!.members.quads ?? []).concat()
+      .flatMap((q) => modelStore.quads.get(q)!.nodes).concat((modelStore.model.groups.get(id)!.members.plates ?? []).flatMap((p) => modelStore.plates.get(p)!.nodes))
+      .filter((k) => { const p = modelStore.nodes.get(k)!; return Math.abs(p.x - 4) < 1e-9 && p.y > 1e-9 && p.y < 4 - 1e-9; }));
+    const prep = preparePlatesForAnalysis();
+    expect(prep).toMatchObject({ ok: true, meshed: 2 });
+    expect([plateStatus(A), plateStatus(L)]).toEqual(['current', 'current']);
+    expect([...onShared(L)].sort(), 'no node of the L between A\'s nodes on their side').toEqual([...onShared(A)].sort());
+    expect(onShared(A).size).toBeGreaterThan(0);
+  });
+
+  it('a cantilever balcony on part of a slab\'s edge, a beam along it and a diagonal beam from a corner: one pass meshes all, node to node', () => {
+    modelStore.clear(); historyStore.clear(); uiStore.analysisMode = 'pro';
+    const n = (x: number, y: number) => modelStore.addNode(x, y, 0);
+    const s0 = n(0, 0), s1 = n(5, 0), s2 = n(5, 4), s3 = n(0, 4), b0 = n(1.2, 0), b1 = n(3.7, 0), b2 = n(3.7, -1.2), b3 = n(1.2, -1.2), d = n(7, -2);
+    const S = (createPlate({ outline: [s0, s1, s2, s3], materialId: 1, thickness: 0.2 }) as { id: number }).id;
+    const B = (createPlate({ outline: [b0, b3, b2, b1], materialId: 1, thickness: 0.2 }) as { id: number }).id;
+    modelStore.addElement(s0, s1);
+    modelStore.addElement(s1, d);
+    expect(preparePlatesForAnalysis()).toMatchObject({ ok: true, meshed: 2 });
+    expect([plateStatus(S), plateStatus(B)]).toEqual(['current', 'current']);
+    const onEdge = (id: number) => new Set((modelStore.model.groups.get(id)!.members.quads ?? []).flatMap((q) => modelStore.quads.get(q)!.nodes)
+      .concat((modelStore.model.groups.get(id)!.members.plates ?? []).flatMap((p) => modelStore.plates.get(p)!.nodes))
+      .filter((k) => { const p = modelStore.nodes.get(k)!; return Math.abs(p.y) < 1e-9 && p.x > 1.2 + 1e-9 && p.x < 3.7 - 1e-9; }));
+    expect([...onEdge(B)].sort(), 'the balcony meets the slab at the slab\'s nodes').toEqual([...onEdge(S)].sort());
+    expect(onEdge(S).size, 'the shared stretch is cut to the size, not left one long edge').toBeGreaterThanOrEqual(4);
+  });
+
   it('keeps the loads of the members its mesh cuts, on their pieces', async () => {
     const { meshQuad } = await import('../../model/edit/mesh-region');
     const total = () => modelStore.loads.reduce((s, l) => {
