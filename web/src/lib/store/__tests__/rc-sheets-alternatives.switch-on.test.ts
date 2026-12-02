@@ -88,7 +88,7 @@ describe('a 15×25 beam of 5 m under the flexure post\'s loads', () => {
     for (const id of modelStore.model.groups.get(line.group)!.members.elements ?? []) expect(modelStore.elements.get(id)!.sectionId).toBe(made.id);
 
     const again = solveAndBuild();
-    expect(lineRowStatus(again.line, again.spans)).not.toBe('fail');
+    expect(['ok', 'warn']).toContain(lineRowStatus(again.line, again.spans));
     expect(noArrangement(again.line, again.spans)).toBe(false);
 
     historyStore.undo();
@@ -114,7 +114,7 @@ describe('a 15×25 beam of 5 m under the flexure post\'s loads', () => {
     expect(m.e).toBe(Math.round(4700 * Math.sqrt(concrete.to)));
     for (const id of modelStore.model.groups.get(line.group)!.members.elements ?? []) expect(modelStore.elements.get(id)!.materialId).toBe(m.id);
     const again = solveAndBuild();
-    expect(lineRowStatus(again.line, again.spans)).not.toBe('fail');
+    expect(['ok', 'warn']).toContain(lineRowStatus(again.line, again.spans));
     const weaker = strongerConcretes(25).filter((k) => k.fc < concrete.to);
     for (const k of weaker) {
       historyStore.undo();
