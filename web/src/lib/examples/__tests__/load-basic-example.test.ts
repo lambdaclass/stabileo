@@ -96,7 +96,7 @@ describe('frameWhenDue', () => {
     expect(frame).not.toHaveBeenCalled();
   });
 
-  it.fails('keeps a newer request and never frames the older one when it is cancelled or fires', async () => {
+  it('keeps a newer request and never frames the older one when it is cancelled or fires', async () => {
     await load();
     const older = fitRequest.pending!;
     const olderFrame = vi.fn();
@@ -113,7 +113,7 @@ describe('frameWhenDue', () => {
     expect(olderFrame).not.toHaveBeenCalled();
   });
 
-  it.fails('frames once when two timers wait on the same request', async () => {
+  it('frames once when two timers wait on the same request', async () => {
     await load();
     const r = fitRequest.pending!;
     const frame = vi.fn();

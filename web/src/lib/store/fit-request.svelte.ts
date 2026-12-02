@@ -15,15 +15,16 @@ export const fitRequest = {
   isCurrent(r: FitRequest): boolean {
     return tabManager.activeTabId === r.tab && modelStore.loadEpoch === r.epoch;
   },
-  retire(r: FitRequest): void {
-    if (pending === r) pending = null;
+  retire(r: FitRequest): boolean {
+    if (pending !== r) return false;
+    pending = null;
+    return true;
   },
 };
 
 export function frameWhenDue(r: FitRequest, frame: () => void): () => void {
   const timer = setTimeout(() => {
-    fitRequest.retire(r);
-    if (fitRequest.isCurrent(r)) frame();
+    if (fitRequest.retire(r) && fitRequest.isCurrent(r)) frame();
   }, FIT_AFTER_LOAD_MS);
   return () => {
     clearTimeout(timer);
