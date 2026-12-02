@@ -38,10 +38,12 @@ function sceneLiterals(path: string): number {
 }
 
 /** 2D contexts taken without `themedContext` / `themeCanvas`, whose colours the light theme cannot reach. */
-function rawContexts(path: string): number {
-  return readFileSync(path, 'utf8').split('\n')
-    .filter((l) => /getContext\('2d'\)/.test(l) && !/themeCanvas\(|themedContext\(/.test(l)).length;
+function rawContextsIn(text: string): number {
+  return text.split('\n')
+    .filter((l) => /getContext\(\s*(['"`])2d\1\s*[,)]/.test(l) && !/themeCanvas\(|themedContext\(/.test(l)).length;
 }
+
+const rawContexts = (path: string) => rawContextsIn(readFileSync(path, 'utf8'));
 
 function census() {
   const styles: Record<string, number> = {};
@@ -69,10 +71,28 @@ function census() {
 
 type Census = ReturnType<typeof census>;
 
+describe('the raw-context census', () => {
+  it('counts every way of asking for a 2D context, and none that goes through the theme', () => {
+    expect(rawContextsIn(`const a = c.getContext('2d');`)).toBe(1);
+    expect(rawContextsIn(`const a = c.getContext("2d");`)).toBe(1);
+    expect(rawContextsIn(`const a = c.getContext('2d', { willReadFrequently: true });`)).toBe(1);
+    expect(rawContextsIn(`const a = c.getContext( "2d" , opts);`)).toBe(1);
+    expect(rawContextsIn(`const a = themeCanvas(c.getContext("2d")!);`)).toBe(0);
+    expect(rawContextsIn(`const a = c.getContext('webgl2');`)).toBe(0);
+    expect(rawContextsIn(`const a = c.getContext('2dx');`)).toBe(0);
+  });
+});
+
+const updating = process.env.UPDATE_THEME_BASELINE === '1';
+
 describe('new code follows the theme, in the editor and on the public pages', () => {
   const now = census();
-  if (process.env.UPDATE_THEME_BASELINE) writeFileSync(BASELINE, `${JSON.stringify(now, null, 1)}\n`);
+  if (updating) writeFileSync(BASELINE, `${JSON.stringify(now, null, 1)}\n`);
   const base = JSON.parse(readFileSync(BASELINE, 'utf8')) as Census;
+
+  it('the baseline is checked, not rewritten, in this run', () => {
+    expect(updating, 'the baseline was re-recorded; run again without UPDATE_THEME_BASELINE to check it').toBe(false);
+  });
 
   const grew = (kind: keyof Census) => Object.entries(now[kind])
     .filter(([f, n]) => n > (base[kind][f] ?? 0))

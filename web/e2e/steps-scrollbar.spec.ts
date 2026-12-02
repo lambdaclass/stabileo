@@ -28,7 +28,7 @@ test('@smoke a step-by-step sketch keeps its width when the panel starts to scro
   const measure = () => page.evaluate(() => {
     const body = document.querySelector<HTMLElement>('.sf-body')!;
     return {
-      sketch: document.querySelector('.sf-body svg.step-sketch')!.getAttribute('width'),
+      sketch: document.querySelector('.sf-body svg.step-sketch')!.getBoundingClientRect().width,
       overflows: body.scrollHeight > body.clientHeight,
       scrollbar: body.offsetWidth - body.clientWidth,
     };
