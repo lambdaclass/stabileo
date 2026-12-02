@@ -15,6 +15,7 @@ export function unverifiedRows(rows: SheetRows): UnverifiedRow[] {
     ...of('slab', rows.slab, (i) => sharingPanels(rows, rows.slab.filter((r) => notBuilt(r)).map((r) => r.key)).has(rows.slab[i]!.key)),
     ...of('vertical', rows.column, (i) => notBuilt(rows.column[i]!) || (!rows.column[i]!.isAdopted && refusedPiers.has(rows.column[i]!.pier?.key ?? ''))),
     ...of('vertical', rows.wall, (i) => notBuilt(rows.wall[i]!) || (!rows.wall[i]!.isAdopted && refusedPiers.has(rows.wall[i]!.pier?.key ?? ''))),
+    ...of('slab', rows.punching, (i) => notBuilt(rows.punching[i]!)),
     ...of('footing', rows.footing, (i) => notBuilt(rows.footing[i]!)),
     ...of('stair', rows.stair, (i) => notBuilt(rows.stair[i]!)),
   ];
@@ -52,5 +53,5 @@ export function verifiedRows(rows: SheetRows): SheetRows {
   if (!out.size) return rows;
   const keep = <R extends { key: string }>(list: R[]) => list.filter((r) => !out.has(r.key));
   const slabPlan = rows.slabPlan.map((p) => (p.packages.some((pk) => pk.panels.some((k) => out.has(k))) ? { ...p, packages: p.packages.filter((pk) => !pk.panels.some((k) => out.has(k))) } : p));
-  return { ...rows, line: keep(rows.line), column: keep(rows.column), slab: keep(rows.slab), slabPlan, wall: keep(rows.wall), footing: keep(rows.footing), stair: keep(rows.stair) };
+  return { ...rows, line: keep(rows.line), column: keep(rows.column), slab: keep(rows.slab), slabPlan, wall: keep(rows.wall), punching: keep(rows.punching), footing: keep(rows.footing), stair: keep(rows.stair) };
 }
