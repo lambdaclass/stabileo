@@ -16457,6 +16457,7 @@ const tr: Translations = {
   "rcSheets.plans.refused": "Doğrulanmadı, çizilmez: {names}.",
   "rcSheets.bbs.unverified": "Doğrulanmadı, büküm listesine alınmaz: {names}.",
   "rcSheets.wallFig.unverified": "Doğrulanmadı: perde doğrulanana kadar donatı çizilmez.",
+  "rcSheets.fig.unverified": "Doğrulanmadı: bu önerinin donatısı doğrulanmıyor; buna göre imalat yapmayın.",
   "rcSheets.plans.note": "Model gerçek milimetre cinsinden, ölçüler DIMENSION varlıkları olarak ve pafta boyutunda vektörel PDF. Ölçeğinde paftaya sığmayan çizim bir sonraki boyuta geçer; uzun bir görünüş akslardan bölünür.",
   "rcSheets.plans.fileName": "cizimler",
   "rcSheets.plans.done.one": "1 pafta dışa aktarıldı",

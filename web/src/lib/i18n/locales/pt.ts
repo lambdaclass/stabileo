@@ -16261,6 +16261,7 @@ const pt: Translations = {
   "rcSheets.plans.refused": "Não verificados, não são desenhados: {names}.",
   "rcSheets.bbs.unverified": "Não verificados, fora da tabela de dobramento: {names}.",
   "rcSheets.wallFig.unverified": "Não verificado: nenhuma barra é desenhada até a parede verificar.",
+  "rcSheets.fig.unverified": "Não verificado: as barras desta proposta não verificam; não construir com elas.",
   "rcSheets.plans.note": "Modelo em milímetros reais, cotas como entidades DIMENSION e PDF vetorial no tamanho da folha. Um desenho que não cabe na folha em sua escala passa ao tamanho seguinte; uma elevação longa é cortada nos eixos.",
   "rcSheets.plans.fileName": "desenhos",
   "rcSheets.plans.done.one": "1 folha exportada",

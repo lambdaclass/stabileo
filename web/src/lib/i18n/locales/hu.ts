@@ -16140,6 +16140,7 @@ const hu: Translations = {
   "rcSheets.plans.refused": "Nem igazolt, nem rajzoljuk meg: {names}.",
   "rcSheets.bbs.unverified": "Nem igazolt, kimarad a hajlítási jegyzékből: {names}.",
   "rcSheets.wallFig.unverified": "Nem igazolt: a fal igazolásáig nem rajzolunk vasakat.",
+  "rcSheets.fig.unverified": "Nem igazolt: e javaslat vasalása nem felel meg; ne ez alapján építsen.",
   "rcSheets.plans.note": "A modell valós milliméterekben, a méretek DIMENSION entitásként, a PDF vektoros, rajzlapméretben. Az a rajz, amely a méretarányában nem fér el a rajzlapon, a következő méretre kerül; a hosszú nézetet a tengelyeknél vágjuk el.",
   "rcSheets.plans.fileName": "rajzok",
   "rcSheets.plans.done.one": "1 rajzlap exportálva",

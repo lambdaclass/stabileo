@@ -16619,6 +16619,7 @@ const en: Record<string, string> = {
   "rcSheets.plans.refused": "Not verified, not drawn: {names}.",
   "rcSheets.bbs.unverified": "Not verified, left out of the schedule: {names}.",
   "rcSheets.wallFig.unverified": "Not verified: no bars are drawn until the wall verifies.",
+  "rcSheets.fig.unverified": "Not verified: this proposal's bars do not verify; do not build from them.",
   "rcSheets.plans.note": "Model in real millimetres, dimensions as DIMENSION entities and a vector PDF at sheet size. A drawing that does not fit the sheet at its scale goes on the next size; a long elevation is cut at its axes.",
   "rcSheets.plans.fileName": "drawings",
   "rcSheets.plans.done.one": "1 sheet exported",

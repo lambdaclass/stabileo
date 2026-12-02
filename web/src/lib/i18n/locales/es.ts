@@ -16608,6 +16608,7 @@ const es: Record<string, string> = {
   "rcSheets.plans.refused": "Sin verificar, no se dibujan: {names}.",
   "rcSheets.bbs.unverified": "Sin verificar, fuera de la planilla de doblado: {names}.",
   "rcSheets.wallFig.unverified": "Sin verificar: no se dibujan barras hasta que el tabique verifique.",
+  "rcSheets.fig.unverified": "Sin verificar: las barras de esta propuesta no verifican; no construir con ellas.",
   "rcSheets.plans.note": "Modelo en milímetros reales, cotas como entidades DIMENSION y PDF vectorial al tamaño de la hoja. Un dibujo que no entra en la hoja a su escala pasa al tamaño siguiente; un alzado largo se corta en los ejes.",
   "rcSheets.plans.fileName": "planos",
   "rcSheets.plans.done.one": "1 lámina exportada",

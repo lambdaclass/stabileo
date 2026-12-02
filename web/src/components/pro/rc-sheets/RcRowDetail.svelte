@@ -15,6 +15,7 @@
   import RcFootingDetail from './RcFootingDetail.svelte';
   import RcStairDetail from './RcStairDetail.svelte';
   import RcFixedPoint from './RcFixedPoint.svelte';
+  import RcFigureUnverified from './RcFigureUnverified.svelte';
   import { showRebarOf } from '../../../lib/store/rc-rebar-3d.svelte';
   import { unverifiedProposal } from '../../../lib/store/rc-sheets-resize';
 
@@ -33,11 +34,13 @@
 {/if}
 {#if r.family === 'column'}
   <RcFixedPoint row={r} />
+  {#if unverifiedProposal(r)}<RcFigureUnverified />{/if}
   <div class="rcw-secs">
     <RcColumnSection row={r} all={rows.column} {code} {endZones} />
     <RcColumnElevation row={r} rows={rows.column} {code} {endZones} />
   </div>
 {:else if r.family === 'slab'}
+  {#if unverifiedProposal(r)}<RcFigureUnverified />{/if}
   <div class="rcw-secs"><RcSlabLayers row={r} cover={slabCover} /></div>
 {:else if r.family === 'wall'}
   {#if unverifiedProposal(r)}<p class="rcw-unverified" role="status" data-testid="rc-wall-unverified">{t('rcSheets.wallFig.unverified')}</p>{:else}<div class="rcw-secs"><RcWallDetail row={r} {code} /></div>{/if}

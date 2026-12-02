@@ -16456,6 +16456,7 @@ const fr: Translations = {
   "rcSheets.plans.refused": "Non vérifiés, non dessinés : {names}.",
   "rcSheets.bbs.unverified": "Non vérifiés, exclus de la nomenclature : {names}.",
   "rcSheets.wallFig.unverified": "Non vérifié : aucune barre n'est dessinée tant que le voile ne vérifie pas.",
+  "rcSheets.fig.unverified": "Non vérifié : les barres de cette proposition ne vérifient pas ; ne pas construire d'après elles.",
   "rcSheets.plans.note": "Modèle en millimètres réels, cotes en entités DIMENSION et PDF vectoriel au format de la feuille. Un dessin qui ne tient pas sur la feuille à son échelle passe au format suivant ; une longue élévation est coupée aux axes.",
   "rcSheets.plans.fileName": "plans",
   "rcSheets.plans.done.one": "1 feuille exportée",

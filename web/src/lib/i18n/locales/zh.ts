@@ -16194,6 +16194,7 @@ const zh: Translations = {
   "rcSheets.plans.refused": "未验证，不绘制：{names}。",
   "rcSheets.bbs.unverified": "未验证，未列入弯筋表：{names}。",
   "rcSheets.wallFig.unverified": "未验证：墙体验证通过前不绘制钢筋。",
+  "rcSheets.fig.unverified": "未验证：此方案的钢筋未通过验算，不得据此施工。",
   "rcSheets.plans.note": "模型按真实毫米建立，尺寸为 DIMENSION 实体，并提供按图幅大小的矢量 PDF。按其比例放不进图幅的图纸会换用下一档图幅；过长的立面图在其轴线处截断。",
   "rcSheets.plans.fileName": "图纸",
   "rcSheets.plans.done.one": "已导出 1 张图纸",

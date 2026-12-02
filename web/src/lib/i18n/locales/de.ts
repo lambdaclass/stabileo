@@ -16456,6 +16456,7 @@ const de: Translations = {
   "rcSheets.plans.refused": "Nicht nachgewiesen, nicht gezeichnet: {names}.",
   "rcSheets.bbs.unverified": "Nicht nachgewiesen, nicht in der Biegeliste: {names}.",
   "rcSheets.wallFig.unverified": "Nicht nachgewiesen: Es werden keine Stäbe gezeichnet, bis die Wand nachgewiesen ist.",
+  "rcSheets.fig.unverified": "Nicht nachgewiesen: Die Stäbe dieses Vorschlags sind nicht nachgewiesen; nicht danach bauen.",
   "rcSheets.plans.note": "Modell in echten Millimetern, Maße als DIMENSION-Objekte und ein Vektor-PDF in Blattgröße. Eine Zeichnung, die im Maßstab nicht aufs Blatt passt, kommt auf das nächste Format; eine lange Ansicht wird an den Achsen geteilt.",
   "rcSheets.plans.fileName": "plaene",
   "rcSheets.plans.done.one": "1 Blatt exportiert",
