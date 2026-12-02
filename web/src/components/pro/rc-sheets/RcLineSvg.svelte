@@ -168,9 +168,9 @@
 
 <style>
   .rcl { width: 100%; height: auto; background: var(--st-surface-2); border: 1px solid var(--st-hair); border-radius: 6px; margin-bottom: 8px; }
-  .beam { fill: color-mix(in srgb, var(--st-text-3) 8%, transparent); stroke: var(--st-text-3); stroke-width: 0.8; opacity: 0.9; }
-  .col { fill: color-mix(in srgb, var(--st-text-3) 22%, transparent); stroke: var(--st-text-3); stroke-width: 0.6; }
-  .post { fill: color-mix(in srgb, var(--st-text-3) 18%, transparent); stroke: var(--st-text-3); stroke-width: 0.8; }
+  .beam { fill: color-mix(in srgb, var(--st-section-grey) 8%, transparent); stroke: var(--st-text-3); stroke-width: 0.8; opacity: 0.9; }
+  .col { fill: color-mix(in srgb, var(--st-section-grey) 22%, transparent); stroke: var(--st-text-3); stroke-width: 0.6; }
+  .post { fill: color-mix(in srgb, var(--st-section-grey) 18%, transparent); stroke: var(--st-text-3); stroke-width: 0.8; }
   .axis { stroke: var(--st-text-3); stroke-width: 0.6; stroke-dasharray: 6 3 1 3; }
   .stirrup { stroke: var(--st-text-3); stroke-width: 0.7; opacity: 0.7; }
   .found .bar, .found .mark { stroke: var(--st-rc-found); }

@@ -71,7 +71,7 @@
   figcaption { font-size: 0.7rem; font-weight: 600; color: var(--st-text-2); }
   .slab { fill: var(--st-surface-3, rgba(128, 128, 128, 0.12)); stroke: none; }
   .edge { stroke: var(--st-text-2); stroke-width: 2; }
-  .col { fill: color-mix(in srgb, var(--st-text-3) 45%, transparent); stroke: var(--st-text-2); stroke-width: 1; }
+  .col { fill: color-mix(in srgb, var(--st-section-grey) 45%, transparent); stroke: var(--st-text-2); stroke-width: 1; }
   .perim { fill: none; stroke: var(--st-accent, #4ecdc4); stroke-width: 1.8; stroke-dasharray: 6 3; }
   .studs { fill: none; stroke: var(--st-rc-c3); stroke-width: 1.2; }
   .integ { stroke: var(--st-rc-integ); stroke-width: 1.6; }
