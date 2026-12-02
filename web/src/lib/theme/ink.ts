@@ -31,9 +31,13 @@ function parse(c: string): Rgba | null {
   }
   const m = /^rgba?\(([^)]+)\)$/i.exec(s);
   if (!m) return NAMED[s.toLowerCase()] ?? null;
-  const parts = m[1].split(/[\s,/]+/).filter(Boolean).map(Number);
-  if (parts.length < 3 || parts.some((v) => Number.isNaN(v))) return null;
-  return [parts[0], parts[1], parts[2], parts[3] ?? 1];
+  const parts = m[1].split(/[\s,/]+/).filter(Boolean);
+  if (parts.length < 3 || parts.length > 4) return null;
+  const channel = (v: string) => (v.endsWith('%') ? Number(v.slice(0, -1)) * 2.55 : Number(v));
+  const alpha = (v: string) => (v.endsWith('%') ? Number(v.slice(0, -1)) / 100 : Number(v));
+  const out: Rgba = [channel(parts[0]), channel(parts[1]), channel(parts[2]), parts[3] === undefined ? 1 : alpha(parts[3])];
+  if (out.some((v) => Number.isNaN(v))) return null;
+  return [...out.slice(0, 3).map((v) => Math.min(255, Math.max(0, v))), Math.min(1, Math.max(0, out[3]))] as Rgba;
 }
 
 const NAMED: Record<string, Rgba> = {
@@ -67,19 +71,28 @@ function hslToRgb(h: number, s: number, l: number): [number, number, number] {
   return [f(h + 1 / 3) * 255, f(h) * 255, f(h - 1 / 3) * 255];
 }
 
-/** The light-ground counterpart of one colour. */
+const MAX_HUE_LUMINANCE = 0.25;
+
+function luminance([r, g, b]: [number, number, number]): number {
+  const lin = (v: number) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
+/** A hue comes out dark enough for 3:1 on the light grounds (#eef2f5 and white); a grey or a dark fill swaps its lightness. */
 export function toLight([r, g, b, a]: Rgba): Rgba {
   const [h, s, l] = rgbToHsl(r, g, b);
   let nl = l;
   if (s < 0.22 || l < 0.3) nl = Math.min(0.94, Math.max(0.1, 1.02 - l));
-  else nl = Math.min(l, 0.42);
+  else {
+    nl = Math.min(l, 0.42);
+    while (nl > 0.1 && luminance(hslToRgb(h, s, nl)) > MAX_HUE_LUMINANCE) nl -= 0.01;
+  }
   const [nr, ng, nb] = hslToRgb(h, s, nl);
   return [Math.round(nr), Math.round(ng), Math.round(nb), a];
 }
 
 const fmt = ([r, g, b, a]: Rgba) => (a === 1 ? `rgb(${r}, ${g}, ${b})` : `rgba(${r}, ${g}, ${b}, ${a})`);
 
-/** A canvas colour for the theme on screen. */
 export function ink(c: string): string {
   if (!light) return c;
   const hit = cache.get(c);
@@ -91,7 +104,6 @@ export function ink(c: string): string {
   return out;
 }
 
-/** The same, for a Three.js colour number. */
 export function ink3(hex: number): number {
   if (!light) return hex;
   const hit = cacheHex.get(hex);
@@ -103,31 +115,53 @@ export function ink3(hex: number): number {
 }
 
 const STYLE_PROPS = ['fillStyle', 'strokeStyle', 'shadowColor'] as const;
+type StyleProp = (typeof STYLE_PROPS)[number];
+type Authored = Map<StyleProp, { given: string; shown: unknown }>;
 const themed = new WeakSet<CanvasRenderingContext2D>();
 
 /**
- * Every colour this context is given passes through `ink`, so drawing code keeps writing the dark
- * palette. Gradients and patterns pass untouched.
+ * In the light theme, every colour this context is given passes through `ink`, so drawing code keeps
+ * writing the dark palette. Gradients and patterns pass untouched. In the dark theme the context is
+ * returned as it is; a context taken in dark and kept across a switch to light is never converted.
  */
 export function themeCanvas(ctx: CanvasRenderingContext2D): CanvasRenderingContext2D {
-  if (themed.has(ctx)) return ctx;
+  if (!light || themed.has(ctx)) return ctx;
   themed.add(ctx);
+  let authored: Authored = new Map();
+  const saved: Authored[] = [];
   for (const prop of STYLE_PROPS) {
     let d: PropertyDescriptor | undefined;
     for (let o = Object.getPrototypeOf(ctx); o && !d; o = Object.getPrototypeOf(o)) d = Object.getOwnPropertyDescriptor(o, prop);
     if (!d?.set || !d.get) continue;
     const { get, set } = d;
-    const given = new Map<unknown, unknown>();
     Object.defineProperty(ctx, prop, {
       configurable: true,
-      get() { const shown = get.call(this); return given.get(shown) ?? shown; },
+      get() {
+        const shown = get.call(this);
+        const a = authored.get(prop);
+        return a && a.shown === shown ? a.given : shown;
+      },
       set(v: unknown) {
         set.call(this, typeof v === 'string' ? ink(v) : v);
-        if (typeof v === 'string') given.set(get.call(this), v);
+        if (typeof v === 'string') authored.set(prop, { given: v, shown: get.call(this) });
+        else authored.delete(prop);
       },
     });
   }
+  const { save, restore } = ctx;
+  ctx.save = function () { saved.push(new Map(authored)); save.call(this); };
+  ctx.restore = function () { restore.call(this); const top = saved.pop(); if (top) authored = top; };
+  if (typeof ctx.reset === 'function') {
+    const { reset } = ctx;
+    ctx.reset = function () { reset.call(this); authored = new Map(); saved.length = 0; };
+  }
   return ctx;
+}
+
+/** A token for drawing on a themed context: in light it gives `dark`, which the context converts, rather than the light value it would convert again. */
+export function canvasToken(el: Element, name: string, dark: string): string {
+  if (light) return dark;
+  return getComputedStyle(el).getPropertyValue(name).trim() || dark;
 }
 
 export function themedContext(canvas: HTMLCanvasElement, plain = false): CanvasRenderingContext2D | null {

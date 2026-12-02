@@ -21,6 +21,7 @@ import { deformedView, nodesToLabel } from '../store/deformed-view.svelte';
 import { viewState, memberLabelText, nodeLabelText, viewVisibility, visibleElements, visiblePlates, visibleQuads, visibleNodes } from '../store/view-state.svelte';
 import { viewCategories } from '../store/view-categories.svelte';
 import { createDiagramGroup3D, createEnvelopeDiagramGroup3D } from '../three/diagram-render-3d';
+import { shapeColors } from '../three/result-colors';
 import { structureNodes } from '../three/node-scale';
 import { COLORS, setGroupColor, disposeObject, axialForceColor, verificationVisual, createTextSpriteCached, heatmapColor, LABEL_SCREEN } from '../three/selection-helpers';
 import { verificationStore } from '../store/verification.svelte';
@@ -207,7 +208,7 @@ export function syncDeformed(ctx: ResultsSyncContext, scaleOverride?: number): v
     displacements = timeHistoryView.frame();
     const peak = timeHistoryView.peak;
     scale = peak > 0 ? computeStructureBBox() * 0.15 * scale / peak : 0;
-    modeColor = 0x7fd4cc; // --st-value, as mode shapes
+    modeColor = shapeColors().mode;
   } else if (dt === 'deformed') {
     const r3d = resultsStore.screen.results3D;
     if (!r3d) { dropDeformed(); return; }
@@ -231,7 +232,7 @@ export function syncDeformed(ctx: ResultsSyncContext, scaleOverride?: number): v
     const modeScale = structureSize * MODE_SPAN;
     scale = modeScale * Math.sin(performance.now() / 500);
     displacements = mode.displacements;
-    modeColor = 0x7fd4cc; // --st-value
+    modeColor = shapeColors().mode;
   } else if (dt === 'bucklingMode') {
     const buckling = resultsStore.bucklingResult3D;
     if (!buckling || !buckling.modes.length) { dropDeformed(); return; }
@@ -242,7 +243,7 @@ export function syncDeformed(ctx: ResultsSyncContext, scaleOverride?: number): v
     const modeScale = structureSize * MODE_SPAN;
     scale = modeScale * Math.sin(performance.now() / 500);
     displacements = mode.displacements;
-    modeColor = 0xd9a441; // --st-warn
+    modeColor = shapeColors().buckling;
   } else {
     // Any other diagram — including 'none' after a model swap.
     dropDeformed();
@@ -315,7 +316,7 @@ export function syncDeformed(ctx: ResultsSyncContext, scaleOverride?: number): v
   if (modelStore.plates.size > 0 || modelStore.quads.size > 0) {
     ctx.deformedGroup.add(createDeformedShells(
       visiblePlates(), visibleQuads(), getProjectedNodes(), displacements, scale,
-      modeColor ?? 0x22d3a5,
+      modeColor ?? shapeColors().shell,
     ));
   }
 
@@ -453,15 +454,15 @@ export function syncDiagrams3D(ctx: ResultsSyncContext): void {
         modelStore.sections,
         resultsStore.drawPositiveTowardLocalAxes,
       );
-      // Tint overlay with orange color
+      const tint = shapeColors();
       ctx.overlayDiagramGroup.traverse((child) => {
         if ((child as THREE.Mesh).isMesh && (child as THREE.Mesh).material) {
           const mat = (child as THREE.Mesh).material as THREE.MeshBasicMaterial;
-          mat.color.setHex(0xFF8C00);
+          mat.color.setHex(tint.overlayFill);
           mat.opacity = 0.2;
         } else if ((child as THREE.Line).isLine && (child as THREE.Line).material) {
           const mat = (child as THREE.Line).material as THREE.LineBasicMaterial;
-          mat.color.setHex(0xFFA500);
+          mat.color.setHex(tint.overlayLine);
         }
       });
       ctx.resultsParent.add(ctx.overlayDiagramGroup);

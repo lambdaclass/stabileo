@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { themedContext } from '../lib/theme/ink';
+  import { canvasToken, themedContext } from '../lib/theme/ink';
   import { saveFile } from '../lib/export/save-file';
   import { askAboutOverlapsInModel } from '../lib/model/edit/connection-questions';
   import { viewVisibility } from '../lib/store/view-state.svelte';
@@ -405,9 +405,8 @@
   function drawRegions(c: HTMLCanvasElement, view: PreviewView): void {
     const ctx = themedContext(c);
     if (!ctx) return;
-    const css = getComputedStyle(c);
-    const warn = css.getPropertyValue('--st-warn').trim() || '#d9a441';
-    const accent = css.getPropertyValue('--st-accent').trim() || '#e5482a';
+    const warn = canvasToken(c, '--st-warn', '#d9a441');
+    const accent = canvasToken(c, '--st-accent', '#e5482a');
     const X = (x: number) => view.offsetX + x * view.scale, Y = (y: number) => view.offsetY - y * view.scale;
     floorRegions.forEach((r, i) => {
       const w = sanitizeWin(r);

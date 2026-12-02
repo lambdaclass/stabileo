@@ -55,7 +55,6 @@ const LIGHT_SCENE: Record<string, number> = {
   background: 0xeef2f5,
 };
 
-/** The editor's dark theme is lighter than the ink of the public pages. */
 const EDITOR_DARK_SCENE: Record<string, number> = { background: 0x2b313b };
 
 export function sceneBackground(light: boolean, surface: 'editor' | 'public'): number {

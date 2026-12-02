@@ -13,6 +13,7 @@ import {
   type Diagram3DKind,
 } from '../engine/diagrams-3d';
 import { createTextSprite } from './selection-helpers';
+import { diagramColors, envelopeColors } from './result-colors';
 import { structureNodes } from './node-scale';
 import type { UnitSystem } from '../utils/units';
 import { GLOBAL_Z } from '../geometry/coordinate-system';
@@ -75,16 +76,6 @@ export function computeDiagramDisplayDirection(
   return { perpVec, sign };
 }
 
-// Colors for different diagram types
-const DIAGRAM_COLORS: Record<Diagram3DKind, { fill: number; line: number; text: string }> = {
-  momentZ: { fill: 0x4169E1, line: 0x6495ED, text: '#6495ED' },   // Blue
-  momentY: { fill: 0x20B2AA, line: 0x48D1CC, text: '#48D1CC' },   // Teal
-  shearY:  { fill: 0x32CD32, line: 0x90EE90, text: '#90EE90' },   // Green
-  shearZ:  { fill: 0x3CB371, line: 0x66CDAA, text: '#66CDAA' },   // Medium green
-  axial:   { fill: 0xBA55D3, line: 0xDDA0DD, text: '#DDA0DD' },   // Purple
-  torsion: { fill: 0xFF8C00, line: 0xFFA500, text: '#FFA500' },   // Orange
-};
-
 /**
  * Create a THREE.Group with 3D diagrams for all elements.
  * Each diagram is a filled polygon (triangle strip mesh) perpendicular to the element,
@@ -135,7 +126,7 @@ export function createDiagramGroup3D(
   const targetHeight = modelSize * 0.08 * scaleMult;
   const scale = targetHeight / globalMax;
 
-  const colors = DIAGRAM_COLORS[kind];
+  const colors = diagramColors(kind);
   const perpDir = getDiagramLocalDirection(kind);
 
   // Build forces lookup
@@ -323,10 +314,6 @@ export function createDiagramGroup3D(
   return group;
 }
 
-// ─── Envelope colors: positive (blue) and negative (red) ─────────
-const ENVELOPE_POS_COLOR = { fill: 0x4169E1, line: 0x6495ED, text: '#6495ED' };
-const ENVELOPE_NEG_COLOR = { fill: 0xE15041, line: 0xED6456, text: '#ED6456' };
-
 /**
  * Create a THREE.Group with dual envelope diagrams (Env+ and Env−) for 3D mode.
  * Shows max positive values in blue and max negative values in red simultaneously.
@@ -391,7 +378,7 @@ export function createEnvelopeDiagramGroup3D(
     // Draw both positive and negative envelope curves
     for (const curveType of ['pos', 'neg'] as const) {
       const values = curveType === 'pos' ? envElem.posValues : envElem.negValues;
-      const colors = curveType === 'pos' ? ENVELOPE_POS_COLOR : ENVELOPE_NEG_COLOR;
+      const colors = envelopeColors(curveType);
 
       // Check if this curve has any significant values
       const maxAbs = Math.max(...values.map(Math.abs));
