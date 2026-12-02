@@ -3,17 +3,19 @@ import { expect, it, vi } from 'vitest';
 import { createLoadArrowsBatched } from '../load-arrows-batched';
 
 const sheet = { width: 0, height: 0, getContext: () => ({ fillStyle: '', font: '', textAlign: 'center', textBaseline: 'middle', fillText() {}, measureText: () => ({ width: 10 }) }) };
+const readable = 80;
 const threshold = 250;
 
-it('keeps every published load value on both sides of the enhanced label budget', () => {
+it('keeps the published load values on both sides of the readable cap and the enhanced label budget', () => {
   vi.stubGlobal('document', { createElement: () => sheet });
   try {
-    for (const count of [1, threshold - 1, threshold, threshold + 1]) {
+    for (const count of [1, readable - 1, readable, readable + 1, threshold - 1, threshold, threshold + 1]) {
       const batch = createLoadArrowsBatched();
       for (let x = 0; x < count; x++) batch.addDistributedLoad({ x, y: 0, z: 0 }, { x: x + 1, y: 0, z: 0 }, -5, -5, 10, 'Z', undefined, 0xff4444);
       const labels = batch.build().children.filter(o => o instanceof THREE.Sprite);
-      if (__PUBLIC_FEATURES__.proPlatesUnified && count > threshold) expect(labels.length).toBeLessThanOrEqual(threshold);
-      else expect(labels).toHaveLength(count);
+      if (!__PUBLIC_FEATURES__.proPlatesUnified) expect(labels, `${count} loads`).toHaveLength(count <= readable ? count : 0);
+      else if (count > threshold) expect(labels.length).toBeLessThanOrEqual(threshold);
+      else expect(labels, `${count} loads`).toHaveLength(count);
     }
   } finally { vi.unstubAllGlobals(); }
 });
