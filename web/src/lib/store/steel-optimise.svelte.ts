@@ -61,7 +61,10 @@ function deflectionCriterion(ids: readonly number[]): OptimiseCriteria['deflecti
   const out: Array<NonNullable<OptimiseCriteria['deflection']>[number]> = [];
   for (const [id, row] of run.rows) {
     const sec = modelStore.sections.get(modelStore.elements.get(id)?.sectionId ?? -1);
-    if (!sec?.iy || !sec.iz) continue;
+    if (!sec?.iy || !sec.iz) {
+      if (ids.includes(id)) throw new DeflectionUnverified({ kind: 'unread', cases: [row.deflection.setName].filter(Boolean) });
+      continue;
+    }
     out.push({ elementId: id, v: row.deflection.maxV, w: row.deflection.maxW, direction: row.rule.direction, limit: row.check.limit, iy: sec.iy, iz: sec.iz });
   }
   return out;

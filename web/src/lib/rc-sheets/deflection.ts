@@ -57,7 +57,7 @@ export interface SlabEdges { x0: SlabEdge; x1: SlabEdge; y0: SlabEdge; y1: SlabE
 /** What a demand carries for its deflection: absent, the member is not checked (a foundation on the ground). */
 export interface Serviceable { service?: ServiceSpan; edges?: SlabEdges; serviceOff?: true; serviceRefusal?: ServiceRefusal }
 
-export interface ServiceRefusal { cases: string[]; message?: string }
+export interface ServiceRefusal { cases: string[]; message?: string; composite?: true }
 
 export type SpanEnds = 'simple' | 'oneEnd' | 'both' | 'cantilever';
 
@@ -292,6 +292,7 @@ const spared = (line: CheckLine, depthStep: Step): DeflectionOutcome => ({ line,
 /** A failing line for a member whose depth does not spare the calculation and whose service response is unknown. */
 function noService(label: string, clause: string, steps: Step[], refusal?: ServiceRefusal): DeflectionOutcome {
   const why: Step = !refusal ? { label: 'rcSheets.s.defl.noService', value: '', ok: false }
+    : refusal.composite ? { label: 'rcSheets.s.defl.composite', value: refusal.cases.join(', '), ok: false }
     : refusal.message === undefined ? { label: 'rcSheets.s.defl.caseUnsolved', value: refusal.cases.join(', '), ok: false }
     : { label: 'rcSheets.s.defl.notSummed', formula: refusal.cases.join(' + '), value: refusal.message, ok: false };
   return { line: check(label, false, { clause }), group: { title: 'rcSheets.g.deflection', steps: [...steps, why] }, ok: false, computed: false };

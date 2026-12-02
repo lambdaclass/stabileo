@@ -52,8 +52,8 @@ describe('#2670 the deflection hold reaches the verdict of a steel member its CI
     expect(v.local).toBe('ok');
     const hold = v.holds.find((h) => h.key === 'verdict.hold.deflectionUnverified');
     expect(String(hold?.params?.reason)).toContain(modelStore.loadCases.find((c) => c.id === 2)!.name);
-    expect(v.status).not.toBe('ok');
-    expect(v.status).not.toBe('warn');
+    expect(hold?.kind).toBe('deflectionUnverified');
+    expect(v.status).toBe('unavailable');
     expect(verificationStore.getDisplayStatus(e)).toBe(v.status);
   });
 

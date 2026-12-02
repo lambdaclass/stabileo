@@ -78,7 +78,7 @@ describe('#2670 a gravity sum that cannot be formed reads as "not verified" in e
           setUp();
           expect(verificationStore.serviceabilityFails(e)).toBe(true);
           verificationStore.setDemandData(new Map([[e, { elementType: 'beam' } as never]]));
-          const hold = verificationStore.memberHolds(e).find((h) => h.kind === 'deflection');
+          const hold = verificationStore.memberHolds(e).find((h) => h.kind === 'deflectionUnverified');
           expect(hold?.key).toBe('verdict.hold.deflectionUnverified');
           expect(String(hold?.params?.reason)).toContain(caseName(2));
         });
@@ -163,5 +163,25 @@ describe('#2670 a Tabla 24.2.2 reading whose load sum cannot be formed is not ve
     expect(run.unverified.size).toBe(0);
     expect(run.rows.get(e)!.reading).toBe('immediateLive');
     expect(run.rows.get(e)!.check.deltaTotal).toBeGreaterThan(0);
+  });
+});
+
+describe('#2670 the report lists a not-verified deflection once per span, as it lists a checked one', () => {
+  it('a beam cut in two at midspan: one not-verified row named by its first and last element', () => {
+    beam(false);
+    const [first] = [...modelStore.elements.keys()];
+    expect(modelStore.splitElementAtPoint(first!, 0.5)).not.toBeNull();
+    const combo = modelStore.solveCombinations3D(false, false, true);
+    if (!combo || typeof combo === 'string') throw new Error(String(combo));
+    resultsStore.setCombinationResults3D(combo.perCase, combo.perCombo, combo.envelope);
+    withPerCase((m) => m.delete(2));
+    const frames = [...modelStore.elements.values()].filter((x) => x.type === 'frame').map((x) => x.id);
+    expect(frames.length).toBe(2);
+    expect(deflectionChecks().unverified.size).toBe(2);
+    const config: ReportConfig = { companyName: '', companyLogo: null, sections: { modelData: false, results: true, advancedAnalysis: false, storyDrift: false, diagnostics: false, quantities: false, loads: false, envelope: false, statics: false, deflections: true } } as never;
+    const rows = buildProReportData({ config, t })!.deflections!;
+    expect(rows.length).toBe(1);
+    expect(rows[0]!.status).toBe('unverified');
+    expect(rows[0]!.span).toBe(`${Math.min(...frames)}–${Math.max(...frames)}`);
   });
 });

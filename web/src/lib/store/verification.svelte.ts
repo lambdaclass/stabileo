@@ -95,7 +95,7 @@ export type DisplayStatus =
  *                a shallow beam (h ≤ 250 mm) with Vu > φVc and Av < Av,min, which CIRSOC 201-2025
  *                §9.6.3.1 does not exempt and the engine does (`ProvidedRebarResult.shallowMinShear`).
  */
-export type MemberHoldKind = 'analysis' | 'detailing' | 'deflection' | 'refused' | 'seismic' | 'enginePending';
+export type MemberHoldKind = 'analysis' | 'detailing' | 'deflection' | 'deflectionUnverified' | 'refused' | 'seismic' | 'enginePending';
 export type DeflectionHold = { kind: 'fail' } | { kind: 'unverified'; reason: string };
 export interface MemberHold { kind: MemberHoldKind; key: string; params?: Record<string, string | number> }
 
@@ -169,7 +169,7 @@ function createVerificationStore() {
   const deflectionHolds = (elementId: number): MemberHold[] => {
     const d = serviceabilityProvider?.(elementId);
     if (d?.kind === 'fail') return [{ kind: 'deflection', key: 'verdict.hold.deflection' }];
-    if (d?.kind === 'unverified') return [{ kind: 'deflection', key: 'verdict.hold.deflectionUnverified', params: { reason: d.reason } }];
+    if (d?.kind === 'unverified') return [{ kind: 'deflectionUnverified', key: 'verdict.hold.deflectionUnverified', params: { reason: d.reason } }];
     return [];
   };
   // ── Legacy CIRSOC-specific results (memos, interaction diagrams, required steel) ──

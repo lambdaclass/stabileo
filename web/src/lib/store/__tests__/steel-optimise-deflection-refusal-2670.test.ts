@@ -93,3 +93,28 @@ describe('#2670 the steel optimiser refuses its deflection criterion only for th
     expect(steelOptimise.errorDetail).toContain(liveName());
   });
 });
+
+describe('#2670 a ruled member with no deflection row is not verified, never skipped', () => {
+  function noCurveFor(id: number) {
+    const m = new Map([...resultsStore.perCase3D].map(([k, r]) => [k, { ...r, elementForces: r.elementForces.filter((f) => f.elementId !== id) } as AnalysisResults3D]));
+    vi.spyOn(resultsStore, 'perCase3D', 'get').mockImplementation(() => m);
+  }
+
+  it('the check lists it as not verified and the optimiser refuses to size it with the deflection criterion', () => {
+    const { beam } = frame();
+    noCurveFor(beam);
+    const run = deflectionChecks();
+    expect(run.rows.has(beam)).toBe(false);
+    expect(run.unverified.get(beam)?.kind).toBe('unread');
+    steelOptimise.run('member', [beam], { deflection: true });
+    expect(steelOptimise.error).toBe('opt.deflectionUnverified');
+    expect(steelOptimise.rows).toEqual([]);
+  });
+
+  it('negative: with its curve, the beam is checked and sized', () => {
+    const { beam } = frame();
+    const run = deflectionChecks();
+    expect(run.rows.has(beam)).toBe(true);
+    expect(run.unverified.size).toBe(0);
+  });
+});

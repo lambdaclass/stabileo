@@ -2,8 +2,8 @@ import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
 import { historyStore, modelStore, resultsStore, uiStore } from '../index';
 import { verificationStore } from '../verification.svelte';
 import { deflectionChecks } from '../serviceability';
-import { serviceSets } from '../service-deflection';
-import { deflectionCell, deflectionCsvCells } from '../deflection-table';
+import { serviceSets, serviceDeflections, memberSpans } from '../service-deflection';
+import { deflectionCell, deflectionCsvCells, deflectionCsvRow, deflectionTableRows } from '../deflection-table';
 import { caseSumRefusalText, sumCases } from '../case-sum';
 import { serviceGroups } from '../rc-sheets-service';
 import { buildListing } from '../listings';
@@ -122,5 +122,54 @@ describe('#2670 the RC sheets service groups do not wait for a reference case', 
     const s = serviceGroups();
     expect(s).not.toBeNull();
     expect(s!.names.live).toBe(liveName());
+  });
+});
+
+describe('#2670 the Deflections table lists a not-verified member with no deflection row', () => {
+  const tableOf = (run: ReturnType<typeof deflectionChecks>) => {
+    const ids = [...modelStore.elements.values()].filter((x) => x.type === 'frame').map((x) => x.id);
+    return deflectionTableRows(serviceDeflections(ids, serviceSets().sets).values(), run, memberSpans);
+  };
+
+  it('the gravity sum refused with no service envelope: one row per member, blank numbers, the reason in the check column and the CSV', () => {
+    const e = beam(360);
+    const m = new Map(resultsStore.perCase3D); m.delete(2);
+    vi.spyOn(resultsStore, 'perCase3D', 'get').mockImplementation(() => m as Map<number, AnalysisResults3D>);
+    expect(serviceSets().basis).toBe('refused');
+    const run = deflectionChecks();
+    expect(run.unverified.has(e)).toBe(true);
+    const rows = tableOf(run);
+    expect(rows).toEqual([{ id: e, span: [e] }]);
+    const cell = deflectionCell(run, rows[0]!.span, undefined, t);
+    expect(cell).toEqual({ kind: 'unverified', reason: caseSumRefusalText(run.unverified.get(e)!) });
+    expect(deflectionCsvRow(rows[0]!, cell, t)).toEqual([String(e), '', '', '', '', '', '', '', '', '', '', `${t('defl.unverified')}: ${caseSumRefusalText(run.unverified.get(e)!)}`]);
+  });
+
+  it('a member cut in two is one not-verified row naming both elements', () => {
+    const e = beam(360);
+    const [first] = [...modelStore.elements.keys()];
+    expect(modelStore.splitElementAtPoint(first!, 0.5)).not.toBeNull();
+    const combo = modelStore.solveCombinations3D(false, false, true);
+    if (!combo || typeof combo === 'string') throw new Error(String(combo));
+    resultsStore.setCombinationResults3D(combo.perCase, combo.perCombo, combo.envelope);
+    const m = new Map(resultsStore.perCase3D); m.delete(2);
+    vi.spyOn(resultsStore, 'perCase3D', 'get').mockImplementation(() => m as Map<number, AnalysisResults3D>);
+    const run = deflectionChecks();
+    const frames = [...modelStore.elements.values()].filter((x) => x.type === 'frame').map((x) => x.id);
+    expect(frames.length).toBe(2);
+    expect(e).toBeGreaterThan(0);
+    const rows = tableOf(run);
+    expect(rows.length).toBe(1);
+    expect([...rows[0]!.span].sort()).toEqual([...frames].sort());
+    expect(rows[0]!.d).toBeUndefined();
+  });
+
+  it('negative: every case solved, the row carries its deflection and no extra row is added', () => {
+    const e = beam(360);
+    const run = deflectionChecks();
+    const rows = tableOf(run);
+    expect(rows.length).toBe(1);
+    expect(rows[0]!.d!.max).toBeGreaterThan(0);
+    expect(deflectionCsvRow(rows[0]!, deflectionCell(run, rows[0]!.span, undefined, t), t)[11]).toBe(run.rows.get(e)!.check.ratio);
   });
 });

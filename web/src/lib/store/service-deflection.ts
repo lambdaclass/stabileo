@@ -25,8 +25,7 @@ import { deflectionSpans, type Span, type SpanModel } from '../engine/deflection
 import { constraintNodes } from '../engine/steel/unbraced-length';
 import { shouldEmbedFlat2DModelIn3D } from '../engine/solver-service';
 import { envelopeMembers } from '../engine/result-scopes';
-import { isCompositeCase } from '../engine/loads/combination-cases';
-import { casesToSolve } from '../engine/combination-methods';
+import { gravityTerms } from './gravity-sum';
 import { projectNodeToScene } from '../geometry/coordinate-system';
 import type { AnalysisResults3D, Displacement3D, ElementForces3D } from '../engine/types-3d';
 
@@ -34,19 +33,6 @@ export type DeflectionBasis = 'service' | 'gravity' | 'unfactored' | 'factored' 
 
 export interface ServiceSets { basis: DeflectionBasis; names: string[]; sets: Array<{ id: number; name: string; results: AnalysisResults3D }>; refusal?: CaseSumRefusal }
 
-/**
- * The loaded, non-composite cases of `types` a solve covers (`casesToSolve`), whether or not they
- * have a result: a sum over them refuses a missing one instead of leaving it out. A reference case
- * reaches the check through the composite that takes it, which is read as its own set.
- */
-export function gravityCases(types: readonly string[]) {
-  const loaded = new Set<number>([
-    ...modelStore.loads.map((l) => (l.data as { caseId?: number }).caseId ?? 1),
-    ...(modelStore.analysis?.selfWeight ?? []).map((w) => w.caseId),
-  ]);
-  return casesToSolve(modelStore.loadCases, modelStore.combinations)
-    .filter((c) => types.includes((c.type || '').toUpperCase()) && !isCompositeCase(c) && loaded.has(c.id));
-}
 /** The id of the gravity sum among the sets; cases take their negated ids, combinations theirs. */
 const GRAVITY_SUM_ID = -1e9;
 
@@ -75,12 +61,13 @@ export function serviceSets(): ServiceSets {
   const perCase = resultsStore.perCase3D;
   if (perCase.size > 0) {
     const caseName = new Map(modelStore.loadCases.map((c) => [c.id, c.name]));
-    const gravity = gravityCases(['D', 'L', 'LR', 'S', 'R']);
+    const gravity = gravityTerms(['D', 'L', 'LR', 'S', 'R']);
+    if (gravity.refusal) return { basis: 'refused', names: gravity.refusal.cases, sets: [], refusal: gravity.refusal };
     const sets: ServiceSets['sets'] = [];
-    if (gravity.length > 1 || gravity.some((c) => !perCase.has(c.id))) {
-      const sum = sumCases(gravity.map((c) => ({ caseId: c.id, factor: 1 })), perCase);
+    if (gravity.terms.length > 1 || gravity.terms.some((c) => !perCase.has(c.caseId))) {
+      const sum = sumCases(gravity.terms, perCase);
       if (sum.refusal) return { basis: 'refused', names: sum.refusal.cases, sets: [], refusal: sum.refusal };
-      sets.push({ id: GRAVITY_SUM_ID, name: gravity.map((c) => c.name).join(' + '), results: sum.result });
+      sets.push({ id: GRAVITY_SUM_ID, name: gravity.names.join(' + '), results: sum.result });
     }
     for (const [id, results] of perCase) sets.push({ id: -id, name: caseName.get(id) ?? String(id), results });
     return { basis: 'gravity', names: [], sets };
@@ -167,6 +154,18 @@ export function serviceDeflections(elementIds: Iterable<number>, sets: ServiceSe
       const merged: MemberDeflection = { ...best, maxV: bestV!.v, maxW: bestW!.w, setNameV: bestV!.set, setNameW: bestW!.set };
       for (const id of span.elements) out.set(id, merged);
     }
+  }
+  return out;
+}
+
+export function memberSpans(ids: Iterable<number>): number[][] {
+  const spans = deflectionSpans(spanModel(shouldEmbedFlat2DModelIn3D(modelStore.model)));
+  const out: number[][] = [], seen = new Set<number>();
+  for (const id of ids) {
+    if (seen.has(id)) continue;
+    const span = spans.get(id)?.elements ?? [id];
+    for (const e of span) seen.add(e);
+    out.push([...span]);
   }
   return out;
 }

@@ -262,11 +262,9 @@ verificationStore._setSeismicSubstituteProvider((elementId) => {
   return seismicIndex.ids.has(elementId);
 });
 
-// The members whose deflection check fails or is not verified, from the same check the memoria prints
-// (`serviceability.ts`), computed once per solve, deflection limits and reinforcement.
 let deflectionIndex: { key: unknown[]; held: Map<number, CaseSumRefusal | 'fail'> } | null = null;
 verificationStore._setServiceabilityProvider((elementId) => {
-  const key = [resultsStore.perCase3D, resultsStore.perCombo3D, resultsStore.results3D, modelStore.deflectionLimits, modelStore.elements, modelStore.loads, modelStore.loadCases, modelStore.analysis, modelStore.resultScopes, modelStore.combinations];
+  const key = [resultsStore.perCase3D, resultsStore.perCombo3D, resultsStore.results3D, modelStore.deflectionLimits, modelStore.elements, modelStore.loads, modelStore.loadCases, modelStore.analysis, modelStore.resultScopes, modelStore.combinations, uiStore.analysisMode, uiStore.includeSelfWeight, uiStore.selfWeightCaseId];
   const reinf = [...modelStore.elements.values()].map((e) => e.reinforcement);
   if (!deflectionIndex || deflectionIndex.key.length !== key.length + reinf.length
     || ![...key, ...reinf].every((k, i) => k === deflectionIndex!.key[i])) {

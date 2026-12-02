@@ -8,7 +8,7 @@
  */
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
-import { casesToSolve } from '../engine/combination-methods';
+import { gravityTerms } from './gravity-sum';
 import { sumCases, engineReason, type CaseSumRefusal } from './case-sum';
 import { isCompositeCase } from '../engine/loads/combination-cases';
 import { uzAt, type DeflectionModel } from '../engine/detailing/slab-deflection';
@@ -54,21 +54,22 @@ export function sustainedShare(): number | undefined {
 
 type Read<T> = { sets: T; refusal?: ServiceRefusal };
 
-const refusalOf = (r: CaseSumRefusal): ServiceRefusal => (r.kind === 'engine' ? { cases: r.cases, message: engineReason(r) } : { cases: r.cases });
+const refusalOf = (r: CaseSumRefusal): ServiceRefusal => (r.kind === 'engine' ? { cases: r.cases, message: engineReason(r) } : r.kind === 'composite' ? { cases: r.cases, composite: true } : { cases: r.cases });
 
-function readServiceGroups(): Read<ServiceGroups | null> {
+export function readServiceGroups(): Read<ServiceGroups | null> {
   const perCase = resultsStore.perCase3D;
   if (modelStore.loadCases.some(c => TYPES.roof.includes(c.type.toUpperCase()) && !isCompositeCase(c))) return { sets: null };
   if (!perCase.size) return { sets: null };
   const results: ServiceGroups['results'] = {};
   const names = { dead: '', live: '', roof: '' };
   for (const g of GROUPS) {
-    const cases = casesToSolve(modelStore.loadCases, modelStore.combinations).filter((c) => TYPES[g].includes((c.type || '').toUpperCase()) && !isCompositeCase(c));
-    if (!cases.length) continue;
-    const sum = sumCases(cases.map((c) => ({ caseId: c.id, factor: 1 })), perCase);
+    const terms = gravityTerms(TYPES[g], { unloaded: true });
+    if (terms.refusal) return { sets: null, refusal: refusalOf(terms.refusal) };
+    if (!terms.terms.length) continue;
+    const sum = sumCases(terms.terms, perCase);
     if (sum.refusal) return { sets: null, refusal: refusalOf(sum.refusal) };
     results[g] = sum.result;
-    names[g] = cases.map((c) => c.name).join(' + ');
+    names[g] = terms.names.join(' + ');
   }
   if (!results.dead) return { sets: null };
   const psi = sustainedShare();
