@@ -51,7 +51,7 @@ export function sustainedShare(): number | undefined {
   return found.length ? Math.max(...found) : undefined;
 }
 
-/** Each load group summed at 1.0 from the cases solved apart; null without them or without a dead case. */
+/** Each load group summed at 1.0 from the cases solved apart; null without a dead case, or where any case of a group has no result or its group does not sum. */
 export function serviceGroups(): ServiceGroups | null {
   const perCase = resultsStore.perCase3D;
   if (modelStore.loadCases.some(c => TYPES.roof.includes(c.type.toUpperCase()) && !isCompositeCase(c))) return null;
@@ -59,10 +59,11 @@ export function serviceGroups(): ServiceGroups | null {
   const results: ServiceGroups['results'] = {};
   const names = { dead: '', live: '', roof: '' };
   for (const g of GROUPS) {
-    const cases = modelStore.loadCases.filter((c) => TYPES[g].includes((c.type || '').toUpperCase()) && !isCompositeCase(c) && perCase.has(c.id));
+    const cases = modelStore.loadCases.filter((c) => TYPES[g].includes((c.type || '').toUpperCase()) && !isCompositeCase(c));
     if (!cases.length) continue;
+    if (cases.some((c) => !perCase.has(c.id))) return null;
     const sum = cases.length === 1 ? perCase.get(cases[0]!.id)! : combineResults3D(cases.map((c) => ({ caseId: c.id, factor: 1 })), perCase, modelStore.plates);
-    if (!sum) continue;
+    if (!sum) return null;
     results[g] = sum as AnalysisResults3D;
     names[g] = cases.map((c) => c.name).join(' + ');
   }
