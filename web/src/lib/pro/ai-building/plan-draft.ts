@@ -1,6 +1,7 @@
 import { modelStore } from '../../store/model.svelte';
 import type { Level } from '../../model/grid';
 import { footprintAt, placeBeamOnPlan, placeColumnOnPlan, type P2 } from '../../model/building/draw-on-plan';
+import { editWallSystem } from '../../model/building/wall-systems';
 import { placeWallOnPlan } from '../../model/building/wall-on-plan';
 import { placeSlabOnPlan } from '../../model/building/slab-on-plan';
 import { openPanelsAt, panelAround } from '../../model/building/slab-panels';
@@ -59,9 +60,13 @@ export function placePlanBuilding(s: PlanBuildingSpec): BuildingPlaced & { refus
     const r = placeColumnOnPlan({ footprint: footprintAt(p2(c.at), c.b, c.h, c.angle, [0, 0]), fixedPoint: [0, 0], levels, levelFrom: id.get(c.from)!.id, levelTo: id.get(c.to)!.id, materialId, typology: 'concrete', fixBase: c.from === base });
     if (r.refused) refuse('column', i, r.refused, `${c.from}→${c.to} at ${at(c.at)}`); else out.columns++;
   });
+  // An infill or a partition is placed as masonry first: what carries it is drawn after it.
+  const carried: Array<{ i: number; group: number }> = [];
   s.walls.forEach((w, i) => {
-    const r = placeWallOnPlan({ a: p2(w.from), b: p2(w.to), thickness: w.thickness, levels, levelFrom: id.get(w.bottom)!.id, levelTo: id.get(w.top)!.id, materialId, meshSize: WALL_MESH, typology: w.masonry ? 'masonry' : 'concrete', fixBase: w.bottom === base });
+    const later = w.type === 'infill' || w.type === 'partition';
+    const r = placeWallOnPlan({ a: p2(w.from), b: p2(w.to), thickness: w.thickness, levels, levelFrom: id.get(w.bottom)!.id, levelTo: id.get(w.top)!.id, materialId, meshSize: WALL_MESH, typology: later ? 'masonry' : w.type, fixBase: w.bottom === base });
     if (r.refused) refuse('wall', i, r.refused, `${w.bottom}→${w.top} ${at(w.from)} to ${at(w.to)}`); else out.walls++;
+    if (later && r.groups[0] !== undefined) carried.push({ i, group: r.groups[0] });
   });
   s.beams.forEach((b, i) => {
     const r = placeBeamOnPlan({ a: p2(b.from), b: p2(b.to), width: b.b, height: b.h, level: id.get(b.level)!, materialId, typology: b.flat ? 'flat' : 'dropped', topFlush: true });
@@ -91,8 +96,13 @@ export function placePlanBuilding(s: PlanBuildingSpec): BuildingPlaced & { refus
   });
 
   fixBase(levels[0]!.z);
-  out.supports = modelStore.supports.size;
   const slabLevels = new Set(s.slabs.map((x) => x.level));
   out.floorLoads = addSlabLoads(s.levels.filter((l) => slabLevels.has(l.name)), s.deadLoad, s.liveLoad);
+  for (const c of carried) {
+    const w = s.walls[c.i]!;
+    const why = editWallSystem(c.group, { typology: w.type });
+    if (why) refuse('wall', c.i, `kept as load-bearing masonry (${why})`, `${w.bottom}→${w.top} ${at(w.from)} to ${at(w.to)}`);
+  }
+  out.supports = modelStore.supports.size;
   return out;
 }

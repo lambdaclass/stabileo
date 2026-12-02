@@ -21,6 +21,7 @@ import { patchGroupData } from './declare';
 import { layoutCirculation, type CirculationSpec } from './circulation';
 import { deleteCirculation, placeCirculation, placeCirculationAsLoads, storedCirculations } from './circulation-on-plan';
 import type { LandingRest } from './landing-rest';
+import { editWallSystem, wallLine, type WallSystemEdit } from './wall-systems';
 
 const physical = (id: number) => physicalGroups().find((g) => g.id === id) ?? null;
 
@@ -153,33 +154,24 @@ export function editSlab(id: number, patch: Partial<SlabState>): boolean {
   return assignType([g], null, { ...now, ...patch, direction: angle }) > 0;
 }
 
-export interface WallEdit { typology?: string; thickness?: number; materialId?: number }
+export type WallEdit = WallSystemEdit;
 
-/** A wall's typology, thickness or material, on every storey and every shell of it. */
-export function editWall(id: number, c: WallEdit): boolean {
-  const ids = sameElement(id);
-  if (!ids.length || physical(id)?.physical.kind !== 'wall') return false;
-  if (c.thickness !== undefined && !(c.thickness >= 0.05)) return false;
-  modelStore.batch(() => {
-    for (const gid of ids) {
-      for (const q of modelStore.model.groups.get(gid)?.members.quads ?? []) {
-        modelStore.updateQuad(q, { ...(c.thickness !== undefined ? { thickness: c.thickness } : {}), ...(c.materialId !== undefined ? { materialId: c.materialId } : {}) });
-      }
-      if (c.typology) patchGroupData(gid, { typology: c.typology });
-    }
-  });
-  return true;
+/** A wall's typology, thickness, material or masonry, on every storey (`wall-systems.ts`); why not, or null. */
+export function editWall(id: number, c: WallEdit): string | null {
+  if (physical(id)?.physical.kind !== 'wall') return 'wall';
+  return editWallSystem(id, c);
 }
 
-/** A wall's thickness, from its shells. */
+/** A wall's thickness, from its shells or, carried as a load, as it was. */
 export function wallThickness(id: number): number | undefined {
-  const q = (physical(id)?.members.quads ?? [])[0];
-  return q !== undefined ? modelStore.quads.get(q)?.thickness : undefined;
+  return wallLine(id)?.thickness;
 }
 
 export interface CirculationEdit {
   width?: number; riserTarget?: number; maxSlope?: number; firstRiser?: number | null; lastRiser?: number | null;
   waist?: number; live?: number; asLoads?: boolean; materialId?: number;
+  /** Each side of its walking line a flight of steps or a ramp. */
+  kinds?: CirculationSpec['kinds'];
   /** What its landings rest on (`landing-rest.ts`). */
   landing?: LandingRest;
 }
@@ -196,7 +188,7 @@ export function editCirculation(id: number, c: CirculationEdit, fallbackMaterial
   const s = st.circulation;
   const firstQuad = st.quads[0] !== undefined ? modelStore.quads.get(st.quads[0]) : undefined;
   const spec: CirculationSpec = {
-    path: s.path, kinds: s.kinds ?? [], width: c.width ?? s.width, zFrom: s.zFrom, zTo: s.zTo,
+    path: s.path, kinds: c.kinds ?? s.kinds ?? [], width: c.width ?? s.width, zFrom: s.zFrom, zTo: s.zTo,
     riserTarget: c.riserTarget ?? s.riserTarget ?? 0.175, maxSlope: c.maxSlope ?? s.maxSlope ?? 0.08,
     ...(s.risers ? { risers: s.risers } : {}),
   };

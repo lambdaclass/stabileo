@@ -222,13 +222,13 @@ export function placeCirculationAsLoads(spec: CirculationSpec, layout: Circulati
   return out;
 }
 
-/** Line loads `w` (kN/m, by case) along `edge` on the beam of level `z` that runs under it; the ids, or none without a beam. */
-function loadOnBeam(edge: { a: P2; b: P2 }, z: number, byCase: Array<[number, number]>): number[] {
+/** The beams of level `z` that run under `edge`, each with the stretch of it under the edge (from its node I, m). */
+export function beamRunsUnder(edge: { a: P2; b: P2 }, z: number): Array<{ id: number; a: number; b: number }> {
   const L = Math.hypot(edge.b.x - edge.a.x, edge.b.y - edge.a.y);
   if (L < 1e-6) return [];
   const u = { x: (edge.b.x - edge.a.x) / L, y: (edge.b.y - edge.a.y) / L };
   const mid = { x: (edge.a.x + edge.b.x) / 2, y: (edge.a.y + edge.b.y) / 2 };
-  const ids: number[] = [];
+  const out: Array<{ id: number; a: number; b: number }> = [];
   for (const e of modelStore.elements.values()) {
     const ni = modelStore.nodes.get(e.nodeI), nj = modelStore.nodes.get(e.nodeJ);
     if (!framesLevel(e) || !ni || !nj || Math.abs((ni.z ?? 0) - z) > 1e-6 || Math.abs((nj.z ?? 0) - z) > 1e-6) continue;
@@ -240,9 +240,15 @@ function loadOnBeam(edge: { a: P2; b: P2 }, z: number, byCase: Array<[number, nu
     const t = (p: P2) => (p.x - ni.x) * d.x + (p.y - ni.y) * d.y;
     const [t0, t1] = [t(edge.a), t(edge.b)].sort((p, q) => p - q) as [number, number];
     const a = Math.max(0, t0), b = Math.min(len, t1);
-    if (b - a < 1e-3) continue;
-    for (const [caseId, w] of byCase) ids.push(modelStore.addDistributedLoad3D(e.id, 0, 0, -w, -w, a, b, caseId, { frame: 'global' }));
+    if (b - a >= 1e-3) out.push({ id: e.id, a, b });
   }
+  return out;
+}
+
+/** Line loads `w` (kN/m, by case) along `edge` on the beam of level `z` that runs under it; the ids, or none without a beam. */
+export function loadOnBeam(edge: { a: P2; b: P2 }, z: number, byCase: Array<[number, number]>): number[] {
+  const ids: number[] = [];
+  for (const r of beamRunsUnder(edge, z)) for (const [caseId, w] of byCase) ids.push(modelStore.addDistributedLoad3D(r.id, 0, 0, -w, -w, r.a, r.b, caseId, { frame: 'global' }));
   return ids;
 }
 

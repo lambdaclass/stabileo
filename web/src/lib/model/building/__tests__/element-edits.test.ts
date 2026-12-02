@@ -112,11 +112,11 @@ describe('editing the building\'s elements from their lists', () => {
     placeWallOnPlan({ a: { x: 0, y: 0 }, b: { x: 4, y: 0 }, thickness: 0.2, levels, levelFrom: 'N0', levelTo: 'N2', materialId: 1, meshSize: 1 });
     const walls = physicalGroups().filter((g) => g.physical.kind === 'wall');
     expect(walls.length).toBe(2);
-    expect(editWall(walls[0]!.id, { thickness: 0.25, typology: 'masonry' })).toBe(true);
+    expect(editWall(walls[0]!.id, { thickness: 0.25, typology: 'masonry' })).toBeNull();
     expect(wallThickness(walls[0]!.id)).toBeCloseTo(0.25, 9);
     expect(byName(walls[0]!.name).physical.typology).toBe('masonry');
     expect(wallThickness(walls[1]!.id), 'the storey above is its own wall').toBeCloseTo(0.2, 9);
-    expect(editWall(walls[0]!.id, { thickness: 0.01 })).toBe(false);
+    expect(editWall(walls[0]!.id, { thickness: 0.01 })).toBe('thickness');
     expect(renameElement(walls[0]!.id, 'M-A')).toBeNull();
     expect(physicalGroups().filter((g) => g.name === 'M-A')).toHaveLength(1);
   });

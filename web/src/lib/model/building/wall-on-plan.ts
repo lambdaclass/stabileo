@@ -4,6 +4,8 @@ import type { Level } from '../grid';
 import { meshWall, openingsFit, type WallOpening } from './build-on-grid';
 import { declare, nextName } from './declare';
 import { columnsAtLevel, nodeFinder, type Footprint, type P2, nodeZ } from './draw-on-plan';
+import { editWallSystem, MASONRY_WALLS } from './wall-systems';
+import type { WallMasonry } from './masonry-units';
 
 export interface WallOnPlan {
   a: P2; b: P2; thickness: number;
@@ -13,8 +15,11 @@ export interface WallOnPlan {
   fixBase?: boolean;
   /** Doors and windows, on every storey it spans, from its start (`wallStorey`). */
   openings?: WallOpening[];
+  /** A masonry wall's units and mortar (`wall-systems.ts`). */
+  masonry?: Partial<WallMasonry>;
 }
-export interface WallPlaced { created: number; shells: number; refused?: string }
+/** `system`: why a masonry wall stayed as shells of the drawing's material (an infill or partition with nothing under it). */
+export interface WallPlaced { created: number; shells: number; refused?: string; groups: number[]; system?: string }
 
 const RIGID_DOFS = [0, 1, 2, 3, 4, 5];
 
@@ -56,14 +61,14 @@ function tieToColumn(p: P2, z: number, nodeAt: (x: number, y: number, z: number)
 }
 
 /** Mesh one storey of a wall from `a` to `b`; the shells, or why not. */
-function meshStorey(a: P2, b: P2, z0: number, z1: number, o: { thickness: number; materialId: number; meshSize: number; openings: readonly WallOpening[] }) {
+export function meshStorey(a: P2, b: P2, z0: number, z1: number, o: { thickness: number; materialId: number; meshSize: number; openings: readonly WallOpening[] }) {
   const L = Math.hypot(b.x - a.x, b.y - a.y);
   const t = { x: (b.x - a.x) / L, y: (b.y - a.y) / L };
   return meshWall((s, z) => [a.x + t.x * s, a.y + t.y * s, z], L, z0, z1, o.openings, { size: o.meshSize, materialId: o.materialId, thickness: o.thickness });
 }
 
 /** Tie a storey's four end corners to the columns they stand in; after the base is held, which needs no tie. */
-function tieEnds(a: P2, b: P2, z0: number, z1: number) {
+export function tieEnds(a: P2, b: P2, z0: number, z1: number) {
   const nodeAt = nodeFinder();
   for (const p of [a, b]) for (const z of [z0, z1]) tieToColumn(p, z, nodeAt);
 }
@@ -76,17 +81,17 @@ function tieEnds(a: P2, b: P2, z0: number, z1: number) {
  */
 export function placeWallOnPlan(d: WallOnPlan): WallPlaced {
   const lo = d.levels.find((l) => l.id === d.levelFrom), hi = d.levels.find((l) => l.id === d.levelTo);
-  if (!lo || !hi || lo.z >= hi.z) return { created: 0, shells: 0, refused: 'levels' };
+  if (!lo || !hi || lo.z >= hi.z) return { created: 0, shells: 0, refused: 'levels', groups: [] };
   const lv = d.levels.filter((l) => l.z >= lo.z - 1e-9 && l.z <= hi.z + 1e-9).sort((p, q) => p.z - q.z);
   // Its start is the end of lower x, then lower y, as `wallStorey` reads it: openings are measured from there.
   const [s0, s1] = d.a.x > d.b.x + 1e-6 || (Math.abs(d.a.x - d.b.x) <= 1e-6 && d.a.y > d.b.y) ? [d.b, d.a] : [d.a, d.b];
   const L0 = Math.hypot(s1.x - s0.x, s1.y - s0.y);
-  if (d.thickness < 0.01 || L0 < 0.1) return { created: 0, shells: 0, refused: 'size' };
+  if (d.thickness < 0.01 || L0 < 0.1) return { created: 0, shells: 0, refused: 'size', groups: [] };
   const dir = { x: (s1.x - s0.x) / L0, y: (s1.y - s0.y) / L0 };
   const openings = d.openings ?? [];
   const lowest = Math.min(...d.levels.map((l) => l.z));
   const name = nextName('M');
-  const out: WallPlaced = { created: 0, shells: 0 };
+  const out: WallPlaced = { created: 0, shells: 0, groups: [] };
   modelStore.batch(() => {
     for (let k = 0; k + 1 < lv.length; k++) {
       const z0 = lv[k]!.z, z1 = lv[k + 1]!.z;
@@ -95,12 +100,17 @@ export function placeWallOnPlan(d: WallOnPlan): WallPlaced {
       const r = meshStorey(a, b, z0, z1, { ...d, openings });
       if ('refused' in r) { out.refused = r.refused; continue; }
       const id = declare(name(), r, {
-        kind: 'wall', provenance: 'declared', levelFrom: lv[k]!.id, levelTo: lv[k + 1]!.id, ...(d.typology ? { typology: d.typology } : {}),
+        kind: 'wall', provenance: 'declared', levelFrom: lv[k]!.id, levelTo: lv[k + 1]!.id, ...(d.typology ? { typology: MASONRY_WALLS.has(d.typology) ? 'concrete' : d.typology } : {}),
         ...(openings.length ? { openings: openings.map((w) => ({ ...w })) } : {}),
       });
-      out.created++; out.shells += r.quads.length + r.plates.length;
+      out.created++; out.shells += r.quads.length + r.plates.length; out.groups.push(id);
       if (d.fixBase && Math.abs(z0 - lowest) < 1e-9 && id !== undefined) supportWallBase(id);
       tieEnds(a, b, z0, z1);
+    }
+    if (out.groups.length && d.typology && MASONRY_WALLS.has(d.typology)) {
+      const masonry = d.masonry ? { masonry: d.masonry } : {};
+      out.system = editWallSystem(out.groups[0]!, { typology: d.typology, ...masonry }) ?? undefined;
+      if (out.system) editWallSystem(out.groups[0]!, { typology: 'masonry', ...masonry });
     }
   });
   return out;
@@ -113,13 +123,16 @@ export function wallStorey(groupId: number): WallStorey | null {
   const g = modelStore.model.groups.get(groupId);
   if (!g || (g.data as { kind?: string } | undefined)?.kind !== 'wall') return null;
   const shells = [...(g.members.quads ?? []).map((q) => modelStore.quads.get(q)), ...(g.members.plates ?? []).map((q) => modelStore.plates.get(q))].filter((x): x is NonNullable<typeof x> => !!x);
-  const pts = [...new Set(shells.flatMap((q) => q.nodes))].map((n) => modelStore.nodes.get(n)).filter((n): n is NonNullable<typeof n> => !!n);
-  if (pts.length < 3 || !shells.length) return null;
+  // A plate drawn with the plate tool and not meshed yet stands on its outline.
+  const surface = (g.data as { surface?: { loops: number[]; thickness: number; materialId: number } } | undefined)?.surface;
+  const outline = !shells.length && surface ? (g.members.nodes ?? []).slice(0, surface.loops[0] ?? 0) : [];
+  const pts = [...new Set([...shells.flatMap((q) => q.nodes), ...outline])].map((n) => modelStore.nodes.get(n)).filter((n): n is NonNullable<typeof n> => !!n);
+  if (pts.length < 3 || (!shells.length && !outline.length)) return null;
   let a = pts[0]!, b = pts[0]!, far = -1;
   for (const p of pts) for (const q of pts) { const d = Math.hypot(q.x - p.x, q.y - p.y); if (d > far) { far = d; a = p; b = q; } }
   if (a.x > b.x + 1e-6 || (Math.abs(a.x - b.x) <= 1e-6 && a.y > b.y)) [a, b] = [b, a];
   const zs = pts.map((p) => p.z ?? 0);
-  const first = shells[0]! as { thickness?: number; materialId?: number; nodes: number[] };
+  const first = (shells[0] ?? { thickness: surface!.thickness, materialId: surface!.materialId, nodes: outline }) as { thickness?: number; materialId?: number; nodes: number[] };
   const corners = first.nodes.map((n) => modelStore.nodes.get(n)!).filter(Boolean);
   const mesh = Math.max(0.1, ...corners.map((p, i) => { const q = corners[(i + 1) % corners.length]!; return Math.hypot(q.x - p.x, q.y - p.y, (q.z ?? 0) - (p.z ?? 0)); }));
   return { a: { x: a.x, y: a.y }, b: { x: b.x, y: b.y }, z0: Math.min(...zs), z1: Math.max(...zs), thickness: first.thickness ?? 0.2, materialId: first.materialId ?? 1, length: far, mesh: Math.min(mesh, 1) };

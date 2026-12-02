@@ -12,6 +12,9 @@
   import { TYPED_KEY } from '../../lib/model/building/drafting-input';
   import { BEAM_PROFILE_FAMILIES, COLUMN_PROFILE_FAMILIES, COMPOSITE_FAMILIES, COMPOSITE_KINDS, encased, type CompositeKind } from '../../lib/model/building/catalogue-section';
   import { TYPOLOGIES } from '../../lib/model/physical/types';
+  import { SLAB_TYPES } from '../../lib/model/building/plate-types';
+  import { MASONRY_WALLS } from '../../lib/model/building/wall-systems';
+  import { MASONRY_UNIT_KEYS } from '../../lib/model/building/masonry-units';
   import { profileByName } from '../../lib/data/steel-profiles';
   import { DECKS } from '../../lib/model/building/slab-catalogue';
   import { spanDegrees, SPANNED_SLABS as SPANNED } from '../../lib/model/building/slab-span';
@@ -184,6 +187,13 @@
               {#each TYPOLOGIES.wall ?? [] as tp (tp)}<option value={tp}>{t(`physical.typ.${tp}`)}</option>{/each}
             </select>
           </label>
+          {#if MASONRY_WALLS.has(c.wallTypology)}
+            <label class="pd-size" title={t('wall.unitHint')}>
+              <select bind:value={c.wallMasonry.unit} aria-label={t('wall.unit')} data-testid="plan-draw-wall-unit">
+                {#each MASONRY_UNIT_KEYS as u (u)}<option value={u}>{t(`wall.unit.${u}`)}</option>{/each}
+              </select>
+            </label>
+          {/if}
         {/if}
       </div>
       <div class="pd-g">
@@ -261,7 +271,7 @@
       <div class="pd-g">
         <label class="pd-size" title={t('planDraw.slabTypologyHint')}><span class="pd-cap">{t('physical.typology')}</span>
           <select bind:value={sl.typology} data-testid="plan-draw-slab-typology">
-            {#each (TYPOLOGIES.slab ?? []).filter((x) => x !== 'ramp') as tp (tp)}<option value={tp}>{t(`physical.typ.${tp}`)}</option>{/each}
+            {#each SLAB_TYPES as tp (tp)}<option value={tp}>{t(`physical.typ.${tp}`)}</option>{/each}
           </select>
         </label>
       </div>
