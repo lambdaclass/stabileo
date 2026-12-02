@@ -205,7 +205,7 @@
   .confirm { border: 1px solid var(--st-warn); background: var(--st-warn-bg); border-radius: var(--st-radius); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; }
   .primary, .ghost { font-family: var(--st-sans); font-size: 0.8rem; padding: 6px 14px; border-radius: var(--st-radius); cursor: pointer; }
-  .primary { background: var(--st-accent-fill); border: 1px solid var(--st-accent-fill); color: #fff; font-weight: 600; align-self: flex-start; }
+  .primary { background: var(--st-accent-fill); border: 1px solid var(--st-accent-fill); color: var(--st-text-on-accent); font-weight: 600; align-self: flex-start; }
   .primary:hover:not(:disabled) { background: var(--st-accent-fill-hover); }
   .primary:disabled { opacity: 0.6; cursor: default; }
   .ghost { background: none; border: 1px solid var(--st-hair-strong); color: var(--st-text-2); align-self: flex-start; }

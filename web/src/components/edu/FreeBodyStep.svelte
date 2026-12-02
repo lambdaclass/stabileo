@@ -391,10 +391,10 @@
   .verif-incorrect input { border-color: var(--st-danger); background: color-mix(in srgb, var(--st-danger) 10%, transparent); }
   input.revealed { color: var(--st-warn); font-style: italic; border-color: var(--st-warn); background: color-mix(in srgb, var(--st-warn) 10%, transparent); }
   .verify-btn {
-    justify-self: start; padding: 6px 16px; background: var(--st-accent); border: 1px solid var(--st-accent);
+    justify-self: start; padding: 6px 16px; background: var(--st-accent-fill); border: 1px solid var(--st-accent-fill);
     border-radius: var(--st-radius); color: var(--st-text-on-accent); font: 600 0.72rem var(--st-sans); cursor: pointer;
   }
-  .verify-btn:hover:not(:disabled) { background: var(--st-accent-hover); border-color: var(--st-accent-hover); }
+  .verify-btn:hover:not(:disabled) { background: var(--st-accent-fill-hover); border-color: var(--st-accent-fill-hover); }
   .verify-btn:disabled { background: none; color: var(--st-ok); border-color: var(--st-ok); cursor: default; }
   .reveal-btn {
     padding: 2px 8px; background: none; border: 1px solid var(--st-hair); border-radius: var(--st-radius);

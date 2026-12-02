@@ -789,8 +789,8 @@
   .gate-input:focus { outline: none; border-color: var(--st-focus); }
 
   .gate-start {
-    background: var(--st-accent);
-    border: 1px solid var(--st-accent);
+    background: var(--st-accent-fill);
+    border: 1px solid var(--st-accent-fill);
     color: var(--st-text-on-accent);
     font-family: var(--st-sans);
     font-weight: 600;

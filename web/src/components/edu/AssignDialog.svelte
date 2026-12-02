@@ -149,7 +149,7 @@
   .row, .link-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .link { flex: 1; min-width: 0; }
   .primary, .ghost { font-family: var(--st-sans); font-size: 0.8rem; padding: 6px 14px; border-radius: var(--st-radius); cursor: pointer; align-self: flex-start; }
-  .primary { background: var(--st-accent-fill); border: 1px solid var(--st-accent-fill); color: #fff; font-weight: 600; }
+  .primary { background: var(--st-accent-fill); border: 1px solid var(--st-accent-fill); color: var(--st-text-on-accent); font-weight: 600; }
   .primary:disabled { opacity: 0.6; cursor: default; }
   .ghost { background: none; border: 1px solid var(--st-hair-strong); color: var(--st-text-2); }
 </style>

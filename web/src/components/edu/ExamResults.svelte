@@ -95,6 +95,6 @@
   li.incorrect .verdict { color: var(--st-danger); }
   .why { font-size: 0.78rem; color: var(--st-text-3); }
   .primary, .ghost { font-family: var(--st-sans); font-size: 0.8rem; padding: 6px 14px; border-radius: var(--st-radius); cursor: pointer; align-self: flex-start; }
-  .primary { background: var(--st-accent-fill); border: 1px solid var(--st-accent-fill); color: #fff; font-weight: 600; }
+  .primary { background: var(--st-accent-fill); border: 1px solid var(--st-accent-fill); color: var(--st-text-on-accent); font-weight: 600; }
   .ghost { background: none; border: 1px solid var(--st-hair-strong); color: var(--st-text-2); }
 </style>
