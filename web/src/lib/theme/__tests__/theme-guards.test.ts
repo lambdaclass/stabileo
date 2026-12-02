@@ -108,15 +108,60 @@ describe('the raw-context census', () => {
   });
 });
 
+const stripComments = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, ' ');
+
 const lightTokens = (() => {
-  const css = readFileSync(join(SRC, 'styles/tokens.css'), 'utf8');
+  const css = stripComments(readFileSync(join(SRC, 'styles/tokens.css'), 'utf8'));
   const block = css.slice(css.indexOf(":root[data-theme='light']"));
-  return new Set([...block.slice(0, block.indexOf('\n}')).matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]!));
+  return new Map([...block.slice(0, block.indexOf('\n}')).matchAll(/(--[\w-]+)\s*:([^;}]*)/g)].map((m) => [m[1]!, m[2]!.trim()]));
 })();
 
-function darkInk(text: string): number {
-  const shielded = text.replace(/var\(\s*(--[\w-]+)\s*,\s*var\(\s*--st-ink(?:-\d)?\s*(?:,[^()]*)?\)\s*\)/g, (all, first: string) => (lightTokens.has(first) ? '' : all));
-  return [...shielded.matchAll(/var\(\s*--st-ink(?:-\d)?\s*[,)]/g)].length;
+const CSS_WIDE = /^(?:initial|inherit|unset|revert|revert-layer)$/i;
+const DARK_INK = /^--st-ink(?:-\d)?$/;
+
+type VarRef = { name: string; fallback: string | null };
+
+function varRefs(text: string): VarRef[] {
+  const out: VarRef[] = [];
+  const re = /\bvar\(/g;
+  for (let m = re.exec(text); m; m = re.exec(text)) {
+    let depth = 1, i = re.lastIndex, comma = -1;
+    for (; i < text.length && depth > 0; i++) {
+      const c = text[i];
+      if (c === '(') depth++;
+      else if (c === ')') depth--;
+      else if (c === ',' && depth === 1 && comma < 0) comma = i;
+    }
+    const end = depth === 0 ? i - 1 : text.length;
+    const name = text.slice(re.lastIndex, comma < 0 ? end : comma).trim();
+    out.push({ name, fallback: comma < 0 ? null : text.slice(comma + 1, end) });
+    re.lastIndex = end;
+  }
+  return out;
+}
+
+function setsInitial(texts: readonly string[]): Set<string> {
+  const out = new Set<string>();
+  for (const t of texts.map(stripComments)) {
+    for (const m of t.matchAll(/(--[\w-]+)\s*[:=]\s*["']?\s*(initial|unset|revert-layer|revert)\s*["']?\s*(?:!important\s*)?[;}"'\n]/gi)) out.add(m[1]!);
+    for (const m of t.matchAll(/setProperty\(\s*['"`](--[\w-]+)['"`]\s*,\s*['"`]\s*(?:initial|unset|revert-layer|revert)\s*['"`]/gi)) out.add(m[1]!);
+  }
+  return out;
+}
+
+function shields(name: string, invalidated: ReadonlySet<string>): boolean {
+  const value = lightTokens.get(name);
+  return value !== undefined && value !== '' && !CSS_WIDE.test(value) && darkInkIn(value, invalidated) === 0 && !invalidated.has(name);
+}
+
+function darkInkIn(text: string, invalidated: ReadonlySet<string>): number {
+  return varRefs(text).reduce((n, r) => n + (DARK_INK.test(r.name) ? 1 : 0) + (r.fallback === null || (!DARK_INK.test(r.name) && shields(r.name, invalidated)) ? 0 : darkInkIn(r.fallback, invalidated)), 0);
+}
+
+const componentInitials = () => setsInitial(files(SRC, /\.(svelte|css|ts)$/).filter((p) => themed(p) && !p.endsWith('styles/tokens.css')).map((p) => readFileSync(p, 'utf8')));
+
+function darkInk(text: string, invalidated: ReadonlySet<string> = new Set()): number {
+  return darkInkIn(stripComments(text), invalidated);
 }
 
 describe('the dark ink guard', () => {
@@ -129,7 +174,7 @@ describe('the dark ink guard', () => {
   });
 
   it('exempts a fallback only behind a token the light theme sets', () => {
-    expect(lightTokens.has('--st-surface')).toBe(true);
+    expect(lightTokens.get('--st-surface')).toBeTruthy();
     expect(darkInk('a { background: var(--st-surface, var(--st-ink)); }')).toBe(0);
     expect(darkInk('a { background: var( --st-surface , var( --st-ink-2 ) ); }')).toBe(0);
     expect(darkInk('a { background: var(--my-own, var(--st-ink)); }')).toBe(1);
@@ -139,6 +184,23 @@ describe('the dark ink guard', () => {
 
   it('does not read another token that starts the same', () => {
     expect(darkInk('a { color: var(--st-inkwell); border: var(--st-ink-strong); }')).toBe(0);
+  });
+
+  it('reads a reference with comments inside it, and not one that is wholly a comment', () => {
+    expect(darkInk('a { color: var(/* colour */ --st-ink); }')).toBe(1);
+    expect(darkInk('a { color: var(--st-ink /* dark */, #000); }')).toBe(1);
+    expect(darkInk('a { background: var(--st-surface /* light */, /* x */ var( /* y */ --st-ink-2)); }')).toBe(0);
+    expect(darkInk('a { background: var(--my-own /* x */, var(/* y */--st-ink)); }')).toBe(1);
+    expect(darkInk('/* a { color: var(--st-ink); } */ a { color: var(--st-surface); }')).toBe(0);
+    expect(darkInk('a { background: var(--st-surface, var(--x, var(--st-ink))); }')).toBe(0);
+    expect(darkInk('a { background: var(--my-own, var(--x, var(--st-ink))); }')).toBe(1);
+  });
+
+  it('exempts a fallback only behind a token whose light value is valid and that no component sets to initial', () => {
+    expect(darkInk('a { background: var(--st-surface, var(--st-ink)); }', new Set(['--st-surface']))).toBe(1);
+    expect(setsInitial(['.x { --st-surface: initial; }', '.y { --st-text: /* c */ initial }', '<div style="--st-bg: initial">', 'el.style.setProperty(\'--st-accent\', \'initial\')', '.z { --st-border: #fff; }'])).toEqual(new Set(['--st-surface', '--st-text', '--st-bg', '--st-accent']));
+    expect([...lightTokens].filter(([, v]) => v === '' || CSS_WIDE.test(v))).toEqual([]);
+    expect([...componentInitials()].filter((n) => lightTokens.has(n))).toEqual([]);
   });
 });
 
@@ -169,8 +231,9 @@ describe('new code follows the theme, in the editor and on the public pages', ()
     expect(grew('contexts'), 'take the context with themedContext(canvas) from lib/theme/ink').toEqual([]);
   });
   it('no component paints with the dark ink palette, which has no light value', () => {
+    const initials = componentInitials();
     const raw = files(SRC, /\.(svelte|css|ts)$/).filter((p) => themed(p) && !p.endsWith('styles/tokens.css'))
-      .filter((p) => darkInk(readFileSync(p, 'utf8')) > 0)
+      .filter((p) => darkInk(readFileSync(p, 'utf8'), initials) > 0)
       .map(rel);
     expect(raw, 'use --st-bg or --st-surface…, which styles/tokens.css gives a value in each theme').toEqual([]);
   });
