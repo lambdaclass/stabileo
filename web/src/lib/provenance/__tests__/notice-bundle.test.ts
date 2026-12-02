@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import { setImmediate } from 'node:timers/promises';
 import { readFileSync, rmSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { setImmediate } from 'node:timers/promises';
 import { inflateRawSync } from 'node:zlib';
 import packed from 'virtual:result-change-packed';
 import { RESULT_CHANGES } from '../full-registry';
@@ -11,6 +11,27 @@ import { REGISTRY_LOCALES } from '../registry';
 import { sharedBuild, SHARED_PLAIN_BUILD } from '../../utils/__tests__/shared-build';
 
 const SHARED = sharedBuild(SHARED_PLAIN_BUILD);
+
+async function checkLazyNotices(initial: string, allProduct: string, changes: typeof RESULT_CHANGES.changes) {
+  for (const change of changes) {
+    const entry = `id:${JSON.stringify(change.id)},resultsVersion:${change.resultsVersion}`;
+    expect(allProduct.includes(entry), `duplicate registry entry: ${change.id}`).toBe(false);
+    expect(initial.includes(entry), `eager registry entry: ${change.id}`).toBe(false);
+    for (const locale of REGISTRY_LOCALES) {
+      expect(initial).not.toContain(change.explanation[locale]);
+      expect(initial).not.toContain(JSON.stringify(change.explanation[locale]).slice(1, -1));
+    }
+    await setImmediate();
+  }
+}
+
+it('known wrong result: #2595 — checking localized release notices gives the build runner an event-loop turn', async () => {
+  let serviced = false;
+  const turn = setImmediate().then(() => { serviced = true; });
+  await checkLazyNotices('', '', RESULT_CHANGES.changes.slice(0, 1));
+  expect(serviced).toBe(true);
+  await turn;
+});
 
 it('loads translated recheck notices outside the static app route closure', async () => {
   const web = resolve(__dirname, '../../../../..', 'web');
@@ -49,16 +70,7 @@ it('loads translated recheck notices outside the static app route closure', asyn
     expect(emitted).toBe(packed);
     expect(JSON.parse(inflateRawSync(Buffer.from(emitted!, 'base64')).toString('utf8'))).toEqual(RESULT_CHANGES);
     expect(allProduct.split(packed).length - 1).toBe(1);
-    for (const change of RESULT_CHANGES.changes) {
-      await setImmediate();
-      const entry = `id:${JSON.stringify(change.id)},resultsVersion:${change.resultsVersion}`;
-      expect(allProduct.includes(entry), `duplicate registry entry: ${change.id}`).toBe(false);
-      expect(initial.includes(entry), `eager registry entry: ${change.id}`).toBe(false);
-      for (const locale of REGISTRY_LOCALES) {
-        expect(initial).not.toContain(change.explanation[locale]);
-        expect(initial).not.toContain(JSON.stringify(change.explanation[locale]).slice(1, -1));
-      }
-    }
+    await checkLazyNotices(initial, allProduct, RESULT_CHANGES.changes);
     console.info(`App static JavaScript: ${Buffer.byteLength(initial)} bytes; lazy notices: ${Buffer.byteLength(notices)} bytes`);
   } finally {
     if (!SHARED) rmSync(resolve(web, out), { recursive: true, force: true });

@@ -19,9 +19,13 @@
   try { if (window.opener) window.opener.postMessage(msg, location.origin); } catch (e) {}
   try { localStorage.setItem('stabileo-oauth-result', JSON.stringify(msg)); localStorage.removeItem('stabileo-oauth-result'); } catch (e) {}
   history.replaceState(null, '', location.pathname);
-  var l = (navigator.language || 'en').slice(0, 2);
-  var t = { es: 'Listo. Podés cerrar esta ventana.', pt: 'Pronto. Pode fechar esta janela.', de: 'Fertig. Sie können dieses Fenster schließen.', fr: 'C’est fait. Vous pouvez fermer cette fenêtre.', tr: 'Tamam. Bu pencereyi kapatabilirsiniz.', zh: '完成。您可以关闭此窗口。' };
-  document.getElementById('m').textContent = t[l] || 'Done. You can close this window.';
+  var saved;
+  try { saved = localStorage.getItem('stabileo-lang'); } catch (e) {}
+  var t = { en: 'Done. You can close this window.', es: 'Listo. Podés cerrar esta ventana.', pt: 'Pronto. Pode fechar esta janela.', de: 'Fertig. Sie können dieses Fenster schließen.', fr: 'C’est fait. Vous pouvez fermer cette fenêtre.', tr: 'Tamam. Bu pencereyi kapatabilirsiniz.', hu: 'Kész. Bezárhatja ezt az ablakot.', it: 'Fatto. Puoi chiudere questa finestra.', zh: '完成。您可以关闭此窗口。' };
+  var offered = '%STABILEO_OAUTH_LOCALES%'.split(',');
+  var preferred = (saved || '').split('-')[0].toLowerCase();
+  var browser = (navigator.language || '').split('-')[0].toLowerCase();
+  document.getElementById('m').textContent = (offered.includes(preferred) && t[preferred]) || (offered.includes(browser) && t[browser]) || t.en;
   setTimeout(function () { window.close(); }, 150);
 })();
 </script>

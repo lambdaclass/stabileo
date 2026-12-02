@@ -129,3 +129,8 @@ it('distinguishes the perfect branch from the fitted moment polynomial in every 
     expect(s.method).toContain('θ·λ(θ) = λ₁(−Δ + θ + αθ² + βθ³ + …)');
   }
 });
+
+it('the Italian sign note compares the corner rotation with a rotation, not with the moment', () => {
+  expect(translations.it.signs).not.toMatch(/rotazione maggiore del momento/);
+  expect(translations.it.signs).toMatch(/rotazione maggiore di quella (?:prodotta|indotta) da/);
+});

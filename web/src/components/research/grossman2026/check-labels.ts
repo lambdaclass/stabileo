@@ -6,6 +6,7 @@ const labels: Record<string, Record<string, string>> = {
     "fr": "Module volumique triangulaire",
     "tr": "Üçgen hacim modülü",
     "hu": "Háromszögrács térfogati modulusa",
+    'it': "Modulo di compressibilità triangolare",
     "zh": "三角形点阵体积模量"
   },
   "triangular-shear": {
@@ -15,6 +16,7 @@ const labels: Record<string, Record<string, string>> = {
     "fr": "Module de cisaillement triangulaire",
     "tr": "Üçgen kayma modülü",
     "hu": "Háromszögrács nyírási modulusa",
+    'it': "Modulo di taglio triangolare",
     "zh": "三角形点阵剪切模量"
   },
   "triangular-poisson": {
@@ -24,6 +26,7 @@ const labels: Record<string, Record<string, string>> = {
     "fr": "Poisson triangulaire = 1/3",
     "tr": "Üçgen Poisson = 1/3",
     "hu": "Háromszögrács Poisson-tényezője = 1/3",
+    'it': "Poisson triangolare = 1/3",
     "zh": "三角形点阵泊松比 = 1/3"
   },
   "triangular-isotropy": {
@@ -33,6 +36,7 @@ const labels: Record<string, Record<string, string>> = {
     "fr": "Isotropie triangulaire",
     "tr": "Üçgen izotropi",
     "hu": "Háromszögrács izotrópiája",
+    'it': "Isotropia triangolare",
     "zh": "三角形点阵各向同性"
   },
   "triangular-affinity": {
@@ -42,6 +46,7 @@ const labels: Record<string, Record<string, string>> = {
     "fr": "Déplacement non affine nul",
     "tr": "Afin olmayan yer değiştirme sıfır",
     "hu": "Nincs nem affin elmozdulás",
+    'it': "Spostamento non affine nullo",
     "zh": "无非仿射位移"
   },
   "bravais-stiffness": {
@@ -51,6 +56,7 @@ const labels: Record<string, Record<string, string>> = {
     "fr": "Rigidité périodique = Cauchy–Born",
     "tr": "Periyodik rijitlik = Cauchy–Born",
     "hu": "Periodikus merevség = Cauchy–Born",
+    'it': "Rigidezza periodica = Cauchy–Born",
     "zh": "周期性刚度 = Cauchy–Born"
   },
   "bravais-cauchy": {
@@ -60,6 +66,7 @@ const labels: Record<string, Record<string, string>> = {
     "fr": "Relation de Cauchy",
     "tr": "Cauchy bağıntısı",
     "hu": "Cauchy-reláció",
+    'it': "Relazione di Cauchy",
     "zh": "Cauchy 关系"
   },
   "square-shear": {
@@ -69,6 +76,7 @@ const labels: Record<string, Record<string, string>> = {
     "fr": "Réseau carré : cisaillement nul",
     "tr": "Kare kafes: kayma sıfır",
     "hu": "Négyzetrács: zérus nyírási modulus",
+    'it': "Reticolo quadrato: modulo di taglio nullo",
     "zh": "正方形点阵：剪切模量为零"
   },
   "square-stiffness": {
@@ -78,6 +86,7 @@ const labels: Record<string, Record<string, string>> = {
     "fr": "Réseau carré : rigidité axiale",
     "tr": "Kare kafes: eksenel rijitlik",
     "hu": "Négyzetrács: tengelyirányú merevség",
+    'it': "Reticolo quadrato: rigidezza assiale",
     "zh": "正方形点阵：轴向刚度"
   },
   "square-tension": {
@@ -87,6 +96,7 @@ const labels: Record<string, Record<string, string>> = {
     "fr": "Réseau carré en traction : C33 = 2t",
     "tr": "Çekmedeki kare kafes: C33 = 2t",
     "hu": "Húzott négyzetrács: C33 = 2t",
+    'it': "Reticolo quadrato in trazione: C33 = 2t",
     "zh": "受拉正方形点阵：C33 = 2t"
   },
   "energy": {
@@ -96,6 +106,7 @@ const labels: Record<string, Record<string, string>> = {
     "fr": "Énergie non linéaire et tenseur C",
     "tr": "Doğrusal olmayan enerji ve C tensörü",
     "hu": "Nemlineáris energia és a C tenzor",
+    'it': "Energia non lineare e tensore C",
     "zh": "非线性能量与 C 张量"
   },
   "energy-prestress": {
@@ -105,6 +116,7 @@ const labels: Record<string, Record<string, string>> = {
     "fr": "Énergie avec précontrainte",
     "tr": "Öngerilmeli enerji",
     "hu": "Energia előfeszítéssel",
+    'it': "Energia con pretensione",
     "zh": "含预应力的能量"
   },
   "rotation": {
@@ -114,6 +126,7 @@ const labels: Record<string, Record<string, string>> = {
     "fr": "Invariance par rotation",
     "tr": "Dönme değişmezliği",
     "hu": "Forgatási invariancia",
+    'it': "Invarianza per rotazione",
     "zh": "旋转不变性"
   },
   "dilution-floppy": {
@@ -123,6 +136,7 @@ const labels: Record<string, Record<string, string>> = {
     "fr": "Dilution z = 3 : G nul",
     "tr": "Seyreltme z = 3: G sıfır",
     "hu": "Ritkítás z = 3: G zérus",
+    'it': "Diluizione z = 3: G/k < 10⁻⁶",
     "zh": "稀化 z = 3：G 为零"
   },
   "dilution-rigid": {
@@ -132,6 +146,7 @@ const labels: Record<string, Record<string, string>> = {
     "fr": "Dilution z = 5.4 : G/k ≥ 0.1",
     "tr": "Seyreltme z = 5.4: G/k ≥ 0.1",
     "hu": "Ritkítás z = 5.4: G/k ≥ 0.1",
+    'it': "Diluizione z = 5.4: G/k ≥ 0.1",
     "zh": "稀化 z = 5.4：G/k ≥ 0.1"
   },
   "engine-displacement": {
@@ -141,6 +156,7 @@ const labels: Record<string, Record<string, string>> = {
     "fr": "Déplacements comparés au solveur de production",
     "tr": "Üretim çözücüsüyle yer değiştirmeler",
     "hu": "Elmozdulások a termékben használt megoldóval",
+    'it': "Spostamenti rispetto al motore di produzione",
     "zh": "位移与生产环境求解器对比"
   },
   "engine-force": {
@@ -150,6 +166,7 @@ const labels: Record<string, Record<string, string>> = {
     "fr": "Efforts comparés au solveur de production",
     "tr": "Üretim çözücüsüyle kuvvetler",
     "hu": "Erők a termékben használt megoldóval",
+    'it': "Forze rispetto al motore di produzione",
     "zh": "力与生产环境求解器对比"
   },
   "strip-bias": {
@@ -159,6 +176,7 @@ const labels: Record<string, Record<string, string>> = {
     "fr": "Bande 13 × 52 : effet de taille",
     "tr": "Şerit 13 × 52: boyut etkisi",
     "hu": "13 × 52-es sáv: méreteffektus",
+    'it': "Striscia 13 × 52: effetto di scala",
     "zh": "13 × 52 条带：尺寸效应"
   },
   "strip-26": {
@@ -168,6 +186,7 @@ const labels: Record<string, Record<string, string>> = {
     "fr": "Bande de largeur 26 : ν = 0.354",
     "tr": "Şerit genişliği 26: ν = 0.354",
     "hu": "26-os sávszélesség: ν = 0.354",
+    'it': "Striscia di larghezza 26: ν = 0.354",
     "zh": "条带宽度 26：ν = 0.354"
   },
   "strip-52": {
@@ -177,6 +196,7 @@ const labels: Record<string, Record<string, string>> = {
     "fr": "Bande de largeur 52 : ν = 0.345",
     "tr": "Şerit genişliği 52: ν = 0.345",
     "hu": "52-es sávszélesség: ν = 0.345",
+    'it': "Striscia di larghezza 52: ν = 0.345",
     "zh": "条带宽度 52：ν = 0.345"
   },
   "strip-extrapolation": {
@@ -186,6 +206,7 @@ const labels: Record<string, Record<string, string>> = {
     "fr": "Extrapolation de Richardson",
     "tr": "Richardson ekstrapolasyonu",
     "hu": "Richardson-extrapoláció",
+    'it': "Estrapolazione di Richardson",
     "zh": "Richardson 外推"
   },
   "eq9": {
@@ -195,6 +216,7 @@ const labels: Record<string, Record<string, string>> = {
     "fr": "Éq. (9) du supplément : rigidité inverse au carré",
     "tr": "Ek Denk. (9): ters kare rijitlik",
     "hu": "Kiegészítő (9) egyenlet: fordított négyzetes merevség",
+    'it': "Eq. (9) supplementare: rigidezza inversa al quadrato",
     "zh": "补充材料式 (9)：反平方刚度"
   },
   "hookean-convention": {
@@ -204,6 +226,7 @@ const labels: Record<string, Record<string, string>> = {
     "fr": "Constantes égales : ν = 1/6",
     "tr": "Eşit sabitler: ν = 1/6",
     "hu": "Azonos állandók: ν = 1/6",
+    'it': "Costanti uguali: ν = 1/6",
     "zh": "相同常数：ν = 1/6"
   },
   "eq9-convention": {
@@ -213,6 +236,7 @@ const labels: Record<string, Record<string, string>> = {
     "fr": "Éq. (9) : ν = 8/27",
     "tr": "Denk. (9): ν = 8/27",
     "hu": "(9) egyenlet: ν = 8/27",
+    'it': "Eq. (9): ν = 8/27",
     "zh": "式 (9)：ν = 8/27"
   },
   "fig7": {
@@ -222,6 +246,7 @@ const labels: Record<string, Record<string, string>> = {
     "fr": "Fig. 7 : courbe calculée, 741 points",
     "tr": "Şekil 7: hesap eğrisi, 741 nokta",
     "hu": "7. ábra: számított görbe, 741 pont",
+    'it': "Fig. 7: linea calcolata, 741 punti",
     "zh": "图 7：计算线，741 个点"
   },
   "honey-3": {
@@ -231,6 +256,7 @@ const labels: Record<string, Record<string, string>> = {
     "fr": "Nid-d’abeilles : éq. (23), k = 10⁻³",
     "tr": "Petek: Denk. (23), k = 10⁻³",
     "hu": "Méhsejtrács: (23) egyenlet, k = 10⁻³",
+    'it': "Nido d’ape: eq. (23), k = 10⁻³",
     "zh": "蜂窝：式 (23)，k = 10⁻³"
   },
   "honey-6": {
@@ -240,6 +266,7 @@ const labels: Record<string, Record<string, string>> = {
     "fr": "Nid-d’abeilles : éq. (23), k = 10⁻⁶",
     "tr": "Petek: Denk. (23), k = 10⁻⁶",
     "hu": "Méhsejtrács: (23) egyenlet, k = 10⁻⁶",
+    'it': "Nido d’ape: eq. (23), k = 10⁻⁶",
     "zh": "蜂窝：式 (23)，k = 10⁻⁶"
   },
   "fig9": {
@@ -249,6 +276,7 @@ const labels: Record<string, Record<string, string>> = {
     "fr": "Fig. 9 : modules moyens (η = 0.01)",
     "tr": "Şekil 9: ortalama modüller (η = 0.01)",
     "hu": "9. ábra: átlagos modulusok (η = 0.01)",
+    "it": "Fig. 9: moduli medi (η = 0.01)",
     "zh": "图 9：平均模量 (η = 0.01)"
   },
   "fig5-periodic": {
@@ -258,6 +286,7 @@ const labels: Record<string, Record<string, string>> = {
     "fr": "Fig. 5 : comparaison entre cellules périodiques et bandes",
     "tr": "Şekil 5: periyodik hücre ve şerit karşılaştırması",
     "hu": "5. ábra: periodikus cella és sáv összevetése",
+    'it': "Fig. 5: confronto tra celle periodiche e strisce",
     "zh": "图 5：周期性单元与条带的比较"
   },
   "zero-crossing": {
@@ -267,6 +296,7 @@ const labels: Record<string, Record<string, string>> = {
     "fr": "Passage à zéro entre protocoles",
     "tr": "Protokoller arası sıfır geçişi",
     "hu": "Zérushely-átmenet a protokollok között",
+    'it': "Passaggio per zero tra protocolli",
     "zh": "不同方案间的过零点"
   },
   "ensemble-regression": {
@@ -276,6 +306,7 @@ const labels: Record<string, Record<string, string>> = {
     "fr": "Régression de l’ensemble périodique à η = 0.5",
     "tr": "η = 0.5 için periyodik topluluk regresyonu",
     "hu": "Periodikus sokaság regressziója η = 0.5 esetén",
+    'it': "Regressione dell’insieme periodico a η = 0.5",
     "zh": "η = 0.5 时周期性系综的回归"
   }
 };
@@ -301,6 +332,7 @@ const comparisonLabels: Record<string, Record<string, string>> = {
     fr: 'Réseaux ordonnés, ν (éq. 9 du supplément), 7 réseaux × 37 orientations',
     tr: 'Düzenli kafesler, ν (Ek Denk. 9), 7 kafes × 37 yönelim',
     hu: 'Rendezett rácsok, ν (kiegészítő 9. egyenlet), 7 rács × 37 irány',
+    it: 'Reticoli ordinati, ν (eq. 9 del supplemento), 7 reticoli × 37 orientazioni',
     zh: '有序点阵的 ν（补充材料式 9），7 种点阵 × 37 个方向',
   },
   fig7: {
@@ -311,6 +343,7 @@ const comparisonLabels: Record<string, Record<string, string>> = {
     fr: 'Module d’Young du réseau (3, 2) selon l’orientation, multiplié par l’aire du triangle',
     tr: '(3, 2) kafesinin yönelime göre Young modülü, üçgen alanıyla çarpılmış',
     hu: 'A (3, 2) rács Young-modulusa az irány függvényében, a háromszög területével szorozva',
+    it: 'Modulo di Young del reticolo (3, 2) al variare dell’orientazione, moltiplicato per l’area del triangolo',
     zh: '(3, 2) 点阵杨氏模量随方向的变化，乘以三角形面积',
   },
   'honey-3': {
@@ -321,6 +354,7 @@ const comparisonLabels: Record<string, Record<string, string>> = {
     fr: 'Nid-d’abeilles : ν selon l’éq. (23), ressorts centraux souples k = 10⁻³',
     tr: 'Petek: Denk. (23)’e göre ν, yumuşak merkez yayları k = 10⁻³',
     hu: 'Méhsejtrács: ν a (23) egyenlet szerint, puha középső rugók, k = 10⁻³',
+    it: 'ν del reticolo a nido d’ape, eq. (23), molle centrali cedevoli k = 10⁻³',
     zh: '蜂窝：式 (23) 的 ν，软中心弹簧 k = 10⁻³',
   },
   'honey-6': {
@@ -331,6 +365,7 @@ const comparisonLabels: Record<string, Record<string, string>> = {
     fr: 'Nid-d’abeilles : ν selon l’éq. (23), ressorts centraux souples k = 10⁻⁶',
     tr: 'Petek: Denk. (23)’e göre ν, yumuşak merkez yayları k = 10⁻⁶',
     hu: 'Méhsejtrács: ν a (23) egyenlet szerint, puha középső rugók, k = 10⁻⁶',
+    it: 'ν del reticolo a nido d’ape, eq. (23), molle centrali cedevoli k = 10⁻⁶',
     zh: '蜂窝：式 (23) 的 ν，软中心弹簧 k = 10⁻⁶',
   },
   'fig9-bulk': {
@@ -341,6 +376,7 @@ const comparisonLabels: Record<string, Record<string, string>> = {
     fr: 'Module de compressibilité B du réseau triangulaire (fig. 9, η = {eta})',
     tr: 'Üçgen kafesin hacim modülü B (Şekil 9, η = {eta})',
     hu: 'A háromszögrács B térfogati modulusa (9. ábra, η = {eta})',
+    it: 'Modulo di compressibilità B del reticolo triangolare (Fig. 9, η = {eta})',
     zh: '三角形点阵的体积模量 B（图 9，η = {eta}）',
   },
   'fig9-shear': {
@@ -351,6 +387,7 @@ const comparisonLabels: Record<string, Record<string, string>> = {
     fr: 'Module de cisaillement G du réseau triangulaire (fig. 9, η = {eta})',
     tr: 'Üçgen kafesin kayma modülü G (Şekil 9, η = {eta})',
     hu: 'A háromszögrács G nyírási modulusa (9. ábra, η = {eta})',
+    it: 'Modulo di taglio G del reticolo triangolare (Fig. 9, η = {eta})',
     zh: '三角形点阵的剪切模量 G（图 9，η = {eta}）',
   },
   'fig5-periodic': {
@@ -361,6 +398,7 @@ const comparisonLabels: Record<string, Record<string, string>> = {
     fr: 'Mousse : ν périodique moyen face aux barres d’erreur de la fig. 5 (η = 0 … {last} ; protocoles différents)',
     tr: 'Köpük: periyodik ortalama ν, Şekil 5 hata çubuklarına karşı (η = 0 … {last}; farklı protokoller)',
     hu: 'Hab: a periodikus átlagos ν az 5. ábra hibasávjaihoz képest (η = 0 … {last}; eltérő protokollok)',
+    it: 'ν della schiuma, media periodica rispetto alle barre d’errore delle strisce in Fig. 5 (η = 0 … {last}, protocolli diversi)',
     zh: '泡沫：周期性平均 ν 与图 5 误差棒对比（η = 0 … {last}；方案不同）',
   },
   'zero-crossing': {
@@ -371,6 +409,7 @@ const comparisonLabels: Record<string, Record<string, string>> = {
     fr: 'Désordre η auquel le ν de la mousse s’annule (cellules périodiques ; l’article utilise des bandes)',
     tr: 'Köpüğün ν değerinin sıfırı geçtiği düzensizlik η (periyodik hücreler; makale şerit kullandı)',
     hu: 'Az a η rendezetlenség, ahol a hab ν-je nullán halad át (periodikus cellák; a cikk sávokat használt)',
+    it: 'Disordine η per cui il ν della schiuma si annulla (celle periodiche, l’articolo usa strisce)',
     zh: '泡沫 ν 过零时的无序度 η（周期性单元；论文使用条带）',
   },
   strip: {
@@ -381,6 +420,7 @@ const comparisonLabels: Record<string, Record<string, string>> = {
     fr: 'ν de la bande à η = {eta} (13 × 52, moyenne de 10 échantillons)',
     tr: 'η = {eta} için şerit ν değeri (13 × 52, 10 örneğin ortalaması)',
     hu: 'A sáv ν-je η = {eta} esetén (13 × 52, 10 minta átlaga)',
+    it: 'ν della striscia a η = {eta} (13 × 52, media di 10 campioni)',
     zh: 'η = {eta} 时条带的 ν（13 × 52，10 个样本的平均值）',
   },
 };

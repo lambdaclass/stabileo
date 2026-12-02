@@ -94,7 +94,7 @@ const body: PostBody = {
       "k": "ul",
       "items": [
         "Végponttól végpontig tartó tanúsítványok keretekre és rácsos tartókra: egy független ellenőrző a modellből újraépíti a merevséget és a terheket, és az elmozdulásokat a modellhez képest tanúsítja, nem csak a motor által összeállított mátrixokhoz képest. Már három olyan esetet talált, ahol a motor és a modell nem egyezett.",
-        "Ugyanaz a modell mindig bitre pontosan ugyanazokat a számokat adja, és minden jelentés, munkafüzet és CSV rögzíti, melyik verzió és milyen adatok állították elő.",
+        "Azonos megoldóprogrammal és futtatási környezetben az ismételt számítás bitenként reprodukálható. A jelentés, munkafüzet és CSV rögzíti a verziót és a bemeneti adatokat.",
         "A CIRSOC 201 szerinti betonméretezés egyetlen implementációból származik, a motorból.",
         "Hibabecslés a lemezek és héjak hálójára, becslésként megjelenítve, sosem tanúsítottként."
       ]

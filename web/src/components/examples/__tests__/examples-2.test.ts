@@ -47,7 +47,7 @@ describe('rc-column', () => {
     expect(beta1(70)).toBe(0.65);
     const d = 0.25 + (0.25 - 0.04 - 0.01 - 0.01);
     expect(balancedPoint(m).c).toBeCloseTo(d * 0.003 / (0.003 + 420 / 200000), 12);
-    expect(tieSpacing(m)).toBeCloseTo(0.24, 12);
+    expect(tieSpacing(m)).toBeCloseTo(0.32, 12);
   });
   it('utilisation is below one inside the diagram and above it outside', () => {
     expect(readout(run(rcColumn, { pu: 1000, mu: 50 }), 'utilisation').value).toBeLessThan(1);
@@ -166,4 +166,66 @@ describe('tower', () => {
   it('draws three mode shapes and the buckling mode', () => {
     expect(Object.keys(run(tower).views)).toEqual(['mode1', 'mode2', 'mode3', 'buckling']);
   });
+});
+
+it.each([
+  [0.40, 20, 0.32],
+  [0.34, 32, 0.34],
+  [0.31, 20, 0.31],
+  [0.32, 20, 0.32],
+  [0.33, 20, 0.32],
+])('known wrong result: #2595 — 2025 column of width %s with bar diameter %s', (b, barDia, spacing) => {
+  const out = run(rcColumn, { b, barDia });
+  expectElevationSpacing(out, spacing);
+});
+
+function tieLevelsOf(out: Ok) {
+  const { xy, cells, values } = out.views.elevation;
+  return values.flatMap((category, i) => {
+    const a = xy[2 * cells[2 * i] + 1], z = xy[2 * cells[2 * i + 1] + 1];
+    return category === 1 && a === z ? [z] : [];
+  });
+}
+
+function expectElevationSpacing(out: Ok, spacing: number) {
+  const levels = tieLevelsOf(out);
+  expect(levels.length).toBeGreaterThan(1);
+  const interval = levels[1] - levels[0];
+  expect(interval).toBeLessThanOrEqual(spacing + 1e-12);
+  for (let i = 1; i < levels.length; i++) expect(levels[i] - levels[i - 1]).toBeCloseTo(interval, 12);
+  expect(levels[0]).toBeGreaterThanOrEqual(0);
+  expect(levels[0]).toBeLessThanOrEqual(spacing / 2 + 1e-12);
+  expect(3 - levels.at(-1)!).toBeLessThanOrEqual(spacing / 2 + 1e-12);
+  expect(3 - levels.at(-1)!).toBeCloseTo(levels[0], 12);
+  expect(readout(out, 'tieSpacing').value).toBeCloseTo(spacing * 100, 12);
+}
+
+it('known wrong result: #2595 — tie diameter governs the square column drawing and readout', () => {
+  expectElevationSpacing(run(rcColumn, { b: 0.5, h: 0.5, barDia: 32, perFace: 2 }), 0.48);
+});
+
+it('known wrong result: #2595 — depth alone governs the rectangular column elevation and readout', () => {
+  expectElevationSpacing(run(rcColumn, { b: 0.50, h: 0.30, barDia: 20, perFace: 2 }), 0.30);
+});
+
+it.each([0.30, 0.31, 0.32, 0.333, 0.34])('known wrong result: #2595 — ties cover both ends of the displayed column within half a spacing, width %s', b => {
+  const cover = 0.04;
+  const out = run(rcColumn, { b, cover, perFace: 2 });
+  const spacing = Math.min(b, 16 * 0.020, 48 * 0.010);
+  expectElevationSpacing(out, spacing);
+  expect(tieLevelsOf(out)[0]).toBeGreaterThanOrEqual(cover + 0.005 - 1e-12);
+});
+
+it('known wrong result: #2595 — a least dimension of 333 mm governs equal tie intervals within half a spacing of both ends', () => {
+  const out = run(rcColumn, { b: 0.333, barDia: 32, perFace: 2 });
+  expectElevationSpacing(out, 0.333);
+});
+
+it.each([0.25, 0.3, 0.35, 0.4, 0.45])('every example column of width %s keeps both tie layout conditions for each bar diameter and cover', b => {
+  for (const barDia of [12, 16, 20, 25, 32]) for (const cover of [0.025, 0.04, 0.06]) {
+    const v = { ...defaults(rcColumn.params), b, barDia, cover, perFace: 2 };
+    if (!barsFit(v)) continue;
+    const out = run(rcColumn, v);
+    expectElevationSpacing(out, Math.min(b, 0.5, 16 * barDia / 1000, 48 * 0.010));
+  }
 });

@@ -148,7 +148,7 @@ web/src/lib/export/provenance-attach.ts: const i = html.lastIndexOf('</body>');
 web/src/lib/export/report-docx.ts: CLASS_TONE.find(([re]) => re.test(cls))?.[1] ?? (/border:\s*2px solid/i.test(style) ? 'warn' : undefined);
 web/src/lib/export/report-docx.ts: const tex = /<annotation encoding="application\/x-tex">([\s\S]*?)<\/annotation>/.exec(markup)?.[1];
 web/src/lib/export/report-formats.ts: .replace(/<span class="katex-mathml">[\s\S]*?<\/math><\/span>/gi, '')
-web/scripts/check-research-route-size.mjs: return code.replaceAll("new URL('../wasm/dedaliano_engine_bg.wasm', import.meta.url)", "new URL('data:application/wasm;base64,AGFzbQEAAAA=')");
+web/scripts/build-route-artifact.mjs: return code.replaceAll("new URL('../wasm/dedaliano_engine_bg.wasm', import.meta.url)", "new URL('data:application/wasm;base64,AGFzbQEAAAA=')");
 web/scripts/gen-result-sites.mjs: for (const file of program.getSourceFiles().filter(f => sources.includes(f.fileName))) visit(file)
 web/scripts/prerender.ts: if (!/<script type="module"[^>]*src=/.test(head)) {
 web/scripts/research-cargo-notices.mjs: if (pkg.license.includes('Unicode-3.0')) needed.push(/^LICENSE-UNICODE$/i);
