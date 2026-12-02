@@ -76,7 +76,7 @@ export function cornerBars(plan: ExtraBarsPlan, rule: NonNullable<SlabPlanCode['
         const a = other(d), e = edges[d], sign = inward[d];
         const sMax = p.row.faces[face(d, 'bottom')].sMax;
         const mine = plan.packages.filter((pk) => pk.dir === d);
-        const alongCuts = squareCuts(faceAt[d], faceAt[d] + sign * side, mine.flatMap((pk) => pk.runs.filter((r) => r.face === layer).flatMap((r) => [r.from, r.to])));
+        const alongCuts = squareCuts(corner[d] + sign * Math.max(e.half, plan.cover), faceAt[d] + sign * side, mine.flatMap((pk) => pk.runs.filter((r) => r.face === layer).flatMap((r) => [r.from, r.to])));
         const acrossCuts = squareCuts(faceAt[a], faceAt[a] + inward[a] * side, mine.flatMap((pk) => [pk.band.from, pk.band.to]));
         const least = Math.min(...alongCuts.flatMap((along) => acrossCuts.map((across) => {
           samples.push({ layer, dir: d, along, across, where: p.name, required, sMax });
