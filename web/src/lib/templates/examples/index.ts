@@ -27,8 +27,10 @@ export async function codeExampleText(id: CodeExampleId): Promise<string> {
 }
 
 /** Replace the open model with a model-code example, as one undo step. */
-export async function loadCodeExample(id: CodeExampleId): Promise<void> {
+export async function loadCodeExample(id: CodeExampleId): Promise<boolean> {
+  const epoch = modelStore.loadEpoch;
   const parsed = codeToModel(await codeExampleText(id));
+  if (modelStore.loadEpoch !== epoch) return false;
   if (!parsed.snapshot) {
     throw new Error(`${id}: ${parsed.errors.map((e) => `line ${e.line}: ${e.message}`).join('; ')}`);
   }
@@ -37,4 +39,5 @@ export async function loadCodeExample(id: CodeExampleId): Promise<void> {
   modelStore.batch(() => modelStore.restore(snapshot));
   modelStore.refreshCanonicalSections();
   uiStore.useNative3DPresentation();
+  return true;
 }
