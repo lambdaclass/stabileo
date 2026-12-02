@@ -108,6 +108,41 @@ describe('the raw-context census', () => {
   });
 });
 
+const lightTokens = (() => {
+  const css = readFileSync(join(SRC, 'styles/tokens.css'), 'utf8');
+  const block = css.slice(css.indexOf(":root[data-theme='light']"));
+  return new Set([...block.slice(0, block.indexOf('\n}')).matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]!));
+})();
+
+/** References to --st-ink or --st-ink-N, leaving out only a fallback behind a token the light theme sets. */
+function darkInk(text: string): number {
+  const shielded = text.replace(/var\(\s*(--[\w-]+)\s*,\s*var\(\s*--st-ink(?:-\d)?\s*(?:,[^()]*)?\)\s*\)/g, (all, first: string) => (lightTokens.has(first) ? '' : all));
+  return [...shielded.matchAll(/var\(\s*--st-ink(?:-\d)?\s*[,)]/g)].length;
+}
+
+describe('the dark ink guard', () => {
+  it('finds --st-ink with spaces, with a fallback, and in a script\'s inline style', () => {
+    expect(darkInk('a { color: var(--st-ink); }')).toBe(1);
+    expect(darkInk('a { color: var( --st-ink ); }')).toBe(1);
+    expect(darkInk('a { color: var(--st-ink, #000); }')).toBe(1);
+    expect(darkInk('a { color: var(--st-ink-2,#111); }')).toBe(1);
+    expect(darkInk("el.style.background = 'var(--st-ink-3)';")).toBe(1);
+  });
+
+  it('exempts a fallback only behind a token the light theme sets', () => {
+    expect(lightTokens.has('--st-surface')).toBe(true);
+    expect(darkInk('a { background: var(--st-surface, var(--st-ink)); }')).toBe(0);
+    expect(darkInk('a { background: var( --st-surface , var( --st-ink-2 ) ); }')).toBe(0);
+    expect(darkInk('a { background: var(--my-own, var(--st-ink)); }')).toBe(1);
+    expect(lightTokens.has('--st-ink')).toBe(false);
+    expect(darkInk('a { background: var(--st-ink, var(--st-ink-2)); }')).toBe(2);
+  });
+
+  it('does not read another token that starts the same', () => {
+    expect(darkInk('a { color: var(--st-inkwell); border: var(--st-ink-strong); }')).toBe(0);
+  });
+});
+
 const updating = process.env.UPDATE_THEME_BASELINE === '1';
 
 describe('new code follows the theme, in the editor and on the public pages', () => {
@@ -135,8 +170,8 @@ describe('new code follows the theme, in the editor and on the public pages', ()
     expect(grew('contexts'), 'take the context with themedContext(canvas) from lib/theme/ink').toEqual([]);
   });
   it('no component paints with the dark ink palette, which has no light value', () => {
-    const raw = files(SRC, /\.(svelte|css)$/).filter((p) => themed(p) && !p.endsWith('styles/tokens.css'))
-      .filter((p) => /var\(--st-ink(-\d)?\)/.test(readFileSync(p, 'utf8').replace(/var\(--[\w-]+\s*,\s*var\(--st-ink(-\d)?\)\s*\)/g, '')))
+    const raw = files(SRC, /\.(svelte|css|ts)$/).filter((p) => themed(p) && !p.endsWith('styles/tokens.css'))
+      .filter((p) => darkInk(readFileSync(p, 'utf8')) > 0)
       .map(rel);
     expect(raw, 'use --st-bg or --st-surface…, which styles/tokens.css gives a value in each theme').toEqual([]);
   });
