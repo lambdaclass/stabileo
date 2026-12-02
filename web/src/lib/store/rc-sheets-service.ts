@@ -175,6 +175,9 @@ export function beamService(d: BeamDemand, own: Partial<Record<Group, BeamDemand
     Math.abs(best.at(governingChordStations([best]).moment).moment) ? c : best) : active[0]!;
   const peaks = governingChordStations(sets.combined ? [peakCurve] : active);
   const xm = root === 'start' ? 0 : root === 'end' ? d.length : peaks.moment;
+  const knots = [...new Set(active.flatMap((c) => c.xs))].sort((a, b) => a - b);
+  const momentsOf = (i: number) => knots.map((x) => curves[i]?.at(x).moment ?? 0);
+  const along = root ? undefined : { dead: momentsOf(0), live: momentsOf(1), roof: momentsOf(2) };
   const reading = (xd: number): ServiceSpan => {
     const state = (i: number): LoadState => {
       const c = curves[i];
@@ -182,7 +185,7 @@ export function beamService(d: BeamDemand, own: Partial<Record<Group, BeamDemand
       const m = c.at(xm).moment;
       return { k: c.at(xd).k, m: root ? -m : m };
     };
-    return { dead: state(0), live: state(1), roof: state(2), ...(sets.combined ? {states: { total: state(2), sustained: state(1) }} : {}), names, ...(psiCombo !== undefined ? { psiCombo } : {}) };
+    return { dead: state(0), live: state(1), roof: state(2), ...(sets.combined ? {states: { total: state(2), sustained: state(1) }} : {}), ...(along ? { along } : {}), names, ...(psiCombo !== undefined ? { psiCombo } : {}) };
   };
   const stations = [peaks.displacement];
   for (const c of active) {
@@ -283,7 +286,7 @@ export function attachService(input: DemandInput, beams: readonly BeamDemand[], 
   const roofNames = modelStore.loadCases.filter(c => TYPES.roof.includes(c.type.toUpperCase()) && !isCompositeCase(c)).map(c => c.name).join(', ');
   for (const member of [...beams, ...slabs] as Serviceable[]) {
     delete member.serviceOff;
-    if (roofNames) member.service = { dead: ZERO, live: ZERO, roof: ZERO, names: { dead: '', live: '', roof: roofNames } };
+    if (roofNames) member.service = { dead: ZERO, live: ZERO, roof: ZERO, names: { dead: '', live: '', roof: roofNames }, unsolved: true };
     else delete member.service;
   }
   const variants = new Map<Serviceable, ServiceSpan[]>();

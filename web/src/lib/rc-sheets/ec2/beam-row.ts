@@ -129,9 +129,9 @@ export function shearSteel(a: BeamAdopted, hogging: boolean): number {
 }
 
 function serviceMoments(d: BeamDemand, c: BeamContext): { moment: Record<'top' | 'bottom', number | null>; creep: number } {
-  const { ms, creep } = sustainedServiceMoment(d as BeamDemand & Serviceable, (c as BeamContext & { deflection?: DeflectionSettings }).deflection);
+  const { ms, hog, creep } = sustainedServiceMoment(d as BeamDemand & Serviceable, (c as BeamContext & { deflection?: DeflectionSettings }).deflection);
   const cantilever = d.ends?.start.kind === 'free' || d.ends?.end.kind === 'free';
-  return { moment: cantilever ? { top: ms, bottom: null } : { top: null, bottom: ms }, creep };
+  return { moment: cantilever ? { top: ms, bottom: null } : { top: hog, bottom: ms }, creep };
 }
 
 /** The shear, link and torsion requirement at the adopted bars' depth, link and outer bar; the flexural part as designed. */

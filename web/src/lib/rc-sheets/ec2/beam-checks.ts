@@ -2,7 +2,7 @@ import { barArea, faceLayout, meshArea, proposeMesh } from '../bars';
 import type { BarGroup, MeshBars } from '../types';
 import type { Ec2Params } from '../../engine/design/eurocode/ec2-params';
 import { maxBarSpacing, modifiedMaxDia, type Mat } from './basis';
-import { combinedStates, resolved, type DeflectionSettings, type Serviceable } from '../deflection';
+import { combinedStates, resolved, sustainedAlong, type DeflectionSettings, type Serviceable } from '../deflection';
 
 const KPA = 1000;
 
@@ -34,11 +34,14 @@ export function interactionStrut(T: number, V: number, g: TorsionGeom, vMax: (co
 
 export interface CrackRead { sigma: number; s: number; sMax: number; dia: number; diaMax: number; ok: boolean; used: boolean; noService: boolean }
 
-export function sustainedServiceMoment(own: Serviceable, given: DeflectionSettings | undefined): { ms: number | null; creep: number } {
+export function sustainedServiceMoment(own: Serviceable, given: DeflectionSettings | undefined): { ms: number | null; hog: number | null; creep: number } {
   const creep = resolved(given, own.service).creep;
-  if (own.serviceOff || !own.service) return { ms: null, creep };
+  if (own.serviceOff || !own.service || own.service.unsolved) return { ms: null, hog: null, creep };
   const spans = own.service.alternatives?.length ? own.service.alternatives : [own.service];
-  return { ms: Math.max(0, ...spans.map((x) => combinedStates(x, resolved(given, x).sustained).sustained.m)), creep };
+  if (spans.some((x) => x.unsolved)) return { ms: null, hog: null, creep };
+  const along = spans.map((x) => sustainedAlong(x, resolved(given, x).sustained));
+  const hog = along.every((a) => a?.length) ? Math.max(0, ...along.flatMap((a) => a!.map((m) => -m))) : null;
+  return { ms: Math.max(0, ...spans.map((x) => combinedStates(x, resolved(given, x).sustained).sustained.m)), hog, creep };
 }
 
 export function crackedSteelStress(ms: number, as: number, b: number, d: number, m: Mat, creep: number): number {

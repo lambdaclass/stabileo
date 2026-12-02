@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { rulesFor } from '../../codes';
 import type { BeamComboForces, BeamDemand, SectionEnv } from '../../beam-row';
 import type { Serviceable } from '../../deflection';
-import { DEFAULT_CREEP } from '../../deflection';
+import { DEFAULT_CREEP, DEFAULT_SUSTAINED } from '../../deflection';
 import { makeFmt } from '../../format';
 import type { BeamAdopted } from '../../types';
 import { barArea, faceLayout } from '../../bars';
@@ -26,12 +26,16 @@ const sigmaOf = (d: BeamDemand) => Number(/σs = ([\d.]+) MPa/.exec(line(d, 'rcS
 const m = matOf(30, 500, EC2_SET.p);
 const As = 6 * barArea(20) * 1e-4;
 const dBottom = 0.6 - faceLayout(cage.bottom, 0.3, 0.03, 8).centroidFromFace;
-function crackedStress(ms: number): number {
+const AsTop = 4 * barArea(20) * 1e-4;
+const dTop = 0.6 - faceLayout(cage.top, 0.3, 0.03, 8).centroidFromFace;
+function crackedStress(ms: number, as = As, d = dBottom): number {
   const ae = m.es / (m.ecm / (1 + DEFAULT_CREEP));
-  const rho = As / (0.3 * dBottom);
-  const x = ae * rho * dBottom * (Math.sqrt(1 + 2 / (ae * rho)) - 1);
-  return ms / (As * (dBottom - x / 3)) / 1000;
+  const rho = as / (0.3 * d);
+  const x = ae * rho * d * (Math.sqrt(1 + 2 / (ae * rho)) - 1);
+  return ms / (as * (d - x / 3)) / 1000;
 }
+const faceSigma = (d: BeamDemand, face: 'rcSheets.g.flexTop' | 'rcSheets.g.flexBottom') => Number(/^([\d.]+) MPa$/.exec(row(d).steps.find((g) => g.title === 'rcSheets.ec2.g.crack')?.steps.find((x) => x.label === face)?.value ?? '')?.[1]);
+const along = (dead: number[], live: number[]): Serviceable => ({ service: { dead: { k: 0, m: Math.max(...dead) }, live: { k: 0, m: Math.max(...live) }, roof: { k: 0, m: 0 }, along: { dead, live, roof: dead.map(() => 0) }, names: { dead: 'D', live: 'L', roof: 'Lr' } } });
 
 describe('EC2 crack control reads σs from the service moment', () => {
   it('reads the service moment when the service combination is as large as the ULS one', () => {
@@ -69,4 +73,38 @@ describe('EC2 crack control reads σs from the service moment', () => {
     expect(line(d, 'rcSheets.ec2.v.crackNoService')).toBeUndefined();
     expect(line(d, 'rcSheets.ec2.v.crack')?.ok).toBe(true);
   });
+
+  it('reads the hogging face of a continuous span from its quasi-permanent moment over the supports (EN 1992-1-1 7.3.3)', () => {
+    const d = demand(250, 300, along([-140, 90, -120], [-60, 40, -80]));
+    const hog = Math.max(140 + DEFAULT_SUSTAINED * 60, 120 + DEFAULT_SUSTAINED * 80);
+    const sag = 90 + DEFAULT_SUSTAINED * 40;
+    expect(line(d, 'rcSheets.ec2.v.crackNoService')).toBeUndefined();
+    expect(crackedStress(hog, AsTop, dTop)).toBeGreaterThan(0);
+    expect(faceSigma(d, 'rcSheets.g.flexTop')).toBeCloseTo(crackedStress(hog, AsTop, dTop), 0);
+    expect(faceSigma(d, 'rcSheets.g.flexBottom')).toBeCloseTo(crackedStress(sag), 0);
+    expect(line(d, 'rcSheets.ec2.v.crack')?.ok).toBe(true);
+  });
+
+  it('reads the largest hogging of every service alternative', () => {
+    const a = along([-140, 90, -120], [-60, 40, -80]).service!, b = along([-200, 90, -120], [-60, 40, -80]).service!;
+    const d = demand(250, 300, { service: { ...a, alternatives: [a, b] } });
+    expect(faceSigma(d, 'rcSheets.g.flexTop')).toBeCloseTo(crackedStress(200 + DEFAULT_SUSTAINED * 60, AsTop, dTop), 0);
+  });
+
+  it('still refuses the hogging face when one alternative carries no moments along the span', () => {
+    const a = along([-140, 90, -120], [-60, 40, -80]).service!, b = service(150).service!;
+    const d = demand(250, 300, { service: { ...a, alternatives: [a, b] } });
+    expect(line(d, 'rcSheets.ec2.v.crackNoService')?.ok).toBe(false);
+  });
+
+  it('refuses both faces, not σs = 0, where the roof cases left the service state unsolved', () => {
+    const unsolved: Serviceable = { service: { dead: { k: 0, m: 0 }, live: { k: 0, m: 0 }, roof: { k: 0, m: 0 }, names: { dead: '', live: '', roof: 'Lr' }, unsolved: true } };
+    for (const d of [demand(400, 0, unsolved), demand(250, 300, unsolved)]) {
+      expect(line(d, 'rcSheets.ec2.v.crackNoService')?.ok).toBe(false);
+      expect(Number.isNaN(faceSigma(d, 'rcSheets.g.flexBottom'))).toBe(true);
+      expect(row(d).status).toBe('fail');
+    }
+    expect(Number.isNaN(faceSigma(demand(250, 300, unsolved), 'rcSheets.g.flexTop'))).toBe(true);
+  });
 });
+

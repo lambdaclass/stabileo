@@ -35,6 +35,10 @@ export interface ServiceSpan {
   states?: { sustained: LoadState; total: LoadState };
   alternatives?: ServiceSpan[];
   dead: LoadState; live: LoadState; roof: LoadState;
+  /** Each group's moment along a beam span (sagging positive), where its supports' hogging is read. */
+  along?: { dead: number[]; live: number[]; roof: number[] };
+  /** No service state was solved: the roof cases could not be split into service groups. */
+  unsolved?: true;
   /** The load cases of each group, as the steps name them. */
   names: { dead: string; live: string; roof: string };
   /** The live load's sustained share in the project's sustained service combination, where it has one. */
@@ -134,7 +138,7 @@ export interface DeflectionCode {
   check(x: DeflectionInput, fmt: Fmt): DeflectionOutcome;
 }
 
-const refusedForRoof = (s: ServiceSpan): boolean => !s.alternatives?.length && !s.states && (s.roof.k !== 0 || s.roof.m !== 0 || !!s.names.roof);
+const refusedForRoof = (s: ServiceSpan): boolean => !!s.unsolved || (!s.alternatives?.length && !s.states && (s.roof.k !== 0 || s.roof.m !== 0 || !!s.names.roof));
 
 function serviceChecks(checkOne: DeflectionCode['check']): DeflectionCode {
   return { check(input, fmt) {
@@ -171,6 +175,12 @@ export function combinedStates(sv: ServiceSpan, psi: number): { dead: LoadState;
   if (sv.states) return { dead: sv.dead, ...sv.states };
   const add = (...xs: Array<[LoadState, number]>): LoadState => ({ k: xs.reduce((s, [x, f]) => s + f * x.k, 0), m: xs.reduce((s, [x, f]) => s + f * x.m, 0) });
   return { dead: sv.dead, sustained: add([sv.dead, 1], [sv.live, psi]), total: add([sv.dead, 1], [sv.live, 1], [sv.roof, 1]) };
+}
+
+export function sustainedAlong(sv: ServiceSpan, psi: number): number[] | null {
+  const a = sv.along;
+  if (!a) return null;
+  return sv.states ? [...a.live] : a.dead.map((m, i) => m + psi * (a.live[i] ?? 0));
 }
 
 /**

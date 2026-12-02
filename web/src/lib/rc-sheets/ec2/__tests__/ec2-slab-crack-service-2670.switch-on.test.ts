@@ -63,4 +63,12 @@ describe('EC2 slab crack control reads σs from the stored service moment (#2670
     expect(refusal(r)).toBeUndefined();
     expect(crackLine(r)).toBeUndefined();
   });
+
+  it('refuses crack control, not σs = 0, where the roof cases left the service state unsolved', () => {
+    const r = row(slab({ service: { ...service(0, 0), names: { dead: '', live: '', roof: 'Lr' }, unsolved: true } }), ctx, adopted, f);
+    expect(refusal(r)?.ok).toBe(false);
+    expect((r.faces.bottomX as typeof r.faces.bottomX & { crack: { noService: boolean; sigma: number } | null }).crack).toMatchObject({ noService: true, sigma: 0 });
+    expect(r.status).toBe('fail');
+  });
 });
+
