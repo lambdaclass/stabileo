@@ -159,7 +159,7 @@ if (BUILD_FEATURES.proRcSheets) {
       for (const status of await walls.getByTestId('rc-row-status').allInnerTexts()) expect(status.trim()).toBe('Needs a finer wall mesh');
     }
     await expect(ws.getByTestId('rc-pier-row').filter({ hasText: 'Fails' })).toHaveCount(0);
-    const refusedPiers = ws.getByTestId('rc-pier-row').filter({ has: ws.getByTestId('rc-needs-input-tag') });
+    const refusedPiers = ws.getByTestId('rc-pier-row').filter({ has: page.getByTestId('rc-needs-input-tag') });
     await expect(refusedPiers, 'the core\'s pier on each of the seven storeys, built from the walls refused for their mesh').toHaveCount(unmeshed ? 7 : 0);
     for (const status of await refusedPiers.getByTestId('rc-row-status').allInnerTexts()) expect(status.trim()).toBe('Needs a finer wall mesh');
     await ws.locator('[data-testid="rc-row"][data-family="column"]').first().click();
