@@ -11,7 +11,7 @@
  */
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
-import { sumCases, type CaseSumRefusal } from './case-sum';
+import { sumCases, type CaseSum, type CaseSumRefusal } from './case-sum';
 import type { AnalysisResults3D } from '../engine/types-3d';
 import { serviceSets, serviceDeflections, gravityCases, type MemberDeflection, type DeflectionBasis } from './service-deflection';
 import { checkDeflection, type DeflectionResult } from '../engine/codes/argentina/serviceability';
@@ -113,21 +113,26 @@ export function deflectionChecks(ids?: Iterable<number>): ServiceabilityRun {
   return { basis: svc.basis, names: svc.names, rows, unverified };
 }
 
-/** The unfactored load sets Tabla 24.2.2 reads, from the cases solved apart: D, D + L, D + Lr/S/R, D + all. */
-interface LoadSets { D: AnalysisResults3D; DL: AnalysisResults3D | null; DR: AnalysisResults3D | null; Dall: AnalysisResults3D; names: { D: string; L: string; R: string } }
-function loadSets(): LoadSets | { refusal: CaseSumRefusal } | null {
+/**
+ * The unfactored load sets Tabla 24.2.2 reads, from the cases solved apart: D, D + L, D + Lr/S/R,
+ * D + all. With no loaded dead case, D is the zero baseline (`null`). Each sum keeps its own
+ * refusal, so a reading is refused only by a sum it reads.
+ */
+interface LoadSets { D: CaseSum | null; DL: CaseSum | null; DR: CaseSum | null; Dall: CaseSum; names: { D: string; L: string; R: string } }
+function loadSets(): LoadSets | null {
   const perCase = resultsStore.perCase3D;
   if (!perCase.size) return null;
   const D = gravityCases(['D']), L = gravityCases(['L']), R = gravityCases(['LR', 'S', 'R']);
-  if (!D.length) return null;
-  const sums = [D, [...D, ...L, ...R], L.length ? [...D, ...L] : null, R.length ? [...D, ...R] : null]
-    .map((cs) => (cs ? sumCases(cs.map((c) => ({ caseId: c.id, factor: 1 })), perCase) : null));
-  const refused = sums.find((x) => x?.refusal)?.refusal;
-  if (refused) return { refusal: refused };
-  const [sD, sAll, sDL, sDR] = sums.map((x) => x?.result ?? null);
-  if (!sD || !sAll) return null;
+  if (!D.length && !L.length && !R.length) return null;
+  const sum = (cs: typeof D) => sumCases(cs.map((c) => ({ caseId: c.id, factor: 1 })), perCase);
   const nm = (cs: typeof D) => cs.map((c) => c.name).join(' + ');
-  return { D: sD, DL: sDL, DR: sDR, Dall: sAll, names: { D: nm(D), L: nm(L), R: nm(R) } };
+  return {
+    D: D.length ? sum(D) : null,
+    DL: L.length ? sum([...D, ...L]) : null,
+    DR: R.length ? sum([...D, ...R]) : null,
+    Dall: sum([...D, ...L, ...R]),
+    names: { D: nm(D), L: nm(L), R: nm(R) },
+  };
 }
 
 /**
@@ -141,7 +146,11 @@ function loadSets(): LoadSets | { refusal: CaseSumRefusal } | null {
 function concreteRow(id: number, d: MemberDeflection, rule: DeflectionRule, over: number, svc: ReturnType<typeof serviceSets>, loads: ReturnType<typeof loadSets>, bars: SheetBeamBarsReader | undefined):
   { reading: DeflectionReading; check: DeflectionResult; cracked?: CrackedBasis; deflection?: MemberDeflection; measured?: number } | { refusal: CaseSumRefusal } {
   const reading = tableReadingOf(rule.n);
-  if (loads && 'refusal' in loads && reading !== 'projectTotal') return { refusal: loads.refusal };
+  const read = loads && reading !== 'projectTotal'
+    ? [loads.D, reading === 'immediateLive' ? loads.DL : reading === 'immediateRoof' ? loads.DR : loads.Dall]
+    : [];
+  const refused = read.find((x) => x?.refusal)?.refusal;
+  if (refused) return { refusal: refused };
   const at = (results: AnalysisResults3D) => {
     const dd = serviceDeflections([id], [{ id: 0, name: '', results }]).get(id);
     if (!dd) return null;
@@ -170,8 +179,8 @@ function concreteRow(id: number, d: MemberDeflection, rule: DeflectionRule, over
     return { reading: 'projectTotal' as const, check, deflection: dd, measured: m, ...(cracked ? { cracked } : {}) };
   };
   if (reading === 'projectTotal') return total(`L/${rule.n} no es una fila de la Tabla 24.2.2: se lee la flecha total a largo plazo (1 + λΔ)·δ`);
-  if (!loads || 'refusal' in loads) return total('los casos de carga no están resueltos por separado: se lee la flecha total a largo plazo (1 + λΔ)·δ, del lado seguro');
-  const D = at(loads.D);
+  if (!loads) return total('los casos de carga no están resueltos por separado: se lee la flecha total a largo plazo (1 + λΔ)·δ, del lado seguro');
+  const D = loads.D ? at(loads.D.result!) : { delta: 0, cr: null };
   if (!D) return total('sin flecha bajo la carga permanente sola: se lee la flecha total a largo plazo');
   const steps: string[] = [];
   let demand = 0;
@@ -179,7 +188,7 @@ function concreteRow(id: number, d: MemberDeflection, rule: DeflectionRule, over
   if (reading === 'immediateLive' || reading === 'immediateRoof') {
     const live = reading === 'immediateLive' ? loads.DL : loads.DR;
     const name = reading === 'immediateLive' ? loads.names.L : loads.names.R;
-    const DX = live ? at(live) : null;
+    const DX = live ? at(live.result!) : null;
     demand = DX ? Math.max(0, DX.delta - D.delta) : 0;
     if (DX?.cr) governing = DX.cr;
     steps.push(DX
@@ -188,7 +197,7 @@ function concreteRow(id: number, d: MemberDeflection, rule: DeflectionRule, over
     if (D.cr) steps.push(`Ie(D) = ${D.cr.Ie.toExponential(3)} m⁴ con Ma = ${D.cr.Ma.toFixed(1)} kN·m`);
     if (DX?.cr) steps.push(`Ie(D + ${reading === 'immediateLive' ? 'L' : 'Lr, S, R'}) = ${DX.cr.Ie.toExponential(3)} m⁴ con Ma = ${DX.cr.Ma.toFixed(1)} kN·m (Mcr = ${DX.cr.Mcr.toFixed(1)} kN·m)`);
   } else {
-    const A = at(loads.Dall);
+    const A = at(loads.Dall.result!);
     const lambda = (A?.cr ?? D.cr)?.lambda ?? LONG_TERM_FACTOR.concrete;
     const all = A?.delta ?? D.delta;
     const live = Math.max(0, all - D.delta);

@@ -26,6 +26,7 @@ import { constraintNodes } from '../engine/steel/unbraced-length';
 import { shouldEmbedFlat2DModelIn3D } from '../engine/solver-service';
 import { envelopeMembers } from '../engine/result-scopes';
 import { isCompositeCase } from '../engine/loads/combination-cases';
+import { casesToSolve } from '../engine/combination-methods';
 import { projectNodeToScene } from '../geometry/coordinate-system';
 import type { AnalysisResults3D, Displacement3D, ElementForces3D } from '../engine/types-3d';
 
@@ -34,15 +35,17 @@ export type DeflectionBasis = 'service' | 'gravity' | 'unfactored' | 'factored' 
 export interface ServiceSets { basis: DeflectionBasis; names: string[]; sets: Array<{ id: number; name: string; results: AnalysisResults3D }>; refusal?: CaseSumRefusal }
 
 /**
- * The declared, loaded, non-composite cases of `types`, whether or not they have a result: a sum
- * over them refuses a missing one instead of leaving it out.
+ * The loaded, non-composite cases of `types` a solve covers (`casesToSolve`), whether or not they
+ * have a result: a sum over them refuses a missing one instead of leaving it out. A reference case
+ * reaches the check through the composite that takes it, which is read as its own set.
  */
 export function gravityCases(types: readonly string[]) {
   const loaded = new Set<number>([
     ...modelStore.loads.map((l) => (l.data as { caseId?: number }).caseId ?? 1),
     ...(modelStore.analysis?.selfWeight ?? []).map((w) => w.caseId),
   ]);
-  return modelStore.loadCases.filter((c) => types.includes((c.type || '').toUpperCase()) && !isCompositeCase(c) && loaded.has(c.id));
+  return casesToSolve(modelStore.loadCases, modelStore.combinations)
+    .filter((c) => types.includes((c.type || '').toUpperCase()) && !isCompositeCase(c) && loaded.has(c.id));
 }
 /** The id of the gravity sum among the sets; cases take their negated ids, combinations theirs. */
 const GRAVITY_SUM_ID = -1e9;
