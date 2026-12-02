@@ -14,8 +14,8 @@ import { knownIssueRefusal } from './known-issues';
  */
 
 import { noteSolve } from '../telemetry/instrument.svelte';
-import { meshDeferredSlabs, representFootprints } from '../model/building/deferred-slabs';
-import { platesNeedingMesh, preparePlatesForAnalysis } from '../store/physical-plates';
+import { prepareAnalysisModel } from '../store/prepare-analysis-model';
+import { platesNeedingMesh } from '../store/physical-plates';
 import { noteBaseSolveInput } from '../store/result-provenance';
 import { syncDefinedLoadsForAnalysis } from '../store/defined-loads';
 import { analysisBlockMessage } from '../store/analysis-blocks';
@@ -287,13 +287,12 @@ export async function runGlobalSolve(options: { directBase?: boolean } = {}): Pr
   if (uiStore.is3DWorkspace) {
     // A slab meshed before its columns' sections were represented is meshed again with them
     // (`column-footprints.ts`): held at one node, its load split is the mesh's, not the building's.
-    const f = representFootprints();
-    if (f.slabs > 0) uiStore.toast(tp('building.slabs.footprintsAtSolve', { n: f.slabs }), 'info');
-    const m = meshDeferredSlabs();
-    if (m.slabs > 0) uiStore.toast(tp('building.slabs.meshedAtSolve', { n: m.slabs, shells: m.shells }), 'info');
     // Physical plates with no mesh or an out-of-date one (`store/physical-plates.ts`): meshed here,
     // once for the whole solve and before its inputs are taken, or the solve stops and says which.
-    const p = preparePlatesForAnalysis();
+    const ready = prepareAnalysisModel();
+    if (ready.footprintSlabs > 0) uiStore.toast(tp('building.slabs.footprintsAtSolve', { n: ready.footprintSlabs }), 'info');
+    if (ready.deferred.slabs > 0) uiStore.toast(tp('building.slabs.meshedAtSolve', { n: ready.deferred.slabs, shells: ready.deferred.shells }), 'info');
+    const p = ready.plates;
     if (!p.ok) {
       const error = 'error' in p ? p.error : tp({
         needsMesh: 'plates.analysisNeedsMesh',

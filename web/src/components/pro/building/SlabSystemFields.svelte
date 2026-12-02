@@ -7,7 +7,7 @@
    */
   import { uiStore } from '../../../lib/store';
   import { t } from '../../../lib/i18n';
-  import { TYPOLOGIES } from '../../../lib/model/physical';
+  import { SLAB_TYPES } from '../../../lib/model/building/plate-types';
   import { axisName } from '../../../lib/axes/display';
   import { DECKS } from '../../../lib/model/building/slab-catalogue';
   import { SUBGRADE_PRESETS } from '../../../lib/model/building/subgrade';
@@ -15,7 +15,7 @@
   import { editSlab, type SlabState } from '../../../lib/model/building/element-edits';
   import MaterialSelect from './elements/MaterialSelect.svelte';
 
-  let { id, name, s }: { id: number; name: string; s: SlabState } = $props();
+  let { id, name, s, typed = true }: { id: number; name: string; s: SlabState; typed?: boolean } = $props();
 
   const cm = (m: number) => Math.round(m * 1000) / 10;
   const ribbed = (ty: string) => ty === 'joist' || ty === 'waffle';
@@ -35,11 +35,11 @@
 </script>
 
 <div class="ssf-grid">
-  <label>{t('physical.typology')}
+  {#if typed}<label>{t('physical.typology')}
     <select value={s.typology} onchange={(e) => edit({ typology: e.currentTarget.value })} data-testid="slab-typology-{name}">
-      {#each (TYPOLOGIES.slab ?? []).filter((x) => x !== 'ramp') as ty (ty)}<option value={ty}>{t(`physical.typ.${ty}`)}</option>{/each}
+      {#each SLAB_TYPES as ty (ty)}<option value={ty}>{t(`physical.typ.${ty}`)}</option>{/each}
     </select>
-  </label>
+  </label>{/if}
   {#if ribbed(s.typology)}
     <label title={t('planDraw.ribsHint')}>h (cm)<input type="number" min="5" step="1" value={cm(s.ribs.h)} onchange={(e) => rib('h', e)} data-testid="slab-ribs-h-{name}" /></label>
     <label>{t('planDraw.topping')} (cm)<input type="number" min="2" step="1" value={cm(s.ribs.c)} onchange={(e) => rib('c', e)} data-testid="slab-ribs-c-{name}" /></label>

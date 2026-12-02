@@ -223,6 +223,29 @@ describe('a slab on the frame', () => {
   });
 });
 
+describe('walls', () => {
+  // An L of 0.2 m walls on their axes, 4 m along x and 3 m along y from the corner at the origin,
+  // 3 m high, and a 0.15 m slab over the 4 × 3 m panel, centred on the level.
+  const n = (id: number, x: number, y: number, z: number) => ({ id, x, y, z });
+  const nodes = [n(1, 0, 0, 0), n(2, 4, 0, 0), n(3, 4, 0, 3), n(4, 0, 0, 3), n(5, 0, 3, 0), n(6, 0, 3, 3), n(7, 4, 3, 3)];
+  const input: PhysicalFrameInput = {
+    nodes, elements: [], sections: [], elementIds: [],
+    shells: [{ key: 'q1', nodes: [1, 2, 3, 4], thickness: 0.2 }, { key: 'q2', nodes: [5, 1, 4, 6], thickness: 0.2 }, { key: 'q3', nodes: [4, 3, 7, 6], thickness: 0.15 }],
+  };
+  const f = buildPhysicalFrame(input);
+
+  it('stand as thick as they are, the corner cast full and counted once', () => {
+    // The L's outline: 4.1 × 0.2 along x, then 2.9 × 0.2 along y past it.
+    expect(f.wall.get('q1')!.volume + f.wall.get('q2')!.volume).toBeCloseTo((4.1 * 0.2 + 2.9 * 0.2) * 3, 9);
+  });
+
+  it('cut the slab, which stops at their faces instead of standing in them', () => {
+    // Below the level the slab's lower half (0.075) loses the walls' plan inside the panel.
+    const inPanel = 4 * 0.1 + 3 * 0.1 - 0.01;
+    expect(f.slab.get('q3')!.volume).toBeCloseTo(12 * 0.15 - inPanel * 0.075, 9);
+  });
+});
+
 describe('what it does not cut', () => {
   it('sweeps an inclined member uncut and says so', () => {
     const f = buildPhysicalFrame({

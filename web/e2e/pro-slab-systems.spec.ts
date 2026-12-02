@@ -32,9 +32,9 @@ test.describe('@smoke slab systems', () => {
 
     await page.getByTestId('pr-cmd-specifications').click();
     await page.getByTestId('spec-section-surfaces').click();
-    const card = page.getByTestId('spec-slab-system');
+    const card = page.getByTestId('spec-plate-system');
     await expect(card).toBeVisible();
-    await card.getByTestId(`slab-typology-${name}`).selectOption('waffle');
+    await card.getByTestId(`plate-type-${name}`).selectOption('waffle');
     await expect.poll(async () => (await slab(page, name))?.typology).toBe('waffle');
     await card.getByTestId(`slab-ribs-spacing-${name}`).fill('70');
     await card.getByTestId(`slab-ribs-spacing-${name}`).press('Tab');
@@ -43,7 +43,7 @@ test.describe('@smoke slab systems', () => {
     await expect.poll(async () => (await slab(page, name))?.spanAngle).toBeCloseTo(30, 6);
     expect((await slab(page, name))?.ribs?.spacing).toBeCloseTo(0.7, 6);
 
-    await card.getByTestId(`slab-typology-${name}`).selectOption('hollowCore');
+    await card.getByTestId(`plate-type-${name}`).selectOption('hollowCore');
     await expect(card.getByTestId(`slab-plank-width-${name}`)).toBeVisible();
     await card.getByTestId(`slab-plank-width-${name}`).fill('60');
     await card.getByTestId(`slab-plank-width-${name}`).press('Tab');
@@ -105,5 +105,43 @@ test.describe('@smoke slab systems', () => {
     expect((await stored()).scheme).toBe('realistic');
     await page.getByTestId('cfg-model-colours-reset').click();
     await expect(joist).toHaveValue('#a9a9a4');
+  });
+});
+
+test.describe('@smoke plate systems', () => {
+  test('walls drawn in the building: a partition from its fold carries nothing on the ground, and another wall picked in the 3D becomes load-bearing masonry from Specifications', async ({ pro: page }) => {
+    await page.getByTestId('pr-stage-model').click();
+    await ribbonCmd(page, 'building');
+    await page.getByTestId('grid-heights').fill('3');
+    await page.getByTestId('grid-generate-levels').click();
+    await page.getByTestId('grid-open-building').click();
+    await page.getByTestId('building-columns-draw').click();
+    await page.getByTestId('plan-draw-mode-polyline').click();
+    const pt = async (x: number, y: number) => (await page.evaluate(([a, b]) => window.__stabileo.worldScreenPos(a!, b!, 0), [x, y]))!;
+    for (const [x, y] of [[0, 5], [0, 0], [6, 0]] as const) { const s = await pt(x, y); await page.mouse.click(s.x, s.y); }
+    await page.keyboard.press('Enter');
+    type G = { name: string; kind: string; members: { quads?: number[] }; data?: Record<string, unknown> };
+    const walls = async () => ((JSON.parse(await page.evaluate(() => window.__stabileo.serializeProject())) as { snapshot: { groups?: Array<[number, G]> } }).snapshot.groups ?? []).filter(([, g]) => g.data?.kind === 'wall');
+    await expect.poll(async () => (await walls()).length).toBe(2);
+    await page.keyboard.press('Escape');
+
+    await page.getByTestId('wall-open-M1').click();
+    await page.getByTestId('wall-typology-M1').selectOption('partition');
+    await expect(page.getByTestId('wall-carried-M1'), 'on the ground floor it bears on the ground').toBeVisible();
+    await expect.poll(async () => (await walls()).find(([, g]) => g.name === 'M1')?.[1].members.quads?.length ?? 0, 'no shells left').toBe(0);
+    await expect(page.getByTestId('wall-unit-M1')).toBeVisible();
+
+    const m2 = (await walls()).find(([, g]) => g.name === 'M2')!;
+    await page.evaluate((keys) => window.__stabileoActions.selectShells(keys), (m2[1].members.quads ?? []).map((q) => `q${q}`));
+    await page.getByTestId('pr-cmd-specifications').click();
+    await page.getByTestId('spec-section-surfaces').click();
+    const card = page.getByTestId('plate-system-M2');
+    await expect(card).toBeVisible();
+    await expect(card.getByTestId('plate-type-M2').locator('option[value="joist"]'), 'an upright plate is offered walls only').toHaveCount(0);
+    await card.getByTestId('plate-type-M2').selectOption('masonry');
+    await expect.poll(async () => (await walls()).find(([, g]) => g.name === 'M2')?.[1].data?.typology).toBe('masonry');
+    await expect(card.getByTestId('wall-kind-M2')).toBeVisible();
+    await card.getByTestId('wall-unit-M2').selectOption('hollowConcrete');
+    await expect.poll(async () => ((await walls()).find(([, g]) => g.name === 'M2')?.[1].data?.masonry as { unit?: string } | undefined)?.unit).toBe('hollowConcrete');
   });
 });

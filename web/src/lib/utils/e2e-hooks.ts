@@ -58,6 +58,11 @@ import { sceneCacheStats } from '../engine/detailing/scene-cache';
 import { openTimeline, type OpenPhase } from './open-timeline';
 import { autosaveRevisions as storedAutosaveRevisions } from '../store/autosave-db';
 import { autosaveFingerprint, clearAutosave, deserializeProject, loadAutosave, serializeProject, type DedalFile } from '../store/file';
+import { parseCadDxf } from '../cad/parse';
+import { laidExtent } from '../model/underlay';
+import { layDxfTemplate } from '../pro/ai-building/dxf-template';
+import { draftBuilding } from '../pro/ai-building/draft';
+import { parsePlanBuildingSpec } from '../pro/ai-building/plan-spec';
 import { lastAutosaveOutcome, requestAutosave } from '../store/autosave-service';
 import { loadFixture } from '../templates/load-fixture';
 import { currentResultProvenance, provenanceForExport, captureProvenanceToken } from '../store/result-provenance';
@@ -229,6 +234,8 @@ export interface StabileoTestHooks {
    * off a screenshot is how an afternoon disappears into guessing which way
    * "up" ended up; these are the numbers that decide it.
    */
+  /** The 3D overlays a draft hides: node and member labels, lengths and load glyphs. */
+  overlays3D(): { nodeLabels: boolean; elementLabels: boolean; lengths: boolean; loads: boolean };
   cameraState(): {
     up: [number, number, number];
     pos: [number, number, number];
@@ -438,6 +445,10 @@ export interface StabileoTestHooks {
   autosaveRevisions(): Promise<Array<{ revision: number; timestamp: string; status: string }>>;
   /** The project as File → Save writes it, as JSON text. */
   serializeProject(): string;
+  /** A DXF laid as a template at the origin (`pro/ai-building/dxf-template.ts`): the unit it was read in, its extent in metres. */
+  loadDxfTemplate(text: string, name: string): { unit: string; extent: { x0: number; y0: number; x1: number; y1: number } | null } | null;
+  /** A building by coordinates on the template, as Stabileo AI's `create_building_on_plan` places it: what was placed and refused. */
+  applyPlanBuilding(input: unknown): Record<string, unknown>;
   /** The family census of the newest readable stored project, plus how it was read. */
   autosaveStored(): Promise<{
     revision: number | null;
@@ -698,6 +709,7 @@ export function installE2EHooks(): void {
     verticalReaction3D: () => resultsStore.results3D?.reactions.reduce((sum, reaction) => sum + reaction.fz, 0) ?? null,
     verticalReaction2D: () => resultsStore.results?.reactions.reduce((sum, reaction) => sum + reaction.rz, 0) ?? null,
     cameraState: () => readCamera(),
+    overlays3D: () => ({ nodeLabels: uiStore.showNodeLabels3D, elementLabels: uiStore.showElementLabels3D, lengths: uiStore.showLengths3D, loads: uiStore.showLoads3D }),
     planCutCensus: () => planCutCensus(),
 
     viewportPick: () => ({
@@ -878,6 +890,11 @@ export function installE2EHooks(): void {
     sceneCacheStats,
     openTimeline,
     serializeProject: () => serializeProject(),
+    loadDxfTemplate: (text: string, name: string) => {
+      const laid = layDxfTemplate(parseCadDxf(text, name), name);
+      return laid ? { unit: laid.unit, extent: laidExtent([laid.underlay]) } : null;
+    },
+    applyPlanBuilding: (input: unknown) => ({ ...draftBuilding(parsePlanBuildingSpec(input)) }),
     autosaveRevisions: async () => (await storedAutosaveRevisions())
       .map(({ revision, timestamp, status }) => ({ revision, timestamp, status })),
     autosaveStored: async () => {

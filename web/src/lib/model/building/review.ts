@@ -12,6 +12,7 @@ import { sortedLevels, type Level } from '../grid';
 import { physicalGroups } from '../../store/physical';
 import { laidExtent } from '../underlay';
 import { panelsAt, insidePolygon } from './slab-panels';
+import { framesLevel } from './draw-on-plan';
 import { beamShape } from './edit-physical';
 import { slabOutlines } from './slab-outlines';
 import { slabSupportsAt, type SlabRest, type SlabSupport } from './slab-support';
@@ -42,7 +43,7 @@ const levelOf = (levels: readonly Level[], z: number) => levels.find((l) => Math
 function incidence() {
   const n = new Map<number, number>();
   const bump = (id: number) => n.set(id, (n.get(id) ?? 0) + 1);
-  for (const e of modelStore.elements.values()) { bump(e.nodeI); bump(e.nodeJ); }
+  for (const e of modelStore.elements.values()) if (framesLevel(e)) { bump(e.nodeI); bump(e.nodeJ); }
   for (const q of modelStore.quads.values()) for (const id of q.nodes) bump(id);
   for (const p of modelStore.plates.values()) for (const id of p.nodes) bump(id);
   for (const s of modelStore.supports.values()) bump(s.nodeId);

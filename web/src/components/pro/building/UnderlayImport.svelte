@@ -9,7 +9,7 @@
    */
   import { untrack } from 'svelte';
   import { t, tp } from '../../../lib/i18n';
-  import { parseCadDxf, unsupportedFileKind, suggestUnitFromExtent, cadImportProblem } from '../../../lib/cad/parse';
+  import { parseCadDxf, unsupportedFileKind, suggestUnitFromExtent, coreBBox, typicalEntitySize, cadImportProblem } from '../../../lib/cad/parse';
   import type { CadDocument, CadUnit } from '../../../lib/cad/types';
   import { CAD_UNIT_SCALE } from '../../../lib/cad/types';
   import { cadSegments } from '../../../lib/model/underlay';
@@ -37,7 +37,7 @@
     if (problem) { error = t(problem === 'emptyFile' ? 'cad.emptyFile' : 'cad.parseError'); return; }
     doc = d;
     unit = d.suggestedUnit ?? 'm';
-    const sug = suggestUnitFromExtent(d.bbox, unit);
+    const sug = suggestUnitFromExtent(coreBBox(d), unit, typicalEntitySize(d));
     if (sug) unit = sug.suggested;
     chosen = d.layers.filter((l) => !l.hidden && l.total > 0).map((l) => l.name);
   }

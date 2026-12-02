@@ -24,7 +24,7 @@ import { modelStore } from './model.svelte';
 import { uiStore } from './ui.svelte';
 import { physicalDataOf, type PhysicalData } from '../model/physical';
 import {
-  DEFAULT_PLATE_MESH, gridOfSpec, meshQuality, plateGeometry, plateKindOf, plateLoops, plateMeshInput, plateProblem,
+  DEFAULT_PLATE_MESH, gridOfSpec, meshQuality, mitc4Distorted, plateGeometry, plateKindOf, plateLoops, plateMeshInput, plateProblem,
   plateSignature, plateSurfaceOf, type MeshQuality, type PlateMeshSpec, type PlateProblem, type PlateSurface,
 } from '../model/physical/plate';
 import { generateMesh, MAX_MESH_CELLS, type MeshOutput } from '../model/edit/mesher';
@@ -467,11 +467,17 @@ export function planPlateMesh(id: number, specOverride?: Partial<PlateMeshSpec>)
     const { gridCells, bandCells, cellA, cellB, ...mesh } = g;
     return preview(mesh, bandCells > 0, { gridCells, bandCells, cellA, cellB });
   }
-  const mesh = generateMesh(input);
+  // Quads off a grid are three per triangle, distorted, and too stiff in membrane bending (#798): such a plate is meshed in
+  // triangles. So is one whose structured mesh came out skewed, its opposite sides met at different points.
+  const free = generateMesh(input);
+  const mesh = spec.element === 'quad' && (!free || !free.structured || distorted(free)) ? generateMesh({ ...input, element: 'tri' }) ?? free : free;
   if (!mesh) return { ...base, mesh: null, refused: 'cannotMesh', cells: 0, quality: null, signature, input, mixed: false };
   if (mesh.cells.length > MAX_MESH_CELLS) return { ...base, mesh: null, refused: 'tooManyCells', cells: mesh.cells.length, quality: null, signature, input, mixed: false };
   return preview(mesh, spec.element === 'quad' && !mesh.structured);
 }
+
+/** Whether a mesh has a four-node cell the engine would withhold as distorted. */
+const distorted = (m: Pick<MeshOutput, 'points' | 'cells'>): boolean => m.cells.some((c) => c.length === 4 && mitc4Distorted(c.map((i) => m.points[i]!)));
 
 function plateAreaEstimate(geo: NonNullable<ReturnType<typeof plateGeometry>>, spec: PlateMeshSpec): number {
   const proj = (l: typeof geo.outer) => { let s = 0; const f = geo.frame; for (let i = 0; i < l.length; i++) { const a = l[i]!, b = l[(i + 1) % l.length]!; const ua = (a[0] - f.o[0]) * f.u[0] + (a[1] - f.o[1]) * f.u[1] + (a[2] - f.o[2]) * f.u[2], va = (a[0] - f.o[0]) * f.v[0] + (a[1] - f.o[1]) * f.v[1] + (a[2] - f.o[2]) * f.v[2]; const ub = (b[0] - f.o[0]) * f.u[0] + (b[1] - f.o[1]) * f.u[1] + (b[2] - f.o[2]) * f.u[2], vb = (b[0] - f.o[0]) * f.v[0] + (b[1] - f.o[1]) * f.v[1] + (b[2] - f.o[2]) * f.v[2]; s += ua * vb - ub * va; } return Math.abs(s / 2); };
@@ -646,6 +652,7 @@ export type PlatePreparation =
  * which plates stop it instead. Runs once per solve, before its inputs are taken.
  */
 export function preparePlatesForAnalysis(): PlatePreparation {
+  for (const fn of beforePlateAnalysis) fn();
   const { invalid, ambiguousSweep, needsMesh } = physicalPlateProblems(modelStore.model);
   if (ambiguousSweep.length) return { ok: false, reason: 'remeshBlocked', error: ambiguousSweep.map(name => plateRemeshMessage(name, 'ambiguousSweep')).join(' ') };
   if (invalid.length) return { ok: false, reason: 'invalid', plates: invalid };
@@ -659,31 +666,46 @@ export function preparePlatesForAnalysis(): PlatePreparation {
     const error = wallSlabRefusal(modelStore.model);
     return error ? { ok: false, reason: 'wallSlab', error } : { ok: true, meshed, cells };
   };
-  const need = needsMesh.map(p => p.id);
+  let need = needsMesh.map(p => p.id);
   if (!need.length) return checked(0, 0);
   const names = (ids: number[]) => ids.map((id) => plateEntry(id)?.name ?? `#${id}`);
   if (!meshBeforeAnalysis.value) return { ok: false, reason: 'needsMesh', plates: names(need) };
-  const plans: PlateMeshPlan[] = [];
-  for (const id of need) {
-    const plan = planPlateMesh(id);
-    if (!plan) return { ok: false, reason: 'invalid', plates: names([id]) };
-    plans.push(plan);
+  let plates = 0, cells = 0;
+  for (let round = 0; round < MESH_ROUNDS && need.length; round++) {
+    const plans: PlateMeshPlan[] = [];
+    for (const id of need) {
+      const plan = planPlateMesh(id);
+      if (!plan) return { ok: false, reason: 'invalid', plates: names([id]) };
+      plans.push(plan);
+    }
+    // Loads put by hand on the old mesh's elements cannot follow a new mesh: the plate is meshed
+    // from its panel, whose plan lists them, never here where they would vanish unseen.
+    const loaded = plans.filter((p) => p.localLoads > 0);
+    if (loaded.length) return { ok: false, reason: 'localLoads', plates: names(loaded.map((p) => p.id)) };
+    const r = applyPlateMeshes(plans);
+    if (r.refused.length) {
+      const messages = r.refused.flatMap(({ id, reason }) => {
+        const message = plateRemeshMessage(names([id])[0]!, reason);
+        return message ? [message] : [];
+      });
+      if (messages.length) return { ok: false, reason: 'remeshBlocked', error: messages.join(' ') };
+      return { ok: false, reason: 'refused', plates: names(r.refused.map(x => x.id)) };
+    }
+    plates += r.plates; cells += r.cells;
+    // A mesh can put nodes on a neighbour meshed before it in this pass: that neighbour is meshed again, to meet them.
+    const after = physicalPlateProblems(modelStore.model);
+    if (after.invalid.length || after.ambiguousSweep.length) break;
+    need = after.needsMesh.map(p => p.id);
   }
-  // Loads put by hand on the old mesh's elements cannot follow a new mesh: the plate is meshed
-  // from its panel, whose plan lists them, never here where they would vanish unseen.
-  const loaded = plans.filter((p) => p.localLoads > 0);
-  if (loaded.length) return { ok: false, reason: 'localLoads', plates: names(loaded.map((p) => p.id)) };
-  const r = applyPlateMeshes(plans);
-  if (r.refused.length) {
-    const messages = r.refused.flatMap(({ id, reason }) => {
-      const message = plateRemeshMessage(names([id])[0]!, reason);
-      return message ? [message] : [];
-    });
-    if (messages.length) return { ok: false, reason: 'remeshBlocked', error: messages.join(' ') };
-    return { ok: false, reason: 'refused', plates: names(r.refused.map(x => x.id)) };
-  }
-  return checked(r.plates, r.cells);
+  return checked(plates, cells);
 }
+
+const beforePlateAnalysis: Array<() => void> = [];
+/** What must be in the model before its plates are meshed for an analysis (a slab's ribs, `model/building/slab-ribs.ts`). */
+export function onBeforePlateAnalysis(fn: () => void): void { if (!beforePlateAnalysis.includes(fn)) beforePlateAnalysis.push(fn); }
+
+/** Passes over the plates a mesh left out of date before the analysis gives up and names them. */
+const MESH_ROUNDS = 4;
 
 /**
  * The plates a marquee takes: by their shells when meshed (all of them in a window, any of them

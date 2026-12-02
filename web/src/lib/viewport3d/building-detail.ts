@@ -3,14 +3,17 @@
  * the physical elements: each slab of a detailed type with its outline, top and ribs, and each
  * stair laid out again from its walking line, unless stairs are shown as ramps.
  */
+import * as THREE from 'three';
 import { modelStore } from '../store/model.svelte';
 import { uiStore } from '../store/ui.svelte';
 import { slabOutlines } from '../model/building/slab-outlines';
 import { spanAngleOf } from '../model/building/slab-span';
 import { buildingView } from '../store/building-view.svelte';
 import { storedCirculations } from '../model/building/circulation-on-plan';
-import { DETAILED_SLABS, type SlabDetailSpec, type StairDetailSpec } from '../three/slab-detail';
+import { DETAILED_SLABS, type SlabDetailSpec, type StairDetailSpec, type WallDetailSpec } from '../three/slab-detail';
 import { byElement, modelColours, shellColourKey } from './model-colours.svelte';
+import { COLORS } from '../three/selection-helpers';
+import { flightCorners3 } from '../model/building/circulation';
 
 /** Whether the building is drawn as built: in PRO's solid and sections views, but not in the plan view, which draws the plan of formwork. */
 export function asBuiltShown(): boolean {
@@ -22,9 +25,15 @@ export function detailedSlabIds(): Set<number> {
   return new Set(slabOutlines().filter((o) => DETAILED_SLABS.has(o.typology ?? '')).map((o) => o.id));
 }
 
-export function buildingDetailSpecs(): { slabs: SlabDetailSpec[]; stairs: StairDetailSpec[] } {
+/**
+ * What the building draws beside its analysis model: with `asBuilt`, its detailed slabs and its
+ * stairs as built; always, what carries nothing in the model and is a load instead (a stair put on
+ * its supports as loads, an infill or a partition), drawn see-through, lit when picked.
+ */
+export function buildingDetailSpecs(asBuilt = true): { slabs: SlabDetailSpec[]; stairs: StairDetailSpec[]; walls: WallDetailSpec[] } {
   const slabs: SlabDetailSpec[] = [];
-  for (const o of slabOutlines()) {
+  const picked = (id: number) => uiStore.selectedPlates.has(id);
+  if (asBuilt) for (const o of slabOutlines()) {
     const ty = o.typology ?? '';
     if (!DETAILED_SLABS.has(ty)) continue;
     const data = modelStore.model.groups.get(o.id)?.data, angle = spanAngleOf(data);
@@ -37,17 +46,26 @@ export function buildingDetailSpecs(): { slabs: SlabDetailSpec[]; stairs: StairD
     });
   }
   const stairs: StairDetailSpec[] = [];
-  if (buildingView.stairs === 'steps') for (const st of storedCirculations()) {
-    if (st.kind !== 'stair') continue;
+  for (const st of storedCirculations()) {
     const c = st.circulation, q = st.quads[0] !== undefined ? modelStore.quads.get(st.quads[0]) : undefined;
+    // A stair of plates is drawn as built only with its steps; one put as loads has no plates to show it.
+    if (!c.asLoads && (!asBuilt || buildingView.stairs !== 'steps' || st.kind !== 'stair')) continue;
+    const steps = buildingView.stairs === 'steps';
     stairs.push({
-      flights: st.layout.flights.map((f) => ({ a: f.a, b: f.b, zA: f.zA, zB: f.zB, kind: f.kind, ...(f.risers ? { risers: f.risers } : {}) })),
+      flights: st.layout.flights.map((f) => ({ a: f.a, b: f.b, zA: f.zA, zB: f.zB, kind: steps ? f.kind : 'ramp', ...(f.risers && steps ? { risers: f.risers } : {}) })),
       landings: st.layout.landings.map((l) => ({ z: l.z, parts: l.parts })),
       width: c.width, waist: q?.thickness ?? c.asLoads?.waist ?? 0.15, ...(c.asLoads ? { asLoads: true } : {}),
-      ...(byElement() ? { color: modelColours.hex('stair') } : {}),
+      ...(c.asLoads && picked(st.id) ? { color: COLORS.elementSelected } : byElement() ? { color: modelColours.hex('stair') } : {}),
     });
   }
-  return { slabs, stairs };
+  const walls: WallDetailSpec[] = [];
+  for (const g of modelStore.model.groups.values()) {
+    const d = g.data as { kind?: string; typology?: string; carried?: { a: WallDetailSpec['a']; b: WallDetailSpec['b']; z0: number; z1: number; thickness: number } } | undefined;
+    if (d?.kind !== 'wall' || !d.carried) continue;
+    const c = d.carried;
+    walls.push({ a: c.a, b: c.b, z0: c.z0, z1: c.z1, thickness: c.thickness, ...(picked(g.id) ? { color: COLORS.elementSelected } : byElement() ? { color: modelColours.hex(shellColourKey('wall', d.typology, false)) } : {}) });
+  }
+  return { slabs, stairs, walls };
 }
 
 /** The shells drawn as built instead (`P`/`q`/`p` keys of the scene), to be shown only as ghosts. */
@@ -62,4 +80,33 @@ export function asBuiltShellKeys(): Set<string> {
   for (const id of detailedSlabIds()) add(id);
   if (buildingView.stairs === 'steps') for (const st of storedCirculations()) if (st.kind === 'stair') add(st.id);
   return keys;
+}
+
+/**
+ * The stair put as loads or the wall carried as a load whose drawing a ray meets first, and how far
+ * along the ray: they have no shells for a pick to land on.
+ */
+export function carriedUnderRay(ray: THREE.Ray): { id: number; d: number } | null {
+  let best: { id: number; d: number } | null = null;
+  const v = (p: { x: number; y: number; z: number }) => new THREE.Vector3(p.x, p.y, p.z);
+  const hit = new THREE.Vector3();
+  const tryQuad = (id: number, q: Array<{ x: number; y: number; z: number }>) => {
+    for (let k = 1; k + 1 < q.length; k++) {
+      if (!ray.intersectTriangle(v(q[0]!), v(q[k]!), v(q[k + 1]!), false, hit)) continue;
+      const d = hit.distanceTo(ray.origin);
+      if (!best || d < best.d) best = { id, d };
+    }
+  };
+  for (const st of storedCirculations()) {
+    if (!st.circulation.asLoads) continue;
+    for (const f of st.layout.flights) tryQuad(st.id, flightCorners3(f, st.circulation.width));
+    for (const l of st.layout.landings) for (const part of l.parts) tryQuad(st.id, part.map((p) => ({ x: p.x, y: p.y, z: l.z })));
+  }
+  for (const g of modelStore.model.groups.values()) {
+    const c = (g.data as { kind?: string; carried?: { a: { x: number; y: number }; b: { x: number; y: number }; z0: number; z1: number } } | undefined);
+    if (c?.kind !== 'wall' || !c.carried) continue;
+    const w = c.carried;
+    tryQuad(g.id, [{ ...w.a, z: w.z0 }, { ...w.b, z: w.z0 }, { ...w.b, z: w.z1 }, { ...w.a, z: w.z1 }]);
+  }
+  return best;
 }

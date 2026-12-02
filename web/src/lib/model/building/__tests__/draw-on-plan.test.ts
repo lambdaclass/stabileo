@@ -6,7 +6,7 @@ import { physicalGroups } from '../../../store/physical';
 import { planHalf } from '../build-on-grid';
 import {
   beamAxis, beamFromFaces, columnSnapPoints, footprintAt, footprintFromCorners, footprintFromSide,
-  placeBeamOnPlan, placeColumnOnPlan,
+  beamsAtLevel, placeBeamOnPlan, placeColumnOnPlan,
 } from '../draw-on-plan';
 import { computeLocalAxes3D } from '../../../engine/local-axes-3d';
 import type { Level } from '../../grid';
@@ -182,5 +182,42 @@ describe('snapping to the columns drawn', () => {
     expect(pts.filter((p) => p.kind === 'corner').map((p) => [+p.x.toFixed(6), +p.y.toFixed(6)]).sort()).toEqual([[0.8, 0.9], [0.8, 1.1], [1.2, 0.9], [1.2, 1.1]]);
     expect(pts.filter((p) => p.kind === 'center')).toEqual([{ x: 1, y: 1, kind: 'center' }]);
     expect(columnSnapPoints(6)).toEqual([]);
+  });
+});
+
+describe('a beam drawn across the free end of one drawn before', () => {
+  beforeEach(() => { modelStore.clear(); historyStore.clear(); });
+
+  for (const [label, endY] of [['on its axis', 0], ['at its face', 0.1], ['short of its face', 0.25]] as const) {
+    it(`takes it in, ${label}, as if drawn in the other order`, () => {
+      for (const x of [0, 6]) placeColumnOnPlan({ footprint: footprintAt({ x, y: 0 }, 0.3, 0.3, 0, [0, 0]), fixedPoint: [0, 0], levels, levelFrom: 'N0', levelTo: 'N1', materialId: 1 });
+      const beam = (a: { x: number; y: number }, b: { x: number; y: number }) => placeBeamOnPlan({ a, b, width: 0.2, height: 0.5, level: levels[1]!, materialId: 1, axisZ: -0.25 });
+      const secondary = beam({ x: 3, y: 4 }, { x: 3, y: endY });
+      const main = beam({ x: 0, y: 0 }, { x: 6, y: 0 });
+      expect(main.bars).toHaveLength(2);
+      const joint = modelStore.elements.get(main.bars[0]!)!.nodeJ;
+      const s = modelStore.elements.get(secondary.bars[0]!)!;
+      expect([s.nodeI, s.nodeJ]).toContain(joint);
+      const n = modelStore.nodes.get(joint)!;
+      expect(n.x).toBeCloseTo(3, 9);
+      expect(n.y).toBeCloseTo(0, 9);
+      const off = s.nodeJ === joint ? s.offset?.j : s.offset?.i;
+      expect(n.y + (off?.y ?? 0), 'the secondary beam ends where it was drawn').toBeCloseTo(endY, 9);
+    });
+  }
+});
+
+describe('the foundation level, at height 0', () => {
+  beforeEach(() => { modelStore.clear(); historyStore.clear(); });
+
+  it('its beams are the level\'s: a beam drawn across one splits it and they share the node', () => {
+    const level = levels[0]!;
+    const a = placeBeamOnPlan({ a: { x: 0, y: 0 }, b: { x: 6, y: 0 }, width: 0.2, height: 0.5, level, materialId: 1 });
+    expect(beamsAtLevel(0).map((b) => b.id)).toEqual(a.bars);
+    const b = placeBeamOnPlan({ a: { x: 3, y: -2 }, b: { x: 3, y: 2 }, width: 0.2, height: 0.5, level, materialId: 1 });
+    expect(b.bars).toHaveLength(2);
+    expect(beamsAtLevel(0)).toHaveLength(4);
+    const joint = modelStore.elements.get(b.bars[0]!)!.nodeJ;
+    expect([...modelStore.elements.values()].filter((e) => e.nodeI === joint || e.nodeJ === joint)).toHaveLength(4);
   });
 });

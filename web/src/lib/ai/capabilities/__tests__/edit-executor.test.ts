@@ -52,7 +52,7 @@ describe('edit executor', () => {
   it('changes every section', () => {
     const r = applyEdit({ action: 'change_section', params: { section: 'HEB 400' } }, makeFrame());
     const heb = arr(r, 'sections').find((s) => s[1].name === 'HEB 400')!;
-    expect(heb[1]).toEqual({ id: 3, name: 'HEB 400', a: 198 * 1e-4, iz: 57680 * 1e-8, iy: 10820 * 1e-8, h: 400 * 1e-3, b: 300 * 1e-3, tw: 13.5 * 1e-3, tf: 24 * 1e-3, shape: 'H' });
+    expect(heb[1]).toEqual({ id: 3, name: 'HEB 400', a: 198 * 1e-4, iy: 57680 * 1e-8, iz: 10820 * 1e-8, h: 400 * 1e-3, b: 300 * 1e-3, tw: 13.5 * 1e-3, tf: 24 * 1e-3, shape: 'H' });
     expect(arr(r, 'elements').every((e) => e[1].sectionId === 3)).toBe(true);
   });
 
@@ -273,7 +273,7 @@ describe('edit executor', () => {
     const beam: Snap = {
       nodes: [[1, { id: 1, x: 0, y: 0 }], [2, { id: 2, x: 6, y: 0 }]],
       elements: [[1, { id: 1, nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1 }]],
-      sections: [[1, { id: 1, name: 'IPE 300', a: 53.8e-4, iz: 8356e-8 }]], materials: [[1, { id: 1, e: 200000 }]], loads: [],
+      sections: [[1, { id: 1, name: 'IPE 300', a: 53.8e-4, iy: 8356e-8, iz: 604e-8 }]], materials: [[1, { id: 1, e: 200000 }]], loads: [],
     };
     expect(() => applyEdit({ action: 'add_story', params: { height: 3 } }, beam)).toThrow('give column_section');
     const r = applyEdit({ action: 'add_story', params: { height: 3, column_section: 'HEB 300' } }, beam);
@@ -293,7 +293,7 @@ describe('edit executor', () => {
       nodes: [[1, { id: 1, x: 0, y: 0 }], [2, { id: 2, x: 0, y: 2.5 }], [3, { id: 3, x: 0, y: 5 }], [4, { id: 4, x: 8, y: 0 }], [5, { id: 5, x: 8, y: 2.5 }], [6, { id: 6, x: 8, y: 5 }]],
       elements: [[1, 2], [2, 3], [4, 5], [5, 6], ...beams].map(([i, j], k) => [k + 1, { id: k + 1, type: 'frame', nodeI: i, nodeJ: j, materialId: 1, sectionId: 1 }]),
       supports: [[1, { id: 1, nodeId: 1, type: 'fixed' }], [2, { id: 2, nodeId: 4, type: 'fixed' }]],
-      sections: [[1, { id: 1, name: 'HEB 300', a: 149e-4, iz: 25170e-8 }]], materials: [[1, { id: 1, e: 200000 }]], loads: [],
+      sections: [[1, { id: 1, name: 'HEB 300', a: 149e-4, iy: 25170e-8, iz: 8563e-8 }]], materials: [[1, { id: 1, e: 200000 }]], loads: [],
     });
     const added = loadsOf(applyEdit({ action: 'add_lateral_loads', params: { h: 10 } }, portal([[3, 6]]))).filter((l) => l.type === 'nodal');
     expect(added.map((l) => [l.data.nodeId, l.data.fx])).toEqual([[3, 10]]);
@@ -368,7 +368,7 @@ describe('edit executor', () => {
     const used = new Set(arr(r, 'elements').map(([, e]) => e.sectionId));
     expect(used.size).toBe(1);
     const section = arr(r, 'sections').find(([id]) => used.has(id))![1];
-    expect(section).toMatchObject({ name: 'HEB 400', a: 198e-4, iz: 57680e-8 });
+    expect(section).toMatchObject({ name: 'HEB 400', a: 198e-4, iy: 57680e-8, iz: 10820e-8 });
     expect([...used][0]).not.toBe(sid);
     const again = applyEdit({ action: 'change_section', params: { section: 'HEB 400' } }, r);
     expect(arr(again, 'sections')).toHaveLength(arr(r, 'sections').length);
@@ -377,11 +377,11 @@ describe('edit executor', () => {
   it('NEGATIVE: a same-named section half a percent off the catalog is not reused', () => {
     const snap = makeFrame();
     const sid = arr(snap, 'sections').length + 1;
-    arr(snap, 'sections').push([sid, { id: sid, name: 'HEB 400', a: 198e-4 * 1.005, iz: 57680e-8 }]);
+    arr(snap, 'sections').push([sid, { id: sid, name: 'HEB 400', a: 198e-4 * 1.005, iy: 57680e-8 }]);
     const r = applyEdit({ action: 'change_section', params: { section: 'HEB 400' } }, snap);
     const used = [...new Set(arr(r, 'elements').map(([, e]) => e.sectionId))];
     expect(used).not.toContain(sid);
-    expect(arr(r, 'sections').find(([id]) => id === used[0])![1]).toMatchObject({ name: 'HEB 400', a: 198e-4, iz: 57680e-8 });
+    expect(arr(r, 'sections').find(([id]) => id === used[0])![1]).toMatchObject({ name: 'HEB 400', a: 198e-4, iy: 57680e-8, iz: 10820e-8 });
   });
 
   it('a new 2D bay repeats the bracing of the bay beside it', () => {
@@ -402,12 +402,12 @@ describe('edit executor', () => {
   it('a 3D profile change does not reuse a same-named section missing iy, and leaves j to the catalogue', () => {
     const snap = makeMultiStory3d();
     const sid = Math.max(...arr(snap, 'sections').map((x) => x[0])) + 1;
-    arr(snap, 'sections').push([sid, { id: sid, name: 'HEB 400', a: 198e-4, iz: 57680e-8 }]);
+    arr(snap, 'sections').push([sid, { id: sid, name: 'HEB 400', a: 198e-4, iz: 10820e-8 }]);
     const r = applyEdit({ action: 'change_section', params: { section: 'HEB 400' } }, snap);
     const used = new Set(arr(r, 'elements').filter(([, e]) => e.type === 'frame').map(([, e]) => e.sectionId));
     expect(used.has(sid)).toBe(false);
     const made = arr(r, 'sections').find(([id]) => used.has(id))![1];
-    expect(made).toMatchObject({ name: 'HEB 400', iy: 10820 * 1e-8 });
+    expect(made).toMatchObject({ name: 'HEB 400', iy: 57680 * 1e-8 });
     expect(made).not.toHaveProperty('j');
   });
 
@@ -416,7 +416,7 @@ describe('edit executor', () => {
       analysisMode: '3d',
       nodes: [[1, { id: 1, x: 0, y: 0, z: 0 }], [2, { id: 2, x: 6, y: 0, z: 0 }]],
       elements: [[1, { id: 1, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1 }]],
-      sections: [[1, { id: 1, name: 'IPE 300', a: 53.8e-4, iz: 8356e-8, iy: 604e-8, j: 2.0e-7 }]], materials: [[1, { id: 1, e: 200000 }]],
+      sections: [[1, { id: 1, name: 'IPE 300', a: 53.8e-4, iy: 8356e-8, iz: 604e-8, j: 2.0e-7 }]], materials: [[1, { id: 1, e: 200000 }]],
       supports: [[1, { id: 1, nodeId: 1, type: 'fixed3d' }]], loads: [],
     };
     expect(() => applyEdit({ action: 'add_story', params: { height: 3, column_section: 'HEB 300' } }, slab)).toThrow('no column reaches the top floor');

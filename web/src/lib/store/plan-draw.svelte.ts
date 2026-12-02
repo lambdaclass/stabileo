@@ -18,16 +18,18 @@ import { DEFAULT_RIBS, seatSlabSystem } from '../model/building/slab-systems';
 import { angleName, lineDegrees, spanDegrees } from '../model/building/slab-span';
 import { physicalPlates, setPlateHoles } from './physical-plates';
 import { placeWallOnPlan, setWallOpenings, wallStorey, type WallStorey } from '../model/building/wall-on-plan';
+import { DEFAULT_MASONRY, type WallMasonry } from '../model/building/masonry-units';
 import { beamEnds, clipToSupports, supportCorners, supportsAtLevel, type Support } from '../model/building/plan-supports';
 import { captureBand, captureRect } from '../model/building/template-capture';
 import { segmentsNear, underlayLevelFor } from '../model/osnap';
 import type { BuildingTool } from './building-ui.svelte';
-import { isWallShape, polylineWalls, wallFromFootprint } from '../model/building/column-or-wall';
+import { isWallShape, polylineWalls, wallFromFootprint, WALL_RATIO } from '../model/building/column-or-wall';
 import { compositeSection, encased, profileOutline, sectionForProfile, type CompositeKind } from '../model/building/catalogue-section';
 import { profileByName } from '../data/steel-profiles';
 import { aided, typedPoint } from '../model/building/drafting-input';
 import { layoutCirculation, flightCorners3, type CirculationLayout, type CirculationSpec, type PieceKind } from '../model/building/circulation';
 import { placeCirculation, placeCirculationAsLoads } from '../model/building/circulation-on-plan';
+import type { LandingRest } from '../model/building/landing-rest';
 import { planLoadPatch, placePlanLoad } from '../model/building/load-on-plan';
 import { panelsWithoutSlab } from '../model/building/review';
 import { placeBoundaryOnPlan } from '../model/building/boundary-on-plan';
@@ -57,6 +59,8 @@ const stair = $state({
   risers: {} as Record<number, number>,
   /** Solved apart, its reactions put on what carries it (`placeCirculationAsLoads`), with this live load, kN/m² of plan. */
   asLoads: false, live: 3,
+  /** What a landing rests on besides its flights (`landing-rest.ts`). */
+  landing: 'free' as LandingRest,
 });
 
 /** What a point snaps to while drawing on the plan, each turned on or off; `on` is all of them at once (F3). */
@@ -103,7 +107,7 @@ const column = $state({
   as: 'auto' as 'auto' | 'column' | 'wall',
   /** A steel column's profile, and a composite's kind and profile (`model/building/catalogue-section.ts`). */
   profile: 'HEB 200', composite: { kind: 'encasedRect' as CompositeKind, profile: 'HEB 160' },
-  wallTypology: 'concrete', wallThickness: 0.2, wallAlign: 0 as -1 | 0 | 1, wallMesh: 1,
+  wallTypology: 'concrete', wallMasonry: { ...DEFAULT_MASONRY } as WallMasonry, wallThickness: 0.2, wallAlign: 0 as -1 | 0 | 1, wallMesh: 1,
   /** The opening cut by the `opening` mode: a door from the floor, or a window over its sill, m. */
   opening: { sill: 0, height: 2.1 },
 });
@@ -147,7 +151,15 @@ function captured(p: P2): { column: Footprint | null; beam: { a: P2; b: P2; widt
   if (captureCache?.key === key) return captureCache;
   const near = templateNear();
   let column: Footprint | null = null, beam: { a: P2; b: P2; width: number } | null = null;
-  if (near && kind === 'column') column = captureRect(near, p);
+  if (near && kind === 'column') {
+    column = captureRect(near, p);
+    // No closed outline around the click: the band between a wall's two faces, a leg of a core's U or an L.
+    const band = column ? null : captureBand(near, p);
+    if (band) {
+      const L = Math.hypot(band.b.x - band.a.x, band.b.y - band.a.y);
+      if (L > WALL_RATIO * band.width) column = { center: { x: (band.a.x + band.b.x) / 2, y: (band.a.y + band.b.y) / 2 }, u: band.u, v: { x: -band.u.y, y: band.u.x }, b: L, h: band.width };
+    }
+  }
   if (near && kind === 'beam') {
     const band = captureBand(near, p);
     const ceiling = beamLevel();
@@ -336,14 +348,15 @@ function span(): { from: string; to: string } {
 
 function placeWalls(lines: Array<{ a: P2; b: P2 }>, thickness: number) {
   const { from, to } = span();
-  let made = 0, shells = 0, refused: string | undefined;
+  let made = 0, shells = 0, refused: string | undefined, system: string | undefined;
   modelStore.batch(() => {
     for (const l of lines) {
       const r = placeWallOnPlan({ a: l.a, b: l.b, thickness, levels: levels(), levelFrom: from, levelTo: to,
-        materialId: buildingUi.material('wall'), meshSize: column.wallMesh, typology: column.wallTypology, fixBase: column.fixBase });
-      made += r.created; shells += r.shells; refused ??= r.refused;
+        materialId: buildingUi.material('wall'), meshSize: column.wallMesh, typology: column.wallTypology, masonry: column.wallMasonry, fixBase: column.fixBase });
+      made += r.created; shells += r.shells; refused ??= r.refused; system ??= r.system;
     }
   });
+  if (system) uiStore.toast(t(`building.wall.refused.${system}`), 'info');
   if (made === 0) uiStore.toast(t(refused === 'size' || refused === 'levels' ? `planDraw.refused.${refused}` : `building.refused.${refused ?? 'cannotMesh'}`), 'error');
   else last = `✓ ${tp('planDraw.placed.walls', { n: lines.length, shells })}`;
 }
@@ -605,9 +618,10 @@ export const planDraw = {
         last = `✓ ${tp('planDraw.placed.stairLoads', { foot: r.foot.toFixed(1), head: r.head.toFixed(1) })}`;
         return true;
       }
-      const r = placeCirculation(spec, lay, { materialId: buildingUi.material('slab'), waist: stair.waist });
+      const r = placeCirculation(spec, lay, { materialId: buildingUi.material('slab'), waist: stair.waist, landing: stair.landing, live: stair.live });
       if (!r.created) uiStore.toast(t('planDraw.refused.shape'), 'error');
       else last = `✓ ${tp('planDraw.placed.stair', { n: lay.risers, quads: r.quads })}`;
+      if (r.landing?.refused.length) uiStore.toast(tp('building.stairs.landingRestRefused', { n: r.landing.refused.length }), 'info');
       return true;
     }
     if (((kind === 'slab' && (slab.mode === 'polygon' || slab.mode === 'hole')) || (kind === 'load' && load.mode === 'polygon')) && points.length >= 3) {

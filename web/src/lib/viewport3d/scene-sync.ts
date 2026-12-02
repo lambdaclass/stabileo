@@ -53,7 +53,7 @@ import { asBuiltShellKeys, asBuiltShown } from './building-detail';
 import { byElement, memberElementColour, shellFaceColour } from './model-colours.svelte';
 import { physicalDataOf } from '../model/physical';
 import { piece } from '../store/curved-members';
-import { plateGeometry, plateLoops } from '../model/physical/plate';
+import { facingUp, plateGeometry, plateLoops } from '../model/physical/plate';
 import type { SolverNode3D } from '../engine/types-3d';
 import {
   get2DDisplayNodalLoadMoment,
@@ -562,8 +562,9 @@ function syncShellsNow(ctx: SceneSyncContext): void {
   syncShellMembers(ctx, project2D, merged);
   const drawn = (key: string) => !merged || uiStore.selectedShells.has(key);
   const physical = renderMode === 'sections' && !project2D ? projectPhysicalFrame() : null;
+  const netOf = (key: string) => physical?.slab.get(key) ?? physical?.wall.get(key);
   const netKey = (key: string) => {
-    const s = physical?.slab.get(key);
+    const s = netOf(key);
     return s ? `|ph:${s.volume.toFixed(9)}:${s.layers.length}` : '';
   };
 
@@ -602,7 +603,7 @@ function syncShellsNow(ctx: SceneSyncContext): void {
     }
     const group = createPlateMesh(n0, n1, n2, id, {
       renderMode, thickness: plate.thickness, faceColor,
-      ...(physical?.slab.get(key) ? { physicalLayers: physical.slab.get(key)!.layers } : {}),
+      ...(netOf(key) ? { physicalLayers: netOf(key)!.layers } : {}),
     });
     group.userData.shellSig = signature;
     ctx.shellsParent.add(group);
@@ -631,7 +632,7 @@ function syncShellsNow(ctx: SceneSyncContext): void {
     }
     const group = createQuadMesh(n0, n1, n2, n3, id, {
       renderMode, thickness: quad.thickness, faceColor,
-      ...(physical?.slab.get(key) ? { physicalLayers: physical.slab.get(key)!.layers } : {}),
+      ...(netOf(key) ? { physicalLayers: netOf(key)!.layers } : {}),
     });
     group.userData.shellSig = signature;
     ctx.shellsParent.add(group);
@@ -1212,9 +1213,8 @@ export function syncLoads(ctx: SceneSyncContext): void {
   }
 
   // Build the merged renderables (shafts, envelopes, cones, fills, labels) and
-  // attach. Flags (renderOrder 3, depthTest/Write off, no frustum culling) are
-  // stamped per object inside build() — no traverse needed.
-  loadGrp.add(batch.build());
+  // attach. In a solid view what stands in front of a load hides it; in wireframe it is drawn over all.
+  loadGrp.add(batch.build(uiStore.renderMode3D !== 'wireframe'));
   ctx.loadFootprints = batch.footprints;
   ctx.loadAreas = batch.areas;
   // Read by the browser tests, which click a load where it is drawn.
@@ -1473,7 +1473,8 @@ export function syncLocalAxes(ctx: SceneSyncContext): void {
         cx += a[0]; cy += a[1]; cz += a[2];
       }
       const origin = new THREE.Vector3(cx / pts.length, cy / pts.length, cz / pts.length);
-      group.add(createLocalAxesTriad(origin, { ex: f.u, ey: f.v, ez: f.n, L: per / pts.length } as never, { withLabels: wholePlates.length <= LABEL_CAP }));
+      const up = facingUp(f);
+      group.add(createLocalAxesTriad(origin, { ex: up.u, ey: up.v, ez: up.n, L: per / pts.length } as never, { withLabels: wholePlates.length <= LABEL_CAP }));
     }
     for (const [id, plate] of visiblePlates()) if (!ownedByWhole.has(`p${id}`)) addShellTriad(`p${id}`, [...plate.nodes]);
     for (const [id, quad] of visibleQuads()) if (!ownedByWhole.has(`q${id}`)) addShellTriad(`q${id}`, [...quad.nodes]);

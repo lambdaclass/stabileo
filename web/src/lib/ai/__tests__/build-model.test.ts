@@ -216,7 +216,7 @@ function make3StorySnapshot() {
     analysisMode: '2d',
     nodes,
     materials: [[1, { id: 1, name: 'Steel A36', e: 200000, nu: 0.3, rho: 78.5, fy: 250 }]],
-    sections: [[1, { id: 1, name: 'IPE 300', a: 0.00538, iz: 8.356e-5 }]],
+    sections: [[1, { id: 1, name: 'IPE 300', a: 0.00538, iy: 8.356e-5, iz: 6.04e-6 }]],
     elements: Array.from({ length: 15 }, (_, i) => [i + 1, { id: i + 1, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1 }]),
     supports: [[1, { id: 1, nodeId: 1, type: 'fixed' }], [2, { id: 2, nodeId: 4, type: 'fixed' }], [3, { id: 3, nodeId: 7, type: 'fixed' }]],
     loads: [],

@@ -43,7 +43,7 @@
   import { cadCursor, drawGlyphOf } from '../lib/viewport3d/draw-glyphs';
   import { circulationShellKeys } from '../lib/model/building/circulation-on-plan';
   import { isInternalZone } from '../lib/model/use-zones';
-  import { asBuiltShown, buildingDetailSpecs } from '../lib/viewport3d/building-detail';
+  import { asBuiltShown, buildingDetailSpecs, carriedUnderRay } from '../lib/viewport3d/building-detail';
   import { byElement, modelColours } from '../lib/viewport3d/model-colours.svelte';
   import { buildBuildingDetail } from '../lib/three/slab-detail';
   import { buildingView } from '../lib/store/building-view.svelte';
@@ -1160,7 +1160,7 @@
     });
 
     // Listen for global zoom-to-fit event (dispatched by F key from Toolbar)
-    const handleZoomToFitEvent = () => { zoomToFit(); }; // zoomToFit() calls invalidate() internally
+    const handleZoomToFitEvent = (e: Event) => { zoomToFit({ tight: (e as CustomEvent<{ tight?: boolean } | null>).detail?.tight === true }); }; // zoomToFit() calls invalidate() internally
     window.addEventListener('stabileo-zoom-to-fit', handleZoomToFitEvent);
     /*
      * The preset views, asked for from outside.
@@ -1589,6 +1589,7 @@
   $effect(() => {
     uiStore.renderMode3D;
     syncElements();
+    syncLoads();
     invalidate();
   });
 
@@ -2031,11 +2032,13 @@
   // The building drawn as built in the solid and sections views (PRO): ribbed and hollow-core slabs, steps.
   let detailGroup: THREE.Group | null = null;
   $effect(() => {
-    void modelStore.modelVersion; void modelStore.model.groups; void buildingView.stairs; void modelColours.version; void uiStore.elementColorMode;
-    const on = asBuiltShown();
+    void modelStore.modelVersion; void modelStore.model.groups; void buildingView.stairs; void modelColours.version; void uiStore.elementColorMode; void uiStore.selectedPlates;
+    const asBuilt = asBuiltShown();
+    // What is a load and not a shell (a stair as loads, an infill, a partition) is drawn in every PRO view but the plan, which draws it its own way.
+    const on = asBuilt || (uiStore.analysisMode === 'pro' && !uiStore.planView3D);
     if (!scene) return;
     if (detailGroup) { scene.remove(detailGroup); disposeObject(detailGroup); detailGroup = null; }
-    if (on) { const d = buildingDetailSpecs(); detailGroup = buildBuildingDetail(d.slabs, d.stairs); if (detailGroup) scene.add(detailGroup); }
+    if (on) { const d = buildingDetailSpecs(asBuilt); detailGroup = buildBuildingDetail(d.slabs, d.stairs, d.walls); if (detailGroup) scene.add(detailGroup); }
     if (sceneCtx) ghostDetailedSlabs(sceneCtx);
     invalidate();
   });
@@ -3698,6 +3701,12 @@
       const whole = uiStore.shellPickScope === 'plate';
       const drawn = whole ? drawnOnPlanAt() : null;
       if (drawn !== null) { selectPhysical([drawn], addToSel); return true; }
+      // A stair put as loads, or an infill or partition, has no shell: its drawing is what a click meets.
+      const carried = uiStore.analysisMode === 'pro' && !uiStore.planView3D ? carriedUnderRay(raycaster.ray) : null;
+      if (carried) {
+        const near = raycaster.intersectObjects(shellsParent.children, true).find((h) => shownInScene(h.object));
+        if (!near || carried.d < near.distance) { selectPhysical([carried.id], addToSel); return true; }
+      }
       const ud = shellHitsUnderPointer()[0];
       if (!ud) return false;
       if (ud.type === 'physicalPlate') { uiStore.selectPlates([ud.id], addToSel); return true; }
@@ -4256,10 +4265,17 @@
   // ═══════════════════════════════════════════════════════════════
 
 
-  function zoomToFit() {
+  function zoomToFit(opts: { tight?: boolean } = {}) {
     if (uiStore.planView3D) { framePlan(); return; }
-    _zoomToFit(camera, controls, modelStore.nodes, orthoCamera, container);
+    _zoomToFit(camera, controls, modelStore.nodes.size ? modelStore.nodes : templateCorners(), orthoCamera, container, opts);
     invalidate();
+  }
+  /** With nothing modelled yet, a fit frames the templates: what there is to model over. */
+  function templateCorners(): Map<number, { x: number; y: number; z: number }> {
+    const shown = modelStore.underlays.filter((u) => u.visible);
+    const e = laidExtent(shown);
+    const z = shown[0]?.z ?? 0;
+    return e ? new Map([[1, { x: e.x0, y: e.y0, z }], [2, { x: e.x1, y: e.y1, z }]]) : modelStore.nodes;
   }
 
   // ─── Navigation: what a drag does, and the plan view ──────────
@@ -4801,7 +4817,7 @@
           aria-label={t('ribbon.close')}
           tabindex="-1"
         ></button>
-        <ViewMenu3D pro={uiStore.analysisMode === 'pro'} onfit={zoomToFit} onview={setView} onprojection={(m) => { if (uiStore.cameraMode3D !== m) toggleCameraMode(); }} onclose={() => (camMenuOpen = false)} />
+        <ViewMenu3D pro={uiStore.analysisMode === 'pro'} onfit={() => zoomToFit()} onview={setView} onprojection={(m) => { if (uiStore.cameraMode3D !== m) toggleCameraMode(); }} onclose={() => (camMenuOpen = false)} />
       {/if}
     </div>
   </div>
