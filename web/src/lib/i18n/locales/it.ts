@@ -3615,6 +3615,7 @@ const it: Translations = {
   'design.error.noConcreteMembersMixed': '{code} found no checkable member: {steel} steel and {other} with no usable section or material.',
   'design.error.nothingChecked': 'Nessun elemento è stato verificato da {code} per questo modello.',
   'design.error.allLocked': 'Every member chosen is locked: there is nothing to design.',
+  'design.error.runSuperseded': 'Another design run or a model change came in while this run was paused, so it stopped without a report. Run it again.',
   'design.error.emptySelection': 'Seleziona almeno un elemento da progettare.',
 
   // ─── PR20 i18n pass: design.* keys, English pending translation ───

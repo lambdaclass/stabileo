@@ -7290,6 +7290,7 @@ const hu: Translations = {
   "design.error.noConcreteMembersMixed": "A(z) {code} nem talált ellenőrizhető rudat: {steel} acél és {other} használható keresztmetszet vagy anyag nélkül.",
   "design.error.nothingChecked": "A(z) {code} ehhez a modellhez egyetlen rudat sem ellenőrzött.",
   "design.error.allLocked": "Minden kiválasztott rúd zárolt: nincs mit méretezni.",
+  "design.error.runSuperseded": "A tervezés szüneteltetése alatt egy másik tervezés vagy modellváltozás történt, ezért jelentés nélkül leállt. Futtassa újra.",
   "design.error.emptySelection": "Méretezéshez jelöljön ki legalább egy rudat.",
   "codes.title": "Méretezési előírások",
   "codes.subtitle": "Joghatóság, elfogadott kiadások és betonadatok. Minden tanúsítványra és rajzra rákerül.",

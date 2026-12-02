@@ -35,7 +35,7 @@ function expectSuperseded(report: DesignRunReport) {
 }
 
 describe('a staged design run paused between its stages', () => {
-  it.fails('known wrong result: #2439 refuses to report after another design run came in during the pause', async () => {
+  it('refuses to report after another design run came in during the pause', async () => {
     await ready('rc-qa-diagnostic');
     const detail = vi.spyOn(detailingStore, 'generate');
     try {
@@ -57,7 +57,7 @@ describe('a staged design run paused between its stages', () => {
     }
   }, 300_000);
 
-  it.fails('known wrong result: #2439 refuses to report after the model changed during the pause', async () => {
+  it('refuses to report after the model changed during the pause', async () => {
     await ready('rc-qa-diagnostic');
     const detail = vi.spyOn(detailingStore, 'generate');
     try {
@@ -76,7 +76,7 @@ describe('a staged design run paused between its stages', () => {
     }
   }, 300_000);
 
-  it.fails('known wrong result: #2439 refuses «design all» resumed after another run came in', async () => {
+  it('refuses «design all» resumed after another run came in', async () => {
     await ready('rc-qa-diagnostic');
     const first = designRunStore.designAllStages({});
     expect(first.next().done).toBe(false);

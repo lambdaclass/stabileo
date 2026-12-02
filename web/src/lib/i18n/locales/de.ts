@@ -7588,6 +7588,7 @@ const de: Translations = {
   'design.error.noConcreteMembersMixed': '{code} hat kein nachweisbares Bauteil gefunden: {steel} aus Stahl und {other} ohne verwendbaren Querschnitt oder verwendbares Material.',
   'design.error.nothingChecked': 'Für dieses Modell wurden von {code} keine Bauteile nachgewiesen.',
   'design.error.allLocked': 'Alle gewählten Bauteile sind gesperrt: Es gibt nichts zu bemessen.',
+  'design.error.runSuperseded': 'Während diese Bemessung pausierte, kam eine andere Bemessung oder eine Modelländerung dazwischen, daher wurde sie ohne Bericht beendet. Führen Sie sie erneut aus.',
   'design.error.emptySelection': 'Wählen Sie mindestens ein Bauteil zum Bemessen aus.',
 
   // ─── Design regulations, code editions and code-driven load generation ───

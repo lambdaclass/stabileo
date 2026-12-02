@@ -87,6 +87,8 @@ type AutoDesignOptions = { maxRunMs?: number; deferDetailing?: boolean; edited?:
 
 type DesignFamilyOptions = { verifierId?: string; edited?: 'keep' | 'overwrite'; maxRunMs?: number };
 
+const SUPERSEDED = 'design.error.runSuperseded';
+
 function createDesignRunStore() {
   let running = $state(false);
   let phase = $state<'idle' | 'demands' | 'codeCheck' | 'autoDesign'>('idle');
@@ -115,6 +117,7 @@ function createDesignRunStore() {
    * because the model has none.
    */
   let lastFamilyReport = $state<DesignRunReport | null>(null);
+  let runEpoch = 0;
   let manualOverrides = $state<Set<number>>(new Set());
   /**
    * Whether `manualOverrides` is a statement or an absence.
@@ -334,13 +337,14 @@ function createDesignRunStore() {
    *    assigned, never certified and never counted as passing.
    */
   function autoDesign(elementIds: Iterable<number>, opts: AutoDesignOptions = {}): CommandResult {
-    const stages = autoDesignStages(elementIds, opts);
-    let stage = stages.next();
-    while (!stage.done) stage = stages.next();
-    return stage.value;
+    return drain(autoDesignStages(elementIds, opts));
   }
 
-  function* autoDesignStages(
+  function autoDesignStages(elementIds: Iterable<number>, opts: AutoDesignOptions = {}): Generator<void, CommandResult, void> {
+    return exclusiveRun(autoDesignSteps(elementIds, opts), supersededCommand);
+  }
+
+  function* autoDesignSteps(
     elementIds: Iterable<number>,
     /**
      * `edited`: what to do with members a person edited and did not lock, keep their bars or
@@ -496,13 +500,14 @@ function createDesignRunStore() {
    * passes its own, as the engine's tests pass theirs to `runDesign`.
    */
   function designAll(opts: { maxRunMs?: number } = {}): CommandResult {
-    const stages = designAllStages(opts);
-    let stage = stages.next();
-    while (!stage.done) stage = stages.next();
-    return stage.value;
+    return drain(designAllStages(opts));
   }
 
-  function* designAllStages(opts: { maxRunMs?: number } = {}): Generator<void, CommandResult, void> {
+  function designAllStages(opts: { maxRunMs?: number } = {}): Generator<void, CommandResult, void> {
+    return exclusiveRun(designAllSteps(opts), supersededCommand);
+  }
+
+  function* designAllSteps(opts: { maxRunMs?: number }): Generator<void, CommandResult, void> {
     const d = computeDemands();
     if (!d.ok) return d;
     yield;
@@ -532,7 +537,7 @@ function createDesignRunStore() {
       && !verificationStore.outcomeFor(id) && !manualOverrides.has(id));
     if (answerLost) {
       const again = all.filter((id) => !manualOverrides.has(id));
-      return yield* autoDesignStages(again.length > 0 ? again : all, { maxRunMs: opts.maxRunMs });
+      return yield* autoDesignSteps(again.length > 0 ? again : all, { maxRunMs: opts.maxRunMs });
     }
     const undesigned: number[] = [];
     for (const id of all) {
@@ -541,7 +546,7 @@ function createDesignRunStore() {
       undesigned.push(id);
     }
     const target = undesigned.length > 0 ? undesigned : all;
-    return yield* autoDesignStages(target, { maxRunMs: opts.maxRunMs });
+    return yield* autoDesignSteps(target, { maxRunMs: opts.maxRunMs });
   }
 
   /**
@@ -570,13 +575,21 @@ function createDesignRunStore() {
    * already keys off.
    */
   function designFamilies(selection: DesignFamilySelection, opts: DesignFamilyOptions = {}): DesignRunReport {
-    const stages = designFamilyStages(selection, opts);
-    let stage = stages.next();
-    while (!stage.done) stage = stages.next();
-    return stage.value;
+    return drain(designFamilyStages(selection, opts));
   }
 
-  function* designFamilyStages(
+  function designFamilyStages(selection: DesignFamilySelection, opts: DesignFamilyOptions = {}): Generator<void, DesignRunReport, void> {
+    const chosen = new Set(selection);
+    return exclusiveRun(designFamilySteps(selection, opts), () => ({
+      selection,
+      families: DESIGN_FAMILIES.map((f) => chosen.has(f)
+        ? { ...emptyFamilyResult(f, 'failed'), errorKey: SUPERSEDED }
+        : emptyFamilyResult(f, 'skipped')),
+      ok: false,
+    }));
+  }
+
+  function* designFamilySteps(
     selection: DesignFamilySelection,
     opts: DesignFamilyOptions,
   ): Generator<void, DesignRunReport, void> {
@@ -617,10 +630,9 @@ function createDesignRunStore() {
         if (target.length > 0) {
           // The global command owns detailing, including its verifier. Run its feedback
           // once, before reading the repaired outcomes into the family summaries.
-          yield* autoDesignStages(target, { deferDetailing: true, maxRunMs: opts.maxRunMs, ...(opts.edited ? { edited: opts.edited } : {}) });
+          yield* autoDesignSteps(target, { deferDetailing: true, maxRunMs: opts.maxRunMs, ...(opts.edited ? { edited: opts.edited } : {}) });
           yield;
           detailingStore.generate({ verifierId: opts.verifierId });
-          yield;
         }
 
         for (const f of FRAME_FAMILIES) {
@@ -745,6 +757,32 @@ function createDesignRunStore() {
       family, state: 'designed', processed: records.length,
       designed, refused: 0, notModelled,
     };
+  }
+
+  function drain<T>(stages: Generator<void, T, void>): T {
+    let stage = stages.next();
+    while (!stage.done) stage = stages.next();
+    return stage.value;
+  }
+
+  function supersededCommand(): CommandResult {
+    return { ok: false, reasonKey: SUPERSEDED };
+  }
+
+  function* exclusiveRun<T>(steps: Generator<void, T, void>, superseded: () => T): Generator<void, T, void> {
+    const run = ++runEpoch;
+    let step = steps.next();
+    while (!step.done) {
+      const version = modelStore.modelVersion;
+      yield;
+      if (run !== runEpoch || version !== modelStore.modelVersion) {
+        const refusal = superseded();
+        steps.return(refusal);
+        return refusal;
+      }
+      step = steps.next();
+    }
+    return step.value;
   }
 
   function fail(key: string, params?: Record<string, string | number>): CommandResult {

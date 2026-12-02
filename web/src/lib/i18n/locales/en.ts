@@ -8055,6 +8055,7 @@ const en: Record<string, string> = {
   'design.error.noConcreteMembersMixed': '{code} found no checkable member: {steel} steel and {other} with no usable section or material.',
   'design.error.nothingChecked': 'No members were checked by {code} for this model.',
   'design.error.allLocked': 'Every member chosen is locked: there is nothing to design.',
+  'design.error.runSuperseded': 'Another design run or a model change came in while this run was paused, so it stopped without a report. Run it again.',
   'design.error.emptySelection': 'Select at least one member to design.',
 
   // ─── Design regulations, code editions and code-driven load generation ───
