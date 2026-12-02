@@ -24,7 +24,7 @@ async function engineReady(): Promise<boolean> {
  * is held in its mode. A PRO example needs the engine: without it nothing is opened or switched,
  * and when every open in flight on a tab fails, the tab and the mode go back to how the first of
  * them found it. The panel is shared by every tab: once no open that staged it is in flight and
- * none of them loaded, it goes back to how the first of them found it.
+ * none of them loaded, it goes back to how the first of them found it, whichever tab is active.
  */
 export async function openExampleIn(target: ExampleShelf, load: () => Promise<boolean>): Promise<boolean> {
   const origin = tabManager.activeTabId;
@@ -45,7 +45,7 @@ export async function openExampleIn(target: ExampleShelf, load: () => Promise<bo
   const open: InFlight = inFlight.get(opened) ?? { origin, created, staged: false, was: was.analysisMode, initial: stagedFingerprint(opened), pending: 0, loaded: false, panel: null };
   open.staged ||= staged;
   if (staged && !open.panel) {
-    panelHold ??= { origin, was: was.proPanelVisible, opens: new Set(), loaded: false };
+    panelHold ??= { was: was.proPanelVisible, opens: new Set(), loaded: false };
     open.panel = panelHold;
     panelHold.opens.add(open);
   }
@@ -77,7 +77,6 @@ interface InFlight {
 }
 
 interface PanelHold {
-  origin: string | null;
   was: boolean;
   opens: Set<InFlight>;
   loaded: boolean;
@@ -92,8 +91,8 @@ function release(open: InFlight): void {
   hold.opens.delete(open);
   hold.loaded ||= open.loaded;
   if (hold.opens.size > 0) return;
-  panelHold = null;
-  if (!hold.loaded && tabManager.activeTabId === hold.origin) uiStore.proPanelVisible = hold.was;
+  if (panelHold === hold) panelHold = null;
+  if (!hold.loaded) uiStore.proPanelVisible = hold.was;
 }
 
 function stagedFingerprint(id: string): string {

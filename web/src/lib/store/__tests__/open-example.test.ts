@@ -71,7 +71,7 @@ describe('opening an example from another mode', () => {
     expect(uiStore.analysisMode).toBe('3d');
   });
 
-  it('an example that fails after the user took another tab leaves them there, and gives the tab it staged in its mode back', async () => {
+  it('an example that fails after the user took another tab leaves them there, gives the tab it staged its mode back, and hides the panel again', async () => {
     const origin = tabManager.activeTabId!;
     tabManager.createTab();
     const other = tabManager.activeTabId!;
@@ -85,8 +85,10 @@ describe('opening an example from another mode', () => {
     expect(await opening).toBe(false);
     expect(tabManager.activeTabId, 'not pulled back').toBe(other);
     expect(uiStore.analysisMode, 'the tab taken keeps its own mode').toBe('2d');
-    expect(tabManager.tabs.find((tab) => tab.id === origin)!.analysisMode).toBe('3d');
-    expect(uiStore.proPanelVisible, 'the panel is left as the tab taken shows it').toBe(true);
+    const originTab = tabManager.tabs.find((tab) => tab.id === origin);
+    expect(originTab).toBeDefined();
+    expect(originTab?.analysisMode).toBe('3d');
+    expect(uiStore.proPanelVisible, 'the shared panel goes back as the open found it').toBe(false);
   });
 
   it('two opens on a tab that both fail give the tab back as the first found it', async () => {
@@ -201,9 +203,44 @@ describe('opening an example from another mode', () => {
       }
       expect(tabManager.activeTabId).toBe(a);
       expect(uiStore.analysisMode, 'the failed tab gets its mode back').toBe('3d');
-      expect(tabManager.tabs.find((tab) => tab.id === b)!.analysisMode).toBe('pro');
+      const tabB = tabManager.tabs.find((tab) => tab.id === b);
+      expect(tabB).toBeDefined();
+      expect(tabB?.analysisMode).toBe('pro');
       expect(uiStore.proPanelVisible).toBe(true);
     });
+  }
+
+  for (const failsFirst of ['A', 'B'] as const) {
+    for (const activeAtEnd of ['A', 'B'] as const) {
+      it(`opens on tabs A and B that both fail, ${failsFirst} first, hide the panel again with tab ${activeAtEnd} active`, async () => {
+        const a = tabManager.activeTabId;
+        expect(a).toBeTruthy();
+        tabManager.createTab();
+        const b = tabManager.activeTabId;
+        expect(b).toBeTruthy();
+        expect(b).not.toBe(a);
+        const tabs = { A: a as string, B: b as string };
+        uiStore.analysisMode = '3d';
+        tabManager.switchTab(tabs.A);
+        const fail: Partial<Record<'A' | 'B', () => void>> = {};
+        const onA = openExampleIn('pro', () => new Promise<boolean>((r) => { fail.A = () => r(false); }));
+        await vi.waitFor(() => expect(fail.A).toBeTypeOf('function'));
+        tabManager.switchTab(tabs.B);
+        const onB = openExampleIn('pro', () => new Promise<boolean>((r) => { fail.B = () => r(false); }));
+        await vi.waitFor(() => expect(fail.B).toBeTypeOf('function'));
+        const opens = { A: onA, B: onB };
+        const failsLast = failsFirst === 'A' ? 'B' : 'A';
+        tabManager.switchTab(tabs[activeAtEnd]);
+        fail[failsFirst]?.();
+        expect(await opens[failsFirst]).toBe(false);
+        expect(uiStore.proPanelVisible, `the open on tab ${failsLast} is still being read`).toBe(true);
+        fail[failsLast]?.();
+        expect(await opens[failsLast]).toBe(false);
+        expect(tabManager.activeTabId).toBe(tabs[activeAtEnd]);
+        expect(uiStore.analysisMode).toBe('3d');
+        expect(uiStore.proPanelVisible).toBe(false);
+      });
+    }
   }
 
   it('a held tab keeps its new tab once the project was renamed or its drawing plane changed', async () => {
