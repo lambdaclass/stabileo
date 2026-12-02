@@ -5,9 +5,9 @@ import type { WallRow } from '../wall-row';
 import type { RowStatus } from '../types';
 
 const col = (name: string, level: string, status: RowStatus = 'ok', pier?: string) =>
-  ({ family: 'column', key: `column:${name}:${level}`, name, level, status, ...(pier ? { pier: { key: pier, name: 'M1 + M2 + C1', walls: ['M1', 'M2'], host: `wall:M1:${level}` } } : {}) }) as unknown as ColumnRow;
+  ({ family: 'column', key: `column:${name}:${level}`, name, level, status, verifications: [], ...(pier ? { pier: { key: pier, name: 'M1 + M2 + C1', walls: ['M1', 'M2'], host: `wall:M1:${level}` } } : {}) }) as unknown as ColumnRow;
 const wall = (name: string, level: string, status: RowStatus = 'ok', pier?: string, ok = true) =>
-  ({ family: 'wall', key: `wall:${name}:${level}`, name, level, status, ...(pier ? { pier: { key: pier, name: 'M1 + M2 + C1', ratio: 0.6, ok, combo: 'U1', columns: [] } } : {}) }) as unknown as WallRow;
+  ({ family: 'wall', key: `wall:${name}:${level}`, name, level, status, verifications: [], ...(pier ? { pier: { key: pier, name: 'M1 + M2 + C1', ratio: 0.6, ok, combo: 'U1', columns: [] } } : {}) }) as unknown as WallRow;
 
 const names = (items: ReturnType<typeof verticalItems>) => items.map((it) => (it.kind === 'row' ? it.row.name : `[${it.pier.name}: ${it.rows.map((r) => r.name).join(', ')}]`));
 
