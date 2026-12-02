@@ -11,6 +11,8 @@ import {
 } from './types';
 
 export const ANTHROPIC_MODEL = 'claude-opus-5-5';
+/** Dev server only: a local stand-in for the Anthropic API (scripted demos, a bridge). */
+const DEV_BASE_URL: string | undefined = import.meta.env.DEV ? import.meta.env.VITE_ANTHROPIC_BASE_URL || undefined : undefined;
 
 function anthropicMessage(m: LlmMessage): Anthropic.MessageParam {
   if (!m.images?.length) return { role: m.role, content: m.content };
@@ -88,7 +90,7 @@ export function readAnthropicMessage(msg: Anthropic.Message, startedAt: number):
 export const anthropicProvider: LlmProvider = {
   async complete(apiKey, req) {
     if (req.signal?.aborted) throw abortError();
-    const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true, maxRetries: 2 });
+    const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true, maxRetries: 2, ...(DEV_BASE_URL ? { baseURL: DEV_BASE_URL } : {}) });
     const startedAt = performance.now();
     let msg: Anthropic.Message;
     try {
