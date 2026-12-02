@@ -125,7 +125,7 @@ for (const solved of ['2d', '3d'] as const) {
 test.describe('@smoke plane-only functions in a 3D workspace', () => {
   test('no list, search hit or step-by-step link starts one', async ({ page }) => {
     await boot(page);
-    await page.getByTestId('rb-cmd-dim').click();
+    await page.getByTestId('ws-space').click();
     await openAdvancedList(page);
     const restricted = [
       ['analysis', 'kinematic', 'Grübler'], ['analysis', 'plastic', 'Mp'],
