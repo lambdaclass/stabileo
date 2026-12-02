@@ -151,11 +151,14 @@ export function groundMembers(groups: readonly DemandGroup[], beams: readonly Pi
   return { keys, nodes };
 }
 
+const everyGroupRead = (own: Partial<Record<Group, { missing?: string[] }>>, sets: ServiceGroups) => GROUPS.every((g) => !own[g]?.missing?.length && (!sets.results[g] || !!own[g]));
+
 /**
  * A span's load groups where the total sags most: each group's chord deflection times EI there,
  * and its moment where the total sagging moment peaks (at the root of a cantilever, as hogging).
  */
 export function beamService(d: BeamDemand, own: Partial<Record<Group, BeamDemand>>, sets: ServiceGroups): ServiceSpan | null {
+  if (!everyGroupRead(own, sets)) return null;
   const root = d.ends?.start.kind === 'free' ? 'end' : d.ends?.end.kind === 'free' ? 'start' : undefined;
   const curve = (g: Group) => {
     const env = own[g]?.env;
@@ -245,6 +248,7 @@ export function rootMoment(d: Pick<SlabDemand, 'topField' | 'bounds'>, root: key
 function slabService(
   d: SlabDemand, g: DemandGroup, input: DemandInput, edges: SlabEdges | undefined, sets: ServiceGroups, own: Partial<Record<Group, SlabDemand>>,
 ): ServiceSpan | null {
+  if (!everyGroupRead(own, sets)) return null;
   const shells = [...g.quads.map((id) => input.shells.quads?.get(id)), ...g.plates.map((id) => input.shells.plates?.get(id))].filter((s): s is NonNullable<typeof s> => !!s);
   if (!shells.length || !d.bounds) return null;
   const mat = modelStore.materials.get((shells[0] as { materialId?: number }).materialId ?? -1);

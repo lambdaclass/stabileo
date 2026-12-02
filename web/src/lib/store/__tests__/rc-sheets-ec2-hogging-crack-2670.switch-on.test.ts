@@ -26,6 +26,16 @@ describe('a continuous span carries each load group\'s moments along it', () => 
     expect(sv.along!.roof.every((m) => m === 0)).toBe(true);
   });
 
+  it('reads no service state where a load group lacks the forces of an element, instead of reading its moments as zero', () => {
+    const zero = { env: xs.map((x) => ({ x, pos: 0, neg: 0 })) };
+    const whole = { dead: env(fixedFixed(20)), live: env(fixedFixed(10)) };
+    expect(beamService({ length: L, ends } as never, whole as never, sets as never)?.along?.live[0]).toBeCloseTo(-10 * L * L / 12, 9);
+    expect(beamService({ length: L, ends } as never, { ...whole, live: { ...zero, missing: ['live'] } } as never, sets as never)).toBeNull();
+    expect(beamService({ length: L, ends } as never, { ...whole, dead: { ...env(fixedFixed(20)), missing: ['dead'] } } as never, sets as never)).toBeNull();
+    expect(beamService({ length: L, ends } as never, whole as never, { ...sets, results: { roof: {} } } as never)).toBeNull();
+    expect(beamService({ length: L, ends } as never, { ...whole, roof: env(fixedFixed(5)) } as never, { ...sets, results: { roof: {} } } as never)).not.toBeNull();
+  });
+
   it('stores none for a cantilever, whose root moment is its service moment already', () => {
     const sv = beamService({ length: L, ends: { ...ends, end: { kind: 'free', half: 0 } } } as never, { dead: env((x) => -20 * (L - x) ** 2 / 2) } as never, sets as never)!;
     expect(sv.along).toBeUndefined();
