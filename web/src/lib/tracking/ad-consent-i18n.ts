@@ -81,6 +81,13 @@ export const adConsentTranslations: Record<string, Record<string, string>> = {
     'adConsent.details': 'Meta: _fbp és _fbc, 90 nap. Google: _ga és _gcl_au, legfeljebb 2 év. Stabileo: stb_visit, 30 nap. Döntését bármikor módosíthatja a „Hirdetési sütik” pontban, az oldalak alján vagy a szerkesztő beállításaiban. A Meta és a Google saját szabályzataik szerint az Egyesült Államokban is kezelheti ezeket az adatokat.',
     'adConsent.settingHint': 'Az Ön engedélyével a Meta és a Google méri, mely hirdetések hoznak látogatókat a Stabileóhoz. Ha visszavonja, nem kapnak több adatot, és töröljük a sütijeiket.',
   },
+  ru: {
+    'adConsent.label': 'Рекламные файлы cookie',
+    'adConsent.text': 'С вашего разрешения мы используем файлы cookie Meta и Google, чтобы узнавать, какая реклама приводит людей в Stabileo.',
+    'adConsent.accept': 'Принять',
+    'adConsent.decline': 'Отклонить',
+    'adConsent.privacy': 'Конфиденциальность',
+  },
   zh: {
     'adConsent.label': '广告 Cookie',
     'adConsent.text': '经您许可，我们使用 Meta 和 Google 的 Cookie，了解哪些广告为 Stabileo 带来了访客。',

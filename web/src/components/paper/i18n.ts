@@ -68,6 +68,14 @@ const S: Record<'es' | 'en', PaperStrings> & Partial<Record<PublicLocale, PaperS
     metaTitle: 'Sviluppare un agente di calcolo strutturale sopra un solutore verificato (articolo in inglese) — Stabileo',
     metaDescription: 'L’articolo completo in inglese: un agente AI per il calcolo strutturale è affidabile solo se orchestra un solutore verificato e non produce mai un numero da solo.',
   },
+  ru: {
+    venue: 'Представлено на 29-й Аргентинской конференции по строительной инженерии (JAIE 2026).',
+    download: 'Скачать PDF',
+    original: 'Оригинал на испанском (PDF)',
+    language: '',
+    metaTitle: 'Разработка агента для расчёта конструкций на основе проверенного решателя (статья) — Stabileo',
+    metaDescription: 'Полный текст статьи: ИИ-агент для расчёта конструкций надёжен, только если он управляет проверенным решателем и никогда не выдаёт число сам.',
+  },
   zh: {
     venue: '发表于第 29 届阿根廷结构工程会议（JAIE 2026）。',
     download: '下载 PDF',
