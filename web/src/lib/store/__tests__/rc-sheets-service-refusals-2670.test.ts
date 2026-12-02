@@ -179,3 +179,76 @@ describe('#2670 the deflection refusal step names why the member has no service 
     for (const out of steps({})) expect(out.group.steps.at(-1)).toEqual({ label: 'rcSheets.s.defl.noService', value: '', ok: false });
   });
 });
+
+describe('#2670 serviceGroups reads every group through the engine combiner, a group of one case too', () => {
+  let l2: number;
+  let perCase: Map<number, AnalysisResults3D>;
+  beforeEach(() => {
+    modelStore.clear();
+    l2 = modelStore.addLoadCase('L2', 'L');
+    perCase = new Map([[1, solved(-10)], [2, solved(-4)], [l2, solved(-6)]]);
+    vi.spyOn(resultsStore, 'perCase3D', 'get').mockImplementation(() => perCase);
+  });
+  afterEach(() => vi.restoreAllMocks());
+  const nameOf = (id: number) => modelStore.loadCases.find((c) => c.id === id)!.name;
+  const uz = (r: AnalysisResults3D | undefined) => r!.displacements.find((d) => d.nodeId === 2)!.uz;
+  const quad = (elementId: number, mx: number) => ({ elementId, sigmaXx: 0, sigmaYy: 0, tauXy: 0, mx, my: 0, mxy: 0, vonMises: 0 });
+  const withQuads = (r: AnalysisResults3D, quads: ReturnType<typeof quad>[]) => ({ ...r, quadStresses: quads }) as AnalysisResults3D;
+
+  it('refuses a single live case the engine withholds, naming it and the engine reason', () => {
+    modelStore.removeLoadCase(l2);
+    perCase.delete(l2);
+    perCase.set(2, flagged(perCase.get(2)!, WITHHELD));
+    expect(serviceGroups()).toBeNull();
+    const beam = { key: 'beam:1:0' } as never as Serviceable;
+    attachService(emptyInput, [beam as never], [], [], () => 0.25);
+    expect(beam.service).toBeUndefined();
+    expect(beam.serviceRefusal).toEqual({ cases: [nameOf(2)], message: expect.stringContaining('ENGINE WITHHELD THIS CASE') });
+  });
+
+  it('refuses a single dead case the engine withholds', () => {
+    perCase.set(1, flagged(perCase.get(1)!, WITHHELD));
+    const beam = { key: 'beam:1:0' } as never as Serviceable;
+    attachService(emptyInput, [beam as never], [], [], () => 0.25);
+    expect(beam.service).toBeUndefined();
+    expect(beam.serviceRefusal).toEqual({ cases: [nameOf(1)], message: expect.stringContaining('ENGINE WITHHELD THIS CASE') });
+  });
+
+  it('still reads a single live case the engine accepts, at its own value', () => {
+    modelStore.removeLoadCase(l2);
+    const s = serviceGroups()!;
+    expect(uz(s.results.dead)).toBeCloseTo(uz(perCase.get(1)), 12);
+    expect(uz(s.results.live)).toBeCloseTo(uz(perCase.get(2)), 12);
+  });
+
+  it('refuses live cases whose results list different quads, through the real combiner, naming the engine reason', () => {
+    perCase.set(2, withQuads(perCase.get(2)!, [quad(7, 3)]));
+    perCase.set(l2, withQuads(perCase.get(l2)!, [quad(8, 5)]));
+    perCase.set(1, withQuads(perCase.get(1)!, [quad(7, 1)]));
+    expect(serviceGroups()).toBeNull();
+    const beam = { key: 'beam:1:0' } as never as Serviceable;
+    attachService(emptyInput, [beam as never], [], [], () => 0.25);
+    expect(beam.serviceRefusal).toEqual({ cases: [nameOf(2), 'L2'], message: expect.stringContaining('lists its quads differently') });
+  });
+
+  it('sums live cases whose results list the same quads, shell by shell', () => {
+    perCase.set(1, withQuads(perCase.get(1)!, [quad(7, 1)]));
+    perCase.set(2, withQuads(perCase.get(2)!, [quad(7, 3)]));
+    perCase.set(l2, withQuads(perCase.get(l2)!, [quad(7, 5)]));
+    const s = serviceGroups()!;
+    expect(s.results.live!.quadStresses!.find((q) => q.elementId === 7)!.mx).toBeCloseTo(8, 12);
+    expect(uz(s.results.live)).toBeCloseTo(uz(perCase.get(2)) + uz(perCase.get(l2)), 12);
+  });
+});
+
+describe('#2670 a roof plan the engine refuses shows the engine reason in the deflection step', () => {
+  it('names the cases and the engine reason beside the roof cases, for every code', () => {
+    const service = { dead: { k: 0, m: 0 }, live: { k: 0, m: 0 }, roof: { k: 0, m: 0 }, names: { dead: '', live: '', roof: 'Lr' }, unsolved: true } as const;
+    for (const code of [aciDeflection(MECH, 'aci'), aciDeflection(MECH, 'cirsoc'), ts500Deflection(MECH)]) {
+      const out = code.check(deepEnough({ service: service as never, refusal: { cases: ['D', 'L', 'Lr'], message: 'ENGINE WITHHELD THIS CASE' } }), f);
+      expect(out.ok).toBe(false);
+      expect(out.group.steps).toContainEqual({ label: 'rcSheets.s.defl.notSummed', formula: 'D + L + Lr', value: 'ENGINE WITHHELD THIS CASE', ok: false });
+      expect(out.group.steps.at(-1)).toEqual({ label: 'rcSheets.s.defl.roofCases', value: 'Lr', ok: false });
+    }
+  });
+});

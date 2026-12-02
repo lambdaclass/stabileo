@@ -64,7 +64,7 @@ function readServiceGroups(): Read<ServiceGroups | null> {
   for (const g of GROUPS) {
     const cases = modelStore.loadCases.filter((c) => TYPES[g].includes((c.type || '').toUpperCase()) && !isCompositeCase(c));
     if (!cases.length) continue;
-    const sum = cases.length === 1 && perCase.has(cases[0]!.id) ? { result: perCase.get(cases[0]!.id)! } : sumCases(cases.map((c) => ({ caseId: c.id, factor: 1 })), perCase);
+    const sum = sumCases(cases.map((c) => ({ caseId: c.id, factor: 1 })), perCase);
     if (sum.refusal) return { sets: null, refusal: refusalOf(sum.refusal) };
     results[g] = sum.result;
     names[g] = cases.map((c) => c.name).join(' + ');

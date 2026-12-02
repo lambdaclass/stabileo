@@ -25,7 +25,8 @@ describe('#2670 serviceGroups: a live group that cannot be read leaves no servic
 
   it('reads every group when each of its cases has a result and the group sums', () => {
     const s = serviceGroups()!;
-    expect(s.results.dead).toBe(perCase.get(1));
+    expect(combine.fn).toHaveBeenCalledWith([{ caseId: 1, factor: 1 }], perCase, modelStore.plates);
+    expect(s.results.dead!.displacements[0]!.uz).toBe(-5);
     expect(s.results.live!.displacements[0]!.uz).toBe(-5);
     expect(s.names.live).toBe(`${modelStore.loadCases.find((c) => c.id === 2)!.name} + L2`);
     expect(combine.fn).toHaveBeenCalledWith([{ caseId: 2, factor: 1 }, { caseId: second, factor: 1 }], perCase, modelStore.plates);
@@ -63,7 +64,8 @@ describe('#2670 serviceGroups: a live group that cannot be read leaves no servic
     modelStore.removeLoadCase(second);
     modelStore.removeLoadCase(2);
     const s = serviceGroups()!;
-    expect(s.results.dead).toBe(perCase.get(1));
+    expect(combine.fn).toHaveBeenCalledWith([{ caseId: 1, factor: 1 }], perCase, modelStore.plates);
+    expect(s.results.dead!.displacements[0]!.uz).toBe(-5);
     expect(s.results.live).toBeUndefined();
   });
 });
