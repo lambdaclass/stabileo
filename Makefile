@@ -1019,7 +1019,7 @@ validate.research.vella:
 
 test.research.vella: validate.research.vella
 	$(NIX_RUN) node --test $(VELLA_DIR)/tests/parity.mjs
-	python3 -B -I $(VELLA_DIR)/tests/publication.py
+	$(NIX_RUN) python3 -B -I $(VELLA_DIR)/tests/publication.py
 	$(NIX_RUN) cargo test --locked --release --manifest-path $(VELLA_DIR)/Cargo.toml
 
 evidence.research.vella:
