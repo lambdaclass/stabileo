@@ -203,3 +203,23 @@ describe('panels, beams by typology and ribbed slabs', () => {
     expect(physicalPlates().find((p) => p.id === r.groupId)!.surface.zones).toBeUndefined();
   });
 });
+
+describe('the shells of a stair and a ramp face up', () => {
+  beforeEach(() => { modelStore.clear(); historyStore.clear(); });
+  const normalsUp = (quads: number[]) => quads.map((id) => {
+    const [a, b, , d] = modelStore.quads.get(id)!.nodes.map((n) => modelStore.nodes.get(n)!);
+    return (b!.x - a!.x) * (d!.y - a!.y) - (b!.y - a!.y) * (d!.x - a!.x) > 0;
+  });
+  for (const [kind, spec] of [
+    ['dog-leg stair', { path: [{ x: 0, y: 0 }, { x: 4, y: 0 }, { x: 4, y: 2.4 }, { x: 0, y: 2.4 }], width: 1.1, zFrom: 0, zTo: 3, riserTarget: 0.175, maxSlope: 0.08 }],
+    ['ramp', { path: [{ x: 0, y: 0 }, { x: 12, y: 0 }], kinds: ['ramp'], width: 1.5, zFrom: 0, zTo: 0.9, riserTarget: 0.175, maxSlope: 0.08 }],
+    ['stair running the other way', { path: [{ x: 4, y: 0 }, { x: 0, y: 0 }], width: 1.1, zFrom: 0, zTo: 2.8, riserTarget: 0.175, maxSlope: 0.08 }],
+  ] as Array<[string, CirculationSpec]>) {
+    it(`${kind}: every flight and landing shell has its local z up`, () => {
+      const r = placeCirculation(spec, layoutCirculation(spec), { materialId: 1, waist: 0.15 });
+      const g = modelStore.model.groups.get(r.groupId!)!;
+      expect(g.members.quads!.length).toBeGreaterThan(0);
+      expect(normalsUp(g.members.quads!).every(Boolean)).toBe(true);
+    });
+  }
+});
