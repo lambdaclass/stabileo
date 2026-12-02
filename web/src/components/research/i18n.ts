@@ -1799,7 +1799,7 @@ export const STRINGS: Record<'en' | 'es' | 'pt' | 'it' | 'zh' | 'nl', ResearchSt
     formComparison: "I nostri input: confrontati con l’Eq. (7) e jax_fdm; i risultati numerici dell’articolo non sono riprodotti.",
     formDensityHint: "Inserisci 0,5–2 kN/m.",
     formLoadHint: "Inserisci 1–8 kN.",
-    researchLanguages: "Questa pagina è disponibile in {languages}. Le traduzioni variano secondo il benchmark. Se manca una traduzione viene visualizzato il testo inglese.",
+    researchLanguages: "Questa pagina è disponibile in {languages}. Per le altre lingue viene visualizzato il testo inglese.",
     formEvidence: "Cinque casi di input confrontano ogni coordinata e forza nei cavi con jax_fdm non modificato in float64. Le tolleranze assolute sono 1e-12 m per le coordinate, 1e-12 kN per le forze di riferimento e i residui di equilibrio, e 1e-9 kN per le forze di produzione nella travatura reticolare. Il file di validazione registra ogni errore osservato. La riproduzione è una scansione di carico calcolata dallo stesso solutore Rust, non iterazioni di convergenza. Le scale sono circa 3 m, 3–12 kN ed EA = 200000 kN. Il margine di 1e-12 consente gli errori di arrotondamento dell’assemblaggio e di Cholesky in float64; 1e-9 kN consente la cancellazione nel recuperare le forze elastiche da piccoli spostamenti con questa grande rigidezza.",
     formReference: "Riferimento: jax_fdm, MIT, revisione 9a17fd379071fb3511ca914f46e8d1e8c286460e. Il manifesto registra lo SHA-256 dell’archivio sorgente, gli hash dell’output e l’ambiente installato. Questa revisione non è stata confermata come la revisione della pubblicazione.",
     formEngineTitle: "Cosa verifica il motore di produzione",

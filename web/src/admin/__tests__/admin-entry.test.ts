@@ -7,7 +7,7 @@ const WEB_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const SRC = join(WEB_ROOT, 'src');
 const ADMIN_DIR = join(SRC, 'admin');
 const CONFIG_PATH = join(WEB_ROOT, 'vite.config.ts');
-const PRODUCT_INPUTS = { index: join(WEB_ROOT, 'index.html') };
+const PRODUCT_INPUTS = { index: join(WEB_ROOT, 'index.html'), callback: join(WEB_ROOT, 'oauth-callback.html') };
 
 type LoadedConfig = {
   plugins?: unknown[];

@@ -154,7 +154,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Non c’è nulla da installare né licenze da gestire, e il dipartimento non deve acquistare nulla. Si apre in un browser, e il modello si condivide come link."
+      "t": "Non c’è nulla da installare e non servono licenze; il dipartimento non deve acquistare nulla. Si apre in un browser, e il modello si condivide come link."
     },
     {
       "k": "note",

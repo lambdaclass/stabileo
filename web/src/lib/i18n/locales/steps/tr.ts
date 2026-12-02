@@ -595,8 +595,8 @@ const stepsTr: Translations = {
   'steps.trusses.req.noCut': 'Kafes kirişi ikiye ayıran ve çözülebilir bilinmeyenler bırakan, üç çubuktan geçen bir kesim bulunamadı.',
   'steps.trusses.req.noCutFor': '{m} çubuğu, kesim kafes kirişi ayıracak ve üçü bir noktada kesişmeyecek şekilde yalnızca iki çubukla birlikte kesilemiyor. Başka bir çubuk seçin veya düğüm noktaları yöntemini deneyin.',
   'steps.trusses.req.supportTypeCompat': '{n} numaralı düğümdeki mesnet ankastre, sabit mafsallı veya kayıcı değil.',
-  "steps.trusses.req.axialDistributedCompat": "Çubukta yayılı eksenel yük var. Uygunluk çalışma sayfası eksenel kuvveti yalnızca çubuk yüklerinin yayılı eksenel bileşeni olmadığında hesaplar; yayılı enine yükler desteklenir. Doğrusal analizin iç kuvvet diyagramını kullanın.",
   'steps.trusses.req.trussSpanLoad': '{m} kafes çubuğu boyunca yük taşıyor; kafes kirişte yükler düğümlere gelir.',
+  "steps.trusses.req.axialDistributedCompat": "Çubukta yayılı eksenel yük var. Uygunluk çalışma sayfası eksenel kuvveti yalnızca çubuk yüklerinin yayılı eksenel bileşeni olmadığında hesaplar; yayılı enine yükler desteklenir. Doğrusal analizin iç kuvvet diyagramını kullanın.",
   'steps.trusses.req.momentAtPin': '{n} numaralı düğüme bir moment uygulanmış, ancak onu alacak rijit bağlı bir çubuk yok.',
   'steps.trusses.req.tooManyDofs': 'Yapının {n} bilinmeyen yer değiştirmesi var ve yöntem en çok {max} için gösteriliyor.',
 
@@ -910,7 +910,7 @@ const stepsTr: Translations = {
   'steps.cuts.ml.H': 'Eksenel tekil yük [kN]',
   'steps.cuts.ml.C': 'Kuvvet çifti [kN·m]',
   'steps.cuts.ml.caption': 'Çubuktaki yükler kendi eksenlerinde, I\'dan ölçülerek: w ve P −y yönünde, H J\'ye doğru, C saat yönünün tersine. R bir yayılı yükün bileşkesi, x̄ ise ağırlık merkezinin konumudur.',
-  'steps.cuts.tab.title': 'Uçlardaki ve tepe noktalarındaki değerler ve karşılaştırma',
+  'steps.cuts.tab.title': 'Uçlardaki ve durağan noktalardaki değerler ve karşılaştırma',
   'steps.cuts.tab.where': 'Nokta',
   'steps.cuts.tab.endI': '{n} ucu',
   'steps.cuts.tab.endJ': '{n} ucu',

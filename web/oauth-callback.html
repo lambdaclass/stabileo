@@ -19,19 +19,15 @@
   try { if (window.opener) window.opener.postMessage(msg, location.origin); } catch (e) {}
   try { localStorage.setItem('stabileo-oauth-result', JSON.stringify(msg)); localStorage.removeItem('stabileo-oauth-result'); } catch (e) {}
   history.replaceState(null, '', location.pathname);
-  var offered = __OAUTH_LOCALES__;
-  var preferred = Array.from(navigator.languages || [navigator.language || 'en']);
-  var t = { es: 'Listo. Podés cerrar esta ventana.', pt: 'Pronto. Pode fechar esta janela.', de: 'Fertig. Sie können dieses Fenster schließen.', fr: 'C’est fait. Vous pouvez fermer cette fenêtre.', tr: 'Tamam. Bu pencereyi kapatabilirsiniz.', hu: 'Kész. Bezárhatja ezt az ablakot.', it: 'Fatto. Puoi chiudere questa finestra.', zh: '完成。您可以关闭此窗口。', nl: 'Klaar. Je kunt dit venster sluiten.' };
-  try {
-    if (localStorage.getItem('stabileo-lang-manual') === '1') {
-      var stored = localStorage.getItem('stabileo-lang');
-      if (stored) preferred.unshift(stored);
-    }
-  } catch (e) {}
-  var l = preferred.map(function (tag) { return tag.toLowerCase().split('-')[0]; })
-    .find(function (code) { return offered.includes(code); });
-  document.documentElement.lang = Object.hasOwn(t, l) ? l : 'en';
-  document.getElementById('m').textContent = Object.hasOwn(t, l) ? t[l] : 'Done. You can close this window.';
+  var saved;
+  try { if (localStorage.getItem('stabileo-lang-manual') === '1') saved = localStorage.getItem('stabileo-lang'); } catch (e) {}
+  var t = { en: 'Done. You can close this window.', es: 'Listo. Podés cerrar esta ventana.', pt: 'Pronto. Pode fechar esta janela.', de: 'Fertig. Sie können dieses Fenster schließen.', fr: 'C’est fait. Vous pouvez fermer cette fenêtre.', tr: 'Tamam. Bu pencereyi kapatabilirsiniz.', hu: 'Kész. Bezárhatja ezt az ablakot.', it: 'Fatto. Puoi chiudere questa finestra.', zh: '完成。您可以关闭此窗口。', nl: 'Klaar. Je kunt dit venster sluiten.' };
+  var offered = '%STABILEO_OAUTH_LOCALES%'.split(',');
+  var preferred = (saved || '').split('-')[0].toLowerCase();
+  var browser = (navigator.language || '').split('-')[0].toLowerCase();
+  var code = offered.includes(preferred) && t[preferred] ? preferred : offered.includes(browser) && t[browser] ? browser : 'en';
+  if (document.documentElement) document.documentElement.lang = code;
+  document.getElementById('m').textContent = t[code];
   setTimeout(function () { window.close(); }, 150);
 })();
 </script>

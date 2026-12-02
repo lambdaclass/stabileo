@@ -68,7 +68,7 @@ describe('four-cable model handoff', () => {
         setLocale(locale);
         expect(paperTextLocale('pastrana-2026')).toBe(locale);
         expect(researchLocale()).toBe(locale);
-        expect(paperLanguageNotice('pastrana-2026', rs().researchLanguages).length).toBeGreaterThan(locale === 'zh' ? 20 : 40);
+        expect(paperLanguageNotice('pastrana-2026').length).toBeGreaterThan(locale === 'zh' ? 20 : 40);
         if (locale !== 'en') for (const key of ['formTitle', 'formLead', 'formScope', 'formMethod', 'formEvidence', 'formLimits', 'formExportNote', 'editInStabileo'] as const) expect(rs()[key]).not.toBe(STRINGS.en[key]);
         expect(rs().formScope).toContain('2.1');
         expect(rs().formReference).toContain('9a17fd379071fb3511ca914f46e8d1e8c286460e');
@@ -79,7 +79,7 @@ describe('four-cable model handoff', () => {
 });
 
 it.each([
-  ['it', /inglese.*spagnolo.*portoghese.*italiano.*cinese/, 'ungherese', 'olandese', 'Le traduzioni variano secondo il benchmark. Se manca una traduzione viene visualizzato il testo inglese.'],
+  ['it', /inglese.*spagnolo.*portoghese.*italiano.*cinese/, 'ungherese', 'olandese', 'Per le altre lingue viene visualizzato il testo inglese.'],
   ['de', /Englisch.*Spanisch.*Portugiesisch.*Italienisch.*Chinesisch/, 'Ungarisch', 'Niederländisch', 'In anderen Sprachen wird die englische Fassung angezeigt.'],
   ['fr', /anglais.*espagnol.*portugais.*italien.*chinois/, 'hongrois', 'néerlandais', 'Pour les autres langues, la version anglaise est affichée.'],
   ['tr', /İngilizce.*İspanyolca.*Portekizce.*İtalyanca.*Çince/, 'Macarca', 'Felemenkçe', 'Diğer dillerde İngilizce sürüm gösterilir.'],
@@ -87,7 +87,7 @@ it.each([
   const original = publicI18n.locale;
   try {
     setLocale(locale);
-    const notice = paperLanguageNotice('pastrana-2026', rs().researchLanguages);
+    const notice = paperLanguageNotice('pastrana-2026');
     expect(notice).toMatch(languages);
     expect(notice.includes(hungarian)).toBe(PUBLIC_LOCALES.includes('hu'));
     expect(notice).toContain(dutch);
@@ -99,6 +99,6 @@ it('names Dutch in the Dutch Pastrana language notice', () => {
   const original = publicI18n.locale;
   try {
     setLocale('nl');
-    expect(paperLanguageNotice('pastrana-2026', rs().researchLanguages)).toContain('Nederlands');
+    expect(paperLanguageNotice('pastrana-2026')).toContain('Nederlands');
   } finally { setLocale(original); }
 });

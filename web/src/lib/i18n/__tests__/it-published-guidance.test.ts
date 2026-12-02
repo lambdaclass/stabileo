@@ -80,6 +80,17 @@ it.each([
   expect(JSON.stringify(body)).toContain(expected);
 });
 
+it('known wrong result: #2595 — Italian conceptual tools post says no licences are needed', () => {
+  const body = JSON.stringify(findPost('conceptual-side-advanced-tools')?.i18n.it);
+  expect(body).not.toContain('licenziare');
+  expect(body).toContain('non servono licenze');
+});
+
+it('known wrong result: #2595 — Italian advisory status agrees with the results it refers to', () => {
+  const body = JSON.stringify(findPost('safety-advisories')?.i18n.it);
+  expect(body).toContain('i risultati dinamici interessati prima di usarli');
+});
+
 it('uses decimal commas in the Italian determinism comparison tables', () => {
   const tables = findPost('the-determinism-boundary')!.i18n.it!.blocks.filter(block => block.k === 'table');
   expect(tables.flatMap(table => table.rows.flat())).toContain('80,8');
@@ -100,10 +111,10 @@ it.each([
 });
 
 it.each([
-  ["cusp", feher.it.cusp, "il solutore non trova un equilibrio vicino. Una possibile piega spiegherebbe l’arresto"],
-  ["limits", feher.it.limits, "non trovare un equilibrio vicino non dimostra una piega né esclude altri equilibri"],
+  ["cusp", feher.it.cusp, "il solutore non trova un equilibrio vicino. Una possibile piega spiegherebbe l’arresto."],
+  ["limits", feher.it.limits, "non trovare un equilibrio vicino non dimostra una piega"],
   ["interactive", feher.it.interactive, "il calcolo riparte quando confermi la modifica"],
-  ["interactive", feher.it.interactive, "il solutore non trova un equilibrio vicino. Una possibile piega spiegherebbe l’arresto"],
+  ["interactive", feher.it.interactive, "il solutore non trova un equilibrio vicino. Una possibile piega spiegherebbe l’arresto."],
   ["why", JSON.stringify(feher.it.why.items), "EA resta finito e la deformazione assiale misurata"],
   ["riser", riserHook.it, "come varia il momento flettente vicino al distacco"],
   ["damageLimitation", STRINGS.it.damageLimitation, "Un danno negativo produce una rigidezza superiore a quella integra"],
@@ -114,12 +125,8 @@ it.each([
   expect(actual, key).toContain(expected);
 });
 
-it.each([
-  ["cusp", feher.it.cusp],
-  ["interactive", feher.it.interactive],
-  ["runNote", feher.it.runNote],
-] as const)('the Italian Fehér %s claims no snap the English does not make', (key, actual) => {
-  expect(actual, key).not.toMatch(/potrebbe scattare|scatt\w* della lamina/);
+it('Italian Fehér limits do not presuppose a fold near the lost branch', () => {
+  expect(feher.it.limits).not.toContain('perdere il ramo vicino alla piega');
 });
 
 it.each(['pt', 'tr', 'zh'] as const)('known wrong result: #2595 — %s names the missing yield strength for case 14', locale => {

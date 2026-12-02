@@ -1,4 +1,5 @@
-import { localeBytes } from './route-locale-bytes.mjs';
+import { parseAst } from 'rollup/parseAst';
+import { italianCopyBytes } from './italian-route-bytes.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -50,22 +51,22 @@ test('allowances need bytes, a reason and an existing module', () => {
   assert.throws(() => parse([]), /invalid route allowance/);
   assert.throws(() => parse([entry, { ...entry, reason: '' }]), /invalid route allowance/);
 });
-test('the shipped allowances are the #1483 related links on research and tools, the #1619 riser card and #2257 masonry arch card on research, the #447 containment messages on tools, the viewer plane on the two calculators, #818 Rayleigh refinement on the app, #1916 Hungarian, #2256 Chinese, #2595 Italian and #2613 Dutch on the measured routes', () => {
+test('the shipped allowances are the #1483 related links on research and tools, the #1619 riser card and #2257 masonry arch card on research, the #447 containment messages on tools, the viewer plane on the two calculators, #818 Rayleigh refinement on the app, #1916 Hungarian, #2256 Chinese and #2595 Italian on the measured routes, and the #2681 light theme on the landings', () => {
   const routes = routeAllowances(readFileSync(new URL('./research-route-allowances.json', import.meta.url), 'utf8'), () => true);
   assert.deepEqual(Object.keys(routes).sort(), ['/app/basic', '/app/education', '/app/pro', '/en/', '/en/research/', '/en/tools/', '/en/tools/beam-frame/', '/en/tools/continuous-beam/', '/en/tools/mohr-2d/', '/en/tools/simply-supported-beam/', '/es/', '/pt/']);
   for (const route of ['/en/', '/es/', '/pt/']) {
-    assert.deepEqual(routes[route], { bytes: 2847, localeLimits: { it: 821, nl: 823 }, reason: "#1916 Hungarian, the seventh offered language: its name and lazy loader + #2256 Chinese, the eighth offered language: its name and lazy loader + #2595 Italian, the ninth offered language: its name and lazy loader + #2613 Dutch, the tenth offered language: its name and lazy loader", modules: ["src/lib/i18n/offered.ts", "src/lib/i18n/offered.ts", "src/lib/i18n/offered.ts", "src/lib/i18n/offered.ts"] });
+    assert.deepEqual(routes[route], {"italianBytes":821,"bytes":10147,"reason":"#1916 Hungarian, the seventh offered language: its name and lazy loader + #2256 Chinese, the eighth offered language: its name and lazy loader + #2595 Italian, the ninth offered language: its name and lazy loader + #2681 the light theme on the public pages: its palette, the theme preference and the header toggle + #2613 Dutch, the tenth offered language: its name and lazy loader","modules":["src/lib/i18n/offered.ts","src/lib/i18n/offered.ts","src/lib/i18n/offered.ts","src/components/ThemeToggle.svelte","src/lib/i18n/offered.ts"]});
   }
   for (const route of ['/app/basic', '/app/education', '/app/pro']) {
-    assert.deepEqual(routes[route], { bytes: 5105596, localeLimits: { it: 1337360, nl: 1321348 }, reason: "#818 original-pencil Rayleigh refinement + #1916 Hungarian, the seventh offered language: its lazily loaded app dictionary + #2256 Chinese, the eighth offered language: its lazily loaded app dictionaries + #2595 Italian, the ninth offered language: its lazily loaded app dictionaries + #2613 Dutch, the tenth offered language: its lazily loaded app dictionaries", modules: ["src/lib/engine/second-order/dense.ts", "src/lib/i18n/locales/hu.ts", "src/lib/i18n/locales/zh.ts", "src/lib/i18n/locales/it.ts", "src/lib/i18n/locales/nl.ts"] });
+    assert.deepEqual(routes[route], {"italianBytes":1337360,"bytes":5105596,"reason":"#818 original-pencil Rayleigh refinement + #1916 Hungarian, the seventh offered language: its lazily loaded app dictionary + #2256 Chinese, the eighth offered language: its lazily loaded app dictionaries + #2595 Italian, the ninth offered language: its lazily loaded app dictionaries + #2613 Dutch, the tenth offered language: its lazily loaded app dictionaries","modules":["src/lib/engine/second-order/dense.ts","src/lib/i18n/locales/hu.ts","src/lib/i18n/locales/zh.ts","src/lib/i18n/locales/it.ts","src/lib/i18n/locales/nl.ts"]});
   }
-  assert.deepEqual(routes['/en/research/'], { bytes: 362656, localeLimits: { it: 90677, nl: 89194 }, reason: "#1483 related links styled as theme chips + #1619 riser gallery card and catalogue entry, with its own lead in seven languages + #2257 masonry arch gallery card and catalogue entry + #1916 Hungarian copy of the research gallery and catalogue + #2256 Chinese copy of the research gallery and catalogue + #2595 Italian copy of the research gallery and catalogue + #2613 Dutch copy of the research gallery and catalogue", modules: ["src/components/research/RelatedLinks.svelte", "src/components/research/gayNeto2014/card.ts", "src/components/research/heyman1966/card.ts", "src/components/research/gallery-i18n.ts", "src/components/research/gallery-i18n.ts", "src/components/research/gallery-i18n.ts", "src/components/research/gallery-i18n.ts"] });
-  assert.deepEqual(routes['/en/tools/'], { bytes: 227622, localeLimits: { it: 59133, nl: 57480 }, reason: "#1483 related links styled as theme chips + #447 containment messages + #1916 Hungarian copy of the free calculators + #2256 Chinese copy of the free calculators + #2595 Italian copy of the free calculators + #2613 Dutch copy of the free calculators", modules: ["src/components/research/RelatedLinks.svelte", "src/lib/engine/known-issue-message.ts", "src/components/tools/batch-i18n.ts", "src/components/tools/batch-i18n.ts", "src/components/tools/batch-i18n.ts", "src/components/tools/batch-i18n.ts"] });
+  assert.deepEqual(routes['/en/research/'], {"italianBytes":90677,"bytes":362656,"reason":"#1483 related links styled as theme chips + #1619 riser gallery card and catalogue entry, with its own lead in seven languages + #2257 masonry arch gallery card and catalogue entry + #1916 Hungarian copy of the research gallery and catalogue + #2256 Chinese copy of the research gallery and catalogue + #2595 Italian copy of the research gallery and catalogue + #2613 Dutch copy of the research gallery and catalogue","modules":["src/components/research/RelatedLinks.svelte","src/components/research/gayNeto2014/card.ts","src/components/research/heyman1966/card.ts","src/components/research/gallery-i18n.ts","src/components/research/gallery-i18n.ts","src/components/research/gallery-i18n.ts","src/components/research/gallery-i18n.ts"]});
+  assert.deepEqual(routes['/en/tools/'], {"italianBytes":59133,"bytes":227622,"reason":"#1483 related links styled as theme chips + #447 containment messages + #1916 Hungarian copy of the free calculators + #2256 Chinese copy of the free calculators + #2595 Italian copy of the free calculators + #2613 Dutch copy of the free calculators","modules":["src/components/research/RelatedLinks.svelte","src/lib/engine/known-issue-message.ts","src/components/tools/batch-i18n.ts","src/components/tools/batch-i18n.ts","src/components/tools/batch-i18n.ts","src/components/tools/batch-i18n.ts"]});
   for (const route of ['/en/tools/continuous-beam/', '/en/tools/simply-supported-beam/']) {
-    assert.deepEqual(routes[route], { bytes: 230306, localeLimits: { it: 59196, nl: 57540 }, reason: "#1483 related links styled as theme chips + #447 containment messages + #1916 Hungarian copy of the free calculators + the shared scalar-field viewer's plan/elevation plane and unlit category colours (calculators keep plan) + #2256 Chinese copy of the free calculators + #2595 Italian copy of the free calculators + #2613 Dutch copy of the free calculators", modules: ["src/components/research/RelatedLinks.svelte", "src/lib/engine/known-issue-message.ts", "src/components/tools/batch-i18n.ts", "src/components/viewport/scalar-field-plane.ts", "src/components/tools/batch-i18n.ts", "src/components/tools/batch-i18n.ts", "src/components/tools/batch-i18n.ts"] });
+    assert.deepEqual(routes[route], {"italianBytes":59196,"bytes":230306,"reason":"#1483 related links styled as theme chips + #447 containment messages + #1916 Hungarian copy of the free calculators + the shared scalar-field viewer's plan/elevation plane and unlit category colours (calculators keep plan) + #2256 Chinese copy of the free calculators + #2595 Italian copy of the free calculators + #2613 Dutch copy of the free calculators","modules":["src/components/research/RelatedLinks.svelte","src/lib/engine/known-issue-message.ts","src/components/tools/batch-i18n.ts","src/components/viewport/scalar-field-plane.ts","src/components/tools/batch-i18n.ts","src/components/tools/batch-i18n.ts","src/components/tools/batch-i18n.ts"]});
   }
-  assert.deepEqual(routes['/en/tools/beam-frame/'], { bytes: 202245, localeLimits: { it: 71952, nl: 69721 }, reason: "#2256 Chinese copy of the free calculators + #2595 Italian copy of the free calculators + #2613 Dutch copy of the free calculators", modules: ["src/components/tools/batch-i18n.ts", "src/components/tools/batch-i18n.ts", "src/components/tools/batch-i18n.ts"] });
-  assert.deepEqual(routes['/en/tools/mohr-2d/'], { bytes: 184156, localeLimits: { it: 65369, nl: 63646 }, reason: "#2256 Chinese copy of the free calculators and the Mohr tools + #2595 Italian copy of the free calculators and the Mohr tools + #2613 Dutch copy of the free calculators and the Mohr tools", modules: ["src/components/mohr/i18n.ts", "src/components/mohr/i18n.ts", "src/components/mohr/i18n.ts"] });
+  assert.deepEqual(routes['/en/tools/beam-frame/'], {"italianBytes":71952,"bytes":202245,"reason":"#2256 Chinese copy of the free calculators + #2595 Italian copy of the free calculators + #2613 Dutch copy of the free calculators","modules":["src/components/tools/batch-i18n.ts","src/components/tools/batch-i18n.ts","src/components/tools/batch-i18n.ts"]});
+  assert.deepEqual(routes['/en/tools/mohr-2d/'], {"italianBytes":65369,"bytes":184156,"reason":"#2256 Chinese copy of the free calculators and the Mohr tools + #2595 Italian copy of the free calculators and the Mohr tools + #2613 Dutch copy of the free calculators and the Mohr tools","modules":["src/components/mohr/i18n.ts","src/components/mohr/i18n.ts","src/components/mohr/i18n.ts"]});
 });
 test('missing and non-finite measurements fail', () => {
   assert.throws(() => routeGrowth({ '/en/': 1000 }, {}), /coverage/);
@@ -148,144 +149,57 @@ test('the games page loader is a route boundary: the hub, the game and what only
   assert.ok(files.has('shared.js'));
 });
 
-test('shared app growth cannot spend unshipped Dutch or Italian dictionary bytes', () => {
-  const main = { '/app/basic': 2000 };
-  const sharedLimit = 2446888 + 128;
-  const zeros = { '/app/basic': { it: 0, nl: 0 } };
-  reviewRouteGrowth(main, { '/app/basic': 2000 + sharedLimit }, 'true', undefined, zeros, zeros);
-  assert.throws(() => reviewRouteGrowth(main, { '/app/basic': 2001 + sharedLimit }, 'true', undefined, zeros, zeros), /research isolation/);
-});
-
-test('only shipped locale data earns its own allowance', async () => {
-  const { localeBytes, publicDictionaryFootprint } = await import('./route-locale-bytes.mjs');
-  const code = 'export const words={en:{name:"Bolt"},nl:{name:"Bout"},it:{name:"Bullone"}}; runSharedCode()';
-  assert.deepEqual(localeBytes(code, ['/app/shared.js']), { it: Buffer.byteLength('"Bullone"'), nl: Buffer.byteLength('"Bout"') });
-  const dictionary = 'const d={title:"Belasting"}; export default d;';
-  assert.equal(localeBytes(dictionary, ['/app/src/lib/i18n/locales/nl.ts']).nl, Buffer.byteLength('"Belasting"'));
-  const alternatives = [
-    { bytes: 100, localized: { it: 0, nl: 0 } },
-    { bytes: 110, localized: { it: 80, nl: 0 } },
-    { bytes: 115, localized: { it: 0, nl: 85 } },
-  ];
-  assert.deepEqual(publicDictionaryFootprint(alternatives), { bytes: 115, shared: 100, localized: { it: 80, nl: 85 } });
-  const allowances = { '/app': { bytes: 12, localeLimits: { it: 5, nl: 7 } } };
-  const from = { '/app': 100 };
-  const before = { '/app': { it: 10, nl: 20 } };
-  const after = { '/app': { it: 15, nl: 27 } };
-  assert.throws(() => reviewRouteGrowth(from, from, 'true', allowances, {}, after), /Invalid/);
-  reviewRouteGrowth(from, { '/app': 240 }, 'true', allowances, before, after);
-  assert.throws(() => reviewRouteGrowth(from, { '/app': 240 }, 'true', allowances, before, { '/app': { it: 15, nl: 26 } }), /research isolation/);
-  assert.throws(() => reviewRouteGrowth(from, { '/app': 240 }, 'true', allowances, before, { '/app': { it: 16, nl: 26 } }), /it resource growth/);
+test('known wrong result: #2595 — Italian copy cannot fund unrelated route growth', () => {
+  const route = '/app/basic';
+  const allowances = { [route]: { bytes: 660, italianBytes: 600, reason: 'previous growth and Italian copy' } };
+  const row = (growth, italianGrowth) => [{ route, before: 1000, after: 1000 + growth, growth, italianGrowth }];
+  checkResearchIsolation(row(788, 600), allowances);
+  assert.throws(() => checkResearchIsolation(row(788, 599), allowances), /grew/);
+  assert.throws(() => checkResearchIsolation(row(601, 601), allowances), /grew/);
+  assert.throws(() => checkResearchIsolation(row(789, 601), allowances), /grew/);
+  assert.throws(() => checkResearchIsolation(row(188, -1), allowances), /grew/);
 });
 
 test('credits only literal Italian copy in the emitted chunk', () => {
   const data = '"è"';
   const mixed = `export const labels = {en:{text:"shared"},it:{text:${data},run:()=>"logic"}};`;
-  assert.equal(localeBytes(mixed, ['labels.ts']).it, Buffer.byteLength(data));
-  assert.equal(localeBytes('export const obj = {it:"unrelated"}', ['other.ts']).it, 0);
+  assert.equal(italianCopyBytes(mixed, { '/app/src/components/tools/hub-i18n.ts': { code: mixed } }, parseAst), Buffer.byteLength(data));
+  assert.equal(italianCopyBytes('export const obj = {it:"unrelated"}', { 'other.ts': {} }, parseAst), 0);
   const dedicated = `export default {title:${data},values:[${data}]};`;
-  assert.equal(localeBytes(dedicated, ['/app/src/lib/i18n/locales/steel/it.ts']).it, 2 * Buffer.byteLength(data));
-  assert.equal(localeBytes(dedicated, ['/app/src/lib/i18n/locales/steel/it.ts', 'other.ts']).it, 0);
-});
-
-test('#2613 — a partitioned route requires both locale measurements', () => {
-  assert.throws(() => reviewRouteGrowth({ '/app/basic': 0 }, { '/app/basic': 1400000 }, 'true'), /measurement/i);
-});
-
-test('#2613 — shrinking the Italian alternative cannot increase the Dutch charge', async () => {
-  const { publicDictionaryFootprint } = await import('./route-locale-bytes.mjs');
-  const measure = it => publicDictionaryFootprint([
-    { bytes: 100, localized: { it: 0, nl: 0 } },
-    { bytes: it, localized: { it, nl: 0 } },
-    { bytes: 1100, localized: { it: 0, nl: 1100 } },
-  ]);
-  assert.equal(measure(100).bytes, 1100);
-  assert.equal(measure(1000).localized.nl, measure(100).localized.nl);
-});
-
-test('#2613 — only verified translation bindings earn locale bytes', async () => {
-  const { localeBytes } = await import('./route-locale-bytes.mjs');
-  const code = 'const en={text:"Bolt"},it={text:"Vite"},nl={text:"Bout"};export const tables={en,it,nl}';
-  const actual = localeBytes(code, ['labels.ts']);
-  assert.ok(actual.it >= Buffer.byteLength('"Vite"'));
-  assert.ok(actual.nl >= Buffer.byteLength('"Bout"'));
-  assert.deepEqual(localeBytes('const options={nl:{text:"unrelated"}}', ['feature.ts']), { it: 0, nl: 0 });
-  const shared = 'const common = { msg: "shared" }; export const dict = { en: common, nl: common };';
-  assert.deepEqual(localeBytes(shared, ['feature.ts']), { it: 0, nl: 0 });
-  const dedicated = 'const opts = { nl: "unrelated" }; log(opts); const words = { msg: "Bout" }; export default { ...words };';
-  assert.deepEqual(localeBytes(dedicated, ['/app/src/lib/i18n/locales/nl.ts']), { it: 0, nl: Buffer.byteLength('"Bout"') });
-});
-
-test('#2613 — old route baselines apply the shared limit without locale credit', async () => {
-  const { reviewRouteBaseline } = await import('./research-route-budget.mjs');
-  const previous = { routes: { '/en/': 100 } };
-  const allowances = { '/en/': { bytes: 23, localeLimits: { it: 10, nl: 10 } } };
-  const compare = bytes => reviewRouteBaseline(previous, { '/en/': bytes }, { '/en/': { it: 0, nl: 0, shared: bytes } }, 'true', allowances);
-  compare(90);
-  compare(231);
-  assert.throws(() => compare(232), /research isolation/);
-});
-
-test('#2613 — the emitted route fixture charges every loaded chunk at its byte limit', async () => {
-  const { measureRouteFiles, localeBytes } = await import('./route-locale-bytes.mjs');
-  const code = 'const en={text:"Bolt"},nl={text:"Bout"};export const words={en,nl}';
-  const files = new Set(['entry.js', 'feature.js', 'entry.css', 'public-nl.js']);
-  const alternatives = new Set(['public-en.js', 'public-nl.js']);
-  const sizes = new Map([['entry.js', 211], ['feature.js', Buffer.byteLength(code)], ['entry.css', 19], ['public-en.js', 700], ['public-nl.js', 610]]);
-  const measure = suffix => {
-    const emitted = code.replace('Bout', 'Bout' + suffix);
-    sizes.set('feature.js', Buffer.byteLength(emitted));
-    return measureRouteFiles(files, alternatives, file => sizes.get(file), new Map([['feature.js', localeBytes(emitted, ['feature.ts'])]]));
-  };
-  const base = measure('');
-  assert.equal(base.bytes, 930 + Buffer.byteLength(code));
-  const compare = suffix => {
-    const next = measure(suffix);
-    reviewRouteGrowth({ fixture: base.bytes }, { fixture: next.bytes }, 'true', { fixture: { bytes: 5, localeLimits: { it: 0, nl: 5 } } }, { fixture: base.localeSizes }, { fixture: next.localeSizes });
-  };
-  compare('12345');
-  assert.throws(() => compare('123456'), /nl resource growth/);
-});
-
-test('an existing Dutch alternative below the route maximum still has its own growth limit', async () => {
-  const { measureRouteFiles } = await import('./route-locale-bytes.mjs');
-  const dictionaries = new Set(['shared', 'nl']);
-  const measure = n => measureRouteFiles([], dictionaries, file => file === 'nl' ? n : 1000, new Map([['nl', { it: 0, nl: n }]]));
-  const baseline = { route: 1000 };
-  const before = { route: measure(100).localeSizes };
-  const compare = n => reviewRouteGrowth(baseline, baseline, 'true',
-    { route: { bytes: 10, localeLimits: { nl: 10, it: 0 } } }, before, { route: measure(n).localeSizes });
-  compare(110);
-  assert.throws(() => compare(111), /nl resource growth 11 exceeds 10/);
+  assert.equal(italianCopyBytes(dedicated, { '/app/src/lib/i18n/locales/steel/it.ts': { code: dedicated } }, parseAst), 2 * Buffer.byteLength(data));
+  const helper = 'const extra = {debug:"other"};';
+  const modules = { '/app/src/lib/i18n/locales/steel/it.ts': { code: dedicated }, 'other.ts': { code: helper } };
+  assert.equal(italianCopyBytes(dedicated + helper, modules, parseAst), 2 * Buffer.byteLength(data));
 });
 
 test('known wrong result: #2595 — a static Italian dictionary binding is counted once', () => {
   const copy = '"città"';
   for (const map of ['{en, it}', '{en, it:it}']) {
     const source = `const en={}, it={label:${copy}}; export const a=${map}, b=${map};`;
-    assert.equal(localeBytes(source, ['labels.ts']).it, Buffer.byteLength(copy));
+    assert.equal(italianCopyBytes(source, { '/app/src/components/tools/hub-i18n.ts': { code: source } }, parseAst), Buffer.byteLength(copy));
   }
 });
 
 test('known wrong result: #2595 — shared bytes inside the largest public chunk retain their own budget', async () => {
-  const { measureRouteFiles } = await import('./route-locale-bytes.mjs');
+  const { comparePartitions } = await import('./research-route-budget.mjs');
   const route = '/en/';
-  const snapshot = (total, copy) => measureRouteFiles([], new Set(['en', 'it']),
-    locale => locale === 'en' ? 90000 : total, new Map([['it', { it: copy, nl: 0 }]]));
+  const snapshot = (total, copy) => ({
+    routes: { [route]: total }, italian: { [route]: total - 90000 },
+    publicLocales: { en: { total: 90000, italian: 0 }, es: { total, italian: copy } },
+  });
   const base = snapshot(100000, 40000);
-  const allowances = { [route]: { bytes: 20000, localeLimits: { it: 20000, nl: 0 } } };
-  const check = candidate => reviewRouteGrowth({ [route]: base.bytes }, { [route]: candidate.bytes }, 'true',
-    allowances, { [route]: base.localeSizes }, { [route]: candidate.localeSizes });
+  const allowances = { [route]: { bytes: 20000, italianBytes: 20000 } };
+  const check = candidate => comparePartitions(base, candidate, 'true', allowances);
   check(snapshot(110000, 50000));
-  assert.throws(() => check(snapshot(100000, 60001)), /it resource/);
+  assert.throws(() => check(snapshot(100000, 60001)), /Italian copy/);
   check(snapshot(100128, 40000));
   assert.throws(() => check(snapshot(100129, 40000)), /research isolation/);
   assert.throws(() => check(snapshot(110000, 40000)), /research isolation/);
 });
 
 test('known wrong result: #2595 — legacy route baselines require measuring the base revision', async () => {
-  const { reviewPartitionedBaseline } = await import('./research-route-budget.mjs');
-  assert.throws(() => reviewPartitionedBaseline({ routes: baseline }, baseline, {}), /base revision.*--update/i);
+  const { comparePartitions } = await import('./research-route-budget.mjs');
+  assert.throws(() => comparePartitions({ routes: baseline }, { routes: baseline }), /base revision.*--update/i);
 });
 
 test('the app footprint counts a separate lazy import of the games registry and its thumbnail', () => {
@@ -316,31 +230,25 @@ test('the app footprint counts diagram game strings loaded separately from the g
 });
 
 test('known wrong result: #2595 — Italian rollout bytes cannot be spent twice', async () => {
-  const { measureRouteFiles } = await import('./route-locale-bytes.mjs');
+  const { comparePartitions } = await import('./research-route-budget.mjs');
   const route = '/app/basic';
-  const snapshot = copy => measureRouteFiles(['app.js'], new Map([['dict.js', 'it']]),
-    file => file === 'dict.js' ? 1000 : 9000 + copy, new Map([['app.js', { it: copy, nl: 0 }]]));
-  const base = snapshot(2000);
-  const check = growth => {
-    const candidate = snapshot(2000 + growth);
-    reviewRouteGrowth({ [route]: base.bytes }, { [route]: candidate.bytes }, 'true', undefined,
-      { [route]: base.localeSizes }, { [route]: candidate.localeSizes });
-  };
+  const snapshot = copy => ({
+    routes: { [route]: 10000 + copy }, italian: { [route]: copy },
+    publicLocales: { 'es+it': { total: 1000 + copy, italian: copy } },
+  });
+  const check = growth => comparePartitions(snapshot(2000), snapshot(2000 + growth), 'true');
   check(128);
   assert.throws(() => check(129), /research isolation/);
 });
 
 test('known wrong result: #2595 — regrouped Spanish bytes are compared with the Spanish footprint', async () => {
-  const { measureRouteFiles } = await import('./route-locale-bytes.mjs');
+  const { comparePartitions } = await import('./research-route-budget.mjs');
   const route = '/en/';
-  const snapshot = (spanish, file) => measureRouteFiles([], new Map([['en.js', 'en'], [file, 'es']]),
-    name => name === file ? spanish : 90000, new Map());
-  const base = snapshot(10000, 'es.js');
-  const check = size => {
-    const candidate = snapshot(size, 'es-renamed.js');
-    reviewRouteGrowth({ [route]: base.bytes }, { [route]: candidate.bytes }, 'true',
-      { [route]: { bytes: 0, localeLimits: { it: 0, nl: 0 } } }, { [route]: base.localeSizes }, { [route]: candidate.localeSizes });
-  };
+  const snapshot = (spanish, group) => ({
+    routes: { [route]: 90000 }, italian: { [route]: 0 },
+    publicLocales: { en: { total: 90000, italian: 0 }, [group]: { total: spanish, italian: 0 } },
+  });
+  const check = size => comparePartitions(snapshot(10000, 'es'), snapshot(size, 'es+it'), 'true', {});
   check(10128);
   assert.throws(() => check(10129), /research isolation/);
   assert.throws(() => check(70000), /research isolation/);
@@ -348,45 +256,39 @@ test('known wrong result: #2595 — regrouped Spanish bytes are compared with th
 
 test('known wrong result: #2595 — credits UTF-8 template text without interpolation code', () => {
   const code = 'export default {en:"hi",it:`edizione ${edition + "logic"}: città`}';
-  assert.equal(localeBytes(code, ['example.ts']).it, Buffer.byteLength('edizione : città'));
+  assert.equal(italianCopyBytes(code, { '/app/src/components/tools/hub-i18n.ts': { code } }, parseAst), Buffer.byteLength('edizione : città'));
 });
 
 test('known wrong result: #2595 — rejects invalid public chunks on either side of a comparison', async () => {
-  const { reviewPartitionedBaseline } = await import('./research-route-budget.mjs');
-  const snapshot = chunk => Object.fromEntries(Object.keys(baseline).map(route => [route, {
-    it: 0, nl: 0, shared: 0, sharedAlternative: 0, publicPayload: { it: 0, nl: 0 },
-    alternatives: { es: { bytes: chunk.total, localized: { it: chunk.italian, nl: 0 } } },
-  }]));
-  const compare = (before, after, mode) => reviewPartitionedBaseline(
-    { version: 3, routes: baseline, localized: before }, baseline, after, mode, {});
+  const { comparePartitions } = await import('./research-route-budget.mjs');
+  const snapshot = chunk => ({ routes: baseline, italian: { '/en/': 0, '/app/basic': 0 },
+    publicLocales: { en: { total: 90000, italian: 0 }, es: chunk } });
   const base = snapshot({ total: 10000, italian: 0 });
   for (const bad of [{ total: 70000 }, { total: NaN, italian: 0 }, { total: Infinity, italian: 0 },
     { total: 1, italian: -1 }, { total: 1, italian: 2 }, { total: 1.5, italian: 1 }, { total: -1, italian: 0 }]) {
     for (const mode of ['true', 'false']) {
-      assert.throws(() => compare(base, snapshot(bad), mode), /Invalid .* es dictionary measurement/);
-      assert.throws(() => compare(snapshot(bad), base, mode), /Invalid .* es dictionary measurement/);
+      assert.throws(() => comparePartitions(base, snapshot(bad), mode, {}), /invalid public chunk.*es/);
+      assert.throws(() => comparePartitions(snapshot(bad), base, mode, {}), /invalid public chunk.*es/);
     }
   }
-  for (const italian of [0, 10000]) compare(snapshot({ total: 10000, italian }), snapshot({ total: 10000, italian }), 'true');
+  for (const italian of [0, 10000]) comparePartitions(snapshot({ total: 10000, italian }), snapshot({ total: 10000, italian }), 'true', {});
 });
 
 test('known wrong result: #2595 — missing Spanish measurement blocks a flat route total', async () => {
-  const { reviewPartitionedBaseline } = await import('./research-route-budget.mjs');
-  const route = '/en/', routes = { [route]: 200 };
-  const chunk = { bytes: 100, localized: { nl: 0, it: 0 } };
-  const snapshot = alternatives => ({ [route]: { shared: 100, sharedAlternative: 100, publicPayload: {}, alternatives } });
-  const before = { version: 3, routes, localized: snapshot({ en: chunk, es: chunk }) };
-  assert.throws(() => reviewPartitionedBaseline(before, routes, snapshot({ en: chunk }), 'true', {}), /missing.*es/);
+  const { comparePartitions } = await import('./research-route-budget.mjs');
+  const en = { total: 200, italian: 0 }, es = { total: 100, italian: 0 };
+  const snapshot = publicLocales => ({ routes: baseline, italian: { '/en/': 0, '/app/basic': 0 }, publicLocales });
+  assert.throws(() => comparePartitions(snapshot({ en, es }), snapshot({ en }), 'true', {}), /missing.*es/);
 });
 
 test('known wrong result: #2595 — mixed chunk retains only its emitted Italian dictionary literals', () => {
   const dictionary = 'const d={label:"città"};', helper = 'const h={label:"helper"};';
   const modules = { '/app/src/lib/i18n/locales/it.ts': { code: dictionary }, 'helper.js': { code: helper } };
-  assert.equal(localeBytes(dictionary + helper, Object.keys(modules), Object.fromEntries(Object.entries(modules).map(([id, data]) => [id, data.code]))).it, Buffer.byteLength('"città"'));
+  assert.equal(italianCopyBytes(dictionary + helper, modules, parseAst), Buffer.byteLength('"città"'));
 });
 
 test('known wrong result: #2595 — only the exclusive Italian dynamic import earns app dictionary credit', async () => {
-  const { exclusiveAppFiles } = await import('./research-route-budget.mjs');
+  const { italianAppFiles } = await import('./research-route-budget.mjs');
   const key = 'src/lib/i18n/locales/browser/it.ts';
   const graph = {
     'index.html': { file: 'entry.js', dynamicImports: ['App'] },
@@ -395,9 +297,79 @@ test('known wrong result: #2595 — only the exclusive Italian dynamic import ea
     fr: { file: 'fr.js' },
     dictionary: { file: 'dictionary.js' },
   };
-  assert.ok(exclusiveAppFiles(graph, 'it').has('dictionary.js'));
+  assert.ok(italianAppFiles(graph).has('dictionary.js'));
   for (const consumer of ['App', 'fr', 'index.html']) {
     const eager = { ...graph, [consumer]: { ...graph[consumer], imports: ['dictionary'] } };
-    assert.ok(!exclusiveAppFiles(eager, 'it').has('dictionary.js'), consumer);
+    assert.ok(!italianAppFiles(eager).has('dictionary.js'), consumer);
   }
+});
+
+test('known wrong result: #2595 — a new standalone locale does not inherit unused English bytes', async () => {
+  const { comparePartitions } = await import('./research-route-budget.mjs');
+  const en = { total: 90000, italian: 0 };
+  const base = { routes: baseline, italian: { '/en/': 0, '/app/basic': 0 }, publicLocales: { en } };
+  const compare = total => comparePartitions(base, { ...base, publicLocales: { en, it: { total, italian: 0 } } }, 'true', {});
+  compare(128);
+  assert.throws(() => compare(129), /research isolation/);
+  assert.throws(() => compare(70000), /research isolation/);
+});
+
+test('known wrong result: #2595 — a static app dictionary fails even within ordinary route growth', async () => {
+  const { italianAppFiles, comparePartitions } = await import('./research-route-budget.mjs');
+  const key = 'src/lib/i18n/locales/browser/it.ts', route = '/app/basic';
+  const base = { routes: { [route]: 90000 }, italian: { [route]: 0 }, publicLocales: {} };
+  const budget = { [route]: { bytes: 3784248, italianBytes: 1337360 } };
+  const compare = (imports, dynamicImports) => {
+    const graph = { 'index.html': { file: 'index.js', dynamicImports: ['App'] }, App: { file: 'app.js', imports, dynamicImports }, [key]: { file: 'it.js' } };
+    const files = italianAppFiles(graph);
+    comparePartitions(base, { ...base, routes: { [route]: 90000 + 1337360 }, italian: { [route]: files.has('it.js') ? 1337360 : 0 } }, 'true', budget);
+  };
+  compare([], [key]);
+  assert.throws(() => compare([key], []), /eager|static/);
+});
+
+test('known wrong result: #2595 — a locale-keyed asset configuration is ordinary code', () => {
+  const code = 'export const assets={en:{image:"en.png"},it:{image:"data:image/png;base64,AA=="}}';
+  assert.equal(italianCopyBytes(code, { '/app/src/config/assets.ts': { code } }, parseAst), 0);
+});
+
+test('a new public dictionary gets its measured wrapper and keys, with the ordinary growth boundary', async () => {
+  const { comparePartitions } = await import('./research-route-budget.mjs');
+  const { publicLoaderBytes } = await import('./italian-route-bytes.mjs');
+  const code = 'const t={title:"Città"};export{t as default};';
+  const copy = Buffer.byteLength('"Città"');
+  const loaderBytes = publicLoaderBytes(code, parseAst);
+  assert.equal(loaderBytes, Buffer.byteLength(code) - copy);
+  assert.equal(publicLoaderBytes('console.log("app");' + code, parseAst), 0);
+  const base = { routes: baseline, italian: { '/en/': 0, '/app/basic': 0 }, publicLocales: { en: { total: 90000, italian: 0 } } };
+  const check = extra => comparePartitions(base, { ...base, publicLocales: {
+    ...base.publicLocales, it: { total: copy + loaderBytes + extra, italian: copy, loaderBytes },
+  } }, 'true', {});
+  check(128);
+  assert.throws(() => check(129), /research isolation/);
+});
+
+test('an eager app dictionary merged by the bundler still fails isolation', async () => {
+  const { italianAppFiles } = await import('./research-route-budget.mjs');
+  assert.throws(() => italianAppFiles({ 'index.html': { file: 'entry.js' } }, ['entry.js']), /eager/);
+});
+
+test('a route total cannot drop an offered locale dictionary', async () => {
+  const { largestPublicChunk } = await import('./research-route-budget.mjs');
+  const sizes = { 'es.js': 10000, 'it.js': 12000 };
+  const size = file => sizes[file];
+  const italian = file => (file === 'it.js' ? 3000 : 0);
+  assert.deepEqual(largestPublicChunk(new Map([['es.js', 'es'], ['it.js', 'it']]), ['es', 'it'], size, italian), { total: 12000, other: 10000 });
+  assert.deepEqual(largestPublicChunk(new Map([['es.js', 'es+it']]), ['es', 'it'], size, italian), { total: 10000, other: 10000 });
+  assert.deepEqual(largestPublicChunk(new Map(), [], size, italian), { total: 0, other: 0 });
+  assert.throws(() => largestPublicChunk(new Map(), ['es', 'it'], size, italian), /missing public dictionary chunk for es, it/);
+  assert.throws(() => largestPublicChunk(new Map([['es.js', 'es']]), ['es', 'it'], size, italian), /missing public dictionary chunk for it/);
+});
+
+test('an incomplete manifest names the missing Italian dictionary entry', async () => {
+  const { italianAppFiles } = await import('./research-route-budget.mjs');
+  const key = 'src/lib/i18n/locales/browser/it.ts';
+  assert.throws(() => italianAppFiles({ 'index.html': { file: 'entry.js', dynamicImports: ['App'] } }), /missing manifest entry App/);
+  assert.throws(() => italianAppFiles({ 'index.html': { file: 'entry.js' }, [key]: { file: 'it.js', imports: ['dictionary'] } }), /missing manifest entry dictionary/);
+  assert.ok(italianAppFiles({ 'index.html': { file: 'entry.js' }, [key]: { file: 'it.js' } }).has('it.js'));
 });

@@ -38,4 +38,4 @@ A large horizontal load could hide a free joint’s vertical imbalance, and movi
 
 ## Reading a printed substitution
 
-Regenerate compatibility worksheets with nearly cancelling support forces or couples. Their substitutions now select operand precision from the entire balance. In a comparison table, an unavailable method or matrix value can no longer hide another row’s discrepancy or certify agreement. CIRSOC 301 reports retain the fractional connection length used for shear lag and the shear area used for nominal resistance. These changes affect the printed calculations. The underlying reactions, resistances and utilizations use the same solver equations.
+Regenerate compatibility worksheets with nearly cancelling support forces or couples. Their substitutions now select operand precision from the entire balance. In a comparison table, an unavailable method or matrix value can no longer hide another row’s discrepancy or certify agreement. These changes affect the printed calculations. The underlying reactions use the same solver equations.

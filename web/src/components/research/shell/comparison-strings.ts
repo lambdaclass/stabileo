@@ -1,8 +1,9 @@
 import { publicI18n } from '../../../lib/i18n/store.svelte';
+import type { Locale } from '../../../lib/i18n/offered';
 
 type ComparisonStrings = { recorded: string; unavailable: string; caption: string; quantity: string; paper: string; ours: string; difference: string; tolerance: string; curve: string; errorBar: string; within: string; outside: string };
 
-const strings: Record<string, ComparisonStrings> = {
+const strings: Record<Locale, ComparisonStrings> = {
   en: { recorded: 'Recorded CI result', unavailable: 'Unavailable', caption: 'The paper against Stabileo', quantity: 'Quantity', paper: 'Paper', ours: 'Stabileo', difference: 'Difference', tolerance: 'Tolerance', curve: 'curve, {n} points: largest difference', errorBar: 'curve, {n} points: largest distance outside the error bar', within: 'within tolerance', outside: 'outside tolerance' },
   es: { recorded: 'Resultado registrado en CI', unavailable: 'No disponible', caption: 'El artículo frente a Stabileo', quantity: 'Magnitud', paper: 'Artículo', ours: 'Stabileo', difference: 'Diferencia', tolerance: 'Tolerancia', curve: 'curva de {n} puntos: mayor diferencia', errorBar: 'curva de {n} puntos: distancia máxima fuera de la barra de error', within: 'dentro de la tolerancia', outside: 'fuera de la tolerancia' },
   pt: { recorded: 'Resultado registrado na CI', unavailable: 'Indisponível', caption: 'O artigo frente ao Stabileo', quantity: 'Grandeza', paper: 'Artigo', ours: 'Stabileo', difference: 'Diferença', tolerance: 'Tolerância', curve: 'curva de {n} pontos: maior diferença', errorBar: 'curva de {n} pontos: distância máxima fora da barra de erro', within: 'dentro da tolerância', outside: 'fora da tolerância' },
@@ -15,5 +16,5 @@ const strings: Record<string, ComparisonStrings> = {
   zh: { recorded: 'CI 记录的结果', unavailable: '无可用结果', caption: '论文与 Stabileo 的对比', quantity: '物理量', paper: '论文', ours: 'Stabileo', difference: '差值', tolerance: '容差', curve: '{n} 点曲线：最大差值', errorBar: '{n} 点曲线：超出误差棒的最大距离', within: '在容差内', outside: '超出容差' },
 };
 
-export const comparisonStrings = () => strings[publicI18n.locale] ?? strings.en;
+export const comparisonStrings = () => strings[publicI18n.locale as Locale] ?? strings.en;
 export const COMPARISON_LOCALES = Object.keys(strings);

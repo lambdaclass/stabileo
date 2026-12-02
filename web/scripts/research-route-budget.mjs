@@ -1,5 +1,4 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { measuredLocales } from './route-locale-bytes.mjs';
 
 export const RESEARCH_ISOLATION_BYTES = 128;
 
@@ -16,174 +15,100 @@ export function routeAllowances(text, exists) {
   return Object.fromEntries(Object.entries(routes).map(([route, entry]) => {
     const list = Array.isArray(entry) ? entry : [entry];
     for (const a of list) {
-      if ((a?.locale !== undefined && !measuredLocales.includes(a.locale)) || !Number.isInteger(a?.bytes) || a.bytes <= 0 || typeof a.reason !== 'string' || !a.reason.trim() || typeof a.module !== 'string' || !exists(a.module)) {
+      if (!Number.isInteger(a?.bytes) || a.bytes <= 0 || typeof a.reason !== 'string' || !a.reason.trim() || typeof a.module !== 'string' || !exists(a.module)) {
         throw new Error(`invalid route allowance for ${route}: bytes, reason and an existing module are required`);
       }
     }
     if (!list.length) throw new Error(`invalid route allowance for ${route}: bytes, reason and an existing module are required`);
-    const localeLimits = Object.fromEntries(measuredLocales.map(locale => [
-      locale, list.filter(a => a.locale === locale).reduce((total, a) => total + a.bytes, 0),
-    ]));
-    return [route, { ...(list.some(a => a.locale) ? { localeLimits } : {}), bytes: list.reduce((n, a) => n + a.bytes, 0), reason: list.map((a) => a.reason).join(' + '), modules: list.map((a) => a.module) }];
+    const italianBytes = list.filter(a => a.locale === 'it').reduce((sum, a) => sum + a.bytes, 0);
+    return [route, { ...(italianBytes ? { italianBytes } : {}), bytes: list.reduce((n, a) => n + a.bytes, 0), reason: list.map((a) => a.reason).join(' + '), modules: list.map((a) => a.module) }];
   }));
 }
 
-let shipped;
 function shippedAllowances() {
   const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
-  if (!shipped) {
-    const data = read('./research-route-allowances.json');
-    shipped = routeAllowances(data, module => existsSync(new URL('../' + module, import.meta.url)));
-    const { routes, bytes, measurement } = JSON.parse(data).landingPublicDictionaries;
-    if (!measurement.trim() || !measuredLocales.every(locale => Number.isSafeInteger(bytes[locale]) && bytes[locale] > 0)) {
-      throw new Error('Invalid landing dictionary measurement');
-    }
-    for (const route of routes) shipped[route].publicDictionaryLimits = bytes;
-    for (const allowance of Object.values(shipped)) allowance.introduction = Boolean(allowance.localeLimits);
-  }
-  return shipped;
+  return routeAllowances(read('./research-route-allowances.json'), (module) => existsSync(new URL(`../${module}`, import.meta.url)));
 }
 
-function checkLocaleGrowth(route, locale, limit, before, after, allowance) {
-  const count = (value) => {
-    if (!Number.isSafeInteger(value) || value < 0) throw new Error(`Invalid ${route} ${locale} resource measurement`);
-    return value;
-  };
-  const dictionaryLimit = allowance.publicDictionaryLimits?.[locale];
-  function outsideDictionary(parts) {
-    const total = count(parts?.[locale]);
-    if (dictionaryLimit === undefined) return total;
-    const dictionary = count(parts.alternatives?.[locale]?.localized[locale] ?? 0);
-    if (dictionary > total) throw new Error(`Invalid ${route} ${locale} dictionary measurement`);
-    return total - dictionary;
-  }
-  const offeredBefore = () => before.publicPayload?.[locale] > 0 || Object.hasOwn(before.alternatives ?? {}, locale)
-    || (before.additiveLocales ?? []).includes(locale);
-  if (dictionaryLimit !== undefined && offeredBefore()) {
-    const growth = count(after.publicPayload[locale]) - count(before.publicPayload[locale]);
-    if (growth > RESEARCH_ISOLATION_BYTES) throw new Error(`${route} ${locale} dictionary growth ${growth} exceeds the existing footprint`);
-  }
-  const current = outsideDictionary(after);
-  const growth = current - outsideDictionary(before);
-  if (allowance.introduction && (before[locale] > 0 || before.alternatives?.[locale]) && growth > RESEARCH_ISOLATION_BYTES) {
-    throw new Error(`${route} ${locale} resource growth ${growth} exceeds the existing footprint (research isolation)`);
-  }
-  if (allowance.introduction && current > limit) {
-    throw new Error(`${route} ${locale} resource size ${current} exceeds ${limit} bytes`);
-  }
-  if (growth > limit) throw new Error(`${route} ${locale} resource growth ${growth} exceeds ${limit} bytes`);
-}
-
-function publicDictionaryCredit(route, parts, limits, enforceCap = true) {
-  if (!limits) return 0;
-  if (!parts?.alternatives) throw new Error(`Missing ${route} public dictionary measurements`);
-  for (const [locale, cap] of Object.entries(limits)) {
-    const size = parts.publicPayload?.[locale];
-    if (!Number.isSafeInteger(size) || size < 0) throw new Error(`Invalid ${route} ${locale} public dictionary measurement`);
-    if (enforceCap && size > cap) throw new Error(`${route} ${locale} public dictionary size ${size} exceeds ${cap} bytes`);
-  }
-  let largest = 0, largestWithoutCopy = 0;
-  for (const [locale, chunk] of Object.entries(parts.alternatives)) {
-    const copy = Object.hasOwn(limits, locale) ? chunk.localized?.[locale] : 0;
-    if (![copy, chunk.bytes].every(n => Number.isSafeInteger(n) && n >= 0) || copy > chunk.bytes) {
-      throw new Error(`Invalid ${route} ${locale} dictionary measurement`);
-    }
-    if (enforceCap && copy > limits[locale]) throw new Error(`${route} ${locale} public dictionary size ${copy} exceeds ${limits[locale]} bytes`);
-    largest = Math.max(largest, chunk.bytes);
-    largestWithoutCopy = Math.max(largestWithoutCopy, chunk.bytes - copy);
-  }
-  return largest - largestWithoutCopy;
-}
-
-export function checkResearchIsolation(rows, allowances = {}, beforeLocales, afterLocales) {
-  const limit = (route) => RESEARCH_ISOLATION_BYTES + (allowances[route]?.bytes ?? 0);
-  const grown = rows.filter(r => {
-    const caps = allowances[r.route]?.publicDictionaryLimits;
-    const credit = publicDictionaryCredit(r.route, afterLocales?.[r.route], caps)
-      - publicDictionaryCredit(r.route, beforeLocales?.[r.route], caps, false);
-    return r.growth - credit > limit(r.route);
-  });
-  if (grown.length) {
-    throw new Error(grown.map((r) => `${r.route} grew: ${r.before} -> ${r.after} bytes (${limit(r.route)} byte tolerance${allowances[r.route] ? `, with ${allowances[r.route].bytes} allowed for ${allowances[r.route].reason}` : ''}, research isolation: the change touches research code shipped to the browser)`).join('\n'));
-  }
+export function checkResearchIsolation(rows, allowances = {}) {
+  const problems = [];
   for (const row of rows) {
     const allowance = allowances[row.route];
-    if (!allowance?.localeLimits) continue;
-    const before = beforeLocales?.[row.route];
-    const after = afterLocales?.[row.route];
-    const limits = Object.entries(allowance.localeLimits);
-    for (const [locale, limit] of limits) {
-      checkLocaleGrowth(row.route, locale, limit, before, after, allowance);
-    }
-    const shared = (total, parts) => parts.shared ?? total - limits.reduce((sum, [locale]) => sum + parts[locale], 0);
-    const sharedBefore = shared(row.before, before);
-    const sharedAfter = shared(row.after, after);
-    const sharedLimit = allowance.bytes - limits.reduce((sum, [, limit]) => sum + limit, 0);
-    if (![sharedBefore, sharedAfter].every(Number.isSafeInteger) || sharedBefore > row.before || sharedAfter > row.after) throw new Error(`Invalid shared measurement for ${row.route}`);
-    if (sharedBefore < 0 || sharedAfter < 0) throw new Error(`Locale data exceeds total bytes for ${row.route}`);
-    if (after.alternatives || before.alternatives) {
-      if (!after.alternatives || !before.alternatives) throw new Error('Missing public dictionary measurements');
-      const sharedIn = chunk => chunk.bytes - measuredLocales.reduce((sum, locale) => sum + chunk.localized[locale], 0);
-      const commonGrowth = (sharedAfter - after.sharedAlternative) - (sharedBefore - before.sharedAlternative);
-      for (const [locale, chunk] of Object.entries(after.alternatives)) {
-        const previous = before.alternatives[locale];
-        const growth = commonGrowth + sharedIn(chunk) - (previous ? sharedIn(previous) : 0);
-        if (growth > sharedLimit + RESEARCH_ISOLATION_BYTES) {
-          throw new Error(row.route + ' ' + locale + ' shared bytes grew by ' + growth + ' (research isolation)');
-        }
-      }
-    }
-    if (sharedAfter - sharedBefore > sharedLimit + RESEARCH_ISOLATION_BYTES) {
-      throw new Error(`${row.route} shared bytes grew: ${sharedBefore} -> ${sharedAfter} (research isolation limit ${sharedLimit + RESEARCH_ISOLATION_BYTES})`);
+    const totalLimit = RESEARCH_ISOLATION_BYTES + (allowance?.bytes ?? 0);
+    const italianLimit = allowance?.italianBytes ?? 0;
+    if (italianLimit && !Number.isFinite(row.italianGrowth)) throw new Error(`${row.route} missing Italian byte measurement`);
+    const otherGrowth = row.growth - (row.italianGrowth ?? 0);
+    if (row.growth > totalLimit || (italianLimit && (row.italianGrowth > italianLimit || otherGrowth > totalLimit - italianLimit))) {
+      problems.push(`${row.route} grew: ${row.before} -> ${row.after} bytes (${totalLimit} byte tolerance${allowance ? `, with ${allowance.bytes} allowed for ${allowance.reason}` : ''}, research isolation: ${otherGrowth} bytes outside Italian copy, ${totalLimit - italianLimit} allowed; Italian growth ${row.italianGrowth ?? 0}, ${italianLimit} allowed)`);
     }
   }
+  if (problems.length) throw new Error(problems.join('\n'));
 }
 
-export function reviewRouteGrowth(baseline, measured, isolation = process.env.RESEARCH_ISOLATION, allowances = shippedAllowances(), beforeLocales, afterLocales) {
+export function reviewRouteGrowth(baseline, measured, isolation = process.env.RESEARCH_ISOLATION, allowances = shippedAllowances(), italianGrowth = {}) {
   const rows = routeGrowth(baseline, measured);
-  if (isolation !== 'false') checkResearchIsolation(rows, allowances, beforeLocales, afterLocales);
+  if (isolation !== 'false') checkResearchIsolation(rows.map(row => ({ ...row, italianGrowth: italianGrowth[row.route] })), allowances);
   return rows;
 }
 
-export function reviewPartitionedBaseline(previous, measured, localized, isolation, allowances) {
-  if (previous.version !== 3) throw new Error('Measure the base revision with this meter and --update');
-  for (const route of Object.keys(previous.routes)) {
-    for (const parts of [previous.localized?.[route], localized?.[route]]) {
-      if (!parts?.alternatives || !parts.publicPayload || !Number.isSafeInteger(parts.sharedAlternative) || !Number.isSafeInteger(parts.shared)) {
-        throw new Error('Invalid ' + route + ' resource measurement');
-      }
-      for (const [locale, chunk] of Object.entries(parts.alternatives)) {
-        const counts = measuredLocales.map(locale => chunk.localized?.[locale]);
-        if (![chunk.bytes, ...counts].every(n => Number.isSafeInteger(n) && n >= 0) || counts.reduce((a, b) => a + b, 0) > chunk.bytes) {
-          throw new Error(`Invalid ${route} ${locale} dictionary measurement`);
-        }
-      }
-    }
+export function comparePartitions(base, candidate, isolation = process.env.RESEARCH_ISOLATION, allowances = shippedAllowances()) {
+  if (!base.italian || !base.publicLocales) {
+    throw new Error("Measure the base revision with this meter and --update before comparing the candidate.");
   }
-  for (const route of Object.keys(previous.routes)) {
-    const before = previous.localized[route], after = localized[route];
-    const offered = new Set([...Object.keys(after.alternatives), ...(after.additiveLocales ?? [])]);
-    for (const locale of [...Object.keys(before.alternatives), ...(before.additiveLocales ?? [])]) {
-      if (!offered.has(locale)) throw new Error('missing public locale measurement for ' + locale);
+  const byLocale = groups => new Map(Object.entries(groups).flatMap(([group, chunk]) => {
+    if (!Number.isSafeInteger(chunk?.total) || !Number.isSafeInteger(chunk?.italian)
+      || chunk.italian < 0 || chunk.italian > chunk.total
+      || !Number.isSafeInteger(chunk.loaderBytes ?? 0) || (chunk.loaderBytes ?? 0) < 0
+      || (chunk.loaderBytes ?? 0) > chunk.total - chunk.italian) {
+      throw new Error(`invalid public chunk byte counts for ${group}`);
     }
+    return group.split('+').map(locale => [locale, chunk]);
+  }));
+  const baseLocales = byLocale(base.publicLocales);
+  const candidateLocales = byLocale(candidate.publicLocales);
+  for (const locale of baseLocales.keys()) {
+    if (!candidateLocales.has(locale)) throw new Error(`missing public locale measurement for ${locale}`);
   }
-  return reviewRouteGrowth(previous.routes, measured, isolation, allowances, previous.localized, localized);
-}
+  const shipped = baseLocales.has('it');
+  const remaining = Object.fromEntries(Object.entries(allowances).map(([route, allowance]) =>
+    [route, shipped ? { ...allowance, bytes: allowance.bytes - (allowance.italianBytes ?? 0), italianBytes: 0 } : allowance]));
+  const copyGrowth = Object.fromEntries(routeGrowth(base.italian, candidate.italian).map(row => [row.route, row.growth]));
+  const rows = reviewRouteGrowth(base.routes, candidate.routes, isolation, remaining, copyGrowth);
+  if (isolation === 'false') return rows;
 
-export function reviewRouteBaseline(previous, measured, localized, isolation = process.env.RESEARCH_ISOLATION, allowances = shippedAllowances()) {
-  if (previous.version !== undefined) return reviewPartitionedBaseline(previous, measured, localized, isolation, allowances);
-  if (isolation !== 'false') for (const route of Object.keys(measured)) {
-    const allowance = allowances[route];
-    const candidate = localized?.[route];
-    publicDictionaryCredit(route, candidate, allowance?.publicDictionaryLimits);
-    for (const [locale, limit] of Object.entries(allowance?.localeLimits ?? {})) {
-      checkLocaleGrowth(route, locale, limit, { [locale]: 0 }, candidate, allowance);
+  function maxima(locales) {
+    const chunks = Object.values(locales);
+    return {
+      total: Math.max(0, ...chunks.map(chunk => chunk.total)),
+      other: Math.max(0, ...chunks.map(chunk => chunk.total - chunk.italian)),
+    };
+  }
+  const before = maxima(base.publicLocales);
+  const after = maxima(candidate.publicLocales);
+  for (const [locale, chunk] of candidateLocales) {
+    const previous = baseLocales.get(locale) ?? [...candidateLocales].flatMap(([peer, group]) =>
+      group === chunk && baseLocales.has(peer) ? [baseLocales.get(peer)] : [])[0];
+    const beforeOther = previous ? previous.total - previous.italian : (chunk.loaderBytes ?? 0);
+    const publicOtherGrowth = chunk.total - chunk.italian - beforeOther;
+    const marginalCopy = previous ? chunk.italian - previous.italian
+      : Math.min(chunk.italian, Math.max(0, chunk.total - before.total));
+    for (const row of rows) {
+      const restOtherGrowth = row.growth - copyGrowth[row.route] - (after.other - before.other);
+      const italianLimit = allowances[row.route]?.italianBytes ?? 0;
+      const restCopyGrowth = copyGrowth[row.route] - ((after.total - after.other) - (before.total - before.other));
+      if (shipped && (copyGrowth[row.route] > RESEARCH_ISOLATION_BYTES || restCopyGrowth + marginalCopy > RESEARCH_ISOLATION_BYTES)) {
+        throw new Error(`${row.route}: research isolation: ${locale} exceeds the accepted Italian footprint by more than ${RESEARCH_ISOLATION_BYTES} bytes`);
+      }
+      if (!shipped && italianLimit && restCopyGrowth + marginalCopy > italianLimit) {
+        throw new Error(`${row.route}: research isolation: ${locale} Italian copy exceeds ${italianLimit} bytes`);
+      }
+      const limit = RESEARCH_ISOLATION_BYTES + (allowances[row.route]?.bytes ?? 0) - (allowances[row.route]?.italianBytes ?? 0);
+      if (restOtherGrowth + publicOtherGrowth > limit) {
+        throw new Error(`${row.route}: research isolation: ${locale} grew ${restOtherGrowth + publicOtherGrowth} bytes outside Italian copy, ${limit} allowed`);
+      }
     }
   }
-  const sharedOnly = Object.fromEntries(Object.entries(allowances).map(([route, entry]) => [
-    route, { ...entry, publicDictionaryLimits: undefined, localeLimits: undefined, bytes: entry.bytes - Object.values(entry.localeLimits ?? {}).reduce((sum, n) => sum + n, 0) },
-  ]));
-  return reviewRouteGrowth(previous.routes, measured, isolation, sharedOnly);
+  return rows;
 }
 
 export function overCeilings(measured, ceilings) {
@@ -216,6 +141,12 @@ export function isBlogPostsChunk(moduleIds) {
   return moduleIds.some((id) => id.endsWith('/src/lib/blog/index.ts')) && moduleIds.every((id) => id.includes('/src/lib/blog/'));
 }
 
+function manifestChunk(manifest, key) {
+  const chunk = manifest[key];
+  if (!chunk) throw new Error(`missing manifest entry ${key}`);
+  return chunk;
+}
+
 export function routeChunkFiles(manifest, roots, check = () => {}, isBoundary = isLazyRouteBoundary) {
   const files = new Set(['index.html']);
   const seen = new Set();
@@ -223,8 +154,7 @@ export function routeChunkFiles(manifest, roots, check = () => {}, isBoundary = 
     const visitKey = `${key}:${lazy}`;
     if (seen.has(visitKey)) return;
     seen.add(visitKey);
-    const chunk = manifest[key];
-    if (!chunk) throw new Error(`missing manifest entry ${key}`);
+    const chunk = manifestChunk(manifest, key);
     check(key, chunk);
     files.add(chunk.file);
     for (const file of [...(chunk.css ?? []), ...(chunk.assets ?? [])]) files.add(file);
@@ -235,25 +165,36 @@ export function routeChunkFiles(manifest, roots, check = () => {}, isBoundary = 
   return files;
 }
 
-export function isAppDictionaryEntry(key, locale) {
-  return key === 'src/lib/i18n/locales/browser/' + locale + '.ts' || key.replace(/^\0/, '') === 'virtual:app-i18n/' + locale;
+export function largestPublicChunk(publicLocaleChunks, expectedLocales, size, italianBytes) {
+  const covered = new Set([...publicLocaleChunks.values()].flatMap(group => group.split('+')));
+  const missing = expectedLocales.filter(locale => !covered.has(locale));
+  if (missing.length) throw new Error(`missing public dictionary chunk for ${missing.join(', ')}`);
+  const files = [...publicLocaleChunks.keys()];
+  return {
+    total: Math.max(0, ...files.map(size)),
+    other: Math.max(0, ...files.map(file => size(file) - italianBytes(file))),
+  };
 }
 
-export function exclusiveAppFiles(manifest, locale) {
-  const dictionary = key => isAppDictionaryEntry(key, locale);
-  const reachable = (roots, skipDictionary) => {
+export function italianAppFiles(manifest, dictionaryFiles = []) {
+  const italian = key => key === 'src/lib/i18n/locales/browser/it.ts' || key === 'virtual:app-i18n/it';
+  const reachable = (roots, skipItalian) => {
     const files = new Set(), seen = new Set();
     function visit(key) {
       if (seen.has(key)) return;
       seen.add(key);
-      const chunk = manifest[key];
+      const chunk = manifestChunk(manifest, key);
       files.add(chunk.file);
       for (const dep of chunk.imports ?? []) visit(dep);
-      for (const dep of chunk.dynamicImports ?? []) if (!skipDictionary || !dictionary(dep)) visit(dep);
+      for (const dep of chunk.dynamicImports ?? []) if (!skipItalian || !italian(dep)) visit(dep);
     }
     roots.forEach(visit);
     return files;
   };
   const other = reachable(['index.html'], true);
-  return new Set([...reachable(Object.keys(manifest).filter(dictionary), false)].filter(file => !other.has(file)));
+  const entries = Object.keys(manifest).filter(italian);
+  for (const file of [...entries.map(key => manifest[key].file), ...dictionaryFiles]) {
+    if (other.has(file)) throw new Error(`Italian app dictionary is eager outside its locale loader: ${file}`);
+  }
+  return new Set([...reachable(entries, false)].filter(file => !other.has(file)));
 }

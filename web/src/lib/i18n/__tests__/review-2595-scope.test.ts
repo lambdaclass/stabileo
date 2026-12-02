@@ -159,6 +159,6 @@ it('known wrong result: #2595 — a switch of branch does not establish an impos
 
 it('the Italian classroom post speaks of licences to manage, not of dismissing anyone', () => {
   const text = readFileSync(new URL('../../blog/translations/it/conceptual-side-advanced-tools.ts', import.meta.url), 'utf8');
-  expect(text).toContain('né licenze da gestire');
+  expect(text).toContain('non servono licenze');
   expect(text).not.toContain('licenziare');
 });

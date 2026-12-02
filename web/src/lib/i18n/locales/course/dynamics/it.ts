@@ -225,7 +225,7 @@ const words: Translations = {
   "course.dynamics.mdof.err.shear.shape": "Il telaio shear-type richiede pilastri verticali tra i piani e travi orizzontali a ogni piano, senza altre aste.",
   "course.dynamics.mdof.err.shear.noColumns": "Un piano non ha pilastri che portino taglio: ognuno ruota liberamente a entrambi gli estremi (una cerniera, un vincolo a cerniera o un nodo in cui ogni estremo di trave è svincolato).",
   "course.dynamics.mdof.err.shear.floorSplit": "Un piano ha nodi che nessuna trave collega: non si muovono insieme, quindi non sono un solo grado di libertà.",
-  "course.dynamics.mdof.err.shear.otherParts": "Il telaio shear-type è il solo telaio di aste: piastre, quadrilateri, vincoli interni o connettori non entrerebbero nella rigidezza d’interpiano.",
+  "course.dynamics.mdof.err.shear.otherParts": "Il telaio shear-type usa solo le aste del telaio: piastre, quadrilateri, vincoli interni o connettori non entrerebbero nella rigidezza d’interpiano.",
   "course.dynamics.mdof.err.xi": "ξ deve essere un numero finito, non negativo.",
   "course.dynamics.mdof.err.ratio": "L’eccitazione armonica richiede Ω/ω₁ tra {min} e {max}.",
   "course.dynamics.mdof.err.tooFine": "Un periodo che compare nella risposta è {ratio} volte più corto di quello fondamentale; disegnarlo fedelmente su due periodi fondamentali richiede più punti di quanti questo passo dopo passo ne tracci (fino a {max} volte). Abbassa il rapporto di eccitazione o usa meno segmenti per asta.",

@@ -595,8 +595,8 @@ const stepsFr: Translations = {
   'steps.trusses.req.noCut': 'Aucune coupe à travers trois barres n\'a été trouvée qui divise le treillis en deux et laisse des inconnues pouvant être résolues.',
   'steps.trusses.req.noCutFor': 'La barre {m} ne peut pas être coupée avec seulement deux autres de sorte que la coupe divise le treillis et que les trois ne concourent pas en un point. Sélectionnez une autre barre ou essayez la méthode des nœuds.',
   'steps.trusses.req.supportTypeCompat': 'L\'appui au nœud {n} n\'est ni encastré, ni articulé, ni à rouleau.',
-  "steps.trusses.req.axialDistributedCompat": "Une barre porte une charge axiale répartie. La feuille de compatibilité restitue l’effort normal uniquement lorsque les charges sur la barre n’ont pas de composante axiale répartie ; les charges transversales réparties sont admises. Consultez le diagramme des efforts de l’analyse linéaire.",
   'steps.trusses.req.trussSpanLoad': 'La barre de treillis {m} porte des charges sur sa longueur ; dans un treillis, les charges s\'appliquent aux nœuds.',
+  "steps.trusses.req.axialDistributedCompat": "Une barre porte une charge axiale répartie. La feuille de compatibilité restitue l’effort normal uniquement lorsque les charges sur la barre n’ont pas de composante axiale répartie ; les charges transversales réparties sont admises. Consultez le diagramme des efforts de l’analyse linéaire.",
   'steps.trusses.req.momentAtPin': 'Le nœud {n} reçoit un moment appliqué mais aucune barre liée rigidement pour le reprendre.',
   'steps.trusses.req.tooManyDofs': 'La structure a {n} déplacements inconnus et la méthode est présentée jusqu\'à {max}.',
 
@@ -910,7 +910,7 @@ const stepsFr: Translations = {
   'steps.cuts.ml.H': 'Charge ponctuelle axiale [kN]',
   'steps.cuts.ml.C': 'Couple [kN·m]',
   'steps.cuts.ml.caption': 'Charges sur la barre dans ses axes, mesurées depuis I : w et P vers −y, H vers J, C dans le sens antihoraire. R est la résultante d\'une charge répartie et x̄ la position de son centre de gravité.',
-  'steps.cuts.tab.title': 'Valeurs aux extrémités et aux pics, et comparaison',
+  'steps.cuts.tab.title': 'Valeurs aux extrémités et aux points stationnaires, et comparaison',
   'steps.cuts.tab.where': 'Point',
   'steps.cuts.tab.endI': 'Extrémité {n}',
   'steps.cuts.tab.endJ': 'Extrémité {n}',

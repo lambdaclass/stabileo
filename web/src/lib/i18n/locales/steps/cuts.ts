@@ -97,7 +97,7 @@ export const es: Translations = {
   'steps.cuts.ml.C': 'Par [kN·m]',
   'steps.cuts.ml.caption': 'Cargas sobre la barra en sus ejes, medidas desde I: w y P hacia −y, H hacia J, C antihorario. R es la resultante de una distribuida y x̄ la posición de su baricentro.',
 
-  'steps.cuts.tab.title': 'Valores en los extremos y en los máximos, y comparación',
+  'steps.cuts.tab.title': 'Valores en los extremos y en los puntos estacionarios, y comparación',
   'steps.cuts.tab.where': 'Punto',
   'steps.cuts.tab.endI': 'Extremo {n}',
   'steps.cuts.tab.endJ': 'Extremo {n}',
@@ -208,7 +208,7 @@ export const en: Translations = {
   'steps.cuts.ml.C': 'Couple [kN·m]',
   'steps.cuts.ml.caption': 'Loads on the member in its axes, measured from I: w and P toward −y, H toward J, C counterclockwise. R is the resultant of a distributed load and x̄ the position of its centroid.',
 
-  'steps.cuts.tab.title': 'Values at the ends and at the peaks, and comparison',
+  'steps.cuts.tab.title': 'Values at the ends and at the stationary points, and comparison',
   'steps.cuts.tab.where': 'Point',
   'steps.cuts.tab.endI': 'End {n}',
   'steps.cuts.tab.endJ': 'End {n}',
@@ -319,7 +319,7 @@ export const pt: Translations = {
   'steps.cuts.ml.C': 'Binário [kN·m]',
   'steps.cuts.ml.caption': 'Cargas sobre a barra nos seus eixos, medidas a partir de I: w e P para −y, H para J, C anti-horário. R é a resultante de uma distribuída e x̄ a posição do seu centroide.',
 
-  'steps.cuts.tab.title': 'Valores nas extremidades e nos máximos, e comparação',
+  'steps.cuts.tab.title': 'Valores nas extremidades e nos pontos estacionários, e comparação',
   'steps.cuts.tab.where': 'Ponto',
   'steps.cuts.tab.endI': 'Extremidade {n}',
   'steps.cuts.tab.endJ': 'Extremidade {n}',

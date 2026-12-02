@@ -121,6 +121,24 @@ describe('translation gate', () => {
     expect(failures).toContainEqual({ page: '/sitemap.xml', locale: '-', rule: 'built pages missing from the sitemap', offending: ['/es/'] });
   });
 
+  describe('a page that asks not to be indexed', () => {
+    const REGISTER = { ...EN, alternates: ['en'] };
+    const noindex = (d: string) => {
+      const file = join(d, 'en/register/index.html');
+      writeFileSync(file, readFileSync(file, 'utf8').replace('<head>', '<head><meta name="robots" content="noindex, follow">'));
+      return d;
+    };
+
+    it('is built without a sitemap entry', () => {
+      expect(formatFailures(gate(noindex(site({ '/en/': EN, '/es/': ES, '/en/register/': REGISTER }, ['/en/', '/es/']))))).toBe('');
+    });
+
+    it('fails when the sitemap lists it', () => {
+      const failures = gate(noindex(site({ '/en/': EN, '/es/': ES, '/en/register/': REGISTER })));
+      expect(failures).toContainEqual({ page: '/sitemap.xml', locale: '-', rule: 'sitemap lists pages that ask not to be indexed', offending: ['/en/register/'] });
+    });
+  });
+
   it('fails an hreflang alternate for a language the page was not built in', () => {
     const failures = gate(site({ '/en/blog/x/': EN }));
     expect(failures.map((f) => f.rule)).toContain('page hreflang set is not the set of languages the page was built in');

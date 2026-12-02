@@ -3,6 +3,7 @@
   import { upLabel } from '../../lib/axes/frame';
   import { uiStore, resultsStore } from '../../lib/store';
   import LocaleSelect from '../LocaleSelect.svelte';
+  import { theme } from '../../lib/store/theme.svelte';
 
   /**
    * The floor sizes worth offering, in metres.
@@ -82,6 +83,14 @@
 
   <section class="cfg-sec" data-tour="cfg-view">
     <h4 class="cfg-heading">{t('config.view')}</h4>
+    <div class="cfg-field">
+      <HelpTip text={t('config.tip.theme')}><label for="cfg-theme">{t('config.theme')}</label></HelpTip>
+      <select id="cfg-theme" bind:value={theme.pref} data-testid="cfg-theme">
+        <option value="dark">{t('config.themeDark')}</option>
+        <option value="light">{t('config.themeLight')}</option>
+        <option value="system">{t('config.themeSystem')}</option>
+      </select>
+    </div>
     {@render check(t('config.tip.showAxes'), t('config.showAxes'), is3D ? uiStore.showAxes3D : uiStore.showAxes,
       (v) => { if (is3D) uiStore.showAxes3D = v; else uiStore.showAxes = v; })}
     <div class="cfg-field">
@@ -138,7 +147,7 @@
       </div>
     {/if}
     {#if isPro}
-      {@render check(t('config.tip.smoothOrbit'), t('config.smoothOrbit'), uiStore.smoothOrbit3D, (v) => { uiStore.smoothOrbit3D = v; })}
+      {@render check(t('config.smoothOrbitHint'), t('config.smoothOrbit'), uiStore.smoothOrbit3D, (v) => { uiStore.smoothOrbit3D = v; })}
     {/if}
   </section>
 

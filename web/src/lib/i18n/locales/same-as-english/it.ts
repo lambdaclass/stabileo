@@ -19,7 +19,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "adv.name.winkler",
   "adv.participationAbbr",
   "adv.ssiJ",
-  "advCat.search.stepOf",
   "analysisRules.pdelta",
   "app.betaBadge",
   "app.modePro",
@@ -353,7 +352,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "warp.bySaintVenant",
   "wb.stations13",
   "wb.stations5",
-  "whatif.thermalTerm",
   "writeLoad.sameAsI",
   "xls.col.supportType",
 ];

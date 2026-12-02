@@ -48,7 +48,6 @@ function publicBuildSwitchesPlugin(featureConfig: unknown) {
   let features: BuildFeatures;
   let e2e = false;
   let testing = false;
-  const oauthCallback = (html: string) => html.replace('__OAUTH_LOCALES__', JSON.stringify(buildPublicLocales(features.research)));
   const plugin: Plugin = {
     name: 'public-build-switches',
     config(_config, { mode, command }) {
@@ -58,6 +57,7 @@ function publicBuildSwitchesPlugin(featureConfig: unknown) {
         : mode;
       features = featuresForMode(profile, featureConfig);
       const define = featureDefines(features, command === 'build');
+      define['import.meta.env.STABILEO_OAUTH_LOCALES'] = JSON.stringify(buildPublicLocales(features.research).join(','));
       if (testing) return { environments: { client: { define } } };
       if (command === 'build' && mode === 'production' && process.env.STABILEO_ROUTE_BUDGET_LEGACY === '1') {
         define['import.meta.env.VITE_RESEARCH'] = JSON.stringify(features.research ? '1' : '0');
@@ -65,16 +65,13 @@ function publicBuildSwitchesPlugin(featureConfig: unknown) {
       }
       return { define };
     },
+    transformIndexHtml(html) {
+      return html.replace('%STABILEO_OAUTH_LOCALES%', buildPublicLocales(features.research).join(','));
+    },
     configResolved(config) {
       e2e = config.env.VITE_E2E === '1';
     },
-    transformIndexHtml(html, ctx) {
-      return ctx.path === '/oauth-callback.html' ? oauthCallback(html) : html;
-    },
     generateBundle() {
-      const fileName = 'oauth-callback.html';
-      const html = readFileSync(resolve(__dirname, fileName), 'utf8');
-      this.emitFile({ type: 'asset', fileName, source: oauthCallback(html) });
       if (e2e) this.emitFile({ type: 'asset', fileName: 'e2e-features.json', source: JSON.stringify(features) });
     },
   };
@@ -85,7 +82,7 @@ function publicI18nPlugin(features: () => BuildFeatures, eager: () => boolean): 
   const id = 'virtual:public-i18n';
   const app = 'virtual:app-i18n';
   const offered = (code: string) => buildPublicLocales(features().research).some(locale => locale === code);
-  const entries = (loc: string, publicOnly: boolean, watch: (file: string) => void, grouped = false) => {
+  const entries = (loc: string, publicOnly: boolean, watch: (file: string) => void) => {
     const file = resolve(__dirname, 'src/lib/i18n/locales', `${loc}.ts`);
     watch(file);
     const pruneEntries = !eager();
@@ -106,18 +103,6 @@ function publicI18nPlugin(features: () => BuildFeatures, eager: () => boolean): 
       const publicEntry = PUBLIC_KEY_PREFIXES.some(prefix => key.startsWith(prefix)) && (!publicAccountEntry || accounts);
       return publicEntry === publicOnly;
     });
-    if (grouped) {
-      const groups = new Map<string, string[]>();
-      for (const line of lines) {
-        const match = /^\s*(['"])([^.'"]+)\.([^'"]+)\1: (.*)$/.exec(line);
-        if (!match) throw new Error(`Invalid public translation entry in ${file}: ${line}`);
-        const [, , namespace, key, value] = match;
-        if (!groups.has(namespace)) groups.set(namespace, []);
-        groups.get(namespace)!.push(`${JSON.stringify(key)}: ${value}`);
-      }
-      return '{' + [...groups].map(([namespace, fields]) =>
-        `${JSON.stringify(namespace)}: {\n${fields.join('\n')}\n}`).join(',\n') + '}';
-    }
     return `{\n${lines.join('\n')}\n}`;
   };
   return {
@@ -127,19 +112,19 @@ function publicI18nPlugin(features: () => BuildFeatures, eager: () => boolean): 
     },
     load(resolved) {
       const watch = (f: string) => this.addWatchFile(f);
-      if (resolved.startsWith(`\0${id}/`)) return `export default ${entries(resolved.slice(id.length + 2), true, watch, resolved !== `\0${id}/en`)};\n`;
+      if (resolved.startsWith(`\0${id}/`)) return `export default ${entries(resolved.slice(id.length + 2), true, watch)};\n`;
       if (resolved === `\0${app}` || resolved.startsWith(`\0${app}/`)) {
         const locale = resolved.slice(app.length + 2);
         return (locale ? [locale] : ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl'])
           .map((loc) => `export const ${loc} = ${offered(loc) ? entries(loc, false, watch) : '{}'};\n`).join('');
       }
       if (resolved !== '\0' + id) return null;
-      let out = eager() ? '' : "import { unpackPublicDictionary } from '/src/lib/i18n/public-dictionary';\n";
+      let out = '';
       const lazy: string[] = [];
       for (const loc of ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl']) {
         if (!offered(loc) || (!eager() && loc !== 'en')) {
           out += `export const ${loc} = {};\n`;
-          if (offered(loc)) lazy.push(`${loc}: () => import(${JSON.stringify(`${id}/${loc}`)}).then(unpackPublicDictionary)`);
+          if (offered(loc)) lazy.push(`${loc}: () => import(${JSON.stringify(`${id}/${loc}`)})`);
           continue;
         }
         out += `export const ${loc} = ${entries(loc, true, watch)};\n`;
@@ -178,6 +163,8 @@ const EXCLUDED_SWITCH_ON_UNIT_TESTS = process.env.STABILEO_UNIT_PROFILE === 'pro
 const RESULTS_SNAPSHOT_TESTS = ['src/lib/results-snapshot/__tests__/**'];
 
 const PRODUCTION_BUILD_TESTS = [
+  'src/lib/__tests__/route-worker-footprint.test.ts',
+  'src/lib/__tests__/read-route-artifact.test.ts',
   'src/lib/provenance/__tests__/numbered-stamps.test.ts',
   'src/lib/utils/__tests__/benchmark-build.test.ts',
   'src/lib/provenance/__tests__/notice-bundle.test.ts',
@@ -355,7 +342,7 @@ const baseConfig = defineConfig({
       }
     : {
         target: 'esnext',
-        rollupOptions: { input: { index: resolve(__dirname, 'index.html') } },
+        rollupOptions: { input: { index: resolve(__dirname, 'index.html'), callback: resolve(__dirname, 'oauth-callback.html') } },
         modulePreload: { resolveDependencies: preloads.resolveDependencies },
       },
   optimizeDeps: {

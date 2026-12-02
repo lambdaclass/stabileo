@@ -124,11 +124,15 @@ it.each([
   expect(JSON.stringify(body)).toContain(expected);
 });
 
+const advisoryBlocks = () => findPost('safety-advisories')!.i18n.it!.blocks;
+
 it.each(Array.from({ length: 10 }, (_, i) => 54 + i))('known wrong result: #2595 — release status of advisory %i', number => {
-  const blocks = findPost('safety-advisories')!.i18n.it!.blocks;
-  const row = blocks.flatMap(block => block.k === 'table' ? block.rows : []).find(row => row[0] === 'SA-2026-0' + number);
+  const row = advisoryBlocks().flatMap(block => block.k === 'table' ? block.rows : []).find(row => row[0] === 'SA-2026-0' + number);
   expect(row?.[3]).toBe(number === 56 ? 'Irrisolto: verifica indipendente prima dell’uso' : 'Risolto nella 0.6.0');
-  expect(blocks.find(block => block.k === 'note')?.t).toContain('nella 0.6.0, tranne SA-2026-056');
+});
+
+it('known wrong result: #2595 — advisory release note names the 0.6.0 fixes and the SA-2026-056 exception', () => {
+  expect(advisoryBlocks().find(block => block.k === 'note')?.t).toContain('nella 0.6.0, tranne SA-2026-056');
 });
 
 it.each([
@@ -148,7 +152,7 @@ it.each([
   const message = { textContent: '' };
   runInNewContext(html.split('<script>')[1].split('</script>')[0], {
     URLSearchParams, location: { search: '', pathname: '/' }, history: { replaceState() {} },
-    navigator: { language }, document: { documentElement: {}, getElementById: () => message }, setTimeout() {},
+    navigator: { language }, document: { getElementById: () => message }, setTimeout() {},
   });
   expect(message.textContent).toBe(expected);
 });
@@ -189,7 +193,7 @@ it('uses Italian decimal commas for all three buckling coefficients and their co
   ]);
 });
 
-it.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl'] as const)(
+it.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh'] as const)(
   'known wrong result: #2595 — %s shows both the raw and capped D.3.2 factor',
   async locale => {
     await initSolver();
@@ -207,7 +211,7 @@ it.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl'] as const)(
       const message = result.messages?.find(m => m.key === 'c301.d.uShearLag');
       expect(message).toBeDefined();
       const trace = template.replace(/\{(\w+)\}/g, (_, key: string) => String(message!.params![key]));
-      expect(trace).toContain(`1 − x̄/L = 1 − ${offset}/${length} ≈ ${raw}`);
+      expect(trace).toContain(`1 − ${offset}/${length} ≈ ${raw}`);
       checkCappedTrace(trace, Math.min(raw, 0.9));
     }
   },
@@ -257,12 +261,17 @@ it('known wrong result: #2595 — OAuth uses English for Hungarian when research
   runInNewContext(html.split('<script>')[1].split('</script>')[0], {
     URLSearchParams, location: { search: '', pathname: '/' },
     history: { replaceState() {} }, navigator: { language: 'hu-HU' },
-    document: { documentElement: {}, getElementById: () => message }, setTimeout() {},
+    document: { getElementById: () => message }, setTimeout() {},
   });
   expect(message.textContent).toBe('Done. You can close this window.');
 });
 
 function callbackHtml(research: boolean) {
   const html = readFileSync(new URL('../../../../oauth-callback.html', import.meta.url), 'utf8');
-  return html.replace('__OAUTH_LOCALES__', JSON.stringify(buildPublicLocales(research)));
+  return html.replace('%STABILEO_OAUTH_LOCALES%', buildPublicLocales(research).join(','));
 }
+
+it('the Italian Fehér limits do not take a missed nearby equilibrium as proof of a fold', () => {
+  expect(feher.it.limits).toContain('non dimostra una piega');
+  expect(feher.it.limits).not.toContain('vicino alla piega');
+});

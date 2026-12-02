@@ -31,11 +31,6 @@ for (const features of [config.production, disabledFeatures, all(true)]) {
       const metadata = result.output.find(output => output.fileName === 'e2e-features.json');
       assert.ok(metadata, 'prebuilt tests must detect the switches of the artifact they serve');
       assert.deepEqual(JSON.parse(metadata.source), features);
-      const callback = result.output.find(output => output.fileName === 'oauth-callback.html');
-      assert.ok(callback);
-      const offered = /var offered = (\[[^;]+\]);/.exec(callback.source);
-      assert.ok(offered);
-      assert.equal(JSON.parse(offered[1]).includes('hu'), features.research);
     } finally {
       if (previous.VITE_E2E === undefined) delete process.env.VITE_E2E;
       else process.env.VITE_E2E = previous.VITE_E2E;

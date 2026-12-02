@@ -527,9 +527,9 @@
   .pro-btn:hover { background: var(--st-surface-3); color: var(--st-text); }
 
   .pro-btn-active {
-    background: var(--st-accent) !important;
+    background: var(--st-accent-fill) !important;
     border-color: var(--st-danger) !important;
-    color: var(--st-text) !important;
+    color: var(--st-text-on-accent) !important;
   }
 
   .pro-paste-error {
@@ -602,7 +602,7 @@
   .pro-arc-note { font-size: 0.68rem; color: var(--st-text-3); }
   .pro-arc-err { font-size: 0.7rem; color: var(--st-danger); }
 
-  .pro-elems-table tbody tr:hover { background: rgba(127, 212, 204, 0.08); }
+  .pro-elems-table tbody tr:hover { background: color-mix(in srgb, var(--st-value) 8%, transparent); }
   .pro-elems-table tr.selected { background: var(--st-selected-bg); box-shadow: inset 3px 0 0 var(--st-selected, var(--st-accent)); }
   .pro-elems-table tr.unsaved td { opacity: 0.6; }
 

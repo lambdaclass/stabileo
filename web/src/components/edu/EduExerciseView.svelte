@@ -976,9 +976,9 @@
   }
 
   .progress-step.current .step-check {
-    background: var(--st-accent);
+    background: var(--st-accent-fill);
     color: var(--st-text-on-accent);
-    border-color: var(--st-accent);
+    border-color: var(--st-accent-fill);
   }
 
   .step-label {
@@ -1168,8 +1168,8 @@
   .verify-btn {
     margin-top: 8px;
     padding: 6px 16px;
-    background: var(--st-accent);
-    border: 1px solid var(--st-accent);
+    background: var(--st-accent-fill);
+    border: 1px solid var(--st-accent-fill);
     border-radius: var(--st-radius);
     color: var(--st-text-on-accent);
     font-family: var(--st-sans);
@@ -1180,8 +1180,8 @@
   }
 
   .verify-btn:hover:not(:disabled) {
-    background: var(--st-accent-hover);
-    border-color: var(--st-accent-hover);
+    background: var(--st-accent-fill-hover);
+    border-color: var(--st-accent-fill-hover);
   }
 
   .verify-btn:disabled {

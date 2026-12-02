@@ -219,7 +219,7 @@
     max-height: calc(100% - 70px);
     display: flex;
     flex-direction: column;
-    background: rgba(19, 33, 45, 0.96);
+    background: color-mix(in srgb, var(--st-surface-2) 96%, transparent);
     border: 1px solid var(--st-surface-3);
     border-radius: 8px;
     backdrop-filter: blur(8px);
@@ -234,7 +234,7 @@
   .wif-header { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-bottom: 1px solid var(--st-hair); }
   .wif-title { flex: 1; font-family: var(--st-mono); font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--st-text-2); }
   .wif-close { background: none; border: none; color: var(--st-text-2); cursor: pointer; font-size: 0.8rem; border-radius: 3px; padding: 2px 5px; }
-  .wif-close:hover { background: var(--st-accent); color: white; }
+  .wif-close:hover { background: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .wif-body { overflow-y: auto; padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 8px; }
   .wif-panel.docked .wif-body { padding: 0 0 6px; overflow: visible; }
 

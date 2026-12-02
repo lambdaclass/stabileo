@@ -322,7 +322,7 @@ const it: FerrariStrings = {
   viewer: "Spostamenti del telaio di Roorda",
   disclaimer: "Strumento di ricerca, non destinato al progetto.",
   imperfection: "Imperfezione",
-  signs: "L’articolo segue entrambi i segni dell’imperfezione. Con {opposite} kN·m il percorso piega ancora verso i carichi decrescenti: l’accorciamento della colonna produce una rotazione maggiore del momento applicato. Con {larger} kN·m segue il ramo a carico crescente.",
+  signs: "L’articolo segue entrambi i segni dell’imperfezione. Con {opposite} kN·m il percorso piega ancora verso i carichi decrescenti: l’accorciamento della colonna produce una rotazione maggiore di quella prodotta da quel momento. Con {larger} kN·m segue il ramo a carico crescente.",
   tryNegative: "Traccia il percorso con momento opposto",
   tryLarger: "Traccia il percorso con momento opposto maggiore",
   pathNote: "Ogni punto salvato è verificato con il solutore nativo di produzione. Lo stato finale calcolato nel browser è confrontato con quello nativo. Il confronto non include la Figura 2b.",

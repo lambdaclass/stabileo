@@ -112,7 +112,7 @@ const body: PostBody = {
       "base": "blog/research-phone",
       "w": 1600,
       "h": 1000,
-      "alt": "Due schermate di telefono di Stabileo Research affiancate, larghe 390 px. A sinistra, la pagina della rete di cavi secondo Pastrana et al. (2026), “Four cables, one equilibrium”, con il visualizzatore subito sotto il titolo; a destra, il benchmark della piastra di Navier, il cui visualizzatore occupa tutta la larghezza dello schermo e mostra lo spostamento verso il basso della piastra.",
+      "alt": "Due schermate di telefono di Stabileo Research affiancate, larghe 390 px. A sinistra, la pagina della rete di cavi secondo Pastrana et al. (2026), “Quattro cavi, un equilibrio”, con il visualizzatore subito sotto il titolo; a destra, il benchmark della piastra di Navier, il cui visualizzatore occupa tutta la larghezza dello schermo e mostra lo spostamento verso il basso della piastra.",
       "caption": "La ricerca su un telefono: l’esperimento dopo il titolo, e un visualizzatore largo quanto lo schermo."
     },
     {
@@ -168,7 +168,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Prima di arrivare in main, ogni modifica a Stabileo supera le verifiche che può interessare, e una modifica al motore le supera tutte: test del motore, test unitari web, build di produzione, test end-to-end in un browser, gli snapshot dei risultati e il controllo di determinismo. Una correzione di sicurezza è veloce quanto quelle verifiche, quindi il 4 novembre abbiamo lavorato sulla loro velocità. Abbiamo misurato prima. In un’esecuzione pulita della coda di merge di 44–47 minuti, i test del motore e quelli unitari finivano 8–15 minuti prima della fine, quindi aggiungerne altri in parallelo non avrebbe guadagnato nulla. Il tempo andava alla costruzione dei bundle di ricerca uno dopo l’altro e allo shard end-to-end più lento. Quando quelli sono diventati più brevi, lo shard più lento era lento per via della preparazione: in un’esecuzione ha speso 7.2 dei suoi 16 minuti nei test e sei minuti e mezzo a scaricare pacchetti del browser da un mirror lento."
+      "t": "Prima di arrivare in main, ogni modifica a Stabileo supera le verifiche che può interessare, e una modifica al motore le supera tutte: test del motore, test unitari web, build di produzione, test end-to-end in un browser, gli snapshot dei risultati e il controllo di determinismo. Una correzione di sicurezza è veloce quanto quelle verifiche, quindi il 4 novembre abbiamo lavorato sulla loro velocità. Abbiamo misurato prima. In un’esecuzione pulita della coda di merge di 44–47 minuti, i test del motore e quelli unitari finivano 8–15 minuti prima della fine, quindi aggiungerne altri in parallelo non avrebbe guadagnato nulla. Il tempo andava alla costruzione dei bundle di ricerca uno dopo l’altro e allo shard end-to-end più lento. Quando quelli sono diventati più brevi, lo shard più lento era lento per via della preparazione: in un’esecuzione ha speso 7,2 dei suoi 16 minuti nei test e sei minuti e mezzo a scaricare pacchetti del browser da un mirror lento."
     },
     {
       "k": "ul",
@@ -176,7 +176,7 @@ const body: PostBody = {
         "Costruire una volta, testare ciò che è stato costruito. I test della build di produzione eseguivano altre cinque build proprie, quattro delle quali dello stesso albero che la CI aveva appena costruito; quelle quattro ora leggono quella build (#1411). Ogni build porta un’impronta di tutto ciò da cui è stata costruita, e un test fallisce, mai salta, se l’impronta non corrisponde all’albero su cui gira.",
         "Cache per ingresso. Ogni bundle di ricerca è messo in cache con una chiave dei propri ingressi, compreso il motore che ogni bundle collega, quindi una modifica a un paper ricostruisce solo quel paper e una modifica al motore li ricostruisce tutti. Una pull request riutilizza i bundle che la coda di merge ha già costruito dagli stessi ingressi, dopo aver controllato ogni file rispetto al suo checksum, e può leggere quella cache ma non scriverla mai (#1395). Anche i pacchetti del browser vengono da una cache, invece che dal mirror (#1413).",
         "Eseguire solo ciò che una modifica può influenzare. Una modifica alla documentazione non costruisce nulla, in uno o due minuti invece di un’esecuzione intera. Una modifica al solo sito salta i job del motore ma mantiene ogni shard end-to-end, perché 59 delle 281 specifiche leggono testo sullo schermo (#1381). Nella coda, ogni voce è delimitata dal proprio diff rispetto alla voce che la precede, il che è corretto perché una voce viene integrata solo se tutte quelle che la precedono sono passate; quando il diff manca o non è chiaro, esegue tutto (#1400).",
-        "Bilanciare il percorso più lento. I test end-to-end girano in 14 shard invece di 10, bilanciati su tempi misurati (#1382). La vecchia tabella dei tempi prevedeva 41.5 minuti di test dove un’esecuzione ne richiedeva 69.8."
+        "Bilanciare il percorso più lento. I test end-to-end girano in 14 shard invece di 10, bilanciati su tempi misurati (#1382). La vecchia tabella dei tempi prevedeva 41,5 minuti di test dove un’esecuzione ne richiedeva 69,8."
       ]
     },
     {

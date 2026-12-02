@@ -580,7 +580,7 @@
     color: var(--fg-2);
   }
   .warnt {
-    color: #e0b341;
+    color: var(--rs-warn-text);
   }
   .m {
     color: var(--fg-2);

@@ -67,7 +67,7 @@ it.each([
   ['1', 'nl', 'en-US', 'Klaar.'], ['1', 'en', 'nl-BE', 'Done.'],
   ['0', 'nl', 'en-US', 'Done.'], ['1', 'unknown', 'nl-BE', 'Klaar.'],
 ])('known wrong result: #2613 — OAuth completion uses manual preference %s %s with browser %s', (manual, stored, language, expected) => {
-  const html = readFileSync(new URL('../../../../../web/oauth-callback.html', import.meta.url), 'utf8').replace('__OAUTH_LOCALES__', JSON.stringify(buildPublicLocales(true)));
+  const html = readFileSync(new URL('../../../../../web/oauth-callback.html', import.meta.url), 'utf8').replace('%STABILEO_OAUTH_LOCALES%', buildPublicLocales(true).join(','));
   const message = { textContent: '' };
   runInNewContext(html.match(/<script>([\s\S]*?)<\/script>/)![1], {
     document: { documentElement: {}, getElementById: () => message }, navigator: { language },

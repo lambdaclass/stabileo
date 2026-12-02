@@ -58,7 +58,8 @@ it.each(PUBLIC_LOCALES)('known wrong result: #2595 — the %s Checks paragraph i
   const paragraph = body.match(/<h2 id="checks"[^>]*>[^<]+<\/h2>\s*<p[^>]*>([^<]+)<\/p>/)?.[1] ?? '';
   checkRoofInventory(paragraph, validation.checks);
 
-  const displayed = scientificNumbers(paragraph);
+  const displayed = [...paragraph.matchAll(/(\d+(?:[.,]\d+)?) × 10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g)].map(([, mantissa, exponent]) =>
+    Number(`${mantissa.replace(',', '.')}e${exponent.normalize('NFKC').replace('−', '-')}`));
   const maximum = Math.max(...validation.checks.map(check => check.observed));
   expect(displayed).toEqual([validation.checks[0].tolerance, Number(maximum.toPrecision(2))]);
   expect(validation.checks.every(check => check.tolerance === displayed[0])).toBe(true);
