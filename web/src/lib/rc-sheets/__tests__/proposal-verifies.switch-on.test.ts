@@ -143,8 +143,7 @@ describe('the neutral axis limit without redistribution (5.5(4), δ = 1)', () =>
   });
 });
 
-/** The deflection lines a demand with no service loads fails on: these demands carry none, and `deflection.test.ts` covers them. */
-const NO_SERVICE = new Set(['rcSheets.v.deflectionNoService', 'rcSheets.ts500.u.deflectionNoService', 'rcSheets.v.deflectionRoofService']);
+const NO_SERVICE = new Set(['rcSheets.v.deflectionNoService', 'rcSheets.ts500.u.deflectionNoService']);
 
 describe('a TS 500 slab proposal', () => {
   const slab = (m: number, h = 0.15) => ({
@@ -159,6 +158,7 @@ describe('a TS 500 slab proposal', () => {
     for (let m = 4; m <= 58; m += 0.5) {
       const r = rules.slabRow(slab(m) as never, sctx, undefined, fmt);
       if (r.verifications.some((v) => !v.ok && !NO_SERVICE.has(v.label))) failing.push(m);
+      expect(r.verifications.filter((v) => !v.ok && NO_SERVICE.has(v.label)).map((v) => v.label)).toEqual(r.verifications.some((v) => !v.ok && NO_SERVICE.has(v.label)) ? ['rcSheets.ts500.u.deflectionNoService'] : []);
     }
     expect(failing).toEqual([]);
   });
@@ -171,7 +171,7 @@ const simple = (o: { b: number; h: number; mu: number; vu?: number; L?: number }
 });
 
 const withService = (code: SheetCode, d: BeamDemand, ms: number): BeamDemand => (code.includes('en1992')
-  ? { ...d, service: { dead: { k: 0, m: ms }, live: { k: 0, m: 0 }, roof: { k: 0, m: 0 }, names: { dead: 'D', live: 'L', roof: 'Lr' } } } as BeamDemand
+  ? { ...d, service: { dead: { k: 0, m: ms }, live: { k: 0, m: 0 }, roof: { k: 0, m: 0 }, names: { dead: 'D', live: 'L', roof: '' } } } as BeamDemand
   : d);
 
 describe('a beam that needs compression steel', () => {
@@ -184,6 +184,7 @@ describe('a beam that needs compression steel', () => {
     for (const code of CODES.filter((x) => x !== 'ts500-2000')) {
       const r = rulesFor(code).beamRow(withService(code, simple({ b: 0.2, h: 0.3, mu: 90, L: 4.5 }), 90 / 1.35), c30, undefined, fmt);
       expect(r.verifications.filter((v) => !v.ok && !NO_SERVICE.has(v.label)).map((v) => v.label), code).toEqual([]);
+      expect(r.verifications.map((v) => v.label), code).not.toContain('rcSheets.v.deflectionRoofService');
       expect(r.flexure.every((f) => f.ductile), code).toBe(true);
       expect(groupsArea(r.proposed.top), code).toBeGreaterThan(2 * barArea(10));
       for (const f of ['top', 'bottom'] as const) expect(new Set(faceBars(r.proposed[f], 0.2, 0.03, r.proposed.stirrups.dia).map((x) => x.row)).size, `${code} ${f}`).toBeLessThanOrEqual(2);
