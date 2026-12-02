@@ -21,38 +21,47 @@ export const routeEngineStub = {
 
 export const ROUTE_METER_DEFINES = ['__PUBLIC_FEATURES__.research', '__PUBLIC_FEATURES__.tools', 'import.meta.env.STABILEO_OAUTH_LOCALES'];
 
-export function routeMeterDefines(define) {
-  return Object.fromEntries(ROUTE_METER_DEFINES.map(key => {
+export function routeMeterDefines(define, keys = ROUTE_METER_DEFINES) {
+  return Object.fromEntries(keys.map(key => {
     if (define?.[key] === undefined) throw new Error(`route meter define ${key} is missing`);
     return [key, define[key]];
   }));
+}
+
+export function routeArtifactInventory() {
+  const inventory = { define: undefined, chunks: [] };
+  const plugin = {
+    name: 'route-artifact-inventory',
+    configResolved(config) {
+      inventory.define = { ...config.define };
+    },
+    writeBundle(_, bundle) {
+      for (const chunk of Object.values(bundle)) {
+        if (chunk.type !== 'chunk') continue;
+        const modules = Object.fromEntries(Object.entries(chunk.modules).map(([id, module]) =>
+          [id, id.includes('/src/components/') || id.includes('/i18n/locales/') || id.startsWith('\0virtual:') ? { code: module.code } : {}]));
+        inventory.chunks.push({ fileName: chunk.fileName, modules });
+      }
+    },
+  };
+  return { inventory, plugin };
+}
+
+export function writeRouteArtifactInventory(directory, inventory) {
+  writeFileSync(join(directory, 'chunks.json'), JSON.stringify(inventory));
 }
 
 export async function buildRouteArtifact(directory) {
   process.env.GITHUB_SHA = '000000000000';
   delete process.env.VITE_E2E;
   delete process.env.VITE_APP_TYPE;
-  const chunks = [];
-  let define;
+  const { inventory, plugin } = routeArtifactInventory();
   await build({
     build: { outDir: join(directory, 'dist'), emptyOutDir: true, manifest: true },
     logLevel: 'error',
-    plugins: [routeEngineStub, {
-      name: 'route-artifact-inventory',
-      configResolved(config) {
-        define = routeMeterDefines(config.define);
-      },
-      writeBundle(_, bundle) {
-        for (const chunk of Object.values(bundle)) {
-          if (chunk.type !== 'chunk') continue;
-          const modules = Object.fromEntries(Object.entries(chunk.modules).map(([id, module]) =>
-            [id, id.includes('/src/components/') || id.includes('/i18n/locales/') || id.startsWith('\0virtual:') ? { code: module.code } : {}]));
-          chunks.push({ fileName: chunk.fileName, modules });
-        }
-      },
-    }],
+    plugins: [routeEngineStub, plugin],
   });
-  writeFileSync(join(directory, 'chunks.json'), JSON.stringify({ define, chunks }));
+  writeRouteArtifactInventory(directory, inventory);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
