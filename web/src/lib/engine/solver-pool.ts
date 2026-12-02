@@ -298,10 +298,7 @@ export async function pdelta3DInWorker(input: any, maxIter: number, tol: number)
   return runJob('pdelta3d', input, undefined, { maxIter, tol });
 }
 
-/**
- * A 3D harmonic sweep in a worker, from its finite JSON config.
- * @throws PoolUnavailableError when Workers are unavailable — caller should fall back to the sync solver
- */
+/** @throws PoolUnavailableError when Workers are unavailable. */
 export async function harmonic3DInWorker(json: string): Promise<any> {
   await ensurePool();
   return runJob('harmonic3d', json);

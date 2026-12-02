@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { colourRampHex } from './colour-ramp';
 import { ink, ink3, inkIsLight } from '../theme/ink';
-import { axialPair } from '../theme/axial-colors.svelte';
+import { canvasTheme } from '../canvas/theme';
 
 /** Canonical axis palette — shared by the world-origin axes (grid.ts) and the
  *  per-member local-axis triads so the same axis never renders two colors.
@@ -418,11 +418,10 @@ export function verificationStateColor(
   return state === 'stale' ? desaturateTowardGray(base) : base;
 }
 
-/** Axial force color: tension (positive) red and compression (negative) blue, or swapped by the reader (`axialColors`); ~zero gray. */
 export function axialForceColor(nAvg: number): number {
-  const { tension, compression } = axialPair(0xe5482a, 0x2c6cb4);
-  if (nAvg > 1e-6) return tension;
-  if (nAvg < -1e-6) return compression;
+  const { tension, compression } = canvasTheme();
+  if (nAvg > 1e-6) return new THREE.Color(tension).getHex();
+  if (nAvg < -1e-6) return new THREE.Color(compression).getHex();
   return 0x888888;
 }
 

@@ -1,10 +1,12 @@
 import { uiStore } from './ui.svelte';
 import { proNav } from './pro-nav.svelte';
+import { modelStore } from './model.svelte';
 import type { MassSourceReport } from '../engine/dynamics/mass-source';
+import type { PanelStage } from '../engine/advanced-analyses';
 
 export const PRO_ANALYSIS_GROUPS = [
   { id: 'dynamics', labelKey: 'proAnalysis.groupDynamics', analyses: ['modal', 'timeHistory', 'harmonic'] },
-  { id: 'stability', labelKey: 'proAnalysis.groupStability', analyses: ['buckling', 'secondOrder', 'pushover'] },
+  { id: 'stability', labelKey: 'proAnalysis.groupStability', analyses: ['buckling', 'secondOrder', 'pushover', 'staged'] },
   { id: 'movingLoads', labelKey: 'proAnalysis.groupMoving', analyses: ['influenceLines', 'movingLoads'] },
 ] as const;
 
@@ -21,8 +23,11 @@ export function analysisGroupLabel(a: ProAnalysis): string {
   return PRO_ANALYSIS_GROUPS.find((g) => g.id === analysisGroup(a))!.labelKey;
 }
 
+const modelAt = () => `${modelStore.loadEpoch}:${modelStore.modelVersion}`;
+
 let view = $state<ProAnalysis>('modal');
-let massReport = $state<MassSourceReport | null>(null);
+let mass = $state<{ at: string; report: MassSourceReport } | null>(null);
+let staged = $state<{ epoch: number; stages: PanelStage[] }>({ epoch: -1, stages: [] });
 let loadsSection = $state<string | null>(null);
 
 export const proAnalyses = {
@@ -33,15 +38,15 @@ export const proAnalyses = {
     proNav.showTab('advanced');
   },
   isOpen(a: ProAnalysis): boolean {
-    return uiStore.proActiveTab === 'advanced' && view === a;
+    return uiStore.proPanelVisible && uiStore.proActiveTab === 'advanced' && view === a;
   },
-  /** Loads › Mass and spectra, where the dynamic analyses' mass and the project's spectra are defined. */
   openMassAndSpectra(): void {
     loadsSection = 'dynamics';
     proNav.showTab('loads');
   },
-  /** The Loads section asked for, once. */
   takeLoadsSection(): string | null { const s = loadsSection; loadsSection = null; return s; },
-  get massReport(): MassSourceReport | null { return massReport; },
-  set massReport(r: MassSourceReport | null) { massReport = r; },
+  get massReport(): MassSourceReport | null { return mass && mass.at === modelAt() ? mass.report : null; },
+  set massReport(r: MassSourceReport | null) { mass = r ? { at: modelAt(), report: r } : null; },
+  get stages(): PanelStage[] { return staged.epoch === modelStore.loadEpoch ? staged.stages : []; },
+  set stages(s: PanelStage[]) { staged = { epoch: modelStore.loadEpoch, stages: s }; },
 };

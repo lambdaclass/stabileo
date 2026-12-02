@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { axialPair } from '../lib/theme/axial-colors.svelte';
+  import { canvasTheme } from '../lib/canvas/theme';
   import { themedContext } from '../lib/theme/ink';
   import { editorActivity } from '../lib/utils/editor-activity';
   const editorActive = editorActivity();
@@ -4655,7 +4655,7 @@
     viewport paints, so the two modes read identically.
   -->
   {#if resultsStore.screen.diagram === 'axialColor' && resultsStore.screen.results3D}
-    {@const ink = axialPair('#e5482a', '#2c6cb4')}
+    {@const ink = canvasTheme()}
     <div class="diagram-legend">
       <span class="legend-color" style:background={ink.tension}></span>
       <span class="legend-text">{t('viewport.tension')}</span>

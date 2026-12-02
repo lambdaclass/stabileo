@@ -20,7 +20,7 @@ import ProAdvancedTab from '../../../components/pro/ProAdvancedTab.svelte';
 import { designSpectrum } from '../../codes/cirsoc103/spectrum';
 import { isWasmReady } from '../../engine/wasm-solver';
 import { t, tp } from '../../i18n';
-import { previewCodeSpectrum } from '../spectrum-preview';
+import { previewCodeSpectrum, spectrumFromProject } from '../spectrum-preview';
 import { proAnalyses } from '../pro-analyses.svelte';
 
 afterEach(() => { flags.failure = 'none'; });
@@ -65,5 +65,15 @@ describe('code spectrum previews', () => {
     expect(html).toContain(failure === 'missing'
       ? t('engine.unavailable')
       : tp('engine.failedWith', { message: 'Parse error: invalid input' }));
+  });
+
+  it('says the time-history spectrum comes from the project only while zone and site are the project\'s', () => {
+    const project = { zone: 3, site: 'SD' };
+    expect(spectrumFromProject(project, 3, 'SD')).toBe(true);
+    expect(spectrumFromProject(project, 4, 'SD')).toBe(false);
+    expect(spectrumFromProject(project, 3, 'SE')).toBe(false);
+    expect(spectrumFromProject({ zone: 3 }, 3, 'SD')).toBe(false);
+    expect(spectrumFromProject({ zone: 0, site: 'SD' }, 3, 'SD')).toBe(false);
+    expect(spectrumFromProject(undefined, 3, 'SD')).toBe(false);
   });
 });

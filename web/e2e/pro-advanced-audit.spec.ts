@@ -17,11 +17,10 @@ import { openProAnalysis, type ProAnalysisId } from './pro-analysis';
  * something, or the panel says why it cannot. What it may not do is nothing.
  */
 /** One panel per analysis, reached from its group's menu in the Analyse stage. */
-const ANALYSES: ProAnalysisId[] = ['modal', 'timeHistory', 'harmonic', 'buckling', 'secondOrder', 'pushover', 'influenceLines', 'movingLoads'];
+const ANALYSES: ProAnalysisId[] = ['modal', 'timeHistory', 'harmonic', 'buckling', 'secondOrder', 'pushover', 'staged', 'influenceLines', 'movingLoads'];
 
 test.describe('@slow PRO — every advanced analysis answers', () => {
-  /* Fourteen real analyses on a real model; the default sixty seconds is for
-     a test that presses one button. */
+  /* Nine analysis panels, some with options swept too, on a real model. */
   test.setTimeout(15 * 60_000);
 
   test('each button reports a result or a reason, never silence', async ({ pro: page }) => {
@@ -83,11 +82,19 @@ test.describe('@slow PRO — every advanced analysis answers', () => {
 
     for (const analysis of ANALYSES) {
       await openProAnalysis(page, analysis);
+      if (analysis === 'staged') await page.getByTestId('stage-add').click();
       const btns = page.locator('.adv-scroll .adv-run-btn, .adv-scroll [data-testid="th-run"], .adv-scroll [data-testid="moving-run"]');
       const n = await btns.count();
       if (n === 0) { silent.push(`${analysis} (no run button)`); continue; }
       for (let i = 0; i < n; i++) await press(btns.nth(i), `${analysis}#${i}`);
     }
+
+    await openProAnalysis(page, 'secondOrder');
+    await page.getByTestId('so-imperfections').check();
+    await press(page.getByTestId('adv-run-second-order'), 'secondOrder+imperfections');
+    expect(blocked, 'second order with imperfections runs on this model').not.toContain('secondOrder+imperfections');
+    await expect(page.locator('[data-testid="pdelta-summary"], .adv-error')).toHaveCount(1);
+    if (await page.locator('.adv-error').count() === 0) await expect(page.getByTestId('secondOrder-ran-with')).toContainText('Geometric imperfections');
 
     console.log(`ADV answered=${answered.length} blocked=${blocked.length} silent=${silent.length}`);
     console.log(`ADV blocked: ${blocked.join(', ')}`);

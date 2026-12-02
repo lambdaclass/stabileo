@@ -29,7 +29,11 @@ test.describe('@smoke PRO dynamics and moving loads as cases', () => {
     const e = (await cases(page)).at(-1) as { id: number };
     await page.getByTestId(`lc-open-${e.id}`).click();
     await page.getByTestId('cd-spec-on').check();
-    await page.getByTestId('cd-spec-source').selectOption('1');
+    const specSource = page.getByTestId('cd-spec-source');
+    await expect(specSource.locator('option'), 'the saved spectrum is offered as a spectral source').toHaveCount(2);
+    await expect(specSource.locator('option[value="1"]')).toHaveText(/1/);
+    await specSource.selectOption('1');
+    await expect(specSource).toHaveValue('1');
     await page.getByTestId('cd-spec-scale').fill('1');
     await page.getByTestId('cd-spec-scale').press('Tab');
     const now = (await cases(page)).at(-1) as { spectral?: { source: { kind: string } } };

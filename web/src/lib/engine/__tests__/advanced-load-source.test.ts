@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { modelStore } from '../../store/model.svelte';
 import { buildSolverInput3D } from '../solver-service';
-import { loadSourceOptions, loadSourceRefusal, withLoadSource, type LoadSource } from '../advanced-load-source';
+import { loadSourceOptions, loadSourceNotice, loadSourceRefusal, withLoadSource, type LoadSource } from '../advanced-load-source';
 import type { SolverInput3D } from '../types-3d';
 
 beforeEach(() => modelStore.clear());
@@ -64,5 +64,13 @@ describe('the loads an advanced analysis runs on', () => {
     const orphan = { ...(base as object), combinations: [{ id: 3, name: 'D+X', factors: [{ caseId: 1, factor: 1 }, { caseId: 99, factor: 1.5 }] }] } as never;
     expect(loadSourceRefusal(orphan, 'combo:3'), 'a combination naming a deleted case is not solved short of it').toBe('proAnalysis.loadsGone');
     expect(() => withLoadSource(base, { loads: [] } as never, 'combo:1', false, false)).toThrow('proAnalysis.loadsNotLinear');
+  });
+
+  it('says that every static case leaves the spectral cases out, and says nothing when there are none', () => {
+    const withSpectral = { loadCases: [{ id: 1, type: 'D', name: 'D' }, { id: 2, type: 'E', name: 'E', spectral: {} }], combinations: [], loads: [] } as never;
+    const without = { loadCases: [{ id: 1, type: 'D', name: 'D' }], combinations: [], loads: [] } as never;
+    expect(loadSourceNotice(withSpectral, 'all')).toBe('proAnalysis.loadsAllSkipsSpectral');
+    expect(loadSourceNotice(withSpectral, 'case:1')).toBeNull();
+    expect(loadSourceNotice(without, 'all')).toBeNull();
   });
 });

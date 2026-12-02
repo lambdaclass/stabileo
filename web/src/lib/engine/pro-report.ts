@@ -137,10 +137,10 @@ export interface ReportData {
   quantities?: ProjectQuantities;
   // Advanced analysis results (modal, spectral, P-Delta, buckling)
   advancedResults?: {
-    pdelta?: { disposition?: ReturnType<typeof knownIssueDisposition>; converged: boolean; iterations: number; b2Factor?: number; isStable?: boolean; loads?: string; imperfection?: number };
+    pdelta?: { disposition?: ReturnType<typeof knownIssueDisposition>; converged: boolean; iterations: number; b2Factor?: number; isStable?: boolean; loads?: string; imperfection?: number; imperfectionDirection?: 'X' | 'Y' };
     modal?: { disposition?: ReturnType<typeof knownIssueDisposition>; modes: Array<{ frequency: number; period: number; participationX?: number; participationY?: number; participationZ?: number; massRatioX?: number; massRatioY?: number; massRatioZ?: number }>; totalMass?: number; finiteSpectrumDiagnostic?: string; ratiosWithheld?: boolean; structuredDiagnostics?: import('./types').StructuredDiagnostic[] };
     buckling?: { disposition?: ReturnType<typeof knownIssueDisposition>; factors: number[]; loads?: string };
-    pushover?: { disposition?: ReturnType<typeof knownIssueDisposition>; loads: string; collapseFactor?: number; hinges: number; mechanism: boolean };
+    pushover?: { disposition?: ReturnType<typeof knownIssueDisposition>; loads: string; direction?: 'X' | 'Y'; collapseFactor?: number; hinges: number; mechanism: boolean };
     harmonic?: { disposition?: ReturnType<typeof knownIssueDisposition>; node: number; direction: string; damping: number; peakAmplitude?: number; peakFrequency?: number };
     spectral?: { disposition?: ReturnType<typeof knownIssueDisposition>; baseShearX?: number; baseShearY?: number; baseShearZ?: number };
   };
@@ -174,6 +174,12 @@ function fmtNum(n: number, dec: number = 2): string {
   if (Math.abs(n) < 1e-10) return '0';
   if (Math.abs(n) < 0.001) return n.toExponential(2);
   return n.toFixed(dec);
+}
+
+export function formatAmplitudeMm(metres: number): string {
+  const mm = metres * 1000;
+  if (mm === 0) return '0';
+  return Math.abs(mm) >= 0.01 && Math.abs(mm) < 1e6 ? String(Number(mm.toPrecision(3))) : mm.toExponential(2);
 }
 
 function escHtml(s: string): string {
@@ -713,7 +719,7 @@ export function generateReportHtml(data: ReportData): string {
       }
       html.push(`<table><tbody>`);
       html.push(loadsRow(adv.pdelta.loads));
-      if (adv.pdelta.imperfection != null) html.push(`<tr><td>${escHtml(tr('pro.imperfRatio'))}</td><td class="num">${fmtNum(adv.pdelta.imperfection, 4)}</td></tr>`);
+      if (adv.pdelta.imperfection != null) html.push(`<tr><td>${escHtml(tr('pro.imperfRatio'))}</td><td class="num">${fmtNum(adv.pdelta.imperfection, 4)}${adv.pdelta.imperfectionDirection ? ` (${escHtml(alongName(adv.pdelta.imperfectionDirection === 'X' ? 0 : 1))})` : ''}</td></tr>`);
       html.push(`<tr><td>${escHtml(tr('report.convergence'))}</td><td class="num">${adv.pdelta.converged ? escHtml(tr('report.yes')) : escHtml(tr('report.no'))}</td></tr>`);
       html.push(`<tr><td>${escHtml(tr('report.iterations'))}</td><td class="num">${adv.pdelta.iterations}</td></tr>`);
       if (adv.pdelta.b2Factor !== undefined) {
@@ -768,6 +774,7 @@ export function generateReportHtml(data: ReportData): string {
       html.push(`<h3>${escHtml(tr('proAnalysis.pushover'))}</h3>`);
       html.push(`<table><tbody>`);
       html.push(loadsRow(adv.pushover.loads));
+      if (adv.pushover.direction) html.push(`<tr><td>${escHtml(tr('adv.direction'))}</td><td>${escHtml(alongName(adv.pushover.direction === 'X' ? 0 : 1))}</td></tr>`);
       if (adv.pushover.collapseFactor != null) html.push(`<tr><td>λc</td><td class="num">${fmtNum(adv.pushover.collapseFactor, 3)}</td></tr>`);
       html.push(`<tr><td>${escHtml(tr('pro.hinges'))}</td><td class="num">${adv.pushover.hinges}</td></tr>`);
       html.push(`<tr><td>${escHtml(tr('pro.mechanism'))}</td><td class="num">${escHtml(tr(adv.pushover.mechanism ? 'report.yes' : 'report.no'))}</td></tr>`);
@@ -779,8 +786,8 @@ export function generateReportHtml(data: ReportData): string {
       html.push(`<table><tbody>`);
       html.push(`<tr><td>${escHtml(tr('pro.responseNode'))}</td><td class="num">${adv.harmonic.node} (${escHtml(adv.harmonic.direction)})</td></tr>`);
       html.push(`<tr><td>ξ</td><td class="num">${fmtNum(adv.harmonic.damping, 3)}</td></tr>`);
-      if (adv.harmonic.peakFrequency != null) html.push(`<tr><td>f_res</td><td class="num">${fmtNum(adv.harmonic.peakFrequency, 3)} Hz</td></tr>`);
-      if (adv.harmonic.peakAmplitude != null) html.push(`<tr><td>${escHtml(tr('pro.peakAmplitude'))}</td><td class="num">${fmtNum(adv.harmonic.peakAmplitude, 4)} m</td></tr>`);
+      if (adv.harmonic.peakFrequency != null) html.push(`<tr><td>${escHtml(tr('proAnalysis.peakSampledFrequency'))}</td><td class="num">${fmtNum(adv.harmonic.peakFrequency, 3)} Hz</td></tr>`);
+      if (adv.harmonic.peakAmplitude != null) html.push(`<tr><td>${escHtml(tr('pro.peakAmplitude'))}</td><td class="num">${formatAmplitudeMm(adv.harmonic.peakAmplitude)} mm</td></tr>`);
       html.push(`</tbody></table>`);
     }
   }

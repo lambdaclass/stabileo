@@ -26,8 +26,11 @@ function setup() {
     modalElapsed: null, bucklingElapsed: null, pdeltaElapsed: null, pdeltaRefused: null,
     numModes: 2, numBucklingModes: 2, solveError: null, solving: false,
     buildInput: () => ({}), buildDynamicInput: () => ({ input: {}, densities: new Map() }),
-    sourcedInput: () => ({}), imperfect: (input: any) => input, imperfOn: false, imperfRatio: 0.005, sourceLabel: () => 'all',
+    sourcedInput: () => ({}), imperfect: (input: any) => input, imperfOn: false, imperfRatio: 0.005, imperfDir: 'X', sourceLabel: () => 'all',
     stamp: vi.fn(), modelStamp: () => '1:1', harmError: null, harmRunning: false, nlCorot: null,
+    ranWith: {}, secondOrderSettings: () => 'P-Δ · all',
+    loadSources: { buckling: 'all', secondOrder: 'all', pushover: 'all' }, soMethod: 'pdelta', pushPattern: 'loads', pushDir: 'X', nlMaxHinges: 20,
+    nlMaxIter: 50, nlTol: 1e-6, nlIncrements: 10, ilResponse: 'moment', ilNodeId: null, ilElementId: null, ilPosition: 0.5,
     modelStore: { modelVersion: 1 }, knownIssueResultDisposition, errorText, eigenRefusalText, localizeEngineText,
     amplification: () => ({ b2: 1.2, stable: true }),
     t: (s: string) => s, tp: (_s: string, p: any) => p.error,
@@ -45,7 +48,8 @@ function setup() {
   store.spectralResult3D = null;
   store.clearSpectral3D = () => store.spectralResult3D = null;
   scope.resultsStore = store;
-  for (const name of ['forgetPDelta', 'forgetModal', 'forgetBuckling']) scope[name] = handler(name, scope);
+  for (const name of ['forgetPDelta', 'forgetModal', 'forgetBuckling', 'settingsKey']) scope[name] = handler(name, scope);
+  scope.runStamp = (a: string) => `${scope.modelStamp()}|${scope.settingsKey(a)}`;
   return scope;
 }
 
@@ -209,29 +213,68 @@ it('a harmonic sweep that finishes after the model changed is not shown', async 
   expect(scope.harmRunning).toBe(false);
 });
 
-it('a harmonic report names the direction and damping it was solved with, not the ones typed meanwhile', async () => {
+it('a harmonic sweep whose settings change while it runs is discarded, not shown under the new ones', async () => {
+  for (const change of [
+    (s: Record<string, any>) => { s.harmDir = 'Y'; },
+    (s: Record<string, any>) => { s.harmDamping = 0.2; },
+    (s: Record<string, any>) => { s.harmNodeId = 2; },
+    (s: Record<string, any>) => { s.harmFMax = 30; },
+    (s: Record<string, any>) => { s.harmNPoints = 50; },
+  ]) {
+    const scope = setup();
+    Object.assign(scope, {
+      harmNPoints: 2, harmFMin: 1, harmFMax: 2, harmNodeId: 1, harmDamping: 0.05, harmDir: 'X', harmonicElapsed: null,
+      densityRecord: () => ({}), defaultFreeNode: () => 1, performance: { now: () => 0 }, harmResult: null,
+    });
+    scope.solveHarmonic3DAsync = vi.fn(async (config: any) => { change(scope); return { peakAmplitude: 1, dir: config.responseDof }; });
+    await handler('handleHarmonic', scope)();
+    expect(scope.harmResult).toBeNull();
+    expect(scope.advancedResults.harmonic).toBeUndefined();
+    expect(scope.harmError).toBe('proAnalysis.discardedStale');
+    expect(scope.stamp).not.toHaveBeenCalled();
+  }
+});
+
+it('a harmonic sweep run with unchanged settings is published with them', async () => {
   const scope = setup();
   Object.assign(scope, {
     harmNPoints: 2, harmFMin: 1, harmFMax: 2, harmNodeId: 1, harmDamping: 0.05, harmDir: 'X', harmonicElapsed: null,
     densityRecord: () => ({}), defaultFreeNode: () => 1, performance: { now: () => 0 }, harmResult: null,
   });
-  scope.solveHarmonic3DAsync = vi.fn(async (config: any) => {
-    scope.harmDir = 'Y';
-    scope.harmDamping = 0.2;
-    return { peakAmplitude: 1, dir: config.responseDof };
-  });
+  scope.solveHarmonic3DAsync = vi.fn(async () => ({ peakAmplitude: 1 }));
   await handler('handleHarmonic', scope)();
-  expect(scope.advancedResults.harmonic).toMatchObject({ direction: 'X', damping: 0.05 });
+  expect(scope.advancedResults.harmonic).toMatchObject({ direction: 'X', damping: 0.05, node: 1 });
+  expect(scope.stamp).toHaveBeenCalledWith('harmonic');
+});
+
+it('the run stamp of each stability analysis changes with the settings it ran with', () => {
+  const scope = setup();
+  const key = (a: string) => scope.settingsKey(a);
+  const before = { buckling: key('buckling'), secondOrder: key('secondOrder'), pushover: key('pushover') };
+  scope.loadSources = { ...scope.loadSources, buckling: 'combo:1' };
+  expect(key('buckling')).not.toBe(before.buckling);
+  expect(key('secondOrder'), 'each analysis has its own loads').toBe(before.secondOrder);
+  for (const edit of [{ soMethod: 'corotational' }, { imperfOn: true }]) {
+    const s = setup(); const was = s.settingsKey('secondOrder');
+    Object.assign(s, edit);
+    expect(s.settingsKey('secondOrder'), JSON.stringify(edit)).not.toBe(was);
+  }
+  const s = setup(); s.imperfOn = true; const was = s.settingsKey('secondOrder');
+  s.imperfDir = 'Y';
+  expect(s.settingsKey('secondOrder')).not.toBe(was);
+  const p = setup(); p.pushPattern = 'uniform'; const px = p.settingsKey('pushover');
+  p.pushDir = 'Y';
+  expect(p.settingsKey('pushover')).not.toBe(px);
 });
 
 it('a moving-load envelope returned with a refusal shows the refusal and no envelope values', async () => {
   const moving = readFileSync(new URL('../../../components/pro/ProMovingLoadsPanel.svelte', import.meta.url), 'utf8');
-  const start = moving.indexOf('    try {\n      result = await sweepTrains3D(');
+  const start = moving.indexOf('    try {\n      const swept = await sweepTrains3D(');
   const end = moving.indexOf('\n    } finally {', start);
   const body = ts.transpile(`async function sweep() {${moving.slice(start, end)}\n    } finally {}}`, { target: ts.ScriptTarget.ES2022 });
   const scope: Record<string, any> = {
     result: null, error: null, notes: [], resultProvenance: null, progress: null, controller: { signal: null },
-    input: { base: {}, path: [], trains: [], step: 1, path2: null }, provenance: () => 'p',
+    input: { base: {}, path: [], trains: [], step: 1, path2: null }, provenance: () => 'p', at: 'm:1', modelAt: () => 'm:1', resultAt: null,
     knownIssueResultDisposition, errorText, t: (s: string) => s,
     sweepTrains3D: async () => ({ positions: 4, path: [], elements: new Map([[1, { mz: { max: { value: 12345 } } }]]), structuredDiagnostics: [diagnostic] }),
   };
@@ -240,6 +283,29 @@ it('a moving-load envelope returned with a refusal shows the refusal and no enve
   expect(scope.resultProvenance).toBeNull();
   expect(scope.error).toContain('#741');
   expect(scope.notes.join()).not.toContain('#741');
+});
+
+it('a load-train envelope that finishes after the model changed is discarded', async () => {
+  const moving = readFileSync(new URL('../../../components/pro/ProMovingLoadsPanel.svelte', import.meta.url), 'utf8');
+  const start = moving.indexOf('    const at = modelAt();');
+  const end = moving.indexOf('\n    } finally {', start);
+  const body = ts.transpile(`async function sweep() {${moving.slice(start, end)}\n    } finally {}}`, { target: ts.ScriptTarget.ES2022 });
+  let version = 1;
+  const scope: Record<string, any> = {
+    result: null, error: null, notes: [], resultProvenance: null, progress: null, controller: { signal: null }, resultAt: null,
+    input: { base: {}, path: [], trains: [], step: 1, path2: null }, provenance: () => 'p', modelAt: () => `1:${version}`,
+    knownIssueResultDisposition, errorText, t: (s: string) => s,
+    sweepTrains3D: async () => { version = 2; return { positions: 4, path: [], elements: new Map([[1, { mz: { max: { value: 12345 } } }]]) }; },
+  };
+  await new Function('scope', `with (scope) { ${body}; return sweep; }`)(scope)();
+  expect(scope.result).toBeNull();
+  expect(scope.error).toBe('proAnalysis.discardedStale');
+  version = 1;
+  scope.sweepTrains3D = async () => ({ positions: 4, path: [], elements: new Map() });
+  scope.error = null;
+  await new Function('scope', `with (scope) { ${body}; return sweep; }`)(scope)();
+  expect(scope.result?.positions).toBe(4);
+  expect(scope.resultAt).toBe('1:1');
 });
 
 it('records a harmonic run in the stamp only when its result is not refused', async () => {

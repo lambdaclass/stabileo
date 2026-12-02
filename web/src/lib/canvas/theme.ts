@@ -64,7 +64,6 @@ function read(name: string, fallback: string): string {
   return v || fallback;
 }
 
-/** The palette, with tension and compression as the reader chose them (`axialColors`). */
 export function canvasTheme(): CanvasTheme {
   const base = paletteTheme();
   if (!axialColors.swapped) return base;

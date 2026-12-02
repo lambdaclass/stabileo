@@ -32,7 +32,6 @@ function casesOf(model: SourceModel, source: { kind: 'case' | 'combo'; id: numbe
   return cases.length === ids.size && cases.length > 0 ? cases : null;
 }
 
-/** Why a source cannot be solved as one static load set, as an i18n key; null when it can. */
 export function loadSourceRefusal(model: SourceModel, source: LoadSource): string | null {
   const s = parse(source);
   if (!s) return null;
@@ -48,10 +47,10 @@ export function loadSourceRefusal(model: SourceModel, source: LoadSource): strin
   return null;
 }
 
-/**
- * The input with only the chosen case's loads, or the combination's factored ones. The input must be
- * built without the cases' imposed displacements (`loadSourceRefusal` refuses a source that has them).
- */
+export function loadSourceNotice(model: SourceModel, source: LoadSource): string | null {
+  return source === 'all' && model.loadCases.some((c) => c.spectral) ? 'proAnalysis.loadsAllSkipsSpectral' : null;
+}
+
 export function withLoadSource(model: SourceModel, input: SolverInput3D, source: LoadSource, includeSelfWeight: boolean, leftHand: boolean): SolverInput3D {
   const s = parse(source);
   if (!s) return input;

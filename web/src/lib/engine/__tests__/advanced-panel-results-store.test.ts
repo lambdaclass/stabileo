@@ -13,7 +13,11 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const source = readFileSync(fileURLToPath(new URL('../../../components/pro/ProAdvancedTab.svelte', import.meta.url)), 'utf8');
+const read = (file: string) => readFileSync(fileURLToPath(new URL(`../../../components/pro/${file}`, import.meta.url)), 'utf8');
+const source = read('ProAdvancedTab.svelte');
+const stripped = (s: string) => s.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+const PROJECT_WIDE = ['setResults3D', 'clear3D', 'setCombinationResults3D', 'setResults', 'setCombinationResults', 'clear', 'setConstraintForces', 'clearDiagnostics'];
+const projectWide = new RegExp(`resultsStore\\s*\\.\\s*(${PROJECT_WIDE.join('|')})\\s*\\(`);
 
 /** The body of `function name()`, comments stripped so the explanatory notes do not match. */
 function body(name: string): string {
@@ -35,6 +39,16 @@ describe('Advanced panel analyses that leave the project results alone', () => {
       expect(body(name)).not.toMatch(/resultsStore\s*\.\s*setResults3D/);
     });
   }
+  for (const file of ['ProAdvancedTab.svelte', 'ProStagedPanel.svelte']) {
+    it(`${file} neither clears nor replaces the project's results anywhere`, () => {
+      expect(stripped(read(file))).not.toMatch(projectWide);
+    });
+  }
+  it('the guard catches every project-wide clear and replacement', () => {
+    for (const m of PROJECT_WIDE) expect(`resultsStore.${m}()`).toMatch(projectWide);
+    expect('resultsStore.clearModal3D()').not.toMatch(projectWide);
+    expect('resultsStore.clearPDelta3D()').not.toMatch(projectWide);
+  });
   it('P-Δ publishes only to its own slot', () => {
     const b = body('handlePDelta');
     expect(b).not.toMatch(/resultsStore\s*\.\s*setResults3D/);

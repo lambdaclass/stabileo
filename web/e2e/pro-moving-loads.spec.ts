@@ -30,6 +30,27 @@ test.describe('@smoke moving loads in PRO', () => {
     expect(await page.evaluate(() => window.__stabileo.modelCensus().loadCases)).toBe(before + 1);
   });
 
+  test('the envelope goes when the model it was computed on changes, while the panel stays open', async ({ pro: page }) => {
+    await page.evaluate(async () => {
+      await window.__stabileoActions.loadExample('3d-portal-frame');
+      window.__stabileoActions.selectElements([7, 5, 8]);
+    });
+    await openProAnalysis(page, 'movingLoads');
+    await page.getByTestId('moving-run').click();
+    await expect(page.getByTestId('moving-table')).toBeVisible({ timeout: 45_000 });
+    await page.getByTestId('pr-stage-model').click();
+    await page.getByTestId('pr-cmd-loads').click();
+    await page.evaluate(() => {
+      const s = window.__stabileo;
+      const id = s.nodeIds().find((n) => s.nodePos(n)!.z > 0)!;
+      const p = s.nodePos(id)!;
+      window.__stabileoActions.moveNode(id, p.x + 0.1, p.y, p.z);
+    });
+    await openProAnalysis(page, 'movingLoads');
+    await expect(page.getByTestId('moving-table')).toHaveCount(0);
+    await expect(page.getByTestId('moving-summary')).toHaveCount(0);
+  });
+
   test('a selection that is not one row is refused, with the reason', async ({ pro: page }) => {
     await page.evaluate(async () => {
       await window.__stabileoActions.loadExample('3d-portal-frame');

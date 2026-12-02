@@ -1,0 +1,135 @@
+<script lang="ts">
+  import Hint from './Hint.svelte';
+  import { caseNameShown } from '../../lib/axes/case-names';
+  import { knownIssueResultDisposition } from '../../lib/engine/known-issues';
+  import { modelStore, uiStore } from '../../lib/store';
+  import { t, tp } from '../../lib/i18n';
+  import { localizeEngineText } from '../../lib/i18n/engine-text';
+  import { errorText } from '../../lib/utils/error-text';
+  import { centerlineInput } from '../../lib/store/dynamic-input';
+  import { caseSolverLoads3D } from '../../lib/engine/solver-service';
+  import { stagedLoadsByCase, stagedStagesPayload, stagedRefusal, type PanelStage } from '../../lib/engine/advanced-analyses';
+  import { variableExpansionFor } from '../../lib/engine/variable-members';
+  import { solveStaged3D } from '../../lib/engine/wasm-solver';
+  import { siteData, stagesForAnalysis } from '../../lib/store/site.svelte';
+  import { proAnalyses } from '../../lib/store/pro-analyses.svelte';
+
+  let { result = $bindable(null), solving = $bindable(false), disabled, onError, onRan }: {
+    result: any | null;
+    solving: boolean;
+    disabled: boolean;
+    onError: (message: string | null) => void;
+    onRan: () => void;
+  } = $props();
+
+  const stages = $derived(proAnalyses.stages);
+  const elementIds = $derived([...modelStore.elements.keys()]);
+  const plateIds = $derived([...modelStore.plates.keys()]);
+  const quadIds = $derived([...modelStore.quads.keys()]);
+  const hasPhases = $derived(siteData().phases.length > 0);
+
+  const fmt = (n: number) => (n === 0 ? '0' : Math.abs(n) < 0.001 ? n.toExponential(2) : Math.abs(n) < 1 ? n.toFixed(4) : n.toFixed(2));
+  const peak = (ds: any[]) => fmt(Math.max(...ds.map((d: any) => Math.hypot(d.ux ?? 0, d.uy ?? 0, d.uz ?? 0))));
+  const ids = (v: string) => v.split(',').map(Number).filter((n) => !isNaN(n) && n > 0);
+
+  function edit(i: number, patch: Partial<PanelStage>) {
+    proAnalyses.stages = stages.map((s, k) => (k === i ? { ...s, ...patch } : s));
+  }
+
+  function addStage() {
+    const first = stages.length === 0;
+    proAnalyses.stages = [...stages, {
+      name: t('pro.stageN').replace('{n}', String(stages.length + 1)),
+      elementsAdded: first ? [...elementIds] : [],
+      elementsRemoved: [],
+      caseIds: first ? modelStore.model.loadCases.map((c) => c.id) : [],
+      platesAdded: first ? [...plateIds] : [],
+      quadsAdded: first ? [...quadIds] : [],
+      platesRemoved: [], quadsRemoved: [],
+    }];
+  }
+
+  function handleStaged() {
+    onError(null);
+    result = null;
+    if (variableExpansionFor(modelStore.model as never) !== undefined) { onError(t('advanced.variableUnsupported')); return; }
+    solving = true;
+    try {
+      const base = centerlineInput();
+      const refusal = stagedRefusal(base);
+      if (refusal) { onError(t(refusal)); solving = false; return; }
+      const cases = caseSolverLoads3D(modelStore.model as never, modelStore.model.loadCases, uiStore.includeSelfWeight, uiStore.axisConvention3D === 'leftHand');
+      const { loads, indicesOf } = stagedLoadsByCase(cases);
+      const supportNodes = [...new Set([...modelStore.supports.values()].map((sp) => sp.nodeId))];
+      result = solveStaged3D({ solver: { ...base, loads }, stages: stagedStagesPayload(stages, indicesOf, supportNodes) });
+      onRan();
+    } catch (e: any) {
+      onError(tp('adv.failed', { analysis: t('adv.name.staged'), error: localizeEngineText(errorText(e, t('pro.unknownError'))) }));
+    }
+    solving = false;
+  }
+</script>
+
+<div class="adv-panel" data-testid="staged-panel">
+  <p class="adv-hint" data-testid="staged-engine-note">{t('adv.stagedNote')}</p>
+  <div class="adv-row">
+    <button class="adv-btn-sm" onclick={addStage} data-testid="stage-add">{t('pro.addStage')}</button>
+    {#if hasPhases}<button class="adv-btn-sm" onclick={() => (proAnalyses.stages = stagesForAnalysis())} data-testid="stages-from-phases">{t('site.ui.stagesFromPhases')}</button>{/if}
+  </div>
+  {#each stages as stage, i (i)}
+    <div class="adv-stage-card" data-testid="stage-{i}">
+      <div class="adv-stage-header">
+        <input type="text" class="adv-stage-name" value={stage.name} oninput={(e) => edit(i, { name: (e.target as HTMLInputElement).value })} />
+        <button class="adv-rm" onclick={() => (proAnalyses.stages = stages.filter((_, k) => k !== i))} aria-label={t('pro.delete')} data-testid="stage-remove-{i}">x</button>
+      </div>
+      <label class="adv-label">{t('pro.addElemIds')} <input type="text" class="adv-text" value={stage.elementsAdded.join(',')} oninput={(e) => edit(i, { elementsAdded: ids((e.target as HTMLInputElement).value) })} data-testid="stage-elements-{i}" /></label>
+      <label class="adv-label">{t('pro.removeElemIds')} <input type="text" class="adv-text" value={stage.elementsRemoved.join(',')} oninput={(e) => edit(i, { elementsRemoved: ids((e.target as HTMLInputElement).value) })} /></label>
+      {#if plateIds.length}
+        <label class="adv-label">{t('pro.addPlateIds')} <input type="text" class="adv-text" value={stage.platesAdded.join(',')} oninput={(e) => edit(i, { platesAdded: ids((e.target as HTMLInputElement).value) })} /></label>
+        <label class="adv-label">{t('pro.removePlateIds')} <input type="text" class="adv-text" value={stage.platesRemoved.join(',')} oninput={(e) => edit(i, { platesRemoved: ids((e.target as HTMLInputElement).value) })} /></label>
+      {/if}
+      {#if quadIds.length}
+        <label class="adv-label">{t('pro.addQuadIds')} <input type="text" class="adv-text" value={stage.quadsAdded.join(',')} oninput={(e) => edit(i, { quadsAdded: ids((e.target as HTMLInputElement).value) })} /></label>
+        <label class="adv-label">{t('pro.removeQuadIds')} <input type="text" class="adv-text" value={stage.quadsRemoved.join(',')} oninput={(e) => edit(i, { quadsRemoved: ids((e.target as HTMLInputElement).value) })} /></label>
+      {/if}
+      <span class="adv-label">{t('adv.stageCases')}:
+        {#each modelStore.model.loadCases as lc (lc.id)}
+          <label class="adv-check"><input type="checkbox" checked={stage.caseIds.includes(lc.id)}
+            onchange={(e) => { const on = (e.target as HTMLInputElement).checked; edit(i, { caseIds: on ? [...stage.caseIds, lc.id] : stage.caseIds.filter((c) => c !== lc.id) }); }} /> {caseNameShown(lc)}</label>
+        {/each}
+      </span>
+    </div>
+  {/each}
+  <button class="adv-run-btn" onclick={handleStaged} disabled={disabled || solving || stages.length === 0} data-testid="adv-run-staged">{solving ? t('pro.solving') : t('pro.solveStaged')}</button>
+</div>
+<Hint text={t('adv.help.staged')} />
+{#each knownIssueResultDisposition(result).messages as message}<div class="adv-alert" role="alert">{message}</div>{/each}
+{#if result && !knownIssueResultDisposition(result).refused}
+  <div class="adv-inline" data-testid="staged-summary">
+    {#each result.stages ?? [] as sr, i}
+      <div>{t('pro.stageN').replace('{n}', String(i + 1))}: {sr.stageName}{#if sr.results?.displacements?.length} — δmax={peak(sr.results.displacements)} m{/if}</div>
+    {/each}
+    {#if result.finalResults?.displacements?.length}<span>{t('pro.totalMaxDisp')}: {peak(result.finalResults.displacements)} m</span>{/if}
+  </div>
+{/if}
+
+<style>
+  .adv-panel { display: flex; flex-direction: column; gap: 6px; padding: 6px 0; }
+  .adv-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .adv-hint { font-size: 0.75rem; color: var(--st-text-3); font-style: italic; }
+  .adv-label { font-size: 0.75rem; color: var(--st-text-3); display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  .adv-check { font-size: 0.75rem; color: var(--st-text-2); display: flex; align-items: center; gap: 4px; cursor: pointer; }
+  .adv-text { flex: 1; min-width: 80px; padding: 3px 5px; font-size: 0.75rem; background: var(--st-surface); border: 1px solid var(--st-surface-3); border-radius: 3px; color: var(--st-text-2); }
+  .adv-btn-sm { padding: 3px 10px; font-size: 0.75rem; color: var(--st-text-2); background: var(--st-surface-2); border: 1px solid var(--st-surface-3); border-radius: 3px; cursor: pointer; }
+  .adv-btn-sm:hover { color: var(--st-text); background: var(--st-surface-3); }
+  .adv-rm { background: none; border: none; color: var(--st-text-3); cursor: pointer; font-size: 0.75rem; }
+  .adv-rm:hover { color: var(--st-danger); }
+  .adv-stage-card { background: var(--st-surface); border: 1px solid var(--st-surface-3); border-radius: 4px; padding: 6px 8px; display: flex; flex-direction: column; gap: 4px; }
+  .adv-stage-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .adv-stage-name { flex: 1; min-width: 0; padding: 3px 5px; font-size: 0.75rem; font-weight: 600; background: transparent; border: none; border-bottom: 1px solid var(--st-surface-3); color: var(--st-text-2); }
+  .adv-stage-name:focus { border-color: var(--st-value); outline: none; }
+  .adv-run-btn { align-self: flex-start; padding: 5px 14px; font-size: 0.75rem; font-weight: 600; color: var(--st-text); background: linear-gradient(135deg, var(--st-surface-3), var(--st-hair-strong)); border: 1px solid var(--st-value); border-radius: 4px; cursor: pointer; }
+  .adv-run-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .adv-inline { font-size: 0.75rem; color: var(--st-text-2); padding: 2px 0; font-family: monospace; }
+  .adv-alert { margin: 4px 0; padding: 4px 8px; font-size: 0.75rem; line-height: 1.4; color: var(--st-warn); background: var(--st-surface-2); border-radius: 3px; }
+</style>

@@ -11,7 +11,7 @@ import { PRO_ANALYSIS_GROUPS, proAnalyses, type ProAnalysis, type ProAnalysisGro
 const GROUP_ICON: Record<ProAnalysisGroup, string> = { dynamics: 'modal', stability: 'buckling', movingLoads: 'influence' };
 const ANALYSIS_ICON: Record<ProAnalysis, string> = {
   modal: 'modal', timeHistory: 'timeHistory', harmonic: 'harmonic',
-  buckling: 'buckling', secondOrder: 'secondOrder', pushover: 'pushover',
+  buckling: 'buckling', secondOrder: 'secondOrder', pushover: 'pushover', staged: 'building',
   influenceLines: 'influence', movingLoads: 'moving',
 };
 
@@ -131,10 +131,6 @@ export type ProCmd = {
  * on demand, for tools a reader reaches for now and then; the phone grid lists them as any group.
  */
 export type ProMenu = { id: string; labelKey: string; icon?: string; cmds: ProCmd[] };
-/**
- * `menus`: several menus under one label, each a button that opens its commands; `cmds` then lists
- * them all, for the phone grid and the command search.
- */
 export type ProGroup = { id: string; labelKey: string; cmds: ProCmd[]; menu?: boolean; icon?: string; menus?: ProMenu[] };
 export type ProStage = { id: string; labelKey: string; home: string; groups: ProGroup[] };
 

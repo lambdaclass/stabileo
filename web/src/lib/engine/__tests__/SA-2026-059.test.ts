@@ -12,6 +12,7 @@ import { withBasicMass } from '../dynamics/basic-mass';
 import { planModalResult } from '../../store/seismic-modes';
 import { spectralCaseResults } from '../../store/spectral-cases';
 import { knownIssueResultDisposition } from '../known-issues';
+import { withLoadSource } from '../advanced-load-source';
 import { amplification } from '../pdelta-amplification';
 import { errorText } from '../../utils/error-text';
 import { t, tp } from '../../i18n';
@@ -115,7 +116,7 @@ it('the actual P-Delta panel handler with shortening withholds the result and di
   modelStore.updateSupport(sup.id, { dofRestraints: { tx: true, ty: true, tz: true, rx: false, ry: false, rz: false }, dz: -0.00001 });
   const source = readFileSync(new URL('../../../components/pro/ProAdvancedTab.svelte', import.meta.url), 'utf8');
   resultsStore.setPDeltaResult3D(previous);
-  const scope: any = { pdeltaResult: { ...previous, ...amplification(previous) }, pdeltaRefused: null, pdeltaElapsed: null, advancedResults: {}, solving: false, solveError: null, buildInput: centerlineInput, sourcedInput: () => centerlineInput({ caseDisplacements: true }), imperfect: (input: unknown) => input, imperfOn: false, sourceLabel: () => '', stamp: () => {}, wasmPDelta3D: wasm.solvePDelta3D, knownIssueResultDisposition, amplification, resultsStore, t, tp, errorText };
+  const scope: any = { pdeltaResult: { ...previous, ...amplification(previous) }, pdeltaRefused: null, pdeltaElapsed: null, advancedResults: {}, solving: false, solveError: null, buildInput: centerlineInput, loadSources: { buckling: 'all', secondOrder: 'all', pushover: 'all' }, withLoadSource, modelStore, uiStore, imperfect: (input: unknown) => input, imperfOn: false, sourceLabel: () => '', stamp: () => {}, ranWith: {}, secondOrderSettings: () => '', wasmPDelta3D: wasm.solvePDelta3D, knownIssueResultDisposition, amplification, resultsStore, t, tp, errorText };
   function handler(name: string) {
     const script = source.slice(source.indexOf('>', source.indexOf('<script')) + 1, source.indexOf('</script>'));
     const parsed = ts.createSourceFile('ProAdvancedTab.ts', script, ts.ScriptTarget.ES2022, true, ts.ScriptKind.TS);
@@ -127,6 +128,8 @@ it('the actual P-Delta panel handler with shortening withholds the result and di
   expect(scope.pdeltaResult.results).toBe(previous.results);
   expect(resultsStore.pdeltaResult3D).toEqual(previous);
   scope.forgetPDelta = handler('forgetPDelta');
+  scope.sourcedInput = handler('sourcedInput');
+  expect(scope.sourcedInput('secondOrder')).toEqual(centerlineInput({ caseDisplacements: true }));
   handler('handlePDelta')();
   expect(scope.solving).toBe(false);
   expect(scope.solveError).toBe(`P-Delta: ${tp('analysisValidity.cable', { elements: String(cable) })}`);

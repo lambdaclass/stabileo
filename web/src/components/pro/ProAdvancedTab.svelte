@@ -7,11 +7,13 @@
   import { knownIssueResultDisposition } from '../../lib/engine/known-issues';
   import Hint from './Hint.svelte';
   import { centerlineInput, dynamicInput } from '../../lib/store/dynamic-input';
-  import { previewCodeSpectrum } from '../../lib/store/spectrum-preview';
+  import { previewCodeSpectrum, spectrumFromProject } from '../../lib/store/spectrum-preview';
   import { lateralPatternLoads } from '../../lib/engine/pushover-pattern';
   import { incrementalOutcome, convergedPercent } from '../../lib/engine/incremental-outcome';
   import TimeHistoryPanel from './dynamics/TimeHistoryPanel.svelte';
   import ProMovingLoadsPanel from './ProMovingLoadsPanel.svelte';
+  import ProStagedPanel from './ProStagedPanel.svelte';
+  import { formatAmplitudeMm } from '../../lib/engine/pro-report';
   import BucklingCertificate from '../advanced/BucklingCertificate.svelte';
   import PDeltaCertificate from '../advanced/PDeltaCertificate.svelte';
   import FiniteSpectrumWarning from '../advanced/FiniteSpectrumWarning.svelte';
@@ -54,9 +56,9 @@
   import { collapseVariableResults, variableExpansionFor } from '../../lib/engine/variable-members';
   import QuantityInput from './loads/QuantityInput.svelte';
   import { untrack } from 'svelte';
-  import { proAnalyses, analysisGroup, PRO_ANALYSIS_GROUPS, type ProAnalysis } from '../../lib/store/pro-analyses.svelte';
+  import { proAnalyses, analysisGroup, PRO_ANALYSIS_GROUPS, PRO_ANALYSES, type ProAnalysis } from '../../lib/store/pro-analyses.svelte';
   import { proNav } from '../../lib/store/pro-nav.svelte';
-  import { loadSourceOptions, loadSourceRefusal, withLoadSource, type LoadSource } from '../../lib/engine/advanced-load-source';
+  import { loadSourceOptions, loadSourceRefusal, loadSourceNotice, withLoadSource, type LoadSource } from '../../lib/engine/advanced-load-source';
 
   // Expose advanced results to parent via bindable props
   type AdvancedResults3D = NonNullable<import('../../lib/engine/pro-report').ReportData['advancedResults']>;
@@ -125,49 +127,84 @@
   /** The static input on the centerline, with the options of `centerlineInput` (`store/dynamic-input.ts`). */
   const buildInput = (opts: { uncut?: boolean; caseDisplacements?: boolean } = {}) => centerlineInput(opts);
 
-  let loadSource = $state<LoadSource>('all');
+  type Sourced = 'buckling' | 'secondOrder' | 'pushover';
+  let loadSources = $state<Record<Sourced, LoadSource>>({ buckling: 'all', secondOrder: 'all', pushover: 'all' });
   const sourceChoices = $derived(loadSourceOptions(modelStore.model.loadCases, modelStore.model.combinations));
-  $effect(() => { if (!sourceChoices.some((o) => o.value === loadSource)) loadSource = 'all'; });
-  const sourceIssue = $derived(loadSourceRefusal(modelStore.model as never, loadSource));
+  $effect(() => {
+    for (const a of Object.keys(loadSources) as Sourced[]) {
+      if (!sourceChoices.some((o) => o.value === loadSources[a])) loadSources[a] = 'all';
+    }
+  });
+  const sourceIssue = (a: Sourced) => loadSourceRefusal(modelStore.model as never, loadSources[a]);
+  const sourceNotice = (a: Sourced) => loadSourceNotice(modelStore.model as never, loadSources[a]);
   function sourceText(o: { kind: 'all' | 'case' | 'combo'; id?: number }): string {
     if (o.kind === 'all') return t('proAnalysis.loadsAll');
     if (o.kind === 'case') { const c = modelStore.model.loadCases.find((x) => x.id === o.id); return c ? caseNameShown(c) : ''; }
     const c = modelStore.model.combinations.find((x) => x.id === o.id);
     return c ? combinationNameShown(c) : '';
   }
-  const sourceLabel = () => sourceText(sourceChoices.find((o) => o.value === loadSource) ?? { kind: 'all' });
-
-  /**
-   * The static input with the chosen loads: every case unfactored, one case, or one combination.
-   * `caseDisplacements`: whether every case's imposed displacements go on the supports when all are taken.
-   */
-  function sourcedInput(opts: { caseDisplacements?: boolean } = { caseDisplacements: true }): any {
-    const input = buildInput({ caseDisplacements: !!opts.caseDisplacements && loadSource === 'all' });
-    return withLoadSource(modelStore.model as never, input, loadSource, uiStore.includeSelfWeight, uiStore.axisConvention3D === 'leftHand');
+  function sourceLabel(a: Sourced): string {
+    const label = sourceText(sourceChoices.find((o) => o.value === loadSources[a]) ?? { kind: 'all' });
+    const notice = sourceNotice(a);
+    return notice ? `${label} (${t(notice)})` : label;
   }
 
-  /*
-   * Each result is shown only for the model it was computed on: an edit, an undo or another project
-   * retires it, with what it published to the viewport and to the report.
-   */
+  function sourcedInput(a: Sourced, opts: { caseDisplacements?: boolean } = { caseDisplacements: true }): any {
+    const source = loadSources[a];
+    const input = buildInput({ caseDisplacements: !!opts.caseDisplacements && source === 'all' });
+    return withLoadSource(modelStore.model as never, input, source, uiStore.includeSelfWeight, uiStore.axisConvention3D === 'leftHand');
+  }
+
   const modelStamp = () => `${modelStore.loadEpoch}:${modelStore.modelVersion}:${uiStore.includeSelfWeight}:${uiStore.axisConvention3D}`;
+  function settingsKey(a: ProAnalysis): string {
+    switch (a) {
+      case 'buckling': return JSON.stringify([loadSources.buckling, numBucklingModes]);
+      case 'secondOrder': return JSON.stringify([soMethod, loadSources.secondOrder, imperfOn, imperfOn ? imperfRatio : null, imperfOn ? imperfDir : null, soMethod === 'corotational' ? [nlMaxIter, nlTol, nlIncrements] : null]);
+      case 'pushover': return JSON.stringify([pushPattern, pushPattern === 'loads' ? loadSources.pushover : pushDir, nlMaxHinges]);
+      case 'harmonic': return JSON.stringify([harmFMin, harmFMax, harmNPoints, harmDamping, harmDir, harmNodeId]);
+      case 'influenceLines': return JSON.stringify([ilResponse, ilResponse === 'reaction' ? ilNodeId : [ilElementId, ilPosition]]);
+      case 'staged': return JSON.stringify(proAnalyses.stages);
+      default: return '';
+    }
+  }
+  const runStamp = (a: ProAnalysis) => `${modelStamp()}|${settingsKey(a)}`;
   let stamps = $state<Partial<Record<ProAnalysis, string>>>({});
-  function stamp(a: ProAnalysis) { stamps = { ...stamps, [a]: modelStamp() }; }
+  let ranWith = $state<Partial<Record<Sourced, string>>>({});
+  let stagedResult = $state<any | null>(null);
+  function secondOrderSettings(): string {
+    const method = soMethod === 'pdelta' ? 'P-Δ' : t('proAnalysis.largeDisplacements');
+    const imperf = imperfOn ? ` · ${t('pro.imperfectionsTitle')} ${imperfRatio} ${signedModelName(imperfDir === 'X' ? 0 : 1, 1)}` : '';
+    return `${method} · ${sourceLabel('secondOrder')}${imperf}`;
+  }
+  function stamp(a: ProAnalysis) { stamps = { ...stamps, [a]: runStamp(a) }; }
   $effect(() => {
-    const now = modelStamp();
+    const now = Object.fromEntries(PRO_ANALYSES.map((a) => [a, runStamp(a)]));
     untrack(() => {
-      for (const [a, at] of Object.entries(stamps) as Array<[ProAnalysis, string]>) if (at !== now) forget(a);
+      for (const [a, at] of Object.entries(stamps) as Array<[ProAnalysis, string]>) if (at !== now[a]) forget(a);
+    });
+  });
+  let epochSeen = modelStore.loadEpoch;
+  $effect(() => {
+    const epoch = modelStore.loadEpoch;
+    untrack(() => {
+      if (epoch === epochSeen) return;
+      epochSeen = epoch;
+      harmNodeId = null;
+      ilElementId = null;
+      ilNodeId = null;
     });
   });
   function forget(a: ProAnalysis) {
     const { [a]: _gone, ...rest } = stamps;
     stamps = rest;
+    if (a in ranWith) { const { [a as Sourced]: _ran, ...kept } = ranWith; ranWith = kept; }
     if (a === 'modal') forgetModal();
     else if (a === 'buckling') forgetBuckling();
     else if (a === 'secondOrder') { forgetPDelta(); nlCorot = null; }
     else if (a === 'pushover') nlResult = null;
     else if (a === 'harmonic') harmResult = null;
     else if (a === 'influenceLines') ilResult = null;
+    else if (a === 'staged') stagedResult = null;
     const key = REPORT_KEY[a];
     if (key && key in advancedResults) { const { [key]: _report, ...kept } = advancedResults; advancedResults = kept; }
   }
@@ -177,7 +214,19 @@
 
   const view = $derived(proAnalyses.view);
   const group = $derived(PRO_ANALYSIS_GROUPS.find((g) => g.id === analysisGroup(view))!);
-  // An error belongs to the analysis that raised it, not to the one shown next.
+  function tabKey(e: KeyboardEvent) {
+    const list: readonly ProAnalysis[] = group.analyses;
+    const i = list.indexOf(view);
+    const next = e.key === 'ArrowRight' ? list[(i + 1) % list.length]
+      : e.key === 'ArrowLeft' ? list[(i - 1 + list.length) % list.length]
+      : e.key === 'Home' ? list[0]
+      : e.key === 'End' ? list[list.length - 1]
+      : null;
+    if (!next) return;
+    e.preventDefault();
+    proAnalyses.view = next;
+    (e.currentTarget as HTMLElement).querySelector<HTMLElement>(`#adv-tab-${next}`)?.focus();
+  }
   $effect(() => { void view; untrack(() => { solveError = null; }); });
 
   /**
@@ -229,7 +278,7 @@
     solving = true;
     pdeltaElapsed = null;
     try {
-      const input = imperfect(sourcedInput());
+      const input = imperfect(sourcedInput('secondOrder'));
       let res: any;
       const t0 = performance.now();
       res = wasmPDelta3D(input);
@@ -245,7 +294,8 @@
       if (pdeltaRefused === null) resultsStore.setPDeltaResult3D(res);
       // A result of an earlier run is not left on screen as if it were this one's.
       else if (resultsStore.pdeltaResult3D) resultsStore.clearPDelta3D();
-      advancedResults = { ...advancedResults, pdelta: { disposition: containment, converged, iterations: res.iterations, b2Factor: amp.b2, isStable: amp.stable, loads: sourceLabel(), ...(imperfOn ? { imperfection: imperfRatio } : {}) } };
+      advancedResults = { ...advancedResults, pdelta: { disposition: containment, converged, iterations: res.iterations, b2Factor: amp.b2, isStable: amp.stable, loads: sourceLabel('secondOrder'), ...(imperfOn ? { imperfection: imperfRatio, imperfectionDirection: imperfDir } : {}) } };
+      ranWith = { ...ranWith, secondOrder: secondOrderSettings() };
       stamp('secondOrder');
     } catch (e: any) {
       forgetPDelta();
@@ -340,10 +390,15 @@
    * The regulation's elastic spectrum a generated ground motion is made compatible with
    * (`codes/cirsoc103/spectrum.ts`), at the project's zone and site unless changed for this run.
    */
-  const seismicSettings = regulationsStore.binding('seismic')?.settings as { zone?: SeismicZone; site?: SiteClass } | undefined;
-  let seismicZone = $state<SeismicZone>(seismicSettings?.zone && seismicSettings.zone > 0 ? seismicSettings.zone : 3);
-  let siteClass = $state<SiteClass>(seismicSettings?.site ?? 'SD');
-  const fromProject = seismicSettings?.zone !== undefined;
+  const seismicSettings = $derived(regulationsStore.binding('seismic')?.settings as { zone?: SeismicZone; site?: SiteClass } | undefined);
+  const projectZone = (s: typeof seismicSettings): SeismicZone => (s?.zone && s.zone > 0 ? s.zone : 3);
+  let seismicZone = $state<SeismicZone>(untrack(() => projectZone(seismicSettings)));
+  let siteClass = $state<SiteClass>(untrack(() => seismicSettings?.site ?? 'SD'));
+  $effect(() => {
+    const s = seismicSettings;
+    untrack(() => { seismicZone = projectZone(s); siteClass = s?.site ?? 'SD'; });
+  });
+  const fromProject = $derived(spectrumFromProject(seismicSettings, seismicZone, siteClass));
   const codeSpectrum = $derived(previewCodeSpectrum({ zone: seismicZone, site: siteClass }));
 
   // ─── 4. Buckling ───────────────────────────────────────────────
@@ -364,7 +419,7 @@
     solving = true;
     bucklingElapsed = null;
     try {
-      const input = sourcedInput({ caseDisplacements: false });
+      const input = sourcedInput('buckling', { caseDisplacements: false });
       let res: any;
       const t0 = performance.now();
       res = wasmBuckling3D(input, numBucklingModes);
@@ -376,7 +431,8 @@
       bucklingResult = res;
       resultsStore.setBucklingResult3D(res);
       const factors = res.factors ?? res.eigenvalues ?? (res.modes?.map((m: any) => m.loadFactor ?? m.factor ?? m.eigenvalue) ?? []);
-      advancedResults = { ...advancedResults, buckling: { disposition: containment, factors, loads: sourceLabel() } };
+      advancedResults = { ...advancedResults, buckling: { disposition: containment, factors, loads: sourceLabel('buckling') } };
+      ranWith = { ...ranWith, buckling: sourceLabel('buckling') };
       stamp('buckling');
     } catch (e: any) {
       forgetBuckling();
@@ -395,11 +451,6 @@
   let harmNodeId = $state<number | null>(null);
   let harmResult = $state<any | null>(null);
 
-  /*
-   * The sweep runs off the main thread, so it keeps its own running flag and error: the other
-   * analyses stay usable meanwhile, and a failure is shown on the harmonic panel, not on whichever
-   * one is open when it arrives.
-   */
   let harmRunning = $state(false);
   let harmError = $state<string | null>(null);
 
@@ -409,14 +460,12 @@
     if (advancedResults.harmonic) { const { harmonic: _gone, ...rest } = advancedResults; advancedResults = rest; }
     harmRunning = true;
     harmonicElapsed = null;
-    const at = modelStamp();
+    const at = runStamp('harmonic');
     const direction = harmDir, damping = harmDamping;
     try {
       const dyn = buildDynamicInput();
       const input = dyn.input;
       const densities = densityRecord(dyn.densities);
-      // The engine sweeps an explicit frequency list and reports one node's
-      // response; it has no fMin/fMax/nPoints of its own.
       const span = harmNPoints > 1 ? (harmFMax - harmFMin) / (harmNPoints - 1) : 0;
       const frequencies = Array.from({ length: Math.max(1, harmNPoints) }, (_, i) => harmFMin + i * span);
       const responseNodeId = harmNodeId ?? defaultFreeNode();
@@ -430,7 +479,7 @@
         responseNodeId,
         responseDof: direction.toLowerCase(),
       });
-      if (at !== modelStamp()) { harmError = t('proAnalysis.discardedStale'); harmRunning = false; return; }
+      if (at !== runStamp('harmonic')) { harmError = t('proAnalysis.discardedStale'); harmRunning = false; return; }
       harmonicElapsed = performance.now() - t0;
       harmResult = res;
       if (!knownIssueResultDisposition(res).refused) {
@@ -439,14 +488,12 @@
       }
       stamp('harmonic');
     } catch (e: any) {
-      harmError = at !== modelStamp()
+      harmError = at !== runStamp('harmonic')
         ? t('proAnalysis.discardedStale')
         : tp('adv.failed', { analysis: t('adv.name.harmonic'), error: errorText(e, t('pro.unknownError')) });
     }
     harmRunning = false;
   }
-
-  // ─── Second order: P-Δ (`handlePDelta`) or large displacements ─────────────
 
   let soMethod = $state<'pdelta' | 'corotational'>('pdelta');
   let nlMaxIter = $state(50);
@@ -484,8 +531,9 @@
     forgetPDelta();
     solving = true;
     try {
-      const co: any = solveCorotational3D(imperfect(sourcedInput()), nlMaxIter, nlTol, nlIncrements);
+      const co: any = solveCorotational3D(imperfect(sourcedInput('secondOrder')), nlMaxIter, nlTol, nlIncrements);
       nlCorot = co?.results ? { ...co, results: asModel(co.results) } : co;
+      ranWith = { ...ranWith, secondOrder: secondOrderSettings() };
       if (!knownIssueResultDisposition(nlCorot).refused) recheckStore.noteSolved('nonlinear');
       stamp('secondOrder');
     } catch (e: any) {
@@ -502,8 +550,6 @@
     }
     solving = false;
   }
-
-  // ─── Pushover ─────────────────────────────────────────────────
 
   let nlMaxHinges = $state(20);
   // ── What the pushover pushes with, and its target (`engine/pushover-pattern.ts`) ──
@@ -544,7 +590,7 @@
     if (advancedResults.pushover) { const { pushover: _gone, ...rest } = advancedResults; advancedResults = rest; }
     solving = true;
     try {
-      let input = pushPattern === 'loads' ? sourcedInput({ caseDisplacements: false }) : buildInput();
+      let input = pushPattern === 'loads' ? sourcedInput('pushover', { caseDisplacements: false }) : buildInput();
       /*
        * A section has no material — its members do — so `sec.materialId` was always undefined,
        * sent as 0, found nowhere, and every section went in at the default 250 MPa. `b` and `h`
@@ -585,9 +631,10 @@
         mpOverrides,
       });
       nlVersion = modelStore.modelVersion;
+      ranWith = { ...ranWith, pushover: pushPattern === 'loads' ? sourceLabel('pushover') : `${t(`pushover.pattern.${pushPattern}`)}, ${signedModelName(pushDir === 'X' ? 0 : 1, 1)}` };
       if (!knownIssueResultDisposition(nlResult).refused) {
         recheckStore.noteSolved('nonlinear');
-        advancedResults = { ...advancedResults, pushover: { disposition: knownIssueResultDisposition(nlResult), loads: pushPattern === 'loads' ? sourceLabel() : t(`pushover.pattern.${pushPattern}`), collapseFactor: nlResult.collapseFactor, hinges: nlResult.hinges?.length ?? 0, mechanism: !!nlResult.isMechanism } };
+        advancedResults = { ...advancedResults, pushover: { disposition: knownIssueResultDisposition(nlResult), loads: pushPattern === 'loads' ? sourceLabel('pushover') : t(`pushover.pattern.${pushPattern}`), ...(pushPattern === 'loads' ? {} : { direction: pushDir }), collapseFactor: nlResult.collapseFactor, hinges: nlResult.hinges?.length ?? 0, mechanism: !!nlResult.isMechanism } };
       }
       stamp('pushover');
     } catch (e: any) {
@@ -645,9 +692,9 @@
 
 </script>
 
-{#snippet loadPicker()}
+{#snippet loadPicker(a: Sourced)}
   <label class="adv-label">{t('proAnalysis.loads')}:
-    <select class="adv-sel" bind:value={loadSource} data-testid="adv-load-source">
+    <select class="adv-sel" bind:value={loadSources[a]} data-testid="adv-load-source">
       <option value="all">{t('proAnalysis.loadsAll')}</option>
       {#if modelStore.model.combinations.length}
         <optgroup label={t('pro.combos')}>
@@ -661,14 +708,19 @@
       {/if}
     </select>
   </label>
-  {#if sourceIssue}<p class="adv-refused" role="alert" data-testid="adv-load-source-refused">{t(sourceIssue)}</p>{/if}
+  {#if sourceIssue(a)}<p class="adv-refused" role="alert" data-testid="adv-load-source-refused">{t(sourceIssue(a)!)}</p>{/if}
+  {#if sourceNotice(a)}<p class="adv-hint" data-testid="adv-load-source-notice">{t(sourceNotice(a)!)}</p>{/if}
+{/snippet}
+
+{#snippet ranWithLine(a: Sourced)}
+  {#if ranWith[a]}<p class="adv-hint" data-testid="{a}-ran-with">{t('proAnalysis.ranWith')}: {ranWith[a]}</p>{/if}
 {/snippet}
 
 <div class="adv-tab" data-testid="adv-panel" data-analysis={view}>
-  <div class="adv-picker" role="tablist" aria-label={t(group.labelKey)}>
+  <div class="adv-picker" role="tablist" aria-label={t(group.labelKey)} tabindex="-1" onkeydown={tabKey}>
     {#each group.analyses as a (a)}
-      <button class="adv-chip" class:on={view === a} role="tab" aria-selected={view === a}
-        onclick={() => (proAnalyses.view = a)} data-testid="adv-tab-{a}">{t(`proAnalysis.${a}`)}</button>
+      <button class="adv-chip" class:on={view === a} role="tab" id="adv-tab-{a}" aria-selected={view === a} aria-controls="adv-tabpanel"
+        tabindex={view === a ? 0 : -1} onclick={() => (proAnalyses.view = a)} data-testid="adv-tab-{a}">{t(`proAnalysis.${a}`)}</button>
     {/each}
   </div>
   {#if limits.length > 0}
@@ -684,7 +736,7 @@
     <div class="adv-error">{localizeEngineText(solveError)}</div>
   {/if}
 
-  <div class="adv-scroll">
+  <div class="adv-scroll" id="adv-tabpanel" role="tabpanel" aria-labelledby="adv-tab-{view}">
     {#if view === 'modal'}
     <div class="adv-group modal-group" bind:this={modalGroup}>
       <div class="adv-row">
@@ -743,12 +795,11 @@
     <div class="adv-group">
       <div class="adv-panel">
         <div class="adv-form">
-          <label class="adv-label">f min (Hz): <input type="number" class="adv-num" bind:value={harmFMin} min={0.01} max={100} step={0.1} /></label>
-          <label class="adv-label">f max (Hz): <input type="number" class="adv-num" bind:value={harmFMax} min={0.1} max={500} step={1} /></label>
+          <label class="adv-label">{t('proAnalysis.fMin')}: <input type="number" class="adv-num" bind:value={harmFMin} min={0.01} max={100} step={0.1} /></label>
+          <label class="adv-label">{t('proAnalysis.fMax')}: <input type="number" class="adv-num" bind:value={harmFMax} min={0.1} max={500} step={1} /></label>
           <label class="adv-label">{t('adv.points')}: <input type="number" class="adv-num" bind:value={harmNPoints} min={10} max={2000} step={10} /></label>
           <label class="adv-label">&#x03BE;: <input type="number" class="adv-num" bind:value={harmDamping} min={0} max={1} step={0.01} /></label>
           <label class="adv-label">{t('adv.direction')}: <select class="adv-sel" bind:value={harmDir}><option value="X">{axisName(0)}</option><option value="Y">{axisName(1)}</option><option value="Z">{axisName(2)}</option></select></label>
-          <!-- The sweep is read at ONE node: without it the engine has nothing to report. -->
           <label class="adv-label">{t('pro.responseNode')}:
             <select class="adv-sel" bind:value={harmNodeId}>
               <option value={null}>{t('pro.autoTopNode')}</option>
@@ -764,8 +815,8 @@
       {#each knownIssueResultDisposition(harmResult).messages as message}<div class="adv-alert" role="alert">{message}</div>{/each}
       {#if harmResult && !knownIssueResultDisposition(harmResult).refused}
         <div class="adv-inline" data-testid="harmonic-summary">
-          {#if harmResult.peakAmplitude != null}{t('pro.peakAmplitude')}: {fmtNum(harmResult.peakAmplitude)} m{/if}
-          {#if harmResult.peakFrequency != null} — f_res={fmtNum(harmResult.peakFrequency)} Hz{/if}
+          {#if harmResult.peakAmplitude != null}{t('pro.peakAmplitude')}: {formatAmplitudeMm(harmResult.peakAmplitude)} mm{/if}
+          {#if harmResult.peakFrequency != null} — {t('proAnalysis.peakSampledFrequency')}: {fmtNum(harmResult.peakFrequency)} Hz{/if}
           {#if harmonicElapsed != null} — {harmonicElapsed >= 1000 ? (harmonicElapsed / 1000).toFixed(2) + ' s' : harmonicElapsed.toFixed(0) + ' ms'} (WASM){/if}
         </div>
         <HarmonicCertificate result={harmResult} />
@@ -789,16 +840,17 @@
     {:else if view === 'buckling'}
     <div class="adv-group">
       <div class="adv-row">
-        <button class="adv-run-btn" onclick={handleBuckling} disabled={!hasModel || solving || !!sourceIssue} data-testid="adv-run-buckling">{t('pro.adv.buckling')}</button>
+        <button class="adv-run-btn" onclick={handleBuckling} disabled={!hasModel || solving || !!sourceIssue('buckling')} data-testid="adv-run-buckling">{t('pro.adv.buckling')}</button>
         <label class="adv-label">
           {t('adv.modes')}:
           <input type="number" class="adv-num" bind:value={numBucklingModes} min={1} max={20} />
         </label>
       </div>
-      <div class="adv-row">{@render loadPicker()}</div>
+      <div class="adv-row">{@render loadPicker('buckling')}</div>
       <Hint text={t('adv.help.buckling')} />
       {#each knownIssueResultDisposition(bucklingResult).messages as message}<div class="adv-alert" role="alert">{message}</div>{/each}
       {#if bucklingResult && !knownIssueResultDisposition(bucklingResult).refused}
+        {@render ranWithLine('buckling')}
         {#if bucklingElapsed != null}
           <div class="adv-inline">{bucklingElapsed >= 1000 ? (bucklingElapsed / 1000).toFixed(2) + ' s' : bucklingElapsed.toFixed(0) + ' ms'}{#if wasmAvailable} (WASM){/if}</div>
         {/if}
@@ -830,11 +882,11 @@
               <option value="corotational">{t('proAnalysis.largeDisplacements')}</option>
             </select>
           </label>
-          {@render loadPicker()}
+          {@render loadPicker('secondOrder')}
           {#if soMethod === 'corotational'}
             <label class="adv-label">{t('adv.maxIter')}: <input type="number" class="adv-num" bind:value={nlMaxIter} min={1} max={500} /></label>
-            <label class="adv-label">Tol: <input type="number" class="adv-num adv-num-wide" bind:value={nlTol} min={1e-12} max={1} step={1e-6} /></label>
-            <label class="adv-label">Incr: <input type="number" class="adv-num" bind:value={nlIncrements} min={1} max={200} /></label>
+            <label class="adv-label">{t('pro.tolerance')}: <input type="number" class="adv-num adv-num-wide" bind:value={nlTol} min={1e-12} max={1} step={1e-6} /></label>
+            <label class="adv-label">{t('adv.increments')}: <input type="number" class="adv-num" bind:value={nlIncrements} min={1} max={200} /></label>
           {/if}
         </div>
         <div class="adv-form">
@@ -844,13 +896,14 @@
             <label class="adv-label">{t('adv.direction')}: <select class="adv-sel" bind:value={imperfDir}><option value="X">{signedModelName(0, 1)}</option><option value="Y">{signedModelName(1, 1)}</option></select></label>
           {/if}
         </div>
-        <button class="adv-run-btn" onclick={handleSecondOrder} disabled={!hasModel || solving || !wasmAvailable || !!sourceIssue} data-testid="adv-run-second-order">{t('pro.run')}</button>
+        <button class="adv-run-btn" onclick={handleSecondOrder} disabled={!hasModel || solving || !wasmAvailable || !!sourceIssue('secondOrder')} data-testid="adv-run-second-order">{t('pro.run')}</button>
       </div>
       <Hint text={t(soMethod === 'pdelta' ? 'proAnalysis.pdeltaHelp' : 'proAnalysis.corotHelp')} />
       <p class="adv-hint" data-testid="so-solve-rule">
         {t('proAnalysis.secondOrderRule')}
         <button class="adv-link" onclick={() => proNav.showTab('specifications')} data-testid="so-open-rule">{t('proAnalysis.secondOrderRuleOpen')}</button>
       </p>
+      {#if pdeltaResult || nlCorot}{@render ranWithLine('secondOrder')}{/if}
       {#each knownIssueResultDisposition(pdeltaResult).messages as message}<div class="adv-alert" role="alert">{message}</div>{/each}
       {#if pdeltaResult && !knownIssueResultDisposition(pdeltaResult).refused}
         <div class="adv-inline" data-testid="pdelta-summary">
@@ -887,7 +940,7 @@
             </select>
           </label>
           {#if pushPattern === 'loads'}
-            {@render loadPicker()}
+            {@render loadPicker('pushover')}
           {:else}
             <select class="adv-sel" bind:value={pushDir} data-testid="push-dir"><option value="X">{signedModelName(0, 1)}</option><option value="Y">{signedModelName(1, 1)}</option></select>
           {/if}
@@ -901,11 +954,12 @@
           {#if pushTargetKind !== 'none'}<QuantityInput cls="adv-num adv-num-wide" bind:value={pushTarget} quantity={pushTargetKind === 'shear' ? 'force' : 'displacement'} testid="push-target" />{/if}
           {#if pushPattern !== 'loads'}<Hint text={t('pushover.patternHint')} />{/if}
         </div>
-        <button class="adv-run-btn" onclick={handlePushover} disabled={!hasModel || solving || !wasmAvailable || (pushPattern === 'loads' && !!sourceIssue)} data-testid="adv-run-pushover">{t('pro.run')}</button>
+        <button class="adv-run-btn" onclick={handlePushover} disabled={!hasModel || solving || !wasmAvailable || (pushPattern === 'loads' && !!sourceIssue('pushover'))} data-testid="adv-run-pushover">{t('pro.run')}</button>
       </div>
       <Hint text={t('proAnalysis.pushoverHelp')} />
       {#each knownIssueResultDisposition(nlResult).messages as message}<div class="adv-alert" role="alert">{message}</div>{/each}
       {#if nlResult && !knownIssueResultDisposition(nlResult).refused}
+        {@render ranWithLine('pushover')}
         <div class="adv-inline" data-testid="pushover-summary">
           {#if nlResult.collapseFactor != null}λ_c={fmtNum(nlResult.collapseFactor)}{/if}
           {#if nlResult.hinges != null} — {nlResult.hinges.length} {t('pro.hinges')}{/if}
@@ -919,6 +973,11 @@
         {/if}
       {/if}
     </div>
+    {:else if view === 'staged'}
+    <div class="adv-group">
+      <ProStagedPanel bind:result={stagedResult} bind:solving disabled={!hasModel || !wasmAvailable}
+        onError={(m) => (solveError = m)} onRan={() => stamp('staged')} />
+    </div>
     {:else if view === 'influenceLines'}
     <div class="adv-group">
       <div class="adv-panel">
@@ -931,8 +990,6 @@
               <option value="reaction">R{axisName(2).toLowerCase()}</option>
             </select>
           </label>
-          <!-- Internal forces are read at a point ON a member; a reaction is
-               read AT a support. Different target, different picker. -->
           {#if ilResponse === 'reaction'}
             <label class="adv-label">{t('pro.nodeLabel')}:
               <select class="adv-sel" bind:value={ilNodeId}>

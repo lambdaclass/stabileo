@@ -10,11 +10,6 @@ function stored(): boolean {
 
 let swapped = $state(stored());
 
-/**
- * Which colour each sign of axial force is drawn in. Tension red and compression blue by default;
- * swapped, the other way round, as several programs and textbooks draw them. A reader's
- * preference, kept in this browser.
- */
 export const axialColors = {
   get swapped(): boolean { return swapped; },
   set swapped(v: boolean) {
@@ -23,7 +18,6 @@ export const axialColors = {
   },
 };
 
-/** The tension and compression colours as drawn, given the default pair. */
 export function axialPair<T>(tension: T, compression: T): { tension: T; compression: T } {
   return swapped ? { tension: compression, compression: tension } : { tension, compression };
 }

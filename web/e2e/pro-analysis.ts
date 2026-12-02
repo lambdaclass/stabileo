@@ -3,7 +3,7 @@ import { expect, type Page } from '@playwright/test';
 /** PRO's analyses by their ribbon group, as `lib/store/pro-analyses.svelte.ts` lists them. */
 const GROUP = {
   modal: 'dynamics', timeHistory: 'dynamics', harmonic: 'dynamics',
-  buckling: 'stability', secondOrder: 'stability', pushover: 'stability',
+  buckling: 'stability', secondOrder: 'stability', pushover: 'stability', staged: 'stability',
   influenceLines: 'movingLoads', movingLoads: 'movingLoads',
 } as const;
 
