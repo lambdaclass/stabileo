@@ -83,7 +83,7 @@ function busyNodes(): (nodeId: number) => boolean {
   for (const s of modelStore.supports.values()) held.add(s.nodeId);
   for (const q of modelStore.quads.values()) for (const n of q.nodes) held.add(n);
   for (const p of modelStore.plates.values()) for (const n of p.nodes) held.add(n);
-  for (const l of modelStore.loads) { const n = (l.data as { nodeId?: number }).nodeId; if (n !== undefined) held.add(n); }
+  for (const n of modelStore.loadsByTarget().of.node.keys()) held.add(n);
   for (const c of modelStore.model.connectors?.values() ?? []) { held.add(c.nodeI); held.add(c.nodeJ); }
   for (const c of modelStore.model.constraints ?? []) for (const n of constraintNodes(c)) held.add(n);
   for (const f of modelStore.model.footings?.values() ?? []) held.add(f.nodeId);
@@ -119,7 +119,7 @@ interface MemberLoads { thermalKey(elementId: number): string; hasTendon(element
 function memberLoads(): MemberLoads {
   const thermal = new Map<number, string[]>();
   const tendons = new Set<number>();
-  for (const l of modelStore.loads) {
+  for (const l of [...modelStore.loadsByTarget().of.member.values()].flat()) {
     if (l.type === 'thermal') {
       const d = l.data as { elementId: number; dtUniform: number; dtGradient: number; dtGradientY?: number; strain?: number; caseId?: number };
       (thermal.get(d.elementId) ?? thermal.set(d.elementId, []).get(d.elementId)!).push(`${d.caseId ?? 1}:${d.dtUniform}:${d.dtGradient}:${d.dtGradientY ?? 0}:${d.strain ?? 0}`);
@@ -184,10 +184,11 @@ export function mergeCollinear(elementIds: Iterable<number>, preserveNodes?: Rea
       for (let k = 0; k < lengths.length; k++) starts.push(k === 0 ? 0 : starts[k - 1]! + lengths[k - 1]!);
       const keep = segs[0]!, last = segs[segs.length - 1]!;
       const ids = new Set(chain);
+      const loaded = modelStore.loadsByTarget().on('member', ids);
 
       // Loads of the chain, re-measured from the new node I.
       const moved: Load[] = [];
-      for (const l of modelStore.loads) {
+      if (loaded) for (const l of modelStore.loads) {
         const eid = (l.data as { elementId?: number }).elementId;
         if (eid === undefined || !ids.has(eid)) continue;
         const k = chain.indexOf(eid);
@@ -213,7 +214,7 @@ export function mergeCollinear(elementIds: Iterable<number>, preserveNodes?: Rea
           if (d.b !== undefined && Math.abs(d.b - total) < 1e-9) delete d.b;
         }
       }
-      modelStore.replaceLoads(modelStore.loads.filter((l) => {
+      if (loaded) modelStore.replaceLoads(modelStore.loads.filter((l) => {
         const eid = (l.data as { elementId?: number }).elementId;
         return eid === undefined || !ids.has(eid);
       }));
