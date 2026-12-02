@@ -174,6 +174,16 @@ export function themeCanvas(ctx: CanvasRenderingContext2D): CanvasRenderingConte
       set(v: unknown) { set.call(this, v); forget(); },
     });
   }
+  const el = canvas as Partial<Pick<Element, 'setAttribute' | 'removeAttribute'>> | undefined;
+  const sizing = (name: unknown) => /^(?:width|height)$/i.test(String(name));
+  if (typeof el?.setAttribute === 'function') {
+    const { setAttribute } = el;
+    el.setAttribute = function (name: string, value: string) { setAttribute.call(this, name, value); if (sizing(name)) forget(); };
+  }
+  if (typeof el?.removeAttribute === 'function') {
+    const { removeAttribute } = el;
+    el.removeAttribute = function (name: string) { removeAttribute.call(this, name); if (sizing(name)) forget(); };
+  }
   return ctx;
 }
 

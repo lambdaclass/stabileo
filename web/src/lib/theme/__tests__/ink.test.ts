@@ -155,7 +155,7 @@ describe('colours drawn for the dark ground, on the light one', () => {
     expect(raw.painted).toBe(ink('#ffffff'));
   });
 
-  it('every saturated, not dark hue comes out at 3:1 or more on the light scene ground, after rounding', () => {
+  it('sampled colours, saturated and not dark, come out at 3:1 or more on the light scene ground, after rounding', () => {
     setInkTheme(true);
     const low: string[] = [];
     for (let r = 0; r < 256; r += 5) for (let g = 0; g < 256; g += 5) for (let b = 0; b < 256; b += 5) {
@@ -169,27 +169,53 @@ describe('colours drawn for the dark ground, on the light one', () => {
     expect(low).toEqual([]);
   });
 
-  it('a canvas resize, which resets the context, also forgets the saved colours', () => {
-    class ResettingContext extends FakeContext {
-      canvas: FakeCanvas;
-      constructor() { super(); this.canvas = new FakeCanvas(this); }
-    }
-    class FakeCanvas {
-      #w = 300;
-      constructor(readonly ctx: FakeContext) {}
-      get width(): number { return this.#w; }
-      set width(v: number) { this.#w = v; this.ctx.wipe(); }
-    }
+  class FakeCanvas {
+    #w = 300;
+    #h = 150;
+    constructor(readonly ctx: FakeContext) {}
+    get width(): number { return this.#w; }
+    set width(v: number) { this.#w = v; this.ctx.wipe(); }
+    get height(): number { return this.#h; }
+    set height(v: number) { this.#h = v; this.ctx.wipe(); }
+    setAttribute(name: string, value: string): void { if (name === 'width') this.#w = Number(value); if (name === 'height') this.#h = Number(value); if (name === 'width' || name === 'height') this.ctx.wipe(); }
+    removeAttribute(name: string): void { this.setAttribute(name, name === 'width' ? '300' : '150'); }
+  }
+  class ResettingContext extends FakeContext {
+    canvas: FakeCanvas;
+    constructor() { super(); this.canvas = new FakeCanvas(this); }
+  }
+
+  it.each([
+    ['a new width', (c: FakeCanvas) => { c.width = 200; }],
+    ['the same width again', (c: FakeCanvas) => { c.width = c.width; }],
+    ['a new height', (c: FakeCanvas) => { c.height = 90; }],
+    ['setAttribute width', (c: FakeCanvas) => { c.setAttribute('width', '200'); }],
+    ['setAttribute height', (c: FakeCanvas) => { c.setAttribute('height', '90'); }],
+    ['removeAttribute width', (c: FakeCanvas) => { c.removeAttribute('width'); }],
+  ])('a canvas resize through %s, which resets the context, also forgets the saved colours', (_, resize) => {
     setInkTheme(true);
     const raw = new ResettingContext();
     const ctx = themeCanvas(raw as unknown as CanvasRenderingContext2D);
     ctx.fillStyle = '#ffffff';
     ctx.save();
-    raw.canvas.width = 200;
+    resize(raw.canvas);
     ctx.fillStyle = '#123456';
     ctx.restore();
     expect(raw.painted).toBe(ink('#123456'));
     expect(ctx.fillStyle).toBe('#123456');
+  });
+
+  it('an attribute that does not size the canvas keeps the saved colours', () => {
+    setInkTheme(true);
+    const raw = new ResettingContext();
+    const ctx = themeCanvas(raw as unknown as CanvasRenderingContext2D);
+    ctx.fillStyle = '#ffffff';
+    ctx.save();
+    raw.canvas.setAttribute('class', 'x');
+    ctx.fillStyle = '#123456';
+    ctx.restore();
+    expect(raw.painted).toBe(ink('#ffffff'));
+    expect(ctx.fillStyle).toBe('#ffffff');
   });
 });
 

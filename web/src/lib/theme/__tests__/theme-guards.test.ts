@@ -40,7 +40,7 @@ function sceneLiterals(path: string): number {
 /** 2D contexts not handed straight to `themeCanvas`, nor taken with `themedContext`, so the light theme cannot reach their colours. */
 function rawContextsIn(text: string): number {
   let n = 0;
-  for (const m of text.matchAll(/\bgetContext\(\s*(['"`])2d\1\s*[,)]/g)) {
+  for (const m of text.matchAll(/\bgetContext\s*(?:\?\.\s*)?\(\s*(['"`])2d\1\s*[,)]/g)) {
     const before = text.slice(0, m.index).replace(/\s*\??\.\s*$/, '');
     const receiver = /([\w$.!?\])]+)$/.exec(before)?.[1] ?? '';
     const wrapped = new RegExp(`themeCanvas\\(\\s*${receiver.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`).test(before);
@@ -91,6 +91,10 @@ describe('the raw-context census', () => {
     expect(rawContextsIn(`const a = c.getContext(\n  '2d',\n  { alpha: false },\n);`)).toBe(1);
     expect(rawContextsIn(`const a = c\n  .getContext('2d');`)).toBe(1);
     expect(rawContextsIn(`const a = c?.getContext(\n'2d');`)).toBe(1);
+    expect(rawContextsIn(`const a = c.getContext ('2d');`)).toBe(1);
+    expect(rawContextsIn(`const a = c.getContext\n  ('2d');`)).toBe(1);
+    expect(rawContextsIn(`const a = c.getContext?.('2d');`)).toBe(1);
+    expect(rawContextsIn(`const a = themeCanvas(c.getContext ('2d')!);`)).toBe(0);
     expect(rawContextsIn(`const a = themeCanvas(\n  c\n    .getContext(\n      '2d',\n    )!,\n);`)).toBe(0);
   });
 
