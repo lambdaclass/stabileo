@@ -19,7 +19,7 @@ it('keeps the published load values, with their signs, on both sides of the read
       for (let x = 0; x < count; x++) batch.addDistributedLoad({ x, y: 0, z: 0 }, { x: x + 1, y: 0, z: 0 }, q(x), q(x), 10, 'Z', undefined, 0xff4444);
       const labels = batch.build().children.filter((o): o is THREE.Sprite => o instanceof THREE.Sprite);
       if (!__PUBLIC_FEATURES__.proPlatesUnified) expect(labels, `${count} loads`).toHaveLength(count <= readable ? count : 0);
-      else if (count > threshold) expect(labels.length).toBeLessThanOrEqual(threshold);
+      else if (count > threshold) { expect(labels.length).toBeLessThanOrEqual(threshold); expect(labels.length, `${count} loads`).toBeGreaterThan(0); }
       else expect(labels, `${count} loads`).toHaveLength(count);
       const at = labels.map((l) => l.position.x);
       expect(new Set(at).size, `${count} loads`).toBe(labels.length);

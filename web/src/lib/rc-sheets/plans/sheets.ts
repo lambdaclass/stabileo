@@ -85,9 +85,13 @@ export function planDrawings(rows: PlanRows, sel: PlanSelection, o: PlanOptions)
   const flagged = new Set(rows.unverified ?? []);
   const marked = (ds: DrawingInput[], names?: readonly string[]) => ds.map((d) => ({ ...d, title: `${d.title} — ${o.tr('rcSheets.fig.unverified')}${names ? ` (${names.join(', ')})` : ''}` }));
   const mark = (key: string, ds: DrawingInput[]) => (flagged.has(key) ? marked(ds) : ds);
+  const markItems = (d: DrawingInput, items: readonly { key: string; name: string }[]) => {
+    const names = items.filter((it) => flagged.has(it.key)).map((it) => it.name);
+    return names.length ? marked([d], names)[0]! : d;
+  };
   const structure = (f: PlanFamily) => {
     if (sel.element || !sel.families.includes(f)) return;
-    for (const sp of rows.structure ?? []) if (sp.family === f && sp.items.length && levelOk(sel, sp.level)) drawings.push(structurePlanDrawing(sp, { ...p, group: group(f, sp.level) }));
+    for (const sp of rows.structure ?? []) if (sp.family === f && sp.items.length && levelOk(sel, sp.level)) drawings.push(markItems(structurePlanDrawing(sp, { ...p, group: group(f, sp.level) }), sp.items));
   };
   structure('beam');
   for (const line of rows.line) {
@@ -103,7 +107,7 @@ export function planDrawings(rows: PlanRows, sel: PlanSelection, o: PlanOptions)
     const lowest = [...vertical].sort((a, b) => rank(a.level) - rank(b.level))[0];
     if (lowest && levelOk(sel, lowest.level)) {
       const axes = lowest.axes.map((a) => (Math.abs(a.a[0] - a.b[0]) < 1e-9 ? { name: a.name, axis: 'x' as const, at: a.a[0] } : { name: a.name, axis: 'y' as const, at: a.a[1] }));
-      drawings.push(settingOutDrawing(lowest, settingOut(vertical, order, axes), { ...p, group: group('vertical', lowest.level) }));
+      drawings.push(markItems(settingOutDrawing(lowest, settingOut(vertical, order, axes), { ...p, group: group('vertical', lowest.level) }), lowest.items.filter((it) => it.kind === 'column')));
     }
   }
   drawings.push(...alike(rows.column.filter((r) => want('vertical', r.key, r.level)), (row) => mark(row.key, columnPlans(row, rows.column, { ...e, code: o.code, endZones: o.endZones, group: group('vertical', row.level) }))));

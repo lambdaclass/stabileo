@@ -82,7 +82,9 @@ describe('a corner square with no room past the cover', () => {
   });
 
   it('fails it when the cover ends exactly at the far side', () => {
-    expect(checksWith(0.15).every((c) => !c.ok)).toBe(true);
+    const checks = checksWith(0.15);
+    expect(checks.length).toBe(8);
+    expect(checks.every((c) => !c.ok)).toBe(true);
   });
 
   it('checks the steel when the cover leaves the square an interior', () => {

@@ -3,6 +3,7 @@ import { modelStore } from '../model.svelte';
 import '../index';
 import { planRows } from '../rc-plans-export';
 import type { SheetRows } from '../rc-sheets.svelte';
+import type { StructurePlan } from '../../rc-sheets/structure-plan';
 import { columnStack, detachedFloor, fmt, tr, twoSpanLine } from '../../rc-sheets/plans/__tests__/fixtures';
 import { DEFAULT_PLAN_SCALES, planDrawings, planSheets, type PlanFamily, type PlanSelection } from '../../rc-sheets/plans/sheets';
 
@@ -51,6 +52,40 @@ describe('the DXF and PDF drawings of hand-set bars that do not verify', () => {
         const { titles, texts } = draw(rowsOf('ok', adopted), [family]);
         expect(titles.length, what).toBeGreaterThan(0);
         expect([...titles, ...texts].some((t) => t.includes(MARK)), what).toBe(false);
+      }
+    });
+  }
+});
+
+describe('the level plans of the beams and the verticals that show a hand-set element that does not verify', () => {
+  const lineKey = twoSpanLine().line.key, colKey = columnStack()[0]!.key;
+  const beamItem = { kind: 'beam' as const, key: lineKey, name: 'V1', status: 'ok' as const, bars: '2Ø16', spans: [{ a: [0, 0] as [number, number], b: [4, 0] as [number, number], width: 0.2 }], cuts: [], splices: [] };
+  const otherBeam = { ...beamItem, key: 'line:other', name: 'V9', spans: [{ a: [0, 3] as [number, number], b: [4, 3] as [number, number], width: 0.2 }] };
+  const colItem = { kind: 'column' as const, key: colKey, name: 'C1', status: 'ok' as const, bars: '4Ø16', at: [0, 0] as [number, number], rotDeg: 0, b: 0.3, h: 0.3, outline: [], rebars: [{ at: [0, 0] as [number, number], dia: 16 }] };
+  const otherCol = { ...colItem, key: 'column:99:0', name: 'C9', at: [4, 0] as [number, number] };
+  const plan = (family: 'beam' | 'vertical', items: unknown[]) => ({ family, level: 'N1', items, unplaced: [], slabs: [], axes: [] }) as unknown as StructurePlan;
+  const levelTitles = (rows: SheetRows, family: PlanFamily, sp: StructurePlan) => {
+    const sel: PlanSelection = { families: [family], levels: null };
+    const opts = { format: 'A3' as const, scales: DEFAULT_PLAN_SCALES, code: 'cirsoc201-2025' as const, endZones: false, slabCover: 0.02, fmt, tr };
+    const { drawings } = planDrawings({ ...planRows(rows, sel, [sp]), levels: ['N1'] }, sel, opts);
+    return drawings.filter((d) => /^(structplan|setting):/.test(d.key)).map((d) => d.title);
+  };
+  const cases: Array<[string, PlanFamily, (s: 'ok' | 'fail', a: boolean) => SheetRows, StructurePlan, string]> = [
+    ['beam line', 'beam', lineRows, plan('beam', [beamItem, otherBeam]), 'V1'],
+    ['column', 'vertical', columnRows, plan('vertical', [colItem, otherCol]), 'C1'],
+  ];
+  for (const [what, family, rowsOf, sp, name] of cases) {
+    it(`marks the level plan of a hand-set ${what} that fails, naming it`, () => {
+      const titles = levelTitles(rowsOf('fail', true), family, sp);
+      expect(titles.length, what).toBe(family === 'vertical' ? 2 : 1);
+      for (const t of titles) expect(t, what).toContain(`${MARK} (${name})`);
+    });
+
+    it(`leaves the level plan unmarked when the ${what} verifies, hand-set or not`, () => {
+      for (const adopted of [true, false]) {
+        const titles = levelTitles(rowsOf('ok', adopted), family, sp);
+        expect(titles.length, what).toBe(family === 'vertical' ? 2 : 1);
+        for (const t of titles) expect(t, what).not.toContain(MARK);
       }
     });
   }
