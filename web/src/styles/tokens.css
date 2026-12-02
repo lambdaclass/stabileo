@@ -448,7 +448,9 @@
   --st-text-2: #a9b2be;
   --st-text-3: #8e99a6;
 
-  --st-blue-text: #5b9be0;
+  --st-green-text: #2fbb75;
+  --st-blue-text: #72a9e4;
+  --st-red-text: #ec8a7c;
   --st-interactive: var(--st-blue-text);
 
   --st-accent: #f2643f;

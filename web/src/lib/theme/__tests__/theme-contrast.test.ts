@@ -52,7 +52,14 @@ const NEEDS: Array<[string, number, string[]]> = [
   ['--st-accent', 3, ['--st-bg', '--st-surface', '--st-surface-2']],
 ];
 
+const STATUS_TEXT = ['--st-green-text', '--st-blue-text', '--st-red-text', '--st-amber-text', '--st-ok', '--st-info', '--st-interactive', '--st-danger', '--st-warn'];
+
 describe.each(Object.entries(THEMES))('the %s theme reads on its own grounds', (_, vars) => {
+  it.each(STATUS_TEXT)('%s clears 4.5:1 as small text on every ground', (token) => {
+    const low = GROUNDS.map((g) => ({ g, r: contrast(resolve(vars, token), resolve(vars, g)) })).filter(({ r }) => r < 4.5);
+    expect(low.map(({ g, r }) => `${g} ${r.toFixed(2)}`)).toEqual([]);
+  });
+
   it.each(NEEDS)('%s clears %f:1', (token, min, grounds) => {
     const low = grounds.map((g) => ({ g, r: contrast(resolve(vars, token), resolve(vars, g)) })).filter(({ r }) => r < min);
     expect(low.map(({ g, r }) => `${g} ${r.toFixed(2)}`)).toEqual([]);
