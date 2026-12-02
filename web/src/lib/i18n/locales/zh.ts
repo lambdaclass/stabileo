@@ -16149,6 +16149,7 @@ const zh: Translations = {
   "rcSheets.countMembers.other": "{n} 个杆件",
   "rcSheets.countFailing.one": "1 个不通过",
   "rcSheets.countFailing.other": "{n} 个不通过",
+  "rcSheets.countNotAdopted": "未采用",
   "rcSheets.onlyEdited": "仅已编辑",
   "rcSheets.editedByHand": "手动编辑：规范更改时保留",
   "rcSheets.basis.combinations.one": "内力来自 1 个设计组合",

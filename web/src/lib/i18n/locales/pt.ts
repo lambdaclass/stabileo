@@ -16216,6 +16216,7 @@ const pt: Translations = {
   "rcSheets.countMembers.other": "{n} elementos",
   "rcSheets.countFailing.one": "1 não verifica",
   "rcSheets.countFailing.other": "{n} não verificam",
+  "rcSheets.countNotAdopted": "não adotadas",
   "rcSheets.onlyEdited": "Só editados",
   "rcSheets.editedByHand": "Editado à mão: mantido mesmo se a norma mudar",
   "rcSheets.basis.combinations.one": "Esforços de 1 combinação de projeto",

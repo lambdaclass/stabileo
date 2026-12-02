@@ -16412,6 +16412,7 @@ const tr: Translations = {
   "rcSheets.countMembers.other": "{n} eleman",
   "rcSheets.countFailing.one": "1 sağlamıyor",
   "rcSheets.countFailing.other": "{n} sağlamıyor",
+  "rcSheets.countNotAdopted": "benimsenmedi",
   "rcSheets.onlyEdited": "Yalnız düzenlenenler",
   "rcSheets.editedByHand": "Elle düzenlendi: yönetmelik değişse de korunur",
   "rcSheets.basis.combinations.one": "1 tasarım kombinasyonunun kuvvetleri",

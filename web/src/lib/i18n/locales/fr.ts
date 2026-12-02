@@ -16411,6 +16411,7 @@ const fr: Translations = {
   "rcSheets.countMembers.other": "{n} éléments",
   "rcSheets.countFailing.one": "1 non vérifié",
   "rcSheets.countFailing.other": "{n} non vérifiés",
+  "rcSheets.countNotAdopted": "non adoptées",
   "rcSheets.onlyEdited": "Modifiés seulement",
   "rcSheets.editedByHand": "Modifié à la main : conservé si la norme change",
   "rcSheets.basis.combinations.one": "Efforts de 1 combinaison de calcul",

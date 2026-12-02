@@ -16411,6 +16411,7 @@ const de: Translations = {
   "rcSheets.countMembers.other": "{n} Bauteile",
   "rcSheets.countFailing.one": "1 nicht erfüllt",
   "rcSheets.countFailing.other": "{n} nicht erfüllt",
+  "rcSheets.countNotAdopted": "nicht übernommen",
   "rcSheets.onlyEdited": "Nur bearbeitete",
   "rcSheets.editedByHand": "Von Hand bearbeitet: bleibt bei einem Normwechsel erhalten",
   "rcSheets.basis.combinations.one": "Schnittgrößen aus 1 Bemessungskombination",

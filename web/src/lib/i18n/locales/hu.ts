@@ -16107,6 +16107,7 @@ const hu: Translations = {
   "rcSheets.countMembers.other": "{n} elem",
   "rcSheets.countFailing.one": "1 nem felel meg",
   "rcSheets.countFailing.other": "{n} nem felel meg",
+  "rcSheets.countNotAdopted": "nincs elfogadva",
   "rcSheets.onlyEdited": "Csak a szerkesztettek",
   "rcSheets.editedByHand": "Kézzel szerkesztve: szabványváltáskor is megmarad",
   "rcSheets.basis.combinations.one": "Igénybevételek 1 méretezési kombinációból",

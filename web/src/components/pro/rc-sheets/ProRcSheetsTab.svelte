@@ -23,6 +23,7 @@
   import { unifiedPlates } from '../../../lib/features';
   import ProDesignDataPanel from '../ProDesignDataPanel.svelte';
   import Icon from '../../ribbon/Icon.svelte';
+  import { familyCountText } from '../../../lib/rc-sheets/family-count';
 
   let open = $state(false);
   const code = $derived.by(() => { void modelStore.designData; return sheetCode(); });
@@ -91,7 +92,7 @@
         <li>
           <button type="button" onclick={() => openAt(k)} disabled={!s.n} data-testid={`rc-open-${k}`}>
             <span>{t(`rcSheets.tab.${k}`)}</span>
-            <span class="cnt">{s.n ? `${tpn('rcSheets.countMembers', s.n)} · ${tpn('rcSheets.countFailing', s.fail)}` : '—'}</span>
+            <span class="cnt">{familyCountText(s, k === 'footing' && !rows.foundation, { t, tpn })}</span>
           </button>
         </li>
       {/each}

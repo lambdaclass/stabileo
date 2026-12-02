@@ -16574,6 +16574,7 @@ const en: Record<string, string> = {
   "rcSheets.countMembers.other": "{n} members",
   "rcSheets.countFailing.one": "1 failing",
   "rcSheets.countFailing.other": "{n} failing",
+  "rcSheets.countNotAdopted": "not adopted",
   "rcSheets.onlyEdited": "Edited only",
   "rcSheets.editedByHand": "Edited by hand: kept when the code changes",
   "rcSheets.basis.combinations.one": "Forces from 1 design combination",

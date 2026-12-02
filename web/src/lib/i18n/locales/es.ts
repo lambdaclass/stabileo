@@ -16563,6 +16563,7 @@ const es: Record<string, string> = {
   "rcSheets.countMembers.other": "{n} elementos",
   "rcSheets.countFailing.one": "1 no verifica",
   "rcSheets.countFailing.other": "{n} no verifican",
+  "rcSheets.countNotAdopted": "sin adoptar",
   "rcSheets.onlyEdited": "Solo editados",
   "rcSheets.editedByHand": "Editado a mano: se mantiene aunque cambie la norma",
   "rcSheets.basis.combinations.one": "Esfuerzos de 1 combinación de diseño",

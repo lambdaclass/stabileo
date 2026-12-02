@@ -45,6 +45,28 @@ if (BUILD_FEATURES.proRcSheets) {
       ? balconies.map(b => `slab:${b.id}`)
       : await ws.getByTestId('rc-row').evaluateAll(rows => rows.filter(r => /\bCant\.\s+15\s+2\.00 × 10\.00\b/.test((r as HTMLElement).innerText)).map(r => r.getAttribute('data-key')!));
     expect(keys).toHaveLength(BALCONIES);
+    const placed = await page.evaluate((keys) => {
+      const snap = JSON.parse(window.__stabileo.serializeProject()).snapshot as {
+        groups: [number, { members: { nodes?: number[]; quads?: number[]; plates?: number[] } }][];
+        nodes: [number, { x: number; y: number; z?: number }][];
+        quads?: [number, { nodes: number[] }][];
+        plates?: [number, { nodes: number[] }][];
+      };
+      const groups = new Map(snap.groups), nodes = new Map(snap.nodes), quads = new Map(snap.quads ?? []), plates = new Map(snap.plates ?? []);
+      return keys.map((key) => {
+        const group = groups.get(Number(/^slab:(\d+)$/.exec(key)?.[1]));
+        if (!group) return { key, levels: [] as number[], box: [] as number[] };
+        const ids = [...(group.members.nodes ?? []), ...(group.members.quads ?? []).flatMap(q => quads.get(q)?.nodes ?? []), ...(group.members.plates ?? []).flatMap(q => plates.get(q)?.nodes ?? [])];
+        const points = ids.map(n => nodes.get(n)!);
+        const xs = points.map(n => n.x), ys = points.map(n => n.y);
+        return { key, levels: [...new Set(points.map(n => n.z ?? 0))], box: points.length ? [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)] : [] };
+      });
+    }, keys);
+    for (const b of placed) {
+      expect(b.levels, `${b.key} lies on one level`).toHaveLength(1);
+      expect(b.box, `${b.key} is the 2 × 10 m balcony`).toEqual([16, 18, 0, 10]);
+    }
+    expect(placed.map(b => b.levels[0]).sort((a, b) => a! - b!)).toEqual([3.5, 6.5, 9.5, 12.5, 15.5, 18.5, 21.5]);
     expect((await ws.locator('[data-testid="rc-row"].st-fail').evaluateAll(rows => rows.map(r => r.getAttribute('data-key')!))).sort()).toEqual([...keys].sort());
     for (const key of keys) {
       const balcony = ws.locator(`[data-testid="rc-row"][data-key="${key}"]`);
@@ -65,7 +87,7 @@ if (BUILD_FEATURES.proRcSheets) {
     expect(await page.evaluate(() => JSON.parse(window.__stabileo.serializeProject()).snapshot.footings ?? [])).toHaveLength(0);
     const open = page.getByTestId('rc-open-footing');
     await expect(open).toBeEnabled();
-    await expect(open).toContainText(/\b0 failing/);
+    await expect(open).toContainText(/\b0 failing · not adopted/);
     await open.click();
     const ws = page.getByTestId('rc-sheets-workspace');
     await expect(ws.getByTestId('rc-footing-layouts')).toBeVisible();
