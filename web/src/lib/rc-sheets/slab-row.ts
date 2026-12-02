@@ -32,7 +32,7 @@ export interface SlabDemand {
   /** Largest transverse shear per metre on faces normal to X and to Y, kN/m. */
   q?: { x: Signed; y: Signed };
   combos?: SlabComboForces[];
-  /** Sagging positive, kN·m/m; present only where the demand read exactly one result with no element missing. */
+  /** [mx, my, mxy] at each element's centre by element key, kN·m/m, sagging positive; present only where the demand read exactly one result with no element missing. */
   moments?: Record<string, readonly [number, number, number]>;
   /** Each element's top moments over all combinations where it asks for top steel, kN·m/m, at its centre: where the top bars must reach; `box` its extent in plan. */
   topField?: Array<{ x: number; y: number; topX: number; topY: number; box?: { x0: number; x1: number; y0: number; y1: number } }>;
