@@ -117,7 +117,7 @@ if (BUILD_FEATURES.proRcSheets) {
     expect(await ws.locator('[data-testid="rc-row"]').count(), 'the footing sheet lists footings only').toBe(members);
     await page.keyboard.press('Escape');
     await expect(ws).toHaveCount(0);
-    await expect(open).toHaveText(new RegExp(`${members === 1 ? '1 member' : `${members} members`} · ${failing === 1 ? '1 failing' : `${failing} failing`}$`));
+    await expect(open).toHaveText(new RegExp(`(?:^|\\D)${members === 1 ? '1 member' : `${members} members`} · ${failing === 1 ? '1 failing' : `${failing} failing`}$`));
     await expect(open).not.toContainText('not adopted');
   }
 
