@@ -5,9 +5,9 @@ import '../index';
 import { initSolver, solve3D, combineResults3D } from '../../engine/wasm-solver';
 import type { AnalysisResults3D, SolverInput3D } from '../../engine/types-3d';
 import { sumCases } from '../case-sum';
-import { serviceGroups, attachService } from '../rc-sheets-service';
+import { serviceGroups, attachService, roofServiceGroups } from '../rc-sheets-service';
 import { serviceSets } from '../service-deflection';
-import { aciDeflection, ts500Deflection, type DeflectionInput, type Serviceable } from '../../rc-sheets/deflection';
+import { aciDeflection, ts500Deflection, DEFAULT_SUSTAINED, type DeflectionInput, type Serviceable } from '../../rc-sheets/deflection';
 import { crackedInertia, effectiveInertia } from '../../codes/cirsoc201/effective-inertia';
 import { makeFmt } from '../../rc-sheets/format';
 
@@ -115,6 +115,46 @@ describe('#2670 every engine refusal to sum the service groups is a visible refu
     const uz = svc.sets[0]!.results.displacements.find((d) => d.nodeId === 2)!.uz;
     const each = [1, 2, l2].map((id) => perCase.get(id)!.displacements.find((d) => d.nodeId === 2)!.uz);
     expect(uz).toBeCloseTo(each[0]! + each[1]! + each[2]!, 12);
+  });
+});
+
+describe('#2670 the roof plans sum their cases through sumCases', () => {
+  let lr: number;
+  let perCase: Map<number, AnalysisResults3D>;
+  beforeEach(() => {
+    modelStore.clear();
+    lr = modelStore.addLoadCase('Lr', 'Lr');
+    modelStore.addCombination('D + L + Lr', [{ caseId: 1, factor: 1 }, { caseId: 2, factor: 1 }, { caseId: lr, factor: 1 }], { code: 'asce7', family: 'asce', edition: '2022', rule: 'service', purpose: 'service' } as never);
+    perCase = new Map([[1, solved(-10)], [2, solved(-4)], [lr, solved(-6)]]);
+    vi.spyOn(resultsStore, 'perCase3D', 'get').mockImplementation(() => perCase);
+    vi.spyOn(resultsStore, 'perCombo3D', 'get').mockImplementation(() => new Map());
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  const uz = (r: AnalysisResults3D | undefined) => r!.displacements.find((d) => d.nodeId === 2)!.uz;
+  const names = () => [1, 2, lr].map((id) => modelStore.loadCases.find((c) => c.id === id)!.name);
+
+  it('sums the dead, the sustained and the total service load to the per-case values', () => {
+    expect([1, 2, lr].map((id) => modelStore.loadCases.find((c) => c.id === id)!.type)).toEqual(['D', 'L', 'Lr']);
+    const { sets, refusal } = roofServiceGroups(false);
+    expect(refusal).toBeUndefined();
+    expect(sets).toHaveLength(1);
+    const [d, l, r] = [1, 2, lr].map((id) => uz(perCase.get(id)));
+    expect(d).not.toBe(0);
+    expect(uz(sets[0]!.results.dead)).toBeCloseTo(d!, 12);
+    expect(uz(sets[0]!.results.live)).toBeCloseTo(d! + DEFAULT_SUSTAINED * l!, 12);
+    expect(uz(sets[0]!.results.roof)).toBeCloseTo(d! + l! + r!, 12);
+    expect(sets[0]!.names).toEqual({ dead: names()[0], live: `D + ${DEFAULT_SUSTAINED} L`, roof: 'D + L + Lr' });
+  });
+
+  it('refuses, naming the total\'s cases and the engine reason, where the engine withholds the roof case, and attachService passes the refusal on', () => {
+    perCase.set(lr, flagged(perCase.get(lr)!, WITHHELD));
+    expect(engineError(() => combineResults3D([{ caseId: 1, factor: 1 }, { caseId: 2, factor: 1 }, { caseId: lr, factor: 1 }], perCase, modelStore.plates))).toContain('ENGINE WITHHELD THIS CASE');
+    expect(roofServiceGroups(false)).toEqual({ sets: [], refusal: { cases: names(), message: 'ENGINE WITHHELD THIS CASE' } });
+    const beam = { key: 'beam:1:0' } as never as Serviceable;
+    expect(() => attachService(emptyInput, [beam as never], [], [], () => 0.25)).not.toThrow();
+    expect(beam.service?.unsolved).toBe(true);
+    expect(beam.serviceRefusal).toEqual({ cases: names(), message: 'ENGINE WITHHELD THIS CASE' });
   });
 });
 

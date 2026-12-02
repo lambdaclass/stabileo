@@ -79,7 +79,7 @@ export function serviceGroups(): ServiceGroups | null {
   return readServiceGroups().sets;
 }
 
-function roofServiceGroups(european: boolean, liveShare?: number): Read<ServiceGroups[]> {
+export function roofServiceGroups(european: boolean, liveShare?: number): Read<ServiceGroups[]> {
   const cases = modelStore.loadCases.filter(c => !isCompositeCase(c));
   const roof = cases.filter(c => TYPES.roof.includes(c.type.toUpperCase()));
   if (!roof.length) return { sets: [] };
