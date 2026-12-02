@@ -852,6 +852,14 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     if (!row) { row = code.spanRow!(spans[k]!.row.demand, given, sa, fmt); spanRows.set(key, row); }
     return row;
   };
+  const minimumShort = (sa: BeamAdopted[]): { top: number; bottom: number } => spans.reduce((m, _, k) => {
+    const row = spanRowOf(k, sa[k]!);
+    const short = (label: string) => row.verifications.some((v) => v.label === label && !v.ok);
+    return {
+      top: short('rcSheets.v.minTop') && row.req.top > groupsArea([proposed.top]) + 1e-6 ? Math.max(m.top, row.req.top) : m.top,
+      bottom: short('rcSheets.v.minBottom') && row.req.bottom > groupsArea([proposed.bottom]) + 1e-6 ? Math.max(m.bottom, row.req.bottom) : m.bottom,
+    };
+  }, { top: 0, bottom: 0 });
   const compressionShort = (sa: BeamAdopted[]): { top: number; bottom: number } => spans.reduce((m, s, k) => {
     const row = spanRowOf(k, sa[k]!);
     const bad = row.flexure.filter((f) => f.mu > 1e-6 && !f.ductile);
@@ -1051,6 +1059,14 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     }
     for (let guard = 0; code.spanRow && guard < 4; guard++) {
       const more = compressionShort(spanAdoptedOf(proposed, bars));
+      if (more.top <= 1e-6 && more.bottom <= 1e-6) break;
+      floor = { top: Math.max(floor.top, more.top), bottom: Math.max(floor.bottom, more.bottom) };
+      iterations++;
+      proposed = propose(floor); bars = layout(proposed); env = verify(proposed, bars);
+      designFrom();
+    }
+    for (let guard = 0; code.spanRow && guard < 4; guard++) {
+      const more = minimumShort(spanAdoptedOf(proposed, bars));
       if (more.top <= 1e-6 && more.bottom <= 1e-6) break;
       floor = { top: Math.max(floor.top, more.top), bottom: Math.max(floor.bottom, more.bottom) };
       iterations++;
