@@ -323,7 +323,7 @@ describe('PART C — 2D vs embedded-3D displacement parity', { timeout: 30_000 }
 // ═══════════════════════════════════════════════════════════════════
 
 // Only test frames (not trusses) with known section properties
-const frameFix2D = fixtures2D.filter(f => !['truss', 'warren-truss', 'howe-truss'].includes(f));
+const frameFix2D = fixtures2D.filter(f => !['truss', 'warren-truss', 'pratt-truss', 'howe-truss'].includes(f));
 
 describe('PART D — 2D section stress (sigma/tau)', { timeout: 30_000 }, () => {
   it.each(frameFix2D)('%s — section stress finite at mid-span', (name) => {
