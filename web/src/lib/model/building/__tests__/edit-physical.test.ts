@@ -6,6 +6,7 @@ import { footprintAt, placeBeamOnPlan, placeColumnOnPlan, type P2 } from '../dra
 import { placeSlabOnPlan } from '../slab-on-plan';
 import { panelAround } from '../slab-panels';
 import { DEFAULT_RIBS, seatSlabSystem } from '../slab-systems';
+import { PLANK_TOPPING } from '../slab-ribs';
 import { physicalPlates } from '../../../store/physical-plates';
 import { physicalGroups } from '../../../store/physical';
 import {
@@ -162,7 +163,7 @@ describe('moving, deleting and assigning', () => {
     expect(beamShape(byName(edge))!.axisZ).toBeCloseTo(-0.25, 6);
   });
 
-  it('a hollow-core slab kept when the beam between two slabs goes keeps its real depth and its weight', () => {
+  it('a hollow-core slab kept when the beam between two slabs goes keeps its real depth', () => {
     const { mid, left, right } = twoBays();
     for (const id of [left, right]) {
       const g = modelStore.model.groups.get(id)!;
@@ -173,6 +174,6 @@ describe('moving, deleting and assigning', () => {
     deleteElements([byName(nameOf(mid))], left);
     const s = physicalGroups().find((g) => g.name === keep)!;
     expect((s.data as { precast?: { depth: number } }).precast?.depth).toBeCloseTo(0.2, 9);
-    expect(physicalPlates().find((p) => p.id === s.id)!.surface.thickness, 'its plate the equivalent of 0.20, not of the equivalent').toBeCloseTo(0.2 * Math.cbrt(0.8), 9);
+    expect(physicalPlates().find((p) => p.id === s.id)!.surface.thickness, 'its plate the planks\' diaphragm, the planks members under it').toBeCloseTo(PLANK_TOPPING, 9);
   });
 });

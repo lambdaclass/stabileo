@@ -5,6 +5,7 @@ import '../../../store/index';
 import { compositeConcrete, deckOf, hollowCore, CONCRETE_UNIT_WEIGHT } from '../slab-catalogue';
 import { placeSlabOnPlan } from '../slab-on-plan';
 import { seatSlabSystem, DEFAULT_RIBS } from '../slab-systems';
+import { ribSystem, ribWeight, PLANK_TOPPING } from '../slab-ribs';
 import { physicalPlates } from '../../../store/physical-plates';
 import type { Level } from '../../grid';
 
@@ -35,12 +36,13 @@ describe('the floors of the catalogue', () => {
 describe('a precast slab seated in the model', () => {
   beforeEach(() => { modelStore.clear(); historyStore.clear(); modelStore.setGrid({ axes: [], levels }); });
 
-  it('a hollow-core slab is the solid slab as stiff, with the rest of its weight as a load, and seats again without compounding', () => {
+  it('a hollow-core slab is a diaphragm over its planks, with the rest of its weight as a load, and seats again without compounding', () => {
     const r = placeSlabOnPlan({ corners: [{ x: 0, y: 0 }, { x: 6, y: 0 }, { x: 6, y: 5 }, { x: 0, y: 5 }], level: levels[1]!, thickness: 0.2, materialId: 1, typology: 'hollowCore' });
     const rho = modelStore.materials.get(1)?.rho ?? 25;
     const s1 = seatSlabSystem(r.groupId!, 'hollowCore', DEFAULT_RIBS, 'x')!;
-    expect(s1.thickness).toBeCloseTo(0.2 * Math.cbrt(0.8), 9);
-    expect(s1.extraWeight).toBeCloseTo(2.8 - rho * s1.thickness, 9);
+    const planks = ribSystem({ typology: 'hollowCore', precast: { depth: 0.2 } }, 0)!;
+    expect(s1.thickness).toBeCloseTo(PLANK_TOPPING, 9);
+    expect(s1.extraWeight, 'the planks\' real weight less what the diaphragm and the plank members weigh').toBeCloseTo(2.8 - rho * PLANK_TOPPING - ribWeight(planks, rho), 9);
     const loads = () => [...modelStore.model.groups.values()].filter((g) => g.kind === 'floorLoad').length;
     const n = loads();
     const s2 = seatSlabSystem(r.groupId!, 'hollowCore', DEFAULT_RIBS, 'y')!;

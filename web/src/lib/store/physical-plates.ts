@@ -648,6 +648,7 @@ export type PlatePreparation =
  * which plates stop it instead. Runs once per solve, before its inputs are taken.
  */
 export function preparePlatesForAnalysis(): PlatePreparation {
+  for (const fn of beforePlateAnalysis) fn();
   const { invalid, ambiguousSweep, needsMesh } = physicalPlateProblems(modelStore.model);
   if (ambiguousSweep.length) return { ok: false, reason: 'remeshBlocked', error: ambiguousSweep.map(name => plateRemeshMessage(name, 'ambiguousSweep')).join(' ') };
   if (invalid.length) return { ok: false, reason: 'invalid', plates: invalid };
@@ -694,6 +695,10 @@ export function preparePlatesForAnalysis(): PlatePreparation {
   }
   return checked(plates, cells);
 }
+
+const beforePlateAnalysis: Array<() => void> = [];
+/** What must be in the model before its plates are meshed for an analysis (a slab's ribs, `model/building/slab-ribs.ts`). */
+export function onBeforePlateAnalysis(fn: () => void): void { if (!beforePlateAnalysis.includes(fn)) beforePlateAnalysis.push(fn); }
 
 /** Passes over the plates a mesh left out of date before the analysis gives up and names them. */
 const MESH_ROUNDS = 4;
