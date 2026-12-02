@@ -45,7 +45,9 @@ export const DEFAULT_PLAN_SCALES: PlanScales = { elevation: 20, plan: 50 };
 /** `structure`: each family's level plans, drawn ahead of its elements when families are asked for. */
 export interface PlanRows { line: LineLayout[]; beam: BeamRow[]; column: ColumnRow[]; slab: SlabRow[]; slabPlan: LevelPlan[]; wall: WallRow[]; footing?: FootingRow[]; stair?: StairRow[]; punching?: readonly PunchingRow[]; structure?: readonly StructurePlan[]; levels?: readonly string[];
   /** Keys of hand-set rows drawn although they do not verify: their drawings carry the Not verified mark. */
-  unverified?: readonly string[] }
+  unverified?: readonly string[];
+  /** Panels drawn without the packages they share with a panel that does not verify. */
+  incomplete?: readonly { key: string; name: string; with: readonly string[] }[] }
 
 export function drawableLevels(rows: PlanRows): Record<PlanFamily, string[]> {
   const levels = (items: ReadonlyArray<{ level?: string }>) => items.map(r => r.level ?? '');
@@ -113,7 +115,9 @@ export function planDrawings(rows: PlanRows, sel: PlanSelection, o: PlanOptions)
     if (!pick || !(plan.packages.length || stirredJoints(plan.level, punching).length)) continue;
     const failing = rows.slab.filter((r) => flagged.has(r.key) && plan.packages.some((pk) => pk.panels.includes(r.key))).map((r) => r.name);
     const ds = slabLevelPlans(plan, { ...p, code: o.code, slabCover: o.slabCover, group: group('slab', plan.level) }, punching);
-    drawings.push(...(failing.length ? marked(ds, failing) : ds));
+    const short = (rows.incomplete ?? []).filter((r) => plan.panels.some((q) => q.key === r.key) && (!sel.element || r.key === sel.element)).map((r) => o.tr('rcSheets.incomplete', { name: r.name, with: r.with.join(', ') }));
+    const titled = short.length ? ds.map((d) => ({ ...d, title: `${d.title} — ${short.join('; ')}` })) : ds;
+    drawings.push(...(failing.length ? marked(titled, failing) : titled));
   }
   drawings.push(...alike((rows.footing ?? []).filter((r) => want('footing', r.key, r.level)), (row) => mark(row.key, footingPlans(row, { ...e, code: o.code, group: group('footing', row.level) }))));
   drawings.push(...alike((rows.stair ?? []).filter((r) => want('stair', r.key, r.level)), (row) => mark(row.key, stairPlans(row, { ...e, code: o.code, group: group('stair', row.level) }))));

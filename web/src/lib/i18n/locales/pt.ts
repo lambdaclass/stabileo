@@ -16258,6 +16258,7 @@ const pt: Translations = {
   "rcSheets.plans.download": "Baixar",
   "rcSheets.plans.cancel": "Cancelar",
   "rcSheets.plans.none": "Não há nada para desenhar com esta escolha.",
+  "rcSheets.incomplete": "{name} incompleta: compartilha barras com {with}, que não verifica; as barras compartilhadas ficam de fora.",
   "rcSheets.plans.refused": "Não verificados, não são desenhados: {names}.",
   "rcSheets.bbs.unverified": "Não verificados, fora da tabela de dobramento: {names}.",
   "rcSheets.wallFig.unverified": "Não verificado: nenhuma barra é desenhada até a parede verificar.",

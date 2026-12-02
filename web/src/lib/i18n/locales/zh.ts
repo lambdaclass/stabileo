@@ -16191,6 +16191,7 @@ const zh: Translations = {
   "rcSheets.plans.download": "下载",
   "rcSheets.plans.cancel": "取消",
   "rcSheets.plans.none": "当前选择下没有可绘制的内容。",
+  "rcSheets.incomplete": "{name} 不完整：与未通过验证的 {with} 共用钢筋；共用钢筋已略去。",
   "rcSheets.plans.refused": "未验证，不绘制：{names}。",
   "rcSheets.bbs.unverified": "未验证，未列入弯筋表：{names}。",
   "rcSheets.wallFig.unverified": "未验证：墙体验证通过前不绘制钢筋。",

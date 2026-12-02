@@ -15,7 +15,7 @@
   import RcExportLog from './RcExportLog.svelte';
   import { currentSheetRows, sheetsStale } from '../../../lib/store/rc-sheets-view.svelte';
   import { storeyLabel, storeyOf } from '../../../lib/rc-sheets/storeys';
-  import { unverifiedRows } from '../../../lib/store/rc-sheets-verified';
+  import { incompleteRows, unverifiedRows } from '../../../lib/store/rc-sheets-verified';
 
   let { rows, onopen = () => {} }: { rows: SheetRows; onopen?: (el: ElementRef, marks: string[]) => void } = $props();
   const COMPACT = 3;
@@ -24,6 +24,7 @@
   const settings = $derived.by(() => { void modelStore.designData; return scheduleSettings(); });
   const s = $derived.by(() => { void settings; return sheetsSchedule(rows); });
   const unverified = $derived(unverifiedRows(rows).map((r) => r.name));
+  const incomplete = $derived(incompleteRows(rows).map((r) => ({ name: r.name, with: r.with.join(', ') })));
   const pct = $derived(fmt(settings.waste * 100, 0));
   let view = $state<ScheduleView>(scheduleViewChoice());
   const v = $derived(scheduleView(s, view));
@@ -86,6 +87,7 @@
   </div>
   {#if stale}<p class="dim warn" role="status" data-testid="rc-bbs-stale">{t('rcSheets.exportStale')}</p>{/if}
   {#if unverified.length}<p class="dim warn" role="alert" data-testid="rc-bbs-unverified">{tp('rcSheets.bbs.unverified', { names: unverified.join(', ') })}</p>{/if}
+  {#each incomplete as r (r.name)}<p class="dim warn" role="alert" data-testid="rc-bbs-incomplete">{tp('rcSheets.incomplete', r)}</p>{/each}
   {#if !s.rows.length}
     <p class="dim" data-testid="rc-bbs-empty">{t('rcSheets.bbs.empty')}</p>
   {:else if ordering}

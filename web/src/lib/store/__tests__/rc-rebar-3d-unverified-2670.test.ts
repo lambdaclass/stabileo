@@ -22,11 +22,11 @@ beforeEach(() => { modelStore.clear(); });
 describe('the 3D bars of a proposal that does not verify', () => {
   it('stay drawn, in the unverified colour, and are named beside the view', () => {
     const rows = rowsOf(['L1']), marked = markUnverified(bars(), rows);
-    expect(marked.map((b) => b.unverified === true)).toEqual([true, true, true, false]);
-    expect(unverifiedShown(marked, rows)).toEqual(['L1', 'L2']);
+    expect(marked.map((b) => b.unverified === true)).toEqual([true, true, false, false]);
+    expect(unverifiedShown(marked, rows)).toEqual(['L1']);
     const g = buildRebarGroup(marked), flagged = meshes(g).filter((m) => m.userData.unverified);
     expect(flagged).toHaveLength(1);
-    expect(flagged[0]!.count).toBe(3);
+    expect(flagged[0]!.count).toBe(2);
     expect(((flagged[0]!.material as THREE.MeshStandardMaterial).color.getHexString())).toBe(UNVERIFIED_REBAR.slice(1));
     expect(meshes(g).reduce((n, m) => n + m.count, 0)).toBe(4);
   });
@@ -57,6 +57,6 @@ describe('the 3D bars of a proposal that does not verify', () => {
     const rows = rowsOf(['L1']), all = sheetBars3d(rows);
     expect(all.some((b) => b.unverified)).toBe(true);
     expect(all.some((b) => !b.unverified)).toBe(true);
-    for (const b of all) expect(b.unverified === true, b.rows.join(',')).toBe(b.rows.length > 0 && b.rows.every((k) => k === 'L1' || k === 'L2'));
+    for (const b of all) expect(b.unverified === true, b.rows.join(',')).toBe(b.rows.includes('L1'));
   });
 });

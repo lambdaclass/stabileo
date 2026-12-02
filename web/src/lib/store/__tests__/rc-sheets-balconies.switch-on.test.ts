@@ -9,6 +9,8 @@ import { publishCombinations3D } from '../active-results';
 import { recognizePhysicalElements } from '../physical';
 import { buildSheetRows, redesignerOf, setSheetCode } from '../rc-sheets.svelte';
 import { resizeHints } from '../rc-sheets-resize';
+import { incompleteRows, unverifiedRows, verifiedRows } from '../rc-sheets-verified';
+import { sheetsSchedule } from '../rc-sheets-schedule';
 import { galleryExample } from '../../data/__tests__/gallery-examples';
 import type { Serviceable } from '../../rc-sheets/deflection';
 import { DEFLECTION_ROOF_SERVICE, DEFLECTION_ROOF_SERVICE_TS500 } from '../../rc-sheets/missing-input';
@@ -44,6 +46,34 @@ describe('the seven-storey balconies', () => {
         expect(r.verifications.filter((v) => !v.ok).map((v) => v.label), at).toContain(NO_SERVICE[code]);
         expect(r.verifications.some((v) => v.label.endsWith('.deflection')), at).toBe(false);
       }
+    }
+  }, 600_000);
+
+  it('leave out of plans and schedule only the bars that reach into a failing balcony: every other panel of its floor stays, its neighbours named incomplete', async () => {
+    await solveSevenStorey();
+    setSheetCode('cirsoc201-2025');
+    const rows = buildSheetRows();
+    const failing = unverifiedRows(rows).filter((r) => r.family === 'slab').map((r) => r.name);
+    expect([...failing].sort()).toEqual([...BALCONIES].sort());
+    const built = verifiedRows(rows), kept = new Set(built.slab.map((r) => r.key));
+    const incomplete = incompleteRows(rows);
+    expect(incomplete.length).toBeGreaterThan(0);
+    const scheduled = new Set(sheetsSchedule(rows).rows.filter((r) => r.family === 'slab').map((r) => r.level));
+    for (const balcony of BALCONIES) {
+      const b = rows.slab.find((r) => r.name === balcony)!;
+      const floor = rows.slab.filter((r) => r.level === b.level && r.key !== b.key);
+      expect(floor.length, balcony).toBeGreaterThan(1);
+      const plan = built.slabPlan.find((p) => p.level === b.level)!;
+      for (const r of floor) {
+        expect(kept.has(r.key), `${balcony} ${r.name}`).toBe(true);
+        expect(plan.packages.some((pk) => pk.panels.includes(r.key)), `${balcony} ${r.name}`).toBe(true);
+      }
+      expect(scheduled.has(b.level), balcony).toBe(true);
+      expect(plan.packages.some((pk) => pk.panels.includes(b.key)), balcony).toBe(false);
+      const neighbours = new Set(rows.slabPlan.find((p) => p.level === b.level)!.packages.filter((pk) => pk.panels.includes(b.key)).flatMap((pk) => pk.panels).filter((k) => k !== b.key));
+      expect(neighbours.size, balcony).toBeGreaterThan(0);
+      expect(incomplete.filter((r) => r.level === b.level).map((r) => r.key).sort(), balcony).toEqual([...neighbours].sort());
+      for (const r of incomplete.filter((x) => x.level === b.level)) expect(r.with, `${balcony} ${r.name}`).toEqual([balcony]);
     }
   }, 600_000);
 

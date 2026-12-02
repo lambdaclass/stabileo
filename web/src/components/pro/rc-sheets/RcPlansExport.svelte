@@ -3,7 +3,7 @@
   import { t, tp, tpn } from '../../../lib/i18n';
   import { uiStore } from '../../../lib/store';
   import type { SheetRows } from '../../../lib/store/rc-sheets.svelte';
-  import { defaultPlanAuthor, exportRcPlans, refusedPlans } from '../../../lib/store/rc-plans-export';
+  import { defaultPlanAuthor, exportRcPlans, incompletePlans, refusedPlans } from '../../../lib/store/rc-plans-export';
   import { sheetsStale } from '../../../lib/store/rc-sheets-view.svelte';
   import RcExportLog from './RcExportLog.svelte';
   import { shownFootings } from '../../../lib/rc-sheets/footing-layouts';
@@ -40,6 +40,7 @@
     ? { families: [], levels: null, element: current.key }
     : { families: PLAN_FAMILIES.filter((f) => families[f] && has(f)), levels: allLevels.filter(levelOn) });
   const refused = $derived(refusedPlans(rows, selection));
+  const incomplete = $derived(incompletePlans(rows, selection));
 
   function download() {
     const n = exportRcPlans(rows, { selection, format, scales: { elevation, plan }, dxf, pdf, author, licence }, tp);
@@ -92,6 +93,7 @@
     {#if stale}<p class="rcp-note bad" role="alert" data-testid="rc-plans-stale">{t('rcSheets.plans.stale')}</p>{/if}
     <RcExportLog />
     {#if refused.length}<p class="rcp-note bad" role="alert" data-testid="rc-plans-refused">{tp('rcSheets.plans.refused', { names: refused.join(', ') })}</p>{/if}
+    {#each incomplete as r (r.name)}<p class="rcp-note bad" role="alert" data-testid="rc-plans-incomplete">{tp('rcSheets.incomplete', r)}</p>{/each}
     {#if nothing}<p class="rcp-note bad" data-testid="rc-plans-none">{t('rcSheets.plans.none')}</p>{/if}
     <div class="rcp-actions">
       <button type="button" class="rcs-btn" onclick={onclose}>{t('rcSheets.plans.cancel')}</button>

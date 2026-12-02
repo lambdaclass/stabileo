@@ -16453,6 +16453,7 @@ const fr: Translations = {
   "rcSheets.plans.download": "Télécharger",
   "rcSheets.plans.cancel": "Annuler",
   "rcSheets.plans.none": "Rien à dessiner avec ce choix.",
+  "rcSheets.incomplete": "{name} incomplète : partage des barres avec {with}, qui n'est pas vérifiée ; les barres partagées sont exclues.",
   "rcSheets.plans.refused": "Non vérifiés, non dessinés : {names}.",
   "rcSheets.bbs.unverified": "Non vérifiés, exclus de la nomenclature : {names}.",
   "rcSheets.wallFig.unverified": "Non vérifié : aucune barre n'est dessinée tant que le voile ne vérifie pas.",

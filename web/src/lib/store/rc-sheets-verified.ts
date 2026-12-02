@@ -12,7 +12,7 @@ export function unverifiedRows(rows: SheetRows): UnverifiedRow[] {
     list.flatMap((r, i) => (none(i) ? [{ family, key: r.key, name: r.name, level: r.level }] : []));
   return [
     ...of('beam', rows.line, (i) => notBuilt(rows.line[i]!, spans(rows.line[i]!.group))),
-    ...of('slab', rows.slab, (i) => sharingPanels(rows, rows.slab.filter((r) => notBuilt(r)).map((r) => r.key)).has(rows.slab[i]!.key)),
+    ...of('slab', rows.slab, (i) => notBuilt(rows.slab[i]!)),
     ...of('vertical', rows.column, (i) => notBuilt(rows.column[i]!) || (!rows.column[i]!.isAdopted && refusedPiers.has(rows.column[i]!.pier?.key ?? ''))),
     ...of('vertical', rows.wall, (i) => notBuilt(rows.wall[i]!) || (!rows.wall[i]!.isAdopted && refusedPiers.has(rows.wall[i]!.pier?.key ?? ''))),
     ...of('slab', rows.punching, (i) => notBuilt(rows.punching[i]!)),
@@ -21,17 +21,16 @@ export function unverifiedRows(rows: SheetRows): UnverifiedRow[] {
   ];
 }
 
-function sharingPanels(rows: SheetRows, failing: readonly string[]): Set<string> {
-  const out = new Set(failing);
+export interface IncompleteRow extends UnverifiedRow { with: string[] }
+
+export function incompleteRows(rows: SheetRows): IncompleteRow[] {
+  const failing = new Map(rows.slab.filter((r) => notBuilt(r)).map((r) => [r.key, r.name]));
+  if (!failing.size) return [];
   const packages = rows.slabPlan.flatMap((p) => p.packages);
-  for (let grown = out.size > 0; grown;) {
-    grown = false;
-    for (const pk of packages) {
-      if (!pk.panels.some((k) => out.has(k))) continue;
-      for (const k of pk.panels) if (!out.has(k)) { out.add(k); grown = true; }
-    }
-  }
-  return out;
+  return rows.slab.filter((r) => !failing.has(r.key)).flatMap((r) => {
+    const sharedWith = new Set(packages.filter((pk) => pk.panels.includes(r.key)).flatMap((pk) => pk.panels.filter((k) => failing.has(k))));
+    return sharedWith.size ? [{ family: 'slab' as const, key: r.key, name: r.name, level: r.level, with: [...sharedWith].map((k) => failing.get(k)!) }] : [];
+  });
 }
 
 export function handSetUnverifiedRows(rows: SheetRows): UnverifiedRow[] {
