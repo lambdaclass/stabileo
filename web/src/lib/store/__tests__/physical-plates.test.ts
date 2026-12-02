@@ -210,8 +210,8 @@ describe('a physical plate', () => {
   it('never remeshes before an analysis a plate whose old mesh carries loads put on its elements', () => {
     const { id, corners } = build();
     mesh(id, 1);
-    const quad = [...plateShellKeys(id)][0]!;
-    modelStore.addSurfaceLoad3D(Number(quad.slice(1)), -3);
+    const shell = [...plateShellKeys(id)][0]!;
+    modelStore.addSurfaceLoad3D(Number(shell.slice(1)), -3, undefined, shell[0] === 'p' ? { on: 'plate' } : {});
     modelStore.updateNode(corners[2]!, 6.5, 4, 0);
     expect(plateStatus(id)).toBe('stale');
     meshBeforeAnalysis.value = true;
@@ -269,9 +269,9 @@ describe('a physical plate', () => {
     // Written by its own definition onto every shell of the copy, once.
     syncDefinedLoadsForAnalysis();
     const def = plateLoadDefs(copy.id)[0]!.id;
-    const loaded = modelStore.loads.filter((l) => l.type === 'surface3d' && (l.data as { fromDef?: number }).fromDef === def).map((l) => (l.data as { quadId: number }).quadId);
+    const loaded = modelStore.loads.filter((l) => l.type === 'surface3d' && (l.data as { fromDef?: number }).fromDef === def).map((l) => `${(l.data as { on?: string }).on ?? 'quad'}${(l.data as { quadId: number }).quadId}`);
     expect(new Set(loaded).size).toBe(loaded.length);
-    expect(loaded.length).toBe(copy.group.members.quads!.length);
+    expect(loaded.length).toBe((copy.group.members.quads ?? []).length + (copy.group.members.plates ?? []).length);
   });
 
   async function checkSharedEdge(apply: typeof applyPlateMeshes | typeof applyPlateMeshesAsync) {
@@ -331,6 +331,18 @@ describe('a physical plate', () => {
       .filter((k) => { const p = modelStore.nodes.get(k)!; return Math.abs(p.y) < 1e-9 && p.x > 1.2 + 1e-9 && p.x < 3.7 - 1e-9; }));
     expect([...onEdge(B)].sort(), 'the balcony meets the slab at the slab\'s nodes').toEqual([...onEdge(S)].sort());
     expect(onEdge(S).size, 'the shared stretch is cut to the size, not left one long edge').toBeGreaterThanOrEqual(4);
+  });
+
+  it('a plate no grid fits is meshed in triangles, not in distorted quads; a rectangle keeps its grid of quads', () => {
+    modelStore.clear(); historyStore.clear(); uiStore.analysisMode = 'pro';
+    const n = (x: number, y: number) => modelStore.addNode(x, y, 0);
+    const L = (createPlate({ outline: [n(0, 0), n(4, 0), n(4, 2), n(2, 2), n(2, 4), n(0, 4)], materialId: 1, thickness: 0.2 }) as { id: number }).id;
+    const R = (createPlate({ outline: [n(10, 0), n(14, 0), n(14, 3), n(10, 3)], materialId: 1, thickness: 0.2 }) as { id: number }).id;
+    expect(preparePlatesForAnalysis()).toMatchObject({ ok: true, meshed: 2 });
+    const kinds = (id: number) => { const g = modelStore.model.groups.get(id)!; return { quads: g.members.quads?.length ?? 0, plates: g.members.plates?.length ?? 0 }; };
+    expect(kinds(L).quads).toBe(0);
+    expect(kinds(L).plates).toBeGreaterThan(20);
+    expect(kinds(R)).toEqual({ quads: 48, plates: 0 });
   });
 
   it('keeps the loads of the members its mesh cuts, on their pieces', async () => {

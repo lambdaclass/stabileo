@@ -2,6 +2,7 @@ import { parseCadDxf, cadImportProblem } from '../cad/parse';
 import type { CadDocument } from '../cad/types';
 import { laidPoint, laidExtent, type Underlay } from '../model/underlay';
 import { layDxfTemplate } from '../pro/ai-building/dxf-template';
+import { modelStore } from '../store/model.svelte';
 import { AttachError, type AiImage } from './attachments.svelte';
 
 export const MAX_DXF_BYTES = 30 * 1024 * 1024;
@@ -136,6 +137,7 @@ export async function readDxfForAi(text: string, name: string): Promise<{ dxf: D
   if (problem) return { refused: problem === 'emptyFile' ? 'empty' : 'unreadable' };
   const laid = layDxfTemplate(doc, name);
   if (!laid) return { refused: 'empty' };
+  if (typeof window !== 'undefined' && modelStore.nodes.size === 0) window.dispatchEvent(new CustomEvent('stabileo-zoom-to-fit'));
   const ext = laidExtent([laid.underlay])!;
   const dxf: DxfForAi = { name, unit: laid.unit, underlay: laid.underlay, context: templateContext(name, doc.suggestedUnit, laid.underlay), extent: ext };
   return { dxf, image: await pictureImage(laid.underlay, name) };

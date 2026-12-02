@@ -964,7 +964,9 @@ function planPlateMeshNow(id: number, specOverride?: Partial<PlateMeshSpec>, opt
   // In a run sharing grid lines, a rectilinear plate takes them: a mesh of its own divisions met its neighbours' only by slivers.
   const shared = tartan ? rectGridOf(f.geo, spec, f.features, neighbourEdges(e, f, opts.meshedAgain)) : null;
   const general = shared ? null : generateMesh(input);
-  const mesh = shared ?? (general?.structured ? general : rectGridOf(f.geo, spec, f.features, neighbourEdges(e, f, opts.meshedAgain)) ?? general);
+  const gridded = shared ?? (general?.structured ? general : rectGridOf(f.geo, spec, f.features, neighbourEdges(e, f, opts.meshedAgain)) ?? general);
+  // Quads off a grid are three per triangle, distorted, and too stiff in membrane bending (#798): such a plate is meshed in triangles.
+  const mesh = gridded && spec.element === 'quad' && !gridded.structured ? generateMesh({ ...input, element: 'tri' }) ?? gridded : gridded;
   if (!mesh) return { ...base, mesh: null, refused: 'cannotMesh', cells: 0, quality: null, signature, input, mixed: false };
   if (mesh.cells.length > MAX_MESH_CELLS) return { ...base, mesh: null, refused: 'tooManyCells', cells: mesh.cells.length, quality: null, signature, input, mixed: false };
   return preview(mesh, spec.element === 'quad' && !mesh.structured);

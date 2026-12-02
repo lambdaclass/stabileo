@@ -19,7 +19,7 @@ const house = {
     { level: 'P1', at: [3, 2.5], thickness: 0.3, type: 'joist', direction: 90 },
     { level: 'Roof', outline: corners, thickness: 0.12 },
   ],
-  stairs: [{ path: [[1, 6], [5, 6]], width: 1, bottom: 'PB', top: 'P1' }],
+  stairs: [{ path: [[3, -3], [3, 0]], width: 1, bottom: 'PB', top: 'P1' }],
   dead_load: 2, live_load: 2,
 };
 

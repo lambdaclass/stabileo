@@ -60,6 +60,10 @@ test.describe('@smoke Stabileo AI builds a concrete building over a DXF', () => 
     const u = (await laid()).snapshot.underlays![0]!;
     expect(u.unit, 'declared in mm, drawn in metres').toBe('m');
     expect([u.dx, u.dy]).toEqual([-1000, -2000]);
+    await expect.poll(async () => {
+      const t = (await page.evaluate(() => window.__stabileo.cameraState()))?.target ?? [0, 0, 0];
+      return t[0]! > 3 && t[0]! < 9 && t[1]! > 2 && t[1]! < 6;
+    }, { message: 'with nothing modelled, the view frames the drawing just attached' }).toBe(true);
 
     await page.locator('.chat-input').fill('Model the concrete structure of this block, two storeys of 3 m.');
     await page.getByTestId('ai-send').click();

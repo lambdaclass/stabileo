@@ -9,5 +9,9 @@ a stretch between two bare corners was left one long edge, and a beam cut by a m
 a slab only at a corner, changed what the slab met. A side given a neighbour's nodes now keeps them,
 a neighbour's corners count before it is meshed, the pieces of a cut member are read as the member,
 and a neighbour left out of date is meshed again before the analysis gives up. Of ten real buildings
-modelled on their plans, seven now mesh in one pass where one did. A slab laid over another at the
+modelled on their plans, six now reach results where none did. A slab laid over another at the
 same level is refused when it is placed, naming the other, instead of at the analysis.
+
+A plate asked in quads that no grid fits (an L, a polygon, a rectangle whose neighbours give its
+opposite sides different stations) is meshed in triangles: the quads a free mesh makes are distorted,
+and the analysis withheld its results for them (#798). Rectangles keep their grid of quads.

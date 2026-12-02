@@ -6,5 +6,5 @@ template at once, at its true scale, and the model receives its picture on a met
 layers, the columns drawn on a column layer and the wall lines in metres. It answers with a new tool
 that builds by coordinates on the template, with the plan drawing's own commands: columns where the
 drawing has them, walls and beams along its lines, slabs in the panels they close (or by their
-outline), stairs by their walking line, fixed at the base, with the floor loads. The draft keeps the
+outline), stairs by their walking line (as loads on what carries them, as plates when asked), fixed at the base, with the floor loads. The draft keeps the
 template, so the structure is seen over the plan before Apply.
