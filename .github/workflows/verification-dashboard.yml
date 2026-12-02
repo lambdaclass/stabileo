@@ -16,6 +16,7 @@ on:
       - scripts/check-containment.py
       - Makefile
       - scripts/tests/**
+      - .github/scripts/requirements.txt
       - .github/workflows/nightly.yml
       - docs/roadmap/PRODUCT_ROADMAP.md
       - testing/ROADMAP.md
@@ -50,8 +51,13 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - name: Unit tests of the metrics script (fake gh, no network)
-        run: python3 -m unittest discover -s scripts/tests -v
+      - name: Install the pinned script dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/scripts-venv"
+          "$RUNNER_TEMP/scripts-venv/bin/pip" install --require-hashes -r .github/scripts/requirements.txt
+      - name: Unit tests of the scripts (fake gh, no network)
+        run: |
+          "$RUNNER_TEMP/scripts-venv/bin/python" -m unittest discover -s scripts/tests -v
 
   coverage:
     if: startsWith(github.ref, 'refs/tags/') || inputs.coverage
