@@ -652,7 +652,7 @@
     align-items: center;
     gap: 4px;
     padding: 2px 6px;
-    background: var(--st-accent-fill);
+    background: var(--st-danger-fill);
     border: 1px solid var(--st-danger);
     border-radius: 3px;
     color: var(--st-text-on-accent);
@@ -662,7 +662,7 @@
   }
 
   .ft-load-delete:hover {
-    background: var(--st-accent-fill-hover);
+    background: var(--st-danger-fill-hover);
   }
 
   .ft-load-done {

@@ -499,12 +499,12 @@
   }
 
   .btn-danger {
-    background: var(--st-accent-fill);
+    background: var(--st-danger-fill);
     color: var(--st-text-on-accent);
   }
 
   .btn-danger:hover {
-    background: #ff6b6b;
+    background: var(--st-danger-fill-hover);
   }
 
   .ratio-ok {

@@ -4489,8 +4489,8 @@
     bottom: 12px;
     left: 50%;
     transform: translateX(-50%);
-    background: rgba(220, 38, 38, 0.95);
-    color: white;
+    background: var(--st-danger-fill);
+    color: var(--st-text-on-accent);
     padding: 6px 14px;
     border-radius: 6px;
     font-size: 0.75rem;
@@ -4510,9 +4510,9 @@
     justify-content: center;
   }
   .live-calc-error-actions button {
-    background: none;
+    background: var(--st-danger-fill);
     border: none;
-    color: color-mix(in srgb, var(--st-text) 85%, transparent);
+    color: var(--st-text-on-accent);
     cursor: pointer;
     font-size: 0.7rem;
     text-decoration: underline;
@@ -4522,7 +4522,7 @@
     color: white;
   }
   .live-calc-error-sep {
-    color: color-mix(in srgb, var(--st-text) 50%, transparent);
+    color: var(--st-text-on-accent);
     font-size: 0.7rem;
   }
 

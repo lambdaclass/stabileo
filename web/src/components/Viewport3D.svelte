@@ -4949,7 +4949,7 @@
     cursor: pointer;
   }
 
-  .coord-btn-ok:hover { background: #ff6b6b; }
+  .coord-btn-ok:hover { background: var(--st-accent-fill-hover); }
 
   .coord-btn-cancel {
     padding: 0.3rem 0.8rem;
