@@ -629,16 +629,19 @@ it.each(['2d', '3d'] as const)('binds a nodal destination to its split station i
   whatIf.setSupportAlong(s1, m1, 0.5);
   settle();
   const split = modelStore.supports.get(s1)!.nodeId;
+  expect(modelStore.elements.get(m1)!.nodeJ).toBe(split);
+  expect(modelStore.nodes.get(split)).toMatchObject({ x: 2, y: 0 });
   whatIf.setLoadNode(0, split);
   settle();
-  expect(modelStore.loads[0]).toMatchObject({ type, data: { nodeId: modelStore.supports.get(s1)!.nodeId } });
+  expect(modelStore.loads[0]).toMatchObject({ type, data: { nodeId: split } });
   whatIf.setSupportNode(s3, split);
   settle();
   expect(whatIf.active).toBe(true);
   expect(modelStore.supports.get(s3)!.nodeId).toBe(n3);
   whatIf.setLoadNode(0, 99999);
   settle();
-  expect(modelStore.loads[0]).toMatchObject({ type, data: { nodeId: modelStore.supports.get(s1)!.nodeId } });
+  expect(modelStore.supports.get(s1)!.nodeId).toBe(split);
+  expect(modelStore.loads[0]).toMatchObject({ type, data: { nodeId: split } });
 });
 
 it('requires the plane and self weight of the original solve', () => {
@@ -969,6 +972,8 @@ it.each(['2d', '3d'] as const)('review #2491 preserves accepted supports at a cr
     whatIf.setSupportAlong(s3, cross, 0.5);
     settle();
     const accepted = modelStore.supports.get(s3)!.nodeId;
+    expect(accepted).not.toBe(n3);
+    expect(modelStore.nodes.get(accepted)).toMatchObject({ x: 2, y: 0 });
     whatIf.setSupportAlong(s1, m1, 0.5);
     settle();
     expect(modelStore.supports.get(s1)?.nodeId).toBe(n1);
@@ -998,7 +1003,7 @@ describe.each([['identical', [P, P]], ['distinct', [P, 2 * P]]] as const)('with 
       whatIf.setLoadAlong(0, m1, 0.5);
       settle();
       expect(modelStore.loads[0]).toMatchObject({ data: { nodeId: joint } });
-      const first = modelStore.loads[0];
+      const first = structuredClone(modelStore.loads[0]);
       whatIf.setSupportNode(s1, joint);
       whatIf.setLoadNode(1, joint);
       settle();
@@ -1006,7 +1011,10 @@ describe.each([['identical', [P, P]], ['distinct', [P, 2 * P]]] as const)('with 
       expect(modelStore.loads[1]).toMatchObject({ type, data: { id: ids[1], nodeId: joint } });
       whatIf.setNodeShift(joint, 0, 1);
       settle();
-      expect(modelStore.loads[0]).not.toMatchObject({ data: { nodeId: joint } });
+      const midpoint = modelStore.elements.get(m1)!.nodeJ;
+      expect(midpoint).not.toBe(joint);
+      expect(modelStore.nodes.get(midpoint)).toMatchObject({ x: 2, y: 0 });
+      expect(modelStore.loads[0]).toMatchObject({ type, data: { id: ids[0], nodeId: midpoint } });
       expect.soft(modelStore.loads[1]).toMatchObject({ type, data: { id: ids[1], nodeId: joint } });
       expect(modelStore.loads.map(l => l.data.id)).toEqual(ids);
       expect(modelStore.loads.map(magnitude)).toEqual(forces);
@@ -1162,6 +1170,7 @@ describe('a what-if change that moves no load', () => {
     try {
       whatIf.setNodeShift(n2, 1, 0.5);
       settle();
+      const before = structuredClone(modelStore.model.loads);
       expect(writes).toHaveLength(1);
       expect(modelStore.model.loads).toBe(writes[0]);
       expect(writes[0]!.map(station)).toEqual([point(1), nodal(n2), point(2.5)]);
@@ -1175,6 +1184,8 @@ describe('a what-if change that moves no load', () => {
       expect(restored.map(magnitude)).toEqual([P, 2 * P, 3 * P]);
       expect(modelStore.model.loads[1]).toBe(restored[1]);
       expect(modelStore.model.loads[2]).toBe(restored[2]);
+      expect(restored).toEqual(before);
+      expect(modelStore.model.loads.slice(1)).toEqual(before.slice(1));
       expect(modelStore.model.loads.map(station)).toEqual([point(3), nodal(n2), point(2.5)]);
       expect(modelStore.model.loads.map(magnitude)).toEqual([P, 2 * P, 3 * P]);
     } finally {
