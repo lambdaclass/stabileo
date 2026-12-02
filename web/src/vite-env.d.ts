@@ -16,7 +16,8 @@ declare module 'virtual:public-i18n' {
   export const id: Record<string, string>;
   export const ja: Record<string, string>;
   export const vi: Record<string, string>;
-  export const loaders: Partial<Record<'es' | 'pt' | 'de' | 'fr' | 'tr' | 'hu' | 'it' | 'zh' | 'nl' | 'ru' | 'id' | 'ja' | 'vi', () => Promise<{ default: Record<string, string> }>>>;
+  export const ko: Record<string, string>;
+  export const loaders: Partial<Record<'es' | 'pt' | 'de' | 'fr' | 'tr' | 'hu' | 'it' | 'zh' | 'nl' | 'ru' | 'id' | 'ja' | 'vi' | 'ko', () => Promise<{ default: Record<string, string> }>>>;
 }
 
 declare module 'virtual:app-i18n' {
@@ -34,6 +35,7 @@ declare module 'virtual:app-i18n' {
   export const id: Record<string, string>;
   export const ja: Record<string, string>;
   export const vi: Record<string, string>;
+  export const ko: Record<string, string>;
 }
 
 declare module 'virtual:app-i18n/de' {
@@ -68,6 +70,9 @@ declare module 'virtual:app-i18n/ja' {
 }
 declare module 'virtual:app-i18n/vi' {
   export const vi: Record<string, string>;
+}
+declare module 'virtual:app-i18n/ko' {
+  export const ko: Record<string, string>;
 }
 
 declare module 'virtual:mesher-i18n' {

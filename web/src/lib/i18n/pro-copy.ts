@@ -1,6 +1,6 @@
 /** Plain TypeScript with no import from the store, so Playwright can load it in Node. */
 
-export type CopyLocale = 'es' | 'en' | 'pt' | 'de' | 'fr' | 'tr' | 'hu' | 'it' | 'zh' | 'nl' | 'ru' | 'id' | 'ja' | 'vi';
+export type CopyLocale = 'es' | 'en' | 'pt' | 'de' | 'fr' | 'tr' | 'hu' | 'it' | 'zh' | 'nl' | 'ru' | 'id' | 'ja' | 'vi' | 'ko';
 
 const UNFINISHED: Record<CopyLocale, RegExp> = {
   es: /desarrollo|\bbeta\b/i,
@@ -17,6 +17,7 @@ const UNFINISHED: Record<CopyLocale, RegExp> = {
   id: /dalam pengembangan|sedang dikembangkan|tahap pengembangan|\bbeta\b/i,
   ja: /開発中|開発段階|ベータ|\bbeta\b/i,
   vi: /đang phát triển|giai đoạn phát triển|\bbeta\b/i,
+  ko: /개발 중|개발 단계|베타|\bbeta\b/i,
 };
 
 const DESIGN_OR_AI: Record<CopyLocale, RegExp> = {
@@ -34,6 +35,7 @@ const DESIGN_OR_AI: Record<CopyLocale, RegExp> = {
   id: /\bdesain\b|perancangan|penulangan|pendetailan|kecerdasan buatan|\bAI\b/i,
   ja: /設計|配筋|断面算定|人工知能|\bAI\b/i,
   vi: /thiết kế|bố trí cốt thép|chi tiết hóa|trí tuệ nhân tạo|\bAI\b/i,
+  ko: /설계|배근|인공지능|\bAI\b/i,
 };
 
 const italianAISubject = String.raw`(?:\b(?:modulo|chatbot|chat|assistente|strument[oi]|funzion[ei])\s+(?:AI|IA)|\bl[’'](?:AI|IA)|\bintelligenza artificiale|\bIA\b)`;
