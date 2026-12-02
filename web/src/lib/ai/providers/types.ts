@@ -22,6 +22,14 @@ export interface LlmRequest {
   tools?: ToolDef[];
   json?: { name: string; schema: Record<string, unknown> };
   signal?: AbortSignal;
+  /** Only providers that stream call it (Anthropic, not OpenAI). */
+  onProgress?: (p: LlmProgress) => void;
+}
+
+export interface LlmProgress {
+  phase: 'thinking' | 'writing';
+  tool?: string;
+  input?: unknown;
 }
 
 export interface LlmToolCall {

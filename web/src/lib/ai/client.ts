@@ -11,7 +11,7 @@ import { getElevation, hasElevation, VERTICAL_AXIS, type CoordinateNode } from '
 import { APP_VERSION } from '../build-info';
 import { t } from '../i18n';
 import { aiKeys } from './keys.svelte';
-import type { LlmImage } from './providers/types';
+import type { LlmImage, LlmProgress } from './providers/types';
 import type { BuildingSpec } from '../pro/ai-building/spec';
 import type { PlanBuildingSpec } from '../pro/ai-building/plan-spec';
 
@@ -364,6 +364,7 @@ export interface BuildOptions {
   /** Images attached to this turn: only the browser providers take them. */
   images?: LlmImage[];
   pro?: boolean;
+  onProgress?: (p: LlmProgress) => void;
 }
 
 export const aiTakesImages = (): boolean => aiKeys.active !== null;

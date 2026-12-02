@@ -385,6 +385,18 @@ describe('Anthropic browser provider', () => {
     expect(resp.text).toBe('Building.');
   });
 
+  it('reports the tool and its input as the answer streams in', async () => {
+    stubFetch(() => sseResponse(anthropicStream({
+      content: [{ type: 'text', text: 'Building.' }, { type: 'tool_use', name: 'create_beam', input: { span: 6 } }],
+      stopReason: 'tool_use',
+    })));
+    const seen: Array<{ phase: string; tool?: string; input?: unknown }> = [];
+    await anthropicProvider.complete(KEY, { ...req, onProgress: (p) => seen.push(p) });
+    expect(seen[0]).toEqual({ phase: 'writing', tool: undefined });
+    expect(seen).toContainEqual({ phase: 'writing', tool: 'create_beam' });
+    expect(seen.at(-1)).toEqual({ phase: 'writing', tool: 'create_beam', input: { span: 6 } });
+  });
+
   it('throws a refusal instead of reading content when stop_reason is refusal', async () => {
     stubFetch(() => sseResponse(anthropicStream({
       content: [{ type: 'tool_use', name: 'create_beam', input: { span: 6 } }],

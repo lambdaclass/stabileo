@@ -92,7 +92,18 @@ export const anthropicProvider: LlmProvider = {
     const startedAt = performance.now();
     let msg: Anthropic.Message;
     try {
-      msg = await client.messages.stream(anthropicParams(req), { signal: req.signal }).finalMessage();
+      const stream = client.messages.stream(anthropicParams(req), { signal: req.signal });
+      const report = req.onProgress;
+      if (report) {
+        let tool: string | undefined;
+        stream.on('thinking', () => report({ phase: 'thinking', tool }));
+        stream.on('text', () => report({ phase: 'writing', tool }));
+        stream.on('streamEvent', (ev) => {
+          if (ev.type === 'content_block_start' && ev.content_block.type === 'tool_use') { tool = ev.content_block.name; report({ phase: 'writing', tool }); }
+        });
+        stream.on('inputJson', (_delta, input) => report({ phase: 'writing', tool, input }));
+      }
+      msg = await stream.finalMessage();
     } catch (err) {
       throw mapAnthropicError(err, apiKey);
     }
