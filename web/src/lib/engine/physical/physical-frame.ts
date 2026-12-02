@@ -65,14 +65,14 @@ export interface PlanPolygon { outer: XY[]; holes: XY[][] }
 /** Part of a solid: plan polygons swept from `z0` up to `z1`, m. */
 export interface PrismLayer { z0: number; z1: number; polygons: PlanPolygon[] }
 
-export type PhysicalSolidKind = 'column' | 'beam' | 'joint' | 'slab' | 'member';
+export type PhysicalSolidKind = 'column' | 'beam' | 'joint' | 'slab' | 'wall' | 'member';
 
 export interface PhysicalSolid {
   id: string;
   kind: PhysicalSolidKind;
   /** The members it is made of: the member itself, or a joint's columns and beams. */
   elementIds: number[];
-  /** The shell a slab solid is made of. */
+  /** The shell a slab or wall solid is made of. */
   shellKey?: string;
   /** The node a joint is made at. */
   nodeId?: number;
@@ -114,7 +114,7 @@ export interface PhysicalFrameInput {
   nodes: readonly PhysicalNode[];
   elements: readonly PhysicalElement[];
   sections: readonly PhysicalSection[];
-  /** Concrete shells. Horizontal ones become slab solids; the rest are left to the caller. */
+  /** Concrete shells. Horizontal ones become slab solids, upright rectangles wall solids; the rest are left to the caller. */
   shells?: readonly PhysicalShell[];
 }
 
@@ -128,6 +128,8 @@ export interface PhysicalFrame {
   owned: ReadonlyMap<number, readonly PhysicalSolid[]>;
   /** The net solid of each horizontal shell. */
   slab: ReadonlyMap<string, PhysicalSolid>;
+  /** The net solid of each upright shell. */
+  wall: ReadonlyMap<string, PhysicalSolid>;
   /** Members asked for that have no concrete outline, with the reason (as `membersFromModel`). */
   refused: Array<{ elementId: number; reason: 'noSection' | 'noRectangle' | 'noNodes' | 'zeroLength' }>;
   /** Members drawn uncut: inclined, or with the section turned off the square. */
@@ -420,6 +422,34 @@ function slabPlan(sh: PhysicalShell, nodes: ReadonlyMap<number, PhysicalNode>): 
   return Math.abs(ringArea(outer)) > 1e-10 ? { poly: { outer, holes: [] }, zMid: zs[0]! + dz } : null;
 }
 
+/**
+ * An upright shell standing as a rectangle in elevation: its side in plan from `a` to `b`, its
+ * floor and top, its thickness; null for any other shell. A local offset moves it along its normal.
+ */
+function wallPlan(sh: PhysicalShell, nodes: ReadonlyMap<number, PhysicalNode>): { a: XY; b: XY; z0: number; z1: number; t: number } | null {
+  const pts = sh.nodes.map((id) => nodes.get(id));
+  if (pts.some((p) => !p) || pts.length !== 4) return null;
+  const plan: XY[] = [];
+  for (const p of pts) if (!plan.some((q) => Math.hypot(q[0] - p!.x, q[1] - p!.y) < 1e-4)) plan.push([p!.x, p!.y]);
+  if (plan.length !== 2) return null;
+  const zAt = (q: XY) => pts.filter((p) => Math.hypot(q[0] - p!.x, q[1] - p!.y) < 1e-4).map((p) => p!.z ?? 0).sort((x, y) => x - y);
+  const [za, zb] = [zAt(plan[0]!), zAt(plan[1]!)];
+  if (za.length !== 2 || zb.length !== 2 || Math.abs(za[0]! - zb[0]!) > 1e-4 || Math.abs(za[1]! - zb[1]!) > 1e-4 || za[1]! - za[0]! < 1e-4) return null;
+  let [a, b] = plan as [XY, XY];
+  if (sh.offset) {
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const n: XY = sh.offset.frame === 'global' ? [sh.offset.x, sh.offset.y] : (() => {
+      // Local z: node0→node1 × node0→nodeLast, horizontal for an upright shell.
+      const [p, q, r] = [pts[0]!, pts[1]!, pts[3]!];
+      const u = [q.x - p.x, q.y - p.y, (q.z ?? 0) - (p.z ?? 0)], v = [r.x - p.x, r.y - p.y, (r.z ?? 0) - (p.z ?? 0)];
+      const nx = u[1]! * v[2]! - u[2]! * v[1]!, ny = u[2]! * v[0]! - u[0]! * v[2]!, m = Math.hypot(nx, ny) || 1;
+      return [nx / m * sh.offset!.z, ny / m * sh.offset!.z];
+    })();
+    if (L > 0) { a = [a[0] + n[0], a[1] + n[1]]; b = [b[0] + n[0], b[1] + n[1]]; }
+  }
+  return { a, b, z0: za[0]!, z1: za[1]!, t: sh.thickness };
+}
+
 // ─── Formwork ────────────────────────────────────────────────────
 
 interface Indexed { solid: PhysicalSolid; layer: PrismLayer; box: Box }
@@ -536,7 +566,7 @@ export function buildPhysicalFrame(input: PhysicalFrameInput): PhysicalFrame {
   const joints = jointsOf(preps, nodeZ);
 
   const solids: PhysicalSolid[] = [];
-  const member = new Map<number, PhysicalSolid>(), joint = new Map<number, PhysicalSolid>(), slab = new Map<string, PhysicalSolid>();
+  const member = new Map<number, PhysicalSolid>(), joint = new Map<number, PhysicalSolid>(), slab = new Map<string, PhysicalSolid>(), wall = new Map<string, PhysicalSolid>();
   const solid = (s: Omit<PhysicalSolid, 'volume'>): PhysicalSolid => {
     const out = { ...s, volume: s.layers.reduce((v, l) => v + layerVolume(l), 0) };
     solids.push(out);
@@ -592,7 +622,31 @@ export function buildPhysicalFrame(input: PhysicalFrameInput): PhysicalFrame {
     joint.set(j.nodeId, solid({ id: `joint:${j.nodeId}`, kind: 'joint', elementIds: ids, nodeId: j.nodeId, owner: { elementId: ownerId }, layers }));
   }
 
-  // Slabs, net of the frame where their thickness overlaps it.
+  // Walls: each upright shell its side in plan as thick as it is, from its floor to its top. An end
+  // that meets a wall turning off it reaches that wall's far face, so a corner, a T or a U is cast
+  // full; each wall is net of the frame and of the walls before it, so nothing is counted twice and
+  // a column or beam in the wall keeps its own concrete.
+  const ups = (input.shells ?? []).map((sh) => ({ sh, w: wallPlan(sh, nodes) })).filter((x): x is { sh: PhysicalShell; w: NonNullable<ReturnType<typeof wallPlan>> } => !!x.w)
+    .sort((p, q) => (p.sh.key < q.sh.key ? -1 : p.sh.key > q.sh.key ? 1 : 0));
+  const wallLayers = indexLayers(solids);
+  const near = (p: XY, q: XY) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 1e-3;
+  for (const { sh, w } of ups) {
+    const L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]);
+    const d: XY = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L];
+    const reach = (end: XY) => Math.max(0, ...ups.filter((o) => o.sh !== sh && o.w.z0 < w.z1 - TOL && o.w.z1 > w.z0 + TOL && (near(o.w.a, end) || near(o.w.b, end))).map((o) => {
+      const L2 = Math.hypot(o.w.b[0] - o.w.a[0], o.w.b[1] - o.w.a[1]) || 1;
+      const sin = Math.abs(d[0] * (o.w.b[1] - o.w.a[1]) / L2 - d[1] * (o.w.b[0] - o.w.a[0]) / L2);
+      return sin > 1e-3 ? o.w.t / 2 / sin : 0;
+    }));
+    const from = -reach(w.a), to = L + reach(w.b);
+    const plan = stripRect(w.a, d, w.t / 2, from, to);
+    const layers = netOfLayers(wallLayers, [plan], w.z0, w.z1);
+    const made = solid({ id: `wall:${sh.key}`, kind: 'wall', elementIds: [], shellKey: sh.key, owner: { shellKey: sh.key }, layers });
+    wall.set(sh.key, made);
+    for (const layer of made.layers) wallLayers.list.push({ solid: made, layer, box: boxOf(layer.polygons) });
+  }
+
+  // Slabs, net of the frame and the walls where their thickness overlaps them.
   const frameLayers = indexLayers(solids);
   for (const sh of input.shells ?? []) {
     const plan = slabPlan(sh, nodes);
@@ -624,7 +678,7 @@ export function buildPhysicalFrame(input: PhysicalFrameInput): PhysicalFrame {
 
   const owned = new Map<number, PhysicalSolid[]>();
   for (const j of joint.values()) { const id = j.owner.elementId!; owned.set(id, [...(owned.get(id) ?? []), j]); }
-  return { solids, member, joint, owned, slab, refused, untrimmed, consumed };
+  return { solids, member, joint, owned, slab, wall, refused, untrimmed, consumed };
 }
 
 /** Every concrete volume the frame states, m³: the sum the quantities must reproduce. */
