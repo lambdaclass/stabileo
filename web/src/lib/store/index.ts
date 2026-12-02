@@ -1,3 +1,5 @@
+// Side effect: ribbed and one-way slabs put their ribs in the model before every analysis.
+import '../model/building/slab-ribs';
 import { withSavedBeamEvidence } from './beam-line-store';
 import { collapseVariableResults, collapseVariableEnvelope, collapseVariablePDelta, collapseVariableModes, variableExpansionFor } from '../engine/variable-members';
 import { clearMaterialChecks } from './material-check.svelte';

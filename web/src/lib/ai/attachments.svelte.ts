@@ -1,4 +1,5 @@
 import type { ImageMediaType, LlmImage } from './providers/types';
+import { plainContext } from '../theme/ink';
 
 export const ACCEPTED_IMAGE_TYPES: readonly ImageMediaType[] = ['image/png', 'image/jpeg', 'image/webp'];
 export const MAX_IMAGES_PER_MESSAGE = 4;
@@ -56,13 +57,13 @@ export const browserCodec: ImageCodec = {
     return { width: bmp.width, height: bmp.height, source: bmp, close: () => bmp.close() };
   },
   async encode(img, width, height, type, quality) {
-    const canvas = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(width, height) : Object.assign(document.createElement('canvas'), { width, height });
-    const ctx = canvas.getContext('2d') as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
+    // What the AI reads, the same in either theme: a plain context, never the theme's.
+    const canvas = Object.assign(document.createElement('canvas'), { width, height });
+    const ctx = plainContext(canvas);
     if (!ctx) throw new AttachError('unreadable');
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, width, height);
     ctx.drawImage(img.source, 0, 0, width, height);
-    if (canvas instanceof OffscreenCanvas) return canvas.convertToBlob({ type, quality });
     return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new AttachError('unreadable'))), type, quality));
   },
 };

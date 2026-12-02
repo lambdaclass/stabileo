@@ -9,6 +9,8 @@ import { placeSlabOnPlan } from '../slab-on-plan';
 import { deleteBoundary, placeBoundaryOnPlan } from '../boundary-on-plan';
 import { footprintAt, placeBeamOnPlan, placeColumnOnPlan } from '../draw-on-plan';
 import { ribbedGeometry, ribbedModel, seatSlabSystem, DEFAULT_RIBS } from '../slab-systems';
+import { ribSystem, ribWeight, RIB_GROUP_KIND } from '../slab-ribs';
+import { ribbedProperties } from '../../../engine/design/slabs/ribbed';
 import { physicalPlates, planPlateMesh, preparePlatesForAnalysis } from '../../../store/physical-plates';
 import { beamAxisZ } from '../typology-defaults';
 import type { Level } from '../../grid';
@@ -175,11 +177,14 @@ describe('panels, beams by typology and ribbed slabs', () => {
     expect(beamAxisZ('below', 0.4, 0.15)).toBeCloseTo(-0.35, 9);
   });
 
-  it('models a ribbed slab as its equal stiffness, with its ribs\' weight made up', () => {
+  it('keeps a ribbed slab\'s topping as its plate, its ribs as members, and its real weight', () => {
     const g = ribbedGeometry('waffle', DEFAULT_RIBS)!;
     const m = ribbedModel(g);
-    expect(m.thickness).toBeGreaterThan(0.15);
-    expect(m.thickness).toBeLessThan(DEFAULT_RIBS.h);
+    expect(m.thickness, 'the topping').toBeCloseTo(DEFAULT_RIBS.c, 9);
+    const s = ribSystem({ typology: 'waffle', ribs: DEFAULT_RIBS }, 0)!;
+    expect(s.angles).toEqual([0, 90]);
+    expect(s.h).toBeCloseTo(DEFAULT_RIBS.h - DEFAULT_RIBS.c, 9);
+    expect(25 * m.thickness + ribWeight(s, 25) + m.extraWeight, 'the topping, the rib members and the load weigh the slab').toBeCloseTo(ribbedProperties(g).selfWeight, 9);
     expect(ribbedGeometry('solid', DEFAULT_RIBS)).toBeNull();
   });
 
@@ -195,9 +200,15 @@ describe('panels, beams by typology and ribbed slabs', () => {
     expect(Math.max(...xs) - Math.min(...xs), 'from the column axis 6/6 = 1 m into the bay').toBeCloseTo(1, 6);
     expect(z0.thickness).toBeCloseTo(DEFAULT_RIBS.h, 6);
     preparePlatesForAnalysis();
-    const quads = (modelStore.model.groups.get(r.groupId!)!.members.quads ?? []).map((q) => modelStore.quads.get(q)!);
-    expect(quads.some((q) => Math.abs((q.thickness ?? 0) - DEFAULT_RIBS.h) < 1e-9), 'the shells in the drop panels are solid').toBe(true);
-    expect(quads.some((q) => Math.abs((q.thickness ?? 0) - DEFAULT_RIBS.h) > 1e-3), 'the rest keeps the ribbed equivalent').toBe(true);
+    const grp = modelStore.model.groups.get(r.groupId!)!;
+    const shells = [...(grp.members.quads ?? []).map((q) => modelStore.quads.get(q)!), ...(grp.members.plates ?? []).map((p) => modelStore.plates.get(p)!)];
+    expect(shells.some((q) => Math.abs((q.thickness ?? 0) - DEFAULT_RIBS.h) < 1e-9), 'the shells in the drop panels are solid').toBe(true);
+    expect(shells.some((q) => Math.abs((q.thickness ?? 0) - DEFAULT_RIBS.c) < 1e-9), 'the rest is the topping').toBe(true);
+    const ribs = [...modelStore.model.groups.values()].find((x) => x.kind === RIB_GROUP_KIND && (x.data as { slab?: number }).slab === r.groupId)!;
+    const zones = e.surface.zones!.map((z) => { const xs = z.outline.map(([x]) => x), ys = z.outline.map(([, y]) => y); return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }; });
+    const inDrop = (ribs.members.elements ?? []).some((id) => { const el = modelStore.elements.get(id)!; const a = modelStore.nodes.get(el.nodeI)!, b = modelStore.nodes.get(el.nodeJ)!; const m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; return zones.some((z) => m.x > z.x0 + 1e-6 && m.x < z.x1 - 1e-6 && m.y > z.y0 + 1e-6 && m.y < z.y1 - 1e-6); });
+    expect((ribs.members.elements ?? []).length, 'its ribs both ways as members').toBeGreaterThan(20);
+    expect(inDrop, 'none in a drop panel').toBe(false);
     expect(planPlateMesh(r.groupId!)?.refused, 'the face offsets it gave are not taken for hand edits').not.toBe('shellEdits');
     seatSlabSystem(r.groupId!, 'solid', DEFAULT_RIBS, 'x');
     expect(physicalPlates().find((p) => p.id === r.groupId)!.surface.zones).toBeUndefined();

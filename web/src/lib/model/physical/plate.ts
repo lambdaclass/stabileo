@@ -396,7 +396,7 @@ export function externalFeatures(m: PlateModel, geo: PlateGeometry, owned: Reado
   for (const id of external) {
     if (owned.has(id) || loopNodes.has(id)) continue;
     const p = pos(id);
-    if (inPlane(p) && (insidePlate(geo, p) || (opts.neighbours?.has(id) && onOutline(geo, p)))) points.push(p);
+    if (inPlane(p) && (insidePlate(geo, p) || onOutline(geo, p))) points.push(p);
   }
   // The mesh of a plate beside this one: its nodes on this plate's outline are where this mesh
   // meets it, so the two share them (`opts.mine`, this plate's own mesh nodes, do not count).

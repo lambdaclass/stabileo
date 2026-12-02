@@ -91,7 +91,7 @@ export function specialPanels(): SpecialPanel[] {
       rows = plank ? plankCheck(plank, reading.span, loads) : [missing('check.plank.type', 'Plank type')];
     } else {
       const deck = sd.deckProfiles?.find((p) => p.id === choice?.deckId);
-      rows = deck ? deckSlabCheck(deck, reading.quads[0]!.thickness, reading.fc, reading.span, loads) : [missing('check.deck.profile', 'Deck profile')];
+      rows = deck ? deckSlabCheck(deck, (g.data as { precast?: { depth?: number } } | undefined)?.precast?.depth ?? reading.quads[0]!.thickness, reading.fc, reading.span, loads) : [missing('check.deck.profile', 'Deck profile')];
     }
     out.push({ key, groupId: g.id, name: g.name, typology: typ, reading, choice, rows, status: statusOf(rows), ...(props ? { props } : {}) });
   }

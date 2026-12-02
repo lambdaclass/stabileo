@@ -1800,16 +1800,26 @@ function preparationTargets(recognizePhysicalModel?: () => number): PlatePrepara
  * which plates stop it instead. Runs once per solve, before its inputs are taken.
  */
 export function preparePlatesForAnalysis(recognizePhysicalModel?: () => number): PlatePreparation {
+  for (const fn of beforePlateAnalysis()) fn();
   const targets = preparationTargets(recognizePhysicalModel);
   if ('ok' in targets) return targets;
   const r = applyMeshingRun(meshingRun(planPlateMeshesNow(targets.ids), true));
   return checkPreparedPlates(r);
 }
 
+/** Kept on a function, which exists from the module's start: a module registering while this one still loads (an import cycle) found a `const` not yet made. */
+function beforePlateAnalysis(): Array<() => void> {
+  const holder = beforePlateAnalysis as unknown as { list?: Array<() => void> };
+  return (holder.list ??= []);
+}
+/** What must be in the model before its plates are meshed for an analysis (a slab's ribs, `model/building/slab-ribs.ts`). */
+export function onBeforePlateAnalysis(fn: () => void): void { const list = beforePlateAnalysis(); if (!list.includes(fn)) list.push(fn); }
+
 /** The same, with a frame between plates so the page can show `meshProgress`: what an analysis the user asked for runs. */
 export async function preparePlatesForAnalysisAsync(recognizePhysicalModel?: () => number): Promise<PlatePreparation> {
   // A mesh the plates' dialog started is let finish: two runs would write the model at once.
   while (meshProgress.now) await nextFrame();
+  for (const fn of beforePlateAnalysis()) fn();
   const targets = preparationTargets(recognizePhysicalModel);
   if ('ok' in targets) return targets;
   try {

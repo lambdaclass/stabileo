@@ -504,6 +504,8 @@ export interface Element extends Element3DMetadata {
   steelLoadHeight?: 'web' | 'topFlange';
   /** A steel-concrete member (filled or encased column, beam under a slab): AISC 360-10 Chapter I. */
   composite?: import('../engine/design/materials/composite').CompositeSpec;
+  /** The slab this member is a rib of (`model/building/slab-ribs.ts`): designed with that slab's system, never as a member. */
+  slabRib?: number;
 }
 
 /** A camera the user named: where it stands and what it looks at, in scene coordinates. */

@@ -7,6 +7,8 @@ import { placeSlabOnPlan } from '../slab-on-plan';
 import { panelAround } from '../slab-panels';
 import { deletePlanLoad, editPlanLoad, planLoadPatch, planLoads, placePlanLoad } from '../load-on-plan';
 import { slabOutlines } from '../slab-outlines';
+import { meshDeferredSlabs } from '../deferred-slabs';
+import { RIB_GROUP_KIND } from '../slab-ribs';
 import { placeSlabs } from '../build-on-grid';
 import { buildingIssues } from '../review';
 import { seatSlabSystem, DEFAULT_RIBS } from '../slab-systems';
@@ -90,7 +92,7 @@ describe('loads drawn on the plan', () => {
     expect(buildingIssues().map((i) => i.kind)).not.toContain('panelWithoutSlab');
   });
 
-  it('a slab placed one shell per panel takes a ribbed type: its shells the equivalent depth, its ribs\' weight as a load', () => {
+  it('a slab placed one shell per panel takes a ribbed type: its shells the topping, its joists members on the mesh it gets at the solve', () => {
     const grid = { axes: [{ id: 'A', name: 'A', axis: 'x' as const, at: 0 }, { id: 'B', name: 'B', axis: 'x' as const, at: 6 }, { id: '1', name: '1', axis: 'y' as const, at: 0 }, { id: '2', name: '2', axis: 'y' as const, at: 5 }], levels };
     modelStore.setGrid(grid);
     for (const [a, b] of [[[0, 0], [6, 0]], [[6, 0], [6, 5]], [[6, 5], [0, 5]], [[0, 5], [0, 0]]] as const) placeBeamOnPlan({ a: { x: a[0], y: a[1] }, b: { x: b[0], y: b[1] }, width: 0.2, height: 0.5, level: levels[1]!, materialId: 1 });
@@ -102,7 +104,16 @@ describe('loads drawn on the plan', () => {
     modelStore.setGroupData(id, { ...(g.data ?? {}), typology: 'joist' });
     const m = seatSlabSystem(id, 'joist', DEFAULT_RIBS, 'x')!;
     const q = modelStore.quads.get(modelStore.model.groups.get(id)!.members.quads![0]!)!;
-    expect(q.thickness).toBeCloseTo(m.thickness, 9);
-    expect(loads()).toBe(n + 1);
+    expect(q.thickness).toBeCloseTo(DEFAULT_RIBS.c, 9);
+    expect(m.thickness).toBeCloseTo(DEFAULT_RIBS.c, 9);
+    expect(loads(), 'rectangular joists weigh as their members do: nothing to make up').toBe(n);
+    expect(meshDeferredSlabs().slabs).toBe(1);
+    const ribs = [...modelStore.model.groups.values()].find((x) => x.kind === RIB_GROUP_KIND && (x.data as { slab?: number }).slab === id)!;
+    const shellNodes = new Set([...modelStore.quads.values()].flatMap((x) => x.nodes));
+    const ends = (ribs.members.elements ?? []).flatMap((e) => [modelStore.elements.get(e)!.nodeI, modelStore.elements.get(e)!.nodeJ]);
+    expect(ends.length).toBeGreaterThan(0);
+    expect(ends.filter((n2) => !shellNodes.has(n2)), 'every joist node is a node of the slab mesh').toEqual([]);
+    const ys = new Set((ribs.members.elements ?? []).map((e) => modelStore.nodes.get(modelStore.elements.get(e)!.nodeI)!.y.toFixed(3)));
+    expect(ys.size, 'joists along X, one line every 0.6 m across the 5 m').toBe(8);
   });
 });

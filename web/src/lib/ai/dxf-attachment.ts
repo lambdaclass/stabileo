@@ -4,6 +4,7 @@ import { laidPoint, laidExtent, type Underlay } from '../model/underlay';
 import { layDxfTemplate } from '../pro/ai-building/dxf-template';
 import { modelStore } from '../store/model.svelte';
 import { AttachError, type AiImage } from './attachments.svelte';
+import { plainContext } from '../theme/ink';
 
 export const MAX_DXF_BYTES = 30 * 1024 * 1024;
 const MAX_LINES = 320;
@@ -113,7 +114,8 @@ async function pictureImage(u: Underlay, name: string): Promise<AiImage | null> 
   if (!pic || typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
   canvas.width = pic.width; canvas.height = pic.height;
-  const g = canvas.getContext('2d');
+  // What the AI reads, the same in either theme: a plain context, never the theme's.
+  const g = plainContext(canvas);
   if (!g) return null;
   g.fillStyle = '#ffffff'; g.fillRect(0, 0, pic.width, pic.height);
   const style = { grid: ['#e6ebf0', 1], major: ['#b8c4d0', 1], plan: ['#111111', 1.2] } as const;
