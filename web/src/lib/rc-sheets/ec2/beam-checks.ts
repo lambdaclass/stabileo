@@ -3,7 +3,8 @@ import type { BarGroup, MeshBars } from '../types';
 import type { SlabFace } from '../slab-row';
 import type { Ec2Params } from '../../engine/design/eurocode/ec2-params';
 import { maxBarSpacing, modifiedMaxDia, type Mat } from './basis';
-import { combinedStates, resolved, sustainedAlong, type DeflectionSettings, type Serviceable } from '../deflection';
+import { combinedStates, resolved, sustainedAlong, type DeflectionSettings, type Serviceable, type ServiceSpan } from '../deflection';
+import { woodArmer } from '../../engine/wood-armer';
 
 const KPA = 1000;
 
@@ -50,7 +51,19 @@ export function sustainedFaceMoment(own: Serviceable, given: DeflectionSettings 
   if (own.serviceOff || !own.service || own.service.unsolved) return null;
   const spans = own.service.alternatives?.length ? own.service.alternatives : [own.service];
   if (spans.some((x) => x.unsolved || !x.faces)) return null;
-  return Math.max(0, ...spans.map((x) => (x.states ? x.faces!.live[f] : x.faces!.dead[f] + resolved(given, x).sustained * x.faces!.live[f])));
+  return Math.max(0, ...spans.map((x) => peakFaceMoment(x.faces!, x.states ? 0 : 1, x.states ? 1 : resolved(given, x).sustained, f)));
+}
+
+function peakFaceMoment(faces: NonNullable<ServiceSpan['faces']>, dead: number, live: number, f: SlabFace): number {
+  const none = [0, 0, 0] as const;
+  const keys = new Set([...Object.keys(faces.dead), ...Object.keys(faces.live)]);
+  let peak = 0;
+  for (const key of keys) {
+    const d = faces.dead[key] ?? none, l = faces.live[key] ?? none;
+    const at = (i: 0 | 1 | 2) => dead * d[i] + live * l[i];
+    peak = Math.max(peak, woodArmer(at(0), at(1), at(2))[f]);
+  }
+  return peak;
 }
 
 export function crackedSteelStress(ms: number, as: number, b: number, d: number, m: Mat, creep: number): number {

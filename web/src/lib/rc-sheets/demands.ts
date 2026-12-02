@@ -813,6 +813,7 @@ export function slabDemands(m: DemandInput, thickness: (g: DemandGroup) => numbe
     const combos: SlabComboForces[] = [];
     const missing: string[] = [];
     const field = new Map<string, NonNullable<SlabDemand['topField']>[number]>();
+    const moments: Record<string, readonly [number, number, number]> = {};
     for (const set of m.sets) {
       const c: SlabComboForces = { combo: set.name, bottomX: 0, bottomY: 0, topX: 0, topY: 0, qx: 0, qy: 0 };
       const shears: Array<{ key: string; q: readonly number[] }> = [];
@@ -824,6 +825,7 @@ export function slabDemands(m: DemandInput, thickness: (g: DemandGroup) => numbe
         read.add(key);
         const k = flipOf.get(key) ?? 1;
         const mo = row.global.moment;
+        if (m.sets.length === 1) moments[key] = [k * mo.xx, k * mo.yy, k * mo.xy];
         const wa = woodArmer(k * mo.xx, k * mo.yy, k * mo.xy);
         for (const f of SLAB_FACE_KEYS) c[f] = Math.max(c[f], wa[f]);
         if (wa.topX > 1e-6 || wa.topY > 1e-6) tops.push({ key, topX: wa.topX, topY: wa.topY });
@@ -854,6 +856,7 @@ export function slabDemands(m: DemandInput, thickness: (g: DemandGroup) => numbe
       memberKeys: [...flipOf.keys()], key: `slab:${g.id}`, name: g.name, level: g.level, ...(moved ? { mid: moved.z } : {}),
       lx: bounds.x1 - bounds.x0, ly: bounds.y1 - bounds.y0, bounds, h, m: best, q, combos,
       ...(field.size ? { topField: [...field.values()] } : {}),
+      ...(m.sets.length === 1 && !missing.length ? { moments } : {}),
       ...(missing.length ? { missing } : {}),
     });
   }

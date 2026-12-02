@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
 import * as wasmSolver from '../../engine/wasm-solver';
 import { historyStore, modelStore, uiStore, resultsStore } from '..';
 import { ensurePhysicalModel } from '../plates-from-shells';
@@ -13,6 +13,8 @@ import { incompleteRows, unverifiedRows, verifiedRows } from '../rc-sheets-verif
 import { sheetsSchedule } from '../rc-sheets-schedule';
 import { galleryExample } from '../../data/__tests__/gallery-examples';
 import type { Serviceable } from '../../rc-sheets/deflection';
+import type { SlabFace } from '../../rc-sheets/slab-row';
+import { woodArmer } from '../../engine/wood-armer';
 import { DEFLECTION_ROOF_SERVICE, DEFLECTION_ROOF_SERVICE_TS500 } from '../../rc-sheets/missing-input';
 
 beforeAll(async () => { await wasmSolver.initSolver(); });
@@ -29,11 +31,13 @@ async function solveSevenStorey(roof = true): Promise<void> {
   publishCombinations3D(modelStore.solveCombinations3D(false, false, true) as never);
 }
 
+const peak = (field: Record<string, readonly [number, number, number]>, f: SlabFace) => Math.max(0, ...Object.values(field).map(([mx, my, mxy]) => woodArmer(mx, my, mxy)[f]));
+
 const BALCONIES = ['L4', 'L11', 'L18', 'L25', 'L32', 'L39', 'L46'];
 const NO_SERVICE = { 'cirsoc201-2025': DEFLECTION_ROOF_SERVICE, 'aci318-19': DEFLECTION_ROOF_SERVICE, 'ts500-2000': DEFLECTION_ROOF_SERVICE_TS500 } as const;
 
 describe('the seven-storey balconies', () => {
-  it('carry each load group\'s moment on every slab face, the strip face equal to the moment the deflection reads', async () => {
+  it('carry each load group\'s moments at every element, whose peak on the strip face is the moment the deflection reads', async () => {
     await solveSevenStorey(false);
     setSheetCode('en1992-1-1');
     const rows = buildSheetRows().slab;
@@ -41,9 +45,34 @@ describe('the seven-storey balconies', () => {
     expect(held.length).toBeGreaterThan(0);
     for (const r of held) for (const sv of (r.demand as Serviceable).service!.alternatives ?? [(r.demand as Serviceable).service!]) {
       expect(sv.faces, r.name).toBeDefined();
-      for (const k of ['dead', 'live', 'roof'] as const) expect(sv.faces![k][sv.strip!.face], `${r.name} ${k}`).toBe(sv[k].m);
+      for (const k of ['dead', 'live', 'roof'] as const) expect(peak(sv.faces![k], sv.strip!.face), `${r.name} ${k}`).toBe(sv[k].m);
     }
-    expect(held.some((r) => (r.demand as Serviceable).service!.faces!.dead.topX > 0 || (r.demand as Serviceable).service!.faces!.dead.topY > 0)).toBe(true);
+    expect(held.some((r) => peak((r.demand as Serviceable).service!.faces!.dead, 'topX') > 0 || peak((r.demand as Serviceable).service!.faces!.dead, 'topY') > 0)).toBe(true);
+  }, 300000);
+
+  it('leave a slab without a service state, so its crack check has nothing to read, where the dead case lacks one of its shells\' forces', async () => {
+    await solveSevenStorey(false);
+    setSheetCode('en1992-1-1');
+    const serviced = (r: { demand: unknown }) => { const sv = (r.demand as Serviceable).service; return !!sv && !sv.unsolved; };
+    const before = buildSheetRows().slab.filter((r) => serviced(r) && (r.demand as Serviceable).service!.strip?.reference !== 'root');
+    expect(before.length).toBeGreaterThan(1);
+    const target = before[0]!, other = before[1]!;
+    const dropped = Number(target.demand.memberKeys!.find((k) => k.startsWith('q'))!.slice(1));
+    const deadCases = modelStore.model.loadCases.filter((c) => c.type === 'D');
+    expect(deadCases.length).toBe(1);
+    const dead = deadCases[0]!.id;
+    const real = resultsStore.perCase3D;
+    const cut = new Map(real);
+    expect(real.get(dead)!.quadStresses!.some((q) => q.elementId === dropped)).toBe(true);
+    cut.set(dead, { ...real.get(dead)!, quadStresses: real.get(dead)!.quadStresses!.filter((q) => q.elementId !== dropped) });
+    const combos = new Map(resultsStore.perCombo3D);
+    const spies = [vi.spyOn(resultsStore, 'perCase3D', 'get').mockImplementation(() => cut), vi.spyOn(resultsStore, 'perCombo3D', 'get').mockImplementation(() => combos)];
+    try {
+      const rows = buildSheetRows().slab;
+      const t = rows.find((r) => r.key === target.key)!, o = rows.find((r) => r.key === other.key)!;
+      expect((t.demand as Serviceable).service, t.name).toBeUndefined();
+      expect(serviced(o), o.name).toBe(true);
+    } finally { for (const s of spies) s.mockRestore(); }
   }, 300000);
 
   it('fail their deflection, never read it, while a roof live load has no service combination to read it with', async () => {
