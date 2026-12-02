@@ -256,6 +256,23 @@ export const CHANGELOG: ChangelogEntry[] = [
           '제품 로드맵은 독립적인 하중 및 판 면적 검토, 정확한 부재력 함수, 완전한 설계 근거, 하나의 정본 모델과 변환 전반에 걸친 검토를 우선순위로 둡니다. (#2469)',
         ],
       },
+      pl: {
+        title: 'Stabileo 0.6.4: poprawione wyniki prętów, analiza płyt i weryfikacja żelbetu',
+        items: [
+          'Wykresy sił w prętach i obwiednie obciążeń ruchomych odtwarzają wartości szczytowe między punktami, wartości po obu stronach oddziaływań skupionych i siły tuż przy końcach prętów, od ich wewnętrznej strony. Wykresy łączne mogą pokazywać opisane oszacowania po stronie bezpiecznej, gdy dokładne ekstrema są niedostępne. Niejednoznaczne punkty, nierozstrzygnięte miarodajne wartości szczytowe i niekompletne siatki punktów do wymiarowania blokują wynik, którego dotyczą. Odwrócone odcinki przęseł żelbetowych zachowują fizyczne lico rozciągane. Sprawdzenia stali używają szczytowych momentów z równowagi i momentów w ćwiartkach rozpiętości, a gdy brakuje wymaganych informacji z wykresu, nie uwzględniają korzystnego wpływu zmienności momentu. Raporty z wieloma punktami ponownie wykorzystują przygotowane wykresy. (#2403)',
+          'Oba polecenia odwracania pręta zachowują kierunek, obciążony przedział i intensywności na końcach obciążeń rozłożonych. Analiza używa jednoznacznej niezerowej wartości w starszych polach płaskiego momentu skupionego i odrzuca sprzeczne wartości. W modelach przestrzennych czysty moment skupiony na początku pręta można przyłożyć w węźle, w którym go zdefiniowano, nawet bez użytecznego rzutu na pręt. Inne starsze oddziaływania, które nadal wymagają rzutu, mogą blokować obliczenie. (#2456)',
+          'Skończona zmiana przywróconego płaskiego momentu skupionego lub momentu węzłowego zastępuje zapisany moment, także po ustawieniu go na zero. Sprzeczne lub nieprawidłowe momenty blokują analizę nawet po zapisaniu i ponownym otwarciu. Sprawdź zamierzony moment, wpisz go ponownie i uruchom ponownie analizę i wymiarowanie. (#2467, SA-2026-105)',
+          'PRO odrzuca analizę, jeśli pozostaje nieprawidłowa lub nieaktualna siatka płyty albo styk ściany z płytą jest niezgodny. Generator siatki wymaga kompletnych, prawidłowych obrysów i otworów przed użyciem przycisku Zastosuj. Zaktualizowany przykład siedmiokondygnacyjny z galerii i przykład z architektonicznym rysunkiem DXF mają zgodne siatki na stykach. Nowe modele wstępne z CAD z wygenerowaną siatką mają uzgodnione punkty płyt i ścian. Eksport skoroszytu z samym modelem może zawierać płyty bez siatki. (#2409)',
+          'Ponowne generowanie siatki prowadzi krzywoliniową krawędź przez zadany punkt pośredni płyty. Niejednoznaczny kąt łuku blokuje ponowne generowanie siatki i analizę. Sprawdź krawędź, wygeneruj ponownie nieaktualne siatki i uruchom ponownie analizę i wymiarowanie. (#2466, SA-2026-106)',
+          'Ponowne generowanie siatki przenosi mimośrody powłok i edycje krzywizny tylko na jednoznaczne, dokładnie odpowiadające komórki. Jeśli edytowanej powłoki nie da się dopasować, ponowne generowanie siatki zatrzymuje się i zachowuje istniejącą siatkę. Sprawdź właściwości powłok względem zamierzonego modelu, przywróć wcześniej utracone edycje i uruchom ponownie analizę i wymiarowanie. (#2466, SA-2026-107)',
+          'CIRSOC 201-2025 sprawdza minimalne zbrojenie poprzeczne na skręcanie w obu kierunkach i przy czystym skręcaniu używa ocenionej granicy dla betonu tam, gdzie dostępny jest szkielet zbrojenia. Sprawdzenia skręcania i ścinania mogą zostać odrzucone, gdy narysowany szkielet zbrojenia nie potwierdza prętów obwodowych, wysokości użytecznej w drugim kierunku lub zakotwienia prętów przez węzeł. Sprawdzenia ścinania używają odrębnych prętów rozciąganych obecnych w przekroju, także między próbkowanymi punktami. Przykład siedmiokondygnacyjny może teraz pokazywać odmowy w sprawdzeniach, które wcześniej były spełnione. (#2433)',
+          'Obszar zbrojenia 3D otwiera się szybciej, a zapisywanie, przywracanie i przełączanie kart w szczegółowych modelach ponownie wykorzystuje niezmienną geometrię zbrojenia. Cofanie i ponawianie przywraca zbrojenie zgodne z geometrią betonu. (#2438, #2444, #2458)',
+          'Basic pokazuje momenty reakcji podporowych 3D ze znakami globalnymi solwera. Odczyty elementów oswobodzonych używają wybranych osi i w 2D odpowiadają strzałkom po stronie węzła. Basic i PRO podają składowe sił skupionych i momentów skupionych w płaszczyźnie i osiach solwera. Uruchom ponownie inspekcje, których to dotyczy, i wygeneruj ponownie raporty. (#2396)',
+          'W ustawieniach klucza AI przyciski dostawców, pole klucza i akcje klucza mają minimalny rozmiar 44 pikseli CSS w obu kierunkach. (#2440)',
+          'Opublikowane strony Research z elastyką Mattiassona, przykładem MacNeala-Hardera i torem przeszkód dla powłok pokazują ukończony wynik pierwszego przebiegu przykładu porównawczego lub zgłoszoną odmowę. (#2445)',
+          'Plan rozwoju produktu stawia na pierwszym miejscu niezależne sprawdzenia obciążeń i powierzchni płyt, dokładne funkcje sił wewnętrznych, kompletne dowody dla wymiarowania i jeden kanoniczny model ze sprawdzeniami przy przekształceniach. (#2469)',
+        ],
+      },
       zh: {
         title: 'Stabileo 0.6.4：修正杆件结果、板分析和混凝土验算',
         items: [
@@ -602,6 +619,29 @@ export const CHANGELOG: ChangelogEntry[] = [
           '연구에 Heyman의 연구를 바탕으로 한 조적 아치의 최소 두께와 붕괴에 관한 실험이 추가되었습니다.',
         ],
       },
+      pl: {
+        title: 'Weryfikacja żelbetu, naprężenia w przekroju i obciążenia ruchome',
+        items: [
+          'Szczegółowe naprężenia w przekroju wstrzymują wyniki łączne tam, gdzie współwystępują ścinanie od skręcania i ścinanie poprzeczne. Przekroje obejmują teraz obie składowe poprzeczne w całkowitym ścinaniu i w naprężeniu von Misesa. Przelicz ponownie naprężenia, których to dotyczy, i przejrzyj raporty (SA-2026-092). Przykład obliczeniowy w komunikacie podaje współrzędne włókien zarówno w osiach lokalnych pręta, jak i w osiach rysunku przekroju.',
+          'Płaskie obciążenia ruchome zachowują skok siły podłużnej pod osiami pojazdu. Przelicz ponownie wykresy, obwiednie i linie wpływu siły podłużnej, których to dotyczy (SA-2026-093).',
+          'Kombinacje 2D i 3D zachowują wypadkowy współczynnik dla powtórzonych przypadków i odrzucają całkowite znoszenie się. Analizy cięgien oraz interakcji grunt–konstrukcja odrzucają nieskończoną lub nieokreśloną sztywność sprężyn. Uruchom ponownie kombinacje, których to dotyczy.',
+          'Ramy i belki szybciej przechodzą certyfikowane sprawdzenie stateczności. Odtwarzanie kombinacji 3D jest szybsze, a iteracyjny prekondycjoner dla płyt został poprawiony.',
+          'Analiza współobrotowa 2D używa wspólnego modułu sterującego obliczeniami nieliniowymi i zachowuje dotychczasowe wyniki metody Newtona i zmodyfikowanej metody Newtona. (#2394)',
+          'Weryfikacja żelbetu blokuje sprawdzenia ścinania, skręcania i sejsmicznych strzemion zamkniętych przy niewystarczających danych potwierdzających i wyjaśnia dlaczego. Uruchom ponownie certyfikowane wymiarowania i przejrzyj miarodajne przekroje oraz rysunki zbrojenia (SA-2026-091).',
+          'Statyczne obciążenia sejsmiczne odpowiadają fizycznej masie i wysokości jej przyłożenia. Generowanie obciążeń modalnych jest zablokowane. Wygeneruj ponownie obciążenia, których to dotyczy, metodą statyczną tam, gdzie ma ona zastosowanie, a następnie uruchom ponownie analizę i wymiarowanie (SA-2026-086 i SA-2026-087).',
+          'Generowanie obciążeń grawitacyjnych blokuje nakładające się pola, które mogłyby dwukrotnie obciążyć tę samą powierzchnię. Wygeneruj ponownie obciążenia, których to dotyczy, przed ponownym uruchomieniem analiz i sprawdzeń wymiarowania.',
+          'Przekształcenia blokują przesunięcia lub kopie, które mogłyby zmienić kierunki zablokowane przez niejednoznaczną podporę przesuwną. Migawki zachowują zapisany typ podpory.',
+          'Generowanie statycznych obciążeń sejsmicznych sprawdza przesłanki istnienia stropu na skrzyżowaniach stężeń i w węzłach dachu. Sama belka kalenicowa nie wystarcza do ustalenia stropu. Proste podziały prętów są identyfikowane spójnie po przesunięciu, a generowanie jest blokowane, jeśli precyzja współrzędnych jest niewystarczająca lub kondygnacja jest niejednoznaczna. Gdy oba końce mają przesłanki istnienia stropu, podniesione rygle otrzymują bezwładność rozłożoną wzdłuż współpracujących przęseł. Ustalony strop dzieli też ciągły pochyły ciąg prętów w węźle stropu. Może to zmienić siły kondygnacyjne, siłę poprzeczną w podstawie oraz zginanie i ugięcie rygli. Wygeneruj ponownie statyczne przypadki sejsmiczne, których to dotyczy, i przejrzyj siłę poprzeczną w podstawie oraz siły w ryglach. (#2404)',
+          'Generowanie obciążeń grawitacyjnych wg pól blokuje podwójną ścieżkę obciążenia tam, gdzie obciążone byłyby jednocześnie nakładające się pole belek i przekrycie z powłok, a styk przekrycia jest w pełni powiązany przez węzły nadrzędne leżące poza stykiem. Automatyczne obciążenia blokują też generowanie przed podglądem, jeśli zaokrąglenie współrzędnych sprawia, że klasyfikacja nachylenia elementu nośnego obciążeń grawitacyjnych jest nieokreślona. Ta klasyfikacja mogła wcześniej zmieniać się po obrocie rzutu lub podziale pręta. Na dachach płaskich i dwuspadowych generowanie śniegu jest blokowane, gdy zaspa przy uskoku w obrębie obiektu wymaga przekazania na pręty lub nie można ustalić, czy ma zastosowanie. Wcześniejsze przekazanie mogło gubić siłę i moment od mimośrodu. Wygeneruj ponownie obciążenia grawitacyjne i obciążenia śniegiem, których to dotyczy, i usuń warunki blokujące przed użyciem wyników. (#2406)',
+          'Weryfikacja wg CIRSOC 201 używa jednoczesnej siły podłużnej przy rozstawie strzemion, sprawdza zakotwienie w dokładnych miejscach zerowania się momentu i sprawdza lokalne przedziały strzemion. Ograniczenia dla sejsmicznych strzemion zamkniętych uwzględniają wszystkie warstwy prętów na końcach. Nośność na skręcanie i wykorzystanie odzwierciedlają niższą ocenioną granicę. Weryfikacja może zostać zablokowana, gdy narysowany koniec pręta nie sięga do sprawdzanego przekroju lub gdy zakotwienie prętów obwodowych nie jest zweryfikowane. Sprawdzenie siły poprzecznej w drugim kierunku przenoszonej przez sam beton wymaga prętów podłużnych osadzonych w obu górnych zagięciach strzemion. Ponowne sprawdzenia przy ostatecznej wysokości używają rysunku zamiennej belki, jeśli został dostarczony. Zestawienia słupów zachowują różne średnice prętów i wstrzymują fizyczne zbrojenie, gdy nie można odtworzyć zadanego szkieletu zbrojenia. Uruchom ponownie weryfikację względem aktualnych rysunków zbrojenia i przejrzyj miarodajne kombinacje i werdykty. (#2398)',
+          'Chiński uproszczony jest ósmym językiem Stabileo i jest dostępny w aplikacji, w witrynie i w powiadomieniach o wynikach.',
+          'Import skoroszytu odrzuca nazwy arkuszy sprowadzające się do tej samej nazwy, powtórzone nagłówki, brakujące wymagane nagłówki, nieprawidłowe jednostki, błędy arkusza kalkulacyjnego, sprzeczne flagi blokad i wypełnione nieobsługiwane pola obciążeń. Dla obciążeń płaskich odrzuca niezerowe składowe momentu względem którejkolwiek z dwóch zadeklarowanych osi skoroszytu leżących w płaszczyźnie modelu. Odrzucony import pozostawia bieżący model bez zmian. Kompletne jawne blokady są zachowywane w zadeklarowanych osiach skoroszytu, także w eksportach przed obliczeniem. Płaskie sprężyny obrotowe są eksportowane jako kr [kN·m/rad], a starszy nagłówek nadal jest odczytywany. Zaimportuj ponownie skoroszyty, których to dotyczy, i sprawdź współrzędne, obciążenia, grawitację i blokady przed ponownym obliczeniem. (#2395)',
+          'Usuwanie siatki płyty jest szybsze, także przy ponownym generowaniu siatek stropów. (#2394)',
+          'Wydano Stabileo 0.6.2 z poprawkami obciążeń prętów, podpór 3D, zbrojenia strzemionami w drugim kierunku i generowanych obciążeń. Informacje o wydaniu wskazują, co przeliczyć ponownie i które obciążenia wygenerować ponownie.',
+          'Figury na stronie głównej poruszają się dalej pod kursorem. Panel projektu wyjaśnia, które akcje wymagają konta, a strona rejestracji używa figur ze strony głównej.',
+          'Research dodaje eksperyment dotyczący minimalnej grubości łuku murowego i jego zniszczenia, oparty na pracach Heymana.',
+        ],
+      },
       zh: {
         title: '混凝土验算、截面应力与移动荷载',
         items: [
@@ -926,6 +966,26 @@ export const CHANGELOG: ChangelogEntry[] = [
           '3D 해석은 알 수 없는 지점 유형을 거부합니다. 모호한 롤러와 사용자 정의 지점은 명시적인 구속을 요구합니다. 콘크리트 보 예제는 의도한 단순 지점을 사용합니다. 영향을 받는 지점이 어떤 움직임을 구속하는지 확인한 뒤 해석, 조합, 설계 검토를 다시 실행하십시오 (SA-2026-089).',
           '0.6.0과 0.6.1의 릴리스 노트와 블로그 글은 어떤 프로젝트를 다시 계산해야 하고 어떤 하중을 다시 생성해야 하는지 설명합니다. 여기에 나열된 이후의 수정은 0.6.2에서 배포되었습니다. 열려 있는 감사 결과는 계속 추적됩니다.',
           '조적 구조에 관한 Heyman의 연구를 바탕으로 한 새로운 연구 실험이 아치의 최소 두께와 하중에 의한 붕괴 방식을 탐구합니다.',
+        ],
+      },
+      pl: {
+        title: 'Poprawione obciążenia prętów, obciążenia grawitacyjne i podpory 3D',
+        items: [
+          'Odczyty po najechaniu na pręt i postacie odkształcone uwzględniają momenty skupione i częściowe obciążenia rozłożone dzięki wspólnemu odtwarzaniu w 2D i 3D. Odtwarzanie dla obciążonego pręta bez wystarczającej sztywności na zginanie jest jawnie odrzucane. Uruchom ponownie analizy, których to dotyczy, i przejrzyj ugięcia wewnątrz prętów oraz sprawdzenia stanu granicznego użytkowalności (SA-2026-070).',
+          'Obciążenia zgodne ze zwolnionymi obrotami zachowują swoje wyniki po obrocie lub zmianie jednostek. Znoszące się momenty węzłowe są zachowywane; rzeczywiście niepodparte momenty resztkowe nadal są odrzucane. Uruchom ponownie analizy, których to dotyczy.',
+          'Obciążenia rozłożone na zbyt krótkich odcinkach są odrzucane z komunikatem wskazującym pręt i przedział. Sprawdzenie równowagi sił liczy przyłożone obciążenie niezależnie. Przejrzyj odrzucone przedziały i uruchom ponownie analizy, których to dotyczy.',
+          'Wykresy sił w prętach 3D dla ABS i SRSS uwzględniają wartości szczytowe między punktami wykresu i wartości po obu stronach skoków. Przelicz ponownie wykresy, których to dotyczy, i przejrzyj sprawdzenia, które korzystały z ich wartości szczytowych.',
+          'Sprawdzenia interakcji dla betonu i stali zachowują siły z tej samej kombinacji i z tego samego punktu. Poprawiono współczynniki zmienności momentu dla stali, zwiększenie momentów dla betonu i zastosowane strzemiona na skręcanie. Uruchom ponownie wymiarowanie prętów, których to dotyczy, i przejrzyj miarodajne kombinacje i zbrojenie (SA-2026-064, SA-2026-066, SA-2026-068).',
+          'Graniczne warunki przekroju przy ścinaniu ze skręcaniem wg CIRSOC 201 uwzględniają oba jednoczesne kierunki ścinania w belkach, słupach i ścianach. Przekroje wcześniej przyjęte mogą nie spełniać warunków; dodatkowe strzemiona nie naprawią przekroczonego warunku granicznego przekroju. Uruchom ponownie wymiarowanie żelbetu, którego to dotyczy (SA-2026-069).',
+          'Wymiarowanie i certyfikacja prętów odrzucają brakujące kombinacje, pręty lub zadeklarowane punkty zamiast sprawdzać tylko dostępne siły obliczeniowe. Nierówne siatki punktów zachowują każdą kombinację w obwiedniach ciągów belek. Uruchom ponownie zapisane wymiarowania żelbetu i stali i przejrzyj odmowy i certyfikaty (SA-2026-071).',
+          'Zaspa śniegu przy uskoku dachu na dwuspadowych dachach niższych i szerokości dachów odpowiadają fizycznym połaciom dachu, niezależnie od obrotu rzutu. Połączone obszary dachu zachowują układy zaspy, zsuwającego się śniegu i śniegu nierównomiernego. Wygeneruj ponownie obciążenia śniegiem, których to dotyczy, przed ponownym uruchomieniem analiz, kombinacji i sprawdzeń wymiarowania (SA-2026-065, SA-2026-067).',
+          'Dodawanie węzłów nie przesuwa już kalenic śniegowych ani nie zamienia zagęszczonych pól kopuły w stropy. Obciążenia na prętach przecinających kalenicę zachowują siłę i moment, także dla wybranych podzbiorów elementów nośnych. Wygeneruj ponownie wszystkie generowane obciążenia powierzchniowe, których to dotyczy, w tym obciążenia dachu i stropów, a następnie uruchom ponownie analizy, kombinacje i sprawdzenia wymiarowania; samo obliczenie zapisanych obciążeń nie wystarczy (SA-2026-072, SA-2026-073, SA-2026-074).',
+          'W polach z powłokami belki przenoszą obciążenie z niepokrytych pasów, które mogą podeprzeć. Generowanie obciążeń zatrzymuje się, gdy pokrycie jest niejasne. W trybie wg szerokości zbierania powierzchnia poziomu i masa sejsmiczna odpowiadają obciążonym prętom. Strefy stropu są odrzucane, gdy nie można odwzorować ich mimośrodowego obciążenia. Wygeneruj ponownie obciążenia grawitacyjne i sejsmiczne, których to dotyczy, przed ponownym uruchomieniem analiz i sprawdzeń.',
+          'Tłumaczenia na węgierski obejmują wskazówki do wydań i powiadomienia o zapisanych projektach. Rozszerzone elementy sterujące w badaniach Fehér, scalone Tools, nowe punkty wejścia do narzędzia Mohra i gra z wykresami pozostają opcjonalne i domyślnie wyłączone. Konta i pomiar skuteczności reklam pozostają domyślnie wyłączone.',
+          'Narzędzia do naprężeń zachowują małe niezerowe naprężenia główne i styczne, a udostępniane linki do koła Mohra zachowują wpisany stan naprężenia. Kalkulatory utrzymują wyniki powiązane z bieżącymi danymi wejściowymi. Otwieranie obszaru zbrojenia wymaga mniej powtarzanych obliczeń geometrii, przy niezmienionej geometrii i niezmienionych wynikach analizy.',
+          'Analiza 3D odrzuca nieznane typy podpór. Niejednoznaczne podpory przesuwne i podpory niestandardowe wymagają jawnych blokad. Przykład belki żelbetowej używa zamierzonego podparcia swobodnego. Potwierdź, które ruchy blokują podpory, których to dotyczy, a następnie uruchom ponownie analizy, kombinacje i sprawdzenia wymiarowania (SA-2026-089).',
+          'Informacje o wydaniu i wpisy na blogu dla 0.6.0 i 0.6.1 wyjaśniają, które projekty wymagają ponownego obliczenia, a które obciążenia ponownego wygenerowania. Wymienione tu późniejsze poprawki weszły do 0.6.2. Otwarte ustalenia audytu są nadal śledzone.',
+          'Nowy eksperyment Research, oparty na pracach Heymana o konstrukcjach murowych, bada najmniejszą grubość łuków i sposób ich zniszczenia pod obciążeniem.',
         ],
       },
       zh: {
@@ -1344,6 +1404,34 @@ export const CHANGELOG: ChangelogEntry[] = [
           '독일어, 프랑스어, 터키어가 다시 제공됩니다. 연구에 해저 접촉이 있는 해양 라이저와 휜 띠의 형상 제어가 추가되었으며, 비교와 한계는 각 페이지에 표시됩니다. 작업 공간 저장은 설계된 건물을 보존하며 브라우저가 저장할 수 없을 때 알려줍니다.',
         ],
       },
+      pl: {
+        title: 'Stateczność sprawdzana przed obliczeniem, poprawione obciążenia ruchome i P-Delta, jaśniejsze ograniczenia',
+        items: [
+          'Liniowe analizy 2D i 3D sprawdzają stateczność sztywności przed obliczeniem. Mechanizmy, ujemna sztywność i sztywność zbyt niepewna, by ją rozstrzygnąć, są odrzucane z podaniem przyczyny, zamiast być rozwiązywane ze sztucznymi sprężynami lub przesunięciami diagonali. Uruchom ponownie liniowe analizy, których to dotyczy, i ich sprawdzenia wymiarowania.',
+          'Sprężyna na sztywno zablokowanym stopniu swobody jest odrzucana zarówno w 2D, jak i w 3D. Obciążenia ruchome 3D wychwytują wartości szczytowe pod osią wewnątrz przęsła, w tym jej siłę podłużną w prętach pochyłych i siły na końcach. Uruchom ponownie obwiednie obciążeń ruchomych, których to dotyczy.',
+          'P-Delta całkuje siłę podłużną zmienną wzdłuż każdego pręta w 2D i 3D, co poprawia zaniżone wzmocnienie pod obciążeniami przęsłowymi. Analiza harmoniczna rozwiązuje w pełni częstotliwości bez ograniczonego obcięcia modalnego, także w modelach powyżej limitu rozmiaru dla macierzy gęstych. Uruchom ponownie te analizy i zależne od nich sprawdzenia.',
+          'Sprawdzone zniszczenie plastyczne 3D podaje certyfikowane oszacowanie dolne i odrzuca nieprawidłowy certyfikat. Analiza plastyczna sprawdza zapotrzebowanie na obliczenia i pamięć przed alokacją. Sterowanie obciążeniem w analizie włóknowej ujmuje granicę obciążenia w przedział, zamiast podawać wartość zmieniającą się z wielkością kroku.',
+          'Analizy kontaktowe odrzucają zamrożony stan, który nie spełnia końcowych warunków kontaktu. Elementy cięgnowe są odrzucane poza dedykowaną analizą cięgien, bo nie da się tam odwzorować ich wiotczenia. Te ograniczenia dotyczą analiz natywnych i w przeglądarce.',
+          'Kombinacje powłok zachowują naprężenia z przypadków z wymuszonym przemieszczeniem i obejmują naprężenia węzłowe czworokątów; SSI zwraca reakcje podporowe w 2D i 3D. Analizy wyboczeniowe i wieloprzypadkowe odrzucają wyniki nieskończone lub nieokreślone. Zapisane projekty wskazują analizy z wersji ze znanymi błędnymi wynikami i proszą o ponowne uruchomienie analizy, której to dotyczy.',
+          'Wyboczenie 2D i 3D utrzymuje granice błędu zaokrąglenia siły podłużnej w obrębie części rzeczywiście sprzężonych. Więź w niezależnej konstrukcji nie uniemożliwia już obliczenia innego słupa; niepewne ściskanie w sprzężonej części nadal jest odrzucane. Uruchom ponownie zapisane analizy wyboczeniowe i P-Delta, aby odświeżyć współczynniki B2 i stateczność.',
+          'Testy regresyjne obejmują 28 zgłoszonych modeli, teraz odrzucanych z podaniem przyczyny; przegląd dowodów pozwolił zamknąć 25 potencjalnych zgłoszeń. Siedem starych modeli powłokowych ma swobodny sztywny obrót w płaszczyźnie: testy natywne i w przeglądarce potwierdzają ich odrzucenie i sprawdzają wyniki po dodaniu brakującej blokady.',
+          'Analizy etapowe 2D i 3D korzystają z tej samej obsługi swobodnych obrotów co analiza liniowa. Zwolnienia końców i zmiany jednostek nie dodają już sztucznej sztywności obrotowej, a osiadania zachowują zamierzony ruch. Uruchom ponownie analizy etapowe, których to dotyczy, i zależne od nich sprawdzenia wymiarowania (SA-2026-060). Początkowe odmowy sprężyste w analizie plastycznej 3D pozostają teraz odmowami, zamiast zamieniać się w ciche zerowe mnożniki zniszczenia (SA-2026-062).',
+          'Sprawdzenia równowagi w analizie plastycznej nie kończą się już awarią dla importowanych modeli, których etykiety rekordów różnią się od identyfikatorów prętów i węzłów. Certyfikaty plastyczne liczą rzeczywiście potrzebną pamięć i zachowują ostatnie prawidłowe oszacowania, gdy opcjonalne doprecyzowanie przekracza limit. Wcześniej odrzucane ramy mogą teraz uzyskać certyfikat w tych samych limitach.',
+          'Certyfikacja plastyczna działa szybciej przy niezmienionych wynikach i limitach zasobów. Przykład z wysięgnikiem (outriggerem) również oblicza się szybciej i zachowuje sprawdzony zakres suwaka.',
+          'Nieliniowe analizy 2D i 3D spójnie sprawdzają fizyczną równowagę po obrocie, odbiciu i zmianie jednostek. P-Delta, wymuszone osiadania i sprężyny gruntowe zachowują małe rozstrzygnięte odpowiedzi bez łagodzenia kryteriów zbieżności. Uruchom ponownie analizy nieliniowe, P-Delta i interakcji grunt–konstrukcja, których to dotyczy.',
+          'Mnożniki wyboczeniowe są odtwarzane z pierwotnych macierzy sztywności w 2D i 3D, co poprawia niewielkie przeszacowania i fałszywe odmowy dla modeli z więzami lub prętami zakrzywionymi. Prawidłowe postacie w module dydaktycznym są zachowywane przy różnych jednostkach. Uruchom ponownie analizy wyboczeniowe, których to dotyczy; limity certyfikatów się nie zmieniły.',
+          'Obciążenia prętów kratownicy wchodzą teraz do sprawdzenia równowagi w 2D i 3D, więc prawidłowe modele z obciążeniami na prętach nie są już odrzucane, gdy obliczenie z równoważnymi obciążeniami węzłowymi się udaje. Uruchom ponownie analizy kratownic, których to dotyczy.',
+          'Analiza modalna zachowuje rząd fizycznej macierzy mas przy więzach i podporach ukośnych. Modele z kierunkami bez masy mogą zwrócić prawidłowe skończone postacie bez fałszywej dodatkowej postaci powodującej odmowę. Uruchom ponownie analizy modalne, których to dotyczy, i zależne od nich odpowiedzi dynamiczne.',
+          'Wymuszone osiadania i obroty w zablokowanych węzłach nadrzędnych więzów docierają teraz do węzłów zależnych w analizach etapowych, Winklera, kontaktowych, nieliniowych materiałowo, współobrotowych 2D i metodą długości łuku. Analizy z elementami cięgnowymi i liniowe analizy w dziedzinie czasu odrzucają niezerowy wymuszony ruch podpór, którego nie potrafią odwzorować. Uruchom ponownie analizy, których to dotyczy, i zależne od nich sprawdzenia (SA-2026-063).',
+          'Metody długości łuku i sterowania przemieszczeniem odtwarzają reakcje podporowe i siły w prętach przy końcowym mnożniku obciążenia. Odtwarzanie w analizach nieliniowych i etapowych uwzględnia siły przekazywane przez więzy, pomija sztuczną sztywność i używa końcowego stanu fizycznego oraz końcowego układu osi pręta. Uruchom ponownie analizy, których to dotyczy, i zależne od nich sprawdzenia (SA-2026-061).',
+          'P-Delta odróżnia niespełnioną fizyczną resztę od ograniczenia równowagi momentów w geometrii przemieszczonej. Niespełniona fizyczna równowaga wstrzymuje siły i naprężenia; przy tym drugim ograniczeniu prawidłowe wyniki dla małych przemieszczeń zostają zachowane z ostrzeżeniem. Analiza w dziedzinie czasu wstrzymuje niedostępne całkowite i szczytowe reakcje podporowe, zachowując historie i wartości szczytowe przemieszczeń. Sprawdź ponownie zapisane siły (SA-2026-061).',
+          'Historie etapowe, które usuwają pręt przenoszący siłę wewnętrzną, są odrzucane w 2D i 3D. Zmiany sztywności lub sprężyn podporowych po obciążeniu lub ruchu mogą pozostawić siły i naprężenia niedostępne, z komunikatem diagnostycznym. Usunięcia dokładnie nieobciążonych prętów i w pełni wyznaczone etapy z samymi więzami zachowują swoje wyniki; redystrybucja sił z obciążonych prętów pozostaje nieobsługiwana (SA-2026-061).',
+          'Interakcja grunt–konstrukcja koryguje równowagę sprężystą bez ponownego uruchamiania niezmienionego obliczenia. Obrócone i przeskalowane przez zmianę jednostek modele bez gruntu lub z gruntem w początkowym zakresie liniowym mogą osiągnąć zbieżność w ramach istniejącej tolerancji i limitu iteracji. Uruchom ponownie analizy SSI, których to dotyczy.',
+          'Obrócone lub odbite ramy i kratownice z więzami nie otrzymują już fałszywych odmów z powodu oszacowania zaokrągleń. Początkowe obliczenia liniowe, etapowe, z pełzaniem i P-Delta zachowują rozstrzygalną fizyczną sztywność w 2D i 3D; limity mechanizmu i dokładności się nie zmieniły. Uruchom ponownie analizy, których to dotyczy.',
+          'Wymiarowanie konstrukcji stalowych wg CIRSOC 301 odczytuje dane zmienności momentu i właściwości przekroju z silnika. Współczynnik zmienności momentu uwzględnia zmianę znaku na końcach odcinka niestężonego; pole netto przy rozciąganiu sprawdza każdy przestawiony łańcuch śrub i odrzuca połączenie wszystkich elementów, w którym brakuje śrub w środniku lub w drugim ramieniu. Sprawdź ponownie pręty stalowe, których to dotyczy.',
+          'Ponownie dostępne są niemiecki, francuski i turecki. Research dodaje morski riser z kontaktem z dnem morskim i sterowanie kształtem zgiętej taśmy, z porównaniami i ograniczeniami pokazanymi na ich stronach. Zapisy obszaru pracy zachowują zaprojektowane budynki i informują, gdy przeglądarka nie może zapisać.',
+        ],
+      },
       zh: {
         "title": "求解前先检查稳定性，移动荷载与 P-Δ 已更正，限制更清晰",
         "items": [
@@ -1562,6 +1650,18 @@ export const CHANGELOG: ChangelogEntry[] = [
           'Basic 강좌가 정역학, 영향선, 2차 해석, 좌굴, 소성, 동역학과 함께 돌아왔습니다. 매개변수 예제와 본인의 Anthropic 또는 OpenAI 키를 사용하는 어시스턴트를 사용할 수 있습니다. 연구 및 도구 페이지가 휴대폰에서 더 빠르게 열립니다.',
         ],
       },
+      pl: {
+        title: 'Poprawione obciążenia, wymiarowanie i analiza; więcej sposobów obliczania i nauki',
+        items: [
+          'Generowane obciążenia zachowują obciążenia stropów przy częściowym pokryciu i na obróconych przekryciach oraz uwzględniają powłoki w ciężarze sejsmicznym. Sprawdzenie równowagi wymienia obciążenia, których nie potrafi zsumować. Wygeneruj ponownie obciążenia, których to dotyczy.',
+          'Sprawdzenia stali i żelbetu poprawiają pola ścinania, zginanie przekrojów przezbrojonych, słupy prostokątne i ściskanie rur. Połączenia i pręty z niesprawdzonym skręcaniem podają, co nie zostało ocenione. Każda składowa obwiedni powłok zachowuje własne ekstrema. Uruchom ponownie wymiarowania, których to dotyczy.',
+          'Wyboczenie 2D całkuje siłę podłużną wzdłuż pręta; mechanizmy za sztywnymi więzami są odrzucane, a analiza współobrotowa 3D składa duże obroty. Dynamika zachowuje obciążenia początkowe w węzłach bez masy i odrzuca mechanizmy. Wyniki nieskończone lub nieokreślone są odrzucane z podaniem przyczyny.',
+          'Dodano analizę nośności granicznej 2D, ale zniszczenie plastyczne pozostaje wstrzymane do zakończenia walidacji dla #758. Wyboczenie 3D odróżnia ściskanie od błędu zaokrąglenia; analiza harmoniczna wybiera metodę dla każdego modelu i częstotliwości, nie zmieniając jej wraz z obciążeniem. Analiza liniowa ostrzega o dużych obrotach i możliwych efektach II rzędu.',
+          "Powłoki MITC4 i MITC9 pozostają zbyt podatne przy geometrii niepłaskiej: w przykładzie porównawczym ze skręceniem o 90° przemieszczenia były o około 30% większe od wartości odniesienia dla MITC4 i do 2,4 razy większe od wartości odniesienia dla MITC9. Błąd rośnie wraz ze skręceniem i nie występuje w elementach płaskich. Sformułowanie pozostaje niepoprawione (#1057). PR #1074 dodał ostrzeżenia i odmowy przy zmierzonych granicach; to zabezpieczenie nie poprawia sformułowania.",
+          'Raporty PRO drukują wybrany zestaw wyników i sprawdzają eksportowane tabele. Są zapisane widoki, połączone widoki rzutu i 3D, odniesienia IFC, linki tylko do odczytu i więcej wyników dla płyt. Import z Excela i IFC zachowuje właściwą oś bezwładności przekrojów prostokątnych.',
+          'Powraca kurs Basic ze statyką, liniami wpływu, analizą II rzędu, wyboczeniem, plastycznością i dynamiką. Dostępne są przykłady parametryczne i asystent korzystający z Twojego własnego klucza Anthropic lub OpenAI. Strony Research i Tools otwierają się szybciej na telefonach.',
+        ],
+      },
       zh: {
         "title": "荷载、设计与分析的更正；更多的计算与学习方式",
         "items": [
@@ -1774,6 +1874,20 @@ export const CHANGELOG: ChangelogEntry[] = [
           'JAIE 2026 논문 전문(/paper)과 이 변경 이력.',
         ],
       },
+      pl: {
+        title: 'Stabileo Research, Tools i aplikacja po niemiecku, francusku i turecku',
+        items: [
+          'Naprężenia w elementach bryłowo-powłokowych dla powłok poza płaszczyzną X–Y są teraz poprawne; aplikacja prosi o ponowne uruchomienie projektów, których to dotyczy.',
+          'Silnik jest testowany sprawdzeniami niezmienniczości przy każdej zmianie i losowymi modelami co noc; trzy podejrzewane błędy silnika okazały się błędnymi modelami testowymi, a każdy przykład porównawczy wymaga teraz dwóch niezależnych odniesień, sprawdzeń modelu i badania zbieżności.',
+          'Płyty jako obiekty fizyczne z siatką generowaną przy obliczeniu, pręty zakrzywione jako pojedyncze elementy, szablony DXF na kilku poziomach i strefy użytkowania na każdej kondygnacji z ich obciążeniami użytkowymi.',
+          'Eksporty wybierane według tego, co z nich powstaje (wyniki, raport z obliczeń, rysunki i IFC), a raport z obliczeń także w formacie Word, wraz z ilustracjami.',
+          'Kopiowanie i wklejanie w Basic tak jak w PRO, z podglądem miejsca wstawienia; Ctrl+S nie przesuwa już widoku 3D, cofanie nie kładzie już modelu 2D płasko w 3D, a przemieszczenia na postaci odkształconej pokazują się na żądanie.',
+          'Aplikacja i witryna są teraz dostępne także po niemiecku, francusku i turecku.',
+          'Stabileo Research: 17 opublikowanych artykułów i klasycznych przykładów porównawczych mechaniki obliczeniowej, które działają w przeglądarce na silniku Stabileo; każdy podaje, z czym jest porównywany i jak jest sprawdzany.',
+          'Tools: osiem darmowych kalkulatorów (belki, wsporniki, słupy Eulera i inne), które liczą na prawdziwym silniku, pokazują klasyczny wzór obok wyniku i otwierają model w Stabileo.',
+          'Pełny tekst referatu JAIE 2026 pod adresem /paper oraz ta lista zmian.',
+        ],
+      },
       zh: {
         "title": "Stabileo Research、Tools，以及德语、法语和土耳其语版本的应用",
         "items": [
@@ -1938,6 +2052,16 @@ export const CHANGELOG: ChangelogEntry[] = [
           '새 블로그 글 두 편, 다시 디자인한 목차, Stabileo가 각 CIRSOC 기준에서 무엇을 검토하는지 나열한 페이지.',
         ],
       },
+      pl: {
+        title: 'Sprawdzenia wymiarowania w silniku oraz wersje 0.2.0 i 0.3.0',
+        items: [
+          'Sprawdzenia normowe żelbetu (CIRSOC 201) i stali (CIRSOC 301) działają teraz wewnątrz silnika, z zestawami walidacyjnymi względem opublikowanych modeli odniesienia.',
+          'Dla wyników, które na to pozwalają, silnik oblicza oszacowanie błędu metodą arytmetyki przedziałowej.',
+          'Wydano wersje 0.2.0 i 0.3.0 z informacjami po hiszpańsku, angielsku i portugalsku. Gdy zmiana wpływa na wyniki, aplikacja prosi o ponowne uruchomienie zapisanych projektów.',
+          'Strona główna zyskała sekcję o weryfikacji i ładuje teraz 152 KB zamiast 6,4 MB.',
+          'Dwa nowe wpisy na blogu, przeprojektowany spis wpisów i strona z listą tego, co Stabileo sprawdza z każdej normy CIRSOC.',
+        ],
+      },
       zh: {
         "title": "引擎中的设计验算，以及 0.2.0 和 0.3.0 版本",
         "items": [
@@ -1981,6 +2105,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         ja: 'Basic モードの計算書ダイアログ。目次から含める内容を選べます',
         vi: 'Hộp thoại báo cáo tính toán của chế độ Basic, với danh sách mục lục để chọn nội dung đưa vào',
         ko: 'Basic 모드 계산서 대화상자와 포함할 항목을 고르는 목차 목록',
+        pl: 'Okno raportu z obliczeń w trybie Basic z listą zawartości, w której wybiera się, co uwzględnić',
         zh: '基础模式的计算书对话框，列出可选择包含哪些内容的目录',
         nl: 'Het dialoogvenster voor het berekeningsrapport in Basic, met de inhoudslijst om te kiezen wat je opneemt',
       },
@@ -2129,6 +2254,17 @@ export const CHANGELOG: ChangelogEntry[] = [
           'PRO 전반의 단위, 그리고 Excel, CSV, PDF 보고서, DXF, 이미지로의 내보내기. 각각 무엇이 나오는지 보여주는 대화상자가 있습니다.',
         ],
       },
+      pl: {
+        title: 'Raport składany w Basic i obciążenia dynamiczne w PRO',
+        items: [
+          'Powiększanie od kilometrów do milimetrów, wybieranie nakładających się prętów, ukrywanie części modelu i czytelniejsze etykiety.',
+          'Raport z obliczeń w PDF tworzy się, wybierając jego zawartość, w tym analizę kinematyczną i zrównoważone elementy oswobodzone, a ilustracje eksportują się gotowe do druku.',
+          'Film pokazujący wznoszenie konstrukcji kondygnacja po kondygnacji.',
+          'Przypadki obciążenia złożone i referencyjne, siły zastępcze oraz kombinacje SRSS i ABS.',
+          'Obciążenia dynamiczne i ruchome: spektra odpowiedzi właściwe dla projektu i pojazdy z katalogu.',
+          'Jednostki w całym PRO oraz eksport do Excela, CSV, raportu PDF, DXF i obrazów, każdy z oknem pokazującym, co powstanie.',
+        ],
+      },
       zh: {
         "title": "在基础模式中自行组合的报告，以及 PRO 中的动力荷载",
         "items": [
@@ -2274,6 +2410,15 @@ export const CHANGELOG: ChangelogEntry[] = [
           '건물 전체의 철근콘크리트 설계에 걸리는 시간이 이전의 절반 미만입니다.',
         ],
       },
+      pl: {
+        title: 'Obciążenia według norm w PRO',
+        items: [
+          'Generator obciążeń normowych obejmuje dachy, zaspy śnieżne i układy obciążenia, a współczynnik działania porywów wiatru oblicza wg CIRSOC 102.',
+          'Obciążenia prętów, węzłów i płyt można wpisywać z ich kierunkiem, zmiennością i obejmowaną powierzchnią.',
+          'Jednostki wyświetlania, pręty zbieżne i ulepszenia edytora przekrojów.',
+          'Wymiarowanie żelbetu całego budynku trwa mniej niż połowę dawnego czasu.',
+        ],
+      },
       zh: {
         "title": "PRO 中基于规范的荷载",
         "items": [
@@ -2315,6 +2460,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         ja: 'PRO モードでモデル化した多層の建物。通りと階を備えています',
         vi: 'Một tòa nhà nhiều tầng được mô hình hóa ở chế độ PRO, với lưới trục và cao độ',
         ko: 'PRO 모드에서 격자와 레벨로 모델링한 다층 건물',
+        pl: 'Budynek wielokondygnacyjny zamodelowany w trybie PRO, z osiami siatki i poziomami',
         zh: '在 PRO 模式中建模的多层建筑，带轴网和标高',
         nl: 'Een gebouw met meerdere verdiepingen gemodelleerd in PRO, met rasters en niveaus',
       },
@@ -2502,6 +2648,20 @@ export const CHANGELOG: ChangelogEntry[] = [
           '대형 모델을 훨씬 빠르게 해석하는 해석기와 판 요소 수정.',
         ],
       },
+      pl: {
+        title: 'Od zadań do rzeczywistych projektów w PRO',
+        items: [
+          'Pręty rysuje się od punktu do punktu, z przyciąganiem do węzłów, punktów środkowych i przecięć, a aplikacja pyta, czy połączyć to, co się przecina.',
+          'Rozwiązania wyjaśnione krok po kroku, obejmujące piętnaście metod analizy.',
+          'Analiza dynamiczna rysuje postacie drgań.',
+          'Osie siatki i poziomy, generatory konstrukcji wstawiające je do modelu oraz kopiowanie i wklejanie.',
+          'Obciążenia stropów według powierzchni zbierania, generowanie siatki płyt, podpory sprężyste i fundamenty.',
+          'Tabele wyników, graniczne ugięcia, mapy warstwicowe dla płyt, skoroszyt Excel projektu i raport.',
+          'Edytor do rysowania przekrojów złożonych i wyszukiwanie najlżejszego przekroju, który spełnia warunki.',
+          'Siedem opublikowanych konstrukcji odniesienia, zamodelowanych w celu porównania z nimi wyników, oraz galeria 24 przykładów.',
+          'Solwer, który znacznie przyspiesza duże modele, i poprawka elementów płytowych.',
+        ],
+      },
       zh: {
         "title": "在 PRO 中从练习走向真实项目",
         "items": [
@@ -2553,6 +2713,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         ja: 'PRO モードで3D 表示した、鉄筋コンクリート構造物の設計済みの配筋',
         vi: 'Cốt thép đã thiết kế của một kết cấu bê tông cốt thép, hiển thị trong 3D ở chế độ PRO',
         ko: 'PRO 모드에서 3D로 표시한 철근콘크리트 구조물의 설계 배근',
+        pl: 'Zaprojektowane zbrojenie konstrukcji żelbetowej pokazane w 3D w trybie PRO',
         zh: '在 PRO 模式中以 3D 显示的钢筋混凝土结构设计配筋',
         nl: 'De ontworpen wapening van een gewapende betonconstructie, in 3D getoond in PRO',
       },
@@ -2740,6 +2901,20 @@ export const CHANGELOG: ChangelogEntry[] = [
           '잘못 만든 모델은 이제 0을 반환하는 대신 메시지와 함께 거부됩니다.',
         ],
       },
+      pl: {
+        title: 'Wymiarowanie żelbetu w PRO',
+        items: [
+          'Krótsza strona główna z propozycją cennika i panelem kontaktowym, który pokazuje się także w aplikacji.',
+          'Nowy wpis na blogu o tym, kiedy modelować prętami, a kiedy elementami skończonymi, oraz podręcznik użytkownika.',
+          'Kalkulator żelbetu CIRSOC Flex proponuje teraz pręty i został sprawdzony względem oryginalnego arkusza kalkulacyjnego.',
+          'Rozwiązania krok po kroku metodą przemieszczeń i metodą sił, w 2D i 3D.',
+          'Obciążenia temperaturą we wszystkich analizach.',
+          'Tryb Edukacja stał się panelem wewnątrz Basic.',
+          'Wymiarowanie żelbetu i przeorganizowany interfejs PRO.',
+          'Sprawdzenie równowagi modelu oraz analizy dynamiczne: modalna, ze spektrum odpowiedzi i w dziedzinie czasu.',
+          'Źle zbudowany model jest teraz odrzucany z komunikatem, zamiast zwracać zera.',
+        ],
+      },
       zh: {
         "title": "PRO 中的钢筋混凝土设计",
         "items": [
@@ -2791,6 +2966,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         ja: 'スマートフォンでの Basic モード。骨組の曲げモーメント図',
         vi: 'Chế độ Basic trên điện thoại, với biểu đồ mô men uốn của một khung',
         ko: '휴대폰의 Basic 모드와 골조의 휨모멘트도',
+        pl: 'Tryb Basic na telefonie z wykresem momentów zginających ramy',
         zh: '手机上的基础模式，显示框架的弯矩图',
         nl: 'Basic op een telefoon, met de momentenlijn van een raamwerk',
       },
@@ -2913,6 +3089,15 @@ export const CHANGELOG: ChangelogEntry[] = [
           '강구조: 단면 및 재료 선택기, 생성기, 강구조 작업 흐름, 접합부 설계.',
         ],
       },
+      pl: {
+        title: 'Stabileo na telefonie',
+        items: [
+          'Interfejs na telefon z tym samym układem dla Basic i PRO.',
+          'Import modelu z Excela, a udostępnione linki ponownie otwierają pełny model.',
+          'Wymiarowanie zbrojenia przekrojów wg CIRSOC Flex, arkusza kalkulacyjnego, którego używa większość inżynierów budownictwa w Argentynie.',
+          'Konstrukcje stalowe: wybór przekrojów i materiałów, generatory, proces wymiarowania stali i wymiarowanie połączeń.',
+        ],
+      },
       zh: {
         "title": "手机上的 Stabileo",
         "items": [
@@ -2954,6 +3139,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         ja: '編集可能なパラメーターから作成した鋼の工場建屋',
         vi: 'Một nhà xưởng công nghiệp bằng thép dựng từ các tham số có thể chỉnh sửa',
         ko: '편집 가능한 매개변수로 만든 강재 공장 건물',
+        pl: 'Stalowa hala przemysłowa zbudowana z edytowalnych parametrów',
         zh: '由可编辑参数构建的钢结构工业厂房',
         nl: 'Een stalen industriehal opgebouwd uit bewerkbare parameters',
       },
@@ -3076,6 +3262,15 @@ export const CHANGELOG: ChangelogEntry[] = [
           '계산 오류 3건 수정: 원형 튜브의 전단, 최대 전단, 슬래브와 벽을 빠뜨리던 단계별 해석.',
         ],
       },
+      pl: {
+        title: 'Konstrukcje stalowe i witryna w trzech językach',
+        items: [
+          'Generatory kratownic, słupów kratowych i hal przemysłowych z edytowalnych parametrów, z wyborem przekrojów z katalogiem i filtrami.',
+          'Strona główna i blog po hiszpańsku, angielsku i portugalsku. Witryna stała się możliwa do indeksowania przez wyszukiwarki, z osiemnastoma stronami i czterema wpisami.',
+          'Siedem krótkich samouczków zamiast przewodnika.',
+          'Poprawiono trzy błędy obliczeniowe: ścinanie w rurze okrągłej, szczytową siłę poprzeczną i analizę etapową, która pomijała płyty i ściany.',
+        ],
+      },
       zh: {
         "title": "钢结构，以及三种语言的网站",
         "items": [
@@ -3117,6 +3312,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         ja: 'Basic モードの断面解析。断面の実際の外形に沿った応力状態',
         vi: 'Phân tích tiết diện ở chế độ Basic, với trạng thái ứng suất trên đường biên thực của tiết diện',
         ko: '단면의 실제 외곽선 위에 응력 상태를 보여주는 Basic 모드 단면 해석',
+        pl: 'Analiza przekroju w trybie Basic ze stanem naprężenia na rzeczywistym obrysie przekroju',
         zh: '基础模式的截面分析，应力状态绘制在截面的真实轮廓上',
         nl: 'Doorsnedeanalyse in Basic, met de spanningstoestand over de werkelijke contour van de doorsnede',
       },
@@ -3239,6 +3435,15 @@ export const CHANGELOG: ChangelogEntry[] = [
           'PRO가 Basic과 같은 시각적 정체성으로 새로 디자인되었습니다.',
         ],
       },
+      pl: {
+        title: 'Analiza przekroju i nowy interfejs PRO',
+        items: [
+          'Kliknięcie dowolnego punktu konstrukcji pokazuje stan naprężenia na rzeczywistym przekroju, z naprężeniami głównymi, kołem Mohra, rdzeniem przekroju i punktem przyłożenia obciążenia, który można przeciągać, aby zobaczyć wpływ mimośrodu.',
+          'Baza materiałów i przekrojów dla Argentyny, Europy, Stanów Zjednoczonych i Brazylii z ponad 700 przekrojami sprawdzonymi względem ich norm.',
+          'Łatwiejsze narzędzia zaznaczania i przesuwania oraz mapy naprężeń ze skalą kolorów.',
+          'PRO przeprojektowano z tą samą identyfikacją wizualną co Basic.',
+        ],
+      },
       zh: {
         "title": "截面分析，以及全新的 PRO 界面",
         "items": [
@@ -3280,6 +3485,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         ja: '教育モードの演習。学生が描いた図を、解析結果と照らして採点します',
         vi: 'Một bài tập ở chế độ Giáo dục, với các biểu đồ do học sinh vẽ được chấm theo kết quả phân tích',
         ko: '학생이 그린 선도를 해석 결과와 대조해 채점하는 교육 모드 연습문제',
+        pl: 'Zadanie w trybie Edukacja, w którym wykresy narysowane przez studenta są oceniane względem analizy',
         zh: '教学模式中的练习，学生绘制的图形会对照分析结果评分',
         nl: 'Een oefening in de onderwijsmodus, waarbij de diagrammen die de student tekent worden beoordeeld aan de hand van de berekening',
       },
@@ -3415,6 +3621,16 @@ export const CHANGELOG: ChangelogEntry[] = [
           '설계 검토 수정: 비보수적 기본값, 누락된 한계상태, 무시되던 입력값.',
         ],
       },
+      pl: {
+        title: 'Nowa identyfikacja wizualna i tryb Edukacja',
+        items: [
+          'Cały interfejs Basic z identyfikacją wizualną nowej strony głównej.',
+          'Każdy przekrój ma swój dokładny obrys. Gdy go nie ma, aplikacja nie oblicza naprężeń, zamiast wymyślać brakujące grubości.',
+          'Prowadzący tworzy zadanie w aplikacji, a student je rozwiązuje; wykresy narysowane przez studenta są oceniane względem analizy.',
+          'Żelbetowe stopy fundamentowe: od wymiarowania zbrojenia do pliku CAD, z zestawieniem prętów zbrojeniowych w 3D.',
+          'Poprawki sprawdzeń wymiarowania: ustawienia domyślne po stronie niebezpiecznej, brakujące stany graniczne i dane wejściowe, które były pomijane.',
+        ],
+      },
       zh: {
         "title": "全新的视觉标识，以及教学模式",
         "items": [
@@ -3545,6 +3761,14 @@ export const CHANGELOG: ChangelogEntry[] = [
           '대형 모델에서 더 빨라진 후처리와 3D 뷰어.',
         ],
       },
+      pl: {
+        title: 'Nowa strona główna i normy CIRSOC 2025',
+        items: [
+          'Stronę główną przebudowano: wyjaśnia, czym jest Stabileo, co działa dziś, a co jest w trakcie rozwoju, z sekcjami dla Basic, Edukacji i PRO.',
+          'Obciążenia i sprawdzenia wymiarowania wg norm CIRSOC 2025, z wydaniem każdej normy zapisanym w projekcie.',
+          'Szybsze przetwarzanie wyników i przeglądarka 3D przy dużych modelach.',
+        ],
+      },
       zh: {
         "title": "全新的落地页，以及 2025 版 CIRSOC 规范",
         "items": [
@@ -3671,6 +3895,14 @@ export const CHANGELOG: ChangelogEntry[] = [
           '구속과 경사 지점 수정.',
         ],
       },
+      pl: {
+        title: 'Wyniki zawsze zgodne z modelem',
+        items: [
+          'Edycja modelu unieważnia wyniki i sprawdzenia wymiarowania, które przez nią stały się nieaktualne, więc wyniki, które już nie obowiązują, nigdy nie są pokazywane.',
+          'Szybsza analiza: przypadki obciążenia ponownie wykorzystują faktoryzację, kombinacje są rozwiązywane partiami, a analiza działa w tle.',
+          'Poprawki więzów i podpór ukośnych.',
+        ],
+      },
       zh: {
         "title": "结果始终与模型一致",
         "items": [
@@ -3771,6 +4003,12 @@ export const CHANGELOG: ChangelogEntry[] = [
           'DXF 도면 가져오기에 미리보기와 진단, 단위 제어, 다층 및 보 해석이 추가되었으며 마법사가 더 명확해졌습니다.',
         ],
       },
+      pl: {
+        title: 'Import rysunków DXF',
+        items: [
+          'Import rysunków DXF zyskał podgląd i diagnostykę, kontrolę jednostek, wiele kondygnacji i interpretację belek oraz czytelniejszy kreator.',
+        ],
+      },
       zh: {
         "title": "DXF 图纸导入器",
         "items": [
@@ -3865,6 +4103,12 @@ export const CHANGELOG: ChangelogEntry[] = [
         title: 'Basic의 부재 자유물체도',
         items: [
           '2D와 3D 부재의 자유물체도. 2D의 슬라이딩 힌지와 3D의 6자유도 해제, 각 끝단의 힘 벡터가 포함됩니다.',
+        ],
+      },
+      pl: {
+        title: 'Pręty oswobodzone w Basic',
+        items: [
+          'Pręty oswobodzone w 2D i 3D, z połączeniami przesuwnymi w 2D i zwolnieniami sześciu stopni swobody w 3D oraz wektorami sił na każdym końcu.',
         ],
       },
       zh: {
@@ -3989,6 +4233,14 @@ export const CHANGELOG: ChangelogEntry[] = [
           'Basic 2D와 3D에서 통일된 축과 단면.',
         ],
       },
+      pl: {
+        title: 'Od rysunku CAD do modelu żelbetowego',
+        items: [
+          'Od rysunku DXF do wstępnego modelu konstrukcji żelbetowej: kreator klasyfikujący warstwy, szablon do pobrania i przykłady.',
+          'Poprawiona konwencja osi lokalnych 3D w interfejsie i w silniku, z migracją istniejących modeli.',
+          'Osie i przekroje ujednolicone w Basic 2D i 3D.',
+        ],
+      },
       zh: {
         "title": "从 CAD 图纸到混凝土模型",
         "items": [
@@ -4028,6 +4280,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         ja: 'PRO モードの建物の軸力。3D ビューアーでは実際の断面形状を表示します',
         vi: 'Lực dọc trong một tòa nhà ở chế độ PRO, với hình dạng tiết diện thực trong trình xem 3D',
         ko: 'PRO 모드 건물의 축력과 3D 뷰어의 실제 단면 형상',
+        pl: 'Siły podłużne w budynku w trybie PRO z rzeczywistymi kształtami przekrojów w przeglądarce 3D',
         zh: 'PRO 模式中某建筑的轴力，3D 查看器中显示真实的截面形状',
         nl: 'Normaalkrachten in een gebouw in PRO, met echte doorsnedevormen in de 3D-weergave',
       },
@@ -4161,6 +4414,16 @@ export const CHANGELOG: ChangelogEntry[] = [
           '실제 단면 형상과 국부축이 있는 3D 뷰어, 보가 기둥면에 접합되는 것을 모델링하는 부재 오프셋.',
           '표시, 축, 주응력, 보고서가 있는 슬래브와 벽.',
           'Basic 모드를 다시 작성하여 PRO와의 경계를 더 분명히 했습니다.',
+        ],
+      },
+      pl: {
+        title: 'Profesjonalny proces pracy w PRO',
+        items: [
+          'Wymiarowanie, obciążenia i raport z obliczeń współpracujące w PRO, z ujednoliconymi sprawdzeniami wymiarowania.',
+          'Wyniki dla przypadków obciążenia, kombinacji i obwiedni.',
+          'Przeglądarka 3D z rzeczywistymi kształtami przekrojów i osiami lokalnymi oraz odsunięcia prętów do modelowania belek dochodzących do lica słupa.',
+          'Płyty i ściany z wyświetlaniem, osiami, naprężeniami głównymi i raportem.',
+          'Tryb Basic przepisano od nowa, z wyraźniejszą granicą między nim a PRO.',
         ],
       },
       zh: {
@@ -4333,6 +4596,17 @@ export const CHANGELOG: ChangelogEntry[] = [
           '저장, 공유 링크, 내보내기 수정.',
         ],
       },
+      pl: {
+        title: 'Płynniejsza przeglądarka 3D i solidniejszy silnik',
+        items: [
+          'Przeprojektowana strona główna.',
+          'Blisko tysiąc nowych testów odporności, z poprawkami dokładności w silniku, elementach i więzach oraz z ostrzeżeniami o niestateczności przed uruchomieniem analizy.',
+          'Przeguby w 3D zwalniane oś po osi na każdym końcu pręta.',
+          'Przeglądarka 3D działa płynnie przy modelach z ponad tysiącem węzłów: węzły są rysowane w jednym przebiegu, a wybieranie prętów jest szybsze.',
+          'Osie ujednolicono w całej aplikacji z osią Z skierowaną w górę, a momenty My i Mz poprawiono w naprężeniach i sprawdzeniach wymiarowania.',
+          'Poprawki zapisywania, udostępnianych linków i eksportów.',
+        ],
+      },
       zh: {
         "title": "更流畅的 3D 查看器和更稳固的引擎",
         "items": [
@@ -4379,6 +4653,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         ja: '空間骨組と、その3Dでの曲げモーメント図',
         vi: 'Một khung không gian với biểu đồ mô men uốn trong 3D',
         ko: '3D 휨모멘트도가 있는 입체 골조',
+        pl: 'Rama przestrzenna z wykresem momentów zginających w 3D',
         zh: '带 3D 弯矩图的空间框架',
         nl: 'Een ruimtelijk raamwerk met zijn momentenlijn in 3D',
       },
@@ -4579,6 +4854,21 @@ export const CHANGELOG: ChangelogEntry[] = [
           '대화로 모델을 만들고 편집하는 AI 어시스턴트.',
         ],
       },
+      pl: {
+        title: 'Silnik w języku Rust, tryb PRO i nazwa Stabileo',
+        items: [
+          'Silnik obliczeniowy przepisano w języku Rust i działa w przeglądarce dzięki WebAssembly. Zanim zastąpił stary, oba porównano na 90 modelach.',
+          'Ponad dwa tysiące testów walidacyjnych względem rozwiązań podręcznikowych i opublikowanych przypadków odniesienia.',
+          'Analiza nieliniowa geometrycznie i materiałowo, dynamika modalna, spektralna i w dziedzinie czasu, płyty i powłoki, cięgna, budowa etapowa i fundamenty na sprężynach.',
+          'Solwer macierzy rzadkich, który przyspiesza duże modele: analiza modalna 3D stała się 11,8 razy szybsza.',
+          'Projekt zmienił nazwę na Stabileo i otrzymał własną domenę, stronę główną i interfejs w 14 językach.',
+          'Tryb PRO ze sprawdzeniami żelbetu wg CIRSOC 201, automatycznymi obciążeniami, diagnostyką i raportem z obliczeń.',
+          'Proces wymiarowania żelbetu z miarodajną kombinacją dla każdego pręta, automatycznymi sprawdzeniami, rysunkami konstrukcyjnymi i węzłami oraz dużymi przykładami, takimi jak stadion z 1005 węzłami.',
+          'Tryb Edukacja z zadaniami z przewodnikiem, sprawdzanymi krok po kroku.',
+          'Tryb Basic zyskał widok 3D i zamianę modeli 3D na modele 2D.',
+          'Asystent AI, który buduje i edytuje modele na podstawie rozmowy.',
+        ],
+      },
       zh: {
         "title": "Rust 引擎、PRO 模式和 Stabileo 之名",
         "items": [
@@ -4633,6 +4923,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         ja: 'Basic モードの平面骨組と曲げモーメント図',
         vi: 'Một khung phẳng với biểu đồ mô men uốn ở chế độ Basic',
         ko: 'Basic 모드의 휨모멘트도가 있는 평면 골조',
+        pl: 'Rama płaska z wykresem momentów zginających w trybie Basic',
         zh: '基础模式中带弯矩图的平面框架',
         nl: 'Een vlak raamwerk met zijn momentenlijn in Basic',
       },
@@ -4794,6 +5085,18 @@ export const CHANGELOG: ChangelogEntry[] = [
           '모바일 인터페이스, 모델을 담는 공유 링크, 안내 투어, 키보드 단축키.',
         ],
       },
+      pl: {
+        title: 'Początek: edytor konstrukcji w przeglądarce',
+        items: [
+          'Pierwsza wersja, 10 lutego: pręty, podpory i obciążenia w 2D, z reakcjami, wykresami i linią ugięcia, bez potrzeby instalacji.',
+          'Siły skupione, częściowe obciążenia rozłożone i obciążenia ruchome, przypadki obciążenia, kombinacje i obwiednie z obiema krzywymi.',
+          'Przekroje stalowe i betonowe z kreatorem przekrojów oraz naprężenia w przekroju wg Naviera, Jourawskiego i von Misesa.',
+          'Podpory ukośne, sprężyny i osiadania oraz ciężar własny prętów.',
+          'Silnik 3D z sześcioma stopniami swobody na węzeł i jego przeglądarka, a także P-Delta, wyboczenie i linie wpływu w 2D.',
+          'Dydaktyczna analiza kinematyczna, która wyjaśnia pręt po pręcie, dlaczego konstrukcja jest lub nie jest mechanizmem.',
+          'Interfejs mobilny, udostępniane linki zawierające model, przewodnik i skróty klawiaturowe.',
+        ],
+      },
       zh: {
         "title": "开端：浏览器中的结构编辑器",
         "items": [
@@ -4836,6 +5139,7 @@ export const AREA_LABELS: Record<PublicLocale, Record<ChangelogArea, string>> = 
   ja: { basic: 'Basic', pro: 'PRO', edu: '教育', app: 'アプリ', engine: 'エンジン', site: 'ウェブサイト' },
   vi: { basic: 'Basic', pro: 'PRO', edu: 'Giáo dục', app: 'Ứng dụng', engine: 'Bộ giải', site: 'Trang web' },
   ko: { basic: 'Basic', pro: 'PRO', edu: '교육', app: '앱', engine: '엔진', site: '웹사이트' },
+  pl: { basic: 'Basic', pro: 'PRO', edu: 'Edukacja', app: 'Aplikacja', engine: 'Silnik', site: 'Witryna' },
   zh: { basic: '基础', pro: 'PRO', edu: '教学', app: '应用', engine: '计算引擎', site: '网站' },
   nl: { basic: 'Basic', pro: 'PRO', edu: 'Onderwijs', app: 'App', engine: 'Rekenkern', site: 'Website' },
 };

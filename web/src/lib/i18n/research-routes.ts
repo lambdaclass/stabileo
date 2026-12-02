@@ -3,8 +3,8 @@ import { BASE_LOCALES } from '../blog/base-locales';
 
 export { RESEARCH_GALLERY, isResearchRoute } from './research-path';
 
-const ALL = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko'] as const;
-const BASE = ['en', 'es', 'pt', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko'] as const;
+const ALL = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko', 'pl'] as const;
+const BASE = ['en', 'es', 'pt', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko', 'pl'] as const;
 
 /** The languages main wrote the response-spectrum pages of #2697 in. The languages offered after them show their
  * gallery card and summary, and link to the page in English until it is translated. */

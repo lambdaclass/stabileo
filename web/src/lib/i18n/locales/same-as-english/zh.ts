@@ -129,6 +129,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "lang.it",
   "lang.ja",
   "lang.ko",
+  "lang.pl",
   "lang.nl",
   "lang.vi",
   "lang.pt",

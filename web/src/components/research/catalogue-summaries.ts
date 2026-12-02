@@ -1,4 +1,4 @@
-type Summary = { en: string; es: string; pt: string; hu: string; it: string; zh: string; nl: string; ru: string; id: string; ja: string; vi: string; ko: string };
+type Summary = { en: string; es: string; pt: string; hu: string; it: string; zh: string; nl: string; ru: string; id: string; ja: string; vi: string; ko: string; pl: string };
 
 export const CATALOGUE_SUMMARIES: Record<string, Summary> = {
   'feher-2026': {
@@ -12,6 +12,7 @@ export const CATALOGUE_SUMMARIES: Record<string, Summary> = {
     ja: '鉛直のクランプの間で曲げ、中央に荷重をかけた初期に平らな帯板について、対称な切り込みが安定性をどう変えるかを、剛性が変化するエラスティカのモデルで調べています。',
     vi: 'Nghiên cứu tác động của các vết cắt đối xứng lên tính ổn định của một dải phẳng ban đầu, bị uốn giữa các ngàm thẳng đứng và chịu tải tại điểm giữa, bằng mô hình elastica có độ cứng thay đổi.',
     ko: '초기에 평평하고 수직 고정단 사이에서 구부려 중앙에 하중을 가한 띠에서, 대칭 절단이 안정성을 어떻게 바꾸는지를 가변 강성 엘라스티카 모델로 연구합니다.',
+    pl: 'Bada, jak symetryczne nacięcia zmieniają stateczność początkowo płaskiego paska wygiętego między pionowymi uchwytami i obciążonego w środku, z użyciem modelu elastyki o zmiennej sztywności.',
     zh: "研究对称切口如何改变一条初始为平直、在竖向夹具之间弯曲并在跨中受荷的窄板条的稳定性，采用变刚度弹性曲线（elastica）模型。",
     nl: "Onderzoekt hoe symmetrische insnijdingen de stabiliteit veranderen van een aanvankelijk vlakke strip die tussen verticale klemmen is gebogen en op het midden wordt belast, met een elastica-model met variabele stijfheid.",
   },
@@ -26,6 +27,7 @@ export const CATALOGUE_SUMMARIES: Record<string, Summary> = {
     ja: 'トラスのグランドストラクチャー法による配置最適化は、候補部材の数に制約されます。この論文は、線形計画の列生成に基づく、部材を逐次追加する反復法を示します。疎につないだグランドストラクチャーから始めて、必要に応じて部材を追加し、最適性が証明される配置に到達します。非常に多数の候補部材を持つ問題も扱えます。',
     vi: 'Tối ưu hóa bố trí giàn theo ground structure bị giới hạn bởi số thanh tiềm năng. Bài báo trình bày một phương pháp thêm thanh lặp, xây dựng trên sinh cột của quy hoạch tuyến tính, bắt đầu từ một ground structure liên kết thưa và thêm thanh khi cần cho đến khi đạt được bố trí tối ưu đã được chứng minh, xử lý được các bài toán có số thanh tiềm năng rất lớn.',
     ko: '트러스의 그라운드 구조 레이아웃 최적화는 잠재 부재 수에 의해 제한됩니다. 이 논문은 선형계획법 열 생성에 기반한 반복적 부재 추가 방법을 제시합니다. 이 방법은 연결이 성긴 그라운드 구조에서 시작해 증명 가능한 최적 레이아웃에 도달할 때까지 필요한 부재를 추가하며, 잠재 부재 수가 매우 큰 문제도 다룹니다.',
+    pl: 'Optymalizację układu kratownic metodą struktury bazowej (ground structure) ogranicza liczba potencjalnych prętów. Artykuł przedstawia iteracyjną metodę dodawania prętów, opartą na generowaniu kolumn w programowaniu liniowym, która zaczyna od rzadko połączonej struktury bazowej i dodaje pręty w miarę potrzeby, aż do osiągnięcia układu optymalnego w sposób udowodniony, co pozwala rozwiązywać zadania z bardzo dużą liczbą potencjalnych prętów.',
     zh: "桁架的基结构（ground structure）布局优化受限于潜在杆件的数量。该论文提出一种基于线性规划列生成的迭代加杆方法：从稀疏连接的基结构出发，按需逐步加入杆件，直至得到可证明的最优布局，能够处理潜在杆件数量极大的问题。",
     nl: "Layoutoptimalisatie van vakwerken met een ground structure wordt beperkt door het aantal mogelijke staven. Het artikel presenteert een iteratieve methode die staven toevoegt, gebouwd op kolomgeneratie met lineair programmeren, en die start met een ijl verbonden ground structure en staven toevoegt waar nodig tot de aantoonbaar optimale layout is bereikt, ook voor problemen met zeer veel mogelijke staven.",
   },
@@ -40,6 +42,7 @@ export const CATALOGUE_SUMMARIES: Record<string, Summary> = {
     ja: '投影型マイクロ光造形法により、ポリマー、金属、セラミックスで作るオクテットトラスのマイクロ格子です。ストラットは曲げではなく軸方向に荷重を受けるため、低密度でありながら非常に剛く強い材料になります。',
     vi: 'Các vi dàn octet được chế tạo bằng vi lập thể quang khắc chiếu từ polyme, kim loại và gốm. Vì các thanh của chúng chịu tải dọc trục thay vì chịu uốn, các vật liệu này rất cứng và bền so với khối lượng riêng thấp của chúng.',
     ko: '투영 마이크로 스테레오리소그래피로 고분자, 금속, 세라믹으로 만든 옥텟 트러스 마이크로 격자입니다. 스트럿이 휨이 아니라 축 방향으로 하중을 받으므로, 낮은 밀도에 비해 매우 단단하고 강한 재료가 됩니다.',
+    pl: 'Mikrokratownice oktetowe wykonane metodą mikrostereolitografii projekcyjnej z polimerów, metali i ceramiki. Ponieważ ich pręty przenoszą obciążenie osiowo, a nie przez zginanie, materiały są bardzo sztywne i wytrzymałe przy swojej małej gęstości.',
     zh: "采用投影微立体光刻技术，以聚合物、金属和陶瓷制成的八面体桁架（octet-truss）微点阵。由于杆件以轴向受力而非受弯方式承载，这类材料在密度很低的情况下仍具有很高的刚度和强度。",
     nl: "Octet-vakwerk-microroosters, gemaakt met projectie-microstereolithografie uit polymeren, metalen en keramiek. Omdat hun staven axiale krachten opnemen in plaats van te buigen, zijn de materialen voor hun lage dichtheid zeer stijf en sterk.",
   },
@@ -54,6 +57,7 @@ export const CATALOGUE_SUMMARIES: Record<string, Summary> = {
     ja: '弾性連続体を、適切な弾性特性をもつ棒のパターン状の骨組で近似します。この手法はいくつかの応力問題と曲げ問題に適用でき、例で示されています。',
     vi: 'Xấp xỉ một môi trường liên tục đàn hồi bằng một hệ khung thanh có quy luật với các đặc trưng đàn hồi phù hợp. Cách tiếp cận này bao quát một số bài toán ứng suất và uốn và được minh họa bằng các ví dụ.',
     ko: '탄성 연속체를 적절한 탄성 성질을 가진 막대의 패턴 골조로 근사합니다. 이 접근은 여러 응력 문제와 휨 문제를 다루며 예제로 설명됩니다.',
+    pl: 'Przybliża sprężyste kontinuum regularną siatką prętów o odpowiednich właściwościach sprężystych. Podejście obejmuje kilka zagadnień stanu naprężenia i zginania i jest zilustrowane przykładami.',
     zh: "以具有合适弹性性质的杆件按规则图案组成的框架来近似弹性连续体。该方法可用于多类应力和弯曲问题，并通过算例加以说明。",
     nl: "Benadert een elastisch continuüm met een patroonvormig raamwerk van staven met geschikte elastische eigenschappen. De aanpak omvat meerdere spannings- en buigingsproblemen en wordt met voorbeelden toegelicht.",
   },
@@ -68,6 +72,7 @@ export const CATALOGUE_SUMMARIES: Record<string, Summary> = {
     ja: '地震時のモード最大値に対する完全二次結合を導入します。検討した例ではモード結合の誤差を減らし、固有振動数が十分に離れている場合は SRSS に近づきます。',
     vi: 'Giới thiệu tổ hợp bậc hai đầy đủ cho các cực đại dạng dao động trong động đất. Trong các ví dụ được nghiên cứu, nó làm giảm sai số tổ hợp các dạng, và tiến gần SRSS khi các tần số riêng cách nhau xa.',
     ko: '지진 모드 최댓값에 대한 완전 이차 조합(CQC)을 소개합니다. 연구한 예제에서 모드 조합 오차를 줄이며, 고유진동수가 충분히 떨어져 있을 때는 SRSS에 가까워집니다.',
+    pl: 'Wprowadza pełną kombinację kwadratową (CQC) do łączenia sejsmicznych maksimów modalnych. W badanych przykładach zmniejsza błędy kombinacji modalnej, a gdy częstotliwości drgań własnych są dobrze rozdzielone, zbliża się do SRSS.',
     zh: "针对地震模态最大值提出完全二次组合（CQC）。在所研究的算例中，它减小了模态组合误差；当自振频率相隔较远时，它趋近于 SRSS。",
     nl: "Introduceert de volledige kwadratische combinatie voor seismische modale maxima. In de bestudeerde voorbeelden verkleint ze modale combinatiefouten en nadert ze SRSS wanneer eigenfrequenties goed gescheiden zijn.",
   },
@@ -82,6 +87,7 @@ export const CATALOGUE_SUMMARIES: Record<string, Summary> = {
     ja: '一般的なシェル要素に求められる実用上の要件を論じ、四節点の混合補間による定式化を説明したうえで、同じ方法による八節点要素を導入します。',
     vi: 'Thảo luận các yêu cầu thực tế đối với phần tử vỏ tổng quát, giải thích công thức nội suy hỗn hợp bốn nút và giới thiệu một phần tử tám nút dùng cùng cách tiếp cận.',
     ko: '일반 쉘 요소에 대한 실용적 요구 사항을 논의하고, 사절점 혼합 보간 정식을 설명하며, 같은 접근을 쓰는 팔절점 요소를 소개합니다.',
+    pl: 'Omawia praktyczne wymagania wobec ogólnych elementów powłokowych, objaśnia czterowęzłowe sformułowanie z interpolacją mieszaną i wprowadza element ośmiowęzłowy oparty na tym samym podejściu.',
     zh: "讨论一般壳单元的实用要求，阐述一种四节点混合插值格式，并采用同样的方法提出一种八节点单元。",
     nl: "Bespreekt praktische eisen aan algemene schaalelementen, legt een gemengde interpolatieformulering met vier knopen uit en introduceert een element met acht knopen volgens dezelfde aanpak.",
   },
@@ -96,6 +102,7 @@ export const CATALOGUE_SUMMARIES: Record<string, Summary> = {
     ja: '全体のエネルギーノルムと局所の有限要素誤差を、低コストで推定する方法を示します。この推定値は、目標の精度に達するための適応的な細分化やメッシュの再設計の指針になります。',
     vi: 'Trình bày một bộ ước lượng rẻ cho sai số chuẩn năng lượng toàn cục và sai số phần tử hữu hạn cục bộ. Các ước lượng này định hướng việc tinh chỉnh thích nghi hoặc thiết kế lại lưới để đạt độ chính xác mong muốn.',
     ko: '전역 에너지 노름 오차와 국소 유한요소 오차에 대한 저비용 추정기를 제시합니다. 추정값은 선택한 정확도에 도달하기 위한 적응형 세분화나 메쉬 재설계를 안내합니다.',
+    pl: 'Przedstawia tani estymator globalnych błędów w normie energetycznej i lokalnych błędów metody elementów skończonych. Oszacowania kierują adaptacyjnym zagęszczaniem lub przebudową siatki w celu osiągnięcia zadanej dokładności.',
     zh: "提出一种低成本的估计方法，用于估计全局能量范数误差和局部有限元误差。这些估计可用于指导自适应加密或网格重新划分，以达到所选定的精度。",
     nl: "Presenteert een goedkope schatter van globale energienorm- en lokale eindige-elementenfouten. De schattingen sturen adaptieve verfijning of herontwerp van het elementennet om een gekozen nauwkeurigheid te bereiken.",
   },
@@ -110,6 +117,7 @@ export const CATALOGUE_SUMMARIES: Record<string, Summary> = {
     ja: '四節点の線形弾性板曲げ要素を、一般的なシェル定式化の特別な場合として導出し、例題の解でその予測性能を評価します。',
     vi: 'Suy ra một phần tử uốn tấm đàn hồi tuyến tính bốn nút như một trường hợp đặc biệt của công thức vỏ tổng quát và dùng các lời giải ví dụ để đánh giá các dự đoán của nó.',
     ko: '일반 쉘 정식의 특수한 경우로 사절점 선형 탄성 판 휨 요소를 유도하고, 예제 해로 그 예측을 평가합니다.',
+    pl: 'Wyprowadza czterowęzłowy liniowo-sprężysty element płytowy zginany jako szczególny przypadek ogólnego sformułowania powłokowego i ocenia jego przewidywania na przykładowych rozwiązaniach.',
     zh: "将四节点线弹性板弯曲单元作为一般壳格式的特例推导出来，并通过算例解评估其预测结果。",
     nl: "Leidt een lineair-elastisch plaatbuigingselement met vier knopen af als bijzonder geval van een algemene schaalformulering en beoordeelt de voorspellingen aan de hand van voorbeeldoplossingen.",
   },
@@ -124,6 +132,7 @@ export const CATALOGUE_SUMMARIES: Record<string, Summary> = {
     ja: '変位の自由度が九つの三節点三角形板曲げ要素を比較します。理論的評価と数値的評価の両方で、検討した中では離散 Kirchhoff 型とハイブリッド応力型の定式化が優れていました。',
     vi: 'So sánh ba phần tử uốn tấm tam giác ba nút với chín bậc tự do chuyển vị. Các đánh giá lý thuyết và số cho thấy công thức Kirchhoff rời rạc và công thức ứng suất lai là tốt hơn trong số các phương án được xem xét.',
     ko: '변위 자유도가 아홉 개인 삼절점 삼각형 판 휨 요소들을 비교합니다. 이론적, 수치적 평가에서 검토한 대안 중 이산 Kirchhoff 정식과 하이브리드 응력 정식이 유리합니다.',
+    pl: 'Porównuje trójwęzłowe trójkątne elementy płytowe zginane z dziewięcioma przemieszczeniowymi stopniami swobody. Oceny teoretyczne i numeryczne wskazują spośród badanych wariantów na sformułowania dyskretne Kirchhoffa i hybrydowo-naprężeniowe.',
     zh: "比较九位移自由度的三节点三角形板弯曲单元。理论与数值评估表明，在所考察的方案中，离散 Kirchhoff 格式和混合应力格式更优。",
     nl: "Vergelijkt driehoekige plaatbuigingselementen met drie knopen en negen verplaatsingsvrijheidsgraden. Theoretische en numerieke beoordelingen geven van de onderzochte alternatieven de voorkeur aan de discrete-Kirchhoff- en hybride-spanningsformuleringen.",
   },
@@ -138,6 +147,7 @@ export const CATALOGUE_SUMMARIES: Record<string, Summary> = {
     ja: '補間した共変の膜ひずみとせん断ひずみを変位場に結びつける、九節点と十六節点の MITC シェル要素を示します。数値試験でその予測性能を評価します。',
     vi: 'Trình bày các phần tử vỏ MITC chín nút và mười sáu nút, gắn các biến dạng màng và biến dạng cắt hiệp biến được nội suy với trường chuyển vị. Các thử nghiệm số đánh giá hiệu quả dự đoán của chúng.',
     ko: '공변 막 변형률과 전단 변형률의 보간을 변위장에 묶는 구절점 및 십육절점 MITC 쉘 요소를 제시합니다. 수치 시험으로 예측 성능을 평가합니다.',
+    pl: 'Przedstawia dziewięcio- i szesnastowęzłowe elementy powłokowe MITC, które wiążą interpolowane kowariantne odkształcenia błonowe i postaciowe z polem przemieszczeń. Testy numeryczne oceniają ich zdolność predykcyjną.',
     zh: "提出九节点和十六节点 MITC 壳单元，将插值的协变薄膜应变和剪切应变与位移场联系起来。数值试验评估了它们的预测性能。",
     nl: "Presenteert MITC-schaalelementen met negen en zestien knopen die geïnterpoleerde covariante membraan- en afschuifrekken aan het verplaatsingsveld koppelen. Numerieke tests beoordelen hun voorspellende prestaties.",
   },
@@ -152,6 +162,7 @@ export const CATALOGUE_SUMMARIES: Record<string, Summary> = {
     ja: '薄いシェルが膜作用と曲げのどちらに支配されるかを、形状と境界条件がどう決めるかを説明します。収束性とその板厚依存性を評価するための試験問題も提案します。',
     vi: 'Giải thích hình học và điều kiện biên quyết định một vỏ mỏng bị chi phối bởi tác dụng màng hay uốn. Đề xuất các trường hợp thử để đánh giá sự hội tụ và sự phụ thuộc của nó vào chiều dày vỏ.',
     ko: '기하와 경계 조건이 얇은 쉘을 막 거동 지배 또는 휨 지배로 만드는 방식을 설명합니다. 수렴과 두께 의존성을 평가하기 위한 시험 사례를 제안합니다.',
+    pl: 'Objaśnia, jak geometria i warunki brzegowe decydują o tym, czy w cienkiej powłoce dominuje stan błonowy, czy zginanie. Proponuje przypadki testowe do oceny zbieżności i jej zależności od grubości powłoki.',
     zh: "阐明几何和边界条件如何决定薄壳以薄膜作用还是以弯曲作用为主。提出用于评估收敛性及其对壳厚度依赖性的测试算例。",
     nl: "Legt uit hoe geometrie en randvoorwaarden bepalen of een dunne schaal wordt gedomineerd door membraanwerking of buiging. Stelt testgevallen voor om convergentie en de afhankelijkheid ervan van de schaaldikte te beoordelen.",
   },
@@ -166,6 +177,7 @@ export const CATALOGUE_SUMMARIES: Record<string, Summary> = {
     ja: 'ねじれの分布や断面が異なる、初期ねじれのある梁の三つの解釈を比較します。数値結果から、MacNeal-Harder の基準は、縁が曲線になった線形ねじれの梁であると分かります。',
     vi: 'So sánh ba cách diễn giải một dầm xoắn ban đầu với các phân bố xoắn và tiết diện khác nhau. Các kết quả số xác định tham chiếu MacNeal-Harder là một dầm xoắn tuyến tính có các cạnh cong.',
     ko: '비틀림 분포와 단면이 다른 초기 비틀림 보에 대한 세 가지 해석을 비교합니다. 수치 결과는 MacNeal-Harder 기준이 모서리가 곡선인 선형 비틀림 보임을 보여 줍니다.',
+    pl: 'Porównuje trzy interpretacje początkowo skręconej belki o różnych rozkładach skręcenia i przekrojach. Wyniki numeryczne wskazują, że odniesienie MacNeala-Hardera to belka skręcona liniowo o zakrzywionych krawędziach.',
     zh: "比较初始扭转梁的三种解释，涉及不同的扭转分布和截面。数值结果表明，MacNeal-Harder 基准算例是一根边缘弯曲的线性扭转梁。",
     nl: "Vergelijkt drie interpretaties van een aanvankelijk gedraaide ligger met verschillende wringingsverdelingen en doorsneden. De numerieke resultaten identificeren de MacNeal-Harder-referentie als een lineair gedraaide ligger met gekromde randen.",
   },
@@ -180,6 +192,7 @@ export const CATALOGUE_SUMMARIES: Record<string, Summary> = {
     ja: 'シェル解析の基本的な基準に基づき、選んだ試験問題で MITC シェル要素を評価します。報告された結果は、一般的な工学の用途での使用を裏づけています。',
     vi: 'Đánh giá các phần tử vỏ MITC trên một số bài toán thử chọn lọc theo các tiêu chí cơ bản của phân tích vỏ. Các kết quả được báo cáo ủng hộ việc dùng chúng cho các ứng dụng kỹ thuật tổng quát.',
     ko: '기본적인 쉘 해석 기준을 사용하여 선별한 시험 문제에서 MITC 쉘 요소를 평가합니다. 보고된 결과는 일반적인 공학 응용에서의 사용을 뒷받침합니다.',
+    pl: 'Ocenia elementy powłokowe MITC na wybranych zadaniach testowych według podstawowych kryteriów analizy powłok. Przedstawione wyniki uzasadniają ich stosowanie w ogólnych zastosowaniach inżynierskich.',
     zh: "以壳分析的基本准则，在若干选定的测试问题上评估 MITC 壳单元。所报告的结果支持将其用于一般工程应用。",
     nl: "Evalueert MITC-schaalelementen op geselecteerde testproblemen met fundamentele criteria voor schaalanalyse. De gerapporteerde resultaten ondersteunen hun gebruik voor algemene technische toepassingen.",
   },
@@ -451,7 +464,7 @@ export const CATALOGUE_SUMMARIES: Record<string, Summary> = {
   },
 };
 
-const TRANSLATED: readonly string[] = ['es', 'pt', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko'];
+const TRANSLATED: readonly string[] = ['es', 'pt', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko', 'pl'];
 
 export function summaryEntryIn(paper: { id: string; summary?: string | null }, locale: string): { text: string; lang: string } {
   const own = CATALOGUE_SUMMARIES[paper.id];

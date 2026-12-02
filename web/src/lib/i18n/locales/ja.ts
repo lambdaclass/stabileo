@@ -4389,6 +4389,7 @@ const ja: Translations = {
   'lang.nl': "Nederlands",
   'lang.ja': "日本語",
   'lang.ko': "한국어",
+  'lang.pl': 'Polski',
   'lang.ru': "Русский",
   'lang.ar': "العربية",
   'lang.id': "Bahasa Indonesia",

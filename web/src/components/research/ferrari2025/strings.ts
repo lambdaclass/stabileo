@@ -545,7 +545,43 @@ const ko: FerrariStrings = {
   rows: {"lambda-numerical": "임계하중 λ₁, 논문의 수치 값", "lambda-closed": "임계하중 λ₁, 닫힌 형태 해", "alpha-closed": "선형 계수 α (λ/λ₁), 닫힌 형태 해", "beta-closed": "2차 계수 β (λ/λ₁), 닫힌 형태 해"},
 };
 
-export const translations = { en, es, pt, de, fr, tr, hu, it, zh, nl, ru, id, ja, vi, ko };
+const pl: FerrariStrings = {
+  title: ferrariCard.pl.title,
+  checksLabel: "Względem opublikowanych wartości, różnic skończonych i obliczeń natywnych",
+  lead: ferrariCard.pl.lead,
+  scope: "Co zostało odtworzone",
+  scopeText: "Prosta rama Roorda z §2.1.2, wyłącznie na silniku produkcyjnym. Wyboczenie liniowe daje obciążenie krytyczne λ₁ modelu z artykułu. Współczynniki α i β dla λ/λ₁ pochodzą z rozwidlonej gałęzi ramy doskonałej, wyznaczonej punkt po punkcie produkcyjnym solwerem współobrotowym. Aplikacja wyznacza też ścieżkę ramy z imperfekcją produkcyjnym solwerem z metodą długości łuku, dla obu znaków imperfekcji.",
+  model: "Dwa pręty o długości {length} m, przegubowo podparte na zewnętrznych końcach i sztywno połączone w narożu. E = {young} MPa, A = {area} m², J = {inertia} m⁴. W narożu działa skierowane w dół obciążenie odniesienia {force} kN. Ścieżka z imperfekcją dodaje tam moment odniesienia {moment} kN·m; elementów na pręt: {elements}.",
+  methodHeading: "Jak obliczane są α i β",
+  method: `Sztywna sprężyna obrotowa utrzymuje naroże ramy doskonałej przy obrocie θ, podczas gdy obciążenie naroża rośnie; mnożnik obciążenia, przy którym przyłożony moment w narożu równoważy moment zwrotny sprężyny, jest punktem λ(θ) rozwidlonej gałęzi. Sześć takich punktów, θ = ±h, ±2h i ±3h, wyznacza wielomian ${momentFit} piątego stopnia, więc α i β przybliżają współczynniki rozwinięcia Taylora gałęzi względem obrotu naroża, przy czym θ jest dodatnie po stronie, w którą obciążenie rośnie. Wzór zamknięty z artykułu zakłada pręty nieodkształcalne osiowo, dlatego w tych punktach użyto prętów o sztywności osiowej {factor} razy większej niż w artykule, z {elements} elementami na pręt. ${perfectBranch}.`,
+  extensible: "Przy opublikowanym polu przekroju osiowe skrócenie obraca naroże już od pierwszego kroku obciążenia. Zmniejszenie h o połowę zmienia α z {first} na {second}. Takie wyznaczenie nie daje stabilnego α dla ramy odkształcalnej osiowo.",
+  beta: "β się nie zgadza. U nas wynosi {beta} względem obrotu naroża i {modal} we współrzędnej modalnej opisanej w artykule, czyli w rzucie na postać wyboczenia ortogonalną do poprawki drugiego rzędu; artykuł podaje {paper}. Artykuł nie mówi, do jakiej współrzędnej drugiego rzędu odnosi się jego β, więc pokazujemy ten wiersz jako niespełniony, zamiast wybierać współrzędną, która pozwoliłaby go spełnić.",
+  tolerances: "Tolerancje: λ₁ w granicach 10⁻⁴ od zaokrąglonej wartości numerycznej i 0.1% od wzoru zamkniętego; α w granicach 0.4% i β w granicach 1.1%, czyli własnych różnic artykułu między wartościami numerycznymi i ze wzoru zamkniętego, zaokrąglonych w górę do następnych 0.1%.",
+  evidence: "Dalsze sprawdzenia",
+  evidenceText: "Nasze α zmienia się o {mesh} (względnie) między 40 elementami na pręt a jego ekstrapolacją Richardsona, o {step} po zmniejszeniu kroku h o połowę i o {stiff} po podzieleniu sztywności osiowej przez dziesięć. Każda pochodna cząstkowa energii jednego elementu do czwartego rzędu zgadza się z różnicami centralnymi w granicach {derivative} (tolerancja {derivativeTolerance}). Każda zapisana próbka ścieżki jest odtwarzana przez produkcyjny solwer z metodą długości łuku.",
+  missing: "Nie objęto: badań optymalizacyjnych, asymptotycznego przybliżenia ścieżki z rysunku 2b, wielu postaci, układu z 704 prętów i jakichkolwiek eksperymentów.",
+  replay: "Wcześniej obliczony przebieg (ten sam solwer produkcyjny)",
+  live: "Obliczenia na żywo w przeglądarce",
+  cached: "Wynik zapisany w tej przeglądarce",
+  run: "Przelicz na żywo",
+  stop: "Zatrzymaj",
+  restart: "Odtwórz od nowa",
+  step: "Próbka ścieżki",
+  failed: "Obliczenia na żywo nie powiodły się. Zachowano ostatnio wyświetlone dane.",
+  path: "Evenwichtspad van de booglengtesolver",
+  theta: "Obrót naroża (rad)",
+  lambda: "Mnożnik obciążenia λ",
+  viewer: "Przemieszczenie ramy Roorda",
+  disclaimer: "Badania, nie narzędzie projektowe.",
+  imperfection: "Imperfekcja",
+  signs: "Artykuł wyznacza ścieżki dla obu znaków imperfekcji. Przy {opposite} kN·m nasza ścieżka nadal skręca w stronę, w którą obciążenie maleje: skrócenie słupa obraca naroże bardziej niż ten moment. Przy {larger} kN·m podąża gałęzią, w której obciążenie rośnie.",
+  tryNegative: "Wyznacz ścieżkę dla przeciwnego momentu",
+  tryLarger: "Wyznacz ścieżkę dla większego przeciwnego momentu",
+  pathNote: "Każda zapisana próbka ścieżki jest sprawdzana względem natywnego obliczenia produkcyjnego, a solwer w przeglądarce względem natywnego stanu końcowego. Ścieżki nie porównuje się z rysunkiem 2b.",
+  rows: {"lambda-numerical": "Obciążenie krytyczne λ₁, wartość numeryczna z artykułu", "lambda-closed": "Obciążenie krytyczne λ₁, wzór zamknięty", "alpha-closed": "współczynnik liniowy α (λ/λ₁), wzór zamknięty", "beta-closed": "współczynnik kwadratowy β (λ/λ₁), wzór zamknięty"},
+};
+
+export const translations = { en, es, pt, de, fr, tr, hu, it, zh, nl, ru, id, ja, vi, ko, pl };
 export { ferrariLocale };
 export const ferrariStrings = () => translations[ferrariLocale()];
 export const fill = (template: string, values: Record<string, string>) =>

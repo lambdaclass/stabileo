@@ -255,6 +255,14 @@ const S: Record<'es' | 'en', PaperStrings> & Partial<Record<PublicLocale, PaperS
     copyFailed: "복사하지 못했습니다: 아래 BibTeX를 선택하십시오",
     bibtex: "BibTeX 보기",
   },
+  pl: {
+    venue: 'Zaprezentowano na 29. Argentyńskich Dniach Inżynierii Konstrukcyjnej (JAIE 2026).',
+    download: 'Pobierz PDF',
+    original: 'Oryginał w języku hiszpańskim (PDF)',
+    language: '',
+    metaTitle: 'Tworzenie agenta do obliczeń konstrukcyjnych na bazie zweryfikowanego solwera (artykuł) — Stabileo',
+    metaDescription: 'Pełny artykuł: agent AI do obliczeń konstrukcyjnych jest niezawodny tylko wtedy, gdy steruje zweryfikowanym solwerem i nigdy sam nie podaje liczb.',
+  },
   zh: {
     venue: '发表于第 29 届阿根廷结构工程会议（JAIE 2026）。',
     download: '下载 PDF',
