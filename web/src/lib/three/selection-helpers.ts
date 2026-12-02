@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { colourRampHex } from './colour-ramp';
+import { ink, ink3, inkIsLight } from '../theme/ink';
 
 /** Canonical axis palette — shared by the world-origin axes (grid.ts) and the
  *  per-member local-axis triads so the same axis never renders two colors.
@@ -37,6 +38,35 @@ export const COLORS: Record<string, number> = {
   deformed:        0xe5482a,  /* the answer to the question, so it reads as the result */
   background:      0x0c1620,  /* --st-ink */
 };
+
+const DARK_SCENE = { ...COLORS };
+const LIGHT_SCENE: Record<string, number> = {
+  node: 0x3f4d59,
+  nodeHovered: 0x0f1b26,
+  frame: 0x2f3c48,
+  frameWire: 0x3f4d59,
+  truss: 0x4c5b68,
+  elementHovered: 0x0f1b26,
+  support: 0x3f4d59,
+  load: 0xc0392b,
+  moment: 0x9a6b06,
+  reaction: 0x17803f,
+  deformed: 0xd23e1f,
+  background: 0xeef2f5,
+};
+
+const EDITOR_DARK_SCENE: Record<string, number> = { background: 0x2b313b };
+
+export function sceneBackground(light: boolean, surface: 'editor' | 'public'): number {
+  return light ? LIGHT_SCENE.background : surface === 'editor' ? EDITOR_DARK_SCENE.background : DARK_SCENE.background;
+}
+
+/** Recolours the shared palette in place; scenes built afterwards read the new values. */
+export function setSceneTheme(light: boolean, surface: 'editor' | 'public' = 'editor'): void {
+  for (const [k, v] of Object.entries(DARK_SCENE)) COLORS[k] = light ? ink3(v) : v;
+  if (light) Object.assign(COLORS, LIGHT_SCENE);
+  else if (surface === 'editor') Object.assign(COLORS, EDITOR_DARK_SCENE);
+}
 
 /** Give `obj` a private copy of a shared material before it gets recoloured.
  *
@@ -161,7 +191,7 @@ function drawStripCanvas(text: string, color: string): HTMLCanvasElement {
   canvas.width = Math.max(STRIP_H, Math.ceil(w + STRIP_H * 0.25));
   canvas.height = STRIP_H;
   const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = color;
+  ctx.fillStyle = ink(color);
   ctx.font = `bold ${px}px sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -197,7 +227,7 @@ function drawLabelCanvas(text: string, color: string, fontSize: number): { canva
   canvas.width = Math.min(size, Math.ceil(w + px * 0.5));
   canvas.height = Math.min(size, Math.ceil(px * 1.4));
   const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = color;
+  ctx.fillStyle = ink(color);
   ctx.font = `bold ${px}px sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -233,7 +263,7 @@ const textTextureCache = new Map<string, THREE.CanvasTexture>();
 const labelMaterials = new Map<string, THREE.SpriteMaterial>();
 
 function labelTexture(text: string, color: string, fontSize: number, strip = false): THREE.CanvasTexture {
-  const key = `${text}|${color}|${strip ? 'strip' : fontSize}`;
+  const key = `${inkIsLight() ? 'L|' : ''}${text}|${color}|${strip ? 'strip' : fontSize}`;
   const cached = textTextureCache.get(key);
   if (cached) {
     // Refresh recency (Map iteration is insertion-ordered for eviction).

@@ -116,9 +116,9 @@
   }
 
   .ft-opt-btn.active {
-    background: var(--st-accent);
+    background: var(--st-accent-fill);
     border-color: var(--st-danger);
-    color: white;
+    color: var(--st-text-on-accent);
   }
 
   .ft-opt-btn.glyph .jg {

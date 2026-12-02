@@ -615,7 +615,7 @@
   /* Examples brings its own headings, so it only needs the spacing. */
   .file-btn:hover:not(:disabled) {
     background: var(--st-surface-3);
-    color: white;
+    color: var(--st-text);
   }
 
   .file-btn:disabled {
@@ -821,7 +821,7 @@
 
   .small-btn:hover:not(:disabled) {
     background: var(--st-surface-3);
-    color: white;
+    color: var(--st-text);
   }
 
   .small-btn:disabled {

@@ -527,7 +527,7 @@
 
   .ifc-btn-import {
     padding: 6px 16px;
-    background: var(--st-accent);
+    background: var(--st-accent-fill);
     border: none;
     border-radius: var(--st-radius);
     color: var(--st-text-on-accent);
@@ -536,6 +536,6 @@
     font-weight: 600;
   }
 
-  .ifc-btn-import:hover { background: var(--st-accent-hover); }
+  .ifc-btn-import:hover { background: var(--st-accent-fill-hover); }
   .ifc-btn-import:disabled { opacity: 0.4; cursor: not-allowed; }
 </style>

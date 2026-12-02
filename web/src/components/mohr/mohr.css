@@ -360,3 +360,5 @@
   :is(.mh, .mh-shell) .mh-range { min-height: 44px; }
   .mh-plot .mh-hit-area { r: 22px; }
 }
+
+:root[data-theme='light'] :is(.mh, .mh-shell) { --mh-principal: var(--st-text-2); }

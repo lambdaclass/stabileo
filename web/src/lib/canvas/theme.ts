@@ -13,6 +13,8 @@
  * `refreshCanvasTheme()` if the tokens ever become themeable at runtime.
  */
 
+import { inkIsLight } from '../theme/ink';
+
 const FALLBACK = {
   grid: 'rgba(143, 163, 179, 0.13)',
   axis: 'rgba(143, 163, 179, 0.32)',
@@ -55,7 +57,7 @@ export type CanvasTheme = { -readonly [K in keyof typeof FALLBACK]: string };
 let cache: CanvasTheme | null = null;
 
 function read(name: string, fallback: string): string {
-  if (typeof document === 'undefined') return fallback;
+  if (typeof document === 'undefined' || inkIsLight()) return fallback;
   const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   return v || fallback;
 }

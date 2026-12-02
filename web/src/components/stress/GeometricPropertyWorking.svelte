@@ -171,7 +171,7 @@
     text-transform: uppercase;
     letter-spacing: 0.5px;
     cursor: pointer;
-    border-bottom: 1px solid rgba(26, 74, 122, 0.3);
+    border-bottom: 1px solid color-mix(in srgb, var(--st-blue) 30%, transparent);
   }
   .ssp-section-toggle:hover { color: var(--st-text-2); }
   .ssp-chevron { font-size: 0.6rem; width: 10px; }
@@ -207,7 +207,7 @@
   .tw-row > :global(*:not(.tw-name)) { text-align: right; }
   .tw-head {
     color: var(--st-text-3);
-    border-bottom: 1px solid rgba(26, 74, 122, 0.35);
+    border-bottom: 1px solid color-mix(in srgb, var(--st-blue) 35%, transparent);
     font-family: inherit;
   }
   .tw-name { font-family: inherit; overflow: hidden; text-overflow: ellipsis; }
@@ -215,7 +215,7 @@
      styling only stops it looking like a typo. */
   .tw-void { color: var(--st-text-3); font-style: italic; }
   .tw-total {
-    border-top: 1px solid rgba(26, 74, 122, 0.35);
+    border-top: 1px solid color-mix(in srgb, var(--st-blue) 35%, transparent);
     margin-top: 2px;
     padding-top: 3px;
     font-weight: 600;
@@ -234,7 +234,7 @@
     gap: 8px;
     margin-top: 7px;
     padding-top: 5px;
-    border-top: 1px solid rgba(26, 74, 122, 0.3);
+    border-top: 1px solid color-mix(in srgb, var(--st-blue) 30%, transparent);
     font-size: 0.68rem;
   }
   .tw-formula { color: var(--st-text-3); }
@@ -257,8 +257,8 @@
     display: inline-block;
     padding: 2px 7px;
     border-radius: 3px;
-    background: rgba(127, 212, 204, 0.14);
-    border: 1px solid rgba(127, 212, 204, 0.35);
+    background: color-mix(in srgb, var(--st-value) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--st-value) 35%, transparent);
     color: var(--st-value);
     font-size: 0.62rem;
   }
@@ -297,13 +297,13 @@
     width: 13px;
     height: 13px;
     border-radius: 50%;
-    background: rgba(127, 212, 204, 0.12);
+    background: color-mix(in srgb, var(--st-value) 12%, transparent);
     color: var(--st-value);
     font-size: 0.5rem;
     font-weight: 700;
     cursor: help;
     flex-shrink: 0;
-    border: 1px solid rgba(127, 212, 204, 0.25);
+    border: 1px solid color-mix(in srgb, var(--st-value) 25%, transparent);
     opacity: 0.6;
     font-style: normal;
     line-height: 1;

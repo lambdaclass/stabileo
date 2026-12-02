@@ -619,3 +619,101 @@ test.describe('@smoke one tab, three modes', () => {
     await expect(page).toHaveURL(/\/app\/pro/);
   });
 });
+
+test.describe('@smoke the light theme', () => {
+  const cornerPixel = (page: Page, selector: string) => page.evaluate((sel) => {
+    const c = [...document.querySelectorAll<HTMLCanvasElement>(sel)].sort((a, b) => b.width * b.height - a.width * a.height)[0];
+    const probe = document.createElement('canvas');
+    probe.width = 1; probe.height = 1;
+    const g = probe.getContext('2d')!;
+    g.drawImage(c, 4, c.height - 4, 1, 1, 0, 0, 1, 1);
+    return [...g.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+  }, selector);
+
+  test('Settings turns the whole editor light, the drawing included, and it stays after a reload', async ({ page }) => {
+    await openBasic(page);
+    await loadModel(page, 'portal-frame');
+    const canvas = '.viewport2d-wrapper canvas';
+    expect(Math.max(...await cornerPixel(page, canvas)), 'the drawing starts on the dark ground').toBeLessThan(90);
+
+    await page.getByTestId('rb-settings').click();
+    await page.getByTestId('cfg-theme').selectOption('light');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await expect.poll(async () => Math.min(...await cornerPixel(page, canvas)), { message: 'the drawing is redrawn on a light ground' }).toBeGreaterThan(200);
+
+    await page.reload();
+    await page.waitForFunction(() => !!window.__stabileo, null, { timeout: 45_000 });
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+
+    await page.getByTestId('ws-space').click();
+    await loadModel(page, '3d-portal-frame');
+    const scene = '.viewport3d-wrapper canvas';
+    await expect.poll(async () => Math.min(...await cornerPixel(page, scene)), { message: 'the 3D scene is light too' }).toBeGreaterThan(200);
+
+    const toggle = page.getByTestId('theme-toggle');
+    await expect(toggle).toHaveAccessibleName('Switch to dark mode');
+    await toggle.click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect(toggle).toHaveAccessibleName('Switch to light mode');
+    await expect.poll(async () => Math.max(...await cornerPixel(page, scene))).toBeLessThan(90);
+    if (!(await page.getByTestId('cfg-theme').isVisible())) await page.getByTestId('rb-settings').click();
+    await expect(page.getByTestId('cfg-theme'), 'the title bar button and Settings are one setting').toHaveValue('dark');
+  });
+
+  test('the home page takes the editor theme: light carries over, and dark is the site ink rather than the editor slate', async ({ page }) => {
+    await page.addInitScript(() => { try { if (!sessionStorage.getItem('seeded')) localStorage.setItem('stabileo-theme', 'dark'); sessionStorage.setItem('seeded', '1'); } catch { /* private */ } });
+    await openBasic(page);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await page.locator('.app-header').getByTestId('tb-home').click();
+    await expect(page.locator('html')).not.toHaveAttribute('data-theme', /./);
+    await page.goBack();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await page.getByTestId('theme-toggle').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await page.locator('.app-header').getByTestId('tb-home').click();
+    await expect(page.locator('#app .site-header')).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  });
+
+  test('switching the theme keeps the 3D view where the user left it', async ({ page }) => {
+    await openBasic(page);
+    await page.getByTestId('ws-space').click();
+    await loadModel(page, '3d-portal-frame');
+    await page.getByTestId('cam-menu').click();
+    await page.getByTestId('cam-view-top').click();
+    await page.waitForTimeout(250);
+    const before = (await page.evaluate(() => window.__stabileo.cameraState()))!;
+    await page.getByTestId('theme-toggle').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await expect.poll(async () => (await page.evaluate(() => window.__stabileo.cameraState()))!.polarDeg).toBeCloseTo(before.polarDeg, 1);
+    const after = (await page.evaluate(() => window.__stabileo.cameraState()))!;
+    expect(Math.max(...after.pos.map((v, i) => Math.abs(v - before.pos[i])))).toBeLessThan(1e-6);
+  });
+
+  test('the title bar toggle is a desktop control; a phone switches the theme in Settings and keeps it', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openBasic(page);
+    await expect(page.getByTestId('theme-toggle')).toHaveCount(0);
+    const html = page.locator('html');
+    const pick = (await html.getAttribute('data-theme')) === 'light' ? 'dark' : 'light';
+    await page.getByTestId('rb-settings').click();
+    await page.getByTestId('cfg-theme').selectOption(pick);
+    await expect(html).toHaveAttribute('data-theme', pick);
+    await page.reload();
+    await page.waitForFunction(() => !!window.__stabileo, null, { timeout: 45_000 });
+    await expect(html).toHaveAttribute('data-theme', pick);
+    if (!(await page.getByTestId('cfg-theme').isVisible())) await page.getByTestId('rb-settings').click();
+    await expect(page.getByTestId('cfg-theme')).toHaveValue(pick);
+  });
+
+  test('on a tablet the toggle gives its width back to the title bar', async ({ page }) => {
+    await page.setViewportSize({ width: 820, height: 720 });
+    await openBasic(page);
+    await page.getByTestId('ws-pro').click();
+    await expect(page.getByTestId('pro-settings')).toBeVisible();
+    await expect(page.getByTestId('theme-toggle')).toBeHidden();
+    expect(await page.evaluate(() => document.body.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await expect(page.getByTestId('theme-toggle')).toBeVisible();
+  });
+});

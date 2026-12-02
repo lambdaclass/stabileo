@@ -505,7 +505,7 @@
   .kp-quick-btn:hover {
     border-color: var(--st-surface-3);
     color: var(--st-text-2);
-    background: rgba(23, 41, 58, 0.3);
+    background: color-mix(in srgb, var(--st-surface-3) 30%, transparent);
   }
   /*
      N / E / Q are view toggles, so they take the accent every other active
@@ -569,7 +569,7 @@
 
   .kp-section-toggle {
     width: 100%;
-    background: rgba(23, 41, 58, 0.3);
+    background: color-mix(in srgb, var(--st-surface-3) 30%, transparent);
     border: none;
     border-radius: 4px;
     color: var(--st-text-2);
@@ -581,7 +581,7 @@
     margin-top: 0.25rem;
     transition: background 0.15s;
   }
-  .kp-section-toggle:hover { background: rgba(23, 41, 58, 0.6); }
+  .kp-section-toggle:hover { background: color-mix(in srgb, var(--st-surface-3) 60%, transparent); }
 
   .kp-chevron {
     display: inline-block;
@@ -716,8 +716,8 @@
 
   .kp-sub-toggle {
     width: 100%;
-    background: rgba(30, 45, 70, 0.4);
-    border: 1px dashed rgba(23, 41, 58, 0.5);
+    background: color-mix(in srgb, var(--st-surface-3) 40%, transparent);
+    border: 1px dashed color-mix(in srgb, var(--st-surface-3) 50%, transparent);
     border-radius: 4px;
     color: var(--st-text-2);
     font-size: 0.72rem;
@@ -728,7 +728,7 @@
     margin-top: 0.4rem;
     transition: background 0.15s;
   }
-  .kp-sub-toggle:hover { background: rgba(23, 41, 58, 0.5); color: var(--st-text-2); }
+  .kp-sub-toggle:hover { background: color-mix(in srgb, var(--st-surface-3) 50%, transparent); color: var(--st-text-2); }
 
   .kp-sub-section {
     padding: 0.2rem 0;
@@ -756,7 +756,7 @@
     cursor: pointer;
     transition: background 0.12s;
   }
-  .kp-elem-toggle:hover { background: rgba(255, 255, 255, 0.03); }
+  .kp-elem-toggle:hover { background: color-mix(in srgb, var(--st-text) 3%, transparent); }
   .kp-elem-toggle-left {
     font-size: 0.72rem;
     font-weight: 600;
@@ -782,7 +782,7 @@
 
   .kp-elem-body {
     padding: 0.15rem 0.4rem 0.3rem;
-    border-top: 1px solid rgba(23, 41, 58, 0.3);
+    border-top: 1px solid color-mix(in srgb, var(--st-surface-3) 30%, transparent);
   }
 
   .kp-dof-line {
@@ -821,7 +821,7 @@
     font-style: italic;
     margin-top: 0.15rem;
     padding-top: 0.1rem;
-    border-top: 1px solid rgba(23, 41, 58, 0.2);
+    border-top: 1px solid color-mix(in srgb, var(--st-surface-3) 20%, transparent);
   }
 
   @media (max-width: 640px) {

@@ -75,9 +75,9 @@
   }
   .ft-opt-btn:hover { background: var(--st-surface-3); color: var(--st-text); }
   .ft-opt-btn.active {
-    background: var(--st-accent);
+    background: var(--st-accent-fill);
     border-color: var(--st-danger);
-    color: white;
+    color: var(--st-text-on-accent);
   }
   .ft-seg .ft-opt-btn { border-radius: 0; }
   .ft-seg .ft-opt-btn:first-child { border-radius: 4px 0 0 4px; }

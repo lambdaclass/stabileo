@@ -6,6 +6,7 @@
   import { feedbackDialog } from '../../lib/store/feedback-dialog.svelte';
   import { SOCIAL_LINKS, SOCIAL_ICONS } from '../../lib/contact/channels';
   import Icon from '../ribbon/Icon.svelte';
+  import ThemeToggle from '../ThemeToggle.svelte';
 
   const DISCORD = SOCIAL_LINKS.find((l) => l.id === 'discord')!.href;
 
@@ -13,6 +14,8 @@
   const label = $derived(left ? t('appShell.panelRight') : t('appShell.panelLeft'));
   const canSendFeedback = $derived(__PUBLIC_FEATURES__.accounts && (authStore.isAuthenticated || authStore.userLoginEnabled));
 </script>
+
+<span class="ta-theme"><ThemeToggle toLight={t('landing.themeToLight')} toDark={t('landing.themeToDark')} /></span>
 
 <button
   class="ta-btn"
@@ -57,6 +60,8 @@
   }
 
   .ta-btn:hover { background: var(--st-surface-2); color: var(--st-text); }
+  .ta-btn:focus-visible { outline: 2px solid var(--st-focus); outline-offset: 1px; }
+  .ta-theme { display: contents; --theme-toggle-fg: var(--st-text-2); --theme-toggle-hover: var(--st-text); }
 
   .ta-pill {
     display: inline-flex;
@@ -99,5 +104,9 @@
   @media (max-width: 1100px) {
     .ta-feedback .ta-label { display: none; }
     .ta-feedback { padding: 0 7px; }
+  }
+
+  @media (max-width: 899px) {
+    .ta-theme { display: none; }
   }
 </style>

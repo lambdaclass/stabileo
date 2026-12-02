@@ -494,7 +494,7 @@
   border: 1px solid var(--hair);
   border-radius: var(--lp-radius);
   overflow: hidden;
-  background: var(--lp-ink);
+  background: var(--lp-ground);
 }
 
 .landing.blog .post-embed-frame iframe {

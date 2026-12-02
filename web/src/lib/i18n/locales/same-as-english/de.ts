@@ -114,6 +114,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'codes.cirsoc201.transverseSpacing.termDOver',
   'colEd.lift',
   'combos.method.linear',
+  'config.themeSystem',
   'config.unitImperial',
   'config.unitSI',
   'config.unitSImm',

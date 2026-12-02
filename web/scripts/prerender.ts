@@ -215,7 +215,8 @@ async function renderPostCard(browser: Browser, base: string, post: PostHead, ou
 const ROOT_REDIRECT = rootHandoffScript(LOCALES, DEFAULT_LOCALE);
 
 async function newCapturePage(browser: Browser, stars: number | null) {
-  const page = await newPrerenderPage(() => browser.newPage({ reducedMotion: 'reduce' }));
+  // The static HTML is the site's dark default; a light capture would bake the light theme-color into every page.
+  const page = await newPrerenderPage(() => browser.newPage({ reducedMotion: 'reduce', colorScheme: 'dark' }));
   await serveStarCount(page, stars);
   // Read the current route on every navigation: reused pages must not accumulate
   // locale-specific init scripts or inherit the previous route's preferences.
