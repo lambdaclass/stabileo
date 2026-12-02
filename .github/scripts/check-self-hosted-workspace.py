@@ -2,45 +2,48 @@
 
 A non-cone sparse checkout leaves core.sparseCheckout=true in the reused workspace's .git/config, which
 actions/checkout's `sparse-checkout disable` does not undo, so later full checkouts get the sparse set alone.
+A job counts as hosted (a fresh VM per job) only when every runs-on label is a literal GitHub or Ubicloud one.
 """
 from pathlib import Path
 import re
 import sys
 
+import yaml
+
 NAME = 'Clear sparse checkout state from earlier jobs'
-RUN = ('rm -f .git/index.lock .git/info/sparse-checkout .git/config.worktree; '
-       'git config --file .git/config --unset-all core.sparseCheckout || true')
-STEP = [f'- name: {NAME}', 'working-directory: ${{ github.workspace }}', f'run: {RUN}']
+RUN = ('rm -f .git/index.lock .git/config.lock .git/info/sparse-checkout .git/config.worktree && '
+       'if [ -f .git/config ]; then git config --file .git/config --unset-all core.sparseCheckout || [ $? -eq 5 ]; fi')
+STEP = {'name': NAME, 'working-directory': '${{ github.workspace }}', 'run': RUN}
+HOSTED = re.compile(r'(ubuntu|windows|macos|ubicloud)-[A-Za-z0-9._-]+')
 
 
 def jobs(text):
-    lines = text.splitlines()
-    start = next((i for i, l in enumerate(lines) if re.match(r'jobs:\s*$', l)), None)
-    if start is None:
+    root = yaml.compose(text)
+    if not isinstance(root, yaml.MappingNode):
         return []
-    out = []
-    for i in range(start + 1, len(lines)):
-        m = re.match(r'  ([A-Za-z0-9_-]+):\s*$', lines[i])
-        if m:
-            out.append((m.group(1), i + 1, []))
-        elif out and (lines[i].startswith('   ') or not lines[i].strip()):
-            out[-1][2].append(lines[i])
-        elif lines[i].strip() and not lines[i].startswith(' '):
-            break
-    return out
+    node = next((v for k, v in root.value if k.value == 'jobs'), None)
+    if not isinstance(node, yaml.MappingNode):
+        return []
+    data = yaml.safe_load(text)['jobs']
+    return [(k.value, k.start_mark.line + 1, data[k.value]) for k, _ in node.value]
 
 
-def self_hosted(body):
-    runs_on = next((l for l in body if re.match(r'    runs-on:', l)), '')
-    return 'self-hosted' in runs_on or '${{' in runs_on
+def hosted(runs_on):
+    labels = [runs_on] if isinstance(runs_on, str) else runs_on
+    return (isinstance(labels, list) and bool(labels)
+            and all(isinstance(label, str) and HOSTED.fullmatch(label) for label in labels))
 
 
-def violation(body):
-    lines = [l.strip() for l in body if l.strip() and not l.strip().startswith('#')]
-    checkout = next((i for i, l in enumerate(lines) if re.match(r'(- )?uses:\s*actions/checkout@', l)), None)
+def violation(job):
+    steps = job.get('steps') or []
+    checkout = next((i for i, s in enumerate(steps)
+                     if isinstance(s, dict) and str(s.get('uses', '')).strip().startswith('actions/checkout@')), None)
     if checkout is None:
         return None
-    reset = next((i for i in range(len(lines)) if lines[i:i + len(STEP)] == STEP), None)
+    allowed = [STEP]
+    if 'if' in steps[checkout]:
+        allowed.append({**STEP, 'if': steps[checkout]['if']})
+    reset = next((i for i, s in enumerate(steps) if s in allowed), None)
     if reset is None:
         return 'has no'
     if reset > checkout:
@@ -52,10 +55,10 @@ def violations(root):
     root = Path(root)
     out = []
     for wf in sorted((root / '.github/workflows').glob('*.y*ml')):
-        for name, line, body in jobs(wf.read_text()):
-            if not self_hosted(body):
+        for name, line, job in jobs(wf.read_text()):
+            if not isinstance(job, dict) or hosted(job.get('runs-on')):
                 continue
-            found = violation(body)
+            found = violation(job)
             if found:
                 out.append(f'{wf.relative_to(root).as_posix()}:{line} job {name} {found} "{NAME}" step')
     return out
@@ -66,6 +69,7 @@ if __name__ == '__main__':
     for v in found:
         print(v)
     if found:
-        print('a self-hosted runner reuses the workspace: put this step before the first actions/checkout of each job:')
-        print('\n'.join('      ' + ('  ' if i else '') + s for i, s in enumerate(STEP)))
+        print('a self-hosted runner reuses the workspace: put this step, with no other keys, before the first '
+              'actions/checkout of each job:')
+        print(yaml.safe_dump([STEP], sort_keys=False, width=1000))
         sys.exit(1)

@@ -392,7 +392,7 @@ jobs:
     steps:
       - name: Clear sparse checkout state from earlier jobs
         working-directory: ${{ github.workspace }}
-        run: rm -f .git/index.lock .git/info/sparse-checkout .git/config.worktree; git config --file .git/config --unset-all core.sparseCheckout || true
+        run: rm -f .git/index.lock .git/config.lock .git/info/sparse-checkout .git/config.worktree && if [ -f .git/config ]; then git config --file .git/config --unset-all core.sparseCheckout || [ $? -eq 5 ]; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           clean: true
@@ -423,7 +423,7 @@ jobs:
     steps:
       - name: Clear sparse checkout state from earlier jobs
         working-directory: ${{ github.workspace }}
-        run: rm -f .git/index.lock .git/info/sparse-checkout .git/config.worktree; git config --file .git/config --unset-all core.sparseCheckout || true
+        run: rm -f .git/index.lock .git/config.lock .git/info/sparse-checkout .git/config.worktree && if [ -f .git/config ]; then git config --file .git/config --unset-all core.sparseCheckout || [ $? -eq 5 ]; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           clean: true
@@ -519,7 +519,7 @@ jobs:
     steps:
       - name: Clear sparse checkout state from earlier jobs
         working-directory: ${{ github.workspace }}
-        run: rm -f .git/index.lock .git/info/sparse-checkout .git/config.worktree; git config --file .git/config --unset-all core.sparseCheckout || true
+        run: rm -f .git/index.lock .git/config.lock .git/info/sparse-checkout .git/config.worktree && if [ -f .git/config ]; then git config --file .git/config --unset-all core.sparseCheckout || [ $? -eq 5 ]; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           clean: true
@@ -570,7 +570,7 @@ jobs:
     steps:
       - name: Clear sparse checkout state from earlier jobs
         working-directory: ${{ github.workspace }}
-        run: rm -f .git/index.lock .git/info/sparse-checkout .git/config.worktree; git config --file .git/config --unset-all core.sparseCheckout || true
+        run: rm -f .git/index.lock .git/config.lock .git/info/sparse-checkout .git/config.worktree && if [ -f .git/config ]; then git config --file .git/config --unset-all core.sparseCheckout || [ $? -eq 5 ]; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -627,7 +627,7 @@ jobs:
     steps:
       - name: Clear sparse checkout state from earlier jobs
         working-directory: ${{ github.workspace }}
-        run: rm -f .git/index.lock .git/info/sparse-checkout .git/config.worktree; git config --file .git/config --unset-all core.sparseCheckout || true
+        run: rm -f .git/index.lock .git/config.lock .git/info/sparse-checkout .git/config.worktree && if [ -f .git/config ]; then git config --file .git/config --unset-all core.sparseCheckout || [ $? -eq 5 ]; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           clean: true
@@ -667,7 +667,7 @@ jobs:
     steps:
       - name: Clear sparse checkout state from earlier jobs
         working-directory: ${{ github.workspace }}
-        run: rm -f .git/index.lock .git/info/sparse-checkout .git/config.worktree; git config --file .git/config --unset-all core.sparseCheckout || true
+        run: rm -f .git/index.lock .git/config.lock .git/info/sparse-checkout .git/config.worktree && if [ -f .git/config ]; then git config --file .git/config --unset-all core.sparseCheckout || [ $? -eq 5 ]; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           clean: true
@@ -709,7 +709,7 @@ jobs:
     steps:
       - name: Clear sparse checkout state from earlier jobs
         working-directory: ${{ github.workspace }}
-        run: rm -f .git/index.lock .git/info/sparse-checkout .git/config.worktree; git config --file .git/config --unset-all core.sparseCheckout || true
+        run: rm -f .git/index.lock .git/config.lock .git/info/sparse-checkout .git/config.worktree && if [ -f .git/config ]; then git config --file .git/config --unset-all core.sparseCheckout || [ $? -eq 5 ]; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           clean: true
@@ -756,7 +756,7 @@ jobs:
     steps:
       - name: Clear sparse checkout state from earlier jobs
         working-directory: ${{ github.workspace }}
-        run: rm -f .git/index.lock .git/info/sparse-checkout .git/config.worktree; git config --file .git/config --unset-all core.sparseCheckout || true
+        run: rm -f .git/index.lock .git/config.lock .git/info/sparse-checkout .git/config.worktree && if [ -f .git/config ]; then git config --file .git/config --unset-all core.sparseCheckout || [ $? -eq 5 ]; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -841,7 +841,7 @@ jobs:
     steps:
       - name: Clear sparse checkout state from earlier jobs
         working-directory: ${{ github.workspace }}
-        run: rm -f .git/index.lock .git/info/sparse-checkout .git/config.worktree; git config --file .git/config --unset-all core.sparseCheckout || true
+        run: rm -f .git/index.lock .git/config.lock .git/info/sparse-checkout .git/config.worktree && if [ -f .git/config ]; then git config --file .git/config --unset-all core.sparseCheckout || [ $? -eq 5 ]; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -1016,7 +1016,7 @@ jobs:
         run: echo "::warning title=Pull request pool not used::STABILEO_PR_POOL is true, but this same-repository pull request ran on a GitHub-hosted runner. Check STABILEO_SELF_HOSTED and the stabileo-pr runners (Runner pools workflow)."
       - name: Clear sparse checkout state from earlier jobs
         working-directory: ${{ github.workspace }}
-        run: rm -f .git/index.lock .git/info/sparse-checkout .git/config.worktree; git config --file .git/config --unset-all core.sparseCheckout || true
+        run: rm -f .git/index.lock .git/config.lock .git/info/sparse-checkout .git/config.worktree && if [ -f .git/config ]; then git config --file .git/config --unset-all core.sparseCheckout || [ $? -eq 5 ]; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           clean: true
@@ -1090,7 +1090,7 @@ jobs:
     steps:
       - name: Clear sparse checkout state from earlier jobs
         working-directory: ${{ github.workspace }}
-        run: rm -f .git/index.lock .git/info/sparse-checkout .git/config.worktree; git config --file .git/config --unset-all core.sparseCheckout || true
+        run: rm -f .git/index.lock .git/config.lock .git/info/sparse-checkout .git/config.worktree && if [ -f .git/config ]; then git config --file .git/config --unset-all core.sparseCheckout || [ $? -eq 5 ]; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           clean: true
@@ -1426,7 +1426,7 @@ jobs:
     steps:
       - name: Clear sparse checkout state from earlier jobs
         working-directory: ${{ github.workspace }}
-        run: rm -f .git/index.lock .git/info/sparse-checkout .git/config.worktree; git config --file .git/config --unset-all core.sparseCheckout || true
+        run: rm -f .git/index.lock .git/config.lock .git/info/sparse-checkout .git/config.worktree && if [ -f .git/config ]; then git config --file .git/config --unset-all core.sparseCheckout || [ $? -eq 5 ]; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           clean: true
@@ -1525,7 +1525,7 @@ jobs:
     steps:
       - name: Clear sparse checkout state from earlier jobs
         working-directory: ${{ github.workspace }}
-        run: rm -f .git/index.lock .git/info/sparse-checkout .git/config.worktree; git config --file .git/config --unset-all core.sparseCheckout || true
+        run: rm -f .git/index.lock .git/config.lock .git/info/sparse-checkout .git/config.worktree && if [ -f .git/config ]; then git config --file .git/config --unset-all core.sparseCheckout || [ $? -eq 5 ]; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -1883,7 +1883,7 @@ jobs:
     steps:
       - name: Clear sparse checkout state from earlier jobs
         working-directory: ${{ github.workspace }}
-        run: rm -f .git/index.lock .git/info/sparse-checkout .git/config.worktree; git config --file .git/config --unset-all core.sparseCheckout || true
+        run: rm -f .git/index.lock .git/config.lock .git/info/sparse-checkout .git/config.worktree && if [ -f .git/config ]; then git config --file .git/config --unset-all core.sparseCheckout || [ $? -eq 5 ]; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           clean: true
@@ -2450,7 +2450,7 @@ jobs:
     steps:
       - name: Clear sparse checkout state from earlier jobs
         working-directory: ${{ github.workspace }}
-        run: rm -f .git/index.lock .git/info/sparse-checkout .git/config.worktree; git config --file .git/config --unset-all core.sparseCheckout || true
+        run: rm -f .git/index.lock .git/config.lock .git/info/sparse-checkout .git/config.worktree && if [ -f .git/config ]; then git config --file .git/config --unset-all core.sparseCheckout || [ $? -eq 5 ]; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           clean: true

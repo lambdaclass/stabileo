@@ -628,7 +628,7 @@ test.ci-scripts: test.switch-on-e2e test.testing-move test.testing-map test.repl
 	python3 -B -I scripts/tests/test_ci_aggregate.py
 	python3 -B -I scripts/tests/test_production_parity.py
 	python3 -B -I scripts/tests/test_full_history_checkouts.py
-	python3 -B -I scripts/tests/test_self_hosted_workspace.py
+	$(NIX_RUN) python3 -B -I scripts/tests/test_self_hosted_workspace.py
 	python3 -B -I scripts/tests/test_ci_selection.py
 	python3 -B -I scripts/tests/test_check_wall_clock_tests.py
 	python3 -B -I scripts/tests/test_check_fail_closed.py

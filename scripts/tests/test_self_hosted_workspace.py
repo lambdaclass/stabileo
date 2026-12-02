@@ -63,7 +63,40 @@ class Workflows(unittest.TestCase):
         self.assertEqual(violations(''), [])
 
     def test_an_edited_step_does_not_count(self):
-        self.assertEqual(len(violations(RESET.replace('|| true', '') + CHECKOUT)), 1)
+        self.assertEqual(len(violations(RESET.replace('[ $? -eq 5 ]', 'true') + CHECKOUT)), 1)
+
+    def test_a_skipped_or_failure_tolerant_step_does_not_count(self):
+        for extra in ('if: ${{ false }}', 'continue-on-error: true', 'shell: sh'):
+            with self.subTest(extra=extra):
+                self.assertEqual(len(violations(RESET + f'        {extra}\n' + CHECKOUT)), 1)
+
+    def test_a_step_with_the_checkouts_own_condition_counts(self):
+        condition = "        if: github.event_name != 'schedule'\n"
+        self.assertEqual(violations(RESET + condition + CHECKOUT.replace('        with:', condition + '        with:')), [])
+        self.assertEqual(len(violations(RESET + condition + CHECKOUT)), 1)
+
+    def test_every_self_hosted_runs_on_form_needs_the_step(self):
+        for runs_on in ('\n      - self-hosted\n      - stabileo', '[self-hosted, linux]', 'stabileo',
+                        '\n      group: stabileo', '\n      group: stabileo\n      labels: [ubuntu-24.04]',
+                        '\n      labels:\n        - self-hosted', '[ubuntu-24.04, self-hosted]'):
+            with self.subTest(runs_on=runs_on):
+                self.assertEqual(len(violations(CHECKOUT, runs_on)), 1)
+
+    def test_hosted_labels_need_nothing(self):
+        for runs_on in ('ubuntu-24.04', '[ubuntu-latest]', '\n      - macos-15', 'ubicloud-standard-8'):
+            with self.subTest(runs_on=runs_on):
+                self.assertEqual(violations(CHECKOUT, runs_on), [])
+
+    def test_a_quoted_checkout_needs_the_step(self):
+        for uses in ('"actions/checkout@abc"', "'actions/checkout@abc'"):
+            with self.subTest(uses=uses):
+                self.assertEqual(len(violations(CHECKOUT.replace('actions/checkout@abc', uses))), 1)
+                self.assertEqual(violations(RESET + CHECKOUT.replace('actions/checkout@abc', uses)), [])
+
+    def test_a_reset_after_a_quoted_checkout_fails(self):
+        found = violations(CHECKOUT.replace('actions/checkout@abc', '"actions/checkout@abc"') + RESET)
+        self.assertEqual(len(found), 1)
+        self.assertIn('runs actions/checkout before', found[0])
 
 
 GIT_ENV = {**os.environ, 'GIT_CONFIG_GLOBAL': os.devnull, 'GIT_CONFIG_NOSYSTEM': '1',
@@ -75,6 +108,10 @@ def git(cwd, *args, ok=True):
     if ok and result.returncode:
         raise AssertionError(f'git {" ".join(args)}: {result.stderr}')
     return result
+
+
+def step(cwd, shell='bash -e -c'):
+    return subprocess.run([*shell.split(), check.RUN], cwd=cwd, env=GIT_ENV, capture_output=True, text=True)
 
 
 class Runner:
@@ -98,7 +135,9 @@ class Runner:
         git(self.origin, 'branch', '-f', name)
 
     def reset_step(self):
-        subprocess.run(['bash', '-e', '-c', check.RUN], cwd=self.work, env=GIT_ENV, check=True, capture_output=True)
+        result = step(self.work)
+        if result.returncode:
+            raise AssertionError(result.stderr)
 
     def job(self, ref, sparse=None):
         if git(self.work, 'rev-parse', '--verify', '--quiet', 'HEAD', ok=False).returncode == 0:
@@ -145,20 +184,52 @@ class ReusedWorkspace(unittest.TestCase):
             self.assertEqual(runner.missing(), [])
             self.assertTrue((runner.work / 'changelog.d/three.md').exists())
 
-    def test_the_step_clears_skip_worktree_bits_left_without_sparse_config(self):
+    def test_actions_checkout_itself_clears_skip_worktree_bits_left_without_sparse_config(self):
         with tempfile.TemporaryDirectory() as tmp:
             runner = Runner(tmp)
             runner.job('one')
             git(runner.work, 'update-index', '--skip-worktree', 'Cargo.toml')
             (runner.work / 'Cargo.toml').unlink()
             runner.commit('two')
-            runner.reset_step()
             runner.job('two')
             self.assertEqual(runner.missing(), [])
 
+    def test_a_stale_lock_fails_the_next_checkout_and_the_step_removes_it(self):
+        for lock in ('index.lock', 'config.lock'):
+            for reset in (False, True):
+                with self.subTest(lock=lock, reset=reset), tempfile.TemporaryDirectory() as tmp:
+                    runner = Runner(tmp)
+                    runner.job('one')
+                    git(runner.work, 'config', 'core.sparseCheckout', 'true')
+                    (runner.work / '.git' / lock).write_text('')
+                    runner.commit('two')
+                    if not reset:
+                        with self.assertRaises(AssertionError):
+                            runner.job('two')
+                        continue
+                    runner.reset_step()
+                    runner.job('two')
+                    self.assertEqual(runner.missing(), [])
+                    self.assertFalse((runner.work / '.git' / lock).exists())
+
+    def test_the_step_passes_in_a_repository_without_the_key(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            runner = Runner(tmp)
+            runner.job('one')
+            self.assertEqual(step(runner.work).returncode, 0)
+
+    def test_the_step_fails_when_git_cannot_rewrite_the_config(self):
+        for shell in ('bash -e -c', 'sh -c'):
+            with self.subTest(shell=shell), tempfile.TemporaryDirectory() as tmp:
+                runner = Runner(tmp)
+                runner.job('one')
+                config = runner.work / '.git/config'
+                config.write_text(config.read_text() + '[core\n\tsparseCheckout = true\n')
+                self.assertNotEqual(step(runner.work, shell).returncode, 0)
+
     def test_the_step_passes_in_a_workspace_without_a_repository(self):
         with tempfile.TemporaryDirectory() as tmp:
-            subprocess.run(['bash', '-e', '-c', check.RUN], cwd=tmp, env=GIT_ENV, check=True, capture_output=True)
+            self.assertEqual(step(tmp).returncode, 0)
             self.assertEqual(os.listdir(tmp), [])
 
 
