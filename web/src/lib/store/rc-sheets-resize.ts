@@ -16,6 +16,7 @@ import { concreteOfRow, lineRedesignerOf, redesignerOf, sheetCode, type SheetRow
 import { criteriaOf, type Criteria } from '../rc-sheets/criteria';
 import { concreteClasses, concreteClassOf, DEFAULT_FC_MAX } from '../rc-sheets/concrete-classes';
 import { lineRowStatus } from '../rc-sheets/beam-line';
+import { missingInput } from '../rc-sheets/missing-input';
 import type { BeamRow } from '../rc-sheets/beam-row';
 import type { ColumnRow } from '../rc-sheets/column-row';
 import type { WallRow } from '../rc-sheets/wall-row';
@@ -268,8 +269,15 @@ export function goToRow(row: SheetRow | LineLayout, target: GotoTarget): boolean
 
 /** A row whose own proposal does not verify: with its section and concrete the sheets find no arrangement. Bars set by hand are the engineer's, not a proposal. */
 export function noArrangement(row: SheetRow | LineLayout, spans: readonly BeamRow[] = []): boolean {
+  if (rowNeeds(row, spans)) return false;
   if ('spanAdopted' in row) return !row.isAdopted && lineRowStatus(row, spans) === 'fail';
   return row.status === 'fail' && (row.family === 'punching' || !row.isAdopted) && !(row.family === 'footing' && onlyOverlaps(row));
+}
+
+/** The status key naming the input a row lacks, when that is all it fails for. */
+export function rowNeeds(row: SheetRow | LineLayout, spans: readonly BeamRow[] = []): string | null {
+  if ('spanAdopted' in row) return missingInput({ status: lineRowStatus(row, spans), verifications: [...row.verifications, ...spans.flatMap((s) => s.verifications)] });
+  return missingInput(row);
 }
 
 /** An alternative a row verifies with: a section (`what` and its dimensions, m) or a stronger concrete (f'c, MPa, and its class's name). */

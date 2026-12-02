@@ -1,0 +1,113 @@
+import { describe, it, expect, beforeAll } from 'vitest';
+import { aciDeflection, ts500Deflection, type DeflectionInput } from '../deflection';
+import { crackedInertia, effectiveInertia } from '../../codes/cirsoc201/effective-inertia';
+import { makeFmt } from '../format';
+import { DEFLECTION_ROOF_SERVICE, missingInput } from '../missing-input';
+import { noArrangement, rowNeeds } from '../../store/rc-sheets-resize';
+import type { SheetRow } from '../../store/rc-sheets.svelte';
+import * as wasmSolver from '../../engine/wasm-solver';
+import { historyStore, modelStore, uiStore, resultsStore } from '../../store';
+import { ensurePhysicalModel } from '../../store/plates-from-shells';
+import { preparePlatesForAnalysis } from '../../store/physical-plates';
+import { meshBeforeAnalysis } from '../../store/mesh-policy.svelte';
+import { syncDefinedLoadsForAnalysis } from '../../store/defined-loads';
+import { publishCombinations3D } from '../../store/active-results';
+import { recognizePhysicalElements } from '../../store/physical';
+import { buildSheetRows } from '../../store/rc-sheets.svelte';
+import { galleryExample } from '../../data/__tests__/gallery-examples';
+import { expandCombinations, modelCombinationCases, presentSymbols } from '../../engine/loads/combination-cases';
+import { activeCombinationFactors, addGeneratedCombinations, templateCombinationSpecs } from '../../store/generated-combinations';
+import en from '../../i18n/locales/en';
+import es from '../../i18n/locales/es';
+import pt from '../../i18n/locales/pt';
+import de from '../../i18n/locales/de';
+import fr from '../../i18n/locales/fr';
+import tr from '../../i18n/locales/tr';
+import hu from '../../i18n/locales/hu';
+import zh from '../../i18n/locales/zh';
+
+const f = makeFmt('.');
+const MECH = { crackedInertia, effectiveInertia };
+const zero = { k: 0, m: 0 };
+const beam = (o: Partial<DeflectionInput> = {}): DeflectionInput => ({
+  member: 'beam', section: { b: 0.3, h: 0.6, d: 0.55, dPrime: 0.05, As: 10e-4, AsPrime: 0, AsReq: 9e-4 }, L: 14, ends: 'both', fc: 25, fy: 420,
+  service: undefined, settings: {}, ...o,
+});
+const roofOnly = { dead: zero, live: zero, roof: zero, names: { dead: '', live: '', roof: 'Roof' } };
+const NO_SERVICE = 'rcSheets.v.deflectionNoService';
+const line = (label: string, ok: boolean) => ({ label, ok });
+const slabRow = (verifications: Array<{ label: string; ok: boolean }>, status: 'ok' | 'fail' = 'fail') =>
+  ({ family: 'slab', key: 'slab:1', status, isAdopted: false, verifications }) as unknown as SheetRow;
+
+describe('a deflection the sheets cannot read', () => {
+  for (const [name, code] of [['CIRSOC', aciDeflection(MECH, 'cirsoc')], ['ACI', aciDeflection(MECH, 'aci')], ['TS 500', ts500Deflection(MECH)]] as const) {
+    it(`${name}: refused for the roof live load is named as that, not as cases missing`, () => {
+      const o = code.check(beam({ service: roofOnly }), f);
+      expect(o.ok).toBe(false);
+      expect(o.computed).toBe(false);
+      expect(o.line.label).toBe(DEFLECTION_ROOF_SERVICE);
+      expect(o.group.steps.map((s) => s.label)).not.toContain('rcSheets.s.defl.noService');
+      expect(o.group.steps.at(-1)).toEqual({ label: 'rcSheets.s.defl.roofCases', value: 'Roof', ok: false });
+    });
+    it(`${name}: refused without the cases solved apart keeps its own label`, () => {
+      const o = code.check(beam(), f);
+      expect(o.ok).toBe(false);
+      expect(o.line.label).not.toBe(DEFLECTION_ROOF_SERVICE);
+      expect(o.group.steps.at(-1)!.label).toBe('rcSheets.s.defl.noService');
+    });
+  }
+  it('is calculated, not refused, with a service reading and no roof load', () => {
+    const o = aciDeflection(MECH, 'cirsoc').check(beam({ L: 6, settings: { supports: 'fragile' }, service: { dead: { k: 400, m: 80 }, live: { k: 200, m: 40 }, roof: zero, names: { dead: 'D', live: 'L', roof: '' } } }), f);
+    expect(o.computed).toBe(true);
+    expect(missingInput({ status: 'fail', verifications: [o.line] })).toBeNull();
+  });
+});
+
+describe('a row that fails only for missing input', () => {
+  it('names the missing input and is not a row with no reinforcement possible', () => {
+    for (const [label, key] of [[NO_SERVICE, 'rcSheets.status.needsCases'], ['rcSheets.ts500.u.deflectionNoService', 'rcSheets.status.needsCases'], [DEFLECTION_ROOF_SERVICE, 'rcSheets.status.needsRoofService']] as const) {
+      const row = slabRow([line('rcSheets.v.flexure', true), line(label, false)]);
+      expect(rowNeeds(row), label).toBe(key);
+      expect(noArrangement(row), label).toBe(false);
+    }
+  });
+  it('still has no reinforcement possible when a strength check fails too', () => {
+    const row = slabRow([line('rcSheets.v.flexure', false), line(NO_SERVICE, false)]);
+    expect(rowNeeds(row)).toBeNull();
+    expect(noArrangement(row)).toBe(true);
+  });
+  it('needs nothing when it verifies or fails nothing', () => {
+    expect(missingInput({ status: 'ok', verifications: [line('rcSheets.v.flexure', true)] })).toBeNull();
+    expect(missingInput({ status: 'fail', verifications: [] })).toBeNull();
+  });
+  it('has its status in every sheet language', () => {
+    for (const [code, dict] of Object.entries({ en, es, pt, de, fr, tr, hu, zh })) {
+      for (const k of [DEFLECTION_ROOF_SERVICE, 'rcSheets.status.needsCases', 'rcSheets.status.needsRoofService']) expect((dict as Record<string, string>)[k], `${code} ${k}`).toMatch(/\S/);
+    }
+  });
+});
+
+describe('the seven-storey balconies with the service combinations generated', () => {
+  beforeAll(async () => { await wasmSolver.initSolver(); });
+  it('fail only on the roof service reading and say so, not that no reinforcement is possible', async () => {
+    modelStore.clear(); historyStore.clear(); resultsStore.clear(); uiStore.analysisMode = 'pro';
+    await galleryExample('pro-edificio-7p').load();
+    const cases = modelCombinationCases(modelStore.model);
+    const specs = templateCombinationSpecs('service', presentSymbols(cases), modelStore.combinationRules);
+    const expanded = expandCombinations(specs, cases, { bothSenses: { W: false, E: false }, reversible: () => true });
+    let n = 0;
+    addGeneratedCombinations(expanded.map((c) => ({ ...c, factors: activeCombinationFactors(c.factors) })), () => `S${++n}: `);
+    expect(modelStore.combinations.filter((c) => c.origin?.purpose === 'service').length).toBeGreaterThan(0);
+    ensurePhysicalModel();
+    meshBeforeAnalysis.value = false;
+    preparePlatesForAnalysis();
+    syncDefinedLoadsForAnalysis(); recognizePhysicalElements();
+    resultsStore.setResults3D(modelStore.solve3D(false, false, true) as never);
+    publishCombinations3D(modelStore.solveCombinations3D(false, false, true) as never);
+    const balcony = buildSheetRows().slab.find((r) => r.name === 'L4')!;
+    expect(balcony.status).toBe('fail');
+    expect(balcony.verifications.filter((v) => !v.ok).map((v) => v.label)).toEqual([DEFLECTION_ROOF_SERVICE]);
+    expect(rowNeeds(balcony)).toBe('rcSheets.status.needsRoofService');
+    expect(noArrangement(balcony)).toBe(false);
+  }, 600_000);
+});

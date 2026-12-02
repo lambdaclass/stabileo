@@ -32,7 +32,7 @@ async function solveSevenStorey(): Promise<void> {
 }
 
 const BALCONIES = ['L4', 'L11', 'L18', 'L25', 'L32', 'L39', 'L46'];
-const NO_SERVICE = { 'cirsoc201-2025': 'rcSheets.v.deflectionNoService', 'aci318-19': 'rcSheets.v.deflectionNoService', 'ts500-2000': 'rcSheets.ts500.u.deflectionNoService' } as const;
+const NO_SERVICE = { 'cirsoc201-2025': 'rcSheets.v.deflectionRoofService', 'aci318-19': 'rcSheets.v.deflectionRoofService', 'ts500-2000': 'rcSheets.v.deflectionRoofService' } as const;
 
 describe('the seven-storey balconies', () => {
   it('fail their deflection, never read it, while a roof live load has no service combination to read it with', async () => {

@@ -10,6 +10,7 @@
  * displacements, `k = δ·E·h³/12` per metre. Both stay put when the section changes, which is what
  * lets a resize ask a smaller or deeper member the same question.
  */
+import { DEFLECTION_ROOF_SERVICE } from './missing-input';
 import type { BeamDemand, BeamRow } from './beam-row';
 import type { SlabDemand, SlabFace, SlabRow } from './slab-row';
 import type { Fmt } from './format';
@@ -133,6 +134,8 @@ export interface DeflectionCode {
   check(x: DeflectionInput, fmt: Fmt): DeflectionOutcome;
 }
 
+const refusedForRoof = (s: ServiceSpan): boolean => !s.alternatives?.length && !s.states && (s.roof.k !== 0 || s.roof.m !== 0 || !!s.names.roof);
+
 function serviceChecks(checkOne: DeflectionCode['check']): DeflectionCode {
   return { check(input, fmt) {
     const s = input.service;
@@ -140,10 +143,11 @@ function serviceChecks(checkOne: DeflectionCode['check']): DeflectionCode {
       return s.alternatives.map(service => checkOne({ ...input, service }, fmt)).reduce((worst, next) =>
         (!next.ok && worst.ok) || (next.ok === worst.ok && (next.line.ratio ?? 0) > (worst.line.ratio ?? 0)) ? next : worst);
     }
-    if (s && !s.states && (s.roof.k !== 0 || s.roof.m !== 0 || s.names.roof)) {
+    if (s && refusedForRoof(s)) {
       const result = checkOne({ ...input, service: undefined }, fmt);
-      if (!result.ok) result.group.steps.push({ label: 'rcSheets.s.defl.roofCases', value: s.names.roof, ok: false });
-      return result;
+      if (result.ok) return result;
+      const steps = result.group.steps.filter((x) => x.label !== 'rcSheets.s.defl.noService');
+      return { ...result, line: { ...result.line, label: DEFLECTION_ROOF_SERVICE }, group: { ...result.group, steps: [...steps, { label: 'rcSheets.s.defl.roofCases', value: s.names.roof, ok: false }] } };
     }
     return checkOne(input, fmt);
   } };
@@ -689,7 +693,7 @@ export function withSlabDeflection(base: SlabFn, code: DeflectionCode): SlabFn {
     const cant = c.span?.kind === 'cantilever' ? { dir: c.span.dir, length: c.span.length } : undefined;
     const face: SlabFace = cant ? (`top${cant.dir === 'x' ? 'X' : 'Y'}` as SlabFace) : slabStrip(sv, row);
     const span = slabSpanInput(row, sv.edges, cant);
-    const service = !!cant === (sv.service?.strip?.reference === 'root') ? sv.service : undefined;
+    const service = sv.service && (refusedForRoof(sv.service) || !!cant === (sv.service.strip?.reference === 'root')) ? sv.service : undefined;
     const L = slabLimitSpan(row, span, service?.strip?.reference);
     // The top mesh of a span lies over its supports only; at a cantilever's root the bottom mesh runs through and counts as compression steel.
     const sectionOf = (r: SlabRow, a: SlabAdopted): DeflectionSection => ({

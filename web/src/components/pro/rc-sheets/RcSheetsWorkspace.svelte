@@ -23,7 +23,7 @@
   import RcStructurePlan from './RcStructurePlan.svelte';
   import { structurePlanOf } from '../../../lib/store/rc-structure-plan';
   import { slabSpanKind } from '../../../lib/rc-sheets/slab-plan';
-  import { noArrangement } from '../../../lib/store/rc-sheets-resize';
+  import { noArrangement, rowNeeds } from '../../../lib/store/rc-sheets-resize';
   import RcRowDetail from './RcRowDetail.svelte';
   import RcVerticalTable from './RcVerticalTable.svelte';
   import { verticalItems } from '../../../lib/rc-sheets/vertical-list';
@@ -77,6 +77,7 @@
   const spansOf = (l: LineLayout) => spansBy.get(l.group) ?? [];
   const lineStatus = (l: LineLayout) => lineRowStatus(l, spansOf(l));
   const nothingFits = (r: ListRow) => noArrangement(r, r.family === 'line' ? spansOf(r) : []);
+  const needs = (r: ListRow) => rowNeeds(r, r.family === 'line' ? spansOf(r) : []);
   type ListRow = SheetRow | (LineLayout & { family: 'line'; status: 'ok' | 'warn' | 'fail' });
   const footingView = $derived(shownFootings(rows, footingPreview.system));
   const tabRows = (k: SheetTab) => (k === 'beam' ? rows.line.map((l) => ({ ...l, family: 'line' as const, status: lineStatus(l) })) : k === 'footing' ? footingView : TAB_FAMILIES[k].flatMap((f) => rows[f] as ListRow[])) as ListRow[];
@@ -325,7 +326,7 @@
                   <td><span class="need">{f2(r.faces[f].asReq)}</span> {r.adopted[f].dia ? meshLabel(r.adopted[f]) : '—'} <span class="dim">({f2(meshArea(r.adopted[f]))})</span></td>
                 {/each}
               {/if}
-              <td class="stc" data-testid="rc-row-status">{t(nothingFits(r) ? 'rcSheets.status.noArrangement' : r.family === 'footing' && onlyOverlaps(r) ? 'rcSheets.status.overlap' : `rcSheets.status.${r.status}`)}</td>
+              <td class="stc" data-testid="rc-row-status">{t(needs(r) ?? (nothingFits(r) ? 'rcSheets.status.noArrangement' : r.family === 'footing' && onlyOverlaps(r) ? 'rcSheets.status.overlap' : `rcSheets.status.${r.status}`))}</td>
             </tr>
             {#if openKey === r.key}
               <tr class="detail">

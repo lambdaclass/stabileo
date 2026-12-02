@@ -144,7 +144,7 @@ describe('the neutral axis limit without redistribution (5.5(4), δ = 1)', () =>
 });
 
 /** The deflection lines a demand with no service loads fails on: these demands carry none, and `deflection.test.ts` covers them. */
-const NO_SERVICE = new Set(['rcSheets.v.deflectionNoService', 'rcSheets.ts500.u.deflectionNoService']);
+const NO_SERVICE = new Set(['rcSheets.v.deflectionNoService', 'rcSheets.ts500.u.deflectionNoService', 'rcSheets.v.deflectionRoofService']);
 
 describe('a TS 500 slab proposal', () => {
   const slab = (m: number, h = 0.15) => ({
