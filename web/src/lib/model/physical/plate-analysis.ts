@@ -134,13 +134,20 @@ export function plateMeshFeatures(model: PlateAnalysisModel, group: PlateGroup, 
       if (!memberIds.has(shell.id) && !detached.has(`${prefix}${shell.id}`)) shell.nodes.forEach(n => neighbours.add(n));
     }
   }
+  // A neighbouring plate's corners count meshed or not, so the order plates are meshed in never changes what one meets.
+  const bare = new Set<number>();
+  for (const g of model.groups?.values() ?? []) {
+    if (g.id === group.id || !plateSurfaceOf(g as PlateGroup)) continue;
+    const l = plateLoops(g as PlateGroup);
+    for (const n of [...l.outer, ...l.holes.flat()]) if (!neighbours.has(n)) { neighbours.add(n); bare.add(n); }
+  }
   const loopNodes = new Set([...loops.outer, ...loops.holes.flat()]);
   const shellNeighbours = [...neighbours].flatMap((n): Vec3[] => {
     const node = model.nodes.get(n);
     const p: Vec3 | null = node ? [node.x, node.y, node.z ?? 0] : null;
     return p && onOutline(geo, p) ? [p] : [];
   });
-  return { refused: undefined, geo, features: externalFeatures(model, geo, owned, loopNodes, { mine, neighbours }), shellNeighbours };
+  return { refused: undefined, geo, features: externalFeatures(model, geo, owned, loopNodes, { mine, neighbours, bare }), shellNeighbours };
 }
 
 export type PlateStatus = 'unmeshed' | 'current' | 'stale' | 'invalid';
