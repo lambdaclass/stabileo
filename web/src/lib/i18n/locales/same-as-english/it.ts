@@ -23,6 +23,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "analysisRules.pdelta",
   "app.betaBadge",
   "app.modePro",
+  "appShell.file",
   "autoLoad.comboSource.regulation",
   "blog.eyebrow",
   "blog.tag.ai",

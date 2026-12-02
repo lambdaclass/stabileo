@@ -4,7 +4,7 @@ import { allDictFor } from '../locales/all';
 
 const LOCALES = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'zh', 'it'] as const;
 const source = readFileSync(new URL('../../../components/toolbar/ToolbarConfig.svelte', import.meta.url), 'utf8');
-const tipKey = source.match(/<HelpTip text=\{t\('([^']+)'\)\}>\s*<input type="checkbox" checked=\{uiStore\.smoothOrbit3D\}/)?.[1];
+const tipKey = source.match(/check\(t\('([^']+)'\), t\('config\.smoothOrbit'\), uiStore\.smoothOrbit3D/)?.[1];
 
 describe('smooth-orbit help (#2595)', () => {
   it('the toolbar checkbox has a help tip', () => {
