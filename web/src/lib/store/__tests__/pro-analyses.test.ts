@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { uiStore } from '../ui.svelte';
 import { modelStore } from '../model.svelte';
+import { historyStore } from '../history.svelte';
 import { proAnalyses, PRO_ANALYSES, PRO_ANALYSIS_GROUPS, analysisGroup, analysisGroupLabel } from '../pro-analyses.svelte';
 import { buildProStages, proCmds } from '../../pro/stages';
 
@@ -85,6 +86,19 @@ describe('PRO analyses', () => {
     expect(proAnalyses.massReport).not.toBeNull();
     modelStore.clear();
     expect(proAnalyses.massReport, 'another project does not show this one\'s mass').toBeNull();
+  });
+
+  it('drops the mass breakdown when the model is edited or an edit is undone', () => {
+    modelStore.clear();
+    historyStore.clear();
+    proAnalyses.massReport = { totals: [] } as never;
+    expect(proAnalyses.massReport).not.toBeNull();
+    modelStore.addNode(0, 0, 0);
+    expect(proAnalyses.massReport, 'an edit retires the earlier model\'s mass').toBeNull();
+    proAnalyses.massReport = { totals: [] } as never;
+    expect(proAnalyses.massReport).not.toBeNull();
+    historyStore.undo();
+    expect(proAnalyses.massReport, 'an undo retires it too').toBeNull();
   });
 
   it('keeps staged construction stages for the project they were written for', () => {

@@ -321,3 +321,22 @@ it('records a harmonic run in the stamp only when its result is not refused', as
     expect(scope.recheckStore.noteSolved.mock.calls).toEqual(recorded ? [['harmonic']] : []);
   }
 });
+
+describe('retiring a result on a model change', () => {
+  it('forgets the run but leaves the mass breakdown to the store, which ties it to the model', async () => {
+    const { analysisGroup } = await import('../../store/pro-analyses.svelte');
+    for (const a of ['modal', 'timeHistory', 'harmonic', 'buckling', 'pushover', 'staged'] as const) {
+      const scope = setup();
+      const report = { totalT: 12, selfWeightT: 10, pointT: 2, excludedNodalKN: 0 };
+      Object.assign(scope, {
+        stamps: { [a]: '1:1' }, analysisGroup, proAnalyses: { massReport: report },
+        REPORT_KEY: { pushover: 'pushover', harmonic: 'harmonic' },
+        nlResult: null, harmResult: null, ilResult: null, stagedResult: {},
+      });
+      handler('forget', scope)(a);
+      expect(scope.stamps).toEqual({});
+      expect(scope.proAnalyses.massReport, a).toBe(report);
+      expect(scope.stagedResult, a).toEqual(a === 'staged' ? null : {});
+    }
+  });
+});
