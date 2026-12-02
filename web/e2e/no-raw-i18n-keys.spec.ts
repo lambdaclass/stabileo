@@ -39,6 +39,7 @@ import fullNl from '../src/lib/i18n/locales/full/nl';
 import fullRu from '../src/lib/i18n/locales/full/ru';
 import fullId from '../src/lib/i18n/locales/full/id';
 import fullJa from '../src/lib/i18n/locales/full/ja';
+import fullVi from '../src/lib/i18n/locales/full/vi';
 import { rawKeyIndex, findRawKeys } from '../src/lib/i18n/raw-keys';
 import { type Locale } from '../src/lib/i18n/offered';
 
@@ -55,7 +56,7 @@ const LOCALES = BUILD_OFFERED_LOCALES;
  * A fresh project's name, in each language, from the dictionaries: «New structure», «Nueva
  * estructura», «Nova estrutura». The tab shows it in its name field, where the key once stood.
  */
-const DICTS: Record<Locale, Record<string, string>> = { es, en, pt, de: fullDe, fr: fullFr, tr: fullTr, hu: fullHu, it: fullIt, zh: fullZh, nl: fullNl, ru: fullRu, id: fullId, ja: fullJa } as never;
+const DICTS: Record<Locale, Record<string, string>> = { es, en, pt, de: fullDe, fr: fullFr, tr: fullTr, hu: fullHu, it: fullIt, zh: fullZh, nl: fullNl, ru: fullRu, id: fullId, ja: fullJa, vi: fullVi } as never;
 const NEW_STRUCTURE = (locale: Locale): string => DICTS[locale]['tabBar.newStructure'];
 
 /** The project tab names a fresh project in the reader's language. */

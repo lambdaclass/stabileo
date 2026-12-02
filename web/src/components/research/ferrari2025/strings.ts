@@ -473,7 +473,43 @@ const ja: FerrariStrings = {
   rows: {"lambda-numerical": "座屈荷重 λ₁、論文の数値解", "lambda-closed": "座屈荷重 λ₁、閉形式解", "alpha-closed": "一次係数 α (λ/λ₁)、閉形式解", "beta-closed": "二次係数 β (λ/λ₁)、閉形式解"},
 };
 
-export const translations = { en, es, pt, de, fr, tr, hu, it, zh, nl, ru, id, ja };
+const vi: FerrariStrings = {
+  title: ferrariCard.vi.title,
+  checksLabel: "So với các giá trị đã công bố, sai phân hữu hạn và các lần chạy gốc (native)",
+  lead: ferrariCard.vi.lead,
+  scope: "Những gì được tái hiện",
+  scopeText: "Khung Roorda đơn giản ở §2.1.2, chỉ dùng bộ giải dùng trong sản xuất. Phân tích mất ổn định tuyến tính cho tải tới hạn λ₁ của mô hình trong bài báo. Các hệ số α và β của λ/λ₁ lấy từ nhánh rẽ nhánh của khung hoàn hảo, được dò theo từng điểm bằng bộ giải đồng xoay dùng trong sản xuất. Ứng dụng cũng dò khung có khuyết tật bằng bộ giải chiều dài cung dùng trong sản xuất, cho cả hai dấu của khuyết tật.",
+  model: "Hai thanh dài {length} m, liên kết khớp ở hai đầu ngoài và nối cứng tại góc. E = {young} MPa, A = {area} m², J = {inertia} m⁴. Tải trọng tham chiếu {force} kN hướng xuống tác dụng tại góc. Đường đi có khuyết tật thêm một mô men tham chiếu {moment} kN·m tại đó; {elements} phần tử cho mỗi thanh.",
+  methodHeading: "Cách tính α và β",
+  method: `Một lò xo xoay cứng giữ góc của khung hoàn hảo ở góc xoay θ trong khi tải trọng tại góc được tăng lên; hệ số tải mà tại đó mô men tác dụng tại góc cân bằng với mô men phục hồi của lò xo là một điểm λ(θ) của nhánh rẽ nhánh. Sáu điểm như vậy, θ = ±h, ±2h và ±3h, xác định đa thức ${momentFit} đến bậc năm, nên α và β ước lượng các hệ số Taylor của nhánh theo góc xoay tại góc, với θ dương ở phía tải tăng. Dạng đóng của bài báo giả thiết các thanh không giãn, nên các điểm này dùng thanh có độ cứng dọc trục gấp {factor} lần so với bài báo, với {elements} phần tử cho mỗi thanh. ${perfectBranch}.`,
+  extensible: "Với diện tích tiết diện đã công bố, sự co ngắn dọc trục làm góc xoay ngay từ bước tải đầu tiên. Khi giảm một nửa h, α thay đổi từ {first} thành {second}. Cách trích xuất này không cho α ổn định đối với khung có thể giãn.",
+  beta: "β không khớp. Giá trị của chúng tôi là {beta} theo góc xoay tại góc và {modal} theo tọa độ dạng dao động mà bài báo mô tả, tức là hình chiếu lên dạng mất ổn định trực giao với hiệu chỉnh bậc hai; bài báo cho {paper}. Bài báo không nói β của nó ứng với tọa độ bậc hai nào, nên chúng tôi hiển thị hàng này là không đạt thay vì chọn tọa độ làm cho nó đạt.",
+  tolerances: "Dung sai: λ₁ trong phạm vi 10⁻⁴ so với giá trị số đã làm tròn và trong phạm vi 0.1% so với dạng đóng; α trong phạm vi 0.4% và β trong phạm vi 1.1%, là chênh lệch của chính bài báo giữa giá trị số và giá trị dạng đóng, làm tròn lên 0.1% kế tiếp.",
+  evidence: "Các kiểm tra bổ sung",
+  evidenceText: "α của chúng tôi thay đổi {mesh} (tương đối) giữa 40 phần tử mỗi thanh và ngoại suy Richardson của nó, thay đổi {step} khi bước h giảm một nửa, và thay đổi {stiff} khi độ cứng dọc trục chia cho mười. Mọi đạo hàm riêng của năng lượng của một phần tử đến bậc bốn khớp với sai phân trung tâm trong phạm vi {derivative} (dung sai {derivativeTolerance}). Mọi mẫu đường đi đã lưu đều được bộ giải chiều dài cung dùng trong sản xuất tái hiện.",
+  missing: "Không bao gồm: các nghiên cứu tối ưu hóa, xấp xỉ tiệm cận của đường đi trong Hình 2b, nhiều dạng dao động, cụm 704 thanh và mọi thí nghiệm.",
+  replay: "Bản phát lại tính trước (cùng bộ giải dùng trong sản xuất)",
+  live: "Tính toán trực tiếp trong trình duyệt của bạn",
+  cached: "Kết quả lưu đệm từ trình duyệt này",
+  run: "Tính lại trực tiếp",
+  stop: "Dừng",
+  restart: "Phát lại từ đầu",
+  step: "Mẫu đường đi",
+  failed: "Phép tính trực tiếp thất bại. Dữ liệu hiển thị gần nhất được giữ nguyên.",
+  path: "Evenwichtspad van de booglengtesolver",
+  theta: "Góc xoay tại góc (rad)",
+  lambda: "Hệ số tải λ",
+  viewer: "Chuyển vị của khung Roorda",
+  disclaimer: "Nghiên cứu, không phải công cụ thiết kế.",
+  imperfection: "Khuyết tật",
+  signs: "Bài báo dò cả hai dấu của khuyết tật. Với {opposite} kN·m, đường đi của chúng tôi vẫn rẽ về phía tải giảm: sự co ngắn của cột làm góc xoay nhiều hơn mô men đó. Với {larger} kN·m, nó đi theo nhánh mà tải tăng.",
+  tryNegative: "Dò mô men ngược dấu",
+  tryLarger: "Dò mô men ngược dấu lớn hơn",
+  pathNote: "Mọi mẫu đường đi đã lưu đều được kiểm tra với một phép giải gốc (native) dùng trong sản xuất, và bộ giải trong trình duyệt được kiểm tra với trạng thái cuối gốc (native). Đường đi không được so với Hình 2b.",
+  rows: {"lambda-numerical": "Tải tới hạn λ₁, giá trị số của bài báo", "lambda-closed": "Tải tới hạn λ₁, dạng đóng", "alpha-closed": "hệ số tuyến tính α (λ/λ₁), dạng đóng", "beta-closed": "hệ số bậc hai β (λ/λ₁), dạng đóng"},
+};
+
+export const translations = { en, es, pt, de, fr, tr, hu, it, zh, nl, ru, id, ja, vi };
 export { ferrariLocale };
 export const ferrariStrings = () => translations[ferrariLocale()];
 export const fill = (template: string, values: Record<string, string>) =>

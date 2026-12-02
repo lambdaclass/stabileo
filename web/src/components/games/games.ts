@@ -23,6 +23,7 @@ export const GAMES: readonly GameCard[] = [
       ru: { title: 'Выберите верную эпюру', description: 'Конструкция, её нагрузки и три-четыре эпюры: выберите верную, пока не истекло время. Игра начинается с простых балок и доходит до рам и ферм.' },
       id: { title: 'Pilih diagram yang benar', description: 'Sebuah struktur, bebannya, dan tiga atau empat diagram: pilih yang tepat sebelum waktu habis. Dimulai dari balok sederhana dan naik ke portal dan rangka batang.' },
       ja: { title: '正しい図を選ぼう', description: '構造とその荷重、そして3つか4つの図が示されます。時間切れになる前に正しい図を選んでください。単純な梁から始まり、骨組やトラスへと進みます。' },
+      vi: { title: 'Chọn đúng biểu đồ', description: 'Một kết cấu, các tải trọng của nó và ba hoặc bốn biểu đồ: hãy chọn đúng biểu đồ trước khi hết giờ. Trò chơi bắt đầu từ các dầm đơn giản rồi nâng dần lên khung và giàn.' },
       zh: { title: '哪幅图是正确的？', description: '观察结构及其荷载，在倒计时结束前从三到四个选项中选出正确的内力图或变形图。从简单的梁开始，逐步过渡到框架和桁架。' },
     },
   },

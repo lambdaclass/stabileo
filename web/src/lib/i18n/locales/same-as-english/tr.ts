@@ -203,6 +203,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'lang.tr',
   'lang.hu',
   'lang.nl',
+  'lang.vi',
   'lang.zh',
   'list.col.diameter',
   'list.col.my',

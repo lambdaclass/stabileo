@@ -21,7 +21,7 @@ const REVIEW_NOTE = /第一版|[一二三四五六七八九十两0-9]+轮审查|
 it('shows no first-version or review-round note in any paper header, while the catalogue keeps the records', () => {
   expect(reviewCount('mattiasson-elastica')).toBe(3);
   expect(reviewCount('newmark-1959')).toBe(2);
-  for (const locale of ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja']) {
+  for (const locale of ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi']) {
     setLocale(locale);
     for (const e of EXPERIMENTS) {
       const body = header(e.paperId);

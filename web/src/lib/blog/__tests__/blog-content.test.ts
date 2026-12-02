@@ -366,6 +366,10 @@ describe('the bars-or-finite-elements post keeps the engine’s numbers', () => 
 });
 
 describe('reading time', () => {
+  it('counts Vietnamese by its syllables, one and a half to a word', () => {
+    const body = { title: 'Phân tích kết cấu', excerpt: 'Cầu dầm thép', blocks: [] } as unknown as PostBody;
+    expect(wordCount(body)).toBe(5);
+  });
   it('counts the linked post\u2019s title a link block renders', () => {
     const body = { title: 'One', excerpt: 'Two', blocks: [{ k: 'link', slug: 'other', t: 'Read next:' }] } as unknown as PostBody;
     expect(wordCount(body)).toBe(4);
@@ -444,6 +448,7 @@ describe('the safety-advisories post quotes the advisories', () => {
     ru: "Удалите из модели подтверждённые устаревшие пустые загружения, включая загружения, которые уже были пустыми в 0.6.4. Заново сгенерируйте сочетания и убедитесь, что они не содержат идентификаторы этих загружений, прежде чем пересчитывать затронутые расчёты.",
     id: "Hapus dari model kasus beban kosong usang yang telah dikonfirmasi, termasuk kasus yang sudah kosong di 0.6.4. Bangkitkan ulang kombinasi dan verifikasi bahwa kombinasi itu tidak memuat ID kasus tersebut sebelum menjalankan ulang analisis yang terdampak.",
     ja: "生成された組合せが、必要な択一ケースや手動の屋根積載荷重を省いたり、誤った積雪の基準を使ったり、廃止された風のケースを含めたりすることがあった。荷重、規則の係数、包絡線の構成を確認してください。0.6.4 ですでに空になっているケースを含め、廃止が確認された空の荷重ケースをモデルから削除してください。組合せを再生成し、それらのケース ID が除かれていることを確認してから、影響を受ける解析を再実行してください。",
+    vi: "Hãy xóa khỏi mô hình các trường hợp tải rỗng đã lỗi thời được xác nhận, kể cả những trường hợp đã rỗng từ 0.6.4. Hãy tạo lại các tổ hợp và kiểm tra rằng chúng loại trừ các mã trường hợp tải đó trước khi chạy lại các phân tích bị ảnh hưởng.",
   };
 
   it.each(advisoryLocales)('known wrong result: #2589 — %s summarizes how to exclude obsolete empty cases from regenerated combinations', (locale) => {
@@ -513,6 +518,7 @@ describe('the safety-advisories post quotes the advisories', () => {
     ru: "При точном совпадении ось и постоянная сосредоточенная нагрузка дают единый суммарный скачок поперечной силы. Поперечная сила между ними имеет односторонние пределы при приближении оси к нагрузке или её проезде. Проверьте оба предела с осью непосредственно до и непосредственно после нагрузки.",
     id: "Pada saat bertepatan tepat, gandar dan beban terpusat permanen menghasilkan satu lompatan geser gabungan. Gaya geser di antara keduanya memiliki limit satu sisi ketika gandar mendekati atau melewati beban itu. Periksa kedua limit dengan gandar tepat sebelum dan tepat sesudah beban.",
     ja: "軸重と永続的な集中荷重がちょうど一致する位置では、せん断力の跳びは一つにまとまります。両者の間のせん断力は、軸重が荷重に近づくとき、あるいは通過するときに片側極限を持ちます。軸重が荷重の直前と直後にある二つの場合で、両方の極限を確認してください。",
+    vi: "Khi trùng khớp chính xác, trục xe và tải trọng tập trung cố định tạo ra một bước nhảy lực cắt gộp duy nhất. Lực cắt giữa hai tải có các giới hạn một phía khi trục xe tiến đến hoặc đi qua tải trọng. Hãy kiểm tra cả hai giới hạn khi trục xe ở ngay trước và ngay sau tải trọng.",
   };
 
   it.each(advisoryLocales)('SA-2026-129 coincidence and both approach limits appear in %s', (locale) => {
@@ -635,6 +641,7 @@ describe('the safety-advisories post quotes the advisories', () => {
       ru: 'Исправлено в 0.6.2',
       id: 'Diperbaiki di 0.6.2',
       ja: '0.6.2 で修正済み',
+      vi: 'Đã sửa trong 0.6.2',
     };
     const fixedIds = fixed.map(({ id }) => id).sort();
     const november20 = readdirSync(directory).filter(file => /^SA-2026-09[1-5]-/.test(file));
@@ -806,6 +813,7 @@ const reinforcementRequired: Record<PublicLocale, string> = {
   ru: 'не менее 4/3 армирования, требуемого по расчёту',
   id: 'sekurang-kurangnya 4/3 tulangan yang diperlukan menurut analisis',
   ja: '解析で必要な鉄筋の 4/3 以上',
+  vi: 'ít nhất 4/3 lượng cốt thép mà phân tích yêu cầu',
 };
 
 function checkCrossover(note: Block, locale: PublicLocale = 'en') {
@@ -825,7 +833,7 @@ it('known wrong result: #2595 — detects the obsolete reinforcement crossover',
   expect(() => checkCrossover(note, 'nl')).toThrow();
 });
 
-it.each(['en', 'es', 'pt', 'de', 'fr', 'hu', 'it', 'tr', 'zh', 'nl', 'ru', 'id', 'ja'] as const)(
+it.each(['en', 'es', 'pt', 'de', 'fr', 'hu', 'it', 'tr', 'zh', 'nl', 'ru', 'id', 'ja', 'vi'] as const)(
   'known wrong result: #2595 — %s states the minimum reinforcement assumption at the crossover',
   locale => {
     const blocks = findPost('verificacion-flexion-cirsoc-201')!.i18n[locale]!.blocks;

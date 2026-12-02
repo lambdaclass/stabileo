@@ -5,7 +5,7 @@ import { SPECTRA_SUMMARIES } from './spectra/summaries';
 type Summary = { en: string; es: string; pt: string; hu: string; zh: string; de?: string; fr?: string; tr?: string };
 
 /** `en` is the papers.yaml summary each translation was made from; a test fails when they differ. */
-export const SUMMARIES: Record<string, Summary & { it: string; nl: string; ru: string; id: string; ja: string }> = {
+export const SUMMARIES: Record<string, Summary & { it: string; nl: string; ru: string; id: string; ja: string; vi: string }> = {
   ...CATALOGUE_SUMMARIES,
   ...SPECTRA_SUMMARIES,
   'shauer-2025': {
@@ -17,6 +17,7 @@ export const SUMMARIES: Record<string, Summary & { it: string; nl: string; ru: s
     ru: 'Учебная реализация на Python в одном файле для двумерного фазово-полевого разрушения с линейными четырёхугольными элементами. Содержит разреженные и плотные примеры стержня при растяжении и пластины с односторонним надрезом, а также разреженный пример трёхточечного изгиба, с выводом VTK и графиками напряжений или реакций для сравнения.',
     id: 'Implementasi Python satu berkas yang bersifat edukatif untuk retak medan fase dua dimensi dengan elemen segi empat linear. Implementasi ini menyediakan contoh jarang dan padat untuk batang yang ditarik dan pelat bertakik satu sisi, ditambah contoh lentur tiga titik jarang, dengan keluaran VTK serta grafik tegangan atau gaya reaksi untuk perbandingan.',
     ja: '線形四角形要素による 二次元のフェーズフィールド破壊を、教育用に単一の Python ファイルで実装したものです。引張を受ける棒と、片側ノッチ付きの板について、疎行列版と密行列版の例を備え、さらに疎行列版の 三点曲げの例も含み、比較用に VTK 出力と応力または反力のグラフを提供します。',
+    vi: 'Một bản cài đặt Python giáo dục trong một tệp duy nhất cho bài toán đứt gãy trường pha hai chiều với phần tử tứ giác tuyến tính. Nó cung cấp các ví dụ thưa và đặc về một thanh chịu kéo và một tấm có khía một cạnh, cùng một ví dụ thưa về uốn ba điểm, với đầu ra VTK và các đồ thị ứng suất hoặc phản lực để so sánh.',
     zh: "一份用于教学的单文件 Python 实现，采用线性四边形单元求解二维相场断裂问题。它提供受拉杆和单边切口板的稀疏与稠密算例，以及一个稀疏的三点弯曲算例，并输出 VTK 文件，附有应力或反力曲线图以供对比。",
     nl: "Een educatieve Python-implementatie in één bestand van tweedimensionale faseveldbreuk met lineaire vierhoekige elementen. Ze biedt ijle en dichte voorbeelden van een staaf op trek en een plaat met een zijdelingse kerf, plus een ijl voorbeeld van driepuntsbuiging, met VTK-uitvoer en spannings- of reactiekrachtgrafieken ter vergelijking.",
   },
@@ -29,6 +30,7 @@ export const SUMMARIES: Record<string, Summary & { it: string; nl: string; ru: s
     ru: "Выводит упругий континуум произвольной сети гуковских пружин только по её геометрии и топологии, при этом неаффинная деформация каждого треугольника получается из линейной системы, и сравнивает получаемые коэффициенты Пуассона и модули Юнга с расчётами растянутых полос упорядоченных треугольных решёток, сотовой решётки, которая становится вогнутой, и неупорядоченной решётки типа пены, которая становится ауксетической.",
     id: "Menurunkan kontinum elastis dari jaringan sembarang pegas Hooke hanya dari geometri dan topologinya, dengan deformasi nonafin setiap segitiga diperoleh dari sistem linear, lalu membandingkan rasio Poisson dan modulus Young yang dihasilkan dengan simulasi pita teregang dari kisi segitiga teratur, sarang lebah yang berubah menjadi re-entrant, dan kisi tak teratur menyerupai busa yang menjadi auksetik.",
     ja: "任意のフックのばねネットワークの弾性連続体を、形状とトポロジーだけから導きます。各三角形の非アフィン変形は連立一次方程式から求め、得られたポアソン比とヤング係数を、整列した三角格子、凹角に転じるハニカム、オーゼティックになる泡状の不規則格子の帯を引張るシミュレーションと比較します。",
+    vi: "Suy ra môi trường liên tục đàn hồi của một mạng lò xo Hooke bất kỳ chỉ từ hình học và cấu trúc liên kết của nó, với biến dạng không afin của từng tam giác thu được từ một hệ tuyến tính, rồi so sánh các hệ số Poisson và mô đun Young thu được với mô phỏng các dải kéo giãn của lưới tam giác có trật tự, một tổ ong chuyển thành lõm vào, và một lưới mất trật tự dạng bọt trở thành auxetic.",
     zh: "仅根据几何和拓扑，推导出由任意胡克弹簧网络构成的弹性连续体，其中每个三角形的非仿射变形由一个线性方程组求得；并将所得的泊松比和杨氏模量，与规则三角形点阵、变为内凹形的蜂窝点阵以及变为拉胀的泡沫状无序点阵的拉伸窄条模拟结果进行比较。",
     nl: "Leidt het elastische continuüm van een willekeurig netwerk van hookeaanse veren af uit alleen de geometrie en topologie ervan, waarbij de niet-affiene vervorming van elke driehoek uit een lineair stelsel volgt, en vergelijkt de resulterende dwarscontractiecoëfficiënten en elasticiteitsmoduli met simulaties van uitgerekte stroken van geordende driehoekige roosters, een honingraat die re-entrant wordt en een schuimachtig wanordelijk rooster dat auxetisch wordt.",
   },
@@ -41,6 +43,7 @@ export const SUMMARIES: Record<string, Summary & { it: string; nl: string; ru: s
     ru: 'Учебный преемник кода топологической оптимизации в 99 строк добавляет фильтрацию плотности и повышает вычислительную эффективность за счёт предварительного выделения памяти и векторизации.',
     id: 'Penerus edukatif dari kode optimasi topologi 99 baris menambahkan penyaringan kerapatan dan meningkatkan efisiensi komputasi melalui praalokasi dan vektorisasi.',
     ja: '99 行のトポロジー最適化コードを教育用に発展させたもので、密度フィルタリングを加え、事前割り当てとベクトル化により計算効率を高めています。',
+    vi: 'Một phiên bản kế thừa mang tính giáo dục của mã tối ưu hóa topo 99 dòng bổ sung bộ lọc mật độ và cải thiện hiệu quả tính toán nhờ cấp phát trước và vector hóa.',
     zh: "这份教学用代码是 99 行拓扑优化程序的后继版本，增加了密度过滤，并通过预分配内存和向量化提高了计算效率。",
     nl: "Een educatieve opvolger van de topologie-optimalisatiecode van 99 regels voegt dichtheidsfiltering toe en verbetert de rekenefficiëntie door voorallocatie en vectorisatie.",
   },
@@ -53,6 +56,7 @@ export const SUMMARIES: Record<string, Summary & { it: string; nl: string; ru: s
     ru: "Использует асимптотическое разложение Койтера для закритического поведения при оптимизации сечений и топологии ферм и рам. Ограничение первых двух асимптотических коэффициентов (начального наклона и кривизны закритической ветви) формирует закритический отклик и снижает чувствительность к несовершенствам, а то же разложение аппроксимирует нелинейный отклик, так что можно оптимизировать такие величины, как податливость в конце нагружения.",
     id: "Memakai ekspansi asimtotik pascatekuk Koiter dalam optimasi ukuran dan topologi rangka batang dan portal. Pembatasan dua koefisien asimtotik pertama (kemiringan dan kelengkungan pascatekuk awal) membentuk respons pascatekuk dan menurunkan sensitivitas terhadap imperfeksi, dan ekspansi yang sama memperkirakan respons nonlinier sehingga ukuran seperti fleksibilitas pada akhir pembebanan (end-compliance) dapat dioptimalkan.",
     ja: "トラスと骨組の寸法およびトポロジー最適化に、Koiter の漸近的な座屈後展開を用います。最初の 二つの漸近係数（初期の座屈後の勾配と曲率）を拘束することで座屈後の応答を整えて不整への感度を下げ、同じ展開で非線形応答を近似することで、載荷終了時のコンプライアンスなどの指標を最適化できます。",
+    vi: "Dùng khai triển tiệm cận sau mất ổn định của Koiter trong tối ưu hóa kích thước và topo của giàn và khung. Việc ràng buộc hai hệ số tiệm cận đầu tiên (độ dốc và độ cong sau mất ổn định ban đầu) định hình đáp ứng sau mất ổn định và giảm độ nhạy với khuyết tật, và chính khai triển đó xấp xỉ đáp ứng phi tuyến để có thể tối ưu hóa các đại lượng như độ mềm ở cuối quá trình gia tải.",
     zh: "将 Koiter 渐近后屈曲展开用于桁架和框架的尺寸与拓扑优化。约束前两个渐近系数（初始后屈曲斜率和曲率），可以塑造后屈曲响应并降低缺陷敏感性；同一展开还可近似非线性响应，从而对端部柔度等指标进行优化。",
     nl: "Gebruikt de asymptotische naknikontwikkeling van Koiter bij dimensionerings- en topologie-optimalisatie van vakwerken en raamwerken. Door de eerste twee asymptotische coëfficiënten (initiële helling en kromming van het naknikpad) te begrenzen, wordt het naknikgedrag gestuurd en de imperfectiegevoeligheid verlaagd, en dezelfde ontwikkeling benadert het niet-lineaire gedrag, zodat grootheden zoals de eindcompliantie kunnen worden geoptimaliseerd.",
   },
@@ -65,6 +69,7 @@ export const SUMMARIES: Record<string, Summary & { it: string; nl: string; ru: s
     ru: 'Предлагает квазистатическое управление формой конструкций, множества равновесий которых имеют сложную топологию, и применяет его к полосе, изогнутой в двух поворотных зажимах под фиксированной нагрузкой, выбирая траектории приводов, остающиеся на устойчивых равновесиях, в том числе траекторию между двумя устойчивыми формами без прощёлкивания.',
     id: 'Mengusulkan kendali bentuk kuasi-statik pada struktur yang himpunan keseimbangannya memiliki topologi kompleks, dan menerapkannya pada sebuah pita yang dilengkungkan menjadi dua penjepit rotasi di bawah beban tetap, dengan memilih lintasan aktuator yang tetap berada pada keseimbangan stabil, termasuk lintasan di antara dua bentuk stabil tanpa snap-through.',
     ja: '平衡集合が複雑なトポロジーを持つ構造の準静的な形状制御を提案し、一定荷重の下で 二つの回転クランプに曲げられた帯に適用します。安定な平衡に留まるアクチュエーターの経路を選び、スナップスルーなしに 二つの安定な形状の間を移る経路も含みます。',
+    vi: 'Đề xuất điều khiển hình dạng bán tĩnh cho các kết cấu có tập cân bằng với topo phức tạp, và áp dụng cho một dải uốn thành hai kẹp quay dưới tải cố định, chọn các đường điều khiển cơ cấu chấp hành luôn nằm trên các cân bằng ổn định, kể cả một đường giữa hai hình dạng ổn định mà không bị vồng ngược.',
     zh: "针对平衡集具有复杂拓扑的结构，提出准静态形状控制方法，并将其应用于在固定荷载下弯成两个旋转夹具的板条，选取始终停留在稳定平衡状态上的作动器路径，其中包括一条在两种稳定形状之间不发生突跳屈曲的路径。",
     nl: "Stelt quasi-statische vormsturing voor van constructies waarvan de evenwichtsverzamelingen een complexe topologie hebben, en past die toe op een strip die onder een vaste belasting in twee draaiklemmen is gebogen, met actuatorpaden die op stabiele evenwichten blijven, waaronder een pad tussen twee stabiele vormen zonder doorklappen.",
   },
@@ -92,6 +97,7 @@ export const SUMMARIES: Record<string, Summary & { it: string; nl: string; ru: s
     ru: 'Теория эластики и фотомеханические эксперименты на арке, предпочтительная кривизна которой меняется по длине и во времени. Теория пологой арки проецирует узор кривизны на формы потери устойчивости по Эйлеру; перекрытие с основной формой заставляет арку прощёлкивать, а другие узоры дают непрерывный переход к более высокой форме. Найдены узоры с наибольшим высвобождением энергии и наименьшим порогом, и то же управление применимо к пассивным предварительно изогнутым аркам, нагруженным на границах.',
     id: 'Teori elastika dan eksperimen fotomekanik pada busur yang kelengkungan pilihannya bervariasi sepanjang panjangnya dan terhadap waktu. Teori busur landai memproyeksikan pola kelengkungan pada ragam tekuk Euler; tumpang tindih dengan ragam fundamental membuat busur mengalami snap, pola lain menghasilkan peralihan kontinu ke ragam yang lebih tinggi. Ditemukan pola dengan pelepasan energi terbesar dan ambang terendah, dan kendali yang sama berlaku untuk busur pralengkung pasif yang dibebani pada batasnya.',
     ja: '好ましい曲率が長さ方向と時間で変化するアーチについての、エラスティカ理論と光機械的な実験です。浅いアーチの理論により、曲率のパターンを Euler 座屈モードに射影します。基本モードと重なるとアーチはスナップし、ほかのパターンでは高次モードへ連続的に切り替わります。エネルギー解放が最大でしきい値が最小のパターンを求め、境界で荷重を受ける受動的な予曲げアーチにも同じ制御を適用します。',
+    vi: 'Lý thuyết đường đàn hồi và thí nghiệm quang cơ trên một vòm có độ cong ưu tiên thay đổi dọc theo chiều dài và theo thời gian. Một lý thuyết vòm nông chiếu mẫu độ cong lên các dạng mất ổn định Euler; phần chồng lấn với dạng cơ bản làm vòm bật ngược, các mẫu khác cho một chuyển đổi liên tục sang dạng cao hơn. Tìm ra các mẫu có năng lượng giải phóng lớn nhất và ngưỡng thấp nhất, và cách điều khiển tương tự áp dụng cho các vòm cong sẵn thụ động chịu tải ở biên.',
     zh: "针对一种拱的弹性曲线（elastica）理论与光力学实验，该拱的预设曲率沿其长度方向和时间变化。浅拱理论将曲率分布投影到 Euler 屈曲模态上；与基本模态有重叠时拱会发生突跳，其他分布则连续切换到更高阶模态。文中找到了能量释放最大且阈值最低的分布，同样的控制方法也适用于边界受荷的被动预弯拱。",
     nl: "Elastica-theorie en foto-mechanische experimenten aan een boog waarvan de voorkeurskromming varieert over zijn lengte en in de tijd. Een theorie voor flauwe bogen projecteert het krommingspatroon op de Euler-knikvormen; overlap met de grondvorm laat de boog doorklappen, andere patronen geven een continue overgang naar een hogere vorm. Patronen met de grootste energievrijgave en de laagste drempel worden gevonden, en dezelfde sturing geldt voor passieve voorgekromde bogen die aan de randen worden belast.",
   },
@@ -104,6 +110,7 @@ export const SUMMARIES: Record<string, Summary & { it: string; nl: string; ru: s
     ru: 'Библиотека JAX FDM вычисляет равновесные формы систем стержней с шарнирными соединениями методом плотностей усилий и решает обратные задачи проектирования, подбирая плотности усилий, нагрузки и положения опор градиентной оптимизацией относительно целей и ограничений; написана на JAX, поэтому моделирование дифференцируемо и компилируется JIT.',
     id: 'Pustaka JAX FDM menghitung bentuk keseimbangan sistem batang bersendi dengan metode kerapatan gaya dan menyelesaikan masalah desain terbalik dengan menyetel kerapatan gaya, beban, dan posisi tumpuan melalui optimasi berbasis gradien terhadap sasaran dan kendala; ditulis dalam JAX, sehingga simulasinya terdiferensialkan dan dikompilasi JIT.',
     ja: 'JAX FDM ライブラリは、力密度法でピン接合の棒系の平衡形状を計算し、目標と制約に対して勾配ベースの最適化で力密度、荷重、支点位置を調整することで、逆設計問題を解きます。JAX で書かれているため、シミュレーションは微分可能で JIT コンパイルされます。',
+    vi: 'Thư viện JAX FDM tính hình dạng cân bằng của các hệ thanh liên kết khớp bằng phương pháp mật độ lực và giải các bài toán thiết kế ngược bằng cách điều chỉnh mật độ lực, tải trọng và vị trí gối tựa với tối ưu hóa dựa trên gradient theo các mục tiêu và ràng buộc; được viết bằng JAX nên mô phỏng khả vi và được biên dịch JIT.',
     zh: "JAX FDM 库用力密度法计算铰接杆系的平衡形状，并通过调整力密度、荷载和支座位置，以梯度优化方法针对目标和约束求解逆向设计问题；该库用 JAX 编写，因此模拟可微分且经 JIT 编译。",
     nl: "De JAX FDM-bibliotheek berekent evenwichtsvormen van scharnierend verbonden staafsystemen met de krachtdichtheidsmethode en lost inverse ontwerpproblemen op door krachtdichtheden, belastingen en oplegposities af te stemmen met gradiëntgebaseerde optimalisatie tegen doelen en randvoorwaarden; geschreven in JAX, zodat de simulatie differentieerbaar en JIT-gecompileerd is.",
   },
@@ -116,6 +123,7 @@ export const SUMMARIES: Record<string, Summary & { it: string; nl: string; ru: s
     ru: 'В статье собственный вес, зависящий от проекта, включён в оптимизацию топологии и геометрии сетчатых оболочек с использованием цепных линий равного напряжения и конических ограничений. Первое воспроизведение охватывает только пятиузловой квадрат из таблицы 1 при нормированном удельном весе 1.65.',
     id: 'Makalah ini memasukkan berat sendiri yang bergantung pada desain ke dalam optimasi topologi dan geometri gridshell dengan katenari tegangan setara dan kendala konik. Reproduksi pertama hanya mencakup persegi lima titik simpul pada Tabel 1 dengan berat satuan ternormalisasi 1.65.',
     ja: 'この論文は、等応力のカテナリーと円錐の制約を用いて、設計に依存する自重をグリッドシェルのトポロジーと形状の最適化に取り入れます。最初の再現は、表 1 の 五節点の正方形だけを、正規化した単位重量 1.65 で扱います。',
+    vi: 'Bài báo đưa trọng lượng bản thân phụ thuộc thiết kế vào tối ưu hóa topo và hình học của mái lưới vỏ (gridshell) bằng các đường dây xích ứng suất đều và các ràng buộc conic. Lần tái lập đầu tiên chỉ bao gồm hình vuông năm nút ở Bảng 1 tại trọng lượng đơn vị chuẩn hóa 1.65.',
     zh: "该论文利用等应力悬链线和圆锥约束，将与设计相关的自重纳入网壳的拓扑与几何优化。第一次复现仅涵盖表 1 中的五节点方形算例，归一化单位重量为 1.65。",
     nl: "Het artikel verwerkt ontwerpafhankelijk eigen gewicht in de topologie- en geometrie-optimalisatie van roosterschalen met kettinglijnen van gelijke spanning en kegelvormige randvoorwaarden. De eerste reproductie omvat alleen het vierkant met vijf knopen uit tabel 1 bij genormaliseerd eenheidsgewicht 1,65.",
   },
@@ -128,6 +136,7 @@ export const SUMMARIES: Record<string, Summary & { it: string; nl: string; ru: s
     ru: 'Предлагает патч-тесты и задачи для балок, пластин и оболочек для оценки точности конечных элементов. Применение к четырёхугольным пластинчатым и объёмным кирпичным элементам иллюстрирует чувствительность к важным параметрам точности.',
     id: 'Mengusulkan uji patch serta soal balok, pelat, dan cangkang untuk menilai akurasi elemen hingga. Penerapan pada elemen pelat segi empat dan balok padat menggambarkan sensitivitas terhadap parameter akurasi yang penting.',
     ja: '有限要素の精度を評価するための、パッチテストと、梁、板、シェルの問題を提案します。四角形の板要素と六面体ソリッド要素への適用により、重要な精度パラメータに対する感度を示します。',
+    vi: 'Đề xuất các phép thử mảnh (patch test) và các bài toán dầm, tấm và vỏ để đánh giá độ chính xác của phần tử hữu hạn. Các ứng dụng cho phần tử tấm tứ giác và phần tử khối gạch minh họa độ nhạy với các tham số quan trọng về độ chính xác.',
     zh: "提出用于评估有限元精度的分片试验以及梁、板和壳问题。对四边形板单元和实体砖单元的应用，说明了其对重要精度参数的敏感性。",
     nl: "Stelt patchtests en ligger-, plaat- en schaalproblemen voor om de nauwkeurigheid van eindige elementen te beoordelen. Toepassingen op vierhoekige plaatelementen en volumeblokelementen laten de gevoeligheid voor belangrijke nauwkeurigheidsparameters zien.",
   },
@@ -140,6 +149,7 @@ export const SUMMARIES: Record<string, Summary & { it: string; nl: string; ru: s
     ru: 'Предлагает полную квадратичную комбинацию для снижения ошибок комбинирования форм в расчёте по спектру ответа; для хорошо разнесённых собственных частот метод приближается к SRSS.',
     id: 'Mengusulkan kombinasi kuadratik lengkap untuk mengurangi galat kombinasi modal pada analisis spektrum respons; metode ini mendekati SRSS untuk frekuensi alami yang terpisah baik.',
     ja: '応答スペクトル解析におけるモード合成の誤差を減らすため、完全 二次結合 (CQC) を提案します。この手法は、固有振動数が十分に離れている場合には SRSS に近づきます。',
+    vi: 'Đề xuất tổ hợp bậc hai đầy đủ để giảm sai số tổ hợp dạng dao động trong phân tích phổ phản ứng; phương pháp tiến gần đến SRSS khi các tần số riêng cách xa nhau.',
     zh: "提出完全二次组合（CQC），以减小反应谱分析中的模态组合误差；当自振频率相隔较远时，该方法趋近于 SRSS。",
     nl: "Stelt de volledige kwadratische combinatie voor om modale combinatiefouten in responsspectrumanalyse te verkleinen; de methode nadert SRSS bij goed gescheiden eigenfrequenties.",
   },
