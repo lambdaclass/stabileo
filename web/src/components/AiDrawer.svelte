@@ -15,6 +15,10 @@
   import { extentOf, frameModel, quietDraftView, restoreDraftView } from '../lib/ai/draft-view';
   import AiAttachButton from './ai/AiAttachButton.svelte';
   import AiAttachmentStrip from './ai/AiAttachmentStrip.svelte';
+  import AiBuildStatus from './ai/AiBuildStatus.svelte';
+  import { buildReplay, finishReplay, playReplay } from '../lib/ai/build-replay.svelte';
+  import { countDraft, emptyCounts, type DraftCounts } from '../lib/ai/stream-progress';
+  import type { LlmProgress } from '../lib/ai/providers/types';
 
   /**
    * `docked` — the body without its own chrome, for rendering inside a panel.
@@ -109,6 +113,30 @@
   let lastDescription = $state('');
   /** Whether a draft is pending Apply/Cancel. */
   let pendingDraft = $state<Record<string, unknown> | null>(null);
+
+  let streamPhase = $state<LlmProgress['phase'] | null>(null);
+  let streamCounts = $state<DraftCounts>(emptyCounts());
+  let buildStartedAt = $state(0);
+  let lastCountAt = 0;
+  $effect(() => () => finishReplay());
+
+  function startStream() {
+    streamPhase = null;
+    streamCounts = emptyCounts();
+    buildStartedAt = Date.now();
+    lastCountAt = 0;
+  }
+  function onStreamProgress(p: LlmProgress) {
+    streamPhase = p.phase;
+    if (p.input === undefined) return;
+    const now = performance.now();
+    if (now - lastCountAt < 150) return;
+    lastCountAt = now;
+    streamCounts = countDraft(p.input);
+  }
+  function revealDraft() {
+    if (buildReplay.live) void playReplay();
+  }
   /** Whether model was just applied and solved — enables "Review this model". */
   let justApplied = $state(false);
   /** AbortController for cancelling in-flight AI requests. */
@@ -257,6 +285,7 @@
     chatMessages.push({ role: 'ai', text: t('ai.building'), isBuilding: true });
     scrollChatToBottom();
     buildLoading = true;
+    startStream();
     const ac = new AbortController();
     abortController = ac;
 
@@ -266,7 +295,7 @@
       const currentSnap = hasModelOnCanvas ? compactSnapshotForAi($state.snapshot(modelStore.snapshot()) as Record<string, unknown>) : undefined;
       const contexts = images.map((i) => i.context).filter((c): c is string => !!c);
       const sent = contexts.length ? `${text}\n\n${contexts.join('\n\n')}` : text;
-      const resp = await buildModel(sent, i18n.locale, mode, ctx, currentSnap, conversationHistory.length > 0 ? conversationHistory : undefined, undefined, ac.signal, { images, pro: inPro });
+      const resp = await buildModel(sent, i18n.locale, mode, ctx, currentSnap, conversationHistory.length > 0 ? conversationHistory : undefined, undefined, ac.signal, { images, pro: inPro, onProgress: onStreamProgress });
 
       // Remove building indicator
       chatMessages = chatMessages.filter(m => !m.isBuilding);
@@ -365,6 +394,7 @@
 
   async function handleApply() {
     if (!pendingDraft) return;
+    finishReplay();
 
     // Model is already on canvas — just solve
     const extent = extentOf(modelStore.nodes.values());
@@ -393,7 +423,7 @@
   }
 
   function handleCancel() {
-    // Revert to previous model via undo
+    finishReplay();
     historyStore.undo();
     restoreDraftView();
     frameModel();
@@ -406,7 +436,7 @@
   }
 
   function handleRetry() {
-    // Revert and resend
+    finishReplay();
     historyStore.undo();
     restoreDraftView();
     pendingDraft = null;
@@ -418,6 +448,7 @@
   async function handleFixIssues() {
     if (lastSolverDiagnostics.length === 0 || buildLoading) return;
     buildLoading = true;
+    startStream();
     buildError = null;
     justApplied = false;
 
@@ -438,7 +469,7 @@
         conversationHistory.length > 0 ? conversationHistory : undefined,
         lastSolverDiagnostics,
         undefined,
-        { pro: inPro },
+        { pro: inPro, onProgress: onStreamProgress },
       );
 
       chatMessages = chatMessages.filter(m => !m.isBuilding);
@@ -509,6 +540,7 @@
     }
     quietDraftView();
     frameModel();
+    revealDraft();
     const draft = $state.snapshot(modelStore.snapshot()) as unknown as Record<string, unknown>;
     pendingDraft = draft;
     chatMessages.push({
@@ -540,6 +572,7 @@
 
     quietDraftView();
     frameModel();
+    revealDraft();
   }
 
   // ─── One-click review after build ───
@@ -836,6 +869,11 @@
         </div>
       {/if}
 
+      <AiBuildStatus waiting={buildLoading} phase={streamPhase} counts={streamCounts} startedAt={buildStartedAt} />
+      <label class="live-toggle" title={t('ai.live.hint')}>
+        <input type="checkbox" checked={buildReplay.live} onchange={(e) => (buildReplay.live = e.currentTarget.checked)} data-testid="ai-live-toggle" />
+        <span>{t('ai.live.toggle')}</span>
+      </label>
       <AiAttachmentStrip {tray} />
       <div class="chat-input-row">
         <AiAttachButton {tray} {takesImages} disabled={!aiEnabled || buildLoading || !!pendingDraft} />
@@ -1378,6 +1416,18 @@
     font-size: 0.58rem;
     padding: 0 0.2rem;
   }
+
+  .live-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px 0;
+    font-size: 11.5px;
+    color: var(--st-text-2);
+    cursor: pointer;
+    user-select: none;
+  }
+  .live-toggle input { margin: 0; accent-color: #4ecdc4; }
 
   /* ─── Draft actions (Apply / Retry / Cancel) ─── */
   .draft-actions {

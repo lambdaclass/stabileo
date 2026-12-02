@@ -281,6 +281,7 @@ export async function buildModel(
     maxTokens: 32000,
     tools: toolDefinitions(mode, current !== undefined, pro),
     signal,
+    onProgress: opts.onProgress,
   });
   let built: BuildModelResponse;
   try {
