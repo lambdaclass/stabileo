@@ -54,7 +54,10 @@ describe('the seven-storey balconies', () => {
     await solveSevenStorey(false);
     setSheetCode('en1992-1-1');
     const serviced = (r: { demand: unknown }) => { const sv = (r.demand as Serviceable).service; return !!sv && !sv.unsolved; };
-    const before = buildSheetRows().slab.filter((r) => serviced(r) && (r.demand as Serviceable).service!.strip?.reference !== 'root');
+    const all = buildSheetRows();
+    const keysOf = (rows: typeof all) => ({ beam: rows.beam.map((r) => r.key).sort(), slab: rows.slab.map((r) => r.key).sort() });
+    const keysBefore = keysOf(all);
+    const before = all.slab.filter((r) => serviced(r) && (r.demand as Serviceable).service!.strip?.reference !== 'root');
     expect(before.length).toBeGreaterThan(1);
     const target = before[0]!, other = before[1]!;
     const dropped = Number(target.demand.memberKeys!.find((k) => k.startsWith('q'))!.slice(1));
@@ -79,7 +82,10 @@ describe('the seven-storey balconies', () => {
     await solveSevenStorey(false);
     setSheetCode('en1992-1-1');
     const serviced = (r: { demand: unknown }) => { const sv = (r.demand as Serviceable).service; return !!sv && !sv.unsolved; };
-    const before = buildSheetRows().slab.filter((r) => serviced(r) && (r.demand as Serviceable).service!.strip?.reference !== 'root');
+    const all = buildSheetRows();
+    const keysOf = (rows: typeof all) => ({ beam: rows.beam.map((r) => r.key).sort(), slab: rows.slab.map((r) => r.key).sort() });
+    const keysBefore = keysOf(all);
+    const before = all.slab.filter((r) => serviced(r) && (r.demand as Serviceable).service!.strip?.reference !== 'root');
     expect(before.length).toBeGreaterThan(1);
     const dropped = Number(before[0]!.demand.memberKeys!.find((k) => k.startsWith('q'))!.slice(1));
     const dead = modelStore.model.loadCases.find((c) => c.type === 'D')!;
@@ -92,7 +98,9 @@ describe('the seven-storey balconies', () => {
     const spies = [vi.spyOn(resultsStore, 'perCase3D', 'get').mockImplementation(() => cut), vi.spyOn(resultsStore, 'perCombo3D', 'get').mockImplementation(() => combos)];
     try {
       const rows = buildSheetRows();
+      expect(keysOf(rows)).toEqual(keysBefore);
       const members = [...rows.beam, ...rows.slab].map((r) => [r.name, r.demand as Serviceable] as const);
+      expect(members.length).toBe(keysBefore.beam.length + keysBefore.slab.length);
       expect(members.length).toBeGreaterThan(before.length);
       for (const [name, m] of members) {
         expect(m.service, name).toBeUndefined();
