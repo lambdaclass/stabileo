@@ -812,3 +812,40 @@ fn issue_2292_native_solvers_validate_optional_support_springs() {
         }
     }
 }
+
+#[test]
+fn spatial_combination_sums_each_case_shell_stresses_and_refuses_a_case_missing_a_shell() {
+    let model = serde_json::from_str(include_str!("../fixtures/distorted-single-quad-combination.json")).unwrap();
+    let full = dedaliano_engine::solver::linear::solve_3d(&model).unwrap();
+    assert_eq!(full.quad_stresses.len(), 1);
+    let mut doubled = full.clone();
+    for q in &mut doubled.quad_stresses {
+        q.mx *= 2.0;
+    }
+    let mut missing = full.clone();
+    missing.quad_stresses.clear();
+    let combine = |a: &AnalysisResults3D, b: &AnalysisResults3D| {
+        let factors = vec![CombinationFactor { case_id: 1, factor: 0.5 }, CombinationFactor { case_id: 2, factor: 0.5 }];
+        let cases = vec![CaseEntry3D { case_id: 1, results: a.clone() }, CaseEntry3D { case_id: 2, results: b.clone() }];
+        let refs = [(1, a), (2, b)];
+        [
+            combine_results_3d(&CombinationInput3D { factors: factors.clone(), cases: cases.clone(), plate_thicknesses: vec![] }),
+            combine_results_3d_refs(&factors, &refs),
+            combine_results_3d_refs_with_thickness(&factors, &refs, &PlateThicknesses::new()),
+            combine_results_batch_3d(&BatchCombinationInput3D { combinations: vec![factors], cases, plate_thicknesses: vec![] })
+                .map(|mut batch| batch.pop().unwrap()),
+        ]
+    };
+    let mx = full.quad_stresses[0].mx;
+    assert_ne!(mx, 0.0);
+    for summed in combine(&full, &doubled) {
+        let summed = summed.unwrap().unwrap();
+        assert_eq!(serde_json::to_value(&summed.displacements).unwrap(), serde_json::to_value(&full.displacements).unwrap());
+        assert_eq!(summed.quad_stresses[0].mx, 0.5 * mx + 0.5 * (2.0 * mx));
+    }
+    for (a, b) in [(&full, &missing), (&missing, &full)] {
+        for refused in combine(a, b) {
+            assert!(refused.unwrap_err().contains("lists its quads differently"));
+        }
+    }
+}

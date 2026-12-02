@@ -53,6 +53,17 @@ describe('#2670 serviceGroups: a live group that cannot be read leaves no servic
     expect(serviceGroups()).toBeNull();
   });
 
+  it('refuses, without summing, when a live case lists a shell its group\'s other case lacks', () => {
+    const quad = (elementId: number) => ({ elementId, mx: 1, my: 0, mxy: 0 });
+    perCase.set(2, { ...result(-2), quadStresses: [quad(7), quad(8)] } as unknown as AnalysisResults3D);
+    perCase.set(second, { ...result(-3), quadStresses: [quad(7)] } as unknown as AnalysisResults3D);
+    expect(serviceGroups()).toBeNull();
+    expect(combine.fn).not.toHaveBeenCalled();
+    perCase.set(second, { ...result(-3), quadStresses: [quad(7), quad(8)] } as unknown as AnalysisResults3D);
+    expect(serviceGroups()!.results.live!.displacements[0]!.uz).toBe(-5);
+    expect(combine.fn).toHaveBeenCalledTimes(1);
+  });
+
   it('still reads a project with no live case at all from its dead load', () => {
     modelStore.removeLoadCase(second);
     modelStore.removeLoadCase(2);

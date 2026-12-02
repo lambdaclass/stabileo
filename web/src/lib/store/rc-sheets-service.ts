@@ -51,7 +51,16 @@ export function sustainedShare(): number | undefined {
   return found.length ? Math.max(...found) : undefined;
 }
 
-/** Each load group summed at 1.0 from the cases solved apart; null without a dead case, or where any case of a group has no result or its group does not sum. */
+const shellIds = (r: AnalysisResults3D) => JSON.stringify([(r.plateStresses ?? []).map(p => p.elementId), (r.quadStresses ?? []).map(q => q.elementId)]);
+
+function sumCases(factors: Array<{caseId: number; factor: number}>, perCase: Map<number, AnalysisResults3D>): AnalysisResults3D | null {
+  const used = factors.filter(f => f.factor !== 0);
+  const results = used.map(f => perCase.get(f.caseId));
+  if (results.some(r => !r) || new Set(results.map(r => shellIds(r!))).size > 1) return null;
+  return combineResults3D(used, perCase, modelStore.plates) as AnalysisResults3D | null;
+}
+
+/** Null, never a partial set, without a dead case or when a group's case lacks a result or its cases do not sum shell by shell. */
 export function serviceGroups(): ServiceGroups | null {
   const perCase = resultsStore.perCase3D;
   if (modelStore.loadCases.some(c => TYPES.roof.includes(c.type.toUpperCase()) && !isCompositeCase(c))) return null;
@@ -62,7 +71,7 @@ export function serviceGroups(): ServiceGroups | null {
     const cases = modelStore.loadCases.filter((c) => TYPES[g].includes((c.type || '').toUpperCase()) && !isCompositeCase(c));
     if (!cases.length) continue;
     if (cases.some((c) => !perCase.has(c.id))) return null;
-    const sum = cases.length === 1 ? perCase.get(cases[0]!.id)! : combineResults3D(cases.map((c) => ({ caseId: c.id, factor: 1 })), perCase, modelStore.plates);
+    const sum = cases.length === 1 ? perCase.get(cases[0]!.id)! : sumCases(cases.map((c) => ({ caseId: c.id, factor: 1 })), perCase);
     if (!sum) return null;
     results[g] = sum as AnalysisResults3D;
     names[g] = cases.map((c) => c.name).join(' + ');
@@ -90,7 +99,7 @@ function roofServiceGroups(european: boolean, liveShare?: number): ServiceGroups
   const psi = liveShare ?? sustainedShare() ?? DEFAULT_SUSTAINED;
   const quasi = sustained.map(c => ({ name: c.name, factors: c.factors.map(f => liveShare !== undefined && live.some(l => l.id === f.caseId) ? { ...f, factor: liveShare } : f) }));
   if (!quasi.length && !european) quasi.push({ name: `D + ${psi} L`, factors: [...permanent, ...live.map(c => ({caseId: c.id, factor: psi}))] });
-  const solve = (factors: Array<{caseId: number; factor: number}>) => combineResults3D(factors.filter(f => f.factor !== 0), perCase, modelStore.plates) as AnalysisResults3D | null;
+  const solve = (factors: Array<{caseId: number; factor: number}>) => sumCases(factors, perCase);
   const D = solve(permanent);
   if (!D) return [];
   const out: ServiceGroups[] = [];
