@@ -43,18 +43,20 @@ function rz(r: ReturnType<typeof solve>, node: number) {
   return reaction!.rz;
 }
 const settle = () => vi.advanceTimersByTime(40);
-function station(l: Load): number {
+function station(l: Load): { type: Load['type']; at: number } {
   switch (l.type) {
     case 'pointOnElement':
     case 'pointOnElement3d':
-      return l.data.a;
+      return { type: l.type, at: l.data.a };
     case 'nodal':
     case 'nodal3d':
-      return l.data.nodeId;
+      return { type: l.type, at: l.data.nodeId };
     default:
       throw new Error(`no station for a ${l.type} load`);
   }
 }
+const point = (at: number) => ({ type: 'pointOnElement', at });
+const nodal = (at: number) => ({ type: 'nodal', at });
 const magnitude = (l: Load) => (l.data as { p?: number }).p ?? (l.data as { fz: number }).fz;
 
 beforeEach(() => {
@@ -1152,16 +1154,16 @@ describe('a what-if change that moves no load', () => {
       settle();
       expect(writes).toHaveLength(1);
       expect(modelStore.model.loads).toBe(writes[0]);
-      expect(writes[0]!.map(station)).toEqual([1, n2, 2.5]);
+      expect(writes[0]!.map(station)).toEqual([point(1), nodal(n2), point(2.5)]);
       whatIf.setLoadAt(0, 3);
       settle();
       expect(writes.length).toBe(3);
       const restored = writes[1]!;
       expect(modelStore.model.loads).not.toBe(restored);
-      expect(restored.map(station)).toEqual([1, n2, 2.5]);
+      expect(restored.map(station)).toEqual([point(1), nodal(n2), point(2.5)]);
       expect(modelStore.model.loads[1]).toBe(restored[1]);
       expect(modelStore.model.loads[2]).toBe(restored[2]);
-      expect(modelStore.model.loads.map(station)).toEqual([3, n2, 2.5]);
+      expect(modelStore.model.loads.map(station)).toEqual([point(3), nodal(n2), point(2.5)]);
     } finally {
       stop();
     }
@@ -1182,14 +1184,37 @@ describe('a what-if change that scales no load', () => {
       whatIf.setLoadFactor(0, 1);
       settle();
       expect(modelStore.model.loads.map(magnitude)).toEqual([P, 3 * P]);
-      expect(modelStore.model.loads.map(station)).toEqual([1, n2]);
+      expect(modelStore.model.loads.map(station)).toEqual([point(1), nodal(n2)]);
       writes.length = 0;
       whatIf.setLoadFactor(1, 1);
       settle();
       expect(writes).toHaveLength(1);
       expect(modelStore.model.loads).toBe(writes[0]);
       expect(modelStore.model.loads.map(magnitude)).toEqual([P, P]);
-      expect(modelStore.model.loads.map(station)).toEqual([1, n2]);
+      expect(modelStore.model.loads.map(station)).toEqual([point(1), nodal(n2)]);
+    } finally {
+      stop();
+    }
+  });
+
+  it('restores both baseline loads in one write when both factors return to 1 in the same debounce window', () => {
+    modelStore.addPointLoadOnElement(m1, 1, P);
+    modelStore.addNodalLoad(n2, 0, P);
+    whatIf.open();
+    whatIf.setLoadFactor(0, 2);
+    whatIf.setLoadFactor(1, 3);
+    settle();
+    expect(modelStore.model.loads.map(magnitude)).toEqual([2 * P, 3 * P]);
+    const { writes, stop } = recordLoadWrites();
+    try {
+      whatIf.setLoadFactor(0, 1);
+      whatIf.setLoadFactor(1, 1);
+      expect(writes).toHaveLength(0);
+      settle();
+      expect(writes).toHaveLength(1);
+      expect(modelStore.model.loads).toBe(writes[0]);
+      expect(modelStore.model.loads.map(magnitude)).toEqual([P, P]);
+      expect(modelStore.model.loads.map(station)).toEqual([point(1), nodal(n2)]);
     } finally {
       stop();
     }
