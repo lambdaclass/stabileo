@@ -8,8 +8,9 @@ import { publishCombinations3D } from '../active-results';
 import { serviceSets } from '../service-deflection';
 
 beforeAll(async () => { await initSolver(); });
-beforeEach(() => { modelStore.clear(); uiStore.analysisMode = 'pro'; });
-afterEach(() => { uiStore.analysisMode = '3d'; });
+let proSelfWeight = true;
+beforeEach(() => { modelStore.clear(); uiStore.analysisMode = 'pro'; proSelfWeight = uiStore.includeSelfWeight; uiStore.includeSelfWeight = false; });
+afterEach(() => { uiStore.includeSelfWeight = proSelfWeight; uiStore.analysisMode = '3d'; });
 
 function model(ownLoad: boolean) {
   const a = modelStore.addNode(0, 0, 0), b = modelStore.addNode(6, 0, 0);

@@ -120,8 +120,8 @@ describe('#2670 a load carried only through a composite is in every service sum,
     expect(deflectionChecks().unverified.get(e)).toEqual({ kind: 'composite', cases: ['L ref'] });
   });
 
-  it('a composite of dead and live reference cases is read for D + L but refuses the dead-only sum ℓ/240 needs', () => {
-    const e = beam(360, (el) => {
+  it.each([360, 240])('a composite of dead and live reference cases is read for D + L but refuses the dead-only sum both readings need, ℓ/%i', (n) => {
+    const e = beam(n, (el) => {
       const d = modelStore.addLoadCase('D ref', 'D');
       modelStore.addDistributedLoad3D(el, 0, 0, -6, -6, undefined, undefined, d);
       modelStore.updateLoadCaseFields(d, { reference: true });
@@ -199,5 +199,142 @@ describe('#2670 the immediate deflection due to a load is the peak of the pointw
     const peaks = chord(e, dl) - chord(e, pc.get(DEAD)!);
     expect(live - peaks).toBeGreaterThan(1e-4 * live);
     expect(row.check.deltaTotal).toBeCloseTo(live, 12);
+  });
+});
+
+const combine = (factors: Array<{ caseId: number; factor: number }>) =>
+  wasmSolver.combineResults3D(factors, resultsStore.perCase3D as Map<number, AnalysisResults3D>, modelStore.plates) as AnalysisResults3D;
+const caseId = (name: string) => modelStore.loadCases.find((c) => c.name === name)!.id;
+const nameOf = (id: number) => modelStore.loadCases.find((c) => c.id === id)!.name;
+
+function liveReferenceInCombination(el: number) {
+  const ref = modelStore.addLoadCase('L2 ref', 'L');
+  modelStore.addDistributedLoad3D(el, 0, 0, -4, -4, undefined, undefined, ref);
+  modelStore.updateLoadCaseFields(ref, { reference: true });
+  modelStore.addCombination('1.2D + 1.6L + 1.6L2', [{ caseId: DEAD, factor: 1.2 }, { caseId: LIVE, factor: 1.6 }, { caseId: ref, factor: 1.6 }]);
+}
+
+describe('#2670 round 128: every load a solve applies is in the service sums once', () => {
+  it('a reference case a combination takes directly, in no composite, has no listed result: every service sum refuses naming it instead of leaving its 4 kN/m out', () => {
+    const e = beam(300, liveReferenceInCombination);
+    expect(resultsStore.perCase3D.has(caseId('L2 ref'))).toBe(false);
+    const svc = serviceSets();
+    expect(svc.basis).toBe('refused');
+    expect(svc.refusal).toEqual({ kind: 'unsolved', cases: ['L2 ref'] });
+    expect(deflectionChecks().rows.has(e)).toBe(false);
+    const e2 = beam(360, liveReferenceInCombination);
+    const run = deflectionChecks();
+    expect(run.rows.has(e2)).toBe(false);
+    expect(run.unverified.get(e2)).toEqual({ kind: 'unsolved', cases: ['L2 ref'] });
+    expect(readServiceGroupsForTest()).toEqual({ sets: null, refusal: { cases: ['L2 ref'] } });
+  });
+
+  it('negative: the same reference case unticked as reference is listed and summed: gravity δ(29), ℓ/360 δ(14)', () => {
+    const e = beam(360, (el) => { liveReferenceInCombination(el); modelStore.updateLoadCaseFields(caseId('L2 ref'), { reference: false }); });
+    const row = deflectionChecks().rows.get(e)!;
+    expect(row.check.deltaTotal).toBeCloseTo(handDelta(14), 4);
+    const e2 = beam(300, (el) => { liveReferenceInCombination(el); modelStore.updateLoadCaseFields(caseId('L2 ref'), { reference: false }); });
+    const gravity = serviceSets().sets.find((s) => s.name.includes('+'))!;
+    expect(chord(e2, gravity.results)).toBeCloseTo(handDelta(29), 4);
+  });
+
+  function unloadedDeadAndLoadedLive(el: number) {
+    const d = modelStore.addLoadCase('D ref', 'D');
+    modelStore.updateLoadCaseFields(d, { reference: true });
+    const l = modelStore.addLoadCase('L ref', 'L');
+    modelStore.addDistributedLoad3D(el, 0, 0, -4, -4, undefined, undefined, l);
+    modelStore.updateLoadCaseFields(l, { reference: true });
+    const c = modelStore.addLoadCase('D+L comp', 'L');
+    modelStore.updateLoadCaseFields(c, { includes: [{ caseId: d, factor: 1 }, { caseId: l, factor: 1 }] });
+  }
+
+  it('an unloaded dead and a loaded live reference in one composite: ℓ/360 reads δ(4 kN/m), not a null immediate deflection', () => {
+    const e = beam(360, unloadedDeadAndLoadedLive, { live: 0 });
+    const run = deflectionChecks();
+    expect(run.unverified.size).toBe(0);
+    const row = run.rows.get(e)!;
+    expect(row.reading).toBe('immediateLive');
+    expect(row.check.deltaTotal).toBeCloseTo(handDelta(4), 4);
+    expect(row.check.steps.some((x) => x.includes('nula'))).toBe(false);
+  });
+
+  it('the same composite at ℓ/240: (1 + λΔ)·δ(19) − δ(15) with λΔ = 2', () => {
+    const e = beam(240, unloadedDeadAndLoadedLive, { live: 0 });
+    const row = deflectionChecks().rows.get(e)!;
+    expect(row.reading).toBe('afterAttachment');
+    expect(row.cracked).toBeUndefined();
+    expect(row.check.deltaTotal).toBeCloseTo(handDelta(3 * 19 - 15), 4);
+  });
+
+  it('ℓ/240 combines the fields pointwise: dead and live triangles peaking at opposite ends read max (2D + 3L)(x), not 3·max δ(all) − max δ(D)', () => {
+    const e = beam(240, (el) => {
+      modelStore.addDistributedLoad3D(el, 0, 0, 0, -30, undefined, undefined, DEAD);
+      modelStore.addDistributedLoad3D(el, 0, 0, -30, 0, undefined, undefined, LIVE);
+    }, { dead: 0, live: 0 });
+    const row = deflectionChecks().rows.get(e)!;
+    expect(row.reading).toBe('afterAttachment');
+    expect(row.cracked).toBeUndefined();
+    const pointwise = chord(e, combine([{ caseId: DEAD, factor: 2 }, { caseId: LIVE, factor: 3 }]));
+    const peaks = 3 * chord(e, combine([{ caseId: DEAD, factor: 1 }, { caseId: LIVE, factor: 1 }])) - chord(e, resultsStore.perCase3D.get(DEAD)!);
+    expect(Math.abs(pointwise - peaks)).toBeGreaterThan(1e-4 * pointwise);
+    expect(row.check.deltaTotal).toBeCloseTo(pointwise, 12);
+  });
+
+  it('ℓ/240 with an uplift live load opposing the dead load: max (2D + 3L)(x)', () => {
+    const e = beam(240, (el) => {
+      modelStore.addDistributedLoad3D(el, 0, 0, 20, 0, undefined, undefined, LIVE);
+    }, { live: 0 });
+    const row = deflectionChecks().rows.get(e)!;
+    expect(row.reading).toBe('afterAttachment');
+    const pointwise = chord(e, combine([{ caseId: DEAD, factor: 2 }, { caseId: LIVE, factor: 3 }]));
+    const peaks = 3 * chord(e, combine([{ caseId: DEAD, factor: 1 }, { caseId: LIVE, factor: 1 }])) - chord(e, resultsStore.perCase3D.get(DEAD)!);
+    expect(Math.abs(pointwise - peaks)).toBeGreaterThan(1e-4 * pointwise);
+    expect(row.check.deltaTotal).toBeCloseTo(pointwise, 12);
+  });
+
+  it('a composite of dead cases with Solve unticked counts like reference cases: ℓ/240 = 3·δ(35) − δ(25)', () => {
+    const e = beam(240, (el) => {
+      const parts = [['D1', 6], ['D2', 4]].map(([name, q]) => {
+        const id = modelStore.addLoadCase(name as string, 'D');
+        modelStore.addDistributedLoad3D(el, 0, 0, -(q as number), -(q as number), undefined, undefined, id);
+        modelStore.updateLoadCaseFields(id, { solve: false });
+        return id;
+      });
+      const total = modelStore.addLoadCase('D total', 'D');
+      modelStore.updateLoadCaseFields(total, { includes: parts.map((id) => ({ caseId: id, factor: 1 })) });
+    });
+    const run = deflectionChecks();
+    expect(run.unverified.size).toBe(0);
+    expect(run.rows.get(e)!.check.deltaTotal).toBeCloseTo(handDelta(3 * 35 - 25), 4);
+  });
+
+  it('an unsolved composite that carries a reference load refuses, naming the composite', () => {
+    const e = beam(360, (el) => {
+      const { comp } = referenceIn(el, 4, 'L');
+      modelStore.updateLoadCaseFields(comp, { solve: false });
+    });
+    const run = deflectionChecks();
+    expect(run.rows.has(e)).toBe(false);
+    expect(run.unverified.get(e)).toEqual({ kind: 'unsolved', cases: ['L comp'] });
+  });
+
+  it('a zero-factor inclusion is skipped before the purity check: ℓ/360 = δ(14)', () => {
+    const e = beam(360, (el) => {
+      const { comp, ref } = referenceIn(el, 4, 'L');
+      modelStore.updateLoadCaseFields(comp, { includes: [{ caseId: ref, factor: 1 }, { caseId: DEAD, factor: 0 }] });
+    });
+    const run = deflectionChecks();
+    expect(run.unverified.size).toBe(0);
+    expect(run.rows.get(e)!.check.deltaTotal).toBeCloseTo(handDelta(14), 4);
+  });
+
+  it('PRO with no stated self-weight rule: the dead case carries the self-weight as the solver applies it, ℓ/240 = 2·(δD + δL) + δL', () => {
+    const e = beam(240, () => {}, { dead: 0, rho: 25, selfWeight: true });
+    const run = deflectionChecks();
+    expect(run.unverified.size).toBe(0);
+    const dead = chord(e, resultsStore.perCase3D.get(DEAD)!);
+    const live = chord(e, resultsStore.perCase3D.get(LIVE)!);
+    expect(dead).toBeGreaterThan(0.1 * live);
+    expect(run.rows.get(e)!.check.deltaTotal).toBeCloseTo(2 * (dead + live) + live, 9);
   });
 });

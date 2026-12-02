@@ -130,10 +130,11 @@ function loadSets(): LoadSets | null {
     if (g.refusal) return { refusal: g.refusal };
     return g.terms.length ? sumCases(g.terms, perCase) : null;
   };
-  const nm = (types: readonly string[]) => { const g = gravityTerms(types); return g.refusal ? [] : g.names; };
+  const nm = (types: readonly string[]) => { const g = gravityTerms(types); return g.refusal ? g.refusal.cases : g.names; };
   const D = sum(DEAD), DL = sum([...DEAD, ...LIVE]), DR = sum([...DEAD, ...ROOF]), Dall = sum([...DEAD, ...LIVE, ...ROOF]);
   if (!D && !DL && !DR && !Dall) return null;
-  return { D, DL: nm(LIVE).length || DL?.refusal ? DL : null, DR: nm(ROOF).length || DR?.refusal ? DR : null, Dall, names: { D: nm(DEAD), L: nm(LIVE), R: nm(ROOF) } };
+  const L = nm(LIVE), R = nm(ROOF);
+  return { D, DL: L.length || DL?.refusal ? DL : null, DR: R.length || DR?.refusal ? DR : null, Dall, names: { D: nm(DEAD), L, R } };
 }
 
 /**
@@ -159,7 +160,7 @@ function concreteRow(id: number, d: MemberDeflection, rule: DeflectionRule, over
     return { delta: readDeflection(dd, rule.direction) * (cr?.scale ?? 1), cr };
   };
   const added = (upper: AnalysisResults3D, sUpper: number, lower: AnalysisResults3D | null, sLower: number, cases: string[]): number | { refusal: CaseSumRefusal } => {
-    if (!lower) { const u = at(upper); return u ? u.delta : { refusal: { kind: 'unread', cases } }; }
+    if (!lower) { const u = serviceDeflections([id], [{ id: 0, name: '', results: upper }]).get(id); return u ? readDeflection(u, rule.direction) * sUpper : { refusal: { kind: 'unread', cases } }; }
     let diff: AnalysisResults3D | null;
     try {
       diff = combineResults3D([{ caseId: 1, factor: sUpper }, { caseId: 2, factor: -sLower }], new Map([[1, upper], [2, lower]]), modelStore.plates) as AnalysisResults3D | null;
@@ -219,14 +220,12 @@ function concreteRow(id: number, d: MemberDeflection, rule: DeflectionRule, over
     const A = loads.Dall ? at(loads.Dall.result!) : { delta: 0, cr: null };
     if (!A) return unread([...loads.names.D, ...loads.names.L, ...loads.names.R]);
     const lambda = (A.cr ?? D.cr)?.lambda ?? LONG_TERM_FACTOR.concrete;
-    const all = A.delta;
-    const due = loads.Dall ? added(loads.Dall.result!, A.cr?.scale ?? 1, loads.D?.result ?? null, D.cr?.scale ?? 1, [...loads.names.D, ...loads.names.L, ...loads.names.R]) : 0;
+    const due = loads.Dall ? added(loads.Dall.result!, (1 + lambda) * (A.cr?.scale ?? 1), loads.D?.result ?? null, D.cr?.scale ?? 1, [...loads.names.D, ...loads.names.L, ...loads.names.R]) : 0;
     if (typeof due !== 'number') return due;
-    const live = due;
-    demand = lambda * all + live;
+    demand = due;
     if (A.cr) governing = A.cr;
     steps.push(`parte de la flecha posterior a la unión de los elementos no estructurales (Tabla 24.2.2): λΔ = ${lambda.toFixed(2)}`);
-    steps.push(`sin fracción de larga duración declarada para la sobrecarga, se la toma toda de larga duración: λΔ·δ(todas) + [δ(todas) − δ(D)] = ${lambda.toFixed(2)}·${(all * 1000).toFixed(2)} + ${(live * 1000).toFixed(2)} = ${(demand * 1000).toFixed(2)} mm`);
+    steps.push(`sin fracción de larga duración declarada para la sobrecarga, se la toma toda de larga duración: máx. de λΔ·δ(todas)(x) + [δ(todas)(x) − δ(D)(x)] = ${(demand * 1000).toFixed(2)} mm (picos ${(A.delta * 1000).toFixed(2)} y ${(D.delta * 1000).toFixed(2)} mm)`);
   }
   const check = checkDeflection(d.L, demand, rule.n, 0, over);
   check.deltaImm = demand; check.deltaLT = 0; check.deltaTotal = demand;

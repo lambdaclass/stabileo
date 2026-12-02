@@ -31,3 +31,7 @@ With roof live, snow or rain cases, the reinforcement sheets build their service
 #### The engine's reason in a sheet's deflection step follows the reader's language (2026-12-02)
 
 When the engine refuses to sum a member's service cases, the reinforcement sheets keep the engine's own reason and translate it where the step is shown, so switching the language translates it too instead of leaving it in the language the sheets were designed in.
+
+#### Every load a solve applies enters the deflection sums once (2026-12-02)
+
+A dead case that carries only self-weight in PRO is read as loaded, as the solver applies it. Cases with Solve unticked that a solved composite takes count like reference cases, and a zero-factor inclusion no longer makes a composite refuse. A reference case that a combination takes directly has no listed result, so the deflection check and the reinforcement sheets now refuse it by name instead of leaving its load out; an unsolved composite that carries reference loads refuses the same way. A composite of an empty dead reference and a loaded live reference no longer reads a null immediate deflection at ℓ/360. The deflection after attachment (ℓ/480, ℓ/240) is now the peak of λΔ·δ(all)(x) + δ(all)(x) − δ(D)(x) along the member instead of the sum of each field's own peak.

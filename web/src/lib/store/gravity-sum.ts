@@ -2,6 +2,7 @@ import { modelStore } from './model.svelte';
 import { uiStore } from './ui.svelte';
 import { casesToSolve } from '../engine/combination-methods';
 import { isCompositeCase } from '../engine/loads/combination-cases';
+import { selfWeightFor } from '../engine/self-weight';
 import type { LoadCase } from './model.svelte';
 import type { CaseSumRefusal } from './case-sum';
 
@@ -11,16 +12,16 @@ export function loadedCaseIds(): Set<number> {
   const analysis = modelStore.solveAnalysis(uiStore.analysisMode === 'pro', uiStore.includeSelfWeight);
   return new Set<number>([
     ...modelStore.loads.map((l) => (l.data as { caseId?: number }).caseId ?? 1),
-    ...(analysis?.selfWeight ?? []).map((w) => w.caseId),
+    ...modelStore.loadCases.filter((lc) => selfWeightFor({ analysis }, lc, uiStore.includeSelfWeight).length > 0).map((lc) => lc.id),
   ]);
 }
 
 const typeOf = (c: Pick<LoadCase, 'type'>) => (c.type || '').toUpperCase();
 
 /**
- * The cases whose unfactored sum is every load of `types` a solve applies, each once. A reference
- * case is reached through the one solved composite that takes it, at factor 1, with only reference
- * cases of `types`; anything else would drop or repeat a load and refuses.
+ * The cases whose unfactored sum is every load of `types` a solve applies, each once. A case not
+ * solved on its own is reached through the one solved composite that takes it, at factor 1, with
+ * only such cases of `types`; anything else refuses.
  */
 export function gravityTerms(types: readonly string[], opts: { unloaded?: boolean } = {}): GravityTerms {
   const cases = modelStore.loadCases;
@@ -30,30 +31,28 @@ export function gravityTerms(types: readonly string[], opts: { unloaded?: boolea
   const inTypes = (c: LoadCase) => types.includes(typeOf(c));
   const unsolved: string[] = [], tangled: string[] = [];
   const picked: LoadCase[] = [];
-  for (const c of cases) {
-    if (c.reference || !inTypes(c) || !(loaded.has(c.id) || (opts.unloaded && !isCompositeCase(c) && solved.has(c.id)))) continue;
-    if (isCompositeCase(c) && !solved.has(c.id)) unsolved.push(c.name);
-    else if (!isCompositeCase(c) && !solved.has(c.id)) { if (c.snowBasis !== 'flatRoof') unsolved.push(c.name); }
-    else if (!isCompositeCase(c)) picked.push(c);
-  }
-  const pure = (comp: LoadCase) => (comp.includes ?? []).every((inc) => {
-    const r = byId.get(inc.caseId);
-    return !!r && r.reference === true && !isCompositeCase(r) && inc.factor === 1 && inTypes(r);
-  }) && (!loaded.has(comp.id) || inTypes(comp));
-  const takers = (refId: number) => cases.filter((k) => isCompositeCase(k) && solved.has(k.id) && (k.includes ?? []).some((i) => i.caseId === refId && i.factor !== 0));
   const composites = new Set<LoadCase>();
+  const takes = (comp: LoadCase, id: number) => (comp.includes ?? []).some((i) => i.caseId === id && i.factor !== 0);
+  const pure = (comp: LoadCase) => (comp.includes ?? []).filter((inc) => inc.factor !== 0).every((inc) => {
+    const r = byId.get(inc.caseId);
+    return !!r && !solved.has(r.id) && !isCompositeCase(r) && inc.factor === 1 && inTypes(r);
+  }) && (!loaded.has(comp.id) || inTypes(comp));
+  const join = (comp: LoadCase, name: string) => {
+    if (!solved.has(comp.id)) unsolved.push(comp.name);
+    else if (pure(comp)) composites.add(comp);
+    else tangled.push(name);
+  };
   for (const c of cases) {
-    if (!isCompositeCase(c) || !solved.has(c.id) || !loaded.has(c.id) || !inTypes(c)) continue;
-    if (pure(c)) composites.add(c); else tangled.push(c.name);
+    if (!inTypes(c)) continue;
+    if (isCompositeCase(c)) { if (loaded.has(c.id)) join(c, c.name); continue; }
+    if (solved.has(c.id)) { if (loaded.has(c.id) || opts.unloaded) picked.push(c); continue; }
+    if (!loaded.has(c.id)) continue;
+    const by = cases.filter((k) => isCompositeCase(k) && takes(k, c.id));
+    if (by.length === 1) join(by[0]!, c.name);
+    else if (by.length > 1) tangled.push(c.name);
+    else if (!c.reference && c.snowBasis !== 'flatRoof') unsolved.push(c.name);
   }
-  for (const r of cases) {
-    if (!r.reference || isCompositeCase(r) || !inTypes(r) || !loaded.has(r.id)) continue;
-    const by = takers(r.id);
-    if (!by.length) continue;
-    if (by.length === 1 && pure(by[0]!)) composites.add(by[0]!);
-    else tangled.push(r.name);
-  }
-  if (unsolved.length) return { refusal: { kind: 'unsolved', cases: unsolved } };
+  if (unsolved.length) return { refusal: { kind: 'unsolved', cases: [...new Set(unsolved)] } };
   if (tangled.length) return { refusal: { kind: 'composite', cases: [...new Set(tangled)] } };
   const all = [...picked, ...cases.filter((c) => composites.has(c))];
   return { terms: all.map((c) => ({ caseId: c.id, factor: 1 as const })), names: all.map((c) => c.name) };
