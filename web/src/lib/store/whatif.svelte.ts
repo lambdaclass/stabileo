@@ -145,19 +145,17 @@ function restoreBaseline(snap: ModelSnapshot): void {
  * canonical fields it fills in (a legacy nodal load's `fz`/`my`).
  */
 function scaleLoads(): void {
-  const loads = modelStore.model.loads;
-  for (let i = 0; i < loads.length; i++) {
+  modelStore.model.loads = modelStore.model.loads.map((original, i) => {
     const f = loadFactors[i] ?? 1;
-    if (f === 1) continue;
+    if (f === 1) return original;
     // What every scaling of a load scales: a shell's values per corner and its variation too (a
     // soil or a fluid on a wall is q = 0, all of it in the variation).
-    const original = loads[i]!;
     const intent = original.type === 'surface3d' && original.data.fromDef !== undefined
       ? { baseline: plainDeepCopy(original.data), factor: f }
       : undefined;
     const scaled = scaledLoad(original, f);
-    loads[i] = intent && scaled.type === 'surface3d' ? withScenarioSurfaceIntent(scaled, intent) : scaled;
-  }
+    return intent && scaled.type === 'surface3d' ? withScenarioSurfaceIntent(scaled, intent) : scaled;
+  });
 }
 
 /**
@@ -210,7 +208,7 @@ function pointStation(index: number, original: number, member: number, length: n
 }
 
 function moveLoads(): void {
-  const loads = modelStore.model.loads;
+  const loads = [...modelStore.model.loads];
   for (const [i, l] of loads.entries()) {
     if (l.type !== 'pointOnElement' && l.type !== 'pointOnElement3d') continue;
     const d = l.data as { elementId: number; a: number };
@@ -222,6 +220,7 @@ function moveLoads(): void {
     if (!l || (l.type !== 'nodal' && l.type !== 'nodal3d') || !modelStore.model.nodes.has(nodeId)) continue;
     loads[i] = { ...l, data: { ...l.data, nodeId } } as typeof l;
   }
+  modelStore.model.loads = loads;
 }
 
 function validStation(elementId: number, t: number): boolean {

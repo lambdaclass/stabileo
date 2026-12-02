@@ -70,7 +70,7 @@ export function meshOnlyNodes(): Set<number> {
   for (const p of m.plates.values()) for (const n of p.nodes) onShell.add(n);
   for (const e of m.elements.values()) { onShell.delete(e.nodeI); onShell.delete(e.nodeJ); }
   for (const s of m.supports.values()) onShell.delete(s.nodeId);
-  for (const c of m.constraints as Array<{ masterNode?: number; slaveNode?: number; nodes?: number[] }>) {
+  for (const c of m.constraints as ReadonlyArray<{ masterNode?: number; slaveNode?: number; nodes?: number[] }>) {
     if (c.masterNode !== undefined) onShell.delete(c.masterNode);
     if (c.slaveNode !== undefined) onShell.delete(c.slaveNode);
     for (const n of c.nodes ?? []) onShell.delete(n);

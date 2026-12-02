@@ -68,7 +68,7 @@ type Translate = (key: string) => string;
  */
 const PLANE_LOADS = new Set(['nodal', 'distributed', 'thermal']);
 
-function loadsIn(axes: AxesChoice): Load[] {
+function loadsIn(axes: AxesChoice): readonly Load[] {
   const loads = modelStore.model.loads;
   if (makeFrame(axes).identity) return loads;
   const snapshotLoads = loads.filter((l) => l.type !== 'pointOnElement');

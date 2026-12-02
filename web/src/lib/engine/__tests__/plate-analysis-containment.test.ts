@@ -376,7 +376,7 @@ it('#2409 propagates a load through the interpolated wall station in the global 
   const wallNode = constrainedWallJoint([0, 1, 2, 3, 4, 5], [0.5, 0.5]);
   modelStore.addNodalLoad3D(wallNode, 0, 0, -1, 0, 0, 0);
   expect(modelStore.buildSolverInput3D()?.constraints).toHaveLength(6);
-  expect(modelStore.singleSolveInput3D(false, false, true)?.wire()).toHaveProperty('constraints', expect.arrayContaining(modelStore.constraints));
+  expect(modelStore.singleSolveInput3D(false, false, true)?.wire()).toHaveProperty('constraints', expect.arrayContaining([...modelStore.constraints]));
   expect(await runGlobalSolve({ directBase: true })).toMatchObject({ ok: true });
   const result = resultsStore.results3D!;
   expect(result.displacements.find(d => d.nodeId === wallNode)?.uz).toBeCloseTo(0, 12);

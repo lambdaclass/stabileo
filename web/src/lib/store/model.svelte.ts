@@ -935,6 +935,11 @@ export interface Quad {
   curved?: boolean;
 }
 
+export type LiveStructureModel = Omit<StructureModel, 'loads' | 'constraints'> & {
+  loads: readonly Load[];
+  constraints: readonly Constraint3D[];
+};
+
 export interface StructureModel {
   name: string;
   nodes: Map<number, Node>;
@@ -1213,7 +1218,7 @@ function createModelStore() {
   const loadList = batchedList<Load>();
   const constraintList = batchedList<Constraint3D>();
   let authoredFootings = $state.raw(new Map<number, Footing>());
-  let model = $state<StructureModel>({
+  let model = $state<LiveStructureModel>({
     name: t('tabBar.newStructure'),
     nodes: new Map(),
     materials: new Map(),
@@ -1775,8 +1780,8 @@ function createModelStore() {
     return entries.map(entry => entry.data.id);
   }
 
-  let loadIndexMemo: { loads: Load[]; length: number; index: LoadTargetIndex } | undefined;
-  function rekeyLoadIndex(same: { from: Load[]; to: Load[] } | undefined): void {
+  let loadIndexMemo: { loads: readonly Load[]; length: number; index: LoadTargetIndex } | undefined;
+  function rekeyLoadIndex(same: { from: readonly Load[]; to: readonly Load[] } | undefined): void {
     if (same && loadIndexMemo?.loads === same.from) loadIndexMemo.loads = same.to;
   }
   function loadIndex(): LoadTargetIndex {
@@ -1882,7 +1887,7 @@ function createModelStore() {
     // node drawn would take.
     const pts = model.massSource?.points;
     if (pts?.some((p) => ids.has(p.nodeId))) model.massSource = { ...model.massSource!, points: pts.filter((p) => !ids.has(p.nodeId)) };
-    const pruneConstraints = (arr: Constraint3D[]) => arr
+    const pruneConstraints = (arr: readonly Constraint3D[]) => arr
       .map((c): Constraint3D | null => {
         if (c.type === 'diaphragm') {
           if (ids.has(c.masterNode)) return null;
@@ -2477,7 +2482,7 @@ function createModelStore() {
         ...(snap.analysis
           ? { analysis: JSON.parse(JSON.stringify(snap.analysis)) as ModelSnapshot['analysis'] }
           : {}),
-        constraints: snap.constraints as ModelSnapshot['constraints'],
+        constraints: [...snap.constraints] as ModelSnapshot['constraints'],
         ...savedFootprintLinks(this.constraints),
         connectors: Array.from(snap.connectors.entries()) as ModelSnapshot['connectors'],
         nextId: { ...snapId } as ModelSnapshot['nextId'],
@@ -3503,18 +3508,14 @@ function createModelStore() {
     },
 
     replaceConstraint(index: number, constraint: Constraint3D): void {
-      const constraints = this.constraints;
-      if (!constraints[index]) return;
+      if (!this.constraints[index]) return;
       if (!_undoBatching) _pushUndo?.();
-      if (_bulkMutating) model.constraints[index] = { ...constraint };
-      else model.constraints = constraints.map((current, i) => i === index ? { ...constraint } : current);
+      constraintList.replaceAt(index, { ...constraint });
     },
 
     removeConstraint(index: number): void {
       if (!_undoBatching) _pushUndo?.();
-      if (_bulkMutating) {
-        if (Number.isInteger(index) && index >= 0 && index < model.constraints.length) model.constraints.splice(index, 1);
-      } else model.constraints = model.constraints.filter((_, i) => i !== index);
+      constraintList.removeAt(index);
     },
 
     clearConstraints(): void {

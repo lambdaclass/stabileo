@@ -76,10 +76,10 @@ describe('shells already in a model made plates', () => {
       const index = loads.findIndex(l => l.type === 'surface3d' && l.data.quadId === quads[1]);
       const load = loads[index]!;
       if (load.type !== 'surface3d') throw new Error('missing pressure');
-      if (kind === 'scenario') loads[index] = withScenarioSurfaceIntent(load, { baseline: load.data, factor: 1 });
+      if (kind === 'scenario') modelStore.model.loads = loads.map((l, i) => i === index ? withScenarioSurfaceIntent(load, { baseline: load.data, factor: 1 }) : l);
       if (kind === 'corner values') load.data.qNodes = [4, 5, 5, 6];
       if (kind === 'unequal pressure') load.data.q += Number.EPSILON * load.data.q;
-      const before = loads.slice();
+      const before = modelStore.model.loads.slice();
       const [plate] = platesFromShells(looseShells(), { keepMesh: false });
       expect(plateStatus(plate!)).toBe('current');
       expect(modelStore.model.groups.get(plate!)!.members.quads).toEqual(quads);

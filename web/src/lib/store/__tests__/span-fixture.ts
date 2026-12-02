@@ -122,7 +122,7 @@ export function tieColumnFootprints(side: number): number {
         const n = modelStore.nodes.get(id)!;
         if (id === c.id || Math.abs((n.z ?? 0) - (c.z ?? 0)) > eps) continue;
         if (Math.abs(n.x - c.x) > half + eps || Math.abs(n.y - c.y) > half + eps) continue;
-        if ((modelStore.model.constraints as Array<{ slaveNode?: number }>).some((k) => k.slaveNode === id)) continue;
+        if ((modelStore.model.constraints as ReadonlyArray<{ slaveNode?: number }>).some((k) => k.slaveNode === id)) continue;
         modelStore.addConstraint({ type: 'rigidLink', masterNode: c.id, slaveNode: id, dofs: [0, 1, 2, 3, 4, 5] });
         made++;
       }
