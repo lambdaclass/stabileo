@@ -60,4 +60,39 @@ describe('a bulk edit publishes every write to the constraint and load lists', (
     expect(modelStore.loads.map((l) => (l.data as { fz: number }).fz)).toEqual([-5, 0]);
     expect(modelStore.loadsByTarget().of.node.get(node)).toHaveLength(2);
   });
+
+  it('copies a list assigned inside a bulk edit before writing into it, and publishes the writes', () => {
+    const n = threeLinks();
+    const node = n[0]!;
+    const load = (fz: number) => ({ type: 'nodal3d', data: { id: 0, nodeId: node, fx: 0, fy: 0, fz, mx: 0, my: 0, mz: 0, caseId: 1 } } as Load);
+    modelStore.addLoadEntry(load(-5));
+    const suppliedLoads = Object.freeze([...modelStore.model.loads]);
+    const suppliedLinks = Object.freeze([...modelStore.model.constraints]);
+    const loadsBefore = [...suppliedLoads];
+    const linksBefore = [...suppliedLinks];
+    modelStore.bulkMutate(() => {
+      modelStore.model.loads = suppliedLoads;
+      modelStore.addLoadEntry(load(3));
+      modelStore.model.constraints = suppliedLinks;
+      modelStore.addConstraint({ type: 'equalDOF', masterNode: n[4]!, slaveNode: n[5]!, dofs: [2] } as Constraint3D);
+    });
+    expect(modelStore.loads.map((l) => (l.data as { fz: number }).fz)).toEqual([-5, 3]);
+    expect(modelStore.constraints.map((c) => (c as { dofs: number[] }).dofs)).toEqual([[0], [0], [0], [2]]);
+    expect(suppliedLoads).toEqual(loadsBefore);
+    expect(suppliedLinks).toEqual(linksBefore);
+
+    const links = Object.freeze([...modelStore.model.constraints]);
+    modelStore.bulkMutate(() => {
+      modelStore.model.constraints = links;
+      modelStore.replaceConstraint(0, { type: 'equalDOF', masterNode: n[0]!, slaveNode: n[1]!, dofs: [1] } as Constraint3D);
+    });
+    const afterReplace = Object.freeze([...modelStore.model.constraints]);
+    modelStore.bulkMutate(() => {
+      modelStore.model.constraints = afterReplace;
+      modelStore.removeConstraint(3);
+    });
+    expect(modelStore.constraints.map((c) => (c as { dofs: number[] }).dofs)).toEqual([[1], [0], [0]]);
+    expect(links.map((c) => (c as { dofs: number[] }).dofs)).toEqual([[0], [0], [0], [2]]);
+    expect(afterReplace.map((c) => (c as { dofs: number[] }).dofs)).toEqual([[1], [0], [0], [2]]);
+  });
 });
