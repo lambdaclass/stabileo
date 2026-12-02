@@ -11,6 +11,7 @@ export const TRANSLATION_FILES = Object.freeze({
   ru: 'web/src/lib/provenance/result-change-translations/ru.json',
   id: 'web/src/lib/provenance/result-change-translations/id.json',
   ja: 'web/src/lib/provenance/result-change-translations/ja.json',
+  vi: 'web/src/lib/provenance/result-change-translations/vi.json',
 });
 export const NUMBERED = 'numbered.json';
 export const LEGACY = 'web/src/lib/provenance/result-changes.json';

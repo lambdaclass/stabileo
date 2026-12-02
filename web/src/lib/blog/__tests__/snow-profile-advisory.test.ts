@@ -22,6 +22,7 @@ const regenerationAction: Record<PublicLocale, string> = {
   ru: 'Заново сформируйте все затронутые сформированные нагрузки на площадь, затем повторите расчёты, сочетания и проверки проектирования.',
   id: 'Buat ulang semua beban luasan hasil pembuatan yang terpengaruh, lalu jalankan ulang analisis, kombinasi, dan pemeriksaan desain.',
   ja: '生成された影響を受けるすべての面荷重を再生成し、解析、荷重組合せ、設計の検討を再実行してください。',
+  vi: 'Hãy tạo lại mọi tải trọng diện tích đã tạo bị ảnh hưởng, rồi chạy lại các phân tích, tổ hợp và phép kiểm tra thiết kế.',
 };
 
 const document = (path: string) => readFileSync(new URL(`../../../../../docs/${path}`, import.meta.url), 'utf8');
@@ -37,6 +38,7 @@ for (const [issue, sa, name, notice] of [[2176, 'SA-2026-073', 'snow-crossing-mo
     ['ru', 'Высокая', 'Исправлено в 0.6.2'],
     ['id', 'Tinggi', 'Diperbaiki di 0.6.2'],
     ['ja', '高', '0.6.2 で修正済み'],
+    ['vi', 'Cao', 'Đã sửa trong 0.6.2'],
   ])(`#${issue} %s has the assigned advisory and regeneration notice`, (locale, severity, status) => {
     const blocks = (locale === 'hu' ? hu : findPost('safety-advisories')!.i18n[locale]!).blocks;
     const table = blocks.find(b => b.k === 'table');
@@ -46,7 +48,7 @@ for (const [issue, sa, name, notice] of [[2176, 'SA-2026-073', 'snow-crossing-mo
     expect(rows[0]!.slice(2)).toEqual([severity, status]);
     expect(rows[0]![1]).toContain(`#${issue}`);
     if (issue === 2172) {
-      const unsplit = { en: 'unsplit sloped rafter', es: 'sin subdividir', pt: 'sem subdivisão', de: 'ungeteilter geneigter Sparren', fr: 'non subdivisé', tr: 'bölünmemiş eğimli mertek', hu: 'felosztatlan ferde szarufa', it: 'puntone inclinato non suddiviso', zh: '未拆分的坡屋面斜梁', nl: 'ongesplitst schuin spantbeen', ru: 'наклонная стропильная нога над отдельной нижней панелью', id: 'atap miring yang tidak dipecah di atas panel bawah terpisah', ja: '分割されていない勾配垂木' };
+      const unsplit = { en: 'unsplit sloped rafter', es: 'sin subdividir', pt: 'sem subdivisão', de: 'ungeteilter geneigter Sparren', fr: 'non subdivisé', tr: 'bölünmemiş eğimli mertek', hu: 'felosztatlan ferde szarufa', it: 'puntone inclinato non suddiviso', zh: '未拆分的坡屋面斜梁', nl: 'ongesplitst schuin spantbeen', ru: 'наклонная стропильная нога над отдельной нижней панелью', id: 'atap miring yang tidak dipecah di atas panel bawah terpisah', ja: '分割されていない勾配垂木', vi: 'kèo dốc không bị tách' };
       expect(rows[0]![1]).toContain(unsplit[locale]);
       expect(notice.explanation[locale]).toContain(unsplit[locale]);
       if (locale === 'nl') expect(document('releases/v0.6.2.nl.md')).toContain(unsplit.nl);

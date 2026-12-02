@@ -7,7 +7,7 @@ import { hubTranslations as mohrToolTranslations } from '../../tools/hub-i18n';
 import { PUBLIC_LOCALES } from '../../../lib/i18n/offered';
 
 const SAME_AS_ENGLISH = [
-  'pt mohr.face', 'fr mohr.face', 'fr mohr.conventions', 'fr mohr.compression', 'de mohr.sym', 'fr mohr.sym', 'nl mohr.sym', 'nl mohr.help', 'nl mohr.r.vm', 'ru mohr.sym', 'ru mohr.help', 'ru mohr.r.vm', 'id mohr.sym', 'id mohr.help', 'id mohr.r.vm', 'id mohr.r.minor', 'id mohr.r.p3', 'ja mohr.sym', 'ja mohr.help', 'ja mohr.r.vm',
+  'pt mohr.face', 'fr mohr.face', 'fr mohr.conventions', 'fr mohr.compression', 'de mohr.sym', 'fr mohr.sym', 'nl mohr.sym', 'nl mohr.help', 'nl mohr.r.vm', 'ru mohr.sym', 'ru mohr.help', 'ru mohr.r.vm', 'id mohr.sym', 'id mohr.help', 'id mohr.r.vm', 'id mohr.r.minor', 'id mohr.r.p3', 'ja mohr.sym', 'ja mohr.help', 'ja mohr.r.vm', 'vi mohr.sym', 'vi mohr.help', 'vi mohr.r.vm',
   ...['es', 'pt', 'fr'].flatMap((l) => ['uniaxial', 'biaxial', 'triaxial'].map((id) => `${l} mohr.presetShort.${id}`)),
   'es mohr.presetShort.general',
 ];

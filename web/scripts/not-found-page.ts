@@ -22,6 +22,7 @@ const LANGUAGE: Record<Locale, string> = {
   ru: 'Русский',
   id: 'Bahasa Indonesia',
   ja: '日本語',
+  vi: 'Tiếng Việt',
   zh: '中文',
   nl: 'Nederlands',
 };
@@ -125,6 +126,15 @@ const COPY: Record<Locale, Copy> = {
     tools: 'ツール',
     blog: 'ブログ',
     app: 'アプリを開く',
+  },
+  vi: {
+    title: 'Không tìm thấy trang',
+    lead: 'Không có trang nào ở địa chỉ này. Trang có thể đã được chuyển đi, hoặc liên kết bị gõ sai.',
+    home: 'Trang chủ',
+    research: 'Nghiên cứu',
+    tools: 'Công cụ',
+    blog: 'Blog',
+    app: 'Mở ứng dụng',
   },
   zh: {
     title: '页面未找到',

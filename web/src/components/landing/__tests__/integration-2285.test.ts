@@ -37,6 +37,7 @@ const terms = {
   ru: { compression: 'Сжатие' },
   id: { compression: 'Tekan' },
   ja: { compression: '圧縮' },
+  vi: { compression: 'Nén' },
 };
 
 function caption(html: string) {

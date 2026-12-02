@@ -274,6 +274,27 @@ export const PRICING = {
       "一部の専門モジュールは有料で、大学ではそれらのモジュールを無料でご利用いただけます。",
       "Stabileo AI と大規模なクラウド計算は、大学を含むすべての方に有料で、かかる費用をまかなう価格に設定しています。"
     ]
+  },
+  "vi": {
+    "modules": [
+      "Basic",
+      "PRO · Phân tích",
+      "PRO · Thiết kế theo tiêu chuẩn",
+      "Stabileo AI",
+      "Giáo dục"
+    ],
+    "audiences": [
+      "Doanh nghiệp và cá nhân",
+      "Trường đại học"
+    ],
+    "free": "Miễn phí",
+    "paid": "Trả phí",
+    "atCost": "Trả phí theo giá vốn",
+    "intro": "Chương trình lõi, dùng để phân tích kết cấu ngay trong trình duyệt, là mã nguồn mở và miễn phí cho mọi người. Một số mô-đun chuyên biệt là trả phí; các trường đại học được dùng miễn phí các mô-đun đó. Stabileo AI và tính toán đám mây nặng do mọi người trả phí, kể cả các trường đại học, với giá chỉ đủ bù chi phí.",
+    "notes": [
+      "Một số mô-đun chuyên biệt là trả phí; các trường đại học được dùng miễn phí các mô-đun đó.",
+      "Stabileo AI và tính toán đám mây nặng do mọi người trả phí, kể cả các trường đại học, với giá chỉ đủ bù chi phí."
+    ]
   }
 } satisfies Record<Locale, { modules: string[]; audiences: string[]; free: string; paid: string; atCost: string; intro: string; notes: string[] }>;
 
@@ -291,6 +312,7 @@ export const OBSOLETE_PRICING: Record<Locale, RegExp> = {
   ru: /бесплатно (?:во время|пока)|всё (?:—\s*)?бесплатно|без исключени|государственн\w* университет|участ\w* в (?:его )?разработке/i,
   id: /gratis (?:selama|ketika)|semua(?:nya)? gratis|tanpa kecuali|universitas negeri|berpartisipasi dalam pengembangan/i,
   ja: /開発(?:期間)?中は無料|すべて無料|全て無料|例外なく|国公立大学|開発に参加/,
+  vi: /miễn phí (?:trong (?:suốt )?(?:thời gian|giai đoạn) phát triển|khi còn phát triển)|mọi thứ (?:đều )?miễn phí|không có ngoại lệ|đại học công lập|tham gia phát triển/i,
   zh: /开发期间[^。]*免费|开发阶段[^。]*免费|一切(?:均)?免费|全部免费|无一例外|公立高校|参与其开发|参与开发/,
 };
 

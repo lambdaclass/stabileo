@@ -23,6 +23,10 @@ export const snapCard = {
     title: 'リリース速度が跳躍ストリップの非対称性に与える影響',
     hook: '角度をつけて固定した鋼ストリップは、反転した形から本来の形へ跳躍します。両端をゆっくり引き離すと、ごくわずかな非対称性が跳躍の間に数十倍に成長します。解放速度が高いと、非対称性のピークは跳躍前の値の 2 倍未満にとどまります (A < 2)。',
   },
+  vi: {
+    title: 'Tốc độ nhả ảnh hưởng thế nào đến tính không đối xứng của dải vồng ngược',
+    hook: 'Một dải thép ngàm ở một góc nghiêng vồng ngược từ dạng đảo sang dạng tự nhiên. Kéo hai đầu ra xa nhau từ từ thì một độ không đối xứng rất nhỏ tăng lên hàng chục lần trong lúc vồng ngược. Ở tốc độ nhả cao, độ không đối xứng đỉnh vẫn nhỏ hơn hai lần giá trị trước khi vồng ngược (A < 2).',
+  },
   es: {
     title: 'Cómo afecta la velocidad de liberación a la asimetría de una lámina',
     hook: 'Una lámina de acero empotrada en ángulo salta de su forma invertida a la natural. Si los extremos se separan despacio, una asimetría mínima crece decenas de veces durante el salto. Al separar los extremos rápido, la asimetría máxima queda por debajo del doble de su valor previo al salto (A < 2).',
