@@ -23,7 +23,8 @@ async function engineReady(): Promise<boolean> {
  * An example from another mode turns the tab to that mode, or opens a tab of its own when this one
  * is held in its mode. A PRO example needs the engine: without it nothing is opened or switched,
  * and when every open in flight on a tab fails, the tab and the mode go back to how the first of
- * them found it, and the panel to how the first open from that tab that staged it found it.
+ * them found it. The panel is shared by every tab: once no open that staged it is in flight and
+ * none of them loaded, it goes back to how the first of them found it.
  */
 export async function openExampleIn(target: ExampleShelf, load: () => Promise<boolean>): Promise<boolean> {
   const origin = tabManager.activeTabId;
@@ -44,9 +45,9 @@ export async function openExampleIn(target: ExampleShelf, load: () => Promise<bo
   const open: InFlight = inFlight.get(opened) ?? { origin, created, staged: false, was: was.analysisMode, initial: stagedFingerprint(opened), pending: 0, loaded: false, panel: null };
   open.staged ||= staged;
   if (staged && !open.panel) {
-    open.panel = panels.get(origin) ?? { origin, was: was.proPanelVisible, opens: new Set(), loaded: false };
-    open.panel.opens.add(open);
-    panels.set(origin, open.panel);
+    panelHold ??= { origin, was: was.proPanelVisible, opens: new Set(), loaded: false };
+    open.panel = panelHold;
+    panelHold.opens.add(open);
   }
   open.pending++;
   inFlight.set(opened, open);
@@ -83,7 +84,7 @@ interface PanelHold {
 }
 
 const inFlight = new Map<string, InFlight>();
-const panels = new Map<string | null, PanelHold>();
+let panelHold: PanelHold | null = null;
 
 function release(open: InFlight): void {
   const hold = open.panel;
@@ -91,7 +92,7 @@ function release(open: InFlight): void {
   hold.opens.delete(open);
   hold.loaded ||= open.loaded;
   if (hold.opens.size > 0) return;
-  panels.delete(hold.origin);
+  panelHold = null;
   if (!hold.loaded && tabManager.activeTabId === hold.origin) uiStore.proPanelVisible = hold.was;
 }
 

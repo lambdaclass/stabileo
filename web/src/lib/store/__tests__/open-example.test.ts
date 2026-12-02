@@ -170,6 +170,42 @@ describe('opening an example from another mode', () => {
     });
   }
 
+  for (const order of ['the other tab loads first', 'this tab fails first'] as const) {
+    it(`an open that fails on one tab leaves the panel an open on another tab showed and loaded, ${order}`, async () => {
+      const a = tabManager.activeTabId!;
+      tabManager.createTab();
+      const b = tabManager.activeTabId!;
+      uiStore.analysisMode = '3d';
+      tabManager.switchTab(a);
+      let failA!: () => void;
+      const onA = openExampleIn('pro', () => new Promise<boolean>((r) => { failA = () => r(false); }));
+      await vi.waitFor(() => expect(failA).toBeTypeOf('function'));
+      tabManager.switchTab(b);
+      expect(uiStore.analysisMode).toBe('3d');
+      let finishB!: () => void;
+      const onB = openExampleIn('pro', () => new Promise<boolean>((r) => { finishB = () => r(true); }));
+      await vi.waitFor(() => expect(finishB).toBeTypeOf('function'));
+      if (order === 'the other tab loads first') {
+        finishB();
+        expect(await onB).toBe(true);
+        tabManager.switchTab(a);
+        failA();
+        expect(await onA).toBe(false);
+      } else {
+        tabManager.switchTab(a);
+        failA();
+        expect(await onA).toBe(false);
+        expect(uiStore.proPanelVisible, 'the open on the other tab is still being read').toBe(true);
+        finishB();
+        expect(await onB).toBe(true);
+      }
+      expect(tabManager.activeTabId).toBe(a);
+      expect(uiStore.analysisMode, 'the failed tab gets its mode back').toBe('3d');
+      expect(tabManager.tabs.find((tab) => tab.id === b)!.analysisMode).toBe('pro');
+      expect(uiStore.proPanelVisible).toBe(true);
+    });
+  }
+
   it('a held tab keeps its new tab once the project was renamed or its drawing plane changed', async () => {
     const origin = tabManager.activeTabId!;
     const tabs = tabManager.tabs.length;
