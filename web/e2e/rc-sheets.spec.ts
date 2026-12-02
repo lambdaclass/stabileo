@@ -53,15 +53,29 @@ if (BUILD_FEATURES.proRcSheets) {
 
     await expect(page.getByTestId('rc-open-beam')).toBeEnabled({ timeout: 60_000 });
     await expect(page.getByTestId('rc-open-vertical')).toBeEnabled();
-    const covers = page.getByTestId('rc-covers-apply');
-    if (await covers.count()) {
-      await covers.click();
-      await expect(page.getByTestId('rc-covers-under')).toHaveCount(0);
-      const redesign = page.getByTestId('rc-redesign');
-      if (await redesign.count()) await redesign.click();
-      await expect(redesign).toHaveCount(0, { timeout: 30_000 });
-      await expect(page.getByTestId('rc-building')).toHaveCount(0, { timeout: 180_000 });
-    }
+    await page.getByTestId('rc-dd-edit').click();
+    const coverInput = (k: string) => page.getByTestId('rc-design-data').getByTestId(`design-data-cover-${k}`);
+    const kinds = ['beam', 'column', 'slab', 'wall', 'footing'];
+    await coverInput('beam').fill('15');
+    await coverInput('beam').dispatchEvent('change');
+    await expect(coverInput('beam')).toHaveValue('15');
+    const beamShort = page.getByTestId('rc-covers-item').and(page.locator('[data-kind="beam"]'));
+    await expect(beamShort).toHaveAttribute('data-origin', 'stored');
+    const target = Number(await beamShort.getAttribute('data-target'));
+    expect(target).toBeGreaterThan(15);
+    expect(target % 5).toBe(0);
+    const before = Object.fromEntries(await Promise.all(kinds.map(async (k) => [k, await coverInput(k).inputValue()] as const)));
+    const shortKinds = await page.getByTestId('rc-covers-item').evaluateAll((items) => items.map((i) => i.getAttribute('data-kind')));
+    await page.getByTestId('rc-covers-apply').click();
+    await expect(page.getByTestId('rc-covers-under')).toHaveCount(0);
+    await expect(coverInput('beam')).toHaveValue(String(target));
+    for (const k of kinds) if (!shortKinds.includes(k)) await expect(coverInput(k)).toHaveValue(before[k]);
+    const redesign = page.getByTestId('rc-redesign');
+    if (await redesign.count()) await redesign.click();
+    await expect(redesign).toHaveCount(0, { timeout: 30_000 });
+    await expect(page.getByTestId('rc-building')).toHaveCount(0, { timeout: 180_000 });
+    await expect(coverInput('beam')).toHaveValue(String(target));
+    await page.getByTestId('rc-dd-edit').click();
     if (BUILD_FEATURES.proPlatesUnified) {
       await expect(page.getByTestId('rc-walls-no-mesh')).toHaveCount(0);
     } else {

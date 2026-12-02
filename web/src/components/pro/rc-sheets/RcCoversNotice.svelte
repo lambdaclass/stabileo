@@ -11,7 +11,7 @@
 {#if under.length}
   <div class="rcn" role="status" data-testid="rc-covers-under">
     <strong>{tpn('rcSheets.coversNotice.title', under.length)}</strong>
-    <ul>{#each text.items as line, i (i)}<li data-testid="rc-covers-item" data-kind={under[i]?.kind} data-origin={under[i]?.origin}>{line}</li>{/each}</ul>
+    <ul>{#each text.items as line, i (i)}<li data-testid="rc-covers-item" data-kind={under[i]?.kind} data-origin={under[i]?.origin} data-target={under[i]?.target}>{line}</li>{/each}</ul>
     <p>{text.consequence} {text.change} {text.undo}</p>
     <button type="button" class="rcn-btn" onclick={() => applyTableCovers()} data-testid="rc-covers-apply">{text.button}</button>
   </div>
