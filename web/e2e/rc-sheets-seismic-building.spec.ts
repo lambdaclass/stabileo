@@ -22,7 +22,7 @@ if (BUILD_FEATURES.proRcSheets) {
     const ws = page.getByTestId('rc-sheets-workspace');
     await ws.getByTestId('rc-tab-slab').click();
     await expect(ws.getByTestId('rc-row').first()).toBeVisible();
-    await expect(ws.getByTestId('rc-row').filter({ hasText: 'Fails' })).toHaveCount(0);
+    await expect(ws.locator('[data-testid="rc-row"].st-fail')).toHaveCount(0);
     const balconies = BUILD_FEATURES.proPlatesUnified ? await page.evaluate(() => {
       const snap = JSON.parse(window.__stabileo.serializeProject()).snapshot as {
         groups: [number, { members: { nodes?: number[]; quads?: number[] }; data?: { kind?: string } }][];
@@ -146,7 +146,7 @@ if (BUILD_FEATURES.proRcSheets) {
     await page.getByTestId('rc-open-vertical').click();
     const ws = page.getByTestId('rc-sheets-workspace');
     await ws.getByTestId('rc-tab-vertical').click();
-    await expect(ws.getByTestId('rc-row').filter({ hasText: 'Fails' })).toHaveCount(0);
+    await expect(ws.locator('[data-testid="rc-row"].st-fail')).toHaveCount(0);
     await expect(ws.getByTestId('rc-pier-row').filter({ hasText: 'Fails' })).toHaveCount(0);
     await ws.locator('[data-testid="rc-row"][data-family="column"]').first().click();
     const checks = ws.getByTestId('rc-checks').first();
@@ -164,21 +164,38 @@ if (BUILD_FEATURES.proRcSheets) {
     await expectNoAdoptedFootings(page);
     await expect(page.getByTestId('rc-open-beam')).toBeEnabled();
     await expect(page.getByTestId('rc-open-beam')).toContainText(/\b0 failing/);
-    await expect(page.getByTestId('rc-open-vertical')).toContainText(/\b3 failing/);
+    if (BUILD_FEATURES.proPlatesUnified) {
+      await expect(page.getByTestId('rc-walls-no-mesh')).toHaveCount(0);
+      await expect(page.getByTestId('rc-open-vertical')).toContainText(/\b3 failing/);
+    } else {
+      await expect(page.getByTestId('rc-walls-no-mesh'), 'the three core walls, one shell along their base on each of the seven storeys').toContainText(/^21 walls are a single element along their base/);
+      await expect(page.getByTestId('rc-open-vertical')).toContainText(/\b21 failing/);
+    }
     await slabsHold(page);
 
     await page.getByTestId('rc-open-vertical').click();
     const ws = page.getByTestId('rc-sheets-workspace');
     await ws.getByTestId('rc-tab-vertical').click();
+    const unmeshed = BUILD_FEATURES.proPlatesUnified ? 0 : 21;
+    if (unmeshed) {
+      await expect(ws.locator('[data-testid="rc-row"][data-family="wall"]')).toHaveCount(unmeshed);
+      await expect(ws.locator('[data-testid="rc-row"][data-family="wall"].st-fail')).toHaveCount(unmeshed);
+      await expect(ws.locator('[data-testid="rc-row"][data-family="column"].st-fail')).toHaveCount(0);
+    }
     const ground = ws.locator('[data-testid="rc-row"][data-family="wall"].st-fail').filter({ hasText: 'N0' });
     await expect(ground).toHaveCount(3);
     await ground.first().click();
     await ws.getByTestId('rc-wall-hold-base').click();
     await expect(ws.getByTestId('rc-wall-hold-base')).toHaveCount(0, { timeout: 180_000 });
-    for (const [f, n] of [['beam', 0], ['vertical', 0], ['slab', 0]] as const) {
+    for (const [f, n] of [['beam', 0], ['vertical', unmeshed], ['slab', 0]] as const) {
       await ws.getByTestId(`rc-tab-${f}`).click();
       await expect(ws.getByTestId('rc-row').first()).toBeVisible({ timeout: 180_000 });
-      await expect(ws.getByTestId('rc-row').filter({ hasText: 'Fails' }), `${f} rows`).toHaveCount(n, { timeout: 60_000 });
+      await expect(ws.locator('[data-testid="rc-row"].st-fail'), `${f} rows`).toHaveCount(n, { timeout: 60_000 });
+    }
+    if (unmeshed) {
+      await ws.getByTestId('rc-tab-vertical').click();
+      await expect(ws.locator('[data-testid="rc-row"][data-family="wall"].st-fail')).toHaveCount(unmeshed);
+      await expect(page.getByTestId('rc-walls-no-mesh')).toContainText(/^21 walls/);
     }
   });
 }
