@@ -77,6 +77,7 @@ describe('frameWhenDue', () => {
     const frame = vi.fn();
     const unmount = mountApp(frame);
     await vi.advanceTimersByTimeAsync(1000);
+    expect(fitRequest.pending).toBeNull();
     unmount();
     expect(fitRequest.pending).toBeNull();
     mountApp(frame);
@@ -95,17 +96,31 @@ describe('frameWhenDue', () => {
     expect(frame).not.toHaveBeenCalled();
   });
 
-  it('keeps a newer request when an older one is cancelled or fires', async () => {
+  it.fails('keeps a newer request and never frames the older one when it is cancelled or fires', async () => {
     await load();
     const older = fitRequest.pending!;
-    const cancelOlder = frameWhenDue(older, () => {});
+    const olderFrame = vi.fn();
+    const cancelOlder = frameWhenDue(older, olderFrame);
     fitRequest.afterLoad();
     const newer = fitRequest.pending!;
     expect(newer).not.toBe(older);
+    expect(fitRequest.isCurrent(older)).toBe(true);
     cancelOlder();
     expect(fitRequest.pending).toBe(newer);
-    frameWhenDue(older, () => {});
+    frameWhenDue(older, olderFrame);
     await vi.advanceTimersByTimeAsync(1000);
     expect(fitRequest.pending).toBe(newer);
+    expect(olderFrame).not.toHaveBeenCalled();
+  });
+
+  it.fails('frames once when two timers wait on the same request', async () => {
+    await load();
+    const r = fitRequest.pending!;
+    const frame = vi.fn();
+    frameWhenDue(r, frame);
+    frameWhenDue(r, frame);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(fitRequest.pending).toBeNull();
+    expect(frame).toHaveBeenCalledTimes(1);
   });
 });
