@@ -252,5 +252,5 @@
   .do-advice.warn { color: var(--st-warn); }
   .do-label { font-weight: 600; color: var(--st-text); }
   .do-rules { margin: 2px 0 0; padding-left: 2.2em; font-size: 0.68rem; line-height: 1.45; color: var(--st-text-2); }
-  .do-explain { margin: -2px 0 4px 22px; font-size: 0.68rem; color: var(--st-text-3); line-height: 1.35; }
+  .do-explain { margin: -2px 0 4px 22px; font-size: 0.68rem; color: var(--st-text-2); line-height: 1.35; }
 </style>
