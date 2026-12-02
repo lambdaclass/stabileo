@@ -535,6 +535,37 @@ export function plateMeshInput(geo: PlateGeometry, spec: PlateMeshSpec, features
   };
 }
 
+/**
+ * Whether the engine withholds a four-node shell as distorted (`quad_quality_metrics` and the
+ * SH-MITC4-DISTORTION rule, #798): a corner more than 10° off square, or a Jacobian ratio over the
+ * 2 × 2 Gauss points under 0.9. A mesh with one such cell is not worth handing over.
+ */
+export function mitc4Distorted(p: readonly Vec3[]): boolean {
+  if (p.length !== 4) return false;
+  for (let k = 0; k < 4; k++) {
+    const a = sub(p[(k + 3) % 4]!, p[k]!), b = sub(p[(k + 1) % 4]!, p[k]!);
+    const la = norm(a), lb = norm(b);
+    if (la < 1e-15 || lb < 1e-15) return true;
+    const angle = (Math.acos(Math.max(-1, Math.min(1, dot(a, b) / (la * lb)))) * 180) / Math.PI;
+    if (Math.abs(angle - 90) > 10) return true;
+  }
+  const ex = unit(sub(p[1]!, p[0]!));
+  const d1 = sub(p[2]!, p[0]!), d2 = sub(p[3]!, p[1]!);
+  const n = unit([d1[1] * d2[2] - d1[2] * d2[1], d1[2] * d2[0] - d1[0] * d2[2], d1[0] * d2[1] - d1[1] * d2[0]]);
+  const ey: Vec3 = [n[1] * ex[2] - n[2] * ex[1], n[2] * ex[0] - n[0] * ex[2], n[0] * ex[1] - n[1] * ex[0]];
+  const xy = p.map((q) => { const d = sub(q, p[0]!); return [dot(d, ex), dot(d, ey)] as const; });
+  const g = 1 / Math.sqrt(3);
+  let lo = Infinity, hi = 0;
+  for (const [xi, eta] of [[-g, -g], [g, -g], [g, g], [-g, g]] as const) {
+    const dxi = [-(1 - eta), 1 - eta, 1 + eta, -(1 + eta)].map((v) => v / 4), deta = [-(1 - xi), -(1 + xi), 1 + xi, 1 - xi].map((v) => v / 4);
+    const j11 = dxi.reduce((s, v, i) => s + v * xy[i]![0], 0), j12 = dxi.reduce((s, v, i) => s + v * xy[i]![1], 0);
+    const j21 = deta.reduce((s, v, i) => s + v * xy[i]![0], 0), j22 = deta.reduce((s, v, i) => s + v * xy[i]![1], 0);
+    const det = Math.abs(j11 * j22 - j12 * j21);
+    lo = Math.min(lo, det); hi = Math.max(hi, det);
+  }
+  return !(hi > 1e-15) || lo / hi < 0.9;
+}
+
 /** How good a mesh's cells are, by the two numbers that degrade a shell's answer first. */
 export function meshQuality(mesh: Pick<MeshOutput, 'points' | 'cells'>): MeshQuality {
   let minAngle = 180, maxAspect = 1, poor = 0;

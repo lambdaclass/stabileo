@@ -14,6 +14,7 @@ import { placeSlabOnPlan } from '../slab-on-plan';
 import { addUnderlays } from '../../../store/underlays';
 import { declare } from '../declare';
 import type { Level } from '../../grid';
+import { splitAtNodes } from '../../edit/cut-members';
 
 const levels: Level[] = [{ id: 'N0', name: 'PB', z: 0 }, { id: 'N1', name: 'P1', z: 3 }, { id: 'N2', name: 'P2', z: 6 }];
 const column = (x: number, y: number, from = 'N0', to = 'N1') =>
@@ -76,6 +77,20 @@ describe('catalogue and composite sections', () => {
 
 describe('a column\'s span changed from the list', () => {
   beforeEach(() => { modelStore.clear(); historyStore.clear(); modelStore.setGrid({ axes: [], levels }); });
+
+  it('a column cut between two levels (a landing\'s beam frames in there) keeps both halves, and grows with no piece twice', () => {
+    const g = column(0, 0).groupId!;
+    expect(setColumnRange(g, 'N0', 'N1')).toBe(true);
+    const e = modelStore.elements.get(columnPieces(g, levels)[0]!.id)!;
+    const mid = modelStore.addNode(0, 0, 1.4);
+    splitAtNodes([e.id], [mid]);
+    expect(columnPieces(g, levels).map((p) => [p.lo, p.hi])).toEqual([[0, 1], [0, 1]]);
+    expect(setColumnRange(g, 'N0', 'N2')).toBe(true);
+    const pieces = columnPieces(g, levels);
+    expect(pieces.map((p) => [p.lo, p.hi])).toEqual([[0, 1], [0, 1], [1, 2]]);
+    const vertical = [...modelStore.elements.values()].filter((x) => { const a = modelStore.nodes.get(x.nodeI)!, b = modelStore.nodes.get(x.nodeJ)!; return Math.hypot(a.x - b.x, a.y - b.y) < 1e-6; });
+    expect(vertical, 'no piece from the floor to P1 beside the two halves').toHaveLength(3);
+  });
 
   it('reaches the storeys it is given with pieces like its own, and leaves those it is taken from, in one step', () => {
     const r = column(0, 0);

@@ -1,6 +1,6 @@
 import { modelStore } from '../../store/model.svelte';
 import { PHYSICAL_GROUP_KIND } from '../physical/types';
-import { beamsAtLevel, columnsAtLevel, type P2 } from './draw-on-plan';
+import { beamsAtLevel, columnsAtLevel, type P2, nodeZ } from './draw-on-plan';
 
 /** A beam end farther than this from a column, a wall or a beam is not taken to frame into it. */
 export const REACH_M = 0.3;
@@ -34,7 +34,7 @@ export function wallsAtLevel(z: number): Array<{ A: P2; B: P2; width: number; no
     const ids = new Set<number>(g.members.nodes ?? []);
     for (const q of g.members.quads ?? []) for (const n of modelStore.quads.get(q)?.nodes ?? []) ids.add(n);
     for (const q of g.members.plates ?? []) for (const n of modelStore.plates.get(q)?.nodes ?? []) ids.add(n);
-    const at = [...ids].filter((i) => Math.abs((modelStore.nodes.get(i)?.z ?? NaN) - z) < 1e-6);
+    const at = [...ids].filter((i) => Math.abs(nodeZ(i) - z) < 1e-6);
     const pts = at.map((i) => { const n = modelStore.nodes.get(i)!; return { x: n.x, y: n.y }; });
     let best: [P2, P2] | null = null, far = 0;
     for (const p of pts) for (const q of pts) { const d = Math.hypot(q.x - p.x, q.y - p.y); if (d > far) { far = d; best = [p, q]; } }

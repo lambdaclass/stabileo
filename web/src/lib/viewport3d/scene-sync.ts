@@ -1259,15 +1259,14 @@ export function syncLoads(ctx: SceneSyncContext): void {
   }
 
   // Build the merged renderables (shafts, envelopes, cones, fills, labels) and
-  // attach. Flags (renderOrder 3, depthTest/Write off, no frustum culling) are
-  // stamped per object inside build() — no traverse needed.
+  // attach. In a solid view what stands in front of a load hides it; in wireframe it is drawn over all.
   if (grouped) for (const e of grouped.layers) {
     const geo = e.geometry;
     const scene = (l: Array<[number, number, number]>) => l.map(([x, y, z]) => projectNodeToScene({ x, y, z }, project2D));
     batch.own(e.ids[0]!, selected.size === 0 ? null : e.ids.some((id) => selected.has(id)) ? COLORS.nodeSelected : LOAD_DIMMED);
     batch.addPlateLoad(scene(geo.outer), geo.holes.map(scene), e.q, maxQ, new THREE.Vector3(...e.dir), getCaseColor(e.caseId));
   }
-  loadGrp.add(batch.build());
+  loadGrp.add(batch.build(unifiedPlates() || uiStore.renderMode3D !== 'wireframe'));
   ctx.loadFootprints = batch.footprints;
   ctx.loadAreas = batch.areas;
   // Read by the browser tests, which click a load where it is drawn.

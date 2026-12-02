@@ -102,41 +102,55 @@ export function ribPieces(o: Pick<SlabOutline, 'pts' | 'holes'>, s: RibSystem, z
 
 const r6 = (v: number) => Math.round(v * 1e6) / 1e6;
 
+type Want = { o: SlabOutline; s: RibSystem; sig: string; zones: P2[][] };
+
+/** What the ribs in the model differ from: the groups to remove, the slabs to give ribs, and ribs outside any slab's group. */
+function ribChanges(): { stale: number[]; missing: Array<[number, Want]>; strays: number[] } {
+  const want = new Map<number, Want>();
+  for (const o of slabOutlines()) {
+    const data = modelStore.model.groups.get(o.id)?.data as Data | undefined;
+    const s = ribSystem(data, spanAngleOf(data) ?? 0);
+    if (!s) continue;
+    const zones = (data?.surface?.zones ?? []).map((z) => z.outline.map(([x, y]) => ({ x, y })));
+    const materialId = firstMaterial(o.id);
+    const sig = JSON.stringify([s, materialId, o.z, o.rise, o.pts.map((p) => [r6(p.x), r6(p.y)]), (o.holes ?? []).map((h) => h.map((p) => [r6(p.x), r6(p.y)])), zones.map((z) => z.map((p) => [r6(p.x), r6(p.y)]))]);
+    want.set(o.id, { o, s, sig, zones });
+  }
+  const have = new Map<number, { groupId: number; sig: string }>();
+  const grouped = new Set<number>();
+  for (const g of modelStore.model.groups.values()) {
+    if (g.kind !== RIB_GROUP_KIND) continue;
+    for (const id of g.members.elements ?? []) grouped.add(id);
+    const d = g.data as { slab?: number; sig?: string } | undefined;
+    if (d?.slab !== undefined) have.set(d.slab, { groupId: g.id, sig: d.sig ?? '' });
+  }
+  const stale = [...have].filter(([slab, h]) => want.get(slab)?.sig !== h.sig);
+  return {
+    stale: stale.map(([, h]) => h.groupId),
+    missing: [...want].filter(([slab]) => !have.has(slab) || stale.some(([s]) => s === slab)),
+    strays: [...modelStore.elements.values()].filter((e) => e.slabRib !== undefined && !grouped.has(e.id)).map((e) => e.id),
+  };
+}
+
+/** The slabs whose ribs the next `syncSlabRibs` makes again or places. */
+export function slabsWithRibsToPlace(): number[] {
+  return ribChanges().missing.map(([id]) => id);
+}
+
 /**
  * Every slab's ribs as members, made again where the slab, its system or its outline changed, and
  * removed where the slab went or became solid. Runs before the plates are meshed for an analysis, so
  * each plate's mesh follows its ribs. Returns how many slabs it changed.
  */
 export function syncSlabRibs(): number {
-  const outlines = new Map(slabOutlines().map((o) => [o.id, o]));
-  const want = new Map<number, { o: SlabOutline; s: RibSystem; sig: string; zones: P2[][] }>();
-  for (const [id, o] of outlines) {
-    const data = modelStore.model.groups.get(id)?.data as Data | undefined;
-    const s = ribSystem(data, spanAngleOf(data) ?? 0);
-    if (!s) continue;
-    const zones = (data?.surface?.zones ?? []).map((z) => z.outline.map(([x, y]) => ({ x, y })));
-    const materialId = firstMaterial(id);
-    const sig = JSON.stringify([s, materialId, o.z, o.rise, o.pts.map((p) => [r6(p.x), r6(p.y)]), (o.holes ?? []).map((h) => h.map((p) => [r6(p.x), r6(p.y)])), zones.map((z) => z.map((p) => [r6(p.x), r6(p.y)]))]);
-    want.set(id, { o, s, sig, zones });
-  }
-  const have = new Map<number, { groupId: number; sig: string }>();
-  for (const g of modelStore.model.groups.values()) {
-    if (g.kind !== RIB_GROUP_KIND) continue;
-    const d = g.data as { slab?: number; sig?: string } | undefined;
-    if (d?.slab !== undefined) have.set(d.slab, { groupId: g.id, sig: d.sig ?? '' });
-  }
-  let changed = 0;
-  const stale = [...have].filter(([slab, h]) => want.get(slab)?.sig !== h.sig);
-  const missing = [...want].filter(([slab]) => !have.has(slab) || stale.some(([s]) => s === slab));
-  const grouped = new Set([...modelStore.model.groups.values()].filter((g) => g.kind === RIB_GROUP_KIND).flatMap((g) => g.members.elements ?? []));
-  const strays = [...modelStore.elements.values()].filter((e) => e.slabRib !== undefined && !grouped.has(e.id)).map((e) => e.id);
+  const { stale, missing, strays } = ribChanges();
   if (!stale.length && !missing.length && !strays.length) return 0;
   modelStore.batch(() => {
-    for (const id of strays) modelStore.removeElement(id);
-    for (const [, h] of stale) { removeRibGroup(h.groupId); changed++; }
-    for (const [id, w] of missing) { placeRibs(id, w.o, w.s, w.sig, w.zones); changed++; }
+    for (const id of strays) if (modelStore.elements.has(id)) modelStore.removeElement(id);
+    for (const g of stale) removeRibGroup(g);
+    for (const [id, w] of missing) placeRibs(id, w.o, w.s, w.sig, w.zones);
   });
-  return changed;
+  return stale.length + missing.length;
 }
 
 function firstMaterial(slabId: number): number {

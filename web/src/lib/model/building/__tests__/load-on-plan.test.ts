@@ -13,7 +13,7 @@ import { placeSlabs } from '../build-on-grid';
 import { buildingIssues } from '../review';
 import { seatSlabSystem, DEFAULT_RIBS } from '../slab-systems';
 import { expandDefinitions } from '../../../store/defined-loads';
-import { preparePlatesForAnalysis } from '../../../store/physical-plates';
+import { preparePlatesForAnalysis, setPlateHoles } from '../../../store/physical-plates';
 import type { Level } from '../../grid';
 import { shellLoadForces } from '../../../engine/shell-load-integration';
 
@@ -78,6 +78,15 @@ describe('loads drawn on the plan', () => {
     bay();
     const r = placePlanLoad({ kind: 'point', points: [{ x: 20, y: 20 }], value: 10, caseId: live(), z: 3, width: 0.15, size: 0.2 }, 'Q1');
     expect(r.refused).toBe('noSlab');
+  });
+
+  it('refuses a load over a hole of the slab, a stairwell, which no shell would carry', () => {
+    bay();
+    const slab = slabOutlines()[0]!.id;
+    const hole = [[2, 2], [2, 3], [3, 3], [3, 2]].map(([x, y]) => modelStore.addNode(x!, y!, 3));
+    expect(setPlateHoles(slab, [hole])).toBeNull();
+    expect(placePlanLoad({ kind: 'point', points: [{ x: 2.5, y: 2.5 }], value: 10, caseId: live(), z: 3, width: 0.15, size: 0.2 }, 'Q1').refused).toBe('noSlab');
+    expect(placePlanLoad({ kind: 'point', points: [{ x: 4.5, y: 2.5 }], value: 10, caseId: live(), z: 3, width: 0.15, size: 0.2 }, 'Q2').refused).toBeUndefined();
   });
 
   it('finds a slab placed one shell per panel, to be meshed at the solve, as well as a drawn one', () => {

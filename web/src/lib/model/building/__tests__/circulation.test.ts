@@ -14,6 +14,7 @@ import { ribbedProperties } from '../../../engine/design/slabs/ribbed';
 import { physicalPlates, planPlateMesh, preparePlatesForAnalysis } from '../../../store/physical-plates';
 import { beamAxisZ } from '../typology-defaults';
 import type { Level } from '../../grid';
+import { liveCaseId } from '../../../store/use-zones';
 import type { AnalysisResults3D } from '../../../engine/types-3d';
 
 const base: CirculationSpec = { path: [{ x: 0, y: 0 }, { x: 4.5, y: 0 }], width: 1.2, zFrom: 0, zTo: 3, riserTarget: 0.175, maxSlope: 0.08 };
@@ -233,4 +234,33 @@ describe('the shells of a stair and a ramp face up', () => {
       expect(normalsUp(g.members.quads!).every(Boolean)).toBe(true);
     });
   }
+});
+
+describe('a stair drawn as plates meets what bears it, and carries its live load', () => {
+  beforeEach(() => { modelStore.clear(); historyStore.clear(); modelStore.setGrid({ axes: [], levels }); });
+
+  it('a foot and a head drawn a few centimetres short of the beams go on to them and share their nodes', () => {
+    for (const level of levels) {
+      placeBeamOnPlan({ a: { x: -0.15, y: -1 }, b: { x: -0.15, y: 2 }, width: 0.2, height: 0.5, level, materialId: 1 });
+      placeBeamOnPlan({ a: { x: 4.65, y: -1 }, b: { x: 4.65, y: 2 }, width: 0.2, height: 0.5, level, materialId: 1 });
+    }
+    const spec = { ...base, path: [{ x: 0, y: 0.6 }, { x: 4.5, y: 0.6 }] };
+    const r = placeCirculation(spec, layoutCirculation(spec), { materialId: 1, waist: 0.15 });
+    const nodes = [...new Set(modelStore.model.groups.get(r.groupId!)!.members.quads!.flatMap((q) => modelStore.quads.get(q)!.nodes))];
+    const onBeams = nodes.filter((n) => [...modelStore.elements.values()].some((e) => e.nodeI === n || e.nodeJ === n));
+    expect(onBeams.map((n) => +modelStore.nodes.get(n)!.x.toFixed(6)).sort((a, b) => a - b)).toEqual([-0.15, -0.15, 4.65, 4.65]);
+  });
+
+  it('its live load is per m² of plan: on a flight, times the slope\'s cosine, on the shell', () => {
+    const live = liveCaseId()!;
+    const spec = { ...base, path: [{ x: 0, y: 0 }, { x: 4.5, y: 0 }] };
+    const r = placeCirculation(spec, layoutCirculation(spec), { materialId: 1, waist: 0.15, live: 3 });
+    const quads = modelStore.model.groups.get(r.groupId!)!.members.quads!;
+    const area = (id: number) => { const [a, b, , d] = modelStore.quads.get(id)!.nodes.map((n) => modelStore.nodes.get(n)!); return Math.hypot(b.x - a.x, b.y - a.y, (b.z ?? 0) - (a.z ?? 0)) * Math.hypot(d.x - a.x, d.y - a.y, (d.z ?? 0) - (a.z ?? 0)); };
+    const total = modelStore.model.loads.filter((l) => l.type === 'surface3d' && (l.data as { caseId?: number }).caseId === live)
+      .reduce((s, l) => s + (l.data as { q: number; quadId: number }).q * area((l.data as { quadId: number }).quadId), 0);
+    expect(quads.length).toBeGreaterThan(0);
+    expect(total, 'the plan\'s 4.5 × 1.2 m at 3 kN/m²').toBeCloseTo(3 * 4.5 * 1.2, 6);
+    expect((modelStore.model.groups.get(r.groupId!)!.data as { circulation: { live?: number } }).circulation.live).toBe(3);
+  });
 });

@@ -83,8 +83,11 @@ export function placePlanBuilding(s: PlanBuildingSpec): BuildingPlaced & { refus
   s.stairs.forEach((st, i) => {
     const spec = { path: st.path.map(p2), width: st.width, zFrom: id.get(st.bottom)!.z, zTo: id.get(st.top)!.z, riserTarget: 0.175, maxSlope: 0.08 };
     const layout = layoutCirculation(spec);
-    const placed = st.plates ? placeCirculation(spec, layout, { materialId, waist: 0.15 }).created > 0 : placeCirculationAsLoads(spec, layout, { materialId, waist: 0.15, live: Math.max(s.liveLoad, STAIR_LIVE) }).loads > 0;
+    const live = Math.max(s.liveLoad, STAIR_LIVE);
+    const plates = st.plates ? placeCirculation(spec, layout, { materialId, waist: 0.15, live, landing: st.landing }) : null;
+    const placed = plates ? plates.created > 0 : placeCirculationAsLoads(spec, layout, { materialId, waist: 0.15, live }).loads > 0;
     if (!placed) refuse('stair', i, 'layout', `${st.bottom}→${st.top} from ${at(st.path[0]!)}`);
+    for (const why of plates?.landing?.refused ?? []) refuse('stair', i, `landing left free (${why})`, `${st.bottom}→${st.top} from ${at(st.path[0]!)}`);
   });
 
   fixBase(levels[0]!.z);

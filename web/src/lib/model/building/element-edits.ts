@@ -20,6 +20,7 @@ import { slabOutlines } from './slab-outlines';
 import { patchGroupData } from './declare';
 import { layoutCirculation, type CirculationSpec } from './circulation';
 import { deleteCirculation, placeCirculation, placeCirculationAsLoads, storedCirculations } from './circulation-on-plan';
+import type { LandingRest } from './landing-rest';
 
 const physical = (id: number) => physicalGroups().find((g) => g.id === id) ?? null;
 
@@ -179,6 +180,8 @@ export function wallThickness(id: number): number | undefined {
 export interface CirculationEdit {
   width?: number; riserTarget?: number; maxSlope?: number; firstRiser?: number | null; lastRiser?: number | null;
   waist?: number; live?: number; asLoads?: boolean; materialId?: number;
+  /** What its landings rest on (`landing-rest.ts`). */
+  landing?: LandingRest;
 }
 
 /**
@@ -211,7 +214,7 @@ export function editCirculation(id: number, c: CirculationEdit, fallbackMaterial
     deleteCirculation(id);
     const r = asLoads
       ? placeCirculationAsLoads(spec, layout, { materialId, waist, live: c.live ?? s.asLoads?.live ?? 3 })
-      : placeCirculation(spec, layout, { materialId, waist });
+      : placeCirculation(spec, layout, { materialId, waist, landing: c.landing ?? s.landing ?? 'free', live: c.live ?? s.live ?? s.asLoads?.live ?? 3 });
     if (r.groupId === undefined) return;
     modelStore.renameGroup(r.groupId, name);
     out = r.groupId;

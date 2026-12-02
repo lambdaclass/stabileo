@@ -29,10 +29,6 @@ export function storeyLoad(level: Level, kind: StoreyLoad): number | null {
 }
 
 const caseFor = (kind: StoreyLoad) => modelStore.model.loadCases.find((c) => c.type === CASE_TYPE[kind])?.id;
-const hasSlabs = (z: number) => [...modelStore.model.groups.values()].some((g) => g.kind === 'physicalMember'
-  && (g.data as { kind?: string; levelFrom?: string } | undefined)?.kind === 'slab'
-  && [...(g.members.quads ?? []), ...(g.members.plates ?? [])].length > 0
-  && Math.abs((modelStore.nodes.get((g.members.nodes ?? [])[0] ?? -1)?.z ?? z) - z) < 0.05);
 
 /**
  * States the storey's load, replacing the one it had; null or 0 removes it. False when the model
@@ -46,7 +42,7 @@ export function setStoreyLoad(level: Level, kind: StoreyLoad, q: number | null):
   }
   const caseId = caseFor(kind);
   if (caseId === undefined) return false;
-  const def: StoreyDef = { caseId, q, target: { by: 'level', z: level.z }, distribution: hasSlabs(level.z) ? 'slab' : 'twoWay', storey: level.id, storeyLoad: kind };
+  const def: StoreyDef = { caseId, q, target: { by: 'level', z: level.z }, distribution: 'slab', storey: level.id, storeyLoad: kind };
   if (old) {
     modelStore.batch(() => {
       modelStore.setGroupData(old.id, { ...(old.data ?? {}), ...def } as unknown as Record<string, unknown>);

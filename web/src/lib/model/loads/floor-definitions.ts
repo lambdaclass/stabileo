@@ -155,7 +155,9 @@ export function expandDefinition(m: DefinitionModel, def: FloorLoadDef, own: Gro
   const tg = targetsOf(m, def, own);
   const mark = { caseId: def.caseId, fromDef: defId };
 
-  if (def.distribution === 'slab') {
+  // A storey's load (`storey-loads.ts`) goes onto the slabs of its level as they are at the solve, else two-way onto its beams.
+  const storey = (def as { storey?: string }).storey !== undefined;
+  if (def.distribution === 'slab' || storey) {
     const loads: Load[] = [];
     const extra = {
       ...(def.perPlanArea ? { frame: 'projected' as const, dir: def.dir ?? [0, 0, -1] as P3, ...(def.dir && { perPlanArea: true as const }) }
@@ -176,16 +178,19 @@ export function expandDefinition(m: DefinitionModel, def: FloorLoadDef, own: Gro
     };
     for (const id of tg.quads) if (reached('quad', m.quads.get(id)?.nodes)) loads.push({ type: 'surface3d', data: { id: 0, quadId: id, q: def.q, ...extra, ...mark } });
     for (const id of tg.plates) if (reached('plate', m.plates.get(id)?.nodes)) loads.push({ type: 'surface3d', data: { id: 0, quadId: id, on: 'plate', q: def.q, ...extra, ...mark } });
-    return loads.length ? { defId, loads, result: null, totalKN: NaN } : none('nothingTargeted');
+    if (loads.length) return { defId, loads, result: null, totalKN: NaN };
+    if (!storey) return none('nothingTargeted');
   }
+  const distribution = def.distribution === 'slab' ? 'twoWay' : def.distribution;
 
-  const beams: FloorBeam[] = tg.elements.map((id) => m.elements.get(id)).filter((e): e is NonNullable<typeof e> => !!e).map((e) => ({
+  // A slab's ribs are the slab's (`slab-ribs.ts`): the load reaches them through it, never as beams of the level.
+  const beams: FloorBeam[] = tg.elements.map((id) => m.elements.get(id)).filter((e): e is NonNullable<typeof e> => !!e && (e as { slabRib?: number }).slabRib === undefined).map((e) => ({
     id: e.id, nodeI: e.nodeI, nodeJ: e.nodeJ, type: e.type === 'truss' ? 'truss' : 'frame', sectionId: e.sectionId,
     localYx: e.localYx, localYy: e.localYy, localYz: e.localYz, rollAngle: e.rollAngle,
   }));
   if (!beams.length) return none('nothingTargeted');
   const res = floorLoad({
-    nodes: m.nodes as never, beams, q: def.q, distribution: def.distribution, spanAxis: def.spanAxis,
+    nodes: m.nodes as never, beams, q: def.q, distribution, spanAxis: def.spanAxis,
     sectionRotation: (id) => m.sections.get(id)?.rotation ?? 0, leftHand: opts.leftHand,
     ...(zone ? { zone: { outer: zone.outer, holes: zone.holes } } : {}),
     ...(def.perPlanArea ? { perPlanArea: true } : {}),

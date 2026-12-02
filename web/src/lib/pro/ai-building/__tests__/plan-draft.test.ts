@@ -83,3 +83,13 @@ describe('a building drafted by coordinates on the template', () => {
     expect(() => outcomeFromToolCall('create_building_on_plan', house, undefined, false)).toThrow();
   });
 });
+
+describe('a stair asked of Stabileo AI', () => {
+  const spec = (stair: Record<string, unknown>) => ({ levels: [{ name: 'F', elevation: 0 }, { name: 'L1', elevation: 3 }], columns: [{ at: [-1, -1], b: 0.3, h: 0.3, from: 'F', to: 'L1' }], stairs: [{ path: [[0, 0], [3, 0], [3, 2], [0, 2]], width: 1.2, bottom: 'F', top: 'L1', ...stair }] });
+
+  it('is modelled as plates unless asked as loads, its landing free unless it says what it rests on', () => {
+    expect(parsePlanBuildingSpec(spec({})).stairs[0]).toMatchObject({ plates: true, landing: 'free' });
+    expect(parsePlanBuildingSpec(spec({ plates: false, landing: 'wall' })).stairs[0]).toMatchObject({ plates: false, landing: 'wall' });
+    expect(() => parsePlanBuildingSpec(spec({ landing: 'column' }))).toThrow(/landing/);
+  });
+});
