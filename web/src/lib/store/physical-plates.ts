@@ -710,12 +710,14 @@ export function shellAreaLoads(): ShellAreaLoads {
   if (memo) return memo;
   const plain = (d: SurfaceLoad3D) => Object.keys(d).every((k) => ['id', 'quadId', 'on', 'q', 'caseId'].includes(k));
   const out = new Map<string, Array<{ id: number; caseId: number; q: number }>>();
-  for (const [prefix, bucket] of [['q', index.of.quad], ['p', index.of.plate]] as const) for (const l of [...bucket.values()].flat()) {
-    if (l.type !== 'surface3d') continue;
-    const d = l.data as SurfaceLoad3D;
-    const key = `${prefix}${d.quadId}`;
-    // A load without a case is in case 1, as everywhere loads are read (`load-ops.ts`).
-    (out.get(key) ?? out.set(key, []).get(key)!).push({ id: d.id, caseId: d.caseId ?? 1, q: plain(d) && !scenarioSurfaceIntentOf(l) ? d.q : NaN });
+  for (const [prefix, bucket] of [['q', index.of.quad], ['p', index.of.plate]] as const) {
+    for (const l of [...bucket.values()].flat()) {
+      if (l.type !== 'surface3d') continue;
+      const d = l.data;
+      const key = `${prefix}${d.quadId}`;
+      // A load without a case is in case 1, as everywhere loads are read (`load-ops.ts`).
+      (out.get(key) ?? out.set(key, []).get(key)!).push({ id: d.id, caseId: d.caseId ?? 1, q: plain(d) && !scenarioSurfaceIntentOf(l) ? d.q : NaN });
+    }
   }
   shellAreaMemo.set(index, out);
   return out;

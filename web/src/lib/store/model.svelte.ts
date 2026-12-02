@@ -573,7 +573,7 @@ export interface Support {
 
 export interface NodalLoad {
   id: number;
-  nodeId: number;
+  readonly nodeId: number;
   fx: number; // kN
   fz: number; // kN
   my: number; // kN·m
@@ -584,7 +584,7 @@ export interface NodalLoad {
 
 export interface DistributedLoad {
   id: number;
-  elementId: number;
+  readonly elementId: number;
   qI: number; // kN/m at node I (or at position a if partial)
   qJ: number; // kN/m at node J (or at position b if partial)
   caseId?: number;
@@ -596,7 +596,7 @@ export interface DistributedLoad {
 
 export interface PointLoadOnElement {
   id: number;
-  elementId: number;
+  readonly elementId: number;
   a: number; // distance from node I (m)
   p: number; // kN (perpendicular, local coords)
   px?: number; // kN (axial, local coords — positive = tension toward J)
@@ -610,7 +610,7 @@ export interface PointLoadOnElement {
 
 export interface ThermalLoad {
   id: number;
-  elementId: number;
+  readonly elementId: number;
   dtUniform: number;  // °C (uniform temperature change)
   dtGradient: number; // °C, ΔT(bottom face) − ΔT(top face), top = drawn local z (the course's ∇T·h)
   /** °C, ΔT(−y face) − ΔT(+y face): the gradient across local y, side to side (space models). */
@@ -629,7 +629,7 @@ export interface ThermalLoad {
 
 export interface NodalLoad3D {
   id: number;
-  nodeId: number;
+  readonly nodeId: number;
   fx: number; fy: number; fz: number;  // kN (global)
   mx: number; my: number; mz: number;  // kN·m (global)
   /** The code that generated it (`apply-load-plan.ts`): what "replace" removes, and nothing typed by hand. */
@@ -646,7 +646,7 @@ export interface NodalLoad3D {
 
 export interface DistributedLoad3D {
   id: number;
-  elementId: number;
+  readonly elementId: number;
   /**
    * Which axes qX, qY, qZ are along (`engine/member-loads.ts`): the member's local ones (the
    * default), the global ones per metre of member, or the global ones per metre of projection.
@@ -665,7 +665,7 @@ export interface DistributedLoad3D {
 
 export interface PointLoadOnElement3D {
   id: number;
-  elementId: number;
+  readonly elementId: number;
   a: number;    // distance from node I (m)
   py: number;   // kN in local Y (global Y when `frame` is global)
   pz: number;   // kN in local Z (global Z when `frame` is global)
@@ -687,7 +687,7 @@ export interface PointLoadOnElement3D {
  */
 export interface PrestressLoad3D {
   id: number;
-  elementId: number;
+  readonly elementId: number;
   /** kN, the tendon's tension after losses. */
   force: number;
   eI: number; eM: number; eJ: number;
@@ -701,7 +701,7 @@ export interface PrestressLoad3D {
  */
 export interface NodeDisplacement3D {
   id: number;
-  nodeId: number;
+  readonly nodeId: number;
   dx?: number; dy?: number; dz?: number;
   drx?: number; dry?: number; drz?: number;
   caseId?: number;
@@ -711,8 +711,8 @@ export interface SurfaceLoad3D {
   [scenarioSurfaceAdjustment]?: SurfaceLoad3D;
   id: number;
   /** The shell it acts on: a quad, or a triangular plate when `on` says so. */
-  quadId: number;
-  on?: 'plate';
+  readonly quadId: number;
+  readonly on?: 'plate';
   /**
    * kN/m². Without `frame`, downward (−Z) per true area, q positive down. With it, along the
    * shell's local z (`local`), or along `dir` per true (`global`) or projected (`projected`) area.
@@ -738,8 +738,8 @@ export interface SurfaceLoad3D {
 export interface ThermalLoadQuad3D {
   id: number;
   /** The shell: a quad, or a triangular plate when `on` says so. */
-  quadId: number;
-  on?: 'plate';
+  readonly quadId: number;
+  readonly on?: 'plate';
   dtUniform: number;  // °C uniform temperature change
   dtGradient: number; // °C gradient through thickness
   /** The code that generated it (`apply-load-plan.ts`): what "replace" removes, and nothing typed by hand. */
@@ -748,18 +748,18 @@ export interface ThermalLoadQuad3D {
 }
 
 export type Load = (
-  | { type: 'nodal'; data: NodalLoad }
-  | { type: 'distributed'; data: DistributedLoad }
-  | { type: 'pointOnElement'; data: PointLoadOnElement }
-  | { type: 'thermal'; data: ThermalLoad }
-  | { type: 'nodal3d'; data: NodalLoad3D }
-  | { type: 'distributed3d'; data: DistributedLoad3D }
-  | { type: 'pointOnElement3d'; data: PointLoadOnElement3D }
-  | { type: 'surface3d'; data: SurfaceLoad3D }
-  | { type: 'thermalQuad3d'; data: ThermalLoadQuad3D }
-  | { type: 'prestress3d'; data: PrestressLoad3D }
-  | { type: 'displacement3d'; data: NodeDisplacement3D }
-) & { data: { seismicGeneration?: 'static' | 'unverified' } };
+  | { readonly type: 'nodal'; readonly data: NodalLoad }
+  | { readonly type: 'distributed'; readonly data: DistributedLoad }
+  | { readonly type: 'pointOnElement'; readonly data: PointLoadOnElement }
+  | { readonly type: 'thermal'; readonly data: ThermalLoad }
+  | { readonly type: 'nodal3d'; readonly data: NodalLoad3D }
+  | { readonly type: 'distributed3d'; readonly data: DistributedLoad3D }
+  | { readonly type: 'pointOnElement3d'; readonly data: PointLoadOnElement3D }
+  | { readonly type: 'surface3d'; readonly data: SurfaceLoad3D }
+  | { readonly type: 'thermalQuad3d'; readonly data: ThermalLoadQuad3D }
+  | { readonly type: 'prestress3d'; readonly data: PrestressLoad3D }
+  | { readonly type: 'displacement3d'; readonly data: NodeDisplacement3D }
+) & { readonly data: { seismicGeneration?: 'static' | 'unverified' } };
 
 export { LOAD_TARGET };
 /** The node a load stands on; undefined for one on a member or a shell. */

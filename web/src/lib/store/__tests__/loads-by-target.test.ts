@@ -16,6 +16,35 @@ it('hands out the load list read-only, so an in-place edit of it does not compil
   expectTypeOf(modelStore.loads).not.toHaveProperty('splice');
 });
 
+it('keeps what a load stands on read-only, also through an alias, so a retarget has to replace the load', () => {
+  const retargets = (load: Load) => {
+    const d = load.data;
+    if (load.type === 'surface3d' || load.type === 'thermalQuad3d') {
+      const s = load.data;
+      // @ts-expect-error
+      s.quadId = 2;
+      // @ts-expect-error
+      s.on = 'plate';
+    }
+    if (load.type === 'nodal3d' || load.type === 'nodal' || load.type === 'displacement3d') {
+      const n = load.data;
+      // @ts-expect-error
+      n.nodeId = 2;
+    }
+    if (load.type === 'distributed3d' || load.type === 'pointOnElement3d' || load.type === 'prestress3d' ||
+      load.type === 'distributed' || load.type === 'pointOnElement' || load.type === 'thermal') {
+      const m = load.data;
+      // @ts-expect-error
+      m.elementId = 2;
+    }
+    // @ts-expect-error
+    load.data = d;
+    // @ts-expect-error
+    load.type = 'nodal';
+  };
+  expect(retargets).toBeTypeOf('function');
+});
+
 const plain = (loads: readonly Load[]) => JSON.parse(JSON.stringify(loads)) as Load[];
 
 function loadedModel() {
