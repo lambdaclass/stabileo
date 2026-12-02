@@ -17,7 +17,7 @@ import {
 } from '..';
 import { findStandingPage } from '../../blog/pages';
 
-const LOCALES = ['es', 'en', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru'] as const;
+const LOCALES = ['es', 'en', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id'] as const;
 const changelogPage = findStandingPage('/changelog')!;
 const SCREENSHOTS = resolve(__dirname, '../../../../public/screenshots');
 
@@ -113,6 +113,7 @@ describe('the changelog', () => {
     expect(formatChangeDate('2026-10-23', 'zh')).toBe('2026年10月23日');
     expect(formatChangeDate('2026-10-23', 'nl')).toBe('23 oktober 2026');
     expect(formatChangeDate('2026-10-23', 'ru')).toBe('23 октября 2026 г.');
+    expect(formatChangeDate('2026-10-23', 'id')).toBe('23 Oktober 2026');
   });
 });
 
@@ -189,5 +190,7 @@ describe('the changelog helpers', () => {
     expect(formatChangeMonth('2026-02-01', 'nl')).toBe('Februari 2026');
     expect(changeStamp(week, 'ru')).toEqual({ big: '2', small: 'окт' });
     expect(formatChangeMonth('2026-02-01', 'ru')).toBe('Февраль 2026 г.');
+    expect(changeStamp(week, 'id')).toEqual({ big: '2', small: 'Okt' });
+    expect(formatChangeMonth('2026-02-01', 'id')).toBe('Februari 2026');
   });
 });

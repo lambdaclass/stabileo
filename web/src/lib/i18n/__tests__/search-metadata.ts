@@ -147,6 +147,7 @@ export function searchMetadataSuite(dist: string) {
         zh: ['开源结构工程软件'],
         nl: ['open-source constructiesoftware'],
         ru: ["для расчёта конструкций", "открытым исходным кодом"],
+        id: ["perangkat lunak", "struktur sumber terbuka"],
       };
       const aiInDevelopment: Record<string, string> = {
         en: 'AI assistant in development',
@@ -160,6 +161,7 @@ export function searchMetadataSuite(dist: string) {
         zh: 'AI 助手开发中',
         nl: 'AI-assistent in ontwikkeling',
         ru: 'ИИ-ассистент в разработке',
+        id: 'Asisten AI dalam pengembangan',
       };
       const problems = ownPages()
         .filter((p) => p.path === '/' || p.path === '/tools')

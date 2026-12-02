@@ -183,6 +183,14 @@ const S: Record<'es' | 'en', PaperStrings> & Partial<Record<PublicLocale, PaperS
     copyFailed: 'Не удалось скопировать: выделите BibTeX ниже',
     bibtex: 'Показать BibTeX',
   },
+  id: {
+    venue: 'Dipresentasikan pada Konferensi Teknik Struktur Argentina ke-29 (JAIE 2026).',
+    download: 'Unduh PDF',
+    original: 'Asli berbahasa Spanyol (PDF)',
+    language: '',
+    metaTitle: 'Mengembangkan agen perhitungan struktur di atas solver terverifikasi (makalah) — Stabileo',
+    metaDescription: 'Makalah lengkap: agen AI untuk perhitungan struktur hanya dapat diandalkan jika ia mengorkestrasi solver terverifikasi dan tidak pernah menghasilkan angka sendiri.',
+  },
   zh: {
     venue: '发表于第 29 届阿根廷结构工程会议（JAIE 2026）。',
     download: '下载 PDF',

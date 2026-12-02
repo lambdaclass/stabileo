@@ -23,7 +23,7 @@ it('publishes every paper page, in English at least and never in a language with
   for (const path of ['/research', ...RESEARCH_PAPER_PATHS]) {
     const locales = researchLocales(path);
     expect(locales).toContain('en');
-    for (const locale of ['de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru'] as PublicLocale[]) {
+    for (const locale of ['de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id'] as PublicLocale[]) {
       const published = locales.includes(locale) && PUBLIC_LOCALES.includes(locale);
       expect(publishedLocales(path).includes(locale)).toBe(published);
       expect(publishedLocale(path, locale)).toBe(published ? locale : 'en');
@@ -31,13 +31,13 @@ it('publishes every paper page, in English at least and never in a language with
   }
   expect(researchLocales('/research/no-such-paper')).toEqual(['en']);
   const optionalHungarian = buildFeatures().research ? ['hu'] : [];
-  expect(researchLocales('/research/benchmarks/shell-obstacle-course')).toEqual(['en', 'es', 'pt', 'de', 'fr', 'tr', ...optionalHungarian, 'it', 'zh', 'nl', 'ru']);
-  expect(researchLocales('/research')).toEqual(['en', 'es', 'pt', ...optionalHungarian, 'it', 'zh', 'nl', 'ru']);
-  expect(researchLocales('/research/benchmarks/lee-frame-1968')).toEqual(['en', 'es', 'pt', 'de', 'fr', 'tr', ...optionalHungarian, 'it', 'zh', 'nl', 'ru']);
+  expect(researchLocales('/research/benchmarks/shell-obstacle-course')).toEqual(['en', 'es', 'pt', 'de', 'fr', 'tr', ...optionalHungarian, 'it', 'zh', 'nl', 'ru', 'id']);
+  expect(researchLocales('/research')).toEqual(['en', 'es', 'pt', ...optionalHungarian, 'it', 'zh', 'nl', 'ru', 'id']);
+  expect(researchLocales('/research/benchmarks/lee-frame-1968')).toEqual(['en', 'es', 'pt', 'de', 'fr', 'tr', ...optionalHungarian, 'it', 'zh', 'nl', 'ru', 'id']);
   expect(publishedLocale('/research/benchmarks/shell-obstacle-course', 'es')).toBe('es');
   expect(publishedLocale('/research', 'de')).toBe('en');
   expect(publishedLocale('/research/stability/ferrari-sigmund-2025', 'de')).toBe('de');
-  expect(researchLocales('/research/stability/ferrari-sigmund-2025')).toEqual(['en', 'es', 'pt', 'de', 'fr', 'tr', ...optionalHungarian, 'it', 'zh', 'nl', 'ru']);
+  expect(researchLocales('/research/stability/ferrari-sigmund-2025')).toEqual(['en', 'es', 'pt', 'de', 'fr', 'tr', ...optionalHungarian, 'it', 'zh', 'nl', 'ru', 'id']);
   expect(publishedLocale('/research/benchmarks/lee-frame-1968#edit', 'es')).toBe('es');
 });
 

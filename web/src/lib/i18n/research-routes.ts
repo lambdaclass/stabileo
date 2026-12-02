@@ -3,8 +3,8 @@ import { BASE_LOCALES } from '../blog/base-locales';
 
 export { RESEARCH_GALLERY, isResearchRoute } from './research-path';
 
-const ALL = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru'] as const;
-const BASE = ['en', 'es', 'pt', 'hu', 'it', 'zh', 'nl', 'ru'] as const;
+const ALL = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id'] as const;
+const BASE = ['en', 'es', 'pt', 'hu', 'it', 'zh', 'nl', 'ru', 'id'] as const;
 
 /** The languages each research page is written in; `research-locales.test.ts` holds this to every page's own dictionaries. */
 const PUBLISHED: Record<string, readonly string[]> = {
