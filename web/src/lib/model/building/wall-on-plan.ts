@@ -3,7 +3,7 @@ import { supportWallBase } from '../foundation/generate';
 import type { Level } from '../grid';
 import { meshWall, openingsFit, type WallOpening } from './build-on-grid';
 import { declare, nextName } from './declare';
-import { columnsAtLevel, nodeFinder, type Footprint, type P2 } from './draw-on-plan';
+import { columnsAtLevel, nodeFinder, type Footprint, type P2, nodeZ } from './draw-on-plan';
 
 export interface WallOnPlan {
   a: P2; b: P2; thickness: number;
@@ -140,7 +140,7 @@ export function setWallOpenings(groupId: number, openings: readonly WallOpening[
   const old = new Set<number>();
   for (const q of g.members.quads ?? []) for (const n of modelStore.quads.get(q)?.nodes ?? []) old.add(n);
   for (const q of g.members.plates ?? []) for (const n of modelStore.plates.get(q)?.nodes ?? []) old.add(n);
-  const held = [...old].some((n) => Math.abs((modelStore.nodes.get(n)?.z ?? NaN) - w.z0) < 1e-6 && [...modelStore.supports.values()].some((s) => s.nodeId === n));
+  const held = [...old].some((n) => Math.abs(nodeZ(n) - w.z0) < 1e-6 && [...modelStore.supports.values()].some((s) => s.nodeId === n));
   let failed: 'mesh' | null = null;
   let made = groupId;
   modelStore.batch(() => {

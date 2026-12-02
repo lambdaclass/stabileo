@@ -13,7 +13,7 @@
  * Every call is one undo step.
  */
 import { modelStore } from '../../store/model.svelte';
-import { syncSlabRibs, RIB_GROUP_KIND } from './slab-ribs';
+import { slabsWithRibsToPlace, syncSlabRibs, RIB_GROUP_KIND } from './slab-ribs';
 import { physicalGroups } from '../../store/physical';
 import { designData } from '../../store/design-data';
 import { meshQuad } from '../edit/mesh-region';
@@ -44,6 +44,10 @@ export function meshSizeOf(g: { id: number; physical: { typology?: string; meshA
 /** Mesh every slab that is waiting for it, at its own size. Returns how many slabs and shells. */
 export function meshDeferredSlabs(): { slabs: number; shells: number } {
   const out = { slabs: 0, shells: 0 };
+  // A meshed slab whose ribs change goes back to one shell, so its mesh is made again along them.
+  const ribsChange = new Set(slabsWithRibsToPlace());
+  const remesh = deferred().filter((g) => g.physical.meshAtSolve.meshed && ribsChange.has(g.id)).map((g) => g.id);
+  if (remesh.length) simplifySlabs(remesh);
   syncSlabRibs();
   const waiting = deferred().filter((g) => !g.physical.meshAtSolve.meshed);
   if (waiting.length === 0) return out;

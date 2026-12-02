@@ -24,7 +24,7 @@ import { modelStore } from './model.svelte';
 import { uiStore } from './ui.svelte';
 import { physicalDataOf, type PhysicalData } from '../model/physical';
 import {
-  DEFAULT_PLATE_MESH, gridOfSpec, meshQuality, plateGeometry, plateKindOf, plateLoops, plateMeshInput, plateProblem,
+  DEFAULT_PLATE_MESH, gridOfSpec, meshQuality, mitc4Distorted, plateGeometry, plateKindOf, plateLoops, plateMeshInput, plateProblem,
   plateSignature, plateSurfaceOf, type MeshQuality, type PlateMeshSpec, type PlateProblem, type PlateSurface,
 } from '../model/physical/plate';
 import { generateMesh, MAX_MESH_CELLS, type MeshOutput } from '../model/edit/mesher';
@@ -467,13 +467,17 @@ export function planPlateMesh(id: number, specOverride?: Partial<PlateMeshSpec>)
     const { gridCells, bandCells, cellA, cellB, ...mesh } = g;
     return preview(mesh, bandCells > 0, { gridCells, bandCells, cellA, cellB });
   }
-  // Quads off a grid are three per triangle, distorted, and too stiff in membrane bending (#798): such a plate is meshed in triangles.
+  // Quads off a grid are three per triangle, distorted, and too stiff in membrane bending (#798): such a plate is meshed in
+  // triangles. So is one whose structured mesh came out skewed, its opposite sides met at different points.
   const free = generateMesh(input);
-  const mesh = free && spec.element === 'quad' && !free.structured ? generateMesh({ ...input, element: 'tri' }) ?? free : free;
+  const mesh = spec.element === 'quad' && (!free || !free.structured || distorted(free)) ? generateMesh({ ...input, element: 'tri' }) ?? free : free;
   if (!mesh) return { ...base, mesh: null, refused: 'cannotMesh', cells: 0, quality: null, signature, input, mixed: false };
   if (mesh.cells.length > MAX_MESH_CELLS) return { ...base, mesh: null, refused: 'tooManyCells', cells: mesh.cells.length, quality: null, signature, input, mixed: false };
   return preview(mesh, spec.element === 'quad' && !mesh.structured);
 }
+
+/** Whether a mesh has a four-node cell the engine would withhold as distorted. */
+const distorted = (m: Pick<MeshOutput, 'points' | 'cells'>): boolean => m.cells.some((c) => c.length === 4 && mitc4Distorted(c.map((i) => m.points[i]!)));
 
 function plateAreaEstimate(geo: NonNullable<ReturnType<typeof plateGeometry>>, spec: PlateMeshSpec): number {
   const proj = (l: typeof geo.outer) => { let s = 0; const f = geo.frame; for (let i = 0; i < l.length; i++) { const a = l[i]!, b = l[(i + 1) % l.length]!; const ua = (a[0] - f.o[0]) * f.u[0] + (a[1] - f.o[1]) * f.u[1] + (a[2] - f.o[2]) * f.u[2], va = (a[0] - f.o[0]) * f.v[0] + (a[1] - f.o[1]) * f.v[1] + (a[2] - f.o[2]) * f.v[2]; const ub = (b[0] - f.o[0]) * f.u[0] + (b[1] - f.o[1]) * f.u[1] + (b[2] - f.o[2]) * f.u[2], vb = (b[0] - f.o[0]) * f.v[0] + (b[1] - f.o[1]) * f.v[1] + (b[2] - f.o[2]) * f.v[2]; s += ua * vb - ub * va; } return Math.abs(s / 2); };

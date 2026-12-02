@@ -6,22 +6,24 @@
 import { modelStore } from '../../store/model.svelte';
 import { PHYSICAL_GROUP_KIND, type PhysicalData } from '../physical/types';
 import { sortedLevels, type Level } from '../grid';
-import { nodeFinder } from './draw-on-plan';
+import { nodeFinder, nodeZ } from './draw-on-plan';
 
 interface Piece { id: number; lo: number; hi: number; z0: number }
 const data = (g: { data?: unknown }) => g.data as PhysicalData | undefined;
 
-/** A column's pieces, bottom up, with the storeys they span (indexes into the sorted levels). */
+/** A column's pieces, bottom up, with the storeys they are in (indexes into the sorted levels). */
 export function columnPieces(groupId: number, levels: readonly Level[] = sortedLevels(modelStore.grid)): Piece[] {
   const g = modelStore.model.groups.get(groupId);
-  const idx = (z: number) => levels.findIndex((l) => Math.abs(l.z - z) < 0.05);
+  // A piece cut between two levels (a landing's beam frames in there) spans the storey it is in.
+  const below = (z: number) => levels.reduce((k, l, i) => (l.z <= z + 0.05 ? i : k), -1);
+  const above = (z: number) => levels.findIndex((l) => l.z >= z - 0.05);
   const out: Piece[] = [];
   for (const id of g?.members.elements ?? []) {
     const e = modelStore.elements.get(id);
     const a = e && modelStore.nodes.get(e.nodeI), b = e && modelStore.nodes.get(e.nodeJ);
     if (!e || !a || !b) continue;
     const [z0, z1] = [(a.z ?? 0), (b.z ?? 0)].sort((p, q) => p - q) as [number, number];
-    out.push({ id, lo: idx(z0), hi: idx(z1), z0 });
+    out.push({ id, lo: below(z0), hi: above(z1), z0 });
   }
   return out.sort((p, q) => p.z0 - q.z0);
 }
@@ -72,7 +74,7 @@ export function setColumnRange(groupId: number, fromId: string, toId: string): b
       modelStore.updateElement(id, { sectionId: proto.sectionId, materialId: proto.materialId, rollAngle: proto.rollAngle } as never);
       keep.push(id);
     }
-    const base = keep.map((id) => modelStore.elements.get(id)!).flatMap((e) => [e.nodeI, e.nodeJ]).find((n) => Math.abs((modelStore.nodes.get(n)?.z ?? NaN) - levels[0]!.z) < 1e-6);
+    const base = keep.map((id) => modelStore.elements.get(id)!).flatMap((e) => [e.nodeI, e.nodeJ]).find((n) => Math.abs(nodeZ(n) - levels[0]!.z) < 1e-6);
     if (lo === 0 && base !== undefined && data(g)?.kind === 'column' && ![...modelStore.supports.values()].some((s) => s.nodeId === base)) modelStore.addSupport(base, 'fixed3d');
     const data0 = g.data as PhysicalData | undefined;
     modelStore.setGroupMembers(groupId, { ...g.members, elements: keep });

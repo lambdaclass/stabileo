@@ -1589,6 +1589,7 @@
   $effect(() => {
     uiStore.renderMode3D;
     syncElements();
+    syncLoads();
     invalidate();
   });
 

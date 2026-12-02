@@ -194,7 +194,7 @@ When the message carries a "[DXF template …]" block, the drawing is already lo
 - Beams along the main walls' axes and every slab edge, ending inside the columns they frame into.
 - Lift shafts and stair cores as concrete walls; partitions are not structure.
 - Slabs by a point inside each panel closed by beams and walls (at); an outline for balconies and cantilevers. Leave stair wells and shafts open.
-- Stairs by their walking line within the stair drawn.
+- Stairs by their walking line within the stair drawn, from the edge of the floor at the foot to the edge of the floor at the head. A turning stair's landing rests on the stairwell wall when one is drawn along its outer side (landing: wall), else on a beam at its height when there are columns at both ends of that side (landing: beam).
 - Several plans side by side on a sheet are the storeys: the ground floor is the frame; bring the others onto it by the offset between their outlines, so columns stack.
 - The number of storeys from the drawing or the message; with one typical floor of a block and nothing said, ground plus three. Storey height from the message, else 3 m.
 In the interpretation, say which layers you read as walls and columns, the storeys, the spans and every assumption.`;

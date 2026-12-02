@@ -128,3 +128,47 @@ describe('a slab system in the analysis', () => {
     expect(modelStore.elements.has(id)).toBe(true);
   });
 });
+
+describe('the plan after an analysis put the ribs in', () => {
+  it('reads the panels and the beams of the level as drawn, not the ribs', async () => {
+    const { panelAround } = await import('../slab-panels');
+    const { beamsAtLevel } = await import('../draw-on-plan');
+    const { supportsAtLevel } = await import('../plan-supports');
+    panel('joist', 90);
+    expect(ribs().length).toBeGreaterThan(20);
+    const outline = panelAround({ x: 3, y: 2 }, 3)!;
+    const xs = outline.map((p) => p.x), ys = outline.map((p) => p.y);
+    expect(Math.max(...xs) - Math.min(...xs), 'the panel spans beam to beam').toBeGreaterThan(5.5);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(3.5);
+    const rib = new Set(ribs());
+    expect(beamsAtLevel(3).filter((b) => rib.has(b.id))).toEqual([]);
+    expect(supportsAtLevel(3).filter((s) => s.bar && rib.has(s.bar.id))).toEqual([]);
+  });
+});
+
+describe('ribs changed after a slab was meshed at the solve', () => {
+  it('a slab placed to be meshed at the solve is meshed again along its new joists', async () => {
+    const { parseBuildingSpec } = await import('../../../pro/ai-building/spec');
+    const { seatSlabSystem } = await import('../slab-systems');
+    const { meshDeferredSlabs } = await import('../deferred-slabs');
+    modelStore.clear(); historyStore.clear();
+    draftBuilding(parseBuildingSpec({ axes_x: [0, 6], axes_y: [0, 4], column_section: { b: 0.3, h: 0.3 }, beam_section: { b: 0.2, h: 0.5 }, slab_thickness: 0.25, wall_thickness: 0.2, dead_load: 0, live_load: 5,
+      levels: [{ name: 'F', elevation: 0, columns: [] }, { name: 'L1', elevation: 3, columns: [[0, 0], [1, 0], [1, 1], [0, 1]], beams: [{ from: [0, 0], to: [1, 0] }, { from: [1, 0], to: [1, 1] }, { from: [0, 1], to: [1, 1] }, { from: [0, 0], to: [0, 1] }], slabs: [[0, 0]], walls: [] }] }));
+    const g = physicalGroups().find((x) => x.physical.kind === 'slab')!;
+    modelStore.setGroupData(g.id, { ...(modelStore.model.groups.get(g.id)!.data ?? {}), typology: 'joist' });
+    const loose = () => {
+      const shell = new Set([...modelStore.quads.values(), ...modelStore.plates.values()].flatMap((q) => q.nodes));
+      return ribs().flatMap((id) => { const e = modelStore.elements.get(id)!; return [e.nodeI, e.nodeJ]; }).filter((n) => !shell.has(n));
+    };
+    seatSlabSystem(g.id, 'joist', { ...DEFAULT_RIBS, h: 0.25 }, 'x');
+    meshDeferredSlabs(); preparePlatesForAnalysis();
+    expect(ribs().length).toBeGreaterThan(20);
+    expect(loose()).toEqual([]);
+    seatSlabSystem(g.id, 'joist', { ...DEFAULT_RIBS, h: 0.25, spacing: 0.45 }, 'y');
+    expect(meshDeferredSlabs().slabs, 'meshed again').toBe(1);
+    preparePlatesForAnalysis();
+    expect(loose()).toEqual([]);
+    const along = ribs().map((id) => modelStore.elements.get(id)!).every((e) => Math.abs(modelStore.nodes.get(e.nodeI)!.x - modelStore.nodes.get(e.nodeJ)!.x) < 1e-6);
+    expect(along, 'the joists now run along Y').toBe(true);
+  });
+});

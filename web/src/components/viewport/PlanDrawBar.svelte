@@ -2,6 +2,7 @@
   import { untrack } from 'svelte';
   import { planDraw, PLAN_DRAW_KINDS, TOP, type BeamMode, type ColumnMode, type LoadMode, type PlanDrawKind, type SlabMode } from '../../lib/store/plan-draw.svelte';
   import { t, tp } from '../../lib/i18n';
+  import { LANDING_RESTS } from '../../lib/model/building/landing-rest';
   import { uiStore } from '../../lib/store/ui.svelte';
   import { modelStore } from '../../lib/store/model.svelte';
   import { caseNameShown } from '../../lib/axes/case-names';
@@ -228,6 +229,13 @@
         <div class="pd-seg" role="radiogroup" aria-label={t('building.stairs.how')}>
           {#each [false, true] as v (v)}<button class:on={st.asLoads === v} role="radio" aria-checked={st.asLoads === v} onclick={() => (st.asLoads = v)} title={t(v ? 'building.stairs.asLoadsHint' : 'building.stairs.asPlatesHint')} data-testid="plan-draw-stair-as-{v ? 'loads' : 'plates'}">{t(v ? 'building.stairs.asLoads' : 'building.stairs.asPlates')}</button>{/each}
         </div>
+        {#if !st.asLoads}
+          <label class="pd-size" title={t('building.stairs.landingRestHint')}><span class="pd-cap">{t('building.stairs.landingRest')}</span>
+            <select value={st.landing} onchange={(e) => (st.landing = e.currentTarget.value as typeof st.landing)} data-testid="plan-draw-stair-landing">
+              {#each LANDING_RESTS as r (r)}<option value={r} title={r === 'free' ? '' : t(`building.stairs.landingRest.${r}Hint`)}>{t(`building.stairs.landingRest.${r}`)}</option>{/each}
+            </select>
+          </label>
+        {/if}
       </div>
       <div class="pd-g">
         <label class="pd-size" title={t('planDraw.stairWidthHint')}><span class="pd-cap">{t('planDraw.stairWidth')}</span><input value={cm(st.width)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v) st.width = v; }} data-testid="plan-draw-stair-width" /> cm</label>

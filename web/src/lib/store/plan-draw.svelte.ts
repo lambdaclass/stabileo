@@ -28,6 +28,7 @@ import { profileByName } from '../data/steel-profiles';
 import { aided, typedPoint } from '../model/building/drafting-input';
 import { layoutCirculation, flightCorners3, type CirculationLayout, type CirculationSpec, type PieceKind } from '../model/building/circulation';
 import { placeCirculation, placeCirculationAsLoads } from '../model/building/circulation-on-plan';
+import type { LandingRest } from '../model/building/landing-rest';
 import { planLoadPatch, placePlanLoad } from '../model/building/load-on-plan';
 import { panelsWithoutSlab } from '../model/building/review';
 import { placeBoundaryOnPlan } from '../model/building/boundary-on-plan';
@@ -57,6 +58,8 @@ const stair = $state({
   risers: {} as Record<number, number>,
   /** Solved apart, its reactions put on what carries it (`placeCirculationAsLoads`), with this live load, kN/m² of plan. */
   asLoads: false, live: 3,
+  /** What a landing rests on besides its flights (`landing-rest.ts`). */
+  landing: 'free' as LandingRest,
 });
 
 /** What a point snaps to while drawing on the plan, each turned on or off; `on` is all of them at once (F3). */
@@ -605,9 +608,10 @@ export const planDraw = {
         last = `✓ ${tp('planDraw.placed.stairLoads', { foot: r.foot.toFixed(1), head: r.head.toFixed(1) })}`;
         return true;
       }
-      const r = placeCirculation(spec, lay, { materialId: buildingUi.material('slab'), waist: stair.waist });
+      const r = placeCirculation(spec, lay, { materialId: buildingUi.material('slab'), waist: stair.waist, landing: stair.landing, live: stair.live });
       if (!r.created) uiStore.toast(t('planDraw.refused.shape'), 'error');
       else last = `✓ ${tp('planDraw.placed.stair', { n: lay.risers, quads: r.quads })}`;
+      if (r.landing?.refused.length) uiStore.toast(tp('building.stairs.landingRestRefused', { n: r.landing.refused.length }), 'info');
       return true;
     }
     if (((kind === 'slab' && (slab.mode === 'polygon' || slab.mode === 'hole')) || (kind === 'load' && load.mode === 'polygon')) && points.length >= 3) {
