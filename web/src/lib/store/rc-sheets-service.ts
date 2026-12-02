@@ -168,7 +168,7 @@ export function beamService(d: BeamDemand, own: Partial<Record<Group, BeamDemand
     return chordCurve(xs, ms, d.length, root);
   };
   const curves = GROUPS.map(curve);
-  if (!curves[0]) return null;
+  if (GROUPS.some((g, i) => sets.results[g] && !curves[i]) || !curves[0]) return null;
   const {names, psiCombo} = sets;
   const active = curves.filter(c => c !== null);
   if (sets.combined) {

@@ -31,3 +31,9 @@ it('reads a span whose loads all peak at midspan once', () => {
   expect(s.alternatives).toBeUndefined();
   expect(s.live.k).toBeCloseTo(5 * 0.5 * w * L ** 4 / 384, 0);
 });
+
+it('reads no span whose solved live group has no moment along it, rather than a live load of zero', () => {
+  const solved = { results: { dead: {}, live: {} }, names: { dead: 'D', live: 'L', roof: '' } };
+  expect(beamService({ length: L } as never, { dead, live: { env: [] } } as never, solved as never)).toBeNull();
+  expect(beamService({ length: L } as never, { dead, live: uniformLive } as never, solved as never)!.live.k).toBeCloseTo(5 * 0.5 * w * L ** 4 / 384, 0);
+});
