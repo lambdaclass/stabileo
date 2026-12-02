@@ -41,7 +41,8 @@ export function sustainedServiceMoment(own: Serviceable, given: DeflectionSettin
   if (spans.some((x) => x.unsolved)) return { ms: null, hog: null, creep };
   const along = spans.map((x) => sustainedAlong(x, resolved(given, x).sustained));
   const hog = along.every((a) => a?.length) ? Math.max(0, ...along.flatMap((a) => a!.map((m) => -m))) : null;
-  return { ms: Math.max(0, ...spans.map((x) => combinedStates(x, resolved(given, x).sustained).sustained.m)), hog, creep };
+  const sag = spans.map((x, i) => along[i]?.length ? Math.max(...along[i]!) : combinedStates(x, resolved(given, x).sustained).sustained.m);
+  return { ms: Math.max(0, ...sag), hog, creep };
 }
 
 export function crackedSteelStress(ms: number, as: number, b: number, d: number, m: Mat, creep: number): number {

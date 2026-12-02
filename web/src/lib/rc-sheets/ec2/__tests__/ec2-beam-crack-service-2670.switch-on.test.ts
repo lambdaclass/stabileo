@@ -108,3 +108,30 @@ describe('EC2 crack control reads σs from the service moment', () => {
   });
 });
 
+
+describe('EC2 crack control reads each face at its own quasi-permanent peak', () => {
+  it('reads the sagging face at the sustained peak, not at the station where the total moment peaks', () => {
+    const dead = [-50, 30, 135, -50], live = [-20, 200, 0, -20];
+    const total = dead.map((m, i) => m + live[i]!), sustained = dead.map((m, i) => m + DEFAULT_SUSTAINED * live[i]!);
+    expect(total.indexOf(Math.max(...total))).toBe(1);
+    expect(sustained.indexOf(Math.max(...sustained))).toBe(2);
+    const sv: Serviceable = { service: { dead: { k: 0, m: dead[1]! }, live: { k: 0, m: live[1]! }, roof: { k: 0, m: 0 }, along: { dead, live, roof: dead.map(() => 0) }, names: { dead: 'D', live: 'L', roof: 'Lr' } } };
+    const d = demand(250, 300, sv);
+    expect(faceSigma(d, 'rcSheets.g.flexBottom')).toBeCloseTo(crackedStress(135), 0);
+    expect(crackedStress(135) - crackedStress(30 + DEFAULT_SUSTAINED * 200)).toBeGreaterThan(10);
+  });
+
+  it('reads both faces of a solved sustained service combination from the sustained moments, not the total ones', () => {
+    const sustained = [-130, 80, -110], total = [-200, 120, -150];
+    const sv: Serviceable = { service: {
+      dead: { k: 0, m: 60 }, live: { k: 0, m: 80 }, roof: { k: 0, m: 120 },
+      states: { sustained: { k: 0, m: 80 }, total: { k: 0, m: 120 } },
+      along: { dead: [-100, 60, -100], live: sustained, roof: total }, names: { dead: 'D', live: 'QP', roof: 'C' },
+    } };
+    const d = demand(250, 300, sv);
+    expect(line(d, 'rcSheets.ec2.v.crackNoService')).toBeUndefined();
+    expect(faceSigma(d, 'rcSheets.g.flexTop')).toBeCloseTo(crackedStress(130, AsTop, dTop), 0);
+    expect(crackedStress(200, AsTop, dTop) - crackedStress(130, AsTop, dTop)).toBeGreaterThan(10);
+    expect(faceSigma(d, 'rcSheets.g.flexBottom')).toBeCloseTo(crackedStress(80), 0);
+  });
+});
