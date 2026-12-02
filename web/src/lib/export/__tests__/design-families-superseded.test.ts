@@ -132,7 +132,7 @@ function expectIdle() {
 
 describe('a staged design run closed while paused in its frame search', () => {
   for (const [name, start] of stagedRuns) {
-    it.fails(`known wrong result: #2439 ${name} cleans up when returned`, async () => {
+    it(`${name} cleans up when returned`, async () => {
       await ready('rc-qa-diagnostic');
       const stages = start();
       await pauseInFrameSearch(stages);
@@ -143,7 +143,7 @@ describe('a staged design run closed while paused in its frame search', () => {
       expectIdle();
     }, 300_000);
 
-    it.fails(`known wrong result: #2439 ${name} cleans up when thrown into`, async () => {
+    it(`${name} cleans up when thrown into`, async () => {
       await ready('rc-qa-diagnostic');
       const stages = start();
       await pauseInFrameSearch(stages);
@@ -174,7 +174,7 @@ describe('two staged runs paused in their frame searches', () => {
     expectIdle();
   }, 300_000);
 
-  it.fails('known wrong result: #2439 the older run refused on resume keeps the newer run’s flags', async () => {
+  it('the older run refused on resume keeps the newer run’s flags', async () => {
     await ready('rc-qa-diagnostic');
     const older = designRunStore.designFamilyStages(['column', 'beam'], {});
     await pauseInFrameSearch(older);

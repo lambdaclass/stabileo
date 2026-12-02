@@ -118,6 +118,7 @@ function createDesignRunStore() {
    */
   let lastFamilyReport = $state<DesignRunReport | null>(null);
   let runEpoch = 0;
+  let flagsOwner: object | null = null;
   let manualOverrides = $state<Set<number>>(new Set());
   /**
    * Whether `manualOverrides` is a statement or an absence.
@@ -380,6 +381,8 @@ function createDesignRunStore() {
     const ctxs = oneContextPerSpan(all);
     if (ctxs.length === 0) return fail('design.error.emptySelection');
 
+    const owner = {};
+    flagsOwner = owner;
     running = true;
     phase = 'autoDesign';
     abortFlag = { aborted: false };
@@ -395,8 +398,11 @@ function createDesignRunStore() {
       publishOutcomes(summary, opts.deferDetailing ?? false);
       return { ok: true };
     } finally {
-      running = false;
-      phase = 'idle';
+      if (flagsOwner === owner) {
+        flagsOwner = null;
+        running = false;
+        phase = 'idle';
+      }
     }
   }
 
@@ -771,18 +777,27 @@ function createDesignRunStore() {
 
   function* exclusiveRun<T>(steps: Generator<void, T, void>, superseded: () => T): Generator<void, T, void> {
     const run = ++runEpoch;
-    let step = steps.next();
-    while (!step.done) {
-      const version = modelStore.modelVersion;
-      yield;
-      if (run !== runEpoch || version !== modelStore.modelVersion) {
-        const refusal = superseded();
-        steps.return(refusal);
-        return refusal;
+    try {
+      let step = steps.next();
+      while (!step.done) {
+        const version = modelStore.modelVersion;
+        let thrown: { error: unknown } | null = null;
+        try {
+          yield;
+        } catch (error) {
+          thrown = { error };
+        }
+        if (thrown) {
+          step = steps.throw(thrown.error);
+          continue;
+        }
+        if (run !== runEpoch || version !== modelStore.modelVersion) return superseded();
+        step = steps.next();
       }
-      step = steps.next();
+      return step.value;
+    } finally {
+      steps.return(undefined as never);
     }
-    return step.value;
   }
 
   function fail(key: string, params?: Record<string, string | number>): CommandResult {

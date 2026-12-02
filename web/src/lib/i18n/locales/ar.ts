@@ -3602,7 +3602,7 @@ const ar: Translations = {
   'design.error.noConcreteMembersMixed': '{code} found no checkable member: {steel} steel and {other} with no usable section or material.',
   'design.error.nothingChecked': 'لم يتم فحص أي عنصر بواسطة {code} لهذا النموذج.',
   'design.error.allLocked': 'Every member chosen is locked: there is nothing to design.',
-  'design.error.runSuperseded': 'Another design run or a model change came in while this run was paused, so it stopped without a report. Run it again.',
+  'design.error.runSuperseded': 'وصل تشغيل تصميم آخر أو تغيير في النموذج أثناء إيقاف هذا التشغيل مؤقتًا، لذا توقف دون تقرير. شغّله مرة أخرى.',
   'design.error.emptySelection': 'حدد عنصرًا واحدًا على الأقل للتصميم.',
 
   // ─── PR20 i18n pass: design.* keys, English pending translation ───
