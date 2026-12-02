@@ -1,0 +1,92 @@
+import { readFileSync } from 'node:fs';
+import ts from 'typescript';
+import { describe, it, expect, vi } from 'vitest';
+import { stagedLoadsByCase, stagedStagesPayload, stagedRefusal, stagedCaseChoices, stagedCasesRefusal, parseStageIds } from '../advanced-analyses';
+
+const source = readFileSync(new URL('../../../components/pro/ProStagedPanel.svelte', import.meta.url), 'utf8');
+function handler(name: string, scope: Record<string, any>) {
+  const start = source.indexOf(`  function ${name}(`);
+  expect(start, name).toBeGreaterThanOrEqual(0);
+  const end = source.indexOf('\n  }', start) + 4;
+  const js = ts.transpile(source.slice(start, end), { target: ts.ScriptTarget.ES2022 });
+  return new Function('scope', `with (scope) { ${js}; return ${name}; }`)(scope);
+}
+
+const cases = [{ id: 1, type: 'D', name: 'D' }, { id: 2, type: 'E', name: 'E', spectral: { direction: 'X' } }, { id: 3, type: 'L', name: 'Settlement' }];
+const settlement = { type: 'displacement3d', data: { id: 1, nodeId: 2, dz: -0.01, caseId: 3 } };
+
+function setup(stages: any[], loads: any[] = []) {
+  const scope: Record<string, any> = {
+    stages, result: null, solving: false,
+    onError: vi.fn(), onRan: vi.fn(),
+    modelStore: { model: { loadCases: cases, loads }, supports: new Map([[1, { nodeId: 1 }]]) },
+    uiStore: { includeSelfWeight: false, axisConvention3D: 'rightHand' },
+    variableExpansionFor: () => undefined,
+    centerlineInput: () => ({ loads: [] }),
+    caseSolverLoads3D: () => new Map([[1, [{ type: 'nodal', data: { nodeId: 2, fz: -10 } }]], [3, []]]),
+    solveStaged3D: vi.fn(() => ({ stages: [] })),
+    stagedLoadsByCase, stagedStagesPayload, stagedRefusal, stagedCaseChoices, stagedCasesRefusal,
+    t: (s: string) => s, tp: (s: string) => s, localizeEngineText: (s: string) => s, errorText: (e: any) => String(e),
+  };
+  return scope;
+}
+
+const stage = (caseIds: number[]) => ({ name: 'S1', elementsAdded: [1], elementsRemoved: [], platesAdded: [], platesRemoved: [], quadsAdded: [], quadsRemoved: [], caseIds });
+
+describe('the cases a staged run applies', () => {
+  it('refuses a settlement-only case instead of solving without its prescribed displacement', () => {
+    const scope = setup([stage([3])], [settlement]);
+    handler('handleStaged', scope)();
+    expect(scope.solveStaged3D).not.toHaveBeenCalled();
+    expect(scope.onError).toHaveBeenLastCalledWith('adv.stagedImposedCase');
+    expect(scope.result).toBeNull();
+    expect(scope.solving).toBe(false);
+  });
+
+  it('refuses a saved spectral selection by name', () => {
+    const scope = setup([stage([1]), stage([2])]);
+    handler('handleStaged', scope)();
+    expect(scope.solveStaged3D).not.toHaveBeenCalled();
+    expect(scope.onError).toHaveBeenLastCalledWith('adv.stagedSpectralCase');
+  });
+
+  it('still runs a stage whose cases are static and carry no prescribed displacement', () => {
+    const scope = setup([stage([1])], [settlement]);
+    handler('handleStaged', scope)();
+    expect(scope.solveStaged3D).toHaveBeenCalledTimes(1);
+    expect(scope.solveStaged3D.mock.calls[0][0].stages[0].loadIndices).toEqual([0]);
+  });
+
+  it('a new first stage takes every static case and no spectral one', () => {
+    const scope: Record<string, any> = {
+      stages: [], proAnalyses: { stages: [] }, elementIds: [1], plateIds: [], quadIds: [],
+      modelStore: { model: { loadCases: cases } }, stagedCaseChoices, t: () => 'Stage {n}',
+    };
+    handler('addStage', scope)();
+    expect(scope.proAnalyses.stages[0].caseIds).toEqual([1, 3]);
+  });
+
+  it('a displacement without a case belongs to the first case', () => {
+    const caseless = { type: 'displacement3d', data: { id: 1, nodeId: 2, dz: -0.01 } };
+    expect(stagedCasesRefusal({ loadCases: cases, loads: [caseless] }, [stage([1])])).toBe('adv.stagedImposedCase');
+    expect(stagedCasesRefusal({ loadCases: cases, loads: [caseless] }, [stage([3])])).toBeNull();
+  });
+});
+
+describe('the ids a stage names', () => {
+  it('keeps what was typed, flags what is not an id of the model, and leaves the stage as it was', () => {
+    expect(parseStageIds('12,3O', new Set([3, 12]))).toEqual({ ids: [12], bad: ['3O'] });
+    expect(parseStageIds(' 3 , 12 ,', new Set([3, 12]))).toEqual({ ids: [3, 12], bad: [] });
+    expect(parseStageIds('3,99,-1,1.5', new Set([3]))).toEqual({ ids: [3], bad: ['99', '-1', '1.5'] });
+
+    const scope: Record<string, any> = { drafts: {}, written: null, stages: [stage([1])], proAnalyses: { stages: [] }, parseStageIds, knownFor: () => new Set([1, 3, 12]) };
+    scope.proAnalyses.stages = scope.stages;
+    scope.edit = handler('edit', scope);
+    const editIds = handler('editIds', scope);
+    editIds(0, 'elementsAdded', '12,3O');
+    expect(scope.drafts['0:elementsAdded']).toBe('12,3O');
+    expect(scope.proAnalyses.stages[0].elementsAdded, 'a bad id does not drop silently into the stage').toEqual([1]);
+    editIds(0, 'elementsAdded', '12,3');
+    expect(scope.proAnalyses.stages[0].elementsAdded).toEqual([12, 3]);
+  });
+});

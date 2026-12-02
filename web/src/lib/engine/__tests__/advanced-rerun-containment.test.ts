@@ -29,7 +29,7 @@ function setup() {
     sourcedInput: () => ({}), imperfect: (input: any) => input, imperfOn: false, imperfRatio: 0.005, imperfDir: 'X', sourceLabel: () => 'all',
     stamp: vi.fn(), modelStamp: () => '1:1', harmError: null, harmRunning: false, nlCorot: null,
     ranWith: {}, secondOrderSettings: () => 'P-Δ · all',
-    loadSources: { buckling: 'all', secondOrder: 'all', pushover: 'all' }, soMethod: 'pdelta', pushPattern: 'loads', pushDir: 'X', nlMaxHinges: 20,
+    loadSources: { buckling: 'all', secondOrder: 'all', pushover: 'all' }, soMethod: 'pdelta', pushPattern: 'loads', pushDir: 'X', pushTargetKind: 'none', pushTarget: 0, nlMaxHinges: 20,
     nlMaxIter: 50, nlTol: 1e-6, nlIncrements: 10, ilResponse: 'moment', ilNodeId: null, ilElementId: null, ilPosition: 0.5,
     modelStore: { modelVersion: 1 }, knownIssueResultDisposition, errorText, eigenRefusalText, localizeEngineText,
     amplification: () => ({ b2: 1.2, stable: true }),
@@ -267,6 +267,18 @@ it('the run stamp of each stability analysis changes with the settings it ran wi
   expect(p.settingsKey('pushover')).not.toBe(px);
 });
 
+it('the pushover run stamp changes with its target kind and value', () => {
+  const s = setup();
+  const none = s.settingsKey('pushover');
+  s.pushTargetKind = 'shear';
+  const shear = s.settingsKey('pushover');
+  expect(shear, 'target kind').not.toBe(none);
+  s.pushTarget = 250;
+  expect(s.settingsKey('pushover'), 'target value').not.toBe(shear);
+  s.pushTargetKind = 'displacement';
+  expect(s.settingsKey('pushover'), 'same value, other kind').not.toBe(shear);
+});
+
 it('a moving-load envelope returned with a refusal shows the refusal and no envelope values', async () => {
   const moving = readFileSync(new URL('../../../components/pro/ProMovingLoadsPanel.svelte', import.meta.url), 'utf8');
   const start = moving.indexOf('    try {\n      const swept = await sweepTrains3D(');
@@ -274,7 +286,7 @@ it('a moving-load envelope returned with a refusal shows the refusal and no enve
   const body = ts.transpile(`async function sweep() {${moving.slice(start, end)}\n    } finally {}}`, { target: ts.ScriptTarget.ES2022 });
   const scope: Record<string, any> = {
     result: null, error: null, notes: [], resultProvenance: null, progress: null, controller: { signal: null },
-    input: { base: {}, path: [], trains: [], step: 1, path2: null }, provenance: () => 'p', at: 'm:1', modelAt: () => 'm:1', resultAt: null,
+    input: { base: {}, path: [], trains: [], step: 1, path2: null }, provenance: () => 'p', at: 'm:1', modelAt: () => 'm:1', resultAt: null, asked: 't', sweepAsked: () => 't',
     knownIssueResultDisposition, errorText, t: (s: string) => s,
     sweepTrains3D: async () => ({ positions: 4, path: [], elements: new Map([[1, { mz: { max: { value: 12345 } } }]]), structuredDiagnostics: [diagnostic] }),
   };
@@ -293,7 +305,7 @@ it('a load-train envelope that finishes after the model changed is discarded', a
   let version = 1;
   const scope: Record<string, any> = {
     result: null, error: null, notes: [], resultProvenance: null, progress: null, controller: { signal: null }, resultAt: null,
-    input: { base: {}, path: [], trains: [], step: 1, path2: null }, provenance: () => 'p', modelAt: () => `1:${version}`,
+    input: { base: {}, path: [], trains: [], step: 1, path2: null }, provenance: () => 'p', modelAt: () => `1:${version}`, sweepAsked: () => 't',
     knownIssueResultDisposition, errorText, t: (s: string) => s,
     sweepTrains3D: async () => { version = 2; return { positions: 4, path: [], elements: new Map([[1, { mz: { max: { value: 12345 } } }]]) }; },
   };
@@ -306,6 +318,55 @@ it('a load-train envelope that finishes after the model changed is discarded', a
   await new Function('scope', `with (scope) { ${body}; return sweep; }`)(scope)();
   expect(scope.result?.positions).toBe(4);
   expect(scope.resultAt).toBe('1:1');
+});
+
+function movingSweep(scope: Record<string, any>) {
+  const moving = readFileSync(new URL('../../../components/pro/ProMovingLoadsPanel.svelte', import.meta.url), 'utf8');
+  const start = moving.indexOf('    const at = modelAt();');
+  const end = moving.indexOf('\n    } finally {', start);
+  const body = ts.transpile(`async function sweep() {${moving.slice(start, end)}\n    } finally {}}`, { target: ts.ScriptTarget.ES2022 });
+  return new Function('scope', `with (scope) { ${body}; return sweep; }`)(scope);
+}
+function movingScope(extra: Record<string, any>) {
+  return {
+    result: null, error: null, notes: [], resultProvenance: null, progress: null, controller: { signal: null }, resultAt: null,
+    input: { base: {}, path: [], trains: [], step: 1, path2: null }, provenance: () => 'p', modelAt: () => '1:1',
+    knownIssueResultDisposition, errorText, t: (s: string) => s, ...extra,
+  } as Record<string, any>;
+}
+
+it('a load-train envelope is discarded when the train or the path changes during the sweep', async () => {
+  for (const change of ['train', 'path'] as const) {
+    let train = 'HS20', path = '1,2';
+    const scope = movingScope({
+      sweepAsked: () => JSON.stringify([train, path]),
+      sweepTrains3D: async () => { if (change === 'train') train = 'HL93'; else path = '1,2,3'; return { positions: 4, path: [], elements: new Map() }; },
+    });
+    await movingSweep(scope)();
+    expect(scope.result, change).toBeNull();
+    expect(scope.error, change).toBe('proAnalysis.discardedStale');
+  }
+});
+
+it('a model edit retires a completed sweep\'s refusal with its envelope', async () => {
+  let version = 1;
+  const moving = readFileSync(new URL('../../../components/pro/ProMovingLoadsPanel.svelte', import.meta.url), 'utf8');
+  const scope = movingScope({
+    modelAt: () => `1:${version}`, sweepAsked: () => 't',
+    sweepTrains3D: async () => ({ positions: 4, path: [], elements: new Map([[1, {}]]), structuredDiagnostics: [diagnostic] }),
+  });
+  await movingSweep(scope)();
+  expect(scope.result).toBeNull();
+  expect(scope.error).toContain('#741');
+  const start = moving.indexOf('  function retireStale(');
+  const end = moving.indexOf('\n  }', start) + 4;
+  const retire = new Function('scope', `with (scope) { ${ts.transpile(moving.slice(start, end), { target: ts.ScriptTarget.ES2022 })}; return retireStale; }`)(scope);
+  retire('1:1');
+  expect(scope.error, 'the same model keeps its refusal').toContain('#741');
+  version = 2;
+  retire('1:2');
+  expect(scope.error).toBeNull();
+  expect(scope.result).toBeNull();
 });
 
 it('records a harmonic run in the stamp only when its result is not refused', async () => {

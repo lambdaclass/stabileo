@@ -20,7 +20,6 @@ import { openProAnalysis, type ProAnalysisId } from './pro-analysis';
 const ANALYSES: ProAnalysisId[] = ['modal', 'timeHistory', 'harmonic', 'buckling', 'secondOrder', 'pushover', 'staged', 'influenceLines', 'movingLoads'];
 
 test.describe('@slow PRO — every advanced analysis answers', () => {
-  /* Nine analysis panels, some with options swept too, on a real model. */
   test.setTimeout(15 * 60_000);
 
   test('each button reports a result or a reason, never silence', async ({ pro: page }) => {
@@ -93,8 +92,12 @@ test.describe('@slow PRO — every advanced analysis answers', () => {
     await page.getByTestId('so-imperfections').check();
     await press(page.getByTestId('adv-run-second-order'), 'secondOrder+imperfections');
     expect(blocked, 'second order with imperfections runs on this model').not.toContain('secondOrder+imperfections');
-    await expect(page.locator('[data-testid="pdelta-summary"], .adv-error')).toHaveCount(1);
-    if (await page.locator('.adv-error').count() === 0) await expect(page.getByTestId('secondOrder-ran-with')).toContainText('Geometric imperfections');
+    await expect(page.getByTestId('pdelta-summary')).toContainText(/^\s*Converged/);
+    await expect(page.getByTestId('pdelta-summary')).toContainText('stable');
+    await expect(page.getByTestId('pdelta-summary')).not.toContainText('unstable');
+    await expect(page.locator('.adv-error')).toHaveCount(0);
+    await expect(page.getByTestId('pdelta-refused')).toHaveCount(0);
+    await expect(page.getByTestId('secondOrder-ran-with')).toContainText('Geometric imperfections');
 
     console.log(`ADV answered=${answered.length} blocked=${blocked.length} silent=${silent.length}`);
     console.log(`ADV blocked: ${blocked.join(', ')}`);

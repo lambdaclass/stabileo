@@ -110,10 +110,15 @@
   let result = $state<MovingEnvelope3D | null>(null);
   const modelAt = () => `${modelStore.loadEpoch}:${modelStore.modelVersion}:${uiStore.axisConvention3D}`;
   let resultAt: string | null = null;
+  function retireStale(now: string) {
+    if (resultAt === null || resultAt === now) return;
+    result = null; resultProvenance = null; notes = []; error = null; resultAt = null;
+  }
   $effect(() => {
     const now = modelAt();
-    untrack(() => { if (result && resultAt !== now) { result = null; resultProvenance = null; notes = []; } });
+    untrack(() => retireStale(now));
   });
+  const sweepAsked = () => JSON.stringify([vehicle(), spacingStep, pathIds, path2Ids, step, gauge]);
   let resultProvenance: ResultProvenance | null = null;
   let error = $state<string | null>(null);
   let sortBy = $state<EnvelopeComponent>('my');
@@ -157,11 +162,12 @@
     running = true;
     controller = new AbortController();
     const at = modelAt();
+    const asked = sweepAsked();
     try {
       const swept = await sweepTrains3D(input.base, input.path, input.trains, {
         step: input.step, path2: input.path2, signal: controller.signal, onProgress: (done, total) => (progress = { done, total }),
       });
-      if (at !== modelAt()) { error = t('proAnalysis.discardedStale'); return; }
+      if (at !== modelAt() || asked !== sweepAsked()) { error = t('proAnalysis.discardedStale'); return; }
       resultAt = at;
       result = swept;
       if (result.positions === 0) { error = t('train.noPositionSolved'); result = null; }

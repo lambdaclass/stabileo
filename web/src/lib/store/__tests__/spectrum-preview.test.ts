@@ -75,5 +75,6 @@ describe('code spectrum previews', () => {
     expect(spectrumFromProject({ zone: 3 }, 3, 'SD')).toBe(false);
     expect(spectrumFromProject({ zone: 0, site: 'SD' }, 3, 'SD')).toBe(false);
     expect(spectrumFromProject(undefined, 3, 'SD')).toBe(false);
+    expect(spectrumFromProject({ zone: 0, site: 'SD' }, 0, 'SD'), 'no zone is not the project\'s spectrum').toBe(false);
   });
 });

@@ -152,13 +152,23 @@ test.describe('@smoke PRO analyses', () => {
     await page.getByTestId('stage-add').click();
     await expect(page.getByTestId('stage-0')).toBeVisible();
     await page.getByTestId('adv-run-staged').click();
-    await expect(page.getByTestId('staged-summary')).toContainText(/Stage 1: .* δmax=\d/, { timeout: 30_000 });
+    await expect(page.getByTestId('staged-summary')).toContainText(/Stage 1: .* δmax=[\d.e+-]+ mm/, { timeout: 30_000 });
     await page.getByTestId('adv-tab-buckling').click();
     await page.getByTestId('adv-tab-staged').click();
     await expect(page.getByTestId('stage-0'), 'the stages stay while another analysis is shown').toBeVisible();
     await expect(page.getByTestId('staged-summary')).toBeVisible();
     await page.getByTestId('stage-elements-0').fill('1,2,3');
     await expect(page.getByTestId('staged-summary'), 'the result goes with the stages it was computed for').toHaveCount(0);
+
+    const ids = page.getByTestId('stage-elements-0');
+    await ids.fill('1,3O');
+    await expect(ids, 'what was typed stays to be corrected').toHaveValue('1,3O');
+    await expect(ids).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.getByTestId('stage-ids-invalid')).toContainText('3O');
+    await expect(page.getByTestId('adv-run-staged')).toBeDisabled();
+    await ids.fill('1,3');
+    await expect(page.getByTestId('stage-ids-invalid')).toHaveCount(0);
+    await expect(page.getByTestId('adv-run-staged')).toBeEnabled();
   });
 
   test('another project starts the pickers afresh', async ({ pro: page }) => {

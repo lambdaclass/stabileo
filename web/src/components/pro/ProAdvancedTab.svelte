@@ -160,7 +160,7 @@
     switch (a) {
       case 'buckling': return JSON.stringify([loadSources.buckling, numBucklingModes]);
       case 'secondOrder': return JSON.stringify([soMethod, loadSources.secondOrder, imperfOn, imperfOn ? imperfRatio : null, imperfOn ? imperfDir : null, soMethod === 'corotational' ? [nlMaxIter, nlTol, nlIncrements] : null]);
-      case 'pushover': return JSON.stringify([pushPattern, pushPattern === 'loads' ? loadSources.pushover : pushDir, nlMaxHinges]);
+      case 'pushover': return JSON.stringify([pushPattern, pushPattern === 'loads' ? loadSources.pushover : pushDir, nlMaxHinges, pushTargetKind, pushTargetKind === 'none' ? null : pushTarget]);
       case 'harmonic': return JSON.stringify([harmFMin, harmFMax, harmNPoints, harmDamping, harmDir, harmNodeId]);
       case 'influenceLines': return JSON.stringify([ilResponse, ilResponse === 'reaction' ? ilNodeId : [ilElementId, ilPosition]]);
       case 'staged': return JSON.stringify(proAnalyses.stages);
@@ -394,9 +394,11 @@
   const projectZone = (s: typeof seismicSettings): SeismicZone => (s?.zone && s.zone > 0 ? s.zone : 3);
   let seismicZone = $state<SeismicZone>(untrack(() => projectZone(seismicSettings)));
   let siteClass = $state<SiteClass>(untrack(() => seismicSettings?.site ?? 'SD'));
+  const projectZoneNow = $derived(projectZone(seismicSettings));
+  const projectSiteNow = $derived<SiteClass>(seismicSettings?.site ?? 'SD');
   $effect(() => {
-    const s = seismicSettings;
-    untrack(() => { seismicZone = projectZone(s); siteClass = s?.site ?? 'SD'; });
+    const zone = projectZoneNow, site = projectSiteNow;
+    untrack(() => { seismicZone = zone; siteClass = site; });
   });
   const fromProject = $derived(spectrumFromProject(seismicSettings, seismicZone, siteClass));
   const codeSpectrum = $derived(previewCodeSpectrum({ zone: seismicZone, site: siteClass }));

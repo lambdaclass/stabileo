@@ -262,6 +262,33 @@ export function stagedRefusal(input: SolverInput3D): string | null {
   return null;
 }
 
+type StagedCase = { id: number; spectral?: unknown };
+type StagedModel = { loadCases: readonly StagedCase[]; loads: readonly { type: string; data: unknown }[] };
+
+export function stagedCaseChoices<C extends StagedCase>(cases: readonly C[]): C[] {
+  return cases.filter((c) => !c.spectral);
+}
+
+export function stagedCasesRefusal(model: StagedModel, stages: readonly Pick<PanelStage, 'caseIds'>[]): string | null {
+  const chosen = new Set(stages.flatMap((s) => s.caseIds));
+  if (model.loadCases.some((c) => chosen.has(c.id) && c.spectral)) return 'adv.stagedSpectralCase';
+  if (model.loads.some((l) => l.type === 'displacement3d' && chosen.has((l.data as { caseId?: number }).caseId ?? 1))) return 'adv.stagedImposedCase';
+  return null;
+}
+
+export function parseStageIds(text: string, known: ReadonlySet<number>): { ids: number[]; bad: string[] } {
+  const ids: number[] = [];
+  const bad: string[] = [];
+  for (const raw of text.split(',')) {
+    const token = raw.trim();
+    if (token === '') continue;
+    const id = /^\d+$/.test(token) ? Number(token) : NaN;
+    if (known.has(id)) ids.push(id);
+    else bad.push(token);
+  }
+  return { ids, bad };
+}
+
 // ─── Pushover ─────────────────────────────────────────────────────
 
 /**

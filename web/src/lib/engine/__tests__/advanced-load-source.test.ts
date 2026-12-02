@@ -38,6 +38,18 @@ describe('the loads an advanced analysis runs on', () => {
     expect(fz(base)).toBeCloseTo(-150);
   });
 
+  it('every case of a static and spectral model means the static ones at factor 1.0 and no spectral load', () => {
+    portal([]);
+    modelStore.model.loadCases = [...modelStore.model.loadCases, { id: 3, type: 'E', name: 'Ex', spectral: { source: { kind: 'code' }, factors: { x: 1, y: 0, z: 0 }, rule: 'cqc', xi: 0.05, scale: 1 } } as never];
+    const all = withLoadSource(model(), input(), 'all', false, false);
+    const fzOf = (nodeId: number) => all.loads.filter((l) => (l.data as { nodeId?: number }).nodeId === nodeId).reduce((sum, l) => sum + ((l.data as { fz?: number }).fz ?? 0), 0);
+    expect(fzOf(2)).toBe(-100);
+    expect(fzOf(3)).toBe(-50);
+    expect(all.loads).toHaveLength(2);
+    expect(loadSourceNotice(model(), 'all')).toBe('proAnalysis.loadsAllSkipsSpectral');
+    expect(loadSourceRefusal(model(), 'case:3')).toBe('proAnalysis.loadsSpectral');
+  });
+
   it('takes one case alone', () => {
     portal();
     expect(fz(withLoadSource(model(), input(), 'case:2', false, false))).toBeCloseTo(-50);

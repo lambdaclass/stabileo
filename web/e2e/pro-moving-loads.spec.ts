@@ -38,15 +38,13 @@ test.describe('@smoke moving loads in PRO', () => {
     await openProAnalysis(page, 'movingLoads');
     await page.getByTestId('moving-run').click();
     await expect(page.getByTestId('moving-table')).toBeVisible({ timeout: 45_000 });
-    await page.getByTestId('pr-stage-model').click();
-    await page.getByTestId('pr-cmd-loads').click();
     await page.evaluate(() => {
       const s = window.__stabileo;
       const id = s.nodeIds().find((n) => s.nodePos(n)!.z > 0)!;
       const p = s.nodePos(id)!;
       window.__stabileoActions.moveNode(id, p.x + 0.1, p.y, p.z);
     });
-    await openProAnalysis(page, 'movingLoads');
+    await expect(page.getByTestId('moving-run'), 'the panel is still the one shown').toBeVisible();
     await expect(page.getByTestId('moving-table')).toHaveCount(0);
     await expect(page.getByTestId('moving-summary')).toHaveCount(0);
   });
