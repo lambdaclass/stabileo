@@ -19,7 +19,7 @@ type Page = { url: string; locale: string; path: string; html: string; head: str
 
 const decode = (s: string) =>
   s.replace(/&nbsp;/g, ' ').replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
-const width = (s: string) => s.length + (s.match(/[\p{Script=Han}\u3000-\u303f\uff00-\uffef]/gu)?.length ?? 0);
+const width = (s: string) => s.length + (s.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\u3000-\u303f\uff00-\uffef]/gu)?.length ?? 0);
 const stripTags = (s: string) => decode(s.replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
 
 function graphOf(page: Page): Node[] {
@@ -146,6 +146,7 @@ export function searchMetadataSuite(dist: string) {
         nl: ['open-source constructiesoftware'],
         ru: ["для расчёта конструкций", "открытым исходным кодом"],
         id: ["perangkat lunak", "struktur sumber terbuka"],
+        ja: ["オープンソースの構造", "ソフトウェア"],
       };
       const aiInDevelopment: Record<string, string> = {
         en: 'AI assistant in development',
@@ -160,6 +161,7 @@ export function searchMetadataSuite(dist: string) {
         nl: 'AI-assistent in ontwikkeling',
         ru: 'ИИ-ассистент в разработке',
         id: 'Asisten AI dalam pengembangan',
+        ja: 'AI アシスタントは開発中',
       };
       const problems = ownPages()
         .filter((p) => p.path === '/' || p.path === '/tools')

@@ -293,6 +293,22 @@ const labels: Record<string, Record<string, string>> = {
     "force": "Gaya termasuk patah",
     "mirror": "Kerusakan titik simpul, referensi atau cermin"
   },
+  'ja': {
+    "mesh": "メッシュのフィンガープリント",
+    "steps": "荷重ステップ数",
+    "iterations": "各ステップの反復回数",
+    "damage": "各ステップの最大損傷",
+    "stress": "各ステップの中央の応力度",
+    "damageField": "節点の損傷",
+    "displacementField": "節点の変位",
+    "analytic": "中央の応力度 / 1D AT2 の解、最大 d < 0.25",
+    "peakStep": "ピーク力のステップ",
+    "peak": "ピーク力",
+    "preForce": "ピークまでの力",
+    "preDamage": "ピークまでの最大損傷",
+    "force": "破壊を含む力",
+    "mirror": "節点の損傷、参照または鏡像"
+  },
   "zh": {
     "mesh": "网格指纹",
     "steps": "荷载步数",
@@ -405,6 +421,14 @@ const metrics: Record<string, Record<string, string>> = {
     "absolute difference / AT2 peak stress": "|Δσ| / σc",
     "max absolute difference": "maks |Δd|",
     "max absolute difference / max |u|": "maks |Δu| / maks |u|",
+    "absolute difference, kN": "|ΔF| (kN)"
+  },
+  'ja': {
+    "exact": "厳密",
+    "relative difference": "相対差",
+    "absolute difference / AT2 peak stress": "|Δσ| / σc",
+    "max absolute difference": "max |Δd|",
+    "max absolute difference / max |u|": "max |Δu| / max |u|",
     "absolute difference, kN": "|ΔF| (kN)"
   },
   "zh": {

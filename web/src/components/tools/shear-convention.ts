@@ -8,6 +8,7 @@ export const shearConvention = {
   it: 'il taglio positivo agisce verso il basso sulla faccia di taglio del segmento sinistro e verso l’alto sulla faccia di taglio del segmento destro',
   ru: 'положительная поперечная сила направлена вниз на секущей грани левой части и вверх на секущей грани правой части',
   id: 'gaya geser positif bekerja ke bawah pada sisi potongan segmen kiri dan ke atas pada sisi potongan segmen kanan',
+  ja: '正のせん断力は、左側の部分の切断面では下向き、右側の部分の切断面では上向きに作用する',
   zh: '正剪力在左段切面向下作用，在右段切面向上作用',
   nl: 'positieve dwarskracht werkt omlaag op het snedevlak van het linkerdeel en omhoog op het snedevlak van het rechterdeel',
   hu: 'a pozitív nyíróerő a bal oldali szakasz vágási felületén lefelé, a jobb oldali szakaszén felfelé hat',

@@ -113,6 +113,7 @@ const pdeltaPhysicalResidual: Record<Locale, string> = {
   it: "I risultati P-Delta non sono stati forniti perché il residuo fisico dei gradi di libertà liberi non rispettava la tolleranza richiesta.",
   ru: "Результаты P-Delta не выданы, поскольку физическая невязка по свободным степеням свободы не удовлетворила заданному допуску.",
   id: "Hasil P-Delta ditahan karena residu fisik derajat kebebasan bebas tidak memenuhi toleransi yang diminta.",
+  ja: "物理的な自由度の残差が要求された許容値を満たさなかったため、P-Delta の結果を表示しませんでした。",
   zh: "自由自由度的物理残差未达到要求的容差，因此未提供 P-Delta 结果。",
   nl: "De P-Delta-resultaten zijn achtergehouden omdat het fysieke residu van de vrije vrijheidsgraden niet aan de gevraagde tolerantie voldeed.",
 };
@@ -132,6 +133,7 @@ const reducedStiffnessRank: Record<Locale, string> = {
   tr: 'İndirgenmiş rijitlik matrisinin mertebesi montaj hassasiyetiyle belirlenemiyor. Bir mekanizma olup olmadığını görmek için eleman mafsallarını, mesnetleri, yayları ve kısıtları kontrol edin.',
   ru: 'Ранг приведённой жёсткости не удаётся определить при точности сборки. Проверьте освобождения стержней, опоры, пружины и связи на наличие механизма.',
   id: 'Rank kekakuan tereduksi tidak dapat diselesaikan pada presisi perakitan. Periksa pelepasan batang, tumpuan, pegas, dan kekangan untuk mencari mekanisme.',
+  ja: '縮約した剛性のランクを、組立時の精度では判定できません。部材の解放、支点、ばね、拘束に不安定機構がないか確認してください。',
   zh: '在组装精度下无法判定约化刚度矩阵的秩。请检查杆端释放、支座、弹簧和约束是否形成机构。',
   nl: 'De rang van de gereduceerde stijfheidsmatrix kan met de nauwkeurigheid van de assemblage niet worden bepaald. Controleer staafvrijgaven, opleggingen, veren en koppelingen op een mechanisme.',
 };
@@ -152,6 +154,7 @@ const constraintStiffnessRank: Record<Locale, [string, string]> = {
   tr: ['Kısıtların indirgenmesi{where} rijitlik katkılarını birbirini götürecek şekilde birleştiriyor. Yuvarlama kalan rijitliğin belirlenmesini engelliyor. Aşırı rijitlik farklarını azaltın veya kısıtları gözden geçirin.', ' {nodes} düğümlerinde'],
   ru: ['Приведение связей сокращает вклады жёсткости{where}. Из-за округления оставшуюся жёсткость определить не удаётся. Уменьшите экстремальные контрасты жёсткости или пересмотрите связи.', ' в узлах {nodes}'],
   id: ['Reduksi kekangan meniadakan kontribusi kekakuan{where}. Pembulatan mencegah penyelesaian kekakuan yang tersisa. Kurangi kontras kekakuan yang ekstrem atau revisi kekangannya.', ' pada titik simpul {nodes}'],
+  ja: ['拘束の縮約により剛性の寄与が打ち消されます{where}。丸め誤差のため、残りの剛性を判定できません。極端な剛性の差を小さくするか、拘束を見直してください。', '（節点 {nodes}）'],
   zh: ['约束消元使刚度贡献{where}相互抵消。舍入误差导致剩余刚度无法判定。请减小过大的刚度差异或调整约束。', '在节点 {nodes} 处'],
   nl: ['Het reduceren van de koppelingen heft stijfheidsbijdragen{where} op. Door afronding kan de resterende stijfheid niet worden bepaald. Verklein extreme stijfheidsverschillen of herzie de koppelingen.', ' in knopen {nodes}'],
 };
@@ -176,6 +179,7 @@ const axialJointMechanism: Record<Locale, string> = {
   tr: '{node} düğümünde bir mekanizma var. Düğüm, bağlı kafes çubuklarını deforme etmeden ve kısıtları ihlal etmeden ötelenebilir.',
   ru: 'В узле {node} есть механизм. Узел может перемещаться, не деформируя присоединённые стержни фермы и не нарушая закреплений.',
   id: 'Terdapat mekanisme pada titik simpul {node}. Titik simpul itu dapat bertranslasi tanpa meregangkan batang rangka batang yang terhubung atau melanggar kekangannya.',
+  ja: '節点 {node} に不安定機構があります。この節点は、接続されたトラス部材にひずみを生じさせず、拘束も破らずに並進できます。',
   zh: '节点 {node} 处存在机构。该节点可以平移，而不使相连的桁架杆产生应变，也不违反约束。',
 };
 const axialJointComponents: Record<Locale, string> = {
@@ -190,6 +194,7 @@ const axialJointComponents: Record<Locale, string> = {
   tr: 'Olası hareket bileşenleri: {components}.',
   ru: 'Возможные составляющие движения: {components}.',
   id: 'Komponen gerak yang mungkin: {components}.',
+  ja: '可能な動きの成分：{components}。',
   zh: '可能的运动分量：{components}。',
 };
 registerFeatureDictionaries(Object.fromEntries(
@@ -214,6 +219,7 @@ const frameSwingMechanism: Record<Locale, string> = {
   tr: '{node} düğümünde bir mekanizma var. Bir çubuk, şekil değiştirmeden veya mesnetlerini hareket ettirmeden mafsallı ucu etrafında dönebilir.',
   ru: 'В узле {node} есть механизм. Стержень рамы может поворачиваться вокруг освобождённого конца без деформации и без перемещения в закреплениях.',
   id: 'Terdapat mekanisme pada titik simpul {node}. Batang portal dapat berputar terhadap ujung yang dilepas tanpa regangan atau gerakan pada kekangannya.',
+  ja: '節点 {node} に不安定機構があります。骨組の部材は、解放された端のまわりに、ひずみも拘束位置での移動もなく回転できます。',
   zh: '节点 {node} 处存在机构。一根框架杆可绕释放端转动，杆件无应变，约束处无位移。',
 };
 registerFeatureDictionaries(Object.fromEntries(

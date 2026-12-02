@@ -205,6 +205,23 @@ export const CHANGELOG: ChangelogEntry[] = [
           'Peta jalan produk memprioritaskan pemeriksaan beban dan luas pelat yang independen, fungsi gaya dalam yang eksak, bukti desain yang lengkap, dan satu model kanonis dengan pemeriksaan lintas transformasi. (#2469)',
         ],
       },
+      ja: {
+        title: 'Stabileo 0.6.4：部材の結果、板の解析、コンクリートの検定を修正',
+        items: [
+          '部材の図と移動荷重の包絡線が、着目点の間のピーク、集中作用の両側、部材端のすぐ内側の力を拾えるようになりました。厳密な極値が得られない場合、組合せ図にはラベル付きの安全側の上下限を表示できます。着目点が曖昧な場合、支配的なピークが確定しない場合、設計用の着目点の格子が不完全な場合は、影響を受ける結果をブロックします。反転したコンクリートのスパン区間は、物理的な引張面を保持します。鋼の検定では、釣合いから求めたピークモーメントと4分点のモーメントを使い、必要な図の情報が不完全な場合は曲げモーメント勾配による効果を認めません。着目点の多いレポートでは、作成済みの図を再利用します。（#2403）',
+          '2つの部材反転コマンドは、分布荷重の方向、載荷区間、端部の強度を保持します。解析では、従来形式の平面偶力フィールドにある曖昧さのない非ゼロの値を使い、値が矛盾する場合は拒否します。立体モデルでは、部材への投影が使えない場合でも、始端の純粋な偶力を入力された節点に作用させられます。投影を必要とするその他の従来形式の作用は、解析をブロックすることがあります。（#2456）',
+          '復元された平面の集中偶力や節点モーメントを有限値で編集すると、保存されているモーメントが置き換わります。0に設定した場合も同様です。矛盾するモーメントや無効なモーメントは、保存して開き直した後でも解析をブロックします。意図したモーメントを確認して入力し直し、解析と設計を再実行してください。（#2467、SA-2026-105）',
+          'PRO では、無効または古い板メッシュが残っている場合や、壁とスラブの接合部が適合しない場合に解析を拒否します。メッシャーは、適用の前に、完全で有効な外形と開口を要求します。更新した7階建ての例題と意匠 DXF の例題は、接合部のメッシュが適合しています。新たにメッシュ分割した CAD の素案では、スラブと壁の着目点が揃います。モデルのみのワークブックのエクスポートには、メッシュ分割していない板を含められます。（#2409）',
+          '再メッシュは、板で指定された中間点を通る曲線状の境界に従います。曖昧なスイープは、再メッシュと解析をブロックします。境界を確認し、古いメッシュを作り直して、解析と設計を再実行してください。（#2466、SA-2026-106）',
+          '再メッシュは、シェルのオフセットと曲率の編集を、一意に完全一致するセルにだけ引き継ぎます。編集したシェルを対応付けられない場合、再メッシュは停止し、既存のメッシュを保持します。シェルの特性が意図したモデルと合っているか確認し、失われた編集を復元して、解析と設計を再実行してください。（#2466、SA-2026-107）',
+          'CIRSOC 201-2025 の検定では、ねじりに対する最小横補強筋を両方向で確認し、かご筋が使える場合は純ねじりにコンクリートの評価済みの限界値を用います。描画したかご筋に、周囲の鉄筋、第2の有効せいや、接合部をまたぐ鉄筋の定着の根拠がない場合、ねじりとせん断の検定は拒否することがあります。せん断の検定では、サンプリングした着目点の間も含め、切断位置にある別々の引張鉄筋を使います。7階建ての例題では、以前は合格していた検定が拒否される場合があります。（#2433）',
+          '3D 配筋ワークスペースが速く開き、詳細なモデルでの保存、復元、タブの切り替えでは、不変の配筋ジオメトリを再利用します。元に戻す・やり直しは、コンクリートのジオメトリに合った配筋詳細を復元します。（#2438、#2444、#2458）',
+          'Basic は、3D の支点反力モーメントをソルバーの全体座標の符号で表示します。自由体の表示は選択した軸を使い、2D では節点側の矢印と一致します。Basic と PRO は、集中力と偶力の成分を、ソルバーの平面と軸で報告します。影響を受ける検査をやり直し、レポートを再生成してください。（#2396）',
+          'AI キーの設定では、プロバイダーのボタン、キー入力欄、キー操作ボタンの大きさを、縦横とも 44 CSS ピクセル以上にしました。（#2440）',
+          '公開済みの Mattiasson のエラスティカ、MacNeal–Harder、シェルのオブスタクルコースの各リサーチページに、最初のベンチマーク実行の完了した結果、または報告された拒否が表示されます。（#2445）',
+          '製品ロードマップでは、独立した荷重と板面積の検定、厳密な断面力関数、完全な設計の根拠、変換をまたいで検定できる1つの正準モデルを優先します。（#2469）',
+        ],
+      },
       zh: {
         title: 'Stabileo 0.6.4：修正杆件结果、板分析和混凝土验算',
         items: [
@@ -482,6 +499,29 @@ export const CHANGELOG: ChangelogEntry[] = [
           'Riset menambahkan eksperimen tentang ketebalan minimum dan keruntuhan busur pasangan bata berdasarkan karya Heyman.',
         ],
       },
+      ja: {
+        title: 'コンクリートの検定、断面の応力度、移動荷重',
+        items: [
+          '詳細な断面応力度は、ねじりと横方向せん断が同時に存在する場合、組合せ結果を表示しません。切断面では、全せん断と von Mises に両方の横方向成分を含めるようになりました。影響を受ける応力度を再計算し、レポートを確認してください（SA-2026-092）。お知らせの計算例では、繊維の座標を部材局所軸と断面図の軸の両方で示しています。',
+          '平面の移動荷重は、集中する軸重の位置での軸力の跳びを保持します。影響を受ける図、包絡線、軸力の影響線を再計算してください（SA-2026-093）。',
+          '2D と 3D の組合せは、繰り返されたケースの正味の係数を保持し、完全に打ち消し合う場合は拒否します。ケーブルと地盤・構造の解析は、有限でないばね剛性を拒否します。影響を受ける組合せを再実行してください。',
+          '骨組と梁は、保証付きの安定性検定をより速く通ります。3D の組合せの回復が速くなり、板の反復用前処理を修正しました。',
+          '2D の共回転解析は共通の非線形ドライバーを使い、既存の Newton 法と修正 Newton 法の結果を保持します。（#2394）',
+          '鉄筋コンクリートの検定は、根拠が不十分なせん断、ねじり、耐震フープの検定をブロックし、その理由を説明します。保証付きの設計を再実行し、支配的な切断位置と配筋図を確認してください（SA-2026-091）。',
+          '静的地震荷重は、実際の質量とその作用高さに従います。モード荷重の生成はブロックされます。影響を受ける荷重は、該当する場合は静的な方法で再生成し、解析と設計を再実行してください（SA-2026-086、SA-2026-087）。',
+          '重力荷重の生成は、同じ面積に二重に載荷し得る重なったパネルをブロックします。解析と設計の検定を再実行する前に、影響を受ける荷重を再生成してください。',
+          '変換では、曖昧なローラー支点の拘束方向を変え得る移動やコピーをブロックします。スナップショットは、記録された支点の種類を保持します。',
+          '静的地震荷重の生成は、ブレースの交差部と屋根の節点で床の根拠を確認します。棟梁だけでは床を成立させられません。直線の部材分割は、平行移動後も一貫して識別され、座標の精度が不十分な場合や階が曖昧な場合は、生成がブロックされます。両端に床の根拠がある場合、持ち上がった垂木には、関与するスパンに沿って分布慣性力が加わります。確立された床は、床の節点で連続する傾斜した材も分割します。これにより、各階の力、ベースシア、垂木の曲げとたわみが変わることがあります。影響を受ける静的地震ケースを再生成し、ベースシアと垂木の作用力を確認してください。（#2404）',
+          'パネルの重力荷重の生成は、重なった梁の区画とシェルのデッキの両方に載荷され、デッキの継ぎ目が継ぎ目外のマスター節点によって完全に拘束されている場合の、二重の荷重経路をブロックします。自動荷重も、座標の丸めによって重力荷重の担い手の勾配の分類が不確定になる場合は、プレビューの前にブロックします。この分類は、以前は平面の回転や部材の分割の後に変わることがありました。平らな屋根と勾配屋根では、現場の段差による吹きだまりを部材に伝達する必要がある場合や、その適用可否を確定できない場合に、積雪荷重の生成をブロックします。従来の伝達では、力と偏心モーメントが失われることがありました。影響を受ける重力荷重と積雪荷重を再生成し、結果を使う前にブロック条件を解消してください。（#2406）',
+          'CIRSOC 201 の検定は、あばら筋間隔の算定に同時に作用する軸力を使い、モーメントがちょうどゼロになる位置で定着を確認し、局所的なあばら筋の区間を確認します。耐震フープの限界は、端部の全ての鉄筋の層を考慮します。ねじり耐力と検定比は、評価された低い方の限界を反映します。鉄筋の描画された端が検定中の断面に届かない場合や、周囲の鉄筋の定着が未確認の場合は、検定がブロックされることがあります。コンクリートのみの第2せん断検定では、あばら筋の上側の2つの曲げ部に定着した主筋を必要とします。最終せいでの再検定は、供給されていれば置換後の梁の図面を使います。柱の配筋表は、異なる鉄筋径の混在を保持し、指定されたかご筋を再現できない場合は、物理的な配筋詳細を表示しません。現在の配筋図に対して検定を再実行し、支配的な組合せと判定を確認してください。（#2398）',
+          '簡体字中国語が Stabileo の8番目の言語になり、アプリ、ウェブサイト、結果の通知で使えます。',
+          'ワークブックのインポートは、同じ名前に解決されるシート名、重複した見出し、必須の見出しの欠落、無効な単位、スプレッドシートのエラー、矛盾する拘束フラグ、値が入った未対応の荷重フィールドを拒否します。平面荷重では、モデル平面にある宣言済みの2つのワークブック軸のどちらかまわりの、非ゼロのモーメント成分を拒否します。拒否されたインポートでは、現在のモデルがそのまま残ります。明示された完全な拘束は、解析前のエクスポートも含め、宣言されたワークブック軸で保持されます。平面の回転ばねは kr [kN·m/rad] としてエクスポートされ、従来の見出しも引き続き読み込めます。影響を受けるワークブックを再インポートし、解析し直す前に座標、荷重、重力、拘束を確認してください。（#2395）',
+          '板メッシュの消去が速くなりました。スラブメッシュの再構築時も同様です。（#2394）',
+          'Stabileo 0.6.2 では、部材荷重、3D 支点、副あばら筋、生成荷重に関する修正を行いました。リリースノートに、再計算すべきものと再生成すべき荷重を記載しています。',
+          'ランディングページの図は、ポインターを置いても動き続けます。プロジェクトパネルでは、アカウントが必要な操作を説明し、登録ページではランディングページの図を使います。',
+          'リサーチに、Heyman の研究に基づく、組積造アーチの最小厚さと崩壊に関する実験が加わりました。',
+        ],
+      },
       zh: {
         title: '混凝土验算、截面应力与移动荷载',
         items: [
@@ -746,6 +786,26 @@ export const CHANGELOG: ChangelogEntry[] = [
           'Analisis 3D menolak jenis tumpuan yang tidak dikenal. Tumpuan rol yang ambigu dan tumpuan kustom memerlukan kekangan eksplisit. Contoh balok beton memakai tumpuan sederhana yang dimaksud. Pastikan gerakan mana yang dikekang oleh tumpuan yang terpengaruh, lalu jalankan ulang analisis, kombinasi, dan pemeriksaan desain (SA-2026-089).',
           'Catatan rilis dan pos blog untuk 0.6.0 dan 0.6.1 menjelaskan proyek mana yang perlu dihitung ulang dan beban mana yang perlu dibuat ulang. Koreksi berikutnya yang tercantum di sini dirilis pada 0.6.2. Temuan audit yang masih terbuka tetap dilacak.',
           'Eksperimen Riset baru berdasarkan karya Heyman tentang pasangan bata menelusuri ketebalan minimum busur dan bagaimana busur runtuh di bawah beban.',
+        ],
+      },
+      ja: {
+        title: '部材荷重、重力荷重、3D 支点の修正',
+        items: [
+          '部材にカーソルを合わせたときの値と変形図に、集中偶力と部分的な分布荷重が、2D と 3D 共通の回復処理を通じて反映されます。曲げ剛性が不十分なまま行う荷重つきの回復は、明示的に拒否されます。影響を受ける解析を再実行し、内部のたわみと使用性の検定を確認してください（SA-2026-070）。',
+          '解放された回転に適合する荷重は、回転や単位換算の後も同じ答えを保ちます。打ち消し合う節点モーメントは保持され、実際に支持されない残余モーメントは引き続き拒否されます。影響を受ける解析を再実行してください。',
+          '短すぎるスパンにかかる分布荷重は、部材と区間を示すメッセージとともに拒否されます。力の釣合いの検定は、作用した荷重を独立に数えます。拒否された区間を確認し、影響を受ける解析を再実行してください。',
+          'ABS と SRSS の 3D 部材図には、プロット点の間のピークと、跳びの両側の値が含まれます。影響を受ける図を再計算し、そのピークを使った検定を確認してください。',
+          'コンクリートと鋼の相互作用の検定は、同じ組合せと同じ着目点の力を使います。鋼の曲げモーメント勾配係数、コンクリートのモーメント拡大、配置されたねじりあばら筋を修正しました。影響を受ける部材設計を再実行し、支配的な組合せと配筋を確認してください（SA-2026-064、SA-2026-066、SA-2026-068）。',
+          'CIRSOC 201 のせん断・ねじりの断面限界は、梁、柱、壁で、同時に作用する両方向のせん断を含みます。以前は許容されていた断面が不合格になることがあります。断面限界を超えた場合、あばら筋を追加しても補えません。影響を受けるコンクリートの設計を再実行してください（SA-2026-069）。',
+          '部材の設計と保証は、使える作用力だけを検定する代わりに、欠けている組合せ、部材、宣言済みの着目点を拒否します。着目点の格子が揃っていない場合も、梁ラインの包絡線は全ての組合せを保持します。保存済みのコンクリートと鋼の設計を再実行し、拒否と保証を確認してください（SA-2026-071）。',
+          '勾配のある受け側屋根の積雪による段差の吹きだまりと屋根幅は、平面の回転に関係なく、実際の屋根面に従います。つながった屋根の領域は、吹きだまり、滑り、偏在のパターンを保持します。解析、組合せ、設計の検定を再実行する前に、影響を受ける積雪荷重を再生成してください（SA-2026-065、SA-2026-067）。',
+          '節点を追加しても、積雪の棟が動いたり、細分化したドームのパネルが床になったりしなくなりました。棟をまたぐ部材の荷重は、選択した担い手の部分集合も含め、力とモーメントを保持します。屋根と床の荷重を含め、影響を受ける生成済みの面荷重を全て再生成してから、解析、組合せ、設計の検定を再実行してください。保存済みの荷重だけを解析しても不十分です（SA-2026-072、SA-2026-073、SA-2026-074）。',
+          'シェルのある区画では、梁は、支えられる範囲の覆われていない帯に作用する荷重を負担します。覆われる範囲が不明確な場合、荷重の生成は停止します。負担幅モードでは、水平面の面積と地震質量は、載荷された部材に従います。偏心した荷重を表現できない場合、床のゾーンは拒否されます。解析と検定を再実行する前に、影響を受ける重力荷重と地震荷重を再生成してください。',
+          'ハンガリー語の翻訳に、リリースの案内と保存済みプロジェクトの通知を含めました。拡張された Fehér のリサーチ用コントロール、統合されたツール、新しい Mohr の入口、図のゲームは、引き続き任意で、既定では無効です。アカウントと広告の計測も、既定では無効のままです。',
+          '応力度ツールは、小さな非ゼロの主応力度とせん断を保持し、共有された Mohr のリンクは、入力された応力状態を保持します。計算ツールは、答えを現在の入力に結び付けたままにします。配筋ワークスペースを開くときの繰り返しのジオメトリ処理が減りました。ジオメトリと解析結果は変わりません。',
+          '3D 解析は、未知の支点の種類を拒否します。曖昧なローラー支点とカスタム支点は、明示的な拘束を必要とします。コンクリート梁の例題は、意図した単純支持を使います。影響を受ける支点が拘束する動きを確認し、解析、組合せ、設計の検定を再実行してください（SA-2026-089）。',
+          '0.6.0 と 0.6.1 のリリースノートとブログ記事で、再計算が必要なプロジェクトと、再生成が必要な荷重を説明しています。ここに挙げた後の修正は 0.6.2 で提供されました。未解決の監査所見は引き続き追跡されています。',
+          'Heyman の組積造に関する研究に基づく新しいリサーチの実験で、アーチの最小厚さと、荷重下での崩壊のしかたを調べます。',
         ],
       },
       zh: {
@@ -1080,6 +1140,34 @@ export const CHANGELOG: ChangelogEntry[] = [
           'Bahasa Jerman, Prancis, dan Turki ditawarkan kembali. Riset menambahkan riser lepas pantai dengan kontak dasar laut dan kontrol bentuk jalur lengkung, dengan perbandingan dan batasnya ditampilkan pada halamannya. Penyimpanan ruang kerja mempertahankan gedung yang didesain dan melaporkan ketika peramban tidak dapat menyimpan.',
         ],
       },
+      ja: {
+        title: '解析前の安定性チェック、移動荷重と P-Delta の修正、限界の明確化',
+        items: [
+          '線形の 2D と 3D の解析は、解析の前に剛性の安定性を確認します。不安定機構、負の剛性、解決できないほど不確かな剛性は、人工的なばねやシフトで解く代わりに、理由とともに拒否されます。影響を受ける線形解析とその設計の検定を再実行してください。',
+          '剛に拘束された自由度にばねを置くことは、2D と 3D の両方で拒否されます。3D の移動荷重は、スパン内の軸重の下のピーク、傾斜した部材での軸力、端部の力を捉えます。影響を受ける移動荷重の包絡線を再実行してください。',
+          'P-Delta は、2D と 3D で各部材に沿って変化する軸力を積分し、スパン荷重での増幅の過小評価を修正します。調和解析は、有限のモード打切りを使わずに振動数を完全に解き、密行列のサイズ上限を超えるモデルも含みます。これらの解析と派生する検定を再実行してください。',
+          '3D の塑性崩壊の検定は、保証付きの下限を報告し、健全でない保証を拒否します。塑性解析は、割り当ての前に、作業量とメモリの必要量を確認します。繊維の荷重制御は、ステップの大きさによって変わる荷重限界を報告する代わりに、荷重限界を挟み込んで求めます。',
+          '接触解析は、最終的な接触条件を満たさない固定状態を拒否します。ケーブル要素は、たるみを表現できない専用のケーブル解析以外では拒否されます。これらの制限は、ネイティブ解析とブラウザー解析の両方に適用されます。',
+          'シェルの組合せは、強制変位ケースの応力度を保持し、四角形の節点応力度を含みます。SSI は、2D と 3D で支点反力を返します。座屈解析と複数ケースの解析は、有限でない結果を拒否します。保存済みのプロジェクトは、結果が誤りと分かっているバージョンの解析を識別し、該当する解析の再実行を求めます。',
+          '2D と 3D の座屈は、実際に連成している部分の中で、軸力の丸め誤差の上限を保持します。独立した構造にある拘束が、別の柱の解析を妨げなくなりました。連成した部分の中で不確かな圧縮は、引き続き拒否されます。保存済みの座屈解析と P-Delta 解析を再実行し、B2 係数と安定性を更新してください。',
+          '回帰検査は、理由とともに拒否されるようになった、報告済みの28のモデルを対象とします。根拠の確認により、25件の課題候補をクローズできました。古い7つのシェルモデルには、面内の剛体回転の自由があります。ネイティブとブラウザーのテストで、その拒否を確認し、欠けていた拘束を加えた後の答えを検証しています。',
+          '段階的な 2D と 3D の解析は、線形解析の自由回転の扱いを共有します。端部の解放や単位の変更で、人工的な回転剛性が加わらなくなり、沈下は意図した動きを保持します。影響を受ける段階解析と派生する設計の検定を再実行してください（SA-2026-060）。3D 塑性解析での最初の弾性解析の拒否は、黙ってゼロの崩壊係数になる代わりに、拒否のまま残るようになりました（SA-2026-062）。',
+          'インポートしたモデルで、記録のラベルが部材と節点の ID と異なる場合に、塑性の釣合いの検定がクラッシュしなくなりました。塑性の保証は、実際に必要な記憶域を数え、任意の精緻化が上限を超えた場合は、最後の有効な上下限を保持します。以前は拒否されたラーメンも、同じ上限内で保証できるようになる場合があります。',
+          '塑性の保証は、答えとリソースの上限を変えずに、より速く実行されます。アウトリガーの例題も、検証済みのスライダー範囲を保ったまま、より速く解けます。',
+          '非線形の 2D と 3D の解析は、回転、反転、単位の変更の後も、物理的な釣合いを一貫して検定します。P-Delta、強制沈下、地盤ばねは、収束の限界を緩めずに、小さな解決済みの応答を保持します。影響を受ける非線形解析、P-Delta 解析、地盤・構造の解析を再実行してください。',
+          '座屈係数は、2D と 3D で元の剛性マトリクスから回復され、小さな過大評価と、拘束されたモデルや曲線部材のモデルでの誤った拒否を修正します。教育用の有効な座屈モードは、異なる単位でも保持されます。影響を受ける座屈解析を再実行してください。保証の限界は変わりません。',
+          'トラスの部材荷重は、2D と 3D で釣合いの検定に入るようになりました。等価な節点荷重なら解けるのに、部材荷重のある有効なモデルが拒否されることはなくなります。影響を受けるトラス解析を再実行してください。',
+          '固有値解析は、拘束と傾斜した支点を通しても、物理的な質量のランクを保持します。質量のない方向があるモデルでも、余計な偽のモードで拒否されることなく、有効で有限なモードを返せます。影響を受ける固有値解析と、それに依存する動的応答を再実行してください。',
+          '拘束されたマスターでの強制沈下と強制回転は、段階解析、ウィンクラー、接触、材料非線形、2D の共回転、弧長法の解析で、従属節点に届くようになりました。ケーブル要素と線形の時刻歴解析は、表現できない非ゼロの強制支点運動を拒否します。影響を受ける解析と派生する検定を再実行してください（SA-2026-063）。',
+          '弧長法と変位制御は、最終の荷重係数での支点反力と部材力を回復します。非線形解析と段階解析の回復には、拘束を通して伝わる力が含まれ、人工的な剛性は除かれ、最終的な物理状態と部材座標系を使います。影響を受ける解析と派生する検定を再実行してください（SA-2026-061）。',
+          'P-Delta は、物理的な残差の失敗と、変形後のジオメトリでのモーメント釣合いの限界を区別します。物理的な釣合いに失敗した場合は、力と応力度を表示しません。後者の限界の場合は、有効な微小変位の答えを警告つきで保持します。時刻歴解析は、利用できない全体と最大の支点反力を表示せず、変位の時刻歴とピークは保持します。保存済みの力を再確認してください（SA-2026-061）。',
+          '断面力を負担している部材を取り除く段階履歴は、2D と 3D で拒否されます。載荷や運動の後に剛性や支点ばねを変更すると、力と応力度が診断つきで利用できなくなることがあります。正確に無載荷の撤去と、完全に定まる拘束のみの段階は、答えを保持します。載荷された部材の力の再分配は、引き続き未対応です（SA-2026-061）。',
+          '地盤・構造の相互作用は、変更のない解析を再開せずに、弾性の釣合いを補正します。回転やスケーリングを施したモデルで、地盤がない場合や地盤が初期の線形範囲にある場合は、既存の許容値と反復回数の上限の中で収束できます。影響を受ける SSI 解析を再実行してください。',
+          '回転または反転した拘束つきのラーメンやトラスが、丸めの上限による誤った拒否を受けなくなりました。線形、段階、クリープ、P-Delta の初期解析は、2D と 3D で、解決可能な物理的剛性を保持します。不安定機構と精度の限界は変わりません。影響を受ける解析を再実行してください。',
+          'CIRSOC 301 の鋼の設計は、曲げモーメント勾配と断面性能をエンジンから読み取ります。曲げモーメント勾配係数は、非支持区間の両端での符号の変化を含みます。引張の正味断面積は、千鳥配置の全てのボルト列を確認し、ウェブまたは第2脚のボルトが欠けている全要素の接合を拒否します。影響を受ける鋼部材を再検定してください。',
+          'ドイツ語、フランス語、トルコ語を再び提供します。リサーチには、海底との接触をもつ洋上ライザーと、曲がった帯板の形状制御が加わり、比較と限界は各ページに示しています。ワークスペースの保存は、設計済みの建物を保持し、ブラウザーが保存できない場合はその旨を報告します。',
+        ],
+      },
       zh: {
         "title": "求解前先检查稳定性，移动荷载与 P-Δ 已更正，限制更清晰",
         "items": [
@@ -1262,6 +1350,18 @@ export const CHANGELOG: ChangelogEntry[] = [
           'Kursus Basic kembali dengan statika, garis pengaruh, orde kedua, tekuk, plastisitas, dan dinamika. Tersedia contoh parametrik dan asisten yang memakai kunci Anthropic atau OpenAI milik Anda sendiri. Halaman Riset dan Alat terbuka lebih cepat di ponsel.',
         ],
       },
+      ja: {
+        title: '荷重、設計、解析の修正、計算と学習の新しい方法',
+        items: [
+          '生成された荷重は、部分的に覆われた床と回転したデッキの床荷重を保持し、地震時の重量にシェルを含めます。釣合いの検定は、合計できない荷重を名指しします。影響を受ける荷重を再生成してください。',
+          '鋼とコンクリートの検定で、せん断面積、過大配筋の曲げ、矩形柱、角形鋼管の圧縮を修正しました。ねじりを検定していない接合と部材は、未評価の内容を明示します。シェルの包絡線の各成分は、それぞれの極値を保持します。影響を受ける設計を再実行してください。',
+          '2D の座屈は、部材に沿って軸力を積分します。剛な拘束の背後にある不安定機構は拒否され、3D の共回転解析は大回転を合成します。動的解析は、質量のない節点の初期荷重を保持し、不安定機構を拒否します。有限でない結果は、理由とともに拒否されます。',
+          '2D の塑性極限解析を追加しましたが、#758 の検証が完了するまで、塑性崩壊は表示されません。3D の座屈は、圧縮と丸め誤差を区別します。調和解析は、荷重で方法が変わらないよう、モデルと振動数ごとに方法を選びます。線形解析は、大きな回転と二次の影響の可能性について警告します。',
+          "MITC4 と MITC9 のシェルは、ねじれたジオメトリでは依然として柔らかすぎます。90° のねじれのベンチマークでは、変位は基準値に対して、MITC4 でおよそ 30 % 大きく、MITC9 では最大 2.4 倍でした。誤差はねじれとともに増え、平らな要素では生じません。定式化は未修正のままです（#1057）。PR #1074 では、実測した限界で警告と拒否を追加しましたが、この封じ込めは定式化を修正するものではありません。",
+          'PRO のレポートは、選択した結果セットを印刷し、エクスポートした表を検定します。保存した表示、平面と 3D の組合せ表示、IFC の参照、読み取り専用のリンク、板の結果の追加があります。Excel と IFC のインポートは、矩形断面の正しい慣性軸を保持します。',
+          'Basic の講座が、静力学、影響線、二次解析、座屈、塑性、動力学とともに戻りました。パラメトリックな例題と、自分の Anthropic または OpenAI のキーを使うアシスタントが利用できます。リサーチとツールのページは、スマートフォンでより速く開きます。',
+        ],
+      },
       zh: {
         "title": "荷载、设计与分析的更正；更多的计算与学习方式",
         "items": [
@@ -1432,6 +1532,20 @@ export const CHANGELOG: ChangelogEntry[] = [
           'Makalah JAIE 2026 secara lengkap di /paper, dan log perubahan ini.',
         ],
       },
+      ja: {
+        title: 'Stabileo のリサーチとツール、ドイツ語・フランス語・トルコ語版のアプリ',
+        items: [
+          'X–Y 平面の外にあるシェルのソリッドシェル応力度が正しくなりました。影響を受けるプロジェクトは、アプリが再実行を求めます。',
+          'エンジンは、変更のたびに不変性の検査で、毎晩ランダムなモデルでテストされます。エンジンの誤りの疑いが3件ありましたが、いずれもテストモデルが誤っていました。今後は全てのベンチマークに、2つの独立した基準、モデルの検査、収束の検討が必要です。',
+          '解析時にメッシュ分割される物理オブジェクトとしての板、1つの部材としての曲線部材、複数の階にまたがる DXF テンプレート、階ごとの用途ゾーンとその積載荷重。',
+          '出力されるもの別に選べるエクスポート（結果、計算書、図面、IFC）と、図つきで Word にも出力できる計算書。',
+          'Basic でも PRO と同じコピー＆ペーストで、貼り付け先のプレビューがあります。Ctrl+S で 3D の表示が動かなくなり、元に戻しても 2D モデルが 3D で寝てしまうことがなくなり、変形図上の変位は要求に応じて表示されます。',
+          'アプリとサイトが、ドイツ語、フランス語、トルコ語でも利用できるようになりました。',
+          'Stabileo Research：公開済みの17本の論文と、Stabileo のエンジンを使ってブラウザー上で動く古典的な計算力学のベンチマーク。それぞれに、何と比較しているか、どう検証しているかを明記しています。',
+          'ツール：梁、片持ち梁、オイラー柱などを実際のエンジンで解く8つの無料の計算ツール。結果の横に古典式を示し、モデルを Stabileo で開けます。',
+          'JAIE 2026 の論文の全文を /paper で公開し、この変更履歴も追加しました。',
+        ],
+      },
       zh: {
         "title": "Stabileo Research、Tools，以及德语、法语和土耳其语版本的应用",
         "items": [
@@ -1566,6 +1680,16 @@ export const CHANGELOG: ChangelogEntry[] = [
           'Dua pos blog baru, indeks yang didesain ulang, dan halaman yang mendaftar apa yang diperiksa Stabileo dari setiap kode CIRSOC.',
         ],
       },
+      ja: {
+        title: 'エンジン内の設計検定、バージョン 0.2.0 と 0.3.0',
+        items: [
+          '鉄筋コンクリート（CIRSOC 201）と鋼（CIRSOC 301）の設計基準の検定が、エンジン内で動くようになり、公表されている基準モデルに対する検証スイートも備えています。',
+          '対応できる結果については、エンジンが区間演算で誤差の上限を計算します。',
+          'バージョン 0.2.0 と 0.3.0 をリリースしました。ノートはスペイン語、英語、ポルトガル語です。変更が結果に影響する場合、アプリは保存済みのプロジェクトの再実行を求めます。',
+          'ランディングページに検証のセクションを追加し、読み込み量が 6.4 MB から 152 KB になりました。',
+          '新しいブログ記事が2本、作り直した目次、Stabileo が各 CIRSOC 基準から何を検定するかを一覧にしたページです。',
+        ],
+      },
       zh: {
         "title": "引擎中的设计验算，以及 0.2.0 和 0.3.0 版本",
         "items": [
@@ -1606,6 +1730,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         it: 'La finestra della relazione di calcolo in modalità Base, con l’elenco dei contenuti per scegliere che cosa includere',
         ru: 'Диалог расчётной записки в режиме Basic со списком содержания для выбора того, что включить',
         id: 'Dialog laporan perhitungan mode Basic, dengan daftar isi untuk memilih apa yang disertakan',
+        ja: 'Basic モードの計算書ダイアログ。目次から含める内容を選べます',
         zh: '基础模式的计算书对话框，列出可选择包含哪些内容的目录',
         nl: 'Het dialoogvenster voor het berekeningsrapport in Basic, met de inhoudslijst om te kiezen wat je opneemt',
       },
@@ -1719,6 +1844,17 @@ export const CHANGELOG: ChangelogEntry[] = [
           'Kasus beban komposit dan acuan, beban notional, serta kombinasi SRSS dan ABS.',
           'Beban dinamis dan bergerak: spektrum respons khusus proyek dan kendaraan dari katalog.',
           'Satuan di seluruh PRO, dan ekspor ke Excel, CSV, laporan PDF, DXF, dan gambar, masing-masing dengan dialog yang menunjukkan apa yang keluar.',
+        ],
+      },
+      ja: {
+        title: 'Basic で作るレポートと、PRO の動的荷重',
+        items: [
+          'キロメートルからミリメートルまでのズーム、重なった部材の選択、モデルの一部を隠す機能、読みやすくなったラベル。',
+          '何を入れるかを選んで PDF の計算書を作成できます。運動学的解析や釣合った自由体図も含められ、図は印刷に適した形でエクスポートされます。',
+          '構造物が階ごとに立ち上がる動画。',
+          '合成荷重ケースと参照荷重ケース、仮想水平力、SRSS と ABS の組合せ。',
+          '動的荷重と移動荷重：プロジェクト固有の応答スペクトルと、カタログの車両。',
+          'PRO 全体で単位に対応し、Excel、CSV、PDF レポート、DXF、画像にエクスポートできます。それぞれ、出力される内容を示すダイアログがあります。',
         ],
       },
       zh: {
@@ -1839,6 +1975,15 @@ export const CHANGELOG: ChangelogEntry[] = [
           'Desain beton bertulang untuk seluruh gedung kini memakan waktu kurang dari separuh waktu sebelumnya.',
         ],
       },
+      ja: {
+        title: 'PRO の基準に基づく荷重',
+        items: [
+          '基準に基づく荷重生成は、屋根、積雪の吹きだまり、パターン載荷を扱い、CIRSOC 102 に従ってガスト影響係数を計算します。',
+          '部材、節点、板への荷重を、方向、変化のしかた、作用する面積とともに入力できます。',
+          '表示単位、変断面部材、断面エディターの改良。',
+          '建物全体の鉄筋コンクリート設計にかかる時間が、以前の半分未満になりました。',
+        ],
+      },
       zh: {
         "title": "PRO 中基于规范的荷载",
         "items": [
@@ -1877,6 +2022,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         it: 'Un edificio multipiano modellato in modalità PRO, con griglie e livelli',
         ru: 'Многоэтажное здание, смоделированное в режиме PRO, с сетками и уровнями',
         id: 'Gedung bertingkat banyak yang dimodelkan dalam mode PRO, dengan grid dan elevasi',
+        ja: 'PRO モードでモデル化した多層の建物。通りと階を備えています',
         zh: '在 PRO 模式中建模的多层建筑，带轴网和标高',
         nl: 'Een gebouw met meerdere verdiepingen gemodelleerd in PRO, met rasters en niveaus',
       },
@@ -2022,6 +2168,20 @@ export const CHANGELOG: ChangelogEntry[] = [
           'Solver yang membuat model besar jauh lebih cepat, dan perbaikan pada elemen pelat.',
         ],
       },
+      ja: {
+        title: '演習から実際のプロジェクトへ：PRO',
+        items: [
+          '部材は点から点へ描画され、節点、中点、交点にスナップし、交差するものを接続するかどうかをアプリが尋ねます。',
+          '15の解析方法に対応した、解説つきのステップごとの解法。',
+          '動的解析がモード形状を描画します。',
+          '通りと階、モデルに挿入される構造ジェネレーター、コピー＆ペースト。',
+          '負担面積による床荷重、板のメッシュ分割、弾性支点と基礎。',
+          '結果の表、たわみの制限、板のコンター、プロジェクトの Excel ワークブック、レポート。',
+          '組立断面を描くエディターと、合格する最も軽い断面の検索。',
+          '公表されている7つの基準構造をモデル化し、結果を照合できるようにしました。24の例題のギャラリーもあります。',
+          '大きなモデルを大幅に高速化するソルバーと、板要素の修正。',
+        ],
+      },
       zh: {
         "title": "在 PRO 中从练习走向真实项目",
         "items": [
@@ -2070,6 +2230,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         it: 'L’armatura progettata di una struttura in calcestruzzo armato, mostrata in 3D in modalità PRO',
         ru: 'Подобранное армирование железобетонной конструкции, показанное в 3D в режиме PRO',
         id: 'Tulangan hasil desain pada struktur beton bertulang, ditampilkan dalam 3D di mode PRO',
+        ja: 'PRO モードで3D 表示した、鉄筋コンクリート構造物の設計済みの配筋',
         zh: '在 PRO 模式中以 3D 显示的钢筋混凝土结构设计配筋',
         nl: 'De ontworpen wapening van een gewapende betonconstructie, in 3D getoond in PRO',
       },
@@ -2215,6 +2376,20 @@ export const CHANGELOG: ChangelogEntry[] = [
           'Model yang dibangun dengan buruk kini ditolak beserta pesan, bukan mengembalikan nol.',
         ],
       },
+      ja: {
+        title: 'PRO の鉄筋コンクリート設計',
+        items: [
+          'ランディングページを短くし、料金の提案と、アプリ内にも表示される問い合わせパネルを加えました。',
+          '部材でモデル化する場合と有限要素でモデル化する場合の使い分けに関する新しいブログ記事と、ユーザーガイド。',
+          'CIRSOC Flex の鉄筋コンクリート計算ツールが鉄筋を提案するようになり、元のスプレッドシートと照合して検証しました。',
+          '剛性法と柔性法によるステップごとの解法を、2D と 3D で提供します。',
+          '全ての解析で温度荷重を扱えます。',
+          '教育モードが Basic 内のパネルになりました。',
+          '鉄筋コンクリートの設計と、再編した PRO のインターフェース。',
+          'モデルの釣合いの検定と、動的解析（固有値解析、応答スペクトル、時刻歴応答解析）。',
+          '不備のあるモデルは、ゼロを返す代わりに、メッセージとともに拒否されるようになりました。',
+        ],
+      },
       zh: {
         "title": "PRO 中的钢筋混凝土设计",
         "items": [
@@ -2263,6 +2438,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         it: 'La modalità Base su un telefono, con il diagramma del momento flettente di un telaio',
         ru: 'Режим Basic на телефоне, с эпюрой изгибающих моментов рамы',
         id: 'Mode Basic di ponsel, dengan diagram momen lentur sebuah portal',
+        ja: 'スマートフォンでの Basic モード。骨組の曲げモーメント図',
         zh: '手机上的基础模式，显示框架的弯矩图',
         nl: 'Basic op een telefoon, met de momentenlijn van een raamwerk',
       },
@@ -2358,6 +2534,15 @@ export const CHANGELOG: ChangelogEntry[] = [
           'Struktur baja: pemilih penampang dan material, generator, alur kerja baja, dan desain sambungan.',
         ],
       },
+      ja: {
+        title: 'スマートフォンで使える Stabileo',
+        items: [
+          'スマートフォン用のインターフェース。Basic と PRO で同じレイアウトです。',
+          'Excel からのモデルのインポートと、共有リンクで完全なモデルが再び開けるようになりました。',
+          'アルゼンチンの多くの土木技術者が使うスプレッドシート、CIRSOC Flex に沿った断面の配筋設計。',
+          '鋼構造：断面と材料のピッカー、ジェネレーター、鋼のワークフロー、接合部の設計。',
+        ],
+      },
       zh: {
         "title": "手机上的 Stabileo",
         "items": [
@@ -2396,6 +2581,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         it: 'Un capannone industriale in acciaio costruito da parametri modificabili',
         ru: 'Стальной промышленный ангар, построенный по редактируемым параметрам',
         id: 'Gudang industri baja yang dibangun dari parameter yang dapat disunting',
+        ja: '編集可能なパラメーターから作成した鋼の工場建屋',
         zh: '由可编辑参数构建的钢结构工业厂房',
         nl: 'Een stalen industriehal opgebouwd uit bewerkbare parameters',
       },
@@ -2491,6 +2677,15 @@ export const CHANGELOG: ChangelogEntry[] = [
           'Tiga galat perhitungan diperbaiki: geser pada tabung bulat, geser puncak, dan analisis bertahap yang menghilangkan pelat lantai dan dinding.',
         ],
       },
+      ja: {
+        title: '鋼構造と、3言語のサイト',
+        items: [
+          'トラス、ラチス柱、工場建屋のジェネレーター。編集可能なパラメーターで作成でき、カタログとフィルターのある断面ピッカーも備えています。',
+          'ランディングページとブログがスペイン語、英語、ポルトガル語になりました。サイトは検索エンジンにインデックスされるようになり、18ページと4本の記事があります。',
+          'ガイドツアーに代わる、7本の短いチュートリアル。',
+          '計算の誤りを3件修正しました。円形鋼管のせん断、せん断のピーク、スラブと壁を落としていた段階解析です。',
+        ],
+      },
       zh: {
         "title": "钢结构，以及三种语言的网站",
         "items": [
@@ -2529,6 +2724,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         it: 'Analisi della sezione in modalità Base, con lo stato tensionale sul contorno reale della sezione',
         ru: 'Анализ сечения в режиме Basic с напряжённым состоянием на реальном контуре сечения',
         id: 'Analisis penampang mode Basic, dengan keadaan tegangan pada kontur penampang yang sebenarnya',
+        ja: 'Basic モードの断面解析。断面の実際の外形に沿った応力状態',
         zh: '基础模式的截面分析，应力状态绘制在截面的真实轮廓上',
         nl: 'Doorsnedeanalyse in Basic, met de spanningstoestand over de werkelijke contour van de doorsnede',
       },
@@ -2624,6 +2820,15 @@ export const CHANGELOG: ChangelogEntry[] = [
           'PRO didesain ulang dengan identitas visual yang sama seperti Basic.',
         ],
       },
+      ja: {
+        title: '断面解析と、新しい PRO のインターフェース',
+        items: [
+          '構造物の任意の点をクリックすると、実際の断面での応力状態が表示されます。主応力度、Mohr 円、断面の核に加え、荷重点をドラッグして偏心の影響を確かめられます。',
+          'アルゼンチン、ヨーロッパ、アメリカ合衆国、ブラジルの材料と断面のデータベース。規格と照合した700以上の断面を収録しています。',
+          '選択と移動のツールが使いやすくなり、応力のマップにカラースケールが付きました。',
+          'PRO を、Basic と同じビジュアルアイデンティティで再設計しました。',
+        ],
+      },
       zh: {
         "title": "截面分析，以及全新的 PRO 界面",
         "items": [
@@ -2662,6 +2867,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         it: 'Un esercizio in modalità Didattica, con i diagrammi disegnati dallo studente valutati rispetto all’analisi',
         ru: 'Упражнение в Учебном режиме: эпюры, которые рисует студент, оцениваются по результатам расчёта',
         id: 'Latihan mode Edukasi, dengan diagram yang digambar mahasiswa dinilai terhadap analisis',
+        ja: '教育モードの演習。学生が描いた図を、解析結果と照らして採点します',
         zh: '教学模式中的练习，学生绘制的图形会对照分析结果评分',
         nl: 'Een oefening in de onderwijsmodus, waarbij de diagrammen die de student tekent worden beoordeeld aan de hand van de berekening',
       },
@@ -2765,6 +2971,16 @@ export const CHANGELOG: ChangelogEntry[] = [
           'Dosen menyusun latihan di dalam aplikasi dan mahasiswa mengerjakannya; diagram yang digambar mahasiswa dinilai terhadap analisis.',
           'Pondasi telapak beton bertulang: dari desain tulangan hingga berkas CAD, dengan daftar tulangan dalam 3D.',
           'Perbaikan pada pemeriksaan desain: nilai default yang tidak konservatif, kondisi batas yang hilang, dan masukan yang diabaikan.',
+        ],
+      },
+      ja: {
+        title: '新しいビジュアルアイデンティティと教育モード',
+        items: [
+          'Basic のインターフェース全体に、新しいランディングページのビジュアルアイデンティティを適用しました。',
+          '全ての断面が、正確な外形に解決されます。外形がない場合、アプリは、足りない板厚を作り出す代わりに、応力度の計算を行いません。',
+          '教師がアプリ内で演習を作成し、学生が解きます。学生が描いた図は、解析結果と照らして採点されます。',
+          '鉄筋コンクリートのフーチング：配筋設計から CAD ファイルまで、3D の配筋表つき。',
+          '設計検定の修正：危険側の既定値、欠けていた限界状態、無視されていた入力。',
         ],
       },
       zh: {
@@ -2873,6 +3089,14 @@ export const CHANGELOG: ChangelogEntry[] = [
           'Pascapemrosesan dan penampil 3D yang lebih cepat pada model besar.',
         ],
       },
+      ja: {
+        title: '新しいランディングページと、2025年版の CIRSOC 基準',
+        items: [
+          'ランディングページを作り直しました。Stabileo とは何か、今日動くもの、開発中のものを説明し、Basic、教育、PRO のセクションがあります。',
+          '2025年版の CIRSOC 基準に沿った荷重と設計検定。各基準の版はプロジェクトに記録されます。',
+          '大きなモデルでの後処理と3Dビューアーが高速になりました。',
+        ],
+      },
       zh: {
         "title": "全新的落地页，以及 2025 版 CIRSOC 规范",
         "items": [
@@ -2975,6 +3199,14 @@ export const CHANGELOG: ChangelogEntry[] = [
           'Perbaikan pada kekangan dan tumpuan miring.',
         ],
       },
+      ja: {
+        title: 'モデルと常に一致する結果',
+        items: [
+          'モデルを編集すると、古くなった結果と設計検定は無効になり、もう当てはまらない結果は表示されません。',
+          '解析の高速化：荷重ケースは分解を再利用し、組合せはまとめて解かれ、解析はバックグラウンドで実行されます。',
+          '拘束と傾斜した支点の修正。',
+        ],
+      },
       zh: {
         "title": "结果始终与模型一致",
         "items": [
@@ -3057,6 +3289,12 @@ export const CHANGELOG: ChangelogEntry[] = [
           'Pengimpor gambar DXF menambahkan pratinjau dan diagnostik, kontrol satuan, banyak lantai, dan interpretasi balok, dengan wizard yang lebih jelas.',
         ],
       },
+      ja: {
+        title: 'DXF 図面インポーター',
+        items: [
+          'DXF 図面インポーターに、プレビューと診断、単位の制御、複数階、梁の解釈が加わり、ウィザードも分かりやすくなりました。',
+        ],
+      },
       zh: {
         "title": "DXF 图纸导入器",
         "items": [
@@ -3133,6 +3371,12 @@ export const CHANGELOG: ChangelogEntry[] = [
         title: 'Diagram benda bebas batang di Basic',
         items: [
           'Diagram benda bebas batang pada 2D dan 3D, dengan sendi luncur pada 2D dan pelepasan enam derajat kebebasan pada 3D, serta vektor gaya pada setiap ujung.',
+        ],
+      },
+      ja: {
+        title: 'Basic の部材の自由体図',
+        items: [
+          '2D と 3D の部材の自由体図。2D ではスライドヒンジ、3D では6自由度の解放に対応し、各端の力のベクトルも表示します。',
         ],
       },
       zh: {
@@ -3233,6 +3477,14 @@ export const CHANGELOG: ChangelogEntry[] = [
           'Sumbu dan penampang disatukan pada Basic 2D dan 3D.',
         ],
       },
+      ja: {
+        title: 'CAD 図面からコンクリートのモデルへ',
+        items: [
+          'DXF 図面から鉄筋コンクリート構造の素案へ：レイヤーを分類するウィザード、ダウンロードできるテンプレート、例題。',
+          '3D の局所軸の規約を、インターフェースとエンジンの両方で修正し、既存のモデルを移行しました。',
+          'Basic の 2D と 3D で、軸と断面を統一しました。',
+        ],
+      },
       zh: {
         "title": "从 CAD 图纸到混凝土模型",
         "items": [
@@ -3269,6 +3521,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         it: 'Sforzi normali in un edificio in modalità PRO, con le forme reali delle sezioni nel visualizzatore 3D',
         ru: 'Продольные силы в здании в режиме PRO, с реальными формами сечений в 3D-просмотре',
         id: 'Gaya aksial pada gedung dalam mode PRO, dengan bentuk penampang nyata di penampil 3D',
+        ja: 'PRO モードの建物の軸力。3D ビューアーでは実際の断面形状を表示します',
         zh: 'PRO 模式中某建筑的轴力，3D 查看器中显示真实的截面形状',
         nl: 'Normaalkrachten in een gebouw in PRO, met echte doorsnedevormen in de 3D-weergave',
       },
@@ -3372,6 +3625,16 @@ export const CHANGELOG: ChangelogEntry[] = [
           'Penampil 3D dengan bentuk penampang nyata dan sumbu lokal, serta offset batang untuk memodelkan balok yang bertemu pada muka kolom.',
           'Pelat lantai dan dinding dengan tampilan, sumbu, tegangan utama, dan laporan.',
           'Mode Basic ditulis ulang, dengan garis pemisah yang lebih jelas dari PRO.',
+        ],
+      },
+      ja: {
+        title: 'PRO のプロフェッショナルなワークフロー',
+        items: [
+          'PRO で、設計、荷重、計算書が連携して動き、設計検定も統一されました。',
+          '荷重ケース、組合せ、包絡線ごとの結果。',
+          '実際の断面形状と局所軸を表示する3Dビューアーと、柱面に取り付く梁をモデル化するための部材オフセット。',
+          'スラブと壁の表示、軸、主応力度、レポート。',
+          'Basic モードを書き直し、PRO との違いをより明確にしました。',
         ],
       },
       zh: {
@@ -3511,6 +3774,17 @@ export const CHANGELOG: ChangelogEntry[] = [
           'Perbaikan pada penyimpanan, tautan yang dibagikan, dan ekspor.',
         ],
       },
+      ja: {
+        title: 'より滑らかな3Dビューアーと、より堅牢なエンジン',
+        items: [
+          'ランディングページを再設計しました。',
+          '1000近い新しい堅牢性テストを追加し、エンジン、要素、拘束の精度を修正しました。解析の実行前には、不安定性の警告も出ます。',
+          '3D のヒンジを、各部材端で軸ごとに解放できるようになりました。',
+          '1000を超える節点のあるモデルでも、3Dビューアーが滑らかに動きます。節点は1回の描画で表示され、部材の選択も速くなりました。',
+          '軸を、アプリ全体で Z を上に統一しました。応力度と設計検定での My と Mz のモーメントも修正しました。',
+          '保存、共有リンク、エクスポートの修正。',
+        ],
+      },
       zh: {
         "title": "更流畅的 3D 查看器和更稳固的引擎",
         "items": [
@@ -3554,6 +3828,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         it: 'Un telaio spaziale con il suo diagramma del momento flettente in 3D',
         ru: 'Пространственная рама с эпюрой изгибающих моментов в 3D',
         id: 'Portal ruang dengan diagram momen lenturnya dalam 3D',
+        ja: '空間骨組と、その3Dでの曲げモーメント図',
         zh: '带 3D 弯矩图的空间框架',
         nl: 'Een ruimtelijk raamwerk met zijn momentenlijn in 3D',
       },
@@ -3709,6 +3984,21 @@ export const CHANGELOG: ChangelogEntry[] = [
           'Asisten AI yang membangun dan menyunting model dari percakapan.',
         ],
       },
+      ja: {
+        title: 'Rust のエンジン、PRO モード、そして Stabileo という名前',
+        items: [
+          '解析エンジンを Rust で書き直し、WebAssembly でブラウザー上で動かしています。古いエンジンを置き換える前に、90のモデルで両者を比較しました。',
+          '教科書の解と公表されている基準例に対する、2000を超える検証テスト。',
+          '幾何学的非線形・材料非線形解析、固有値・スペクトル・時刻歴の動的解析、板とシェル、ケーブル、施工段階、ばねで支えた基礎。',
+          '大きなモデルを高速化するスパース行列ソルバー：3D の固有値解析は11.8倍速くなりました。',
+          'プロジェクトを Stabileo に改名し、独自ドメイン、ランディングページ、14言語のインターフェースを用意しました。',
+          'PRO モード：CIRSOC 201 に沿った鉄筋コンクリートの検定、自動荷重、診断、計算書。',
+          '各部材の支配的な組合せ、自動検定、配筋詳細と接合部を備えた鉄筋コンクリートのワークフローと、1005節点のスタジアムのような大きな例題。',
+          'ステップごとに検証するガイド付き演習を備えた教育モード。',
+          'Basic モードに3Dビューと、3Dモデルから2Dモデルへの変換が加わりました。',
+          '会話からモデルを作成・編集する AI アシスタント。',
+        ],
+      },
       zh: {
         "title": "Rust 引擎、PRO 模式和 Stabileo 之名",
         "items": [
@@ -3760,6 +4050,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         it: 'Un telaio piano con il suo diagramma del momento flettente in modalità Base',
         ru: 'Плоская рама с эпюрой изгибающих моментов в режиме Basic',
         id: 'Portal bidang dengan diagram momen lenturnya dalam mode Basic',
+        ja: 'Basic モードの平面骨組と曲げモーメント図',
         zh: '基础模式中带弯矩图的平面框架',
         nl: 'Een vlak raamwerk met zijn momentenlijn in Basic',
       },
@@ -3885,6 +4176,18 @@ export const CHANGELOG: ChangelogEntry[] = [
           'Antarmuka seluler, tautan yang dibagikan yang membawa model, tur berpemandu, dan pintasan papan ketik.',
         ],
       },
+      ja: {
+        title: '始まり：ブラウザー上の構造エディター',
+        items: [
+          '2月10日の最初のバージョン：2D の部材、支点、荷重と、反力、図、たわみ形状。インストールは不要です。',
+          '集中荷重、部分的な分布荷重、移動荷重、荷重ケース、組合せ、両方の曲線を示す包絡線。',
+          '断面ビルダーを備えた鋼とコンクリートの断面と、Navier、Jourawski、von Mises による断面内の応力度。',
+          '傾斜した支点、ばね、沈下、部材の自重。',
+          '節点ごとに6自由度の3Dエンジンとそのビューアーに加え、2D の P-Delta、座屈、影響線。',
+          '構造物が不安定機構になる理由、ならない理由を、部材ごとに説明する、教育用の運動学的解析。',
+          'モバイル用インターフェース、モデルを含む共有リンク、ガイドツアー、キーボードショートカット。',
+        ],
+      },
       zh: {
         "title": "开端：浏览器中的结构编辑器",
         "items": [
@@ -3924,6 +4227,7 @@ export const AREA_LABELS: Record<PublicLocale, Record<ChangelogArea, string>> = 
   it: { basic: 'Base', pro: 'PRO', edu: 'Didattica', app: 'App', engine: 'Motore', site: 'Sito web' },
   ru: { basic: 'Basic', pro: 'PRO', edu: 'Учебный режим', app: 'Приложение', engine: 'Расчётное ядро', site: 'Сайт' },
   id: { basic: 'Basic', pro: 'PRO', edu: 'Edukasi', app: 'Aplikasi', engine: 'Mesin', site: 'Situs web' },
+  ja: { basic: 'Basic', pro: 'PRO', edu: '教育', app: 'アプリ', engine: 'エンジン', site: 'ウェブサイト' },
   zh: { basic: '基础', pro: 'PRO', edu: '教学', app: '应用', engine: '计算引擎', site: '网站' },
   nl: { basic: 'Basic', pro: 'PRO', edu: 'Onderwijs', app: 'App', engine: 'Rekenkern', site: 'Website' },
 };
