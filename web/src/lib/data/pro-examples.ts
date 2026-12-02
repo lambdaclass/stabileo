@@ -193,7 +193,7 @@ const modelStamp = () => `${modelStore.loadEpoch}:${modelStore.modelVersion}`;
 async function stageExample(ex: ProExample): Promise<() => void | Promise<void>> {
   if (ex.source === 'code') return stageCodeFile(ex.id, ex.codeFile ?? PUBLISHED_CODE_FILES[ex.id as keyof typeof PUBLISHED_CODE_FILES]);
   const fetched = await getFixture(ex.id)?.();
-  return () => modelStore.loadExample(ex.id, undefined, { fetched });
+  return async () => { await modelStore.loadExample(ex.id, undefined, { fetched }); };
 }
 
 function finishExample(ex: ProExample, generate: typeof generateExampleLoads | undefined): void {
