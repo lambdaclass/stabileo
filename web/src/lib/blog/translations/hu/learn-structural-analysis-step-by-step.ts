@@ -44,7 +44,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Ez a legnagyobb egység: folytatólagos gerendák a háromnyomatéki egyenlettel és nyomatékosztással, keretek a szögelfordulási módszerrel, nyomatékosztással oldalkitérés nélkül és oldalkitéréssel, valamint az elmozdulásmódszerrel, rácsos tartók csomóponti módszerrel, átmetszéssel (Ritter) és a kompatibilitási mátrixszal, továbbá alakváltozások kettős integrálással, a nyomatéki területek módszerével, virtuális munkával és Castigliano-tétellel. A határozatlansági fokot mindenhol ugyanígy számoljuk (síkbeli keretre GH = 3·m + r − 3·n − c, rácsos tartóra GH = m + r − 2·n), a belső csuklókat kiírva, külső és belső részre bontva."
+      "t": "Ez a legnagyobb egység: folytatólagos gerendák a háromnyomatéki egyenlettel és nyomatékosztással, keretek a szögelfordulási módszerrel, nyomatékosztással oldalkitérés nélkül és oldalkitéréssel, valamint az elmozdulásmódszerrel, rácsos tartók csomóponti módszerrel, átmetszéssel (Ritter) és a kompatibilitási mátrixszal, továbbá alakváltozások kettős integrálással, a nyomatéki területek módszerével, virtuális munkával és Castigliano-tétellel. A határozatlansági fokot mindenhol ugyanígy számoljuk (síkbeli keretre GH = 3·m + r − 3·n − c, rácsos tartóra GH = m + r − 2·n), a belső csuklókat figyelembe véve és a külső és belső statikai határozatlanságot megkülönböztetve."
     },
     {
       "k": "p",
@@ -164,7 +164,7 @@ const body: PostBody = {
         ],
         [
           "Másodrendű analízis és kihajlás",
-          "2",
+          "4",
           "Másodrendű analízis φ függvényekkel és geometriai mátrixszal; kihajlás módusszámlálással és sajátértékekkel"
         ],
         [

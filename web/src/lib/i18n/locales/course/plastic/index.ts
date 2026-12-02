@@ -108,7 +108,7 @@ export const es: Translations = {
   'course.plastic.st.upper': 'Cota superior',
   'course.plastic.st.boundsCaption': 'Cada tanteo encierra a λc entre una cota inferior y una superior.',
   'course.plastic.st.result': 'Las dos cotas coinciden: λc = {lambda}.',
-  'course.plastic.st.unfinished': 'Los tanteos no cerraron solos; el mínimo de todos los mecanismos da λc = {lambda}.',
+  'course.plastic.st.unfinished': 'Los tanteos no cerraron. Los mecanismos ensayados dan una cota superior: λc ≤ {lambda}.',
 
   'course.plastic.whatIsIt': '¿Qué hay detrás?',
   'course.plastic.rotationTitle': 'Giro plástico acumulado en la rótula hasta este paso',
@@ -291,7 +291,7 @@ export const en: Translations = {
   'course.plastic.st.upper': 'Upper bound',
   'course.plastic.st.boundsCaption': 'Each trial brackets λc between a lower and an upper bound.',
   'course.plastic.st.result': 'The two bounds meet: λc = {lambda}.',
-  'course.plastic.st.unfinished': 'The trials did not close on their own; the minimum over all mechanisms gives λc = {lambda}.',
+  'course.plastic.st.unfinished': 'The trials did not close. The candidate mechanisms give an upper bound: λc ≤ {lambda}.',
 
   'course.plastic.whatIsIt': 'What is behind it?',
   'course.plastic.rotationTitle': 'Plastic rotation accumulated at the hinge up to this step',
@@ -474,7 +474,7 @@ export const pt: Translations = {
   'course.plastic.st.upper': 'Limite superior',
   'course.plastic.st.boundsCaption': 'Cada tentativa encerra λc entre um limite inferior e um superior.',
   'course.plastic.st.result': 'Os dois limites coincidem: λc = {lambda}.',
-  'course.plastic.st.unfinished': 'As tentativas não fecharam sozinhas; o mínimo de todos os mecanismos dá λc = {lambda}.',
+  'course.plastic.st.unfinished': 'As tentativas não fecharam. Os mecanismos avaliados dão um limite superior: λc ≤ {lambda}.',
 
   'course.plastic.whatIsIt': 'O que há por trás?',
   'course.plastic.rotationTitle': 'Giro plástico acumulado na rótula até este passo',

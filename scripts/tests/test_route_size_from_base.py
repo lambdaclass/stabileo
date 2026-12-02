@@ -18,9 +18,10 @@ def checkout(root, name, tag, extra=()):
     return pathlib.Path(root, name)
 
 
-def route_job():
+def route_job(name='route-size'):
     workflow = (ROOT / '.github/workflows/research.yml').read_text()
-    return workflow.split('\n  route-size:\n', 1)[1].split('\n  catalog:\n', 1)[0]
+    body = workflow.split(f'\n  {name}:\n', 1)[1]
+    return re.split(r'^  [\w-]+:\s*$', body, maxsplit=1, flags=re.MULTILINE)[0]
 
 
 class FromBase(unittest.TestCase):
@@ -70,12 +71,17 @@ class Workflow(unittest.TestCase):
     def test_the_candidate_runs_the_check_resolved_from_the_base(self):
         job = route_job()
         self.assertIn('.github/scripts/route-size-from-base.sh route-main .', job)
-        self.assertIn('cd web && node --test scripts/research-route-budget.test.mjs', job)
-        self.assertIn("node .route-base/check-research-route-size.mjs --baseline '$RUNNER_TEMP/route-main.json'\"", job)
+        fixture_check = 'cd web && node --test scripts/research-route-budget.test.mjs'
+        self.assertIn(fixture_check, route_job('route-tests'))
+        self.assertNotIn(fixture_check, job)
+        candidate_meter = 'node --import "$reader" .route-base/check-research-route-size.mjs'
+        self.assertIn(candidate_meter + ' --baseline "$RUNNER_TEMP/route-main.json"', job)
+        self.assertIn('reader="$PWD/route-tools/web/scripts/read-route-artifact.mjs"', job)
+        self.assertIn('export ROUTE_ARTIFACT="$RUNNER_TEMP/route-artifact"', job)
         self.assertIn("cd route-main/web && node scripts/check-research-route-size.mjs --baseline '$RUNNER_TEMP/route-main.json' --update", job)
-        self.assertEqual(re.findall(r'node (\S*check-research-route-size\.mjs)', job), ['scripts/check-research-route-size.mjs', '.route-base/check-research-route-size.mjs'])
+        self.assertEqual(re.findall(r'node (?:--import "\$reader" )?(\S*check-research-route-size\.mjs)', job), ['scripts/check-research-route-size.mjs', '.route-base/check-research-route-size.mjs'])
         self.assertNotRegex(job, r'cp [^\n]*web/scripts/[^\n]*route-main')
-        self.assertLess(job.index('route-size-from-base.sh'), job.index('node .route-base/'))
+        self.assertLess(job.index('route-size-from-base.sh'), job.index(candidate_meter))
 
     def test_the_pull_request_allowances_are_used_only_when_it_changes_them(self):
         job = route_job()
@@ -89,6 +95,25 @@ class Workflow(unittest.TestCase):
         self.assertFalse(allows('web/scripts/research-route-allowancesXjson'))
         self.assertFalse(allows('web/scripts/research-route-allowances.json.bak'))
         self.assertFalse(allows('web/src/x.ts'))
+        block = re.search(re.escape(test) + r'\n.*?^ *fi$', job, re.MULTILINE | re.DOTALL).group()
+        with tempfile.TemporaryDirectory() as tmp:
+            output = pathlib.Path(tmp, 'output')
+            for changed, expected in [
+                ('web/scripts/research-route-allowances.json\n' + 'web/src/x.ts\n' * 9000, 'allowances=true\n'),
+                ('web/src/x.ts\n' * 9000, ''),
+            ]:
+                output.write_text('')
+                subprocess.run(['bash', '-c', 'set -euo pipefail\n' + block], check=True,
+                               env={**os.environ, 'CHANGED': changed, 'GITHUB_OUTPUT': str(output)})
+                self.assertEqual(output.read_text(), expected)
+
+
+    def test_every_candidate_comparison_receives_the_pull_request_allowances(self):
+        steps = re.split(r'^      - ', route_job(), flags=re.MULTILINE)[1:]
+        candidate = [step for step in steps if re.search(r'node --import "\$reader" \S*check-research-route-size\.mjs|node --import "\$reader" "\$meter"', step)]
+        self.assertEqual(len(candidate), 2)
+        for step in candidate:
+            self.assertIn('PR_ALLOWANCES: ${{ steps.scope.outputs.allowances }}', step, step.splitlines()[0])
 
 
 if __name__ == '__main__':

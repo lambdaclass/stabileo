@@ -64,7 +64,44 @@ jobs:
       - name: The viewer rule rejects a page with its own canvas
         run: research/tools/test_check_viewer.sh
 
+  route-candidate:
+    name: Build the candidate route artifact
+    if: github.workflow != 'Research' || github.event_name == 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: 5fe48fb11c2f25ab5665bab25ee57d8c51b5b8a6
+          path: route-tools
+      - if: runner.environment == 'github-hosted'
+        uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+        continue-on-error: true
+      - if: runner.environment == 'github-hosted' && github.event_name != 'pull_request'
+        uses: DeterminateSystems/magic-nix-cache-action@84c0677f58dcedf3b91f8223ce36a9ea5b3c84b7 # v15
+        continue-on-error: true
+        with:
+          use-flakehub: false
+      - name: Build candidate assets
+        run: |
+          route-tools/.github/scripts/retry-infra.sh nix develop ./route-tools -c sh -c 'cd web && npm ci'
+          ln -s "$PWD/web/node_modules" route-tools/web/node_modules
+          (cd web && nix develop ../route-tools -c node ../route-tools/web/scripts/build-route-artifact.mjs "$RUNNER_TEMP/route-artifact")
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: candidate-route-artifact
+          path: ${{ runner.temp }}/route-artifact
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
   route-size:
+    needs: [route-candidate]
     if: github.workflow != 'Research' || github.event_name == 'schedule'
     name: Landing and app route byte budgets
     runs-on: ${{ vars.STABILEO_SELF_HOSTED == 'true' && (github.event_name == 'merge_group' && fromJSON('["self-hosted","stabileo"]') || (github.ref == 'refs/heads/main' && github.event_name != 'schedule') && (vars.STABILEO_PR_POOL == 'true' && fromJSON('["self-hosted","stabileo-pr"]') || fromJSON('["self-hosted","stabileo"]'))) || 'ubuntu-24.04' }}
@@ -77,6 +114,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /web/src/
+            /web/config/features.json
+            /web/scripts/research-route-allowances.json
       - name: Clear sparse checkout state from earlier jobs
         working-directory: ${{ github.workspace }}
         run: if [ -d "$GITHUB_WORKSPACE/route-main" ]; then cd "$GITHUB_WORKSPACE/route-main" && rm -f .git/index.lock .git/config.lock .git/info/sparse-checkout .git/config.worktree && if [ -f .git/config ]; then git config --file .git/config --unset-all core.sparseCheckout || [ $? -eq 5 ]; fi; fi
@@ -86,6 +128,14 @@ jobs:
           ref: ${{ github.event.merge_group.base_sha || 'main' }}
           path: route-main
           persist-credentials: false
+      - name: Clear sparse checkout state from earlier jobs
+        working-directory: ${{ github.workspace }}
+        run: if [ -d "$GITHUB_WORKSPACE/route-tools" ]; then cd "$GITHUB_WORKSPACE/route-tools" && rm -f .git/index.lock .git/config.lock .git/info/sparse-checkout .git/config.worktree && if [ -f .git/config ]; then git config --file .git/config --unset-all core.sparseCheckout || [ $? -eq 5 ]; fi; fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: 5fe48fb11c2f25ab5665bab25ee57d8c51b5b8a6
+          path: route-tools
       - name: Select research isolation enforcement
         id: scope
         env:
@@ -111,7 +161,7 @@ jobs:
           else
             echo research=false >> "$GITHUB_OUTPUT"
           fi
-          if printf '%s\n' "$CHANGED" | grep -Fqx 'web/scripts/research-route-allowances.json'; then
+          if grep -Fqx 'web/scripts/research-route-allowances.json' <<< "$CHANGED"; then
             echo allowances=true >> "$GITHUB_OUTPUT"
           fi
       - if: runner.environment == 'github-hosted'
@@ -122,28 +172,81 @@ jobs:
         continue-on-error: true
         with:
           use-flakehub: false
-      - name: Prepare Nix shell (infrastructure retries)
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: candidate-route-artifact
+          path: ${{ runner.temp }}/route-artifact
+      - name: Prepare trusted measurement dependencies
         run: |
-          .github/scripts/retry-infra.sh nix develop --command true
-      - name: Build main and the candidate with the same pinned toolchain and main's measurement script and budgets
+          route-tools/.github/scripts/retry-infra.sh nix develop ./route-tools -c npm ci --ignore-scripts --prefix route-tools/web
+      - name: Measure main with its own script and budgets
+        id: route_base
         env:
           RESEARCH_ISOLATION: ${{ steps.scope.outputs.research }}
           PR_ALLOWANCES: ${{ steps.scope.outputs.allowances }}
         run: |
           if [ "$PR_ALLOWANCES" = true ]; then
-            .github/scripts/route-size-from-base.sh route-main . --pr-allowances
+            route-tools/.github/scripts/route-size-from-base.sh route-main . --pr-allowances
           else
-            .github/scripts/route-size-from-base.sh route-main .
+            route-tools/.github/scripts/route-size-from-base.sh route-main .
           fi
-          .github/scripts/retry-infra.sh nix develop . -c sh -c 'cd route-main/web && npm ci'
-          .github/scripts/retry-infra.sh nix develop . -c sh -c 'cd web && npm ci'
+          route-tools/.github/scripts/retry-infra.sh nix develop ./route-tools -c sh -c 'cd route-main/web && npm ci'
           if [ ! -f route-main/web/config/features.json ] && [ -f web/config/features.json ]; then
-            legacy_features=$(nix develop . -c node --input-type=module -e 'import { featuresForMode } from "./web/config/public-features.mjs"; const { research, tools } = featuresForMode("production"); console.log(Number(research), Number(tools));')
+            legacy_features=$(jq -er '.production | [.research, .tools] | map(if type != "boolean" then error("invalid switch") elif . then 1 else 0 end) | @tsv' web/config/features.json)
             read -r VITE_RESEARCH VITE_TOOLS <<< "$legacy_features"
             export VITE_RESEARCH VITE_TOOLS STABILEO_ROUTE_BUDGET_LEGACY=1
+            printf 'VITE_RESEARCH=%s\nVITE_TOOLS=%s\nSTABILEO_ROUTE_BUDGET_LEGACY=1\n' "$VITE_RESEARCH" "$VITE_TOOLS" >> "$GITHUB_ENV"
           fi
-          nix develop . -c sh -c "cd route-main/web && node scripts/check-research-route-size.mjs --baseline '$RUNNER_TEMP/route-main.json' --update"
-          nix develop . -c sh -c "cd web && node --test scripts/research-route-budget.test.mjs scripts/research-cargo-notices.test.mjs && node .route-base/check-research-route-size.mjs --baseline '$RUNNER_TEMP/route-main.json'"
+          nix develop ./route-tools -c sh -c "cd route-main/web && node scripts/check-research-route-size.mjs --baseline '$RUNNER_TEMP/route-main.json' --update"
+          partitioned=$(jq -r 'has("publicLocales")' "$RUNNER_TEMP/route-main.json")
+          echo "partitioned=$partitioned" >> "$GITHUB_OUTPUT"
+      - name: Compare the candidate using main's measurement script and budgets
+        env:
+          RESEARCH_ISOLATION: ${{ steps.scope.outputs.research }}
+          PR_ALLOWANCES: ${{ steps.scope.outputs.allowances }}
+        run: |
+          export ROUTE_ARTIFACT="$RUNNER_TEMP/route-artifact"
+          reader="$PWD/route-tools/web/scripts/read-route-artifact.mjs"
+          (cd web && nix develop ../route-tools -c node --import "$reader" .route-base/check-research-route-size.mjs --baseline "$RUNNER_TEMP/route-main.json")
+      - name: Compare isolated Italian payloads with the pinned transition meter
+        env:
+          BASE_PARTITIONED: ${{ steps.route_base.outputs.partitioned }}
+          METER_REV: d19fd566b63b536ec7b90f250724d708cf8e8ef2
+          RESEARCH_ISOLATION: ${{ steps.scope.outputs.research }}
+          PR_ALLOWANCES: ${{ steps.scope.outputs.allowances }}
+        run: |
+          if [ "$BASE_PARTITIONED" != true ]; then
+            meter_root=$(mktemp -d "$RUNNER_TEMP/route-meter.XXXXXX")
+            git archive "$METER_REV" web/scripts web/package.json web/package-lock.json web/src | tar -x -C "$meter_root"
+            route-tools/.github/scripts/retry-infra.sh nix develop ./route-tools -c npm ci --prefix "$meter_root/web"
+            meter="$meter_root/web/scripts/check-research-route-size.mjs"
+            (cd route-main/web && nix develop ../../route-tools -c node "$meter" --baseline "$RUNNER_TEMP/route-partition.json" --update)
+            export ROUTE_ARTIFACT="$RUNNER_TEMP/route-artifact"
+            reader="$PWD/route-tools/web/scripts/read-route-artifact.mjs"
+            (cd web && nix develop ../route-tools -c node --import "$reader" "$meter" --baseline "$RUNNER_TEMP/route-partition.json")
+          fi
+
+  route-tests:
+    name: Route measurement fixtures
+    needs: [route-size]
+    if: github.workflow != 'Research' || github.event_name == 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - if: runner.environment == 'github-hosted'
+        uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+        continue-on-error: true
+      - if: runner.environment == 'github-hosted' && github.event_name != 'pull_request'
+        uses: DeterminateSystems/magic-nix-cache-action@84c0677f58dcedf3b91f8223ce36a9ea5b3c84b7 # v15
+        continue-on-error: true
+        with:
+          use-flakehub: false
+      - run: .github/scripts/retry-infra.sh nix develop . -c sh -c 'cd web && npm ci'
+      - run: nix develop . -c sh -c 'cd web && node --test scripts/research-route-budget.test.mjs scripts/route-artifact-defines.test.mjs scripts/research-cargo-notices.test.mjs'
       - run: nix develop . -c node --test research/fracture/shauer-2025/wasm/check.test.mjs
 
   # Offline: part of the required CI OK (ci.yml calls this workflow), so it never depends on the network.
