@@ -75,6 +75,33 @@ describe('the seven-storey balconies', () => {
     } finally { for (const s of spies) s.mockRestore(); }
   }, 300000);
 
+  it('refuse the dead group as a whole, every beam and slab with no service state and a refusal naming its cases and the engine reason, where one of two dead cases lacks a shell', async () => {
+    await solveSevenStorey(false);
+    setSheetCode('en1992-1-1');
+    const serviced = (r: { demand: unknown }) => { const sv = (r.demand as Serviceable).service; return !!sv && !sv.unsolved; };
+    const before = buildSheetRows().slab.filter((r) => serviced(r) && (r.demand as Serviceable).service!.strip?.reference !== 'root');
+    expect(before.length).toBeGreaterThan(1);
+    const dropped = Number(before[0]!.demand.memberKeys!.find((k) => k.startsWith('q'))!.slice(1));
+    const dead = modelStore.model.loadCases.find((c) => c.type === 'D')!;
+    const real = resultsStore.perCase3D;
+    const cut = new Map(real);
+    const combos = new Map(resultsStore.perCombo3D);
+    expect(real.get(dead.id)!.quadStresses!.some((q) => q.elementId === dropped)).toBe(true);
+    const second = modelStore.addLoadCase('D2', 'D');
+    cut.set(second, { ...real.get(dead.id)!, quadStresses: real.get(dead.id)!.quadStresses!.filter((q) => q.elementId !== dropped) });
+    const spies = [vi.spyOn(resultsStore, 'perCase3D', 'get').mockImplementation(() => cut), vi.spyOn(resultsStore, 'perCombo3D', 'get').mockImplementation(() => combos)];
+    try {
+      const rows = buildSheetRows();
+      const members = [...rows.beam, ...rows.slab].map((r) => [r.name, r.demand as Serviceable] as const);
+      expect(members.length).toBeGreaterThan(before.length);
+      for (const [name, m] of members) {
+        expect(m.service, name).toBeUndefined();
+        expect(m.serviceRefusal?.cases, name).toEqual([dead.name, 'D2']);
+        expect(m.serviceRefusal?.message, name).toContain('lists its quads differently');
+      }
+    } finally { for (const s of spies) s.mockRestore(); modelStore.removeLoadCase(second); }
+  }, 300000);
+
   it('fail their deflection, never read it, while a roof live load has no service combination to read it with', async () => {
     await solveSevenStorey();
     expect(modelStore.model.loadCases.some((c) => c.type === 'Lr')).toBe(true);
