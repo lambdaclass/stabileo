@@ -255,18 +255,22 @@ export function rootMoment(d: Pick<SlabDemand, 'topField' | 'bounds'>, root: key
   return width > 0 ? sum / width : null;
 }
 
-export function slabFaces(own: Partial<Record<Group, SlabDemand>>, sets: ServiceGroups): { faces?: NonNullable<ServiceSpan['faces']> } {
-  const dead = own.dead?.moments;
-  if (!dead) return {};
-  const keys = Object.keys(dead);
-  if (!keys.length) return {};
-  const field = (k: Group) => {
-    if (!sets.results[k]) return {};
-    const m = own[k]?.moments;
-    return m && Object.keys(m).length === keys.length && keys.every((key) => key in m) ? m : null;
+/**
+ * The groups' element fields, kept only where every group with a result lists the dead field's
+ * elements. `invalidFields` where the fields disagree; neither where no group has a field.
+ */
+export function slabFaces(own: Partial<Record<Group, SlabDemand>>, sets: ServiceGroups): { faces?: NonNullable<ServiceSpan['faces']>; invalidFields?: true } {
+  const fieldOf = (k: Group) => (sets.results[k] ? own[k]?.moments : undefined);
+  const given = GROUPS.filter((k) => sets.results[k] && Object.keys(fieldOf(k) ?? {}).length);
+  if (!given.length) return {};
+  const dead = fieldOf('dead');
+  const keys = Object.keys(dead ?? {});
+  const same = (k: Group) => {
+    const m = fieldOf(k);
+    return !!m && Object.keys(m).length === keys.length && keys.every((key) => key in m);
   };
-  const live = field('live'), roof = field('roof');
-  return live && roof ? { faces: { dead, live, roof } } : {};
+  if (!dead || !keys.length || !GROUPS.every((k) => !sets.results[k] || same(k))) return { invalidFields: true };
+  return { faces: { dead, live: fieldOf('live') ?? {}, roof: fieldOf('roof') ?? {} } };
 }
 
 function slabService(
@@ -301,7 +305,8 @@ function slabService(
   const eiPerM = mat.e * 1000 * (d.h ** 3) / 12;
   const momentOf = (k: Group) => (root && own[k] ? rootMoment(own[k]!, root) : null) ?? own[k]?.m[face].value ?? 0;
   const state = (k: Group): LoadState => (sags[k] ? { k: (sags[k]!.get(at) ?? 0) * eiPerM, m: momentOf(k) } : ZERO);
-  const faces = root ? {} : slabFaces(own, sets);
+  const checked = slabFaces(own, sets);
+  const faces = root ? (checked.invalidFields ? { invalidFields: true as const } : {}) : checked;
   return { dead: state('dead'), live: state('live'), roof: state('roof'), ...(sets.combined ? { states: { total: state('roof'), sustained: state('live') } } : {}), ...faces, names: sets.names, ...(sets.psiCombo !== undefined ? { psiCombo: sets.psiCombo } : {}), strip: { face, reference } };
 }
 

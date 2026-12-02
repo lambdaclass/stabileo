@@ -39,6 +39,8 @@ export interface ServiceSpan {
   along?: { dead: number[]; live: number[]; roof: number[] };
   /** [mx, my, mxy] by element key, kN·m/m, sagging positive, to be combined across groups at each element before Wood–Armer, never as per-group peaks; absent for a cantilever. */
   faces?: Record<'dead' | 'live' | 'roof', Record<string, readonly [number, number, number]>>;
+  /** A slab whose groups' element fields do not list the same elements: no face and no strip moment is read from it. */
+  invalidFields?: true;
   unsolved?: true;
   /** The load cases of each group, as the steps name them. */
   names: { dead: string; live: string; roof: string };

@@ -155,6 +155,22 @@ describe('EC2 slab crack control reads every face from its own quasi-permanent m
     expect(refusal(r)?.ok).toBe(false);
   });
 
+  it('refuses the root strip of a cantilever whose groups\' element fields disagree, never reads its strip moment', () => {
+    const root: ServiceSpan = { ...service(hog(g), hog(q), 'topX'), strip: { face: 'topX', reference: 'root' }, invalidFields: true };
+    const r = row(slab({ ...twoSpan, service: root }, 0.22), ctx, bars, f);
+    expect(crackOf(r, 'topX')).toMatchObject({ noService: true, sigma: 0 });
+    expect(refusal(r)?.ok).toBe(false);
+    expect(r.status).toBe('fail');
+  });
+
+  it('refuses the root strip where one alternative of the cantilever is not a valid strip-only span', () => {
+    const ok: ServiceSpan = { ...service(hog(g), hog(q), 'topX'), strip: { face: 'topX', reference: 'root' } };
+    const r = row(slab({ ...twoSpan, service: { ...ok, alternatives: [ok, { ...ok, invalidFields: true }] } }, 0.22), ctx, bars, f);
+    expect(crackOf(r, 'topX')).toMatchObject({ noService: true, sigma: 0 });
+    const valid = row(slab({ ...twoSpan, service: { ...ok, alternatives: [ok, ok] } }, 0.22), ctx, bars, f);
+    expect(crackOf(valid, 'topX')).toMatchObject({ noService: false });
+  });
+
   it('refuses every face, not σs = 0, where the service state is unsolved even with face moments', () => {
     const r = row(slab({ ...twoSpan, service: continuous({ unsolved: true }) }, 0.22), ctx, bars, f);
     expect(crackOf(r, 'topX')).toMatchObject({ noService: true, sigma: 0 });

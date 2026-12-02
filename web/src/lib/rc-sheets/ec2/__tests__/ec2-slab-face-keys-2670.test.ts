@@ -38,16 +38,18 @@ describe('#2670 the slab service faces refuse a group whose element field is mis
     expect(slabFaces({ dead: demand(field) }, sets(['dead']))).toEqual({ faces: { dead: field, live: {}, roof: {} } });
   });
 
-  it('carries no faces where a live group with a result has no field, an empty one or a different one', () => {
-    expect(slabFaces({ dead: demand(field), live: demand(undefined) }, sets(['dead', 'live']))).toEqual({});
-    expect(slabFaces({ dead: demand(field), live: demand({}) }, sets(['dead', 'live']))).toEqual({});
-    expect(slabFaces({ dead: demand(field), live: demand({ q1: field.q1, q3: field.q2 }) }, sets(['dead', 'live']))).toEqual({});
-    expect(slabFaces({ dead: demand(field), live: demand(field), roof: demand({ q1: field.q1 }) }, sets(['dead', 'live', 'roof']))).toEqual({});
+  it('marks the fields invalid, with no faces, where a live group with a result has no field, an empty one or a different one', () => {
+    expect(slabFaces({ dead: demand(field), live: demand(undefined) }, sets(['dead', 'live']))).toEqual({ invalidFields: true });
+    expect(slabFaces({ dead: demand(field), live: demand({}) }, sets(['dead', 'live']))).toEqual({ invalidFields: true });
+    expect(slabFaces({ dead: demand(field), live: demand({ q1: field.q1, q3: field.q2 }) }, sets(['dead', 'live']))).toEqual({ invalidFields: true });
+    expect(slabFaces({ dead: demand(field), live: demand(field), roof: demand({ q1: field.q1 }) }, sets(['dead', 'live', 'roof']))).toEqual({ invalidFields: true });
   });
 
-  it('carries no faces where the dead field is missing or empty', () => {
-    expect(slabFaces({ dead: demand(undefined), live: demand(field) }, sets(['dead', 'live']))).toEqual({});
+  it('marks the fields invalid where the dead field is missing and another group has one; carries nothing where no group has a field', () => {
+    expect(slabFaces({ dead: demand(undefined), live: demand(field) }, sets(['dead', 'live']))).toEqual({ invalidFields: true });
+    expect(slabFaces({ dead: demand({}), live: demand(field) }, sets(['dead', 'live']))).toEqual({ invalidFields: true });
     expect(slabFaces({ dead: demand({}), live: demand({}) }, sets(['dead', 'live']))).toEqual({});
+    expect(slabFaces({ dead: demand(undefined), live: demand(undefined) }, sets(['dead', 'live']))).toEqual({});
   });
 
   it('a span with no faces that is not a cantilever gets no sustained face moment, and the row reads none from the strip', () => {
