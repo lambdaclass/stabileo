@@ -15,7 +15,7 @@ LOCALES.push('it', 'nl');
 for (const locale of Object.keys(LOCALE_NAMES) as Locale[]) {
   if (!LOCALES.includes(locale)) LOCALES.push(locale);
 }
-const width = (s: string) => s.length + (s.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}　-〿＀-￯]/gu)?.length ?? 0);
+const width = (s: string) => s.length + (s.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}　-〿＀-￯]/gu)?.length ?? 0);
 afterEach(() => setPublicLocale('en'));
 
 it('lists one card per game, each under /games, titled as the game page heads itself', () => {

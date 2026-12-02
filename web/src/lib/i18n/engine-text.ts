@@ -115,6 +115,7 @@ const pdeltaPhysicalResidual: Record<Locale, string> = {
   id: "Hasil P-Delta ditahan karena residu fisik derajat kebebasan bebas tidak memenuhi toleransi yang diminta.",
   ja: "物理的な自由度の残差が要求された許容値を満たさなかったため、P-Delta の結果を表示しませんでした。",
   vi: "Kết quả P-Delta bị giữ lại vì phần dư vật lý của các bậc tự do tự do không đạt dung sai yêu cầu.",
+  ko: "물리적 자유도 잔차가 요구된 허용오차를 만족하지 못하여 P-Delta 결과를 제공하지 않았습니다.",
   zh: "自由自由度的物理残差未达到要求的容差，因此未提供 P-Delta 结果。",
   nl: "De P-Delta-resultaten zijn achtergehouden omdat het fysieke residu van de vrije vrijheidsgraden niet aan de gevraagde tolerantie voldeed.",
 };
@@ -136,6 +137,7 @@ const reducedStiffnessRank: Record<Locale, string> = {
   id: 'Rank kekakuan tereduksi tidak dapat diselesaikan pada presisi perakitan. Periksa pelepasan batang, tumpuan, pegas, dan kekangan untuk mencari mekanisme.',
   ja: '縮約した剛性のランクを、組立時の精度では判定できません。部材の解放、支点、ばね、拘束に不安定機構がないか確認してください。',
   vi: 'Hạng độ cứng đã rút gọn không thể xác định ở độ chính xác lắp ghép. Hãy kiểm tra giải phóng đầu thanh, gối tựa, lò xo và liên kết xem có cơ cấu hay không.',
+  ko: '축소된 강성 계수를 조립 정밀도로는 판별할 수 없습니다. 부재 해제, 지점, 스프링, 구속에 메커니즘이 있는지 확인하십시오.',
   zh: '在组装精度下无法判定约化刚度矩阵的秩。请检查杆端释放、支座、弹簧和约束是否形成机构。',
   nl: 'De rang van de gereduceerde stijfheidsmatrix kan met de nauwkeurigheid van de assemblage niet worden bepaald. Controleer staafvrijgaven, opleggingen, veren en koppelingen op een mechanisme.',
 };
@@ -158,6 +160,7 @@ const constraintStiffnessRank: Record<Locale, [string, string]> = {
   id: ['Reduksi kekangan meniadakan kontribusi kekakuan{where}. Pembulatan mencegah penyelesaian kekakuan yang tersisa. Kurangi kontras kekakuan yang ekstrem atau revisi kekangannya.', ' pada titik simpul {nodes}'],
   ja: ['拘束の縮約により剛性の寄与が打ち消されます{where}。丸め誤差のため、残りの剛性を判定できません。極端な剛性の差を小さくするか、拘束を見直してください。', '（節点 {nodes}）'],
   vi: ['Việc khử liên kết triệt tiêu các đóng góp độ cứng{where}. Sai số làm tròn ngăn việc xác định độ cứng còn lại. Hãy giảm các chênh lệch độ cứng cực đoan hoặc sửa lại các liên kết.', ' tại các nút {nodes}'],
+  ko: ['구속 축소가{where} 강성 기여를 상쇄합니다. 반올림 때문에 남은 강성을 판별할 수 없습니다. 극단적인 강성 차이를 줄이거나 구속을 수정하십시오.', ' 절점 {nodes}에서'],
   zh: ['约束消元使刚度贡献{where}相互抵消。舍入误差导致剩余刚度无法判定。请减小过大的刚度差异或调整约束。', '在节点 {nodes} 处'],
   nl: ['Het reduceren van de koppelingen heft stijfheidsbijdragen{where} op. Door afronding kan de resterende stijfheid niet worden bepaald. Verklein extreme stijfheidsverschillen of herzie de koppelingen.', ' in knopen {nodes}'],
 };
@@ -184,6 +187,7 @@ const axialJointMechanism: Record<Locale, string> = {
   id: 'Terdapat mekanisme pada titik simpul {node}. Titik simpul itu dapat bertranslasi tanpa meregangkan batang rangka batang yang terhubung atau melanggar kekangannya.',
   ja: '節点 {node} に不安定機構があります。この節点は、接続されたトラス部材にひずみを生じさせず、拘束も破らずに並進できます。',
   vi: 'Có một cơ cấu tại nút {node}. Nút có thể tịnh tiến mà không làm biến dạng các thanh giàn nối vào nó hoặc vi phạm các liên kết ngăn.',
+  ko: '절점 {node}에 메커니즘이 있습니다. 이 절점은 연결된 트러스 부재에 변형을 일으키지 않고 구속 조건도 위반하지 않으면서 이동할 수 있습니다.',
   zh: '节点 {node} 处存在机构。该节点可以平移，而不使相连的桁架杆产生应变，也不违反约束。',
 };
 const axialJointComponents: Record<Locale, string> = {
@@ -200,6 +204,7 @@ const axialJointComponents: Record<Locale, string> = {
   id: 'Komponen gerak yang mungkin: {components}.',
   ja: '可能な動きの成分：{components}。',
   vi: 'Các thành phần chuyển động có thể xảy ra: {components}.',
+  ko: '가능한 운동 성분: {components}.',
   zh: '可能的运动分量：{components}。',
 };
 registerFeatureDictionaries(Object.fromEntries(
@@ -226,6 +231,7 @@ const frameSwingMechanism: Record<Locale, string> = {
   id: 'Terdapat mekanisme pada titik simpul {node}. Batang portal dapat berputar terhadap ujung yang dilepas tanpa regangan atau gerakan pada kekangannya.',
   ja: '節点 {node} に不安定機構があります。骨組の部材は、解放された端のまわりに、ひずみも拘束位置での移動もなく回転できます。',
   vi: 'Có một cơ cấu tại nút {node}. Một thanh khung có thể xoay quanh đầu được giải phóng mà không biến dạng hoặc chuyển động tại các liên kết ngăn của nó.',
+  ko: '절점 {node}에 메커니즘이 있습니다. 골조 부재가 해제된 끝단을 중심으로 변형이나 구속 위치의 이동 없이 회전할 수 있습니다.',
   zh: '节点 {node} 处存在机构。一根框架杆可绕释放端转动，杆件无应变，约束处无位移。',
 };
 registerFeatureDictionaries(Object.fromEntries(

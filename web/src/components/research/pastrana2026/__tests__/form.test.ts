@@ -72,7 +72,7 @@ describe('four-cable model handoff', () => {
         if (locale !== 'en') for (const key of ['formTitle', 'formLead', 'formScope', 'formMethod', 'formEvidence', 'formLimits', 'formExportNote', 'editInStabileo'] as const) expect(rs()[key]).not.toBe(STRINGS.en[key]);
         expect(rs().formScope).toContain('2.1');
         expect(rs().formReference).toContain('9a17fd379071fb3511ca914f46e8d1e8c286460e');
-        expect(rs().formExportNote.length).toBeGreaterThan((locale === 'zh' || locale === 'ja') ? 25 : 60);
+        expect(rs().formExportNote.length).toBeGreaterThan(((locale === 'zh' || locale === 'ja') || locale === 'ko') ? 25 : 60);
       }
     } finally { setLocale(original); }
   });

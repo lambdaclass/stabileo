@@ -19,7 +19,7 @@ type Page = { url: string; locale: string; path: string; html: string; head: str
 
 const decode = (s: string) =>
   s.replace(/&nbsp;/g, ' ').replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
-const width = (s: string) => s.length + (s.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\u3000-\u303f\uff00-\uffef]/gu)?.length ?? 0);
+const width = (s: string) => s.length + (s.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\u3000-\u303f\uff00-\uffef]/gu)?.length ?? 0);
 const stripTags = (s: string) => decode(s.replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
 
 function graphOf(page: Page): Node[] {
@@ -148,6 +148,7 @@ export function searchMetadataSuite(dist: string) {
         id: ["perangkat lunak", "struktur sumber terbuka"],
         ja: ["オープンソースの構造", "ソフトウェア"],
         vi: ["phần mềm kỹ thuật kết cấu mã nguồn mở"],
+        ko: ["오픈 소스 구조공학 소프트웨어"],
       };
       const aiInDevelopment: Record<string, string> = {
         en: 'AI assistant in development',
@@ -164,6 +165,7 @@ export function searchMetadataSuite(dist: string) {
         id: 'Asisten AI dalam pengembangan',
         ja: 'AI アシスタントは開発中',
         vi: 'Trợ lý AI đang phát triển',
+        ko: 'AI 어시스턴트 개발 중',
       };
       const problems = ownPages()
         .filter((p) => p.path === '/' || p.path === '/tools')

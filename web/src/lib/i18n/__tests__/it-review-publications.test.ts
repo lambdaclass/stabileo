@@ -82,7 +82,7 @@ it.each([
   if (key === 'float.loadMomentX3d') expect(dictionary[key]).toBe(expected);
 });
 
-for (const locale of ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi'] as const) {
+for (const locale of ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko'] as const) {
   const dict = allDictFor(locale);
   it.each([
     ['c301.d.anHoles', 'n·dh·t'],

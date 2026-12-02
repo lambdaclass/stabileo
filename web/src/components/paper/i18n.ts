@@ -100,6 +100,14 @@ const S: Record<'es' | 'en', PaperStrings> & Partial<Record<PublicLocale, PaperS
     metaTitle: 'Phát triển tác tử tính toán kết cấu trên nền một bộ giải đã được kiểm chứng (bài báo) — Stabileo',
     metaDescription: 'Toàn văn bài báo: một tác tử AI cho tính toán kết cấu chỉ đáng tin cậy khi nó điều phối một bộ giải đã được kiểm chứng và không bao giờ tự đưa ra một con số.',
   },
+  ko: {
+    venue: '제29회 아르헨티나 구조공학 학술대회(JAIE 2026)에서 발표되었습니다.',
+    download: 'PDF 다운로드',
+    original: '스페인어 원문(PDF)',
+    language: '',
+    metaTitle: '검증된 해석기 위에 구조 계산 에이전트 개발하기(논문) — Stabileo',
+    metaDescription: '논문 전문: 구조 계산용 AI 에이전트는 검증된 해석기를 조율하기만 하고 스스로 수치를 만들어 내지 않을 때에만 신뢰할 수 있습니다.',
+  },
   zh: {
     venue: '发表于第 29 届阿根廷结构工程会议（JAIE 2026）。',
     download: '下载 PDF',
