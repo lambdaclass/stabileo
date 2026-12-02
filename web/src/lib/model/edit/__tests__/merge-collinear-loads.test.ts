@@ -10,7 +10,7 @@ const line = (y: number) => {
   const n = [0, 2, 5].map((x) => modelStore.addNode(x, y, 3));
   return [modelStore.addElement(n[0]!, n[1]!, 'frame'), modelStore.addElement(n[1]!, n[2]!, 'frame')] as const;
 };
-const shown = () => modelStore.loads.map((l) => {
+const shown = (): Array<Record<string, unknown>> => modelStore.loads.map((l) => {
   const { id, ...d } = l.data as unknown as Record<string, unknown>;
   return { id, type: l.type, ...d };
 });
