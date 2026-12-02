@@ -3,6 +3,7 @@ import { yieldToEventLoop } from '../../../__tests__/worker-yield';
 import { designRunStore } from '../../store/design-run.svelte';
 import { detailingStore } from '../../store/detailing.svelte';
 import { modelStore } from '../../store/model.svelte';
+import { verificationStore } from '../../store/verification.svelte';
 import type { DesignRunReport } from '../../engine/design/design-families';
 import { ready, familyOf } from './design-families-fixture';
 
@@ -16,6 +17,16 @@ async function pauseAfterFrameSearch<T>(stages: Generator<void, T, void>): Promi
     step = stages.next();
   }
   throw new Error('the run finished without pausing after its frame search');
+}
+
+async function pauseInFrameSearch<T>(stages: Generator<void, T, void>): Promise<void> {
+  let step = stages.next();
+  while (!step.done) {
+    if (designRunStore.phase === 'autoDesign') return;
+    await yieldToEventLoop();
+    step = stages.next();
+  }
+  throw new Error('the run finished without pausing in its frame search');
 }
 
 async function finish<T>(stages: Generator<void, T, void>): Promise<T> {
@@ -100,5 +111,83 @@ describe('a staged design run paused between its stages', () => {
     } finally {
       detail.mockRestore();
     }
+  }, 300_000);
+});
+
+type Stages = Generator<void, unknown, void>;
+
+const stagedRuns: Array<[string, () => Stages]> = [
+  ['«design families»', () => designRunStore.designFamilyStages(['column', 'beam'], {})],
+  ['«design all»', () => designRunStore.designAllStages({})],
+  ['«auto design»', () => {
+    expect(designRunStore.computeDemands().ok).toBe(true);
+    return designRunStore.autoDesignStages([...verificationStore.contexts.keys()]);
+  }],
+];
+
+function expectIdle() {
+  expect(designRunStore.running).toBe(false);
+  expect(designRunStore.phase).toBe('idle');
+}
+
+describe('a staged design run closed while paused in its frame search', () => {
+  for (const [name, start] of stagedRuns) {
+    it.fails(`known wrong result: #2439 ${name} cleans up when returned`, async () => {
+      await ready('rc-qa-diagnostic');
+      const stages = start();
+      await pauseInFrameSearch(stages);
+      expect(designRunStore.running).toBe(true);
+
+      expect(stages.return(undefined).done).toBe(true);
+
+      expectIdle();
+    }, 300_000);
+
+    it.fails(`known wrong result: #2439 ${name} cleans up when thrown into`, async () => {
+      await ready('rc-qa-diagnostic');
+      const stages = start();
+      await pauseInFrameSearch(stages);
+      const cancelled = new Error('cancelled');
+
+      expect(() => stages.throw(cancelled)).toThrow(cancelled);
+
+      expectIdle();
+    }, 300_000);
+  }
+});
+
+describe('two staged runs paused in their frame searches', () => {
+  it('cancelling the older run keeps the newer run’s flags', async () => {
+    await ready('rc-qa-diagnostic');
+    const older = designRunStore.designFamilyStages(['column', 'beam'], {});
+    await pauseInFrameSearch(older);
+    const newer = designRunStore.designFamilyStages(['column', 'beam'], {});
+    await pauseInFrameSearch(newer);
+
+    older.return(undefined as never);
+
+    expect(designRunStore.running).toBe(true);
+    expect(designRunStore.phase).toBe('autoDesign');
+    const report = await finish(newer);
+    expect(report.ok).toBe(true);
+    expect(designRunStore.lastFamilyReport).toBe(report);
+    expectIdle();
+  }, 300_000);
+
+  it.fails('known wrong result: #2439 the older run refused on resume keeps the newer run’s flags', async () => {
+    await ready('rc-qa-diagnostic');
+    const older = designRunStore.designFamilyStages(['column', 'beam'], {});
+    await pauseInFrameSearch(older);
+    const newer = designRunStore.designFamilyStages(['column', 'beam'], {});
+    await pauseInFrameSearch(newer);
+
+    expectSuperseded(await finish(older));
+
+    expect(designRunStore.running).toBe(true);
+    expect(designRunStore.phase).toBe('autoDesign');
+    const report = await finish(newer);
+    expect(report.ok).toBe(true);
+    expect(designRunStore.lastFamilyReport).toBe(report);
+    expectIdle();
   }, 300_000);
 });
