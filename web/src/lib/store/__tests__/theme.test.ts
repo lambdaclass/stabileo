@@ -99,7 +99,9 @@ describe('the theme', () => {
     store.set(THEME_KEY, 'dark');
     win.storageEvent({ key: THEME_KEY, newValue: 'dark' });
     expect(theme.current).toBe('dark');
+    store.set(THEME_KEY, 'light');
     win.storageEvent({ key: 'other', newValue: 'light' });
+    expect(theme.pref).toBe('dark');
     expect(theme.current).toBe('dark');
   });
 
