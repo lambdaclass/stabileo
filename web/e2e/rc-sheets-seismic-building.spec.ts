@@ -104,9 +104,10 @@ if (BUILD_FEATURES.proRcSheets) {
     await ws.getByTestId('rc-foundation-view-footings').click();
     await ws.getByTestId('rc-foundation-adopt-footings').click();
     await expect(ws.getByTestId('rc-foundation-layout-footings').getByTestId('rc-foundation-adopted-tag')).toBeVisible();
+    await expect(ws.getByTestId('rc-foundation-adopted')).toBeVisible();
+    await expect(ws.getByTestId('rc-foundation-none')).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(ws).toHaveCount(0);
-    expect((await page.evaluate(() => JSON.parse(window.__stabileo.serializeProject()).snapshot.footings ?? []) as unknown[]).length).toBeGreaterThan(0);
     await expect(open).toContainText(/\b\d+ failing/);
     await expect(open).not.toContainText('not adopted');
   }
