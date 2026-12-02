@@ -390,6 +390,9 @@ jobs:
     runs-on: ${{ vars.STABILEO_SELF_HOSTED == 'true' && (github.event_name == 'merge_group' || (github.ref == 'refs/heads/main' && github.event_name != 'schedule')) && fromJSON('["self-hosted","stabileo"]') || 'ubuntu-24.04' }}
     timeout-minutes: 15
     steps:
+      - name: Clear sparse checkout state from earlier jobs
+        working-directory: ${{ github.workspace }}
+        run: rm -f .git/index.lock .git/info/sparse-checkout .git/config.worktree; git config --file .git/config --unset-all core.sparseCheckout || true
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           clean: true
@@ -418,6 +421,9 @@ jobs:
     runs-on: ${{ vars.STABILEO_SELF_HOSTED == 'true' && (github.event_name == 'merge_group' || (github.ref == 'refs/heads/main' && github.event_name != 'schedule')) && fromJSON('["self-hosted","stabileo"]') || 'ubuntu-24.04' }}
     timeout-minutes: 20
     steps:
+      - name: Clear sparse checkout state from earlier jobs
+        working-directory: ${{ github.workspace }}
+        run: rm -f .git/index.lock .git/info/sparse-checkout .git/config.worktree; git config --file .git/config --unset-all core.sparseCheckout || true
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           clean: true
@@ -511,6 +517,9 @@ jobs:
     needs: [changes]
     if: needs.changes.outputs.engine == 'true'
     steps:
+      - name: Clear sparse checkout state from earlier jobs
+        working-directory: ${{ github.workspace }}
+        run: rm -f .git/index.lock .git/info/sparse-checkout .git/config.worktree; git config --file .git/config --unset-all core.sparseCheckout || true
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           clean: true
@@ -559,6 +568,9 @@ jobs:
     needs: [changes]
     if: needs.changes.outputs.engine == 'true'
     steps:
+      - name: Clear sparse checkout state from earlier jobs
+        working-directory: ${{ github.workspace }}
+        run: rm -f .git/index.lock .git/info/sparse-checkout .git/config.worktree; git config --file .git/config --unset-all core.sparseCheckout || true
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -613,6 +625,9 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4]
     steps:
+      - name: Clear sparse checkout state from earlier jobs
+        working-directory: ${{ github.workspace }}
+        run: rm -f .git/index.lock .git/info/sparse-checkout .git/config.worktree; git config --file .git/config --unset-all core.sparseCheckout || true
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           clean: true
@@ -650,6 +665,9 @@ jobs:
     needs: [changes]
     if: needs.changes.outputs.engine == 'true'
     steps:
+      - name: Clear sparse checkout state from earlier jobs
+        working-directory: ${{ github.workspace }}
+        run: rm -f .git/index.lock .git/info/sparse-checkout .git/config.worktree; git config --file .git/config --unset-all core.sparseCheckout || true
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           clean: true
@@ -689,6 +707,9 @@ jobs:
     needs: [changes]
     if: needs.changes.outputs.engine == 'true'
     steps:
+      - name: Clear sparse checkout state from earlier jobs
+        working-directory: ${{ github.workspace }}
+        run: rm -f .git/index.lock .git/info/sparse-checkout .git/config.worktree; git config --file .git/config --unset-all core.sparseCheckout || true
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           clean: true
@@ -733,6 +754,9 @@ jobs:
     needs: [changes]
     if: needs.changes.outputs.ai_backend == 'true'
     steps:
+      - name: Clear sparse checkout state from earlier jobs
+        working-directory: ${{ github.workspace }}
+        run: rm -f .git/index.lock .git/info/sparse-checkout .git/config.worktree; git config --file .git/config --unset-all core.sparseCheckout || true
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -815,6 +839,9 @@ jobs:
     needs: [changes]
     if: needs.changes.outputs.backend == 'true'
     steps:
+      - name: Clear sparse checkout state from earlier jobs
+        working-directory: ${{ github.workspace }}
+        run: rm -f .git/index.lock .git/info/sparse-checkout .git/config.worktree; git config --file .git/config --unset-all core.sparseCheckout || true
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -987,6 +1014,9 @@ jobs:
       - name: Pull request pool in use
         if: vars.STABILEO_PR_POOL == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' && runner.environment != 'self-hosted'
         run: echo "::warning title=Pull request pool not used::STABILEO_PR_POOL is true, but this same-repository pull request ran on a GitHub-hosted runner. Check STABILEO_SELF_HOSTED and the stabileo-pr runners (Runner pools workflow)."
+      - name: Clear sparse checkout state from earlier jobs
+        working-directory: ${{ github.workspace }}
+        run: rm -f .git/index.lock .git/info/sparse-checkout .git/config.worktree; git config --file .git/config --unset-all core.sparseCheckout || true
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           clean: true
@@ -1058,6 +1088,9 @@ jobs:
     needs: [changes]
     if: needs.changes.outputs.web == 'true'
     steps:
+      - name: Clear sparse checkout state from earlier jobs
+        working-directory: ${{ github.workspace }}
+        run: rm -f .git/index.lock .git/info/sparse-checkout .git/config.worktree; git config --file .git/config --unset-all core.sparseCheckout || true
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           clean: true
@@ -1391,6 +1424,9 @@ jobs:
     needs: [changes, wasm, research-wasm]
     if: needs.changes.outputs.web == 'true'
     steps:
+      - name: Clear sparse checkout state from earlier jobs
+        working-directory: ${{ github.workspace }}
+        run: rm -f .git/index.lock .git/info/sparse-checkout .git/config.worktree; git config --file .git/config --unset-all core.sparseCheckout || true
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           clean: true
@@ -1487,6 +1523,9 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
+      - name: Clear sparse checkout state from earlier jobs
+        working-directory: ${{ github.workspace }}
+        run: rm -f .git/index.lock .git/info/sparse-checkout .git/config.worktree; git config --file .git/config --unset-all core.sparseCheckout || true
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -1842,6 +1881,9 @@ jobs:
     needs: [changes, wasm, research-wasm]
     if: needs.changes.outputs.web_build == 'true'
     steps:
+      - name: Clear sparse checkout state from earlier jobs
+        working-directory: ${{ github.workspace }}
+        run: rm -f .git/index.lock .git/info/sparse-checkout .git/config.worktree; git config --file .git/config --unset-all core.sparseCheckout || true
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           clean: true
@@ -2406,6 +2448,9 @@ jobs:
       STABILEO_E2E_PROFILE: production
       VITEST_WORKERS: '2'
     steps:
+      - name: Clear sparse checkout state from earlier jobs
+        working-directory: ${{ github.workspace }}
+        run: rm -f .git/index.lock .git/info/sparse-checkout .git/config.worktree; git config --file .git/config --unset-all core.sparseCheckout || true
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           clean: true
