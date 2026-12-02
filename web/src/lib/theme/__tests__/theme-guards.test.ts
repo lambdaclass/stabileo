@@ -116,7 +116,12 @@ const lightTokens = (() => {
   return new Map([...block.slice(0, block.indexOf('\n}')).matchAll(/(--[\w-]+)\s*:([^;}]*)/g)].map((m) => [m[1]!, m[2]!.trim()]));
 })();
 
+const definedTokens = new Set([...stripComments(readFileSync(join(SRC, 'styles/tokens.css'), 'utf8')).matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]!));
+
 const CSS_WIDE = /^(?:initial|inherit|unset|revert|revert-layer)$/i;
+
+type Tokens = { light: ReadonlyMap<string, string>; defined: ReadonlySet<string> };
+const TOKENS: Tokens = { light: lightTokens, defined: definedTokens };
 const DARK_INK = /^--st-ink(?:-\d)?$/;
 
 type VarRef = { name: string; fallback: string | null };
@@ -149,19 +154,29 @@ function setsInitial(texts: readonly string[]): Set<string> {
   return out;
 }
 
-function shields(name: string, invalidated: ReadonlySet<string>): boolean {
-  const value = lightTokens.get(name);
-  return value !== undefined && value !== '' && !CSS_WIDE.test(value) && darkInkIn(value, invalidated) === 0 && !invalidated.has(name);
+function shields(name: string, invalidated: ReadonlySet<string>, tokens: Tokens, seen: ReadonlySet<string> = new Set()): boolean {
+  const value = tokens.light.get(name);
+  if (value === undefined || value === '' || CSS_WIDE.test(value) || invalidated.has(name) || seen.has(name)) return false;
+  const inside = new Set([...seen, name]);
+  return darkInkIn(value, invalidated, tokens) === 0 && resolves(value, invalidated, tokens, inside);
 }
 
-function darkInkIn(text: string, invalidated: ReadonlySet<string>): number {
-  return varRefs(text).reduce((n, r) => n + (DARK_INK.test(r.name) ? 1 : 0) + (r.fallback === null || (!DARK_INK.test(r.name) && shields(r.name, invalidated)) ? 0 : darkInkIn(r.fallback, invalidated)), 0);
+function resolves(text: string, invalidated: ReadonlySet<string>, tokens: Tokens, seen: ReadonlySet<string>): boolean {
+  return varRefs(text).every((r) => {
+    const own = tokens.defined.has(r.name) && !seen.has(r.name) && !invalidated.has(r.name)
+      && (!tokens.light.has(r.name) || shields(r.name, invalidated, tokens, seen));
+    return own || (r.fallback !== null && resolves(r.fallback, invalidated, tokens, seen));
+  });
+}
+
+function darkInkIn(text: string, invalidated: ReadonlySet<string>, tokens: Tokens = TOKENS): number {
+  return varRefs(text).reduce((n, r) => n + (DARK_INK.test(r.name) ? 1 : 0) + (r.fallback === null || (!DARK_INK.test(r.name) && shields(r.name, invalidated, tokens)) ? 0 : darkInkIn(r.fallback, invalidated, tokens)), 0);
 }
 
 const componentInitials = () => setsInitial(files(SRC, /\.(svelte|css|ts)$/).filter((p) => themed(p) && !p.endsWith('styles/tokens.css')).map((p) => readFileSync(p, 'utf8')));
 
-function darkInk(text: string, invalidated: ReadonlySet<string> = new Set()): number {
-  return darkInkIn(stripComments(text), invalidated);
+function darkInk(text: string, invalidated: ReadonlySet<string> = new Set(), tokens: Tokens = TOKENS): number {
+  return darkInkIn(stripComments(text), invalidated, tokens);
 }
 
 describe('the dark ink guard', () => {
@@ -180,6 +195,17 @@ describe('the dark ink guard', () => {
     expect(darkInk('a { background: var(--my-own, var(--st-ink)); }')).toBe(1);
     expect(lightTokens.has('--st-ink')).toBe(false);
     expect(darkInk('a { background: var(--st-ink, var(--st-ink-2)); }')).toBe(2);
+  });
+
+  it('a light token whose value depends on an undefined or cyclic token does not shield the fallback', () => {
+    const tokens = (light: Record<string, string>, defined: string[]): Tokens => ({ light: new Map(Object.entries(light)), defined: new Set([...Object.keys(light), ...defined]) });
+    const ref = 'a { background: var(--st-surface, var(--st-ink)); }';
+    expect(darkInk(ref, new Set(), tokens({ '--st-surface': 'var(--missing)' }, []))).toBe(1);
+    expect(darkInk(ref, new Set(), tokens({ '--st-surface': 'var(--missing, #fff)' }, []))).toBe(0);
+    expect(darkInk(ref, new Set(), tokens({ '--st-surface': 'var(--st-a)', '--st-a': 'var(--st-surface)' }, []))).toBe(1);
+    expect(darkInk(ref, new Set(), tokens({ '--st-surface': 'var(--st-a)', '--st-a': 'var(--missing)' }, []))).toBe(1);
+    expect(darkInk(ref, new Set(), tokens({ '--st-surface': 'var(--base)' }, ['--base']))).toBe(0);
+    expect(darkInk(ref, new Set(), tokens({ '--st-surface': 'var(--st-a)', '--st-a': '#fff' }, []))).toBe(0);
   });
 
   it('does not read another token that starts the same', () => {
