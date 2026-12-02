@@ -611,7 +611,7 @@ const examples: Record<string, () => SolverInput> = {
     ],
   }),
 
-  'howe-truss': () => makeInput({
+  'pratt-truss': () => makeInput({
     nodes: [
       [1, 0, 0], [2, 4, 0], [3, 8, 0], [4, 12, 0], [5, 16, 0],
       [6, 0, 4], [7, 4, 4], [8, 8, 4], [9, 12, 4], [10, 16, 4],

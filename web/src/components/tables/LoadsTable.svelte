@@ -12,6 +12,7 @@
   import { globalComponent, XYZ, modelRot, modelVec, planeGlobalValue, twoD, userRot, userVec } from '../../lib/axes/display';
   import { pruneStaleSelection } from '../../lib/store/selection-prune';
   import { setLoadCasesEnabled } from '../../lib/actions/load-cases';
+  import { chooseSelfWeightCase, selfWeightCaseLocked } from '../../lib/store/view-base.svelte';
 
   // Load cases and combinations: switched in Basic from the top of the fold, always on elsewhere.
   const casesShown = $derived(uiStore.showLoadCasePicker);
@@ -31,6 +32,7 @@
     if (chosen !== null && cases.some((c) => c.id === chosen)) return chosen;
     return (cases.find((c) => c.type === 'D') ?? cases[0])?.id ?? null;
   });
+  const caseLocked = $derived(selfWeightCaseLocked());
 
 
 
@@ -87,13 +89,15 @@
       </label>
       {#if casesShown}
         <span class="sw-in">{t('table.selfWeightIn')}</span>
-        <select class="sw-case" value={String(selfWeightCase ?? '')} disabled={!uiStore.includeSelfWeight}
-          onchange={(e) => { uiStore.selfWeightCaseId = parseInt(e.currentTarget.value); resultsStore.clear(); }}
-          data-testid="selfweight-case">
-          {#each modelStore.loadCases as lc}
-            <option value={String(lc.id)}>{lc.type ? `${lc.type} · ` : ''}{caseNameShown(lc)}</option>
-          {/each}
-        </select>
+        <span class="sw-case-wrap" title={caseLocked ? t('view.selfWeightCaseLocked') : undefined}>
+          <select class="sw-case" value={String(selfWeightCase ?? '')} disabled={!uiStore.includeSelfWeight || caseLocked}
+            onchange={(e) => { if (chooseSelfWeightCase(parseInt(e.currentTarget.value))) resultsStore.clear(); }}
+            data-testid="selfweight-case">
+            {#each modelStore.loadCases as lc}
+              <option value={String(lc.id)}>{lc.type ? `${lc.type} · ` : ''}{caseNameShown(lc)}</option>
+            {/each}
+          </select>
+        </span>
       {/if}
     </div>
     {#if casesShown}<CombosTable />{/if}
@@ -329,7 +333,7 @@
     font-size: 0.75rem;
     color: var(--st-text-2);
     cursor: pointer;
-    background: rgba(19, 33, 45, 0.4);
+    background: color-mix(in srgb, var(--st-surface-2) 40%, transparent);
     border: 1px solid var(--st-surface-3);
     border-radius: 4px;
     margin-bottom: 0.3rem;
@@ -349,8 +353,9 @@
     color: var(--st-text);
     font-size: 0.72rem;
     cursor: pointer;
-    max-width: 55%;
+    max-width: 100%;
   }
+  .sw-case-wrap { display: inline-flex; max-width: 55%; }
   .sw-case:disabled { opacity: 0.5; }
   .selfweight-row span {
     font-weight: 500;
@@ -369,7 +374,7 @@
   }
 
   tr:hover {
-    background: rgba(127, 212, 204, 0.05);
+    background: color-mix(in srgb, var(--st-value) 5%, transparent);
   }
 
 

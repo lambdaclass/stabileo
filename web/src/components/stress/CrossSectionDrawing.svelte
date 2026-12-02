@@ -1441,7 +1441,7 @@
     text-transform: uppercase;
     letter-spacing: 0.5px;
     cursor: pointer;
-    border-bottom: 1px solid rgba(26, 74, 122, 0.3);
+    border-bottom: 1px solid color-mix(in srgb, var(--st-blue) 30%, transparent);
   }
 
   .ssp-section-toggle:hover {
@@ -1479,7 +1479,7 @@
     font-size: 0.55rem;
     border: 1px solid var(--st-surface-3);
     border-radius: 3px;
-    background: rgba(19, 33, 45, 0.8);
+    background: color-mix(in srgb, var(--st-surface-2) 80%, transparent);
     color: var(--st-text-3);
     cursor: pointer;
     padding: 0;
@@ -1512,13 +1512,13 @@
   .ssp-toggle-sigma.active {
     color: var(--st-value);
     border-color: var(--st-value);
-    background: rgba(127, 212, 204, 0.12);
+    background: color-mix(in srgb, var(--st-value) 12%, transparent);
   }
 
   .ssp-toggle-cp.active {
     color: var(--st-value);
     border-color: var(--st-value);
-    background: rgba(127, 212, 204, 0.12);
+    background: color-mix(in srgb, var(--st-value) 12%, transparent);
   }
 
   /* ── Maximised figure ─────────────────────────────────────────
@@ -1542,7 +1542,7 @@
     pointer-events: none;
     /* Enough to lift the figure off the model behind it, with no blur: the
        structure stays readable, and the section belongs to a member on it. */
-    background: rgba(8, 16, 22, 0.82);
+    background: color-mix(in srgb, var(--st-bg) 82%, transparent);
   }
   /* Give the interactive parts their events back. */
   .ssp-cross-wrap.maximized :global(.ssp-svg-toggles),
@@ -1569,27 +1569,27 @@
   .ssp-cross-wrap.maximized :global(.ssp-svg-toggles) {
     padding: 4px 8px;
     border-radius: 6px;
-    background: rgba(12, 22, 32, 0.9);
-    border: 1px solid rgba(26, 74, 122, 0.5);
+    background: color-mix(in srgb, var(--st-bg) 90%, transparent);
+    border: 1px solid color-mix(in srgb, var(--st-blue) 50%, transparent);
   }
 
   .ssp-toggle-max { font-size: 0.62rem; }
   .ssp-toggle-max.active {
     color: var(--st-value);
     border-color: var(--st-value);
-    background: rgba(127, 212, 204, 0.12);
+    background: color-mix(in srgb, var(--st-value) 12%, transparent);
   }
 
   .ssp-toggle-map.active {
     color: var(--st-value);
     border-color: var(--st-value);
-    background: rgba(127, 212, 204, 0.12);
+    background: color-mix(in srgb, var(--st-value) 12%, transparent);
   }
 
   .ssp-toggle-tor.active {
     color: var(--st-accent);
     border-color: var(--st-accent);
-    background: rgba(127, 212, 204, 0.1);
+    background: color-mix(in srgb, var(--st-value) 10%, transparent);
   }
 
   .ssp-toggle-ecc.active {
@@ -1689,13 +1689,13 @@
     width: 13px;
     height: 13px;
     border-radius: 50%;
-    background: rgba(127, 212, 204, 0.12);
+    background: color-mix(in srgb, var(--st-value) 12%, transparent);
     color: var(--st-value);
     font-size: 0.5rem;
     font-weight: 700;
     cursor: help;
     flex-shrink: 0;
-    border: 1px solid rgba(127, 212, 204, 0.25);
+    border: 1px solid color-mix(in srgb, var(--st-value) 25%, transparent);
     opacity: 0.6;
     transition: opacity 0.15s;
     font-style: normal;
@@ -1705,6 +1705,6 @@
 
   .ssp-help:hover {
     opacity: 1;
-    background: rgba(127, 212, 204, 0.25);
+    background: color-mix(in srgb, var(--st-value) 25%, transparent);
   }
 </style>

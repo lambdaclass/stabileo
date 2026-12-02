@@ -45,16 +45,20 @@ test.describe('@smoke Basic interaction and view', () => {
 
   test('kept both: a second click on the same spot selects the other one', async ({ page }) => {
     await boot(page);
-    const { at } = await drawTwice(page);
+    await drawTwice(page);
     await page.getByTestId('connection-decline').click();
     await expect.poll(() => census(page)).toEqual({ nodes: 2, members: 2 });
     await page.keyboard.press('Escape');
     await page.getByTestId('rb-cmd-select').click();
-    await at(0.4, 0.55);
+    const onTheBeam = async () => {
+      const [a, b] = await page.evaluate(() => window.__stabileo.nodeIds().map((n) => window.__stabileo.nodeScreenPos(n)!));
+      await page.mouse.click(a.x + (b.x - a.x) * 0.4, a.y + (b.y - a.y) * 0.4);
+    };
+    await onTheBeam();
     await expect.poll(async () => (await selected(page)).elements).toEqual([1]);
-    await at(0.4, 0.55);
+    await onTheBeam();
     await expect.poll(async () => (await selected(page)).elements).toEqual([2]);
-    await at(0.4, 0.55);
+    await onTheBeam();
     await expect.poll(async () => (await selected(page)).elements).toEqual([1]);
   });
 

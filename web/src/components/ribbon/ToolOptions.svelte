@@ -16,6 +16,7 @@
   import ToolSupportOptions from '../floating-tools/ToolSupportOptions.svelte';
   import ToolLoadOptions from '../floating-tools/ToolLoadOptions.svelte';
   import SelectedEntityPanel from '../floating-tools/SelectedEntityPanel.svelte';
+  import { selectKindsFor } from '../../lib/model/select-kinds';
 
   /*
    * `influenceLine` belongs here too. It is armed from Advanced analysis, not
@@ -24,7 +25,7 @@
    * gone on desktop, arming it left no way to choose the quantity at all: a
    * working feature reachable but unusable.
    */
-  const HAS_OPTIONS = ['select', 'node', 'element', 'support', 'load', 'influenceLine'];
+  const HAS_OPTIONS = ['select', 'pan', 'moveNodes', 'node', 'element', 'support', 'load', 'influenceLine'];
   const showOptions = $derived(HAS_OPTIONS.includes(uiStore.currentTool));
 
   /*
@@ -38,6 +39,14 @@
   // Only a support or load the model still has: one deleted from its table or undone edits nothing.
   const editing = $derived(editingKind());
   const creating = $derived(!editing && (uiStore.currentTool === 'support' || uiStore.currentTool === 'load'));
+  const moving = $derived(uiStore.currentTool === 'pan' || uiStore.currentTool === 'moveNodes');
+  const kinds = $derived(selectKindsFor(uiStore.appMode === 'pro'));
+  const allOn = $derived(uiStore.allKindsOn(kinds.map((k) => k.id)));
+
+  function moveBy(mode: 'view' | 'nodes') {
+    uiStore.moveMode = mode;
+    uiStore.currentTool = mode === 'nodes' ? 'moveNodes' : 'pan';
+  }
 </script>
 
 {#if editing}
@@ -45,13 +54,25 @@
   <span class="tb-sep" aria-hidden="true"></span>
   <SelectedEntityPanel inBar />
 {:else if showOptions}
-  <span class="tb-tool-name" data-testid={creating ? 'tool-mode-create' : undefined}>{t(creating ? (uiStore.currentTool === 'load' ? 'float.createLoad' : 'float.createSupport') : `float.${uiStore.currentTool}`)}</span>
+  <span class="tb-tool-name" data-testid={creating ? 'tool-mode-create' : undefined}>{t(creating ? (uiStore.currentTool === 'load' ? 'float.createLoad' : 'float.createSupport') : moving ? 'move.title' : `float.${uiStore.currentTool}`)}</span>
   <span class="tb-sep" aria-hidden="true"></span>
   <!--
     No select options here any more: they live in the Selection panel, so
     there is one control for one setting rather than two that can disagree.
   -->
-  {#if uiStore.currentTool === 'node'}
+  {#if moving}
+    <button class="tb-btn" class:on={uiStore.currentTool === 'pan'} aria-pressed={uiStore.currentTool === 'pan'} onclick={() => moveBy('view')} data-testid="bar-move-view">{t('move.view')}</button>
+    <button class="tb-btn" class:on={uiStore.currentTool === 'moveNodes'} aria-pressed={uiStore.currentTool === 'moveNodes'} onclick={() => moveBy('nodes')} data-testid="bar-move-nodes">{t('move.nodes')}</button>
+  {:else if uiStore.currentTool === 'select'}
+    {#each kinds as k (k.id)}
+      {@const on = uiStore.selectsKind(k.id)}
+      <button class="tb-btn" class:on aria-pressed={on} title={t(k.hint)} onclick={() => uiStore.toggleSelectKind(k.id)} data-testid="bar-select-{k.id}">{t(k.key)}</button>
+    {/each}
+    <span class="tb-sep" aria-hidden="true"></span>
+    <button class="tb-btn tb-all" class:on={allOn} aria-pressed={allOn} title={t('selection.allTip')}
+      onclick={() => uiStore.toggleAllKinds(kinds.map((k) => k.id))}
+      data-testid="bar-select-all">{t('selection.all')}</button>
+  {:else if uiStore.currentTool === 'node'}
     <ToolNodeOptions />
   {:else if uiStore.currentTool === 'element'}
     <ToolElementOptions />
@@ -75,7 +96,7 @@
     {/each}
   {/if}
 {:else}
-  <span class="tb-hint">{t('float.' + uiStore.currentTool)}</span>
+  <span class="tb-hint" title={t('float.' + uiStore.currentTool)}>{t('float.' + uiStore.currentTool)}</span>
 {/if}
 
 <style>
@@ -126,5 +147,6 @@
 
   .tb-btn:hover { background: var(--st-surface-3); color: var(--st-text); }
   .tb-btn.on { color: var(--st-accent); border-color: var(--st-accent); }
+  .tb-all { font-weight: 600; }
 
 </style>

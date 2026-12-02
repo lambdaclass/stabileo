@@ -255,11 +255,11 @@
     cursor: pointer;
   }
   .rc-btn:disabled, .rc-banner-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-  .rc-primary { background: var(--st-accent, #4a90d9); border-color: var(--st-accent, #4a90d9); color: #fff; }
+  .rc-primary { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .rc-banner {
     position: fixed;
     left: 50%;
-    bottom: 44px;
+    bottom: 92px;
     transform: translateX(-50%);
     /* Above the app's own bars and drawers, below the notice itself. */
     z-index: 250;
@@ -289,7 +289,7 @@
   @media (max-width: 600px) {
     .rc { padding: 12px; max-height: calc(100dvh - 24px); }
     .rc-actions .rc-btn { flex: 1 1 100%; }
-    .rc-banner { width: calc(100vw - 24px); }
+    .rc-banner { width: calc(100vw - 24px); bottom: 44px; }
     .rc-banner > span { flex-basis: 100%; }
     .rc-banner-btn { flex: 1; }
   }

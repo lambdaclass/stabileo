@@ -478,11 +478,11 @@
   }
 
   .pro-nodes-table tbody tr:hover {
-    background: rgba(127, 212, 204, 0.08);
+    background: color-mix(in srgb, var(--st-value) 8%, transparent);
   }
 
   .pro-nodes-table tr.selected {
-    background: rgba(127, 212, 204, 0.18);
+    background: color-mix(in srgb, var(--st-value) 18%, transparent);
     box-shadow: inset 3px 0 0 var(--st-value);
   }
 

@@ -100,7 +100,7 @@ const examples = new Map<string, Promise<Built>>();
 async function buildExample(name: string): Promise<Built> {
   let pending = examples.get(name);
   if (!pending) {
-    pending = build(() => modelStore.loadExample(name));
+    pending = build(async () => { await modelStore.loadExample(name); });
     examples.set(name, pending);
   }
   return plainDeepCopy(await pending);

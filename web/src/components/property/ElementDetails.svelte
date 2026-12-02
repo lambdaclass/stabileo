@@ -385,13 +385,13 @@
   .panel-section h3 {
     font-size: 0.75rem;
     text-transform: uppercase;
-    color: #888;
+    color: var(--st-text-2);
     letter-spacing: 0.05em;
   }
 
   h4 {
     font-size: 0.7rem;
-    color: #aaa;
+    color: var(--st-text-2);
     margin-top: 0.5rem;
   }
 
@@ -404,10 +404,10 @@
 
   select {
     padding: 0.5rem;
-    background: #0f3460;
-    border: 1px solid #1a4a7a;
+    background: var(--st-surface-3);
+    border: 1px solid var(--st-hair-strong);
     border-radius: 4px;
-    color: #eee;
+    color: var(--st-text);
     font-size: 0.875rem;
   }
 
@@ -426,10 +426,10 @@
 
   .icon-btn {
     padding: 0.15rem 0.35rem;
-    background: #0f3460;
-    border: 1px solid #1a4a7a;
+    background: var(--st-surface-3);
+    border: 1px solid var(--st-hair-strong);
     border-radius: 3px;
-    color: #aaa;
+    color: var(--st-text-2);
     cursor: pointer;
     font-size: 0.75rem;
     line-height: 1;
@@ -442,7 +442,7 @@
   }
 
   .profile-icon-btn {
-    color: #4ecdc4;
+    color: var(--st-value);
   }
 
   .profile-icon-btn:hover {
@@ -461,10 +461,10 @@
     gap: 0.25rem;
     padding: 0.2rem 0.5rem;
     font-size: 0.72rem;
-    background: #0f3460;
-    border: 1px solid #1a4a7a;
+    background: var(--st-surface-3);
+    border: 1px solid var(--st-hair-strong);
     border-radius: 4px;
-    color: #888;
+    color: var(--st-text-2);
     cursor: pointer;
     transition: all 0.15s;
   }
@@ -474,14 +474,14 @@
   }
 
   .hinge-btn.active {
-    background: #e94560;
+    background: var(--st-accent-fill);
     border-color: #ff6b6b;
-    color: white;
+    color: var(--st-text-on-accent);
   }
 
   .hinge-btn.active:hover {
     background: #c73050;
-    border-color: #e94560;
+    border-color: var(--st-accent);
   }
 
   .hinge-btn:hover {
@@ -499,12 +499,12 @@
   }
 
   .btn-danger {
-    background: #e94560;
-    color: white;
+    background: var(--st-danger-fill);
+    color: var(--st-text-on-accent);
   }
 
   .btn-danger:hover {
-    background: #ff6b6b;
+    background: var(--st-danger-fill-hover);
   }
 
   .ratio-ok {
@@ -513,7 +513,7 @@
   }
 
   .ratio-warn {
-    color: #ff5252;
+    color: var(--st-danger);
     font-weight: 600;
   }
 </style>

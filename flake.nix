@@ -60,7 +60,7 @@
             pkgs.just
             pkgs.jq
             pkgs.curl
-            pkgs.python3
+            (pkgs.python3.withPackages (ps: [ ps.pyyaml ]))
             pkgs.git
             pkgs.gh
             pkgs.gnumake

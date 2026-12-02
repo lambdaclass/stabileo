@@ -198,7 +198,7 @@
     text-align: right;
   }
   .matrix-table th.hl {
-    background: rgba(127, 212, 204, 0.2);
+    background: color-mix(in srgb, var(--st-value) 20%, transparent);
     color: var(--st-value);
   }
   .matrix-table td {
@@ -211,10 +211,10 @@
   .matrix-table td.neg { color: var(--st-accent); }
   .matrix-table td.zero { color: var(--st-text-3); }
   .matrix-table td.hl {
-    background: rgba(127, 212, 204, 0.08);
+    background: color-mix(in srgb, var(--st-value) 8%, transparent);
   }
   .matrix-table td.hl-both {
-    background: rgba(127, 212, 204, 0.2);
+    background: color-mix(in srgb, var(--st-value) 20%, transparent);
     font-weight: 600;
   }
 
@@ -224,7 +224,7 @@
     min-width: 48px;
   }
   .quiz-cell.quiz-correct {
-    background: rgba(127, 212, 204, 0.2) !important;
+    background: color-mix(in srgb, var(--st-value) 20%, transparent) !important;
     border-color: var(--st-value) !important;
   }
   .quiz-cell.quiz-wrong {
@@ -236,7 +236,7 @@
   }
   .quiz-input {
     width: 48px;
-    background: rgba(255, 255, 255, 0.05);
+    background: color-mix(in srgb, var(--st-text) 5%, transparent);
     border: 1px dashed var(--st-hair);
     border-radius: 2px;
     color: var(--st-text);
@@ -248,7 +248,7 @@
   .quiz-input:focus {
     outline: none;
     border-color: var(--st-value);
-    background: rgba(127, 212, 204, 0.08);
+    background: color-mix(in srgb, var(--st-value) 8%, transparent);
   }
   .quiz-input::placeholder {
     color: var(--st-text-3);

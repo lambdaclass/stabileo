@@ -26,7 +26,7 @@ import { computeInfluenceLine } from '../influence-service';
 import { runLegacyPlasticCollapse } from './legacy-plastic-helper';
 
 const EX2 = ['simply-supported', 'cantilever', 'cantilever-point', 'point-loads', 'gerber-beam', 'continuous-beam',
-  'spring-support', 'settlement', 'thermal', 'truss', 'warren-truss', 'howe-truss', 'three-hinge-arch',
+  'spring-support', 'settlement', 'thermal', 'truss', 'warren-truss', 'pratt-truss', 'howe-truss', 'three-hinge-arch',
   'portal-frame', 'two-story-frame', 'bridge-moving-load', 'frame-cirsoc-dl', 'building-3story-dlw', 'frame-seismic'];
 const EX3 = ['3d-cantilever-load', '3d-torsion-beam', 'hinged-arch-3d', '3d-portal-frame', 'grid-beams',
   '3d-space-truss', 'space-frame', 'tower-3d-2', 'tower-3d-4', '3d-nave-industrial'];

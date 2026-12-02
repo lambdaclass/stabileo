@@ -47,6 +47,6 @@
     font: inherit; font-size: 0.7rem; white-space: nowrap; cursor: pointer;
   }
   .wr-btn:hover { color: var(--st-text); border-color: var(--st-accent); }
-  .wr-btn.on { background: var(--st-accent); border-color: var(--st-accent); color: #fff; }
+  .wr-btn.on { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .wr-btn:focus-visible { outline: 2px solid var(--st-focus); outline-offset: 2px; }
 </style>

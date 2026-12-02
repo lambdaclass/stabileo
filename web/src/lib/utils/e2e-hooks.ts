@@ -286,6 +286,8 @@ export interface StabileoTestHooks {
   /** The nodes the model rings while drawing: a member's first node, a plate's corners. */
   drawPicked(): number[];
   nodeCount(): number;
+  /** Plates and quads in the model on screen. */
+  shellCount(): number;
   supportCount(): number;
   reinforcement(elementId: number): unknown;
   rebarSummary(elementId: number): string;
@@ -806,6 +808,7 @@ export function installE2EHooks(): void {
     drawPicked: () => (drawState.memberStart !== null && uiStore.currentTool === 'element'
       ? [drawState.memberStart] : [...uiStore.shellNodePick.picked]),
     nodeCount: () => modelStore.nodes.size,
+    shellCount: () => modelStore.plates.size + modelStore.quads.size,
     supportCount: () => modelStore.supports.size,
     plates: () => physicalPlates().map((p) => ({
       id: p.id, name: p.name, status: plateStatus(p.id),

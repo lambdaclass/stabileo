@@ -32,6 +32,13 @@ test.describe('@smoke the plan view', () => {
     expect(turned.target[0]).toBeCloseTo(plan.target[0], 6);
     expect(turned.target[1]).toBeCloseTo(plan.target[1], 6);
 
+    await page.getByTestId('dock-fit').click();
+    await page.getByTestId('dock-fit').click();
+    await expect(page.getByTestId('plan-view-chip'), 'fitting twice keeps the plan view').toBeVisible();
+    const fitted = (await page.evaluate(() => window.__stabileo.cameraState()))!;
+    expect(fitted.polarDeg).toBeLessThan(0.001);
+    expect(fitted.pos[0] - fitted.target[0], 'and its quarter turn').toBeGreaterThan(0);
+
     await page.getByTestId('plan-view-exit').click();
     const left = (await page.evaluate(() => window.__stabileo.cameraState()))!;
     expect(left.polarDeg, 'tipped off the pole again, so an orbit does not spin').toBeGreaterThan(0.5);

@@ -184,7 +184,7 @@ told. They are results versions 27, 28 and 29, the next free numbers when the st
 ## Results snapshot gate
 
 A pull request that changes any result must say so (#716; #461 changed steel verdicts and no
-check noticed). A reference corpus (`web/src/lib/results-snapshot/corpus.ts`, 39 cases) is solved
+check noticed). A reference corpus (`web/src/lib/results-snapshot/corpus.ts`) is solved
 on every pull request and in the merge queue, and compared with its committed snapshots in
 `web/results-snapshots/` (one file per case).
 

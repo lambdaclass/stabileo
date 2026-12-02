@@ -440,8 +440,8 @@
   .col-def { font-size: 0.64rem; color: var(--st-text-3); white-space: nowrap; }
   .pro-loads-table td { padding: 4px 6px; border-bottom: 1px solid var(--st-surface-2); color: var(--st-text-2); }
   .pro-loads-table tbody tr { cursor: pointer; transition: background 0.1s; }
-  .pro-loads-table tbody tr:hover { background: rgba(127, 212, 204, 0.08); }
-  .pro-loads-table tbody tr.selected { background: rgba(127, 212, 204, 0.18); box-shadow: inset 3px 0 0 var(--st-value); }
+  .pro-loads-table tbody tr:hover { background: color-mix(in srgb, var(--st-value) 8%, transparent); }
+  .pro-loads-table tbody tr.selected { background: color-mix(in srgb, var(--st-value) 18%, transparent); box-shadow: inset 3px 0 0 var(--st-value); }
   /* Global under the wrap: a cell's input is also drawn by `QuantityInput`. */
   .pro-loads-table-wrap :global(.inp-cell) { background: transparent; border: 1px solid transparent; border-radius: 3px; color: var(--st-text-2); font-size: 0.72rem; font-family: monospace; padding: 2px 4px; width: 60px; text-align: right; }
   .pro-loads-table-wrap :global(.inp-cell:hover) { border-color: var(--st-surface-3); }
