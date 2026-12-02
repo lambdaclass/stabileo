@@ -16863,6 +16863,7 @@ const fr: Translations = {
   "rcSheets.r3d.bars.other": "{n} barres",
   "rcSheets.r3d.show": "Voir les barres en 3D",
   "rcSheets.r3d.hint": "Les barres que proposent les feuilles de ferraillage, là où leurs dessins les placent et telles que la nomenclature de façonnage les compte. Tant qu'elles sont affichées, le modèle est masqué ; le béton peut être affiché en fantôme.",
+  "rcSheets.r3d.unverified": "Non vérifié, dessinées en magenta : les barres de ces propositions ne vérifient pas ; ne pas construire d'après elles : {names}.",
   "rcSheets.r3d.ghost": "Béton (fantôme)",
   "rcSheets.r3d.scope": "Afficher",
   "rcSheets.r3d.all": "Tous les éléments",

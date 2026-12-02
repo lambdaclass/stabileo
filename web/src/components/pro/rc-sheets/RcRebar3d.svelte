@@ -2,7 +2,7 @@
   import { onDestroy, untrack } from 'svelte';
   import { t, tp, tpn } from '../../../lib/i18n';
   import type { SheetRows } from '../../../lib/store/rc-sheets.svelte';
-  import { REBAR_FAMILIES, rebarView, saveGhostPreference, sheetBars3d, sheetGhosts3d, shownBars, shownGhosts } from '../../../lib/store/rc-rebar-3d.svelte';
+  import { REBAR_FAMILIES, rebarView, saveGhostPreference, sheetBars3d, sheetGhosts3d, shownBars, shownGhosts, unverifiedShown } from '../../../lib/store/rc-rebar-3d.svelte';
   import { sceneHost } from '../../../lib/viewport3d/scene-host.svelte';
   import { createRebarLayer } from '../../../lib/three/rebar-3d-layer';
   import { createGhostLayer } from '../../../lib/three/rebar-ghost-layer';
@@ -17,6 +17,7 @@
   const all = $derived(rebarView.on && rows ? sheetBars3d(rows) : []);
   const levels = $derived(storeysUp(all.map((b) => b.storey ?? b.level ?? ''), rows?.levels ?? []));
   const shown = $derived(rebarView.on ? shownBars(all, rebarView) : []);
+  const unverified = $derived(rows ? unverifiedShown(shown, rows) : []);
   const ghosts = $derived(rebarView.on && rebarView.ghost && rows ? shownGhosts(sheetGhosts3d(rows), shown, rebarView) : []);
 
   $effect(() => {
@@ -71,6 +72,7 @@
       <input type="checkbox" bind:checked={rebarView.ghost} data-testid="rc-rebar-3d-ghost" />
       <span>{t('rcSheets.r3d.ghost')}</span>
     </label>
+    {#if unverified.length}<p class="r3d-unverified" data-testid="rc-rebar-3d-unverified">{tp('rcSheets.r3d.unverified', { names: unverified.join(', ') })}</p>{/if}
     <p class="r3d-hint">{t('rcSheets.r3d.hint')}</p>
   {/if}
 </div>
@@ -92,5 +94,6 @@
   .r3d-fams { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 0.72rem; color: var(--st-text-2); }
   .r3d-fams label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
   .r3d-ghost { display: flex; align-items: center; gap: 6px; font-size: 0.74rem; color: var(--st-text-2); cursor: pointer; }
+  .r3d-unverified { margin: 0; padding: 4px 8px; border-left: 3px solid #ff2bd6; font-size: 0.72rem; line-height: 1.4; color: var(--st-text); }
   .r3d-hint { margin: 0; font-size: 0.68rem; line-height: 1.45; color: var(--st-text-3); }
 </style>

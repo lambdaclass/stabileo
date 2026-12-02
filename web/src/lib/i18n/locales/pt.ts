@@ -16668,6 +16668,7 @@ const pt: Translations = {
   "rcSheets.r3d.bars.other": "{n} barras",
   "rcSheets.r3d.show": "Ver as barras em 3D",
   "rcSheets.r3d.hint": "As barras que as planilhas propõem, onde os desenhos as colocam e como a planilha de dobramento as conta. Enquanto elas aparecem, o modelo fica oculto; o concreto pode ser mostrado como um fantasma.",
+  "rcSheets.r3d.unverified": "Não verificado, desenhadas em magenta: as barras destas propostas não verificam; não construir com elas: {names}.",
   "rcSheets.r3d.ghost": "Concreto (fantasma)",
   "rcSheets.r3d.scope": "Mostrar",
   "rcSheets.r3d.all": "Todos os elementos",

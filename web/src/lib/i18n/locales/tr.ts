@@ -16864,6 +16864,7 @@ const tr: Translations = {
   "rcSheets.r3d.bars.other": "{n} çubuk",
   "rcSheets.r3d.show": "Donatıları 3B göster",
   "rcSheets.r3d.hint": "Donatı tablolarının önerdiği çubuklar, çizimlerinin yerleştirdiği yerde ve büküm listesinin saydığı gibi. Gösterildikleri sürece model gizlenir; beton saydam bir hayalet olarak gösterilebilir.",
+  "rcSheets.r3d.unverified": "Doğrulanmadı, macenta ile çizildi: bu önerilerin donatısı doğrulanmıyor; buna göre imalat yapmayın: {names}.",
   "rcSheets.r3d.ghost": "Beton (hayalet)",
   "rcSheets.r3d.scope": "Göster",
   "rcSheets.r3d.all": "Tüm elemanlar",

@@ -35,6 +35,7 @@ export interface Rebar3d {
   dia: number;
   mandrel: number;
   segments: V3[][];
+  unverified?: true;
 }
 
 export interface Rebar3dFrames {
