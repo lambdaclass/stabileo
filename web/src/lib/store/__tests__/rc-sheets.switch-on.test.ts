@@ -859,7 +859,12 @@ describe('reinforcement sheets from a solved model', () => {
     solve();
     const col = buildSheetRows().column[1]!;
     const redesign = redesignerOf(col.key)!;
-    const heavy = { ...col.demand, cases: col.demand.cases.map((c) => ({ ...c, pu: c.pu * 9, puMin: (c.puMin ?? c.pu) * 9, puD: (c.puD ?? 0) * 9, mxTop: c.mxTop * 9, mxBot: c.mxBot * 9, myTop: c.myTop * 9, myBot: c.myBot * 9 })) };
+    const heavy = { ...col.demand, cases: col.demand.cases.map((c) => ({
+      ...c, pu: c.pu * 9, puMin: (c.puMin ?? c.pu) * 9, puD: (c.puD ?? 0) * 9, mxTop: c.mxTop * 9, mxBot: c.mxBot * 9, myTop: c.myTop * 9, myBot: c.myBot * 9,
+      ...(c.puTop === undefined ? {} : { puTop: c.puTop * 9 }), ...(c.puBottom === undefined ? {} : { puBottom: c.puBottom * 9 }),
+      ...(c.axialRange ? { axialRange: { min: c.axialRange.min * 9, max: c.axialRange.max * 9 } } : {}),
+      ...(c.inner ? { inner: c.inner.map((p) => ({ pu: p.pu * 9, mx: p.mx * 9, my: p.my * 9 })) } : {}),
+    })) };
     const short = redesign({ ...heavy, b: 0.3, h: 0.3 } as never) as typeof col;
     expect(short.status).toBe('fail');
     const [hint] = resizeHints(short);
