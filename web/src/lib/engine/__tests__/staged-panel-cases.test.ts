@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, it, expect, vi } from 'vitest';
-import { stagedLoadsByCase, stagedStagesPayload, stagedRefusal, stagedCaseChoices, stagedCasesRefusal, parseStageIds } from '../advanced-analyses';
+import { stagedLoadsByCase, stagedStagesPayload, stagedRefusal, stagedCaseChoices, stagedDefaultCaseIds, stagedCasesRefusal, parseStageIds, stageIdsBad, stageDraftsWithout } from '../advanced-analyses';
 
 const source = readFileSync(new URL('../../../components/pro/ProStagedPanel.svelte', import.meta.url), 'utf8');
 function handler(name: string, scope: Record<string, any>) {
@@ -17,7 +17,7 @@ const settlement = { type: 'displacement3d', data: { id: 1, nodeId: 2, dz: -0.01
 
 function setup(stages: any[], loads: any[] = []) {
   const scope: Record<string, any> = {
-    stages, result: null, solving: false,
+    stages, result: null, solving: false, badIds: [],
     onError: vi.fn(), onRan: vi.fn(),
     modelStore: { model: { loadCases: cases, loads }, supports: new Map([[1, { nodeId: 1 }]]) },
     uiStore: { includeSelfWeight: false, axisConvention3D: 'rightHand' },
@@ -60,10 +60,28 @@ describe('the cases a staged run applies', () => {
   it('a new first stage takes every static case and no spectral one', () => {
     const scope: Record<string, any> = {
       stages: [], proAnalyses: { stages: [] }, elementIds: [1], plateIds: [], quadIds: [],
-      modelStore: { model: { loadCases: cases } }, stagedCaseChoices, t: () => 'Stage {n}',
+      modelStore: { model: { loadCases: cases, loads: [] } }, stagedDefaultCaseIds, t: () => 'Stage {n}',
     };
     handler('addStage', scope)();
     expect(scope.proAnalyses.stages[0].caseIds).toEqual([1, 3]);
+  });
+
+  it('a new first stage leaves out a case that prescribes a support displacement', () => {
+    const scope: Record<string, any> = {
+      stages: [], proAnalyses: { stages: [] }, elementIds: [1], plateIds: [], quadIds: [],
+      modelStore: { model: { loadCases: cases, loads: [settlement] } }, stagedCaseChoices, stagedDefaultCaseIds, t: () => 'Stage {n}',
+    };
+    handler('addStage', scope)();
+    expect(scope.proAnalyses.stages[0].caseIds).toEqual([1]);
+    expect(stagedCasesRefusal({ loadCases: cases, loads: [settlement] }, scope.proAnalyses.stages)).toBeNull();
+  });
+
+  it('does not solve while a stage names an id the model no longer has', () => {
+    const scope = setup([stage([1])]);
+    scope.badIds = ['7'];
+    handler('handleStaged', scope)();
+    expect(scope.solveStaged3D).not.toHaveBeenCalled();
+    expect(scope.onError).toHaveBeenLastCalledWith('adv.stageIdsInvalid');
   });
 
   it('a displacement without a case belongs to the first case', () => {
@@ -79,7 +97,8 @@ describe('the ids a stage names', () => {
     expect(parseStageIds(' 3 , 12 ,', new Set([3, 12]))).toEqual({ ids: [3, 12], bad: [] });
     expect(parseStageIds('3,99,-1,1.5', new Set([3]))).toEqual({ ids: [3], bad: ['99', '-1', '1.5'] });
 
-    const scope: Record<string, any> = { drafts: {}, written: null, stages: [stage([1])], proAnalyses: { stages: [] }, parseStageIds, knownFor: () => new Set([1, 3, 12]) };
+    const scope: Record<string, any> = { drafts: {}, stages: [stage([1])], proAnalyses: { stages: [] }, parseStageIds, knownFor: () => new Set([1, 3, 12]) };
+    scope.setDrafts = (d: Record<string, string>) => { scope.drafts = d; };
     scope.proAnalyses.stages = scope.stages;
     scope.edit = handler('edit', scope);
     const editIds = handler('editIds', scope);
@@ -88,5 +107,18 @@ describe('the ids a stage names', () => {
     expect(scope.proAnalyses.stages[0].elementsAdded, 'a bad id does not drop silently into the stage').toEqual([1]);
     editIds(0, 'elementsAdded', '12,3');
     expect(scope.proAnalyses.stages[0].elementsAdded).toEqual([12, 3]);
+  });
+
+  it('flags a saved id the model no longer has, and an untouched field is judged by what it stores', () => {
+    const known = (f: string) => new Set(f.startsWith('elements') ? [1, 2] : []);
+    const saved = { ...stage([1]), elementsAdded: [1, 7], platesAdded: [4] };
+    expect(stageIdsBad([saved], {}, known)).toEqual(['7', '4']);
+    expect(stageIdsBad([saved], { '0:elementsAdded': '1,2' }, known), 'the draft replaces the saved ids it edits').toEqual(['4']);
+    expect(stageIdsBad([stage([1])], {}, known)).toEqual([]);
+  });
+
+  it('removing a stage keeps the drafts of the others, moved to their new index', () => {
+    const drafts = { '0:elementsAdded': '1,3O', '1:elementsRemoved': '2', '2:quadsAdded': 'x', '2:elementsAdded': '5' };
+    expect(stageDraftsWithout(drafts, 1)).toEqual({ '0:elementsAdded': '1,3O', '1:quadsAdded': 'x', '1:elementsAdded': '5' });
   });
 });

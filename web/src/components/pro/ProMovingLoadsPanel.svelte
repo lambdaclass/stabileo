@@ -118,7 +118,7 @@
     const now = modelAt();
     untrack(() => retireStale(now));
   });
-  const sweepAsked = () => JSON.stringify([vehicle(), spacingStep, pathIds, path2Ids, step, gauge]);
+  const sweepAsked = () => JSON.stringify([vehicle(), spacingStep, path2Ids, step, gauge]);
   let resultProvenance: ResultProvenance | null = null;
   let error = $state<string | null>(null);
   let sortBy = $state<EnvelopeComponent>('my');

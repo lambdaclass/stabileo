@@ -3,7 +3,7 @@
  * analysis, the loads it runs on chosen from the cases and combinations, results that stay while
  * another panel is shown and go when the model or their own settings change.
  */
-import { test, expect, loadModel } from './fixtures';
+import { test, expect, loadModel, CURRENT_STAMP } from './fixtures';
 import { openProAnalysis } from './pro-analysis';
 import type { Page } from '@playwright/test';
 
@@ -157,18 +157,70 @@ test.describe('@smoke PRO analyses', () => {
     await page.getByTestId('adv-tab-staged').click();
     await expect(page.getByTestId('stage-0'), 'the stages stay while another analysis is shown').toBeVisible();
     await expect(page.getByTestId('staged-summary')).toBeVisible();
-    await page.getByTestId('stage-elements-0').fill('1,2,3');
-    await expect(page.getByTestId('staged-summary'), 'the result goes with the stages it was computed for').toHaveCount(0);
 
     const ids = page.getByTestId('stage-elements-0');
+    const run = page.getByTestId('adv-run-staged');
+    const flagged = async (field: typeof ids, text: string, bad: string, why: string) => {
+      await expect(field, why).toHaveValue(text);
+      await expect(field, why).toHaveAttribute('aria-invalid', 'true');
+      await expect(page.getByTestId('stage-ids-invalid'), why).toContainText(bad);
+      await expect(run, why).toBeDisabled();
+    };
     await ids.fill('1,3O');
-    await expect(ids, 'what was typed stays to be corrected').toHaveValue('1,3O');
-    await expect(ids).toHaveAttribute('aria-invalid', 'true');
-    await expect(page.getByTestId('stage-ids-invalid')).toContainText('3O');
-    await expect(page.getByTestId('adv-run-staged')).toBeDisabled();
-    await ids.fill('1,3');
+    await flagged(ids, '1,3O', '3O', 'what was typed stays to be corrected');
+    await expect(page.getByTestId('staged-summary'), 'an invalid edit hides the result of the stages it no longer shows').toHaveCount(0);
+    await page.getByTestId('stage-0').getByRole('checkbox').first().click();
+    await flagged(ids, '1,3O', '3O', 'ticking a case');
+    await page.getByTestId('stage-0').locator('.adv-stage-name').fill('Foundations');
+    await flagged(ids, '1,3O', '3O', 'renaming the stage');
+    await page.getByTestId('stage-add').click();
+    await expect(page.getByTestId('stage-1')).toBeVisible();
+    await flagged(ids, '1,3O', '3O', 'adding a stage');
+    await page.getByTestId('stage-remove-1').click();
+    await expect(page.getByTestId('stage-1')).toHaveCount(0);
+    await flagged(ids, '1,3O', '3O', 'removing another stage');
+
+    await ids.fill('');
+    await ids.pressSequentially('1,3');
+    await expect(ids, 'an id list can be typed one key at a time').toHaveValue('1,3');
     await expect(page.getByTestId('stage-ids-invalid')).toHaveCount(0);
-    await expect(page.getByTestId('adv-run-staged')).toBeEnabled();
+    await expect(run).toBeEnabled();
+
+    await page.getByTestId('stage-add').click();
+    const second = page.getByTestId('stage-elements-1');
+    await second.fill('2,9X');
+    await page.getByTestId('stage-remove-0').click();
+    await expect(page.getByTestId('stage-1')).toHaveCount(0);
+    await flagged(ids, '2,9X', '9X', 'the draft follows its stage when an earlier one is removed');
+    await ids.fill('2');
+    await expect(run).toBeEnabled();
+  });
+
+  test('staged construction reports a cantilever\'s tip deflection in millimetres', async ({ pro: page }) => {
+    const P = 10, L = 4, E = 200_000, I = 1e-4;
+    const tipMm = String(Number(((P * L ** 3) / (3 * E * 1000 * I) * 1000).toPrecision(3)));
+    expect(tipMm).toBe('10.7');
+    expect(await page.evaluate((f) => window.__stabileoActions.loadProject(f), {
+      version: '2.0', name: 'Cantilever', analysisMode: 'pro',
+      snapshot: {
+        solvedWith: CURRENT_STAMP,
+        nodes: [[1, { id: 1, x: 0, y: 0, z: 0 }], [2, { id: 2, x: L, y: 0, z: 0 }]],
+        elements: [[1, { id: 1, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1 }]],
+        materials: [[1, { id: 1, name: 'Steel', e: E, nu: 0.3, rho: 0, fy: 355 }]],
+        sections: [[1, { id: 1, name: 'Beam', a: 0.01, iy: I, iz: I, j: 2e-4 }]],
+        supports: [[1, { id: 1, nodeId: 1, type: 'fixed3d' }]],
+        loads: [{ type: 'nodal3d', data: { id: 1, nodeId: 2, caseId: 1, fx: 0, fy: 0, fz: -P, mx: 0, my: 0, mz: 0 } }],
+        loadCases: [{ id: 1, name: 'Dead', type: 'D' }],
+        combinations: [],
+        nextId: { node: 3, element: 2, material: 2, section: 2, support: 2, load: 2, loadCase: 2, combination: 1 },
+      },
+    })).toBe(true);
+    await openProAnalysis(page, 'staged');
+    await page.getByTestId('stage-add').click();
+    await page.getByTestId('adv-run-staged').click();
+    const summary = page.getByTestId('staged-summary');
+    await expect(summary).toContainText(`δmax=${tipMm} mm`, { timeout: 30_000 });
+    await expect(summary).toContainText(`: ${tipMm} mm`);
   });
 
   test('another project starts the pickers afresh', async ({ pro: page }) => {

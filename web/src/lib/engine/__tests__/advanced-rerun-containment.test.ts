@@ -274,9 +274,10 @@ it('the pushover run stamp changes with its target kind and value', () => {
   const shear = s.settingsKey('pushover');
   expect(shear, 'target kind').not.toBe(none);
   s.pushTarget = 250;
-  expect(s.settingsKey('pushover'), 'target value').not.toBe(shear);
+  const shear250 = s.settingsKey('pushover');
+  expect(shear250, 'target value').not.toBe(shear);
   s.pushTargetKind = 'displacement';
-  expect(s.settingsKey('pushover'), 'same value, other kind').not.toBe(shear);
+  expect(s.settingsKey('pushover'), 'same value, other kind').not.toBe(shear250);
 });
 
 it('a moving-load envelope returned with a refusal shows the refusal and no envelope values', async () => {
@@ -335,16 +336,25 @@ function movingScope(extra: Record<string, any>) {
   } as Record<string, any>;
 }
 
-it('a load-train envelope is discarded when the train or the path changes during the sweep', async () => {
-  for (const change of ['train', 'path'] as const) {
-    let train = 'HS20', path = '1,2';
-    const scope = movingScope({
-      sweepAsked: () => JSON.stringify([train, path]),
-      sweepTrains3D: async () => { if (change === 'train') train = 'HL93'; else path = '1,2,3'; return { positions: 4, path: [], elements: new Map() }; },
-    });
+it('a load-train envelope is discarded when the train changes during the sweep, and kept when only the selection does', async () => {
+  const moving = readFileSync(new URL('../../../components/pro/ProMovingLoadsPanel.svelte', import.meta.url), 'utf8');
+  const asked = moving.match(/  const sweepAsked = [^\n]+/)![0];
+  for (const change of ['train', 'selection'] as const) {
+    const scope = movingScope({ train: 'HS20', spacingStep: 1, pathIds: [1, 2], path2Ids: [], step: 0.5, gauge: 1.8 });
+    scope.vehicle = () => scope.train;
+    scope.sweepAsked = new Function('scope', `with (scope) { ${ts.transpile(asked, { target: ts.ScriptTarget.ES2022 })}; return sweepAsked; }`)(scope);
+    scope.sweepTrains3D = async () => {
+      if (change === 'train') scope.train = 'HL93'; else scope.pathIds = [7];
+      return { positions: 4, path: [], elements: new Map() };
+    };
     await movingSweep(scope)();
-    expect(scope.result, change).toBeNull();
-    expect(scope.error, change).toBe('proAnalysis.discardedStale');
+    if (change === 'train') {
+      expect(scope.result, change).toBeNull();
+      expect(scope.error, change).toBe('proAnalysis.discardedStale');
+    } else {
+      expect(scope.result?.positions, 'the sweep runs the path selected when it started').toBe(4);
+      expect(scope.error).toBeNull();
+    }
   }
 });
 

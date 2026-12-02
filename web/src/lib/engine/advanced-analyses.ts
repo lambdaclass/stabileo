@@ -269,10 +269,18 @@ export function stagedCaseChoices<C extends StagedCase>(cases: readonly C[]): C[
   return cases.filter((c) => !c.spectral);
 }
 
+const imposedCaseIds = (model: StagedModel) => new Set(model.loads.filter((l) => l.type === 'displacement3d').map((l) => (l.data as { caseId?: number }).caseId ?? 1));
+
+export function stagedDefaultCaseIds(model: StagedModel): number[] {
+  const imposed = imposedCaseIds(model);
+  return stagedCaseChoices(model.loadCases).filter((c) => !imposed.has(c.id)).map((c) => c.id);
+}
+
 export function stagedCasesRefusal(model: StagedModel, stages: readonly Pick<PanelStage, 'caseIds'>[]): string | null {
   const chosen = new Set(stages.flatMap((s) => s.caseIds));
   if (model.loadCases.some((c) => chosen.has(c.id) && c.spectral)) return 'adv.stagedSpectralCase';
-  if (model.loads.some((l) => l.type === 'displacement3d' && chosen.has((l.data as { caseId?: number }).caseId ?? 1))) return 'adv.stagedImposedCase';
+  const imposed = imposedCaseIds(model);
+  if ([...chosen].some((id) => imposed.has(id))) return 'adv.stagedImposedCase';
   return null;
 }
 
@@ -287,6 +295,28 @@ export function parseStageIds(text: string, known: ReadonlySet<number>): { ids: 
     else bad.push(token);
   }
   return { ids, bad };
+}
+
+export const STAGE_ID_FIELDS = ['elementsAdded', 'elementsRemoved', 'platesAdded', 'platesRemoved', 'quadsAdded', 'quadsRemoved'] as const;
+export type StageIdField = (typeof STAGE_ID_FIELDS)[number];
+export type StageDrafts = Record<string, string>;
+
+export function stageFieldBad(stored: readonly number[], draft: string | undefined, known: ReadonlySet<number>): string[] {
+  return draft === undefined ? stored.filter((id) => !known.has(id)).map(String) : parseStageIds(draft, known).bad;
+}
+
+export function stageIdsBad(stages: readonly PanelStage[], drafts: StageDrafts, known: (f: StageIdField) => ReadonlySet<number>): string[] {
+  return stages.flatMap((stage, i) => STAGE_ID_FIELDS.flatMap((f) => stageFieldBad(stage[f], drafts[`${i}:${f}`], known(f))));
+}
+
+export function stageDraftsWithout(drafts: StageDrafts, removed: number): StageDrafts {
+  const kept: StageDrafts = {};
+  for (const [key, text] of Object.entries(drafts)) {
+    const [i, f] = key.split(':');
+    const n = Number(i);
+    if (n !== removed) kept[`${n > removed ? n - 1 : n}:${f}`] = text;
+  }
+  return kept;
 }
 
 // ─── Pushover ─────────────────────────────────────────────────────

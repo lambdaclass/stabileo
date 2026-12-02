@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
   import Hint from './Hint.svelte';
   import { caseNameShown } from '../../lib/axes/case-names';
   import { knownIssueResultDisposition } from '../../lib/engine/known-issues';
@@ -10,7 +9,7 @@
   import { errorText } from '../../lib/utils/error-text';
   import { centerlineInput } from '../../lib/store/dynamic-input';
   import { caseSolverLoads3D } from '../../lib/engine/solver-service';
-  import { stagedLoadsByCase, stagedStagesPayload, stagedRefusal, stagedCaseChoices, stagedCasesRefusal, parseStageIds, type PanelStage } from '../../lib/engine/advanced-analyses';
+  import { stagedLoadsByCase, stagedStagesPayload, stagedRefusal, stagedDefaultCaseIds, stagedCasesRefusal, parseStageIds, stageIdsBad, stageFieldBad, stageDraftsWithout, type PanelStage, type StageIdField, type StageDrafts } from '../../lib/engine/advanced-analyses';
   import { variableExpansionFor } from '../../lib/engine/variable-members';
   import { solveStaged3D } from '../../lib/engine/wasm-solver';
   import { siteData, stagesForAnalysis } from '../../lib/store/site.svelte';
@@ -32,31 +31,33 @@
 
   const peak = (ds: any[]) => formatAmplitudeMm(Math.max(...ds.map((d: any) => Math.hypot(d.ux ?? 0, d.uy ?? 0, d.uz ?? 0))));
 
-  type IdField = 'elementsAdded' | 'elementsRemoved' | 'platesAdded' | 'platesRemoved' | 'quadsAdded' | 'quadsRemoved';
-  const knownFor = (f: IdField) => new Set(f.startsWith('elements') ? elementIds : f.startsWith('plates') ? plateIds : quadIds);
-  let drafts = $state<Record<string, string>>({});
-  let written: PanelStage[] | null = null;
-  $effect(() => {
-    const now = proAnalyses.stages;
-    untrack(() => { if (now !== written) drafts = {}; });
-  });
-  const badOf = (i: number, f: IdField) => {
-    const draft = drafts[`${i}:${f}`];
-    return draft === undefined ? [] : parseStageIds(draft, knownFor(f)).bad;
-  };
-  const badIds = $derived(Object.keys(drafts).flatMap((k) => { const [i, f] = k.split(':'); return badOf(Number(i), f as IdField); }));
-  const idText = (i: number, f: IdField) => drafts[`${i}:${f}`] ?? stages[i][f].join(',');
+  const knownFor = (f: StageIdField) => new Set(f.startsWith('elements') ? elementIds : f.startsWith('plates') ? plateIds : quadIds);
+  let draftsAt = $state<{ epoch: number; drafts: StageDrafts }>({ epoch: -1, drafts: {} });
+  const drafts = $derived(draftsAt.epoch === modelStore.loadEpoch ? draftsAt.drafts : {});
+  const setDrafts = (next: StageDrafts) => { draftsAt = { epoch: modelStore.loadEpoch, drafts: next }; };
+  const badIds = $derived(stageIdsBad(stages, drafts, knownFor));
+  const badOf = (i: number, f: StageIdField) => stageFieldBad(stages[i][f], drafts[`${i}:${f}`], knownFor(f)).length > 0;
+  const idText = (i: number, f: StageIdField) => drafts[`${i}:${f}`] ?? stages[i][f].join(',');
+  const named = (i: number, f: StageIdField) => stages[i][f].length > 0 || drafts[`${i}:${f}`] !== undefined;
 
   function edit(i: number, patch: Partial<PanelStage>) {
-    const next = stages.map((s, k) => (k === i ? { ...s, ...patch } : s));
-    written = next;
-    proAnalyses.stages = next;
+    proAnalyses.stages = stages.map((s, k) => (k === i ? { ...s, ...patch } : s));
   }
 
-  function editIds(i: number, f: IdField, text: string) {
-    drafts = { ...drafts, [`${i}:${f}`]: text };
+  function editIds(i: number, f: StageIdField, text: string) {
+    setDrafts({ ...drafts, [`${i}:${f}`]: text });
     const { ids, bad } = parseStageIds(text, knownFor(f));
     if (bad.length === 0) edit(i, { [f]: ids });
+  }
+
+  function removeStage(i: number) {
+    setDrafts(stageDraftsWithout(drafts, i));
+    proAnalyses.stages = stages.filter((_, k) => k !== i);
+  }
+
+  function fromPhases() {
+    setDrafts({});
+    proAnalyses.stages = stagesForAnalysis();
   }
 
   function addStage() {
@@ -65,7 +66,7 @@
       name: t('pro.stageN').replace('{n}', String(stages.length + 1)),
       elementsAdded: first ? [...elementIds] : [],
       elementsRemoved: [],
-      caseIds: first ? stagedCaseChoices(modelStore.model.loadCases).map((c) => c.id) : [],
+      caseIds: first ? stagedDefaultCaseIds(modelStore.model) : [],
       platesAdded: first ? [...plateIds] : [],
       quadsAdded: first ? [...quadIds] : [],
       platesRemoved: [], quadsRemoved: [],
@@ -75,6 +76,7 @@
   function handleStaged() {
     onError(null);
     result = null;
+    if (badIds.length > 0) { onError(tp('adv.stageIdsInvalid', { ids: badIds.join(', ') })); return; }
     if (variableExpansionFor(modelStore.model as never) !== undefined) { onError(t('advanced.variableUnsupported')); return; }
     const caseRefusal = stagedCasesRefusal(modelStore.model, stages);
     if (caseRefusal) { onError(t(caseRefusal)); return; }
@@ -99,23 +101,23 @@
   <p class="adv-hint" data-testid="staged-engine-note">{t('adv.stagedNote')}</p>
   <div class="adv-row">
     <button class="adv-btn-sm" onclick={addStage} data-testid="stage-add">{t('pro.addStage')}</button>
-    {#if hasPhases}<button class="adv-btn-sm" onclick={() => (proAnalyses.stages = stagesForAnalysis())} data-testid="stages-from-phases">{t('site.ui.stagesFromPhases')}</button>{/if}
+    {#if hasPhases}<button class="adv-btn-sm" onclick={fromPhases} data-testid="stages-from-phases">{t('site.ui.stagesFromPhases')}</button>{/if}
   </div>
   {#each stages as stage, i (i)}
     <div class="adv-stage-card" data-testid="stage-{i}">
       <div class="adv-stage-header">
         <input type="text" class="adv-stage-name" value={stage.name} oninput={(e) => edit(i, { name: (e.target as HTMLInputElement).value })} />
-        <button class="adv-rm" onclick={() => (proAnalyses.stages = stages.filter((_, k) => k !== i))} aria-label={t('pro.delete')} data-testid="stage-remove-{i}">x</button>
+        <button class="adv-rm" onclick={() => removeStage(i)} aria-label={t('pro.delete')} data-testid="stage-remove-{i}">x</button>
       </div>
-      <label class="adv-label">{t('pro.addElemIds')} <input type="text" class="adv-text" class:adv-text-bad={badOf(i, 'elementsAdded').length > 0} aria-invalid={badOf(i, 'elementsAdded').length > 0} value={idText(i, 'elementsAdded')} oninput={(e) => editIds(i, 'elementsAdded', (e.target as HTMLInputElement).value)} data-testid="stage-elements-{i}" /></label>
-      <label class="adv-label">{t('pro.removeElemIds')} <input type="text" class="adv-text" class:adv-text-bad={badOf(i, 'elementsRemoved').length > 0} aria-invalid={badOf(i, 'elementsRemoved').length > 0} value={idText(i, 'elementsRemoved')} oninput={(e) => editIds(i, 'elementsRemoved', (e.target as HTMLInputElement).value)} /></label>
-      {#if plateIds.length}
-        <label class="adv-label">{t('pro.addPlateIds')} <input type="text" class="adv-text" class:adv-text-bad={badOf(i, 'platesAdded').length > 0} aria-invalid={badOf(i, 'platesAdded').length > 0} value={idText(i, 'platesAdded')} oninput={(e) => editIds(i, 'platesAdded', (e.target as HTMLInputElement).value)} /></label>
-        <label class="adv-label">{t('pro.removePlateIds')} <input type="text" class="adv-text" class:adv-text-bad={badOf(i, 'platesRemoved').length > 0} aria-invalid={badOf(i, 'platesRemoved').length > 0} value={idText(i, 'platesRemoved')} oninput={(e) => editIds(i, 'platesRemoved', (e.target as HTMLInputElement).value)} /></label>
+      <label class="adv-label">{t('pro.addElemIds')} <input type="text" class="adv-text" class:adv-text-bad={badOf(i, 'elementsAdded')} aria-invalid={badOf(i, 'elementsAdded')} value={idText(i, 'elementsAdded')} oninput={(e) => editIds(i, 'elementsAdded', (e.target as HTMLInputElement).value)} data-testid="stage-elements-{i}" /></label>
+      <label class="adv-label">{t('pro.removeElemIds')} <input type="text" class="adv-text" class:adv-text-bad={badOf(i, 'elementsRemoved')} aria-invalid={badOf(i, 'elementsRemoved')} value={idText(i, 'elementsRemoved')} oninput={(e) => editIds(i, 'elementsRemoved', (e.target as HTMLInputElement).value)} /></label>
+      {#if plateIds.length || named(i, 'platesAdded') || named(i, 'platesRemoved')}
+        <label class="adv-label">{t('pro.addPlateIds')} <input type="text" class="adv-text" class:adv-text-bad={badOf(i, 'platesAdded')} aria-invalid={badOf(i, 'platesAdded')} value={idText(i, 'platesAdded')} oninput={(e) => editIds(i, 'platesAdded', (e.target as HTMLInputElement).value)} /></label>
+        <label class="adv-label">{t('pro.removePlateIds')} <input type="text" class="adv-text" class:adv-text-bad={badOf(i, 'platesRemoved')} aria-invalid={badOf(i, 'platesRemoved')} value={idText(i, 'platesRemoved')} oninput={(e) => editIds(i, 'platesRemoved', (e.target as HTMLInputElement).value)} /></label>
       {/if}
-      {#if quadIds.length}
-        <label class="adv-label">{t('pro.addQuadIds')} <input type="text" class="adv-text" class:adv-text-bad={badOf(i, 'quadsAdded').length > 0} aria-invalid={badOf(i, 'quadsAdded').length > 0} value={idText(i, 'quadsAdded')} oninput={(e) => editIds(i, 'quadsAdded', (e.target as HTMLInputElement).value)} /></label>
-        <label class="adv-label">{t('pro.removeQuadIds')} <input type="text" class="adv-text" class:adv-text-bad={badOf(i, 'quadsRemoved').length > 0} aria-invalid={badOf(i, 'quadsRemoved').length > 0} value={idText(i, 'quadsRemoved')} oninput={(e) => editIds(i, 'quadsRemoved', (e.target as HTMLInputElement).value)} /></label>
+      {#if quadIds.length || named(i, 'quadsAdded') || named(i, 'quadsRemoved')}
+        <label class="adv-label">{t('pro.addQuadIds')} <input type="text" class="adv-text" class:adv-text-bad={badOf(i, 'quadsAdded')} aria-invalid={badOf(i, 'quadsAdded')} value={idText(i, 'quadsAdded')} oninput={(e) => editIds(i, 'quadsAdded', (e.target as HTMLInputElement).value)} /></label>
+        <label class="adv-label">{t('pro.removeQuadIds')} <input type="text" class="adv-text" class:adv-text-bad={badOf(i, 'quadsRemoved')} aria-invalid={badOf(i, 'quadsRemoved')} value={idText(i, 'quadsRemoved')} oninput={(e) => editIds(i, 'quadsRemoved', (e.target as HTMLInputElement).value)} /></label>
       {/if}
       <span class="adv-label">{t('adv.stageCases')}:
         {#each modelStore.model.loadCases.filter((lc) => !lc.spectral || stage.caseIds.includes(lc.id)) as lc (lc.id)}
@@ -129,6 +131,7 @@
   <button class="adv-run-btn" onclick={handleStaged} disabled={disabled || solving || stages.length === 0 || badIds.length > 0} data-testid="adv-run-staged">{solving ? t('pro.solving') : t('pro.solveStaged')}</button>
 </div>
 <Hint text={t('adv.help.staged')} />
+{#if badIds.length === 0}
 {#each knownIssueResultDisposition(result).messages as message}<div class="adv-alert" role="alert">{message}</div>{/each}
 {#if result && !knownIssueResultDisposition(result).refused}
   <div class="adv-inline" data-testid="staged-summary">
@@ -138,6 +141,7 @@
     {#if result.finalResults?.displacements?.length}<span>{t('pro.totalMaxDisp')}: {peak(result.finalResults.displacements)} mm</span>{/if}
   </div>
 {/if}
+{/if}
 
 <style>
   .adv-panel { display: flex; flex-direction: column; gap: 6px; padding: 6px 0; }
@@ -145,8 +149,8 @@
   .adv-hint { font-size: 0.75rem; color: var(--st-text-3); font-style: italic; }
   .adv-label { font-size: 0.75rem; color: var(--st-text-3); display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
   .adv-check { font-size: 0.75rem; color: var(--st-text-2); display: flex; align-items: center; gap: 4px; cursor: pointer; }
-  .adv-text-bad { border-color: var(--st-danger); }
   .adv-text { flex: 1; min-width: 80px; padding: 3px 5px; font-size: 0.75rem; background: var(--st-surface); border: 1px solid var(--st-surface-3); border-radius: 3px; color: var(--st-text-2); }
+  .adv-text-bad { border-color: var(--st-danger); }
   .adv-btn-sm { padding: 3px 10px; font-size: 0.75rem; color: var(--st-text-2); background: var(--st-surface-2); border: 1px solid var(--st-surface-3); border-radius: 3px; cursor: pointer; }
   .adv-btn-sm:hover { color: var(--st-text); background: var(--st-surface-3); }
   .adv-rm { background: none; border: none; color: var(--st-text-3); cursor: pointer; font-size: 0.75rem; }
