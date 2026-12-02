@@ -46,7 +46,12 @@ export interface ExtraBarsPlan {
 }
 
 /** A point of a corner's square where its bars are added up, and what they must give. */
-export interface CornerSample { layer: PlanLayer; dir: PlanDir; along: number; across: number; where: string; required: number; sMax: number }
+export interface CornerSample { layer: PlanLayer; dir: PlanDir; along: number; across: number; where: string; required: number; sMax: number; noRoom?: true }
+
+export function cornerCheck(packages: readonly SlabPackage[], x: CornerSample): SlabPlanCheck {
+  const check = stripCheck(packages, x.layer, x.dir, x.along, x.across, x.where, x.required, x.sMax);
+  return x.noRoom ? { ...check, provided: 0, ok: false } : check;
+}
 
 /**
  * §8.7.3.1: at each exterior corner of a two-way panel held by edge beams or walls, bars both ways
@@ -76,7 +81,12 @@ export function cornerBars(plan: ExtraBarsPlan, rule: NonNullable<SlabPlanCode['
         const a = other(d), e = edges[d], sign = inward[d];
         const sMax = p.row.faces[face(d, 'bottom')].sMax;
         const mine = plan.packages.filter((pk) => pk.dir === d);
-        const alongCuts = squareCuts(corner[d] + sign * Math.max(e.half, plan.cover), faceAt[d] + sign * side, mine.flatMap((pk) => pk.runs.filter((r) => r.face === layer).flatMap((r) => [r.from, r.to])));
+        const alongFrom = corner[d] + sign * Math.max(e.half, plan.cover), alongTo = faceAt[d] + sign * side;
+        if (sign * (alongTo - alongFrom) <= 1e-6 || side <= 1e-6) {
+          samples.push({ layer, dir: d, along: corner[d], across: faceAt[a], where: p.name, required, sMax, noRoom: true });
+          continue;
+        }
+        const alongCuts = squareCuts(alongFrom, alongTo, mine.flatMap((pk) => pk.runs.filter((r) => r.face === layer).flatMap((r) => [r.from, r.to])));
         const acrossCuts = squareCuts(faceAt[a], faceAt[a] + inward[a] * side, mine.flatMap((pk) => [pk.band.from, pk.band.to]));
         const least = Math.min(...alongCuts.flatMap((along) => acrossCuts.map((across) => {
           samples.push({ layer, dir: d, along, across, where: p.name, required, sMax });

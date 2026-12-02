@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { meshArea } from '../bars';
-import { cornerBars, stripCheck, type ExtraBarsPlan, type NewPackage } from '../slab-corner-integrity';
+import { cornerBars, cornerCheck, stripCheck, type ExtraBarsPlan, type NewPackage } from '../slab-corner-integrity';
 import type { PlanSupport, SlabPackage } from '../slab-plan';
 import type { SlabRow } from '../slab-row';
 
@@ -59,5 +59,35 @@ describe('top corner bars over the whole corner square', () => {
     const packages = layOut([]);
     expect(cornerAdded(packages)).toBe(true);
     for (const [u, v] of [[0.2, 0.2], [0.9, 0.9], [0.2, 0.9], [0.9, 0.2]] as const) expect(topXAt(packages, u, v).provided).toBeGreaterThanOrEqual(required - 1e-9);
+  });
+});
+
+describe('a corner square with no room past the cover', () => {
+  const checksWith = (cover: number) => {
+    const packages: SlabPackage[] = [top({})];
+    const plan: ExtraBarsPlan = {
+      panels: [{ key: 'A', name: 'A', rect: { x0: 0, x1: 5, y0: 0, y1: 5 }, h: 0.15, row, twoWay: true, ln: { x: 0.1, y: 0.1 }, edges: edge }],
+      packages,
+      add: (pk: NewPackage) => { packages.push({ ...pk, id: `n${packages.length}`, mark: '', count: 1, length: pk.to - pk.from, weight: 0 }); },
+      cover, diameters: [8, 10, 12], mandrel: (d) => 0.004 * d, ldh: () => 0.15, anchorAt: (available) => ({ available, needed: 0.15, hook: true, ok: true }), lap: () => 0.4,
+    };
+    const samples = cornerBars(plan, { side: 0.2, faces: ['top'] });
+    return samples.map((x) => cornerCheck(packages, x));
+  };
+
+  it('fails the corner check when the cover reaches past the square\'s far side, even over a full top mesh', () => {
+    const checks = checksWith(0.2);
+    expect(checks.length).toBe(8);
+    expect(checks.every((c) => !c.ok && c.provided === 0)).toBe(true);
+  });
+
+  it('fails it when the cover ends exactly at the far side', () => {
+    expect(checksWith(0.15).every((c) => !c.ok)).toBe(true);
+  });
+
+  it('checks the steel when the cover leaves the square an interior', () => {
+    const checks = checksWith(0.14);
+    expect(checks.length).toBeGreaterThan(0);
+    expect(checks.every((c) => c.ok && c.provided >= required - 1e-9)).toBe(true);
   });
 });

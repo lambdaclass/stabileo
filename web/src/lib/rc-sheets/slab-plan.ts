@@ -5,7 +5,7 @@ import { barArea, meshArea, meshLabel, proposeMesh } from './bars';
 import type { Fmt } from './format';
 import { CRITERION, critOf, type Criteria } from './criteria';
 import { developedLength, legLengths, shapeWeight, type BarShape } from './shape';
-import { barHeights, barPositions, cornerBars, integrityBars, governingCheck, stripCheck, widestGap, type ExtraBarsPlan } from './slab-corner-integrity';
+import { barHeights, barPositions, cornerBars, cornerCheck, integrityBars, governingCheck, stripCheck, widestGap, type ExtraBarsPlan } from './slab-corner-integrity';
 import { cirsocSlabDevelopment, cirsocSlabLap, type SlabBarLayout, type SlabFace, type SlabRow } from './slab-row';
 import { listIn, SLAB_BAR_RANGE, type Materials, type MeshBars } from './types';
 
@@ -608,7 +608,7 @@ export function slabPlan(level: string, rows: readonly SlabRow[], geom: LevelGeo
     const worst = governingCheck(fieldChecks(p, d), (x) => x.provided / Math.max(x.required, 1e-9));
     if (worst) checks.push(worst);
   }
-  for (const x of cornerSamples) checks.push({ ...stripCheck(packages, x.layer, x.dir, x.along, x.across, x.where, x.required, x.sMax), kind: 'corner' });
+  for (const x of cornerSamples) checks.push({ ...cornerCheck(packages, x), kind: 'corner' });
   for (const x of integrity) checks.push({ layer: 'bottom', dir: x.dir, where: `(${x.x.toFixed(2)}; ${x.y.toFixed(2)})`, required: x.required, provided: x.bars, spacing: 0, sMax: 0, ok: x.bars >= x.required, kind: 'integrity' });
   const usedDias = [...new Set(packages.map((pk) => pk.bars.dia))].sort((p, q) => p - q);
   const closest = (dia: number) => Math.min(...packages.filter((pk) => pk.bars.dia === dia).map((pk) => pk.bars.spacing));
