@@ -114,7 +114,6 @@ const lightTokens = (() => {
   return new Set([...block.slice(0, block.indexOf('\n}')).matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]!));
 })();
 
-/** References to --st-ink or --st-ink-N, leaving out only a fallback behind a token the light theme sets. */
 function darkInk(text: string): number {
   const shielded = text.replace(/var\(\s*(--[\w-]+)\s*,\s*var\(\s*--st-ink(?:-\d)?\s*(?:,[^()]*)?\)\s*\)/g, (all, first: string) => (lightTokens.has(first) ? '' : all));
   return [...shielded.matchAll(/var\(\s*--st-ink(?:-\d)?\s*[,)]/g)].length;

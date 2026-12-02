@@ -37,7 +37,7 @@ export interface ServiceSpan {
   dead: LoadState; live: LoadState; roof: LoadState;
   /** Each group's moment along a beam span (sagging positive), where its supports' hogging is read. */
   along?: { dead: number[]; live: number[]; roof: number[] };
-  /** Each group's moments mx, my, mxy at each element of a slab panel, kN·m/m, by element key: a face's moment is read from them combined at each element; none for a cantilever, whose strip reads its root. */
+  /** Element moments in kN·m/m, to be combined across groups at each element before Wood–Armer, never as per-group peaks; absent for a cantilever. */
   faces?: Record<'dead' | 'live' | 'roof', Record<string, readonly [number, number, number]>>;
   unsolved?: true;
   /** The load cases of each group, as the steps name them. */
