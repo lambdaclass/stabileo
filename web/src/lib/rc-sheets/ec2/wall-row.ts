@@ -8,6 +8,7 @@ import type { Fmt } from '../format';
 import { boundaryBars, nextWallBar, wallLabel, wallShearGoverning, WALL_BASE_FORMULA, type WallContext, type WallDemand, type WallRow } from '../wall-row';
 import { check, ratioOf, type CheckLine, type ComboTable, type StepGroup, type WallAdopted, isGenerous } from '../types';
 import { lapLength, matOf, momentCapacity, shearCapacity, type Ec2Set, type Layer, type Mat } from './basis';
+import { WALL_MESH_CHECK } from '../wall-mesh-notice';
 
 const KPA = 1000;
 const MAX_ITERATIONS = 12;
@@ -127,7 +128,7 @@ export function makeWallRow(set: Ec2Set) {
     const gOut = ev.out[iout];
 
     const verifications: CheckLine[] = [
-      ...((d.baseElements ?? 2) < 2 ? [check('rcSheets.v.wallMesh', false, { clause: '', demand: String(d.baseElements ?? 0), capacity: '≥ 2' })] : []),
+      ...((d.baseElements ?? 2) < 2 ? [check(WALL_MESH_CHECK, false, { clause: '', demand: String(d.baseElements ?? 0), capacity: '≥ 2' })] : []),
       ...(d.base && d.base.held < d.base.nodes ? [check('rcSheets.v.wallBase', false, { clause: '', demand: `${d.base.held} / ${d.base.nodes}`, capacity: `${d.base.nodes} / ${d.base.nodes}` })] : []),
       check('rcSheets.v.wallPM', ev.pm.every(ok1), { clause: '6.1, 6.1(4)', demand: d.combos[ipm]?.combo ?? '', ratio: Math.max(0, ...ev.pm) }),
       check('rcSheets.v.wallShear', ev.shear.every(ok1), { clause: '6.2.2(1), 6.2.3(3)', demand: `${fmt(gov.vu)} kN`, capacity: `${fmt(gov.capacity)} kN`, ratio: gov.ratio }),

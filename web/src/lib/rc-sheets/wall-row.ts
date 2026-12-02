@@ -8,6 +8,7 @@ import { barArea, roundDown } from './bars';
 import type { Fmt } from './format';
 import { allowedTie, check, ratioOf, type TransverseList, type CheckLine, type ComboTable, type Materials, type RowStatus, type Step, type StepGroup, type WallAdopted, isGenerous } from './types';
 import { critOf, type Criteria } from './criteria';
+import { WALL_MESH_CHECK } from './wall-mesh-notice';
 
 const EDITION = '2025' as const;
 
@@ -200,7 +201,7 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
 
   const seis = c.seismic ? seisOf(ad) : null;
   const verifications: CheckLine[] = [
-    ...((d.baseElements ?? 2) < 2 ? [check('rcSheets.v.wallMesh', false, { clause: '', demand: String(d.baseElements ?? 0), capacity: '≥ 2' })] : []),
+    ...((d.baseElements ?? 2) < 2 ? [check(WALL_MESH_CHECK, false, { clause: '', demand: String(d.baseElements ?? 0), capacity: '≥ 2' })] : []),
     ...(d.base && d.base.held < d.base.nodes ? [check('rcSheets.v.wallBase', false, { clause: '', demand: `${d.base.held} / ${d.base.nodes}`, capacity: `${d.base.nodes} / ${d.base.nodes}` })] : []),
     ...(c.pier ? [] : [check('rcSheets.v.wallPM', all(ev.pmOk), { clause: '§11.5.2, §22.4', demand: d.combos[ipm]?.combo ?? '', ratio: Math.max(0, ...ev.pm) })]),
     check('rcSheets.v.wallShear', all(ev.shearOk), { clause: '§11.5.4', demand: `${fmt(gov.vu)} kN`, capacity: `${fmt(gov.capacity)} kN`, ratio: gov.ratio }),

@@ -16250,6 +16250,8 @@ const tr: Translations = {
   "rcSheets.v.punchingNotEstablished": "Zımbalama: kolonun aktardığı kesme kuvveti belirlenemedi",
   "rcSheets.wallsToMesh.one": "1 perdenin ağı yok veya tek bir elemandan oluşuyor: perde tabloları düzlem içi momenti çözmek için 0,5 m ağa ihtiyaç duyar.",
   "rcSheets.wallsToMesh.other": "{n} perdenin ağı yok veya tek bir elemandan oluşuyor: perde tabloları düzlem içi momenti çözmek için 0,5 m ağa ihtiyaç duyar.",
+  "rcSheets.wallsNoMesh.one": "1 perde tabanı boyunca tek bir elemandan oluşuyor ve ağ kontrolünü sağlamıyor: bu sürüm tablolar için perdeleri ağlara ayırmaz. Perdeyi en fazla 0,5 m plak elemanlarıyla modelleyip yeniden hesaplayın.",
+  "rcSheets.wallsNoMesh.other": "{n} perde tabanı boyunca tek bir elemandan oluşuyor ve ağ kontrolünü sağlamıyor: bu sürüm tablolar için perdeleri ağlara ayırmaz. Perdeleri en fazla 0,5 m plak elemanlarıyla modelleyip yeniden hesaplayın.",
   "rcSheets.line.kind.bent": "Pilye",
   "rcSheets.line.bentShort": "pilye",
   "rcSheets.line.noBentShort": "pilyesiz",

@@ -15955,6 +15955,8 @@ const hu: Translations = {
   "rcSheets.v.punchingIntegrity": "Az oszlopon átvezetett alsó integritási vasak",
   "rcSheets.wallsToMesh.one": "1 falnak nincs hálója, vagy egyetlen elem: a falak táblázatához 0,5 m-es hálóra van szükség a síkbeli nyomaték meghatározásához.",
   "rcSheets.wallsToMesh.other": "{n} falnak nincs hálója, vagy egyetlen elem: a falak táblázatához 0,5 m-es hálóra van szükség a síkbeli nyomaték meghatározásához.",
+  "rcSheets.wallsNoMesh.one": "1 fal a talpa mentén egyetlen elem, és nem felel meg a hálóellenőrzésnek: ez a változat nem hálózza a falakat a táblázatokhoz. Modellezze a falat legfeljebb 0,5 m-es lemezelemekkel, és számoljon újra.",
+  "rcSheets.wallsNoMesh.other": "{n} fal a talpa mentén egyetlen elem, és nem felel meg a hálóellenőrzésnek: ez a változat nem hálózza a falakat a táblázatokhoz. Modellezze a falakat legfeljebb 0,5 m-es lemezelemekkel, és számoljon újra.",
   "rcSheets.line.kind.bent": "Felhajlított vas",
   "rcSheets.line.bentShort": "felh.",
   "rcSheets.line.noBentShort": "felh. nélkül",

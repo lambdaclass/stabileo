@@ -19,6 +19,8 @@
   import { sheetCode } from '../../../lib/store/rc-sheets.svelte';
   import { rulesFor } from '../../../lib/rc-sheets/codes';
   import { shownFootings } from '../../../lib/rc-sheets/footing-layouts';
+  import { unmeshableWalls } from '../../../lib/rc-sheets/wall-mesh-notice';
+  import { unifiedPlates } from '../../../lib/features';
   import ProDesignDataPanel from '../ProDesignDataPanel.svelte';
   import Icon from '../../ribbon/Icon.svelte';
 
@@ -37,6 +39,7 @@
   function openAt(k: SheetTab) { tab = k; open = true; }
   let solving = $state(false);
   const wallsToMesh = $derived.by(() => { void modelStore.modelVersion; void modelStore.model.groups; return wallsToMeshForSheets().length; });
+  const wallsNoMesh = $derived(rows ? unmeshableWalls(rows.wall, unifiedPlates()) : 0);
   async function meshWalls() {
     if (!meshWallsForSheets()) return;
     solving = true;
@@ -71,6 +74,8 @@
     {#if wallsToMesh > 0}
       <p class="rcp-basis warn">{tpn('rcSheets.wallsToMesh', wallsToMesh)}</p>
       <button type="button" class="rcs-btn" onclick={meshWalls} disabled={solving} data-testid="rc-mesh-walls">{t('rcSheets.meshWalls')}</button>
+    {:else if wallsNoMesh > 0}
+      <p class="rcp-basis warn" data-testid="rc-walls-no-mesh">{tpn('rcSheets.wallsNoMesh', wallsNoMesh)}</p>
     {/if}
     {#if stale}
       <p class="rcp-basis warn" data-testid="rc-stale">{t('rcSheets.stale')}</p>

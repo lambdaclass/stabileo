@@ -16413,6 +16413,8 @@ const en: Record<string, string> = {
   "rcSheets.v.punchingNotEstablished": "Punching: the shear the column delivers could not be established",
   "rcSheets.wallsToMesh.one": "1 wall has no mesh or is a single element: the wall sheets need it meshed at 0.5 m to resolve the in-plane moment.",
   "rcSheets.wallsToMesh.other": "{n} walls have no mesh or are a single element: the wall sheets need them meshed at 0.5 m to resolve the in-plane moment.",
+  "rcSheets.wallsNoMesh.one": "1 wall is a single element along its base and fails its mesh check: this build does not mesh walls for the sheets. Model the wall with shells of 0.5 m or less and solve again.",
+  "rcSheets.wallsNoMesh.other": "{n} walls are a single element along their base and fail their mesh check: this build does not mesh walls for the sheets. Model the walls with shells of 0.5 m or less and solve again.",
   "rcSheets.line.kind.bent": "Bent-up bar",
   "rcSheets.line.bentShort": "bent",
   "rcSheets.line.noBentShort": "no bent",

@@ -16402,6 +16402,8 @@ const es: Record<string, string> = {
   "rcSheets.v.punchingNotEstablished": "Punzonado: el corte que transmite la columna no se pudo establecer",
   "rcSheets.wallsToMesh.one": "1 tabique no tiene malla o es un solo elemento: la planilla de tabiques necesita su malla de 0,5 m para resolver el momento en el plano.",
   "rcSheets.wallsToMesh.other": "{n} tabiques no tienen malla o son un solo elemento: la planilla de tabiques necesita su malla de 0,5 m para resolver el momento en el plano.",
+  "rcSheets.wallsNoMesh.one": "1 tabique es un solo elemento a lo largo de su base y no verifica la malla: esta versión no malla los tabiques para las planillas. Hay que modelarlo con elementos de placa de 0,5 m como máximo y calcular de nuevo.",
+  "rcSheets.wallsNoMesh.other": "{n} tabiques son un solo elemento a lo largo de su base y no verifican la malla: esta versión no malla los tabiques para las planillas. Hay que modelarlos con elementos de placa de 0,5 m como máximo y calcular de nuevo.",
   "rcSheets.line.kind.bent": "Levantada",
   "rcSheets.line.bentShort": "lev.",
   "rcSheets.line.noBentShort": "sin lev.",

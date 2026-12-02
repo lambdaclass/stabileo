@@ -8,6 +8,7 @@ import { lapOf, toConfirm as U, ts500Mat, vcrOf, vmaxOf, type Ts500Mat } from '.
 import { axialLimits, capacityAt, type RectSection } from './biaxial';
 import { stripCapacity } from './section';
 import { materialSteps } from './steps';
+import { WALL_MESH_CHECK } from '../wall-mesh-notice';
 
 const RHO_MIN = 0.0025, S_MAX = 0.3, T_MIN = 0.15;
 
@@ -81,7 +82,7 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
   const gov = wallShearGoverning(d.combos, ev.shear, ev.vr);
 
   const verifications: CheckLine[] = [
-    ...((d.baseElements ?? 2) < 2 ? [check('rcSheets.v.wallMesh', false, { clause: '', demand: String(d.baseElements ?? 0), capacity: '≥ 2' })] : []),
+    ...((d.baseElements ?? 2) < 2 ? [check(WALL_MESH_CHECK, false, { clause: '', demand: String(d.baseElements ?? 0), capacity: '≥ 2' })] : []),
     ...(d.base && d.base.held < d.base.nodes ? [check('rcSheets.v.wallBase', false, { clause: '', demand: `${d.base.held} / ${d.base.nodes}`, capacity: `${d.base.nodes} / ${d.base.nodes}` })] : []),
     check('rcSheets.v.wallPM', ev.pm.every(ok1), { clause: '7.1', demand: d.combos[ipm]?.combo ?? '', ratio: Math.max(0, ...ev.pm) }),
     check(U('rcSheets.v.wallShear'), ev.shear.every(ok1), { clause: '8.1', demand: `${fmt(gov.vu)} kN`, capacity: `${fmt(gov.capacity)} kN`, ratio: gov.ratio }),

@@ -16249,6 +16249,8 @@ const fr: Translations = {
   "rcSheets.v.punchingNotEstablished": "Poinçonnement : l'effort tranchant transmis par le poteau n'a pas pu être établi",
   "rcSheets.wallsToMesh.one": "1 voile n'a pas de maillage ou est un seul élément : les feuilles de voiles ont besoin d'un maillage de 0,5 m pour résoudre le moment dans le plan.",
   "rcSheets.wallsToMesh.other": "{n} voiles n'ont pas de maillage ou sont un seul élément : les feuilles de voiles ont besoin d'un maillage de 0,5 m pour résoudre le moment dans le plan.",
+  "rcSheets.wallsNoMesh.one": "1 voile est un seul élément le long de sa base et ne vérifie pas le maillage : cette version ne maille pas les voiles pour les feuilles. Modélisez le voile avec des éléments de plaque de 0,5 m au plus et relancez le calcul.",
+  "rcSheets.wallsNoMesh.other": "{n} voiles sont un seul élément le long de leur base et ne vérifient pas le maillage : cette version ne maille pas les voiles pour les feuilles. Modélisez les voiles avec des éléments de plaque de 0,5 m au plus et relancez le calcul.",
   "rcSheets.line.kind.bent": "Barre relevée",
   "rcSheets.line.bentShort": "rel.",
   "rcSheets.line.noBentShort": "sans rel.",

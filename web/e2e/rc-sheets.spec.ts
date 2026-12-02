@@ -38,8 +38,12 @@ if (BUILD_FEATURES.proRcSheets) {
     await expect(page.getByTestId('rc-open-beam')).toHaveCount(0);
     // The physical elements are already read; the walls, one element a storey, are meshed for the sheets.
     await expect(page.getByTestId('rc-recognize')).toHaveCount(0);
-    await page.getByTestId('rc-mesh-walls').click();
-    await expect(page.getByTestId('rc-mesh-walls')).toHaveCount(0, { timeout: 120_000 });
+    if (BUILD_FEATURES.proPlatesUnified) {
+      await page.getByTestId('rc-mesh-walls').click();
+      await expect(page.getByTestId('rc-mesh-walls')).toHaveCount(0, { timeout: 120_000 });
+    } else {
+      await expect(page.getByTestId('rc-mesh-walls')).toHaveCount(0);
+    }
     await expect(page.getByTestId('rc-design')).toBeEnabled({ timeout: 120_000 });
     await page.getByTestId('rc-design').click();
     // It says what it is designing, with a bar of members done, before the rows hold the page.
@@ -47,6 +51,25 @@ if (BUILD_FEATURES.proRcSheets) {
 
     await expect(page.getByTestId('rc-open-beam')).toBeEnabled({ timeout: 60_000 });
     await expect(page.getByTestId('rc-open-vertical')).toBeEnabled();
+    const covers = page.getByTestId('rc-covers-apply');
+    if (await covers.count()) {
+      await covers.click();
+      await expect(page.getByTestId('rc-covers-under')).toHaveCount(0);
+      const redesign = page.getByTestId('rc-redesign');
+      if (await redesign.count()) await redesign.click();
+      await expect(redesign).toHaveCount(0, { timeout: 30_000 });
+      await expect(page.getByTestId('rc-building')).toHaveCount(0, { timeout: 180_000 });
+    }
+    if (BUILD_FEATURES.proPlatesUnified) {
+      await expect(page.getByTestId('rc-walls-no-mesh')).toHaveCount(0);
+    } else {
+      await expect(page.getByTestId('rc-mesh-walls')).toHaveCount(0);
+      const unmeshed = Number(/^(\d+) tabiques? (?:es|son) un solo elemento/.exec(await page.getByTestId('rc-walls-no-mesh').innerText())?.[1]);
+      expect(unmeshed).toBeGreaterThan(0);
+      await expect(page.getByTestId('rc-walls-no-mesh')).toContainText('esta versión no malla los tabiques');
+      const failing = Number(/(\d+) no verifican?/.exec(await page.getByTestId('rc-open-vertical').innerText())?.[1]);
+      expect(failing).toBeGreaterThanOrEqual(unmeshed);
+    }
     await expect(page.getByTestId('rc-open-slab')).toBeEnabled();
     await expect(page.getByTestId('rc-panel-code').getByTestId('rc-code-select')).toHaveValue('cirsoc201-2025');
     await expect(page.getByTestId('rc-code-desc')).toContainText('CIRSOC 201-2025');
