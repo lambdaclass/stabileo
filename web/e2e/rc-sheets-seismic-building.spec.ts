@@ -16,7 +16,6 @@ if (BUILD_FEATURES.proRcSheets) {
 
   const BALCONIES = 7;
 
-  /** Every slab holds except the seven balconies, whose deflection is refused, and only for the roof live load's service reading. */
   async function slabsHoldBalconiesRefused(page: Page): Promise<void> {
     await expect(page.getByTestId('rc-open-slab')).toContainText(new RegExp(`\\b${BALCONIES} failing`));
     await page.getByTestId('rc-open-slab').click();
@@ -115,7 +114,7 @@ if (BUILD_FEATURES.proRcSheets) {
     await expect(page.getByTestId('rc-open-vertical')).toBeEnabled();
   }
 
-  test('@slow the seven-storey example designs with the seismic provisions and only the balconies\' deflection is refused', async ({ pro: page }) => {
+  test('@slow the seven-storey example designs with the seismic provisions; the balconies\' deflection is refused, and without unified plates so are the core walls and piers for their mesh', async ({ pro: page }) => {
     test.setTimeout(300_000);
     await expect.poll(() => page.evaluate(() => window.__stabileo?.solverReady() ?? false), { timeout: 60_000 }).toBe(true);
     if (BUILD_FEATURES.proPlatesUnified) {

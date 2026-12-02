@@ -1,9 +1,3 @@
-/**
- * The seven-storey example's balconies, 15 cm over 1.85 m and meshed as the app meshes them: their
- * deflection reads Ie with the strip's moment at the root, not an element's peak by a column, and
- * every one is proposed with steel that verifies ℓ/240 and stays tension-controlled; and, the
- * deflection having asked for that steel, it is told the thickness its strength steel meets it at.
- */
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as wasmSolver from '../../engine/wasm-solver';
 import { historyStore, modelStore, uiStore, resultsStore } from '..';
@@ -17,12 +11,14 @@ import { buildSheetRows, redesignerOf, setSheetCode } from '../rc-sheets.svelte'
 import { resizeHints } from '../rc-sheets-resize';
 import { galleryExample } from '../../data/__tests__/gallery-examples';
 import type { Serviceable } from '../../rc-sheets/deflection';
+import { DEFLECTION_ROOF_SERVICE, DEFLECTION_ROOF_SERVICE_TS500 } from '../../rc-sheets/missing-input';
 
 beforeAll(async () => { await wasmSolver.initSolver(); });
 
-async function solveSevenStorey(): Promise<void> {
+async function solveSevenStorey(roof = true): Promise<void> {
   modelStore.clear(); historyStore.clear(); resultsStore.clear(); uiStore.analysisMode = 'pro';
   await galleryExample('pro-edificio-7p').load();
+  if (!roof) for (const c of modelStore.model.loadCases.filter((x) => x.type === 'Lr')) modelStore.removeLoadCase(c.id);
   ensurePhysicalModel();
   meshBeforeAnalysis.value = true;
   preparePlatesForAnalysis();
@@ -32,7 +28,7 @@ async function solveSevenStorey(): Promise<void> {
 }
 
 const BALCONIES = ['L4', 'L11', 'L18', 'L25', 'L32', 'L39', 'L46'];
-const NO_SERVICE = { 'cirsoc201-2025': 'rcSheets.v.deflectionRoofService', 'aci318-19': 'rcSheets.v.deflectionRoofService', 'ts500-2000': 'rcSheets.v.deflectionRoofService' } as const;
+const NO_SERVICE = { 'cirsoc201-2025': DEFLECTION_ROOF_SERVICE, 'aci318-19': DEFLECTION_ROOF_SERVICE, 'ts500-2000': DEFLECTION_ROOF_SERVICE_TS500 } as const;
 
 describe('the seven-storey balconies', () => {
   it('fail their deflection, never read it, while a roof live load has no service combination to read it with', async () => {
@@ -51,8 +47,13 @@ describe('the seven-storey balconies', () => {
     }
   }, 600_000);
 
-  it('verify their deflection with the root strip\'s moment, tension-controlled, in CIRSOC, ACI and TS 500', async () => {
-    await solveSevenStorey();
+  it('verify their deflection with the root strip\'s moment, tension-controlled, in CIRSOC, ACI and TS 500, once the roof live load is taken out', async () => {
+    await solveSevenStorey(false);
+    expect(modelStore.model.loadCases.some((c) => c.type === 'Lr')).toBe(false);
+    const root = [...modelStore.model.elements.values()].find((e) => [e.nodeI, e.nodeJ].every((n) => { const p = modelStore.model.nodes.get(n)!; return p.x === 16 && (p.z ?? 0) === 3.5; }))!;
+    const supportB = modelStore.model.sections.get(root.sectionId)!.b!;
+    expect(supportB).toBe(0.3);
+    const limitMm = ((18 - 16) - supportB / 2) / 240 * 1000;
     for (const code of ['cirsoc201-2025', 'aci318-19', 'ts500-2000'] as const) {
       setSheetCode(code);
       const balconies = buildSheetRows().slab.filter((r) => (r.demand as Serviceable).service?.strip?.reference === 'root');
@@ -64,6 +65,11 @@ describe('the seven-storey balconies', () => {
         const sv = (r.demand as Serviceable).service!;
         expect(sv.dead.m, at).toBeLessThan(0.6 * r.demand.m.topX.value);
         const defl = r.verifications.find((v) => v.label.endsWith('.deflection'))!;
+        const delta = Number(/Δ = ([\d,.]+) mm/.exec(defl.demand!)![1]!.replace(',', '.'));
+        expect(delta, at).toBeGreaterThan(0);
+        expect(defl.capacity, at).toMatch(/ℓ\/240 = 7[,.]7 mm/);
+        expect(Math.abs(defl.ratio! * limitMm - delta), at).toBeLessThan(0.05 + 1e-9);
+        expect(delta, at).toBeLessThanOrEqual(limitMm + 0.05);
         expect(defl.ratio!, at).toBeLessThanOrEqual(1 + 1e-9);
         expect(r.byDeflection, at).toBe(true);
         const [hint] = resizeHints(r);

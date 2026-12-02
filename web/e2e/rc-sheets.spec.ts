@@ -1,6 +1,8 @@
 import { BUILD_FEATURES } from './build-features';
 import { test, expect, loadModel, releaseCore, solveModel } from './fixtures';
 import { setDesignOption } from './design-options';
+import { ENV_V } from '../src/lib/rc-sheets/line-charts';
+import { decimalFor, makeFmt } from '../src/lib/rc-sheets/format';
 if (BUILD_FEATURES.proRcSheets) {
 
   /**
@@ -138,11 +140,16 @@ if (BUILD_FEATURES.proRcSheets) {
       expect(Math.abs(Math.min(...xs) - x1), 'from the line\'s start, to the path\'s 0.1 rounding').toBeLessThanOrEqual(0.05 + 1e-9);
       expect(Math.abs(Math.max(...xs) - x2), 'to the line\'s end').toBeLessThanOrEqual(0.05 + 1e-9);
       expect(ys, 'only at the chart\'s top and bottom edges').toHaveLength(2);
-      expect(Math.abs((ys[0]! + ys[1]!) / 2 - yAxis), 'the edges are symmetric about the shear axis').toBeLessThanOrEqual(0.05 + 1e-9);
+      const edges = [yAxis - (ENV_V / 2 - 4), yAxis + (ENV_V / 2 - 4)];
+      const sorted = [...ys].sort((a, b) => a - b);
+      for (const [i, y] of sorted.entries()) expect(Math.abs(y - edges[i]!), 'at the plot\'s own edge, ENV_V/2 − 4 from the shear axis, to the path\'s 0.1 rounding').toBeLessThanOrEqual(0.05 + 1e-9);
       const top = Number(await ws.getByTestId('rc-env-vu-scale').getAttribute('data-value'));
       const off = Number(await ws.getByTestId('rc-env-phivn-off').getAttribute('data-value'));
       expect(top).toBeGreaterThan(0);
       expect(off, 'it is clipped only where it exceeds three times the shear demand').toBeGreaterThan(3 * top);
+      const esFmt = makeFmt(decimalFor('es'));
+      await expect(ws.getByTestId('rc-env-vu-scale')).toHaveText(`${esFmt(top, 0)} kN`);
+      await expect(ws.getByTestId('rc-env-phivn-off')).toHaveText(`↥ ${esFmt(off, 0)} kN`);
     }
     await expect(ws.getByTestId('rc-env-mu-scale')).toHaveText(/^\d+ kN·m$/);
     await expect(ws.getByTestId('rc-env-vu-scale')).toHaveText(/^\d+ kN$/);
