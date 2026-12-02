@@ -62,7 +62,11 @@
   <button class:on={source === 'shown'} onclick={() => (source = 'shown')} data-testid="defl-src-shown">{t('tables.mode.current')}</button>
   </div>
   {#if source === 'service'}
-    <span class="dt-basis">{svc.basis === 'service' ? tp('pro.deflBasisService', { names: svc.names.join(', ') }) : t(`pro.deflBasis.${svc.basis}`)}</span>
+    {#if svc.basis === 'refused'}
+      <span class="dt-basis dt-refused" data-testid="defl-refused">{tp('pro.deflBasisRefused', { names: svc.names.join(' + '), reason: svc.refusal ?? '' })}</span>
+    {:else}
+      <span class="dt-basis">{svc.basis === 'service' ? tp('pro.deflBasisService', { names: svc.names.join(', ') }) : t(`pro.deflBasis.${svc.basis}`)}</span>
+    {/if}
   {/if}
   <button class="pk-btn dt-csv" onclick={csv}>CSV</button>
 </div>
@@ -95,6 +99,7 @@
 <style>
   .dt-bar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 4px 0 6px; }
   .dt-basis { font-size: 0.6rem; color: var(--st-text-3); }
+  .dt-refused { color: var(--st-danger); }
   .dt-csv { margin-left: auto; min-height: 22px; padding: 0.1rem 0.5rem; font-size: 0.62rem; }
   .dt-src { font-size: 0.6rem; color: var(--st-text-3); white-space: nowrap; }
   .dt-note { margin: 4px 0; font-size: 0.6rem; color: var(--st-text-3); }

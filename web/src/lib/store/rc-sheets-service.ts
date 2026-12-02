@@ -8,11 +8,11 @@
  */
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
-import { combineResults3D } from '../engine/wasm-solver';
+import { sumCases, type CaseSumRefusal } from './case-sum';
 import { isCompositeCase } from '../engine/loads/combination-cases';
 import { uzAt, type DeflectionModel } from '../engine/detailing/slab-deflection';
 import { beamDemands, slabDemands, type DemandGroup, type DemandInput, type DemandSet } from '../rc-sheets/demands';
-import { DEFAULT_SUSTAINED, cantileverRoot, chordCurve, governingChordStations, slabEdges, type LoadState, type Serviceable, type ServiceSpan, type SlabEdges } from '../rc-sheets/deflection';
+import { DEFAULT_SUSTAINED, cantileverRoot, chordCurve, governingChordStations, slabEdges, type LoadState, type Serviceable, type ServiceRefusal, type ServiceSpan, type SlabEdges } from '../rc-sheets/deflection';
 import type { BeamDemand } from '../rc-sheets/beam-row';
 import type { SlabDemand, SlabFace } from '../rc-sheets/slab-row';
 import type { LevelGeometry } from '../rc-sheets/slab-plan';
@@ -51,68 +51,67 @@ export function sustainedShare(): number | undefined {
   return found.length ? Math.max(...found) : undefined;
 }
 
-const shellIds = (r: AnalysisResults3D) => JSON.stringify([(r.plateStresses ?? []).map(p => p.elementId), (r.quadStresses ?? []).map(q => q.elementId)]);
+type Read<T> = { sets: T; refusal?: ServiceRefusal };
 
-function sumCases(factors: Array<{caseId: number; factor: number}>, perCase: Map<number, AnalysisResults3D>): AnalysisResults3D | null {
-  const used = factors.filter(f => f.factor !== 0);
-  const results = used.map(f => perCase.get(f.caseId));
-  if (results.some(r => !r) || new Set(results.map(r => shellIds(r!))).size > 1) return null;
-  return combineResults3D(used, perCase, modelStore.plates) as AnalysisResults3D | null;
-}
+const refusalOf = (r: CaseSumRefusal): ServiceRefusal => (r.kind === 'engine' ? { cases: r.cases, message: r.message } : { cases: r.cases });
 
-/** Null, never a partial set, without a dead case or when a group's case lacks a result or its cases do not sum shell by shell. */
-export function serviceGroups(): ServiceGroups | null {
+function readServiceGroups(): Read<ServiceGroups | null> {
   const perCase = resultsStore.perCase3D;
-  if (modelStore.loadCases.some(c => TYPES.roof.includes(c.type.toUpperCase()) && !isCompositeCase(c))) return null;
-  if (!perCase.size) return null;
+  if (modelStore.loadCases.some(c => TYPES.roof.includes(c.type.toUpperCase()) && !isCompositeCase(c))) return { sets: null };
+  if (!perCase.size) return { sets: null };
   const results: ServiceGroups['results'] = {};
   const names = { dead: '', live: '', roof: '' };
   for (const g of GROUPS) {
     const cases = modelStore.loadCases.filter((c) => TYPES[g].includes((c.type || '').toUpperCase()) && !isCompositeCase(c));
     if (!cases.length) continue;
-    if (cases.some((c) => !perCase.has(c.id))) return null;
-    const sum = cases.length === 1 ? perCase.get(cases[0]!.id)! : sumCases(cases.map((c) => ({ caseId: c.id, factor: 1 })), perCase);
-    if (!sum) return null;
-    results[g] = sum as AnalysisResults3D;
+    const sum = cases.length === 1 && perCase.has(cases[0]!.id) ? { result: perCase.get(cases[0]!.id)! } : sumCases(cases.map((c) => ({ caseId: c.id, factor: 1 })), perCase);
+    if (sum.refusal) return { sets: null, refusal: refusalOf(sum.refusal) };
+    results[g] = sum.result;
     names[g] = cases.map((c) => c.name).join(' + ');
   }
-  if (!results.dead) return null;
+  if (!results.dead) return { sets: null };
   const psi = sustainedShare();
-  return { results, names, ...(psi !== undefined ? { psiCombo: psi } : {}) };
+  return { sets: { results, names, ...(psi !== undefined ? { psiCombo: psi } : {}) } };
 }
 
-function roofServiceGroups(european: boolean, liveShare?: number): ServiceGroups[] {
+/** Null, never a partial set, without a dead case or when a group's case lacks a result or its cases do not sum. */
+export function serviceGroups(): ServiceGroups | null {
+  return readServiceGroups().sets;
+}
+
+function roofServiceGroups(european: boolean, liveShare?: number): Read<ServiceGroups[]> {
   const cases = modelStore.loadCases.filter(c => !isCompositeCase(c));
   const roof = cases.filter(c => TYPES.roof.includes(c.type.toUpperCase()));
-  if (!roof.length) return [];
+  if (!roof.length) return { sets: [] };
   const perCase = resultsStore.perCase3D;
   const gravity = cases.filter(c => GROUPS.some(g => TYPES[g].includes(c.type.toUpperCase())));
   const ids = new Set(gravity.map(c => c.id));
-  if (gravity.some(c => !perCase.has(c.id))) return [];
+  const unsolved = gravity.filter(c => !perCase.has(c.id));
+  if (unsolved.length) return { sets: [], refusal: { cases: unsolved.map(c => c.name) } };
   const dead = gravity.filter(c => c.type === 'D'), live = gravity.filter(c => c.type === 'L');
   const serviceIds = new Set((modelStore.resultScopes?.envelopes ?? []).filter(e => e.purpose === 'service').flatMap(e => e.comboIds));
   const service = modelStore.combinations.filter(c => (c.origin?.purpose === 'service' || serviceIds.has(c.id)) && c.factors.some(f => f.factor !== 0) && c.factors.every(f => f.factor === 0 || ids.has(f.caseId)));
   const total = service.filter(c => !european || (c.origin?.family === 'eurocode' && c.origin.rule.startsWith('6.14b')));
-  if (!dead.length || !roof.every(c => total.some(v => v.factors.some(f => f.caseId === c.id && f.factor !== 0)))) return [];
+  if (!dead.length || !roof.every(c => total.some(v => v.factors.some(f => f.caseId === c.id && f.factor !== 0)))) return { sets: [] };
   const sustained = service.filter(c => c.origin?.family === 'eurocode' && c.origin.rule.startsWith('6.16b'));
   const permanent = dead.map(c => ({caseId: c.id, factor: 1}));
   const psi = liveShare ?? sustainedShare() ?? DEFAULT_SUSTAINED;
   const quasi = sustained.map(c => ({ name: c.name, factors: c.factors.map(f => liveShare !== undefined && live.some(l => l.id === f.caseId) ? { ...f, factor: liveShare } : f) }));
   if (!quasi.length && !european) quasi.push({ name: `D + ${psi} L`, factors: [...permanent, ...live.map(c => ({caseId: c.id, factor: psi}))] });
-  const solve = (factors: Array<{caseId: number; factor: number}>) => sumCases(factors, perCase);
-  const D = solve(permanent);
-  if (!D) return [];
+  const D = sumCases(permanent, perCase);
+  if (D.refusal) return { sets: [], refusal: refusalOf(D.refusal) };
   const out: ServiceGroups[] = [];
   for (const t of total) {
-    const T = resultsStore.perCombo3D.get(t.id) ?? solve(t.factors);
-    if (!T) return [];
+    const stored = resultsStore.perCombo3D.get(t.id);
+    const T = stored ? { result: stored } : sumCases(t.factors, perCase);
+    if (T.refusal) return { sets: [], refusal: refusalOf(T.refusal) };
     for (const q of quasi) {
-      const S = solve(q.factors);
-      if (!S) return [];
-      out.push({ combined: true, results: { dead: D, live: S, roof: T }, names: {dead: dead.map(c => c.name).join(' + '), live: q.name, roof: t.name} });
+      const S = sumCases(q.factors, perCase);
+      if (S.refusal) return { sets: [], refusal: refusalOf(S.refusal) };
+      out.push({ combined: true, results: { dead: D.result, live: S.result, roof: T.result }, names: {dead: dead.map(c => c.name).join(' + '), live: q.name, roof: t.name} });
     }
   }
-  return out;
+  return { sets: out };
 }
 
 function commonShape(values: number[][]) {
@@ -288,8 +287,7 @@ function slabService(
   const momentOf = (k: Group) => (root && own[k] ? rootMoment(own[k]!, root) : null) ?? own[k]?.m[face].value ?? 0;
   const state = (k: Group): LoadState => (sags[k] ? { k: (sags[k]!.get(at) ?? 0) * eiPerM, m: momentOf(k) } : ZERO);
   const fieldOf = (k: Group) => own[k]?.moments;
-  const readable = GROUPS.every((k) => !own[k] || fieldOf(k));
-  const faces = root || !readable ? {} : { faces: { dead: fieldOf('dead')!, live: fieldOf('live') ?? {}, roof: fieldOf('roof') ?? {} } };
+  const faces = root ? {} : { faces: { dead: fieldOf('dead')!, live: fieldOf('live') ?? {}, roof: fieldOf('roof') ?? {} } };
   return { dead: state('dead'), live: state('live'), roof: state('roof'), ...(sets.combined ? { states: { total: state('roof'), sustained: state('live') } } : {}), ...faces, names: sets.names, ...(sets.psiCombo !== undefined ? { psiCombo: sets.psiCombo } : {}), strip: { face, reference } };
 }
 
@@ -299,10 +297,14 @@ function slabService(
  * only, and its check reads the depth tables alone.
  */
 export function attachService(input: DemandInput, beams: readonly BeamDemand[], slabs: readonly SlabDemand[], levels: readonly LevelGeometry[], thickness: (g: DemandGroup) => number | null, european = false, liveShare?: number): void {
-  const normal = serviceGroups(), plans = normal ? [normal] : roofServiceGroups(european, liveShare);
+  const normal = readServiceGroups(), roof = normal.sets || normal.refusal ? null : roofServiceGroups(european, liveShare);
+  const plans = normal.sets ? [normal.sets] : roof?.sets ?? [];
+  const refusal = normal.refusal ?? roof?.refusal;
   const roofNames = modelStore.loadCases.filter(c => TYPES.roof.includes(c.type.toUpperCase()) && !isCompositeCase(c)).map(c => c.name).join(', ');
   for (const member of [...beams, ...slabs] as Serviceable[]) {
     delete member.serviceOff;
+    if (refusal) member.serviceRefusal = refusal;
+    else delete member.serviceRefusal;
     if (roofNames) member.service = { dead: ZERO, live: ZERO, roof: ZERO, names: { dead: '', live: '', roof: roofNames }, unsolved: true };
     else delete member.service;
   }

@@ -53,7 +53,10 @@ export interface SlabEdge { continuous: boolean; kind: 'beam' | 'wall' | 'column
 export interface SlabEdges { x0: SlabEdge; x1: SlabEdge; y0: SlabEdge; y1: SlabEdge }
 
 /** What a demand carries for its deflection: absent, the member is not checked (a foundation on the ground). */
-export interface Serviceable { service?: ServiceSpan; edges?: SlabEdges; serviceOff?: true }
+export interface Serviceable { service?: ServiceSpan; edges?: SlabEdges; serviceOff?: true; serviceRefusal?: ServiceRefusal }
+
+/** Why a member has no service state: its load cases without a result, or the engine's reason for not summing them. */
+export interface ServiceRefusal { cases: string[]; message?: string }
 
 export type SpanEnds = 'simple' | 'oneEnd' | 'both' | 'cantilever';
 
@@ -73,6 +76,7 @@ export interface DeflectionInput {
   flangeRatio?: number;
   fc: number; fy: number;
   service?: ServiceSpan;
+  refusal?: ServiceRefusal;
   settings: DeflectionSettings;
 }
 
@@ -285,8 +289,11 @@ function methodStep(x: DeflectionInput): Step {
 const spared = (line: CheckLine, depthStep: Step): DeflectionOutcome => ({ line, group: { title: 'rcSheets.g.deflection', steps: [depthStep, { label: 'rcSheets.s.defl.spared', value: '' }] }, ok: true, computed: false });
 
 /** A failing line for a member whose depth does not spare the calculation and whose service response is unknown. */
-function noService(label: string, clause: string, steps: Step[]): DeflectionOutcome {
-  return { line: check(label, false, { clause }), group: { title: 'rcSheets.g.deflection', steps: [...steps, { label: 'rcSheets.s.defl.noService', value: '', ok: false }] }, ok: false, computed: false };
+function noService(label: string, clause: string, steps: Step[], refusal?: ServiceRefusal): DeflectionOutcome {
+  const why: Step = !refusal ? { label: 'rcSheets.s.defl.noService', value: '', ok: false }
+    : refusal.message === undefined ? { label: 'rcSheets.s.defl.caseUnsolved', value: refusal.cases.join(', '), ok: false }
+    : { label: 'rcSheets.s.defl.notSummed', formula: refusal.cases.join(' + '), value: refusal.message, ok: false };
+  return { line: check(label, false, { clause }), group: { title: 'rcSheets.g.deflection', steps: [...steps, why] }, ok: false, computed: false };
 }
 
 /** The minimum depth tables of ACI 318-19 and CIRSOC 201-2025: Tables 9.3.1.1 (beams), 7.3.1.1 (one-way slabs), 8.3.1.1 and 8.3.1.2 (two-way slabs). */
@@ -336,7 +343,7 @@ export function aciDeflection(mech: DeflectionMechanics, edition: 'aci' | 'cirso
         return spared(check('rcSheets.v.deflectionDepth', true, { clause: `${min.clause}, §24.2.1`, demand: `${cm(f, min.h)}`, capacity: `h = ${cm(f, sec.h)}`, ratio: min.h / sec.h }), depthStep);
       }
       const clause = T('§24.2, Table 24.2.2', '§24.2, Tabla 24.2.2');
-      if (!x.service) return noService('rcSheets.v.deflectionNoService', clause, [depthStep, why]);
+      if (!x.service) return noService('rcSheets.v.deflectionNoService', clause, [depthStep, why], x.refusal);
       const st = combinedStates(x.service, s.sustained);
       const Ec = 4700 * Math.sqrt(x.fc) * 1000;
       const n = ES / (Ec / 1000);
@@ -411,7 +418,7 @@ export function ec2Deflection(mech: DeflectionMechanics): DeflectionCode {
       }
       const why: Step = tableOk ? { label: 'rcSheets.s.defl.why.always', value: '' } : { label: 'rcSheets.s.defl.why.short', value: '' };
       const clause = '7.4.1, 7.4.3';
-      if (!x.service) return noService('rcSheets.v.deflectionNoService', clause, [depthStep, why]);
+      if (!x.service) return noService('rcSheets.v.deflectionNoService', clause, [depthStep, why], x.refusal);
       const st = combinedStates(x.service, s.sustained);
       const fcm = fck + 8;
       const Ecm = 22000 * (fcm / 10) ** 0.3 * 1000;
@@ -473,7 +480,7 @@ export function ts500Deflection(mech: Pick<DeflectionMechanics, 'crackedInertia'
       if (!why) {
         return spared(check('rcSheets.ts500.u.deflectionDepth', true, { clause: x.twoWay ? '11.4' : '11.2', demand: cm(f, min!.h), capacity: `h = ${cm(f, sec.h)}`, ratio: min!.h / sec.h }), depthStep);
       }
-      if (!x.service) return noService('rcSheets.ts500.u.deflectionNoService', '13.2', [depthStep, why]);
+      if (!x.service) return noService('rcSheets.ts500.u.deflectionNoService', '13.2', [depthStep, why], x.refusal);
       const st = combinedStates(x.service, s.sustained);
       const Ec = (3250 * Math.sqrt(x.fc) + 14000) * 1000;
       const n = ES / (Ec / 1000);
@@ -577,7 +584,7 @@ export function withBeamDeflection(base: BeamFn, code: DeflectionCode): BeamFn {
     const c = ctx as unknown as BeamCtx;
     const ends = beamEnds(d);
     const input = (sec: DeflectionSection): DeflectionInput => ({
-      member: 'beam', flatRoof: !!d.line && c.deflection?.flatRoofGroups?.includes(d.line.group), section: sec, L: d.length, ends, fc: c.mat.fc, fy: c.mat.fy, service: sv.service, settings: c.deflection ?? {},
+      member: 'beam', flatRoof: !!d.line && c.deflection?.flatRoofGroups?.includes(d.line.group), section: sec, L: d.length, ends, fc: c.mat.fc, fy: c.mat.fy, service: sv.service, ...(sv.serviceRefusal ? { refusal: sv.serviceRefusal } : {}), settings: c.deflection ?? {},
       ...(d.flange ? { flangeRatio: d.flange.bf / d.b } : {}),
     });
     const sectionOf = (a: BeamAdopted) => beamSection(d, c, a, row.req.bottom, row.req.top, row.req.serviceSteel);
@@ -710,7 +717,7 @@ export function withSlabDeflection(base: SlabFn, code: DeflectionCode): SlabFn {
     const sectionOf = (r: SlabRow, a: SlabAdopted): DeflectionSection => ({
       b: 1, h: d.h, d: r.faces[face].d, dPrime: d.h - r.faces[other(face)].d, As: meshArea(a[face]) * 1e-4, AsPrime: cant ? meshArea(a[other(face)]) * 1e-4 : 0, AsReq: r.faces[face].asReq * 1e-4,
     });
-    const input = (sec: DeflectionSection): DeflectionInput => ({ member: 'slab', flatRoof: c.deflection?.flatRoofGroups?.some(id => d.key === `slab:${id}`), section: sec, L, ends: span.ends, ...(span.twoWay ? { twoWay: span.twoWay } : {}), fc: c.mat.fc, fy: c.mat.fy, service, settings: c.deflection ?? {} });
+    const input = (sec: DeflectionSection): DeflectionInput => ({ member: 'slab', flatRoof: c.deflection?.flatRoofGroups?.some(id => d.key === `slab:${id}`), section: sec, L, ends: span.ends, ...(span.twoWay ? { twoWay: span.twoWay } : {}), fc: c.mat.fc, fy: c.mat.fy, service, ...(sv.serviceRefusal ? { refusal: sv.serviceRefusal } : {}), settings: c.deflection ?? {} });
     let out = code.check(input(sectionOf(row, row.adopted)), fmt);
     let chosen = row;
     if (!adopted && !out.ok && out.computed) {

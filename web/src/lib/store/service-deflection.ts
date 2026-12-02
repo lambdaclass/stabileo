@@ -19,7 +19,7 @@
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
 import { activePerCombo3D } from './active-results';
-import { combineResults3D } from '../engine/wasm-solver';
+import { sumCases } from './case-sum';
 import { memberLocalCurve, chordDeflection, tangentDeflection, eiOf, type ChordDeflection, type LocalCurve } from '../engine/member-deflection';
 import { deflectionSpans, type Span, type SpanModel } from '../engine/deflection-spans';
 import { constraintNodes } from '../engine/steel/unbraced-length';
@@ -29,9 +29,9 @@ import { isCompositeCase } from '../engine/loads/combination-cases';
 import { projectNodeToScene } from '../geometry/coordinate-system';
 import type { AnalysisResults3D, Displacement3D, ElementForces3D } from '../engine/types-3d';
 
-export type DeflectionBasis = 'service' | 'gravity' | 'unfactored' | 'factored' | 'shown';
+export type DeflectionBasis = 'service' | 'gravity' | 'unfactored' | 'factored' | 'shown' | 'refused';
 
-export interface ServiceSets { basis: DeflectionBasis; names: string[]; sets: Array<{ id: number; name: string; results: AnalysisResults3D }> }
+export interface ServiceSets { basis: DeflectionBasis; names: string[]; sets: Array<{ id: number; name: string; results: AnalysisResults3D }>; refusal?: string }
 
 /** The case types that act together under gravity in service: dead, live, roof live, snow, rain. */
 const GRAVITY = new Set(['D', 'L', 'LR', 'S', 'R']);
@@ -72,8 +72,9 @@ export function serviceSets(): ServiceSets {
     const gravity = modelStore.loadCases.filter((c) => GRAVITY.has((c.type || '').toUpperCase()) && !isCompositeCase(c) && perCase.has(c.id) && loaded.has(c.id));
     const sets: ServiceSets['sets'] = [];
     if (gravity.length > 1) {
-      const sum = combineResults3D(gravity.map((c) => ({ caseId: c.id, factor: 1 })), perCase, modelStore.plates);
-      if (sum) sets.push({ id: GRAVITY_SUM_ID, name: gravity.map((c) => c.name).join(' + '), results: sum });
+      const sum = sumCases(gravity.map((c) => ({ caseId: c.id, factor: 1 })), perCase);
+      if (sum.refusal) return { basis: 'refused', names: sum.refusal.cases, sets: [], refusal: sum.refusal.kind === 'engine' ? sum.refusal.message : '' };
+      sets.push({ id: GRAVITY_SUM_ID, name: gravity.map((c) => c.name).join(' + '), results: sum.result });
     }
     for (const [id, results] of perCase) sets.push({ id: -id, name: caseName.get(id) ?? String(id), results });
     return { basis: 'gravity', names: [], sets };

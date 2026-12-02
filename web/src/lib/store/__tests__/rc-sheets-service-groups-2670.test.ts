@@ -6,7 +6,7 @@ vi.mock('../../engine/wasm-solver', async (load) => ({ ...(await load<object>())
 
 const { modelStore } = await import('../model.svelte');
 const { resultsStore } = await import('../results.svelte');
-const { serviceGroups, attachService } = await import('../rc-sheets-service');
+const { serviceGroups } = await import('../rc-sheets-service');
 
 const result = (uz: number): AnalysisResults3D => ({ displacements: [{ nodeId: 1, ux: 0, uy: 0, uz, rx: 0, ry: 0, rz: 0 }], reactions: [], elementForces: [] } as unknown as AnalysisResults3D);
 
@@ -53,14 +53,9 @@ describe('#2670 serviceGroups: a live group that cannot be read leaves no servic
     expect(serviceGroups()).toBeNull();
   });
 
-  it('refuses, without summing, when a live case lists a shell its group\'s other case lacks', () => {
-    const quad = (elementId: number) => ({ elementId, mx: 1, my: 0, mxy: 0 });
-    perCase.set(2, { ...result(-2), quadStresses: [quad(7), quad(8)] } as unknown as AnalysisResults3D);
-    perCase.set(second, { ...result(-3), quadStresses: [quad(7)] } as unknown as AnalysisResults3D);
+  it('refuses, instead of throwing, when the engine will not sum live cases that list different shells', () => {
+    combine.fn.mockImplementation(() => { throw 'Cannot combine the shell stresses: case 3 lists its quads differently'; });
     expect(serviceGroups()).toBeNull();
-    expect(combine.fn).not.toHaveBeenCalled();
-    perCase.set(second, { ...result(-3), quadStresses: [quad(7), quad(8)] } as unknown as AnalysisResults3D);
-    expect(serviceGroups()!.results.live!.displacements[0]!.uz).toBe(-5);
     expect(combine.fn).toHaveBeenCalledTimes(1);
   });
 
@@ -70,15 +65,5 @@ describe('#2670 serviceGroups: a live group that cannot be read leaves no servic
     const s = serviceGroups()!;
     expect(s.results.dead).toBe(perCase.get(1));
     expect(s.results.live).toBeUndefined();
-  });
-
-  it('leaves beams and slabs without a service state, so their crack and deflection checks refuse, when a live case has no result', () => {
-    perCase.delete(second);
-    const input = { nodes: new Map(), elements: new Map(), sections: new Map(), supportNodes: new Set(), shells: { nodes: new Map() }, groups: [], sets: [] } as never;
-    const beam = { key: 'beam:1:0', service: { stale: true } } as never as { service?: unknown };
-    const slab = { key: 'slab:1', h: 0.25, service: { stale: true } } as never as { service?: unknown };
-    attachService(input, [beam as never], [slab as never], [], () => 0.25);
-    expect(beam.service).toBeUndefined();
-    expect(slab.service).toBeUndefined();
   });
 });

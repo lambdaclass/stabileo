@@ -11,7 +11,7 @@
  */
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
-import { combineResults3D } from '../engine/wasm-solver';
+import { sumCases } from './case-sum';
 import type { AnalysisResults3D } from '../engine/types-3d';
 import { serviceSets, serviceDeflections, type MemberDeflection, type DeflectionBasis } from './service-deflection';
 import { checkDeflection, type DeflectionResult } from '../engine/codes/argentina/serviceability';
@@ -114,11 +114,12 @@ function loadSets(): LoadSets | null {
   const of = (types: string[]) => modelStore.loadCases.filter((c) => types.includes((c.type || '').toUpperCase()) && perCase.has(c.id));
   const D = of(['D']), L = of(['L']), R = of(['LR', 'S', 'R']);
   if (!D.length) return null;
-  const sum = (cs: typeof D) => combineResults3D(cs.map((c) => ({ caseId: c.id, factor: 1 })), perCase, modelStore.plates);
+  const sum = (cs: typeof D) => sumCases(cs.map((c) => ({ caseId: c.id, factor: 1 })), perCase).result ?? null;
   const sD = sum(D), sAll = sum([...D, ...L, ...R]);
-  if (!sD || !sAll) return null;
+  const sDL = L.length ? sum([...D, ...L]) : null, sDR = R.length ? sum([...D, ...R]) : null;
+  if (!sD || !sAll || (L.length && !sDL) || (R.length && !sDR)) return null;
   const nm = (cs: typeof D) => cs.map((c) => c.name).join(' + ');
-  return { D: sD, DL: L.length ? sum([...D, ...L]) : null, DR: R.length ? sum([...D, ...R]) : null, Dall: sAll, names: { D: nm(D), L: nm(L), R: nm(R) } };
+  return { D: sD, DL: sDL, DR: sDR, Dall: sAll, names: { D: nm(D), L: nm(L), R: nm(R) } };
 }
 
 /**

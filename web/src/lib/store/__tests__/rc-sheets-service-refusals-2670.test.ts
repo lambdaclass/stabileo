@@ -1,0 +1,141 @@
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
+import { modelStore } from '../model.svelte';
+import { resultsStore } from '../results.svelte';
+import '../index';
+import { initSolver, solve3D, combineResults3D } from '../../engine/wasm-solver';
+import type { AnalysisResults3D, SolverInput3D } from '../../engine/types-3d';
+import { sumCases } from '../case-sum';
+import { serviceGroups, attachService } from '../rc-sheets-service';
+import { serviceSets } from '../service-deflection';
+import { aciDeflection, ts500Deflection, type DeflectionInput, type Serviceable } from '../../rc-sheets/deflection';
+import { crackedInertia, effectiveInertia } from '../../codes/cirsoc201/effective-inertia';
+import { makeFmt } from '../../rc-sheets/format';
+
+const DISTORTED = { code: 'known_issue', severity: 'warning', phase: 'SH-MITC4-DISTORTION', message: 'distorted quadrilaterals within bounds' };
+const WITHHELD = { code: 'known_issue', severity: 'error', phase: 'BU-BOUND', value: 741, message: 'ENGINE WITHHELD THIS CASE' };
+
+function solved(fz: number): AnalysisResults3D {
+  const model: SolverInput3D = {
+    nodes: new Map([[1, { id: 1, x: 0, y: 0, z: 0 }], [2, { id: 2, x: 5, y: 0, z: 0 }]]),
+    elements: new Map([[1, { id: 1, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1,
+      releaseMyStart: false, releaseMyEnd: false, releaseMzStart: false, releaseMzEnd: false, releaseTStart: false, releaseTEnd: false }]]),
+    materials: new Map([[1, { id: 1, e: 200000, nu: 0.3 }]]),
+    sections: new Map([[1, { id: 1, a: 0.01, iy: 1e-4, iz: 1e-4, j: 2e-4 }]]),
+    supports: new Map([[1, { nodeId: 1, rx: true, ry: true, rz: true, rrx: true, rry: true, rrz: true }]]),
+    loads: [{ type: 'nodal', data: { nodeId: 2, fx: 0, fy: 0, fz, mx: 0, my: 0, mz: 0 } }],
+  } as unknown as SolverInput3D;
+  return solve3D(model) as AnalysisResults3D;
+}
+const flagged = (r: AnalysisResults3D, d: object) => ({ ...r, structuredDiagnostics: [...(r.structuredDiagnostics ?? []), d] }) as AnalysisResults3D;
+const engineError = (f: () => unknown) => { try { f(); } catch (e) { return String(e instanceof Error ? e.message : e); } return null; };
+
+const f = makeFmt('.');
+const MECH = { crackedInertia, effectiveInertia };
+const deepEnough = (o: Partial<DeflectionInput>): DeflectionInput => ({
+  member: 'beam', section: { b: 0.3, h: 0.3, d: 0.25, dPrime: 0.05, As: 10e-4, AsPrime: 0, AsReq: 9e-4 }, L: 8, ends: 'simple', fc: 25, fy: 420, settings: { supports: 'fragile' }, ...o,
+});
+const emptyInput = { nodes: new Map(), elements: new Map(), sections: new Map(), supportNodes: new Set(), shells: { nodes: new Map() }, groups: [], sets: [] } as never;
+
+beforeAll(async () => { await initSolver(); });
+
+describe('#2670 every engine refusal to sum the service groups is a visible refusal naming its cases, never a throw', () => {
+  let l2: number;
+  let perCase: Map<number, AnalysisResults3D>;
+  beforeEach(() => {
+    modelStore.clear();
+    l2 = modelStore.addLoadCase('L2', 'L');
+    perCase = new Map([[1, solved(-10)], [2, solved(-4)], [l2, solved(-6)]]);
+    vi.spyOn(resultsStore, 'perCase3D', 'get').mockImplementation(() => perCase);
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  const liveNames = () => [modelStore.loadCases.find((c) => c.id === 2)!.name, 'L2'];
+
+  it('two live cases with distorted shells at Σ|factor| = 2: the engine throws, the sum refuses with its reason', () => {
+    perCase.set(2, flagged(perCase.get(2)!, DISTORTED));
+    perCase.set(l2, flagged(perCase.get(l2)!, DISTORTED));
+    const thrown = engineError(() => combineResults3D([{ caseId: 2, factor: 1 }, { caseId: l2, factor: 1 }], perCase, modelStore.plates));
+    expect(thrown).toContain('SH-MITC4-DISTORTION');
+    const sum = sumCases([{ caseId: 2, factor: 1 }, { caseId: l2, factor: 1 }], perCase);
+    expect(sum.result).toBeUndefined();
+    expect(sum.refusal).toEqual({ kind: 'engine', cases: liveNames(), message: expect.stringContaining('distorted MITC4') });
+    expect(sumCases([{ caseId: 2, factor: 0.5 }, { caseId: l2, factor: 0.5 }], perCase).result!.displacements.length).toBeGreaterThan(0);
+  });
+
+  it('a case the engine withholds: the sum refuses with the engine message', () => {
+    perCase.set(l2, flagged(perCase.get(l2)!, WITHHELD));
+    expect(engineError(() => combineResults3D([{ caseId: 2, factor: 1 }, { caseId: l2, factor: 1 }], perCase, modelStore.plates))).toContain('ENGINE WITHHELD THIS CASE');
+    expect(sumCases([{ caseId: 2, factor: 1 }, { caseId: l2, factor: 1 }], perCase).refusal).toEqual({ kind: 'engine', cases: liveNames(), message: 'ENGINE WITHHELD THIS CASE' });
+  });
+
+  it('attachService gives every beam and slab no service state and the engine reason, instead of throwing', () => {
+    perCase.set(2, flagged(perCase.get(2)!, DISTORTED));
+    perCase.set(l2, flagged(perCase.get(l2)!, DISTORTED));
+    expect(serviceGroups()).toBeNull();
+    const beam = { key: 'beam:1:0', service: { stale: true } } as never as Serviceable;
+    const slab = { key: 'slab:1', h: 0.25, service: { stale: true } } as never as Serviceable;
+    expect(() => attachService(emptyInput, [beam as never], [slab as never], [], () => 0.25)).not.toThrow();
+    for (const m of [beam, slab]) {
+      expect(m.service).toBeUndefined();
+      expect(m.serviceRefusal).toEqual({ cases: liveNames(), message: expect.stringContaining('distorted MITC4') });
+    }
+  });
+
+  it('names the live case without a result of its own', () => {
+    perCase.delete(l2);
+    const beam = { key: 'beam:1:0' } as never as Serviceable;
+    attachService(emptyInput, [beam as never], [], [], () => 0.25);
+    expect(beam.service).toBeUndefined();
+    expect(beam.serviceRefusal).toEqual({ cases: ['L2'] });
+  });
+
+  it('clears the reason once the groups sum again', () => {
+    const beam = { key: 'beam:1:0', serviceRefusal: { cases: ['L2'] } } as never as Serviceable;
+    attachService(emptyInput, [beam as never], [], [], () => 0.25);
+    expect(beam.serviceRefusal).toBeUndefined();
+    expect(serviceGroups()!.results.live!.displacements.length).toBeGreaterThan(0);
+  });
+
+  it('the service deflection panel refuses visibly instead of throwing or dropping the gravity sum', () => {
+    vi.spyOn(modelStore, 'loads', 'get').mockImplementation(() => [1, 2, l2].map((caseId) => ({ type: 'nodal3d', data: { caseId } })) as never);
+    perCase.set(2, flagged(perCase.get(2)!, DISTORTED));
+    perCase.set(l2, flagged(perCase.get(l2)!, DISTORTED));
+    let svc: ReturnType<typeof serviceSets> | undefined;
+    expect(() => { svc = serviceSets(); }).not.toThrow();
+    expect(svc!.basis).toBe('refused');
+    expect(svc!.sets).toEqual([]);
+    expect(svc!.names).toEqual([modelStore.loadCases.find((c) => c.id === 1)!.name, ...liveNames()]);
+    expect(svc!.refusal).toContain('distorted MITC4');
+  });
+
+  it('the service deflection panel still sums the gravity cases when the engine accepts them', () => {
+    vi.spyOn(modelStore, 'loads', 'get').mockImplementation(() => [1, 2, l2].map((caseId) => ({ type: 'nodal3d', data: { caseId } })) as never);
+    const svc = serviceSets();
+    expect(svc.basis).toBe('gravity');
+    const uz = svc.sets[0]!.results.displacements.find((d) => d.nodeId === 2)!.uz;
+    const each = [1, 2, l2].map((id) => perCase.get(id)!.displacements.find((d) => d.nodeId === 2)!.uz);
+    expect(uz).toBeCloseTo(each[0]! + each[1]! + each[2]!, 12);
+  });
+});
+
+describe('#2670 the deflection refusal step names why the member has no service state', () => {
+  const steps = (o: Partial<DeflectionInput>) => [aciDeflection(MECH, 'aci'), aciDeflection(MECH, 'cirsoc'), ts500Deflection(MECH)].map((code) => code.check(deepEnough(o), f));
+
+  it('names the load case without a result', () => {
+    for (const out of steps({ refusal: { cases: ['L2'] } })) {
+      expect(out.ok).toBe(false);
+      expect(out.group.steps.at(-1)).toEqual({ label: 'rcSheets.s.defl.caseUnsolved', value: 'L2', ok: false });
+    }
+  });
+
+  it('names the cases and the engine reason when the engine refused the sum', () => {
+    for (const out of steps({ refusal: { cases: ['L1', 'L2'], message: 'withheld' } })) {
+      expect(out.ok).toBe(false);
+      expect(out.group.steps.at(-1)).toEqual({ label: 'rcSheets.s.defl.notSummed', formula: 'L1 + L2', value: 'withheld', ok: false });
+    }
+  });
+
+  it('keeps the generic step without a refusal', () => {
+    for (const out of steps({})) expect(out.group.steps.at(-1)).toEqual({ label: 'rcSheets.s.defl.noService', value: '', ok: false });
+  });
+});
