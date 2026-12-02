@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const CSS = readFileSync(fileURLToPath(new URL('../../../styles/tokens.css', import.meta.url)), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -55,6 +56,61 @@ describe.each(Object.entries(THEMES))('the %s theme reads on its own grounds', (
   it.each(NEEDS)('%s clears %f:1', (token, min, grounds) => {
     const low = grounds.map((g) => ({ g, r: contrast(resolve(vars, token), resolve(vars, g)) })).filter(({ r }) => r < min);
     expect(low.map(({ g, r }) => `${g} ${r.toFixed(2)}`)).toEqual([]);
+  });
+});
+
+const SRC = fileURLToPath(new URL('../../../', import.meta.url));
+
+function svelteFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) return name === '__tests__' || name === 'admin' ? [] : svelteFiles(p);
+    return name.endsWith('.svelte') ? [p] : [];
+  });
+}
+
+function onAccentGrounds(): Array<[string, string]> {
+  const out: Array<[string, string]> = [];
+  for (const p of [join(SRC, 'App.svelte'), ...svelteFiles(join(SRC, 'components'))]) {
+    const css = [...readFileSync(p, 'utf8').matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
+    for (const [rule] of css.matchAll(/\{[^{}]*\}/g)) {
+      if (!/(^|[\s;{])color\s*:\s*var\(--st-text-on-accent\b/.test(rule)) continue;
+      for (const bg of rule.matchAll(/background(?:-color)?\s*:([^;}]*)/g)) {
+        for (const v of bg[1].matchAll(/var\((--st-[\w-]+)/g)) out.push([relative(SRC, p), v[1]]);
+      }
+    }
+  }
+  return out;
+}
+
+describe.each(Object.entries(THEMES))('white-on-colour labels in the %s editor theme', (_, vars) => {
+  it('--st-text-on-accent clears 4.5:1 on every ground a component paints under it', () => {
+    const grounds = onAccentGrounds();
+    expect(grounds.length).toBeGreaterThan(20);
+    const low = grounds
+      .map(([file, g]) => ({ file, g, r: contrast(resolve(vars, '--st-text-on-accent'), resolve(vars, g)) }))
+      .filter(({ r }) => r < 4.5);
+    expect(low.map(({ file, g, r }) => `${file} ${g} ${r.toFixed(2)}`)).toEqual([]);
+  });
+
+  it('--st-text-on-accent clears 4.5:1 on the filled accent and its hover', () => {
+    for (const g of ['--st-accent-fill', '--st-accent-fill-hover']) {
+      expect(contrast(resolve(vars, '--st-text-on-accent'), resolve(vars, g)), g).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});
+
+describe('outlines in the light theme', () => {
+  it('a plan footprint outline clears 3:1 on the light grounds', () => {
+    const low = GROUNDS.map((g) => ({ g, r: contrast(resolve(THEMES.light, '--st-plan-outline'), resolve(THEMES.light, g)) })).filter(({ r }) => r < 3);
+    expect(low.map(({ g, r }) => `${g} ${r.toFixed(2)}`)).toEqual([]);
+  });
+});
+
+describe('the light editor theme is light', () => {
+  it.each(GROUNDS)('%s is a light ground', (g) => {
+    expect(lum(resolve(THEMES.light, g))).toBeGreaterThan(0.7);
+    expect(lum(resolve(THEMES.dark, g))).toBeLessThan(0.1);
   });
 });
 

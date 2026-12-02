@@ -1478,10 +1478,10 @@
     background: var(--st-surface-3); color: var(--st-text); border: 1px solid var(--st-hair-strong);
   }
   .btn:hover:not(:disabled) { border-color: var(--st-text-2); color: var(--st-text); }
-  .btn.primary:hover:not(:disabled), .btn.apply:hover:not(:disabled) { background: var(--st-accent-hover); border-color: var(--st-accent-hover); color: var(--st-text-on-accent); }
+  .btn.primary:hover:not(:disabled), .btn.apply:hover:not(:disabled) { background: var(--st-accent-fill-hover); border-color: var(--st-accent-fill-hover); color: var(--st-text-on-accent); }
   .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-  .btn.primary { background: var(--st-accent); color: var(--st-text-on-accent); border-color: var(--st-accent); }
-  .btn.apply { background: var(--st-accent); color: var(--st-text-on-accent); border-color: var(--st-accent); font-weight: 600; }
+  .btn.primary { background: var(--st-accent-fill); color: var(--st-text-on-accent); border-color: var(--st-accent-fill); }
+  .btn.apply { background: var(--st-accent-fill); color: var(--st-text-on-accent); border-color: var(--st-accent-fill); font-weight: 600; }
 
   /* PR [14] — unit sanity, crop, contribution, inference, multi-floor, preview, diagnostics */
   .unit-warn {

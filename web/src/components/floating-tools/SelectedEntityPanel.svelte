@@ -676,7 +676,7 @@
   }
 
   .ft-load-done:hover {
-    background: var(--st-accent);
+    background: var(--st-accent-fill);
     color: var(--st-text-on-accent);
   }
 

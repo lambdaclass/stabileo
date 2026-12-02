@@ -83,7 +83,7 @@
     cursor: pointer;
   }
   .xd-actions :global(button:hover:not(:disabled)) { color: var(--st-text); border-color: var(--st-text-3); }
-  .xd-actions :global(button.primary) { background: var(--st-accent); border-color: var(--st-accent); color: var(--st-text-on-accent); font-weight: 600; }
-  .xd-actions :global(button.primary:hover:not(:disabled)) { background: var(--st-accent-hover); color: var(--st-text-on-accent); }
+  .xd-actions :global(button.primary) { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); font-weight: 600; }
+  .xd-actions :global(button.primary:hover:not(:disabled)) { background: var(--st-accent-fill-hover); color: var(--st-text-on-accent); }
   .xd-actions :global(button:disabled) { opacity: 0.45; cursor: not-allowed; }
 </style>

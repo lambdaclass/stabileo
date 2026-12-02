@@ -1182,8 +1182,8 @@
     font-size: 0.8rem;
     font-weight: 600;
     color: var(--st-text-on-accent);
-    background: linear-gradient(135deg, var(--st-accent), var(--st-accent));
-    border: 1px solid var(--st-accent);
+    background: linear-gradient(135deg, var(--st-accent-fill), var(--st-accent-fill));
+    border: 1px solid var(--st-accent-fill);
     border-radius: 4px;
     cursor: pointer;
   }

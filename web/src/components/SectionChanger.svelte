@@ -785,8 +785,8 @@
   /* Selected reads as selected the same way every other control in the app
      does — filled with the accent — rather than with a colour of its own. */
   .code-btn.active {
-    background: var(--st-accent);
-    border-color: var(--st-accent);
+    background: var(--st-accent-fill);
+    border-color: var(--st-accent-fill);
     color: var(--st-text-on-accent);
   }
   .series-label {

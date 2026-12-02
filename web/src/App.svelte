@@ -2971,7 +2971,7 @@
     transition: all 0.12s;
   }
   .pb-tool:hover { color: var(--st-text); background: color-mix(in srgb, var(--st-blue) 40%, transparent); }
-  .pb-tool.active { color: var(--st-text-on-accent); background: var(--st-accent); border-color: var(--st-danger); }
+  .pb-tool.active { color: var(--st-text-on-accent); background: var(--st-accent-fill); border-color: var(--st-danger); }
   .pb-group {
     display: flex; align-items: center; gap: 3px;
     height: 30px; padding: 0 10px;
@@ -3030,7 +3030,7 @@
     transition: all 0.1s;
   }
   .pb-dd-item:hover { color: var(--st-text); background: color-mix(in srgb, var(--st-blue) 40%, transparent); }
-  .pb-dd-item.active { color: var(--st-text-on-accent); background: var(--st-accent); }
+  .pb-dd-item.active { color: var(--st-text-on-accent); background: var(--st-accent-fill); }
   .pb-dd-item:first-child { border-radius: 4px 4px 0 0; }
   .pb-dd-item:last-child { border-radius: 0 0 4px 4px; }
   .pn-toggle {
@@ -3795,7 +3795,7 @@
     transition: all 0.15s;
   }
   .toast-action:hover {
-    background: var(--st-accent);
+    background: var(--st-accent-fill);
     color: var(--st-text-on-accent);
   }
 

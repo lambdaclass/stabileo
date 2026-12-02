@@ -165,7 +165,7 @@
     cursor: pointer;
   }
   .pm-sel:hover { color: var(--st-text); }
-  .pm-sel.active { color: var(--st-text-on-accent); background: var(--st-accent); border-color: var(--st-danger); }
+  .pm-sel.active { color: var(--st-text-on-accent); background: var(--st-accent-fill); border-color: var(--st-danger); }
   /* ── The phone's stage grid ─────────────────────────────────────────
      Three columns, because at 375 px that is a 113 px cell — wide enough for
      "Diagnósticos" at a readable size and tall enough to be a 48 px target.

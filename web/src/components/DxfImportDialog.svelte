@@ -456,7 +456,7 @@
   }
 
   .btn-primary {
-    background: var(--st-accent);
+    background: var(--st-accent-fill);
     color: var(--st-text-on-accent);
     color: white;
   }
