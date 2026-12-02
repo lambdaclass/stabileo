@@ -319,7 +319,7 @@ export function buildProReportData(opts: {
   data.statics = staticsRows();
   const seen = new Set<string>();
   const deflectionRun = deflectionChecks();
-  const unverifiedDeflections = [...deflectionRun.unverified].map(([id, r]) => ({ span: String(id), status: 'unverified' as const, reason: caseSumRefusalText(r) }));
+  const unverifiedDeflections = [...deflectionRun.unverified].map(([id, r]) => ({ span: String(id), status: 'unverified' as const, reason: caseSumRefusalText(r, (k) => t(k)) }));
   data.deflections = [...unverifiedDeflections, ...[...deflectionRun.rows.values()].flatMap((c) => {
     const key = c.deflection.span.join(',');
     if (seen.has(key)) return [];

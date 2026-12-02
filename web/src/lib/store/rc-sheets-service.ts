@@ -8,7 +8,8 @@
  */
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
-import { sumCases, type CaseSumRefusal } from './case-sum';
+import { casesToSolve } from '../engine/combination-methods';
+import { sumCases, engineReason, type CaseSumRefusal } from './case-sum';
 import { isCompositeCase } from '../engine/loads/combination-cases';
 import { uzAt, type DeflectionModel } from '../engine/detailing/slab-deflection';
 import { beamDemands, slabDemands, type DemandGroup, type DemandInput, type DemandSet } from '../rc-sheets/demands';
@@ -53,7 +54,7 @@ export function sustainedShare(): number | undefined {
 
 type Read<T> = { sets: T; refusal?: ServiceRefusal };
 
-const refusalOf = (r: CaseSumRefusal): ServiceRefusal => (r.kind === 'engine' ? { cases: r.cases, message: r.message } : { cases: r.cases });
+const refusalOf = (r: CaseSumRefusal): ServiceRefusal => (r.kind === 'engine' ? { cases: r.cases, message: engineReason(r) } : { cases: r.cases });
 
 function readServiceGroups(): Read<ServiceGroups | null> {
   const perCase = resultsStore.perCase3D;
@@ -62,7 +63,7 @@ function readServiceGroups(): Read<ServiceGroups | null> {
   const results: ServiceGroups['results'] = {};
   const names = { dead: '', live: '', roof: '' };
   for (const g of GROUPS) {
-    const cases = modelStore.loadCases.filter((c) => TYPES[g].includes((c.type || '').toUpperCase()) && !isCompositeCase(c));
+    const cases = casesToSolve(modelStore.loadCases, modelStore.combinations).filter((c) => TYPES[g].includes((c.type || '').toUpperCase()) && !isCompositeCase(c));
     if (!cases.length) continue;
     const sum = sumCases(cases.map((c) => ({ caseId: c.id, factor: 1 })), perCase);
     if (sum.refusal) return { sets: null, refusal: refusalOf(sum.refusal) };

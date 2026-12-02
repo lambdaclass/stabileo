@@ -91,7 +91,7 @@ export function buildListing(id: ListingId, locale: string): Listing {
         const v = verificationStore.providedFor(eid);
         const dv = defl.get(eid), L = designLength(eid, ctxOf);
         const refused = run.unverified.get(eid);
-        const lx = refused ? `${tr('list.deflectionUnverified')}: ${caseSumRefusalText(refused)}` : dv && dv.measured > 1e-9 ? `L/${Math.round(L / dv.measured)}` : '—';
+        const lx = refused ? `${tr('list.deflectionUnverified')}: ${caseSumRefusalText(refused, tr)}` : dv && dv.measured > 1e-9 ? `L/${Math.round(L / dv.measured)}` : '—';
         for (const c of v?.checks ?? []) {
           const reg = regionOf(c.regionRange);
           rows.push({

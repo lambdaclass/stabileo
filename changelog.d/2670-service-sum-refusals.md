@@ -15,3 +15,7 @@ A reference load case (loads taken only by a composite case) and a case not solv
 #### A steel member's verdict carries its deflection check (2026-12-02)
 
 A steel member checked to CIRSOC 301 took its verdict from its strength checks alone: a beam whose deflection exceeded its limit, or could not be computed, still read as passing in the verdict, the counts and the viewport. Its deflection now fails the verdict, or leaves it not verified with the reason, as it does for a concrete member.
+
+#### Not-verified deflections in the Deflections table and in each language (2026-12-02)
+
+The Deflections table shows each member whose deflection is not verified, with the reason, in its check column and in its CSV export, also under a service envelope. A refusal's reason is translated when it is shown: a language change after the calculation, a listing exported in another language, and the report follow the language they are shown in. The reinforcement sheets no longer wait for a reference load case.

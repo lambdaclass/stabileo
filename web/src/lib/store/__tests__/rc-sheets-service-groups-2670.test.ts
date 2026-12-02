@@ -52,11 +52,13 @@ describe('#2670 serviceGroups: a live group that cannot be read leaves no servic
   });
 
   it('refuses when the live cases do not sum, with a reason', () => {
-    combine.fn.mockImplementation(() => null);
+    combine.fn.mockImplementation((factors: Array<{ caseId: number }>) => (factors.some((f) => f.caseId !== 1) ? null : result(-5)));
     expect(serviceGroups()).toBeNull();
+    expect(combine.fn).toHaveBeenCalledWith([{ caseId: 1, factor: 1 }], perCase, modelStore.plates);
+    expect(combine.fn).toHaveBeenCalledWith([{ caseId: 2, factor: 1 }, { caseId: second, factor: 1 }], perCase, modelStore.plates);
     const beam = { key: 'beam:1:0' } as never as Serviceable;
     attachService({ nodes: new Map(), elements: new Map(), sections: new Map(), supportNodes: new Set(), shells: { nodes: new Map() }, groups: [], sets: [] } as never, [beam as never], [], [], () => 0.25);
-    expect(beam.serviceRefusal!.message).toBe(t('caseSum.noResult'));
+    expect(beam.serviceRefusal).toEqual({ cases: [modelStore.loadCases.find((c) => c.id === 2)!.name, 'L2'], message: t('caseSum.noResult') });
     expect(t('caseSum.noResult')).not.toBe('caseSum.noResult');
   });
 
