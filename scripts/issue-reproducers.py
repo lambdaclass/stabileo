@@ -17,6 +17,9 @@ CLOSES = re.compile(r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?\s+#(\d+)\
 PARTLY = re.compile(r"\bpartly\s+address(?:es|ed)?\s*:?\s+#(\d+)\b", re.I)
 TEST_ATTR = re.compile(r"#\[(?:[\w:]+::)?test\]")
 NEXTEST_TEST_FAILED = 100
+TAG_LINE = r"known wrong result: #|\.fails\("
+TAG_HIT = re.compile(TAG_LINE)
+TAG_DIRS = ("engine", "web/src", "web/e2e")
 
 
 def rust_tests(text):
@@ -78,11 +81,22 @@ def git(*args):
 
 def files_at(rev):
     if rev is None:
-        hits = git("grep", "-l", "-E", r"known wrong result: #|\.fails\(", "--", "engine", "web/src", "web/e2e")
+        hits = git("grep", "-l", "-E", TAG_LINE, "--", *TAG_DIRS)
         return [(p, (ROOT / p).read_text()) for p in hits.split()]
-    hits = git("grep", "-l", "-E", r"known wrong result: #|\.fails\(", rev, "--", "engine", "web/src", "web/e2e")
+    hits = git("grep", "-l", "-E", TAG_LINE, rev, "--", *TAG_DIRS)
     paths = [h.split(":", 1)[1] for h in hits.split()]
     return [(p, git("show", f"{rev}:{p}")) for p in paths]
+
+
+def tag_changes(base, head):
+    head_sha = git("rev-parse", head).strip()
+    log = git("log", "--format=@%H", "--name-only", "-E", "-G", TAG_LINE, f"{base}..{head}", "--", *TAG_DIRS)
+    commits = []
+    for entry in log.split("@")[1:]:
+        sha, *paths = entry.split()
+        if sha != head_sha:
+            commits.append([(p, text) for p, text in files_named(sha, paths) if TAG_HIT.search(text)])
+    return commits
 
 
 def files_named(rev, paths):
@@ -209,7 +223,7 @@ def main(argv):
     head_files = files_at(a.head)
     changed = {p for p, _ in base_files} - {p for p, _ in head_files}
     head_files += files_named(a.head, changed)
-    commits = [files_at(c) for c in git("rev-list", "--max-count=100", f"{a.base}..{a.head}").split()[1:]]
+    commits = tag_changes(a.base, a.head)
     seen = {p for p, _ in head_files}
     head_files += files_named(a.head, {p for files in commits for p, _ in files} - seen)
     errors, notes = flip_check(body, base_files, head_files, labels, commits)

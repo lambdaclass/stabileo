@@ -102,9 +102,9 @@
   import { updateGrid as _updateGrid, gridLayout, gridKey, createFatAxes as _createFatAxes, addAxisLabels as _addAxisLabels } from '../lib/viewport3d/grid';
   import { syncNodes as _syncNodes, syncElements as _syncElements, syncSupports as _syncSupports, syncLoads as _syncLoads, syncShells as _syncShells, syncSelection as _syncSelection, syncLocalAxes as _syncLocalAxes, syncMemberOffsets as _syncMemberOffsets, syncShellOffsets as _syncShellOffsets, applyElementVisibility, type SceneSyncContext } from '../lib/viewport3d/scene-sync';
   import { DIAGRAM_EXTREMA_UNAVAILABLE } from '../lib/engine/member-diagram';
-  import { syncDeformed as _syncDeformed, syncDiagrams3D as _syncDiagrams3D, syncColorMap3D as _syncColorMap3D, syncVerificationLabels as _syncVerificationLabels, syncReactions as _syncReactions, syncConstraintForces as _syncConstraintForces, syncLabels3D as _syncLabels3D, DIAGRAM_3D_TYPES, type ResultsSyncContext } from '../lib/viewport3d/results-sync';
+  import { syncDeformed as _syncDeformed, syncDiagrams3D as _syncDiagrams3D, syncColorMap3D as _syncColorMap3D, renderedShellContour, renderedResultLayer, syncVerificationLabels as _syncVerificationLabels, syncReactions as _syncReactions, syncConstraintForces as _syncConstraintForces, syncLabels3D as _syncLabels3D, DIAGRAM_3D_TYPES, type ResultsSyncContext } from '../lib/viewport3d/results-sync';
   import { applyLowDetail, isHeavyModel } from '../lib/viewport3d/lod';
-  import { meshHidden } from '../lib/viewport3d/shell-members';
+  import { meshHidden, shellContourActive } from '../lib/viewport3d/shell-members';
   import { buildTimelapse, FORMAT_SIZE } from '../lib/store/build-timelapse.svelte';
   import { createTimelapseView } from '../lib/viewport3d/build-timelapse-view';
   import { createTimelapseCompositor } from '../lib/viewport3d/timelapse-compositor';
@@ -991,6 +991,18 @@
       nodesInstanced.setPixelRatio(renderer.getPixelRatio());
       if (toneDirty) { toneDirty = false; applyCategoryTones(); }
       renderer.render(scene, camera);
+      if (import.meta.env.VITE_E2E === '1') {
+        const lists = renderer.renderLists.get(scene, 0);
+        let painted = false;
+        if (shellContourActive()) painted = renderedShellContour(lists);
+        else if (DIAGRAM_3D_TYPES.has(_dt)) painted = renderedResultLayer(lists, resultsCtx.diagramGroup);
+        else if (_dt === 'none' && resultsStore.screen.showReactions) painted = renderedResultLayer(lists, resultsCtx.reactionGroup);
+        else if (resultsCtx.colorMapApplied) {
+          painted = renderedResultLayer(lists, resultsCtx.elementsBatched.mesh) ||
+            [...resultsCtx.elementGroups.values()].some(group => renderedResultLayer(lists, group));
+        } else painted = renderedResultLayer(lists, resultsCtx.deformedGroup);
+        renderer.domElement.dataset.paintedResults = String(painted);
+      }
       splitView?.render();
       drawFreeBody3D();
       if (timelapseInfo && timelapseFrame) composeTimelapse(timelapseInfo);
@@ -3979,13 +3991,6 @@
     return `${t(shellComponentLabelKey(c))} = ${fmt(v)} ${meta.unit}${span}`;
   }
 
-  function shellContourActive(): boolean {
-    if (resultsStore.diagramType !== 'colorMap') return false;
-    const k = resultsStore.colorMapKind;
-    if (k !== 'shellVonMises' && k !== 'shellBending') return false;
-    const r = resultsStore.results3D;
-    return !!(r && ((r.plateStresses?.length ?? 0) > 0 || (r.quadStresses?.length ?? 0) > 0));
-  }
 
   function applyHoverColor(data: { type: string; id: number }) {
     if (data.type === 'node') {

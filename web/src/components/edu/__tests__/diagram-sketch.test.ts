@@ -215,3 +215,8 @@ describe('the convention a diagram value is shown in', () => {
     }
   });
 });
+
+it('known wrong result: #1927 — verifying the untouched zero drawing grades its selected power', () => {
+  expect(gradeSketch(emptySketch(), samples(() => 0))).toMatchObject({ curveOk: true, powersOk: true });
+  expect(gradeSketch({ ...emptySketch(), powers: ['constant'] }, samples(() => 0)).powersOk).toBe(false);
+});

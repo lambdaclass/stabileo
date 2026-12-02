@@ -21,6 +21,7 @@ import { historyStore, modelStore, resultsStore, uiStore } from '..';
 import { designRunStore } from '../design-run.svelte';
 import { verificationStore } from '../verification.svelte';
 import { detailingStore } from '../detailing.svelte';
+import { WHOLE_FRAME_RUN_MS } from './detail-exterior-frame';
 import { placeFrame, placeSlabs } from '../../model/building/build-on-grid';
 import { PHYSICAL_GROUP_KIND } from '../../model/physical/types';
 import { bendingSchedule } from '../../sheets/plans/bending-schedule';
@@ -130,13 +131,18 @@ export function tieColumnFootprints(side: number): number {
 }
 
 /** Design columns and beams, detail them and build the document the sheets print. */
+function designFrameFamilies() {
+  const report = designRunStore.designFamilies(['column', 'beam'], { maxRunMs: WHOLE_FRAME_RUN_MS });
+  expect(report.ok, report.families.find(family => family.state === 'failed')?.errorKey).toBe(true);
+}
+
 export function designAndDocument(): DocumentModel {
-  designRunStore.designFamilies(['column', 'beam']);
+  designFrameFamilies();
   return buildTestDocument();
 }
 
 export async function designAndDocumentWithWorkerYields(): Promise<DocumentModel> {
-  await runBetweenWorkerTurns(() => designRunStore.designFamilies(['column', 'beam']));
+  await runBetweenWorkerTurns(designFrameFamilies);
   return buildTestDocument();
 }
 
@@ -194,7 +200,7 @@ export function designAndDocumentUnder(forces: ReadonlyMap<string, PrescribedFor
   verificationStore.setDemandData(next, verificationStore.orientationIssues);
   expect(designRunStore.runCodeCheck().ok).toBe(true);
   const ids = [...next.values()].filter((c) => c.elementType === 'beam' || c.elementType === 'column').map((c) => c.elementId);
-  expect(designRunStore.autoDesign(ids, { deferDetailing: true }).ok).toBe(true);
+  expect(designRunStore.autoDesign(ids, { deferDetailing: true, maxRunMs: WHOLE_FRAME_RUN_MS }).ok).toBe(true);
   detailingStore.generate({});
   const doc = detailingStore.buildDocument({ author: 'test', at: '2026-10-11T00:00:00Z' });
   expect(doc, 'document built').toBeTruthy();

@@ -1,5 +1,5 @@
 import { BUILD_PUBLIC_LOCALES } from './build-locales';
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { translations } from '../src/components/research/fairclough2026/translations';
 import result from '../../research/optimisation/fairclough-2026/results/stabileo_results.json' with { type: 'json' };
 import reference from '../../research/optimisation/fairclough-2026/reference-results/five-node.json' with { type: 'json' };
@@ -60,9 +60,14 @@ for (const locale of BUILD_PUBLIC_LOCALES) {
       await expect(page).toHaveURL(/app\/basic(?:\?e2e=1)?#data=2\./);
       await expect(page.locator('canvas').first()).toBeVisible();
       await expect.poll(async () => page.evaluate(() => {
-        const hooks = (window as unknown as {__stabileo?: {hasDrawnResults(): boolean; nodeCount():number}}).__stabileo;
-        return hooks?.hasDrawnResults() ? hooks.nodeCount() : 0;
+        const hooks = (window as unknown as {__stabileo?: {hasAnalysisResults(): boolean; nodeCount():number}}).__stabileo;
+        return hooks?.hasAnalysisResults() ? hooks.nodeCount() : 0;
       }), {timeout:60000}).toBe(129); // slow-ok: The editor initializes WASM and solves the imported 129-node gridshell before drawing results.
+      await expect.poll(() => page.evaluate(() => window.__stabileo.hasDrawnResults())).toBe(true);
+      const axial = page.getByTestId('rb-cmd-axial');
+      if (!(await axial.isVisible())) await page.getByTestId('rb-cluster-results').click();
+      await axial.click();
+      await expect.poll(() => page.evaluate(() => window.__stabileo.diagramMembers())).toBeGreaterThan(0);
       const reaction = await page.evaluate(() => (window as unknown as {__stabileo:{verticalReaction3D():number}}).__stabileo.verticalReaction3D());
       expect(Math.abs(reaction-result.engine.vertical_reaction)/Math.abs(result.engine.vertical_reaction)).toBeLessThan(1e-8);
     });

@@ -60,6 +60,7 @@ fn material_nonlinear_results_are_flagged() {
     };
     let r = solve_nonlinear_material_2d(&input).unwrap();
     assert!(ids(&r.results.structured_diagnostics).contains(&"NL-5".to_string()));
+    assert!(ids(&r.results.structured_diagnostics).contains(&"NL-UNCONVERGED-INCREMENT".to_string()));
 }
 
 fn beam3d() -> SolverInput3D {
@@ -771,7 +772,7 @@ fn rotation_demand_large_sweep() {
 #[test]
 fn curved_only_dynamic_solvers_warn() {
     use dedaliano_engine::solver::{harmonic::*, reduction::*, time_integration::*};
-    let mut solver = beam3d();
+    let mut solver = deep(beam3d());
     solver.elements.clear();
     solver.nodes.retain(|_, n| n.id == 1 || n.id == 5);
     solver.nodes.insert("200".into(), SolverNode3D { id: 200, x: 2.0, y: 0.0, z: 1.0 });
@@ -961,8 +962,15 @@ fn conditioning_cost_large_frame() {
         k.n, k.values.len(), standalone, reused, factor.l_values.len() * 8, symbolic_bytes, k.n * 8);
 }
 
+/// The section of `s` made deep enough for omitted rotary inertia to matter on its 4.5 m arch
+/// (r = √(4e-3/0.01) = 0.63, r/L = 0.14 against the limit 0.045); beam3d's r/L is 0.022.
+fn deep(mut s: SolverInput3D) -> SolverInput3D {
+    for sec in s.sections.values_mut() { sec.iy = 4e-3; sec.iz = 4e-3; }
+    s
+}
+
 fn arch3d() -> SolverInput3D {
-    let mut s = beam3d();
+    let mut s = deep(beam3d());
     s.elements.clear();
     for id in [2, 3, 4] { s.nodes.remove(&id.to_string()); }
     s.nodes.insert("200".into(), SolverNode3D { id: 200, x: 2.0, y: 0.0, z: 1.0 });
@@ -985,8 +993,12 @@ fn arch_only_dynamic_models_carry_the_issues_of_the_model_as_given() {
     let cb = craig_bampton_3d(&CraigBamptonInput3D { solver: arch.clone(), boundary_nodes: vec![5], n_modes: 2, densities: densities.clone() }).unwrap();
     assert_warning(&cb.structured_diagnostics, "NL-DYNAMIC-GAPS", 370.0);
     assert_warning(&cb.structured_diagnostics, "MD-ORTHOGONALITY", 759.0);
-    let guyan = guyan_reduce_3d(&GuyanInput3D { solver: arch, boundary_nodes: vec![5] }).unwrap();
+    let guyan = guyan_reduce_3d(&GuyanInput3D { solver: arch.clone(), boundary_nodes: vec![5] }).unwrap();
     assert!(!ids(&guyan.structured_diagnostics).contains(&"NL-DYNAMIC-GAPS".to_string()), "{:?}", guyan.structured_diagnostics);
+    let mut slender = arch;
+    for sec in slender.sections.values_mut() { sec.iy = 1e-4; sec.iz = 1e-4; }
+    let modal = solve_modal_3d(&slender, &densities, 2).unwrap();
+    assert!(!ids(&modal.structured_diagnostics).contains(&"NL-DYNAMIC-GAPS".to_string()), "a slender arch: {:?}", modal.structured_diagnostics);
 
     let mut truss = beam3d();
     for e in truss.elements.values_mut() { e.elem_type = "truss".into(); }
@@ -2823,6 +2835,9 @@ fn issue_1753_three_hinge_arch_snapshot_preserves_exact_statics_and_current_warn
         node["z"] = node["y"].take();
         node.as_object_mut().unwrap().remove("y");
     }
+    for material in fixture["materials"].as_array_mut().unwrap() {
+        material["e"] = (material["e"].as_f64().unwrap() * 1000.0).into();
+    }
     for field in ["nodes", "materials", "sections", "elements", "supports"] {
         fixture[field] = fixture[field].as_array().unwrap().iter()
             .map(|entry| (entry["id"].to_string(), entry.clone()))
@@ -3216,6 +3231,468 @@ fn issue_2588_exported_default_rigid_link_3d() {
     let archived = json!([{"type": "rigidLink", "masterNode": 1, "slaveNode": 3, "dofs": []}]);
     assert_eq!(analyze(archived.clone()), (archived.clone(), tied));
     assert_eq!(analyze(json!([{"type": "rigidLink", "masterNode": 1, "slaveNode": 3}])), (archived, tied));
+}
+
+#[test]
+fn certified_limit_keeps_the_equilibrium_proven_axial_yield_mechanism_2608() {
+    use dedaliano_engine::solver::plastic_limit::{certified_limit_2d, confirm_2d, Confirmation, LimitInput};
+    use serde_json::json;
+
+    let capacity = 30.0;
+    for load in [-15.0, 15.0] {
+        let mut input: LimitInput = serde_json::from_value(json!({
+            "solver": {
+                "nodes": {"1":{"id":1,"x":-3,"z":0},"2":{"id":2,"x":3,"z":0},"3":{"id":3,"x":0,"z":0},"4":{"id":4,"x":0,"z":4}},
+                "elements": {"1":{"id":1,"type":"truss","nodeI":1,"nodeJ":3,"sectionId":1,"materialId":1},
+                             "2":{"id":2,"type":"truss","nodeI":2,"nodeJ":3,"sectionId":1,"materialId":1},
+                             "3":{"id":3,"type":"truss","nodeI":3,"nodeJ":4,"sectionId":1,"materialId":1}},
+                "materials":{"1":{"id":1,"e":200000,"nu":0.3}}, "sections":{"1":{"id":1,"a":0.01,"iz":1e-4}},
+                "supports":{"1":{"id":1,"nodeId":1,"type":"pinned"},"2":{"id":2,"nodeId":2,"type":"pinned"},"4":{"id":4,"nodeId":4,"type":"pinned"}},
+                "loads":[{"type":"nodal","data":{"nodeId":3,"fx":0,"fz":load,"my":0}}]
+            },
+            "np":{"3":capacity}
+        })).unwrap();
+        let expected = capacity / f64::abs(load);
+        let result = certified_limit_2d(&input).unwrap();
+        assert_eq!(result.confirmation, Confirmation::Exact);
+        assert!((result.lambda - expected).abs() <= f64::EPSILON * expected);
+        let np = HashMap::from([(3, capacity)]);
+        for wrong in [expected.next_down(), expected.next_up(), expected * 0.5, expected * 2.0] {
+            assert_ne!(confirm_2d(&input.solver, &HashMap::new(), &np, wrong), Confirmation::Exact);
+        }
+        let mut redundant = input.solver.clone();
+        let mut parallel = redundant.elements["3"].clone();
+        parallel.id = 4;
+        redundant.elements.insert("4".into(), parallel);
+        assert_ne!(confirm_2d(&redundant, &HashMap::new(), &np, expected), Confirmation::Exact);
+        input.np.clear();
+        assert!(certified_limit_2d(&input).is_err());
+    }
+}
+
+#[test]
+fn diagonal_truss_certifies_the_enclosed_irrational_axial_factor_2608() {
+    use dedaliano_engine::solver::plastic_limit::{certified_limit_2d, confirm_2d, Confirmation, LimitInput};
+    for load in [-1.0, 1.0] {
+        let input: LimitInput = serde_json::from_value(serde_json::json!({
+            "solver": {
+                "nodes": {"1":{"id":1,"x":0,"z":0},"2":{"id":2,"x":1,"z":1}},
+                "elements": {"1":{"id":1,"type":"truss","nodeI":1,"nodeJ":2,"sectionId":1,"materialId":1}},
+                "materials":{"1":{"id":1,"e":200000,"nu":0.3}}, "sections":{"1":{"id":1,"a":0.01,"iz":1e-4}},
+                "supports":{"1":{"id":1,"nodeId":1,"type":"pinned"},"2":{"id":2,"nodeId":2,"type":"rollerZ"}},
+                "loads":[{"type":"nodal","data":{"nodeId":2,"fx":0,"fz":load,"my":0}}]
+            },
+            "np":{"1":1}
+        })).unwrap();
+        let result = certified_limit_2d(&input).unwrap();
+        assert_eq!(result.confirmation, Confirmation::Exact, "{result:?}");
+        let upper = std::f64::consts::FRAC_1_SQRT_2;
+        let lower = upper.next_down();
+        assert!((lower..=upper).contains(&result.lambda));
+        let np = HashMap::from([(1, 1.0)]);
+        for outside in [lower.next_down(), upper.next_up()] {
+            assert_ne!(confirm_2d(&input.solver, &HashMap::new(), &np, outside), Confirmation::Exact);
+        }
+    }
+}
+
+#[test]
+fn bending_limit_checks_the_axial_field_under_span_loads_758() {
+    use dedaliano_engine::solver::plastic_limit::{certified_limit_2d, confirm_2d, Confirmation, LimitInput};
+    for sign in [-1, 1] {
+        let mut input: LimitInput = serde_json::from_value(serde_json::json!({
+            "solver":{
+                "nodes":{"1":{"id":1,"x":0,"z":0},"2":{"id":2,"x":4,"z":0}},
+                "elements":{"1":{"id":1,"nodeI":1,"nodeJ":2,"sectionId":1,"materialId":1,"type":"frame"}},
+                "materials":{"1":{"id":1,"e":200000,"nu":0.3}},"sections":{"1":{"id":1,"a":0.01,"iz":1e-4}},
+                "supports":{"1":{"id":1,"nodeId":1,"type":"fixed"},"2":{"id":2,"nodeId":2,"type":"fixed"}},
+                "loads":[{"type":"distributed","data":{"elementId":1,"qI":-1,"qJ":-1}},
+                         {"type":"axialDistributed","data":{"elementId":1,"qI":sign,"qJ":sign}}]
+            },"mp":{"1":1},"np":{"1":4}
+        })).unwrap();
+        let result = certified_limit_2d(&input).unwrap();
+        assert_eq!(result.confirmation, Confirmation::Exact);
+        assert!((result.lambda - 1.0).abs() <= 1e-12);
+        input.np.insert("1".into(), 2.0);
+        assert_eq!(certified_limit_2d(&input).unwrap().confirmation, Confirmation::Exact);
+        assert_ne!(confirm_2d(&input.solver, &HashMap::from([(1, 1.0)]), &HashMap::from([(1, 1.0)]), 1.0), Confirmation::Exact);
+        let SolverLoad::AxialDistributed(span) = &mut input.solver.loads[1] else { unreachable!() };
+        span.a = Some(1.5);
+        span.b = Some(2.5);
+        span.q_i = 4.0 * f64::from(sign);
+        span.q_j = -span.q_i;
+        let transverse = HashMap::from([(1, 1.0)]);
+        assert_eq!(confirm_2d(&input.solver, &transverse, &HashMap::from([(1, 1.0)]), 1.0), Confirmation::Exact);
+        assert_ne!(confirm_2d(&input.solver, &transverse, &HashMap::from([(1, 0.4)]), 1.0), Confirmation::Exact);
+        let ramp_area: f64 = 4.0 * 0.5 / 2.0;
+        let below_the_least_peak = (ramp_area / 2.0).next_down();
+        assert_ne!(confirm_2d(&input.solver, &transverse, &HashMap::from([(1, below_the_least_peak)]), 1.0), Confirmation::Exact);
+    }
+}
+
+#[test]
+fn rotary_inertia_warns_about_unbounded_modes_and_identifies_each_member_family_370() {
+    for analysis in [Analysis::Modal, Analysis::Harmonic, Analysis::TimeHistory] {
+        let beam = make_beam(2, 1.0, E, 1.0, 0.03_f64.powi(2), "fixed", None, vec![]);
+        assert_warning(&dedaliano_engine::known_issues::for_2d(&beam, analysis), "NL-DYNAMIC-MODES", 370.0);
+        let mut mixed = arch3d();
+        let mut e = beam3d().elements["1"].clone();
+        e.node_i = 1;
+        e.node_j = 5;
+        mixed.elements.insert(e.id.to_string(), e);
+        let refs: Vec<_> = for_3d(&mixed, analysis).into_iter()
+            .filter(|d| d.phase.as_deref() == Some("NL-DYNAMIC-GAPS"))
+            .map(|d| (serde_json::to_value(d.element_kind).unwrap(), d.element_ids)).collect();
+        assert!(refs.contains(&(serde_json::json!("frame"), vec![1])));
+        assert!(refs.contains(&(serde_json::json!("curved_beam"), vec![0])));
+        assert_eq!(refs.len(), 2);
+        for section in mixed.sections.values_mut() { section.iy = 1e-7; section.iz = 1e-7; }
+        assert_warning(&for_3d(&mixed, analysis), "NL-DYNAMIC-MODES", 370.0);
+        mixed.elements.clear();
+        assert_warning(&for_3d(&mixed, analysis), "NL-DYNAMIC-MODES", 370.0);
+        mixed.curved_beams.clear();
+        assert!(!ids(&for_3d(&mixed, analysis)).contains(&"NL-DYNAMIC-MODES".into()));
+    }
+}
+
+#[test]
+fn a_semicircle_uses_its_arc_for_the_deep_member_screen() {
+    let mut arch = arch3d();
+    for (id, x, z) in [("1", 0.0, 0.0), ("200", 1.0, 1.0), ("5", 2.0, 0.0)] {
+        let node = arch.nodes.get_mut(id).unwrap();
+        (node.x, node.y, node.z) = (x, 0.0, z);
+    }
+    for (radius, expected) in [(0.135_f64, "NL-DYNAMIC-MODES"), (0.15, "NL-DYNAMIC-GAPS")] {
+        for section in arch.sections.values_mut() { section.iy = section.a * radius.powi(2); section.iz = section.iy; }
+        for analysis in [Analysis::Modal, Analysis::TimeHistory, Analysis::Harmonic] {
+            let diagnostics = for_3d(&arch, analysis);
+            assert_warning(&diagnostics, expected, 370.0);
+            if expected == "NL-DYNAMIC-MODES" {
+                assert!(diagnostics.iter().all(|d| d.phase.as_deref() != Some("NL-DYNAMIC-GAPS")), "{diagnostics:?}");
+            }
+        }
+    }
+}
+
+#[test]
+fn material_nonlinear_evidence_is_listed_for_the_increment_warning() {
+    let row = include_str!("../../testing/docs/CONTAINMENT.md").lines().find(|row| row.starts_with("| #370 |")).unwrap();
+    assert!(row.contains("material_nonlinear_results_are_flagged"));
+}
+
+fn check_modal_member_references_370(
+    solve: impl Fn(&SolverInput3D, &HashMap<String, f64>) -> dedaliano_engine::solver::modal::ModalResult3D,
+) {
+    let input: ModalInput3D = serde_json::from_str(include_str!("fixtures/modal-arch-370.json")).unwrap();
+    let mut model = input.solver;
+    for with_frame in [true, false] {
+        if !with_frame { model.elements.clear(); }
+        let result = solve(&model, &input.densities);
+        assert_eq!(result.modes.len(), 2);
+        assert!(result.modes.iter().all(|m| m.frequency > 0.0));
+        let references: Vec<_> = result.structured_diagnostics.iter()
+            .filter(|d| d.phase.as_deref() == Some("NL-DYNAMIC-GAPS"))
+            .map(|d| (serde_json::to_value(d.element_kind).unwrap(), d.element_ids.as_slice())).collect();
+        assert!(references.contains(&(serde_json::json!("curved_beam"), &[0][..])));
+        if with_frame { assert!(references.contains(&(serde_json::json!("frame"), &[1][..]))); }
+        assert_eq!(references.len(), if with_frame { 2 } else { 1 }, "{references:?}");
+    }
+}
+
+#[test]
+fn modal_reports_only_authored_member_references_370() {
+    check_modal_member_references_370(|s, densities| dedaliano_engine::solver::modal::solve_modal_3d(s, densities, 2).unwrap());
+}
+
+#[test]
+fn certified_modal_reports_only_authored_member_references_370() {
+    check_modal_member_references_370(|s, densities| dedaliano_engine::certify::modal::certify_modal_3d(s, densities, 2).unwrap().results);
+}
+
+fn plastic_review_fixture(name: &str) -> dedaliano_engine::solver::plastic_limit::LimitInput {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("fixtures/plastic-review-1927.json")).unwrap();
+    serde_json::from_value(cases[name].clone()).unwrap()
+}
+
+#[test]
+fn plastic_review_1927_redundant_paths_can_govern_together() {
+    use dedaliano_engine::solver::plastic_limit::certified_limit_2d;
+    for (name, expected) in [("parallel", 10.0), ("series", 8.0)] {
+        let r = certified_limit_2d(&plastic_review_fixture(name)).unwrap();
+        assert_eq!((r.lambda, r.lambda_upper), (expected, expected));
+    }
+}
+
+#[test]
+fn plastic_review_1927_restrained_diagonal_encloses_the_exact_square_root() {
+    use dedaliano_engine::certify::exact::{q, qi};
+    use dedaliano_engine::solver::plastic_limit::certified_limit_2d;
+    let r = certified_limit_2d(&plastic_review_fixture("restrained")).unwrap();
+    assert!(q(r.lambda).unwrap().pow(2) < qi(2));
+    assert!(q(r.lambda_upper).unwrap().pow(2) > qi(2));
+    assert_eq!(r.lambda.next_up(), r.lambda_upper);
+}
+
+#[test]
+fn plastic_review_1927_short_diagonal_load_leaves_the_bending_limit_governing() {
+    use dedaliano_engine::solver::plastic_limit::certified_limit_2d;
+    let r = certified_limit_2d(&plastic_review_fixture("partial")).unwrap();
+    assert_eq!((r.lambda, r.lambda_upper), (1.0, 1.0));
+}
+
+#[test]
+fn plastic_review_1927_bending_confirmation_checks_the_whole_width() {
+    use dedaliano_engine::solver::plastic_limit::{confirm_2d, Confirmation};
+    let input = plastic_review_fixture("width");
+    for (spread, exact) in [(0.0, true), (0.4e-6, false), (0.9e-6, false)] {
+        let mp = HashMap::from([(1, 1.0 + spread)]);
+        let np = HashMap::from([(1, 1.0 - spread)]);
+        assert_eq!(confirm_2d(&input.solver, &mp, &np, 1.0) == Confirmation::Exact, exact);
+    }
+}
+
+#[test]
+fn straight_rafters_meeting_at_a_shallow_knee_keep_both_rotary_inertia_references() {
+    check_rafters(&[(0.0, vec![]), (0.2, vec![1, 2])]);
+}
+
+#[test]
+fn a_nonzero_knee_whose_cosine_rounds_to_one_separates_dynamic_members() {
+    check_rafters(&[(1e-8, vec![1, 2])]);
+}
+
+fn check_rafters(cases: &[(f64, Vec<usize>)]) {
+    let i = 0.06_f64.powi(2);
+    for (turn, expected) in cases {
+        let mut plane = make_beam(2, 2.0, E, 1.0, i, "fixed", None, vec![]);
+        let mut space = make_3d_beam(2, 2.0, E, 0.3, 1.0, i, i, i, vec![true; 6], None, vec![]);
+        let end = plane.nodes.get_mut("3").unwrap();
+        (end.x, end.z) = (1.0 + turn.cos(), turn.sin());
+        let end = space.nodes.get_mut("3").unwrap();
+        (end.x, end.y) = (1.0 + turn.cos(), turn.sin());
+        for oblique in [false, true] {
+            if oblique {
+                for node in plane.nodes.values_mut() { node.z += node.x / 2.0; }
+                for node in space.nodes.values_mut() {
+                    node.y += node.x / 2.0;
+                    node.z += node.x / 4.0;
+                }
+            }
+            for analysis in [Analysis::Modal, Analysis::Harmonic, Analysis::TimeHistory] {
+                for diagnostics in [dedaliano_engine::known_issues::for_2d(&plane, analysis), for_3d(&space, analysis)] {
+                    let ids: Vec<_> = diagnostics.into_iter().filter(|d| d.phase.as_deref() == Some("NL-DYNAMIC-GAPS")).flat_map(|d| d.element_ids).collect();
+                    assert_eq!(&ids, expected);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn plastic_review_1927_guided_apex_combines_two_diagonal_capacities() {
+    use dedaliano_engine::certify::exact::{q, qi};
+    let r = dedaliano_engine::solver::plastic_limit::certified_limit_2d(&plastic_review_fixture("diagonalPair")).unwrap();
+    assert!(q(r.lambda).unwrap().pow(2) <= qi(2));
+    assert!(q(r.lambda_upper).unwrap().pow(2) >= qi(2));
+    assert_eq!(r.lambda.next_up(), r.lambda_upper);
+}
+
+#[test]
+fn plastic_review_1927_restrained_partial_load_uses_its_physical_station_range() {
+    let r = dedaliano_engine::solver::plastic_limit::certified_limit_2d(&plastic_review_fixture("stationRange")).unwrap();
+    assert_eq!((r.lambda, r.lambda_upper), (10.0, 10.0));
+}
+
+#[test]
+fn plastic_review_1927_narrow_bending_bounds_do_not_prove_axial_admissibility() {
+    use dedaliano_engine::solver::plastic_limit::{certified_limit_2d, confirm_2d, Confirmation};
+    let mut input = plastic_review_fixture("width");
+    let capacity = 1.0 - 0.4e-6;
+    input.np.insert("1".into(), capacity);
+    input.mp.insert("1".into(), 1.0 + 0.4e-6);
+    let safe = certified_limit_2d(&input).unwrap();
+    assert!(safe.lambda <= capacity);
+    assert_ne!(confirm_2d(&input.solver, &HashMap::from([(1, input.mp["1"])]), &HashMap::from([(1, capacity)]), 1.0), Confirmation::Exact);
+}
+
+#[test]
+fn an_arch_attachment_terminates_both_straight_dynamic_members() {
+    let input: ModalInput3D = serde_json::from_str(include_str!("fixtures/modal-arch-370.json")).unwrap();
+    let mut model = input.solver;
+    let frame = model.elements.remove("1").unwrap();
+    for (id, y) in [(10, -2.0), (11, 2.0)] {
+        let mut node = model.nodes["5"].clone();
+        node.id = id;
+        node.y = y;
+        model.nodes.insert(id.to_string(), node);
+        let mut member = frame.clone();
+        member.id = id;
+        member.node_i = 5;
+        member.node_j = id;
+        model.elements.insert(id.to_string(), member);
+    }
+    let section = model.sections.get_mut("1").unwrap();
+    section.iy = section.a * 0.12_f64.powi(2);
+    section.iz = section.iy;
+    let frame_ids = |ds: &[StructuredDiagnostic]| {
+        ds.iter().filter(|d| d.phase.as_deref() == Some("NL-DYNAMIC-GAPS") && serde_json::to_value(d.element_kind).unwrap() == "frame")
+            .flat_map(|d| d.element_ids.iter().copied()).collect::<Vec<_>>()
+    };
+    let modal = dedaliano_engine::solver::modal::solve_modal_3d(&model, &input.densities, 2).unwrap();
+    assert_eq!(frame_ids(&modal.structured_diagnostics), vec![10, 11]);
+    for analysis in [Analysis::Modal, Analysis::TimeHistory, Analysis::Harmonic] {
+        assert_eq!(frame_ids(&for_3d(&model, analysis)), vec![10, 11]);
+    }
+    model.curved_beams.clear();
+    assert!(frame_ids(&for_3d(&model, Analysis::Modal)).is_empty());
+}
+
+#[test]
+fn review_1927_dynamic_chains_end_at_an_intermediate_restraint() {
+    use serde_json::json;
+    let i = 0.10_f64.powi(2);
+    for dim in [2, 3] {
+        let base = if dim == 2 { serde_json::to_value(make_beam(2, 4.0, E, 1.0, i, "fixed", None, vec![])).unwrap() }
+            else { serde_json::to_value(make_3d_beam(2, 4.0, E, 0.3, 1.0, i, i, i, vec![true; 6], None, vec![])).unwrap() };
+        for kind in ["unrestrained", "support", "link", "connector"] {
+            let mut m = base.clone();
+            let anchor = if kind == "support" { 2 } else { 4 };
+            if anchor == 4 && kind != "unrestrained" {
+                m["nodes"]["4"] = json!({"id":4,"x":2,"z":1});
+                if dim == 3 { m["nodes"]["4"]["y"] = json!(0); }
+            }
+            if kind != "unrestrained" {
+                m["supports"]["2"] = if dim == 2 { json!({"id":2,"nodeId":anchor,"type":"pinned"}) }
+                    else { json!({"nodeId":anchor,"rx":true,"ry":true,"rz":true,"rrx":false,"rry":false,"rrz":false}) };
+            }
+            if kind == "link" { m["constraints"] = json!([{"type":"rigidLink","masterNode":4,"slaveNode":2}]); }
+            if kind == "connector" { m["connectors"] = json!({"1":{"id":1,"nodeI":2,"nodeJ":4,"kAxial":1000}}); }
+            for analysis in [Analysis::Modal, Analysis::Harmonic, Analysis::TimeHistory] {
+                let d = if dim == 2 { dedaliano_engine::known_issues::for_2d(&serde_json::from_value(m.clone()).unwrap(), analysis) }
+                    else { for_3d(&serde_json::from_value(m.clone()).unwrap(), analysis) };
+                let ids: Vec<_> = d.into_iter().filter(|d| d.phase.as_deref() == Some("NL-DYNAMIC-GAPS")).flat_map(|d| d.element_ids).collect();
+                assert_eq!(ids, if kind == "unrestrained" { vec![] } else { vec![1, 2] }, "{dim}D {kind} {analysis:?}");
+            }
+        }
+    }
+}
+#[test]
+fn review_1927_restrained_irrational_end_station_bounds_the_force_range() {
+    use dedaliano_engine::certify::exact::{q, qi};
+    use dedaliano_engine::solver::plastic_limit::{certified_limit_2d, limit_analysis_2d_input};
+    for (start, end, sign) in [(1.0, None, 1.0), (1.0, Some(18.0_f64.sqrt()), 1.0), (1.0, None, -1.0), (0.0, None, 1.0)] {
+        let mut input = plastic_review_fixture("stationRange");
+        let SolverLoad::AxialDistributed(load) = &mut input.solver.loads[0] else { panic!() };
+        load.a = Some(start);
+        load.b = end;
+        load.q_i *= sign;
+        load.q_j *= sign;
+        for solve in [limit_analysis_2d_input, certified_limit_2d] {
+            let r = solve(&input).unwrap();
+            let threshold = |factor| (q(start).unwrap() + qi(10) / q(factor).unwrap()).pow(2);
+            assert!(threshold(r.lambda) >= qi(18));
+            assert!(threshold(r.lambda_upper) <= qi(18));
+            assert_eq!(r.lambda.next_up(), r.lambda_upper);
+        }
+    }
+}
+
+#[test]
+fn review_attached_truss_has_no_bending_rotary_inertia_advisory() {
+    let mut planar = make_beam(2, 1.0, E, 1.0, 0.03_f64.powi(2), "fixed", None, vec![]);
+    let mut spatial = beam3d();
+    for e in planar.elements.values_mut() { e.elem_type = "truss".into(); }
+    for e in spatial.elements.values_mut() { e.elem_type = "truss".into(); }
+    let tie = Constraint::EqualDOF(EqualDOFConstraint { master_node: 1, slave_node: 2, dofs: vec![0] });
+    planar.constraints.push(tie.clone());
+    spatial.constraints.push(tie);
+    for analysis in [Analysis::Modal, Analysis::Harmonic, Analysis::TimeHistory] {
+        for warnings in [dedaliano_engine::known_issues::for_2d(&planar, analysis), for_3d(&spatial, analysis)] {
+            for phase in ["NL-DYNAMIC-MODES", "NL-DYNAMIC-GAPS"] {
+                assert!(!ids(&warnings).contains(&phase.into()), "{warnings:?}");
+            }
+        }
+    }
+}
+
+#[test]
+fn review8_shell_joints_interrupt_dynamic_frame_spans() {
+    let i = 0.10_f64.powi(2);
+    let beam = make_3d_beam(2, 4.0, E, 0.3, 1.0, i, i, i, vec![true; 6], None, vec![]);
+    for (family, count) in [("plates", 3), ("quads", 4), ("quad9s", 9), ("solidShells", 8), ("curvedShells", 4)] {
+        for attached in [false, true] {
+            let mut model = serde_json::to_value(&beam).unwrap();
+            let mut nodes = vec![if attached { 2 } else { 4 }];
+            nodes.extend(5..(4 + count));
+            for (i, [x, y, z]) in [[2,0,0],[2,1,0],[2,1,1],[2,0,1],[3,0,0],[3,1,0],[3,1,1],[3,0,1],[2,2,1]].into_iter().enumerate() {
+                let id = i + 4;
+                model["nodes"][id.to_string()] = serde_json::json!({"id":id,"x":x,"y":y,"z":z});
+            }
+            model[family] = serde_json::json!({"1":{"id":1,"materialId":1,"thickness":0.1,"nodes":nodes}});
+            let model: SolverInput3D = serde_json::from_value(model).unwrap();
+            for analysis in [Analysis::Modal, Analysis::TimeHistory, Analysis::Harmonic] {
+                let ids: Vec<_> = for_3d(&model, analysis).into_iter().filter(|d| d.phase.as_deref() == Some("NL-DYNAMIC-GAPS"))
+                    .flat_map(|d| d.element_ids).collect();
+                assert_eq!(ids, if attached { vec![1, 2] } else { vec![] }, "{family} {analysis:?}");
+            }
+        }
+    }
+}
+
+fn has_modes_and_gaps(diagnostics: &[StructuredDiagnostic]) -> (bool, bool) {
+    let has = |code: &str| diagnostics.iter().any(|d| d.phase.as_deref() == Some(code));
+    (has("NL-DYNAMIC-MODES"), has("NL-DYNAMIC-GAPS"))
+}
+
+#[test]
+fn a_deep_member_keeps_the_unbounded_mode_warning_for_the_slender_ones_beside_it_370() {
+    for analysis in [Analysis::Modal, Analysis::Harmonic, Analysis::TimeHistory] {
+        let mut plane = make_beam(2, 1.0, E, 1.0, 0.03_f64.powi(2), "fixed", None, vec![]);
+        assert_eq!(has_modes_and_gaps(&dedaliano_engine::known_issues::for_2d(&plane, analysis)), (true, false));
+        plane.sections.insert("2".into(), SolverSection { id: 2, a: 1.0, iz: 0.5_f64.powi(2), as_y: None });
+        for (id, x) in [(10, 0.0), (11, 1.0)] {
+            plane.nodes.insert(id.to_string(), SolverNode { id, x, z: 5.0 });
+        }
+        let mut stocky = plane.elements["1"].clone();
+        (stocky.id, stocky.node_i, stocky.node_j, stocky.section_id) = (10, 10, 11, 2);
+        plane.elements.insert("10".into(), stocky);
+        assert_eq!(has_modes_and_gaps(&dedaliano_engine::known_issues::for_2d(&plane, analysis)), (true, true));
+        plane.elements.retain(|id, _| id == "10");
+        assert_eq!(has_modes_and_gaps(&dedaliano_engine::known_issues::for_2d(&plane, analysis)), (false, true));
+
+        let mut space = beam3d();
+        let mut arch_section = space.sections["1"].clone();
+        (arch_section.id, arch_section.iy, arch_section.iz) = (2, 4e-3, 4e-3);
+        space.sections.insert("2".into(), arch_section);
+        space.nodes.insert("200".into(), SolverNode3D { id: 200, x: 2.0, y: 0.0, z: 1.0 });
+        space.curved_beams.push(CurvedBeamInput { node_start: 1, node_mid: 200, node_end: 5, material_id: 1, section_id: 2, num_segments: 8, hinge_start: false, hinge_end: false });
+        assert_eq!(has_modes_and_gaps(&for_3d(&space, analysis)), (true, true));
+        space.elements.clear();
+        assert_eq!(has_modes_and_gaps(&for_3d(&space, analysis)), (false, true));
+    }
+}
+
+#[test]
+fn plastic_review_1927_short_diagonal_load_governs_when_it_adds_enough_compression() {
+    use dedaliano_engine::certify::exact::{q, qi};
+    use dedaliano_engine::solver::plastic_limit::{certified_limit_2d, limit_analysis_2d_input};
+    let mut input = plastic_review_fixture("partial");
+    for load in &mut input.solver.loads {
+        if let SolverLoad::AxialDistributed(l) = load {
+            l.q_i = -50.0;
+            l.q_j = -50.0;
+        }
+    }
+    let exact = 2.0 * std::f64::consts::SQRT_2 - 2.0;
+    let lp = limit_analysis_2d_input(&input).unwrap();
+    assert!((lp.lambda - exact).abs() <= 1e-12 * exact, "{}", lp.lambda);
+    match certified_limit_2d(&input) {
+        Ok(r) => {
+            assert!((q(r.lambda).unwrap() + qi(2)).pow(2) < qi(8), "{}", r.lambda);
+            assert!((q(r.lambda_upper).unwrap() + qi(2)).pow(2) > qi(8), "{}", r.lambda_upper);
+        }
+        Err(e) => assert!(e.contains("PL-2D-INVARIANCE"), "{e}"),
+    }
 }
 
 #[test]

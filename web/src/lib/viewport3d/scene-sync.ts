@@ -5,7 +5,7 @@
 //   - syncNodes(), syncElements(), syncSupports(), syncLoads(), syncSelection()
 
 import { userVecParts } from '../axes/user-names';
-import { meshHidden, meshOnlyNodes, syncShellMembers } from './shell-members';
+import { shellContourActive, meshHidden, meshOnlyNodes, syncShellMembers } from './shell-members';
 import { shellLoadExtent, shellLoadSamples } from '../engine/shell-load-integration';
 import { distributedGlobalEnds } from '../engine/member-loads';
 import { pointGlobal } from '../engine/member-point-loads';
@@ -683,16 +683,6 @@ function syncShellsNow(ctx: SceneSyncContext): void {
   }
 }
 
-/** True when a shell result contour owns the shell face colours (so selection
- *  highlight must not repaint faces). */
-function shellContourActive(): boolean {
-  if (resultsStore.screen.diagram !== 'colorMap') return false;
-  const k = resultsStore.colorMapKind;
-  if (k !== 'shellVonMises' && k !== 'shellBending') return false;
-  const r = resultsStore.screen.results3D;
-  return !!(r && ((r.plateStresses?.length ?? 0) > 0 || (r.quadStresses?.length ?? 0) > 0));
-}
-
 /** Tint selected shell groups (key = "p{id}"/"q{id}"), restore the rest.
  *  While a contour is active, only the OUTLINE is highlighted — the contour
  *  keeps the face colours (otherwise selection/hover would clobber it). */
@@ -763,6 +753,7 @@ export function loadsSignature(project2D: boolean): string {
     const n = id != null ? modelStore.nodes.get(id) : undefined;
     return n ? `${n.x},${n.y},${n.z ?? 0}` : '_';
   };
+  const positions = (ids: readonly number[]) => JSON.stringify(ids.map(np));
   for (const load of modelStore.loads) {
     const d = load.data as unknown as Record<string, number | undefined>;
     parts.push(load.type, JSON.stringify(d), modelStore.getLoadCaseColor((d.caseId as number) ?? 1));
@@ -776,7 +767,7 @@ export function loadsSignature(project2D: boolean): string {
       || load.type === 'thermal' || load.type === 'prestress3d') {
       const elem = modelStore.elements.get(d.elementId as number);
       // element endpoints + (for distributed3d) the local frame that orients qY/qZ
-      parts.push(elem ? np(elem.nodeI) + np(elem.nodeJ) : '_',
+      parts.push(elem ? positions([elem.nodeI, elem.nodeJ]) : '_',
         elem?.localYx ?? '', elem?.localYy ?? '', elem?.localYz ?? '', elem?.rollAngle ?? '',
         // A rigid end offset moves the segment a member load is drawn on.
         elem?.offset ? JSON.stringify(elem.offset) : '',
@@ -785,7 +776,7 @@ export function loadsSignature(project2D: boolean): string {
         (d as { frame?: string }).frame ?? '', (d as { qXI?: number }).qXI ?? '', (d as { qXJ?: number }).qXJ ?? '');
     } else if (load.type === 'surface3d' || load.type === 'thermalQuad3d') {
       const shell = (d as { on?: string }).on === 'plate' ? modelStore.plates.get(d.quadId as number) : modelStore.quads.get(d.quadId as number);
-      parts.push(shell ? shell.nodes.map((nid: number) => np(nid)).join('') : '_');
+      parts.push(shell ? positions(shell.nodes) : '_');
     }
   }
   // Load zones: their name and their outline where it is.

@@ -70,9 +70,9 @@
   const choice = $derived(primaryViewChoice(uiStore.is3DWorkspace));
 </script>
 
-{#each containment.messages as message}
-  <div role="alert" class="containment-banner">{message}</div>
-{/each}
+{#if containment.refused}
+  {#each containment.messages as message}<div role="alert" class="containment-refusal">{message}</div>{/each}
+{/if}
 <!--
   Which load state the table describes.
   
@@ -281,7 +281,7 @@
 {/if}
 
 <style>
-  .containment-banner { padding: 12px; border: 2px solid currentColor; margin-bottom: 8px; }
+  .containment-refusal { margin: 6px 8px; padding: 6px 8px; border-left: 3px solid var(--st-danger); background: var(--st-danger-bg); color: var(--st-text); font-size: 0.72rem; line-height: 1.4; }
   .results-case-bar {
     display: flex;
     align-items: center;

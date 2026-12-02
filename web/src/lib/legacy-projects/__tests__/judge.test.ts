@@ -1,6 +1,7 @@
 /** The verdicts of the legacy-projects test (#718), and the negative tests that prove they fail. */
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { modelFeatures, type FeatureSnapshot } from '../../provenance/model-features';
+import { plasticWireSections } from '../../engine/plastic-moments';
 import * as applicability from '../../provenance/applicability';
 import refinementEvidence from '../../../../../docs/results-changes/1753-refinement-corpus-evidence.json';
 import appliedForceEvidence from '../../../../../docs/results-changes/2223-independent-applied-force-corpus-evidence.json';
@@ -49,6 +50,20 @@ describe('which values a registered change declares it moves', () => {
     expect(declaresMove(shellStresses, 'combo[1].quadStresses[e9].sigmaXx')).toBe(true);
     expect(declaresMove(change('c', ['reactions']), 'base.reactions[n1].fz')).toBe(true);
     expect(declaresMove(refusals, 'solve.ok')).toBe(true);
+  });
+  it.each(['base', 'case[2]', 'combo[1]'])('known wrong result: #718 — %s honors an exact summary quantity only for its declared field', prefix => {
+    const quantity = 'resultSummary.secondOrderPhysicalBound';
+    const entry = { ...change('physical-bound'), quantities: [quantity] };
+    for (const [field, covered] of [[quantity, true], ['resultSummary.secondOrderPhysicalBoundExtra', false],
+      ['equilibrium.secondOrderPhysicalBound', false]] as const) {
+      const path = `${prefix}.${field}`;
+      expect(fieldCovered(entry, path, ['plane2D', 'analysis:linear'])).toBe(covered);
+      const verdict = covered ? 'explained' : 'unexplained';
+      expect(judge('added', {}, { [path]: 1 }, [entry]).kind).toBe(verdict);
+      expect(judge('removed', { [path]: 1 }, {}, [entry]).kind).toBe(verdict);
+      expect(judge('changed', { [path]: 1 }, { [path]: 2 }, [entry]).kind).toBe(verdict);
+      expect(judge('unchanged', { [path]: 1 }, { [path]: 1 }, [entry]).kind).toBe('same');
+    }
   });
   it('NEGATIVE: nothing else', () => {
     expect(declaresMove(shellStresses, 'base.quadStresses[e9].mx')).toBe(false);
@@ -285,7 +300,8 @@ describe('against real corpus files', () => {
     const opened = await openAndSolve(readCorpusText('v0.2.0/truss.ded'));
     expect(opened.changes.length).toBeGreaterThan(20);
     const then = readResults('v0.2.0/truss.results.json');
-    expect(judge('truss', then, opened.values, opened.changes).kind).toBe('same');
+    const unchanged = judge('truss', then, opened.values, opened.changes);
+    expect(unchanged.kind, unchanged.report + '\n' + opened.values['base.diagnosticCodes']).toBe('same');
     const wrong = { ...then, 'base.elementForces[e1].nStart': (then['base.elementForces[e1].nStart'] as number) * 1.01 };
     expect(opened.changes.map((c) => c.id)).toContain('linear-stability-refusals');
     expect(opened.changes.map((c) => c.id)).toEqual(expect.arrayContaining(['nonlinear-equilibrium-arithmetic', 'nonlinear-physical-convergence', 'nonlinear-supported-and-soil-equilibrium']));
@@ -337,16 +353,16 @@ describe('against real corpus files', () => {
           'harmonic-modal-residual-checked', 'nonlinear-equilibrium-arithmetic', 'nonlinear-physical-convergence', 'nonlinear-supported-and-soil-equilibrium', 'nonlinear-continuation-and-curve-reactions', 'nonlinear-reference-and-initial-shaft-stiffness',
           'soft-rotation-not-orphan', 'linear-small-displacement-warning', 'harmonic-modal-or-direct-per-frequency', 'combined-shell-stresses', 'linear-stability-refusals', 'harmonic-omitted-modes', 'linear-pin-coupling',
           'time-history-reaction-availability', 'time-history-withheld-reaction-estimates', 'independent-applied-force-checks', 'compensated-applied-force-totals',
-          ...plateWithdrawals,
+          ...plateWithdrawals, 'dynamics-rotary-inertia-advisory-deep-members',
           'reduced-stiffness-rank',
           'incomplete-all-loads-batch',
           ...(includeSSI ? ['ssi-support-reactions'] : []),
         ]));
         function checkHistoricalMergeOrder(opened: { changes: ResultChange[] }) {
         if (includeSSI) {
-        if (mainFirst) expect(opened.changes.slice(-16).map(c => c.id)).toEqual(orderedIds(['compensated-applied-force-totals', 'independent-applied-force-checks', 'time-history-reaction-availability', 'time-history-withheld-reaction-estimates', 'harmonic-omitted-modes', 'ssi-support-reactions', 'nonlinear-equilibrium-arithmetic', 'nonlinear-physical-convergence', 'nonlinear-supported-and-soil-equilibrium', 'nonlinear-continuation-and-curve-reactions', 'nonlinear-reference-and-initial-shaft-stiffness', 'linear-stability-refusals', 'linear-pin-coupling', 'reduced-stiffness-rank', ...plateWithdrawals]));
+        if (mainFirst) expect(opened.changes.slice(-17).map(c => c.id)).toEqual(orderedIds(['dynamics-rotary-inertia-advisory-deep-members', 'compensated-applied-force-totals', 'independent-applied-force-checks', 'time-history-reaction-availability', 'time-history-withheld-reaction-estimates', 'harmonic-omitted-modes', 'ssi-support-reactions', 'nonlinear-equilibrium-arithmetic', 'nonlinear-physical-convergence', 'nonlinear-supported-and-soil-equilibrium', 'nonlinear-continuation-and-curve-reactions', 'nonlinear-reference-and-initial-shaft-stiffness', 'linear-stability-refusals', 'linear-pin-coupling', 'reduced-stiffness-rank', ...plateWithdrawals]));
         } else {
-        if (mainFirst) expect(opened.changes.slice(-15).map(c => c.id)).toEqual(orderedIds(['compensated-applied-force-totals', 'independent-applied-force-checks', 'time-history-reaction-availability', 'time-history-withheld-reaction-estimates', 'harmonic-omitted-modes', 'nonlinear-equilibrium-arithmetic', 'nonlinear-physical-convergence', 'nonlinear-supported-and-soil-equilibrium', 'nonlinear-continuation-and-curve-reactions', 'nonlinear-reference-and-initial-shaft-stiffness', 'linear-stability-refusals', 'linear-pin-coupling', 'reduced-stiffness-rank', ...plateWithdrawals]));
+        if (mainFirst) expect(opened.changes.slice(-16).map(c => c.id)).toEqual(orderedIds(['dynamics-rotary-inertia-advisory-deep-members', 'compensated-applied-force-totals', 'independent-applied-force-checks', 'time-history-reaction-availability', 'time-history-withheld-reaction-estimates', 'harmonic-omitted-modes', 'nonlinear-equilibrium-arithmetic', 'nonlinear-physical-convergence', 'nonlinear-supported-and-soil-equilibrium', 'nonlinear-continuation-and-curve-reactions', 'nonlinear-reference-and-initial-shaft-stiffness', 'linear-stability-refusals', 'linear-pin-coupling', 'reduced-stiffness-rank', ...plateWithdrawals]));
         }
         }
         checkHistoricalMergeOrder({ changes: opened.changes.filter(c => c.id !== 'incomplete-all-loads-batch') });
@@ -569,6 +585,70 @@ describe('against real corpus files', () => {
   });
 });
 
+
+it('known wrong result: #1927 — a plain education beam cannot explain a changed support reaction', () => {
+  const registered = RESULT_CHANGES.changes.find(c => c.id === 'education-profile-and-guides')!;
+  const entry = { ...registered, quantities: declaredQuantities[registered.id]!.filter((q): q is string => typeof q === 'string') };
+  const features = modelFeatures({ analysisMode: 'edu', supports: [[1, { nodeId: 1, type: 'pinned' }]],
+    elements: [[1, { id: 1, type: 'frame', nodeI: 1, nodeJ: 2, sectionId: 1, materialId: 1 }]],
+    sections: [[1, { id: 1, name: 'IPN 300' }]] });
+  const applicable = applicability.conditionHolds(entry.when ?? {}, features) ? [entry] : [];
+  expect(judge('plain education beam', { 'base.reactions[n1].rz': 1 }, { 'base.reactions[n1].rz': 2 }, applicable).kind).toBe('unexplained');
+});
+
+it.each(['plastic-missing-member-material', 'plastic-mixed-grade-members'])(
+  'known wrong result: #1927 — equal fully specified member strengths cannot explain a collapse factor through %s', id => {
+    const features = modelFeatures({ analysisMode: 'pro',
+      elements: [1, 2].map(i => [i, { id: i, type: 'frame', nodeI: i, nodeJ: i + 1, sectionId: 1, materialId: i }]),
+      materials: [1, 2].map(i => [i, { id: i, fy: 235 }]),
+    }, { analysesRun: ['plastic'] });
+    const registered = RESULT_CHANGES.changes.find(c => c.id === id)!;
+    const entry = { ...registered, quantities: declaredQuantities[id]!.filter((q): q is string => typeof q === 'string') };
+    const applicable = applicability.conditionHolds(entry.when ?? {}, features) ? [entry] : [];
+    expect(judge('fully specified frame', { 'plastic.collapseFactor': 1 }, { 'plastic.collapseFactor': 2 }, applicable).kind).toBe('unexplained');
+    expect(applicable).toHaveLength(0);
+  },
+);
+
+it('distinguishes an absent yield record from a supplied plastic moment on the same member', () => {
+  const wire = { solver: { elements: { 1: { type: 'frame', sectionId: 1, materialId: 2 } } },
+    sections: { 1: {} }, materials: { 1: { fy: 235 } } };
+  expect(modelFeatures({}, { plasticInput: wire })).toContain('missingDerivedPlasticMaterial');
+  expect(modelFeatures({}, { plasticInput: { ...wire, mpOverrides: { 1: [10, 20] } } })).not.toContain('missingDerivedPlasticMaterial');
+  expect(modelFeatures({}, { plasticInput: { ...wire, materials: { 2: { fy: 235 } } } })).not.toContain('missingDerivedPlasticMaterial');
+});
+
+it('looks up a supplied plastic moment by the wire section the member is solved with, not by its element id', () => {
+  const moment = (sectionId: number, materialId: number, mp: number) => ({ sectionId, materialId, memberIds: [], name: `S${sectionId}`,
+    mp, zp: 1, fy: 235, source: 'geometry' as const, fyAssumed: false });
+  const elements = new Map([7, 8].map((id, i) => [id, { id, type: 'frame', sectionId: 3, materialId: 4 + i }]));
+  const wired = plasticWireSections({ elements, sections: new Map([[3, { id: 3, a: 0.01, iz: 1e-4 }]]) },
+    [moment(3, 4, 10), moment(3, 5, 20)], m => m.mp);
+  expect([...wired.elements.values()].map(e => [e.id, e.sectionId])).toEqual([[7, 3], [8, 4]]);
+  expect(wired.mpOverrides).toEqual({ 3: 10, 4: 20 });
+  const plasticInput = { solver: { elements: Object.fromEntries([...wired.elements].map(([id, e]) => [id, e])) },
+    sections: wired.sections, materials: {}, mpOverrides: wired.mpOverrides };
+  expect(modelFeatures({}, { plasticInput })).not.toContain('missingDerivedPlasticMaterial');
+  for (const dropped of ['3', '4']) {
+    const mpOverrides = Object.fromEntries(Object.entries(wired.mpOverrides).filter(([id]) => id !== dropped));
+    expect(modelFeatures({}, { plasticInput: { ...plasticInput, mpOverrides } }), dropped).toContain('missingDerivedPlasticMaterial');
+  }
+});
+
+it('A non-default section cannot excuse a doubled pin reaction', () => {
+  const change = RESULT_CHANGES.changes.find(c => c.id === 'education-profile-and-guides')!;
+  const features = modelFeatures({ analysisMode: 'edu',
+    nodes: [[1, { x: 0, y: 0 }], [2, { x: 4, y: 0 }]],
+    supports: [[1, { nodeId: 1, type: 'pinned' }], [2, { nodeId: 2, type: 'rollerX' }]],
+    elements: [[1, { id: 1, type: 'frame', nodeI: 1, nodeJ: 2, sectionId: 1, materialId: 1 }]],
+    sections: [[1, { id: 1, name: 'IPE 300' }]],
+    loads: [{ type: 'pointOnElement', data: { elementId: 1, a: 2, p: -20 } }],
+  });
+  expect(applicability.conditionHolds(change.when ?? {}, features)).toBe(true);
+  const quantities = declaredQuantities[change.id]!.filter((q): q is string => typeof q === 'string');
+  const result = judge('midspan point load', { 'base.reactions[n1].rz': 10 }, { 'base.reactions[n1].rz': 20 }, [{ ...change, quantities }]);
+  expect(result.kind).toBe('unexplained');
+});
 
 it('known wrong result: #2491 preserves the explicit strength and unit weight of an unrecorded fixture with the release seed identity', async () => {
   const earlier = readManifest('v0.2.0');

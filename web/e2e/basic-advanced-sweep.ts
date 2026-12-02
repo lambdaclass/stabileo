@@ -905,8 +905,8 @@ export function sweepSwitching(): void {
             ctx.cond = 'switch';
             ctx.step.label = `${name} [switch] ${fn.key}`;
             /*
-             * The plain views are taken AFTER one round trip: a round trip by itself changes
-             * the 2D view (the solved drawing does not come back — see D17), and measuring
+             * The plain views are taken AFTER one round trip: a round trip by itself may change
+             * the 2D view, and measuring
              * a function against a view the switch itself changed would blame the function.
              */
             await openList(ctx);
@@ -1048,7 +1048,7 @@ export function pinnedDefects(): void {
 
     test('D4 plastic collapse: withheld (#758), it says why and leaves the solved view as it was', async ({ page }) => {
       const ctx = await boot(page);
-      await loadNamed(ctx, 'portal-frame');
+      await loadNamed(ctx, 'three-hinge-arch');
       await solveFromRibbon(ctx);
       await openList(ctx);
       const before = await shot(page);
@@ -1061,6 +1061,27 @@ export function pinnedDefects(): void {
       const d = await diff(page, before, await shot(page));
       expect(d.changed).toBeLessThan(Math.max(400, d.total * 0.002));
       await page.getByTestId('adv-close').click();
+      await expect(page.getByTestId('adv-running')).toHaveCount(0);
+      await expect(page.getByTestId('plastic-withheld')).toHaveCount(0);
+    });
+
+    test('D4 plastic collapse: the hinge view closes and Back restores the solved view', async ({ page }) => {
+      const ctx = await boot(page);
+      await loadNamed(ctx, 'portal-frame');
+      await solveFromRibbon(ctx);
+      await openList(ctx);
+      const before = await shot(page);
+      const previous = await diagram(page);
+      await runFn(ctx, 'plastic');
+      await expect(page.getByTestId('plastic-hinges').locator('tbody tr')).toHaveCount(4);
+      expect(await diagram(page)).toBe('plasticHinges');
+      await expect(page.getByTestId('plastic-withheld')).toHaveCount(0);
+      await expect(page.getByTestId('adv-running')).toHaveAttribute('data-adv', 'plastic');
+      await pressBack(page);
+      await expect(page.getByTestId('plastic-hinges')).toHaveCount(0);
+      expect(await diagram(page)).toBe(previous);
+      const d = await diff(page, before, await shot(page));
+      expect(d.changed).toBeLessThan(Math.max(400, d.total * 0.002));
       await expect(page.getByTestId('adv-running')).toHaveCount(0);
       await expect(page.getByTestId('plastic-withheld')).toHaveCount(0);
     });
@@ -1160,8 +1181,7 @@ export function pinnedDefects(): void {
       expect(await FUNCTIONS.find((f) => f.key === 'trainLoad')!.follow!(ctx)).toBeNull();
     });
 
-    test('D17 a 2D → 3D → 2D round trip discards the solve', async ({ page }) => {
-      test.fail(!process.env.SWEEP_PINS_STRICT, 'the solved drawing does not come back: the model is shown unsolved. May be intended (the solve belongs to one workspace), but nothing says so');
+    test('D17 a 2D → 3D → 2D round trip keeps the solved drawing', async ({ page }) => {
       const ctx = await boot(page);
       await loadNamed(ctx, 'portal-frame');
       await solveFromRibbon(ctx);

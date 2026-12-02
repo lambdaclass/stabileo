@@ -32,12 +32,14 @@ import { isCompositeCase, symbolOfCase, symbolOfType, symbolsByAlternativeSet } 
  * Pure: no store, no runes.
  */
 import { modelAliasRefusalFeature } from '../model/canonical-aliases';
+import { DEFAULT_FY } from '../engine/plastic-moments';
 import type { ArcSpec } from '../model/curved-member';
 import { plateAnalysisIssue, type PlateAnalysisModel } from '../model/physical/plate-analysis';
 import { plateSurfaceOf } from '../model/physical/plate';
 import { isValidThermalAlpha, thermalAlphaOf } from '../engine/thermal-alpha';
 import { materialFamilyOf } from '../engine/steel/material-family';
 import { catalogueGradeFamily } from '../engine/steel/grade-family';
+import { profileByName } from '../data/steel-profiles';
 import { is3DWorkspace } from '../utils/workspace';
 import { globalAxes } from '../features';
 import { GRAVITY_SELF_WEIGHT, type AnalysisSettings, type SelfWeightLoad } from '../engine/analysis-settings';
@@ -60,12 +62,13 @@ export const GLOBAL_AXES_EVIDENCE = 'axisNamedLoads';
 
 /** Every feature id a registry entry may name. The registry test fails on any other. */
 export const FEATURE_IDS = [
+  'gallery:outrigger',
   'gallery:slab-on-columns:walls', 'example:rc-beam-flexure', 'native:supplied-linear-certificate',
   'native:planar-nodal-vector', 'native:analysis-wire-unknown-fields', 'native:wasm-iterable-solver-tables',
   'native:duplicate-json-connector-keys', 'native:staged-unconsumed-tables', 'native:staged-unknown-fields',
   'native:duplicate-json-analysis-table-keys', 'native:wasm-iterable-load-fields', 'native:producer-wire-metadata',
   GLOBAL_AXES_EVIDENCE, 'conflictingModelAliases', 'outOfPlaneNodalComponents', 'duplicateFixtureEndRelease',
-  'plane2D', 'space3D', 'members', 'cableMembers', 'contactElements', 'frameMembers', 'trussMembers', 'unrestrainedAxialTip', 'hinges', 'arcMembers', 'shearAreas', 'thermalAtRelease',
+  'plane2D', 'educationWorkspace', 'educationProfileOrGuide', 'space3D', 'members', 'massCarryingElements', 'sharedSectionMaterials', 'missingDerivedPlasticMaterial', 'invalidDeclaredPlasticStrength', 'cableMembers', 'contactElements', 'frameMembers', 'trussMembers', 'unrestrainedAxialTip', 'hinges', 'arcMembers', 'shearAreas', 'thermalAtRelease',
   'steelMembers', 'steelCirsoc301', 'steelTensionWithoutConnection', 'steelDeclaredUnbracedLength', 'steelStaggeredOrUnboltedWebEnd', 'timberOrAluminiumMembers',
   'concreteMembers', 'fiberMembers', 'hognestadFiberMembers', 'cirsoc201', 'aci318', 'footings', 'jointDesigns',
   'shells', 'shellsInBasic', 'physicalPlateRemesh', 'plateAnalysisIssue', 'wallSlabInteriorContact', 'curvedShells', 'shellEdgeLoads', 'eccentricities',
@@ -80,7 +83,7 @@ export const FEATURE_IDS = [
   'addedAuthoredLoadRefusal', 'legacyPlanarProjectPlane', 'emptyRigidLinkMask',
   'malformedAuthoredStructure', 'separatedPlanarEccentricConnection', 'reducedPlanarMpc', 'xyConstraintProjection',
   'uncombinedLoadCases', 'namedEnvelopeSources',
-  'ssiHistory', 'recordedHarmonic', 'strongElasticModulusContrast', 'movingLoads', 'combinations', 'cirsocCombinations', 'seismic', 'snow', 'wind', 'timeHistorySpec',
+  'ssiHistory', 'linearScreenResult', 'recordedHarmonic', 'strongElasticModulusContrast', 'movingLoads', 'combinations', 'cirsocCombinations', 'seismic', 'snow', 'wind', 'timeHistorySpec',
   'groupedCombinationRules', 'crossSymbolCombinationAlternatives', 'loadPlanInCompositeCase', 'loadPlanCombinationSupplements', 'flatRoofSnowCombinations',
   'occupiedGeneratedLoadCases', 'repeatedUngroupedRuleTerms', 'emptyManualLoadAlternatives', 'retiredAutoLoadsCases',
   'repeatedCombinationRuleActions', 'superposedCombinations', 'repeatedCombinationCases', 'zeroOrOpposingCombinationFactors', 'explicitNotionalCombinationCases',
@@ -126,7 +129,7 @@ interface FeatureSnapshotFields {
   nodes?: Entries<{ x: number; y: number; z?: number }>;
   materials?: Entries<Mat & { alpha?: number; userDefined?: boolean }>;
   elements?: Entries<Elem>;
-  sections?: Entries<{ id: number; a?: number; shearAreas?: unknown }>;
+  sections?: Entries<{ id: number; name?: string; a?: number; shearAreas?: unknown }>;
   fiberSections?: Record<string, { materials?: Array<{ type?: string }> }>;
   supports?: Entries<Sup>;
   loads?: FeatureLoad[];
@@ -162,6 +165,12 @@ export interface FeatureSnapshot extends FeatureSnapshotFields {
 }
 
 export interface FeatureContext {
+  plasticInput?: {
+    solver: { elements: Record<string, { type: string; sectionId: number; materialId: number }> };
+    sections: Record<string, unknown>;
+    materials: Record<string, unknown>;
+    mpOverrides?: Record<string, unknown>;
+  };
   resultScopes?: Set<string>;
   storedLoads?: FeatureSnapshot['loads'];
   storedElements?: FeatureSnapshot['elements'];
@@ -172,6 +181,14 @@ export interface FeatureContext {
   analysesRun?: readonly string[] | null;
   /** Analyses whose runs the stamp records; any other counts as run. Absent: `LEGACY_RECORDED_ANALYSES`. */
   analysesRecorded?: readonly string[];
+}
+
+export function applyMemberScreenEvidence(features: Set<string>, ctx: FeatureContext): void {
+  const recorded = ctx.analysesRecorded ?? LEGACY_RECORDED_ANALYSES;
+  const run = ctx.analysesRun;
+  const possible = run == null || ['linear', 'pdelta', 'buckling'].some(kind => run.includes(kind) || !recorded.includes(kind));
+  if (features.has('members') && possible) features.add('linearScreenResult');
+  else features.delete('linearScreenResult');
 }
 
 interface Offset3 { x?: number; y?: number; z?: number }
@@ -524,6 +541,12 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   };
   const mode = ctx.analysisMode ?? s.analysisMode ?? '2d';
   if (ctx.analysesRun == null || ctx.analysesRun.some(k => k !== 'modal' && k !== 'buckling')) f.add('forceSummaryResults');
+  if (mode === 'edu') {
+    f.add('educationWorkspace');
+    const usedSections = new Set(values(s.elements).map(e => e.sectionId));
+    const profile = values(s.sections).some(section => usedSections.has(section.id) && section.name && section.name !== 'IPN 300' && profileByName(section.name));
+    if (profile || values(s.supports).some(sup => sup.type === 'guidedX' || sup.type === 'guidedZ')) f.add('educationProfileOrGuide');
+  }
   f.add(is3DWorkspace(mode) ? 'space3D' : 'plane2D');
 
   const materials = new Map(values(s.materials).map((m) => [m.id, m]));
@@ -547,7 +570,22 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   if (elements.some((e) => e.type === 'gap' || e.type === 'contact' || e.behaviour === 'tensionOnly' || e.behaviour === 'compressionOnly')
     || s.gapElements?.length || s.nodeToSurfacePairs?.length || s.upliftSupports?.length) f.add('contactElements');
   let steel = 0, concrete = 0, steelWithoutConnection = 0, steelDeclaredLb = 0, steelChainEnd = 0;
+  const plastic = ctx.plasticInput;
+  if (plastic && Object.values(plastic.solver.elements).some(e =>
+    e.type === 'frame' && Object.hasOwn(plastic.sections, e.sectionId)
+    && !Object.hasOwn(plastic.mpOverrides ?? {}, e.sectionId) && !Object.hasOwn(plastic.materials, e.materialId))) {
+    f.add('missingDerivedPlasticMaterial');
+  }
+  const sectionMaterials = new Map<number, string>();
   for (const e of elements) {
+    if (e.sectionId !== undefined) {
+      const material = materials.get(e.materialId);
+      if ((e.type === 'frame' || e.type === 'truss') && material && material.fy !== undefined &&
+          (!Number.isFinite(material.fy) || material.fy <= 0)) f.add('invalidDeclaredPlasticStrength');
+      const strength = material ? `fy:${material.fy ?? DEFAULT_FY}` : `unknown:${e.materialId}`;
+      if (sectionMaterials.has(e.sectionId) && sectionMaterials.get(e.sectionId) !== strength) f.add('sharedSectionMaterials');
+      sectionMaterials.set(e.sectionId, strength);
+    }
     if (e.type === 'truss' || e.type === 'cable') f.add('trussMembers');
     else if (e.type === 'frame') f.add('frameMembers');
     if (hasRelease(e.releaseI) || hasRelease(e.releaseJ) || e.semiRigid) { f.add('hinges'); if (e.type !== 'truss') released.add(e.id); }
@@ -593,6 +631,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   const quadMaterials = shellMaterials(s.quads);
   const plateMaterials = shellMaterials(s.plates);
   const massCarriers = [...elements, ...quads, ...values(s.plates), ...values(s.quad9s), ...values(s.solidShells), ...values(s.curvedShells)];
+  if (massCarriers.length) f.add('massCarryingElements');
   let minElasticModulus = Infinity;
   let maxElasticModulus = 0;
   for (const carrier of massCarriers) {
@@ -1044,6 +1083,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
 
   // Analyses: what the stamp recorded, plus what the model itself implies; nothing recorded: all.
   const run = ctx.analysesRun;
+  applyMemberScreenEvidence(f, ctx);
   if (run?.includes('harmonic')) f.add('recordedHarmonic');
   if (run == null) {
     for (const k of ANALYSIS_KINDS) f.add(`analysis:${k}`);

@@ -23,6 +23,7 @@ import {
   solveResultCacheSize,
   type ModelData,
 } from '../solver-service';
+import { planarLoadBasis } from '../planar-result-loads';
 import { runLiveCalc } from '../live-calc';
 import { modelStore, resultsStore } from '../../store';
 
@@ -167,6 +168,21 @@ describe('worker-pool solve parity', () => {
 // ─── Memoization ───────────────────────────────────────────────────────────
 
 describe('solve-result memoization', () => {
+  it.each(['sync', 'worker'] as const)('known wrong result: #1927 — the %s solve owns the assigned weight case and scope', async route => {
+    const model = beam2D();
+    const weight = { caseId: 1, direction: 'Z' as const, factor: -1, elements: [1] };
+    model.analysis = { selfWeight: [weight] };
+    const first = route === 'sync' ? validateAndSolve2D(model) : validateAndSolve2DAsync(model);
+    weight.caseId = 2;
+    const second = route === 'sync' ? validateAndSolve2D(model) : validateAndSolve2DAsync(model);
+    const [a, b] = await Promise.all([first, second]);
+    if (!a || typeof a === 'string' || !b || typeof b === 'string') throw new Error(String(a || b));
+    weight.elements.length = 0;
+    expect(planarLoadBasis(a)?.weights).toEqual([{ caseId: 1, direction: 'Z', factor: -1, elements: [1] }]);
+    expect(planarLoadBasis(b)?.weights).toEqual([{ caseId: 2, direction: 'Z', factor: -1, elements: [1] }]);
+    expect(b.reactions).toEqual(a.reactions);
+  });
+
   it('a second identical 2D solve hits the memo and skips the engine', async () => {
     const first = await validateAndSolve2DAsync(beam2D());
     expect(fakeSolveCounts.solve2d).toBe(1);

@@ -16,6 +16,7 @@ mod stiffness_roundoff;
 pub mod spectral;
 pub mod plastic;
 pub mod plastic_limit;
+pub(crate) mod plastic_capacity;
 pub mod moving_loads;
 pub mod kinematic;
 pub mod corotational;

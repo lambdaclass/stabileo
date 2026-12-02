@@ -3,7 +3,7 @@
  * example: their structure, and their numbers against each other, against the
  * hand values of the beam mechanism and against the step-by-step analysis.
  */
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
 import { modelStore } from '../../../store/model.svelte';
 import { planeModel } from '../plane-model';
 import { solveReference } from '../reference';
@@ -28,11 +28,11 @@ const blocks = (doc: StepDoc): Block[] => {
 const compare = (doc: StepDoc) => blocks(doc).flatMap((b) => (b.kind === 'compare' ? b.rows : []));
 
 describe('plastic methods in the catalog', () => {
-  it('both are in the plastic group and withheld on the portal frame example until #758 is fixed', () => {
+  it('both are in the plastic group and apply to the portal frame example, whose collapse factor the exact certificate confirms', () => {
     for (const id of ['plasticKinematic', 'plasticStatic']) {
       const m = methodById(id)!;
       expect(m.group).toBe('plastic');
-      expect(m.applies(ctx)).toEqual({ ok: false, reason: { key: 'knownIssue.PL-2D-INVARIANCE' }, issue: 758 });
+      expect(m.applies(ctx)).toEqual({ ok: true });
     }
   });
 
@@ -60,7 +60,7 @@ describe('plastic methods in the catalog', () => {
     input.elements.set(id, { ...first, id, type: 'truss', nodeI: ends[0], nodeJ: ends[2], hingeStart: false, hingeEnd: false });
     const braced: MethodContext = { input, pm: planeModel(input), ref: solveReference(input), selection: { members: [], nodes: [] }, options: {} };
     const m = methodById('plasticKinematic')!;
-    expect(m.applies(braced)).toMatchObject({ ok: false, issue: 758 });
+    expect(m.applies(braced)).toEqual({ ok: true });
     const gh = blocks(m.build!(braced)).find((b) => b.kind === 'calc' && b.label?.key === 'course.plastic.doc.gh');
     if (!gh || gh.kind !== 'calc') throw new Error('no GH');
     expect(gh.formula).toBe('GH = 3m + m_b + r - 3n - c');
@@ -82,4 +82,18 @@ describe('plastic methods in the catalog', () => {
     expect(last[2]).toBeCloseTo(9625 / 135, 6);
     expect(compare(doc)[0].method).toBeCloseTo(9625 / 135, 6);
   });
+});
+
+it('known wrong result: #1927 — teaching methods withhold a factor that disagrees with the certified portal', async () => {
+  const teaching = await import('../../plastic/solve-limit');
+  const { mpOfContext } = await import('../plastic-common');
+  const sol = teaching.solveLimit(ctx.input, mpOfContext(ctx))!;
+  const wrong = vi.spyOn(teaching, 'solveLimit').mockReturnValue({ ...sol, best: { ...sol.best, lambda: sol.best.lambda * 2 } });
+  try {
+    for (const id of ['plasticStatic', 'plasticKinematic'] as const) {
+      const method = methodById(id)!;
+      expect.soft(method.applies(ctx).ok).toBe(false);
+      expect.soft(compare(method.build!(ctx))).toHaveLength(0);
+    }
+  } finally { wrong.mockRestore(); }
 });

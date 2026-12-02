@@ -112,7 +112,9 @@ describe('merged public routes', () => {
     expect(loader).toContain("import('../components/games/load-page')");
     expect(loader).toContain("import('../components/paper/PaperPage.svelte')");
     expect(root).toContain("import('./load-app')");
-    expect(app).toContain('const editorActive = $derived(!showLanding && !showBlog && !showExperiment && !showPaper && !uiStore.viewerMode)');
+    expect(app).toContain('const editorActive = $derived(!showLanding && !showBlog && !showExperiment && !showPaper && !uiStore.viewerMode && !examLock.locked)');
+    const sync = app.slice(app.indexOf('async function syncRouteState()'));
+    expect(sync.slice(0, sync.indexOf('examCode = nextExam'))).toMatch(/const nextExam = examLock\.routeExam\(examCode, examCodeFromPath\(location\.pathname\)\);\s*if \(nextExam && examCodeFromPath\(location\.pathname\) !== nextExam\) history\.pushState\(null, '', examPath\(nextExam\)\);/);
     expect(app).toContain("if (showLanding || showBlog || showExperiment || showPaper || typeof window === 'undefined') return;");
   });
 });

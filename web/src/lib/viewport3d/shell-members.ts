@@ -13,6 +13,7 @@
  */
 import * as THREE from 'three';
 import { modelStore } from '../store/model.svelte';
+import { currentShellContourField } from '../store/shell-contour';
 import { resultsStore } from '../store/results.svelte';
 import { uiStore } from '../store/ui.svelte';
 import { viewState, visiblePlates, visibleQuads } from '../store/view-state.svelte';
@@ -33,15 +34,16 @@ export function meshHidden(): boolean {
   const asked = viewState.shellMesh;
   if (asked === 'show') return false;
   // A result drawn on the shells is drawn on their mesh.
-  if (asked === 'hide') return !shellResultDrawn();
+  if (asked === 'hide') return !shellContourActive();
   return modelStore.quads.size + modelStore.plates.size > MESH_SHOWN_UP_TO && !resultsStore.screen.results3D;
 }
 
 /** Whether a contour is drawn on the shells now. */
-function shellResultDrawn(): boolean {
+export function shellContourActive(): boolean {
   if (!resultsStore.screen.results3D || resultsStore.screen.diagram !== 'colorMap') return false;
   const k = resultsStore.colorMapKind;
-  return k === 'shellVonMises' || k === 'shellBending' || (k === 'stress' && !!resultsStore.stressShowShells);
+  if (k !== 'shellVonMises' && k !== 'shellBending' && !(k === 'stress' && resultsStore.stressShowShells)) return false;
+  return (currentShellContourField(resultsStore.screen.results3D)?.corners.size ?? 0) > 0;
 }
 
 /** The nodes only the mesh has: on shells and on nothing else a reader works with. */

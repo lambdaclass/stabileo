@@ -41,7 +41,9 @@ pub struct Entry {
 
 pub const ENTRIES: &[Entry] = &[
     Entry { id: "SH-MITC4-CONVERGENCE", issue: 810, mode: Mode::Warn, message: "MITC4 shell benchmarks show excessive stiffness and error increasing with mesh refinement. The affected subset is unresolved; independently verify shell response before design" },
-    Entry { id: "NL-DYNAMIC-GAPS", issue: 370, mode: Mode::Warn, message: "Material nonlinear analysis may continue after an unconverged increment. Beam dynamic models omit bending rotary inertia. Independently verify convergence and deep-member dynamic response" },
+    Entry { id: "NL-DYNAMIC-MODES", issue: 370, mode: Mode::Warn, message: "Omitting bending rotary inertia can overestimate bending frequencies. The member geometry alone does not bound the error for the modes used. Verify the dynamic response" },
+    Entry { id: "NL-DYNAMIC-GAPS", issue: 370, mode: Mode::Warn, message: "Omitting bending rotary inertia can overestimate bending frequencies. These members exceed the geometric screen r/L > 0.045. The actual error depends on the mode. Verify the dynamic response" },
+    Entry { id: "NL-UNCONVERGED-INCREMENT", issue: 370, mode: Mode::Warn, message: "Material nonlinear analysis may continue after an unconverged increment. Independently verify convergence" },
     Entry { id: "PL-3D-CERTIFICATE-MISMATCH", issue: 1760, mode: Mode::Warn, message: "The raw incremental 3D plastic collapse factor lies outside the certified interval. The returned collapse factor is the certified lower bound; incremental steps and hinges retain raw solver values" },
     Entry { id: "PL-3D-INVARIANCE", issue: 758, mode: Mode::Warn, message: "3D plastic collapse of curved beams has shown numbering-dependent factors. Independently verify the collapse factor" },
     Entry { id: "NUM-INVARIANCE", issue: 762, mode: Mode::Warn, message: "Near-singular models can change accuracy or mechanism classification with units and orientation. Existing conditioning or stability diagnostics indicate a near-singular solve; independently verify stability before design" },
@@ -506,9 +508,8 @@ pub fn for_2d_loads(input: &SolverInput, loads: &[SolverLoad], analysis: Analysi
     if all_hinged_demand_2d(input, loads) {
         out.push(diagnostic("CERT-MECHANISM"));
     }
-    if analysis == Analysis::MaterialNonlinear || (matches!(analysis, Analysis::Modal | Analysis::TimeHistory | Analysis::Harmonic) && input.elements.values().any(|e| e.elem_type == "frame")) {
-        out.push(diagnostic("NL-DYNAMIC-GAPS"));
-    }
+    if analysis == Analysis::MaterialNonlinear { out.push(diagnostic("NL-UNCONVERGED-INCREMENT")); }
+    if is_dynamic(analysis) { out.extend(rotary_inertia(&screen_model_2d(input, &Default::default()), 0, Vec::new(), dynamic_attachments(&input.constraints, &input.connectors, []))); }
     if analysis == Analysis::Plastic { out.push(diagnostic("PL-2D-INVARIANCE")); }
     out.extend(loads_2d(loads));
     out
@@ -520,9 +521,8 @@ pub fn for_3d(input: &SolverInput3D, analysis: Analysis) -> Vec<StructuredDiagno
 
     if analysis == Analysis::Buckling { out.push(diagnostic("BU-ACCURACY")); }
 
-    if analysis == Analysis::MaterialNonlinear || (matches!(analysis, Analysis::Modal | Analysis::TimeHistory | Analysis::Harmonic) && (!input.curved_beams.is_empty() || input.elements.values().any(|e| e.elem_type == "frame"))) {
-        out.push(diagnostic("NL-DYNAMIC-GAPS"));
-    }
+    if analysis == Analysis::MaterialNonlinear { out.push(diagnostic("NL-UNCONVERGED-INCREMENT")); }
+    if is_dynamic(analysis) { out.extend(rotary_inertia(&screen_model_3d(input, &Default::default()), input.curved_beams.len(), deep_curved_beams(input), dynamic_attachments_3d(input))); }
     if analysis == Analysis::Plastic && !input.curved_beams.is_empty() { out.push(diagnostic("PL-3D-INVARIANCE")); }
     if analysis == Analysis::Modal { out.push(diagnostic("MD-ORTHOGONALITY")); }
     out.extend(model_3d(input));
@@ -948,15 +948,37 @@ pub(crate) struct ScreenBar {
     pub frame: bool,
     pub hinged: [bool; 2],
     pub ei_min: f64,
+    pub shear_compliance: f64,
+    /// √(I_max/A): the larger radius of gyration, unlike `ei_min`.
+    pub radius: f64,
     pub compression: f64,
+}
+
+pub(crate) enum TranslationRestraint {
+    Cartesian([bool; 3]),
+    PlanarSlide(f64),
+}
+
+impl TranslationRestraint {
+    fn holds_transverse(&self, chord: [f64; 3]) -> bool {
+        match self {
+            Self::Cartesian(held) => (0..3).all(|axis| held[axis] || (chord[axis] != 0.0 && (0..3).all(|j| j == axis || chord[j] == 0.0))),
+            Self::PlanarSlide(angle) => {
+                let [[x, z], _] = crate::solver::assembly::inclined_rotation_matrix_2d(*angle);
+                let direction = |dx: f64, dz: f64| crate::solver::support::prepare_support_angle(dz.atan2(-dx));
+                chord[1] == 0.0 && (chord[0] != 0.0 || chord[2] != 0.0)
+                    && (x * chord[2] == z * chord[0] || *angle == direction(chord[0], chord[2]) || *angle == direction(-chord[0], -chord[2]))
+            }
+        }
+    }
 }
 
 pub(crate) struct ScreenModel {
     pub bars: Vec<ScreenBar>,
     pub position: std::collections::HashMap<usize, [f64; 3]>,
     pub supported: std::collections::HashSet<usize>,
-    pub braced: std::collections::HashSet<usize>,
-    pub clamped: std::collections::HashSet<usize>,
+    pub translations: std::collections::HashMap<usize, TranslationRestraint>,
+    pub rotation_fixed: std::collections::HashSet<usize>,
     pub other_parts: bool,
 }
 
@@ -974,9 +996,28 @@ fn norm(v: [f64; 3]) -> f64 {
     (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt()
 }
 
-/// Frame members as the physical members they belong to: chains of collinear frame elements
-/// through nodes no other element, support or hinge touches. Each chain is its element indices.
-fn member_chains(m: &ScreenModel) -> Vec<Vec<usize>> {
+fn strictly_between_on_line(a: [f64; 3], joint: [f64; 3], b: [f64; 3]) -> bool {
+    use crate::certify::exact::{q, Q};
+    let fraction = |i: usize| -> Option<Q> {
+        Some((q(joint[i])? - q(a[i])?) / (q(b[i])? - q(a[i])?))
+    };
+    let mut varying = (0..3).filter(|&i| a[i] != b[i]);
+    let Some(first) = varying.next() else { return false };
+    if !(0..3).all(|i| {
+        if a[i] == b[i] { joint[i] == a[i] }
+        else { a[i].min(b[i]) < joint[i] && joint[i] < a[i].max(b[i]) }
+    }) { return false; }
+    let Some(second) = varying.next() else { return true };
+    let Some(t) = fraction(first) else { return false };
+    std::iter::once(second).chain(varying).all(|i| fraction(i).is_some_and(|v| v == t))
+}
+
+fn buckling_chain_joint(a: [f64; 3], joint: [f64; 3], b: [f64; 3]) -> bool {
+    let (u, v) = (sub(a, joint), sub(b, joint));
+    dot(u, v) / (norm(u) * norm(v)) < -(1.0 - 1e-9)
+}
+
+fn member_chains(m: &ScreenModel, boundaries: &std::collections::HashSet<usize>, join: impl Fn([f64; 3], [f64; 3], [f64; 3]) -> bool) -> Vec<Vec<usize>> {
     let mut at: std::collections::HashMap<usize, Vec<usize>> = std::collections::HashMap::new();
     for (i, b) in m.bars.iter().enumerate() {
         for n in b.ends {
@@ -985,7 +1026,7 @@ fn member_chains(m: &ScreenModel) -> Vec<Vec<usize>> {
     }
     let passes = |node: usize| -> Option<(usize, usize)> {
         let here = at.get(&node)?;
-        if here.len() != 2 || m.supported.contains(&node) { return None; }
+        if here.len() != 2 || m.supported.contains(&node) || boundaries.contains(&node) { return None; }
         let (i, j) = (here[0], here[1]);
         let (a, b) = (&m.bars[i], &m.bars[j]);
         if !a.frame || !b.frame || i == j { return None; }
@@ -993,9 +1034,7 @@ fn member_chains(m: &ScreenModel) -> Vec<Vec<usize>> {
         if hinged(a) || hinged(b) { return None; }
         let p = |bar: &ScreenBar| { let other = if bar.ends[0] == node { bar.ends[1] } else { bar.ends[0] }; m.position.get(&other).copied() };
         let (pa, pb, here) = (p(a)?, p(b)?, *m.position.get(&node)?);
-        let (u, v) = (sub(pa, here), sub(pb, here));
-        let cos = (u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / (norm(u) * norm(v));
-        (cos < -1.0 + 1e-9).then_some((i, j))
+        join(pa, here, pb).then_some((i, j))
     };
     let mut seen = vec![false; m.bars.len()];
     let mut chains = Vec::new();
@@ -1031,36 +1070,79 @@ fn chain_ends(m: &ScreenModel, chain: &[usize]) -> Vec<usize> {
 
 /// A linear result's second-order screen (#1551). The K = 2 and K = 1 bounds hold for the frame
 /// only because the clamp or both braces are supports: restraint from other members does not count.
-pub(crate) fn second_order(m: &ScreenModel) -> (Vec<StructuredDiagnostic>, f64) {
+pub(crate) fn second_order(m: &ScreenModel, global: impl FnOnce() -> Option<f64>) -> (Vec<StructuredDiagnostic>, f64) {
     if !m.bars.iter().any(|b| b.compression > 0.0) { return (Vec::new(), 0.0); }
     let length = |b: &ScreenBar| match (m.position.get(&b.ends[0]), m.position.get(&b.ends[1])) {
         (Some(&a), Some(&c)) => norm(sub(c, a)),
         _ => f64::NAN,
     };
-    let braced = |chain: &[usize]| { let ends = chain_ends(m, chain); ends.len() == 2 && ends.iter().all(|n| m.braced.contains(n)) };
+    let braced = |chain: &[usize]| {
+        let ends = chain_ends(m, chain);
+        let [a, b] = ends.as_slice() else { return false };
+        let (Some(pa), Some(pb)) = (m.position.get(a), m.position.get(b)) else { return false };
+        let chord = sub(*pb, *pa);
+        ends.iter().all(|node| m.translations.get(node).is_some_and(|s| s.holds_transverse(chord)))
+    };
     let clamped = |chain: &[usize]| chain.iter().any(|&i| {
-        let b = &m.bars[i];
-        (0..2).any(|k| m.clamped.contains(&b.ends[k]) && !b.hinged[k])
+        let bar = &m.bars[i];
+        bar.ends.iter().zip(bar.hinged).any(|(node, released)| {
+            if released || !m.rotation_fixed.contains(node) { return false; }
+            let Some(restraint) = m.translations.get(node) else { return false };
+            chain.iter().all(|&i| {
+                let [a, b] = m.bars[i].ends;
+                m.position.get(&a).zip(m.position.get(&b)).is_some_and(|(&a, &b)| restraint.holds_transverse(sub(b, a)))
+            })
+        })
     });
     let euler = |bars: &[usize]| {
         let l: f64 = bars.iter().map(|&i| length(&m.bars[i])).sum();
         std::f64::consts::PI.powi(2) * bars.iter().map(|&i| m.bars[i].ei_min).fold(f64::INFINITY, f64::min) / l.powi(2)
     };
-    let let_off = |bars: &[usize], n: f64| { let e = euler(bars); (n <= COMPRESSED * e).then(|| SECOND_ORDER_RATIO * n / (COMPRESSED * e)) };
-    let (mut over, mut near, mut largest, mut unbounded) = (Vec::new(), Vec::new(), 0.0_f64, m.other_parts);
-    let mut unbound = |bars: &[usize], n: f64, largest: &mut f64| match let_off(bars, n) {
-        Some(r) => *largest = largest.max(r),
-        None => unbounded = true,
+    let compliance = |bars: &[usize]| bars.iter().map(|&i| m.bars[i].shear_compliance).fold(0.0, nan_max);
+    let let_off = |bars: &[usize], n: f64| {
+        let ratio = n * (1.0 / euler(bars) + compliance(bars));
+        (ratio <= COMPRESSED).then(|| SECOND_ORDER_RATIO * ratio / COMPRESSED)
     };
-    for i in 0..m.bars.len() {
-        let b = &m.bars[i];
-        if !b.frame && b.compression > 0.0 && !b.ends.iter().all(|n| m.braced.contains(n)) { unbound(&[i], b.compression, &mut largest); }
-    }
-    for chain in member_chains(m) {
+    let (mut over, mut near, mut largest, mut unbounded) = (Vec::new(), Vec::new(), 0.0_f64, m.other_parts);
+
+    let mut local_unbounded = false;
+    let mut chains = member_chains(m, &Default::default(), buckling_chain_joint);
+    chains.extend(m.bars.iter().enumerate().filter(|(_, bar)| !bar.frame).map(|(i, _)| vec![i]));
+    for chain in chains {
         let n = chain.iter().map(|&i| m.bars[i].compression).fold(0.0, f64::max);
         if n <= 0.0 { continue; }
-        let k = if clamped(&chain) { 2.0 } else if braced(&chain) { 1.0 } else { unbound(&chain, n, &mut largest); continue };
-        let ratio = n * k * k / euler(&chain);
+        let frame = m.bars[chain[0]].frame;
+        let k = if frame && clamped(&chain) {
+            2.0
+        } else if braced(&chain) {
+            1.0
+        } else {
+            if !frame && let_off(&chain, n).is_none() { local_unbounded = true; }
+            unbounded = true;
+            if let Some(r) = let_off(&chain, n) { largest = largest.max(r); }
+            continue;
+        };
+        let compression = if frame && k == 1.0 && chain.len() > 1 && compliance(&chain) == 0.0 {
+            let ends = chain_ends(m, &chain);
+            let start = m.position[&ends[0]];
+            let span = norm(sub(m.position[&ends[1]], start));
+            let chord = sub(m.position[&ends[1]], start);
+            let straight = span.is_finite() && span > 0.0 && chain.iter().all(|&i| m.bars[i].ends.iter().all(|id| {
+                let delta = sub(m.position[id], start);
+                (0..3).all(|j| delta[j] * chord[(j+1)%3] == delta[(j+1)%3] * chord[j])
+                    && dot(delta, chord) >= 0.0 && dot(delta, chord) <= dot(chord, chord)
+            }));
+            if straight {
+                let cosine_weight = |t: f64| t + (std::f64::consts::TAU * t).sin() / std::f64::consts::TAU;
+                let first = chain.iter().map(|&i| {
+                    let bar = &m.bars[i];
+                    let [a, b] = bar.ends.map(|id| norm(sub(m.position[&id], start)) / span);
+                    bar.compression.max(0.0) * (cosine_weight(b) - cosine_weight(a)).abs()
+                }).sum::<f64>();
+                n.min(first + n / 4.0)
+            } else { n }
+        } else { n };
+        let ratio = compression * k * k / euler(&chain) + n * compliance(&chain);
         let ids = chain.iter().map(|&i| m.bars[i].id);
         largest = if ratio.is_nan() { f64::INFINITY } else { largest.max(ratio) };
         if !(ratio <= SECOND_ORDER_RATIO) {
@@ -1070,7 +1152,21 @@ pub(crate) fn second_order(m: &ScreenModel) -> (Vec<StructuredDiagnostic>, f64) 
         }
     }
     let mut found: Vec<StructuredDiagnostic> = [("LIN-SECOND-ORDER", over), ("LIN-SECOND-ORDER-NEAR", near)].into_iter().filter_map(|(id, e)| on_elements(id, e)).collect();
-    if unbounded { found.push(whole_frame("LIN-SECOND-ORDER-UNBOUNDED")); }
+    if unbounded {
+        match global() {
+            Some(ratio) => {
+                largest = if ratio.is_nan() { f64::INFINITY } else { largest.max(ratio) };
+                if !(ratio <= SECOND_ORDER_RATIO) {
+                    found.push(whole_frame("LIN-SECOND-ORDER"));
+                } else if ratio * SECOND_ORDER_NEAR_FACTOR > SECOND_ORDER_RATIO
+                    && !found.iter().any(|d| matches!(d.phase.as_deref(), Some("LIN-SECOND-ORDER" | "LIN-SECOND-ORDER-NEAR"))) {
+                    found.push(whole_frame("LIN-SECOND-ORDER-NEAR"));
+                }
+            }
+            None => local_unbounded = true,
+        }
+    }
+    if local_unbounded { found.push(whole_frame("LIN-SECOND-ORDER-UNBOUNDED")); }
     (found, largest)
 }
 
@@ -1095,9 +1191,9 @@ pub(crate) fn is_second_order(d: &StructuredDiagnostic) -> bool {
 }
 
 /// A combination's screen. `ratio` is Σ|factor|·(the case's largest N/Ncr), a bound on every
-/// bounded member's N/Ncr in the combination when no factor is negative; None when a compressed
-/// case carries no ratio. The members a case flagged stay flagged; an unbounded case, a negative
-/// factor, which can turn a case's tension into compression, or a missing ratio leaves the
+/// bounded member's N/Ncr in the combination when no case with tension is reversed; None when a
+/// compressed case carries no ratio. The members a case flagged stay flagged; an unbounded case,
+/// a negative factor on a case with tension (`reversed`), or a missing ratio leaves the
 /// combination unbounded.
 pub(crate) fn combined_second_order<'a>(cases: impl Iterator<Item = &'a StructuredDiagnostic>, reversed: bool, ratio: Option<f64>) -> Vec<StructuredDiagnostic> {
     let mut elements = Vec::new();
@@ -1143,31 +1239,174 @@ fn compression(n_start: f64, n_end: f64, span: Option<&f64>) -> f64 {
 
 /// [`second_order`] for a 2D result.
 pub fn second_order_2d(input: &SolverInput, loads: &[SolverLoad], r: &AnalysisResults) -> (Vec<StructuredDiagnostic>, f64) {
+    let (findings, ratio, _) = second_order_2d_with_bound(input, loads, r);
+    (findings, ratio)
+}
+
+pub(crate) fn second_order_2d_with_bound(input: &SolverInput, loads: &[SolverLoad], r: &AnalysisResults) -> (Vec<StructuredDiagnostic>, f64, Option<f64>) {
     let mut span: std::collections::HashMap<usize, f64> = std::collections::HashMap::new();
+    let lengths: std::collections::HashMap<_, _> = r.element_forces.iter().map(|f| (f.element_id, f.length)).collect();
     for load in loads {
         let (id, total) = match load {
             SolverLoad::PointOnElement(p) => (p.element_id, p.px.unwrap_or(0.0).abs()),
-            SolverLoad::AxialDistributed(q) => (q.element_id, q.q_i.abs().max(q.q_j.abs()) * span_length(q.a, q.b, r.element_forces.iter().find(|f| f.element_id == q.element_id).map(|f| f.length))),
+            SolverLoad::AxialDistributed(q) => (q.element_id, q.q_i.abs().max(q.q_j.abs()) * span_length(q.a, q.b, lengths.get(&q.element_id).copied())),
             _ => continue,
         };
         *span.entry(id).or_default() += total;
     }
     let n: std::collections::HashMap<usize, f64> = r.element_forces.iter().map(|f| (f.element_id, compression(f.n_start, f.n_end, span.get(&f.element_id)))).collect();
+    let model = screen_model_2d(input, &n);
+    if !model.other_parts && n.values().any(|&force| force > 0.0) {
+        let mut incident = std::collections::BTreeMap::<usize, Vec<usize>>::new();
+        for bar in &model.bars {
+            let [i, j] = bar.ends;
+            incident.entry(i).or_default().push(j);
+            incident.entry(j).or_default().push(i);
+        }
+        let mut components = Vec::new();
+        while let Some((&first, _)) = incident.first_key_value() {
+            let mut nodes = std::collections::HashSet::new();
+            let mut stack = vec![first];
+            while let Some(id) = stack.pop() {
+                if let Some(neighbors) = incident.remove(&id) {
+                    nodes.insert(id);
+                    stack.extend(neighbors);
+                }
+            }
+            components.push(nodes);
+        }
+        if components.len() > 1 {
+            let (mut found, mut ratio, mut physical) = (Vec::new(), 0.0_f64, Some(0.0_f64));
+            for (part, response) in partition_screen_components(input, loads, r, &components) {
+                let (diagnostics, observed, upper) = second_order_component(&part, &part.loads, &response, &n, &screen_model_2d(&part, &n));
+                let part_bound = physical_screen_bound(&diagnostics, upper, Some(observed));
+                physical = physical.zip(part_bound).map(|(a, b)| a.max(b));
+                attach(&mut found, diagnostics);
+                ratio = ratio.max(observed);
+            }
+            return (found, ratio, physical.filter(|&p| p > ratio));
+        }
+    }
+    second_order_component(input, loads, r, &n, &model)
+}
+
+fn partition_screen_components(
+    input: &SolverInput, loads: &[SolverLoad], result: &AnalysisResults, components: &[std::collections::HashSet<usize>],
+) -> Vec<(SolverInput, AnalysisResults)> {
+    use std::collections::HashMap;
+    let owners: HashMap<_, _> = components.iter().enumerate().flat_map(|(part, nodes)| nodes.iter().map(move |&id| (id, part))).collect();
+    let mut parts: Vec<_> = components.iter().map(|_| (
+        SolverInput {
+            nodes: HashMap::new(), elements: HashMap::new(), supports: HashMap::new(), materials: HashMap::new(), sections: HashMap::new(),
+            loads: Vec::new(), constraints: Vec::new(), connectors: HashMap::new(), solver_options: input.solver_options.clone(), masses: Default::default(),
+        },
+        AnalysisResults {
+            displacements: Vec::new(), reactions: Vec::new(), element_forces: Vec::new(), constraint_forces: Vec::new(),
+            diagnostics: Vec::new(), solver_diagnostics: Vec::new(), structured_diagnostics: Vec::new(), equilibrium: None,
+            result_summary: None, solver_run_meta: None,
+        },
+    )).collect();
+    for (key, node) in &input.nodes {
+        if let Some(&part) = owners.get(&node.id) { parts[part].0.nodes.insert(key.clone(), node.clone()); }
+    }
+    for (key, support) in &input.supports {
+        if let Some(&part) = owners.get(&support.node_id) { parts[part].0.supports.insert(key.clone(), support.clone()); }
+    }
+    let materials: HashMap<_, _> = input.materials.iter().map(|(key, mat)| (mat.id, (key, mat))).collect();
+    let sections: HashMap<_, _> = input.sections.iter().map(|(key, sec)| (sec.id, (key, sec))).collect();
+    let mut members = HashMap::new();
+    for (key, element) in &input.elements {
+        let part = owners[&element.node_i];
+        let model = &mut parts[part].0;
+        model.elements.insert(key.clone(), element.clone());
+        if let Some(&(key, mat)) = materials.get(&element.material_id) {
+            model.materials.entry(key.clone()).or_insert_with(|| mat.clone());
+        }
+        if let Some(&(key, sec)) = sections.get(&element.section_id) {
+            model.sections.entry(key.clone()).or_insert_with(|| sec.clone());
+        }
+        members.insert(element.id, part);
+    }
+    for load in loads {
+        let part = match load {
+            SolverLoad::Nodal(p) => owners.get(&p.node_id),
+            SolverLoad::Distributed(p) => members.get(&p.element_id),
+            SolverLoad::Thermal(p) => members.get(&p.element_id),
+            SolverLoad::PointOnElement(p) => members.get(&p.element_id),
+            SolverLoad::AxialDistributed(p) => members.get(&p.element_id),
+        };
+        if let Some(&part) = part { parts[part].0.loads.push(load.clone()); }
+    }
+    for d in &result.displacements {
+        if let Some(&part) = owners.get(&d.node_id) { parts[part].1.displacements.push(d.clone()); }
+    }
+    for f in &result.element_forces {
+        if let Some(&part) = members.get(&f.element_id) { parts[part].1.element_forces.push(f.clone()); }
+    }
+    parts
+}
+
+fn second_order_component(input: &SolverInput, loads: &[SolverLoad], r: &AnalysisResults, n: &std::collections::HashMap<usize, f64>, model: &ScreenModel) -> (Vec<StructuredDiagnostic>, f64, Option<f64>) {
+    let mut physical = None;
+    let mut global_needed = false;
+    let (mut found, ratio) = second_order(model, || {
+        global_needed = true;
+        let (estimate, upper) = crate::solver::buckling::critical_factor_reciprocal_2d(input, loads, r, n)?;
+        physical = upper;
+        Some(estimate)
+    });
+    let locally_unresolved = found.iter().any(|d| d.phase.as_deref() == Some("LIN-SECOND-ORDER-UNBOUNDED"));
+    if global_needed { check_physical_band(&mut found, physical); }
+    (found, ratio, physical.filter(|&upper| !locally_unresolved && upper > ratio))
+}
+
+pub(crate) fn physical_screen_bound(findings: &[StructuredDiagnostic], upper: Option<f64>, observed: Option<f64>) -> Option<f64> {
+    upper.or_else(|| {
+        if findings.iter().any(|d| d.phase.as_deref() == Some("LIN-SECOND-ORDER-UNBOUNDED")) { None } else { observed }
+    })
+}
+
+pub(crate) fn check_physical_band(found: &mut Vec<StructuredDiagnostic>, upper: Option<f64>) {
+    let known_band = if found.iter().any(|d| d.phase.as_deref() == Some("LIN-SECOND-ORDER")) {
+        f64::INFINITY
+    } else if found.iter().any(|d| d.phase.as_deref() == Some("LIN-SECOND-ORDER-NEAR")) {
+        SECOND_ORDER_RATIO
+    } else { SECOND_ORDER_RATIO / SECOND_ORDER_NEAR_FACTOR };
+    if upper.is_none_or(|upper| upper > known_band)
+        && !found.iter().any(|d| d.phase.as_deref() == Some("LIN-SECOND-ORDER-UNBOUNDED")) {
+        found.push(whole_frame("LIN-SECOND-ORDER-UNBOUNDED"));
+    }
+
+}
+
+fn screen_model_2d(input: &SolverInput, n: &std::collections::HashMap<usize, f64>) -> ScreenModel {
+    let materials: std::collections::HashMap<_, _> = input.materials.values().map(|m| (m.id, m)).collect();
+    let sections: std::collections::HashMap<_, _> = input.sections.values().map(|s| (s.id, s)).collect();
     let bars = crate::ordered::values(&input.elements).map(|e| {
-        let ei = input.materials.values().find(|m| m.id == e.material_id).zip(input.sections.values().find(|s| s.id == e.section_id))
-            .map_or(f64::NAN, |(m, s)| m.e * 1000.0 * s.iz);
-        ScreenBar { id: e.id, ends: [e.node_i, e.node_j], frame: e.elem_type == "frame", hinged: [e.hinge_start, e.hinge_end], ei_min: ei, compression: n.get(&e.id).copied().unwrap_or(0.0) }
+        let (ei, shear_compliance, radius) = materials.get(&e.material_id).zip(sections.get(&e.section_id))
+            .map_or((f64::NAN, f64::NAN, f64::NAN), |(m, s)| {
+                let modulus = m.e * 1000.0;
+                (modulus * s.iz, crate::element::shear_compliance(modulus, m.nu, s.as_y), (s.iz / s.a).sqrt())
+            });
+        ScreenBar { id: e.id, ends: [e.node_i, e.node_j], frame: e.elem_type == "frame", hinged: [e.hinge_start, e.hinge_end], ei_min: ei, shear_compliance, radius, compression: n.get(&e.id).copied().unwrap_or(0.0) }
     }).collect();
     let square = |s: &&crate::types::SolverSupport| s.angle.is_none_or(|a| a == 0.0);
-    let model = ScreenModel {
+    ScreenModel {
         bars,
         position: input.nodes.values().map(|n| (n.id, [n.x, 0.0, n.z])).collect(),
         supported: input.supports.values().map(|s| s.node_id).collect(),
-        braced: input.supports.values().filter(square).filter(|s| matches!(s.support_type.as_str(), "fixed" | "pinned")).map(|s| s.node_id).collect(),
-        clamped: input.supports.values().filter(square).filter(|s| s.support_type == "fixed").map(|s| s.node_id).collect(),
+        translations: input.supports.values().filter_map(|s| {
+            let restraint = if s.support_type == "inclinedRoller" {
+                TranslationRestraint::PlanarSlide(crate::solver::support::prepare_support_angle(s.angle.unwrap_or_default()))
+            } else if square(&s) {
+                let [x, z, _] = crate::solver::support::support_dofs_2d(s).map(|d| d.restrained);
+                TranslationRestraint::Cartesian([x, true, z])
+            } else { return None };
+            Some((s.node_id, restraint))
+        }).collect(),
+        rotation_fixed: input.supports.values().filter(square).filter(|s| crate::solver::support::support_dofs_2d(s)[2].restrained).map(|s| s.node_id).collect(),
         other_parts: !input.constraints.is_empty() || !input.connectors.is_empty(),
-    };
-    second_order(&model)
+    }
 }
 
 /// [`second_order`] for a 3D result: I_min is the lesser of Iy and Iz.
@@ -1180,30 +1419,102 @@ pub fn second_order_3d(input: &SolverInput3D, loads: &[SolverLoad3D], r: &Analys
         }
     }
     let n: std::collections::HashMap<usize, f64> = r.element_forces.iter().map(|f| (f.element_id, compression(f.n_start, f.n_end, span.get(&f.element_id)))).collect();
+    let model = screen_model_3d(input, &n);
+    // No global bound in 3D: its buckling factors can be unconservatively high (BU-ACCURACY, #818),
+    // and a factor too high would clear a frame that needs a second-order analysis.
+    second_order(&model, || None)
+}
+
+fn screen_model_3d(input: &SolverInput3D, n: &std::collections::HashMap<usize, f64>) -> ScreenModel {
     let bars = crate::ordered::values(&input.elements).map(|e| {
-        let ei = input.materials.values().find(|m| m.id == e.material_id).zip(input.sections.values().find(|s| s.id == e.section_id))
-            .map_or(f64::NAN, |(m, s)| m.e * 1000.0 * s.iy.min(s.iz));
+        let (ei, shear_compliance, radius) = input.materials.values().find(|m| m.id == e.material_id).zip(input.sections.values().find(|s| s.id == e.section_id))
+            .map_or((f64::NAN, f64::NAN, f64::NAN), |(m, s)| {
+                let modulus = m.e * 1000.0;
+                let shear = |area| crate::element::shear_compliance(modulus, m.nu, area);
+                (modulus * s.iy.min(s.iz), shear(s.as_y).max(shear(s.as_z)), (s.iy.max(s.iz) / s.a).sqrt())
+            });
         let hinged = [e.release_my_start || e.release_mz_start, e.release_my_end || e.release_mz_end];
-        ScreenBar { id: e.id, ends: [e.node_i, e.node_j], frame: e.elem_type == "frame", hinged, ei_min: ei, compression: n.get(&e.id).copied().unwrap_or(0.0) }
+        ScreenBar { id: e.id, ends: [e.node_i, e.node_j], frame: e.elem_type == "frame", hinged, ei_min: ei, shear_compliance, radius, compression: n.get(&e.id).copied().unwrap_or(0.0) }
     }).collect();
-    let held = |s: &&crate::types::SolverSupport3D| s.rx && s.ry && s.rz && [s.kx, s.ky, s.kz].iter().all(Option::is_none) && s.is_inclined != Some(true);
-    let model = ScreenModel {
+    ScreenModel {
         bars,
         position: input.nodes.values().map(|n| (n.id, [n.x, n.y, n.z])).collect(),
         supported: input.supports.values().map(|s| s.node_id).collect(),
-        braced: input.supports.values().filter(held).map(|s| s.node_id).collect(),
-        clamped: input.supports.values().filter(held).filter(|s| s.rrx && s.rry && s.rrz && [s.krx, s.kry, s.krz].iter().all(Option::is_none)).map(|s| s.node_id).collect(),
+        translations: input.supports.values().filter(|s| s.is_inclined != Some(true)).map(|s| {
+            (s.node_id, TranslationRestraint::Cartesian([s.rx && s.kx.is_none(), s.ry && s.ky.is_none(), s.rz && s.kz.is_none()]))
+        }).collect(),
+        rotation_fixed: input.supports.values().filter(|s| s.is_inclined != Some(true) && s.rrx && s.rry && s.rrz && [s.krx, s.kry, s.krz].iter().all(Option::is_none)).map(|s| s.node_id).collect(),
         other_parts: !input.constraints.is_empty() || !input.connectors.is_empty() || !input.plates.is_empty() || !input.quads.is_empty()
             || !input.quad9s.is_empty() || !input.solid_shells.is_empty() || !input.curved_shells.is_empty() || !input.curved_beams.is_empty(),
+    }
+}
+
+fn is_dynamic(analysis: Analysis) -> bool {
+    matches!(analysis, Analysis::Modal | Analysis::TimeHistory | Analysis::Harmonic)
+}
+
+pub const ROTARY_INERTIA_DEPTH: f64 = 0.045;
+
+fn dynamic_attachments_3d(input: &SolverInput3D) -> std::collections::HashSet<usize> {
+    let incident = input.curved_beams.iter().flat_map(|c| [c.node_start, c.node_mid, c.node_end])
+        .chain(input.plates.values().flat_map(|e| e.nodes))
+        .chain(input.quads.values().flat_map(|e| e.nodes))
+        .chain(input.quad9s.values().flat_map(|e| e.nodes))
+        .chain(input.solid_shells.values().flat_map(|e| e.nodes))
+        .chain(input.curved_shells.values().flat_map(|e| e.nodes));
+    dynamic_attachments(&input.constraints, &input.connectors, incident)
+}
+
+fn dynamic_attachments(constraints: &[Constraint], connectors: &std::collections::HashMap<String, ConnectorElement>, incident_nodes: impl IntoIterator<Item = usize>) -> std::collections::HashSet<usize> {
+    let mut nodes = crate::solver::assembly::constraint_nodes(constraints);
+    nodes.extend(connectors.values().flat_map(|c| [c.node_i, c.node_j]));
+    nodes.extend(incident_nodes);
+    nodes
+}
+
+fn rotary_inertia(m: &ScreenModel, curved_beams: usize, curved: Vec<usize>, attachments: std::collections::HashSet<usize>) -> Vec<StructuredDiagnostic> {
+    let length = |b: &ScreenBar| match (m.position.get(&b.ends[0]), m.position.get(&b.ends[1])) {
+        (Some(&a), Some(&c)) => norm(sub(c, a)),
+        _ => f64::NAN,
     };
-    second_order(&model)
+    let mut deep: Vec<usize> = member_chains(m, &attachments, strictly_between_on_line).into_iter().filter(|chain| {
+        let l: f64 = chain.iter().map(|&i| length(&m.bars[i])).sum();
+        let r = chain.iter().map(|&i| m.bars[i].radius).fold(0.0, |a: f64, r| if r.is_nan() { f64::NAN } else { a.max(r) });
+        !(r <= ROTARY_INERTIA_DEPTH * l)
+    }).flatten().map(|i| m.bars[i].id).collect();
+    deep.sort_unstable();
+    deep.dedup();
+    let slender = curved.len() < curved_beams || m.bars.iter().any(|bar| bar.frame && deep.binary_search(&bar.id).is_err());
+    let unbounded = slender.then(|| diagnostic("NL-DYNAMIC-MODES"));
+    unbounded.into_iter().chain([(ElementKind::Frame, deep), (ElementKind::CurvedBeam, curved)].into_iter()
+        .filter(|(_, ids)| !ids.is_empty())
+        .map(|(kind, ids)| {
+            let mut d = diagnostic("NL-DYNAMIC-GAPS");
+            d.threshold = Some(ROTARY_INERTIA_DEPTH);
+            d.element_kind = Some(kind);
+            d.element_ids = ids;
+            d
+        })).collect()
+}
+
+fn deep_curved_beams(input: &SolverInput3D) -> Vec<usize> {
+    let at = |id: usize| input.nodes.values().find(|n| n.id == id).map(|n| [n.x, n.y, n.z]);
+    input.curved_beams.iter().enumerate().filter(|(_, c)| {
+        let l = match (at(c.node_start), at(c.node_mid), at(c.node_end)) {
+            (Some(a), Some(b), Some(e)) => crate::element::curved_beam::arc_length(a, b, e),
+            _ => f64::NAN,
+        };
+        let r = input.sections.values().find(|s| s.id == c.section_id).map_or(f64::NAN, |s| (s.iy.max(s.iz) / s.a).sqrt());
+        !(r <= ROTARY_INERTIA_DEPTH * l)
+    }).map(|(i, _)| i).collect()
 }
 
 /// Add warnings to a result's diagnostics, once each: a path that already attached a finding
 /// (a prepared solve under the solve that called it) does not repeat it.
 pub fn attach(target: &mut Vec<StructuredDiagnostic>, new: Vec<StructuredDiagnostic>) {
     for d in new {
-        let seen = target.iter().any(|t| t.code == d.code && t.phase == d.phase);
+        let seen = target.iter().any(|t| t.code == d.code && t.phase == d.phase
+            && (d.code != DiagnosticCode::KnownIssue || (t.element_kind == d.element_kind && t.element_ids == d.element_ids)));
         if !seen {
             target.push(d);
         }
@@ -1255,7 +1566,7 @@ mod tests {
     fn known_issues_analysis_predicates_have_negative_controls() {
         for (id, analysis, space) in [
             ("NL-5", Analysis::MaterialNonlinear, false),
-            ("NL-DYNAMIC-GAPS", Analysis::MaterialNonlinear, false),
+            ("NL-UNCONVERGED-INCREMENT", Analysis::MaterialNonlinear, false),
             ("PL-2D-INVARIANCE", Analysis::Plastic, false),
             ("TH-RECIPROCITY", Analysis::TimeHistory, false),
             ("MD-ORTHOGONALITY", Analysis::Modal, true),
@@ -1265,12 +1576,36 @@ mod tests {
             assert!(has(&diagnostics(analysis), id), "{id}");
             assert!(!has(&diagnostics(Analysis::Linear), id), "{id}");
         }
+        assert!(!has(&for_2d(&input2(), Analysis::Modal), "NL-UNCONVERGED-INCREMENT"), "a linear dynamic analysis has no increments");
+        // input2's member: r = √(1e-4/0.01) = 0.1 over L = 1, deep; 0.03 over L = 1 is not.
         let mut trusses = input2();
         for e in trusses.elements.values_mut() { e.elem_type = "truss".into(); }
+        let mut slender = input2();
+        for s in slender.sections.values_mut() { s.iz = 0.03_f64.powi(2) * s.a; }
         for analysis in [Analysis::Modal, Analysis::TimeHistory, Analysis::Harmonic] {
-            assert!(has(&for_2d(&input2(), analysis), "NL-DYNAMIC-GAPS"));
+            let deep = for_2d(&input2(), analysis);
+            assert!(has(&deep, "NL-DYNAMIC-GAPS"));
+            assert_eq!(deep.iter().find(|d| d.phase.as_deref() == Some("NL-DYNAMIC-GAPS")).unwrap().element_ids, vec![1]);
             assert!(!has(&for_2d(&trusses, analysis), "NL-DYNAMIC-GAPS"));
+            assert!(!has(&for_2d(&slender, analysis), "NL-DYNAMIC-GAPS"));
+            assert!(!has(&for_2d(&input2(), Analysis::MaterialNonlinear), "NL-DYNAMIC-GAPS"));
         }
+    }
+
+    #[test]
+    fn the_rotary_inertia_limit_is_one_percent_on_a_members_first_mode() {
+        let overestimate = |rho: f64| (1.0 + (std::f64::consts::PI * rho).powi(2)).sqrt() - 1.0;
+        assert!(overestimate(ROTARY_INERTIA_DEPTH) < 0.0101 && overestimate(ROTARY_INERTIA_DEPTH) > 0.0099, "{}", overestimate(ROTARY_INERTIA_DEPTH));
+    }
+
+    #[test]
+    fn rotary_inertia_is_judged_on_the_physical_member_not_its_elements() {
+        // r = 0.1 on a 3 m beam split into ten elements: each element's r/L is 0.33, the member's 0.033.
+        let mut value = serde_json::to_value(input2()).unwrap();
+        value["elements"] = serde_json::Value::Object((1..=10).map(|i| (i.to_string(), serde_json::json!({"id": i, "type": "frame", "nodeI": i, "nodeJ": i + 1, "materialId": 1, "sectionId": 1}))).collect());
+        for i in 1..=11 { value["nodes"][i.to_string()] = serde_json::json!({"id": i, "x": 0.3 * (i - 1) as f64, "z": 0.0}); }
+        let split: SolverInput = serde_json::from_value(value).unwrap();
+        assert!(!has(&for_2d(&split, Analysis::Modal), "NL-DYNAMIC-GAPS"));
     }
 
     #[test]

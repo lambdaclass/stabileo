@@ -23,6 +23,15 @@ beforeAll(async () => { await initSolver(); });
 it.each([false, true])('#1986 saved projects match exact origin/main inputs and results with global axes %s', (enabled) => {
   vi.stubGlobal('__PUBLIC_FEATURES__', enabled ? featuresForMode('test') : featuresForMode('production'));
   const expected = JSON.parse(readFileSync(out, 'utf8'));
+  const portal = expected['portal-second-order'];
+  for (const result of [portal.linear, portal.nonlinear.linearResults]) {
+    const local = result.structuredDiagnostics.find((d: { phase: string }) => d.phase === 'LIN-SECOND-ORDER');
+    const global = result.structuredDiagnostics.find((d: { phase: string }) => d.phase === 'LIN-SECOND-ORDER-UNBOUNDED');
+    expect(local.elementIds).toEqual([1, 3]);
+    expect(global.elementIds).toBeUndefined();
+    global.phase = local.phase;
+    global.message = local.message;
+  }
   const choices = allChoices();
   try {
     for (const [name, mode] of [['cantilever', '2d'], ['portal-second-order', '2d'], ['3d-portal-frame', 'pro']] as const) {
@@ -44,4 +53,22 @@ it.each([false, true])('#1986 saved projects match exact origin/main inputs and 
       }
     }
   } finally { vi.unstubAllGlobals(); axesStore.reset(); }
+});
+
+it('known wrong result: #1551 — review preserves the member and global warnings in the portal reference', () => {
+  uiStore.analysisMode = '2d';
+  expect(deserializeProject(readFileSync(new URL('./fixtures/pre-axes-portal-second-order.ded.json', import.meta.url), 'utf8'))).toBe(true);
+  const input = modelStore.buildSolverInput(false)!;
+  for (const result of [solve(input), solvePDelta(input).linearResults]) {
+    const warnings = result.structuredDiagnostics.filter((d: { phase: string }) => d.phase === 'LIN-SECOND-ORDER');
+    expect(warnings.map((d: { elementIds?: number[]; elementKind?: string }) => [d.elementIds, d.elementKind]))
+      .toEqual([[[1, 3], 'frame'], [undefined, undefined]]);
+  }
+});
+
+it('known wrong result: #1927 — the archived portal retains the original unbounded warning', () => {
+  const portal = JSON.parse(readFileSync(out, 'utf8'))['portal-second-order'];
+  for (const result of [portal.linear, portal.nonlinear.linearResults]) {
+    expect(result.structuredDiagnostics.filter((d: { phase: string }) => d.phase === 'LIN-SECOND-ORDER-UNBOUNDED')).toHaveLength(1);
+  }
 });
