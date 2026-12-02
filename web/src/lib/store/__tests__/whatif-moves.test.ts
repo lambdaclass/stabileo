@@ -207,7 +207,7 @@ describe('leaving', () => {
 
   it('puts back every load, support and node as they were', async () => {
     modelStore.addPointLoadOnElement(m1, 1, P);
-    modelStore.addNodalLoad(n2, 0, P);
+    modelStore.addNodalLoad(n2, 0, 2 * P);
     whatIf.open();
     whatIf.setLoadAt(0, 2);
     whatIf.setLoadNode(1, n3);
@@ -218,6 +218,7 @@ describe('leaving', () => {
     await whatIf.close();
     expect((modelStore.model.loads[0].data as { a: number }).a).toBe(1);
     expect((modelStore.model.loads[1].data as { nodeId: number }).nodeId).toBe(n2);
+    expect(modelStore.model.loads.map(magnitude)).toEqual([P, 2 * P]);
     expect(modelStore.supports.get(s3)?.nodeId).toBe(n3);
     expect(modelStore.nodes.get(n2)).toMatchObject({ x: 4, y: 0 });
   });
@@ -321,10 +322,10 @@ for (const workspace of ['2d', '3d'] as const) {
     uiStore.analysisMode = workspace;
     if (workspace === '2d') {
       modelStore.addPointLoadOnElement(m1, 1, P);
-      modelStore.addNodalLoad(n2, 0, P);
+      modelStore.addNodalLoad(n2, 0, 2 * P);
     } else {
       modelStore.addPointLoadOnElement3D(m1, 1, 0, P);
-      modelStore.addNodalLoad3D(n2, 0, 0, P, 0, 0, 0);
+      modelStore.addNodalLoad3D(n2, 0, 0, 2 * P, 0, 0, 0);
     }
     whatIf.open();
     const baseline = { ...modelStore.elements.get(m1)!.releaseI };
@@ -982,9 +983,9 @@ it.each(['2d', '3d'] as const)('review #2491 explicit destinations follow a reus
   uiStore.analysisMode = mode;
   const joint = modelStore.addNode(2, 0);
   const type = mode === '3d' ? 'nodal3d' : 'nodal';
-  for (let i = 0; i < 2; i++) {
-    if (mode === '3d') modelStore.addNodalLoad3D(n2, 0, 0, P, 0, 0, 0);
-    else modelStore.addNodalLoad(n2, 0, P);
+  for (const force of [P, 2 * P]) {
+    if (mode === '3d') modelStore.addNodalLoad3D(n2, 0, 0, force, 0, 0, 0);
+    else modelStore.addNodalLoad(n2, 0, force);
   }
   const original = modelStore.splitMember.bind(modelStore);
   const reuse = vi.spyOn(modelStore, 'splitMember').mockImplementation((id, stations, options) =>
@@ -1001,6 +1002,7 @@ it.each(['2d', '3d'] as const)('review #2491 explicit destinations follow a reus
     settle();
     expect(modelStore.loads[0]).not.toMatchObject({ data: { nodeId: joint } });
     expect.soft(modelStore.loads[1]).toMatchObject({ type, data: { nodeId: joint } });
+    expect(modelStore.loads.map(magnitude)).toEqual([P, 2 * P]);
     expect(modelStore.supports.get(s1)?.nodeId).toBe(joint);
   } finally { reuse.mockRestore(); }
 });
@@ -1145,8 +1147,8 @@ function recordLoadWrites(): { writes: (readonly Load[])[]; stop: () => void } {
 describe('a what-if change that moves no load', () => {
   it('keeps the load list the baseline restored, and installs a new one once a load moves', () => {
     modelStore.addPointLoadOnElement(m1, 1, P);
-    modelStore.addNodalLoad(n2, 0, P);
-    modelStore.addPointLoadOnElement(m2, 2.5, P);
+    modelStore.addNodalLoad(n2, 0, 2 * P);
+    modelStore.addPointLoadOnElement(m2, 2.5, 3 * P);
     whatIf.open();
     const { writes, stop } = recordLoadWrites();
     try {
@@ -1155,15 +1157,18 @@ describe('a what-if change that moves no load', () => {
       expect(writes).toHaveLength(1);
       expect(modelStore.model.loads).toBe(writes[0]);
       expect(writes[0]!.map(station)).toEqual([point(1), nodal(n2), point(2.5)]);
+      expect(writes[0]!.map(magnitude)).toEqual([P, 2 * P, 3 * P]);
       whatIf.setLoadAt(0, 3);
       settle();
       expect(writes.length).toBe(3);
       const restored = writes[1]!;
       expect(modelStore.model.loads).not.toBe(restored);
       expect(restored.map(station)).toEqual([point(1), nodal(n2), point(2.5)]);
+      expect(restored.map(magnitude)).toEqual([P, 2 * P, 3 * P]);
       expect(modelStore.model.loads[1]).toBe(restored[1]);
       expect(modelStore.model.loads[2]).toBe(restored[2]);
       expect(modelStore.model.loads.map(station)).toEqual([point(3), nodal(n2), point(2.5)]);
+      expect(modelStore.model.loads.map(magnitude)).toEqual([P, 2 * P, 3 * P]);
     } finally {
       stop();
     }
@@ -1173,24 +1178,25 @@ describe('a what-if change that moves no load', () => {
 describe('a what-if change that scales no load', () => {
   it('scales only the loads whose factor is not 1, and keeps the restored list once every factor is back to 1', () => {
     modelStore.addPointLoadOnElement(m1, 1, P);
-    modelStore.addNodalLoad(n2, 0, P);
+    modelStore.addNodalLoad(n2, 0, 5 * P);
     whatIf.open();
+    expect(modelStore.model.loads.map(magnitude)).toEqual([P, 5 * P]);
     whatIf.setLoadFactor(0, 2);
     whatIf.setLoadFactor(1, 3);
     settle();
-    expect(modelStore.model.loads.map(magnitude)).toEqual([2 * P, 3 * P]);
+    expect(modelStore.model.loads.map(magnitude)).toEqual([2 * P, 15 * P]);
     const { writes, stop } = recordLoadWrites();
     try {
       whatIf.setLoadFactor(0, 1);
       settle();
-      expect(modelStore.model.loads.map(magnitude)).toEqual([P, 3 * P]);
+      expect(modelStore.model.loads.map(magnitude)).toEqual([P, 15 * P]);
       expect(modelStore.model.loads.map(station)).toEqual([point(1), nodal(n2)]);
       writes.length = 0;
       whatIf.setLoadFactor(1, 1);
       settle();
       expect(writes).toHaveLength(1);
       expect(modelStore.model.loads).toBe(writes[0]);
-      expect(modelStore.model.loads.map(magnitude)).toEqual([P, P]);
+      expect(modelStore.model.loads.map(magnitude)).toEqual([P, 5 * P]);
       expect(modelStore.model.loads.map(station)).toEqual([point(1), nodal(n2)]);
     } finally {
       stop();
@@ -1199,12 +1205,13 @@ describe('a what-if change that scales no load', () => {
 
   it('restores both baseline loads in one write when both factors return to 1 in the same debounce window', () => {
     modelStore.addPointLoadOnElement(m1, 1, P);
-    modelStore.addNodalLoad(n2, 0, P);
+    modelStore.addNodalLoad(n2, 0, 5 * P);
     whatIf.open();
+    expect(modelStore.model.loads.map(magnitude)).toEqual([P, 5 * P]);
     whatIf.setLoadFactor(0, 2);
     whatIf.setLoadFactor(1, 3);
     settle();
-    expect(modelStore.model.loads.map(magnitude)).toEqual([2 * P, 3 * P]);
+    expect(modelStore.model.loads.map(magnitude)).toEqual([2 * P, 15 * P]);
     const { writes, stop } = recordLoadWrites();
     try {
       whatIf.setLoadFactor(0, 1);
@@ -1213,7 +1220,7 @@ describe('a what-if change that scales no load', () => {
       settle();
       expect(writes).toHaveLength(1);
       expect(modelStore.model.loads).toBe(writes[0]);
-      expect(modelStore.model.loads.map(magnitude)).toEqual([P, P]);
+      expect(modelStore.model.loads.map(magnitude)).toEqual([P, 5 * P]);
       expect(modelStore.model.loads.map(station)).toEqual([point(1), nodal(n2)]);
     } finally {
       stop();
