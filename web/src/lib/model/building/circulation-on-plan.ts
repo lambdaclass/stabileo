@@ -60,17 +60,20 @@ export function placeCirculation(spec: CirculationSpec, layout: CirculationLayou
   modelStore.batch(() => {
     const quads: number[] = [];
     const flat = (corners: Array<{ x: number; y: number; z: number }>) => corners.map((c) => ({ x: c.x, y: c.y, z: c.z })) as [Vec3, Vec3, Vec3, Vec3];
+    // Counter-clockwise seen from above, so the shells' local z points up as a slab's does.
+    const upward = ([a, b, c, d]: [Vec3, Vec3, Vec3, Vec3]): [Vec3, Vec3, Vec3, Vec3] =>
+      (b.x - a.x) * (d.y - a.y) - (b.y - a.y) * (d.x - a.x) < 0 ? [b, a, d, c] : [a, b, c, d];
     for (const f of layout.flights) {
       const steps = f.kind === 'stairs' && f.risers && f.riser && f.tread ? { riser: f.riser, tread: f.tread, steps: f.risers, waist: o.waist } : null;
       const stepLoad = steps ? stepWeightPerInclinedArea(steps, density) : 0;
       const divisions = Math.max(1, Math.round(f.length / 1));
-      const made = buildFlightInto(flat(flightCorners3(f, spec.width)), { divisions, materialId: o.materialId, waist: o.waist, stepLoad, deadCase: dead });
+      const made = buildFlightInto(upward(flat(flightCorners3(f, spec.width))), { divisions, materialId: o.materialId, waist: o.waist, stepLoad, deadCase: dead });
       quads.push(...made);
       if (steps && made.length) out.stairs.push(designStairFromFlight(steps, spec.width, made));
     }
     for (const l of layout.landings) for (const part of l.parts) {
       const corners = part.map((c) => ({ x: c.x, y: c.y, z: l.z }));
-      quads.push(...buildFlightInto(flat(corners), { divisions: 1, materialId: o.materialId, waist: o.waist, stepLoad: 0, deadCase: dead }));
+      quads.push(...buildFlightInto(upward(flat(corners)), { divisions: 1, materialId: o.materialId, waist: o.waist, stepLoad: 0, deadCase: dead }));
     }
     if (!quads.length) return;
     // The plates' nodes that lie on a beam of their level cut it there, so the stair bears on it.
