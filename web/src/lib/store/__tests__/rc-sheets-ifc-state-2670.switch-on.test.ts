@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { MemoriaElement } from '../../report/memoria/types';
 
-vi.mock('../rc-sheets-reinforcement', () => ({ sheetsForDocuments: () => ({ beam: [{ key: 'beam:1:0', name: 'V1' }], column: [], slab: [], wall: [] }) }));
+vi.mock('../rc-sheets-reinforcement', () => ({ sheetsForDocuments: () => ({ beam: [{ key: 'beam:1:0', name: 'V1' }], line: [], column: [], slab: [], slabPlan: [], wall: [], punching: [], footing: [], stair: [] }) }));
 vi.mock('../rc-sheets-ifc', () => ({ sheetRowElements: () => new Map([['beam:1:0', [7, 8]]]), sheetsIfcBars: () => [], columnFixedPoints: () => [] }));
 vi.mock('../rc-sheets-schedule', () => ({ rowsCode: () => 'cirsoc201-2025', sheetsSchedule: () => ({ byDiameter: [], total: { kg: 0 } }) }));
 vi.mock('../../rc-sheets-readers/memoria', () => ({ rowBars: () => [], sheetsMemoriaElements: () => [] }));
