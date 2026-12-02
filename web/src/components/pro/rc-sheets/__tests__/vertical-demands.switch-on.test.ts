@@ -23,7 +23,7 @@ const wall = (combos: WallComboForces[]) => wallRow({
 function cells(row: VerticalRow) {
   const html = render(RcVerticalTable, { props: {
     items: [{ kind: 'row', row }], rows: {} as SheetRows, code: 'aci318-19',
-    endZones: false, slabCover: 0.025, edited: new Set(), nothingFits: () => false,
+    endZones: false, slabCover: 0.025, edited: new Set(),
     onpick() {}, onleave() {},
   } }).body;
   const body = html.slice(html.indexOf('<tbody'));

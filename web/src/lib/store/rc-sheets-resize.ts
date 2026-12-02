@@ -276,6 +276,16 @@ export function noArrangement(row: SheetRow | LineLayout, spans: readonly BeamRo
   return !rowNeeds(row, spans) && unverifiedProposal(row, spans);
 }
 
+export type RowMark = { kind: 'none'; title: string } | { kind: 'needs'; title: string } | { kind: 'proposal' } | { kind: 'edited' } | null;
+
+export function rowMark(row: SheetRow | LineLayout, spans: readonly BeamRow[], edited: boolean): RowMark {
+  const needs = rowNeeds(row, spans);
+  if (needs && unverifiedProposal(row, spans)) return { kind: 'needs', title: needs };
+  if (noArrangement(row, spans)) return { kind: 'none', title: 'rcSheets.alt.closest' };
+  if (!row.isAdopted) return { kind: 'proposal' };
+  return edited ? { kind: 'edited' } : null;
+}
+
 export function rowNeeds(row: SheetRow | LineLayout, spans: readonly BeamRow[] = []): string | null {
   if ('spanAdopted' in row) return missingInput({ status: lineRowStatus(row, spans), verifications: [...row.verifications, ...spans.flatMap((s) => s.verifications)] });
   return missingInput(row);

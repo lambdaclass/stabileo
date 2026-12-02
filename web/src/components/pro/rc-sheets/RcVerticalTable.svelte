@@ -7,15 +7,15 @@
   import type { VerticalItem, VerticalPier, VerticalRow } from '../../../lib/rc-sheets/vertical-list';
   import type { SheetRows } from '../../../lib/store/rc-sheets.svelte';
   import { showRebarOf } from '../../../lib/store/rc-rebar-3d.svelte';
-  import { rowNeeds } from '../../../lib/store/rc-sheets-resize';
+  import { noArrangement, rowMark, rowNeeds } from '../../../lib/store/rc-sheets-resize';
   import RcRowDetail from './RcRowDetail.svelte';
   import RcPierSection from './RcPierSection.svelte';
   import RcChecks from './RcChecks.svelte';
   import RcSteps from './RcSteps.svelte';
 
-  let { items, rows, code, endZones, slabCover, edited, nothingFits, openKey = $bindable<string | null>(null), onpick, onleave }: {
+  let { items, rows, code, endZones, slabCover, edited, openKey = $bindable<string | null>(null), onpick, onleave }: {
     items: VerticalItem[]; rows: SheetRows; code: SheetCode; endZones: boolean; slabCover: number; edited: ReadonlySet<string>;
-    nothingFits: (r: VerticalRow) => boolean; openKey?: string | null; onpick: () => void; onleave: () => void;
+    openKey?: string | null; onpick: () => void; onleave: () => void;
   } = $props();
 
   const fmt = $derived(makeFmt(decimalFor(i18n.locale)));
@@ -36,8 +36,9 @@
 </script>
 
 {#snippet rowCells(r: VerticalRow, member: boolean)}
-  <tr class="row st-{r.status}" class:member class:open={openKey === r.key} class:none={nothingFits(r)} onclick={() => toggle(r.key)} data-testid="rc-row" data-key={r.key} data-family={r.family}>
-    <td class="nm">{#if member}<span class="branch" aria-hidden="true">└</span>{/if}{r.name}{#if nothingFits(r)}<span class="tag none" title={t('rcSheets.alt.closest')} data-testid="rc-no-arrangement-tag">✕</span>{:else if !r.isAdopted}<span class="tag" title={t('rcSheets.showingProposal')}>P</span>{:else if edited.has(r.key)}<span class="tag" title={t('rcSheets.editedByHand')} data-testid="rc-edited-tag">✎</span>{/if}</td>
+  {@const mark = rowMark(r, [], edited.has(r.key))}
+  <tr class="row st-{r.status}" class:member class:open={openKey === r.key} class:none={mark?.kind === 'none' || mark?.kind === 'needs'} onclick={() => toggle(r.key)} data-testid="rc-row" data-key={r.key} data-family={r.family}>
+    <td class="nm">{#if member}<span class="branch" aria-hidden="true">└</span>{/if}{r.name}{#if mark?.kind === 'none' || mark?.kind === 'needs'}<span class="tag none" title={t(mark.title)} data-testid={mark.kind === 'none' ? 'rc-no-arrangement-tag' : 'rc-needs-input-tag'}>✕</span>{:else if mark?.kind === 'proposal'}<span class="tag" title={t('rcSheets.showingProposal')}>P</span>{:else if mark?.kind === 'edited'}<span class="tag" title={t('rcSheets.editedByHand')} data-testid="rc-edited-tag">✎</span>{/if}</td>
     <td class="ty">{typeOf(r)}</td>
     <td>{storeyLabel(r.level ?? '', t)}</td>
     {#if r.family === 'column'}
@@ -62,7 +63,7 @@
       <td>H Ø{a.horizontal.diameter} c/{cm(a.horizontal.spacing)}</td>
       <td class="n">{fmt(r.utilization, 2)}</td>
     {/if}
-    <td class="stc" data-testid="rc-row-status">{t(rowNeeds(r) ?? (nothingFits(r) ? 'rcSheets.status.noArrangement' : `rcSheets.status.${r.status}`))}</td>
+    <td class="stc" data-testid="rc-row-status">{t(rowNeeds(r) ?? (noArrangement(r) ? 'rcSheets.status.noArrangement' : `rcSheets.status.${r.status}`))}</td>
   </tr>
   {#if openKey === r.key}
     <tr class="detail"><td colspan={COLS}><div class="rcw-detail"><RcRowDetail row={r} {rows} {code} {endZones} {slabCover} {onleave} /></div></td></tr>

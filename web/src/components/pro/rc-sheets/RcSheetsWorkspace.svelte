@@ -23,7 +23,7 @@
   import RcStructurePlan from './RcStructurePlan.svelte';
   import { structurePlanOf } from '../../../lib/store/rc-structure-plan';
   import { slabSpanKind } from '../../../lib/rc-sheets/slab-plan';
-  import { noArrangement, rowNeeds } from '../../../lib/store/rc-sheets-resize';
+  import { noArrangement, rowMark, rowNeeds } from '../../../lib/store/rc-sheets-resize';
   import RcRowDetail from './RcRowDetail.svelte';
   import RcVerticalTable from './RcVerticalTable.svelte';
   import { verticalItems } from '../../../lib/rc-sheets/vertical-list';
@@ -249,7 +249,7 @@
       {:else if structPlan}
         {#key `${structPlan.family}:${structPlan.level}`}<RcStructurePlan plan={structPlan} onopen={openFromPlan} />{/key}
       {:else if tab === 'vertical'}
-        <RcVerticalTable items={vitems} {rows} {code} {endZones} {slabCover} {edited} nothingFits={(r) => nothingFits(r)} bind:openKey onpick={pick} onleave={onclose} />
+        <RcVerticalTable items={vitems} {rows} {code} {endZones} {slabCover} {edited} bind:openKey onpick={pick} onleave={onclose} />
       {:else}
       <table class="rcw-table" data-testid={`rc-table-${tab}`}>
         <thead>
@@ -271,8 +271,9 @@
         </thead>
         <tbody>
           {#each shown as r (r.key)}
-            <tr class="row st-{r.status}" class:open={openKey === r.key} class:none={nothingFits(r)} onclick={() => { openKey = openKey === r.key ? null : r.key; highlight = []; }} data-testid="rc-row" data-key={r.key}>
-              <td class="nm">{r.name}{#if nothingFits(r)}<span class="tag none" title={t('rcSheets.alt.closest')} data-testid="rc-no-arrangement-tag">✕</span>{:else if !r.isAdopted}<span class="tag" title={t('rcSheets.showingProposal')}>P</span>{:else if edited.has(r.key)}<span class="tag" title={t('rcSheets.editedByHand')} data-testid="rc-edited-tag">✎</span>{/if}</td>
+            {@const mark = rowMark(r, r.family === 'line' ? spansOf(r) : [], edited.has(r.key))}
+            <tr class="row st-{r.status}" class:open={openKey === r.key} class:none={mark?.kind === 'none' || mark?.kind === 'needs'} onclick={() => { openKey = openKey === r.key ? null : r.key; highlight = []; }} data-testid="rc-row" data-key={r.key}>
+              <td class="nm">{r.name}{#if mark?.kind === 'none' || mark?.kind === 'needs'}<span class="tag none" title={t(mark.title)} data-testid={mark.kind === 'none' ? 'rc-no-arrangement-tag' : 'rc-needs-input-tag'}>✕</span>{:else if mark?.kind === 'proposal'}<span class="tag" title={t('rcSheets.showingProposal')}>P</span>{:else if mark?.kind === 'edited'}<span class="tag" title={t('rcSheets.editedByHand')} data-testid="rc-edited-tag">✎</span>{/if}</td>
               <td>{storeyLabel(storey(r), t)}</td>
               {#if r.family === 'line'}
                 {@const extra = extraBarsText(r, t('rcSheets.line.bentShort'))}
