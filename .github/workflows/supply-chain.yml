@@ -25,6 +25,9 @@ jobs:
     runs-on: ${{ vars.STABILEO_SELF_HOSTED == 'true' && ((github.event_name == 'merge_group' || (github.ref == 'refs/heads/main' && github.event_name != 'schedule')) && fromJSON('["self-hosted","stabileo"]') || (vars.STABILEO_PR_POOL == 'true' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]') && fromJSON('["self-hosted","stabileo-pr"]')) || 'ubuntu-24.04' }}
     timeout-minutes: 15
     steps:
+      - name: Clear sparse checkout state from earlier jobs
+        working-directory: ${{ github.workspace }}
+        run: rm -f .git/index.lock .git/config.lock .git/info/sparse-checkout .git/config.worktree && if [ -f .git/config ]; then git config --file .git/config --unset-all core.sparseCheckout || [ $? -eq 5 ]; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -74,6 +77,9 @@ jobs:
       run:
         working-directory: web
     steps:
+      - name: Clear sparse checkout state from earlier jobs
+        working-directory: ${{ github.workspace }}
+        run: rm -f .git/index.lock .git/config.lock .git/info/sparse-checkout .git/config.worktree && if [ -f .git/config ]; then git config --file .git/config --unset-all core.sparseCheckout || [ $? -eq 5 ]; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
