@@ -16,6 +16,7 @@ import { AMBIGUOUS_ROLLER_Z } from '../engine/support-dofs-3d';
 import { DIAGRAM_EXTREMA_UNAVAILABLE } from '../engine/member-diagram';
 import type { StructuredDiagnostic } from '../engine/types';
 import { asCodedRefusal, CodedRefusal, refusalDiagnostic } from '../engine/containment-error';
+import { knownIssueRefusal } from '../engine/known-issues';
 import { i18n, registerFeatureDictionaries, tAt } from './store.svelte';
 import type { Locale } from './offered';
 import { axesStore } from '../axes/axes.svelte';
@@ -238,6 +239,8 @@ const ENGINE_SENTENCES: ReadonlyArray<[string, string]> = [
 ];
 
 export function localizeEngineText(message: string, translate: LocaleTranslate = activeTranslator): string {
+  const issue = knownIssueRefusal(message, translate);
+  if (issue !== null) return issue;
   const rankRefusal = asCodedRefusal(message, 'reduced_stiffness_rank');
   const original = rankRefusal instanceof CodedRefusal ? rankRefusal.message : message;
   const axialJoint = AXIAL_JOINT_REASON.exec(original);

@@ -1,6 +1,7 @@
 import { modelStore } from './model.svelte';
 import { combineResults3D } from '../engine/wasm-solver';
 import type { AnalysisResults3D } from '../engine/types-3d';
+import { knownIssueRefusal } from '../engine/known-issues';
 import { activeTranslator, localizeEngineText, type LocaleTranslate } from '../i18n/engine-text';
 
 export type CaseSumRefusal =
@@ -15,6 +16,7 @@ const caseName = (id: number) => modelStore.loadCases.find((c) => c.id === id)?.
 
 export function engineMessage(error: unknown): string {
   const raw = error instanceof Error ? error.message : String(error);
+  if (knownIssueRefusal(raw) !== null) return raw;
   try {
     const parsed = JSON.parse(raw) as { message?: unknown };
     if (typeof parsed?.message === 'string' && parsed.message) return parsed.message;

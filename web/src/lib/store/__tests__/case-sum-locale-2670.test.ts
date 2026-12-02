@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { caseSumRefusalText } from '../case-sum';
+import { caseSumRefusalText, engineMessage } from '../case-sum';
 import { setLocale, tAt, i18n } from '../../i18n/store.svelte';
 import { localizeEngineText, translatorAt } from '../../i18n/engine-text';
 
@@ -42,4 +42,18 @@ describe('#2670 a sum refusal is read in the language it is shown in, engine tex
     expect(spanish).toContain(labels('es'));
     expect(spanish).not.toContain(labels('en'));
   });
+
+  it('a known-issue refusal the engine throws is stored raw and read in the requested language', async () => {
+    const raw = JSON.stringify({ message: 'withheld', structuredDiagnostics: [{ code: 'known_issue', severity: 'error', phase: 'SH-MITC4-DISTORTION', value: 798, message: 'withheld' }] });
+    const detail = engineMessage(new Error(raw));
+    const sentence = (locale: 'en' | 'es') => `${tAt('knownIssue.SH-MITC4-DISTORTION', locale)} (#798)`;
+    expect(sentence('en')).not.toBe(sentence('es'));
+    await setLocale('es');
+    expect(localizeEngineText(detail, translatorAt('en'))).toBe(sentence('en'));
+    expect(caseSumRefusalText({ kind: 'engine', cases: ['D'], detail }, translatorAt('en'))).toBe(tAt('caseSum.notSummed', 'en').replace('{cases}', 'D').replace('{reason}', sentence('en')));
+    await setLocale('en');
+    expect(localizeEngineText(detail, translatorAt('es'))).toBe(sentence('es'));
+    expect(localizeEngineText(detail)).toBe(sentence('en'));
+  });
 });
+

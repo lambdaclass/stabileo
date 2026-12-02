@@ -12,10 +12,12 @@ import { crackedInertia, effectiveInertia } from '../../codes/cirsoc201/effectiv
 import { makeFmt } from '../../rc-sheets/format';
 import { engineText, localizeCriterion } from '../../rc-sheets/criteria';
 import { activeTranslator, localizeEngineText, translatorAt, type LocaleTranslate } from '../../i18n/engine-text';
-import { tAt } from '../../i18n/store.svelte';
+import { tAt, i18n } from '../../i18n/store.svelte';
+import type { Locale } from '../../i18n/offered';
 
 const DISTORTED = { code: 'known_issue', severity: 'warning', phase: 'SH-MITC4-DISTORTION', message: 'distorted quadrilaterals within bounds' };
 const WITHHELD = { code: 'known_issue', severity: 'error', phase: 'BU-BOUND', value: 741, message: 'ENGINE WITHHELD THIS CASE' };
+const withheld = (locale: Locale = i18n.locale) => `${tAt('knownIssue.BU-BOUND', locale)} (#741)`;
 
 function solved(fz: number): AnalysisResults3D {
   const model: SolverInput3D = {
@@ -70,7 +72,10 @@ describe('#2670 every engine refusal to sum the service groups is a visible refu
   it('a case the engine withholds: the sum refuses with the engine message', () => {
     perCase.set(l2, flagged(perCase.get(l2)!, WITHHELD));
     expect(engineError(() => combineResults3D([{ caseId: 2, factor: 1 }, { caseId: l2, factor: 1 }], perCase, modelStore.plates))).toContain('ENGINE WITHHELD THIS CASE');
-    expect(sumCases([{ caseId: 2, factor: 1 }, { caseId: l2, factor: 1 }], perCase).refusal).toEqual({ kind: 'engine', cases: liveNames(), detail: 'ENGINE WITHHELD THIS CASE' });
+    const refusal = sumCases([{ caseId: 2, factor: 1 }, { caseId: l2, factor: 1 }], perCase).refusal!;
+    expect(refusal).toEqual({ kind: 'engine', cases: liveNames(), detail: expect.stringContaining('"phase":"BU-BOUND"') });
+    expect(caseSumRefusalText(refusal, translatorAt('es'))).toContain(withheld('es'));
+    expect(caseSumRefusalText(refusal, translatorAt('en'))).toContain(withheld('en'));
   });
 
   it('attachService gives every beam and slab no service state and the engine reason, instead of throwing', () => {
@@ -157,12 +162,14 @@ describe('#2670 the roof plans sum their cases through sumCases', () => {
   it('refuses, naming the total\'s cases and the engine reason, where the engine withholds the roof case, and attachService passes the refusal on', () => {
     perCase.set(lr, flagged(perCase.get(lr)!, WITHHELD));
     expect(engineError(() => combineResults3D([{ caseId: 1, factor: 1 }, { caseId: 2, factor: 1 }, { caseId: lr, factor: 1 }], perCase, modelStore.plates))).toContain('ENGINE WITHHELD THIS CASE');
-    expect(roofServiceGroups(false)).toEqual({ sets: [], refusal: { cases: names(), message: engineText('ENGINE WITHHELD THIS CASE') } });
+    expect(roofServiceGroups(false)).toEqual({ sets: [], refusal: { cases: names(), message: expect.stringMatching(/^\{e:/) } });
+    expect(shown(roofServiceGroups(false).refusal!.message)).toBe(withheld());
     const beam = { key: 'beam:1:0' } as never as Serviceable;
     expect(() => attachService(emptyInput, [beam as never], [], [], () => 0.25)).not.toThrow();
     expect(beam.service?.unsolved).toBe(true);
-    expect(beam.serviceRefusal).toEqual({ cases: names(), message: engineText('ENGINE WITHHELD THIS CASE') });
-    expect(shown(beam.serviceRefusal!.message)).toBe('ENGINE WITHHELD THIS CASE');
+    expect(beam.serviceRefusal).toEqual({ cases: names(), message: expect.stringMatching(/^\{e:/) });
+    expect(shown(beam.serviceRefusal!.message)).toBe(withheld());
+    expect(shown(beam.serviceRefusal!.message, translatorAt('es'))).toBe(withheld('es'));
   });
 });
 
@@ -275,7 +282,7 @@ describe('#2670 serviceGroups reads every group through the engine combiner, a g
     attachService(emptyInput, [beam as never], [], [], () => 0.25);
     expect(beam.service).toBeUndefined();
     expect(beam.serviceRefusal).toEqual({ cases: [nameOf(2)], message: expect.stringMatching(/^\{e:/) });
-    expect(shown(beam.serviceRefusal!.message)).toContain('ENGINE WITHHELD THIS CASE');
+    expect(shown(beam.serviceRefusal!.message)).toBe(withheld());
   });
 
   it('refuses a single dead case the engine withholds', () => {
@@ -284,7 +291,7 @@ describe('#2670 serviceGroups reads every group through the engine combiner, a g
     attachService(emptyInput, [beam as never], [], [], () => 0.25);
     expect(beam.service).toBeUndefined();
     expect(beam.serviceRefusal).toEqual({ cases: [nameOf(1)], message: expect.stringMatching(/^\{e:/) });
-    expect(shown(beam.serviceRefusal!.message)).toContain('ENGINE WITHHELD THIS CASE');
+    expect(shown(beam.serviceRefusal!.message)).toBe(withheld());
   });
 
   it('still reads a single live case the engine accepts, at its own value', () => {

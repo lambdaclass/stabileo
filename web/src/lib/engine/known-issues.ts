@@ -4,25 +4,25 @@ import { tsDiagnosticKeys, tsMapKeys, tsRecordKeys } from './generated/result-si
 
 export { knownIssueMessage };
 
-export function knownIssueDisposition(diagnostics: ReadonlyArray<{ code: string; severity: string; phase?: string; value?: number; message: string }> = []) {
+export function knownIssueDisposition(diagnostics: ReadonlyArray<{ code: string; severity: string; phase?: string; value?: number; message: string }> = [], translate?: (key: string) => string) {
   const issues = diagnostics.filter(d => d.code === 'known_issue');
   return {
     refused: issues.some(d => d.severity === 'error'),
-    messages: [...new Set(issues.map(knownIssueMessage))],
+    messages: [...new Set(issues.map((d) => knownIssueMessage(d, translate)))],
   };
 }
 
-export function knownIssueRefusal(error: unknown): string | null {
+export function knownIssueRefusal(error: unknown, translate?: (key: string) => string): string | null {
   if (error instanceof Error) error = error.message;
   if (typeof error !== 'string') return null;
   try {
     const data = JSON.parse(error.slice(error.indexOf('{')));
     if (!Array.isArray(data?.structuredDiagnostics)) return null;
     const errors = data.structuredDiagnostics.filter((d: { severity?: string }) => d.severity === 'error');
-    const disposition = knownIssueDisposition(errors);
+    const disposition = knownIssueDisposition(errors, translate);
     if (disposition.refused) return disposition.messages.join('\n');
     const refusals = errors.filter((d: { code?: string }) => d.code === 'plastic_capacity_missing' || d.code === 'cable_analysis_required' || d.code === 'contact_state_invalid' || d.code === 'contact_tolerance_invalid');
-    return refusals.length > 0 ? [...new Set(refusals.map(knownIssueMessage))].join('\n') : null;
+    return refusals.length > 0 ? [...new Set(refusals.map((d: Parameters<typeof knownIssueMessage>[0]) => knownIssueMessage(d, translate)))].join('\n') : null;
   } catch { return null; }
 }
 
