@@ -2,18 +2,13 @@
   "id": "f62-channel-minimum-modulus",
   "date": "2026-11-27",
   "prs": [
-    2595,
-    2613
+    2595
   ],
   "area": "design",
   "when": {
-    "allOf": [
-      [
-        "steelCirsoc301"
-      ],
-      [
-        "steelChannelMembers"
-      ]
+    "all": [
+      "steelCirsoc301",
+      "steelChannelMembers"
     ]
   },
   "quantities": [

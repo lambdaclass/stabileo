@@ -159,7 +159,7 @@ class CiRunners(unittest.TestCase):
         self.assertEqual(hosted, {'changes', 'caddy-routing', 'docker-smoke', 'determinism', 'timing-budgets-alert', 'e2e', 'e2e-flaky', 'e2e-timings', 'ci-ok', 'superseded', 'web-typecheck',
                                   'test-ci-scripts', 'lint-backend', 'check-migrations-immutable', 'check-migrations', 'results-snapshot', 'revert-check',
                                   'wasm-switch-on', 'web-unit-switch-on', 'e2e-switch-on', 'production-parity-research', 'production-parity-build', 'production-parity'})
-        self.assertEqual({name for name, job in jobs('research.yml').items() if job.get('runs-on') == 'ubuntu-24.04'}, {'isolation', 'catalog', 'transition-size'})
+        self.assertEqual({name for name, job in jobs('research.yml').items() if job.get('runs-on') == 'ubuntu-24.04'}, {'isolation', 'catalog', 'route-candidate', 'route-tests'})
         for name in ['test-engine-gates', 'web-unit', 'timing-budgets']:
             self.assertEqual(labels(ci[name]['runs-on']), {'stabileo-timing'})
         self.assertEqual(labels(jobs('research.yml')['engine-benchmarks']['runs-on']), {'stabileo-timing'})
