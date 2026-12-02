@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { keyText, localizeCriterion } from '../../rc-sheets/criteria';
 import type { AnalysisResults3D } from '../../engine/types-3d';
 
 const combine = vi.hoisted(() => ({ fn: vi.fn() }));
@@ -58,7 +59,8 @@ describe('#2670 serviceGroups: a live group that cannot be read leaves no servic
     expect(combine.fn).toHaveBeenCalledWith([{ caseId: 2, factor: 1 }, { caseId: second, factor: 1 }], perCase, modelStore.plates);
     const beam = { key: 'beam:1:0' } as never as Serviceable;
     attachService({ nodes: new Map(), elements: new Map(), sections: new Map(), supportNodes: new Set(), shells: { nodes: new Map() }, groups: [], sets: [] } as never, [beam as never], [], [], () => 0.25);
-    expect(beam.serviceRefusal).toEqual({ cases: [modelStore.loadCases.find((c) => c.id === 2)!.name, 'L2'], message: t('caseSum.noResult') });
+    expect(beam.serviceRefusal).toEqual({ cases: [modelStore.loadCases.find((c) => c.id === 2)!.name, 'L2'], message: keyText('caseSum.noResult') });
+    expect(localizeCriterion(beam.serviceRefusal!.message, t)).toBe(t('caseSum.noResult'));
     expect(t('caseSum.noResult')).not.toBe('caseSum.noResult');
   });
 

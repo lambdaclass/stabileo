@@ -9,7 +9,8 @@
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
 import { gravityTerms } from './gravity-sum';
-import { sumCases, engineReason, type CaseSumRefusal } from './case-sum';
+import { sumCases, type CaseSumRefusal } from './case-sum';
+import { engineText, keyText } from '../rc-sheets/criteria';
 import { isCompositeCase } from '../engine/loads/combination-cases';
 import { uzAt, type DeflectionModel } from '../engine/detailing/slab-deflection';
 import { beamDemands, slabDemands, type DemandGroup, type DemandInput, type DemandSet } from '../rc-sheets/demands';
@@ -54,7 +55,7 @@ export function sustainedShare(): number | undefined {
 
 type Read<T> = { sets: T; refusal?: ServiceRefusal };
 
-const refusalOf = (r: CaseSumRefusal): ServiceRefusal => (r.kind === 'engine' ? { cases: r.cases, message: engineReason(r) } : r.kind === 'composite' ? { cases: r.cases, composite: true } : { cases: r.cases });
+const refusalOf = (r: CaseSumRefusal): ServiceRefusal => (r.kind === 'engine' ? { cases: r.cases, message: r.detail ? engineText(r.detail) : keyText('caseSum.noResult') } : r.kind === 'composite' ? { cases: r.cases, composite: true } : { cases: r.cases });
 
 export function readServiceGroups(): Read<ServiceGroups | null> {
   const perCase = resultsStore.perCase3D;

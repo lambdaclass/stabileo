@@ -15,8 +15,11 @@ export const withCriterion = (clause?: string): string => (clause ? `${clause}; 
 /** An i18n key inside a sheet's text, translated where the text is shown. */
 export const keyText = (key: string): string => `{t:${key}}`;
 
-export const localizeCriterion = (s: string | undefined, tr: (key: string) => string): string =>
-  s ? s.split(CRITERION).join(tr('rcSheets.criterion')).replace(/\{t:([\w.-]+)\}/g, (_, key: string) => tr(key)) : '';
+/** An engine message inside a sheet's text, translated where the text is shown. */
+export const engineText = (detail: string): string => `{e:${encodeURIComponent(detail)}}`;
+
+export const localizeCriterion = (s: string | undefined, tr: (key: string) => string, engine: (detail: string) => string = (d) => d): string =>
+  s ? s.split(CRITERION).join(tr('rcSheets.criterion')).replace(/\{t:([\w.-]+)\}/g, (_, key: string) => tr(key)).replace(/\{e:([^}]*)\}/g, (_, d: string) => engine(decodeURIComponent(d))) : '';
 
 export type CriterionFamily = 'beam' | 'column' | 'slab' | 'wall' | 'footing';
 export const CRITERION_FAMILIES: readonly CriterionFamily[] = ['beam', 'column', 'slab', 'wall', 'footing'];
