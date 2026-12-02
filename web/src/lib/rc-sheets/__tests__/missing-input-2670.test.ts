@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { aciDeflection, ts500Deflection, type DeflectionInput } from '../deflection';
 import { crackedInertia, effectiveInertia } from '../../codes/cirsoc201/effective-inertia';
 import { makeFmt } from '../format';
-import { DEFLECTION_ROOF_SERVICE, missingInput } from '../missing-input';
+import { DEFLECTION_ROOF_SERVICE, DEFLECTION_ROOF_SERVICE_TS500, missingInput } from '../missing-input';
 import { WALL_MESH_CHECK } from '../wall-mesh-notice';
 import { noArrangement, rowNeeds } from '../../store/rc-sheets-resize';
 import type { SheetRow } from '../../store/rc-sheets.svelte';
@@ -41,19 +41,20 @@ const slabRow = (verifications: Array<{ label: string; ok: boolean }>, status: '
   ({ family: 'slab', key: 'slab:1', status, isAdopted: false, verifications }) as unknown as SheetRow;
 
 describe('a deflection the sheets cannot read', () => {
-  for (const [name, code] of [['CIRSOC', aciDeflection(MECH, 'cirsoc')], ['ACI', aciDeflection(MECH, 'aci')], ['TS 500', ts500Deflection(MECH)]] as const) {
+  for (const [name, code, roofLabel] of [['CIRSOC', aciDeflection(MECH, 'cirsoc'), DEFLECTION_ROOF_SERVICE], ['ACI', aciDeflection(MECH, 'aci'), DEFLECTION_ROOF_SERVICE], ['TS 500', ts500Deflection(MECH), DEFLECTION_ROOF_SERVICE_TS500]] as const) {
     it(`${name}: refused for the roof live load is named as that, not as cases missing`, () => {
       const o = code.check(beam({ service: roofOnly }), f);
       expect(o.ok).toBe(false);
       expect(o.computed).toBe(false);
-      expect(o.line.label).toBe(DEFLECTION_ROOF_SERVICE);
+      expect(o.line.label).toBe(roofLabel);
+      expect(missingInput({ status: 'fail', verifications: [o.line] })).toBe('rcSheets.status.needsRoofService');
       expect(o.group.steps.map((s) => s.label)).not.toContain('rcSheets.s.defl.noService');
       expect(o.group.steps.at(-1)).toEqual({ label: 'rcSheets.s.defl.roofCases', value: 'Roof', ok: false });
     });
     it(`${name}: refused without the cases solved apart keeps its own label`, () => {
       const o = code.check(beam(), f);
       expect(o.ok).toBe(false);
-      expect(o.line.label).not.toBe(DEFLECTION_ROOF_SERVICE);
+      expect(o.line.label).not.toBe(roofLabel);
       expect(o.group.steps.at(-1)!.label).toBe('rcSheets.s.defl.noService');
     });
   }
@@ -90,9 +91,19 @@ describe('a row that fails only for missing input', () => {
     expect(missingInput({ status: 'ok', verifications: [line('rcSheets.v.flexure', true)] })).toBeNull();
     expect(missingInput({ status: 'fail', verifications: [] })).toBeNull();
   });
+  it('keeps TS 500\'s qualification that the check is still to be confirmed against its text', () => {
+    for (const [code, dict] of Object.entries({ en, es, pt, de, fr, tr, hu, zh })) {
+      const d = dict as Record<string, string>;
+      expect(d[DEFLECTION_ROOF_SERVICE_TS500], code).not.toBe(d[DEFLECTION_ROOF_SERVICE]);
+      expect(d[DEFLECTION_ROOF_SERVICE_TS500]!.startsWith(d[DEFLECTION_ROOF_SERVICE]!), code).toBe(true);
+      expect(d[DEFLECTION_ROOF_SERVICE_TS500], code).toContain('TS 500');
+    }
+    expect(en[DEFLECTION_ROOF_SERVICE_TS500]).toBe('Deflection: cannot be read from the service combinations with the roof live load (to be confirmed against the text of TS 500)');
+  });
+
   it('has its status in every sheet language', () => {
     for (const [code, dict] of Object.entries({ en, es, pt, de, fr, tr, hu, zh })) {
-      for (const k of [DEFLECTION_ROOF_SERVICE, 'rcSheets.status.needsCases', 'rcSheets.status.needsRoofService', 'rcSheets.status.needsMesh']) expect((dict as Record<string, string>)[k], `${code} ${k}`).toMatch(/\S/);
+      for (const k of [DEFLECTION_ROOF_SERVICE, DEFLECTION_ROOF_SERVICE_TS500, 'rcSheets.status.needsCases', 'rcSheets.status.needsRoofService', 'rcSheets.status.needsMesh']) expect((dict as Record<string, string>)[k], `${code} ${k}`).toMatch(/\S/);
     }
   });
 });

@@ -16553,6 +16553,7 @@ const zh: Translations = {
   "rcSheets.v.deflectionDepth": "挠度：无需计算的截面高度",
   "rcSheets.v.deflectionNoService": "挠度：未单独求解荷载工况，无法计算",
   "rcSheets.v.deflectionRoofService": "挠度：无法从含屋面活荷载的正常使用组合中读取",
+  "rcSheets.ts500.u.deflectionRoofService": "挠度：无法从含屋面活荷载的正常使用组合中读取（需按 TS 500 原文确认）",
   "rcSheets.status.needsCases": "缺少单独求解的荷载工况",
   "rcSheets.status.needsRoofService": "缺少含屋面荷载的正常使用读数",
   "rcSheets.status.needsMesh": "需要更细的网格",

@@ -16967,6 +16967,7 @@ const es: Record<string, string> = {
   "rcSheets.v.deflectionDepth": "Flecha: altura mínima sin cálculo",
   "rcSheets.v.deflectionNoService": "Flecha: no se puede calcular sin los casos de carga resueltos por separado",
   "rcSheets.v.deflectionRoofService": "Flecha: no se puede leer de las combinaciones de servicio con la sobrecarga de cubierta",
+  "rcSheets.ts500.u.deflectionRoofService": "Flecha: no se puede leer de las combinaciones de servicio con la sobrecarga de cubierta (a confirmar con el texto de TS 500)",
   "rcSheets.status.needsCases": "Faltan los casos de carga resueltos por separado",
   "rcSheets.status.needsRoofService": "Falta una lectura de servicio con la carga de cubierta",
   "rcSheets.status.needsMesh": "Necesita una malla más fina",

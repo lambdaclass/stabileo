@@ -16978,6 +16978,7 @@ const en: Record<string, string> = {
   "rcSheets.v.deflectionDepth": "Deflection: depth that needs no calculation",
   "rcSheets.v.deflectionNoService": "Deflection: cannot be calculated without the load cases solved apart",
   "rcSheets.v.deflectionRoofService": "Deflection: cannot be read from the service combinations with the roof live load",
+  "rcSheets.ts500.u.deflectionRoofService": "Deflection: cannot be read from the service combinations with the roof live load (to be confirmed against the text of TS 500)",
   "rcSheets.status.needsCases": "Needs the load cases solved apart",
   "rcSheets.status.needsRoofService": "Needs a service reading with the roof load",
   "rcSheets.status.needsMesh": "Needs a finer wall mesh",

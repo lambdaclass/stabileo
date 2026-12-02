@@ -10,7 +10,7 @@
  * displacements, `k = δ·E·h³/12` per metre. Both stay put when the section changes, which is what
  * lets a resize ask a smaller or deeper member the same question.
  */
-import { DEFLECTION_ROOF_SERVICE } from './missing-input';
+import { roofServiceLabel } from './missing-input';
 import type { BeamDemand, BeamRow } from './beam-row';
 import type { SlabDemand, SlabFace, SlabRow } from './slab-row';
 import type { Fmt } from './format';
@@ -147,7 +147,7 @@ function serviceChecks(checkOne: DeflectionCode['check']): DeflectionCode {
       const result = checkOne({ ...input, service: undefined }, fmt);
       if (result.ok) return result;
       const steps = result.group.steps.filter((x) => x.label !== 'rcSheets.s.defl.noService');
-      return { ...result, line: { ...result.line, label: DEFLECTION_ROOF_SERVICE }, group: { ...result.group, steps: [...steps, { label: 'rcSheets.s.defl.roofCases', value: s.names.roof, ok: false }] } };
+      return { ...result, line: { ...result.line, label: roofServiceLabel(result.line.label) }, group: { ...result.group, steps: [...steps, { label: 'rcSheets.s.defl.roofCases', value: s.names.roof, ok: false }] } };
     }
     return checkOne(input, fmt);
   } };

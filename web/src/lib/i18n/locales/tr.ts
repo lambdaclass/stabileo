@@ -16816,6 +16816,7 @@ const tr: Translations = {
   "rcSheets.v.deflectionDepth": "Sehim: hesap gerektirmeyen en küçük yükseklik",
   "rcSheets.v.deflectionNoService": "Sehim: ayrı çözülmüş yükleme durumları olmadan hesaplanamaz",
   "rcSheets.v.deflectionRoofService": "Sehim: çatı hareketli yükünü içeren kullanım kombinasyonlarından okunamıyor",
+  "rcSheets.ts500.u.deflectionRoofService": "Sehim: çatı hareketli yükünü içeren kullanım kombinasyonlarından okunamıyor (TS 500 metniyle doğrulanacak)",
   "rcSheets.status.needsCases": "Ayrı çözülmüş yükleme durumları eksik",
   "rcSheets.status.needsRoofService": "Çatı yüküyle kullanım okuması eksik",
   "rcSheets.status.needsMesh": "Daha sık ağ gerekiyor",
