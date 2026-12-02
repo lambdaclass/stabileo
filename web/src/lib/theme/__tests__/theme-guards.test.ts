@@ -134,6 +134,12 @@ describe('new code follows the theme, in the editor and on the public pages', ()
   it('2D canvases are themed', () => {
     expect(grew('contexts'), 'take the context with themedContext(canvas) from lib/theme/ink').toEqual([]);
   });
+  it('no component paints with the dark ink palette, which has no light value', () => {
+    const raw = files(SRC, /\.(svelte|css)$/).filter((p) => themed(p) && !p.endsWith('styles/tokens.css'))
+      .filter((p) => /var\(--st-ink(-\d)?\)/.test(readFileSync(p, 'utf8').replace(/var\(--[\w-]+\s*,\s*var\(--st-ink(-\d)?\)\s*\)/g, '')))
+      .map(rel);
+    expect(raw, 'use --st-bg or --st-surface…, which styles/tokens.css gives a value in each theme').toEqual([]);
+  });
 });
 
 describe('a context kept across draws is taken again after a theme switch', () => {

@@ -120,7 +120,7 @@
   .pb-seg button + button { border-left: 1px solid var(--st-hair-strong); }
   .pb-seg button.on { background: var(--st-selected-bg, var(--st-surface-3)); color: var(--st-text); }
   .pb-seg button:disabled { opacity: 0.4; cursor: default; }
-  .pb-bar select { font: inherit; padding: 2px 4px; background: var(--st-ink); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); }
+  .pb-bar select { font: inherit; padding: 2px 4px; background: var(--st-bg); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); }
   .pb-all, .pb-mesh { display: inline-flex; gap: 4px; align-items: center; cursor: pointer; }
   .pb-list { max-height: 260px; overflow-y: auto; border: 1px solid var(--st-hair); border-radius: var(--st-radius); background: var(--st-surface-2); }
   .pb-level { position: sticky; top: 0; z-index: 1; padding: 3px 8px; background: var(--st-surface-3); color: var(--st-text-3); font-size: 0.66rem; }
