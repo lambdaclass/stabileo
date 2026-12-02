@@ -6,7 +6,9 @@ vi.mock('../../engine/wasm-solver', async (load) => ({ ...(await load<object>())
 
 const { modelStore } = await import('../model.svelte');
 const { resultsStore } = await import('../results.svelte');
-const { serviceGroups } = await import('../rc-sheets-service');
+const { serviceGroups, attachService } = await import('../rc-sheets-service');
+const { t } = await import('../../i18n');
+type Serviceable = import('../../rc-sheets/deflection').Serviceable;
 
 const result = (uz: number): AnalysisResults3D => ({ displacements: [{ nodeId: 1, ux: 0, uy: 0, uz, rx: 0, ry: 0, rz: 0 }], reactions: [], elementForces: [] } as unknown as AnalysisResults3D);
 
@@ -49,9 +51,13 @@ describe('#2670 serviceGroups: a live group that cannot be read leaves no servic
     expect(serviceGroups()).toBeNull();
   });
 
-  it('refuses when the live cases do not sum', () => {
+  it('refuses when the live cases do not sum, with a reason', () => {
     combine.fn.mockImplementation(() => null);
     expect(serviceGroups()).toBeNull();
+    const beam = { key: 'beam:1:0' } as never as Serviceable;
+    attachService({ nodes: new Map(), elements: new Map(), sections: new Map(), supportNodes: new Set(), shells: { nodes: new Map() }, groups: [], sets: [] } as never, [beam as never], [], [], () => 0.25);
+    expect(beam.serviceRefusal!.message).toBe(t('caseSum.noResult'));
+    expect(t('caseSum.noResult')).not.toBe('caseSum.noResult');
   });
 
   it('refuses, instead of throwing, when the engine will not sum live cases that list different shells', () => {

@@ -55,7 +55,6 @@ export interface SlabEdges { x0: SlabEdge; x1: SlabEdge; y0: SlabEdge; y1: SlabE
 /** What a demand carries for its deflection: absent, the member is not checked (a foundation on the ground). */
 export interface Serviceable { service?: ServiceSpan; edges?: SlabEdges; serviceOff?: true; serviceRefusal?: ServiceRefusal }
 
-/** Why a member has no service state: its load cases without a result, or the engine's reason for not summing them. */
 export interface ServiceRefusal { cases: string[]; message?: string }
 
 export type SpanEnds = 'simple' | 'oneEnd' | 'both' | 'cantilever';
