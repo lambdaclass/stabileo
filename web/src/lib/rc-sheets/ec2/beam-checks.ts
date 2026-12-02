@@ -51,15 +51,17 @@ export function sustainedFaceMoment(own: Serviceable, given: DeflectionSettings 
   if (own.serviceOff || !own.service || own.service.unsolved) return null;
   const spans = own.service.alternatives?.length ? own.service.alternatives : [own.service];
   if (spans.some((x) => x.unsolved || !x.faces)) return null;
-  return Math.max(0, ...spans.map((x) => peakFaceMoment(x.faces!, x.states ? 0 : 1, x.states ? 1 : resolved(given, x).sustained, f)));
+  const peaks = spans.map((x) => peakFaceMoment(x.faces!, x.states ? 0 : 1, x.states ? 1 : resolved(given, x).sustained, f));
+  return peaks.some((p) => p === null) ? null : Math.max(0, ...(peaks as number[]));
 }
 
-function peakFaceMoment(faces: NonNullable<ServiceSpan['faces']>, dead: number, live: number, f: SlabFace): number {
-  const none = [0, 0, 0] as const;
-  const keys = new Set([...Object.keys(faces.dead), ...Object.keys(faces.live)]);
+function peakFaceMoment(faces: NonNullable<ServiceSpan['faces']>, dead: number, live: number, f: SlabFace): number | null {
+  const keys = Object.keys(faces.dead);
+  const liveKeys = Object.keys(faces.live);
+  if (liveKeys.length && (liveKeys.length !== keys.length || liveKeys.some((k) => !(k in faces.dead)))) return null;
   let peak = 0;
   for (const key of keys) {
-    const d = faces.dead[key] ?? none, l = faces.live[key] ?? none;
+    const d = faces.dead[key]!, l = faces.live[key] ?? [0, 0, 0] as const;
     const at = (i: 0 | 1 | 2) => dead * d[i] + live * l[i];
     peak = Math.max(peak, woodArmer(at(0), at(1), at(2))[f]);
   }
