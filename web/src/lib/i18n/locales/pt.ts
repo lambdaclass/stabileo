@@ -16668,7 +16668,7 @@ const pt: Translations = {
   "rcSheets.r3d.bars.one": "{n} barra",
   "rcSheets.r3d.bars.other": "{n} barras",
   "rcSheets.r3d.show": "Ver as barras em 3D",
-  "rcSheets.r3d.hint": "As barras que as planilhas propõem, onde os desenhos as colocam e como a planilha de dobramento as conta. Enquanto elas aparecem, o modelo fica oculto; o concreto pode ser mostrado como um fantasma.",
+  "rcSheets.r3d.hint": "As barras que as planilhas propõem, onde os desenhos as colocam. As barras que não verificam são desenhadas em magenta: as automáticas ficam fora das plantas e da tabela de dobramento; as definidas à mão continuam lá marcadas Não verificado. Enquanto elas aparecem, o modelo fica oculto; o concreto pode ser mostrado como um fantasma.",
   "rcSheets.r3d.unverified": "Não verificado, desenhadas em magenta: estas barras não verificam; não construir com elas: {names}.",
   "rcSheets.r3d.ghost": "Concreto (fantasma)",
   "rcSheets.r3d.scope": "Mostrar",

@@ -16589,7 +16589,7 @@ const hu: Translations = {
   "rcSheets.r3d.bars.one": "{n} rúd",
   "rcSheets.r3d.bars.other": "{n} rúd",
   "rcSheets.r3d.show": "Vasak megjelenítése 3D-ben",
-  "rcSheets.r3d.hint": "A vasalási táblázatok által javasolt betonacélok ott, ahol a rajzaik elhelyezik őket, és úgy, ahogy a hajlítási jegyzék számolja őket. Amíg láthatók, a modell rejtve van; a beton áttetsző szellemképként mutatható.",
+  "rcSheets.r3d.hint": "A vasalási táblázatok által javasolt betonacélok ott, ahol a rajzaik elhelyezik őket. A nem igazolt vasak bíborszínűek: az automatikusak kimaradnak a tervekből és a hajlítási jegyzékből, a kézzel megadottak Nem igazolt jelöléssel ott maradnak. Amíg láthatók, a modell rejtve van; a beton áttetsző szellemképként mutatható.",
   "rcSheets.r3d.unverified": "Nem igazolt, bíborral rajzolva: ez a vasalás nem felel meg; ne ez alapján építsen: {names}.",
   "rcSheets.r3d.ghost": "Beton (áttetsző)",
   "rcSheets.r3d.scope": "Megjelenítés",

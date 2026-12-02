@@ -16601,7 +16601,7 @@ const zh: Translations = {
   "rcSheets.r3d.bars.one": "{n} 根钢筋",
   "rcSheets.r3d.bars.other": "{n} 根钢筋",
   "rcSheets.r3d.show": "查看 3D 钢筋",
-  "rcSheets.r3d.hint": "设计表提出的钢筋，按其图中位置绘制，并按钢筋下料表的计数方式统计。显示钢筋时模型被隐藏；混凝土可显示为半透明虚影。",
+  "rcSheets.r3d.hint": "设计表提出的钢筋，按其图中位置绘制。未通过验证的钢筋以品红色显示：自动配筋不进入图纸和钢筋下料表，手动配筋保留并标注未验证。显示钢筋时模型被隐藏；混凝土可显示为半透明虚影。",
   "rcSheets.r3d.unverified": "未验证，以品红色绘制：这些钢筋未通过验算，不得据此施工：{names}。",
   "rcSheets.r3d.ghost": "混凝土（虚影）",
   "rcSheets.r3d.scope": "显示",

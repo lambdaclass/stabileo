@@ -16863,7 +16863,7 @@ const de: Translations = {
   "rcSheets.r3d.bars.one": "{n} Stab",
   "rcSheets.r3d.bars.other": "{n} Stäbe",
   "rcSheets.r3d.show": "Stäbe in 3D zeigen",
-  "rcSheets.r3d.hint": "Die Stäbe, die die Bewehrungstabellen vorschlagen, dort, wo ihre Zeichnungen sie zeigen, und so, wie die Biegeliste sie zählt. Solange sie angezeigt werden, ist das Modell ausgeblendet; der Beton kann als transparenter Umriss gezeigt werden.",
+  "rcSheets.r3d.hint": "Die Stäbe, die die Bewehrungstabellen vorschlagen, dort, wo ihre Zeichnungen sie zeigen. Nicht nachgewiesene Stäbe sind magenta: automatische fehlen in den Plänen und der Biegeliste, von Hand gesetzte bleiben dort mit dem Vermerk Nicht nachgewiesen. Solange sie angezeigt werden, ist das Modell ausgeblendet; der Beton kann als transparenter Umriss gezeigt werden.",
   "rcSheets.r3d.unverified": "Nicht nachgewiesen, in Magenta gezeichnet: Diese Stäbe sind nicht nachgewiesen; nicht danach bauen: {names}.",
   "rcSheets.r3d.ghost": "Beton (transparent)",
   "rcSheets.r3d.scope": "Anzeigen",

@@ -17026,7 +17026,7 @@ const en: Record<string, string> = {
   "rcSheets.r3d.bars.one": "{n} bar",
   "rcSheets.r3d.bars.other": "{n} bars",
   "rcSheets.r3d.show": "See the bars in 3D",
-  "rcSheets.r3d.hint": "The bars the sheets propose, where their drawings place them and as the bending schedule counts them. While they are shown the model is hidden; the concrete can be shown as a ghost.",
+  "rcSheets.r3d.hint": "The bars the sheets propose, where their drawings place them. Bars that do not verify are drawn in magenta: automatic ones are left out of the plans and the bending schedule, hand-set ones stay there marked Not verified. While they are shown the model is hidden; the concrete can be shown as a ghost.",
   "rcSheets.r3d.unverified": "Not verified, drawn in magenta: these bars do not verify; do not build from them: {names}.",
   "rcSheets.r3d.ghost": "Concrete (ghost)",
   "rcSheets.r3d.scope": "Show",
