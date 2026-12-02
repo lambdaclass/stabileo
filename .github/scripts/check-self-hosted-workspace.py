@@ -7,7 +7,6 @@ A job counts as hosted (a fresh VM per job) only when every runs-on label is in 
 from pathlib import Path
 import posixpath
 import re
-import shlex
 import sys
 
 import yaml
@@ -27,8 +26,7 @@ HOSTED = frozenset({
 })
 STATUS_FUNCTION = re.compile(r'\b(always|failure|cancelled|success)\b', re.IGNORECASE)
 ENV_REFERENCE = re.compile(r'\benv\b', re.IGNORECASE)
-LITERAL_PATH = re.compile(r'^[A-Za-z0-9_][A-Za-z0-9._/-]*$')
-BASH = re.compile(r'^bash(\s+(-[A-Za-z-]+|pipefail|errexit|nounset|\{0\}))*$')
+LITERAL_PATH = re.compile(r'[A-Za-z0-9_][A-Za-z0-9._/-]*')
 BOOL = 'tag:yaml.org,2002:bool'
 
 
@@ -47,13 +45,28 @@ def jobs(text):
     try:
         root = loader.get_single_node()
         if not isinstance(root, yaml.MappingNode):
-            return []
+            return {}, []
+        defaults = next((v for k, v in root.value if k.value == 'defaults'), None)
+        workflow = {} if defaults is None else {'defaults': loader.construct_document(defaults)}
         node = next((v for k, v in root.value if k.value == 'jobs'), None)
         if not isinstance(node, yaml.MappingNode):
-            return []
-        return [(k.value, k.start_mark.line + 1, loader.construct_document(v)) for k, v in node.value]
+            return workflow, []
+        return workflow, [(k.value, k.start_mark.line + 1, loader.construct_document(v)) for k, v in node.value]
     finally:
         loader.dispose()
+
+
+def effective_shell(step, job, workflow):
+    if 'shell' in step:
+        return step['shell']
+    for container in (job, workflow):
+        defaults = container.get('defaults', {})
+        run = defaults.get('run', {}) if isinstance(defaults, dict) else None
+        if not isinstance(run, dict):
+            return None
+        if 'shell' in run:
+            return run['shell']
+    return 'bash'
 
 
 def hosted(runs_on):
@@ -70,7 +83,7 @@ def destination(checkout):
     if 'path' not in options:
         return ''
     path = options['path']
-    if not isinstance(path, str) or not LITERAL_PATH.match(path) or '..' in path.split('/'):
+    if not isinstance(path, str) or not LITERAL_PATH.fullmatch(path) or '..' in path.split('/'):
         return None
     return posixpath.normpath(path)
 
@@ -84,7 +97,7 @@ def is_checkout(step):
     return isinstance(step, dict) and str(step.get('uses', '')).strip().lower().startswith('actions/checkout@')
 
 
-def violation(steps, i):
+def violation(steps, i, job, workflow):
     checkout = steps[i]
     dest = destination(checkout)
     if dest is None:
@@ -100,10 +113,9 @@ def violation(steps, i):
     if isinstance(previous, dict) and previous.get('name') == NAME:
         if 'if' in previous:
             return f'gives "{NAME}" an if:, which it must not have', expected
-        if 'shell' in previous:
-            if not isinstance(previous['shell'], str) or not BASH.match(previous['shell'].strip()):
-                return f'runs "{NAME}" in a shell other than bash', expected
-            previous = {k: v for k, v in previous.items() if k != 'shell'}
+        if effective_shell(previous, job, workflow) != 'bash':
+            return f'runs "{NAME}" in a shell other than bash', expected
+        previous = {k: v for k, v in previous.items() if k != 'shell'}
     if previous != expected:
         return f'has no "{NAME}" step for its destination right before an actions/checkout', expected
     return None
@@ -113,14 +125,15 @@ def violations(root, expected_steps=None):
     root = Path(root)
     out = []
     for wf in sorted((root / '.github/workflows').glob('*.y*ml')):
-        for name, line, job in jobs(wf.read_text()):
+        workflow, found_jobs = jobs(wf.read_text())
+        for name, line, job in found_jobs:
             if not isinstance(job, dict) or hosted(job.get('runs-on')):
                 continue
             steps = job.get('steps') or []
             for i, step in enumerate(steps):
                 if not is_checkout(step):
                     continue
-                found = violation(steps, i)
+                found = violation(steps, i, job, workflow)
                 if found:
                     problem, expected = found
                     target = destination(step)

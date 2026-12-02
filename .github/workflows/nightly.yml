@@ -409,6 +409,7 @@ jobs:
     steps:
       - name: Clear sparse checkout state from earlier jobs
         working-directory: ${{ github.workspace }}
+        shell: bash
         run: rm -f .git/index.lock .git/config.lock .git/info/sparse-checkout .git/config.worktree && if [ -f .git/config ]; then git config --file .git/config --unset-all core.sparseCheckout || [ $? -eq 5 ]; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

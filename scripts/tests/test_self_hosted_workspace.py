@@ -33,11 +33,11 @@ jobs:
 SELF_HOSTED = "${{ vars.STABILEO_SELF_HOSTED == 'true' && fromJSON('[\"self-hosted\",\"stabileo\"]') || 'ubuntu-24.04' }}"
 
 
-def violations(steps, runs_on=SELF_HOSTED):
+def violations(steps, runs_on=SELF_HOSTED, edit=lambda text: text):
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         (root / '.github/workflows').mkdir(parents=True)
-        (root / '.github/workflows/x.yml').write_text(WORKFLOW.format(runs_on=runs_on, steps=steps))
+        (root / '.github/workflows/x.yml').write_text(edit(WORKFLOW.format(runs_on=runs_on, steps=steps)))
         return check.violations(root)
 
 
@@ -98,7 +98,8 @@ class Workflows(unittest.TestCase):
 
     def test_a_checkout_path_must_be_a_literal_path_inside_the_workspace(self):
         for path in ('${{ inputs.dir }}', 'a${{ inputs.dir }}', '-route-main', '/tmp/route-main', '../route-main',
-                     'route-main/../../x', './route-main', '.', "''", '"route main"', '5', '[a]'):
+                     'route-main/../../x', './route-main', '.', "''", '"route main"', '5', '[a]',
+                     '"route-main\\n"'):
             with self.subTest(path=path):
                 found = violations(PATH_RESET + PATH_CHECKOUT.replace('path: route-main', f'path: {path}'))
                 self.assertEqual(len(found), 1)
@@ -115,14 +116,34 @@ class Workflows(unittest.TestCase):
         self.assertEqual(violations(RESET + mixed), [])
 
     def test_the_reset_may_name_bash_as_its_shell_and_no_other(self):
-        for shell in ('bash', 'bash -e {0}', 'bash --noprofile --norc -eo pipefail {0}'):
-            with self.subTest(shell=shell):
-                self.assertEqual(violations(RESET + f"        shell: '{shell}'\n" + CHECKOUT), [])
-        for shell in ('pwsh', 'cmd', 'python', 'sh', 'bash; rm -rf .', 'bash -c "exit 0" {0}', 'Bash'):
+        self.assertEqual(violations(RESET + CHECKOUT), [])
+        self.assertEqual(violations(RESET + "        shell: bash\n" + CHECKOUT), [])
+        for shell in ('bash -n {0}', 'bash -e {0}', 'bash --noprofile --norc -eo pipefail {0}', ' bash', 'pwsh',
+                      'cmd', 'python', 'sh', 'bash; rm -rf .', 'Bash', ''):
             with self.subTest(shell=shell):
                 found = violations(RESET + f"        shell: '{shell}'\n" + CHECKOUT)
                 self.assertEqual(len(found), 1)
                 self.assertIn('in a shell other than bash', found[0])
+
+    def test_the_reset_without_a_shell_runs_in_the_job_or_workflow_default(self):
+        def defaults(job=None, workflow=None):
+            def edit(text):
+                if job:
+                    text = text.replace('    runs-on:', f'    defaults:\n      run:\n        shell: {job}\n    runs-on:')
+                if workflow:
+                    text = text.replace('jobs:\n', f'defaults:\n  run:\n    shell: {workflow}\njobs:\n')
+                return text
+            return edit
+
+        for job, workflow in (('pwsh', None), (None, 'python'), ("'bash -n {0}'", None), ('sh', 'bash')):
+            with self.subTest(job=job, workflow=workflow):
+                found = violations(RESET + CHECKOUT, edit=defaults(job, workflow))
+                self.assertEqual(len(found), 1)
+                self.assertIn('in a shell other than bash', found[0])
+        for job, workflow in (('bash', None), (None, 'bash'), ('bash', 'pwsh')):
+            with self.subTest(job=job, workflow=workflow):
+                self.assertEqual(violations(RESET + CHECKOUT, edit=defaults(job, workflow)), [])
+        self.assertEqual(violations(RESET + '        shell: bash\n' + CHECKOUT, edit=defaults('pwsh')), [])
 
     def test_every_self_hosted_runs_on_form_needs_the_step(self):
         for runs_on in ('\n      - self-hosted\n      - stabileo', '[self-hosted, linux]', 'stabileo',
