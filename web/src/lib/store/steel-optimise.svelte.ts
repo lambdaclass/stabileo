@@ -24,7 +24,7 @@ import { memberLengths } from '../engine/steel/unbraced-length';
 import { memberEndsFor } from '../engine/steel/tension-connection';
 import { lightestPassing, seriesVerdicts, verdictFor, type OptimiseMember, type OptimiseResult, type CandidateVerdict, type OptimiseCriteria } from '../engine/steel/profile-optimise';
 import { deflectionChecks } from './serviceability';
-import { caseSumRefusalText } from './case-sum';
+import { caseSumRefusalText, type CaseSumRefusal } from './case-sum';
 import { ALL_PROFILES, profileToSectionFull, type ProfileFamily, type SteelProfile } from '../data/steel-profiles';
 import type { AnalysisResults3D } from '../engine/types-3d';
 import { isDesignedMember, maskAxialDemand } from '../engine/design/behaviour-demands';
@@ -46,9 +46,18 @@ export interface OptimiseSettings {
   deflection?: boolean;
 }
 
-/** The deflection criterion for a group's members: each one's deflection now, its limit and its inertias. */
+class DeflectionUnverified extends Error {
+  constructor(readonly refusal: CaseSumRefusal) { super('opt.deflectionUnverified'); }
+}
+
+/**
+ * The deflection criterion for a group's members: each one's deflection now, its limit and its
+ * inertias. Throws `DeflectionUnverified` when one of them has a deflection that cannot be computed.
+ */
 function deflectionCriterion(ids: readonly number[]): OptimiseCriteria['deflection'] {
   const run = deflectionChecks(ids);
+  const refused = ids.map((id) => run.unverified.get(id)).find((r) => r);
+  if (refused) throw new DeflectionUnverified(refused);
   const out: Array<NonNullable<OptimiseCriteria['deflection']>[number]> = [];
   for (const [id, row] of run.rows) {
     const sec = modelStore.sections.get(modelStore.elements.get(id)?.sectionId ?? -1);
@@ -197,6 +206,12 @@ function createSteelOptimise() {
   let appliedAt = $state<number | null>(null);
   let error = $state<string | null>(null);
   let errorDetail = $state<string | null>(null);
+  let errorRefusal = $state<CaseSumRefusal | null>(null);
+  const unverified = (err: unknown): boolean => {
+    if (!(err instanceof DeflectionUnverified)) return false;
+    error = 'opt.deflectionUnverified'; errorRefusal = err.refusal; errorDetail = null;
+    return true;
+  };
   /** An engine error becomes the panel's message ("engine not available", or its own words). */
   const engineFailed = (err: unknown): boolean => {
     if (!isEngineError(err)) return false;
@@ -224,7 +239,7 @@ function createSteelOptimise() {
     get applied() { return appliedEpoch === modelStore.loadEpoch ? applied : []; },
     get error() { return error; },
     /** The engine's own message, when `error` is `engine.failed`. */
-    get errorDetail() { return errorDetail; },
+    get errorDetail() { return errorRefusal ? caseSumRefusalText(errorRefusal) : errorDetail; },
     /** Picks written, and no solve since: the model is designed but not re-verified. */
     get awaitingReverify() { const a = this.applied; return a.length > 0 && a.every((x) => x.status === 'unchecked'); },
     get converged() { const a = this.applied; return a.length > 0 && a.every((x) => x.status === 'holds'); },
@@ -236,7 +251,7 @@ function createSteelOptimise() {
 
     /** Propose the lightest passing profile per group, against the analysis on hand. */
     run(scope: OptimiseScope, ids?: readonly number[], settings: OptimiseSettings = {}): void {
-      error = null; errorDetail = null;
+      error = null; errorDetail = null; errorRefusal = null;
       try { this.runWithEngine(scope, ids, settings); } catch (err) { if (!engineFailed(err)) throw err; rows = []; }
     },
 
@@ -248,9 +263,16 @@ function createSteelOptimise() {
       const withheld = designCombinationsWithheld();
       if (withheld) { rows = []; error = withheld; return; }
       if (scope === 'group' && modelStore.model.groups.size === 0) { rows = []; error = 'opt.noGroups'; return; }
-      const unverified = settings.deflection ? deflectionChecks(ids).refusal : undefined;
-      if (unverified) { rows = []; error = 'opt.deflectionUnverified'; errorDetail = caseSumRefusalText(unverified); return; }
+      errorRefusal = null;
       const out: OptimiseRow[] = [];
+      try { this.proposeInto(out, scope, ids, settings); } catch (err) { if (!unverified(err)) throw err; rows = []; return; }
+      rows = out;
+      skipped = outOfScope.size;
+      skippedVariable = variableLeftOut.size;
+      ranOn = { epoch: modelStore.loadEpoch, version: modelStore.modelVersion };
+    },
+
+    proposeInto(out: OptimiseRow[], scope: OptimiseScope, ids: readonly number[] | undefined, settings: OptimiseSettings): void {
       for (const [key, g] of groups(scope, ids)) {
         const { members } = membersFor(g.elementIds);
         if (members.length === 0) continue;
@@ -265,10 +287,6 @@ function createSteelOptimise() {
           changes: !!result.chosen && g.elementIds.some(id => modelStore.sections.get(modelStore.elements.get(id)!.sectionId)?.name !== result.chosen!.profile.name),
         });
       }
-      rows = out;
-      skipped = outOfScope.size;
-      skippedVariable = variableLeftOut.size;
-      ranOn = { epoch: modelStore.loadEpoch, version: modelStore.modelVersion };
     },
 
     /** The whole series of a row's family against its members, lightest first. */
@@ -277,7 +295,7 @@ function createSteelOptimise() {
       if (!r || !fresh()) return [];
       const { members } = membersFor(r.elementIds);
       const material = modelStore.materials.get(modelStore.elements.get(r.elementIds[0]!)!.materialId)!;
-      return seriesVerdicts(r.family, members, material, criteriaFor(lastSettings, r.elementIds));
+      try { return seriesVerdicts(r.family, members, material, criteriaFor(lastSettings, r.elementIds)); } catch (err) { if (!unverified(err)) throw err; return []; }
     },
 
     /** Take a passing profile of the series for a row, in place of the lightest. */
@@ -344,7 +362,7 @@ function createSteelOptimise() {
      * One pass, reported per row.
      */
     recheck(): void {
-      error = null; errorDetail = null;
+      error = null; errorDetail = null; errorRefusal = null;
       try { this.recheckWithEngine(); } catch (err) { if (!engineFailed(err)) throw err; }
     },
 
@@ -370,7 +388,8 @@ function createSteelOptimise() {
         if (!p || !material || members.length !== designed.length || members.length === 0 || materialIds.size !== 1) {
           return { ...a, status: 'unchecked' as const };
         }
-        const criteria = criteriaFor(lastSettings, ids);
+        let criteria: OptimiseCriteria;
+        try { criteria = criteriaFor(lastSettings, ids); } catch (err) { if (!unverified(err)) throw err; return { ...a, status: 'unchecked' as const }; }
         const mine = verdictFor(p, members, material, criteria);
         const now = lightestPassing(p.family as ProfileFamily, members, material, criteria);
         const status: RecheckStatus = !mine?.passes ? 'failsNow'
