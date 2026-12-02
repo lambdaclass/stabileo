@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadBasicExample } from '../basic-examples';
 import { modelStore, tabManager } from '../../store';
+import { flushDefinedLoadsSync } from '../../store/defined-loads';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -8,6 +9,17 @@ afterEach(() => {
 });
 
 describe('loadBasicExample', () => {
+  it.fails('leaves no timer behind when nothing on screen frames it', async () => {
+    tabManager.init();
+    modelStore.clear();
+    vi.stubGlobal('window', undefined);
+    vi.useFakeTimers();
+    expect(await loadBasicExample('3d-cantilever-load', true)).toBe(true);
+    flushDefinedLoadsSync();
+    expect(vi.getTimerCount()).toBe(0);
+    await vi.advanceTimersByTimeAsync(1000);
+  });
+
   const fitsAfter = async (between: () => void) => {
     tabManager.init();
     modelStore.clear();
