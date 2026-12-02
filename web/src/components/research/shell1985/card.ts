@@ -39,6 +39,10 @@ export const card = {
     title: 'Полоса препятствий для оболочек — Belytschko et al. (1985)',
     hook: 'Измельчайте сетки кровли и цилиндра, чтобы проверить точность перемещений в реальном времени. Ядро не выдаёт результат для полусферы по #798.',
   },
+  id: {
+    title: 'Uji rintangan cangkang — Belytschko dkk. (1985)',
+    hook: 'Haluskan mesh atap dan silinder untuk memeriksa akurasi perpindahan secara langsung. Mesin menahan belahan bola di bawah #798.',
+  },
   zh: {
     title: '壳单元障碍赛 — Belytschko et al. (1985)',
     hook: '加密屋面和圆柱网格，实时检查位移精度。由于已知问题 #798，引擎不提供半球结果。',

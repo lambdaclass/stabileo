@@ -232,6 +232,27 @@ export const PRICING = {
       "Некоторые специализированные модули платные; университеты получают их бесплатно.",
       "Stabileo AI и тяжёлые облачные вычисления оплачивают все, включая университеты, по цене, покрывающей их стоимость."
     ]
+  },
+  "id": {
+    "modules": [
+      "Basic",
+      "PRO · Analisis",
+      "PRO · Desain berdasarkan peraturan",
+      "Stabileo AI",
+      "Edukasi"
+    ],
+    "audiences": [
+      "Perusahaan dan perorangan",
+      "Universitas"
+    ],
+    "free": "Gratis",
+    "paid": "Berbayar",
+    "atCost": "Dibayar sesuai biaya",
+    "intro": "Program inti, untuk analisis struktur di browser, bersifat sumber terbuka dan gratis untuk semua orang. Beberapa modul khusus berbayar; universitas mendapatkan modul tersebut secara gratis. Stabileo AI dan komputasi cloud berat dibayar oleh semua orang, termasuk universitas, dengan harga yang menutup biayanya.",
+    "notes": [
+      "Beberapa modul khusus berbayar; universitas mendapatkan modul tersebut secara gratis.",
+      "Stabileo AI dan komputasi cloud berat dibayar oleh semua orang, termasuk universitas, dengan harga yang menutup biayanya."
+    ]
   }
 } satisfies Record<Locale, { modules: string[]; audiences: string[]; free: string; paid: string; atCost: string; intro: string; notes: string[] }>;
 
@@ -247,6 +268,7 @@ export const OBSOLETE_PRICING: Record<Locale, RegExp> = {
   it: /gratis (?:durante|finché)|gratuit\w* (?:durante|finché)|tutto (?:è )?(?:gratis|gratuit\w*)|senza eccezioni|università pubbliche|partecip\w+ (?:al|allo) (?:suo )?sviluppo/i,
   nl: /gratis (?:tijdens|zolang)|(?:tijdens|zolang)[^.]*gratis|alles (?:is )?gratis|zonder uitzondering|openbare universiteiten|bijdragen aan (?:de|zijn) ontwikkeling/i,
   ru: /бесплатно (?:во время|пока)|всё (?:—\s*)?бесплатно|без исключени|государственн\w* университет|участ\w* в (?:его )?разработке/i,
+  id: /gratis (?:selama|ketika)|semua(?:nya)? gratis|tanpa kecuali|universitas negeri|berpartisipasi dalam pengembangan/i,
   zh: /开发期间[^。]*免费|开发阶段[^。]*免费|一切(?:均)?免费|全部免费|无一例外|公立高校|参与其开发|参与开发/,
 };
 

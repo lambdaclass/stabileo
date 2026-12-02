@@ -45,6 +45,10 @@ export const ferrariCard = {
     title: "Рама Рурды: критическая нагрузка и наклон закритической ветви",
     lead: "Рама Рурды теряет устойчивость несимметрично. Её критическая нагрузка и линейный коэффициент α для λ/λ₁ укладываются в допуски эталона. Квадратичный коэффициент β выходит за свой допуск.",
   },
+  id: {
+    title: "Portal Roorda: beban kritis dan kemiringan pasca-tekuk",
+    lead: "Portal Roorda menekuk secara asimetris. Beban kritisnya dan koefisien linear α dari λ/λ₁ memenuhi toleransi benchmark. Koefisien kuadratik β melampaui toleransinya.",
+  },
 };
 
 export const ferrariLocale = (): keyof typeof ferrariCard => (publicI18n.locale in ferrariCard ? publicI18n.locale as keyof typeof ferrariCard : 'en');
