@@ -163,7 +163,7 @@
       case 'pushover': return JSON.stringify([pushPattern, pushPattern === 'loads' ? loadSources.pushover : pushDir, nlMaxHinges, pushTargetKind, pushTargetKind === 'none' ? null : pushTarget]);
       case 'harmonic': return JSON.stringify([harmFMin, harmFMax, harmNPoints, harmDamping, harmDir, harmNodeId]);
       case 'influenceLines': return JSON.stringify([ilResponse, ilResponse === 'reaction' ? ilNodeId : [ilElementId, ilPosition]]);
-      case 'staged': return JSON.stringify(proAnalyses.stages);
+      case 'staged': return proAnalyses.stagedRunKey;
       default: return '';
     }
   }

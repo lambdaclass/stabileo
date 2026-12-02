@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, it, expect, vi } from 'vitest';
-import { stagedLoadsByCase, stagedStagesPayload, stagedRefusal, stagedCaseChoices, stagedDefaultCaseIds, stagedCasesRefusal, parseStageIds, stageIdsBad, stageDraftsWithout, stagesWithDrafts } from '../advanced-analyses';
+import { stagedLoadsByCase, stagedStagesPayload, stagedRefusal, stagedDefaultCaseIds, stagedCasesRefusal, parseStageIds, stageIdsBad, stageDraftsWithout, stagesWithDrafts } from '../advanced-analyses';
 import { modelStore } from '../../store/model.svelte';
 import { proAnalyses, stageKnownIds } from '../../store/pro-analyses.svelte';
 
@@ -27,7 +27,7 @@ function setup(stages: any[], loads: any[] = []) {
     centerlineInput: () => ({ loads: [] }),
     caseSolverLoads3D: () => new Map([[1, [{ type: 'nodal', data: { nodeId: 2, fz: -10 } }]], [3, []]]),
     solveStaged3D: vi.fn(() => ({ stages: [] })),
-    stagedLoadsByCase, stagedStagesPayload, stagedRefusal, stagedCaseChoices, stagedCasesRefusal,
+    stagedLoadsByCase, stagedStagesPayload, stagedRefusal, stagedCasesRefusal,
     t: (s: string) => s, tp: (s: string) => s, localizeEngineText: (s: string) => s, errorText: (e: any) => String(e),
   };
   return scope;
@@ -71,7 +71,7 @@ describe('the cases a staged run applies', () => {
   it('a new first stage keeps a case that prescribes a support displacement, so its refusal is seen and the case unticked by hand', () => {
     const scope: Record<string, any> = {
       stages: [], proAnalyses: { stages: [] }, elementIds: [1], plateIds: [], quadIds: [],
-      modelStore: { model: { loadCases: cases, loads: [settlement] } }, stagedCaseChoices, stagedDefaultCaseIds, t: () => 'Stage {n}',
+      modelStore: { model: { loadCases: cases, loads: [settlement] } }, stagedDefaultCaseIds, t: () => 'Stage {n}',
     };
     handler('addStage', scope)();
     expect(scope.proAnalyses.stages[0].caseIds).toEqual([1, 3]);
@@ -139,13 +139,13 @@ describe('the ids a stage names', () => {
     proAnalyses.stageDrafts = { '0:elementsAdded': `${first},${first + 1}` };
     expect(stageIdsBad(proAnalyses.stages, proAnalyses.stageDrafts, stageKnownIds)).toEqual([String(first + 1)]);
     expect(proAnalyses.stages[0].elementsAdded).toEqual([first]);
-    const stampBefore = JSON.stringify(proAnalyses.stages);
+    const stampBefore = proAnalyses.stagedRunKey;
 
     const second = modelStore.addElement(b, c);
     expect(second).toBe(first + 1);
     expect(stageIdsBad(proAnalyses.stages, proAnalyses.stageDrafts, stageKnownIds)).toEqual([]);
     expect(proAnalyses.stages[0].elementsAdded, 'the stage holds the ids its field shows').toEqual([first, second]);
-    expect(JSON.stringify(proAnalyses.stages), 'and the run stamp follows them').not.toBe(stampBefore);
+    expect(proAnalyses.stagedRunKey, 'and the run stamp follows them').not.toBe(stampBefore);
 
     const scope = setup(proAnalyses.stages);
     handler('handleStaged', scope)();
@@ -172,6 +172,42 @@ describe('the ids a stage names', () => {
     expect(stageIdsBad([saved], {}, known)).toEqual(['7', '4']);
     expect(stageIdsBad([saved], { '0:elementsAdded': '1,2' }, known), 'the draft replaces the saved ids it edits').toEqual(['4']);
     expect(stageIdsBad([stage([1])], {}, known)).toEqual([]);
+  });
+
+  it('the run stamp of a staged result is not restored by a typo back toward the ids it ran with', () => {
+    modelStore.clear();
+    const a = modelStore.addNode(0, 0, 0), b = modelStore.addNode(4, 0, 0), c = modelStore.addNode(8, 0, 0);
+    const e1 = modelStore.addElement(a, b), e2 = modelStore.addElement(b, c);
+    proAnalyses.stages = [{ ...stage([1]), elementsAdded: [e1] }];
+    const ran = proAnalyses.stagedRunKey;
+    proAnalyses.stageDrafts = { '0:elementsAdded': `${e1},${e2}` };
+    expect(proAnalyses.stagedRunKey, 'a valid edit retires the result').not.toBe(ran);
+    proAnalyses.stageDrafts = { '0:elementsAdded': `${e1},x` };
+    expect(proAnalyses.stages[0].elementsAdded).toEqual([e1]);
+    expect(proAnalyses.stagedRunKey, 'the typo does not make the old result current').not.toBe(ran);
+    proAnalyses.stageDrafts = { '0:elementsAdded': `${e1}` };
+    expect(proAnalyses.stagedRunKey, 'only input that is valid and equal to the run brings its stamp back').toBe(ran);
+    modelStore.clear();
+  });
+
+  it('removing a stage keeps each remaining stage its own ids, and a valid draft moves with its stage', () => {
+    modelStore.clear();
+    const n = [0, 4, 8, 12, 16].map((x) => modelStore.addNode(x, 0, 0));
+    const [e1, e2, e3, e4] = [0, 1, 2, 3].map((k) => modelStore.addElement(n[k], n[k + 1]));
+    proAnalyses.stages = [e1, e2, e3].map((e, k) => ({ ...stage([1]), name: `S${k}`, elementsAdded: [e] }));
+    proAnalyses.stageDrafts = { '2:elementsAdded': `${e4}` };
+    const scope: Record<string, any> = {
+      get stages() { return proAnalyses.stages; },
+      get drafts() { return proAnalyses.stageDrafts; },
+      setDrafts: (d: Record<string, string>) => { proAnalyses.stageDrafts = d; },
+      proAnalyses, stageDraftsWithout,
+    };
+    handler('removeStage', scope)(0);
+    expect(proAnalyses.stages.map((s) => s.name)).toEqual(['S1', 'S2']);
+    expect(proAnalyses.stages[0].elementsAdded, 'the old second stage keeps its own ids').toEqual([e2]);
+    expect(proAnalyses.stages[1].elementsAdded, 'the old third stage holds its draft ids').toEqual([e4]);
+    expect(proAnalyses.stageDrafts).toEqual({ '1:elementsAdded': `${e4}` });
+    modelStore.clear();
   });
 
   it('removing a stage keeps the drafts of the others, moved to their new index', () => {

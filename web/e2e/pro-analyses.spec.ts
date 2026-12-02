@@ -157,6 +157,15 @@ test.describe('@smoke PRO analyses', () => {
     await page.getByTestId('adv-tab-staged').click();
     await expect(page.getByTestId('stage-0'), 'the stages stay while another analysis is shown').toBeVisible();
     await expect(page.getByTestId('staged-summary')).toBeVisible();
+    const ranWith = await page.getByTestId('stage-elements-0').inputValue();
+    await page.getByTestId('stage-elements-0').fill(`${ranWith},x`);
+    await expect(page.getByTestId('adv-run-staged')).toBeDisabled();
+    await expect(page.getByTestId('staged-summary')).toHaveCount(0);
+    await page.getByTestId('stage-elements-0').fill(ranWith);
+    await expect(page.getByTestId('adv-run-staged')).toBeEnabled();
+    await expect(page.getByTestId('staged-summary'), 'a typo retires the result, even when the ids it ran with are typed back').toHaveCount(0);
+    await page.getByTestId('adv-run-staged').click();
+    await expect(page.getByTestId('staged-summary')).toContainText(/Stage 1: .* δmax=[\d.e+-]+ mm/, { timeout: 30_000 });
     await page.getByTestId('stage-elements-0').fill('1,2,3');
     await expect(page.getByTestId('stage-ids-invalid'), 'a valid edit').toHaveCount(0);
     await expect(page.getByTestId('adv-run-staged')).toBeEnabled();

@@ -2,7 +2,7 @@ import { uiStore } from './ui.svelte';
 import { proNav } from './pro-nav.svelte';
 import { modelStore } from './model.svelte';
 import type { MassSourceReport } from '../engine/dynamics/mass-source';
-import { stagesWithDrafts, type PanelStage, type StageDrafts, type StageIdField } from '../engine/advanced-analyses';
+import { stagesWithDrafts, stageIdsBad, type PanelStage, type StageDrafts, type StageIdField } from '../engine/advanced-analyses';
 
 export const PRO_ANALYSIS_GROUPS = [
   { id: 'dynamics', labelKey: 'proAnalysis.groupDynamics', analyses: ['modal', 'timeHistory', 'harmonic'] },
@@ -55,5 +55,6 @@ export const proAnalyses = {
   get stages(): PanelStage[] { const now = stagedNow(); return stagesWithDrafts(now.stages, now.drafts, stageKnownIds); },
   set stages(s: PanelStage[]) { staged = { epoch: modelStore.loadEpoch, stages: s, drafts: stagedNow().drafts }; },
   get stageDrafts(): StageDrafts { return stagedNow().drafts; },
+  get stagedRunKey(): string { const stages = this.stages; return JSON.stringify([stages, stageIdsBad(stages, stagedNow().drafts, stageKnownIds)]); },
   set stageDrafts(d: StageDrafts) { staged = { epoch: modelStore.loadEpoch, stages: stagedNow().stages, drafts: d }; },
 };

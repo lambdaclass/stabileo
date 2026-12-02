@@ -265,10 +265,6 @@ export function stagedRefusal(input: SolverInput3D): string | null {
 type StagedCase = { id: number; spectral?: unknown };
 type StagedModel = { loadCases: readonly StagedCase[]; loads: readonly { type: string; data: unknown }[] };
 
-export function stagedCaseChoices<C extends StagedCase>(cases: readonly C[]): C[] {
-  return cases.filter((c) => !c.spectral);
-}
-
 const loadCaseId = (l: { data: unknown }) => (l.data as { caseId?: number }).caseId ?? 1;
 const imposedCaseIds = (model: StagedModel) => new Set(model.loads.filter((l) => l.type === 'displacement3d').map(loadCaseId));
 
