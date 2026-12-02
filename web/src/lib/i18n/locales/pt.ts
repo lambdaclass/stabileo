@@ -16113,6 +16113,8 @@ const pt: Translations = {
   "rcSheets.v.colMinBar": "Diâmetro mínimo da armadura principal",
   "rcSheets.v.slabDistribution.bottomX": "Armadura de distribuição inferior X, fração da principal",
   "rcSheets.v.slabDistribution.bottomY": "Armadura de distribuição inferior Y, fração da principal",
+  "rcSheets.v.slabDistribution.topX": "Armadura de distribuição superior X, fração da principal",
+  "rcSheets.v.slabDistribution.topY": "Armadura de distribuição superior Y, fração da principal",
   "rcSheets.countMembers.one": "1 elemento",
   "rcSheets.countMembers.other": "{n} elementos",
   "rcSheets.countFailing.one": "1 não verifica",

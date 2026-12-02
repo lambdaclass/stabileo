@@ -16046,6 +16046,8 @@ const zh: Translations = {
   "rcSheets.v.colMinBar": "最小主筋直径",
   "rcSheets.v.slabDistribution.bottomX": "底部 X 向分布钢筋按项目设定的主筋比例验算",
   "rcSheets.v.slabDistribution.bottomY": "底部 Y 向分布钢筋按项目设定的主筋比例验算",
+  "rcSheets.v.slabDistribution.topX": "顶部 X 向分布钢筋按项目设定的主筋比例验算",
+  "rcSheets.v.slabDistribution.topY": "顶部 Y 向分布钢筋按项目设定的主筋比例验算",
   "rcSheets.countMembers.one": "1 个杆件",
   "rcSheets.countMembers.other": "{n} 个杆件",
   "rcSheets.countFailing.one": "1 个不通过",

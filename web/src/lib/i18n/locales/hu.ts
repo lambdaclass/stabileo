@@ -16003,6 +16003,8 @@ const hu: Translations = {
   "rcSheets.v.colMinBar": "A fővasak legkisebb átmérője",
   "rcSheets.v.slabDistribution.bottomX": "Alsó X elosztóvasalás, a fővasalás hányada",
   "rcSheets.v.slabDistribution.bottomY": "Alsó Y elosztóvasalás, a fővasalás hányada",
+  "rcSheets.v.slabDistribution.topX": "Felső X elosztóvasalás, a fővasalás hányada",
+  "rcSheets.v.slabDistribution.topY": "Felső Y elosztóvasalás, a fővasalás hányada",
   "rcSheets.countMembers.one": "1 elem",
   "rcSheets.countMembers.other": "{n} elem",
   "rcSheets.countFailing.one": "1 nem felel meg",

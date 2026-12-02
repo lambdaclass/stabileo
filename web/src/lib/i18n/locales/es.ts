@@ -16460,6 +16460,8 @@ const es: Record<string, string> = {
   "rcSheets.v.colMinBar": "Diámetro mínimo de la armadura principal",
   "rcSheets.v.slabDistribution.bottomX": "Repartición inferior X, fracción de la principal",
   "rcSheets.v.slabDistribution.bottomY": "Repartición inferior Y, fracción de la principal",
+  "rcSheets.v.slabDistribution.topX": "Repartición superior X, fracción de la principal",
+  "rcSheets.v.slabDistribution.topY": "Repartición superior Y, fracción de la principal",
   "rcSheets.countMembers.one": "1 elemento",
   "rcSheets.countMembers.other": "{n} elementos",
   "rcSheets.countFailing.one": "1 no verifica",

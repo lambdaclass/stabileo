@@ -16307,6 +16307,8 @@ const de: Translations = {
   "rcSheets.v.colMinBar": "Kleinster Durchmesser der Längsbewehrung",
   "rcSheets.v.slabDistribution.bottomX": "Untere Verteilbewehrung X, Anteil der Hauptbewehrung",
   "rcSheets.v.slabDistribution.bottomY": "Untere Verteilbewehrung Y, Anteil der Hauptbewehrung",
+  "rcSheets.v.slabDistribution.topX": "Obere Verteilbewehrung X, Anteil der Hauptbewehrung",
+  "rcSheets.v.slabDistribution.topY": "Obere Verteilbewehrung Y, Anteil der Hauptbewehrung",
   "rcSheets.countMembers.one": "1 Bauteil",
   "rcSheets.countMembers.other": "{n} Bauteile",
   "rcSheets.countFailing.one": "1 nicht erfüllt",

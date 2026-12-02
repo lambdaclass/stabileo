@@ -16308,6 +16308,8 @@ const tr: Translations = {
   "rcSheets.v.colMinBar": "Boyuna donatının en küçük çapı",
   "rcSheets.v.slabDistribution.bottomX": "Alt dağıtma donatısı X, asıl donatının payı",
   "rcSheets.v.slabDistribution.bottomY": "Alt dağıtma donatısı Y, asıl donatının payı",
+  "rcSheets.v.slabDistribution.topX": "Üst dağıtma donatısı X, asıl donatının payı",
+  "rcSheets.v.slabDistribution.topY": "Üst dağıtma donatısı Y, asıl donatının payı",
   "rcSheets.countMembers.one": "1 eleman",
   "rcSheets.countMembers.other": "{n} eleman",
   "rcSheets.countFailing.one": "1 sağlamıyor",

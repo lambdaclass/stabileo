@@ -16307,6 +16307,8 @@ const fr: Translations = {
   "rcSheets.v.colMinBar": "Plus petit diamètre des armatures principales",
   "rcSheets.v.slabDistribution.bottomX": "Armature de répartition inférieure X, part de l'armature principale",
   "rcSheets.v.slabDistribution.bottomY": "Armature de répartition inférieure Y, part de l'armature principale",
+  "rcSheets.v.slabDistribution.topX": "Armature de répartition supérieure X, part de l'armature principale",
+  "rcSheets.v.slabDistribution.topY": "Armature de répartition supérieure Y, part de l'armature principale",
   "rcSheets.countMembers.one": "1 élément",
   "rcSheets.countMembers.other": "{n} éléments",
   "rcSheets.countFailing.one": "1 non vérifié",

@@ -16471,6 +16471,8 @@ const en: Record<string, string> = {
   "rcSheets.v.colMinBar": "Least main bar diameter",
   "rcSheets.v.slabDistribution.bottomX": "Bottom X distribution steel, a share of the main steel",
   "rcSheets.v.slabDistribution.bottomY": "Bottom Y distribution steel, a share of the main steel",
+  "rcSheets.v.slabDistribution.topX": "Top X distribution steel, a share of the main steel",
+  "rcSheets.v.slabDistribution.topY": "Top Y distribution steel, a share of the main steel",
   "rcSheets.countMembers.one": "1 member",
   "rcSheets.countMembers.other": "{n} members",
   "rcSheets.countFailing.one": "1 failing",
