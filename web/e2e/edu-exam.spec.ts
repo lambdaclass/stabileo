@@ -295,6 +295,28 @@ test.describe('@smoke Education — homework and exams with an account', () => {
     await context.close();
   });
 
+  test('known wrong result: #1927 — closing the phone drawer keeps the exam running and locked', async ({ browser }) => {
+    const { backend, code } = sketchAssignment();
+    const now = new Date().toISOString();
+    backend.attempts.set('att-1', { id: 'att-1', assignment_id: 'asg', account_id: STUDENT.id, revision: 0, seed: SEED, started_at: now,
+      deadline_at: new Date(Date.now() + 45 * 60_000).toISOString(), submitted_at: null, answers: {}, client_score: null });
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const student = await person(context, backend, STUDENT, []);
+    await student.goto('/app/exam/' + code + '?e2e=1');
+    const panel = student.getByTestId('exam-panel');
+    await expect(panel).toHaveAttribute('data-phase', 'running', { timeout: 30_000 });
+    await expect(panel).toBeVisible();
+    await student.locator('.drawer-backdrop').click({ position: { x: 10, y: 400 } });
+    await expect(panel).toBeHidden();
+    await expect(panel).toHaveAttribute('data-phase', 'running');
+    await expect(student.locator('.logo-home'), 'the lock outlives the shut drawer').toBeDisabled();
+    await expect(student.getByTestId('exam-countdown').first()).toBeVisible();
+    await student.getByTestId('mobile-panel-toggle').click();
+    await expect(panel).toBeVisible();
+    await expect(panel).toHaveAttribute('data-phase', 'running');
+    await context.close();
+  });
+
   test('known wrong result: #1927 — all teacher pages load and a writable attempt has no score', async ({ browser }) => {
     const { backend } = sketchAssignment();
     backend.assignments.set('second', { ...backend.assignments.get('asg'), id: 'second', code: 'SECOND', title: 'Second page' });

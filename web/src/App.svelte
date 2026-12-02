@@ -2507,7 +2507,8 @@
     so a phone carried two live copies of a 2,400-line component it never
     showed, and every id inside it, `ex-group-2d` among them, existed twice.
   -->
-  {#if uiStore.isMobile && uiStore.rightDrawerOpen && uiStore.appMode !== 'basico'}
+  <!-- An exam keeps its panel mounted while the drawer is shut: unmounting it would end the session and lift the lock. -->
+  {#if uiStore.isMobile && uiStore.appMode !== 'basico' && (uiStore.rightDrawerOpen || (uiStore.appMode === 'educativo' && examCode))}
     <!--
       No backdrop in PRO, and the sheet SHARES the screen there.
       ─────────────────────────────────────────────────────────
@@ -2519,12 +2520,12 @@
 
       Education keeps the backdrop — its panel IS a modal errand.
     -->
-    {#if uiStore.appMode !== 'pro'}
+    {#if uiStore.appMode !== 'pro' && uiStore.rightDrawerOpen}
       <!-- svelte-ignore a11y_no_static_element_interactions -->
       <!-- svelte-ignore a11y_click_events_have_key_events -->
       <div class="drawer-backdrop" onclick={() => uiStore.rightDrawerOpen = false}></div>
     {/if}
-    <aside class="drawer drawer-right" class:drawer-shared={uiStore.appMode === 'pro'}>
+    <aside class="drawer drawer-right" class:drawer-shared={uiStore.appMode === 'pro'} class:drawer-shut={!uiStore.rightDrawerOpen}>
       {#if uiStore.appMode === 'pro'}
         <!--
           The same handle Basic's sheet has. PRO's did not, which was never a
@@ -3988,6 +3989,10 @@
     right: 0;
     display: flex;
     flex-direction: column;
+  }
+
+  .drawer-right.drawer-shut {
+    display: none;
   }
 
   @keyframes drawer-slide-in {
