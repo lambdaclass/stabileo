@@ -72,7 +72,7 @@ describe('frameWhenDue', () => {
     return r ? frameWhenDue(r, frame) : () => {};
   };
 
-  it.fails('frames once across a remount after the fit fired', async () => {
+  it('frames once across a remount after the fit fired', async () => {
     await load();
     const frame = vi.fn();
     const unmount = mountApp(frame);
@@ -84,7 +84,7 @@ describe('frameWhenDue', () => {
     expect(frame).toHaveBeenCalledTimes(1);
   });
 
-  it.fails('frames nothing on remount after the fit was cancelled', async () => {
+  it('frames nothing on remount after the fit was cancelled', async () => {
     await load();
     const frame = vi.fn();
     mountApp(frame)();
