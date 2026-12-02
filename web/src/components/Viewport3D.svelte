@@ -43,7 +43,7 @@
   import { cadCursor, drawGlyphOf } from '../lib/viewport3d/draw-glyphs';
   import { circulationShellKeys } from '../lib/model/building/circulation-on-plan';
   import { isInternalZone } from '../lib/model/use-zones';
-  import { asBuiltShown, buildingDetailSpecs } from '../lib/viewport3d/building-detail';
+  import { asBuiltShown, buildingDetailSpecs, carriedUnderRay } from '../lib/viewport3d/building-detail';
   import { byElement, modelColours } from '../lib/viewport3d/model-colours.svelte';
   import { buildBuildingDetail } from '../lib/three/slab-detail';
   import { buildingView } from '../lib/store/building-view.svelte';
@@ -2032,11 +2032,13 @@
   // The building drawn as built in the solid and sections views (PRO): ribbed and hollow-core slabs, steps.
   let detailGroup: THREE.Group | null = null;
   $effect(() => {
-    void modelStore.modelVersion; void modelStore.model.groups; void buildingView.stairs; void modelColours.version; void uiStore.elementColorMode;
-    const on = asBuiltShown();
+    void modelStore.modelVersion; void modelStore.model.groups; void buildingView.stairs; void modelColours.version; void uiStore.elementColorMode; void uiStore.selectedPlates;
+    const asBuilt = asBuiltShown();
+    // What is a load and not a shell (a stair as loads, an infill, a partition) is drawn in every PRO view but the plan, which draws it its own way.
+    const on = asBuilt || (uiStore.analysisMode === 'pro' && !uiStore.planView3D);
     if (!scene) return;
     if (detailGroup) { scene.remove(detailGroup); disposeObject(detailGroup); detailGroup = null; }
-    if (on) { const d = buildingDetailSpecs(); detailGroup = buildBuildingDetail(d.slabs, d.stairs, d.walls); if (detailGroup) scene.add(detailGroup); }
+    if (on) { const d = buildingDetailSpecs(asBuilt); detailGroup = buildBuildingDetail(d.slabs, d.stairs, d.walls); if (detailGroup) scene.add(detailGroup); }
     if (sceneCtx) ghostDetailedSlabs(sceneCtx);
     invalidate();
   });
@@ -3699,6 +3701,12 @@
       const whole = uiStore.shellPickScope === 'plate';
       const drawn = whole ? drawnOnPlanAt() : null;
       if (drawn !== null) { selectPhysical([drawn], addToSel); return true; }
+      // A stair put as loads, or an infill or partition, has no shell: its drawing is what a click meets.
+      const carried = uiStore.analysisMode === 'pro' && !uiStore.planView3D ? carriedUnderRay(raycaster.ray) : null;
+      if (carried) {
+        const near = raycaster.intersectObjects(shellsParent.children, true).find((h) => shownInScene(h.object));
+        if (!near || carried.d < near.distance) { selectPhysical([carried.id], addToSel); return true; }
+      }
       const ud = shellHitsUnderPointer()[0];
       if (!ud) return false;
       if (ud.type === 'physicalPlate') { uiStore.selectPlates([ud.id], addToSel); return true; }

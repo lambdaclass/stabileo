@@ -1,3 +1,4 @@
+import { turnSlabShellsUp } from '../model/shell-facing';
 import { ModelInputError, requireStoredProjectInput } from '../engine/model-input-numbers';
 import { resultComponents } from '../axes/result-components';
 import { exportMessages, warningImage, warningCanvas } from '../export/containment';
@@ -372,6 +373,7 @@ export function adoptStoredProject(raw: ModelSnapshot, name: string, analysisMod
 }
 
 export function storedProjectSnapshot(snapshot: ModelSnapshot, mode: ModelSnapshot['analysisMode']): ModelSnapshot {
+  turnSlabShellsUp(snapshot as never);
   return { ...snapshot, analysisMode: mode ?? snapshot.analysisMode };
 }
 

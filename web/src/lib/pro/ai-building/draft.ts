@@ -1,3 +1,4 @@
+import { setStoreyLoad } from '../../model/building/storey-loads';
 import { modelStore } from '../../store/model.svelte';
 import type { ModelSnapshot } from '../../store/history.svelte';
 import { rectSection } from '../../store/design-resize';
@@ -142,7 +143,10 @@ export function addSlabLoads(levels: ReadonlyArray<{ name: string; z: number }>,
     const caseId = modelStore.model.loadCases.find((c) => c.type === type)?.id;
     if (!q || caseId === undefined) continue;
     for (const l of levels) {
-      addFloorLoadDef(`${t(type === 'D' ? 'ai.bld.deadName' : 'ai.bld.liveName')} · ${l.name}`, { caseId, q, target: { by: 'level', z: l.z }, distribution: 'slab' });
+      // The storey's own load where the grid has the level, so the storeys' table shows it and an edit there replaces it.
+      const level = (modelStore.grid?.levels ?? []).find((x) => Math.abs(x.z - l.z) < 1e-6);
+      if (level) setStoreyLoad(level, type === 'D' ? 'dead' : 'live', q);
+      else addFloorLoadDef(`${t(type === 'D' ? 'ai.bld.deadName' : 'ai.bld.liveName')} · ${l.name}`, { caseId, q, target: { by: 'level', z: l.z }, distribution: 'slab' });
       n++;
     }
   }

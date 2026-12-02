@@ -15684,7 +15684,7 @@ const fr: Translations = {
   "building.facades.place": "Placer {n} mur(s)",
   "building.facades.placed": "{n} charge(s) de mur placée(s) ; {missing} sans dalle dessous.",
   "building.loads.show": "Afficher les charges",
-  "building.loads.showHint": "Pendant la modélisation du bâtiment, les charges restent masquées pour ne pas couvrir le dessin ; affichez-les ici pour les vérifier.",
+  "building.loads.showHint": "Pendant la modélisation du bâtiment, les charges restent masquées pour ne pas couvrir le dessin. Affichez-les ici pour les vérifier toutes ensemble : celles de chaque niveau, le poids des systèmes de plancher, celles des escaliers et celles des murs pris comme charge, chacune sur ce qui la reprend dans le calcul.",
   "building.elements.columns": "Poteaux et voiles",
   "building.elements.beams": "Poutres",
   "building.elements.slabs": "Dalles",

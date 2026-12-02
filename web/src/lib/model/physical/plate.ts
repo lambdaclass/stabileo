@@ -142,6 +142,13 @@ export function frameOfLoop(p: readonly Vec3[]): PlateFrame | null {
   return { o: p[0]!, u, v: cross(n, u), n };
 }
 
+/** A plate's frame with its normal up, as its shells face (`shell-facing.ts`): n and v turned when n points down. */
+export function facingUp(f: PlateFrame): PlateFrame {
+  if (f.n[2] >= -1e-3) return f;
+  const neg = (v: Vec3): Vec3 => [-v[0], -v[1], -v[2]];
+  return { ...f, v: neg(f.v), n: neg(f.n) };
+}
+
 function collinear(p: readonly Vec3[]): boolean {
   const a = p[0]!;
   for (let i = 1; i < p.length; i++) for (let j = i + 1; j < p.length; j++) if (norm(cross(sub(p[i]!, a), sub(p[j]!, a))) > 1e-9) return false;

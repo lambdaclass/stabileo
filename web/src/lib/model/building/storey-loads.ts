@@ -19,7 +19,15 @@ function groupOf(level: Level, kind: StoreyLoad) {
     const d = g.data as StoreyDef | undefined;
     if (g.kind === 'floorLoad' && d?.storey === level.id && d.storeyLoad === kind) return g;
   }
-  return undefined;
+  // A level's load on its slabs stated before storeys had their own (Stabileo AI's, until 2026-12-02):
+  // the storey's when it is the only one of its kind there, so the table shows it and does not add a second.
+  const type = CASE_TYPE[kind];
+  const plain = [...modelStore.model.groups.values()].filter((g) => {
+    const d = g.data as (StoreyDef & { drawn?: unknown; generatedBy?: unknown }) | undefined;
+    return g.kind === 'floorLoad' && d && d.storey === undefined && d.drawn === undefined && d.generatedBy === undefined && d.distribution === 'slab'
+      && d.target.by === 'level' && Math.abs(d.target.z - level.z) < 1e-6 && modelStore.model.loadCases.find((c) => c.id === d.caseId)?.type === type;
+  });
+  return plain.length === 1 ? plain[0] : undefined;
 }
 
 /** The load stated for the storey, kN/m², or null with none. */

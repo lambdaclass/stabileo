@@ -15684,7 +15684,7 @@ const tr: Translations = {
   "building.facades.place": "{n} duvar yerleştir",
   "building.facades.placed": "{n} duvar yükü yerleştirildi; {missing} tanesinin altında döşeme yok.",
   "building.loads.show": "Yükleri göster",
-  "building.loads.showHint": "Bina modellenirken yükler çizimi kapatmaması için gizli kalır; incelemek için onları buradan gösterin.",
+  "building.loads.showHint": "Bina modellenirken yükler çizimi kapatmaması için gizli kalır. Hepsini birlikte gözden geçirmek için burada gösterin: her katınkiler, döşeme sistemlerinin ağırlığı, merdivenlerinkiler ve yük olarak alınan duvarlarınkiler, her biri hesapta onu taşıyan elemanın üzerinde.",
   "building.elements.columns": "Kolonlar ve perdeler",
   "building.elements.beams": "Kirişler",
   "building.elements.slabs": "Döşemeler",

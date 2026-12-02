@@ -15397,7 +15397,7 @@ const hu: Translations = {
   "building.facades.place": "{n} fal elhelyezése",
   "building.facades.placed": "{n} falteher elhelyezve; {missing} alatt nincs födém.",
   "building.loads.show": "Terhek megjelenítése",
-  "building.loads.showHint": "Az épület modellezése közben a terhek rejtve maradnak, hogy ne takarják a rajzot; itt jelenítheti meg őket ellenőrzéshez.",
+  "building.loads.showHint": "Az épület modellezése közben a terhek rejtve maradnak, hogy ne takarják a rajzot. Itt jelenítse meg őket, hogy mindet együtt ellenőrizze: az egyes szintekét, a födémrendszerek súlyát, a lépcsőkét és a teherként felvett falakét, mindegyiket azon, ami a számításban felveszi.",
   "building.elements.columns": "Pillérek és falak",
   "building.elements.beams": "Gerendák",
   "building.elements.slabs": "Födémek",
