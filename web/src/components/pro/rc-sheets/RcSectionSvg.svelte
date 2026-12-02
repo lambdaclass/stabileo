@@ -21,7 +21,7 @@
   const faceY = (top: boolean) => { const ys = drawing.bars.filter((b) => (top ? b.y > drawing.h / 2 : b.y <= drawing.h / 2)).map((b) => Y(b.y)); return ys.length ? (top ? Math.min(...ys) : Math.max(...ys)) : Y(top ? drawing.h : 0); };
 </script>
 
-<figure class="rcs-fig" data-testid="rc-section">
+<figure class="rcs-fig" data-testid="rc-section" data-cover={drawing.cover}>
   <figcaption>{title}</figcaption>
   <svg viewBox="0 0 {W + 2 * PAD + (marks ? MARKW : 0)} {hh + 2 * PAD}" width={W + 2 * PAD + (marks ? MARKW : 0)} height={hh + 2 * PAD} role="img" aria-label={title}>
     {#if fl}

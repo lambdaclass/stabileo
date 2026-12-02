@@ -97,6 +97,20 @@ if (BUILD_FEATURES.proRcSheets) {
     await expect(ws).toHaveCount(0);
   }
 
+  async function adoptFootings(page: Page): Promise<void> {
+    const open = page.getByTestId('rc-open-footing');
+    await open.click();
+    const ws = page.getByTestId('rc-sheets-workspace');
+    await ws.getByTestId('rc-foundation-view-footings').click();
+    await ws.getByTestId('rc-foundation-adopt-footings').click();
+    await expect(ws.getByTestId('rc-foundation-layout-footings').getByTestId('rc-foundation-adopted-tag')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(ws).toHaveCount(0);
+    expect((await page.evaluate(() => JSON.parse(window.__stabileo.serializeProject()).snapshot.footings ?? []) as unknown[]).length).toBeGreaterThan(0);
+    await expect(open).toContainText(/\b\d+ failing/);
+    await expect(open).not.toContainText('not adopted');
+  }
+
   async function addServiceCombinations(page: Page): Promise<void> {
     const serviceCombos = () => page.evaluate(() => {
       const snap = JSON.parse(window.__stabileo.serializeProject()).snapshot as { combinations?: Array<{ name: string }> };
@@ -187,6 +201,9 @@ if (BUILD_FEATURES.proRcSheets) {
     const checks = ws.getByTestId('rc-checks').first();
     await expect(checks).toContainText('§18.7.5.4');
     await expect(checks).toContainText('§18.7.5.2');
+    await page.keyboard.press('Escape');
+    await expect(ws).toHaveCount(0);
+    await adoptFootings(page);
   });
 
   test('@slow the seven-storey building with its core released fails at its unheld core walls, and not once they are held', async ({ pro: page }) => {

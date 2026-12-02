@@ -66,14 +66,15 @@ if (BUILD_FEATURES.proRcSheets) {
     expect(target % 5).toBe(0);
     const before = Object.fromEntries(await Promise.all(kinds.map(async (k) => [k, await coverInput(k).inputValue()] as const)));
     const shortKinds = await page.getByTestId('rc-covers-item').evaluateAll((items) => items.map((i) => i.getAttribute('data-kind')));
+    await page.evaluate(() => { (window as unknown as { building: string[] }).building = []; });
     await page.getByTestId('rc-covers-apply').click();
     await expect(page.getByTestId('rc-covers-under')).toHaveCount(0);
     await expect(coverInput('beam')).toHaveValue(String(target));
     for (const k of kinds) if (!shortKinds.includes(k)) await expect(coverInput(k)).toHaveValue(before[k]);
-    const redesign = page.getByTestId('rc-redesign');
-    if (await redesign.count()) await redesign.click();
-    await expect(redesign).toHaveCount(0, { timeout: 30_000 });
+    await expect.poll(() => page.evaluate(() => (window as unknown as { building: string[] }).building.length), { message: 'applying the covers designs the sheets again' }).toBeGreaterThan(0);
     await expect(page.getByTestId('rc-building')).toHaveCount(0, { timeout: 180_000 });
+    await expect(page.getByTestId('rc-stale')).toHaveCount(0);
+    await expect(page.getByTestId('rc-redesign')).toHaveCount(0);
     await expect(coverInput('beam')).toHaveValue(String(target));
     await page.getByTestId('rc-dd-edit').click();
     if (BUILD_FEATURES.proPlatesUnified) {
@@ -130,6 +131,9 @@ if (BUILD_FEATURES.proRcSheets) {
 
     await first.click();
     await expect(ws.getByTestId('rc-line-svg')).toBeVisible();
+    const covers = await ws.getByTestId('rc-section').evaluateAll((figs) => figs.map((f) => Number(f.getAttribute('data-cover'))));
+    expect(covers.length).toBeGreaterThan(0);
+    expect(covers.map((c) => Math.round(c * 1000)), 'the redesigned beam is drawn with the applied cover').toEqual(covers.map(() => target));
     // The bars drawn apart and the schedule's marks on them and beside each section go away together.
     await expect(ws.getByTestId('rc-line-marks')).toContainText('A');
     await expect(ws.getByTestId('rc-section-marks').first()).toContainText('A');
