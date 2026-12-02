@@ -140,7 +140,7 @@ function withStoreys<T extends Pick<Rebar3d, 'family' | 'level' | 'storey'>>(ite
 
 export function markUnverified<T extends Pick<Rebar3d, 'rows' | 'unverified'>>(bars: T[], rows: SheetRows): T[] {
   const out = new Set([...unverifiedRows(rows), ...handSetUnverifiedRows(rows)].map((r) => r.key));
-  if (out.size) for (const b of bars) if (b.rows.length && b.rows.every((k) => out.has(k))) b.unverified = true;
+  if (out.size) for (const b of bars) if (b.rows.some((k) => out.has(k))) b.unverified = true;
   return bars;
 }
 

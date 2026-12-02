@@ -33,8 +33,15 @@ describe('the 3D bars of a proposal that does not verify', () => {
 
   it('draws hand-set bars that fail in the unverified colour too', () => {
     const rows = rowsOf(['L1'], true), marked = markUnverified(bars(), rows);
-    expect(marked.map((b) => b.unverified === true)).toEqual([true, false, false, false]);
+    expect(marked.map((b) => b.unverified === true)).toEqual([true, true, false, false]);
     expect(unverifiedShown(marked, rows)).toEqual(['L1']);
+  });
+
+  it('names the failing hand-set panel when only its bars shared with a verified panel are shown', () => {
+    const rows = rowsOf(['L1'], true), shared = markUnverified([bar(['L1', 'L2'])], rows);
+    expect(shared[0]!.unverified).toBe(true);
+    expect(unverifiedShown(shared, rows)).toEqual(['L1']);
+    expect(meshes(buildRebarGroup(shared)).filter((m) => m.userData.unverified).reduce((n, m) => n + m.count, 0)).toBe(1);
   });
 
   it('leaves verified bars as they were', () => {
