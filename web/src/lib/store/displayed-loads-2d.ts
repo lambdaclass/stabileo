@@ -46,13 +46,13 @@ export function despieceNote2D(r: AnalysisResults | null | undefined = resultsSt
 }
 
 /** The applied loads of `r`, the result on screen when absent; none for a result of no one load state. */
-export function displayedLoads2D(r: AnalysisResults | null | undefined = resultsStore.results): Load[] {
+export function displayedLoads2D(r: AnalysisResults | null | undefined = resultsStore.results): readonly Load[] {
   if (!r) return modelStore.loads;
   const resolve = resultsStore.screenModelFor(r)?.planeLoads ?? capturePlaneLoads(modelStore.loads);
   return resolve(which2D(r));
 }
 
-export function capturePlaneLoads(loads: Load[]): (selection: PlaneLoadSelection) => Load[] {
+export function capturePlaneLoads(loads: readonly Load[]): (selection: PlaneLoadSelection) => Load[] {
   const include = uiStore.includeSelfWeight;
   const model = modelStore.model;
   const firstId = loads.reduce((max, load) => Math.max(max, load.data.id), 0) + 1_000_000;
@@ -69,7 +69,7 @@ export function capturePlaneLoads(loads: Load[]): (selection: PlaneLoadSelection
   };
 }
 
-function factoredPlaneLoads(w: Extract<PlaneLoadSelection, { id: number }>, combo: Pick<LoadCombination, 'factors'> | undefined, loads: Load[], weightedCases: Set<number>, weight: Load[]): Load[] {
+function factoredPlaneLoads(w: Extract<PlaneLoadSelection, { id: number }>, combo: Pick<LoadCombination, 'factors'> | undefined, loads: readonly Load[], weightedCases: Set<number>, weight: Load[]): Load[] {
   const factors = new Map(sumCombinationFactors(combo?.factors ?? [{ caseId: w.id, factor: 1 }])
     .map(({ caseId, factor }) => [caseId, factor]));
   const out: Load[] = [];

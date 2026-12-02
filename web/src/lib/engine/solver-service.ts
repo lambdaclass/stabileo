@@ -132,7 +132,7 @@ export interface ModelData {
   nodes: Map<number, Node>;
   elements: Map<number, Element>;
   supports: Map<number, Support>;
-  loads: Load[];
+  loads: readonly Load[];
   loadCases?: readonly LoadCase[];
   materials: Map<number, Material>;
   sections: Map<number, Section>;
@@ -301,7 +301,7 @@ function buildSolverSupports2D(model: ModelData): Map<number, any> {
 class PlaneSelfWeightError extends Error {}
 
 function buildSolverLoads2D(
-  model: ModelData, input: SolverInput, loads: Load[], weights: readonly SelfWeightLoad[], caseIds?: readonly number[],
+  model: ModelData, input: SolverInput, loads: readonly Load[], weights: readonly SelfWeightLoad[], caseIds?: readonly number[],
 ): SolverInput['loads'] {
   requireLoadInput(loads);
   const projection = model[accountingProjection];
@@ -378,7 +378,7 @@ function retainedPlanarProjections(globalAxis: boolean, axial: number[], transve
 }
 
 function convertSolverLoads2D(
-  model: ModelData, loads: Load[], weights: readonly SelfWeightLoad[],
+  model: ModelData, loads: readonly Load[], weights: readonly SelfWeightLoad[],
   record: RecordLoadCase<SolverInput['loads'][number]>,
   recordWeight: RecordSelfWeight<SolverInput['loads'][number]>,
 ): SolverInput['loads'] {
@@ -1616,7 +1616,7 @@ class PlanarPointLoadProjectionError extends Error {}
  * states none. A per-case caller passes the case's own list, so a case never takes another's.
  */
 export function buildSolverLoads3D(
-  model: ModelData, loads: Load[], selfWeight: boolean | SelfWeightLoad[], userLeftHand: boolean,
+  model: ModelData, loads: readonly Load[], selfWeight: boolean | SelfWeightLoad[], userLeftHand: boolean,
   /** A reader of where forces are (a mass source): an interior moment or axial force with no cut is lumped, not refused. */
   opts: { forcesOnly?: boolean; record?: RecordLoadCase<SolverLoad3D>; recordWeight?: RecordSelfWeight<SolverLoad3D> } = {},
 ): SolverLoad3D[] {
@@ -1942,7 +1942,7 @@ export function withoutSpringsOnRestrained<T extends Record<string, unknown>>(su
   return out as T;
 }
 
-function recordedSolverLoads3D(model: ModelData, loads: Load[], weights: boolean | SelfWeightLoad[], leftHand: boolean, forcesOnly = false) {
+function recordedSolverLoads3D(model: ModelData, loads: readonly Load[], weights: boolean | SelfWeightLoad[], leftHand: boolean, forcesOnly = false) {
   return accountAssembly<SolverLoad3D>((record, recordWeight) =>
     buildSolverLoads3D(model, loads, weights, leftHand, { record, recordWeight, forcesOnly }));
 }
@@ -1986,7 +1986,7 @@ export function massSourceWireLoads3D(model: ModelData, input: SolverInput3D, lo
 }
 
 function checkedSolverLoads3D(
-  model: ModelData, input: SolverInput3D, loads: Load[], weights: boolean | SelfWeightLoad[], leftHand: boolean,
+  model: ModelData, input: SolverInput3D, loads: readonly Load[], weights: boolean | SelfWeightLoad[], leftHand: boolean,
   plateCases: boolean | readonly number[],
   accounting = loadAccounting3D(model, input, shouldEmbedFlat2DModelIn3D(model), leftHand,
     plateMeasures(model, input), plateCases !== false),
@@ -2020,7 +2020,7 @@ export function prepareSolverInput3D(model: ModelData, leftHand: boolean) {
   const solvable = solvableModel(model);
   return {
     model: solvable,
-    build: (loads: Load[]) => buildValidatedSolverInput3D({ ...solvable, loads }, [], leftHand, { plateCases: false }),
+    build: (loads: readonly Load[]) => buildValidatedSolverInput3D({ ...solvable, loads }, [], leftHand, { plateCases: false }),
   };
 }
 

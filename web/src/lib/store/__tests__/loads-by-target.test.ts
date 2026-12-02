@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
+import { describe, it, expect, expectTypeOf, beforeAll, beforeEach } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { modelStore, type Load } from '../model.svelte';
@@ -9,6 +9,12 @@ import { shellAreaLoads } from '../physical-plates';
 
 beforeAll(async () => { await new Promise((r) => setTimeout(r, 0)); });
 beforeEach(() => { modelStore.clear(); historyStore.clear(); });
+
+it('hands out the load list read-only, so an in-place edit of it does not compile', () => {
+  expectTypeOf(modelStore.loads).toEqualTypeOf<readonly Load[]>();
+  expectTypeOf(modelStore.loads).not.toHaveProperty('push');
+  expectTypeOf(modelStore.loads).not.toHaveProperty('splice');
+});
 
 const plain = (loads: readonly Load[]) => JSON.parse(JSON.stringify(loads)) as Load[];
 

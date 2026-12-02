@@ -2364,7 +2364,7 @@ function createModelStore() {
     get nodes() { return model.nodes; },
     get elements() { return model.elements; },
     get supports() { return model.supports; },
-    get loads() { return model.loads; },
+    get loads(): readonly Load[] { return model.loads; },
     loadsByTarget(): LoadTargetIndex { return loadIndex(); },
     get materials() { return model.materials; },
     get sections() { return model.sections; },

@@ -316,7 +316,7 @@ it.each(['distributed', 'pointOnElement'] as const)(
         });
       const nearAxial = withLoad(90 - 2 ** -46, -2, isGlobal);
       const root = model.elements.get(elementId)!.nodeI;
-      nearAxial.loads.push({ type: 'nodal', data: { id: 2, nodeId: root, fx: 0, fz: 1, my: 0, caseId: 1 } });
+      (nearAxial.loads as typeof nearAxial.loads[number][]).push({ type: 'nodal', data: { id: 2, nodeId: root, fx: 0, fz: 1, my: 0, caseId: 1 } });
       expect.soft(() => buildSolverInput2D(nearAxial), 'real transverse component').toThrow(/Load case.*Mz/);
     }
   },

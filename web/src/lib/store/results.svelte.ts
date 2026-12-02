@@ -591,7 +591,7 @@ function createResultsStore() {
       return uiStore.is3DWorkspace ? !!results3D && results3D === pdeltaResult3D?.results : !!results && results === pdeltaResult?.results;
     },
     get scopedPlaneDiagram() { return !advancedOpen() && (activeView !== 'single' || activeCaseId !== null); },
-    get reactionLoads2D(): Load[] { return api.results ? displayedLoads2D(api.results) : []; },
+    get reactionLoads2D(): readonly Load[] { return api.results ? displayedLoads2D(api.results) : []; },
     get envelopeActive() { return api.isEnvelopeActive || movingLoadShowEnvelope; },
     get envelope2D() { return api.isEnvelopeActive ? api.fullEnvelope : movingLoadShowEnvelope ? api.movingLoadEnvelope?.fullEnvelope ?? null : null; },
     get envelope3D() { return api.fullEnvelope3D; },
