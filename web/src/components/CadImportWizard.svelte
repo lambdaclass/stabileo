@@ -7,7 +7,7 @@
   import { fragmentFromSnapshot } from '../lib/model/edit/fragment-code';
   import { placementStore } from '../lib/store/placement.svelte';
   import { t, tp } from '../lib/i18n';
-  import { parseCadDxf, unsupportedFileKind, suggestUnitFromExtent, cadImportProblem } from '../lib/cad/parse';
+  import { parseCadDxf, unsupportedFileKind, suggestUnitFromExtent, coreBBox, typicalEntitySize, cadImportProblem } from '../lib/cad/parse';
   import { organizeImported } from '../lib/model/building/organize-import';
   import { meshSettingsValid } from '../lib/cad/draft';
   import { suggestLayerMappings, extractArchPlan } from '../lib/cad/classify';
@@ -211,7 +211,7 @@
   });
 
   /** Unit-extent sanity warning (mm header on a metre drawing, etc.). */
-  const unitWarning = $derived.by(() => (doc?.bbox ? suggestUnitFromExtent(doc.bbox, unit) : null));
+  const unitWarning = $derived.by(() => (doc?.bbox ? suggestUnitFromExtent(coreBBox(doc), unit, typicalEntitySize(doc)) : null));
 
   /** Active inference options (Layer 2). */
   const inferenceOpts = $derived<InferenceOptions>({

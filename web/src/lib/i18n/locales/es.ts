@@ -12746,7 +12746,7 @@ const es: Record<string, string> = {
   "ai.attach.refused.tooLarge": "La imagen es demasiado pesada, aun reducida a {side} px.",
   "ai.attach.refused.unreadable": "No se pudo leer la imagen.",
   "ai.attach.defaultPrompt": "Armá la estructura que muestran estos planos.",
-  "ai.attach.hintPro": "Adjuntá fotos de los planos de planta y Stabileo AI arma la estructura de hormigón sobre una grilla.",
+  "ai.attach.hintPro": "Adjuntá fotos de los planos, o el dibujo DXF mismo, y Stabileo AI arma la estructura de hormigón: sobre una grilla desde imágenes, sobre el dibujo desde un DXF.",
   "ai.sum.building": "Edificio de hormigón sobre una grilla de {nx} × {ny} ejes, {levels}: {parts}. {sizes}{loads}.",
   "ai.sum.bld.storeys.one": "{n} piso",
   "ai.sum.bld.storeys.other": "{n} pisos",
@@ -15950,5 +15950,9 @@ const es: Record<string, string> = {
   "modelColours.where": "El esquema (diferenciados o realistas) y cada color se cambian en Configuración › Modelo.",
   "buildEdit.assignTo": "Pasar a: {what}",
   "buildEdit.kindTyp": "{kind} {typ}",
+  "ai.sum.planBuilding": "Edificio de hormigón sobre la plantilla, {levels}: {parts}{loads}.",
+  "ai.sum.bld.stairs.one": "{n} escalera",
+  "ai.sum.bld.stairs.other": "{n} escaleras",
+  "ai.attach.buttonDxf": "Adjuntar imágenes de planos o un dibujo DXF",
 };
 export default es;

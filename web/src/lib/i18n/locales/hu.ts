@@ -11862,7 +11862,7 @@ const hu: Translations = {
   "ai.attach.refused.tooLarge": "A kép túl nagy, még {side} px-re kicsinyítve is.",
   "ai.attach.refused.unreadable": "A képet nem sikerült beolvasni.",
   "ai.attach.defaultPrompt": "Építse meg a szerkezetet, amelyet ezek a tervek mutatnak.",
-  "ai.attach.hintPro": "Csatoljon fotókat az alaprajzokról, és a Stabileo AI raszterhálón megépíti a vasbeton szerkezetet.",
+  "ai.attach.hintPro": "Csatolja az alaprajzok fotóit vagy magát a DXF-rajzot, és a Stabileo AI megépíti a vasbeton tartószerkezetet: képekből raszterre, DXF-ből a rajzra.",
   "ai.sum.building": "Vasbeton épület {nx} × {ny} tengelyes raszterhálón, {levels}: {parts}. {sizes}{loads}.",
   "ai.sum.bld.storeys.one": "{n} szint",
   "ai.sum.bld.storeys.other": "{n} szint",
@@ -15514,6 +15514,10 @@ const hu: Translations = {
   "modelColours.where": "A séma (megkülönböztető vagy valósághű) és minden szín a Beállítások › Modell alatt módosítható.",
   "buildEdit.assignTo": "Átalakítás erre: {what}",
   "buildEdit.kindTyp": "{typ} {kind}",
+  "ai.sum.planBuilding": "Vasbeton épület a sablonon, {levels}: {parts}{loads}.",
+  "ai.sum.bld.stairs.one": "{n} lépcső",
+  "ai.sum.bld.stairs.other": "{n} lépcső",
+  "ai.attach.buttonDxf": "Alaprajzképek vagy DXF-rajz csatolása",
 };
 
 export default hu;

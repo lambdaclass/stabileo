@@ -12757,7 +12757,7 @@ const en: Record<string, string> = {
   "ai.attach.refused.tooLarge": "The image is too large, even scaled down to {side} px.",
   "ai.attach.refused.unreadable": "The image could not be read.",
   "ai.attach.defaultPrompt": "Build the structure these plans show.",
-  "ai.attach.hintPro": "Attach photos of floor plans and Stabileo AI builds the concrete structure on a grid.",
+  "ai.attach.hintPro": "Attach photos of floor plans, or the DXF drawing itself, and Stabileo AI builds the concrete structure: on a grid from images, over the drawing from a DXF.",
   "ai.sum.building": "Concrete building on a grid of {nx} × {ny} axes, {levels}: {parts}. {sizes}{loads}.",
   "ai.sum.bld.storeys.one": "{n} storey",
   "ai.sum.bld.storeys.other": "{n} storeys",
@@ -15961,5 +15961,9 @@ const en: Record<string, string> = {
   "modelColours.where": "The scheme, told apart or realistic, and each color are changed in Settings › Model.",
   "buildEdit.assignTo": "Make it: {what}",
   "buildEdit.kindTyp": "{typ} {kind}",
+  "ai.sum.planBuilding": "Concrete building on the template, {levels}: {parts}{loads}.",
+  "ai.sum.bld.stairs.one": "{n} stair",
+  "ai.sum.bld.stairs.other": "{n} stairs",
+  "ai.attach.buttonDxf": "Attach floor-plan images or a DXF drawing",
 };
 export default en;

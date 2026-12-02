@@ -12227,7 +12227,7 @@ const tr: Translations = {
   "ai.attach.refused.tooLarge": "Görsel, {side} px'e küçültülse bile çok büyük.",
   "ai.attach.refused.unreadable": "Görsel okunamadı.",
   "ai.attach.defaultPrompt": "Bu planların gösterdiği yapıyı oluştur.",
-  "ai.attach.hintPro": "Kat planlarının fotoğraflarını ekleyin, Stabileo AI betonarme taşıyıcı sistemi bir aks ağı üzerinde oluştursun.",
+  "ai.attach.hintPro": "Kat planlarının fotoğraflarını veya DXF çizimin kendisini ekleyin; Stabileo AI betonarme taşıyıcı sistemi kurar: görsellerden bir aks sistemi üzerinde, DXF'ten çizimin üzerinde.",
   "ai.sum.building": "{nx} × {ny} akslı bir ağ üzerinde betonarme bina, {levels}: {parts}. {sizes}{loads}.",
   "ai.sum.bld.storeys.one": "{n} kat",
   "ai.sum.bld.storeys.other": "{n} kat",
@@ -15801,6 +15801,10 @@ const tr: Translations = {
   "modelColours.where": "Şema (ayırt edici veya gerçekçi) ve her renk Ayarlar › Model'den değiştirilir.",
   "buildEdit.assignTo": "Şuna dönüştür: {what}",
   "buildEdit.kindTyp": "{typ} {kind}",
+  "ai.sum.planBuilding": "Şablon üzerinde betonarme bina, {levels}: {parts}{loads}.",
+  "ai.sum.bld.stairs.one": "{n} merdiven",
+  "ai.sum.bld.stairs.other": "{n} merdiven",
+  "ai.attach.buttonDxf": "Kat planı görselleri veya bir DXF çizimi ekle",
 };
 
 export default tr;

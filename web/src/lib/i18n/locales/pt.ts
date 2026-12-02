@@ -12399,7 +12399,7 @@ const pt: Translations = {
   "ai.attach.refused.tooLarge": "A imagem é grande demais, mesmo reduzida a {side} px.",
   "ai.attach.refused.unreadable": "Não foi possível ler a imagem.",
   "ai.attach.defaultPrompt": "Monte a estrutura que estas plantas mostram.",
-  "ai.attach.hintPro": "Anexe fotos das plantas baixas e a Stabileo AI monta a estrutura de concreto sobre uma grade.",
+  "ai.attach.hintPro": "Anexe fotos das plantas, ou o próprio desenho DXF, e o Stabileo AI monta a estrutura de concreto: sobre uma grade a partir de imagens, sobre o desenho a partir de um DXF.",
   "ai.sum.building": "Edifício de concreto sobre uma grade de {nx} × {ny} eixos, {levels}: {parts}. {sizes}{loads}.",
   "ai.sum.bld.storeys.one": "{n} andar",
   "ai.sum.bld.storeys.other": "{n} andares",
@@ -15603,5 +15603,9 @@ const pt: Translations = {
   "modelColours.where": "O esquema (diferenciadas ou realistas) e cada cor são alterados em Configurações › Modelo.",
   "buildEdit.assignTo": "Passar a: {what}",
   "buildEdit.kindTyp": "{kind} {typ}",
+  "ai.sum.planBuilding": "Edifício de concreto sobre o modelo, {levels}: {parts}{loads}.",
+  "ai.sum.bld.stairs.one": "{n} escada",
+  "ai.sum.bld.stairs.other": "{n} escadas",
+  "ai.attach.buttonDxf": "Anexar imagens de plantas ou um desenho DXF",
 };
 export default pt;

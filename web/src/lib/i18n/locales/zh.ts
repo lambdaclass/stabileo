@@ -12318,7 +12318,7 @@ const zh: Translations = {
   "ai.attach.refused.tooLarge": "图片太大，即使缩小到 {side} px 也是如此。",
   "ai.attach.refused.unreadable": "无法读取该图片。",
   "ai.attach.defaultPrompt": "按这些图纸建出结构。",
-  "ai.attach.hintPro": "附加平面图照片，Stabileo AI 会在轴网上建出混凝土结构。",
+  "ai.attach.hintPro": "附加平面图照片或 DXF 图纸本身，Stabileo AI 即可建立混凝土结构：图片按轴网建立，DXF 直接在图纸上建立。",
   "ai.sum.building": "{nx} × {ny} 轴网上的混凝土建筑，{levels}：{parts}。{sizes}{loads}。",
   "ai.sum.bld.storeys.one": "{n} 层",
   "ai.sum.bld.storeys.other": "{n} 层",
@@ -15516,6 +15516,10 @@ const zh: Translations = {
   "modelColours.where": "配色方案（区分或写实）和每种颜色在“设置 › 模型”中更改。",
   "buildEdit.assignTo": "改为：{what}",
   "buildEdit.kindTyp": "{typ}{kind}",
+  "ai.sum.planBuilding": "模板上的混凝土建筑，{levels}：{parts}{loads}。",
+  "ai.sum.bld.stairs.one": "{n} 部楼梯",
+  "ai.sum.bld.stairs.other": "{n} 部楼梯",
+  "ai.attach.buttonDxf": "附加平面图图片或 DXF 图纸",
 };
 
 export default zh;

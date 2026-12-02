@@ -92,7 +92,7 @@ describe('a PRO build with a plan attached', () => {
     }));
     const resp = await browserBuildModel({ provider: 'anthropic', apiKey: KEY }, 'the house, 5 by 4 m', 'en', '3d', undefined, undefined, undefined, undefined, undefined, { images: [PNG], pro: true });
     expect(resp.snapshot).toBeNull();
-    expect(resp.building?.axesX).toEqual([0, 5]);
+    expect((resp.building as { axesX?: number[] } | undefined)?.axesX).toEqual([0, 5]);
     expect(resp.message).toBe('One bay, 5 × 4 m, taken from your message.');
     expect(resp.changeSummary).toMatch(/^Concrete building on a grid of 2 × 2 axes, 1 storey: 4 columns, 4 beams, 1 slab\. /);
     const sent = bodies[0]!;
