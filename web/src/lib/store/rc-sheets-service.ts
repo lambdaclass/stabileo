@@ -82,24 +82,25 @@ export function serviceGroups(): ServiceGroups | null {
 }
 
 export function roofServiceGroups(european: boolean, liveShare?: number): Read<ServiceGroups[]> {
-  const cases = modelStore.loadCases.filter(c => !isCompositeCase(c));
-  const roof = cases.filter(c => TYPES.roof.includes(c.type.toUpperCase()));
-  if (!roof.length) return { sets: [] };
+  const pick = (types: readonly string[]) => gravityTerms(types, { unloaded: true });
+  const roofTerms = pick(TYPES.roof);
+  if (!roofTerms.refusal && !roofTerms.terms.length) return { sets: [] };
+  const read = [pick(GROUPS.flatMap(g => TYPES[g])), roofTerms, pick(TYPES.dead), pick(TYPES.live)];
+  const refused = read.find(t => t.refusal)?.refusal;
+  if (refused) return { sets: [], refusal: refusalOf(refused) };
+  const [all, roof, dead, live] = read.map(t => (t.refusal ? [] : t.terms));
+  const deadNames = read[2]!.refusal ? [] : read[2]!.names;
   const perCase = resultsStore.perCase3D;
-  const gravity = cases.filter(c => GROUPS.some(g => TYPES[g].includes(c.type.toUpperCase())));
-  const ids = new Set(gravity.map(c => c.id));
-  const unsolved = gravity.filter(c => !perCase.has(c.id));
-  if (unsolved.length) return { sets: [], refusal: { cases: unsolved.map(c => c.name) } };
-  const dead = gravity.filter(c => c.type === 'D'), live = gravity.filter(c => c.type === 'L');
+  const ids = new Set(all!.map(t => t.caseId));
   const serviceIds = new Set((modelStore.resultScopes?.envelopes ?? []).filter(e => e.purpose === 'service').flatMap(e => e.comboIds));
   const service = modelStore.combinations.filter(c => (c.origin?.purpose === 'service' || serviceIds.has(c.id)) && c.factors.some(f => f.factor !== 0) && c.factors.every(f => f.factor === 0 || ids.has(f.caseId)));
   const total = service.filter(c => !european || (c.origin?.family === 'eurocode' && c.origin.rule.startsWith('6.14b')));
-  if (!dead.length || !roof.every(c => total.some(v => v.factors.some(f => f.caseId === c.id && f.factor !== 0)))) return { sets: [] };
+  if (!dead!.length || !roof!.every(c => total.some(v => v.factors.some(f => f.caseId === c.caseId && f.factor !== 0)))) return { sets: [] };
   const sustained = service.filter(c => c.origin?.family === 'eurocode' && c.origin.rule.startsWith('6.16b'));
-  const permanent = dead.map(c => ({caseId: c.id, factor: 1}));
+  const permanent = dead!.map(c => ({ caseId: c.caseId, factor: 1 }));
   const psi = liveShare ?? sustainedShare() ?? DEFAULT_SUSTAINED;
-  const quasi = sustained.map(c => ({ name: c.name, factors: c.factors.map(f => liveShare !== undefined && live.some(l => l.id === f.caseId) ? { ...f, factor: liveShare } : f) }));
-  if (!quasi.length && !european) quasi.push({ name: `D + ${psi} L`, factors: [...permanent, ...live.map(c => ({caseId: c.id, factor: psi}))] });
+  const quasi = sustained.map(c => ({ name: c.name, factors: c.factors.map(f => liveShare !== undefined && live!.some(l => l.caseId === f.caseId) ? { ...f, factor: liveShare } : f) }));
+  if (!quasi.length && !european) quasi.push({ name: `D + ${psi} L`, factors: [...permanent, ...live!.map(c => ({ caseId: c.caseId, factor: psi }))] });
   const D = sumCases(permanent, perCase);
   if (D.refusal) return { sets: [], refusal: refusalOf(D.refusal) };
   const out: ServiceGroups[] = [];
@@ -110,7 +111,7 @@ export function roofServiceGroups(european: boolean, liveShare?: number): Read<S
     for (const q of quasi) {
       const S = sumCases(q.factors, perCase);
       if (S.refusal) return { sets: [], refusal: refusalOf(S.refusal) };
-      out.push({ combined: true, results: { dead: D.result, live: S.result, roof: T.result }, names: {dead: dead.map(c => c.name).join(' + '), live: q.name, roof: t.name} });
+      out.push({ combined: true, results: { dead: D.result, live: S.result, roof: T.result }, names: { dead: deadNames.join(' + '), live: q.name, roof: t.name } });
     }
   }
   return { sets: out };

@@ -160,6 +160,53 @@ describe('#2670 the roof plans sum their cases through sumCases', () => {
   });
 });
 
+describe('#2670 the roof plans pick their cases through gravityTerms, a load carried only through a composite included', () => {
+  let lr: number, ref: number, comp: number;
+  let perCase: Map<number, AnalysisResults3D>;
+  const uz = (r: AnalysisResults3D | undefined) => r!.displacements.find((d) => d.nodeId === 2)!.uz;
+  beforeEach(() => {
+    modelStore.clear();
+    const a = modelStore.addNode(0, 0, 0), b = modelStore.addNode(5, 0, 0);
+    const e = modelStore.addElement(a, b, 'frame');
+    lr = modelStore.addLoadCase('Lr', 'Lr');
+    ref = modelStore.addLoadCase('L ref', 'L');
+    modelStore.addDistributedLoad3D(e, 0, 0, -3, -3, undefined, undefined, ref);
+    modelStore.updateLoadCaseFields(ref, { reference: true });
+    comp = modelStore.addLoadCase('L comp', 'L');
+    modelStore.updateLoadCaseFields(comp, { includes: [{ caseId: ref, factor: 1 }] });
+    modelStore.addCombination('D + L + L comp + Lr', [{ caseId: 1, factor: 1 }, { caseId: 2, factor: 1 }, { caseId: comp, factor: 1 }, { caseId: lr, factor: 1 }], { code: 'asce7', family: 'asce', edition: '2022', rule: 'service', purpose: 'service' } as never);
+    perCase = new Map([[1, solved(-10)], [2, solved(-4)], [comp, solved(-3)], [lr, solved(-6)]]);
+    vi.spyOn(resultsStore, 'perCase3D', 'get').mockImplementation(() => perCase);
+    vi.spyOn(resultsStore, 'perCombo3D', 'get').mockImplementation(() => new Map());
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('reads the composite\'s live load in the sustained and the total service sums', () => {
+    const { sets, refusal } = roofServiceGroups(false);
+    expect(refusal).toBeUndefined();
+    expect(sets).toHaveLength(1);
+    const [d, l, c, r] = [1, 2, comp, lr].map((id) => uz(perCase.get(id)));
+    expect(c).not.toBe(0);
+    expect(uz(sets[0]!.results.dead)).toBeCloseTo(d!, 12);
+    expect(uz(sets[0]!.results.live)).toBeCloseTo(d! + DEFAULT_SUSTAINED * (l! + c!), 12);
+    expect(uz(sets[0]!.results.roof)).toBeCloseTo(d! + l! + c! + r!, 12);
+    expect(sets[0]!.names.roof).toBe('D + L + L comp + Lr');
+  });
+
+  it('refuses, naming the reference case, where a second composite also takes it', () => {
+    const twice = modelStore.addLoadCase('L twice', 'L');
+    modelStore.updateLoadCaseFields(twice, { includes: [{ caseId: ref, factor: 1 }] });
+    perCase.set(twice, solved(-3));
+    expect(roofServiceGroups(false)).toEqual({ sets: [], refusal: { cases: ['L ref'], composite: true } });
+  });
+
+  it('refuses, naming it, a loaded live case the solve does not cover', () => {
+    modelStore.updateLoadCaseFields(comp, { includes: [] });
+    modelStore.updateLoadCaseFields(ref, { reference: false, solve: false } as never);
+    expect(roofServiceGroups(false)).toEqual({ sets: [], refusal: { cases: ['L ref'] } });
+  });
+});
+
 describe('#2670 the deflection refusal step names why the member has no service state', () => {
   const steps = (o: Partial<DeflectionInput>) => [aciDeflection(MECH, 'aci'), aciDeflection(MECH, 'cirsoc'), ts500Deflection(MECH)].map((code) => code.check(deepEnough(o), f));
 
