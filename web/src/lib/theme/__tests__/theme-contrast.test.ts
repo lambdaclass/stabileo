@@ -169,6 +169,14 @@ function whiteLabelGrounds(css: string): Paint[] {
       for (const ground of f.grounds) out.push({ selector: r.selector, ground, label: r.label });
     }
   }
+  for (const r of rules) {
+    if (r.grounds.length || !white(r)) continue;
+    for (const f of rules) {
+      if (!f.grounds.length || !f.label || white(f) || !narrows(r.selector, f.selector) || !beats(r, f)) continue;
+      if (rules.some((g) => g !== f && g.grounds.length && narrows(r.selector, g.selector) && beats(g, f))) continue;
+      for (const ground of f.grounds) out.push({ selector: r.selector, ground, label: r.label! });
+    }
+  }
   return out;
 }
 
@@ -210,6 +218,8 @@ describe('the white-label scan', () => {
   it('keeps literal grounds, and grounds it cannot resolve, for the contrast check', () => {
     expect(grounds('.a { background: #ff6b6b; color: white; }')).toEqual(['#ff6b6b']);
     expect(grounds('.a { color: white; }\n.a:hover { background: #ff6b6b; }')).toEqual(['#ff6b6b']);
+    expect(grounds('.btn { background: #ff6b6b; color: black; }\n.btn.primary { color: white; }')).toEqual(['#ff6b6b']);
+    expect(grounds('.btn { background: #ff6b6b; color: black; }\n.btn.primary { color: white; }\n.btn.primary { background: var(--st-accent-fill); }')).toEqual(['--st-accent-fill']);
     expect(grounds('.a { background: color-mix(in srgb, var(--st-accent) 85%, #000); color: #FFFFFF; }')).toEqual(['color-mix(in srgb, var(--st-accent) 85%, #000)']);
     expect(grounds('.a { background: linear-gradient(135deg, var(--st-accent-fill) 0%, var(--st-accent-fill) 100%); color: white; }')).toEqual(['--st-accent-fill']);
     expect(grounds('.a { background: linear-gradient(135deg, var(--st-accent-fill), var(--st-danger)); color: white; }')).toHaveLength(1);

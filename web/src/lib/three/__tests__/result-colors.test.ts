@@ -130,7 +130,7 @@ describe('result diagrams and mode shapes in 3D', () => {
     } finally { disposeObject(group); }
   });
 
-  it.each(KINDS)('a %s comparison overlay is tinted apart, its curve readable over the ground and over its own fill', (kind) => {
+  it.each(KINDS)('a %s comparison overlay takes the overlay tint, its curve readable over the ground and over its own fill', (kind) => {
     setInkTheme(true);
     const ground = sceneBackground(true, 'editor');
     const id = oneMember();

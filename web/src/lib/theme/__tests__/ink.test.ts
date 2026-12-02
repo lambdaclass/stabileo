@@ -172,17 +172,29 @@ describe('colours drawn for the dark ground, on the light one', () => {
   class FakeCanvas {
     #w = 300;
     #h = 150;
-    constructor(readonly ctx: FakeContext) {}
+    readonly #attrs: Set<string>;
+    constructor(readonly ctx: FakeContext, attrs: string[]) { this.#attrs = new Set(attrs); }
     get width(): number { return this.#w; }
     set width(v: number) { this.#w = v; this.ctx.wipe(); }
     get height(): number { return this.#h; }
     set height(v: number) { this.#h = v; this.ctx.wipe(); }
-    setAttribute(name: string, value: string): void { if (name === 'width') this.#w = Number(value); if (name === 'height') this.#h = Number(value); if (name === 'width' || name === 'height') this.ctx.wipe(); }
-    removeAttribute(name: string): void { this.setAttribute(name, name === 'width' ? '300' : '150'); }
+    hasAttribute(name: string): boolean { return this.#attrs.has(name); }
+    setAttribute(name: string, value: string): void {
+      this.#attrs.add(name);
+      if (name === 'width') this.#w = Number(value);
+      if (name === 'height') this.#h = Number(value);
+      if (name === 'width' || name === 'height') this.ctx.wipe();
+    }
+    removeAttribute(name: string): void {
+      if (!this.#attrs.delete(name)) return;
+      if (name === 'width') this.#w = 300;
+      if (name === 'height') this.#h = 150;
+      if (name === 'width' || name === 'height') this.ctx.wipe();
+    }
   }
   class ResettingContext extends FakeContext {
     canvas: FakeCanvas;
-    constructor() { super(); this.canvas = new FakeCanvas(this); }
+    constructor(attrs: string[] = ['width', 'height']) { super(); this.canvas = new FakeCanvas(this, attrs); }
   }
 
   it.each([
@@ -212,6 +224,19 @@ describe('colours drawn for the dark ground, on the light one', () => {
     ctx.fillStyle = '#ffffff';
     ctx.save();
     raw.canvas.setAttribute('class', 'x');
+    ctx.fillStyle = '#123456';
+    ctx.restore();
+    expect(raw.painted).toBe(ink('#ffffff'));
+    expect(ctx.fillStyle).toBe('#ffffff');
+  });
+
+  it.each(['width', 'height'])('removing an absent %s attribute leaves the canvas and the saved colours alone', (dim) => {
+    setInkTheme(true);
+    const raw = new ResettingContext([]);
+    const ctx = themeCanvas(raw as unknown as CanvasRenderingContext2D);
+    ctx.fillStyle = '#ffffff';
+    ctx.save();
+    raw.canvas.removeAttribute(dim);
     ctx.fillStyle = '#123456';
     ctx.restore();
     expect(raw.painted).toBe(ink('#ffffff'));
