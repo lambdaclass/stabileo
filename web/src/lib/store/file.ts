@@ -20,6 +20,7 @@ import { saveFile } from '../export/save-file';
 import { milestone } from '../tracking/activity.svelte';
 import type { TabState } from './tabs.svelte';
 import { resetSwitchBackup } from './switch-2d';
+import { baseWithWeight, storedViewTab, viewBase, viewEdited } from './view-base.svelte';
 import { t, tp } from '../i18n';
 import { plainDeepCopy, findUncloneablePath } from '../utils/plain-deep-copy';
 import {
@@ -259,6 +260,18 @@ export function buildProjectFile(): DedalFile {
     selfWeightCaseId: statedSelfWeightCaseId(),
   });
   file.snapshot.detailing = snapshot.detailing;
+  const base = viewBase.current;
+  if (base && !viewEdited()) {
+    const kept = baseWithWeight(base, { includeSelfWeight: uiStore.includeSelfWeight, selfWeightCaseId: uiStore.selfWeightCaseId });
+    Object.assign(file, plainDeepCopy({
+      snapshot: { ...kept.snapshot, detailing: undefined },
+      appMode: base.mode === 'pro' ? 'pro' : 'basico',
+      analysisMode: base.mode,
+      includeSelfWeight: kept.includeSelfWeight,
+      selfWeightCaseId: kept.selfWeightCaseId,
+    }));
+    file.snapshot.detailing = base.snapshot.detailing;
+  }
   return file;
 }
 
@@ -501,6 +514,7 @@ function sessionTabsCopy(): TabState[] {
 const HISTORY_KEYS = new Set(['undoStack', 'redoStack', 'undoKinds', 'redoKinds']);
 
 function workspaceTab(tab: TabState, staged: StagedDetailing[]): TabState {
+  tab = storedViewTab(tab);
   const out: Record<string, unknown> = { undoStack: [], redoStack: [], undoKinds: [], redoKinds: [] };
   for (const [k, v] of Object.entries(tab)) if (!HISTORY_KEYS.has(k) && k !== 'detailingRef') out[k] = v;
   const { light, heavy } = splitDetailing(tab.modelSnapshot.detailing);

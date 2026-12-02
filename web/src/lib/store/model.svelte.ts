@@ -4837,15 +4837,17 @@ function createModelStore() {
       keepCombinations?: boolean;
       defaults?: { material: Material; section: Section };
       fetched?: unknown;
-    } = {}): Promise<void> {
+    } = {}): Promise<boolean> {
       const loader = fixture ?? getFixture(name);
-      if (!loader) return;
+      if (!loader) return false;
+      const epoch = loadEpoch;
 
       // Fetched before the model is cleared, so no effect ever sees it empty mid-load. Cleared
       // first, the PRO panel's self-weight effect ran during this await, found an empty model
       // without a rule and stated `selfWeight: []` for it, and the check below then took that
       // [] for the example's own rule: the example solved without its self-weight.
       const json = (options.fetched ?? await loader()) as JSONModel;
+      if (loadEpoch !== epoch) return false;
       validateFixtureReferences(json);
       const seed = options.defaults ? { ...options.defaults.material, id: defaultMaterial.id } : defaultMaterial;
       const first = json.materials.find(m => m.id === seed.id && m.name === seed.name && m.e === seed.e);
@@ -4903,6 +4905,7 @@ function createModelStore() {
         // Basic opens an example with load cases and combinations on when it uses more than one case.
         uiStore.loadCasesEnabled = loadCasesInUse(model.loads);
       });
+      return true;
     },
 
     // ─── Material CRUD ───

@@ -272,7 +272,7 @@
   .rc-banner {
     position: fixed;
     left: 50%;
-    bottom: 44px;
+    bottom: 92px;
     transform: translateX(-50%);
     z-index: 250;
     display: flex;
@@ -294,7 +294,7 @@
   .rc-banner-btn { padding: 3px 8px; font-size: 0.75rem; }
   .rc-banner-advisory { z-index: 920; border-color: var(--st-danger, #d9534f); }
   @media (max-width: 600px) {
-    .rc-banner { width: calc(100vw - 24px); }
+    .rc-banner { width: calc(100vw - 24px); bottom: 44px; }
     .rc-banner > span { flex-basis: 100%; }
     .rc-banner-btn { flex: 1; }
   }

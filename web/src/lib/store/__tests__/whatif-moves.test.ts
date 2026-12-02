@@ -4,7 +4,7 @@ import { nodeEditorReach } from '../../whatif/node-editor-reach';
  * another node, a support to another node, a node (and the members meeting it) to another place.
  * Each is checked against the statics of a simply supported beam, and none survives leaving.
  */
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi, onTestFinished } from 'vitest';
 import { modelStore, historyStore, uiStore } from '..';
 import * as calc from '../../engine/live-calc';
 import { resultsStore } from '..';
@@ -379,10 +379,14 @@ for (const workspace of ['2d', '3d'] as const) {
     whatIf.open();
     whatIf.setSupportNode(s3, n2);
     settle();
-    const count = uiStore.toasts.length;
+    const toast = vi.spyOn(uiStore, 'toast');
+    onTestFinished(() => toast.mockRestore());
     whatIf.setSupportNode(s1, n2);
     settle();
-    expect(uiStore.toasts.length).toBe(count + 1);
+    expect(toast).toHaveBeenCalledTimes(1);
+    const [message] = toast.mock.calls[0];
+    expect(message).toMatch(/\S/);
+    expect(uiStore.toasts.some((n) => n.message === message), 'the notice is on screen').toBe(true);
     expect(modelStore.supports.get(s1)?.nodeId).toBe(n1);
     expect(modelStore.supports.get(s3)?.nodeId).toBe(n2);
   });
@@ -391,10 +395,14 @@ for (const workspace of ['2d', '3d'] as const) {
     it(`refuses an unsplittable station ${t} in ${workspace}`, () => {
       uiStore.analysisMode = workspace;
       whatIf.open();
-      const count = uiStore.toasts.length;
+      const toast = vi.spyOn(uiStore, 'toast');
+      onTestFinished(() => toast.mockRestore());
       whatIf.setSupportAlong(s3, m1, t);
       settle();
-      expect(uiStore.toasts.length).toBe(count + 1);
+      expect(toast).toHaveBeenCalledTimes(1);
+      const [message] = toast.mock.calls[0];
+      expect(message).toMatch(/\S/);
+      expect(uiStore.toasts.some((n) => n.message === message), 'the notice is on screen').toBe(true);
       expect(modelStore.elements.size).toBe(2);
       expect(modelStore.supports.get(s3)?.nodeId).toBe(n3);
     });

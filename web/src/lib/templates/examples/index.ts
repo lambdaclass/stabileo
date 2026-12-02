@@ -39,12 +39,16 @@ export async function codeExampleText(id: CodeExampleId): Promise<string> {
 }
 
 /** Replace the open model with a model-code example, as one undo step. */
-export async function loadCodeExample(id: CodeExampleId, codeFile = offeredCodeFile(id)): Promise<void> {
+export async function loadCodeExample(id: CodeExampleId, codeFile = offeredCodeFile(id)): Promise<boolean> {
   return loadCodeFile(id, codeFile);
 }
 
-export async function loadCodeFile(id: string, codeFile: () => Promise<{ default: string }>): Promise<void> {
-  (await stageCodeFile(id, codeFile))();
+export async function loadCodeFile(id: string, codeFile: () => Promise<{ default: string }>): Promise<boolean> {
+  const epoch = modelStore.loadEpoch;
+  const install = await stageCodeFile(id, codeFile);
+  if (modelStore.loadEpoch !== epoch) return false;
+  install();
+  return true;
 }
 
 export async function stageCodeFile(id: string, codeFile: () => Promise<{ default: string }>): Promise<() => void> {

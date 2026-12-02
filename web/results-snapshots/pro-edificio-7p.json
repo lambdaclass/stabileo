@@ -1,6 +1,6 @@
 {
   "case": "pro-edificio-7p",
-  "covers": "Seven-storey gallery frame and core column redesign",
+  "covers": "Seven-storey RC building with a lift and a stair: slabs and walls as shells, a rigid diaphragm per floor, wind",
   "format": 2,
   "values": {
     "base.allZero": false,

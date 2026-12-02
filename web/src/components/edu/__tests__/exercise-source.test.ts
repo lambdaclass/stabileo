@@ -46,7 +46,7 @@ describe('the example list is usable for teaching', () => {
     const ids = EXERCISE_EXAMPLES.map((e) => e.id);
     expect(ids).toContain('simply-supported');
     expect(ids).toContain('cantilever');
-    expect(ids).toContain('truss');
+    expect(ids).toEqual(expect.arrayContaining(['pratt-truss', 'howe-truss']));
     expect(ids).toContain('portal-frame');
     expect(EXERCISE_EXAMPLES.length).toBeGreaterThanOrEqual(8);
   });

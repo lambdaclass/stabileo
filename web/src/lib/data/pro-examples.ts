@@ -88,7 +88,7 @@ export interface ProExample {
   selfWeight: ExampleSelfWeight;
   combinations: ExampleCombinations;
   loads: ExampleLoads;
-  load: () => Promise<void>;
+  load: () => Promise<boolean>;
 }
 
 /** One heading with its cards, ready to render. */
@@ -215,8 +215,9 @@ function finishExample(ex: ProExample, generate: typeof generateExampleLoads | u
   });
 }
 
-function loadExample(ex: ProExample): Promise<void> {
-  return withExampleProgress(ex.nameKey, beforeLoads => loadExampleModel(ex, beforeLoads));
+async function loadExample(ex: ProExample): Promise<boolean> {
+  await withExampleProgress(ex.nameKey, beforeLoads => loadExampleModel(ex, beforeLoads));
+  return true;
 }
 
 type Entry = Omit<ProExample, 'nameKey' | 'descKey' | 'purposeKey' | 'lookKey' | 'groupKey' | 'load' | 'loads'> & { loads?: ExampleLoads };
