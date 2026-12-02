@@ -37,10 +37,16 @@ function sceneLiterals(path: string): number {
     .reduce((n, l) => n + (l.replace(/ink3\(0x[0-9a-fA-F]{6}\)/g, '').match(/0x[0-9a-fA-F]{6}\b/g)?.length ?? 0), 0);
 }
 
-/** 2D contexts taken without `themedContext` / `themeCanvas`, whose colours the light theme cannot reach. */
+/** 2D contexts not handed straight to `themeCanvas`, nor taken with `themedContext`, so the light theme cannot reach their colours. */
 function rawContextsIn(text: string): number {
-  return text.split('\n')
-    .filter((l) => /getContext\(\s*(['"`])2d\1\s*[,)]/.test(l) && !/themeCanvas\(|themedContext\(/.test(l)).length;
+  let n = 0;
+  for (const m of text.matchAll(/\bgetContext\(\s*(['"`])2d\1\s*[,)]/g)) {
+    const before = text.slice(0, m.index).replace(/\s*\??\.\s*$/, '');
+    const receiver = /([\w$.!?\])]+)$/.exec(before)?.[1] ?? '';
+    const wrapped = new RegExp(`themeCanvas\\(\\s*${receiver.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`).test(before);
+    if (!wrapped) n++;
+  }
+  return n;
 }
 
 const rawContexts = (path: string) => rawContextsIn(readFileSync(path, 'utf8'));
@@ -78,6 +84,21 @@ describe('the raw-context census', () => {
     expect(rawContextsIn(`const a = c.getContext('2d', { willReadFrequently: true });`)).toBe(1);
     expect(rawContextsIn(`const a = c.getContext( "2d" , opts);`)).toBe(1);
     expect(rawContextsIn(`const a = themeCanvas(c.getContext("2d")!);`)).toBe(0);
+    expect(rawContextsIn(`const a = themeCanvas(\n  this.canvas.getContext('2d')!,\n);`)).toBe(0);
+  });
+
+  it('counts a call split across lines', () => {
+    expect(rawContextsIn(`const a = c.getContext(\n  '2d',\n  { alpha: false },\n);`)).toBe(1);
+    expect(rawContextsIn(`const a = c\n  .getContext('2d');`)).toBe(1);
+    expect(rawContextsIn(`const a = c?.getContext(\n'2d');`)).toBe(1);
+    expect(rawContextsIn(`const a = themeCanvas(\n  c\n    .getContext(\n      '2d',\n    )!,\n);`)).toBe(0);
+  });
+
+  it('exempts only the call themeCanvas wraps, not a raw one beside it', () => {
+    expect(rawContextsIn(`const a = themeCanvas(c.getContext('2d')!), b = d.getContext('2d');`)).toBe(1);
+    expect(rawContextsIn(`const b = d.getContext('2d'); const a = themeCanvas(c.getContext('2d')!);`)).toBe(1);
+    expect(rawContextsIn(`themeCanvas(x); const b = d.getContext('2d');`)).toBe(1);
+    expect(rawContextsIn(`const n = themedContext(c); const b = d.getContext('2d');`)).toBe(1);
     expect(rawContextsIn(`const a = c.getContext('webgl2');`)).toBe(0);
     expect(rawContextsIn(`const a = c.getContext('2dx');`)).toBe(0);
   });

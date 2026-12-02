@@ -72,7 +72,7 @@ function svelteFiles(dir: string): string[] {
 const WHITE_LABEL = /(^|[\s;{])color\s*:\s*(?:white|#fff|#ffffff|var\(--st-text-on-accent\))\s*(?=;|\}|$)/i;
 const STATE = /:(?:hover|focus-visible|focus|active)\b|:not\([^)]*\)/g;
 
-export function whiteLabelGrounds(css: string): string[] {
+function whiteLabelGrounds(css: string): string[] {
   const rules = [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]*)\{([^{}]*)\}/g)].map((m) => ({
     selectors: m[1].split(',').map((x) => x.trim()).filter(Boolean),
     body: m[2],
