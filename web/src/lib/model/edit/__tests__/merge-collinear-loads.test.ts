@@ -28,6 +28,7 @@ describe('merging collinear members with loads on some of them', () => {
     modelStore.addDistributedLoad3D(b2, 0, 0, -1, -3, 1, 2);
 
     const before = modelStore.loads;
+    const copied = JSON.parse(JSON.stringify(before)) as typeof before;
     const r = mergeCollinear([a1, a2]);
     expect(r.merged).toEqual([{ elementId: a1, absorbed: 1 }]);
     expect(modelStore.loads).toBe(before);
@@ -38,9 +39,9 @@ describe('merging collinear members with loads on some of them', () => {
     expect(after.slice(0, kept.length)).toEqual(kept);
     const moved = after.slice(kept.length).map(({ id: _id, ...d }) => d);
     expect(moved).toEqual([
-      { type: 'distributed3d', ...pick(before, 0), elementId: b1, a: 2 },
-      { type: 'distributed3d', ...pick(before, 2), elementId: b1, a: 0.5, b: 1.5 },
-      { type: 'distributed3d', ...pick(before, 4), elementId: b1, a: 3, b: 4 },
+      { type: 'distributed3d', ...pick(copied, 0), elementId: b1, a: 2 },
+      { type: 'distributed3d', ...pick(copied, 2), elementId: b1, a: 0.5, b: 1.5 },
+      { type: 'distributed3d', ...pick(copied, 4), elementId: b1, a: 3, b: 4 },
     ]);
     expect(after).toHaveLength(5);
   });
@@ -54,6 +55,22 @@ describe('merging collinear members with loads on some of them', () => {
     expect(mergeCollinear([b1, b2]).refused).toEqual({ thermal: 1 });
     modelStore.addThermalLoad(b2, 10, 0);
     expect(mergeCollinear([b1, b2]).merged).toEqual([{ elementId: b1, absorbed: 1 }]);
+    expect(modelStore.elements.has(b2)).toBe(false);
+    expect(modelStore.loads.filter((l) => l.type === 'thermal').map(({ type, data: { id: _id, ...d } }) => ({ type, ...d })))
+      .toEqual([{ type: 'thermal', elementId: b1, dtUniform: 10, dtGradient: 0 }]);
+  });
+
+  it('refuses a chain with a tendon on the member it would absorb, or on the one it keeps, and leaves the tendon on its member', () => {
+    const tendon = (elementId: number) => modelStore.addLoadEntry({ type: 'prestress3d', data: { id: 0, elementId, force: 500, eI: 0, eM: -0.1, eJ: 0 } });
+    const [a1, a2] = line(0);
+    tendon(a2);
+    const [b1, b2] = line(4);
+    tendon(b1);
+    const before = JSON.parse(JSON.stringify(modelStore.loads));
+    expect(mergeCollinear([a1, a2, b1, b2])).toMatchObject({ merged: [], refused: { prestress: 2 } });
+    expect([a1, a2, b1, b2].every((id) => modelStore.elements.has(id))).toBe(true);
+    expect(JSON.parse(JSON.stringify(modelStore.loads))).toEqual(before);
+    expect(modelStore.loads.map((l) => l.type === 'prestress3d' && l.data.elementId)).toEqual([a2, b1]);
   });
 });
 
