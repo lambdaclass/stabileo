@@ -18316,7 +18316,7 @@ const en: Record<string, string> = {
   "building.facades.place": "Place {n} wall(s)",
   "building.facades.placed": "{n} wall load(s) placed; {missing} found no slab under them.",
   "building.loads.show": "Show the loads",
-  "building.loads.showHint": "While modeling the building the loads stay hidden so they don't cover the drawing; show them here to review them.",
+  "building.loads.showHint": "While modeling the building the loads stay hidden so they don't cover the drawing. Show them here to review them all together: each story's, the slab systems' weight, the stairs' and those of the walls carried as loads, each on what takes it in the analysis.",
   "building.elements.columns": "Columns and walls",
   "building.elements.beams": "Beams",
   "building.elements.slabs": "Slabs",

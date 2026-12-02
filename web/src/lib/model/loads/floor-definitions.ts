@@ -138,6 +138,18 @@ export function targetsOf(m: DefinitionModel, def: FloorLoadDef, own: GroupMembe
   }
 }
 
+/** Whether a slab of the building stands at `z`, meshed or not: its outline's or its panel's nodes there. */
+function levelHasSlab(m: DefinitionModel, z: number | undefined): boolean {
+  if (z === undefined) return false;
+  for (const g of m.groups.values()) {
+    const d = g.data as { kind?: string; surface?: { loops?: number[] }; meshAtSolve?: { panel?: number[] } } | undefined;
+    if (g.kind !== 'physicalMember' || d?.kind !== 'slab') continue;
+    const ids = d.surface ? (g.members.nodes ?? []).slice(0, d.surface.loops?.[0] ?? 0) : d.meshAtSolve?.panel ?? [];
+    if (ids.length && ids.every((id) => { const n = m.nodes.get(id); return !!n && Math.abs((n.z ?? 0) - z) <= TOL; })) return true;
+  }
+  return false;
+}
+
 /** One stored definition's loads. */
 export function expandFloorLoad(m: DefinitionModel, defId: number, opts: { leftHand: boolean }): Expansion {
   const g = m.groups.get(defId);
@@ -179,7 +191,8 @@ export function expandDefinition(m: DefinitionModel, def: FloorLoadDef, own: Gro
     for (const id of tg.quads) if (reached('quad', m.quads.get(id)?.nodes)) loads.push({ type: 'surface3d', data: { id: 0, quadId: id, q: def.q, ...extra, ...mark } });
     for (const id of tg.plates) if (reached('plate', m.plates.get(id)?.nodes)) loads.push({ type: 'surface3d', data: { id: 0, quadId: id, on: 'plate', q: def.q, ...extra, ...mark } });
     if (loads.length) return { defId, loads, result: null, totalKN: NaN };
-    if (!storey) return none('nothingTargeted');
+    // A storey with slabs not meshed yet waits for them: its beams would take the load the slabs carry.
+    if (!storey || levelHasSlab(m, (def.target as { z?: number }).z)) return none('nothingTargeted');
   }
   const distribution = def.distribution === 'slab' ? 'twoWay' : def.distribution;
 

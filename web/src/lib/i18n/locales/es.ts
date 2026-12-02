@@ -18305,7 +18305,7 @@ const es: Record<string, string> = {
   "building.facades.place": "Colocar {n} muro(s)",
   "building.facades.placed": "{n} carga(s) de muro colocada(s); {missing} sin losa debajo.",
   "building.loads.show": "Mostrar las cargas",
-  "building.loads.showHint": "Mientras se modela el edificio las cargas quedan ocultas para no tapar el dibujo; mostralas acá para revisarlas.",
+  "building.loads.showHint": "Mientras se modela el edificio las cargas quedan ocultas para no tapar el dibujo. Mostralas acá para revisarlas todas juntas: las de cada planta, el peso de los sistemas de losa, las de las escaleras y las de los tabiques llevados como carga, cada una sobre lo que la recibe en el cálculo.",
   "building.elements.columns": "Columnas y tabiques",
   "building.elements.beams": "Vigas",
   "building.elements.slabs": "Losas",

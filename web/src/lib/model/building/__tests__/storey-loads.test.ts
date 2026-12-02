@@ -6,6 +6,9 @@ import { placeSlabOnPlan } from '../slab-on-plan';
 import { setStoreyLoad, storeyLoad } from '../storey-loads';
 import { syncDefinedLoadsForAnalysis } from '../../../store/defined-loads';
 import { preparePlatesForAnalysis } from '../../../store/physical-plates';
+import { prepareAnalysisModel } from '../../../store/prepare-analysis-model';
+import { addFloorLoadDef } from '../../../store/defined-loads';
+import { addSlabLoads } from '../../../pro/ai-building/draft';
 
 const levels: Level[] = [{ id: 'N0', name: 'PB', z: 0 }, { id: 'N1', name: 'P1', z: 3 }];
 const corners: Array<[number, number]> = [[0, 0], [6, 0], [6, 4], [0, 4]];
@@ -34,4 +37,35 @@ describe('a storey\'s load', () => {
     expect(fromStorey('surface3d').length, 'the slab carries it').toBeGreaterThan(0);
     expect(fromStorey('distributed3d'), 'and the beams no longer take it straight').toHaveLength(0);
   });
+
+  it('with its slab drawn and not meshed yet, waits for it instead of loading the beams; meshed, the slab carries q times its area once', () => {
+    frame();
+    placeSlabOnPlan({ corners: corners.map(([x, y]) => ({ x, y })), level: levels[1]!, thickness: 0.15, materialId: 1 });
+    expect(setStoreyLoad(levels[1]!, 'dead', 2)).toBe(true);
+    syncDefinedLoadsForAnalysis();
+    expect(fromStorey('distributed3d'), 'the beams wait for the slab').toHaveLength(0);
+    expect(prepareAnalysisModel().plates.ok).toBe(true);
+    syncDefinedLoadsForAnalysis();
+    const area = (q: number) => { const p = modelStore.quads.get(q)?.nodes.map((n) => modelStore.nodes.get(n)!) ?? []; return p.length === 4 ? Math.abs((p[2]!.x - p[0]!.x) * (p[3]!.y - p[1]!.y) - (p[2]!.y - p[0]!.y) * (p[3]!.x - p[1]!.x)) / 2 : 0; };
+    const total = fromStorey('surface3d').reduce((s, l) => s + (l.data as { q: number; quadId: number }).q * area((l.data as { quadId: number }).quadId), 0);
+    expect(total).toBeCloseTo(2 * 6 * 4, 6);
+    expect(fromStorey('distributed3d')).toHaveLength(0);
+  });
+
+  it('Stabileo AI\'s loads are the storeys\' own, and a level\'s plain slab load from before is taken as the storey\'s: stating it again replaces it, never adds a second', () => {
+    frame();
+    modelStore.setGrid({ axes: [], levels });
+    addSlabLoads([{ name: 'P1', z: 3 }], 2, 3);
+    expect(storeyLoad(levels[1]!, 'dead')).toBe(2);
+    expect(storeyLoad(levels[1]!, 'live')).toBe(3);
+    modelStore.clear(); historyStore.clear(); frame();
+    const dead = modelStore.model.loadCases.find((c) => c.type === 'D')!.id;
+    addFloorLoadDef('Dead load · P1', { caseId: dead, q: 1.5, target: { by: 'level', z: 3 }, distribution: 'slab' });
+    expect(storeyLoad(levels[1]!, 'dead')).toBe(1.5);
+    setStoreyLoad(levels[1]!, 'dead', 2.5);
+    const defs = [...modelStore.model.groups.values()].filter((g) => g.kind === 'floorLoad');
+    expect(defs).toHaveLength(1);
+    expect((defs[0]!.data as { q: number }).q).toBe(2.5);
+  });
 });
+

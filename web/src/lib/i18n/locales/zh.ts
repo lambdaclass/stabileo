@@ -17891,7 +17891,7 @@ const zh: Translations = {
   "building.facades.place": "布置 {n} 道墙",
   "building.facades.placed": "已布置 {n} 道墙荷载；{missing} 道下方没有楼板。",
   "building.loads.show": "显示荷载",
-  "building.loads.showHint": "建模期间荷载保持隐藏，以免遮挡图形；可在此处显示以便检查。",
+  "building.loads.showHint": "建模期间荷载默认隐藏，以免遮挡图形。在此显示即可一并检查全部荷载：各楼层荷载、楼板体系自重、楼梯荷载以及按荷载处理的墙的荷载，各自作用在计算中承受它的构件上。",
   "building.elements.columns": "柱和墙",
   "building.elements.beams": "梁",
   "building.elements.slabs": "楼板",

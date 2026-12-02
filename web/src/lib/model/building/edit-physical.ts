@@ -542,8 +542,8 @@ export function selectPhysical(ids: readonly number[], add = false): void {
     const g = modelStore.model.groups.get(id);
     if (!g || g.kind !== PHYSICAL_GROUP_KIND) continue;
     for (const e of g.members.elements ?? []) els.add(e);
-    // A stair is picked whole, as a plate is, even put on its supports as loads with nothing of its own to light.
-    if (plateEntry(id) || isCirculation(g)) plates.push(id);
+    // A stair is picked whole, as a plate is, and so is anything with nothing of its own to light: a stair put on its supports as loads, a wall carried as a load.
+    if (plateEntry(id) || isCirculation(g) || (!(g.members.elements ?? []).length && !(g.members.quads ?? []).length && !(g.members.plates ?? []).length)) plates.push(id);
     else for (const q of g.members.quads ?? []) shells.add(`q${q}`);
   }
   uiStore.setSelection(new Set(add ? uiStore.selectedNodes : []), els, true, shells);

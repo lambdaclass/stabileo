@@ -55,7 +55,7 @@ import { asBuiltShellKeys, asBuiltShown } from './building-detail';
 import { byElement, memberElementColour, shellFaceColour } from './model-colours.svelte';
 import { physicalDataOf } from '../model/physical';
 import { piece } from '../store/curved-members';
-import { plateGeometry, plateLoops } from '../model/physical/plate';
+import { facingUp, plateGeometry, plateLoops } from '../model/physical/plate';
 import { syncStairSteps } from './stair-steps-sync';
 import type { SolverNode3D } from '../engine/types-3d';
 import {
@@ -1526,7 +1526,8 @@ export function syncLocalAxes(ctx: SceneSyncContext): void {
         cx += a[0]; cy += a[1]; cz += a[2];
       }
       const origin = new THREE.Vector3(cx / pts.length, cy / pts.length, cz / pts.length);
-      group.add(createLocalAxesTriad(origin, { ex: f.u, ey: f.v, ez: f.n, L: per / pts.length } as never, { withLabels: wholePlates.length <= LABEL_CAP }));
+      const up = facingUp(f);
+      group.add(createLocalAxesTriad(origin, { ex: up.u, ey: up.v, ez: up.n, L: per / pts.length } as never, { withLabels: wholePlates.length <= LABEL_CAP }));
     }
     for (const [id, plate] of visiblePlates()) if (!ownedByWhole.has(`p${id}`)) addShellTriad(`p${id}`, [...plate.nodes]);
     for (const [id, quad] of visibleQuads()) if (!ownedByWhole.has(`q${id}`)) addShellTriad(`q${id}`, [...quad.nodes]);

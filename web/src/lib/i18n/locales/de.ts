@@ -18153,7 +18153,7 @@ const de: Translations = {
   "building.facades.place": "{n} Wand/Wände setzen",
   "building.facades.placed": "{n} Wandlast(en) gesetzt; {missing} ohne Decke darunter.",
   "building.loads.show": "Lasten anzeigen",
-  "building.loads.showHint": "Beim Modellieren des Gebäudes bleiben die Lasten ausgeblendet, damit sie die Zeichnung nicht verdecken; hier können Sie sie zur Prüfung einblenden.",
+  "building.loads.showHint": "Während das Gebäude modelliert wird, bleiben die Lasten verborgen, um die Zeichnung nicht zu verdecken. Blenden Sie sie hier ein, um alle zusammen zu prüfen: die jedes Geschosses, das Gewicht der Deckensysteme, die der Treppen und die der als Last angesetzten Wände, jede auf dem, was sie in der Berechnung aufnimmt.",
   "building.elements.columns": "Stützen und Wände",
   "building.elements.beams": "Träger",
   "building.elements.slabs": "Decken",

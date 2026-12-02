@@ -3,6 +3,7 @@
  * cells as quadrilateral or triangular shells, and the members along its boundary cut at the
  * mesh's boundary nodes so slab and beam share them. One undo step.
  */
+import { facesDown, turned } from '../shell-facing';
 import { modelStore } from '../../store/model.svelte';
 import { findCoincidentNode } from '../../engine/mesh-weld';
 import { weldTolerance } from '../weld-tolerance';
@@ -138,8 +139,11 @@ export function applyPlacedMesh(mesh: MeshOutput, o: MeshApplyOptions, placement
       const created = new Map<number, number>();
       for (const [id, [x, y, z]] of placement.newNodes) created.set(id, modelStore.addNode(x, y, z || undefined));
       out.nodeIds = placement.nodeIds.map(id => created.get(id) ?? id);
+      const at = (id: number) => modelStore.nodes.get(id)!;
       for (const cell of placement.cells) {
-        const nodes = cell.nodes.map(id => created.get(id) ?? id);
+        const mapped = cell.nodes.map(id => created.get(id) ?? id);
+        // A slab's shell faces up however its outline ran (`shell-facing.ts`); an upright one is left as it is.
+        const nodes = facesDown(mapped.map(at)) ? turned(mapped) : mapped;
         const materialId = cell.materialId ?? o.materialId;
         const thickness = cell.thickness ?? o.thickness;
         if (nodes.length === 4) {

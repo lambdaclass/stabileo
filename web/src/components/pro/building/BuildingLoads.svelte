@@ -17,6 +17,9 @@
   import { buildingUi } from '../../../lib/store/building-ui.svelte';
   import { deadCaseId } from '../../../lib/store/use-zones';
   import { layerSegments, placeFacades, wallLines } from '../../../lib/model/building/facades';
+  import { onMount } from 'svelte';
+  import { prepareAnalysisModel } from '../../../lib/store/prepare-analysis-model';
+  import { syncDefinedLoads } from '../../../lib/store/defined-loads';
 
   const storeys = $derived(sortedLevels(modelStore.grid).slice(1).reverse());
   const uses = OCCUPANCY_TABLE_2025.filter((o) => o.uniformKNm2 !== null);
@@ -55,12 +58,32 @@
     facNote = tp('building.facades.placed', { n: r.placed, missing: r.noSlab });
   }
   const drawn = $derived.by(() => { void modelStore.model.groups; return [...modelStore.model.groups.values()].filter((g) => g.kind === 'floorLoad' && (g.data as { drawn?: unknown } | undefined)?.drawn).length; });
+
+  /*
+   * Every load on the shells it acts on, as the solve will have it: the slabs meshed and the loads
+   * stated as definitions written onto them, beside those put on shells and beams at once (a
+   * stair's, a partition's on its beam). When the loads are shown, and not before: it meshes.
+   */
+  let ready = $state<string | null>(null);
+  function prepare() {
+    const r = prepareAnalysisModel();
+    syncDefinedLoads();
+    const p = r.plates;
+    ready = p.ok ? null : 'error' in p ? p.error
+      : tp({ needsMesh: 'plates.analysisNeedsMesh', invalid: 'plates.analysisInvalid', localLoads: 'plates.analysisLocalLoads', refused: 'plates.analysisMeshRefused' }[p.reason], { names: p.plates.join(', ') });
+  }
+  onMount(() => { if (buildingUi.showLoads) prepare(); });
+  function show(v: boolean) {
+    if (v) prepare();
+    buildingUi.showLoads = v;
+  }
 </script>
 
 <section class="pk-card bl" data-testid="building-loads">
   <h4 class="pk-heading">{t('building.loads.title')}</h4>
-  <label class="bl-show" title={t('building.loads.showHint')}><input type="checkbox" bind:checked={() => buildingUi.showLoads, (v) => (buildingUi.showLoads = v)} data-testid="building-loads-show" /> {t('building.loads.show')}</label>
+  <label class="bl-show" title={t('building.loads.showHint')}><input type="checkbox" bind:checked={() => buildingUi.showLoads, show} data-testid="building-loads-show" /> {t('building.loads.show')}</label>
   <Hint text={t('building.loads.hint')} />
+  {#if ready}<p class="pk-warn" role="status" data-testid="building-loads-unready">{ready}</p>{/if}
 
   <h5 class="bl-h">{t('building.loads.simple')}</h5>
   <table class="bl-t">

@@ -17958,7 +17958,7 @@ const pt: Translations = {
   "building.facades.place": "Colocar {n} parede(s)",
   "building.facades.placed": "{n} carga(s) de parede colocada(s); {missing} sem laje embaixo.",
   "building.loads.show": "Mostrar as cargas",
-  "building.loads.showHint": "Enquanto se modela o edifício as cargas ficam ocultas para não cobrir o desenho; mostre-as aqui para revisá-las.",
+  "building.loads.showHint": "Enquanto o edifício é modelado as cargas ficam ocultas para não cobrir o desenho. Mostre-as aqui para revisá-las todas juntas: as de cada pavimento, o peso dos sistemas de laje, as das escadas e as das paredes levadas como carga, cada uma sobre o que a recebe no cálculo.",
   "building.elements.columns": "Pilares e paredes",
   "building.elements.beams": "Vigas",
   "building.elements.slabs": "Lajes",
