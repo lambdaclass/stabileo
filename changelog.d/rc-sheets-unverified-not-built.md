@@ -2,4 +2,10 @@
 
 #### Reinforcement that does not verify is not drawn or scheduled (2026-12-02)
 
-A beam, column, wall, footing or stair whose proposed bars do not verify, including one that fails only for a missing input such as a wall that is one element along its base, is left out of the exported plans, the bending schedule (CSV and BVBS) and the IFC bars, and the schedule names the rows it leaves out. A wall in that state shows "Not verified" instead of its bar drawing. Bars set by hand are still drawn and scheduled.
+A beam, column, wall, footing or stair whose proposed bars do not verify, including one that fails only for a missing input such as a wall with fewer than two elements along its base, is left out of the exported plans, the bending schedule (CSV and BVBS) and the IFC bars, and the schedule names the rows it leaves out. A wall in that state shows "Not verified" instead of its bar drawing. Bars set by hand are still drawn and scheduled.
+
+A slab panel whose proposal does not verify, such as a balcony whose deflection cannot be read, has the bar packages that lie only on it left out of the plans and the schedule, and is named as not drawn. A column, slab or beam line whose proposal does not verify is marked "Not verified" over its drawing.
+
+A row that fails only for a missing input keeps the failing ✕ mark, with the missing input as its reason. A pier built from walls refused for their mesh reads "Needs a finer wall mesh", and its zone columns, designed from the same forces, are left out of the plans and the schedule.
+
+Under TS 500, the deflection refused for the roof live load keeps the note that the check is still to be confirmed against the text of TS 500.
