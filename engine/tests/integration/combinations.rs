@@ -848,4 +848,19 @@ fn spatial_combination_sums_each_case_shell_stresses_and_refuses_a_case_missing_
             assert!(refused.unwrap_err().contains("lists its quads differently"));
         }
     }
+    let mut renumbered = full.clone();
+    renumbered.quad_stresses[0].element_id += 1;
+    assert!(full.quad_nodal_stresses.len() > 1);
+    let mut reordered_nodes = full.clone();
+    reordered_nodes.quad_nodal_stresses.swap(0, 1);
+    assert_ne!(reordered_nodes.quad_nodal_stresses[0].node_index, full.quad_nodal_stresses[0].node_index);
+    for (other, what) in [(&renumbered, "lists its quads differently"), (&reordered_nodes, "lists its nodal shell stresses differently")] {
+        assert_eq!(other.quad_stresses.len(), full.quad_stresses.len());
+        assert_eq!(other.quad_nodal_stresses.len(), full.quad_nodal_stresses.len());
+        for (a, b) in [(&full, other), (other, &full)] {
+            for refused in combine(a, b) {
+                assert!(refused.unwrap_err().contains(what));
+            }
+        }
+    }
 }
