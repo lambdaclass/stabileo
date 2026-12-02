@@ -13,7 +13,7 @@ import {
   type Diagram3DKind,
 } from '../engine/diagrams-3d';
 import { createTextSprite } from './selection-helpers';
-import { diagramColors, envelopeColors } from './result-colors';
+import { diagramColors, envelopeColors, shapeColors, MAX_FILL_OPACITY } from './result-colors';
 import { structureNodes } from './node-scale';
 import type { UnitSystem } from '../utils/units';
 import { GLOBAL_Z } from '../geometry/coordinate-system';
@@ -211,7 +211,7 @@ export function createDiagramGroup3D(
       const fillMat = new THREE.MeshBasicMaterial({
         color: colors.fill,
         transparent: true,
-        opacity: 0.35,
+        opacity: MAX_FILL_OPACITY,
         side: THREE.DoubleSide,
         depthWrite: false,
       });
@@ -488,5 +488,20 @@ export function createEnvelopeDiagramGroup3D(
     }
   }
 
+  return group;
+}
+
+export function tintOverlayDiagram(group: THREE.Group): THREE.Group {
+  const tint = shapeColors();
+  group.traverse((child) => {
+    if ((child as THREE.Mesh).isMesh && (child as THREE.Mesh).material) {
+      const mat = (child as THREE.Mesh).material as THREE.MeshBasicMaterial;
+      mat.color.setHex(tint.overlayFill);
+      mat.opacity = 0.2;
+    } else if ((child as THREE.Line).isLine && (child as THREE.Line).material) {
+      const mat = (child as THREE.Line).material as THREE.LineBasicMaterial;
+      mat.color.setHex(tint.overlayLine);
+    }
+  });
   return group;
 }

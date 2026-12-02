@@ -20,7 +20,7 @@ import { eiOf } from '../engine/member-deflection';
 import { deformedView, nodesToLabel } from '../store/deformed-view.svelte';
 import { viewState, memberLabelText, nodeLabelText, viewVisibility, visibleElements, visiblePlates, visibleQuads, visibleNodes } from '../store/view-state.svelte';
 import { viewCategories } from '../store/view-categories.svelte';
-import { createDiagramGroup3D, createEnvelopeDiagramGroup3D } from '../three/diagram-render-3d';
+import { createDiagramGroup3D, createEnvelopeDiagramGroup3D, tintOverlayDiagram } from '../three/diagram-render-3d';
 import { shapeColors } from '../three/result-colors';
 import { structureNodes } from '../three/node-scale';
 import { COLORS, setGroupColor, disposeObject, axialForceColor, verificationVisual, createTextSpriteCached, heatmapColor, LABEL_SCREEN } from '../three/selection-helpers';
@@ -454,17 +454,7 @@ export function syncDiagrams3D(ctx: ResultsSyncContext): void {
         modelStore.sections,
         resultsStore.drawPositiveTowardLocalAxes,
       );
-      const tint = shapeColors();
-      ctx.overlayDiagramGroup.traverse((child) => {
-        if ((child as THREE.Mesh).isMesh && (child as THREE.Mesh).material) {
-          const mat = (child as THREE.Mesh).material as THREE.MeshBasicMaterial;
-          mat.color.setHex(tint.overlayFill);
-          mat.opacity = 0.2;
-        } else if ((child as THREE.Line).isLine && (child as THREE.Line).material) {
-          const mat = (child as THREE.Line).material as THREE.LineBasicMaterial;
-          mat.color.setHex(tint.overlayLine);
-        }
-      });
+      tintOverlayDiagram(ctx.overlayDiagramGroup);
       ctx.resultsParent.add(ctx.overlayDiagramGroup);
       if (import.meta.env.VITE_E2E === '1' && kind === 'momentY' && ctx.overlayDiagramGroup.children.length) {
         Reflect.set(window, '__overlayMomentPeak', ctx.overlayDiagramGroup.userData.peak);
