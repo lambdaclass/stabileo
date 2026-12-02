@@ -8,22 +8,34 @@ const WEB = join(__dirname, '../../../..');
 const E2E = join(WEB, 'e2e');
 const PLAYWRIGHT_TEST = /\.(?:spec|test)\.[cm]?[jt]sx?$/;
 
-type Import = { spec: string; loader: boolean };
+type Import = { spec: string; registration: string | null };
 
-const isLoaderThunk = (call: ts.Node): boolean => ts.isArrowFunction(call.parent) && call.parent.body === call;
+const BROWSER_REGISTRATIONS = new Map([['src/components/tools/registry.ts', 'page']]);
+
+function registration(call: ts.Node): string | null {
+  const thunk = call.parent;
+  if (!ts.isArrowFunction(thunk) || thunk.body !== call || !ts.isPropertyAssignment(thunk.parent) || thunk.parent.initializer !== thunk) return null;
+  const name = thunk.parent.name;
+  return ts.isIdentifier(name) || ts.isStringLiteral(name) ? name.text : null;
+}
+
+function parse(file: string): ts.SourceFile {
+  const text = readFileSync(file, 'utf8');
+  if (!file.endsWith('.svelte')) return ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+  const code = [...text.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]).join('\n');
+  return ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+}
 
 function runtimeImports(file: string): Import[] {
-  const text = readFileSync(file, 'utf8');
-  const code = file.endsWith('.svelte') ? [...text.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]).join('\n') : text;
-  const source = ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true, /\.[cm]?jsx?$/.test(file) ? ts.ScriptKind.JS : ts.ScriptKind.TS);
+  const source = parse(file);
   const specs: Import[] = [];
   const visit = (node: ts.Node): void => {
-    if (ts.isImportDeclaration(node) && !node.importClause?.isTypeOnly && ts.isStringLiteral(node.moduleSpecifier)) specs.push({ spec: node.moduleSpecifier.text, loader: false });
-    else if (ts.isExportDeclaration(node) && !node.isTypeOnly && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier)) specs.push({ spec: node.moduleSpecifier.text, loader: false });
-    else if (ts.isImportEqualsDeclaration(node) && !node.isTypeOnly && ts.isExternalModuleReference(node.moduleReference) && ts.isStringLiteralLike(node.moduleReference.expression)) specs.push({ spec: node.moduleReference.expression.text, loader: false });
+    if (ts.isImportDeclaration(node) && !node.importClause?.isTypeOnly && ts.isStringLiteral(node.moduleSpecifier)) specs.push({ spec: node.moduleSpecifier.text, registration: null });
+    else if (ts.isExportDeclaration(node) && !node.isTypeOnly && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier)) specs.push({ spec: node.moduleSpecifier.text, registration: null });
+    else if (ts.isImportEqualsDeclaration(node) && !node.isTypeOnly && ts.isExternalModuleReference(node.moduleReference) && ts.isStringLiteralLike(node.moduleReference.expression)) specs.push({ spec: node.moduleReference.expression.text, registration: null });
     else if (ts.isCallExpression(node) && node.arguments[0] && ts.isStringLiteralLike(node.arguments[0])) {
-      if (node.expression.kind === ts.SyntaxKind.ImportKeyword) specs.push({ spec: node.arguments[0].text, loader: isLoaderThunk(node) });
-      else if (ts.isIdentifier(node.expression) && node.expression.text === 'require') specs.push({ spec: node.arguments[0].text, loader: isLoaderThunk(node) });
+      if (node.expression.kind === ts.SyntaxKind.ImportKeyword) specs.push({ spec: node.arguments[0].text, registration: registration(node) });
+      else if (ts.isIdentifier(node.expression) && node.expression.text === 'require') specs.push({ spec: node.arguments[0].text, registration: registration(node) });
     }
     ts.forEachChild(node, visit);
   };
@@ -63,14 +75,16 @@ function virtualChain(start: string, root = WEB, specs = E2E): string[] | null {
   while (queue.length) {
     const file = queue.shift()!;
     const browserOnly = file !== start && !file.startsWith(specs + sep);
-    for (const { spec, loader } of runtimeImports(file)) {
+    const registered = browserOnly ? BROWSER_REGISTRATIONS.get(relative(root, file).split(sep).join('/')) : undefined;
+    for (const { spec, registration: name } of runtimeImports(file)) {
       if (spec.startsWith('virtual:')) {
         const chain = [spec, file];
         for (let f = parent.get(file); f; f = parent.get(f)) chain.push(f);
         return chain.map((x) => (x.startsWith('virtual:') ? x : relative(root, x)));
       }
-      if (!spec.startsWith('.') || (browserOnly && loader && spec.endsWith('.svelte'))) continue;
+      if (!spec.startsWith('.')) continue;
       const next = resolve(file, spec);
+      if (next?.endsWith('.svelte') && registered !== undefined && name === registered) continue;
       if (next && !parent.has(next)) { parent.set(next, file); queue.push(next); }
     }
   }
@@ -85,10 +99,31 @@ function playwrightTests(dir: string): string[] {
   });
 }
 
+function calledRegistrations(file: string): string[] {
+  const names = new Set(BROWSER_REGISTRATIONS.values());
+  const calls: string[] = [];
+  const visit = (node: ts.Node): void => {
+    if (ts.isCallExpression(node)) {
+      const callee = node.expression;
+      if (ts.isPropertyAccessExpression(callee) && names.has(callee.name.text)) calls.push(callee.name.text);
+      if (ts.isElementAccessExpression(callee) && ts.isStringLiteralLike(callee.argumentExpression) && names.has(callee.argumentExpression.text)) calls.push(callee.argumentExpression.text);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(parse(file));
+  return calls;
+}
+
 const playwrightLoads = (): string[] => [join(WEB, 'playwright.config.ts'), join(E2E, 'global-setup.ts'), ...playwrightTests(E2E)];
 
 const FIXTURE = mkdtempSync(join(tmpdir(), 'e2e-imports-'));
 afterAll(() => rmSync(FIXTURE, { recursive: true, force: true }));
+
+function writeTemp(name: string, text: string): string {
+  const file = join(mkdtempSync(join(FIXTURE, 'file-')), name);
+  writeFileSync(file, text);
+  return file;
+}
 
 function fixture(files: Record<string, string>): (name: string) => string[] | null {
   const dir = mkdtempSync(join(FIXTURE, 'case-'));
@@ -105,6 +140,17 @@ describe('E2E specs load in Playwright', () => {
     expect(files.filter((f) => PLAYWRIGHT_TEST.test(f)).length).toBeGreaterThan(300);
     const broken = files.flatMap((f) => { const c = virtualChain(f); return c ? [c.join(' <- ')] : []; });
     expect(broken).toEqual([]);
+  });
+
+  it('no spec, config or e2e helper calls a browser-only component registration the import search skips', () => {
+    const e2eSources = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+      const p = join(dir, e.name);
+      if (e.isDirectory()) return e.name.startsWith('.') || e.name === 'node_modules' ? [] : e2eSources(p);
+      return /\.[cm]?[jt]sx?$/.test(e.name) ? [p] : [];
+    });
+    const files = [...new Set([...playwrightLoads(), ...e2eSources(E2E)])];
+    expect(files.flatMap((f) => calledRegistrations(f).map((name) => `${relative(WEB, f)}: ${name}()`))).toEqual([]);
+    expect(calledRegistrations(writeTemp('a.spec.ts', "for (const t of TOOLS) await t.page();\nawait TOOLS[0]['page']();\n"))).toEqual(['page', 'page']);
   });
 
   it('finds a compact import with no space after the keyword', () => {
@@ -135,19 +181,45 @@ describe('E2E specs load in Playwright', () => {
     expect(playwrightTests(dir).map((f) => relative(dir, f)).sort()).toEqual(['a.spec.ts', 'deep/b.spec.mts', 'deep/er/c.test.js']);
   });
 
-  it('does not follow a lazy component loader in a browser module a spec imports, which Playwright never calls, but follows a lazy module import and a component imported eagerly', () => {
+  it('does not follow a lazy component loader registered in the tools registry, which Playwright never calls, but follows a lazy module import and a component imported eagerly', () => {
+    const view = { 'src/components/tools/Page.svelte': "<script>import { t } from './i18n';</script>\n", 'src/components/tools/i18n.ts': "export { t } from 'virtual:public-i18n';\n" };
     const chain = fixture({
-      'e2e/tools.spec.ts': "import { page } from '../registry';\n",
-      'registry.ts': "export const page = () => import('./Page.svelte');\nexport const lib = () => import('./lib');\n",
-      'Page.svelte': "<script>import { t } from './i18n';</script>\n",
-      'i18n.ts': "export { t } from 'virtual:public-i18n';\n",
-      'lib.ts': "export const x = 1;\n",
+      ...view,
+      'e2e/tools.spec.ts': "import { TOOLS } from '../src/components/tools/registry';\n",
+      'src/components/tools/registry.ts': "export const TOOLS = [{ id: 'a', page: () => import('./Page.svelte'), lib: () => import('./lib') }];\n",
+      'src/components/tools/lib.ts': "export const x = 1;\n",
     });
     expect(chain('e2e/tools.spec.ts')).toBeNull();
     const lazy = fixture({ 'a.ts': "export const f = () => import('./i18n');\n", 'i18n.ts': "export { t } from 'virtual:public-i18n';\n" });
     expect(lazy('a.ts')).toEqual(['virtual:public-i18n', 'i18n.ts', 'a.ts']);
     const eager = fixture({ 'a.ts': "import Page from './Page.svelte';\nexport default Page;\n", 'Page.svelte': '<script lang="ts">\n  import { t } from \'virtual:public-i18n\';\n</script>\n<p>{t(\'x\')}</p>\n' });
     expect(eager('a.ts')).toEqual(['virtual:public-i18n', 'Page.svelte', 'a.ts']);
+  });
+
+  it('follows an expression-bodied component loader in any module that is not a known registration, even one a spec may call', () => {
+    const view = { 'src/Page.svelte': "<script>import { t } from './i18n';</script>\n", 'src/i18n.ts': "export { t } from 'virtual:public-i18n';\n" };
+    const other = fixture({ ...view, 'e2e/a.spec.ts': "import { page } from '../src/registry';\ntest('x', async () => { await page(); });\n", 'src/registry.ts': "export const page = () => import('./Page.svelte');\n" });
+    expect(other('e2e/a.spec.ts')).toEqual(['virtual:public-i18n', 'src/i18n.ts', 'src/Page.svelte', 'src/registry.ts', 'e2e/a.spec.ts']);
+    const otherProperty = fixture({ ...view, 'e2e/a.spec.ts': "import { R } from '../src/registry';\n", 'src/registry.ts': "export const R = { view: () => import('./Page.svelte') };\n" });
+    expect(otherProperty('e2e/a.spec.ts')).toEqual(['virtual:public-i18n', 'src/i18n.ts', 'src/Page.svelte', 'src/registry.ts', 'e2e/a.spec.ts']);
+  });
+
+  it('follows a lazy store.svelte import, which resolves to a module and not a component, even from the tools registry', () => {
+    const store = fixture({
+      'e2e/a.spec.ts': "import { TOOLS } from '../src/components/tools/registry';\n",
+      'src/components/tools/registry.ts': "export const TOOLS = [{ page: () => import('./store.svelte') }];\n",
+      'src/components/tools/store.svelte.ts': "export { t } from 'virtual:public-i18n';\n",
+    });
+    expect(store('e2e/a.spec.ts')).toEqual(['virtual:public-i18n', 'src/components/tools/store.svelte.ts', 'src/components/tools/registry.ts', 'e2e/a.spec.ts']);
+    const plain = fixture({ 'a.ts': "export const s = () => import('./store.svelte');\n", 'store.svelte.ts': "export { t } from 'virtual:public-i18n';\n" });
+    expect(plain('a.ts')).toEqual(['virtual:public-i18n', 'store.svelte.ts', 'a.ts']);
+  });
+
+  it('finds a runtime import inside a JSX attribute of a .tsx and a .jsx module', () => {
+    const tsx = fixture({ 'e2e/a.spec.tsx': "export const v = <p>it's <Lazy load={() => import('virtual:public-i18n')} /></p>;\n" });
+    expect(tsx('e2e/a.spec.tsx')).toEqual(['virtual:public-i18n', 'e2e/a.spec.tsx']);
+    const jsx = fixture({ 'e2e/a.spec.jsx': "export const v = <p>it's <Lazy load={import('virtual:public-i18n')} /></p>;\n" });
+    expect(jsx('e2e/a.spec.jsx')).toEqual(['virtual:public-i18n', 'e2e/a.spec.jsx']);
   });
 
   it('follows a component a spec or e2e helper awaits, and a lazy component loader in a file Playwright loads itself', () => {
