@@ -74,8 +74,8 @@
   .wc-submit {
     flex: none;
     padding: 0.3rem 0.8rem;
-    border: 1px solid var(--st-accent); border-radius: var(--st-radius);
-    background: var(--st-accent); color: #fff; font: inherit; cursor: pointer;
+    border: 1px solid var(--st-accent-fill); border-radius: var(--st-radius);
+    background: var(--st-accent-fill); color: var(--st-text-on-accent); font: inherit; cursor: pointer;
   }
   .wc-submit:disabled { opacity: 0.45; cursor: default; }
 </style>

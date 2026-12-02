@@ -47,6 +47,6 @@
     cursor: pointer;
   }
   .sd-sheet :global(.sd-btn:hover) { background: var(--st-surface-3); }
-  .sd-sheet :global(.sd-go) { background: var(--st-accent); border-color: var(--st-accent); color: var(--st-text-on-accent); }
-  .sd-sheet :global(.sd-go:hover) { background: var(--st-accent-hover); }
+  .sd-sheet :global(.sd-go) { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
+  .sd-sheet :global(.sd-go:hover) { background: var(--st-accent-fill-hover); }
 </style>

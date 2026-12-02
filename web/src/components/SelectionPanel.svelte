@@ -590,5 +590,5 @@
   .sel-scope { display: flex; align-items: center; gap: 4px; margin: 6px 0 0; font-size: 0.72rem; color: var(--st-text-3); }
   .sel-scope-label { margin-right: 4px; }
   .sel-scope button { padding: 2px 8px; background: none; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); color: var(--st-text-2); font: inherit; cursor: pointer; }
-  .sel-scope button.on { background: var(--st-accent); border-color: var(--st-accent); color: #fff; }
+  .sel-scope button.on { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
 </style>

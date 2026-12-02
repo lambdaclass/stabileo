@@ -195,8 +195,8 @@
   .ctx-menu {
     position: fixed;
     z-index: 901;
-    background: #1a1a2e;
-    border: 1px solid #0f3460;
+    background: var(--st-surface);
+    border: 1px solid var(--st-hair-strong);
     border-radius: 6px;
     padding: 0.25rem 0;
     min-width: 160px;
@@ -209,34 +209,34 @@
     padding: 0.4rem 0.75rem;
     background: none;
     border: none;
-    color: #ccc;
+    color: var(--st-text-2);
     font-size: 0.8rem;
     text-align: left;
     cursor: pointer;
   }
 
   .ctx-item:hover:not(:disabled) {
-    background: #0f3460;
-    color: white;
+    background: var(--st-surface-3);
+    color: var(--st-text);
   }
 
   .ctx-item:disabled {
-    color: #555;
+    color: var(--st-text-3);
     cursor: default;
   }
 
   .ctx-item.ctx-danger {
-    color: #e94560;
+    color: var(--st-accent);
   }
 
   .ctx-item.ctx-danger:hover {
-    background: #3a1020;
-    color: #ff6b6b;
+    background: color-mix(in srgb, var(--st-danger) 18%, transparent);
+    color: var(--st-danger);
   }
 
   .ctx-divider {
     height: 1px;
-    background: #0f3460;
+    background: var(--st-surface-3);
     margin: 0.2rem 0;
   }
 
@@ -244,7 +244,7 @@
     display: block;
     padding: 0.2rem 0.75rem;
     font-size: 0.7rem;
-    color: #666;
+    color: var(--st-text-3);
   }
 
   .ctx-subdivide-row {
@@ -262,10 +262,10 @@
   .ctx-subdiv-input {
     width: 44px;
     padding: 0.2rem 0.3rem;
-    background: #0d1b2a;
-    border: 1px solid #0f3460;
+    background: var(--st-bg);
+    border: 1px solid var(--st-hair-strong);
     border-radius: 3px;
-    color: #ccc;
+    color: var(--st-text-2);
     font-size: 0.8rem;
     text-align: center;
     -moz-appearance: textfield;
@@ -273,15 +273,15 @@
 
   .ctx-subdiv-input:focus {
     outline: none;
-    border-color: #e94560;
+    border-color: var(--st-accent);
   }
 
   .ctx-subdiv-btn {
     padding: 0.2rem 0.5rem;
-    background: #0f3460;
+    background: var(--st-surface-3);
     border: none;
     border-radius: 3px;
-    color: #ccc;
+    color: var(--st-text-2);
     font-size: 0.75rem;
     cursor: pointer;
   }

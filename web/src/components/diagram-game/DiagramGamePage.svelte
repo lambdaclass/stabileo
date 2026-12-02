@@ -440,7 +440,7 @@
 </div>
 
 <style>
-  .diagram-game :global(.nav) { background: var(--lp-ink); }
+  .diagram-game :global(.nav) { background: var(--lp-ground); }
   .diagram-game main.sec { padding: clamp(4.5rem, 7vw, 6rem) 0 3rem; }
   .dg-wrap { --lp-gut: 16px; max-width: 80rem; }
   .diagram-game.playing { overflow: hidden; }
@@ -537,7 +537,7 @@
   .next { position: relative; overflow: hidden; min-height: 44px; min-width: 8rem; }
   .next.counting::after { content: ''; position: absolute; left: 0; bottom: 0; height: 4px; width: 100%; background: color-mix(in srgb, var(--st-surface) 70%, transparent);
     transform-origin: left; animation: wait var(--dg-wait) linear forwards; }
-  .over-layer { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: .5rem; background: color-mix(in srgb, var(--lp-ink) 78%, transparent); }
+  .over-layer { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: .5rem; background: color-mix(in srgb, var(--lp-ground) 78%, transparent); }
 
   .levelup { position: fixed; left: 50%; top: 40%; z-index: 20; display: grid; justify-items: center; gap: .3rem; padding: 1.25rem 2rem; max-width: calc(100vw - 32px);
     transform: translate(-50%, -50%); text-align: center; pointer-events: none;

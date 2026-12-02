@@ -311,7 +311,7 @@
     border: 1px solid var(--st-surface-3);
     border-radius: 0 0 4px 4px;
     padding: 8px;
-    background: rgba(19, 33, 45, 0.4);
+    background: color-mix(in srgb, var(--st-surface-2) 40%, transparent);
     margin-top: -1px;
   }
 
@@ -342,7 +342,7 @@
   .rel-item.active {
     color: var(--st-value);
     border-color: var(--st-value);
-    background: rgba(127, 212, 204, 0.1);
+    background: color-mix(in srgb, var(--st-value) 10%, transparent);
   }
   .rel-arrow {
     color: var(--st-text-3);
@@ -353,6 +353,6 @@
     border: 1px solid var(--st-surface-3);
     border-radius: 4px;
     padding: 8px;
-    background: rgba(19, 33, 45, 0.3);
+    background: color-mix(in srgb, var(--st-surface-2) 30%, transparent);
   }
 </style>

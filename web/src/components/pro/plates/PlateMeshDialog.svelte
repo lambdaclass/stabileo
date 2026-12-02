@@ -192,12 +192,12 @@
   h3 { margin: 0; font-size: 0.9rem; color: var(--st-text); }
   .pmd-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   .pmd-row label, .pmd-check { display: inline-flex; gap: 5px; align-items: center; }
-  .pmd select { padding: 2px 4px; background: var(--st-ink); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); font: inherit; }
-  .pmd :global(input.pmd-num) { width: 64px; padding: 2px 5px; background: var(--st-ink); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); font-family: var(--st-font-mono, monospace); }
+  .pmd select { padding: 2px 4px; background: var(--st-bg); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); font: inherit; }
+  .pmd :global(input.pmd-num) { width: 64px; padding: 2px 5px; background: var(--st-bg); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); font-family: var(--st-font-mono, monospace); }
   .pmd-seg { display: inline-flex; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); overflow: hidden; }
   .pmd-seg button { padding: 3px 9px; background: none; border: none; color: var(--st-text-2); font: inherit; cursor: pointer; }
   .pmd-seg button + button { border-left: 1px solid var(--st-hair-strong); }
-  .pmd-seg button.on { background: var(--st-accent); color: #fff; }
+  .pmd-seg button.on { background: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .pmd-hint { margin: 0; color: var(--st-text-3); font-size: 0.7rem; }
   .pmd-progress { display: flex; gap: 8px; align-items: center; }
   .pmd-table { width: 100%; border-collapse: collapse; }
@@ -205,11 +205,11 @@
   .pmd-table th { color: var(--st-text-3); font-weight: 500; }
   .pmd-table tr.refused td { color: var(--st-danger, #e06c6c); }
   .pmd-table td.warn, .pmd-note td { color: var(--st-warn, #d9a441); }
-  .pmd-svg { background: var(--st-ink); border: 1px solid var(--st-hair); border-radius: var(--st-radius); align-self: center; }
-  .pmd-svg polygon { fill: rgba(78, 205, 196, 0.12); stroke: var(--st-accent); stroke-width: 0.6; }
+  .pmd-svg { background: var(--st-bg); border: 1px solid var(--st-hair); border-radius: var(--st-radius); align-self: center; }
+  .pmd-svg polygon { fill: color-mix(in srgb, var(--st-value) 12%, transparent); stroke: var(--st-accent); stroke-width: 0.6; }
   .pmd-msg { margin: 0; color: var(--st-text); }
   .pmd-actions { display: flex; justify-content: flex-end; gap: 8px; }
   .pmd-btn { padding: 4px 12px; background: var(--st-surface-3); color: var(--st-text-2); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); font: inherit; cursor: pointer; }
-  .pmd-btn.primary { background: var(--st-accent); border-color: var(--st-accent); color: #fff; }
+  .pmd-btn.primary { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .pmd-btn:disabled { opacity: 0.5; cursor: default; }
 </style>

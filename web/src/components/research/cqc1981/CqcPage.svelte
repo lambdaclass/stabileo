@@ -148,7 +148,7 @@
 <style>
   .cqc-app { max-height: 100%; overflow: auto; padding: .5rem; border: 1px solid var(--hair); border-radius: .5rem; }
   .controls { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
-  button, select { min-height: 44px; padding: .4rem .6rem; background: var(--lp-ink); color: var(--fg); border: 1px solid var(--hair); border-radius: 4px; }
+  button, select { min-height: 44px; padding: .4rem .6rem; background: var(--lp-ground); color: var(--fg); border: 1px solid var(--hair); border-radius: 4px; }
   label { display: flex; align-items: center; gap: .5rem; }
   .slider { display: block; }
   input { width: 100%; min-height: 44px; }
