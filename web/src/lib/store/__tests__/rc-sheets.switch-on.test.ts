@@ -313,6 +313,15 @@ describe('reinforcement sheets from a solved model', () => {
     expect(bent.length).toBeGreaterThan(0);
     expect(ln.status).toBe('ok');
     for (const l of [straight, ln]) for (const x of l.shear.filter((e) => e.checked)) expect(x.v, `x = ${x.x}`).toBeLessThanOrEqual(x.phiVn + 1e-6);
+    const support = ln.zones.filter((z) => z.span === 0)[0]!, middle = ln.zones.filter((z) => z.span === 0).reduce((m, n) => (n.stirrups.spacing > m.stirrups.spacing ? n : m));
+    expect(support.stirrups.spacing).toBeLessThan(middle.stirrups.spacing);
+    const middleCap = Math.max(...ln.shear.filter((x) => x.x > middle.from + 1e-6 && x.x < middle.to - 1e-6).map((x) => x.phiVn));
+    const beforeFace = ln.shear.filter((x) => x.checked && x.x < support.from - 1e-6 && x.v > middleCap + 1e-6);
+    expect(beforeFace.length, 'a checked station between the support centre and its face needs more than the middle zone gives').toBeGreaterThan(0);
+    for (const x of beforeFace) {
+      expect(x.phiVn, `x = ${x.x}`).toBeGreaterThan(middleCap + 1e-6);
+      expect(x.v, `x = ${x.x}`).toBeLessThanOrEqual(x.phiVn + 1e-6);
+    }
     expect(ln.envelope.every((e) => e.pos <= e.phiPos + 1e-6 && e.neg <= e.phiNeg + 1e-6)).toBe(true);
     for (const b of bent) {
       expect(b.runs.map((r) => r.face)).toEqual(['top', 'bottom', 'top']);
