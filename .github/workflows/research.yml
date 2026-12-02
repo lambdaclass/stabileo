@@ -77,7 +77,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: d19fd566b63b536ec7b90f250724d708cf8e8ef2
+          ref: 5fe48fb11c2f25ab5665bab25ee57d8c51b5b8a6
           path: route-tools
       - if: runner.environment == 'github-hosted'
         uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
@@ -134,7 +134,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: d19fd566b63b536ec7b90f250724d708cf8e8ef2
+          ref: 5fe48fb11c2f25ab5665bab25ee57d8c51b5b8a6
           path: route-tools
       - name: Select research isolation enforcement
         id: scope
