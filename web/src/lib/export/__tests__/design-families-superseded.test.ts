@@ -7,6 +7,24 @@ import { verificationStore } from '../../store/verification.svelte';
 import type { DesignRunReport } from '../../engine/design/design-families';
 import { ready, familyOf } from './design-families-fixture';
 
+const frameSearches = vi.hoisted(() => [] as Array<{ closed: boolean }>);
+
+vi.mock('../../engine/design/candidate-search', async (importOriginal) => {
+  const original = await importOriginal<typeof import('../../engine/design/candidate-search')>();
+  return {
+    ...original,
+    runDesignSteps: function* (...args: Parameters<typeof original.runDesignSteps>) {
+      const search = { closed: false };
+      frameSearches.push(search);
+      try {
+        return yield* original.runDesignSteps(...args);
+      } finally {
+        search.closed = true;
+      }
+    },
+  };
+});
+
 async function pauseAfterFrameSearch<T>(stages: Generator<void, T, void>): Promise<void> {
   let searched = false;
   let step = stages.next();
@@ -125,6 +143,13 @@ const stagedRuns: Array<[string, () => Stages]> = [
   }],
 ];
 
+function pausedFrameSearch() {
+  expect(frameSearches.length).toBeGreaterThan(0);
+  const search = frameSearches[frameSearches.length - 1];
+  expect(search.closed).toBe(false);
+  return search;
+}
+
 function expectIdle() {
   expect(designRunStore.running).toBe(false);
   expect(designRunStore.phase).toBe('idle');
@@ -137,9 +162,11 @@ describe('a staged design run closed while paused in its frame search', () => {
       const stages = start();
       await pauseInFrameSearch(stages);
       expect(designRunStore.running).toBe(true);
+      const search = pausedFrameSearch();
 
       expect(stages.return(undefined).done).toBe(true);
 
+      expect(search.closed).toBe(true);
       expectIdle();
     }, 300_000);
 
@@ -147,10 +174,12 @@ describe('a staged design run closed while paused in its frame search', () => {
       await ready('rc-qa-diagnostic');
       const stages = start();
       await pauseInFrameSearch(stages);
+      const search = pausedFrameSearch();
       const cancelled = new Error('cancelled');
 
       expect(() => stages.throw(cancelled)).toThrow(cancelled);
 
+      expect(search.closed).toBe(true);
       expectIdle();
     }, 300_000);
   }
