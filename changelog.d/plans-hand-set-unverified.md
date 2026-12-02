@@ -1,0 +1,5 @@
+### Fixed
+
+#### Drawings of hand-set bars that do not verify carry the Not verified mark (2026-12-02)
+
+The DXF and PDF reinforcement drawings of a hand-set beam line, column, wall, footing or stair that does not verify looked like any other. Each of their drawings now carries the Not verified mark in its title, and a slab level plan names the hand-set panels on it that do not verify.
