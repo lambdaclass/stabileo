@@ -68,7 +68,7 @@ describe('the languages the app offers', () => {
 
   it('is English, Español and Português, plus Deutsch, Français, Türkçe, Magyar, Italiano, 中文 and Nederlands each once it is complete', async () => {
     const { store } = await boot(['en']);
-    const expected = ['en', 'es', 'pt', ...['de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id'].filter(isComplete)];
+    const expected = ['en', 'es', 'pt', ...['de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja'].filter(isComplete)];
     expect(store.OFFERED_LOCALES).toContain('it');
     expect(store.OFFERED_LOCALES).toContain('nl');
     expect([...store.OFFERED_LOCALES].sort()).toEqual(expected.sort());
@@ -78,7 +78,7 @@ describe('the languages the app offers', () => {
     async () => {
       const { store } = await boot(['en']);
       const { LOCALE_NAMES } = await import('../offered');
-      expect(LOCALE_NAMES).toEqual({ en: 'English', es: 'Español', pt: 'Português', de: 'Deutsch', fr: 'Français', tr: 'Türkçe', hu: 'Magyar', it: 'Italiano', zh: '中文', nl: 'Nederlands', ru: 'Русский', id: 'Bahasa Indonesia' });
+      expect(LOCALE_NAMES).toEqual({ en: 'English', es: 'Español', pt: 'Português', de: 'Deutsch', fr: 'Français', tr: 'Türkçe', hu: 'Magyar', it: 'Italiano', zh: '中文', nl: 'Nederlands', ru: 'Русский', id: 'Bahasa Indonesia', ja: '日本語' });
       for (const code of [...store.OFFERED_LOCALES, ...store.PUBLIC_LOCALES]) expect(store.tAt(`lang.${code}`, 'en')).toBe(LOCALE_NAMES[code]);
     });
 
@@ -114,7 +114,7 @@ describe('detecting the browser language', () => {
     ['tr', reach('tr')], ['tr-TR', reach('tr')],
     ['hu', reach('hu')], ['hu-HU', reach('hu')],
     ['it', reach('it')], ['it-IT', reach('it')], ['it-CH', reach('it')],
-    ['zh', reach('zh')], ['nl-NL', reach('nl')], ['nl-BE', reach('nl')], ['nl', reach('nl')], ['ru-RU', reach('ru')], ['ru', reach('ru')], ['id-ID', reach('id')], ['id', reach('id')], ['zh-CN', reach('zh')], ['zh-TW', reach('zh')], ['zh-Hans', reach('zh')], ['zh-Hant', reach('zh')], ['zh-Hant-HK', reach('zh')],
+    ['zh', reach('zh')], ['nl-NL', reach('nl')], ['nl-BE', reach('nl')], ['nl', reach('nl')], ['ru-RU', reach('ru')], ['ru', reach('ru')], ['id-ID', reach('id')], ['id', reach('id')], ['ja-JP', reach('ja')], ['ja', reach('ja')], ['zh-CN', reach('zh')], ['zh-TW', reach('zh')], ['zh-Hans', reach('zh')], ['zh-Hant', reach('zh')], ['zh-Hant-HK', reach('zh')],
   ] as const) {
     it(`a browser set to ${lang} opens in ${expected}`, async () => {
       const { store } = await boot([lang]);
@@ -122,7 +122,7 @@ describe('detecting the browser language', () => {
     });
   }
 
-  for (const lang of ['ja', 'ar', 'ko', 'hi']) {
+  for (const lang of ['ar', 'ko', 'hi']) {
     it(`a browser set to ${lang} opens in English rather than a half-translated ${lang}`,
       async () => {
         // The dictionary exists, but it is not offered: mostly English underneath.
@@ -135,7 +135,7 @@ describe('detecting the browser language', () => {
     async () => {
       // A browser configured "Japanese, then Portuguese" prefers Japanese, which the app does not
       // offer. Portuguese is the best honest match, and it is in the list.
-      const { store } = await boot(['ja', 'pt-BR', 'en']);
+      const { store } = await boot(['ar', 'pt-BR', 'en']);
       expect(store.i18n.locale).toBe('pt');
     });
 
@@ -188,12 +188,12 @@ describe('the choice a user makes', () => {
 
   it('is refused when the code is not offered, rather than blanking the picker', async () => {
     // The picker's value is bound to `i18n.locale`; a `<select>` whose value matches none of its
-    // options renders empty. Accepting 'ja' here would show nothing, in a language nobody chose.
+    // options renders empty. Accepting 'ar' here would show nothing, in a language nobody chose.
     const { store, storage } = await boot(['en']);
-    store.setLocale('ja');
+    store.setLocale('ar');
     expect(store.i18n.locale).toBe('en');
     // Storage still holds what DETECTION wrote at boot, and the refused call left no trace:
-    // no 'ja', and no manual flag claiming a choice the user was not allowed to make.
+    // no 'ar', and no manual flag claiming a choice the user was not allowed to make.
     expect(storage._dump()['stabileo-lang']).toBe('en');
     expect(storage._dump()['stabileo-lang-manual']).toBeUndefined();
   });
@@ -211,7 +211,7 @@ describe('the choice a user makes', () => {
     // Someone who picked Japanese when the picker listed fourteen. Honouring it would resurrect
     // a half-translated UI, and the picker would have no option to show for it.
     const { store } = await boot(['pt-BR'], {
-      'stabileo-lang': 'ja', 'stabileo-lang-manual': '1',
+      'stabileo-lang': 'ar', 'stabileo-lang-manual': '1',
     });
     expect(store.i18n.locale).toBe('pt');
   });

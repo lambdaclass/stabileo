@@ -114,6 +114,18 @@ const translations: Record<Locale, Record<ComparisonFailure, string>> = {
     'peak-step': "Puncak terjadi pada langkah lain",
     'iterations': "Jumlah iterasi berbeda",
   },
+  ja: {
+    'frame-order': "フレームの欠落または順序の乱れ",
+    'nonfinite-step': "無効なステップ結果",
+    'nonconverged': "収束しないステップ",
+    'load-coordinate-mismatch': "時刻または変位が異なる",
+    'damage-max': "最大損傷が異なる",
+    'fields': "節点量または応力度のチェックに失敗",
+    'force-relative': "相対力の許容差を超過",
+    'force-absolute': "絶対力の許容差を超過",
+    'peak-step': "ピークが別のステップで発生",
+    'iterations': "反復回数が異なる",
+  },
   zh: {
     'frame-order': "帧缺失或顺序错误",
     'nonfinite-step': "步骤结果无效",

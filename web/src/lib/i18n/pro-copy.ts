@@ -1,6 +1,6 @@
 /** Plain TypeScript with no import from the store, so Playwright can load it in Node. */
 
-export type CopyLocale = 'es' | 'en' | 'pt' | 'de' | 'fr' | 'tr' | 'hu' | 'it' | 'zh' | 'nl' | 'ru' | 'id';
+export type CopyLocale = 'es' | 'en' | 'pt' | 'de' | 'fr' | 'tr' | 'hu' | 'it' | 'zh' | 'nl' | 'ru' | 'id' | 'ja';
 
 const UNFINISHED: Record<CopyLocale, RegExp> = {
   es: /desarrollo|\bbeta\b/i,
@@ -15,6 +15,7 @@ const UNFINISHED: Record<CopyLocale, RegExp> = {
   nl: /in ontwikkeling\b|ontwikkelfase|wordt\s+(?:(?:nog|momenteel|verder|volop|nu|steeds)\s+)*ontwikkeld|\bb[eè]ta(?:versie|fase|product)?\b/i,
   ru: /в разработке|стади[ия] разработки|разрабатывается|\bbeta\b|бета-верси/i,
   id: /dalam pengembangan|sedang dikembangkan|tahap pengembangan|\bbeta\b/i,
+  ja: /開発中|開発段階|ベータ|\bbeta\b/i,
 };
 
 const DESIGN_OR_AI: Record<CopyLocale, RegExp> = {
@@ -30,6 +31,7 @@ const DESIGN_OR_AI: Record<CopyLocale, RegExp> = {
   nl: /ontwerp|dimensioneren|dimensionering|wapening|detaillering|kunstmatige intelligentie|\b(AI|KI)\b/i,
   ru: /проектировани|подбор сечени|армировани|конструировани|искусственн(ый|ого) интеллект|\b(AI|ИИ)\b/i,
   id: /\bdesain\b|perancangan|penulangan|pendetailan|kecerdasan buatan|\bAI\b/i,
+  ja: /設計|配筋|断面算定|人工知能|\bAI\b/i,
 };
 
 const italianAISubject = String.raw`(?:\b(?:modulo|chatbot|chat|assistente|strument[oi]|funzion[ei])\s+(?:AI|IA)|\bl[’'](?:AI|IA)|\bintelligenza artificiale|\bIA\b)`;

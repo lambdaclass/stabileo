@@ -43,6 +43,10 @@ export const card = {
     title: 'Uji rintangan cangkang — Belytschko dkk. (1985)',
     hook: 'Haluskan mesh atap dan silinder untuk memeriksa akurasi perpindahan secara langsung. Mesin menahan belahan bola di bawah #798.',
   },
+  ja: {
+    title: 'シェルの難関ケース — Belytschko ら (1985)',
+    hook: '屋根と円筒のメッシュを細分化して、変位の精度をライブで確認します。半球は #798 によりエンジンが結果を表示しません。',
+  },
   zh: {
     title: '壳单元障碍赛 — Belytschko et al. (1985)',
     hook: '加密屋面和圆柱网格，实时检查位移精度。由于已知问题 #798，引擎不提供半球结果。',
