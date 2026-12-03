@@ -48,7 +48,7 @@ export interface FamilyClassification {
   /** The dimensional standard the numbers come from. Not a design code. */
   standard: string;
   /** Body that publishes that standard, for grouping in the picker. */
-  standardsBody: 'DIN' | 'CEN' | 'IRAM-IAS' | 'ASTM/AISC' | 'SA/SNZ' | 'BIS' | 'JISC';
+  standardsBody: 'DIN' | 'CEN' | 'IRAM-IAS' | 'ASTM/AISC' | 'SA/SNZ' | 'BIS' | 'JISC' | 'ABNT';
   country: string;
   /** What the picker shows, when the family id alone would not tell two series apart. */
   label?: string;
@@ -98,6 +98,8 @@ export const FAMILY_CLASSIFICATION: Record<ProfileFamily, FamilyClassification> 
   PBP: { family: 'PBP', standard: 'IS 12778', standardsBody: 'BIS', country: 'IN', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
   JISH: { family: 'JISH', standard: 'JIS G 3192', standardsBody: 'JISC', country: 'JP', label: 'H (JIS)', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
   JISI: { family: 'JISI', standard: 'JIS G 3192', standardsBody: 'JISC', country: 'JP', label: 'I (JIS)', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
+  BRW: { family: 'BRW', standard: 'NBR 15980', standardsBody: 'ABNT', country: 'BR', label: 'W (NBR)', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
+  BRHP: { family: 'BRHP', standard: 'NBR 15980', standardsBody: 'ABNT', country: 'BR', label: 'HP (NBR)', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
   W:   { family: 'W',   standard: 'IRAM-IAS U 500-215-6', standardsBody: 'IRAM-IAS', country: 'AR', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'nominalDimensions' },
   HP:  { family: 'HP',  standard: 'IRAM-IAS U 500-215-7', standardsBody: 'IRAM-IAS', country: 'AR', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'nominalDimensions' },
   M:   { family: 'M',   standard: 'IRAM-IAS U 500-215-8', standardsBody: 'IRAM-IAS', country: 'AR', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'nominalDimensions' },
@@ -203,7 +205,7 @@ export const DESIGN_CODES: DesignCode[] = [
     id: 'nbr-8800',
     label: 'NBR 8800',
     region: 'BR',
-    families: ['W', 'HP', 'M', 'C', 'MC', 'L', 'CHS', 'RHS', 'SHS'],
+    families: ['BRW', 'BRHP', 'W', 'HP', 'M', 'C', 'MC', 'L', 'CHS', 'RHS', 'SHS'],
     note: 'cat.note.nbr',
   },
   {

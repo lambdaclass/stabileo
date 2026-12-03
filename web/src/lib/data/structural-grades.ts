@@ -712,6 +712,19 @@ const COMMERCIAL: Record<string, Partial<Record<GradeRegion, CommercialPairing[]
       { gradeId: 'astm-a36', sourceKey: 'grade.src.aiscLegacy' },
     ],
   },
+  BRW: {
+    BR: [
+      { gradeId: 'astm-a572-50', sourceKey: 'grade.src.gerdau' },
+      { gradeId: 'nbr-ar350', sourceKey: 'grade.src.nbr7007' },
+      { gradeId: 'nbr-mr250', sourceKey: 'grade.src.nbr7007' },
+    ],
+  },
+  BRHP: {
+    BR: [
+      { gradeId: 'astm-a572-50', sourceKey: 'grade.src.gerdau' },
+      { gradeId: 'nbr-ar350', sourceKey: 'grade.src.nbr7007' },
+    ],
+  },
   HP: {
     BR: [
       { gradeId: 'astm-a572-50', sourceKey: 'grade.src.gerdau' },

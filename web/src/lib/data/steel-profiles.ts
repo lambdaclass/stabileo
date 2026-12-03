@@ -73,7 +73,7 @@ export type ProfileFamily =
   | 'HFSHS' | 'HFRHS' | 'CFCHS' | 'CFSHS' | 'CFRHS' | 'AUUB' | 'AUUC' | 'AUTFB'
   | 'AUPFC' | 'AUEA' | 'AUUA' | 'AUWB' | 'AUWC' | 'AUCHS' | 'AUSHS' | 'AURHS'
   | 'ISMB' | 'ISJB' | 'ISLB' | 'ISWB' | 'ISSC' | 'ISHB' | 'ISMC' | 'ISJC'
-  | 'ISLC' | 'ISMCP' | 'ISA' | 'NPB' | 'WPB' | 'PBP' | 'JISH' | 'JISI' | 'JISC';
+  | 'ISLC' | 'ISMCP' | 'ISA' | 'NPB' | 'WPB' | 'PBP' | 'JISH' | 'JISI' | 'JISC' | 'BRW' | 'BRHP';
 
 export type SectionShape = 'I' | 'H' | 'U' | 'L' | 'RHS' | 'CHS' | 'rect' | 'generic' | 'T' | 'invL' | 'C' | 'Z';
 
@@ -99,6 +99,7 @@ import {
   IS_MB, IS_JB, IS_LB, IS_WB, IS_SC, IS_HB, IS_MC, IS_JC, IS_LC, IS_MCP, IS_A, IS_NPB, IS_WPB, IS_PBP,
 } from './is-sections';
 import { JIS_H, JIS_I, JIS_C } from './jis-sections';
+import { BR_W, BR_HP } from './br-sections';
 
 export interface SteelProfile {
   family: ProfileFamily;
@@ -286,14 +287,14 @@ export const PROFILE_FAMILIES: Record<ProfileFamily, SteelProfile[]> = {
   AUCHS: AU_CHS, AUSHS: AU_SHS, AURHS: AU_RHS,
   ISMB: IS_MB, ISJB: IS_JB, ISLB: IS_LB, ISWB: IS_WB, ISSC: IS_SC, ISHB: IS_HB, NPB: IS_NPB, WPB: IS_WPB, PBP: IS_PBP,
   ISMC: IS_MC, ISJC: IS_JC, ISLC: IS_LC, ISMCP: IS_MCP, ISA: IS_A,
-  JISH: JIS_H, JISI: JIS_I, JISC: JIS_C,
+  JISH: JIS_H, JISI: JIS_I, JISC: JIS_C, BRW: BR_W, BRHP: BR_HP,
 };
 
 /** All families available */
 export const FAMILY_LIST: ProfileFamily[] = [
   'IPN', 'IPE', 'IPEA', 'IPEAA', 'IPEO', 'IPEV', 'HEB', 'HEA', 'HEAA', 'HEC', 'HEM', 'HE', 'HL', 'HD', 'HPE', 'UKB', 'UKC', 'UBP',
   'AUUB', 'AUUC', 'AUTFB', 'AUWB', 'AUWC', 'ISMB', 'ISJB', 'ISLB', 'ISWB', 'ISSC', 'ISHB', 'NPB', 'WPB', 'PBP',
-  'JISH', 'JISI', 'W', 'HP', 'M',
+  'JISH', 'JISI', 'W', 'HP', 'M', 'BRW', 'BRHP',
   'UPN', 'UPE', 'UKPFC', 'AUPFC', 'ISMC', 'ISJC', 'ISLC', 'ISMCP', 'JISC', 'C', 'MC', 'T', 'L', 'AUEA', 'AUUA', 'ISA',
   'RHS', 'SHS', 'CHS', 'HFRHS', 'HFSHS', 'HFCHS', 'CFRHS', 'CFSHS', 'CFCHS', 'AURHS', 'AUSHS', 'AUCHS',
 ];
@@ -306,7 +307,7 @@ export const ALL_PROFILES: SteelProfile[] = [
     'HFCHS', 'HFSHS', 'HFRHS', 'CFCHS', 'CFSHS', 'CFRHS',
     'AUUB', 'AUUC', 'AUTFB', 'AUPFC', 'AUEA', 'AUUA', 'AUWB', 'AUWC', 'AUCHS', 'AUSHS', 'AURHS',
     'ISMB', 'ISJB', 'ISLB', 'ISWB', 'ISSC', 'ISHB', 'ISMC', 'ISJC', 'ISLC', 'ISMCP', 'ISA', 'NPB', 'WPB', 'PBP',
-    'JISH', 'JISI', 'JISC'] as const).flatMap((f) => PROFILE_FAMILIES[f]),
+    'JISH', 'JISI', 'JISC', 'BRW', 'BRHP'] as const).flatMap((f) => PROFILE_FAMILIES[f]),
 ];
 
 /** Map from ProfileFamily to SectionShape */
@@ -319,10 +320,10 @@ export function familyToShape(family: ProfileFamily): SectionShape {
     case 'HEA': return 'I';
     case 'IPEA': case 'IPEAA': case 'IPEO': case 'IPEV': case 'HEAA': case 'HE': case 'HL': case 'UKB':
     case 'AUUB': case 'AUTFB': case 'AUWB': case 'ISMB': case 'ISJB': case 'ISLB': case 'ISWB': case 'ISSC':
-    case 'NPB': case 'JISI':
+    case 'NPB': case 'JISI': case 'BRW':
       return 'I';
     case 'HEC': case 'HD': case 'HPE': case 'UBP': case 'AUUC': case 'AUWC':
-    case 'ISHB': case 'WPB': case 'PBP': case 'JISH':
+    case 'ISHB': case 'WPB': case 'PBP': case 'JISH': case 'BRHP':
       return 'H';
     case 'UPE': case 'AUPFC': case 'ISMC': case 'ISJC': case 'ISLC': case 'ISMCP': case 'JISC': return 'U';
     case 'AUEA': case 'AUUA': case 'ISA': return 'L';
