@@ -98,11 +98,12 @@ describe('tabulated J against Saint-Venant on the same outline', () => {
    * formula (open sections: Σ b t³/3 plus fillet terms; tubes: thin-wall Bredt), so the two
    * agree to a few percent, not to rounding.
    */
-  it('HEM, unequal angles and IRAM tubes agree within the formula spread', () => {
+  const withJ = [...new Set(ALL_PROFILES.filter((p) => p.j != null).map((p) => p.family))];
+  it.each(withJ)('%s agrees within the formula spread', (family) => {
     const fails: string[] = [];
-    const worst = new Map<string, [number, string]>();
+    let worst: [number, string] = [0, ''];
     for (const p of ALL_PROFILES) {
-      if (p.j == null) continue;
+      if (p.family !== family || p.j == null) continue;
       const r = resolveCanonicalSection(sec(p));
       if (!isGeometryBacked(r)) continue;
       let j: number;
@@ -121,13 +122,9 @@ describe('tabulated J against Saint-Venant on the same outline', () => {
       const formulaSpread = p.family === 'ISA' ? 0.18 : p.r != null && p.tf != null && p.r > 2 * p.tf ? 0.12 : 0.08;
       const bound = Math.max(p.family === 'CHS' ? 0.03 : formulaSpread, 0.005 / p.j + 0.02);
       if (Math.abs(d) > bound) fails.push(`${p.name}: FE ${j.toFixed(3)} vs tabulated ${p.j} (${(d * 100).toFixed(2)}%)`);
-      const w = worst.get(p.family) ?? [0, ''];
-      if (Math.abs(d) > Math.abs(w[0])) worst.set(p.family, [d, p.name]);
+      if (Math.abs(d) > Math.abs(worst[0])) worst = [d, p.name];
     }
-    if (process.env.SECTIONS_REPORT) {
-      for (const [f, [d, who]] of worst) console.log(`J ${f}: worst ${(d * 100).toFixed(2)}% (${who})`);
-      console.log(fails.join('\n'));
-    }
+    if (process.env.SECTIONS_REPORT) console.log(`J ${family}: worst ${(worst[0] * 100).toFixed(2)}% (${worst[1]})`);
     expect(fails).toEqual([]);
-  }, 600_000);
+  }, 120_000);
 });
