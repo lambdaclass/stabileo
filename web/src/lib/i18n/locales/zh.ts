@@ -3314,6 +3314,7 @@ const zh: Translations = {
   "grade.src.asnzs1163": "AS/NZS 1163，Australian Tube Mills 的产品范围",
   "grade.src.is2062": "IS 2062，印度钢厂轧制的牌号",
   "grade.src.jis": "JIS G 3101 / 3106 / 3136，日本钢厂的产品目录",
+  "grade.src.gb1591": "GB/T 1591，中国钢厂最常轧制的牌号",
   "grade.src.aisc": "AISC，W 型钢的标准牌号",
   "grade.src.iram": "IRAM-IAS U 500-503，同一标准中高一级的牌号",
   "grade.src.en10025": "EN 10025-2，欧洲各地均有库存",

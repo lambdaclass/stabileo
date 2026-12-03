@@ -31,7 +31,7 @@ function sample(f: ProfileFamily) {
 
 describe('every family reaches the resolver', () => {
   it('every family in the picker order ships at least one profile', () => {
-    expect(families).toHaveLength(72);
+    expect(families).toHaveLength(94);
     const empty = families.filter((f) => sample(f) === null);
     expect(empty, `families with no profiles: ${empty.join(', ')}`).toEqual([]);
   });

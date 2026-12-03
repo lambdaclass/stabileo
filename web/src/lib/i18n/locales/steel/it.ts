@@ -321,6 +321,7 @@ const steelIt: Translations = {
   "steel.grades.region.AU": "Australia",
   "steel.grades.region.IN": "India",
   "steel.grades.region.JP": "Giappone",
+  "steel.grades.region.CN": "Cina",
   "steel.grades.region.ZA": "Sudafrica",
   "steel.grades.noAuthority": "Nessuna norma di progetto per i metalli: la selezione definisce il modello e non produce alcuna verifica.",
   "generator.assume.wallBracingPinnedOuterChordPlane": "Controventi di parete: croci incernierate agli estremi nel piano del corrente esterno di ciascun pilastro, nelle campate controventate. È l’elemento che dà alla fila di pilastri il vincolo longitudinale; non è dimensionato alcun collegamento.",

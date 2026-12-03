@@ -370,6 +370,7 @@ const steelEs: Record<string, string> = {
   'steel.grades.region.AU': 'Australia',
   'steel.grades.region.IN': 'India',
   'steel.grades.region.JP': 'Japón',
+  'steel.grades.region.CN': "China",
   'steel.grades.region.ZA': 'Sudáfrica',
   'steel.grades.noAuthority': 'Sin autoridad de cálculo metálico: la selección define el modelo y no produce ninguna verificación.',
   // ─── Arriostramiento (M1) ───

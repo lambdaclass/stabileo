@@ -44,7 +44,7 @@ export type GeometryFidelity =
   | 'propertiesOnly';
 
 /** The bodies that publish the dimensional standards, in the order the picker lists them. */
-export const STANDARDS_BODIES = ['IRAM-IAS', 'CEN', 'DIN', 'BSI', 'ASTM/AISC', 'ABNT', 'SA/SNZ', 'BIS', 'JISC'] as const;
+export const STANDARDS_BODIES = ['IRAM-IAS', 'CEN', 'DIN', 'BSI', 'ASTM/AISC', 'ABNT', 'SA/SNZ', 'BIS', 'JISC', 'SAC'] as const;
 export type StandardsBody = (typeof STANDARDS_BODIES)[number];
 
 export interface FamilyClassification {
@@ -104,6 +104,13 @@ export const FAMILY_CLASSIFICATION: Record<ProfileFamily, FamilyClassification> 
   JISI: { family: 'JISI', standard: 'JIS G 3192', standardsBody: 'JISC', country: 'JP', label: 'I (JIS)', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
   BRW: { family: 'BRW', standard: 'NBR 15980', standardsBody: 'ABNT', country: 'BR', label: 'W (NBR)', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
   BRHP: { family: 'BRHP', standard: 'NBR 15980', standardsBody: 'ABNT', country: 'BR', label: 'HP (NBR)', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
+  AISCW: { family: 'AISCW', standard: 'ASTM A6', standardsBody: 'ASTM/AISC', country: 'US', label: 'W (AISC)', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'nominalDimensions' },
+  AISCHP: { family: 'AISCHP', standard: 'ASTM A6', standardsBody: 'ASTM/AISC', country: 'US', label: 'HP (AISC)', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'nominalDimensions' },
+  AISCM: { family: 'AISCM', standard: 'ASTM A6', standardsBody: 'ASTM/AISC', country: 'US', label: 'M (AISC)', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'propertiesOnly' },
+  AISCS: { family: 'AISCS', standard: 'ASTM A6', standardsBody: 'ASTM/AISC', country: 'US', label: 'S (AISC)', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'propertiesOnly' },
+  GBH: { family: 'GBH', standard: 'GB/T 11263', standardsBody: 'SAC', country: 'CN', label: 'H (GB)', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
+  GBHK: { family: 'GBHK', standard: 'GB/T 11263', standardsBody: 'SAC', country: 'CN', label: 'HK (GB)', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
+  GBI: { family: 'GBI', standard: 'GB/T 706', standardsBody: 'SAC', country: 'CN', label: 'I (GB)', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
   W:   { family: 'W',   standard: 'IRAM-IAS U 500-215-6', standardsBody: 'IRAM-IAS', country: 'AR', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'nominalDimensions' },
   HP:  { family: 'HP',  standard: 'IRAM-IAS U 500-215-7', standardsBody: 'IRAM-IAS', country: 'AR', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'nominalDimensions' },
   M:   { family: 'M',   standard: 'IRAM-IAS U 500-215-8', standardsBody: 'IRAM-IAS', country: 'AR', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'nominalDimensions' },
@@ -117,13 +124,22 @@ export const FAMILY_CLASSIFICATION: Record<ProfileFamily, FamilyClassification> 
   ISLC: { family: 'ISLC', standard: 'IS 808', standardsBody: 'BIS', country: 'IN', material: 'hot-rolled-steel', series: 'channel', fidelity: 'exact' },
   ISMCP: { family: 'ISMCP', standard: 'IS 808', standardsBody: 'BIS', country: 'IN', material: 'hot-rolled-steel', series: 'channel', fidelity: 'exact' },
   JISC: { family: 'JISC', standard: 'JIS G 3192', standardsBody: 'JISC', country: 'JP', label: 'C (JIS)', material: 'hot-rolled-steel', series: 'channel', fidelity: 'exact' },
+  AISCC: { family: 'AISCC', standard: 'ASTM A6', standardsBody: 'ASTM/AISC', country: 'US', label: 'C (AISC)', material: 'hot-rolled-steel', series: 'channel', fidelity: 'propertiesOnly' },
+  AISCMC: { family: 'AISCMC', standard: 'ASTM A6', standardsBody: 'ASTM/AISC', country: 'US', label: 'MC (AISC)', material: 'hot-rolled-steel', series: 'channel', fidelity: 'propertiesOnly' },
+  GBC: { family: 'GBC', standard: 'GB/T 706', standardsBody: 'SAC', country: 'CN', label: '[ (GB)', material: 'hot-rolled-steel', series: 'channel', fidelity: 'exact' },
+  GBPC: { family: 'GBPC', standard: 'GB/T 706', standardsBody: 'SAC', country: 'CN', label: 'PC (GB)', material: 'hot-rolled-steel', series: 'channel', fidelity: 'exact' },
   C:   { family: 'C',   standard: 'IRAM-IAS U 500-509-4', standardsBody: 'IRAM-IAS', country: 'AR', material: 'hot-rolled-steel', series: 'channel', fidelity: 'nominalDimensions' },
+  AISCWT: { family: 'AISCWT', standard: 'ASTM A6', standardsBody: 'ASTM/AISC', country: 'US', label: 'WT (AISC)', material: 'hot-rolled-steel', series: 'tee', fidelity: 'nominalDimensions' },
+  AISCMT: { family: 'AISCMT', standard: 'ASTM A6', standardsBody: 'ASTM/AISC', country: 'US', label: 'MT (AISC)', material: 'hot-rolled-steel', series: 'tee', fidelity: 'propertiesOnly' },
+  AISCST: { family: 'AISCST', standard: 'ASTM A6', standardsBody: 'ASTM/AISC', country: 'US', label: 'ST (AISC)', material: 'hot-rolled-steel', series: 'tee', fidelity: 'propertiesOnly' },
   T:   { family: 'T',   standard: 'IRAM-IAS U 500-561', standardsBody: 'IRAM-IAS', country: 'AR', material: 'hot-rolled-steel', series: 'tee', fidelity: 'exact' },
   MC:  { family: 'MC',  standard: 'IRAM-IAS U 500-509-4', standardsBody: 'IRAM-IAS', country: 'AR', material: 'hot-rolled-steel', series: 'channel', fidelity: 'propertiesOnly' },
   L:   { family: 'L',   standard: 'EN 10056-1', standardsBody: 'CEN', country: 'EU', material: 'hot-rolled-steel', series: 'angle', fidelity: 'exact' },
   AUEA: { family: 'AUEA', standard: 'AS/NZS 3679.1', standardsBody: 'SA/SNZ', country: 'AU', label: 'EA (AS)', material: 'hot-rolled-steel', series: 'angle', fidelity: 'exact' },
   AUUA: { family: 'AUUA', standard: 'AS/NZS 3679.1', standardsBody: 'SA/SNZ', country: 'AU', label: 'UA (AS)', material: 'hot-rolled-steel', series: 'angle', fidelity: 'exact' },
   ISA: { family: 'ISA', standard: 'IS 808', standardsBody: 'BIS', country: 'IN', material: 'hot-rolled-steel', series: 'angle', fidelity: 'exact' },
+  AISCL: { family: 'AISCL', standard: 'ASTM A6', standardsBody: 'ASTM/AISC', country: 'US', label: 'L (AISC)', material: 'hot-rolled-steel', series: 'angle', fidelity: 'propertiesOnly' },
+  GBL: { family: 'GBL', standard: 'GB/T 706', standardsBody: 'SAC', country: 'CN', label: '∠ (GB)', material: 'hot-rolled-steel', series: 'angle', fidelity: 'exact' },
   CHS: { family: 'CHS', standard: 'IRAM-IAS U 500-218', standardsBody: 'IRAM-IAS', country: 'AR', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
   RHS: { family: 'RHS', standard: 'IRAM-IAS U 500-218', standardsBody: 'IRAM-IAS', country: 'AR', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
   SHS: { family: 'SHS', standard: 'IRAM-IAS U 500-218', standardsBody: 'IRAM-IAS', country: 'AR', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
@@ -141,6 +157,12 @@ export const FAMILY_CLASSIFICATION: Record<ProfileFamily, FamilyClassification> 
   ISSHS: { family: 'ISSHS', standard: 'IS 4923', standardsBody: 'BIS', country: 'IN', label: 'SHS (IS)', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
   ISRHS: { family: 'ISRHS', standard: 'IS 4923', standardsBody: 'BIS', country: 'IN', label: 'RHS (IS)', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
   ISCHS: { family: 'ISCHS', standard: 'IS 1161', standardsBody: 'BIS', country: 'IN', label: 'CHS (IS)', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
+  AISCHSS: { family: 'AISCHSS', standard: 'ASTM A500', standardsBody: 'ASTM/AISC', country: 'US', label: 'HSS (AISC)', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
+  AISCHSSR: { family: 'AISCHSSR', standard: 'ASTM A500', standardsBody: 'ASTM/AISC', country: 'US', label: 'HSS round (AISC)', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
+  AISCPIPE: { family: 'AISCPIPE', standard: 'ASTM A53', standardsBody: 'ASTM/AISC', country: 'US', label: 'Pipe (AISC)', material: 'hot-rolled-steel', series: 'hollow', fidelity: 'nominalDimensions' },
+  GBSHS: { family: 'GBSHS', standard: 'GB/T 6728', standardsBody: 'SAC', country: 'CN', label: 'SHS (GB)', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
+  GBRHS: { family: 'GBRHS', standard: 'GB/T 6728', standardsBody: 'SAC', country: 'CN', label: 'RHS (GB)', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
+  GBCHS: { family: 'GBCHS', standard: 'GB/T 6728', standardsBody: 'SAC', country: 'CN', label: 'CHS (GB)', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
 };
 
 // ─── Design codes ──────────────────────────────────────────────────
@@ -207,7 +229,7 @@ export const DESIGN_CODES: DesignCode[] = [
     id: 'aisc-360',
     label: 'AISC 360',
     region: 'US',
-    families: ['W', 'HP', 'M', 'C', 'MC', 'L', 'T', 'CHS', 'RHS', 'SHS'],
+    families: ['AISCW', 'AISCHP', 'AISCM', 'AISCS', 'AISCC', 'AISCMC', 'AISCWT', 'AISCMT', 'AISCST', 'AISCL', 'AISCHSS', 'AISCHSSR', 'AISCPIPE'],
     note: 'cat.note.aisc',
   },
   {
@@ -234,6 +256,12 @@ export const DESIGN_CODES: DesignCode[] = [
     label: 'AIJ',
     region: 'JP',
     families: ['JISH', 'JISI', 'JISC', 'STKR', 'STK'],
+  },
+  {
+    id: 'gb-50017',
+    label: 'GB 50017',
+    region: 'CN',
+    families: ['GBH', 'GBHK', 'GBI', 'GBC', 'GBPC', 'GBL', 'GBSHS', 'GBRHS', 'GBCHS'],
   },
 ];
 

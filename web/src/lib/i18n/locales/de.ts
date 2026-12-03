@@ -3033,6 +3033,7 @@ const de: Translations = {
   'grade.src.asnzs1163': "AS/NZS 1163, das Programm von Australian Tube Mills",
   'grade.src.is2062': "IS 2062, was indische Walzwerke walzen",
   'grade.src.jis': "JIS G 3101 / 3106 / 3136, Kataloge japanischer Walzwerke",
+  'grade.src.gb1591': "GB/T 1591, die meistgewalzte Güte chinesischer Walzwerke",
   'grade.src.aisc': 'AISC — die Standardgüte für W-Profile',
   'grade.src.iram': 'IRAM-IAS U 500-503 — die nächsthöhere Güte derselben Norm',
   'grade.src.en10025': 'EN 10025-2 — in ganz Europa lagerhaltig',

@@ -3299,6 +3299,7 @@ const it: Translations = {
   'grade.src.asnzs1163': "AS/NZS 1163, la gamma di Australian Tube Mills",
   'grade.src.is2062': "IS 2062, quello che laminano le acciaierie indiane",
   'grade.src.jis': "JIS G 3101 / 3106 / 3136, cataloghi delle acciaierie giapponesi",
+  'grade.src.gb1591': "GB/T 1591, la qualità più laminata dalle acciaierie cinesi",
   'grade.src.aisc': "AISC — qualità ordinaria per i profili ad ali larghe",
   'grade.src.iram': "IRAM-IAS U 500-503 — la qualità successiva nella stessa norma",
   'grade.src.en10025': "EN 10025-2 — disponibile a magazzino in tutta Europa",

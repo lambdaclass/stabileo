@@ -3033,6 +3033,7 @@ const fr: Translations = {
   'grade.src.asnzs1163': "AS/NZS 1163, la gamme d'Australian Tube Mills",
   'grade.src.is2062': "IS 2062, ce que laminent les aciéries indiennes",
   'grade.src.jis': "JIS G 3101 / 3106 / 3136, catalogues des aciéries japonaises",
+  'grade.src.gb1591': "GB/T 1591, la nuance la plus laminée par les aciéries chinoises",
   'grade.src.aisc': 'AISC — la nuance standard pour les profilés W',
   'grade.src.iram': 'IRAM-IAS U 500-503 — la nuance immédiatement supérieure dans la même norme',
   'grade.src.en10025': 'EN 10025-2 — disponible en stock dans toute l\'Europe',

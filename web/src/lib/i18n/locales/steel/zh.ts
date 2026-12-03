@@ -321,6 +321,7 @@ const steelZh: Translations = {
   "steel.grades.region.AU": "澳大利亚",
   "steel.grades.region.IN": "印度",
   "steel.grades.region.JP": "日本",
+  "steel.grades.region.CN": "中国",
   "steel.grades.region.ZA": "南非",
   "steel.grades.noAuthority": "没有金属结构设计规范依据：所作选择只定义模型，不产生任何验算。",
   "generator.assume.wallBracingPinnedOuterChordPlane": "墙面支撑：在设有支撑的柱间，在各柱外侧弦杆所在平面内设置两端铰接的交叉撑。柱列的纵向约束就由这一构件提供；不设计连接。",

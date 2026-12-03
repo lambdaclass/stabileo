@@ -321,6 +321,7 @@ const steelHu: Translations = {
   "steel.grades.region.AU": "Ausztrália",
   "steel.grades.region.IN": "India",
   "steel.grades.region.JP": "Japán",
+  "steel.grades.region.CN": "Kína",
   "steel.grades.region.ZA": "Dél-afrikai Köztársaság",
   "steel.grades.noAuthority": "Nincs fémszerkezeti méretezési szabvány: a kiválasztás a modellt határozza meg, és nem ad ellenőrzést.",
   "generator.assume.wallBracingPinnedOuterChordPlane": "Falmerevítés: csuklós végű keresztek az egyes oszlopok külső övének síkjában, a merevített mezőkben. Ez az elem ad hosszirányú megfogást az oszlopsornak; kapcsolatot nem méretezünk.",

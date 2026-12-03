@@ -3406,6 +3406,7 @@ const en: Record<string, string> = {
   'grade.src.asnzs1163': "AS/NZS 1163, Australian Tube Mills' range",
   'grade.src.is2062': "IS 2062, what Indian mills roll",
   'grade.src.jis': "JIS G 3101 / 3106 / 3136, Japanese mills' catalogs",
+  'grade.src.gb1591': "GB/T 1591, the grade Chinese mills roll most",
   'grade.src.aisc': 'AISC — the standard grade for W shapes',
   'grade.src.iram': 'IRAM-IAS U 500-503 — the next grade up in the same standard',
   'grade.src.en10025': 'EN 10025-2 — stocked across Europe',

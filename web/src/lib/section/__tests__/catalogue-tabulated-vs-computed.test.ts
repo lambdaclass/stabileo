@@ -34,6 +34,11 @@ const sec = (p: P) => ({ id: 1, name: p.name, a: p.a * 1e-4, iy: p.iy * 1e-8, iz
  *     larger than their flange tip, which the outline has to hold to the tip (3.6 % on Iz). The
  *     angles' 1989 properties are for a toe the standard leaves "reasonably square", up to 3.1 % on
  *     A and 4.5 % on I below the sharp-toed outline.
+ *   AISC: the database rounds d and bf to three figures (W, WT up to 1.7 %), HP8-HP12 carry a
+ *     detailing kdes (2.9 %), the smallest HSS round their wall (1 %), and the pipe areas since the
+ *     14th edition are not their outlines' (3.5 %).
+ *   GB/T 706: the b and c I-beams' weak-axis I steps by a constant the outline does not follow
+ *     (6.3 %), and so do [25b, [25c, [32 (5.2 %) and ∠140x90x10 (4.4 %).
  *   Every family: half a unit of the last printed digit, which is what a small angle's 0.4 cm⁴
  *     is worth.
  *   W, HP, M, C: the IRAM tables mark hw and r as nominal and derive A from the nominal mass,
@@ -58,6 +63,10 @@ const BOUND: Record<string, [number, number]> = {
   WPB: [0.006, 0.008], PBP: [0.006, 0.009], JISH: [0.006, 0.008], JISI: [0.006, 0.008], JISC: [0.006, 0.008],
   BRW: [0.006, 0.008], BRHP: [0.006, 0.008],
   STKR: [0.006, 0.008], STK: [0.006, 0.008], ISSHS: [0.006, 0.008], ISRHS: [0.006, 0.008], ISCHS: [0.006, 0.008],
+  AISCW: [0.008, 0.015], AISCWT: [0.008, 0.017], AISCHP: [0.023, 0.029], AISCHSS: [0.006, 0.01], AISCHSSR: [0.006, 0.008],
+  AISCPIPE: [0.035, 0.033],
+  GBH: [0.006, 0.008], GBHK: [0.006, 0.008], GBI: [0.006, 0.063], GBC: [0.006, 0.052], GBPC: [0.006, 0.008], GBL: [0.006, 0.044],
+  GBSHS: [0.006, 0.008], GBRHS: [0.006, 0.008], GBCHS: [0.006, 0.008],
   W: [0.04, 0.06], HP: [0.015, 0.015], M: [0.025, 0.025], C: [0.07, 0.07],
   L: [0.03, 0.03], T: [0.02, 0.02],
   RHS: [0.006, 0.01], SHS: [0.006, 0.006], CHS: [0.012, 0.03],
@@ -119,7 +128,12 @@ describe('tabulated J against Saint-Venant on the same outline', () => {
       // Flanges thinner than half their root radius (HE AA and the HD rolled to the same outline) are
       // where the producers' fillet formula overshoots the true J most, by up to 12 %.
       // IS 808 tabulates an angle's J as the bare Σbt³/3, which the root fillet outgrows on small legs.
-      const formulaSpread = p.family === 'ISA' ? 0.18 : p.r != null && p.tf != null && p.r > 2 * p.tf ? 0.12 : 0.08;
+      // AISC's HP8-HP12 carry a detailing kdes, so their outline's fillet, and its J, is too large.
+      // GB/T 6728 gives J by the thin-wall formula, which a 25 mm wall on 500 mm outgrows.
+      const formulaSpread = p.family === 'ISA' ? 0.18
+        : p.family === 'AISCHP' ? 0.15
+        : p.family === 'GBSHS' || p.family === 'GBRHS' ? 0.12
+        : p.r != null && p.tf != null && p.r > 2 * p.tf ? 0.12 : 0.08;
       const bound = Math.max(p.family === 'CHS' ? 0.03 : formulaSpread, 0.005 / p.j + 0.02);
       if (Math.abs(d) > bound) fails.push(`${p.name}: FE ${j.toFixed(3)} vs tabulated ${p.j} (${(d * 100).toFixed(2)}%)`);
       if (Math.abs(d) > Math.abs(worst[0])) worst = [d, p.name];

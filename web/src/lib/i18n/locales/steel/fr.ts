@@ -354,6 +354,7 @@ const steelFr: Translations = {
   'steel.grades.region.AU': 'Australie',
   'steel.grades.region.IN': 'Inde',
   'steel.grades.region.JP': 'Japon',
+  'steel.grades.region.CN': "Chine",
   'steel.grades.region.ZA': 'Afrique du Sud',
   'steel.grades.noAuthority': 'Aucune norme de dimensionnement acier : la sélection définit le modèle et ne produit aucune vérification.',
 

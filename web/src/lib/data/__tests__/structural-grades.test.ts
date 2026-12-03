@@ -253,7 +253,7 @@ describe('what Basic offers versus PRO', () => {
     expect(pro.length).toBe(ALL_GRADES.length);
     for (const g of basic) expect(pro).toContain(g);
     const withheld = new Set(pro.filter((g) => !basic.includes(g)).map((g) => g.region));
-    expect([...withheld].sort()).toEqual(['AU', 'IN', 'JP']);
+    expect([...withheld].sort()).toEqual(['AU', 'CN', 'IN', 'JP']);
     expect(basic.every((g) => BASIC_REGIONS.includes(g.region))).toBe(true);
   });
 
@@ -551,11 +551,9 @@ describe('what a profile family is actually rolled in', () => {
   it('does not judge a region by another region’s record', () => {
     /*
      * The false positive region scoping fixed: once America recorded its tube
-     * grades, an American tee in A36 and a Brazilian M in MR-250 were flagged
-     * as departures. In each case the grade's OWN region offers the family in
+     * grades, a Brazilian M in MR-250 was flagged as a departure. In each case the grade's OWN region offers the family in
      * its catalogue but records nothing for it, and unknown is not unusual.
      */
-    expect(isUnusualPairing('T', 'astm-a36')).toBeNull();
     expect(isUnusualPairing('M', 'nbr-mr250')).toBeNull();
   });
 

@@ -19,6 +19,7 @@ import {
 } from '../canonical';
 import { analyzeSectionBending, hasCanonicalGeometryExport, sectionGeometryDigest } from '../../engine/wasm-solver';
 import { ALL_PROFILES } from '../../data/steel-profiles';
+import { FAMILY_CLASSIFICATION } from '../../data/section-catalog';
 import type { Section } from '../../store/model.svelte';
 
 // These tests exercise the canonical-geometry WASM export. A build from a
@@ -411,9 +412,9 @@ describeCanonical('every profile in the catalogue has exact geometry', () => {
     // family must.
     // MC is excluded for a different reason again: it has no outline at all,
     // asserted separately below.
-    const EXCLUDED = new Set(['W', 'HP', 'M', 'C', 'MC']);
+    const EXCLUDED = new Set(['W', 'HP', 'M', 'C', ...ALL_PROFILES.map((p) => p.family).filter((f) => FAMILY_CLASSIFICATION[f].fidelity === 'propertiesOnly')]);
     // Their own tables disagree with their dimensions by more; catalogue-tabulated-vs-computed bounds them.
-    const LOOSE = new Set(['ISLB', 'ISA']);
+    const LOOSE = new Set(['ISLB', 'ISA', 'AISCPIPE', 'GBI', 'GBC', 'GBL']);
     for (const p of ALL_PROFILES.filter((x) => !EXCLUDED.has(x.family))) {
       const r = resolveCanonicalSection(fromCatalogue(p.name));
       if (r.state !== 'geometry-backed') {
@@ -434,7 +435,7 @@ describeCanonical('every profile in the catalogue has exact geometry', () => {
 
   it('covers every family in the picker', () => {
     const families = new Set(ALL_PROFILES.map((p) => p.family));
-    expect(families.size).toBe(72);
+    expect(families.size).toBe(94);
     expect(ALL_PROFILES.length).toBeGreaterThan(600);
   });
 

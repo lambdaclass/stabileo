@@ -354,6 +354,7 @@ const steelTr: Translations = {
   'steel.grades.region.AU': 'Avustralya',
   'steel.grades.region.IN': 'Hindistan',
   'steel.grades.region.JP': 'Japonya',
+  'steel.grades.region.CN': "Çin",
   'steel.grades.region.ZA': 'Güney Afrika',
   'steel.grades.noAuthority': 'Metal tasarımı için yönetmelik yok: seçim modeli tanımlar ve hiçbir kontrol üretmez.',
 

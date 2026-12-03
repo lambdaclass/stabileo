@@ -4229,6 +4229,7 @@ const pt: Translations = {
   'grade.src.asnzs1163': "AS/NZS 1163, a linha da Australian Tube Mills",
   'grade.src.is2062': "IS 2062, o que as usinas indianas laminam",
   'grade.src.jis': "JIS G 3101 / 3106 / 3136, catálogos das usinas japonesas",
+  'grade.src.gb1591': "GB/T 1591, o grau que as usinas chinesas mais laminam",
   'grade.src.iram': 'IRAM-IAS U 500-503 — o grau seguinte da mesma norma',
   'grade.src.iramAcindar': "IRAM-IAS U 500-503, catálogo de siderúrgica argentina",
   'grade.src.iramAcindarAngle': "IRAM-IAS U 500-503 — até 2½\"; cantoneiras maiores em F-36",

@@ -3399,6 +3399,7 @@ const es: Record<string, string> = {
   'grade.src.asnzs1163': "AS/NZS 1163, la gama de Australian Tube Mills",
   'grade.src.is2062': "IS 2062, lo que laminan las acerías indias",
   'grade.src.jis': "JIS G 3101 / 3106 / 3136, catálogos de las acerías japonesas",
+  'grade.src.gb1591': "GB/T 1591, la calidad que más laminan las acerías chinas",
   'grade.src.aisc': "AISC — el grado estándar para perfiles W",
   'grade.src.iram': 'IRAM-IAS U 500-503 — el grado siguiente de la misma norma',
   'grade.src.en10025': 'EN 10025-2 — con stock en toda Europa',

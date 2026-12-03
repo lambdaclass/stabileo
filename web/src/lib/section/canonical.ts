@@ -50,16 +50,16 @@ import { isSolidCircle } from './solid-circle';
  * an exact outline.
  */
 const GEOMETRY_BACKED_FAMILIES = new Set<string>(
-  (Object.keys(FAMILY_CLASSIFICATION) as ProfileFamily[]).filter((f) => f !== 'MC'),
+  (Object.keys(FAMILY_CLASSIFICATION) as ProfileFamily[]).filter((f) => FAMILY_CLASSIFICATION[f].fidelity !== 'propertiesOnly'),
 );
-const PARALLEL_CHANNELS = new Set<string>(['UKPFC', 'UPE', 'AUPFC']);
-const ANGLES = new Set<string>(['L', 'AUEA', 'AUUA', 'ISA']);
-const ROUND_TUBES = new Set<string>(['CHS', 'HFCHS', 'CFCHS', 'AUCHS', 'STK', 'ISCHS']);
+const PARALLEL_CHANNELS = new Set<string>(['UKPFC', 'UPE', 'AUPFC', 'GBPC']);
+const ANGLES = new Set<string>(['L', 'AUEA', 'AUUA', 'ISA', 'GBL']);
+const ROUND_TUBES = new Set<string>(['CHS', 'HFCHS', 'CFCHS', 'AUCHS', 'STK', 'ISCHS', 'AISCHSSR', 'AISCPIPE', 'GBCHS']);
 
 /** Outer and inner corner radii of a rolled rectangular tube, as its standard fixes them. */
 function tubeCorners(family: string, t: number): { outer: number; inner: number } {
   if (family === 'HFRHS' || family === 'HFSHS') return { outer: 1.5 * t, inner: t };
-  if (family === 'CFRHS' || family === 'CFSHS') {
+  if (family === 'CFRHS' || family === 'CFSHS' || family === 'GBRHS' || family === 'GBSHS') {
     const k = t <= 6 ? 2 : t <= 10 ? 2.5 : 3;
     return { outer: k * t, inner: (k - 1) * t };
   }
@@ -122,7 +122,16 @@ function rolledReason(family: string): PropertiesOnlyReason {
     // Miscellaneous channels: the published slope contradicts the published
     // properties, and fitting it would be circular. See iram-mc.ts.
     case 'MC':
+    case 'AISCS':
+    case 'AISCST':
+    case 'AISCC':
+    case 'AISCMC':
       return { kind: 'missingTaperAndRadii', family };
+    // The database's k for these is a detailing value, not the fillet.
+    case 'AISCM':
+    case 'AISCMT':
+    case 'AISCL':
+      return { kind: 'missingRootRadius', family };
     case 'RHS':
       return { kind: 'missingCornerRadii', family };
     default:
@@ -274,6 +283,21 @@ export function resolveCanonicalSection(sec: Section): ResolvedSection {
           tf: mm(profile.tf!),
           profileId: profile.name,
           standard: profile.family === 'IPN' ? 'DIN 1025-1' : 'DIN 1026-1',
+        }),
+        profile.name,
+      );
+    }
+    // A WT is a W cut through its web: its flange tips are square.
+    if (profile.family === 'AISCWT') {
+      return backed(
+        buildSectionGeometry({
+          kind: 'tee',
+          h: mm(profile.h), b: mm(profile.b),
+          tw: mm(profile.tw!), tf: mm(profile.tf!),
+          rootRadius: mm(profile.r!),
+          toeRadius: 0,
+          profileId: profile.name,
+          standard: FAMILY_CLASSIFICATION.AISCWT.standard,
         }),
         profile.name,
       );

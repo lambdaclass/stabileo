@@ -322,8 +322,9 @@ pub fn tee_section_filleted(
     // Walk anticlockwise from the web's bottom-left.
     let mut v: Vec<[f64; 2]> = vec![[-tb, -hb], [tb, -hb]];
     // Up the web's right face to the junction, then the fillet out to the flange.
+    // Each fillet arc starts on the face it leaves, so its own first point stands for that face's
+    // end; pushing the end as well leaves a 1e-15 sliver that can stall the mesher.
     if r1 > 0.0 {
-        v.push([tb, zf - r1]);
         v.extend(arc_points(tb + r1, zf - r1, r1, pi, pi / 2.0, n));
     } else {
         v.push([tb, zf]);
@@ -344,7 +345,6 @@ pub fn tee_section_filleted(
         v.push([-bb, zf]);
     }
     if r1 > 0.0 {
-        v.push([-tb - r1, zf]);
         v.extend(arc_points(-tb - r1, zf - r1, r1, pi / 2.0, 0.0, n));
     } else {
         v.push([-tb, zf]);
@@ -1262,6 +1262,18 @@ mod rolled_profile_validation {
         let tight = props(&rectangular_hollow_radii(200.0, 200.0, 5.0, 50.0, Some(0.0), 8, src()).unwrap());
         let concentric = props(&rectangular_hollow_radii(200.0, 200.0, 5.0, 50.0, None, 8, src()).unwrap());
         assert_eq!(tight.0, concentric.0);
+    }
+
+    #[test]
+    fn a_filleted_tee_leaves_no_sliver_edge() {
+        // AISC WT7x404: the sliver at each fillet's start stalled the torsion mesh.
+        let g = tee_section_filleted(289.56, 472.44, 95.0, 130.05, 14.99, 0.0, 8, src()).unwrap();
+        let v = &g.polygons[0].vertices;
+        for i in 0..v.len() {
+            let (a, b) = (v[i], v[(i + 1) % v.len()]);
+            let d = ((b[0] - a[0]).powi(2) + (b[1] - a[1]).powi(2)).sqrt();
+            assert!(d == 0.0 || d > 1e-6, "edge {i} is a {d} sliver");
+        }
     }
 
     #[test]

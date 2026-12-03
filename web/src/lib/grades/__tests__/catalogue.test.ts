@@ -59,7 +59,7 @@ describe('the filters', () => {
     // South Africa has design codes but no grades loaded; the picker must not offer an empty chip.
     const regions = populatedRegions();
     for (const r of regions) expect(queryGrades({ regions: [r] }).length).toBeGreaterThan(0);
-    expect(regions).toEqual(expect.arrayContaining(['AU', 'IN', 'JP']));
+    expect(regions).toEqual(expect.arrayContaining(['AU', 'IN', 'JP', 'CN']));
     expect(regions).not.toContain('ZA');
   });
 
@@ -206,8 +206,8 @@ describe('the pairing verdict', () => {
   });
 
   it('says nothing where nothing is recorded', () => {
-    // An American tee in A36: America offers the family but records no practice for it.
-    expect(pairing('T', 'astm-a36').verdict).toBe('notRecorded');
+    // A Brazilian M in MR-250: Brazil offers the family but records no practice for it.
+    expect(pairing('M', 'nbr-mr250').verdict).toBe('notRecorded');
     expect(pairing('IPN', undefined).verdict).toBe('notRecorded');
     expect(pairing('IPN', 'no-such-grade').verdict).toBe('notRecorded');
   });

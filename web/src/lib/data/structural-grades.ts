@@ -43,7 +43,7 @@ import { DESIGN_CODES } from './section-catalog';
 export type GradeFamily = 'hot-rolled' | 'cold-formed' | 'aluminium' | 'stainless';
 
 /** Where a grade's product standard comes from. */
-export type GradeRegion = 'AR' | 'US' | 'EU' | 'BR' | 'AU' | 'IN' | 'JP' | 'ZA';
+export type GradeRegion = 'AR' | 'US' | 'EU' | 'BR' | 'AU' | 'IN' | 'JP' | 'CN' | 'ZA';
 
 /**
  * The regions Basic mode offers.
@@ -107,7 +107,8 @@ export interface StructuralGrade {
    */
   byThickness?: ThicknessBand[];
   /**
-   * Which standard tabulates `byThickness` — and it is never `productStandard`.
+   * Which standard tabulates `byThickness` — a design code's table wherever one is available,
+   * otherwise a named table of the product standard, never the bare `productStandard`.
    *
    * Every band in this file is a DESIGN code's table, not a product standard's:
    * EN 1993-1-1 table 3.1 for the EN steels, CIRSOC 301 for the IRAM ones,
@@ -190,6 +191,7 @@ const IRAM_STEEL = { e: 200000, nu: 0.3, rho: 78.5 } as const;
 const AU_STEEL = { e: 200000, nu: 0.25, rho: 78.5 } as const;
 const IN_STEEL = { e: 200000, nu: 0.3, rho: 78.5 } as const;
 const JP_STEEL = { e: 205000, nu: 0.3, rho: 78.5 } as const;
+const CN_STEEL = { e: 206000, nu: 0.3, rho: 78.5 } as const;
 
 export const HOT_ROLLED: StructuralGrade[] = [
   // ── Argentina — IRAM, the grades CIRSOC 301 is written around ──
@@ -300,6 +302,25 @@ export const HOT_ROLLED: StructuralGrade[] = [
       byThickness: [{ overMm: 0, upToMm: 20, fy: thin, fu }, { overMm: 20, upToMm: 40, fy: mid, fu }], bandStandard: 'IS 800 t.1',
     }),
   ),
+
+  // ── China — GB/T 1591-2018 as rolled; GB 50017's design table was not obtainable, so the bands are
+  // the product standard's own table 7.
+  {
+    id: 'cn-q355', designation: 'Q355', productStandard: 'GB/T 1591-2018', region: 'CN', family: 'hot-rolled', ...CN_STEEL, fy: 355, fu: 470, verification: 'standard',
+    byThickness: [{ overMm: 0, upToMm: 16, fy: 355, fu: 470 }, { overMm: 16, upToMm: 40, fy: 345, fu: 470 }, { overMm: 40, upToMm: 63, fy: 335, fu: 470 }, { overMm: 63, upToMm: 80, fy: 325, fu: 470 }, { overMm: 80, upToMm: 100, fy: 315, fu: 470 }, { overMm: 100, upToMm: 150, fy: 295, fu: 450 }, { overMm: 150, upToMm: 200, fy: 285, fu: 450 }, { overMm: 200, upToMm: 250, fy: 275, fu: 450 }], bandStandard: 'GB/T 1591-2018 t.7',
+  },
+  {
+    id: 'cn-q390', designation: 'Q390', productStandard: 'GB/T 1591-2018', region: 'CN', family: 'hot-rolled', ...CN_STEEL, fy: 390, fu: 490, verification: 'standard',
+    byThickness: [{ overMm: 0, upToMm: 16, fy: 390, fu: 490 }, { overMm: 16, upToMm: 40, fy: 380, fu: 490 }, { overMm: 40, upToMm: 63, fy: 360, fu: 490 }, { overMm: 63, upToMm: 80, fy: 340, fu: 490 }, { overMm: 80, upToMm: 100, fy: 340, fu: 490 }, { overMm: 100, upToMm: 150, fy: 320, fu: 470 }], bandStandard: 'GB/T 1591-2018 t.7',
+  },
+  {
+    id: 'cn-q420', designation: 'Q420', productStandard: 'GB/T 1591-2018', region: 'CN', family: 'hot-rolled', ...CN_STEEL, fy: 420, fu: 520, verification: 'standard',
+    byThickness: [{ overMm: 0, upToMm: 16, fy: 420, fu: 520 }, { overMm: 16, upToMm: 40, fy: 410, fu: 520 }, { overMm: 40, upToMm: 63, fy: 390, fu: 520 }, { overMm: 63, upToMm: 80, fy: 370, fu: 520 }, { overMm: 80, upToMm: 100, fy: 370, fu: 520 }, { overMm: 100, upToMm: 150, fy: 350, fu: 500 }], bandStandard: 'GB/T 1591-2018 t.7',
+  },
+  {
+    id: 'cn-q460', designation: 'Q460', productStandard: 'GB/T 1591-2018', region: 'CN', family: 'hot-rolled', ...CN_STEEL, fy: 460, fu: 550, verification: 'standard',
+    byThickness: [{ overMm: 0, upToMm: 16, fy: 460, fu: 550 }, { overMm: 16, upToMm: 40, fy: 450, fu: 550 }, { overMm: 40, upToMm: 63, fy: 430, fu: 550 }, { overMm: 63, upToMm: 80, fy: 410, fu: 550 }, { overMm: 80, upToMm: 100, fy: 410, fu: 550 }, { overMm: 100, upToMm: 150, fy: 390, fu: 530 }], bandStandard: 'GB/T 1591-2018 t.7',
+  },
 
   // ── Japan — JIS G 3101, 3106 and 3136; fy and its bands are the design F values of MLIT Notice
   // 2464, which the JIS minimums exceed below 16 mm (SS400 is 245 there).
@@ -500,6 +521,7 @@ export const MATERIAL_DESIGN_CODES: DesignCode[] = [
   { id: 'sans-10162-1', name: 'SANS 10162-1:2011', region: 'ZA', families: ['hot-rolled'], format: 'LRFD', gradeRegions: ['ZA', 'EU'] },
   { id: 'is-800', name: 'IS 800:2007', region: 'IN', families: ['hot-rolled'], format: 'LRFD', gradeRegions: ['IN', 'EU'] },
   { id: 'aij-steel', name: 'AIJ Design Standard for Steel Structures:2005', region: 'JP', families: ['hot-rolled'], format: 'allowable', gradeRegions: ['JP'] },
+  { id: 'gb-50017', name: 'GB 50017-2017', region: 'CN', families: ['hot-rolled'], format: 'partial-factors', gradeRegions: ['CN'] },
 
   // Cold-formed
   { id: 'cirsoc-303', name: 'CIRSOC 303:2009', region: 'AR', families: ['cold-formed'], format: 'LRFD', gradeRegions: ['AR', 'US'] },
@@ -732,6 +754,24 @@ const COMMERCIAL: Record<string, Partial<Record<GradeRegion, CommercialPairing[]
   UKB: { EU: EN_ROLLED },
   UKC: { EU: EN_ROLLED },
   UKPFC: { EU: EN_ROLLED },
+  GBH: { CN: [{ gradeId: 'cn-q355', sourceKey: 'grade.src.gb1591' }, { gradeId: 'cn-q390', sourceKey: 'grade.src.gb1591' }] },
+  GBHK: { CN: [{ gradeId: 'cn-q355', sourceKey: 'grade.src.gb1591' }, { gradeId: 'cn-q390', sourceKey: 'grade.src.gb1591' }] },
+  GBI: { CN: [{ gradeId: 'cn-q355', sourceKey: 'grade.src.gb1591' }, { gradeId: 'cn-q390', sourceKey: 'grade.src.gb1591' }] },
+  GBC: { CN: [{ gradeId: 'cn-q355', sourceKey: 'grade.src.gb1591' }, { gradeId: 'cn-q390', sourceKey: 'grade.src.gb1591' }] },
+  GBPC: { CN: [{ gradeId: 'cn-q355', sourceKey: 'grade.src.gb1591' }, { gradeId: 'cn-q390', sourceKey: 'grade.src.gb1591' }] },
+  GBL: { CN: [{ gradeId: 'cn-q355', sourceKey: 'grade.src.gb1591' }, { gradeId: 'cn-q390', sourceKey: 'grade.src.gb1591' }] },
+  AISCW: { US: [{ gradeId: 'astm-a992', sourceKey: 'grade.src.aisc' }, { gradeId: 'astm-a36', sourceKey: 'grade.src.aiscLegacy' }] },
+  AISCWT: { US: [{ gradeId: 'astm-a992', sourceKey: 'grade.src.aisc' }, { gradeId: 'astm-a36', sourceKey: 'grade.src.aiscLegacy' }] },
+  AISCHP: { US: [{ gradeId: 'astm-a572-50', sourceKey: 'grade.src.aisc' }, { gradeId: 'astm-a36', sourceKey: 'grade.src.aiscLegacy' }] },
+  AISCM: { US: US_MILD },
+  AISCMT: { US: US_MILD },
+  AISCS: { US: US_MILD },
+  AISCST: { US: US_MILD },
+  AISCC: { US: US_MILD },
+  AISCMC: { US: US_MILD },
+  AISCL: { US: US_MILD },
+  AISCHSS: { US: [{ gradeId: 'astm-a500c-shaped', sourceKey: 'grade.src.astmTube' }, { gradeId: 'astm-a500b-shaped', sourceKey: 'grade.src.astmTubeLegacy' }] },
+  AISCHSSR: { US: [{ gradeId: 'astm-a500c-round', sourceKey: 'grade.src.astmTube' }, { gradeId: 'astm-a500b-round', sourceKey: 'grade.src.astmTubeLegacy' }] },
   HFCHS: { EU: [{ gradeId: 'en-s355j2h-hf', sourceKey: 'grade.src.en10210' }, { gradeId: 'en-s275j2h-hf', sourceKey: 'grade.src.en10210' }] },
   HFSHS: { EU: [{ gradeId: 'en-s355j2h-hf', sourceKey: 'grade.src.en10210' }, { gradeId: 'en-s275j2h-hf', sourceKey: 'grade.src.en10210' }] },
   HFRHS: { EU: [{ gradeId: 'en-s355j2h-hf', sourceKey: 'grade.src.en10210' }, { gradeId: 'en-s275j2h-hf', sourceKey: 'grade.src.en10210' }] },
@@ -942,8 +982,8 @@ export function commercialGradesFor(family: string): CommercialPairing[] {
  *     series) in A992.
  *   * the region offers the family and records a practice for it, and this
  *     grade is not in it → true: a special run, like an Argentine W in F-24.
- *   * the region offers the family but records nothing for it → null. An
- *     American tee in A36 is the case, and unknown is not unusual.
+ *   * the region offers the family but records nothing for it → null. A
+ *     Brazilian M in MR-250 is the case, and unknown is not unusual.
  *
  * A grade that is not in the catalogue at all returns null.
  */

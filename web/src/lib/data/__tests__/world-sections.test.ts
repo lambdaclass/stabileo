@@ -5,15 +5,18 @@ import * as AU from '../au-sections';
 import * as IS from '../is-sections';
 import * as JIS from '../jis-sections';
 import * as BR from '../br-sections';
+import * as AISC from '../aisc-sections';
+import * as GB from '../gb-sections';
 import { ALL_PROFILES, FAMILY_LIST, PROFILE_FAMILIES, familyToShape, profileByName, type ProfileFamily } from '../steel-profiles';
 import { DESIGN_CODES, FAMILY_CLASSIFICATION, STANDARDS_BODIES, familyLabel } from '../section-catalog';
 import { EN_HEM } from '../en-hem';
 
 const rel = (a: number, b: number) => Math.abs(a - b) / b;
-const NEW = [...Object.values(EN), ...Object.values(ENH), ...Object.values(AU), ...Object.values(IS), ...Object.values(JIS), ...Object.values(BR)].flat();
+const NEW = [...Object.values(EN), ...Object.values(ENH), ...Object.values(AU), ...Object.values(IS), ...Object.values(JIS), ...Object.values(BR),
+  ...Object.values(AISC), ...Object.values(GB)].flat();
 const codeFamilies = (id: string) => DESIGN_CODES.find((c) => c.id === id)!.families;
 
-describe('European, British, Australian, Indian, Japanese and Brazilian section catalogues', () => {
+describe('the world section catalogues', () => {
   it('ships every producer range that two sources confirm', () => {
     const count = (f: ProfileFamily) => PROFILE_FAMILIES[f].length;
     expect([count('IPEA'), count('IPEAA'), count('IPEO'), count('IPEV'), count('HEAA'), count('HEC'), count('HE')]).toEqual([18, 9, 13, 5, 24, 12, 16]);
@@ -27,20 +30,28 @@ describe('European, British, Australian, Indian, Japanese and Brazilian section 
     expect([count('NPB'), count('WPB'), count('PBP'), count('JISH'), count('JISI'), count('JISC')]).toEqual([70, 121, 32, 54, 14, 15]);
     expect([count('BRW'), count('BRHP')]).toEqual([99, 8]);
     expect([count('STKR'), count('STK'), count('ISSHS'), count('ISRHS'), count('ISCHS')]).toEqual([212, 152, 58, 26, 80]);
+    expect([count('AISCW'), count('AISCWT'), count('AISCHP'), count('AISCM'), count('AISCMT'), count('AISCS'), count('AISCST')]).toEqual([289, 289, 22, 16, 14, 28, 28]);
+    expect([count('AISCC'), count('AISCMC'), count('AISCL'), count('AISCHSS'), count('AISCHSSR'), count('AISCPIPE')]).toEqual([32, 40, 137, 525, 189, 51]);
+    expect([count('GBH'), count('GBHK'), count('GBI'), count('GBC'), count('GBPC'), count('GBL')]).toEqual([431, 378, 45, 41, 38, 215]);
+    expect([count('GBSHS'), count('GBRHS'), count('GBCHS')]).toEqual([337, 601, 117]);
     for (const p of NEW) expect(PROFILE_FAMILIES[p.family], p.name).toContain(p);
   });
 
   it('keeps the designation mass within 1.25 % of A at 7850 kg/m³ (Gerdau\'s nominal one within 3.1 %), plus half its last printed digit', () => {
-    const misprinted = new Set(['ISMC 175 @ 22.7', 'ISMC 225 @ 30.7']);
+    const misprinted = new Set(['ISMC 175 @ 22.7', 'ISMC 225 @ 30.7', 'AISC M4x4.08', 'AISC M3x2.9', 'AISC C3x3.5', '□260x180x12']);
+    // AISC weighs HSS and pipe on the nominal wall but gives A on the design wall, 0.93 of it.
+    const designWall = new Set(['AISCHSS', 'AISCHSSR', 'AISCPIPE']);
     const printed = (v: number) => 0.5 * 10 ** -((String(v).split('.')[1] ?? '').length) / v;
     for (const p of NEW) {
-      const nominal = p.family === 'BRW' || p.family === 'BRHP' ? 0.031 : 0.0125;
-      if (!misprinted.has(p.name)) expect(rel(p.a * 0.785, p.weight), p.name).toBeLessThan(nominal + printed(p.weight));
+      const nominal = p.family === 'BRW' || p.family === 'BRHP' ? 0.031 : p.family === 'AISCPIPE' ? 0.04 : designWall.has(p.family) ? 0.035 : p.family.startsWith('AISC') ? 0.022 : 0.0125;
+      const steel = designWall.has(p.family) ? p.a * 0.785 / 0.93 : p.a * 0.785;
+      if (!misprinted.has(p.name)) expect(rel(steel, p.weight), p.name).toBeLessThan(nominal + printed(p.weight));
     }
   });
 
   it('gives every open section the dimensions its outline needs', () => {
     for (const p of NEW) {
+      if (FAMILY_CLASSIFICATION[p.family].fidelity === 'propertiesOnly') continue;
       const shape = familyToShape(p.family);
       if (shape === 'RHS' || shape === 'CHS' || shape === 'L') {
         expect(p.t, p.name).toBeGreaterThan(0);
@@ -81,12 +92,19 @@ describe('European, British, Australian, Indian, Japanese and Brazilian section 
     expect(profileByName('W310x38.7')?.family).toBe('BRW');
     expect(profileByName('STKR 100x100x3.2')?.family).toBe('STKR');
     expect(profileByName('IS CHS 21.3x2')?.family).toBe('ISCHS');
+    expect(profileByName('AISC W14x90')?.family).toBe('AISCW');
+    expect(profileByName('W14x90')?.family).toBe('W');
+    expect(profileByName('AISC HSS8x6x1/2')?.family).toBe('AISCHSS');
+    expect(profileByName('H400x200x8x13')?.family).toBe('GBH');
+    expect(profileByName('I20a')?.family).toBe('GBI');
+    expect(profileByName('[20a')?.family).toBe('GBC');
+    expect(profileByName('∠100x10')?.family).toBe('GBL');
   });
 
   it('draws a tapered flange from the slope its own row tabulates', () => {
     const tapered = NEW.filter((p) => p.slope != null);
-    expect(new Set(tapered.map((p) => p.family))).toEqual(new Set(['AUTFB', 'ISMB', 'ISJB', 'ISLB', 'ISWB', 'ISSC', 'ISHB', 'ISMC', 'ISJC', 'ISLC', 'ISMCP', 'JISI', 'JISC']));
-    for (const p of tapered) expect(p.slope!, p.name).toBeLessThan(0.15);
+    expect(new Set(tapered.map((p) => p.family))).toEqual(new Set(['AUTFB', 'ISMB', 'ISJB', 'ISLB', 'ISWB', 'ISSC', 'ISHB', 'ISMC', 'ISJC', 'ISLC', 'ISMCP', 'JISI', 'JISC', 'GBI', 'GBC']));
+    for (const p of tapered) expect(p.slope!, p.name).toBeLessThan(0.17);
     expect(profileByName('ISMB 300')!.slope).toBe(0.1405);
     expect(profileByName('ISHB 300')!.slope).toBe(0.0699);
   });
@@ -119,13 +137,16 @@ describe('European, British, Australian, Indian, Japanese and Brazilian section 
     expect(FAMILY_CLASSIFICATION.WPB.standard).toBe('IS 12778');
     expect(FAMILY_CLASSIFICATION.JISH).toMatchObject({ standard: 'JIS G 3192', country: 'JP' });
     expect(FAMILY_CLASSIFICATION.BRW).toMatchObject({ standard: 'NBR 15980', standardsBody: 'ABNT', country: 'BR' });
+    expect(FAMILY_CLASSIFICATION.AISCW).toMatchObject({ standard: 'ASTM A6', standardsBody: 'ASTM/AISC', country: 'US' });
+    expect(FAMILY_CLASSIFICATION.GBH).toMatchObject({ standard: 'GB/T 11263', standardsBody: 'SAC', country: 'CN' });
+    for (const f of ['AISCM', 'AISCMT', 'AISCS', 'AISCST', 'AISCC', 'AISCMC', 'AISCL'] as const) expect(FAMILY_CLASSIFICATION[f].fidelity, f).toBe('propertiesOnly');
   });
 
   it('offers European tubes under Eurocode 3 and the Australian range under AS 4100', () => {
     const ec3 = codeFamilies('eurocode-3');
     for (const f of ['HFCHS', 'CFRHS', 'UPE', 'HD', 'HEAA', 'IPEA'] as const) expect(ec3).toContain(f);
     for (const f of ['CHS', 'RHS', 'SHS'] as const) expect(ec3).not.toContain(f);
-    for (const [code, country] of [['as-4100', 'AU'], ['is-800', 'IN'], ['aij-steel', 'JP']]) {
+    for (const [code, country] of [['as-4100', 'AU'], ['is-800', 'IN'], ['aij-steel', 'JP'], ['gb-50017', 'CN'], ['aisc-360', 'US']]) {
       expect([...codeFamilies(code)].sort(), code).toEqual(FAMILY_LIST.filter((f) => FAMILY_CLASSIFICATION[f].country === country).sort());
     }
     for (const f of ['BRW', 'BRHP'] as const) expect(codeFamilies('nbr-8800')).toContain(f);

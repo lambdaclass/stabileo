@@ -2882,6 +2882,7 @@ const hu: Translations = {
   "grade.src.asnzs1163": "AS/NZS 1163: az Australian Tube Mills kínálata",
   "grade.src.is2062": "IS 2062: amit az indiai hengerművek hengerelnek",
   "grade.src.jis": "JIS G 3101 / 3106 / 3136: japán hengerművek katalógusai",
+  "grade.src.gb1591": "GB/T 1591: a kínai hengerművek leggyakoribb minősége",
   "grade.src.aisc": "AISC: a W szelvények szabványos minősége",
   "grade.src.iram": "IRAM-IAS U 500-503: a következő magasabb minőség ugyanabban a szabványban",
   "grade.src.en10025": "EN 10025-2: egész Európában raktáron",

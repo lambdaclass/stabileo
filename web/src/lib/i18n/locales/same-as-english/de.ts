@@ -522,6 +522,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'stair.ui.name',
   'status.zoom',
   'steel.grades.bandRow',
+  'steel.grades.region.CN',
   'steel.grades.region.JP',
   'steel.rows.header.state',
   'steel.sheet.lengthWeight',

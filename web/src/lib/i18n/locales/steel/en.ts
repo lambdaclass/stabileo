@@ -362,6 +362,7 @@ const steelEn: Record<string, string> = {
   'steel.grades.region.AU': 'Australia',
   'steel.grades.region.IN': 'India',
   'steel.grades.region.JP': 'Japan',
+  'steel.grades.region.CN': "China",
   'steel.grades.region.ZA': 'South Africa',
   'steel.grades.noAuthority': 'No metallic design authority: the selection defines the model and produces no verification.',
   // ─── Bracing (M1) ───
