@@ -36,7 +36,7 @@ defmodule StabileoRepo.Schemas.Institution do
   def changeset(institution, attrs) do
     institution
     |> cast(attrs, [:name, :kind, :country, :city, :engineering, :website, :notes])
-    |> update_change(:name, &String.trim/1)
+    |> update_change(:name, &blank_to_nil/1)
     |> update_change(:city, &blank_to_nil/1)
     |> update_change(:website, &blank_to_nil/1)
     |> update_change(:notes, &blank_to_nil/1)

@@ -172,7 +172,7 @@ defmodule StabileoInsights.SummaryTest do
         StabileoAuth.Institutions.create(admin, %{"name" => "Acme", "kind" => "company"})
 
       a = Factory.insert(:account, email: "ana@fi.uba.ar")
-      b = Factory.insert(:account, email: "beto@alumnos.fi.uba.ar")
+      _b = Factory.insert(:account, email: "beto@alumnos.fi.uba.ar")
       c = Factory.insert(:account, email: "carla@gmail.com")
       {:ok, _} = StabileoAuth.Annotations.put(c, %{"institution_id" => acme.id}, admin)
       {:ok, _} = StabileoAuth.Sessions.create_session(a, %{}, 3600)

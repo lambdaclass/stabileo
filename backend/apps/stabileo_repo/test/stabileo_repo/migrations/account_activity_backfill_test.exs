@@ -10,9 +10,11 @@ defmodule StabileoRepo.Migrations.AccountActivityBackfillTest do
                __DIR__
              )
 
+  @module StabileoRepo.Repo.Migrations.AddActivityAndGoogleProfileToAccounts
+
   defp migration do
-    [{module, _}] = Code.require_file(@file_path)
-    module
+    unless Code.ensure_loaded?(@module), do: Code.require_file(@file_path)
+    @module
   end
 
   defp at(seconds_ago),
@@ -70,5 +72,52 @@ defmodule StabileoRepo.Migrations.AccountActivityBackfillTest do
     untouched = Repo.get!(Account, quiet.id)
     assert untouched.signup_ip == nil
     assert untouched.last_active_at == nil
+  end
+
+  test "a loopback or private address is no client's: the sign-up one is skipped, the last one left empty" do
+    behind_proxy = Factory.insert(:account)
+    mixed = Factory.insert(:account)
+
+    for {account, ip, ago} <- [
+          {behind_proxy, "127.0.0.1", 900},
+          {mixed, "10.0.0.4", 900},
+          {mixed, "203.0.113.9", 600}
+        ] do
+      Repo.insert!(%Consent{
+        account_id: account.id,
+        kind: "terms",
+        version: "v1",
+        granted: true,
+        ip_address: ip,
+        inserted_at: %{at(ago) | microsecond: {0, 6}}
+      })
+    end
+
+    Repo.insert!(%Session{
+      account_id: behind_proxy.id,
+      ip_address: "::1",
+      inserted_at: at(300),
+      expires_at: at(-3600)
+    })
+
+    module = migration()
+
+    Ecto.Migrator.run(Repo, [{@version, module}], :down,
+      all: true,
+      log: false,
+      migration_lock: false
+    )
+
+    Ecto.Migrator.run(Repo, [{@version, module}], :up,
+      all: true,
+      log: false,
+      migration_lock: false
+    )
+
+    proxied = Repo.get!(Account, behind_proxy.id)
+    assert proxied.signup_ip == nil
+    assert proxied.last_ip == nil
+    assert proxied.last_active_at == at(300)
+    assert Repo.get!(Account, mixed.id).signup_ip == "203.0.113.9"
   end
 end

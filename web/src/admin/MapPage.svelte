@@ -3,48 +3,28 @@
   import { adminMap } from './admin-map.svelte';
   import { adminErrorText } from './error-text';
   import { countryName } from './format';
-  import { activityParams, activitySearch, parseQuery, type ListQuery } from './list-query';
+  import { hasListFilters, mapParams, mapSearch, readMapQuery, type MapQuery } from './map-query';
   import { PAGE_PATHS, adminRoute } from './admin-route.svelte';
   import ActivityFilter from './ActivityFilter.svelte';
   import WorldMap from './map/WorldMap.svelte';
-  import type { MapBasis } from '../lib/api/admin';
   import { t, tp } from '../lib/i18n';
 
   const TOP = 15;
   const DBIP = { href: 'https://db-ip.com', text: 'IP Geolocation by DB-IP' };
 
-  type MapQuery = Pick<ListQuery, 'search' | 'status' | 'channel' | 'activeWithin' | 'inactiveFor'> & { basis: MapBasis };
-
-  function read(search: string): MapQuery {
-    const q = parseQuery(search);
-    const basis = new URLSearchParams(search).get('basis') === 'signup' ? 'signup' : 'last';
-    return { search: q.search, status: q.status, channel: q.channel, activeWithin: q.activeWithin, inactiveFor: q.inactiveFor, basis };
-  }
-
-  function write(q: MapQuery): string {
-    const qs = new URLSearchParams();
-    if (q.search.trim()) qs.set('q', q.search.trim());
-    if (q.status !== 'all') qs.set('status', q.status);
-    if (q.channel !== 'all') qs.set('channel', q.channel);
-    activitySearch(q, qs);
-    if (q.basis === 'signup') qs.set('basis', 'signup');
-    const out = qs.toString();
-    return out ? `?${out}` : '';
-  }
-
-  let query = $state<MapQuery>(read(location.search));
+  let query = $state<MapQuery>(readMapQuery(location.search));
   let allCountries = $state(false);
   let allCities = $state(false);
 
   const key = $derived(JSON.stringify(query));
-  const listFilters = $derived(query.search.trim() !== '' || query.status !== 'all' || query.channel !== 'all');
+  const listFilters = $derived(hasListFilters(query));
   const d = $derived(adminMap.data);
   const countries = $derived(d ? (allCountries ? d.countries : d.countries.slice(0, TOP)) : []);
   const cities = $derived(d ? (allCities ? d.cities : d.cities.slice(0, TOP)) : []);
 
   function setQuery(next: MapQuery) {
     query = next;
-    history.pushState(history.state, '', `${location.pathname}${write(next)}`);
+    history.pushState(history.state, '', `${location.pathname}${mapSearch(next)}`);
   }
 
   function pct(n: number, whole: number): string {
@@ -58,25 +38,18 @@
   }
 
   const usersHref = $derived.by(() => {
-    const out = write({ ...query, basis: 'last' });
-    return `${PAGE_PATHS.users}${out}`;
+    return `${PAGE_PATHS.users}${mapSearch({ ...query, basis: 'last' })}`;
   });
 
   $effect(() => {
     void key;
     untrack(() =>
-      adminMap.load({
-        search: query.search.trim() || undefined,
-        status: query.status,
-        channel: query.channel === 'all' ? undefined : query.channel,
-        basis: query.basis,
-        ...activityParams(query),
-      }),
+      adminMap.load(mapParams(query)),
     );
   });
 
   onMount(() => {
-    const onPop = () => (query = read(location.search));
+    const onPop = () => (query = readMapQuery(location.search));
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   });
@@ -109,7 +82,7 @@
     {#if listFilters}
       <span class="mp-chip">
         {t('admin.map.listFilters')}
-        <button type="button" onclick={() => setQuery({ ...query, search: '', status: 'all', channel: 'all' })}>{t('admin.map.clear')}</button>
+        <button type="button" onclick={() => setQuery({ ...query, search: '', status: 'all', channel: 'all', institution: null })}>{t('admin.map.clear')}</button>
       </span>
     {/if}
   </div>

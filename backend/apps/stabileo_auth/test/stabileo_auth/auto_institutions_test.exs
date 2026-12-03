@@ -106,4 +106,46 @@ defmodule StabileoAuth.AutoInstitutionsTest do
     assert edited.name == "Acme Estructuras"
     assert Enum.map(edited.domains, & &1.domain) == ["acme.com"]
   end
+
+  test "accounts assigned by hand to an automatic institution follow the one that replaces it", %{
+    admin: admin
+  } do
+    assigned = Factory.insert(:account, email: "x@gmail.com")
+    :ok = Institutions.ensure_for_email("y@fi.uba.ar")
+    auto = by_domain("fi.uba.ar")
+    {:ok, _} = StabileoAuth.Annotations.put(assigned, %{"institution_id" => auto.id}, admin)
+
+    {:ok, uba} = Institutions.create(admin, %{"name" => "UBA", "domains" => ["uba.ar"]})
+
+    assert Repo.get_by!(StabileoRepo.Schemas.AccountAnnotation, account_id: assigned.id).institution_id ==
+             uba.id
+
+    assert %{id: id, source: "manual"} = institution_of(assigned)
+    assert id == uba.id
+  end
+
+  test "an assignment to a hidden institution counts as none" do
+    assigned = Factory.insert(:account, email: "x@gmail.com")
+    :ok = Institutions.ensure_for_email("y@acme.com")
+    auto = by_domain("acme.com")
+
+    Repo.insert!(%StabileoRepo.Schemas.AccountAnnotation{
+      account_id: assigned.id,
+      institution_id: auto.id
+    })
+
+    auto |> Ecto.Changeset.change(is_active: false) |> Repo.update!()
+
+    assert institution_of(assigned) == nil
+  end
+
+  test "blanking the name on edit is a validation error" do
+    :ok = Institutions.ensure_for_email("y@acme.com")
+    auto = by_domain("acme.com") |> Repo.preload(:domains)
+
+    for blank <- ["   ", nil] do
+      assert {:error, changeset} = Institutions.update(auto, %{"name" => blank})
+      assert %{name: ["can't be blank"]} = errors_on(changeset)
+    end
+  end
 end

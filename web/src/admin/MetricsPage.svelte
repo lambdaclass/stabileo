@@ -55,11 +55,15 @@
     return iso.slice(0, 10);
   }
 
+  function lastDay(until: string): string {
+    return adminMetrics.period.kind === 'range' ? adminMetrics.period.to : dayOf(new Date(Date.parse(until) - 1).toISOString());
+  }
+
   const chart = $derived.by(() => {
     if (!s) return { buckets: [], weekly: false };
     const byDay = new Map(s.visitors.daily.map((d) => [d.day.slice(0, 10), d]));
     const first = s.since ? dayOf(s.since) : (s.visitors.daily[0]?.day.slice(0, 10) ?? dayOf(new Date().toISOString()));
-    const last = s.until ? dayOf(new Date(Date.parse(s.until) - 1).toISOString()) : dayOf(new Date().toISOString());
+    const last = s.until ? lastDay(s.until) : dayOf(new Date().toISOString());
     const start = Date.parse(`${first}T00:00:00Z`);
     const n = Math.max(1, Math.round((Date.parse(`${last}T00:00:00Z`) - start) / DAY_MS) + 1);
     const all = Array.from({ length: n }, (_, i) => {
@@ -94,7 +98,7 @@
   const scope = $derived.by(() => {
     if (!s) return '';
     const from = s.since ? shortDay(dayOf(s.since)) : t('admin.period.start');
-    const to = shortDay(dayOf(new Date(Date.parse(s.until ?? new Date().toISOString()) - 1).toISOString()));
+    const to = shortDay(lastDay(s.until ?? new Date().toISOString()));
     return tp('admin.metrics.scope', { from, to, n: s.days });
   });
 </script>

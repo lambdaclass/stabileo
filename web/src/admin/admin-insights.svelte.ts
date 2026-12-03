@@ -17,8 +17,13 @@ function isoDay(d: Date): string {
   return d.toISOString().slice(0, 10);
 }
 
+const ACQUISITION_MAX_DAYS = 366;
+
 export function acquisitionPeriod(p: MetricsPeriod, today: Date = new Date()): PeriodQuery {
-  if (p.kind === 'range') return { from: p.from, to: p.to };
+  if (p.kind === 'range') {
+    const earliest = isoDay(new Date(Date.parse(`${p.to}T00:00:00Z`) - (ACQUISITION_MAX_DAYS - 1) * 86_400_000));
+    return { from: p.from < earliest ? earliest : p.from, to: p.to };
+  }
   if (p.kind === 'days' && p.days <= 366) return { days: p.days };
   const yearAgo = new Date(today.getTime() - 365 * 86_400_000);
   const from = isoDay(yearAgo) > FIRST_DAY ? isoDay(yearAgo) : FIRST_DAY;

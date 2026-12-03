@@ -11,9 +11,9 @@
   import { MAX_LINK, researchLink } from './research-link';
   import { productUrl } from './product-url';
 
-  let search = $state('');
-  let research = $state(false);
-  let mode = $state('');
+  let search = $state(String(adminProjects.params.search ?? ''));
+  let research = $state(adminProjects.params.research === 'true');
+  let mode = $state(String(adminProjects.params.app_mode ?? ''));
   let timer: ReturnType<typeof setTimeout> | null = null;
   let busy = $state<string | null>(null);
   let actionError = $state<string | null>(null);

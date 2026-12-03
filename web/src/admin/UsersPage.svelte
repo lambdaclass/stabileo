@@ -3,8 +3,9 @@
   import { adminUsers } from './admin-users.svelte';
   import { adminErrorText } from './error-text';
   import { formatAgo, formatDateTime, placeLabel, placeShort } from './format';
-  import { CHANNELS, PAGE_SIZE, activitySearch, pageCount, parseQuery, toSearch, toggleSort, type ListQuery } from './list-query';
+  import { CHANNELS, PAGE_SIZE, pageCount, parseQuery, toSearch, toggleSort, type ListQuery } from './list-query';
   import ActivityFilter from './ActivityFilter.svelte';
+  import { mapSearch } from './map-query';
   import { adminInstitutions } from './admin-institutions.svelte';
   import InstitutionPicker from './InstitutionPicker.svelte';
   import { PAGE_PATHS, adminRoute } from './admin-route.svelte';
@@ -21,16 +22,7 @@
   let debounce: ReturnType<typeof setTimeout> | undefined;
 
   const listKey = $derived(JSON.stringify([query.search, query.status, query.channel, query.activeWithin, query.inactiveFor, query.institution, query.sortBy, query.sortDir, query.page]));
-  const mapHref = $derived.by(() => {
-    const qs = new URLSearchParams();
-    if (query.search.trim()) qs.set('q', query.search.trim());
-    if (query.status !== 'all') qs.set('status', query.status);
-    if (query.channel !== 'all') qs.set('channel', query.channel);
-    activitySearch(query, qs);
-    if (query.institution) qs.set('inst', query.institution);
-    const out = qs.toString();
-    return `${PAGE_PATHS.map}${out ? `?${out}` : ''}`;
-  });
+  const mapHref = $derived(`${PAGE_PATHS.map}${mapSearch({ ...query, basis: 'last' })}`);
   const userId = $derived(query.user);
   const pages = $derived(pageCount(adminUsers.total));
   const from = $derived(adminUsers.total === 0 ? 0 : (query.page - 1) * PAGE_SIZE + 1);

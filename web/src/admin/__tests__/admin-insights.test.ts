@@ -94,6 +94,7 @@ describe('admin metrics and lists', () => {
     expect(acquisitionPeriod({ kind: 'range', from: '2026-11-01', to: '2026-11-30' }, today)).toEqual({ from: '2026-11-01', to: '2026-11-30' });
     expect(acquisitionPeriod({ kind: 'all' }, today)).toEqual({ from: '2027-03-11', to: '2028-03-10' });
     expect(acquisitionPeriod({ kind: 'all' }, new Date('2026-12-03T12:00:00Z'))).toEqual({ from: '2026-10-15', to: '2026-12-03' });
+    expect(acquisitionPeriod({ kind: 'range', from: '2026-10-15', to: '2028-01-31' }, today)).toEqual({ from: '2027-01-31', to: '2028-01-31' });
   });
 
   it('pages projects with the filters it was given', async () => {

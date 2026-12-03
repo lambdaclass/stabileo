@@ -37,19 +37,21 @@ defmodule StabileoAuth.Institutions do
     from(a in Account,
       left_join: n in AccountAnnotation,
       on: n.account_id == a.id,
+      left_join: assigned in Institution,
+      on: assigned.id == n.institution_id and assigned.is_active,
       select: %{
         account_id: a.id,
         institution_id:
           type(
             fragment(
               "COALESCE(?, (SELECT d.institution_id FROM institution_domains d JOIN institutions i ON i.id = d.institution_id WHERE i.is_active AND (split_part(?, '@', 2) = d.domain OR split_part(?, '@', 2) LIKE '%.' || d.domain) ORDER BY i.auto, length(d.domain) DESC LIMIT 1))",
-              n.institution_id,
+              assigned.id,
               a.email,
               a.email
             ),
             Ecto.UUID
           ),
-        manual: not is_nil(n.institution_id)
+        manual: not is_nil(assigned.id)
       }
     )
   end
@@ -87,7 +89,7 @@ defmodule StabileoAuth.Institutions do
   def for_accounts(account_ids) do
     from(m in subquery(membership()),
       join: i in Institution,
-      on: i.id == m.institution_id,
+      on: i.id == m.institution_id and i.is_active,
       where: m.account_id in ^account_ids,
       select:
         {m.account_id,
@@ -323,27 +325,36 @@ defmodule StabileoAuth.Institutions do
       )
     )
 
-    Repo.update_all(
-      from(i in Institution,
-        where: i.id in ^holders and i.auto and i.is_active,
-        where: i.id not in subquery(from(d in InstitutionDomain, select: d.institution_id))
-      ),
-      set: [is_active: false]
-    )
+    {_, emptied} =
+      Repo.update_all(
+        from(i in Institution,
+          where: i.id in ^holders and i.auto and i.is_active,
+          where: i.id not in subquery(from(d in InstitutionDomain, select: d.institution_id)),
+          select: i.id
+        ),
+        set: [is_active: false]
+      )
+
+    {_, beneath} =
+      Repo.update_all(
+        from(i in Institution,
+          where: i.auto and i.is_active and i.id != ^institution_id,
+          where:
+            i.id in subquery(
+              from(d in InstitutionDomain,
+                where:
+                  fragment("? LIKE ANY (SELECT '%.' || unnest(?::text[]))", d.domain, ^domains),
+                select: d.institution_id
+              )
+            ),
+          select: i.id
+        ),
+        set: [is_active: false]
+      )
 
     Repo.update_all(
-      from(i in Institution,
-        where: i.auto and i.is_active and i.id != ^institution_id,
-        where:
-          i.id in subquery(
-            from(d in InstitutionDomain,
-              where:
-                fragment("? LIKE ANY (SELECT '%.' || unnest(?::text[]))", d.domain, ^domains),
-              select: d.institution_id
-            )
-          )
-      ),
-      set: [is_active: false]
+      from(n in AccountAnnotation, where: n.institution_id in ^(emptied ++ beneath)),
+      set: [institution_id: institution_id]
     )
   end
 

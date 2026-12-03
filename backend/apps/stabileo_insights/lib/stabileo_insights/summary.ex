@@ -279,7 +279,7 @@ defmodule StabileoInsights.Summary do
     rows =
       from(m in membership,
         join: i in Institution,
-        on: i.id == m.institution_id,
+        on: i.id == m.institution_id and i.is_active,
         join: a in Account,
         on: a.id == m.account_id,
         group_by: [i.id, i.name, i.kind, i.country],
