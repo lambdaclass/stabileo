@@ -27,10 +27,11 @@ config :stabileo_auth, :admin_accounts, StabileoMarketing.AdminAccounts
 
 config :stabileo_marketing, Oban,
   repo: StabileoRepo.Repo,
-  queues: [ad_conversions: 1],
+  queues: [ad_conversions: 1, ad_spend: 1],
   plugins: [
     {Oban.Plugins.Pruner, max_age: 7 * 24 * 3600},
-    {Oban.Plugins.Lifeline, rescue_after: :timer.minutes(30)}
+    {Oban.Plugins.Lifeline, rescue_after: :timer.minutes(30)},
+    {Oban.Plugins.Cron, crontab: [{"0 9 * * *", StabileoMarketing.Workers.MetaSpendSync}]}
   ]
 
 config :logger, :console,

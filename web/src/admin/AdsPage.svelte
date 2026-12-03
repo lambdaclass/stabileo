@@ -1,7 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { t, tp } from '../lib/i18n';
-  import { acquisition } from './admin-marketing.svelte';
+  import { acquisition, marketingSettings } from './admin-marketing.svelte';
+  import SpendPanel from './ads/SpendPanel.svelte';
   import { adminErrorText } from './error-text';
   import AdsTree from './ads/AdsTree.svelte';
   import AcquisitionPanel from './ads/AcquisitionPanel.svelte';
@@ -17,7 +18,13 @@
 
   onMount(() => {
     void acquisition.load(acquisitionPeriod(period));
+    void marketingSettings.load();
   });
+
+  function spendChanged() {
+    void acquisition.load(acquisitionPeriod(period));
+    void marketingSettings.load();
+  }
 </script>
 
 <section class="ins" aria-labelledby="ads-title" data-testid="admin-ads">
@@ -33,8 +40,9 @@
 
   {#if acquisition.data}
     <p class="ins-muted">{tp('admin.ads.period', { from: acquisition.data.period.from, to: acquisition.data.period.to })}</p>
-    <AdsTree campaigns={acquisition.data.campaigns} />
     <AcquisitionPanel data={acquisition.data} />
+    <AdsTree campaigns={acquisition.data.campaigns} />
+    <SpendPanel settings={marketingSettings.settings} onchange={spendChanged} />
   {:else if acquisition.loading}
     <p class="ins-muted">{t('admin.loading')}</p>
   {/if}

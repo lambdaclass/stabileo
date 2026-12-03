@@ -6,6 +6,41 @@ export interface MarketingSettings {
   gtm_container_id: string | null;
   meta_capi_access_token: boolean;
   meta_capi_test_event_code: string | null;
+  meta_ads_account_id?: string | null;
+  meta_ads_access_token?: boolean;
+  meta_ad_spend_sync?: { at: string; ok: boolean; lines?: number; days?: number; error?: string } | null;
+}
+
+export interface Money {
+  currency: string;
+  amount: string;
+}
+
+export type SpendSource = 'meta_api' | 'manual' | 'import';
+
+export interface SpendLine {
+  id: string;
+  source: SpendSource;
+  channel: string;
+  campaign: string;
+  ad_set: string | null;
+  ad: string | null;
+  day_from: string;
+  day_to: string;
+  amount: string;
+  currency: string;
+  inserted_at: string;
+}
+
+export interface SpendInput {
+  channel: string;
+  campaign: string;
+  ad_set?: string;
+  ad?: string;
+  day_from: string;
+  day_to: string;
+  amount: string;
+  currency: string;
 }
 
 export interface AcquisitionSummary {
@@ -17,6 +52,7 @@ export interface AcquisitionSummary {
   return_eligible: number;
   returned: number;
   median_hours_to_save: number | null;
+  spend?: Money[];
 }
 
 export type AdSummary = AcquisitionSummary & { ad: string | null };
@@ -44,5 +80,21 @@ export const marketingAdminApi = {
   },
   async acquisition(period: PeriodQuery): Promise<Acquisition> {
     return (await request<{ data: Acquisition }>('GET', `${BASE}/acquisition${query(period)}`, { auth: true })).data;
+  },
+  listSpend(params: Record<string, string | number> = {}): Promise<{ data: SpendLine[]; meta: { total: number; limit: number; offset: number } }> {
+    const qs = Object.keys(params).length ? query(params) : '';
+    return request('GET', `${BASE}/spend${qs}`, { auth: true });
+  },
+  async createSpend(input: SpendInput): Promise<SpendLine> {
+    return (await request<{ data: SpendLine }>('POST', `${BASE}/spend`, { body: input, auth: true })).data;
+  },
+  async deleteSpend(id: string): Promise<SpendLine> {
+    return (await request<{ data: SpendLine }>('DELETE', `${BASE}/spend/${encodeURIComponent(id)}`, { auth: true })).data;
+  },
+  async importSpend(csv: string, channel: string): Promise<{ lines: number }> {
+    return (await request<{ data: { lines: number } }>('POST', `${BASE}/spend/import`, { body: { csv, channel }, auth: true })).data;
+  },
+  async syncSpend(days = 30): Promise<{ queued: boolean; days: number }> {
+    return (await request<{ data: { queued: boolean; days: number } }>('POST', `${BASE}/spend/sync`, { body: { days }, auth: true })).data;
   },
 };

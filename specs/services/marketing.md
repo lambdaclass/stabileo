@@ -2,10 +2,11 @@
 
 ## Description
 
-Measuring advertising: which ads and channels bring accounts, and whether those accounts use
-Stabileo. Lives in `stabileo_marketing`; schemas in `stabileo_repo`. Spend, clicks and the
-platforms' own attribution stay in Meta Ads Manager and Google Ads; Stabileo keeps what only it
-knows: the real accounts each campaign, ad set and ad brought, and what those accounts did.
+Measuring advertising: which ads and channels bring accounts, whether those accounts use
+Stabileo, and what each one cost. Lives in `stabileo_marketing`; schemas in `stabileo_repo`.
+Clicks and the platforms' own attribution stay in Meta Ads Manager and Google Ads; Stabileo keeps
+what only it knows, the real accounts each campaign, ad set and ad brought and what they did, and
+the spend it needs to put a cost on them.
 
 ## Features
 
@@ -35,6 +36,18 @@ knows: the real accounts each campaign, ad set and ad brought, and what those ac
 - Acquisition, from our database alone: per channel, trigger and campaign, the period's new accounts
   and how many solved, saved, exported and came back between days 1 and 7; each campaign opens into
   its ad sets and ads by UTM (`utm_campaign`, `utm_term`, `utm_content`). Days are Buenos Aires days.
+- Spend (`ad_spend`): what a campaign, ad set or ad cost between two days, from three sources:
+  Meta's Marketing API (`StabileoMarketing.Workers.MetaSpendSync`, daily at 09:00 UTC and on
+  demand, the last 30 days per ad and day, replacing what it had: Meta revises recent days), a CSV
+  exported from Ads Manager (English or Spanish headers; the amount column names the currency), or
+  typed by an admin. A line is unique per source, level, span and currency, and writing it again
+  replaces the amount. The acquisition report puts the window's spend, prorated by the days a line
+  shares with it, on every channel, campaign, ad set and ad, matched by channel and by the
+  case-insensitive names the ads send; a campaign or ad that spent without bringing an account
+  shows too. The admin site divides it by accounts, or by those that solved, saved or exported.
+  Settings: `META_ADS_ACCOUNT_ID`, and `META_ADS_ACCESS_TOKEN` (a system user's, with `ads_read`;
+  without it the Conversions API token is used). The last sync's outcome is kept in the
+  `meta_ad_spend_sync` setting.
 
 ## Data Model
 
@@ -43,7 +56,8 @@ knows: the real accounts each campaign, ad set and ad brought, and what those ac
 | `signup_sources` | `account_id` (unique), `channel`, `paid`, `utm_*`, `gclid`, `gbraid`, `wbraid`, `fbclid`, `network`, `referrer` (host), `landing_path`, `first_seen_at`, `trigger`, `placement` | One per account, written once |
 | `account_milestones` | `account_id`, `kind` (`first_analysis`, `first_save`, `first_export`), `occurred_at` | Unique per account and kind |
 | `account_active_days` | `account_id`, `day` (Buenos Aires) | Unique per account and day |
-| `oban_jobs` | Oban | Queue `ad_conversions`; `Lifeline` rescues jobs a deploy left executing |
+| `ad_spend` | `source` (`meta_api`, `manual`, `import`), `channel`, `campaign`, `ad_set` and `ad` (empty for the level above), `day_from`, `day_to`, `amount` (decimal), `currency`, `created_by_id` | Unique per source, level, span and currency |
+| `oban_jobs` | Oban | Queues `ad_conversions` and `ad_spend`; `Lifeline` rescues jobs a deploy left executing; `Cron` runs the daily spend sync |
 
 ## Endpoints
 
@@ -52,7 +66,12 @@ knows: the real accounts each campaign, ad set and ad brought, and what those ac
 | `GET` | `/api/v1/marketing/tracking` | public | `{meta_pixel_id, gtm_container_id}`, cacheable 5 min |
 | `POST` | `/api/v1/marketing/activity` | account | `{milestones?: [kind] (≤3), attribution?, page?}` → `{recorded: [kind]}`; 422 for anything but a short list of names; 429 past 30 a minute from one address |
 | `GET` | `/api/v1/admin/marketing/settings` | admin | `{meta_pixel_id, gtm_container_id, meta_capi_access_token: bool, meta_capi_test_event_code}` |
-| `GET` | `/api/v1/admin/marketing/acquisition` | admin | `days` (1 to 366, 30) or `from`/`to`; `campaigns[].ad_sets[].ads[]` |
+| `GET` | `/api/v1/admin/marketing/acquisition` | admin | `days` (1 to 366, 30) or `from`/`to`; `campaigns[].ad_sets[].ads[]`; every level and the totals carry `spend: [{currency, amount}]` |
+| `GET` | `/api/v1/admin/marketing/spend` | admin | `{data, meta}`; `source`, `channel`, `search` |
+| `POST` | `/api/v1/admin/marketing/spend` | admin | a manual line → 201; 422 for a bad one; audited as `ad_spend.create` |
+| `DELETE` | `/api/v1/admin/marketing/spend/:id` | admin | 200, 404; audited as `ad_spend.delete` |
+| `POST` | `/api/v1/admin/marketing/spend/import` | admin | `{csv, channel}` → `{lines}`; 422 with `details.csv`; audited as `ad_spend.import` |
+| `POST` | `/api/v1/admin/marketing/spend/sync` | admin | `{days}` (1 to 400) → 202, queues the Meta sync; 422 when it is not configured |
 
 `/google/register` (accounts) also takes `source` and `attribution` (`{consent, fbp, fbc}`); the
 admin's `/users` rows carry `signup_source` and `milestones`, and `/users?channel=` filters by
@@ -98,3 +117,5 @@ None: the seeds create no sources.
 | Activity twice with `first_save`, with usage consent | Recorded once, one `FirstSave` job (with advertising consent), one active day |
 | Activity from an account that does not share usage | Nothing recorded, no job |
 | Acquisition | Campaigns open into ad sets and ads, with accounts and saves; days cut at 03:00 UTC |
+| Spend | Lines spanning days count in proportion to the days in the window; every level carries its spend per currency; a campaign that spent without accounts appears; Ads Manager CSVs in English or Spanish import, and importing again replaces |
+| Meta spend sync | Follows the API's pages, writes one line per ad and day, keeps the outcome for the admin site; does nothing without an ad account |

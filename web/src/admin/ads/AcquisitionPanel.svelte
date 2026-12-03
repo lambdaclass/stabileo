@@ -1,7 +1,8 @@
 <script lang="ts">
   import { t, tp } from '../../lib/i18n';
   import type { Acquisition, AcquisitionSummary } from '../../lib/api/marketing-admin';
-  import { channelLabel, count, percent } from './ads-format';
+  import { COST_BASES, channelLabel, costPer, count, money, percent } from './ads-format';
+  import { costBasis } from './cost-basis.svelte';
 
   let { data }: { data: Acquisition } = $props();
 
@@ -23,6 +24,19 @@
     <strong>{count(data.totals.exported)}</strong> {t('admin.ads.acq.exported')}
     <span class="ins-muted">· {tp('admin.ads.acq.returnedOf', { returned: data.totals.returned, eligible: data.totals.return_eligible })}</span>
   </p>
+  <div class="acq-cost">
+    <p class="acq-spend" data-testid="acquisition-spend">
+      {t('admin.ads.cost.spent')} <strong>{money(data.totals.spend)}</strong>
+      · {tp('admin.ads.cost.per', { what: t(`admin.ads.cost.basis.${costBasis.value}`) })} <strong data-testid="acquisition-cost">{costPer(data.totals.spend, data.totals[costBasis.value])}</strong>
+    </p>
+    <div class="acq-basis" role="radiogroup" aria-label={t('admin.ads.cost.basisLabel')}>
+      <span>{t('admin.ads.cost.basisLabel')}</span>
+      {#each COST_BASES as b (b)}
+        <button type="button" role="radio" class="ins-btn" class:on={costBasis.value === b} aria-checked={costBasis.value === b} onclick={() => costBasis.set(b)} data-testid={`cost-basis-${b}`}>{t(`admin.ads.cost.basis.${b}`)}</button>
+      {/each}
+    </div>
+  </div>
+  {#if !data.totals.spend?.length}<p class="ins-muted acq-nospend">{t('admin.ads.cost.noSpend')}</p>{/if}
 
   {@render table('channel', t('admin.ads.acq.byChannel'), data.channels.map((c) => ({ label: channelLabel(c.channel), row: c })))}
 </div>
@@ -43,6 +57,8 @@
             <th>{t('admin.ads.acq.savedRate')}</th>
             <th>{t('admin.ads.acq.returnedRate')}</th>
             <th>{t('admin.ads.acq.timeToSave')}</th>
+            <th>{t('admin.ads.cost.spentCol')}</th>
+            <th>{tp('admin.ads.cost.perCol', { what: t(`admin.ads.cost.basis.${costBasis.value}`) })}</th>
           </tr>
         </thead>
         <tbody>
@@ -55,6 +71,8 @@
               <td class="ins-mono">{percent(rate(row.saved, row.accounts))}</td>
               <td class="ins-mono">{percent(rate(row.returned, row.return_eligible))}</td>
               <td class="ins-mono">{hours(row.median_hours_to_save)}</td>
+              <td class="ins-mono">{money(row.spend)}</td>
+              <td class="ins-mono strong">{costPer(row.spend, row[costBasis.value])}</td>
             </tr>
           {/each}
         </tbody>
@@ -68,5 +86,11 @@
   .acq-funnel { margin: 0 0 12px; font-size: 0.82rem; }
   .acq-funnel strong { font-family: var(--st-display); font-size: 1.05rem; }
   .acq-h3 { margin: 14px 0 6px; font-size: 0.8rem; }
+  .acq-cost { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 0 0 6px; }
+  .acq-spend { margin: 0; font-size: 0.82rem; }
+  .acq-spend strong { font-family: var(--st-display); font-size: 1.05rem; }
+  .acq-basis { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 0.72rem; color: var(--st-text-2); }
+  .acq-basis span { margin-right: 4px; }
+  .acq-nospend { margin: 0 0 6px; font-size: 0.72rem; }
   .ins-panel :global(.ins-mono) { white-space: nowrap; }
 </style>
