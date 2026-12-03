@@ -51,7 +51,7 @@ function materialTint(materialId: number | undefined): number | undefined {
   return f === 'steel' || f === 'timber' ? TINT[f]() : undefined;
 }
 import { physicalPlates, plateFaceShift } from '../store/physical-plates';
-import { asBuiltShellKeys, asBuiltShown } from './building-detail';
+import { asBuiltRibElements, asBuiltShellKeys, asBuiltShown } from './building-detail';
 import { byElement, memberElementColour, shellFaceColour } from './model-colours.svelte';
 import { physicalDataOf } from '../model/physical';
 import { piece } from '../store/curved-members';
@@ -435,6 +435,7 @@ export function syncElements(ctx: SceneSyncContext): void {
   // Only the wireframe primary renders the batched LineSegments2.
   eb.mesh.visible = renderMode === 'wireframe';
   eb.flush();
+  ghostDetailedSlabs(ctx);
 }
 
 /**
@@ -770,24 +771,45 @@ export function applyShellSelection(ctx: SceneSyncContext): void {
  */
 export function ghostDetailedSlabs(ctx: SceneSyncContext): void {
   if (!ctx.initialized) return;
-  const keys = asBuiltShown() ? asBuiltShellKeys() : new Set<string>();
-  for (const [key, group] of ctx.shellGroups) {
-    const ghost = keys.has(key);
-    group.traverse((c) => {
-      const m = c as THREE.Mesh;
-      if (!m.isMesh || c.userData?.pickingHelper || c.userData?.shellEdge) return;
-      const mat = m.material as THREE.MeshBasicMaterial;
-      if (ghost) {
-        if (!c.userData.ghost) { m.material = mat.clone(); c.userData.ghost = { opacity: mat.opacity, transparent: mat.transparent, depthWrite: mat.depthWrite, polygonOffset: mat.polygonOffset, polygonOffsetFactor: mat.polygonOffsetFactor, polygonOffsetUnits: mat.polygonOffsetUnits }; }
-        const g = m.material as THREE.MeshBasicMaterial;
-        g.transparent = true; g.opacity = 0.1; g.depthWrite = false; g.polygonOffset = true; g.polygonOffsetFactor = 2; g.polygonOffsetUnits = 2;
-      } else if (c.userData.ghost) {
-        const was = c.userData.ghost as Pick<THREE.MeshBasicMaterial, 'opacity' | 'transparent' | 'depthWrite' | 'polygonOffset' | 'polygonOffsetFactor' | 'polygonOffsetUnits'>;
-        Object.assign(m.material as THREE.MeshBasicMaterial, was);
-        delete c.userData.ghost;
+  const shown = asBuiltShown();
+  const keys = shown ? asBuiltShellKeys() : new Set<string>();
+  const ribs = shown ? asBuiltRibElements() : new Set<number>();
+  for (const [key, group] of ctx.shellGroups) ghostGroup(group, keys.has(key));
+  const picked = uiStore.selectMode === 'shells' ? new Set<number>() : uiStore.selectedElements;
+  for (const [id, group] of ctx.elementGroups) setOffLayer(group, ribs.has(id) && !picked.has(id));
+}
+
+/** A layer neither the camera draws nor the picking ray meets. */
+const OFF_LAYER = 31;
+
+function setOffLayer(group: THREE.Object3D, off: boolean): void {
+  group.traverse((c) => {
+    const was = c.userData.layersWas as number | undefined;
+    if (off && was === undefined) { c.userData.layersWas = c.layers.mask; c.layers.set(OFF_LAYER); }
+    else if (!off && was !== undefined) { c.layers.mask = was; delete c.userData.layersWas; }
+  });
+}
+
+type GhostWas = Pick<THREE.MeshBasicMaterial, 'opacity' | 'transparent' | 'depthWrite' | 'polygonOffset' | 'polygonOffsetFactor' | 'polygonOffsetUnits'>;
+
+function ghostGroup(group: THREE.Object3D, ghost: boolean): void {
+  group.traverse((c) => {
+    const m = c as THREE.Mesh;
+    if (!m.isMesh || c.userData?.pickingHelper || c.userData?.shellEdge || Array.isArray(m.material)) return;
+    const mat = m.material as THREE.MeshBasicMaterial;
+    if (ghost) {
+      if (!c.userData.ghost) {
+        m.material = mat.clone();
+        delete m.material.userData.shared;
+        c.userData.ghost = { opacity: mat.opacity, transparent: mat.transparent, depthWrite: mat.depthWrite, polygonOffset: mat.polygonOffset, polygonOffsetFactor: mat.polygonOffsetFactor, polygonOffsetUnits: mat.polygonOffsetUnits } satisfies GhostWas;
       }
-    });
-  }
+      const g = m.material as THREE.MeshBasicMaterial;
+      g.transparent = true; g.opacity = 0.1; g.depthWrite = false; g.polygonOffset = true; g.polygonOffsetFactor = 2; g.polygonOffsetUnits = 2;
+    } else if (c.userData.ghost) {
+      Object.assign(m.material as THREE.MeshBasicMaterial, c.userData.ghost as GhostWas);
+      delete c.userData.ghost;
+    }
+  });
 }
 
 // ─── Loads ───────────────────────────────────────────────────

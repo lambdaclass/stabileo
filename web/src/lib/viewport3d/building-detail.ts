@@ -14,6 +14,7 @@ import { DETAILED_SLABS, type SlabDetailSpec, type StairDetailSpec, type WallDet
 import { byElement, modelColours, shellColourKey } from './model-colours.svelte';
 import { COLORS } from '../three/selection-helpers';
 import { flightCorners3 } from '../model/building/circulation';
+import { RIB_GROUP_KIND } from '../model/building/slab-ribs';
 
 /** Whether the building is drawn as built: in PRO's solid and sections views, but not in the plan view, which draws the plan of formwork. */
 export function asBuiltShown(): boolean {
@@ -81,6 +82,17 @@ export function asBuiltShellKeys(): Set<string> {
   for (const id of detailedSlabIds()) add(id);
   if (buildingView.stairs === 'steps') for (const st of storedCirculations()) if (st.kind === 'stair') add(st.id);
   return keys;
+}
+
+/** The members standing for the ribs or planks of the slabs drawn as built, to be shown only as ghosts too. */
+export function asBuiltRibElements(): Set<number> {
+  const out = new Set<number>();
+  const slabs = detailedSlabIds();
+  for (const g of modelStore.model.groups.values()) {
+    if (g.kind !== RIB_GROUP_KIND || !slabs.has((g.data as { slab?: number } | undefined)?.slab ?? -1)) continue;
+    for (const e of g.members.elements ?? []) out.add(e);
+  }
+  return out;
 }
 
 /**
