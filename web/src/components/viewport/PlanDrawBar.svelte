@@ -148,7 +148,7 @@
 
 <style>
   .pd { padding: 4px 8px; font-size: 0.72rem; color: var(--st-text); background: color-mix(in srgb, var(--st-surface) 94%, transparent);
-        border: 1px solid color-mix(in srgb, var(--st-accent) 45%, transparent); border-radius: var(--st-radius); box-shadow: 0 4px 14px rgb(0 0 0 / 0.3); }
+        border: 1px solid color-mix(in srgb, var(--st-accent) 45%, transparent); border-radius: var(--st-radius); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3); }
   .pd-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; white-space: nowrap; }
   .pd-params { margin-top: 3px; }
   .pd-grow { flex: 1; }
@@ -171,7 +171,7 @@
   .pd-snap-btn { border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text-3); font-size: 0.7rem; padding: 2px 7px; border-radius: 4px; cursor: pointer; }
   .pd-snap-btn.on { color: var(--st-accent); }
   .pd-snap-pop { position: absolute; bottom: calc(100% + 8px); right: 0; z-index: 8; min-width: 15rem; display: flex; flex-direction: column; gap: 3px; padding: 8px 10px;
-                 background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); box-shadow: 0 6px 18px rgb(0 0 0 / 0.35); white-space: normal; }
+                 background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); white-space: normal; }
   .pd-snap-group { display: flex; flex-direction: column; gap: 2px; padding-top: 4px; border-top: 1px solid var(--st-hair); }
   .pd-snap-group > span { font-size: 0.64rem; color: var(--st-text-3); text-transform: uppercase; letter-spacing: 0.04em; }
   .pd-snap-group.off { opacity: 0.5; }
