@@ -31,6 +31,13 @@ export type Block =
   /** `src` is the file stem under public/photos, committed at 800 and 1600 px in AVIF and WebP; `w`/`h` are the larger file's pixels. */
   | { k: 'photo'; src: string; w: number; h: number; alt: string; caption: string }
   /**
+   * A short silent clip that loops like a GIF: `src` is the file stem under
+   * public/videos, committed as `<src>.mp4` (H.264, no audio track) with its
+   * first view as `<src>-poster.webp`; `w`/`h` are the clip's pixels. Readers
+   * who ask for reduced motion get the poster and the player's controls.
+   */
+  | { k: 'video'; src: string; w: number; h: number; alt: string; caption: string }
+  /**
    * The editor, running on the model the passage is about. `query` is the
    * argument list for /app/basic; `label` says what the reader is opening.
    * It renders as a placeholder until clicked — see PostEmbed.svelte.
@@ -147,7 +154,7 @@ export function wordCount(body: PostBody, linkTitle?: (slug: string) => string |
     else if (b.k === 'ul' || b.k === 'ol') parts.push(...b.items);
     else if (b.k === 'embed') parts.push(b.label);
     else if (b.k === 'img') parts.push(b.caption);
-    else if (b.k === 'photo') parts.push(b.caption);
+    else if (b.k === 'photo' || b.k === 'video') parts.push(b.caption);
     else parts.push(b.caption, ...b.head, ...b.rows.flat());
   }
   const text = parts.join(' ');
