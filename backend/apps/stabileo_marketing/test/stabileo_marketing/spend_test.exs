@@ -84,7 +84,7 @@ defmodule StabileoMarketing.SpendTest do
              ]
     end
 
-    test "two ads with the same names are two lines, and a renamed campaign or ad renames its older lines" do
+    test "two ads with the same names are two lines, and a rename leaves the older lines under the name sign-ups carry" do
       today = Date.to_iso8601(Days.today())
       before_day = Date.add(Days.today(), -5)
       before = Date.to_iso8601(before_day)
@@ -97,7 +97,7 @@ defmodule StabileoMarketing.SpendTest do
                ])
 
       assert stored() == [
-               {"meta_api", "Launch 2027", "Video", before, "6.00"},
+               {"meta_api", "Launch", "Video A", before, "6.00"},
                {"meta_api", "Launch 2027", "Video", today, "2.00"},
                {"meta_api", "Launch 2027", "Video", today, "3.00"}
              ]

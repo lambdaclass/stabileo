@@ -44,8 +44,8 @@ the spend it needs to put a cost on them.
   unique per source, level, span, currency and the platform's ad id, and writing it again
   replaces the amount. A sync reads its window a calendar month at a time and, only once every
   page arrived, replaces the window in one transaction: Meta revises recent days and stops
-  reporting some. Its lines carry Meta's campaign, ad set and ad ids, and a rename there renames
-  the older lines. When Meta refuses for too many calls the job is not retried and no sync calls
+  reporting some. Its lines carry Meta's campaign, ad set and ad ids; spend is still matched
+  to accounts by name, so lines outside the window keep the names they were read with. When Meta refuses for too many calls the job is not retried and no sync calls
   it again until the wait it gave is over. A campaign's day counts once: Meta's lines win over an
   import, and an import over what was typed.
   The acquisition report puts the window's spend, prorated by the days a line
@@ -125,4 +125,4 @@ None: the seeds create no sources.
 | Activity from an account that does not share usage | Nothing recorded, no job |
 | Acquisition | Campaigns open into ad sets and ads, with accounts and saves; days cut at 03:00 UTC |
 | Spend | Lines spanning days count in proportion to the days in the window; every level carries its spend per currency; a campaign that spent without accounts appears; Ads Manager CSVs in English or Spanish import, thousands separators read in either convention, same-named rows add up, and importing again replaces; a campaign's day counts once across sources |
-| Meta spend sync | Asks a month at a time, follows the API's pages and fails rather than save part; replaces its window; renames by id; a rate limit is not retried and is waited out; the daily run only in production; does nothing without an ad account |
+| Meta spend sync | Asks a month at a time, follows the API's pages and fails rather than save part; replaces its window; keeps Meta's ids; a rate limit is not retried and is waited out; the daily run only in production; does nothing without an ad account |

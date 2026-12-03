@@ -13,7 +13,6 @@ defmodule StabileoMarketing.Spend do
 
   @line_fields [:source, :channel, :campaign, :ad_set, :ad, :day_from, :day_to, :currency, :ad_external_id]
   @source_rank %{"meta_api" => 0, "import" => 1, "manual" => 2}
-  @labels [campaign_external_id: :campaign, ad_set_external_id: :ad_set, ad_external_id: :ad]
 
   def list(params) do
     AdSpend
@@ -67,8 +66,8 @@ defmodule StabileoMarketing.Spend do
 
   @doc """
   Makes `lines` the only spend `source` has for `channel` inside the window, in one transaction:
-  a line the platform no longer reports is gone, and nothing changes if a line is refused. Older
-  lines of a campaign, ad set or ad that was renamed take its new name.
+  a line the platform no longer reports is gone, and nothing changes if a line is refused. Lines
+  outside the window keep the names they were read with.
   """
   def replace_window(source, channel, %Date.Range{first: first, last: last}, lines) do
     Repo.transaction(fn ->
@@ -77,26 +76,9 @@ defmodule StabileoMarketing.Spend do
       )
       |> Repo.delete_all()
 
-      written =
-        lines
-        |> Enum.map(&Map.merge(&1, %{source: source, channel: channel}))
-        |> Enum.reduce(0, &count_upsert/2)
-
-      Enum.each(@labels, &relabel(source, channel, lines, &1))
-      written
-    end)
-  end
-
-  defp relabel(source, channel, lines, {id_field, name_field}) do
-    lines
-    |> Map.new(&{Map.get(&1, id_field, ""), &1 |> Map.get(name_field, "") |> String.trim()})
-    |> Map.delete("")
-    |> Enum.each(fn {id, name} ->
-      from(s in AdSpend,
-        where: s.source == ^source and s.channel == ^channel,
-        where: field(s, ^id_field) == ^id and field(s, ^name_field) != ^name
-      )
-      |> Repo.update_all(set: [{name_field, name}, {:updated_at, DateTime.truncate(DateTime.utc_now(), :second)}])
+      lines
+      |> Enum.map(&Map.merge(&1, %{source: source, channel: channel}))
+      |> Enum.reduce(0, &count_upsert/2)
     end)
   end
 
