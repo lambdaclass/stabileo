@@ -144,7 +144,7 @@ const BY_ID = new Map<GradeId, GradeEntry>(ENTRIES.map((e) => [e.id, e]));
 
 /** Every region the catalogue actually has grades for, in picker order. */
 export function populatedRegions(): GradeRegion[] {
-  const order: GradeRegion[] = ['AR', 'EU', 'US', 'BR', 'AU', 'IN', 'ZA'];
+  const order: GradeRegion[] = ['AR', 'EU', 'US', 'BR', 'AU', 'IN', 'JP', 'ZA'];
   const present = new Set(ENTRIES.map((e) => e.region));
   return order.filter((r) => present.has(r));
 }

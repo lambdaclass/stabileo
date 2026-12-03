@@ -56,11 +56,11 @@ describe('the filters', () => {
     expect(ar.length).toBeGreaterThan(0);
     for (const e of ar) expect(e.region).toBe('AR');
 
-    // The data module says plainly that no Australian, Indian or South African GRADES are
-    // loaded yet even though codes for them are. The picker must not offer an empty chip.
+    // South Africa has design codes but no grades loaded; the picker must not offer an empty chip.
     const regions = populatedRegions();
     for (const r of regions) expect(queryGrades({ regions: [r] }).length).toBeGreaterThan(0);
-    expect(regions).not.toContain('AU');
+    expect(regions).toEqual(expect.arrayContaining(['AU', 'IN', 'JP']));
+    expect(regions).not.toContain('ZA');
   });
 
   it('searches designation, standard and note together', () => {
@@ -206,8 +206,8 @@ describe('the pairing verdict', () => {
   });
 
   it('says nothing where nothing is recorded', () => {
-    // Europe's tubes: EN 10210/10219 are not in the file, and unknown is not unusual.
-    expect(pairing('RHS', 'en-s235').verdict).toBe('notRecorded');
+    // An American tee in A36: America offers the family but records no practice for it.
+    expect(pairing('T', 'astm-a36').verdict).toBe('notRecorded');
     expect(pairing('IPN', undefined).verdict).toBe('notRecorded');
     expect(pairing('IPN', 'no-such-grade').verdict).toBe('notRecorded');
   });

@@ -353,6 +353,7 @@ const steelDe: Translations = {
   'steel.grades.region.BR': 'Brasilien',
   'steel.grades.region.AU': 'Australien',
   'steel.grades.region.IN': 'Indien',
+  'steel.grades.region.JP': 'Japan',
   'steel.grades.region.ZA': 'Südafrika',
   'steel.grades.noAuthority': 'Keine Bemessungsnorm für Metall: Die Auswahl definiert das Modell und liefert keinen Nachweis.',
 
