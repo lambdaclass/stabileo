@@ -313,6 +313,7 @@ test.describe('blog', () => {
      * `goBack` would return to it.
      */
     await boot(page, `/pt/blog/${SLUG}/`);
+    await expect(page.locator('#prerender')).toHaveCount(0);
     await pickLanguage(page, 'nav-lang', 'es');
     await expect(page).toHaveURL(new RegExp(`/es/blog/${SLUG}/$`));
 
@@ -517,6 +518,7 @@ test.describe('blog', () => {
 
   test('@smoke a post marks Blog as the current section, and its Blog item goes back to the index', async ({ page }) => {
     await boot(page, `/es/blog/${SLUG}`, 'es');
+    await expect(page.locator('#prerender')).toHaveCount(0);
     const blog = page.locator('nav.site-header [data-nav="blog"]');
     await expect(blog).toHaveText('Blog');
     await expect(blog).toHaveAttribute('aria-current', 'page');
