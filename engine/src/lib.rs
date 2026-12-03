@@ -1478,7 +1478,7 @@ pub fn build_section_geometry(json: &str) -> Result<String, JsValue> {
         Request::TaperedI { h, b, tw, tf, slope, root_radius, toe_radius, taper_ref,
                             arc_segments, profile_id, standard } => {
             cat::tapered_i_section(h, b, tw, tf, slope, root_radius, toe_radius, taper_ref,
-                segs(arc_segments)?, catalogue_source(profile_id, standard, "", "tapered-i"))
+                segs(arc_segments)?, catalogue_source(profile_id, standard, "tapered I", "tapered-i"))
         }
         Request::Upn { h, b, tw, tf, arc_segments, profile_id, standard } => {
             cat::upn_section(h, b, tw, tf, segs(arc_segments)?,

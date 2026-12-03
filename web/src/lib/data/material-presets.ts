@@ -85,7 +85,7 @@ export function bandSummary(
   p: Pick<MaterialPreset, 'thicknessBands' | 'bandStandard'>,
 ): { tail: string; full: string } | null {
   const bands = p.thicknessBands;
-  if (!bands || bands.length === 0) return null;
+  if (!bands || bands.length < 2) return null;
   const table = bands.map((b) => `${b.overMm}–${b.upToMm} mm: fy ${b.fy} MPa`).join(' · ');
   return {
     tail: `(${bands.slice(1).map((b) => `>${b.overMm}mm: ${b.fy}`).join(', ')})`,

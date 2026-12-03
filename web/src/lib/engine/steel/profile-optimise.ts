@@ -67,10 +67,10 @@ export const I_FAMILIES: readonly ProfileFamily[] = FAMILY_LIST.filter((f) => ['
 
 /**
  * The I and H families worth offering beside the ones a model already uses: those a design code
- * offers together with any of them. With none in use, every one.
+ * offers together with any of them. With none in use, none: each group then stays in its own.
  */
 export function optimiseFamilies(used: readonly ProfileFamily[]): ProfileFamily[] {
-  if (used.length === 0) return [...I_FAMILIES];
+  if (used.length === 0) return [];
   const near = new Set(DESIGN_CODES.filter((c) => used.some((f) => c.families.includes(f))).flatMap((c) => c.families));
   return I_FAMILIES.filter((f) => near.has(f) || used.includes(f));
 }

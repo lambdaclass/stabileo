@@ -237,16 +237,11 @@ export const DESIGN_CODES: DesignCode[] = [
   },
 ];
 
-/** Every family the app ships, in picker order. */
 /**
- * Every family the app ships, in picker order.
- *
- * IPN leads the I-series because it leads in practice here: it is the section
- * Argentine mills roll as standard and the one CIRSOC's own tables are built
- * around, so it is what a local user reaches for first. The rest follow by
- * series — European, American, then the rolled channels and angles.
+ * Every family the app ships, in picker order: `FAMILY_LIST`'s, where IPN leads the I-series
+ * because it is the section Argentine mills roll as standard and CIRSOC's tables are built around.
  */
-export const ALL_FAMILIES: ProfileFamily[] = FAMILY_LIST;
+export const ALL_FAMILIES: ProfileFamily[] = [...FAMILY_LIST];
 
 /** Design code by id. */
 export function designCode(id: string): DesignCode | undefined {

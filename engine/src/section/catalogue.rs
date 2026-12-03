@@ -718,7 +718,8 @@ pub fn rectangular_hollow_radii(
         }
     }
     let ro = outer_radius.min(b.min(h) / 2.0);
-    let ri = inner_radius.unwrap_or(ro - t).min((b.min(h) - 2.0 * t) / 2.0).max(0.0);
+    // An inner corner tighter than the concentric one would cut through the outer arc.
+    let ri = inner_radius.unwrap_or(ro - t).max(ro - t).min((b.min(h) - 2.0 * t) / 2.0).max(0.0);
     let n = arc_segments.max(1);
     let pi = std::f64::consts::PI;
 
@@ -1254,6 +1255,13 @@ mod rolled_profile_validation {
         assert!(hf.0 > concentric.0);
         assert_eq!(concentric.0, legacy.0);
         assert!(rectangular_hollow_radii(200.0, 200.0, 10.0, 15.0, Some(-1.0), 8, src()).is_err());
+    }
+
+    #[test]
+    fn an_inner_corner_tighter_than_the_concentric_one_is_held_to_it() {
+        let tight = props(&rectangular_hollow_radii(200.0, 200.0, 5.0, 50.0, Some(0.0), 8, src()).unwrap());
+        let concentric = props(&rectangular_hollow_radii(200.0, 200.0, 5.0, 50.0, None, 8, src()).unwrap());
+        assert_eq!(tight.0, concentric.0);
     }
 
     #[test]

@@ -359,7 +359,7 @@ export function searchProfiles(query: string, family?: ProfileFamily): SteelProf
   if (!query.trim()) return source;
 
   const q = query.trim().toLowerCase();
-  const kq = profileKey(query);
+  const kq = profileKey(query, true);
   return source.filter((p) => p.name.toLowerCase().includes(q) || keyOf(p).includes(kq));
 }
 
@@ -370,16 +370,17 @@ function keyOf(p: SteelProfile): string {
   return k;
 }
 
-const UK_SERIES_KEY: Record<string, string> = { ub: 'b', ukb: 'b', uc: 'c', ukc: 'c', pfc: 'pfc', ukpfc: 'pfc' };
+const UK_SERIES_KEY: Record<string, string> = { ub: 'b', ukb: 'b', uc: 'c', ukc: 'c', pfc: 'pfc', ukpfc: 'pfc', ubp: 'bp' };
 
 /** A profile name reduced to what tells two profiles apart: no spaces, no case, `x` for `×`. */
-function profileKey(name: string): string {
+function profileKey(name: string, partial = false): string {
   const k = name.normalize('NFKC').replace(/\s+/g, '').replace(/[×*]/g, 'x').replace(/,/g, '.').toLowerCase();
   // The European notation writes the series after the size: HE 200 B is the HEB 200.
   const he = k.match(/^he(\d+)(aa|[abmc])$/);
   if (he) return `he${he[2]}${he[1]}`;
-  const before = k.match(/^(ukpfc|ukb|ukc|ub|uc|pfc)(\d[\dx.]*)$/);
-  const after = k.match(/^(\d[\dx.]*?)(ukpfc|ukb|ukc|ub|uc|pfc)$/);
+  // British sizes always have an x; an Australian 100PFC has none and keeps its own key.
+  const before = k.match(partial ? /^(ukpfc|ukb|ukc|ubp|ub|uc|pfc)(\d[\dx.]*)$/ : /^(ukpfc|ukb|ukc|ubp|ub|uc|pfc)(\d+x[\dx.]*)$/);
+  const after = k.match(/^(\d+x[\dx.]*?)(ukpfc|ukb|ukc|ubp|ub|uc|pfc)$/);
   const series = before?.[1] ?? after?.[2];
   if (series) return `uk${UK_SERIES_KEY[series]}${before?.[2] ?? after?.[1]}`;
   return k;
@@ -392,10 +393,15 @@ function profileKey(name: string): string {
  * used `searchProfiles(name)[0]`, a substring search: "IPE 30" came in as the IPE 300, a solid
  * "300x300" as a hollow SHS 300x300, and "HEB200", written without the space, found nothing.
  */
+let BY_KEY: Map<string, SteelProfile> | null = null;
 export function profileByName(name: string): SteelProfile | null {
   const want = profileKey(name);
   if (!want) return null;
-  return ALL_PROFILES.find((p) => keyOf(p) === want) ?? null;
+  if (!BY_KEY) {
+    BY_KEY = new Map();
+    for (const p of ALL_PROFILES) if (!BY_KEY.has(keyOf(p))) BY_KEY.set(keyOf(p), p);
+  }
+  return BY_KEY.get(want) ?? null;
 }
 
 /**

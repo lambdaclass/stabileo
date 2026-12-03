@@ -359,7 +359,7 @@ describe('the families the optimiser offers', () => {
     expect(european).not.toContain('ISMB');
     expect(european).not.toContain('AUUB');
     expect(optimiseFamilies(['ISMB'])).toEqual(I_FAMILIES.filter((f) => ['ISMB', 'ISJB', 'ISLB', 'ISWB', 'ISSC', 'ISHB', 'NPB', 'WPB', 'PBP'].includes(f)));
-    expect(optimiseFamilies([])).toEqual([...I_FAMILIES]);
+    expect(optimiseFamilies([])).toEqual([]);
   });
 
   it('offers only doubly symmetric I and H families', () => {

@@ -42,7 +42,7 @@
   let targetPct = $state(100);
   let withDeflection = $state(false);
   const settings = $derived<OptimiseSettings>({
-    ...(families.length ? { families } : {}),
+    ...(families.some((f) => offered.includes(f)) ? { families: families.filter((f) => offered.includes(f)) } : {}),
     ...(hMin ? { hMinMm: hMin } : {}), ...(hMax ? { hMaxMm: hMax } : {}), ...(bMax ? { bMaxMm: bMax } : {}),
     target: targetPct / 100, deflection: withDeflection,
   });

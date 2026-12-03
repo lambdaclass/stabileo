@@ -580,7 +580,7 @@ export const IS_WPB: SteelProfile[] = [
   { family: 'WPB', name: 'WPB 550 x 300 x 199.44', h: 550, b: 300, a: 254.1, iy: 136691, iz: 13076.9, weight: 199.44, tw: 15, tf: 29, r: 27, j: 610 },
   { family: 'WPB', name: 'WPB 600 x 300 x 128.79', h: 571, b: 300, a: 164.1, iy: 91872, iz: 6993.4, weight: 128.79, tw: 12, tf: 15.5, r: 27, j: 141 },
   { family: 'WPB', name: 'WPB 550 x 300 x 278.19', h: 572, b: 306, a: 354.4, iy: 197984, iz: 19158.4, weight: 278.19, tw: 21, tf: 40, r: 27, j: 1550 },
-  { family: 'WPB', name: 'WPB 600 x 300 x . x 177.78', h: 590, b: 300, a: 226.5, iy: 141208, iz: 11271.3, weight: 177.78, tw: 13, tf: 25, r: 27, j: 407 },
+  { family: 'WPB', name: 'WPB 600 x 300 x 177.78', h: 590, b: 300, a: 226.5, iy: 141208, iz: 11271.3, weight: 177.78, tw: 13, tf: 25, r: 27, j: 407 },
   { family: 'WPB', name: 'WPB 600 x 300 x 211.92', h: 600, b: 300, a: 270, iy: 171041, iz: 13530.2, weight: 211.92, tw: 15.5, tf: 30, r: 27, j: 677 },
   { family: 'WPB', name: 'WPB 650 x 300 x 137.97', h: 620, b: 300, a: 175.8, iy: 113944, iz: 7220.6, weight: 137.97, tw: 12.5, tf: 16, r: 27, j: 158 },
   { family: 'WPB', name: 'WPB 600 x 300 x 285.47', h: 620, b: 305, a: 363.7, iy: 237447, iz: 18975.5, weight: 285.47, tw: 21, tf: 40, r: 27, j: 1560 },

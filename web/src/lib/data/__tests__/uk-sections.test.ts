@@ -45,6 +45,10 @@ describe('British section catalogue', () => {
     expect(searchProfiles('UB 457').map((p) => p.name)).toContain('UKB 457x191x67');
     expect(searchProfiles('UB 457').every((p) => p.family === 'UKB')).toBe(true);
     expect(searchProfiles('HEB 30').map((p) => p.name)).toContain('HEB 300');
+    expect(profileByName('203 x 203 x 45 UBP')?.name).toBe('UBP 203 x 203 x 45');
+    expect(profileByName('PFC 100')).toBeNull();
+    expect(profileByName('100PFC')?.family).toBe('AUPFC');
+    expect(searchProfiles('100PFC').every((p) => p.family === 'AUPFC')).toBe(true);
   });
 
   it('classifies the families under BS EN 10365 and offers them with Eurocode 3', () => {

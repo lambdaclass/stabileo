@@ -301,13 +301,19 @@ export const HOT_ROLLED: StructuralGrade[] = [
     }),
   ),
 
-  // ── Japan — JIS G 3101, 3106 and 3136; fy is the thinnest band, up to 16 mm (SN: 6 to 40 mm) ──
-  { id: 'jis-ss400', designation: 'SS400', productStandard: 'JIS G 3101', region: 'JP', family: 'hot-rolled', ...JP_STEEL, fy: 245, fu: 400, verification: 'standard' },
-  { id: 'jis-sm400a', designation: 'SM400A', productStandard: 'JIS G 3106', region: 'JP', family: 'hot-rolled', ...JP_STEEL, fy: 245, fu: 400, verification: 'standard' },
-  { id: 'jis-sm490a', designation: 'SM490A', productStandard: 'JIS G 3106', region: 'JP', family: 'hot-rolled', ...JP_STEEL, fy: 325, fu: 490, verification: 'standard' },
-  { id: 'jis-sm520b', designation: 'SM520B', productStandard: 'JIS G 3106', region: 'JP', family: 'hot-rolled', ...JP_STEEL, fy: 365, fu: 520, verification: 'typical' },
-  { id: 'jis-sn400b', designation: 'SN400B', productStandard: 'JIS G 3136', region: 'JP', family: 'hot-rolled', ...JP_STEEL, fy: 235, fu: 400, verification: 'standard' },
-  { id: 'jis-sn490b', designation: 'SN490B', productStandard: 'JIS G 3136', region: 'JP', family: 'hot-rolled', ...JP_STEEL, fy: 325, fu: 490, verification: 'standard' },
+  // ── Japan — JIS G 3101, 3106 and 3136; fy and its bands are the design F values of MLIT Notice
+  // 2464, which the JIS minimums exceed below 16 mm (SS400 is 245 there).
+  ...([
+    ['jis-ss400', 'SS400', 'JIS G 3101', 235, 215, 400, 'standard'],
+    ['jis-sm400a', 'SM400A', 'JIS G 3106', 235, 215, 400, 'standard'],
+    ['jis-sm490a', 'SM490A', 'JIS G 3106', 325, 295, 490, 'standard'],
+    ['jis-sm520b', 'SM520B', 'JIS G 3106', 355, 335, 520, 'typical'],
+    ['jis-sn400b', 'SN400B', 'JIS G 3136', 235, 215, 400, 'standard'],
+    ['jis-sn490b', 'SN490B', 'JIS G 3136', 325, 295, 490, 'standard'],
+  ] as const).map(([id, designation, productStandard, thin, thick, fu, verification]): StructuralGrade => ({
+    id, designation, productStandard, region: 'JP', family: 'hot-rolled', ...JP_STEEL, fy: thin, fu, verification,
+    byThickness: [{ overMm: 0, upToMm: 40, fy: thin, fu }, { overMm: 40, upToMm: 100, fy: thick, fu }], bandStandard: 'MLIT Notice 2464',
+  })),
 ];
 
 // ─────────────────────────────────────────────────────────────────────
