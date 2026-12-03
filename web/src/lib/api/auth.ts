@@ -37,6 +37,7 @@ export interface AuthConfig {
   cloud_projects_enabled?: boolean;
   save_requires_account?: boolean;
   editor_requires_account?: boolean;
+  ai_service_enabled?: boolean;
   google_login?: boolean;
 }
 

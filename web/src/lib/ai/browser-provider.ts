@@ -11,8 +11,10 @@ import type {
   SolverDiagnosticMsg,
 } from './client';
 import { uiStore } from '../store';
+import { accessToken, renewSession } from '../api/client';
+import { aiService, serviceBaseUrl } from './service.svelte';
 import { axesStore } from '../axes/axes.svelte';
-import type { AiCredentials } from './keys.svelte';
+import { OPENROUTER_MODELS, type AiCredentials } from './keys.svelte';
 import { t } from '../i18n';
 import { is3DWorkspace } from '../utils/workspace';
 import {
@@ -45,16 +47,55 @@ import {
 import { AiProviderError, withoutKey, type LlmProvider, type LlmRequest, type LlmResponse } from './providers/types';
 
 async function providerFor(creds: AiCredentials): Promise<LlmProvider> {
-  if (creds.provider === 'openai') return (await import('./providers/openai')).openaiProvider;
-  return (await import('./providers/anthropic')).anthropicProvider;
+  if (creds.provider === 'anthropic') return (await import('./providers/anthropic')).anthropicProvider;
+  const openai = await import('./providers/openai');
+  if (creds.provider === 'gemini') return openai.geminiProvider;
+  if (creds.provider === 'openrouter') return openai.openrouterProvider(creds.model ?? OPENROUTER_MODELS[0]);
+  return openai.openaiProvider;
 }
 
 async function complete(creds: AiCredentials, req: LlmRequest): Promise<LlmResponse> {
   const provider = await providerFor(creds);
+  if (creds.service) return completeOnService(provider, creds, req);
   try {
     return await provider.complete(creds.apiKey, req);
   } catch (err) {
     throw withoutKey(err, creds.apiKey);
+  }
+}
+
+const SERVICE_ERRORS: Record<number, string> = {
+  401: 'ai.service.err.session',
+  402: 'ai.service.err.balance',
+  403: 'ai.service.err.off',
+  409: 'ai.service.err.busy',
+  429: 'ai.service.err.rate',
+};
+
+function serviceError(err: unknown, token: string): unknown {
+  const clean = withoutKey(err, token);
+  if (clean instanceof AiProviderError && clean.status !== undefined && SERVICE_ERRORS[clean.status]) {
+    return new AiActionError(t(SERVICE_ERRORS[clean.status]));
+  }
+  return clean;
+}
+
+async function completeOnService(provider: LlmProvider, creds: AiCredentials, req: LlmRequest): Promise<LlmResponse> {
+  const url = serviceBaseUrl(creds.provider);
+  let token = creds.apiKey;
+  try {
+    try {
+      return await provider.complete(token, req, url);
+    } catch (err) {
+      const expired = err instanceof AiProviderError && err.status === 401;
+      if (!expired || (await renewSession()) !== 'ok') throw err;
+      token = accessToken() ?? token;
+      return await provider.complete(token, req, url);
+    }
+  } catch (err) {
+    throw serviceError(err, token);
+  } finally {
+    void aiService.refresh();
   }
 }
 

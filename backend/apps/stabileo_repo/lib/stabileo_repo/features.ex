@@ -13,6 +13,12 @@ defmodule StabileoRepo.Features do
   @editor_requires_account "editor_requires_account"
   @cloud_projects_limit "cloud_projects_limit"
   @cloud_projects_limit_range 1..100
+  @ai_service "ai_service_enabled"
+  @ai_purchases "ai_purchases_enabled"
+  @ai_margin_percent "ai_margin_percent"
+  @ai_margin_percent_range 0..500
+  @ai_signup_grant_micros "ai_signup_grant_micros"
+  @ai_signup_grant_micros_range 0..100_000_000
 
   @doc "Off when the row is unset or unreadable."
   def user_login_enabled? do
@@ -103,5 +109,69 @@ defmodule StabileoRepo.Features do
       %{"value" => n},
       "How many cloud projects one account may keep"
     )
+  end
+
+  def ai_service_enabled? do
+    SystemSettings.get_flag(@ai_service, false) == true
+  rescue
+    _ -> false
+  end
+
+  def set_ai_service_enabled(enabled) when is_boolean(enabled) do
+    SystemSettings.set_flag(
+      @ai_service,
+      enabled,
+      "Signed-in users may use Stabileo AI on their prepaid balance"
+    )
+  end
+
+  def ai_purchases_enabled? do
+    SystemSettings.get_flag(@ai_purchases, false) == true
+  rescue
+    _ -> false
+  end
+
+  def set_ai_purchases_enabled(enabled) when is_boolean(enabled) do
+    SystemSettings.set_flag(
+      @ai_purchases,
+      enabled,
+      "Signed-in users may buy Stabileo AI balance"
+    )
+  end
+
+  @doc "0 when unset or unreadable."
+  def ai_margin_percent, do: number(@ai_margin_percent, @ai_margin_percent_range)
+
+  def ai_margin_percent_range, do: @ai_margin_percent_range
+
+  def set_ai_margin_percent(n) when is_integer(n) and n in @ai_margin_percent_range do
+    SystemSettings.set(
+      @ai_margin_percent,
+      %{"value" => n},
+      "Percent added to the provider's price of each AI request"
+    )
+  end
+
+  @doc "0 when unset or unreadable."
+  def ai_signup_grant_micros, do: number(@ai_signup_grant_micros, @ai_signup_grant_micros_range)
+
+  def ai_signup_grant_micros_range, do: @ai_signup_grant_micros_range
+
+  def set_ai_signup_grant_micros(n)
+      when is_integer(n) and n in @ai_signup_grant_micros_range do
+    SystemSettings.set(
+      @ai_signup_grant_micros,
+      %{"value" => n},
+      "AI balance, in micro-dollars, an account gets the first time it uses Stabileo AI"
+    )
+  end
+
+  defp number(key, range) do
+    case SystemSettings.get(key) do
+      %{"value" => n} when is_integer(n) -> if n in range, do: n, else: 0
+      _ -> 0
+    end
+  rescue
+    _ -> 0
   end
 end

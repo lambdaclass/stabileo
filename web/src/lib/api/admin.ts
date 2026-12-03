@@ -73,11 +73,34 @@ export interface AdminSettings {
   save_requires_account?: boolean;
   editor_requires_account?: boolean;
   cloud_projects_limit?: number;
+  ai_service_enabled?: boolean;
+  ai_purchases_enabled?: boolean;
+  ai_margin_percent?: number;
+  ai_signup_grant_micros?: number;
   terms_version?: string;
 }
 
-export type AdminFlag = 'user_login_enabled' | 'usage_telemetry_enabled' | 'cloud_projects_enabled' | 'save_requires_account' | 'editor_requires_account';
-export type AdminSettingsUpdate = Partial<Record<AdminFlag, boolean>> & { cloud_projects_limit?: number };
+export type AdminFlag = 'user_login_enabled' | 'usage_telemetry_enabled' | 'cloud_projects_enabled' | 'save_requires_account' | 'editor_requires_account' | 'ai_service_enabled' | 'ai_purchases_enabled';
+export type AdminNumber = 'cloud_projects_limit' | 'ai_margin_percent' | 'ai_signup_grant_micros';
+export type AdminSettingsUpdate = Partial<Record<AdminFlag, boolean>> & Partial<Record<AdminNumber, number>>;
+
+export interface AdminAiEntry {
+  id: string;
+  kind: string;
+  amount_micros: number;
+  balance_after_micros: number;
+  ai_request_id: string | null;
+  admin_id: string | null;
+  note: string | null;
+  inserted_at: string;
+}
+
+export interface AdminAiAccount {
+  account_id: string;
+  email: string;
+  balance_micros: number;
+  entries: AdminAiEntry[];
+}
 
 export interface Count { label: string; count: number }
 export interface Daily { day: string; count: number }
@@ -264,6 +287,15 @@ export const adminApi = {
 
   forceLogout(id: string): Promise<ForceLogoutResult> {
     return request<ForceLogoutResult>('POST', userPath(id, 'force-logout'), { auth: true });
+  },
+
+  async aiAccount(id: string): Promise<AdminAiAccount> {
+    return (await request<{ data: AdminAiAccount }>('GET', `${ADMIN_BASE}/ai/accounts/${encodeURIComponent(id)}?limit=10`, { auth: true })).data;
+  },
+
+  async aiGrant(id: string, amountMicros: number, note: string): Promise<AdminAiEntry> {
+    const body = { amount_micros: amountMicros, note };
+    return (await request<{ data: AdminAiEntry }>('POST', `${ADMIN_BASE}/ai/accounts/${encodeURIComponent(id)}/grants`, { body, auth: true })).data;
   },
 
   async getSettings(): Promise<AdminSettings> {

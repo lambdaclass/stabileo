@@ -43,6 +43,20 @@ config :stabileo_auth, :google_oauth,
 
 config :stabileo_utils, rate_limit: false
 
+config :stabileo_ai, StabileoAi.Upstream, StabileoAi.UpstreamStub
+
+config :stabileo_ai, StabileoAi.Payments.Http, StabileoAi.PaymentsHttpStub
+
+config :stabileo_ai,
+  payments: [
+    source: "stripe",
+    stripe_secret_key: "sk_test_secret",
+    stripe_webhook_secret: "whsec_test_secret"
+  ],
+  anthropic: [api_key: "test-anthropic-key"],
+  gemini: [api_key: "test-gemini-key"],
+  openai: [api_key: "test-openai-key"]
+
 config :stabileo_insights, retention: false
 
 config :logger, level: :warning

@@ -22,6 +22,8 @@ backend/
 | `/api/v1/auth` | `StabileoAuth.Router` | `stabileo_auth` |
 | `/api/v1/projects` | `StabileoProjects.Router` | `stabileo_projects` |
 | `/api/v1/insights` | `StabileoInsights.Router` | `stabileo_insights` |
+| `/api/v1/ai` | `StabileoAi.Router` | `stabileo_ai` |
+| `/api/v1/admin/ai` | `StabileoAi.AdminRouter` | `stabileo_ai` |
 | `/api/v1/admin/projects` | `StabileoProjects.AdminRouter` | `stabileo_projects` |
 | `/api/v1/admin/insights` | `StabileoInsights.AdminRouter` | `stabileo_insights` |
 | `/api/v1/admin` | `StabileoAuth.AdminRouter` | `stabileo_auth` |
@@ -57,6 +59,9 @@ Every new table answers in its PR: does any operation on it have a concurrency i
 | `admin_allowed_emails` | One row per email: unique index on `email`, stored lowercased; re-adding reactivates the row. Pinned by `admin_allowed_email_test.exs` ("rejects a duplicate email regardless of case") |
 | `consents` | None: append-only; an account's current decision of a kind is its latest row, ordered by a microsecond `inserted_at` so two decisions in one second still order |
 | `projects` | At most 100 active per account: `create` takes an advisory lock on the account before counting. Pinned sequentially by `projects_test.exs` |
+| `ai_balances` | One row per account (unique index), and every change under a `FOR UPDATE` row lock with its ledger entry. Pinned by `requests_concurrency_test.exs` |
+| `ai_ledger_entries` | Append-only. One `signup_grant` per account, one `usage` per request, one entry of a kind per payment: partial unique indexes. Pinned by `ai_ledger_entry_test.exs` |
+| `ai_requests` | One in flight per account: starting one locks the account's balance row before looking. Pinned by `requests_concurrency_test.exs` |
 | `usage_events` | None: append-only, never tied to an account |
 | `feedback` | None: admins set the status, last write wins |
 | `admin_actions` | None: append-only |

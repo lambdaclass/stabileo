@@ -6,6 +6,7 @@
   import { adminProjects, adminFeedback } from './admin-insights.svelte';
   import { adminRoute } from './admin-route.svelte';
   import { channelLabel, triggerLabel } from './ads/ads-format';
+  import UserAiBalance from './UserAiBalance.svelte';
 
   let { onclose }: { onclose: () => void } = $props();
 
@@ -162,6 +163,8 @@
     </div>
 
     <p class="adm-actions-help">{t('admin.detail.actionsHelp')}</p>
+
+    <UserAiBalance accountId={user.id} />
 
     {#if done}
       <p class="adm-done" role="status" data-testid="admin-drawer-done">{done}</p>

@@ -1,5 +1,6 @@
 import { t, tp } from '../lib/i18n';
 import type { AuditEntry } from '../lib/api/admin';
+import { formatBalance } from '../lib/ai/balance-format';
 
 const SETTING_LABEL: Record<string, string> = {
   user_login_enabled: 'admin.settings.userLogin',
@@ -8,6 +9,10 @@ const SETTING_LABEL: Record<string, string> = {
   save_requires_account: 'admin.settings.saveRequiresAccount',
   editor_requires_account: 'admin.settings.editorRequiresAccount',
   cloud_projects_limit: 'admin.settings.projectLimit',
+  ai_service_enabled: 'admin.settings.aiService',
+  ai_purchases_enabled: 'admin.settings.aiPurchases',
+  ai_margin_percent: 'admin.settings.aiMargin',
+  ai_signup_grant_micros: 'admin.settings.aiSignupGrant',
 };
 
 function text(value: unknown): string {
@@ -34,6 +39,8 @@ export function auditSentence(entry: AuditEntry): string {
         status: t(`admin.feedback.status.${text(d.status)}`),
         excerpt: text(d.excerpt) || '…',
       });
+    case 'ai.grant':
+      return tp('admin.audit.s.aiGrant', { amount: formatBalance(Number(d.amount_micros ?? 0), 'en'), note: text(d.note) });
     case 'settings.update':
       return Object.entries(d).map(([k, v]) => settingChange(k, v)).join(' · ');
     default:

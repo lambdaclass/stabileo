@@ -280,6 +280,34 @@ describe('adminApi settings', () => {
   });
 });
 
+describe('adminApi AI balance', () => {
+  it('reads an account\'s balance and grants to it with the admin token', async () => {
+    const account = { account_id: 'acc-1', email: 'ada@example.com', balance_micros: 300, entries: [] };
+    const entry = { id: 'e-1', kind: 'admin_grant', amount_micros: 300, balance_after_micros: 300, ai_request_id: null, admin_id: 'adm-1', note: 'trial', inserted_at: '2026-12-02T12:00:00Z' };
+    fetchMock.mockResolvedValueOnce(json(200, { data: account, meta: { total: 0, limit: 10, offset: 0 } }));
+    fetchMock.mockResolvedValueOnce(json(201, { data: entry }));
+
+    await expect(adminApi.aiAccount('acc-1')).resolves.toEqual(account);
+    await expect(adminApi.aiGrant('acc-1', 300, 'trial')).resolves.toEqual(entry);
+
+    expect(calls(fetchMock)).toEqual([
+      { url: `${ROOT}/ai/accounts/acc-1?limit=10`, method: 'GET', headers: { Accept: 'application/json', Authorization: 'Bearer admin-access' }, body: undefined },
+      {
+        url: `${ROOT}/ai/accounts/acc-1/grants`,
+        method: 'POST',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: 'Bearer admin-access' },
+        body: { amount_micros: 300, note: 'trial' },
+      },
+    ]);
+  });
+
+  it('surfaces a refused grant with its field errors', async () => {
+    fetchMock.mockResolvedValueOnce(json(422, { error: 'validation_error', message: 'Validation failed', details: { note: ["can't be blank"] } }));
+    const err = await adminApi.aiGrant('acc-1', 300, '').catch((e) => e);
+    expect(err).toMatchObject({ status: 422, code: 'validation_error', details: { note: ["can't be blank"] } });
+  });
+});
+
 describe('adminApi allowlist', () => {
   it('lists allowed emails with the query string and returns data and meta', async () => {
     const page = { data: [ENTRY], meta: { total: 1, limit: 50, offset: 0 } };

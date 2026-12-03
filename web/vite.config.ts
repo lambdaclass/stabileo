@@ -319,10 +319,12 @@ const baseConfig = defineConfig({
     __BLOG_TRANSLATIONS__: JSON.stringify(blogTranslations(__dirname)),
   },
   base: process.env.BASE_PATH || '/',
+  cacheDir: ADMIN ? 'node_modules/.vite-admin' : 'node_modules/.vite',
   server: {
     port: (ADMIN ? 4001 : 4000) + INST * 10,
     // The /research pages import the catalog and reference results from ../research.
     fs: { allow: [searchForWorkspaceRoot(process.cwd()), resolve(__dirname, '../research')] },
+    ...(ADMIN ? {} : { proxy: { '/api': DEV_API_URL } }),
   },
   worker: {
     format: 'es',

@@ -78,6 +78,16 @@ if config_env() == :prod do
         "/api/v1/admin/auth/google/callback",
     app_redirect_uri: app_url <> "/api/v1/auth/google/callback"
 
+  config :stabileo_ai,
+    anthropic: [api_key: StabileoUtils.fetch_env("ANTHROPIC_API_KEY")],
+    openai: [api_key: StabileoUtils.fetch_env("OPENAI_API_KEY")],
+    gemini: [api_key: StabileoUtils.fetch_env("GEMINI_API_KEY")],
+    payments: [
+      source: StabileoUtils.fetch_env("AI_PAYMENT_SOURCE"),
+      stripe_secret_key: StabileoUtils.fetch_env("STRIPE_SECRET_KEY"),
+      stripe_webhook_secret: StabileoUtils.fetch_env("STRIPE_WEBHOOK_SECRET")
+    ]
+
   config :cors_plug,
     origin:
       "CORS_ALLOWED_ORIGINS"

@@ -1,24 +1,71 @@
 <script lang="ts">
-  import { t, tp } from '../lib/i18n';
-  import { aiKeys, AI_PROVIDERS, type AiProviderId } from '../lib/ai/keys.svelte';
+  import { t, tp, i18n } from '../lib/i18n';
+  import { aiKeys, AI_PROVIDERS, OPENROUTER_MODELS, type AiProviderId, type OpenRouterModel } from '../lib/ai/keys.svelte';
+  import { connectOpenRouter, openRouterKeyUrl, OpenRouterConnectError, type PendingConnect } from '../lib/ai/openrouter-connect';
+  import { aiService, formatBalance, type AiSource } from '../lib/ai/service.svelte';
+  import { authStore } from '../lib/store/auth.svelte';
+  import AuthDialog from './account/AuthDialog.svelte';
 
   let { onDone }: { onDone?: () => void } = $props();
 
-  const PROVIDER_NAME: Record<AiProviderId, string> = { anthropic: 'Anthropic (Claude)', openai: 'OpenAI' };
-  const PROVIDER_ACCOUNT: Record<AiProviderId, string> = { anthropic: 'Anthropic', openai: 'OpenAI' };
-  const PROVIDER_HOST: Record<AiProviderId, string> = { anthropic: 'api.anthropic.com', openai: 'api.openai.com' };
-  const KEY_PLACEHOLDER: Record<AiProviderId, string> = { anthropic: 'sk-ant-…', openai: 'sk-…' };
+  const PROVIDER_NAME: Record<AiProviderId, string> = { anthropic: 'Anthropic (Claude)', openai: 'OpenAI', openrouter: 'OpenRouter', gemini: 'Google (Gemini)' };
+  const PROVIDER_ACCOUNT: Record<AiProviderId, string> = { anthropic: 'Anthropic', openai: 'OpenAI', openrouter: 'OpenRouter', gemini: 'Google' };
+  const PROVIDER_HOST: Record<AiProviderId, string> = { anthropic: 'api.anthropic.com', openai: 'api.openai.com', openrouter: 'openrouter.ai', gemini: 'generativelanguage.googleapis.com' };
+  const KEY_PLACEHOLDER: Record<AiProviderId, string> = { anthropic: 'sk-ant-…', openai: 'sk-…', openrouter: 'sk-or-…', gemini: '' };
+  const OPENROUTER_MODEL_NAME: Record<OpenRouterModel, string> = {
+    'anthropic/claude-opus-5.5': 'Claude Opus 5.5',
+    'openai/gpt-6-astra': 'GPT-6 Astra',
+    'google/gemini-4-neon': 'Gemini 4 Neon',
+  };
 
   let draft = $state('');
   let forgetFailed = $state(false);
   const provider = $derived(aiKeys.provider);
-  const saved = $derived(aiKeys.keys[provider]);
+  const hasOwnKey = $derived(AI_PROVIDERS.some((p) => aiKeys.hasKey(p)));
+  const source = $derived<AiSource>(aiService.offered ? (aiService.source ?? (hasOwnKey ? 'own' : 'stabileo')) : 'own');
+  const serviceProvider = $derived(aiService.providerFor(provider));
+  let authOpen = $state(false);
+
+  function useService() {
+    aiService.setSource('stabileo');
+    onDone?.();
+  }
+  const own = $derived<AiProviderId>(AI_PROVIDERS.includes(provider) ? provider : 'anthropic');
+  const saved = $derived(aiKeys.keys[own]);
+
+  let connecting = $state<PendingConnect | null>(null);
+  let connectFailed = $state(false);
+  let keyUrl = $state<string | null>(null);
+
+  $effect(() => {
+    const key = aiKeys.keys.openrouter;
+    keyUrl = null;
+    if (key) void openRouterKeyUrl(key).then((url) => { if (aiKeys.keys.openrouter === key) keyUrl = url; });
+  });
+
+  async function connect() {
+    connecting?.cancel();
+    connectFailed = false;
+    const attempt = connectOpenRouter();
+    connecting = attempt;
+    try {
+      const key = await attempt.key;
+      aiKeys.setKey('openrouter', key);
+      onDone?.();
+    } catch (e) {
+      connectFailed = !(e instanceof OpenRouterConnectError && e.code === 'cancelled');
+    } finally {
+      if (connecting === attempt) connecting = null;
+    }
+  }
+
+  const dollars = (cents: number) => new Intl.NumberFormat(i18n.locale, { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(cents / 100);
 
   function save(e: SubmitEvent) {
     e.preventDefault();
     const key = draft.trim();
     if (!key) return;
-    aiKeys.setKey(provider, key);
+    aiKeys.setKey(own, key);
     draft = '';
     onDone?.();
   }
@@ -31,17 +78,101 @@
 </script>
 
 <section class="ai-key" data-testid="ai-key-settings" aria-labelledby="ai-key-title">
+  {#if aiService.offered}
+    <div class="ai-key-providers" role="radiogroup" aria-label={t('ai.source.label')}>
+      {#each ['stabileo', 'own'] as const as s (s)}
+        <button
+          type="button"
+          role="radio"
+          aria-checked={source === s}
+          class="ai-key-provider"
+          class:on={source === s}
+          data-testid="ai-source-{s}"
+          onclick={() => aiService.setSource(s)}
+        >
+          {s === 'stabileo' ? t('ai.source.stabileo') : t('ai.source.own')}
+        </button>
+      {/each}
+    </div>
+  {/if}
+
+  {#if source === 'stabileo'}
+    <h3 id="ai-key-title" class="ai-key-title">{t('ai.source.stabileo')}</h3>
+    <p class="ai-key-lead">{t('ai.service.lead')}</p>
+
+    {#if !authStore.isAuthenticated}
+      <p class="ai-key-lead" data-testid="ai-service-sign-in">{t('ai.service.signIn')}</p>
+      <button type="button" class="ai-key-btn ai-key-primary" data-testid="ai-service-sign-in-btn" onclick={() => (authOpen = true)}>
+        {t('ai.service.signInBtn')}
+      </button>
+      <AuthDialog bind:open={authOpen} placement="ai_service" />
+    {:else if !aiService.account || !serviceProvider}
+      <p class="ai-key-lead" data-testid="ai-service-unavailable">{aiService.loading ? '…' : t('ai.service.unavailable')}</p>
+    {:else}
+      <p class="ai-key-saved-text" data-testid="ai-service-balance">
+        {tp('ai.service.balance', { amount: formatBalance(aiService.account.balance_micros, i18n.locale) })}
+      </p>
+      {#if !aiService.funded}
+        <p class="ai-key-error" role="alert" data-testid="ai-service-empty">{t('ai.service.empty')}</p>
+      {/if}
+      {#if aiService.purchasable}
+        <div class="ai-key-buy" role="group" aria-label={t('ai.service.add')}>
+          <span class="ai-key-label">{t('ai.service.add')}</span>
+          {#each aiService.amountsCents as cents (cents)}
+            <button type="button" class="ai-key-btn" data-testid="ai-service-buy-{cents}" disabled={aiService.purchase === 'starting'} onclick={() => aiService.buy(cents)}>
+              {dollars(cents)}
+            </button>
+          {/each}
+        </div>
+        {#if aiService.purchase === 'pending'}
+          <p class="ai-key-lead" role="status" data-testid="ai-service-pay-pending">
+            {t('ai.service.pay.pending')}
+            <button type="button" class="ai-key-link" data-testid="ai-service-pay-check" onclick={() => aiService.checkPurchase()}>{t('ai.service.pay.check')}</button>
+          </p>
+        {:else if aiService.purchase === 'paid'}
+          <p class="ai-key-lead" role="status" data-testid="ai-service-pay-paid">{t('ai.service.pay.paid')}</p>
+        {:else if aiService.purchase === 'failed'}
+          <p class="ai-key-error" role="alert" data-testid="ai-service-pay-failed">{t('ai.service.pay.failed')}</p>
+        {:else if aiService.purchase === 'blocked'}
+          <p class="ai-key-error" role="alert" data-testid="ai-service-pay-blocked">{t('ai.service.pay.blocked')}</p>
+        {:else if aiService.purchase === 'error'}
+          <p class="ai-key-error" role="alert" data-testid="ai-service-pay-error">{t('ai.service.pay.error')}</p>
+        {/if}
+      {/if}
+      <div class="ai-key-providers" role="radiogroup" aria-label={t('ai.service.model')}>
+        {#each aiService.account.providers as p (p.id)}
+          <button
+            type="button"
+            role="radio"
+            aria-checked={serviceProvider === p.id}
+            class="ai-key-provider"
+            class:on={serviceProvider === p.id}
+            data-testid="ai-service-provider-{p.id}"
+            onclick={() => pick(p.id)}
+          >
+            {PROVIDER_NAME[p.id]}
+          </button>
+        {/each}
+      </div>
+      <button type="button" class="ai-key-btn ai-key-primary" data-testid="ai-service-use" disabled={!aiService.funded} onclick={useService}>
+        {t('ai.service.use')}
+      </button>
+      <p class="ai-key-note" data-testid="ai-service-note">
+        {tp('ai.service.privacy', { provider: PROVIDER_ACCOUNT[serviceProvider] })}
+      </p>
+    {/if}
+  {:else}
   <h3 id="ai-key-title" class="ai-key-title">{t('ai.key.title')}</h3>
-  <p class="ai-key-lead">{t('ai.key.lead')}</p>
+  {#if !aiService.offered}<p class="ai-key-lead">{t('ai.key.lead')}</p>{/if}
 
   <div class="ai-key-providers" role="radiogroup" aria-label={t('ai.key.provider')}>
     {#each AI_PROVIDERS as p (p)}
       <button
         type="button"
         role="radio"
-        aria-checked={provider === p}
+        aria-checked={own === p}
         class="ai-key-provider"
-        class:on={provider === p}
+        class:on={own === p}
         data-testid="ai-provider-{p}"
         onclick={() => pick(p)}
       >
@@ -51,21 +182,51 @@
     {/each}
   </div>
 
-  {#if saved}
+  {#if own === 'openrouter' && !saved}
+    <p class="ai-key-lead">{t('ai.openrouter.lead')}</p>
+    <button type="button" class="ai-key-btn ai-key-primary" data-testid="ai-openrouter-connect" onclick={connect}>
+      {t('ai.openrouter.connect')}
+    </button>
+    {#if connectFailed}
+      <p class="ai-key-error" role="alert" data-testid="ai-openrouter-failed">{t('ai.openrouter.failed')}</p>
+    {/if}
+  {:else if saved}
     <div class="ai-key-saved">
       <span class="ai-key-saved-text" data-testid="ai-key-saved">
-        {tp('ai.key.savedAs', { provider: PROVIDER_ACCOUNT[provider], last: saved.slice(-4) })}
+        {own === 'openrouter'
+          ? tp('ai.openrouter.connected', { last: saved.slice(-4) })
+          : tp('ai.key.savedAs', { provider: PROVIDER_ACCOUNT[own], last: saved.slice(-4) })}
       </span>
-      <button type="button" class="ai-key-btn ai-key-forget" data-testid="ai-key-forget" onclick={() => { forgetFailed = !aiKeys.forget(provider); }}>
-        {t('ai.key.forget')}
+      <button type="button" class="ai-key-btn ai-key-forget" data-testid="ai-key-forget" onclick={() => { forgetFailed = !aiKeys.forget(own); }}>
+        {own === 'openrouter' ? t('ai.openrouter.disconnect') : t('ai.key.forget')}
       </button>
     </div>
+    {#if own === 'openrouter'}
+      <div class="ai-key-providers" role="radiogroup" aria-label={t('ai.service.model')}>
+        {#each OPENROUTER_MODELS as m (m)}
+          <button
+            type="button"
+            role="radio"
+            aria-checked={aiKeys.openrouterModel === m}
+            class="ai-key-provider"
+            class:on={aiKeys.openrouterModel === m}
+            data-testid="ai-openrouter-model-{m}"
+            onclick={() => aiKeys.setOpenRouterModel(m)}
+          >
+            {OPENROUTER_MODEL_NAME[m]}
+          </button>
+        {/each}
+      </div>
+      {#if keyUrl}
+        <a class="ai-key-link" href={keyUrl} target="_blank" rel="noopener noreferrer" data-testid="ai-openrouter-manage">{t('ai.openrouter.manage')}</a>
+      {/if}
+    {/if}
     {#if onDone}
       <button type="button" class="ai-key-btn ai-key-primary" onclick={onDone}>{t('ai.key.done')}</button>
     {/if}
   {:else}
     <form class="ai-key-form" onsubmit={save}>
-      <label class="ai-key-label" for="ai-key-input">{tp('ai.key.label', { provider: PROVIDER_ACCOUNT[provider] })}</label>
+      <label class="ai-key-label" for="ai-key-input">{tp('ai.key.label', { provider: PROVIDER_ACCOUNT[own] })}</label>
       <div class="ai-key-row">
         <input
           id="ai-key-input"
@@ -74,7 +235,7 @@
           autocomplete="off"
           autocapitalize="off"
           spellcheck="false"
-          placeholder={KEY_PLACEHOLDER[provider]}
+          placeholder={KEY_PLACEHOLDER[own]}
           data-testid="ai-key-input"
           bind:value={draft}
         />
@@ -90,8 +251,9 @@
   {/if}
 
   <p class="ai-key-note" data-testid="ai-key-note">
-    {tp('ai.key.privacy', { host: PROVIDER_HOST[provider], provider: PROVIDER_ACCOUNT[provider] })}
+    {tp('ai.key.privacy', { host: PROVIDER_HOST[own], provider: PROVIDER_ACCOUNT[own] })}
   </p>
+  {/if}
 </section>
 
 <style>
@@ -192,6 +354,17 @@
     flex-wrap: wrap;
   }
   .ai-key-saved-text { font-size: 0.72rem; color: var(--st-text-2); overflow-wrap: anywhere; }
+  .ai-key-buy { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+  .ai-key-link {
+    padding: 0;
+    background: none;
+    border: none;
+    color: var(--st-accent);
+    font: inherit;
+    font-size: 0.72rem;
+    text-decoration: underline;
+    cursor: pointer;
+  }
 
   @media (pointer: coarse) {
     .ai-key-input { font-size: 16px; }
