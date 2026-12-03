@@ -19,7 +19,17 @@ function registration(call: ts.Node): string | null {
   return ts.isIdentifier(name) || ts.isStringLiteral(name) ? name.text : null;
 }
 
+const parsed = new Map<string, ts.SourceFile>();
+
 function parse(file: string): ts.SourceFile {
+  const hit = parsed.get(file);
+  if (hit) return hit;
+  const source = parseText(file);
+  parsed.set(file, source);
+  return source;
+}
+
+function parseText(file: string): ts.SourceFile {
   const text = readFileSync(file, 'utf8');
   if (!file.endsWith('.svelte')) return ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
   const code = [...text.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]).join('\n');
@@ -99,26 +109,69 @@ function playwrightTests(dir: string): string[] {
   });
 }
 
+function importedFiles(file: string): string[] {
+  const out: string[] = [];
+  const visit = (node: ts.Node): void => {
+    const spec = (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier) ? node.moduleSpecifier.text
+      : ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument) && ts.isStringLiteral(node.argument.literal) ? node.argument.literal.text
+        : ts.isCallExpression(node) && node.arguments[0] && ts.isStringLiteralLike(node.arguments[0]) && (node.expression.kind === ts.SyntaxKind.ImportKeyword || (ts.isIdentifier(node.expression) && node.expression.text === 'require')) ? node.arguments[0].text
+          : null;
+    const next = spec?.startsWith('.') ? resolve(file, spec) : null;
+    if (next && !next.endsWith('.svelte')) out.push(next);
+    ts.forEachChild(node, visit);
+  };
+  visit(parse(file));
+  return out;
+}
+
+function reachingRegistries(entries: readonly string[], registries: ReadonlySet<string>): Set<string> {
+  const importers = new Map<string, string[]>();
+  const seen = new Set(entries), queue = [...entries];
+  while (queue.length) {
+    const file = queue.shift()!;
+    for (const next of importedFiles(file)) {
+      importers.set(next, [...(importers.get(next) ?? []), file]);
+      if (!seen.has(next)) { seen.add(next); queue.push(next); }
+    }
+  }
+  const reach = new Set([...registries].filter((r) => seen.has(r))), back = [...reach];
+  while (back.length) for (const f of importers.get(back.shift()!) ?? []) if (!reach.has(f)) { reach.add(f); back.push(f); }
+  return reach;
+}
+
 function registrationReferences(entries: readonly string[], root = WEB): string[] {
   const registries = new Map([...BROWSER_REGISTRATIONS].map(([file, name]) => [normalize(join(root, file)), name]));
-  const program = ts.createProgram([...entries], { allowJs: true, checkJs: false, noEmit: true, skipLibCheck: true, types: [], jsx: ts.JsxEmit.Preserve, target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler });
+  const reach = reachingRegistries(entries.map((e) => normalize(e)), new Set(registries.keys()));
+  const roots = entries.filter((e) => reach.has(normalize(e)));
+  if (!roots.length) return [];
+  const program = ts.createProgram(roots, { allowJs: true, checkJs: false, noEmit: true, skipLibCheck: true, types: [], jsx: ts.JsxEmit.Preserve, target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler });
   const checker = program.getTypeChecker();
   const declaredInRegistry = (symbol: ts.Symbol | undefined, name: string): boolean => {
     const own = symbol && symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
     const roots = own ? [own, ...(checker.getRootSymbols(own) ?? [])] : [];
     return roots.some((r) => r.name === name && (r.declarations ?? []).some((d) => registries.get(normalize(d.getSourceFile().fileName)) === name));
   };
+  const typeFromRegistry = (type: ts.Type, name: string): boolean => (type.isUnion() ? type.types : [type]).some((t) => declaredInRegistry(t.getProperty(name), name));
+  const fromRegistry = (expr: ts.Expression, name: string, seen = new Set<ts.Node>()): boolean => {
+    if (typeFromRegistry(checker.getTypeAtLocation(expr), name)) return true;
+    if (ts.isParenthesizedExpression(expr) || ts.isNonNullExpression(expr) || ts.isAsExpression(expr) || ts.isSatisfiesExpression(expr) || ts.isTypeAssertionExpression(expr)) return fromRegistry(expr.expression, name, seen);
+    if (!ts.isIdentifier(expr)) return false;
+    const symbol = checker.getSymbolAtLocation(expr);
+    const own = symbol && symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
+    return (own?.declarations ?? []).some((d) => ts.isVariableDeclaration(d) && !!d.initializer && !seen.has(d) && (seen.add(d), fromRegistry(d.initializer, name, seen)));
+  };
   const out: string[] = [];
   for (const source of program.getSourceFiles()) {
     const file = normalize(source.fileName);
-    if (source.isDeclarationFile || file.includes(`${sep}node_modules${sep}`) || registries.has(file)) continue;
+    if (!reach.has(file) || registries.has(file)) continue;
     const visit = (node: ts.Node): void => {
       let name: string | null = null, hit = false;
-      if (ts.isPropertyAccessExpression(node)) { name = node.name.text; hit = declaredInRegistry(checker.getSymbolAtLocation(node.name), name); }
-      else if (ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression)) { name = node.argumentExpression.text; hit = declaredInRegistry(checker.getSymbolAtLocation(node.argumentExpression), name); }
+      if (ts.isPropertyAccessExpression(node)) { name = node.name.text; hit = declaredInRegistry(checker.getSymbolAtLocation(node.name), name) || fromRegistry(node.expression, name); }
+      else if (ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression)) { name = node.argumentExpression.text; hit = declaredInRegistry(checker.getSymbolAtLocation(node.argumentExpression), name) || fromRegistry(node.expression, name); }
       else if (ts.isBindingElement(node) && ts.isObjectBindingPattern(node.parent)) {
         const key = node.propertyName ?? node.name;
-        if (ts.isIdentifier(key) || ts.isStringLiteral(key)) { name = key.text; hit = declaredInRegistry(checker.getTypeAtLocation(node.parent).getProperty(name), name); }
+        const holder = node.parent.parent;
+        if (ts.isIdentifier(key) || ts.isStringLiteral(key)) { name = key.text; hit = typeFromRegistry(checker.getTypeAtLocation(node.parent), name) || (ts.isVariableDeclaration(holder) && !!holder.initializer && fromRegistry(holder.initializer, name)); }
       }
       if (hit) out.push(`${relative(root, file).split(sep).join('/')}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}: ${name}`);
       ts.forEachChild(node, visit);
@@ -157,7 +210,7 @@ describe('E2E specs load in Playwright', () => {
       return /\.[cm]?[jt]sx?$/.test(e.name) ? [p] : [];
     });
     expect(registrationReferences([...new Set([...playwrightLoads(), ...e2eSources(E2E)])])).toEqual([]);
-  }, 180_000);
+  });
 
   it('finds a registration called, aliased, destructured or reached through a helper under src, and not another type\'s page()', () => {
     const registry = "export type Tool = { id: string; page: () => Promise<unknown> };\nexport const TOOLS: Tool[] = [{ id: 'a', page: () => import('./Page.svelte') }];\n";
@@ -174,6 +227,10 @@ describe('E2E specs load in Playwright', () => {
     expect(refs({ 'e2e/a.spec.ts': `${imp}const load = TOOLS[0]!.page;\nawait load();\n` })).toEqual(['e2e/a.spec.ts: page']);
     expect(refs({ 'e2e/a.spec.ts': `${imp}const { page: load } = TOOLS[0]!;\nawait load();\n` })).toEqual(['e2e/a.spec.ts: page']);
     expect(refs({ 'e2e/a.spec.ts': "import { open } from '../src/open';\nawait open();\n", 'src/open.ts': "import { TOOLS } from './components/tools/registry';\nexport const open = () => TOOLS[0]!.page();\n" })).toEqual(['src/open.ts: page']);
+    expect(refs({ 'e2e/a.spec.ts': `${imp}const tool: { page(): unknown } = TOOLS[0]!;\nawait tool.page();\n` })).toEqual(['e2e/a.spec.ts: page']);
+    expect(refs({ 'e2e/a.spec.ts': `${imp}const tool: { page(): unknown } = (TOOLS[0] as Tool);\nconst again = tool;\nawait again['page']();\nconst { page } = again;\n`.replace(imp, "import { TOOLS, type Tool } from '../src/components/tools/registry';\n") })).toEqual(['e2e/a.spec.ts: page', 'e2e/a.spec.ts: page']);
+    expect(refs({ 'e2e/a.spec.ts': "import { open } from '../src/open';\nawait open();\n", 'src/open.ts': "import type { Tool } from './components/tools/registry';\nexport const open = (t: Tool) => t.page();\n" })).toEqual(['src/open.ts: page']);
+    expect(refs({ 'e2e/a.spec.ts': "type Frame = { page(): unknown };\ndeclare const frame: Frame;\nframe.page();\n" })).toEqual([]);
     expect(refs({ 'e2e/a.spec.ts': `${imp}type Frame = { page(): unknown };\ndeclare const frame: Frame;\nframe.page();\nexport const ids = TOOLS.map((t) => t.id);\n` })).toEqual([]);
   });
 
