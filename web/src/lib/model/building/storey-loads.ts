@@ -8,6 +8,7 @@ import { addFloorLoadDef, removeFloorLoadDef, syncDefinedLoads } from '../../sto
 import type { FloorLoadDef } from '../loads/floor-definitions';
 import type { Level } from '../grid';
 import { constraintIndexesAt, addLevelDiaphragms } from './diaphragms';
+import { GRAVITY_SELF_WEIGHT } from '../../engine/analysis-settings';
 
 export type StoreyLoad = 'dead' | 'live';
 const CASE_TYPE: Record<StoreyLoad, string> = { dead: 'D', live: 'L' };
@@ -74,4 +75,41 @@ export function setDiaphragm(level: Level, on: boolean): void {
     for (const i of constraintIndexesAt(level.z).sort((a, b) => b - a)) modelStore.removeConstraint(i);
     if (on) addLevelDiaphragms([level.z]);
   });
+}
+
+/** The whole structure's weight, downward, in a dead-load case: what a building's own weight is. */
+const wholeWeight = (w: { caseId: number; direction?: string; factor?: number; groupId?: number; elements?: unknown }, dead: ReadonlySet<number>) =>
+  dead.has(w.caseId) && w.direction === GRAVITY_SELF_WEIGHT.direction && (w.factor ?? 0) < 0 && w.groupId === undefined && w.elements === undefined;
+
+const deadCases = () => new Set(modelStore.model.loadCases.filter((c) => c.type === 'D').map((c) => c.id));
+
+/** Whether the structure's self-weight is in a dead-load case. */
+export function buildingSelfWeight(): boolean {
+  const dead = deadCases();
+  return (modelStore.analysis?.selfWeight ?? []).some((w) => wholeWeight(w, dead));
+}
+
+/** The structure's self-weight in the first dead-load case, or out of every one. One undo step. */
+export function setBuildingSelfWeight(on: boolean): boolean {
+  const dead = deadCases();
+  const rest = (modelStore.analysis?.selfWeight ?? []).filter((w) => !wholeWeight(w, dead));
+  const first = modelStore.model.loadCases.find((c) => c.type === 'D');
+  if (on && !first) return false;
+  modelStore.setAnalysis({ selfWeight: on ? [...rest, { caseId: first!.id, ...GRAVITY_SELF_WEIGHT }] : rest });
+  return true;
+}
+
+/**
+ * A building begun in the Building mode weighs itself: its self-weight goes in the dead-load case
+ * while the project has nothing drawn and no rule yet. Drawn by hand in PRO a model starts with
+ * none (`self-weight-migration.ts`), and a building's loads step would otherwise leave it out
+ * without a word. Once there is a rule, even an empty one the user chose, it stays.
+ */
+export function seatBuildingSelfWeight(): boolean {
+  if (modelStore.analysis?.selfWeight !== undefined) return false;
+  if (modelStore.elements.size + modelStore.quads.size + modelStore.plates.size > 0) return false;
+  const first = modelStore.model.loadCases.find((c) => c.type === 'D');
+  if (!first) return false;
+  modelStore.adoptAnalysis({ selfWeight: [{ caseId: first.id, ...GRAVITY_SELF_WEIGHT }] });
+  return true;
 }

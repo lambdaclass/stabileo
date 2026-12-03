@@ -18115,6 +18115,8 @@ const de: Translations = {
   "building.loads.title": "Lasten",
   "building.loads.hint": "Zwei Wege, die sich addieren: eine ständige und eine Nutzlast je Geschoss auf seinen Decken, wie CYPECAD es tut, oder die Lasten nach Norm, nach Nutzungszone und im Grundriss gezeichnet.",
   "building.loads.simple": "Je Geschoss (vereinfacht)",
+  "building.loads.selfWeight": "Eigengewicht des Tragwerks, in der ständigen Last",
+  "building.loads.selfWeightHint": "Das Gewicht jeder Stütze, jedes Trägers, jeder Wand und jeder Decke aus Querschnitt und Material, im ersten Lastfall der ständigen Lasten berechnet. Die ständigen Lasten unten sind das, was zusätzlich auf den Decken liegt.",
   "building.loads.deadHint": "Beläge und Trennwände zusätzlich zum Eigengewicht der Decke, kN/m².",
   "building.loads.liveHint": "Die Nutzlast des Geschosses, kN/m²; sie kann aus der Nutzung übernommen werden.",
   "building.loads.use": "Nutzung (CIRSOC 101)",

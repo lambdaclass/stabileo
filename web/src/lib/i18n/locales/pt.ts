@@ -17920,6 +17920,8 @@ const pt: Translations = {
   "building.loads.title": "Cargas",
   "building.loads.hint": "Duas formas que se somam: uma carga permanente e uma acidental por pavimento sobre suas lajes, como faz o CYPECAD, ou as cargas por norma, por zona de uso e desenhadas na planta.",
   "building.loads.simple": "Por pavimento (simplificado)",
+  "building.loads.selfWeight": "Peso próprio da estrutura, na carga permanente",
+  "building.loads.selfWeightHint": "O peso de cada pilar, viga, parede e laje a partir da seção e do material, calculado no primeiro caso de carga permanente. As cargas permanentes abaixo são o que se apoia nas lajes além disso.",
   "building.loads.deadHint": "Revestimentos e paredes sobre o peso próprio da laje, kN/m².",
   "building.loads.liveHint": "A sobrecarga de uso do piso, kN/m²; pode ser tomada do seu uso.",
   "building.loads.use": "Uso (CIRSOC 101)",

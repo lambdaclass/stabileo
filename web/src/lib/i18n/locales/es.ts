@@ -18267,6 +18267,8 @@ const es: Record<string, string> = {
   "building.loads.title": "Cargas",
   "building.loads.hint": "Dos formas que se suman: una carga muerta y una viva por planta sobre sus losas, como hace CYPECAD, o las cargas según norma, por zona de uso y dibujadas en planta.",
   "building.loads.simple": "Por planta (simplificado)",
+  "building.loads.selfWeight": "Peso propio de la estructura, en las permanentes",
+  "building.loads.selfWeightHint": "El peso de cada columna, viga, tabique y losa según su sección y material, calculado en el primer caso de carga permanente. Las cargas permanentes de abajo son lo que apoya sobre las losas además de eso.",
   "building.loads.deadHint": "Solados y tabiques sobre el peso propio de la losa, en kN/m².",
   "building.loads.liveHint": "La sobrecarga de uso del piso, en kN/m²; se puede tomar de su uso.",
   "building.loads.use": "Uso (CIRSOC 101)",

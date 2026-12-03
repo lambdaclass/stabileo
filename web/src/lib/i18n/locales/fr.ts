@@ -18115,6 +18115,8 @@ const fr: Translations = {
   "building.loads.title": "Charges",
   "building.loads.hint": "Deux manières qui s'additionnent : une charge permanente et une d'exploitation par étage sur ses dalles, comme le fait CYPECAD, ou les charges selon la norme, par zone d'usage et dessinées en plan.",
   "building.loads.simple": "Par étage (simplifié)",
+  "building.loads.selfWeight": "Poids propre de la structure, dans les charges permanentes",
+  "building.loads.selfWeightHint": "Le poids de chaque poteau, poutre, voile et dalle d’après sa section et son matériau, calculé dans le premier cas de charges permanentes. Les charges permanentes ci-dessous sont ce qui repose en plus sur les dalles.",
   "building.loads.deadHint": "Revêtements et cloisons en plus du poids propre de la dalle, kN/m².",
   "building.loads.liveHint": "La charge d'exploitation du plancher, kN/m² ; elle peut être prise de son usage.",
   "building.loads.use": "Usage (CIRSOC 101)",

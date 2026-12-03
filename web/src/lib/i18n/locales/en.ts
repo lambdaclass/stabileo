@@ -18278,6 +18278,8 @@ const en: Record<string, string> = {
   "building.loads.title": "Loads",
   "building.loads.hint": "Two ways that add up: a dead and a live load per storey over its slabs, as CYPECAD does, or the loads by code, by zone of use and drawn on the plan.",
   "building.loads.simple": "Per storey (simplified)",
+  "building.loads.selfWeight": "Self-weight of the structure, in the dead load",
+  "building.loads.selfWeightHint": "The weight of every column, beam, wall and slab from its section and material, computed in the first dead-load case. The dead loads below are what lies on the slabs besides.",
   "building.loads.deadHint": "Finishes and partitions over the slab's own weight, kN/m².",
   "building.loads.liveHint": "The live load of the floor, kN/m²; it can be taken from its use.",
   "building.loads.use": "Use (CIRSOC 101)",

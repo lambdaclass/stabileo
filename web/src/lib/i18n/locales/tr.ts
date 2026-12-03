@@ -18116,6 +18116,8 @@ const tr: Translations = {
   "building.loads.title": "Yükler",
   "building.loads.hint": "Toplanan iki yol: CYPECAD'in yaptığı gibi her katın döşemelerine bir sabit ve bir hareketli yük ya da yönetmeliğe göre, kullanım bölgesine göre ve planda çizilen yükler.",
   "building.loads.simple": "Kat başına (basitleştirilmiş)",
+  "building.loads.selfWeight": "Taşıyıcı sistemin öz ağırlığı, sabit yükte",
+  "building.loads.selfWeightHint": "Her kolon, kiriş, perde ve döşemenin kesit ve malzemesinden ağırlığı, ilk sabit yük durumunda hesaplanır. Aşağıdaki sabit yükler bunun dışında döşemelere gelenlerdir.",
   "building.loads.deadHint": "Döşemenin öz ağırlığına ek kaplama ve bölmeler, kN/m².",
   "building.loads.liveHint": "Döşemenin hareketli yükü, kN/m²; kullanımından alınabilir.",
   "building.loads.use": "Kullanım (CIRSOC 101)",

@@ -17853,6 +17853,8 @@ const zh: Translations = {
   "building.loads.title": "荷载",
   "building.loads.hint": "两种方式可叠加：像 CYPECAD 那样按楼层在楼板上施加恒载和活载，或按规范、按使用分区以及在平面上绘制荷载。",
   "building.loads.simple": "按楼层（简化）",
+  "building.loads.selfWeight": "结构自重，计入恒载",
+  "building.loads.selfWeightHint": "每根柱、梁、墙和楼板的重量，按其截面和材料在第一个恒载工况中计算。下面的恒载是楼板上另外承受的荷载。",
   "building.loads.deadHint": "楼板自重之外的面层和隔墙，kN/m²。",
   "building.loads.liveHint": "楼层活荷载，kN/m²；可按其用途取值。",
   "building.loads.use": "用途（CIRSOC 101）",

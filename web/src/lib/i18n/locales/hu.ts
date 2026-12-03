@@ -17829,6 +17829,8 @@ const hu: Translations = {
   "building.loads.title": "Terhek",
   "building.loads.hint": "Két összeadódó út: szintenként egy állandó és egy hasznos teher a födémekre, ahogy a CYPECAD teszi, vagy a szabvány szerinti, használati zónák szerinti és alaprajzon rajzolt terhek.",
   "building.loads.simple": "Szintenként (egyszerűsített)",
+  "building.loads.selfWeight": "A szerkezet önsúlya, az állandó terhek között",
+  "building.loads.selfWeightHint": "Minden oszlop, gerenda, fal és födém súlya a keresztmetszetéből és anyagából, az első állandó teher esetben számítva. Az alábbi állandó terhek az, ami ezen felül a födémekre kerül.",
   "building.loads.deadHint": "Burkolatok és válaszfalak a födém önsúlyán felül, kN/m².",
   "building.loads.liveHint": "A szint hasznos terhe, kN/m²; a használatból is vehető.",
   "building.loads.use": "Használat (CIRSOC 101)",

@@ -69,3 +69,39 @@ describe('a storey\'s load', () => {
   });
 });
 
+
+describe('a building\'s self-weight', () => {
+  beforeEach(() => { modelStore.clear(); historyStore.clear(); });
+
+  it('is seated in the dead-load case when a building begins with nothing drawn and no rule, and only then', async () => {
+    const { buildingSelfWeight, seatBuildingSelfWeight } = await import('../storey-loads');
+    const dead = modelStore.model.loadCases.find((c) => c.type === 'D')!.id;
+    modelStore.model.analysis = undefined;
+    expect(seatBuildingSelfWeight()).toBe(true);
+    expect(modelStore.analysis?.selfWeight).toEqual([{ caseId: dead, direction: 'Z', factor: -1 }]);
+    expect(buildingSelfWeight()).toBe(true);
+    expect(seatBuildingSelfWeight(), 'once').toBe(false);
+    modelStore.clear();
+    modelStore.adoptAnalysis({ selfWeight: [] });
+    expect(seatBuildingSelfWeight(), 'an empty rule the user chose stays').toBe(false);
+    modelStore.clear();
+    modelStore.model.analysis = undefined;
+    frame();
+    expect(seatBuildingSelfWeight(), 'a model already drawn keeps what the PRO rules gave it').toBe(false);
+  });
+
+  it('is put in and taken out of the dead load from the loads step, one undo step each, leaving other rules be', async () => {
+    const { buildingSelfWeight, setBuildingSelfWeight } = await import('../storey-loads');
+    frame();
+    const dead = modelStore.model.loadCases.find((c) => c.type === 'D')!.id;
+    modelStore.adoptAnalysis({ selfWeight: [{ caseId: dead, direction: 'X', factor: 0.1 }] });
+    expect(buildingSelfWeight()).toBe(false);
+    expect(setBuildingSelfWeight(true)).toBe(true);
+    expect(buildingSelfWeight()).toBe(true);
+    expect(modelStore.analysis?.selfWeight).toHaveLength(2);
+    expect(setBuildingSelfWeight(false)).toBe(true);
+    expect(modelStore.analysis?.selfWeight).toEqual([{ caseId: dead, direction: 'X', factor: 0.1 }]);
+    historyStore.undo();
+    expect(buildingSelfWeight()).toBe(true);
+  });
+});

@@ -26,6 +26,7 @@
   import { buildingIssues } from '../../lib/model/building/review';
   import { adoptDrawnElsewhere } from '../../lib/model/building/organize-import';
   import { planDraw } from '../../lib/store/plan-draw.svelte';
+  import { seatBuildingSelfWeight } from '../../lib/model/building/storey-loads';
 
   const levels = $derived(modelStore.grid?.levels ?? []);
   const ready = $derived(levels.length >= 2);
@@ -57,6 +58,8 @@
     return () => { uiStore.showLoads3D = before; };
   });
   $effect(() => { uiStore.showLoads3D = buildingUi.showLoads; });
+  // A building begun here weighs itself (`seatBuildingSelfWeight`): before its first element, while it has no self-weight rule.
+  $effect(() => { void modelStore.modelVersion; untrack(() => seatBuildingSelfWeight()); });
   // Bars and shells drawn with the other tools join the building's lists as they are, inferred; a moment after the edit, not on every stroke of a drawing.
   $effect(() => {
     void modelStore.modelVersion; void modelStore.model.groups;

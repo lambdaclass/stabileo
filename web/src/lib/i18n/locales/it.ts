@@ -17829,6 +17829,8 @@ const it: Translations = {
   "building.loads.title": "Carichi",
   "building.loads.hint": "Due modi che si sommano: un carico permanente e uno variabile per piano sui suoi solai, come fa CYPECAD, oppure i carichi da normativa, per zona d’uso e disegnati in pianta.",
   "building.loads.simple": "Per piano (semplificato)",
+  "building.loads.selfWeight": "Peso proprio della struttura, nei carichi permanenti",
+  "building.loads.selfWeightHint": "Il peso di ogni pilastro, trave, setto e solaio dalla sezione e dal materiale, calcolato nel primo caso di carico permanente. I carichi permanenti qui sotto sono ciò che grava in più sui solai.",
   "building.loads.deadHint": "Finiture e tramezzi oltre al peso proprio del solaio, kN/m².",
   "building.loads.liveHint": "Il carico variabile del piano, kN/m²; si può prendere dalla sua destinazione d’uso.",
   "building.loads.use": "Destinazione d’uso (CIRSOC 101)",

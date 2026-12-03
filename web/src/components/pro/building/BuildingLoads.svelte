@@ -9,7 +9,7 @@
   import { t, tp } from '../../../lib/i18n';
   import { modelStore } from '../../../lib/store/model.svelte';
   import { sortedLevels, type Level } from '../../../lib/model/grid';
-  import { setStoreyLoad, storeyLoad, type StoreyLoad } from '../../../lib/model/building/storey-loads';
+  import { buildingSelfWeight, setBuildingSelfWeight, setStoreyLoad, storeyLoad, type StoreyLoad } from '../../../lib/model/building/storey-loads';
   import { OCCUPANCY_TABLE_2025 } from '../../../lib/codes/cirsoc101/live-loads';
   import ProAutoLoadsDialog from '../ProAutoLoadsDialog.svelte';
   import Hint from '../Hint.svelte';
@@ -37,6 +37,7 @@
     if (row?.uniformKNm2 != null) set(l, 'live', String(row.uniformKNm2));
   }
   /** The same dead and live load on every storey, from the top one's row. */
+  const selfWeight = $derived.by(() => { void modelStore.modelVersion; return buildingSelfWeight(); });
   function sameForAll() {
     const top = storeys[0];
     if (!top) return;
@@ -86,6 +87,7 @@
   {#if ready}<p class="pk-warn" role="status" data-testid="building-loads-unready">{ready}</p>{/if}
 
   <h5 class="bl-h">{t('building.loads.simple')}</h5>
+  <label class="bl-show" title={t('building.loads.selfWeightHint')}><input type="checkbox" checked={selfWeight} onchange={(e) => { if (!setBuildingSelfWeight(e.currentTarget.checked)) e.currentTarget.checked = false; }} data-testid="building-self-weight" /> {t('building.loads.selfWeight')}</label>
   <table class="bl-t">
     <thead><tr><th>{t('building.storeys.name')}</th><th title={t('building.loads.deadHint')}>CM <span class="bl-u">kN/m²</span></th><th title={t('building.loads.liveHint')}>Q <span class="bl-u">kN/m²</span></th><th>{t('building.loads.use')}</th></tr></thead>
     <tbody>
