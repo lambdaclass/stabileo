@@ -5,7 +5,7 @@ defmodule StabileoAuth.Controllers.Admin.InstitutionControllerTest do
 
   alias StabileoRepo.Schemas.{AccountAnnotation, AdminAction, Institution, InstitutionDomain}
 
-  @keys ~w(accounts city country domains engineering id inserted_at is_active kind name notes updated_at website)
+  @keys ~w(accounts auto city country domains engineering id inserted_at is_active kind name notes updated_at website)
 
   setup do
     admin = Factory.insert(:admin)
@@ -171,10 +171,11 @@ defmodule StabileoAuth.Controllers.Admin.InstitutionControllerTest do
       assert data["domains"] == ["b.com", "c.com"]
     end
 
-    test "removing frees its domains and assigned accounts and hides it", %{
-      token: token,
-      admin: admin
-    } do
+    test "removing frees its assigned accounts and hides it; its domains stay with it, free to take",
+         %{
+           token: token,
+           admin: admin
+         } do
       i =
         create(token, %{"name" => "Gone", "domains" => ["gone.com"]})
         |> json_body(201)
@@ -187,14 +188,19 @@ defmodule StabileoAuth.Controllers.Admin.InstitutionControllerTest do
              |> json_body(200)
              |> get_in(["data", "is_active"]) == false
 
-      assert Repo.get_by(InstitutionDomain, domain: "gone.com") == nil
+      assert Repo.get_by!(InstitutionDomain, domain: "gone.com").institution_id == i["id"]
       assert Repo.get_by!(AccountAnnotation, account_id: account.id).institution_id == nil
 
       assert admin_request(:get, "/institutions/#{i["id"]}", %{}, token)
              |> json_body(404)
              |> Map.get("error") == "not_found"
 
-      assert create(token, %{"name" => "Back", "domains" => ["gone.com"]}) |> json_body(201)
+      back =
+        create(token, %{"name" => "Back", "domains" => ["gone.com"]})
+        |> json_body(201)
+        |> Map.fetch!("data")
+
+      assert Repo.get_by!(InstitutionDomain, domain: "gone.com").institution_id == back["id"]
     end
 
     test "404 for an unknown id", %{token: token} do

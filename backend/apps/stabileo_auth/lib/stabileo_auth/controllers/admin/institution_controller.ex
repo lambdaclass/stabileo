@@ -79,6 +79,7 @@ defmodule StabileoAuth.Controllers.Admin.InstitutionController do
       website: i.website,
       notes: i.notes,
       is_active: i.is_active,
+      auto: i.auto,
       domains: Enum.map(i.domains, & &1.domain),
       accounts: accounts,
       inserted_at: i.inserted_at,

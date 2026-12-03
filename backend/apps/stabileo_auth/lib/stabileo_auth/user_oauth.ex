@@ -75,6 +75,7 @@ defmodule StabileoAuth.UserOAuth do
          {:ok, %{"type" => @signup_token} = claims} <- verify(token),
          :ok <- require_terms(attrs),
          {:ok, account} <- create_account(claims, attrs, metadata) do
+      StabileoAuth.Institutions.ensure_for_email(account.email)
       StabileoAuth.sign_in(account, metadata, "app")
     else
       {:ok, _claims} -> {:error, :invalid_or_expired_code}

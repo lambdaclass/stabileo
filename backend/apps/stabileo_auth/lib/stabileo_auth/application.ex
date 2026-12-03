@@ -5,9 +5,17 @@ defmodule StabileoAuth.Application do
 
   @impl true
   def start(_type, _args) do
-    Supervisor.start_link(StabileoAuth.Geo.child_specs(),
+    Supervisor.start_link(StabileoAuth.Geo.child_specs() ++ institution_sync(),
       strategy: :one_for_one,
       name: StabileoAuth.Supervisor
     )
+  end
+
+  defp institution_sync do
+    if Application.get_env(:stabileo_auth, :sync_institutions_on_boot, true),
+      do: [
+        Supervisor.child_spec({Task, &StabileoAuth.Institutions.sync_auto/0}, restart: :temporary)
+      ],
+      else: []
   end
 end

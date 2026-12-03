@@ -6,6 +6,7 @@
   import { CHANNELS, PAGE_SIZE, activitySearch, pageCount, parseQuery, toSearch, toggleSort, type ListQuery } from './list-query';
   import ActivityFilter from './ActivityFilter.svelte';
   import { adminInstitutions } from './admin-institutions.svelte';
+  import InstitutionPicker from './InstitutionPicker.svelte';
   import { PAGE_PATHS, adminRoute } from './admin-route.svelte';
   import { channelLabel } from './ads/ads-format';
   import type { SortBy, StatusFilter } from '../lib/api/admin';
@@ -162,14 +163,17 @@
         {#each CHANNELS as c (c)}<option value={c}>{c === 'all' ? t('admin.ads.channel.all') : channelLabel(c)}</option>{/each}
       </select>
     </label>
-    <label class="adm-channel">
+    <div class="adm-channel">
       <span>{t('admin.col.institution')}</span>
-      <select value={query.institution ?? ''} onchange={(e) => setQuery({ ...query, institution: e.currentTarget.value || null, page: 1 })} data-testid="admin-users-institution">
-        <option value="">{t('admin.ads.channel.all')}</option>
-        <option value="none">{t('admin.users.noInstitution')}</option>
-        {#each adminInstitutions.options as i (i.id)}<option value={i.id}>{i.name}</option>{/each}
-      </select>
-    </label>
+      <InstitutionPicker
+        options={adminInstitutions.options}
+        extras={[{ value: '', label: t('admin.ads.channel.all') }, { value: 'none', label: t('admin.users.noInstitution') }]}
+        value={query.institution ?? ''}
+        onchange={(v) => setQuery({ ...query, institution: v || null, page: 1 })}
+        label={t('admin.col.institution')}
+        testid="admin-users-institution"
+      />
+    </div>
     <ActivityFilter
       value={{ activeWithin: query.activeWithin, inactiveFor: query.inactiveFor }}
       onchange={(a) => setQuery({ ...query, ...a, page: 1 })}

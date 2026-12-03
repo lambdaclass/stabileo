@@ -175,6 +175,24 @@ defmodule StabileoAuth.UserOAuthTest do
       assert %DateTime{} = account.last_active_at
     end
 
+    test "signing up from an own domain gives it its automatic institution; a public mailbox does not" do
+      token =
+        signup_token(
+          google(%{"email" => "ana@estudio-acme.com.ar", "hd" => "estudio-acme.com.ar"})
+        )
+
+      assert {:ok, _payload} = UserOAuth.register(token, %{"accept_terms" => true})
+
+      account = Repo.get_by!(Account, email: "ana@estudio-acme.com.ar")
+
+      assert %{name: "estudio-acme.com.ar", source: "domain"} =
+               StabileoAuth.Institutions.for_accounts([account.id])[account.id]
+
+      token = signup_token(google(%{"email" => "other@gmail.com", "sub" => "g-other"}))
+      assert {:ok, _payload} = UserOAuth.register(token, %{"accept_terms" => true})
+      assert Repo.aggregate(StabileoRepo.Schemas.Institution, :count) == 1
+    end
+
     test "a blank name or a picture that is not https is left out and never costs the sign-up" do
       token =
         signup_token(google(%{"given_name" => "  ", "picture" => "javascript:alert(1)"}))

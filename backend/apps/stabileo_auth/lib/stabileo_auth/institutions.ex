@@ -1,8 +1,13 @@
 defmodule StabileoAuth.Institutions do
   @moduledoc """
   An account belongs to the institution an admin assigned it to (`AccountAnnotation`) or, when
-  none was, to the one owning its email's domain or the nearest parent domain: `fi.uba.ar` over
-  `uba.ar` for `x@alumnos.fi.uba.ar`.
+  none was, to the one owning its email's domain or a parent domain: one the admins made over an
+  automatic one, then the nearest, so `fi.uba.ar` over `uba.ar` for `x@alumnos.fi.uba.ar`.
+
+  Every email domain that is not a public mailbox (`generic_domain?/1`) gets an automatic
+  institution named after it, at sign-up and when the app starts. Editing one makes it the
+  admins'. A removed institution keeps its domains, hidden, so they are not made again, and any
+  institution the admins make can take them, or an automatic one's.
   """
 
   import Ecto.Query
@@ -11,6 +16,21 @@ defmodule StabileoAuth.Institutions do
   alias StabileoRepo.Schemas.{Account, AccountAnnotation, Institution, InstitutionDomain}
 
   @max_domains 20
+
+  @generic ~w(
+    gmail.com googlemail.com hotmail.com hotmail.es hotmail.com.ar hotmail.com.mx hotmail.com.br
+    hotmail.fr hotmail.it hotmail.de hotmail.co.uk outlook.com outlook.es outlook.com.ar outlook.fr
+    outlook.it outlook.de outlook.com.br live.com live.com.ar live.com.mx live.fr live.it msn.com
+    yahoo.com yahoo.com.ar yahoo.es yahoo.com.mx yahoo.com.br yahoo.fr yahoo.it yahoo.de yahoo.co.uk
+    ymail.com rocketmail.com icloud.com me.com mac.com aol.com protonmail.com proton.me pm.me
+    gmx.com gmx.net gmx.de gmx.es web.de mail.com mail.ru yandex.com yandex.ru zoho.com
+    tutanota.com tuta.io hey.com fastmail.com qq.com 163.com 126.com sina.com foxmail.com naver.com
+    uol.com.br bol.com.br terra.com.br ig.com.br globo.com fibertel.com.ar arnet.com.ar
+    speedy.com.ar ciudad.com.ar libero.it virgilio.it orange.fr free.fr laposte.net sfr.fr
+    wanadoo.fr t-online.de freenet.de seznam.cz wp.pl o2.pl interia.pl onet.pl freemail.hu
+    citromail.hu example.com example.org example.net
+  )
+  @shared_tlds ~w(io co me tv ai ly gg fm am to ws cc app dev)
 
   @doc "`{account_id, institution_id, manual?}` for every account, institution nil when none."
   def membership do
@@ -22,7 +42,7 @@ defmodule StabileoAuth.Institutions do
         institution_id:
           type(
             fragment(
-              "COALESCE(?, (SELECT d.institution_id FROM institution_domains d JOIN institutions i ON i.id = d.institution_id WHERE i.is_active AND (split_part(?, '@', 2) = d.domain OR split_part(?, '@', 2) LIKE '%.' || d.domain) ORDER BY length(d.domain) DESC LIMIT 1))",
+              "COALESCE(?, (SELECT d.institution_id FROM institution_domains d JOIN institutions i ON i.id = d.institution_id WHERE i.is_active AND (split_part(?, '@', 2) = d.domain OR split_part(?, '@', 2) LIKE '%.' || d.domain) ORDER BY i.auto, length(d.domain) DESC LIMIT 1))",
               n.institution_id,
               a.email,
               a.email
@@ -99,6 +119,7 @@ defmodule StabileoAuth.Institutions do
       )
       |> search(params["search"])
       |> kind(params["kind"])
+      |> origin(params["origin"])
 
     {rows, meta} =
       Listing.paginate(query, params, [:name, :inserted_at, :country], :name, default_dir: :asc)
@@ -143,7 +164,11 @@ defmodule StabileoAuth.Institutions do
 
   def update(%Institution{} = institution, attrs) do
     Repo.transaction(fn ->
-      with {:ok, institution} <- institution |> Institution.changeset(attrs) |> Repo.update(),
+      with {:ok, institution} <-
+             institution
+             |> Institution.changeset(attrs)
+             |> Ecto.Changeset.put_change(:auto, false)
+             |> Repo.update(),
            {:ok, institution} <- put_domains(institution, attrs) do
         institution
       else
@@ -152,11 +177,9 @@ defmodule StabileoAuth.Institutions do
     end)
   end
 
-  @doc "Frees its domains and its assigned accounts, then hides it."
+  @doc "Frees its assigned accounts and hides it, keeping its domains so they are not made automatic again."
   def remove(%Institution{} = institution) do
     Repo.transaction(fn ->
-      Repo.delete_all(from(d in InstitutionDomain, where: d.institution_id == ^institution.id))
-
       Repo.update_all(from(n in AccountAnnotation, where: n.institution_id == ^institution.id),
         set: [institution_id: nil]
       )
@@ -166,6 +189,87 @@ defmodule StabileoAuth.Institutions do
       |> Repo.update!()
       |> Repo.preload(:domains, force: true)
     end)
+  end
+
+  @doc "A public mailbox domain, which says nothing about where its owner works or studies."
+  def generic_domain?(domain), do: domain in @generic
+
+  @doc "Makes the automatic institution of an email's domain, unless the domain is public or any institution, even a removed one, already has it or a parent of it."
+  def ensure_for_email(email) when is_binary(email) do
+    case email |> String.downcase() |> String.split("@") do
+      [_, domain] when domain != "" -> ensure_for_domain(domain)
+      _ -> :ok
+    end
+  end
+
+  def ensure_for_email(_email), do: :ok
+
+  @doc "Every account's domain, once: run when the app starts."
+  def sync_auto do
+    from(a in Account, distinct: true, select: fragment("lower(split_part(?, '@', 2))", a.email))
+    |> Repo.all()
+    |> Enum.each(&ensure_for_domain/1)
+  end
+
+  defp ensure_for_domain(domain) do
+    cond do
+      generic_domain?(domain) -> :ok
+      not valid_domain?(domain) -> :ok
+      covered?(domain) -> :ok
+      true -> create_auto(domain)
+    end
+  end
+
+  defp valid_domain?(domain),
+    do:
+      InstitutionDomain.changeset(%InstitutionDomain{}, %{
+        domain: domain,
+        institution_id: Ecto.UUID.generate()
+      }).valid?
+
+  defp covered?(domain) do
+    Repo.exists?(
+      from(d in InstitutionDomain,
+        where: d.domain == ^domain or fragment("? LIKE '%.' || ?", ^domain, d.domain)
+      )
+    )
+  end
+
+  defp create_auto(domain) do
+    attrs = %{name: domain, kind: guess_kind(domain), country: guess_country(domain)}
+
+    Repo.transaction(fn ->
+      with {:ok, institution} <-
+             %Institution{auto: true} |> Institution.changeset(attrs) |> Repo.insert(),
+           {:ok, _domain} <-
+             %InstitutionDomain{}
+             |> InstitutionDomain.changeset(%{domain: domain, institution_id: institution.id})
+             |> Repo.insert() do
+        institution
+      else
+        {:error, reason} -> Repo.rollback(reason)
+      end
+    end)
+
+    :ok
+  end
+
+  defp guess_kind(domain) do
+    labels = String.split(domain, ".")
+
+    cond do
+      Enum.any?(labels, &(&1 in ~w(edu ac))) -> "university"
+      Enum.any?(labels, &(&1 in ~w(gob gov gouv gub mil))) -> "government"
+      true -> "other"
+    end
+  end
+
+  defp guess_country(domain) do
+    case domain |> String.split(".") |> List.last() do
+      "uk" -> "GB"
+      tld when byte_size(tld) == 2 -> if tld in @shared_tlds, do: nil, else: String.upcase(tld)
+      _ -> nil
+    end
   end
 
   defp put_domains(institution, %{"domains" => domains}) when is_list(domains) do
@@ -197,13 +301,55 @@ defmodule StabileoAuth.Institutions do
       from(d in InstitutionDomain,
         join: i in assoc(d, :institution),
         where: d.domain in ^domains and d.institution_id != ^institution_id,
+        where: i.is_active and not i.auto,
         select: {d.domain, i.name},
         limit: 1
       )
     )
   end
 
+  defp take_over(domains, institution_id) do
+    holders =
+      Repo.all(
+        from(d in InstitutionDomain,
+          where: d.domain in ^domains and d.institution_id != ^institution_id,
+          select: d.institution_id
+        )
+      )
+
+    Repo.delete_all(
+      from(d in InstitutionDomain,
+        where: d.domain in ^domains and d.institution_id != ^institution_id
+      )
+    )
+
+    Repo.update_all(
+      from(i in Institution,
+        where: i.id in ^holders and i.auto and i.is_active,
+        where: i.id not in subquery(from(d in InstitutionDomain, select: d.institution_id))
+      ),
+      set: [is_active: false]
+    )
+
+    Repo.update_all(
+      from(i in Institution,
+        where: i.auto and i.is_active and i.id != ^institution_id,
+        where:
+          i.id in subquery(
+            from(d in InstitutionDomain,
+              where:
+                fragment("? LIKE ANY (SELECT '%.' || unnest(?::text[]))", d.domain, ^domains),
+              select: d.institution_id
+            )
+          )
+      ),
+      set: [is_active: false]
+    )
+  end
+
   defp replace_domains(institution, wanted) do
+    take_over(wanted, institution.id)
+
     Repo.delete_all(
       from(d in InstitutionDomain,
         where: d.institution_id == ^institution.id and d.domain not in ^wanted
@@ -264,4 +410,8 @@ defmodule StabileoAuth.Institutions do
     do: where(query, [i], i.kind == ^value)
 
   defp kind(query, _value), do: query
+
+  defp origin(query, "auto"), do: where(query, [i], i.auto)
+  defp origin(query, "manual"), do: where(query, [i], not i.auto)
+  defp origin(query, _value), do: query
 end

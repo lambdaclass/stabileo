@@ -23,6 +23,7 @@ defmodule StabileoRepo.Schemas.Institution do
     field(:website, :string)
     field(:notes, :string)
     field(:is_active, :boolean, default: true)
+    field(:auto, :boolean, default: false)
 
     belongs_to(:created_by, Account)
     has_many(:domains, InstitutionDomain)

@@ -13,6 +13,7 @@
   import { adminSettings } from './admin-settings.svelte';
   import UsageOffNotice from './UsageOffNotice.svelte';
   import PeriodPicker from './PeriodPicker.svelte';
+  import InstitutionPicker from './InstitutionPicker.svelte';
 
   const SEGMENTS: Segment[] = ['basic-2d', 'basic-3d', 'pro', 'edu'];
   const DAY_MS = 86_400_000;
@@ -114,13 +115,17 @@
           {#each SEGMENTS as seg (seg)}<option value={seg}>{metricLabel('modes', seg)}</option>{/each}
         </select>
       </label>
-      <label>
+      <div class="ins-picker">
         <span>{t('admin.metrics.institution')}</span>
-        <select value={adminMetrics.institution ?? ''} onchange={(e) => setInstitution(e.currentTarget.value)} data-testid="admin-metrics-institution">
-          <option value="">{t('admin.metrics.allInstitutions')}</option>
-          {#each institutions as i (i.id)}<option value={i.id}>{i.name}</option>{/each}
-        </select>
-      </label>
+        <InstitutionPicker
+          options={institutions}
+          extras={[{ value: '', label: t('admin.metrics.allInstitutions') }]}
+          value={adminMetrics.institution ?? ''}
+          onchange={setInstitution}
+          label={t('admin.metrics.institution')}
+          testid="admin-metrics-institution"
+        />
+      </div>
     </div>
     {#if s}<p class="ins-scope" data-testid="admin-metrics-scope">{scope}</p>{/if}
   </div>
@@ -364,7 +369,7 @@
   }
 
   .ins-selects { display: flex; flex-wrap: wrap; gap: 10px; }
-  .ins-selects label { display: inline-flex; align-items: center; gap: 6px; font-size: 0.76rem; color: var(--st-text-2); }
+  .ins-selects label, .ins-picker { display: inline-flex; align-items: center; gap: 6px; font-size: 0.76rem; color: var(--st-text-2); }
 
   .ins-selects select {
     max-width: 16rem;

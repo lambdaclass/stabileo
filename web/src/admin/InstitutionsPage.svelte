@@ -15,6 +15,7 @@
   const EMPTY: Draft = { id: null, name: '', kind: 'university', country: '', city: '', engineering: false, website: '', notes: '', domains: '' };
 
   let search = $state('');
+  let origin = $state('');
   let timer: ReturnType<typeof setTimeout> | null = null;
   let draft = $state<Draft | null>(null);
   let saving = $state(false);
@@ -95,6 +96,11 @@
 
   <div class="ins-toolbar">
     <input class="ins-input" type="search" bind:value={search} oninput={onSearch} placeholder={t('admin.institutions.search')} data-testid="admin-institutions-search" />
+    <select class="ins-select" bind:value={origin} onchange={() => adminInstitutions.load({ origin: origin || undefined, offset: 0 })} aria-label={t('admin.institutions.origin')} data-testid="admin-institutions-origin">
+      <option value="">{t('admin.institutions.origin.all')}</option>
+      <option value="manual">{t('admin.institutions.origin.manual')}</option>
+      <option value="auto">{t('admin.institutions.origin.auto')}</option>
+    </select>
     <button type="button" class="ins-btn on" onclick={() => edit(null)} data-testid="admin-institutions-new">{t('admin.institutions.new')}</button>
   </div>
 
@@ -157,6 +163,7 @@
           <tr data-testid="admin-institution-row">
             <td>
               <strong>{i.name}</strong>
+              {#if i.auto}<span class="ins-tag" title={t('admin.institutions.autoHelp')} data-testid="admin-institution-auto">{t('admin.institutions.auto')}</span>{/if}
               {#if i.engineering}<span class="ins-tag ok">{t('admin.institutions.engineeringShort')}</span>{/if}
               {#if i.city}<div class="ins-muted">{i.city}</div>{/if}
             </td>

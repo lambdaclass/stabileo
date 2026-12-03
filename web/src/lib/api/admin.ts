@@ -38,6 +38,7 @@ export interface Institution {
   website: string | null;
   notes: string | null;
   is_active: boolean;
+  auto?: boolean;
   domains: string[];
   accounts: number;
   inserted_at: string;

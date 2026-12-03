@@ -7,6 +7,7 @@
   import { adminRoute } from './admin-route.svelte';
   import { channelLabel } from './ads/ads-format';
   import { adminInstitutions } from './admin-institutions.svelte';
+  import InstitutionPicker from './InstitutionPicker.svelte';
   import type { AdminAccount } from '../lib/api/admin';
 
   type Own = 'name' | 'company' | 'job_title' | 'country';
@@ -165,12 +166,16 @@
         <label><span>{t('admin.detail.company')}</span><input maxlength="255" bind:value={form.company} placeholder={user.company ?? ''} data-testid="admin-edit-company" /></label>
         <label><span>{t('admin.detail.jobTitle')}</span><input maxlength="255" bind:value={form.job_title} placeholder={user.job_title ?? ''} /></label>
         <label><span>{t('admin.detail.country')}</span><input maxlength="2" bind:value={form.country} placeholder="AR" class="adm-cc" /></label>
-        <label><span>{t('admin.col.institution')}</span>
-          <select bind:value={form.institution_id} data-testid="admin-edit-institution">
-            <option value="">{t('admin.detail.institutionByEmail')}</option>
-            {#each adminInstitutions.options as i (i.id)}<option value={i.id}>{i.name}</option>{/each}
-          </select>
-        </label>
+        <div class="adm-edit-row"><span>{t('admin.col.institution')}</span>
+          <InstitutionPicker
+            options={adminInstitutions.options}
+            extras={[{ value: '', label: t('admin.detail.institutionByEmail') }]}
+            value={form.institution_id}
+            onchange={(v) => (form.institution_id = v)}
+            label={t('admin.col.institution')}
+            testid="admin-edit-institution"
+          />
+        </div>
         <label><span>{t('admin.detail.notes')}</span><textarea rows="2" maxlength="2000" bind:value={form.notes}></textarea></label>
         {#if editError}<p class="adm-error" role="alert">{editError}</p>{/if}
         <div class="adm-actions">
@@ -311,9 +316,10 @@
   .adm-mine { color: var(--st-text-2); font-style: italic; }
   .adm-note { white-space: pre-wrap; color: var(--st-text-2); }
   .adm-edit { display: flex; flex-direction: column; gap: 8px; padding: 10px; background: var(--st-surface-2); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); }
-  .adm-edit label { display: grid; grid-template-columns: 8rem 1fr; align-items: center; gap: 8px; font-size: 0.72rem; color: var(--st-text-2); }
+  .adm-edit-row :global(.ip) { width: 100%; max-width: none; }
+  .adm-edit label, .adm-edit-row { display: grid; grid-template-columns: 8rem 1fr; align-items: center; gap: 8px; font-size: 0.72rem; color: var(--st-text-2); }
 
-  .adm-edit input, .adm-edit select, .adm-edit textarea {
+  .adm-edit input, .adm-edit textarea {
     min-width: 0;
     padding: 5px 8px;
     background: var(--st-surface);

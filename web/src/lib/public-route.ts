@@ -15,7 +15,7 @@ import { isGameRoute } from './game-routes';
  * The fragments `utils/url-sharing.ts` restores a model from (`CODE_HASH` is '#code='; not
  * imported, so the public pages do not load the compression code it brings).
  */
-const SHARED_MODEL = /^#(data=|embed=|code=)/;
+const SHARED_MODEL = /^#(data=|embed=|code=|ded=)/;
 
 export type RouteKind = 'app' | 'blog' | 'research' | 'paper' | 'tools' | 'examples' | 'game' | 'register' | 'landing';
 
