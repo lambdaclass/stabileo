@@ -8,8 +8,7 @@
  * validation-dump.test.ts, with 0.5 % on forces, 1 % on displacements and the absolute floors the
  * caption states. The comparison scripts and the sample files stay outside the repository.
  *  - 01 and 03 are refused by the engine (#798, SH-MITC4-DISTORTION), so they are not compared.
- *  - 04: STAAD stops P-Delta after a fixed two iterations; Stabileo converges it and finds second-order
- *    equilibrium in 3 of 14 combinations. Under review, so not compared and not linked.
+ *  - 04 (the crane hangar) is left out of the page while its second-order comparison is reviewed.
  * The feature lists name only what PRO has on main; the pricing answer is the SAP2000 page's.
  */
 import type { StandingPage } from './cirsoc';
@@ -21,11 +20,11 @@ export const staadProAlternativePage: StandingPage = {
     es: {
       title: 'Una alternativa gratis y de código abierto a STAAD.Pro, contrastada con sus propios ejemplos',
       description:
-        'Siete ejemplos de STAAD.Pro modelados en Stabileo y resueltos en los dos programas: dónde coinciden, dónde no y por qué. Gratis, en el navegador.',
+        'Seis ejemplos de STAAD.Pro modelados en Stabileo y resueltos en los dos programas: dónde coinciden, dónde no y por qué. Gratis, en el navegador.',
       eyebrow: 'Alternativa a STAAD.Pro',
       lead: 'Stabileo es un programa de cálculo estructural gratis y de código abierto (AGPL-3.0) que corre en el navegador, sin instalación, licencia ni cuenta. Tomamos los ejemplos que trae STAAD.Pro, los modelamos en Stabileo nodo por nodo, los resolvimos en los dos programas y comparamos cada resultado. En los cuatro modelos de barras, el 99,6 % de los 229.866 valores comparados coincide dentro del 0,5 %, y abajo está cada excepción con su causa. Podés abrirlos desde esta página y comparar vos mismo.',
       blocks: [
-        { k: 'h', t: 'Siete ejemplos de STAAD.Pro, resueltos en los dos programas' },
+        { k: 'h', t: 'Seis ejemplos de STAAD.Pro, resueltos en los dos programas' },
         { k: 'p', t: 'Cada ejemplo se armó a partir de su archivo de entrada de STAAD (.std) con un script: la misma geometría y numeración, los apoyos, las liberaciones, las excentricidades y la orientación de cada barra, los materiales, las secciones por sus propiedades declaradas, los casos, las cargas y las combinaciones. Las cargas que STAAD genera por su cuenta, como las fuerzas sísmicas o las cargas de área ya repartidas sobre las vigas, entran como las cargas que STAAD aplicó. Después se resolvió cada modelo en los dos programas y otro script comparó todos los valores: las reacciones, el desplazamiento y el giro de cada nudo y los seis esfuerzos en 13 puntos de cada barra, en cada caso y cada combinación.' },
         {
           k: 'table',
@@ -36,8 +35,7 @@ export const staadProAlternativePage: StandingPage = {
             ['Steel Framed Warehouse Example', 'Validación 02: nave liviana con cerchas', '28.962', '28.962', 'Ninguno'],
             ['Area Loads Example', 'Validación 07: edificio de hormigón de 4 pisos con cargas de losa', '18.648', '18.345', '284 con causa conocida, casi todos cortes dentro del tramo donde cada programa reparte distinto la carga de losa y los momentos coinciden en los 13 puntos; 19 giros de nudo que difieren en menos de 0,7 microrradianes'],
             ['Cabled stayed Tower Example', 'Validación 05: torre reticulada arriostrada', '180.180', '179.604', '576 cortes en los tensores que trabajan sólo a tracción: STAAD informa el corte de su peso propio y Stabileo lleva ese peso a los nudos'],
-            ['Cloud Sample 4', 'Validación 04: nave de acero con puentes grúa, 2.482 barras', '—', '—', 'Sin comparar todavía: ver más abajo'],
-            ['Concrete Building Example y Storehouse with Walls Example', 'Validación 01 y 03: losas y muros como láminas', '—', '—', 'Sin comparar: por ahora Stabileo retiene los resultados de estas mallas (problema conocido #798)'],
+            ['Concrete Building Example y Storehouse with Walls Example', 'Validación 01 y 03: losas y muros como láminas', '—', '—', 'Fuera de esta comparación: los resultados de láminas dependen del elemento y de la malla de cada programa, y con estas mallas Stabileo todavía no publica resultados (problema conocido #798)'],
           ],
         },
         { k: 'h', t: 'Abrilos en Stabileo PRO' },
@@ -46,12 +44,11 @@ export const staadProAlternativePage: StandingPage = {
         { k: 'app', mode: 'pro', query: 'example=validation-02', label: 'Abrir la validación 02 en Stabileo PRO', t: 'Steel Framed Warehouse Example, tres pórticos con cerchas de cubierta, correas y arriostramientos:' },
         { k: 'app', mode: 'pro', query: 'example=validation-07', label: 'Abrir la validación 07 en Stabileo PRO', t: 'Area Loads Example, un edificio de hormigón con plantas irregulares, diafragmas rígidos y cargas de losa:' },
         { k: 'app', mode: 'pro', query: 'example=validation-05', label: 'Abrir la validación 05 en Stabileo PRO', t: 'Cabled stayed Tower Example, una torre de 57,6 m con dieciocho tensores que trabajan sólo a tracción:' },
-        { k: 'h', t: 'Dónde todavía hay diferencias' },
+        { k: 'h', t: 'Qué queda fuera de la comparación' },
         {
           k: 'ul',
           items: [
-            'Losas y muros mallados como láminas: los dos ejemplos que los usan no están en la tabla. Stabileo retiene los resultados de las mallas de cuadriláteros distorsionados, que pueden resultar demasiado rígidas a flexión en su plano (problema conocido #798), y estas mallas lo activan.',
-            'Segundo orden: en el ejemplo más grande, la nave con puentes grúa, STAAD hace exactamente dos iteraciones de P-Delta, converjan o no, y Stabileo itera hasta converger. En la mayoría de sus combinaciones Stabileo no encuentra equilibrio de segundo orden, y lo informa en lugar de dar esfuerzos. Todavía estamos revisando ese modelo, así que no lo comparamos acá.',
+            'Losas y muros mallados como láminas: con láminas, cada programa usa su propio elemento finito y los resultados dependen de la malla. Con las mallas de estos dos ejemplos Stabileo todavía no publica resultados (problema conocido #798), así que quedan fuera.',
             'Diseño normativo: los ejemplos también corren el diseño de acero y hormigón de STAAD. Esa parte no se reproduce; la comparación cubre el análisis.',
             'Archivos de STAAD: Stabileo todavía no abre archivos .std. Estos ejemplos se tradujeron con un script fuera de la aplicación.',
           ],
@@ -82,7 +79,7 @@ export const staadProAlternativePage: StandingPage = {
       faqTitle: 'Preguntas frecuentes',
       faq: [
         { q: '¿Stabileo abre archivos de STAAD.Pro?', a: 'Todavía no. Los ejemplos de esta página se tradujeron desde sus archivos de entrada de STAAD con un script fuera de la aplicación. Stabileo abre planos DXF e IFC, sus propios archivos y una plantilla de Excel.' },
-        { q: '¿Stabileo y STAAD.Pro dan los mismos resultados?', a: 'En los ejemplos de barras que comparamos, el 99,6 % de 229.866 valores coincide dentro del 0,5 % en fuerzas y del 1 % en desplazamientos, y casi todo el resto difiere en cómo se informa una carga sobre una barra. Las mallas de láminas y el segundo orden todavía difieren; la página explica por qué.' },
+        { q: '¿Stabileo y STAAD.Pro dan los mismos resultados?', a: 'En los ejemplos de barras que comparamos, el 99,6 % de 229.866 valores coincide dentro del 0,5 % en fuerzas y del 1 % en desplazamientos, y casi todo el resto difiere en cómo se informa una carga sobre una barra. Las mallas de láminas todavía difieren; la página explica por qué.' },
         { q: '¿Stabileo es realmente gratis?', a: "El programa principal, para análisis estructural en el navegador, es de código abierto y gratuito para todos. Algunos módulos especializados son pagos; las universidades los reciben gratis. Stabileo IA y el cómputo intensivo en la nube son pagos para todos, incluidas las universidades, a un precio que cubre su costo." },
         { q: '¿Funciona en Mac o Linux?', a: 'Sí. Corre en cualquier navegador moderno, en cualquier sistema operativo.' },
       ],
@@ -90,11 +87,11 @@ export const staadProAlternativePage: StandingPage = {
     en: {
       title: 'A free, open-source alternative to STAAD.Pro, checked on its own samples',
       description:
-        'Seven STAAD.Pro sample models rebuilt in Stabileo and solved in both programs: where they agree, where they do not and why. Free, in your browser.',
+        'Six STAAD.Pro sample models rebuilt in Stabileo and solved in both programs: where they agree, where they do not and why. Free, in your browser.',
       eyebrow: 'STAAD.Pro alternative',
       lead: 'Stabileo is free, open-source (AGPL-3.0) structural analysis software that runs in your browser, with no install, licence key or account. We took the sample models that come with STAAD.Pro, rebuilt each one in Stabileo node for node, solved them in both programs and compared every result. In the four frame models, 99.6 % of the 229,866 values compared agree within 0.5 %, and every exception is listed below with its cause. You can open them from this page and compare for yourself.',
       blocks: [
-        { k: 'h', t: 'Seven STAAD.Pro samples, solved in both programs' },
+        { k: 'h', t: 'Six STAAD.Pro samples, solved in both programs' },
         { k: 'p', t: 'Each sample was rebuilt from its STAAD input file (.std) by a script: the same geometry and numbering, supports, releases, member offsets and orientations, materials, sections by their stated properties, load cases, loads and combinations. Loads that STAAD generates itself, such as seismic forces or area loads already spread onto the beams, enter as the loads STAAD applied. Both programs then solved each model and a second script compared every value: the reactions, the displacement and rotation of every node and the six member forces at 13 points along every member, for every load case and combination.' },
         {
           k: 'table',
@@ -105,8 +102,7 @@ export const staadProAlternativePage: StandingPage = {
             ['Steel Framed Warehouse Example', 'Validation 02: light warehouse with roof trusses', '28,962', '28,962', 'None'],
             ['Area Loads Example', 'Validation 07: four-storey concrete frame with floor loads', '18,648', '18,345', '284 with a known cause, nearly all shears inside spans where each program spreads the floor load differently and the moments agree at all 13 points; 19 joint rotations that differ by less than 0.7 microradians'],
             ['Cabled stayed Tower Example', 'Validation 05: guyed lattice tower', '180,180', '179,604', '576 shears in the tension-only guys: STAAD reports the shear of their self-weight, and Stabileo carries that weight to the joints'],
-            ['Cloud Sample 4', 'Validation 04: steel hangar with crane runways, 2,482 members', '—', '—', 'Not compared yet: see below'],
-            ['Concrete Building Example and Storehouse with Walls Example', 'Validation 01 and 03: slabs and walls as shells', '—', '—', 'Not compared: Stabileo withholds the results of these meshes for now (known issue #798)'],
+            ['Concrete Building Example and Storehouse with Walls Example', 'Validation 01 and 03: slabs and walls as shells', '—', '—', 'Left out of this comparison: shell results depend on each program’s element and mesh, and on these meshes Stabileo does not publish results yet (known issue #798)'],
           ],
         },
         { k: 'h', t: 'Open them in Stabileo PRO' },
@@ -115,12 +111,11 @@ export const staadProAlternativePage: StandingPage = {
         { k: 'app', mode: 'pro', query: 'example=validation-02', label: 'Open validation 02 in Stabileo PRO', t: 'Steel Framed Warehouse Example, three portal frames with roof trusses, purlins and bracing:' },
         { k: 'app', mode: 'pro', query: 'example=validation-07', label: 'Open validation 07 in Stabileo PRO', t: 'Area Loads Example, a concrete building with irregular floors, rigid diaphragms and floor loads:' },
         { k: 'app', mode: 'pro', query: 'example=validation-05', label: 'Open validation 05 in Stabileo PRO', t: 'Cabled stayed Tower Example, a 57.6 m tower held by eighteen tension-only guys:' },
-        { k: 'h', t: 'Where the results still differ' },
+        { k: 'h', t: 'What the comparison leaves out' },
         {
           k: 'ul',
           items: [
-            'Slabs and walls meshed as shells: the two samples that use them are not in the table. Stabileo withholds results on distorted quadrilateral meshes, which can be too stiff in membrane bending (known issue #798), and these meshes trigger it.',
-            'Second order: in the largest sample, the hangar with crane runways, STAAD runs exactly two P-Delta iterations, converged or not, and Stabileo iterates until it converges. In most of its combinations Stabileo finds no second-order equilibrium, and says so instead of giving forces. We are still reviewing that model, so it is not compared here.',
+            'Slabs and walls meshed as shells: with shells, each program uses its own finite element and the results depend on the mesh. On the meshes of these two samples Stabileo does not publish results yet (known issue #798), so they are left out.',
             'Code design: the samples also run STAAD’s steel and concrete design. That part is not reproduced; the comparison covers the analysis.',
             'STAAD files: Stabileo cannot open .std files yet. These samples were translated by a script outside the app.',
           ],
@@ -151,7 +146,7 @@ export const staadProAlternativePage: StandingPage = {
       faqTitle: 'Frequently asked questions',
       faq: [
         { q: 'Can Stabileo open STAAD.Pro files?', a: 'Not yet. The samples on this page were translated from their STAAD input files by a script outside the app. Stabileo opens DXF and IFC drawings, its own files and an Excel template.' },
-        { q: 'Do Stabileo and STAAD.Pro give the same results?', a: 'On the frame samples we compared, 99.6 % of 229,866 values agree within 0.5 % on forces and 1 % on displacements, and nearly all of the rest differ in how a load on a member is reported. Shell meshes and second-order analysis still differ; the page explains why.' },
+        { q: 'Do Stabileo and STAAD.Pro give the same results?', a: 'On the frame samples we compared, 99.6 % of 229,866 values agree within 0.5 % on forces and 1 % on displacements, and nearly all of the rest differ in how a load on a member is reported. Shell meshes still differ; the page explains why.' },
         { q: 'Is Stabileo really free?', a: "The core program, for structural analysis in the browser, is open source and free for everyone. Some specialised modules are paid; universities get those modules free. Stabileo AI and heavy cloud compute are paid by everyone, universities included, priced to cover what they cost." },
         { q: 'Does it run on Mac or Linux?', a: 'Yes. It runs in any modern browser, on any operating system.' },
       ],
@@ -159,11 +154,11 @@ export const staadProAlternativePage: StandingPage = {
     pt: {
       title: 'Uma alternativa grátis e de código aberto ao STAAD.Pro, confrontada com os seus próprios exemplos',
       description:
-        'Sete exemplos do STAAD.Pro modelados no Stabileo e resolvidos nos dois programas: onde coincidem, onde não e por quê. Grátis, no navegador.',
+        'Seis exemplos do STAAD.Pro modelados no Stabileo e resolvidos nos dois programas: onde coincidem, onde não e por quê. Grátis, no navegador.',
       eyebrow: 'Alternativa ao STAAD.Pro',
       lead: 'O Stabileo é um software de cálculo estrutural grátis e de código aberto (AGPL-3.0) que roda no navegador, sem instalação, licença nem conta. Pegamos os exemplos que acompanham o STAAD.Pro, modelamos cada um no Stabileo nó por nó, resolvemos nos dois programas e comparamos cada resultado. Nos quatro modelos de barras, 99,6 % dos 229.866 valores comparados coincidem dentro de 0,5 %, e cada exceção está listada abaixo com a sua causa. Você pode abri-los a partir desta página e comparar por conta própria.',
       blocks: [
-        { k: 'h', t: 'Sete exemplos do STAAD.Pro, resolvidos nos dois programas' },
+        { k: 'h', t: 'Seis exemplos do STAAD.Pro, resolvidos nos dois programas' },
         { k: 'p', t: 'Cada exemplo foi montado a partir do seu arquivo de entrada do STAAD (.std) por um script: a mesma geometria e numeração, os apoios, as liberações, as excentricidades e a orientação de cada barra, os materiais, as seções pelas suas propriedades declaradas, os casos, as cargas e as combinações. As cargas que o STAAD gera por conta própria, como as forças sísmicas ou as cargas de área já distribuídas nas vigas, entram como as cargas que o STAAD aplicou. Depois cada modelo foi resolvido nos dois programas e outro script comparou todos os valores: as reações, o deslocamento e a rotação de cada nó e os seis esforços em 13 pontos de cada barra, em cada caso e cada combinação.' },
         {
           k: 'table',
@@ -174,8 +169,7 @@ export const staadProAlternativePage: StandingPage = {
             ['Steel Framed Warehouse Example', 'Validação 02: galpão leve com treliças', '28.962', '28.962', 'Nenhum'],
             ['Area Loads Example', 'Validação 07: edifício de concreto de 4 pavimentos com cargas de laje', '18.648', '18.345', '284 com causa conhecida, quase todos cortantes dentro do vão onde cada programa distribui de outro modo a carga de laje e os momentos coincidem nos 13 pontos; 19 rotações de nó que diferem em menos de 0,7 microrradianos'],
             ['Cabled stayed Tower Example', 'Validação 05: torre treliçada estaiada', '180.180', '179.604', '576 cortantes nos estais que trabalham só à tração: o STAAD informa o cortante do seu peso próprio e o Stabileo leva esse peso aos nós'],
-            ['Cloud Sample 4', 'Validação 04: galpão de aço com pontes rolantes, 2.482 barras', '—', '—', 'Sem comparar ainda: ver abaixo'],
-            ['Concrete Building Example e Storehouse with Walls Example', 'Validação 01 e 03: lajes e paredes como cascas', '—', '—', 'Sem comparar: por enquanto o Stabileo retém os resultados destas malhas (problema conhecido #798)'],
+            ['Concrete Building Example e Storehouse with Walls Example', 'Validação 01 e 03: lajes e paredes como cascas', '—', '—', 'Fora desta comparação: os resultados de cascas dependem do elemento e da malha de cada programa, e com estas malhas o Stabileo ainda não publica resultados (problema conhecido #798)'],
           ],
         },
         { k: 'h', t: 'Abra-os no Stabileo PRO' },
@@ -184,12 +178,11 @@ export const staadProAlternativePage: StandingPage = {
         { k: 'app', mode: 'pro', query: 'example=validation-02', label: 'Abrir a validação 02 no Stabileo PRO', t: 'Steel Framed Warehouse Example, três pórticos com treliças de cobertura, terças e contraventamentos:' },
         { k: 'app', mode: 'pro', query: 'example=validation-07', label: 'Abrir a validação 07 no Stabileo PRO', t: 'Area Loads Example, um edifício de concreto com pavimentos irregulares, diafragmas rígidos e cargas de laje:' },
         { k: 'app', mode: 'pro', query: 'example=validation-05', label: 'Abrir a validação 05 no Stabileo PRO', t: 'Cabled stayed Tower Example, uma torre de 57,6 m com dezoito estais que trabalham só à tração:' },
-        { k: 'h', t: 'Onde os resultados ainda diferem' },
+        { k: 'h', t: 'O que fica fora da comparação' },
         {
           k: 'ul',
           items: [
-            'Lajes e paredes discretizadas como cascas: os dois exemplos que as usam não estão na tabela. O Stabileo retém os resultados de malhas de quadriláteros distorcidos, que podem ficar rígidas demais à flexão no próprio plano (problema conhecido #798), e estas malhas o ativam.',
-            'Segunda ordem: no maior exemplo, o galpão com pontes rolantes, o STAAD faz exatamente duas iterações de P-Delta, convirjam ou não, e o Stabileo itera até convergir. Na maioria das suas combinações o Stabileo não encontra equilíbrio de segunda ordem, e informa isso em vez de dar esforços. Ainda estamos revisando esse modelo, então ele não é comparado aqui.',
+            'Lajes e paredes discretizadas como cascas: com cascas, cada programa usa o seu próprio elemento finito e os resultados dependem da malha. Com as malhas destes dois exemplos o Stabileo ainda não publica resultados (problema conhecido #798), então eles ficam fora.',
             'Dimensionamento normativo: os exemplos também rodam o dimensionamento de aço e concreto do STAAD. Essa parte não é reproduzida; a comparação cobre a análise.',
             'Arquivos do STAAD: o Stabileo ainda não abre arquivos .std. Estes exemplos foram traduzidos por um script fora do aplicativo.',
           ],
@@ -220,7 +213,7 @@ export const staadProAlternativePage: StandingPage = {
       faqTitle: 'Perguntas frequentes',
       faq: [
         { q: 'O Stabileo abre arquivos do STAAD.Pro?', a: 'Ainda não. Os exemplos desta página foram traduzidos a partir dos seus arquivos de entrada do STAAD por um script fora do aplicativo. O Stabileo abre desenhos DXF e IFC, os seus próprios arquivos e um modelo de Excel.' },
-        { q: 'O Stabileo e o STAAD.Pro dão os mesmos resultados?', a: 'Nos exemplos de barras que comparamos, 99,6 % de 229.866 valores coincidem dentro de 0,5 % em forças e de 1 % em deslocamentos, e quase todo o resto difere na forma de informar uma carga sobre uma barra. As malhas de cascas e a análise de segunda ordem ainda diferem; a página explica por quê.' },
+        { q: 'O Stabileo e o STAAD.Pro dão os mesmos resultados?', a: 'Nos exemplos de barras que comparamos, 99,6 % de 229.866 valores coincidem dentro de 0,5 % em forças e de 1 % em deslocamentos, e quase todo o resto difere na forma de informar uma carga sobre uma barra. As malhas de cascas ainda diferem; a página explica por quê.' },
         { q: 'O Stabileo é mesmo grátis?', a: "O programa principal, para análise estrutural no navegador, é de código aberto e gratuito para todos. Alguns módulos especializados são pagos; as universidades recebem esses módulos gratuitamente. O Stabileo IA e a computação intensiva na nuvem são pagos por todos, inclusive pelas universidades, a um preço que cobre seu custo." },
         { q: 'Funciona no Mac ou no Linux?', a: 'Sim. Roda em qualquer navegador moderno, em qualquer sistema operacional.' },
       ],

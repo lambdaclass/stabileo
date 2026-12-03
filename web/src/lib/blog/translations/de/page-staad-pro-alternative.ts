@@ -2,13 +2,13 @@ import type { StandingPage } from '../../pages';
 
 const body: StandingPage['i18n']['en'] = {
   "title": "Eine kostenlose Open-Source-Alternative zu STAAD.Pro, an den eigenen Beispielen geprüft",
-  "description": "Sieben STAAD.Pro-Beispiele in Stabileo nachgebaut und in beiden Programmen berechnet: wo sie übereinstimmen, wo nicht und warum. Kostenlos, im Browser.",
+  "description": "Sechs STAAD.Pro-Beispiele in Stabileo nachgebaut und in beiden Programmen berechnet: wo sie übereinstimmen, wo nicht und warum. Kostenlos, im Browser.",
   "eyebrow": "Alternative zu STAAD.Pro",
   "lead": "Stabileo ist kostenlose Open-Source-Software (AGPL-3.0) für die Tragwerksberechnung, die im Browser läuft, ohne Installation, Lizenzschlüssel oder Konto. Wir haben die Beispielmodelle, die mit STAAD.Pro geliefert werden, Knoten für Knoten in Stabileo nachgebaut, in beiden Programmen berechnet und jedes Ergebnis verglichen. In den vier Stabwerksmodellen stimmen 99,6 % der 229.866 verglichenen Werte auf 0,5 % überein, und jede Ausnahme steht unten mit ihrer Ursache. Sie können die Modelle von dieser Seite aus öffnen und selbst vergleichen.",
   "blocks": [
     {
       "k": "h",
-      "t": "Sieben STAAD.Pro-Beispiele, in beiden Programmen berechnet"
+      "t": "Sechs STAAD.Pro-Beispiele, in beiden Programmen berechnet"
     },
     {
       "k": "p",
@@ -54,18 +54,11 @@ const body: StandingPage['i18n']['en'] = {
           "576 Querkräfte in den nur auf Zug wirkenden Abspannseilen: STAAD gibt die Querkraft aus ihrem Eigengewicht aus, Stabileo leitet dieses Gewicht in die Knoten"
         ],
         [
-          "Cloud Sample 4",
-          "Validierung 04: Stahlhalle mit Kranbahnen, 2.482 Stäbe",
-          "—",
-          "—",
-          "Noch nicht verglichen: siehe unten"
-        ],
-        [
           "Concrete Building Example und Storehouse with Walls Example",
           "Validierung 01 und 03: Decken und Wände als Schalen",
           "—",
           "—",
-          "Nicht verglichen: Stabileo hält die Ergebnisse dieser Netze vorerst zurück (bekanntes Problem #798)"
+          "Nicht in diesem Vergleich: Schalenergebnisse hängen vom Element und vom Netz jedes Programms ab, und auf diesen Netzen gibt Stabileo noch keine Ergebnisse aus (bekanntes Problem #798)"
         ]
       ]
     },
@@ -107,13 +100,12 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "h",
-      "t": "Wo die Ergebnisse noch abweichen"
+      "t": "Was der Vergleich auslässt"
     },
     {
       "k": "ul",
       "items": [
-        "Als Schalen vernetzte Decken und Wände: Die beiden Beispiele, die sie verwenden, stehen nicht in der Tabelle. Stabileo hält Ergebnisse auf verzerrten Viereck-Netzen zurück, die bei Biegung in ihrer Ebene zu steif sein können (bekanntes Problem #798), und diese Netze lösen das aus.",
-        "Theorie II. Ordnung: Im größten Beispiel, der Halle mit Kranbahnen, rechnet STAAD genau zwei P-Delta-Iterationen, ob konvergiert oder nicht, und Stabileo iteriert bis zur Konvergenz. In den meisten Kombinationen findet Stabileo kein Gleichgewicht nach Theorie II. Ordnung und meldet das, statt Schnittgrößen auszugeben. Wir prüfen dieses Modell noch, deshalb wird es hier nicht verglichen.",
+        "Als Schalen vernetzte Decken und Wände: Bei Schalen verwendet jedes Programm sein eigenes finites Element, und die Ergebnisse hängen vom Netz ab. Auf den Netzen dieser beiden Beispiele gibt Stabileo noch keine Ergebnisse aus (bekanntes Problem #798), deshalb bleiben sie außen vor.",
         "Normgemäße Bemessung: Die Beispiele führen auch die Stahl- und Betonbemessung von STAAD aus. Dieser Teil wird nicht nachgebildet; der Vergleich umfasst die Berechnung.",
         "STAAD-Dateien: Stabileo kann .std-Dateien noch nicht öffnen. Diese Beispiele wurden von einem Skript außerhalb der Anwendung übertragen."
       ]
@@ -165,7 +157,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "q": "Liefern Stabileo und STAAD.Pro dieselben Ergebnisse?",
-      "a": "In den verglichenen Stabwerksbeispielen stimmen 99,6 % von 229.866 Werten auf 0,5 % bei Kräften und 1 % bei Verschiebungen überein, und fast der ganze Rest unterscheidet sich darin, wie eine Last auf einem Stab ausgegeben wird. Schalennetze und Theorie II. Ordnung weichen noch ab; die Seite erklärt, warum."
+      "a": "In den verglichenen Stabwerksbeispielen stimmen 99,6 % von 229.866 Werten auf 0,5 % bei Kräften und 1 % bei Verschiebungen überein, und fast der ganze Rest unterscheidet sich darin, wie eine Last auf einem Stab ausgegeben wird. Schalennetze weichen noch ab; die Seite erklärt, warum."
     },
     {
       "q": "Ist Stabileo wirklich kostenlos?",

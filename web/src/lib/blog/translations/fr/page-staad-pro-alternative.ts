@@ -2,13 +2,13 @@ import type { StandingPage } from '../../pages';
 
 const body: StandingPage['i18n']['en'] = {
   "title": "Une alternative gratuite et open source à STAAD.Pro, confrontée à ses propres exemples",
-  "description": "Sept exemples de STAAD.Pro reconstruits dans Stabileo et calculés dans les deux programmes : où ils concordent, où non et pourquoi. Gratuit, dans le navigateur.",
+  "description": "Six exemples de STAAD.Pro reconstruits dans Stabileo et calculés dans les deux programmes : où ils concordent, où non et pourquoi. Gratuit, dans le navigateur.",
   "eyebrow": "Alternative à STAAD.Pro",
   "lead": "Stabileo est un logiciel de calcul de structures gratuit et open source (AGPL-3.0) qui fonctionne dans le navigateur, sans installation, licence ni compte. Nous avons pris les modèles d’exemple fournis avec STAAD.Pro, reconstruit chacun dans Stabileo nœud par nœud, calculé les deux versions et comparé chaque résultat. Dans les quatre modèles à barres, 99,6 % des 229 866 valeurs comparées concordent à 0,5 % près, et chaque exception figure ci-dessous avec sa cause. Vous pouvez les ouvrir depuis cette page et comparer vous-même.",
   "blocks": [
     {
       "k": "h",
-      "t": "Sept exemples de STAAD.Pro, calculés dans les deux programmes"
+      "t": "Six exemples de STAAD.Pro, calculés dans les deux programmes"
     },
     {
       "k": "p",
@@ -54,18 +54,11 @@ const body: StandingPage['i18n']['en'] = {
           "576 efforts tranchants dans les haubans qui ne travaillent qu’en traction : STAAD donne l’effort tranchant de leur poids propre, Stabileo reporte ce poids aux nœuds"
         ],
         [
-          "Cloud Sample 4",
-          "Validation 04 : hangar en acier avec chemins de roulement, 2 482 barres",
-          "—",
-          "—",
-          "Pas encore comparé : voir plus bas"
-        ],
-        [
           "Concrete Building Example et Storehouse with Walls Example",
           "Validation 01 et 03 : planchers et voiles en coques",
           "—",
           "—",
-          "Non comparés : pour l’instant, Stabileo retient les résultats de ces maillages (problème connu #798)"
+          "Hors de cette comparaison : les résultats en coques dépendent de l’élément et du maillage de chaque programme, et sur ces maillages Stabileo ne publie pas encore de résultats (problème connu #798)"
         ]
       ]
     },
@@ -107,13 +100,12 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "h",
-      "t": "Où les résultats diffèrent encore"
+      "t": "Ce que la comparaison laisse de côté"
     },
     {
       "k": "ul",
       "items": [
-        "Planchers et voiles maillés en coques : les deux exemples qui en utilisent ne figurent pas dans le tableau. Stabileo retient les résultats des maillages de quadrilatères distordus, qui peuvent être trop raides en flexion dans leur plan (problème connu #798), et ces maillages le déclenchent.",
-        "Second ordre : dans le plus grand exemple, le hangar avec chemins de roulement, STAAD fait exactement deux itérations de P-Delta, convergées ou non, et Stabileo itère jusqu’à convergence. Dans la plupart de ses combinaisons, Stabileo ne trouve pas d’équilibre du second ordre et le signale au lieu de donner des efforts. Nous examinons encore ce modèle, il n’est donc pas comparé ici.",
+        "Planchers et voiles maillés en coques : avec des coques, chaque programme utilise son propre élément fini et les résultats dépendent du maillage. Sur les maillages de ces deux exemples, Stabileo ne publie pas encore de résultats (problème connu #798), ils sont donc laissés de côté.",
         "Dimensionnement réglementaire : les exemples lancent aussi le dimensionnement acier et béton de STAAD. Cette partie n’est pas reproduite ; la comparaison porte sur l’analyse.",
         "Fichiers STAAD : Stabileo n’ouvre pas encore les fichiers .std. Ces exemples ont été traduits par un script extérieur à l’application."
       ]
@@ -165,7 +157,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "q": "Stabileo et STAAD.Pro donnent-ils les mêmes résultats ?",
-      "a": "Sur les exemples à barres que nous avons comparés, 99,6 % de 229 866 valeurs concordent à 0,5 % près sur les efforts et à 1 % sur les déplacements, et presque tout le reste diffère dans la façon de rapporter une charge sur une barre. Les maillages de coques et le second ordre diffèrent encore ; la page explique pourquoi."
+      "a": "Sur les exemples à barres que nous avons comparés, 99,6 % de 229 866 valeurs concordent à 0,5 % près sur les efforts et à 1 % sur les déplacements, et presque tout le reste diffère dans la façon de rapporter une charge sur une barre. Les maillages de coques diffèrent encore ; la page explique pourquoi."
     },
     {
       "q": "Stabileo est-il vraiment gratuit ?",

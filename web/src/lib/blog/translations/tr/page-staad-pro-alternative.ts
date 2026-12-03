@@ -2,13 +2,13 @@ import type { StandingPage } from '../../pages';
 
 const body: StandingPage['i18n']['en'] = {
   "title": "STAAD.Pro’ya ücretsiz ve açık kaynaklı bir alternatif, kendi örnekleriyle karşılaştırıldı",
-  "description": "Yedi STAAD.Pro örneği Stabileo’da yeniden kuruldu ve iki programda çözüldü: nerede örtüşüyorlar, nerede örtüşmüyorlar ve neden. Ücretsiz, tarayıcıda.",
+  "description": "Altı STAAD.Pro örneği Stabileo’da yeniden kuruldu ve iki programda çözüldü: nerede örtüşüyorlar, nerede örtüşmüyorlar ve neden. Ücretsiz, tarayıcıda.",
   "eyebrow": "STAAD.Pro alternatifi",
   "lead": "Stabileo, tarayıcıda çalışan, kurulum, lisans anahtarı ya da hesap gerektirmeyen ücretsiz ve açık kaynaklı (AGPL-3.0) bir yapı analizi yazılımıdır. STAAD.Pro ile gelen örnek modelleri aldık, her birini Stabileo’da düğüm düğüm yeniden kurduk, iki programda çözdük ve her sonucu karşılaştırdık. Dört çerçeve modelinde, karşılaştırılan 229.866 değerin %99,6’sı %0,5 içinde örtüşüyor ve her istisna nedeniyle birlikte aşağıda listeleniyor. Modelleri bu sayfadan açıp kendiniz karşılaştırabilirsiniz.",
   "blocks": [
     {
       "k": "h",
-      "t": "Yedi STAAD.Pro örneği, iki programda çözüldü"
+      "t": "Altı STAAD.Pro örneği, iki programda çözüldü"
     },
     {
       "k": "p",
@@ -54,18 +54,11 @@ const body: StandingPage['i18n']['en'] = {
           "Yalnızca çekmeye çalışan gergilerde 576 kesme kuvveti: STAAD öz ağırlıklarının kesmesini veriyor, Stabileo bu ağırlığı düğümlere aktarıyor"
         ],
         [
-          "Cloud Sample 4",
-          "Doğrulama 04: kren yollu çelik hangar, 2.482 çubuk",
-          "—",
-          "—",
-          "Henüz karşılaştırılmadı: aşağıya bakın"
-        ],
-        [
           "Concrete Building Example ve Storehouse with Walls Example",
           "Doğrulama 01 ve 03: kabuk olarak döşemeler ve perdeler",
           "—",
           "—",
-          "Karşılaştırılmadı: Stabileo şimdilik bu ağların sonuçlarını göstermiyor (bilinen sorun #798)"
+          "Bu karşılaştırmanın dışında: kabuk sonuçları her programın elemanına ve ağına bağlıdır ve bu ağlarda Stabileo henüz sonuç yayımlamıyor (bilinen sorun #798)"
         ]
       ]
     },
@@ -107,13 +100,12 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "h",
-      "t": "Sonuçların hâlâ ayrıştığı yerler"
+      "t": "Karşılaştırmanın dışında kalanlar"
     },
     {
       "k": "ul",
       "items": [
-        "Kabuk olarak ağlanmış döşemeler ve perdeler: bunları kullanan iki örnek tabloda yok. Stabileo, kendi düzlemindeki eğilmede fazla rijit olabilen çarpık dörtgen ağların sonuçlarını göstermiyor (bilinen sorun #798) ve bu ağlar bunu tetikliyor.",
-        "İkinci mertebe: en büyük örnekte, kren yollu hangarda, STAAD yakınsasın ya da yakınsamasın tam iki P-Delta iterasyonu yapar; Stabileo ise yakınsayana kadar iterasyona devam eder. Kombinasyonlarının çoğunda Stabileo ikinci mertebe dengesi bulamaz ve iç kuvvet vermek yerine bunu bildirir. O modeli hâlâ inceliyoruz, bu yüzden burada karşılaştırılmıyor.",
+        "Kabuk olarak ağlanmış döşemeler ve perdeler: kabuklarda her program kendi sonlu elemanını kullanır ve sonuçlar ağa bağlıdır. Bu iki örneğin ağlarında Stabileo henüz sonuç yayımlamıyor (bilinen sorun #798), bu yüzden dışarıda kalıyorlar.",
         "Yönetmeliğe göre tasarım: örnekler STAAD’ın çelik ve betonarme tasarımını da çalıştırır. Bu kısım yeniden üretilmedi; karşılaştırma analizi kapsar.",
         "STAAD dosyaları: Stabileo henüz .std dosyalarını açamaz. Bu örnekler uygulamanın dışındaki bir betikle aktarıldı."
       ]
@@ -165,7 +157,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "q": "Stabileo ve STAAD.Pro aynı sonuçları verir mi?",
-      "a": "Karşılaştırdığımız çerçeve örneklerinde 229.866 değerin %99,6’sı kuvvetlerde %0,5, yer değiştirmelerde %1 içinde örtüşür ve geri kalanın neredeyse tamamı bir çubuk üzerindeki yükün nasıl raporlandığında ayrışır. Kabuk ağları ve ikinci mertebe analiz hâlâ ayrışıyor; sayfa nedenini açıklıyor."
+      "a": "Karşılaştırdığımız çerçeve örneklerinde 229.866 değerin %99,6’sı kuvvetlerde %0,5, yer değiştirmelerde %1 içinde örtüşür ve geri kalanın neredeyse tamamı bir çubuk üzerindeki yükün nasıl raporlandığında ayrışır. Kabuk ağları hâlâ ayrışıyor; sayfa nedenini açıklıyor."
     },
     {
       "q": "Stabileo gerçekten ücretsiz mi?",

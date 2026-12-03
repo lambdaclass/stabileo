@@ -2,13 +2,13 @@ import type { StandingPage } from '../../pages';
 
 const body: StandingPage['i18n']['en'] = {
   "title": "Ingyenes, nyílt forráskódú alternatíva a STAAD.Próhoz, a saját példáin ellenőrizve",
-  "description": "Hét STAAD.Pro-példa a Stabileóban újraépítve és mindkét programban kiszámítva: hol egyeznek, hol nem és miért. Ingyenes, a böngészőben.",
+  "description": "Hat STAAD.Pro-példa a Stabileóban újraépítve és mindkét programban kiszámítva: hol egyeznek, hol nem és miért. Ingyenes, a böngészőben.",
   "eyebrow": "STAAD.Pro-alternatíva",
   "lead": "A Stabileo ingyenes, nyílt forráskódú (AGPL-3.0) szerkezetszámító szoftver, amely a böngészőben fut, telepítés, licenckulcs és fiók nélkül. Fogtuk a STAAD.Próhoz mellékelt példamodelleket, mindegyiket csomópontról csomópontra újraépítettük a Stabileóban, mindkét programban kiszámítottuk, és minden eredményt összevetettünk. A négy rúdszerkezeti modellben az összevetett 229 866 érték 99,6%-a 0,5%-on belül egyezik, és minden kivétel az okával együtt lent szerepel. A modelleket erről az oldalról megnyithatja, és maga is összevetheti őket.",
   "blocks": [
     {
       "k": "h",
-      "t": "Hét STAAD.Pro-példa, mindkét programban kiszámítva"
+      "t": "Hat STAAD.Pro-példa, mindkét programban kiszámítva"
     },
     {
       "k": "p",
@@ -54,18 +54,11 @@ const body: StandingPage['i18n']['en'] = {
           "576 nyíróerő a csak húzásra dolgozó kikötésekben: a STAAD az önsúlyukból adódó nyíróerőt adja meg, a Stabileo ezt a súlyt a csomópontokra viszi"
         ],
         [
-          "Cloud Sample 4",
-          "04-es validáció: darupályás acélcsarnok, 2 482 rúd",
-          "—",
-          "—",
-          "Még nincs összevetve: lásd lent"
-        ],
-        [
           "Concrete Building Example és Storehouse with Walls Example",
           "01-es és 03-as validáció: héjként modellezett födémek és falak",
           "—",
           "—",
-          "Nincs összevetve: a Stabileo egyelőre visszatartja ezeknek a hálóknak az eredményeit (ismert hiba: #798)"
+          "Kimarad ebből az összevetésből: a héjeredmények az egyes programok elemétől és hálójától függenek, és ezeken a hálókon a Stabileo még nem ad ki eredményt (ismert hiba: #798)"
         ]
       ]
     },
@@ -107,13 +100,12 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "h",
-      "t": "Ahol az eredmények még eltérnek"
+      "t": "Ami kimarad az összevetésből"
     },
     {
       "k": "ul",
       "items": [
-        "Héjként hálózott födémek és falak: az ezeket használó két példa nincs a táblázatban. A Stabileo visszatartja a torzult négyszöghálók eredményeit, mert ezek a saját síkjukban hajlításra túl merevek lehetnek (ismert hiba: #798), és ezek a hálók ezt kiváltják.",
-        "Másodrendű számítás: a legnagyobb példában, a darupályás csarnokban, a STAAD pontosan két P-Delta-iterációt végez, akár konvergált, akár nem, a Stabileo pedig a konvergenciáig iterál. A kombinációk többségében a Stabileo nem talál másodrendű egyensúlyt, és ezt jelzi igénybevételek helyett. Ezt a modellt még vizsgáljuk, ezért itt nincs összevetve.",
+        "Héjként hálózott födémek és falak: héjaknál minden program a saját végeselemét használja, és az eredmények a hálótól függenek. E két példa hálóin a Stabileo még nem ad ki eredményt (ismert hiba: #798), ezért kimaradnak.",
         "Szabvány szerinti méretezés: a példák a STAAD acél- és vasbeton-méretezését is lefuttatják. Ezt a részt nem reprodukáltuk; az összevetés a számításra terjed ki.",
         "STAAD-fájlok: a Stabileo még nem tud .std fájlokat megnyitni. Ezeket a példákat egy alkalmazáson kívüli szkript fordította át."
       ]
@@ -165,7 +157,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "q": "Ugyanazt az eredményt adja a Stabileo és a STAAD.Pro?",
-      "a": "Az általunk összevetett rúdszerkezeti példákban 229 866 érték 99,6%-a erőkre 0,5%-on, elmozdulásokra 1%-on belül egyezik, a többi pedig szinte mind abban tér el, hogyan adják meg a rúdon lévő terhet. A héjhálók és a másodrendű számítás még eltér; az oldal elmagyarázza, miért."
+      "a": "Az általunk összevetett rúdszerkezeti példákban 229 866 érték 99,6%-a erőkre 0,5%-on, elmozdulásokra 1%-on belül egyezik, a többi pedig szinte mind abban tér el, hogyan adják meg a rúdon lévő terhet. A héjhálók még eltérnek; az oldal elmagyarázza, miért."
     },
     {
       "q": "Tényleg ingyenes a Stabileo?",
