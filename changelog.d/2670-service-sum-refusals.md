@@ -26,7 +26,7 @@ A load in a reference case reaches a solved result only through the composite ca
 
 #### Roof plans in the reinforcement sheets read composite cases too (2026-12-02)
 
-With roof live, snow or rain cases, the reinforcement sheets build their service sums from the same case selection as every other deflection reading. A live, dead or roof load carried only through a composite case is now in the sustained and total sums instead of making the sheets refuse its reference case as unsolved; a reference case taken by two composites still refuses, naming it.
+With roof live, snow or rain cases, the reinforcement sheets build their service sums from the same case selection as every other deflection reading. A load carried only through a composite case is now in each sum that holds its load type (the dead sum, the sustained sum's dead and live loads, and the total service combination) instead of making the sheets refuse its reference case as unsolved; a reference case taken by two composites still refuses, naming it. A stored service combination that leaves out a loaded dead case, or a case of a load type it takes (a composite added after the combinations were generated), now refuses the roof plan's deflection, naming the combination and the cases it leaves out, instead of reading a total without them.
 
 #### The engine's reason in a sheet's deflection step follows the reader's language (2026-12-02)
 

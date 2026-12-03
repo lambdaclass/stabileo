@@ -16840,6 +16840,7 @@ const fr: Translations = {
   "rcSheets.s.defl.noTable": "Hauteur minimale sans calcul",
   "rcSheets.s.defl.noService": "Il manque les cas de charge résolus séparément (D, L) : calculez avec des combinaisons pour les obtenir",
   "rcSheets.s.defl.caseUnsolved": "Ces cas de charge n'ont pas de résultat propre : incluez-les dans le calcul et recalculez",
+  "rcSheets.s.defl.staleCombination": "Cette combinaison de service omet ces cas de charge d'un type qu'elle comprend : générez à nouveau les combinaisons",
   "rcSheets.s.defl.composite": "Ces cas de charge n'atteignent un résultat qu'à travers des cas composés qu'on ne peut pas sommer sans perdre ou répéter une charge",
   "rcSheets.s.defl.notSummed": "Le moteur a refusé de sommer ces cas de charge pour l'état de service",
   "caseSum.unsolved": "Ces cas de charge n'ont pas de résultat propre : {cases}. Incluez-les dans le calcul et calculez à nouveau",

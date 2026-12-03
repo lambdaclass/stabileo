@@ -16841,6 +16841,7 @@ const tr: Translations = {
   "rcSheets.s.defl.noTable": "Hesap gerektirmeyen en küçük yükseklik",
   "rcSheets.s.defl.noService": "Ayrı çözülmüş yükleme durumları (D, L) eksik: bunlar için kombinasyonlarla çözün",
   "rcSheets.s.defl.caseUnsolved": "Bu yükleme durumlarının kendi sonucu yok: onları hesaba katıp yeniden hesaplayın",
+  "rcSheets.s.defl.staleCombination": "Bu kullanım kombinasyonu, içerdiği bir türün şu yükleme durumlarını dışarıda bırakıyor: kombinasyonları yeniden oluşturun",
   "rcSheets.s.defl.composite": "Bu yük durumları bir sonuca yalnızca bir yükü atlamadan veya tekrarlamadan toplanamayan bileşik durumlar üzerinden ulaşıyor",
   "rcSheets.s.defl.notSummed": "Motor, kullanım durumu için bu yükleme durumlarını toplamayı reddetti",
   "caseSum.unsolved": "Bu yükleme durumlarının kendi sonucu yok: {cases}. Bunları hesaba dahil edip yeniden hesaplayın",

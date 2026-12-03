@@ -16578,6 +16578,7 @@ const zh: Translations = {
   "rcSheets.s.defl.noTable": "无需计算的截面高度",
   "rcSheets.s.defl.noService": "缺少单独求解的荷载工况（D、L）：请按组合求解以获得",
   "rcSheets.s.defl.caseUnsolved": "这些荷载工况没有自己的结果：将其纳入计算后重新计算",
+  "rcSheets.s.defl.staleCombination": "此正常使用组合遗漏了其所含类型的这些荷载工况：请重新生成组合",
   "rcSheets.s.defl.composite": "这些荷载工况只能通过组合工况进入结果，而这些组合工况无法在不遗漏或重复荷载的情况下叠加",
   "rcSheets.s.defl.notSummed": "引擎拒绝为正常使用状态叠加这些荷载工况",
   "caseSum.unsolved": "这些荷载工况没有自己的结果：{cases}。请将其纳入计算并重新计算",

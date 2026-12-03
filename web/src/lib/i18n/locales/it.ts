@@ -16554,6 +16554,7 @@ const it: Translations = {
   "rcSheets.s.defl.noTable": "Altezza che non richiede calcolo",
   "rcSheets.s.defl.noService": "Mancano i casi di carico risolti separatamente (D, L): risolvi con le combinazioni per averli",
   "rcSheets.s.defl.caseUnsolved": "Questi casi di carico non hanno un risultato proprio: includili nel calcolo e calcola di nuovo",
+  "rcSheets.s.defl.staleCombination": "Questa combinazione di esercizio tralascia questi casi di carico di un tipo che comprende: genera di nuovo le combinazioni",
   "rcSheets.s.defl.composite": "Questi casi di carico giungono a un risultato solo attraverso casi composti che non possono essere sommati senza omettere o ripetere un carico",
   "rcSheets.s.defl.notSummed": "Il motore ha rifiutato di sommare questi casi di carico per lo stato di servizio",
   "caseSum.unsolved": "Questi casi di carico non hanno un risultato proprio: {cases}. Includili nel calcolo e calcola di nuovo",

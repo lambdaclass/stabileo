@@ -213,6 +213,53 @@ describe('#2670 the roof plans pick their cases through gravityTerms, a load car
     expect(roofServiceGroups(false)).toEqual({ sets: [], refusal: { cases: ['L ref'], composite: true } });
   });
 
+  const restore = (name: string, factors: Array<{ caseId: number; factor: number }>) => {
+    const id = modelStore.combinations.find((c) => c.origin?.purpose === 'service')!.id;
+    modelStore.updateCombination(id, { name, factors });
+  };
+
+  it('refuses by name a stored service combination that leaves out a live composite while taking the live case', () => {
+    restore('D + L + Lr', [{ caseId: 1, factor: 1 }, { caseId: 2, factor: 1 }, { caseId: lr, factor: 1 }]);
+    const out = roofServiceGroups(false);
+    expect(out).toEqual({ sets: [], refusal: { cases: ['L comp'], combination: 'D + L + Lr' } });
+    for (const code of [aciDeflection(MECH, 'aci'), aciDeflection(MECH, 'cirsoc'), ts500Deflection(MECH)]) {
+      const step = code.check(deepEnough({ refusal: out.refusal }), f).group.steps.at(-1);
+      expect(step).toEqual({ label: 'rcSheets.s.defl.staleCombination', formula: 'D + L + Lr', value: 'L comp', ok: false });
+    }
+  });
+
+  it('refuses a stored service combination that leaves out a loaded dead composite, live cases taken or not', () => {
+    const dref = modelStore.addLoadCase('D ref', 'D');
+    modelStore.addDistributedLoad3D(modelStore.elements.values().next().value!.id, 0, 0, -2, -2, undefined, undefined, dref);
+    modelStore.updateLoadCaseFields(dref, { reference: true });
+    const dcomp = modelStore.addLoadCase('D comp', 'D');
+    modelStore.updateLoadCaseFields(dcomp, { includes: [{ caseId: dref, factor: 1 }] });
+    perCase.set(dcomp, solved(-2));
+    expect(roofServiceGroups(false)).toEqual({ sets: [], refusal: { cases: ['D comp'], combination: 'D + L + L comp + Lr' } });
+    restore('D + Lr', [{ caseId: 1, factor: 1 }, { caseId: lr, factor: 1 }]);
+    expect(roofServiceGroups(false)).toEqual({ sets: [], refusal: { cases: ['D comp'], combination: 'D + Lr' } });
+    restore('D + D comp + L + L comp + Lr', [{ caseId: 1, factor: 1 }, { caseId: dcomp, factor: 1 }, { caseId: 2, factor: 1 }, { caseId: comp, factor: 1 }, { caseId: lr, factor: 1 }]);
+    const { sets, refusal } = roofServiceGroups(false);
+    expect(refusal).toBeUndefined();
+    const [d, dc, l, c, r] = [1, dcomp, 2, comp, lr].map((id) => uz(perCase.get(id)));
+    expect(uz(sets[0]!.results.roof)).toBeCloseTo(d! + dc! + l! + c! + r!, 12);
+  });
+
+  it('still reads a stored combination that takes no live case, the composite left out with its whole type', () => {
+    restore('D + Lr', [{ caseId: 1, factor: 1 }, { caseId: lr, factor: 1 }]);
+    const { sets, refusal } = roofServiceGroups(false);
+    expect(refusal).toBeUndefined();
+    const [d, l, c, r] = [1, 2, comp, lr].map((id) => uz(perCase.get(id)));
+    expect(uz(sets[0]!.results.roof)).toBeCloseTo(d! + r!, 12);
+    expect(uz(sets[0]!.results.live)).toBeCloseTo(d! + DEFAULT_SUSTAINED * (l! + c!), 12);
+  });
+
+  it('does not refuse for an unloaded live case the combination leaves out', () => {
+    perCase.set(modelStore.addLoadCase('L empty', 'L'), solved(0));
+    expect(roofServiceGroups(false).refusal).toBeUndefined();
+    expect(roofServiceGroups(false).sets).toHaveLength(1);
+  });
+
   it('refuses, naming it, a loaded live case the solve does not cover', () => {
     modelStore.updateLoadCaseFields(comp, { includes: [] });
     modelStore.updateLoadCaseFields(ref, { reference: false, solve: false } as never);

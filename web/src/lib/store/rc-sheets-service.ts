@@ -8,7 +8,7 @@
  */
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
-import { gravityTerms } from './gravity-sum';
+import { gravityTerms, loadedCaseIds } from './gravity-sum';
 import { sumCases, type CaseSumRefusal } from './case-sum';
 import { engineText, keyText } from '../rc-sheets/criteria';
 import { isCompositeCase } from '../engine/loads/combination-cases';
@@ -82,6 +82,20 @@ export function serviceGroups(): ServiceGroups | null {
   return readServiceGroups().sets;
 }
 
+type GravityTerm = { caseId: number; factor: 1 };
+
+/** A loaded dead case is missing from any combination; another type's only from one that takes a case of that type. */
+function leftOut(factors: ReadonlyArray<{ caseId: number; factor: number }>, terms: readonly GravityTerm[]): string[] {
+  const cases = new Map(modelStore.loadCases.map((c) => [c.id, c]));
+  const loaded = loadedCaseIds();
+  const typeOf = (id: number) => (cases.get(id)?.type || '').toUpperCase();
+  const used = new Set(factors.filter((f) => f.factor !== 0).map((f) => f.caseId));
+  const usedTypes = new Set([...used].map(typeOf));
+  return terms
+    .filter((t) => !used.has(t.caseId) && (loaded.has(t.caseId) || isCompositeCase(cases.get(t.caseId)!)) && (typeOf(t.caseId) === 'D' || usedTypes.has(typeOf(t.caseId))))
+    .map((t) => cases.get(t.caseId)!.name);
+}
+
 export function roofServiceGroups(european: boolean, liveShare?: number): Read<ServiceGroups[]> {
   const pick = (types: readonly string[]) => gravityTerms(types, { unloaded: true });
   const roofTerms = pick(TYPES.roof);
@@ -89,19 +103,21 @@ export function roofServiceGroups(european: boolean, liveShare?: number): Read<S
   const read = [pick(GROUPS.flatMap(g => TYPES[g])), roofTerms, pick(TYPES.dead), pick(TYPES.live)];
   const refused = read.find(t => t.refusal)?.refusal;
   if (refused) return { sets: [], refusal: refusalOf(refused) };
-  const [all, roof, dead, live] = read.map(t => (t.refusal ? [] : t.terms));
-  const deadNames = read[2]!.refusal ? [] : read[2]!.names;
+  const [all, roof, dead, live] = read.map(t => (t.refusal ? [] : t.terms)) as [GravityTerm[], GravityTerm[], GravityTerm[], GravityTerm[]];
+  const deadNames = (read[2] as { names: string[] }).names;
   const perCase = resultsStore.perCase3D;
-  const ids = new Set(all!.map(t => t.caseId));
+  const ids = new Set(all.map(t => t.caseId));
   const serviceIds = new Set((modelStore.resultScopes?.envelopes ?? []).filter(e => e.purpose === 'service').flatMap(e => e.comboIds));
   const service = modelStore.combinations.filter(c => (c.origin?.purpose === 'service' || serviceIds.has(c.id)) && c.factors.some(f => f.factor !== 0) && c.factors.every(f => f.factor === 0 || ids.has(f.caseId)));
   const total = service.filter(c => !european || (c.origin?.family === 'eurocode' && c.origin.rule.startsWith('6.14b')));
-  if (!dead!.length || !roof!.every(c => total.some(v => v.factors.some(f => f.caseId === c.caseId && f.factor !== 0)))) return { sets: [] };
+  if (!dead.length || !roof.every(c => total.some(v => v.factors.some(f => f.caseId === c.caseId && f.factor !== 0)))) return { sets: [] };
+  const stale = total.map(c => ({ c, missing: leftOut(c.factors, all) })).find(x => x.missing.length);
+  if (stale) return { sets: [], refusal: { cases: stale.missing, combination: stale.c.name } };
   const sustained = service.filter(c => c.origin?.family === 'eurocode' && c.origin.rule.startsWith('6.16b'));
-  const permanent = dead!.map(c => ({ caseId: c.caseId, factor: 1 }));
+  const permanent = dead.map(c => ({ caseId: c.caseId, factor: 1 }));
   const psi = liveShare ?? sustainedShare() ?? DEFAULT_SUSTAINED;
-  const quasi = sustained.map(c => ({ name: c.name, factors: c.factors.map(f => liveShare !== undefined && live!.some(l => l.caseId === f.caseId) ? { ...f, factor: liveShare } : f) }));
-  if (!quasi.length && !european) quasi.push({ name: `D + ${psi} L`, factors: [...permanent, ...live!.map(c => ({ caseId: c.caseId, factor: psi }))] });
+  const quasi = sustained.map(c => ({ name: c.name, factors: c.factors.map(f => liveShare !== undefined && live.some(l => l.caseId === f.caseId) ? { ...f, factor: liveShare } : f) }));
+  if (!quasi.length && !european) quasi.push({ name: `D + ${psi} L`, factors: [...permanent, ...live.map(c => ({ caseId: c.caseId, factor: psi }))] });
   const D = sumCases(permanent, perCase);
   if (D.refusal) return { sets: [], refusal: refusalOf(D.refusal) };
   const out: ServiceGroups[] = [];
