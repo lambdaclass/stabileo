@@ -672,6 +672,9 @@ const COMMERCIAL: Record<string, Partial<Record<GradeRegion, CommercialPairing[]
   HEB: { EU: EN_ROLLED, AR: [F24('iramAcindar')] },
   // The heavy series of the same family, added with the catalogue's HE M sections.
   HEM: { EU: EN_ROLLED, AR: [F24('iramAcindar')] },
+  UKB: { EU: EN_ROLLED },
+  UKC: { EU: EN_ROLLED },
+  UKPFC: { EU: EN_ROLLED },
 
   /*
    * The wide-flange series, where the three regions genuinely differ.

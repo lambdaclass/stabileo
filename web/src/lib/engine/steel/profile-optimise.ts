@@ -62,7 +62,7 @@ export interface OptimiseCriteria {
 }
 
 /** Families the member checker can read: its expressions are those of doubly symmetric I and H. */
-export const I_FAMILIES: readonly ProfileFamily[] = ['IPE', 'IPN', 'HEA', 'HEB', 'HEM', 'W', 'HP', 'M'];
+export const I_FAMILIES: readonly ProfileFamily[] = ['IPE', 'IPN', 'HEA', 'HEB', 'HEM', 'UKB', 'UKC', 'W', 'HP', 'M'];
 
 /** The candidates, lightest first, across the families asked for and within the size limits. */
 export function candidates(criteria: OptimiseCriteria, current: ProfileFamily): SteelProfile[] {

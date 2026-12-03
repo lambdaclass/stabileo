@@ -139,7 +139,7 @@ export function taperSupportedColumns(baseDepth: number, headDepth: number, segm
     const b0 = sec?.b ?? (cat ? cat.b / 1000 : undefined);
     const tf = sec?.tf ?? (cat?.tf != null ? cat.tf / 1000 : undefined);
     const tw = sec?.tw ?? (cat?.tw != null ? cat.tw / 1000 : undefined);
-    const isI = sec?.shape === 'I' || sec?.shape === 'H' || (cat != null && ['IPE', 'IPN', 'HEA', 'HEB', 'HEM', 'W', 'HP', 'M'].includes(cat.family));
+    const isI = sec?.shape === 'I' || sec?.shape === 'H' || (cat != null && ['IPE', 'IPN', 'HEA', 'HEB', 'HEM', 'UKB', 'UKC', 'W', 'HP', 'M'].includes(cat.family));
     if (!isI || !b0 || !tf || !tw) { total.notI++; continue; }
     plans.push({ id: e.id, spec: { hI: baseAtI ? baseDepth : headDepth, hJ: baseAtI ? headDepth : baseDepth, b: b0, tf, tw, segments } });
   }

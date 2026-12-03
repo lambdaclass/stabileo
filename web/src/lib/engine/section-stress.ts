@@ -86,10 +86,10 @@ export function inferSectionShape(sec: Section): SectionShape {
   // the alternative is worse: the IRAM families added to the catalogue would
   // otherwise fall through to 'generic' and be analysed as featureless blocks.
   const name = sec.name.toUpperCase();
-  if (name.startsWith('IPE') || name.startsWith('IPN')) return 'I';
+  if (name.startsWith('IPE') || name.startsWith('IPN') || name.startsWith('UKB')) return 'I';
   if (/^(W|HP|M)\d/.test(name)) return name.startsWith('HP') ? 'H' : 'I';
-  if (name.startsWith('HEB') || name.startsWith('HEA') || name.startsWith('HEM')) return 'H';
-  if (name.startsWith('UPN') || name.startsWith('UPE')) return 'U';
+  if (name.startsWith('HEB') || name.startsWith('HEA') || name.startsWith('HEM') || name.startsWith('UKC')) return 'H';
+  if (name.startsWith('UPN') || name.startsWith('UPE') || name.startsWith('UKPFC')) return 'U';
   if (/^(MC|C)\d/.test(name)) return 'U';
   if (/^T\s?\d/.test(name)) return 'T';
   if (name.match(/^L\s?\d/)) return 'L';

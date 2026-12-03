@@ -29,6 +29,7 @@
 import type { Section } from '../store/model.svelte';
 import type { SteelProfile } from '../data/steel-profiles';
 import { ALL_PROFILES } from '../data/steel-profiles';
+import { FAMILY_CLASSIFICATION } from '../data/section-catalog';
 import {
   buildSectionGeometry,
   hasCanonicalGeometryExport,
@@ -48,14 +49,7 @@ import { isSolidCircle } from './solid-circle';
  * corner at R = 2t where EN 10219-2 only gives a range. Every family now has
  * an exact outline.
  */
-/** IRAM-IAS standard per American-series I family. */
-const IRAM_I_STANDARD: Record<string, string> = {
-  W: 'IRAM-IAS U 500-215-6',
-  HP: 'IRAM-IAS U 500-215-7',
-  M: 'IRAM-IAS U 500-215-8',
-};
-
-const GEOMETRY_BACKED_FAMILIES = new Set(['IPE', 'HEA', 'HEB', 'HEM', 'W', 'HP', 'M', 'C', 'T', 'CHS', 'IPN', 'UPN', 'L', 'RHS', 'SHS']);
+const GEOMETRY_BACKED_FAMILIES = new Set(['IPE', 'HEA', 'HEB', 'HEM', 'UKB', 'UKC', 'W', 'HP', 'M', 'C', 'T', 'CHS', 'IPN', 'UPN', 'UKPFC', 'L', 'RHS', 'SHS']);
 
 /**
  * Why a section could not be expressed as canonical geometry.
@@ -274,6 +268,22 @@ export function resolveCanonicalSection(sec: Section): ResolvedSection {
     // American channels — 1:6 flange taper, roller radius constant per rolling
     // depth, tf quoted at mid-overhang. The C9 group ships radius 0 because its
     // published clear web depth is not a geometry; see iram-c.ts.
+    if (profile.family === 'UKPFC') {
+      return backed(
+        buildSectionGeometry({
+          kind: 'channel',
+          h: mm(profile.h), b: mm(profile.b),
+          tw: mm(profile.tw!), tf: mm(profile.tf!),
+          slope: 0,
+          rootRadius: mm(profile.r!),
+          toeRadius: 0,
+          taperRef: mm(profile.b / 2),
+          profileId: profile.name,
+          standard: FAMILY_CLASSIFICATION.UKPFC.standard,
+        }),
+        profile.name,
+      );
+    }
     if (profile.family === 'C') {
       const missing: string[] = [];
       if (profile.tw == null) missing.push('tw');
@@ -366,7 +376,7 @@ export function resolveCanonicalSection(sec: Section): ResolvedSection {
         tf: mm(profile.tf!),
         rootRadius: mm(profile.r!),
         profileId: profile.name,
-        standard: IRAM_I_STANDARD[profile.family] ?? 'EN 10365',
+        standard: FAMILY_CLASSIFICATION[profile.family].standard,
       }),
       profile.name,
     );
