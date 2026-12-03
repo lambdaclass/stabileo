@@ -112,24 +112,31 @@ const stripComments = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, ' ');
 
 const tokensCss = stripComments(readFileSync(join(SRC, 'styles/tokens.css'), 'utf8'));
 
-const lightTokens = (() => {
-  const block = tokensCss.slice(tokensCss.indexOf(":root[data-theme='light']"));
-  return new Map([...block.slice(0, block.indexOf('\n}')).matchAll(/(--[\w-]+)\s*:([^;}]*)/g)].map((m) => [m[1]!, m[2]!.trim()]));
-})();
-
-const baseTokens = (() => {
-  const out = new Map<string, string[]>();
-  for (const block of tokensCss.matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
-    if (block[1]!.trim() !== ':root') continue;
-    for (const m of block[2]!.matchAll(/(--[\w-]+)\s*:([^;}]*)/g)) out.set(m[1]!, [...(out.get(m[1]!) ?? []), m[2]!.trim()]);
+function parseTokens(css: string): Tokens {
+  const light = new Map<string, string>(), base = new Map<string, string[]>(), always = new Set<string>();
+  const stack: Array<{ selector: string; body: number }> = [];
+  let start = 0;
+  for (let i = 0; i < css.length; i++) {
+    const c = css[i];
+    if (c === '{') { stack.push({ selector: css.slice(start, i).trim(), body: i + 1 }); start = i + 1; }
+    else if (c === ';') start = i + 1;
+    else if (c === '}') {
+      const block = stack.pop();
+      start = i + 1;
+      if (!block) continue;
+      const nested = stack.length > 0;
+      const decls = [...css.slice(block.body, i).matchAll(/(--[\w-]+)\s*:([^;}]*)/g)].map((m) => [m[1]!, m[2]!.trim()] as const);
+      if (block.selector === ":root[data-theme='light']" && !nested) for (const [k, v] of decls) { light.set(k, v); always.add(k); }
+      else if (block.selector === ':root') for (const [k, v] of decls) { base.set(k, [...(base.get(k) ?? []), v]); if (!nested) always.add(k); }
+    }
   }
-  return out;
-})();
+  return { light, base, conditional: new Set([...base.keys()].filter((k) => !always.has(k))) };
+}
 
 const CSS_WIDE = /^(?:initial|inherit|unset|revert|revert-layer)$/i;
 
-type Tokens = { light: ReadonlyMap<string, string>; base: ReadonlyMap<string, readonly string[]> };
-const TOKENS: Tokens = { light: lightTokens, base: baseTokens };
+type Tokens = { light: ReadonlyMap<string, string>; base: ReadonlyMap<string, readonly string[]>; conditional?: ReadonlySet<string> };
+const TOKENS: Tokens = parseTokens(tokensCss);
 const DARK_INK = /^--st-ink(?:-\d)?$/;
 
 type VarRef = { name: string; fallback: string | null };
@@ -182,15 +189,15 @@ function inCycle(name: string, tokens: Tokens): boolean {
   return false;
 }
 
-function shields(name: string, invalidated: ReadonlySet<string>, tokens: Tokens, seen: ReadonlySet<string>): boolean {
-  if (DARK_INK.test(name) || invalidated.has(name) || seen.has(name) || inCycle(name, tokens)) return false;
+function token(name: string, invalidated: ReadonlySet<string>, tokens: Tokens, seen: ReadonlySet<string>): { valid: boolean; dark: number } {
+  if (invalidated.has(name) || seen.has(name) || inCycle(name, tokens)) return { valid: false, dark: 0 };
   const values = valuesOf(name, tokens);
   const inside = new Set([...seen, name]);
-  return values.length > 0 && values.every((value) => {
-    if (value === '' || CSS_WIDE.test(value)) return false;
+  return values.reduce<{ valid: boolean; dark: number }>((acc, value) => {
+    if (value === '' || CSS_WIDE.test(value)) return { valid: false, dark: acc.dark };
     const r = read(value, invalidated, tokens, inside);
-    return r.valid && r.dark === 0;
-  });
+    return { valid: acc.valid && r.valid, dark: acc.dark + r.dark };
+  }, { valid: values.length > 0 && !tokens.conditional?.has(name), dark: 0 });
 }
 
 function read(text: string, invalidated: ReadonlySet<string>, tokens: Tokens, seen: ReadonlySet<string>): { valid: boolean; dark: number } {
@@ -199,10 +206,11 @@ function read(text: string, invalidated: ReadonlySet<string>, tokens: Tokens, se
       const rest = r.fallback === null ? { valid: true, dark: 0 } : read(r.fallback, invalidated, tokens, seen);
       return { valid: acc.valid, dark: acc.dark + 1 + rest.dark };
     }
-    if (shields(r.name, invalidated, tokens, seen)) return acc;
-    if (r.fallback === null) return { valid: false, dark: acc.dark };
+    const t = token(r.name, invalidated, tokens, seen);
+    if (t.valid) return { valid: acc.valid, dark: acc.dark + t.dark };
+    if (r.fallback === null) return { valid: false, dark: acc.dark + t.dark };
     const rest = read(r.fallback, invalidated, tokens, seen);
-    return { valid: acc.valid && rest.valid, dark: acc.dark + rest.dark };
+    return { valid: acc.valid && rest.valid, dark: acc.dark + t.dark + rest.dark };
   }, { valid: true, dark: 0 });
 }
 
@@ -226,11 +234,11 @@ describe('the dark ink guard', () => {
   });
 
   it('exempts a fallback only behind a token the light theme sets', () => {
-    expect(lightTokens.get('--st-surface')).toBeTruthy();
+    expect(TOKENS.light.get('--st-surface')).toBeTruthy();
     expect(darkInk('a { background: var(--st-surface, var(--st-ink)); }')).toBe(0);
     expect(darkInk('a { background: var( --st-surface , var( --st-ink-2 ) ); }')).toBe(0);
     expect(darkInk('a { background: var(--my-own, var(--st-ink)); }')).toBe(1);
-    expect(lightTokens.has('--st-ink')).toBe(false);
+    expect(TOKENS.light.has('--st-ink')).toBe(false);
     expect(darkInk('a { background: var(--st-ink, var(--st-ink-2)); }')).toBe(2);
   });
 
@@ -263,6 +271,21 @@ describe('the dark ink guard', () => {
     expect(darkInk(ref, new Set(), tokens({ '--st-surface': 'var(--base)' }, {}))).toBe(1);
   });
 
+  it('a token defined only inside a media query does not shield the fallback at the viewports it does not reach', () => {
+    const ref = 'a { background: var(--st-surface, var(--st-ink)); }';
+    expect(darkInk(ref, new Set(), parseTokens(':root { --x: 1px; }\n@media (min-width: 900px) {\n  :root { --st-surface: #fff; }\n}'))).toBe(1);
+    expect(darkInk(ref, new Set(), parseTokens(':root { --st-surface: #fff; }\n@media (min-width: 900px) {\n  :root { --st-surface: #eee; }\n}'))).toBe(0);
+    expect(darkInk(ref, new Set(), parseTokens(':root { --st-surface: #fff; }\n@media (min-width: 900px) {\n  :root { --st-surface: var(--st-ink); }\n}'))).toBe(1);
+    expect(darkInk(ref, new Set(), parseTokens(":root { --x: 1px; }\n:root[data-theme='light'] { --st-surface: #fff; }"))).toBe(0);
+  });
+
+  it('a valid token that resolves to dark ink is dark ink, and its fallback is never read', () => {
+    const tokens = (light: Record<string, string>, base: Record<string, string>): Tokens => ({ light: new Map(Object.entries(light)), base: new Map(Object.entries(base).map(([k, v]) => [k, [v]])) });
+    expect(darkInk('a { background: var(--st-surface); }', new Set(), tokens({ '--st-surface': 'var(--base, #fff)' }, { '--base': 'var(--st-ink)' }))).toBe(1);
+    expect(darkInk('a { background: var(--base, #fff); }', new Set(), tokens({}, { '--base': 'var(--st-ink)' }))).toBe(1);
+    expect(darkInk('a { background: var(--base, #fff); }', new Set(), tokens({}, { '--base': '#000' }))).toBe(0);
+  });
+
   it('does not read another token that starts the same', () => {
     expect(darkInk('a { color: var(--st-inkwell); border: var(--st-ink-strong); }')).toBe(0);
   });
@@ -280,8 +303,8 @@ describe('the dark ink guard', () => {
   it('exempts a fallback only behind a token whose light value is valid and that no component sets to initial', () => {
     expect(darkInk('a { background: var(--st-surface, var(--st-ink)); }', new Set(['--st-surface']))).toBe(1);
     expect(setsInitial(['.x { --st-surface: initial; }', '.y { --st-text: /* c */ initial }', '<div style="--st-bg: initial">', 'el.style.setProperty(\'--st-accent\', \'initial\')', '.z { --st-border: #fff; }'])).toEqual(new Set(['--st-surface', '--st-text', '--st-bg', '--st-accent']));
-    expect([...lightTokens].filter(([, v]) => v === '' || CSS_WIDE.test(v))).toEqual([]);
-    expect([...componentInitials()].filter((n) => lightTokens.has(n))).toEqual([]);
+    expect([...TOKENS.light].filter(([, v]) => v === '' || CSS_WIDE.test(v))).toEqual([]);
+    expect([...componentInitials()].filter((n) => TOKENS.light.has(n))).toEqual([]);
   });
 });
 
