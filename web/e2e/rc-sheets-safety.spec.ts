@@ -20,15 +20,6 @@ if (BUILD_FEATURES.proRcSheets) {
     await expect(page.getByTestId('rc-sheets-panel')).toBeVisible();
   }
 
-  async function adoptCovers(page: Page) {
-    const covers = page.getByTestId('rc-covers-apply');
-    if (await covers.count()) {
-      await covers.click();
-      await expect(page.getByTestId('rc-covers-under')).toHaveCount(0);
-      await expect(page.getByTestId('rc-open-beam')).toBeEnabled({ timeout: 60_000 }); // slow-ok: the new covers design every member again
-    }
-  }
-
   async function design(page: Page) {
     await page.getByTestId('rc-design').click();
     await expect(page.getByTestId('rc-open-beam')).toBeVisible({ timeout: 30_000 }); // slow-ok: every member and combination is designed before the families show
@@ -117,7 +108,7 @@ if (BUILD_FEATURES.proRcSheets) {
     await solveModel(page);
     await openPanel(page);
     await design(page);
-    await adoptCovers(page);
+    await expect(page.getByTestId('rc-covers-under')).toHaveCount(0);
     await page.getByTestId('rc-open-beam').click();
     const ws = page.getByTestId('rc-sheets-workspace');
 
