@@ -15253,6 +15253,7 @@ const tr: Translations = {
   "admin.col.projects": "Projeler",
   "admin.detail.usageAnalytics": "Anonim kullanımı paylaşıyor",
   "admin.detail.modelResearch": "Projeleri üzerinde araştırmaya izin veriyor",
+  "admin.projects.popupBlocked": "Tarayıcı yeni sekmeyi engelledi: bu site için izin verin veya «Bağlantıyı kopyala»yı kullanın.",
   "share.dedDamaged": "Bağlantıdaki proje açılamadı: eksik veya bozuk.",
   "admin.picker.search": "Ara…",
   "admin.picker.none": "Sonuç yok",

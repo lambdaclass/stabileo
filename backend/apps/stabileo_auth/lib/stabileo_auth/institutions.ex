@@ -44,9 +44,8 @@ defmodule StabileoAuth.Institutions do
         institution_id:
           type(
             fragment(
-              "COALESCE(?, (SELECT d.institution_id FROM institution_domains d JOIN institutions i ON i.id = d.institution_id WHERE i.is_active AND (split_part(?, '@', 2) = d.domain OR split_part(?, '@', 2) LIKE '%.' || d.domain) ORDER BY i.auto, length(d.domain) DESC LIMIT 1))",
+              "COALESCE(?, (SELECT d.institution_id FROM institution_domains d JOIN institutions i ON i.id = d.institution_id WHERE i.is_active AND d.domain IN (SELECT array_to_string(p[k:], '.') FROM (SELECT string_to_array(split_part(?, '@', 2), '.') AS p) parts, generate_series(1, coalesce(array_length(p, 1), 0)) AS k) ORDER BY i.auto, length(d.domain) DESC LIMIT 1))",
               assigned.id,
-              a.email,
               a.email
             ),
             Ecto.UUID
@@ -67,10 +66,10 @@ defmodule StabileoAuth.Institutions do
         )
       )
 
-  def filter(query, id) when is_binary(id) do
+  def filter(query, id) when is_binary(id) and id != "" do
     case Ecto.UUID.cast(id) do
       {:ok, uuid} -> where(query, [a], a.id in subquery(members(uuid)))
-      :error -> query
+      :error -> where(query, false)
     end
   end
 

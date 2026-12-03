@@ -59,13 +59,13 @@
 
   function open(id: string) {
     const tab = window.open('', '_blank');
+    if (tab) tab.opener = null;
     void run(id, async () => {
+      if (!tab) throw new Error(t('admin.projects.popupBlocked'));
       try {
-        const url = await link(id);
-        if (tab) tab.location.href = url;
-        else location.href = url;
+        tab.location.href = await link(id);
       } catch (e) {
-        tab?.close();
+        tab.close();
         throw e;
       }
     });

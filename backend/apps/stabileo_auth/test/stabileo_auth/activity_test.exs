@@ -1,5 +1,5 @@
 defmodule StabileoAuth.ActivityTest do
-  use StabileoRepo.DataCase, async: true
+  use StabileoRepo.DataCase, async: false
 
   alias StabileoAuth.{Accounts, Geo, Sessions}
   alias StabileoRepo.Factory

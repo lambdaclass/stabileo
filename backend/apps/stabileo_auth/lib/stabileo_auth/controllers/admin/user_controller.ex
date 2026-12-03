@@ -78,7 +78,13 @@ defmodule StabileoAuth.Controllers.Admin.UserController do
     with {:ok, n} <- Annotations.put(account, params, admin),
          do:
            {:ok, n, {"account", account.id},
-            Map.take(params, ~w(name company job_title country institution_id notes))}
+            %{
+              fields:
+                params
+                |> Map.take(~w(name company job_title country institution_id notes))
+                |> Map.keys()
+                |> Enum.sort()
+            }}
   end
 
   defp do_enable(account) do

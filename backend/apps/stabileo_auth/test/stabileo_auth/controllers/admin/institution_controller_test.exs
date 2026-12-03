@@ -219,4 +219,20 @@ defmodule StabileoAuth.Controllers.Admin.InstitutionControllerTest do
            |> Map.fetch!("data")
            |> Enum.map(& &1["name"]) == ["Alfa", "Zeta"]
   end
+
+  test "an institution id that is not one filters to nothing, never to everyone", %{token: token} do
+    Factory.insert(:account, email: "inst-x@example.com")
+
+    body =
+      admin_request(:get, "/users", %{"search" => "inst-x", "institution" => "uba"}, token)
+      |> json_body(200)
+
+    assert body["meta"]["total"] == 0
+
+    body =
+      admin_request(:get, "/users", %{"search" => "inst-x", "institution" => ""}, token)
+      |> json_body(200)
+
+    assert body["meta"]["total"] == 1
+  end
 end

@@ -35,7 +35,7 @@ export function auditSentence(entry: AuditEntry): string {
         excerpt: text(d.excerpt) || '…',
       });
     case 'account.annotate':
-      return tp('admin.audit.s.annotate', { fields: Object.keys(d).join(', ') || '—' });
+      return tp('admin.audit.s.annotate', { fields: (Array.isArray(d.fields) ? d.fields : Object.keys(d)).join(', ') || '—' });
     case 'institution.create': return tp('admin.audit.s.institutionCreate', { name: text(d.name) });
     case 'institution.update': return tp('admin.audit.s.institutionUpdate', { name: text(d.name) });
     case 'institution.remove': return tp('admin.audit.s.institutionRemove', { name: text(d.name) });

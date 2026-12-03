@@ -4,6 +4,8 @@ defmodule StabileoAuth.UserOAuth do
   account is linked by email only where Google answers for the address (Gmail, or `hd`).
   """
 
+  require Logger
+
   alias StabileoAuth.{Accounts, Consents, Sessions, Tokens}
   alias StabileoRepo.{Features, Repo}
   alias StabileoRepo.Schemas.Account
@@ -75,7 +77,7 @@ defmodule StabileoAuth.UserOAuth do
          {:ok, %{"type" => @signup_token} = claims} <- verify(token),
          :ok <- require_terms(attrs),
          {:ok, account} <- create_account(claims, attrs, metadata) do
-      StabileoAuth.Institutions.ensure_for_email(account.email)
+      automatic_institution(account)
       StabileoAuth.sign_in(account, metadata, "app")
     else
       {:ok, _claims} -> {:error, :invalid_or_expired_code}
@@ -210,6 +212,13 @@ defmodule StabileoAuth.UserOAuth do
         {:error, reason} -> Repo.rollback(reason)
       end
     end)
+  end
+
+  defp automatic_institution(account) do
+    StabileoAuth.Institutions.ensure_for_email(account.email)
+  rescue
+    error ->
+      Logger.warning("automatic institution for #{account.id}: #{Exception.message(error)}")
   end
 
   defp after_sign_up(account, attrs, metadata) do

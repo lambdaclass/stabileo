@@ -26,7 +26,11 @@ defmodule StabileoInsights.Controllers.Admin.InsightsControllerTest do
           %{"days" => "5000"},
           %{"days" => "0"},
           %{"from" => "2026-11-10", "to" => "2026-11-01"},
-          %{"from" => "2026-11-01", "to" => "soon"}
+          %{"from" => "2026-11-01", "to" => "soon"},
+          %{
+            "from" => Date.to_iso8601(Date.add(Date.utc_today(), 2)),
+            "to" => Date.to_iso8601(Date.add(Date.utc_today(), 3))
+          }
         ] do
       body = admin_request(:get, "/summary", params, token) |> json_body(422)
 

@@ -31,7 +31,8 @@ defmodule StabileoInsights.Period do
   defp range(from, to, now) when is_binary(from) and is_binary(to) do
     with {:ok, first} <- Date.from_iso8601(from),
          {:ok, last} <- Date.from_iso8601(to),
-         true <- Date.compare(first, last) != :gt and Date.diff(last, first) < @max_days do
+         true <- Date.compare(first, last) != :gt and Date.diff(last, first) < @max_days,
+         true <- DateTime.compare(start_of(first), now) == :lt do
       until = last |> Date.add(1) |> start_of()
 
       {:ok,

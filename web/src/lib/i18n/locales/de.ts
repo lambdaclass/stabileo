@@ -15253,6 +15253,7 @@ const de: Translations = {
   "admin.col.projects": "Projekte",
   "admin.detail.usageAnalytics": "Teilt anonyme Nutzung",
   "admin.detail.modelResearch": "Erlaubt Forschung an seinen Projekten",
+  "admin.projects.popupBlocked": "Der Browser hat den neuen Tab blockiert: Erlauben Sie ihn für diese Seite oder nutzen Sie „Link kopieren“.",
   "share.dedDamaged": "Das Projekt aus dem Link ließ sich nicht öffnen: Es ist unvollständig oder beschädigt.",
   "admin.picker.search": "Suchen…",
   "admin.picker.none": "Keine Treffer",

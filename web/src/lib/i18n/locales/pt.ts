@@ -524,6 +524,7 @@ const pt: Translations = {
   'admin.col.projects': 'Projetos',
   'admin.detail.usageAnalytics': 'Compartilha uso anônimo',
   'admin.detail.modelResearch': 'Permite pesquisa com seus projetos',
+  "admin.projects.popupBlocked": "O navegador bloqueou a nova aba: permita-a para este site ou use «Copiar link».",
   "share.dedDamaged": "Não foi possível abrir o projeto do link: está incompleto ou danificado.",
   "admin.picker.search": "Buscar…",
   "admin.picker.none": "Nenhum resultado",

@@ -64,12 +64,16 @@
     }
   }
 
+  let removeError = $state<string | null>(null);
+
   async function confirmRemove() {
     if (!removing) return;
+    removeError = null;
     try {
       await adminInstitutions.remove(removing.id);
-    } finally {
       removing = null;
+    } catch (err) {
+      removeError = adminErrorText(err);
     }
   }
 
@@ -137,8 +141,9 @@
   {#if removing}
     <div class="inst-confirm" role="alertdialog" aria-label={t('admin.institutions.remove')}>
       <p>{tp('admin.institutions.removeConfirm', { name: removing.name })}</p>
+      {#if removeError}<p class="inst-error" role="alert" data-testid="admin-institution-remove-error">{removeError}</p>{/if}
       <div class="inst-actions">
-        <button type="button" class="ins-btn" onclick={() => (removing = null)}>{t('admin.confirm.cancel')}</button>
+        <button type="button" class="ins-btn" onclick={() => { removing = null; removeError = null; }}>{t('admin.confirm.cancel')}</button>
         <button type="button" class="ins-btn danger" onclick={confirmRemove} data-testid="admin-institution-remove-yes">{t('admin.institutions.remove')}</button>
       </div>
     </div>

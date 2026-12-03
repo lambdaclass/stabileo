@@ -305,7 +305,7 @@ defmodule StabileoInsights.Summary do
     ids = Enum.map(rows, & &1.id)
     active = per_institution(membership, ids, &active_query(&1, since, until))
     reached = milestones_by_institution(membership, ids)
-    projects = per_institution(membership, ids, &projects_query/1)
+    projects = projects_by_institution(membership, ids)
 
     Enum.map(rows, fn row ->
       Map.merge(row, %{
@@ -343,9 +343,19 @@ defmodule StabileoInsights.Summary do
     if since, do: where(query, [s], s.inserted_at >= ^since), else: query
   end
 
-  defp projects_query(_),
-    do:
-      from(p in Project, where: p.is_active, distinct: true, select: %{account_id: p.account_id})
+  defp projects_by_institution(_membership, []), do: %{}
+
+  defp projects_by_institution(membership, ids) do
+    from(m in membership,
+      where: m.institution_id in ^ids,
+      join: p in Project,
+      on: p.account_id == m.account_id and p.is_active,
+      group_by: m.institution_id,
+      select: {m.institution_id, count(p.id)}
+    )
+    |> Repo.all()
+    |> Map.new()
+  end
 
   defp milestones_by_institution(_membership, []), do: %{}
 
@@ -367,7 +377,7 @@ defmodule StabileoInsights.Summary do
         where:
           c.kind in ["usage_analytics", "model_research"] and c.account_id in subquery(members),
         distinct: [c.account_id, c.kind],
-        order_by: [asc: c.account_id, asc: c.kind, desc: c.inserted_at, desc: c.id]
+        order_by: [asc: c.account_id, asc: c.kind, desc: c.revision]
       )
 
     counts =

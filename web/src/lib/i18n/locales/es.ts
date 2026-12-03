@@ -524,6 +524,7 @@ const es: Record<string, string> = {
   'admin.col.projects': 'Proyectos',
   'admin.detail.usageAnalytics': 'Comparte uso anónimo',
   'admin.detail.modelResearch': 'Permite investigación con sus proyectos',
+  "admin.projects.popupBlocked": "El navegador bloqueó la pestaña nueva: permitila para este sitio o usá «Copiar enlace».",
   "share.dedDamaged": "No se pudo abrir el proyecto del enlace: está incompleto o dañado.",
   "admin.picker.search": "Buscar…",
   "admin.picker.none": "Sin resultados",

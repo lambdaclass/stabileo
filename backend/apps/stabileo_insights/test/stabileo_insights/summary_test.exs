@@ -176,6 +176,17 @@ defmodule StabileoInsights.SummaryTest do
       c = Factory.insert(:account, email: "carla@gmail.com")
       {:ok, _} = StabileoAuth.Annotations.put(c, %{"institution_id" => acme.id}, admin)
       {:ok, _} = StabileoAuth.Sessions.create_session(a, %{}, 3600)
+      {:ok, _} = Features.set_cloud_projects_limit(5)
+      gzip = ~s({"a":1}) |> :zlib.gzip() |> Base.encode64()
+
+      for name <- ["P1", "P2"] do
+        {:ok, _} =
+          StabileoProjects.Projects.create(a, %{
+            "name" => name,
+            "app_mode" => "basic",
+            "content" => gzip
+          })
+      end
 
       StabileoRepo.Repo.insert!(%StabileoRepo.Schemas.AccountMilestone{
         account_id: a.id,
@@ -199,6 +210,7 @@ defmodule StabileoInsights.SummaryTest do
       assert fiuba.active == 1
       assert fiuba.solved == 1
       assert fiuba.saved == 0
+      assert fiuba.projects == 2
       assert acme_row.id == acme.id
       assert acme_row.accounts == 1
     end

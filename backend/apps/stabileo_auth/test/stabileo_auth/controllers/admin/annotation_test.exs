@@ -40,7 +40,9 @@ defmodule StabileoAuth.Controllers.Admin.AnnotationTest do
     assert saved.company == nil
     note = Repo.get_by!(AccountAnnotation, account_id: account.id)
     assert note.updated_by_id == admin.id
-    assert Repo.get_by!(AdminAction, action: "account.annotate").target_id == account.id
+    action = Repo.get_by!(AdminAction, action: "account.annotate")
+    assert action.target_id == account.id
+    assert action.details == %{"fields" => ["company", "country", "name", "notes"]}
   end
 
   test "a blank value clears it, and writing again updates the same row", %{token: token} do

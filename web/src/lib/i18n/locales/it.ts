@@ -616,6 +616,7 @@ const it: Translations = {
   'admin.col.projects': "Progetti",
   'admin.detail.usageAnalytics': "Condivide dati d’uso anonimi",
   'admin.detail.modelResearch': "Consente la ricerca sui propri progetti",
+  "admin.projects.popupBlocked": "Il browser ha bloccato la nuova scheda: consentila per questo sito o usa «Copia link».",
   "share.dedDamaged": "Impossibile aprire il progetto del link: è incompleto o danneggiato.",
   "admin.picker.search": "Cerca…",
   "admin.picker.none": "Nessun risultato",

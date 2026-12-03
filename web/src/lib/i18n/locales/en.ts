@@ -524,6 +524,7 @@ const en: Record<string, string> = {
   'admin.col.projects': 'Projects',
   'admin.detail.usageAnalytics': 'Shares anonymous usage',
   'admin.detail.modelResearch': 'Allows research on their projects',
+  "admin.projects.popupBlocked": "The browser blocked the new tab: allow it for this site or use “Copy link”.",
   "share.dedDamaged": "The link’s project could not be opened: it is incomplete or damaged.",
   "admin.picker.search": "Search…",
   "admin.picker.none": "No matches",

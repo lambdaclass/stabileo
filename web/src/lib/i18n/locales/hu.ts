@@ -14983,6 +14983,7 @@ const hu: Translations = {
   "admin.col.projects": "Projektek",
   "admin.detail.usageAnalytics": "Névtelen használati adatokat oszt meg",
   "admin.detail.modelResearch": "Engedélyezi projektjei kutatási felhasználását",
+  "admin.projects.popupBlocked": "A böngésző letiltotta az új lapot: engedélyezd ehhez az oldalhoz, vagy használd a „Hivatkozás másolása” gombot.",
   "share.dedDamaged": "A hivatkozás projektjét nem sikerült megnyitni: hiányos vagy sérült.",
   "admin.picker.search": "Keresés…",
   "admin.picker.none": "Nincs találat",

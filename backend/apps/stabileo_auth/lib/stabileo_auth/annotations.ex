@@ -19,11 +19,23 @@ defmodule StabileoAuth.Annotations do
     attrs = Map.take(attrs, Enum.map(AccountAnnotation.fields(), &Atom.to_string/1))
 
     with :ok <- institution_ok(attrs["institution_id"]) do
-      (Repo.get_by(AccountAnnotation, account_id: account.id) ||
-         %AccountAnnotation{account_id: account.id})
-      |> AccountAnnotation.changeset(attrs)
-      |> Ecto.Changeset.put_change(:updated_by_id, admin.id)
-      |> Repo.insert_or_update()
+      case Repo.get_by(AccountAnnotation, account_id: account.id) do
+        nil ->
+          %AccountAnnotation{account_id: account.id}
+          |> AccountAnnotation.changeset(attrs)
+          |> Ecto.Changeset.put_change(:updated_by_id, admin.id)
+          |> Repo.insert(
+            on_conflict: {:replace_all_except, [:id, :account_id, :inserted_at]},
+            conflict_target: :account_id,
+            returning: true
+          )
+
+        existing ->
+          existing
+          |> AccountAnnotation.changeset(attrs)
+          |> Ecto.Changeset.put_change(:updated_by_id, admin.id)
+          |> Repo.update()
+      end
     end
   end
 

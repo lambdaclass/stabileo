@@ -555,6 +555,7 @@ const zh: Translations = {
   "admin.col.projects": "项目",
   "admin.detail.usageAnalytics": "分享匿名使用数据",
   "admin.detail.modelResearch": "允许对其项目进行研究",
+  "admin.projects.popupBlocked": "浏览器拦截了新标签页：请为此网站允许弹出窗口，或使用“复制链接”。",
   "share.dedDamaged": "无法打开链接中的项目：内容不完整或已损坏。",
   "admin.picker.search": "搜索…",
   "admin.picker.none": "无匹配项",

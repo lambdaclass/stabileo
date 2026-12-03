@@ -20,7 +20,7 @@ Roles, organizations, venues, impersonation and password reset arrive with tenan
 - Accounts: list with search, status, channel and activity filters, sorting (by last activity too) and pagination; detail with live session count, Google's given and family name and picture, the sign-up and last address with their approximate place; disable (revokes every session), enable, force logout
 - An active account is one whose `last_active_at` falls in the window asked for (`active_within=N` days); `inactive_for=N` keeps the ones not seen in N days, never-seen included
 - Annotations: what admins note about an account (name, company, job title, country, institution, notes), one row per account in `account_annotations`, kept apart from the account's own fields, which it never writes. The admin site shows it beside them, in brackets
-- Institutions: universities, companies and other bodies, each with optional email domains (`institution_domains`, one institution per domain). An account belongs to the institution an admin assigned in its annotation or, failing that, to the one owning its email's domain or nearest parent domain (`fi.uba.ar` takes `alumnos.fi.uba.ar`; the longest domain wins). Removing one frees its domains and its assigned accounts, then hides it
+- Institutions: universities, companies and other bodies, each with optional email domains (`institution_domains`, one institution per domain). An account belongs to the institution an admin assigned in its annotation (while it is active) or, failing that, to the one owning its email's domain or a parent domain (`fi.uba.ar` takes `alumnos.fi.uba.ar`): admin-made institutions before automatic ones, then the longest domain. Every email domain that is not a public mailbox gets an automatic institution named after it, at sign-up and when the app starts; editing one makes it the admins'. An admin-made institution can take an automatic one's domain, or claim a parent of it: the automatic one is hidden and the accounts assigned to it follow. Removing an institution frees its assigned accounts and hides it, keeping its domains so they are not made automatic again; any institution can take them
 - Map: where the accounts the list's filters select are, by country and by city, from the last address (falling back to the sign-up's) or the sign-up address
 - Approximate place of an address (`StabileoAuth.Geo`): read on this server from an MMDB database held in memory, so no address goes to another service. `GEOIP_DATABASE` names it: `dbip-city-lite` (production default, about 130 MB in memory) or `dbip-country-lite` (DB-IP's free monthly editions, CC BY 4.0, credited on the map page), an URL or path to an `.mmdb`(`.gz`), or `off`. It is downloaded at boot and checked daily, since the release runs on a read-only file system; until it loads, places are null and the map says so. Places are computed at read time, never stored
 - Settings: turn product user sign-in (`user_login_enabled`) on and off, live, no redeploy. Off by default
@@ -31,7 +31,7 @@ Roles, organizations, venues, impersonation and password reset arrive with tenan
 | Table | Columns that matter | Ownership |
 |-------|---------------------|-----------|
 | `system_settings` | `key` (unique), `value` (JSON map), `description` | Global. Written only through `StabileoRepo.SystemSettings` |
-| `institutions` | `name`, `kind`, `country`, `city`, `engineering`, `website`, `notes`, `is_active`, `created_by_id` | Global, admins only |
+| `institutions` | `name`, `kind`, `country`, `city`, `engineering`, `website`, `notes`, `is_active`, `auto`, `created_by_id` | Global, admins only |
 | `institution_domains` | `institution_id`, `domain` (unique, lowercased, no `@`) | Belongs to an institution |
 | `account_annotations` | `account_id` (unique), `name`, `company`, `job_title`, `country`, `institution_id` (nilified when the institution goes), `notes`, `updated_by_id` | Admins' notes on an account |
 | `admin_allowed_emails` | `email` (unique, lowercased), `is_active`, `added_by_id` (account, nullable: release task or seed) | Global. Removing sets `is_active = false`; re-adding reactivates the row |
@@ -53,7 +53,7 @@ Prefix `/api/v1/admin`, router `StabileoAuth.AdminRouter`. `/auth/*` sign-in rou
 | `DELETE` | `/auth/logout` | `200 {message}` | never fails |
 | `GET` | `/auth/me` | `200 {data: <account>}` | 401 |
 | `GET` | `/users` | `200 {data: [<admin account>], meta: {total, limit, offset}}` | 401 |
-| `PUT` | `/users/:id/annotation` | `200 {data: <admin account>}`; any of `name`, `company`, `job_title`, `country`, `institution_id`, `notes`, a blank one clears it; recorded as `account.annotate` | 401, 404, 422 (`institution_id` does not exist, `country` not two letters) |
+| `PUT` | `/users/:id/annotation` | `200 {data: <admin account>}`; any of `name`, `company`, `job_title`, `country`, `institution_id`, `notes`, a blank one clears it; recorded as `account.annotate` with the names of the fields sent, never their values | 401, 404, 422 (`institution_id` does not exist, `country` not two letters) |
 | `GET` | `/institutions` | `200 {data: [<institution>], meta}`; `search` (name or domain), `kind`, `sort_by` `name`/`inserted_at`/`country` | 401 |
 | `GET` | `/institutions/options` | `200 {data: [{id, name}]}`, every active one by name | 401 |
 | `POST` | `/institutions` | `201 {data: <institution>}`; `domains` replaces the set; recorded | 401, 422 (`name`, `kind`, `country`, `domains`: bad, more than 20, or another institution's) |
@@ -84,7 +84,7 @@ List params (`GET /users`, `GET /allowed-emails`):
 | `sort_dir` | `asc`, `desc` | `desc` |
 | `status` | `active`, `disabled`, `all` (`/allowed-emails` defaults to `active`) | `all` |
 | `search` | case-insensitive substring of email (and name, for `/users`) | — |
-| `institution` | `/users` and `/users/map`: an institution id, or `none` | — |
+| `institution` | `/users` and `/users/map`: an institution id, or `none`; anything else matches no account | — |
 | `active_within`, `inactive_for` | `/users` and `/users/map`: a whole number of days, 1..3650 (capped); anything else filters nothing | — |
 
 Shapes:
@@ -94,7 +94,7 @@ Shapes:
 - `<user map>`: `{ "basis", "total" (accounts selected), "located", "geo" (`off`, `loading`, `ready`), "countries": [{"country", "count"}], "cities": [{"country", "region", "city", "lat", "lon", "count"}] }`, most first, at most 500 cities.
 - `<settings>`: `{ "user_login_enabled": bool, "usage_telemetry_enabled": bool, "cloud_projects_enabled": bool, "save_requires_account": bool, "editor_requires_account": bool, "cloud_projects_limit": 1..100, "terms_version": string }`; `terms_version` is read-only, set in `StabileoAuth.Consents`.
 - `<admin action>`: `{ "id", "action", "target_type", "target_id", "details", "admin": {"id", "email"} | null, "inserted_at" }`. Actions: `account.disable`, `account.enable`, `account.force_logout`, `account.annotate`, `settings.update`, `allowlist.add`, `allowlist.remove`, `feedback.status`, `institution.create`, `institution.update`, `institution.remove`, `project.research_download`.
-- `<institution>`: `{ "id", "name", "kind" (`university`, `company`, `government`, `professional`, `school`, `other`), "country", "city", "engineering", "website", "notes", "is_active", "domains": [string], "accounts", "inserted_at", "updated_at" }`.
+- `<institution>`: `{ "id", "auto", "name", "kind" (`university`, `company`, `government`, `professional`, `school`, `other`), "country", "city", "engineering", "website", "notes", "is_active", "domains": [string], "accounts", "inserted_at", "updated_at" }`.
 
 Projects (`/api/v1/admin/projects`) and metrics and feedback (`/api/v1/admin/insights`) are their own routers: `specs/services/projects.md`, `specs/services/insights.md`.
 - `<allowed email>`: `{ "id", "email", "is_active", "added_by": {"id", "email"} | null, "inserted_at", "updated_at" }`.

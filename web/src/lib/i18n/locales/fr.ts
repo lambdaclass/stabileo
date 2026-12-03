@@ -15253,6 +15253,7 @@ const fr: Translations = {
   "admin.col.projects": "Projets",
   "admin.detail.usageAnalytics": "Partage l'usage anonyme",
   "admin.detail.modelResearch": "Autorise la recherche sur ses projets",
+  "admin.projects.popupBlocked": "Le navigateur a bloqué le nouvel onglet : autorisez-le pour ce site ou utilisez « Copier le lien ».",
   "share.dedDamaged": "Impossible d’ouvrir le projet du lien : il est incomplet ou endommagé.",
   "admin.picker.search": "Rechercher…",
   "admin.picker.none": "Aucun résultat",
