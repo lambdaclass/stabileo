@@ -409,7 +409,7 @@ export function placeWall(g: StructuralGrid, o: {
       if ('refused' in r) { refused = r.refused; continue; }
       created++; shells += r.quads.length + r.plates.length;
       declare(name(), r, {
-        kind: 'wall', provenance: 'declared', levelFrom: lv[k]!.id, levelTo: lv[k + 1]!.id,
+        kind: 'wall', provenance: 'declared', levelFrom: lv[k]!.id, levelTo: lv[k + 1]!.id, meshSize: o.meshSize,
         ...(o.typology ? { typology: o.typology } : {}),
         ...(openings.length ? { openings: openings.map((w) => ({ offset: w.offset, width: w.width, sill: w.sill, height: w.height })) } : {}),
       });

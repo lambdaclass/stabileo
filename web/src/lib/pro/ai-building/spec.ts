@@ -100,7 +100,7 @@ function axes(v: unknown, dir: 'X' | 'Y'): number[] {
 }
 
 const KNOWN = new Set(['axes_x', 'axes_y', 'levels', 'column_section', 'beam_section', 'slab_thickness', 'wall_thickness', 'dead_load', 'live_load']);
-const LEVEL_KNOWN = new Set(['name', 'elevation', 'columns', 'beams', 'slabs', 'walls']);
+const LEVEL_KNOWN = new Set(['name', 'elevation', 'columns', 'beams', 'slabs', 'walls', 'same_as']);
 
 export function parseBuildingSpec(input: unknown): BuildingSpec {
   if (!isPlainObject(input)) bad('the parameters must be an object');
@@ -109,19 +109,22 @@ export function parseBuildingSpec(input: unknown): BuildingSpec {
   if (extra.length) bad(`unknown parameter ${extra.map((k) => JSON.stringify(promptLabel(k))).join(', ')}`);
   const axesX = axes(p.axes_x, 'X'), axesY = axes(p.axes_y, 'Y');
   if (!Array.isArray(p.levels)) bad('levels must be a list');
-  const levels = (p.levels as unknown[]).map((raw, k): BuildingLevel => {
+  const levels: BuildingLevel[] = [];
+  (p.levels as unknown[]).forEach((raw, k) => {
     if (!isPlainObject(raw)) bad(`levels[${k}] must be an object`);
     const o = raw as Record<string, unknown>;
     const unknownKeys = Object.keys(o).filter((key) => !LEVEL_KNOWN.has(key));
     if (unknownKeys.length) bad(`levels[${k}] has unknown field ${unknownKeys.map((key) => JSON.stringify(promptLabel(key))).join(', ')}`);
-    return {
+    const like = o.same_as === undefined ? undefined : levels.find((l) => l.name === o.same_as);
+    if (o.same_as !== undefined && !like) bad(`levels[${k}].same_as must name a level below it`);
+    levels.push({
       name: typeof o.name === 'string' && promptLabel(o.name) ? promptLabel(o.name) : `N${k}`,
       z: num(o.elevation, `levels[${k}].elevation`),
-      columns: list(o.columns, `levels[${k}].columns`, cell),
-      beams: list(o.beams, `levels[${k}].beams`, run),
-      slabs: list(o.slabs, `levels[${k}].slabs`, cell),
-      walls: list(o.walls, `levels[${k}].walls`, run),
-    };
+      columns: o.columns === undefined && like ? like.columns : list(o.columns, `levels[${k}].columns`, cell),
+      beams: o.beams === undefined && like ? like.beams : list(o.beams, `levels[${k}].beams`, run),
+      slabs: o.slabs === undefined && like ? like.slabs : list(o.slabs, `levels[${k}].slabs`, cell),
+      walls: o.walls === undefined && like ? like.walls : list(o.walls, `levels[${k}].walls`, run),
+    });
   });
   const { levels: maxLevels, minStorey, maxStorey } = BUILDING_LIMITS;
   const names = new Set(levels.map((l) => l.name));

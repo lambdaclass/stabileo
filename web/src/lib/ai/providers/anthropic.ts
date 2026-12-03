@@ -33,7 +33,7 @@ export function anthropicParams(req: LlmRequest): Anthropic.MessageStreamParams 
     system: req.system,
     messages: req.messages.map(anthropicMessage),
     output_config: {
-      effort: 'high',
+      effort: req.effort ?? 'high',
       ...(req.json ? { format: { type: 'json_schema' as const, schema: req.json.schema } } : {}),
     },
   };

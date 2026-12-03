@@ -430,8 +430,8 @@
 
     chatMessages.push({
       role: 'system',
-      text: lastSolverDiagnostics.length > 0
-        ? tp('ai.appliedWithIssues', { n: lastSolverDiagnostics.length })
+      text: !results ? t('ai.appliedNotSolved')
+        : lastSolverDiagnostics.length > 0 ? tp('ai.appliedWithIssues', { n: lastSolverDiagnostics.length })
         : t('ai.applied'),
     });
     scrollChatToBottom();

@@ -84,6 +84,28 @@ describe('a building drafted by coordinates on the template', () => {
   });
 });
 
+describe('a plan building written floor by floor once', () => {
+  const levels = [{ name: 'PB', elevation: 0 }, { name: 'P1', elevation: 3 }, { name: 'P2', elevation: 6 }];
+  const columns = [[0, 0], [4, 0], [4, 3], [0, 3]].map((at) => ({ at, b: 0.3, h: 0.3, from: 'PB', to: 'P2' }));
+
+  it('a beam or slab with levels is placed on each of them', () => {
+    const s = parsePlanBuildingSpec({
+      levels, columns,
+      beams: [{ levels: ['P1', 'P2'], from: [0, 0], to: [4, 0], b: 0.2, h: 0.4 }, { level: 'P1', from: [4, 0], to: [4, 3], b: 0.2, h: 0.4 }],
+      slabs: [{ levels: ['P1', 'P2', 'P1'], outline: [[0, 0], [4, 0], [4, 3], [0, 3]], thickness: 0.12 }],
+    });
+    expect(s.beams.map((b) => [b.level, b.from[0], b.to[0]])).toEqual([['P1', 0, 4], ['P2', 0, 4], ['P1', 4, 4]]);
+    expect(s.slabs.map((x) => x.level)).toEqual(['P1', 'P2']);
+  });
+
+  it('refuses levels that are empty, unknown or the foundation', () => {
+    const beam = (lv: unknown) => ({ levels, columns, slabs: [], beams: [{ levels: lv, from: [0, 0], to: [4, 0], b: 0.2, h: 0.4 }] });
+    expect(() => parsePlanBuildingSpec(beam([]))).toThrow('beams[0].levels must list at least one level');
+    expect(() => parsePlanBuildingSpec(beam(['P9']))).toThrow(/beams\[0\]\.levels\[0\]\.level must name one of the levels/);
+    expect(() => parsePlanBuildingSpec(beam(['PB']))).toThrow();
+  });
+});
+
 describe('a stair asked of Stabileo AI', () => {
   const spec = (stair: Record<string, unknown>) => ({ levels: [{ name: 'F', elevation: 0 }, { name: 'L1', elevation: 3 }], columns: [{ at: [-1, -1], b: 0.3, h: 0.3, from: 'F', to: 'L1' }], stairs: [{ path: [[0, 0], [3, 0], [3, 2], [0, 2]], width: 1.2, bottom: 'F', top: 'L1', ...stair }] });
 

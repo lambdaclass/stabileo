@@ -13096,6 +13096,7 @@ const tr: Translations = {
   "ai.bld.wall": "Perde",
   "ai.bld.slab": "Döşeme",
   "ai.bld.deadName": "Sabit yük",
+  "ai.appliedNotSolved": "Model uygulandı ancak analiz tamamlanmadı: nedeni yukarıdaki uyarıda.",
   "ai.live.toggle": "Yapay zekânın modellemesini izle",
   "ai.live.hint": "Açıkken model ekranda parça parça kurulur. Kapalıyken hazır olduğunda tamamı birden görünür.",
   "ai.live.reading": "Stabileo YZ isteği okuyor…",

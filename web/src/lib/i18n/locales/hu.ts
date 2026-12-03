@@ -12501,6 +12501,7 @@ const hu: Translations = {
   "ai.bld.wall": "Fal",
   "ai.bld.slab": "Födém",
   "ai.bld.deadName": "Állandó teher",
+  "ai.appliedNotSolved": "A modell alkalmazva, de a számítás nem fejeződött be: a fenti értesítés megmondja, miért.",
   "ai.live.toggle": "Az MI modellezésének megtekintése",
   "ai.live.hint": "Bekapcsolva a modell darabonként épül fel a képernyőn. Kikapcsolva egyben jelenik meg, amikor elkészült.",
   "ai.live.reading": "A Stabileo MI olvassa a kérést…",

@@ -385,6 +385,15 @@ describe('Anthropic browser provider', () => {
     expect(resp.text).toBe('Building.');
   });
 
+  it('thinks hard by default and at medium effort when building a model', async () => {
+    expect(anthropicParams(req).output_config?.effort).toBe('high');
+    expect(anthropicParams({ ...req, effort: 'medium' }).output_config?.effort).toBe('medium');
+    expect(openaiParams({ ...req, effort: 'medium' }).reasoning_effort).toBe('medium');
+    const calls = stubFetch(() => sseResponse(anthropicStream({ content: [{ type: 'tool_use', name: 'create_beam', input: { span: 6 } }], stopReason: 'tool_use' })));
+    await buildModel({ provider: 'anthropic', apiKey: KEY }, 'Build a beam', 'en', '2d').catch(() => undefined);
+    expect((calls[0]!.body.output_config as { effort: string }).effort).toBe('medium');
+  });
+
   it('reports the tool and its input as the answer streams in', async () => {
     stubFetch(() => sseResponse(anthropicStream({
       content: [{ type: 'text', text: 'Building.' }, { type: 'tool_use', name: 'create_beam', input: { span: 6 } }],

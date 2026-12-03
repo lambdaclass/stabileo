@@ -13086,6 +13086,7 @@ const fr: Translations = {
   "ai.bld.wall": "Voile",
   "ai.bld.slab": "Dalle",
   "ai.bld.deadName": "Charge permanente",
+  "ai.appliedNotSolved": "Le modèle est appliqué, mais l’analyse n’a pas abouti : l’avis ci-dessus en donne la raison.",
   "ai.live.toggle": "Voir l’IA modéliser",
   "ai.live.hint": "Activé, le modèle se construit pièce par pièce à l’écran. Désactivé, il apparaît en entier une fois prêt.",
   "ai.live.reading": "Stabileo IA lit la demande…",

@@ -22,6 +22,8 @@ export interface LlmRequest {
   tools?: ToolDef[];
   json?: { name: string; schema: Record<string, unknown> };
   signal?: AbortSignal;
+  /** How hard the model thinks before answering; high when not given. */
+  effort?: 'medium' | 'high';
   /** Only providers that stream call it (Anthropic, not OpenAI). */
   onProgress?: (p: LlmProgress) => void;
 }

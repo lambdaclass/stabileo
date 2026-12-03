@@ -171,7 +171,7 @@ export function placeWallOnPlan(d: WallOnPlan): WallPlaced {
       // The walls it meets meshed again to meet its corner's line of nodes.
       for (const m of [atA.meet, atB.meet]) if (m && modelStore.model.groups.has(m.gid)) setWallOpenings(m.gid, wallOpeningsOf(m.gid));
       const id = declare(name(), r, {
-        kind: 'wall', provenance: 'declared', levelFrom: lv[k]!.id, levelTo: lv[k + 1]!.id, ...(d.typology ? { typology: MASONRY_WALLS.has(d.typology) ? 'concrete' : d.typology } : {}),
+        kind: 'wall', provenance: 'declared', levelFrom: lv[k]!.id, levelTo: lv[k + 1]!.id, meshSize: d.meshSize, ...(d.typology ? { typology: MASONRY_WALLS.has(d.typology) ? 'concrete' : d.typology } : {}),
         ...(here.length ? { openings: here } : {}),
       });
       out.created++; out.shells += r.quads.length + r.plates.length; out.groups.push(id);
@@ -204,9 +204,14 @@ export function wallStorey(groupId: number): WallStorey | null {
   if (a.x > b.x + 1e-6 || (Math.abs(a.x - b.x) <= 1e-6 && a.y > b.y)) [a, b] = [b, a];
   const zs = pts.map((p) => p.z ?? 0);
   const first = (shells[0] ?? { thickness: surface!.thickness, materialId: surface!.materialId, nodes: outline }) as { thickness?: number; materialId?: number; nodes: number[] };
-  const corners = first.nodes.map((n) => modelStore.nodes.get(n)!).filter(Boolean);
-  const mesh = Math.max(0.1, ...corners.map((p, i) => { const q = corners[(i + 1) % corners.length]!; return Math.hypot(q.x - p.x, q.y - p.y, (q.z ?? 0) - (p.z ?? 0)); }));
-  return { a: { x: a.x, y: a.y }, b: { x: b.x, y: b.y }, z0: Math.min(...zs), z1: Math.max(...zs), thickness: first.thickness ?? 0.2, materialId: first.materialId ?? 1, length: far, mesh: Math.min(mesh, 1) };
+  // The largest edge of any shell: one shell next to a line drawn through the wall is smaller than the size it was meshed at.
+  const edges = (shells.length ? shells : [first]).flatMap((sh) => {
+    const c = sh.nodes.map((n) => modelStore.nodes.get(n)!).filter(Boolean);
+    return c.map((p, i) => { const q = c[(i + 1) % c.length]!; return Math.hypot(q.x - p.x, q.y - p.y, (q.z ?? 0) - (p.z ?? 0)); });
+  });
+  const mesh = Math.max(0.1, ...edges);
+  const declared = (g.data as { meshSize?: number } | undefined)?.meshSize;
+  return { a: { x: a.x, y: a.y }, b: { x: b.x, y: b.y }, z0: Math.min(...zs), z1: Math.max(...zs), thickness: first.thickness ?? 0.2, materialId: first.materialId ?? 1, length: far, mesh: declared ?? Math.min(mesh, 1) };
 }
 
 /**
@@ -231,6 +236,8 @@ export function setWallOpenings(groupId: number, openings: readonly WallOpening[
   modelStore.batch(() => {
     for (const q of g.members.quads ?? []) if (modelStore.quads.has(q)) modelStore.removeQuad(q);
     for (const q of g.members.plates ?? []) if (modelStore.plates.has(q)) modelStore.removePlate(q);
+    // Its old mesh's nodes would be met by a line each way and the new grid would fill with them.
+    removeUnused(old);
     const was = (data.openings as WallOpening[] | undefined) ?? [];
     let use: readonly WallOpening[] = openings;
     let r = meshStorey(w.a, w.b, w.z0, w.z1, { thickness: w.thickness, materialId: w.materialId, meshSize, openings, grid });
@@ -241,17 +248,20 @@ export function setWallOpenings(groupId: number, openings: readonly WallOpening[
     const id = g.id;
     modelStore.setGroupMembers(id, { ...(modelStore.model.groups.get(id)?.members ?? {}), quads: r.quads, plates: r.plates });
     modelStore.setGroupData(id, { ...rest, ...(use.length ? { openings: use.map((o) => ({ ...o })) } : {}) });
-    const used = new Set<number>();
-    for (const e of modelStore.elements.values()) { used.add(e.nodeI); used.add(e.nodeJ); }
-    for (const q of modelStore.quads.values()) for (const n of q.nodes) used.add(n);
-    for (const q of modelStore.plates.values()) for (const n of q.nodes) used.add(n);
-    for (const x of modelStore.model.groups.values()) for (const n of x.members.nodes ?? []) used.add(n);
-    for (const n of old) if (!used.has(n) && modelStore.nodes.has(n)) modelStore.removeNode(n);
     made = id;
     if (held) supportWallBase(id);
     tieEnds(w.a, w.b, w.z0, w.z1);
   });
   return failed ?? made;
+}
+
+function removeUnused(nodes: Iterable<number>): void {
+  const used = new Set<number>();
+  for (const e of modelStore.elements.values()) { used.add(e.nodeI); used.add(e.nodeJ); }
+  for (const q of modelStore.quads.values()) for (const n of q.nodes) used.add(n);
+  for (const q of modelStore.plates.values()) for (const n of q.nodes) used.add(n);
+  for (const x of modelStore.model.groups.values()) for (const n of x.members.nodes ?? []) used.add(n);
+  for (const n of nodes) if (!used.has(n) && modelStore.nodes.has(n)) modelStore.removeNode(n);
 }
 
 const wallOpeningsOf = (gid: number): WallOpening[] => ((modelStore.model.groups.get(gid)?.data as { openings?: WallOpening[] } | undefined)?.openings ?? []);

@@ -20,7 +20,8 @@ export function countDraft(input: unknown): DraftCounts {
     if (depth > 6 || v === null || typeof v !== 'object') return;
     if (Array.isArray(v)) { for (const x of v) walk(x, depth + 1); return; }
     for (const [k, x] of Object.entries(v)) {
-      if (Array.isArray(x) && (KINDS as readonly string[]).includes(k)) out[k as keyof DraftCounts] += x.length;
+      // A beam's or slab's own `levels` is a list of names, not of levels to count.
+      if (Array.isArray(x) && (KINDS as readonly string[]).includes(k) && x.some((e) => e !== null && typeof e === 'object')) out[k as keyof DraftCounts] += x.length;
       walk(x, depth + 1);
     }
   };
