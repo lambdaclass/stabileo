@@ -59,7 +59,7 @@ import { findOccupancy } from '../codes/cirsoc101/live-loads';
 import type { ZoneUse } from '../model/use-zones';
 import { AXIS_TOLERANCE, inwardFooting } from '../model/foundation/support-axes';
 import { longerSheetCompressionLap } from '../engine/design/adapters/cirsoc201-fabrication';
-import { concreteFc } from '../model/design-data';
+import { concreteFc, tableCovers } from '../model/design-data';
 import { globalAxes, reinforcementSheets, unifiedPlates } from '../features';
 import { GRAVITY_SELF_WEIGHT, type AnalysisSettings, type SelfWeightLoad } from '../engine/analysis-settings';
 import { planarSelfWeightComponents, resolveSelfWeightScope, selfWeightFor } from '../engine/self-weight';
@@ -928,7 +928,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   if (s.designData?.foreignCodes?.concrete === 'ec2-uk') f.add('ukConcreteDesign');
   if ((s.designData?.placement as { reference?: unknown } | undefined)?.reference === 'slabAxis') f.add('slabAxisPlacement');
   if (unifiedPlates() && (s.designData?.stirrupDiaMm != null || s.designData?.wallBarDiaMm != null)) f.add('specifiedBarDiameters');
-  if (unifiedPlates() && (concrete || values(s.footings).length) && !s.designData?.covers) f.add('defaultDesignCovers');
+  if (tableCovers() && (concrete || values(s.footings).length) && !s.designData?.covers) f.add('defaultDesignCovers');
   const jd = s.jointDesigns;
   if (jd && (Array.isArray(jd) ? jd.length : typeof jd === 'object' && Object.keys(jd as object).length)) f.add('jointDesigns');
 

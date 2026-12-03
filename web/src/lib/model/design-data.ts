@@ -5,13 +5,14 @@ import type { OccupancyBasis } from '../provenance/occupancy-selection';
  * depth arithmetic assumes, the clear cover by kind of element, the bar diameters the design may
  * choose from, and the diameter of a wall's bars.
  *
- * The default covers are CIRSOC 201-2025 Table 20.5.1.3.1's under execution control for the
- * default bars, rounded up to 5 mm; a project that stored its own keeps them. The exposure of each kind of element is recorded with its cover, and the minimum cover of
- * CIRSOC 201-2025 Table 20.5.1.3.1 is known for it: a cover under it is said, and a click sets
- * every cover to it.
+ * Where the reinforcement sheets or the unified plates are built in, the default covers are
+ * CIRSOC 201-2025 Table 20.5.1.3.1's under execution control for the default bars, rounded up to
+ * 5 mm, and that table gives each kind's minimum; in a build with neither, every default cover is
+ * 25 mm and the minimum is the earlier fixed table below. A project that stored its own covers keeps them; one
+ * that stored none reads the defaults of the build that opens it.
  */
 import { BEAM_BAR_RANGE, COLUMN_BAR_RANGE, SLAB_BAR_RANGE, SLAB_MESH_DIAMETERS, WALL_BAR_RANGE, inRange, type SlabFace } from './reinforcement-bars';
-import { unifiedPlates } from '../features';
+import { reinforcementSheets, unifiedPlates } from '../features';
 import type { ArchivedSheetAssumptions } from './stored-design-data';
 import type { PresumedPile } from './sheet-design-assumptions';
 import { migrateSeismicDesign } from './seismic-design';
@@ -177,6 +178,8 @@ export const BAR_DIAMETERS_MM: readonly number[] = REBAR_DB.map((r) => r.diamete
 export const preferredBar = (list: readonly number[], usual: number): number =>
   list.includes(usual) ? usual : [...list].sort((p, q) => p - q).find((x) => x > usual) ?? Math.max(...list);
 
+export const tableCovers = (): boolean => unifiedPlates() || reinforcementSheets();
+
 export function usesMeshBarLists(): boolean {
   return unifiedPlates() || readSheetOptions !== undefined;
 }
@@ -203,7 +206,7 @@ export function defaultDesignData(): ProjectDesignData {
     version: 1,
     rebarGrade: 'ADN 420', rebarFy: 420,
     stirrupDiaMm: preferredBar(stirrups, 8),
-    covers: unifiedPlates()
+    covers: tableCovers()
       ? { beam: 0.03, column: 0.03, slab: 0.025, wall: 0.025, footing: 0.055 }
       : { beam: 0.025, column: 0.025, slab: 0.025, wall: 0.025, footing: 0.025 },
     exposure: { beam: 'interior', column: 'interior', slab: 'interior', wall: 'interior', footing: 'ground' },
@@ -223,7 +226,7 @@ export function defaultDesignData(): ProjectDesignData {
  * and, for beams and columns, the stirrup it is measured to; under execution control unless said.
  */
 export function minimumCover(kind: DesignKind, exposure: Exposure, largestBarMm: number, o: { stirrupMm?: number; control?: boolean } = {}): number {
-  if (!unifiedPlates()) {
+  if (!tableCovers()) {
     if (exposure === 'ground' || kind === 'footing') return 0.075;
     if (exposure === 'exterior') return largestBarMm >= 19 ? 0.05 : 0.04;
     if (kind === 'slab' || kind === 'wall') return largestBarMm >= 43 ? 0.04 : 0.02;

@@ -6,8 +6,8 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { historyStore, modelStore, resultsStore } from '../index';
 import { verificationStore } from '../verification.svelte';
 import { designData, designContextOptions, patchDesignData, setDesignData, verifyOptions } from '../design-data';
-import { coversUnderMinimum, concreteFc, defaultDesignData, migrateDesignData, minimumCover, withCirsocCovers } from '../../model/design-data';
-import { buildMemberContext, DEFAULT_COVER, DEFAULT_REBAR_FY, DEFAULT_STIRRUP_DIA } from '../../engine/design/member-context';
+import { coversUnderMinimum, concreteFc, defaultDesignData, migrateDesignData, minimumCover, tableCoverFor, withCirsocCovers } from '../../model/design-data';
+import { buildMemberContext, DEFAULT_REBAR_FY, DEFAULT_STIRRUP_DIA } from '../../engine/design/member-context';
 import { buildRegionOptions } from '../../engine/design/candidate-enumerate-beam';
 import { syntheticBeamContext } from '../../engine/design/__tests__/helpers';
 import { resolveConcreteProperties, wallBarDiameterMm } from '../detailing-project-inputs';
@@ -34,14 +34,35 @@ describe('the project design data', () => {
     modelStore.restore(modelStore.snapshot());
     expect(designContextOptions()).toMatchObject({ stirrupDia: 10, stirrupDiametersMm: [8, 10] });
     expect(wallBarDiameterMm()).toBe(10);
-    expect(verifyOptions().cover).toBe(DEFAULT_COVER);
+    expect(verifyOptions().cover).toBe(0.03);
   });
 
-  it('states nothing: the values the code always used', () => {
+  it('states nothing: the steel the code always used, and the covers of Table 20.5.1.3.1 with the sheets built in', () => {
     expect(designContextOptions()).toMatchObject({ stirrupDia: DEFAULT_STIRRUP_DIA, rebarFy: DEFAULT_REBAR_FY });
-    expect(designContextOptions().coverFor('beam')).toBe(DEFAULT_COVER);
-    expect(verifyOptions()).toEqual({ rebarFy: 420, cover: 0.025, columnCover: 0.025, stirrupDia: 8 });
+    expect(designContextOptions().coverFor('beam')).toBe(0.03);
+    expect(verifyOptions()).toEqual({ rebarFy: 420, cover: 0.03, columnCover: 0.03, stirrupDia: 8 });
     expect(wallBarDiameterMm()).toBe(12);
+    expect(defaultDesignData().covers).toEqual({ beam: 0.03, column: 0.03, slab: 0.025, wall: 0.025, footing: 0.055 });
+    expect(Math.max(...defaultDesignData().longDiametersMm)).toBe(32);
+    expect(coversUnderMinimum(defaultDesignData())).toEqual([{ kind: 'slab', cover: 0.025, minimum: 0.037 }]);
+    expect(coversUnderMinimum(defaultDesignData(), tableCoverFor)).toEqual([]);
+  });
+
+  it('a saved project keeps the covers it stored; one that stored none takes the defaults', () => {
+    const old = { beam: 0.025, column: 0.025, slab: 0.025, wall: 0.025, footing: 0.025 };
+    const saved = modelStore.snapshot();
+    saved.designData = { version: 1, covers: old };
+    modelStore.restore(JSON.parse(JSON.stringify(saved)));
+    expect(designData().covers).toEqual(old);
+    expect(verifyOptions()).toMatchObject({ cover: 0.025, columnCover: 0.025 });
+    saved.designData = { version: 1, rebarFy: 500 };
+    modelStore.restore(JSON.parse(JSON.stringify(saved)));
+    expect(designData().covers).toEqual(defaultDesignData().covers);
+  });
+
+  it('a new footing takes the footing cover of the defaults where the project states none', () => {
+    const id = modelStore.addFooting(modelStore.addNode(0, 0, 0));
+    expect(modelStore.model.footings.get(id)!.cover).toBe(0.055);
   });
 
   it('the steel and the covers reach the member contexts, a column\'s and a beam\'s apart', () => {
@@ -107,19 +128,20 @@ describe('the project design data', () => {
 
 describe('covers against CIRSOC 201-2025 Table 20.5.1.3.1', () => {
   it('knows the minimum by kind, exposure and bar', () => {
-    expect(minimumCover('beam', 'interior', 25)).toBe(0.04);
-    expect(minimumCover('slab', 'interior', 16)).toBe(0.02);
-    expect(minimumCover('slab', 'exterior', 16)).toBe(0.04);
-    expect(minimumCover('column', 'exterior', 20)).toBe(0.05);
-    expect(minimumCover('footing', 'interior', 16)).toBe(0.075);
+    expect(minimumCover('beam', 'interior', 25, { stirrupMm: 8 })).toBe(0.027);
+    expect(minimumCover('column', 'interior', 25)).toBe(0.035);
+    expect(minimumCover('slab', 'interior', 16)).toBe(0.025);
+    expect(minimumCover('slab', 'exterior', 16)).toBe(0.035);
+    expect(minimumCover('column', 'exterior', 20)).toBe(0.04);
+    expect(minimumCover('footing', 'ground', 16)).toBe(0.055);
   });
 
   it('says which covers are under it, and the preset sets them all to it', () => {
-    const d = defaultDesignData();
-    // The usual 25 mm is under the table for beams, columns and footings; slabs and walls take 20 mm.
-    expect(coversUnderMinimum(d).map((x) => x.kind)).toEqual(['beam', 'column', 'footing']);
+    const d = { ...defaultDesignData(), covers: { beam: 0.025, column: 0.025, slab: 0.025, wall: 0.025, footing: 0.025 } };
+    expect(coversUnderMinimum(d).map((x) => x.kind)).toEqual(['beam', 'column', 'slab', 'footing']);
     const p = withCirsocCovers(d);
-    expect(p.covers).toEqual({ beam: 0.04, column: 0.04, slab: 0.02, wall: 0.02, footing: 0.075 });
+    expect(p.covers).toEqual({ ...defaultDesignData().covers, slab: 0.04 });
+    expect(withCirsocCovers(d, tableCoverFor).covers).toEqual(defaultDesignData().covers);
     expect(coversUnderMinimum(p)).toEqual([]);
   });
 

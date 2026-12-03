@@ -33,5 +33,9 @@ already in a project keep the cover they were placed with.
 
 **What to re-check:** concrete projects that never set their covers in the design data.
 
-While the unified PRO plates build switch is off, the production build keeps main's 25 mm, so the
-committed snapshots stay main's; these numbers move with this entry when the switch turns on.
+The defaults, the panel's minimum covers and this entry follow one build test (`tableCovers` in
+`model/design-data.ts`): the reinforcement sheets or the unified plates built in. Since 2026-12-03
+that includes the production build, where the reinforcement sheets are on while the unified plates
+are off. There the panel and its preset still read a slab against the largest bar of the project's
+list (Ø32 by default, so 37 mm, rounded to 40 mm), because the slab design without the unified
+plates may choose it; the sheets read the mesh bars and ask 25 mm.
