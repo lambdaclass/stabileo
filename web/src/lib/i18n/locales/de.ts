@@ -15274,6 +15274,7 @@ const de: Translations = {
   "admin.ads.spend.metaAccount": "Werbekonto {id}: die letzten 30 Tage werden täglich synchronisiert.",
   "admin.ads.spend.syncOk": "Letzte Synchronisierung: {at}, {n} Zeilen.",
   "admin.ads.spend.syncFailed": "Die letzte Synchronisierung ist fehlgeschlagen ({at}): {error}",
+  "admin.ads.spend.syncWait": "Meta hat die letzte Synchronisierung wegen zu vieler Anfragen abgelehnt ({at}). In etwa {n} Min. ist sie wieder möglich.",
   "admin.ads.spend.neverSynced": "Noch nicht synchronisiert.",
   "admin.ads.spend.syncNow": "Jetzt synchronisieren",
   "admin.ads.spend.metaOff": "META_ADS_ACCOUNT_ID fehlt im Deployment (siehe Einstellungen → Werbung). Importieren Sie bis dahin die CSV oder tragen Sie die Ausgaben von Hand ein.",

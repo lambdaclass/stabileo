@@ -15004,6 +15004,7 @@ const hu: Translations = {
   "admin.ads.spend.metaAccount": "{id} hirdetési fiók: az utolsó 30 nap naponta szinkronizálódik.",
   "admin.ads.spend.syncOk": "Utolsó szinkronizálás: {at}, {n} sor.",
   "admin.ads.spend.syncFailed": "Az utolsó szinkronizálás sikertelen ({at}): {error}",
+  "admin.ads.spend.syncWait": "A Meta túl sok kérés miatt elutasította az utolsó szinkronizálást ({at}). Körülbelül {n} perc múlva újra indítható.",
   "admin.ads.spend.neverSynced": "Még nem volt szinkronizálva.",
   "admin.ads.spend.syncNow": "Szinkronizálás most",
   "admin.ads.spend.metaOff": "A META_ADS_ACCOUNT_ID hiányzik a telepítésből (lásd Beállítások → Hirdetés). Addig importáld a CSV-t, vagy add meg kézzel.",

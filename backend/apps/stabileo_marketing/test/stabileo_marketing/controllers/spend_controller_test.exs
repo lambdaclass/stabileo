@@ -55,6 +55,9 @@ defmodule StabileoMarketing.Controllers.SpendControllerTest do
     assert admin_request(:post, "/spend/sync", %{"days" => "60"}, token) |> json_body(202) == %{"data" => %{"queued" => true, "days" => 60}}
     assert_enqueued(worker: MetaSpendSync, args: %{"days" => 60})
 
+    assert admin_request(:post, "/spend/sync", %{"days" => "30"}, token) |> json_body(202) == %{"data" => %{"queued" => true, "days" => 30}}
+    assert [%Oban.Job{args: %{"days" => 60}}] = all_enqueued(worker: MetaSpendSync)
+
     assert admin_request(:post, "/spend/sync", %{"days" => "999"}, token) |> json_body(422) |> get_in(["details", "days"]) == ["must be a whole number from 1 to 400"]
   end
 end

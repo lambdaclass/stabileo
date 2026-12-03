@@ -14,28 +14,25 @@ defmodule StabileoAuth.Annotations do
     |> Map.new(&{&1.account_id, &1})
   end
 
-  @doc "Replaces the given fields; a blank one clears it. An institution must exist and be active."
+  @doc """
+  Replaces the given fields and leaves the others as they are, in one statement, so two admins
+  saving different fields at once both keep theirs. A blank field clears it. An institution must
+  exist and be active.
+  """
   def put(%Account{} = account, attrs, %Account{} = admin) do
     attrs = Map.take(attrs, Enum.map(AccountAnnotation.fields(), &Atom.to_string/1))
 
-    with :ok <- institution_ok(attrs["institution_id"]) do
-      case Repo.get_by(AccountAnnotation, account_id: account.id) do
-        nil ->
-          %AccountAnnotation{account_id: account.id}
-          |> AccountAnnotation.changeset(attrs)
-          |> Ecto.Changeset.put_change(:updated_by_id, admin.id)
-          |> Repo.insert(
-            on_conflict: {:replace_all_except, [:id, :account_id, :inserted_at]},
-            conflict_target: :account_id,
-            returning: true
-          )
+    given = for {field, _value} <- attrs, do: String.to_existing_atom(field)
 
-        existing ->
-          existing
-          |> AccountAnnotation.changeset(attrs)
-          |> Ecto.Changeset.put_change(:updated_by_id, admin.id)
-          |> Repo.update()
-      end
+    with :ok <- institution_ok(attrs["institution_id"]) do
+      %AccountAnnotation{account_id: account.id}
+      |> AccountAnnotation.changeset(attrs)
+      |> Ecto.Changeset.put_change(:updated_by_id, admin.id)
+      |> Repo.insert(
+        on_conflict: {:replace, given ++ [:updated_by_id, :updated_at]},
+        conflict_target: :account_id,
+        returning: true
+      )
     end
   end
 

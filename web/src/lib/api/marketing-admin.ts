@@ -1,6 +1,17 @@
 import { request } from './client';
 const BASE = '/api/v1/admin/marketing';
 
+export interface SpendSync {
+  at: string;
+  ok: boolean;
+  lines?: number;
+  days?: number;
+  error?: string;
+  rate_limited?: boolean;
+  retry_after_minutes?: number;
+  retry_at?: string;
+}
+
 export interface MarketingSettings {
   meta_pixel_id: string | null;
   gtm_container_id: string | null;
@@ -8,7 +19,7 @@ export interface MarketingSettings {
   meta_capi_test_event_code: string | null;
   meta_ads_account_id?: string | null;
   meta_ads_access_token?: boolean;
-  meta_ad_spend_sync?: { at: string; ok: boolean; lines?: number; days?: number; error?: string } | null;
+  meta_ad_spend_sync?: SpendSync | null;
 }
 
 export interface Money {

@@ -545,6 +545,7 @@ const es: Record<string, string> = {
   "admin.ads.spend.metaAccount": "Cuenta publicitaria {id}: se sincroniza cada día los últimos 30 días.",
   "admin.ads.spend.syncOk": "Última sincronización: {at}, {n} líneas.",
   "admin.ads.spend.syncFailed": "La última sincronización falló ({at}): {error}",
+  "admin.ads.spend.syncWait": "Meta rechazó la última sincronización por demasiadas solicitudes ({at}). Se puede volver a sincronizar en unos {n} min.",
   "admin.ads.spend.neverSynced": "Todavía no se sincronizó.",
   "admin.ads.spend.syncNow": "Sincronizar ahora",
   "admin.ads.spend.metaOff": "Falta META_ADS_ACCOUNT_ID en el deploy (ver Configuración → Publicidad). Mientras tanto, importá el CSV o cargalo a mano.",

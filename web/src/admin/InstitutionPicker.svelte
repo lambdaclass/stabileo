@@ -35,7 +35,7 @@
     if (!q) return all;
     return [...extras.filter((e) => fold(e.label).includes(q)), ...options.filter((o) => fold(o.name).includes(q)).map((o) => ({ value: o.id, label: o.name }))];
   });
-  const current = $derived(all.find((o) => o.value === value)?.label ?? extras[0]?.label ?? '');
+  const current = $derived(all.find((o) => o.value === value)?.label ?? (value ? '…' : (extras[0]?.label ?? '')));
 
   async function toggle() {
     open = !open;

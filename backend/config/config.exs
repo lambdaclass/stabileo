@@ -31,7 +31,10 @@ config :stabileo_marketing, Oban,
   plugins: [
     {Oban.Plugins.Pruner, max_age: 7 * 24 * 3600},
     {Oban.Plugins.Lifeline, rescue_after: :timer.minutes(30)},
-    {Oban.Plugins.Cron, crontab: [{"0 9 * * *", StabileoMarketing.Workers.MetaSpendSync}]}
+    {Oban.Plugins.Cron,
+     crontab: [
+       {"0 9 * * *", StabileoMarketing.Workers.MetaSpendSync, args: %{"scheduled" => true}}
+     ]}
   ]
 
 config :logger, :console,

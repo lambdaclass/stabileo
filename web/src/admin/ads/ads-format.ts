@@ -1,6 +1,6 @@
 import { i18n, t, tp } from '../../lib/i18n';
 import { metricLabel } from '../metric-labels';
-import type { Money } from '../../lib/api/marketing-admin';
+import type { Money, SpendSync } from '../../lib/api/marketing-admin';
 
 export function count(n: number | null | undefined): string {
   if (n === null || n === undefined) return '—';
@@ -13,6 +13,16 @@ export function formatMoney(amount: number, currency: string): string {
   } catch {
     return `${amount.toFixed(2)} ${currency}`;
   }
+}
+
+export function decimalAmount(text: string): string {
+  return text.trim().replace(',', '.');
+}
+
+export function syncWaitMinutes(sync: SpendSync | null, now: number = Date.now()): number | null {
+  if (!sync || sync.ok || !sync.rate_limited || !sync.retry_at) return null;
+  const left = Date.parse(sync.retry_at) - now;
+  return left > 0 ? Math.ceil(left / 60_000) : null;
 }
 
 export function money(spend: Money[] | undefined): string {

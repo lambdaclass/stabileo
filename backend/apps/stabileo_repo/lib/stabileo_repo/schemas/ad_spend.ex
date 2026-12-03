@@ -3,7 +3,8 @@ defmodule StabileoRepo.Schemas.AdSpend do
   What a campaign, ad set or ad cost between two days, both included. `campaign`, `ad_set` and
   `ad` are the names the ads send as `utm_campaign`, `utm_term` and `utm_content`; an empty
   `ad_set` or `ad` is spend recorded for the level above. One line per source, level, span and
-  currency: writing it again replaces the amount.
+  currency: writing it again replaces the amount. Lines read from an ad platform also carry its
+  ids for the campaign, ad set and ad, which stay the same when those are renamed.
   """
 
   use StabileoRepo.Schema
@@ -26,6 +27,9 @@ defmodule StabileoRepo.Schemas.AdSpend do
     field(:day_to, :date)
     field(:amount, :decimal)
     field(:currency, :string)
+    field(:campaign_external_id, :string, default: "")
+    field(:ad_set_external_id, :string, default: "")
+    field(:ad_external_id, :string, default: "")
 
     belongs_to(:created_by, Account)
 
@@ -46,7 +50,10 @@ defmodule StabileoRepo.Schemas.AdSpend do
       :day_from,
       :day_to,
       :amount,
-      :currency
+      :currency,
+      :campaign_external_id,
+      :ad_set_external_id,
+      :ad_external_id
     ])
     |> update_change(:campaign, &String.trim/1)
     |> update_change(:ad_set, &trim_or_empty/1)
@@ -54,18 +61,34 @@ defmodule StabileoRepo.Schemas.AdSpend do
     |> update_change(:currency, &(&1 |> String.trim() |> String.upcase()))
     |> put_empty(:ad_set)
     |> put_empty(:ad)
+    |> put_empty(:campaign_external_id)
+    |> put_empty(:ad_set_external_id)
+    |> put_empty(:ad_external_id)
     |> validate_required([:source, :channel, :campaign, :day_from, :day_to, :amount, :currency])
     |> validate_inclusion(:source, @sources)
     |> validate_inclusion(:channel, @channels)
     |> validate_length(:campaign, max: 255)
     |> validate_length(:ad_set, max: 255)
     |> validate_length(:ad, max: 255)
+    |> validate_length(:campaign_external_id, max: 255)
+    |> validate_length(:ad_set_external_id, max: 255)
+    |> validate_length(:ad_external_id, max: 255)
     |> validate_format(:currency, ~r/^[A-Z]{3}$/, message: "must be a three-letter code")
     |> validate_number(:amount, greater_than_or_equal_to: 0, less_than: 1_000_000_000_000)
     |> validate_span()
     |> unique_constraint(
-      [:source, :channel, :campaign, :ad_set, :ad, :day_from, :day_to, :currency],
-      name: :ad_spend_line_index
+      [
+        :source,
+        :channel,
+        :campaign,
+        :ad_set,
+        :ad,
+        :day_from,
+        :day_to,
+        :currency,
+        :ad_external_id
+      ],
+      name: :ad_spend_identity_index
     )
   end
 

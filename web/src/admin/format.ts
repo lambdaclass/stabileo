@@ -1,6 +1,14 @@
 import { i18n, t } from '../lib/i18n';
 import type { Place } from '../lib/api/admin';
 
+const ADMIN_UTC_OFFSET_MS = -3 * 3_600_000;
+
+/** The day in Buenos Aires, which is how the backend counts admin days. */
+export function adminDay(at: number | string = Date.now()): string {
+  const ms = typeof at === 'string' ? Date.parse(at) : at;
+  return new Date(ms + ADMIN_UTC_OFFSET_MS).toISOString().slice(0, 10);
+}
+
 export function formatDateTime(iso: string | null): string {
   if (!iso) return t('admin.never');
   const date = new Date(iso);

@@ -23,6 +23,42 @@ defmodule StabileoInsights.SummaryTest do
     :ok
   end
 
+  test "a visit counts on its day in Buenos Aires, not in UTC" do
+    at = fn time -> DateTime.new!(~D[2026-11-10], time, "Etc/UTC") end
+
+    StabileoRepo.Repo.insert_all(StabileoRepo.Schemas.UsageEvent, [
+      %{
+        id: Ecto.UUID.generate(),
+        install_id: "22222222-aaaa",
+        session_id: "s-evening",
+        name: "solve",
+        props: %{},
+        occurred_at: at.(~T[02:30:00]),
+        inserted_at: at.(~T[02:30:00])
+      },
+      %{
+        id: Ecto.UUID.generate(),
+        install_id: "22222222-bbbb",
+        session_id: "s-morning",
+        name: "tool.select",
+        props: %{},
+        occurred_at: at.(~T[03:30:00]),
+        inserted_at: at.(~T[03:30:00])
+      }
+    ])
+
+    s =
+      Summary.build(%{
+        since: at.(~T[00:00:00]) |> DateTime.add(-86_400),
+        until: at.(~T[23:00:00])
+      })
+
+    assert s.visitors.daily == [
+             %{day: ~D[2026-11-09], visits: 1, solving: 1},
+             %{day: ~D[2026-11-10], visits: 1, solving: 0}
+           ]
+  end
+
   test "usage counts visits, and calculations count calculations" do
     send_events("11111111-aaaa", "s-11111111", "basic", [
       {"diagram.show", %{"kind" => "moment"}},

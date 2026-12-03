@@ -4,13 +4,13 @@
   import { marketingAdminApi, type MarketingSettings, type SpendLine } from '../../lib/api/marketing-admin';
   import { adminAuth } from '../admin-auth.svelte';
   import { adminErrorText } from '../error-text';
-  import { formatDateTime } from '../format';
-  import { channelLabel, formatMoney } from './ads-format';
+  import { adminDay, formatDateTime } from '../format';
+  import { channelLabel, decimalAmount, formatMoney, syncWaitMinutes } from './ads-format';
 
   let { settings, onchange }: { settings: MarketingSettings | null; onchange: () => void } = $props();
 
   const CHANNELS = ['meta', 'google', 'social', 'search', 'referral', 'email', 'other'];
-  const today = new Date().toISOString().slice(0, 10);
+  const today = adminDay();
 
   let lines = $state<SpendLine[]>([]);
   let total = $state(0);
@@ -22,6 +22,7 @@
 
   const configured = $derived(Boolean(settings?.meta_ads_account_id));
   const sync = $derived(settings?.meta_ad_spend_sync ?? null);
+  const wait = $derived(syncWaitMinutes(sync));
 
   async function load() {
     try {
@@ -70,7 +71,7 @@
   function add(e: SubmitEvent) {
     e.preventDefault();
     void act(async () => {
-      await adminAuth.call(() => marketingAdminApi.createSpend({ ...form }));
+      await adminAuth.call(() => marketingAdminApi.createSpend({ ...form, amount: decimalAmount(form.amount) }));
       form = { ...form, campaign: '', ad_set: '', ad: '', amount: '' };
       return t('admin.ads.spend.added');
     });
@@ -97,12 +98,18 @@
         <p class="sp-line">{tp('admin.ads.spend.metaAccount', { id: settings?.meta_ads_account_id ?? '' })}</p>
         {#if sync}
           <p class="sp-line" class:bad={!sync.ok} data-testid="ads-spend-sync">
-            {sync.ok ? tp('admin.ads.spend.syncOk', { at: formatDateTime(sync.at), n: sync.lines ?? 0 }) : tp('admin.ads.spend.syncFailed', { at: formatDateTime(sync.at), error: sync.error ?? '' })}
+            {#if sync.ok}
+              {tp('admin.ads.spend.syncOk', { at: formatDateTime(sync.at), n: sync.lines ?? 0 })}
+            {:else if wait !== null}
+              {tp('admin.ads.spend.syncWait', { at: formatDateTime(sync.at), n: wait })}
+            {:else}
+              {tp('admin.ads.spend.syncFailed', { at: formatDateTime(sync.at), error: sync.error ?? '' })}
+            {/if}
           </p>
         {:else}
           <p class="sp-line">{t('admin.ads.spend.neverSynced')}</p>
         {/if}
-        <button type="button" class="ins-btn" disabled={busy} onclick={syncNow} data-testid="ads-spend-sync-now">{t('admin.ads.spend.syncNow')}</button>
+        <button type="button" class="ins-btn" disabled={busy || wait !== null} onclick={syncNow} data-testid="ads-spend-sync-now">{t('admin.ads.spend.syncNow')}</button>
       {:else}
         <p class="sp-line">{t('admin.ads.spend.metaOff')}</p>
       {/if}

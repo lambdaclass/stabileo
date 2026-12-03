@@ -3,6 +3,10 @@ defmodule StabileoMarketing.SpendCsv do
   Reads an Ads Manager export, in English or Spanish: campaign, ad set and ad names, the amount
   spent with its currency in the header (`Amount spent (USD)`), and the reporting start and end,
   or a single day. A line without a campaign or with nothing spent is left out.
+
+  Amounts have at most two decimals, so a lone separator followed by exactly three digits
+  (`12,500`, `1.234`) is read as thousands. An amount whose digits are not grouped in a way either
+  convention writes is refused with its line number.
   """
 
   @max_lines 20_000
@@ -99,28 +103,18 @@ defmodule StabileoMarketing.SpendCsv do
   defp amount(text) do
     normalized =
       cond do
-        String.contains?(text, ",") and String.contains?(text, ".") ->
-          if last_index(text, ",") > last_index(text, "."),
-            do: text |> String.replace(".", "") |> String.replace(",", "."),
-            else: String.replace(text, ",", "")
-
-        String.contains?(text, ",") ->
-          String.replace(text, ",", ".")
-
-        true ->
-          text
+        text =~ ~r/^[1-9]\d{0,2}(,\d{3})+$/ -> String.replace(text, ",", "")
+        text =~ ~r/^[1-9]\d{0,2}(\.\d{3})+$/ -> String.replace(text, ".", "")
+        text =~ ~r/^(\d+|[1-9]\d{0,2}(,\d{3})+)(\.\d+)?$/ -> String.replace(text, ",", "")
+        text =~ ~r/^(\d+|[1-9]\d{0,2}(\.\d{3})+),\d+$/ -> text |> String.replace(".", "") |> String.replace(",", ".")
+        true -> nil
       end
 
-    case Decimal.parse(normalized) do
-      {amount, ""} -> {:ok, Decimal.round(amount, 2)}
+    with true <- is_binary(normalized),
+         {amount, ""} <- Decimal.parse(normalized) do
+      {:ok, Decimal.round(amount, 2)}
+    else
       _ -> {:error, "#{inspect(text)} is not an amount"}
-    end
-  end
-
-  defp last_index(text, char) do
-    case :binary.matches(text, char) do
-      [] -> -1
-      matches -> matches |> List.last() |> elem(0)
     end
   end
 

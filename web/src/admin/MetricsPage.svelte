@@ -4,7 +4,7 @@
   import { adminRoute } from './admin-route.svelte';
   import { adminErrorText } from './error-text';
   import { metricLabel } from './metric-labels';
-  import { countryName } from './format';
+  import { adminDay, countryName } from './format';
   import { t, tp, i18n } from '../lib/i18n';
   import { adminApi, type Count, type Segment, type UsageBreakdown } from '../lib/api/admin';
   import { acquisition } from './admin-marketing.svelte';
@@ -51,19 +51,15 @@
 
   const s = $derived(adminMetrics.summary);
 
-  function dayOf(iso: string): string {
-    return iso.slice(0, 10);
-  }
-
   function lastDay(until: string): string {
-    return adminMetrics.period.kind === 'range' ? adminMetrics.period.to : dayOf(new Date(Date.parse(until) - 1).toISOString());
+    return adminMetrics.period.kind === 'range' ? adminMetrics.period.to : adminDay(Date.parse(until) - 1);
   }
 
   const chart = $derived.by(() => {
     if (!s) return { buckets: [], weekly: false };
     const byDay = new Map(s.visitors.daily.map((d) => [d.day.slice(0, 10), d]));
-    const first = s.since ? dayOf(s.since) : (s.visitors.daily[0]?.day.slice(0, 10) ?? dayOf(new Date().toISOString()));
-    const last = s.until ? lastDay(s.until) : dayOf(new Date().toISOString());
+    const first = s.since ? adminDay(s.since) : (s.visitors.daily[0]?.day.slice(0, 10) ?? adminDay());
+    const last = s.until ? lastDay(s.until) : adminDay();
     const start = Date.parse(`${first}T00:00:00Z`);
     const n = Math.max(1, Math.round((Date.parse(`${last}T00:00:00Z`) - start) / DAY_MS) + 1);
     const all = Array.from({ length: n }, (_, i) => {
@@ -97,7 +93,7 @@
 
   const scope = $derived.by(() => {
     if (!s) return '';
-    const from = s.since ? shortDay(dayOf(s.since)) : t('admin.period.start');
+    const from = s.since ? shortDay(adminDay(s.since)) : t('admin.period.start');
     const to = shortDay(lastDay(s.until ?? new Date().toISOString()));
     return tp('admin.metrics.scope', { from, to, n: s.days });
   });

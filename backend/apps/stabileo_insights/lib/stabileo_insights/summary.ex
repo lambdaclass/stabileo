@@ -157,10 +157,10 @@ defmodule StabileoInsights.Summary do
 
   defp daily_visits(events) do
     from(e in events,
-      group_by: fragment("date_trunc('day', ?)", e.occurred_at),
-      order_by: fragment("date_trunc('day', ?)", e.occurred_at),
+      group_by: fragment("date_trunc('day', ? - interval '3 hours')", e.occurred_at),
+      order_by: fragment("date_trunc('day', ? - interval '3 hours')", e.occurred_at),
       select: %{
-        day: fragment("date_trunc('day', ?)::date", e.occurred_at),
+        day: fragment("date_trunc('day', ? - interval '3 hours')::date", e.occurred_at),
         visits: count(fragment("COALESCE(?, ?)", e.session_id, e.install_id), :distinct),
         solving:
           count(

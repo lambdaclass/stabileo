@@ -545,6 +545,7 @@ const en: Record<string, string> = {
   "admin.ads.spend.metaAccount": "Ad account {id}: the last 30 days sync every day.",
   "admin.ads.spend.syncOk": "Last sync: {at}, {n} lines.",
   "admin.ads.spend.syncFailed": "The last sync failed ({at}): {error}",
+  "admin.ads.spend.syncWait": "Meta refused the last sync for too many requests ({at}). It can run again in about {n} min.",
   "admin.ads.spend.neverSynced": "Not synced yet.",
   "admin.ads.spend.syncNow": "Sync now",
   "admin.ads.spend.metaOff": "META_ADS_ACCOUNT_ID is not set in the deploy (see Settings → Advertising). Meanwhile, import the CSV or enter it by hand.",

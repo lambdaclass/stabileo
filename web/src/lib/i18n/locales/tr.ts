@@ -15274,6 +15274,7 @@ const tr: Translations = {
   "admin.ads.spend.metaAccount": "Reklam hesabı {id}: son 30 gün her gün eşitlenir.",
   "admin.ads.spend.syncOk": "Son eşitleme: {at}, {n} satır.",
   "admin.ads.spend.syncFailed": "Son eşitleme başarısız oldu ({at}): {error}",
+  "admin.ads.spend.syncWait": "Meta, çok fazla istek nedeniyle son eşitlemeyi reddetti ({at}). Yaklaşık {n} dk sonra yeniden çalıştırılabilir.",
   "admin.ads.spend.neverSynced": "Henüz eşitlenmedi.",
   "admin.ads.spend.syncNow": "Şimdi eşitle",
   "admin.ads.spend.metaOff": "Dağıtımda META_ADS_ACCOUNT_ID yok (Ayarlar → Reklam). O zamana kadar CSV’yi içe aktarın veya elle girin.",

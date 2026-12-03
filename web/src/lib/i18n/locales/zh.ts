@@ -576,6 +576,7 @@ const zh: Translations = {
   "admin.ads.spend.metaAccount": "广告账户 {id}：每天同步最近 30 天。",
   "admin.ads.spend.syncOk": "上次同步：{at}，{n} 行。",
   "admin.ads.spend.syncFailed": "上次同步失败（{at}）：{error}",
+  "admin.ads.spend.syncWait": "由于请求过多，Meta 拒绝了上次同步（{at}）。约 {n} 分钟后可再次同步。",
   "admin.ads.spend.neverSynced": "尚未同步。",
   "admin.ads.spend.syncNow": "立即同步",
   "admin.ads.spend.metaOff": "部署中未设置 META_ADS_ACCOUNT_ID（见 设置 → 广告）。在此之前，请导入 CSV 或手动填写。",

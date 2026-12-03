@@ -2,15 +2,16 @@
   import { untrack } from 'svelte';
   import { t, tp } from '../lib/i18n';
   import { FIRST_DAY, type MetricsPeriod } from './admin-insights.svelte';
+  import { adminDay } from './format';
 
   let { value, onchange, allowAll = true }: { value: MetricsPeriod; onchange: (next: MetricsPeriod) => void; allowAll?: boolean } = $props();
 
   const PRESETS = [7, 30, 90, 365];
-  const today = new Date().toISOString().slice(0, 10);
+  const today = adminDay();
 
   let picking = $state(false);
   const initial = untrack(() => value);
-  let from = $state(initial.kind === 'range' ? initial.from : new Date(Date.now() - 29 * 86_400_000).toISOString().slice(0, 10));
+  let from = $state(initial.kind === 'range' ? initial.from : adminDay(Date.now() - 29 * 86_400_000));
   let to = $state(initial.kind === 'range' ? initial.to : today);
   const valid = $derived(Boolean(from && to && from <= to));
 
