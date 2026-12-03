@@ -30,6 +30,13 @@ const sec = (p: P) => ({ id: 1, name: p.name, a: p.a * 1e-4, iy: p.iy * 1e-8, iz
  *     prints A and Iz to three figures; the HL 1100 areas are 4.3 cm² below their own outlines in
  *     every producer table while their inertias agree (en-sections.ts).
  *   British, Australian and EN hollow: the producers' own dimensions and the standards' radii.
+ *   IS 808: the channels' weak-axis inertia disagrees with their own dimensions by up to 1.8 % in
+ *     the 1964, 1989 and 2021 tables alike, and ISLB 250-350 and ISSC 250 tabulate a toe radius
+ *     larger than their flange tip, which the outline has to hold to the tip (3.6 % on Iz). On 15
+ *     angles neither the 1989 nor the 2021 table matches its own dimensions, by up to 2.2 % on A
+ *     and 4.3 % on I.
+ *   Every family: half a unit of the last printed digit, which is what a small angle's 0.4 cm⁴
+ *     is worth.
  *   W, HP, M, C: the IRAM tables mark hw and r as nominal and derive A from the nominal mass,
  *     so dimensions and properties disagree by design (declared per profile in iram-wf.ts).
  *   L/T (IRAM): small sections, A printed to 3 figures; iy/iz are integrated, not transcribed.
@@ -47,6 +54,9 @@ const BOUND: Record<string, [number, number]> = {
   AUUB: [0.006, 0.008], AUUC: [0.006, 0.008], AUTFB: [0.006, 0.008], AUWB: [0.006, 0.008], AUWC: [0.006, 0.008],
   AUPFC: [0.006, 0.008], AUEA: [0.006, 0.008], AUUA: [0.006, 0.008],
   AUCHS: [0.006, 0.008], AUSHS: [0.006, 0.008], AURHS: [0.006, 0.008],
+  ISMB: [0.006, 0.008], ISJB: [0.006, 0.008], ISLB: [0.007, 0.037], ISWB: [0.006, 0.008], ISSC: [0.006, 0.016], ISHB: [0.006, 0.008],
+  ISMC: [0.006, 0.019], ISJC: [0.006, 0.019], ISLC: [0.006, 0.019], ISMCP: [0.006, 0.008], ISA: [0.025, 0.045], NPB: [0.006, 0.008],
+  WPB: [0.006, 0.008], PBP: [0.006, 0.009], JISH: [0.006, 0.008], JISI: [0.006, 0.008], JISC: [0.006, 0.008],
   W: [0.04, 0.06], HP: [0.015, 0.015], M: [0.025, 0.025], C: [0.07, 0.07],
   L: [0.03, 0.03], T: [0.02, 0.02],
   RHS: [0.006, 0.01], SHS: [0.006, 0.006], CHS: [0.012, 0.03],
@@ -65,7 +75,8 @@ describe('tabulated A, Iy, Iz against the outline built from the dimensions', ()
       const dA = pr.a * 1e4 / p.a - 1;
       const dI = Math.max(Math.abs(pr.iy * 1e8 / p.iy - 1), Math.abs(pr.iz * 1e8 / p.iz - 1));
       const [bA, bI] = BOUND[p.family] ?? [0, 0];
-      if (Math.abs(dA) > bA || dI > bI) {
+      const printed = (v: number) => 0.5 * 10 ** -((String(v).split('.')[1] ?? '').length) / v;
+      if (Math.abs(dA) > bA + printed(p.a) || dI > bI + Math.max(printed(p.iy), printed(p.iz))) {
         fails.push(`${p.name}: A ${(dA * 100).toFixed(2)}%, I ${(dI * 100).toFixed(2)}% (bound ${bA * 100}/${bI * 100}%)`);
       }
       const w = worst.get(p.family) ?? [0, 0, ''];
@@ -105,7 +116,8 @@ describe('tabulated J against Saint-Venant on the same outline', () => {
       // 0,12, on top of the ~2 % the mesh sits below the exact annulus at that size.
       // Flanges thinner than half their root radius (HE AA and the HD rolled to the same outline) are
       // where the producers' fillet formula overshoots the true J most, by up to 12 %.
-      const formulaSpread = p.r != null && p.tf != null && p.r > 2 * p.tf ? 0.12 : 0.08;
+      // IS 808 tabulates an angle's J as the bare Σbt³/3, which the root fillet outgrows on small legs.
+      const formulaSpread = p.family === 'ISA' ? 0.18 : p.r != null && p.tf != null && p.r > 2 * p.tf ? 0.12 : 0.08;
       const bound = Math.max(p.family === 'CHS' ? 0.03 : formulaSpread, 0.005 / p.j + 0.02);
       if (Math.abs(d) > bound) fails.push(`${p.name}: FE ${j.toFixed(3)} vs tabulated ${p.j} (${(d * 100).toFixed(2)}%)`);
       const w = worst.get(p.family) ?? [0, ''];

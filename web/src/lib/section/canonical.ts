@@ -53,7 +53,7 @@ const GEOMETRY_BACKED_FAMILIES = new Set<string>(
   (Object.keys(FAMILY_CLASSIFICATION) as ProfileFamily[]).filter((f) => f !== 'MC'),
 );
 const PARALLEL_CHANNELS = new Set<string>(['UKPFC', 'UPE', 'AUPFC']);
-const ANGLES = new Set<string>(['L', 'AUEA', 'AUUA']);
+const ANGLES = new Set<string>(['L', 'AUEA', 'AUUA', 'ISA']);
 const ROUND_TUBES = new Set<string>(['CHS', 'HFCHS', 'CFCHS', 'AUCHS']);
 
 /** Outer and inner corner radii of a rolled rectangular tube, as its standard fixes them. */
@@ -303,18 +303,20 @@ export function resolveCanonicalSection(sec: Section): ResolvedSection {
     // American channels — 1:6 flange taper, roller radius constant per rolling
     // depth, tf quoted at mid-overhang. The C9 group ships radius 0 because its
     // published clear web depth is not a geometry; see iram-c.ts.
-    if (profile.family === 'AUTFB') {
+    // Tapered flanges that tabulate their slope, both radii and tf at the middle of the outstand.
+    if (profile.slope != null) {
+      const channel = familyToShape(profile.family) === 'U';
       return backed(
         buildSectionGeometry({
-          kind: 'taperedI',
+          kind: channel ? 'channel' : 'taperedI',
           h: mm(profile.h), b: mm(profile.b),
           tw: mm(profile.tw!), tf: mm(profile.tf!),
-          slope: 0.14,
+          slope: profile.slope,
           rootRadius: mm(profile.r!),
-          toeRadius: mm(profile.r2!),
-          taperRef: mm((profile.b + profile.tw!) / 4),
+          toeRadius: mm(profile.r2 ?? 0),
+          taperRef: mm(channel ? profile.tw! + (profile.b - profile.tw!) / 2 : (profile.b + profile.tw!) / 4),
           profileId: profile.name,
-          standard: FAMILY_CLASSIFICATION.AUTFB.standard,
+          standard: FAMILY_CLASSIFICATION[profile.family].standard,
         }),
         profile.name,
       );

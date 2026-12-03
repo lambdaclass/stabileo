@@ -68,8 +68,8 @@ export const AU_UC: SteelProfile[] = [
 ];
 
 export const AU_TFB: SteelProfile[] = [
-  { family: 'AUTFB', name: '100TFB', h: 100, b: 45, a: 9.17, iy: 146, iz: 7.95, weight: 7.2, tw: 4, tf: 6, r: 7, r2: 3, j: 1.16 },
-  { family: 'AUTFB', name: '125TFB', h: 125, b: 65, a: 16.7, iy: 434, iz: 33.7, weight: 13.1, tw: 5, tf: 8.5, r: 8, r2: 4, j: 4.02 },
+  { family: 'AUTFB', name: '100TFB', h: 100, b: 45, a: 9.17, iy: 146, iz: 7.95, weight: 7.2, tw: 4, tf: 6, r: 7, r2: 3, slope: 0.14, j: 1.16 },
+  { family: 'AUTFB', name: '125TFB', h: 125, b: 65, a: 16.7, iy: 434, iz: 33.7, weight: 13.1, tw: 5, tf: 8.5, r: 8, r2: 4, slope: 0.14, j: 4.02 },
 ];
 
 export const AU_PFC: SteelProfile[] = [

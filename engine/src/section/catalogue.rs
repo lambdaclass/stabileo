@@ -526,9 +526,13 @@ pub fn tapered_i_section(
     if m * tb + c <= 0.0 {
         return Err("flange taper leaves no web between the flanges".into());
     }
-    if hh - (m * hb + c) <= 0.0 {
+    let tip_thickness = hh - (m * hb + c);
+    if tip_thickness <= 0.0 {
         return Err("flange taper leaves no thickness at the tip".into());
     }
+    // The toe is bounded by the flange's thickness at the tip, as in `tapered_channel`.
+    let r_root = r_root.min(hb - tb).min(hh - tf);
+    let r_toe = r_toe.min(hb - tb).min(tip_thickness);
     let n = arc_segments.max(1);
 
     let mut q: Vec<[f64; 2]> = vec![[0.0, hh], [hb, hh]];
@@ -1281,6 +1285,15 @@ mod rolled_profile_validation {
         let a = |slope: f64| props(&tapered_i_section(300.0, 150.0, 7.1, 10.7, slope, 0.0, 0.0,
                                                       (7.1 / 2.0 + 75.0) / 2.0, 8, src()).unwrap()).0;
         assert!((a(0.16) / a(0.0) - 1.0).abs() < 1e-9, "{} vs {}", a(0.16), a(0.0));
+    }
+
+    #[test]
+    fn a_toe_radius_larger_than_the_tip_is_held_to_the_tip() {
+        // IS 808 ISLB 300: tabulated toe 7 mm on a flange tip about 4.5 mm thick.
+        let big = props(&tapered_i_section(300.0, 150.0, 6.7, 9.4, 0.1405, 15.0, 7.0, (150.0 + 6.7) / 4.0, 8, src()).unwrap());
+        let tip = 9.4 - 0.1405 * (75.0 - (150.0 + 6.7) / 4.0);
+        let held = props(&tapered_i_section(300.0, 150.0, 6.7, 9.4, 0.1405, 15.0, tip, (150.0 + 6.7) / 4.0, 8, src()).unwrap());
+        assert!((big.0 / held.0 - 1.0).abs() < 1e-12, "{} vs {}", big.0, held.0);
     }
 
     #[test]

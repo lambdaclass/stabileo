@@ -48,7 +48,7 @@ export interface FamilyClassification {
   /** The dimensional standard the numbers come from. Not a design code. */
   standard: string;
   /** Body that publishes that standard, for grouping in the picker. */
-  standardsBody: 'DIN' | 'CEN' | 'IRAM-IAS' | 'ASTM/AISC' | 'SA/SNZ';
+  standardsBody: 'DIN' | 'CEN' | 'IRAM-IAS' | 'ASTM/AISC' | 'SA/SNZ' | 'BIS' | 'JISC';
   country: string;
   /** What the picker shows, when the family id alone would not tell two series apart. */
   label?: string;
@@ -87,6 +87,17 @@ export const FAMILY_CLASSIFICATION: Record<ProfileFamily, FamilyClassification> 
   AUTFB: { family: 'AUTFB', standard: 'AS/NZS 3679.1', standardsBody: 'SA/SNZ', country: 'AU', label: 'TFB (AS)', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
   AUWB: { family: 'AUWB', standard: 'AS/NZS 3679.2', standardsBody: 'SA/SNZ', country: 'AU', label: 'WB (AS)', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
   AUWC: { family: 'AUWC', standard: 'AS/NZS 3679.2', standardsBody: 'SA/SNZ', country: 'AU', label: 'WC (AS)', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
+  ISMB: { family: 'ISMB', standard: 'IS 808', standardsBody: 'BIS', country: 'IN', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
+  ISJB: { family: 'ISJB', standard: 'IS 808', standardsBody: 'BIS', country: 'IN', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
+  ISLB: { family: 'ISLB', standard: 'IS 808', standardsBody: 'BIS', country: 'IN', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
+  ISWB: { family: 'ISWB', standard: 'IS 808', standardsBody: 'BIS', country: 'IN', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
+  ISSC: { family: 'ISSC', standard: 'IS 808', standardsBody: 'BIS', country: 'IN', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
+  ISHB: { family: 'ISHB', standard: 'IS 808', standardsBody: 'BIS', country: 'IN', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
+  NPB: { family: 'NPB', standard: 'IS 12778', standardsBody: 'BIS', country: 'IN', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
+  WPB: { family: 'WPB', standard: 'IS 12778', standardsBody: 'BIS', country: 'IN', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
+  PBP: { family: 'PBP', standard: 'IS 12778', standardsBody: 'BIS', country: 'IN', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
+  JISH: { family: 'JISH', standard: 'JIS G 3192', standardsBody: 'JISC', country: 'JP', label: 'H (JIS)', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
+  JISI: { family: 'JISI', standard: 'JIS G 3192', standardsBody: 'JISC', country: 'JP', label: 'I (JIS)', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
   W:   { family: 'W',   standard: 'IRAM-IAS U 500-215-6', standardsBody: 'IRAM-IAS', country: 'AR', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'nominalDimensions' },
   HP:  { family: 'HP',  standard: 'IRAM-IAS U 500-215-7', standardsBody: 'IRAM-IAS', country: 'AR', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'nominalDimensions' },
   M:   { family: 'M',   standard: 'IRAM-IAS U 500-215-8', standardsBody: 'IRAM-IAS', country: 'AR', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'nominalDimensions' },
@@ -95,12 +106,18 @@ export const FAMILY_CLASSIFICATION: Record<ProfileFamily, FamilyClassification> 
   UPN: { family: 'UPN', standard: 'DIN 1026-1', standardsBody: 'DIN', country: 'DE', material: 'hot-rolled-steel', series: 'channel', fidelity: 'exact' },
   UPE: { family: 'UPE', standard: 'EN 10365', standardsBody: 'CEN', country: 'EU', material: 'hot-rolled-steel', series: 'channel', fidelity: 'exact' },
   AUPFC: { family: 'AUPFC', standard: 'AS/NZS 3679.1', standardsBody: 'SA/SNZ', country: 'AU', label: 'PFC (AS)', material: 'hot-rolled-steel', series: 'channel', fidelity: 'exact' },
+  ISMC: { family: 'ISMC', standard: 'IS 808', standardsBody: 'BIS', country: 'IN', material: 'hot-rolled-steel', series: 'channel', fidelity: 'exact' },
+  ISJC: { family: 'ISJC', standard: 'IS 808', standardsBody: 'BIS', country: 'IN', material: 'hot-rolled-steel', series: 'channel', fidelity: 'exact' },
+  ISLC: { family: 'ISLC', standard: 'IS 808', standardsBody: 'BIS', country: 'IN', material: 'hot-rolled-steel', series: 'channel', fidelity: 'exact' },
+  ISMCP: { family: 'ISMCP', standard: 'IS 808', standardsBody: 'BIS', country: 'IN', material: 'hot-rolled-steel', series: 'channel', fidelity: 'exact' },
+  JISC: { family: 'JISC', standard: 'JIS G 3192', standardsBody: 'JISC', country: 'JP', label: 'C (JIS)', material: 'hot-rolled-steel', series: 'channel', fidelity: 'exact' },
   C:   { family: 'C',   standard: 'IRAM-IAS U 500-509-4', standardsBody: 'IRAM-IAS', country: 'AR', material: 'hot-rolled-steel', series: 'channel', fidelity: 'nominalDimensions' },
   T:   { family: 'T',   standard: 'IRAM-IAS U 500-561', standardsBody: 'IRAM-IAS', country: 'AR', material: 'hot-rolled-steel', series: 'tee', fidelity: 'exact' },
   MC:  { family: 'MC',  standard: 'IRAM-IAS U 500-509-4', standardsBody: 'IRAM-IAS', country: 'AR', material: 'hot-rolled-steel', series: 'channel', fidelity: 'propertiesOnly' },
   L:   { family: 'L',   standard: 'EN 10056-1', standardsBody: 'CEN', country: 'EU', material: 'hot-rolled-steel', series: 'angle', fidelity: 'exact' },
   AUEA: { family: 'AUEA', standard: 'AS/NZS 3679.1', standardsBody: 'SA/SNZ', country: 'AU', label: 'EA (AS)', material: 'hot-rolled-steel', series: 'angle', fidelity: 'exact' },
   AUUA: { family: 'AUUA', standard: 'AS/NZS 3679.1', standardsBody: 'SA/SNZ', country: 'AU', label: 'UA (AS)', material: 'hot-rolled-steel', series: 'angle', fidelity: 'exact' },
+  ISA: { family: 'ISA', standard: 'IS 808', standardsBody: 'BIS', country: 'IN', material: 'hot-rolled-steel', series: 'angle', fidelity: 'exact' },
   CHS: { family: 'CHS', standard: 'IRAM-IAS U 500-218', standardsBody: 'IRAM-IAS', country: 'AR', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
   RHS: { family: 'RHS', standard: 'IRAM-IAS U 500-218', standardsBody: 'IRAM-IAS', country: 'AR', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
   SHS: { family: 'SHS', standard: 'IRAM-IAS U 500-218', standardsBody: 'IRAM-IAS', country: 'AR', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
@@ -194,6 +211,18 @@ export const DESIGN_CODES: DesignCode[] = [
     label: 'AS 4100',
     region: 'AU',
     families: ['AUUB', 'AUUC', 'AUTFB', 'AUWB', 'AUWC', 'AUPFC', 'AUEA', 'AUUA', 'AUCHS', 'AUSHS', 'AURHS'],
+  },
+  {
+    id: 'is-800',
+    label: 'IS 800',
+    region: 'IN',
+    families: ['ISMB', 'ISJB', 'ISLB', 'ISWB', 'ISSC', 'ISHB', 'NPB', 'WPB', 'PBP', 'ISMC', 'ISJC', 'ISLC', 'ISMCP', 'ISA'],
+  },
+  {
+    id: 'aij-steel',
+    label: 'AIJ',
+    region: 'JP',
+    families: ['JISH', 'JISI', 'JISC'],
   },
 ];
 

@@ -71,7 +71,9 @@ export type ProfileFamily =
   | 'UKC' | 'UBP' | 'W' | 'HP' | 'M' | 'C' | 'MC' | 'T'
   | 'UPN' | 'UPE' | 'UKPFC' | 'L' | 'RHS' | 'SHS' | 'CHS' | 'HFCHS'
   | 'HFSHS' | 'HFRHS' | 'CFCHS' | 'CFSHS' | 'CFRHS' | 'AUUB' | 'AUUC' | 'AUTFB'
-  | 'AUPFC' | 'AUEA' | 'AUUA' | 'AUWB' | 'AUWC' | 'AUCHS' | 'AUSHS' | 'AURHS';
+  | 'AUPFC' | 'AUEA' | 'AUUA' | 'AUWB' | 'AUWC' | 'AUCHS' | 'AUSHS' | 'AURHS'
+  | 'ISMB' | 'ISJB' | 'ISLB' | 'ISWB' | 'ISSC' | 'ISHB' | 'ISMC' | 'ISJC'
+  | 'ISLC' | 'ISMCP' | 'ISA' | 'NPB' | 'WPB' | 'PBP' | 'JISH' | 'JISI' | 'JISC';
 
 export type SectionShape = 'I' | 'H' | 'U' | 'L' | 'RHS' | 'CHS' | 'rect' | 'generic' | 'T' | 'invL' | 'C' | 'Z';
 
@@ -93,6 +95,10 @@ import { EN_HF_CHS, EN_HF_SHS, EN_HF_RHS, EN_CF_CHS, EN_CF_SHS, EN_CF_RHS } from
 import {
   AU_UB, AU_UC, AU_TFB, AU_PFC, AU_EA, AU_UA, AU_WB, AU_WC, AU_CHS, AU_SHS, AU_RHS,
 } from './au-sections';
+import {
+  IS_MB, IS_JB, IS_LB, IS_WB, IS_SC, IS_HB, IS_MC, IS_JC, IS_LC, IS_MCP, IS_A, IS_NPB, IS_WPB, IS_PBP,
+} from './is-sections';
+import { JIS_H, JIS_I, JIS_C } from './jis-sections';
 
 export interface SteelProfile {
   family: ProfileFamily;
@@ -125,6 +131,11 @@ export interface SteelProfile {
   j?: number;
   /** Toe radius (mm), where the producer tabulates one rather than the standard fixing it. */
   r2?: number;
+  /**
+   * Inner flange face slope (rise over run) of a tapered flange whose `tf` is quoted at the middle
+   * of the outstand, for the families that tabulate it per row.
+   */
+  slope?: number;
   /**
    * Root radius (mm) — the fillet between web and flange on IPE/HEA/HEB.
    *
@@ -273,13 +284,17 @@ export const PROFILE_FAMILIES: Record<ProfileFamily, SteelProfile[]> = {
   HFCHS: EN_HF_CHS, HFSHS: EN_HF_SHS, HFRHS: EN_HF_RHS, CFCHS: EN_CF_CHS, CFSHS: EN_CF_SHS, CFRHS: EN_CF_RHS,
   AUUB: AU_UB, AUUC: AU_UC, AUTFB: AU_TFB, AUPFC: AU_PFC, AUEA: AU_EA, AUUA: AU_UA, AUWB: AU_WB, AUWC: AU_WC,
   AUCHS: AU_CHS, AUSHS: AU_SHS, AURHS: AU_RHS,
+  ISMB: IS_MB, ISJB: IS_JB, ISLB: IS_LB, ISWB: IS_WB, ISSC: IS_SC, ISHB: IS_HB, NPB: IS_NPB, WPB: IS_WPB, PBP: IS_PBP,
+  ISMC: IS_MC, ISJC: IS_JC, ISLC: IS_LC, ISMCP: IS_MCP, ISA: IS_A,
+  JISH: JIS_H, JISI: JIS_I, JISC: JIS_C,
 };
 
 /** All families available */
 export const FAMILY_LIST: ProfileFamily[] = [
   'IPN', 'IPE', 'IPEA', 'IPEAA', 'IPEO', 'IPEV', 'HEB', 'HEA', 'HEAA', 'HEC', 'HEM', 'HE', 'HL', 'HD', 'HPE', 'UKB', 'UKC', 'UBP',
-  'AUUB', 'AUUC', 'AUTFB', 'AUWB', 'AUWC', 'W', 'HP', 'M',
-  'UPN', 'UPE', 'UKPFC', 'AUPFC', 'C', 'MC', 'T', 'L', 'AUEA', 'AUUA',
+  'AUUB', 'AUUC', 'AUTFB', 'AUWB', 'AUWC', 'ISMB', 'ISJB', 'ISLB', 'ISWB', 'ISSC', 'ISHB', 'NPB', 'WPB', 'PBP',
+  'JISH', 'JISI', 'W', 'HP', 'M',
+  'UPN', 'UPE', 'UKPFC', 'AUPFC', 'ISMC', 'ISJC', 'ISLC', 'ISMCP', 'JISC', 'C', 'MC', 'T', 'L', 'AUEA', 'AUUA', 'ISA',
   'RHS', 'SHS', 'CHS', 'HFRHS', 'HFSHS', 'HFCHS', 'CFRHS', 'CFSHS', 'CFCHS', 'AURHS', 'AUSHS', 'AUCHS',
 ];
 
@@ -289,7 +304,9 @@ export const ALL_PROFILES: SteelProfile[] = [
   ...EN_IPE_DEEP, ...EN_HEB_DEEP, ...EN_HEA_DEEP, ...EN_UPN_EXTRA,
   ...(['IPEA', 'IPEAA', 'IPEO', 'IPEV', 'HEAA', 'HEC', 'HE', 'HL', 'HD', 'HPE', 'UBP', 'UPE',
     'HFCHS', 'HFSHS', 'HFRHS', 'CFCHS', 'CFSHS', 'CFRHS',
-    'AUUB', 'AUUC', 'AUTFB', 'AUPFC', 'AUEA', 'AUUA', 'AUWB', 'AUWC', 'AUCHS', 'AUSHS', 'AURHS'] as const).flatMap((f) => PROFILE_FAMILIES[f]),
+    'AUUB', 'AUUC', 'AUTFB', 'AUPFC', 'AUEA', 'AUUA', 'AUWB', 'AUWC', 'AUCHS', 'AUSHS', 'AURHS',
+    'ISMB', 'ISJB', 'ISLB', 'ISWB', 'ISSC', 'ISHB', 'ISMC', 'ISJC', 'ISLC', 'ISMCP', 'ISA', 'NPB', 'WPB', 'PBP',
+    'JISH', 'JISI', 'JISC'] as const).flatMap((f) => PROFILE_FAMILIES[f]),
 ];
 
 /** Map from ProfileFamily to SectionShape */
@@ -301,12 +318,14 @@ export function familyToShape(family: ProfileFamily): SectionShape {
     case 'HEM': return 'H';
     case 'HEA': return 'I';
     case 'IPEA': case 'IPEAA': case 'IPEO': case 'IPEV': case 'HEAA': case 'HE': case 'HL': case 'UKB':
-    case 'AUUB': case 'AUTFB': case 'AUWB':
+    case 'AUUB': case 'AUTFB': case 'AUWB': case 'ISMB': case 'ISJB': case 'ISLB': case 'ISWB': case 'ISSC':
+    case 'NPB': case 'JISI':
       return 'I';
     case 'HEC': case 'HD': case 'HPE': case 'UBP': case 'AUUC': case 'AUWC':
+    case 'ISHB': case 'WPB': case 'PBP': case 'JISH':
       return 'H';
-    case 'UPE': case 'AUPFC': return 'U';
-    case 'AUEA': case 'AUUA': return 'L';
+    case 'UPE': case 'AUPFC': case 'ISMC': case 'ISJC': case 'ISLC': case 'ISMCP': case 'JISC': return 'U';
+    case 'AUEA': case 'AUUA': case 'ISA': return 'L';
     case 'HFRHS': case 'HFSHS': case 'CFRHS': case 'CFSHS': case 'AURHS': case 'AUSHS': return 'RHS';
     case 'HFCHS': case 'CFCHS': case 'AUCHS': return 'CHS';
     case 'UKC': return 'H';

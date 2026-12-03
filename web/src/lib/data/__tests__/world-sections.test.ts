@@ -2,15 +2,17 @@ import { describe, it, expect } from 'vitest';
 import * as EN from '../en-sections';
 import * as ENH from '../en-hollow';
 import * as AU from '../au-sections';
+import * as IS from '../is-sections';
+import * as JIS from '../jis-sections';
 import { ALL_PROFILES, FAMILY_LIST, PROFILE_FAMILIES, familyToShape, profileByName, type ProfileFamily } from '../steel-profiles';
 import { DESIGN_CODES, FAMILY_CLASSIFICATION, familyLabel } from '../section-catalog';
 import { EN_HEM } from '../en-hem';
 
 const rel = (a: number, b: number) => Math.abs(a - b) / b;
-const NEW = [...Object.values(EN), ...Object.values(ENH), ...Object.values(AU)].flat();
+const NEW = [...Object.values(EN), ...Object.values(ENH), ...Object.values(AU), ...Object.values(IS), ...Object.values(JIS)].flat();
 const codeFamilies = (id: string) => DESIGN_CODES.find((c) => c.id === id)!.families;
 
-describe('European, British and Australian section catalogues', () => {
+describe('European, British, Australian, Indian and Japanese section catalogues', () => {
   it('ships every producer range that two sources confirm', () => {
     const count = (f: ProfileFamily) => PROFILE_FAMILIES[f].length;
     expect([count('IPEA'), count('IPEAA'), count('IPEO'), count('IPEV'), count('HEAA'), count('HEC'), count('HE')]).toEqual([18, 9, 13, 5, 24, 12, 16]);
@@ -19,11 +21,18 @@ describe('European, British and Australian section catalogues', () => {
     expect([count('AUUB'), count('AUUC'), count('AUTFB'), count('AUPFC'), count('AUEA'), count('AUUA'), count('AUWB'), count('AUWC')]).toEqual([28, 13, 2, 10, 46, 19, 22, 18]);
     expect([count('AUCHS'), count('AUSHS'), count('AURHS')]).toEqual([73, 81, 85]);
     expect([count('HFCHS'), count('HFSHS'), count('HFRHS'), count('CFCHS'), count('CFSHS'), count('CFRHS')]).toEqual([97, 123, 161, 101, 96, 137]);
+    expect([count('ISMB'), count('ISJB'), count('ISLB'), count('ISWB'), count('ISSC'), count('ISHB')]).toEqual([14, 4, 21, 14, 9, 17]);
+    expect([count('ISMC'), count('ISJC'), count('ISLC'), count('ISMCP'), count('ISA')]).toEqual([20, 5, 15, 20, 202]);
+    expect([count('NPB'), count('WPB'), count('PBP'), count('JISH'), count('JISI'), count('JISC')]).toEqual([70, 121, 32, 54, 14, 15]);
     for (const p of NEW) expect(PROFILE_FAMILIES[p.family], p.name).toContain(p);
   });
 
-  it('keeps the designation mass within 1.25 % of A at 7850 kg/m³', () => {
-    for (const p of NEW) expect(rel(p.a * 0.785, p.weight), p.name).toBeLessThan(0.0125);
+  it('keeps the designation mass within 1.25 % of A at 7850 kg/m³, plus half its last printed digit', () => {
+    const misprinted = new Set(['ISMC 175 @ 22.7', 'ISMC 225 @ 30.7']);
+    const printed = (v: number) => 0.5 * 10 ** -((String(v).split('.')[1] ?? '').length) / v;
+    for (const p of NEW) {
+      if (!misprinted.has(p.name)) expect(rel(p.a * 0.785, p.weight), p.name).toBeLessThan(0.0125 + printed(p.weight));
+    }
   });
 
   it('gives every open section the dimensions its outline needs', () => {
@@ -59,6 +68,19 @@ describe('European, British and Australian section catalogues', () => {
     expect(profileByName('CF RHS 300x200x10')?.family).toBe('CFRHS');
     expect(profileByName('HEA 1000')?.h).toBe(990);
     expect(profileByName('UPN 400')?.h).toBe(400);
+    expect(profileByName('ISMB 300')?.family).toBe('ISMB');
+    expect(profileByName('ISHB 150 @ 30.6')?.b).toBe(153);
+    expect(profileByName('ISA 50x50x5')?.family).toBe('ISA');
+    expect(profileByName('H-400x200x8x13')?.family).toBe('JISH');
+    expect(profileByName('[-200x80x7.5x11')?.family).toBe('JISC');
+  });
+
+  it('draws a tapered flange from the slope its own row tabulates', () => {
+    const tapered = NEW.filter((p) => p.slope != null);
+    expect(new Set(tapered.map((p) => p.family))).toEqual(new Set(['AUTFB', 'ISMB', 'ISJB', 'ISLB', 'ISWB', 'ISSC', 'ISHB', 'ISMC', 'ISJC', 'ISLC', 'ISMCP', 'JISI', 'JISC']));
+    for (const p of tapered) expect(p.slope!, p.name).toBeLessThan(0.15);
+    expect(profileByName('ISMB 300')!.slope).toBe(0.1405);
+    expect(profileByName('ISHB 300')!.slope).toBe(0.0699);
   });
 
   it('carries the Orange Book Iy of the HEM 450', () => {
@@ -75,13 +97,18 @@ describe('European, British and Australian section catalogues', () => {
     expect(FAMILY_CLASSIFICATION.CFRHS).toMatchObject({ standard: 'EN 10219-2', material: 'cold-formed-steel', series: 'hollow' });
     expect(FAMILY_CLASSIFICATION.AUUB).toMatchObject({ standard: 'AS/NZS 3679.1', standardsBody: 'SA/SNZ', country: 'AU' });
     expect(FAMILY_CLASSIFICATION.AUWB.standard).toBe('AS/NZS 3679.2');
+    expect(FAMILY_CLASSIFICATION.ISMB).toMatchObject({ standard: 'IS 808', standardsBody: 'BIS', country: 'IN' });
+    expect(FAMILY_CLASSIFICATION.WPB.standard).toBe('IS 12778');
+    expect(FAMILY_CLASSIFICATION.JISH).toMatchObject({ standard: 'JIS G 3192', country: 'JP' });
   });
 
   it('offers European tubes under Eurocode 3 and the Australian range under AS 4100', () => {
     const ec3 = codeFamilies('eurocode-3');
     for (const f of ['HFCHS', 'CFRHS', 'UPE', 'HD', 'HEAA', 'IPEA'] as const) expect(ec3).toContain(f);
     for (const f of ['CHS', 'RHS', 'SHS'] as const) expect(ec3).not.toContain(f);
-    expect([...codeFamilies('as-4100')].sort()).toEqual(FAMILY_LIST.filter((f) => FAMILY_CLASSIFICATION[f].country === 'AU').sort());
+    for (const [code, country] of [['as-4100', 'AU'], ['is-800', 'IN'], ['aij-steel', 'JP']]) {
+      expect([...codeFamilies(code)].sort(), code).toEqual(FAMILY_LIST.filter((f) => FAMILY_CLASSIFICATION[f].country === country).sort());
+    }
     for (const f of FAMILY_LIST) expect(DESIGN_CODES.some((c) => c.families.includes(f)), f).toBe(true);
   });
 });
