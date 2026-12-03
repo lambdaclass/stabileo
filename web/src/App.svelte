@@ -122,7 +122,7 @@
    * this same state — and that path never calls this function. Watching the
    * state covers every path there is.
    */
-  $effect(() => { syncModelTabWithResults(basicPanel, basicDataTab); });
+  $effect(() => { if (uiStore.appMode === 'basico') syncModelTabWithResults(basicPanel, basicDataTab); });
 
   $effect(() => {
     const open = basicPanel !== null;
