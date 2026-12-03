@@ -8,7 +8,9 @@ import { buildListing } from '../listings';
 import { steelOptimise } from '../steel-optimise.svelte';
 import { buildProReportData } from '../../engine/pro-report-inputs';
 import { generateReportHtml, type ReportConfig } from '../../engine/pro-report';
-import { t } from '../../i18n';
+import { i18n, t } from '../../i18n';
+import { translatorAt } from '../../i18n/engine-text';
+import { caseSumRefusalText } from '../case-sum';
 import * as wasmSolver from '../../engine/wasm-solver';
 import type { AnalysisResults3D } from '../../engine/types-3d';
 import { stateSuiteCovers } from './suite-covers';
@@ -213,3 +215,22 @@ describe('#2670 the report lists a not-verified deflection once per span, as it 
   });
 });
 
+describe('#2670 round 130: the report words a deflection refusal in its own language', () => {
+  it.each([['es', 'en'], ['en', 'es']] as const)('interface in %s, report translator in %s: the reason and the report locale follow the report', (ui, report) => {
+    const before = i18n.locale;
+    try {
+      i18n.locale = ui;
+      const e = beam(false);
+      withPerCase((m) => m.delete(2));
+      const r = deflectionChecks().unverified.get(e)!;
+      const config: ReportConfig = { companyName: '', companyLogo: null, sections: { modelData: false, results: true, advancedAnalysis: false, storyDrift: false, diagnostics: false, quantities: false, loads: false, envelope: false, statics: false, deflections: true } } as never;
+      const data = buildProReportData({ config, t: translatorAt(report) })!;
+      const row = data.deflections!.find((d) => d.span === String(e))!;
+      expect(caseSumRefusalText(r, translatorAt(report))).not.toBe(caseSumRefusalText(r, translatorAt(ui)));
+      expect('reason' in row && row.reason).toBe(caseSumRefusalText(r, translatorAt(report)));
+      expect(data.locale).toBe(report);
+    } finally {
+      i18n.locale = before;
+    }
+  });
+});

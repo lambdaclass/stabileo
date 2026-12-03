@@ -32,6 +32,7 @@ import { definitionName, type DefinitionModel } from '../model/loads/floor-defin
 import { deflectionChecks } from '../store/serviceability';
 import { memberSpans } from '../store/service-deflection';
 import { caseSumRefusalText } from '../store/case-sum';
+import { activeTranslator, type LocaleTranslate } from '../i18n/engine-text';
 import { seismicDrifts } from './seismic-drift';
 import { regulationsStore } from '../store/regulations.svelte';
 import { findBehaviour } from '../codes/cirsoc103/behaviour';
@@ -40,7 +41,6 @@ import { shouldEmbedFlat2DModelIn3D } from './solver-service';
 import { activePerCombo3D } from '../store/active-results';
 import { modelStore, resultsStore, uiStore } from '../store';
 import { pointOnElementFormatter } from './calc-report-loads';
-import { i18n } from '../i18n';
 import type { ReportData, ReportConfig } from './pro-report';
 import { projectQuantities } from './quantities';
 import { staticsRows } from '../store/statics-rows';
@@ -263,9 +263,10 @@ export function buildProReportData(opts: {
    */
   advancedResults?: ReportData['advancedResults'];
   screenshot?: string;
-  t: Translate;
+  t: Translate | LocaleTranslate;
 }): ReportData | null {
   const { config, advancedResults, screenshot, t } = opts;
+  const reportT: LocaleTranslate = 'locale' in t ? t : activeTranslator;
   const reportFrame = makeFrame(config.axes ?? DEFAULT_AXES);
   const chosen = config.resultSetKey && config.resultSetKey !== 'screen' ? resultSet(config.resultSetKey, reportFrame) : null;
   if (chosen && !hasResultSet(config.resultSetKey!)) return null;
@@ -275,8 +276,8 @@ export function buildProReportData(opts: {
 
   const data: ReportData = {
     projectName: modelStore.model.name || 'Estructura',
-    date: new Date().toLocaleDateString(i18n.locale, { year: 'numeric', month: 'long', day: 'numeric' }),
-    locale: i18n.locale,
+    date: new Date().toLocaleDateString(reportT.locale, { year: 'numeric', month: 'long', day: 'numeric' }),
+    locale: reportT.locale,
     provenance: modelStore.model.provenance,
     nodes: [...modelStore.nodes.values()],
     elements: [...modelStore.elements.values()],
@@ -323,7 +324,7 @@ export function buildProReportData(opts: {
   const spanName = (span: readonly number[]) => (span.length > 1 ? `${span[0]}–${span[span.length - 1]}` : String(span[0]));
   const unverifiedDeflections = memberSpans(deflectionRun.unverified.keys()).map((span) => {
     const r = deflectionRun.unverified.get(span.find((id) => deflectionRun.unverified.has(id))!)!;
-    return { span: spanName(span), status: 'unverified' as const, reason: caseSumRefusalText(r) };
+    return { span: spanName(span), status: 'unverified' as const, reason: caseSumRefusalText(r, reportT) };
   });
   data.deflections = [...unverifiedDeflections, ...[...deflectionRun.rows.values()].flatMap((c) => {
     const key = c.deflection.span.join(',');
