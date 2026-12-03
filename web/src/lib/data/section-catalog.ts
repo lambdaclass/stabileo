@@ -132,6 +132,11 @@ export const FAMILY_CLASSIFICATION: Record<ProfileFamily, FamilyClassification> 
   AUCHS: { family: 'AUCHS', standard: 'AS/NZS 1163', standardsBody: 'SA/SNZ', country: 'AU', label: 'CHS (AS)', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
   AUSHS: { family: 'AUSHS', standard: 'AS/NZS 1163', standardsBody: 'SA/SNZ', country: 'AU', label: 'SHS (AS)', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
   AURHS: { family: 'AURHS', standard: 'AS/NZS 1163', standardsBody: 'SA/SNZ', country: 'AU', label: 'RHS (AS)', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
+  STKR: { family: 'STKR', standard: 'JIS G 3466', standardsBody: 'JISC', country: 'JP', label: 'STKR (JIS)', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
+  STK: { family: 'STK', standard: 'JIS G 3444', standardsBody: 'JISC', country: 'JP', label: 'STK (JIS)', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
+  ISSHS: { family: 'ISSHS', standard: 'IS 4923', standardsBody: 'BIS', country: 'IN', label: 'SHS (IS)', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
+  ISRHS: { family: 'ISRHS', standard: 'IS 4923', standardsBody: 'BIS', country: 'IN', label: 'RHS (IS)', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
+  ISCHS: { family: 'ISCHS', standard: 'IS 1161', standardsBody: 'BIS', country: 'IN', label: 'CHS (IS)', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
 };
 
 // ─── Design codes ──────────────────────────────────────────────────
@@ -218,13 +223,13 @@ export const DESIGN_CODES: DesignCode[] = [
     id: 'is-800',
     label: 'IS 800',
     region: 'IN',
-    families: ['ISMB', 'ISJB', 'ISLB', 'ISWB', 'ISSC', 'ISHB', 'NPB', 'WPB', 'PBP', 'ISMC', 'ISJC', 'ISLC', 'ISMCP', 'ISA'],
+    families: ['ISMB', 'ISJB', 'ISLB', 'ISWB', 'ISSC', 'ISHB', 'NPB', 'WPB', 'PBP', 'ISMC', 'ISJC', 'ISLC', 'ISMCP', 'ISA', 'ISSHS', 'ISRHS', 'ISCHS'],
   },
   {
     id: 'aij-steel',
     label: 'AIJ',
     region: 'JP',
-    families: ['JISH', 'JISI', 'JISC'],
+    families: ['JISH', 'JISI', 'JISC', 'STKR', 'STK'],
   },
 ];
 

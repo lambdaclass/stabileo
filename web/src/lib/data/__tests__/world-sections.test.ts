@@ -26,6 +26,7 @@ describe('European, British, Australian, Indian, Japanese and Brazilian section 
     expect([count('ISMC'), count('ISJC'), count('ISLC'), count('ISMCP'), count('ISA')]).toEqual([20, 5, 15, 20, 202]);
     expect([count('NPB'), count('WPB'), count('PBP'), count('JISH'), count('JISI'), count('JISC')]).toEqual([70, 121, 32, 54, 14, 15]);
     expect([count('BRW'), count('BRHP')]).toEqual([99, 8]);
+    expect([count('STKR'), count('STK'), count('ISSHS'), count('ISRHS'), count('ISCHS')]).toEqual([212, 152, 58, 26, 80]);
     for (const p of NEW) expect(PROFILE_FAMILIES[p.family], p.name).toContain(p);
   });
 
@@ -78,6 +79,8 @@ describe('European, British, Australian, Indian, Japanese and Brazilian section 
     expect(profileByName('[-200x80x7.5x11')?.family).toBe('JISC');
     expect(profileByName('W 310 x 38,7')?.family).toBe('BRW');
     expect(profileByName('W310x38.7')?.family).toBe('BRW');
+    expect(profileByName('STKR 100x100x3.2')?.family).toBe('STKR');
+    expect(profileByName('IS CHS 21.3x2')?.family).toBe('ISCHS');
   });
 
   it('draws a tapered flange from the slope its own row tabulates', () => {

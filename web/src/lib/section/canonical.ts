@@ -54,7 +54,7 @@ const GEOMETRY_BACKED_FAMILIES = new Set<string>(
 );
 const PARALLEL_CHANNELS = new Set<string>(['UKPFC', 'UPE', 'AUPFC']);
 const ANGLES = new Set<string>(['L', 'AUEA', 'AUUA', 'ISA']);
-const ROUND_TUBES = new Set<string>(['CHS', 'HFCHS', 'CFCHS', 'AUCHS']);
+const ROUND_TUBES = new Set<string>(['CHS', 'HFCHS', 'CFCHS', 'AUCHS', 'STK', 'ISCHS']);
 
 /** Outer and inner corner radii of a rolled rectangular tube, as its standard fixes them. */
 function tubeCorners(family: string, t: number): { outer: number; inner: number } {
