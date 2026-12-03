@@ -8,6 +8,7 @@ import { noteDesignHeldIfOff } from './design-presence';
 import { adoptLoadCases } from './load-cases-mode';
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
+import { withSavedCovers } from '../model/stored-design-data';
 import { historyStore } from './history.svelte';
 import { uiStore } from './ui.svelte';
 import { is3DWorkspace } from '../utils/workspace';
@@ -382,7 +383,7 @@ export function adoptStoredProject(raw: ModelSnapshot, name: string, analysisMod
 }
 
 export function storedProjectSnapshot(snapshot: ModelSnapshot, mode: ModelSnapshot['analysisMode']): ModelSnapshot {
-  return { ...snapshot, analysisMode: mode ?? snapshot.analysisMode };
+  return withSavedCovers({ ...snapshot, analysisMode: mode ?? snapshot.analysisMode });
 }
 
 function acceptStoredProjectSnapshot(snapshot: ModelSnapshot, mode: ModelSnapshot['analysisMode']): ModelSnapshot {

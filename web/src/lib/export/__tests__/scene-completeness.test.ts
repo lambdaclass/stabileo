@@ -42,6 +42,7 @@ import { plainDeepCopy } from '../../utils/plain-deep-copy';
 import '../../engine/design/adapters/cirsoc201-adapter';
 import '../../engine/design/adapters/unsupported-adapter';
 import { stateSuiteLateral } from '../../store/__tests__/suite-lateral';
+import { stateSuiteCovers } from '../../store/__tests__/suite-covers';
 
 interface Built {
   frameIds: number[];
@@ -165,7 +166,7 @@ describe('the 7-storey building is more than column longitudinals', () => {
      * drilling defect; see beam-reinforcement-audit.test.ts), so five beams are turned about
      * their axis here, which makes some bend about both axes for a real reason.
      */
-    const rolled = await build(async () => { await modelStore.loadExample('pro-edificio-7p'); applyVariant({ ...ROLLED_BEAMS, ...RELEASED_CORE }); });
+    const rolled = await build(async () => { await modelStore.loadExample('pro-edificio-7p'); stateSuiteCovers(); applyVariant({ ...ROLLED_BEAMS, ...RELEASED_CORE }); });
     const named = rolled.scene.provisionalMembers;
     expect(named.length, 'the proposals are named').toBeGreaterThan(0);
     for (const id of named) expect(ROLLED_BEAMS.rollBeams.ids, `member ${id} was turned`).toContain(id);

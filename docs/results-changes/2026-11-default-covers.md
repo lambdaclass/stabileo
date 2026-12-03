@@ -26,9 +26,11 @@ Only projects that never stored their covers: a project's design data, once writ
 covers it holds (`migrateDesignData` reads them back as saved), so the change is told only where
 the snapshot has no stated covers (`defaultDesignCovers`). In those projects every beam and column
 has 5 mm less effective depth: the flexural and shear capacities of the CIRSOC 201 code check drop
-by about 1 to 2 % and the ratios rise as much. In the results corpus, five RC models and the
-footing model's frame move that way (`design.rc`, `design.member`); no verdict turns to fail, and
-five checks of the diagnostic model go from ok to warn. A new footing takes 55 mm; footings
+by about 1 to 2 % and the ratios rise as much. In the results corpus, five RC models built as new
+projects move that way (`design.rc`, `design.member`); no verdict turns to fail, and five checks of
+the diagnostic model go from ok to warn. A project saved before 2026-12-03 that states no covers
+reopens with the 25 mm it was designed with, stated in its design data, so its results do not move:
+the corpus's footing model, opened from its saved file, keeps its snapshot. A new footing takes 55 mm; footings
 already in a project keep the cover they were placed with.
 
 **What to re-check:** concrete projects that never set their covers in the design data.

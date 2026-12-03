@@ -3,6 +3,7 @@
 // v2: compact JSON + fflate deflate + base64url (new default)
 
 import { canonicalizeModelAliases, ModelAliasConflict, NO_RELEASE } from '../model/canonical-aliases';
+import { withSavedCovers } from '../model/stored-design-data';
 import { adoptLoadCases } from '../store/load-cases-mode';
 import { defaultCodeSettings } from '../codes/project-code-settings';
 import { emptyDetailingStore } from '../engine/detailing/assembly';
@@ -255,6 +256,7 @@ function toCompact(snapshot: ModelSnapshot, meta?: ShareMeta): Record<string, un
   // Which build last solved it (provenance/solve-stamp.ts): without it every opened link would
   // read as solved with the oldest version and raise the re-check notice.
   if (snapshot.solvedWith) c.sw = snapshot.solvedWith;
+  if (snapshot.coverDefaults) c.cd = snapshot.coverDefaults;
 
   // Nodes: [[id, x, y, z?], ...]  (z omitted when undefined/0 in 2D)
   c.n = snapshot.nodes.map(([, v]) => {
@@ -483,6 +485,7 @@ function fromCompact(c: Record<string, unknown>): DecodedCompactSnapshot {
     ...(c.dp !== undefined ? { drawPlane2D: c.dp } : {}),
     name: c.nm as string | undefined,
     localAxisConvention: c.lx as ModelSnapshot['localAxisConvention'],
+    ...(c.cd === 'table' ? { coverDefaults: 'table' as const } : {}),
     ...(c.sw && typeof c.sw === 'object' ? { solvedWith: c.sw as ModelSnapshot['solvedWith'] } : {}),
 
     // Nodes
@@ -972,7 +975,7 @@ export function loadFromURLHash(): 'data' | 'embed' | null {
 
   const loadedMode = applyLinkMode(snapshot.analysisMode);
 
-  modelStore.restore(snapshot);
+  modelStore.restore(withSavedCovers(snapshot));
   adoptLoadCases();
   restoreMeta(snapshot);
   // Same pre-metadata convention note as a .ded open — a shared link is the most

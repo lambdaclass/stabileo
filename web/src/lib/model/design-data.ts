@@ -198,6 +198,8 @@ function meshBarLists(source: Record<string, unknown> = {}) {
   };
 }
 
+export const LEGACY_DEFAULT_COVERS: Readonly<Record<DesignKind, number>> = { beam: 0.025, column: 0.025, slab: 0.025, wall: 0.025, footing: 0.025 };
+
 export function defaultDesignData(): ProjectDesignData {
   const assumptions = readSheetAssumptions?.();
   const meshBars = meshBarLists();
@@ -208,7 +210,7 @@ export function defaultDesignData(): ProjectDesignData {
     stirrupDiaMm: preferredBar(stirrups, 8),
     covers: tableCovers()
       ? { beam: 0.03, column: 0.03, slab: 0.025, wall: 0.025, footing: 0.055 }
-      : { beam: 0.025, column: 0.025, slab: 0.025, wall: 0.025, footing: 0.025 },
+      : { ...LEGACY_DEFAULT_COVERS },
     exposure: { beam: 'interior', column: 'interior', slab: 'interior', wall: 'interior', footing: 'ground' },
     longDiametersMm: BAR_DIAMETERS_MM.filter((d) => d >= 10),
     stirrupDiametersMm: stirrups,

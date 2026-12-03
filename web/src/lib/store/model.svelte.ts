@@ -5,7 +5,7 @@ import { is3DWorkspace, isAnalysisMode } from '../utils/workspace';
 import { ModelInputError, migrateModelConstraints, modelInputRefusal, requireCombinationInput, requireLoadInput, requireModelInput, requireStoredProjectInput, requireStructureInput, supportWithStoredId } from '../engine/model-input-numbers';
 import { canonicalizeLoadAliases, canonicalizeModelAliases, NO_RELEASE } from '../model/canonical-aliases';
 import { accountingProjection, scenarioSurfaceAdjustment } from '../engine/accounting-source';
-import { defaultDesignData } from '../model/design-data';
+import { defaultDesignData, tableCovers } from '../model/design-data';
 import { migrateStoredDesignData } from '../model/stored-design-data';
 import { globalAxes } from '../features';
 import type { SupportType } from '../model/support-types';
@@ -2489,6 +2489,7 @@ function createModelStore() {
         // Stamp the corrected local-axis convention on every snapshot/save so
         // models written from now on are self-describing.
         localAxisConvention: snap.localAxisConvention ?? 'zUpStrongAxis',
+        ...(tableCovers() ? { coverDefaults: 'table' as const } : {}),
         codeSettings: snap.codeSettings
           ? (JSON.parse(JSON.stringify(snap.codeSettings)) as ProjectCodeSettings)
           : defaultCodeSettings(),

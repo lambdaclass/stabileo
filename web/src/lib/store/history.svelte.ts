@@ -78,6 +78,7 @@ export interface ModelSnapshot {
   /** Background drawings laid at levels (`model/underlay.ts`). Absent: none. */
   underlays?: import('../model/underlay').Underlay[];
   designData?: import('../model/design-data').StoredDesignData;
+  coverDefaults?: 'table';
   designDecisions?: import('../design-contract/decisions').StoredDecisions;
   /** Structural grid and named levels. Absent: none defined. */
   grid?: import('../model/grid').StructuralGrid;

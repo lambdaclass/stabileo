@@ -36,6 +36,7 @@ export const DERIVED_FIELDS: Readonly<Record<string, string>> = Object.freeze({
   jointDesigns: 'Connection designs produced for the current node numbering.',
   solvedWith: 'Which build last solved the project (provenance/solve-stamp.ts); written by a solve.',
   pendingRecheckNotice: 'An unread result re-check notice (provenance/recheck); cleared only by acknowledging it, never typed by a user.',
+  coverDefaults: 'Which cover defaults the project was saved under; written by every save, never typed by a user.',
 });
 
 /**
