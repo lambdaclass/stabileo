@@ -1,27 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { UK_UB, UK_UC, UK_PFC } from '../uk-sections';
-import { resolveCanonicalSection } from '../../section/canonical';
-import { hasCanonicalGeometryExport } from '../../engine/wasm-solver';
-import { ALL_PROFILES, PROFILE_FAMILIES, familyToShape, profileByName } from '../steel-profiles';
+import { ALL_PROFILES, PROFILE_FAMILIES, familyToShape, profileByName, searchProfiles } from '../steel-profiles';
 import { DESIGN_CODES, FAMILY_CLASSIFICATION } from '../section-catalog';
-import type { Section } from '../../store/model.svelte';
 
 const UK = [...UK_UB, ...UK_UC, ...UK_PFC];
 const rel = (a: number, b: number) => Math.abs(a - b) / b;
-const d = hasCanonicalGeometryExport() ? describe : describe.skip;
-
-d('British UB, UC and PFC outlines', () => {
-  for (const p of UK) {
-    it(`${p.name}: the outline gives the producer's A, Iy and Iz`, () => {
-      const r = resolveCanonicalSection({ id: 1, name: p.name, a: p.a * 1e-4, iz: p.iz * 1e-8 } as Section);
-      expect(r.state).toBe('geometry-backed');
-      if (r.state !== 'geometry-backed') return;
-      expect(rel(r.properties.a * 1e4, p.a)).toBeLessThan(0.006);
-      expect(rel(r.properties.iy * 1e8, p.iy)).toBeLessThan(0.006);
-      expect(rel(r.properties.iz * 1e8, p.iz)).toBeLessThan(0.008);
-    });
-  }
-});
 
 describe('British section catalogue', () => {
   it('ships the full producer ranges', () => {
@@ -53,7 +36,15 @@ describe('British section catalogue', () => {
     expect(profileByName('305×305×97 UC')?.name).toBe('UKC 305x305x97');
     expect(profileByName('PFC 150x75x18')?.name).toBe('UKPFC 150x75x18');
     expect(profileByName('UKPFC 430x100x64')?.name).toBe('UKPFC 430x100x64');
+    expect(profileByName('457 x 191 x 67 UKB')?.name).toBe('UKB 457x191x67');
+    expect(profileByName('305x305x97 UKC')?.name).toBe('UKC 305x305x97');
     expect(profileByName('UB 457x191x66')).toBeNull();
+  });
+
+  it('finds sections in the picker search written the British way', () => {
+    expect(searchProfiles('UB 457').map((p) => p.name)).toContain('UKB 457x191x67');
+    expect(searchProfiles('UB 457').every((p) => p.family === 'UKB')).toBe(true);
+    expect(searchProfiles('HEB 30').map((p) => p.name)).toContain('HEB 300');
   });
 
   it('classifies the families under BS EN 10365 and offers them with Eurocode 3', () => {

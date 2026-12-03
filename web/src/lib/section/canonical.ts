@@ -300,9 +300,6 @@ export function resolveCanonicalSection(sec: Section): ResolvedSection {
         profile.name,
       );
     }
-    // American channels — 1:6 flange taper, roller radius constant per rolling
-    // depth, tf quoted at mid-overhang. The C9 group ships radius 0 because its
-    // published clear web depth is not a geometry; see iram-c.ts.
     // Tapered flanges that tabulate their slope, both radii and tf at the middle of the outstand.
     if (profile.slope != null) {
       const channel = familyToShape(profile.family) === 'U';
@@ -337,6 +334,9 @@ export function resolveCanonicalSection(sec: Section): ResolvedSection {
         profile.name,
       );
     }
+    // American channels — 1:6 flange taper, roller radius constant per rolling
+    // depth, tf quoted at mid-overhang. The C9 group ships radius 0 because its
+    // published clear web depth is not a geometry; see iram-c.ts.
     if (profile.family === 'C') {
       const missing: string[] = [];
       if (profile.tw == null) missing.push('tw');

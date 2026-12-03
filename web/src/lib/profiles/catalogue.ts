@@ -36,10 +36,12 @@ import {
   type ProfileFamily, type SectionShape, type SteelProfile,
 } from '../data/steel-profiles';
 import {
-  FAMILY_CLASSIFICATION, DESIGN_CODES, familiesForCode,
+  FAMILY_CLASSIFICATION, DESIGN_CODES, STANDARDS_BODIES, familiesForCode,
   type FamilyClassification, type SectionSeries, type GeometryFidelity,
 } from '../data/section-catalog';
 import { IRAM_L } from '../data/iram-angles';
+
+export { STANDARDS_BODIES };
 
 /** The catalogue name. What the model stores, and what `resolveProfile` looks up. */
 export type ProfileId = string;

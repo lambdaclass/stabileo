@@ -359,10 +359,18 @@ export function searchProfiles(query: string, family?: ProfileFamily): SteelProf
   if (!query.trim()) return source;
 
   const q = query.trim().toLowerCase();
-  return source.filter(p => p.name.toLowerCase().includes(q));
+  const kq = profileKey(query);
+  return source.filter((p) => p.name.toLowerCase().includes(q) || keyOf(p).includes(kq));
 }
 
-const UK_SERIES_KEY: Record<string, string> = { ub: 'b', uc: 'c', pfc: 'pfc' };
+const KEYS = new WeakMap<SteelProfile, string>();
+function keyOf(p: SteelProfile): string {
+  let k = KEYS.get(p);
+  if (k === undefined) KEYS.set(p, (k = profileKey(p.name)));
+  return k;
+}
+
+const UK_SERIES_KEY: Record<string, string> = { ub: 'b', ukb: 'b', uc: 'c', ukc: 'c', pfc: 'pfc', ukpfc: 'pfc' };
 
 /** A profile name reduced to what tells two profiles apart: no spaces, no case, `x` for `×`. */
 function profileKey(name: string): string {
@@ -370,8 +378,8 @@ function profileKey(name: string): string {
   // The European notation writes the series after the size: HE 200 B is the HEB 200.
   const he = k.match(/^he(\d+)(aa|[abmc])$/);
   if (he) return `he${he[2]}${he[1]}`;
-  const before = k.match(/^(?:uk)?(ub|uc|pfc)(\d[\dx.]*)$/);
-  const after = k.match(/^(\d[\dx.]*?)(?:uk)?(ub|uc|pfc)$/);
+  const before = k.match(/^(ukpfc|ukb|ukc|ub|uc|pfc)(\d[\dx.]*)$/);
+  const after = k.match(/^(\d[\dx.]*?)(ukpfc|ukb|ukc|ub|uc|pfc)$/);
   const series = before?.[1] ?? after?.[2];
   if (series) return `uk${UK_SERIES_KEY[series]}${before?.[2] ?? after?.[1]}`;
   return k;
@@ -387,7 +395,7 @@ function profileKey(name: string): string {
 export function profileByName(name: string): SteelProfile | null {
   const want = profileKey(name);
   if (!want) return null;
-  return ALL_PROFILES.find((p) => profileKey(p.name) === want) ?? null;
+  return ALL_PROFILES.find((p) => keyOf(p) === want) ?? null;
 }
 
 /**

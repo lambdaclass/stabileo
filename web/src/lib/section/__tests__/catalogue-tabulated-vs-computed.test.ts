@@ -27,14 +27,13 @@ const sec = (p: P) => ({ id: 1, name: p.name, a: p.a * 1e-4, iy: p.iy * 1e-8, iz
  * Largest admissible |computed/tabulated − 1| per family, A / I.
  *
  *   EN (IPE, HE, IPN, UPN, L): exact producer dimensions and radii — table rounding only. UPN 65
- *     prints A and Iz to three figures; the HL 1100 areas are 4.3 cm² below their own outlines in
- *     every producer table while their inertias agree (en-sections.ts).
+ *     prints A and Iz to three figures.
  *   British, Australian and EN hollow: the producers' own dimensions and the standards' radii.
  *   IS 808: the channels' weak-axis inertia disagrees with their own dimensions by up to 1.8 % in
  *     the 1964, 1989 and 2021 tables alike, and ISLB 250-350 and ISSC 250 tabulate a toe radius
- *     larger than their flange tip, which the outline has to hold to the tip (3.6 % on Iz). On 15
- *     angles neither the 1989 nor the 2021 table matches its own dimensions, by up to 2.2 % on A
- *     and 4.3 % on I.
+ *     larger than their flange tip, which the outline has to hold to the tip (3.6 % on Iz). The
+ *     angles' 1989 properties are for a toe the standard leaves "reasonably square", up to 3.1 % on
+ *     A and 4.5 % on I below the sharp-toed outline.
  *   Every family: half a unit of the last printed digit, which is what a small angle's 0.4 cm⁴
  *     is worth.
  *   W, HP, M, C: the IRAM tables mark hw and r as nominal and derive A from the nominal mass,
@@ -46,7 +45,7 @@ const BOUND: Record<string, [number, number]> = {
   IPE: [0.006, 0.006], HEA: [0.006, 0.006], HEB: [0.006, 0.006], HEM: [0.006, 0.006],
   IPN: [0.006, 0.006], UPN: [0.006, 0.009],
   IPEA: [0.006, 0.008], IPEAA: [0.006, 0.008], IPEO: [0.006, 0.008], IPEV: [0.006, 0.008],
-  HEAA: [0.006, 0.008], HEC: [0.006, 0.008], HE: [0.006, 0.008], HL: [0.011, 0.008], HD: [0.006, 0.008],
+  HEAA: [0.006, 0.008], HEC: [0.006, 0.008], HE: [0.006, 0.008], HL: [0.006, 0.008], HD: [0.006, 0.008],
   HPE: [0.006, 0.008], UBP: [0.006, 0.008], UPE: [0.006, 0.008],
   UKB: [0.006, 0.008], UKC: [0.006, 0.008], UKPFC: [0.006, 0.008],
   HFCHS: [0.006, 0.008], HFSHS: [0.006, 0.008], HFRHS: [0.006, 0.008],
@@ -55,7 +54,7 @@ const BOUND: Record<string, [number, number]> = {
   AUPFC: [0.006, 0.008], AUEA: [0.006, 0.008], AUUA: [0.006, 0.008],
   AUCHS: [0.006, 0.008], AUSHS: [0.006, 0.008], AURHS: [0.006, 0.008],
   ISMB: [0.006, 0.008], ISJB: [0.006, 0.008], ISLB: [0.007, 0.037], ISWB: [0.006, 0.008], ISSC: [0.006, 0.016], ISHB: [0.006, 0.008],
-  ISMC: [0.006, 0.019], ISJC: [0.006, 0.019], ISLC: [0.006, 0.019], ISMCP: [0.006, 0.008], ISA: [0.025, 0.045], NPB: [0.006, 0.008],
+  ISMC: [0.006, 0.019], ISJC: [0.006, 0.019], ISLC: [0.006, 0.019], ISMCP: [0.006, 0.008], ISA: [0.031, 0.045], NPB: [0.006, 0.008],
   WPB: [0.006, 0.008], PBP: [0.006, 0.009], JISH: [0.006, 0.008], JISI: [0.006, 0.008], JISC: [0.006, 0.008],
   BRW: [0.006, 0.008], BRHP: [0.006, 0.008],
   STKR: [0.006, 0.008], STK: [0.006, 0.008], ISSHS: [0.006, 0.008], ISRHS: [0.006, 0.008], ISCHS: [0.006, 0.008],

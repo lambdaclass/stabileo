@@ -9,9 +9,9 @@
  *
  * Cross-checked against the ArcelorMittal Orange Book, UK edition (orangebook.arcelormittal.com,
  * nodes 35, 246 and 259, data by the SCI). Depths, widths and thicknesses agree; the root radius
- * does not, because each mill rolls its own: British Steel uses the BS 4-1 radii (7.6, 8.9, 10.2,
- * 12.7, 16.5, 19.1 mm, and 20 mm on its newer rolls), ArcelorMittal 8, 10, 13 and 20 mm, which is
- * why their IT differ by a few per cent. A and Iy are those of each producer's own outline.
+ * does not, because each mill rolls its own: British Steel uses the BS 4-1 radii on its beams and
+ * columns (7.6, 8.9, 12.7, 19.1, 24.1 and 30 mm, and 20 mm on its newer rolls) and 12 or 15 mm on
+ * its channels, ArcelorMittal 8, 10, 13 and 20 mm, which is why their IT differ by a few per cent. A and Iy are those of each producer's own outline.
  *
  * Two departures from the producer's table:
  * - The four 406 x 260 beams are left out: their property rows are printed as "410 x 260", and the

@@ -8,7 +8,7 @@ import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import { memberLengths } from '../unbraced-length';
 import { familyByWeight, lightestPassing, verdictFor } from '../profile-optimise';
 import { steelGoverningRatio, type SteelMemberDemand } from '../../verification-service';
-import { profileToSectionFull, PROFILE_FAMILIES } from '../../../data/steel-profiles';
+import { familyToShape, profileToSectionFull, PROFILE_FAMILIES } from '../../../data/steel-profiles';
 import { modelStore } from '../../../store/model.svelte';
 import { resultsStore } from '../../../store/results.svelte';
 import { historyStore } from '../../../store/history.svelte';
@@ -231,7 +231,7 @@ describe('a stated Lb is part of the model', () => {
   });
 });
 
-import { candidates, deflectionRatio, I_FAMILIES } from '../profile-optimise';
+import { candidates, deflectionRatio, I_FAMILIES, optimiseFamilies } from '../profile-optimise';
 
 describe('the search, widened and bounded', () => {
   const beam = (M: number, Lb: number) => [{ elementId: 1, demand: manualSteelDemand({ ...noDemand, MuStrong: M, Vu: M / 2 }), lengths: { L: Lb, Lb } }];
@@ -348,5 +348,22 @@ describe('pruning by the plastic bound', () => {
       }
     }
     expect(mayPass(familyByWeight('IPE')[0]!, beam(150, 2), steel)).toBe(false);
+  });
+});
+
+describe('the families the optimiser offers', () => {
+  it('stays within the design codes of the families a model uses', () => {
+    const european = optimiseFamilies(['IPE', 'HEB']);
+    expect(european).toEqual(expect.arrayContaining(['IPE', 'HEA', 'HEB', 'HEM', 'HL', 'UKB']));
+    expect(european).not.toContain('ISMB');
+    expect(european).not.toContain('AUUB');
+    expect(optimiseFamilies(['ISMB'])).toEqual(I_FAMILIES.filter((f) => ['ISMB', 'ISJB', 'ISLB', 'ISWB', 'ISSC', 'ISHB', 'NPB', 'WPB', 'PBP'].includes(f)));
+    expect(optimiseFamilies([])).toEqual([...I_FAMILIES]);
+  });
+
+  it('offers only doubly symmetric I and H families', () => {
+    for (const f of I_FAMILIES) expect(['I', 'H'], f).toContain(familyToShape(f));
+    expect(I_FAMILIES).toContain('JISH');
+    expect(I_FAMILIES).not.toContain('UPE');
   });
 });

@@ -20,6 +20,7 @@
  * a loop that does not converge would present nothing at all.
  */
 
+import { DESIGN_CODES } from '../../data/section-catalog';
 import { FAMILY_LIST, PROFILE_FAMILIES, familyToShape, profileToSectionFull, type ProfileFamily, type SteelProfile } from '../../data/steel-profiles';
 import { checkSteelMember, steelGoverningRatio, type SteelMemberDemand, type SteelSegmentDiagram } from '../verification-service';
 import type { MemberEnd } from './tension-connection';
@@ -63,6 +64,16 @@ export interface OptimiseCriteria {
 
 /** Families the member checker can read: its expressions are those of doubly symmetric I and H. */
 export const I_FAMILIES: readonly ProfileFamily[] = FAMILY_LIST.filter((f) => ['I', 'H'].includes(familyToShape(f)));
+
+/**
+ * The I and H families worth offering beside the ones a model already uses: those a design code
+ * offers together with any of them. With none in use, every one.
+ */
+export function optimiseFamilies(used: readonly ProfileFamily[]): ProfileFamily[] {
+  if (used.length === 0) return [...I_FAMILIES];
+  const near = new Set(DESIGN_CODES.filter((c) => used.some((f) => c.families.includes(f))).flatMap((c) => c.families));
+  return I_FAMILIES.filter((f) => near.has(f) || used.includes(f));
+}
 
 /** The candidates, lightest first, across the families asked for and within the size limits. */
 export function candidates(criteria: OptimiseCriteria, current: ProfileFamily): SteelProfile[] {

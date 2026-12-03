@@ -148,7 +148,7 @@ describe('a built choice', () => {
  * The surviving path can still create everything the removed one could.
  *
  * `ProSectionsTab` used to add a section by calling `modelStore.addSection` from an inline
- * table row; that path is gone and `toSectionFields` is the only one left. Fifteen families is
+ * table row; that path is gone and `toSectionFields` is the only one left. The family count is
  * not a number to take on trust after a deletion, so it is read from the catalogue and walked —
  * a family that stopped resolving, or one more that appeared, fails here.
  */

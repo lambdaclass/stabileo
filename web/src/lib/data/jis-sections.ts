@@ -10,7 +10,9 @@
  * STKR: Nippon Steel Metal Products' table, which states the corners (2t outside, t inside), checked
  * against Nippon Steel's pipe catalogue and Maruichi's; STK: the Nippon Steel handbook, its masses
  * checked against the pipe catalogue. STKR 250 x 250 x 12 carries Maruichi's 86.8 kg/m, which its
- * area gives, over the 88.8 the first table prints.
+ * area gives, over the 88.8 the first table prints; STK 457.2 x 12.7 and STKR 75 x 75 x 1.6 carry
+ * the area their own mass and the standard's formula give (177.3 and 4.632 cm², printed 177.8 and
+ * 4.623).
  *
  * The JIS tables do not print the flange slope. Fitted against every row with the thickness at
  * the middle of the outstand, the I-beams slope at 8° (0.1405) and the channels at 5° (0.0875), to
@@ -138,7 +140,7 @@ export const JIS_STKR: SteelProfile[] = [
   { family: 'STKR', name: 'STKR 75x45x3.2', h: 75, b: 45, a: 7.007, iy: 50.8, iz: 22.8, weight: 5.5, t: 3.2 },
   { family: 'STKR', name: 'STKR 75x45x4.5', h: 75, b: 45, a: 9.469, iy: 65, iz: 28.9, weight: 7.43, t: 4.5 },
   { family: 'STKR', name: 'STKR 75x45x6', h: 75, b: 45, a: 12.03, iy: 77.2, iz: 33.9, weight: 9.45, t: 6 },
-  { family: 'STKR', name: 'STKR 75x75x1.6', h: 75, b: 75, a: 4.623, iy: 41.3, iz: 41.3, weight: 3.64, t: 1.6 },
+  { family: 'STKR', name: 'STKR 75x75x1.6', h: 75, b: 75, a: 4.632, iy: 41.3, iz: 41.3, weight: 3.64, t: 1.6 },
   { family: 'STKR', name: 'STKR 75x75x2.3', h: 75, b: 75, a: 6.552, iy: 57.1, iz: 57.1, weight: 5.14, t: 2.3 },
   { family: 'STKR', name: 'STKR 75x75x3.2', h: 75, b: 75, a: 8.927, iy: 75.5, iz: 75.5, weight: 7.01, t: 3.2 },
   { family: 'STKR', name: 'STKR 75x75x4.5', h: 75, b: 75, a: 12.17, iy: 98.6, iz: 98.6, weight: 9.55, t: 4.5 },
@@ -399,7 +401,7 @@ export const JIS_STK: SteelProfile[] = [
   { family: 'STK', name: 'STK 457.2x9', h: 457.2, b: 457.2, a: 126.7, iy: 31800, iz: 31800, weight: 99.5, t: 9 },
   { family: 'STK', name: 'STK 457.2x9.5', h: 457.2, b: 457.2, a: 133.6, iy: 33500, iz: 33500, weight: 105, t: 9.5 },
   { family: 'STK', name: 'STK 457.2x12', h: 457.2, b: 457.2, a: 167.6, iy: 41600, iz: 41600, weight: 132, t: 12 },
-  { family: 'STK', name: 'STK 457.2x12.7', h: 457.2, b: 457.2, a: 177.8, iy: 43800, iz: 43800, weight: 139, t: 12.7 },
+  { family: 'STK', name: 'STK 457.2x12.7', h: 457.2, b: 457.2, a: 177.3, iy: 43800, iz: 43800, weight: 139, t: 12.7 },
   { family: 'STK', name: 'STK 457.2x16', h: 457.2, b: 457.2, a: 221.8, iy: 54000, iz: 54000, weight: 174, t: 16 },
   { family: 'STK', name: 'STK 457.2x19', h: 457.2, b: 457.2, a: 261.6, iy: 62900, iz: 62900, weight: 205, t: 19 },
   { family: 'STK', name: 'STK 500x9', h: 500, b: 500, a: 138.8, iy: 41800, iz: 41800, weight: 109, t: 9 },

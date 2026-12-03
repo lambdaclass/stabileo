@@ -4,7 +4,7 @@
 // No torsion (T=0) and no out-of-plane shear (V_z=0).
 
 import type { Section } from '../store/model.svelte';
-import { ALL_PROFILES, type SectionShape } from '../data/steel-profiles';
+import { ALL_PROFILES, familyToShape, profileByName, type SectionShape } from '../data/steel-profiles';
 import type { ElementForces } from './types';
 import { computeSectionStress2D, isWasmReady } from './wasm-solver';
 import { requireEngine } from './engine-unavailable';
@@ -86,10 +86,10 @@ export function inferSectionShape(sec: Section): SectionShape {
   // the alternative is worse: the IRAM families added to the catalogue would
   // otherwise fall through to 'generic' and be analysed as featureless blocks.
   const name = sec.name.toUpperCase();
-  if (name.startsWith('IPE') || name.startsWith('IPN') || name.startsWith('UKB')) return 'I';
+  if (name.startsWith('IPE') || name.startsWith('IPN')) return 'I';
   if (/^(W|HP|M)\d/.test(name)) return name.startsWith('HP') ? 'H' : 'I';
-  if (name.startsWith('HEB') || name.startsWith('HEA') || name.startsWith('HEM') || name.startsWith('UKC')) return 'H';
-  if (name.startsWith('UPN') || name.startsWith('UPE') || name.startsWith('UKPFC')) return 'U';
+  if (name.startsWith('HEB') || name.startsWith('HEA') || name.startsWith('HEM')) return 'H';
+  if (name.startsWith('UPN') || name.startsWith('UPE')) return 'U';
   if (/^(MC|C)\d/.test(name)) return 'U';
   if (/^T\s?\d/.test(name)) return 'T';
   if (name.match(/^L\s?\d/)) return 'L';
@@ -98,6 +98,8 @@ export function inferSectionShape(sec: Section): SectionShape {
   if (name.startsWith('H.A. T ') || name.startsWith('HA T ')) return 'T';
   if (name.startsWith('H.A. L INV') || name.startsWith('HA L INV')) return 'invL';
   if (name.startsWith('C ') && sec.t) return 'C';
+  const known = profileByName(sec.name);
+  if (known) return familyToShape(known.family);
   if (sec.b && sec.h && !sec.tw && !sec.tf) return 'rect';
   return 'generic';
 }

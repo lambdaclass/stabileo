@@ -32,7 +32,7 @@
   import { untrack } from 'svelte';
   import { t, tp } from '../../../lib/i18n';
   import {
-    groupByFamily, steelProfileSource,
+    STANDARDS_BODIES, groupByFamily, steelProfileSource,
     type ProfileEntry, type ProfileId, type ProfileSource,
   } from '../../../lib/profiles/catalogue';
   import { profileProperties, propertyRows, type Quantity } from '../../../lib/profiles/properties';
@@ -203,11 +203,11 @@
   /**
    * The publishing bodies, as a constant rather than derived from the rows.
    *
-   * Four values, closed by `FamilyClassification.standardsBody`. Deriving them from the current
-   * results would make the filter chips appear and disappear as the search narrows, which is the
-   * one thing a filter control must not do.
+   * Closed by `FamilyClassification.standardsBody`. Deriving them from the current results would
+   * make the filter chips appear and disappear as the search narrows, which is the one thing a
+   * filter control must not do.
    */
-  const BODIES: ProfileEntry['standardsBody'][] = ['IRAM-IAS', 'CEN', 'DIN', 'ASTM/AISC'];
+  const BODIES: readonly ProfileEntry['standardsBody'][] = STANDARDS_BODIES;
 
   /**
    * The rows the comparison shows — the ones a choice between two sections turns on.
