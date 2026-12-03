@@ -151,7 +151,7 @@ test.describe('blog', () => {
     await expect(page).toHaveTitle(/— Stabileo$/);
   });
 
-  for (const slug of ['jaie-2026-talk', 'tiic-2026-second-place']) {
+  for (const slug of ['jaie-2026-talk', 'tiic-2026-second-place', 'tiic-2026-companies']) {
     test(`@smoke the ${slug} post shows its photos, loaded and described`, async ({ page }) => {
       await boot(page, `/blog/${slug}`);
       await expect(page.locator('.post-title')).toBeVisible();

@@ -9,6 +9,14 @@ const body: PostBody = {
       "t": "December 2-án részt vettünk az Argentin Építőipari Kamara (Cámara Argentina de la Construcción) TIIC programjának egyik rendezvényén, a Kamarához, a CPAU-hoz (a Buenos Aires-i építészek és tervezők szakmai kamarája) és az INTI-hez kötődő vállalatokkal. A 2026-os évfolyam minden projektjének nyolc perce volt. Mi arra használtuk, hogy elmondjuk, mi a Stabileo, és mit szeretnénk az ágazattal."
     },
     {
+      "k": "photo",
+      "src": "tiic-2026-companies-room",
+      "w": 1280,
+      "h": 720,
+      "alt": "Bautista Chesta állva ad elő az ülő közönség előtt; a képernyőn a hajlítási jegyzékek és a vasalási mennyiségek diája.",
+      "caption": "A december 2-i bemutató, a képernyőn a hajlítási jegyzékek diájával."
+    },
+    {
       "k": "h",
       "t": "Amit elmondtunk"
     },
@@ -19,6 +27,14 @@ const body: PostBody = {
     {
       "k": "p",
       "t": "Utána jött a PRO a szakmai gyakorlatra: egy teljes épület az építészeti terveken modellezve, CIRSOC szerinti terhekkel, teherkombinációkkal és statikai számítással. A szoftverlicencek komoly terhet jelentenek egy kis irodának vagy egy pályakezdőnek."
+    },
+    {
+      "k": "photo",
+      "src": "tiic-2026-companies-users",
+      "w": 1280,
+      "h": 720,
+      "alt": "Bautista Chesta a képernyő mellett beszél, amelyen az első felhasználókról szóló dia látható, a különböző országokbeli kapcsolatok térképével.",
+      "caption": "Az első felhasználókról és a más országokbeli kapcsolatokról szóló dia."
     },
     {
       "k": "p",

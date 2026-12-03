@@ -9,6 +9,14 @@ const body: PostBody = {
       "t": "2 Aralık’ta Arjantin İnşaat Odası’nın (Cámara Argentina de la Construcción) TIIC programının bir etkinliğine, Oda’ya, CPAU’ya (Buenos Aires mimar ve plancılar meslek kurulu) ve INTI’ye bağlı şirketlerle birlikte katıldık. 2026 dönemindeki her projenin sekiz dakikası vardı. Biz bu süreyi Stabileo’nun ne olduğunu ve sektörle ne yapmak istediğimizi anlatmak için kullandık."
     },
     {
+      "k": "photo",
+      "src": "tiic-2026-companies-room",
+      "w": 1280,
+      "h": 720,
+      "alt": "Bautista Chesta oturan dinleyicilerin önünde ayakta sunum yapıyor; ekranda donatı büküm listeleri ve metrajı slaytı.",
+      "caption": "2 Aralık sunumu; ekranda donatı büküm listeleri slaytı."
+    },
+    {
       "k": "h",
       "t": "Neler anlattık"
     },
@@ -19,6 +27,14 @@ const body: PostBody = {
     {
       "k": "p",
       "t": "Ardından mesleki uygulama için PRO geldi: mimari planlar üzerinde modellenmiş eksiksiz bir bina, CIRSOC yükleri, yük kombinasyonları ve hesap raporu. Hesap yazılımlarının lisansları küçük bir büro ya da mesleğe yeni başlayan biri için ağır bir yük."
+    },
+    {
+      "k": "photo",
+      "src": "tiic-2026-companies-users",
+      "w": 1280,
+      "h": 720,
+      "alt": "Bautista Chesta, farklı ülkelerdeki temasların haritasıyla ilk kullanıcılar slaytını gösteren ekranın yanında konuşuyor.",
+      "caption": "İlk kullanıcılar ve diğer ülkelerdeki temaslar slaytı."
     },
     {
       "k": "p",

@@ -22,6 +22,14 @@ export const tiic2026Companies: Post = {
           "t": "El 2 de diciembre participamos de una jornada del programa TIIC, de la Cámara Argentina de la Construcción, con empresas vinculadas a la Cámara, el CPAU y el INTI. Cada proyecto de la cohorte 2026 tenía ocho minutos para presentarse. Nosotros los usamos para contar qué es Stabileo y qué queremos hacer con la industria."
         },
         {
+          "k": "photo",
+          "src": "tiic-2026-companies-room",
+          "w": 1280,
+          "h": 720,
+          "alt": "Bautista Chesta presenta de pie frente al público sentado; en la pantalla, la lámina de las planillas de doblado y cómputo de armaduras.",
+          "caption": "La presentación del 2 de diciembre, con la lámina de las planillas de doblado en pantalla."
+        },
+        {
           "k": "h",
           "t": "Lo que contamos"
         },
@@ -32,6 +40,14 @@ export const tiic2026Companies: Post = {
         {
           "k": "p",
           "t": "Después vino PRO, para el ejercicio profesional: un edificio completo modelado sobre los planos de arquitectura, con las cargas del CIRSOC, las combinaciones y la memoria de cálculo. Las licencias de los programas de cálculo pesan mucho para un estudio chico o para quien recién empieza."
+        },
+        {
+          "k": "photo",
+          "src": "tiic-2026-companies-users",
+          "w": 1280,
+          "h": 720,
+          "alt": "Bautista Chesta habla junto a la pantalla, que muestra la lámina de primeros usuarios con un mapa de contactos en distintos países.",
+          "caption": "La lámina de los primeros usuarios y de los contactos en otros países."
         },
         {
           "k": "p",
@@ -120,6 +136,14 @@ export const tiic2026Companies: Post = {
           "t": "On 2 December we took part in a session of the TIIC programme of the Argentine Chamber of Construction, with companies linked to the Chamber, CPAU (the Buenos Aires council of architects and planners) and INTI. Each project in the 2026 cohort had eight minutes. We used ours to explain what Stabileo is and what we want to do with the industry."
         },
         {
+          "k": "photo",
+          "src": "tiic-2026-companies-room",
+          "w": 1280,
+          "h": 720,
+          "alt": "Bautista Chesta presents standing in front of a seated audience; on the screen, the slide on bending schedules and reinforcement take-off.",
+          "caption": "The 2 December presentation, with the bending schedule slide on screen."
+        },
+        {
           "k": "h",
           "t": "What we told them"
         },
@@ -130,6 +154,14 @@ export const tiic2026Companies: Post = {
         {
           "k": "p",
           "t": "Then came PRO, for professional practice: a whole building modelled over the architectural drawings, with CIRSOC loads, the load combinations and the calculation report. Analysis software licences weigh heavily on a small firm or on someone just starting out."
+        },
+        {
+          "k": "photo",
+          "src": "tiic-2026-companies-users",
+          "w": 1280,
+          "h": 720,
+          "alt": "Bautista Chesta speaks next to the screen, which shows the slide on first users with a map of contacts in several countries.",
+          "caption": "The slide on first users and contacts in other countries."
         },
         {
           "k": "p",
@@ -218,6 +250,14 @@ export const tiic2026Companies: Post = {
           "t": "Em 2 de dezembro participamos de uma jornada do programa TIIC, da Câmara Argentina da Construção, com empresas ligadas à Câmara, ao CPAU e ao INTI. Cada projeto da coorte 2026 tinha oito minutos para se apresentar. Usamos os nossos para contar o que é o Stabileo e o que queremos fazer com a indústria."
         },
         {
+          "k": "photo",
+          "src": "tiic-2026-companies-room",
+          "w": 1280,
+          "h": 720,
+          "alt": "Bautista Chesta apresenta em pé diante do público sentado; na tela, a lâmina das tabelas de dobramento e quantitativo de armaduras.",
+          "caption": "A apresentação de 2 de dezembro, com a lâmina das tabelas de dobramento na tela."
+        },
+        {
           "k": "h",
           "t": "O que contamos"
         },
@@ -228,6 +268,14 @@ export const tiic2026Companies: Post = {
         {
           "k": "p",
           "t": "Depois veio o PRO, para o exercício profissional: um edifício completo modelado sobre as plantas de arquitetura, com as cargas do CIRSOC, as combinações e o memorial de cálculo. As licenças dos programas de cálculo pesam muito para um escritório pequeno ou para quem está começando."
+        },
+        {
+          "k": "photo",
+          "src": "tiic-2026-companies-users",
+          "w": 1280,
+          "h": 720,
+          "alt": "Bautista Chesta fala ao lado da tela, que mostra a lâmina dos primeiros usuários com um mapa de contatos em vários países.",
+          "caption": "A lâmina dos primeiros usuários e dos contatos em outros países."
         },
         {
           "k": "p",

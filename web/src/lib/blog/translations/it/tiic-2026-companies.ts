@@ -9,6 +9,14 @@ const body: PostBody = {
       "t": "Il 2 dicembre abbiamo partecipato a una giornata del programma TIIC della Camera argentina delle costruzioni (Cámara Argentina de la Construcción), con imprese legate alla Camera, al CPAU (il consiglio professionale degli architetti e urbanisti di Buenos Aires) e all’INTI. Ogni progetto della coorte 2026 aveva otto minuti. Li abbiamo usati per raccontare cos’è Stabileo e cosa vogliamo fare con il settore."
     },
     {
+      "k": "photo",
+      "src": "tiic-2026-companies-room",
+      "w": 1280,
+      "h": 720,
+      "alt": "Bautista Chesta presenta in piedi davanti al pubblico seduto; sullo schermo, la slide delle distinte dei ferri e del computo delle armature.",
+      "caption": "La presentazione del 2 dicembre, con la slide delle distinte dei ferri sullo schermo."
+    },
+    {
       "k": "h",
       "t": "Cosa abbiamo raccontato"
     },
@@ -19,6 +27,14 @@ const body: PostBody = {
     {
       "k": "p",
       "t": "Poi è arrivato PRO, per la professione: un edificio intero modellato sulle tavole architettoniche, con i carichi del CIRSOC, le combinazioni e la relazione di calcolo. Le licenze dei programmi di calcolo pesano molto per un piccolo studio o per chi è agli inizi."
+    },
+    {
+      "k": "photo",
+      "src": "tiic-2026-companies-users",
+      "w": 1280,
+      "h": 720,
+      "alt": "Bautista Chesta parla accanto allo schermo, che mostra la slide dei primi utenti con una mappa dei contatti in diversi paesi.",
+      "caption": "La slide dei primi utenti e dei contatti in altri paesi."
     },
     {
       "k": "p",

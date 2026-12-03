@@ -9,6 +9,14 @@ const body: PostBody = {
       "t": "Am 2. Dezember haben wir an einer Veranstaltung des TIIC-Programms der Argentinischen Baukammer (Cámara Argentina de la Construcción) teilgenommen, mit Unternehmen aus dem Umfeld der Kammer, dem CPAU (Berufskammer der Architekten und Planer in Buenos Aires) und dem INTI. Jedes Projekt der Kohorte 2026 hatte acht Minuten. Wir haben sie genutzt, um zu erzählen, was Stabileo ist und was wir mit der Branche vorhaben."
     },
     {
+      "k": "photo",
+      "src": "tiic-2026-companies-room",
+      "w": 1280,
+      "h": 720,
+      "alt": "Bautista Chesta steht vor dem sitzenden Publikum und präsentiert; auf dem Bildschirm die Folie zu Biegelisten und Bewehrungsmengen.",
+      "caption": "Die Präsentation am 2. Dezember, mit der Folie zu den Biegelisten auf dem Bildschirm."
+    },
+    {
       "k": "h",
       "t": "Was wir erzählt haben"
     },
@@ -19,6 +27,14 @@ const body: PostBody = {
     {
       "k": "p",
       "t": "Dann kam PRO für die Berufspraxis: ein ganzes Gebäude, modelliert auf den Architekturplänen, mit den Lasten nach CIRSOC, den Lastkombinationen und dem statischen Bericht. Die Lizenzen für Statiksoftware wiegen für ein kleines Büro oder für Berufseinsteiger schwer."
+    },
+    {
+      "k": "photo",
+      "src": "tiic-2026-companies-users",
+      "w": 1280,
+      "h": 720,
+      "alt": "Bautista Chesta spricht neben dem Bildschirm, der die Folie zu den ersten Nutzern mit einer Weltkarte der Kontakte zeigt.",
+      "caption": "Die Folie zu den ersten Nutzern und den Kontakten in anderen Ländern."
     },
     {
       "k": "p",
