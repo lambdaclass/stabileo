@@ -337,3 +337,65 @@ describe('#2670 round 128: every load a solve applies is in the service sums onc
     expect(run.rows.get(e)!.check.deltaTotal).toBeCloseTo(2 * (dead + live) + live, 9);
   });
 });
+
+describe('#2670 round 130: each loaded reference counts once in the composite that carries it', () => {
+  it('a composite taking the same loaded reference twice at factor 1 refuses, naming it, in the check, the gravity set and the sheets', () => {
+    const e = beam(360, (el) => {
+      const { comp, ref } = referenceIn(el, 4, 'L');
+      modelStore.updateLoadCaseFields(comp, { includes: [{ caseId: ref, factor: 1 }, { caseId: ref, factor: 1 }] });
+    });
+    const run = deflectionChecks();
+    expect(run.rows.has(e)).toBe(false);
+    expect(run.unverified.get(e)).toEqual({ kind: 'composite', cases: ['L ref'] });
+    expect(serviceSets().refusal).toEqual({ kind: 'composite', cases: ['L ref'] });
+    expect(readServiceGroupsForTest()).toEqual({ sets: null, refusal: { cases: ['L ref'], composite: true } });
+  });
+
+  it('negative: the same reference taken twice at 0.5 has an effective factor of 1, ℓ/360 = δ(14)', () => {
+    const e = beam(360, (el) => {
+      const { comp, ref } = referenceIn(el, 4, 'L');
+      modelStore.updateLoadCaseFields(comp, { includes: [{ caseId: ref, factor: 0.5 }, { caseId: ref, factor: 0.5 }] });
+    });
+    const run = deflectionChecks();
+    expect(run.unverified.size).toBe(0);
+    expect(run.rows.get(e)!.check.deltaTotal).toBeCloseTo(handDelta(14), 4);
+  });
+
+  it('an unused composite with Solve unticked beside the solved one that carries the reference: ℓ/360 = δ(14)', () => {
+    const e = beam(360, (el) => {
+      const { ref } = referenceIn(el, 4, 'L');
+      const idle = modelStore.addLoadCase('L comp idle', 'L');
+      modelStore.updateLoadCaseFields(idle, { includes: [{ caseId: ref, factor: 1 }], solve: false });
+    });
+    const run = deflectionChecks();
+    expect(run.unverified.size).toBe(0);
+    expect(run.rows.get(e)!.check.deltaTotal).toBeCloseTo(handDelta(14), 4);
+  });
+
+  it('the reference only in composites with Solve unticked still refuses, naming them', () => {
+    const e = beam(360, (el) => {
+      const { ref, comp } = referenceIn(el, 4, 'L');
+      modelStore.updateLoadCaseFields(comp, { solve: false });
+      const idle = modelStore.addLoadCase('L comp idle', 'L');
+      modelStore.updateLoadCaseFields(idle, { includes: [{ caseId: ref, factor: 1 }], solve: false });
+    });
+    expect(deflectionChecks().unverified.get(e)).toEqual({ kind: 'unsolved', cases: ['L comp', 'L comp idle'] });
+  });
+
+  it('a loaded dead and an empty live reference in one dead composite: ℓ/240 = (1 + λΔ)·δ(25) − δ(15) with λΔ = 2', () => {
+    const e = beam(240, (el) => {
+      const d = modelStore.addLoadCase('D ref', 'D');
+      modelStore.addDistributedLoad3D(el, 0, 0, -15, -15, undefined, undefined, d);
+      modelStore.updateLoadCaseFields(d, { reference: true });
+      const l = modelStore.addLoadCase('L ref', 'L');
+      modelStore.updateLoadCaseFields(l, { reference: true });
+      const c = modelStore.addLoadCase('D+L comp', 'D');
+      modelStore.updateLoadCaseFields(c, { includes: [{ caseId: d, factor: 1 }, { caseId: l, factor: 1 }] });
+    }, { dead: 0 });
+    const run = deflectionChecks();
+    expect(run.unverified.size).toBe(0);
+    const row = run.rows.get(e)!;
+    expect(row.reading).toBe('afterAttachment');
+    expect(row.check.deltaTotal).toBeCloseTo(handDelta(3 * 25 - 15), 4);
+  });
+});

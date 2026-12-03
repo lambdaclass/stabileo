@@ -20,8 +20,8 @@ const typeOf = (c: Pick<LoadCase, 'type'>) => (c.type || '').toUpperCase();
 
 /**
  * The cases whose unfactored sum is every load of `types` a solve applies, each once. A case not
- * solved on its own is reached through the one solved composite that takes it, at factor 1, with
- * only such cases of `types`; anything else refuses.
+ * solved on its own is reached through the one solved composite that takes it at a summed factor
+ * of 1, whose loaded inclusions are all such cases of `types`; anything else refuses.
  */
 export function gravityTerms(types: readonly string[], opts: { unloaded?: boolean } = {}): GravityTerms {
   const cases = modelStore.loadCases;
@@ -32,10 +32,16 @@ export function gravityTerms(types: readonly string[], opts: { unloaded?: boolea
   const unsolved: string[] = [], tangled: string[] = [];
   const picked: LoadCase[] = [];
   const composites = new Set<LoadCase>();
-  const takes = (comp: LoadCase, id: number) => (comp.includes ?? []).some((i) => i.caseId === id && i.factor !== 0);
-  const pure = (comp: LoadCase) => (comp.includes ?? []).filter((inc) => inc.factor !== 0).every((inc) => {
-    const r = byId.get(inc.caseId);
-    return !!r && !solved.has(r.id) && !isCompositeCase(r) && inc.factor === 1 && inTypes(r);
+  const effective = (comp: LoadCase) => {
+    const factors = new Map<number, number>();
+    for (const inc of comp.includes ?? []) factors.set(inc.caseId, (factors.get(inc.caseId) ?? 0) + inc.factor);
+    return [...factors].filter(([, f]) => f !== 0);
+  };
+  const takes = (comp: LoadCase, id: number) => effective(comp).some(([caseId]) => caseId === id);
+  const pure = (comp: LoadCase) => effective(comp).every(([id, f]) => {
+    const r = byId.get(id);
+    if (r && !isCompositeCase(r) && !loaded.has(id)) return true;
+    return !!r && !solved.has(r.id) && !isCompositeCase(r) && f === 1 && inTypes(r);
   }) && (!loaded.has(comp.id) || inTypes(comp));
   const join = (comp: LoadCase, name: string) => {
     if (!solved.has(comp.id)) unsolved.push(comp.name);
@@ -48,8 +54,10 @@ export function gravityTerms(types: readonly string[], opts: { unloaded?: boolea
     if (solved.has(c.id)) { if (loaded.has(c.id) || opts.unloaded) picked.push(c); continue; }
     if (!loaded.has(c.id)) continue;
     const by = cases.filter((k) => isCompositeCase(k) && takes(k, c.id));
-    if (by.length === 1) join(by[0]!, c.name);
-    else if (by.length > 1) tangled.push(c.name);
+    const used = by.filter((k) => solved.has(k.id));
+    if (used.length === 1) join(used[0]!, c.name);
+    else if (used.length > 1) tangled.push(c.name);
+    else if (by.length) unsolved.push(...by.map((k) => k.name));
     else if (!c.reference && c.snowBasis !== 'flatRoof') unsolved.push(c.name);
   }
   if (unsolved.length) return { refusal: { kind: 'unsolved', cases: [...new Set(unsolved)] } };
