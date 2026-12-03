@@ -3,7 +3,7 @@
   import { t, tp } from '../../lib/i18n';
   import type { CityCount } from '../../lib/api/admin';
   import { countryName } from '../format';
-  import { VIEW, classOf, classes, countryPath, project, type World } from './equal-earth';
+  import { VIEW, classOf, classes, countryPath, project, type World } from '../../lib/world-map/equal-earth';
 
   let { countries, cities }: { countries: { country: string; count: number }[]; cities: CityCount[] } = $props();
 
@@ -13,7 +13,7 @@
   let box: HTMLDivElement | undefined = $state();
 
   onMount(() => {
-    import('./world-110m.json')
+    import('../../lib/world-map/world-110m.json')
       .then((m) => (world = m.default as unknown as World))
       .catch(() => (failed = true));
   });

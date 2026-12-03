@@ -1,0 +1,71 @@
+defmodule StabileoAuth.CommunityTest do
+  use StabileoRepo.DataCase, async: false
+
+  alias StabileoAuth.Community
+  alias StabileoRepo.Factory
+
+  setup do
+    Application.put_env(:stabileo_auth, :geo, StabileoAuth.GeoStub)
+    on_exit(fn -> Application.delete_env(:stabileo_auth, :geo) end)
+    :ok
+  end
+
+  defp account(email, signup_ip, last_ip \\ nil, active \\ true) do
+    Factory.insert(:account, email: email)
+    |> Ecto.Changeset.change(signup_ip: signup_ip, last_ip: last_ip, is_active: active)
+    |> Repo.update!()
+  end
+
+  test "counts the active accounts and places them by their sign-up address" do
+    account("com-a@example.com", "203.0.113.7", "198.51.100.4")
+    account("com-b@example.com", "203.0.113.8")
+    account("com-c@example.com", "198.51.100.4")
+    account("com-d@example.com", nil, "203.0.113.7")
+    account("com-e@example.com", "192.0.2.1")
+    account("com-f@example.com", nil)
+    account("com-off@example.com", "203.0.113.7", nil, false)
+
+    summary = Community.summary()
+
+    assert summary.accounts == 6
+    assert summary.located == 4
+    assert summary.geo == :ready
+
+    assert summary.countries == [
+             %{country: "AR", count: 3},
+             %{country: "US", count: 1}
+           ]
+
+    assert summary.cities == [
+             %{country: "AR", city: "La Plata", lat: -34.92, lon: -57.95, count: 3}
+           ]
+  end
+
+  test "leaves out a city with fewer than three accounts" do
+    account("com-g@example.com", "203.0.113.7")
+    account("com-h@example.com", "203.0.113.8")
+
+    summary = Community.summary()
+
+    assert summary.countries == [%{country: "AR", count: 2}]
+    assert summary.cities == []
+  end
+
+  test "keeps the figures for the configured period" do
+    Application.put_env(:stabileo_auth, :community_ttl_ms, 60_000)
+
+    on_exit(fn ->
+      Application.put_env(:stabileo_auth, :community_ttl_ms, 0)
+      :persistent_term.erase({Community, :summary})
+    end)
+
+    account("com-i@example.com", "203.0.113.7")
+    assert Community.summary().accounts == 1
+
+    account("com-j@example.com", "203.0.113.7")
+    assert Community.summary().accounts == 1
+
+    :persistent_term.erase({Community, :summary})
+    assert Community.summary().accounts == 2
+  end
+end

@@ -105,6 +105,6 @@ export async function publicPaths(): Promise<string[]> {
   }
   // /register is drawn by the client router, but visitors (an ad's link) arrive on it
   // directly: without its own file the server answers 404. Published only with accounts.
-  return ['/', ...pages, '/register', '/blog', ...slugs.map((s) => `/blog/${s}`), '/paper', ...research, ...toolPaths(), ...(flags.tools ? [] : EXAMPLE_PATHS), ...GAME_PATHS].filter(path => publicFeatureEnabled(path, flags));
+  return ['/', ...pages, '/register', '/map', '/blog', ...slugs.map((s) => `/blog/${s}`), '/paper', ...research, ...toolPaths(), ...(flags.tools ? [] : EXAMPLE_PATHS), ...GAME_PATHS].filter(path => publicFeatureEnabled(path, flags));
 }
 

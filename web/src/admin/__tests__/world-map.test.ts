@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { VIEW, classOf, classes, countryPath, project, type World } from '../map/equal-earth';
+import { VIEW, classOf, classes, countryPath, project, type World } from '../../lib/world-map/equal-earth';
 
 const world = worldJson as unknown as World;
-import worldJson from '../map/world-110m.json';
+import worldJson from '../../lib/world-map/world-110m.json';
 import { NAV_GROUPS } from '../nav';
 import { PAGE_PATHS, pageFromPath, type AdminPage } from '../admin-route.svelte';
 

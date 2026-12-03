@@ -50,6 +50,6 @@ for (const feature of source.features) {
 }
 
 const out = Object.fromEntries(Object.keys(world).sort().map((k) => [k, { c: world[k].c, r: world[k].r }]));
-const target = fileURLToPath(new URL('../src/admin/map/world-110m.json', import.meta.url));
+const target = fileURLToPath(new URL('../src/lib/world-map/world-110m.json', import.meta.url));
 writeFileSync(target, JSON.stringify(out) + '\n');
 console.log(`${Object.keys(out).length} countries → ${target}`);
