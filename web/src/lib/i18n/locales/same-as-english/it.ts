@@ -354,4 +354,5 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "wb.stations5",
   "writeLoad.sameAsI",
   "xls.col.supportType",
+  'admin.metrics.group.output',
 ];

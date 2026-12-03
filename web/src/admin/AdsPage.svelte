@@ -5,22 +5,25 @@
   import { adminErrorText } from './error-text';
   import AdsTree from './ads/AdsTree.svelte';
   import AcquisitionPanel from './ads/AcquisitionPanel.svelte';
+  import PeriodPicker from './PeriodPicker.svelte';
+  import { acquisitionPeriod, type MetricsPeriod } from './admin-insights.svelte';
 
-  const PERIODS = [7, 30, 90];
+  let period = $state<MetricsPeriod>({ kind: 'days', days: 30 });
+
+  function setPeriod(p: MetricsPeriod) {
+    period = p;
+    void acquisition.load(acquisitionPeriod(p));
+  }
 
   onMount(() => {
-    void acquisition.load();
+    void acquisition.load(acquisitionPeriod(period));
   });
 </script>
 
 <section class="ins" aria-labelledby="ads-title" data-testid="admin-ads">
   <div class="ins-head">
     <h1 id="ads-title" class="ins-h1">{t('admin.ads.title')}</h1>
-    <div class="ins-toolbar">
-      {#each PERIODS as d (d)}
-        <button type="button" class="ins-btn" class:on={acquisition.days === d} onclick={() => acquisition.load(d)} data-testid={`ads-days-${d}`}>{tp('admin.metrics.days', { n: d })}</button>
-      {/each}
-    </div>
+    <PeriodPicker value={period} onchange={setPeriod} />
   </div>
   <p class="ins-lede">{t('admin.ads.lede')}</p>
 

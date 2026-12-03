@@ -34,6 +34,12 @@ export function auditSentence(entry: AuditEntry): string {
         status: t(`admin.feedback.status.${text(d.status)}`),
         excerpt: text(d.excerpt) || '…',
       });
+    case 'account.annotate':
+      return tp('admin.audit.s.annotate', { fields: Object.keys(d).join(', ') || '—' });
+    case 'institution.create': return tp('admin.audit.s.institutionCreate', { name: text(d.name) });
+    case 'institution.update': return tp('admin.audit.s.institutionUpdate', { name: text(d.name) });
+    case 'institution.remove': return tp('admin.audit.s.institutionRemove', { name: text(d.name) });
+    case 'project.research_download': return tp('admin.audit.s.researchDownload', { name: text(d.name) });
     case 'settings.update':
       return Object.entries(d).map(([k, v]) => settingChange(k, v)).join(' · ');
     default:

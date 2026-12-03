@@ -1,7 +1,7 @@
 <script lang="ts">
   import { t, tp } from '../../lib/i18n';
   import type { Acquisition, AcquisitionSummary } from '../../lib/api/marketing-admin';
-  import { channelLabel, count, percent, triggerLabel } from './ads-format';
+  import { channelLabel, count, percent } from './ads-format';
 
   let { data }: { data: Acquisition } = $props();
 
@@ -25,7 +25,6 @@
   </p>
 
   {@render table('channel', t('admin.ads.acq.byChannel'), data.channels.map((c) => ({ label: channelLabel(c.channel), row: c })))}
-  {@render table('trigger', t('admin.ads.acq.byTrigger'), data.triggers.map((c) => ({ label: triggerLabel(c.trigger), row: c })))}
 </div>
 
 {#snippet table(kind: string, title: string, rows: { label: string; row: AcquisitionSummary }[])}

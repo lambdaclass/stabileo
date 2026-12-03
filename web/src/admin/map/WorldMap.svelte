@@ -66,6 +66,7 @@
       <g class="wm-land">
         {#each paths as p (p.code)}
           {@const n = counts.get(p.code) ?? 0}
+          <!-- svelte-ignore a11y_no_static_element_interactions -->
           <path
             d={p.d}
             fill={fill(p.code)}
@@ -78,6 +79,7 @@
       <g class="wm-cities">
         {#each cities as c (`${c.country}|${c.city}|${c.lat}|${c.lon}`)}
           {@const [x, y] = project(c.lon, c.lat)}
+          <!-- svelte-ignore a11y_no_static_element_interactions -->
           <circle cx={x} cy={y} r={radius(c.count)} onpointermove={(e) => show(e, cityLabel(c), c.count)} data-city={c.city ?? ''} />
         {/each}
       </g>

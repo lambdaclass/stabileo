@@ -14,16 +14,47 @@ defmodule StabileoInsights.Controllers.Admin.InsightsControllerTest do
     assert body["data"]["days"] == 7
 
     assert Enum.sort(Map.keys(body["data"])) ==
-             ~w(accounts days feedback gate projects since usage visitors)
+             ~w(accounts days feedback gate institution institutions projects segment since until usage visitors)
 
     assert body["data"]["accounts"]["total"] >= 1
     assert body["data"]["visitors"]["visits"] == 0
     assert body["data"]["gate"] == %{"asked" => 0, "passed" => 0}
   end
 
-  test "422 for a window out of range", %{token: token} do
-    body = admin_request(:get, "/summary", %{"days" => "999"}, token) |> json_body(422)
-    assert body["details"]["days"] == ["must be a whole number from 1 to 365"]
+  test "422 for a window out of range or a bad institution", %{token: token} do
+    for params <- [
+          %{"days" => "5000"},
+          %{"days" => "0"},
+          %{"from" => "2026-11-10", "to" => "2026-11-01"},
+          %{"from" => "2026-11-01", "to" => "soon"}
+        ] do
+      body = admin_request(:get, "/summary", params, token) |> json_body(422)
+
+      assert body["details"]["period"] == [
+               "must be days from 1 to 3650, from and to dates, or all"
+             ]
+    end
+
+    body = admin_request(:get, "/summary", %{"institution" => "uba"}, token) |> json_body(422)
+    assert body["details"]["institution"] == ["is not an institution id"]
+  end
+
+  test "a range of dates and all time", %{token: token} do
+    range =
+      admin_request(:get, "/summary", %{"from" => "2026-11-01", "to" => "2026-11-30"}, token)
+      |> json_body(200)
+
+    assert range["data"]["since"] == "2026-11-01T03:00:00Z"
+    assert range["data"]["until"] == "2026-12-01T03:00:00Z"
+    assert range["data"]["days"] == 30
+
+    all = admin_request(:get, "/summary", %{"period" => "all"}, token) |> json_body(200)
+    assert all["data"]["since"] == nil
+  end
+
+  test "without an admin token" do
+    body = admin_request(:get, "/summary", %{}) |> json_body(401)
+    assert body["error"] == "missing_token"
   end
 
   test "GET /feedback lists with the sender and PUT changes the status", %{token: token} do

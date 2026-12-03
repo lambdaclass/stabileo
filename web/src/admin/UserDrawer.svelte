@@ -5,7 +5,49 @@
   import { t, tp } from '../lib/i18n';
   import { adminProjects, adminFeedback } from './admin-insights.svelte';
   import { adminRoute } from './admin-route.svelte';
-  import { channelLabel, triggerLabel } from './ads/ads-format';
+  import { channelLabel } from './ads/ads-format';
+  import { adminInstitutions } from './admin-institutions.svelte';
+  import type { AdminAccount } from '../lib/api/admin';
+
+  type Own = 'name' | 'company' | 'job_title' | 'country';
+
+  let editing = $state(false);
+  let saving = $state(false);
+  let editError = $state<string | null>(null);
+  let form = $state({ name: '', company: '', job_title: '', country: '', institution_id: '', notes: '' });
+
+  function startEdit(u: AdminAccount) {
+    const n = u.annotation;
+    form = { name: n?.name ?? '', company: n?.company ?? '', job_title: n?.job_title ?? '', country: n?.country ?? '', institution_id: n?.institution_id ?? '', notes: n?.notes ?? '' };
+    editError = null;
+    editing = true;
+    if (adminInstitutions.options.length === 0) void adminInstitutions.refreshOptions();
+  }
+
+  async function saveEdit(e: SubmitEvent) {
+    e.preventDefault();
+    if (!user || saving) return;
+    saving = true;
+    editError = null;
+    try {
+      await adminUsers.annotate(user.id, { ...form });
+      editing = false;
+    } catch (err) {
+      editError = adminErrorText(err);
+    } finally {
+      saving = false;
+    }
+  }
+
+  function shown(u: AdminAccount, field: Own): string {
+    const own = u[field] as string | null | undefined;
+    return own ? (field === 'country' ? countryName(own) : own) : '';
+  }
+
+  function mine(u: AdminAccount, field: Own): string {
+    const v = u.annotation?.[field];
+    return v ? (field === 'country' ? countryName(v) : v) : '';
+  }
 
   let { onclose }: { onclose: () => void } = $props();
 
@@ -30,6 +72,7 @@
 
   $effect(() => {
     void adminUsers.selectedId;
+    editing = false;
     pending = null;
     error = null;
     done = null;
@@ -111,17 +154,46 @@
       <p class="adm-error" role="alert">{adminErrorText(adminUsers.detailError)}</p>
     {/if}
 
-    <h3 class="adm-sub">{t('admin.detail.identity')}</h3>
+    <div class="adm-sub-row">
+      <h3 class="adm-sub">{t('admin.detail.identity')}</h3>
+      {#if !editing}<button type="button" class="adm-linkbtn" onclick={() => startEdit(user)} data-testid="admin-drawer-edit">{t('admin.detail.editMine')}</button>{/if}
+    </div>
+    {#if editing}
+      <form class="adm-edit" onsubmit={saveEdit} data-testid="admin-drawer-edit-form">
+        <p class="adm-muted">{t('admin.detail.editHelp')}</p>
+        <label><span>{t('admin.col.name')}</span><input maxlength="255" bind:value={form.name} placeholder={user.name} /></label>
+        <label><span>{t('admin.detail.company')}</span><input maxlength="255" bind:value={form.company} placeholder={user.company ?? ''} data-testid="admin-edit-company" /></label>
+        <label><span>{t('admin.detail.jobTitle')}</span><input maxlength="255" bind:value={form.job_title} placeholder={user.job_title ?? ''} /></label>
+        <label><span>{t('admin.detail.country')}</span><input maxlength="2" bind:value={form.country} placeholder="AR" class="adm-cc" /></label>
+        <label><span>{t('admin.col.institution')}</span>
+          <select bind:value={form.institution_id} data-testid="admin-edit-institution">
+            <option value="">{t('admin.detail.institutionByEmail')}</option>
+            {#each adminInstitutions.options as i (i.id)}<option value={i.id}>{i.name}</option>{/each}
+          </select>
+        </label>
+        <label><span>{t('admin.detail.notes')}</span><textarea rows="2" maxlength="2000" bind:value={form.notes}></textarea></label>
+        {#if editError}<p class="adm-error" role="alert">{editError}</p>{/if}
+        <div class="adm-actions">
+          <button type="button" class="adm-btn" onclick={() => (editing = false)} disabled={saving}>{t('admin.confirm.cancel')}</button>
+          <button type="submit" class="adm-btn primary" disabled={saving} data-testid="admin-edit-save">{saving ? t('admin.working') : t('admin.detail.saveMine')}</button>
+        </div>
+      </form>
+    {/if}
     <dl class="adm-fields">
       <dt>{t('admin.col.email')}</dt><dd data-testid="admin-drawer-email">{user.email}</dd>
-      <dt>{t('admin.col.name')}</dt><dd>{user.name}</dd>
+      <dt>{t('admin.col.name')}</dt><dd>{shown(user, 'name')}{@render bracket(mine(user, 'name'))}</dd>
       {#if user.given_name || user.family_name}
         <dt>{t('admin.detail.givenName')}</dt><dd data-testid="admin-drawer-given-name">{user.given_name ?? '—'}</dd>
         <dt>{t('admin.detail.familyName')}</dt><dd data-testid="admin-drawer-family-name">{user.family_name ?? '—'}</dd>
       {/if}
-      <dt>{t('admin.detail.company')}</dt><dd>{user.company ?? '—'}</dd>
-      <dt>{t('admin.detail.jobTitle')}</dt><dd>{user.job_title ?? '—'}</dd>
-      <dt>{t('admin.detail.country')}</dt><dd>{user.country ? countryName(user.country) : '—'}</dd>
+      <dt>{t('admin.detail.company')}</dt><dd data-testid="admin-drawer-company">{shown(user, 'company') || (mine(user, 'company') ? '' : '—')}{@render bracket(mine(user, 'company'))}</dd>
+      <dt>{t('admin.detail.jobTitle')}</dt><dd>{shown(user, 'job_title') || (mine(user, 'job_title') ? '' : '—')}{@render bracket(mine(user, 'job_title'))}</dd>
+      <dt>{t('admin.detail.country')}</dt><dd>{shown(user, 'country') || (mine(user, 'country') ? '' : '—')}{@render bracket(mine(user, 'country'))}</dd>
+      <dt>{t('admin.col.institution')}</dt>
+      <dd data-testid="admin-drawer-institution">
+        {#if user.institution}{user.institution.name} <span class="adm-muted">· {user.institution.source === 'manual' ? t('admin.detail.institutionManual') : t('admin.detail.institutionDomain')}</span>{:else}—{/if}
+      </dd>
+      {#if user.annotation?.notes}<dt>{t('admin.detail.notes')}</dt><dd class="adm-note">{user.annotation.notes}</dd>{/if}
       <dt>{t('admin.detail.locale')}</dt><dd>{user.locale}</dd>
       <dt>{t('admin.detail.signIn')}</dt><dd data-testid="admin-drawer-sign-in">{user.sign_in_method === 'google' ? t('admin.signIn.google') : t('admin.signIn.password')}</dd>
       <dt>{t('admin.detail.emailVerified')}</dt>
@@ -162,7 +234,6 @@
       <dl class="adm-fields">
         <dt>{t('admin.detail.channel')}</dt>
         <dd data-testid="admin-drawer-channel">{channelLabel(src.channel)}{#if src.paid} · {t('admin.users.paid')}{/if}{#if src.placement} · {src.placement}{/if}</dd>
-        {#if src.trigger}<dt>{t('admin.detail.trigger')}</dt><dd>{triggerLabel(src.trigger)}</dd>{/if}
         {#if src.utm_campaign}<dt>{t('admin.detail.campaign')}</dt><dd class="mono">{src.utm_campaign}</dd>{/if}
         {#if src.utm_term}<dt>{t('admin.detail.adSet')}</dt><dd class="mono">{src.utm_term}</dd>{/if}
         {#if src.utm_content}<dt>{t('admin.detail.ad')}</dt><dd class="mono">{src.utm_content}</dd>{/if}
@@ -230,7 +301,30 @@
   {/if}
 </div>
 
+{#snippet bracket(value: string)}
+  {#if value}<span class="adm-mine" title={t('admin.detail.mineHelp')}>{' '}[{value}]</span>{/if}
+{/snippet}
+
 <style>
+  .adm-sub-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--st-hair); }
+  .adm-sub-row .adm-sub { margin: 0; padding: 0; border: none; }
+  .adm-mine { color: var(--st-text-2); font-style: italic; }
+  .adm-note { white-space: pre-wrap; color: var(--st-text-2); }
+  .adm-edit { display: flex; flex-direction: column; gap: 8px; padding: 10px; background: var(--st-surface-2); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); }
+  .adm-edit label { display: grid; grid-template-columns: 8rem 1fr; align-items: center; gap: 8px; font-size: 0.72rem; color: var(--st-text-2); }
+
+  .adm-edit input, .adm-edit select, .adm-edit textarea {
+    min-width: 0;
+    padding: 5px 8px;
+    background: var(--st-surface);
+    border: 1px solid var(--st-hair-strong);
+    border-radius: var(--st-radius);
+    color: var(--st-text);
+    font: inherit;
+    font-size: 0.78rem;
+  }
+
+  .adm-edit .adm-cc { width: 4.5em; text-transform: uppercase; }
   .adm-links { display: flex; gap: 14px; flex-wrap: wrap; margin: 4px 0 10px; }
   .adm-linkbtn { padding: 0; background: none; border: none; color: var(--st-interactive, var(--st-accent)); font: inherit; font-size: 0.78rem; cursor: pointer; text-decoration: underline; }
   .adm-actions-help { margin: 0 0 8px; font-size: 0.74rem; line-height: 1.5; color: var(--st-text-2); }

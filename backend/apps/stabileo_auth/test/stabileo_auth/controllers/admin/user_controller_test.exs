@@ -5,7 +5,7 @@ defmodule StabileoAuth.Controllers.Admin.UserControllerTest do
 
   import Ecto.Query
 
-  @keys ~w(active_sessions company consents country email email_verified_at family_name given_name id inserted_at is_active is_admin job_title last_active_at last_ip last_place last_sign_in_at locale milestones name picture_url project_count sign_in_method signup_ip signup_place signup_source)
+  @keys ~w(active_sessions annotation company consents country email email_verified_at family_name given_name id inserted_at institution is_active is_admin job_title last_active_at last_ip last_place last_sign_in_at locale milestones name picture_url project_count sign_in_method signup_ip signup_place signup_source)
 
   setup do
     admin = Factory.insert(:admin)

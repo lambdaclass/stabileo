@@ -5,6 +5,7 @@
   import { formatAgo, formatDateTime, placeLabel, placeShort } from './format';
   import { CHANNELS, PAGE_SIZE, activitySearch, pageCount, parseQuery, toSearch, toggleSort, type ListQuery } from './list-query';
   import ActivityFilter from './ActivityFilter.svelte';
+  import { adminInstitutions } from './admin-institutions.svelte';
   import { PAGE_PATHS, adminRoute } from './admin-route.svelte';
   import { channelLabel } from './ads/ads-format';
   import type { SortBy, StatusFilter } from '../lib/api/admin';
@@ -18,13 +19,14 @@
   let searchInput = $state(initial.search);
   let debounce: ReturnType<typeof setTimeout> | undefined;
 
-  const listKey = $derived(JSON.stringify([query.search, query.status, query.channel, query.activeWithin, query.inactiveFor, query.sortBy, query.sortDir, query.page]));
+  const listKey = $derived(JSON.stringify([query.search, query.status, query.channel, query.activeWithin, query.inactiveFor, query.institution, query.sortBy, query.sortDir, query.page]));
   const mapHref = $derived.by(() => {
     const qs = new URLSearchParams();
     if (query.search.trim()) qs.set('q', query.search.trim());
     if (query.status !== 'all') qs.set('status', query.status);
     if (query.channel !== 'all') qs.set('channel', query.channel);
     activitySearch(query, qs);
+    if (query.institution) qs.set('inst', query.institution);
     const out = qs.toString();
     return `${PAGE_PATHS.map}${out ? `?${out}` : ''}`;
   });
@@ -39,8 +41,8 @@
     { key: null, label: 'admin.col.status' },
     { key: 'last_active_at', label: 'admin.col.lastActive' },
     { key: null, label: 'admin.col.place' },
+    { key: null, label: 'admin.col.institution' },
     { key: 'inserted_at', label: 'admin.col.created' },
-    { key: null, label: 'admin.col.sessions', numeric: true },
     { key: null, label: 'admin.col.projects', numeric: true },
     { key: null, label: 'admin.col.origin' },
   ];
@@ -111,6 +113,7 @@
   });
 
   onMount(() => {
+    void adminInstitutions.refreshOptions();
     const onPop = () => {
       query = parseQuery(location.search);
       searchInput = query.search;
@@ -157,6 +160,14 @@
       <span>{t('admin.col.origin')}</span>
       <select value={query.channel} onchange={(e) => setQuery({ ...query, channel: e.currentTarget.value, page: 1 })} data-testid="admin-users-channel">
         {#each CHANNELS as c (c)}<option value={c}>{c === 'all' ? t('admin.ads.channel.all') : channelLabel(c)}</option>{/each}
+      </select>
+    </label>
+    <label class="adm-channel">
+      <span>{t('admin.col.institution')}</span>
+      <select value={query.institution ?? ''} onchange={(e) => setQuery({ ...query, institution: e.currentTarget.value || null, page: 1 })} data-testid="admin-users-institution">
+        <option value="">{t('admin.ads.channel.all')}</option>
+        <option value="none">{t('admin.users.noInstitution')}</option>
+        {#each adminInstitutions.options as i (i.id)}<option value={i.id}>{i.name}</option>{/each}
       </select>
     </label>
     <ActivityFilter
@@ -227,8 +238,10 @@
             </td>
             <td class="adm-date" title={formatDateTime(user.last_active_at ?? null)} data-testid="admin-user-last-active">{formatAgo(user.last_active_at)}</td>
             <td class="adm-place" title={placeLabel(user.last_place ?? user.signup_place)} data-testid="admin-user-place">{placeShort(user.last_place ?? user.signup_place)}</td>
+            <td class="adm-place" data-testid="admin-user-institution">
+              {#if user.institution}<span title={user.institution.source === 'manual' ? t('admin.detail.institutionManual') : t('admin.detail.institutionDomain')}>{user.institution.name}</span>{:else}<span class="adm-muted">—</span>{/if}
+            </td>
             <td class="adm-date">{formatDateTime(user.inserted_at)}</td>
-            <td class="num">{user.active_sessions}</td>
             <td class="num" data-testid="admin-user-projects">{user.project_count ?? 0}</td>
             <td data-testid="admin-user-origin">
               {#if user.signup_source}

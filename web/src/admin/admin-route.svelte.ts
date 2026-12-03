@@ -1,7 +1,8 @@
-export type AdminPage = 'users' | 'map' | 'metrics' | 'ads' | 'projects' | 'feedback' | 'audit' | 'settings' | 'allowlist';
+export type AdminPage = 'users' | 'institutions' | 'map' | 'metrics' | 'ads' | 'projects' | 'feedback' | 'audit' | 'settings' | 'allowlist';
 
 export const PAGE_PATHS: Record<AdminPage, string> = {
   users: '/',
+  institutions: '/institutions',
   map: '/map',
   metrics: '/metrics',
   ads: '/ads',

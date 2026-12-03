@@ -6,7 +6,7 @@ defmodule StabileoAuth.Admin do
 
   import Ecto.Query
 
-  alias StabileoAuth.{Accounts, AdminAccess, Geo, Sessions}
+  alias StabileoAuth.{Accounts, AdminAccess, Geo, Institutions, Sessions}
   alias StabileoRepo.{Listing, Repo}
   alias StabileoRepo.Schemas.{Account, Project}
 
@@ -94,6 +94,7 @@ defmodule StabileoAuth.Admin do
     Account
     |> filter_status(params["status"])
     |> filter_activity(params)
+    |> Institutions.filter(params["institution"])
     |> extension().filter(params)
     |> search(params["search"])
   end

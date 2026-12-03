@@ -6,6 +6,7 @@
   import { adminMetrics, adminProjects, adminFeedback, adminAudit } from './admin-insights.svelte';
   import { acquisition, marketingSettings } from './admin-marketing.svelte';
   import { adminMap } from './admin-map.svelte';
+  import { adminInstitutions } from './admin-institutions.svelte';
   import { adminRoute, PAGE_PATHS, type AdminPage } from './admin-route.svelte';
   import { adminApi } from '../lib/api/admin';
   import { t, tp } from '../lib/i18n';
@@ -50,6 +51,7 @@
       acquisition.reset();
       marketingSettings.reset();
       adminMap.reset();
+      adminInstitutions.resetAll();
     } finally {
       busy = false;
     }

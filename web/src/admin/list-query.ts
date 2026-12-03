@@ -12,6 +12,7 @@ export interface ListQuery {
   channel: string;
   activeWithin: number | null;
   inactiveFor: number | null;
+  institution: string | null;
 }
 
 export const DEFAULT_QUERY: ListQuery = {
@@ -24,6 +25,7 @@ export const DEFAULT_QUERY: ListQuery = {
   channel: 'all',
   activeWithin: null,
   inactiveFor: null,
+  institution: null,
 };
 
 export const MAX_DAYS = 3650;
@@ -55,6 +57,7 @@ export function parseQuery(search: string): ListQuery {
     user: qs.get('user') || null,
     channel: oneOf(qs.get('channel'), CHANNELS, 'all'),
     ...activity(qs),
+    institution: qs.get('inst') || null,
   };
 }
 
@@ -83,6 +86,7 @@ export function toSearch(q: ListQuery): string {
   if (q.page > 1) qs.set('page', String(q.page));
   if (q.channel !== 'all') qs.set('channel', q.channel);
   activitySearch(q, qs);
+  if (q.institution) qs.set('inst', q.institution);
   if (q.user) qs.set('user', q.user);
   const out = qs.toString();
   return out ? `?${out}` : '';
@@ -94,6 +98,7 @@ export function toParams(q: ListQuery): ListUsersParams {
     status: q.status,
     channel: q.channel === 'all' ? undefined : q.channel,
     ...activityParams(q),
+    institution: q.institution ?? undefined,
     sort_by: q.sortBy,
     sort_dir: q.sortDir,
     limit: PAGE_SIZE,

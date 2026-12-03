@@ -71,7 +71,7 @@ describe('the admin navigation', () => {
     expect(new Set(pages).size).toBe(pages.length);
     expect([...pages].sort()).toEqual((Object.keys(PAGE_PATHS) as AdminPage[]).sort());
     expect(NAV_GROUPS.map((g) => g.key)).toEqual(['people', 'product', 'growth', 'system']);
-    expect(NAV_GROUPS[0].pages).toEqual(['users', 'map']);
+    expect(NAV_GROUPS[0].pages).toEqual(['users', 'institutions', 'map']);
   });
 
   it('opens the map at /map', () => {

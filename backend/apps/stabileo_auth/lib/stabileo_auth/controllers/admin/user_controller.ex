@@ -3,7 +3,17 @@ defmodule StabileoAuth.Controllers.Admin.UserController do
 
   action_fallback(StabileoUtils.FallbackController)
 
-  alias StabileoAuth.{AccountJSON, Accounts, Admin, AdminAccess, AdminAudit, Consents, Geo}
+  alias StabileoAuth.{
+    AccountJSON,
+    Accounts,
+    Admin,
+    AdminAccess,
+    AdminAudit,
+    Annotations,
+    Consents,
+    Geo,
+    Institutions
+  }
 
   def index(conn, params) do
     {rows, meta} = Admin.list_accounts(params)
@@ -11,6 +21,17 @@ defmodule StabileoAuth.Controllers.Admin.UserController do
   end
 
   def map(conn, params), do: json(conn, %{data: Admin.locations(params)})
+
+  def annotate(conn, %{"id" => id} = params) do
+    admin = conn.assigns.current_account
+
+    with {:ok, account} <- fetch(id),
+         {:ok, _annotation} <-
+           AdminAudit.run(admin, "account.annotate", fn -> do_annotate(account, params, admin) end),
+         {:ok, row} <- Admin.get_account(account.id) do
+      json(conn, %{data: one_json(row)})
+    end
+  end
 
   def show(conn, %{"id" => id}) do
     with {:ok, row} <- Admin.get_account(id) do
@@ -53,6 +74,13 @@ defmodule StabileoAuth.Controllers.Admin.UserController do
          do: {:ok, row, {"account", account.id}, %{email: account.email}}
   end
 
+  defp do_annotate(account, params, admin) do
+    with {:ok, n} <- Annotations.put(account, params, admin),
+         do:
+           {:ok, n, {"account", account.id},
+            Map.take(params, ~w(name company job_title country institution_id notes))}
+  end
+
   defp do_enable(account) do
     with {:ok, row} <- Admin.enable(account),
          do: {:ok, row, {"account", account.id}, %{email: account.email}}
@@ -80,6 +108,8 @@ defmodule StabileoAuth.Controllers.Admin.UserController do
     consents = Consents.current_for(ids)
     projects = Admin.project_counts(ids)
     extended = Admin.extend(ids)
+    annotations = Annotations.for_accounts(ids)
+    institutions = Institutions.for_accounts(ids)
     places = rows |> Enum.flat_map(fn {a, _} -> [a.signup_ip, a.last_ip] end) |> Geo.lookup_many()
 
     Enum.map(rows, fn {account, active_sessions} ->
@@ -96,6 +126,8 @@ defmodule StabileoAuth.Controllers.Admin.UserController do
         signup_place: Map.get(places, account.signup_ip),
         last_ip: account.last_ip,
         last_place: Map.get(places, account.last_ip),
+        annotation: Annotations.json(Map.get(annotations, account.id)),
+        institution: Map.get(institutions, account.id),
         active_sessions: active_sessions,
         is_admin: AdminAccess.admin?(account),
         consents: AccountJSON.consents_json(Map.fetch!(consents, account.id)),

@@ -57,7 +57,13 @@ defmodule StabileoInsights.SummaryTest do
     assert s.usage.tools == [%{label: "member", count: 1}]
     assert s.usage.solve_outcomes == [%{label: "ok", count: 2}, %{label: "error", count: 1}]
     assert s.usage.solve_dims == [%{label: "false", count: 2}, %{label: "true", count: 1}]
-    assert s.usage.modes == [%{label: "basic", count: 2}, %{label: "pro", count: 1}]
+
+    assert s.usage.modes == [
+             %{label: "basic", count: 2},
+             %{label: "basic-2d", count: 1},
+             %{label: "pro", count: 1}
+           ]
+
     assert s.usage.locales == [%{label: "es", count: 3}]
     assert s.usage.gate_actions == [%{label: "save", count: 1}]
     assert s.gate == %{asked: 1, passed: 1}
@@ -90,6 +96,129 @@ defmodule StabileoInsights.SummaryTest do
     assert s.accounts.active_30d == 2
     assert s.accounts.consents == %{usage_analytics: 1, model_research: 1}
     assert [%{count: 3}] = s.accounts.sign_ups
+  end
+
+  describe "modes" do
+    setup do
+      send_events("22222222-aaaa", "s-22222222", "basic", [
+        {"tool.select", %{"tool" => "member", "dim3" => false}},
+        {"solve", %{"outcome" => "ok", "dim3" => false}}
+      ])
+
+      send_events("22222222-aaaa", "s-22222223", "basic", [
+        {"tool.select", %{"tool" => "node", "dim3" => true}},
+        {"example.open", %{"example" => "3d-portal-frame", "dim3" => true}}
+      ])
+
+      send_events("22222222-aaaa", "s-22222224", "pro", [
+        {"advanced.open", %{"analysis" => "modal", "dim3" => true}}
+      ])
+
+      :ok
+    end
+
+    test "basic splits into 2D and 3D by what its events say" do
+      s = Summary.build(30)
+
+      assert Enum.sort_by(s.usage.modes, & &1.label) == [
+               %{label: "basic-2d", count: 1},
+               %{label: "basic-3d", count: 1},
+               %{label: "pro", count: 1}
+             ]
+
+      assert s.usage.examples == [%{label: "3d-portal-frame", count: 1}]
+    end
+
+    test "a segment narrows the visits and what was used, never the modes panel" do
+      now = DateTime.utc_now()
+      s = Summary.build(%{since: DateTime.add(now, -86_400), until: nil, segment: "basic-3d"})
+
+      assert s.segment == "basic-3d"
+      assert s.visitors.visits == 1
+      assert s.usage.tools == [%{label: "node", count: 1}]
+      assert s.usage.advanced == []
+      assert length(s.usage.modes) == 3
+
+      unknown = Summary.build(%{since: DateTime.add(now, -86_400), until: nil, segment: "nope"})
+      assert unknown.segment == nil
+      assert unknown.visitors.visits == 3
+    end
+  end
+
+  test "a window that ended leaves out what came after it" do
+    send_events("33333333-aaaa", "s-33333333", "basic", [{"tool.select", %{"tool" => "member"}}])
+    _ = Factory.insert(:account)
+    past = DateTime.add(DateTime.utc_now(), -86_400)
+
+    s = Summary.build(%{since: DateTime.add(past, -86_400), until: past})
+
+    assert s.visitors.visits == 0
+    assert s.accounts.new == 0
+    assert s.accounts.active_period == 0
+  end
+
+  describe "institutions" do
+    setup do
+      admin = Factory.insert(:admin)
+
+      {:ok, uba} =
+        StabileoAuth.Institutions.create(admin, %{
+          "name" => "FIUBA",
+          "kind" => "university",
+          "domains" => ["fi.uba.ar"]
+        })
+
+      {:ok, acme} =
+        StabileoAuth.Institutions.create(admin, %{"name" => "Acme", "kind" => "company"})
+
+      a = Factory.insert(:account, email: "ana@fi.uba.ar")
+      b = Factory.insert(:account, email: "beto@alumnos.fi.uba.ar")
+      c = Factory.insert(:account, email: "carla@gmail.com")
+      {:ok, _} = StabileoAuth.Annotations.put(c, %{"institution_id" => acme.id}, admin)
+      {:ok, _} = StabileoAuth.Sessions.create_session(a, %{}, 3600)
+
+      StabileoRepo.Repo.insert!(%StabileoRepo.Schemas.AccountMilestone{
+        account_id: a.id,
+        kind: "first_analysis",
+        occurred_at: DateTime.utc_now() |> DateTime.truncate(:second)
+      })
+
+      %{uba: uba, acme: acme}
+    end
+
+    test "counts each institution's accounts, by domain or assigned, with what they did", %{
+      uba: uba,
+      acme: acme
+    } do
+      s = Summary.build(30)
+
+      assert [fiuba, acme_row] = s.institutions
+      assert fiuba.id == uba.id
+      assert fiuba.accounts == 2
+      assert fiuba.new == 2
+      assert fiuba.active == 1
+      assert fiuba.solved == 1
+      assert fiuba.saved == 0
+      assert acme_row.id == acme.id
+      assert acme_row.accounts == 1
+    end
+
+    test "an institution narrows the accounts, not the usage", %{uba: uba} do
+      send_events("44444444-aaaa", "s-44444444", "basic", [{"tool.select", %{"tool" => "member"}}])
+
+      s =
+        Summary.build(%{
+          since: DateTime.add(DateTime.utc_now(), -86_400),
+          until: nil,
+          institution: uba.id
+        })
+
+      assert s.institution == %{id: uba.id, name: "FIUBA"}
+      assert s.accounts.total == 2
+      assert s.accounts.new == 2
+      assert s.accounts.active_period == 1
+      assert s.visitors.visits == 1
+    end
   end
 
   test "projects and feedback" do

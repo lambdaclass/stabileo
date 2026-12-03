@@ -5,8 +5,34 @@
   import { adminErrorText } from './error-text';
   import { formatDateTime } from './format';
   import { t, tp } from '../lib/i18n';
+  import { adminApi } from '../lib/api/admin';
+  import { adminAuth } from './admin-auth.svelte';
+  import { gunzipBase64 } from '../lib/utils/gzip-base64';
 
   let search = $state('');
+  let research = $state(false);
+  let downloading = $state<string | null>(null);
+  let downloadError = $state<string | null>(null);
+
+  async function download(id: string) {
+    if (downloading) return;
+    downloading = id;
+    downloadError = null;
+    try {
+      const project = await adminAuth.call(() => adminApi.researchProject(id));
+      const text = await gunzipBase64(project.content);
+      const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${project.name.replace(/[\\/:*?"<>|]+/g, '_') || 'project'}.ded`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (e) {
+      downloadError = adminErrorText(e);
+    } finally {
+      downloading = null;
+    }
+  }
   let mode = $state('');
   let timer: ReturnType<typeof setTimeout> | null = null;
 
@@ -42,6 +68,10 @@
       <option value="basic">{t('cloud.modeBasic')}</option>
       <option value="pro">{t('cloud.modePro')}</option>
     </select>
+    <label class="ins-check">
+      <input type="checkbox" bind:checked={research} onchange={() => adminProjects.load({ research: research ? 'true' : undefined, offset: 0 })} data-testid="admin-projects-research" />
+      {t('admin.projects.researchOnly')}
+    </label>
     {#if owner !== null}
       <span class="ins-tag accent" data-testid="admin-projects-owner">
         {tp('admin.projects.ownerFilter', { owner })}
@@ -52,6 +82,7 @@
   </div>
 
   {#if adminProjects.error}<div class="ins-banner" role="alert">{adminErrorText(adminProjects.error)}</div>{/if}
+  {#if downloadError}<div class="ins-banner" role="alert">{downloadError}</div>{/if}
 
   <div class="ins-table-wrap">
     <table class="ins-table">
@@ -77,7 +108,12 @@
             <td class="num">{size(p.content_bytes)}</td>
             <td class="ins-mono">{p.app_version ?? '—'}</td>
             <td>{formatDateTime(p.updated_at)}</td>
-            <td><span class="ins-tag" class:ok={p.research_consent}>{p.research_consent ? t('admin.yes') : t('admin.no')}</span></td>
+            <td>
+              <span class="ins-tag" class:ok={p.research_consent}>{p.research_consent ? t('admin.yes') : t('admin.no')}</span>
+              {#if p.research_consent}
+                <button type="button" class="ins-btn ins-download" disabled={downloading !== null} onclick={() => download(p.id)} data-testid="admin-project-download">{downloading === p.id ? t('admin.working') : t('admin.projects.download')}</button>
+              {/if}
+            </td>
           </tr>
         {:else}
           <tr><td colspan="8" class="ins-muted">{adminProjects.loading ? t('admin.loading') : t('admin.projects.empty')}</td></tr>
@@ -98,3 +134,8 @@
     </span>
   </nav>
 {/snippet}
+
+<style>
+  .ins-check { display: inline-flex; align-items: center; gap: 6px; font-size: 0.76rem; color: var(--st-text-2); }
+  .ins-download { margin-left: 6px; padding: 2px 8px; font-size: 0.68rem; }
+</style>
