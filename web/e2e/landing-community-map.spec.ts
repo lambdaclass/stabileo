@@ -12,9 +12,9 @@ const community = {
   },
 };
 
-async function serveCommunity(page: Page, status = 200) {
+async function serveCommunity(page: Page, status = 200, json: object = community) {
   await page.route('**/api/v1/community', (route) =>
-    status === 200 ? route.fulfill({ json: community }) : route.fulfill({ status, json: { error: 'unavailable' } }));
+    status === 200 ? route.fulfill({ json }) : route.fulfill({ status, json: { error: 'unavailable' } }));
 }
 
 test.describe('@smoke landing community counter and map', () => {
@@ -42,5 +42,13 @@ test.describe('@smoke landing community counter and map', () => {
     await expect(page.locator('#app [data-testid="landing-community"]')).toHaveCount(0);
     await page.goto('/es/map/');
     await expect(page.getByTestId('community-unavailable')).toHaveText('El mapa no está disponible en este momento. Probá de nuevo en unos minutos.');
+  });
+
+  test('while places are still loading the map page counts the accounts without a map', async ({ page }) => {
+    await serveCommunity(page, 200, { data: { ...community.data, located: 0, geo: 'loading', countries: [], cities: [] } });
+    await page.goto('/en/map/');
+    await expect(page.getByTestId('community-lead')).toHaveText('1,234 registered users.');
+    await expect(page.getByTestId('community-no-places')).toBeVisible();
+    await expect(page.getByTestId('community-map')).toHaveCount(0);
   });
 });

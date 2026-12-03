@@ -56,7 +56,7 @@ defmodule StabileoAuth.CommunityTest do
 
     on_exit(fn ->
       Application.put_env(:stabileo_auth, :community_ttl_ms, 0)
-      :persistent_term.erase({Community, :summary})
+      :ets.delete(Community, :summary)
     end)
 
     account("com-i@example.com", "203.0.113.7")
@@ -65,7 +65,33 @@ defmodule StabileoAuth.CommunityTest do
     account("com-j@example.com", "203.0.113.7")
     assert Community.summary().accounts == 1
 
-    :persistent_term.erase({Community, :summary})
+    :ets.delete(Community, :summary)
     assert Community.summary().accounts == 2
+  end
+
+  test "concurrent readers after expiry share one answer" do
+    Application.put_env(:stabileo_auth, :community_ttl_ms, 60_000)
+
+    on_exit(fn ->
+      Application.put_env(:stabileo_auth, :community_ttl_ms, 0)
+      :ets.delete(Community, :summary)
+    end)
+
+    :ets.delete(Community, :summary)
+    account("com-k@example.com", "203.0.113.7")
+
+    answers =
+      1..8
+      |> Enum.map(fn _ -> Task.async(&Community.summary/0) end)
+      |> Enum.map(&Task.await/1)
+
+    assert answers |> Enum.map(& &1.updated_at) |> Enum.uniq() |> length() == 1
+    assert Enum.all?(answers, &(&1.accounts == 1))
+  end
+
+  test "browsers may keep a complete answer five minutes, one still loading places 15 s" do
+    assert Community.max_age(%{geo: :ready}) == 300
+    assert Community.max_age(%{geo: :off}) == 300
+    assert Community.max_age(%{geo: :loading}) == 15
   end
 end

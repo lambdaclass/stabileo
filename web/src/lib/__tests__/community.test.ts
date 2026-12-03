@@ -66,6 +66,29 @@ describe('loadCommunity', () => {
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
+  it('asks again once the answer is five minutes old, and after 15 s while places are loading', async () => {
+    vi.stubGlobal('window', {});
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(1_000_000);
+    const loading = { data: { ...body.data, geo: 'loading', countries: [], cities: [] } };
+    const fetch = vi.fn()
+      .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve(loading) })
+      .mockResolvedValue({ ok: true, json: () => Promise.resolve(body) });
+    vi.stubGlobal('fetch', fetch);
+    const { loadCommunity } = await import('../community');
+    expect((await loadCommunity())?.geo).toBe('loading');
+    clock.mockReturnValue(1_014_000);
+    expect((await loadCommunity())?.geo).toBe('loading');
+    clock.mockReturnValue(1_016_000);
+    expect((await loadCommunity())?.geo).toBe('ready');
+    clock.mockReturnValue(1_016_000 + 299_000);
+    await loadCommunity();
+    expect(fetch).toHaveBeenCalledTimes(2);
+    clock.mockReturnValue(1_016_000 + 301_000);
+    await loadCommunity();
+    expect(fetch).toHaveBeenCalledTimes(3);
+    clock.mockRestore();
+  });
+
   it('does not ask while the site is being prerendered', async () => {
     const fetch = vi.fn();
     vi.stubGlobal('fetch', fetch);

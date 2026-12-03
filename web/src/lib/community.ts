@@ -28,20 +28,28 @@ export function parseCommunity(raw: unknown): Community | null {
   };
 }
 
-let pending: Promise<Community | null> | null = null;
+const FRESH_MS = 300_000;
+const LOADING_MS = 15_000;
 
-/** Null when the backend cannot be reached, and always while the site is being prerendered. */
+let cached: { until: number; promise: Promise<Community | null> } | null = null;
+
+/** Null when the backend cannot be reached, and always while the site is being prerendered. Kept as long as the backend lets a browser keep it. */
 export function loadCommunity(): Promise<Community | null> {
   if (typeof window === 'undefined' || (window as { __prerenderCapture?: boolean }).__prerenderCapture) return Promise.resolve(null);
-  pending ??= fetch(`${API_URL}/api/v1/community`, { headers: { accept: 'application/json' } })
+  const now = Date.now();
+  if (cached && now < cached.until) return cached.promise;
+  const promise = fetch(`${API_URL}/api/v1/community`, { headers: { accept: 'application/json' } })
     .then((r) => (r.ok ? r.json() : null))
     .then(parseCommunity)
-    .catch(() => null)
-    .then((value) => {
-      if (!value) pending = null;
-      return value;
-    });
-  return pending;
+    .catch(() => null);
+  const entry = { until: now + FRESH_MS, promise };
+  cached = entry;
+  void promise.then((value) => {
+    if (cached !== entry) return;
+    if (!value) cached = null;
+    else if (value.geo === 'loading') entry.until = now + LOADING_MS;
+  });
+  return promise;
 }
 
 export function countryLabel(code: string, locale: string): string {

@@ -44,21 +44,28 @@
       <h1 id="community-title" class="display">{t('landing.mapH')}</h1>
 
       {#if data}
-        <p class="lead" data-testid="community-lead">{tp('landing.mapLead', { accounts: format(data.accounts), countries: format(data.countries.length) })}</p>
-        <div class="community-map">
-          <CommunityMap countries={data.countries} cities={data.cities} />
-        </div>
+        <p class="lead" data-testid="community-lead">
+          {data.countries.length > 1
+            ? tp('landing.mapLead', { accounts: format(data.accounts), countries: format(data.countries.length) })
+            : tp('landing.mapLeadUsers', { accounts: format(data.accounts) })}
+        </p>
 
         {#if data.countries.length}
+          <div class="community-map">
+            <CommunityMap countries={data.countries} cities={data.cities} />
+          </div>
+
           <h2 class="community-h">{t('landing.mapCountries')}</h2>
           <ol class="community-list" data-testid="community-countries">
             {#each data.countries as c (c.country)}
               <li><span>{countryLabel(c.country, publicI18n.locale)}</span><span class="community-n">{format(c.count)}</span></li>
             {/each}
           </ol>
+          <p class="community-note">{t('landing.mapNote')}</p>
+          <p class="community-credit"><a href={DBIP.href} rel="noopener">{DBIP.text}</a></p>
+        {:else}
+          <p class="community-note" role="status" data-testid="community-no-places">{t('landing.mapUnavailable')}</p>
         {/if}
-        <p class="community-note">{t('landing.mapNote')}</p>
-        <p class="community-credit"><a href={DBIP.href} rel="noopener">{DBIP.text}</a></p>
       {:else if settled}
         <p class="lead" role="status" data-testid="community-unavailable">{t('landing.mapUnavailable')}</p>
       {:else}
