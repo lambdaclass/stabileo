@@ -10,7 +10,7 @@ import { serviceSets } from '../service-deflection';
 import { aciDeflection, ts500Deflection, DEFAULT_SUSTAINED, type DeflectionInput, type Serviceable } from '../../rc-sheets/deflection';
 import { crackedInertia, effectiveInertia } from '../../codes/cirsoc201/effective-inertia';
 import { makeFmt } from '../../rc-sheets/format';
-import { engineText, localizeCriterion } from '../../rc-sheets/criteria';
+import { engineText, localizeCriterion, nameText } from '../../rc-sheets/criteria';
 import { activeTranslator, localizeEngineText, translatorAt, type LocaleTranslate } from '../../i18n/engine-text';
 import { tAt, i18n } from '../../i18n/store.svelte';
 import type { Locale } from '../../i18n/offered';
@@ -224,7 +224,7 @@ describe('#2670 the roof plans pick their cases through gravityTerms, a load car
     expect(out).toEqual({ sets: [], refusal: { cases: ['L comp'], combination: 'D + L + Lr' } });
     for (const code of [aciDeflection(MECH, 'aci'), aciDeflection(MECH, 'cirsoc'), ts500Deflection(MECH)]) {
       const step = code.check(deepEnough({ refusal: out.refusal }), f).group.steps.at(-1);
-      expect(step).toEqual({ label: 'rcSheets.s.defl.staleCombination', formula: 'D + L + Lr', value: 'L comp', ok: false });
+      expect(step).toEqual({ label: 'rcSheets.s.defl.staleCombination', formula: nameText('D + L + Lr'), value: nameText('L comp'), ok: false });
     }
   });
 
@@ -273,14 +273,14 @@ describe('#2670 the deflection refusal step names why the member has no service 
   it('names the load case without a result', () => {
     for (const out of steps({ refusal: { cases: ['L2'] } })) {
       expect(out.ok).toBe(false);
-      expect(out.group.steps.at(-1)).toEqual({ label: 'rcSheets.s.defl.caseUnsolved', value: 'L2', ok: false });
+      expect(out.group.steps.at(-1)).toEqual({ label: 'rcSheets.s.defl.caseUnsolved', value: nameText('L2'), ok: false });
     }
   });
 
   it('names the cases and the engine reason when the engine refused the sum', () => {
     for (const out of steps({ refusal: { cases: ['L1', 'L2'], message: 'withheld' } })) {
       expect(out.ok).toBe(false);
-      expect(out.group.steps.at(-1)).toEqual({ label: 'rcSheets.s.defl.notSummed', formula: 'L1 + L2', value: 'withheld', ok: false });
+      expect(out.group.steps.at(-1)).toEqual({ label: 'rcSheets.s.defl.notSummed', formula: `${nameText('L1')} + ${nameText('L2')}`, value: 'withheld', ok: false });
     }
   });
 
@@ -312,7 +312,7 @@ describe('#2670 serviceGroups reads every group through the engine combiner, a g
     const mechanism = 'Singular stiffness matrix — structure is a mechanism';
     const refusal = { cases: ['L1', 'L2'], message: engineText(mechanism) };
     const step = aciDeflection(MECH, 'cirsoc').check(deepEnough({ refusal }), f).group.steps.at(-1)!;
-    expect(step).toEqual({ label: 'rcSheets.s.defl.notSummed', formula: 'L1 + L2', value: refusal.message, ok: false });
+    expect(step).toEqual({ label: 'rcSheets.s.defl.notSummed', formula: `${nameText('L1')} + ${nameText('L2')}`, value: refusal.message, ok: false });
     expect(tAt('svc.engine.mechanism', 'es')).not.toBe(tAt('svc.engine.mechanism', 'en'));
     expect(shown(step.value, translatorAt('es'))).toBe(tAt('svc.engine.mechanism', 'es'));
     expect(shown(step.value, translatorAt('en'))).toBe(tAt('svc.engine.mechanism', 'en'));
@@ -375,8 +375,8 @@ describe('#2670 a roof plan the engine refuses shows the engine reason in the de
     for (const code of [aciDeflection(MECH, 'aci'), aciDeflection(MECH, 'cirsoc'), ts500Deflection(MECH)]) {
       const out = code.check(deepEnough({ service: service as never, refusal: { cases: ['D', 'L', 'Lr'], message: 'ENGINE WITHHELD THIS CASE' } }), f);
       expect(out.ok).toBe(false);
-      expect(out.group.steps).toContainEqual({ label: 'rcSheets.s.defl.notSummed', formula: 'D + L + Lr', value: 'ENGINE WITHHELD THIS CASE', ok: false });
-      expect(out.group.steps.at(-1)).toEqual({ label: 'rcSheets.s.defl.roofCases', value: 'Lr', ok: false });
+      expect(out.group.steps).toContainEqual({ label: 'rcSheets.s.defl.notSummed', formula: ['D', 'L', 'Lr'].map(nameText).join(' + '), value: 'ENGINE WITHHELD THIS CASE', ok: false });
+      expect(out.group.steps.at(-1)).toEqual({ label: 'rcSheets.s.defl.roofCases', value: nameText('Lr'), ok: false });
     }
   });
 });

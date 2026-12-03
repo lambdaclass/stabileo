@@ -14,6 +14,7 @@ import { buildSheetRows, redesignerOf, setDeflectionSettings, setSheetCode } fro
 import { resizeHints } from '../rc-sheets-resize';
 import { designData } from '../design-data';
 import type { Serviceable } from '../../rc-sheets/deflection';
+import { localizeCriterion } from '../../rc-sheets/criteria';
 
 beforeAll(async () => { await wasmSolver.initSolver(); });
 
@@ -97,5 +98,5 @@ it('known wrong result: #2670 retains alternative roof actions and the sustained
     expect(variant?.states?.total.m).toBeCloseTo((14 + 0.3 * 8 + w) * 25 / 8, 1);
     expect(variant?.states?.sustained.m).toBeCloseTo((14 + 0.3 * 8 + 0.4 * 12) * 25 / 8, 1);
   }
-  expect(row.steps.find(g => g.title.endsWith('.deflection'))?.steps.some(step => step.formula?.includes('Quasi-permanent snow'))).toBe(true);
+  expect(row.steps.find(g => g.title.endsWith('.deflection'))?.steps.some(step => localizeCriterion(step.formula, (k) => k).includes('S = Quasi-permanent snow;'))).toBe(true);
 });

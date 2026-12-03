@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { aciDeflection, ts500Deflection, type DeflectionInput } from '../deflection';
 import { crackedInertia, effectiveInertia } from '../../codes/cirsoc201/effective-inertia';
 import { makeFmt } from '../format';
+import { nameText } from '../criteria';
 import { DEFLECTION_ROOF_SERVICE, DEFLECTION_ROOF_SERVICE_TS500, missingInput } from '../missing-input';
 import { WALL_MESH_CHECK } from '../wall-mesh-notice';
 import { noArrangement, rowNeeds } from '../../store/rc-sheets-resize';
@@ -50,7 +51,7 @@ describe('a deflection the sheets cannot read', () => {
       expect(o.line.label).toBe(roofLabel);
       expect(missingInput({ status: 'fail', verifications: [o.line] })).toBe('rcSheets.status.needsRoofService');
       expect(o.group.steps.map((s) => s.label)).not.toContain('rcSheets.s.defl.noService');
-      expect(o.group.steps.at(-1)).toEqual({ label: 'rcSheets.s.defl.roofCases', value: 'Roof', ok: false });
+      expect(o.group.steps.at(-1)).toEqual({ label: 'rcSheets.s.defl.roofCases', value: nameText('Roof'), ok: false });
     });
     it(`${name}: refused without the cases solved apart keeps its own label`, () => {
       const o = code.check(beam(), f);

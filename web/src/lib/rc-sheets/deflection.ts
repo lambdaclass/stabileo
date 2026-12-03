@@ -17,6 +17,7 @@ import type { Fmt } from './format';
 import { faceLayout, groupsArea, meshArea, proposeBeamFace, proposeMesh } from './bars';
 import { DEFLECTION_SUPPORTS, LOAD_MONTHS, type DeflectionSettings, type DeflectionSupport, type LoadMonths } from './design-options';
 import { check, isGenerous, type BeamAdopted, type CheckLine, type SlabAdopted, type Step, type StepGroup } from './types';
+import { nameText } from './criteria';
 
 export { DEFLECTION_SUPPORTS, LOAD_MONTHS, type DeflectionSettings, type DeflectionSupport, type LoadMonths };
 
@@ -157,7 +158,7 @@ function serviceChecks(checkOne: DeflectionCode['check']): DeflectionCode {
       const result = checkOne({ ...input, service: undefined }, fmt);
       if (result.ok) return result;
       const steps = result.group.steps.filter((x) => x.label !== 'rcSheets.s.defl.noService');
-      return { ...result, line: { ...result.line, label: roofServiceLabel(result.line.label) }, group: { ...result.group, steps: [...steps, { label: 'rcSheets.s.defl.roofCases', value: s.names.roof, ok: false }] } };
+      return { ...result, line: { ...result.line, label: roofServiceLabel(result.line.label) }, group: { ...result.group, steps: [...steps, { label: 'rcSheets.s.defl.roofCases', value: nameText(s.names.roof), ok: false }] } };
     }
     return checkOne(input, fmt);
   } };
@@ -273,10 +274,10 @@ function whyStep(tableOk: boolean, s: ReturnType<typeof resolved>): Step | null 
 
 function loadsStep(x: DeflectionInput, s: ReturnType<typeof resolved>, f: Fmt): Step {
   const n = x.service!.names;
-  if (x.service!.states) return { label: 'rcSheets.s.defl.loads.combination', formula: `D = ${n.dead}; S = ${n.live}; T = ${n.roof}`, value: '' };
+  if (x.service!.states) return { label: 'rcSheets.s.defl.loads.combination', formula: `D = ${nameText(n.dead)}; S = ${nameText(n.live)}; T = ${nameText(n.roof)}`, value: '' };
   return {
     label: `rcSheets.s.defl.loads.${s.sustainedFrom}`,
-    formula: `D = ${n.dead || '—'}; L = ${n.live || '—'}${n.roof ? `; Lr/S/R = ${n.roof}` : ''}`,
+    formula: `D = ${n.dead ? nameText(n.dead) : '—'}; L = ${n.live ? nameText(n.live) : '—'}${n.roof ? `; Lr/S/R = ${nameText(n.roof)}` : ''}`,
     value: `ψ = ${f(s.sustained, 2)}`,
   };
 }
@@ -289,13 +290,15 @@ function methodStep(x: DeflectionInput): Step {
 
 const spared = (line: CheckLine, depthStep: Step): DeflectionOutcome => ({ line, group: { title: 'rcSheets.g.deflection', steps: [depthStep, { label: 'rcSheets.s.defl.spared', value: '' }] }, ok: true, computed: false });
 
+const names = (cases: readonly string[], separator: string): string => cases.map(nameText).join(separator);
+
 /** A failing line for a member whose depth does not spare the calculation and whose service response is unknown. */
 function noService(label: string, clause: string, steps: Step[], refusal?: ServiceRefusal): DeflectionOutcome {
   const why: Step = !refusal ? { label: 'rcSheets.s.defl.noService', value: '', ok: false }
-    : refusal.combination !== undefined ? { label: 'rcSheets.s.defl.staleCombination', formula: refusal.combination, value: refusal.cases.join(', '), ok: false }
-    : refusal.composite ? { label: 'rcSheets.s.defl.composite', value: refusal.cases.join(', '), ok: false }
-    : refusal.message === undefined ? { label: 'rcSheets.s.defl.caseUnsolved', value: refusal.cases.join(', '), ok: false }
-    : { label: 'rcSheets.s.defl.notSummed', formula: refusal.cases.join(' + '), value: refusal.message, ok: false };
+    : refusal.combination !== undefined ? { label: 'rcSheets.s.defl.staleCombination', formula: nameText(refusal.combination), value: names(refusal.cases, ', '), ok: false }
+    : refusal.composite ? { label: 'rcSheets.s.defl.composite', value: names(refusal.cases, ', '), ok: false }
+    : refusal.message === undefined ? { label: 'rcSheets.s.defl.caseUnsolved', value: names(refusal.cases, ', '), ok: false }
+    : { label: 'rcSheets.s.defl.notSummed', formula: names(refusal.cases, ' + '), value: refusal.message, ok: false };
   return { line: check(label, false, { clause }), group: { title: 'rcSheets.g.deflection', steps: [...steps, why] }, ok: false, computed: false };
 }
 
