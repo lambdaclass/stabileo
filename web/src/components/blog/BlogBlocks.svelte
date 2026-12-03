@@ -48,6 +48,11 @@
       <span class="post-link-lead">{q(block.t)}</span>
       <a href={block.href} class="link-arrow" rel="noopener" target="_blank">{block.label}</a>
     </aside>
+  {:else if block.k === 'app'}
+    <aside class="post-link">
+      <span class="post-link-lead">{q(block.t)}</span>
+      <a href={`/app/${block.mode ?? 'basic'}?${block.query}`} class="link-arrow" rel="noopener" target="_blank">{block.label}</a>
+    </aside>
   {:else if block.k === 'img'}
     <figure class="post-figure post-shot">
       <Shot base={block.base} w={block.w} h={block.h} alt={block.alt} sizes="(max-width: 760px) 92vw, (min-width: 1100px) 960px, 768px" />

@@ -1186,11 +1186,14 @@
     }
     if (__PUBLIC_FEATURES__.tools) openMohrFromUrl(queryParams);
 
-    // Landing demo iframe uses ?example=<id> to pre-load a sample structure
+    // Landing demo iframe uses ?example=<id> to pre-load a sample structure; in PRO it can also name a validation model.
     const exampleId = queryParams.get('example');
     if (exampleId) {
       setTimeout(() => {
-        modelStore.loadExample(exampleId).then(() => {
+        const loading = pathToMode(location.pathname) === 'pro' && exampleId.startsWith('validation-')
+          ? import('./lib/templates/validation').then((v) => v.isValidationModelId(exampleId) && v.loadValidationModel(exampleId).then(() => true))
+          : modelStore.loadExample(exampleId);
+        loading.then(() => {
           resultsStore.clear();
           resultsStore.clear3D();
           skipNextAnalysis();

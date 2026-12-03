@@ -159,6 +159,8 @@ describe('blog posts', () => {
                 ? `table:${b.head.length}x${b.rows.length}`
                 : b.k === 'embed'
                   ? `embed:${b.mode ?? 'basic'}:${b.query}`
+                  : b.k === 'app'
+                    ? `app:${b.mode ?? 'basic'}:${b.query}`
                   : b.k === 'photo'
                     ? `photo:${b.src}:${b.w}x${b.h}`
                   : b.k === 'link'

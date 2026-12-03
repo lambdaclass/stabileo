@@ -391,6 +391,7 @@ const fr: Translations = {
   'landing.footReliability': 'Fiabilité',
   'landing.footSap2000': 'Alternative à SAP2000',
   'landing.footEtabs': 'Alternative à ETABS',
+  'landing.footStaad': 'Alternative à STAAD.Pro',
   'landing.footRights': 'Logiciel libre sous AGPL-3.0.',
   'landing.footLaunch': 'Ouvrir l\'éditeur',
   'landing.footSocial': 'Suivez-nous',

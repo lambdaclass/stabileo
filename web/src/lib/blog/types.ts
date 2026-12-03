@@ -36,6 +36,8 @@ export type Block =
    * It renders as a placeholder until clicked — see PostEmbed.svelte.
    */
   | { k: 'embed'; query: string; label: string; mode?: 'basic' | 'pro' }
+  /** A link that opens the editor on a model in a new tab: `/app/<mode>?<query>`. */
+  | { k: 'app'; query: string; label: string; t: string; mode?: 'basic' | 'pro' }
   /**
    * A pointer to another post. `t` is the sentence that says why the reader
    * would follow it; the target's title is looked up in the reader's language
@@ -142,7 +144,7 @@ export function wordCount(body: PostBody, linkTitle?: (slug: string) => string |
   const parts: string[] = [body.title, body.excerpt];
   for (const b of body.blocks) {
     if (b.k === 'link') parts.push(b.t, linkTitle?.(b.slug) ?? '');
-    else if (b.k === 'ext') parts.push(b.t, b.label);
+    else if (b.k === 'ext' || b.k === 'app') parts.push(b.t, b.label);
     else if (b.k === 'p' || b.k === 'h' || b.k === 'quote' || b.k === 'note') parts.push(b.t);
     else if (b.k === 'ul' || b.k === 'ol') parts.push(...b.items);
     else if (b.k === 'embed') parts.push(b.label);

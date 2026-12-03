@@ -400,6 +400,7 @@ const tr: Translations = {
   'landing.footReliability': 'Güvenilirlik',
   'landing.footSap2000': 'SAP2000 alternatifi',
   'landing.footEtabs': 'ETABS alternatifi',
+  'landing.footStaad': 'STAAD.Pro alternatifi',
   'landing.footRights': 'AGPL-3.0 lisanslı özgür yazılım.',
   'landing.footLaunch': 'Düzenleyiciyi aç',
   'landing.footSocial': 'Bizi takip edin',

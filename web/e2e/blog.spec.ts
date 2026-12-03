@@ -349,6 +349,20 @@ test.describe('blog', () => {
     await expect(app.locator('body')).toContainText('12.73');
   });
 
+  test('@smoke the STAAD.Pro page links the samples it compares, and a link opens one in PRO', async ({ page }) => {
+    await boot(page, '/en/staad-pro-alternative/', 'en');
+    const links = page.locator('.post-link a[href^="/app/pro?example="]');
+    await expect(links).toHaveCount(4);
+    expect(await links.evaluateAll((as) => as.map((a) => a.getAttribute('href')))).toEqual(
+      ['06', '02', '07', '05'].map((n) => `/app/pro?example=validation-${n}`),
+    );
+    await expect(links.first()).toHaveAttribute('target', '_blank');
+
+    await page.goto('/app/pro?example=validation-06&e2e=1');
+    await expect(page.getByRole('tab', { name: /Validación 06/ })).toHaveAttribute('aria-selected', 'true', { timeout: 30_000 });
+    await expect.poll(() => page.evaluate(() => window.__stabileo?.elementIds().length ?? 0), { timeout: 30_000 }).toBe(25);
+  });
+
   test('@smoke the CIRSOC post opens PRO on the check it describes', async ({ page }) => {
     /*
      * The other half of the embed contract: this post's subject lives in PRO's

@@ -398,6 +398,7 @@ const hu: Translations = {
   "landing.footReliability": "Megbízhatóság",
   "landing.footSap2000": "SAP2000-alternatíva",
   "landing.footEtabs": "ETABS-alternatíva",
+  "landing.footStaad": "STAAD.Pro-alternatíva",
   "landing.footRights": "Szabad szoftver az AGPL-3.0 licenc alatt.",
   "landing.footLaunch": "Szerkesztő megnyitása",
   "landing.footSocial": "Kövessen minket",
