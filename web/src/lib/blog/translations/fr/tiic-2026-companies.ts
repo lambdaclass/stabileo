@@ -1,0 +1,102 @@
+import type { PostBody } from '../../types';
+
+const body: PostBody = {
+  "title": "Nous avons présenté Stabileo à des entreprises de la Chambre argentine de la construction",
+  "excerpt": "Le 2 décembre, nous avons présenté Stabileo à des entreprises liées à la Chambre argentine de la construction, au CPAU et à l’INTI : d’où il vient, comment il se finance et ce que nous voulons développer avec les entreprises de construction.",
+  "blocks": [
+    {
+      "k": "p",
+      "t": "Le 2 décembre, nous avons participé à une journée du programme TIIC de la Chambre argentine de la construction (Cámara Argentina de la Construcción), avec des entreprises liées à la Chambre, au CPAU (conseil professionnel des architectes et urbanistes de Buenos Aires) et à l’INTI. Chaque projet de la cohorte 2026 avait huit minutes pour se présenter. Nous les avons utilisées pour raconter ce qu’est Stabileo et ce que nous voulons faire avec le secteur."
+    },
+    {
+      "k": "h",
+      "t": "Ce que nous avons raconté"
+    },
+    {
+      "k": "p",
+      "t": "Stabileo est né à la Faculté d’ingénierie de l’Université de Buenos Aires, parce que nous n’avions pas d’outil gratuit permettant à un étudiant de dessiner un portique, de le résoudre et de comprendre d’où vient chaque résultat. C’est devenu le mode Basique, utilisé aujourd’hui dans des cours de tout le cursus."
+    },
+    {
+      "k": "p",
+      "t": "Puis est venu PRO, pour l’exercice professionnel : un bâtiment complet modélisé sur les plans d’architecture, avec les charges du CIRSOC, les combinaisons et la note de calcul. Les licences des logiciels de calcul pèsent lourd pour un petit bureau d’études ou pour quelqu’un qui débute."
+    },
+    {
+      "k": "p",
+      "t": "Quand nous disons que c’est gratuit, la question suivante est de savoir comment il se finance. Le calcul reste gratuit, et ce sont les services autour de lui qui sont payants. Le premier est un assistant d’IA, prévu pour début 2027, qui construit le modèle à partir du plan d’architecture. L’assistant travaille sur le programme : les chiffres sont toujours calculés par le moteur, et le projet est toujours signé par l’ingénieur."
+    },
+    {
+      "k": "h",
+      "t": "Du calcul au chantier"
+    },
+    {
+      "k": "p",
+      "t": "La partie qui intéressait le plus ce public était la dernière. Aujourd’hui, un projet de structure passe souvent par plusieurs logiciels : un pour l’analyse, un autre pour le béton armé, un autre pour les assemblages métalliques, puis la CAO et des tableurs. En plus des licences, cela oblige à saisir plusieurs fois la même information. Nous voulons que tout sorte du même modèle."
+    },
+    {
+      "k": "p",
+      "t": "Nous avons montré le dimensionnement du béton armé sur lequel nous travaillons, qui parcourt les éléments du bâtiment calculé et propose les armatures de chacun, ainsi que le tableau de façonnage qui en découle. Pour le bâtiment d’exemple de sept niveaux, le tableau liste chaque barre avec sa forme, sa longueur et son poids, et s’exporte vers Excel, CSV et BVBS, le format des machines de coupe et de façonnage."
+    },
+    {
+      "k": "img",
+      "base": "blog/tiic-2026-rebar-schedule",
+      "w": 1600,
+      "h": 900,
+      "alt": "Diapositive de la présentation intitulée en espagnol « Planillas de doblado y cómputo de armaduras », avec les chiffres 9 658 barres d’acier et 16,9 t d’armatures, et le tableau de Stabileo avec les totaux par diamètre et par type d’élément.",
+      "caption": "La diapositive des tableaux d’armatures, avec le tableau du bâtiment d’exemple de sept niveaux."
+    },
+    {
+      "k": "table",
+      "caption": "Les chiffres que nous avons montrés.",
+      "head": [
+        "Quoi",
+        "Nombre"
+      ],
+      "rows": [
+        [
+          "Barres d’acier du bâtiment d’exemple",
+          "9 658"
+        ],
+        [
+          "Poids des armatures, t",
+          "16,9"
+        ],
+        [
+          "Comptes enregistrés sur Stabileo au 30 novembre",
+          "223"
+        ],
+        [
+          "Analyses lancées les sept jours précédents",
+          "1 699"
+        ]
+      ]
+    },
+    {
+      "k": "p",
+      "t": "Un tableau juste du point de vue du calcul n’est pas encore un tableau utile à ceux qui coupent, façonnent et posent les barres. Il y a beaucoup à faire : optimiser la coupe des barres du commerce pour réduire les chutes, standardiser les formes et les diamètres, et mettre à jour le métré quand le projet change. Le dimensionnement et les tableaux sont encore en développement et arriveront par étapes."
+    },
+    {
+      "k": "h",
+      "t": "Ce que nous cherchons"
+    },
+    {
+      "k": "p",
+      "t": "Nous sommes à un moment où nous pouvons encore décider quoi développer et comment, et nous voulons le décider avec les entreprises de construction : analyser des projets réels, comparer avec la documentation qu’elles ont déjà et comprendre le chemin actuel, depuis l’arrivée d’un plan de structure jusqu’à la pose des armatures."
+    },
+    {
+      "k": "p",
+      "t": "Si vous travaillez dans une entreprise de construction et souhaitez essayer Stabileo sur un projet, ou nous raconter comment vous faites aujourd’hui, écrivez-nous. Le calcul est gratuit et tourne dans le navigateur."
+    },
+    {
+      "k": "link",
+      "slug": "tiic-2026-second-place",
+      "t": "En octobre, la deuxième place au programme TIIC :"
+    },
+    {
+      "k": "link",
+      "slug": "how-stabileo-checks-its-results",
+      "t": "Comment nous contrôlons les résultats du solveur :"
+    }
+  ]
+};
+
+export default body;

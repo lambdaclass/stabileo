@@ -167,6 +167,23 @@ test.describe('blog', () => {
     });
   }
 
+  test('@smoke the stabileo-ai-from-dxf post shows its clip silent, looping and with a poster', async ({ page }) => {
+    await boot(page, '/blog/stabileo-ai-from-dxf');
+    await expect(page.locator('.post-title')).toBeVisible();
+    const video = page.locator('.post-video');
+    await expect(video).toHaveCount(1);
+    // Playwright's Chromium has no H.264 decoder, so this checks what the page
+    // promises (silent, looping, inline, described) and that both files are served.
+    expect(await video.evaluate((el: HTMLVideoElement) => [el.muted, el.loop, el.playsInline])).toEqual([true, true, true]);
+    expect((await video.getAttribute('aria-label'))?.length).toBeGreaterThan(20);
+    for (const attr of ['src', 'poster']) {
+      const url = await video.getAttribute(attr);
+      expect(url).toMatch(/^\/videos\/[a-z0-9/-]+(\.mp4|-poster\.webp)$/);
+      expect((await page.request.get(url!)).status()).toBe(200);
+    }
+    await expect(page.locator('.post-shot figcaption').first()).not.toBeEmpty();
+  });
+
   test('@smoke a cold deep link renders the post', async ({ page }) => {
     // How a shared link arrives in production: 404.html hands the path over as
     // ?route=, and App.svelte restores it.
