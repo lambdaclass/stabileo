@@ -8,7 +8,7 @@ import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import { memberLengths } from '../unbraced-length';
 import { familyByWeight, lightestPassing, verdictFor } from '../profile-optimise';
 import { steelGoverningRatio, type SteelMemberDemand } from '../../verification-service';
-import { familyToShape, profileToSectionFull, PROFILE_FAMILIES } from '../../../data/steel-profiles';
+import { familyToShape, profileToSectionFull, PROFILE_FAMILIES, type ProfileFamily } from '../../../data/steel-profiles';
 import { modelStore } from '../../../store/model.svelte';
 import { resultsStore } from '../../../store/results.svelte';
 import { historyStore } from '../../../store/history.svelte';
@@ -237,10 +237,11 @@ describe('the search, widened and bounded', () => {
   const beam = (M: number, Lb: number) => [{ elementId: 1, demand: manualSteelDemand({ ...noDemand, MuStrong: M, Vu: M / 2 }), lengths: { L: Lb, Lb } }];
 
   it('across families it is never heavier than within one, and stays within the depth limits', () => {
+    const across: ProfileFamily[] = ['IPE', 'IPN', 'HEA', 'HEB', 'HEM', 'UKB', 'UKC', 'W', 'HP', 'M'];
     const own = lightestPassing('IPE', beam(60, 3), steel).chosen!;
-    const wide = lightestPassing('IPE', beam(60, 3), steel, { families: I_FAMILIES }).chosen!;
+    const wide = lightestPassing('IPE', beam(60, 3), steel, { families: across }).chosen!;
     expect(wide.profile.weight).toBeLessThanOrEqual(own.profile.weight);
-    const shallow = lightestPassing('IPE', beam(60, 3), steel, { families: I_FAMILIES, hMaxMm: 250 }).chosen!;
+    const shallow = lightestPassing('IPE', beam(60, 3), steel, { families: across, hMaxMm: 250 }).chosen!;
     expect(shallow.profile.h).toBeLessThanOrEqual(250);
     expect(candidates({ families: ['HEB'], hMinMm: 300, bMaxMm: 300 }, 'IPE').every((p) => p.family === 'HEB' && p.h >= 300 && p.b <= 300)).toBe(true);
   });
