@@ -32,7 +32,8 @@ export function detailedSlabIds(): Set<number> {
  */
 export function buildingDetailSpecs(asBuilt = true): { slabs: SlabDetailSpec[]; stairs: StairDetailSpec[]; walls: WallDetailSpec[] } {
   const slabs: SlabDetailSpec[] = [];
-  const picked = (id: number) => uiStore.selectedPlates.has(id);
+  const picked = (id: number) => uiStore.selectedPlates.has(id)
+    || (modelStore.model.groups.get(id)?.members.quads ?? []).some((q) => uiStore.selectedShells.has(`q${q}`));
   if (asBuilt) for (const o of slabOutlines()) {
     const ty = o.typology ?? '';
     if (!DETAILED_SLABS.has(ty)) continue;
@@ -42,7 +43,7 @@ export function buildingDetailSpecs(asBuilt = true): { slabs: SlabDetailSpec[]; 
       outline: o.pts, holes: o.holes, top: o.z + o.rise, typology: ty, thickness: d?.precast?.depth ?? o.thickness,
       ...(d?.ribs ? { ribs: d.ribs } : {}), ...(d?.surface?.zones ? { zones: d.surface.zones } : {}), ...(d?.spanDirection ? { direction: d.spanDirection } : {}), ...(angle !== null ? { angle } : {}),
       ...(d?.hollowCore ? { hollowCore: d.hollowCore } : {}), ...(d?.deck ? { deck: d.deck } : {}),
-      ...(byElement() ? { color: modelColours.hex(shellColourKey('slab', ty, true)) } : {}),
+      ...(picked(o.id) ? { color: COLORS.elementSelected } : byElement() ? { color: modelColours.hex(shellColourKey('slab', ty, true)) } : {}),
     });
   }
   const stairs: StairDetailSpec[] = [];
@@ -55,7 +56,7 @@ export function buildingDetailSpecs(asBuilt = true): { slabs: SlabDetailSpec[]; 
       flights: st.layout.flights.map((f) => ({ a: f.a, b: f.b, zA: f.zA, zB: f.zB, kind: steps ? f.kind : 'ramp', ...(f.risers && steps ? { risers: f.risers } : {}) })),
       landings: st.layout.landings.map((l) => ({ z: l.z, parts: l.parts })),
       width: c.width, waist: q?.thickness ?? c.asLoads?.waist ?? 0.15, ...(c.asLoads ? { asLoads: true } : {}),
-      ...(c.asLoads && picked(st.id) ? { color: COLORS.elementSelected } : byElement() ? { color: modelColours.hex('stair') } : {}),
+      ...(picked(st.id) ? { color: COLORS.elementSelected } : byElement() ? { color: modelColours.hex('stair') } : {}),
     });
   }
   const walls: WallDetailSpec[] = [];

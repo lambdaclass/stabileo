@@ -31,7 +31,7 @@ import { createElementGroup } from '../three/create-element-mesh';
 import { createSupportGizmo } from '../three/create-support-gizmo';
 import type { SupportGizmoType } from '../three/create-support-gizmo';
 import { createLoadArrowsBatched } from '../three/load-arrows-batched';
-import { COLORS, setGroupColor, disposeObject } from '../three/selection-helpers';
+import { COLORS, setGroupColor, disposeObject, liftSelected } from '../three/selection-helpers';
 import { createPhysicalPlateMesh, createPlateMesh, createQuadMesh, shellColorForMaterial, paintShell, paintShellEdge, restoreShellColor } from '../three/create-shell-mesh';
 import { computeLocalAxes3D } from '../engine/local-axes-3d';
 import { createLocalAxesTriad } from '../three/create-local-axes';
@@ -758,6 +758,7 @@ export function applyShellSelection(ctx: SceneSyncContext): void {
     } else {
       restoreShellColor(group);
     }
+    liftSelected(group, isSel && !contour);
   }
   ghostDetailedSlabs(ctx);
 }
@@ -777,11 +778,11 @@ export function ghostDetailedSlabs(ctx: SceneSyncContext): void {
       if (!m.isMesh || c.userData?.pickingHelper || c.userData?.shellEdge) return;
       const mat = m.material as THREE.MeshBasicMaterial;
       if (ghost) {
-        if (!c.userData.ghost) { m.material = mat.clone(); c.userData.ghost = { opacity: mat.opacity, transparent: mat.transparent, depthWrite: mat.depthWrite }; }
+        if (!c.userData.ghost) { m.material = mat.clone(); c.userData.ghost = { opacity: mat.opacity, transparent: mat.transparent, depthWrite: mat.depthWrite, polygonOffset: mat.polygonOffset, polygonOffsetFactor: mat.polygonOffsetFactor, polygonOffsetUnits: mat.polygonOffsetUnits }; }
         const g = m.material as THREE.MeshBasicMaterial;
-        g.transparent = true; g.opacity = 0.1; g.depthWrite = false;
+        g.transparent = true; g.opacity = 0.1; g.depthWrite = false; g.polygonOffset = true; g.polygonOffsetFactor = 2; g.polygonOffsetUnits = 2;
       } else if (c.userData.ghost) {
-        const was = c.userData.ghost as { opacity: number; transparent: boolean; depthWrite: boolean };
+        const was = c.userData.ghost as Pick<THREE.MeshBasicMaterial, 'opacity' | 'transparent' | 'depthWrite' | 'polygonOffset' | 'polygonOffsetFactor' | 'polygonOffsetUnits'>;
         Object.assign(m.material as THREE.MeshBasicMaterial, was);
         delete c.userData.ghost;
       }
@@ -1344,7 +1345,7 @@ export function syncSelection(ctx: SceneSyncContext): void {
     // Brightened colours in wireframe for grid contrast; the category's when colouring by one.
     const baseColor = elem ? memberBaseColour(elem, wireframe, groupOf) : (wireframe ? COLORS.frameWire : COLORS.frame);
     const color = selected ? COLORS.elementSelected : baseColor;
-    if (group) setGroupColor(group, color);
+    if (group) { setGroupColor(group, color); liftSelected(group, selected); }
     // Wireframe mode: batched LineSegments2 carries the visual, so push the
     // color into it as well. In solid/sections, the batched mesh is hidden
     // but we keep the base color in sync for toggle-back.
