@@ -1,0 +1,51 @@
+{
+  "id": "column-capacity-ratio-precision",
+  "date": "2026-12-03",
+  "prs": [
+    2670
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "concreteMembers"
+    ]
+  },
+  "title": {
+    "en": "Column capacity ratios at full precision",
+    "es": "Relaciones de capacidad de columnas con precisión completa",
+    "pt": "Relações de capacidade de pilares com precisão completa",
+    "de": "Ausnutzung von Stützen in voller Genauigkeit",
+    "fr": "Rapports de résistance des poteaux en pleine précision",
+    "tr": "Kolon kapasite oranları tam hassasiyette",
+    "zh": "柱承载力比按全精度计算",
+    "hu": "Oszlopok kihasználtsága teljes pontossággal",
+    "ar": "نسب مقاومة الأعمدة بدقة كاملة",
+    "hi": "स्तंभ क्षमता अनुपात पूर्ण परिशुद्धता पर",
+    "id": "Rasio kapasitas kolom dengan presisi penuh",
+    "it": "Rapporti di capacità dei pilastri a piena precisione",
+    "ja": "柱の耐力比を全精度で算定",
+    "ko": "기둥 내력비를 전체 정밀도로 산정",
+    "ru": "Коэффициенты использования колонн с полной точностью"
+  },
+  "explanation": {
+    "en": "Column utilisations under axial force with moment and on the biaxial load contour are no longer rounded before the status is decided. A demand just above the capacity now fails. Recheck columns within 0.1 % of full use.",
+    "es": "Las utilizaciones de columnas a esfuerzo axial con momento y en el contorno de carga biaxial ya no se redondean antes de decidir el estado. Una demanda apenas mayor que la capacidad ahora no verifica. Revisá las columnas a menos de 0,1 % de la utilización completa.",
+    "pt": "As utilizações de pilares sob força axial com momento e no contorno de carga biaxial não são mais arredondadas antes de decidir o estado. Uma demanda pouco acima da capacidade agora falha. Reveja os pilares a menos de 0,1 % da utilização total.",
+    "de": "Die Ausnutzung von Stützen unter Normalkraft mit Moment und auf der zweiachsigen Lastkontur wird vor der Statusentscheidung nicht mehr gerundet. Eine Einwirkung knapp über dem Widerstand ist jetzt nicht erfüllt. Stützen mit weniger als 0,1 % Reserve erneut prüfen.",
+    "fr": "Les taux de travail des poteaux en effort normal avec moment et sur le contour de charge biaxial ne sont plus arrondis avant de décider l’état. Une sollicitation à peine supérieure à la résistance échoue désormais. Revérifiez les poteaux à moins de 0,1 % de la pleine utilisation.",
+    "tr": "Eksenel kuvvet ve moment altında ve iki eksenli yük konturunda kolon kullanım oranları artık durum belirlenmeden önce yuvarlanmıyor. Kapasitenin hemen üzerindeki bir talep artık yetersiz sayılır. Tam kullanıma %0,1'den yakın kolonları yeniden kontrol edin.",
+    "zh": "轴力加弯矩及双向荷载轮廓下的柱利用率在判定状态前不再取整。略高于承载力的需求现在判为不满足。请复核利用率距 1 不到 0.1 % 的柱。",
+    "hu": "A normálerő és nyomaték, illetve a kéttengelyű terhelési kontúr szerinti oszlopkihasználtság az állapot eldöntése előtt már nem kerekített. A teherbírást épp meghaladó igénybevétel most nem felel meg. Ellenőrizze újra a teljes kihasználtsághoz 0,1 %-nál közelebbi oszlopokat.",
+    "ar": "لم تعد نسب استخدام الأعمدة تحت القوة المحورية مع العزم وعلى منحنى الحمل ثنائي المحور تُقرَّب قبل تحديد الحالة. الطلب الذي يتجاوز المقاومة قليلاً يفشل الآن. أعد فحص الأعمدة القريبة من الاستخدام الكامل بأقل من 0.1 %.",
+    "hi": "अक्षीय बल सहित आघूर्ण और द्विअक्षीय भार रूपरेखा पर स्तंभ उपयोग अनुपात अब स्थिति तय करने से पहले पूर्णांकित नहीं होते। क्षमता से थोड़ी अधिक माँग अब विफल होती है। पूर्ण उपयोग से 0.1 % के भीतर वाले स्तंभ फिर जाँचें।",
+    "id": "Rasio pemanfaatan kolom akibat gaya aksial dengan momen dan pada kontur beban biaksial tidak lagi dibulatkan sebelum status ditentukan. Kebutuhan sedikit di atas kapasitas kini gagal. Periksa ulang kolom dalam 0,1 % dari pemanfaatan penuh.",
+    "it": "Gli sfruttamenti dei pilastri a sforzo normale con momento e sul contorno di carico biassiale non sono più arrotondati prima di decidere l’esito. Una sollecitazione appena superiore alla capacità ora non è verificata. Ricontrollare i pilastri entro lo 0,1 % dello sfruttamento pieno.",
+    "ja": "軸力と曲げ、および二軸荷重等高線による柱の利用率は、判定前に丸められなくなりました。耐力をわずかに超える需要は不合格になります。利用率が 1 から 0.1 % 以内の柱を再確認してください。",
+    "ko": "축력과 모멘트, 2축 하중 등고선에 대한 기둥 사용률을 상태 판정 전에 더 이상 반올림하지 않습니다. 내력을 약간 넘는 소요는 이제 불합격입니다. 완전 사용 0.1 % 이내의 기둥을 다시 확인하세요.",
+    "ru": "Коэффициенты использования колонн при продольной силе с моментом и по двухосному контуру нагрузки больше не округляются до определения статуса. Усилие чуть выше несущей способности теперь не проходит. Перепроверьте колонны в пределах 0,1 % от полного использования."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-12-column-capacity-ratio-precision.md",
+    "heading": "Column capacity ratios at full precision"
+  }
+}
