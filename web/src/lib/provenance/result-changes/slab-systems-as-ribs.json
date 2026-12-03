@@ -13,6 +13,7 @@
     "pt": "As lajes nervuradas, unidirecionais e pré-moldadas são calculadas com suas nervuras",
     "de": "Rippen-, einachsig gespannte und Fertigteildecken werden mit ihren Rippen berechnet",
     "fr": "Les dalles nervurées, unidirectionnelles et préfabriquées sont calculées avec leurs nervures",
+    "it": "I solai nervati, unidirezionali e prefabbricati si calcolano con le loro nervature",
     "zh": "密肋、单向及预制楼板按其肋梁计算",
     "hu": "A bordás, egy irányban teherhordó és előregyártott födémek bordáikkal együtt számítódnak",
     "tr": "Nervürlü, tek doğrultulu ve prefabrik döşemeler nervürleriyle hesaplanır"
@@ -23,6 +24,7 @@
     "pt": "A placa da laje é sua capa e suas nervuras são barras abaixo dela, na direção real, de modo que a carga segue por elas até onde se apoiam. Recalcule e verifique novamente as lajes de vigotas, nervuradas em duas direções, alveolares ou com forma de aço incorporada e o que as sustenta.",
     "de": "Die Platte der Decke ist ihr Aufbeton, und ihre Rippen sind Stäbe darunter, in ihrer tatsächlichen Richtung, sodass die Last über sie zu ihren Auflagern gelangt. Berechnen und prüfen Sie Balken-, Kassetten-, Hohlplatten- und Verbunddecken und ihre Unterstützungen neu.",
     "fr": "La plaque de la dalle est sa table de compression et ses nervures sont des barres en dessous, dans leur direction réelle : la charge suit les nervures jusqu’à leurs appuis. Recalculez et revérifiez les planchers à poutrelles, à caissons, alvéolaires ou collaborants et ce qui les porte.",
+    "it": "La piastra del solaio è la sua soletta e le nervature sono aste sottostanti, nella loro direzione reale, così il carico percorre le nervature fino ai loro appoggi. Ricalcola e verifica di nuovo i solai a travetti, a cassettoni, alveolari o misti con lamiera e ciò che li sostiene.",
     "zh": "楼板的板单元为其面层，肋梁为其下方按实际方向布置的杆件，荷载沿肋梁传至其支承处。请重新计算并复核密肋、井字、空心板或压型钢板组合楼板及其支承构件。",
     "hu": "A födém lemeze a felbeton, bordái alatta valódi irányukban futó rudak, így a teher a bordákon jut el az alátámasztásukig. Számítsa és ellenőrizze újra a gerendás, kazettás, üreges és trapézlemezes együttdolgozó födémeket és azok alátámasztását.",
     "tr": "Döşemenin plağı basınç tablasıdır, nervürleri ise gerçek doğrultularında altında yer alan çubuklardır; yük nervürler boyunca mesnetlerine iletilir. Asmolen, kaset, boşluklu ve kompozit döşemeleri ve onları taşıyan elemanları yeniden hesaplayıp kontrol edin."
