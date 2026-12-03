@@ -3316,7 +3316,6 @@ const fr: Translations = {
   'cat.series.hollow': 'Tubes',
   'cat.note.aisc': 'W, HP, M, C et MC sont les séries américaines, dimensionnées selon ASTM A6/A6M. AISC 360 couvre les profils creux via ASTM A500 et A1085.',
   'cat.note.nbr': 'Les profilés laminés brésiliens suivent la NBR 15980, dimensionnellement équivalente à l\'ASTM A6/A6M : ce sont les mêmes formes, donc les séries américaines s\'appliquent ici aussi.',
-  'cat.note.eurocodeTubes': 'Les tables de tubes sont ici celles de l\'IRAM-IAS ; l\'EN 10219-2 donne le rayon d\'angle sous forme de plage.',
   'cat.note.cirsoc': 'Norme de vérification ; les sections proviennent des normes dimensionnelles utilisées dans la pratique locale.',
   'table.derivedFromGeometry': 'Déduit de la géométrie de la section : c\'est la valeur utilisée par le solveur.',
   'table.torsionUnavailable': 'Aucune constante de torsion validée pour cette section pour l\'instant.',

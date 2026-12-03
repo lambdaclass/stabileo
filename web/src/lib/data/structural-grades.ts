@@ -675,6 +675,18 @@ const COMMERCIAL: Record<string, Partial<Record<GradeRegion, CommercialPairing[]
   UKB: { EU: EN_ROLLED },
   UKC: { EU: EN_ROLLED },
   UKPFC: { EU: EN_ROLLED },
+  IPEA: { EU: EN_ROLLED },
+  IPEAA: { EU: EN_ROLLED },
+  IPEO: { EU: EN_ROLLED },
+  IPEV: { EU: EN_ROLLED },
+  HEAA: { EU: EN_ROLLED },
+  HEC: { EU: EN_ROLLED },
+  HE: { EU: EN_ROLLED },
+  HL: { EU: EN_ROLLED },
+  HD: { EU: EN_ROLLED },
+  HPE: { EU: EN_ROLLED },
+  UBP: { EU: EN_ROLLED },
+  UPE: { EU: EN_ROLLED },
 
   /*
    * The wide-flange series, where the three regions genuinely differ.

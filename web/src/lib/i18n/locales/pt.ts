@@ -1353,7 +1353,6 @@ const pt: Translations = {
   'cat.missing': "Ainda não incluídos",
   'cat.note.aisc': "W, HP, M, C e MC são as séries americanas, dimensionadas conforme ASTM A6/A6M. O AISC 360 cobre os tubos por ASTM A500 e A1085.",
   'cat.note.cirsoc': 'Norma de verificação; os perfis vêm das normas dimensionais que a prática local usa.',
-  'cat.note.eurocodeTubes': 'Os tubos aqui são os da IRAM-IAS; a EN 10219-2 deixa o raio de canto como faixa.',
   'cat.note.nbr': "Os perfis laminados brasileiros seguem a NBR 15980, dimensionalmente equivalente à ASTM A6/A6M — as mesmas formas, então as séries americanas também servem aqui.",
   'cat.series.angle': 'Cantoneiras',
   'cat.series.channel': 'Perfis U',

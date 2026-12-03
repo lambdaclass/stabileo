@@ -20,7 +20,7 @@
  * a loop that does not converge would present nothing at all.
  */
 
-import { PROFILE_FAMILIES, profileToSectionFull, type ProfileFamily, type SteelProfile } from '../../data/steel-profiles';
+import { FAMILY_LIST, PROFILE_FAMILIES, familyToShape, profileToSectionFull, type ProfileFamily, type SteelProfile } from '../../data/steel-profiles';
 import { checkSteelMember, steelGoverningRatio, type SteelMemberDemand, type SteelSegmentDiagram } from '../verification-service';
 import type { MemberEnd } from './tension-connection';
 import type { AngleCompressionInput } from './angle-section';
@@ -62,7 +62,7 @@ export interface OptimiseCriteria {
 }
 
 /** Families the member checker can read: its expressions are those of doubly symmetric I and H. */
-export const I_FAMILIES: readonly ProfileFamily[] = ['IPE', 'IPN', 'HEA', 'HEB', 'HEM', 'UKB', 'UKC', 'W', 'HP', 'M'];
+export const I_FAMILIES: readonly ProfileFamily[] = FAMILY_LIST.filter((f) => ['I', 'H'].includes(familyToShape(f)));
 
 /** The candidates, lightest first, across the families asked for and within the size limits. */
 export function candidates(criteria: OptimiseCriteria, current: ProfileFamily): SteelProfile[] {

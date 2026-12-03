@@ -3316,7 +3316,6 @@ const de: Translations = {
   'cat.series.hollow': 'Hohlprofile',
   'cat.note.aisc': 'W, HP, M, C und MC sind die amerikanischen Reihen, bemaßt nach ASTM A6/A6M. AISC 360 deckt Hohlprofile über ASTM A500 und A1085 ab.',
   'cat.note.nbr': 'Brasilianische Walzprofile folgen der NBR 15980, die maßlich ASTM A6/A6M entspricht – dieselben Formen, daher gelten die amerikanischen Reihen auch hier.',
-  'cat.note.eurocodeTubes': 'Die Rohrtabellen hier sind die nach IRAM-IAS; EN 10219-2 gibt den Eckradius nur als Bereich an.',
   'cat.note.cirsoc': 'Norm für die Nachweise; die Querschnitte stammen aus den Maßnormen der örtlichen Praxis.',
   'table.derivedFromGeometry': 'Aus der Querschnittsgeometrie abgeleitet – der Wert, den der Gleichungslöser verwendet.',
   'table.torsionUnavailable': 'Für diesen Querschnitt gibt es noch keine validierte Torsionskonstante.',

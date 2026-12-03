@@ -23,7 +23,7 @@
  * `engine/src/section/catalogue.rs` and the header of `steel-profiles.ts`.
  */
 
-import type { ProfileFamily } from './steel-profiles';
+import { FAMILY_LIST, type ProfileFamily } from './steel-profiles';
 
 export type SectionMaterial = 'hot-rolled-steel' | 'cold-formed-steel';
 export type SectionSeries = 'i-beam' | 'channel' | 'angle' | 'tee' | 'hollow';
@@ -48,8 +48,10 @@ export interface FamilyClassification {
   /** The dimensional standard the numbers come from. Not a design code. */
   standard: string;
   /** Body that publishes that standard, for grouping in the picker. */
-  standardsBody: 'DIN' | 'CEN' | 'IRAM-IAS' | 'ASTM/AISC';
+  standardsBody: 'DIN' | 'CEN' | 'IRAM-IAS' | 'ASTM/AISC' | 'SA/SNZ';
   country: string;
+  /** What the picker shows, when the family id alone would not tell two series apart. */
+  label?: string;
   material: SectionMaterial;
   series: SectionSeries;
   fidelity: GeometryFidelity;
@@ -69,19 +71,48 @@ export const FAMILY_CLASSIFICATION: Record<ProfileFamily, FamilyClassification> 
   HEM: { family: 'HEM', standard: 'EN 10365', standardsBody: 'CEN', country: 'EU', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
   UKB: { family: 'UKB', standard: 'BS EN 10365', standardsBody: 'CEN', country: 'GB', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
   UKC: { family: 'UKC', standard: 'BS EN 10365', standardsBody: 'CEN', country: 'GB', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
+  IPEA: { family: 'IPEA', standard: 'EN 10365', standardsBody: 'CEN', country: 'EU', label: 'IPE A', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
+  IPEAA: { family: 'IPEAA', standard: 'EN 10365', standardsBody: 'CEN', country: 'EU', label: 'IPE AA', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
+  IPEO: { family: 'IPEO', standard: 'EN 10365', standardsBody: 'CEN', country: 'EU', label: 'IPE O', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
+  IPEV: { family: 'IPEV', standard: 'EN 10365', standardsBody: 'CEN', country: 'EU', label: 'IPE V', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
+  HEAA: { family: 'HEAA', standard: 'EN 10365', standardsBody: 'CEN', country: 'EU', label: 'HE AA', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
+  HEC: { family: 'HEC', standard: 'EN 10365', standardsBody: 'CEN', country: 'EU', label: 'HE C', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
+  HE: { family: 'HE', standard: 'EN 10365', standardsBody: 'CEN', country: 'EU', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
+  HL: { family: 'HL', standard: 'EN 10365', standardsBody: 'CEN', country: 'EU', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
+  HD: { family: 'HD', standard: 'EN 10365', standardsBody: 'CEN', country: 'EU', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
+  HPE: { family: 'HPE', standard: 'EN 10365', standardsBody: 'CEN', country: 'EU', label: 'HP (EN)', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
+  UBP: { family: 'UBP', standard: 'BS EN 10365', standardsBody: 'CEN', country: 'GB', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
+  AUUB: { family: 'AUUB', standard: 'AS/NZS 3679.1', standardsBody: 'SA/SNZ', country: 'AU', label: 'UB (AS)', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
+  AUUC: { family: 'AUUC', standard: 'AS/NZS 3679.1', standardsBody: 'SA/SNZ', country: 'AU', label: 'UC (AS)', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
+  AUTFB: { family: 'AUTFB', standard: 'AS/NZS 3679.1', standardsBody: 'SA/SNZ', country: 'AU', label: 'TFB (AS)', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
+  AUWB: { family: 'AUWB', standard: 'AS/NZS 3679.2', standardsBody: 'SA/SNZ', country: 'AU', label: 'WB (AS)', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
+  AUWC: { family: 'AUWC', standard: 'AS/NZS 3679.2', standardsBody: 'SA/SNZ', country: 'AU', label: 'WC (AS)', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
   W:   { family: 'W',   standard: 'IRAM-IAS U 500-215-6', standardsBody: 'IRAM-IAS', country: 'AR', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'nominalDimensions' },
   HP:  { family: 'HP',  standard: 'IRAM-IAS U 500-215-7', standardsBody: 'IRAM-IAS', country: 'AR', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'nominalDimensions' },
   M:   { family: 'M',   standard: 'IRAM-IAS U 500-215-8', standardsBody: 'IRAM-IAS', country: 'AR', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'nominalDimensions' },
   IPN: { family: 'IPN', standard: 'DIN 1025-1', standardsBody: 'DIN', country: 'DE', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
   UKPFC: { family: 'UKPFC', standard: 'BS EN 10365', standardsBody: 'CEN', country: 'GB', material: 'hot-rolled-steel', series: 'channel', fidelity: 'exact' },
   UPN: { family: 'UPN', standard: 'DIN 1026-1', standardsBody: 'DIN', country: 'DE', material: 'hot-rolled-steel', series: 'channel', fidelity: 'exact' },
+  UPE: { family: 'UPE', standard: 'EN 10365', standardsBody: 'CEN', country: 'EU', material: 'hot-rolled-steel', series: 'channel', fidelity: 'exact' },
+  AUPFC: { family: 'AUPFC', standard: 'AS/NZS 3679.1', standardsBody: 'SA/SNZ', country: 'AU', label: 'PFC (AS)', material: 'hot-rolled-steel', series: 'channel', fidelity: 'exact' },
   C:   { family: 'C',   standard: 'IRAM-IAS U 500-509-4', standardsBody: 'IRAM-IAS', country: 'AR', material: 'hot-rolled-steel', series: 'channel', fidelity: 'nominalDimensions' },
   T:   { family: 'T',   standard: 'IRAM-IAS U 500-561', standardsBody: 'IRAM-IAS', country: 'AR', material: 'hot-rolled-steel', series: 'tee', fidelity: 'exact' },
   MC:  { family: 'MC',  standard: 'IRAM-IAS U 500-509-4', standardsBody: 'IRAM-IAS', country: 'AR', material: 'hot-rolled-steel', series: 'channel', fidelity: 'propertiesOnly' },
   L:   { family: 'L',   standard: 'EN 10056-1', standardsBody: 'CEN', country: 'EU', material: 'hot-rolled-steel', series: 'angle', fidelity: 'exact' },
+  AUEA: { family: 'AUEA', standard: 'AS/NZS 3679.1', standardsBody: 'SA/SNZ', country: 'AU', label: 'EA (AS)', material: 'hot-rolled-steel', series: 'angle', fidelity: 'exact' },
+  AUUA: { family: 'AUUA', standard: 'AS/NZS 3679.1', standardsBody: 'SA/SNZ', country: 'AU', label: 'UA (AS)', material: 'hot-rolled-steel', series: 'angle', fidelity: 'exact' },
   CHS: { family: 'CHS', standard: 'IRAM-IAS U 500-218', standardsBody: 'IRAM-IAS', country: 'AR', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
   RHS: { family: 'RHS', standard: 'IRAM-IAS U 500-218', standardsBody: 'IRAM-IAS', country: 'AR', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
   SHS: { family: 'SHS', standard: 'IRAM-IAS U 500-218', standardsBody: 'IRAM-IAS', country: 'AR', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
+  HFCHS: { family: 'HFCHS', standard: 'EN 10210-2', standardsBody: 'CEN', country: 'EU', label: 'CHS (HF)', material: 'hot-rolled-steel', series: 'hollow', fidelity: 'exact' },
+  HFSHS: { family: 'HFSHS', standard: 'EN 10210-2', standardsBody: 'CEN', country: 'EU', label: 'SHS (HF)', material: 'hot-rolled-steel', series: 'hollow', fidelity: 'exact' },
+  HFRHS: { family: 'HFRHS', standard: 'EN 10210-2', standardsBody: 'CEN', country: 'EU', label: 'RHS (HF)', material: 'hot-rolled-steel', series: 'hollow', fidelity: 'exact' },
+  CFCHS: { family: 'CFCHS', standard: 'EN 10219-2', standardsBody: 'CEN', country: 'EU', label: 'CHS (CF)', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
+  CFSHS: { family: 'CFSHS', standard: 'EN 10219-2', standardsBody: 'CEN', country: 'EU', label: 'SHS (CF)', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
+  CFRHS: { family: 'CFRHS', standard: 'EN 10219-2', standardsBody: 'CEN', country: 'EU', label: 'RHS (CF)', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
+  AUCHS: { family: 'AUCHS', standard: 'AS/NZS 1163', standardsBody: 'SA/SNZ', country: 'AU', label: 'CHS (AS)', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
+  AUSHS: { family: 'AUSHS', standard: 'AS/NZS 1163', standardsBody: 'SA/SNZ', country: 'AU', label: 'SHS (AS)', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
+  AURHS: { family: 'AURHS', standard: 'AS/NZS 1163', standardsBody: 'SA/SNZ', country: 'AU', label: 'RHS (AS)', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
 };
 
 // ─── Design codes ──────────────────────────────────────────────────
@@ -126,27 +157,14 @@ export const DESIGN_CODES: DesignCode[] = [
     missingFamilies: ['cat.missingFamily.unequalAngles', 'cat.missingFamily.coldFormedCZ'],
     note: 'cat.note.cirsoc',
   },
-  /*
-   * The hollow families are listed here even though the shipped tubes are the
-   * IRAM ones, and the note says so.
-   *
-   * The note was already written — it explains that these are IRAM-IAS tubes
-   * and that EN 10219-2 leaves the corner radius as a range — but the families
-   * were not in the list, so a user working to Eurocode 3 saw no tube at all
-   * and read an explanation of something they could not select. A European
-   * frame without a hollow section is not a small gap.
-   *
-   * Listing them with the caveat is the honest option: the outside dimensions
-   * of the metric series are common to both standards, the corner radius is
-   * what differs, and the note says which is which. Silently relabelling them
-   * EN 10210/10219 would be the dishonest one.
-   */
   {
     id: 'eurocode-3',
     label: 'Eurocode 3',
     region: 'EU',
-    families: ['IPE', 'HEA', 'HEB', 'HEM', 'UKB', 'UKC', 'IPN', 'UPN', 'UKPFC', 'L', 'CHS', 'RHS', 'SHS'],
-    note: 'cat.note.eurocodeTubes',
+    families: [
+      'IPE', 'IPEA', 'IPEAA', 'IPEO', 'IPEV', 'HEA', 'HEB', 'HEAA', 'HEC', 'HEM', 'HE', 'HL', 'HD', 'HPE', 'UKB', 'UKC', 'UBP',
+      'IPN', 'UPN', 'UPE', 'UKPFC', 'L', 'HFCHS', 'HFSHS', 'HFRHS', 'CFCHS', 'CFSHS', 'CFRHS',
+    ],
   },
   /*
    * AISC was missing entirely, which is odd given that the W, HP, M, C and MC
@@ -171,6 +189,12 @@ export const DESIGN_CODES: DesignCode[] = [
     families: ['W', 'HP', 'M', 'C', 'MC', 'L', 'CHS', 'RHS', 'SHS'],
     note: 'cat.note.nbr',
   },
+  {
+    id: 'as-4100',
+    label: 'AS 4100',
+    region: 'AU',
+    families: ['AUUB', 'AUUC', 'AUTFB', 'AUWB', 'AUWC', 'AUPFC', 'AUEA', 'AUUA', 'AUCHS', 'AUSHS', 'AURHS'],
+  },
 ];
 
 /** Every family the app ships, in picker order. */
@@ -182,7 +206,7 @@ export const DESIGN_CODES: DesignCode[] = [
  * around, so it is what a local user reaches for first. The rest follow by
  * series — European, American, then the rolled channels and angles.
  */
-export const ALL_FAMILIES: ProfileFamily[] = ['IPN', 'IPE', 'HEA', 'HEB', 'HEM', 'UKB', 'UKC', 'W', 'HP', 'M', 'UPN', 'UKPFC', 'C', 'MC', 'L', 'T', 'CHS', 'RHS', 'SHS'];
+export const ALL_FAMILIES: ProfileFamily[] = FAMILY_LIST;
 
 /** Design code by id. */
 export function designCode(id: string): DesignCode | undefined {
@@ -206,6 +230,11 @@ export function familiesByMaterial(material: SectionMaterial): ProfileFamily[] {
   return (Object.values(FAMILY_CLASSIFICATION) as FamilyClassification[])
     .filter((c) => c.material === material)
     .map((c) => c.family);
+}
+
+/** The name the picker shows for a family. */
+export function familyLabel(family: ProfileFamily): string {
+  return FAMILY_CLASSIFICATION[family]?.label ?? family;
 }
 
 /** Classification for a family, or undefined if not registered. */

@@ -65,7 +65,13 @@
 // Cross-checked against EN 10219-2 tabulated values for CHS 48.3x3.2
 // (I = 11.6 cm^4), which agrees with the exact formula, not with 12.3.
 
-export type ProfileFamily = 'IPE' | 'IPN' | 'HEB' | 'HEA' | 'HEM' | 'UKB' | 'UKC' | 'W' | 'HP' | 'M' | 'C' | 'MC' | 'T' | 'UPN' | 'UKPFC' | 'L' | 'RHS' | 'SHS' | 'CHS';
+export type ProfileFamily =
+  | 'IPE' | 'IPEA' | 'IPEAA' | 'IPEO' | 'IPEV' | 'IPN' | 'HEB' | 'HEA'
+  | 'HEAA' | 'HEC' | 'HEM' | 'HE' | 'HL' | 'HD' | 'HPE' | 'UKB'
+  | 'UKC' | 'UBP' | 'W' | 'HP' | 'M' | 'C' | 'MC' | 'T'
+  | 'UPN' | 'UPE' | 'UKPFC' | 'L' | 'RHS' | 'SHS' | 'CHS' | 'HFCHS'
+  | 'HFSHS' | 'HFRHS' | 'CFCHS' | 'CFSHS' | 'CFRHS' | 'AUUB' | 'AUUC' | 'AUTFB'
+  | 'AUPFC' | 'AUEA' | 'AUUA' | 'AUWB' | 'AUWC' | 'AUCHS' | 'AUSHS' | 'AURHS';
 
 export type SectionShape = 'I' | 'H' | 'U' | 'L' | 'RHS' | 'CHS' | 'rect' | 'generic' | 'T' | 'invL' | 'C' | 'Z';
 
@@ -79,6 +85,14 @@ import { IRAM_T } from './iram-tees';
 import { EN_HEM } from './en-hem';
 import { EN_L_UNEQUAL } from './en-unequal-angles';
 import { UK_UB, UK_UC, UK_PFC } from './uk-sections';
+import {
+  EN_IPE_DEEP, EN_IPEA, EN_IPEAA, EN_IPEO, EN_IPEV, EN_HEB_DEEP, EN_HEA_DEEP, EN_HEAA, EN_HEC, EN_HE,
+  EN_HL, EN_HD, EN_HP, EN_UBP, EN_UPN_EXTRA, EN_UPE,
+} from './en-sections';
+import { EN_HF_CHS, EN_HF_SHS, EN_HF_RHS, EN_CF_CHS, EN_CF_SHS, EN_CF_RHS } from './en-hollow';
+import {
+  AU_UB, AU_UC, AU_TFB, AU_PFC, AU_EA, AU_UA, AU_WB, AU_WC, AU_CHS, AU_SHS, AU_RHS,
+} from './au-sections';
 
 export interface SteelProfile {
   family: ProfileFamily;
@@ -109,6 +123,8 @@ export interface SteelProfile {
    * torsional constant, which nothing polygon-derived may.
    */
   j?: number;
+  /** Toe radius (mm), where the producer tabulates one rather than the standard fixing it. */
+  r2?: number;
   /**
    * Root radius (mm) — the fillet between web and flange on IPE/HEA/HEB.
    *
@@ -248,16 +264,32 @@ const L: SteelProfile[] = [
 
 /** All profiles indexed by family */
 export const PROFILE_FAMILIES: Record<ProfileFamily, SteelProfile[]> = {
-  IPE, IPN, HEB, HEA, HEM: EN_HEM, UKB: UK_UB, UKC: UK_UC, UPN, UKPFC: UK_PFC, L: [...L, ...IRAM_L, ...EN_L_UNEQUAL], W: IRAM_W, HP: IRAM_HP, M: IRAM_M, C: IRAM_C, MC: IRAM_MC, T: IRAM_T,
+  IPE: [...IPE, ...EN_IPE_DEEP], IPEA: EN_IPEA, IPEAA: EN_IPEAA, IPEO: EN_IPEO, IPEV: EN_IPEV, IPN,
+  HEB: [...HEB, ...EN_HEB_DEEP], HEA: [...HEA, ...EN_HEA_DEEP], HEAA: EN_HEAA, HEC: EN_HEC, HEM: EN_HEM, HE: EN_HE,
+  HL: EN_HL, HD: EN_HD, HPE: EN_HP, UKB: UK_UB, UKC: UK_UC, UBP: EN_UBP,
+  UPN: [...UPN, ...EN_UPN_EXTRA], UPE: EN_UPE, UKPFC: UK_PFC, L: [...L, ...IRAM_L, ...EN_L_UNEQUAL],
+  W: IRAM_W, HP: IRAM_HP, M: IRAM_M, C: IRAM_C, MC: IRAM_MC, T: IRAM_T,
   RHS: IRAM_RHS, SHS: IRAM_SHS, CHS: IRAM_CHS,
+  HFCHS: EN_HF_CHS, HFSHS: EN_HF_SHS, HFRHS: EN_HF_RHS, CFCHS: EN_CF_CHS, CFSHS: EN_CF_SHS, CFRHS: EN_CF_RHS,
+  AUUB: AU_UB, AUUC: AU_UC, AUTFB: AU_TFB, AUPFC: AU_PFC, AUEA: AU_EA, AUUA: AU_UA, AUWB: AU_WB, AUWC: AU_WC,
+  AUCHS: AU_CHS, AUSHS: AU_SHS, AURHS: AU_RHS,
 };
 
 /** All families available */
-export const FAMILY_LIST: ProfileFamily[] = ['IPN', 'IPE', 'HEB', 'HEA', 'HEM', 'UKB', 'UKC', 'W', 'HP', 'M', 'UPN', 'UKPFC', 'C', 'MC', 'T', 'L', 'RHS', 'SHS', 'CHS'];
+export const FAMILY_LIST: ProfileFamily[] = [
+  'IPN', 'IPE', 'IPEA', 'IPEAA', 'IPEO', 'IPEV', 'HEB', 'HEA', 'HEAA', 'HEC', 'HEM', 'HE', 'HL', 'HD', 'HPE', 'UKB', 'UKC', 'UBP',
+  'AUUB', 'AUUC', 'AUTFB', 'AUWB', 'AUWC', 'W', 'HP', 'M',
+  'UPN', 'UPE', 'UKPFC', 'AUPFC', 'C', 'MC', 'T', 'L', 'AUEA', 'AUUA',
+  'RHS', 'SHS', 'CHS', 'HFRHS', 'HFSHS', 'HFCHS', 'CFRHS', 'CFSHS', 'CFCHS', 'AURHS', 'AUSHS', 'AUCHS',
+];
 
 /** All profiles flat list */
 export const ALL_PROFILES: SteelProfile[] = [
   ...IPE, ...IPN, ...HEB, ...HEA, ...EN_HEM, ...UK_UB, ...UK_UC, ...UK_PFC, ...IRAM_W, ...IRAM_HP, ...IRAM_M, ...UPN, ...IRAM_C, ...IRAM_L, ...IRAM_MC, ...IRAM_T, ...L, ...EN_L_UNEQUAL, ...IRAM_RHS, ...IRAM_SHS, ...IRAM_CHS,
+  ...EN_IPE_DEEP, ...EN_HEB_DEEP, ...EN_HEA_DEEP, ...EN_UPN_EXTRA,
+  ...(['IPEA', 'IPEAA', 'IPEO', 'IPEV', 'HEAA', 'HEC', 'HE', 'HL', 'HD', 'HPE', 'UBP', 'UPE',
+    'HFCHS', 'HFSHS', 'HFRHS', 'CFCHS', 'CFSHS', 'CFRHS',
+    'AUUB', 'AUUC', 'AUTFB', 'AUPFC', 'AUEA', 'AUUA', 'AUWB', 'AUWC', 'AUCHS', 'AUSHS', 'AURHS'] as const).flatMap((f) => PROFILE_FAMILIES[f]),
 ];
 
 /** Map from ProfileFamily to SectionShape */
@@ -268,7 +300,15 @@ export function familyToShape(family: ProfileFamily): SectionShape {
     case 'HEB': return 'H';
     case 'HEM': return 'H';
     case 'HEA': return 'I';
-    case 'UKB': return 'I';
+    case 'IPEA': case 'IPEAA': case 'IPEO': case 'IPEV': case 'HEAA': case 'HE': case 'HL': case 'UKB':
+    case 'AUUB': case 'AUTFB': case 'AUWB':
+      return 'I';
+    case 'HEC': case 'HD': case 'HPE': case 'UBP': case 'AUUC': case 'AUWC':
+      return 'H';
+    case 'UPE': case 'AUPFC': return 'U';
+    case 'AUEA': case 'AUUA': return 'L';
+    case 'HFRHS': case 'HFSHS': case 'CFRHS': case 'CFSHS': case 'AURHS': case 'AUSHS': return 'RHS';
+    case 'HFCHS': case 'CFCHS': case 'AUCHS': return 'CHS';
     case 'UKC': return 'H';
     case 'W': return 'I';
     case 'HP': return 'H';
@@ -302,7 +342,7 @@ const UK_SERIES_KEY: Record<string, string> = { ub: 'b', uc: 'c', pfc: 'pfc' };
 function profileKey(name: string): string {
   const k = name.normalize('NFKC').replace(/\s+/g, '').replace(/[×*]/g, 'x').replace(/,/g, '.').toLowerCase();
   // The European notation writes the series after the size: HE 200 B is the HEB 200.
-  const he = k.match(/^he(\d+)([abm])$/);
+  const he = k.match(/^he(\d+)(aa|[abmc])$/);
   if (he) return `he${he[2]}${he[1]}`;
   const before = k.match(/^(?:uk)?(ub|uc|pfc)(\d[\dx.]*)$/);
   const after = k.match(/^(\d[\dx.]*?)(?:uk)?(ub|uc|pfc)$/);

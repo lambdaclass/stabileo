@@ -564,9 +564,9 @@ describe('what a profile family is actually rolled in', () => {
      * the grade's OWN region offers the family in its catalogue but records
      * nothing for it, and unknown is not unusual.
      */
-    expect(isUnusualPairing('CHS', 'en-s235')).toBeNull();
-    expect(isUnusualPairing('RHS', 'en-s355')).toBeNull();
-    expect(isUnusualPairing('SHS', 'en-s235')).toBeNull();
+    expect(isUnusualPairing('HFCHS', 'en-s235')).toBeNull();
+    expect(isUnusualPairing('CFRHS', 'en-s355')).toBeNull();
+    expect(isUnusualPairing('HFSHS', 'en-s235')).toBeNull();
     expect(isUnusualPairing('T', 'astm-a36')).toBeNull();
     expect(isUnusualPairing('M', 'nbr-mr250')).toBeNull();
   });

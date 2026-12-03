@@ -79,7 +79,7 @@ describeCanonical('IPE / HEA / HEB resolve to canonical geometry with root fille
 
   it('every IPE, HEA and HEB profile resolves', () => {
     const rolled = ALL_PROFILES.filter((p) => ['IPE', 'HEA', 'HEB'].includes(p.family));
-    expect(rolled.length).toBe(56);
+    expect(rolled.length).toBe(71);
     for (const p of rolled) {
       const r = resolveCanonicalSection(fromCatalogue(p.name));
       expect(r.state, `${p.name}`).toBe('geometry-backed');
@@ -430,9 +430,9 @@ describeCanonical('every profile in the catalogue has exact geometry', () => {
     expect(failures).toEqual([]);
   });
 
-  it('covers all nineteen families', () => {
+  it('covers every family in the picker', () => {
     const families = new Set(ALL_PROFILES.map((p) => p.family));
-    expect(families.size).toBe(19);
+    expect(families.size).toBe(48);
     expect(ALL_PROFILES.length).toBeGreaterThan(600);
   });
 

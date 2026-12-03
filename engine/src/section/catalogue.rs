@@ -484,12 +484,23 @@ fn mirrored(run: &[[f64; 2]], flip_w: bool, flip_v: bool, reverse: bool) -> Vec<
 }
 
 /// IPN, per DIN 1025-1. `tf` is the published flange thickness, quoted at b/4.
-///
-/// Doubly symmetric, so one quadrant is built and mirrored three times; the
-/// mirror is exact, which keeps `Iyz` at zero to machine precision instead of
-/// leaving a spurious product of inertia from independently-built quadrants.
 pub fn ipn_section(
     h: f64, b: f64, tw: f64, tf: f64, arc_segments: usize, source: GeometrySource,
+) -> Result<CanonicalGeometry, String> {
+    tapered_i_section(h, b, tw, tf, 0.14, tw, 0.6 * tw, b / 4.0, arc_segments, source)
+}
+
+/// Doubly symmetric I with tapered flanges.
+///
+/// `taper_ref` is the horizontal distance from the axis of symmetry at which
+/// the flange is `tf` thick. Doubly symmetric, so one quadrant is built and
+/// mirrored three times; the mirror is exact, which keeps `Iyz` at zero to
+/// machine precision instead of leaving a spurious product of inertia from
+/// independently-built quadrants.
+pub fn tapered_i_section(
+    h: f64, b: f64, tw: f64, tf: f64,
+    slope: f64, r_root: f64, r_toe: f64, taper_ref: f64,
+    arc_segments: usize, source: GeometrySource,
 ) -> Result<CanonicalGeometry, String> {
     let h = require_positive("h", h)?;
     let b = require_positive("b", b)?;
@@ -501,25 +512,34 @@ pub fn ipn_section(
     if tw >= b {
         return Err("web is wider than the flange".into());
     }
+    if !slope.is_finite() || slope < 0.0 {
+        return Err(format!("flange slope must be finite and non-negative (got {slope})"));
+    }
+    for (name, v) in [("root radius", r_root), ("toe radius", r_toe), ("taper reference", taper_ref)] {
+        if !v.is_finite() || v < 0.0 {
+            return Err(format!("{name} must be finite and non-negative (got {v})"));
+        }
+    }
     let (hh, hb, tb) = (h / 2.0, b / 2.0, tw / 2.0);
-    let (m, r_root, r_toe) = (0.14, tw, 0.6 * tw);
-    let c = hh - tf - m * (b / 4.0);
+    let m = slope;
+    let c = hh - tf - m * taper_ref;
     if m * tb + c <= 0.0 {
         return Err("flange taper leaves no web between the flanges".into());
     }
+    if hh - (m * hb + c) <= 0.0 {
+        return Err("flange taper leaves no thickness at the tip".into());
+    }
     let n = arc_segments.max(1);
 
-    // Upper-right quadrant: centreline of the top face, out to the tip, then
-    // down and in to the web at mid-height.
     let mut q: Vec<[f64; 2]> = vec![[0.0, hh], [hb, hh]];
     q.extend(tapered_flange_run(tb, hb, m, c, r_root, r_toe, n));
     q.push([tb, 0.0]);
 
     let mut v = q.clone();
-    v.extend_from_slice(&mirrored(&q, false, true, true)[1..]);   // lower right
-    v.extend_from_slice(&mirrored(&q, true, true, false)[1..]);   // lower left
+    v.extend_from_slice(&mirrored(&q, false, true, true)[1..]);
+    v.extend_from_slice(&mirrored(&q, true, true, false)[1..]);
     let last = mirrored(&q, true, false, true);
-    v.extend_from_slice(&last[1..last.len() - 1]);                // upper left
+    v.extend_from_slice(&last[1..last.len() - 1]);
 
     Ok(CanonicalGeometry::new(vec![solid(v)], source, arc_segments))
 }
@@ -619,9 +639,17 @@ pub fn angle_section_filleted(
 
     let mut v: Vec<[f64; 2]> = vec![[0.0, 0.0], [b, 0.0]];
     // Horizontal leg's toe, then the root fillet, then the vertical leg's toe.
+    // A toe radius equal to the thickness rounds the whole leg end: its arc then starts and ends
+    // on the outer faces, so those endpoints are dropped rather than left a rounding error apart.
+    let full_toe = r2 >= t;
     if r2 > 0.0 {
-        v.push([b, t - r2]);
-        v.extend(arc_points(b - r2, t - r2, r2, 0.0, pi / 2.0, n));
+        let arc = arc_points(b - r2, t - r2, r2, 0.0, pi / 2.0, n);
+        if full_toe {
+            v.extend_from_slice(&arc[1..]);
+        } else {
+            v.push([b, t - r2]);
+            v.extend(arc);
+        }
     } else {
         v.push([b, t]);
     }
@@ -633,7 +661,11 @@ pub fn angle_section_filleted(
     }
     if r2 > 0.0 {
         v.push([t, h - r2]);
-        v.extend(arc_points(t - r2, h - r2, r2, 0.0, pi / 2.0, n));
+        let mut arc = arc_points(t - r2, h - r2, r2, 0.0, pi / 2.0, n);
+        if full_toe {
+            arc.pop();
+        }
+        v.extend(arc);
     } else {
         v.push([t, h]);
     }
@@ -654,6 +686,16 @@ pub fn angle_section_filleted(
 pub fn rectangular_hollow_rounded(
     b: f64, h: f64, t: f64, outer_radius: f64, arc_segments: usize, source: GeometrySource,
 ) -> Result<CanonicalGeometry, String> {
+    rectangular_hollow_radii(b, h, t, outer_radius, None, arc_segments, source)
+}
+
+/// Rectangular hollow section whose inner corner need not be concentric with
+/// the outer one: EN 10210-2 rolls `ro = 1.5t` with `ri = 1.0t`. `None` keeps
+/// the concentric `ri = ro - t`.
+pub fn rectangular_hollow_radii(
+    b: f64, h: f64, t: f64, outer_radius: f64, inner_radius: Option<f64>,
+    arc_segments: usize, source: GeometrySource,
+) -> Result<CanonicalGeometry, String> {
     let b = require_positive("b", b)?;
     let h = require_positive("h", h)?;
     let t = require_positive("t", t)?;
@@ -666,8 +708,13 @@ pub fn rectangular_hollow_rounded(
     // A corner cannot eat more than half the shorter side, and the inner
     // corner cannot go negative — a wall thinner than its own radius is a
     // straight inner face, not an error.
+    if let Some(ri) = inner_radius {
+        if !ri.is_finite() || ri < 0.0 {
+            return Err(format!("inner corner radius must be finite and non-negative (got {ri})"));
+        }
+    }
     let ro = outer_radius.min(b.min(h) / 2.0);
-    let ri = (ro - t).max(0.0);
+    let ri = inner_radius.unwrap_or(ro - t).min((b.min(h) - 2.0 * t) / 2.0).max(0.0);
     let n = arc_segments.max(1);
     let pi = std::f64::consts::PI;
 
@@ -1191,5 +1238,54 @@ mod rolled_profile_validation {
         // A flange thick enough that the taper eats the whole half-height must
         // be an error, not a self-intersecting outline.
         assert!(ipn_section(40.0, 400.0, 4.0, 19.0, 8, src()).is_err());
+    }
+
+    #[test]
+    fn a_hot_finished_tube_keeps_more_steel_in_its_corners_than_a_concentric_one() {
+        // EN 10210-2 SHS 200x200x10: ro 15, ri 10; SCI tabulates A = 74.9 cm².
+        let hf = props(&rectangular_hollow_radii(200.0, 200.0, 10.0, 15.0, Some(10.0), 8, src()).unwrap());
+        let concentric = props(&rectangular_hollow_radii(200.0, 200.0, 10.0, 15.0, None, 8, src()).unwrap());
+        let legacy = props(&rectangular_hollow_rounded(200.0, 200.0, 10.0, 15.0, 8, src()).unwrap());
+        assert!((hf.0 / 74.9 - 1.0).abs() < 0.003, "{}", hf.0);
+        assert!(hf.0 > concentric.0);
+        assert_eq!(concentric.0, legacy.0);
+        assert!(rectangular_hollow_radii(200.0, 200.0, 10.0, 15.0, Some(-1.0), 8, src()).is_err());
+    }
+
+    #[test]
+    fn a_toe_rounded_through_the_whole_thickness_leaves_no_sliver_edge() {
+        // Australian 25x25x3EA: r 5, toe 3 = t.
+        let g = angle_section_filleted(25.0, 25.0, 3.0, 5.0, 3.0, 8, src()).unwrap();
+        let v = &g.polygons[0].vertices;
+        for i in 0..v.len() {
+            let (a, b) = (v[i], v[(i + 1) % v.len()]);
+            let d = ((b[0] - a[0]).powi(2) + (b[1] - a[1]).powi(2)).sqrt();
+            assert!(d == 0.0 || d > 1e-6, "edge {i} is a {d} sliver");
+        }
+        let (a, ix, _) = props(&g);
+        assert!((a / 1.43 - 1.0).abs() < 0.006, "{a}");
+        assert!((ix / 0.765 - 1.0).abs() < 0.008, "{ix}");
+    }
+
+    #[test]
+    fn a_tapered_i_without_taper_or_fillets_is_the_sharp_i() {
+        let flat = props(&tapered_i_section(300.0, 150.0, 7.1, 10.7, 0.0, 0.0, 0.0, 37.5, 8, src()).unwrap());
+        let sharp = props(&i_section(300.0, 150.0, 7.1, 10.7, 0.0, 8, src()).unwrap());
+        for (got, want) in [(flat.0, sharp.0), (flat.1, sharp.1), (flat.2, sharp.2)] {
+            assert!((got / want - 1.0).abs() < 1e-12, "{got} vs {want}");
+        }
+    }
+
+    #[test]
+    fn tilting_the_flange_about_mid_overhang_keeps_the_area() {
+        let a = |slope: f64| props(&tapered_i_section(300.0, 150.0, 7.1, 10.7, slope, 0.0, 0.0,
+                                                      (7.1 / 2.0 + 75.0) / 2.0, 8, src()).unwrap()).0;
+        assert!((a(0.16) / a(0.0) - 1.0).abs() < 1e-9, "{} vs {}", a(0.16), a(0.0));
+    }
+
+    #[test]
+    fn a_tapered_i_with_a_tip_of_no_thickness_is_refused() {
+        assert!(tapered_i_section(300.0, 150.0, 7.1, 6.0, 0.2, 0.0, 0.0, 0.0, 8, src()).is_err());
+        assert!(tapered_i_section(300.0, 150.0, 7.1, 10.7, -0.1, 0.0, 0.0, 37.5, 8, src()).is_err());
     }
 }

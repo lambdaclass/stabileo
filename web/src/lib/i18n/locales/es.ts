@@ -3682,7 +3682,6 @@ const es: Record<string, string> = {
   'cat.series.hollow': 'Tubos',
   'cat.note.aisc': "W, HP, M, C y MC son las series americanas, dimensionadas según ASTM A6/A6M. AISC 360 cubre los tubos por ASTM A500 y A1085.",
   'cat.note.nbr': "Los perfiles laminados brasileños siguen la NBR 15980, dimensionalmente equivalente a ASTM A6/A6M — las mismas formas, así que las series americanas también sirven acá.",
-  'cat.note.eurocodeTubes': 'Los tubos acá son los de IRAM-IAS; EN 10219-2 deja el radio de esquina como rango.',
   'cat.note.cirsoc': 'Reglamento de verificación; los perfiles vienen de las normas dimensionales que usa la práctica local.',
   'table.derivedFromGeometry': 'Derivado de la geometría del perfil — es el valor que usa el motor de cálculo.',
   'table.torsionUnavailable': 'Todavía no hay una constante torsional validada para esta sección.',

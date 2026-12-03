@@ -3567,7 +3567,6 @@ const zh: Translations = {
   "cat.series.hollow": "空心",
   "cat.note.aisc": "W、HP、M、C 和 MC 为美国系列，尺寸依据 ASTM A6/A6M。AISC 360 通过 ASTM A500 和 A1085 涵盖空心截面。",
   "cat.note.nbr": "巴西的热轧截面遵循 NBR 15980，其尺寸与 ASTM A6/A6M 等效，形状相同，因此美国系列在此同样适用。",
-  "cat.note.eurocodeTubes": "此处的管材表采用 IRAM-IAS 的数据；EN 10219-2 将转角半径规定为一个范围。",
   "cat.note.cirsoc": "验算所用的规范；截面取自当地实践中采用的尺寸标准。",
   "table.derivedFromGeometry": "由截面几何推导得到，即求解器所使用的值。",
   "table.torsionUnavailable": "该截面暂无经过验证的扭转常数。",

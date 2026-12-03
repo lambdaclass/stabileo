@@ -3689,7 +3689,6 @@ const en: Record<string, string> = {
   'cat.series.hollow': 'Hollow',
   'cat.note.aisc': "W, HP, M, C and MC are the American series, dimensioned to ASTM A6/A6M. AISC 360 covers hollow sections through ASTM A500 and A1085.",
   'cat.note.nbr': 'Brazilian rolled sections follow NBR 15980, which is dimensionally equivalent to ASTM A6/A6M — the same shapes, so the American series serve here too.',
-  'cat.note.eurocodeTubes': 'Tube tables here are the IRAM-IAS ones; EN 10219-2 leaves the corner radius as a range.',
   'cat.note.cirsoc': 'Design check code; sections come from the dimensional standards used in local practice.',
   'table.derivedFromGeometry': 'Derived from the section geometry — the value the solver uses.',
   'table.torsionUnavailable': 'No validated torsional constant for this section yet.',

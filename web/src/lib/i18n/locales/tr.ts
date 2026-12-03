@@ -3325,7 +3325,6 @@ const tr: Translations = {
   'cat.series.hollow': 'Kutu ve borular',
   'cat.note.aisc': 'W, HP, M, C ve MC, ASTM A6/A6M\'ye göre boyutlandırılmış Amerikan serileridir. AISC 360, kutu ve boru kesitleri ASTM A500 ve A1085 üzerinden kapsar.',
   'cat.note.nbr': 'Brezilya haddelenmiş profilleri NBR 15980\'e uyar; bu standart boyut olarak ASTM A6/A6M ile eşdeğerdir. Şekiller aynı olduğundan Amerikan serileri burada da kullanılabilir.',
-  'cat.note.eurocodeTubes': 'Buradaki kutu ve boru tabloları IRAM-IAS tablolarıdır; EN 10219-2 köşe yarıçapını bir aralık olarak verir.',
   'cat.note.cirsoc': 'Kontrol yönetmeliği; kesitler yerel uygulamada kullanılan boyut standartlarından gelir.',
   'table.derivedFromGeometry': 'Kesit geometrisinden türetilmiştir; çözücünün kullandığı değer budur.',
   'table.torsionUnavailable': 'Bu kesit için henüz doğrulanmış bir burulma sabiti yok.',

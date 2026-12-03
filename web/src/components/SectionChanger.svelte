@@ -11,7 +11,7 @@
   import { crossSectionPath } from '../lib/utils/section-drawing';
   import { profileOutline } from '../lib/section/outline';
   import {
-    DESIGN_CODES, familiesForCode, groupBySeries, classifyFamily,
+    DESIGN_CODES, familiesForCode, groupBySeries, classifyFamily, familyLabel,
   } from '../lib/data/section-catalog';
   import { t } from '../lib/i18n';
   import { uiStore } from '../lib/store/ui.svelte';
@@ -317,7 +317,7 @@
                           class:approx={classifyFamily(fam)?.fidelity === 'propertiesOnly'}
                           title={classifyFamily(fam)?.standard}
                           onclick={() => { activeFamily = fam; searchQuery = ''; }}
-                        >{fam}</button>
+                        >{familyLabel(fam)}</button>
                       {/each}
                     </div>
                   {/if}

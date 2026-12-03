@@ -26,7 +26,10 @@ const sec = (p: P) => ({ id: 1, name: p.name, a: p.a * 1e-4, iy: p.iy * 1e-8, iz
 /**
  * Largest admissible |computed/tabulated − 1| per family, A / I.
  *
- *   EN (IPE, HE, IPN, UPN, L): exact producer dimensions and radii — table rounding only.
+ *   EN (IPE, HE, IPN, UPN, L): exact producer dimensions and radii — table rounding only. UPN 65
+ *     prints A and Iz to three figures; the HL 1100 areas are 4.3 cm² below their own outlines in
+ *     every producer table while their inertias agree (en-sections.ts).
+ *   British, Australian and EN hollow: the producers' own dimensions and the standards' radii.
  *   W, HP, M, C: the IRAM tables mark hw and r as nominal and derive A from the nominal mass,
  *     so dimensions and properties disagree by design (declared per profile in iram-wf.ts).
  *   L/T (IRAM): small sections, A printed to 3 figures; iy/iz are integrated, not transcribed.
@@ -34,8 +37,16 @@ const sec = (p: P) => ({ id: 1, name: p.name, a: p.a * 1e-4, iy: p.iy * 1e-8, iz
  */
 const BOUND: Record<string, [number, number]> = {
   IPE: [0.006, 0.006], HEA: [0.006, 0.006], HEB: [0.006, 0.006], HEM: [0.006, 0.006],
-  IPN: [0.006, 0.006], UPN: [0.006, 0.006],
+  IPN: [0.006, 0.006], UPN: [0.006, 0.009],
+  IPEA: [0.006, 0.008], IPEAA: [0.006, 0.008], IPEO: [0.006, 0.008], IPEV: [0.006, 0.008],
+  HEAA: [0.006, 0.008], HEC: [0.006, 0.008], HE: [0.006, 0.008], HL: [0.011, 0.008], HD: [0.006, 0.008],
+  HPE: [0.006, 0.008], UBP: [0.006, 0.008], UPE: [0.006, 0.008],
   UKB: [0.006, 0.008], UKC: [0.006, 0.008], UKPFC: [0.006, 0.008],
+  HFCHS: [0.006, 0.008], HFSHS: [0.006, 0.008], HFRHS: [0.006, 0.008],
+  CFCHS: [0.006, 0.008], CFSHS: [0.006, 0.008], CFRHS: [0.006, 0.008],
+  AUUB: [0.006, 0.008], AUUC: [0.006, 0.008], AUTFB: [0.006, 0.008], AUWB: [0.006, 0.008], AUWC: [0.006, 0.008],
+  AUPFC: [0.006, 0.008], AUEA: [0.006, 0.008], AUUA: [0.006, 0.008],
+  AUCHS: [0.006, 0.008], AUSHS: [0.006, 0.008], AURHS: [0.006, 0.008],
   W: [0.04, 0.06], HP: [0.015, 0.015], M: [0.025, 0.025], C: [0.07, 0.07],
   L: [0.03, 0.03], T: [0.02, 0.02],
   RHS: [0.006, 0.01], SHS: [0.006, 0.006], CHS: [0.012, 0.03],
@@ -82,11 +93,20 @@ describe('tabulated J against Saint-Venant on the same outline', () => {
       if (p.j == null) continue;
       const r = resolveCanonicalSection(sec(p));
       if (!isGeometryBacked(r)) continue;
-      const j = analyzeSectionTorsion({ geometry: r.geometry }).j * 1e8;
+      let j: number;
+      try {
+        j = analyzeSectionTorsion({ geometry: r.geometry }).j * 1e8;
+      } catch (e) {
+        fails.push(`${p.name}: ${String((e as Error)?.message ?? e)}`);
+        continue;
+      }
       const d = j / p.j - 1;
       // Tubes' J is printed to two decimals: half a unit (0,005 cm⁴) is 4 % of a 12.7x0.9 tube's
       // 0,12, on top of the ~2 % the mesh sits below the exact annulus at that size.
-      const bound = Math.max(p.family === 'CHS' ? 0.03 : 0.08, 0.005 / p.j + 0.02);
+      // Flanges thinner than half their root radius (HE AA and the HD rolled to the same outline) are
+      // where the producers' fillet formula overshoots the true J most, by up to 12 %.
+      const formulaSpread = p.r != null && p.tf != null && p.r > 2 * p.tf ? 0.12 : 0.08;
+      const bound = Math.max(p.family === 'CHS' ? 0.03 : formulaSpread, 0.005 / p.j + 0.02);
       if (Math.abs(d) > bound) fails.push(`${p.name}: FE ${j.toFixed(3)} vs tabulated ${p.j} (${(d * 100).toFixed(2)}%)`);
       const w = worst.get(p.family) ?? [0, ''];
       if (Math.abs(d) > Math.abs(w[0])) worst.set(p.family, [d, p.name]);

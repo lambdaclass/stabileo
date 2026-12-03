@@ -27,8 +27,8 @@
  */
 
 import type { Section } from '../store/model.svelte';
-import type { SteelProfile } from '../data/steel-profiles';
-import { ALL_PROFILES } from '../data/steel-profiles';
+import type { ProfileFamily, SteelProfile } from '../data/steel-profiles';
+import { ALL_PROFILES, familyToShape } from '../data/steel-profiles';
 import { FAMILY_CLASSIFICATION } from '../data/section-catalog';
 import {
   buildSectionGeometry,
@@ -49,7 +49,26 @@ import { isSolidCircle } from './solid-circle';
  * corner at R = 2t where EN 10219-2 only gives a range. Every family now has
  * an exact outline.
  */
-const GEOMETRY_BACKED_FAMILIES = new Set(['IPE', 'HEA', 'HEB', 'HEM', 'UKB', 'UKC', 'W', 'HP', 'M', 'C', 'T', 'CHS', 'IPN', 'UPN', 'UKPFC', 'L', 'RHS', 'SHS']);
+const GEOMETRY_BACKED_FAMILIES = new Set<string>(
+  (Object.keys(FAMILY_CLASSIFICATION) as ProfileFamily[]).filter((f) => f !== 'MC'),
+);
+const PARALLEL_CHANNELS = new Set<string>(['UKPFC', 'UPE', 'AUPFC']);
+const ANGLES = new Set<string>(['L', 'AUEA', 'AUUA']);
+const ROUND_TUBES = new Set<string>(['CHS', 'HFCHS', 'CFCHS', 'AUCHS']);
+
+/** Outer and inner corner radii of a rolled rectangular tube, as its standard fixes them. */
+function tubeCorners(family: string, t: number): { outer: number; inner: number } {
+  if (family === 'HFRHS' || family === 'HFSHS') return { outer: 1.5 * t, inner: t };
+  if (family === 'CFRHS' || family === 'CFSHS') {
+    const k = t <= 6 ? 2 : t <= 10 ? 2.5 : 3;
+    return { outer: k * t, inner: (k - 1) * t };
+  }
+  if (family === 'AURHS' || family === 'AUSHS') {
+    const k = t <= 3 ? 2 : 2.5;
+    return { outer: k * t, inner: (k - 1) * t };
+  }
+  return { outer: 2 * t, inner: t };
+}
 
 /**
  * Why a section could not be expressed as canonical geometry.
@@ -230,6 +249,22 @@ export function resolveCanonicalSection(sec: Section): ResolvedSection {
       if (missing.length > 0) {
         return propertiesOnly(sec, { kind: 'missingDimensions', missing }, profile.name);
       }
+      if (profile.family === 'UPN' && profile.h > 300) {
+        return backed(
+          buildSectionGeometry({
+            kind: 'channel',
+            h: mm(profile.h), b: mm(profile.b),
+            tw: mm(profile.tw!), tf: mm(profile.tf!),
+            slope: 0.05,
+            rootRadius: mm(profile.tf!),
+            toeRadius: mm(profile.tf! / 2),
+            taperRef: mm(profile.tw! + (profile.b - profile.tw!) / 2),
+            profileId: profile.name,
+            standard: 'DIN 1026-1',
+          }),
+          profile.name,
+        );
+      }
       return backed(
         buildSectionGeometry({
           kind: profile.family === 'IPN' ? 'ipn' : 'upn',
@@ -268,7 +303,23 @@ export function resolveCanonicalSection(sec: Section): ResolvedSection {
     // American channels — 1:6 flange taper, roller radius constant per rolling
     // depth, tf quoted at mid-overhang. The C9 group ships radius 0 because its
     // published clear web depth is not a geometry; see iram-c.ts.
-    if (profile.family === 'UKPFC') {
+    if (profile.family === 'AUTFB') {
+      return backed(
+        buildSectionGeometry({
+          kind: 'taperedI',
+          h: mm(profile.h), b: mm(profile.b),
+          tw: mm(profile.tw!), tf: mm(profile.tf!),
+          slope: 0.14,
+          rootRadius: mm(profile.r!),
+          toeRadius: mm(profile.r2!),
+          taperRef: mm((profile.b + profile.tw!) / 4),
+          profileId: profile.name,
+          standard: FAMILY_CLASSIFICATION.AUTFB.standard,
+        }),
+        profile.name,
+      );
+    }
+    if (PARALLEL_CHANNELS.has(profile.family)) {
       return backed(
         buildSectionGeometry({
           kind: 'channel',
@@ -279,7 +330,7 @@ export function resolveCanonicalSection(sec: Section): ResolvedSection {
           toeRadius: 0,
           taperRef: mm(profile.b / 2),
           profileId: profile.name,
-          standard: FAMILY_CLASSIFICATION.UKPFC.standard,
+          standard: FAMILY_CLASSIFICATION[profile.family].standard,
         }),
         profile.name,
       );
@@ -309,7 +360,7 @@ export function resolveCanonicalSection(sec: Section): ResolvedSection {
     }
     // Structural tubes — IRAM-IAS fixes the outer corner at exactly 2t, which
     // is the whole reason these are geometry-backed rather than properties-only.
-    if (profile.family === 'RHS' || profile.family === 'SHS') {
+    if (familyToShape(profile.family) === 'RHS') {
       if (profile.t == null) {
         return propertiesOnly(sec, { kind: 'missingDimensions', missing: ['t'] }, profile.name);
       }
@@ -319,15 +370,16 @@ export function resolveCanonicalSection(sec: Section): ResolvedSection {
           b: mm(profile.b),
           h: mm(profile.h),
           t: mm(profile.t),
-          cornerRadius: mm(2 * profile.t),
+          cornerRadius: mm(tubeCorners(profile.family, profile.t).outer),
+          innerRadius: mm(tubeCorners(profile.family, profile.t).inner),
           profileId: profile.name,
-          standard: 'IRAM-IAS U 500-218',
+          standard: FAMILY_CLASSIFICATION[profile.family].standard,
         }),
         profile.name,
       );
     }
     // L — EN 10056-1 tabulates the root radius; the toe radius is half of it.
-    if (profile.family === 'L') {
+    if (ANGLES.has(profile.family)) {
       const missing: string[] = [];
       if (profile.t == null) missing.push('t');
       if (profile.r == null) missing.push('r');
@@ -341,14 +393,14 @@ export function resolveCanonicalSection(sec: Section): ResolvedSection {
           b: mm(profile.b),
           t: mm(profile.t!),
           rootRadius: mm(profile.r!),
-          toeRadius: mm(profile.r! / 2),
+          toeRadius: mm(profile.r2 ?? profile.r! / 2),
           profileId: profile.name,
-          standard: 'EN 10056-1',
+          standard: FAMILY_CLASSIFICATION[profile.family].standard,
         }),
         profile.name,
       );
     }
-    if (profile.family === 'CHS') {
+    if (ROUND_TUBES.has(profile.family)) {
       // A tube needs only outer diameter and wall thickness — no fillet or
       // corner data is involved, which is why every CHS is geometry-backed.
       if (profile.t == null) {
