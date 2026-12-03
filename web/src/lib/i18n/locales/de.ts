@@ -16840,7 +16840,7 @@ const de: Translations = {
   "rcSheets.s.defl.noTable": "Mindesthöhe ohne Berechnung",
   "rcSheets.s.defl.noService": "Es fehlen die getrennt berechneten Lastfälle (D, L): rechnen Sie mit Kombinationen, um sie zu erhalten",
   "rcSheets.s.defl.caseUnsolved": "Diese Lastfälle haben kein eigenes Ergebnis: nehmen Sie sie in die Berechnung auf und rechnen Sie erneut",
-  "rcSheets.s.defl.staleCombination": "Diese Gebrauchskombination lässt diese Lastfälle eines Typs aus, den sie enthält: erzeugen Sie die Kombinationen neu",
+  "rcSheets.s.defl.staleCombination": "Diese Gebrauchskombination lässt diese Lastfälle aus, die sie enthalten muss (jeden ständigen Lastfall und jeden Lastfall eines Typs, den sie enthält): erzeugen Sie die Kombinationen neu",
   "rcSheets.s.defl.composite": "Diese Lastfälle erreichen ein Ergebnis nur über zusammengesetzte Fälle, die sich nicht addieren lassen, ohne eine Last wegzulassen oder doppelt zu zählen",
   "rcSheets.s.defl.notSummed": "Die Berechnung hat die Summe dieser Lastfälle für den Gebrauchszustand verweigert",
   "caseSum.unsolved": "Diese Lastfälle haben kein eigenes Ergebnis: {cases}. Nehmen Sie sie in die Berechnung auf und rechnen Sie erneut",

@@ -380,3 +380,102 @@ describe('#2670 a roof plan the engine refuses shows the engine reason in the de
     }
   });
 });
+
+describe('#2670 every service combination the roof plans sum is checked for the cases it leaves out, alternative roof patterns read', () => {
+  let lr: number, ref: number, comp: number, el: number;
+  let perCase: Map<number, AnalysisResults3D>;
+  const uz = (r: AnalysisResults3D | undefined) => r!.displacements.find((d) => d.nodeId === 2)!.uz;
+  const EC = (rule: string) => ({ code: 'en1990', family: 'eurocode', edition: '2002', rule, purpose: 'service' }) as never;
+  const ASCE = { code: 'asce7', family: 'asce', edition: '2022', rule: 'service', purpose: 'service' } as never;
+  const roofCase = (name: string, q: number, type: 'Lr' | 'S' = 'Lr') => {
+    const id = modelStore.addLoadCase(name, type);
+    modelStore.addDistributedLoad3D(el, 0, 0, q, q, undefined, undefined, id);
+    perCase.set(id, solved(q));
+    return id;
+  };
+  beforeEach(() => {
+    modelStore.clear();
+    const a = modelStore.addNode(0, 0, 0), b = modelStore.addNode(5, 0, 0);
+    el = modelStore.addElement(a, b, 'frame');
+    perCase = new Map([[1, solved(-10)], [2, solved(-4)]]);
+    lr = roofCase('Lr', -6);
+    ref = modelStore.addLoadCase('L ref', 'L');
+    modelStore.addDistributedLoad3D(el, 0, 0, -3, -3, undefined, undefined, ref);
+    modelStore.updateLoadCaseFields(ref, { reference: true });
+    comp = modelStore.addLoadCase('L comp', 'L');
+    modelStore.updateLoadCaseFields(comp, { includes: [{ caseId: ref, factor: 1 }] });
+    perCase.set(comp, solved(-3));
+    vi.spyOn(resultsStore, 'perCase3D', 'get').mockImplementation(() => perCase);
+    vi.spyOn(resultsStore, 'perCombo3D', 'get').mockImplementation(() => new Map());
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  const full = (roof: number) => [{ caseId: 1, factor: 1 }, { caseId: 2, factor: 1 }, { caseId: comp, factor: 1 }, { caseId: roof, factor: 1 }];
+
+  it('refuses a stale quasi-permanent 6.16b combination beside a complete 6.14b one, naming the live composite it leaves out', () => {
+    modelStore.addCombination('6.14b D + L + L comp + Lr', full(lr), EC('6.14b'));
+    modelStore.addCombination('6.16b D + 0.3 L', [{ caseId: 1, factor: 1 }, { caseId: 2, factor: 0.3 }], EC('6.16b'));
+    expect(roofServiceGroups(true)).toEqual({ sets: [], refusal: { cases: ['L comp'], combination: '6.16b D + 0.3 L' } });
+    expect(roofServiceGroups(true, 0.3)).toEqual({ sets: [], refusal: { cases: ['L comp'], combination: '6.16b D + 0.3 L' } });
+  });
+
+  it('refuses a 6.16b combination that leaves out a loaded dead composite the 6.14b one takes', () => {
+    const dref = modelStore.addLoadCase('D ref', 'D');
+    modelStore.addDistributedLoad3D(el, 0, 0, -2, -2, undefined, undefined, dref);
+    modelStore.updateLoadCaseFields(dref, { reference: true });
+    const dcomp = modelStore.addLoadCase('D comp', 'D');
+    modelStore.updateLoadCaseFields(dcomp, { includes: [{ caseId: dref, factor: 1 }] });
+    perCase.set(dcomp, solved(-2));
+    modelStore.addCombination('6.14b all', [...full(lr), { caseId: dcomp, factor: 1 }], EC('6.14b'));
+    modelStore.addCombination('6.16b D + 0.3 L', [{ caseId: 1, factor: 1 }, { caseId: 2, factor: 0.3 }, { caseId: comp, factor: 0.3 }], EC('6.16b'));
+    expect(roofServiceGroups(true)).toEqual({ sets: [], refusal: { cases: ['D comp'], combination: '6.16b D + 0.3 L' } });
+  });
+
+  it('sums a complete 6.16b combination at its own factors', () => {
+    modelStore.addCombination('6.14b D + L + L comp + Lr', full(lr), EC('6.14b'));
+    modelStore.addCombination('6.16b D + 0.3 L', [{ caseId: 1, factor: 1 }, { caseId: 2, factor: 0.3 }, { caseId: comp, factor: 0.3 }], EC('6.16b'));
+    const { sets, refusal } = roofServiceGroups(true);
+    expect(refusal).toBeUndefined();
+    expect(sets).toHaveLength(1);
+    const [d, l, c, r] = [1, 2, comp, lr].map((id) => uz(perCase.get(id)));
+    expect(uz(sets[0]!.results.live)).toBeCloseTo(d! + 0.3 * (l! + c!), 12);
+    expect(uz(sets[0]!.results.roof)).toBeCloseTo(d! + l! + c! + r!, 12);
+  });
+
+  it('reads alternative roof patterns D + Lr-A and D + Lr-B, each at its own total', () => {
+    const lrb = roofCase('Lr-B', -7);
+    modelStore.addCombination('D + L + Lr-A', full(lr), ASCE);
+    modelStore.addCombination('D + L + Lr-B', full(lrb), ASCE);
+    const { sets, refusal } = roofServiceGroups(false);
+    expect(refusal).toBeUndefined();
+    const [d, l, c, r, rb] = [1, 2, comp, lr, lrb].map((id) => uz(perCase.get(id)));
+    expect(sets.map((s) => s.names.roof)).toEqual(['D + L + Lr-A', 'D + L + Lr-B']);
+    expect(uz(sets[0]!.results.roof)).toBeCloseTo(d! + l! + c! + r!, 12);
+    expect(uz(sets[1]!.results.roof)).toBeCloseTo(d! + l! + c! + rb!, 12);
+  });
+
+  it('reads alternative snow drift layouts in the Eurocode characteristic set', () => {
+    const su = roofCase('S uniform', -4, 'S'), sb = roofCase('S drift', -5, 'S');
+    modelStore.addCombination('6.14b Lr', full(lr), EC('6.14b'));
+    modelStore.addCombination('6.14b S uniform', full(su), EC('6.14b'));
+    modelStore.addCombination('6.14b S drift', full(sb), EC('6.14b'));
+    modelStore.addCombination('6.16b', [{ caseId: 1, factor: 1 }, { caseId: 2, factor: 0.3 }, { caseId: comp, factor: 0.3 }], EC('6.16b'));
+    const { sets, refusal } = roofServiceGroups(true);
+    expect(refusal).toBeUndefined();
+    expect(sets.map((s) => s.names.roof)).toEqual(['6.14b Lr', '6.14b S uniform', '6.14b S drift']);
+  });
+
+  it('names a newly added roof case every combination leaves out, though each takes another roof case', () => {
+    const lrb = roofCase('Lr-B', -7);
+    modelStore.addCombination('D + L + Lr-A', full(lr), ASCE);
+    modelStore.addCombination('D + L + Lr-B', full(lrb), ASCE);
+    roofCase('Lr new', -8);
+    expect(roofServiceGroups(false)).toEqual({ sets: [], refusal: { cases: ['Lr new'], combination: 'D + L + Lr-A' } });
+  });
+
+  it('still refuses a live case one combination leaves out, though another takes it', () => {
+    modelStore.addCombination('D + L + L comp + Lr', full(lr), ASCE);
+    modelStore.addCombination('D + L + Lr', [{ caseId: 1, factor: 1 }, { caseId: 2, factor: 1 }, { caseId: lr, factor: 1 }], ASCE);
+    expect(roofServiceGroups(false)).toEqual({ sets: [], refusal: { cases: ['L comp'], combination: 'D + L + Lr' } });
+  });
+});

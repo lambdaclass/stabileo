@@ -16992,7 +16992,7 @@ const es: Record<string, string> = {
   "rcSheets.s.defl.noTable": "Altura mínima sin cálculo",
   "rcSheets.s.defl.noService": "Faltan los casos de carga resueltos por separado (D, L): calculá con combinaciones para tenerlos",
   "rcSheets.s.defl.caseUnsolved": "Estos casos de carga no tienen resultado propio: incluilos en el cálculo y volvé a calcular",
-  "rcSheets.s.defl.staleCombination": "Esta combinación de servicio deja afuera estos casos de carga de un tipo que sí toma: volvé a generar las combinaciones",
+  "rcSheets.s.defl.staleCombination": "Esta combinación de servicio deja afuera estos casos de carga que debe tomar (todo caso permanente y todo caso de un tipo que toma): volvé a generar las combinaciones",
   "rcSheets.s.defl.composite": "Estos casos de carga llegan a un resultado solo a través de casos compuestos que no se pueden sumar sin perder o repetir una carga",
   "rcSheets.s.defl.notSummed": "El motor se negó a sumar estos casos de carga para el estado de servicio",
   "caseSum.unsolved": "Estos casos de carga no tienen resultado propio: {cases}. Inclúyalos en el cálculo y calcule de nuevo",

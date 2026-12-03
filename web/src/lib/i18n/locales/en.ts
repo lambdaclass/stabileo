@@ -17003,7 +17003,7 @@ const en: Record<string, string> = {
   "rcSheets.s.defl.noTable": "Depth that needs no calculation",
   "rcSheets.s.defl.noService": "The load cases solved apart (D, L) are missing: solve with combinations to have them",
   "rcSheets.s.defl.caseUnsolved": "These load cases have no result of their own: include them in the calculation and calculate again",
-  "rcSheets.s.defl.staleCombination": "This service combination leaves out these load cases of a type it takes: generate the combinations again",
+  "rcSheets.s.defl.staleCombination": "This service combination leaves out these load cases it must take (every dead case, and every case of a type it takes): generate the combinations again",
   "rcSheets.s.defl.composite": "These load cases reach a result only through composite cases that cannot be added without dropping or repeating a load",
   "rcSheets.s.defl.notSummed": "The engine refused to sum these load cases for the service state",
   "caseSum.unsolved": "These load cases have no result of their own: {cases}. Include them in the calculation and calculate again",

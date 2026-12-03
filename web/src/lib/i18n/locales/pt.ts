@@ -16645,7 +16645,7 @@ const pt: Translations = {
   "rcSheets.s.defl.noTable": "Altura mínima sem cálculo",
   "rcSheets.s.defl.noService": "Faltam os casos de carga resolvidos separadamente (D, L): calcule com combinações para tê-los",
   "rcSheets.s.defl.caseUnsolved": "Estes casos de carga não têm resultado próprio: inclua-os no cálculo e calcule de novo",
-  "rcSheets.s.defl.staleCombination": "Esta combinação de serviço deixa de fora estes casos de carga de um tipo que ela inclui: gere as combinações novamente",
+  "rcSheets.s.defl.staleCombination": "Esta combinação de serviço deixa de fora estes casos de carga que deve incluir (todo caso permanente e todo caso de um tipo que inclui): gere as combinações novamente",
   "rcSheets.s.defl.composite": "Estes casos de carga chegam a um resultado apenas por casos compostos que não podem ser somados sem perder ou repetir uma carga",
   "rcSheets.s.defl.notSummed": "O motor recusou somar estes casos de carga para o estado de serviço",
   "caseSum.unsolved": "Estes casos de carga não têm resultado próprio: {cases}. Inclua-os no cálculo e calcule novamente",
