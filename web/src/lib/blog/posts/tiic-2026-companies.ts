@@ -31,15 +31,15 @@ export const tiic2026Companies: Post = {
         },
         {
           "k": "h",
-          "t": "Lo que contamos"
+          "t": "Un año en ocho minutos"
         },
         {
           "k": "p",
-          "t": "Stabileo empezó en la Facultad de Ingeniería de la UBA, porque no teníamos una herramienta gratuita para que un alumno dibujara un pórtico, lo resolviera y entendiera de dónde sale cada resultado. De ahí salió el modo Básico, que hoy se usa en materias de toda la carrera."
+          "t": "Aprovechamos para resumir lo que fue el año. Stabileo empezó en la Facultad de Ingeniería de la UBA como una herramienta para enseñar: queríamos que un alumno pudiera dibujar un pórtico, resolverlo y entender de dónde sale cada resultado. De ahí salió el modo Básico, que hoy se usa en materias de toda la carrera."
         },
         {
           "k": "p",
-          "t": "Después vino PRO, para el ejercicio profesional: un edificio completo modelado sobre los planos de arquitectura, con las cargas del CIRSOC, las combinaciones y la memoria de cálculo. Las licencias de los programas de cálculo pesan mucho para un estudio chico o para quien recién empieza."
+          "t": "Con PRO pasó a ser un software profesional que compite con los grandes programas comerciales: un edificio completo modelado sobre los planos de arquitectura, con las cargas del CIRSOC, las combinaciones y la memoria de cálculo. Y con la sección de investigación se volvió también un espacio para investigar en elementos finitos, donde reproducimos artículos publicados con nuestro propio motor."
         },
         {
           "k": "photo",
@@ -105,6 +105,14 @@ export const tiic2026Companies: Post = {
         },
         {
           "k": "h",
+          "t": "El Linux de la ingeniería estructural"
+        },
+        {
+          "k": "p",
+          "t": "Después de la presentación, uno de los asistentes nos describió como \"el Linux de la ingeniería estructural\". Es una analogía que nos gusta: un programa gratuito y de código abierto, que cualquiera puede usar, revisar y mejorar."
+        },
+        {
+          "k": "h",
           "t": "Lo que buscamos"
         },
         {
@@ -113,7 +121,7 @@ export const tiic2026Companies: Post = {
         },
         {
           "k": "p",
-          "t": "Si trabajás en una constructora y te interesa probar Stabileo en un proyecto, o contarnos cómo lo hacen hoy, escribinos. El cálculo es gratis y corre en el navegador."
+          "t": "Si trabajás en una constructora y querés probar Stabileo o contarnos cómo resolvés hoy los cómputos, escribinos. El cálculo es gratis y corre en el navegador."
         },
         {
           "k": "link",
@@ -145,15 +153,15 @@ export const tiic2026Companies: Post = {
         },
         {
           "k": "h",
-          "t": "What we told them"
+          "t": "A year in eight minutes"
         },
         {
           "k": "p",
-          "t": "Stabileo started at the University of Buenos Aires' engineering school, because we had no free tool that let a student draw a frame, solve it and understand where each result comes from. That became Basic mode, which is now used in courses across the whole degree."
+          "t": "We used the time to sum up the year. Stabileo started at the University of Buenos Aires' engineering school as a teaching tool: we wanted a student to be able to draw a frame, solve it and understand where each result comes from. That became Basic mode, which is now used in courses across the whole degree."
         },
         {
           "k": "p",
-          "t": "Then came PRO, for professional practice: a whole building modelled over the architectural drawings, with CIRSOC loads, the load combinations and the calculation report. Analysis software licences weigh heavily on a small firm or on someone just starting out."
+          "t": "With PRO it became professional software that competes with the big commercial programs: a whole building modelled over the architectural drawings, with CIRSOC loads, the load combinations and the calculation report. And with the research section it also became a place for finite element research, where we reproduce published papers with our own engine."
         },
         {
           "k": "photo",
@@ -219,6 +227,14 @@ export const tiic2026Companies: Post = {
         },
         {
           "k": "h",
+          "t": "The Linux of structural engineering"
+        },
+        {
+          "k": "p",
+          "t": "After the presentation, one of the attendees described us as \"the Linux of structural engineering\". It is an analogy we like: a free and open-source program that anyone can use, review and improve."
+        },
+        {
+          "k": "h",
           "t": "What we are looking for"
         },
         {
@@ -227,7 +243,7 @@ export const tiic2026Companies: Post = {
         },
         {
           "k": "p",
-          "t": "If you work at a construction company and would like to try Stabileo on a project, or tell us how you do it today, write to us. The analysis is free and runs in the browser."
+          "t": "If you work at a construction company and want to try Stabileo, or tell us how you handle quantity take-offs today, write to us. The analysis is free and runs in the browser."
         },
         {
           "k": "link",
@@ -259,15 +275,15 @@ export const tiic2026Companies: Post = {
         },
         {
           "k": "h",
-          "t": "O que contamos"
+          "t": "Um ano em oito minutos"
         },
         {
           "k": "p",
-          "t": "O Stabileo começou na Faculdade de Engenharia da UBA, porque não tínhamos uma ferramenta gratuita para que um aluno desenhasse um pórtico, o resolvesse e entendesse de onde vem cada resultado. Daí saiu o modo Básico, que hoje é usado em disciplinas de todo o curso."
+          "t": "Aproveitamos para resumir o que foi o ano. O Stabileo começou na Faculdade de Engenharia da UBA como uma ferramenta de ensino: queríamos que um aluno pudesse desenhar um pórtico, resolvê-lo e entender de onde vem cada resultado. Daí saiu o modo Básico, que hoje é usado em disciplinas de todo o curso."
         },
         {
           "k": "p",
-          "t": "Depois veio o PRO, para o exercício profissional: um edifício completo modelado sobre as plantas de arquitetura, com as cargas do CIRSOC, as combinações e o memorial de cálculo. As licenças dos programas de cálculo pesam muito para um escritório pequeno ou para quem está começando."
+          "t": "Com o PRO ele passou a ser um software profissional que compete com os grandes programas comerciais: um edifício completo modelado sobre as plantas de arquitetura, com as cargas do CIRSOC, as combinações e o memorial de cálculo. E com a seção de pesquisa tornou-se também um espaço de pesquisa em elementos finitos, onde reproduzimos artigos publicados com nosso próprio motor."
         },
         {
           "k": "photo",
@@ -333,6 +349,14 @@ export const tiic2026Companies: Post = {
         },
         {
           "k": "h",
+          "t": "O Linux da engenharia estrutural"
+        },
+        {
+          "k": "p",
+          "t": "Depois da apresentação, um dos participantes nos descreveu como \"o Linux da engenharia estrutural\". É uma analogia de que gostamos: um programa gratuito e de código aberto, que qualquer pessoa pode usar, revisar e melhorar."
+        },
+        {
+          "k": "h",
           "t": "O que buscamos"
         },
         {
@@ -341,7 +365,7 @@ export const tiic2026Companies: Post = {
         },
         {
           "k": "p",
-          "t": "Se você trabalha numa construtora e tem interesse em testar o Stabileo num projeto, ou em nos contar como fazem hoje, escreva para nós. O cálculo é gratuito e roda no navegador."
+          "t": "Se você trabalha numa construtora e quer testar o Stabileo ou nos contar como resolve hoje os quantitativos, escreva para nós. O cálculo é gratuito e roda no navegador."
         },
         {
           "k": "link",

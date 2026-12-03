@@ -18,15 +18,15 @@ const body: PostBody = {
     },
     {
       "k": "h",
-      "t": "Neler anlattık"
+      "t": "Sekiz dakikada bir yıl"
     },
     {
       "k": "p",
-      "t": "Stabileo, Buenos Aires Üniversitesi Mühendislik Fakültesi’nde doğdu; çünkü bir öğrencinin bir çerçeve çizip çözebileceği ve her sonucun nereden geldiğini anlayabileceği ücretsiz bir aracımız yoktu. Buradan, bugün bölümün tüm yıllarındaki derslerde kullanılan Temel mod çıktı."
+      "t": "Bu süreyi yılı özetlemek için kullandık. Stabileo, Buenos Aires Üniversitesi Mühendislik Fakültesi’nde bir eğitim aracı olarak doğdu: bir öğrencinin bir çerçeve çizip çözebilmesini ve her sonucun nereden geldiğini anlayabilmesini istiyorduk. Buradan, bugün bölümün tüm yıllarındaki derslerde kullanılan Temel mod çıktı."
     },
     {
       "k": "p",
-      "t": "Ardından mesleki uygulama için PRO geldi: mimari planlar üzerinde modellenmiş eksiksiz bir bina, CIRSOC yükleri, yük kombinasyonları ve hesap raporu. Hesap yazılımlarının lisansları küçük bir büro ya da mesleğe yeni başlayan biri için ağır bir yük."
+      "t": "PRO ile büyük ticari programlarla rekabet eden profesyonel bir yazılıma dönüştü: mimari planlar üzerinde modellenmiş eksiksiz bir bina, CIRSOC yükleri, yük kombinasyonları ve hesap raporu. Araştırma bölümüyle de, yayımlanmış makaleleri kendi motorumuzla yeniden ürettiğimiz bir sonlu elemanlar araştırma alanı hâline geldi."
     },
     {
       "k": "photo",
@@ -92,6 +92,14 @@ const body: PostBody = {
     },
     {
       "k": "h",
+      "t": "Yapı mühendisliğinin Linux’u"
+    },
+    {
+      "k": "p",
+      "t": "Sunumdan sonra katılımcılardan biri bizi “yapı mühendisliğinin Linux’u” olarak tanımladı. Bu benzetmeyi seviyoruz: herkesin kullanabileceği, inceleyebileceği ve geliştirebileceği ücretsiz ve açık kaynaklı bir program."
+    },
+    {
+      "k": "h",
       "t": "Aradığımız şey"
     },
     {
@@ -100,7 +108,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Bir inşaat şirketinde çalışıyorsanız ve Stabileo’yu bir projede denemek ya da bugün nasıl yaptığınızı bize anlatmak isterseniz, bize yazın. Hesap ücretsiz ve tarayıcıda çalışıyor."
+      "t": "Bir inşaat şirketinde çalışıyorsanız ve Stabileo’yu denemek ya da bugün metrajları nasıl çözdüğünüzü bize anlatmak isterseniz, bize yazın. Hesap ücretsiz ve tarayıcıda çalışıyor."
     },
     {
       "k": "link",

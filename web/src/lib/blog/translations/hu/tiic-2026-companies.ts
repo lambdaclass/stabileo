@@ -18,15 +18,15 @@ const body: PostBody = {
     },
     {
       "k": "h",
-      "t": "Amit elmondtunk"
+      "t": "Egy év nyolc percben"
     },
     {
       "k": "p",
-      "t": "A Stabileo a Buenos Aires-i Egyetem mérnöki karán indult, mert nem volt olyan ingyenes eszközünk, amellyel egy hallgató megrajzolhat egy keretet, kiszámíthatja, és megértheti, honnan jön az egyes eredmény. Ebből lett az Alap mód, amelyet ma a képzés minden évfolyamának tárgyaiban használnak."
+      "t": "Az időt arra használtuk, hogy összefoglaljuk az évet. A Stabileo a Buenos Aires-i Egyetem mérnöki karán oktatási eszközként indult: azt szerettük volna, ha egy hallgató megrajzolhat egy keretet, kiszámíthatja, és megértheti, honnan jön az egyes eredmény. Ebből lett az Alap mód, amelyet ma a képzés minden évfolyamának tárgyaiban használnak."
     },
     {
       "k": "p",
-      "t": "Utána jött a PRO a szakmai gyakorlatra: egy teljes épület az építészeti terveken modellezve, CIRSOC szerinti terhekkel, teherkombinációkkal és statikai számítással. A szoftverlicencek komoly terhet jelentenek egy kis irodának vagy egy pályakezdőnek."
+      "t": "A PRO-val olyan professzionális szoftverré vált, amely a nagy kereskedelmi programokkal versenyez: egy teljes épület az építészeti terveken modellezve, CIRSOC szerinti terhekkel, teherkombinációkkal és statikai számítással. A kutatási résszel pedig a végeselemes kutatás helyévé is vált, ahol publikált cikkeket reprodukálunk a saját számítómagunkkal."
     },
     {
       "k": "photo",
@@ -92,6 +92,14 @@ const body: PostBody = {
     },
     {
       "k": "h",
+      "t": "A tartószerkezet-tervezés Linuxa"
+    },
+    {
+      "k": "p",
+      "t": "A bemutató után az egyik résztvevő úgy jellemzett minket, mint „a tartószerkezet-tervezés Linuxa”. Szeretjük ezt a hasonlatot: ingyenes, nyílt forráskódú program, amelyet bárki használhat, átnézhet és fejleszthet."
+    },
+    {
+      "k": "h",
       "t": "Amit keresünk"
     },
     {
@@ -100,7 +108,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Ha Ön egy építőipari cégnél dolgozik, és kipróbálná a Stabileót egy projekten, vagy elmondaná, ma hogyan csinálják, írjon nekünk. A számítás ingyenes, és a böngészőben fut."
+      "t": "Ha Ön egy építőipari cégnél dolgozik, és kipróbálná a Stabileót, vagy elmondaná, ma hogyan oldják meg a mennyiségkimutatást, írjon nekünk. A számítás ingyenes, és a böngészőben fut."
     },
     {
       "k": "link",

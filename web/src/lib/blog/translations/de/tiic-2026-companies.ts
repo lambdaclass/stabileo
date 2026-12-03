@@ -18,15 +18,15 @@ const body: PostBody = {
     },
     {
       "k": "h",
-      "t": "Was wir erzählt haben"
+      "t": "Ein Jahr in acht Minuten"
     },
     {
       "k": "p",
-      "t": "Stabileo ist an der Ingenieurfakultät der Universität Buenos Aires entstanden, weil es kein kostenloses Werkzeug gab, mit dem Studierende einen Rahmen zeichnen, berechnen und verstehen konnten, woher jedes Ergebnis kommt. Daraus wurde der Basis-Modus, der heute in Lehrveranstaltungen des ganzen Studiengangs genutzt wird."
+      "t": "Wir haben die Zeit genutzt, um das Jahr zusammenzufassen. Stabileo ist an der Ingenieurfakultät der Universität Buenos Aires als Lehrwerkzeug entstanden: Studierende sollten einen Rahmen zeichnen, berechnen und verstehen können, woher jedes Ergebnis kommt. Daraus wurde der Basis-Modus, der heute in Lehrveranstaltungen des ganzen Studiengangs genutzt wird."
     },
     {
       "k": "p",
-      "t": "Dann kam PRO für die Berufspraxis: ein ganzes Gebäude, modelliert auf den Architekturplänen, mit den Lasten nach CIRSOC, den Lastkombinationen und dem statischen Bericht. Die Lizenzen für Statiksoftware wiegen für ein kleines Büro oder für Berufseinsteiger schwer."
+      "t": "Mit PRO wurde daraus eine professionelle Software, die mit den großen kommerziellen Programmen konkurriert: ein ganzes Gebäude, modelliert auf den Architekturplänen, mit den Lasten nach CIRSOC, den Lastkombinationen und dem statischen Bericht. Und mit dem Forschungsbereich ist es auch ein Ort für Forschung zu finiten Elementen geworden, an dem wir veröffentlichte Arbeiten mit unserem eigenen Rechenkern reproduzieren."
     },
     {
       "k": "photo",
@@ -92,6 +92,14 @@ const body: PostBody = {
     },
     {
       "k": "h",
+      "t": "Das Linux des Ingenieurbaus"
+    },
+    {
+      "k": "p",
+      "t": "Nach der Präsentation beschrieb uns einer der Teilnehmer als „das Linux des Ingenieurbaus“. Der Vergleich gefällt uns: ein kostenloses Open-Source-Programm, das alle nutzen, prüfen und verbessern können."
+    },
+    {
+      "k": "h",
       "t": "Was wir suchen"
     },
     {
@@ -100,7 +108,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Wenn Sie in einem Bauunternehmen arbeiten und Stabileo an einem Projekt ausprobieren oder uns erzählen möchten, wie Sie es heute machen, schreiben Sie uns. Die Berechnung ist kostenlos und läuft im Browser."
+      "t": "Wenn Sie in einem Bauunternehmen arbeiten und Stabileo ausprobieren oder uns erzählen möchten, wie Sie heute die Mengenermittlung lösen, schreiben Sie uns. Die Berechnung ist kostenlos und läuft im Browser."
     },
     {
       "k": "link",

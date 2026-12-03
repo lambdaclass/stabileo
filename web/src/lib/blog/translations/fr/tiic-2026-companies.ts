@@ -18,15 +18,15 @@ const body: PostBody = {
     },
     {
       "k": "h",
-      "t": "Ce que nous avons raconté"
+      "t": "Une année en huit minutes"
     },
     {
       "k": "p",
-      "t": "Stabileo est né à la Faculté d’ingénierie de l’Université de Buenos Aires, parce que nous n’avions pas d’outil gratuit permettant à un étudiant de dessiner un portique, de le résoudre et de comprendre d’où vient chaque résultat. C’est devenu le mode Basique, utilisé aujourd’hui dans des cours de tout le cursus."
+      "t": "Nous en avons profité pour résumer l’année. Stabileo est né à la Faculté d’ingénierie de l’Université de Buenos Aires comme un outil d’enseignement : nous voulions qu’un étudiant puisse dessiner un portique, le résoudre et comprendre d’où vient chaque résultat. C’est devenu le mode Basique, utilisé aujourd’hui dans des cours de tout le cursus."
     },
     {
       "k": "p",
-      "t": "Puis est venu PRO, pour l’exercice professionnel : un bâtiment complet modélisé sur les plans d’architecture, avec les charges du CIRSOC, les combinaisons et la note de calcul. Les licences des logiciels de calcul pèsent lourd pour un petit bureau d’études ou pour quelqu’un qui débute."
+      "t": "Avec PRO, il est devenu un logiciel professionnel qui rivalise avec les grands logiciels commerciaux : un bâtiment complet modélisé sur les plans d’architecture, avec les charges du CIRSOC, les combinaisons et la note de calcul. Et avec la section recherche, il est aussi devenu un lieu de recherche en éléments finis, où nous reproduisons des articles publiés avec notre propre moteur."
     },
     {
       "k": "photo",
@@ -92,6 +92,14 @@ const body: PostBody = {
     },
     {
       "k": "h",
+      "t": "Le Linux du génie des structures"
+    },
+    {
+      "k": "p",
+      "t": "Après la présentation, l’un des participants nous a décrits comme « le Linux du génie des structures ». C’est une analogie qui nous plaît : un logiciel gratuit et open source, que chacun peut utiliser, relire et améliorer."
+    },
+    {
+      "k": "h",
       "t": "Ce que nous cherchons"
     },
     {
@@ -100,7 +108,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Si vous travaillez dans une entreprise de construction et souhaitez essayer Stabileo sur un projet, ou nous raconter comment vous faites aujourd’hui, écrivez-nous. Le calcul est gratuit et tourne dans le navigateur."
+      "t": "Si vous travaillez dans une entreprise de construction et souhaitez essayer Stabileo, ou nous raconter comment vous faites aujourd’hui vos métrés, écrivez-nous. Le calcul est gratuit et tourne dans le navigateur."
     },
     {
       "k": "link",

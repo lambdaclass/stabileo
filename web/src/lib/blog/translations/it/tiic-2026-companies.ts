@@ -18,15 +18,15 @@ const body: PostBody = {
     },
     {
       "k": "h",
-      "t": "Cosa abbiamo raccontato"
+      "t": "Un anno in otto minuti"
     },
     {
       "k": "p",
-      "t": "Stabileo è nato alla Facoltà di Ingegneria dell’Università di Buenos Aires, perché non avevamo uno strumento gratuito con cui uno studente potesse disegnare un telaio, risolverlo e capire da dove viene ogni risultato. Da lì è nata la modalità Base, che oggi si usa nei corsi di tutto il percorso di studi."
+      "t": "Abbiamo colto l’occasione per riassumere l’anno. Stabileo è nato alla Facoltà di Ingegneria dell’Università di Buenos Aires come strumento didattico: volevamo che uno studente potesse disegnare un telaio, risolverlo e capire da dove viene ogni risultato. Da lì è nata la modalità Base, che oggi si usa nei corsi di tutto il percorso di studi."
     },
     {
       "k": "p",
-      "t": "Poi è arrivato PRO, per la professione: un edificio intero modellato sulle tavole architettoniche, con i carichi del CIRSOC, le combinazioni e la relazione di calcolo. Le licenze dei programmi di calcolo pesano molto per un piccolo studio o per chi è agli inizi."
+      "t": "Con PRO è diventato un software professionale che compete con i grandi programmi commerciali: un edificio intero modellato sulle tavole architettoniche, con i carichi del CIRSOC, le combinazioni e la relazione di calcolo. E con la sezione ricerca è diventato anche uno spazio di ricerca sugli elementi finiti, dove riproduciamo articoli pubblicati con il nostro motore."
     },
     {
       "k": "photo",
@@ -92,6 +92,14 @@ const body: PostBody = {
     },
     {
       "k": "h",
+      "t": "Il Linux dell’ingegneria strutturale"
+    },
+    {
+      "k": "p",
+      "t": "Dopo la presentazione, uno dei partecipanti ci ha descritto come “il Linux dell’ingegneria strutturale”. È un’analogia che ci piace: un programma gratuito e open source, che chiunque può usare, rivedere e migliorare."
+    },
+    {
+      "k": "h",
       "t": "Cosa cerchiamo"
     },
     {
@@ -100,7 +108,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Se lavori in un’impresa di costruzioni e ti interessa provare Stabileo su un progetto, o raccontarci come lavorate oggi, scrivici. Il calcolo è gratuito e gira nel browser."
+      "t": "Se lavori in un’impresa di costruzioni e vuoi provare Stabileo o raccontarci come risolvi oggi i computi, scrivici. Il calcolo è gratuito e gira nel browser."
     },
     {
       "k": "link",
