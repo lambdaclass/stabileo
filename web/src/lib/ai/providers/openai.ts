@@ -37,7 +37,7 @@ export function openaiParams(req: LlmRequest): ChatCompletionCreateParamsNonStre
     model: OPENAI_MODEL,
     messages,
     max_completion_tokens: req.maxTokens,
-    reasoning_effort: 'high',
+    reasoning_effort: req.effort ?? 'high',
   };
   if (req.tools && req.tools.length > 0) {
     params.tools = req.tools.map((tool) => ({

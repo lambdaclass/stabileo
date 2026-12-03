@@ -12255,6 +12255,7 @@ const de: Translations = {
   "ai.bld.wall": "Wand",
   "ai.bld.slab": "Decke",
   "ai.bld.deadName": "Ständige Last",
+  "ai.appliedNotSolved": "Das Modell ist übernommen, aber die Berechnung wurde nicht abgeschlossen: Der Hinweis oben nennt den Grund.",
   "ai.live.toggle": "Der KI beim Modellieren zusehen",
   "ai.live.hint": "Ein: Das Modell entsteht Stück für Stück auf dem Bildschirm. Aus: Es erscheint vollständig, wenn es fertig ist.",
   "ai.live.reading": "Stabileo KI liest die Anfrage…",

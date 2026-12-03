@@ -12783,6 +12783,7 @@ const es: Record<string, string> = {
   "ai.bld.wall": "Tabique",
   "ai.bld.slab": "Losa",
   "ai.bld.deadName": "Carga permanente",
+  "ai.appliedNotSolved": "El modelo quedó aplicado, pero el análisis no terminó: el aviso de arriba dice por qué.",
   "ai.live.toggle": "Ver cómo modela la IA",
   "ai.live.hint": "Encendido, el modelo se arma pieza por pieza en pantalla. Apagado, aparece completo cuando termina.",
   "ai.live.reading": "Stabileo IA está leyendo el pedido…",

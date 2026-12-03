@@ -135,6 +135,7 @@ describe('the counts of a tool input written so far', () => {
   it('reads a half-written input and a plan building and a snapshot', () => {
     expect(countDraft({ axes_x: [0, 4], levels: [{ name: 'P1', columns: [[0, 0], [1, 0]] }] })).toMatchObject({ levels: 1, columns: 2 });
     expect(countDraft({ columns: [{}, {}], walls: [{}], beams: [{}, {}, {}], slabs: [{}], stairs: [{}] })).toMatchObject({ columns: 2, walls: 1, beams: 3, slabs: 1, stairs: 1 });
+    expect(countDraft({ levels: [{ name: 'PB' }, { name: 'P1' }], beams: [{ levels: ['P1', 'P2'] }, { levels: ['P1'] }] }), 'a beam\'s level names are not levels').toMatchObject({ levels: 2, beams: 2 });
     const snap = countDraft({ snapshot: { nodes: [{}, {}, {}], elements: [{}, {}] } });
     expect(snap).toMatchObject({ nodes: 3, elements: 2 });
     expect(countedTotal(snap)).toBe(5);

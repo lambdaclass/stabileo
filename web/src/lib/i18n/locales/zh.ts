@@ -12355,6 +12355,7 @@ const zh: Translations = {
   "ai.bld.wall": "墙",
   "ai.bld.slab": "楼板",
   "ai.bld.deadName": "恒载",
+  "ai.appliedNotSolved": "模型已应用，但分析未完成：上方的提示说明了原因。",
   "ai.live.toggle": "观看 AI 建模",
   "ai.live.hint": "开启时，模型在屏幕上逐件搭建。关闭时，完成后一次性显示。",
   "ai.live.reading": "Stabileo AI 正在阅读需求…",

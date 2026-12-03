@@ -136,6 +136,27 @@ describe('walls drawn by their figure on the plan', () => {
   });
 });
 
+describe('a lift core drawn storey by storey', () => {
+  const storeys: Level[] = [0, 3, 6, 9, 12, 15].map((z, k) => ({ id: `L${k}`, name: `L${k}`, z }));
+  beforeEach(() => { modelStore.clear(); historyStore.clear(); });
+
+  it('each storey keeps the mesh of the first: the walls met again are not meshed finer every storey', () => {
+    for (let k = 0; k + 1 < storeys.length; k++) {
+      const on = { levels: storeys, levelFrom: `L${k}`, levelTo: `L${k + 1}`, thickness: 0.2, materialId: 1, meshSize: 1, fixBase: k === 0 };
+      placeWallOnPlan({ ...on, a: { x: 7.23, y: 9.45 }, b: { x: 7.23, y: 14.25 } });
+      placeWallOnPlan({ ...on, a: { x: 9.83, y: 9.45 }, b: { x: 9.83, y: 14.25 } });
+      placeWallOnPlan({ ...on, a: { x: 7.23, y: 13.55 }, b: { x: 9.83, y: 13.55 } });
+    }
+    const walls = physicalGroups().filter((g) => g.physical.kind === 'wall');
+    expect(walls).toHaveLength(15);
+    const shells = (id: number) => (modelStore.model.groups.get(id)!.members.quads ?? []).length;
+    const byStorey = [0, 1, 2, 3, 4].map((k) => walls.slice(3 * k, 3 * k + 3).map((g) => shells(g.id)));
+    expect(byStorey.every((s) => JSON.stringify(s) === JSON.stringify(byStorey[0])), JSON.stringify(byStorey)).toBe(true);
+    expect(modelStore.quads.size).toBeLessThan(300);
+    expect(walls.every((g) => g.physical.meshSize === 1)).toBe(true);
+  });
+});
+
 describe('a lift core drawn by its figure, solved', () => {
   beforeEach(() => { modelStore.clear(); historyStore.clear(); });
 

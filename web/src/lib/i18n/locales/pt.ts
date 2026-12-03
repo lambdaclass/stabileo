@@ -12436,6 +12436,7 @@ const pt: Translations = {
   "ai.bld.wall": "Parede",
   "ai.bld.slab": "Laje",
   "ai.bld.deadName": "Carga permanente",
+  "ai.appliedNotSolved": "O modelo foi aplicado, mas a análise não terminou: o aviso acima diz por quê.",
   "ai.live.toggle": "Ver a IA modelar",
   "ai.live.hint": "Ligado, o modelo é montado peça por peça na tela. Desligado, aparece completo quando termina.",
   "ai.live.reading": "A Stabileo IA está lendo o pedido…",

@@ -12794,6 +12794,7 @@ const en: Record<string, string> = {
   "ai.bld.wall": "Wall",
   "ai.bld.slab": "Slab",
   "ai.bld.deadName": "Dead load",
+  "ai.appliedNotSolved": "The model is applied, but the analysis did not finish: the notice above says why.",
   "ai.live.toggle": "Watch the AI model",
   "ai.live.hint": "On, the model is built piece by piece on screen. Off, it appears whole when it is ready.",
   "ai.live.reading": "Stabileo AI is reading the request…",

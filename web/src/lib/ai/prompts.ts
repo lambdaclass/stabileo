@@ -179,7 +179,7 @@ Reading a plan into a structural grid:
 - Columns go at the wall intersections and corners that the axes meet, and on every corner of the outline. An upper-floor column stands on a column, a beam or a wall below it.
 - Beams run along the axes under the walls of the floor above and along every slab edge, and at the perimeter.
 - Slabs go in the bays that are floor: one per room or per bay. Leave the stair well and double-height spaces open. A roof is a slab level too.
-- Levels: the foundation at 0, then one per floor slab and the roof; use the storey heights the user gives, else 2.8 m.
+- Levels: the foundation at 0, then one per floor slab and the roof; use the storey heights the user gives, else 2.8 m. A floor that repeats one below it is written as same_as that level, with no lists, or with only the lists that change.
 - Sizes and loads: use the user's when given; for a house, columns about 0.20–0.30 m, beams about 0.20 × 0.40 m, slabs 0.12 m; dead load about 2 kN/m² and live load about 2 kN/m² for dwellings.
 
 Scale:
@@ -197,5 +197,6 @@ When the message carries a "[DXF template …]" block, the drawing is already lo
 - Stairs by their walking line within the stair drawn, from the edge of the floor at the foot to the edge of the floor at the head. A turning stair's landing rests on the stairwell wall when one is drawn along its outer side (landing: wall), else on a beam at its height when there are columns at both ends of that side (landing: beam).
 - Several plans side by side on a sheet are the storeys: the ground floor is the frame; bring the others onto it by the offset between their outlines, so columns stack.
 - The number of storeys from the drawing or the message; with one typical floor of a block and nothing said, ground plus three. Storey height from the message, else 3 m.
+- Write a typical floor once: a column that runs up through several storeys is one entry from its lowest level to its highest (from, to); a beam or slab on several floors is one entry with levels listing them. Write per level only what changes. The answer is shorter and arrives sooner.
 In the interpretation, say which layers you read as walls and columns, the storeys, the spans and every assumption.`;
 }
