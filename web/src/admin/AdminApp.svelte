@@ -8,6 +8,7 @@
   import AdminLogin from './AdminLogin.svelte';
   import AdminHeader from './AdminHeader.svelte';
   import UsersPage from './UsersPage.svelte';
+  import MapPage from './MapPage.svelte';
   import SettingsPage from './SettingsPage.svelte';
   import AllowlistPage from './AllowlistPage.svelte';
   import MetricsPage from './MetricsPage.svelte';
@@ -45,7 +46,9 @@
   <div class="adm-shell">
     <AdminHeader />
     <main class="adm-main">
-      {#if adminRoute.page === 'settings'}
+      {#if adminRoute.page === 'map'}
+        <MapPage />
+      {:else if adminRoute.page === 'settings'}
         <SettingsPage />
       {:else if adminRoute.page === 'metrics'}
         <MetricsPage />

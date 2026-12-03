@@ -17,7 +17,10 @@ Roles, organizations, venues, impersonation and password reset arrive with tenan
 
 - Admin sign-in with Google, limited to the allowed domains and the allowlist; password sign-in in dev/test only
 - Admin tokens separate from product tokens: product routes reject them and vice versa
-- Accounts: list with search, status filter, sorting and pagination; detail with live session count; disable (revokes every session), enable, force logout
+- Accounts: list with search, status, channel and activity filters, sorting (by last activity too) and pagination; detail with live session count, Google's given and family name and picture, the sign-up and last address with their approximate place; disable (revokes every session), enable, force logout
+- An active account is one whose `last_active_at` falls in the window asked for (`active_within=N` days); `inactive_for=N` keeps the ones not seen in N days, never-seen included
+- Map: where the accounts the list's filters select are, by country and by city, from the last address (falling back to the sign-up's) or the sign-up address
+- Approximate place of an address (`StabileoAuth.Geo`): read on this server from an MMDB database held in memory, so no address goes to another service. `GEOIP_DATABASE` names it: `dbip-city-lite` (production default, about 130 MB in memory) or `dbip-country-lite` (DB-IP's free monthly editions, CC BY 4.0, credited on the map page), an URL or path to an `.mmdb`(`.gz`), or `off`. It is downloaded at boot and checked daily, since the release runs on a read-only file system; until it loads, places are null and the map says so. Places are computed at read time, never stored
 - Settings: turn product user sign-in (`user_login_enabled`) on and off, live, no redeploy. Off by default
 - Allowlist: list, add and remove admin emails; only emails at allowed domains; an admin cannot remove themselves
 
@@ -45,6 +48,7 @@ Prefix `/api/v1/admin`, router `StabileoAuth.AdminRouter`. `/auth/*` sign-in rou
 | `DELETE` | `/auth/logout` | `200 {message}` | never fails |
 | `GET` | `/auth/me` | `200 {data: <account>}` | 401 |
 | `GET` | `/users` | `200 {data: [<admin account>], meta: {total, limit, offset}}` | 401 |
+| `GET` | `/users/map` | `200 {data: <user map>}`; takes the list's filters and `basis` (`last`, default, or `signup`) | 401 |
 | `GET` | `/users/:id` | `200 {data: <admin account>}` | 401, 404 |
 | `POST` | `/users/:id/disable` | `200 {data: <admin account>}` | 401, 404, 422 `cannot_disable_self` |
 | `POST` | `/users/:id/enable` | `200 {data: <admin account>}` | 401, 404 |
@@ -66,15 +70,17 @@ List params (`GET /users`, `GET /allowed-emails`):
 |-------|--------|---------|
 | `limit` | 1..100 (clamped) | 50 |
 | `offset` | ≥ 0 | 0 |
-| `sort_by` | `/users`: `inserted_at`, `last_sign_in_at`, `email`, `name`. `/allowed-emails`: `email`, `inserted_at` | `inserted_at` |
+| `sort_by` | `/users`: `inserted_at`, `last_sign_in_at`, `last_active_at`, `email`, `name`. `/allowed-emails`: `email`, `inserted_at` | `inserted_at` |
 | `sort_dir` | `asc`, `desc` | `desc` |
 | `status` | `active`, `disabled`, `all` (`/allowed-emails` defaults to `active`) | `all` |
 | `search` | case-insensitive substring of email (and name, for `/users`) | — |
+| `active_within`, `inactive_for` | `/users` and `/users/map`: a whole number of days, 1..3650 (capped); anything else filters nothing | — |
 
 Shapes:
 
 - `<admin session>`: `{ "access_token", "refresh_token", "expires_in", "account": <account> }`, same as the product session (`specs/services/accounts.md`).
-- `<admin account>`: `<account>` plus `{ "is_active", "last_sign_in_at", "last_active_at", "active_sessions", "is_admin", "consents", "project_count" }`. `last_active_at` is the newest session's start: an open app refreshes its session every few minutes. Sign-up counts as a sign-in.
+- `<admin account>`: `<account>` plus `{ "is_active", "last_sign_in_at", "last_active_at", "active_sessions", "is_admin", "consents", "project_count", "given_name", "family_name", "picture_url", "signup_ip", "signup_place", "last_ip", "last_place" }`. `last_active_at` is when a session was last handed out: an open app refreshes its session every few minutes. Sign-up counts as a sign-in. A `<place>` is `{ "country" (ISO alpha-2), "region", "city", "lat", "lon" }` or null.
+- `<user map>`: `{ "basis", "total" (accounts selected), "located", "geo" (`off`, `loading`, `ready`), "countries": [{"country", "count"}], "cities": [{"country", "region", "city", "lat", "lon", "count"}] }`, most first, at most 500 cities.
 - `<settings>`: `{ "user_login_enabled": bool, "usage_telemetry_enabled": bool, "cloud_projects_enabled": bool, "save_requires_account": bool, "editor_requires_account": bool, "cloud_projects_limit": 1..100, "terms_version": string }`; `terms_version` is read-only, set in `StabileoAuth.Consents`.
 - `<admin action>`: `{ "id", "action", "target_type", "target_id", "details", "admin": {"id", "email"} | null, "inserted_at" }`. Actions: `account.disable`, `account.enable`, `account.force_logout`, `settings.update`, `allowlist.add`, `allowlist.remove`, `feedback.status`.
 
@@ -107,8 +113,9 @@ None of these controllers is covered by idempotency: the auth ones carry credent
 | Dependency | Purpose |
 |------------|---------|
 | `assent` | Google OAuth (authorize URL, callback, userinfo) |
+| `locus` | Reads the MMDB geolocation database (`StabileoAuth.Geo.Mmdb`); `StabileoAuth.Geo.DbIp` fetches DB-IP's monthly file |
 
-Configuration: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `API_URL` (builds the callback `<API_URL>/api/v1/admin/auth/google/callback`), `ADMIN_FRONTEND_URL`, optional `ADMIN_DOMAINS` (comma-separated). Without the Google credentials, `google_login` is false and the button is hidden.
+Configuration: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `API_URL` (builds the callback `<API_URL>/api/v1/admin/auth/google/callback`), `ADMIN_FRONTEND_URL`, optional `ADMIN_DOMAINS` (comma-separated), optional `GEOIP_DATABASE`. Addresses are right only behind trusted proxies: `TRUSTED_PROXIES` defaults to loopback, where Caddy runs. Without the Google credentials, `google_login` is false and the button is hidden.
 
 ## Demo Data
 
@@ -130,3 +137,7 @@ Seeds create `admin@stabileo.com` / `stabileo-demo-password` and allowlist it; d
 | Add a removed email again | 201, same row reactivated |
 | Remove self | 422 `cannot_remove_self` |
 | Removed email's admin token | 401 `not_admin` on the next request |
+| `/users?active_within=7` / `inactive_for=7` | Only accounts seen in the last week / only the others, never-seen included; a window that is not a positive whole number filters nothing |
+| `/users?sort_by=last_active_at` | Most recent first, never-seen last either way |
+| `/users/map` | Countries and cities counted from the last address, the sign-up's when there is none; `basis=signup` counts sign-up addresses; the list's filters apply |
+| An address the database cannot place, or no database | `*_place` null, not counted as located; `geo` says why |

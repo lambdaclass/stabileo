@@ -14,6 +14,7 @@ defmodule StabileoAuth.UserOAuth do
   @signup_code "user_oauth_signup"
   @signup_token "user_signup"
   @google_mail ~w(gmail.com googlemail.com)
+  @google_profile ~w(given_name family_name picture)
 
   def challenge(verifier),
     do: :crypto.hash(:sha256, verifier) |> Base.url_encode64(padding: false)
@@ -43,7 +44,7 @@ defmodule StabileoAuth.UserOAuth do
         %{"type" => @signup_code} ->
           signup =
             claims
-            |> Map.take(~w(sub email name))
+            |> Map.take(~w(sub email name) ++ @google_profile)
             |> Map.put("type", @signup_token)
 
           {:ok,
@@ -85,6 +86,7 @@ defmodule StabileoAuth.UserOAuth do
     case find(user) do
       {:ok, account, link} ->
         with :ok <- ensure_active(account),
+             {:ok, account} <- Accounts.update_google_profile(account, google_profile(user)),
              {:ok, session} <- Sessions.create_session(account, metadata, @code_ttl) do
           {:ok, session_code(session, attempt, link && user["sub"])}
         end
@@ -97,6 +99,12 @@ defmodule StabileoAuth.UserOAuth do
           "email" => String.downcase(user["email"]),
           "name" => name_of(user)
         }
+
+        claims =
+          user
+          |> Map.take(@google_profile)
+          |> Map.filter(fn {_k, v} -> is_binary(v) end)
+          |> Map.merge(claims)
 
         {:ok, sign(claims, @code_ttl)}
 
@@ -188,7 +196,9 @@ defmodule StabileoAuth.UserOAuth do
         locale: attrs["locale"]
       }
       |> Map.reject(fn {_key, value} -> is_nil(value) end)
+      |> Map.merge(google_profile(claims))
       |> Account.google_changeset()
+      |> Ecto.Changeset.put_change(:signup_ip, metadata[:ip_address])
 
     Repo.transaction(fn ->
       with {:ok, account} <- Repo.insert(changeset),
@@ -219,6 +229,15 @@ defmodule StabileoAuth.UserOAuth do
 
   defp ensure_active(%Account{is_active: true}), do: :ok
   defp ensure_active(_account), do: {:error, :account_disabled}
+
+  defp google_profile(user) do
+    %{
+      given_name: user["given_name"],
+      family_name: user["family_name"],
+      picture_url: user["picture"]
+    }
+    |> Map.reject(fn {_key, value} -> not is_binary(value) end)
+  end
 
   defp name_of(user) do
     case user["name"] do

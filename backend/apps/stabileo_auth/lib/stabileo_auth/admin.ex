@@ -6,11 +6,13 @@ defmodule StabileoAuth.Admin do
 
   import Ecto.Query
 
-  alias StabileoAuth.{Accounts, AdminAccess, Sessions}
+  alias StabileoAuth.{Accounts, AdminAccess, Geo, Sessions}
   alias StabileoRepo.{Listing, Repo}
   alias StabileoRepo.Schemas.{Account, Project}
 
-  @sortable [:inserted_at, :last_sign_in_at, :email, :name]
+  @sortable [:inserted_at, :last_sign_in_at, :last_active_at, :email, :name]
+  @max_days 3650
+  @max_cities 500
 
   @doc "Password sign-in, only where `config :stabileo_auth, :admin_password_login` is true."
   def login(email, password, metadata \\ %{}) do
@@ -37,14 +39,63 @@ defmodule StabileoAuth.Admin do
   @doc "Accounts page with live session counts per row. See `StabileoRepo.Listing` for the params."
   def list_accounts(params) do
     {accounts, meta} =
-      Account
-      |> filter_status(params["status"])
-      |> extension().filter(params)
-      |> search(params["search"])
+      params
+      |> filtered()
       |> Listing.paginate(params, @sortable, :inserted_at, default_dir: :desc)
 
     counts = Sessions.count_live(Enum.map(accounts, & &1.id))
     {Enum.map(accounts, &{&1, Map.get(counts, &1.id, 0)}), meta}
+  end
+
+  @doc """
+  Where the accounts the list's filters select are, by country and by city, from each one's last
+  address (`basis` `"last"`, falling back to the sign-up's) or its sign-up address (`"signup"`).
+  """
+  def locations(params) do
+    {column, fallback} =
+      if params["basis"] == "signup", do: {:signup_ip, :signup_ip}, else: {:last_ip, :signup_ip}
+
+    ips =
+      params
+      |> filtered()
+      |> select([a], coalesce(field(a, ^column), field(a, ^fallback)))
+      |> Repo.all()
+
+    places = Geo.lookup_many(ips)
+    located = ips |> Enum.map(&Map.get(places, &1)) |> Enum.reject(&is_nil/1)
+
+    %{
+      basis: if(column == :signup_ip, do: "signup", else: "last"),
+      total: length(ips),
+      located: length(located),
+      geo: Geo.status(),
+      countries: tally(located, & &1.country, &%{country: &1.country}),
+      cities:
+        located
+        |> Enum.filter(&(&1.lat && &1.lon))
+        |> tally(
+          &{&1.country, &1.city, &1.lat, &1.lon},
+          &Map.take(&1, [:country, :region, :city, :lat, :lon])
+        )
+        |> Enum.take(@max_cities)
+    }
+  end
+
+  defp tally(places, key, shape) do
+    places
+    |> Enum.group_by(key)
+    |> Enum.map(fn {_key, [first | _] = group} ->
+      Map.put(shape.(first), :count, length(group))
+    end)
+    |> Enum.sort_by(&{-&1.count, &1[:country], &1[:city]})
+  end
+
+  defp filtered(params) do
+    Account
+    |> filter_status(params["status"])
+    |> filter_activity(params)
+    |> extension().filter(params)
+    |> search(params["search"])
   end
 
   def get_account(id) do
@@ -78,6 +129,33 @@ defmodule StabileoAuth.Admin do
   defp with_sessions(account) do
     {account, Map.get(Sessions.count_live([account.id]), account.id, 0)}
   end
+
+  defp filter_activity(query, params) do
+    query
+    |> active_within(days(params["active_within"]))
+    |> inactive_for(days(params["inactive_for"]))
+  end
+
+  defp active_within(query, nil), do: query
+  defp active_within(query, days), do: where(query, [a], a.last_active_at >= ^days_ago(days))
+
+  defp inactive_for(query, nil), do: query
+
+  defp inactive_for(query, days),
+    do: where(query, [a], is_nil(a.last_active_at) or a.last_active_at < ^days_ago(days))
+
+  defp days(value) when is_binary(value) do
+    case Integer.parse(value) do
+      {n, ""} when n >= 1 -> min(n, @max_days)
+      _ -> nil
+    end
+  end
+
+  defp days(value) when is_integer(value) and value >= 1, do: min(value, @max_days)
+  defp days(_value), do: nil
+
+  defp days_ago(days),
+    do: DateTime.utc_now() |> DateTime.add(-days * 86_400) |> DateTime.truncate(:second)
 
   defp filter_status(query, "active"), do: where(query, [a], a.is_active)
   defp filter_status(query, "disabled"), do: where(query, [a], not a.is_active)

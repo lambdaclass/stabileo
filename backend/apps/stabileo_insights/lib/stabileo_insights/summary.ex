@@ -8,7 +8,7 @@ defmodule StabileoInsights.Summary do
 
   alias StabileoInsights.FeedbackInbox
   alias StabileoRepo.{Features, Repo}
-  alias StabileoRepo.Schemas.{Account, Consent, Project, Session, UsageEvent}
+  alias StabileoRepo.Schemas.{Account, Consent, Project, UsageEvent}
 
   @by_visit [
     {:tools, "tool.select", "tool"},
@@ -156,21 +156,20 @@ defmodule StabileoInsights.Summary do
   end
 
   defp accounts(since, now) do
-    week_ago = DateTime.add(now, -7 * 86_400)
-
     %{
       total: Repo.aggregate(Account, :count),
       new: Repo.aggregate(from(a in Account, where: a.inserted_at >= ^since), :count),
-      active_7d:
-        Repo.one(
-          from(s in Session.lasting(Session),
-            where: s.inserted_at >= ^week_ago,
-            select: count(s.account_id, :distinct)
-          )
-        ),
+      active_1d: active_since(now, 1),
+      active_7d: active_since(now, 7),
+      active_30d: active_since(now, 30),
       sign_ups: daily(from(a in Account, where: a.inserted_at >= ^since), :inserted_at),
       consents: consent_totals()
     }
+  end
+
+  defp active_since(now, days) do
+    cutoff = DateTime.add(now, -days * 86_400)
+    Repo.aggregate(from(a in Account, where: a.last_active_at >= ^cutoff), :count)
   end
 
   defp consent_totals do

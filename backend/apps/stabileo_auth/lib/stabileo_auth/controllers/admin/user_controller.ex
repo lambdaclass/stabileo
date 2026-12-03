@@ -3,12 +3,14 @@ defmodule StabileoAuth.Controllers.Admin.UserController do
 
   action_fallback(StabileoUtils.FallbackController)
 
-  alias StabileoAuth.{AccountJSON, Accounts, Admin, AdminAccess, AdminAudit, Consents}
+  alias StabileoAuth.{AccountJSON, Accounts, Admin, AdminAccess, AdminAudit, Consents, Geo}
 
   def index(conn, params) do
     {rows, meta} = Admin.list_accounts(params)
     json(conn, %{data: rows_json(rows), meta: meta})
   end
+
+  def map(conn, params), do: json(conn, %{data: Admin.locations(params)})
 
   def show(conn, %{"id" => id}) do
     with {:ok, row} <- Admin.get_account(id) do
@@ -77,8 +79,8 @@ defmodule StabileoAuth.Controllers.Admin.UserController do
     ids = Enum.map(rows, fn {account, _sessions} -> account.id end)
     consents = Consents.current_for(ids)
     projects = Admin.project_counts(ids)
-    active = StabileoAuth.Sessions.last_active(ids)
     extended = Admin.extend(ids)
+    places = rows |> Enum.flat_map(fn {a, _} -> [a.signup_ip, a.last_ip] end) |> Geo.lookup_many()
 
     Enum.map(rows, fn {account, active_sessions} ->
       account
@@ -86,7 +88,14 @@ defmodule StabileoAuth.Controllers.Admin.UserController do
       |> Map.merge(%{
         is_active: account.is_active,
         last_sign_in_at: account.last_sign_in_at,
-        last_active_at: Map.get(active, account.id),
+        last_active_at: account.last_active_at,
+        given_name: account.given_name,
+        family_name: account.family_name,
+        picture_url: account.picture_url,
+        signup_ip: account.signup_ip,
+        signup_place: Map.get(places, account.signup_ip),
+        last_ip: account.last_ip,
+        last_place: Map.get(places, account.last_ip),
         active_sessions: active_sessions,
         is_admin: AdminAccess.admin?(account),
         consents: AccountJSON.consents_json(Map.fetch!(consents, account.id)),

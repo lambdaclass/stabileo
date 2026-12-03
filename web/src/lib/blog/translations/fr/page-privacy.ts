@@ -22,8 +22,8 @@ const body: StandingPage['i18n']['en'] = {
     {
       "k": "ul",
       "items": [
-        "Compte : le nom, l'adresse e-mail et l'identifiant que Google nous transmet lorsque vous vous connectez avec votre compte Google et, si vous les renseignez, l'entreprise, la fonction, le pays et la langue. Nous ne conservons pas de mots de passe.",
-        "Sessions : l'adresse IP et le navigateur de chaque connexion, afin de protéger votre compte.",
+        "Compte : le prénom, le nom, la photo, l'adresse e-mail et l'identifiant que Google nous transmet lorsque vous vous connectez avec votre compte Google et, si vous les renseignez, l'entreprise, la fonction, le pays et la langue. Nous ne conservons pas de mots de passe.",
+        "Sessions : l'adresse IP et le navigateur de chaque connexion, afin de protéger votre compte, et la date de votre dernière utilisation de Stabileo. À partir de l'adresse IP, nous déduisons sur notre propre serveur le pays et la ville approximatifs, sans la transmettre à quiconque, pour savoir d'où Stabileo est utilisé.",
         "Consentements : ce que vous avez accepté et à quel moment, avec l'adresse IP et le navigateur utilisés.",
         "Projets dans le cloud : ceux que vous choisissez d'enregistrer depuis votre compte. À la création de votre compte, leur utilisation, anonymisés, pour améliorer Stabileo est activée, et vous pouvez la désactiver à tout moment depuis votre profil.",
         "Commentaires : ce que vous nous écrivez depuis votre profil et, si vous le joignez, le modèle ouvert.",

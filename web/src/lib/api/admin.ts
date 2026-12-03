@@ -6,10 +6,25 @@ export interface LoginInput {
   password: string;
 }
 
+export interface Place {
+  country: string;
+  region: string | null;
+  city: string | null;
+  lat: number | null;
+  lon: number | null;
+}
+
 export interface AdminAccount extends Account {
   is_active: boolean;
   last_sign_in_at: string | null;
   last_active_at?: string | null;
+  given_name?: string | null;
+  family_name?: string | null;
+  picture_url?: string | null;
+  signup_ip?: string | null;
+  signup_place?: Place | null;
+  last_ip?: string | null;
+  last_place?: Place | null;
   active_sessions: number;
   is_admin: boolean;
   consents?: Consents;
@@ -36,7 +51,7 @@ export interface SignupSource {
 
 export type AdminSession = Session;
 
-export type SortBy = 'inserted_at' | 'last_sign_in_at' | 'email' | 'name';
+export type SortBy = 'inserted_at' | 'last_sign_in_at' | 'last_active_at' | 'email' | 'name';
 export type SortDir = 'asc' | 'desc';
 export type StatusFilter = 'all' | 'active' | 'disabled';
 
@@ -48,6 +63,33 @@ export interface ListUsersParams {
   status?: StatusFilter;
   search?: string;
   channel?: string;
+  active_within?: number;
+  inactive_for?: number;
+}
+
+export type MapBasis = 'last' | 'signup';
+export type GeoStatus = 'off' | 'loading' | 'ready';
+
+export interface UserMapParams extends Omit<ListUsersParams, 'limit' | 'offset' | 'sort_by' | 'sort_dir'> {
+  basis?: MapBasis;
+}
+
+export interface CityCount {
+  country: string;
+  region: string | null;
+  city: string | null;
+  lat: number;
+  lon: number;
+  count: number;
+}
+
+export interface UserMap {
+  basis: MapBasis;
+  total: number;
+  located: number;
+  geo: GeoStatus;
+  countries: { country: string; count: number }[];
+  cities: CityCount[];
 }
 
 export type AllowedEmailSortBy = 'email' | 'inserted_at';
@@ -98,7 +140,7 @@ export interface InsightsSummary {
   };
   usage: Record<UsageBreakdown, Count[]>;
   gate: { asked: number; passed: number };
-  accounts: { total: number; new: number; active_7d: number; sign_ups: Daily[]; consents: { usage_analytics: number; model_research: number } };
+  accounts: { total: number; new: number; active_1d?: number; active_7d: number; active_30d?: number; sign_ups: Daily[]; consents: { usage_analytics: number; model_research: number } };
   projects: { total: number; accounts: number; by_mode: Count[]; limit: number };
   feedback: { new: number };
 }
@@ -194,12 +236,12 @@ export interface ForceLogoutResult {
 
 export const ADMIN_BASE = '/api/v1/admin';
 
-const PARAM_ORDER: (keyof ListUsersParams)[] = ['search', 'status', 'channel', 'sort_by', 'sort_dir', 'limit', 'offset'];
+const PARAM_ORDER: (keyof ListUsersParams | 'basis')[] = ['search', 'status', 'channel', 'active_within', 'inactive_for', 'basis', 'sort_by', 'sort_dir', 'limit', 'offset'];
 
-export function usersQueryString(params: ListUsersParams | ListAllowedEmailsParams = {}): string {
+export function usersQueryString(params: ListUsersParams | ListAllowedEmailsParams | UserMapParams = {}): string {
   const qs = new URLSearchParams();
   for (const key of PARAM_ORDER) {
-    const value = (params as ListUsersParams)[key];
+    const value = (params as ListUsersParams & UserMapParams)[key];
     if (value === undefined || value === null) continue;
     const text = typeof value === 'string' ? value.trim() : String(value);
     if (text === '') continue;
@@ -248,6 +290,10 @@ export const adminApi = {
 
   listUsers(params: ListUsersParams = {}, signal?: AbortSignal): Promise<UserPage> {
     return request<UserPage>('GET', `${ADMIN_BASE}/users${usersQueryString(params)}`, { auth: true, signal });
+  },
+
+  async userMap(params: UserMapParams = {}): Promise<UserMap> {
+    return (await request<{ data: UserMap }>('GET', `${ADMIN_BASE}/users/map${usersQueryString(params)}`, { auth: true })).data;
   },
 
   async getUser(id: string): Promise<AdminAccount> {

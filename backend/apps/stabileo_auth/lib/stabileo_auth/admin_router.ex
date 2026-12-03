@@ -43,6 +43,7 @@ defmodule StabileoAuth.AdminRouter do
     get("/auth/me", AuthController, :me)
 
     get("/users", UserController, :index)
+    get("/users/map", UserController, :map)
     get("/users/:id", UserController, :show)
     post("/users/:id/disable", UserController, :disable)
     post("/users/:id/enable", UserController, :enable)

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { adminUsers, type UserAction } from './admin-users.svelte';
   import { adminErrorText } from './error-text';
-  import { formatDateTime } from './format';
+  import { countryName, formatAgo, formatDateTime, placeLabel } from './format';
   import { t, tp } from '../lib/i18n';
   import { adminProjects, adminFeedback } from './admin-insights.svelte';
   import { adminRoute } from './admin-route.svelte';
@@ -87,7 +87,10 @@
 <div class="adm-scrim" onclick={onclose}></div>
 <div class="adm-drawer" role="dialog" aria-modal="true" aria-labelledby="adm-drawer-title" data-testid="admin-user-drawer">
   <div class="adm-drawer-head">
-    <h2 id="adm-drawer-title" class="adm-drawer-title">{user?.name ?? t('admin.detail.title')}</h2>
+    <div class="adm-drawer-who">
+      {#if user?.picture_url}<img class="adm-drawer-avatar" src={user.picture_url} alt="" referrerpolicy="no-referrer" />{/if}
+      <h2 id="adm-drawer-title" class="adm-drawer-title">{user?.name ?? t('admin.detail.title')}</h2>
+    </div>
     <button type="button" class="adm-close" onclick={onclose} aria-label={t('admin.detail.close')} data-testid="admin-drawer-close">✕</button>
   </div>
 
@@ -108,27 +111,49 @@
       <p class="adm-error" role="alert">{adminErrorText(adminUsers.detailError)}</p>
     {/if}
 
+    <h3 class="adm-sub">{t('admin.detail.identity')}</h3>
     <dl class="adm-fields">
       <dt>{t('admin.col.email')}</dt><dd data-testid="admin-drawer-email">{user.email}</dd>
       <dt>{t('admin.col.name')}</dt><dd>{user.name}</dd>
-      <dt>{t('admin.detail.id')}</dt><dd class="mono">{user.id}</dd>
+      {#if user.given_name || user.family_name}
+        <dt>{t('admin.detail.givenName')}</dt><dd data-testid="admin-drawer-given-name">{user.given_name ?? '—'}</dd>
+        <dt>{t('admin.detail.familyName')}</dt><dd data-testid="admin-drawer-family-name">{user.family_name ?? '—'}</dd>
+      {/if}
       <dt>{t('admin.detail.company')}</dt><dd>{user.company ?? '—'}</dd>
       <dt>{t('admin.detail.jobTitle')}</dt><dd>{user.job_title ?? '—'}</dd>
-      <dt>{t('admin.detail.country')}</dt><dd>{user.country ?? '—'}</dd>
+      <dt>{t('admin.detail.country')}</dt><dd>{user.country ? countryName(user.country) : '—'}</dd>
       <dt>{t('admin.detail.locale')}</dt><dd>{user.locale}</dd>
+      <dt>{t('admin.detail.signIn')}</dt><dd data-testid="admin-drawer-sign-in">{user.sign_in_method === 'google' ? t('admin.signIn.google') : t('admin.signIn.password')}</dd>
       <dt>{t('admin.detail.emailVerified')}</dt>
       <dd>{user.email_verified_at ? formatDateTime(user.email_verified_at) : t('admin.detail.notVerified')}</dd>
-      <dt>{t('admin.detail.signIn')}</dt><dd data-testid="admin-drawer-sign-in">{user.sign_in_method === 'google' ? t('admin.signIn.google') : t('admin.signIn.password')}</dd>
-      <dt>{t('admin.col.created')}</dt><dd>{formatDateTime(user.inserted_at)}</dd>
-      <dt>{t('admin.col.lastActive')}</dt><dd data-testid="admin-drawer-last-active">{formatDateTime(user.last_active_at ?? user.last_sign_in_at)}</dd>
-      <dt>{t('admin.col.lastSignIn')}</dt><dd>{formatDateTime(user.last_sign_in_at)}</dd>
-      <dt>{t('admin.col.sessions')}</dt><dd class="mono" data-testid="admin-drawer-sessions">{user.active_sessions}</dd>
       <dt>{t('admin.detail.adminAccess')}</dt><dd>{user.is_admin ? t('admin.yes') : t('admin.no')}</dd>
+      <dt>{t('admin.detail.id')}</dt><dd class="mono">{user.id}</dd>
+    </dl>
+
+    <h3 class="adm-sub">{t('admin.detail.activity')}</h3>
+    <dl class="adm-fields">
+      <dt>{t('admin.col.lastActive')}</dt>
+      <dd data-testid="admin-drawer-last-active">{formatAgo(user.last_active_at)}{#if user.last_active_at}{' · '}{formatDateTime(user.last_active_at)}{/if}</dd>
+      <dt>{t('admin.col.lastSignIn')}</dt><dd>{formatDateTime(user.last_sign_in_at)}</dd>
+      <dt>{t('admin.col.created')}</dt><dd>{formatDateTime(user.inserted_at)}</dd>
+      <dt>{t('admin.col.sessions')}</dt><dd class="mono" data-testid="admin-drawer-sessions">{user.active_sessions}</dd>
+      <dt>{t('admin.col.projects')}</dt><dd class="mono">{user.project_count ?? 0}</dd>
+    </dl>
+
+    <h3 class="adm-sub">{t('admin.detail.whereFrom')}</h3>
+    <dl class="adm-fields" data-testid="admin-drawer-places">
+      <dt>{t('admin.detail.lastPlace')}</dt>
+      <dd>{placeLabel(user.last_place)}{#if user.last_ip}<br /><span class="mono">{user.last_ip}</span>{/if}</dd>
+      <dt>{t('admin.detail.signupPlace')}</dt>
+      <dd data-testid="admin-drawer-signup-ip">{placeLabel(user.signup_place)}{#if user.signup_ip}<br /><span class="mono">{user.signup_ip}</span>{:else}<br /><span class="adm-muted">{t('admin.detail.noSignupIp')}</span>{/if}</dd>
+    </dl>
+
+    <h3 class="adm-sub">{t('admin.detail.consents')}</h3>
+    <dl class="adm-fields">
       <dt>{t('admin.col.terms')}</dt>
       <dd data-testid="admin-drawer-terms">{user.consents?.terms ? `${user.consents.terms.version} · ${formatDateTime(user.consents.terms.accepted_at)}` : t('admin.users.termsMissing')}</dd>
       <dt>{t('admin.detail.usageAnalytics')}</dt><dd>{user.consents?.usage_analytics ? t('admin.yes') : t('admin.no')}</dd>
       <dt>{t('admin.detail.modelResearch')}</dt><dd>{user.consents?.model_research ? t('admin.yes') : t('admin.no')}</dd>
-      <dt>{t('admin.col.projects')}</dt><dd class="mono">{user.project_count ?? 0}</dd>
     </dl>
 
     <h3 class="adm-sub" data-testid="admin-drawer-origin">{t('admin.detail.origin')}</h3>
@@ -280,7 +305,7 @@
 
   .adm-fields {
     display: grid;
-    grid-template-columns: max-content 1fr;
+    grid-template-columns: 11.5rem 1fr;
     gap: 7px 14px;
     margin: 0;
     font-size: 0.8rem;
@@ -351,5 +376,15 @@
     border-color: color-mix(in srgb, var(--st-accent) 55%, transparent);
     color: var(--st-text);
   }
-  .adm-sub { margin: 14px 0 6px; font-size: 0.8rem; font-weight: 600; }
+  .adm-sub {
+    margin: 6px 0 -4px;
+    padding-top: 10px;
+    border-top: 1px solid var(--st-hair);
+    color: var(--st-text);
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  .adm-drawer-who { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .adm-drawer-avatar { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
 </style>

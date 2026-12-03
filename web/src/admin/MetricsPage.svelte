@@ -120,7 +120,9 @@
     <div class="ins-cards">
       {@render card(s.accounts.total, t('admin.metrics.accounts'), t('admin.metrics.accountsHelp'), 'metric-accounts')}
       {@render card(s.accounts.new, t('admin.metrics.newAccounts'), tp('admin.metrics.newAccountsHelp', { n: s.days }), 'metric-new-accounts')}
+      {#if s.accounts.active_1d !== undefined}{@render card(s.accounts.active_1d, t('admin.metrics.active1d'), t('admin.metrics.activeHelp'), 'metric-active-1d')}{/if}
       {@render card(s.accounts.active_7d, t('admin.metrics.active7d'), t('admin.metrics.active7dHelp'), 'metric-active')}
+      {#if s.accounts.active_30d !== undefined}{@render card(s.accounts.active_30d, t('admin.metrics.active30d'), t('admin.metrics.activeHelp'), 'metric-active-30d')}{/if}
       {@render card(s.accounts.consents.usage_analytics, t('admin.metrics.consentUsage'), t('admin.metrics.consentUsageHelp'), 'metric-consent-usage')}
       {@render card(s.accounts.consents.model_research, t('admin.metrics.consentResearch'), t('admin.metrics.consentResearchHelp'), 'metric-consent-research')}
     </div>

@@ -220,6 +220,7 @@ jobs:
           TRUSTED_PROXIES: ${{ vars.TRUSTED_PROXIES }}
           CORS_ALLOWED_ORIGINS: ${{ vars.CORS_ALLOWED_ORIGINS }}
           ADMIN_DOMAINS: ${{ vars.ADMIN_DOMAINS }}
+          GEOIP_DATABASE: ${{ vars.GEOIP_DATABASE }}
           ACCESS_TOKEN_TTL: ${{ vars.ACCESS_TOKEN_TTL }}
           REFRESH_TOKEN_TTL: ${{ vars.REFRESH_TOKEN_TTL }}
           ADMIN_REFRESH_TOKEN_TTL: ${{ vars.ADMIN_REFRESH_TOKEN_TTL }}

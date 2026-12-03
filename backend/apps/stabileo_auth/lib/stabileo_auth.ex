@@ -62,7 +62,8 @@ defmodule StabileoAuth do
 
   @doc false
   def session_payload(%Account{} = account, %Session{} = session, app) do
-    with {:ok, access_token} <- Tokens.generate_access_token(account, session, app),
+    with :ok <- Accounts.touch_activity(account.id, session.ip_address),
+         {:ok, access_token} <- Tokens.generate_access_token(account, session, app),
          {:ok, refresh_token} <- Tokens.generate_refresh_token(session, app) do
       {:ok,
        %{

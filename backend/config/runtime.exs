@@ -9,11 +9,11 @@ if config_env() == :prod do
     ssl: StabileoUtils.fetch_env("DATABASE_SSL") == "true",
     pool_size: StabileoUtils.fetch_env_integer("POOL_SIZE", 10)
 
-  # The proxies whose X-Forwarded-For entries are believed (StabileoRepo.Plugs.RequestMetadata).
+  # Caddy proxies on the same host: without loopback here every client reads as 127.0.0.1.
   config :stabileo_repo,
     trusted_proxies:
       "TRUSTED_PROXIES"
-      |> StabileoUtils.fetch_env("")
+      |> StabileoUtils.fetch_env("127.0.0.1,::1")
       |> String.split(",", trim: true)
       |> Enum.map(&String.trim/1)
 
@@ -66,7 +66,12 @@ if config_env() == :prod do
       "ADMIN_DOMAINS"
       |> StabileoUtils.fetch_env("lambdaclass.com,ergodicgroup.com")
       |> String.split(",", trim: true)
-      |> Enum.map(&String.trim/1)
+      |> Enum.map(&String.trim/1),
+    geoip:
+      (case StabileoUtils.fetch_env("GEOIP_DATABASE", "dbip-city-lite") do
+         "off" -> nil
+         source -> source
+       end)
 
   config :stabileo_auth, :google_oauth,
     client_id: StabileoUtils.fetch_env("GOOGLE_CLIENT_ID"),

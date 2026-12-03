@@ -63,22 +63,33 @@ defmodule StabileoInsights.SummaryTest do
     assert s.gate == %{asked: 1, passed: 1}
   end
 
-  test "accounts count sign-ups in the window, activity by session and current consents" do
+  test "accounts count sign-ups in the window, activity by last activity and current consents" do
     a = Factory.insert(:account)
     b = Factory.insert(:account)
+    c = Factory.insert(:account)
     {:ok, _} = Consents.record(a, "usage_analytics", true)
     {:ok, _} = Consents.record(b, "usage_analytics", true)
     {:ok, _} = Consents.record(b, "usage_analytics", false)
     {:ok, _} = Consents.record(b, "model_research", true)
-    {:ok, _} = StabileoAuth.Sessions.create_session(a, %{}, 3600)
+    {:ok, _} = StabileoAuth.Sessions.create_session(b, %{}, 3600)
+    :ok = StabileoAuth.Accounts.touch_activity(a.id, "203.0.113.9")
+
+    c
+    |> Ecto.Changeset.change(
+      last_active_at:
+        DateTime.add(DateTime.utc_now(), -10 * 86_400, :second) |> DateTime.truncate(:second)
+    )
+    |> StabileoRepo.Repo.update!()
 
     s = Summary.build(30)
 
-    assert s.accounts.total == 2
-    assert s.accounts.new == 2
+    assert s.accounts.total == 3
+    assert s.accounts.new == 3
+    assert s.accounts.active_1d == 1
     assert s.accounts.active_7d == 1
+    assert s.accounts.active_30d == 2
     assert s.accounts.consents == %{usage_analytics: 1, model_research: 1}
-    assert [%{count: 2}] = s.accounts.sign_ups
+    assert [%{count: 3}] = s.accounts.sign_ups
   end
 
   test "projects and feedback" do

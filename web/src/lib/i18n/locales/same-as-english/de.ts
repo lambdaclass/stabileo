@@ -26,6 +26,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'admin.mkt.google',
   'admin.mkt.meta',
   'admin.nav.feedback',
+  'admin.nav.group.system',
   'admin.projects.version',
   'admin.signIn.google',
   'admin.title',
