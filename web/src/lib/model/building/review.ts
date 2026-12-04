@@ -171,7 +171,8 @@ function columnsAndStairs(levels: readonly Level[], deg: Map<number, number>, ou
       for (const q of g.members.quads) for (const n of modelStore.quads.get(q)?.nodes ?? []) own.set(n, (own.get(n) ?? 0) + 1);
       const top = Math.max(...[...own.keys()].map((n) => modelStore.nodes.get(n)?.z ?? 0));
       const head = [...own.keys()].filter((n) => Math.abs((modelStore.nodes.get(n)?.z ?? 0) - top) < 1e-6);
-      const slab = slabUnder(g.members.quads);
+      // A node on a slab's plane with nothing but the stair at it rests on a mesh it does not share; one a beam or a wall takes is carried.
+      const slab = slabUnder(g.members.quads, (n) => (deg.get(n) ?? 0) <= (own.get(n) ?? 0));
       // Resting on a slab whose mesh it does not share, it is that which is said, not that it lands on nothing.
       if (slab) out.push({ kind: 'stairOnSlab', severity: 'error', name: g.name, slab: slab.name, group: g.id, elements: [], ...(levelOf(levels, slab.z) ? { level: levelOf(levels, slab.z)! } : {}) });
       else if (!head.some((n) => (deg.get(n) ?? 0) > (own.get(n) ?? 0))) out.push({ kind: 'circulationLoose', severity: 'warn', name: g.name, group: g.id, elements: [], ...(levelOf(levels, top) ? { level: levelOf(levels, top)! } : {}) });
@@ -180,12 +181,12 @@ function columnsAndStairs(levels: readonly Level[], deg: Map<number, number>, ou
 }
 
 /**
- * The slab a stair's plates meet: a node of its flights or landings on a slab's plane, inside its
- * outline or on it. Its plates are not meshed again to meet the slab's, so the joint cannot be
- * solved; as loads on its supports, it can.
+ * The slab a stair's plates meet: a node of its flights or landings, held by nothing else, on a
+ * slab's plane, inside its outline or on it. Its plates are not meshed again to meet the slab's, so
+ * the joint cannot be solved; as loads on its supports, it can.
  */
-function slabUnder(quads: readonly number[]): { name: string; z: number } | null {
-  const pts = [...new Set(quads.flatMap((q) => modelStore.quads.get(q)?.nodes ?? []))].map((n) => modelStore.nodes.get(n)).filter((p): p is NonNullable<typeof p> => !!p);
+function slabUnder(quads: readonly number[], loose: (node: number) => boolean): { name: string; z: number } | null {
+  const pts = [...new Set(quads.flatMap((q) => modelStore.quads.get(q)?.nodes ?? []))].filter(loose).map((n) => modelStore.nodes.get(n)).filter((p): p is NonNullable<typeof p> => !!p);
   const near = (p: { x: number; y: number }, o: readonly { x: number; y: number }[]) => o.some((a, i) => {
     const b = o[(i + 1) % o.length]!, L2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
     const t = L2 > 0 ? Math.max(0, Math.min(1, ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / L2)) : 0;
