@@ -87,25 +87,32 @@ type GravityTerm = { caseId: number; factor: 1 };
 type Factors = ReadonlyArray<{ caseId: number; factor: number }>;
 
 /**
- * A loaded dead case is missing from any combination; a live case from one that takes a live case; a roof case from
- * one that takes its type, unless another combination of the same set takes it as an alternative pattern.
+ * A loaded dead case is missing from any combination; a live case from one that takes a live case, or from every one
+ * when a positive live share must act; a roof case from one that takes its type, unless the combination takes another
+ * case of its declared alternatives group.
  */
-function leftOut(factors: Factors, terms: readonly GravityTerm[], set: readonly Factors[]): string[] {
+function leftOut(factors: Factors, terms: readonly GravityTerm[], liveRequired: boolean): number[] {
   const cases = new Map(modelStore.loadCases.map((c) => [c.id, c]));
   const loaded = loadedCaseIds();
   const typeOf = (id: number) => (cases.get(id)?.type || '').toUpperCase();
   const used = new Set(factors.filter((f) => f.factor !== 0).map((f) => f.caseId));
   const usedTypes = new Set([...used].map(typeOf));
-  const alternative = (id: number) => TYPES.roof.includes(typeOf(id)) && set.some((o) => o !== factors && o.some((f) => f.caseId === id && f.factor !== 0));
+  if (liveRequired) usedTypes.add('L');
+  const alternative = (id: number) => {
+    const group = cases.get(id)?.alternatives;
+    return !!group && TYPES.roof.includes(typeOf(id)) && [...used].some((u) => cases.get(u)?.alternatives === group);
+  };
   return terms
     .filter((t) => !used.has(t.caseId) && (loaded.has(t.caseId) || isCompositeCase(cases.get(t.caseId)!)) && (typeOf(t.caseId) === 'D' || usedTypes.has(typeOf(t.caseId))) && !alternative(t.caseId))
-    .map((t) => cases.get(t.caseId)!.name);
+    .map((t) => t.caseId);
 }
 
-function staleIn(set: ReadonlyArray<{ name: string; factors: Factors }>, terms: readonly GravityTerm[]): ServiceRefusal | undefined {
-  const all = set.map((c) => c.factors);
-  const found = set.map((c) => ({ c, missing: leftOut(c.factors, terms, all) })).find((x) => x.missing.length);
-  return found && { cases: found.missing, combination: found.c.name };
+function staleIn(set: ReadonlyArray<{ name: string; factors: Factors }>, terms: readonly GravityTerm[], liveRequired = false): ServiceRefusal | undefined {
+  const found = set.map((c) => ({ c, missing: leftOut(c.factors, terms, liveRequired) })).find((x) => x.missing.length);
+  if (!found) return undefined;
+  const missing = found.missing.map((id) => modelStore.loadCases.find((c) => c.id === id)!);
+  const shareOnly = liveRequired && missing.some((c) => c.type.toUpperCase() === 'L') && !found.c.factors.some((f) => f.factor !== 0 && modelStore.loadCases.find((c) => c.id === f.caseId)?.type.toUpperCase() === 'L');
+  return { cases: missing.map((c) => c.name), combination: found.c.name, ...(shareOnly ? { liveShare: true as const } : {}) };
 }
 
 export function roofServiceGroups(european: boolean, liveShare?: number): Read<ServiceGroups[]> {
@@ -124,12 +131,16 @@ export function roofServiceGroups(european: boolean, liveShare?: number): Read<S
   const total = service.filter(c => !european || (c.origin?.family === 'eurocode' && c.origin.rule.startsWith('6.14b')));
   const stale = staleIn(total, all);
   if (stale) return { sets: [], refusal: stale };
-  if (!dead.length || !roof.every(c => total.some(v => v.factors.some(f => f.caseId === c.caseId && f.factor !== 0)))) return { sets: [] };
+  if (!dead.length) return { sets: [] };
+  const loaded = loadedCaseIds();
+  const uncovered = roof.filter(c => !total.some(v => v.factors.some(f => f.caseId === c.caseId && f.factor !== 0)) && (loaded.has(c.caseId) || isCompositeCase(modelStore.loadCases.find(l => l.id === c.caseId)!)));
+  if (uncovered.length) return { sets: [], refusal: { cases: uncovered.map(c => modelStore.loadCases.find(l => l.id === c.caseId)!.name), uncovered: true } };
+  if (!roof.every(c => total.some(v => v.factors.some(f => f.caseId === c.caseId && f.factor !== 0)))) return { sets: [] };
   const sustained = service.filter(c => c.origin?.family === 'eurocode' && c.origin.rule.startsWith('6.16b'));
   const permanent = dead.map(c => ({ caseId: c.caseId, factor: 1 }));
   const psi = liveShare ?? sustainedShare() ?? DEFAULT_SUSTAINED;
   const quasi = sustained.map(c => ({ name: c.name, factors: c.factors.map(f => liveShare !== undefined && live.some(l => l.caseId === f.caseId) ? { ...f, factor: liveShare } : f) }));
-  const staleQuasi = staleIn(quasi, all);
+  const staleQuasi = staleIn(quasi, all, liveShare !== undefined && liveShare > 0);
   if (staleQuasi) return { sets: [], refusal: staleQuasi };
   if (!quasi.length && !european) quasi.push({ name: `D + ${psi} L`, factors: [...permanent, ...live.map(c => ({ caseId: c.caseId, factor: psi }))] });
   const D = sumCases(permanent, perCase);

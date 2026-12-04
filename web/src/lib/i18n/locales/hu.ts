@@ -16758,6 +16758,8 @@ const hu: Translations = {
   "rcSheets.s.defl.noService": "Hiányoznak a külön megoldott teheresetek (D, L): számoljon kombinációkkal, hogy meglegyenek",
   "rcSheets.s.defl.caseUnsolved": "Ezeknek a tehereseteknek nincs saját eredménye: vegye fel őket a számításba, és számoljon újra",
   "rcSheets.s.defl.staleCombination": "Ez a használati kombináció kihagyja ezeket a teherhelyzeteket, amelyeket tartalmaznia kell (minden állandó teherhelyzetet és minden olyan típusú teherhelyzetet, amelyet tartalmaz): hozza létre újra a kombinációkat",
+  "rcSheets.s.defl.staleShare": "Ez a kvázi-állandó kombináció kihagyja ezeket a hasznos teherhelyzeteket, amelyeket pozitív hasznosteher-hányadának tartalmaznia kell: hozza létre újra a kombinációkat",
+  "rcSheets.s.defl.roofUncovered": "Egyetlen használati kombináció sem tartalmazza ezeket a tetőteher-helyzeteket: hozza létre újra a kombinációkat",
   "rcSheets.s.defl.composite": "Ezek a teheresetek csak olyan összetett eseteken át jutnak eredménybe, amelyek nem adhatók össze teher kihagyása vagy ismétlése nélkül",
   "rcSheets.s.defl.notSummed": "A számítómag megtagadta ezeknek a tehereseteknek az összegzését a használati állapothoz",
   "caseSum.unsolved": "Ezeknek a tehereseteknek nincs saját eredménye: {cases}. Vegye fel őket a számításba, és számoljon újra",

@@ -17090,6 +17090,8 @@ const fr: Translations = {
   "rcSheets.s.defl.noService": "Il manque les cas de charge résolus séparément (D, L) : calculez avec des combinaisons pour les obtenir",
   "rcSheets.s.defl.caseUnsolved": "Ces cas de charge n'ont pas de résultat propre : incluez-les dans le calcul et recalculez",
   "rcSheets.s.defl.staleCombination": "Cette combinaison de service omet ces cas de charge qu'elle doit comprendre (tout cas permanent et tout cas d'un type qu'elle comprend) : générez à nouveau les combinaisons",
+  "rcSheets.s.defl.staleShare": "Cette combinaison quasi permanente omet ces cas de charge d'exploitation que sa part d'exploitation positive doit comprendre : générez à nouveau les combinaisons",
+  "rcSheets.s.defl.roofUncovered": "Aucune combinaison de service ne comprend ces cas de charge de toiture : générez à nouveau les combinaisons",
   "rcSheets.s.defl.composite": "Ces cas de charge n'atteignent un résultat qu'à travers des cas composés qu'on ne peut pas sommer sans perdre ou répéter une charge",
   "rcSheets.s.defl.notSummed": "Le moteur a refusé de sommer ces cas de charge pour l'état de service",
   "caseSum.unsolved": "Ces cas de charge n'ont pas de résultat propre : {cases}. Incluez-les dans le calcul et calculez à nouveau",
