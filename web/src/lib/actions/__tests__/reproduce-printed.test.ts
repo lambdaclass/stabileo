@@ -7,7 +7,8 @@ import { buildProReportData } from '../../engine/pro-report-inputs';
 import { generateReportHtml, type ReportConfig } from '../../engine/pro-report';
 import { comparePrintedReport, reproduceStatus } from '../reproduce';
 import { printedTables } from '../../engine/report/printed-values';
-import { i18n, setLocale, ensureLocale, t } from '../../i18n';
+import { i18n, setLocale, ensureLocale } from '../../i18n';
+import { activeTranslator } from '../../i18n/engine-text';
 
 beforeAll(async () => { await initSolver(); });
 
@@ -21,7 +22,7 @@ describe('checking a report value by value', () => {
 
   it('marks its result tables and finds every printed value again', () => {
     const combo = modelStore.combinations.find((c) => c.name === '1.2 D + 1.6 W')!;
-    const html = generateReportHtml(buildProReportData({ config: config(`combo:${combo.id}`), t })!);
+    const html = generateReportHtml(buildProReportData({ config: config(`combo:${combo.id}`), t: activeTranslator })!);
     expect(printedTables(html).map((p) => p.key)).toEqual(expect.arrayContaining(['reactions', 'forces', 'displacements', 'statics']));
     const v = comparePrintedReport(html, { kind: 'combo', id: combo.id })!;
     expect(v.compared).toBeGreaterThan(30);
@@ -31,7 +32,7 @@ describe('checking a report value by value', () => {
 
   it('finds a number changed by hand, and says where', () => {
     const combo = modelStore.combinations.find((c) => c.name === '1.2 D + 1.6 W')!;
-    const html = generateReportHtml(buildProReportData({ config: config(`combo:${combo.id}`), t })!);
+    const html = generateReportHtml(buildProReportData({ config: config(`combo:${combo.id}`), t: activeTranslator })!);
     const reactions = printedTables(html).find((p) => p.key === 'reactions')!;
     const first = reactions.rows[0]!;
     const original = first.cells[2]!;
@@ -44,7 +45,7 @@ describe('checking a report value by value', () => {
 
   it('finds a row label or a column header changed by hand', () => {
     const combo = modelStore.combinations.find((c) => c.name === '1.2 D + 1.6 W')!;
-    const html = generateReportHtml(buildProReportData({ config: config(`combo:${combo.id}`), t })!);
+    const html = generateReportHtml(buildProReportData({ config: config(`combo:${combo.id}`), t: activeTranslator })!);
     const at = html.indexOf('data-printed="reactions"');
     const reactions = printedTables(html).find((p) => p.key === 'reactions')!;
     const editAfter = (from: string, to: string) => {
@@ -64,7 +65,7 @@ describe('checking a report value by value', () => {
 
   it('finds a printed table removed from the document, and every table removed', () => {
     const combo = modelStore.combinations.find((c) => c.name === '1.2 D + 1.6 W')!;
-    const html = generateReportHtml(buildProReportData({ config: config(`combo:${combo.id}`), t })!);
+    const html = generateReportHtml(buildProReportData({ config: config(`combo:${combo.id}`), t: activeTranslator })!);
     const without = html.replace(/<table[^>]*data-printed="reactions"[\s\S]*?<\/table>/, '');
     expect(comparePrintedReport(without, { kind: 'combo', id: combo.id })!.structural).toContain('reactions');
     const none = html.replace(/<table[^>]*data-printed="[^"]+"[\s\S]*?<\/table>/g, '');
@@ -75,7 +76,7 @@ describe('checking a report value by value', () => {
   it('in another language compares the numbers only, and says the labels were not compared', async () => {
     const combo = modelStore.combinations.find((c) => c.name === '1.2 D + 1.6 W')!;
     const was = i18n.locale;
-    const html = generateReportHtml(buildProReportData({ config: config(`combo:${combo.id}`), t })!);
+    const html = generateReportHtml(buildProReportData({ config: config(`combo:${combo.id}`), t: activeTranslator })!);
     expect(comparePrintedReport(html, { kind: 'combo', id: combo.id })!.labels).toBe(true);
     await ensureLocale(was === 'es' ? 'en' : 'es');
     setLocale(was === 'es' ? 'en' : 'es');
@@ -96,7 +97,7 @@ describe('checking a report value by value', () => {
 
   it('binds the reprint to the scope the fingerprint records, not to the key in the editable script', () => {
     const [a, b] = modelStore.combinations.map((c) => c.id);
-    const otherSet = generateReportHtml(buildProReportData({ config: config(`combo:${b}`), t })!);
+    const otherSet = generateReportHtml(buildProReportData({ config: config(`combo:${b}`), t: activeTranslator })!);
     const v = comparePrintedReport(otherSet, { kind: 'combo', id: a! });
     expect(v).not.toBeNull();
     expect(v!.structural).toContain('result-set');
@@ -114,7 +115,7 @@ describe('checking a report value by value', () => {
     const { currentResultProvenance } = await import('../../store/result-provenance');
     resultsStore.activeView = 'single';
     resultsStore.activeCaseId = null;
-    const data = buildProReportData({ config: config('screen'), t });
+    const data = buildProReportData({ config: config('screen'), t: activeTranslator });
     expect(data?.results.reactions.reduce((sum, r) => sum + r.fx, 0)).toBeCloseTo(-10, 6);
     expect(data?.results.reactions.reduce((sum, r) => sum + r.fz, 0)).toBeCloseTo(20 + weight, 6);
     expect(currentResultProvenance().baseSolveMethod).toBe('case-superposition');
@@ -138,7 +139,7 @@ describe('checking a report value by value', () => {
     resultsStore.activeCaseId = 1;
     expect(comparePrintedReport(screen, { kind: 'single' })).toBeNull();
     resultsStore.activeCaseId = null;
-    const restored = buildProReportData({ config: config('screen'), t });
+    const restored = buildProReportData({ config: config('screen'), t: activeTranslator });
     expect(restored?.results.reactions.reduce((sum, r) => sum + r.fx, 0)).toBeCloseTo(-10, 6);
     expect(restored?.results.reactions.reduce((sum, r) => sum + r.fz, 0)).toBeCloseTo(20 + weight, 6);
     expect(comparePrintedReport(screen, currentScopeRef())).toMatchObject({ differences: [], structural: [] });
@@ -153,10 +154,10 @@ describe('checking a report value by value', () => {
     const secondOrder = solvePDelta3D(input);
     expect(secondOrder.converged).toBe(true);
     resultsStore.setResults3D(secondOrder.linearResults);
-    const linear = generateReportHtml(buildProReportData({ config: config('screen'), t })!);
+    const linear = generateReportHtml(buildProReportData({ config: config('screen'), t: activeTranslator })!);
     const tipX = (html: string) => printedTables(html).find(table => table.key === 'displacements')!.rows.find(row => row.label === '2')!.cells[0];
     resultsStore.setPDeltaResult3D(secondOrder);
-    const screen = generateReportHtml(buildProReportData({ config: config('screen'), t })!);
+    const screen = generateReportHtml(buildProReportData({ config: config('screen'), t: activeTranslator })!);
     expect(comparePrintedReport(screen, { kind: 'combo', id: modelStore.combinations[0]!.id })).toBeNull();
     const ux = secondOrder.results.displacements.find((d: { nodeId: number }) => d.nodeId === 2)!.ux;
     expect(tipX(screen)).toBe(Math.abs(ux) < 0.001 ? ux.toExponential(2) : ux.toFixed(6));
@@ -191,7 +192,7 @@ describe('checking a report value by value', () => {
       const scope = currentScopeRef();
       expect(scope.kind).not.toBe('other');
       expect(scope.kind).not.toBe('single');
-      const screen = generateReportHtml(buildProReportData({ config: config('screen'), t })!);
+      const screen = generateReportHtml(buildProReportData({ config: config('screen'), t: activeTranslator })!);
       const v = comparePrintedReport(screen, scope)!;
       expect(v.structural).toEqual([]);
       expect(v.differences).toEqual([]);
@@ -207,7 +208,7 @@ describe('checking a report value by value', () => {
     resultsStore.activeView = 'single';
     resultsStore.activeCaseId = null;
     expect(resultsStore.results3D).toBe(resultsStore.singleResults3D);
-    const screen = generateReportHtml(buildProReportData({ config: config('screen'), t })!);
+    const screen = generateReportHtml(buildProReportData({ config: config('screen'), t: activeTranslator })!);
     const v = comparePrintedReport(screen, { kind: 'single' })!;
     expect(v.compared).toBeGreaterThan(10);
     expect(v.differences).toEqual([]);
@@ -216,7 +217,7 @@ describe('checking a report value by value', () => {
 
   it('refuses to compare tables against a fingerprint with no recorded scope', () => {
     const combo = modelStore.combinations[0]!;
-    const html = generateReportHtml(buildProReportData({ config: config(`combo:${combo.id}`), t })!);
+    const html = generateReportHtml(buildProReportData({ config: config(`combo:${combo.id}`), t: activeTranslator })!);
     expect(comparePrintedReport(html, undefined)).toBeNull();
   });
 });

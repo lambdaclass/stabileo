@@ -9,7 +9,8 @@ import { steelOptimise } from '../steel-optimise.svelte';
 import { buildProReportData } from '../../engine/pro-report-inputs';
 import { generateReportHtml, type ReportConfig } from '../../engine/pro-report';
 import { i18n, t } from '../../i18n';
-import { translatorAt } from '../../i18n/engine-text';
+import { tAt } from '../../i18n/store.svelte';
+import { activeTranslator, translatorAt } from '../../i18n/engine-text';
 import { caseSumRefusalText } from '../case-sum';
 import * as wasmSolver from '../../engine/wasm-solver';
 import type { AnalysisResults3D } from '../../engine/types-3d';
@@ -98,7 +99,7 @@ describe('#2670 a gravity sum that cannot be formed reads as "not verified" in e
           const e = beam(steel);
           setUp();
           const config: ReportConfig = { companyName: '', companyLogo: null, sections: { modelData: false, results: true, advancedAnalysis: false, storyDrift: false, diagnostics: false, quantities: false, loads: false, envelope: false, statics: false, deflections: true } } as never;
-          const data = buildProReportData({ config, t })!;
+          const data = buildProReportData({ config, t: activeTranslator })!;
           const row = data.deflections!.find((d) => d.span === String(e))!;
           expect(row.status).toBe('unverified');
           expect('reason' in row && row.reason).toContain(caseName(2));
@@ -181,7 +182,7 @@ describe('#2670 the report lists a not-verified deflection once per span, as it 
     expect(frames.length).toBe(2);
     expect(deflectionChecks().unverified.size).toBe(2);
     const config: ReportConfig = { companyName: '', companyLogo: null, sections: { modelData: false, results: true, advancedAnalysis: false, storyDrift: false, diagnostics: false, quantities: false, loads: false, envelope: false, statics: false, deflections: true } } as never;
-    const rows = buildProReportData({ config, t })!.deflections!;
+    const rows = buildProReportData({ config, t: activeTranslator })!.deflections!;
     expect(rows.length).toBe(1);
     expect(rows[0]!.status).toBe('unverified');
     expect(rows[0]!.span).toBe(`${Math.min(...frames)}–${Math.max(...frames)}`);
@@ -210,7 +211,7 @@ describe('#2670 the report lists a not-verified deflection once per span, as it 
     expect(run.rows.get(frames[1]!)!.family).toBe('steel');
     expect(run.rows.get(frames[1]!)!.deflection.span).toEqual(frames);
     const config: ReportConfig = { companyName: '', companyLogo: null, sections: { modelData: false, results: true, advancedAnalysis: false, storyDrift: false, diagnostics: false, quantities: false, loads: false, envelope: false, statics: false, deflections: true } } as never;
-    const rows = buildProReportData({ config, t })!.deflections!;
+    const rows = buildProReportData({ config, t: activeTranslator })!.deflections!;
     expect(rows.map((r) => [r.span, r.status])).toEqual([[`${frames[0]}–${frames[1]}`, 'unverified']]);
   });
 });
@@ -229,6 +230,10 @@ describe('#2670 round 130: the report words a deflection refusal in its own lang
       expect(caseSumRefusalText(r, translatorAt(report))).not.toBe(caseSumRefusalText(r, translatorAt(ui)));
       expect('reason' in row && row.reason).toBe(caseSumRefusalText(r, translatorAt(report)));
       expect(data.locale).toBe(report);
+      expect(data.date).toBe(new Date().toLocaleDateString(report, { year: 'numeric', month: 'long', day: 'numeric' }));
+      const plain = (key: string) => tAt(key, report);
+      // @ts-expect-error
+      void (() => buildProReportData({ config, t: plain }));
     } finally {
       i18n.locale = before;
     }

@@ -32,7 +32,7 @@ import { definitionName, type DefinitionModel } from '../model/loads/floor-defin
 import { deflectionChecks } from '../store/serviceability';
 import { memberSpans } from '../store/service-deflection';
 import { caseSumRefusalText } from '../store/case-sum';
-import { activeTranslator, type LocaleTranslate } from '../i18n/engine-text';
+import type { LocaleTranslate } from '../i18n/engine-text';
 import { seismicDrifts } from './seismic-drift';
 import { regulationsStore } from '../store/regulations.svelte';
 import { findBehaviour } from '../codes/cirsoc103/behaviour';
@@ -263,10 +263,9 @@ export function buildProReportData(opts: {
    */
   advancedResults?: ReportData['advancedResults'];
   screenshot?: string;
-  t: Translate | LocaleTranslate;
+  t: LocaleTranslate;
 }): ReportData | null {
   const { config, advancedResults, screenshot, t } = opts;
-  const reportT: LocaleTranslate = 'locale' in t ? t : activeTranslator;
   const reportFrame = makeFrame(config.axes ?? DEFAULT_AXES);
   const chosen = config.resultSetKey && config.resultSetKey !== 'screen' ? resultSet(config.resultSetKey, reportFrame) : null;
   if (chosen && !hasResultSet(config.resultSetKey!)) return null;
@@ -276,8 +275,8 @@ export function buildProReportData(opts: {
 
   const data: ReportData = {
     projectName: modelStore.model.name || 'Estructura',
-    date: new Date().toLocaleDateString(reportT.locale, { year: 'numeric', month: 'long', day: 'numeric' }),
-    locale: reportT.locale,
+    date: new Date().toLocaleDateString(t.locale, { year: 'numeric', month: 'long', day: 'numeric' }),
+    locale: t.locale,
     provenance: modelStore.model.provenance,
     nodes: [...modelStore.nodes.values()],
     elements: [...modelStore.elements.values()],
@@ -324,7 +323,7 @@ export function buildProReportData(opts: {
   const spanName = (span: readonly number[]) => (span.length > 1 ? `${span[0]}–${span[span.length - 1]}` : String(span[0]));
   const unverifiedDeflections = memberSpans(deflectionRun.unverified.keys()).map((span) => {
     const r = deflectionRun.unverified.get(span.find((id) => deflectionRun.unverified.has(id))!)!;
-    return { span: spanName(span), status: 'unverified' as const, reason: caseSumRefusalText(r, reportT) };
+    return { span: spanName(span), status: 'unverified' as const, reason: caseSumRefusalText(r, t) };
   });
   data.deflections = [...unverifiedDeflections, ...[...deflectionRun.rows.values()].flatMap((c) => {
     const key = c.deflection.span.join(',');

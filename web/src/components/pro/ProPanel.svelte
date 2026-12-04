@@ -40,6 +40,7 @@
   import { onDestroy } from 'svelte';
   import { heldWhileMeshing } from '../../lib/store/mesh-progress.svelte';
   import { t } from '../../lib/i18n';
+  import { activeTranslator } from '../../lib/i18n/engine-text';
   import { leaveSelfWeightRule, selfWeightRuleEffect } from '../../lib/store/self-weight-migration';
   import RecognizePhysicalModel from './plates/RecognizePhysicalModel.svelte';
   import SelectionPanel from '../SelectionPanel.svelte';
@@ -181,7 +182,7 @@
     void exportReportAs({
       config,
       advancedResults: advancedResultsRef,
-      t,
+      t: activeTranslator,
       figureOptions,
       ...(format ? { format } : {}),
     });
