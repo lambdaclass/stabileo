@@ -7615,6 +7615,7 @@ const fr: Translations = {
   'design.error.noConcreteMembersMixed': '{code} n\'a trouvé aucune barre vérifiable : {steel} en acier et {other} sans section ou matériau utilisable.',
   'design.error.nothingChecked': 'Aucune barre n\'a été vérifiée par {code} pour ce modèle.',
   'design.error.allLocked': 'Toutes les barres choisies sont verrouillées : il n\'y a rien à dimensionner.',
+  'design.error.runSuperseded': 'Un autre dimensionnement ou une modification du modèle est intervenu pendant la pause de ce calcul, qui s\'est donc arrêté sans rapport. Relancez-le.',
   'design.error.emptySelection': 'Sélectionnez au moins une barre à dimensionner.',
 
   // ─── Design regulations, code editions and code-driven load generation ───

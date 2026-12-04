@@ -3600,6 +3600,7 @@ const ko: Translations = {
   'design.error.noConcreteMembersMixed': '{code} found no checkable member: {steel} steel and {other} with no usable section or material.',
   'design.error.nothingChecked': '이 모델에서 {code}로 검토된 부재가 없습니다.',
   'design.error.allLocked': 'Every member chosen is locked: there is nothing to design.',
+  'design.error.runSuperseded': '이 설계 실행이 일시 중지된 동안 다른 설계 실행 또는 모델 변경이 있어 보고서 없이 중지되었습니다. 다시 실행하십시오.',
   'design.error.emptySelection': '설계할 부재를 최소 하나 선택하세요.',
 
   // ─── PR20 i18n pass: design.* keys, English pending translation ───
