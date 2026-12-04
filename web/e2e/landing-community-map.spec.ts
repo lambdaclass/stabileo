@@ -35,6 +35,31 @@ test.describe('@smoke landing community counter and map', () => {
     await expect(page.getByTestId('community-countries').locator('li')).toHaveText([/Argentina\s*900/, /Brazil\s*250/, /Germany\s*50/]);
   });
 
+  test('the map zooms in and back to the whole world, and remembers the city dots turned off', async ({ page }) => {
+    await serveCommunity(page);
+    await page.goto('/en/map/');
+    const map = page.getByTestId('community-map');
+    const svg = map.locator('svg');
+    await expect(map.locator('path[data-country="AR"]')).toBeVisible();
+    const whole = await svg.getAttribute('viewBox');
+    const width = (box: string | null) => Number(box?.split(' ')[2]);
+
+    await map.getByRole('button', { name: 'Zoom in' }).click();
+    await expect.poll(async () => width(await svg.getAttribute('viewBox'))).toBeCloseTo(width(whole) / 2, 3);
+    await map.getByRole('button', { name: 'Show the whole world' }).click();
+    await expect(svg).toHaveAttribute('viewBox', whole!);
+    await expect(map.getByRole('button', { name: 'Show the whole world' })).toHaveCount(0);
+
+    await map.getByTestId('community-map-cities').uncheck();
+    await expect(map.locator('circle')).toHaveCount(0);
+    await page.reload();
+    await expect(map.locator('path[data-country="AR"]')).toBeVisible();
+    await expect(map.getByTestId('community-map-cities')).not.toBeChecked();
+    await expect(map.locator('circle')).toHaveCount(0);
+    await map.getByTestId('community-map-cities').check();
+    await expect(map.locator('circle')).toHaveCount(1);
+  });
+
   test('without the backend the hero hides the counter and the map page says so', async ({ page }) => {
     await serveCommunity(page, 503);
     await page.goto('/es/');
