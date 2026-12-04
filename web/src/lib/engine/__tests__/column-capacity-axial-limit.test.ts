@@ -35,14 +35,14 @@ const contourEntryPoints = [
 
 describe('a column at an axial limit has its moment checked', () => {
   for (const [name, check] of entryPoints) {
-    it.fails(`known wrong result: #2731 ${name} fails a moment of 0.009 kN·m at the tensile limit`, () => {
+    it(`#2731 ${name} fails a moment of 0.009 kN·m at the tensile limit`, () => {
       expect(check(tensionLimit, 0).status).not.toBe('fail');
       const r = check(tensionLimit, 0.009);
       expect(r.ratio).toBeLessThan(1);
       expect(r.status).toBe('fail');
     });
 
-    it.fails(`known wrong result: #2731 ${name} fails an axial force 0.05 kN above φPn,max with a moment`, () => {
+    it(`#2731 ${name} fails an axial force 0.05 kN above φPn,max with a moment`, () => {
       const r = check(axialCap() + 0.05, 0.5);
       expect(r.ratio).toBeLessThan(1);
       expect(r.status).toBe('fail');
