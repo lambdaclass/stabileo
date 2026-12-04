@@ -10,6 +10,9 @@ export interface ListQuery {
   page: number;
   user: string | null;
   channel: string;
+  activeWithin: number | null;
+  inactiveFor: number | null;
+  institution: string | null;
 }
 
 export const DEFAULT_QUERY: ListQuery = {
@@ -20,12 +23,23 @@ export const DEFAULT_QUERY: ListQuery = {
   page: 1,
   user: null,
   channel: 'all',
+  activeWithin: null,
+  inactiveFor: null,
+  institution: null,
 };
 
+export const MAX_DAYS = 3650;
+
 const STATUSES: readonly StatusFilter[] = ['all', 'active', 'disabled'];
-const SORTS: readonly SortBy[] = ['inserted_at', 'last_sign_in_at', 'email', 'name'];
+const SORTS: readonly SortBy[] = ['inserted_at', 'last_sign_in_at', 'last_active_at', 'email', 'name'];
 const DIRS: readonly SortDir[] = ['asc', 'desc'];
 export const CHANNELS = ['all', 'google', 'meta', 'search', 'social', 'referral', 'email', 'direct', 'other', 'unknown'] as const;
+
+export function days(value: string | number | null | undefined): number | null {
+  const n = typeof value === 'number' ? value : Number.parseInt(value ?? '', 10);
+  if (!Number.isInteger(n) || n < 1 || String(n) !== String(value).trim()) return null;
+  return Math.min(n, MAX_DAYS);
+}
 
 function oneOf<T extends string>(value: string | null, allowed: readonly T[], fallback: T): T {
   return value !== null && (allowed as readonly string[]).includes(value) ? (value as T) : fallback;
@@ -42,7 +56,25 @@ export function parseQuery(search: string): ListQuery {
     page: Number.isFinite(page) && page >= 1 ? page : 1,
     user: qs.get('user') || null,
     channel: oneOf(qs.get('channel'), CHANNELS, 'all'),
+    ...activity(qs),
+    institution: qs.get('inst') || null,
   };
+}
+
+function activity(qs: URLSearchParams): Pick<ListQuery, 'activeWithin' | 'inactiveFor'> {
+  const activeWithin = days(qs.get('active'));
+  return { activeWithin, inactiveFor: activeWithin ? null : days(qs.get('idle')) };
+}
+
+export function activitySearch(q: Pick<ListQuery, 'activeWithin' | 'inactiveFor'>, qs: URLSearchParams): void {
+  if (q.activeWithin) qs.set('active', String(q.activeWithin));
+  else if (q.inactiveFor) qs.set('idle', String(q.inactiveFor));
+}
+
+export function activityParams(q: Pick<ListQuery, 'activeWithin' | 'inactiveFor'>): { active_within?: number; inactive_for?: number } {
+  if (q.activeWithin) return { active_within: q.activeWithin };
+  if (q.inactiveFor) return { inactive_for: q.inactiveFor };
+  return {};
 }
 
 export function toSearch(q: ListQuery): string {
@@ -53,6 +85,8 @@ export function toSearch(q: ListQuery): string {
   if (q.sortDir !== DEFAULT_QUERY.sortDir) qs.set('dir', q.sortDir);
   if (q.page > 1) qs.set('page', String(q.page));
   if (q.channel !== 'all') qs.set('channel', q.channel);
+  activitySearch(q, qs);
+  if (q.institution) qs.set('inst', q.institution);
   if (q.user) qs.set('user', q.user);
   const out = qs.toString();
   return out ? `?${out}` : '';
@@ -63,6 +97,8 @@ export function toParams(q: ListQuery): ListUsersParams {
     search: q.search.trim() || undefined,
     status: q.status,
     channel: q.channel === 'all' ? undefined : q.channel,
+    ...activityParams(q),
+    institution: q.institution ?? undefined,
     sort_by: q.sortBy,
     sort_dir: q.sortDir,
     limit: PAGE_SIZE,

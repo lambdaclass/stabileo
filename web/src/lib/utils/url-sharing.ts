@@ -20,7 +20,9 @@ import { viewVisibility } from '../store/view-state.svelte';
 import type { Release } from '../store/model.svelte';
 import { uiStore } from '../store/ui.svelte';
 import { resultsStore } from '../store/results.svelte';
-import { onProjectOpened, noteBasicSelfWeightRuleIfNeeded, statedSelfWeightCaseId } from '../store/file';
+import { onProjectOpened, noteBasicSelfWeightRuleIfNeeded, statedSelfWeightCaseId, deserializeProject } from '../store/file';
+import { DED_HASH, decodeDed } from './ded-link';
+import { t } from '../i18n';
 import { packJointDesigns, unpackJointDesigns } from '../connection/joint-share';
 import { CODE_HASH, readCodeFragment, codeShareUrl } from '../model/code/share';
 import { mergeCode } from '../model/code/apply';
@@ -954,6 +956,16 @@ export function loadFromURLHash(): 'data' | 'embed' | null {
     adoptLoadCases();
     queueMicrotask(() => window.dispatchEvent(new Event('stabileo-restore-camera-3d')));
     history.replaceState(null, '', location.pathname + location.search);
+    return 'data';
+  }
+
+  if (hash.startsWith(DED_HASH)) {
+    const text = decodeDed(hash.slice(DED_HASH.length));
+    const opened = text !== null && deserializeProject(text);
+    if (!opened) uiStore.toast(t('share.dedDamaged'), 'error');
+    history.replaceState(null, '', location.pathname + location.search);
+    if (!opened) return null;
+    queueMicrotask(() => window.dispatchEvent(new Event('stabileo-restore-camera-3d')));
     return 'data';
   }
 

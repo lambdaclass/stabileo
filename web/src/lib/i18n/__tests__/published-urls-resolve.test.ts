@@ -174,6 +174,9 @@ describe('every published URL is served, not redirected', () => {
       ['/hu/research/', flags.research],
       ['/en/tools/', true],
       ['/en/tools/mohr-2d/', flags.tools],
+      // An ad links straight to it: it must be a file the server serves, not only a client route.
+      ['/en/register/', flags.accounts],
+      ['/es/register/', flags.accounts],
       ['/en/terms/', flags.accounts],
       ['/en/privacy/', flags.accounts],
       ['/en/usage-data/', flags.accounts],
@@ -196,6 +199,10 @@ describe('every published URL is served, not redirected', () => {
     // list — the way a gate of this shape usually rots.
     expect(isFile(SITEMAP), `no sitemap at ${SITEMAP}`).toBe(true);
     expect(publishedUrls().length).toBeGreaterThan(0);
+  });
+
+  it('leaves the noindexed /register out of the sitemap', () => {
+    expect(publishedUrls().filter((url) => /\/register\/?$/.test(url))).toEqual([]);
   });
 
   it('every sitemap URL resolves to a file with no redirect', () => {

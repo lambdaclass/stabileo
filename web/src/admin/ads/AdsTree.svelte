@@ -1,8 +1,9 @@
 <script lang="ts">
   import { SvelteSet } from 'svelte/reactivity';
-  import { t } from '../../lib/i18n';
+  import { t, tp } from '../../lib/i18n';
   import type { AcquisitionSummary, CampaignSummary } from '../../lib/api/marketing-admin';
-  import { channelLabel, count, percent } from './ads-format';
+  import { channelLabel, costPer, count, money, percent } from './ads-format';
+  import { costBasis } from './cost-basis.svelte';
 
   let { campaigns }: { campaigns: CampaignSummary[] } = $props();
 
@@ -49,6 +50,8 @@
             <th>{t('admin.ads.acq.analyzedRate')}</th>
             <th>{t('admin.ads.acq.savedRate')}</th>
             <th>{t('admin.ads.acq.returnedRate')}</th>
+            <th>{t('admin.ads.cost.spentCol')}</th>
+            <th>{tp('admin.ads.cost.perCol', { what: t(`admin.ads.cost.basis.${costBasis.value}`) })}</th>
           </tr>
         </thead>
         <tbody>
@@ -71,6 +74,8 @@
               <td class="ins-mono">{percent(rate(line.row.analyzed, line.row.accounts))}</td>
               <td class="ins-mono">{percent(rate(line.row.saved, line.row.accounts))}</td>
               <td class="ins-mono">{percent(rate(line.row.returned, line.row.return_eligible))}</td>
+              <td class="ins-mono">{money(line.row.spend)}</td>
+              <td class="ins-mono strong" data-testid="ads-cost">{costPer(line.row.spend, line.row[costBasis.value])}</td>
             </tr>
           {/each}
         </tbody>

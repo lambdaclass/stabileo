@@ -1,11 +1,54 @@
 <script lang="ts">
   import { adminUsers, type UserAction } from './admin-users.svelte';
   import { adminErrorText } from './error-text';
-  import { formatDateTime } from './format';
+  import { countryName, formatAgo, formatDateTime, placeLabel } from './format';
   import { t, tp } from '../lib/i18n';
   import { adminProjects, adminFeedback } from './admin-insights.svelte';
   import { adminRoute } from './admin-route.svelte';
-  import { channelLabel, triggerLabel } from './ads/ads-format';
+  import { channelLabel } from './ads/ads-format';
+  import { adminInstitutions } from './admin-institutions.svelte';
+  import InstitutionPicker from './InstitutionPicker.svelte';
+  import type { AdminAccount } from '../lib/api/admin';
+
+  type Own = 'name' | 'company' | 'job_title' | 'country';
+
+  let editing = $state(false);
+  let saving = $state(false);
+  let editError = $state<string | null>(null);
+  let form = $state({ name: '', company: '', job_title: '', country: '', institution_id: '', notes: '' });
+
+  function startEdit(u: AdminAccount) {
+    const n = u.annotation;
+    form = { name: n?.name ?? '', company: n?.company ?? '', job_title: n?.job_title ?? '', country: n?.country ?? '', institution_id: n?.institution_id ?? '', notes: n?.notes ?? '' };
+    editError = null;
+    editing = true;
+    if (adminInstitutions.options.length === 0) void adminInstitutions.refreshOptions();
+  }
+
+  async function saveEdit(e: SubmitEvent) {
+    e.preventDefault();
+    if (!user || saving) return;
+    saving = true;
+    editError = null;
+    try {
+      await adminUsers.annotate(user.id, { ...form });
+      editing = false;
+    } catch (err) {
+      editError = adminErrorText(err);
+    } finally {
+      saving = false;
+    }
+  }
+
+  function shown(u: AdminAccount, field: Own): string {
+    const own = u[field] as string | null | undefined;
+    return own ? (field === 'country' ? countryName(own) : own) : '';
+  }
+
+  function mine(u: AdminAccount, field: Own): string {
+    const v = u.annotation?.[field];
+    return v ? (field === 'country' ? countryName(v) : v) : '';
+  }
 
   let { onclose }: { onclose: () => void } = $props();
 
@@ -30,6 +73,7 @@
 
   $effect(() => {
     void adminUsers.selectedId;
+    editing = false;
     pending = null;
     error = null;
     done = null;
@@ -87,7 +131,10 @@
 <div class="adm-scrim" onclick={onclose}></div>
 <div class="adm-drawer" role="dialog" aria-modal="true" aria-labelledby="adm-drawer-title" data-testid="admin-user-drawer">
   <div class="adm-drawer-head">
-    <h2 id="adm-drawer-title" class="adm-drawer-title">{user?.name ?? t('admin.detail.title')}</h2>
+    <div class="adm-drawer-who">
+      {#if user?.picture_url}<img class="adm-drawer-avatar" src={user.picture_url} alt="" referrerpolicy="no-referrer" />{/if}
+      <h2 id="adm-drawer-title" class="adm-drawer-title">{user?.name ?? t('admin.detail.title')}</h2>
+    </div>
     <button type="button" class="adm-close" onclick={onclose} aria-label={t('admin.detail.close')} data-testid="admin-drawer-close">✕</button>
   </div>
 
@@ -108,27 +155,82 @@
       <p class="adm-error" role="alert">{adminErrorText(adminUsers.detailError)}</p>
     {/if}
 
+    <div class="adm-sub-row">
+      <h3 class="adm-sub">{t('admin.detail.identity')}</h3>
+      {#if !editing}<button type="button" class="adm-linkbtn" onclick={() => startEdit(user)} data-testid="admin-drawer-edit">{t('admin.detail.editMine')}</button>{/if}
+    </div>
+    {#if editing}
+      <form class="adm-edit" onsubmit={saveEdit} data-testid="admin-drawer-edit-form">
+        <p class="adm-muted">{t('admin.detail.editHelp')}</p>
+        <label><span>{t('admin.col.name')}</span><input maxlength="255" bind:value={form.name} placeholder={user.name} /></label>
+        <label><span>{t('admin.detail.company')}</span><input maxlength="255" bind:value={form.company} placeholder={user.company ?? ''} data-testid="admin-edit-company" /></label>
+        <label><span>{t('admin.detail.jobTitle')}</span><input maxlength="255" bind:value={form.job_title} placeholder={user.job_title ?? ''} /></label>
+        <label><span>{t('admin.detail.country')}</span><input maxlength="2" bind:value={form.country} placeholder="AR" class="adm-cc" /></label>
+        <div class="adm-edit-row"><span>{t('admin.col.institution')}</span>
+          <InstitutionPicker
+            options={adminInstitutions.options}
+            extras={[{ value: '', label: t('admin.detail.institutionByEmail') }]}
+            value={form.institution_id}
+            onchange={(v) => (form.institution_id = v)}
+            label={t('admin.col.institution')}
+            testid="admin-edit-institution"
+          />
+        </div>
+        <label><span>{t('admin.detail.notes')}</span><textarea rows="2" maxlength="2000" bind:value={form.notes}></textarea></label>
+        {#if editError}<p class="adm-error" role="alert">{editError}</p>{/if}
+        <div class="adm-actions">
+          <button type="button" class="adm-btn" onclick={() => (editing = false)} disabled={saving}>{t('admin.confirm.cancel')}</button>
+          <button type="submit" class="adm-btn primary" disabled={saving} data-testid="admin-edit-save">{saving ? t('admin.working') : t('admin.detail.saveMine')}</button>
+        </div>
+      </form>
+    {/if}
     <dl class="adm-fields">
       <dt>{t('admin.col.email')}</dt><dd data-testid="admin-drawer-email">{user.email}</dd>
-      <dt>{t('admin.col.name')}</dt><dd>{user.name}</dd>
-      <dt>{t('admin.detail.id')}</dt><dd class="mono">{user.id}</dd>
-      <dt>{t('admin.detail.company')}</dt><dd>{user.company ?? '—'}</dd>
-      <dt>{t('admin.detail.jobTitle')}</dt><dd>{user.job_title ?? '—'}</dd>
-      <dt>{t('admin.detail.country')}</dt><dd>{user.country ?? '—'}</dd>
+      <dt>{t('admin.col.name')}</dt><dd>{shown(user, 'name')}{@render bracket(mine(user, 'name'))}</dd>
+      {#if user.given_name || user.family_name}
+        <dt>{t('admin.detail.givenName')}</dt><dd data-testid="admin-drawer-given-name">{user.given_name ?? '—'}</dd>
+        <dt>{t('admin.detail.familyName')}</dt><dd data-testid="admin-drawer-family-name">{user.family_name ?? '—'}</dd>
+      {/if}
+      <dt>{t('admin.detail.company')}</dt><dd data-testid="admin-drawer-company">{shown(user, 'company') || (mine(user, 'company') ? '' : '—')}{@render bracket(mine(user, 'company'))}</dd>
+      <dt>{t('admin.detail.jobTitle')}</dt><dd>{shown(user, 'job_title') || (mine(user, 'job_title') ? '' : '—')}{@render bracket(mine(user, 'job_title'))}</dd>
+      <dt>{t('admin.detail.country')}</dt><dd>{shown(user, 'country') || (mine(user, 'country') ? '' : '—')}{@render bracket(mine(user, 'country'))}</dd>
+      <dt>{t('admin.col.institution')}</dt>
+      <dd data-testid="admin-drawer-institution">
+        {#if user.institution}{user.institution.name} <span class="adm-muted">· {user.institution.source === 'manual' ? t('admin.detail.institutionManual') : t('admin.detail.institutionDomain')}</span>{:else}—{/if}
+      </dd>
+      {#if user.annotation?.notes}<dt>{t('admin.detail.notes')}</dt><dd class="adm-note">{user.annotation.notes}</dd>{/if}
       <dt>{t('admin.detail.locale')}</dt><dd>{user.locale}</dd>
+      <dt>{t('admin.detail.signIn')}</dt><dd data-testid="admin-drawer-sign-in">{user.sign_in_method === 'google' ? t('admin.signIn.google') : t('admin.signIn.password')}</dd>
       <dt>{t('admin.detail.emailVerified')}</dt>
       <dd>{user.email_verified_at ? formatDateTime(user.email_verified_at) : t('admin.detail.notVerified')}</dd>
-      <dt>{t('admin.detail.signIn')}</dt><dd data-testid="admin-drawer-sign-in">{user.sign_in_method === 'google' ? t('admin.signIn.google') : t('admin.signIn.password')}</dd>
-      <dt>{t('admin.col.created')}</dt><dd>{formatDateTime(user.inserted_at)}</dd>
-      <dt>{t('admin.col.lastActive')}</dt><dd data-testid="admin-drawer-last-active">{formatDateTime(user.last_active_at ?? user.last_sign_in_at)}</dd>
-      <dt>{t('admin.col.lastSignIn')}</dt><dd>{formatDateTime(user.last_sign_in_at)}</dd>
-      <dt>{t('admin.col.sessions')}</dt><dd class="mono" data-testid="admin-drawer-sessions">{user.active_sessions}</dd>
       <dt>{t('admin.detail.adminAccess')}</dt><dd>{user.is_admin ? t('admin.yes') : t('admin.no')}</dd>
+      <dt>{t('admin.detail.id')}</dt><dd class="mono">{user.id}</dd>
+    </dl>
+
+    <h3 class="adm-sub">{t('admin.detail.activity')}</h3>
+    <dl class="adm-fields">
+      <dt>{t('admin.col.lastActive')}</dt>
+      <dd data-testid="admin-drawer-last-active">{formatAgo(user.last_active_at)}{#if user.last_active_at}{' · '}{formatDateTime(user.last_active_at)}{/if}</dd>
+      <dt>{t('admin.col.lastSignIn')}</dt><dd>{formatDateTime(user.last_sign_in_at)}</dd>
+      <dt>{t('admin.col.created')}</dt><dd>{formatDateTime(user.inserted_at)}</dd>
+      <dt>{t('admin.col.sessions')}</dt><dd class="mono" data-testid="admin-drawer-sessions">{user.active_sessions}</dd>
+      <dt>{t('admin.col.projects')}</dt><dd class="mono">{user.project_count ?? 0}</dd>
+    </dl>
+
+    <h3 class="adm-sub">{t('admin.detail.whereFrom')}</h3>
+    <dl class="adm-fields" data-testid="admin-drawer-places">
+      <dt>{t('admin.detail.lastPlace')}</dt>
+      <dd>{placeLabel(user.last_place)}{#if user.last_ip}<br /><span class="mono">{user.last_ip}</span>{/if}</dd>
+      <dt>{t('admin.detail.signupPlace')}</dt>
+      <dd data-testid="admin-drawer-signup-ip">{placeLabel(user.signup_place)}{#if user.signup_ip}<br /><span class="mono">{user.signup_ip}</span>{:else}<br /><span class="adm-muted">{t('admin.detail.noSignupIp')}</span>{/if}</dd>
+    </dl>
+
+    <h3 class="adm-sub">{t('admin.detail.consents')}</h3>
+    <dl class="adm-fields">
       <dt>{t('admin.col.terms')}</dt>
       <dd data-testid="admin-drawer-terms">{user.consents?.terms ? `${user.consents.terms.version} · ${formatDateTime(user.consents.terms.accepted_at)}` : t('admin.users.termsMissing')}</dd>
       <dt>{t('admin.detail.usageAnalytics')}</dt><dd>{user.consents?.usage_analytics ? t('admin.yes') : t('admin.no')}</dd>
       <dt>{t('admin.detail.modelResearch')}</dt><dd>{user.consents?.model_research ? t('admin.yes') : t('admin.no')}</dd>
-      <dt>{t('admin.col.projects')}</dt><dd class="mono">{user.project_count ?? 0}</dd>
     </dl>
 
     <h3 class="adm-sub" data-testid="admin-drawer-origin">{t('admin.detail.origin')}</h3>
@@ -137,7 +239,6 @@
       <dl class="adm-fields">
         <dt>{t('admin.detail.channel')}</dt>
         <dd data-testid="admin-drawer-channel">{channelLabel(src.channel)}{#if src.paid} · {t('admin.users.paid')}{/if}{#if src.placement} · {src.placement}{/if}</dd>
-        {#if src.trigger}<dt>{t('admin.detail.trigger')}</dt><dd>{triggerLabel(src.trigger)}</dd>{/if}
         {#if src.utm_campaign}<dt>{t('admin.detail.campaign')}</dt><dd class="mono">{src.utm_campaign}</dd>{/if}
         {#if src.utm_term}<dt>{t('admin.detail.adSet')}</dt><dd class="mono">{src.utm_term}</dd>{/if}
         {#if src.utm_content}<dt>{t('admin.detail.ad')}</dt><dd class="mono">{src.utm_content}</dd>{/if}
@@ -205,7 +306,31 @@
   {/if}
 </div>
 
+{#snippet bracket(value: string)}
+  {#if value}<span class="adm-mine" title={t('admin.detail.mineHelp')}>{' '}[{value}]</span>{/if}
+{/snippet}
+
 <style>
+  .adm-sub-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--st-hair); }
+  .adm-sub-row .adm-sub { margin: 0; padding: 0; border: none; }
+  .adm-mine { color: var(--st-text-2); font-style: italic; }
+  .adm-note { white-space: pre-wrap; color: var(--st-text-2); }
+  .adm-edit { display: flex; flex-direction: column; gap: 8px; padding: 10px; background: var(--st-surface-2); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); }
+  .adm-edit-row :global(.ip) { width: 100%; max-width: none; }
+  .adm-edit label, .adm-edit-row { display: grid; grid-template-columns: 8rem 1fr; align-items: center; gap: 8px; font-size: 0.72rem; color: var(--st-text-2); }
+
+  .adm-edit input, .adm-edit textarea {
+    min-width: 0;
+    padding: 5px 8px;
+    background: var(--st-surface);
+    border: 1px solid var(--st-hair-strong);
+    border-radius: var(--st-radius);
+    color: var(--st-text);
+    font: inherit;
+    font-size: 0.78rem;
+  }
+
+  .adm-edit .adm-cc { width: 4.5em; text-transform: uppercase; }
   .adm-links { display: flex; gap: 14px; flex-wrap: wrap; margin: 4px 0 10px; }
   .adm-linkbtn { padding: 0; background: none; border: none; color: var(--st-interactive, var(--st-accent)); font: inherit; font-size: 0.78rem; cursor: pointer; text-decoration: underline; }
   .adm-actions-help { margin: 0 0 8px; font-size: 0.74rem; line-height: 1.5; color: var(--st-text-2); }
@@ -280,7 +405,7 @@
 
   .adm-fields {
     display: grid;
-    grid-template-columns: max-content 1fr;
+    grid-template-columns: 11.5rem 1fr;
     gap: 7px 14px;
     margin: 0;
     font-size: 0.8rem;
@@ -351,5 +476,15 @@
     border-color: color-mix(in srgb, var(--st-accent) 55%, transparent);
     color: var(--st-text);
   }
-  .adm-sub { margin: 14px 0 6px; font-size: 0.8rem; font-weight: 600; }
+  .adm-sub {
+    margin: 6px 0 -4px;
+    padding-top: 10px;
+    border-top: 1px solid var(--st-hair);
+    color: var(--st-text);
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  .adm-drawer-who { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .adm-drawer-avatar { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
 </style>

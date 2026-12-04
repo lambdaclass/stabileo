@@ -542,6 +542,9 @@ test-skip web/e2e/f3-sheet-geometry.spec.ts: test.skip(s.circles.length === 0, '
 ## This browser spec requires the account routes from the accounts build variant.
 test-skip web/e2e/landing-footer-accounts.spec.ts: test.skip(!BUILD_FEATURES.accounts, ACCOUNTS_SKIP_REASON)
 
+## The counter and /map read the public accounts endpoint and exist only in the accounts build variant.
+test-skip web/e2e/landing-community-map.spec.ts: test.skip(!BUILD_FEATURES.accounts, ACCOUNTS_SKIP_REASON)
+
 ## The selected locale is withheld by the publication policy tracked in #1628.
 test-skip web/e2e/landing.spec.ts: test.skip(!isComplete('de'), 'German is not offered until a native speaker checks it (#1628)')
 
