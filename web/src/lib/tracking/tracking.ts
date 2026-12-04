@@ -82,6 +82,8 @@ function pageLocation(): string {
 
 function load(ids: TrackingIds): void {
   if (loaded) {
+    if (!adConsent.granted) return;
+    safe(() => void captureVisit());
     regrantVendors();
     return;
   }

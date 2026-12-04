@@ -88,13 +88,22 @@ describe('advertising consent for the EU rules', () => {
     expect(win.fbq).toBeDefined();
   });
 
+  it('declining clears leftover advertising cookies even when this page never had a grant', async () => {
+    stubBrowser();
+    await startTracking(async () => ids);
+    document.cookie = '_fbp=fb.1.1.1';
+    adConsent.decide('denied');
+    expect(document.cookie).toMatch(/max-age=0/);
+  });
+
   it('Google gets consent mode granted before its container starts', async () => {
     const win = stubBrowser();
     await startTracking(async () => ids);
     adConsent.decide('granted');
-    const first = consentCall(win.dataLayer![0]);
-    expect(first).toEqual(['consent', 'default', { ad_storage: 'granted', analytics_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted' }]);
-    expect(win.dataLayer![1]).toMatchObject({ event: 'gtm.js' });
+    const signals = (v: string) => ({ ad_storage: v, analytics_storage: v, ad_user_data: v, ad_personalization: v });
+    expect(consentCall(win.dataLayer![0])).toEqual(['consent', 'default', signals('denied')]);
+    expect(consentCall(win.dataLayer![1])).toEqual(['consent', 'update', signals('granted')]);
+    expect(win.dataLayer![2]).toMatchObject({ event: 'gtm.js' });
   });
 
   it('withdrawing from the editor keeps the page, stops both trackers and clears the cookies; granting again resumes them', async () => {
@@ -115,8 +124,10 @@ describe('advertising consent for the EU rules', () => {
     expect(win.fbq!.queue).toHaveLength(pixelBefore);
     expect(win.dataLayer!).toHaveLength(layerBefore);
 
+    document.cookie = '';
     adConsent.decide('granted');
     expect(win.fbq!.queue.at(-1)).toEqual(['consent', 'grant']);
+    expect(document.cookie).toContain('stb_visit=');
     tracking.login();
     await new Promise((r) => setTimeout(r, 0));
     expect(win.fbq!.queue.at(-1)).toEqual(['trackCustom', 'Login']);

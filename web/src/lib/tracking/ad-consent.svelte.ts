@@ -69,11 +69,11 @@ export const adConsent = {
     asking = false;
     write({ v: next, at: Date.now() });
     if (next === 'granted' && before !== 'granted') for (const grant of onGrant) grant();
-    if (next === 'denied' && before === 'granted') {
+    if (next === 'denied') {
       revokeVendors();
       clearAdCookies();
       // A loaded pixel or GTM container cannot be unloaded; only a new page is free of them.
-      if (reload) location.reload();
+      if (before === 'granted' && reload) location.reload();
     }
   },
 

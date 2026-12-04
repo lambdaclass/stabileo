@@ -60,7 +60,8 @@ function consentSignals(value: 'granted' | 'denied'): Record<string, string> {
 export function loadGtm(containerId: string, win: Window = window): void {
   if (win.dataLayer?.some((entry) => entry['gtm.start'])) return;
   win.dataLayer = win.dataLayer ?? [];
-  gtag(win, 'consent', 'default', consentSignals('granted'));
+  gtag(win, 'consent', 'default', consentSignals('denied'));
+  gtag(win, 'consent', 'update', consentSignals('granted'));
   win.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
   addScript(`https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(containerId)}`, win.document);
 }
