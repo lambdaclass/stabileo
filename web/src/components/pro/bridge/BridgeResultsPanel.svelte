@@ -51,7 +51,7 @@
     return { i, kind: l.kind, t: l.t, mMax, mMin, v };
   }) ?? []);
 
-  function open(i: number) { bridgeUi.focus = i; bridgeUi.dock = true; }
+  function open(i: number) { bridgeUi.focus = i; bridgeUi.dock = true; select(); }
   function report() {
     const data = bridgeData();
     if (!data || !r) return;
@@ -61,7 +61,7 @@
     const data = bridgeData(), c = focused;
     if (!data || !c) return;
     const line = data.map.lines[c.line];
-    if (line) uiStore.selectElements(line.stations.filter((s) => s.span === c.span).map((s) => s.member));
+    if (line) uiStore.selectElements(line.stations.filter((s) => c.span < 0 || s.span === c.span).map((s) => s.member));
   }
 </script>
 
