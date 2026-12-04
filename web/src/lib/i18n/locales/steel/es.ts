@@ -284,7 +284,6 @@ const steelEs: Record<string, string> = {
   'generator.hint.slope': 'Pendiente del techo, como relación entre flecha y media luz.',
 
   // ─── Selector de perfiles (claves nuevas de M1; las de PR21 viven en el diccionario principal) ───
-  'steel.profileSelector.standardCount': '{n} normas',
 
   // ─── Propiedades de sección (M1) ───
   'steel.props.label.height': 'Altura h',
@@ -393,15 +392,9 @@ const steelEs: Record<string, string> = {
   'generator.ui.materialPlaceholder': 'Grado provisorio: A36.',
   'generator.ui.materialScope': 'El grado se aplica a todos los miembros generados. No dimensiona nada y no produce ninguna verificación: define el modelo.',
   'generator.notice.gradeUnusualForRoles': '{grade} se aparta de la práctica registrada para los perfiles de: {roles}. No es un error — es costo y plazo de entrega — y no bloquea la generación.',
-  'steel.profileSelector.bodies': 'Organismo que publica la norma',
-  'steel.profileSelector.designCode': 'Código',
-  'steel.profileSelector.anyCode': 'Todos los códigos',
   'steel.profileSelector.depthRange': 'Altura',
   'steel.profileSelector.depthMin': 'Altura mínima, mm',
   'steel.profileSelector.depthMax': 'Altura máxima, mm',
-  'steel.profileSelector.pin': 'Comparar',
-  'steel.profileSelector.compare': 'Comparación',
-  'steel.profileSelector.compareClear': 'vaciar',
   'steel.profileSelector.empty': 'Ningún perfil coincide. Probá con menos texto, o soltá un filtro: familia, organismo, código o rango de altura. Un valor de altura a medio escribir también vacía la lista.',
   'steel.table.grade': 'Grado',
   'steel.table.gradeNone': 'sin declarar',
@@ -686,11 +679,9 @@ const steelEs: Record<string, string> = {
   'section.modal.editBuilt': "Editar la plantilla",
   'section.modal.keepEditing': "Seguir editando",
   'section.modal.apply': 'Aplicar',
-  'profileTable.view': 'Vista del catálogo',
-  'profileTable.list': 'Lista',
-  'profileTable.table': 'Tabla',
   'profileTable.search': 'Buscar por nombre',
   'profileTable.count': '{n} perfiles',
+  'profileTable.capped': "se muestran los primeros {n}",
   'profileTable.name': 'Perfil',
   'profileTable.dimensions': 'Dibujo acotado',
   'profileTable.mm': 'medidas en mm',

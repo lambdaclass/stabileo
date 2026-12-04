@@ -3015,6 +3015,9 @@ const fr: Translations = {
 
   // ─── Material Categories ───
   'matCat.steel': 'Aciers',
+  'matCat.catalogue': "Catalogue",
+  'matCat.kind': "Matériau",
+  'matCat.allKinds': "Tous les matériaux",
   'matCat.concrete': 'Bétons',
   'matCat.wood': 'Bois',
   'matCat.aluminum': 'Aluminium',
@@ -3042,8 +3045,6 @@ const fr: Translations = {
   'grade.src.astmTubeLegacy': 'ASTM A500 Gr.B — ancienne, encore largement prescrite',
   'grade.src.nbr7007': 'NBR 7007 — acier de construction brésilien',
   'grade.src.astmTube': 'ASTM A500, tube de construction',
-  'matCode.label': 'Norme de dimensionnement',
-  'matCode.hint': 'Filtre les nuances auxquelles cette norme fait normalement référence. Ce n\'est pas une restriction : toute nuance peut être vérifiée selon toute norme.',
   'lore.cirsoc-301-2005.body': 'INTI-CIRSOC, Argentine',
   'lore.cirsoc-301-2005.since': '2005 ; la première édition date de 1982',
   'lore.cirsoc-301-2005.trivia': 'C\'est une norme de VÉRIFICATION, pas une norme indépendante : elle reprend presque mot pour mot la méthode de l\'AISC 360 et l\'adapte aux aciers et aux unités argentins. C\'est pourquoi un ingénieur formé à l\'AISC la reconnaît immédiatement — et pourquoi les sections qu\'elle utilise sont celles que standardisent les laminoirs locaux, nuances IRAM à côté des nuances ASTM.',
@@ -5756,12 +5757,6 @@ const fr: Translations = {
   'proRibbon.groupDesign': 'Béton',
 
   // ─── PR21: profile selector (reusable by the general PRO picker) ───
-  'profileSelector.title': 'Sections du catalogue',
-  'profileSelector.search': 'Rechercher une section…',
-  'profileSelector.close': 'Fermer',
-  'profileSelector.families': 'Familles',
-  'profileSelector.allFamilies': 'Toutes',
-  'profileSelector.count': '{n} sections',
   'profileSelector.empty': 'Aucun profilé ne correspond. Essayez avec moins de texte ou retirez un filtre de famille.',
   'proRibbon.groupSteel': 'Acier',
   'proRibbon.cmdRebarDesign': 'Dimensionnement des armatures',

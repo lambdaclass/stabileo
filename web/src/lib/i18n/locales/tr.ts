@@ -3024,6 +3024,9 @@ const tr: Translations = {
 
   // ─── Material Categories ───
   'matCat.steel': 'Çelikler',
+  'matCat.catalogue': "Katalog",
+  'matCat.kind': "Malzeme",
+  'matCat.allKinds': "Tüm malzemeler",
   'matCat.concrete': 'Betonlar',
   'matCat.wood': 'Ahşaplar',
   'matCat.aluminum': 'Alüminyum',
@@ -3051,8 +3054,6 @@ const tr: Translations = {
   'grade.src.astmTubeLegacy': 'ASTM A500 Gr.B — uzun süredir kullanılan, hâlâ yaygın olarak belirtilen',
   'grade.src.nbr7007': 'NBR 7007 — Brezilya yapı çeliği',
   'grade.src.astmTube': 'ASTM A500, yapısal boru profil',
-  'matCode.label': 'Tasarım yönetmeliği',
-  'matCode.hint': 'Bu yönetmeliğin normalde başvurduğu kalitelere göre filtreler. Bir kısıtlama değildir: herhangi bir kalite herhangi bir yönetmeliğe göre kontrol edilebilir.',
   'lore.cirsoc-301-2005.body': 'INTI-CIRSOC, Arjantin',
   'lore.cirsoc-301-2005.since': '2005; ilk baskısı 1982 tarihlidir',
   'lore.cirsoc-301-2005.trivia': 'Bağımsız değil, bir KONTROL yönetmeliğidir: AISC 360\'ın yöntemini neredeyse kelimesi kelimesine benimser ve Arjantin çeliklerine ve birimlerine uyarlar. Bu yüzden AISC ile yetişmiş bir mühendis onu hemen tanır; kullandığı kesitler de yerel haddehanelerin standartlaştırdıklarıdır, ASTM kalitelerinin yanında IRAM kaliteleri.',
@@ -5765,12 +5766,6 @@ const tr: Translations = {
   'proRibbon.groupDesign': 'Beton',
 
   // ─── PR21: profile selector (reusable by the general PRO picker) ───
-  'profileSelector.title': 'Katalog kesitleri',
-  'profileSelector.search': 'Kesit ara…',
-  'profileSelector.close': 'Kapat',
-  'profileSelector.families': 'Aileler',
-  'profileSelector.allFamilies': 'Tümü',
-  'profileSelector.count': '{n} kesit',
   'profileSelector.empty': 'Eşleşen profil yok. Daha kısa bir metin deneyin veya bir aile filtresini kaldırın.',
   'proRibbon.groupSteel': 'Çelik',
   'proRibbon.cmdRebarDesign': 'Donatı tasarımı',

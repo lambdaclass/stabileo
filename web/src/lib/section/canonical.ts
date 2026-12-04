@@ -28,7 +28,7 @@
 
 import type { Section } from '../store/model.svelte';
 import type { ProfileFamily, SteelProfile } from '../data/steel-profiles';
-import { ALL_PROFILES, familyToShape } from '../data/steel-profiles';
+import { familyToShape, profileNamed } from '../data/steel-profiles';
 import { FAMILY_CLASSIFICATION } from '../data/section-catalog';
 import {
   buildSectionGeometry,
@@ -143,7 +143,7 @@ function rolledReason(family: string): PropertiesOnlyReason {
 function catalogueProfile(sec: Section): SteelProfile | undefined {
   if (!sec.name) return undefined;
   const target = sec.name.trim().toUpperCase();
-  const p = ALL_PROFILES.find((q) => q.name.trim().toUpperCase() === target);
+  const p = profileNamed(target);
   // A section that carries dimensions of its own, other than the profile's, is not that profile:
   // a CSV row named "IPE 300" with h = 400 mm solved as the IPE 300 while storing h = 0.4 m.
   // The name looks up dimensions only when the section has none, or the same ones.

@@ -103,7 +103,7 @@ describe('every number a metallic picker shows names its authority', () => {
     // is text and the longer explanation is what lives in the tooltip.
     for (const f of [
       'components/pro/steel/GradePickerPanel.svelte',
-      'components/pro/generators/ProfileSelectorPanel.svelte',
+      'components/pro/section/ProfileTableBrowser.svelte',
     ]) {
       const src = read(f);
       // `>{t(`…basis.${…}`)}` — the label in a text position.
@@ -123,12 +123,12 @@ describe('the catalogue and the grade source stay reusable', () => {
    * project library or a server, which is the stated future need.
    */
   const PICKERS = [
-    'components/pro/generators/ProfileSelectorPanel.svelte',
+    'components/pro/section/ProfileTableBrowser.svelte',
     'components/pro/generators/ProfilePicker.svelte',
     'components/pro/steel/GradePickerPanel.svelte',
     // The PRO section modal is a picker and is held to the same two rules: it may not reach
     // past the source into a table, and it must hold a swappable source. It satisfies the
-    // second by delegating to `ProfileSelectorPanel`, which is what that seam was built for.
+    // second by delegating to `ProfileTableBrowser`, which is what that seam was built for.
     'components/pro/section/ProSectionModal.svelte',
     // And the material modal, which contains `GradePickerPanel` for the metal categories.
     'components/pro/material/ProMaterialModal.svelte',
@@ -161,7 +161,7 @@ describe('the catalogue and the grade source stay reusable', () => {
        * holds the source. This test caught that change the moment it landed, which is what it
        * is for; a row that delegates to something un-audited would still fail.
        */
-      const delegates = /<(ProfileSelectorPanel|GradePickerPanel|ProSectionModal|ProMaterialModal)/.test(src);
+      const delegates = /<(ProfileTableBrowser|GradePickerPanel|ProSectionModal|ProMaterialModal)/.test(src);
       expect(takesSource || delegates, `${f} holds a source`).toBe(true);
     }
   });
@@ -251,51 +251,6 @@ describe('the concrete/metal threshold, until the two copies become one', () => 
       const isConcreteToRc = rcCheckability(elem, model(fy)) !== 'notConcrete';
       const isConcreteToSteel = materialFamilyOf({ fy }).family === 'concrete';
       expect(isConcreteToRc, `fy=${fy}: the two readers disagree`).toBe(isConcreteToSteel);
-    }
-  });
-});
-
-// ─── Coordination point 4: the picker keys no gate covered ───────────
-
-describe('PR21 picker keys, until they move into the steel namespace', () => {
-  /**
-   * PR21 put the profile picker's strings in the MAIN dictionaries. M1 could not add to those
-   * files, so its own went to `steel.profileSelector.*`, and the component now reads two
-   * prefixes. The consequence worth testing is not the inelegance: it is that the steel i18n
-   * gate reads `locales/steel/*`, so the seven keys in the main dictionaries are covered by
-   * nothing.
-   *
-   * Covered here, by reading those files without editing them — the same thing M1 did for the
-   * 77 `conn.*` keys, which were in exactly this position.
-   *
-   * Proposed consolidation and its owner: `docs/handoffs/m1-h1-coordination.md`, point 4.
-   */
-  const dicts = [['es', esMain], ['en', enMain], ['pt', ptMain]] as const;
-
-  it('exists in all three offered languages', () => {
-    const src = read('components/pro/generators/ProfileSelectorPanel.svelte');
-    const used = [...src.matchAll(/t\('(profileSelector\.[A-Za-z0-9_.]+)'\)/g)].map((m) => m[1]);
-    expect(used.length).toBeGreaterThan(0);
-    for (const [name, dict] of dicts) {
-      for (const key of used) {
-        const value = (dict as unknown as Record<string, string>)[key];
-        expect(value, `${name} ${key}`).toBeTruthy();
-        expect(value, `${name} ${key} left as its own key`).not.toBe(key);
-      }
-    }
-  });
-
-  it('does not leave the component reading a key that exists in only one prefix', () => {
-    // Both prefixes have to resolve. A key present under neither would render as itself, and a
-    // key present under both would be ambiguous about which text wins.
-    const src = read('components/pro/generators/ProfileSelectorPanel.svelte');
-    const steelKeys = [...src.matchAll(/t\('(steel\.profileSelector\.[A-Za-z0-9_.]+)'\)/g)].map((m) => m[1]);
-    const mainKeys = [...src.matchAll(/t\('(profileSelector\.[A-Za-z0-9_.]+)'\)/g)].map((m) => m[1]);
-    expect(steelKeys.length).toBeGreaterThan(0);
-    // No key is read under both prefixes, which is what would make the merge order matter.
-    const bare = new Set(mainKeys.map((k) => k.replace(/^profileSelector\./, '')));
-    for (const k of steelKeys) {
-      expect(bare.has(k.replace(/^steel\.profileSelector\./, '')), `${k} exists under both prefixes`).toBe(false);
     }
   });
 });

@@ -410,6 +410,20 @@ function profileKey(name: string, partial = false): string {
  * used `searchProfiles(name)[0]`, a substring search: "IPE 30" came in as the IPE 300, a solid
  * "300x300" as a hollow SHS 300x300, and "HEB200", written without the space, found nothing.
  */
+let BY_NAME: Map<string, SteelProfile> | null = null;
+
+/** The catalogue profile with exactly this name, ignoring case and surrounding spaces. */
+export function profileNamed(name: string): SteelProfile | undefined {
+  if (!BY_NAME) {
+    BY_NAME = new Map();
+    for (const p of ALL_PROFILES) {
+      const k = p.name.trim().toUpperCase();
+      if (!BY_NAME.has(k)) BY_NAME.set(k, p);
+    }
+  }
+  return BY_NAME.get(name.trim().toUpperCase());
+}
+
 let BY_KEY: Map<string, SteelProfile> | null = null;
 export function profileByName(name: string): SteelProfile | null {
   const want = profileKey(name);

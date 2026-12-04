@@ -288,7 +288,6 @@ const steelPt: Record<string, string> = {
   'generator.hint.slope': 'Inclinação do telhado, como relação entre flecha e meio vão.',
 
   // ─── Seletor de perfis (chaves novas do M1; as do PR21 vivem no dicionário principal) ───
-  'steel.profileSelector.standardCount': '{n} normas',
 
   // ─── Propriedades da seção (M1) ───
   'steel.props.label.height': 'Altura h',
@@ -397,15 +396,9 @@ const steelPt: Record<string, string> = {
   'generator.ui.materialPlaceholder': 'Grau provisório: A36.',
   'generator.ui.materialScope': 'O grau se aplica a todas as barras geradas. Não dimensiona nada e não produz nenhuma verificação: define o modelo.',
   'generator.notice.gradeUnusualForRoles': '{grade} se afasta da prática registrada para os perfis de: {roles}. Não é um erro — é custo e prazo — e não bloqueia a geração.',
-  'steel.profileSelector.bodies': 'Organismo que publica a norma',
-  'steel.profileSelector.designCode': 'Código',
-  'steel.profileSelector.anyCode': 'Todos os códigos',
   'steel.profileSelector.depthRange': 'Altura',
   'steel.profileSelector.depthMin': 'Altura mínima, mm',
   'steel.profileSelector.depthMax': 'Altura máxima, mm',
-  'steel.profileSelector.pin': 'Comparar',
-  'steel.profileSelector.compare': 'Comparação',
-  'steel.profileSelector.compareClear': 'limpar',
   'steel.profileSelector.empty': 'Nenhum perfil corresponde. Tente menos texto, ou solte um filtro: família, organismo, código ou faixa de altura. Um valor de altura pela metade também esvazia a lista.',
   'steel.table.grade': 'Grau',
   'steel.table.gradeNone': 'não declarado',
@@ -684,11 +677,9 @@ const steelPt: Record<string, string> = {
   'section.modal.editBuilt': "Editar o modelo",
   'section.modal.keepEditing': "Continuar editando",
   'section.modal.apply': 'Aplicar',
-  'profileTable.view': 'Vista do catálogo',
-  'profileTable.list': 'Lista',
-  'profileTable.table': 'Tabela',
   'profileTable.search': 'Buscar pelo nome',
   'profileTable.count': '{n} perfis',
+  'profileTable.capped': "mostrando os primeiros {n}",
   'profileTable.name': 'Perfil',
   'profileTable.dimensions': 'Desenho cotado',
   'profileTable.mm': 'medidas em mm',

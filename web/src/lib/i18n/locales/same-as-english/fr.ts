@@ -553,7 +553,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'proReport.format.html',
   'proReport.format.pdf',
   'proReport.modeFigure',
-  'profileSelector.count',
   'profileTable.count',
   'profileTable.name',
   'projectInfo.client',

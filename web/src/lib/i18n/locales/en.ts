@@ -3388,6 +3388,9 @@ const en: Record<string, string> = {
 
   // ─── Material Categories ───
   'matCat.steel': 'Steels',
+  'matCat.catalogue': "Catalog",
+  'matCat.kind': "Material",
+  'matCat.allKinds': "All materials",
   'matCat.concrete': 'Concretes',
   'matCat.wood': 'Woods',
   'matCat.aluminum': 'Aluminum',
@@ -3415,8 +3418,6 @@ const en: Record<string, string> = {
   'grade.src.astmTubeLegacy': 'ASTM A500 Gr.B — long-standing, still widely specified',
   'grade.src.nbr7007': 'NBR 7007 — Brazilian structural steel',
   'grade.src.astmTube': "ASTM A500, structural tube",
-  'matCode.label': "Design code",
-  'matCode.hint': "Filters to the grades that code normally references. Not a restriction: any grade can be checked to any code.",
   'lore.cirsoc-301-2005.body': "INTI-CIRSOC, Argentina",
   'lore.cirsoc-301-2005.since': "2005; the first edition dates from 1982",
   'lore.cirsoc-301-2005.trivia': 'It is a VERIFICATION code, not an independent one: it adopts AISC 360\'s method almost verbatim and adapts it to Argentine steels and units. That is why an engineer trained on AISC recognizes it immediately — and why the sections it uses are whatever the local mills standardize, IRAM grades alongside ASTM ones.',
@@ -6211,12 +6212,6 @@ const en: Record<string, string> = {
   'proRibbon.groupDesign': 'Concrete',
   // ─── PR21: Model → Generators, and Design → Concrete / Metallic ───
   // ─── PR21: profile selector (reusable by the general PRO picker) ───
-  'profileSelector.title': 'Catalog sections',
-  'profileSelector.search': 'Search section…',
-  'profileSelector.close': 'Close',
-  'profileSelector.families': 'Families',
-  'profileSelector.allFamilies': 'All',
-  'profileSelector.count': '{n} sections',
   'profileSelector.empty': 'No profile matches. Try less text, or drop a family filter.',
   'proRibbon.groupSteel': 'Steel',
   'proRibbon.cmdRebarDesign': 'Reinforcement design',

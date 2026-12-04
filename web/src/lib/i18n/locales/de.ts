@@ -3015,6 +3015,9 @@ const de: Translations = {
 
   // ─── Material Categories ───
   'matCat.steel': 'Stähle',
+  'matCat.catalogue': "Katalog",
+  'matCat.kind': "Werkstoff",
+  'matCat.allKinds': "Alle Werkstoffe",
   'matCat.concrete': 'Betone',
   'matCat.wood': 'Hölzer',
   'matCat.aluminum': 'Aluminium',
@@ -3042,8 +3045,6 @@ const de: Translations = {
   'grade.src.astmTubeLegacy': 'ASTM A500 Gr.B — seit Langem etabliert, noch weit verbreitet',
   'grade.src.nbr7007': 'NBR 7007 — brasilianischer Baustahl',
   'grade.src.astmTube': 'ASTM A500, Konstruktionsrohr',
-  'matCode.label': 'Bemessungsnorm',
-  'matCode.hint': 'Filtert auf die Güten, auf die sich diese Norm normalerweise bezieht. Keine Einschränkung: Jede Güte kann nach jeder Norm nachgewiesen werden.',
   'lore.cirsoc-301-2005.body': 'INTI-CIRSOC, Argentinien',
   'lore.cirsoc-301-2005.since': '2005; die erste Ausgabe stammt von 1982',
   'lore.cirsoc-301-2005.trivia': 'Sie ist eine NACHWEIS-Norm, keine eigenständige: Sie übernimmt das Verfahren der AISC 360 fast wörtlich und passt es an argentinische Stähle und Einheiten an. Deshalb erkennt ein in AISC geschulter Ingenieur sie sofort wieder — und deshalb sind ihre Profile das, was die örtlichen Walzwerke standardisieren, IRAM-Güten neben ASTM-Güten.',
@@ -5756,12 +5757,6 @@ const de: Translations = {
   'proRibbon.groupDesign': 'Beton',
 
   // ─── PR21: profile selector (reusable by the general PRO picker) ───
-  'profileSelector.title': 'Katalogquerschnitte',
-  'profileSelector.search': 'Querschnitt suchen…',
-  'profileSelector.close': 'Schließen',
-  'profileSelector.families': 'Familien',
-  'profileSelector.allFamilies': 'Alle',
-  'profileSelector.count': '{n} Querschnitte',
   'profileSelector.empty': 'Kein Profil passt. Geben Sie weniger Text ein oder entfernen Sie einen Familienfilter.',
   'proRibbon.groupSteel': 'Stahl',
   'proRibbon.cmdRebarDesign': 'Bewehrungsbemessung',

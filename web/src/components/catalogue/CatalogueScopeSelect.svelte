@@ -3,12 +3,16 @@
   import { CATALOGUE_REGIONS, type CatalogueScope } from '../../lib/profiles/catalogue-scope';
 
   interface Props {
-    value: CatalogueScope;
+    value: string;
     codes: readonly { id: string; label: string }[];
     onchange: (scope: CatalogueScope) => void;
+    /** Country ids, each named by `cat.region.<id>`. The section catalogue's by default. */
+    regions?: readonly string[];
     testid?: string;
   }
-  const { value, codes, onchange, testid = 'catalogue-scope' }: Props = $props();
+  const {
+    value, codes, onchange, regions = CATALOGUE_REGIONS.map((r) => r.id), testid = 'catalogue-scope',
+  }: Props = $props();
 </script>
 
 <label class="scope">
@@ -25,8 +29,8 @@
       {/each}
     </optgroup>
     <optgroup label={t('cat.scope.byRegion')}>
-      {#each CATALOGUE_REGIONS as r (r.id)}
-        <option value="region:{r.id}">{t(`cat.region.${r.id}`)}</option>
+      {#each regions as r (r)}
+        <option value="region:{r}">{t(`cat.region.${r}`)}</option>
       {/each}
     </optgroup>
   </select>

@@ -3381,6 +3381,9 @@ const es: Record<string, string> = {
 
   // ─── Material Categories ───
   'matCat.steel': 'Aceros',
+  'matCat.catalogue': "Catálogo",
+  'matCat.kind': "Material",
+  'matCat.allKinds': "Todos los materiales",
   'matCat.concrete': 'Hormigones',
   'matCat.wood': 'Maderas',
   'matCat.aluminum': 'Aluminio',
@@ -3408,8 +3411,6 @@ const es: Record<string, string> = {
   'grade.src.astmTubeLegacy': 'ASTM A500 Gr.B — de larga data, se sigue especificando',
   'grade.src.nbr7007': 'NBR 7007 — acero estructural brasileño',
   'grade.src.astmTube': "ASTM A500, tubo estructural",
-  'matCode.label': "Norma de diseño",
-  'matCode.hint': "Filtra los grados que esa norma suele referenciar. No es una restricción: cualquier grado puede verificarse por cualquier norma.",
   'lore.cirsoc-301-2005.body': "INTI-CIRSOC, Argentina",
   'lore.cirsoc-301-2005.since': "2005; la primera edición es de 1982",
   'lore.cirsoc-301-2005.trivia': "Es un reglamento de VERIFICACIÓN, no independiente: adopta el método de AISC 360 casi textual y lo adapta a los aceros y unidades argentinos. Por eso a alguien formado en AISC le resulta familiar de inmediato — y por eso los perfiles que usa son los que normalizan las acerías locales, grados IRAM junto a los ASTM.",
@@ -6204,12 +6205,6 @@ const es: Record<string, string> = {
   'proRibbon.groupDesign': 'Hormigón',
   // ─── PR21: Modelo → Generadores, y Diseño → Hormigón / Metálicas ───
   // ─── PR21: selector de perfiles (reutilizable por el selector general PRO) ───
-  'profileSelector.title': 'Perfiles del catálogo',
-  'profileSelector.search': 'Buscar perfil…',
-  'profileSelector.close': 'Cerrar',
-  'profileSelector.families': 'Familias',
-  'profileSelector.allFamilies': 'Todas',
-  'profileSelector.count': '{n} perfiles',
   'profileSelector.empty': 'Ningún perfil coincide. Probá con menos texto, o quitá algún filtro de familia.',
   'proRibbon.groupSteel': 'Metálicas',
   'proRibbon.cmdRebarDesign': 'Diseño de armaduras',

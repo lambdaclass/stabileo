@@ -37,15 +37,19 @@
   import { t } from '../../../lib/i18n';
   import MaterialDataSheet from './MaterialDataSheet.svelte';
   import GradePickerPanel from '../steel/GradePickerPanel.svelte';
+  import { untrack } from 'svelte';
   import CustomMaterialPanel from './CustomMaterialPanel.svelte';
   import {
     materialPresetSource, type MaterialPresetSource,
   } from '../../../lib/material/preset-source';
   import type { MaterialPreset } from '../../../lib/data/material-presets';
-  import { populatedRegions, structuralGradeSource } from '../../../lib/grades/catalogue';
+  import { structuralGradeSource } from '../../../lib/grades/catalogue';
   import { materialDataSheet } from '../../../lib/material/data-sheet';
   import type { MaterialChoice } from '../../../lib/material/material-choice';
-  import type { GradeRegion } from '../../../lib/data/structural-grades';
+  import {
+    inMaterialScope, materialCodes, materialRegions, presetsByCategory, scopeCategory, type MaterialScope,
+  } from '../../../lib/material/material-scope';
+  import CatalogueScopeSelect from '../../catalogue/CatalogueScopeSelect.svelte';
 
   interface Props {
     open: boolean;
@@ -93,18 +97,28 @@
     categories ? ALL_CATEGORIES.filter((c) => categories.includes(c.id)) : ALL_CATEGORIES,
   );
 
-  let category = $state<string>('acero');
-  // A restricted list must not leave the selection pointing at a tab that is not on screen.
-  $effect(() => {
-    if (CATEGORIES.length > 0 && !CATEGORIES.some((c) => c.id === category)) category = CATEGORIES[0].id;
-  });
+  let scope = $state<MaterialScope>('all');
+  // A dialog narrowed to some materials opens on the first of them; the full one on all.
+  let category = $state<string>(untrack(() => (categories ? categories[0] : 'all')));
   let query = $state('');
-  let regions = $state<GradeRegion[]>([]);
 
-  const REGIONS = populatedRegions();
+  const offered = $derived(source.list({}).filter((p) => !categories || categories.includes(p.category)));
+  const REGIONS = $derived(materialRegions(offered));
+  const catLabel = (id: string) => t(ALL_CATEGORIES.find((c) => c.id === id)?.labelKey ?? id);
+  const CODES = $derived(materialCodes(true)
+    .filter((c) => !categories || categories.includes(c.category))
+    .map((c) => ({ id: c.id, label: `${c.name} · ${catLabel(c.category)}` })));
+  const KINDS = $derived(CATEGORIES.filter((c) => offered.some((p) => p.category === c.id && inMaterialScope(p, scope))));
+  $effect(() => {
+    const pinned = scopeCategory(scope, true);
+    if (pinned) category = pinned;
+    else if (category !== 'all' && !KINDS.some((k) => k.id === category)) category = categories ? (KINDS[0]?.id ?? 'all') : 'all';
+  });
 
-  // Both filters go through the source, which is where the region rule now lives.
-  const results = $derived(source.list({ text: query, category, regions }));
+  const results = $derived(presetsByCategory(
+    source.list({ text: query, ...(category !== 'all' ? { category } : {}) })
+      .filter((p) => (!categories || categories.includes(p.category)) && inMaterialScope(p, scope)),
+  ).flatMap((g) => g.presets));
 
   let cursor = $state(0);
   $effect(() => {
@@ -130,7 +144,8 @@
    * Escape, two bodies — rather than one body that would have to pretend a band table exists
    * for C25/30.
    */
-  const isMetal = $derived(ALL_CATEGORIES.find((c) => c.id === category)?.family != null);
+  const isMetal = $derived(category !== 'all' && ALL_CATEGORIES.find((c) => c.id === category)?.family != null);
+  const metalFamily = $derived(ALL_CATEGORIES.find((c) => c.id === category)?.family ?? null);
 
   const focused = $derived<MaterialPreset | null>(results[cursor] ?? null);
   const sheet = $derived(focused ? materialDataSheet({ preset: focused }) : null);
@@ -176,9 +191,6 @@
     listEl?.querySelector('[data-cursor="true"]')?.scrollIntoView({ block: 'nearest' });
   });
 
-  function toggleRegion(r: GradeRegion) {
-    regions = regions.includes(r) ? regions.filter((x) => x !== r) : [...regions, r];
-  }
 
   /** The custom division's draft, or null while its form cannot produce a material. */
   let customDraft = $state<MaterialChoice | null>(null);
@@ -272,43 +284,26 @@
 
       {#if division === 'catalogue'}
       <div class="filters">
-        <!--
-          Search and region belong to whichever body is on screen, not to both.
-
-          `GradePickerPanel` brings its own search, family, design-code and region controls, and
-          they are better than these: they know the grade database. Showing mine as well would
-          put two search boxes over one list and two region filters that do not agree. The
-          category strip stays, because it is what CHOOSES the body.
-        -->
+        <!-- For a metal the grade panel brings its own search; two boxes over one list would disagree. -->
+        <div class="axes">
+          <CatalogueScopeSelect value={scope} codes={CODES} regions={REGIONS}
+                                onchange={(v) => { scope = v as MaterialScope; cursor = 0; }} testid="material-scope" />
+          <label class="kind">
+            <span>{t('matCat.kind')}</span>
+            <select bind:value={category} onchange={() => (cursor = 0)} data-testid="material-kind">
+              {#if !categories}<option value="all">{t('matCat.allKinds')}</option>{/if}
+              {#each KINDS as c (c.id)}
+                <option value={c.id}>{t(c.labelKey)}</option>
+              {/each}
+            </select>
+          </label>
+        </div>
         {#if !isMetal}
           <input
             type="search" data-autofocus data-testid="material-search"
             placeholder={t('material.modal.search')}
             bind:value={query}
           />
-        {/if}
-        <div class="chips" role="group" aria-label={t('material.modal.category')}>
-          {#each CATEGORIES as c (c.id)}
-            <button
-              type="button" class:active={category === c.id}
-              data-testid={`material-cat-${c.id}`}
-              onclick={() => { category = c.id; cursor = 0; }}
-            >{t(c.labelKey)}</button>
-          {/each}
-        </div>
-        <!-- Region, which is the axis Basic's picker cannot express: it gates by region for
-             Basic and shows everything for PRO, so the extra rows arrive unexplained. For the
-             metals the grade panel's own region chips do this, and better. -->
-        {#if !isMetal}
-        <div class="chips" role="group" aria-label={t('material.modal.region')}>
-          {#each REGIONS as r (r)}
-            <button
-              type="button" class="small" class:active={regions.includes(r)}
-              data-testid={`material-region-${r}`}
-              onclick={() => toggleRegion(r)}
-            >{r}</button>
-          {/each}
-        </div>
         {/if}
       </div>
       {/if}
@@ -332,6 +327,8 @@
           -->
           <div class="grades">
             <GradePickerPanel
+              {scope}
+              family={metalFamily}
               selected={gradeIdForSelection}
               onPick={(id) => {
                 const g = structuralGradeSource.byId(id);
@@ -344,7 +341,10 @@
           {#if results.length === 0}
             <p class="note" data-testid="material-no-results">{t('material.modal.noResults')}</p>
           {:else}
-            {#each results as p, i (p.name + p.category)}
+            {#each results as p, i (p.name + p.category + (p.standard ?? ''))}
+              {#if i === 0 || results[i - 1].category !== p.category}
+                <p class="group">{catLabel(p.category)}</p>
+              {/if}
               <button
                 type="button"
                 class="row"
@@ -358,7 +358,7 @@
                 <span class="meta">
                   {p.standard ?? '—'}
                   {#if p.fy}· fy {p.fy} MPa{/if}
-                  {#if p.region}· {p.region}{/if}
+                  {#if p.region}· {t(`cat.region.${p.region}`)}{/if}
                 </span>
               </button>
             {/each}
@@ -431,16 +431,19 @@
     width: 100%; background: var(--st-bg); color: var(--st-text);
     border: 1px solid var(--st-surface-3); border-radius: 3px; padding: 4px 6px; font-size: 0.75rem;
   }
-  .chips { display: flex; gap: 4px; flex-wrap: wrap; }
-  .chips button {
-    padding: 3px 9px; font-size: 0.7rem; cursor: pointer;
-    background: transparent; color: var(--st-text-2);
-    border: 1px solid var(--st-hair); border-radius: 4px;
-  }
-  .chips button.small { padding: 2px 7px; font-size: 0.66rem; font-family: var(--st-mono, monospace); }
-  .chips button.active { background: var(--st-interactive); border-color: var(--st-interactive); color: var(--st-bg); }
 
   .body { display: flex; gap: 12px; padding: 0 14px; flex: 1; min-height: 0; }
+  .axes { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 8px; }
+  .kind { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .kind span { font-size: 0.62rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--st-text-3); }
+  .kind select {
+    height: 32px; padding: 0 8px; background: var(--st-bg); color: var(--st-text);
+    border: 1px solid var(--st-hair); border-radius: 4px; font-size: 0.78rem;
+  }
+  .group {
+    position: sticky; top: 0; margin: 4px 0 2px; padding: 3px 4px; background: var(--st-surface);
+    font-size: 0.62rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--st-text-3);
+  }
   .list { flex: 1; min-width: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 1px; }
   .row {
     display: flex; flex-direction: column; align-items: flex-start; gap: 1px;

@@ -267,7 +267,6 @@ const steelFr: Translations = {
   'generator.hint.slope': 'Pente de la toiture, rapport entre la flèche et la demi-portée.',
 
   // ─── Profile picker (M1's new keys; PR21's live in the main dictionary) ───
-  'steel.profileSelector.standardCount': '{n} normes',
 
   // ─── Section properties (M1) ───
   'steel.props.label.height': 'Hauteur h',
@@ -378,15 +377,9 @@ const steelFr: Translations = {
   'generator.ui.materialPlaceholder': 'Nuance provisoire : A36.',
   'generator.ui.materialScope': 'La nuance s\'applique à toutes les barres générées. Elle ne dimensionne rien et ne produit aucune vérification : elle définit le modèle.',
   'generator.notice.gradeUnusualForRoles': '{grade} s\'écarte de la pratique enregistrée pour les sections de : {roles}. Ce n\'est pas une erreur — c\'est une question de coût et de délai — et cela ne bloque pas la génération.',
-  'steel.profileSelector.bodies': 'Organisme éditeur',
-  'steel.profileSelector.designCode': 'Norme',
-  'steel.profileSelector.anyCode': 'Toutes les normes',
   'steel.profileSelector.depthRange': 'Hauteur',
   'steel.profileSelector.depthMin': 'Hauteur minimale, mm',
   'steel.profileSelector.depthMax': 'Hauteur maximale, mm',
-  'steel.profileSelector.pin': 'Comparer',
-  'steel.profileSelector.compare': 'Comparaison',
-  'steel.profileSelector.compareClear': 'vider',
   'steel.profileSelector.empty': 'Aucune section ne correspond. Essayez avec moins de texte, ou retirez un filtre : famille, organisme éditeur, norme ou plage de hauteur. Une hauteur à moitié saisie vide aussi la liste.',
   'steel.table.grade': 'Nuance',
   'steel.table.gradeNone': 'non déclarée',
@@ -668,11 +661,9 @@ const steelFr: Translations = {
   'section.modal.editBuilt': 'Modifier le gabarit',
   'section.modal.keepEditing': 'Continuer à modifier',
   'section.modal.apply': 'Appliquer',
-  'profileTable.view': 'Vue du catalogue',
-  'profileTable.list': 'Liste',
-  'profileTable.table': 'Tableau',
   'profileTable.search': 'Rechercher par nom',
   'profileTable.count': '{n} sections',
+  'profileTable.capped': "les {n} premiers sont affichés",
   'profileTable.name': 'Section',
   'profileTable.dimensions': 'Dessin coté',
   'profileTable.mm': 'dimensions en mm',
