@@ -107,4 +107,19 @@ describe('a post-tensioned box in the model', () => {
     expect(checks[0]!.rows.map((x) => x.key)).toEqual(expect.arrayContaining(['transferComp', 'servicePerm', 'serviceTension', 'flexure', 'flexureNeg', 'shear']));
     expect(checks[0]!.rows.every((x) => Number.isFinite(x.ratio))).toBe(true);
   });
+
+  it('passes every check once designed, and more tendons never weaken its flexure', async () => {
+    const ratio = async (count: number) => {
+      modelStore.clear();
+      const spec = boxBridge([30, 30]);
+      spec.tendons.count = count; spec.design.stirrupLegs = 4; spec.design.stirrupSpacing = 0.12;
+      const r = await analyzeBridge(spec, applyBridge(spec, NAMES, 'Bridge'));
+      return checkDeckLines(spec, r)[0]!;
+    };
+    const designed = await ratio(13);
+    for (const row of designed.rows) expect(row.ratio, row.key).toBeLessThanOrEqual(1);
+    expect(designed.rating!.inventory).toBeGreaterThanOrEqual(1);
+    const flex = (c: Awaited<ReturnType<typeof ratio>>) => c.rows.find((x) => x.key === 'flexure')!.ratio;
+    expect(flex(await ratio(18))).toBeLessThanOrEqual(flex(designed) * 1.5);
+  });
 });

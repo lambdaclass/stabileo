@@ -40,7 +40,7 @@ export function tendonArea(t: TendonSpec): number {
   return t.count * t.strands * (A_STRAND[String(t.strand)] ?? 140e-6);
 }
 
-/** A profile for the deck: anchored at the centroid at the abutments, low at 0.4 of an end span and 0.5 of an inner one, high over the piers. */
+/** A profile for the deck: anchored at the centroid at the abutments, low (a fifth of the depth up) at 0.4 of an end span and 0.5 of an inner one, high over the piers. */
 export function defaultProfile(spec: BridgeSpec, depth: number, yc: number): TendonPoint[] {
   const cover = Math.min(0.15, depth * 0.12);
   const r = (v: number) => Math.round(v * 1000) / 1000;
@@ -49,7 +49,7 @@ export function defaultProfile(spec: BridgeSpec, depth: number, yc: number): Ten
   let s = 0;
   spec.spans.forEach((L, i) => {
     const f = spec.spans.length === 1 ? 0.5 : i === 0 ? 0.4 : i === spec.spans.length - 1 ? 0.6 : 0.5;
-    out.push({ s: s + f * L, y: cover, kind: 'low' });
+    out.push({ s: s + f * L, y: r(Math.max(cover, 0.2 * depth)), kind: 'low' });
     s += L;
     out.push({ s, y: i === spec.spans.length - 1 ? yc : depth - cover, kind: i === spec.spans.length - 1 ? 'end' : 'high' });
   });
@@ -57,7 +57,7 @@ export function defaultProfile(spec: BridgeSpec, depth: number, yc: number): Ten
 }
 
 export function defaultTendons(spec: BridgeSpec, depth: number, yc: number): TendonSpec {
-  return { count: 0, strands: 12, strand: 15.2, fpu: 1860, jack: 0.78, mu: 0.2, k: 0.0007, set: 6, ends: 'both', longTerm: 140, profile: defaultProfile(spec, depth, yc) };
+  return { count: 0, strands: 12, strand: 15.2, fpu: 1860, jack: 0.75, mu: 0.2, k: 0.0007, set: 6, ends: 'both', longTerm: 140, profile: defaultProfile(spec, depth, yc) };
 }
 
 /** Height of the tendon above the soffit at `s`: parabolas with their vertex at the low and high points, straight between two ends. */
