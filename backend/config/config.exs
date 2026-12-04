@@ -33,8 +33,8 @@ config :stabileo_marketing, Oban,
     {Oban.Plugins.Lifeline, rescue_after: :timer.minutes(30)},
     {Oban.Plugins.Cron,
      crontab: [
-       {"0 9 * * *", StabileoMarketing.Workers.MetaSpendSync, args: %{"scheduled" => true}},
-       {"*/5 * * * *", StabileoAi.Workers.PendingPayments}
+       {"*/5 * * * *", StabileoAi.Workers.PendingPayments},
+       {"0 9 * * *", StabileoMarketing.Workers.MetaSpendSync, args: %{"scheduled" => true}}
      ]}
   ]
 
