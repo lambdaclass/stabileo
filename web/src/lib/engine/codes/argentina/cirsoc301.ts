@@ -555,7 +555,8 @@ function common(c: EngineCheck): Common {
     ratio: c.ratio,
     // The engine decides pass or fail; a pass near the limit reads `warn` as on every surface. A
     // check it refused under load is held: no capacity was computed, so nothing passes or fails.
-    status: ne && c.demand > 0 ? 'held' : c.pass ? (utilizationStatus(c.ratio) === 'warn' ? 'warn' : 'ok') : 'fail',
+    // H.1 refused reports no demand of its own, so a refusal that did not pass is the load.
+    status: ne && (c.demand > 0 || !c.pass) ? 'held' : c.pass ? (utilizationStatus(c.ratio) === 'warn' ? 'warn' : 'ok') : 'fail',
     steps: messages.map(renderEs),
     messages,
     clauseRef: c.clause,

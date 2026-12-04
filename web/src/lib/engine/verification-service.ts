@@ -1183,8 +1183,13 @@ function checkCompleteSteelMember(
         governingCombos[labels[key]] = location(index);
       }
     }
+    // An interaction H.1 could not evaluate (Infinity) governs over a pass, never over a failure.
+    const interactionRank = (r: number) => (!Number.isFinite(r) ? 2 : r > 1 ? 3 : 0);
     let interactionIndex = 0;
-    for (let i = 1; i < checked.length; i++) if (checked[i]!.interactionRatio > checked[interactionIndex]!.interactionRatio) interactionIndex = i;
+    for (let i = 1; i < checked.length; i++) {
+      const a = checked[i]!.interactionRatio, b = checked[interactionIndex]!.interactionRatio;
+      if (interactionRank(a) > interactionRank(b) || (interactionRank(a) === interactionRank(b) && a > b)) interactionIndex = i;
+    }
     const selected = [...new Set([baseIndex, ...indices.values(), interactionIndex])]
       .filter(i => runs[i]!.engine.available);
     const traced = opts.screen ? [] : verifyFlangeCases(selected.map(i => inputs[i]!), { trace: true });
