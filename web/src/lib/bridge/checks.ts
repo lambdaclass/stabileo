@@ -47,14 +47,25 @@ export interface StationCheck {
  */
 export interface Rating { inventory: number; operating: number; governs: 'flexure' | 'shear'; s: number }
 
+/** Sections where the live load is under a tenth of its largest effect of the same kind are not rated: there the factor measures nothing. */
 export class RatingTracker {
-  private best: Rating | null = null;
+  private rows: Array<{ capacity: number; dc: number; dw: number; ll: number; governs: Rating['governs']; s: number }> = [];
   add(capacity: number, dc: number, dw: number, ll: number, governs: Rating['governs'], s: number): void {
-    if (!(ll > 1e-6) || !Number.isFinite(capacity)) return;
-    const inventory = (capacity - 1.25 * dc - 1.5 * dw) / (1.75 * ll);
-    if (!this.best || inventory < this.best.inventory) this.best = { inventory, operating: (inventory * 1.75) / 1.35, governs, s };
+    if (ll > 1e-6 && Number.isFinite(capacity)) this.rows.push({ capacity, dc, dw, ll, governs, s });
   }
-  get(): Rating | null { return this.best; }
+  get(): Rating | null {
+    let best: Rating | null = null;
+    for (const kind of ['flexure', 'shear'] as const) {
+      const rows = this.rows.filter((r) => r.governs === kind);
+      const top = Math.max(0, ...rows.map((r) => r.ll));
+      for (const r of rows) {
+        if (r.ll < 0.1 * top) continue;
+        const inventory = (r.capacity - 1.25 * r.dc - 1.5 * r.dw) / (1.75 * r.ll);
+        if (!best || inventory < best.inventory) best = { inventory, operating: (inventory * 1.75) / 1.35, governs: kind, s: r.s };
+      }
+    }
+    return best;
+  }
 }
 
 export interface GirderCheck {

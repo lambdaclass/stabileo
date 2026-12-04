@@ -22,6 +22,19 @@ import { concreteModulus } from './codes';
 const ALL = ['DC1', 'DC2', 'DC3', 'DW', 'PS', 'PSLT'] as const;
 const sum = (st: StationResult, r: Resp, keys: readonly (typeof ALL[number])[]) => keys.reduce((n, k) => n + (st.dead[k]?.[r] ?? 0), 0);
 const env = (st: StationResult, r: Resp) => st.ll[r] ?? { max: 0, min: 0 };
+/**
+ * A value read at a station, or for a station on a support at dv into its span (CIRSOC 802
+ * 5.8.3.2), between it and the next station of the same span.
+ */
+function shearSection(line: LineResult, i: number, dv: number) {
+  const st = line.stations[i]!;
+  const j = st.x === 0 ? i + 1 : st.x === 1 ? i - 1 : -1;
+  const next = j >= 0 ? line.stations[j] : undefined;
+  if (!next || next.span !== st.span) return (f: (s: StationResult) => number) => f(st);
+  const u = Math.min(1, dv / Math.max(1e-9, Math.abs(next.s - st.s)));
+  return (f: (s: StationResult) => number) => f(st) * (1 - u) + f(next) * u;
+}
+
 const beta1 = (fc: number) => Math.max(0.65, Math.min(0.85, 0.85 - (0.05 * (fc - 28)) / 7));
 
 export function checkDeckLines(spec: BridgeSpec, res: BridgeResults): GirderCheck[] {
@@ -76,20 +89,24 @@ function checkLine(spec: BridgeSpec, line: LineResult, li: number): GirderCheck 
   const fpy = 0.9 * t.fpu, k = 2 * (1.04 - fpy / t.fpu);
   const av = (spec.design.stirrupLegs * Math.PI * (spec.design.stirrupBar / 1000) ** 2) / 4;
   const bv = box ? 2 * d.box.tWeb : line.width;
+  const asBottom = spec.design.slabSteelBottom * 1e-4 * (box ? d.box.bottom : line.width), asTop = spec.design.slabSteelTop * 1e-4 * (box ? d.width : line.width);
 
-  const strength = (dp: number, b: number, hf: number, bw: number): number => {
-    if (aps <= 0 || dp <= 0) return 0;
-    const b1 = beta1(fc);
-    let c = (aps * t.fpu) / (0.85 * fc * b1 * b + (k * aps * t.fpu) / dp);
+  /** φMn with the bonded tendons at dp and the mild bars `as` at ds, both from the compressed face (5.7.3.1.1-3/4, 5.7.3.2.2). */
+  const strength = (dp: number, b: number, hf: number, bw: number, as: number, ds: number): number => {
+    const ap = dp > 0 ? aps : 0;
+    if (ap <= 0 && as <= 0) return 0;
+    const fy = spec.design.fy, b1 = beta1(fc), kk = ap > 0 ? (k * ap * t.fpu) / dp : 0;
+    let c = (ap * t.fpu + as * fy) / (0.85 * fc * b1 * b + kk);
     let a = b1 * c, mn: number;
-    if (a <= hf) mn = aps * t.fpu * (1 - (k * c) / dp) * (dp - a / 2);
+    const fps = () => (ap > 0 ? t.fpu * (1 - (k * c) / dp) : 0);
+    if (a <= hf) mn = ap * fps() * (dp - a / 2) + as * fy * (ds - a / 2);
     else {
       const Cf = 0.85 * fc * (b - bw) * hf;
-      c = (aps * t.fpu - Cf) / (0.85 * fc * b1 * bw + (k * aps * t.fpu) / dp);
+      c = (ap * t.fpu + as * fy - Cf) / (0.85 * fc * b1 * bw + kk);
       a = b1 * c;
-      const fps = t.fpu * (1 - (k * c) / dp);
-      mn = (aps * fps - Cf) * (dp - a / 2) + Cf * (dp - hf / 2);
+      mn = ap * fps() * (dp - a / 2) + as * fy * (ds - a / 2) - Cf * (a / 2 - hf / 2);
     }
+    dp = Math.max(dp, ds);
     const phi = Math.max(0.75, Math.min(1, 0.583 + 0.25 * (dp / Math.max(c, 1e-9) - 1)));
     return phi * mn * 1000;
   };
@@ -115,24 +132,27 @@ function checkLine(spec: BridgeSpec, line: LineResult, li: number): GirderCheck 
     const m2 = sum(st, 'm', ['PS', 'PSLT']) + P.final[i]! * e;
     const dcM = sum(st, 'm', ['DC1', 'DC2', 'DC3']), dwM = sum(st, 'm', ['DW']);
     const mu = { pos: factor(dcM, dwM, 1) + m2 + f.ll * Math.max(0, env(st, 'm').max), neg: factor(dcM, dwM, -1) + m2 + f.ll * Math.min(0, env(st, 'm').min) };
-    const mrPos = box ? strength(h - yt, d.width, d.box.tTop, bv) : strength(h - yt, line.width, h, line.width);
-    const mrNeg = box ? strength(yt, d.box.bottom, d.box.tBottom, bv) : strength(yt, line.width, h, line.width);
+    const mrPos = box ? strength(h - yt, d.width, d.box.tTop, bv, asBottom, h - 0.05) : strength(h - yt, line.width, h, line.width, asBottom, h - 0.05);
+    const mrNeg = box ? strength(yt, d.box.bottom, d.box.tBottom, bv, asTop, h - 0.05) : strength(yt, line.width, h, line.width, asTop, h - 0.05);
     if (mu.pos > 0) worst('flexure', mu.pos, mrPos, st.s, 'kNm');
     rating.add(mrPos - m2, dcM, dwM, Math.max(0, env(st, 'm').max), 'flexure', st.s);
     rating.add(mrNeg + m2, -dcM, -dwM, Math.max(0, -env(st, 'm').min), 'flexure', st.s);
     if (mu.neg < 0) worst('flexureNeg', -mu.neg, mrNeg, st.s, 'kNm');
 
-    const vdc = sum(st, 'v', ['DC1', 'DC2', 'DC3']), vdw = sum(st, 'v', ['DW']);
-    const vu = Math.max(Math.abs(factor(vdc, vdw, 1) + f.ll * env(st, 'v').max), Math.abs(factor(vdc, vdw, -1) + f.ll * env(st, 'v').min));
     const dp = Math.max(h - yt, yt), dv = Math.max(0.9 * dp, 0.72 * h);
-    const slope = Math.abs(tendonHeight(t.profile, st.s + 0.05) - tendonHeight(t.profile, st.s - 0.05)) / 0.1;
+    const at = shearSection(line, i, dv);
+    const vdc = at((s) => sum(s, 'v', ['DC1', 'DC2', 'DC3'])), vdw = at((s) => sum(s, 'v', ['DW']));
+    const llMax = at((s) => env(s, 'v').max), llMin = at((s) => env(s, 'v').min);
+    const vu = Math.max(Math.abs(factor(vdc, vdw, 1) + f.ll * llMax), Math.abs(factor(vdc, vdw, -1) + f.ll * llMin));
+    const side = st.x === 1 ? -1 : 1;
+    const slope = Math.abs(tendonHeight(t.profile, st.s + side * 0.1) - tendonHeight(t.profile, st.s)) / 0.1;
     const vp = (P.final[i]! / 1000) * Math.sin(Math.atan(slope));
     const vc = 0.083 * 2 * Math.sqrt(fc) * bv * dv;
     const vs = box ? (av * spec.design.fy * dv) / spec.design.stirrupSpacing : 0;
     const vr = 0.9 * Math.min(vc + vs + vp, 0.25 * fc * bv * dv + vp) * 1000;
     worst('shear', vu, vr, st.s, 'kN');
     const same = Math.sign(vdc + vdw) || 1;
-    rating.add(vr, same * vdc, same * vdw, Math.max(same * env(st, 'v').max, same * env(st, 'v').min), 'shear', st.s);
+    rating.add(vr, same * vdc, same * vdw, Math.max(same * llMax, same * llMin), 'shear', st.s);
     return { s: st.s, x: st.s, pe: P.final[i]!, e, transfer: tr, perm, total, serviceIII, mu, mr: { pos: mrPos, neg: mrNeg }, vu, vr };
   });
 
@@ -168,18 +188,20 @@ function checkReinforcedLine(spec: BridgeSpec, line: LineResult, li: number): Gi
   const factor = (dc: number, dw: number, side: 1 | -1) => (dc * side > 0 ? f.dcMax : f.dcMin) * dc + (dw * side > 0 ? f.dwMax : f.dwMin) * dw;
   const rating = new RatingTracker();
   const zero = { top: 0, bot: 0 };
-  const stations: StationCheck[] = line.stations.map((st) => {
+  const stations: StationCheck[] = line.stations.map((st, i) => {
     const dcM = sum(st, 'm', ['DC1', 'DC2', 'DC3']), dwM = sum(st, 'm', ['DW']);
     const mu = { pos: factor(dcM, dwM, 1) + f.ll * Math.max(0, env(st, 'm').max), neg: factor(dcM, dwM, -1) + f.ll * Math.min(0, env(st, 'm').min) };
     if (mu.pos > 0) worst('flexure', mu.pos, mrPos, st.s, 'kNm');
     if (mu.neg < 0) worst('flexureNeg', -mu.neg, mrNeg, st.s, 'kNm');
     rating.add(mrPos, dcM, dwM, Math.max(0, env(st, 'm').max), 'flexure', st.s);
     rating.add(mrNeg, -dcM, -dwM, Math.max(0, -env(st, 'm').min), 'flexure', st.s);
-    const vdc = sum(st, 'v', ['DC1', 'DC2', 'DC3']), vdw = sum(st, 'v', ['DW']);
-    const vu = Math.max(Math.abs(factor(vdc, vdw, 1) + f.ll * env(st, 'v').max), Math.abs(factor(vdc, vdw, -1) + f.ll * env(st, 'v').min));
+    const at = shearSection(line, i, dv);
+    const vdc = at((x) => sum(x, 'v', ['DC1', 'DC2', 'DC3'])), vdw = at((x) => sum(x, 'v', ['DW']));
+    const llMax = at((x) => env(x, 'v').max), llMin = at((x) => env(x, 'v').min);
+    const vu = Math.max(Math.abs(factor(vdc, vdw, 1) + f.ll * llMax), Math.abs(factor(vdc, vdw, -1) + f.ll * llMin));
     worst('shear', vu, vr, st.s, 'kN');
     const same = Math.sign(vdc + vdw) || 1;
-    rating.add(vr, same * vdc, same * vdw, Math.max(same * env(st, 'v').max, same * env(st, 'v').min), 'shear', st.s);
+    rating.add(vr, same * vdc, same * vdw, Math.max(same * llMax, same * llMin), 'shear', st.s);
     return { s: st.s, x: st.s, pe: 0, e: 0, transfer: zero, perm: zero, total: { topMin: 0, botMin: 0, botMax: 0, deckMin: 0 }, serviceIII: 0, mu, mr: { pos: mrPos, neg: mrNeg }, vu, vr };
   });
   const length = (line.stations.at(-1)?.s ?? 0) - (line.stations[0]?.s ?? 0);

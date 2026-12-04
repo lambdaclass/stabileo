@@ -133,7 +133,7 @@ export function defaultBridgeSpec(): BridgeSpec {
     },
     loads: { wearing: 0.05, barrier: 7.5, utilities: 0, pedestrian: 3.6, adtt: 5000, climate: 'moderate', setTemp: 15, braking: true },
     design: { stirrupLegs: 2, stirrupBar: 12, stirrupSpacing: 0.2, fy: 420, deckSteelNeg: 60, slabSteelBottom: 40, slabSteelTop: 30 },
-    tendons: { count: 0, strands: 12, strand: 15.2, fpu: 1860, jack: 0.78, mu: 0.2, k: 0.0007, set: 6, ends: 'both', longTerm: 140, profile: [] },
+    tendons: { count: 0, strands: 12, strand: 15.2, fpu: 1860, jack: 0.75, mu: 0.2, k: 0.0007, set: 6, ends: 'both', longTerm: 140, profile: [] },
     perSpan: 10,
   };
   spec.tendons = defaultTendons(spec, deckDepth(spec.deck), deckCentroid(spec.deck));
