@@ -37,6 +37,7 @@ function parseText(file: string): ts.SourceFile {
 }
 
 function runtimeImports(file: string): Import[] {
+  if (file.endsWith('.json')) return [];
   const source = parse(file);
   const specs: Import[] = [];
   const visit = (node: ts.Node): void => {
@@ -110,6 +111,7 @@ function playwrightTests(dir: string): string[] {
 }
 
 function importedFiles(file: string): string[] {
+  if (file.endsWith('.json')) return [];
   const out: string[] = [];
   const visit = (node: ts.Node): void => {
     const spec = (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier) ? node.moduleSpecifier.text
@@ -140,13 +142,31 @@ function reachingRegistries(entries: readonly string[], registries: ReadonlySet<
   return reach;
 }
 
+const PROGRAM_OPTIONS: ts.CompilerOptions = { allowJs: true, checkJs: false, noEmit: true, skipLibCheck: true, types: [], jsx: ts.JsxEmit.Preserve, target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler };
+const declarations = new Map<string, ts.SourceFile | undefined>();
+const PROGRAM_HOST: ts.CompilerHost = (() => {
+  const host = ts.createCompilerHost(PROGRAM_OPTIONS, true);
+  const read = host.getSourceFile.bind(host);
+  return {
+    ...host,
+    getSourceFile: (fileName, version, onError) => {
+      const file = normalize(fileName);
+      const format = typeof version === 'object' ? version.impliedNodeFormat : undefined;
+      if (format === undefined && /\.[jt]sx?$/.test(file) && parsed.has(file)) return parsed.get(file);
+      if (!declarations.has(file)) declarations.set(file, read(fileName, version, onError));
+      return declarations.get(file);
+    },
+  };
+})();
+
 function registrationReferences(entries: readonly string[], root = WEB): string[] {
   const registries = new Map([...BROWSER_REGISTRATIONS].map(([file, name]) => [normalize(join(root, file)), name]));
   const reach = reachingRegistries(entries.map((e) => normalize(e)), new Set(registries.keys()));
   const roots = entries.filter((e) => reach.has(normalize(e)));
   if (!roots.length) return [];
-  const program = ts.createProgram(roots, { allowJs: true, checkJs: false, noEmit: true, skipLibCheck: true, types: [], jsx: ts.JsxEmit.Preserve, target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler });
+  const program = ts.createProgram(roots, PROGRAM_OPTIONS, PROGRAM_HOST);
   const checker = program.getTypeChecker();
+  const names = new Set(registries.values());
   const declaredInRegistry = (symbol: ts.Symbol | undefined, name: string): boolean => {
     const own = symbol && symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
     const roots = own ? [own, ...(checker.getRootSymbols(own) ?? [])] : [];
@@ -167,12 +187,12 @@ function registrationReferences(entries: readonly string[], root = WEB): string[
     if (!reach.has(file) || registries.has(file)) continue;
     const visit = (node: ts.Node): void => {
       let name: string | null = null, hit = false;
-      if (ts.isPropertyAccessExpression(node)) { name = node.name.text; hit = declaredInRegistry(checker.getSymbolAtLocation(node.name), name) || fromRegistry(node.expression, name); }
-      else if (ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression)) { name = node.argumentExpression.text; hit = declaredInRegistry(checker.getSymbolAtLocation(node.argumentExpression), name) || fromRegistry(node.expression, name); }
+      if (ts.isPropertyAccessExpression(node)) { name = node.name.text; hit = names.has(name) && (declaredInRegistry(checker.getSymbolAtLocation(node.name), name) || fromRegistry(node.expression, name)); }
+      else if (ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression)) { name = node.argumentExpression.text; hit = names.has(name) && (declaredInRegistry(checker.getSymbolAtLocation(node.argumentExpression), name) || fromRegistry(node.expression, name)); }
       else if (ts.isBindingElement(node) && ts.isObjectBindingPattern(node.parent)) {
         const key = node.propertyName ?? node.name;
         const holder = node.parent.parent;
-        if (ts.isIdentifier(key) || ts.isStringLiteral(key)) { name = key.text; hit = typeFromRegistry(checker.getTypeAtLocation(node.parent), name) || (ts.isVariableDeclaration(holder) && !!holder.initializer && fromRegistry(holder.initializer, name)); }
+        if (ts.isIdentifier(key) || ts.isStringLiteral(key)) { name = key.text; hit = names.has(name) && (typeFromRegistry(checker.getTypeAtLocation(node.parent), name) || (ts.isVariableDeclaration(holder) && !!holder.initializer && fromRegistry(holder.initializer, name))); }
       }
       if (hit) out.push(`${relative(root, file).split(sep).join('/')}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}: ${name}`);
       ts.forEachChild(node, visit);
