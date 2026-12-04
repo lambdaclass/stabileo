@@ -102,6 +102,34 @@ test.describe('the steel sheets', () => {
     await expect(detail.getByTestId('steel-piece-hold-bottom')).toHaveCount(4);
   });
 
+  test('@smoke a profile given in bulk to the picked pieces, then the whole portal unified to one profile per function', async ({ pro: page }) => {
+    await openPortalSheets(page);
+    await page.getByTestId('steel-tab-column').click();
+    await page.getByTestId('steel-select-all').check();
+    const bulk = page.getByTestId('steel-bulk');
+    await expect(bulk).toContainText('2');
+    await bulk.getByTestId('steel-bulk-profile').selectOption('IPE 360');
+    const undo = await page.evaluate(() => window.__stabileo.undoCount());
+    await bulk.getByTestId('steel-bulk-assign').click();
+    await expect(page.getByTestId('steel-bulk')).toHaveCount(0, { timeout: 30_000 });
+    await expect(page.getByTestId('steel-piece-row').first()).toContainText('IPE 360');
+    await expect(page.getByTestId('steel-piece-row').nth(1)).toContainText('IPE 360');
+    expect(await page.evaluate(() => window.__stabileo.undoCount())).toBe(undo + 1);
+    await expect(page.getByTestId('steel-piece-fn').first()).toHaveText(/Columna|Column/);
+
+    await page.getByTestId('steel-unify-open').click();
+    await page.getByTestId('steel-unify-max').selectOption('1');
+    await page.getByTestId('steel-unify-plan').click();
+    const table = page.getByTestId('steel-unify-table');
+    await expect(table).toBeVisible({ timeout: 30_000 });
+    await expect(table.locator('[data-testid="steel-unify-bin"][data-kind="column"]')).toHaveCount(1);
+    await expect(table.locator('[data-testid="steel-unify-bin"][data-kind="beam"]')).toHaveCount(1);
+    const beforeApply = await page.evaluate(() => window.__stabileo.undoCount());
+    await page.getByTestId('steel-unify-apply').click();
+    await expect(page.getByTestId('steel-fix-report')).toBeVisible({ timeout: 30_000 });
+    expect(await page.evaluate(() => window.__stabileo.undoCount())).toBe(beforeApply + 1);
+  });
+
   test('@slow reads the shed by pieces in its three families, with the cut list of all of them', async ({ pro: page }) => {
     await openShedSheets(page);
     for (const tab of ['column', 'beam', 'brace']) {

@@ -484,7 +484,7 @@ export function amplifiedByCompression(results: Iterable<{ structuredDiagnostics
 }
 
 /** H.1 takes Mr as second-order (C.1), so a check on first-order moments the engine flagged is held, never passed. A failure stays one. */
-function heldOnFirstOrder(v: SteelVerification, amplified: boolean): SteelVerification {
+export function heldOnFirstOrder(v: SteelVerification, amplified: boolean): SteelVerification {
   if (!amplified || v.overallStatus === 'fail') return v;
   const hold = { check: 'interaction' as const, clause: 'C.1', key: 'c301.refuse.firstOrderMoments', upperBound: false };
   return { ...v, overallStatus: 'held', notEvaluated: [...(v.notEvaluated ?? []), hold] };

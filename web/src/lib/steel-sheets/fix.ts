@@ -10,9 +10,11 @@
 import { modelStore } from '../store/model.svelte';
 import { writeProfile } from '../store/steel-optimise.svelte';
 import type { ProfileFamily, SteelProfile } from '../data/steel-profiles';
-import { checkerFor, type ProposalCriteria } from './checkers';
-import { worstFirst } from './proposals';
-import { buildSheet, type SheetGroup, type SteelSheet } from './sheet';
+import { checkerFor, fits, targetOf, trialOn, type ProposalCriteria } from './checkers';
+import { familyByWeight } from '../engine/steel/profile-optimise';
+import type { UnifyPlan } from './unify';
+import { floorOf, worstFirst } from './proposals';
+import { buildSheet, kgPerMetre, type SheetGroup, type SteelSheet } from './sheet';
 import type { SteelSheetCode } from './codes';
 
 export interface FixChange {
@@ -54,7 +56,7 @@ const inScope = (g: SheetGroup, scope: Scope) => !scope || g.elementIds.some((id
 
 const picksOf = (code: SteelSheetCode, sheet: SteelSheet, stuck: ReadonlySet<string>, scope?: Scope, criteria?: ProposalCriteria): Pick[] =>
   sheet.groups.filter((g) => g.verdict === 'fail' && g.profile && !stuck.has(g.key) && inScope(g, scope))
-    .map((g) => ({ g, to: checkerFor(code).lightest(g.elementIds, g.profile!.family as ProfileFamily, worstFirst(g), criteria) }));
+    .map((g) => ({ g, to: checkerFor(code).lightest(g.elementIds, g.profile!.family as ProfileFamily, worstFirst(g), { ...criteria, ...floorOf(g) }) }));
 
 const failingIn = (sheet: SteelSheet, scope?: Scope) => sheet.groups.some((g) => g.verdict === 'fail' && inScope(g, scope));
 
@@ -80,7 +82,7 @@ export async function adoptProposals(code: SteelSheetCode, solve: Solve, proposa
   const first = buildSheet(code);
   // Read before the edit opens: opening it retires the results the search reads.
   const picks: Pick[] = first.groups.filter((g) => g.profile && proposals.has(g.key))
-    .map((g) => ({ g, to: proposals.get(g.key) ?? checkerFor(code).lightest(g.elementIds, g.profile!.family as ProfileFamily, worstFirst(g), criteria) }));
+    .map((g) => ({ g, to: proposals.get(g.key) ?? checkerFor(code).lightest(g.elementIds, g.profile!.family as ProfileFamily, worstFirst(g), { ...criteria, ...floorOf(g) }) }));
   const unresolved = picks.filter((p) => !p.to);
   if (unresolved.length === picks.length) return { changes: [], rounds: 0, stopped: 'noCandidate', sheet: first, stuck: unresolved.map((p) => p.g.key) };
   const scope = new Set(picks.flatMap((p) => p.g.elementIds));
@@ -119,4 +121,53 @@ async function rounds(code: SteelSheetCode, solve: Solve, maxRounds: number, fir
   }
   const left = sheet.groups.some((g) => g.verdict === 'fail' && g.profile && !stuck.has(g.key) && inScope(g, scope));
   return { changes, rounds: maxRounds, stopped: left ? 'maxRounds' : failingIn(sheet, scope) ? 'noCandidate' : 'verified', sheet, stuck: [...stuck] };
+}
+
+/**
+ * Put a unified plan in the model and keep it standing: each set of pieces that shares a profile is
+ * written, the model is solved, and a set with a failing member moves up its family as a whole, so
+ * the unification survives the new forces. Round after round, as one undo step.
+ */
+export async function applyUnify(code: SteelSheetCode, solve: Solve, plan: UnifyPlan, maxRounds = MAX_FIX_ROUNDS, criteria?: ProposalCriteria): Promise<FixRun> {
+  const target = targetOf(criteria);
+  const changes: FixChange[] = [];
+  const bins = plan.sets.flatMap((set) => set.bins.map((b, i) => ({ key: `${set.key}#${i}`, family: set.family, elementIds: b.elementIds, profile: b.profile })));
+  let opened = false;
+  const edit = (fn: () => void) => { if (opened) modelStore.amendLastStep(fn); else { modelStore.batch(fn); opened = true; } };
+  const write = (round: number, bin: (typeof bins)[number], to: SteelProfile) => {
+    const byFrom = new Map<string, number[]>();
+    for (const id of bin.elementIds) {
+      const name = modelStore.sections.get(modelStore.elements.get(id)?.sectionId ?? -1)?.name ?? '—';
+      byFrom.set(name, [...(byFrom.get(name) ?? []), id]);
+    }
+    for (const [from, ids] of byFrom) {
+      if (from === to.name) continue;
+      const e0 = modelStore.elements.get(ids[0]!)!;
+      const fromKg = kgPerMetre(e0.sectionId, e0.materialId);
+      writeProfile(modelStore.elements.get(ids[0]!)!.sectionId, ids, to, false);
+      const length = ids.reduce((s, id) => s + lengthOf(id), 0);
+      changes.push({ round, groupKey: bin.key, elementIds: ids, from, to: to.name, deltaKg: (to.weight - fromKg) * length });
+    }
+  };
+  if (bins.length === 0) return { changes, rounds: 0, stopped: 'noCandidate', sheet: buildSheet(code), stuck: [] };
+  edit(() => { for (const b of bins) write(1, b, b.profile); });
+  const stuck = new Set<string>();
+  let sheet = buildSheet(code);
+  for (let round = 1; ; round++) {
+    if (!(await solve())) return { changes, rounds: round, stopped: 'solveFailed', sheet, stuck: [...stuck] };
+    sheet = buildSheet(code);
+    const verdict = new Map(sheet.groups.flatMap((g) => g.members.map((m) => [m.elementId, m.verdict] as const)));
+    const failing = bins.filter((b) => !stuck.has(b.key) && b.elementIds.some((id) => verdict.get(id) === 'fail'));
+    if (failing.length === 0) return { changes, rounds: round, stopped: stuck.size ? 'noCandidate' : 'verified', sheet, stuck: [...stuck] };
+    if (round >= maxRounds) return { changes, rounds: round, stopped: 'maxRounds', sheet, stuck: [...stuck] };
+    const moves: Array<{ bin: (typeof bins)[number]; to: SteelProfile }> = [];
+    for (const bin of failing) {
+      const g = checkerFor(code).prepare(bin.elementIds);
+      const rungs = familyByWeight(bin.family).filter((p) => fits(p, criteria));
+      const to = g ? rungs.slice(rungs.findIndex((p) => p.name === bin.profile.name) + 1).find((p) => { const t = trialOn(g, p); return !!t && t.verdict !== 'fail' && t.ratio <= target; }) : undefined;
+      if (to) moves.push({ bin, to }); else stuck.add(bin.key);
+    }
+    if (moves.length === 0) return { changes, rounds: round, stopped: 'noCandidate', sheet, stuck: [...stuck] };
+    edit(() => { for (const m of moves) { write(round + 1, m.bin, m.to); m.bin.profile = m.to; } });
+  }
 }

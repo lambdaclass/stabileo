@@ -11,12 +11,14 @@ import { EC3_SHEET } from '../engine/design/other-codes/steel-codes';
 import { memberContexts, runOtherCode } from '../engine/design/other-codes/run';
 import type { CheckKind, MemberContext, OtherCode, OtherCodeRow } from '../engine/design/other-codes/types';
 import type { SteelSpec, SteelVerification } from '../engine/codes/argentina/cirsoc301';
-import { I_FAMILIES, familyByWeight, mayPass, verdictFor } from '../engine/steel/profile-optimise';
-import { profileToSectionFull, type ProfileFamily, type SteelProfile } from '../data/steel-profiles';
+import { I_FAMILIES, familyByWeight, mayPass, type OptimiseMember } from '../engine/steel/profile-optimise';
+import { amplifiedByCompression, checkSteelMember, heldOnFirstOrder } from '../engine/verification-service';
+import { resultsStore } from '../store/results.svelte';
+import type { ProfileFamily, SteelProfile } from '../data/steel-profiles';
 import { modelStore } from '../store/model.svelte';
 import { verificationStore } from '../store/verification.svelte';
 import { computeSteelVerifications, runSteelCheck } from '../store/steel-check';
-import { membersFor } from '../store/steel-optimise.svelte';
+import { candidateSection, membersFor } from '../store/steel-optimise.svelte';
 import { activeCombinations, activePerCombo3D, activeResultSet3D } from '../store/active-results';
 import { STEEL_SHEET_CODES, type SteelSheetCode } from './codes';
 
@@ -44,14 +46,40 @@ const SCREEN = 3;
 /** How many members a search checks between two yields: a few ms each, so the page never waits long. */
 const CHUNK = 2;
 
+type Material = { fy?: number; e?: number; fu?: number };
+
+/** The section a member would have with `profile`: its own when it already has that profile, else the profile turned as its own is. */
+function sectionFor(profile: SteelProfile, own: import('../store/model.svelte').Section | undefined): import('../store/model.svelte').Section {
+  if (own && own.name === profile.name && own.profileFamily === profile.family && !own.drawn && !own.built && !own.composition && !own.declared) return own;
+  return candidateSection(profile, own?.rotation ?? 0);
+}
+
+/** The model's analysis reads moments amplified by compression: every steel member is held on it, as the sheet holds it. */
+const amplifiedNow = () => amplifiedByCompression([resultsStore.results3D ?? {}, ...resultsStore.perCombo3D.values()]);
+
+/**
+ * How `profile` does on `members`, each read as the sheet reads it (`steelMember`: the rows and
+ * their verdict, a held check with its ratio), so a trial and the sheet agree on the same profile.
+ */
+function memberTrial(profile: SteelProfile, members: readonly OptimiseMember[], material: Material, screen: boolean, spec: SteelSpec, amplified: boolean): Trial | null {
+  let worst: Trial = { ratio: 0, verdict: 'ok' };
+  for (const m of members) {
+    const v = checkSteelMember(m.elementId, m.demand, sectionFor(profile, modelStore.sections.get(modelStore.elements.get(m.elementId)?.sectionId ?? -1)) as never, material as never, m.lengths as never, m.segment, { screen, spec });
+    if (!v) return null;
+    const read = steelMember(heldOnFirstOrder(v, amplified), spec);
+    worst = joinTrials(worst, { ratio: read.ratio ?? 0, verdict: read.verdict });
+  }
+  return worst;
+}
+
 /** How `profile` does over `members`, a chunk at a time; null when a chunk cannot be read. Stops at the first chunk over `target`. */
-function* worstRatio(profile: SteelProfile, members: readonly import('../engine/steel/profile-optimise').OptimiseMember[], material: Parameters<typeof verdictFor>[2], screen: boolean, spec: SteelSpec, target = 1): Generator<void, Trial | null> {
+function* worstRatio(profile: SteelProfile, members: readonly OptimiseMember[], material: Material, screen: boolean, spec: SteelSpec, amplified: boolean, target = 1): Generator<void, Trial | null> {
   let worst: Trial = { ratio: 0, verdict: 'ok' };
   for (let i = 0; i < members.length; i += CHUNK) {
-    const v = verdictFor(profile, members.slice(i, i + CHUNK), material, {}, screen, spec);
-    if (!v) return null;
-    worst = joinTrials(worst, { ratio: v.ratio, verdict: v.ratio > 1 ? 'fail' : v.passes ? 'ok' : 'incomplete' });
-    if (worst.ratio > target) return worst;
+    const t = memberTrial(profile, members.slice(i, i + CHUNK), material, screen, spec, amplified);
+    if (!t) return null;
+    worst = joinTrials(worst, t);
+    if (worst.ratio > target || worst.verdict === 'fail') return worst;
     if (i + CHUNK < members.length) yield;
   }
   return worst;
@@ -67,8 +95,11 @@ export interface Trial { ratio: number; verdict: MemberVerdict }
  */
 export interface PreparedGroup {
   size: number;
-  run(profile: SteelProfile, from: number, to: number): Trial | null;
-  mayPass(profile: SteelProfile): boolean;
+  /** The members' element ids, in the order `run` counts them: members with nothing to check are left out. */
+  ids: readonly number[];
+  /** `screen`: without the engine gate, for a search that confirms what it keeps (`checkSteelMember`). */
+  run(profile: SteelProfile, from: number, to: number, screen?: boolean): Trial | null;
+  mayPass(profile: SteelProfile, from?: number, to?: number): boolean;
 }
 
 /** Two readings of parts of a group as one. */
@@ -99,11 +130,14 @@ export interface SheetChecker {
   search(ids: readonly number[], family: ProfileFamily, worst?: readonly number[], criteria?: ProposalCriteria): Generator<void, { profile: SteelProfile; trial: Trial } | null>;
 }
 
-/** What a proposed profile must meet besides passing: a ratio no higher than `target` (≤ 1) and a depth no greater than `maxDepth`, mm. */
-export interface ProposalCriteria { target?: number; maxDepth?: number }
+/**
+ * What a proposed profile must meet besides passing: a ratio no higher than `target` (≤ 1), a depth
+ * no greater than `maxDepth`, mm, and a weight no less than `minWeight`, kg/m (`floorOf`).
+ */
+export interface ProposalCriteria { target?: number; maxDepth?: number; minWeight?: number }
 
-const targetOf = (c?: ProposalCriteria) => Math.min(c?.target ?? 1, 1);
-const fitsDepth = (p: SteelProfile, c?: ProposalCriteria) => !(c?.maxDepth && c.maxDepth > 0 && p.h > c.maxDepth);
+export const targetOf = (c?: ProposalCriteria) => Math.min(c?.target ?? 1, 1);
+export const fits = (p: SteelProfile, c?: ProposalCriteria) => !(c?.maxDepth && c.maxDepth > 0 && p.h > c.maxDepth) && !(c?.minWeight && p.weight < c.minWeight - 1e-9);
 
 /** Run a search to its end. */
 export function drain<T>(it: Generator<void, T>): T {
@@ -168,13 +202,12 @@ function appChecker(code: SteelSheetCode, spec: SteelSpec): SheetChecker {
       const { members, materialOf } = membersFor(ids);
       const material = members.length ? materialOf.get(members[0]!.elementId) : undefined;
       if (!material) return null;
+      const amplified = amplifiedNow();
       return {
         size: members.length,
-        run(profile, from, to) {
-          const v = verdictFor(profile, members.slice(from, to), material, {}, false, spec);
-          return v ? { ratio: v.ratio, verdict: v.ratio > 1 ? 'fail' : v.passes ? 'ok' : 'incomplete' } : null;
-        },
-        mayPass: (p) => !I_FAMILIES.includes(p.family as ProfileFamily) || mayPass(p, members, material),
+        ids: members.map((m) => m.elementId),
+        run: (profile, from, to, screen = false) => memberTrial(profile, members.slice(from, to), material, screen, spec, amplified),
+        mayPass: (p, from = 0, to = members.length) => !I_FAMILIES.includes(p.family as ProfileFamily) || mayPass(p, members.slice(from, to), material),
       };
     },
     lightest(ids, family, worst, criteria) { return drain(this.search(ids, family, worst, criteria))?.profile ?? null; },
@@ -182,20 +215,21 @@ function appChecker(code: SteelSheetCode, spec: SteelSpec): SheetChecker {
       const { members, materialOf } = membersFor(ids);
       const material = members.length ? materialOf.get(members[0]!.elementId) : undefined;
       if (!material) return null;
+      const amplified = amplifiedNow();
       const target = targetOf(criteria);
       const head = new Set((worst ?? []).slice(0, SCREEN));
       const few = members.filter((m) => head.has(m.elementId));
       for (const p of familyByWeight(family)) {
-        if (!fitsDepth(p, criteria) || (I_FAMILIES.includes(family) && !mayPass(p, members, material))) continue;
+        if (!fits(p, criteria) || (I_FAMILIES.includes(family) && !mayPass(p, members, material))) continue;
         yield;
         if (few.length && few.length < members.length) {
-          const quick = verdictFor(p, few, material, {}, true, spec);
-          if (!quick || quick.ratio > target) continue;
+          const quick = memberTrial(p, few, material, true, spec, amplified);
+          if (!quick || quick.ratio > target || quick.verdict === 'fail') continue;
         }
-        const screen = yield* worstRatio(p, members, material, true, spec, target);
-        if (screen === null || screen.ratio > target) continue;
-        const v = yield* worstRatio(p, members, material, false, spec, target);
-        if (v !== null && v.ratio <= target) return { profile: p, trial: v };
+        const screen = yield* worstRatio(p, members, material, true, spec, amplified, target);
+        if (screen === null || screen.ratio > target || screen.verdict === 'fail') continue;
+        const v = yield* worstRatio(p, members, material, false, spec, amplified, target);
+        if (v !== null && v.ratio <= target && v.verdict !== 'fail') return { profile: p, trial: v };
       }
       return null;
     },
@@ -263,9 +297,9 @@ function engineChecker(code: SteelSheetCode, other: OtherCode): SheetChecker {
       let bound: { members: ReturnType<typeof membersFor>['members']; material: Parameters<typeof mayPass>[2] | undefined } | null = null;
       return {
         size: order.length,
+        ids: order,
         run(profile, from, to) {
-          const full = profileToSectionFull(profile);
-          const ctxs = contextsOf(from, to).map((c) => ({ ...c, section: { ...c.section, ...full, name: profile.name, profileFamily: profile.family } }));
+          const ctxs = contextsOf(from, to).map((c) => ({ ...c, section: { ...sectionFor(profile, c.section), id: c.section.id } }));
           const run = runOtherCode(other, ctxs as never);
           let ratio = 0;
           let verdict: MemberVerdict = 'ok';
@@ -276,10 +310,11 @@ function engineChecker(code: SteelSheetCode, other: OtherCode): SheetChecker {
           }
           return run.errorKey ? null : { ratio, verdict };
         },
-        mayPass(p) {
+        mayPass(p, from = 0, to = order.length) {
           if (!I_FAMILIES.includes(p.family as ProfileFamily)) return true;
-          if (!bound) { const { members, materialOf } = membersFor(ids); bound = { members, material: members.length ? materialOf.get(members[0]!.elementId) : undefined }; }
-          return !bound.material || mayPass(p, bound.members, bound.material);
+          if (!bound) { const { members, materialOf } = membersFor(order); bound = { members, material: members.length ? materialOf.get(members[0]!.elementId) : undefined }; }
+          const these = new Set(order.slice(from, to));
+          return !bound.material || mayPass(p, bound.members.filter((m) => these.has(m.elementId)), bound.material);
         },
       };
     },
@@ -293,7 +328,7 @@ function engineChecker(code: SteelSheetCode, other: OtherCode): SheetChecker {
       const target = targetOf(criteria);
       const over = (t: Trial | null | undefined) => !t || t.verdict === 'fail' || t.ratio > target;
       for (const p of familyByWeight(family)) {
-        if (!fitsDepth(p, criteria) || !g.mayPass(p)) continue;
+        if (!fits(p, criteria) || !g.mayPass(p)) continue;
         yield;
         if (few.length && few.length < g.size && over(g.run(p, 0, few.length))) continue;
         let verdict: MemberVerdict | null = 'ok';

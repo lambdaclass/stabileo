@@ -11,6 +11,7 @@ import { catalogueGradeFamily } from '../engine/steel/grade-family';
 import { isVariableMember } from '../section/variable';
 import type { SteelProfile } from '../data/steel-profiles';
 import { steelLengths, type Flange, type FlangeLength, type MemberFlanges } from '../engine/steel/flange-bracing';
+import { steelFunctions, type SteelFunction } from './functions';
 import { VERDICT_RANK, checkerFor, type MemberVerdict, type SheetMember } from './checkers';
 import { steelGroups, type SteelGroup, type SteelRole } from './groups';
 import { paintPerMetre, steelPieces, type SteelPiece } from './pieces';
@@ -43,6 +44,8 @@ export interface SheetPiece extends SteelPiece {
   paintPerM: number | null;
   /** The longer lateral-torsional unbraced length of its two flanges, m. */
   Lb: number;
+  /** What it does in the structure (`functions.ts`). */
+  fn: SteelFunction;
   /** Each flange's longest unbraced length along the piece and where it comes from. */
   flanges: Record<Flange, { Lb: number; source: FlangeLength['source'] }>;
   kStrong?: number;
@@ -110,13 +113,13 @@ function flangeOf(p: SteelPiece, f: Flange, lengths: ReadonlyMap<number, { flang
   return { Lb: Math.max(0, ...each.map((x) => x.Lb)), source };
 }
 
-function pieceOf(p: SteelPiece, verdicts: ReadonlyMap<number, SheetMember>, lengths: ReadonlyMap<number, { flanges: MemberFlanges }>): SheetPiece {
+function pieceOf(p: SteelPiece, verdicts: ReadonlyMap<number, SheetMember>, lengths: ReadonlyMap<number, { flanges: MemberFlanges }>, functions: ReadonlyMap<number, SteelFunction>): SheetPiece {
   const members = p.elementIds.map((id) => verdicts.get(id)!).filter(Boolean);
   const governing = worst(members);
   const section = modelStore.sections.get(p.sectionId);
   const e = modelStore.elements.get(p.elementIds[0]!) as { kStrong?: number; kWeak?: number } | undefined;
   return {
-    ...p, members, ...(governing ? { governing } : {}),
+    ...p, members, ...(governing ? { governing } : {}), fn: functions.get(p.elementIds[0]!) ?? 'beam',
     ratio: members.reduce<number | null>((r, m) => (m.ratio === null ? r : Math.max(r ?? 0, m.ratio)), null),
     verdict: governing?.verdict ?? 'skipped',
     sectionName: section?.name ?? '—',
@@ -144,8 +147,9 @@ export function buildSheet(code: SteelSheetCode): SteelSheet {
   for (const g of groups) for (const id of g.elementIds) groupKey.set(id, g.key);
   const model = modelStore.model;
   const lengths = steelLengths(model as never);
+  const functions = steelFunctions(model as never, ids);
   const pieces = steelPieces(model as never, ids, (id) => groupKey.get(id) ?? '', model.grid?.levels ?? [])
-    .map((p) => pieceOf(p, verdicts, lengths));
+    .map((p) => pieceOf(p, verdicts, lengths, functions));
   const counts: Record<MemberVerdict, number> = { ok: 0, fail: 0, incomplete: 0, skipped: 0 };
   for (const g of groups) for (const m of g.members) counts[m.verdict]++;
   return { code, groups, pieces, counts };

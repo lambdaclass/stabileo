@@ -13,7 +13,8 @@ import { runGlobalSolve } from '../engine/live-calc';
 import { writeProfile } from './steel-optimise.svelte';
 import { loadFamilyOf } from '../codes/families';
 import { buildSheet, type SheetGroup, type SteelSheet } from '../steel-sheets/sheet';
-import { adoptProposals, fixFailing, type FixRun } from '../steel-sheets/fix';
+import { adoptProposals, applyUnify, fixFailing, type FixRun } from '../steel-sheets/fix';
+import { DEFAULT_UNIFY, unifySteps, type UnifyCriteria, type UnifyPlan, type UnifyProgress } from '../steel-sheets/unify';
 import { proposalSteps, worstFirst, type Proposal } from '../steel-sheets/proposals';
 import { DEFAULT_CUT_SETTINGS, type CutSettings } from '../steel-sheets/cut-list';
 import { VERDICT_RANK, checkerFor, joinTrials, type ProposalCriteria, type Trial } from '../steel-sheets/checkers';
@@ -49,6 +50,11 @@ export function cutSettings(): CutSettings {
 export function proposalCriteria(): ProposalCriteria {
   const c = designData().steelSheets?.criteria;
   return { ...(c?.target !== undefined ? { target: c.target } : {}), ...(c?.maxDepth !== undefined ? { maxDepth: c.maxDepth } : {}) };
+}
+
+/** How the project unifies its profiles (`steel-sheets/unify.ts`). */
+export function unifyCriteria(): UnifyCriteria {
+  return { ...DEFAULT_UNIFY, ...designData().steelSheets?.unify };
 }
 
 export function setCutSettings(patch: { waste?: number; stock?: number }): void {
@@ -103,6 +109,32 @@ function createSteelSheets() {
   let proposing = $state<{ done: number; total: number } | null>(null);
   let proposalRun = 0;
   /** What the pickers have read on the sheet on screen, by group; `done` once the whole family is. */
+  let unify = $state.raw<{ sheet: SteelSheet; plan: UnifyPlan | null; progress: UnifyProgress | null } | null>(null);
+  let unifyRun = 0;
+
+  /** Read the unified plan against the sheet on screen while the page is idle. */
+  async function planUnify(of: SteelSheet): Promise<void> {
+    const run = ++unifyRun;
+    stopProposals();
+    unify = { sheet: of, plan: null, progress: { done: 0, total: of.pieces.length } };
+    const it = unifySteps(of.code, of, unifyCriteria(), proposalCriteria());
+    try {
+      let r: IteratorResult<UnifyProgress, UnifyPlan> | null = null;
+      while (!r?.done) {
+        const until = await nextIdle();
+        if (run !== unifyRun || !fresh() || !readable()) { if (run === unifyRun) unify = null; return; }
+        do r = it.next(); while (!r.done && performance.now() < until);
+        if (!r.done) unify = { sheet: of, plan: null, progress: r.value };
+      }
+      unify = { sheet: of, plan: r.value, progress: null };
+      if (run === unifyRun && fresh() && readable()) void propose(of);
+    } catch (err) {
+      if (!isEngineError(err)) throw err;
+      error = isEngineUnavailable(err) ? 'engine.unavailable' : 'steelSheet.error.engine';
+      unify = null;
+    }
+  }
+
   let readings = $state.raw<{ sheet: SteelSheet; byGroup: ReadonlyMap<string, { byName: ReadonlyMap<string, CandidateReading>; done: boolean }> } | null>(null);
   let readingGroup: string | null = null;
   let candidateRun = 0;
@@ -338,6 +370,55 @@ function createSteelSheets() {
       manual = [...manual.filter((m) => m.groupKey !== group.key), { groupKey: group.key, from: group.profile.name, to: profile.name, elementIds: group.elementIds }];
     },
 
+    /** The unified plan read for the sheet on screen, or how far it has got. */
+    get unify() { return unify && sheet && unify.sheet === sheet && fresh() ? unify : null; },
+
+    /** Read a unified plan for the whole structure (`steel-sheets/unify.ts`). */
+    planUnify(): void {
+      if (!sheet || !fresh() || !readable() || busy) return;
+      void planUnify(sheet);
+    },
+
+    discardUnify(): void { unifyRun++; unify = null; if (sheet && fresh() && readable()) void propose(sheet); },
+
+    setUnifyCriteria(patch: Partial<UnifyCriteria>): void {
+      const d = designData().steelSheets;
+      patchOwnDesignData({ steelSheets: { ...d, unify: { ...d?.unify, ...patch } } });
+      if (unify) { unifyRun++; unify = null; }
+    },
+
+    /** Put the unified plan in the model and keep it standing round after round, as one undo step. */
+    async applyUnify(): Promise<void> {
+      const plan = unify?.plan;
+      if (!plan || busy || !fresh()) return;
+      busy = true;
+      try {
+        error = null;
+        unifyRun++;
+        unify = null;
+        await finish(() => applyUnify(plan.code, solveAsCalculate, plan, undefined, proposalCriteria()));
+      } finally { busy = false; }
+    },
+
+    /**
+     * Give the members `ids` the catalogue profile `profile`, solve and check again, as one undo
+     * step: a bulk change of the pieces picked in the sheet.
+     */
+    async assignProfile(ids: readonly number[], profile: SteelProfile): Promise<void> {
+      if (busy || ids.length === 0) return;
+      const live = ids.filter((id) => modelStore.elements.has(id));
+      if (live.length === 0) return;
+      busy = true;
+      try {
+        error = null;
+        stopProposals();
+        modelStore.batch(() => writeProfile(modelStore.elements.get(live[0]!)!.sectionId, live, profile, false));
+        fix = null;
+        if (!(await solveAsCalculate())) { error = 'steelSheet.error.solveFailed'; return; }
+        this.verify();
+      } finally { busy = false; }
+    },
+
     /** Change what a proposal must meet, and read the proposals again against the sheet on screen. */
     setCriteria(patch: { target?: number; maxDepth?: number }): void {
       const d = designData().steelSheets;
@@ -359,7 +440,7 @@ function createSteelSheets() {
       if (current) this.verify();
     },
 
-    clear(): void { stopProposals(); candidateRun++; reading = false; readingGroup = null; readings = null; sheet = null; stamp = null; fix = null; manual = []; error = null; proposals = new Map(); },
+    clear(): void { stopProposals(); unifyRun++; unify = null; candidateRun++; reading = false; readingGroup = null; readings = null; sheet = null; stamp = null; fix = null; manual = []; error = null; proposals = new Map(); },
   };
 }
 

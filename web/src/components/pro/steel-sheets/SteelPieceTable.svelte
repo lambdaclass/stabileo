@@ -7,26 +7,32 @@
   import type { Proposal } from '../../../lib/steel-sheets/proposals';
   import SteelPieceDetail from './SteelPieceDetail.svelte';
 
-  let { pieces, sheet, proposals, validated, openKey = $bindable<string | null>(null), onleave }: {
+  /** `selected`: the pieces picked for a change in bulk, by key. */
+  let { pieces, sheet, proposals, validated, openKey = $bindable<string | null>(null), selected = $bindable<ReadonlySet<string>>(new Set()), onleave }: {
     pieces: readonly SheetPiece[];
     sheet: SteelSheet;
     proposals: ReadonlyMap<string, Proposal | null>;
     validated: boolean;
     openKey?: string | null;
+    selected?: ReadonlySet<string>;
     onleave: () => void;
   } = $props();
+  const allOn = $derived(pieces.length > 0 && pieces.every((p) => selected.has(p.key)));
+  function toggleAll() { selected = allOn ? new Set([...selected].filter((k) => !pieces.some((p) => p.key === k))) : new Set([...selected, ...pieces.map((p) => p.key)]); }
+  function toggle(key: string) { const next = new Set(selected); if (next.has(key)) next.delete(key); else next.add(key); selected = next; }
 
   const f2 = (x: number) => x.toFixed(2);
   const tone = (r: number | null) => (r === null ? 'none' : r > 1 ? 'fail' : r > 0.95 ? 'warn' : validated ? 'ok' : 'prov');
   const verdictKey = (v: MemberVerdict) => (v === 'ok' && !validated ? 'steelSheet.verdict.provisional' : `steelSheet.verdict.${v}`);
-  const COLS = 9 + SHEET_COLUMNS.length;
+  const COLS = 11 + SHEET_COLUMNS.length;
 </script>
 
 <div class="spt-wrap">
   <table class="spt" data-testid="steel-piece-table">
     <thead>
       <tr>
-        <th>{t('steelSheet.col.piece')}</th><th>{t('steelSheet.col.level')}</th><th>{t('steelSheet.col.profile')}</th><th>{t('steelSheet.col.grade')}</th>
+        <th class="ck"><input type="checkbox" checked={allOn} onchange={toggleAll} aria-label={t('steelSheet.bulk.selectAll')} data-testid="steel-select-all" /></th>
+        <th>{t('steelSheet.col.piece')}</th><th>{t('steelSheet.col.fn')}</th><th>{t('steelSheet.col.level')}</th><th>{t('steelSheet.col.profile')}</th><th>{t('steelSheet.col.grade')}</th>
         <th class="n">L</th><th class="n" title={t('steelSheet.bracing.colHint')}>Lb ↑ / ↓</th>
         {#each SHEET_COLUMNS as c (c)}<th class="n">{t(`steelSheet.col.${c}`)}</th>{/each}
         <th class="n">{t('steelSheet.col.ratio')}</th><th>{t('steelSheet.col.governs')}</th><th>{t('steelSheet.col.proposal')}</th>
@@ -38,7 +44,9 @@
         {@const prop = proposals.get(p.groupKey)}
         {@const g = p.governing?.governing}
         <tr class="row {p.verdict}" class:open={openKey === p.key} onclick={() => (openKey = openKey === p.key ? null : p.key)} data-testid="steel-piece-row" data-key={p.key} data-verdict={p.verdict}>
+          <td class="ck"><input type="checkbox" checked={selected.has(p.key)} onclick={(e) => e.stopPropagation()} onchange={() => toggle(p.key)} aria-label={pieceName(p, t)} data-testid="steel-select-{p.key}" /></td>
           <td class="nm"><button type="button" aria-expanded={openKey === p.key}>{pieceName(p, t)}</button></td>
+          <td class="dim" data-testid="steel-piece-fn">{t(`steelSheet.fn.${p.fn}`)}</td>
           <td>{p.level ?? '—'}</td>
           <td class="pf">{p.sectionName}</td>
           <td>{p.gradeName}</td>
@@ -72,6 +80,7 @@
   .spt th { text-align: left; font-weight: 500; font-size: 0.64rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--st-text-3); padding: 6px 6px; border-bottom: 1px solid var(--st-hair-strong); white-space: nowrap; position: sticky; top: 0; background: var(--st-surface); }
   .spt td { padding: 5px 6px; border-bottom: 1px solid var(--st-hair); white-space: nowrap; }
   .spt .n { text-align: right; }
+  .ck { width: 22px; }
   .row { cursor: pointer; }
   .row:hover { background: var(--st-surface-2); }
   .row.open { background: var(--st-selected-bg); }

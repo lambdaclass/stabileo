@@ -18,6 +18,9 @@
   import SteelPieceTable from './SteelPieceTable.svelte';
   import SteelCutListView from './SteelCutListView.svelte';
   import SteelFixReport from './SteelFixReport.svelte';
+  import SteelUnifyPanel from './SteelUnifyPanel.svelte';
+  import { familyByWeight } from '../../../lib/engine/steel/profile-optimise';
+  import type { ProfileFamily } from '../../../lib/data/steel-profiles';
   import { SHEET_TABS, type SheetTab } from './tabs';
 
   let { onclose, tab = $bindable<SheetTab>('column') }: { onclose: () => void; tab?: SheetTab } = $props();
@@ -26,6 +29,9 @@
   let failingOnly = $state(false);
   let proposedOnly = $state(false);
   let openKey = $state<string | null>(null);
+  let selected = $state<ReadonlySet<string>>(new Set());
+  let showUnify = $state(false);
+  let bulkProfile = $state('');
 
   const sheet = $derived(steelSheets.sheet);
   const validated = $derived(codeValidated(steelSheets.code));
@@ -40,6 +46,29 @@
   /** The groups on screen with a proposal to change, or failing with theirs not read yet (found when adopted). */
   const toAdopt = $derived([...new Set(shown.map((p) => p.groupKey))].filter((k) => proposals.get(k)?.kind === 'change'
     || (!proposals.has(k) && shown.some((p) => p.groupKey === k && p.verdict === 'fail'))));
+
+  const picked = $derived((sheet?.pieces ?? []).filter((p) => selected.has(p.key)));
+  /** The groups of the picked pieces with a proposal to change, or failing with theirs not read yet. */
+  const pickedToAdopt = $derived([...new Set(picked.map((p) => p.groupKey))].filter((k) => proposals.get(k)?.kind === 'change'
+    || (!proposals.has(k) && picked.some((p) => p.groupKey === k && p.verdict === 'fail'))));
+  /** One catalogue family for all the picked pieces, else none: a profile is offered from it only. */
+  const pickedFamily = $derived.by(() => {
+    const fams = new Set(picked.map((p) => p.profile?.family ?? ''));
+    return fams.size === 1 && !fams.has('') ? ([...fams][0] as ProfileFamily) : null;
+  });
+  const bulkChoices = $derived(pickedFamily ? familyByWeight(pickedFamily) : []);
+  const failingGroups = $derived((sheet?.groups ?? []).filter((g) => g.verdict === 'fail' && g.profile).length);
+  async function assignPicked() {
+    const profile = bulkChoices.find((p) => p.name === bulkProfile);
+    if (!profile) return;
+    await steelSheets.assignProfile(picked.flatMap((p) => p.elementIds), profile);
+    selected = new Set();
+    bulkProfile = '';
+  }
+  async function adoptPicked() {
+    await steelSheets.adopt(pickedToAdopt);
+    selected = new Set();
+  }
 
   function portal(node: HTMLElement) {
     document.body.appendChild(node);
@@ -91,6 +120,8 @@
         <label class="ssw-ctl" title={t('steelSheet.criteria.depthTitle')}>{t('steelSheet.criteria.depth')}
           <input class="num" type="number" min="0" step="10" value={criteria.maxDepth ?? ''} placeholder="—" onchange={(e) => steelSheets.setCriteria({ maxDepth: Number(e.currentTarget.value) || 0 })} disabled={steelSheets.busy} data-testid="steel-criteria-depth" />
         </label>
+        <button type="button" class="ssw-btn" title={t('steelSheet.fixFailingTitle')} onclick={() => steelSheets.correctFailing()} disabled={steelSheets.busy || steelSheets.outOfDate || failingGroups === 0} data-testid="steel-fix-failing">{tp('steelSheet.fixFailing', { n: failingGroups })}</button>
+        <button type="button" class="ssw-btn" class:on={showUnify} aria-pressed={showUnify} onclick={() => (showUnify = !showUnify)} disabled={!sheet} data-testid="steel-unify-open">{t('steelSheet.unify.open')}</button>
         <button type="button" class="ssw-btn primary" title={t('steelSheet.adoptTitle')} onclick={() => steelSheets.adopt(toAdopt)} disabled={steelSheets.busy || steelSheets.outOfDate || toAdopt.length === 0} data-testid="steel-adopt">{tp('steelSheet.adopt', { n: toAdopt.length })}</button>
         <button type="button" class="ssw-btn" onclick={exportCsv} disabled={!sheet} data-testid="steel-export-csv">{t('steelSheet.exportCsv')}</button>
       </div>
@@ -102,6 +133,25 @@
     {#if !validated}<p class="ssw-prov">{t('steelSheet.provisional')}</p>{/if}
     {#if steelSheets.error}<p class="ssw-err" role="alert">{t(steelSheets.error)}</p>{/if}
     {#if steelSheets.fix}<SteelFixReport run={steelSheets.fix} />{/if}
+    {#if showUnify && sheet && tab !== 'cut'}<SteelUnifyPanel />{/if}
+    {#if picked.length && tab !== 'cut'}
+      <div class="ssw-bulk" role="toolbar" aria-label={t('steelSheet.bulk.label')} data-testid="steel-bulk">
+        <strong>{tp('steelSheet.bulk.selected', { n: picked.length })}</strong>
+        <button type="button" class="ssw-btn primary" onclick={adoptPicked} disabled={steelSheets.busy || steelSheets.outOfDate || pickedToAdopt.length === 0} data-testid="steel-bulk-adopt">{tp('steelSheet.adopt', { n: pickedToAdopt.length })}</button>
+        {#if pickedFamily}
+          <label class="ssw-ctl">{t('steelSheet.bulk.profile')}
+            <select bind:value={bulkProfile} data-testid="steel-bulk-profile">
+              <option value="">—</option>
+              {#each bulkChoices as p (p.name)}<option value={p.name}>{p.name} · {p.weight.toFixed(1)} kg/m</option>{/each}
+            </select>
+          </label>
+          <button type="button" class="ssw-btn" onclick={assignPicked} disabled={steelSheets.busy || !bulkProfile} title={t('steelSheet.bulk.assignTitle')} data-testid="steel-bulk-assign">{t('steelSheet.bulk.assign')}</button>
+        {:else}
+          <span class="ssw-dim">{t('steelSheet.bulk.mixed')}</span>
+        {/if}
+        <button type="button" class="ssw-btn" onclick={() => (selected = new Set())} data-testid="steel-bulk-clear">{t('steelSheet.bulk.clear')}</button>
+      </div>
+    {/if}
     {#if !sheet}
       <p class="ssw-empty" data-testid="steel-sheet-need-solve">{t('steelSheet.needSolve')}</p>
       <button type="button" class="ssw-btn primary" onclick={() => steelSheets.recalculate()} disabled={steelSheets.busy}>{t('steelSheet.recalculate')}</button>
@@ -110,7 +160,7 @@
     {:else if shown.length === 0}
       <p class="ssw-empty" data-testid="steel-role-empty">{t(roleCounts(sheet.pieces, tab).n ? 'steelSheet.emptyFilter' : 'steelSheet.emptyRole')}</p>
     {:else}
-      <SteelPieceTable pieces={shown} {sheet} {proposals} {validated} bind:openKey onleave={onclose} />
+      <SteelPieceTable pieces={shown} {sheet} {proposals} {validated} bind:openKey bind:selected onleave={onclose} />
     {/if}
   </div>
 </div>
@@ -134,6 +184,8 @@
   .ssw-btn:disabled { opacity: 0.5; cursor: default; }
   .ssw-btn:focus-visible, .ssw-tabs button:focus-visible, .ssw-ctl select:focus-visible { outline: 2px solid var(--st-interactive); outline-offset: 1px; }
   .ssw-close { min-width: 30px; }
+  .ssw-btn.on { border-color: var(--st-interactive); }
+  .ssw-bulk { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 6px 10px; border-radius: 6px; background: var(--st-selected-bg); font-size: 0.74rem; position: sticky; top: 0; z-index: 2; }
   .ssw-body { flex: 1; overflow: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
   .ssw-prov { margin: 0; padding: 6px 10px; border-radius: 4px; font-size: 0.72rem; background: var(--st-provisional-bg); color: var(--st-provisional-text); }
   .ssw-err { margin: 0; font-size: 0.74rem; color: var(--st-red-text); }

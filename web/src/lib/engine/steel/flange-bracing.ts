@@ -55,9 +55,10 @@ type P = { x: number; y: number; z?: number };
 
 /**
  * The runs of the given elements. `piece`: as fabricated, so only a member that is not upright goes
- * on past a node where others arrive, and only into one of its own section and grade.
+ * on past a node where others arrive, and only into one of its own section and grade. `line`: the
+ * straight line of one section and grade, whatever arrives at its nodes.
  */
-export function steelRuns(model: RunModel, opts: { piece?: boolean; ids?: Iterable<number> } = {}): Map<number, SteelRun> {
+export function steelRuns(model: RunModel, opts: { piece?: boolean; line?: boolean; ids?: Iterable<number> } = {}): Map<number, SteelRun> {
   const want = opts.ids ? new Set(opts.ids) : null;
   const incident = new Map<number, number[]>();
   for (const e of model.elements.values()) {
@@ -89,7 +90,8 @@ export function steelRuns(model: RunModel, opts: { piece?: boolean; ids?: Iterab
     if (on.length !== 1) return null;
     const other = on[0]!;
     const o = model.elements.get(other)!;
-    if (opts.piece && (o.sectionId !== e.sectionId || o.materialId !== e.materialId)) return null;
+    if ((opts.piece || opts.line) && (o.sectionId !== e.sectionId || o.materialId !== e.materialId)) return null;
+    if (opts.line) return want && !want.has(other) ? null : other;
     const rest = list.filter((r) => r !== from && r !== other);
     if (rest.length === 0) return want && !want.has(other) ? null : other;
     const u = geo.get(from)!.u;

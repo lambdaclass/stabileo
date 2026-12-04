@@ -16,7 +16,7 @@ import { completeResultDemands } from '../engine/result-demand-gate';
  *     anything else is shown as it is, one pass at a time, never iterated behind the user's back.
  */
 import { isEngineError, isEngineUnavailable, engineFailureText } from '../engine/engine-unavailable';
-import { modelStore } from './model.svelte';
+import { modelStore, type Section } from './model.svelte';
 import { resultsStore } from './results.svelte';
 import { activePerCombo3D, activeCombinations, activeResultSet3D, designCombinationsWithheld } from './active-results';
 import { computeStationDemands, steelDemandOf, steelMemberLengths, steelSegmentDiagram } from '../engine/verification-service';
@@ -30,6 +30,7 @@ import { isDesignedMember, maskAxialDemand } from '../engine/design/behaviour-de
 import { isVariableMember } from '../section/variable';
 import { materialFamilyOf } from '../engine/steel/material-family';
 import { catalogueGradeFamily } from '../engine/steel/grade-family';
+import { resolveOnCreate } from './canonical-sections';
 import { steelCheckerFor } from '../engine/steel/member-checkers';
 
 export type OptimiseScope = 'section' | 'member' | 'group';
@@ -203,9 +204,31 @@ function groups(scope: OptimiseScope, ids?: readonly number[]) {
  * its orientation and reusing a section only when it is that profile with the same properties.
  * Call inside `modelStore.batch` for one undoable edit.
  */
-export function writeProfile(sectionId: number, elementIds: readonly number[], p: SteelProfile, wholeSection: boolean): void {
+/** The fields a catalogue profile is written to a section with. */
+export function profileFields(p: SteelProfile) {
   const full = profileToSectionFull(p);
-  const fields = { name: p.name, profileFamily: p.family, a: full.a, iy: full.iy, iz: full.iz, j: full.j, b: full.b, h: full.h, shape: full.shape, tw: full.tw, tf: full.tf, t: full.t };
+  return { name: p.name, profileFamily: p.family, a: full.a, iy: full.iy, iz: full.iz, j: full.j, b: full.b, h: full.h, shape: full.shape, tw: full.tw, tf: full.tf, t: full.t };
+}
+
+const candidates = new Map<string, Section>();
+
+/**
+ * A catalogue profile as the model would hold it once written: its fields and its own canonical
+ * geometry, which the plastic moduli and the constants are read from. A trial must read this one,
+ * never another section's geometry with the profile's numbers on top.
+ */
+export function candidateSection(p: SteelProfile, rotation = 0): Section {
+  const key = `${p.family}|${p.name}|${rotation}`;
+  let s = candidates.get(key);
+  if (!s) {
+    s = resolveOnCreate({ id: -1, ...profileFields(p), rotation } as Section);
+    if (s.canonical?.kind === 'geometry-backed') candidates.set(key, s);
+  }
+  return s;
+}
+
+export function writeProfile(sectionId: number, elementIds: readonly number[], p: SteelProfile, wholeSection: boolean): void {
+  const fields = profileFields(p);
   // A section a member of variable section names at end J is shared too: that member is
   // not designed, and an update in place would turn its taper round.
   const allUsersChosen = [...modelStore.elements.values()].every(e =>
