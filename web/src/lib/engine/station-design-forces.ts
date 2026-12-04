@@ -1615,14 +1615,12 @@ function columnCapacity(
     } else if (Nu < phiPtMax - 0.1) {
       // Tension beyond what the yielded bars carry
       ratio = Math.abs(phiPtMax) / NuAbs;
-    } else if (MuAbs < 0.01) {
-      // capacity/demand here: a section with no axial capacity is 0 (utilization ∞), never 999.
-      ratio = Nu >= 0
+    } else {
+      const axialRatio = Nu >= 0
         ? (phiPn > 0.01 ? phiPn / Math.max(NuAbs, 1e-9) : 0)
         : Math.abs(phiPtMax) / NuAbs;
-    } else {
-      // Direct: capacity/demand for moment at this axial load
-      ratio = phiMn > 0.01 ? phiMn / MuAbs : 0;
+      const momentRatio = phiMn > 0.01 ? phiMn / MuAbs : 0;
+      ratio = MuAbs === 0 ? axialRatio : MuAbs < 0.01 ? Math.min(axialRatio, momentRatio) : momentRatio;
     }
   } else {
     // Not verifiable without the bars' positions: capacity/demand 0, a failure.
