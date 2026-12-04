@@ -12,6 +12,7 @@
   import { untrack } from 'svelte';
   import { t } from '../../../lib/i18n';
   import type { ProfileSource, ProfileEntry, ProfileId } from '../../../lib/profiles/catalogue';
+  import { sortableWhenCapped, tableRows } from '../../../lib/profiles/table-sort';
   import { scopeFamilies, scopeQuery, type CatalogueScope } from '../../../lib/profiles/catalogue-scope';
   import CatalogueScopeSelect from '../../catalogue/CatalogueScopeSelect.svelte';
   import FamilyCombobox from '../../catalogue/FamilyCombobox.svelte';
@@ -58,21 +59,11 @@
     heightMinMm: bound(hMin),
     heightMaxMm: bound(hMax),
   }));
-  const rows = $derived.by(() => {
-    const list = matched.slice(0, SHOWN).map((e) => ({ e, p: propsOf(e) }));
-    const val = (r: (typeof list)[number]) => (sortKey === 'name' ? null : r.p[sortKey].value);
-    return list.sort((a, b) => {
-      if (sortKey === 'name') return (ascending ? 1 : -1) * a.e.name.localeCompare(b.e.name, undefined, { numeric: true });
-      const va = val(a), vb = val(b);
-      // Absent values sink, whichever way the column is sorted.
-      if (va == null) return vb == null ? 0 : 1;
-      if (vb == null) return -1;
-      return ascending ? va - vb : vb - va;
-    });
-  });
-
   /** Resolving an outline costs about 0.7 ms, so a search across the whole catalogue is capped. */
   const SHOWN = 400;
+  const capped = $derived(matched.length > SHOWN);
+  const sortable = (k: PropertyKey | 'name') => !capped || sortableWhenCapped(k);
+  const rows = $derived(tableRows(matched, sortKey, ascending, SHOWN, propsOf));
 
   let cursor = $state(-1);
   $effect(() => {
@@ -112,7 +103,7 @@
   }
   function exportCsv() {
     const head = ['name', 'family', 'standard', ...PROPERTY_ORDER.map((k) => `${SHORT[k]} (${unitOf(k)})`)];
-    const body = rows.map(({ e, p }) => [e.name, e.family, e.standard, ...PROPERTY_ORDER.map((k) => p[k].value ?? '')]);
+    const body = matched.map((e) => { const p = propsOf(e); return [e.name, e.family, e.standard, ...PROPERTY_ORDER.map((k) => p[k].value ?? '')]; });
     const csv = [head, ...body].map((r) => r.map((c) => (typeof c === 'string' && /[",;]/.test(c) ? `"${c.replace(/"/g, '""')}"` : String(c))).join(',')).join('\n');
     downloadText(csv, 'profiles.csv', 'text/csv');
   }
@@ -121,7 +112,8 @@
 <div class="browser" data-testid="profile-table-browser">
   <div class="bar">
     <input type="search" bind:this={search} bind:value={text} onkeydown={keydown} placeholder={t('profileTable.search')}
-           role="combobox" aria-expanded="true" aria-controls="profile-table-rows" data-testid="profile-search" />
+           role="combobox" aria-expanded="true" aria-controls="profile-table-rows"
+           aria-activedescendant={rows[cursor] ? `profile-row-${cursor}` : undefined} data-testid="profile-search" />
     <button type="button" onclick={exportCsv} data-testid="profile-table-csv">CSV</button>
   </div>
   <div class="filters">
@@ -145,7 +137,7 @@
            aria-label={t('steel.profileSelector.depthMax')} data-testid="profile-hmax" />
     <span>mm</span>
     <p class="count" role="status" data-testid="profile-count">
-      {t('profileTable.count').replace('{n}', String(matched.length))}{matched.length > SHOWN ? ` · ${t('profileTable.capped').replace('{n}', String(SHOWN))}` : ''}
+      {t('profileTable.count').replace('{n}', String(matched.length))}{capped ? ` · ${t('profileTable.capped').replace('{n}', String(SHOWN))}` : ''}
     </p>
   </div>
   <div class="wrap" bind:this={wrapEl}>
@@ -155,7 +147,8 @@
           <th><button type="button" onclick={() => sortBy('name')}>{t('profileTable.name')}{sortKey === 'name' ? (ascending ? ' ▲' : ' ▼') : ''}</button></th>
           {#each PROPERTY_ORDER as k (k)}
             <th title={t(`steel.props.label.${k}`)}>
-              <button type="button" data-testid="profile-table-sort-{k}" onclick={() => sortBy(k)}>
+              <button type="button" data-testid="profile-table-sort-{k}" onclick={() => sortBy(k)} disabled={!sortable(k)}
+                      title={sortable(k) ? undefined : t('profileTable.sortCapped').replace('{n}', String(SHOWN))}>
                 {SHORT[k]}{sortKey === k ? (ascending ? ' ▲' : ' ▼') : ''}
               </button>
               <span class="u">{unitOf(k)}</span>
@@ -163,11 +156,11 @@
           {/each}
         </tr>
       </thead>
-      <tbody id="profile-table-rows">
+      <tbody id="profile-table-rows" role="listbox">
         {#each rows as r, i (r.e.id)}
-          <tr class:sel={r.e.id === selected} class:cur={i === cursor} data-cursor={i === cursor}
+          <tr id="profile-row-{i}" role="option" aria-selected={r.e.id === selected} class:sel={r.e.id === selected} class:cur={i === cursor} data-cursor={i === cursor}
               data-testid="profile-table-row" onclick={() => onPick(r.e.id)} onmouseenter={() => (cursor = i)}>
-            <td class="name"><button type="button" tabindex="-1" data-testid="profile-option-{r.e.id}" aria-selected={r.e.id === selected}
+            <td class="name"><button type="button" tabindex="-1" data-testid="profile-option-{r.e.id}"
                 onclick={(ev) => { ev.stopPropagation(); onPick(r.e.id); }}>{r.e.name}</button>
               {#if r.e.standardDiffersFromFamily}<span class="own-std" title={r.e.standard}
                 data-testid="profile-own-std-{r.e.id}">{r.e.standardsBody}</span>{/if}</td>
@@ -215,6 +208,7 @@
   table { border-collapse: collapse; font-size: 0.66rem; width: 100%; }
   th { position: sticky; top: 0; background: var(--st-surface-2); color: var(--st-text-3); font-weight: normal; padding: 2px 4px; text-align: right; white-space: nowrap; }
   th:first-child { text-align: left; }
+  th button:disabled { opacity: 0.45; cursor: default; }
   th button { background: none; border: none; color: var(--st-text-2); cursor: pointer; padding: 0; font-size: 0.66rem; }
   th .u { display: block; font-size: 0.58rem; }
   td { padding: 1px 4px; text-align: right; font-family: var(--st-mono, monospace); color: var(--st-text); white-space: nowrap; border-top: 1px solid var(--st-hair); }

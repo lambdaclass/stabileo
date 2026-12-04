@@ -172,7 +172,7 @@ test.describe('the chosen profile persists into the model', () => {
     await applyFromKeyboard(page);
     await trigger(page).click();
     // Reopened, the selection is still marked, so a user can see what they picked.
-    await expect(page.getByTestId('profile-option-UPN 140')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByTestId('profile-option-UPN 140').locator('xpath=ancestor::tr[1]')).toHaveAttribute('aria-selected', 'true');
   });
 });
 

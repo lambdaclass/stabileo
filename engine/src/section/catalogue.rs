@@ -533,6 +533,11 @@ pub fn tapered_i_section(
     // The toe is bounded by the flange's thickness at the tip, as in `tapered_channel`.
     let r_root = r_root.min(hb - tb).min(hh - tf);
     let r_toe = r_toe.min(hb - tb).min(tip_thickness);
+    // Both fillets share the overhang: sized apart, they could overlap and cross the outline.
+    let (r_root, r_toe) = match r_root + r_toe {
+        sum if sum > hb - tb => (r_root * (hb - tb) / sum, r_toe * (hb - tb) / sum),
+        _ => (r_root, r_toe),
+    };
     let n = arc_segments.max(1);
 
     let mut q: Vec<[f64; 2]> = vec![[0.0, hh], [hb, hh]];
@@ -1314,6 +1319,18 @@ mod rolled_profile_validation {
         let tip = 9.4 - 0.1405 * (75.0 - (150.0 + 6.7) / 4.0);
         let held = props(&tapered_i_section(300.0, 150.0, 6.7, 9.4, 0.1405, 15.0, tip, (150.0 + 6.7) / 4.0, 8, src()).unwrap());
         assert!((big.0 / held.0 - 1.0).abs() < 1e-12, "{} vs {}", big.0, held.0);
+    }
+
+    #[test]
+    fn fillets_that_would_overlap_on_the_overhang_share_it() {
+        // Overhang (80 − 6)/2 = 37 mm; root 30 and toe 10.7 (the tip) would take 40.7 of it.
+        let k = 37.0 / 40.7;
+        let shared = props(&tapered_i_section(200.0, 80.0, 6.0, 10.7, 0.0, 30.0, 10.7, 21.5, 8, src()).unwrap());
+        let scaled = props(&tapered_i_section(200.0, 80.0, 6.0, 10.7, 0.0, 30.0 * k, 10.7 * k, 21.5, 8, src()).unwrap());
+        for (got, want) in [(shared.0, scaled.0), (shared.1, scaled.1), (shared.2, scaled.2)] {
+            assert!((got / want - 1.0).abs() < 1e-12, "{got} vs {want}");
+        }
+        assert!(shared.0 < 2.0 * 80.0 * 10.7 + (200.0 - 2.0 * 10.7) * 6.0 + 4.0 * 37.0 * 37.0);
     }
 
     #[test]

@@ -99,7 +99,7 @@
 
   let scope = $state<MaterialScope>('all');
   // A dialog narrowed to some materials opens on the first of them; the full one on all.
-  let category = $state<string>(untrack(() => (categories ? categories[0] : 'all')));
+  let category = $state<string>(untrack(() => categories?.[0] ?? 'all'));
   let query = $state('');
 
   const offered = $derived(source.list({}).filter((p) => !categories || categories.includes(p.category)));

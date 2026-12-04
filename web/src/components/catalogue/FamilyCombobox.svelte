@@ -56,10 +56,30 @@
       : value.length === 1 ? label(value[0]) : value.map((f) => familyName(source, f)).join(', '),
   );
 
+  /** Room for the list below the trigger, else above it, inside whatever clips the popover. */
+  let above = $state(false);
+  let listMax = $state(320);
+  function fit() {
+    if (!root) return;
+    let clip = { top: 0, bottom: window.innerHeight };
+    for (let el = root.parentElement; el; el = el.parentElement) {
+      if (/(hidden|auto|scroll|clip)/.test(getComputedStyle(el).overflowY)) {
+        const r = el.getBoundingClientRect();
+        clip = { top: Math.max(clip.top, r.top), bottom: Math.min(clip.bottom, r.bottom) };
+        break;
+      }
+    }
+    const r = root.getBoundingClientRect();
+    const below = clip.bottom - r.bottom - 52, over = r.top - clip.top - 52;
+    above = below < 200 && over > below;
+    listMax = Math.max(120, Math.min(320, above ? over : below));
+  }
+
   async function toggle() {
     open = !open;
     if (open) {
       query = '';
+      fit();
       await tick();
       search?.focus();
       const at = flat.indexOf(value[0]);
@@ -117,7 +137,7 @@
   </button>
 
   {#if open}
-    <div class="fcb-pop">
+    <div class="fcb-pop" class:above style:--fcb-list-max="{listMax}px">
       <div class="fcb-head">
         <input
           bind:this={search}
@@ -200,7 +220,8 @@
     flex: none; padding: 0 8px; font-size: 0.68rem; cursor: pointer;
     background: none; color: var(--st-text-2); border: 1px solid var(--st-hair); border-radius: 4px;
   }
-  .fcb-list { max-height: 320px; overflow-y: auto; display: flex; flex-direction: column; }
+  .fcb-pop.above { top: auto; bottom: calc(100% + 4px); }
+  .fcb-list { max-height: var(--fcb-list-max, 320px); overflow-y: auto; display: flex; flex-direction: column; }
   .fcb-group {
     position: sticky; top: 0; margin: 6px 0 2px; padding: 2px 4px;
     background: var(--st-surface-2, var(--st-surface));
