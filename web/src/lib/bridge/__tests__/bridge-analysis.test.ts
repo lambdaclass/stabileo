@@ -7,6 +7,7 @@ import { initSolver } from '../../engine/wasm-solver';
 import { applyBridge, bridgeData, BRIDGE_GROUP_KIND } from '../apply';
 import { analyzeBridge } from '../analysis';
 import { checkGirders } from '../checks';
+import { bridgeReportHtml } from '../report';
 import { reinforcedWeight } from '../codes';
 import { boxProps } from '../girders';
 import { defaultBridgeSpec, girderProps, type BridgeSpec } from '../spec';
@@ -44,6 +45,12 @@ describe('a bridge in the model', () => {
     expect(checks).toHaveLength(10);
     for (const c of checks) for (const row of c.rows) expect(row.ratio, `${row.key} girder ${c.line} span ${c.span}`).toBeLessThanOrEqual(1 + 1e-9);
     expect(checks[0]!.camber!.erection).toBeGreaterThan(0);
+    const html = bridgeReportHtml(spec, r, checks, (k, p) => (p ? `${k}${JSON.stringify(p)}` : k), 'Report');
+    expect(html.startsWith('<!doctype html>')).toBe(true);
+    expect(html.match(/<h3>/g)).toHaveLength(10);
+    expect(html).toContain('CIRSOC 802 5.8.3.4');
+    expect(html).toContain('bridge.check.serviceTension');
+    expect(html).not.toMatch(/<script|src=/);
     for (const c of checks) {
       expect(c.rating!.inventory, `girder ${c.line} span ${c.span}`).toBeGreaterThanOrEqual(1);
       expect(c.rating!.operating).toBeCloseTo((c.rating!.inventory * 1.75) / 1.35, 9);
