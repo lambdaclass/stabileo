@@ -36,6 +36,10 @@ function read(now = Date.now()): AdConsentState {
   return null;
 }
 
+function globalPrivacyControl(): boolean {
+  return typeof navigator !== 'undefined' && (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true;
+}
+
 let state = $state<AdConsentState>(read());
 let available = $state(false);
 let asking = $state(false);
@@ -47,10 +51,12 @@ export const adConsent = {
   get available() { return available; },
   get asking() { return asking; },
 
+  /** A browser that sends Global Privacy Control has already declined: it is not asked, and can still accept from the footer or the editor. */
   offer(grant: () => void): void {
     available = true;
     onGrant.add(grant);
     if (state === 'granted') grant();
+    else if (state === null && globalPrivacyControl()) state = 'denied';
     else if (state === null) asking = true;
   },
 

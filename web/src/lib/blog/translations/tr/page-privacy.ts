@@ -25,7 +25,7 @@ const body: StandingPage['i18n']['en'] = {
         "Hesap: Google hesabınızla giriş yaptığınızda Google'ın bize ilettiği ad, soyad, fotoğraf, e-posta ve tanımlayıcı ile, girerseniz şirket, unvan, ülke ve dil. Parolaları saklamayız.",
         "Oturumlar: hesabınızı korumak için her girişin IP adresi ve tarayıcısı ile Stabileo'yu en son ne zaman kullandığınız. IP adresinden, kimseye göndermeden kendi sunucumuzda yaklaşık ülke ve şehri çıkarırız; böylece Stabileo'nun nereden kullanıldığını biliriz.",
         "Onaylar: neyi ve ne zaman kabul ettiğiniz, kullandığınız IP adresi ve tarayıcıyla birlikte.",
-        "Bulut projeleri: hesabınızdan kaydetmeyi seçtikleriniz. Hesabınızı oluşturduğunuzda bunları anonimleştirilmiş olarak Stabileo'yu geliştirmek için kullanmamız açık gelir; istediğiniz zaman profilinizden kapatabilirsiniz.",
+        "Bulut projeleri: hesabınızdan kaydetmeyi seçtikleriniz. Bunları anonimleştirilmiş olarak Stabileo'yu geliştirmek için yalnızca hesabı oluştururken veya profilinizden bu seçeneği açarsanız kullanırız; dilediğiniz zaman kapatabilirsiniz.",
         "Geri bildirim: profilinizden bize yazdıklarınız ve eklerseniz açık model.",
         "Anonim kullanım: hesabınız varsa oluşturduğunuz andan itibaren açıktır; hesabınız yoksa yalnızca paylaşmayı seçerseniz. Bunu istediğiniz zaman Ayarlar'dan veya profilinizden değiştirebilirsiniz. Hangi araçları kullandığınız bilgisidir; modellerinizden hiçbir veri içermez ve hesabınıza bağlı değildir."
       ]
@@ -106,8 +106,13 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Oturumunuz ve tercihleriniz için, reklam çerezleriyle ilgili kararınız dahil, tarayıcının yerel depolama alanını kullanırız. Yalnızca kabul ederseniz, ziyaretinizin nereden geldiğini (bağlantının parametreleri ve yönlendiren site) 30 gün boyunca saklayan stb_visit adlı birinci taraf çerezi yerleştiririz; Meta pikseli ve Google Etiket Yöneticisi de kendi çerezlerini yerleştirir. Kararınızı istediğiniz zaman sitenin sayfalarının altındaki Reklam çerezleri bağlantısından değiştirebilirsiniz."
-    }
+      "t": "Oturumunuz ve tercihleriniz için, reklam çerezleriyle ilgili kararınız dahil, tarayıcının yerel depolama alanını kullanırız; bu kararı 6 ay saklarız. Anonim kullanım verilerini paylaşırsanız, her 13 ayda bir yenilenen rastgele bir kurulum kimliği de saklarız. Yalnızca reklam çerezlerini kabul ederseniz şunlar yerleştirilir: ziyaretinizin nereden geldiğini (bağlantının parametreleri ve yönlendiren site) 30 gün boyunca saklayan kendi çerezimiz stb_visit; Meta pikselinin _fbp ve _fbc çerezleri, 90 gün; Google'ın _ga ve _gcl_au çerezleri, en fazla 2 yıl. Kararınızı istediğiniz zaman sitenin sayfalarının altındaki veya düzenleyici ayarlarındaki “Reklam çerezleri” bölümünden değiştirebilirsiniz. Tarayıcınız Global Privacy Control sinyalini gönderirse bunu bir ret olarak kabul ederiz."
+    },
+    { "k": "h", "t": "Avrupa Ekonomik Alanı, Birleşik Krallık veya İsviçre'deyseniz" },
+    { "k": "p", "t": "Arjantin'in 25.326 sayılı Kanunu'na ek olarak Genel Veri Koruma Tüzüğü (GDPR) veya ülkenizin eşdeğer düzenlemesi sizi korur. Veri sorumlusu Stabileo SAS'tir. Her kullanımın hukuki dayanağı şöyledir:" },
+    { "k": "ul", "items": ["Hesabınız, bulut projeleriniz, geri bildirimleriniz ve yapay zekâ asistanı: koşulları kabul ederek yaptığınız sözleşmenin ifası (madde 6(1)(b)).", "Oturumların güvenliği ve onaylarınızın kaydı: hizmeti korumak ve neyi kabul ettiğinizi gösterebilmek konusundaki meşru menfaatimiz (madde 6(1)(f)).", "Anonim kullanım ve hesap etkinliği: Stabileo'nun nasıl kullanıldığını anlayıp onu geliştirmek konusundaki meşru menfaatimiz (madde 6(1)(f)). Ayarlar'dan veya profilinizden kapatarak itiraz edebilirsiniz.", "Projelerinizin araştırma için kullanılması: profilinizden geri çekebileceğiniz onayınız (madde 6(1)(a)).", "Reklam çerezleri, Meta pikseli, Google Tag Manager ve Meta'nın Dönüşüm API'si: “Reklam çerezleri” bölümünden geri çekebileceğiniz onayınız (madde 6(1)(a))."] },
+    { "k": "p", "t": "Sunucularımız Almanya'dadır. Avrupa Komisyonu Arjantin'in yeterli koruma sağladığını kabul eder; bu nedenle Stabileo SAS'e aktarım ek güvence gerektirmez. Meta ve Google verileri Amerika Birleşik Devletleri'nde işleyebilir ve AB-ABD Veri Gizliliği Çerçevesi kapsamında sertifikalıdır. Meta pikselinin topladığı veriler için Stabileo SAS ve Meta Platforms Ireland, Meta'nın Ortak Sorumluluk Eki uyarınca ortak veri sorumlusudur." },
+    { "k": "p", "t": "Verilerinize erişim, düzeltme, silme, işlemenin kısıtlanması veya yapılandırılmış bir biçimde bir kopya talep edebilir ve meşru menfaatimize dayanan kullanımlara itiraz edebilirsiniz. Bir onayı geri çekmek, daha önce yapılanları etkilemez. Bir ay içinde yanıt veririz. Ülkenizin veri koruma otoritesine de şikâyette bulunabilirsiniz." },
   ],
   "faqTitle": "Sık sorulan sorular",
   "faq": []

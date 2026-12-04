@@ -67,6 +67,19 @@ describe('advertising consent for the EU rules', () => {
     expect(JSON.parse(storage.getItem('stb_ad_consent')!)).toEqual({ v: 'granted', at: 1_000 });
   });
 
+  it('a browser sending Global Privacy Control is taken as declined: no banner, no tracker, and it can still accept', async () => {
+    const win = stubBrowser();
+    vi.stubGlobal('navigator', { webdriver: false, globalPrivacyControl: true });
+    await startTracking(async () => ids);
+    expect(adConsent.asking).toBe(false);
+    expect(adConsent.state).toBe('denied');
+    expect(win.fbq).toBeUndefined();
+    expect(storage.getItem('stb_ad_consent')).toBeNull();
+
+    adConsent.decide('granted');
+    expect(win.fbq).toBeDefined();
+  });
+
   it('Google gets consent mode granted before its container starts', async () => {
     const win = stubBrowser();
     await startTracking(async () => ids);
