@@ -71,8 +71,8 @@
 <section class="pk-card">
   <h5 class="pk-heading">{t('bridge.loads.design')}</h5>
   <div class="bl-grid">
-    <BridgeNum label={t('bridge.loads.stirrupLegs')} value={s.design.stirrupLegs} step="1" onchange={(v) => edit((x) => (x.design.stirrupLegs = Math.max(1, Math.round(v))))} />
-    <BridgeNum label={t('bridge.loads.stirrupBar')} unit="mm" value={s.design.stirrupBar} onchange={(v) => edit((x) => (x.design.stirrupBar = v))} />
+    <BridgeNum label={t('bridge.loads.stirrupLegs')} value={s.design.stirrupLegs} step="1" onchange={(v) => edit((x) => (x.design.stirrupLegs = Math.max(1, Math.round(v))))} testid="bridge-stirrup-legs" />
+    <BridgeNum label={t('bridge.loads.stirrupBar')} unit="mm" value={s.design.stirrupBar} onchange={(v) => edit((x) => (x.design.stirrupBar = v))} testid="bridge-stirrup-bar" />
     <BridgeNum label={t('bridge.loads.stirrupSpacing')} unit="m" value={s.design.stirrupSpacing} onchange={(v) => edit((x) => (x.design.stirrupSpacing = v))} testid="bridge-stirrup-spacing" />
     <BridgeNum label="fy" unit="MPa" value={s.design.fy} onchange={(v) => edit((x) => (x.design.fy = v))} />
     {#if s.deck.type === 'girders'}

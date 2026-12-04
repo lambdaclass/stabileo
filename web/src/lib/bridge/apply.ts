@@ -9,7 +9,6 @@ import type { GroupMembers } from '../store/model.svelte';
 import { generateBridge, type BridgePlan, type CaseKey, type DesignLine, type Station } from './generate';
 import type { BridgeSpec } from './spec';
 import type { SelfWeightLoad } from '../engine/analysis-settings';
-import { t } from '../i18n';
 
 export const BRIDGE_GROUP_KIND = 'bridge';
 
@@ -76,25 +75,18 @@ const at = (x: number, y: number, z: number) => `${x.toFixed(3)},${y.toFixed(3)}
 
 /**
  * The project's self-weight rules with the bridge left out, since its dead load cases carry its
- * weight: a rule over every member names the others instead, and the shells through a group.
+ * weight: a rule over everything leaves out the bridge's group, so members drawn later still get
+ * their weight; a rule naming members drops the bridge's.
  */
 function selfWeightWithout(bridge: Set<number>, groupId: number | undefined): SelfWeightLoad[] {
   const rules = modelStore.analysis?.selfWeight ?? [];
-  const others = [...modelStore.elements.keys()].filter((id) => !bridge.has(id));
-  const plates = [...modelStore.plates.keys()], quads = [...modelStore.quads.keys()];
-  let shells: number | undefined;
-  const shellGroup = () => (shells ??= modelStore.addGroup(t('selfWeight.caseName'), 'selection', { plates, quads }, { origin: 'derived' }));
   return rules.flatMap((r): SelfWeightLoad[] => {
     if (r.groupId !== undefined) return r.groupId === groupId ? [] : [r];
     if (r.elements !== undefined) {
       const elements = r.elements.filter((id) => !bridge.has(id));
       return elements.length > 0 ? [{ ...r, elements }] : [];
     }
-    const { elements: _e, groupId: _g, ...rest } = r;
-    return [
-      ...(others.length > 0 ? [{ ...rest, elements: others }] : []),
-      ...(plates.length + quads.length > 0 ? [{ ...rest, groupId: shellGroup() }] : []),
-    ];
+    return [groupId === undefined ? r : { ...r, exceptGroupId: groupId }];
   });
 }
 

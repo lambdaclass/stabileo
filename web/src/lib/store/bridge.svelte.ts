@@ -91,6 +91,8 @@ class BridgeUi {
   /** Write the draft into the model: one undo step, replacing the bridge written before. */
   apply(): BridgeMap | null {
     if (this.issues.length) return null;
+    this.session++;
+    this.running = false; this.progress = 0;
     this.missing = null; this.error = null;
     const spec = clone($state.snapshot(this.draft) as BridgeSpec);
     const map = applyBridge(spec, caseNames(), t('bridge.title'));
@@ -125,14 +127,14 @@ class BridgeUi {
     const missing = missingFromModel(data.map);
     if (missing.elements || missing.nodes) { this.missing = missing; this.error = tp('bridge.run.edited', { nodes: missing.nodes, members: missing.elements }); return; }
     this.running = true; this.progress = 0;
-    const session = this.session;
+    const session = this.session, sig = this.signature();
     try {
       const spec = data.spec;
       const results = await analyzeBridge(spec, data.map, { onProgress: (p) => { if (session === this.session) this.progress = p; } });
       if (session !== this.session) return;
       this.results = results;
       this.checks = spec.deck.type === 'girders' ? checkGirders(spec, results) : checkDeckLines(spec, results);
-      this.resultsFor = this.signature();
+      this.resultsFor = sig;
       this.focus = Math.min(this.focus, Math.max(0, this.checks.length - 1));
     } catch (e) {
       if (session === this.session) this.error = e instanceof Error ? e.message : String(e);

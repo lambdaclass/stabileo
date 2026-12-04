@@ -523,7 +523,7 @@ const analysisFields = {
 } satisfies Record<keyof AnalysisSettings, true>;
 
 const selfWeightFields = {
-  caseId: true, direction: true, factor: true, elements: true, groupId: true,
+  caseId: true, direction: true, factor: true, elements: true, groupId: true, exceptGroupId: true,
 } satisfies Record<keyof SelfWeightLoad, true>;
 
 function requireAnalysisInput(value: unknown): void {
@@ -539,7 +539,7 @@ function requireAnalysisInput(value: unknown): void {
   arrayOf('analysis.selfWeight', analysis.selfWeight, (path, value) => {
     const weight = recordAt(path, value);
     requireKnownFields(path, weight, selfWeightFields);
-    recordNumbers(path, weight, { required: ['caseId', 'factor'], optional: ['groupId'] });
+    recordNumbers(path, weight, { required: ['caseId', 'factor'], optional: ['groupId', 'exceptGroupId'] });
     requireInputField(`${path}.direction`, weight.direction === 'X' || weight.direction === 'Y' || weight.direction === 'Z');
     if (weight.elements !== undefined) arrayOf(`${path}.elements`, weight.elements, numberAt);
   });

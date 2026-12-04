@@ -85,7 +85,7 @@
         <button class="pk-btn" onclick={() => (bridgeUi.step = next)} data-testid="bridge-next">{tp('bridge.next', { step: t(`bridge.step.${next}`) })}</button>
       {/if}
       <span class="pk-grow"></span>
-      <button class="pk-btn" onclick={generate} disabled={issues.length > 0 || (!bridgeUi.dirty && !edited)} data-testid="bridge-generate"
+      <button class="pk-btn" onclick={generate} disabled={issues.length > 0 || bridgeUi.running || (!bridgeUi.dirty && !edited)} data-testid="bridge-generate"
               title={t('bridge.generate.hint')}>{bridgeUi.applied ? t('bridge.regenerate') : t('bridge.generate')}</button>
       <button class="pk-btn pk-btn-primary" onclick={run} disabled={issues.length > 0 || bridgeUi.running} data-testid="bridge-run">{t('bridge.run')}</button>
     </div>
