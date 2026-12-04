@@ -129,7 +129,7 @@ pub enum Spec {
     Aisc360,
 }
 
-fn aisc(m: &Cirsoc301MemberData) -> bool {
+pub(crate) fn aisc(m: &Cirsoc301MemberData) -> bool {
     m.spec == Spec::Aisc360
 }
 

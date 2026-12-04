@@ -784,6 +784,20 @@ fn certified_slenderness_encloses_the_f64_ratio() {
     assert!(!res[0].certified_ok);
 }
 
+#[test]
+fn aisc_certifies_without_the_slenderness_it_only_recommends() {
+    let m = tube(6.5, json!({"spec": "aisc360-22"}));
+    let zero = DemandBound { n: 0.0, my: 0.0, mz: 0.0, v_weak: 0.0, v_strong: 0.0 };
+    assert!(check_member(&m, &axial(1.0)).slenderness.is_none());
+    let enc = cirsoc301_ratio_enclosures(&m, &axial(1.0), &zero).unwrap();
+    assert_eq!((enc[6].lo, enc[6].hi), (0.0, 0.0));
+    let res = certify_cirsoc301_members(&CertifiedCirsoc301CheckInput {
+        members: vec![m],
+        demands: vec![BoundedCirsoc301Demand { forces: axial(1.0), bound: zero }],
+    });
+    assert!(res[0].certified_ok);
+}
+
 // ───────────── F.7, F.8, F.11 — tubes, boxes and solid bars ─────────────
 
 fn rhs(h: f64, b: f64, t: f64, extra: Value) -> Cirsoc301MemberData {

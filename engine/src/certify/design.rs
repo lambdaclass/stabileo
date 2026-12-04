@@ -788,6 +788,9 @@ pub fn cirsoc301_ratio_enclosures(
         Ok(cirsoc301_interaction(ar, flex_x, ry))
     })?;
     let slender = |compression: bool| -> Result<Interval, String> {
+        if c3::aisc(m) {
+            return Ok(zero);
+        }
         let Some((limit, _)) = c3::slenderness_limit(m, compression) else { return Ok(zero) };
         c3::member_klr::<Interval>(m).map_or(Ok(zero), |klr| Ok(klr.dv(Interval::point(limit))))
     };
