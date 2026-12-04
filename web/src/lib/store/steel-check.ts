@@ -11,8 +11,10 @@ import { activeCombinations, activePerCombo3D, designCombinationsWithheld } from
 import { computeStationDemands, amplifiedByCompression, runSteelVerification } from '../engine/verification-service';
 import { memberLengths } from '../engine/steel/unbraced-length';
 import type { AnalysisResults3D } from '../engine/types-3d';
+import type { SteelSpec, SteelVerification } from '../engine/codes/argentina/cirsoc301';
 
-export function runSteelCheck(): { checked: number } | { refused: 'noResults' } {
+/** Every steel member checked to `spec` against the analysis on hand, without publishing it. */
+export function computeSteelVerifications(spec?: SteelSpec): SteelVerification[] | { refused: 'noResults' } {
   const results3D = resultsStore.results3D;
   if (!results3D || designCombinationsWithheld()) return { refused: 'noResults' };
   const md = { elements: modelStore.elements, nodes: modelStore.nodes, sections: modelStore.sections, materials: modelStore.materials, supports: modelStore.supports };
@@ -26,7 +28,13 @@ export function runSteelCheck(): { checked: number } | { refused: 'noResults' } 
    * here, and the desk's check read Cb from the element's own diagram: 2,3 on a cantilever.
    */
   const lengths = new Map([...memberLengths(modelStore.model)].map(([id, l]) => [id, { L: l.L, Lb: l.Lb, chain: l.chain, freeEnd: l.freeEnd }]));
-  const verifs = runSteelVerification(results3D, md as never, demands, stations, lengths, amplifiedByCompression([results3D, ...perCombo.values()]));
+  return runSteelVerification(results3D, md as never, demands, stations, lengths, amplifiedByCompression([results3D, ...perCombo.values()]), spec);
+}
+
+/** The CIRSOC 301 check, published to the verification store (the design table, the 3D colours). */
+export function runSteelCheck(): { checked: number } | { refused: 'noResults' } {
+  const verifs = computeSteelVerifications();
+  if (!Array.isArray(verifs)) return verifs;
   verificationStore.setSteel(verifs);
   return { checked: verifs.length };
 }

@@ -1,3 +1,4 @@
+import { withA360 } from './a360';
 import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import type { Translations } from '../../types';
@@ -1568,6 +1569,10 @@ const steelIt: Translations = {
   'steelSheet.takeoff': 'Computo dell\'acciaio',
   'steelSheet.documents': 'Documenti',
   'steelSheet.inventory': 'Inventario e limiti dell\'acciaio',
+  'steelSheet.aisc.basis': 'Lo stesso verificatore del CIRSOC 301-2018, con le espressioni dell’AISC 360-22 dove differiscono: φc = 0,90, E7 per larghezza efficace, F2 con rts, FL = 0,7·Fy, G2.1 con φv = 1,00 per anime laminate.',
+  'steelSheet.aisc.loadHeight': 'Un carico sull’ala superiore divide Cb per 1,4, come mostra il Commentary F1; dichiara l’altezza del carico sull’asta per leggerla al centro di taglio.',
+  'steelSheet.aisc.slenderness': 'I limiti di snellezza 200 e 300 sono raccomandazioni nell’AISC 360-22 (User Notes di D1 ed E2): non vengono verificati.',
+  'steelSheet.aisc.lv': 'L’instabilità a taglio di un tubo tondo prende Lv pari alla lunghezza dell’asta se non è dato, la lettura più bassa.',
 };
 
-export default steelIt;
+export default withA360(steelIt, 'it');

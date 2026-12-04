@@ -147,7 +147,7 @@ const c301En: Record<string, string> = {
   'c301.refuse.chsTooSlender': 'D/t = {Dt} > 0.45·E/Fy = {lim}: E.7.2(c) does not cover this tube',
   'c301.refuse.e4NoJCw': '§E.4: kz·Lz > ky·L and J or Cw is missing for torsional buckling',
   'c301.refuse.e4NoJ': '§E.4: J is missing for flexural-torsional buckling',
-  'c301.refuse.e4ShearCentre': '§E.4: shear centre unknown',
+  'c301.refuse.e4ShearCentre': '§E.4: shear center unknown',
   'c301.refuse.e4Cubic': '§E.4(b.3): the cubic gave no positive root',
   'c301.refuse.ltbNoJ': 'J not available: lateral-torsional buckling (F.2.4c) cannot be evaluated',
   'c301.refuse.f4NoCw': 'Cw not available: the channel rt (F.4.11) cannot be evaluated',

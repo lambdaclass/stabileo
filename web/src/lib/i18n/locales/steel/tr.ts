@@ -1,3 +1,4 @@
+import { withA360 } from './a360';
 import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import type { Translations } from '../../types';
@@ -1623,6 +1624,10 @@ const steelTr: Translations = {
   'steelSheet.takeoff': 'Çelik metrajı',
   'steelSheet.documents': 'Belgeler',
   'steelSheet.inventory': 'Çelik envanteri ve sınırlar',
+  'steelSheet.aisc.basis': 'CIRSOC 301-2018 ile aynı çubuk kontrolü, farklı oldukları yerlerde AISC 360-22 ifadeleriyle: φc = 0.90, etkili genişlikle E7, rts ile F2, FL = 0.7·Fy, haddelenmiş gövdeler için φv = 1.00 ile G2.1.',
+  'steelSheet.aisc.loadHeight': 'Üst başlıktaki bir yük, Commentary F1’de gösterildiği gibi Cb’yi 1.4’e böler; kayma merkezinde okumak için yük yüksekliğini çubukta belirtin.',
+  'steelSheet.aisc.slenderness': '200 ve 300 narinlik sınırları AISC 360-22’de öneridir (D1 ve E2 User Notes): kontrol edilmezler.',
+  'steelSheet.aisc.lv': 'Dairesel bir borunun kayma burkulması, verilmezse Lv’yi çubuk boyu olarak alır; en düşük okuma budur.',
 };
 
-export default steelTr;
+export default withA360(steelTr, 'tr');

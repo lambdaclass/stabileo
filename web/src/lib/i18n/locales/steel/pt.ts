@@ -1,3 +1,4 @@
+import { withA360 } from './a360';
 import { ruptureForce, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import c301Pt from './c301-pt';
@@ -1450,5 +1451,9 @@ const steelPt: Record<string, string> = {
   'steelSheet.takeoff': 'Quantitativo de aço',
   'steelSheet.documents': 'Documentos',
   'steelSheet.inventory': 'Inventário e limites do aço',
+  'steelSheet.aisc.basis': 'O mesmo verificador da CIRSOC 301-2018, com as expressões da AISC 360-22 onde diferem: φc = 0,90, E7 por largura efetiva, F2 com rts, FL = 0,7·Fy, G2.1 com φv = 1,00 para almas laminadas.',
+  'steelSheet.aisc.loadHeight': 'Uma carga na mesa superior divide Cb por 1,4, como mostra o Comentário F1; declare a altura da carga na barra para lê-la no centro de cisalhamento.',
+  'steelSheet.aisc.slenderness': 'Os limites de esbeltez 200 e 300 são recomendações na AISC 360-22 (notas ao usuário de D1 e E2): não são verificados.',
+  'steelSheet.aisc.lv': 'A flambagem por cisalhamento de um tubo circular toma Lv igual ao comprimento da barra se não for dado, a leitura mais baixa.',
 };
-export default steelPt;
+export default withA360(steelPt, 'pt');

@@ -43,7 +43,7 @@ import { autoVerifyFromResults, type AutoVerifyModelData, type AutoVerifyOptions
 import type { ElementVerification } from './codes/argentina/cirsoc201';
 import {
   checkSteelInteraction, steelShapeOf, verifyFlangeCases, withUndeclaredData, worseSteelVerification, steelParamsForDemand,
-  type SteelVerification, type SteelDesignParams, type SteelInteractionResult, type TensionConnection,
+  type SteelVerification, type SteelDesignParams, type SteelSpec, type SteelInteractionResult, type TensionConnection,
 } from './codes/argentina/cirsoc301';
 import { steelNotEvaluated, steelRatio, steelResultLine, steelVerdict, worseSteel } from './codes/argentina/cirsoc301-verdict';
 import { angleSection, type AngleCompressionInput } from './steel/angle-section';
@@ -510,6 +510,7 @@ export function runSteelVerification(
    */
   lengths?: ReadonlyMap<number, { L: number; Lb: number; chain?: readonly number[] }>,
   amplified = false,
+  spec?: SteelSpec,
 ): SteelVerification[] {
   const verifs: SteelVerification[] = [];
   amplified ||= amplifiedByCompression([results3D]);
@@ -555,7 +556,7 @@ export function runSteelVerification(
     const len = lengths?.get(ef.elementId);
     const segment = steelSegmentDiagram(ef.elementId, len, stationDiagrams, model);
     const v = checkSteelMember(ef.elementId, demand, section as SteelSectionData, material as SteelMaterialData,
-      steelMemberLengths(elem as never, len ?? { L, Lb: L }, memberEndsFor(ef.elementId, model as never, len?.chain)), segment);
+      steelMemberLengths(elem as never, len ?? { L, Lb: L }, memberEndsFor(ef.elementId, model as never, len?.chain)), segment, spec ? { spec } : {});
     if (v) verifs.push(heldOnFirstOrder(v, amplified));
   }
 
@@ -948,7 +949,7 @@ export function checkSteelMember(
    * `screen: true` — a search screening candidates: no calculation trace and no gate. Its pass is
    * provisional (`engineRecheck.screened`); the search must confirm what it picks without it.
    */
-  opts: { screen?: boolean } = {},
+  opts: { screen?: boolean; spec?: SteelSpec } = {},
 ): (SteelVerification & { engineRecheck: SteelEngineRecheck }) | null {
   const concurrent = steelConcurrentDemands(demand, elementId);
   requireDemandInventories(concurrent, elementId);
@@ -1049,6 +1050,7 @@ function checkCompleteSteelMember(
   };
 
   const sdp: SteelDesignParams = {
+    ...(opts.spec ? { spec: opts.spec } : {}),
     Fy: material.fy!,
     Fu: (material as SteelMaterialData).fu!,
     E: (material as SteelMaterialData).e!,

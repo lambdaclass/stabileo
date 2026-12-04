@@ -1,3 +1,4 @@
+import { withA360 } from './a360';
 import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import type { Translations } from '../../types';
@@ -1568,6 +1569,10 @@ const steelHu: Translations = {
   'steelSheet.takeoff': 'Acélmennyiség',
   'steelSheet.documents': 'Dokumentumok',
   'steelSheet.inventory': 'Acélleltár és korlátok',
+  'steelSheet.aisc.basis': 'Ugyanaz a rúdellenőrzés, mint a CIRSOC 301-2018-nál, az AISC 360-22 kifejezéseivel, ahol eltérnek: φc = 0.90, E7 hatékony szélességgel, F2 rts-sel, FL = 0.7·Fy, G2.1 φv = 1.00-val hengerelt gerincekre.',
+  'steelSheet.aisc.loadHeight': 'A felső övön lévő teher 1.4-del osztja Cb-t, ahogy a Commentary F1 mutatja; adja meg a rúdon a teher magasságát, hogy a nyírási középpontban olvassa.',
+  'steelSheet.aisc.slenderness': 'A 200 és 300 karcsúsági határ az AISC 360-22-ben ajánlás (D1 és E2 User Note): nincs ellenőrizve.',
+  'steelSheet.aisc.lv': 'Kör keresztmetszetű cső nyírási horpadásánál Lv a rúd hossza, ha nincs megadva; ez a kisebb érték.',
 };
 
-export default steelHu;
+export default withA360(steelHu, 'hu');

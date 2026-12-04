@@ -41,6 +41,8 @@ export interface CheckRow {
   location?: string;
   /** The working, line by line, as the check wrote it: the sheet of this check. */
   derivation?: string[];
+  /** The same working as the engine's messages, for a surface that prints it in the reader's language. */
+  derivationMessages?: readonly import('../codes/message').EngineMessage[];
 }
 
 /** A condition worth saying that is not a check: an assumption, a limit of scope, a refusal. */

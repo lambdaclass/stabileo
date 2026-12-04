@@ -1,3 +1,4 @@
+import { withA360 } from './a360';
 import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import type { Translations } from '../../types';
@@ -1623,6 +1624,10 @@ const steelDe: Translations = {
   'steelSheet.takeoff': 'Stahlmengen',
   'steelSheet.documents': 'Dokumente',
   'steelSheet.inventory': 'Stahlinventar und Grenzen',
+  'steelSheet.aisc.basis': 'Derselbe Stabnachweis wie nach CIRSOC 301-2018, mit den Ausdrücken der AISC 360-22, wo sie abweichen: φc = 0.90, E7 mit wirksamer Breite, F2 mit rts, FL = 0.7·Fy, G2.1 mit φv = 1.00 für gewalzte Stege.',
+  'steelSheet.aisc.loadHeight': 'Eine Last am Obergurt teilt Cb durch 1.4, wie Commentary F1 zeigt; erklären Sie die Lasthöhe am Stab, um sie im Schubmittelpunkt zu lesen.',
+  'steelSheet.aisc.slenderness': 'Die Schlankheitsgrenzen 200 und 300 sind in der AISC 360-22 Empfehlungen (User Notes zu D1 und E2): sie werden nicht nachgewiesen.',
+  'steelSheet.aisc.lv': 'Das Schubbeulen eines Rundrohrs nimmt Lv gleich der Stablänge, wenn es nicht angegeben ist, die ungünstigere Lesart.',
 };
 
-export default steelDe;
+export default withA360(steelDe, 'de');

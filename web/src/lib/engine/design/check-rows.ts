@@ -10,7 +10,8 @@ import {
   type CheckInput, type CheckRow, type ElementOutcome, type Notice,
 } from '../../design-contract';
 import type { ProvidedRebarResult } from '../station-design-forces';
-import type { SteelVerification } from '../codes/argentina/cirsoc301';
+import type { SteelSpec, SteelVerification } from '../codes/argentina/cirsoc301';
+import type { EngineMessage } from '../../codes/message';
 import { CIRSOC201_DESIGN_EDITION } from '../codes/argentina/cirsoc201-basis';
 
 /** The clause each concrete check category is written under, CIRSOC 201-2025. */
@@ -98,39 +99,45 @@ export function concreteCheckRows(p: ProvidedRebarResult, edition: string = CIRS
   });
 }
 
-export function steelCheckRows(v: SteelVerification): CheckRow[] {
+export function steelCheckRows(v: SteelVerification, spec: SteelSpec = 'cirsoc301-2018'): CheckRow[] {
+  const us = spec === 'aisc360-22';
+  const code = us ? 'aisc-360' : 'cirsoc-301', edition = us ? '2022' : '2018';
   const g = v.governingCombos;
-  type Ran = { status: 'ok' | 'warn' | 'fail' | 'held'; ratio: number };
+  type Ran = { status: 'ok' | 'warn' | 'fail' | 'held'; ratio: number; steps?: string[]; messages?: readonly EngineMessage[] };
   /*
    * A check the engine refused under load (`held`) is `unsupported`, with no ratio: the refusal is
    * in the derivation, and nothing was computed to pass or fail it.
    */
   const judged = (c: Ran): { status: CheckRow['status']; ratio: number | null } =>
     (c.status === 'held' ? { status: 'unsupported', ratio: null } : { status: fromVerifStatus(c.status), ratio: c.ratio });
-  const row = (title: string, clause: string, formula: string, demand: number, capacity: number,
-    unit: string, c: Ran, combination?: string, steps?: string[]): CheckRow => ({
-    code: 'cirsoc-301', edition: '2018', clause, title, titleKey: `check.steel.${clause}`, formula,
+  const working = (c: Ran) => ({
+    ...(c.steps?.length ? { derivation: c.steps } : {}),
+    ...(c.messages?.length ? { derivationMessages: c.messages } : {}),
+  });
+  const row = (kind: string, title: string, clause: string, formula: string, demand: number, capacity: number,
+    unit: string, c: Ran, combination?: string): CheckRow => ({
+    code, edition, clause, title, titleKey: us ? `steelSheet.check.${kind}` : `check.steel.${clause}`, formula,
     // The two sides of the inequality, by the symbols it is written with.
     inputs: [{ symbol: formula.split('≤')[0]!.trim(), value: demand, unit }, { symbol: formula.split('≤')[1]!.trim(), value: capacity, unit }],
     demand, capacity, unit, ...judged(c),
-    ...(combination ? { combination } : {}), ...(steps?.length ? { derivation: steps } : {}),
+    ...(combination ? { combination } : {}), ...working(c),
   });
   const out: CheckRow[] = [];
-  if (v.tension) out.push(row('Tension', 'D.2', 'Pu ≤ φt·Pn', Math.abs(v.tension.Pu), v.tension.phiPn, 'kN', v.tension, g?.axial?.comboName, v.tension.steps));
-  if (v.compression) out.push(row('Compression', v.compression.clauseRef ?? 'E.3', 'Pu ≤ φc·Pn', Math.abs(v.compression.Pu), v.compression.phiPn, 'kN', v.compression, g?.axial?.comboName, v.compression.steps));
-  out.push(row('Flexure, strong axis', v.flexureZ.clause ?? 'F.2', 'Mu ≤ φb·Mn', Math.abs(v.flexureZ.Mu), v.flexureZ.phiMn, 'kN·m', v.flexureZ, g?.flexure?.comboName, v.flexureZ.steps));
-  if (v.flexureY) out.push(row('Flexure, weak axis', v.flexureY.clause ?? 'F.6', 'Mu ≤ φb·Mn', Math.abs(v.flexureY.Mu), v.flexureY.phiMn, 'kN·m', v.flexureY, g?.flexure?.comboName, v.flexureY.steps));
-  out.push(row('Shear', 'G.2', 'Vu ≤ φv·Vn', Math.abs(v.shear.Vu), v.shear.phiVn, 'kN', v.shear, g?.shear?.comboName, v.shear.steps));
-  if (v.shearWeak) out.push(row('Shear, weak axis', 'G.6', 'Vu ≤ φv·Vn', Math.abs(v.shearWeak.Vu), v.shearWeak.phiVn, 'kN', v.shearWeak, g?.shear?.comboName, v.shearWeak.steps));
+  if (v.tension) out.push(row('tension', 'Tension', us ? v.tension.clauseRef ?? 'D2' : 'D.2', 'Pu ≤ φt·Pn', Math.abs(v.tension.Pu), v.tension.phiPn, 'kN', v.tension, g?.axial?.comboName));
+  if (v.compression) out.push(row('compression', 'Compression', v.compression.clauseRef ?? (us ? 'E3' : 'E.3'), 'Pu ≤ φc·Pn', Math.abs(v.compression.Pu), v.compression.phiPn, 'kN', v.compression, g?.axial?.comboName));
+  out.push(row('flexureStrong', 'Flexure, strong axis', v.flexureZ.clause ?? (us ? 'F2' : 'F.2'), 'Mu ≤ φb·Mn', Math.abs(v.flexureZ.Mu), v.flexureZ.phiMn, 'kN·m', v.flexureZ, g?.flexure?.comboName));
+  if (v.flexureY) out.push(row('flexureWeak', 'Flexure, weak axis', v.flexureY.clause ?? (us ? 'F6' : 'F.6'), 'Mu ≤ φb·Mn', Math.abs(v.flexureY.Mu), v.flexureY.phiMn, 'kN·m', v.flexureY, g?.flexure?.comboName));
+  out.push(row('shear', 'Shear', us ? v.shear.clauseRef ?? 'G2.1' : 'G.2', 'Vu ≤ φv·Vn', Math.abs(v.shear.Vu), v.shear.phiVn, 'kN', v.shear, g?.shear?.comboName));
+  if (v.shearWeak) out.push(row('shear', 'Shear, weak axis', us ? 'G6' : 'G.6', 'Vu ≤ φv·Vn', Math.abs(v.shearWeak.Vu), v.shearWeak.phiVn, 'kN', v.shearWeak, g?.shear?.comboName));
   if (v.slenderness) {
     const clause = v.slenderness.clauseRef ?? 'E.2';
-    out.push(row(clause === 'D.1' ? 'Tension slenderness' : 'Compression slenderness', clause, 'kL/r ≤ limit', v.slenderness.KLr, v.slenderness.limit, '', v.slenderness, g?.slenderness?.comboName, v.slenderness.steps));
+    out.push(row('slenderness', clause === 'D.1' ? 'Tension slenderness' : 'Compression slenderness', clause, 'kL/r ≤ limit', v.slenderness.KLr, v.slenderness.limit, '', v.slenderness, g?.slenderness?.comboName));
   }
   if (v.interaction) {
     out.push({
-      code: 'cirsoc-301', edition: '2018', clause: v.interaction.equation, title: 'Axial and flexure', titleKey: 'check.steel.H1',
+      code, edition, clause: v.interaction.equation, title: 'Axial and flexure', titleKey: us ? 'steelSheet.check.interaction' : 'check.steel.H1',
       formula: v.interaction.equation === 'H1-1a' ? 'Pu/φPn + 8/9·(Mux/φMnx + Muy/φMny) ≤ 1' : 'Pu/2φPn + (Mux/φMnx + Muy/φMny) ≤ 1',
-      inputs: [], ...judged(v.interaction), derivation: v.interaction.steps,
+      inputs: [], ...judged(v.interaction), ...working(v.interaction),
       ...(g?.interaction ? { combination: g.interaction.comboName, location: `t = ${g.interaction.t.toFixed(3)}` } : {}),
     });
   }

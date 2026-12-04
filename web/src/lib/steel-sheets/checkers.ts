@@ -6,15 +6,15 @@
 import type { CheckRow } from '../design-contract';
 import { statusOfRatio } from '../design-contract/status';
 import { steelCheckRows } from '../engine/design/check-rows';
-import { AISC360, EC3 } from '../engine/design/other-codes/steel-codes';
+import { EC3 } from '../engine/design/other-codes/steel-codes';
 import { memberContexts, runOtherCode } from '../engine/design/other-codes/run';
 import type { CheckKind, MemberContext, OtherCode, OtherCodeRow } from '../engine/design/other-codes/types';
-import type { SteelVerification } from '../engine/codes/argentina/cirsoc301';
+import type { SteelSpec, SteelVerification } from '../engine/codes/argentina/cirsoc301';
 import { I_FAMILIES, familyByWeight, mayPass, verdictFor } from '../engine/steel/profile-optimise';
 import { profileToSectionFull, type ProfileFamily, type SteelProfile } from '../data/steel-profiles';
 import { modelStore } from '../store/model.svelte';
 import { verificationStore } from '../store/verification.svelte';
-import { runSteelCheck } from '../store/steel-check';
+import { computeSteelVerifications, runSteelCheck } from '../store/steel-check';
 import { membersFor } from '../store/steel-optimise.svelte';
 import { activeCombinations, activePerCombo3D, activeResultSet3D } from '../store/active-results';
 import { STEEL_SHEET_CODES, type SteelSheetCode } from './codes';
@@ -61,45 +61,58 @@ export function memberOf(elementId: number, rows: CheckRow[], reasonKeys: string
   return { elementId, rows, ratio, verdict, ...(governing ? { governing } : {}), reasonKeys };
 }
 
-/** CIRSOC 301-2018: the app's own verification, the one the design table and the 3D view read. */
-export function cirsocMember(v: SteelVerification): SheetMember {
-  const rows = steelCheckRows(v);
+/** A member from the app's own verification (CIRSOC 301-2018, or AISC 360-22 through the same checker). */
+export function steelMember(v: SteelVerification, spec?: SteelSpec): SheetMember {
+  const rows = steelCheckRows(v, spec);
   const held = (v.notEvaluated ?? []).map((n) => n.key);
   return memberOf(v.elementId, rows, v.overallStatus === 'held' && held.length === 0 ? ['steelSheet.reason.held'] : held);
 }
 
-const cirsocChecker: SheetChecker = {
-  code: 'cirsoc301-2018',
-  check(ids) {
-    runSteelCheck();
-    const out = new Map<number, SheetMember>();
-    for (const id of ids) {
-      const v = verificationStore.steelMap.get(id);
-      out.set(id, v ? cirsocMember(v) : memberOf(id, [], ['steelSheet.reason.noCheck']));
-    }
-    return out;
-  },
-  trial(ids, profile) {
-    const { members, materialOf } = membersFor(ids);
-    const material = members.length ? materialOf.get(members[0]!.elementId) : undefined;
-    if (!material) return null;
-    const v = verdictFor(profile, members, material);
-    return v ? { ratio: v.ratio, verdict: v.ratio > 1 ? 'fail' : v.passes ? 'ok' : 'incomplete' } : null;
-  },
-  lightest(ids, family) {
-    const { members, materialOf } = membersFor(ids);
-    const material = members.length ? materialOf.get(members[0]!.elementId) : undefined;
-    if (!material) return null;
-    for (const p of familyByWeight(family)) {
-      if (I_FAMILIES.includes(family) && !mayPass(p, members, material)) continue;
-      const screen = verdictFor(p, members, material, {}, true);
-      if (!screen || screen.ratio > 1) continue;
-      const v = verdictFor(p, members, material);
-      if (v && v.ratio <= 1) return p;
-    }
-    return null;
-  },
-};
+/**
+ * The app's own member checker under `spec`: shapes, held readings, engine gate and the working
+ * line by line. CIRSOC's run is the one the design table and the 3D view read, so it is published.
+ */
+function appChecker(code: SteelSheetCode, spec: SteelSpec): SheetChecker {
+  return {
+    code,
+    check(ids) {
+      const out = new Map<number, SheetMember>();
+      let byId: ReadonlyMap<number, SteelVerification>;
+      if (spec === 'cirsoc301-2018') {
+        runSteelCheck();
+        byId = verificationStore.steelMap;
+      } else {
+        const run = computeSteelVerifications(spec);
+        byId = new Map((Array.isArray(run) ? run : []).map((v) => [v.elementId, v]));
+      }
+      for (const id of ids) {
+        const v = byId.get(id);
+        out.set(id, v ? steelMember(v, spec) : memberOf(id, [], ['steelSheet.reason.noCheck']));
+      }
+      return out;
+    },
+    trial(ids, profile) {
+      const { members, materialOf } = membersFor(ids);
+      const material = members.length ? materialOf.get(members[0]!.elementId) : undefined;
+      if (!material) return null;
+      const v = verdictFor(profile, members, material, {}, false, spec);
+      return v ? { ratio: v.ratio, verdict: v.ratio > 1 ? 'fail' : v.passes ? 'ok' : 'incomplete' } : null;
+    },
+    lightest(ids, family) {
+      const { members, materialOf } = membersFor(ids);
+      const material = members.length ? materialOf.get(members[0]!.elementId) : undefined;
+      if (!material) return null;
+      for (const p of familyByWeight(family)) {
+        if (I_FAMILIES.includes(family) && !mayPass(p, members, material)) continue;
+        const screen = verdictFor(p, members, material, {}, true, spec);
+        if (!screen || screen.ratio > 1) continue;
+        const v = verdictFor(p, members, material, {}, false, spec);
+        if (v && v.ratio <= 1) return p;
+      }
+      return null;
+    },
+  };
+}
 
 const CHECK_TITLES: Record<CheckKind, string> = {
   tension: 'Tension', compression: 'Compression', flexureStrong: 'Flexure, strong axis', flexureWeak: 'Flexure, weak axis',
@@ -165,8 +178,8 @@ function engineChecker(code: SteelSheetCode, other: OtherCode): SheetChecker {
 }
 
 const CHECKERS: Record<SteelSheetCode, SheetChecker> = {
-  'cirsoc301-2018': cirsocChecker,
-  'aisc360-22': engineChecker('aisc360-22', AISC360),
+  'cirsoc301-2018': appChecker('cirsoc301-2018', 'cirsoc301-2018'),
+  'aisc360-22': appChecker('aisc360-22', 'aisc360-22'),
   'en1993-1-1': engineChecker('en1993-1-1', EC3),
 };
 

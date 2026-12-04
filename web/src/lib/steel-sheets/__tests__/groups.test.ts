@@ -36,7 +36,7 @@ describe('design groups', () => {
   });
 
   it('keeps a material apart even under one section', () => {
-    const mixed = new Map([el(1, 1, 2), [2, { ...el(2, 4, 3)[1], materialId: 2 }] as const]);
+    const mixed = new Map<number, Record<string, unknown>>([el(1, 1, 2), [2, { ...el(2, 4, 3)[1], materialId: 2 }]]);
     expect(steelGroups([1, 2], mixed as never, nodes)).toHaveLength(2);
   });
 });

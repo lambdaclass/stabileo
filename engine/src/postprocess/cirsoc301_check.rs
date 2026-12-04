@@ -1756,7 +1756,7 @@ fn strong_axis_flexure<T: Real>(m: &Cirsoc301MemberData, channel: bool, st: &mut
     let lam_rw = 5.70 * sq_ef;
     let fclass = if lam_f <= lam_pf { "compact" } else if lam_f <= lam_rf { "noncompact" } else { "slender" };
     let wclass = if lam_w <= lam_pw { "compact" } else if lam_w <= lam_rw { "noncompact" } else { "slender" };
-    st.push("f.flangeClass", &[("lam", n(lam_f, 2)), ("lamP", n(lam_pf, 2)), ("lamR", n(lam_rf, 2)), ("cls", s(fclass)), ("case", n(if built_up(m) { 12.0 } else { 11.0 }, 0))]);
+    st.push("f.flangeClass", &[("lam", n(lam_f, 2)), ("lamP", n(lam_pf, 2)), ("lamR", n(lam_rf, 2)), ("cls", s(fclass)), ("case", n(match (aisc(m), built_up(m)) { (true, true) => 11.0, (true, false) => 10.0, (false, true) => 12.0, (false, false) => 11.0 }, 0))]);
     st.push("f.webClass", &[("lam", n(lam_w, 1)), ("lamP", n(lam_pw, 1)), ("lamR", n(lam_rw, 1)), ("cls", s(wclass))]);
 
     let flt: T = ex(fl);
@@ -2303,13 +2303,17 @@ pub fn check_member_with(m: &Cirsoc301MemberData, f: &Cirsoc301DesignForces, tra
 /// AISC 360-22 numbering: the section letter without the dot (E.3 → E3, D.2(a) → D2(a)) and the
 /// H1 equations as the specification prints them.
 fn aisc_clause(c: &str) -> String {
-    match c {
-        "H.1.1a" => "H1-1a".into(),
-        "H.1.1b" => "H1-1b".into(),
-        _ => {
-            let b = c.as_bytes();
-            if b.len() > 2 && b[0].is_ascii_uppercase() && b[1] == b'.' { format!("{}{}", &c[..1], &c[2..]) } else { c.into() }
+    let b = c.as_bytes();
+    if !(b.len() > 2 && b[0].is_ascii_uppercase() && b[1] == b'.' && b[2].is_ascii_digit()) {
+        return c.into();
+    }
+    let rest = &c[2..];
+    // Two numbers are an expression (E.3.2 → E3-2, H.1.1a → H1-1a); one, a section (E.3 → E3).
+    match rest.split_once('.') {
+        Some((sec, eq)) if !sec.is_empty() && sec.bytes().all(|x| x.is_ascii_digit()) && eq.bytes().next().is_some_and(|x| x.is_ascii_digit()) => {
+            format!("{}{}-{}", &c[..1], sec, eq)
         }
+        _ => format!("{}{}", &c[..1], rest),
     }
 }
 
@@ -2336,8 +2340,11 @@ fn rename_msg(m: &mut Msg) {
     if let Some(rest) = m.key.strip_prefix("c301.") {
         m.key = format!("a360.{rest}");
     }
-    for x in m.params.values_mut() {
-        rename_value(x);
+    for (k, x) in m.params.iter_mut() {
+        match x {
+            Value::String(c) if k == "clause" || k == "eq" => *c = aisc_clause(c),
+            _ => rename_value(x),
+        }
     }
 }
 

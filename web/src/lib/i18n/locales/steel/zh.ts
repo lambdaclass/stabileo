@@ -1,3 +1,4 @@
+import { withA360 } from './a360';
 import { elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import type { Translations } from '../../types';
@@ -1568,6 +1569,10 @@ const steelZh: Translations = {
   "steelSheet.takeoff": "钢材用量",
   "steelSheet.documents": "文档",
   "steelSheet.inventory": "钢材清单与限制",
+  "steelSheet.aisc.basis": "与 CIRSOC 301-2018 相同的构件验算，在不同之处采用 AISC 360-22 的公式：φc = 0.90，E7 采用有效宽度，F2 采用 rts，FL = 0.7·Fy，轧制腹板 G2.1 取 φv = 1.00。",
+  "steelSheet.aisc.loadHeight": "荷载作用于上翼缘时 Cb 除以 1.4（见 Commentary F1）；在构件上声明荷载高度可按剪心读取。",
+  "steelSheet.aisc.slenderness": "长细比限值 200 和 300 在 AISC 360-22 中是建议（D1 和 E2 的 User Note），不作验算。",
+  "steelSheet.aisc.lv": "圆管的剪切屈曲在未给出 Lv 时取构件长度，这是较低的读数。",
 };
 
-export default steelZh;
+export default withA360(steelZh, 'zh');

@@ -105,7 +105,11 @@ export type SteelLoadHeight =
 // Types & Interfaces
 // ---------------------------------------------------------------------------
 
+/** The specification the member checker applies (`cirsoc301_check.rs` `Spec`). Absent: CIRSOC 301-2018. */
+export type SteelSpec = 'cirsoc301-2018' | 'aisc360-22';
+
 export interface SteelDesignParams {
+  spec?: SteelSpec;
   Fy: number;    // tension de fluencia (MPa)
   Fu: number;    // tension de rotura (MPa)
   E: number;     // modulo de elasticidad (MPa)
@@ -592,7 +596,7 @@ function tensionOf(c: EngineCheck, p?: SteelDesignParams): SteelTensionResult {
   const r: SteelTensionResult = { Pu: c.demand, phiPn: c.capacity, ...common(c) };
   // The model's end-connection refusal keeps its Spanish sentence in the log (the UI reads the message).
   const legacy = p?.tensionConnection?.refused;
-  if (legacy && r.notEvaluatedMessage?.key.startsWith('c301.refuse.end')) {
+  if (legacy && /^(c301|a360)\.refuse\.end/.test(r.notEvaluatedMessage?.key ?? '')) {
     r.notEvaluated = legacy;
     r.steps = r.steps.map((x) => (x.includes(renderEs(r.notEvaluatedMessage!)) ? `  NO EVALUADO — ${legacy}` : x));
   }
@@ -668,7 +672,7 @@ function slendernessOf(c: EngineCheck): SteelSlendernessResult {
 }
 
 function interactionOf(c: EngineCheck): SteelInteractionResult {
-  const equation = c.clause === 'H.1.1a' ? 'H1-1a' : 'H1-1b';
+  const equation = c.clause === 'H.1.1a' || c.clause === 'H1-1a' ? 'H1-1a' : 'H1-1b';
   return { equation, value: c.ratio, ...common(c) };
 }
 

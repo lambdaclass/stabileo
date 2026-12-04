@@ -1,4 +1,5 @@
-export const SAME_AS_ENGLISH: readonly string[] = [
+import { withA360Same } from '../steel/a360';
+export const SAME_AS_ENGLISH: readonly string[] = withA360Same([
   "admin.ads.acq.hours",
   "admin.ads.channel.google",
   "admin.ads.channel.meta",
@@ -362,4 +363,4 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "steelSheet.picker.weight",
   "steelSheet.country.AR",
   "steelSheet.count.incomplete",
-];
+], 'it');

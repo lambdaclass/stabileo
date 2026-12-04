@@ -22,7 +22,7 @@
   import SteelPanel from '../steel/SteelPanel.svelte';
   import { modelStore } from '../../../lib/store';
   import { CIRSOC301_JS_ASSUMPTIONS } from '../../../lib/engine/design/adapters/cirsoc301-capabilities';
-  import { AISC360, EC3 } from '../../../lib/engine/design/other-codes/steel-codes';
+  import { EC3 } from '../../../lib/engine/design/other-codes/steel-codes';
 
   const sheet = $derived(steelSheets.sheet);
   const code = $derived(steelSheets.code);
@@ -32,6 +32,7 @@
   let filter = $state<'all' | MemberVerdict>('all');
   const group = $derived(sheet?.groups.find((g) => g.key === selected) ?? null);
   const FILTERS: Array<'all' | MemberVerdict> = ['all', 'fail', 'incomplete', 'ok'];
+  const AISC_ASSUMPTIONS = ['steelSheet.aisc.basis', 'steelSheet.aisc.loadHeight', 'steelSheet.aisc.slenderness', 'steelSheet.aisc.lv'];
   const count = (f: 'all' | MemberVerdict) => (!sheet ? 0 : f === 'all' ? sheet.groups.length : sheet.groups.filter((g) => g.verdict === f).length);
 
   $effect(() => {
@@ -58,8 +59,10 @@
     <summary>{t('steelSheet.assumes')}</summary>
     {#if code === 'cirsoc301-2018'}
       <ul class="ssv-list">{#each CIRSOC301_JS_ASSUMPTIONS as key (key)}<li>{t(key)}</li>{/each}</ul>
+    {:else if code === 'aisc360-22'}
+      <ul class="ssv-list">{#each AISC_ASSUMPTIONS as key (key)}<li>{t(key)}</li>{/each}</ul>
     {:else}
-      <p class="ssv-note">{t((code === 'aisc360-22' ? AISC360 : EC3).coverageKey)}</p>
+      <p class="ssv-note">{t(EC3.coverageKey)}</p>
     {/if}
   </details>
 

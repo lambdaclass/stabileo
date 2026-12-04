@@ -88,6 +88,18 @@ describe('the steel sheet', () => {
     expect(run.stuck.length).toBeGreaterThan(0);
   });
 
+  it('reads AISC 360-22 through the app checker: its own numbering and its working in the a360 namespace', () => {
+    portal(6);
+    solve();
+    const rows = buildSheet('aisc360-22').groups.flatMap((g) => g.members.flatMap((m) => m.rows));
+    expect(rows.every((r) => r.code === 'aisc-360' && r.edition === '2022')).toBe(true);
+    expect(rows.map((r) => r.clause)).toEqual(expect.arrayContaining(['F2']));
+    expect(rows.some((r) => r.clause?.includes('.') && /^[A-K]\./.test(r.clause))).toBe(false);
+    const working = rows.flatMap((r) => r.derivationMessages ?? []);
+    expect(working.length).toBeGreaterThan(0);
+    expect(working.every((m) => !m.key.startsWith('c301.'))).toBe(true);
+  });
+
   it('reads the same members under AISC 360 and EN 1993-1-1, each with its own clauses', () => {
     portal(6);
     solve();

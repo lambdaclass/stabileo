@@ -1,3 +1,4 @@
+import { withA360 } from './a360';
 import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import type { Translations } from '../../types';
@@ -1623,6 +1624,10 @@ const steelFr: Translations = {
   'steelSheet.takeoff': 'Métré de l\'acier',
   'steelSheet.documents': 'Documents',
   'steelSheet.inventory': 'Inventaire et limites de l\'acier',
+  'steelSheet.aisc.basis': 'Le même vérificateur que pour le CIRSOC 301-2018, avec les expressions de l’AISC 360-22 là où elles diffèrent : φc = 0.90, E7 par largeur efficace, F2 avec rts, FL = 0.7·Fy, G2.1 avec φv = 1.00 pour les âmes laminées.',
+  'steelSheet.aisc.loadHeight': 'Une charge sur la semelle supérieure divise Cb par 1.4, comme le montre le Commentary F1 ; déclarez la hauteur de charge sur la barre pour la lire au centre de cisaillement.',
+  'steelSheet.aisc.slenderness': 'Les limites d’élancement 200 et 300 sont des recommandations dans l’AISC 360-22 (User Notes de D1 et E2) : elles ne sont pas vérifiées.',
+  'steelSheet.aisc.lv': 'Le voilement par cisaillement d’un tube rond prend Lv égal à la longueur de la barre s’il n’est pas donné, la lecture la plus basse.',
 };
 
-export default steelFr;
+export default withA360(steelFr, 'fr');

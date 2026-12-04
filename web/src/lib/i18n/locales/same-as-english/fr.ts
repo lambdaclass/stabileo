@@ -1,5 +1,6 @@
+import { withA360Same } from '../steel/a360';
 // Keys whose right translation is the English text itself: names of standards, symbols, units.
-export const SAME_AS_ENGLISH: readonly string[] = [
+export const SAME_AS_ENGLISH: readonly string[] = withA360Same([
   'admin.ads.acq.hours',
   'admin.ads.channel.direct',
   'admin.ads.channel.google',
@@ -813,4 +814,4 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'steelSheet.check.compression',
   'steelSheet.fix.total',
   'steelSheet.documents',
-];
+], 'fr');

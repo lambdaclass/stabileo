@@ -1,3 +1,4 @@
+import { withA360 } from './a360';
 import { ruptureForce, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import c301En from './c301-en';
@@ -1446,5 +1447,9 @@ const steelEn: Record<string, string> = {
   'steelSheet.takeoff': 'Steel takeoff',
   'steelSheet.documents': 'Documents',
   'steelSheet.inventory': 'Steel inventory and limits',
+  'steelSheet.aisc.basis': 'Same member checker as CIRSOC 301-2018 with the AISC 360-22 expressions where they differ: φc = 0.90, E7 by effective width, F2 by rts, FL = 0.7·Fy, G2.1 with φv = 1.00 for rolled webs.',
+  'steelSheet.aisc.loadHeight': 'A load on the top flange divides Cb by 1.4, as Commentary F1 shows; declare the load height on the member to read it at the shear center.',
+  'steelSheet.aisc.slenderness': 'The slenderness limits 200 and 300 are recommendations in AISC 360-22 (User Notes to D1 and E2): they are not checked.',
+  'steelSheet.aisc.lv': 'A round tube\'s shear buckling reads Lv as the member\'s length unless it is given, the lower of the readings.',
 };
-export default steelEn;
+export default withA360(steelEn, 'en');

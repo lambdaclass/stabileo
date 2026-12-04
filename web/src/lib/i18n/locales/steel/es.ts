@@ -1,3 +1,4 @@
+import { withA360 } from './a360';
 import { ruptureForce, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import c301Es from './c301-es';
@@ -1452,5 +1453,9 @@ const steelEs: Record<string, string> = {
   'steelSheet.takeoff': 'Cómputo de acero',
   'steelSheet.documents': 'Documentos',
   'steelSheet.inventory': 'Inventario y límites del acero',
+  'steelSheet.aisc.basis': 'El mismo verificador que CIRSOC 301-2018, con las expresiones de AISC 360-22 donde difieren: φc = 0,90, E7 por ancho efectivo, F2 con rts, FL = 0,7·Fy, G2.1 con φv = 1,00 para almas laminadas.',
+  'steelSheet.aisc.loadHeight': 'Una carga sobre el ala superior divide Cb por 1,4, como muestra el Comentario F1; declará la altura de carga en la barra para leerla en el centro de corte.',
+  'steelSheet.aisc.slenderness': 'Los límites de esbeltez 200 y 300 son recomendaciones en AISC 360-22 (notas de usuario de D1 y E2): no se verifican.',
+  'steelSheet.aisc.lv': 'El pandeo por corte de un tubo circular toma Lv igual a la longitud de la barra si no se da, la lectura más baja.',
 };
-export default steelEs;
+export default withA360(steelEs, 'es');
