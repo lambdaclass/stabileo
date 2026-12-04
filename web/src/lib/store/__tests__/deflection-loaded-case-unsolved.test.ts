@@ -7,7 +7,9 @@ import { deflectionCheckRows } from '../memoria-inputs';
 import { buildListing } from '../listings';
 import { steelOptimise } from '../steel-optimise.svelte';
 import { runSteelCheck } from '../steel-check';
-import { deflectionCell } from '../deflection-table';
+import { deflectionCell, deflectionCsvRow, deflectionTableRows } from '../deflection-table';
+import { designRunStore } from '../design-run.svelte';
+import { memberSpans, serviceDeflections } from '../service-deflection';
 import { buildProReportData } from '../../engine/pro-report-inputs';
 import { generateReportHtml, type ReportConfig } from '../../engine/pro-report';
 import { t } from '../../i18n';
@@ -113,14 +115,32 @@ describe('a loaded case without a result makes the deflection "not verified", na
         expect(cell.kind).toBe('unverified');
         expect(cell.kind === 'unverified' && cell.reason).toContain(caseName(2));
       });
+
+      it('the Deflections table lists the span as not verified even with no service reading to show', () => {
+        const e = beam(steel);
+        dropLive();
+        const run = deflectionChecks();
+        const svc = serviceSets();
+        expect(svc.sets).toEqual([]);
+        const rows = deflectionTableRows(serviceDeflections([e], svc.sets).values(), run, memberSpans);
+        expect(rows.map((r) => r.span)).toEqual([[e]]);
+        expect(rows[0]!.d).toBeUndefined();
+        const cell = deflectionCell(run, rows[0]!.span, undefined, t);
+        expect(cell.kind).toBe('unverified');
+        const csv = deflectionCsvRow(rows[0]!, cell, t);
+        expect(String(csv[csv.length - 1])).toContain(t('defl.unverified'));
+        expect(String(csv[csv.length - 1])).toContain(caseName(2));
+      });
     });
   }
 
   it('the beam listing prints "not verified" with the case in the deflection column', () => {
     const e = beam(false);
+    expect(designRunStore.computeDemands().ok).toBe(true);
+    expect(designRunStore.autoDesign([e]).ok).toBe(true);
     dropLive();
-    verificationStore.setDemandData(new Map([[e, { elementType: 'beam' } as never]]));
     const rows = buildListing('beams', 'en').rows;
+    expect(rows.length, 'the beam has rows in the listing').toBeGreaterThan(0);
     for (const r of rows) {
       expect(String(r.deflection)).toContain(t('list.deflectionUnverified'));
       expect(String(r.deflection)).toContain(caseName(2));
@@ -205,6 +225,11 @@ describe('a dead case loaded only by the self-weight switch carries load', () =>
     expect(sum, 'the D + L sum among the sets').toBeDefined();
     const row = deflectionChecks().rows.get(e)!;
     expect(row.deflection.setName).toBe(sum!.name);
+    const alone = (id: number) => serviceDeflections([e], [svc.sets.find((s) => s.id === -id)!]).get(e)!.max;
+    const dead = alone(1), live = alone(2);
+    expect(dead).toBeGreaterThan(0);
+    expect(live).toBeGreaterThan(0);
+    expect(row.measured).toBeCloseTo(dead + live, 12);
   });
 
   it('with its result missing it makes the beam not verified, naming it', () => {
