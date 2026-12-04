@@ -2,18 +2,16 @@ import { modelStore } from './model.svelte';
 import { combineResults3D } from '../engine/wasm-solver';
 import type { AnalysisResults3D } from '../engine/types-3d';
 import { knownIssueRefusal } from '../engine/known-issues';
-import { localizeEngineText } from '../i18n/engine-text';
-import { t } from '../i18n';
+import { activeTranslator, localizeEngineText, type LocaleTranslate } from '../i18n/engine-text';
 
 export type CaseSumRefusal =
   | { kind: 'unsolved'; cases: string[] }
   | { kind: 'composite'; cases: string[] }
+  | { kind: 'compositeLoads'; cases: string[] }
   | { kind: 'unread'; cases: string[] }
   | { kind: 'engine'; cases: string[]; detail: string };
 
 export type CaseSum = { result: AnalysisResults3D; refusal?: undefined } | { result?: undefined; refusal: CaseSumRefusal };
-
-type Translate = (key: string) => string;
 
 const caseName = (id: number) => modelStore.loadCases.find((c) => c.id === id)?.name ?? String(id);
 
@@ -44,7 +42,11 @@ export function sumCases(factors: ReadonlyArray<{ caseId: number; factor: number
   return result ? { result } : { refusal: { kind: 'engine', cases: names, detail: '' } };
 }
 
-export function caseSumRefusalText(r: CaseSumRefusal, tr: Translate = t): string {
-  if (r.kind === 'engine') return tr('caseSum.notSummed').replace('{cases}', r.cases.join(' + ')).replace('{reason}', r.detail ? localizeEngineText(r.detail) : tr('caseSum.noResult'));
+export function engineReason(r: Extract<CaseSumRefusal, { kind: 'engine' }>, tr: LocaleTranslate = activeTranslator): string {
+  return r.detail ? localizeEngineText(r.detail, tr) : tr('caseSum.noResult');
+}
+
+export function caseSumRefusalText(r: CaseSumRefusal, tr: LocaleTranslate = activeTranslator): string {
+  if (r.kind === 'engine') return tr('caseSum.notSummed').replace('{cases}', r.cases.join(' + ')).replace('{reason}', engineReason(r, tr));
   return tr(`caseSum.${r.kind}`).replace('{cases}', r.cases.join(r.kind === 'unread' ? ' + ' : ', '));
 }

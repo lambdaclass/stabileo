@@ -42,6 +42,6 @@ describe('the gravity sum', () => {
     model(true);
     const s = serviceSets();
     expect(s.basis).toBe('refused');
-    expect(s.refusal).toEqual({ kind: 'composite', cases: ['Cc'] });
+    expect(s.refusal).toEqual({ kind: 'compositeLoads', cases: ['Cc'] });
   });
 });

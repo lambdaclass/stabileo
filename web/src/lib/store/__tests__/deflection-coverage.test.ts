@@ -9,7 +9,7 @@ import { deflectionCell, deflectionCsvRow, deflectionTableRows } from '../deflec
 import { buildProReportData } from '../../engine/pro-report-inputs';
 import type { ReportConfig } from '../../engine/pro-report';
 import { t } from '../../i18n';
-import { translatorAt } from '../../i18n/engine-text';
+import { activeTranslator, translatorAt } from '../../i18n/engine-text';
 import * as wasmSolver from '../../engine/wasm-solver';
 import type { AnalysisResults3D } from '../../engine/types-3d';
 
@@ -85,7 +85,7 @@ describe('a composite case carries the loads of the cases it takes', () => {
     return { e: e!, C };
   }
 
-  it.fails('known wrong result: a service envelope naming the composite, its result missing: not verified, naming it', () => {
+  it('a service envelope naming the composite, its result missing: not verified, naming it', () => {
     const { e, C } = composite();
     serviceEnvelope({ envelopes: [{ id: 1, name: 'SLS', purpose: 'service', comboIds: [], caseIds: [C] }] });
     expect(deflectionChecks().rows.has(e)).toBe(true);
@@ -95,7 +95,7 @@ describe('a composite case carries the loads of the cases it takes', () => {
     expect(run.unverified.get(e)).toEqual({ kind: 'unsolved', cases: ['Cc'] });
   });
 
-  it.fails('known wrong result: a service envelope naming a combination of the composite, its result missing: not verified, naming it', () => {
+  it('a service envelope naming a combination of the composite, its result missing: not verified, naming it', () => {
     const { e, C } = composite();
     const sls = modelStore.addCombination('SLS C', [{ caseId: C, factor: 1 }]);
     solve();
@@ -107,7 +107,7 @@ describe('a composite case carries the loads of the cases it takes', () => {
     expect(run.unverified.get(e)).toEqual({ kind: 'unsolved', cases: ['SLS C'] });
   });
 
-  it.fails('known wrong result: without an envelope, the composite read on its own with its result missing: not verified, naming it', () => {
+  it('without an envelope, the composite read on its own with its result missing: not verified, naming it', () => {
     const { e, C } = composite(1.5);
     expect(deflectionChecks().rows.get(e)!.deflection.setName).toBe('Cc');
     without('perCase3D', C);
@@ -116,7 +116,7 @@ describe('a composite case carries the loads of the cases it takes', () => {
     expect(run.unverified.get(e)).toEqual({ kind: 'unsolved', cases: ['Cc'] });
   });
 
-  it.fails('known wrong result: a composite of loaded cases that are not solved on their own, its result missing under a service envelope: the Tabla 24.2.2 sum is not verified', () => {
+  it('a composite of loaded cases that are not solved on their own, its result missing under a service envelope: the Tabla 24.2.2 sum is not verified', () => {
     reset();
     const [e] = frame(false);
     load([e!], 1, -3); load([e!], 2, -2);
@@ -165,7 +165,7 @@ describe('a solve by cases with a refused case: what is shown is never read for 
   }
 
   for (const steel of [false, true]) {
-    it.fails(`known wrong result: ${steel ? 'steel' : 'concrete'}: the run, the verdict and the Deflections table read "not verified", naming the live case`, () => {
+    it(`${steel ? 'steel' : 'concrete'}: the run, the verdict and the Deflections table read "not verified", naming the live case`, () => {
       const e = refusedLive(steel);
       expect(resultsStore.results3D, 'the dead case is on screen').not.toBeNull();
       const svc = serviceSets();
@@ -175,7 +175,7 @@ describe('a solve by cases with a refused case: what is shown is never read for 
       expect(run.rows.has(e)).toBe(false);
       expect(run.unverified.get(e)).toEqual({ kind: 'unsolved', cases: [caseName(2)] });
       expect(verificationStore.serviceabilityFails(e)).toBe(true);
-      const cell = deflectionCell(run, [e], false, t);
+      const cell = deflectionCell(run, [e], false, activeTranslator);
       expect(cell.kind).toBe('unverified');
     });
   }
@@ -212,13 +212,13 @@ describe('a Tabla 24.2.2 sum that exists but gives no deflection for the beam is
     const real = wasmSolver.combineResults3D;
     vi.spyOn(wasmSolver, 'combineResults3D').mockImplementation((factors, perCase, plates) => {
       const r = real(factors, perCase, plates) as AnalysisResults3D | null;
-      return r && when(factors as never) ? { ...r, elementForces: r.elementForces.filter((f) => f.elementId !== e) } : r;
+      return (r && when(factors as never) ? { ...r, elementForces: r.elementForces.filter((f) => f.elementId !== e) } : r) as never;
     });
   }
   const takesLive = (f: Array<{ caseId: number; factor: number }>) => f.some((x) => x.caseId === 2 && x.factor !== 0);
   const deadOnly = (f: Array<{ caseId: number; factor: number }>) => f.length === 1 && f[0]!.caseId === 1;
 
-  it.fails('known wrong result: ℓ/360, the D + L sum unreadable: not verified, never a zero live deflection', () => {
+  it('ℓ/360, the D + L sum unreadable: not verified, never a zero live deflection', () => {
     const e = concrete(360);
     expect(deflectionChecks().rows.get(e)!.check.deltaTotal).toBeGreaterThan(0);
     blind(e, takesLive);
@@ -227,7 +227,7 @@ describe('a Tabla 24.2.2 sum that exists but gives no deflection for the beam is
     expect(run.unverified.get(e)).toEqual({ kind: 'unread', cases: [caseName(1), caseName(2)] });
   });
 
-  it.fails('known wrong result: ℓ/480, the sum of every load unreadable: not verified, never the dead-load deflection', () => {
+  it('ℓ/480, the sum of every load unreadable: not verified, never the dead-load deflection', () => {
     const e = concrete(480);
     expect(deflectionChecks().rows.get(e)!.reading).toBe('afterAttachment');
     blind(e, takesLive);
@@ -236,7 +236,7 @@ describe('a Tabla 24.2.2 sum that exists but gives no deflection for the beam is
     expect(run.unverified.get(e)).toEqual({ kind: 'unread', cases: [caseName(1), caseName(2)] });
   });
 
-  it.fails('known wrong result: ℓ/360, the dead-load result unreadable: not verified', () => {
+  it('ℓ/360, the dead-load result unreadable: not verified', () => {
     const e = concrete(360);
     blind(e, deadOnly);
     const run = deflectionChecks();
@@ -260,7 +260,7 @@ describe('a span is read under the strictest rule of its elements', () => {
     return { a: a!, b: b!, ratio360 };
   }
 
-  it.fails('known wrong result: a stricter rule on the second element fails the span in the table cell, the CSV and the report', () => {
+  it('a stricter rule on the second element fails the span in the table cell, the CSV and the report', () => {
     const { a, b, ratio360 } = split();
     const n = Math.ceil((360 * 2) / ratio360);
     modelStore.setDeflectionLimits({ rules: [
@@ -269,13 +269,13 @@ describe('a span is read under the strictest rule of its elements', () => {
     ] });
     const run = deflectionChecks();
     expect(run.rows.get(b)!.check.status).toBe('fail');
-    const cell = deflectionCell(run, [a, b], false, t);
+    const cell = deflectionCell(run, [a, b], false, activeTranslator);
     expect(cell.kind).toBe('check');
     expect(cell.kind === 'check' && cell.status).toBe('fail');
     expect(cell.kind === 'check' && cell.rule).toBe(`L/${n}`);
     const rows = deflectionTableRows(serviceDeflections([a, b], serviceSets().sets).values(), run, memberSpans);
     expect(rows).toHaveLength(1);
-    expect(deflectionCsvRow(rows[0]!, cell, t).slice(-3)).toEqual([`L/${n}`, 'resultant', run.rows.get(b)!.check.ratio]);
+    expect(deflectionCsvRow(rows[0]!, cell, activeTranslator).slice(-3)).toEqual([`L/${n}`, 'resultant', run.rows.get(b)!.check.ratio]);
     const report = buildProReportData({ config: REPORT, t })!.deflections!;
     expect(report).toHaveLength(1);
     expect(report[0]).toMatchObject({ span: `${a}–${b}`, status: 'fail', limit: `L/${n}` });
@@ -287,13 +287,13 @@ describe('a span is read under the strictest rule of its elements', () => {
       { id: 1, scope: { kind: 'memberKind', value: 'beam' }, n: 360, direction: 'resultant' },
       { id: 2, scope: { kind: 'members', ids: [b] }, n: 100, direction: 'resultant' },
     ] });
-    const cell = deflectionCell(deflectionChecks(), [a, b], false, t);
+    const cell = deflectionCell(deflectionChecks(), [a, b], false, activeTranslator);
     expect(cell.kind === 'check' && cell.rule).toBe('L/360');
   });
 });
 
 describe('the gravity sum and its texts', () => {
-  it.fails('known wrong result: two solved composites each taking the same loaded dead case at factor 1 give the sum, not a refusal', () => {
+  it('two solved composites each taking the same loaded dead case at factor 1 give the sum, not a refusal', () => {
     reset();
     const [e] = frame(true);
     load([e!], 1, -3); load([e!], 2, -2);
@@ -305,7 +305,7 @@ describe('the gravity sum and its texts', () => {
     solve();
     const g = gravityTerms(['D', 'L', 'LR', 'S', 'R']);
     expect(g.refusal).toBeUndefined();
-    expect(g.names).toEqual([caseName(2), 'C1']);
+    expect(g.refusal ? null : g.names).toEqual([caseName(2), 'C1']);
     expect(serviceSets().basis).toBe('gravity');
   });
 
@@ -322,7 +322,7 @@ describe('the gravity sum and its texts', () => {
     expect(gravityTerms(['D', 'L', 'LR', 'S', 'R']).refusal).toEqual({ kind: 'composite', cases: [caseName(1)] });
   });
 
-  it.fails('known wrong result: a composite with loads of its own names its own remedy: move the loads into a case of their own', () => {
+  it('a composite with loads of its own names its own remedy: move the loads into a case of their own', () => {
     reset();
     const [e] = frame(true);
     load([e!], 1, -3); load([e!], 2, -2);
@@ -333,11 +333,11 @@ describe('the gravity sum and its texts', () => {
     solve();
     const s = serviceSets();
     expect(s.refusal).toEqual({ kind: 'compositeLoads', cases: ['Cc'] });
-    expect(caseSumRefusalText(s.refusal!, t)).toBe(t('caseSum.compositeLoads').replace('{cases}', 'Cc'));
+    expect(caseSumRefusalText(s.refusal!, activeTranslator)).toBe(t('caseSum.compositeLoads').replace('{cases}', 'Cc'));
     expect(t('caseSum.compositeLoads')).not.toBe('caseSum.compositeLoads');
   });
 
-  it.fails('known wrong result: the engine detail of a refused sum is translated in the locale asked for, not the active one', () => {
+  it('the engine detail of a refused sum is translated in the locale asked for, not the active one', () => {
     const detail = 'Singular stiffness matrix';
     const es = translatorAt('es'), en = translatorAt('en');
     expect(es('svc.engine.singular')).not.toBe(en('svc.engine.singular'));
@@ -346,7 +346,7 @@ describe('the gravity sum and its texts', () => {
     expect(caseSumRefusalText(r, en)).toContain(en('svc.engine.singular'));
   });
 
-  it.fails('known wrong result: the refused basis line in the Deflections table names the sum in every locale', async () => {
+  it('the refused basis line in the Deflections table names the sum in every locale', async () => {
     for (const code of ['de', 'en', 'es', 'fr', 'hu', 'it', 'pt', 'tr', 'zh']) {
       const dict = (await import(`../../i18n/locales/${code}.ts`)).default as Record<string, string>;
       const s = dict['pro.deflBasisRefused']!;

@@ -13,6 +13,7 @@ import { memberSpans, serviceDeflections } from '../service-deflection';
 import { buildProReportData } from '../../engine/pro-report-inputs';
 import { generateReportHtml, type ReportConfig } from '../../engine/pro-report';
 import { t } from '../../i18n';
+import { activeTranslator } from '../../i18n/engine-text';
 import * as wasmSolver from '../../engine/wasm-solver';
 import type { AnalysisResults3D } from '../../engine/types-3d';
 
@@ -111,7 +112,7 @@ describe('a loaded case without a result makes the deflection "not verified", na
       it('the Deflections table cell reads "not verified" with the case', () => {
         const e = beam(steel);
         dropLive();
-        const cell = deflectionCell(deflectionChecks(), [e], false, t);
+        const cell = deflectionCell(deflectionChecks(), [e], false, activeTranslator);
         expect(cell.kind).toBe('unverified');
         expect(cell.kind === 'unverified' && cell.reason).toContain(caseName(2));
       });
@@ -125,9 +126,9 @@ describe('a loaded case without a result makes the deflection "not verified", na
         const rows = deflectionTableRows(serviceDeflections([e], svc.sets).values(), run, memberSpans);
         expect(rows.map((r) => r.span)).toEqual([[e]]);
         expect(rows[0]!.d).toBeUndefined();
-        const cell = deflectionCell(run, rows[0]!.span, undefined, t);
+        const cell = deflectionCell(run, rows[0]!.span, undefined, activeTranslator);
         expect(cell.kind).toBe('unverified');
-        const csv = deflectionCsvRow(rows[0]!, cell, t);
+        const csv = deflectionCsvRow(rows[0]!, cell, activeTranslator);
         expect(String(csv[csv.length - 1])).toContain(t('defl.unverified'));
         expect(String(csv[csv.length - 1])).toContain(caseName(2));
       });

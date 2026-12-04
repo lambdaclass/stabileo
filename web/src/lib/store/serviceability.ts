@@ -13,7 +13,7 @@ import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
 import type { AnalysisResults3D } from '../engine/types-3d';
 import { sumCases, type CaseSum, type CaseSumRefusal } from './case-sum';
-import { gravityTerms, loadedCaseIds, type GravityTerms } from './gravity-sum';
+import { gravityTerms, loadCarryingCaseIds, type GravityTerms } from './gravity-sum';
 import { serviceSets, serviceDeflections, type MemberDeflection, type DeflectionBasis } from './service-deflection';
 import { checkDeflection, type DeflectionResult } from '../engine/codes/argentina/serviceability';
 import { crackedBasis, type CrackedBasis } from './cracked-deflection';
@@ -59,6 +59,21 @@ export interface MemberServiceability {
 
 /** `unverified`: members a rule covers whose deflection could not be computed, and why; never in `rows`. */
 export interface ServiceabilityRun { basis: DeflectionBasis; names: string[]; rows: Map<number, MemberServiceability>; unverified: Map<number, CaseSumRefusal>; refusal?: CaseSumRefusal }
+
+export type SpanCheck = { kind: 'unverified'; refusal: CaseSumRefusal } | { kind: 'check'; row: MemberServiceability } | { kind: 'none' };
+
+export function spanCheck(run: ServiceabilityRun, span: readonly number[]): SpanCheck {
+  for (const id of span) {
+    const refusal = run.unverified.get(id);
+    if (refusal) return { kind: 'unverified', refusal };
+  }
+  let row: MemberServiceability | undefined;
+  for (const id of span) {
+    const r = run.rows.get(id);
+    if (r && (!row || r.check.ratio > row.check.ratio)) row = r;
+  }
+  return row ? { kind: 'check', row } : { kind: 'none' };
+}
 
 /** How the project's rules see a member: its kind and its groups. */
 export function ruleContext(): RuleContext {
@@ -117,22 +132,23 @@ export function deflectionChecks(ids?: Iterable<number>): ServiceabilityRun {
 }
 
 /** The unfactored load sets Tabla 24.2.2 reads, from the cases solved apart: D, D + L, D + Lr/S/R, D + all. */
-interface LoadSets { D: CaseSum; DL: CaseSum | null; DR: CaseSum | null; Dall: CaseSum; names: { D: string; L: string; R: string } }
+type NamedSum = CaseSum & { cases: string[] };
+interface LoadSets { D: NamedSum; DL: NamedSum | null; DR: NamedSum | null; Dall: NamedSum; names: { D: string; L: string; R: string } }
 const DEAD = ['D'], LIVE = ['L'], ROOF = ['LR', 'S', 'R'];
 function loadSets(): LoadSets | null {
   const perCase = resultsStore.perCase3D;
   if (!perCase.size) return null;
-  const loaded = loadedCaseIds();
+  const carrying = loadCarryingCaseIds();
   const terms = (types: readonly string[]): GravityTerms => {
     const g = gravityTerms(types, { unloaded: true });
     if (g.refusal) return g;
-    const kept = g.terms.map((t, i) => ({ t, name: g.names[i]! })).filter(({ t }) => perCase.has(t.caseId) || loaded.has(t.caseId));
+    const kept = g.terms.map((t, i) => ({ t, name: g.names[i]! })).filter(({ t }) => perCase.has(t.caseId) || carrying.has(t.caseId));
     return { terms: kept.map((k) => k.t), names: kept.map((k) => k.name) };
   };
-  const sum = (types: readonly string[]): CaseSum | null => {
+  const sum = (types: readonly string[]): NamedSum | null => {
     const g = terms(types);
-    if (g.refusal) return { refusal: g.refusal };
-    return g.terms.length ? sumCases(g.terms, perCase) : null;
+    if (g.refusal) return { refusal: g.refusal, cases: g.refusal.cases };
+    return g.terms.length ? { ...sumCases(g.terms, perCase), cases: g.names } as NamedSum : null;
   };
   const nm = (types: readonly string[]) => { const g = terms(types); return (g.refusal ? g.refusal.cases : g.names).join(' + '); };
   const D = sum(DEAD), Dall = sum([...DEAD, ...LIVE, ...ROOF]);
@@ -176,8 +192,9 @@ function concreteRow(id: number, d: MemberDeflection, rule: DeflectionRule, over
   };
   if (reading === 'projectTotal') return total(`L/${rule.n} no es una fila de la Tabla 24.2.2: se lee la flecha total a largo plazo (1 + λΔ)·δ`);
   if (!loads) return total('los casos de carga no están resueltos por separado: se lee la flecha total a largo plazo (1 + λΔ)·δ, del lado seguro');
+  const unread = (s: NamedSum) => ({ refusal: { kind: 'unread' as const, cases: s.cases } });
   const D = at(loads.D.result!);
-  if (!D) return total('sin flecha bajo la carga permanente sola: se lee la flecha total a largo plazo');
+  if (!D) return unread(loads.D);
   const steps: string[] = [];
   let demand = 0;
   let governing: CrackedBasis | null | undefined = D.cr;
@@ -185,6 +202,7 @@ function concreteRow(id: number, d: MemberDeflection, rule: DeflectionRule, over
     const live = reading === 'immediateLive' ? loads.DL : loads.DR;
     const name = reading === 'immediateLive' ? loads.names.L : loads.names.R;
     const DX = live ? at(live.result!) : null;
+    if (live && !DX) return unread(live);
     demand = DX ? Math.max(0, DX.delta - D.delta) : 0;
     if (DX?.cr) governing = DX.cr;
     steps.push(DX
@@ -194,11 +212,12 @@ function concreteRow(id: number, d: MemberDeflection, rule: DeflectionRule, over
     if (DX?.cr) steps.push(`Ie(D + ${reading === 'immediateLive' ? 'L' : 'Lr, S, R'}) = ${DX.cr.Ie.toExponential(3)} m⁴ con Ma = ${DX.cr.Ma.toFixed(1)} kN·m (Mcr = ${DX.cr.Mcr.toFixed(1)} kN·m)`);
   } else {
     const A = at(loads.Dall.result!);
-    const lambda = (A?.cr ?? D.cr)?.lambda ?? LONG_TERM_FACTOR.concrete;
-    const all = A?.delta ?? D.delta;
+    if (!A) return unread(loads.Dall);
+    const lambda = (A.cr ?? D.cr)?.lambda ?? LONG_TERM_FACTOR.concrete;
+    const all = A.delta;
     const live = Math.max(0, all - D.delta);
     demand = lambda * all + live;
-    if (A?.cr) governing = A.cr;
+    if (A.cr) governing = A.cr;
     steps.push(`parte de la flecha posterior a la unión de los elementos no estructurales (Tabla 24.2.2): λΔ = ${lambda.toFixed(2)}`);
     steps.push(`sin fracción de larga duración declarada para la sobrecarga, se la toma toda de larga duración: λΔ·δ(todas) + [δ(todas) − δ(D)] = ${lambda.toFixed(2)}·${(all * 1000).toFixed(2)} + ${(live * 1000).toFixed(2)} = ${(demand * 1000).toFixed(2)} mm`);
   }
