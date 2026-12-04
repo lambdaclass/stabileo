@@ -20,7 +20,7 @@ import katexCss from 'katex/dist/katex.min.css?raw';
 const KATEX_FONTS = import.meta.glob('/node_modules/katex/dist/fonts/*.woff2', { query: '?url', import: 'default', eager: true }) as Record<string, string>;
 
 /** The report opens in its own window, so its fonts need absolute addresses; they are the site's own copies, never a CDN's. */
-export function reportKatexCss(css = katexCss, fonts: Record<string, string> = KATEX_FONTS, base = location.href): string {
+export function reportKatexCss(css = katexCss, fonts: Record<string, string> = KATEX_FONTS, base = typeof location === 'undefined' ? 'https://stabileo.com/' : location.href): string {
   const byName = new Map(Object.entries(fonts).map(([path, url]) => [path.slice(path.lastIndexOf('/') + 1, -'.woff2'.length), new URL(url, base).href]));
   return css.replace(/src:url\(fonts\/([\w-]+)\.woff2\) format\("woff2"\)(?:,url\(fonts\/[^)]+\) format\("[a-z]+"\))*/g, (whole, name: string) => {
     const url = byName.get(name);
