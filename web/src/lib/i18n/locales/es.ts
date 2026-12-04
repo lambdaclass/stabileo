@@ -17244,6 +17244,8 @@ const es: Record<string, string> = {
   "rcSheets.s.defl.staleCombination": "Esta combinación de servicio deja afuera estos casos de carga que debe tomar (todo caso permanente y todo caso de un tipo que toma): volvé a generar las combinaciones",
   "rcSheets.s.defl.staleShare": "Esta combinación casi permanente deja afuera estos casos de sobrecarga que su fracción de sobrecarga positiva debe tomar: volvé a generar las combinaciones",
   "rcSheets.s.defl.roofUncovered": "Ninguna combinación de servicio toma estos casos de carga de cubierta: volvé a generar las combinaciones",
+  "rcSheets.s.defl.roofExclusive": "Esta combinación de servicio suma varios casos excluyentes de un mismo grupo de alternativas de cubierta: tomá uno por combinación y volvé a generar las combinaciones",
+  "rcSheets.s.defl.roofSelection": "Ninguna combinación de servicio toma esta selección de alternativas de cubierta, una por grupo, que puede ser la que gobierna: volvé a generar las combinaciones",
   "rcSheets.s.defl.composite": "Estos casos de carga llegan a un resultado solo a través de casos compuestos que no se pueden sumar sin perder o repetir una carga",
   "rcSheets.s.defl.notSummed": "El motor se negó a sumar estos casos de carga para el estado de servicio",
   "caseSum.unsolved": "Estos casos de carga no tienen resultado propio: {cases}. Inclúyalos en el cálculo y calcule de nuevo",

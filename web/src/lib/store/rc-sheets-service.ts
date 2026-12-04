@@ -117,6 +117,38 @@ function staleIn(set: ReadonlyArray<{ name: string; factors: Factors }>, terms: 
   return { cases: missing.map((c) => c.name), combination: found.c.name, ...(shareOnly ? { liveShare: true as const } : {}) };
 }
 
+/**
+ * A total may take one member of each roof alternatives group; where totals take several groups together, every
+ * selection of one member per group must have a total, else the omitted one may govern.
+ */
+function alternativesGap(total: ReadonlyArray<{ name: string; factors: Factors }>, roofIds: readonly number[]): ServiceRefusal | undefined {
+  const cases = new Map(modelStore.loadCases.map((c) => [c.id, c]));
+  const groupOf = (id: number) => (TYPES.roof.includes((cases.get(id)?.type || '').toUpperCase()) && cases.get(id)?.alternatives) || undefined;
+  const nameOf = (id: number) => cases.get(id)!.name;
+  const members = new Map<string, number[]>();
+  for (const id of roofIds) { const g = groupOf(id); if (g) members.set(g, [...(members.get(g) ?? []), id]); }
+  const selections: Map<string, number>[] = [];
+  for (const c of total) {
+    const taken = c.factors.filter((f) => f.factor !== 0 && groupOf(f.caseId)).map((f) => f.caseId);
+    const selection = new Map<string, number>();
+    for (const id of taken) {
+      const g = groupOf(id)!;
+      if (selection.has(g)) return { cases: taken.filter((t) => groupOf(t) === g).map(nameOf), combination: c.name, exclusive: true };
+      selection.set(g, id);
+    }
+    selections.push(selection);
+  }
+  const together = new Set(selections.filter((s) => s.size > 1).map((s) => [...s.keys()].sort().join('\u0000')));
+  for (const key of together) {
+    const groups = key.split('\u0000');
+    let tuples: number[][] = [[]];
+    for (const g of groups) tuples = tuples.flatMap((t) => (members.get(g) ?? []).map((m) => [...t, m]));
+    const missing = tuples.find((t) => !selections.some((s) => groups.every((g, i) => s.get(g) === t[i])));
+    if (missing) return { cases: missing.map(nameOf), selection: true };
+  }
+  return undefined;
+}
+
 export function roofServiceGroups(european: boolean, liveShare?: number): Read<ServiceGroups[]> {
   const pick = (types: readonly string[]) => gravityTerms(types, { unloaded: true });
   const roofTerms = pick(TYPES.roof);
@@ -138,6 +170,8 @@ export function roofServiceGroups(european: boolean, liveShare?: number): Read<S
   const uncovered = roof.filter(c => !total.some(v => v.factors.some(f => f.caseId === c.caseId && f.factor !== 0)) && (loaded.has(c.caseId) || isCompositeCase(modelStore.loadCases.find(l => l.id === c.caseId)!)));
   if (uncovered.length) return { sets: [], refusal: { cases: uncovered.map(c => modelStore.loadCases.find(l => l.id === c.caseId)!.name), uncovered: true } };
   if (!roof.every(c => total.some(v => v.factors.some(f => f.caseId === c.caseId && f.factor !== 0)))) return { sets: [] };
+  const gap = alternativesGap(total, roof.map(c => c.caseId).filter(id => loaded.has(id) || isCompositeCase(modelStore.loadCases.find(l => l.id === id)!)));
+  if (gap) return { sets: [], refusal: gap };
   const sustained = service.filter(c => c.origin?.family === 'eurocode' && c.origin.rule.startsWith('6.16b'));
   const permanent = dead.map(c => ({ caseId: c.caseId, factor: 1 }));
   const psi = liveShare ?? sustainedShare() ?? DEFAULT_SUSTAINED;

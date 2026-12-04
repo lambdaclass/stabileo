@@ -16897,6 +16897,8 @@ const pt: Translations = {
   "rcSheets.s.defl.staleCombination": "Esta combinação de serviço deixa de fora estes casos de carga que deve incluir (todo caso permanente e todo caso de um tipo que inclui): gere as combinações novamente",
   "rcSheets.s.defl.staleShare": "Esta combinação quase permanente deixa de fora estes casos de sobrecarga que sua parcela de sobrecarga positiva deve incluir: gere as combinações novamente",
   "rcSheets.s.defl.roofUncovered": "Nenhuma combinação de serviço inclui estes casos de carga de cobertura: gere as combinações novamente",
+  "rcSheets.s.defl.roofExclusive": "Esta combinação de serviço soma vários casos mutuamente exclusivos de um mesmo grupo de alternativas de cobertura: tome um por combinação e gere as combinações novamente",
+  "rcSheets.s.defl.roofSelection": "Nenhuma combinação de serviço toma esta seleção de alternativas de cobertura, uma por grupo, que pode ser a determinante: gere as combinações novamente",
   "rcSheets.s.defl.composite": "Estes casos de carga chegam a um resultado apenas por casos compostos que não podem ser somados sem perder ou repetir uma carga",
   "rcSheets.s.defl.notSummed": "O motor recusou somar estes casos de carga para o estado de serviço",
   "caseSum.unsolved": "Estes casos de carga não têm resultado próprio: {cases}. Inclua-os no cálculo e calcule novamente",

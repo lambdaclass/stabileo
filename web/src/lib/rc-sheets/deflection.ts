@@ -59,7 +59,7 @@ export interface SlabEdges { x0: SlabEdge; x1: SlabEdge; y0: SlabEdge; y1: SlabE
 /** What a demand carries for its deflection: absent, the member is not checked (a foundation on the ground). */
 export interface Serviceable { service?: ServiceSpan; edges?: SlabEdges; serviceOff?: true; serviceRefusal?: ServiceRefusal }
 
-export interface ServiceRefusal { cases: string[]; message?: string; composite?: true; combination?: string; liveShare?: true; uncovered?: true }
+export interface ServiceRefusal { cases: string[]; message?: string; composite?: true; combination?: string; liveShare?: true; uncovered?: true; exclusive?: true; selection?: true }
 
 export type SpanEnds = 'simple' | 'oneEnd' | 'both' | 'cantilever';
 
@@ -298,6 +298,8 @@ const names = (cases: readonly string[], separator: string): string => cases.map
 function noService(label: string, clause: string, steps: Step[], refusal?: ServiceRefusal): DeflectionOutcome {
   const why: Step = !refusal ? { label: 'rcSheets.s.defl.noService', value: '', ok: false }
     : refusal.uncovered ? { label: 'rcSheets.s.defl.roofUncovered', value: names(refusal.cases, ', '), ok: false }
+    : refusal.selection ? { label: 'rcSheets.s.defl.roofSelection', value: names(refusal.cases, ' + '), ok: false }
+    : refusal.exclusive ? { label: 'rcSheets.s.defl.roofExclusive', formula: nameText(refusal.combination ?? ''), value: names(refusal.cases, ', '), ok: false }
     : refusal.combination !== undefined ? { label: refusal.liveShare ? 'rcSheets.s.defl.staleShare' : 'rcSheets.s.defl.staleCombination', formula: nameText(refusal.combination), value: names(refusal.cases, ', '), ok: false }
     : refusal.composite ? { label: 'rcSheets.s.defl.composite', value: names(refusal.cases, ', '), ok: false }
     : refusal.message === undefined ? { label: 'rcSheets.s.defl.caseUnsolved', value: names(refusal.cases, ', '), ok: false }

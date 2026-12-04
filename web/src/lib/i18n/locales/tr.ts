@@ -17093,6 +17093,8 @@ const tr: Translations = {
   "rcSheets.s.defl.staleCombination": "Bu kullanım kombinasyonu, içermesi gereken şu yükleme durumlarını dışarıda bırakıyor (her sabit yük durumu ve içerdiği bir türün her durumu): kombinasyonları yeniden oluşturun",
   "rcSheets.s.defl.staleShare": "Bu yarı kalıcı kombinasyon, pozitif hareketli yük payının içermesi gereken şu hareketli yük durumlarını dışarıda bırakıyor: kombinasyonları yeniden oluşturun",
   "rcSheets.s.defl.roofUncovered": "Hiçbir kullanım kombinasyonu şu çatı yükleme durumlarını içermiyor: kombinasyonları yeniden oluşturun",
+  "rcSheets.s.defl.roofExclusive": "Bu kullanım kombinasyonu aynı çatı alternatif grubunun birbirini dışlayan birden fazla durumunu topluyor: her kombinasyonda birini alın ve kombinasyonları yeniden oluşturun",
+  "rcSheets.s.defl.roofSelection": "Hiçbir kullanım kombinasyonu, belirleyici olabilecek bu çatı alternatifleri seçimini (her gruptan bir tane) almıyor: kombinasyonları yeniden oluşturun",
   "rcSheets.s.defl.composite": "Bu yük durumları bir sonuca yalnızca bir yükü atlamadan veya tekrarlamadan toplanamayan bileşik durumlar üzerinden ulaşıyor",
   "rcSheets.s.defl.notSummed": "Motor, kullanım durumu için bu yükleme durumlarını toplamayı reddetti",
   "caseSum.unsolved": "Bu yükleme durumlarının kendi sonucu yok: {cases}. Bunları hesaba dahil edip yeniden hesaplayın",

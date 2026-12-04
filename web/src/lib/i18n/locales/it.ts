@@ -16806,6 +16806,8 @@ const it: Translations = {
   "rcSheets.s.defl.staleCombination": "Questa combinazione di esercizio tralascia questi casi di carico che deve comprendere (ogni caso permanente e ogni caso di un tipo che comprende): genera di nuovo le combinazioni",
   "rcSheets.s.defl.staleShare": "Questa combinazione quasi permanente tralascia questi casi di carico variabile che la sua quota variabile positiva deve comprendere: genera di nuovo le combinazioni",
   "rcSheets.s.defl.roofUncovered": "Nessuna combinazione di esercizio comprende questi casi di carico di copertura: genera di nuovo le combinazioni",
+  "rcSheets.s.defl.roofExclusive": "Questa combinazione di esercizio somma più casi mutuamente esclusivi di uno stesso gruppo di alternative di copertura: prendine uno per combinazione e genera di nuovo le combinazioni",
+  "rcSheets.s.defl.roofSelection": "Nessuna combinazione di esercizio prende questa selezione di alternative di copertura, una per gruppo, che può essere quella determinante: genera di nuovo le combinazioni",
   "rcSheets.s.defl.composite": "Questi casi di carico giungono a un risultato solo attraverso casi composti che non possono essere sommati senza omettere o ripetere un carico",
   "rcSheets.s.defl.notSummed": "Il motore ha rifiutato di sommare questi casi di carico per lo stato di servizio",
   "caseSum.unsolved": "Questi casi di carico non hanno un risultato proprio: {cases}. Includili nel calcolo e calcola di nuovo",

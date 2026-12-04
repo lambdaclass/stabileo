@@ -16830,6 +16830,8 @@ const zh: Translations = {
   "rcSheets.s.defl.staleCombination": "此正常使用组合遗漏了其必须包含的这些荷载工况（每个恒载工况，以及其所含类型的每个工况）：请重新生成组合",
   "rcSheets.s.defl.staleShare": "此准永久组合遗漏了其正活载份额必须包含的这些活载工况：请重新生成组合",
   "rcSheets.s.defl.roofUncovered": "没有任何正常使用组合包含这些屋面荷载工况：请重新生成组合",
+  "rcSheets.s.defl.roofExclusive": "此正常使用组合叠加了同一屋面互斥组中的多个互斥工况：每个组合只取一个，并重新生成组合",
+  "rcSheets.s.defl.roofSelection": "没有正常使用组合采用这一屋面互斥工况选择（每组一个），而它可能起控制作用：请重新生成组合",
   "rcSheets.s.defl.composite": "这些荷载工况只能通过组合工况进入结果，而这些组合工况无法在不遗漏或重复荷载的情况下叠加",
   "rcSheets.s.defl.notSummed": "引擎拒绝为正常使用状态叠加这些荷载工况",
   "caseSum.unsolved": "这些荷载工况没有自己的结果：{cases}。请将其纳入计算并重新计算",

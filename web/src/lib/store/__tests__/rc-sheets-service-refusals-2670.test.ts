@@ -550,6 +550,56 @@ describe('#2670 every service combination the roof plans sum is checked for the 
     }
   });
 
+  const twoGroups = () => {
+    modelStore.updateLoadCaseFields(lr, { alternatives: 'roof A' });
+    const a2 = roofCase('Lr-A2', -7, 'Lr', 'roof A');
+    const b1 = roofCase('S-B1', -4, 'S', 'roof B'), b2 = roofCase('S-B2', -9, 'S', 'roof B');
+    const with2 = (a: number, b: number) => [...full(a), { caseId: b, factor: 1 }];
+    return { a2, b1, b2, with2 };
+  };
+
+  it('refuses two alternatives groups whose totals leave out a selection of one member per group, naming it', () => {
+    const { a2, b1, b2, with2 } = twoGroups();
+    modelStore.addCombination('D + L + Lr + S-B2', with2(lr, b2), ASCE);
+    modelStore.addCombination('D + L + Lr-A2 + S-B1', with2(a2, b1), ASCE);
+    expect(roofServiceGroups(false)).toEqual({ sets: [], refusal: { cases: ['Lr', 'S-B1'], selection: true } });
+    modelStore.addCombination('D + L + Lr + S-B1', with2(lr, b1), ASCE);
+    expect(roofServiceGroups(false)).toEqual({ sets: [], refusal: { cases: ['Lr-A2', 'S-B2'], selection: true } });
+    modelStore.addCombination('6.14b Lr + S-B2', with2(lr, b2), EC('6.14b'));
+    modelStore.addCombination('6.14b Lr-A2 + S-B1', with2(a2, b1), EC('6.14b'));
+    modelStore.addCombination('6.16b', [{ caseId: 1, factor: 1 }, { caseId: 2, factor: 0.3 }, { caseId: comp, factor: 0.3 }], EC('6.16b'));
+    expect(roofServiceGroups(true)).toEqual({ sets: [], refusal: { cases: ['Lr', 'S-B1'], selection: true } });
+  });
+
+  it('reads two alternatives groups whose totals take every selection of one member per group', () => {
+    const { a2, b1, b2, with2 } = twoGroups();
+    for (const [a, b] of [[lr, b1], [lr, b2], [a2, b1], [a2, b2]] as const) modelStore.addCombination(`D + L + ${a}/${b}`, with2(a, b), ASCE);
+    const { sets, refusal } = roofServiceGroups(false);
+    expect(refusal).toBeUndefined();
+    expect(sets).toHaveLength(4);
+    const [d, l, c, r, ra, s1, s2] = [1, 2, comp, lr, a2, b1, b2].map((id) => uz(perCase.get(id)));
+    expect(sets.map((x) => uz(x.results.roof))).toEqual([r! + s1!, r! + s2!, ra! + s1!, ra! + s2!].map((v) => expect.closeTo(d! + l! + c! + v, 12)));
+  });
+
+  it('refuses a total that sums two members of one alternatives group, naming them and the combination', () => {
+    modelStore.updateLoadCaseFields(lr, { alternatives: 'lr' });
+    const lrb = roofCase('Lr-B', -7, 'Lr', 'lr');
+    modelStore.addCombination('D + L + Lr-A', full(lr), ASCE);
+    modelStore.addCombination('D + L + Lr-A + Lr-B', [...full(lr), { caseId: lrb, factor: 1 }], ASCE);
+    expect(roofServiceGroups(false)).toEqual({ sets: [], refusal: { cases: ['Lr', 'Lr-B'], combination: 'D + L + Lr-A + Lr-B', exclusive: true } });
+    modelStore.addCombination('6.14b Lr-A + Lr-B', [...full(lr), { caseId: lrb, factor: 1 }], EC('6.14b'));
+    expect(roofServiceGroups(true)).toEqual({ sets: [], refusal: { cases: ['Lr', 'Lr-B'], combination: '6.14b Lr-A + Lr-B', exclusive: true } });
+  });
+
+  it('the deflection step names the summed exclusive cases and the missing selection, for every code', () => {
+    for (const code of [aciDeflection(MECH, 'aci'), aciDeflection(MECH, 'cirsoc'), ts500Deflection(MECH)]) {
+      const step = (refusal: DeflectionInput['refusal']) => code.check(deepEnough({ refusal }), f).group.steps.at(-1);
+      expect(step({ cases: ['Lr', 'Lr-B'], combination: 'D + Lr + Lr-B', exclusive: true })).toEqual({ label: 'rcSheets.s.defl.roofExclusive', formula: nameText('D + Lr + Lr-B'), value: `${nameText('Lr')}, ${nameText('Lr-B')}`, ok: false });
+      expect(step({ cases: ['Lr', 'S-B1'], selection: true })).toEqual({ label: 'rcSheets.s.defl.roofSelection', value: `${nameText('Lr')} + ${nameText('S-B1')}`, ok: false });
+    }
+    for (const locale of ['es', 'en'] as const) for (const k of ['roofExclusive', 'roofSelection']) expect(tAt(`rcSheets.s.defl.${k}`, locale)).not.toBe(`rcSheets.s.defl.${k}`);
+  });
+
   it('still refuses a live case one combination leaves out, though another takes it', () => {
     modelStore.addCombination('D + L + L comp + Lr', full(lr), ASCE);
     modelStore.addCombination('D + L + Lr', [{ caseId: 1, factor: 1 }, { caseId: 2, factor: 1 }, { caseId: lr, factor: 1 }], ASCE);

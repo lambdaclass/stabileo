@@ -17092,6 +17092,8 @@ const de: Translations = {
   "rcSheets.s.defl.staleCombination": "Diese Gebrauchskombination lässt diese Lastfälle aus, die sie enthalten muss (jeden ständigen Lastfall und jeden Lastfall eines Typs, den sie enthält): erzeugen Sie die Kombinationen neu",
   "rcSheets.s.defl.staleShare": "Diese quasi-ständige Kombination lässt diese Nutzlastfälle aus, die ihr positiver Nutzlastanteil enthalten muss: erzeugen Sie die Kombinationen neu",
   "rcSheets.s.defl.roofUncovered": "Keine Gebrauchskombination enthält diese Dachlastfälle: erzeugen Sie die Kombinationen neu",
+  "rcSheets.s.defl.roofExclusive": "Diese Gebrauchskombination summiert mehrere sich ausschließende Lastfälle derselben Dach-Alternativgruppe: nehmen Sie einen je Kombination und erzeugen Sie die Kombinationen neu",
+  "rcSheets.s.defl.roofSelection": "Keine Gebrauchskombination nimmt diese Auswahl von Dach-Alternativen, eine je Gruppe, die maßgebend sein kann: erzeugen Sie die Kombinationen neu",
   "rcSheets.s.defl.composite": "Diese Lastfälle erreichen ein Ergebnis nur über zusammengesetzte Fälle, die sich nicht addieren lassen, ohne eine Last wegzulassen oder doppelt zu zählen",
   "rcSheets.s.defl.notSummed": "Die Berechnung hat die Summe dieser Lastfälle für den Gebrauchszustand verweigert",
   "caseSum.unsolved": "Diese Lastfälle haben kein eigenes Ergebnis: {cases}. Nehmen Sie sie in die Berechnung auf und rechnen Sie erneut",

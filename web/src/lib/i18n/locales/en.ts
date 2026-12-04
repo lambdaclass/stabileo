@@ -17255,6 +17255,8 @@ const en: Record<string, string> = {
   "rcSheets.s.defl.staleCombination": "This service combination leaves out these load cases it must take (every dead case, and every case of a type it takes): generate the combinations again",
   "rcSheets.s.defl.staleShare": "This quasi-permanent combination leaves out these live load cases its positive live share must take: generate the combinations again",
   "rcSheets.s.defl.roofUncovered": "No service combination takes these roof load cases: generate the combinations again",
+  "rcSheets.s.defl.roofExclusive": "This service combination sums several mutually exclusive cases of one roof alternatives group: take one per combination and generate the combinations again",
+  "rcSheets.s.defl.roofSelection": "No service combination takes this selection of roof alternatives, one per group, which may govern: generate the combinations again",
   "rcSheets.s.defl.composite": "These load cases reach a result only through composite cases that cannot be added without dropping or repeating a load",
   "rcSheets.s.defl.notSummed": "The engine refused to sum these load cases for the service state",
   "caseSum.unsolved": "These load cases have no result of their own: {cases}. Include them in the calculation and calculate again",
