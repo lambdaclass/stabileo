@@ -363,6 +363,23 @@ test.describe('blog', () => {
     await expect.poll(() => page.evaluate(() => window.__stabileo?.elementIds().length ?? 0), { timeout: 30_000 }).toBe(25);
   });
 
+  test('@smoke a STAAD.Pro link keeps the open project and opens its model in a PRO tab of its own', async ({ context }) => {
+    const first = await context.newPage();
+    await first.clock.install();
+    await first.goto('/app/basic?example=portal-frame&e2e=1');
+    await expect(first.getByRole('tab', { name: /Portal Frame/ })).toBeVisible({ timeout: 30_000 });
+    await first.clock.fastForward(31_000);
+    await expect.poll(() => first.evaluate(() => localStorage.getItem('stabileo-workspace') ?? '')).toContain('Portal Frame');
+    await first.close();
+
+    const page = await context.newPage();
+    await page.goto('/app/pro?example=validation-06&e2e=1');
+    await expect(page.getByRole('tab', { name: /Validación 06/ })).toHaveAttribute('aria-selected', 'true', { timeout: 30_000 });
+    await expect(page.getByRole('tab', { name: /Portal Frame/ })).toHaveCount(1);
+    await expect(page).toHaveURL(/\/app\/pro/);
+    await expect.poll(() => page.evaluate(() => window.__stabileo?.elementIds().length ?? 0), { timeout: 30_000 }).toBe(25);
+  });
+
   test('@smoke the CIRSOC post opens PRO on the check it describes', async ({ page }) => {
     /*
      * The other half of the embed contract: this post's subject lives in PRO's

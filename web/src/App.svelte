@@ -744,6 +744,18 @@
     replaceAppUrl(currentAppMode, modelStore.model.name);
   }
 
+  async function openValidationLink(id: string): Promise<boolean> {
+    const validation = await import('./lib/templates/validation');
+    if (!validation.isValidationModelId(id)) return false;
+    if (!uiStore.embedMode && (uiStore.appMode !== 'pro' || snapshotHoldsWork(modelStore.snapshot()))) {
+      tabManager.createTab();
+      uiStore.analysisMode = 'pro';
+      syncModeRoute();
+    }
+    await validation.loadValidationModel(id);
+    return true;
+  }
+
   /* The function open in the side panel follows the model between Basic and PRO, as it does between 2D and 3D. */
   let panelMode: string | null = null;
   $effect(() => {
@@ -1187,11 +1199,14 @@
     if (__PUBLIC_FEATURES__.tools) openMohrFromUrl(queryParams);
 
     // Landing demo iframe uses ?example=<id> to pre-load a sample structure; in PRO it can also name a validation model.
+    // That one waits for the restored workspace and the path it was opened on: the restore rewrites the address to the restored tab's mode.
     const exampleId = queryParams.get('example');
+    const validationLink = !!exampleId && exampleId.startsWith('validation-') && pathToMode(location.pathname) === 'pro';
+    let workspaceRestored: Promise<void> = Promise.resolve();
     if (exampleId) {
       setTimeout(() => {
-        const loading = pathToMode(location.pathname) === 'pro' && exampleId.startsWith('validation-')
-          ? import('./lib/templates/validation').then((v) => v.isValidationModelId(exampleId) && v.loadValidationModel(exampleId).then(() => true))
+        const loading = validationLink
+          ? workspaceRestored.then(() => openValidationLink(exampleId))
           : modelStore.loadExample(exampleId);
         loading.then(() => {
           resultsStore.clear();
@@ -1262,7 +1277,7 @@
           autosaveData = null;
         };
         if (workspaceNeedsDetailing(savedWorkspace)) {
-          void restoreWorkspaceDetailing(savedWorkspace, restoreWorkspace);
+          workspaceRestored = restoreWorkspaceDetailing(savedWorkspace, restoreWorkspace).catch((err) => console.error('[stabileo] workspace restore failed:', err));
         } else {
           restoreWorkspace();
         }
