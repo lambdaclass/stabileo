@@ -1,8 +1,8 @@
 /**
- * The CIRSOC 301 results screen as a user reaches it: every steel member with every check the
- * engine ran, its ratio, the governing check, the status — pass, fail or not evaluated with the
- * reason — the proven-bound badge from the engine gate, and the calculation in the interface
- * language. An angle strut is not evaluated until its end condition (E.5) is stated.
+ * The CIRSOC 301 results in the steel sheets, as a user reaches them: every steel piece with every
+ * check the engine ran, its ratio, the governing check, the verdict — pass, fail or not evaluated
+ * with the reason — the proven-bound badge from the engine gate, and the calculation in the
+ * interface language. An angle strut is not evaluated until its end condition (E.5) is stated.
  */
 import { test, expect, designPlace, CURRENT_STAMP } from './fixtures';
 
@@ -50,49 +50,56 @@ test('every steel member with every CIRSOC 301 check, from the engine', async ({
   await page.evaluate(async () => { await window.__stabileoActions.solve(); });
   await page.getByTestId('pr-stage-design').click();
   await designPlace(page, 'steel');
-  await expect(page.getByTestId('pro-steel-workflow')).toBeVisible();
+  const panel = page.getByTestId('steel-sheets-panel');
+  await expect(panel.getByTestId('steel-open-beam')).toBeEnabled({ timeout: 30_000 });
+  await panel.getByTestId('steel-open-beam').click();
 
-  const table = page.getByTestId('steel-results');
-  await table.scrollIntoViewIfNeeded();
-
-  // The cantilever beam: evaluated, governed by strong-axis flexure, and its pass carries the
-  // engine's proven bound.
-  const beam = page.getByTestId('steel-result-1');
-  await expect(beam).toHaveAttribute('data-status', 'pass');
-  await expect(beam).toContainText('Flexure, strong axis (F)');
-  await expect(page.getByTestId('steel-result-proven-1')).toContainText('Proven bound');
-  await page.getByTestId('steel-result-open-1').click();
-  await expect(page.getByTestId('steel-check-1-flexureStrong')).toContainText('F.2');
-  await expect(page.getByTestId('steel-check-1-shear')).toContainText('G.2');
-  await expect(page.getByTestId('steel-result-pre-1')).toContainText('Flexure, strong axis');
-  await expect(page.getByTestId('steel-result-pre-1')).not.toContainText('Flexión');
+  // The cantilever beam: evaluated, governed by strong-axis flexure, with the engine's proven bound.
+  // It is held, not passed: the analysis warns its first-order moments may be amplified, and H.1
+  // does not take them as second-order (C.1) until a second-order analysis is run.
+  const beam = page.locator('[data-testid="steel-piece-row"][data-key="p1"]');
+  await expect(beam).toHaveAttribute('data-verdict', 'incomplete');
+  await expect(beam).toContainText('F.2');
+  await beam.click();
+  const detail = page.getByTestId('steel-piece-detail');
+  await expect(detail.getByTestId('steel-piece-proven-1')).toContainText('Proven bound');
+  await expect(detail).toContainText('second-order (C.1)');
+  const sheet = detail.getByTestId('steel-member-sheet').or(detail.getByTestId('member-rows-sheet'));
+  await expect(sheet).toContainText('F.2');
+  await expect(sheet).toContainText('G.2');
+  await expect(sheet).toContainText('Flexure, strong axis');
+  await expect(sheet).not.toContainText('Flexión');
   await page.screenshot({ path: 'test-results/steel-results-beam.png', fullPage: false });
 
-  // The hanger: tension NOT EVALUATED without its end connection, with the reason.
-  const hanger = page.getByTestId('steel-result-2');
-  await expect(hanger).toHaveAttribute('data-status', 'notEvaluated');
-  await page.getByTestId('steel-result-open-2').click();
-  await expect(page.getByTestId('steel-check-why-2-tension')).toContainText('end connection is missing');
+  // The hanger: tension not evaluated without its end connection, with the reason.
+  await page.getByTestId('steel-tab-column').click();
+  const hanger = page.locator('[data-testid="steel-piece-row"][data-key="p2"]');
+  await expect(hanger).toHaveAttribute('data-verdict', 'incomplete');
+  await hanger.click();
+  await expect(page.getByTestId('steel-piece-detail')).toContainText('end connection is missing');
 
-  // The angle strut: compression NOT EVALUATED until E.5 is stated.
-  const strut = page.getByTestId('steel-result-3');
-  await expect(strut).toHaveAttribute('data-status', 'notEvaluated');
-  await page.getByTestId('steel-result-open-3').click();
-  await expect(page.getByTestId('steel-check-why-3-compression')).toContainText('§E.5');
+  // The angle strut: compression not evaluated until E.5 is stated.
+  const strut = page.locator('[data-testid="steel-piece-row"][data-key="p3"]');
+  await expect(strut).toHaveAttribute('data-verdict', 'incomplete');
+  await strut.click();
+  const strutDetail = page.getByTestId('steel-piece-detail');
+  await expect(strutDetail).toContainText('how the angle is loaded at its ends is not stated');
   await page.screenshot({ path: 'test-results/steel-results-angle-refused.png', fullPage: false });
 
-  await page.evaluate(() => window.__stabileoActions.selectElements([3]));
-  const editor = page.getByTestId('angle-editor');
+  await strutDetail.locator('details.spd-more > summary').click();
+  const editor = strutDetail.getByTestId('angle-editor');
   await editor.scrollIntoViewIfNeeded();
   await editor.getByTestId('angle-condition').selectOption('e5aLong');
   await editor.getByTestId('angle-apply').click();
   await expect(page.getByTestId('angle-now-3')).toContainText('E.5(a)');
-  // A member edit retires the results on hand: re-solve.
-  await page.evaluate(async () => { await window.__stabileoActions.solve(); });
-  await table.scrollIntoViewIfNeeded();
-  await expect(page.getByTestId('steel-result-3')).not.toHaveAttribute('data-status', 'notEvaluated');
-  // Its detail is still open from before.
-  await expect(page.getByTestId('steel-check-3-compression')).toContainText(/E\.5|E\.4/);
-  await expect(page.getByTestId('steel-result-pre-3')).toContainText('(kL/r)m');
+  // A member edit leaves the sheet out of date: solve and check again from the sheet.
+  const workspace = page.getByTestId('steel-sheets-workspace');
+  await workspace.getByTestId('steel-sheet-recalculate').click();
+  await expect(workspace.getByTestId('steel-sheet-stale')).toHaveCount(0, { timeout: 30_000 });
+  // Its detail is still open from before: the E.5 refusal is gone and compression is read by E.5.
+  // The strut stays held for the analysis's first-order moments (C.1), as the beam is.
+  const after = page.getByTestId('steel-piece-detail');
+  await expect(after).not.toContainText('how the angle is loaded at its ends is not stated');
+  await expect(after.getByTestId('steel-member-sheet').or(after.getByTestId('member-rows-sheet'))).toContainText(/E\.5|E\.4/);
   await page.screenshot({ path: 'test-results/steel-results-angle.png', fullPage: false });
 });

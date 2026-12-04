@@ -14,7 +14,7 @@ describe('correcting a model solved by combinations', () => {
   beforeEach(() => { uiStore.analysisMode = 'pro'; });
   afterEach(() => { uiStore.analysisMode = '3d'; });
 
-  it('reads every combination in every round', () => {
+  it('reads every combination in every round', async () => {
     modelStore.clear();
     for (const c of [...modelStore.combinations]) modelStore.removeCombination(c.id);
     historyStore.clear();
@@ -34,7 +34,7 @@ describe('correcting a model solved by combinations', () => {
     modelStore.addCombination('U2', [{ caseId, factor: 1.2 }, { caseId: live, factor: 1.6 }]);
     expect(solveForDesign()).toBe(true);
     steelSheets.verify();
-    steelSheets.correctFailing();
+    await steelSheets.correctFailing();
     const run = steelSheets.fix!;
     expect(run.stopped).toBe('verified');
     expect(run.changes.length).toBeGreaterThan(0);

@@ -9,7 +9,7 @@ import { regulationsStore } from './regulations.svelte';
 import { verificationStore } from './verification.svelte';
 import { designData, patchOwnDesignData } from './design-data';
 import { designCombinationsWithheld } from './active-results';
-import { solveForDesign } from './design-resize';
+import { runGlobalSolve } from '../engine/live-calc';
 import { writeProfile } from './steel-optimise.svelte';
 import { loadFamilyOf } from '../codes/families';
 import { buildSheet, type SheetGroup, type SteelSheet } from '../steel-sheets/sheet';
@@ -56,6 +56,12 @@ export function setCutSettings(patch: { waste?: number; stock?: number }): void 
 }
 
 const nextFrame = () => new Promise<void>((r) => setTimeout(r, 0));
+
+/** The Calculate button's solve; true when it solved and the design can read every combination. */
+async function solveAsCalculate(): Promise<boolean> {
+  const o = await runGlobalSolve();
+  return o.ok && !!resultsStore.results3D && !designCombinationsWithheld();
+}
 /** How long the proposals work before letting the page draw, ms. */
 const SLICE_MS = 12;
 
@@ -103,6 +109,21 @@ function createSteelSheets() {
     if (run === proposalRun) proposing = null;
   }
   const stopProposals = () => { proposalRun++; proposing = null; };
+  /** Take a correction run's result as the sheet on screen; an engine refusal is shown, not thrown. */
+  async function finish(run: () => Promise<FixRun>): Promise<void> {
+    try {
+      const r = await run();
+      fix = r;
+      sheet = r.sheet;
+      manual = [];
+      if (r.stopped === 'solveFailed') error = 'steelSheet.error.solveFailed';
+      stampNow();
+      void propose(r.sheet);
+    } catch (err) {
+      if (!isEngineError(err)) throw err;
+      error = isEngineUnavailable(err) ? 'engine.unavailable' : 'steelSheet.error.engine';
+    }
+  }
 
   /** The analysis on screen can still be read: solved, every combination the design reads in. */
   const readable = () => !!resultsStore.results3D && !designCombinationsWithheld();
@@ -155,30 +176,24 @@ function createSteelSheets() {
       });
     },
 
-    /** Solve the model again, then check: what a changed profile needs. */
-    recalculate(): void {
+    /** Solve the model again as the Calculate button does, then check: what a changed profile needs. */
+    async recalculate(): Promise<void> {
       busy = true;
       try {
-        if (!solveForDesign()) { error = 'steelSheet.error.solveFailed'; return; }
+        if (!(await solveAsCalculate())) { error = 'steelSheet.error.solveFailed'; return; }
         this.verify();
       } finally { busy = false; }
     },
 
     /** Correct the failing groups, round after round, as one undo step (`steel-sheets/fix.ts`). */
-    correctFailing(): void {
+    async correctFailing(): Promise<void> {
+      if (busy) return;
       busy = true;
       try {
-        guarded(() => {
-          if (!resultsStore.results3D && !solveForDesign()) { error = 'steelSheet.error.solveFailed'; return; }
-          stopProposals();
-          const run = fixFailing(steelSheetCode(), solveForDesign, undefined, proposalCriteria());
-          fix = run;
-          sheet = run.sheet;
-          manual = [];
-          if (run.stopped === 'solveFailed') error = 'steelSheet.error.solveFailed';
-          stampNow();
-          void propose(run.sheet);
-        });
+        error = null;
+        if (!resultsStore.results3D && !(await solveAsCalculate())) { error = 'steelSheet.error.solveFailed'; return; }
+        stopProposals();
+        await finish(() => fixFailing(steelSheetCode(), solveAsCalculate, undefined, proposalCriteria()));
       } finally { busy = false; }
     },
 
@@ -187,22 +202,15 @@ function createSteelSheets() {
      * fail, round after round, as one undo step (`steel-sheets/fix.ts`). A group whose proposal is
      * to keep its profile, or that has none, is left as it is.
      */
-    adopt(keys: Iterable<string>): void {
+    async adopt(keys: Iterable<string>): Promise<void> {
       const wanted = new Map<string, import('../data/steel-profiles').SteelProfile>();
       for (const k of keys) { const p = proposals.get(k); if (p?.kind === 'change') wanted.set(k, p.profile); }
-      if (wanted.size === 0 || !fresh()) return;
+      if (wanted.size === 0 || !fresh() || busy) return;
       busy = true;
       try {
-        guarded(() => {
-          stopProposals();
-          const run = adoptProposals(steelSheetCode(), solveForDesign, wanted, undefined, proposalCriteria());
-          fix = run;
-          sheet = run.sheet;
-          manual = [];
-          if (run.stopped === 'solveFailed') error = 'steelSheet.error.solveFailed';
-          stampNow();
-          void propose(run.sheet);
-        });
+        error = null;
+        stopProposals();
+        await finish(() => adoptProposals(steelSheetCode(), solveAsCalculate, wanted, undefined, proposalCriteria()));
       } finally { busy = false; }
     },
 

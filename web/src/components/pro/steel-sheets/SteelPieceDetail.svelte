@@ -71,6 +71,7 @@
         </div>
       {/if}
       {#if member}
+        {#if member.proven}<p class="proven" title={t('steel.results.provenHint')} data-testid="steel-piece-proven-{member.elementId}">{t('steel.results.proven')} [{member.proven.lower.toFixed(3)}, {member.proven.upper.toFixed(3)}]</p>{/if}
         {#if member.reasons.length}<ul class="reasons">{#each member.reasons as m, i (i)}<li>{reasonText(m)}</li>{/each}</ul>{/if}
         <SteelMemberSheet rows={member.rows} elementId={member.elementId} />
       {/if}
@@ -96,6 +97,7 @@
   .spd-members button { font: inherit; font-size: 0.7rem; padding: 2px 8px; border: 1px solid var(--st-hair-strong); border-radius: 10px; background: var(--st-surface); color: var(--st-text-2); cursor: pointer; }
   .spd-members button.on { border-color: var(--st-interactive); color: var(--st-text); }
   .spd-members button.fail { color: var(--st-red-text); }
+  .proven { margin: 0; font-size: 0.72rem; color: var(--st-text-2); }
   .reasons { margin: 0; padding-left: 16px; font-size: 0.72rem; color: var(--st-amber-text); }
   @media (max-width: 900px) { .spd-grid { grid-template-columns: 1fr; } }
 </style>

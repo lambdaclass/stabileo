@@ -68,11 +68,11 @@ describe('the steel sheet', () => {
     expect(checkerFor('cirsoc301-2018').trial(beam.elementIds, pick)!.verdict).not.toBe('fail');
   });
 
-  it('corrects the failing groups round after round, as one undo step, until every group passes', () => {
+  it('corrects the failing groups round after round, as one undo step, until every group passes', async () => {
     const { beam } = portal();
     solve();
     const undo = historyStore.undoCount;
-    const run = fixFailing('cirsoc301-2018', solve);
+    const run = await fixFailing('cirsoc301-2018', async () => solve());
     expect(run.stopped).toBe('verified');
     expect(run.changes.length).toBeGreaterThan(0);
     expect(run.changes.every((c) => c.deltaKg > 0)).toBe(true);
@@ -84,11 +84,11 @@ describe('the steel sheet', () => {
     expect(modelStore.sections.get(modelStore.elements.get(beam)!.sectionId)!.name).toBe(PROFILE_FAMILIES.IPE[0]!.name);
   });
 
-  it('stops and says so when the family has nothing that passes', () => {
+  it('stops and says so when the family has nothing that passes', async () => {
     portal();
     modelStore.addDistributedLoad3D([...modelStore.elements.keys()][2]!, 0, 0, -5000, -5000);
     solve();
-    const run = fixFailing('cirsoc301-2018', solve);
+    const run = await fixFailing('cirsoc301-2018', async () => solve());
     expect(run.stopped).toBe('noCandidate');
     expect(run.stuck.length).toBeGreaterThan(0);
   });
@@ -146,7 +146,7 @@ describe('the steel sheet', () => {
     }
   });
 
-  it('a profile changed in the sheet leaves it out of date until it is solved and checked again', () => {
+  it('a profile changed in the sheet leaves it out of date until it is solved and checked again', async () => {
     portal(6);
     solve();
     steelSheets.verify();
@@ -157,8 +157,8 @@ describe('the steel sheet', () => {
     expect(steelSheets.outOfDate).toBe(true);
     expect(steelSheets.manual).toHaveLength(1);
     expect(steelSheets.candidates(beam)).toEqual([]);
-    expect(solve()).toBe(true);
-    steelSheets.verify();
+    await steelSheets.recalculate();
+    expect(steelSheets.error).toBeNull();
     expect(steelSheets.outOfDate).toBe(false);
     expect(steelSheets.manual).toHaveLength(0);
   });
@@ -174,6 +174,11 @@ describe('the steel sheet', () => {
     expect(b.length).toBeCloseTo(6, 9);
     expect(b.cutLength).toBeCloseTo(6 - PROFILE_FAMILIES.IPE[0]!.h / 1000, 6);
     expect(b.groupKey).toBe(sheet.groups.find((g) => g.role === 'beam')!.key);
+    portal(PROFILE_FAMILIES.IPE.length - 1);
+    solve();
+    const proven = buildSheet('cirsoc301-2018').pieces.flatMap((p) => p.members).filter((m) => m.proven);
+    expect(proven.length).toBeGreaterThan(0);
+    for (const m of proven) { expect(m.proven!.lower).toBeLessThanOrEqual(m.proven!.upper); expect(m.proven!.upper).toBeLessThan(1); expect(m.verdict).not.toBe('fail'); }
   });
 
   it('proposes a heavier profile for a failing group and a lighter one for an oversized group, each passing', () => {
@@ -194,7 +199,7 @@ describe('the steel sheet', () => {
     if (down.kind === 'change') expect(down.deltaKg).toBeLessThan(0);
   });
 
-  it('adopts the proposals of an oversized portal as one undo step, and every group still passes after solving again', () => {
+  it('adopts the proposals of an oversized portal as one undo step, and every group still passes after solving again', async () => {
     portal(PROFILE_FAMILIES.IPE.length - 1);
     solve();
     const first = buildSheet('cirsoc301-2018');
@@ -203,7 +208,7 @@ describe('the steel sheet', () => {
     expect(picks.size).toBeGreaterThan(0);
     const before = first.pieces.reduce((s, p) => s + p.kgPerM * p.length, 0);
     const undo = historyStore.undoCount;
-    const run = adoptProposals('cirsoc301-2018', solve, picks);
+    const run = await adoptProposals('cirsoc301-2018', async () => solve(), picks);
     expect(run.stopped).toBe('verified');
     expect(run.changes.every((c) => c.round > 1 || c.deltaKg < 0)).toBe(true);
     expect(run.sheet.counts.fail).toBe(0);
@@ -234,7 +239,7 @@ describe('the steel sheet', () => {
     await vi.waitFor(() => expect(steelSheets.proposing).toBeNull(), { timeout: 20000 });
     const beam = steelSheets.sheet!.groups.find((g) => g.role === 'beam')!;
     expect(steelSheets.proposals.get(beam.key)?.kind).toBe('change');
-    steelSheets.adopt([beam.key]);
+    await steelSheets.adopt([beam.key]);
     expect(steelSheets.fix?.stopped).toBe('verified');
     expect(steelSheets.sheet!.pieces.find((p) => p.role === 'beam')!.verdict).not.toBe('fail');
   });

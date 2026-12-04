@@ -29,6 +29,8 @@
   });
 
   function openAt(k: SheetTab) { tab = k; open = true; }
+  /** The first family that has pieces, else the cut list. */
+  const firstTab = (): SheetTab => ROLE_ORDER.find((r) => roleCounts(sheet?.pieces ?? [], r).n > 0) ?? 'cut';
 </script>
 
 <div class="ssp" data-testid="steel-sheets-panel">
@@ -59,12 +61,12 @@
         {/each}
         <li><button type="button" onclick={() => openAt('cut')} data-testid="steel-open-cut"><span>{t('steelSheet.tab.cut')}</span><span class="cnt">{sheet.pieces.length}</span></button></li>
       </ul>
-      <button type="button" class="ssp-btn primary" onclick={() => (open = true)} data-testid="steel-sheets-open">{t('steelSheet.open')}</button>
+      <button type="button" class="ssp-btn primary" onclick={() => openAt(firstTab())} data-testid="steel-sheets-open">{t('steelSheet.open')}</button>
     {/if}
   {:else}
     <button type="button" class="ssp-btn primary" onclick={() => steelSheets.verify()} disabled={steelSheets.busy} data-testid="steel-sheet-verify">{t('steelSheet.verify')}</button>
   {/if}
-  <SteelSheetsDocuments />
+  <SteelSheetsDocuments inventoryOpen={!sheet} />
 </div>
 
 {#if open}

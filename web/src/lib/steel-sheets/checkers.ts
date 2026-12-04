@@ -35,6 +35,8 @@ export interface SheetMember {
   reasonKeys: string[];
   /** The same reasons as messages, with the parameters they are written with, each once. */
   reasons: EngineMessage[];
+  /** The engine's interval re-check enclosed the utilization below one: [lower, upper]. */
+  proven?: { lower: number; upper: number };
 }
 
 /** How many of the worst members a candidate is tried on before the whole group. */
@@ -105,8 +107,11 @@ export function memberOf(elementId: number, rows: CheckRow[], reasonKeys: string
 export function steelMember(v: SteelVerification, spec?: SteelSpec): SheetMember {
   const rows = steelCheckRows(v, spec);
   const held = (v.notEvaluated ?? []).map((n) => n.key);
-  if (v.overallStatus === 'held' && held.length === 0) return memberOf(v.elementId, rows, ['steelSheet.reason.held']);
-  return memberOf(v.elementId, rows, held, (v.notEvaluated ?? []).map((n) => ({ key: n.key, ...(n.params ? { params: n.params } : {}) })));
+  const m = v.overallStatus === 'held' && held.length === 0 ? memberOf(v.elementId, rows, ['steelSheet.reason.held'])
+    : memberOf(v.elementId, rows, held, (v.notEvaluated ?? []).map((n) => ({ key: n.key, ...(n.params ? { params: n.params } : {}) })));
+  const rc = (v as { engineRecheck?: { certified: boolean; certifiedOk: boolean; utilizationLower?: number; utilizationUpper?: number } }).engineRecheck;
+  return rc?.certified && rc.certifiedOk && rc.utilizationLower !== undefined && rc.utilizationUpper !== undefined
+    ? { ...m, proven: { lower: rc.utilizationLower, upper: rc.utilizationUpper } } : m;
 }
 
 /**
