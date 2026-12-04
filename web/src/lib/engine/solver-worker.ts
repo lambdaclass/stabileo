@@ -7,6 +7,7 @@
  *   { type: 'solve',   id: number, input: object }    → 2D solve (SolverInput wire object)
  *   { type: 'solve3d', id: number, input: object }    → 3D solve (SolverInput3D wire object)
  *   { type: 'pdelta3d', id, input, maxIter, tol }      → 3D P-Delta, one load set
+ *   { type: 'harmonic3d', id, input: string }           → 3D harmonic sweep (its JSON config)
  *   { type: 'certify2d' | 'certify3d', id, input }      → certificate of a linear solve
  *                                                         ({ certificate, forceBounds, …bounds }, no results)
  *   { type: 'certify', id, name, input: args }          → any export of the registry in `wasm-solver.ts`
@@ -15,7 +16,7 @@
  * Inputs/outputs are plain JS objects — structured-cloned both ways, no JSON text.
  */
 
-import { finiteObjectWire, certificateOnly, isCertifyExport, readCertifyAnswer, solvePDelta3DWire } from './wasm-solver';
+import { finiteObjectWire, certificateOnly, isCertifyExport, readCertifyAnswer, solvePDelta3DWire, HARMONIC_WORKER_UNAVAILABLE } from './wasm-solver';
 import { nonlinearWorkerReply, nonlinearWorkerSession } from './nonlinear-worker-session';
 import { finishSolve3D } from './solve-finish';
 
@@ -119,6 +120,20 @@ self.onmessage = async (e: MessageEvent) => {
       const args: unknown[] = Array.isArray(msg.input) ? msg.input : [];
       const wireArgs = args.map(a => a && typeof a === 'object' ? finiteObjectWire(a) : a);
       self.postMessage({ type: 'result', id: msg.id, result: readCertifyAnswer(name, (fn as (...a: unknown[]) => unknown)(...wireArgs)) });
+    } catch (err: any) {
+      self.postMessage({ type: 'result', id: msg.id, error: err?.message ?? String(err) });
+    }
+    return;
+  }
+
+  if (msg.type === 'harmonic3d') {
+    const harmonic = wasmExports.solve_harmonic_3d as ((json: string) => string) | undefined;
+    if (!ready || !harmonic) {
+      self.postMessage({ type: 'result', id: msg.id, error: HARMONIC_WORKER_UNAVAILABLE });
+      return;
+    }
+    try {
+      self.postMessage({ type: 'result', id: msg.id, result: JSON.parse(harmonic(msg.input)) });
     } catch (err: any) {
       self.postMessage({ type: 'result', id: msg.id, error: err?.message ?? String(err) });
     }

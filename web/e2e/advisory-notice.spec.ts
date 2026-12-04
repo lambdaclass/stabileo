@@ -1,4 +1,5 @@
 import { test, expect, bootPro } from './fixtures';
+import { openProAnalysis } from './pro-analysis';
 import type { Release } from '../src/lib/store/model.svelte';
 import { readRegistry } from '../scripts/result-changes/registry.mjs';
 
@@ -104,9 +105,7 @@ test('a static solve leaves the harmonic advisory up, and running harmonic analy
   }
   await page.setViewportSize({ width: 1280, height: 800 });
 
-  await page.getByTestId('pr-stage-analyse').click();
-  await page.getByTestId('pr-cmd-advanced').click();
-  await page.getByTestId('adv-chip-harmonic').click();
+  await openProAnalysis(page, 'harmonic');
   await page.getByTestId('adv-run-harmonic').click();
   await expect(page.getByTestId('recheck-stale-banner')).toBeHidden({ timeout: 45_000 });
   const stamp = await page.evaluate(() => JSON.parse(window.__stabileo.serializeProject()).snapshot.solvedWith);
