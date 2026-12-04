@@ -74,8 +74,8 @@ export interface ProjectDesignData {
   fire?: import('./special-elements').FireSettings;
   /** Corbels, coupling beams, beam openings, masonry walls, infills and connections (`store/special-elements.ts`). */
   specialElements?: import('./special-elements').SpecialElementsData;
-  /** The code the steel verification sheets check to (`store/steel-sheets.svelte.ts`). */
-  steelSheets?: { code?: import('../steel-sheets/codes').SteelSheetCode };
+  /** The code the steel verification sheets check to, and how their cut list buys (`store/steel-sheets.svelte.ts`). */
+  steelSheets?: { code?: import('../steel-sheets/codes').SteelSheetCode; cut?: { waste?: number; stock?: number }; criteria?: { target?: number; maxDepth?: number } };
   /** The foreign codes the project also designs to, by material (`store/foreign-design.ts`). */
   foreignCodes?: import('./foreign-codes').ForeignCodes;
   /** The price bases, the one in use and the summary shares of the budget (`store/budget.ts`). */
@@ -208,7 +208,7 @@ export function migrateDesignData(raw: unknown): ProjectDesignData {
     ...(e.fire && typeof e.fire === 'object' ? { fire: e.fire as ProjectDesignData['fire'] } : {}),
     ...(e.specialElements && typeof e.specialElements === 'object' ? { specialElements: e.specialElements as ProjectDesignData['specialElements'] } : {}),
     ...(e.foreignCodes && typeof e.foreignCodes === 'object' ? { foreignCodes: e.foreignCodes as ProjectDesignData['foreignCodes'] } : {}),
-    ...((code) => (typeof code === 'string' && ['cirsoc301-2018', 'aisc360-22', 'en1993-1-1'].includes(code) ? { steelSheets: { code: code as NonNullable<ProjectDesignData['steelSheets']>['code'] } } : {}))((e.steelSheets as { code?: unknown } | undefined)?.code),
+    ...steelSheetsOf(e.steelSheets),
     ...(e.site && typeof e.site === 'object' && Array.isArray((e.site as { phases?: unknown }).phases) ? { site: e.site as ProjectDesignData['site'] } : {}),
     ...(e.architecture && typeof e.architecture === 'object' && Array.isArray((e.architecture as { walls?: unknown }).walls) ? { architecture: e.architecture as ProjectDesignData['architecture'] } : {}),
     ...(e.federation && typeof e.federation === 'object' && Array.isArray((e.federation as { links?: unknown }).links) ? { federation: e.federation as ProjectDesignData['federation'] } : {}),
@@ -232,4 +232,17 @@ export const REBAR_GRADES: ReadonlyArray<{ name: string; fy: number }> = [
 /** f'c of a concrete material: its own `fc` when stated, else the `fy` older projects kept it in. */
 export function concreteFc(m: { fc?: number; fy?: number } | undefined): number | undefined {
   return m?.fc ?? m?.fy;
+}
+
+function steelSheetsOf(raw: unknown): Pick<ProjectDesignData, 'steelSheets'> {
+  const r = (raw ?? {}) as { code?: unknown; cut?: { waste?: unknown; stock?: unknown }; criteria?: { target?: unknown; maxDepth?: unknown } };
+  const code = typeof r.code === 'string' && ['cirsoc301-2018', 'aisc360-22', 'en1993-1-1'].includes(r.code) ? r.code as NonNullable<ProjectDesignData['steelSheets']>['code'] : undefined;
+  const waste = typeof r.cut?.waste === 'number' && r.cut.waste >= 0 && r.cut.waste <= 0.5 ? r.cut.waste : undefined;
+  const stock = typeof r.cut?.stock === 'number' && r.cut.stock > 0 && r.cut.stock <= 24 ? r.cut.stock : undefined;
+  const cut = { ...(waste !== undefined ? { waste } : {}), ...(stock !== undefined ? { stock } : {}) };
+  const target = typeof r.criteria?.target === 'number' && r.criteria.target >= 0.5 && r.criteria.target <= 1 ? r.criteria.target : undefined;
+  const maxDepth = typeof r.criteria?.maxDepth === 'number' && r.criteria.maxDepth > 0 ? r.criteria.maxDepth : undefined;
+  const criteria = { ...(target !== undefined ? { target } : {}), ...(maxDepth !== undefined ? { maxDepth } : {}) };
+  const out = { ...(code ? { code } : {}), ...(Object.keys(cut).length ? { cut } : {}), ...(Object.keys(criteria).length ? { criteria } : {}) };
+  return Object.keys(out).length ? { steelSheets: out } : {};
 }

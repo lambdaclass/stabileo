@@ -1,6 +1,7 @@
 /**
- * A steel sheet: every steel member of the model checked to one code, in its design groups, each
- * group read by its worst member.
+ * A steel sheet: every steel member of the model checked to one code, read by the pieces it is
+ * fabricated in (`pieces.ts`) and by the design groups that share a profile, each read by its
+ * worst member.
  */
 import { modelStore } from '../store/model.svelte';
 import { catalogueProfileOf } from '../store/steel-optimise.svelte';
@@ -9,8 +10,10 @@ import { materialFamilyOf } from '../engine/steel/material-family';
 import { catalogueGradeFamily } from '../engine/steel/grade-family';
 import { isVariableMember } from '../section/variable';
 import type { SteelProfile } from '../data/steel-profiles';
+import { memberLengths } from '../engine/steel/unbraced-length';
 import { VERDICT_RANK, checkerFor, type MemberVerdict, type SheetMember } from './checkers';
-import { steelGroups, type SteelGroup } from './groups';
+import { steelGroups, type SteelGroup, type SteelRole } from './groups';
+import { paintPerMetre, steelPieces, type SteelPiece } from './pieces';
 import type { SteelSheetCode } from './codes';
 
 export interface SheetGroup extends SteelGroup {
@@ -26,10 +29,36 @@ export interface SheetGroup extends SteelGroup {
   mixed: boolean;
 }
 
+/** A piece of the sheet: its members' checks, read by the worst. */
+export interface SheetPiece extends SteelPiece {
+  members: SheetMember[];
+  governing?: SheetMember;
+  ratio: number | null;
+  verdict: MemberVerdict;
+  sectionName: string;
+  gradeName: string;
+  profile: SteelProfile | null;
+  /** The catalogue's weight when the section is a catalogue profile, else its area by the grade's unit weight. */
+  kgPerM: number;
+  paintPerM: number | null;
+  /** The lateral-torsional unbraced length of its members, m. */
+  Lb: number;
+  kStrong?: number;
+  kWeak?: number;
+}
+
 export interface SteelSheet {
   code: SteelSheetCode;
   groups: SheetGroup[];
+  pieces: SheetPiece[];
+  /** By member. */
   counts: Record<MemberVerdict, number>;
+}
+
+/** Pieces of a role and how many fail or are incomplete. */
+export function roleCounts(pieces: readonly SheetPiece[], role: SteelRole): { n: number; fail: number; incomplete: number } {
+  const of = pieces.filter((p) => p.role === role);
+  return { n: of.length, fail: of.filter((p) => p.verdict === 'fail').length, incomplete: of.filter((p) => p.verdict === 'incomplete' || p.verdict === 'skipped').length };
 }
 
 
@@ -48,8 +77,7 @@ export function steelMemberIds(): number[] {
 
 /** A group read by its members: the worst verdict, the largest ratio. */
 export function groupOf(g: SteelGroup, members: SheetMember[]): SheetGroup {
-  const governing = members.reduce<SheetMember | undefined>((w, m) =>
-    (!w || VERDICT_RANK[m.verdict] > VERDICT_RANK[w.verdict] || (m.verdict === w.verdict && (m.ratio ?? -1) > (w.ratio ?? -1)) ? m : w), undefined);
+  const governing = worst(members);
   const sections = new Set(g.elementIds.map((id) => modelStore.elements.get(id)?.sectionId));
   const section = modelStore.sections.get(g.sectionId);
   return {
@@ -62,6 +90,38 @@ export function groupOf(g: SteelGroup, members: SheetMember[]): SheetGroup {
   };
 }
 
+const worst = (members: readonly SheetMember[]) => members.reduce<SheetMember | undefined>((w, m) =>
+  (!w || VERDICT_RANK[m.verdict] > VERDICT_RANK[w.verdict] || (m.verdict === w.verdict && (m.ratio ?? -1) > (w.ratio ?? -1)) ? m : w), undefined);
+
+/** kg/m of a section in a grade: the catalogue's figure when it is a catalogue profile. */
+export function kgPerMetre(sectionId: number, materialId: number): number {
+  const s = modelStore.sections.get(sectionId);
+  const p = catalogueProfileOf(s);
+  if (p) return p.weight;
+  const rho = (modelStore.materials.get(materialId) as { rho?: number } | undefined)?.rho ?? 77;
+  return ((s?.a ?? 0) * rho * 1000) / 9.80665;
+}
+
+function pieceOf(p: SteelPiece, verdicts: ReadonlyMap<number, SheetMember>, lengths: ReadonlyMap<number, { Lb: number }>): SheetPiece {
+  const members = p.elementIds.map((id) => verdicts.get(id)!).filter(Boolean);
+  const governing = worst(members);
+  const section = modelStore.sections.get(p.sectionId);
+  const e = modelStore.elements.get(p.elementIds[0]!) as { kStrong?: number; kWeak?: number } | undefined;
+  return {
+    ...p, members, ...(governing ? { governing } : {}),
+    ratio: members.reduce<number | null>((r, m) => (m.ratio === null ? r : Math.max(r ?? 0, m.ratio)), null),
+    verdict: governing?.verdict ?? 'skipped',
+    sectionName: section?.name ?? '—',
+    gradeName: modelStore.materials.get(p.materialId)?.name ?? '—',
+    profile: catalogueProfileOf(section),
+    kgPerM: kgPerMetre(p.sectionId, p.materialId),
+    paintPerM: section ? paintPerMetre(section) : null,
+    Lb: Math.max(...p.elementIds.map((id) => lengths.get(id)?.Lb ?? 0)),
+    ...(e?.kStrong !== undefined ? { kStrong: e.kStrong } : {}),
+    ...(e?.kWeak !== undefined ? { kWeak: e.kWeak } : {}),
+  };
+}
+
 /** Check every steel member to `code` against the analysis on hand. */
 export function buildSheet(code: SteelSheetCode): SteelSheet {
   const ids = steelMemberIds();
@@ -69,7 +129,13 @@ export function buildSheet(code: SteelSheetCode): SteelSheet {
   const named = [...modelStore.model.groups.values()].filter((g) => g.kind === 'selection' && g.origin === 'user');
   const groups = steelGroups(ids, modelStore.elements, modelStore.nodes, named)
     .map((g) => groupOf(g, g.elementIds.map((id) => verdicts.get(id)!).filter(Boolean)));
+  const groupKey = new Map<number, string>();
+  for (const g of groups) for (const id of g.elementIds) groupKey.set(id, g.key);
+  const model = modelStore.model;
+  const lengths = memberLengths(model as never);
+  const pieces = steelPieces(model as never, ids, (id) => groupKey.get(id) ?? '', model.grid?.levels ?? [])
+    .map((p) => pieceOf(p, verdicts, lengths));
   const counts: Record<MemberVerdict, number> = { ok: 0, fail: 0, incomplete: 0, skipped: 0 };
   for (const g of groups) for (const m of g.members) counts[m.verdict]++;
-  return { code, groups, counts };
+  return { code, groups, pieces, counts };
 }

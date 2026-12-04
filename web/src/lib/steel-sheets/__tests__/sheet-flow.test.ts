@@ -1,13 +1,18 @@
-import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import { modelStore } from '../../store/model.svelte';
 import { resultsStore } from '../../store/results.svelte';
 import { historyStore } from '../../store/history.svelte';
 import { uiStore } from '../../store/ui.svelte';
 import '../../store/index';
 import { initSolver } from '../../engine/wasm-solver';
-import { PROFILE_FAMILIES, profileToSectionFull } from '../../data/steel-profiles';
+import { PROFILE_FAMILIES, profileToSectionFull, type SteelProfile } from '../../data/steel-profiles';
 import { buildSheet } from '../sheet';
-import { fixFailing } from '../fix';
+import { adoptProposals, fixFailing } from '../fix';
+import { proposalFor } from '../proposals';
+import { piecesCsv, cutListCsv } from '../export';
+import { cutList } from '../cut-list';
+import { cutSettings, proposalCriteria, setCutSettings } from '../../store/steel-sheets.svelte';
+import { migrateDesignData } from '../../model/design-data';
 import { checkerFor } from '../checkers';
 import { steelSheets, steelSheetCode } from '../../store/steel-sheets.svelte';
 import { designData } from '../../store/design-data';
@@ -156,6 +161,103 @@ describe('the steel sheet', () => {
     steelSheets.verify();
     expect(steelSheets.outOfDate).toBe(false);
     expect(steelSheets.manual).toHaveLength(0);
+  });
+
+  it('reads the portal by its pieces: two columns and one beam, each with its members, weight and verdict', () => {
+    const { beam, cols } = portal();
+    solve();
+    const sheet = buildSheet('cirsoc301-2018');
+    expect(sheet.pieces.map((p) => [p.role, p.index, p.elementIds])).toEqual([['column', 1, [cols[0]]], ['column', 2, [cols[1]]], ['beam', 1, [beam]]]);
+    const b = sheet.pieces.find((p) => p.role === 'beam')!;
+    expect(b.verdict).toBe('fail');
+    expect(b.kgPerM).toBe(PROFILE_FAMILIES.IPE[0]!.weight);
+    expect(b.length).toBeCloseTo(6, 9);
+    expect(b.cutLength).toBeCloseTo(6 - PROFILE_FAMILIES.IPE[0]!.h / 1000, 6);
+    expect(b.groupKey).toBe(sheet.groups.find((g) => g.role === 'beam')!.key);
+  });
+
+  it('proposes a heavier profile for a failing group and a lighter one for an oversized group, each passing', () => {
+    portal();
+    solve();
+    const light = buildSheet('cirsoc301-2018').groups.find((g) => g.role === 'beam')!;
+    const up = proposalFor('cirsoc301-2018', light)!;
+    expect(up.kind).toBe('change');
+    if (up.kind !== 'change') return;
+    expect(up.profile.weight).toBeGreaterThan(light.profile!.weight);
+    expect(up.deltaKg).toBeGreaterThan(0);
+    expect(up.ratio!).toBeLessThanOrEqual(1);
+    portal(PROFILE_FAMILIES.IPE.length - 1);
+    solve();
+    const heavy = buildSheet('cirsoc301-2018').groups.find((g) => g.role === 'beam')!;
+    const down = proposalFor('cirsoc301-2018', heavy)!;
+    expect(down.kind).toBe('change');
+    if (down.kind === 'change') expect(down.deltaKg).toBeLessThan(0);
+  });
+
+  it('adopts the proposals of an oversized portal as one undo step, and every group still passes after solving again', () => {
+    portal(PROFILE_FAMILIES.IPE.length - 1);
+    solve();
+    const first = buildSheet('cirsoc301-2018');
+    const picks = new Map<string, SteelProfile>();
+    for (const g of first.groups) { const p = proposalFor('cirsoc301-2018', g); if (p?.kind === 'change') picks.set(g.key, p.profile); }
+    expect(picks.size).toBeGreaterThan(0);
+    const before = first.pieces.reduce((s, p) => s + p.kgPerM * p.length, 0);
+    const undo = historyStore.undoCount;
+    const run = adoptProposals('cirsoc301-2018', solve, picks);
+    expect(run.stopped).toBe('verified');
+    expect(run.changes.every((c) => c.round > 1 || c.deltaKg < 0)).toBe(true);
+    expect(run.sheet.counts.fail).toBe(0);
+    expect(run.sheet.pieces.reduce((s, p) => s + p.kgPerM * p.length, 0)).toBeLessThan(before);
+    expect(historyStore.undoCount).toBe(undo + 1);
+  });
+
+  it('writes a family and the cut list as CSV, and keeps the cut settings with the project', () => {
+    portal();
+    solve();
+    const sheet = buildSheet('cirsoc301-2018');
+    const t = (k: string) => k;
+    const csv = piecesCsv(sheet.pieces, 'beam', new Map(), t).split('\n');
+    expect(csv).toHaveLength(2);
+    expect(csv[1]).toContain(PROFILE_FAMILIES.IPE[0]!.name);
+    setCutSettings({ waste: 0.08, stock: 6 });
+    expect(cutSettings()).toMatchObject({ waste: 0.08, stock: 6 });
+    const list = cutList(sheet.pieces.map((p) => ({ key: p.key, role: p.role, name: p.key, profile: p.sectionName, grade: p.gradeName, length: p.length, cutLength: p.cutLength, kgPerM: p.kgPerM, paintPerM: p.paintPerM })), cutSettings());
+    expect(list.marks.map((m) => [m.role, m.count])).toEqual([['column', 2], ['beam', 1]]);
+    expect(list.profiles[0]!.bars.map((b) => b.cuts.length)).toEqual([1, 1, 1]);
+    expect(cutListCsv(list, t).split('\n')).toHaveLength(3);
+  });
+
+  it('reads the proposals after a check, a group at a time, and adopts them from the store', async () => {
+    portal();
+    solve();
+    steelSheets.verify();
+    await vi.waitFor(() => expect(steelSheets.proposing).toBeNull(), { timeout: 20000 });
+    const beam = steelSheets.sheet!.groups.find((g) => g.role === 'beam')!;
+    expect(steelSheets.proposals.get(beam.key)?.kind).toBe('change');
+    steelSheets.adopt([beam.key]);
+    expect(steelSheets.fix?.stopped).toBe('verified');
+    expect(steelSheets.sheet!.pieces.find((p) => p.role === 'beam')!.verdict).not.toBe('fail');
+  });
+
+  it('proposes within the target ratio and the depth limit, and keeps both with the project', () => {
+    portal();
+    solve();
+    const beam = buildSheet('cirsoc301-2018').groups.find((g) => g.role === 'beam')!;
+    const plain = proposalFor('cirsoc301-2018', beam)!;
+    const reserved = proposalFor('cirsoc301-2018', beam, { target: 0.8 })!;
+    expect(plain.kind === 'change' && reserved.kind === 'change').toBe(true);
+    if (plain.kind !== 'change' || reserved.kind !== 'change') return;
+    expect(reserved.ratio!).toBeLessThanOrEqual(0.8);
+    expect(reserved.profile.weight).toBeGreaterThanOrEqual(plain.profile.weight);
+    expect(proposalFor('cirsoc301-2018', beam, { maxDepth: plain.profile.h - 1 })?.kind).not.toBe('keep');
+    const capped = proposalFor('cirsoc301-2018', beam, { maxDepth: plain.profile.h - 1 })!;
+    if (capped.kind === 'change') expect(capped.profile.h).toBeLessThan(plain.profile.h);
+    steelSheets.setCriteria({ target: 0.85, maxDepth: 400 });
+    expect(proposalCriteria()).toEqual({ target: 0.85, maxDepth: 400 });
+    steelSheets.setCriteria({ maxDepth: 0 });
+    expect(proposalCriteria()).toEqual({ target: 0.85 });
+    expect(migrateDesignData({ steelSheets: { code: 'aisc360-22', cut: { waste: 0.07, stock: 6 }, criteria: { target: 0.3, maxDepth: 500 } } } as never).steelSheets)
+      .toEqual({ code: 'aisc360-22', cut: { waste: 0.07, stock: 6 }, criteria: { maxDepth: 500 } });
   });
 
   it('keeps the code with the project', () => {

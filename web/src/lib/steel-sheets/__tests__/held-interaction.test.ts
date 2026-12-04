@@ -24,6 +24,7 @@ describe('a refused check never proves a failure', () => {
     expect(h1.status).not.toBe('fail');
     expect(columns.verdict).toBe('incomplete');
     expect(columns.governing!.reasonKeys).toContain('c301.refuse.endsMissing');
+    expect(columns.governing!.reasons.find((r) => r.key === 'c301.refuse.endsMissing')?.params).toHaveProperty('ends');
   });
 
   it('and the lightest profile under which no column fails is found for that group', () => {

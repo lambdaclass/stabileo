@@ -826,4 +826,6 @@ export const SAME_AS_ENGLISH: readonly string[] = withA360Same([
   'admin.ads.spend.source',
   'admin.ads.spend.src.meta_api',
   'admin.ads.spend.src.import',
+  'steelSheet.cut.withWaste',
+  'steelSheet.cut.total',
 ], 'fr');

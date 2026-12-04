@@ -13,8 +13,10 @@ import { solveForDesign } from './design-resize';
 import { writeProfile } from './steel-optimise.svelte';
 import { loadFamilyOf } from '../codes/families';
 import { buildSheet, type SheetGroup, type SteelSheet } from '../steel-sheets/sheet';
-import { fixFailing, type FixRun } from '../steel-sheets/fix';
-import { checkerFor, type Trial } from '../steel-sheets/checkers';
+import { adoptProposals, fixFailing, type FixRun } from '../steel-sheets/fix';
+import { proposalSteps, type Proposal } from '../steel-sheets/proposals';
+import { DEFAULT_CUT_SETTINGS, type CutSettings } from '../steel-sheets/cut-list';
+import { VERDICT_RANK, checkerFor, type ProposalCriteria, type Trial } from '../steel-sheets/checkers';
 import { STEEL_SHEET_CODES, type SteelSheetCode } from '../steel-sheets/codes';
 import { familyByWeight } from '../engine/steel/profile-optimise';
 import { isEngineError, isEngineUnavailable } from '../engine/engine-unavailable';
@@ -36,14 +38,74 @@ export type SheetError = 'steelSheet.error.needSolve' | 'steelSheet.error.solveF
 /** A profile the user put in a group from the sheet, waiting for the solve that checks it. */
 export interface ManualChange { groupKey: string; from: string; to: string; elementIds: number[] }
 
+/** How the project's cut list buys: the waste it adds and the stock length, with the kerf fixed. */
+export function cutSettings(): CutSettings {
+  const c = designData().steelSheets?.cut;
+  return { ...DEFAULT_CUT_SETTINGS, ...(c?.waste !== undefined ? { waste: c.waste } : {}), ...(c?.stock !== undefined ? { stock: c.stock } : {}) };
+}
+
+/** What the project asks of a proposed profile besides passing: a target ratio and a depth limit (mm). */
+export function proposalCriteria(): ProposalCriteria {
+  const c = designData().steelSheets?.criteria;
+  return { ...(c?.target !== undefined ? { target: c.target } : {}), ...(c?.maxDepth !== undefined ? { maxDepth: c.maxDepth } : {}) };
+}
+
+export function setCutSettings(patch: { waste?: number; stock?: number }): void {
+  const d = designData().steelSheets;
+  patchOwnDesignData({ steelSheets: { ...d, cut: { ...d?.cut, ...patch } } });
+}
+
+const nextFrame = () => new Promise<void>((r) => setTimeout(r, 0));
+/** How long the proposals work before letting the page draw, ms. */
+const SLICE_MS = 12;
+
 function createSteelSheets() {
-  let sheet = $state<SteelSheet | null>(null);
+  let sheet = $state.raw<SteelSheet | null>(null);
   let stamp = $state<{ epoch: number; version: number; solve: number } | null>(null);
   let error = $state<SheetError | null>(null);
-  let fix = $state<FixRun | null>(null);
+  let fix = $state.raw<FixRun | null>(null);
   let manual = $state<ManualChange[]>([]);
   let busy = $state(false);
+  let proposals = $state.raw<ReadonlyMap<string, Proposal | null>>(new Map());
+  let proposing = $state<{ done: number; total: number } | null>(null);
+  let proposalRun = 0;
 
+  /** Read each group's proposal against the sheet just checked, the failing first, a group at a time so the page keeps drawing. */
+  async function propose(of: SteelSheet): Promise<void> {
+    const run = ++proposalRun;
+    const code = of.code;
+    const criteria = proposalCriteria();
+    proposals = new Map();
+    const groups = of.groups.filter((g) => g.profile)
+      .sort((a, b) => VERDICT_RANK[b.verdict] - VERDICT_RANK[a.verdict] || (b.ratio ?? 0) - (a.ratio ?? 0));
+    proposing = { done: 0, total: groups.length };
+    const out = new Map<string, Proposal | null>();
+    for (const g of groups) {
+      await nextFrame();
+      if (run !== proposalRun) return;
+      if (!fresh() || !readable()) { proposing = null; return; }
+      try {
+        const it = proposalSteps(code, g, criteria);
+        let r = it.next();
+        while (!r.done) {
+          const until = performance.now() + SLICE_MS;
+          while (!r.done && performance.now() < until) r = it.next();
+          if (r.done) break;
+          await nextFrame();
+          if (run !== proposalRun) return;
+          if (!fresh() || !readable()) { proposing = null; return; }
+        }
+        out.set(g.key, r.value);
+      } catch (err) { if (!isEngineError(err)) throw err; out.set(g.key, null); }
+      proposals = new Map(out);
+      proposing = { done: out.size, total: groups.length };
+    }
+    if (run === proposalRun) proposing = null;
+  }
+  const stopProposals = () => { proposalRun++; proposing = null; };
+
+  /** The analysis on screen can still be read: solved, every combination the design reads in. */
+  const readable = () => !!resultsStore.results3D && !designCombinationsWithheld();
   const fresh = () => stamp !== null && stamp.epoch === modelStore.loadEpoch && stamp.version === modelStore.modelVersion && stamp.solve === verificationStore.solveGeneration;
   const stampNow = () => { stamp = { epoch: modelStore.loadEpoch, version: modelStore.modelVersion, solve: verificationStore.solveGeneration }; };
   const guarded = (fn: () => void): void => {
@@ -60,13 +122,17 @@ function createSteelSheets() {
     get sheet() { return sheet && stamp?.epoch === modelStore.loadEpoch ? sheet : null; },
     get outOfDate() { return sheet !== null && !fresh(); },
     /** The results on screen can be checked: solved, with every combination the design reads. */
-    get readable() { return !!resultsStore.results3D && !designCombinationsWithheld(); },
+    get readable() { return readable(); },
     /** Solved again with no edit since: the check can simply be read again on the new results. */
     get resolvedSince() { return sheet !== null && stamp !== null && stamp.epoch === modelStore.loadEpoch && stamp.version === modelStore.modelVersion && stamp.solve !== verificationStore.solveGeneration && !!resultsStore.results3D; },
     get error() { return error; },
     get fix() { return fix && stamp?.epoch === modelStore.loadEpoch ? fix : null; },
     get manual() { return stamp?.epoch === modelStore.loadEpoch ? manual : []; },
     get busy() { return busy; },
+    /** Each group's proposal, by group key, as far as it has been read for the sheet on screen. */
+    get proposals(): ReadonlyMap<string, Proposal | null> { return sheet && fresh() ? proposals : new Map(); },
+    /** How far the proposals have got, while they are being read. */
+    get proposing() { return proposing; },
 
     setCode(code: SteelSheetCode): void {
       if (code === steelSheetCode()) return;
@@ -81,9 +147,11 @@ function createSteelSheets() {
         if (!resultsStore.results3D) { error = 'steelSheet.error.needSolve'; return; }
         const withheld = designCombinationsWithheld();
         if (withheld) { error = withheld; return; }
-        sheet = buildSheet(steelSheetCode());
+        const next = buildSheet(steelSheetCode());
+        sheet = next;
         manual = [];
         stampNow();
+        void propose(next);
       });
     },
 
@@ -102,12 +170,38 @@ function createSteelSheets() {
       try {
         guarded(() => {
           if (!resultsStore.results3D && !solveForDesign()) { error = 'steelSheet.error.solveFailed'; return; }
-          const run = fixFailing(steelSheetCode(), solveForDesign);
+          stopProposals();
+          const run = fixFailing(steelSheetCode(), solveForDesign, undefined, proposalCriteria());
           fix = run;
           sheet = run.sheet;
           manual = [];
           if (run.stopped === 'solveFailed') error = 'steelSheet.error.solveFailed';
           stampNow();
+          void propose(run.sheet);
+        });
+      } finally { busy = false; }
+    },
+
+    /**
+     * Give the groups `keys` the profiles proposed for them, then correct what the new forces make
+     * fail, round after round, as one undo step (`steel-sheets/fix.ts`). A group whose proposal is
+     * to keep its profile, or that has none, is left as it is.
+     */
+    adopt(keys: Iterable<string>): void {
+      const wanted = new Map<string, import('../data/steel-profiles').SteelProfile>();
+      for (const k of keys) { const p = proposals.get(k); if (p?.kind === 'change') wanted.set(k, p.profile); }
+      if (wanted.size === 0 || !fresh()) return;
+      busy = true;
+      try {
+        guarded(() => {
+          stopProposals();
+          const run = adoptProposals(steelSheetCode(), solveForDesign, wanted, undefined, proposalCriteria());
+          fix = run;
+          sheet = run.sheet;
+          manual = [];
+          if (run.stopped === 'solveFailed') error = 'steelSheet.error.solveFailed';
+          stampNow();
+          void propose(run.sheet);
         });
       } finally { busy = false; }
     },
@@ -126,7 +220,16 @@ function createSteelSheets() {
       manual = [...manual.filter((m) => m.groupKey !== group.key), { groupKey: group.key, from: group.profile.name, to: profile.name, elementIds: group.elementIds }];
     },
 
-    clear(): void { sheet = null; stamp = null; fix = null; manual = []; error = null; },
+    /** Change what a proposal must meet, and read the proposals again against the sheet on screen. */
+    setCriteria(patch: { target?: number; maxDepth?: number }): void {
+      const d = designData().steelSheets;
+      const next = { ...d?.criteria, ...patch };
+      if (patch.maxDepth !== undefined && !(patch.maxDepth > 0)) delete next.maxDepth;
+      patchOwnDesignData({ steelSheets: { ...d, criteria: next } });
+      if (sheet && fresh() && readable()) void propose(sheet);
+    },
+
+    clear(): void { stopProposals(); sheet = null; stamp = null; fix = null; manual = []; error = null; proposals = new Map(); },
   };
 }
 

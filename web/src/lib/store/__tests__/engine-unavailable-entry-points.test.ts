@@ -188,7 +188,7 @@ describe('the remaining entry points route the engine error to the screen', () =
   // Their behaviour is the helpers' above; this pins that each one uses them.
   it.each([
     ['lib/store/steel-sheets.svelte.ts', /isEngineError\(err\)/, /'engine\.unavailable'/],
-    ['components/pro/steel-sheets/SteelSheetsView.svelte', /steelSheets\.error/, /data-testid="steel-sheet-error"/],
+    ['components/pro/steel-sheets/ProSteelSheetsTab.svelte', /steelSheets\.error/, /data-testid="steel-sheet-error"/],
     ['components/pro/steel/TensionConnectionEditor.svelte', /engineGuarded\(\(\) => tensionGeometry\(s\)\)/, /data-testid="tc-preview-engine"/],
     ['components/pro/ProResultTableModes.svelte', /engineGuarded\(/, /data-testid="tm-maxtype-engine"/],
     ['components/CirsocFlexPanel.svelte', /isEngineUnavailable\(e\)/, /engineGuarded\(\(\) => fcoSurfaceCut/],

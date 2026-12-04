@@ -1,14 +1,17 @@
 /**
- * «Correct the failing ones»: each failing group takes the lightest profile of its family that
- * passes the analysis on hand, the model is solved again (a new profile moves the forces of an
- * indeterminate structure), and the sheet is read again, round after round, until every group
- * passes, nothing more can be changed, or the rounds run out. Every change is reported with its
- * round, so the user sees the run converge rather than its end alone. The whole run is one undo step.
+ * «Adopt the proposals»: each group in scope takes the lightest profile of its family that passes
+ * the analysis on hand, the model is solved again (a new profile moves the forces of an
+ * indeterminate structure), and the sheet is read again. From the second round on only the groups
+ * that fail move, and only heavier, so a lighter profile that the new forces overload is corrected
+ * rather than lightened again. It runs until every group in scope passes, nothing more can be
+ * changed, or the rounds run out. Every change is reported with its round. The whole run is one
+ * undo step. «Correct the failing ones» is the same run with only the failing groups in scope.
  */
 import { modelStore } from '../store/model.svelte';
 import { writeProfile } from '../store/steel-optimise.svelte';
 import type { ProfileFamily, SteelProfile } from '../data/steel-profiles';
-import { checkerFor } from './checkers';
+import { checkerFor, type ProposalCriteria } from './checkers';
+import { worstFirst } from './proposals';
 import { buildSheet, type SheetGroup, type SteelSheet } from './sheet';
 import type { SteelSheetCode } from './codes';
 
@@ -46,34 +49,54 @@ const lengthOf = (id: number): number => {
 type Pick = { g: SheetGroup; to: SteelProfile | null };
 
 /** Each failing group's lightest passing profile, read against the analysis on hand. */
-const picksOf = (code: SteelSheetCode, sheet: SteelSheet, stuck: ReadonlySet<string>): Pick[] =>
-  sheet.groups.filter((g) => g.verdict === 'fail' && g.profile && !stuck.has(g.key))
-    .map((g) => ({ g, to: checkerFor(code).lightest(g.elementIds, g.profile!.family as ProfileFamily) }));
+/** The members a run may change: a group is in it when one of its members is (a written profile can rename the group). */
+type Scope = ReadonlySet<number> | undefined;
+const inScope = (g: SheetGroup, scope: Scope) => !scope || g.elementIds.some((id) => scope.has(id));
 
-/** Run the rounds. `solve` re-analyses the model as the Calculate button does and says whether it could. */
-export function fixFailing(code: SteelSheetCode, solve: () => boolean, maxRounds = MAX_FIX_ROUNDS): FixRun {
+const picksOf = (code: SteelSheetCode, sheet: SteelSheet, stuck: ReadonlySet<string>, scope?: Scope, criteria?: ProposalCriteria): Pick[] =>
+  sheet.groups.filter((g) => g.verdict === 'fail' && g.profile && !stuck.has(g.key) && inScope(g, scope))
+    .map((g) => ({ g, to: checkerFor(code).lightest(g.elementIds, g.profile!.family as ProfileFamily, worstFirst(g), criteria) }));
+
+const failingIn = (sheet: SteelSheet, scope?: Scope) => sheet.groups.some((g) => g.verdict === 'fail' && inScope(g, scope));
+
+/** Correct the failing groups. `solve` re-analyses the model as the Calculate button does and says whether it could. */
+export function fixFailing(code: SteelSheetCode, solve: () => boolean, maxRounds = MAX_FIX_ROUNDS, criteria?: ProposalCriteria): FixRun {
   const first = buildSheet(code);
   if (first.counts.ok + first.counts.fail === 0) return { changes: [], rounds: 0, stopped: 'nothingChecked', sheet: first, stuck: [] };
   if (first.counts.fail === 0) return { changes: [], rounds: 0, stopped: 'verified', sheet: first, stuck: [] };
   // The first picks are read before the edit opens: opening it retires the results they read.
-  const picks = picksOf(code, first, new Set());
+  const picks = picksOf(code, first, new Set(), undefined, criteria);
   let run: FixRun | undefined;
-  modelStore.batch(() => { run = rounds(code, solve, maxRounds, first, picks); });
+  modelStore.batch(() => { run = rounds(code, solve, maxRounds, first, picks, undefined, criteria); });
   return run!;
 }
 
-function rounds(code: SteelSheetCode, solve: () => boolean, maxRounds: number, first: SteelSheet, firstPicks: Pick[]): FixRun {
+/**
+ * Give each group in `proposals` the profile it was proposed (`to`, the lightest of its family that
+ * passed when the proposal was read), then correct what fails, round after round.
+ */
+export function adoptProposals(code: SteelSheetCode, solve: () => boolean, proposals: ReadonlyMap<string, SteelProfile>, maxRounds = MAX_FIX_ROUNDS, criteria?: ProposalCriteria): FixRun {
+  const first = buildSheet(code);
+  const picks: Pick[] = first.groups.filter((g) => g.profile && proposals.has(g.key)).map((g) => ({ g, to: proposals.get(g.key)! }));
+  if (picks.every((p) => p.to!.name === p.g.profile!.name)) return { changes: [], rounds: 0, stopped: failingIn(first, new Set(picks.flatMap((p) => p.g.elementIds))) ? 'noCandidate' : 'verified', sheet: first, stuck: [] };
+  const scope = new Set(picks.flatMap((p) => p.g.elementIds));
+  let run: FixRun | undefined;
+  modelStore.batch(() => { run = rounds(code, solve, maxRounds, first, picks, scope, criteria); });
+  return run!;
+}
+
+function rounds(code: SteelSheetCode, solve: () => boolean, maxRounds: number, first: SteelSheet, firstPicks: Pick[], scope?: Scope, criteria?: ProposalCriteria): FixRun {
   const changes: FixChange[] = [];
   let sheet = first;
   const stuck = new Set<string>();
   for (let round = 1; round <= maxRounds; round++) {
-    const picks = round === 1 ? firstPicks : picksOf(code, sheet, stuck);
+    const picks = round === 1 ? firstPicks : picksOf(code, sheet, stuck, scope, criteria);
     if (picks.length === 0) {
-      return { changes, rounds: round - 1, stopped: sheet.counts.fail === 0 ? 'verified' : 'noCandidate', sheet, stuck: [...stuck] };
+      return { changes, rounds: round - 1, stopped: failingIn(sheet, scope) ? 'noCandidate' : 'verified', sheet, stuck: [...stuck] };
     }
-    for (const p of picks) if (!p.to || p.to.name === p.g.profile!.name) stuck.add(p.g.key);
+    for (const p of picks) if (!p.to || (p.to.name === p.g.profile!.name && p.g.verdict === 'fail')) stuck.add(p.g.key);
     const moves = picks.filter((p) => p.to && p.to.name !== p.g.profile!.name);
-    if (moves.length === 0) return { changes, rounds: round - 1, stopped: 'noCandidate', sheet, stuck: [...stuck] };
+    if (moves.length === 0) return { changes, rounds: round - 1, stopped: failingIn(sheet, scope) ? 'noCandidate' : 'verified', sheet, stuck: [...stuck] };
     for (const { g, to } of moves) {
       writeProfile(g.sectionId, g.elementIds, to!, !g.name);
       const length = g.elementIds.reduce((s, id) => s + lengthOf(id), 0);
@@ -82,6 +105,6 @@ function rounds(code: SteelSheetCode, solve: () => boolean, maxRounds: number, f
     if (!solve()) return { changes, rounds: round, stopped: 'solveFailed', sheet, stuck: [...stuck] };
     sheet = buildSheet(code);
   }
-  const left = sheet.groups.some((g) => g.verdict === 'fail' && g.profile && !stuck.has(g.key));
-  return { changes, rounds: maxRounds, stopped: left ? 'maxRounds' : sheet.counts.fail === 0 ? 'verified' : 'noCandidate', sheet, stuck: [...stuck] };
+  const left = sheet.groups.some((g) => g.verdict === 'fail' && g.profile && !stuck.has(g.key) && inScope(g, scope));
+  return { changes, rounds: maxRounds, stopped: left ? 'maxRounds' : failingIn(sheet, scope) ? 'noCandidate' : 'verified', sheet, stuck: [...stuck] };
 }

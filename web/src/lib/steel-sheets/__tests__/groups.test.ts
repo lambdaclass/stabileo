@@ -57,6 +57,13 @@ describe('a member read from its rows', () => {
     expect(memberOf(1, [row('Shear', 0.2)]).verdict).toBe('ok');
   });
 
+  it('states each reason once, though two ends give the same one', () => {
+    expect(memberOf(1, [row('Tension', null, 'unsupported')], ['c301.refuse.endsMissing', 'c301.refuse.endsMissing', 'steelSheet.reason.held']).reasonKeys)
+      .toEqual(['c301.refuse.endsMissing', 'steelSheet.reason.held']);
+    const m = memberOf(1, [], ['c301.refuse.endsMissing', 'c301.refuse.endsMissing'], [{ key: 'c301.refuse.endsMissing', params: { ends: 'i' } }, { key: 'c301.refuse.endsMissing', params: { ends: 'i' } }, { key: 'c301.refuse.endsMissing', params: { ends: 'j' } }]);
+    expect(m.reasons).toEqual([{ key: 'c301.refuse.endsMissing', params: { ends: 'i' } }, { key: 'c301.refuse.endsMissing', params: { ends: 'j' } }]);
+  });
+
   it('no row at all is a member that was not checked', () => {
     expect(memberOf(1, [], ['otherCodes.skip.notSteel']).verdict).toBe('skipped');
   });
