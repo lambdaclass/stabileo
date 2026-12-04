@@ -1208,7 +1208,8 @@
         const loading = validationLink
           ? workspaceRestored.then(() => openValidationLink(exampleId))
           : modelStore.loadExample(exampleId);
-        loading.then(() => {
+        loading.then((loaded) => {
+          if (!loaded) return;
           resultsStore.clear();
           resultsStore.clear3D();
           skipNextAnalysis();
