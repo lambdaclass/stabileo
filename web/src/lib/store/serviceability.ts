@@ -119,6 +119,18 @@ export function deflectionChecks(ids?: Iterable<number>): ServiceabilityRun {
   return { basis: svc.basis, names: svc.names, rows, unverified };
 }
 
+/** A result cut to one span's elements and end nodes; every other field kept, so the engine refuses it on the same grounds. */
+function spanSlice(span: readonly number[]): (r: AnalysisResults3D) => AnalysisResults3D {
+  const elements = new Set(span);
+  const nodes = new Set(span.flatMap((id) => { const e = modelStore.elements.get(id); return e ? [e.nodeI, e.nodeJ] : []; }));
+  const own = (rows: unknown) => Array.isArray(rows) ? rows.filter((x: { elementId: number }) => elements.has(x.elementId)) : rows;
+  return (r) => {
+    const summary = (r as { resultSummary?: Record<string, unknown> }).resultSummary;
+    const members = summary && Object.fromEntries(Object.entries(summary).map(([k, v]) => [k, k === 'memberChords' || k === 'memberSpans' ? own(v) : v]));
+    return { ...r, ...(members ? { resultSummary: members } : {}), displacements: r.displacements.filter((x) => nodes.has(x.nodeId)), elementForces: r.elementForces.filter((f) => elements.has(f.elementId)) };
+  };
+}
+
 /** Null sums are the zero baseline: no load of their types acts in any solve. */
 interface LoadSets { D: CaseSum | null; DL: CaseSum | null; DR: CaseSum | null; Dall: CaseSum | null; names: { D: string[]; L: string[]; R: string[] } }
 const DEAD = ['D'], LIVE = ['L'], ROOF = ['LR', 'S', 'R'];
@@ -163,7 +175,8 @@ function concreteRow(id: number, d: MemberDeflection, rule: DeflectionRule, over
     if (!lower) { const u = serviceDeflections([id], [{ id: 0, name: '', results: upper }]).get(id); return u ? readDeflection(u, rule.direction) * sUpper : { refusal: { kind: 'unread', cases } }; }
     let diff: AnalysisResults3D | null;
     try {
-      diff = combineResults3D([{ caseId: 1, factor: sUpper }, { caseId: 2, factor: -sLower }], new Map([[1, upper], [2, lower]]), modelStore.plates) as AnalysisResults3D | null;
+      const slice = spanSlice(d.span);
+      diff = combineResults3D([{ caseId: 1, factor: sUpper }, { caseId: 2, factor: -sLower }], new Map([[1, slice(upper)], [2, slice(lower)]]), modelStore.plates) as AnalysisResults3D | null;
     } catch (error) {
       return { refusal: { kind: 'engine', cases, detail: engineMessage(error) } };
     }
