@@ -17906,6 +17906,17 @@ const tr: Translations = {
   "bridge.report.passes": "Sağlıyor",
   "bridge.report.line": "Hat",
   "bridge.report.footer": "Stabileo'nun köprü modu ile oluşturuldu. Kalıcı yükler yapım aşamasına göre; hareketli yük kompozit tabliyenin etki yüzeyleri üzerinde zarflandı.",
+  "bridge.case.TU": "TU düzgün sıcaklık (+1 °C)",
+  "bridge.case.BR": "BR frenleme",
+  "bridge.loads.horizontal": "Sıcaklık ve frenleme",
+  "bridge.loads.climate": "İklim",
+  "bridge.loads.climate.moderate": "Ilıman",
+  "bridge.loads.climate.cold": "Soğuk",
+  "bridge.loads.setTemp": "Montaj sıcaklığı",
+  "bridge.loads.braking": "Tüm şeritlerde frenleme",
+  "bridge.loads.tempRange": "Beton {min} ile {max} °C arası (CIRSOC 801 Tabla 3.12.2.1-1): artış {rise} °C, düşüş {fall} °C. Frenleme: CIRSOC 801 3.6.4, taşıt yolunun 1,80 m üstünde.",
+  "bridge.results.horizontal": "Yatay (kN)",
+  "bridge.results.movement": "Hareket (mm)",
   "bridge.issue.noStrands": "Kirişte halat yok.",
 };
 

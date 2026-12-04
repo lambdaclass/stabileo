@@ -17643,6 +17643,17 @@ const zh: Translations = {
   "bridge.report.passes": "满足",
   "bridge.report.line": "线",
   "bridge.report.footer": "由 Stabileo 桥梁模式生成。恒载按施工阶段计算；活载基于组合桥面影响面取包络。",
+  "bridge.case.TU": "TU 均匀温度 (+1 °C)",
+  "bridge.case.BR": "BR 制动",
+  "bridge.loads.horizontal": "温度与制动",
+  "bridge.loads.climate": "气候",
+  "bridge.loads.climate.moderate": "温和",
+  "bridge.loads.climate.cold": "寒冷",
+  "bridge.loads.setTemp": "安装温度",
+  "bridge.loads.braking": "所有车道制动",
+  "bridge.loads.tempRange": "混凝土 {min} 至 {max} °C（CIRSOC 801 Tabla 3.12.2.1-1）：升温 {rise} °C，降温 {fall} °C。制动：CIRSOC 801 3.6.4，作用于路面以上 1.80 m。",
+  "bridge.results.horizontal": "水平力 (kN)",
+  "bridge.results.movement": "位移 (mm)",
   "bridge.issue.noStrands": "该梁没有钢绞线。",
 };
 

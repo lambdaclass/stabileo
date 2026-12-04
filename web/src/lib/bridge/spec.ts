@@ -74,6 +74,11 @@ export interface LoadSpec {
   pedestrian: number;
   /** Average daily truck traffic in one direction (CIRSOC 801 C3.6.1.1.2 reduction). */
   adtt: number;
+  /** Climate for the temperature range (CIRSOC 801 Tabla 3.12.2.1-1) and the temperature the deck is set at, °C. */
+  climate: 'moderate' | 'cold';
+  setTemp: number;
+  /** Braking on every design lane (3.6.4). */
+  braking: boolean;
 }
 
 export interface DesignSpec {
@@ -124,7 +129,7 @@ export function defaultBridgeSpec(): BridgeSpec {
       harped: { count: 6, yEnd: 1.15, yHold: 0.15, hold: 0.4 },
       humidity: 70, corrosion: 'moderate', topSteel: true,
     },
-    loads: { wearing: 0.05, barrier: 7.5, utilities: 0, pedestrian: 3.6, adtt: 5000 },
+    loads: { wearing: 0.05, barrier: 7.5, utilities: 0, pedestrian: 3.6, adtt: 5000, climate: 'moderate', setTemp: 15, braking: true },
     design: { stirrupLegs: 2, stirrupBar: 12, stirrupSpacing: 0.2, fy: 420, deckSteelNeg: 60 },
     tendons: { count: 0, strands: 12, strand: 15.2, fpu: 1860, jack: 0.78, mu: 0.2, k: 0.0007, set: 6, ends: 'both', longTerm: 140, profile: [] },
     perSpan: 10,

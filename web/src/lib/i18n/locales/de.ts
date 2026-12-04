@@ -17905,6 +17905,17 @@ const de: Translations = {
   "bridge.report.passes": "Erfüllt",
   "bridge.report.line": "Linie",
   "bridge.report.footer": "Erstellt mit dem Brückenmodus von Stabileo. Ständige Lasten nach Bauphasen; Verkehrslast umhüllt über Einflussflächen des Verbundüberbaus.",
+  "bridge.case.TU": "TU gleichmäßige Temperatur (+1 °C)",
+  "bridge.case.BR": "BR Bremsen",
+  "bridge.loads.horizontal": "Temperatur und Bremsen",
+  "bridge.loads.climate": "Klima",
+  "bridge.loads.climate.moderate": "Gemäßigt",
+  "bridge.loads.climate.cold": "Kalt",
+  "bridge.loads.setTemp": "Aufstelltemperatur",
+  "bridge.loads.braking": "Bremsen auf allen Fahrstreifen",
+  "bridge.loads.tempRange": "Beton von {min} bis {max} °C (CIRSOC 801 Tabla 3.12.2.1-1): Anstieg {rise} °C, Abfall {fall} °C. Bremsen: CIRSOC 801 3.6.4, 1,80 m über der Fahrbahn.",
+  "bridge.results.horizontal": "Horizontal (kN)",
+  "bridge.results.movement": "Verschiebung (mm)",
   "bridge.issue.noStrands": "Der Träger hat keine Litzen.",
 };
 

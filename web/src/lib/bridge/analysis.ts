@@ -32,7 +32,11 @@ export interface StationResult {
 }
 
 export interface LineResult { kind: IdLine['kind']; t: number; width: number; stations: StationResult[]; responses: Resp[] }
-export interface BearingResult { support: number; line: number; member: number; dead: number; dw: number; ll: Envelope }
+/** A bearing's vertical reactions, and its horizontal force and movement under braking and per degree of uniform temperature. */
+export interface BearingResult {
+  support: number; line: number; member: number; dead: number; dw: number; ll: Envelope;
+  br: { h: number; move: number }; tu: { h: number; move: number };
+}
 
 export interface BridgeResults { lines: LineResult[]; bearings: BearingResult[]; lanes: number; ms: number }
 
@@ -104,14 +108,18 @@ function loadsOn(input: SolverInput3D, loads: SolverLoad3D[]): SolverLoad3D[] {
   });
 }
 
-type ForceMap = Map<number, { nStart: number; nEnd: number; myStart: number; myEnd: number; vzStart: number; vzEnd: number }>;
+type ForceMap = Map<number, { nStart: number; nEnd: number; myStart: number; myEnd: number; vzStart: number; vzEnd: number; vyStart: number }>;
+type MoveMap = Map<number, { ux: number; uy: number }>;
 
-function solveCases(input: SolverInput3D, cases: Array<[CaseKey, SolverLoad3D[]]>): Map<CaseKey, ForceMap> {
+function solveCases(input: SolverInput3D, cases: Array<[CaseKey, SolverLoad3D[]]>, moves?: Map<CaseKey, MoveMap>): Map<CaseKey, ForceMap> {
   const out = new Map<CaseKey, ForceMap>();
   const loaded = cases.filter(([, l]) => l.length > 0);
   if (loaded.length === 0) return out;
   const r = solveMultiCase3D({ solver: input, loadCases: loaded.map(([k, loads]) => ({ name: k, loads })), combinations: [{ name: 'all', factors: { [loaded[0]![0]]: 1 } }] });
-  for (const cr of r.caseResults) out.set(cr.name as CaseKey, new Map(cr.results.elementForces.map((f: any) => [f.elementId, f])));
+  for (const cr of r.caseResults) {
+    out.set(cr.name as CaseKey, new Map(cr.results.elementForces.map((f: any) => [f.elementId, f])));
+    moves?.set(cr.name as CaseKey, new Map(cr.results.displacements.map((d: any) => [d.nodeId, { ux: d.ux, uy: d.uy }])));
+  }
   return out;
 }
 
@@ -134,7 +142,8 @@ export async function analyzeBridge(spec: BridgeSpec, map: BridgeMap, o: RunOpti
   const erected = without(full, composite);
   const stage1 = solveCases(erected, [['DC1', loadsOn(erected, loadsOf('DC1'))], ['DC2', loadsOn(erected, loadsOf('DC2'))], ['PS', loadsOn(erected, loadsOf('PS'))]]);
   const base = without(full, new Set());
-  const stage2 = solveCases(base, [['DC3', loadsOf('DC3')], ['DW', loadsOf('DW')], ['PSLT', loadsOf('PSLT')]]);
+  const moves = new Map<CaseKey, MoveMap>();
+  const stage2 = solveCases(base, [['DC3', loadsOf('DC3')], ['DW', loadsOf('DW')], ['PSLT', loadsOf('PSLT')], ['TU', loadsOf('TU')], ['BR', loadsOf('BR')]], moves);
   const forces = new Map<CaseKey, ForceMap>([...stage1, ...stage2]);
   o.onProgress?.(0.1);
 
@@ -196,7 +205,12 @@ export async function analyzeBridge(spec: BridgeSpec, map: BridgeMap, o: RunOpti
   const bearings = map.bearings.map((b, i): BearingResult => {
     const env = liveEnvelope(combo([[-1, bearingRefs[i]!]]), smp, { hog: interior(b.support) ? 'max' : null }, live);
     const dead = (['DC1', 'DC2', 'DC3'] as CaseKey[]).reduce((n, k) => n - at(forces.get(k), b.member, 'start').n, 0);
-    return { ...b, dead, dw: -at(forces.get('DW'), b.member, 'start').n, ll: env };
+    const horizontal = (k: CaseKey) => {
+      const f = forces.get(k)?.get(b.member), el = modelStore.elements.get(b.member), m = moves.get(k);
+      const top = el ? m?.get(el.nodeJ) : undefined, seat = el ? m?.get(el.nodeI) : undefined;
+      return { h: f ? Math.hypot(f.vyStart ?? 0, f.vzStart ?? 0) : 0, move: top && seat ? Math.hypot(top.ux - seat.ux, top.uy - seat.uy) : 0 };
+    };
+    return { ...b, dead, dw: -at(forces.get('DW'), b.member, 'start').n, ll: env, br: horizontal('BR'), tu: horizontal('TU') };
   });
   o.onProgress?.(1);
   return { lines, bearings, lanes, ms: performance.now() - t0 };

@@ -17905,6 +17905,17 @@ const fr: Translations = {
   "bridge.report.passes": "Vérifié",
   "bridge.report.line": "Ligne",
   "bridge.report.footer": "Généré par le mode Pont de Stabileo. Charges permanentes par phase de construction ; charge d'exploitation enveloppée sur les surfaces d'influence du tablier mixte.",
+  "bridge.case.TU": "TU température uniforme (+1 °C)",
+  "bridge.case.BR": "BR freinage",
+  "bridge.loads.horizontal": "Température et freinage",
+  "bridge.loads.climate": "Climat",
+  "bridge.loads.climate.moderate": "Modéré",
+  "bridge.loads.climate.cold": "Froid",
+  "bridge.loads.setTemp": "Température de pose",
+  "bridge.loads.braking": "Freinage sur toutes les voies",
+  "bridge.loads.tempRange": "Béton de {min} à {max} °C (CIRSOC 801 Tabla 3.12.2.1-1) : hausse {rise} °C, baisse {fall} °C. Freinage : CIRSOC 801 3.6.4, à 1,80 m au-dessus de la chaussée.",
+  "bridge.results.horizontal": "Horizontale (kN)",
+  "bridge.results.movement": "Déplacement (mm)",
   "bridge.issue.noStrands": "La poutre n'a pas de torons.",
 };
 

@@ -81,7 +81,7 @@ function removePrevious(map: BridgeMap) {
 function write(plan: BridgePlan, names: CaseNames): BridgeMap {
   const mat = new Map<string, number>(), sec = new Map<string, number>(), node = new Map<string, number>(), el = new Map<string, number>();
   for (const m of plan.materials) {
-    mat.set(m.key, modelStore.addMaterial({ name: m.name, e: m.e, nu: 0.2, rho: m.rho, ...(m.fc ? { fc: m.fc } : {}) } as never));
+    mat.set(m.key, modelStore.addMaterial({ name: m.name, e: m.e, nu: 0.2, rho: m.rho, ...(m.fc ? { fc: m.fc } : {}), ...(m.alpha ? { alpha: m.alpha } : {}) } as never));
   }
   for (const s of plan.sections) {
     const p = s.props;
@@ -106,12 +106,14 @@ function write(plan: BridgePlan, names: CaseNames): BridgeMap {
     modelStore.addSupportEntry({ nodeId: id(s.node), type: 'fixed', dofRestraints: { tx: true, ty: true, tz: true, rx: true, ry: true, rz: true } });
   }
   const cases: Partial<Record<CaseKey, number>> = {};
-  for (const k of ['DC1', 'DC2', 'DC3', 'DW', 'PS', 'PSLT'] as CaseKey[]) {
-    if (k === 'PS' || k === 'PSLT' ? plan.loads.some((l) => l.case === k) : true) cases[k] = modelStore.addLoadCase(names[k], 'D');
+  const TYPE: Record<CaseKey, string> = { DC1: 'D', DC2: 'D', DC3: 'D', DW: 'D', PS: 'D', PSLT: 'D', TU: 'T', BR: 'L' };
+  for (const k of ['DC1', 'DC2', 'DC3', 'DW', 'PS', 'PSLT', 'TU', 'BR'] as CaseKey[]) {
+    if (['DC1', 'DC2', 'DC3', 'DW'].includes(k) || plan.loads.some((l) => l.case === k)) cases[k] = modelStore.addLoadCase(names[k], TYPE[k]);
   }
   for (const l of plan.loads) {
     const c = cases[l.case];
-    if (l.element) modelStore.addDistributedLoad3D(el.get(l.element)!, 0, 0, -l.q, -l.q, undefined, undefined, c, { frame: 'global' });
+    if (l.element && l.dt !== undefined) modelStore.addThermalLoad(el.get(l.element)!, l.dt, 0, c);
+    else if (l.element) modelStore.addDistributedLoad3D(el.get(l.element)!, 0, 0, -l.q, -l.q, undefined, undefined, c, { frame: 'global' });
     else if (l.node && l.wrench) modelStore.addNodalLoad3D(id(l.node), l.wrench.f[0], l.wrench.f[1], l.wrench.f[2], l.wrench.m[0], l.wrench.m[1], l.wrench.m[2], c);
     else if (l.node) modelStore.addNodalLoad3D(id(l.node), 0, 0, -l.q, 0, 0, 0, c);
   }
