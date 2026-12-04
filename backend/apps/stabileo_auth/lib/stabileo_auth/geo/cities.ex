@@ -79,10 +79,9 @@ defmodule StabileoAuth.Geo.Cities do
   spelling and the coordinates most of its places give.
   """
   def tally(places) do
-    settled =
-      places
-      |> Enum.filter(&(&1.lat && &1.lon))
-      |> Enum.map(&place/1)
+    located = Enum.filter(places, &(&1.lat && &1.lon))
+    known = located |> Enum.uniq() |> Map.new(&{&1, place(&1)})
+    settled = Enum.map(located, &Map.fetch!(known, &1))
 
     regions = usual_regions(settled)
 
