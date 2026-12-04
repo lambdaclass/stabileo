@@ -340,8 +340,8 @@ describe('wind uses the CIRSOC 102-2025 engine', () => {
   it('no longer reports the torsional cases as not covered: it builds them', () => {
     const p = windOn({ directions: { x: true, y: true } });
     expect(p.unsupportedKeys.map((u) => u.key)).not.toContain('loads.cirsoc102.unsupported.torsionalCases');
-    expect(p.cases.some((c) => c.nameKey === 'autoLoad.windCase2')).toBe(true);
-    expect(p.cases.some((c) => c.nameKey === 'autoLoad.windCase4')).toBe(true);
+    expect(p.cases.some((c) => c.nameKey === 'autoLoad.windCase2Gcpi')).toBe(true);
+    expect(p.cases.some((c) => c.nameKey === 'autoLoad.windCase4Gcpi')).toBe(true);
   });
 
   it('loads each level with the velocity pressure at its own height', () => {
@@ -393,9 +393,10 @@ describe('wind uses the CIRSOC 102-2025 engine', () => {
     expect(roofCase1.length % 2).toBe(0);
     expect(new Set(roofCase1.map((c) => c.nameParams?.dir))).toEqual(new Set(['+X', '+Y']));
     const all = windOn({ directions: { x: true, y: true } });
-    const perCase1 = roofCase1.length / 2;   // internal-pressure variants per direction and sense
-    // case 1: 2 axes × 2 senses × variants; case 2: 2 × 2 × 2 e; case 3: 4 quadrants; case 4: 4 × 2 e.
-    expect(all.cases.filter((c) => c.type === 'W')).toHaveLength(4 * perCase1 + 8 + 4 + 8);
+    const perCase1 = roofCase1.length / 2;
+    const gcpiSigns = roofCase1.filter((c) => c.nameKey === 'autoLoad.windCase1Gcpi' && c.nameParams?.dir === '+X').length;
+    expect(gcpiSigns).toBe(2);
+    expect(all.cases.filter((c) => c.type === 'W')).toHaveLength(4 * perCase1 + (8 + 4 + 8) * gcpiSigns);
   });
 });
 

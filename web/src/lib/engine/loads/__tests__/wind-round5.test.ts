@@ -12,7 +12,7 @@ for (const service of [false, true]) it(`#2220 — the seven-storey wind preview
   const levels = levelsWithPlanArea(model).map(l => ({ ...l, selfWeightKN: 0, superimposedKN: 0, liveTotalKN: 0, liveParticipatingKN: 0, weightKN: 0 }));
   planWind({ model, tributaryWidth: 10, wind: { enabled: true, basicSpeed: 40, exposure: 'B', enclosure: 'enclosed', siteAltitudeM: 0, kzt: 1, kztSurveyed: true, roofSlopeDeg: 0, rigid: true, senses: ['+x', '-x', '+y', '-y'], caseSet: 'all', service: { enabled: service, v50: 40, mri: 10 }, dynamics: { n1Source: 'typed', n1: { x: 0.8, y: 0.6 }, beta: 0.02, rigidG: 'default' } } } as LoadPlanInput, levels, sink);
   expect(sink.blockedKeys).toEqual([]);
-  expect(sink.cases.filter(c => c.type === 'W')).toHaveLength(32);
+  expect(sink.cases.filter(c => c.type === 'W')).toHaveLength(52);
   expect(sink.cases.filter(c => c.type === 'Wa')).toHaveLength(service ? 8 : 0);
   expect(sink.distributed.length).toBeGreaterThan(0);
 });

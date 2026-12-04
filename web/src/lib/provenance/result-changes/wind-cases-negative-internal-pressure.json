@@ -1,0 +1,40 @@
+{
+  "id": "wind-cases-negative-internal-pressure",
+  "date": "2026-12-01",
+  "prs": [
+    2687
+  ],
+  "area": "loads",
+  "when": {
+    "all": [
+      "generatedWindLoads"
+    ]
+  },
+  "quantities": [
+    "*"
+  ],
+  "title": {
+    "en": "Wind cases 2 to 4 with negative internal pressure",
+    "es": "Casos de viento 2 a 4 con presión interior negativa",
+    "pt": "Casos de vento 2 a 4 com pressão interna negativa",
+    "de": "Windlastfälle 2 bis 4 mit negativem Innendruck",
+    "fr": "Cas de vent 2 à 4 avec pression intérieure négative",
+    "tr": "Negatif iç basınçlı 2 ila 4 numaralı rüzgâr durumları",
+    "zh": "负内压下的风荷载工况 2 至 4",
+    "hu": "A 2–4. szélteher-esetek negatív belső nyomással"
+  },
+  "explanation": {
+    "en": "When roof members carry wind pressure and (GCpi) is not zero, cases 2, 3 and 4 of Fig. 2.4-8 are now generated with both the positive and the negative internal pressure, as case 1 already was. Before, they had only the positive internal pressure, so the roof uplift and downward roof pressure of the negative variants were missing from the combinations. The existing cases keep their loads. Regenerate W, then rerun analyses, combinations and design checks.",
+    "es": "Cuando las barras de cubierta reciben presión de viento y (GCpi) no es cero, los casos 2, 3 y 4 de la Figura 2.4-8 ahora se generan con la presión interior positiva y con la negativa, como ya ocurría con el caso 1. Antes sólo tenían la presión interior positiva, por lo que las combinaciones no incluían las presiones de cubierta de las variantes con presión interior negativa. Los casos existentes conservan sus cargas. Regenerá W y repetí los análisis, las combinaciones y las verificaciones.",
+    "pt": "Quando as barras da cobertura recebem pressão de vento e (GCpi) não é zero, os casos 2, 3 e 4 da Figura 2.4-8 agora são gerados com a pressão interna positiva e com a negativa, como já acontecia com o caso 1. Antes tinham apenas a pressão interna positiva, e as combinações não incluíam as pressões na cobertura das variantes com pressão interna negativa. Os casos existentes mantêm suas cargas. Gere W novamente e refaça as análises, combinações e verificações.",
+    "de": "Wenn Dachstäbe Winddruck erhalten und (GCpi) nicht null ist, werden die Fälle 2, 3 und 4 von Bild 2.4-8 jetzt mit positivem und mit negativem Innendruck erzeugt, wie bisher schon Fall 1. Bisher hatten sie nur den positiven Innendruck, sodass die Dachdrücke der Varianten mit negativem Innendruck in den Kombinationen fehlten. Die bestehenden Fälle behalten ihre Lasten. W neu erzeugen und Analysen, Kombinationen und Nachweise erneut ausführen.",
+    "fr": "Lorsque les barres de toiture reçoivent une pression de vent et que (GCpi) n’est pas nul, les cas 2, 3 et 4 de la figure 2.4-8 sont désormais générés avec la pression intérieure positive et avec la négative, comme l’était déjà le cas 1. Auparavant ils n’avaient que la pression intérieure positive, et les combinaisons ne contenaient pas les pressions de toiture des variantes à pression intérieure négative. Les cas existants gardent leurs charges. Régénérez W, puis relancez les analyses, les combinaisons et les vérifications.",
+    "tr": "Çatı elemanları rüzgâr basıncı aldığında ve (GCpi) sıfır olmadığında, Şekil 2.4-8'in 2, 3 ve 4 numaralı durumları artık 1 numaralı durumda olduğu gibi hem pozitif hem negatif iç basınçla üretilir. Önceden yalnızca pozitif iç basınçla üretiliyorlardı; bu nedenle negatif iç basınçlı varyantların çatı basınçları birleşimlerde yoktu. Mevcut durumların yükleri değişmez. W yüklerini yeniden üretip analizleri, birleşimleri ve tasarım kontrollerini tekrarlayın.",
+    "zh": "当屋面杆件承受风压且 (GCpi) 不为零时，图 2.4-8 的工况 2、3 和 4 现在与工况 1 一样，分别按正内压和负内压生成。此前它们只采用正内压，因此荷载组合中缺少负内压变体的屋面风压。原有工况的荷载不变。请重新生成 W，再重新进行分析、荷载组合和设计验算。",
+    "hu": "Ha a tetőrudakra szélnyomás jut és (GCpi) nem nulla, a 2.4-8. ábra 2., 3. és 4. esete most – az 1. esethez hasonlóan – pozitív és negatív belső nyomással is előáll. Korábban csak pozitív belső nyomással készültek, így a negatív belső nyomású változatok tetőnyomásai hiányoztak a kombinációkból. A meglévő esetek terhei nem változnak. Generálja újra a W terheket, majd ismételje meg a számításokat, a kombinációkat és a méretezési ellenőrzéseket."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-12-wind-cases-negative-internal-pressure.md",
+    "heading": "Wind cases 2 to 4 with negative internal pressure"
+  }
+}
