@@ -4,12 +4,13 @@
   import Hint from '../Hint.svelte';
   import BridgeNum from './BridgeNum.svelte';
   import { bridgeUi } from '../../../lib/store/bridge.svelte';
-  import { LIVE_LOAD } from '../../../lib/bridge/codes';
+  import { LIVE_LOAD, temperatureRange } from '../../../lib/bridge/codes';
   import type { BridgeCode, BridgeSpec } from '../../../lib/bridge/spec';
 
   const s = $derived(bridgeUi.draft);
   const edit = (fn: (x: BridgeSpec) => void) => bridgeUi.edit(fn);
   const code = $derived(LIVE_LOAD[s.code]);
+  const temp = $derived(temperatureRange(s.loads.climate, s.loads.setTemp));
   const vehicle = $derived.by(() => {
     const k = 260 / 12;
     return code.truck.map((a) => ({ x: 20 + a.offset * k, w: a.weight }));
@@ -53,6 +54,20 @@
   <Hint text={t('bridge.loads.liveHint')} />
 </section>
 
+<section class="pk-card" data-testid="bridge-horizontal">
+  <h5 class="pk-heading">{t('bridge.loads.horizontal')}</h5>
+  <div class="bl-grid">
+    <label class="bl-l">{t('bridge.loads.climate')}
+      <select value={s.loads.climate} onchange={(e) => edit((x) => (x.loads.climate = e.currentTarget.value as 'moderate' | 'cold'))} data-testid="bridge-climate">
+        <option value="moderate">{t('bridge.loads.climate.moderate')}</option><option value="cold">{t('bridge.loads.climate.cold')}</option>
+      </select>
+    </label>
+    <BridgeNum label={t('bridge.loads.setTemp')} unit="°C" value={s.loads.setTemp} onchange={(v) => edit((x) => (x.loads.setTemp = v))} />
+    <label class="pk-check bl-l"><input type="checkbox" checked={s.loads.braking} onchange={(e) => edit((x) => (x.loads.braking = e.currentTarget.checked))} data-testid="bridge-braking" /> {t('bridge.loads.braking')}</label>
+  </div>
+  <p class="pk-hint" data-testid="bridge-temp-range">{tp('bridge.loads.tempRange', { min: temp.min, max: temp.max, rise: temp.rise, fall: temp.fall })}</p>
+</section>
+
 <section class="pk-card">
   <h5 class="pk-heading">{t('bridge.loads.design')}</h5>
   <div class="bl-grid">
@@ -72,6 +87,8 @@
 
 <style>
   .bl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: 6px; align-items: end; }
+  .bl-l { display: flex; flex-direction: column; gap: 2px; font-size: 0.68rem; color: var(--st-text-2); }
+  .bl-l select { font-size: 0.72rem; }
   .bl-svg { width: 100%; height: auto; background: var(--st-surface-2); border-radius: var(--st-radius); margin: 4px 0; }
   .bl-truck { fill: var(--st-surface-3); stroke: var(--st-text-3); stroke-width: 0.8; }
   .bl-wheel { fill: var(--st-text-2); }

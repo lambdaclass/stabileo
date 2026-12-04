@@ -15698,6 +15698,17 @@ const pt: Translations = {
   "bridge.report.passes": "Verifica",
   "bridge.report.line": "Linha",
   "bridge.report.footer": "Gerado pelo modo Ponte do Stabileo. Cargas permanentes por etapa construtiva; carga móvel envolvida sobre superfícies de influência do tabuleiro composto.",
+  "bridge.case.TU": "TU temperatura uniforme (+1 °C)",
+  "bridge.case.BR": "BR frenagem",
+  "bridge.loads.horizontal": "Temperatura e frenagem",
+  "bridge.loads.climate": "Clima",
+  "bridge.loads.climate.moderate": "Moderado",
+  "bridge.loads.climate.cold": "Frio",
+  "bridge.loads.setTemp": "Temperatura de instalação",
+  "bridge.loads.braking": "Frenagem em todas as faixas",
+  "bridge.loads.tempRange": "Concreto de {min} a {max} °C (CIRSOC 801 Tabla 3.12.2.1-1): aumento {rise} °C, queda {fall} °C. Frenagem: CIRSOC 801 3.6.4, a 1,80 m acima da pista.",
+  "bridge.results.horizontal": "Horizontal (kN)",
+  "bridge.results.movement": "Movimento (mm)",
   "bridge.issue.noStrands": "A viga não tem cordoalhas.",
 };
 export default pt;

@@ -15609,6 +15609,17 @@ const it: Translations = {
   "bridge.report.passes": "Verificato",
   "bridge.report.line": "Linea",
   "bridge.report.footer": "Generato dalla modalità Ponte di Stabileo. Carichi permanenti per fase costruttiva; carico mobile come inviluppo sulle superfici di influenza dell'impalcato composto.",
+  "bridge.case.TU": "TU temperatura uniforme (+1 °C)",
+  "bridge.case.BR": "BR frenatura",
+  "bridge.loads.horizontal": "Temperatura e frenatura",
+  "bridge.loads.climate": "Clima",
+  "bridge.loads.climate.moderate": "Moderato",
+  "bridge.loads.climate.cold": "Freddo",
+  "bridge.loads.setTemp": "Temperatura di posa",
+  "bridge.loads.braking": "Frenatura su tutte le corsie",
+  "bridge.loads.tempRange": "Calcestruzzo da {min} a {max} °C (CIRSOC 801 Tabla 3.12.2.1-1): aumento {rise} °C, diminuzione {fall} °C. Frenatura: CIRSOC 801 3.6.4, a 1,80 m sopra la carreggiata.",
+  "bridge.results.horizontal": "Orizzontale (kN)",
+  "bridge.results.movement": "Spostamento (mm)",
   "bridge.issue.noStrands": "La trave non ha trefoli.",
 };
 

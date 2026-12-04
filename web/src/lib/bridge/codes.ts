@@ -92,3 +92,19 @@ export function concreteModulus(fc: number): number {
 export const reinforcedWeight = (fc: number) => concreteUnitWeight(fc) + 0.8;
 
 export const WEARING_WEIGHT = 22;
+
+/** Concrete's coefficient of thermal expansion, 1/°C (CIRSOC 802 5.4.2.2). */
+export const CONCRETE_ALPHA = 10.8e-6;
+
+/** Rise and fall of a concrete deck from the temperature it is set at (CIRSOC 801 Tabla 3.12.2.1-1, Procedure A). */
+export function temperatureRange(climate: 'moderate' | 'cold', setTemp: number): { rise: number; fall: number; min: number; max: number } {
+  const min = climate === 'cold' ? -18 : -12, max = 27;
+  return { rise: Math.max(0, max - setTemp), fall: Math.max(0, setTemp - min), min, max };
+}
+
+/** Braking force on one lane, kN (3.6.4): the larger of 25 % of the truck's or tandem's axles and 5 % of either with the lane load over `length`. */
+export function brakingPerLane(code: LiveLoadCode, length: number): number {
+  const truck = code.truck.reduce((n, a) => n + a.weight, 0), tandem = code.tandem.reduce((n, a) => n + a.weight, 0);
+  const lane = code.lane * length;
+  return Math.max(0.25 * truck, 0.25 * tandem, 0.05 * (truck + lane), 0.05 * (tandem + lane));
+}

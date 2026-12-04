@@ -16045,6 +16045,17 @@ const es: Record<string, string> = {
   "bridge.report.passes": "Verifica",
   "bridge.report.line": "Línea",
   "bridge.report.footer": "Generado por el modo Puente de Stabileo. Cargas permanentes por etapa constructiva; sobrecarga envolvente sobre superficies de influencia del tablero compuesto.",
+  "bridge.case.TU": "TU temperatura uniforme (+1 °C)",
+  "bridge.case.BR": "BR frenado",
+  "bridge.loads.horizontal": "Temperatura y frenado",
+  "bridge.loads.climate": "Clima",
+  "bridge.loads.climate.moderate": "Moderado",
+  "bridge.loads.climate.cold": "Frío",
+  "bridge.loads.setTemp": "Temperatura de colocación",
+  "bridge.loads.braking": "Frenado en todos los carriles",
+  "bridge.loads.tempRange": "Hormigón de {min} a {max} °C (CIRSOC 801 Tabla 3.12.2.1-1): ascenso {rise} °C, descenso {fall} °C. Frenado: CIRSOC 801 3.6.4, a 1,80 m sobre la calzada.",
+  "bridge.results.horizontal": "Horizontal (kN)",
+  "bridge.results.movement": "Movimiento (mm)",
   "bridge.issue.noStrands": "La viga no tiene cordones.",
 };
 export default es;

@@ -8,11 +8,11 @@ import { applyBridge, bridgeData, BRIDGE_GROUP_KIND } from '../apply';
 import { analyzeBridge } from '../analysis';
 import { checkGirders } from '../checks';
 import { bridgeReportHtml } from '../report';
-import { reinforcedWeight } from '../codes';
+import { CONCRETE_ALPHA, LIVE_LOAD, brakingPerLane, reinforcedWeight } from '../codes';
 import { boxProps } from '../girders';
 import { defaultBridgeSpec, girderProps, type BridgeSpec } from '../spec';
 
-const NAMES = { DC1: 'DC girders', DC2: 'DC slab', DC3: 'DC barriers', DW: 'DW', PS: 'PS', PSLT: 'PS long term' };
+const NAMES = { DC1: 'DC girders', DC2: 'DC slab', DC3: 'DC barriers', DW: 'DW', PS: 'PS', PSLT: 'PS long term', TU: 'TU', BR: 'BR' };
 
 beforeAll(async () => { await initSolver(); });
 beforeEach(() => { historyStore.clear(); uiStore.analysisMode = 'pro'; modelStore.clear(); });
@@ -55,6 +55,18 @@ describe('a bridge in the model', () => {
       expect(c.rating!.inventory, `girder ${c.line} span ${c.span}`).toBeGreaterThanOrEqual(1);
       expect(c.rating!.operating).toBeCloseTo((c.rating!.inventory * 1.75) / 1.35, 9);
     }
+  });
+
+  it('takes braking at the fixed pier and lets the free abutments move with the temperature', async () => {
+    const spec = defaultBridgeSpec();
+    const r = await analyzeBridge(spec, applyBridge(spec, NAMES, 'Bridge'));
+    const braking = brakingPerLane(LIVE_LOAD.cirsoc801, 60) * 2 * 1.0;
+    const atPier = r.bearings.filter((b) => b.support === 1).reduce((n, b) => n + b.br.h, 0);
+    expect(atPier).toBeGreaterThanOrEqual(0.99 * braking);
+    expect(r.bearings.filter((b) => b.support !== 1).every((b) => b.br.h < 1e-6)).toBe(true);
+    const abutment = r.bearings.find((b) => b.support === 2)!;
+    expect(abutment.tu.move / (CONCRETE_ALPHA * 30)).toBeGreaterThan(0.95);
+    expect(abutment.tu.move / (CONCRETE_ALPHA * 30)).toBeLessThan(1.1);
   });
 
   it('replaces what it wrote when applied again, keeps hand-drawn members, and undoes in one step', () => {

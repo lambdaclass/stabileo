@@ -9,7 +9,7 @@
   import { uiStore } from '../../../lib/store';
   import { bridgeUi } from '../../../lib/store/bridge.svelte';
   import { bridgeData } from '../../../lib/bridge/apply';
-  import { LIVE_LOAD } from '../../../lib/bridge/codes';
+  import { LIVE_LOAD, temperatureRange } from '../../../lib/bridge/codes';
   import { bridgeReportHtml } from '../../../lib/bridge/report';
   import { downloadResultText } from '../../../lib/export/provenance-attach';
 
@@ -25,13 +25,17 @@
   const bearings = $derived.by(() => {
     if (!r) return [];
     const f = LIVE_LOAD[bridgeData()?.spec.code ?? 'cirsoc801'].factors.strengthI;
-    const bySupport = new Map<number, { max: number; min: number; service: number }>();
+    const spec = bridgeData()?.spec;
+    const tr = spec ? temperatureRange(spec.loads.climate, spec.loads.setTemp) : { rise: 0, fall: 0 };
+    const dT = Math.max(tr.rise, tr.fall);
+    const bySupport = new Map<number, { max: number; min: number; service: number; h: number; move: number }>();
     for (const b of r.bearings) {
       const service = b.dead + b.dw + b.ll.max;
       const max = f.dcMax * b.dead + f.dwMax * b.dw + f.ll * b.ll.max;
       const min = f.dcMin * b.dead + f.dwMin * b.dw + f.ll * b.ll.min;
-      const prev = bySupport.get(b.support) ?? { max: -Infinity, min: Infinity, service: -Infinity };
-      bySupport.set(b.support, { max: Math.max(prev.max, max), min: Math.min(prev.min, min), service: Math.max(prev.service, service) });
+      const prev = bySupport.get(b.support) ?? { max: -Infinity, min: Infinity, service: -Infinity, h: 0, move: 0 };
+      const h = b.br.h + b.tu.h * dT, move = b.br.move + b.tu.move * (tr.rise + tr.fall);
+      bySupport.set(b.support, { max: Math.max(prev.max, max), min: Math.min(prev.min, min), service: Math.max(prev.service, service), h: Math.max(prev.h, h), move: Math.max(prev.move, move) });
     }
     return [...bySupport.entries()].sort((a, b) => a[0] - b[0]);
   });
@@ -133,10 +137,10 @@
   <section class="pk-card" data-testid="bridge-bearings">
     <h5 class="pk-heading">{t('bridge.results.bearings')}</h5>
     <table class="br-t">
-      <thead><tr><th>{t('bridge.results.support')}</th><th>{t('bridge.results.service')}</th><th>{t('bridge.results.strengthMax')}</th><th>{t('bridge.results.strengthMin')}</th></tr></thead>
+      <thead><tr><th>{t('bridge.results.support')}</th><th>{t('bridge.results.service')}</th><th>{t('bridge.results.strengthMax')}</th><th>{t('bridge.results.strengthMin')}</th><th>{t('bridge.results.horizontal')}</th><th>{t('bridge.results.movement')}</th></tr></thead>
       <tbody>
         {#each bearings as [k, b] (k)}
-          <tr><td>{k + 1}</td><td>{b.service.toFixed(0)}</td><td>{b.max.toFixed(0)}</td><td class:br-up={b.min < 0}>{b.min.toFixed(0)}</td></tr>
+          <tr><td>{k + 1}</td><td>{b.service.toFixed(0)}</td><td>{b.max.toFixed(0)}</td><td class:br-up={b.min < 0}>{b.min.toFixed(0)}</td><td data-testid="bridge-bearing-h-{k}">{b.h.toFixed(0)}</td><td>{(b.move * 1000).toFixed(1)}</td></tr>
         {/each}
       </tbody>
     </table>

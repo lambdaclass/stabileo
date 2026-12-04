@@ -11,7 +11,7 @@ import { boxProps } from '../girders';
 import { defaultBridgeSpec, refitTendons, specIssues, type BridgeSpec } from '../spec';
 import { EP_PT, tendonArea, tendonForce, tendonHeight, tendonWrenches, type TendonSpec } from '../tendons';
 
-const NAMES = { DC1: 'DC1', DC2: 'DC2', DC3: 'DC3', DW: 'DW', PS: 'PS', PSLT: 'PSLT' };
+const NAMES = { DC1: 'DC1', DC2: 'DC2', DC3: 'DC3', DW: 'DW', PS: 'PS', PSLT: 'PSLT', TU: 'TU', BR: 'BR' };
 const straight = (over: Partial<TendonSpec> = {}): TendonSpec => ({
   count: 4, strands: 12, strand: 15.2, fpu: 1860, jack: 0.78, mu: 0.2, k: 0.001, set: 6, ends: 'start', longTerm: 120,
   profile: [{ s: 0, y: 0.3, kind: 'end' }, { s: 40, y: 0.3, kind: 'end' }], ...over,

@@ -16,7 +16,7 @@
  * torsion before any diaphragm is cast.
  */
 import { offsetPoint, planAt } from './alignment';
-import { WEARING_WEIGHT, concreteModulus, reinforcedWeight } from './codes';
+import { CONCRETE_ALPHA, LIVE_LOAD, WEARING_WEIGHT, brakingPerLane, concreteModulus, reinforcedWeight } from './codes';
 import { tendonForce, tendonHeight, tendonWrenches } from './tendons';
 import { boxOutline, boxProps, iOutline, rectProps, type Pt, type SectionProps } from './girders';
 import { deckCentroid, girderDims, girderOffsets, girderProps, roadway, type BearingKind, type BridgeSpec } from './spec';
@@ -36,10 +36,10 @@ export interface PlanElement {
   localY?: [number, number, number];
 }
 export interface PlanSection { key: string; name: string; props: SectionProps; b?: number; polygon?: Pt[]; holes?: Pt[][] }
-export interface PlanMaterial { key: string; name: string; e: number; rho: number; fc?: number }
+export interface PlanMaterial { key: string; name: string; e: number; rho: number; fc?: number; alpha?: number }
 export interface PlanSupport { node: string; fixed: true }
-export type CaseKey = 'DC1' | 'DC2' | 'DC3' | 'DW' | 'PS' | 'PSLT';
-export interface PlanLoad { case: CaseKey; element?: string; node?: string; q: number; wrench?: { f: [number, number, number]; m: [number, number, number] } }
+export type CaseKey = 'DC1' | 'DC2' | 'DC3' | 'DW' | 'PS' | 'PSLT' | 'TU' | 'BR';
+export interface PlanLoad { case: CaseKey; element?: string; node?: string; q: number; wrench?: { f: [number, number, number]; m: [number, number, number] }; dt?: number }
 
 export interface DeckColumn { t: number; nodes: string[]; s: number[] }
 
@@ -119,9 +119,9 @@ export function generateBridge(spec: BridgeSpec): BridgePlan {
   const d = spec.deck, al = spec.alignment, n = Math.round(spec.perSpan);
   const fcG = d.type === 'girders' ? d.fcGirder : d.fcDeck;
   const materials: PlanMaterial[] = [
-    { key: 'girder', name: `H-${fcG}`, e: concreteModulus(fcG), rho: reinforcedWeight(fcG), fc: fcG },
-    { key: 'deck', name: `H-${d.fcDeck}`, e: concreteModulus(d.fcDeck), rho: reinforcedWeight(d.fcDeck), fc: d.fcDeck },
-    { key: 'rigid', name: 'Rigid link', e: concreteModulus(fcG), rho: 0 },
+    { key: 'girder', name: `H-${fcG}`, e: concreteModulus(fcG), rho: reinforcedWeight(fcG), fc: fcG, alpha: CONCRETE_ALPHA },
+    { key: 'deck', name: `H-${d.fcDeck}`, e: concreteModulus(d.fcDeck), rho: reinforcedWeight(d.fcDeck), fc: d.fcDeck, alpha: CONCRETE_ALPHA },
+    { key: 'rigid', name: 'Rigid link', e: concreteModulus(fcG), rho: 0, alpha: CONCRETE_ALPHA },
   ];
   const gamma = reinforcedWeight(d.fcDeck), gammaG = reinforcedWeight(fcG);
   const cols = columnsOf(spec);
@@ -220,6 +220,7 @@ export function generateBridge(spec: BridgeSpec): BridgePlan {
   const bearings = substructure(b, spec, bearingTops, soffitDz);
   deadLoads(b, spec, cols, deck);
   tendonLoads(b, spec, lines);
+  thermalAndBraking(b, spec, deck);
 
   const erectedRoles = new Set<Role>(['girder', 'leg', 'bearing', 'stub', 'cap', 'column']);
   return {
@@ -408,3 +409,28 @@ function tendonLoads(b: Builder, spec: BridgeSpec, lines: DesignLine[]) {
     }
   }
 }
+
+const SUPERSTRUCTURE = new Set<Role>(['girder', 'deckLong', 'deckTrans', 'diaphragm', 'continuity', 'slabLong', 'slabTrans', 'spine']);
+
+/**
+ * TU: one degree of uniform temperature on the superstructure, scaled to the climate's rise and
+ * fall by the analysis. BR: the braking force of every design lane with its multiple presence,
+ * along the axis at every deck node and 1.80 m above the roadway (CIRSOC 801 3.6.4).
+ */
+function thermalAndBraking(b: Builder, spec: BridgeSpec, deck: DeckColumn[]) {
+  for (const e of b.elements) if (SUPERSTRUCTURE.has(e.role)) b.loads.push({ case: 'TU', element: e.key, q: 0, dt: 1 });
+  if (!spec.loads.braking) return;
+  const code = LIVE_LOAD[spec.code], road = roadway(spec.deck);
+  const lanes = Math.max(1, Math.round(designLanesOf(road.width)));
+  const total = brakingPerLane(code, spec.spans.reduce((n, l) => n + l, 0)) * lanes * code.presence[Math.min(lanes, code.presence.length) - 1]!;
+  const nodes = deck.flatMap((c) => c.nodes.map((node, i) => ({ node, s: c.s[i]! })));
+  const each = total / Math.max(1, nodes.length);
+  const arm = 1.8 + (spec.deck.type === 'box' ? spec.deck.box.tTop : spec.deck.slab) / 2;
+  for (const { node, s } of nodes) {
+    const h = planAt(spec.alignment, s).heading;
+    const f: [number, number, number] = [each * Math.cos(h), each * Math.sin(h), 0];
+    b.loads.push({ case: 'BR', node, q: 0, wrench: { f, m: [-arm * f[1], arm * f[0], 0] } });
+  }
+}
+
+const designLanesOf = (w: number) => (w >= 6 && w <= 7.2 ? 2 : Math.max(w >= 3 ? 1 : 0, Math.floor(w / 3.6)));

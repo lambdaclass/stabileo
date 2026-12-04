@@ -17,7 +17,7 @@ export type BridgeStep = (typeof BRIDGE_STEPS)[number];
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
 function caseNames() {
-  return { DC1: t('bridge.case.DC1'), DC2: t('bridge.case.DC2'), DC3: t('bridge.case.DC3'), DW: t('bridge.case.DW'), PS: t('bridge.case.PS'), PSLT: t('bridge.case.PSLT') };
+  return { DC1: t('bridge.case.DC1'), DC2: t('bridge.case.DC2'), DC3: t('bridge.case.DC3'), DW: t('bridge.case.DW'), PS: t('bridge.case.PS'), PSLT: t('bridge.case.PSLT'), TU: t('bridge.case.TU'), BR: t('bridge.case.BR') };
 }
 
 class BridgeUi {

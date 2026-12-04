@@ -15610,6 +15610,17 @@ const hu: Translations = {
   "bridge.report.passes": "Megfelel",
   "bridge.report.line": "Vonal",
   "bridge.report.footer": "A Stabileo híd módjával készült. Állandó terhek építési fázisonként; forgalmi teher burkolója az együttdolgozó pálya hatásfelületein.",
+  "bridge.case.TU": "TU egyenletes hőmérséklet (+1 °C)",
+  "bridge.case.BR": "BR fékezés",
+  "bridge.loads.horizontal": "Hőmérséklet és fékezés",
+  "bridge.loads.climate": "Éghajlat",
+  "bridge.loads.climate.moderate": "Mérsékelt",
+  "bridge.loads.climate.cold": "Hideg",
+  "bridge.loads.setTemp": "Beépítési hőmérséklet",
+  "bridge.loads.braking": "Fékezés minden sávon",
+  "bridge.loads.tempRange": "Beton {min} és {max} °C között (CIRSOC 801 Tabla 3.12.2.1-1): emelkedés {rise} °C, csökkenés {fall} °C. Fékezés: CIRSOC 801 3.6.4, 1,80 m-rel a pálya felett.",
+  "bridge.results.horizontal": "Vízszintes (kN)",
+  "bridge.results.movement": "Elmozdulás (mm)",
   "bridge.issue.noStrands": "A tartóban nincs pászma.",
 };
 
