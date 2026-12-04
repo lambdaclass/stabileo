@@ -30,6 +30,11 @@ export interface MemberContext {
   /** Buckling length basis and the lateral-torsional unbraced length, m. */
   L: number;
   Lb: number;
+  /** Each flange's unbraced length along the member (`flange-bracing.ts`); `Lb` is the longer one. */
+  flanges?: import('../../steel/flange-bracing').MemberFlanges;
+  /** Flexural buckling lengths about the strong and weak axes the member states in place of `L`, m. */
+  Lx?: number;
+  Ly?: number;
   /** Effective-length factors about the strong and weak axes, when the member states them. */
   kStrong?: number;
   kWeak?: number;

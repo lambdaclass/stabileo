@@ -7,7 +7,7 @@
   import { t, tp } from '../../../lib/i18n';
   import { te } from '../../../lib/i18n/engine-text';
   import type { EngineMessage } from '../../../lib/codes/message';
-  import { uiStore } from '../../../lib/store';
+  import { modelStore, uiStore } from '../../../lib/store';
   import { steelSheets } from '../../../lib/store/steel-sheets.svelte';
   import { pieceName } from '../../../lib/steel-sheets/names';
   import type { SheetPiece, SteelSheet } from '../../../lib/steel-sheets/sheet';
@@ -18,6 +18,7 @@
   import AngleCompressionEditor from '../steel/AngleCompressionEditor.svelte';
   import SteelProfilePicker from './SteelProfilePicker.svelte';
   import SteelPieceFigure from './SteelPieceFigure.svelte';
+  import SteelBracingEditor from '../steel/SteelBracingEditor.svelte';
 
   let { piece, sheet, proposal, validated, onleave }: { piece: SheetPiece; sheet: SteelSheet; proposal: Proposal | null; validated: boolean; onleave: () => void } = $props();
   const group = $derived(sheet.groups.find((g) => g.key === piece.groupKey) ?? null);
@@ -26,6 +27,15 @@
   let picked = $state<number | null>(null);
   const member = $derived(piece.members.find((m) => m.elementId === picked) ?? piece.governing ?? piece.members[0]);
   const reasonText = (m: EngineMessage) => (m.key.startsWith('steelSheet.unevaluated::') ? tp('steelSheet.unevaluated', { what: m.key.slice('steelSheet.unevaluated::'.length) }) : te(m));
+  /** Something frames into the piece between its ends: where a deduced flange is taken as held. */
+  const framedBetween = $derived.by(() => {
+    const count = new Map<number, number>();
+    for (const id of piece.elementIds) { const e = modelStore.elements.get(id); if (e) for (const n of [e.nodeI, e.nodeJ]) count.set(n, (count.get(n) ?? 0) + 1); }
+    const inner = new Set([...count].filter(([n, k]) => k === 2 && n !== piece.startNode && n !== piece.endNode).map(([n]) => n));
+    if (inner.size === 0) return false;
+    for (const e of modelStore.elements.values()) if (!ids.has(e.id) && (inner.has(e.nodeI) || inner.has(e.nodeJ))) return true;
+    return false;
+  });
   function showInModel() { uiStore.selectElements(piece.elementIds); onleave(); }
 </script>
 
@@ -40,6 +50,9 @@
   <div class="spd-grid">
     <section class="spd-col">
       <SteelPieceFigure {piece} />
+      <h4>{t('steelSheet.bracing.title')}</h4>
+      {#if piece.role === 'beam' && piece.flanges.bottom.source === 'deduced' && framedBetween}<p class="note warn" data-testid="steel-piece-bottom-note">{t('steelSheet.bracing.bottomNote')}</p>{/if}
+      <SteelBracingEditor ids={piece.elementIds} lb={piece.flanges} />
       <h4>{t('steelSheet.tab.profile')}</h4>
       {#if group && groupPieces > 1}<p class="note">{tp('steelSheet.piece.groupNote', { n: groupPieces, name: group.name ?? t(`steelSheet.role.${group.role}`) })}</p>{/if}
       {#if proposal?.kind === 'change'}
@@ -56,7 +69,7 @@
       <details class="spd-more">
         <summary>{t('steelSheet.tab.assumptions')}</summary>
         <p class="note">{t('steelSheet.assumptionsNote')}</p>
-        <ProSteelLbEditor steelIds={ids} bare />
+        <ProSteelLbEditor steelIds={ids} bare bracing={false} />
         <TensionConnectionEditor ids={piece.elementIds} />
         <AngleCompressionEditor ids={piece.elementIds} />
       </details>
@@ -87,6 +100,7 @@
   h4 { margin: 4px 0 0; font-size: 0.7rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--st-text-3); font-weight: 600; }
   .dim { color: var(--st-text-3); font-size: 0.72rem; }
   .note { margin: 0; font-size: 0.72rem; color: var(--st-text-3); }
+  .note.warn { color: var(--st-amber-text); }
   .prop { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 0.74rem; }
   .spd-btn { font: inherit; font-size: 0.72rem; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; padding: 3px 9px; cursor: pointer; }
   .spd-btn.primary { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }

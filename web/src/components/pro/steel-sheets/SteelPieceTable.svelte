@@ -27,7 +27,7 @@
     <thead>
       <tr>
         <th>{t('steelSheet.col.piece')}</th><th>{t('steelSheet.col.level')}</th><th>{t('steelSheet.col.profile')}</th><th>{t('steelSheet.col.grade')}</th>
-        <th class="n">L</th><th class="n">Lb</th>
+        <th class="n">L</th><th class="n" title={t('steelSheet.bracing.colHint')}>Lb ↑ / ↓</th>
         {#each SHEET_COLUMNS as c (c)}<th class="n">{t(`steelSheet.col.${c}`)}</th>{/each}
         <th class="n">{t('steelSheet.col.ratio')}</th><th>{t('steelSheet.col.governs')}</th><th>{t('steelSheet.col.proposal')}</th>
       </tr>
@@ -43,7 +43,7 @@
           <td class="pf">{p.sectionName}</td>
           <td>{p.gradeName}</td>
           <td class="n">{f2(p.length)}</td>
-          <td class="n">{f2(p.Lb)}</td>
+          <td class="n" data-testid="steel-piece-lb-{p.key}">{f2(p.flanges.top.Lb)} / {f2(p.flanges.bottom.Lb)}</td>
           {#each SHEET_COLUMNS as c (c)}<td class="n r {tone(cols[c])}" data-testid="steel-piece-{p.key}-{c}">{cols[c] === null ? '—' : f2(cols[c]!)}</td>{/each}
           <td class="n r {tone(p.ratio)} big" data-testid="steel-piece-ratio">{p.ratio === null ? '—' : f2(p.ratio)}</td>
           <td class="gv">{#if g}{g.clause}{#if g.combination}<span class="dim"> · {g.combination}</span>{/if}{:else}<span class="dim">{t(verdictKey(p.verdict))}</span>{/if}</td>

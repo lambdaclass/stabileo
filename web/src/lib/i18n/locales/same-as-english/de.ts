@@ -588,6 +588,7 @@ export const SAME_AS_ENGLISH: readonly string[] = withA360Same([
   'xls.tpl.optionalMark',
   'cat.region.CN',
   'cat.region.JP',
+  'steelSheet.bracing.lb',
   'steelSheet.col.axial',
   'steelSheet.col.shear',
   'steelSheet.col.interaction',

@@ -9,7 +9,7 @@ import { resultsStore } from './results.svelte';
 import { verificationStore } from './verification.svelte';
 import { activeCombinations, activePerCombo3D, designCombinationsWithheld } from './active-results';
 import { computeStationDemands, amplifiedByCompression, runSteelVerification } from '../engine/verification-service';
-import { memberLengths } from '../engine/steel/unbraced-length';
+import { steelLengths } from '../engine/steel/flange-bracing';
 import type { AnalysisResults3D } from '../engine/types-3d';
 import type { SteelSpec, SteelVerification } from '../engine/codes/argentina/cirsoc301';
 
@@ -27,7 +27,7 @@ export function computeSteelVerifications(spec?: SteelSpec): SteelVerification[]
    * segment (`steelSegmentDiagram`), and `freeEnd`, so a cantilever takes Cb = 1. Both were dropped
    * here, and the desk's check read Cb from the element's own diagram: 2,3 on a cantilever.
    */
-  const lengths = new Map([...memberLengths(modelStore.model)].map(([id, l]) => [id, { L: l.L, Lb: l.Lb, chain: l.chain, freeEnd: l.freeEnd }]));
+  const lengths = new Map([...steelLengths(modelStore.model as never)].map(([id, l]) => [id, { L: l.L, Lb: l.Lb, chain: l.chain, freeEnd: l.freeEnd, flanges: l.flanges }]));
   return runSteelVerification(results3D, md as never, demands, stations, lengths, amplifiedByCompression([results3D, ...perCombo.values()]), spec);
 }
 

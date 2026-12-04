@@ -100,7 +100,7 @@ interface Elem {
   semiRigid?: unknown; reinforcement?: unknown;
   tensionConnection?: { i?: TensionEndSnapshot; j?: TensionEndSnapshot };
   unbracedLength?: number;
-  bracing?: { top?: readonly unknown[]; bottom?: readonly unknown[] };
+  bracing?: { top?: readonly unknown[] | string; bottom?: readonly unknown[] | string };
   /** Set on the members of a curve drawn as one (`lib/model/curved-member.ts`). */
   arc?: { id: number; spec: ArcSpec };
   /** Insertion offsets at the two ends, global m (`model/element-3d-metadata.ts`). */

@@ -479,11 +479,11 @@ export interface Element extends Element3DMetadata {
    */
   angleCompression?: import('../engine/steel/angle-section').AngleCompressionInput;
   /**
-   * Steel bracing beyond `unbracedLength`: the points where each flange is held, m from the
-   * member's start (the top flange for sagging, the bottom one for hogging), and the unbraced
-   * lengths for flexural buckling about each axis. Absent: deduced as before.
+   * Steel bracing beyond `unbracedLength`: where each flange is held, m from this element's start
+   * node or `continuous` (the top flange for sagging, the bottom one for hogging), read along the
+   * member's run (`flange-bracing.ts`), and the lengths for flexural buckling about each axis.
    */
-  bracing?: import('../engine/steel/unbraced-length').SteelBracing;
+  bracing?: import('../engine/steel/flange-bracing').SteelBracing;
   /**
    * Where the transverse load acts on a steel I or channel, for CIRSOC 301 F.2.2: on the web or
    * the bottom flange (F.2.4a…F.2.6a) or on the top flange (F.2.4b…F.2.6b). Absent: not declared,
@@ -1592,7 +1592,7 @@ function createModelStore() {
     const ends = variable ? [elem.sectionId, ...cutSections.map((c) => sectionLike(c!, sections, ids)), variable.sectionJ] : [];
     for (let k = 0; k < count; k++) {
       elements.set(segmentIds[k]!, {
-        id: segmentIds[k]!, nodeI: chain[k]!, nodeJ: chain[k + 1]!, ...segmentFields(original, k, count, fractions[k], fractions[k + 1]),
+        id: segmentIds[k]!, nodeI: chain[k]!, nodeJ: chain[k + 1]!, ...segmentFields(original, k, count, fractions[k], fractions[k + 1], Math.hypot(nj.x - ni.x, nj.y - ni.y, (nj.z ?? 0) - (ni.z ?? 0))),
         ...(variable ? { sectionId: ends[k]!, variableSection: { ...variable, sectionJ: ends[k + 1]! } } : {}),
       });
     }
@@ -2011,7 +2011,18 @@ function createModelStore() {
       const sameDesign = JSON.stringify(model.designData ?? null) === JSON.stringify(nextDesign ?? null);
       const sameRest = JSON.stringify(model.deflectionLimits ?? null) === JSON.stringify(s.deflectionLimits ?? null)
         && JSON.stringify(model.designDecisions ?? null) === JSON.stringify(s.designDecisions ?? null);
-      if (sameGroups && sameDesign && sameRest) return;
+      const nextBracing = new Map(s.elements.map(([id, v]) => [id, (v as { bracing?: Element['bracing'] }).bracing]));
+      const bracingMoved = [...model.elements].filter(([id, e]) => JSON.stringify(e.bracing ?? null) !== JSON.stringify(nextBracing.get(id) ?? null));
+      if (sameGroups && sameDesign && sameRest && bracingMoved.length === 0) return;
+      if (bracingMoved.length) {
+        for (const [id, e] of bracingMoved) {
+          const next = { ...e };
+          const b = nextBracing.get(id);
+          if (b === undefined) delete next.bracing; else next.bracing = JSON.parse(JSON.stringify(b));
+          model.elements.set(id, next);
+        }
+        model.elements = new Map(model.elements);
+      }
       if (!sameGroups) {
         model.groups = nextGroups;
         for (const id of nextGroups.keys()) if (id >= nextId.group) nextId.group = id + 1;
@@ -2032,6 +2043,23 @@ function createModelStore() {
     setDesignDecisions(d: import('../design-contract/decisions').StoredDecisions | null): void {
       if (!_undoBatching) _pushUndoDesign?.();
       model.designDecisions = d ? JSON.parse(JSON.stringify(d)) : undefined;
+    },
+
+    /**
+     * The flange bracing of steel members (`Element.bracing`): the checks read it, the analysis does
+     * not, so it goes on the design channel, as one undo step, and the solve survives it.
+     */
+    setSteelBracing(writes: ReadonlyMap<number, Element['bracing']>): void {
+      if (writes.size === 0) return;
+      if (!_undoBatching) _pushUndoDesign?.();
+      for (const [id, b] of writes) {
+        const e = model.elements.get(id);
+        if (!e) continue;
+        const next = { ...($state.snapshot(e) as Element) };
+        if (b === undefined) delete next.bracing; else next.bracing = JSON.parse(JSON.stringify(b));
+        model.elements.set(id, next);
+      }
+      model.elements = new Map(model.elements);
     },
 
     /**

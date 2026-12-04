@@ -14,13 +14,13 @@ type T = (key: string) => string;
 const r3 = (x: number | null | undefined) => (x === null || x === undefined || !Number.isFinite(x) ? '' : Math.round(x * 1000) / 1000);
 
 export function piecesCsv(pieces: readonly SheetPiece[], role: SteelRole, proposals: ReadonlyMap<string, Proposal | null>, t: T): string {
-  const header = [t('steelSheet.col.piece'), t('steelSheet.col.level'), t('steelSheet.col.profile'), t('steelSheet.col.grade'), 'L', 'Lb',
+  const header = [t('steelSheet.col.piece'), t('steelSheet.col.level'), t('steelSheet.col.profile'), t('steelSheet.col.grade'), 'L', `Lb ${t('steelSheet.bracing.top')}`, `Lb ${t('steelSheet.bracing.bottom')}`,
     ...SHEET_COLUMNS.map((c) => t(`steelSheet.col.${c}`)), t('steelSheet.col.ratio'), t('steelSheet.col.governs'), t('steelSheet.col.proposal'), t('steelSheet.col.verdict')];
   const rows = pieces.filter((p) => p.role === role).map((p) => {
     const ratios = columnRatios(p);
     const prop = proposals.get(p.groupKey);
     const g = p.governing?.governing;
-    return [pieceName(p, t), p.level ?? '', p.sectionName, p.gradeName, r3(p.length), r3(p.Lb), ...SHEET_COLUMNS.map((c) => r3(ratios[c])), r3(p.ratio),
+    return [pieceName(p, t), p.level ?? '', p.sectionName, p.gradeName, r3(p.length), r3(p.flanges.top.Lb), r3(p.flanges.bottom.Lb), ...SHEET_COLUMNS.map((c) => r3(ratios[c])), r3(p.ratio),
       g ? `${g.clause ?? ''} ${g.combination ?? ''}`.trim() : '', prop?.kind === 'change' ? prop.profile.name : '', t(`steelSheet.verdict.${p.verdict}`)];
   });
   return toCsv(header, rows);

@@ -357,6 +357,7 @@ export const SAME_AS_ENGLISH: readonly string[] = withA360Same([
   "xls.col.supportType",
   "cat.region.AR",
   "cat.region.IN",
+  'steelSheet.bracing.lb',
   "steelSheet.col.axial",
   "steelSheet.col.shear",
   "steelSheet.col.interaction",

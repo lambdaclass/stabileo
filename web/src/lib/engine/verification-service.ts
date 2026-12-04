@@ -48,7 +48,7 @@ import {
 import { steelNotEvaluated, steelRatio, steelResultLine, steelVerdict, worseSteel } from './codes/argentina/cirsoc301-verdict';
 import { angleSection, type AngleCompressionInput } from './steel/angle-section';
 import { engineGateSteelCases, type SteelEngineRecheck } from './codes/argentina/cirsoc301-engine-gate';
-import { flangeUnbracedLength, type SteelBracing } from './steel/unbraced-length';
+import { elementFlanges, flangeSegmentsAt, flangesStated, type MemberFlanges, type SteelBracing } from './steel/flange-bracing';
 import { steelCheckerFor } from './steel/member-checkers';
 import { cirsoc301InputsAvailable, momentGradient, momentGradientStations, type MomentReader, type StationMoment } from './steel/moment-gradient';
 import { memberNetArea, memberEndsFor, type MemberEnd, type TensionSectionInput } from './steel/tension-connection';
@@ -508,7 +508,7 @@ export function runSteelVerification(
    * The length the checker uses per member, and the unbraced length for lateral-torsional
    * buckling (`engine/steel/unbraced-length.ts`). Absent: both are the element's own length.
    */
-  lengths?: ReadonlyMap<number, { L: number; Lb: number; chain?: readonly number[] }>,
+  lengths?: ReadonlyMap<number, { L: number; Lb: number; chain?: readonly number[]; freeEnd?: boolean; flanges?: MemberFlanges }>,
   amplified = false,
   spec?: SteelSpec,
 ): SteelVerification[] {
@@ -892,16 +892,16 @@ export function checkVariableSteelMember(
  */
 export function steelMemberLengths(
   e: { kStrong?: number; kWeak?: number; bracing?: SteelBracing; angleCompression?: AngleCompressionInput; steelLoadHeight?: 'web' | 'topFlange'; steelSlenderness?: SteelSlendernessData },
-  base: { L: number; Lb: number; freeEnd?: boolean },
+  base: { L: number; Lb: number; freeEnd?: boolean; flanges?: MemberFlanges },
   tensionEnds?: readonly MemberEnd[],
 ) {
   const br = e.bracing;
+  const { flanges: run, ...lengths } = base;
+  const flanges = run ?? elementFlanges(base.L, base.Lb, br);
   return {
-    ...base,
-    bracing: br,
+    ...lengths,
+    ...(flangesStated(flanges) ? { flanges, Lb: flanges.top.Lb, LbNeg: flanges.bottom.Lb } : {}),
     ...(e.kStrong !== undefined ? { Kx: e.kStrong } : {}), ...(e.kWeak !== undefined ? { Ky: e.kWeak } : {}),
-    ...(br?.top?.length ? { Lb: flangeUnbracedLength(base.L, br.top) } : {}),
-    ...(br?.bottom?.length ? { LbNeg: flangeUnbracedLength(base.L, br.bottom) } : br?.top?.length ? { LbNeg: base.L } : {}),
     ...(br?.Lx ? { Lx: br.Lx } : {}), ...(br?.Ly ? { Ly: br.Ly } : {}),
     ...(tensionEnds ? { tensionEnds } : {}),
     ...(e.angleCompression ? { angle: e.angleCompression } : {}),
@@ -933,7 +933,8 @@ export function checkSteelMember(
     angle?: AngleCompressionInput;
     /** Lb of the bottom flange (negative moments), and the per-axis buckling lengths, m. */
     LbNeg?: number; Lx?: number; Ly?: number;
-    bracing?: SteelBracing;
+    /** Each flange's holds along the member, when it states any: a Lb and a Cb window per stretch. */
+    flanges?: MemberFlanges;
     /** Where the transverse load acts (F.2.2), as the member declares it (`Element.steelLoadHeight`). */
     loadPosition?: 'web' | 'topFlange';
     /** D.1 and E.2 data the member declares (`Element.steelSlenderness`). */
@@ -1017,15 +1018,14 @@ function checkCompleteSteelMember(
   const paramsAt = (p: SteelDesignParams, d: ConcurrentDemand): SteelDesignParams => {
     const { Cb: _old, ...rest } = p;
     void _old;
-    const own = steelParamsForDemand(rest, d.section('My'));
-    if (!Number.isFinite(d.stationX)) return own;
+    const signed = steelParamsForDemand(rest, d.section('My'));
+    if (!Number.isFinite(d.stationX)) return signed;
     const diagramLength = segment?.extent?.length ?? demand.diagramLength ?? L;
-    const points = d.my < 0 ? lengths.bracing?.bottom : lengths.bracing?.top;
-    const windows = !segment && points?.length ? (() => {
-      const xs = [0, ...points.filter(x => x > 0 && x < diagramLength), diagramLength].sort((a, b) => a - b);
-      return xs.slice(1).flatMap((end, i) => d.stationX >= xs[i]! && d.stationX <= end
-        ? [{ tStart: xs[i]! / diagramLength, tEnd: end / diagramLength }] : []);
-    })() : (() => {
+    const flange = lengths.flanges?.[d.my < 0 ? 'bottom' : 'top'];
+    const local = !!flange && flange.source !== 'deduced';
+    const stretches = local ? flangeSegmentsAt(flange, d.stationT) : [];
+    const own = stretches.length ? { ...signed, Lb: Math.max(...stretches.map(s => s.Lb)) } : signed;
+    const windows = local ? (stretches.length && stretches.every(s => s.window && s.Lb > 0) ? stretches.map(s => s.window!) : []) : (() => {
       const window = segment?.extent ? steelMomentWindow(own.Lb, segment.extent)
         : segment ? own.Lb === diagramLength && segment.tStart === 0 && segment.tEnd === 1
           ? { tStart: 0, tEnd: 1 } : undefined
@@ -1034,8 +1034,9 @@ function checkCompleteSteelMember(
     })();
     const key = `${d.comboId}|${own.Lb}|${windows.map(w => `${w.tStart}:${w.tEnd}`).join(',')}`;
     if (!cb.has(key)) {
-      const stations = segment ? segment.byCombo?.get(d.comboId) ?? [] : demand.diagrams?.get(d.comboId) ?? [];
-      const read = (segment ? segment.momentReaders : demand.momentReaders)?.get(d.comboId);
+      const chain = segment && !local ? segment : undefined;
+      const stations = chain ? chain.byCombo?.get(d.comboId) ?? [] : demand.diagrams?.get(d.comboId) ?? [];
+      const read = (chain ? chain.momentReaders : demand.momentReaders)?.get(d.comboId);
       const factors = windows.map(window => {
         if (!cirsoc301InputsAvailable()) return undefined;
         const cantileverFreeEnd = lengths.freeEnd === true;

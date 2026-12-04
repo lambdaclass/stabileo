@@ -1,12 +1,13 @@
 /**
- * The pieces a steel structure is fabricated in: each run of collinear members between joints
- * (`memberLengths`' chain), of one section and one grade, with the level it stands on, its length
- * between axes and its cut length. A beam or a brace framing into a column is cut to the column's
- * face; a column runs between its end nodes.
+ * The pieces a steel structure is fabricated in: each run of collinear members of one section and
+ * one grade (`steelRuns`), which goes on past lighter members framing into it, with the level it
+ * stands on, its length between axes and its cut length. A beam or a brace framing into a column
+ * is cut to the column's face; a column runs between its end nodes.
  */
 import type { Element, Node, Section } from '../store/model.svelte';
 import type { Level } from '../model/grid';
-import { memberLengths, type LengthModel } from '../engine/steel/unbraced-length';
+import { steelRuns, type RunModel } from '../engine/steel/flange-bracing';
+import { fromStart } from './bracing';
 import { computeLocalAxes3D } from '../engine/local-axes-3d';
 import { steelRole, ROLE_ORDER, type SteelRole } from './groups';
 
@@ -36,7 +37,7 @@ type V = [number, number, number];
 const dot = (a: V, b: V) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const LEVEL_TOL = 0.05;
 
-export interface PieceModel extends LengthModel {
+export interface PieceModel extends RunModel {
   elements: ReadonlyMap<number, Element>;
   nodes: ReadonlyMap<number, Node>;
   sections: ReadonlyMap<number, Section>;
@@ -54,17 +55,17 @@ export function levelAt(z: number, levels: readonly Level[]): string | undefined
  * then plan position. A chain that changes section or grade along its length is split there.
  */
 export function steelPieces(model: PieceModel, ids: readonly number[], groupOf: (id: number) => string, levels: readonly Level[] = []): SteelPiece[] {
-  const want = new Set(ids);
-  const lengths = memberLengths(model);
+  const runs = steelRuns(model, { piece: true, ids });
   const seen = new Set<number>();
   const raw: Omit<SteelPiece, 'index' | 'cutLength'>[] = [];
   for (const id of ids) {
     if (seen.has(id)) continue;
-    const chain = (lengths.get(id)?.chain ?? [id]).filter((c) => want.has(c));
+    const found = runs.get(id);
+    const r = found ? fromStart(found, model.nodes) : undefined;
+    const run = r?.ids ?? [id];
     const first = model.elements.get(id)!;
-    const run = chain.filter((c) => { const e = model.elements.get(c)!; return e.sectionId === first.sectionId && e.materialId === first.materialId; });
     for (const c of run) seen.add(c);
-    const [startNode, endNode] = ends(run, model.elements);
+    const [startNode, endNode] = r ? [r.nodes[0]!, r.nodes[r.nodes.length - 1]!] : [first.nodeI, first.nodeJ];
     const a = model.nodes.get(startNode), b = model.nodes.get(endNode);
     if (!a || !b) continue;
     const length = run.reduce((s, c) => s + elementLength(model, c), 0);
@@ -89,15 +90,6 @@ export function steelPieces(model: PieceModel, ids: readonly number[], groupOf: 
 function elementLength(model: PieceModel, id: number): number {
   const e = model.elements.get(id), a = e && model.nodes.get(e.nodeI), b = e && model.nodes.get(e.nodeJ);
   return a && b ? Math.hypot(b.x - a.x, b.y - a.y, (b.z ?? 0) - (a.z ?? 0)) : 0;
-}
-
-/** The two nodes a chain ends at: the ones only one of its elements reaches. */
-function ends(run: readonly number[], elements: ReadonlyMap<number, Element>): [number, number] {
-  const count = new Map<number, number>();
-  for (const id of run) { const e = elements.get(id)!; for (const n of [e.nodeI, e.nodeJ]) count.set(n, (count.get(n) ?? 0) + 1); }
-  const free = [...count].filter(([, k]) => k === 1).map(([n]) => n);
-  const e0 = elements.get(run[0]!)!;
-  return free.length === 2 ? [free[0]!, free[1]!] : [e0.nodeI, e0.nodeJ];
 }
 
 type ColumnAt = { section: Section; ey: V; ez: V };

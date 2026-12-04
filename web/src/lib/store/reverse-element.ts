@@ -64,6 +64,10 @@ export function reverseElementInModel(model: ReversibleModel, id: number, is3D =
     const tc = el.tensionConnection;
     next.tensionConnection = { ...(tc.j ? { i: tc.j } : {}), ...(tc.i ? { j: tc.i } : {}) };
   }
+  if (el.bracing) {
+    const turn = (h: typeof el.bracing.top) => (Array.isArray(h) ? h.map((x) => Math.round((L - x) * 1e9) / 1e9).sort((a, b) => a - b) : h);
+    next.bracing = { ...el.bracing, ...(el.bracing.top !== undefined ? { top: turn(el.bracing.top) } : {}), ...(el.bracing.bottom !== undefined ? { bottom: turn(el.bracing.bottom) } : {}) };
+  }
   // The solver rotates by rollAngle + section.rotation. Compensate on this
   // member so reversing it does not rotate every member sharing the section.
   const sectionRotation = is3D ? (model.sections.get(el.sectionId)?.rotation ?? 0) : 0;

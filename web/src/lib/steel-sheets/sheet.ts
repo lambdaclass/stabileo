@@ -10,7 +10,7 @@ import { materialFamilyOf } from '../engine/steel/material-family';
 import { catalogueGradeFamily } from '../engine/steel/grade-family';
 import { isVariableMember } from '../section/variable';
 import type { SteelProfile } from '../data/steel-profiles';
-import { memberLengths } from '../engine/steel/unbraced-length';
+import { steelLengths, type Flange, type FlangeLength, type MemberFlanges } from '../engine/steel/flange-bracing';
 import { VERDICT_RANK, checkerFor, type MemberVerdict, type SheetMember } from './checkers';
 import { steelGroups, type SteelGroup, type SteelRole } from './groups';
 import { paintPerMetre, steelPieces, type SteelPiece } from './pieces';
@@ -41,8 +41,10 @@ export interface SheetPiece extends SteelPiece {
   /** The catalogue's weight when the section is a catalogue profile, else its area by the grade's unit weight. */
   kgPerM: number;
   paintPerM: number | null;
-  /** The lateral-torsional unbraced length of its members, m. */
+  /** The longer lateral-torsional unbraced length of its two flanges, m. */
   Lb: number;
+  /** Each flange's longest unbraced length along the piece and where it comes from. */
+  flanges: Record<Flange, { Lb: number; source: FlangeLength['source'] }>;
   kStrong?: number;
   kWeak?: number;
 }
@@ -102,7 +104,13 @@ export function kgPerMetre(sectionId: number, materialId: number): number {
   return ((s?.a ?? 0) * rho * 1000) / 9.80665;
 }
 
-function pieceOf(p: SteelPiece, verdicts: ReadonlyMap<number, SheetMember>, lengths: ReadonlyMap<number, { Lb: number }>): SheetPiece {
+function flangeOf(p: SteelPiece, f: Flange, lengths: ReadonlyMap<number, { flanges: MemberFlanges }>): { Lb: number; source: FlangeLength['source'] } {
+  const each = p.elementIds.map((id) => lengths.get(id)?.flanges[f]).filter((x): x is FlangeLength => !!x);
+  const source = each.some((x) => x.source === 'declared') ? 'declared' : each.length && each.every((x) => x.source === 'continuous') ? 'continuous' : each.some((x) => x.source === 'continuous') ? 'declared' : 'deduced';
+  return { Lb: Math.max(0, ...each.map((x) => x.Lb)), source };
+}
+
+function pieceOf(p: SteelPiece, verdicts: ReadonlyMap<number, SheetMember>, lengths: ReadonlyMap<number, { flanges: MemberFlanges }>): SheetPiece {
   const members = p.elementIds.map((id) => verdicts.get(id)!).filter(Boolean);
   const governing = worst(members);
   const section = modelStore.sections.get(p.sectionId);
@@ -116,7 +124,10 @@ function pieceOf(p: SteelPiece, verdicts: ReadonlyMap<number, SheetMember>, leng
     profile: catalogueProfileOf(section),
     kgPerM: kgPerMetre(p.sectionId, p.materialId),
     paintPerM: section ? paintPerMetre(section) : null,
-    Lb: Math.max(...p.elementIds.map((id) => lengths.get(id)?.Lb ?? 0)),
+    ...(() => {
+      const flanges = { top: flangeOf(p, 'top', lengths), bottom: flangeOf(p, 'bottom', lengths) };
+      return { flanges, Lb: Math.max(flanges.top.Lb, flanges.bottom.Lb) };
+    })(),
     ...(e?.kStrong !== undefined ? { kStrong: e.kStrong } : {}),
     ...(e?.kWeak !== undefined ? { kWeak: e.kWeak } : {}),
   };
@@ -132,7 +143,7 @@ export function buildSheet(code: SteelSheetCode): SteelSheet {
   const groupKey = new Map<number, string>();
   for (const g of groups) for (const id of g.elementIds) groupKey.set(id, g.key);
   const model = modelStore.model;
-  const lengths = memberLengths(model as never);
+  const lengths = steelLengths(model as never);
   const pieces = steelPieces(model as never, ids, (id) => groupKey.get(id) ?? '', model.grid?.levels ?? [])
     .map((p) => pieceOf(p, verdicts, lengths));
   const counts: Record<MemberVerdict, number> = { ok: 0, fail: 0, incomplete: 0, skipped: 0 };

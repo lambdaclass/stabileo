@@ -80,7 +80,7 @@ const same = (a: number, b: number) => Math.abs(a - b) <= 1e-6 * Math.max(a, b) 
 export function ec3MomentFactors(
   tuples: readonly StationTuple[],
   comboId: number,
-  lengths: { L: number; Lb: number; kStrong?: number; kWeak?: number },
+  lengths: { L: number; Lweak?: number; Lb: number; kStrong?: number; kWeak?: number },
 ): Ec3MomentFactors {
   const own = tuples.filter((t) => t.comboId === comboId);
   const ts = own.map((t) => t.stationT);
@@ -91,10 +91,8 @@ export function ec3MomentFactors(
   const out: Ec3MomentFactors = {};
   const sway = (k: number | undefined) => k !== undefined && k > 1;
   const put = (key: 'cmy' | 'cmz' | 'cmLt', v: number | undefined) => { if (v !== undefined) out[key] = v; };
-  if (same(lengths.L, length)) {
-    put('cmy', sway(lengths.kStrong) ? 0.9 : tableB3(my));
-    put('cmz', sway(lengths.kWeak) ? 0.9 : tableB3(mz));
-  }
+  if (same(lengths.L, length)) put('cmy', sway(lengths.kStrong) ? 0.9 : tableB3(my));
+  if (same(lengths.Lweak ?? lengths.L, length)) put('cmz', sway(lengths.kWeak) ? 0.9 : tableB3(mz));
   if (same(lengths.Lb, length)) {
     put('cmLt', tableB3(my));
     const c = c1EndMoments(my);

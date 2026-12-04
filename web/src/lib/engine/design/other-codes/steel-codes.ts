@@ -20,6 +20,13 @@ import { N, PA, gov, upScaled, type CheckKind, type CheckReading, type MemberCon
 import type { CheckRow } from '../../../design-contract';
 import { statusOfRatio } from '../../../design-contract/status';
 import { memberNetArea, type TensionSectionInput } from '../../steel/tension-connection';
+import { flangeLbAt } from '../../steel/flange-bracing';
+
+/** The unbraced length of the flange this demand's strong-axis moment compresses, at its station, m. */
+export function lbAt(ctx: MemberContext, d: Pick<StationTuple, 'stationT' | 'forces'>): number {
+  const f = ctx.flanges?.[d.forces.my < 0 ? 'bottom' : 'top'];
+  return f ? flangeLbAt(f, d.stationT) : ctx.Lb;
+}
 
 /**
  * The member's net section from its end connections: Ae (AISC D3) and the least An (EN 1993-1-1
@@ -152,7 +159,7 @@ export const AISC360: OtherCode = {
         ...((ctx.material as { fu?: number }).fu ? { fu: (ctx.material as { fu?: number }).fu! * PA } : {}),
         ag: p.A, aw: p.Aw,
         ...(() => { const net = netSection(ctx); return net ? { an: net.Ae, uFactor: 1 } : {}; })(),
-        lby: ctx.L, lbz: ctx.L,
+        lby: ctx.Lx ?? ctx.L, lbz: ctx.Ly ?? ctx.L,
         ...(ctx.kStrong !== undefined ? { ky: ctx.kStrong } : {}),
         ...(ctx.kWeak !== undefined ? { kz: ctx.kWeak } : {}),
         iy: p.Iy, iz: p.Iz, ry: p.ry, rz: p.rz,
@@ -165,13 +172,13 @@ export const AISC360: OtherCode = {
       },
     };
   },
-  at(_ctx, d, data) {
+  at(ctx, d, data) {
     const g = data.gaps as ReturnType<typeof aiscGaps>;
     const flags: string[] = [];
     if (g.flexure && bends(d)) flags.push('otherCodes.check.aiscNoncompact');
     if (g.shear && sheared(d)) flags.push('otherCodes.check.aiscWebShear');
     const { gaps: _g, ...rest } = data;
-    return { data: rest, unevaluated: flags };
+    return { data: { ...rest, lb: lbAt(ctx, d) }, unevaluated: flags };
   },
   forces(ctx, d) {
     return { elementId: ctx.elementId, n: d.forces.n * N, my: d.forces.my * N, mz: d.forces.mz * N, vStrong: shear(d, areasOf(ctx)) };
@@ -250,7 +257,7 @@ export const EC3: OtherCode = {
         ...(() => { const net = netSection(ctx); return net ? { aNet: net.An } : {}; })(),
         wplY: p.Zy, welY: p.Sy, wplZ: p.Zz, welZ: p.Sz,
         iy: p.Iy, iz: p.Iz, it: p.J, iw: p.Cw,
-        lcrY: (ctx.kStrong ?? 1) * ctx.L, lcrZ: (ctx.kWeak ?? 1) * ctx.L, lb: ctx.Lb,
+        lcrY: (ctx.kStrong ?? 1) * (ctx.Lx ?? ctx.L), lcrZ: (ctx.kWeak ?? 1) * (ctx.Ly ?? ctx.L), lb: ctx.Lb,
         sectionClass: `Class${cls}`,
         bucklingCurveY: curves.y, bucklingCurveZ: curves.z, bucklingCurveLt: ec3CurveLt(p, rolled),
         av: areasFrom(p).ec3.Aw,
@@ -281,7 +288,7 @@ export const EC3: OtherCode = {
     const slender = ec3WebSlenderness.get(ctx);
     // 72ε/η with η = 1,2 (steels up to S460), the lower of the two the code allows.
     if (slender != null && sheared(d) && slender > (72 * Math.sqrt(235 / fy)) / 1.2) flags.push('otherCodes.check.ec3ShearBuckling');
-    return { data, unevaluated: flags };
+    return { data: { ...data, lb: lbAt(ctx, d) }, unevaluated: flags };
   },
   extraParts(ctx, d) {
     const nb = ec3TorsionalNb.get(ctx);
@@ -349,9 +356,10 @@ export function ec3Rows(checks: Record<string, Traced | undefined>): CheckRow[] 
 export const EC3_SHEET: OtherCode = {
   ...EC3,
   at(ctx, d, data) {
-    const f = ec3MomentFactors(ctx.tuples ?? [], d.comboId, ctx);
+    const lb = lbAt(ctx, d);
+    const f = ec3MomentFactors(ctx.tuples ?? [], d.comboId, { L: ctx.Lx ?? ctx.L, Lweak: ctx.Ly ?? ctx.L, Lb: lb, ...(ctx.kStrong !== undefined ? { kStrong: ctx.kStrong } : {}), ...(ctx.kWeak !== undefined ? { kWeak: ctx.kWeak } : {}) });
     const interaction = { ...(data.interaction as object), ...(f.cmy !== undefined ? { cmy: f.cmy } : {}), ...(f.cmz !== undefined ? { cmz: f.cmz } : {}), ...(f.cmLt !== undefined ? { cmLt: f.cmLt } : {}) };
-    return { data: { ...data, interaction, ...(f.c1 !== undefined ? { c1: f.c1, ltb: { c2: f.c2 } } : {}) } };
+    return { data: { ...data, lb, interaction, ...(f.c1 !== undefined ? { c1: f.c1, ltb: { c2: f.c2 } } : {}) } };
   },
   run: (input) => checkEc3Members({ ...input, trace: true }),
   read(r): CheckReading {

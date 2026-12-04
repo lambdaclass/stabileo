@@ -36,7 +36,7 @@ it.each(locales)('known wrong result: #2595 — %s identifies both deep-beam cas
 });
 
 it.each(locales)('known wrong result: #2595 — %s identifies reverse-curvature restraint and torsion scope', locale => {
-  expect(allDictFor(locale)['steel.bracing.hint']).toContain('F.1(4)');
+  expect(allDictFor(locale)['steelSheet.bracing.hint']).toContain('F.1(4)');
   const notice = reports.find(report => report.id === 'rc-other-codes-torsion-unchecked')!;
   expect(notice.explanation[locale]).toMatch(/N[uᵤ]? = 0/);
 });

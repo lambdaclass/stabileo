@@ -81,6 +81,25 @@ test.describe('the steel sheets', () => {
     await expect(page.getByTestId('steel-piece-detail')).toBeVisible();
   });
 
+  test('@smoke the top flange held along the beam takes its unbraced length to zero, read again on the same solve', async ({ pro: page }) => {
+    await openPortalSheets(page);
+    const beam = page.locator('[data-testid="steel-piece-row"][data-key="p3"]');
+    const before = Number(await beam.getByTestId('steel-piece-ratio').textContent());
+    await beam.click();
+    const detail = page.getByTestId('steel-piece-detail');
+    await expect(detail.getByTestId('steel-bracing-lb-top')).toContainText('6.00');
+    const undoBefore = await page.evaluate(() => window.__stabileo.undoCount());
+    await detail.getByTestId('steel-bracing-top-continuous').click();
+    await expect(beam.getByTestId('steel-piece-lb-p3')).toHaveText('0.00 / 6.00');
+    await expect(detail.getByTestId('steel-piece-hold-top-continuous')).toHaveCount(1);
+    await expect(page.getByTestId('steel-sheets-workspace').getByTestId('steel-sheet-stale')).toHaveCount(0);
+    expect(Number(await beam.getByTestId('steel-piece-ratio').textContent())).toBeLessThanOrEqual(before);
+    expect(await page.evaluate(() => window.__stabileo.undoCount())).toBe(undoBefore + 1);
+    await detail.getByTestId('steel-bracing-bottom-3').click();
+    await expect(beam.getByTestId('steel-piece-lb-p3')).toHaveText('0.00 / 2.00');
+    await expect(detail.getByTestId('steel-piece-hold-bottom')).toHaveCount(4);
+  });
+
   test('@slow reads the shed by pieces in its three families, with the cut list of all of them', async ({ pro: page }) => {
     await openShedSheets(page);
     for (const tab of ['column', 'beam', 'brace']) {

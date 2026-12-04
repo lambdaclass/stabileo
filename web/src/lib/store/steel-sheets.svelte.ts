@@ -20,6 +20,7 @@ import { VERDICT_RANK, checkerFor, type ProposalCriteria, type Trial } from '../
 import { STEEL_SHEET_CODES, type SteelSheetCode } from '../steel-sheets/codes';
 import { familyByWeight } from '../engine/steel/profile-optimise';
 import { isEngineError, isEngineUnavailable } from '../engine/engine-unavailable';
+import { bracingWrites, pieceRuns, type BracingPatch } from '../steel-sheets/bracing';
 import type { ProfileFamily, SteelProfile } from '../data/steel-profiles';
 
 const FROM_FOREIGN: Record<string, SteelSheetCode> = { cirsoc: 'cirsoc301-2018', aisc360: 'aisc360-22', ec3: 'en1993-1-1', 'ec3-uk': 'en1993-1-1' };
@@ -249,6 +250,18 @@ function createSteelSheets() {
       if (patch.maxDepth !== undefined && !(patch.maxDepth > 0)) delete next.maxDepth;
       patchOwnDesignData({ steelSheets: { ...d, criteria: next } });
       if (sheet && fresh() && readable()) void propose(sheet);
+    },
+
+    /**
+     * State how the pieces of `ids` are braced, as one undo step. The analysis does not read it: the
+     * solve survives, and a sheet that was current is read again at once on the same results.
+     */
+    setBracing(ids: readonly number[], patch: BracingPatch): void {
+      const current = sheet !== null && fresh() && readable();
+      const writes = bracingWrites(pieceRuns(modelStore.model as never, ids), (id) => modelStore.elements.get(id)?.bracing, patch);
+      if (writes.size === 0) return;
+      modelStore.setSteelBracing(writes);
+      if (current) this.verify();
     },
 
     clear(): void { stopProposals(); sheet = null; stamp = null; fix = null; manual = []; error = null; proposals = new Map(); },

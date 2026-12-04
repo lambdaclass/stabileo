@@ -8,6 +8,8 @@
   import { sectionOutline, OUTLINE_VIEWBOX } from '../../../lib/section/outline';
   import type { SheetPiece } from '../../../lib/steel-sheets/sheet';
   import ProfileDimensioned from '../section/ProfileDimensioned.svelte';
+  import { FLANGES } from '../../../lib/engine/steel/flange-bracing';
+  import { pieceRuns, readFlange } from '../../../lib/steel-sheets/bracing';
 
   let { piece }: { piece: SheetPiece } = $props();
   const section = $derived(modelStore.sections.get(piece.sectionId));
@@ -28,6 +30,15 @@
     }
     return [...at].sort((x, y) => x - y);
   });
+  /** Where each flange is held, as stated: along the piece, 0 to 1, or the whole of it. */
+  const holds = $derived.by(() => {
+    const run = pieceRuns(modelStore.model as never, piece.elementIds)[0];
+    if (!run || !(run.total > 0)) return [];
+    return FLANGES.map((f) => {
+      const s = readFlange(run, (id) => modelStore.elements.get(id)?.bracing, f);
+      return { f, y: f === 'top' ? Y - 5 : Y + 5, dir: f === 'top' ? -1 : 1, continuous: s.kind === 'continuous', at: s.kind === 'points' ? [0, ...s.at.map((x) => x / run.total), 1] : [] };
+    });
+  });
   const setback = $derived(piece.length > 0 ? (piece.length - piece.cutLength) / 2 / piece.length : 0);
   const px = (u: number) => X0 + u * (X1 - X0);
 </script>
@@ -46,6 +57,10 @@
     <line x1={px(0)} y1={Y} x2={px(1)} y2={Y} class="axis" />
     <rect x={px(setback)} y={Y - 5} width={px(1 - setback) - px(setback)} height="10" class="bar" />
     {#each joints as u (u)}<circle cx={px(u)} cy={Y} r="3" class="joint" />{/each}
+    {#each holds as h (h.f)}
+      {#if h.continuous}<line x1={px(0)} y1={h.y + h.dir * 2} x2={px(1)} y2={h.y + h.dir * 2} class="hold" data-testid="steel-piece-hold-{h.f}-continuous" />{/if}
+      {#each h.at as u, k (k)}<path d="M{px(u)} {h.y} l-3 {h.dir * 6} h6 z" class="hold" data-testid="steel-piece-hold-{h.f}" />{/each}
+    {/each}
     <line x1={px(0)} y1={Y + 20} x2={px(1)} y2={Y + 20} class="dim" />
     <text x={(px(0) + px(1)) / 2} y={Y + 33} class="lbl">{t('steelSheet.piece.length')} {piece.length.toFixed(3)} m</text>
     <text x={(px(0) + px(1)) / 2} y={Y - 14} class="lbl">{t('steelSheet.piece.cut')} {piece.cutLength.toFixed(3)} m</text>
@@ -61,6 +76,7 @@
   .axis { stroke: var(--st-text-3); stroke-dasharray: 4 3; }
   .bar { fill: var(--st-surface-3); stroke: var(--st-text-2); }
   .joint { fill: var(--st-interactive); }
+  .hold { fill: var(--st-amber-text); stroke: var(--st-amber-text); stroke-width: 2; }
   .dim { stroke: var(--st-text-3); }
   .lbl { font-size: 10px; fill: var(--st-text-2); text-anchor: middle; }
 </style>

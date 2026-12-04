@@ -20,7 +20,7 @@ import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
 import { activePerCombo3D, activeCombinations, activeResultSet3D, designCombinationsWithheld } from './active-results';
 import { computeStationDemands, steelDemandOf, steelMemberLengths, steelSegmentDiagram } from '../engine/verification-service';
-import { memberLengths } from '../engine/steel/unbraced-length';
+import { steelLengths } from '../engine/steel/flange-bracing';
 import { memberEndsFor } from '../engine/steel/tension-connection';
 import { lightestPassing, seriesVerdicts, verdictFor, type OptimiseMember, type OptimiseResult, type CandidateVerdict, type OptimiseCriteria } from '../engine/steel/profile-optimise';
 import { deflectionChecks } from './serviceability';
@@ -115,7 +115,7 @@ export function membersFor(ids: readonly number[]): { members: OptimiseMember[];
   const { demands, stations } = computeStationDemands(perCombo, combos, md as never);
   const scopedIds = ids.filter(id => isDesignedMember(modelStore.elements.get(id), modelStore.sections));
   completeResultDemands(resultsStore.results3D ?? { elementForces: [], displacements: [], reactions: [] }, scopedIds, demands, undefined, scopedIds);
-  const lengths = memberLengths(modelStore.model);
+  const lengths = steelLengths(modelStore.model as never);
   const forces = new Map((resultsStore.results3D?.elementForces ?? []).map((f) => [f.elementId, f]));
   const members: OptimiseMember[] = [];
   const materialOf = new Map<number, { fy?: number; e?: number; fu?: number }>();
@@ -130,7 +130,7 @@ export function membersFor(ids: readonly number[]): { members: OptimiseMember[];
       demand: maskAxialDemand(steelDemandOf(ef, demands.get(id), stations.get(id)), e.behaviour),
       // The same lengths, bracing, end connections and angle data the check reads
       // (`steelMemberLengths`); the end connections are resolved per candidate section (D.3).
-      lengths: steelMemberLengths(e, len ? { L: len.L, Lb: len.Lb, freeEnd: len.freeEnd } : { L: ef.length, Lb: ef.length },
+      lengths: steelMemberLengths(e, len ? { L: len.L, Lb: len.Lb, freeEnd: len.freeEnd, flanges: len.flanges } : { L: ef.length, Lb: ef.length },
         memberEndsFor(id, modelStore.model as never, len?.chain)),
       // Cb reads the whole unbraced segment, which on a chained member spans sibling elements.
       segment: steelSegmentDiagram(id, len, stations, md as never),
