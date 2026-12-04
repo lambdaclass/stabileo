@@ -1,7 +1,7 @@
 import { retainedSheetOptions } from './retained-sheet-options';
 import { readSheetOptions } from './sheet-option-reader';
 import { unifiedPlates } from '../features';
-import { DESIGN_KINDS, LEGACY_DEFAULT_COVERS, migrateDesignData, tableCovers, usesMeshBarLists, type StoredDesignData } from './design-data';
+import { DESIGN_KINDS, LEGACY_DEFAULT_COVERS, migrateDesignData, TABLE_DEFAULT_COVERS, tableCovers, usesMeshBarLists, type StoredDesignData } from './design-data';
 
 const sheetAssumptionKeys = ['minTieSpacingMm', 'maxAggregateMm', 'presumedBearingKPa', 'presumedPile', 'foundingElevation'] as const;
 export type ArchivedSheetAssumptions = Partial<Record<(typeof sheetAssumptionKeys)[number], unknown>>;
@@ -39,12 +39,15 @@ export function migrateStoredDesignData(raw: unknown): StoredDesignData | undefi
 }
 
 /**
- * A stored project as it was designed: one saved before new projects started at Table 20.5.1.3.1's
- * covers (no `coverDefaults` mark) states the 25 mm it was designed with for every kind it left unstated.
+ * A stored project as it was designed: the defaults it was saved under (the `coverDefaults` mark:
+ * Table 20.5.1.3.1's covers; none: 25 mm) are stated for every kind it left unstated whenever this
+ * build's defaults differ.
  */
 export function withSavedCovers<S extends { designData?: StoredDesignData; coverDefaults?: 'table' }>(snapshot: S): S {
-  if (!tableCovers() || snapshot.coverDefaults === 'table') return snapshot;
+  const savedUnderTable = snapshot.coverDefaults === 'table';
+  if (savedUnderTable === tableCovers()) return snapshot;
   const stated = migrateStoredDesignData(snapshot.designData)?.covers ?? {};
   const raw = snapshot.designData && typeof snapshot.designData === 'object' ? snapshot.designData : { version: 1 as const };
-  return { ...snapshot, coverDefaults: 'table', designData: { ...raw, covers: { ...LEGACY_DEFAULT_COVERS, ...stated } } };
+  const basis = savedUnderTable ? TABLE_DEFAULT_COVERS : LEGACY_DEFAULT_COVERS;
+  return { ...snapshot, coverDefaults: 'table', designData: { ...raw, covers: { ...basis, ...stated } } };
 }

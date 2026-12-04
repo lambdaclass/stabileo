@@ -199,6 +199,7 @@ function meshBarLists(source: Record<string, unknown> = {}) {
 }
 
 export const LEGACY_DEFAULT_COVERS: Readonly<Record<DesignKind, number>> = { beam: 0.025, column: 0.025, slab: 0.025, wall: 0.025, footing: 0.025 };
+export const TABLE_DEFAULT_COVERS: Readonly<Record<DesignKind, number>> = { beam: 0.03, column: 0.03, slab: 0.025, wall: 0.025, footing: 0.055 };
 
 export function defaultDesignData(): ProjectDesignData {
   const assumptions = readSheetAssumptions?.();
@@ -208,9 +209,7 @@ export function defaultDesignData(): ProjectDesignData {
     version: 1,
     rebarGrade: 'ADN 420', rebarFy: 420,
     stirrupDiaMm: preferredBar(stirrups, 8),
-    covers: tableCovers()
-      ? { beam: 0.03, column: 0.03, slab: 0.025, wall: 0.025, footing: 0.055 }
-      : { ...LEGACY_DEFAULT_COVERS },
+    covers: { ...(tableCovers() ? TABLE_DEFAULT_COVERS : LEGACY_DEFAULT_COVERS) },
     exposure: { beam: 'interior', column: 'interior', slab: 'interior', wall: 'interior', footing: 'ground' },
     longDiametersMm: BAR_DIAMETERS_MM.filter((d) => d >= 10),
     stirrupDiametersMm: stirrups,
