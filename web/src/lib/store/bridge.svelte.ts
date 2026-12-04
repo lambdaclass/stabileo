@@ -21,6 +21,9 @@ function caseNames() {
   return { DC1: t('bridge.case.DC1'), DC2: t('bridge.case.DC2'), DC3: t('bridge.case.DC3'), DW: t('bridge.case.DW'), PS: t('bridge.case.PS'), PSLT: t('bridge.case.PSLT'), TU: t('bridge.case.TU'), BR: t('bridge.case.BR') };
 }
 
+/** What a tab keeps of bridge mode: the spec being edited and where in it. Results are solved again, as the model's are. */
+export interface BridgeTabState { step: BridgeStep; draft: BridgeSpec; dirty: boolean; focus: number }
+
 const DIMS_KEY = 'stabileo-bridge-dims';
 function readDims(): boolean {
   try { return localStorage.getItem(DIMS_KEY) !== '0'; } catch { return true; }
@@ -50,6 +53,25 @@ class BridgeUi {
   get applied(): boolean { return bridgeData() !== null; }
 
   private seen = 'null';
+  /** Bumped when a tab is restored, so a run started in another tab does not land in this one. */
+  private session = 0;
+
+  capture(): BridgeTabState {
+    return { step: this.step, draft: clone($state.snapshot(this.draft) as BridgeSpec), dirty: this.dirty, focus: this.focus };
+  }
+
+  /** Take a tab's bridge, or a fresh one for a tab that never had one. */
+  restore(s: BridgeTabState | undefined): void {
+    this.session++;
+    this.step = s?.step ?? 'axis';
+    this.draft = s ? clone(s.draft) : defaultBridgeSpec();
+    this.dirty = s?.dirty ?? true;
+    this.focus = s?.focus ?? 0;
+    this.seen = s ? JSON.stringify(bridgeData()?.spec ?? null) : 'null';
+    this.results = null; this.checks = []; this.resultsFor = '';
+    this.running = false; this.progress = 0; this.error = null; this.missing = null;
+    this.dock = false; this.hot = null;
+  }
 
   /** Take the model's bridge as the draft when it changed under the panel (opened, undone, another tab). */
   sync(): void {
@@ -103,17 +125,19 @@ class BridgeUi {
     const missing = missingFromModel(data.map);
     if (missing.elements || missing.nodes) { this.missing = missing; this.error = tp('bridge.run.edited', { nodes: missing.nodes, members: missing.elements }); return; }
     this.running = true; this.progress = 0;
+    const session = this.session;
     try {
       const spec = data.spec;
-      const results = await analyzeBridge(spec, data.map, { onProgress: (p) => (this.progress = p) });
+      const results = await analyzeBridge(spec, data.map, { onProgress: (p) => { if (session === this.session) this.progress = p; } });
+      if (session !== this.session) return;
       this.results = results;
       this.checks = spec.deck.type === 'girders' ? checkGirders(spec, results) : checkDeckLines(spec, results);
       this.resultsFor = this.signature();
       this.focus = Math.min(this.focus, Math.max(0, this.checks.length - 1));
     } catch (e) {
-      this.error = e instanceof Error ? e.message : String(e);
+      if (session === this.session) this.error = e instanceof Error ? e.message : String(e);
     } finally {
-      this.running = false;
+      if (session === this.session) this.running = false;
     }
   }
 
