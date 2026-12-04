@@ -965,7 +965,7 @@ const it: Translations = {
   "landing.mapH": "Gli utenti di Stabileo nel mondo",
   "landing.mapLead": "{accounts} utenti registrati in {countries} paesi.",
   "landing.mapLeadUsers": "{accounts} utenti registrati.",
-  "landing.mapNote": "Ogni account è collocato, in modo approssimativo, in base all’indirizzo IP da cui è stato creato (per gli account più vecchi, l’ultimo usato); nessun indirizzo viene pubblicato. Una città compare solo quando almeno tre account la condividono. I numeri si aggiornano ogni pochi minuti.",
+  "landing.mapNote": "Una città compare quando ci sono almeno tre account.",
   "landing.mapCountries": "Paesi",
   "landing.mapCountry": "Paese",
   "landing.mapAccounts": "Account",

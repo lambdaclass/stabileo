@@ -329,7 +329,7 @@ const tr: Translations = {
   "landing.mapH": "Dünyada Stabileo kullanıcıları",
   "landing.mapLead": "{countries} ülkede {accounts} kayıtlı kullanıcı.",
   "landing.mapLeadUsers": "{accounts} kayıtlı kullanıcı.",
-  "landing.mapNote": "Her hesap, oluşturulduğu IP adresine (daha eski hesaplarda son kullanılan adrese) göre yaklaşık olarak konumlandırılır; hiçbir adres yayımlanmaz. Bir şehir ancak en az üç hesap paylaştığında gösterilir. Rakamlar birkaç dakikada bir güncellenir.",
+  "landing.mapNote": "Bir şehir, orada en az üç hesap olduğunda gösterilir.",
   "landing.mapCountries": "Ülkeler",
   "landing.mapCountry": "Ülke",
   "landing.mapAccounts": "Hesaplar",

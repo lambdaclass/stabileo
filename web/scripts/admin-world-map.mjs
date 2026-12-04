@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const MERGED = { 'N. Cyprus': 'CY', Somaliland: 'SO' };
+const MERGED = { 'N. Cyprus': 'CY', Somaliland: 'SO', 'Falkland Is.': 'AR' };
 const SKIP = new Set(['AQ']);
 const round = (v) => Math.round(v * 10) / 10;
 

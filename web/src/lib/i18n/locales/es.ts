@@ -876,7 +876,7 @@ const es: Record<string, string> = {
   "landing.mapH": "Usuarios de Stabileo en el mundo",
   "landing.mapLead": "{accounts} usuarios registrados en {countries} países.",
   "landing.mapLeadUsers": "{accounts} usuarios registrados.",
-  "landing.mapNote": "Cada cuenta se ubica de forma aproximada según la dirección IP desde la que se registró (en las cuentas más antiguas, la última que usaron); no se publica ninguna dirección. Una ciudad aparece cuando la comparten tres cuentas o más. Las cifras se actualizan cada pocos minutos.",
+  "landing.mapNote": "Una ciudad aparece cuando hay tres cuentas o más en ella.",
   "landing.mapCountries": "Países",
   "landing.mapCountry": "País",
   "landing.mapAccounts": "Cuentas",

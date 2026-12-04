@@ -40,6 +40,12 @@ describe('the world geometry', () => {
     expect(codes).not.toContain('AQ');
   });
 
+  it('draws the Malvinas as part of Argentina', () => {
+    expect(codes).not.toContain('FK');
+    const malvinas = world.AR.r.find((ring) => ring[0] < -57 && ring[0] > -62 && ring[1] < -50 && ring[1] > -53);
+    expect(malvinas).toBeDefined();
+  });
+
   it('places each country’s centre inside the map', () => {
     for (const code of codes) {
       const [lon, lat] = world[code].c;

@@ -327,7 +327,7 @@ const hu: Translations = {
   "landing.mapH": "Stabileo-felhasználók a világban",
   "landing.mapLead": "{accounts} regisztrált felhasználó {countries} országból.",
   "landing.mapLeadUsers": "{accounts} regisztrált felhasználó.",
-  "landing.mapNote": "Minden fiókot hozzávetőlegesen annak az IP-címnek a helye alapján jelölünk, ahonnan létrehozták (régebbi fiókoknál az utoljára használt címé alapján); címet nem teszünk közzé. Egy város csak akkor jelenik meg, ha legalább három fiók tartozik hozzá. Az adatok néhány percenként frissülnek.",
+  "landing.mapNote": "Egy város akkor jelenik meg, ha legalább három fiók van ott.",
   "landing.mapCountries": "Országok",
   "landing.mapCountry": "Ország",
   "landing.mapAccounts": "Fiókok",

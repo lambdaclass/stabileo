@@ -876,7 +876,7 @@ const en: Record<string, string> = {
   "landing.mapH": "Stabileo users around the world",
   "landing.mapLead": "{accounts} registered users in {countries} countries.",
   "landing.mapLeadUsers": "{accounts} registered users.",
-  "landing.mapNote": "Each account is placed, approximately, by the IP address it signed up from (for older accounts, the last one they used); no address is published. A city is shown once three or more accounts share it. The figures are refreshed every few minutes.",
+  "landing.mapNote": "A city is shown once three or more accounts are there.",
   "landing.mapCountries": "Countries",
   "landing.mapCountry": "Country",
   "landing.mapAccounts": "Accounts",

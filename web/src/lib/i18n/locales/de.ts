@@ -320,7 +320,7 @@ const de: Translations = {
   "landing.mapH": "Stabileo-Nutzer weltweit",
   "landing.mapLead": "{accounts} registrierte Nutzer in {countries} Ländern.",
   "landing.mapLeadUsers": "{accounts} registrierte Nutzer.",
-  "landing.mapNote": "Jedes Konto wird ungefähr anhand der IP-Adresse verortet, von der aus es angelegt wurde (bei älteren Konten anhand der zuletzt verwendeten); keine Adresse wird veröffentlicht. Eine Stadt erscheint erst, wenn mindestens drei Konten sie teilen. Die Zahlen werden alle paar Minuten aktualisiert.",
+  "landing.mapNote": "Eine Stadt erscheint, sobald dort mindestens drei Konten sind.",
   "landing.mapCountries": "Länder",
   "landing.mapCountry": "Land",
   "landing.mapAccounts": "Konten",

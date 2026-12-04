@@ -41,6 +41,14 @@ defmodule StabileoAuth.CommunityTest do
            ]
   end
 
+  test "counts an account in the Falkland Islands under Argentina" do
+    account("com-fk@example.com", "203.0.113.10")
+    account("com-ar@example.com", "203.0.113.7")
+
+    assert Community.summary().countries == [%{country: "AR", count: 2}]
+    assert StabileoAuth.Geo.lookup("203.0.113.10").country == "AR"
+  end
+
   test "leaves out a city with fewer than three accounts" do
     account("com-g@example.com", "203.0.113.7")
     account("com-h@example.com", "203.0.113.8")
