@@ -771,6 +771,52 @@
         }
       }
     ],
+    "Ec3CheckResult": [
+      {
+        "origin": "src/postprocess/ec3_check.rs::Ec3CheckResult",
+        "shape": {
+          "fields": {
+            "checks": {
+              "ref": "Ec3Checks"
+            }
+          },
+          "flatten": [],
+          "kind": "struct"
+        }
+      }
+    ],
+    "Ec3Checks": [
+      {
+        "origin": "src/postprocess/ec3_trace.rs::Ec3Checks",
+        "shape": {
+          "fields": {
+            "compression": {
+              "ref": "CheckOutcome"
+            },
+            "flexureY": {
+              "ref": "CheckOutcome"
+            },
+            "flexureZ": {
+              "ref": "CheckOutcome"
+            },
+            "interaction": {
+              "ref": "CheckOutcome"
+            },
+            "section": {
+              "ref": "CheckOutcome"
+            },
+            "shear": {
+              "ref": "CheckOutcome"
+            },
+            "tension": {
+              "ref": "CheckOutcome"
+            }
+          },
+          "flatten": [],
+          "kind": "struct"
+        }
+      }
+    ],
     "EnvelopeInput": [
       {
         "origin": "src/postprocess/combinations.rs::EnvelopeInput",
