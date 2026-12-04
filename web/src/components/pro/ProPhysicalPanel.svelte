@@ -13,6 +13,8 @@
   import { modelStore, uiStore } from '../../lib/store';
   import { t, tp } from '../../lib/i18n';
   import { TYPOLOGIES, type PhysicalKind } from '../../lib/model/physical';
+  // A stair or ramp is typed in Specifications, which puts the loads of its steps; here it is only shown.
+  import { isSlopeType } from '../../lib/model/building/plate-types';
   import {
     physicalGroups, declarePhysicalKind, declarePhysicalTypology,
     physicalSection, physicalThickness, setPhysicalSection, setPhysicalThickness,
@@ -118,7 +120,7 @@
               <td>
                 <select value={g.physical.typology ?? ''} onchange={(e) => declarePhysicalTypology(g.id, (e.currentTarget as HTMLSelectElement).value || null)} aria-label={t('physical.typology')}>
                   <option value="">—</option>
-                  {#each TYPOLOGIES[g.physical.kind] ?? [] as ty}<option value={ty}>{t(`physical.typ.${ty}`)}</option>{/each}
+                  {#each (TYPOLOGIES[g.physical.kind] ?? []).filter((ty) => !isSlopeType(ty) || ty === g.physical.typology) as ty}<option value={ty}>{t(`physical.typ.${ty}`)}</option>{/each}
                 </select>
               </td>
               <td class="mono">{levelName(g.physical.levelFrom)}{g.physical.levelTo && g.physical.levelTo !== g.physical.levelFrom ? ` → ${levelName(g.physical.levelTo)}` : ''}</td>
