@@ -61,7 +61,7 @@ export function profileAt(a: Alignment, s: number): number {
   if (p.length === 0) return 0;
   if (p.length === 1) return p[0]!.z;
   const grade = (i: number) => (p[i + 1]!.z - p[i]!.z) / Math.max(1e-9, p[i + 1]!.s - p[i]!.s);
-  let k = p.findIndex((q, i) => i < p.length - 1 && s <= p[i + 1]!.s);
+  let k = p.findIndex((_, i) => i < p.length - 1 && s <= p[i + 1]!.s);
   if (k < 0) k = p.length - 2;
   let z = p[k]!.z + grade(k) * (s - p[k]!.s);
   for (let i = 1; i < p.length - 1; i++) {

@@ -113,7 +113,7 @@ function write(plan: BridgePlan, names: CaseNames): BridgeMap {
   }
   const lines: IdLine[] = plan.lines.map((ln) => ({
     ...ln,
-    stations: ln.stations.map((s) => ({ ...s, node: id(s.node), member: el.get(s.member)!, ...(s.deck ? { deck: el.get(s.deck)! } : {}) })),
+    stations: ln.stations.map(({ node, member, deck, ...rest }) => ({ ...rest, node: id(node), member: el.get(member)!, ...(deck ? { deck: el.get(deck)! } : {}) })),
   }));
   return {
     cases,

@@ -403,4 +403,8 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "xls.col.supportType",
   'admin.ads.spend.src.import',
   'admin.ads.spend.src.meta_api',
+  'bridge.deck.props',
+  'bridge.code.cirsoc801',
+  'bridge.code.aashto',
+  'bridge.wb.meta',
 ];

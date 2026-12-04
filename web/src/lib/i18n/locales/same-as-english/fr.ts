@@ -817,4 +817,13 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'admin.ads.spend.source',
   'admin.ads.spend.src.meta_api',
   'admin.ads.spend.src.import',
+  'bridge.axis.kind',
+  'bridge.axis.arc',
+  'bridge.axis.distance',
+  'bridge.deck.props',
+  'bridge.strands.corrosion',
+  'bridge.code.cirsoc801',
+  'bridge.code.aashto',
+  'bridge.results.service',
+  'bridge.wb.meta',
 ];

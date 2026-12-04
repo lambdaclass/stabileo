@@ -589,4 +589,8 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'admin.institutions.website',
   'admin.ads.spend.src.meta_api',
   'admin.ads.spend.src.import',
+  'bridge.deck.props',
+  'bridge.code.cirsoc801',
+  'bridge.code.aashto',
+  'bridge.wb.meta',
 ];
