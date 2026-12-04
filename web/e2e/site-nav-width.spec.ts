@@ -8,6 +8,7 @@ for (const lang of BUILD_PUBLIC_LOCALES) {
     test(`@smoke site nav in ${lang} at ${width}px shows every link without overlap`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
       await page.goto(`/${lang}/blog/`);
+      await expect(page.locator('#prerender')).toHaveCount(0);
       const links = page.locator('nav.site-header .nav-links');
       const actions = page.locator('nav.site-header .nav-actions');
       await expect(links).toBeVisible();
@@ -21,6 +22,7 @@ for (const lang of BUILD_PUBLIC_LOCALES) {
   test(`@smoke site nav in ${lang} at 1080px collapses into its menu`, async ({ page }) => {
     await page.setViewportSize({ width: 1080, height: 800 });
     await page.goto(`/${lang}/blog/`);
+    await expect(page.locator('#prerender')).toHaveCount(0);
     await expect(page.locator('nav.site-header .nav-toggle')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });

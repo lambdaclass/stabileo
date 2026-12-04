@@ -38,7 +38,7 @@ import { slabColumnJoints, floorPaths, type JointMember } from '../../engine/des
 import { solveCombinations3D, validateAndSolve3D } from '../../engine/solver-service';
 import * as wasmSolver from '../../engine/wasm-solver';
 import qa8 from '../../templates/fixtures/rc-design-qa-8.json';
-import { building, designAndDocumentWithWorkerYields } from './span-fixture';
+import { building, designAndDocumentWithStageYields } from './span-fixture';
 import '../../engine/design/adapters/cirsoc201-adapter';
 import '../../engine/design/adapters/unsupported-adapter';
 
@@ -214,7 +214,7 @@ describe('the span building on 40 × 40 columns: a point joint on every mesh, an
       delivered = false;
       setImmediate(() => { delivered = true; });
       building(m, { columnSide: 0.4 });
-      r.set(m, await read(await designAndDocumentWithWorkerYields()));
+      r.set(m, await read(await designAndDocumentWithStageYields()));
       paths.set(m, currentFloorPaths());
       if (m !== 6) continue;
       // The same run with the verdict left out of the contexts, detailed and documented again:
@@ -313,7 +313,7 @@ describe('the span building with each column\'s section tied to the slab (0,2 m)
   it('no point joint, no notice, no memoria row, no IFC property, no open issue; the document is not held by it', async () => {
     building(0.2, { columnSide: 0.4, footprint: true });
     await yieldToEventLoop();
-    const doc = await designAndDocumentWithWorkerYields();
+    const doc = await designAndDocumentWithStageYields();
     const x = await read(doc);
     if (PRINT) console.log(`TIED: ${JSON.stringify(x)}`);
     expect(x.verdict).toBe('sectionRepresented');
@@ -338,7 +338,7 @@ describe('qa-8: no slab, the indicator does not apply and nothing changes', () =
     await yieldToEventLoop();
     resultsStore.setResults3D(validateAndSolve3D(modelStore.model as never, true, false) as never);
     resultsStore.setCombinationResults3D(combo.perCase, combo.perCombo, combo.envelope);
-    const doc = await designAndDocumentWithWorkerYields();
+    const doc = await designAndDocumentWithStageYields();
     const x = await read(doc);
     if (PRINT) console.log(`QA-8: ${JSON.stringify(x)}`);
     expect([...verificationStore.contexts.values()].map((c) => c.slabColumnJoint?.verdict)).toEqual(Array(8).fill('notApplicable'));

@@ -24,7 +24,7 @@
   let app = $state<typeof import('./App.svelte').default | null>(null);
   $effect(() => { if (!app) applyTheme(theme.current, /^\/app(\/|$)/.test(location.pathname) ? 'editor' : 'public'); });
 
-  let pages = $state<Partial<Record<'research' | 'tools' | 'examples' | 'game' | 'paper' | 'blog' | 'register' | 'landing', import('svelte').Component<{ path: string }>>>>({});
+  let pages = $state<Partial<Record<'research' | 'tools' | 'examples' | 'game' | 'paper' | 'blog' | 'register' | 'map' | 'landing', import('svelte').Component<{ path: string }>>>>({});
   let revision = 0;
   let failed = $state(false);
   $effect(() => { if (!app && current.kind !== 'landing' && current.kind !== 'app') return idlePrefetchPublicPages(); });
@@ -130,7 +130,7 @@
   <App />
 {:else if current.kind === 'app'}
   <EditorPending {failed} />
-{:else if current.kind === 'research' || current.kind === 'tools' || current.kind === 'examples' || (__PUBLIC_FEATURES__.diagramGame && current.kind === 'game') || current.kind === 'paper' || current.kind === 'blog' || (__PUBLIC_FEATURES__.accounts && current.kind === 'register')}
+{:else if current.kind === 'research' || current.kind === 'tools' || current.kind === 'examples' || (__PUBLIC_FEATURES__.diagramGame && current.kind === 'game') || current.kind === 'paper' || current.kind === 'blog' || (__PUBLIC_FEATURES__.accounts && (current.kind === 'register' || current.kind === 'map'))}
   {@const Page = pages[current.kind]}
   {#if Page}<Page path={current.path} />{:else}<PublicPending kind={current.kind} {failed} />{/if}
 {:else if current.kind === 'landing' && pages.landing}

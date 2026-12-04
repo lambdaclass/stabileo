@@ -5,10 +5,78 @@
   import { adminErrorText } from './error-text';
   import { formatDateTime } from './format';
   import { t, tp } from '../lib/i18n';
+  import { adminApi } from '../lib/api/admin';
+  import { adminAuth } from './admin-auth.svelte';
+  import { gunzipBase64 } from '../lib/utils/gzip-base64';
+  import { MAX_LINK, researchLink } from './research-link';
+  import { productUrl } from './product-url';
 
-  let search = $state('');
-  let mode = $state('');
+  let search = $state(String(adminProjects.params.search ?? ''));
+  let research = $state(adminProjects.params.research === 'true');
+  let mode = $state(String(adminProjects.params.app_mode ?? ''));
   let timer: ReturnType<typeof setTimeout> | null = null;
+  let busy = $state<string | null>(null);
+  let actionError = $state<string | null>(null);
+  let copied = $state<string | null>(null);
+
+  async function ded(id: string): Promise<{ name: string; mode: 'basic' | 'pro'; text: string }> {
+    const project = await adminAuth.call(() => adminApi.researchProject(id));
+    return { name: project.name, mode: project.app_mode, text: await gunzipBase64(project.content) };
+  }
+
+  async function run(id: string, action: () => Promise<void>) {
+    if (busy) return;
+    busy = id;
+    actionError = null;
+    copied = null;
+    try {
+      await action();
+    } catch (e) {
+      actionError = adminErrorText(e);
+    } finally {
+      busy = null;
+    }
+  }
+
+  function download(id: string) {
+    void run(id, async () => {
+      const file = await ded(id);
+      const url = URL.createObjectURL(new Blob([file.text], { type: 'application/json' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${file.name.replace(/[\\/:*?"<>|]+/g, '_') || 'project'}.ded`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+  }
+
+  async function link(id: string): Promise<string> {
+    const file = await ded(id);
+    const built = researchLink(file.text, file.mode, productUrl());
+    if (built.length > MAX_LINK) throw new Error(t('admin.projects.linkTooLong'));
+    return built.url;
+  }
+
+  function open(id: string) {
+    const tab = window.open('', '_blank');
+    if (tab) tab.opener = null;
+    void run(id, async () => {
+      if (!tab) throw new Error(t('admin.projects.popupBlocked'));
+      try {
+        tab.location.href = await link(id);
+      } catch (e) {
+        tab.close();
+        throw e;
+      }
+    });
+  }
+
+  function copy(id: string) {
+    void run(id, async () => {
+      await navigator.clipboard.writeText(await link(id));
+      copied = id;
+    });
+  }
 
   onMount(() => {
     void adminProjects.load({ offset: 0 });
@@ -42,6 +110,10 @@
       <option value="basic">{t('cloud.modeBasic')}</option>
       <option value="pro">{t('cloud.modePro')}</option>
     </select>
+    <label class="ins-check">
+      <input type="checkbox" bind:checked={research} onchange={() => adminProjects.load({ research: research ? 'true' : undefined, offset: 0 })} data-testid="admin-projects-research" />
+      {t('admin.projects.researchOnly')}
+    </label>
     {#if owner !== null}
       <span class="ins-tag accent" data-testid="admin-projects-owner">
         {tp('admin.projects.ownerFilter', { owner })}
@@ -52,6 +124,7 @@
   </div>
 
   {#if adminProjects.error}<div class="ins-banner" role="alert">{adminErrorText(adminProjects.error)}</div>{/if}
+  {#if actionError}<div class="ins-banner" role="alert" data-testid="admin-project-action-error">{actionError}</div>{/if}
 
   <div class="ins-table-wrap">
     <table class="ins-table">
@@ -77,7 +150,16 @@
             <td class="num">{size(p.content_bytes)}</td>
             <td class="ins-mono">{p.app_version ?? '—'}</td>
             <td>{formatDateTime(p.updated_at)}</td>
-            <td><span class="ins-tag" class:ok={p.research_consent}>{p.research_consent ? t('admin.yes') : t('admin.no')}</span></td>
+            <td>
+              <span class="ins-tag" class:ok={p.research_consent}>{p.research_consent ? t('admin.yes') : t('admin.no')}</span>
+              {#if p.research_consent}
+                <span class="ins-research">
+                  <button type="button" class="ins-btn ins-download" disabled={busy !== null} onclick={() => open(p.id)} data-testid="admin-project-open">{busy === p.id ? t('admin.working') : t('admin.projects.open')}</button>
+                  <button type="button" class="ins-btn ins-download" disabled={busy !== null} onclick={() => copy(p.id)} data-testid="admin-project-copy">{copied === p.id ? t('admin.projects.copied') : t('admin.projects.copyLink')}</button>
+                  <button type="button" class="ins-btn ins-download" disabled={busy !== null} onclick={() => download(p.id)} data-testid="admin-project-download">{t('admin.projects.download')}</button>
+                </span>
+              {/if}
+            </td>
           </tr>
         {:else}
           <tr><td colspan="8" class="ins-muted">{adminProjects.loading ? t('admin.loading') : t('admin.projects.empty')}</td></tr>
@@ -98,3 +180,9 @@
     </span>
   </nav>
 {/snippet}
+
+<style>
+  .ins-check { display: inline-flex; align-items: center; gap: 6px; font-size: 0.76rem; color: var(--st-text-2); }
+  .ins-research { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-left: 6px; vertical-align: middle; }
+  .ins-download { padding: 2px 8px; font-size: 0.68rem; }
+</style>

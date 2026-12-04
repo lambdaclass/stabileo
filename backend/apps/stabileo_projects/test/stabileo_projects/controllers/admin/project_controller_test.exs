@@ -35,4 +35,71 @@ defmodule StabileoProjects.Controllers.Admin.ProjectControllerTest do
     user = Factory.insert(:account)
     assert admin_request(:get, "/", %{}, log_in(user)) |> json_body(401)
   end
+
+  describe "research" do
+    setup do
+      gzip = ~s({"model":1}) |> :zlib.gzip() |> Base.encode64()
+      yes = Factory.insert(:account, email: "research-yes@example.com")
+      no = Factory.insert(:account, email: "research-no@example.com")
+      changed = Factory.insert(:account, email: "research-changed@example.com")
+      {:ok, _} = StabileoAuth.Consents.record(yes, "model_research", true)
+      {:ok, _} = StabileoAuth.Consents.record(changed, "model_research", true)
+      {:ok, _} = StabileoAuth.Consents.record(changed, "model_research", false)
+
+      projects =
+        Map.new([yes: yes, no: no, changed: changed], fn {k, a} ->
+          {:ok, p} =
+            StabileoProjects.Projects.create(a, %{
+              "name" => "P #{k}",
+              "app_mode" => "basic",
+              "content" => gzip
+            })
+
+          {k, p}
+        end)
+
+      %{projects: projects, gzip: gzip}
+    end
+
+    test "research=true lists only projects whose owner says yes now", %{
+      token: token,
+      projects: projects
+    } do
+      body = admin_request(:get, "/", %{"research" => "true"}, token) |> json_body(200)
+      assert Enum.map(body["data"], & &1["id"]) == [projects.yes.id]
+    end
+
+    test "the content of a consenting owner's project, recorded in the audit log", %{
+      token: token,
+      projects: projects,
+      gzip: gzip
+    } do
+      body = admin_request(:get, "/#{projects.yes.id}/content", %{}, token) |> json_body(200)
+      assert body["data"]["content"] == gzip
+      assert body["data"]["name"] == "P yes"
+
+      assert StabileoRepo.Repo.get_by!(StabileoRepo.Schemas.AdminAction,
+               action: "project.research_download"
+             ).target_id ==
+               projects.yes.id
+    end
+
+    test "403 when the owner never said yes or took it back, 404 for an unknown project", %{
+      token: token,
+      projects: projects
+    } do
+      for p <- [projects.no, projects.changed] do
+        body = admin_request(:get, "/#{p.id}/content", %{}, token) |> json_body(403)
+        assert body["error"] == "research_not_allowed"
+      end
+
+      assert admin_request(:get, "/#{Ecto.UUID.generate()}/content", %{}, token)
+             |> json_body(404)
+             |> Map.get("error") == "not_found"
+
+      assert admin_request(:get, "/#{projects.yes.id}/content")
+             |> json_body(401)
+             |> Map.get("error") == "missing_token"
+    end
+  end
 end

@@ -423,7 +423,8 @@
   border-bottom: 0;
 }
 
-.landing.blog .post-shot img {
+.landing.blog .post-shot img,
+.landing.blog .post-shot .post-video {
   display: block;
   width: 100%;
   height: auto;

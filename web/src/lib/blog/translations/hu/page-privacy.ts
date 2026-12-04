@@ -13,8 +13,8 @@ const body: StandingPage['i18n']['en'] = {
     {
       k: 'ul',
       items: [
-        'Fiók: a Google által a Google-fiókkal történő bejelentkezéskor átadott név, e-mail-cím és azonosító, valamint ha megadja, a vállalat, munkakör, ország és nyelv. Jelszavakat nem tárolunk.',
-        'Munkamenetek: minden bejelentkezés IP-címe és böngészője, a fiók védelme érdekében.',
+        'Fiók: a Google által a Google-fiókkal történő bejelentkezéskor átadott vezeték- és utónév, fénykép, e-mail-cím és azonosító, valamint ha megadja, a vállalat, munkakör, ország és nyelv. Jelszavakat nem tárolunk.',
+        'Munkamenetek: minden bejelentkezés IP-címe és böngészője, a fiók védelme érdekében, valamint az, hogy mikor használta utoljára a Stabileót. Az IP-címből saját szerverünkön határozzuk meg a hozzávetőleges országot és várost, anélkül hogy bárkinek elküldenénk, hogy tudjuk, honnan használják a Stabileót.',
         'Hozzájárulások: mit és mikor fogadott el, az ehhez használt IP-címmel és böngészővel.',
         'Felhőprojektek: amelyeket fiókjából menteni kíván. A fiók létrehozásakor be van kapcsolva anonimizált felhasználásuk a Stabileo fejlesztésére, és ezt profiljában bármikor kikapcsolhatja.',
         'Visszajelzés: amit profiljából ír nekünk, és ha csatolja, a megnyitott modell.',

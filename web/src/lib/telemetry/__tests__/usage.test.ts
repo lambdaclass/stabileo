@@ -151,6 +151,32 @@ describe('anonymous usage', () => {
     expect(props).toEqual({ tool: 'member', ms: 4, dim3: true, note: 'x'.repeat(120) });
   });
 
+  it('tags every event with the workspace dimension, unless the event already says it', async () => {
+    const { usageConsent, trackUsage, setUsageContext, pendingUsage } = await load();
+    let space = false;
+    setUsageContext({ ...ON, space: () => space });
+    usageConsent.set('granted');
+
+    trackUsage('tool.select', { tool: 'member' });
+    space = true;
+    trackUsage('advanced.open', { analysis: 'modal' });
+    trackUsage('example.open', { example: 'portal-frame', dim3: false });
+
+    expect(pendingUsage().map((e) => e.props)).toEqual([
+      { tool: 'member', dim3: false },
+      { analysis: 'modal', dim3: true },
+      { example: 'portal-frame', dim3: false },
+    ]);
+  });
+
+  it('without a dimension in the context, sends the props as given', async () => {
+    const { usageConsent, trackUsage, setUsageContext, pendingUsage } = await load();
+    setUsageContext(ON);
+    usageConsent.set('granted');
+    trackUsage('export', { format: 'csv' });
+    expect(pendingUsage()[0].props).toEqual({ format: 'csv' });
+  });
+
   it('ignores malformed event names', async () => {
     const { usageConsent, trackUsage, pendingUsage } = await load();
     usageConsent.set('granted');

@@ -5948,10 +5948,10 @@ DEALINGS IN THE SOFTWARE.
 
 ---
 
-## Cargo: pin-project-lite 0.2.17
+## Cargo: pin-project-lite 0.2.19
 
 - **Licence:** Apache-2.0 OR MIT
-- **Source:** https://crates.io/crates/pin-project-lite/0.2.17
+- **Source:** https://crates.io/crates/pin-project-lite/0.2.19
 
 <details><summary>LICENSE-APACHE</summary>
 
