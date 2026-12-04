@@ -16,6 +16,8 @@ import { MOMENT_NOISE_FLOOR } from '../design-axes';
 import { steelProps, type SteelProps } from './steel-props';
 import { ec3Class, ec3Curves, ec3CurveLt } from './ec3-classify';
 import { N, PA, gov, upScaled, type CheckKind, type CheckReading, type MemberContext, type OtherCode, type StationBound3D } from './types';
+import type { CheckRow } from '../../../design-contract';
+import { statusOfRatio } from '../../../design-contract/status';
 import { memberNetArea, type TensionSectionInput } from '../../steel/tension-connection';
 
 /**
@@ -309,5 +311,56 @@ export const EC3: OtherCode = {
     'otherCodes.check.ec3Interaction': ['interaction'],
     'otherCodes.check.ec3ShearBending': ['flexureStrong', 'flexureWeak', 'interaction'],
     'otherCodes.check.ec3ShearBuckling': ['shear'],
+  },
+};
+
+type Traced = { demand: number; capacity: number; ratio: number | null; pass: boolean; clause: string; notEvaluated?: { key: string }; steps?: Array<{ key: string; params?: Record<string, unknown> }> };
+
+const EC3_ROWS: Array<[string, CheckKind | 'section', string, string]> = [
+  ['tension', 'tension', 'Tension', 'kN'], ['compression', 'compression', 'Compression', 'kN'],
+  ['flexureY', 'flexureStrong', 'Flexure, strong axis', 'kN·m'], ['flexureZ', 'flexureWeak', 'Flexure, weak axis', 'kN·m'],
+  ['shear', 'shear', 'Shear', 'kN'], ['interaction', 'interaction', 'Axial and flexure', ''], ['section', 'section', 'Axial and flexure, section', ''],
+];
+
+/** The traced EN 1993-1-1 checks of one demand as sheet rows; a check refused under load has no ratio. */
+export function ec3Rows(checks: Record<string, Traced | undefined>): CheckRow[] {
+  const out: CheckRow[] = [];
+  for (const [key, kind, title, unit] of EC3_ROWS) {
+    const c = checks[key];
+    if (!c) continue;
+    const refused = !!c.notEvaluated && c.demand !== 0;
+    const ratio = refused || c.ratio === null || !Number.isFinite(c.ratio) ? null : c.ratio;
+    out.push({
+      code: 'en-1993-1-1', edition: '2005', clause: c.clause, title, titleKey: `steelSheet.check.${kind}`,
+      inputs: [], ...(unit ? { demand: c.demand, capacity: c.capacity, unit } : {}),
+      ratio, status: refused ? 'unsupported' : ratio === null ? 'fail' : statusOfRatio(ratio),
+      ...(c.steps?.length ? { derivationMessages: c.steps as never } : {}),
+    });
+  }
+  return out;
+}
+
+/**
+ * EN 1993-1-1 for the steel sheets: the same members and forces as `EC3`, with the checker's
+ * working (`ec3_trace.rs`), which also reduces the moment for shear (6.2.8), checks the section
+ * under the axial force and the moments together (6.2.9) and refuses a web past 6.2.6(6) itself.
+ */
+export const EC3_SHEET: OtherCode = {
+  ...EC3,
+  at: (_ctx, _d, data) => ({ data }),
+  run: (input) => checkEc3Members({ ...input, trace: true }),
+  read(r): CheckReading {
+    const base = EC3.read(r);
+    const checks = (r as { checks?: Record<string, Traced | undefined> }).checks;
+    if (!checks) return base;
+    const rows = ec3Rows(checks);
+    const refused = rows.filter((x) => x.status === 'unsupported');
+    const worst = rows.reduce<CheckRow | null>((a, x) => (x.ratio !== null && (!a || a.ratio === null || x.ratio > a.ratio) ? x : a), null);
+    const ratio = worst?.ratio ?? 0;
+    return {
+      ...base, rows, ratio, clause: worst?.clause ?? base.clause,
+      pass: refused.length === 0 && rows.every((x) => x.ratio === null || x.ratio <= 1),
+      unevaluated: refused.map((x) => `${x.title} ${x.clause}`),
+    };
   },
 };

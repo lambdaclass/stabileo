@@ -9,7 +9,7 @@ export type SheetColumn = (typeof SHEET_COLUMNS)[number];
 
 const BY_TITLE: Record<string, SheetColumn> = {
   Tension: 'axial', Compression: 'axial', 'Flexure, strong axis': 'flexureStrong', Flexure: 'flexureStrong',
-  'Flexure, weak axis': 'flexureWeak', Shear: 'shear', 'Shear, weak axis': 'shear', 'Axial and flexure': 'interaction',
+  'Flexure, weak axis': 'flexureWeak', Shear: 'shear', 'Shear, weak axis': 'shear', 'Axial and flexure': 'interaction', 'Axial and flexure, section': 'interaction',
   'Compression slenderness': 'slenderness', 'Tension slenderness': 'slenderness',
 };
 

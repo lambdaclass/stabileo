@@ -74,6 +74,8 @@ export interface CheckReading {
    * otherwise it is not verified.
    */
   accredited?: { ratio: number; governing: string; clause?: string; comboName?: string; stationX?: number };
+  /** Every check as a sheet row, with its working, when the checker writes it (EC3 traced). */
+  rows?: import('../../../design-contract').CheckRow[];
 }
 
 export interface OtherCode {

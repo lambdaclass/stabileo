@@ -100,6 +100,17 @@ describe('the steel sheet', () => {
     expect(working.every((m) => !m.key.startsWith('c301.'))).toBe(true);
   });
 
+  it('reads EN 1993-1-1 with its working: each check, 6.2.9 under an axial force, every line an ec3 message', () => {
+    portal(6);
+    solve();
+    const rows = buildSheet('en1993-1-1').groups.flatMap((g) => g.members.flatMap((m) => m.rows));
+    expect(rows.every((r) => r.code === 'en-1993-1-1')).toBe(true);
+    expect(rows.some((r) => r.clause === '6.2.9.1' || r.clause === '6.2.9.2')).toBe(true);
+    const working = rows.flatMap((r) => r.derivationMessages ?? []);
+    expect(working.length).toBeGreaterThan(0);
+    expect(working.every((m) => m.key.startsWith('ec3.'))).toBe(true);
+  });
+
   it('reads the same members under AISC 360 and EN 1993-1-1, each with its own clauses', () => {
     portal(6);
     solve();

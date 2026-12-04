@@ -6,7 +6,7 @@
 import type { CheckRow } from '../design-contract';
 import { statusOfRatio } from '../design-contract/status';
 import { steelCheckRows } from '../engine/design/check-rows';
-import { EC3 } from '../engine/design/other-codes/steel-codes';
+import { EC3_SHEET } from '../engine/design/other-codes/steel-codes';
 import { memberContexts, runOtherCode } from '../engine/design/other-codes/run';
 import type { CheckKind, MemberContext, OtherCode, OtherCodeRow } from '../engine/design/other-codes/types';
 import type { SteelSpec, SteelVerification } from '../engine/codes/argentina/cirsoc301';
@@ -124,11 +124,16 @@ export function otherCodeMember(code: SteelSheetCode, row: OtherCodeRow): SheetM
   if (row.status === 'skipped') return memberOf(row.elementId, [], [row.reasonKey]);
   const info = STEEL_SHEET_CODES[code];
   const r = row.reading;
-  const parts = r.parts?.length ? r.parts : [{ kind: 'interaction' as CheckKind, clause: r.clause ?? '', ratio: r.ratio }];
-  const rows: CheckRow[] = parts.map((p) => ({
+  const at = { combination: row.comboName, location: `x = ${row.stationX.toFixed(2)} m` };
+  const fromPart = (p: { kind: CheckKind; clause: string; ratio: number }): CheckRow => ({
     code: info.regulation, edition: info.edition, clause: p.clause, title: CHECK_TITLES[p.kind], titleKey: `steelSheet.check.${p.kind}`,
-    inputs: [], ratio: p.ratio, status: statusOfRatio(p.ratio), combination: row.comboName, location: `x = ${row.stationX.toFixed(2)} m`,
-  }));
+    inputs: [], ratio: p.ratio, status: statusOfRatio(p.ratio), ...at,
+  });
+  const parts = r.parts?.length ? r.parts : [{ kind: 'interaction' as CheckKind, clause: r.clause ?? '', ratio: r.ratio }];
+  // A traced checker gives its rows; a resistance the adapter adds beside it (EC3 6.3.1.4) joins them.
+  const rows: CheckRow[] = r.rows
+    ? [...r.rows.map((x) => ({ ...x, ...at })), ...parts.filter((p) => !r.rows!.some((x) => x.clause === p.clause) && p.clause === '6.3.1.4').map(fromPart)]
+    : parts.map(fromPart);
   return memberOf(row.elementId, rows, r.unevaluated.map((u) => `steelSheet.unevaluated::${u}`));
 }
 
@@ -180,7 +185,7 @@ function engineChecker(code: SteelSheetCode, other: OtherCode): SheetChecker {
 const CHECKERS: Record<SteelSheetCode, SheetChecker> = {
   'cirsoc301-2018': appChecker('cirsoc301-2018', 'cirsoc301-2018'),
   'aisc360-22': appChecker('aisc360-22', 'aisc360-22'),
-  'en1993-1-1': engineChecker('en1993-1-1', EC3),
+  'en1993-1-1': engineChecker('en1993-1-1', EC3_SHEET),
 };
 
 export const checkerFor = (code: SteelSheetCode): SheetChecker => CHECKERS[code];

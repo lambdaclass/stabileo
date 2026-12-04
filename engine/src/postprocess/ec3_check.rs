@@ -334,6 +334,15 @@ pub struct Ec3CheckInput {
     pub forces: Vec<Ec3DesignForces>,
 }
 
+/// `Ec3CheckInput` with `trace`: add every check with its working (`ec3_trace`), for the steel sheets.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Ec3TracedInput {
+    #[serde(flatten)]
+    pub input: Ec3CheckInput,
+    #[serde(default)]
+    pub trace: bool,
+}
+
 /// Result of EC3 check.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -405,6 +414,9 @@ pub struct Ec3CheckResult {
     /// Checks whose capacity could not be evaluated.
     #[serde(default)]
     pub unevaluated: Unevaluated,
+    /// Every check with its working, when the input asks for it (`trace`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub checks: Option<crate::postprocess::ec3_trace::Ec3Checks>,
 }
 
 // ==================== Implementation ====================
@@ -416,7 +428,7 @@ pub struct Ec3CheckResult {
 /// locally before yield and uses effective properties. Applying Wpl to every
 /// section — which is what ignoring `section_class` amounts to — overstates a
 /// Class 3 resistance by 10-15 % on a typical rolled I-section.
-pub(crate) struct ClassProperties {
+pub struct ClassProperties {
     /// Area for cross-section and buckling resistance in compression
     pub area: f64,
     /// Section modulus about the strong axis
@@ -962,6 +974,20 @@ fn index_forces<T>(forces: &[T], id_of: impl Fn(&T) -> usize) -> std::collection
 }
 
 /// Check all EC3 members.
+/// `check_ec3_members`, each result with every check and its working when `trace` is set.
+pub fn check_ec3_members_traced(t: &Ec3TracedInput) -> Vec<Ec3CheckResult> {
+    let mut out = check_ec3_members(&t.input);
+    if t.trace {
+        let by_id = index_forces(&t.input.forces, |f| f.element_id);
+        for r in &mut out {
+            if let (Some(m), Some(f)) = (t.input.members.iter().find(|m| m.element_id == r.element_id), by_id.get(&r.element_id)) {
+                r.checks = Some(crate::postprocess::ec3_trace::traced_checks(m, f));
+            }
+        }
+    }
+    out
+}
+
 pub fn check_ec3_members(input: &Ec3CheckInput) -> Vec<Ec3CheckResult> {
     let mut results = Vec::new();
 
@@ -1089,5 +1115,6 @@ fn check_single_ec3_member(m: &Ec3MemberData, f: &Ec3DesignForces) -> Ec3CheckRe
         mcr: mcr.filter(|x| x.is_finite()),
         pass,
         unevaluated: ledger.into_unevaluated(),
+        checks: None,
     }
 }
