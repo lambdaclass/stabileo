@@ -11,8 +11,7 @@
  */
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
-import { sumCases, engineMessage, type CaseSum, type CaseSumRefusal } from './case-sum';
-import { combineResults3D } from '../engine/wasm-solver';
+import { sumCases, engineSum, type CaseSum, type CaseSumRefusal } from './case-sum';
 import type { AnalysisResults3D } from '../engine/types-3d';
 import { gravityTerms } from './gravity-sum';
 import { serviceSets, serviceDeflections, type MemberDeflection, type DeflectionBasis } from './service-deflection';
@@ -173,15 +172,10 @@ function concreteRow(id: number, d: MemberDeflection, rule: DeflectionRule, over
   };
   const added = (upper: AnalysisResults3D, sUpper: number, lower: AnalysisResults3D | null, sLower: number, cases: string[]): number | { refusal: CaseSumRefusal } => {
     if (!lower) { const u = serviceDeflections([id], [{ id: 0, name: '', results: upper }]).get(id); return u ? readDeflection(u, rule.direction) * sUpper : { refusal: { kind: 'unread', cases } }; }
-    let diff: AnalysisResults3D | null;
-    try {
-      const slice = spanSlice(d.span);
-      diff = combineResults3D([{ caseId: 1, factor: sUpper }, { caseId: 2, factor: -sLower }], new Map([[1, slice(upper)], [2, slice(lower)]]), modelStore.plates) as AnalysisResults3D | null;
-    } catch (error) {
-      return { refusal: { kind: 'engine', cases, detail: engineMessage(error) } };
-    }
-    if (!diff) return { refusal: { kind: 'engine', cases, detail: '' } };
-    const dd = serviceDeflections([id], [{ id: 0, name: '', results: diff }]).get(id);
+    const slice = spanSlice(d.span);
+    const diff = engineSum([{ caseId: 1, factor: sUpper }, { caseId: 2, factor: -sLower }], new Map([[1, slice(upper)], [2, slice(lower)]]));
+    if (!diff.result) return { refusal: { kind: 'engine', cases, detail: diff.detail } };
+    const dd = serviceDeflections([id], [{ id: 0, name: '', results: diff.result }]).get(id);
     return dd ? readDeflection(dd, rule.direction) : { refusal: { kind: 'unread', cases } };
   };
   const total = (why: string) => {
