@@ -201,3 +201,31 @@ fn f11a_equal_leg_angle_about_a_geometric_axis() {
         "angle": {"legLong": b, "legShort": b, "t": t, "area": in2(1.93), "iParLong": in4(3.00), "iParShort": in4(3.00), "endCondition": "concentric"}}));
     published(check_flexure(&m, 1.0, true).capacity / (KIP * IN), 0.90 * 49.2, 0.006);
 }
+
+#[test]
+fn d1_w8x21_tension_rupture_through_the_shear_lag_of_the_flanges() {
+    // W8×21 (Ag = 6.16 in²), flanges bolted with ¾ in. bolts, four holes: An = 4.76 in², U = 1 − x̄/l
+    // = 1 − 0.831/9.00 = 0.908 (not below Afc/Ag = 0.684), Ae = 4.32 in²: φPn = 277 kips yielding,
+    // 211 kips rupture.
+    let m = aisc(json!({"shape": "I", "A": in2(6.16), "Iz": in4(75.3), "Iy": in4(9.77), "h": 8.28 * IN, "b": 5.27 * IN, "tw": 0.250 * IN, "tf": 0.400 * IN,
+        "L": 25.0 * 0.3048, "Lb": 25.0 * 0.3048,
+        "tensionConnection": {"An": in2(4.76), "xBar": 0.831 * IN, "length": 9.0 * IN, "connectedArea": in2(2.0 * 5.27 * 0.400)}}));
+    let r = check_tension(&m, 180.0 * KIP);
+    published(r.values["phiPnYield"].as_f64().unwrap() / KIP, 277.0, 0.002);
+    published(r.values["phiPnRupture"].as_f64().unwrap() / KIP, 211.0, 0.003);
+}
+
+#[test]
+fn h1b_w14x99_compression_with_bending_about_both_axes() {
+    // W14×99, Lc = Lb = 14 ft, Cb = 1: φPn = 1,130 kips, φMnx = 642 kip-ft (LTB just past Lp),
+    // φMny = 311 kip-ft (noncompact flange); Pu = 400 kips, Mux = 250, Muy = 80 kip-ft: H1-1a = 0.929.
+    let a = in2(29.1);
+    let m = aisc(json!({"shape": "I", "A": a, "Iz": in4(1110.0), "Iy": in4(402.0), "h": 14.2 * IN, "b": 14.6 * IN, "tw": 0.485 * IN, "tf": 0.780 * IN,
+        "hw": 23.5 * 0.485 * IN, "Zx": in3(173.0), "Sx": in3(157.0), "Zy": in3(83.6), "Sy": in3(55.2), "J": in4(4.85), "Cw": in6(18000.0),
+        "L": 14.0 * 0.3048, "Lb": 14.0 * 0.3048, "Cb": 1.0, "loadPosition": "web"}));
+    published(check_compression(&m, 1.0).capacity / KIP, 1130.0, 0.005);
+    published(check_flexure(&m, 1.0, true).capacity / KIP_FT, 642.0, 0.003);
+    published(check_flexure(&m, 1.0, false).capacity / KIP_FT, 311.0, 0.003);
+    let h = check_interaction(&m, 400.0 * KIP, 250.0 * KIP_FT, 80.0 * KIP_FT);
+    published(h.ratio, 0.929, 0.004);
+}
