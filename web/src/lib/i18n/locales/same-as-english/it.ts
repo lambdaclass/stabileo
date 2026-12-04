@@ -363,4 +363,9 @@ export const SAME_AS_ENGLISH: readonly string[] = withA360Same([
   "steelSheet.picker.weight",
   "steelSheet.country.AR",
   "steelSheet.count.incomplete",
+  'admin.ads.cost.basis.accounts',
+  'admin.ads.cost.perCol',
+  'admin.ads.spend.src.import',
+  'admin.ads.spend.src.meta_api',
+  'admin.metrics.group.output',
 ], 'it');

@@ -27,6 +27,7 @@ export const SAME_AS_ENGLISH: readonly string[] = withA360Same([
   'admin.mkt.google',
   'admin.mkt.meta',
   'admin.nav.feedback',
+  'admin.nav.group.system',
   'admin.projects.version',
   'admin.signIn.google',
   'admin.title',
@@ -592,4 +593,10 @@ export const SAME_AS_ENGLISH: readonly string[] = withA360Same([
   'steelSheet.col.interaction',
   'steelSheet.picker.weight',
   'steelSheet.filter',
+  'admin.col.institution',
+  'admin.metrics.institution',
+  'admin.institutions.name',
+  'admin.institutions.website',
+  'admin.ads.spend.src.meta_api',
+  'admin.ads.spend.src.import',
 ], 'de');

@@ -59,10 +59,42 @@ describe('admin metrics and lists', () => {
   it('loads the summary for the window asked for', async () => {
     const { adminMetrics } = await signedIn();
     on('GET /insights/summary?days=7', () => json(200, { data: { days: 7, accounts: { total: 3 } } }));
-    await adminMetrics.load(7);
+    await adminMetrics.load({ period: { kind: 'days', days: 7 } });
     expect(adminMetrics.days).toBe(7);
     expect(adminMetrics.summary?.accounts.total).toBe(3);
     expect(seen[0].auth).toBe('Bearer admin-access-1');
+  });
+
+  it('keeps the period, mode and institution between loads, and sends each as asked', async () => {
+    const { adminMetrics } = await signedIn();
+    on('GET /insights/summary?period=all', () => json(200, { data: { days: 50 } }));
+    on('GET /insights/summary?period=all&segment=basic-3d', () => json(200, { data: { days: 50 } }));
+    on('GET /insights/summary?from=2026-11-01&to=2026-11-30&segment=basic-3d&institution=i-1', () => json(200, { data: { days: 30 } }));
+    on('GET /insights/summary?from=2026-11-01&to=2026-11-30&institution=i-1', () => json(200, { data: { days: 30 } }));
+
+    await adminMetrics.load({ period: { kind: 'all' } });
+    await adminMetrics.load({ segment: 'basic-3d' });
+    await adminMetrics.load({ period: { kind: 'range', from: '2026-11-01', to: '2026-11-30' }, institution: 'i-1' });
+    await adminMetrics.load({ segment: null });
+
+    expect(seen.map((r) => r.route)).toEqual([
+      'GET /insights/summary?period=all',
+      'GET /insights/summary?period=all&segment=basic-3d',
+      'GET /insights/summary?from=2026-11-01&to=2026-11-30&segment=basic-3d&institution=i-1',
+      'GET /insights/summary?from=2026-11-01&to=2026-11-30&institution=i-1',
+    ]);
+    expect(adminMetrics.days).toBeNull();
+    expect(adminMetrics.institution).toBe('i-1');
+  });
+
+  it('asks the acquisition report for the same window, at most a year back', async () => {
+    const { acquisitionPeriod } = await import('../admin-insights.svelte');
+    const today = new Date('2028-03-10T12:00:00Z');
+    expect(acquisitionPeriod({ kind: 'days', days: 30 }, today)).toEqual({ days: 30 });
+    expect(acquisitionPeriod({ kind: 'range', from: '2026-11-01', to: '2026-11-30' }, today)).toEqual({ from: '2026-11-01', to: '2026-11-30' });
+    expect(acquisitionPeriod({ kind: 'all' }, today)).toEqual({ from: '2027-03-11', to: '2028-03-10' });
+    expect(acquisitionPeriod({ kind: 'all' }, new Date('2026-12-03T12:00:00Z'))).toEqual({ from: '2026-10-15', to: '2026-12-03' });
+    expect(acquisitionPeriod({ kind: 'range', from: '2026-10-15', to: '2028-01-31' }, today)).toEqual({ from: '2027-01-31', to: '2028-01-31' });
   });
 
   it('pages projects with the filters it was given', async () => {

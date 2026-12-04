@@ -390,4 +390,6 @@ export const SAME_AS_ENGLISH: readonly string[] = withA360Same([
   'steelSheet.col.shear',
   'steelSheet.col.interaction',
   'steelSheet.picker.weight',
+  'admin.ads.spend.src.meta_api',
+  'admin.ads.spend.src.import',
 ], 'tr');

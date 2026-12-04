@@ -93,6 +93,19 @@ defmodule StabileoAuth.Consents do
   def terms_current?(%{terms: %{version: @terms_version}}), do: true
   def terms_current?(_consents), do: false
 
+  @doc "The accounts whose latest research decision is a yes, as a subquery."
+  def research_granted_query do
+    latest =
+      from(c in Consent,
+        where: c.kind == "model_research",
+        distinct: c.account_id,
+        order_by: [asc: c.account_id, desc: c.revision],
+        select: %{account_id: c.account_id, granted: c.granted}
+      )
+
+    from(l in subquery(latest), where: l.granted, select: l.account_id)
+  end
+
   def research_granted(account_ids) do
     account_ids
     |> current_for()

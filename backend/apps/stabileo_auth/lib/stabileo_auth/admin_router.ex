@@ -43,6 +43,8 @@ defmodule StabileoAuth.AdminRouter do
     get("/auth/me", AuthController, :me)
 
     get("/users", UserController, :index)
+    get("/users/map", UserController, :map)
+    put("/users/:id/annotation", UserController, :annotate)
     get("/users/:id", UserController, :show)
     post("/users/:id/disable", UserController, :disable)
     post("/users/:id/enable", UserController, :enable)
@@ -56,5 +58,12 @@ defmodule StabileoAuth.AdminRouter do
     delete("/allowed-emails/:id", AllowedEmailController, :delete)
 
     get("/audit-log", AuditLogController, :index)
+
+    get("/institutions", InstitutionController, :index)
+    get("/institutions/options", InstitutionController, :options)
+    post("/institutions", InstitutionController, :create)
+    get("/institutions/:id", InstitutionController, :show)
+    put("/institutions/:id", InstitutionController, :update)
+    delete("/institutions/:id", InstitutionController, :delete)
   end
 end
