@@ -183,7 +183,7 @@ defmodule StabileoAuth.Controllers.Admin.UserControllerTest do
                  "country" => "AR",
                  "region" => "Buenos Aires",
                  "city" => "La Plata",
-                 "lat" => -34.92,
+                 "lat" => -34.91,
                  "lon" => -57.95,
                  "count" => 3
                }

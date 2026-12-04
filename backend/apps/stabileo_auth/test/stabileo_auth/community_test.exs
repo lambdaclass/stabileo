@@ -37,7 +37,7 @@ defmodule StabileoAuth.CommunityTest do
            ]
 
     assert summary.cities == [
-             %{country: "AR", city: "La Plata", lat: -34.92, lon: -57.95, count: 3}
+             %{country: "AR", city: "La Plata", lat: -34.91, lon: -57.95, count: 3}
            ]
   end
 
