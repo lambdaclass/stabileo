@@ -118,16 +118,17 @@ function staleIn(set: ReadonlyArray<{ name: string; factors: Factors }>, terms: 
 }
 
 /**
- * A total may take one member of each roof alternatives group; where totals take several groups together, every
- * selection of one member per group must have a total, else the omitted one may govern.
+ * A total may take one member of each roof alternatives group; for every set of groups some total takes, each selection
+ * of one member per group must have a total taking exactly that set, else the omitted one may govern.
  */
 function alternativesGap(total: ReadonlyArray<{ name: string; factors: Factors }>, roofIds: readonly number[]): ServiceRefusal | undefined {
   const cases = new Map(modelStore.loadCases.map((c) => [c.id, c]));
   const groupOf = (id: number) => (TYPES.roof.includes((cases.get(id)?.type || '').toUpperCase()) && cases.get(id)?.alternatives) || undefined;
   const nameOf = (id: number) => cases.get(id)!.name;
-  const members = new Map<string, number[]>();
-  for (const id of roofIds) { const g = groupOf(id); if (g) members.set(g, [...(members.get(g) ?? []), id]); }
-  const selections: Map<string, number>[] = [];
+  const members = new Map<string, Set<number>>();
+  const add = (id: number) => { const g = groupOf(id); if (g) members.set(g, (members.get(g) ?? new Set()).add(id)); };
+  roofIds.forEach(add);
+  const classes = new Map<string, { groups: string[]; taken: Set<string> }>();
   for (const c of total) {
     const taken = c.factors.filter((f) => f.factor !== 0 && groupOf(f.caseId)).map((f) => f.caseId);
     const selection = new Map<string, number>();
@@ -135,18 +136,31 @@ function alternativesGap(total: ReadonlyArray<{ name: string; factors: Factors }
       const g = groupOf(id)!;
       if (selection.has(g)) return { cases: taken.filter((t) => groupOf(t) === g).map(nameOf), combination: c.name, exclusive: true };
       selection.set(g, id);
+      add(id);
     }
-    selections.push(selection);
+    if (!selection.size) continue;
+    const groups = [...selection.keys()].sort();
+    const key = groups.join('\u0000');
+    const found = classes.get(key) ?? { groups, taken: new Set<string>() };
+    found.taken.add(groups.map((g) => selection.get(g)).join(','));
+    classes.set(key, found);
   }
-  const together = new Set(selections.filter((s) => s.size > 1).map((s) => [...s.keys()].sort().join('\u0000')));
-  for (const key of together) {
-    const groups = key.split('\u0000');
-    let tuples: number[][] = [[]];
-    for (const g of groups) tuples = tuples.flatMap((t) => (members.get(g) ?? []).map((m) => [...t, m]));
-    const missing = tuples.find((t) => !selections.some((s) => groups.every((g, i) => s.get(g) === t[i])));
+  for (const { groups, taken } of classes.values()) {
+    const missing = firstMissing(groups.map((g) => [...members.get(g)!].sort((a, b) => a - b)), taken);
     if (missing) return { cases: missing.map(nameOf), selection: true };
   }
   return undefined;
+}
+
+function firstMissing(options: readonly number[][], taken: ReadonlySet<string>): number[] | undefined {
+  const at = options.map(() => 0);
+  for (;;) {
+    const tuple = at.map((i, k) => options[k]![i]!);
+    if (!taken.has(tuple.join(','))) return tuple;
+    let k = at.length - 1;
+    while (k >= 0 && ++at[k]! === options[k]!.length) at[k--] = 0;
+    if (k < 0) return undefined;
+  }
 }
 
 export function roofServiceGroups(european: boolean, liveShare?: number): Read<ServiceGroups[]> {

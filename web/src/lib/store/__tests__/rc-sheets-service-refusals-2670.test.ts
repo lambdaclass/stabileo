@@ -581,7 +581,7 @@ describe('#2670 every service combination the roof plans sum is checked for the 
     expect(sets.map((x) => uz(x.results.roof))).toEqual([r! + s1!, r! + s2!, ra! + s1!, ra! + s2!].map((v) => expect.closeTo(d! + l! + c! + v, 12)));
   });
 
-  it.fails('known wrong result: #2670 refuses a missing selection of two groups, though totals taking a third group with them cover it', () => {
+  it('refuses a missing selection of two groups, though totals taking a third group with them cover it', () => {
     const { a2, b1, b2, with2 } = twoGroups();
     const c1 = roofCase('R-C1', -2, 'R', 'roof C'), c2 = roofCase('R-C2', -5, 'R', 'roof C');
     for (const a of [lr, a2]) for (const b of [b1, b2]) for (const c of [c1, c2]) modelStore.addCombination(`D + L + ${a}/${b}/${c}`, [...with2(a, b), { caseId: c, factor: 1 }], ASCE);
@@ -592,7 +592,7 @@ describe('#2670 every service combination the roof plans sum is checked for the 
     expect(roofServiceGroups(false).refusal).toBeUndefined();
   });
 
-  it.fails('known wrong result: #2670 refuses a missing selection with an unloaded alternative that the stored totals take', () => {
+  it('refuses a missing selection with an unloaded alternative that the stored totals take', () => {
     modelStore.updateLoadCaseFields(lr, { alternatives: 'roof A' });
     const a2 = modelStore.addLoadCase('Lr-A2', 'Lr', { alternatives: 'roof A' });
     perCase.set(a2, solved(0));
@@ -602,7 +602,7 @@ describe('#2670 every service combination the roof plans sum is checked for the 
     expect(roofServiceGroups(false)).toEqual({ sets: [], refusal: { cases: ['Lr-A2', 'S-B1'], selection: true } });
   });
 
-  it.skip('known wrong result: #2670 finds the missing selection of 25 two-member groups without listing their 2^25 selections', () => {
+  it('finds the missing selection of 25 two-member groups without listing their 2^25 selections', () => {
     const groups = Array.from({ length: 25 }, (_, i) => `g${String(i).padStart(2, '0')}`);
     const first = groups.map((g) => roofCase(`${g}-1`, -1, 'Lr', g));
     const second = groups.map((g) => roofCase(`${g}-2`, -2, 'Lr', g));
