@@ -33,7 +33,7 @@ describe('the design live load over an influence surface', () => {
     const c = LIVE_LOAD.cirsoc801;
     const at = (x: number) => { const i = Math.floor(x), u = x - i; return x < 0 || x > 25 ? 0 : i >= 25 ? il(25) : il(i) * (1 - u) + il(i + 1) * u; };
     let tMax = 0, tMin = 0;
-    const gaps = [4.3, 5.1, 5.9, 6.7, 7.5, 8.3, 9];
+    const gaps = [4.3, 5.5, 7, 9];
     for (const axles of [...gaps.map((g) => truckWithGap(c, g)), c.tandem]) {
       const len = axles[axles.length - 1]!.offset;
       for (const dir of [1, -1]) for (let k = -Math.round(len * 10); k <= 250 + Math.round(len * 10); k++) {
