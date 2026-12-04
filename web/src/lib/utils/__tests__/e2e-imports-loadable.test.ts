@@ -36,11 +36,26 @@ function parseText(file: string): ts.SourceFile {
   return ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
 }
 
+function holdsImport(source: ts.SourceFile): (node: ts.Node) => boolean {
+  const marks = [...source.text.matchAll(/import|require|export|\\/g)].map((m) => m.index);
+  return (node) => {
+    let lo = 0, hi = marks.length;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (marks[mid]! < node.pos) lo = mid + 1; else hi = mid; }
+    return lo < marks.length && marks[lo]! < node.end;
+  };
+}
+
+const runtimeCache = new Map<string, Import[]>();
+
 function runtimeImports(file: string): Import[] {
   if (file.endsWith('.json')) return [];
+  const hit = runtimeCache.get(file);
+  if (hit) return hit;
   const source = parse(file);
+  const holds = holdsImport(source);
   const specs: Import[] = [];
   const visit = (node: ts.Node): void => {
+    if (!holds(node)) return;
     if (ts.isImportDeclaration(node) && !node.importClause?.isTypeOnly && ts.isStringLiteral(node.moduleSpecifier)) specs.push({ spec: node.moduleSpecifier.text, registration: null });
     else if (ts.isExportDeclaration(node) && !node.isTypeOnly && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier)) specs.push({ spec: node.moduleSpecifier.text, registration: null });
     else if (ts.isImportEqualsDeclaration(node) && !node.isTypeOnly && ts.isExternalModuleReference(node.moduleReference) && ts.isStringLiteralLike(node.moduleReference.expression)) specs.push({ spec: node.moduleReference.expression.text, registration: null });
@@ -51,6 +66,7 @@ function runtimeImports(file: string): Import[] {
     ts.forEachChild(node, visit);
   };
   visit(source);
+  runtimeCache.set(file, specs);
   return specs;
 }
 
@@ -110,10 +126,17 @@ function playwrightTests(dir: string): string[] {
   });
 }
 
+const importedCache = new Map<string, string[]>();
+
 function importedFiles(file: string): string[] {
   if (file.endsWith('.json')) return [];
+  const hit = importedCache.get(file);
+  if (hit) return hit;
+  const source = parse(file);
+  const holds = holdsImport(source);
   const out: string[] = [];
   const visit = (node: ts.Node): void => {
+    if (!holds(node)) return;
     const spec = (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier) ? node.moduleSpecifier.text
       : ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument) && ts.isStringLiteral(node.argument.literal) ? node.argument.literal.text
         : ts.isCallExpression(node) && node.arguments[0] && ts.isStringLiteralLike(node.arguments[0]) && (node.expression.kind === ts.SyntaxKind.ImportKeyword || (ts.isIdentifier(node.expression) && node.expression.text === 'require')) ? node.arguments[0].text
@@ -123,7 +146,8 @@ function importedFiles(file: string): string[] {
     for (const doc of (node as { jsDoc?: ts.JSDoc[] }).jsDoc ?? []) visit(doc);
     ts.forEachChild(node, visit);
   };
-  visit(parse(file));
+  visit(source);
+  importedCache.set(file, out);
   return out;
 }
 
