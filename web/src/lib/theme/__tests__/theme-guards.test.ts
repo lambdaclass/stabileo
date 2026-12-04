@@ -113,29 +113,36 @@ const stripComments = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, ' ');
 const tokensCss = stripComments(readFileSync(join(SRC, 'styles/tokens.css'), 'utf8'));
 
 function parseTokens(css: string): Tokens {
-  const light = new Map<string, string>(), base = new Map<string, string[]>(), always = new Set<string>();
-  const stack: Array<{ selector: string; body: number }> = [];
+  const light = new Map<string, string>(), lightConditional = new Map<string, string[]>(), base = new Map<string, string[]>(), always = new Set<string>();
+  const push = (m: Map<string, string[]>, k: string, v: string) => m.set(k, [...(m.get(k) ?? []), v]);
+  const stack: Array<{ selector: string; body: number; children: Array<[number, number]> }> = [];
   let start = 0;
   for (let i = 0; i < css.length; i++) {
     const c = css[i];
-    if (c === '{') { stack.push({ selector: css.slice(start, i).trim(), body: i + 1 }); start = i + 1; }
+    if (c === '{') { stack.push({ selector: css.slice(start, i).trim(), body: i + 1, children: [] }); start = i + 1; }
     else if (c === ';') start = i + 1;
     else if (c === '}') {
       const block = stack.pop();
       start = i + 1;
       if (!block) continue;
-      const nested = stack.length > 0;
-      const decls = [...css.slice(block.body, i).matchAll(/(--[\w-]+)\s*:([^;}]*)/g)].map((m) => [m[1]!, m[2]!.trim()] as const);
-      if (block.selector === ":root[data-theme='light']" && !nested) for (const [k, v] of decls) { light.set(k, v); always.add(k); }
-      else if (block.selector === ':root') for (const [k, v] of decls) { base.set(k, [...(base.get(k) ?? []), v]); if (!nested) always.add(k); }
+      stack.at(-1)?.children.push([block.body - 1, i + 1]);
+      let own = '', at = block.body;
+      for (const [from, to] of block.children) { own += css.slice(at, from) + ';'; at = to; }
+      own += css.slice(at, i);
+      const chain = [...stack.map((b) => b.selector), block.selector];
+      const conditional = chain.some((sel) => sel.startsWith('@'));
+      const selector = chain.filter((sel) => !sel.startsWith('@')).at(-1);
+      const decls = [...own.matchAll(/(--[\w-]+)\s*:([^;}]*)/g)].map((m) => [m[1]!, m[2]!.trim()] as const);
+      if (selector === ":root[data-theme='light']") for (const [k, v] of decls) { if (conditional) push(lightConditional, k, v); else { light.set(k, v); always.add(k); } }
+      else if (selector === ':root') for (const [k, v] of decls) { push(base, k, v); if (!conditional) always.add(k); }
     }
   }
-  return { light, base, conditional: new Set([...base.keys()].filter((k) => !always.has(k))) };
+  return { light, lightConditional, base, conditional: new Set([...base.keys(), ...lightConditional.keys()].filter((k) => !always.has(k))) };
 }
 
 const CSS_WIDE = /^(?:initial|inherit|unset|revert|revert-layer)$/i;
 
-type Tokens = { light: ReadonlyMap<string, string>; base: ReadonlyMap<string, readonly string[]>; conditional?: ReadonlySet<string> };
+type Tokens = { light: ReadonlyMap<string, string>; lightConditional?: ReadonlyMap<string, readonly string[]>; base: ReadonlyMap<string, readonly string[]>; conditional?: ReadonlySet<string> };
 const TOKENS: Tokens = parseTokens(tokensCss);
 const DARK_INK = /^--st-ink(?:-\d)?$/;
 
@@ -173,7 +180,8 @@ const referenced = (text: string): string[] => varRefs(text).flatMap((r) => [r.n
 
 const valuesOf = (name: string, tokens: Tokens): readonly string[] => {
   const light = tokens.light.get(name);
-  return light !== undefined ? [light] : tokens.base.get(name) ?? [];
+  const also = tokens.lightConditional?.get(name) ?? [];
+  return light !== undefined ? [light, ...also] : [...tokens.base.get(name) ?? [], ...also];
 };
 
 function inCycle(name: string, tokens: Tokens): boolean {
@@ -279,11 +287,28 @@ describe('the dark ink guard', () => {
     expect(darkInk(ref, new Set(), parseTokens(":root { --x: 1px; }\n:root[data-theme='light'] { --st-surface: #fff; }"))).toBe(0);
   });
 
+  it('a media query nested inside :root is as conditional as one around it', () => {
+    const ref = 'a { background: var(--st-surface, var(--st-ink)); }';
+    expect(darkInk(ref, new Set(), parseTokens(':root { --x: 1px; @media (min-width: 900px) { --st-surface: #fff; } }'))).toBe(1);
+    expect(darkInk(ref, new Set(), parseTokens(':root { --st-surface: #fff; @media (min-width: 900px) { --st-surface: var(--st-ink); } }'))).toBe(1);
+    expect(darkInk(ref, new Set(), parseTokens(':root { --st-surface: #fff; @media (min-width: 900px) { --st-surface: #eee; } }'))).toBe(0);
+  });
+
+  it('a light rule inside a media query is read: its dark ink counts, and it does not make the token unconditional', () => {
+    const ref = 'a { background: var(--st-surface, #fff); }';
+    expect(darkInk(ref, new Set(), parseTokens(":root[data-theme='light'] { --st-surface: #fff; }\n@media (min-width: 900px) { :root[data-theme='light'] { --st-surface: var(--st-ink); } }"))).toBe(1);
+    expect(darkInk(ref, new Set(), parseTokens(":root[data-theme='light'] { --st-surface: #fff; @media (min-width: 900px) { --st-surface: var(--st-ink-2); } }"))).toBe(1);
+    expect(darkInk(ref, new Set(), parseTokens(":root[data-theme='light'] { --st-surface: #fff; }\n@media (min-width: 900px) { :root[data-theme='light'] { --st-surface: #eee; } }"))).toBe(0);
+    expect(darkInk('a { background: var(--st-surface, var(--st-ink)); }', new Set(), parseTokens(":root { --x: 1px; }\n@media (min-width: 900px) { :root[data-theme='light'] { --st-surface: #fff; } }"))).toBe(1);
+  });
+
   it('a valid token that resolves to dark ink is dark ink, and its fallback is never read', () => {
     const tokens = (light: Record<string, string>, base: Record<string, string>): Tokens => ({ light: new Map(Object.entries(light)), base: new Map(Object.entries(base).map(([k, v]) => [k, [v]])) });
     expect(darkInk('a { background: var(--st-surface); }', new Set(), tokens({ '--st-surface': 'var(--base, #fff)' }, { '--base': 'var(--st-ink)' }))).toBe(1);
     expect(darkInk('a { background: var(--base, #fff); }', new Set(), tokens({}, { '--base': 'var(--st-ink)' }))).toBe(1);
     expect(darkInk('a { background: var(--base, #fff); }', new Set(), tokens({}, { '--base': '#000' }))).toBe(0);
+    expect(darkInk('a { background: var(--st-surface, var(--st-ink)); }', new Set(), tokens({ '--st-surface': 'var(--st-ink-2)' }, {}))).toBe(1);
+    expect(darkInk('a { background: var(--base, var(--st-ink-3)); }', new Set(), tokens({}, { '--base': 'var(--st-ink)' }))).toBe(1);
   });
 
   it('does not read another token that starts the same', () => {
