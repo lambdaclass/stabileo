@@ -7,6 +7,7 @@ defmodule StabileoAuth.Admin do
   import Ecto.Query
 
   alias StabileoAuth.{Accounts, AdminAccess, Geo, Institutions, Sessions}
+  alias StabileoAuth.Geo.Cities
   alias StabileoRepo.{Listing, Repo}
   alias StabileoRepo.Schemas.{Account, Project}
 
@@ -70,14 +71,7 @@ defmodule StabileoAuth.Admin do
       located: length(located),
       geo: Geo.status(),
       countries: tally(located, & &1.country, &%{country: &1.country}),
-      cities:
-        located
-        |> Enum.filter(&(&1.lat && &1.lon))
-        |> tally(
-          &{&1.country, &1.city, &1.lat, &1.lon},
-          &Map.take(&1, [:country, :region, :city, :lat, :lon])
-        )
-        |> Enum.take(@max_cities)
+      cities: located |> Cities.tally() |> Enum.take(@max_cities)
     }
   end
 
