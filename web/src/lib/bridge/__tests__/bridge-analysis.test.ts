@@ -1,0 +1,89 @@
+import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
+import { modelStore } from '../../store/model.svelte';
+import { historyStore } from '../../store/history.svelte';
+import { uiStore } from '../../store/ui.svelte';
+import '../../store';
+import { initSolver } from '../../engine/wasm-solver';
+import { applyBridge, bridgeData, BRIDGE_GROUP_KIND } from '../apply';
+import { analyzeBridge } from '../analysis';
+import { checkGirders } from '../checks';
+import { reinforcedWeight } from '../codes';
+import { boxProps } from '../girders';
+import { defaultBridgeSpec, girderProps, type BridgeSpec } from '../spec';
+
+const NAMES = { DC1: 'DC girders', DC2: 'DC slab', DC3: 'DC barriers', DW: 'DW' };
+
+beforeAll(async () => { await initSolver(); });
+beforeEach(() => { historyStore.clear(); uiStore.analysisMode = 'pro'; modelStore.clear(); });
+
+describe('a bridge in the model', () => {
+  it('carries the girders and the wet slab on the girders alone, and the rest on the composite deck', async () => {
+    const spec = defaultBridgeSpec();
+    const map = applyBridge(spec, NAMES, 'Bridge');
+    const r = await analyzeBridge(spec, map);
+    const w = reinforcedWeight(spec.deck.fcGirder) * girderProps(spec.deck).a, L = 30 - 0.25;
+    for (const line of r.lines) {
+      const mid = line.stations.find((s) => s.span === 0 && Math.abs(s.x - 0.5) < 1e-9)!;
+      expect(mid.dead.DC1.m).toBeCloseTo((w * L * L) / 8, 3);
+      expect(mid.dead.DC1.sd).toBeCloseTo(0, 9);
+      expect(Math.abs(mid.dead.DC3.sd!)).toBeGreaterThan(0);
+    }
+    const reaction = (k: 'DC3' | 'DW') => r.bearings.reduce((n, b) => n + (k === 'DW' ? b.dw : 0), 0);
+    expect(reaction('DW')).toBeCloseTo(22 * spec.loads.wearing * 10.1 * 60, 3);
+    expect(r.lanes).toBe(2);
+    const mid = r.lines[0]!.stations.find((s) => s.span === 0 && Math.abs(s.x - 0.4) < 1e-9)!;
+    expect(mid.ll.m!.max).toBeGreaterThan(1500);
+    const pier = r.lines[0]!.stations.find((s) => s.span === 0 && s.x === 1)!;
+    expect(pier.ll.m!.min).toBeLessThan(-1500);
+  });
+
+  it('passes every CIRSOC 802 check with the girders it starts with', async () => {
+    const spec = defaultBridgeSpec();
+    const r = await analyzeBridge(spec, applyBridge(spec, NAMES, 'Bridge'));
+    const checks = checkGirders(spec, r);
+    expect(checks).toHaveLength(10);
+    for (const c of checks) for (const row of c.rows) expect(row.ratio, `${row.key} girder ${c.line} span ${c.span}`).toBeLessThanOrEqual(1 + 1e-9);
+    expect(checks[0]!.camber.erection).toBeGreaterThan(0);
+  });
+
+  it('replaces what it wrote when applied again, keeps hand-drawn members, and undoes in one step', () => {
+    const spec = defaultBridgeSpec();
+    const n0 = modelStore.nodes.size;
+    applyBridge(spec, NAMES, 'Bridge');
+    const first = { elements: modelStore.elements.size, cases: modelStore.model.loadCases.length, sections: modelStore.sections.size };
+    const a = modelStore.addNode(500, 0, 0), b = modelStore.addNode(505, 0, 0);
+    const own = modelStore.addElement(a, b);
+    spec.perSpan = 8;
+    applyBridge(spec, NAMES, 'Bridge');
+    expect(modelStore.elements.has(own)).toBe(true);
+    expect(modelStore.model.loadCases.length).toBe(first.cases);
+    expect(modelStore.sections.size).toBe(first.sections);
+    expect(modelStore.elements.size).toBeLessThan(first.elements);
+    expect([...modelStore.model.groups.values()].filter((g) => g.kind === BRIDGE_GROUP_KIND)).toHaveLength(1);
+    expect(bridgeData()!.spec.perSpan).toBe(8);
+    historyStore.undo();
+    expect(bridgeData()!.spec.perSpan).toBe(10);
+    expect(modelStore.elements.size).toBe(first.elements + 1);
+    void n0;
+  });
+
+  it('solves a slab deck and a box girder on a curved, skewed axis', async () => {
+    for (const type of ['slab', 'box'] as const) {
+      modelStore.clear();
+      const spec: BridgeSpec = defaultBridgeSpec();
+      spec.deck.type = type;
+      spec.deck.slab = type === 'slab' ? 0.8 : 0.2;
+      spec.spans = [18, 22];
+      spec.alignment.plan = [{ kind: 'arc', length: 40, radius: 300 }];
+      spec.supports[0]!.skew = 15;
+      const map = applyBridge(spec, NAMES, 'Bridge');
+      const r = await analyzeBridge(spec, map);
+      expect(r.lines.length, type).toBeGreaterThan(0);
+      const all = r.lines.flatMap((l) => l.stations);
+      expect(all.every((s) => Number.isFinite(s.dead.DC1.m!) && Number.isFinite(s.ll.m!.max)), type).toBe(true);
+      const dc = r.bearings.reduce((n, b) => n + b.dead, 0);
+      const weight = type === 'box' ? reinforcedWeight(30) * boxProps({ ...spec.deck.box, top: spec.deck.width }).a * 40 : reinforcedWeight(30) * 0.8 * 11 * 40;
+      expect(dc / (weight + 2 * spec.loads.barrier * 40), type).toBeCloseTo(1, 1);
+    }
+  });
+});

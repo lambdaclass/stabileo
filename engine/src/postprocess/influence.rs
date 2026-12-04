@@ -421,30 +421,7 @@ pub fn compute_influence_line_3d(input: &InfluenceLineInput3D) -> Result<Influen
         Some(g) => return Err(format!("Influence line: unknown gravityDirection '{g}'; expected \"z\" or \"y\"")),
     };
 
-    let base = SolverInput3D {
-        solver_options: None, masses: Default::default(),
-        nodes: input.solver.nodes.clone(),
-        materials: input.solver.materials.clone(),
-        sections: input.solver.sections.clone(),
-        elements: input.solver.elements.clone(),
-        // Settlements stripped, as in 2D: ordinates are unit-load responses.
-        supports: input
-            .solver
-            .supports
-            .iter()
-            .map(|(k, s)| (k.clone(), SolverSupport3D { dx: None, dy: None, dz: None, drx: None, dry: None, drz: None, ..s.clone() }))
-            .collect(),
-        loads: Vec::new(),
-        constraints: input.solver.constraints.clone(),
-        left_hand: input.solver.left_hand,
-        plates: input.solver.plates.clone(),
-        quads: input.solver.quads.clone(),
-        quad9s: input.solver.quad9s.clone(),
-        solid_shells: input.solver.solid_shells.clone(),
-        curved_shells: input.solver.curved_shells.clone(),
-        curved_beams: input.solver.curved_beams.clone(),
-        connectors: input.solver.connectors.clone(),
-    };
+    let base = unit_load_base_3d(&input.solver);
 
     // Prepare once. A prepare failure is the model's, and it is returned: it
     // used to be `.ok()`-ed into an influence line of zeros, handed back as
@@ -537,6 +514,31 @@ pub fn compute_influence_line_3d(input: &InfluenceLineInput3D) -> Result<Influen
     })
 }
 
+fn unit_load_base_3d(solver: &SolverInput3D) -> SolverInput3D {
+    SolverInput3D {
+        solver_options: None, masses: Default::default(),
+        nodes: solver.nodes.clone(),
+        materials: solver.materials.clone(),
+        sections: solver.sections.clone(),
+        elements: solver.elements.clone(),
+        supports: solver
+            .supports
+            .iter()
+            .map(|(k, s)| (k.clone(), SolverSupport3D { dx: None, dy: None, dz: None, drx: None, dry: None, drz: None, ..s.clone() }))
+            .collect(),
+        loads: Vec::new(),
+        constraints: solver.constraints.clone(),
+        left_hand: solver.left_hand,
+        plates: solver.plates.clone(),
+        quads: solver.quads.clone(),
+        quad9s: solver.quad9s.clone(),
+        solid_shells: solver.solid_shells.clone(),
+        curved_shells: solver.curved_shells.clone(),
+        curved_beams: solver.curved_beams.clone(),
+        connectors: solver.connectors.clone(),
+    }
+}
+
 /// Unit gravity load at position `a` on a 3D element, already projected into
 /// local Y/Z components.
 pub fn influence_unit_loads_3d(elem_id: usize, a: f64, g_local_y: f64, g_local_z: f64) -> Vec<SolverLoad3D> {
@@ -601,4 +603,122 @@ pub fn extract_value_3d(
         }
         _ => 0.0,
     }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum MemberEnd { Start, End }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum InfluenceTarget3D {
+    #[serde(rename_all = "camelCase")]
+    Member { element_id: usize, end: MemberEnd, quantity: String },
+    #[serde(rename_all = "camelCase")]
+    Reaction { node_id: usize, quantity: String },
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InfluenceMatrixInput3D {
+    #[serde(deserialize_with = "crate::types::units::deserialize_input_3d")]
+    pub solver: SolverInput3D,
+    pub load_nodes: Vec<usize>,
+    pub targets: Vec<InfluenceTarget3D>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InfluenceMatrixResult3D {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub structured_diagnostics: Vec<StructuredDiagnostic>,
+    pub targets: usize,
+    pub load_nodes: usize,
+    /// Row-major: `values[t * load_nodes + k]` is target `t` under a unit downward force at load node `k`.
+    pub values: Vec<f64>,
+}
+
+pub const INFLUENCE_MATRIX_MEMBER_QUANTITIES: [&str; 6] = ["N", "Vy", "Vz", "T", "My", "Mz"];
+
+/// Most unit loads one influence matrix solves; each is a back-substitution on the one factorization.
+pub const MAX_INFLUENCE_MATRIX_LOADS: usize = 20_000;
+
+fn member_end_value(f: &ElementForces3D, end: &MemberEnd, quantity: &str) -> f64 {
+    let (s, e) = match quantity {
+        "N" => (f.n_start, f.n_end),
+        "Vy" => (f.vy_start, f.vy_end),
+        "Vz" => (f.vz_start, f.vz_end),
+        "T" => (f.mx_start, f.mx_end),
+        "My" => (f.my_start, f.my_end),
+        _ => (f.mz_start, f.mz_end),
+    };
+    match end { MemberEnd::Start => s, MemberEnd::End => e }
+}
+
+/// The responses at `targets` to a unit downward force (−Z) at each of `load_nodes`, the structure
+/// prepared once. Loads only at nodes, so a member's end forces are its forces at that end.
+pub fn compute_influence_matrix_3d(input: &InfluenceMatrixInput3D) -> Result<InfluenceMatrixResult3D, String> {
+    let s = &input.solver;
+    if s.supports.is_empty() {
+        return Err("Influence matrix: the structure has no support".into());
+    }
+    if input.load_nodes.is_empty() || input.load_nodes.len() > MAX_INFLUENCE_MATRIX_LOADS {
+        return Err(format!("Influence matrix: between 1 and {MAX_INFLUENCE_MATRIX_LOADS} load nodes, got {}", input.load_nodes.len()));
+    }
+    let node_ids: std::collections::HashSet<usize> = crate::ordered::values(&s.nodes).map(|n| n.id).collect();
+    let element_ids: std::collections::HashSet<usize> = crate::ordered::values(&s.elements).map(|e| e.id).collect();
+    let supported: std::collections::HashSet<usize> = crate::ordered::values(&s.supports).map(|x| x.node_id).collect();
+    if let Some(n) = input.load_nodes.iter().find(|n| !node_ids.contains(n)) {
+        return Err(format!("Influence matrix: load node {n} does not exist"));
+    }
+    for t in &input.targets {
+        match t {
+            InfluenceTarget3D::Member { element_id, quantity, .. } => {
+                if !element_ids.contains(element_id) {
+                    return Err(format!("Influence matrix: target element {element_id} does not exist"));
+                }
+                if !INFLUENCE_MATRIX_MEMBER_QUANTITIES.contains(&quantity.as_str()) {
+                    return Err(format!("Influence matrix: unknown member quantity '{quantity}'; accepted: {}", INFLUENCE_MATRIX_MEMBER_QUANTITIES.join(", ")));
+                }
+            }
+            InfluenceTarget3D::Reaction { node_id, quantity } => {
+                if !supported.contains(node_id) {
+                    return Err(format!("Influence matrix: target node {node_id} has no support, so no reaction '{quantity}'"));
+                }
+                if !IL_REACTIONS_3D.contains(&quantity.as_str()) {
+                    return Err(format!("Influence matrix: unknown reaction quantity '{quantity}'; accepted: {}", IL_REACTIONS_3D.join(", ")));
+                }
+            }
+        }
+    }
+
+    let base = unit_load_base_3d(s);
+    let prepared = if base.constraints.is_empty() { Some(prepare_static_3d(&base)?) } else { None };
+    let cols = input.load_nodes.len();
+    let mut values = vec![0.0; input.targets.len() * cols];
+    let mut structured_diagnostics = Vec::new();
+    for (k, &node_id) in input.load_nodes.iter().enumerate() {
+        let load = [SolverLoad3D::Nodal(SolverNodalLoad3D { node_id, fx: 0.0, fy: 0.0, fz: -1.0, mx: 0.0, my: 0.0, mz: 0.0, bw: None })];
+        let result = match &prepared {
+            Some(p) => p.solve_loads(&load),
+            None => {
+                let mut with_load = base.clone();
+                with_load.loads = load.to_vec();
+                crate::solver::linear::solve_3d(&with_load)
+            }
+        }
+        .map_err(|e| crate::known_issues::contextual_error(e, format!("Influence matrix: the unit load at node {node_id} could not be solved")))?;
+        crate::known_issues::attach(&mut structured_diagnostics, result.structured_diagnostics.clone());
+        let forces: HashMap<usize, &ElementForces3D> = result.element_forces.iter().map(|f| (f.element_id, f)).collect();
+        for (t, target) in input.targets.iter().enumerate() {
+            values[t * cols + k] = match target {
+                InfluenceTarget3D::Member { element_id, end, quantity } => forces.get(element_id).map_or(0.0, |f| member_end_value(f, end, quantity)),
+                InfluenceTarget3D::Reaction { node_id, quantity } => result.reactions.iter().find(|r| r.node_id == *node_id).map_or(0.0, |r| match quantity.as_str() {
+                    "Fx" => r.fx, "Fy" => r.fy, "Fz" => r.fz, "Mx" => r.mx, "My" => r.my, _ => r.mz,
+                }),
+            };
+        }
+    }
+    crate::known_issues::attach(&mut structured_diagnostics, crate::known_issues::for_3d(s, crate::known_issues::Analysis::Linear));
+    Ok(InfluenceMatrixResult3D { structured_diagnostics, targets: input.targets.len(), load_nodes: cols, values })
 }

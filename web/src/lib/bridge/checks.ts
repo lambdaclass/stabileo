@@ -1,0 +1,241 @@
+/**
+ * The checks of a pretensioned girder made composite with its deck, CIRSOC 802-2019 (AASHTO LRFD
+ * 2012), at every station of every girder, from the analysis's effects (`analysis.ts`) and the
+ * strands' stresses (`prestress.ts`):
+ *
+ *   strand stresses           5.9.3 (Tabla 5.9.3-1)
+ *   stresses at transfer      5.9.4.1 (0.60 f'ci; Tabla 5.9.4.1.2-1)
+ *   service compression       5.9.4.2.1, Service I (0.45 f'c permanent, 0.60 f'c total)
+ *   service tension           5.9.4.2.2, Service III (Tabla 5.9.4.2.2-1)
+ *   flexural strength         5.7.3.1.1 and 5.7.3.2, Strength I, strands developed per 5.11.4
+ *   minimum reinforcement     5.7.3.3.2
+ *   negative flexure          the deck's bars over continuous piers
+ *   shear                     5.8.3.4.3 (Vci, Vcw), at dv from the bearings and along the span
+ *
+ * Tension positive throughout; forces kN, moments kN·m, stresses MPa.
+ */
+import type { BridgeResults, LineResult, Resp, StationResult } from './analysis';
+import { LIVE_LOAD, concreteModulus, reinforcedWeight } from './codes';
+import type { SectionProps } from './girders';
+import { losses, prestressStress, strandAt, transferCamber, type Losses } from './prestress';
+import { girderDims, girderProps, type BridgeSpec } from './spec';
+import type { Envelope } from './live-load';
+
+export type CheckKey =
+  | 'strandJack' | 'strandService' | 'transferComp' | 'transferTension'
+  | 'servicePerm' | 'serviceTotal' | 'deckTotal' | 'serviceTension'
+  | 'flexure' | 'minSteel' | 'flexureNeg' | 'shear';
+
+export interface CheckRow { key: CheckKey; demand: number; capacity: number; ratio: number; s: number; unit: 'MPa' | 'kNm' | 'kN' }
+
+export interface StationCheck {
+  s: number; x: number;
+  pe: number; e: number;
+  transfer: { top: number; bot: number };
+  perm: { top: number; bot: number };
+  total: { topMin: number; botMin: number; botMax: number; deckMin: number };
+  serviceIII: number;
+  mu: { pos: number; neg: number };
+  mr: { pos: number; neg: number | null };
+  vu: number | null; vr: number | null;
+}
+
+export interface GirderCheck {
+  line: number; span: number; t: number; length: number;
+  losses: Losses;
+  camber: { transfer: number; erection: number };
+  stations: StationCheck[];
+  rows: CheckRow[];
+  limits: { transferComp: number; transferTension: number; perm: number; total: number; deck: number; tension: number };
+}
+
+export interface CompositeProps { a: number; yb: number; ix: number; sbot: number; stopGirder: number; h: number }
+
+/** The girder with its deck strip of width `b` transformed by n = Ec,deck / Ec,girder. */
+export function compositeProps(g: SectionProps, b: number, slab: number, haunch: number, n: number): CompositeProps {
+  const ad = b * n * slab, yd = g.h + haunch + slab / 2;
+  const a = g.a + ad, yb = (g.a * g.yb + ad * yd) / a;
+  const ix = g.ix + g.a * (yb - g.yb) ** 2 + (b * n * slab ** 3) / 12 + ad * (yd - yb) ** 2;
+  return { a, yb, ix, sbot: ix / yb, stopGirder: ix / (g.h - yb), h: g.h + haunch + slab };
+}
+
+const beta1 = (fc: number) => Math.max(0.65, Math.min(0.85, 0.85 - (0.05 * (fc - 28)) / 7));
+
+/** γDC and γDW on the side that adds to the live load; Strength I. */
+function strength(spec: BridgeSpec, dc: number, dw: number, ll: number, side: 1 | -1): number {
+  const f = LIVE_LOAD[spec.code].factors.strengthI;
+  return (dc * side > 0 ? f.dcMax : f.dcMin) * dc + (dw * side > 0 ? f.dwMax : f.dwMin) * dw + f.ll * ll;
+}
+
+const sum = (st: StationResult, r: Resp, keys: Array<'DC1' | 'DC2' | 'DC3' | 'DW'>) => keys.reduce((n, k) => n + (st.dead[k][r] ?? 0), 0);
+const env = (st: StationResult, r: Resp): Envelope => st.ll[r] ?? { max: 0, min: 0 };
+
+export function checkGirders(spec: BridgeSpec, res: BridgeResults): GirderCheck[] {
+  const out: GirderCheck[] = [];
+  res.lines.forEach((line, li) => {
+    if (line.kind !== 'girder') return;
+    spec.spans.forEach((_, k) => {
+      const sts = line.stations.filter((s) => s.span === k);
+      if (sts.length >= 2) out.push(checkSpan(spec, line, li, k, sts));
+    });
+  });
+  return out;
+}
+
+function checkSpan(spec: BridgeSpec, line: LineResult, li: number, span: number, sts: StationResult[]): GirderCheck {
+  const d = spec.deck, p = spec.prestress, g = girderProps(d), gd = girderDims(d);
+  const fc = d.fcGirder, fci = d.fciGirder, fcd = d.fcDeck;
+  const s0 = sts[0]!.s, L = sts[sts.length - 1]!.s - s0;
+  const w = reinforcedWeight(fc) * g.a;
+  const ls = losses(p, g, fci, (w * L * L) / 8, L);
+  const nDeck = concreteModulus(fcd) / concreteModulus(fc);
+  const cp = compositeProps(g, line.width, d.slab, d.haunch, nDeck);
+  const code = LIVE_LOAD[spec.code];
+  const sIII = code.factors.serviceIII;
+  const lim = {
+    transferComp: -0.6 * fci,
+    transferTension: p.topSteel ? 0.63 * Math.sqrt(fci) : Math.min(0.25 * Math.sqrt(fci), 1.38),
+    perm: -0.45 * fc, total: -0.6 * fc, deck: -0.6 * fcd,
+    tension: (p.corrosion === 'severe' ? 0.25 : 0.5) * Math.sqrt(fc),
+  };
+  const rows: CheckRow[] = [];
+  const worst = (key: CheckKey, demand: number, capacity: number, s: number, unit: CheckRow['unit']) => {
+    const ratio = capacity === 0 ? (demand === 0 ? 0 : Infinity) : demand / capacity;
+    const prev = rows.find((r) => r.key === key);
+    if (!prev) rows.push({ key, demand, capacity, ratio, s, unit });
+    else if (ratio > prev.ratio) Object.assign(prev, { demand, capacity, ratio, s });
+  };
+  worst('strandJack', ls.fpbt, 0.75 * p.fpu, s0, 'MPa');
+  worst('strandService', ls.fpe, 0.8 * ls.fpy, s0, 'MPa');
+
+  const db = p.strand / 1000, kappa = g.h > 0.6 ? 1.6 : 1.0;
+  const stations: StationCheck[] = sts.map((st) => {
+    const x = st.s - s0;
+    const sx = strandAt(p, L, x);
+    const pt = prestressStress(sx, g, ls.fpt), pe = prestressStress(sx, g, ls.fpe);
+    const tr = { top: pt.top + (st.dead.DC1.st ?? 0), bot: pt.bot + (st.dead.DC1.sb ?? 0) };
+    const all = ['DC1', 'DC2', 'DC3', 'DW'] as const;
+    const perm = { top: pe.top + sum(st, 'st', [...all]), bot: pe.bot + sum(st, 'sb', [...all]) };
+    const deckPerm = sum(st, 'sd', [...all]);
+    const total = {
+      topMin: perm.top + Math.min(0, env(st, 'st').min), botMin: perm.bot + Math.min(0, env(st, 'sb').min),
+      botMax: perm.bot + Math.max(0, env(st, 'sb').max), deckMin: deckPerm + Math.min(0, env(st, 'sd').min),
+    };
+    const serviceIII = perm.bot + sIII * Math.max(0, env(st, 'sb').max);
+    worst('transferComp', Math.min(tr.top, tr.bot), lim.transferComp, st.s, 'MPa');
+    worst('transferTension', Math.max(tr.top, tr.bot, 0), lim.transferTension, st.s, 'MPa');
+    worst('servicePerm', Math.min(perm.top, perm.bot), lim.perm, st.s, 'MPa');
+    worst('serviceTotal', Math.min(total.topMin, total.botMin), lim.total, st.s, 'MPa');
+    worst('deckTotal', total.deckMin, lim.deck, st.s, 'MPa');
+    worst('serviceTension', Math.max(serviceIII, 0), lim.tension, st.s, 'MPa');
+
+    const dcM = sum(st, 'm', ['DC1', 'DC2', 'DC3']), dwM = sum(st, 'm', ['DW']);
+    const mu = { pos: strength(spec, dcM, dwM, Math.max(0, env(st, 'm').max), 1), neg: strength(spec, dcM, dwM, Math.min(0, env(st, 'm').min), -1) };
+    const flex = positiveStrength(spec, gd.bt, cp, line.width, x, L, ls, db, kappa);
+    const inside = Math.min(x, L - x) >= 60 * db;
+    if (mu.pos > 0 && inside) worst('flexure', mu.pos, flex.mr, st.s, 'kNm');
+    const mdnc = sum(st, 'm', ['DC1', 'DC2']);
+    const fcpe = -pe.bot;
+    const mcr = (1.6 * 0.63 * Math.sqrt(fc) + 1.1 * fcpe) * cp.sbot * 1000 - mdnc * (cp.sbot / (g.ix / g.yb) - 1);
+    if (mu.pos > 0 && inside) worst('minSteel', Math.min(1.33 * mu.pos, mcr), flex.mr, st.s, 'kNm');
+    let mrNeg: number | null = null;
+    if (mu.neg < -1) {
+      mrNeg = negativeStrength(spec, gd.bb, cp.h, line.width);
+      worst('flexureNeg', -mu.neg, mrNeg, st.s, 'kNm');
+    }
+    return { s: st.s, x, pe: pe.force * 1000, e: pe.e, transfer: tr, perm, total, serviceIII, mu, mr: { pos: flex.mr, neg: mrNeg }, vu: null, vr: null };
+  });
+
+  for (const c of shearChecks(spec, g, cp, sts, L, s0, ls)) {
+    const near = stations.reduce((a, b) => (Math.abs(b.x - c.x) < Math.abs(a.x - c.x) ? b : a));
+    if (Math.abs(near.x - c.x) < 1e-6) { near.vu = c.vu; near.vr = c.vr; }
+    worst('shear', c.vu, c.vr, s0 + c.x, 'kN');
+  }
+
+  const cam = transferCamber(p, g, fci, ls.fpt, w, L);
+  return {
+    line: li, span, t: line.t, length: L, losses: ls,
+    camber: { transfer: cam.prestress + cam.weight, erection: 1.8 * cam.prestress + 1.85 * cam.weight },
+    stations, rows, limits: lim,
+  };
+}
+
+/** φMn of the composite section at x, kN·m, with the strands' stress limited where they are not yet developed. */
+function positiveStrength(spec: BridgeSpec, bt: number, cp: CompositeProps, b: number, x: number, L: number, ls: Losses, db: number, kappa: number): { mr: number } {
+  const d = spec.deck, p = spec.prestress;
+  const sx = strandAt(p, L, x);
+  if (sx.bonded <= 0) return { mr: 0 };
+  const fpu = p.fpu, k = 2 * (1.04 - ls.fpy / fpu), fcd = d.fcDeck, hf = d.slab;
+  const dp = cp.h - sx.yps;
+  const b1 = beta1(fcd);
+  let c = (sx.bonded * fpu) / (0.85 * fcd * b1 * b + (k * sx.bonded * fpu) / dp);
+  if (b1 * c > hf) c = (sx.bonded * fpu - 0.85 * fcd * (b - bt) * hf) / (0.85 * fcd * b1 * bt + (k * sx.bonded * fpu) / dp);
+  const fps = fpu * (1 - (k * c) / dp);
+  const lt = 60 * db, ld = (kappa * (fps - (2 / 3) * ls.fpe) * db) / 6.895;
+  const u = Math.min(x, L - x);
+  const f = u < lt ? (ls.fpe * u) / lt : u < ld ? ls.fpe + ((u - lt) / Math.max(1e-9, ld - lt)) * (fps - ls.fpe) : fps;
+  const T = sx.bonded * f;
+  let a = T / (0.85 * fcd * b);
+  let mn: number;
+  if (a <= hf) mn = T * (dp - a / 2);
+  else {
+    const Cf = 0.85 * fcd * (b - bt) * hf;
+    a = Math.max(0, (T - Cf) / (0.85 * fcd * bt));
+    mn = (T - Cf) * (dp - a / 2) + Cf * (dp - hf / 2);
+  }
+  const cc = a / b1;
+  const phi = Math.max(0.75, Math.min(1, 0.583 + 0.25 * (dp / Math.max(cc, 1e-9) - 1)));
+  return { mr: phi * mn * 1000 };
+}
+
+/** φMn over a continuous pier from the deck's bars, the girder's bottom flange in compression, kN·m. */
+function negativeStrength(spec: BridgeSpec, bb: number, h: number, b: number): number {
+  const As = spec.design.deckSteelNeg * 1e-4 * b, fy = spec.design.fy, fc = spec.deck.fcGirder;
+  const dd = h - 0.06;
+  const a = (As * fy) / (0.85 * fc * bb);
+  return 0.9 * As * fy * (dd - a / 2) * 1000;
+}
+
+interface ShearPoint { x: number; vu: number; vr: number }
+
+/** Vu against φVn (5.8.3.4.3) at dv from each bearing and at every station between. */
+function shearChecks(spec: BridgeSpec, g: SectionProps, cp: CompositeProps, sts: StationResult[], L: number, s0: number, ls: Losses): ShearPoint[] {
+  const p = spec.prestress, ds = spec.design, fc = spec.deck.fcGirder, bv = g.bw;
+  const av = (ds.stirrupLegs * Math.PI * (ds.stirrupBar / 1000) ** 2) / 4;
+  const xs = sts.map((s) => s.s - s0);
+  const interp = (f: (s: StationResult) => number, x: number) => {
+    let i = xs.findIndex((v, k) => k < xs.length - 1 && x <= xs[k + 1]!);
+    if (i < 0) i = xs.length - 2;
+    const u = (x - xs[i]!) / Math.max(1e-9, xs[i + 1]! - xs[i]!);
+    return f(sts[i]!) * (1 - u) + f(sts[i + 1]!) * u;
+  };
+  const out: ShearPoint[] = [];
+  const dvAt = (x: number) => Math.max(0.9 * (cp.h - strandAt(p, L, x).yps), 0.72 * cp.h);
+  const points = [dvAt(0), ...xs.filter((x) => x > dvAt(0) && x < L - dvAt(L)), L - dvAt(L)];
+  for (const x of points) {
+    const vdc = interp((s) => sum(s, 'v', ['DC1', 'DC2', 'DC3']), x), vdw = interp((s) => sum(s, 'v', ['DW']), x);
+    const llMax = interp((s) => env(s, 'v').max, x), llMin = interp((s) => env(s, 'v').min, x);
+    const vu = Math.max(Math.abs(strength(spec, vdc, vdw, llMax, 1)), Math.abs(strength(spec, vdc, vdw, llMin, -1))) / 1000;
+    const mdead = interp((s) => sum(s, 'm', ['DC1', 'DC2', 'DC3', 'DW']), x);
+    const mu = Math.max(Math.abs(strength(spec, interp((s) => sum(s, 'm', ['DC1', 'DC2', 'DC3']), x), interp((s) => sum(s, 'm', ['DW']), x), interp((s) => env(s, 'm').max, x), 1)), 1e-6) / 1000;
+    const mdnc = interp((s) => sum(s, 'm', ['DC1', 'DC2']), x) / 1000;
+    const sx = strandAt(p, L, x);
+    const pe = prestressStress(sx, g, ls.fpe);
+    const P = pe.force, e = pe.e;
+    const dv = dvAt(x);
+    const ycg = Math.min(cp.yb, g.h);
+    const fpc = P / g.a - (P * e * (ycg - g.yb)) / g.ix + (mdnc * (ycg - g.yb)) / g.ix;
+    const fcpe = -pe.bot;
+    const mcre = cp.sbot * (0.53 * Math.sqrt(fc) + fcpe - mdnc / (g.ix / g.yb));
+    const vd = Math.abs(vdc + vdw) / 1000, vi = Math.max(0, vu - vd), mmax = Math.max(1e-6, mu - Math.abs(mdead) / 1000);
+    const rc = Math.sqrt(fc) * bv * dv;
+    const vci = Math.max(0.053 * rc + vd + (vi * Math.max(0, mcre)) / mmax, 0.163 * rc);
+    const vp = P * sx.slope;
+    const vcw = (0.158 * Math.sqrt(fc) + 0.3 * fpc) * bv * dv + vp;
+    const cot = vci < vcw ? 1 : Math.min(1.8, 1 + (3 * fpc) / Math.sqrt(fc));
+    const vs = (av * ds.fy * dv * cot) / ds.stirrupSpacing;
+    const vn = Math.min(Math.min(vci, vcw) + vs + vp, 0.25 * fc * bv * dv + vp);
+    out.push({ x, vu: vu * 1000, vr: 0.9 * vn * 1000 });
+  }
+  return out;
+}
