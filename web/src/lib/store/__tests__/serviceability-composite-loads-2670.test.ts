@@ -372,6 +372,16 @@ describe('#2670 round 130: each loaded reference counts once in the composite th
     expect(run.rows.get(e)!.check.deltaTotal).toBeCloseTo(handDelta(14), 4);
   });
 
+  it('a composite with Solve unticked that a combination takes, beside the solved one that carries the reference, refuses as counted twice', () => {
+    const e = beam(360, (el) => {
+      const { ref } = referenceIn(el, 4, 'L');
+      const idle = modelStore.addLoadCase('L comp idle', 'L');
+      modelStore.updateLoadCaseFields(idle, { includes: [{ caseId: ref, factor: 1 }], solve: false });
+      modelStore.addCombination('1.2D + 1.6 L comp idle', [{ caseId: 1, factor: 1.2 }, { caseId: idle, factor: 1.6 }]);
+    });
+    expect(deflectionChecks().unverified.get(e)).toEqual({ kind: 'composite', cases: ['L ref'] });
+  });
+
   it('the reference only in composites with Solve unticked still refuses, naming them', () => {
     const e = beam(360, (el) => {
       const { ref, comp } = referenceIn(el, 4, 'L');
