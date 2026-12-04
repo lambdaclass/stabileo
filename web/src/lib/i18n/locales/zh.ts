@@ -15307,6 +15307,19 @@ const zh: Translations = {
   "wind.pressure.triangularCentroidUnsupported": "三角形风荷载承载构件必须关于风向对称；不支持其他三角形平面，因为这种划分无法保持其投影压力的合力中心。",
   "wind.pressure.carrierPartitionUnresolved": "无法为这些承载构件确定实际的风荷载从属面积划分。",
   "wind.other.minimumSignCase": "风荷载 {dir}，实体标牌最小值 {c}（§4.8）",
+  "pro.deflBasisRefused": "挠度未验证（{names}）：{reason}",
+  "verdict.project.held.deflectionUnverified": "{n} 个构件挠度未能验证",
+  "caseSum.unsolved": "这些荷载工况没有自己的结果：{cases}。请将其纳入计算并重新计算",
+  "caseSum.notSummed": "引擎拒绝叠加荷载工况 {cases}：{reason}",
+  "caseSum.noResult": "引擎未返回叠加结果",
+  "caseSum.composite": "这些荷载工况只能通过同时包含其他荷载、其他系数或重复包含同一工况的组合工况进入计算结果，因此无法构成其使用状态叠加：{cases}。请将每个工况以系数 1 放入仅含同类工况的一个组合工况中",
+  "caseSum.compositeLoads": "这些组合工况带有自身荷载，同时又包含单独计算的工况，因此其自身荷载不在任何其他结果中，无法构成使用状态叠加：{cases}。请将直接施加在组合工况上的荷载移到一个独立工况中，并将该工况纳入组合工况",
+  "caseSum.unread": "{cases} 的叠加未给出该构件的挠度",
+  "verdict.hold.deflectionUnverified": "挠度未验证：{reason}",
+  "list.deflectionUnverified": "未验证",
+  "opt.deflectionUnverified": "无法应用挠度准则，挠度未验证：",
+  "defl.unverified": "未验证",
+  "defl.unverifiedTitle": "挠度未验证",
 };
 
 export default zh;
