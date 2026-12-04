@@ -2,7 +2,7 @@
 #### Bridge mode in PRO: girder, slab and box decks generated from their description and checked to CIRSOC 801/802 (2026-12-04)
 
 A Bridge tool beside Building, under More tools, in seven steps:
-- the axis: tangents, arcs and a vertical profile with parabolic curves;
+- the axis: its plan drawn by vertices as in CAD, each corner rounded by a circular arc, and a vertical profile with parabolic curves, both draggable;
 - the spans over abutments and piers: skew, fixed, guided, free or elastomeric bearings, continuity over each pier, pier columns and cap;
 - the deck: precast AASHTO Type II–VI or a custom I under a composite slab, a solid slab, or a single-cell box, drawn to scale with its design lanes;
 - the strands of precast girders, clicked onto the section, with sheathing and harping;
@@ -23,7 +23,7 @@ The analysis:
   - the ADTT reduction and pedestrians;
 - adds braking and uniform temperature for the bearings' forces and movements.
 
-Pretensioned girders and post-tensioned deck lines are checked to CIRSOC 802:
+Pretensioned girders and post-tensioned deck lines are checked to CIRSOC 802, and reinforced concrete slab and box decks for flexure and shear with their bars:
 - strand stresses and losses;
 - stresses at transfer and in service;
 - flexure with strand development, both ways;
