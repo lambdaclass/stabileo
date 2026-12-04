@@ -66,7 +66,7 @@ describe('a beam line as bars along it', () => {
       const ctx = verificationStore.contextFor(m.id)!;
       const own = a.verify(ctx, m.reinforcement!);
       const trip = a.verify(ctx, back.get(m.id)!);
-      const refused = m.id === ms[1]!.id ? ['Bottom Span (My+)', 'Top Span (My-)'] : [];
+      const refused = m.id === ms[0]!.id ? ['Top Span (My-)'] : [];
       const replaced = new Set(refused.flatMap(category => [category, `${category} ductility`]));
       const expected = [
         ...summary({ checks: own.checks.filter(row => !replaced.has(row.category)) }),
