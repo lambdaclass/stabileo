@@ -19,8 +19,10 @@ test.describe('@smoke PRO catalogue', () => {
     await page.getByTestId('pro-open-section-modal').click();
     await page.getByTestId('browse-mode-table').click();
     await expect(page.getByTestId('profile-table-browser')).toBeVisible();
-    await page.getByTestId('profile-table-family-HEM').click();
-    await page.getByTestId('profile-table-family-IPE').click();
+    await page.getByTestId('profile-table-family').click();
+    await page.getByTestId('profile-table-family-option-HEM').click();
+    await page.getByTestId('profile-table-family-option-IPE').click();
+    await page.keyboard.press('Escape');
     await expect(page.getByTestId('profile-table-row')).toHaveCount(24);
     await page.getByTestId('profile-table-sort-iy').click();
     await page.getByTestId('profile-table-sort-iy').click();

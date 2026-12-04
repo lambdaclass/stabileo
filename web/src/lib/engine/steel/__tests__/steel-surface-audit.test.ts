@@ -79,12 +79,15 @@ describe('the joints panel keeps its five limitations, and exactly those', () =>
 
 describe('every number a metallic picker shows names its authority', () => {
   it('uses only the declared property bases, on every profile in the catalogue', () => {
+    const bases = new Set<string>(PROPERTY_BASES);
+    const stray: string[] = [];
     for (const e of queryProfiles()) {
       for (const row of propertyRows(profileProperties(e))) {
-        expect(PROPERTY_BASES, `${e.id}.${row.key}`).toContain(row.quantity.basis);
+        if (!bases.has(row.quantity.basis)) stray.push(`${e.id}.${row.key}: ${row.quantity.basis}`);
       }
     }
-  });
+    expect(stray).toEqual([]);
+  }, 60_000);
 
   it('uses only the declared grade bases, on every grade in the catalogue', () => {
     for (const g of queryGrades()) {

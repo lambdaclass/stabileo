@@ -32,9 +32,12 @@
   import { untrack } from 'svelte';
   import { t, tp } from '../../../lib/i18n';
   import {
-    STANDARDS_BODIES, groupByFamily, steelProfileSource,
+    groupByFamily, steelProfileSource,
     type ProfileEntry, type ProfileId, type ProfileSource,
   } from '../../../lib/profiles/catalogue';
+  import { scopeFamilies, scopeQuery, type CatalogueScope } from '../../../lib/profiles/catalogue-scope';
+  import CatalogueScopeSelect from '../../catalogue/CatalogueScopeSelect.svelte';
+  import FamilyCombobox from '../../catalogue/FamilyCombobox.svelte';
   import { profileProperties, propertyRows, type Quantity } from '../../../lib/profiles/properties';
   import type { ProfileFamily } from '../../../lib/data/steel-profiles';
 
@@ -52,16 +55,12 @@
 
   let text = $state('');
   let families = $state<ProfileFamily[]>([]);
-  /**
-   * The axes PRO adds to the ones PR21 shipped.
-   *
-   * Each answers a question an engineer asks out loud. Which body publishes these dimensions —
-   * a project working to IRAM tables does not want the DIN series mixed in. Which design code —
-   * the same question the section catalogue already answers with `familiesForCode`. And what
-   * depth range fits, which is the constraint a drawing actually imposes on a beam.
-   */
-  let bodies = $state<ProfileEntry['standardsBody'][]>([]);
-  let designCode = $state<string>('');
+  let scope = $state<CatalogueScope>('all');
+  const scoped = $derived(scopeFamilies(source, scope));
+  $effect(() => {
+    const keep = families.filter((f) => scoped.includes(f));
+    if (keep.length !== families.length) families = keep;
+  });
   /**
    * The depth bounds, as whatever a number input puts there.
    *
@@ -98,8 +97,7 @@
   const results = $derived(source.list({
     text,
     families,
-    standardsBodies: bodies,
-    ...(designCode ? { designCode } : {}),
+    ...scopeQuery(scope),
     heightMinMm: bound(hMin),
     heightMaxMm: bound(hMax),
   }));
@@ -142,14 +140,6 @@
     void cursor;
     listEl?.querySelector('[data-cursor="true"]')?.scrollIntoView({ block: 'nearest' });
   });
-
-  function toggleFamily(f: ProfileFamily) {
-    families = families.includes(f) ? families.filter((x) => x !== f) : [...families, f];
-  }
-
-  function toggleBody(b: ProfileEntry['standardsBody']) {
-    bodies = bodies.includes(b) ? bodies.filter((x) => x !== b) : [...bodies, b];
-  }
 
   function togglePin(id: ProfileId) {
     // Three is the width the panel can show without a horizontal scroller at 1280×720, and
@@ -199,15 +189,6 @@
       if (pick) { onPick(pick.id); onClose(); }
     }
   }
-
-  /**
-   * The publishing bodies, as a constant rather than derived from the rows.
-   *
-   * Closed by `FamilyClassification.standardsBody`. Deriving them from the current results would
-   * make the filter chips appear and disappear as the search narrows, which is the one thing a
-   * filter control must not do.
-   */
-  const BODIES: readonly ProfileEntry['standardsBody'][] = STANDARDS_BODIES;
 
   /**
    * The rows the comparison shows — the ones a choice between two sections turns on.
@@ -280,64 +261,27 @@
             title={t('profileSelector.close')} data-testid="profile-close">×</button>
   </div>
 
-  <!--
-    Families as toggles rather than a second dropdown: the whole point is to stop hiding the
-    choices behind something you have to open.
-  -->
-  <div class="fams" role="group" aria-label={t('profileSelector.families')}>
-    {#each source.families() as f (f)}
-      <button
-        type="button"
-        class="fam"
-        class:on={families.includes(f)}
-        aria-pressed={families.includes(f)}
-        onclick={() => toggleFamily(f)}
-        data-testid="profile-family-{f}"
-      >{f}</button>
-    {/each}
-    {#if families.length > 0}
-      <button type="button" class="fam clear" onclick={() => (families = [])}
-              data-testid="profile-family-clear">{t('profileSelector.allFamilies')}</button>
-    {/if}
+  <div class="filters">
+    <CatalogueScopeSelect value={scope} codes={source.designCodes()} onchange={(v) => (scope = v)} testid="profile-scope" />
+    <FamilyCombobox
+      {source}
+      families={scoped}
+      value={families}
+      onchange={(v) => (families = v)}
+      multiple
+      showStandard={scope === 'all'}
+      testid="profile-family"
+    />
   </div>
 
-  <!--
-    The PRO axes. Toggles and small numeric boxes rather than dropdowns, for the reason the
-    family chips are toggles: the whole point is to stop hiding the choices behind something
-    that has to be opened.
-  -->
-  <div class="bodies" role="group" aria-label={t('steel.profileSelector.bodies')}>
-    {#each BODIES as b (b)}
-      <button
-        type="button"
-        class="fam"
-        class:on={bodies.includes(b)}
-        aria-pressed={bodies.includes(b)}
-        onclick={() => toggleBody(b)}
-        data-testid="profile-body-{b}"
-      >{b}</button>
-    {/each}
-  </div>
-
-  <div class="axes">
-    <label class="axis">
-      <span>{t('steel.profileSelector.designCode')}</span>
-      <select bind:value={designCode} data-testid="profile-code">
-        <option value="">{t('steel.profileSelector.anyCode')}</option>
-        {#each source.designCodes() as c (c.id)}
-          <option value={c.id}>{c.label}</option>
-        {/each}
-      </select>
-    </label>
-    <label class="axis depth">
-      <span>{t('steel.profileSelector.depthRange')}</span>
-      <input type="number" min="0" step="10" bind:value={hMin} placeholder="min"
-             aria-label={t('steel.profileSelector.depthMin')} data-testid="profile-hmin" />
-      <input type="number" min="0" step="10" bind:value={hMax} placeholder="max"
-             aria-label={t('steel.profileSelector.depthMax')} data-testid="profile-hmax" />
-      <span class="unit">mm</span>
-    </label>
-  </div>
+  <label class="axis depth">
+    <span>{t('steel.profileSelector.depthRange')}</span>
+    <input type="number" min="0" step="10" bind:value={hMin} placeholder="min"
+           aria-label={t('steel.profileSelector.depthMin')} data-testid="profile-hmin" />
+    <input type="number" min="0" step="10" bind:value={hMax} placeholder="max"
+           aria-label={t('steel.profileSelector.depthMax')} data-testid="profile-hmax" />
+    <span class="unit">mm</span>
+  </label>
 
   <p class="count" role="status" data-testid="profile-count">
     {tp('profileSelector.count', { n: results.length })}
@@ -533,21 +477,14 @@
     background: var(--st-surface); color: var(--st-text);
     border: 1px solid var(--st-hair); border-radius: 4px;
   }
-  .search:focus-visible, .fam:focus-visible, .row:focus-visible, .close:focus-visible {
+  .search:focus-visible, .row:focus-visible, .close:focus-visible {
     outline: 2px solid var(--st-focus, var(--st-accent)); outline-offset: 1px;
   }
   .close {
     background: none; border: none; color: var(--st-text-2);
     font-size: 1rem; line-height: 1; cursor: pointer; padding: 2px 5px;
   }
-  .fams { display: flex; flex-wrap: wrap; gap: 3px; }
-  .fam {
-    font-size: 0.62rem; padding: 2px 6px; border-radius: 3px; cursor: pointer;
-    background: var(--st-surface); color: var(--st-text-2);
-    border: 1px solid var(--st-hair);
-  }
-  .fam.on { background: var(--st-accent); color: var(--st-surface); border-color: var(--st-accent); }
-  .fam.clear { color: var(--st-text-3); }
+  .filters { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .count { margin: 0; font-size: 0.62rem; color: var(--st-text-3); }
   /* Bounded so the popover cannot cover the panel it belongs to at 1280×720. */
   .list { max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; }
@@ -578,14 +515,7 @@
   .empty { margin: 8px 4px; font-size: 0.66rem; color: var(--st-text-3); line-height: 1.45; }
 
   /* ── The PRO axes ── */
-  .bodies { display: flex; flex-wrap: wrap; gap: 3px; }
-  .axes { display: flex; flex-direction: column; gap: 3px; }
   .axis { display: flex; align-items: center; gap: 4px; font-size: 0.62rem; color: var(--st-text-2); }
-  .axis select {
-    flex: 1; min-width: 0; font-size: 0.64rem; padding: 2px 4px;
-    background: var(--st-bg); color: var(--st-text);
-    border: 1px solid var(--st-surface-3); border-radius: 3px;
-  }
   .axis.depth input {
     width: 3.6rem; text-align: right; font-size: 0.64rem; padding: 2px 4px;
     background: var(--st-bg); color: var(--st-text);

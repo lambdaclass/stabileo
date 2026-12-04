@@ -1,6 +1,6 @@
 <script lang="ts">
   import {
-    PROFILE_FAMILIES, searchProfiles, profileToSection,
+    PROFILE_FAMILIES, profileToSection,
     type ProfileFamily, type SteelProfile, type SectionShape,
   } from '../lib/data/steel-profiles';
   import {
@@ -10,9 +10,13 @@
   } from '../lib/data/section-shapes';
   import { crossSectionPath } from '../lib/utils/section-drawing';
   import { profileOutline } from '../lib/section/outline';
+  import { DESIGN_CODES, classifyFamily } from '../lib/data/section-catalog';
+  import { steelProfileSource } from '../lib/profiles/catalogue';
   import {
-    DESIGN_CODES, familiesForCode, groupBySeries, classifyFamily, familyLabel,
-  } from '../lib/data/section-catalog';
+    familyName, familyStandard, scopeFamilies, scopeGradeRegion, scopeQuery, type CatalogueScope,
+  } from '../lib/profiles/catalogue-scope';
+  import CatalogueScopeSelect from './catalogue/CatalogueScopeSelect.svelte';
+  import FamilyCombobox from './catalogue/FamilyCombobox.svelte';
   import { t } from '../lib/i18n';
   import { uiStore } from '../lib/store/ui.svelte';
   import { toQ, unitQ, sigQ } from '../lib/store/display-units.svelte';
@@ -47,12 +51,6 @@
 
   type MainTab = 'profile' | 'shape' | 'amorphous';
   let activeMainTab = $state<MainTab>('profile');
-  /**
-   * Which series is expanded. Null means "whichever holds the active family",
-   * so opening the dialog shows the group you are already in rather than
-   * collapsing everything and making you find it again.
-   */
-  let openSeries = $state<string | null>(null);
 
   // Reset tab when opened
   $effect(() => {
@@ -67,13 +65,16 @@
   // CIRSOC 301 narrows the list to the families whose shipped dimensions that
   // code's practice actually uses, and says which ones are still missing. It
   // never relabels a European family as Argentine.
-  let activeCode = $state<string | null>(null);
+  let scope = $state<CatalogueScope>('all');
   let activeFamily = $state<ProfileFamily>('IPN');
   let searchQuery = $state('');
 
-  const availableFamilies = $derived(familiesForCode(activeCode));
-  const familyGroups = $derived(groupBySeries(availableFamilies));
-  const activeCodeDef = $derived(DESIGN_CODES.find((c) => c.id === activeCode) ?? null);
+  const source = steelProfileSource;
+  const codes = source.designCodes();
+  const availableFamilies = $derived(scopeFamilies(source, scope));
+  const activeCodeDef = $derived(
+    scope.startsWith('code:') ? DESIGN_CODES.find((c) => `code:${c.id}` === scope) ?? null : null,
+  );
   const activeClass = $derived(classifyFamily(activeFamily));
 
   // Selecting a code that does not carry the current family must move the
@@ -83,7 +84,12 @@
     if (!fams.includes(activeFamily) && fams.length > 0) activeFamily = fams[0];
   });
 
-  let filteredProfiles = $derived(searchProfiles(searchQuery, activeFamily));
+  // Read on the row: a country narrows the angles to its own, not to the family's.
+  const filteredProfiles = $derived.by(() => {
+    const ids = new Set(source.list({ families: [activeFamily], text: searchQuery, ...scopeQuery(scope) }).map((e) => e.id));
+    return PROFILE_FAMILIES[activeFamily].filter((p) => ids.has(p.name));
+  });
+  const familySize = $derived(source.list({ families: [activeFamily], ...scopeQuery(scope) }).length);
 
   const profilePreviewPath = $derived.by(() => {
     const profiles = PROFILE_FAMILIES[activeFamily];
@@ -103,7 +109,7 @@
      * asking them twice. Null when no code is selected, which the receiver
      * reads as "no particular country".
      */
-    onprofileselect(p, profileToSection(p), activeCodeDef?.region ?? null);
+    onprofileselect(p, profileToSection(p), scopeGradeRegion(source, scope));
   }
 
   // ─── Shape Builder state ─────────────────────
@@ -208,7 +214,7 @@
 {#if open}
   <div class="sc-overlay" role="dialog" aria-label={t('dialog.changeSection')} onkeydown={handleKeydown}>
     <div class="sc-backdrop" onclick={onclose}></div>
-    <div class="sc-modal">
+    <div class="sc-modal" class:catalogue={activeMainTab === 'profile'}>
       <div class="sc-header">
         <h2>{t('dialog.changeSection')}</h2>
         <button class="sc-close" onclick={onclose}>&#x2715;</button>
@@ -246,88 +252,46 @@
       {#if activeMainTab === 'profile'}
         <div class="sc-body sc-profile-body">
           <p class="sc-route-note">{t('dialog.catalogueIsRolledSteel')}</p>
-          <div class="code-bar">
-            <span class="code-label">{t('cat.code')}</span>
-            <button class="code-btn" class:active={activeCode === null}
-              onclick={() => { activeCode = null; searchQuery = ''; }}>{t('cat.allCodes')}</button>
-            {#each DESIGN_CODES as c}
-              <button class="code-btn" class:active={activeCode === c.id}
-                onclick={() => { activeCode = c.id; searchQuery = ''; }}>{c.label}</button>
-            {/each}
+          <div class="pick-bar">
+            <CatalogueScopeSelect value={scope} {codes} onchange={(v) => { scope = v; searchQuery = ''; }} />
+            <FamilyCombobox
+              {source}
+              families={availableFamilies}
+              value={[activeFamily]}
+              onchange={(v) => { if (v[0]) { activeFamily = v[0]; searchQuery = ''; } }}
+              showStandard={scope === 'all'}
+              testid="catalogue-family"
+            />
           </div>
 
-          <!--
-            Preview on the left, families on the right.
-
-            The families used to be a wrapping strip of every series at once,
-            above a table that changed under it. Two problems: the strip was a
-            wall of abbreviations with no way to tell an I-beam from a channel
-            without knowing the codes already, and the drawing of what you had
-            chosen sat below the fold. Now the shape you are looking at is the
-            first thing on screen, and the families are grouped by SHAPE — which
-            is what a section is — with one series open at a time.
-          -->
-          <div class="profile-layout">
-            <div class="profile-aside">
-              {#if profilePreviewPath}
-                <div class="profile-preview">
-                  <svg viewBox="-90 -90 180 180" class="preview-svg">
-                    <path d={profilePreviewPath} fill="var(--st-value)" fill-opacity="0.12"
-                          stroke="var(--st-value)" stroke-width="2" fill-rule="evenodd" />
-                  </svg>
+          <div class="family-head">
+            {#if profilePreviewPath}
+              <svg viewBox="-82 -82 164 164" class="family-thumb" aria-hidden="true">
+                <path d={profilePreviewPath} fill="var(--st-value)" fill-opacity="0.14"
+                      stroke="var(--st-value)" stroke-width="3" fill-rule="evenodd" />
+              </svg>
+            {/if}
+            <div class="family-info">
+              <div class="family-title">
+                <span class="family-name" data-testid="catalogue-family-name">{familyName(source, activeFamily)}</span>
+                <span class="family-std">{familyStandard(source, activeFamily)}</span>
+              </div>
+              <div class="family-facts">
+                {#if activeClass}
+                  <span class="fact" class:warn={activeClass.fidelity === 'propertiesOnly'}>
+                    {activeClass.fidelity === 'exact' ? t('cat.geomExact') : t('cat.geomApprox')}
+                  </span>
+                {/if}
+                <span class="fact">{familySize} {t('cat.sizes')}</span>
+              </div>
+              {#if activeCodeDef?.missingFamilies?.length}
+                <div class="family-missing">
+                  {t('cat.missing')}: {activeCodeDef.missingFamilies.map((k) => t(k)).join(', ')}
                 </div>
               {/if}
-              <div class="profile-meta">
-                <div class="meta-family">{activeFamily}</div>
-                {#if activeClass}
-                  <div class="meta-row"><span class="meta-k">{t('cat.standard')}</span><span class="meta-v">{activeClass.standard}</span></div>
-                  <div class="meta-row"><span class="meta-k">{t('cat.geometry')}</span>
-                    <span class="meta-v" class:warn={activeClass.fidelity === 'propertiesOnly'}>
-                      {activeClass.fidelity === 'exact' ? t('cat.geomExact') : t('cat.geomApprox')}
-                    </span>
-                  </div>
-                {/if}
-                {#if activeCodeDef?.missingFamilies?.length}
-                  <div class="meta-missing">
-                    {t('cat.missing')}: {activeCodeDef.missingFamilies.map((k) => t(k)).join(', ')}
-                  </div>
-                {/if}
-              </div>
             </div>
-
-            <div class="profile-families">
-              {#each familyGroups as group}
-                {@const isOpen = openSeries === group.series || group.families.includes(activeFamily)}
-                <div class="series-block" class:open={isOpen}>
-                  <button
-                    class="series-head"
-                    onclick={() => openSeries = isOpen ? null : group.series}
-                    aria-expanded={isOpen}
-                  >
-                    <span class="series-chevron">{isOpen ? '▾' : '▸'}</span>
-                    {t('cat.series.' + group.series)}
-                    <span class="series-count">{group.families.length}</span>
-                  </button>
-                  {#if isOpen}
-                    <div class="series-families">
-                      {#each group.families as fam}
-                        <button
-                          class="tab-btn"
-                          class:active={activeFamily === fam}
-                          class:approx={classifyFamily(fam)?.fidelity === 'propertiesOnly'}
-                          title={classifyFamily(fam)?.standard}
-                          onclick={() => { activeFamily = fam; searchQuery = ''; }}
-                        >{familyLabel(fam)}</button>
-                      {/each}
-                    </div>
-                  {/if}
-                </div>
-              {/each}
-            </div>
-          </div>
-
-          <div class="profile-search">
-            <input type="text" placeholder={t('search.profile')} bind:value={searchQuery} />
+            <input class="size-search" type="search" placeholder={t('search.profile')} bind:value={searchQuery}
+                   data-testid="catalogue-size-search" />
           </div>
 
           <div class="profile-table-wrap">
@@ -510,113 +474,70 @@
 {/if}
 
 <style>
-  /* ── Profile tab: preview beside the families ──────────────── */
-  .profile-layout {
+  /* ── Profile tab ──────────────── */
+  .pick-bar {
     display: grid;
-    grid-template-columns: 190px 1fr;
-    gap: 12px;
-    align-items: start;
-    padding: 10px 0;
+    grid-template-columns: minmax(170px, 0.8fr) minmax(0, 1.6fr);
+    gap: 10px;
+    padding: 2px 0 10px;
   }
-  .profile-aside { display: flex; flex-direction: column; gap: 8px; }
-  /* The meta block sat flush against the panel edge and ran its rows together,
-     so the family name and its two facts read as one paragraph. Padded and
-     spaced to match the card above it. */
-  /* The card above has an inner padding of its own, so the text below sat
-     visually further left than the drawing it describes. Matched to it, and
-     given the same background so the two read as one block rather than as a
-     panel with a caption escaping from under it. */
-  .profile-aside .profile-meta {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    padding: 8px 10px;
-    border-radius: var(--st-radius, 3px);
-    background: var(--st-surface-3);
-    border: 1px solid var(--st-border);
-  }
-  .profile-aside .meta-family {
-    padding-bottom: 4px;
-    margin-bottom: 2px;
-    border-bottom: 1px solid var(--st-border);
-  }
-  .profile-aside .meta-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 8px;
-    font-size: 0.7rem;
-    line-height: 1.5;
-  }
-  .profile-aside .meta-k { color: var(--st-text-3); min-width: 0; }
-  .profile-aside .meta-v { text-align: right; }
-  .profile-preview {
-    aspect-ratio: 1;
-    border-radius: var(--st-radius, 3px);
-    background: var(--st-surface-3);
-    border: 1px solid var(--st-border);
-    display: flex;
+  .family-head {
+    display: grid;
+    grid-template-columns: 76px minmax(0, 1fr) minmax(150px, 220px);
     align-items: center;
-    justify-content: center;
-    padding: 8px;
+    gap: 12px;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    border-radius: var(--st-radius, 3px);
+    background: var(--st-surface-3);
+    border: 1px solid var(--st-border);
   }
-  .profile-preview .preview-svg { width: 100%; height: 100%; }
-  .meta-family {
+  .family-thumb { width: 76px; height: 76px; }
+  .family-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .family-title { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+  .family-name {
     font-family: var(--st-display, inherit);
-    font-size: 0.9rem;
+    font-size: 1rem;
     font-weight: 600;
     color: var(--st-text);
+    white-space: nowrap;
   }
-
-  .profile-families {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    max-height: 260px;
-    overflow-y: auto;
-  }
-  /* One series open at a time: the strip used to show every family at once,
-     which is a wall of abbreviations rather than a choice. */
-  .series-head {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 5px 8px;
-    background: none;
-    border: none;
-    border-radius: var(--st-radius, 3px);
-    color: var(--st-text-2);
-    font-family: var(--st-sans, inherit);
-    font-size: 0.78rem;
-    text-align: left;
-    cursor: pointer;
-  }
-  .series-head:hover { background: var(--st-surface-2); color: var(--st-text); }
-  .series-block.open .series-head { color: var(--st-text); }
-  .series-chevron { font-size: 0.62rem; width: 10px; color: var(--st-text-3); }
-  .series-count {
-    margin-left: auto;
-    font-size: 0.68rem;
-    color: var(--st-text-3);
+  .family-std {
     font-family: var(--st-mono, monospace);
+    font-size: 0.72rem;
+    color: var(--st-text-2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
-  .series-families {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 3px;
-    padding: 2px 8px 6px 24px;
+  .family-facts { display: flex; flex-wrap: wrap; gap: 6px; }
+  .fact {
+    font-size: 0.66rem;
+    padding: 1px 6px;
+    border-radius: 999px;
+    border: 1px solid var(--st-border);
+    color: var(--st-text-3);
   }
-
-  /* Series grouping: a heading and its families on one row of their own. */
-  .series-group {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-    flex-wrap: wrap;
-    padding: 3px 0;
+  .fact.warn { color: var(--st-amber-text); border-color: var(--st-amber-text); }
+  .family-missing { color: var(--st-amber); font-size: 0.65rem; line-height: 1.35; }
+  .size-search {
+    width: 100%;
+    height: 32px;
+    padding: 0 10px;
+    background: var(--st-bg);
+    border: 1px solid var(--st-hair);
+    border-radius: 4px;
+    color: var(--st-text);
+    font-size: 0.78rem;
   }
-  .series-families { display: flex; flex-wrap: wrap; gap: 3px; }
+  .size-search::placeholder { color: var(--st-text-3); }
+  .size-search:focus { outline: none; border-color: var(--st-interactive); }
+  @media (max-width: 640px) {
+    .pick-bar { grid-template-columns: 1fr; }
+    .family-head { grid-template-columns: 48px minmax(0, 1fr); }
+    .family-thumb { width: 48px; height: 48px; }
+    .size-search { grid-column: 1 / -1; }
+  }
   .sc-route-note {
     margin: 0 0 8px;
     padding: 6px 9px;
@@ -648,7 +569,7 @@
     background: var(--st-surface);
     border: 1px solid var(--st-hair);
     border-radius: 8px;
-    width: 700px;
+    width: 760px;
     max-width: 95vw;
     max-height: 85vh;
     display: flex;
@@ -717,9 +638,12 @@
     min-height: 0;
   }
 
+  .sc-modal.catalogue { height: min(85vh, 820px); }
   .sc-profile-body {
     display: flex;
     flex-direction: column;
+    overflow: hidden;
+    padding: 12px 16px 14px;
   }
 
   .sc-shape-body {
@@ -765,66 +689,14 @@
    * transparent.
    */
 
-  .code-bar {
-    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
-    padding: 6px 8px; border-bottom: 1px solid var(--st-border);
-  }
-  .code-label { font-size: 0.68rem; color: var(--st-text-3); text-transform: uppercase; letter-spacing: 0.04em; }
-  .code-btn {
-    padding: 3px 9px;
-    border-radius: var(--st-radius, 3px);
-    background: transparent;
-    border: 1px solid var(--st-border);
-    color: var(--st-text-3);
-    font-family: var(--st-sans, inherit);
-    font-size: 0.72rem;
-    cursor: pointer;
-  }
-  .code-btn:hover { border-color: var(--st-value); color: var(--st-text); }
-  .code-btn:hover { color: var(--st-text); border-color: var(--st-text-3); }
-  /* Selected reads as selected the same way every other control in the app
-     does — filled with the accent — rather than with a colour of its own. */
-  .code-btn.active {
-    background: var(--st-accent-fill);
-    border-color: var(--st-accent-fill);
-    color: var(--st-text-on-accent);
-  }
-  .series-label {
-    font-size: 0.62rem; color: var(--st-text-3); text-transform: uppercase;
-    letter-spacing: 0.05em; margin: 0 2px 0 8px; align-self: center;
-  }
-  .series-label:first-child { margin-left: 0; }
-  /* A family whose outline is approximate is marked in the picker itself, so
-     the limitation is visible before the profile is chosen, not after. */
-  .tab-btn.approx { border-bottom: 2px dotted var(--st-amber-text); }
-  .profile-head { display: flex; align-items: center; gap: 12px; padding: 0 8px; }
-  .profile-meta { flex: 1; min-width: 0; font-size: 0.7rem; }
-  .meta-row { display: flex; gap: 6px; }
-  .meta-k { color: var(--st-text-3); min-width: 74px; }
-  .meta-v { color: var(--st-text-2); font-family: monospace; }
-  .meta-v.warn { color: var(--st-amber-text); }
-  .meta-missing { margin-top: 6px; color: var(--st-amber); font-size: 0.65rem; line-height: 1.35; }
   .row-thumb { width: 18px; height: 18px; vertical-align: -4px; margin-right: 6px; }
-
-  .profile-search {
-    padding: 0 1.25rem 0.5rem;
-  }
-  .profile-search input {
-    width: 100%;
-    background: var(--st-surface-2);
-    border: 1px solid var(--st-hair-strong);
-    border-radius: 4px;
-    color: var(--st-text);
-    padding: 0.4rem 0.6rem;
-    font-size: 0.85rem;
-  }
-  .profile-search input::placeholder { color: var(--st-text-3); }
-  .profile-search input:focus { outline: none; border-color: var(--st-interactive); }
 
   .profile-table-wrap {
     flex: 1;
+    min-height: 240px;
     overflow-y: auto;
-    padding: 0 1.25rem 1rem;
+    border: 1px solid var(--st-border);
+    border-radius: var(--st-radius, 3px);
   }
 
   .profile-table {

@@ -69,7 +69,8 @@ test.describe('the profile picker', () => {
     await openProfilePicker(page);
 
     // Narrow to the angles so the group is on screen without scrolling a hundred rows.
-    await page.getByTestId('profile-family-L').click();
+    await page.getByTestId('profile-family').click();
+    await page.getByTestId('profile-family-option-L').click();
 
     // The group header refuses to print one standard over rows from two.
     const mixed = page.getByTestId('profile-group-mixed-L');
@@ -87,10 +88,12 @@ test.describe('the profile picker', () => {
   test('§2.4 — filtering by publishing body works on the row, not the family', async ({ page }) => {
     await openGenerators(page);
     await openProfilePicker(page);
-    await page.getByTestId('profile-family-L').click();
+    await page.getByTestId('profile-family').click();
+    await page.getByTestId('profile-family-option-L').click();
+    await page.keyboard.press('Escape');
 
     const all = await page.getByTestId('profile-count').innerText();
-    await page.getByTestId('profile-body-IRAM-IAS').click();
+    await page.getByTestId('profile-scope').selectOption('region:AR');
     const iram = await page.getByTestId('profile-count').innerText();
 
     // Before the provenance fix this combination returned nothing at all.
@@ -246,11 +249,11 @@ test.describe('the grade picker', () => {
     await openGenerators(page);
     await openGradePicker(page);
 
-    // The data module is explicit that Australian, Indian and South African CODES are loaded and
-    // no grades of those regions are. An empty chip would be a control that does nothing.
+    // South Africa has a design code and no grades loaded: an empty chip would be a control that
+    // does nothing. Australia and India have both.
     await expect(page.getByTestId('grade-region-AR')).toBeVisible();
-    await expect(page.getByTestId('grade-region-AU')).toHaveCount(0);
-    await expect(page.getByTestId('grade-region-IN')).toHaveCount(0);
+    await expect(page.getByTestId('grade-region-AU')).toBeVisible();
+    await expect(page.getByTestId('grade-region-ZA')).toHaveCount(0);
   });
 
   test('§1.11 — the bands name the design code that tabulates them, not the product standard @smoke', async ({ page }) => {

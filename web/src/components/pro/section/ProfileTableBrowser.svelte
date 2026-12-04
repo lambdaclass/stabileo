@@ -12,6 +12,9 @@
   import { untrack } from 'svelte';
   import { t } from '../../../lib/i18n';
   import type { ProfileSource, ProfileEntry, ProfileId } from '../../../lib/profiles/catalogue';
+  import { scopeFamilies, scopeQuery, type CatalogueScope } from '../../../lib/profiles/catalogue-scope';
+  import CatalogueScopeSelect from '../../catalogue/CatalogueScopeSelect.svelte';
+  import FamilyCombobox from '../../catalogue/FamilyCombobox.svelte';
   import { profileProperties, PROPERTY_ORDER, type ProfileProperties, type PropertyKey } from '../../../lib/profiles/properties';
   import type { ProfileFamily } from '../../../lib/data/steel-profiles';
   import { downloadText } from '../../../lib/store/file';
@@ -25,6 +28,12 @@
 
   const initialFamily = untrack(() => source.byId(selected)?.family ?? source.families()[0]!);
   let families = $state<ProfileFamily[]>([initialFamily]);
+  let scope = $state<CatalogueScope>('all');
+  const scoped = $derived(scopeFamilies(source, scope));
+  $effect(() => {
+    const keep = families.filter((f) => scoped.includes(f));
+    if (keep.length !== families.length) families = keep.length > 0 ? keep : scoped.slice(0, 1);
+  });
   let text = $state('');
   let sortKey = $state<PropertyKey | 'name'>('height');
   let ascending = $state(true);
@@ -37,7 +46,7 @@
   };
 
   const rows = $derived.by(() => {
-    const list = source.list({ families, text }).map((e) => ({ e, p: propsOf(e) }));
+    const list = source.list({ families, text, ...scopeQuery(scope) }).map((e) => ({ e, p: propsOf(e) }));
     const val = (r: (typeof list)[number]) => (sortKey === 'name' ? null : r.p[sortKey].value);
     return list.sort((a, b) => {
       if (sortKey === 'name') return (ascending ? 1 : -1) * a.e.name.localeCompare(b.e.name, undefined, { numeric: true });
@@ -65,9 +74,6 @@
     if (sortKey === k) ascending = !ascending;
     else { sortKey = k; ascending = true; }
   }
-  function toggleFamily(f: ProfileFamily) {
-    families = families.includes(f) ? families.filter((x) => x !== f) : [...families, f];
-  }
   function exportCsv() {
     const head = ['name', 'family', 'standard', ...PROPERTY_ORDER.map((k) => `${SHORT[k]} (${unitOf(k)})`)];
     const body = rows.map(({ e, p }) => [e.name, e.family, e.standard, ...PROPERTY_ORDER.map((k) => p[k].value ?? '')]);
@@ -81,11 +87,18 @@
     <input type="search" bind:value={text} placeholder={t('profileTable.search')} data-testid="profile-table-search" />
     <button type="button" onclick={exportCsv} data-testid="profile-table-csv">CSV</button>
   </div>
-  <div class="fams">
-    {#each source.families() as f (f)}
-      <button type="button" class:on={families.includes(f)} aria-pressed={families.includes(f)}
-        data-testid="profile-table-family-{f}" onclick={() => toggleFamily(f)}>{f}</button>
-    {/each}
+  <div class="filters">
+    <CatalogueScopeSelect value={scope} codes={source.designCodes()} onchange={(v) => (scope = v)} testid="profile-table-scope" />
+    <FamilyCombobox
+      {source}
+      families={scoped}
+      value={families}
+      onchange={(v) => (families = v)}
+      multiple
+      allowEmpty={false}
+      showStandard={scope === 'all'}
+      testid="profile-table-family"
+    />
   </div>
   <p class="count" role="status">{t('profileTable.count').replace('{n}', String(rows.length))}</p>
   <div class="wrap">
@@ -125,9 +138,8 @@
   .bar input { flex: 1; }
   input, button { font-size: 0.68rem; }
   input { background: var(--st-bg); color: var(--st-text); border: 1px solid var(--st-surface-3); border-radius: 3px; padding: 3px 5px; }
-  .bar button, .fams button { padding: 1px 6px; background: transparent; color: var(--st-text-2); border: 1px solid var(--st-hair); border-radius: 3px; cursor: pointer; }
-  .fams { display: flex; flex-wrap: wrap; gap: 3px; }
-  .fams button.on { border-color: var(--st-interactive); color: var(--st-text); }
+  .bar button { padding: 1px 6px; background: transparent; color: var(--st-text-2); border: 1px solid var(--st-hair); border-radius: 3px; cursor: pointer; }
+  .filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 8px; }
   .count { margin: 0; font-size: 0.64rem; color: var(--st-text-3); }
   .wrap { overflow: auto; flex: 1; min-height: 0; max-height: 440px; border: 1px solid var(--st-hair); border-radius: 3px; }
   table { border-collapse: collapse; font-size: 0.66rem; width: 100%; }

@@ -88,7 +88,8 @@ test.describe('@smoke the profile selector opens and narrows', () => {
 
   test('a family filter composes with the search instead of replacing it', async ({ pro: page }) => {
     await openPicker(page);
-    await page.getByTestId('profile-family-HEB').click();
+    await page.getByTestId('profile-family').click();
+    await page.getByTestId('profile-family-option-HEB').click();
     await page.getByTestId('profile-search').fill('200');
     await expect(page.getByTestId('profile-option-HEB 200')).toBeVisible();
     // The search alone would have matched IPE 200 too; the filter is still applied.

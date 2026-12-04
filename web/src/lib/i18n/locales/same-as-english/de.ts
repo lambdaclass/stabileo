@@ -584,4 +584,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'writeLoad.sameAsI',
   'xls.col.supportType',
   'xls.tpl.optionalMark',
+  'cat.region.CN',
+  'cat.region.JP',
 ];
