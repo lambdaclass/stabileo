@@ -15740,5 +15740,17 @@ const es: Record<string, string> = {
   "wind.pressure.triangularCentroidUnsupported": "Los portadores de viento triangulares deben ser simétricos respecto de la dirección del viento; los demás planos triangulares no se admiten porque esta partición no conserva el centroide de la presión proyectada.",
   "wind.pressure.carrierPartitionUnresolved": "No se puede determinar la partición tributaria física del viento para estos miembros.",
   "wind.other.minimumSignCase": "Viento {dir}, mínimo de cartel macizo {c} (§4.8)",
+  'pro.deflBasisRefused': "Flechas no verificadas: {reason}",
+  'verdict.project.held.deflectionUnverified': '{n} con la flecha no verificada',
+  "caseSum.unsolved": "Estos casos de carga no tienen resultado propio: {cases}. Inclúyalos en el cálculo y calcule de nuevo",
+  "caseSum.notSummed": "El motor se negó a sumar los casos de carga {cases}: {reason}",
+  "caseSum.noResult": "el motor no devolvió resultado para la suma",
+  "caseSum.composite": "Estos casos de carga llegan a un resultado calculado solo a través de casos compuestos que también toman otras cargas, otros factores o el mismo caso dos veces, así que su suma de servicio no se puede formar: {cases}. Tome cada uno en un solo compuesto con factor 1 junto a casos del mismo tipo",
+  "caseSum.unread": "La suma de {cases} no da flecha para esta barra",
+  "verdict.hold.deflectionUnverified": "la flecha no está verificada: {reason}",
+  "list.deflectionUnverified": "no verificada",
+  "opt.deflectionUnverified": "No se puede aplicar el criterio de flecha, la flecha no está verificada:",
+  "defl.unverified": "No verificada",
+  "defl.unverifiedTitle": "Flecha no verificada",
 };
 export default es;

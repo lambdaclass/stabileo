@@ -53,7 +53,7 @@ function measured(e: number): number {
 }
 
 describe('a steel member that fails its deflection limit fails its verdict', () => {
-  it.fails('known wrong result: the IPE 300 cantilever past L/n over 2L: deflection fails, and so do the verdict, the desk status and the report counts', () => {
+  it('the IPE 300 cantilever past L/n over 2L: deflection fails, and so do the verdict, the desk status and the report counts', () => {
     const e = cantilever(tipLoadFor(1.05 * limit));
     const delta = measured(e);
     expect(delta / (1.05 * limit)).toBeCloseTo(1, 1);
@@ -71,7 +71,7 @@ describe('a steel member that fails its deflection limit fails its verdict', () 
     expect(report.flatMap((l) => l.failing.map((m) => m.id))).toContain(e);
   });
 
-  it.fails('known wrong result: just past the limit: fails', () => {
+  it('just past the limit: fails', () => {
     const e = cantilever(tipLoadFor(1.01 * limit));
     expect(measured(e)).toBeGreaterThan(limit);
     expect(verificationStore.memberVerdict(e).status).toBe('fail');

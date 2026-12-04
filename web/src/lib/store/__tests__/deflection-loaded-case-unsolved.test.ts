@@ -7,6 +7,7 @@ import { deflectionCheckRows } from '../memoria-inputs';
 import { buildListing } from '../listings';
 import { steelOptimise } from '../steel-optimise.svelte';
 import { runSteelCheck } from '../steel-check';
+import { deflectionCell } from '../deflection-table';
 import { buildProReportData } from '../../engine/pro-report-inputs';
 import { generateReportHtml, type ReportConfig } from '../../engine/pro-report';
 import { t } from '../../i18n';
@@ -61,7 +62,7 @@ const serviceEnvelope = (scopes: unknown) => vi.spyOn(modelStore, 'resultScopes'
 describe('a loaded case without a result makes the deflection "not verified", naming the case, in every consumer', () => {
   for (const steel of [false, true]) {
     describe(`${steel ? 'steel' : 'concrete'} beam, the loaded live case has no result`, () => {
-      it.fails('known wrong result: the run: no passing row, the beam not verified with the case named, the basis refused', () => {
+      it('the run: no passing row, the beam not verified with the case named, the basis refused', () => {
         const e = beam(steel);
         dropLive();
         const run = deflectionChecks();
@@ -70,7 +71,7 @@ describe('a loaded case without a result makes the deflection "not verified", na
         expect(serviceSets().basis).toBe('refused');
       });
 
-      it.fails('known wrong result: the verdict holds the beam as not verified with the case in the reason; the deflection gate fails', () => {
+      it('the verdict holds the beam as not verified with the case in the reason; the deflection gate fails', () => {
         const e = beam(steel);
         if (steel) expect(runSteelCheck()).toEqual({ checked: 1 });
         dropLive();
@@ -86,7 +87,7 @@ describe('a loaded case without a result makes the deflection "not verified", na
         }
       });
 
-      it.fails('known wrong result: the memoria prints a not-verified deflection row naming the case', () => {
+      it('the memoria prints a not-verified deflection row naming the case', () => {
         const e = beam(steel);
         dropLive();
         const row = deflectionCheckRows().get(e)!;
@@ -95,7 +96,7 @@ describe('a loaded case without a result makes the deflection "not verified", na
         expect(row.derivation!.join(' ')).toContain(caseName(2));
       });
 
-      it.fails('known wrong result: the report prints the beam as not verified with the reason', () => {
+      it('the report prints the beam as not verified with the reason', () => {
         const e = beam(steel);
         dropLive();
         const data = buildProReportData({ config: REPORT, t })!;
@@ -104,10 +105,18 @@ describe('a loaded case without a result makes the deflection "not verified", na
         expect('reason' in row && row.reason).toContain(caseName(2));
         expect(generateReportHtml(data)).toContain('data-unverified="1"');
       });
+
+      it('the Deflections table cell reads "not verified" with the case', () => {
+        const e = beam(steel);
+        dropLive();
+        const cell = deflectionCell(deflectionChecks(), [e], false, t);
+        expect(cell.kind).toBe('unverified');
+        expect(cell.kind === 'unverified' && cell.reason).toContain(caseName(2));
+      });
     });
   }
 
-  it.fails('known wrong result: the beam listing prints "not verified" with the case in the deflection column', () => {
+  it('the beam listing prints "not verified" with the case in the deflection column', () => {
     const e = beam(false);
     dropLive();
     verificationStore.setDemandData(new Map([[e, { elementType: 'beam' } as never]]));
@@ -118,7 +127,7 @@ describe('a loaded case without a result makes the deflection "not verified", na
     }
   });
 
-  it.fails('known wrong result: the steel optimiser refuses its deflection criterion, naming the case', () => {
+  it('the steel optimiser refuses its deflection criterion, naming the case', () => {
     const e = beam(true);
     dropLive();
     steelOptimise.runWithEngine('member', [e], { deflection: true });
@@ -127,7 +136,7 @@ describe('a loaded case without a result makes the deflection "not verified", na
     expect(steelOptimise.rows).toEqual([]);
   });
 
-  it.fails('known wrong result: a loaded wind case without a result is not left out of the per-case readings either', () => {
+  it('a loaded wind case without a result is not left out of the per-case readings either', () => {
     const e = beam(true);
     const w = modelStore.addLoadCase('W1', 'W');
     modelStore.addDistributedLoad3D(e, 0, 1, 0, 0, undefined, undefined, w);
@@ -137,7 +146,7 @@ describe('a loaded case without a result makes the deflection "not verified", na
     expect(deflectionChecks().unverified?.get(e)).toEqual({ kind: 'unsolved', cases: ['W1'] });
   });
 
-  it.fails('known wrong result: a service envelope naming a loaded case without a result: not verified, never the rest of the envelope', () => {
+  it('a service envelope naming a loaded case without a result: not verified, never the rest of the envelope', () => {
     const e = beam(true);
     serviceEnvelope({ envelopes: [{ id: 1, name: 'SLS', purpose: 'service', comboIds: [], caseIds: [1, 2] }] });
     expect(serviceSets().basis).toBe('service');
@@ -146,7 +155,7 @@ describe('a loaded case without a result makes the deflection "not verified", na
     expect(deflectionChecks().unverified?.get(e)).toEqual({ kind: 'unsolved', cases: [caseName(2)] });
   });
 
-  it.fails('known wrong result: a service envelope naming a combination of loaded cases without a result: not verified, naming it', () => {
+  it('a service envelope naming a combination of loaded cases without a result: not verified, naming it', () => {
     const e = beam(true);
     const c = modelStore.addCombination('SLS D+L', [{ caseId: 1, factor: 1 }, { caseId: 2, factor: 1 }]);
     solve();
@@ -157,7 +166,7 @@ describe('a loaded case without a result makes the deflection "not verified", na
     expect(deflectionChecks().unverified?.get(e)).toEqual({ kind: 'unsolved', cases: ['SLS D+L'] });
   });
 
-  it.fails('known wrong result: ℓ/360 on a concrete beam under a service envelope of the dead case alone, the live case unsolved: not verified, never a zero live deflection', () => {
+  it('ℓ/360 on a concrete beam under a service envelope of the dead case alone, the live case unsolved: not verified, never a zero live deflection', () => {
     const e = beam(false);
     serviceEnvelope({ envelopes: [{ id: 1, name: 'SLS', purpose: 'service', comboIds: [], caseIds: [1] }] });
     expect(deflectionChecks().rows.get(e)!.reading).toBe('immediateLive');
@@ -188,7 +197,7 @@ describe('a dead case loaded only by the self-weight switch carries load', () =>
   }
   afterEach(() => { uiStore.includeSelfWeight = false; });
 
-  it.fails('known wrong result: the gravity sum takes it with the live case, and the check reads more than either alone', () => {
+  it('the gravity sum takes it with the live case, and the check reads more than either alone', () => {
     const e = selfWeightBeam();
     expect(modelStore.loadCases.find((c) => c.id === 1)!.type).toBe('D');
     const svc = serviceSets();
@@ -198,7 +207,7 @@ describe('a dead case loaded only by the self-weight switch carries load', () =>
     expect(row.deflection.setName).toBe(sum!.name);
   });
 
-  it.fails('known wrong result: with its result missing it makes the beam not verified, naming it', () => {
+  it('with its result missing it makes the beam not verified, naming it', () => {
     const e = selfWeightBeam();
     withPerCase((m) => m.delete(1));
     expect(deflectionChecks().unverified?.get(e)).toEqual({ kind: 'unsolved', cases: [caseName(1)] });

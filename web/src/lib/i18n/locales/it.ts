@@ -15304,6 +15304,18 @@ const it: Translations = {
   "svc.engine.inputLocation": "(riga {line}, colonna {column})",
   "svc.savedPlaneRequired": "Scegli il piano di disegno prima di analizzare questo progetto salvato.",
   "svc.engine.invalidInputField": "Il campo {path} è mancante o contiene un valore non supportato.",
+  'pro.deflBasisRefused': "Frecce non verificate: {reason}",
+  'verdict.project.held.deflectionUnverified': '{n} con la freccia non verificata',
+  "caseSum.unsolved": "Questi casi di carico non hanno un risultato proprio: {cases}. Includili nel calcolo e calcola di nuovo",
+  "caseSum.notSummed": "Il motore ha rifiutato di sommare i casi di carico {cases}: {reason}",
+  "caseSum.noResult": "il motore non ha restituito alcun risultato per la somma",
+  "caseSum.composite": "Questi casi di carico giungono a un risultato risolto solo attraverso casi composti che includono anche altri carichi, altri fattori o lo stesso caso due volte, quindi la loro somma di servizio non può essere formata: {cases}. Prendi ciascuno in un unico caso composto con fattore 1 insieme a casi dello stesso tipo",
+  "caseSum.unread": "La somma di {cases} non fornisce alcuna freccia per questa asta",
+  "verdict.hold.deflectionUnverified": "la freccia non è verificata: {reason}",
+  "list.deflectionUnverified": "non verificata",
+  "opt.deflectionUnverified": "Il criterio di freccia non può essere applicato, la freccia non è verificata:",
+  "defl.unverified": "Non verificata",
+  "defl.unverifiedTitle": "Freccia non verificata",
 };
 
 export default it;

@@ -30,6 +30,8 @@ import { transformSnapshot } from '../model/code/frame';
 import type { Load } from '../store/model.svelte';
 import { definitionName, type DefinitionModel } from '../model/loads/floor-definitions';
 import { deflectionChecks } from '../store/serviceability';
+import { memberSpans } from '../store/service-deflection';
+import { caseSumRefusalText } from '../store/case-sum';
 import { seismicDrifts } from './seismic-drift';
 import { regulationsStore } from '../store/regulations.svelte';
 import { findBehaviour } from '../codes/cirsoc103/behaviour';
@@ -317,16 +319,22 @@ export function buildProReportData(opts: {
   };
   data.statics = staticsRows();
   const seen = new Set<string>();
-  data.deflections = [...deflectionChecks().rows.values()].flatMap((c) => {
+  const deflectionRun = deflectionChecks();
+  const spanName = (span: readonly number[]) => (span.length > 1 ? `${span[0]}–${span[span.length - 1]}` : String(span[0]));
+  const unverifiedDeflections = memberSpans(deflectionRun.unverified.keys()).map((span) => {
+    const r = deflectionRun.unverified.get(span.find((id) => deflectionRun.unverified.has(id))!)!;
+    return { span: spanName(span), status: 'unverified' as const, reason: caseSumRefusalText(r, t) };
+  });
+  data.deflections = [...unverifiedDeflections, ...[...deflectionRun.rows.values()].flatMap((c) => {
     const key = c.deflection.span.join(',');
-    if (seen.has(key)) return [];
+    if (seen.has(key) || c.deflection.span.some((id) => deflectionRun.unverified.has(id))) return [];
     seen.add(key);
     return [{
-      span: c.deflection.span.length > 1 ? `${c.deflection.span[0]}–${c.deflection.span[c.deflection.span.length - 1]}` : String(c.deflection.span[0]),
+      span: spanName(c.deflection.span),
       L: c.deflection.L, delta: c.check.deltaTotal, limit: ruleLabel(c.rule, !!c.deflection.cantilever),
       direction: c.rule.direction, ratio: c.check.ratio, status: c.check.status, cantilever: !!c.deflection.cantilever,
     }];
-  }).sort((a, b) => b.ratio - a.ratio);
+  }).sort((a, b) => b.ratio - a.ratio)];
   const drift = reportStoryDrifts(reportFrame);
   data.storyDrifts = drift.drifts;
   if (drift.basis) data.storyDriftBasis = drift.basis;

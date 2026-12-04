@@ -15592,6 +15592,18 @@ const fr: Translations = {
   "wind.pressure.triangularCentroidUnsupported": "Les porteurs de vent triangulaires doivent être symétriques par rapport à la direction du vent ; les autres plans triangulaires ne sont pas pris en charge car cette partition ne préserve pas le centre de pression projeté.",
   "wind.pressure.carrierPartitionUnresolved": "La partition physique des zones tributaires du vent ne peut pas être déterminée pour ces barres.",
   "wind.other.minimumSignCase": "Vent {dir}, minimum du panneau plein {c} (§4.8)",
+  'pro.deflBasisRefused': "Flèches non vérifiées : {reason}",
+  'verdict.project.held.deflectionUnverified': '{n} avec la flèche non vérifiée',
+  "caseSum.unsolved": "Ces cas de charge n'ont pas de résultat propre : {cases}. Incluez-les dans le calcul et calculez à nouveau",
+  "caseSum.notSummed": "Le moteur a refusé de sommer les cas de charge {cases} : {reason}",
+  "caseSum.noResult": "le moteur n'a renvoyé aucun résultat pour la somme",
+  "caseSum.composite": "Ces cas de charge n'atteignent un résultat calculé qu'à travers des cas composés qui prennent aussi d'autres charges, d'autres facteurs ou le même cas deux fois, donc leur somme de service ne peut pas être formée : {cases}. Prenez chacun dans un seul cas composé au facteur 1 avec des cas de même nature",
+  "caseSum.unread": "La somme de {cases} ne donne pas de flèche pour cette barre",
+  "verdict.hold.deflectionUnverified": "la flèche n'est pas vérifiée : {reason}",
+  "list.deflectionUnverified": "non vérifiée",
+  "opt.deflectionUnverified": "Le critère de flèche ne peut pas être appliqué, la flèche n'est pas vérifiée :",
+  "defl.unverified": "Non vérifiée",
+  "defl.unverifiedTitle": "Flèche non vérifiée",
 };
 
 export default fr;

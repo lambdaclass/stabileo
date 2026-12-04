@@ -15751,5 +15751,17 @@ const en: Record<string, string> = {
   "wind.pressure.triangularCentroidUnsupported": "Triangular wind carriers must be symmetric about the wind direction; other triangular plans are not supported because their projected pressure centroid cannot be preserved by this partition.",
   "wind.pressure.carrierPartitionUnresolved": "The physical wind tributary partition cannot be resolved for these carriers.",
   "wind.other.minimumSignCase": "Wind {dir}, solid-sign minimum {c} (§4.8)",
+  'pro.deflBasisRefused': "Deflections not verified: {reason}",
+  'verdict.project.held.deflectionUnverified': '{n} with the deflection not verified',
+  "caseSum.unsolved": "These load cases have no result of their own: {cases}. Include them in the calculation and calculate again",
+  "caseSum.notSummed": "The engine refused to sum the load cases {cases}: {reason}",
+  "caseSum.noResult": "the engine returned no result for the sum",
+  "caseSum.composite": "These load cases reach a solved result only through composite cases that also take other loads, other factors or the same case twice, so their service sum cannot be formed: {cases}. Take each in one composite at factor 1 with cases of the same kind",
+  "caseSum.unread": "The sum of {cases} gives no deflection for this member",
+  "verdict.hold.deflectionUnverified": "the deflection is not verified: {reason}",
+  "list.deflectionUnverified": "not verified",
+  "opt.deflectionUnverified": "The deflection criterion cannot be applied, the deflection is not verified:",
+  "defl.unverified": "Not verified",
+  "defl.unverifiedTitle": "Deflection not verified",
 };
 export default en;
