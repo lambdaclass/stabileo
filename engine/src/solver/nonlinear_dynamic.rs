@@ -301,8 +301,10 @@ impl BandedMatrix {
     }
 
     /// Verify that a symmetric banded matrix (`kl == ku`) is strictly positive definite
-    /// via banded Cholesky factorization (`L * L^T`). Used to certify initial structural
-    /// stability across ALL modes (not just the lowest-`k` Ritz subspace).
+    /// via diagonally equilibrated banded Cholesky factorization (`D^{-1/2} K D^{-1/2} = L L^T`).
+    /// Equilibration makes the pivot threshold invariant to mixed translational/rotational
+    /// coordinate scaling (e.g., `diag(1e15, 1.0)`), while cleanly distinguishing negative/zero
+    /// pivots (indefinite/buckled mode) from near-singular numerical certification failures.
     pub fn verify_spd_cholesky(&self) -> Result<(), String> {
         let n = self.n;
         if n == 0 {
@@ -315,35 +317,56 @@ impl BandedMatrix {
             ));
         }
         let bw = self.kl;
-        let mut a_scale = 0.0_f64;
+        let mut inv_sqrt_d = Vec::new();
+        inv_sqrt_d
+            .try_reserve_exact(n)
+            .map_err(|e| format!("SPD check equilibration vector allocation failed: {e}"))?;
+        for j in 0..n {
+            let d_jj = self.get(j, j);
+            if !d_jj.is_finite() {
+                return Err(format!("Nonfinite diagonal entry at ({j},{j}) in SPD check"));
+            }
+            if d_jj <= 0.0 {
+                return Err(format!(
+                    "Initial stiffness matrix is not positive definite (indefinite/buckled mode at DOF {j}: diagonal K({j},{j})={d_jj:.3e} <= 0)"
+                ));
+            }
+            let inv_sd = 1.0 / d_jj.sqrt();
+            if !inv_sd.is_finite() || inv_sd <= 0.0 {
+                return Err(format!(
+                    "Initial stiffness diagonal K({j},{j})={d_jj:.3e} cannot be equilibrated"
+                ));
+            }
+            inv_sqrt_d.push(inv_sd);
+        }
+
+        // Validate finiteness and equilibrated symmetry across the logical band
         for j in 0..n {
             let i_hi = (j + bw).min(n - 1);
-            for i in j..=i_hi {
+            for i in (j + 1)..=i_hi {
                 let aij = self.get(i, j);
                 let aji = self.get(j, i);
                 if !aij.is_finite() || !aji.is_finite() {
                     return Err(format!("Nonfinite entry at ({i},{j}) in SPD check"));
                 }
-                a_scale = a_scale.max(aij.abs()).max(aji.abs());
-            }
-        }
-        if a_scale == 0.0 || !a_scale.is_finite() {
-            return Err("Zero or nonfinite stiffness matrix in SPD check".into());
-        }
-        let sym_tol = 1e-11 * a_scale;
-        for j in 0..n {
-            let i_hi = (j + bw).min(n - 1);
-            for i in (j + 1)..=i_hi {
-                let diff = (self.get(i, j) - self.get(j, i)).abs();
+                let sij = (aij * inv_sqrt_d[i]) * inv_sqrt_d[j];
+                let sji = (aji * inv_sqrt_d[i]) * inv_sqrt_d[j];
+                if !sij.is_finite() || !sji.is_finite() {
+                    return Err(format!(
+                        "Overflow equilibrating entry ({i},{j}) in SPD check"
+                    ));
+                }
+                let sym_tol = 1e-11 * (1.0 + sij.abs().max(sji.abs()));
+                let diff = (sij - sji).abs();
                 if diff > sym_tol {
                     return Err(format!(
-                        "Asymmetric matrix entry at ({i},{j}) in SPD check (diff={diff:.3e}, tol={sym_tol:.3e})"
+                        "Asymmetric equilibrated matrix entry at ({i},{j}) in SPD check (diff={diff:.3e}, tol={sym_tol:.3e})"
                     ));
                 }
             }
         }
 
-        // Banded lower-triangular factor storage: row offset `r = i - j` in `0..=bw`
+        // Banded lower-triangular factor storage for equilibrated K_eq: row offset `r = i - j` in `0..=bw`
         let l_stride = bw
             .checked_add(1)
             .ok_or_else(|| "SPD check stride overflow".to_string())?;
@@ -362,17 +385,22 @@ impl BandedMatrix {
             .map_err(|e| format!("SPD check allocation failed: {e}"))?;
         lower.resize(l_total, 0.0);
 
-        let piv_tol = (1e-14 * a_scale).max(f64::MIN_POSITIVE);
+        const EQ_PIV_TOL: f64 = 1e-13;
         for j in 0..n {
-            let mut diag = self.get(j, j);
+            let mut diag = 1.0_f64;
             let k_lo = j.saturating_sub(bw);
             for k in k_lo..j {
                 let l_jk = lower[k * l_stride + (j - k)];
                 diag -= l_jk * l_jk;
             }
-            if !diag.is_finite() || diag <= piv_tol {
+            if !diag.is_finite() || diag <= 0.0 {
                 return Err(format!(
-                    "Initial stiffness matrix is not positive definite (unstable/buckled mode detected at DOF {j}: Cholesky pivot={diag:.3e}, tol={piv_tol:.3e})"
+                    "Initial stiffness matrix is not positive definite (indefinite/buckled mode detected at DOF {j}: equilibrated Cholesky pivot={diag:.3e} <= 0)"
+                ));
+            }
+            if diag <= EQ_PIV_TOL {
+                return Err(format!(
+                    "Initial stiffness matrix failed numerical SPD certification at DOF {j} (near-singular or incipient buckling: equilibrated Cholesky pivot={diag:.3e} <= {EQ_PIV_TOL:.1e})"
                 ));
             }
             let l_jj = diag.sqrt();
@@ -381,7 +409,8 @@ impl BandedMatrix {
 
             let i_hi = (j + bw).min(n - 1);
             for i in (j + 1)..=i_hi {
-                let mut sum = self.get(i, j);
+                let a_sym = 0.5 * self.get(i, j) + 0.5 * self.get(j, i);
+                let mut sum = (a_sym * inv_sqrt_d[i]) * inv_sqrt_d[j];
                 let k_start = i.saturating_sub(bw);
                 for k in k_start..j {
                     let l_ik = lower[k * l_stride + (i - k)];
@@ -408,18 +437,26 @@ impl BandedMatrix {
     /// Factorize `self` into a reusable [`BandedLu`] workspace (`DGBTRF` with partial pivoting).
     ///
     /// Invalidates `work` on entry and marks it valid only upon successful completion.
+    /// Workspace geometry replacements allocate both `factors` and `ipiv` into locals before
+    /// installing them together so a failed allocation never leaves mismatched dimensions.
     /// Checks all logical-band entries for finiteness, computes scale-aware singularity
     /// tolerance `(1e-14 * max|A_ij|).max(f64::MIN_POSITIVE)`, and rejects NaNs anywhere
     /// in the active pivot column.
     pub fn factorize_lu_into(&self, work: &mut BandedLu) -> Result<(), String> {
         work.valid = false;
-        if work.factors.n != self.n || work.factors.kl != self.kl || work.factors.ku != self.ku {
-            work.factors = BandedMatrix::try_new(self.n, self.kl, self.ku)?;
-            let mut ipiv = Vec::new();
-            ipiv.try_reserve_exact(self.n)
+        if work.factors.n != self.n
+            || work.factors.kl != self.kl
+            || work.factors.ku != self.ku
+            || work.ipiv.len() != self.n
+        {
+            let new_factors = BandedMatrix::try_new(self.n, self.kl, self.ku)?;
+            let mut new_ipiv = Vec::new();
+            new_ipiv
+                .try_reserve_exact(self.n)
                 .map_err(|e| format!("BandedLu ipiv allocation failed: {e}"))?;
-            ipiv.resize(self.n, 0);
-            work.ipiv = ipiv;
+            new_ipiv.resize(self.n, 0);
+            work.factors = new_factors;
+            work.ipiv = new_ipiv;
         }
         work.factors.data.copy_from_slice(&self.data);
 
@@ -801,9 +838,58 @@ fn scaled_l2_norm(v: &[f64]) -> Result<f64, String> {
     Ok(res)
 }
 
-/// Overflow-resistant dot product `a^T b` using max-entry scaling.
-fn scaled_dot(a: &[f64], b: &[f64]) -> Result<f64, String> {
+/// Fallibly allocate a zero-filled `Vec<f64>` of length `len`.
+fn try_vec_zeroed(len: usize, ctx: &str) -> Result<Vec<f64>, String> {
+    let mut v = Vec::new();
+    v.try_reserve_exact(len)
+        .map_err(|e| format!("{ctx} allocation failed (len={len}): {e}"))?;
+    v.resize(len, 0.0);
+    Ok(v)
+}
+
+/// Fallibly allocate a `Vec<f64>` cloned from a slice.
+fn try_vec_from_slice(src: &[f64], ctx: &str) -> Result<Vec<f64>, String> {
+    let mut v = Vec::new();
+    v.try_reserve_exact(src.len())
+        .map_err(|e| format!("{ctx} allocation failed (len={}): {e}", src.len()))?;
+    v.extend_from_slice(src);
+    Ok(v)
+}
+
+/// Exact error-free sum transformation: `a + b == s + e` in exact real arithmetic
+/// whenever `s` does not overflow.
+#[inline]
+fn two_sum(a: f64, b: f64) -> (f64, f64) {
+    let s = a + b;
+    let bb = s - a;
+    let e = (a - (s - bb)) + (b - bb);
+    (s, e)
+}
+
+/// Exact error-free product transformation using fused multiply-add:
+/// `a * b == p + e` in exact real arithmetic whenever `p` neither overflows nor underflows.
+#[inline]
+fn two_prod(a: f64, b: f64) -> (f64, f64) {
+    let p = a * b;
+    let e = a.mul_add(b, -p);
+    (p, e)
+}
+
+/// Exact power-of-two scale factor `2^exp` without rounding error.
+#[inline]
+fn pow2_f64(exp: i32) -> f64 {
+    f64::from_bits(((1023 + exp) as u64) << 52)
+}
+
+/// Compensated Ogita–Rump–Oishi `Dot2` inner product `a^T b` with a conservative
+/// upper bound on the rounding error `|dot_computed - dot_exact|`.
+///
+/// Uses bit-exact power-of-two scaling only when entries approach overflow/underflow
+/// thresholds so ordinary inputs incur zero scaling rounding, and accumulates products
+/// with `TwoProd`/`TwoSum` (~106-bit effective precision).
+fn scaled_dot_with_bound(a: &[f64], b: &[f64]) -> Result<(f64, f64), String> {
     debug_assert_eq!(a.len(), b.len());
+    let n = a.len();
     let mut max_a = 0.0_f64;
     let mut max_b = 0.0_f64;
     for (&ai, &bi) in a.iter().zip(b.iter()) {
@@ -814,26 +900,90 @@ fn scaled_dot(a: &[f64], b: &[f64]) -> Result<f64, String> {
         max_b = max_b.max(bi.abs());
     }
     if max_a == 0.0 || max_b == 0.0 {
-        return Ok(0.0);
+        return Ok((0.0, 0.0));
     }
-    let mut s = 0.0_f64;
-    for (&ai, &bi) in a.iter().zip(b.iter()) {
-        s += (ai / max_a) * (bi / max_b);
-    }
-    // Multiply cautiously: (s * max_a) * max_b or s * (max_a * max_b)
-    let prod_ab = max_a * max_b;
-    let res = if prod_ab.is_finite() {
-        s * prod_ab
+
+    // Choose exact power-of-two shifts only when needed to keep products well inside normal range
+    let exp_a = if max_a > 1e140 || max_a < 1e-140 {
+        -(((max_a.to_bits() >> 52) & 0x7ff) as i32 - 1023)
     } else {
-        (s * max_a) * max_b
+        0
     };
-    if !res.is_finite() {
+    let exp_b = if max_b > 1e140 || max_b < 1e-140 {
+        -(((max_b.to_bits() >> 52) & 0x7ff) as i32 - 1023)
+    } else {
+        0
+    };
+    // Keep exponent shifts safely in representable normal exponent range [-960, 960]
+    let shift_a = exp_a.clamp(-960, 960);
+    let shift_b = exp_b.clamp(-960, 960);
+    let scale_a = if shift_a == 0 { 1.0 } else { pow2_f64(shift_a) };
+    let scale_b = if shift_b == 0 { 1.0 } else { pow2_f64(shift_b) };
+
+    let mut s = 0.0_f64;
+    let mut c = 0.0_f64;
+    let mut abs_sum = 0.0_f64;
+    let mut had_subnormal_loss = false;
+    for (&ai, &bi) in a.iter().zip(b.iter()) {
+        let sa = ai * scale_a;
+        let sb = bi * scale_b;
+        if (ai != 0.0 && sa.abs() < f64::MIN_POSITIVE)
+            || (bi != 0.0 && sb.abs() < f64::MIN_POSITIVE)
+        {
+            had_subnormal_loss = true;
+        }
+        let (p, pi) = two_prod(sa, sb);
+        if (sa != 0.0 && sb != 0.0) && p.abs() < f64::MIN_POSITIVE {
+            had_subnormal_loss = true;
+        }
+        let (s_new, sigma) = two_sum(s, p);
+        s = s_new;
+        c += pi + sigma;
+        abs_sum += p.abs();
+    }
+    let val_scaled = s + c;
+    if !val_scaled.is_finite() || !abs_sum.is_finite() {
         return Err("Dot product overflow in scaled_dot".into());
     }
-    Ok(res)
+
+    // Conservative Dot2 error bound: 2*eps*|val| + 4*(n+1)^2*eps^2*sum(|a_i b_i|)
+    let n_f = (n + 1) as f64;
+    let mut err_scaled = (2.0 * f64::EPSILON) * val_scaled.abs()
+        + (4.0 * n_f * n_f * f64::EPSILON * f64::EPSILON) * abs_sum;
+    if had_subnormal_loss {
+        err_scaled += n_f * f64::MIN_POSITIVE;
+    }
+
+    let unshift_total = -(shift_a + shift_b);
+    let unscale = |v: f64| -> Result<f64, String> {
+        if v == 0.0 || unshift_total == 0 {
+            return Ok(v);
+        }
+        // Apply unshift in two power-of-two halves when |unshift_total| > 960
+        let half1 = unshift_total / 2;
+        let half2 = unshift_total - half1;
+        let r = (v * pow2_f64(half1)) * pow2_f64(half2);
+        if !r.is_finite() {
+            return Err("Dot product overflow unscaling in scaled_dot".into());
+        }
+        Ok(r)
+    };
+    let val = unscale(val_scaled)?;
+    let err = unscale(err_scaled)?;
+    Ok((val, err))
 }
 
-/// Compute true relative residual `||rhs - (A x + sum_k sign_k * v_k * (v_k^T x))||_2 / ||rhs||_2`.
+/// Compensated overflow-resistant dot product `a^T b`.
+fn scaled_dot(a: &[f64], b: &[f64]) -> Result<f64, String> {
+    Ok(scaled_dot_with_bound(a, b)?.0)
+}
+
+/// Compute a certified upper bound on the true relative residual
+/// `||rhs - (A x + sum_k sign_k * v_k * (v_k^T x))||_2 / ||rhs||_2`.
+///
+/// Uses compensated `Dot2` inner products plus conservative rounding-error bounds on
+/// every rank-1 projection and residual accumulation so severe cancellation in `v_k^T x`
+/// can never certify an inaccurate solution.
 fn woodbury_relative_residual(
     lu: &BandedLu,
     scaled_cols: &[(f64, Vec<f64>)],
@@ -841,36 +991,68 @@ fn woodbury_relative_residual(
     x: &[f64],
 ) -> Result<f64, String> {
     let n = rhs.len();
-    let mut r = vec![0.0; n];
+    let m = scaled_cols.len();
+    let mut r = try_vec_zeroed(n, "woodbury_relative_residual r")?;
+    let mut r_comp = try_vec_zeroed(n, "woodbury_relative_residual r_comp")?;
+    let mut r_abs_sum = try_vec_zeroed(n, "woodbury_relative_residual r_abs_sum")?;
     lu.apply_operator(x, &mut r)?;
+    for i in 0..n {
+        r_abs_sum[i] = r[i].abs() + rhs[i].abs();
+    }
+
+    let mut dot_unc_norm = 0.0_f64;
     for (sign, vk) in scaled_cols {
-        let dot = scaled_dot(vk, x)?;
+        let (dot, dot_err) = scaled_dot_with_bound(vk, x)?;
         let coeff = *sign * dot;
         if !coeff.is_finite() {
             return Err("Overflow computing Woodbury residual".into());
         }
-        for (ri, &vi) in r.iter_mut().zip(vk.iter()) {
-            let term = coeff * vi;
+        let v_norm = scaled_l2_norm(vk)?;
+        let term_unc = v_norm * dot_err;
+        if !term_unc.is_finite() {
+            return Err("Overflow computing Woodbury residual uncertainty".into());
+        }
+        dot_unc_norm += term_unc;
+        for i in 0..n {
+            let term = coeff * vk[i];
             if !term.is_finite() {
                 return Err("Overflow accumulating Woodbury residual".into());
             }
-            *ri += term;
+            let (s_new, e) = two_sum(r[i], term);
+            r[i] = s_new;
+            r_comp[i] += e;
+            r_abs_sum[i] += term.abs();
         }
     }
-    for (ri, &bi) in r.iter_mut().zip(rhs.iter()) {
-        *ri = bi - *ri;
+    let mut sum_unc_sq = 0.0_f64;
+    let sum_gamma = 4.0 * ((m + 2) as f64) * f64::EPSILON * f64::EPSILON;
+    for i in 0..n {
+        let (ax_i, e1) = two_sum(r[i], r_comp[i]);
+        let (diff, e2) = two_sum(rhs[i], -ax_i);
+        r[i] = diff + (e2 - e1);
+        let ui = (2.0 * f64::EPSILON) * r[i].abs() + sum_gamma * r_abs_sum[i];
+        sum_unc_sq += ui * ui;
     }
     let r_norm = scaled_l2_norm(&r)?;
+    let total_unc = dot_unc_norm + sum_unc_sq.sqrt();
+    let r_upper = r_norm + total_unc;
+    if !r_upper.is_finite() {
+        return Err("Nonfinite residual bound in woodbury_relative_residual".into());
+    }
     let b_norm = scaled_l2_norm(rhs)?;
     if b_norm == 0.0 {
-        Ok(r_norm)
+        Ok(r_upper)
     } else {
-        Ok(r_norm / b_norm)
+        Ok(r_upper / b_norm)
     }
 }
 
 /// Stable QR-decoupled direct fallback for `(A + V S V^T) x = rhs` when Woodbury
 /// suffers catastrophic cancellation (e.g., stiff rank-1 updates `w * u^T A^{-1} u >> 1`).
+///
+/// Bounded to `n <= MAX_WOODBURY_FALLBACK_N` (`512` DOFs) so dense `O(n^2)` storage and
+/// `O(n^3)` elimination stay strictly controlled; larger cancellation-prone systems return
+/// `Err` rather than silently accepting a poorly verified solve.
 ///
 /// Computes Householder QR of `V` (`n x m`) so `Q^T V` is nonzero strictly in the top
 /// `p = min(n, m)` rows, isolating the large rank-`m` update `R S R^T` into the top-left
@@ -904,7 +1086,7 @@ fn solve_woodbury_qr_fallback(
         .try_reserve_exact(m)
         .map_err(|e| format!("Woodbury fallback V allocation failed: {e}"))?;
     for (_, vk) in scaled_cols {
-        v_work.push(vk.clone());
+        v_work.push(try_vec_from_slice(vk, "Woodbury fallback V column")?);
     }
 
     let p = n.min(m);
@@ -967,14 +1149,10 @@ fn solve_woodbury_qr_fallback(
     };
 
     // 2. Assemble dense B_tilde = Q^T * A * Q (row-major n x n)
-    let mut b_tilde = Vec::new();
-    b_tilde
-        .try_reserve_exact(n2)
-        .map_err(|e| format!("Woodbury fallback dense allocation failed: {e}"))?;
-    b_tilde.resize(n2, 0.0);
+    let mut b_tilde = try_vec_zeroed(n2, "Woodbury fallback dense B_tilde")?;
 
-    let mut ej = vec![0.0; n];
-    let mut col_out = vec![0.0; n];
+    let mut ej = try_vec_zeroed(n, "Woodbury fallback basis vector")?;
+    let mut col_out = try_vec_zeroed(n, "Woodbury fallback column output")?;
     for j in 0..n {
         ej.fill(0.0);
         ej[j] = 1.0;
@@ -1008,7 +1186,7 @@ fn solve_woodbury_qr_fallback(
     }
 
     // 4. Solve B_tilde * z = Q^T * rhs with row equilibration + partial pivoting
-    let mut b_vec = rhs.to_vec();
+    let mut b_vec = try_vec_from_slice(rhs, "Woodbury fallback RHS")?;
     apply_qt(&mut b_vec)?;
     for i in 0..n {
         let mut row_max = 0.0_f64;
@@ -1191,7 +1369,7 @@ pub fn solve_woodbury(
 
         solve_dense_small(&mut h, &mut g, m)?;
 
-        let mut x = y.clone();
+        let mut x = try_vec_from_slice(&y, "solve_woodbury candidate solution")?;
         for (ck, zk) in g.iter().zip(z_cols.iter()) {
             for (xr, &zr) in x.iter_mut().zip(zk.iter()) {
                 *xr -= ck * zr;
@@ -1229,15 +1407,26 @@ pub fn solve_woodbury(
 // 2. Modified Ibarra–Medina–Krawinkler Bilinear Rotational Hinge (`IMKBilin`)
 // ============================================================================
 
+/// Constitutive variant tag recorded in suite/campaign outputs so downstream audits
+/// distinguish our bilateral-fracture, floored-exhaustion IMKBilin variant from
+/// OpenSees 3.8.0's directional post-fracture residual retention.
+pub const IMK_CONSTITUTIVE_VARIANT: &str = "imk_bilin_bilateral_fracture_floored_exhaustion";
+
 /// Parameters for the Lignos–Krawinkler / Ibarra–Medina–Krawinkler bilinear
 /// rotational hinge (`IMKBilin`).
 ///
-/// Deterioration exhaustion & floor conventions:
-/// - Dimensionless `lam_* >= IMK_LAM_DISABLE_THRESHOLD` (`1e9`, or `f64::INFINITY`)
-///   disables that deterioration mode (`beta = 0`) independent of moment units `my0`.
-/// - When accumulated dimensionless energy reaches capacity (`E_acc / my0 >= lam`),
-///   `beta` is capped at `0.99`, unloading stiffness has a lower floor `0.02 * ke`,
-///   and degraded yield moment has a lower floor `1.001 * mres_my * my0`.
+/// Material variant & deterioration conventions (`IMK_CONSTITUTIVE_VARIANT`):
+/// - **Bilateral terminal fracture:** once `|theta| >= du` is reached in either direction,
+///   the hinge permanently fractures (`fractured = true`) with zero moment and zero
+///   tangent in BOTH directions (unlike OpenSees 3.8.0's directional post-fracture
+///   retention on the opposite side).
+/// - **Dimensionless deterioration disable:** `lam_* >= IMK_LAM_DISABLE_THRESHOLD`
+///   (`1e9`, or `f64::INFINITY`) disables that deterioration mode (`beta = 0`) independent
+///   of moment units `my0`.
+/// - **Floored capacity exhaustion:** when accumulated dimensionless energy reaches
+///   capacity (`E_acc / my0 >= lam`), `beta` is capped at `0.99`, unloading stiffness has
+///   a lower floor `0.02 * ke`, and degraded yield moment has a lower floor
+///   `min(my_old, 1.001 * mres_my * my0)` (never strengthening the hinge).
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 pub struct ImkBilinParams {
     pub ke: f64,
@@ -1539,9 +1728,11 @@ impl ImkBilinState {
     }
 
     /// Exact piecewise-linear integration of a monotonic same-side segment from
-    /// `(th_a, f_a)` to `th_b` (`dir = sign(th_b - th_a)`), splitting at every
-    /// yield, capping, hardening/residual-floor, and elastic/envelope breakpoint so
-    /// split and unsplit steps compute identical work, moment, and tangent.
+    /// `(th_a, f_a)` to `th_b` (`dir = sign(th_b - th_a)`), advancing `(cur_th, cur_f)`
+    /// and the active elastic ray sequentially across every envelope corner and
+    /// ray-envelope intersection so split and unsplit steps produce identical moment,
+    /// tangent, and work (including when severely degraded `ku < ks` detaches off the
+    /// residual floor at the hardening/residual corner).
     ///
     /// Returns `(f_end, k_end, exact_segment_work, yielded_on_segment)`.
     fn integrate_monotonic_segment(
@@ -1567,133 +1758,162 @@ impl ImkBilinState {
         }
 
         let ku = self.ku;
-        let mut pts = [0.0_f64; 8];
-        let mut n_pts = 0usize;
-        let mut push_strict_between = |th: f64| {
-            if !th.is_finite() {
-                return;
-            }
-            let between = if dir > 0 {
-                th > th_a && th < th_b
-            } else {
-                th < th_a && th > th_b
-            };
-            if between && n_pts < pts.len() {
-                pts[n_pts] = th;
-                n_pts += 1;
-            }
-        };
-
-        // Scale-aware slope guards relative to active slopes / elastic stiffness `p.ke`
         let base_slope_tol = (1e-15 * p.ke).max(f64::MIN_POSITIVE);
         let diff_slope_tol = |s1: f64, s2: f64| -> f64 {
             (1e-15 * s1.abs().max(s2.abs()).max(1e-30 * p.ke)).max(f64::MIN_POSITIVE)
         };
 
-        // Helper for intersection of elastic line f_el(th) = f_a + ku*(th - th_a)
-        // with line f(th) = c0 + slope * th: (ku - slope) * th = c0 - (f_a - ku * th_a)
-        let el_intercept = f_a - ku * th_a;
-
-        if active_pos {
+        // Envelope line parameters: f_hard = c_hard + k_hard * th, f_cap = c_cap + k_cap * th, f_res
+        let (k_hard, c_hard, k_cap, c_cap, f_res) = if active_pos {
             let th_y = self.my_p / p.ke;
-            let c_hard = self.my_p - self.ks_p * th_y;
-            let c_cap = self.fcap0_p;
-            let f_res = p.mres_my * p.my0;
-
-            if (self.ks_p - self.kpc_p).abs() > diff_slope_tol(self.ks_p, self.kpc_p) {
-                push_strict_between((c_cap - c_hard) / (self.ks_p - self.kpc_p));
-            }
-            if self.kpc_p.abs() > base_slope_tol {
-                push_strict_between((f_res - c_cap) / self.kpc_p);
-            }
-            if self.ks_p.abs() > base_slope_tol {
-                push_strict_between((f_res - c_hard) / self.ks_p);
-            }
-            if (ku - self.ks_p).abs() > diff_slope_tol(ku, self.ks_p) {
-                push_strict_between((c_hard - el_intercept) / (ku - self.ks_p));
-            }
-            if (ku - self.kpc_p).abs() > diff_slope_tol(ku, self.kpc_p) {
-                push_strict_between((c_cap - el_intercept) / (ku - self.kpc_p));
-            }
-            if ku.abs() > base_slope_tol {
-                push_strict_between((f_res - el_intercept) / ku);
-            }
+            (
+                self.ks_p,
+                self.my_p - self.ks_p * th_y,
+                self.kpc_p,
+                self.fcap0_p,
+                p.mres_my * p.my0,
+            )
         } else {
             let th_y = self.my_n / p.ke;
-            let c_hard = -self.my_n + self.ks_n * th_y;
-            let c_cap = -self.fcap0_n;
-            let f_res = -p.mres_my * p.my0;
-
-            if (self.ks_n - self.kpc_n).abs() > diff_slope_tol(self.ks_n, self.kpc_n) {
-                push_strict_between((c_cap - c_hard) / (self.ks_n - self.kpc_n));
-            }
-            if self.kpc_n.abs() > base_slope_tol {
-                push_strict_between((f_res - c_cap) / self.kpc_n);
-            }
-            if self.ks_n.abs() > base_slope_tol {
-                push_strict_between((f_res - c_hard) / self.ks_n);
-            }
-            if (ku - self.ks_n).abs() > diff_slope_tol(ku, self.ks_n) {
-                push_strict_between((c_hard - el_intercept) / (ku - self.ks_n));
-            }
-            if (ku - self.kpc_n).abs() > diff_slope_tol(ku, self.kpc_n) {
-                push_strict_between((c_cap - el_intercept) / (ku - self.kpc_n));
-            }
-            if ku.abs() > base_slope_tol {
-                push_strict_between((f_res - el_intercept) / ku);
-            }
-        }
-
-        // Sort breakpoints along traversal direction
-        let slice = &mut pts[..n_pts];
-        if dir > 0 {
-            slice.sort_by(|a, b| a.total_cmp(b));
-        } else {
-            slice.sort_by(|a, b| b.total_cmp(a));
-        }
-
-        let eval_at = |th: f64| -> (f64, f64, bool) {
-            let f_el = f_a + ku * (th - th_a);
-            if active_pos {
-                let (env_f, env_k) = self.env_pos(p, th);
-                if f_el > env_f {
-                    (env_f, env_k, true)
-                } else {
-                    (f_el, ku, false)
-                }
-            } else {
-                let (env_f, env_k) = self.env_neg(p, th);
-                if f_el < env_f {
-                    (env_f, env_k, true)
-                } else {
-                    (f_el, ku, false)
-                }
-            }
+            (
+                self.ks_n,
+                -self.my_n + self.ks_n * th_y,
+                self.kpc_n,
+                -self.fcap0_n,
+                -p.mres_my * p.my0,
+            )
         };
 
+        // Fixed envelope corners (independent of current elastic ray)
+        let mut corners = [f64::NAN; 3];
+        let mut n_corners = 0usize;
+        if (k_hard - k_cap).abs() > diff_slope_tol(k_hard, k_cap) {
+            corners[n_corners] = (c_cap - c_hard) / (k_hard - k_cap);
+            n_corners += 1;
+        }
+        if k_cap.abs() > base_slope_tol {
+            corners[n_corners] = (f_res - c_cap) / k_cap;
+            n_corners += 1;
+        }
+        if k_hard.abs() > base_slope_tol {
+            corners[n_corners] = (f_res - c_hard) / k_hard;
+            n_corners += 1;
+        }
+
+        let min_step = 1e-15 * dth.abs();
+        let f_tol = 1e-12 * p.my0;
         let mut work = 0.0_f64;
         let mut yielded = false;
         let mut cur_th = th_a;
         let mut cur_f = f_a;
+        let mut last_k = ku;
 
-        for &next_th in slice.iter() {
-            if (next_th - cur_th).abs() == 0.0 {
-                continue;
+        // Every iteration advances either to a single ray-envelope hit on the current
+        // linear envelope piece or straight to the next envelope corner (at most 3 corners
+        // -> <= 6 exact piecewise-linear pieces; 16 iterations is a strict upper bound).
+        for _iter in 0..16 {
+            let rem = th_b - cur_th;
+            if rem == 0.0 || (dir > 0 && rem <= 0.0) || (dir < 0 && rem >= 0.0) {
+                break;
             }
-            let (next_f, _, y_pt) = eval_at(next_th);
-            work += 0.5 * (cur_f + next_f) * (next_th - cur_th);
-            if y_pt {
+
+            // 1. Find the nearest envelope corner strictly between cur_th and th_b.
+            //    On [cur_th, next_corner], the envelope is a single linear branch!
+            let mut next_corner = th_b;
+            for &c_th in &corners[..n_corners] {
+                if !c_th.is_finite() {
+                    continue;
+                }
+                let ok = if dir > 0 {
+                    c_th > cur_th + min_step && c_th < next_corner - min_step
+                } else {
+                    c_th < cur_th - min_step && c_th > next_corner + min_step
+                };
+                if ok {
+                    next_corner = c_th;
+                }
+            }
+
+            let th_piece_mid = 0.5 * (cur_th + next_corner);
+            let (env_cur, env_piece_mid, k_env_fwd, env_corner) = if active_pos {
+                let (ec, _) = self.env_pos(p, cur_th);
+                let (em, km) = self.env_pos(p, th_piece_mid);
+                let (ee, _) = self.env_pos(p, next_corner);
+                (ec, em, km, ee)
+            } else {
+                let (ec, _) = self.env_neg(p, cur_th);
+                let (em, km) = self.env_neg(p, th_piece_mid);
+                let (ee, _) = self.env_neg(p, next_corner);
+                (ec, em, km, ee)
+            };
+
+            let on_env = if active_pos {
+                cur_f >= env_cur - f_tol
+            } else {
+                cur_f <= env_cur + f_tol
+            };
+            let rides_env = on_env && (ku > k_env_fwd + diff_slope_tol(ku, k_env_fwd));
+
+            let (next_th, next_f, seg_k, seg_yielded) = if rides_env {
+                // Ride this exact linear envelope piece all the way to next_corner
+                (next_corner, env_corner, k_env_fwd, true)
+            } else {
+                // Elastic ray from (cur_th, cur_f) with slope ku; check for a single hit
+                // against the active envelope line on (cur_th, next_corner).
+                let mut target_th = next_corner;
+                let mut hit_env = false;
+                if (ku - k_env_fwd).abs() > diff_slope_tol(ku, k_env_fwd) {
+                    // Use exact line value at cur_th: env_piece_mid - k_env_fwd*(th_piece_mid - cur_th)
+                    let env_line_cur = env_piece_mid - k_env_fwd * (th_piece_mid - cur_th);
+                    let th_hit = cur_th + (env_line_cur - cur_f) / (ku - k_env_fwd);
+                    if th_hit.is_finite() {
+                        let strictly_inside = if dir > 0 {
+                            th_hit > cur_th + min_step && th_hit < next_corner - min_step
+                        } else {
+                            th_hit < cur_th - min_step && th_hit > next_corner + min_step
+                        };
+                        if strictly_inside {
+                            target_th = th_hit;
+                            hit_env = true;
+                        }
+                    }
+                }
+                let f_el = cur_f + ku * (target_th - cur_th);
+                let env_at_target = if active_pos {
+                    self.env_pos(p, target_th).0
+                } else {
+                    self.env_neg(p, target_th).0
+                };
+                if hit_env {
+                    (target_th, env_at_target, ku, false)
+                } else if active_pos {
+                    if f_el > env_at_target + f_tol {
+                        (target_th, env_at_target, k_env_fwd, true)
+                    } else {
+                        (target_th, f_el.min(env_at_target), ku, false)
+                    }
+                } else if f_el < env_at_target - f_tol {
+                    (target_th, env_at_target, k_env_fwd, true)
+                } else {
+                    (target_th, f_el.max(env_at_target), ku, false)
+                }
+            };
+
+            let sub_dth = next_th - cur_th;
+            work += (0.5 * cur_f + 0.5 * next_f) * sub_dth;
+            if seg_yielded {
                 yielded = true;
             }
             cur_th = next_th;
             cur_f = next_f;
+            last_k = seg_k;
+
+            if cur_th == th_b {
+                break;
+            }
         }
-        let (end_f, end_k, y_end) = eval_at(th_b);
-        work += 0.5 * (cur_f + end_f) * (th_b - cur_th);
-        if y_end {
-            yielded = true;
-        }
-        (end_f, end_k, work, yielded)
+
+        (cur_f, last_k, work, yielded)
     }
 
     /// Pure trial evaluation from committed `self` to `theta_trial`.
@@ -1708,7 +1928,7 @@ impl ImkBilinState {
         }
         let mut s = *self;
 
-        // Terminal fracture check BEFORE small-increment early return (P1 #5, P0 #6)
+        // Terminal bilateral fracture check BEFORE small-increment early return
         if s.fractured {
             s.theta = theta_trial;
             s.moment = 0.0;
@@ -1743,7 +1963,7 @@ impl ImkBilinState {
         let f0 = self.moment;
         let th0 = self.theta;
 
-        // 1. Check unloading reversal -> apply unloading stiffness degradation beta_K
+        // 1. Check unloading reversal -> apply unloading stiffness degradation beta_K.
         // Only charge NEW plastic work not yet charged on this excursion.
         // Uses explicit `excursion_side` so reversals from a zero-moment residual
         // plateau (`mres_my == 0.0`, `f0 == 0.0`) still degrade Ku cleanly.
@@ -1752,7 +1972,12 @@ impl ImkBilinState {
                 || (f0 < 0.0 && dir > 0)
                 || (f0 == 0.0 && self.excursion_side != 0 && dir == -self.excursion_side));
         if is_reversal && s.yielded_in_exc {
-            let e_el = (f0 * f0) / (2.0 * s.ku.max(1e-6 * p.ke));
+            // Compute recoverable elastic energy in overflow-safe order: 0.5 * (f0 / ku) * f0
+            let ku_eff = s.ku.max(1e-6 * p.ke);
+            let e_el = 0.5 * (f0 / ku_eff) * f0;
+            if !e_el.is_finite() {
+                return Err("Nonfinite recoverable elastic energy in IMKBilin reversal".into());
+            }
             let plastic_in_exc = (s.e_exc - e_el).max(0.0);
             let ei_k = (plastic_in_exc - s.e_k_charged).max(0.0);
             if ei_k > 0.0 {
@@ -1774,8 +1999,12 @@ impl ImkBilinState {
             || (f0 == 0.0 && self.excursion_side < 0 && dir > 0);
 
         let (f_end, k_end, seg_work) = if crossed_pos_to_neg || crossed_neg_to_pos {
-            let th_zero = if f0 == 0.0 { th0 } else { th0 - f0 / s.ku };
-            let d_e_to_zero = 0.5 * f0 * (th_zero - th0);
+            let d_th_zero = if f0 == 0.0 { 0.0 } else { -f0 / s.ku };
+            let th_zero = th0 + d_th_zero;
+            let d_e_to_zero = 0.5 * d_th_zero * f0;
+            if !th_zero.is_finite() || !d_e_to_zero.is_finite() {
+                return Err("Nonfinite zero-crossing work in IMKBilin".into());
+            }
             let ei = (s.e_exc + d_e_to_zero).max(0.0);
             s.e_exc = 0.0;
             s.e_k_charged = 0.0;
@@ -1788,24 +2017,33 @@ impl ImkBilinState {
                 let beta_c = Self::compute_beta(ei, s.e_acc_c, p.lam_c, p.my0, p.c_c);
                 let m_res = p.mres_my * p.my0;
 
-                if crossed_pos_to_neg {
-                    let my_old = s.my_n;
-                    s.my_n = ((1.0 - beta_s) * s.my_n).max(m_res * 1.001);
-                    s.ks_n *= 1.0 - beta_s;
-                    if my_old > m_res {
-                        let ratio = ((s.my_n - m_res) / (my_old - m_res)).clamp(0.05, 1.0);
-                        s.kpc_n *= ratio;
+                if beta_s > 0.0 {
+                    if crossed_pos_to_neg {
+                        let my_old = s.my_n;
+                        let my_floor = (m_res * 1.001).min(my_old);
+                        s.my_n = ((1.0 - beta_s) * my_old).max(my_floor);
+                        s.ks_n *= 1.0 - beta_s;
+                        if my_old > m_res {
+                            let ratio = ((s.my_n - m_res) / (my_old - m_res)).clamp(0.05, 1.0);
+                            s.kpc_n *= ratio;
+                        }
+                    } else {
+                        let my_old = s.my_p;
+                        let my_floor = (m_res * 1.001).min(my_old);
+                        s.my_p = ((1.0 - beta_s) * my_old).max(my_floor);
+                        s.ks_p *= 1.0 - beta_s;
+                        if my_old > m_res {
+                            let ratio = ((s.my_p - m_res) / (my_old - m_res)).clamp(0.05, 1.0);
+                            s.kpc_p *= ratio;
+                        }
                     }
-                    s.fcap0_n *= 1.0 - beta_c;
-                } else {
-                    let my_old = s.my_p;
-                    s.my_p = ((1.0 - beta_s) * s.my_p).max(m_res * 1.001);
-                    s.ks_p *= 1.0 - beta_s;
-                    if my_old > m_res {
-                        let ratio = ((s.my_p - m_res) / (my_old - m_res)).clamp(0.05, 1.0);
-                        s.kpc_p *= ratio;
+                }
+                if beta_c > 0.0 {
+                    if crossed_pos_to_neg {
+                        s.fcap0_n *= 1.0 - beta_c;
+                    } else {
+                        s.fcap0_p *= 1.0 - beta_c;
                     }
-                    s.fcap0_p *= 1.0 - beta_c;
                 }
             }
 
@@ -1850,6 +2088,21 @@ impl ImkBilinState {
         s.signed_path_work += seg_work;
         s.last_dir = dir;
         s.max_abs_theta = s.max_abs_theta.max(theta_trial.abs());
+
+        if !f_end.is_finite()
+            || !k_end.is_finite()
+            || !seg_work.is_finite()
+            || !s.ku.is_finite()
+            || !s.my_p.is_finite()
+            || !s.my_n.is_finite()
+            || !s.e_exc.is_finite()
+            || !s.e_acc_s.is_finite()
+            || !s.e_acc_c.is_finite()
+            || !s.e_acc_k.is_finite()
+            || !s.signed_path_work.is_finite()
+        {
+            return Err("Nonfinite IMKBilin state during trial evaluation".into());
+        }
 
         if reaches_fracture {
             s.theta = theta_trial;
@@ -2989,7 +3242,7 @@ impl SmfModel2D {
 
             k_t.add_unchecked(col.uy_top, col.uy_top, col.ea_l);
 
-            // Exact horizontal-row / vertical-column P-Delta tangent cross-terms (P0 #3)
+            // Exact horizontal-row / vertical-column P-Delta tangent cross-terms
             if k_xy != 0.0 {
                 k_t.add_unchecked(col.ux_top, col.uy_top, k_xy);
                 if let Some(uy_b) = col.uy_bot {
@@ -3603,6 +3856,11 @@ impl SmfModel2D {
         let theta_limit = (0.5_f64 / cd).clamp(0.10, 0.25);
         let t1_actual = self.modal.periods[0];
         let w_tot = (n as f64) * self.spec.p_floor_n;
+        if !w_tot.is_finite() || w_tot <= 0.0 {
+            return Err(format!(
+                "audit_code_compliance: invalid total seismic weight w_tot={w_tot}"
+            ));
+        }
 
         struct StaticCaseOut {
             max_drift: f64,
@@ -3614,15 +3872,43 @@ impl SmfModel2D {
             floor_forces: Vec<f64>,
         }
 
-        let solve_static = |k_mat: &BandedMatrix, v_base_el: f64, k_exp: f64| -> Result<StaticCaseOut, String> {
+        let solve_static = |k_mat: &BandedMatrix,
+                            v_base_el: f64,
+                            k_exp: f64,
+                            case_label: &str|
+         -> Result<StaticCaseOut, String> {
+            if !v_base_el.is_finite() || v_base_el <= 0.0 {
+                return Err(format!(
+                    "audit_code_compliance ({case_label}): derived base shear v_base_el={v_base_el} must be finite and > 0"
+                ));
+            }
             let k_lu = k_mat.factorize_lu()?;
             let v_elf = try_asce_elf_shear_profile(n, k_exp)?;
-            let mut f_elf = vec![0.0; self.n_dof];
-            let mut floor_forces = Vec::with_capacity(n);
+            let mut f_elf = try_vec_zeroed(self.n_dof, "audit_code_compliance f_elf")?;
+            let mut floor_forces = Vec::new();
+            floor_forces
+                .try_reserve_exact(n)
+                .map_err(|e| format!("audit_code_compliance floor_forces OOM: {e}"))?;
             for j in 0..n {
                 let v_below = v_elf[j] * v_base_el;
-                let v_above = if j + 1 < n { v_elf[j + 1] * v_base_el } else { 0.0 };
+                let v_above = if j + 1 < n {
+                    v_elf[j + 1] * v_base_el
+                } else {
+                    0.0
+                };
+                if !v_below.is_finite() || v_below <= 0.0 || !v_above.is_finite() {
+                    return Err(format!(
+                        "audit_code_compliance ({case_label}): invalid story shear at story {} (v_below={v_below}, v_above={v_above})",
+                        j + 1
+                    ));
+                }
                 let fj = v_below - v_above;
+                if !fj.is_finite() {
+                    return Err(format!(
+                        "audit_code_compliance ({case_label}): nonfinite story force at story {}",
+                        j + 1
+                    ));
+                }
                 f_elf[self.ux_dofs[j]] = fj;
                 floor_forces.push(fj);
             }
@@ -3633,21 +3919,52 @@ impl SmfModel2D {
             let mut max_drift_story = 1usize;
             let mut max_theta = 0.0_f64;
             let mut max_theta_story = 1usize;
-            let mut drifts = Vec::with_capacity(n);
-            let mut thetas = Vec::with_capacity(n);
+            let mut drifts = Vec::new();
+            drifts
+                .try_reserve_exact(n)
+                .map_err(|e| format!("audit_code_compliance drifts OOM: {e}"))?;
+            let mut thetas = Vec::new();
+            thetas
+                .try_reserve_exact(n)
+                .map_err(|e| format!("audit_code_compliance thetas OOM: {e}"))?;
             let mut u_prev = 0.0;
             for j in 0..n {
                 let ux = u_el[self.ux_dofs[j]];
+                if !ux.is_finite() {
+                    return Err(format!(
+                        "audit_code_compliance ({case_label}): nonfinite lateral displacement at story {}",
+                        j + 1
+                    ));
+                }
                 let delta_xe = (ux - u_prev).abs();
                 let idr_des = (cd * delta_xe) / self.spec.h_story;
+                if !delta_xe.is_finite() || !idr_des.is_finite() {
+                    return Err(format!(
+                        "audit_code_compliance ({case_label}): nonfinite story drift at story {}",
+                        j + 1
+                    ));
+                }
                 drifts.push(idr_des);
                 if idr_des > max_drift {
                     max_drift = idr_des;
                     max_drift_story = j + 1;
                 }
                 let v_j = v_elf[j] * v_base_el;
+                let denom = v_j * self.spec.h_story;
                 let p_j = ((n - j) as f64) * self.spec.p_floor_n;
-                let theta_j = (p_j * delta_xe) / (v_j * self.spec.h_story);
+                if !denom.is_finite() || denom <= 0.0 || !p_j.is_finite() {
+                    return Err(format!(
+                        "audit_code_compliance ({case_label}): invalid P-Delta stability denominator at story {} (V_j*h={denom})",
+                        j + 1
+                    ));
+                }
+                let theta_j = (p_j * delta_xe) / denom;
+                if !theta_j.is_finite() {
+                    return Err(format!(
+                        "audit_code_compliance ({case_label}): nonfinite stability coefficient theta at story {}",
+                        j + 1
+                    ));
+                }
                 thetas.push(theta_j);
                 if theta_j > max_theta {
                     max_theta = theta_j;
@@ -3668,15 +3985,20 @@ impl SmfModel2D {
 
         let k2nd = self.assemble_initial_stiffness()?;
         let v_design_capped = self.spec.v_base_n / omega_0;
-        let c_2nd = solve_static(&k2nd, v_design_capped, self.spec.k_elf)?;
+        let c_2nd = solve_static(&k2nd, v_design_capped, self.spec.k_elf, "2nd_order_capped")?;
 
         let k1st = self.assemble_initial_stiffness_first_order()?;
         let cs_uncapped = (1.0 / 8.0_f64).min(0.6 / (t1_actual * 8.0));
         let v_design_uncapped = cs_uncapped * w_tot;
-        let c_1st_kf = solve_static(&k1st, v_design_uncapped, self.spec.k_elf)?;
+        let c_1st_kf = solve_static(
+            &k1st,
+            v_design_uncapped,
+            self.spec.k_elf,
+            "1st_order_uncapped_kfixed",
+        )?;
 
         let k_t1 = (1.0 + 0.5 * (t1_actual - 0.5)).clamp(1.0, 2.0);
-        let c_1st_kt1 = solve_static(&k1st, v_design_uncapped, k_t1)?;
+        let c_1st_kt1 = solve_static(&k1st, v_design_uncapped, k_t1, "1st_order_uncapped_kt1")?;
 
         let mut min_scwb_int = f64::INFINITY;
         let mut min_scwb_ext = f64::INFINITY;
@@ -3684,10 +4006,26 @@ impl SmfModel2D {
             let mp_b = self.spec.beams[j].mp;
             let mc_int_below = self.spec.cols_int[j].mp;
             let mc_ext_below = self.spec.cols_ext[j].mp;
-            let mc_int_above = if j + 1 < n { self.spec.cols_int[j + 1].mp } else { 0.0 };
-            let mc_ext_above = if j + 1 < n { self.spec.cols_ext[j + 1].mp } else { 0.0 };
-            min_scwb_int = min_scwb_int.min((mc_int_below + mc_int_above) / (2.0 * mp_b));
-            min_scwb_ext = min_scwb_ext.min((mc_ext_below + mc_ext_above) / mp_b);
+            let mc_int_above = if j + 1 < n {
+                self.spec.cols_int[j + 1].mp
+            } else {
+                0.0
+            };
+            let mc_ext_above = if j + 1 < n {
+                self.spec.cols_ext[j + 1].mp
+            } else {
+                0.0
+            };
+            let r_int = (mc_int_below + mc_int_above) / (2.0 * mp_b);
+            let r_ext = (mc_ext_below + mc_ext_above) / mp_b;
+            if !r_int.is_finite() || !r_ext.is_finite() {
+                return Err(format!(
+                    "audit_code_compliance: nonfinite SCWB ratio at story {}",
+                    j + 1
+                ));
+            }
+            min_scwb_int = min_scwb_int.min(r_int);
+            min_scwb_ext = min_scwb_ext.min(r_ext);
         }
 
         let make_case = |c: StaticCaseOut, case_name: &str| ComplianceCaseAudit {
@@ -3708,20 +4046,50 @@ impl SmfModel2D {
         let case_1st_uncapped_kfixed = make_case(c_1st_kf, "1st_order_uncapped_kfixed");
         let case_1st_uncapped_kt1 = make_case(c_1st_kt1, "1st_order_uncapped_kt1");
 
-        // Governing drift and P-Delta summaries explicitly align demand, story, limit,
-        // and pass flag to the SAME declared governing case (`1st_order_uncapped_kfixed`).
+        // Independently select the true worst-case envelope across all three static cases
+        let all_cases = [
+            &case_2nd_capped,
+            &case_1st_uncapped_kfixed,
+            &case_1st_uncapped_kt1,
+        ];
+        let mut env_drift = all_cases[0];
+        let mut env_pdelta = all_cases[0];
+        for &c in &all_cases[1..] {
+            if c.max_drift > env_drift.max_drift {
+                env_drift = c;
+            }
+            if c.max_theta > env_pdelta.max_theta {
+                env_pdelta = c;
+            }
+        }
+        let envelope_drift_case = env_drift.case_name.clone();
+        let envelope_drift_demand = env_drift.max_drift;
+        let envelope_drift_story = env_drift.max_drift_story;
+        let envelope_drift_pass = all_cases.iter().all(|c| c.drift_pass);
+        let envelope_pdelta_case = env_pdelta.case_name.clone();
+        let envelope_pdelta_demand = env_pdelta.max_theta;
+        let envelope_pdelta_story = env_pdelta.max_theta_story;
+        let envelope_pdelta_pass = all_cases.iter().all(|c| c.pdelta_pass);
+
         Ok(ComplianceAudit {
             screening_basis: "nominal_FyZ_Cd5.5_Omega0_3.2_drift0.020".to_string(),
-            governing_drift_case: case_1st_uncapped_kfixed.case_name.clone(),
-            governing_drift_demand: case_1st_uncapped_kfixed.max_drift,
-            governing_drift_story: case_1st_uncapped_kfixed.max_drift_story,
+            prescribed_case: case_1st_uncapped_kfixed.case_name.clone(),
+            prescribed_drift_demand: case_1st_uncapped_kfixed.max_drift,
+            prescribed_drift_story: case_1st_uncapped_kfixed.max_drift_story,
             drift_limit,
-            governing_drift_pass: case_1st_uncapped_kfixed.drift_pass,
-            governing_pdelta_case: case_1st_uncapped_kfixed.case_name.clone(),
-            governing_pdelta_demand: case_1st_uncapped_kfixed.max_theta,
-            governing_pdelta_story: case_1st_uncapped_kfixed.max_theta_story,
+            prescribed_drift_pass: case_1st_uncapped_kfixed.drift_pass,
+            prescribed_pdelta_demand: case_1st_uncapped_kfixed.max_theta,
+            prescribed_pdelta_story: case_1st_uncapped_kfixed.max_theta_story,
             theta_limit,
-            governing_pdelta_pass: case_1st_uncapped_kfixed.pdelta_pass,
+            prescribed_pdelta_pass: case_1st_uncapped_kfixed.pdelta_pass,
+            envelope_drift_case,
+            envelope_drift_demand,
+            envelope_drift_story,
+            envelope_drift_pass,
+            envelope_pdelta_case,
+            envelope_pdelta_demand,
+            envelope_pdelta_story,
+            envelope_pdelta_pass,
             min_scwb_int,
             min_scwb_ext,
             scwb_pass: min_scwb_int >= 1.0 && min_scwb_ext >= 1.0,
@@ -3787,6 +4155,7 @@ impl SmfModel2D {
         let mut roof_u = vec![0.0];
         let mut v_base = vec![0.0];
         let mut v_max = 0.0_f64;
+        let mut v_max_roof_disp_m = 0.0_f64;
         let mut max_force_res_rel: Option<f64> = None;
 
         // Single displacement-controlled Newton substep kernel.
@@ -3904,6 +4273,8 @@ impl SmfModel2D {
                 let mut h_stage = h_comm.clone();
                 let mut stage_f_res: Option<f64> = None;
                 let mut stage_vmax = v_max;
+                let mut stage_vmax_u = v_max_roof_disp_m;
+                let mut stage_peak_pt: Option<(f64, f64)> = None;
                 let mut all_ok = true;
 
                 for _sub in 0..nsub {
@@ -3916,7 +4287,12 @@ impl SmfModel2D {
                         &mut h_stage,
                     ) {
                         stage_f_res = Some(stage_f_res.map_or(f_res, |p| p.max(f_res)));
-                        stage_vmax = stage_vmax.max(lam_stage * sum_p);
+                        let vb = lam_stage * sum_p;
+                        if vb > stage_vmax {
+                            stage_vmax = vb;
+                            stage_vmax_u = u_stage[roof_dof];
+                            stage_peak_pt = Some((u_stage[roof_dof], vb));
+                        }
                     } else {
                         all_ok = false;
                         break;
@@ -3932,8 +4308,20 @@ impl SmfModel2D {
                             Some(max_force_res_rel.map_or(fr, |prev| prev.max(fr)));
                     }
                     v_max = stage_vmax;
-                    roof_u.push(u[roof_dof]);
-                    v_base.push(lam * sum_p);
+                    v_max_roof_disp_m = stage_vmax_u;
+                    let u_end = u[roof_dof];
+                    let v_end = lam * sum_p;
+                    // Retain any strictly higher interior substep peak so the stored curve
+                    // always contains the exact (u_at_vmax, v_max) coordinate monotonically.
+                    if let Some((u_pk, v_pk)) = stage_peak_pt {
+                        let last_u = roof_u.last().copied().unwrap_or(f64::NEG_INFINITY);
+                        if u_pk > last_u && u_pk < u_end && v_pk > v_end {
+                            roof_u.push(u_pk);
+                            v_base.push(v_pk);
+                        }
+                    }
+                    roof_u.push(u_end);
+                    v_base.push(v_end);
                     step_accepted = true;
                     break;
                 }
@@ -3952,6 +4340,7 @@ impl SmfModel2D {
             roof_disp_m: roof_u,
             v_base_n: v_base,
             v_max_n: v_max,
+            v_max_roof_disp_m,
             converged_to_target,
             achieved_roof_drift,
             max_force_res_rel,
@@ -4051,13 +4440,14 @@ impl SmfModel2D {
         ]
     }
 
-    /// Unified nonlinear dynamic time-history driver (P0 #7):
-    /// - Shared time-grid validation and consistent nonzero-`ag[0]` initialization (P0 #4)
+    /// Unified nonlinear dynamic time-history driver:
+    /// - Shared time-grid validation and consistent nonzero-`ag[0]` initialization
     /// - 1/4/16/64 adaptive substepping from clean committed state + observer snapshots
     /// - Dimensionless overflow-resistant displacement + post-update force-residual check
     /// - Transactional observer updates on EVERY accepted substep (published ONLY if
     ///   the retry path succeeds or reaches a verified physical drift crossing)
-    /// - Distinct `Survived` / `DriftCrossing` / `Nonconverged` outcome (P0 #2).
+    /// - Distinct `Survived` / `DriftCrossing` / `Nonconverged` outcome.
+    #[allow(clippy::too_many_arguments)]
     fn run_dynamic_core<O: DynamicObserver>(
         &self,
         ag: &[f64],
@@ -4065,9 +4455,18 @@ impl SmfModel2D {
         scale: f64,
         damping_mode: DampingMode,
         collapse_idr: f64,
+        exact_intervals: Option<usize>,
         mut observer: O,
     ) -> Result<DynamicCoreSummary<O>, String> {
-        let grid = validate_time_grid(ag, dt, scale, damping_mode, collapse_idr, self.modal.periods[0])?;
+        let grid = validate_time_grid(
+            ag,
+            dt,
+            scale,
+            damping_mode,
+            collapse_idr,
+            self.modal.periods[0],
+            exact_intervals,
+        )?;
         let n = self.spec.n_stories;
         let ndof = self.n_dof;
         let hs = self.spec.h_story;
@@ -4144,7 +4543,7 @@ impl SmfModel2D {
             }
         }
 
-        // Consistent initial conditions at t = 0 for arbitrary ag[0] (P0 #4):
+        // Consistent initial conditions at t = 0 for arbitrary ag[0]:
         // u(0) = 0, v(0) = 0 => f_int(0) = 0, f_damp(0) = 0, p_ext(0) = -M * iota_x * ag0,
         // and a(0) = -iota_x * ag0 satisfies M*a(0) + C*v(0) + f_int(0) = p_ext(0) identically
         // on both massive and massless DOFs.
@@ -4166,6 +4565,7 @@ impl SmfModel2D {
             w_ext: 0.0,
             w_int: 0.0,
             d_visc: 0.0,
+            energy_telemetry_valid: true,
             max_step_force_res_rel: None,
             max_step_energy_defect: None,
             max_accepted_newton_iters: 0,
@@ -4366,26 +4766,44 @@ impl SmfModel2D {
                 return false;
             }
 
-            // Discrete Newmark trapezoidal work-energy increment
-            let mut d_we = 0.0_f64;
-            let mut d_wi = 0.0_f64;
-            let mut d_dv = 0.0_f64;
-            let mut d_ek = 0.0_f64;
-            for i in 0..ndof {
-                let du = u_tr[i] - st.u[i];
-                d_we += 0.5 * (st.p_ext[i] + p_next[i]) * du;
-                d_wi += 0.5 * (st.f_int[i] + f_int_tr[i]) * du;
-                d_dv += 0.5 * (st.f_damp[i] + f_damp_tr[i]) * du;
-                d_ek += 0.5 * self.mass_diag[i] * (v_tr[i] * v_tr[i] - st.v[i] * st.v[i]);
+            // Discrete Newmark trapezoidal work-energy increment with strict finiteness guard
+            if st.energy_telemetry_valid {
+                let mut d_we = 0.0_f64;
+                let mut d_wi = 0.0_f64;
+                let mut d_dv = 0.0_f64;
+                let mut d_ek = 0.0_f64;
+                for i in 0..ndof {
+                    let du = u_tr[i] - st.u[i];
+                    d_we += (0.5 * st.p_ext[i] + 0.5 * p_next[i]) * du;
+                    d_wi += (0.5 * st.f_int[i] + 0.5 * f_int_tr[i]) * du;
+                    d_dv += (0.5 * st.f_damp[i] + 0.5 * f_damp_tr[i]) * du;
+                    d_ek += (0.5 * self.mass_diag[i]) * ((v_tr[i] - st.v[i]) * (v_tr[i] + st.v[i]));
+                }
+                let next_we = st.w_ext + d_we;
+                let next_wi = st.w_int + d_wi;
+                let next_dv = st.d_visc + d_dv;
+                let step_def = (d_we - (d_ek + d_wi + d_dv)).abs();
+                if d_we.is_finite()
+                    && d_wi.is_finite()
+                    && d_dv.is_finite()
+                    && d_ek.is_finite()
+                    && next_we.is_finite()
+                    && next_wi.is_finite()
+                    && next_dv.is_finite()
+                    && step_def.is_finite()
+                {
+                    st.w_ext = next_we;
+                    st.w_int = next_wi;
+                    st.d_visc = next_dv;
+                    st.max_step_energy_defect = Some(
+                        st.max_step_energy_defect
+                            .map_or(step_def, |prev| prev.max(step_def)),
+                    );
+                } else {
+                    st.energy_telemetry_valid = false;
+                    st.max_step_energy_defect = None;
+                }
             }
-            st.w_ext += d_we;
-            st.w_int += d_wi;
-            st.d_visc += d_dv;
-            let step_def = (d_we - (d_ek + d_wi + d_dv)).abs();
-            st.max_step_energy_defect = Some(
-                st.max_step_energy_defect
-                    .map_or(step_def, |prev| prev.max(step_def)),
-            );
             st.max_step_force_res_rel = Some(
                 st.max_step_force_res_rel
                     .map_or(post_f_res_rel, |prev| prev.max(post_f_res_rel)),
@@ -4502,18 +4920,23 @@ impl SmfModel2D {
             .mass_diag
             .iter()
             .zip(state.v.iter())
-            .map(|(&m, &v)| 0.5 * m * v * v)
+            .map(|(&m, &v)| (0.5 * m) * v * v)
             .sum();
 
-        let energy_residual = if state.accepted_substeps > 0 {
-            let denom = state
-                .w_ext
-                .abs()
-                .max(e_kin + state.w_int.abs() + state.d_visc.abs())
-                .max(1.0);
-            Some((state.w_ext - (e_kin + state.w_int + state.d_visc)).abs() / denom)
+        let (energy_residual, energy_telemetry_overflowed) = if state.accepted_substeps == 0 {
+            (None, false)
+        } else if !state.energy_telemetry_valid || !e_kin.is_finite() {
+            (None, true)
         } else {
-            None
+            let sum_abs = e_kin + state.w_int.abs() + state.d_visc.abs();
+            let denom = state.w_ext.abs().max(sum_abs).max(1.0);
+            let numer = (state.w_ext - (e_kin + state.w_int + state.d_visc)).abs();
+            let er = numer / denom;
+            if sum_abs.is_finite() && denom.is_finite() && numer.is_finite() && er.is_finite() {
+                (Some(er), false)
+            } else {
+                (None, true)
+            }
         };
 
         let mut max_beam_rot = 0.0_f64;
@@ -4534,8 +4957,13 @@ impl SmfModel2D {
             w_int_j: state.w_int,
             d_visc_j: state.d_visc,
             energy_residual,
+            energy_telemetry_overflowed,
             max_step_force_res_rel: state.max_step_force_res_rel,
-            max_step_energy_defect: state.max_step_energy_defect,
+            max_step_energy_defect: if energy_telemetry_overflowed {
+                None
+            } else {
+                state.max_step_energy_defect
+            },
             max_beam_hinge_rad: max_beam_rot,
             max_col_hinge_rad: max_col_rot,
             accepted_substeps: state.accepted_substeps,
@@ -4557,15 +4985,50 @@ impl SmfModel2D {
         collapse_idr: f64,
         record_trace: bool,
     ) -> Result<TimeHistoryResult, String> {
+        self.run_time_history_with_intervals(
+            ag,
+            dt,
+            scale,
+            damping_mode,
+            collapse_idr,
+            record_trace,
+            None,
+        )
+    }
+
+    /// Nonlinear dynamic time-history analysis with an optional explicit total step count
+    /// `exact_intervals` (`>= ag.len()`), enabling time-step refinement sweeps to match
+    /// an exact common physical stopping time `exact_intervals * dt`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn run_time_history_with_intervals(
+        &self,
+        ag: &[f64],
+        dt: f64,
+        scale: f64,
+        damping_mode: DampingMode,
+        collapse_idr: f64,
+        record_trace: bool,
+        exact_intervals: Option<usize>,
+    ) -> Result<TimeHistoryResult, String> {
         let obs = BasicTraceObserver {
             peak_idrs: vec![0.0; self.spec.n_stories],
             roof_max_m: 0.0,
             roof_peak_time_s: 0.0,
             record_trace,
-            roof_trace: Vec::new(),
-            roof_trace_times_s: Vec::new(),
+            // Include the initial (t = 0, u_roof = 0) state when recording traces so
+            // roof_peak_time_s = 0.0 (e.g. zero input) is always present in the trace.
+            roof_trace: if record_trace { vec![0.0] } else { Vec::new() },
+            roof_trace_times_s: if record_trace { vec![0.0] } else { Vec::new() },
         };
-        let core = self.run_dynamic_core(ag, dt, scale, damping_mode, collapse_idr, obs)?;
+        let core = self.run_dynamic_core(
+            ag,
+            dt,
+            scale,
+            damping_mode,
+            collapse_idr,
+            exact_intervals,
+            obs,
+        )?;
         let (collapsed, nonconverged, coll_cause, coll_story, coll_time_s, max_idr_at_coll) =
             match core.outcome {
                 DynamicOutcome::Survived => (false, false, "none".to_string(), 0, 0.0, 0.0),
@@ -4612,6 +5075,7 @@ impl SmfModel2D {
             w_int_j: core.w_int_j,
             d_visc_j: core.d_visc_j,
             energy_residual: core.energy_residual,
+            energy_telemetry_overflowed: core.energy_telemetry_overflowed,
             max_step_force_res_rel: core.max_step_force_res_rel,
             max_step_energy_defect: core.max_step_energy_defect,
             max_beam_hinge_rad: core.max_beam_hinge_rad,
@@ -4646,7 +5110,7 @@ impl SmfModel2D {
             peak_top_to_base_shear_ratio_post_yield: 0.0,
             peak_idrs: vec![0.0; self.spec.n_stories],
         };
-        let core = self.run_dynamic_core(ag, dt, scale, damping_mode, collapse_idr, obs)?;
+        let core = self.run_dynamic_core(ag, dt, scale, damping_mode, collapse_idr, None, obs)?;
         let (collapsed, coll_story, coll_time_s) = match core.outcome {
             DynamicOutcome::Survived => (false, 0, 0.0),
             DynamicOutcome::DriftCrossing { story, time_s, .. } => (true, story, time_s),
@@ -4701,7 +5165,7 @@ impl SmfModel2D {
             sync_at_peak_vn_col: [0.0; 10],
             sync_at_coll: [0.0; 10],
         };
-        let core = self.run_dynamic_core(ag, dt, scale, damping_mode, collapse_idr, obs)?;
+        let core = self.run_dynamic_core(ag, dt, scale, damping_mode, collapse_idr, None, obs)?;
         let (collapsed, coll_story, coll_time_s) = match core.outcome {
             DynamicOutcome::Survived => (false, 0, 0.0),
             DynamicOutcome::DriftCrossing { story, time_s, .. } => (true, story, time_s),
@@ -4755,6 +5219,37 @@ struct TimeGridSpec {
     c4_max: f64,
 }
 
+/// Compute the default total time-history interval count `ag_len + ceil(2 * T1 / dt)`
+/// so time-step refinement sweeps (`dt / fac`) can multiply the base interval count by
+/// `fac` and guarantee an identical physical stopping time `n_intervals * dt`.
+pub fn default_time_history_intervals(ag_len: usize, dt: f64, t1: f64) -> Result<usize, String> {
+    if ag_len == 0 {
+        return Err("Ground-motion acceleration array is empty".into());
+    }
+    if !dt.is_finite() || dt <= 0.0 {
+        return Err(format!("Time step dt={dt} must be finite and > 0"));
+    }
+    if !t1.is_finite() || t1 <= 0.0 {
+        return Err(format!("Fundamental period t1={t1} must be finite and > 0"));
+    }
+    let pad_f = (2.0 * (t1 / dt)).ceil();
+    if !pad_f.is_finite() || pad_f < 0.0 || pad_f > (MAX_TIME_STEPS as f64) {
+        return Err(format!(
+            "Free-vibration padding steps {pad_f} exceed limit {MAX_TIME_STEPS} (t1={t1}, dt={dt})"
+        ));
+    }
+    let n_pad = pad_f as usize;
+    let n_intervals = ag_len
+        .checked_add(n_pad)
+        .ok_or_else(|| "Time-history step count overflow".to_string())?;
+    if n_intervals > MAX_TIME_STEPS {
+        return Err(format!(
+            "Total time steps {n_intervals} exceed MAX_TIME_STEPS={MAX_TIME_STEPS}"
+        ));
+    }
+    Ok(n_intervals)
+}
+
 fn validate_time_grid(
     ag: &[f64],
     dt: f64,
@@ -4762,6 +5257,7 @@ fn validate_time_grid(
     damping_mode: DampingMode,
     collapse_idr: f64,
     t1: f64,
+    exact_intervals: Option<usize>,
 ) -> Result<TimeGridSpec, String> {
     if ag.is_empty() {
         return Err("Ground-motion acceleration array is empty".into());
@@ -4783,22 +5279,23 @@ fn validate_time_grid(
     }
     damping_mode.validate()?;
 
-    let pad_f = (2.0 * (t1 / dt)).ceil();
-    if !pad_f.is_finite() || pad_f < 0.0 || pad_f > (MAX_TIME_STEPS as f64) {
-        return Err(format!(
-            "Free-vibration padding steps {pad_f} exceed limit {MAX_TIME_STEPS} (t1={t1}, dt={dt})"
-        ));
-    }
-    let n_pad = pad_f as usize;
-    let n_intervals = ag
-        .len()
-        .checked_add(n_pad)
-        .ok_or_else(|| "Time-history step count overflow".to_string())?;
-    if n_intervals > MAX_TIME_STEPS {
-        return Err(format!(
-            "Total time steps {n_intervals} exceed MAX_TIME_STEPS={MAX_TIME_STEPS}"
-        ));
-    }
+    let n_intervals = match exact_intervals {
+        Some(n_req) => {
+            if n_req < ag.len() {
+                return Err(format!(
+                    "Requested exact_intervals={n_req} is smaller than record length {}",
+                    ag.len()
+                ));
+            }
+            if n_req > MAX_TIME_STEPS {
+                return Err(format!(
+                    "Requested exact_intervals={n_req} exceeds MAX_TIME_STEPS={MAX_TIME_STEPS}"
+                ));
+            }
+            n_req
+        }
+        None => default_time_history_intervals(ag.len(), dt, t1)?,
+    };
 
     // Validate derived physical duration and Newmark coefficients across all substep factors
     let total_duration = (n_intervals as f64) * dt;
@@ -4849,6 +5346,7 @@ struct DynamicStepState {
     w_ext: f64,
     w_int: f64,
     d_visc: f64,
+    energy_telemetry_valid: bool,
     max_step_force_res_rel: Option<f64>,
     max_step_energy_defect: Option<f64>,
     max_accepted_newton_iters: usize,
@@ -4864,6 +5362,7 @@ struct DynamicCoreSummary<O> {
     w_int_j: f64,
     d_visc_j: f64,
     energy_residual: Option<f64>,
+    energy_telemetry_overflowed: bool,
     max_step_force_res_rel: Option<f64>,
     max_step_energy_defect: Option<f64>,
     max_beam_hinge_rad: f64,
@@ -5417,12 +5916,19 @@ pub fn load_catalog_bin<P: AsRef<Path>>(path: P) -> Result<Vec<GroundMotionRecor
 /// Checked exact piecewise-linear Duhamel SDOF spectral pseudo-acceleration `Sa(T, zeta)`
 /// in `m/s^2` (sampled at `dt` intervals, including `ceil(2*T/dt)` free-vibration padding
 /// and the terminal ramp from `ag[n-1]` to `0`).
+/// Internal SDOF dimensionless integrator returning `(peak_abs_sa, final_x, final_y)`
+/// for the physical relative-displacement equation `u'' + 2*zeta*w*u' + w^2*u = -ag(t)`
+/// in dimensionless state `(x, y) = (w^2 * u, w * u')` and dimensionless time `tau = w * t`.
 ///
-/// Formulated strictly in dimensionless time `h = omega * dt = 2*pi*(dt/T)` and
-/// acceleration-scaled state `(x, y) = (omega^2 * u, omega * u')` so extreme period/dt
-/// scales (e.g., `T = 1e110, dt = 1e108`) never underflow or overflow `omega^3`,
-/// stabilizing small `h < 1e-4` with RK4 and checking state finiteness before updating peaks.
-pub fn sdof_sa_exact_checked(ag: &[f64], dt: f64, period: f64, zeta: f64) -> Result<f64, String> {
+/// Both the small-step RK4 branch (`h < 1e-4`) and the exact piecewise-linear Duhamel
+/// branch (`h >= 1e-4`) use the identical physical forcing sign `f(tau) = -ag(tau)` so
+/// signed `(x, y)` states agree continuously across the branch boundary.
+fn sdof_integrate_dimensionless(
+    ag: &[f64],
+    dt: f64,
+    period: f64,
+    zeta: f64,
+) -> Result<(f64, f64, f64), String> {
     if ag.is_empty() {
         return Err("sdof_sa_exact requires non-empty acceleration record".into());
     }
@@ -5471,8 +5977,13 @@ pub fn sdof_sa_exact_checked(ag: &[f64], dt: f64, period: f64, zeta: f64) -> Res
 
     if h < 1e-4 {
         // Cancellation-free 4th-order Runge-Kutta in dimensionless time tau = omega * t:
-        // dx/dtau = y, dy/dtau = f(tau) - 2*zeta*y - x  (local error O(h^5) < 1e-20).
+        // dx/dtau = y, dy/dtau = f(tau) - 2*zeta*y - x with f(tau) = -ag(tau).
+        // Stage contributions are scaled by h/6 and h/3 BEFORE summing so extreme-scale
+        // representable responses (e.g., ag = [1e308], h = 5e-5 -> Sa ~ 2.5e303) never overflow.
         let two_z = 2.0 * zeta;
+        let half_h = 0.5 * h;
+        let w1 = h / 6.0;
+        let w2 = h / 3.0;
         for i in 0..n_intervals {
             let f0 = if i < n { -ag[i] } else { 0.0 };
             let f1 = if i + 1 < n { -ag[i + 1] } else { 0.0 };
@@ -5481,13 +5992,13 @@ pub fn sdof_sa_exact_checked(ag: &[f64], dt: f64, period: f64, zeta: f64) -> Res
             let k1_x = y;
             let k1_y = f0 - two_z * y - x;
 
-            let x2 = x + 0.5 * h * k1_x;
-            let y2 = y + 0.5 * h * k1_y;
+            let x2 = x + half_h * k1_x;
+            let y2 = y + half_h * k1_y;
             let k2_x = y2;
             let k2_y = fm - two_z * y2 - x2;
 
-            let x3 = x + 0.5 * h * k2_x;
-            let y3 = y + 0.5 * h * k2_y;
+            let x3 = x + half_h * k2_x;
+            let y3 = y + half_h * k2_y;
             let k3_x = y3;
             let k3_y = fm - two_z * y3 - x3;
 
@@ -5496,8 +6007,8 @@ pub fn sdof_sa_exact_checked(ag: &[f64], dt: f64, period: f64, zeta: f64) -> Res
             let k4_x = y4;
             let k4_y = f1 - two_z * y4 - x4;
 
-            x += (h / 6.0) * (k1_x + 2.0 * k2_x + 2.0 * k3_x + k4_x);
-            y += (h / 6.0) * (k1_y + 2.0 * k2_y + 2.0 * k3_y + k4_y);
+            x += (w1 * k1_x + w2 * k2_x) + (w2 * k3_x + w1 * k4_x);
+            y += (w1 * k1_y + w2 * k2_y) + (w2 * k3_y + w1 * k4_y);
             if !x.is_finite() || !y.is_finite() {
                 return Err(format!(
                     "Nonfinite SDOF state at step {i} (x={x}, y={y}, h={h})"
@@ -5509,7 +6020,10 @@ pub fn sdof_sa_exact_checked(ag: &[f64], dt: f64, period: f64, zeta: f64) -> Res
             }
         }
     } else {
-        // Exact dimensionless piecewise-linear Duhamel transition matrix in (x, y)
+        // Exact dimensionless piecewise-linear Duhamel transition matrix in (x, y) for
+        // x'' + 2*zeta*x' + x = f(tau) with f(tau) = -ag(tau).
+        // Coefficients b11..b22 map f0, f1 directly so constant f = +1 yields
+        // x(h) = 1 - cos(h) > 0 at zeta = 0, matching the RK4 branch sign identically.
         let sq = (1.0 - zeta * zeta).sqrt();
         let hd = h * sq;
         let e = (-zeta * h).exp();
@@ -5523,16 +6037,16 @@ pub fn sdof_sa_exact_checked(ag: &[f64], dt: f64, period: f64, zeta: f64) -> Res
         let a12 = e * s * inv_sq;
         let a21 = -e * s * inv_sq;
         let a22 = e * (c - zs * s);
-        let b11 = e
+        let b11 = -(e
             * (((2.0 * zeta * zeta - 1.0) * inv_h + zeta) * (s * inv_sq)
                 + (2.0 * zeta * inv_h + 1.0) * c)
-            - 2.0 * zeta * inv_h;
-        let b12 = -e
+            - 2.0 * zeta * inv_h);
+        let b12 = -(-e
             * (((2.0 * zeta * zeta - 1.0) * inv_h) * (s * inv_sq) + (2.0 * zeta * inv_h) * c)
             - 1.0
-            + 2.0 * zeta * inv_h;
-        let b21 = -e * ((zs * s + c) * inv_h + s * inv_sq) + inv_h;
-        let b22 = e * ((zs * s + c) * inv_h) - inv_h;
+            + 2.0 * zeta * inv_h);
+        let b21 = -(-e * ((zs * s + c) * inv_h + s * inv_sq) + inv_h);
+        let b22 = -(e * ((zs * s + c) * inv_h) - inv_h);
 
         if ![a11, a12, a21, a22, b11, b12, b21, b22]
             .iter()
@@ -5544,10 +6058,10 @@ pub fn sdof_sa_exact_checked(ag: &[f64], dt: f64, period: f64, zeta: f64) -> Res
         }
 
         for i in 0..n_intervals {
-            let a0 = if i < n { -ag[i] } else { 0.0 };
-            let a1 = if i + 1 < n { -ag[i + 1] } else { 0.0 };
-            let xn = a11 * x + a12 * y + b11 * a0 + b12 * a1;
-            let yn = a21 * x + a22 * y + b21 * a0 + b22 * a1;
+            let f0 = if i < n { -ag[i] } else { 0.0 };
+            let f1 = if i + 1 < n { -ag[i + 1] } else { 0.0 };
+            let xn = a11 * x + a12 * y + b11 * f0 + b12 * f1;
+            let yn = a21 * x + a22 * y + b21 * f0 + b22 * f1;
             if !xn.is_finite() || !yn.is_finite() {
                 return Err(format!(
                     "Nonfinite SDOF state at step {i} (x={xn}, y={yn}, h={h})"
@@ -5565,12 +6079,22 @@ pub fn sdof_sa_exact_checked(ag: &[f64], dt: f64, period: f64, zeta: f64) -> Res
     if !xmax.is_finite() {
         return Err("Nonfinite SDOF spectral acceleration".into());
     }
-    Ok(xmax)
+    Ok((xmax, x, y))
+}
+
+/// Fallible exact piecewise-linear Duhamel SDOF pseudo-spectral acceleration `Sa(T, zeta)` (`m/s^2`).
+///
+/// Formulated strictly in dimensionless time `h = omega * dt = 2*pi*(dt/T)` and
+/// acceleration-scaled state `(x, y) = (omega^2 * u, omega * u')` so extreme period/dt
+/// scales (e.g., `T = 1e110, dt = 1e108`) never underflow or overflow `omega^3`,
+/// stabilizing small `h < 1e-4` with pre-scaled RK4 and checking state finiteness before updating peaks.
+pub fn sdof_sa_exact_checked(ag: &[f64], dt: f64, period: f64, zeta: f64) -> Result<f64, String> {
+    Ok(sdof_integrate_dimensionless(ag, dt, period, zeta)?.0)
 }
 
 /// Centralized fallible intensity scaling: verifies usable samples, positive `dt_s`,
 /// finite positive `Sa_raw(period, zeta)`, and finite positive scale factor, reporting
-/// `rec.record_id` on any failure (P0 #9).
+/// `rec.record_id` on any failure.
 pub fn compute_intensity_scale(
     rec: &GroundMotionRecord,
     period: f64,
@@ -5603,7 +6127,10 @@ pub fn compute_intensity_scale(
 
 /// Linearly refine an acceleration record by `factor >= 1`, explicitly preserving the
 /// terminal ramp from `ag[n-1]` to `0.0` over the final original `dt` interval so
-/// refined runs see the exact same continuous forcing function `a_g(t)` (P1 #17).
+/// refined runs see the exact same continuous forcing function `a_g(t)`.
+///
+/// Validates finite inputs and capacity bounds for all `factor >= 1` (including `factor == 1`),
+/// reproduces original samples verbatim at `k == 0`, and uses overflow-safe convex interpolation.
 pub fn refine_accel_preserving_ramp(ag: &[f64], factor: usize) -> Result<Vec<f64>, String> {
     if ag.is_empty() {
         return Err("refine_accel_preserving_ramp: empty acceleration slice".into());
@@ -5611,8 +6138,12 @@ pub fn refine_accel_preserving_ramp(ag: &[f64], factor: usize) -> Result<Vec<f64
     if factor == 0 {
         return Err("refine_accel_preserving_ramp: factor must be >= 1".into());
     }
-    if factor == 1 {
-        return Ok(ag.to_vec());
+    for (i, &v) in ag.iter().enumerate() {
+        if !v.is_finite() {
+            return Err(format!(
+                "refine_accel_preserving_ramp: nonfinite input sample ag[{i}]={v}"
+            ));
+        }
     }
     let n_out = ag
         .len()
@@ -5626,12 +6157,29 @@ pub fn refine_accel_preserving_ramp(ag: &[f64], factor: usize) -> Result<Vec<f64
     let mut out = Vec::new();
     out.try_reserve_exact(n_out)
         .map_err(|e| format!("refine_accel_preserving_ramp OOM: {e}"))?;
+    if factor == 1 {
+        out.extend_from_slice(ag);
+        return Ok(out);
+    }
     let f_f64 = factor as f64;
     for i in 0..ag.len() {
         let a0 = ag[i];
         let a1 = if i + 1 < ag.len() { ag[i + 1] } else { 0.0 };
-        for k in 0..factor {
-            out.push(a0 + (a1 - a0) * (k as f64) / f_f64);
+        out.push(a0);
+        let diff = a1 - a0;
+        for k in 1..factor {
+            let frac = (k as f64) / f_f64;
+            let v = if diff.is_finite() {
+                a0 + frac * diff
+            } else {
+                (1.0 - frac) * a0 + frac * a1
+            };
+            if !v.is_finite() {
+                return Err(format!(
+                    "refine_accel_preserving_ramp: nonfinite interpolated sample at ({i}, {k})"
+                ));
+            }
+            out.push(v);
         }
     }
     Ok(out)
@@ -5641,7 +6189,7 @@ pub fn refine_accel_preserving_ramp(ag: &[f64], factor: usize) -> Result<Vec<f64
 // Result & Telemetry Types
 // ============================================================================
 
-/// Explicit classification of a single nonlinear dynamic time-history run (P0 #2).
+/// Explicit classification of a single nonlinear dynamic time-history run.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "status", rename_all = "snake_case")]
 pub enum DynamicOutcome {
@@ -5680,22 +6228,29 @@ pub struct ComplianceCaseAudit {
     pub story_forces_n: Vec<f64>,
 }
 
-/// Code-compliance screening audit with explicit per-case sub-records and aligned
-/// governing summaries (`governing_*` demand, story, limit, and pass flag always
-/// refer to the exact same declared `governing_*_case`).
+/// Code-compliance screening audit pairing explicit per-case sub-records with both:
+/// - the prescribed ASCE screening case (`prescribed_*` = `1st_order_uncapped_kfixed`), and
+/// - the true worst-case envelope independently selected across all three static cases (`envelope_*`).
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ComplianceAudit {
     pub screening_basis: String,
-    pub governing_drift_case: String,
-    pub governing_drift_demand: f64,
-    pub governing_drift_story: usize,
+    pub prescribed_case: String,
+    pub prescribed_drift_demand: f64,
+    pub prescribed_drift_story: usize,
     pub drift_limit: f64,
-    pub governing_drift_pass: bool,
-    pub governing_pdelta_case: String,
-    pub governing_pdelta_demand: f64,
-    pub governing_pdelta_story: usize,
+    pub prescribed_drift_pass: bool,
+    pub prescribed_pdelta_demand: f64,
+    pub prescribed_pdelta_story: usize,
     pub theta_limit: f64,
-    pub governing_pdelta_pass: bool,
+    pub prescribed_pdelta_pass: bool,
+    pub envelope_drift_case: String,
+    pub envelope_drift_demand: f64,
+    pub envelope_drift_story: usize,
+    pub envelope_drift_pass: bool,
+    pub envelope_pdelta_case: String,
+    pub envelope_pdelta_demand: f64,
+    pub envelope_pdelta_story: usize,
+    pub envelope_pdelta_pass: bool,
     pub min_scwb_int: f64,
     pub min_scwb_ext: f64,
     pub scwb_pass: bool,
@@ -5704,6 +6259,8 @@ pub struct ComplianceAudit {
     pub case_1st_uncapped_kt1: ComplianceCaseAudit,
 }
 
+/// Synchronized roof-collapse causal trace. All `first_*_yield_s` timestamps record the
+/// first *accepted substep* observing constitutive hinge yield (`ImkBilinState::has_yielded`).
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct SynchronizedRoofTrace {
     pub outcome: DynamicOutcome,
@@ -5743,12 +6300,17 @@ pub struct PushoverResult {
     pub roof_disp_m: Vec<f64>,
     pub v_base_n: Vec<f64>,
     pub v_max_n: f64,
+    /// Exact roof displacement (m) at which `v_max_n` occurred (also guaranteed to appear
+    /// in `(roof_disp_m, v_base_n)` even when reached on an interior accepted substep).
+    pub v_max_roof_disp_m: f64,
     pub converged_to_target: bool,
     pub achieved_roof_drift: f64,
     /// Maximum relative post-update force residual over converged increments (`None` if zero increments converged).
     pub max_force_res_rel: Option<f64>,
 }
 
+/// Mechanism causal trace. All `first_*_yield_s` timestamps record the first *accepted substep*
+/// observing constitutive hinge yield (`ImkBilinState::has_yielded`).
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct MechanismTraceResult {
     pub outcome: DynamicOutcome,
@@ -5791,8 +6353,12 @@ pub struct TimeHistoryResult {
     pub e_kin_j: f64,
     pub w_int_j: f64,
     pub d_visc_j: f64,
-    /// `None` if zero substeps were accepted (e.g., failure on step 0).
+    /// `None` if zero substeps were accepted or if energy telemetry overflowed (`energy_telemetry_overflowed == true`).
     pub energy_residual: Option<f64>,
+    /// `true` iff any intermediate work/energy accumulation or final residual became nonfinite,
+    /// distinguishing an unrepresentable diagnostic from an unavailable zero-step `None`.
+    #[serde(default)]
+    pub energy_telemetry_overflowed: bool,
     /// `None` if zero substeps were accepted.
     pub max_step_force_res_rel: Option<f64>,
     pub max_step_energy_defect: Option<f64>,
@@ -5819,7 +6385,7 @@ pub enum StatKind {
     Median,
 }
 
-/// Configuration for the shared single-record IDA hunt-and-bisect routine (P0 #10, P1 #18).
+/// Configuration for the shared single-record IDA hunt-and-bisect routine.
 /// Assumes monotonic collapse onset with increasing intensity `Sa(T1)`.
 #[derive(Clone, Copy, Debug)]
 pub struct IdaBracketConfig {
@@ -5884,7 +6450,7 @@ impl IdaBracketConfig {
     }
 }
 
-/// Explicit outcome of a single-record IDA hunt-and-bisect bracket (P0 #2, P0 #10, P1 #18).
+/// Explicit outcome of a single-record IDA hunt-and-bisect bracket.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum RecordBracketStatus {
@@ -5947,6 +6513,23 @@ pub fn bracket_record_collapse_with_sa_raw(
     cfg: &IdaBracketConfig,
     sa_raw_override: Option<f64>,
 ) -> Result<RecordBracketResult, String> {
+    bracket_record_collapse_with_options(model, rec, damping_mode, cfg, sa_raw_override, None)
+}
+
+/// Full single-record IDA bracket solver accepting both an optional reference `sa_raw_override`
+/// (`m/s^2`) and an optional explicit step count `exact_intervals` so time-step refinement
+/// runs (`dt / fac`) hold BOTH physical ground-motion scaling AND physical stopping time fixed.
+///
+/// Even when `sa_raw_override` is supplied, the motion itself is independently validated
+/// via [`sdof_sa_exact_checked`] to reject empty, nonfinite, or all-zero records.
+pub fn bracket_record_collapse_with_options(
+    model: &SmfModel2D,
+    rec: &GroundMotionRecord,
+    damping_mode: DampingMode,
+    cfg: &IdaBracketConfig,
+    sa_raw_override: Option<f64>,
+    exact_intervals: Option<usize>,
+) -> Result<RecordBracketResult, String> {
     cfg.validate()?;
     damping_mode.validate()?;
     let t1 = model.modal.periods[0];
@@ -5955,6 +6538,15 @@ pub fn bracket_record_collapse_with_sa_raw(
             if !sr.is_finite() || sr <= 0.0 {
                 return Err(format!(
                     "Record '{}': invalid sa_raw_override={sr} (must be finite and > 0)",
+                    rec.record_id
+                ));
+            }
+            // Independently verify that the supplied motion has finite, nonzero excitation
+            let sa_self = sdof_sa_exact_checked(&rec.accel_ms2, rec.dt_s, t1, 0.05)
+                .map_err(|e| format!("Record '{}': {e}", rec.record_id))?;
+            if !sa_self.is_finite() || sa_self <= 0.0 {
+                return Err(format!(
+                    "Record '{}': unusable zero/non-positive excitation (Sa_self={sa_self}) despite sa_raw_override={sr}",
                     rec.record_id
                 ));
             }
@@ -5987,13 +6579,14 @@ pub fn bracket_record_collapse_with_sa_raw(
                 rec.record_id
             ));
         }
-        let res = model.run_time_history(
+        let res = model.run_time_history_with_intervals(
             &rec.accel_ms2,
             rec.dt_s,
             scale,
             damping_mode,
             cfg.collapse_idr,
             false,
+            exact_intervals,
         )?;
         runs += 1;
         if let Some(er) = res.energy_residual {
@@ -6137,7 +6730,7 @@ pub fn bracket_record_collapse_with_sa_raw(
         }
     }
 
-    // Verify tolerance postcondition explicitly when rel_tol is requested (P1 #18)
+    // Verify tolerance postcondition explicitly when rel_tol is requested
     if let Some(rtol) = cfg.rel_tol {
         let rel_w = (hi - sa_lo_g) / hi.max(f64::MIN_POSITIVE);
         if rel_w > rtol {
@@ -6200,6 +6793,9 @@ pub struct RegimeSummary {
 pub struct IdaSuiteResult {
     pub n_stories: usize,
     pub variant: String,
+    /// Constitutive hinge model variant identifier (see [`IMK_CONSTITUTIVE_VARIANT`]).
+    #[serde(default)]
+    pub constitutive_variant: String,
     /// Human-readable display label (rounded to 4 decimal places); see `damping_mode`
     /// for exact serialized damping coefficients.
     pub damping_label: String,
@@ -6256,7 +6852,7 @@ pub struct IdaSuiteResult {
 }
 
 /// Deterministic splitmix64 PRNG using u64 rejection sampling so draws are identical
-/// across `x86_64` and `wasm32` (P1 #21).
+/// across `x86_64` and `wasm32`.
 struct SplitMix64(u64);
 
 impl SplitMix64 {
@@ -6324,6 +6920,142 @@ pub fn quantile_sorted(sorted: &[f64], q: f64) -> Option<f64> {
     }
 }
 
+/// Grow a Shewchuk exact non-overlapping floating-point expansion in-place by adding `x`.
+fn shewchuk_grow(exp: &mut Vec<f64>, x: f64) {
+    if x == 0.0 {
+        return;
+    }
+    let mut q = x;
+    let mut write_idx = 0usize;
+    for read_idx in 0..exp.len() {
+        let (q_new, h) = two_sum(q, exp[read_idx]);
+        q = q_new;
+        if h != 0.0 {
+            exp[write_idx] = h;
+            write_idx += 1;
+        }
+    }
+    exp.truncate(write_idx);
+    if q != 0.0 {
+        exp.push(q);
+    }
+    // Keep expansion strictly O(1) bounded via periodic Shewchuk compression
+    if exp.len() > 64 {
+        shewchuk_compress(exp);
+    }
+}
+
+/// Shewchuk `Compress`: reduces a non-overlapping expansion to minimal length while
+/// preserving its exact mathematical sum and keeping the dominant component last.
+fn shewchuk_compress(exp: &mut Vec<f64>) {
+    if exp.len() <= 1 {
+        return;
+    }
+    let m = exp.len();
+    // Top-down pass
+    let mut q = exp[m - 1];
+    let mut bottom = m - 1;
+    for i in (0..m - 1).rev() {
+        let (q_new, small) = two_sum(q, exp[i]);
+        if small != 0.0 {
+            exp[bottom] = q_new;
+            bottom -= 1;
+            q = small;
+        } else {
+            q = q_new;
+        }
+    }
+    exp[bottom] = q;
+    // Bottom-up pass
+    let mut top = 0usize;
+    for i in (bottom + 1)..m {
+        let (q_new, small) = two_sum(exp[i], q);
+        if small != 0.0 {
+            exp[top] = small;
+            top += 1;
+        }
+        q = q_new;
+    }
+    if q != 0.0 {
+        exp[top] = q;
+        top += 1;
+    }
+    exp.truncate(top);
+}
+
+/// Exact rounded sum of a Shewchuk expansion (returns `0.0` if empty).
+fn shewchuk_sum(exp: &mut Vec<f64>) -> f64 {
+    shewchuk_compress(exp);
+    exp.iter().copied().sum()
+}
+
+/// Overflow-free, underflow-free, permutation-invariant exact mean over finite `f64` slices
+/// using 3-band exact power-of-two Shewchuk expansions (`2^-512`, `1`, `2^+512`).
+///
+/// Preserves representable signed cancellations such as `[f64::MAX, 1.0, -f64::MAX] -> 1/3`
+/// across all permutations, as well as `[f64::MAX, f64::MAX] -> f64::MAX` and subnormal means.
+fn exact_signed_mean(vals: &[f64]) -> f64 {
+    let n_f = vals.len() as f64;
+    let hi_thresh = pow2_f64(400);
+    let lo_thresh = pow2_f64(-400);
+    let scale_down = pow2_f64(-512);
+    let scale_up = pow2_f64(512);
+
+    let mut exp_hi: Vec<f64> = Vec::with_capacity(8);
+    let mut exp_mid: Vec<f64> = Vec::with_capacity(8);
+    let mut exp_lo: Vec<f64> = Vec::with_capacity(8);
+
+    for &v in vals {
+        let av = v.abs();
+        if av == 0.0 {
+            continue;
+        } else if av >= hi_thresh {
+            shewchuk_grow(&mut exp_hi, v * scale_down);
+        } else if av >= lo_thresh {
+            shewchuk_grow(&mut exp_mid, v);
+        } else {
+            shewchuk_grow(&mut exp_lo, v * scale_up);
+        }
+    }
+
+    shewchuk_compress(&mut exp_hi);
+    shewchuk_compress(&mut exp_mid);
+    shewchuk_compress(&mut exp_lo);
+
+    // If exp_hi has a dominant residual >= 2^350 (true sum >= 2^862), fold exp_mid down
+    // and scale the final mean back up by 2^512 without intermediate overflow.
+    if let Some(&top_hi) = exp_hi.last() {
+        if top_hi.abs() >= pow2_f64(350) {
+            for &c in &exp_mid {
+                shewchuk_grow(&mut exp_hi, c * scale_down);
+            }
+            let s_hi = shewchuk_sum(&mut exp_hi);
+            return (s_hi / n_f) * scale_up;
+        }
+        // Residual in exp_hi is small enough (< 2^350) that c * 2^512 < 2^862 is overflow-free.
+        for &c in &exp_hi {
+            shewchuk_grow(&mut exp_mid, c * scale_up);
+        }
+        shewchuk_compress(&mut exp_mid);
+    }
+
+    if let Some(&top_mid) = exp_mid.last() {
+        if top_mid.abs() >= pow2_f64(-350) {
+            for &c in &exp_lo {
+                shewchuk_grow(&mut exp_mid, c * scale_down);
+            }
+            return shewchuk_sum(&mut exp_mid) / n_f;
+        }
+        // Residual in exp_mid is tiny (< 2^-350) so c * 2^512 < 2^162 is overflow-free.
+        for &c in &exp_mid {
+            shewchuk_grow(&mut exp_lo, c * scale_up);
+        }
+    }
+
+    let s_lo = shewchuk_sum(&mut exp_lo);
+    (s_lo / n_f) * scale_down
+}
+
 fn calc_stat_checked(vals: &[f64], stat: StatKind) -> Result<f64, String> {
     if vals.is_empty() {
         return Err("Cannot compute statistic of empty slice".into());
@@ -6334,17 +7066,7 @@ fn calc_stat_checked(vals: &[f64], stat: StatKind) -> Result<f64, String> {
         }
     }
     let res = match stat {
-        StatKind::Mean => {
-            // Overflow-resistant max-scaled mean (e.g., [f64::MAX, f64::MAX] -> f64::MAX)
-            let max_abs = vals.iter().map(|v| v.abs()).fold(0.0_f64, f64::max);
-            if max_abs == 0.0 {
-                0.0
-            } else {
-                let scaled_mean =
-                    vals.iter().map(|&v| v / max_abs).sum::<f64>() / (vals.len() as f64);
-                max_abs * scaled_mean
-            }
-        }
+        StatKind::Mean => exact_signed_mean(vals),
         StatKind::GeometricMean => {
             let n_f = vals.len() as f64;
             let mut mean_ln = 0.0_f64;
@@ -6419,9 +7141,17 @@ pub fn cluster_bootstrap_ci(
 
     let mut map: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
     for (idx, ev) in ev_ids.iter().enumerate() {
-        map.entry(ev.as_str()).or_default().push(idx);
+        let entry = map.entry(ev.as_str()).or_default();
+        entry
+            .try_reserve(1)
+            .map_err(|e| format!("Failed reserving cluster index buffer: {e}"))?;
+        entry.push(idx);
     }
-    let clusters: Vec<Vec<usize>> = map.into_values().collect();
+    let mut clusters: Vec<Vec<usize>> = Vec::new();
+    clusters
+        .try_reserve_exact(map.len())
+        .map_err(|e| format!("Failed reserving cluster table: {e}"))?;
+    clusters.extend(map.into_values());
     let n_cl = clusters.len();
 
     let mut rng = SplitMix64(seed);
@@ -6437,7 +7167,11 @@ pub fn cluster_bootstrap_ci(
         sample.clear();
         for _ in 0..n_cl {
             let c = rng.next_index(n_cl);
-            for &idx in &clusters[c] {
+            let cl = &clusters[c];
+            sample
+                .try_reserve(cl.len())
+                .map_err(|e| format!("Failed growing bootstrap sample buffer: {e}"))?;
+            for &idx in cl {
                 sample.push(vals[idx]);
             }
         }
@@ -6528,21 +7262,65 @@ pub fn run_ida_suite_with_config(
         .collect();
     let per_rec = per_rec_res?;
 
-    let mut per_record_ids = Vec::with_capacity(catalog.len());
-    let mut per_record_status = Vec::with_capacity(catalog.len());
-    let mut per_record_sa_coll_g = Vec::with_capacity(catalog.len());
-    let mut per_record_sa_lo_g = Vec::with_capacity(catalog.len());
-    let mut per_record_coll_story = Vec::with_capacity(catalog.len());
-    let mut per_record_coll_cause = Vec::with_capacity(catalog.len());
-    let mut per_record_max_idr_at_coll = Vec::with_capacity(catalog.len());
+    let mut total_attempt_eres = 0usize;
+    for out in &per_rec {
+        total_attempt_eres = total_attempt_eres
+            .checked_add(out.attempt_eres.len())
+            .ok_or_else(|| "Suite attempt_eres count overflow".to_string())?;
+    }
+    let all_eres_bytes = total_attempt_eres
+        .checked_mul(std::mem::size_of::<f64>())
+        .ok_or_else(|| "Suite attempt_eres byte size overflow".to_string())?;
+    if all_eres_bytes > (isize::MAX as usize) / 2 {
+        return Err("Suite attempt_eres exceeds safe memory budget".into());
+    }
+
+    let n_cat = catalog.len();
+    let mut per_record_ids = Vec::new();
+    per_record_ids
+        .try_reserve_exact(n_cat)
+        .map_err(|e| format!("Suite per_record_ids OOM: {e}"))?;
+    let mut per_record_status = Vec::new();
+    per_record_status
+        .try_reserve_exact(n_cat)
+        .map_err(|e| format!("Suite per_record_status OOM: {e}"))?;
+    let mut per_record_sa_coll_g = Vec::new();
+    per_record_sa_coll_g
+        .try_reserve_exact(n_cat)
+        .map_err(|e| format!("Suite per_record_sa_coll_g OOM: {e}"))?;
+    let mut per_record_sa_lo_g = Vec::new();
+    per_record_sa_lo_g
+        .try_reserve_exact(n_cat)
+        .map_err(|e| format!("Suite per_record_sa_lo_g OOM: {e}"))?;
+    let mut per_record_coll_story = Vec::new();
+    per_record_coll_story
+        .try_reserve_exact(n_cat)
+        .map_err(|e| format!("Suite per_record_coll_story OOM: {e}"))?;
+    let mut per_record_coll_cause = Vec::new();
+    per_record_coll_cause
+        .try_reserve_exact(n_cat)
+        .map_err(|e| format!("Suite per_record_coll_cause OOM: {e}"))?;
+    let mut per_record_max_idr_at_coll = Vec::new();
+    per_record_max_idr_at_coll
+        .try_reserve_exact(n_cat)
+        .map_err(|e| format!("Suite per_record_max_idr_at_coll OOM: {e}"))?;
 
     let mut n_coll_drift_threshold = 0usize;
     let mut n_censored = 0usize;
     let mut n_unresolved = 0usize;
     let mut story_hist = vec![0usize; n];
     let mut bracket_widths = Vec::new();
+    bracket_widths
+        .try_reserve_exact(n_cat)
+        .map_err(|e| format!("Suite bracket_widths OOM: {e}"))?;
     let mut eres_pre = Vec::new();
+    eres_pre
+        .try_reserve_exact(n_cat)
+        .map_err(|e| format!("Suite eres_pre OOM: {e}"))?;
     let mut all_eres = Vec::new();
+    all_eres
+        .try_reserve_exact(total_attempt_eres)
+        .map_err(|e| format!("Suite all_eres OOM ({total_attempt_eres}): {e}"))?;
     let mut all_attempts_force_res_max: Option<f64> = None;
     let mut total_runs = 0usize;
 
@@ -6562,13 +7340,16 @@ pub fn run_ida_suite_with_config(
 
     let mut reg_buckets: BTreeMap<String, Vec<usize>> = BTreeMap::new();
 
-    for (i, (rec, out)) in catalog.iter().zip(per_rec.iter()).enumerate() {
+    // Consume `per_rec` by value so each per-record `attempt_eres` buffer is released
+    // immediately after transferring into `all_eres` (avoiding duplicate aggregate copies).
+    for (i, (rec, out)) in catalog.iter().zip(per_rec).enumerate() {
         per_record_ids.push(rec.record_id.clone());
-        per_record_status.push(out.status.clone());
         reg_buckets.entry(rec.regime.clone()).or_default().push(i);
 
-        total_runs += out.runs;
-        all_eres.extend_from_slice(&out.attempt_eres);
+        total_runs = total_runs
+            .checked_add(out.runs)
+            .ok_or_else(|| "Suite total_runs overflow".to_string())?;
+        all_eres.extend(out.attempt_eres);
         if let Some(fmax) = out.attempt_fres_max {
             all_attempts_force_res_max =
                 Some(all_attempts_force_res_max.map_or(fmax, |p| p.max(fmax)));
@@ -6634,6 +7415,7 @@ pub fn run_ida_suite_with_config(
                 per_record_max_idr_at_coll.push(None);
             }
         }
+        per_record_status.push(out.status);
     }
 
     bracket_widths.sort_by(|a, b| a.total_cmp(b));
@@ -6724,7 +7506,7 @@ pub fn run_ida_suite_with_config(
         let mut r_cens = 0usize;
         let mut r_unres = 0usize;
         for &i in &idxs {
-            match &per_rec[i].status {
+            match &per_record_status[i] {
                 RecordBracketStatus::Collapsed { sa_hi_g, story, .. } => {
                     r_sa.push(*sa_hi_g);
                     r_up.push(if *story > n / 2 { 1.0 } else { 0.0 });
@@ -6772,6 +7554,7 @@ pub fn run_ida_suite_with_config(
     Ok(IdaSuiteResult {
         n_stories: n,
         variant: model.spec.variant.clone(),
+        constitutive_variant: IMK_CONSTITUTIVE_VARIANT.to_string(),
         damping_label: damping_mode.canonical_label(),
         damping_mode,
         steel_tons: model.spec.steel_tons,
@@ -6911,7 +7694,7 @@ mod tests {
             }
         }
 
-        // 3. Uniformly scaled 1e-40 * I must SUCCEED (scale-aware tolerance, P1 #3)
+        // 3. Uniformly scaled 1e-40 * I must SUCCEED (scale-aware tolerance)
         let mut tiny = BandedMatrix::try_new(6, 1, 1).unwrap();
         for i in 0..6 {
             tiny.try_add(i, i, 1e-40).unwrap();
@@ -7040,7 +7823,7 @@ mod tests {
     fn test_imk_bilin_minor_loops_and_split_unsplit_invariance_and_fracture() {
         let p = ImkBilinParams::try_new(500.0, 1.0, 0.025, 0.16, 0.40).unwrap();
 
-        // 1. P0 #5: Repeated same-side elastic minor loops must NEVER double-charge e_acc_k or ku
+        // 1. Repeated same-side elastic minor loops must NEVER double-charge e_acc_k or ku
         let st0 = ImkBilinState::try_initial(&p).unwrap();
         let (_, _, st_y) = st0.eval_trial(&p, 0.020).unwrap();
         assert!(st_y.has_yielded);
@@ -7072,7 +7855,7 @@ mod tests {
             ku_after_first_rev
         );
 
-        // 2. P0 #6: Split vs unsplit monotonic path across yield -> capping -> residual must match
+        // 2. Split vs unsplit monotonic path across yield -> capping -> residual must match
         let (_, _, st_unsplit) = st0.eval_trial(&p, 0.25).unwrap();
         let mut st_split = st0;
         for &th in &[0.001, 0.002, 0.010, 0.027, 0.050, 0.140, 0.200, 0.25] {
@@ -7094,7 +7877,7 @@ mod tests {
         assert!((f_rev_u - f_rev_s).abs() < 1e-11);
         assert!((st_rev_u.my_n - st_rev_s.my_n).abs() < 1e-11);
 
-        // 3. P0 #6 & P1 #5: Work up to fracture charged + sub-1e-15 crossing triggers fracture + zero tangent
+        // 3. Work up to fracture charged + sub-1e-15 crossing triggers fracture + zero tangent
         let (_, _, st_near) = st0.eval_trial(&p, p.du - 5e-16).unwrap();
         assert!(!st_near.fractured);
         let (f_fr, k_fr, st_fr) = st_near.eval_trial(&p, p.du + 2e-16).unwrap();
@@ -7110,7 +7893,7 @@ mod tests {
             st_fr.signed_path_work
         );
 
-        // 4. P1 #4: Parameter validation rejects bad domain
+        // 4. Parameter validation rejects bad domain
         assert!(ImkBilinParams::try_new(0.0, 1.0, 0.025, 0.16, 0.40).is_err());
         assert!(ImkBilinParams::try_new(500.0, 1.0, 0.025, 0.16, 0.001).is_err());
         assert!(st0.eval_trial(&p, f64::NAN).is_err());
@@ -7118,7 +7901,7 @@ mod tests {
 
     #[test]
     fn test_column_pdelta_full_tangent_finite_difference() {
-        // P0 #3: Verify EVERY entry of the assembled column P-Delta tangent (including
+        // Verify EVERY entry of the assembled column P-Delta tangent (including
         // horizontal-vertical cross-terms dV/du_y) matches central finite differences directly!
         let m = SmfModel2D::build(design_3bay_smf(4, "baseline").unwrap()).unwrap();
         let ndof = m.n_dof();
@@ -7175,7 +7958,7 @@ mod tests {
 
     #[test]
     fn test_nonzero_initial_ag0_response_and_work_energy_balance() {
-        // P0 #4: A 2-sample motion `[a, 0.0]` with nonzero ag[0] MUST produce nonzero
+        // A 2-sample motion `[a, 0.0]` with nonzero ag[0] MUST produce nonzero
         // response and satisfy exact discrete work-energy balance!
         let m = SmfModel2D::build(design_3bay_smf(4, "baseline").unwrap()).unwrap();
         let ag = [5.0_f64, 0.0_f64];
@@ -7215,7 +7998,7 @@ mod tests {
 
     #[test]
     fn test_pushover_nonintegral_and_subincrement_targets() {
-        // P0 #12: Sub-increment target (u_target < du_roof) and nonintegral target must
+        // Sub-increment target (u_target < du_roof) and nonintegral target must
         // both hit exact target_roof_drift with converged force equilibrium!
         let m = SmfModel2D::build(design_3bay_smf(4, "baseline").unwrap()).unwrap();
         let po_small = m.run_pushover(0.05, 0.001).unwrap(); // u_target = 0.0144 m < du = 0.05 m
@@ -7248,13 +8031,13 @@ mod tests {
         let mt = m.run_mechanism_trace(&rec.accel_ms2, rec.dt_s, 1.0, dm, 0.10).unwrap();
         let sr = m.run_synchronized_roof_trace(&rec.accel_ms2, rec.dt_s, 1.0, dm, 0.10).unwrap();
 
-        // Unconditionally assert fallback actually occurred (P1 #7)!
+        // Unconditionally assert fallback actually occurred
         assert!(
             th.fallback_episodes > 0 && th.substep_fallbacks > 0 && th.attempted_substeps > th.accepted_substeps,
             "Expected forced substep fallback: episodes={}, substeps={}, attempted={}, accepted={}",
             th.fallback_episodes, th.substep_fallbacks, th.attempted_substeps, th.accepted_substeps
         );
-        // Timestamped trace invariants (P0 #14)
+        // Timestamped trace invariants
         assert_eq!(th.roof_trace.len(), th.roof_trace_times_s.len());
         assert!(!th.roof_trace.is_empty());
         for w in th.roof_trace_times_s.windows(2) {
@@ -7321,11 +8104,11 @@ mod tests {
         assert_eq!(suite.story_collapse_hist, vec![0, 0, 0, 0]);
         assert_eq!(suite.damping_mode, DampingMode::Modal { zeta: 0.05 });
 
-        // Duplicate record_id rejected in library entry point (P1 #9)
+        // Duplicate record_id rejected in library entry point
         let dup_cat = vec![rec.clone(), rec.clone()];
         assert!(run_ida_suite_with_config(&m, DampingMode::Modal { zeta: 0.05 }, &dup_cat, &cfg_cens).is_err());
 
-        // 2. Unconditional first-step Nonconverged test (P1 #7):
+        // 2. Unconditional first-step Nonconverged test:
         // Extreme valid-scale jump on step 0 causes P-Delta quadratic shear overflow inside
         // Newton iteration 1 across ALL nsub in {1, 4, 16, 64}, guaranteeing step-0 Nonconverged.
         let fail_rec = GroundMotionRecord {
@@ -7397,7 +8180,7 @@ mod tests {
         assert_eq!(suite_unres.n_coll_drift_threshold, 0);
         assert_eq!(suite_unres.story_collapse_hist, vec![0, 0, 0, 0]);
 
-        // P1 #13: bracket_record_collapse_with_sa_raw rejects invalid overrides
+        // bracket_record_collapse_with_sa_raw rejects invalid overrides
         assert!(bracket_record_collapse_with_sa_raw(
             &m,
             &rec,
@@ -7421,7 +8204,7 @@ mod tests {
 
     #[test]
     fn test_malformed_catalog_bytes_and_zero_motion_rejection() {
-        // P0 #8: 4-byte file claiming 1 billion records MUST fail without panic or OOM
+        // 4-byte file claiming 1 billion records MUST fail without panic or OOM
         let huge_hdr = u32::to_le_bytes(1_000_000_000);
         assert!(parse_catalog_bytes(&huge_hdr).is_err());
 
@@ -7436,7 +8219,7 @@ mod tests {
         buf.extend_from_slice(&500_000u32.to_le_bytes()); // n_pts without bytes!
         assert!(parse_catalog_bytes(&buf).is_err());
 
-        // P0 #9: Zero-motion record rejected cleanly with record ID
+        // Zero-motion record rejected cleanly with record ID
         let zero_rec = GroundMotionRecord {
             record_id: "ZERO_MOTION_REC_42".to_string(),
             event_id: "ev0".to_string(),
@@ -7450,7 +8233,7 @@ mod tests {
 
     #[test]
     fn test_profiles_designer_and_bootstrap_edge_cases() {
-        // Hand-calculated 1-story and 2-story ELF & CGL profiles (P2 #1)
+        // Hand-calculated 1-story and 2-story ELF & CGL profiles
         assert_eq!(try_asce_elf_shear_profile(1, 1.0).unwrap(), vec![1.0]);
         let elf2 = try_asce_elf_shear_profile(2, 1.0).unwrap();
         assert!((elf2[0] - 1.0).abs() < 1e-14);
@@ -7467,7 +8250,7 @@ mod tests {
         let iso_sum: f64 = raw.iter().map(|v| v * scale).sum();
         assert!((iso_sum - elf8.iter().sum::<f64>()).abs() < 1e-12);
 
-        // Bootstrap edge cases & determinism (P1 #20, P1 #21)
+        // Bootstrap edge cases & determinism
         let vals = vec![1.0, 2.0, 3.0, 4.0];
         let evs: Vec<String> = vec!["e1", "e1", "e2", "e2"].into_iter().map(String::from).collect();
         let b1 = cluster_bootstrap_ci(&vals, &evs, StatKind::GeometricMean, 500, 42).unwrap();
@@ -7577,7 +8360,7 @@ mod tests {
 
     #[test]
     fn test_woodbury_extreme_weights_cancellation_and_rank_limits() {
-        // 1. P0 #1 scalar cancellation case: A = 1, u = 1, rhs = 1, w = 1e16 => x ≈ 1e-16
+        // 1. Scalar cancellation case: A = 1, u = 1, rhs = 1, w = 1e16 => x ≈ 1e-16
         let mut a1 = BandedMatrix::try_new(1, 0, 0).unwrap();
         a1.try_add(0, 0, 1.0).unwrap();
         let lu1 = a1.factorize_lu().unwrap();
@@ -7638,7 +8421,7 @@ mod tests {
             );
         }
 
-        // 5. P0 #7 rank limit (16384 active columns would overflow wasm32 byte capacity) => Err cleanly
+        // 5. Rank limit (16384 active columns would overflow wasm32 byte capacity) => Err cleanly
         let huge_w = vec![1.0; 16_384];
         let huge_u = vec![vec![1.0]; 16_384];
         assert!(solve_woodbury(&lu1, &huge_w, &huge_u, &[1.0]).is_err());
@@ -7646,7 +8429,7 @@ mod tests {
 
     #[test]
     fn test_banded_lu_invalidation_and_checked_overflow() {
-        // P1 #1: Unfactored workspace and failed refactorization must not remain solvable
+        // Unfactored workspace and failed refactorization must not remain solvable
         let mut lu = BandedLu::try_workspace(3, 1, 1).unwrap();
         assert!(!lu.is_valid());
         assert!(lu.solve_in_place(&mut [1.0, 2.0, 3.0]).is_err());
@@ -7664,14 +8447,14 @@ mod tests {
         assert!(!lu.is_valid());
         assert!(lu.solve_in_place(&mut [1.0, 2.0, 3.0]).is_err());
 
-        // P1 #2: Checked accumulation and mul_vec overflow detection
+        // Checked accumulation and mul_vec overflow detection
         let mut bm = BandedMatrix::try_new(2, 0, 0).unwrap();
         bm.try_add(0, 0, f64::MAX).unwrap();
         assert!(bm.try_add(0, 0, f64::MAX).is_err());
         let mut y = [0.0, 0.0];
         assert!(bm.mul_vec(&[2.0, 0.0], &mut y).is_err());
 
-        // P1 #2: Public assemble_state rejects NaN horizontal displacement
+        // Public assemble_state rejects NaN horizontal displacement
         let m = SmfModel2D::build(design_3bay_smf(4, "baseline").unwrap()).unwrap();
         let mut u = vec![0.0; m.n_dof()];
         u[m.ux_dofs()[0]] = f64::NAN;
@@ -7684,7 +8467,7 @@ mod tests {
 
     #[test]
     fn test_imk_bilin_hardening_residual_corner_both_sides() {
-        // P0 #2: Reversal from -0.30 to -0.10 (and +0.30 to +0.10) crosses the
+        // Reversal from -0.30 to -0.10 (and +0.30 to +0.10) crosses the
         // hardening-line / residual-floor intersection at theta = ±0.198.
         let mut p = ImkBilinParams::try_new(500.0, 1.0, 0.025, 0.16, 0.40).unwrap();
         p.lam_s = f64::INFINITY;
@@ -7730,12 +8513,12 @@ mod tests {
 
     #[test]
     fn test_imk_bilin_validation_stiff_scale_zero_residual_and_unit_invariance() {
-        // P0 #3: ks >= ke (e.g., ke=100, my0=1, dp=0.0005 => ks=200 > ke) MUST be rejected
+        // ks >= ke (e.g., ke=100, my0=1, dp=0.0005 => ks=200 > ke) MUST be rejected
         assert!(ImkBilinParams::try_new(100.0, 1.0, 0.0005, 0.16, 0.40).is_err());
         // Overflowed derived capping intercept MUST be rejected
         assert!(ImkBilinParams::try_new(1e200, 1e198, 0.02, 1e-200, 0.5).is_err());
 
-        // P0 #3: Stiff hinge with yield rotation < 1e-15 must NOT discard plastic excursion
+        // Stiff hinge with yield rotation < 1e-15 must NOT discard plastic excursion
         let p_stiff = ImkBilinParams::try_new(1e20, 1.0, 1e-18, 1e-17, 1e-16).unwrap();
         let st_s0 = ImkBilinState::try_initial(&p_stiff).unwrap();
         let (f_el, _, _) = st_s0.eval_trial(&p_stiff, 5e-21).unwrap();
@@ -7744,7 +8527,7 @@ mod tests {
         assert!(st_pl.has_yielded, "Stiff hinge should yield at theta=5e-19");
         assert!(f_pl > 1.0 && f_pl < 1.10);
 
-        // P0 #4: Zero-residual plateau (mres_my == 0.0) reversal triggers cyclic deterioration
+        // Zero-residual plateau (mres_my == 0.0) reversal triggers cyclic deterioration
         let mut p_zero = ImkBilinParams::try_new(500.0, 1.0, 0.025, 0.16, 0.40).unwrap();
         p_zero.mres_my = 0.0;
         p_zero.validate().unwrap();
@@ -7780,7 +8563,7 @@ mod tests {
         assert!(st_z_pos.my_p < p_zero.my0);
         assert!(st_z_pos.e_acc_s > 0.0);
 
-        // P1 #3: Dimensionless lambda invariance when scaling moment units by 1e35
+        // Dimensionless lambda invariance when scaling moment units by 1e35
         let scale_u = 1e35;
         let p_u1 = ImkBilinParams::try_new(500.0, 1.0, 0.025, 0.16, 0.40).unwrap();
         let p_u2 = ImkBilinParams::try_new(500.0 * scale_u, 1.0 * scale_u, 0.025, 0.16, 0.40).unwrap();
@@ -7795,7 +8578,7 @@ mod tests {
 
     #[test]
     fn test_sdof_sa_exact_scale_invariance_and_nonfinite_guard() {
-        // P0 #5: Scaling (period=1, dt=0.01) to (period=1e110, dt=1e108) preserves w*dt and Sa
+        // Scaling (period=1, dt=0.01) to (period=1e110, dt=1e108) preserves w*dt and Sa
         let ag = [0.0, 1.5, -2.3, 3.1, -1.2, 0.8, -0.4, 0.1];
         let sa_ref = sdof_sa_exact_checked(&ag, 0.01, 1.0, 0.05).unwrap();
         let sa_big = sdof_sa_exact_checked(&ag, 1e108, 1e110, 0.05).unwrap();
@@ -7819,20 +8602,20 @@ mod tests {
     #[test]
     fn test_time_grid_scaled_excitation_and_capacity_bounds() {
         let m = SmfModel2D::build(design_3bay_smf(4, "baseline").unwrap()).unwrap();
-        // P0 #6: dt = f64::MAX must be rejected before classifying Survived with inf duration
+        // dt = f64::MAX must be rejected before classifying Survived with inf duration
         assert!(m
             .run_time_history(&[0.0, 0.0], f64::MAX, 1.0, DampingMode::Modal { zeta: 0.05 }, 0.10, false)
             .is_err());
-        // P0 #6: Tiny dt overflowing Newmark c1 = 4/dt_sub^2 must be rejected
+        // Tiny dt overflowing Newmark c1 = 4/dt_sub^2 must be rejected
         assert!(m
             .run_time_history(&[0.0, 0.0], 1e-200, 1.0, DampingMode::Modal { zeta: 0.05 }, 0.10, false)
             .is_err());
-        // P0 #6: Finite ag * finite scale overflowing inertial load must be rejected before stepping
+        // Finite ag * finite scale overflowing inertial load must be rejected before stepping
         assert!(m
             .run_time_history(&[1e300, 0.0], 0.01, 1e20, DampingMode::Modal { zeta: 0.05 }, 0.10, false)
             .is_err());
 
-        // P0 #7: Huge n_stories and max_bisect rejected cleanly without panic
+        // Huge n_stories and max_bisect rejected cleanly without panic
         assert!(try_design_3bay_smf(&SmfDesignConfig::new(usize::MAX, DesignVariant::Baseline)).is_err());
         assert!(try_design_3bay_smf(&SmfDesignConfig::new(MAX_SMF_STORIES + 1, DesignVariant::Baseline)).is_err());
         let bad_cfg = IdaBracketConfig {
@@ -7845,7 +8628,7 @@ mod tests {
         };
         assert!(bad_cfg.validate().is_err());
 
-        // P1 #8: Oversized string metadata budget rejected in parse_catalog_bytes
+        // Oversized string metadata budget rejected in parse_catalog_bytes
         assert!(parse_catalog_bytes(&[0u8; 4]).is_ok()); // 0 records
         {
             let s_len = 65_000u16;
@@ -7874,7 +8657,7 @@ mod tests {
 
     #[test]
     fn test_statistics_overflow_resistance_and_golden_splitmix64() {
-        // P0 #8: Overflow-resistant median, mean, geometric mean, and bootstrap CI
+        // Overflow-resistant median, mean, geometric mean, and bootstrap CI
         assert_eq!(quantile_sorted(&[-f64::MAX, f64::MAX], 0.5), Some(0.0));
         assert_eq!(quantile_sorted(&[f64::MAX, f64::MAX], 0.5), Some(f64::MAX));
         assert_eq!(
@@ -7901,7 +8684,7 @@ mod tests {
         assert_eq!(ci_mean.point, f64::MAX);
         assert_eq!(ci_mean.ci95, [f64::MAX, f64::MAX]);
 
-        // P1 #10: Golden SplitMix64 u64 rejection-sampling draws (bit-identical on wasm32 & native)
+        // Golden SplitMix64 u64 rejection-sampling draws (bit-identical on wasm32 & native)
         let mut rng = SplitMix64(2026);
         let draws_21: Vec<usize> = (0..12).map(|_| rng.next_index(21)).collect();
         assert_eq!(draws_21, vec![1, 2, 11, 3, 3, 9, 0, 4, 5, 20, 16, 13]);
@@ -7913,7 +8696,7 @@ mod tests {
 
     #[test]
     fn test_initial_stiffness_spd_and_rayleigh_deformed_operator() {
-        // P1 #4: Excessive P-Delta gravity causing initial buckling MUST be rejected by SPD check
+        // Excessive P-Delta gravity causing initial buckling MUST be rejected by SPD check
         let mut cfg_buckled = SmfDesignConfig::new(8, DesignVariant::Baseline);
         cfg_buckled.pdelta_factor = 100.0;
         let spec_buckled = try_design_3bay_smf(&cfg_buckled).unwrap();
@@ -7923,7 +8706,7 @@ mod tests {
             "Expected SPD stability rejection, got: {err}"
         );
 
-        // P1 #5: Rayleigh symmetric committed-member stiffness at nonzero sway + axial load
+        // Rayleigh symmetric committed-member stiffness at nonzero sway + axial load
         let m = SmfModel2D::build(design_3bay_smf(4, "baseline").unwrap()).unwrap();
         let ndof = m.n_dof();
         let mut u = vec![0.0; ndof];
@@ -7953,16 +8736,34 @@ mod tests {
         assert!((k_ray_def.get(ux0, ux0) - k_ray0.get(ux0, ux0)).abs() > 1e4);
         // 3. Intentionally omits unsymmetric k_xy cross-term (zero in Rayleigh, nonzero in assemble_state)
         assert_eq!(k_ray_def.get(ux0, uy0), 0.0);
-        // 4. Excludes zero-length plastic hinge coupling (doRayleigh = 0)
-        let h0 = &m.hinges[0];
-        if let Some(dj) = h0.dof_joint {
-            assert_eq!(k_ray_def.get(h0.dof_in, dj), 0.0);
-        }
+        // 4. Excludes zero-length plastic hinge coupling (doRayleigh = 0) on an interior coupled hinge
+        let h_coupled = m
+            .hinges
+            .iter()
+            .find(|h| h.dof_joint.is_some())
+            .expect("Model must contain at least one coupled zero-length hinge");
+        let dj = h_coupled.dof_joint.unwrap();
+        let mut h_comm = m.initial_hinge_states();
+        let mut h_trial = h_comm.clone();
+        let mut f_int = vec![0.0; ndof];
+        let mut k_state = BandedMatrix::try_new(ndof, m.bw(), m.bw()).unwrap();
+        m.assemble_state_inner(&u, &h_comm, &mut h_trial, &mut f_int, &mut k_state)
+            .unwrap();
+        h_comm.copy_from_slice(&h_trial);
+        assert!(
+            k_state.get(h_coupled.dof_in, dj).abs() > 1e3,
+            "Coupled hinge must have nonzero tangent coupling in full structural stiffness"
+        );
+        assert_eq!(
+            k_ray_def.get(h_coupled.dof_in, dj),
+            0.0,
+            "Rayleigh committed-member matrix must exclude zero-length hinge coupling"
+        );
     }
 
     #[test]
     fn test_observer_rollback_after_staged_substep_and_compliance_alignment() {
-        // P1 #7: Verify observer rollback directly when a retry fails after >= 1 staged substep
+        // Verify observer rollback directly when a retry fails after >= 1 staged substep
         struct RollbackSpyObserver {
             committed_substeps: usize,
             total_staged_calls: std::rc::Rc<std::cell::Cell<usize>>,
@@ -8015,6 +8816,7 @@ mod tests {
                 1.0,
                 DampingMode::Modal { zeta: 0.05 },
                 0.10,
+                None,
                 spy,
             )
             .unwrap();
@@ -8030,30 +8832,441 @@ mod tests {
             core.accepted_substeps
         );
 
-        // P1 #14: ComplianceAudit governing demand/story/limit/pass aligned with declared case
+        // ComplianceAudit prescribed screening case + independent worst-case envelope across all 3 cases
         let audit = m.audit_code_compliance().unwrap();
-        assert_eq!(audit.governing_drift_case, audit.case_1st_uncapped_kfixed.case_name);
-        assert_eq!(audit.governing_drift_demand, audit.case_1st_uncapped_kfixed.max_drift);
-        assert_eq!(audit.governing_drift_story, audit.case_1st_uncapped_kfixed.max_drift_story);
-        assert_eq!(audit.governing_drift_pass, audit.case_1st_uncapped_kfixed.drift_pass);
-        assert_eq!(audit.governing_pdelta_case, audit.case_1st_uncapped_kfixed.case_name);
-        assert_eq!(audit.governing_pdelta_demand, audit.case_1st_uncapped_kfixed.max_theta);
-        assert_eq!(audit.governing_pdelta_story, audit.case_1st_uncapped_kfixed.max_theta_story);
-        assert_eq!(audit.governing_pdelta_pass, audit.case_1st_uncapped_kfixed.pdelta_pass);
+        assert_eq!(audit.prescribed_case, audit.case_1st_uncapped_kfixed.case_name);
+        assert_eq!(audit.prescribed_drift_demand, audit.case_1st_uncapped_kfixed.max_drift);
+        assert_eq!(audit.prescribed_drift_story, audit.case_1st_uncapped_kfixed.max_drift_story);
+        assert_eq!(audit.prescribed_drift_pass, audit.case_1st_uncapped_kfixed.drift_pass);
+        assert_eq!(audit.prescribed_pdelta_demand, audit.case_1st_uncapped_kfixed.max_theta);
+        assert_eq!(audit.prescribed_pdelta_story, audit.case_1st_uncapped_kfixed.max_theta_story);
+        assert_eq!(audit.prescribed_pdelta_pass, audit.case_1st_uncapped_kfixed.pdelta_pass);
+        let all_cases = [
+            &audit.case_2nd_capped,
+            &audit.case_1st_uncapped_kfixed,
+            &audit.case_1st_uncapped_kt1,
+        ];
+        for c in all_cases {
+            assert!(audit.envelope_drift_demand >= c.max_drift);
+            assert!(audit.envelope_pdelta_demand >= c.max_theta);
+        }
+        assert_eq!(audit.envelope_drift_pass, all_cases.iter().all(|c| c.drift_pass));
+        assert_eq!(audit.envelope_pdelta_pass, all_cases.iter().all(|c| c.pdelta_pass));
 
-        // P1 #14: MechanismObserver first_any_yield_s <= first_base_yield_s and <= first_top_yield_s
-        let m8 = SmfModel2D::build(design_3bay_smf(8, "baseline").unwrap()).unwrap();
-        let pulse = make_synthetic_pulse(80, 0.02, 12.0, 1.2);
-        let mt = m8
-            .run_mechanism_trace(&pulse.accel_ms2, pulse.dt_s, 1.0, DampingMode::Modal { zeta: 0.05 }, 0.15)
+        // MechanismObserver: weaken interior story-2 beams so an interior story unconditionally
+        // yields strictly BEFORE story 1 (base) and story 4 (top), exercising global first-yield tracking.
+        let mut spec_int = design_3bay_smf(4, "baseline").unwrap();
+        spec_int.beams[1].mp *= 0.20;
+        let m_int = SmfModel2D::build(spec_int).unwrap();
+        let pulse = make_synthetic_pulse(80, 0.01, 14.0, 1.5);
+        let mt = m_int
+            .run_mechanism_trace(&pulse.accel_ms2, pulse.dt_s, 1.0, DampingMode::Modal { zeta: 0.05 }, 0.25)
             .unwrap();
-        if let Some(t_any) = mt.first_any_yield_s {
-            if let Some(t_base) = mt.first_base_yield_s {
-                assert!(t_any <= t_base + 1e-12);
+        let t_any = mt
+            .first_any_yield_s
+            .expect("Interior story-2 beam must unconditionally yield under pulse");
+        if let Some(t_base) = mt.first_base_yield_s {
+            assert!(
+                t_any < t_base,
+                "Expected interior story-2 yield ({t_any:.4}s) strictly before story-1 yield ({t_base:.4}s)"
+            );
+        }
+        if let Some(t_top) = mt.first_top_yield_s {
+            assert!(
+                t_any < t_top,
+                "Expected interior story-2 yield ({t_any:.4}s) strictly before top-story yield ({t_top:.4}s)"
+            );
+        }
+        assert!(
+            mt.peak_top_to_base_shear_ratio_post_yield > 0.0,
+            "Post-yield shear ratio must be populated once global yield occurs"
+        );
+    }
+
+    #[test]
+    fn test_woodbury_compensated_residual_certification_and_cancellation() {
+        // Independent exact-arithmetic-equivalent residual helper using Dot2 for comparison
+        let indep_rel_res = |w: f64, u: &[f64], b: &[f64], x: &[f64]| -> f64 {
+            // Compute u^T x via exact Shewchuk expansion so verification is independent of solver
+            let mut exp = Vec::new();
+            for (&ui, &xi) in u.iter().zip(x.iter()) {
+                let (p, pe) = two_prod(ui, xi);
+                shewchuk_grow(&mut exp, p);
+                shewchuk_grow(&mut exp, pe);
             }
-            if let Some(t_top) = mt.first_top_yield_s {
-                assert!(t_any <= t_top + 1e-12);
+            let utx = shewchuk_sum(&mut exp);
+            let mut r2 = 0.0;
+            let mut b2 = 0.0;
+            for i in 0..b.len() {
+                let ri = b[i] - (x[i] + w * utx * u[i]);
+                r2 += ri * ri;
+                b2 += b[i] * b[i];
+            }
+            r2.sqrt() / b2.sqrt()
+        };
+
+        let mut a = BandedMatrix::try_new(3, 0, 0).unwrap();
+        for i in 0..3 {
+            a.try_add(i, i, 1.0).unwrap();
+        }
+        let lu = a.factorize_lu().unwrap();
+
+        // 1. Extreme ill-conditioned cancellation counterexample:
+        //    A = I, w = 2^54, u = [1, 2^-54, 1], b = [1, 1, -1].
+        //    Naive dot reports u^T b = 0 and falsely certifies x = b (true residual = 0.8165).
+        let w = (1u64 << 54) as f64;
+        let eps54 = pow2_f64(-54);
+        let u = vec![1.0, eps54, 1.0];
+        let b_bad = vec![1.0, 1.0, -1.0];
+        let v_scaled = vec![(1.0, vec![pow2_f64(27), pow2_f64(-27), pow2_f64(27)])];
+
+        // Direct residual verifier MUST report ~0.8165 (never 0.0) on x = b_bad!
+        let certified_res = woodbury_relative_residual(&lu, &v_scaled, &b_bad, &b_bad).unwrap();
+        let exact_res = indep_rel_res(w, &u, &b_bad, &b_bad);
+        assert!(
+            exact_res > 0.81 && certified_res >= exact_res - 1e-12,
+            "Verifier must detect true residual ~0.8165 on x=b (got certified={certified_res:.6}, exact={exact_res:.6})"
+        );
+        // Because cond = 2^55 > 1/eps leaves no f64 solution below tol=1e-7, solve_woodbury MUST
+        // reject rather than returning a falsely certified solution!
+        match solve_woodbury(&lu, &[w], std::slice::from_ref(&u), &b_bad) {
+            Err(_) => {}
+            Ok(x) => {
+                let rr = indep_rel_res(w, &u, &b_bad, &x);
+                assert!(rr < 1e-7, "Returned Ok solution has large true residual {rr:.3e}");
             }
         }
+
+        // 2. Solvable extreme-cancellation system with same w = 2^54 and u = [1, 2^-54, 1],
+        //    b = [1, 1024, -1]: standard dot loses 44 bits, whereas compensated Dot2 + QR
+        //    resolves the exact update to true relative residual < 1e-12!
+        let b_solvable = vec![1.0, 1024.0, -1.0];
+        let x_sol = solve_woodbury(&lu, &[w], std::slice::from_ref(&u), &b_solvable).unwrap();
+        let rr_sol = indep_rel_res(w, &u, &b_solvable, &x_sol);
+        assert!(
+            rr_sol < 1e-12,
+            "Solvable cancellation system must achieve true residual < 1e-12 (got {rr_sol:.3e})"
+        );
+    }
+
+    #[test]
+    fn test_imk_partition_invariant_reloading_extreme_units_floor_and_fracture() {
+        // 1. Partition invariance across hardening/residual corner when degraded ku < ks:
+        //    ke=100, my0=1, dp=0.01, dpc=0.02, du=0.30, mc_my=1.5, mres_my=0.2, lam_k=0.001,
+        //    disabled S/C. Load to -0.25, then reload to 0.0 directly vs split at -0.006 vs 50 steps.
+        let p_part = ImkBilinParams {
+            ke: 100.0,
+            my0: 1.0,
+            dp: 0.01,
+            dpc: 0.02,
+            du: 0.30,
+            mc_my: 1.5,
+            mres_my: 0.2,
+            lam_s: f64::INFINITY,
+            lam_c: f64::INFINITY,
+            lam_k: 0.001,
+            c_s: 1.0,
+            c_c: 1.0,
+            c_k: 1.0,
+        };
+        p_part.validate().unwrap();
+        let mut s_base = ImkBilinState::try_initial(&p_part).unwrap();
+        let (_, _, s_neg) = s_base.eval_trial(&p_part, -0.25).unwrap();
+        s_base = s_neg;
+
+        let (m_direct, k_direct, st_direct) = s_base.eval_trial(&p_part, 0.0).unwrap();
+
+        let (_, _, s_corner) = s_base.eval_trial(&p_part, -0.006).unwrap();
+        let (m_split, k_split, st_split) = s_corner.eval_trial(&p_part, 0.0).unwrap();
+
+        let mut s_fine = s_base;
+        for step in 1..=50 {
+            let th = -0.25 + 0.25 * (step as f64) / 50.0;
+            let (_, _, sn) = s_fine.eval_trial(&p_part, th).unwrap();
+            s_fine = sn;
+        }
+        assert!((m_direct - 0.212).abs() < 1e-12, "Expected 0.212, got {m_direct}");
+        assert!((m_direct - m_split).abs() < 1e-12, "Direct {m_direct} != corner-split {m_split}");
+        assert!((m_direct - s_fine.moment).abs() < 1e-12, "Direct {m_direct} != 50-step {}", s_fine.moment);
+        assert!((k_direct - k_split).abs() < 1e-12 && (k_direct - 2.0).abs() < 1e-12);
+        assert!(
+            (st_direct.signed_path_work - st_split.signed_path_work).abs() < 1e-12
+                && (st_direct.signed_path_work - s_fine.signed_path_work).abs() < 1e-12
+        );
+
+        // Symmetric check: load to +0.25, reload to 0.0 direct vs split at +0.006
+        let s0_pos = ImkBilinState::try_initial(&p_part).unwrap();
+        let (_, _, s_pos) = s0_pos.eval_trial(&p_part, 0.25).unwrap();
+        let (mp_dir, _, stp_dir) = s_pos.eval_trial(&p_part, 0.0).unwrap();
+        let (_, _, sp_c) = s_pos.eval_trial(&p_part, 0.006).unwrap();
+        let (mp_spl, _, stp_spl) = sp_c.eval_trial(&p_part, 0.0).unwrap();
+        assert!((mp_dir - (-0.212)).abs() < 1e-12);
+        assert!((mp_dir - mp_spl).abs() < 1e-12);
+        assert!((stp_dir.signed_path_work - stp_spl.signed_path_work).abs() < 1e-12);
+
+        // 2. Extreme moment unit scale (1e155): reversal energy must NOT overflow f0*f0
+        let p_ref = ImkBilinParams::try_new(500.0, 1.0, 0.025, 0.16, 0.40).unwrap();
+        let scale = 1e155;
+        let p_big = ImkBilinParams::try_new(500.0 * scale, 1.0 * scale, 0.025, 0.16, 0.40).unwrap();
+        let (_, _, s_ref_1) = ImkBilinState::try_initial(&p_ref).unwrap().eval_trial(&p_ref, 0.020).unwrap();
+        let (_, _, s_ref_2) = s_ref_1.eval_trial(&p_ref, 0.010).unwrap();
+        let (_, _, s_big_1) = ImkBilinState::try_initial(&p_big).unwrap().eval_trial(&p_big, 0.020).unwrap();
+        let (_, _, s_big_2) = s_big_1.eval_trial(&p_big, 0.010).unwrap();
+        assert!(s_big_2.ku < p_big.ke, "1e155-scaled hinge must still degrade ku on reversal");
+        assert!(
+            ((s_big_2.ku / p_big.ke) - (s_ref_2.ku / p_ref.ke)).abs() < 1e-12,
+            "Normalized ku/ke must be unit-invariant at 1e155 scale"
+        );
+
+        // 3. mres_my = 1.0 with all deterioration disabled must NEVER strengthen the hinge
+        let p_res1 = ImkBilinParams {
+            ke: 500.0,
+            my0: 1.0,
+            dp: 0.025,
+            dpc: 0.16,
+            du: 0.40,
+            mc_my: 1.1,
+            mres_my: 1.0,
+            lam_s: f64::INFINITY,
+            lam_c: f64::INFINITY,
+            lam_k: f64::INFINITY,
+            c_s: 1.0,
+            c_c: 1.0,
+            c_k: 1.0,
+        };
+        p_res1.validate().unwrap();
+        let (_, _, sr1) = ImkBilinState::try_initial(&p_res1).unwrap().eval_trial(&p_res1, 0.020).unwrap();
+        let (_, _, sr2) = sr1.eval_trial(&p_res1, -0.020).unwrap();
+        assert_eq!(sr2.my_n, p_res1.my0, "Disabled lam_s must not strengthen my_n at mres_my=1");
+        assert_eq!(sr2.my_p, p_res1.my0);
+        assert_eq!(sr2.ku, p_res1.ke);
+
+        // 4. Bilateral post-fracture reversal & capacity-exhaustion floor contract
+        let p_exh = ImkBilinParams {
+            ke: 500.0,
+            my0: 1.0,
+            dp: 0.025,
+            dpc: 0.16,
+            du: 0.40,
+            mc_my: 1.1,
+            mres_my: 0.2,
+            lam_s: 0.05,
+            lam_c: 0.05,
+            lam_k: 0.05,
+            c_s: 1.0,
+            c_c: 1.0,
+            c_k: 1.0,
+        };
+        p_exh.validate().unwrap();
+        let mut s_exh = ImkBilinState::try_initial(&p_exh).unwrap();
+        for cyc in 0..4 {
+            let amp = 0.05 + 0.02 * (cyc as f64);
+            s_exh = s_exh.eval_trial(&p_exh, amp).unwrap().2;
+            s_exh = s_exh.eval_trial(&p_exh, -amp).unwrap().2;
+        }
+        assert!(s_exh.ku >= 0.02 * p_exh.ke - 1e-12 && s_exh.ku.is_finite());
+        assert!(s_exh.my_p >= 0.2 * 1.001 - 1e-12 && s_exh.my_n >= 0.2 * 1.001 - 1e-12);
+        // Cross +du to fracture, then reverse deep negative and back positive: both zero!
+        let (mf1, kf1, sf1) = s_exh.eval_trial(&p_exh, 0.45).unwrap();
+        assert!(sf1.fractured && mf1 == 0.0 && kf1 == 0.0);
+        let (mf2, kf2, sf2) = sf1.eval_trial(&p_exh, -0.20).unwrap();
+        assert!(sf2.fractured && mf2 == 0.0 && kf2 == 0.0);
+        let (mf3, kf3, sf3) = sf2.eval_trial(&p_exh, 0.10).unwrap();
+        assert!(sf3.fractured && mf3 == 0.0 && kf3 == 0.0);
+    }
+
+    #[test]
+    fn test_spd_equilibration_lu_resize_and_compliance_subnormal_rejection() {
+        // 1. Diagonal equilibration allows mixed-scale SPD matrices like diag(1e15, 1.0)
+        let mut k_mixed = BandedMatrix::try_new(2, 1, 1).unwrap();
+        k_mixed.try_add(0, 0, 1e15).unwrap();
+        k_mixed.try_add(1, 1, 1.0).unwrap();
+        k_mixed.verify_spd_cholesky().unwrap();
+
+        // Indefinite/buckled matrix with mixed scale still rejected cleanly
+        let mut k_buckled = BandedMatrix::try_new(2, 1, 1).unwrap();
+        k_buckled.try_add(0, 0, 1e15).unwrap();
+        k_buckled.try_add(0, 1, 1e8).unwrap();
+        k_buckled.try_add(1, 0, 1e8).unwrap();
+        k_buckled.try_add(1, 1, 1.0).unwrap();
+        let err_b = k_buckled.verify_spd_cholesky().unwrap_err();
+        assert!(err_b.contains("indefinite/buckled"), "Unexpected: {err_b}");
+
+        // Near-singular SPD matrix reports numerical SPD certification failure distinct from negative pivot
+        let mut k_near = BandedMatrix::try_new(2, 1, 1).unwrap();
+        k_near.try_add(0, 0, 1.0).unwrap();
+        k_near.try_add(1, 1, 1.0).unwrap();
+        let off = (1.0 - 1e-14_f64).sqrt();
+        k_near.try_add(0, 1, off).unwrap();
+        k_near.try_add(1, 0, off).unwrap();
+        let err_n = k_near.verify_spd_cholesky().unwrap_err();
+        assert!(err_n.contains("numerical SPD certification"), "Unexpected: {err_n}");
+
+        // 2. BandedLu workspace geometry replacement safely resizes factors & ipiv together
+        let mut k_small = BandedMatrix::try_new(2, 1, 1).unwrap();
+        k_small.try_add(0, 0, 2.0).unwrap();
+        k_small.try_add(1, 1, 2.0).unwrap();
+        let mut lu = BandedLu::try_workspace(2, 1, 1).unwrap();
+        k_small.factorize_lu_into(&mut lu).unwrap();
+        let mut k_big = BandedMatrix::try_new(5, 1, 1).unwrap();
+        for i in 0..5 {
+            k_big.try_add(i, i, 2.0).unwrap();
+        }
+        k_big.factorize_lu_into(&mut lu).unwrap();
+        assert_eq!(lu.n(), 5);
+        assert_eq!(lu.ipiv.len(), 5);
+        let mut rhs = vec![4.0; 5];
+        lu.solve_in_place(&mut rhs).unwrap();
+        assert!(rhs.iter().all(|&v| (v - 2.0).abs() < 1e-12));
+
+        // 3. audit_code_compliance rejects subnormal v_base_n that underflows v_base_n / omega_0 to 0
+        let mut spec_sub = design_3bay_smf(4, "baseline").unwrap();
+        spec_sub.v_base_n = f64::from_bits(1);
+        let m_sub = SmfModel2D::build(spec_sub).unwrap();
+        let err_c = m_sub.audit_code_compliance().unwrap_err();
+        assert!(
+            err_c.contains("derived base shear") || err_c.contains("underflow"),
+            "Subnormal v_base_n must be rejected rather than yielding NaN->pass: {err_c}"
+        );
+    }
+
+    #[test]
+    fn test_refine_accel_sdof_rk4_sign_alignment_exact_mean_and_zero_override() {
+        // 1. Overflow-safe refine_accel_preserving_ramp & factor=1 validation
+        let r1 = refine_accel_preserving_ramp(&[0.0, 1e308], 4).unwrap();
+        assert_eq!(r1.len(), 8);
+        assert!(r1.iter().all(|v| v.is_finite()));
+        assert_eq!(r1[0], 0.0);
+        assert_eq!(r1[4], 1e308);
+        assert!((r1[2] - 5e307).abs() / 5e307 < 1e-14);
+
+        let r2 = refine_accel_preserving_ramp(&[-1e308, 1e308], 4).unwrap();
+        assert_eq!(r2.len(), 8);
+        assert!(r2.iter().all(|v| v.is_finite()));
+        assert_eq!(r2[0], -1e308);
+        assert_eq!(r2[2], 0.0);
+        assert_eq!(r2[4], 1e308);
+        assert!(refine_accel_preserving_ramp(&[f64::NAN], 1).is_err());
+
+        // 2. SDOF RK4 pre-scaled weighting handles [1e308] at zeta=0, h=5e-5 cleanly
+        let sa_ext = sdof_sa_exact_checked(&[1e308], 5e-5, 2.0 * PI, 0.0).unwrap();
+        assert!(
+            sa_ext.is_finite() && sa_ext > 2.0e303 && sa_ext < 3.0e303,
+            "Expected finite Sa ~ 2.5e303, got {sa_ext:.3e}"
+        );
+
+        // 3. SDOF analytical & RK4 branches agree in SIGN as well as magnitude across h = 1e-4
+        let ag_step = vec![1.0; 10];
+        let (_, x_rk4, y_rk4) = sdof_integrate_dimensionless(&ag_step, 0.9e-4, 2.0 * PI, 0.05).unwrap();
+        let (_, x_ana, y_ana) = sdof_integrate_dimensionless(&ag_step, 1.1e-4, 2.0 * PI, 0.05).unwrap();
+        // Verify single-step sign for constant ag = +1.0 (f = -1.0 -> negative x and y)
+        let (_, x1_rk4, y1_rk4) = sdof_integrate_dimensionless(&[1.0, 1.0], 5e-5, 2.0 * PI, 0.0).unwrap();
+        let (_, x1_ana, y1_ana) = sdof_integrate_dimensionless(&[1.0, 1.0], 2e-4, 2.0 * PI, 0.0).unwrap();
+        assert!(x1_rk4.is_finite() && y1_rk4.is_finite() && x1_ana.is_finite() && y1_ana.is_finite());
+        assert_eq!(x_rk4.signum(), x_ana.signum(), "Signed x must match across h=1e-4 boundary");
+        assert_eq!(y_rk4.signum(), y_ana.signum(), "Signed y must match across h=1e-4 boundary");
+
+        // 4. Exact signed mean preserves [f64::MAX, 1.0, -f64::MAX] -> 1/3 across ALL 6 permutations
+        let perms = [
+            [f64::MAX, 1.0, -f64::MAX],
+            [f64::MAX, -f64::MAX, 1.0],
+            [1.0, f64::MAX, -f64::MAX],
+            [1.0, -f64::MAX, f64::MAX],
+            [-f64::MAX, f64::MAX, 1.0],
+            [-f64::MAX, 1.0, f64::MAX],
+        ];
+        for perm in perms {
+            let mu = calc_stat_checked(&perm, StatKind::Mean).unwrap();
+            assert!(
+                (mu - 1.0 / 3.0).abs() < 1e-15,
+                "Permutation {perm:?} yielded mean={mu}, expected 1/3"
+            );
+        }
+        assert_eq!(
+            calc_stat_checked(&[f64::MIN_POSITIVE, f64::MIN_POSITIVE], StatKind::Mean).unwrap(),
+            f64::MIN_POSITIVE
+        );
+
+        // Unequal-size cluster bootstrap succeeds cleanly when replicate exceeds vals.len()
+        let uvals = vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 100.0];
+        let uevs: Vec<String> = (0..10)
+            .map(|_| "big_cluster".to_string())
+            .chain(std::iter::once("small_cluster".to_string()))
+            .collect();
+        let ci_u = cluster_bootstrap_ci(&uvals, &uevs, StatKind::Mean, 200, 99).unwrap();
+        assert!(ci_u.point.is_finite() && ci_u.ci95[0].is_finite() && ci_u.ci95[1].is_finite());
+
+        // 5. bracket_record_collapse_with_sa_raw rejects all-zero record even with positive override
+        let m4 = SmfModel2D::build(design_3bay_smf(4, "baseline").unwrap()).unwrap();
+        let zero_rec = GroundMotionRecord {
+            record_id: "all_zero_override".to_string(),
+            event_id: "ev_zero".to_string(),
+            regime: "test".to_string(),
+            dt_s: 0.01,
+            accel_ms2: vec![0.0; 50],
+        };
+        let cfg = IdaBracketConfig::standard(3, None).unwrap();
+        assert!(
+            bracket_record_collapse_with_sa_raw(
+                &m4,
+                &zero_rec,
+                DampingMode::Modal { zeta: 0.05 },
+                &cfg,
+                Some(5.0),
+            )
+            .is_err(),
+            "All-zero record must be rejected even when positive sa_raw_override is supplied"
+        );
+
+        // 6. Zero input trace starts at t=0.0 so roof_peak_time_s=0.0 is present in trace,
+        //    and common physical end time matches across dt/{1,2,4}
+        let zth = m4
+            .run_time_history(&[0.0; 10], 0.01, 1.0, DampingMode::Modal { zeta: 0.05 }, 0.10, true)
+            .unwrap();
+        assert_eq!(zth.roof_peak_time_s, 0.0);
+        assert_eq!(zth.roof_trace_times_s[0], 0.0);
+        assert_eq!(zth.roof_trace[0], 0.0);
+        assert!(!zth.energy_telemetry_overflowed);
+
+        let t1 = m4.modal().periods[0];
+        let n_base = default_time_history_intervals(10, 0.02, t1).unwrap();
+        let ag2 = refine_accel_preserving_ramp(&[0.0; 10], 2).unwrap();
+        let r_f1 = m4
+            .run_time_history_with_intervals(
+                &[0.0; 10],
+                0.02,
+                1.0,
+                DampingMode::Modal { zeta: 0.05 },
+                0.10,
+                false,
+                Some(n_base),
+            )
+            .unwrap();
+        let r_f2 = m4
+            .run_time_history_with_intervals(
+                &ag2,
+                0.01,
+                1.0,
+                DampingMode::Modal { zeta: 0.05 },
+                0.10,
+                false,
+                Some(n_base * 2),
+            )
+            .unwrap();
+        assert!(
+            (r_f1.accepted_duration_s - r_f2.accepted_duration_s).abs() < 1e-12,
+            "Common stopping time must match exactly across dt refinement: {} vs {}",
+            r_f1.accepted_duration_s,
+            r_f2.accepted_duration_s
+        );
+
+        // 7. Pushover peak coordinate v_max_roof_disp_m is present in stored curve
+        let po = m4.run_pushover(0.01, 0.04).unwrap();
+        let matched = po
+            .roof_disp_m
+            .iter()
+            .zip(po.v_base_n.iter())
+            .any(|(&u, &v)| (u - po.v_max_roof_disp_m).abs() < 1e-12 && (v - po.v_max_n).abs() < 1e-6);
+        assert!(matched, "Pushover curve must contain exact (v_max_roof_disp_m, v_max_n) point");
     }
 }
