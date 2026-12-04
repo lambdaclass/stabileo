@@ -6,20 +6,24 @@
   import { t } from '../../../lib/i18n';
   import Hint from '../Hint.svelte';
   import BridgeNum from './BridgeNum.svelte';
+  import BridgeElevation from './BridgeElevation.svelte';
+  import BridgeDimsToggle from './BridgeDimsToggle.svelte';
   import { bridgeUi } from '../../../lib/store/bridge.svelte';
-  import { fitStraightPlan, refitTendons, totalLength, type BearingKind, type BridgeSpec, type SupportSpec } from '../../../lib/bridge/spec';
+  import { fitStraightPlan, pierHeights, refitTendons, totalLength, type BearingKind, type BridgeSpec, type SupportSpec } from '../../../lib/bridge/spec';
 
   const s = $derived(bridgeUi.draft);
   const BEARINGS: BearingKind[] = ['fixed', 'guided', 'free', 'elastomeric'];
 
-  /** Spans changed: a single tangent and the profile's last point follow the new length. */
+  /** Spans changed: a single tangent, the profile's last point and a ground line that reached the end follow the new length. */
   function spans(fn: (sp: BridgeSpec) => void) {
     bridgeUi.edit((sp) => {
+      const before = totalLength(sp);
       fn(sp);
       const L = totalLength(sp);
       fitStraightPlan(sp);
-      const pr = sp.alignment.profile;
+      const pr = sp.alignment.profile, gr = sp.alignment.ground;
       if (pr.length >= 2) pr[pr.length - 1]!.s = L;
+      if (gr && gr.length >= 2 && Math.abs(gr[gr.length - 1]!.s - before) < 1e-6 && L > gr[gr.length - 2]!.s + 2) gr[gr.length - 1]!.s = L;
       if (sp.tendons.count === 0) refitTendons(sp);
     });
   }
@@ -35,34 +39,23 @@
   }
   const sup = (i: number, fn: (x: SupportSpec) => void) => bridgeUi.edit((sp) => fn(sp.supports[i]!));
 
-  const elev = $derived.by(() => {
-    const L = totalLength(s), k = 280 / Math.max(L, 1);
-    let x = 10;
-    const xs = [x, ...s.spans.map((l) => (x += l * k))];
-    return xs.map((px, i) => ({ x: px, pier: s.supports[i]?.kind === 'pier', h: s.supports[i]?.kind === 'pier' ? Math.min(40, 6 + (s.supports[i]!.pier.height * 3)) : 12, cont: s.supports[i]?.continuous }));
-  });
+  const heights = $derived(pierHeights(s));
+  const onGround = $derived(!!s.alignment.ground?.length);
 </script>
 
 <section class="pk-card" data-testid="bridge-spans">
-  <h5 class="pk-heading">{t('bridge.spans.title')}</h5>
+  <div class="bs-head"><h5 class="pk-heading">{t('bridge.spans.title')}</h5><BridgeDimsToggle /></div>
   <Hint text={t('bridge.spans.hint')} />
+  <BridgeElevation mode="spans" />
   <div class="bs-spans">
     {#each s.spans as l, i (i)}
       <div class="bs-span">
-        <BridgeNum label={`${t('bridge.spans.span')} ${i + 1}`} unit="m" value={l} onchange={(v) => spans((sp) => (sp.spans[i] = v))} testid="bridge-span-{i}" />
+        <BridgeNum label={`${t('bridge.spans.span')} ${i + 1}`} unit="m" value={l} onchange={(v) => spans((sp) => (sp.spans[i] = v))} testid="bridge-span-{i}" dim="span{i}" />
         {#if s.spans.length > 1}<button class="pk-btn pk-btn-icon" onclick={() => removeSpan(i)} aria-label={t('bridge.remove')} data-testid="bridge-span-remove-{i}">×</button>{/if}
       </div>
     {/each}
     <button class="pk-btn" onclick={addSpan} data-testid="bridge-span-add">{t('bridge.spans.add')}</button>
   </div>
-  <svg class="bs-svg" viewBox="0 0 300 70" aria-label={t('bridge.spans.title')}>
-    <line x1="10" y1="16" x2="290" y2="16" class="bs-deck" />
-    {#each elev as e, i (i)}
-      {#if e.pier}<rect x={e.x - 3} y="20" width="6" height={e.h} class="bs-pier" />{:else}<path d="M{e.x - 7} 30 L{e.x + 7} 30 L{e.x + 7} 20 L{e.x - 7} 20 Z" class="bs-abut" />{/if}
-      <path d="M{e.x - 3} 20 L{e.x + 3} 20 L{e.x} 17 Z" class="bs-bearing" />
-      {#if e.pier && !e.cont}<line x1={e.x} y1="10" x2={e.x} y2="18" class="bs-joint" />{/if}
-    {/each}
-  </svg>
 </section>
 
 {#each s.supports as sp, i (i)}
@@ -84,7 +77,7 @@
     </div>
     {#if sp.kind === 'pier'}
       <div class="bs-grid">
-        <BridgeNum label={t('bridge.spans.height')} unit="m" value={sp.pier.height} onchange={(v) => sup(i, (x) => (x.pier.height = v))} testid="bridge-pier-height-{i}" />
+        <BridgeNum label={onGround ? t('bridge.spans.heightGround') : t('bridge.spans.height')} unit="m" value={heights[i] ?? sp.pier.height} disabled={onGround} onchange={(v) => sup(i, (x) => (x.pier.height = v))} testid="bridge-pier-height-{i}" dim="ph{i}" />
         <BridgeNum label={t('bridge.spans.columns')} value={sp.pier.columns} step="1" onchange={(v) => sup(i, (x) => (x.pier.columns = Math.max(1, Math.round(v))))} />
         <BridgeNum label={t('bridge.spans.columnB')} unit="m" value={sp.pier.columnB} onchange={(v) => sup(i, (x) => (x.pier.columnB = v))} />
         <BridgeNum label={t('bridge.spans.columnH')} unit="m" value={sp.pier.columnH} onchange={(v) => sup(i, (x) => (x.pier.columnH = v))} />
@@ -101,10 +94,5 @@
   .bs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: 6px; margin-top: 4px; align-items: end; }
   .bs-l { display: flex; flex-direction: column; gap: 2px; font-size: 0.68rem; color: var(--st-text-2); }
   .bs-l select { font-size: 0.72rem; }
-  .bs-svg { width: 100%; height: auto; margin-top: 6px; background: var(--st-surface-2); border-radius: var(--st-radius); }
-  .bs-deck { stroke: var(--st-accent); stroke-width: 4; }
-  .bs-pier { fill: var(--st-text-3); }
-  .bs-abut { fill: var(--st-text-3); }
-  .bs-bearing { fill: var(--st-text); }
-  .bs-joint { stroke: var(--st-warn); stroke-width: 1.5; }
+  .bs-head { display: flex; align-items: baseline; gap: 6px; }
 </style>

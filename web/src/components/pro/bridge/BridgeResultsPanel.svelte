@@ -6,20 +6,15 @@
    */
   import { t, tp } from '../../../lib/i18n';
   import Hint from '../Hint.svelte';
-  import { uiStore } from '../../../lib/store';
   import { bridgeUi } from '../../../lib/store/bridge.svelte';
   import { bridgeData } from '../../../lib/bridge/apply';
   import { LIVE_LOAD, temperatureRange } from '../../../lib/bridge/codes';
   import { bridgeReportHtml } from '../../../lib/bridge/report';
+  import { governing, ratioStatus } from '../../../lib/bridge/checks';
   import { downloadResultText } from '../../../lib/export/provenance-attach';
 
   const r = $derived(bridgeUi.results);
   const checks = $derived(bridgeUi.checks);
-  /** The strand stress before transfer sits at its limit by design; it governs only past it. */
-  const worstOf = (rows: { ratio: number; key: string }[]) => rows
-    .filter((r) => r.key !== 'strandJack' || r.ratio > 1 + 1e-9)
-    .reduce((a, b) => (b.ratio > a.ratio ? b : a), { ratio: 0, key: rows[0]?.key ?? 'strandJack' });
-  const statusOf = (ratio: number) => (ratio > 1 + 1e-9 ? 'fail' : ratio > 0.9 ? 'near' : 'ok');
   const focused = $derived(checks[bridgeUi.focus] ?? null);
 
   const bearings = $derived.by(() => {
@@ -51,17 +46,11 @@
     return { i, kind: l.kind, t: l.t, mMax, mMin, v };
   }) ?? []);
 
-  function open(i: number) { bridgeUi.focus = i; bridgeUi.dock = true; select(); }
+  function open(i: number) { bridgeUi.pick(i); bridgeUi.dock = true; }
   function report() {
     const data = bridgeData();
     if (!data || !r) return;
     void downloadResultText(bridgeReportHtml(data.spec, r, checks, (k, p) => (p ? tp(k, p) : t(k)), t('bridge.report.title')), 'bridge-report.html', 'text/html');
-  }
-  function select() {
-    const data = bridgeData(), c = focused;
-    if (!data || !c) return;
-    const line = data.map.lines[c.line];
-    if (line) uiStore.selectElements(line.stations.filter((s) => c.span < 0 || s.span === c.span).map((s) => s.member));
   }
 </script>
 
@@ -74,6 +63,7 @@
     <Hint text={t('bridge.results.running')} />
   {:else if bridgeUi.error}
     <p class="pk-warn" data-testid="bridge-error">{bridgeUi.error}</p>
+    {#if bridgeUi.missing}<button class="pk-btn" onclick={() => bridgeUi.rebuild()} data-testid="bridge-error-rebuild">{t('bridge.run.rebuild')}</button>{/if}
   {:else if !r}
     <Hint text={t('bridge.results.none')} />
   {:else}
@@ -90,10 +80,10 @@
       <thead><tr><th>{t('bridge.results.girder')}</th><th>{t('bridge.results.span')}</th><th>{t('bridge.results.governs')}</th><th>η</th><th title={t('bridge.results.rfHint')}>RF</th></tr></thead>
       <tbody>
         {#each checks as c, i (i)}
-          {@const w = worstOf(c.rows)}
+          {@const w = governing(c.rows)}
           <tr class:on={bridgeUi.focus === i && bridgeUi.dock} onclick={() => open(i)} data-testid="bridge-check-row-{i}">
             <td>{c.kind === 'girder' ? tp('bridge.girderName', { n: c.line + 1 }) : `${t(`bridge.line.${c.kind}`)} ${c.t.toFixed(2)}`}</td><td>{c.span >= 0 ? c.span + 1 : '—'}</td><td>{t(`bridge.check.${w.key}`)}</td>
-            <td><span class="br-ratio {statusOf(w.ratio)}" data-testid="bridge-ratio-{i}">{w.ratio.toFixed(2)}</span></td>
+            <td><span class="br-ratio {ratioStatus(w.ratio, w.key)}" data-testid="bridge-ratio-{i}">{w.ratio.toFixed(2)}</span></td>
             <td><span class="br-ratio {c.rating ? (c.rating.inventory < 1 ? 'fail' : 'ok') : ''}" data-testid="bridge-rf-{i}">{c.rating ? c.rating.inventory.toFixed(2) : '—'}</span></td>
           </tr>
         {/each}
@@ -101,7 +91,7 @@
     </table>
     <div class="pk-row">
       <button class="pk-btn" onclick={() => open(bridgeUi.focus)} data-testid="bridge-open-dock">{t('bridge.results.openDock')}</button>
-      <button class="pk-btn" onclick={select} data-testid="bridge-select-girder">{t('bridge.results.select')}</button>
+      <button class="pk-btn" onclick={() => bridgeUi.pick(bridgeUi.focus)} data-testid="bridge-select-girder">{t('bridge.results.select')}</button>
     </div>
   </section>
   {#if focused?.rating}

@@ -34,7 +34,7 @@
   async function run() { bridgeUi.step = 'results'; await bridgeUi.run(); }
 </script>
 
-<div class="pk bp" data-testid="bridge-panel">
+<div class="pk bp" data-testid="bridge-panel" data-keeps-keys>
   <section class="pk-card">
     <h4 class="pk-heading">{t('bridge.title')}</h4>
     <Hint text={t('bridge.explain')} />

@@ -15,11 +15,11 @@
  * stiffness is the pad's). Each girder or box sits on two of them side by side, which holds its
  * torsion before any diaphragm is cast.
  */
-import { offsetPoint, planAt } from './alignment';
+import { groundAt, offsetPoint, planAt } from './alignment';
 import { CONCRETE_ALPHA, LIVE_LOAD, WEARING_WEIGHT, brakingPerLane, concreteModulus, reinforcedWeight } from './codes';
 import { tendonForce, tendonHeight, tendonWrenches } from './tendons';
 import { boxOutline, boxProps, iOutline, rectProps, type Pt, type SectionProps } from './girders';
-import { deckCentroid, girderDims, girderOffsets, girderProps, roadway, type BearingKind, type BridgeSpec } from './spec';
+import { BEARING_H, deckCentroid, designLanes, girderDims, girderOffsets, girderProps, roadway, type BearingKind, type BridgeSpec } from './spec';
 
 export type Role =
   | 'girder' | 'deckLong' | 'deckTrans' | 'link' | 'diaphragm' | 'continuity'
@@ -71,7 +71,6 @@ export interface BridgePlan {
 }
 
 const RIGID: SectionProps = { a: 1, yb: 0.5, yt: 0.5, ix: 1, iy: 1, j: 1, h: 1, bw: 1 };
-const BEARING_H = 0.1;
 const PIER_GAP = 0.25;
 const RAD = Math.PI / 180;
 
@@ -303,7 +302,9 @@ function substructure(b: Builder, spec: BridgeSpec, tops: BearingTop[], soffitDz
     for (let i = 0; i < cap.length - 1; i++) b.member({ i: cap[i]!.node, j: cap[i + 1]!.node, section: `cap${k}`, material: 'deck', role: 'cap' });
     for (const t of columnOffsets(spec, sp.pier.columns)) {
       const top = cap.find((c) => c.t.toFixed(3) === t.toFixed(3))!.node;
-      const base = b.node(`base${k}:${t.toFixed(3)}`, offsetPoint(al, skewS(t), t, capDz - sp.pier.capDepth / 2 - sp.pier.height));
+      const foot = offsetPoint(al, skewS(t), t, capDz - sp.pier.capDepth / 2 - sp.pier.height);
+      const ground = groundAt(al, skewS(t));
+      const base = b.node(`base${k}:${t.toFixed(3)}`, ground === null ? foot : [foot[0], foot[1], ground]);
       b.member({ i: base, j: top, section: `col${k}`, material: 'deck', role: 'column' });
       b.supports.push({ node: base, fixed: true });
     }
@@ -422,7 +423,7 @@ function thermalAndBraking(b: Builder, spec: BridgeSpec, deck: DeckColumn[]) {
   for (const e of b.elements) if (SUPERSTRUCTURE.has(e.role)) b.loads.push({ case: 'TU', element: e.key, q: 0, dt: 1 });
   if (!spec.loads.braking) return;
   const code = LIVE_LOAD[spec.code], road = roadway(spec.deck);
-  const lanes = Math.max(1, Math.round(designLanesOf(road.width)));
+  const lanes = Math.max(1, spec.deck.lanes?.length || designLanes(road.width));
   const total = brakingPerLane(code, spec.spans.reduce((n, l) => n + l, 0)) * lanes * code.presence[Math.min(lanes, code.presence.length) - 1]!;
   const nodes = deck.flatMap((c) => c.nodes.map((node, i) => ({ node, s: c.s[i]! })));
   const each = total / Math.max(1, nodes.length);
@@ -433,5 +434,3 @@ function thermalAndBraking(b: Builder, spec: BridgeSpec, deck: DeckColumn[]) {
     b.loads.push({ case: 'BR', node, q: 0, wrench: { f, m: [-arm * f[1], arm * f[0], 0] } });
   }
 }
-
-const designLanesOf = (w: number) => (w >= 6 && w <= 7.2 ? 2 : Math.max(w >= 3 ? 1 : 0, Math.floor(w / 3.6)));

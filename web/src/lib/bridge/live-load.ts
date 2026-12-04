@@ -85,6 +85,8 @@ export interface LiveOptions {
   code: LiveLoadCode; adtt: number; pedestrian: number;
   /** Design lanes (CIRSOC 801 3.6.1.1.1) and their width, m. */
   lanes: number; laneWidth: number;
+  /** Lanes fixed across the roadway, each as [right edge, left edge] in t; the loaded width moves only inside its own. */
+  fixed?: Array<[number, number]>;
 }
 
 /** Rear spacings tried: the shortest governs positive moment, the longest can govern over piers. */
@@ -184,7 +186,19 @@ export function liveEnvelope(values: Float64Array, smp: Sampling, kind: Response
     for (let q = m; q <= m + slack && q < bandMax.length; q++) best = Math.max(best, sign > 0 ? bandMax[q]! : -bandMin[q]!);
     return best;
   };
+  const pickFixed = (sign: 1 | -1, lanes: Array<[number, number]>) => {
+    const vals = lanes.map(([r, l]) => {
+      const lo = Math.max(0, Math.ceil((r - smp.t0) / smp.dt - 1e-9)), hi = Math.min(bandMax.length - 1, Math.floor((l - smp.t0) / smp.dt + 1e-9) - band);
+      let best = 0;
+      for (let q = lo; q <= Math.max(lo, hi) && q < bandMax.length; q++) best = Math.max(best, sign > 0 ? bandMax[q]! : -bandMin[q]!);
+      return best;
+    }).sort((a, b) => b - a);
+    let sum = 0, best = 0;
+    vals.forEach((v, k) => { sum += v; best = Math.max(best, o.code.presence[Math.min(k + 1, o.code.presence.length) - 1]! * sum); });
+    return best;
+  };
   const pick = (sign: 1 | -1) => {
+    if (o.fixed && o.fixed.length > 0) return pickFixed(sign, o.fixed);
     const L = Math.max(0, nt - lane);
     const vals = Array.from({ length: L }, (_, m) => laneValue(m, sign));
     const maxLanes = Math.max(1, o.lanes);

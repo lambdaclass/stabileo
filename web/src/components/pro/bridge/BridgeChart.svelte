@@ -1,6 +1,6 @@
 <script module lang="ts">
   export interface Series { label: string; ys: Array<number | null>; tone: 'a' | 'b' | 'c' | 'd'; dashed?: boolean }
-  export interface Limit { label: string; y: number; tone: 'bad' | 'warn' }
+  export interface Limit { label: string; y: number; tone: 'bad' | 'warn' | 'note' }
 </script>
 
 <script lang="ts">
@@ -97,11 +97,12 @@
   .bc-line.dashed { stroke-dasharray: 5 3; }
   .bc-lim { stroke-width: 1; stroke-dasharray: 6 3; vector-effect: non-scaling-stroke; }
   .bc-hover { stroke: var(--st-text-3); stroke-width: 0.6; }
-  .tone-a { color: var(--st-accent); stroke: var(--st-accent); }
+  .tone-a { color: var(--st-blue); stroke: var(--st-blue); }
   .tone-b { color: var(--st-vermillion); stroke: var(--st-vermillion); }
-  .tone-c { color: var(--st-blue); stroke: var(--st-blue); }
-  .tone-d { color: var(--st-green); stroke: var(--st-green); }
+  .tone-c { color: var(--st-green); stroke: var(--st-green); }
+  .tone-d { color: var(--st-text-2); stroke: var(--st-text-2); }
   .lim-bad { color: var(--st-danger); stroke: var(--st-danger); }
-  .lim-warn { color: var(--st-warn); stroke: var(--st-warn); }
+  .lim-warn { color: var(--st-amber); stroke: var(--st-amber); }
+  .lim-note { color: var(--st-text-3); stroke: var(--st-text-3); }
   .bc-read { display: flex; flex-wrap: wrap; gap: 8px; font-size: 0.64rem; font-family: var(--st-mono); color: var(--st-text-2); }
 </style>

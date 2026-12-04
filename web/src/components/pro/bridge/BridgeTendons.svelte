@@ -7,6 +7,7 @@
   import { t, tp } from '../../../lib/i18n';
   import Hint from '../Hint.svelte';
   import BridgeNum from './BridgeNum.svelte';
+  import BridgeDimsToggle from './BridgeDimsToggle.svelte';
   import BridgeChart, { type Series } from './BridgeChart.svelte';
   import { bridgeUi } from '../../../lib/store/bridge.svelte';
   import { concreteModulus } from '../../../lib/bridge/codes';
@@ -77,13 +78,16 @@
 </section>
 
 <section class="pk-card">
-  <h5 class="pk-heading">{t('bridge.tendons.profile')}</h5>
+  <div class="bt-head"><h5 class="pk-heading">{t('bridge.tendons.profile')}</h5><BridgeDimsToggle /></div>
   <svg class="bt-svg" viewBox="0 0 300 80" aria-label={t('bridge.tendons.profile')}>
     <rect x="5" y={elev.top} width={elev.W} height={elev.bot - elev.top} class="bt-deck" />
     <line x1="5" x2={5 + elev.W} y1={elev.cg} y2={elev.cg} class="bt-cg" />
     {#each elev.supports as x, i (i)}<line x1={x} x2={x} y1={elev.bot} y2={elev.bot + 6} class="bt-sup" />{/each}
     <polyline points={elev.line} class="bt-tendon" />
     {#each elev.points as p, i (i)}<circle cx={p.x} cy={p.y} r="2.4" class="bt-pt {p.kind}" />{/each}
+    {#if bridgeUi.dims}
+      {#each tn.profile as q, i (i)}<text x={elev.points[i]!.x} y={elev.points[i]!.y + (q.kind === 'low' ? 8 : -4)} class="bt-lab" class:hot={bridgeUi.hot === `ty${i}`}>{q.y.toFixed(2)}</text>{/each}
+    {/if}
   </svg>
   <table class="bt-t" data-testid="bridge-tendon-profile">
     <thead><tr><th>{t('bridge.axis.distance')} (m)</th><th>{t('bridge.tendons.height')} (m)</th><th>{t('bridge.axis.kind')}</th><th></th></tr></thead>
@@ -91,7 +95,7 @@
       {#each tn.profile as p, i (i)}
         <tr>
           <td><input type="number" value={Number(p.s.toFixed(3))} onchange={(e) => td((x) => { x.profile[i]!.s = Number(e.currentTarget.value) || 0; x.profile.sort((a, b) => a.s - b.s); })} /></td>
-          <td><input type="number" value={Number(p.y.toFixed(3))} onchange={(e) => td((x) => (x.profile[i]!.y = Number(e.currentTarget.value) || 0))} data-testid="bridge-tendon-y-{i}" /></td>
+          <td><input type="number" value={Number(p.y.toFixed(3))} onfocus={() => (bridgeUi.hot = `ty${i}`)} onblur={() => (bridgeUi.hot = null)} onchange={(e) => td((x) => (x.profile[i]!.y = Number(e.currentTarget.value) || 0))} data-testid="bridge-tendon-y-{i}" /></td>
           <td><select value={p.kind} onchange={(e) => td((x) => (x.profile[i]!.kind = e.currentTarget.value as TendonPoint['kind']))}>
             {#each KINDS as k (k)}<option value={k}>{t(`bridge.tendons.kind.${k}`)}</option>{/each}
           </select></td>
@@ -122,6 +126,9 @@
   .bt-pt { fill: var(--st-surface); stroke: var(--st-vermillion); stroke-width: 1; }
   .bt-pt.end { fill: var(--st-vermillion); }
   .bt-t { width: 100%; border-collapse: collapse; font-size: 0.68rem; }
+  .bt-head { display: flex; align-items: baseline; gap: 6px; }
+  .bt-lab { font-size: 5.5px; fill: var(--st-text-2); text-anchor: middle; font-family: var(--st-mono); }
+  .bt-lab.hot { fill: var(--st-accent); font-weight: 600; }
   .bt-t th { text-align: left; font-weight: 500; color: var(--st-text-3); padding: 2px; }
   .bt-t input, .bt-t select { width: 100%; min-width: 0; font-size: 0.7rem; }
 </style>

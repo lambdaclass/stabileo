@@ -20,7 +20,7 @@ import { LIVE_LOAD } from './codes';
 import type { CaseKey } from './generate';
 import { boxProps, rectProps, type SectionProps } from './girders';
 import { liveEnvelope, sampleDeck, type Envelope, type ResponseKind } from './live-load';
-import { designLanes, girderProps, roadway, type BridgeSpec } from './spec';
+import { girderProps, laneBands, roadway, type BridgeSpec } from './spec';
 
 export type Resp = 'sb' | 'st' | 'sd' | 'm' | 'v';
 export const CASES: CaseKey[] = ['DC1', 'DC2', 'DC3', 'DW', 'PS', 'PSLT'];
@@ -185,10 +185,13 @@ export async function analyzeBridge(spec: BridgeSpec, map: BridgeMap, o: RunOpti
   const sidewalks: Array<[number, number]> = [];
   if (spec.deck.sidewalkLeft > 0) sidewalks.push([road.left, road.left + spec.deck.sidewalkLeft]);
   if (spec.deck.sidewalkRight > 0) sidewalks.push([road.right - spec.deck.sidewalkRight, road.right]);
-  const lanes = designLanes(road.width);
+  const lanesOn = laneBands(spec.deck), lanes = lanesOn.bands.length;
   const length = spec.spans.reduce((n, l) => n + l, 0);
   const smp = sampleDeck({ columns: map.deck.map((c) => ({ t: c.t, s: c.s, node: c.nodes })), roadLeft: road.left, roadRight: road.right, sidewalks }, index, Math.min(0.5, Math.max(0.2, length / 300)));
-  const live = { code: LIVE_LOAD[spec.code], adtt: spec.loads.adtt, pedestrian: spec.loads.pedestrian, lanes, laneWidth: Math.min(3.6, road.width / Math.max(1, lanes)) };
+  const live = {
+    code: LIVE_LOAD[spec.code], adtt: spec.loads.adtt, pedestrian: spec.loads.pedestrian, lanes, laneWidth: Math.min(3.6, road.width / Math.max(1, lanes)),
+    ...(lanesOn.fixed ? { fixed: lanesOn.bands.map((b): [number, number] => [b.right, b.left]) } : {}),
+  };
   const combo = (refs: Array<[number, number]>) => {
     const out = new Float64Array(cols);
     for (const [c, t] of refs) for (let k = 0; k < cols; k++) out[k] += c * values[t * cols + k]!;

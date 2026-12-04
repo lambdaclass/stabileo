@@ -12,6 +12,7 @@ import { CONCRETE_ALPHA, LIVE_LOAD, brakingPerLane, reinforcedWeight } from '../
 import { boxProps } from '../girders';
 import { defaultBridgeSpec, fitStrands, girderProps, specIssues, type BridgeSpec } from '../spec';
 import { checkDeckLines } from '../checks-deck';
+import { bridgeUi } from '../../store/bridge.svelte';
 
 const NAMES = { DC1: 'DC girders', DC2: 'DC slab', DC3: 'DC barriers', DW: 'DW', PS: 'PS', PSLT: 'PS long term', TU: 'TU', BR: 'BR' };
 
@@ -155,6 +156,21 @@ describe('a bridge in the model', () => {
     expect(modelStore.analysis!.selfWeight).toEqual([{ caseId: dead, direction: 'Z', factor: -1, elements: [ramp, loose] }]);
     const r = await analyzeBridge(spec, bridgeData()!.map);
     expect(r.lines.length).toBeGreaterThan(0);
+  });
+
+  it('refuses to run over a node deleted by hand, says how much is missing, and runs once the bridge is written again', async () => {
+    bridgeUi.reset();
+    bridgeUi.apply();
+    const node = bridgeData()!.map.deck[1]!.nodes[3]!;
+    const attached = [...modelStore.elements.values()].filter((e) => e.nodeI === node || e.nodeJ === node).length;
+    modelStore.deleteEntities({ nodes: [node] });
+    await bridgeUi.run();
+    expect(bridgeUi.missing).toEqual({ nodes: 1, elements: attached });
+    expect(bridgeUi.results).toBeNull();
+    await bridgeUi.rebuild();
+    expect(bridgeUi.missing).toBeNull();
+    expect(bridgeUi.error).toBeNull();
+    expect(bridgeUi.checks.length).toBeGreaterThan(0);
   });
 
   it('solves a slab deck and a box girder on a curved, skewed axis', async () => {

@@ -82,6 +82,18 @@ export interface GirderCheck {
   rating: Rating | null;
 }
 
+/** The check that governs a girder: the most demanding one, the strand stress before transfer only past its limit since it sits there by design. */
+export function governing(rows: CheckRow[]): { key: string; ratio: number } {
+  return rows
+    .filter((r) => r.key !== 'strandJack' || r.ratio > 1 + 1e-9)
+    .reduce((a, b) => (b.ratio > a.ratio ? b : a), { ratio: 0, key: rows[0]?.key ?? 'strandJack' });
+}
+
+/** ok up to 0.9, near up to 1, fail past it. */
+export function ratioStatus(ratio: number, key?: string): 'ok' | 'near' | 'fail' {
+  return ratio > 1 + 1e-9 ? 'fail' : ratio > 0.9 && key !== 'strandJack' ? 'near' : 'ok';
+}
+
 export interface CompositeProps { a: number; yb: number; ix: number; sbot: number; stopGirder: number; h: number }
 
 /** The girder with its deck strip of width `b` transformed by n = Ec,deck / Ec,girder. */
