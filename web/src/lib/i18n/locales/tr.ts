@@ -7644,6 +7644,7 @@ const tr: Translations = {
   'design.error.noConcreteMembersMixed': '{code} kontrol edilebilir çubuk bulamadı: {steel} çelik ve kullanılabilir kesiti veya malzemesi olmayan {other} çubuk.',
   'design.error.nothingChecked': '{code} bu model için hiçbir çubuğu kontrol etmedi.',
   'design.error.allLocked': 'Seçilen tüm çubuklar kilitli: tasarlanacak bir şey yok.',
+  'design.error.runSuperseded': 'Bu tasarım çalışması duraklatılmışken başka bir tasarım çalışması veya model değişikliği geldi, bu yüzden rapor vermeden durdu. Yeniden çalıştırın.',
   'design.error.emptySelection': 'Tasarlamak için en az bir çubuk seçin.',
 
   // ─── Design regulations, code editions and code-driven load generation ───

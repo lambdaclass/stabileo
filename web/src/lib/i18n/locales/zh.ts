@@ -8035,6 +8035,7 @@ const zh: Translations = {
   "design.error.noConcreteMembersMixed": "{code} 未找到可验算的杆件：{steel} 个为钢材，{other} 个没有可用的截面或材料。",
   "design.error.nothingChecked": "{code} 未对此模型的任何杆件进行验算。",
   "design.error.allLocked": "所选杆件均已锁定：没有可设计的内容。",
+  "design.error.runSuperseded": "此设计运行暂停期间，另一个设计运行或模型更改已介入，因此运行已停止且未生成报告。请重新运行。",
   "design.error.emptySelection": "请至少选择一个要设计的杆件。",
   "codes.title": "设计规范",
   "codes.subtitle": "管辖地区、采用的版本及混凝土数据。印制于每份证书和图纸上。",

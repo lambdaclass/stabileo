@@ -16,7 +16,7 @@ import { completeMemberDemands } from '../../engine/member-demand-gate';
  * for columns that hold the beams' hooks, `columnSide: 0.4`.
  */
 import { expect } from 'vitest';
-import { runBetweenWorkerTurns } from '../../../__tests__/worker-yield';
+import { runWithWorkerYields } from '../../../__tests__/worker-yield';
 import { historyStore, modelStore, resultsStore, uiStore } from '..';
 import { designRunStore } from '../design-run.svelte';
 import { verificationStore } from '../verification.svelte';
@@ -137,8 +137,8 @@ export function designAndDocument(): DocumentModel {
   return buildTestDocument();
 }
 
-export async function designAndDocumentWithWorkerYields(): Promise<DocumentModel> {
-  await runBetweenWorkerTurns(() => designRunStore.designFamilies(['column', 'beam']));
+export async function designAndDocumentWithStageYields(): Promise<DocumentModel> {
+  await runWithWorkerYields(designRunStore.designFamilyStages(['column', 'beam'], {}));
   return buildTestDocument();
 }
 
@@ -192,15 +192,26 @@ export function forcesByPlace(compute = true): Map<string, PrescribedForces> {
  * the same steps as `designFamilies(['column', 'beam'])`: code check, design, detailing.
  */
 export function designAndDocumentUnder(forces: ReadonlyMap<string, PrescribedForces>): DocumentModel {
+  const stages = designAndDocumentUnderStages(forces);
+  let stage = stages.next();
+  while (!stage.done) stage = stages.next();
+  return stage.value;
+}
+
+export function designAndDocumentUnderWithStageYields(forces: ReadonlyMap<string, PrescribedForces>): Promise<DocumentModel> {
+  return runWithWorkerYields(designAndDocumentUnderStages(forces));
+}
+
+function* designAndDocumentUnderStages(forces: ReadonlyMap<string, PrescribedForces>): Generator<void, DocumentModel, void> {
   const next = contextsUnder(forces);
   verificationStore.setDemandData(next, verificationStore.orientationIssues);
   expect(designRunStore.runCodeCheck().ok).toBe(true);
+  yield;
   const ids = [...next.values()].filter((c) => c.elementType === 'beam' || c.elementType === 'column').map((c) => c.elementId);
-  expect(designRunStore.autoDesign(ids, { deferDetailing: true }).ok).toBe(true);
+  expect((yield* designRunStore.autoDesignStages(ids, { deferDetailing: true })).ok).toBe(true);
   detailingStore.generate({});
-  const doc = detailingStore.buildDocument({ author: 'test', at: '2026-10-11T00:00:00Z' });
-  expect(doc, 'document built').toBeTruthy();
-  return doc!;
+  yield;
+  return buildTestDocument();
 }
 
 export function contextsUnder(forces: ReadonlyMap<string, PrescribedForces>): Map<number, MemberContext> {

@@ -23,6 +23,7 @@
 
 import { applyVariant, expectFrameProjection, frameBarsInAssembly, loadedFrameIds, RELEASED_CORE, ROLLED_BEAMS } from '../../engine/detailing/__tests__/helpers/workspace-scene';
 import { describe, it, expect, beforeEach } from 'vitest';
+import { runWithWorkerYields } from '../../../__tests__/worker-yield';
 import { readFileSync } from 'node:fs';
 import { modelStore } from '../../store/model.svelte';
 import { resultsStore } from '../../store/results.svelte';
@@ -73,7 +74,7 @@ async function build(load: () => void | Promise<void>): Promise<Built> {
 
   designRunStore.computeDemands();
   designRunStore.runCodeCheck();
-  designRunStore.designAll({ maxRunMs: 180_000 });
+  await runWithWorkerYields(designRunStore.designAllStages({ maxRunMs: 180_000 }));
   expect(verificationStore.runSummary?.aborted, 'the integration design ran to completion').toBe(false);
   detailingStore.generate({ verifierId: 'cirsoc201.provided.v2.2025' });
   detailingStore.generateFloors({ verifierId: 'cirsoc201.provided.v2.2025' });

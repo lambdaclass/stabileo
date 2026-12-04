@@ -8315,6 +8315,7 @@ const es: Record<string, string> = {
   'design.error.noConcreteMembersMixed': '{code} no encontró ningún elemento verificable: {steel} de acero y {other} sin sección o material utilizable.',
   'design.error.nothingChecked': '{code} no verificó ninguna barra en este modelo.',
   'design.error.allLocked': 'Todas las barras elegidas están bloqueadas: no hay nada que diseñar.',
+  'design.error.runSuperseded': 'Otra ejecución de diseño o un cambio del modelo llegó mientras esta ejecución estaba en pausa, así que se detuvo sin informe. Vuelva a ejecutarla.',
   'design.error.emptySelection': 'Seleccioná al menos una barra para diseñar.',
 
   // ─── Design regulations, code editions and code-driven load generation ───

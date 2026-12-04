@@ -2176,6 +2176,7 @@ const pt: Translations = {
   'design.editor.removeRow': 'remover linha',
   'design.error.codeUnsupported': '{code} não pode dimensionar armadura — só pode avaliar uma disposição dada.',
   'design.error.allLocked': 'Todas as barras escolhidas estão bloqueadas: não há nada a dimensionar.',
+  'design.error.runSuperseded': 'Outra execução de dimensionamento ou uma alteração do modelo chegou enquanto esta execução estava em pausa, por isso parou sem relatório. Execute-a novamente.',
   'design.error.emptySelection': 'Selecione pelo menos um elemento para dimensionar.',
   'codes.title': 'Normas de projeto',
   'codes.subtitle': 'Jurisdição, edições adotadas e dados do concreto. São impressos em todo certificado e desenho.',

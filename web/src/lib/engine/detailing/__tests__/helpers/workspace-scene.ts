@@ -19,7 +19,7 @@
  */
 
 import { expect } from 'vitest';
-import { yieldToEventLoop } from '../../../../../__tests__/worker-yield';
+import { runWithWorkerYields, yieldToEventLoop } from '../../../../../__tests__/worker-yield';
 import { modelStore } from '../../../../store/model.svelte';
 import { resultsStore } from '../../../../store/results.svelte';
 import { detailingStore } from '../../../../store/detailing.svelte';
@@ -191,7 +191,7 @@ async function compute(example: string, variant?: Variant): Promise<WorkspaceSce
   await turn();
   designRunStore.runCodeCheck();
   await turn();
-  designRunStore.designAll({ maxRunMs: 180_000 });
+  await runWithWorkerYields(designRunStore.designAllStages({ maxRunMs: 180_000 }));
   expect(verificationStore.runSummary?.aborted, 'the integration design ran to completion').toBe(false);
   await turn();
   detailingStore.generate({ verifierId: 'cirsoc201.provided.v2.2025' });

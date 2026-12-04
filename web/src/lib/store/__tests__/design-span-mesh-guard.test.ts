@@ -49,7 +49,7 @@ import { detailableReinforcement, type MemberDesignOutcome } from '../../engine/
 import { currentConcreteEdition, resolveAggregate, resolveSpacingMargin } from '../detailing-project-inputs';
 import * as wasmSolver from '../../engine/wasm-solver';
 import {
-  assemblyLabel, building, designAndDocument, designAndDocumentUnder, designPlace, forcesByPlace, physicalBeams, printedSchedule,
+  assemblyLabel, building, designAndDocumentUnderWithStageYields, designAndDocumentWithStageYields, designPlace, forcesByPlace, physicalBeams, printedSchedule,
   type PrescribedForces,
 } from './span-fixture';
 import '../../engine/design/adapters/cirsoc201-adapter';
@@ -57,9 +57,9 @@ import '../../engine/design/adapters/unsupported-adapter';
 
 vi.mock(import('../../engine/design/candidate-search'), async (importOriginal) => {
   const actual = await importOriginal();
-  const runDesign: typeof actual.runDesign = (adapter, contexts, options) =>
-    actual.runDesign(adapter, contexts, { ...options, clock: () => 0 });
-  return { ...actual, runDesign };
+  const runDesignSteps: typeof actual.runDesignSteps = (adapter, contexts, options) =>
+    actual.runDesignSteps(adapter, contexts, { ...options, clock: () => 0 });
+  return { ...actual, runDesignSteps };
 });
 
 beforeAll(async () => {
@@ -130,13 +130,14 @@ const FRAME = { columnSide: 0.4 } as const;
  * Design, detail and document the building at a mesh size, and count what came out. With
  * `prescribed`, the design reads those forces instead of the solve's.
  */
-function tally(mesh: number, prescribed?: ReadonlyMap<string, PrescribedForces>): Tally {
+async function tally(mesh: number, prescribed?: ReadonlyMap<string, PrescribedForces>): Promise<Tally> {
   building(mesh, FRAME);
   return tallySolvedBuilding(mesh, prescribed);
 }
 
-function tallySolvedBuilding(mesh: number, prescribed?: ReadonlyMap<string, PrescribedForces>): Tally {
-  const doc: DocumentModel = prescribed ? designAndDocumentUnder(prescribed) : designAndDocument();
+async function tallySolvedBuilding(mesh: number, prescribed?: ReadonlyMap<string, PrescribedForces>): Promise<Tally> {
+  const doc: DocumentModel = prescribed
+    ? await designAndDocumentUnderWithStageYields(prescribed) : await designAndDocumentWithStageYields();
   expect(verificationStore.runSummary, `complete design at mesh ${mesh}`).toMatchObject({
     aborted: false, notReached: 0,
   });
@@ -367,7 +368,7 @@ function expectRefusedBeams(t: Tally, names: readonly string[]) {
 
 it.each(['solved', 'prescribed'] as const)(
   '#2338: the mesh guard reaches V10 under %s forces after a scheduling delay',
-  (source) => {
+  async (source) => {
     building(0.5, FRAME);
     const prescribed = source === 'prescribed' ? forcesByPlace() : undefined;
     const now = performance.now.bind(performance);
@@ -377,7 +378,7 @@ it.each(['solved', 'prescribed'] as const)(
       return now() + (beforeLastMember ? DEFAULT_RUN_MS + 1 : 0);
     });
     try {
-      const t = tallySolvedBuilding(0.5, prescribed);
+      const t = await tallySolvedBuilding(0.5, prescribed);
       expectRefusedBeams(t, REFUSED_BEAMS);
     } finally {
       clock.mockRestore();
@@ -402,7 +403,7 @@ describe('the same building designed and detailed under four slab meshes', () =>
   const t = new Map<number, Tally>();
   beforeAll(async () => {
     for (const m of MESHES) {
-      t.set(m, tally(m));
+      t.set(m, await tally(m));
       await yieldToEventLoop();
     }
     if (!PRINT) return;
@@ -528,10 +529,10 @@ describe('the same forces under the four meshes: the same design, the same sched
     const forces = forcesByPlace();
     for (const m of MESHES.filter((mesh) => mesh !== 6)) {
       await yieldToEventLoop();
-      t.set(m, tally(m, forces));
+      t.set(m, await tally(m, forces));
     }
     await yieldToEventLoop();
-    t.set(6, tally(6, forces));
+    t.set(6, await tally(6, forces));
     if (!PRINT) return;
     for (const x of t.values()) {
       console.log(`PRESCRIBED ${x.mesh}: ` + x.beams.map((b) => `${b.name} ${b.stirrups}/${b.longitudinal}/${r1(b.mass)}`).join(' '));
@@ -627,9 +628,9 @@ describe('the steel is the forces\': each mesh\'s forces give its steel on anoth
   const on1 = new Map<number, Tally>();
   beforeAll(async () => {
     for (const m of MESHES) {
-      own.set(m, tally(m));
+      own.set(m, await tally(m));
       await yieldToEventLoop();
-      on1.set(m, tally(1, own.get(m)!.forces));
+      on1.set(m, await tally(1, own.get(m)!.forces));
       await yieldToEventLoop();
     }
   }, 300_000);
