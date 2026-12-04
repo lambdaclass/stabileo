@@ -323,13 +323,13 @@ const EC3_ROWS: Array<[string, CheckKind | 'section', string, string]> = [
   ['shear', 'shear', 'Shear', 'kN'], ['interaction', 'interaction', 'Axial and flexure', ''], ['section', 'section', 'Axial and flexure, section', ''],
 ];
 
-/** The traced EN 1993-1-1 checks of one demand as sheet rows; a check refused under load has no ratio. */
+/** The traced EN 1993-1-1 checks of one demand as sheet rows; a check refused under load, or for a part it combines, has no ratio and is not evaluated. */
 export function ec3Rows(checks: Record<string, Traced | undefined>): CheckRow[] {
   const out: CheckRow[] = [];
   for (const [key, kind, title, unit] of EC3_ROWS) {
     const c = checks[key];
     if (!c) continue;
-    const refused = !!c.notEvaluated && c.demand !== 0;
+    const refused = !!c.notEvaluated && (c.demand !== 0 || !c.pass);
     const ratio = refused || c.ratio === null || !Number.isFinite(c.ratio) ? null : c.ratio;
     out.push({
       code: 'en-1993-1-1', edition: '2005', clause: c.clause, title, titleKey: `steelSheet.check.${kind}`,
