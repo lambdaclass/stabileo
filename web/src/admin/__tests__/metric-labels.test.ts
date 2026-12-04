@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { metricLabel } from '../metric-labels';
 import { auditSentence } from '../audit-text';
-import { setLocale } from '../../lib/i18n';
+import { ensureLocale, setLocale } from '../../lib/i18n';
 import type { AuditEntry } from '../../lib/api/admin';
 
 beforeEach(() => {
@@ -34,6 +34,8 @@ describe('metric labels', () => {
 describe('audit sentences', () => {
   it('says what an admin did in one sentence', () => {
     expect(auditSentence(entry('account.disable', { email: 'ada@example.com' }))).toBe('Deshabilitó la cuenta ada@example.com');
+    expect(auditSentence(entry('account.annotate', { fields: ['company', 'notes'] }))).toBe('Anotó datos de una cuenta: company, notes');
+    expect(auditSentence(entry('institution.create', { name: 'FIUBA', domains: ['fi.uba.ar'] }))).toBe('Creó la institución FIUBA');
     expect(auditSentence(entry('allowlist.add', { email: 'bo@lambdaclass.com' }))).toBe('Dio acceso al admin a bo@lambdaclass.com');
     expect(auditSentence(entry('settings.update', { save_requires_account: true, cloud_projects_limit: 3 })))
       .toBe('Prendió «Archivos con cuenta» · Cambió «Proyectos por cuenta» a 3');
@@ -51,4 +53,11 @@ describe('audit sentences', () => {
   it('shows an action it does not know as it was recorded', () => {
     expect(auditSentence(entry('project.purge', { n: 2 }))).toBe('project.purge {"n":2}');
   });
+});
+
+it.each(['it', 'en', 'es'] as const)('known wrong result: #2595 — %s identifies the same free-body view in both metrics', async locale => {
+  setLocale(locale);
+  await ensureLocale(locale);
+  expect(metricLabel('diagrams', 'despiece')).toBe(metricLabel('advanced', 'despiece'));
+  if (locale === 'it') expect(metricLabel('diagrams', 'despiece')).toBe('Vista a corpo libero');
 });

@@ -22,8 +22,8 @@ const body: StandingPage['i18n']['en'] = {
     {
       "k": "ul",
       "items": [
-        "Konto: der Name, die E-Mail-Adresse und die Kennung, die Google uns bei der Anmeldung mit Ihrem Google-Konto übermittelt, sowie, wenn Sie sie angeben, Unternehmen, Position, Land und Sprache. Passwörter speichern wir nicht.",
-        "Sitzungen: die IP-Adresse und der Browser jeder Anmeldung, zum Schutz Ihres Kontos.",
+        "Konto: Vor- und Nachname, das Foto, die E-Mail-Adresse und die Kennung, die Google uns bei der Anmeldung mit Ihrem Google-Konto übermittelt, sowie, wenn Sie sie angeben, Unternehmen, Position, Land und Sprache. Passwörter speichern wir nicht.",
+        "Sitzungen: die IP-Adresse und der Browser jeder Anmeldung, zum Schutz Ihres Kontos, und wann Sie Stabileo zuletzt genutzt haben. Aus der IP-Adresse ermitteln wir auf unserem eigenen Server Land und Stadt ungefähr, ohne sie an Dritte zu senden, um zu wissen, von wo Stabileo genutzt wird.",
         "Einwilligungen: was Sie wann akzeptiert haben, mit der IP-Adresse und dem Browser, die Sie dabei verwendet haben.",
         "Cloud-Projekte: diejenigen, die Sie aus Ihrem Konto heraus speichern. Mit der Kontoerstellung ist aktiviert, dass wir sie anonymisiert zur Verbesserung von Stabileo verwenden; Sie können das jederzeit in Ihrem Profil abschalten.",
         "Feedback: was Sie uns aus Ihrem Profil schreiben und, wenn Sie es anhängen, das geöffnete Modell.",

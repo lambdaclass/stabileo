@@ -7,9 +7,10 @@
   import { timelapseSound } from '../lib/viewport3d/timelapse-sound';
   import { BAR_STYLES, barStyle } from '../lib/viewport3d/view-menu';
 
-  let { pro, onfit, onview, onprojection, onclose }: {
+  let { pro, onfit, onhome, onview, onprojection, onclose }: {
     pro: boolean;
     onfit: () => void;
+    onhome: () => void;
     onview: (v: 'top' | 'front' | 'side') => void;
     onprojection: (m: 'perspective' | 'orthographic') => void;
     onclose: () => void;
@@ -33,6 +34,9 @@
 <div class="cam-menu" data-testid="cam-menu-pop">
   <button class="cam-item" onclick={() => { onfit(); onclose(); }} data-testid="cam-fit">
     <Icon name="fit" size={15} /><span>{t('viewport3d.zoomToFit')}</span>
+  </button>
+  <button class="cam-item" onclick={() => { onhome(); onclose(); }} data-testid="cam-home">
+    <Icon name="home" size={15} /><span>{t('appShell.homeView')}</span>
   </button>
   <div class="cam-sep"></div>
   <span class="cam-group-title">{t('viewMenu.views')}</span>

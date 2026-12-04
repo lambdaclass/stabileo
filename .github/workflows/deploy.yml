@@ -219,6 +219,8 @@ jobs:
           AI_PAYMENT_SOURCE: ${{ vars.AI_PAYMENT_SOURCE }}
           STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
           STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+          META_ADS_ACCOUNT_ID: ${{ vars.META_ADS_ACCOUNT_ID }}
+          META_ADS_ACCESS_TOKEN: ${{ secrets.META_ADS_ACCESS_TOKEN }}
           PORT: ${{ vars.PORT }}
           BIND_ADDRESS: ${{ vars.BIND_ADDRESS }}
           POOL_SIZE: ${{ vars.POOL_SIZE }}
@@ -226,6 +228,7 @@ jobs:
           TRUSTED_PROXIES: ${{ vars.TRUSTED_PROXIES }}
           CORS_ALLOWED_ORIGINS: ${{ vars.CORS_ALLOWED_ORIGINS }}
           ADMIN_DOMAINS: ${{ vars.ADMIN_DOMAINS }}
+          GEOIP_DATABASE: ${{ vars.GEOIP_DATABASE }}
           ACCESS_TOKEN_TTL: ${{ vars.ACCESS_TOKEN_TTL }}
           REFRESH_TOKEN_TTL: ${{ vars.REFRESH_TOKEN_TTL }}
           ADMIN_REFRESH_TOKEN_TTL: ${{ vars.ADMIN_REFRESH_TOKEN_TTL }}

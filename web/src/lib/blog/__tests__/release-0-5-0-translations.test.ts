@@ -30,7 +30,7 @@ function safetyData(block: Block, locale = 'en') {
   }
   const prose = block.k === 'ul' || block.k === 'ol'
       ? block.items
-      : block.k === 'img' || block.k === 'photo'
+      : block.k === 'img' || block.k === 'photo' || block.k === 'video'
         ? [block.alt, block.caption]
         : block.k === 'embed'
           ? [block.label, block.query]
@@ -168,4 +168,50 @@ it('publishes the Hungarian 0.6.1 article with every block and its safety data w
     if (block.k === 'ext' && source.k === 'ext') expect(block.href).toBe(source.href.replace(/\/docs\/releases\/v0\.6\.1\.md$/, '/docs/releases/v0.6.1.hu.md'));
     if (block.k === 'link' && source.k === 'link') expect(block.slug).toBe(source.slug);
   });
+});
+
+it('known wrong result: #2595 — the Italian release summary fits search results with both open checks', () => {
+  const excerpt = findPost('stabileo-0-5-0')!.i18n.it!.excerpt;
+  for (const status of italianOpenChecks) expect(excerpt).toMatch(status);
+  expect(excerpt.length).toBeLessThanOrEqual(300);
+});
+
+const italianOpenChecks = [/(?:^|, )con la verifica a torsione ancora incompleta \(SA-2026-040\)/, /\(SA-2026-040\) e il collasso plastico 2D rifiutato \(SA-2026-044\)\./];
+
+it.each([
+  [0, 'ancora incompleta', 'completa'],
+  [1, 'rifiutato', 'consentito'],
+] as const)('known wrong result: #2595 — reversed advisory status fails: %s', (index, status, reversed) => {
+  const excerpt = findPost('stabileo-0-5-0')!.i18n.it!.excerpt;
+  expect(excerpt).toMatch(italianOpenChecks[index]);
+  const changed = excerpt.replace(status, reversed);
+  expect(changed).not.toMatch(italianOpenChecks[index]);
+});
+
+it('known wrong result: #2595 — the torsion status cannot be negated by its prefix', () => {
+  expect('Non c’è più alcuna verifica a torsione ancora incompleta (SA-2026-040)').not.toMatch(italianOpenChecks[0]);
+});
+
+it.each([
+  ['en', 'Repeated eigenvalues keep their multiplicity.'],
+  ['es', 'Los autovalores repetidos conservan su multiplicidad.'],
+  ['pt', 'Autovalores repetidos mantêm sua multiplicidade.'],
+  ['de', 'Mehrfache Eigenwerte behalten ihre Vielfachheit.'],
+  ['fr', 'Les valeurs propres multiples conservent leur multiplicité.'],
+  ['tr', 'Tekrarlı özdeğerler katlılıklarını korur.'],
+  ['hu', 'Az ismétlődő sajátértékek megtartják a multiplicitásukat.'],
+  ['it', 'Gli autovalori ripetuti mantengono la loro molteplicità.'],
+  ['zh', '重复特征值保留其重数。'],
+] as const)('the %s 0.5.0 notes keep the multiplicity of repeated eigenvalues beside the equilibrium and orthogonality checks', (locale, sentence) => {
+  const post = findPost('stabileo-0-5-0')!;
+  const source = post.i18n.en.blocks;
+  const blockIndex = source.findIndex((block) => block.k === 'ul' && block.items.some((item) => item.startsWith('Repeated eigenvalues')));
+  const sourceBlock = source[blockIndex];
+  if (sourceBlock.k !== 'ul') throw new Error('Missing 0.5.0 solver list');
+  const itemIndex = sourceBlock.items.findIndex((item) => item.startsWith('Repeated eigenvalues'));
+  const body = post.i18n[locale];
+  if (!PUBLIC_LOCALES.includes(locale)) return;
+  const block = body!.blocks[blockIndex];
+  if (block.k !== 'ul') throw new Error(`${locale}: missing 0.5.0 solver list`);
+  expect(block.items[itemIndex].startsWith(sentence)).toBe(true);
 });

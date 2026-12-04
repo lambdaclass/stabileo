@@ -131,6 +131,8 @@
     stroke: #c8d0d7;
     stroke-width: 1.6;
   }
+  :global(:root[data-theme='light']) .sa-member { stroke: #6e7c88; }
+  :global(:root[data-theme='light']) .sa-fig { --sa-teal: #138a7c; --sa-orange: #a35a0c; --sa-c: #3540c4; }
   .sa-fix {
     stroke: var(--fg-2);
     stroke-width: 2;

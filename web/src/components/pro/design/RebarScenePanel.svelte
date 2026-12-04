@@ -206,7 +206,7 @@
   .rebar-scene { display: flex; flex-direction: column; gap: 0.5rem; }
   header h4 { margin: 0; font-size: 0.95rem; }
   .sub, .hint, .note, .empty {
-    margin: 0; font-size: 0.78rem; color: var(--text-muted, #8b93a3);
+    margin: 0; font-size: 0.78rem; color: var(--text-muted, var(--st-text-2));
   }
   /*
      `--st-blue` and not `--st-accent`, deliberately.
@@ -251,7 +251,7 @@
   .unreinforced h5 { margin: 0 0 0.2rem; font-size: 0.8rem; }
   .unreinforced ul { margin: 0; padding-left: 1rem; font-size: 0.76rem; }
   .unreinforced li { margin-bottom: 0.15rem; }
-  .why { display: block; color: var(--text-muted, #8b93a3); }
+  .why { display: block; color: var(--text-muted, var(--st-text-2)); }
   .export { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
-  .export .scope { font-size: 0.74rem; color: var(--text-muted, #8b93a3); }
+  .export .scope { font-size: 0.74rem; color: var(--text-muted, var(--st-text-2)); }
 </style>

@@ -6,10 +6,80 @@ export interface LoginInput {
   password: string;
 }
 
+export interface Place {
+  country: string;
+  region: string | null;
+  city: string | null;
+  lat: number | null;
+  lon: number | null;
+}
+
+export interface Annotation {
+  name: string | null;
+  company: string | null;
+  job_title: string | null;
+  country: string | null;
+  institution_id: string | null;
+  notes: string | null;
+  updated_at?: string;
+}
+
+export type AnnotationInput = Partial<Record<'name' | 'company' | 'job_title' | 'country' | 'institution_id' | 'notes', string | null>>;
+
+export type InstitutionKind = 'university' | 'company' | 'government' | 'professional' | 'school' | 'other';
+
+export interface Institution {
+  id: string;
+  name: string;
+  kind: InstitutionKind;
+  country: string | null;
+  city: string | null;
+  engineering: boolean;
+  website: string | null;
+  notes: string | null;
+  is_active: boolean;
+  auto?: boolean;
+  domains: string[];
+  accounts: number;
+  inserted_at: string;
+  updated_at: string;
+}
+
+export type InstitutionInput = Partial<Pick<Institution, 'name' | 'kind' | 'country' | 'city' | 'engineering' | 'website' | 'notes' | 'domains'>>;
+
+export interface InstitutionRow {
+  id: string;
+  name: string;
+  kind: InstitutionKind;
+  country: string | null;
+  accounts: number;
+  new: number;
+  active: number;
+  solved: number;
+  saved: number;
+  exported: number;
+  projects: number;
+}
+
+export type Segment = 'basic-2d' | 'basic-3d' | 'basic' | 'pro' | 'edu';
+
+export type SummaryPeriod = { days: number } | { from: string; to: string } | { period: 'all' };
+
+export type SummaryParams = SummaryPeriod & { segment?: Segment; institution?: string };
+
 export interface AdminAccount extends Account {
   is_active: boolean;
   last_sign_in_at: string | null;
   last_active_at?: string | null;
+  given_name?: string | null;
+  family_name?: string | null;
+  picture_url?: string | null;
+  signup_ip?: string | null;
+  signup_place?: Place | null;
+  last_ip?: string | null;
+  last_place?: Place | null;
+  annotation?: Annotation | null;
+  institution?: { id: string; name: string; source: 'manual' | 'domain' } | null;
   active_sessions: number;
   is_admin: boolean;
   consents?: Consents;
@@ -36,7 +106,7 @@ export interface SignupSource {
 
 export type AdminSession = Session;
 
-export type SortBy = 'inserted_at' | 'last_sign_in_at' | 'email' | 'name';
+export type SortBy = 'inserted_at' | 'last_sign_in_at' | 'last_active_at' | 'email' | 'name';
 export type SortDir = 'asc' | 'desc';
 export type StatusFilter = 'all' | 'active' | 'disabled';
 
@@ -48,6 +118,34 @@ export interface ListUsersParams {
   status?: StatusFilter;
   search?: string;
   channel?: string;
+  active_within?: number;
+  inactive_for?: number;
+  institution?: string;
+}
+
+export type MapBasis = 'last' | 'signup';
+export type GeoStatus = 'off' | 'loading' | 'ready';
+
+export interface UserMapParams extends Omit<ListUsersParams, 'limit' | 'offset' | 'sort_by' | 'sort_dir'> {
+  basis?: MapBasis;
+}
+
+export interface CityCount {
+  country: string;
+  region: string | null;
+  city: string | null;
+  lat: number;
+  lon: number;
+  count: number;
+}
+
+export interface UserMap {
+  basis: MapBasis;
+  total: number;
+  located: number;
+  geo: GeoStatus;
+  countries: { country: string; count: number }[];
+  cities: CityCount[];
 }
 
 export type AllowedEmailSortBy = 'email' | 'inserted_at';
@@ -111,7 +209,11 @@ export type UsageBreakdown =
 
 export interface InsightsSummary {
   days: number;
-  since: string;
+  since: string | null;
+  until?: string;
+  segment?: Segment | null;
+  institution?: { id: string; name: string | null } | null;
+  institutions?: InstitutionRow[];
   visitors: {
     visits: number;
     browsers: number;
@@ -121,7 +223,7 @@ export interface InsightsSummary {
   };
   usage: Record<UsageBreakdown, Count[]>;
   gate: { asked: number; passed: number };
-  accounts: { total: number; new: number; active_7d: number; sign_ups: Daily[]; consents: { usage_analytics: number; model_research: number } };
+  accounts: { total: number; new: number; active_period?: number; active_1d?: number; active_7d: number; active_30d?: number; sign_ups: Daily[]; consents: { usage_analytics: number; model_research: number } };
   projects: { total: number; accounts: number; by_mode: Count[]; limit: number };
   feedback: { new: number };
 }
@@ -217,12 +319,12 @@ export interface ForceLogoutResult {
 
 export const ADMIN_BASE = '/api/v1/admin';
 
-const PARAM_ORDER: (keyof ListUsersParams)[] = ['search', 'status', 'channel', 'sort_by', 'sort_dir', 'limit', 'offset'];
+const PARAM_ORDER: (keyof ListUsersParams | 'basis')[] = ['search', 'status', 'channel', 'institution', 'active_within', 'inactive_for', 'basis', 'sort_by', 'sort_dir', 'limit', 'offset'];
 
-export function usersQueryString(params: ListUsersParams | ListAllowedEmailsParams = {}): string {
+export function usersQueryString(params: ListUsersParams | ListAllowedEmailsParams | UserMapParams = {}): string {
   const qs = new URLSearchParams();
   for (const key of PARAM_ORDER) {
-    const value = (params as ListUsersParams)[key];
+    const value = (params as ListUsersParams & UserMapParams)[key];
     if (value === undefined || value === null) continue;
     const text = typeof value === 'string' ? value.trim() : String(value);
     if (text === '') continue;
@@ -273,6 +375,10 @@ export const adminApi = {
     return request<UserPage>('GET', `${ADMIN_BASE}/users${usersQueryString(params)}`, { auth: true, signal });
   },
 
+  async userMap(params: UserMapParams = {}): Promise<UserMap> {
+    return (await request<{ data: UserMap }>('GET', `${ADMIN_BASE}/users/map${usersQueryString(params)}`, { auth: true })).data;
+  },
+
   async getUser(id: string): Promise<AdminAccount> {
     return (await request<{ data: AdminAccount }>('GET', userPath(id), { auth: true })).data;
   },
@@ -306,8 +412,36 @@ export const adminApi = {
     return (await request<{ data: AdminSettings }>('PUT', `${ADMIN_BASE}/settings`, { body: settings, auth: true })).data;
   },
 
-  async insightsSummary(days: number): Promise<InsightsSummary> {
-    return (await request<{ data: InsightsSummary }>('GET', `${ADMIN_BASE}/insights/summary?days=${days}`, { auth: true })).data;
+  async insightsSummary(params: SummaryParams): Promise<InsightsSummary> {
+    return (await request<{ data: InsightsSummary }>('GET', `${ADMIN_BASE}/insights/summary${listQuery(params as ListParams)}`, { auth: true })).data;
+  },
+
+  async annotateUser(id: string, input: AnnotationInput): Promise<AdminAccount> {
+    return (await request<{ data: AdminAccount }>('PUT', userPath(id, 'annotation'), { body: input, auth: true })).data;
+  },
+
+  listInstitutions(params: ListParams = {}): Promise<Page<Institution>> {
+    return request<Page<Institution>>('GET', `${ADMIN_BASE}/institutions${listQuery(params)}`, { auth: true });
+  },
+
+  async institutionOptions(): Promise<{ id: string; name: string }[]> {
+    return (await request<{ data: { id: string; name: string }[] }>('GET', `${ADMIN_BASE}/institutions/options`, { auth: true })).data;
+  },
+
+  async createInstitution(input: InstitutionInput): Promise<Institution> {
+    return (await request<{ data: Institution }>('POST', `${ADMIN_BASE}/institutions`, { body: input, auth: true })).data;
+  },
+
+  async updateInstitution(id: string, input: InstitutionInput): Promise<Institution> {
+    return (await request<{ data: Institution }>('PUT', `${ADMIN_BASE}/institutions/${encodeURIComponent(id)}`, { body: input, auth: true })).data;
+  },
+
+  async removeInstitution(id: string): Promise<Institution> {
+    return (await request<{ data: Institution }>('DELETE', `${ADMIN_BASE}/institutions/${encodeURIComponent(id)}`, { auth: true })).data;
+  },
+
+  async researchProject(id: string): Promise<AdminProject & { content: string }> {
+    return (await request<{ data: AdminProject & { content: string } }>('GET', `${ADMIN_BASE}/projects/${encodeURIComponent(id)}/content`, { auth: true })).data;
   },
 
   listProjects(params: ListParams = {}): Promise<Page<AdminProject>> {

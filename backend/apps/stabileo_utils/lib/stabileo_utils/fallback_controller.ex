@@ -100,6 +100,15 @@ defmodule StabileoUtils.FallbackController do
     error(conn, :too_many_requests, "rate_limited", "Too many requests. Try again later.")
   end
 
+  def call(conn, {:error, :research_not_allowed}) do
+    error(
+      conn,
+      :forbidden,
+      "research_not_allowed",
+      "The owner does not allow research with this project"
+    )
+  end
+
   def call(conn, {:error, :cannot_remove_self}) do
     error(conn, :unprocessable_entity, "cannot_remove_self", "You cannot remove your own email")
   end

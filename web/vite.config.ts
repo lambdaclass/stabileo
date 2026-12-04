@@ -57,6 +57,7 @@ function publicBuildSwitchesPlugin(featureConfig: unknown) {
         : mode;
       features = featuresForMode(profile, featureConfig);
       const define = featureDefines(features, command === 'build');
+      define['import.meta.env.STABILEO_OAUTH_LOCALES'] = JSON.stringify(buildPublicLocales(features.research).join(','));
       if (testing) return { environments: { client: { define } } };
       if (command === 'build' && mode === 'production' && process.env.STABILEO_ROUTE_BUDGET_LEGACY === '1') {
         define['import.meta.env.VITE_RESEARCH'] = JSON.stringify(features.research ? '1' : '0');
@@ -111,13 +112,13 @@ function publicI18nPlugin(features: () => BuildFeatures, eager: () => boolean): 
       if (resolved.startsWith(`\0${id}/`)) return `export default ${entries(resolved.slice(id.length + 2), true, watch)};\n`;
       if (resolved === `\0${app}` || resolved.startsWith(`\0${app}/`)) {
         const locale = resolved.slice(app.length + 2);
-        return (locale ? [locale] : ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'zh'])
+        return (locale ? [locale] : ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh'])
           .map((loc) => `export const ${loc} = ${offered(loc) ? entries(loc, false, watch) : '{}'};\n`).join('');
       }
       if (resolved !== '\0' + id) return null;
       let out = '';
       const lazy: string[] = [];
-      for (const loc of ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'zh']) {
+      for (const loc of ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh']) {
         if (!offered(loc) || (!eager() && loc !== 'en')) {
           out += `export const ${loc} = {};\n`;
           if (offered(loc)) lazy.push(`${loc}: () => import(${JSON.stringify(`${id}/${loc}`)})`);
@@ -159,6 +160,8 @@ const EXCLUDED_SWITCH_ON_UNIT_TESTS = process.env.STABILEO_UNIT_PROFILE === 'pro
 const RESULTS_SNAPSHOT_TESTS = ['src/lib/results-snapshot/__tests__/**'];
 
 const PRODUCTION_BUILD_TESTS = [
+  'src/lib/__tests__/route-worker-footprint.test.ts',
+  'src/lib/__tests__/read-route-artifact.test.ts',
   'src/lib/provenance/__tests__/numbered-stamps.test.ts',
   'src/lib/utils/__tests__/benchmark-build.test.ts',
   'src/lib/provenance/__tests__/notice-bundle.test.ts',
@@ -227,7 +230,7 @@ function instance(): number {
 const INST = instance();
 const DEV_API_URL = process.env.VITE_API_URL || `http://localhost:${4100 + INST * 10}`;
 
-const ADMIN_CLIENT_ROUTES = ['/', '/metrics', '/projects', '/feedback', '/audit-log', '/settings', '/allowlist', '/oauth/callback'];
+const ADMIN_CLIENT_ROUTES = ['/', '/institutions', '/map', '/metrics', '/ads', '/projects', '/feedback', '/audit-log', '/settings', '/allowlist', '/oauth/callback'];
 
 function adminRootPlugin(): Plugin {
   const rewrite = (req: { url?: string }) => {
@@ -338,6 +341,7 @@ const baseConfig = defineConfig({
       }
     : {
         target: 'esnext',
+        rollupOptions: { input: { index: resolve(__dirname, 'index.html'), callback: resolve(__dirname, 'oauth-callback.html') } },
         modulePreload: { resolveDependencies: preloads.resolveDependencies },
       },
   optimizeDeps: {

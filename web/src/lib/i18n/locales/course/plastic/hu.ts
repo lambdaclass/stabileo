@@ -98,7 +98,7 @@ const words: Translations = {
   "course.plastic.st.upper": "Felső korlát",
   "course.plastic.st.boundsCaption": "Minden próba egy alsó és egy felső korlát közé szorítja a λc-t.",
   "course.plastic.st.result": "A két korlát találkozik: λc = {lambda}.",
-  "course.plastic.st.unfinished": "A próbák nem záródtak le maguktól; az összes mechanizmus minimuma adja a λc = {lambda} értéket.",
+  "course.plastic.st.unfinished": "A próbák nem zárultak le. A vizsgált mechanizmusok felső korlátot adnak: λc ≤ {lambda}.",
   "course.plastic.whatIsIt": "Mi van mögötte?",
   "course.plastic.rotationTitle": "A csuklóban eddig a lépésig felhalmozott képlékeny elfordulás",
   "course.plastic.rotationNote": "A θp az egyes csuklók képlékeny elfordulása: mennyit kell elfordulnia a keresztmetszetnek folyás közben anélkül, hogy tönkremenne. A mechanizmus utolsó csuklójánál θp = 0.",

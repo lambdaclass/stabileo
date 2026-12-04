@@ -209,13 +209,13 @@
   .panel-section h3 {
     font-size: 0.75rem;
     text-transform: uppercase;
-    color: #888;
+    color: var(--st-text-2);
     letter-spacing: 0.05em;
   }
 
   h4 {
     font-size: 0.7rem;
-    color: #aaa;
+    color: var(--st-text-2);
     margin-top: 0.5rem;
   }
 
@@ -229,10 +229,10 @@
   .prop-input {
     width: 65px;
     padding: 0.2rem 0.3rem;
-    background: #0f3460;
-    border: 1px solid #1a4a7a;
+    background: var(--st-surface-3);
+    border: 1px solid var(--st-hair-strong);
     border-radius: 3px;
-    color: #eee;
+    color: var(--st-text);
     font-size: 0.8rem;
   }
 
@@ -246,11 +246,11 @@
   }
 
   .btn-danger {
-    background: #e94560;
-    color: white;
+    background: var(--st-danger-fill);
+    color: var(--st-text-on-accent);
   }
 
   .btn-danger:hover {
-    background: #ff6b6b;
+    background: var(--st-danger-fill-hover);
   }
 </style>

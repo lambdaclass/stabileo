@@ -47,6 +47,32 @@
     <!-- A cube with a chevron: "the ways of looking at this, in a list". -->
     <path d="M12 3l7 4v8l-7 4-7-4V7z" />
     <path d="M12 3v8l7-4M12 11l-7-4M12 11v8" />
+  {:else if name === 'home'}
+    <path d="M4 11l8-7 8 7" />
+    <path d="M6 9.5V20h4.5v-5h3v5H18V9.5" />
+  {:else if name === 'bars'}
+    <path d="M7 5v14M12 5v14M17 5v14" />
+  {:else if name === 'panelLeft'}
+    <rect x="3" y="4" width="18" height="16" rx="2" />
+    <path d="M9 4v16M5 8h2M5 11h2" />
+  {:else if name === 'panelRight'}
+    <rect x="3" y="4" width="18" height="16" rx="2" />
+    <path d="M15 4v16M17 8h2M17 11h2" />
+  {:else if name === 'history'}
+    <path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1" />
+    <path d="M3.5 4.5V9H8" />
+    <path d="M12 7.5V12l3 2" />
+  {:else if name === 'skipStart'}
+    <path d="M6 5v14M18 6l-8.5 6 8.5 6z" />
+  {:else if name === 'skipEnd'}
+    <path d="M18 5v14M6 6l8.5 6L6 18z" />
+  {:else if name === 'stepBack'}
+    <path d="M15 6l-6 6 6 6" />
+  {:else if name === 'stepForward'}
+    <path d="M9 6l6 6-6 6" />
+  {:else if name === 'file'}
+    <path d="M7 3h7l5 5v13H7z" />
+    <path d="M14 3v5h5" />
   {:else if name === 'move'}
     <!-- Four arrows from a centre: the one glyph that means "drag this". -->
     <path d="M12 4v16M4 12h16M12 4l-2.5 2.5M12 4l2.5 2.5M12 20l-2.5-2.5M12 20l2.5-2.5M4 12l2.5-2.5M4 12l2.5 2.5M20 12l-2.5-2.5M20 12l-2.5 2.5" />
@@ -120,6 +146,12 @@
     <rect x="3.5" y="11.5" width="8" height="8" rx="1" />
     <rect x="12.5" y="4.5" width="8" height="8" rx="1" stroke-dasharray="2 1.6" />
     <path d="M8 9.5V7.5a2 2 0 0 1 2-2h1M9.5 4l1.8 1.5-1.8 1.5" />
+  {:else if name === 'lock'}
+    <rect x="5.5" y="10.5" width="13" height="9.5" rx="1.6" />
+    <path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7" />
+  {:else if name === 'unlock'}
+    <rect x="5.5" y="10.5" width="13" height="9.5" rx="1.6" />
+    <path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 6.8-1.2" />
   {:else if name === 'edit'}
     <!-- Scissors over a member: cut, merge and clean up are edits to what is drawn. -->
     <circle cx="6" cy="18" r="2.4" />
@@ -302,6 +334,16 @@
     <path d="M9 5H6v15h12V5h-3M9 3h6v4H9zM9 12h6M9 16h4" />
   {:else if name === 'diagnostics'}
     <path d="M12 4l9 16H3zM12 10v4.5M12 17.2v.3" />
+  {:else if name === 'close'}
+    <path d="M6 6l12 12M18 6 6 18" />
+  {:else if name === 'book'}
+    <path d="M5 4.5h11a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2z" />
+    <path d="M5 18a2 2 0 0 1 2-2h11M9 8.5h5M9 11.5h5" />
+  {:else if name === 'template'}
+    <path d="M4 4h12v4H4zM4 11h7v9H4zM14 11h6v4h-6zM14 18h6" />
+  {:else if name === 'message'}
+    <path d="M4 5h16v11H10l-4 3.5V16H4z" />
+    <path d="M8 9h8M8 12h5" />
   {/if}
 </svg>
 

@@ -121,5 +121,5 @@
   button { min-height: 44px; min-width: 44px; font-size: max(12px, 0.85rem); }
   p { font-size: 0.8rem; margin: 0.4rem 0; }
   .buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-  button { padding: 0.4rem 0.7rem; border: 1px solid var(--hair); border-radius: 4px; color: var(--fg); background: var(--lp-ink); cursor: pointer; }
+  button { padding: 0.4rem 0.7rem; border: 1px solid var(--hair); border-radius: 4px; color: var(--fg); background: var(--lp-ground); cursor: pointer; }
 </style>

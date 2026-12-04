@@ -10,9 +10,9 @@
   font-family: var(--lp-sans);
   font-size: 1rem;
   line-height: 1.6;
-  color: var(--lp-paper-2);
+  color: var(--lp-on-ground);
   z-index: 10001;
-  background: rgba(12, 22, 32, 0.94);
+  background: var(--lp-header-bg);
   border-bottom: 1px solid rgba(143, 163, 179, 0.14);
 }
 
@@ -31,7 +31,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.55rem;
-  color: var(--lp-paper-2);
+  color: var(--lp-on-ground);
   flex: none;
   /* On the blog the brand is a link (PublicLink), and links are underlined: the
      logo is a mark, not a word in running text. */
@@ -83,7 +83,7 @@
 }
 
 .site-header a:hover, .site-header .current {
-  color: var(--lp-paper-2);
+  color: var(--lp-on-ground);
 }
 
 /* The section the page belongs to (the research pages, for instance). */
@@ -114,6 +114,8 @@
 .site-header .nav-gh:hover {
   border-color: rgba(143, 163, 179, 0.4);
 }
+
+.site-header .nav-theme { --theme-toggle-fg: var(--lp-slate-2); --theme-toggle-hover: var(--lp-on-ground); }
 
 .site-header .nav-links .nav-menu-cta { display: none; }
 
@@ -151,7 +153,7 @@
     gap: 0;
     margin: 0;
     padding: 0.5rem var(--lp-gut) 1rem;
-    background: var(--lp-ink);
+    background: var(--lp-ground);
     border-bottom: 1px solid rgba(143, 163, 179, 0.18);
   }
 

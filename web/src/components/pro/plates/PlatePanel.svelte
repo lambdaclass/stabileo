@@ -195,14 +195,15 @@
   .pp-warn { color: var(--st-warn, #d9a441); }
   .pp-msg { margin: 0; color: var(--st-text-3); font-size: 0.7rem; }
   .pp-msg { color: var(--st-text-2); }
-  .pp select, .pp-text, .pp :global(input.pp-num) { padding: 2px 5px; background: var(--st-ink); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); font: inherit; }
+  .pp select, .pp-text, .pp :global(input.pp-num) { padding: 2px 5px; background: var(--st-bg); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); font: inherit; }
   .pp :global(input.pp-num) { width: 64px; font-family: var(--st-font-mono, monospace); }
   .pp-text { flex: 1 1 120px; min-width: 0; }
   .pp-mid { flex: 0 1 90px; }
   .pp-btn { padding: 3px 9px; background: var(--st-surface-3); color: var(--st-text-2); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); font: inherit; cursor: pointer; }
   .pp-btn:hover:not(:disabled) { color: var(--st-text); }
   .pp-btn:disabled { opacity: 0.5; cursor: default; }
-  .pp-btn.primary { background: var(--st-accent); border-color: var(--st-accent); color: #fff; }
+  .pp-btn.primary { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
+  .pp-btn.primary:hover:not(:disabled) { background: var(--st-accent-fill-hover); color: var(--st-text-on-accent); }
   .pp-btn.danger { color: var(--st-danger, #e06c6c); }
   .pp-x { background: none; border: none; color: var(--st-text-3); cursor: pointer; font-size: 0.9rem; }
   .chip { padding: 1px 6px; border-radius: 9px; font-size: 0.68rem; border: 1px solid var(--st-hair-strong); }

@@ -23,7 +23,7 @@ const body: PostBody = {
     { k: 'note', t: 'Açıklamalı yöntemler düzlem modellerle çalışır. 3D çalışma alanında yalnızca iki sihirbaz, rijitlik ve esneklik, açılır; başka bir yöntemde “Bir örnek aç” önce düzleme geçer.' },
 
     { k: 'h', t: 'Statik, kuvvet yöntemi ve deplasman yöntemi' },
-    { k: 'p', t: 'En büyük ünite budur: üç moment denklemi ve Cross yöntemiyle sürekli kirişler, açı yöntemi, yanal ötelemeli ve ötelemesiz moment dağıtma ve kinematik bilinmeyenlerle deplasman yöntemiyle çerçeveler, düğüm noktaları, kesim (Ritter) ve uygunluk matrisiyle kafes kirişler, ve çift integrasyon, moment alanı, virtüel iş ve Castigliano ile şekil değiştirmeler. Hiperstatiklik derecesi her yerde aynı şekilde sayılır (düzlem çerçevede GH = 3·m + r − 3·n − c, kafes kirişte GH = m + r − 2·n), iç mafsallar açıkça yazılır ve dış ile iç kısma ayrılır.' },
+    { k: 'p', t: 'En büyük ünite budur: üç moment denklemi ve Cross yöntemiyle sürekli kirişler, açı yöntemi, yanal ötelemeli ve ötelemesiz moment dağıtma ve kinematik bilinmeyenlerle deplasman yöntemiyle çerçeveler, düğüm noktaları, kesim (Ritter) ve uygunluk matrisiyle kafes kirişler, ve çift integrasyon, moment alanı, virtüel iş ve Castigliano ile şekil değiştirmeler. Hiperstatiklik derecesi her yerde aynı şekilde sayılır (düzlem çerçevede GH = 3·m + r − 3·n − c, kafes kirişte GH = m + r − 2·n), iç mafsallar hesaba katılır ve dış ve iç hiperstatiklik dereceleri ayrı değerlendirilir.' },
     { k: 'p', t: 'Kuvvet yönteminde esas sistemi siz seçersiniz: dereceye eşit sayıda bilinmeyen olana kadar mesnetleri ya da çubuk uçlarını serbest bırakırsınız, seçiminiz bir mekanizma bırakırsa uygulama çözmek yerine nedenini açıklar. Ardından eksenel rijitlik dahil ya da hariç, çubuklar ve yaylar terim terim yazılarak dokuz adımı izler. Virtüel iş; yaylar, mesnet çökmeleri ve sıcaklık dahil yer değiştirmeleri, dönmeleri ve göreli hareketleri hesaplar. Denemek için: Örnekler → Portal çerçeve, Gelişmiş → Açıklamalı adım adım → Kuvvet (esneklik) yöntemi → Aç.' },
     { k: 'img', base: 'blog/course-force-method', w: 1600, h: 1000, alt: 'Portal çerçeve örneğinde kuvvet yöntemi sihirbazı, esas sistem adımında: sağ mesnedin üç tepkisi serbest bırakılmış ve uygulama seçilen üç hiperstatik bilinmeyeni gösteriyor.', caption: 'Kuvvet yöntemi: esas sistemi siz seçersiniz, uygulama seçimin işe yarayıp yaramadığını söyler.' },
 
@@ -55,7 +55,7 @@ const body: PostBody = {
         ['Kafes kirişler', '3', 'Düğüm noktaları; kesim (Ritter); uygunluk matrisi'],
         ['Şekil değiştirmeler ve enerji', '5', 'Çift integrasyon; moment alanı; virtüel iş; Castigliano; kesim yöntemiyle iç kuvvetler'],
         ['Tesir çizgileri', '1', 'Tesir çizgisi'],
-        ['İkinci mertebe ve burkulma', '2', 'φ fonksiyonlarıyla ve geometrik matrisle ikinci mertebe; mod sayımıyla ve özdeğerlerle burkulma'],
+        ['İkinci mertebe ve burkulma', '4', 'φ fonksiyonlarıyla ve geometrik matrisle ikinci mertebe; mod sayımıyla ve özdeğerlerle burkulma'],
         ['Plastik hesap', '2', 'Kinematik yöntem; statik yöntem (#758’e kadar alıkonuyor)'],
         ['Yapı dinamiği', '3', 'Tek serbestlik derecesi; modal ayrıştırmayla çok serbestlik derecesi; yayılı kütle'],
       ],

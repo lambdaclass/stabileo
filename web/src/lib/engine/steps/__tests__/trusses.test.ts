@@ -6,9 +6,11 @@
  * included, on a truss and on a frame. Every word a document uses exists in
  * the three offered languages.
  */
-import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 import { modelStore } from '../../../store/model.svelte';
 import * as wasm from '../../wasm-solver';
+import { num, numText } from '../format';
+import * as compatibility from '../truss-compatibility-solve';
 import { planeModel } from '../plane-model';
 import { solveReference } from '../reference';
 import type { MethodContext } from '../registry';
@@ -88,7 +90,7 @@ function expectWordsExist(doc: StepDoc) {
 }
 
 describe('method of joints', () => {
-  for (const name of ['truss', 'warren-truss', 'howe-truss']) {
+  for (const name of ['truss', 'warren-truss', 'pratt-truss', 'howe-truss']) {
     it(`matches the matrix solve on '${name}'`, async () => {
       const ctx = await example(name);
       expect(joints.applies(ctx)).toEqual({ ok: true });
@@ -215,8 +217,8 @@ describe('method of sections', () => {
     }
   });
 
-  it('works on the Warren and Howe trusses', async () => {
-    for (const name of ['warren-truss', 'howe-truss']) {
+  it('works on the Warren, Pratt and Howe trusses', async () => {
+    for (const name of ['warren-truss', 'pratt-truss', 'howe-truss']) {
       const ctx = await example(name);
       expect(sections.applies(ctx)).toEqual({ ok: true });
       expectCompareAgrees(sections.build!(ctx), 1e-6);
@@ -311,7 +313,8 @@ describe('compatibility-matrix method', () => {
     expectCompareAgrees(doc, 1e-6);
     expectWordsExist(doc);
     const cm = internals.compatSolve(ctx.pm)!;
-    expect(cm.residual).toBeLessThan(1e-8);
+    expect(cm.forceResidual).toBeLessThan(1e-8);
+    expect(cm.momentResidual).toBeLessThan(1e-8);
   });
 
   it('refuses special supports and too many degrees of freedom', async () => {
@@ -395,7 +398,8 @@ describe('compatibility-matrix method, inextensible frame members', () => {
       expect(cm.dofs.length + cm.deps.length).toBe(flex.dofs.length);
       // No frame member keeps an elongation coordinate.
       expect(cm.coords.some((c) => c.local === 3)).toBe(false);
-      expect(cm.residual).toBeLessThan(1e-8);
+      expect(cm.forceResidual).toBeLessThan(1e-8);
+      expect(cm.momentResidual).toBeLessThan(1e-8);
       const doc = compat.build!(ctx);
       expect(notes(doc)).toContain('steps.trusses.compat.inext.on');
       const w = worstCompare(doc);
@@ -470,5 +474,291 @@ describe('compatibility-matrix method, inextensible frame members', () => {
       await modelStore.loadExample(name);
       expectTexParses(compat.build!(ctxNow()));
     }
+  });
+});
+
+it.each(['portal-frame', 'truss'])('known wrong result: #2595 — separate free force and moment residuals on %s', async name => {
+  const ctx = await example(name);
+  const report = txtsOf(compat.build!(ctx)).find(text => text.key === 'steps.trusses.compat.residual');
+  expect(report?.params).toEqual({ force: expect.any(String), moment: expect.any(String) });
+});
+
+it.each([
+  [9999999.999999998, '9.9999999999999981', 6, '⁶'],
+  [10000000, '1', 7, '⁷'],
+  [10000000.000000002, '1.0000000000000002', 7, '⁷'],
+  [0.00009999999999999999, '9.9999999999999991', -5, '⁻⁵'],
+] as const)('known wrong result: #2595 — scientific formatters preserve the decimal scale of %s', (value, mantissa, exponent, superscript) => {
+  expect(num(value, 17)).toBe(mantissa === '1' ? `10^{${exponent}}` : `${mantissa} \\cdot 10^{${exponent}}`);
+  expect(numText(value, 17)).toBe(`${mantissa}·10${superscript}`);
+});
+
+describe.each([false, true])('global force balance with inextensible option %s', inextensible => {
+  it.each([
+    [4, 0, 0.49e-9, true],
+    [4, 0, 0.5e-9, false],
+    [0, 4, -0.51e-9, false],
+    [4, 0, 0, true],
+  ] as const)('known wrong result: #2595 — member (%s,%s), half residual %s', (x, z, px, balanced) => {
+    const base = modelStore.addNode(0, 0);
+    const tip = modelStore.addNode(x, z);
+    modelStore.addElement(base, tip, 'frame');
+    modelStore.addSupport(base, 'fixed');
+    const ctx = { ...ctxNow(), options: { inextensible } };
+    expect(compat.applies(ctx)).toEqual({ ok: true });
+    const solved = compatibility.compatSolve(ctx.pm, inextensible)!;
+    const reaction = solved.reactions.get(base)!;
+    if (x) reaction.rx += 2 * px;
+    else reaction.rz += 2 * px;
+    const injected = vi.spyOn(compatibility, 'compatSolve').mockReturnValue(solved);
+    let doc: StepDoc;
+    try {
+      doc = compat.build!(ctx);
+    } finally {
+      injected.mockRestore();
+    }
+    const blocks = doc.steps.flatMap(step => step.blocks);
+    const row = blocks.find(b => b.kind === 'calc' && b.label?.key === 'steps.trusses.compat.globalCheck');
+    if (row?.kind !== 'calc') throw new Error('Missing global equilibrium calculation');
+    expect(row.result === '0, \\qquad 0').toBe(balanced);
+    expect(row.check?.includes('checkmark') ?? false).toBe(balanced);
+    expect(blocks.some(b => b.kind === 'note' && b.tone === 'warn' && b.text.key === 'steps.trusses.compat.globalUnbalanced')).toBe(!balanced);
+    expect(blocks.some(b => b.kind === 'note' && b.text.key === 'steps.trusses.compat.residualOk')).toBe(balanced);
+    expect(blocks.some(b => b.kind === 'p' && b.text.key === 'steps.trusses.compat.residual')).toBe(true);
+  });
+});
+
+it.each([true, false])('known wrong result: #2595 — balances two small axial point loads, inextensible %s', inextensible => {
+  const base = modelStore.addNode(0, 0), tip = modelStore.addNode(4, 0);
+  const bar = modelStore.addElement(base, tip, 'frame');
+  modelStore.addSupport(base, 'fixed');
+  const px = 0.5e-9;
+  for (const position of [1, 3]) modelStore.addPointLoadOnElement(bar, position, 0, { px });
+  const ctx = { ...ctxNow(), options: { inextensible } };
+  expect(compat.applies(ctx)).toEqual({ ok: true });
+  expect(compatibility.compatSolve(ctx.pm, inextensible)!.reactions.get(base)!.rx).toBe(-2 * px);
+  const row = compat.build!(ctx).steps.flatMap(step => step.blocks).find(b => b.kind === 'calc' && b.label?.key === 'steps.trusses.compat.globalCheck');
+  expect(row?.kind === 'calc' && row.result).toBe('0, \\qquad 0');
+});
+
+describe.each([false, true])('planar equilibrium, inextensible %s', inextensible => {
+  it.each([
+    ['forceResidual', 0, 100, 0.99e-6, true],
+    ['forceResidual', 0, 100, 1e-6, false],
+    ['momentResidual', 100, 0, 0.99e-6, true],
+    ['momentResidual', 100, 0, 1e-6, false],
+    ['supportCouple', 0, 0, 0.99e-9, true],
+    ['supportCouple', 0, 0, 1e-9, false],
+    ['supportCouple', 0, 0, 0, true],
+  ] as const)('known wrong result: #2595 — %s with axial load %s, couple %s and error %s', (quantity, axial, couple, error, ok) => {
+    const base = modelStore.addNode(3, 2), tip = modelStore.addNode(7, 2);
+    modelStore.addElement(base, tip, 'frame');
+    modelStore.addSupport(base, 'fixed');
+    modelStore.addNodalLoad(tip, axial, 0, couple);
+    const ctx = { ...ctxNow(), options: { inextensible } };
+    const solved = compatibility.compatSolve(ctx.pm, inextensible)!;
+    if (quantity === 'supportCouple') solved.reactions.get(base)!.my += error;
+    else solved[quantity] = error;
+    const injected = vi.spyOn(compatibility, 'compatSolve').mockReturnValue(solved);
+    try {
+      const blocks = compat.build!(ctx).steps.flatMap(step => step.blocks);
+      expect(blocks.some(b => b.kind === 'note' && b.text.key === 'steps.trusses.compat.residualOk')).toBe(ok);
+      expect(blocks.some(b => b.kind === 'note' && b.tone === 'warn')).toBe(!ok);
+    } finally {
+      injected.mockRestore();
+    }
+  });
+});
+
+it.each([false, true])('known wrong result: #2595 — eccentric actions and a zero-resultant span load balance about the base, inextensible %s', inextensible => {
+  const base = modelStore.addNode(3, 2), tip = modelStore.addNode(7, 5);
+  const bar = modelStore.addElement(base, tip, 'frame');
+  modelStore.addSupport(base, 'fixed');
+  modelStore.addNodalLoad(tip, 1, -2, 3);
+  modelStore.addPointLoadOnElement(bar, 1, 2, { px: 3, my: -4 });
+  modelStore.addDistributedLoad(bar, -2, 2, undefined, false);
+  const ctx = { ...ctxNow(), options: { inextensible } };
+  expect(compat.applies(ctx)).toEqual({ ok: true });
+  const blocks = compat.build!(ctx).steps.flatMap(s => s.blocks);
+  const moment = blocks.find(b => b.kind === 'calc' && b.label?.key === 'steps.trusses.eq.sumM');
+  expect(moment?.kind === 'calc' && moment.result).toBe('0');
+  expect(blocks.some(b => b.kind === 'note' && b.text.key === 'steps.trusses.compat.residualOk')).toBe(true);
+});
+
+describe.each([false, true])('mixed-unit compatibility worksheet, inextensible %s', inextensible => {
+  it.each([
+    [10000, 10, -9.999995, true],
+    [0, 10, -9.999995, true],
+    [10000, 10, -10, false],
+    [10000, 0, 0.99e-9, true],
+    [10000, 0, 1.01e-9, true],
+  ] as const)('known wrong result: #2595 — axial %s and opposing couples %s and %s', (axial, fixed, free, visible) => {
+    const base = modelStore.addNode(0, 0), tip = modelStore.addNode(4, 0);
+    modelStore.addElement(base, tip, 'frame');
+    modelStore.addSupport(base, 'fixed');
+    modelStore.addNodalLoad(base, 0, 0, fixed);
+    modelStore.addNodalLoad(tip, axial, 0, free);
+    const ctx = { ...ctxNow(), options: { inextensible } };
+    expect(compat.applies(ctx)).toEqual({ ok: true });
+    const blocks = compat.build!(ctx).steps.flatMap(step => step.blocks);
+    const fig = blocks.find(b => b.kind === 'fig' && b.caption?.key === 'steps.trusses.reactionsFig');
+    if (fig?.kind !== 'fig') throw new Error('Missing support diagram');
+    const couples = fig.sketch.couples?.filter(c => c.color === 'reaction') ?? [];
+    expect(couples).toHaveLength(visible ? 1 : 0);
+    if (visible) expect(couples[0].m).toBeCloseTo(-(fixed + free), 12);
+    const table = blocks.find(b => b.kind === 'table' && b.caption?.key === 'steps.trusses.reactionsCaption');
+    if (table?.kind !== 'table') throw new Error('Missing reaction table');
+    expect(table.rows[0].at(-1)).toEqual({ tex: num(visible ? -(fixed + free) : 0) });
+  });
+});
+
+describe.each([false, true])('compatibility section and support results, inextensible %s', inextensible => {
+  function cantilever(reverse = false) {
+    const base = modelStore.addNode(0, 0), tip = modelStore.addNode(4, 0);
+    const bar = modelStore.addElement(reverse ? tip : base, reverse ? base : tip, 'frame');
+    modelStore.addSupport(base, 'fixed');
+    return { base, tip, bar };
+  }
+
+  function worksheet(ctx = ctxNow()) {
+    const settings = { ...ctx, options: { inextensible } };
+    expect(compat.applies(settings)).toEqual({ ok: true });
+    return compat.build!(settings).steps.flatMap(s => s.blocks);
+  }
+
+  it.each([10, -10])('known wrong result: #2595 — axial diagram jumps across a midspan force of %s', px => {
+    const { bar } = cantilever();
+    modelStore.addPointLoadOnElement(bar, 2, 0, { px });
+    const figure = worksheet().find(b => b.kind === 'fig' && b.sketch.diagram?.unit === 'kN');
+    expect(figure?.kind === 'fig' && figure.sketch.diagram?.members).toEqual([
+      { member: bar, values: [[0, px], [0.5, px], [0.5, 0], [1, 0]] },
+    ]);
+  });
+
+  it.each([10, -10, 0])('known wrong result: #2595 — moment ordinates at an off-grid couple of %s', moment => {
+    const { bar } = cantilever();
+    modelStore.addPointLoadOnElement(bar, 2.1, 0, { my: moment });
+    const figure = worksheet().find(b => b.kind === 'fig' && b.sketch.diagram?.color === 'moment');
+    if (figure?.kind !== 'fig') throw new Error('Missing moment diagram');
+    const values = figure.sketch.diagram!.members.find(m => m.member === bar)!.values;
+    if (moment === 0) {
+      expect(values[0]?.[0]).toBe(0);
+      expect(values.at(-1)?.[0]).toBe(1);
+      expect(values.every(([, value]) => value === 0)).toBe(true);
+    } else expect(values.filter(([t]) => t === 2.1 / 4).map(([, value]) => value)).toEqual([moment, 0]);
+  });
+
+  it.each(['x', 'z'])('known wrong result: #2595 — support force substitution retains the net force along %s', dir => {
+    const { base, tip } = cantilever();
+    modelStore.addNodalLoad(base, dir === 'x' ? -1000 : 0, dir === 'z' ? -1000 : 0, 0);
+    modelStore.addNodalLoad(tip, dir === 'x' ? 1000.01 : 0, dir === 'z' ? 1000.01 : 0, 0);
+    const blocks = worksheet().flatMap(b => b.kind === 'sub' ? b.blocks : []);
+    const balance = blocks.find(b => b.kind === 'calc' && b.label?.key === 'steps.trusses.eq.sumF' + dir);
+    expect(balance?.kind === 'calc' && balance.subst).toContain('(-1000.01) - (-1000)');
+  });
+
+  it('known wrong result: #2595 — two member couples balance the applied support couple exactly', () => {
+    const { base, tip } = cantilever();
+    const other = modelStore.addNode(-4, 0);
+    modelStore.addElement(base, other, 'frame');
+    modelStore.addNodalLoad(tip, 0, 0, 500.25);
+    modelStore.addNodalLoad(other, 0, 0, 500.265625);
+    modelStore.addNodalLoad(base, 0, 0, -1000.515625);
+    const blocks = worksheet().flatMap(b => b.kind === 'sub' ? b.blocks : []);
+    const balance = blocks.find(b => b.kind === 'calc' && b.label?.key === 'steps.trusses.eq.sumM');
+    if (balance?.kind !== 'calc') throw new Error('Missing support moment balance');
+    const terms = balance.subst?.split(' = ')[1]?.match(/-?[\d.]+/g)?.map(Number);
+    expect(terms).toHaveLength(3);
+    expect(terms![0] + terms![1] - terms![2]).toBe(0);
+    expect(balance.result).toContain(' = 0');
+  });
+
+
+  it('known wrong result: #2595 — opposing support couple operands retain the cancellation', () => {
+    const { base, tip } = cantilever();
+    modelStore.addNodalLoad(base, 0, 0, -9999.999995);
+    modelStore.addNodalLoad(tip, 0, 0, 10000);
+    const blocks = worksheet().flatMap(b => b.kind === 'sub' ? b.blocks : []);
+    const balance = blocks.find(b => b.kind === 'calc' && b.label?.key === 'steps.trusses.eq.sumM');
+    expect(balance?.kind === 'calc' && balance.subst).toContain('(-10000) - (-9999.999995)');
+  });
+
+  it.each([0, 4])('known wrong result: #2595 — concentrated couple at member endpoint %s', at => {
+    const { bar } = cantilever();
+    modelStore.addPointLoadOnElement(bar, at, 0, { my: 10 });
+    const figure = worksheet().find(b => b.kind === 'fig' && b.sketch.diagram?.color === 'moment');
+    if (figure?.kind !== 'fig') throw new Error('Missing moment diagram');
+    const values = figure.sketch.diagram!.members.find(m => m.member === bar)!.values;
+    expect(values.filter(([t]) => t === at / 4).map(([, value]) => value)).toEqual([10, 0]);
+  });
+
+  it('known wrong result: #2595 — cancellation digits can extend beyond ten decimal places', () => {
+    const { base, tip } = cantilever();
+    modelStore.addNodalLoad(base, 0, 0, -0.99999999999);
+    modelStore.addNodalLoad(tip, 0, 0, 1);
+    const blocks = worksheet().flatMap(b => b.kind === 'sub' ? b.blocks : []);
+    const balance = blocks.find(b => b.kind === 'calc' && b.label?.key === 'steps.trusses.eq.sumM');
+    expect(balance?.kind === 'calc' && balance.subst).toContain('(-1) - (-0.99999999999)');
+  });
+
+  it('known wrong result: #2595 — scientific support operands on a decade boundary retain their scale', () => {
+    const { base, tip } = cantilever();
+    const applied = -9999999.999999998;
+    modelStore.addNodalLoad(base, 0, 0, applied);
+    modelStore.addNodalLoad(tip, 0, 0, 10000000);
+    const blocks = worksheet().flatMap(b => b.kind === 'sub' ? b.blocks : []);
+    const balance = blocks.find(b => b.kind === 'calc' && b.label?.key === 'steps.trusses.eq.sumM');
+    if (balance?.kind !== 'calc') throw new Error('Missing moment balance');
+    const operand = balance.subst?.match(/ - \(([-\d.]+) \\cdot 10\^\{(-?\d+)\}\)$/);
+    expect(operand).toBeTruthy();
+    expect(Number(operand![1] + 'e' + operand![2])).toBe(applied);
+  });
+
+  it('known wrong result: #2595 — two opposing couples preserve the support reaction in every output', () => {
+    const { base, tip } = cantilever();
+    const free = 10000, fixed = -9999.999995;
+    modelStore.addNodalLoad(base, 0, 0, fixed);
+    modelStore.addNodalLoad(tip, 0, 0, free);
+    const expected = -(fixed + free);
+    const ctx = ctxNow();
+    const method = compatibility.compatSolve(ctx.pm, inextensible)!.reactions.get(base)!.my;
+    const matrix = ctx.ref!.reactions.get(base)!.my;
+    expect(num(method)).toBe(num(expected));
+    expect(num(matrix)).toBe(num(expected));
+    const blocks = worksheet(ctx);
+    const figure = blocks.find(b => b.kind === 'fig' && b.caption?.key === 'steps.trusses.reactionsFig');
+    expect(figure?.kind === 'fig' && figure.sketch.couples?.find(c => c.color === 'reaction')?.m).toBe(method);
+    const table = blocks.find(b => b.kind === 'table' && b.caption?.key === 'steps.trusses.reactionsCaption');
+    expect(table?.kind === 'table' && table.rows[0].at(-1)).toEqual({ tex: num(expected) });
+    const compare = blocks.find(b => b.kind === 'compare');
+    expect(compare?.kind === 'compare' && compare.rows.at(-1)?.method).toBe(method);
+    expect(compare?.kind === 'compare' && compare.rows.at(-1)?.matrix).toBe(matrix);
+  });
+
+  it('preserves cancellation of two directly applied support couples', () => {
+    const { base } = cantilever();
+    modelStore.addNodalLoad(base, 0, 0, 10000);
+    modelStore.addNodalLoad(base, 0, 0, -9999.999995);
+    const expected = -(10000 - 9999.999995);
+    const rows = worksheet().find(b => b.kind === 'compare');
+    expect(rows?.kind === 'compare' && rows.rows.at(-1)?.method).toBeCloseTo(expected, 12);
+    expect(rows?.kind === 'compare' && rows.rows.at(-1)?.matrix).toBeCloseTo(expected, 12);
+  });
+
+  it.each(['fixed', 'start', 'end'] as const)('known wrong result: #2595 — missing reference moments retain unreleased ends, release %s', release => {
+    const { bar, tip } = cantilever(release === 'start');
+    if (release !== 'fixed') modelStore.toggleHinge(bar, release);
+    modelStore.addNodalLoad(tip, 0, -1);
+    const ctx = ctxNow();
+    const comparison = () => {
+      const block = worksheet(ctx).find(b => b.kind === 'compare');
+      if (block?.kind !== 'compare') throw new Error('Missing comparison');
+      return block.rows;
+    };
+    const complete = comparison();
+    expect(ctx.ref!.endMoments.delete(bar)).toBe(true);
+    const incomplete = comparison();
+    expect(incomplete.map(r => r.label)).toEqual(complete.map(r => r.label));
+    expect(incomplete.filter(r => Number.isNaN(r.matrix))).toHaveLength(release === 'fixed' ? 2 : 1);
   });
 });

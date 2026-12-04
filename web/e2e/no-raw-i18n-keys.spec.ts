@@ -33,6 +33,7 @@ import fullDe from '../src/lib/i18n/locales/full/de';
 import fullFr from '../src/lib/i18n/locales/full/fr';
 import fullTr from '../src/lib/i18n/locales/full/tr';
 import fullHu from '../src/lib/i18n/locales/full/hu';
+import fullIt from '../src/lib/i18n/locales/full/it';
 import fullZh from '../src/lib/i18n/locales/full/zh';
 import { rawKeyIndex, findRawKeys } from '../src/lib/i18n/raw-keys';
 import { type Locale } from '../src/lib/i18n/offered';
@@ -50,7 +51,7 @@ const LOCALES = BUILD_OFFERED_LOCALES;
  * A fresh project's name, in each language, from the dictionaries: «New structure», «Nueva
  * estructura», «Nova estrutura». The tab shows it in its name field, where the key once stood.
  */
-const DICTS: Record<Locale, Record<string, string>> = { es, en, pt, de: fullDe, fr: fullFr, tr: fullTr, hu: fullHu, zh: fullZh } as never;
+const DICTS: Record<Locale, Record<string, string>> = { es, en, pt, de: fullDe, fr: fullFr, tr: fullTr, hu: fullHu, it: fullIt, zh: fullZh } as never;
 const NEW_STRUCTURE = (locale: Locale): string => DICTS[locale]['tabBar.newStructure'];
 
 /** The project tab names a fresh project in the reader's language. */
@@ -105,7 +106,7 @@ async function expectNoRawKeys(page: Page, screen: string): Promise<void> {
 async function bootBasic(page: Page, locale: string): Promise<void> {
   await page.addInitScript((loc) => {
     try {
-      localStorage.clear();
+      localStorage.clear(); localStorage.setItem('stabileo-start-card', 'off'); localStorage.setItem('stabileo-panel-side', 'right'); localStorage.setItem('stabileo-panel-open', 'closed');
       localStorage.setItem('stabileo-lang', loc);
       localStorage.setItem('stabileo-lang-manual', '1');
     } catch { /* private mode */ }
@@ -119,7 +120,7 @@ async function bootBasic(page: Page, locale: string): Promise<void> {
 async function bootProDesignOff(page: Page, locale: string): Promise<void> {
   await page.addInitScript((loc) => {
     try {
-      localStorage.clear();
+      localStorage.clear(); localStorage.setItem('stabileo-start-card', 'off'); localStorage.setItem('stabileo-panel-side', 'right'); localStorage.setItem('stabileo-panel-open', 'closed');
       localStorage.setItem('stabileo-lang', loc);
       localStorage.setItem('stabileo-lang-manual', '1');
     } catch { /* private mode */ }
@@ -166,7 +167,7 @@ for (const locale of LOCALES) {
 
       // A dialog: switching a 3D model to 2D.
       await loadModel(page, '3d-portal-frame');
-      await page.getByTestId('rb-cmd-dim').click();
+      await page.getByTestId('ws-plane').click();
       await expect(page.locator('.s2d')).toBeVisible();
       await expectNoRawKeys(page, `the switch-to-2D dialog (${locale})`);
       await page.getByTestId('s2d-cancel').click();

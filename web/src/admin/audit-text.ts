@@ -41,6 +41,15 @@ export function auditSentence(entry: AuditEntry): string {
       });
     case 'ai.grant':
       return tp('admin.audit.s.aiGrant', { amount: formatBalance(Number(d.amount_micros ?? 0), 'en'), note: text(d.note) });
+    case 'account.annotate':
+      return tp('admin.audit.s.annotate', { fields: (Array.isArray(d.fields) ? d.fields : Object.keys(d)).join(', ') || '—' });
+    case 'institution.create': return tp('admin.audit.s.institutionCreate', { name: text(d.name) });
+    case 'institution.update': return tp('admin.audit.s.institutionUpdate', { name: text(d.name) });
+    case 'institution.remove': return tp('admin.audit.s.institutionRemove', { name: text(d.name) });
+    case 'project.research_download': return tp('admin.audit.s.researchDownload', { name: text(d.name) });
+    case 'ad_spend.create': return tp('admin.audit.s.adSpendCreate', { campaign: text(d.campaign), amount: text(d.amount), currency: text(d.currency) });
+    case 'ad_spend.delete': return tp('admin.audit.s.adSpendDelete', { campaign: text(d.campaign), amount: text(d.amount), currency: text(d.currency) });
+    case 'ad_spend.import': return tp('admin.audit.s.adSpendImport', { lines: text(d.lines), channel: text(d.channel) });
     case 'settings.update':
       return Object.entries(d).map(([k, v]) => settingChange(k, v)).join(' · ');
     default:

@@ -45,7 +45,7 @@ Schemas are centralized in `stabileo_repo`. Domain apps contain context modules 
 | Insights | `stabileo_insights` | Usage events, feedback; admin metrics and inbox | `/api/v1/insights`, `/api/v1/admin/insights` |
 | Marketing | `stabileo_marketing` | Tracking ids, sign-up sources, activity, Conversions API, acquisition (`specs/services/marketing.md`) | `/api/v1/marketing`, `/api/v1/admin/marketing` |
 | AI | `stabileo_ai` | Proxy to the model providers, balance, ledger; admin grants and totals (`specs/services/ai.md`) | `/api/v1/ai`, `/api/v1/admin/ai` |
-| Web | `stabileo_web` | Endpoint, health | `/api/v1/health` |
+| Web | `stabileo_web` | Endpoint, health, public community figures | `/api/v1/health`, `/api/v1/community` |
 | Utilities | `stabileo_utils` | Shared plugs and helpers | — |
 
 ## API Conventions

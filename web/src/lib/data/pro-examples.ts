@@ -71,7 +71,7 @@ export interface ProExample {
   stats: { nodes: number; members: number; shells?: number };
   selfWeight: ExampleSelfWeight;
   combinations: ExampleCombinations;
-  load: () => Promise<void>;
+  load: () => Promise<boolean>;
 }
 
 /** One heading with its cards, ready to render. */
@@ -132,12 +132,13 @@ function regulationCombinations(bothSenses: boolean): void {
   addGeneratedCombinations(expanded, () => `U${++n}: `);
 }
 
-async function loadExample(ex: ProExample): Promise<void> {
+async function loadExample(ex: ProExample): Promise<boolean> {
   // The regulation's combinations come from the engine: an example opened while it is still
   // loading waits for it rather than fail.
+  const epoch = modelStore.loadEpoch;
   try { await initSolver(); } catch { throw new EngineUnavailableError("the example's combinations"); }
-  if (ex.source === 'code') await loadCodeExample(ex.id as CodeExampleId);
-  else await modelStore.loadExample(ex.id);
+  if (modelStore.loadEpoch !== epoch) return false;
+  if (!(await (ex.source === 'code' ? loadCodeExample(ex.id as CodeExampleId) : modelStore.loadExample(ex.id)))) return false;
   modelStore.batch(() => {
     PRO_EXAMPLE_FIXES[ex.id]?.();
     declareSteelGrades();
@@ -151,6 +152,7 @@ async function loadExample(ex: ProExample): Promise<void> {
     if (!stated) stateSelfWeight(ex.selfWeight, dead);
     if (ex.combinations !== 'own') regulationCombinations(ex.combinations === 'regulation');
   });
+  return true;
 }
 
 type Entry = Omit<ProExample, 'nameKey' | 'descKey' | 'purposeKey' | 'lookKey' | 'groupKey' | 'load'>;

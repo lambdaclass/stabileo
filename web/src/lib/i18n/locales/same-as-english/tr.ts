@@ -42,7 +42,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'blog.tag.cirsoc',
   'blog.title',
   'c301.d.aeBase',
-  'c301.d.anHoles',
   'c301.d.rupture',
   'c301.d.yield',
   'c301.e.chsQ',
@@ -53,7 +52,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'c301.e.euler',
   'c301.e.pn',
   'c301.f.f4Lengths',
-  'c301.f.f4Rpc',
   'c301.f.f5',
   'c301.f.lb',
   'c301.f.limitState',
@@ -392,4 +390,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'writeLoad.sameAsI',
   'writeLoad.sketch.plan',
   'xls.col.supportType',
+  'admin.ads.spend.src.meta_api',
+  'admin.ads.spend.src.import',
 ];

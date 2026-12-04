@@ -29,7 +29,7 @@ it('preserves numeric values and interpolation tokens in research translations',
   try {
     setLocale('en');
     const english = rs();
-    for (const locale of ['es', 'pt', 'hu', 'zh']) {
+    for (const locale of ['es', 'pt', 'hu', 'it', 'zh']) {
       setLocale(locale);
       const translated = rs();
       expect(translated.paperOverview).not.toBe(english.paperOverview);
@@ -59,7 +59,7 @@ it('preserves topology article numbers and translates every research string', ()
   expect(topoptStrings('de')).not.toBe(english);
 });
 
-it('formats numbers in all six public locales', async () => {
+it('formats numbers in every public locale', async () => {
   const { researchLocale } = await import('../i18n');
   const original = publicI18n.locale;
   try {
@@ -70,6 +70,20 @@ it('formats numbers in all six public locales', async () => {
     }
   } finally { setLocale(original); }
 });
+
+it.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh'])(
+  'known wrong result: #2595 — the %s fracture history retains earlier peaks and admits a larger one',
+  locale => {
+    const original = publicI18n.locale;
+    try {
+      setLocale(locale);
+      expect(publicI18n.locale).toBe(locale);
+      expect(rs().hybridModel).toMatch(/Hₙ = max\(Hₙ₋₁, ψₙ\).*H₀ = 0/);
+    } finally {
+      setLocale(original);
+    }
+  },
+);
 
 it('distinguishes grouped thousands from decimal fractions', () => {
   for (const locale of ['en', 'zh']) {

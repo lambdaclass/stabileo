@@ -29,7 +29,10 @@
 
 import { userComponent } from '../axes/display';
 import * as THREE from 'three';
-import { COLORS, createTextSpriteCached } from './selection-helpers';
+import { COLORS, LABEL_SCREEN, createTextSpriteCached } from './selection-helpers';
+
+/** Past this many load values on screen they cover the model: only the arrows are drawn, the values stay in the table. */
+const LOAD_LABELS_READABLE = 80;
 import {
   GLOBAL_X, GLOBAL_Y, GLOBAL_Z,
   GRAVITY_VECTOR_3D, UP_VECTOR,
@@ -556,8 +559,9 @@ export class LoadArrowsBatched {
       })))));
     }
 
-    for (const l of this.labels) {
-      const sprite = createTextSpriteCached(l.text, l.colorHex, l.fontSize);
+    for (const l of this.labels.length <= LOAD_LABELS_READABLE ? this.labels : []) {
+      const sprite = createTextSpriteCached(l.text, l.colorHex, l.fontSize, true);
+      sprite.scale.set(LABEL_SCREEN, LABEL_SCREEN, 1);
       sprite.position.set(l.x, l.y, l.z);
       sprite.renderOrder = 3;
       group.add(sprite);

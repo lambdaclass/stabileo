@@ -8,6 +8,7 @@
 // unit-tested without a canvas.
 
 import type { ModelSnapshot } from '../store/history.svelte';
+import { themedContext } from '../theme/ink';
 
 interface PNode { id: number; x: number; y: number; z: number }
 
@@ -85,7 +86,7 @@ export function drawDraftPreview(
   opts?: { highlightFailures?: boolean },
 ): DraftPreviewStats {
   const stats = draftPreviewStats(snap);
-  const ctx = canvas.getContext('2d');
+  const ctx = themedContext(canvas);
   if (!ctx) return stats;
   const W = canvas.width, H = canvas.height;
   ctx.clearRect(0, 0, W, H);
