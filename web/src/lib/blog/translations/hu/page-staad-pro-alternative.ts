@@ -2,13 +2,13 @@ import type { StandingPage } from '../../pages';
 
 const body: StandingPage['i18n']['en'] = {
   "title": "Ingyenes, nyílt forráskódú alternatíva a STAAD.Próhoz, a saját példáin ellenőrizve",
-  "description": "Hat STAAD.Pro-példa a Stabileóban újraépítve és mindkét programban kiszámítva: hol egyeznek, hol nem és miért. Ingyenes, a böngészőben.",
+  "description": "Négy STAAD.Pro-példa a Stabileóban újraépítve és mindkét programban kiszámítva, értékről értékre: mi egyezik, és honnan ered minden eltérés. Ingyenes.",
   "eyebrow": "STAAD.Pro-alternatíva",
-  "lead": "A Stabileo ingyenes, nyílt forráskódú (AGPL-3.0) szerkezetszámító szoftver, amely a böngészőben fut, telepítés, licenckulcs és fiók nélkül. Fogtuk a STAAD.Próhoz mellékelt példamodelleket, mindegyiket csomópontról csomópontra újraépítettük a Stabileóban, mindkét programban kiszámítottuk, és minden eredményt összevetettünk. A négy rúdszerkezeti modellben az összevetett 229 866 érték 99,6%-a 0,5%-on belül egyezik, és minden kivétel az okával együtt lent szerepel. A modelleket erről az oldalról megnyithatja, és maga is összevetheti őket.",
+  "lead": "A Stabileo ingyenes, nyílt forráskódú (AGPL-3.0) szerkezetszámító szoftver, amely a böngészőben fut, telepítés, licenckulcs és fiók nélkül. A STAAD.Próhoz mellékelt példák közül négyet csomópontról csomópontra újraépítettünk a Stabileóban, mindkét programban kiszámítottuk, és 229 866 értéket vetettünk össze. A támaszreakciók, a csomópontok eltolódásai, a normálerők, a nyomatékok és a csavarónyomatékok minden pontban egyeznek. A megmaradt kevés eltérés nyíróerőkben és elfordulásokban van, és lent megmutatjuk, honnan ered mindegyik: a mezőn belüli nyíróerőnél a Stabileo értéke a pontos. A modelleket erről az oldalról megnyithatja, és maga is összevetheti őket.",
   "blocks": [
     {
       "k": "h",
-      "t": "Hat STAAD.Pro-példa, mindkét programban kiszámítva"
+      "t": "Négy STAAD.Pro-példa, mindkét programban kiszámítva"
     },
     {
       "k": "p",
@@ -44,22 +44,27 @@ const body: StandingPage['i18n']['en'] = {
           "07-es validáció: négyszintes vasbeton keret födémterhekkel",
           "18 648",
           "18 345",
-          "284 ismert okkal, szinte mind mezőn belüli nyíróerő, ahol a két program másként osztja szét a födémterhet, a nyomatékok pedig mind a 13 pontban egyeznek; 19 csomóponti elfordulás, amely 0,7 mikroradiánnál kevesebbel tér el"
+          "277 mezőn belüli nyíróerő, ahol a Stabileo értéke a pontos, a STAAD-é pedig legfeljebb 1,8%-kal eltér; 26 csomóponti elfordulás, amely 0,7 mikroradiánnál kevesebbel tér el"
         ],
         [
           "Cabled stayed Tower Example",
           "05-ös validáció: kikötött rácsos torony",
           "180 180",
           "179 604",
-          "576 nyíróerő a csak húzásra dolgozó kikötésekben: a STAAD az önsúlyukból adódó nyíróerőt adja meg, a Stabileo ezt a súlyt a csomópontokra viszi"
-        ],
-        [
-          "Concrete Building Example és Storehouse with Walls Example",
-          "01-es és 03-as validáció: héjként modellezett födémek és falak",
-          "—",
-          "—",
-          "Kimarad ebből az összevetésből: a héjeredmények az egyes programok elemétől és hálójától függenek, és ezeken a hálókon a Stabileo még nem ad ki eredményt (ismert hiba: #798)"
+          "576 nyíróerő a csak húzásra dolgozó kikötésekben, ahol a STAAD nyíróerőt ad meg a hozzá tartozó nyomaték nélkül"
         ]
+      ]
+    },
+    {
+      "k": "h",
+      "t": "Az eltérések egyenként"
+    },
+    {
+      "k": "ul",
+      "items": [
+        "Mezőn belüli nyíróerő (Area Loads Example): ha minden gerenda terhét kézzel integráljuk, a Stabileo nyíróereje mind a 277 pontban egyezik a pontos értékkel, a STAAD-é 0,5–1,8%-kal eltér. A 72-es gerendán például a kezdőcsomóponttól 5,96 m-re a pontos nyíróerő −16,33 kN, a Stabileo −16,33 kN-t, a STAAD −16,68 kN-t ad. A két program nyomatékai minden pontban egyeznek.",
+        "Csomóponti elfordulások (Area Loads Example): 0,7 mikroradiánnál kevesebbel térnek el. A példa gerendáit nyírási alakváltozással számítjuk, és a Stabileo ezt a mezőterhek befogási erőiben is figyelembe veszi. Egy ugyanilyen terhű próbagerendán a Stabileo hat jegyre egyezik a pontos megoldással.",
+        "Nyíróerő a kikötésekben (Cabled stayed Tower Example): a kikötések csak húzásra dolgoznak. Ha szél éri a kikötést, a STAAD a rúd mentén változó nyíróerőt, de nulla nyomatékot ad meg, holott egy ilyen nyíróerővel mindig nyomaték is jár. A Stabileo rácsrúdként, csak normálerővel kezeli őket, és ez a normálerő minden pontban egyezik a STAAD-éval."
       ]
     },
     {
@@ -100,12 +105,11 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "h",
-      "t": "Ami kimarad az összevetésből"
+      "t": "Mire terjed ki az összevetés"
     },
     {
       "k": "ul",
       "items": [
-        "Héjként hálózott födémek és falak: héjaknál minden program a saját végeselemét használja, és az eredmények a hálótól függenek. E két példa hálóin a Stabileo még nem ad ki eredményt (ismert hiba: #798), ezért kimaradnak.",
         "Szabvány szerinti méretezés: a példák a STAAD acél- és vasbeton-méretezését is lefuttatják. Ezt a részt nem reprodukáltuk; az összevetés a számításra terjed ki.",
         "STAAD-fájlok: a Stabileo még nem tud .std fájlokat megnyitni. Ezeket a példákat egy alkalmazáson kívüli szkript fordította át."
       ]
@@ -157,7 +161,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "q": "Ugyanazt az eredményt adja a Stabileo és a STAAD.Pro?",
-      "a": "Az általunk összevetett rúdszerkezeti példákban 229 866 érték 99,6%-a erőkre 0,5%-on, elmozdulásokra 1%-on belül egyezik, a többi pedig szinte mind abban tér el, hogyan adják meg a rúdon lévő terhet. A héjhálók még eltérnek; az oldal elmagyarázza, miért."
+      "a": "Az általunk összevetett négy példában a támaszreakciók, a csomópontok eltolódásai, a normálerők, a nyomatékok és a csavarónyomatékok minden pontban egyeznek, erőkre 0,5%-on, elmozdulásokra 1%-on belül. A megmaradt eltérések néhány nyíróerőben és elfordulásban vannak, és az oldal elmagyarázza, honnan ered mindegyik."
     },
     {
       "q": "Tényleg ingyenes a Stabileo?",

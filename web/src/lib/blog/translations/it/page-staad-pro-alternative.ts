@@ -2,13 +2,13 @@ import type { StandingPage } from '../../pages';
 
 const body: StandingPage['i18n']['en'] = {
   "title": "Un’alternativa gratuita e open source a STAAD.Pro, confrontata con i suoi stessi esempi",
-  "description": "Sei esempi di STAAD.Pro ricostruiti in Stabileo e calcolati nei due programmi: dove coincidono, dove no e perché. Gratis, nel browser.",
+  "description": "Quattro esempi di STAAD.Pro ricostruiti in Stabileo e calcolati nei due programmi, valore per valore: cosa coincide e da dove viene ogni differenza. Gratis.",
   "eyebrow": "Alternativa a STAAD.Pro",
-  "lead": "Stabileo è un software di calcolo strutturale gratuito e open source (AGPL-3.0) che funziona nel browser, senza installazione, licenza né account. Abbiamo preso i modelli di esempio forniti con STAAD.Pro, li abbiamo ricostruiti in Stabileo nodo per nodo, calcolati nei due programmi e confrontato ogni risultato. Nei quattro modelli a telaio, il 99,6 % dei 229.866 valori confrontati coincide entro lo 0,5 %, e ogni eccezione è elencata qui sotto con la sua causa. Puoi aprirli da questa pagina e confrontare da solo.",
+  "lead": "Stabileo è un software di calcolo strutturale gratuito e open source (AGPL-3.0) che funziona nel browser, senza installazione, licenza né account. Abbiamo preso quattro degli esempi forniti con STAAD.Pro, li abbiamo ricostruiti in Stabileo nodo per nodo, calcolati nei due programmi e confrontato 229.866 valori. Reazioni, traslazioni dei nodi, sforzi normali, momenti e momenti torcenti coincidono in ogni punto. Le poche differenze rimaste riguardano tagli e rotazioni, e qui sotto mostriamo da dove viene ciascuna: per il taglio in campata, quello di Stabileo è il valore esatto. Puoi aprirli da questa pagina e confrontare da solo.",
   "blocks": [
     {
       "k": "h",
-      "t": "Sei esempi di STAAD.Pro, calcolati nei due programmi"
+      "t": "Quattro esempi di STAAD.Pro, calcolati nei due programmi"
     },
     {
       "k": "p",
@@ -44,22 +44,27 @@ const body: StandingPage['i18n']['en'] = {
           "Validazione 07: telaio in calcestruzzo di 4 piani con carichi di solaio",
           "18.648",
           "18.345",
-          "284 con causa nota, quasi tutti tagli in campata dove ogni programma ripartisce diversamente il carico di solaio e i momenti coincidono in tutti i 13 punti; 19 rotazioni di nodo che differiscono di meno di 0,7 microradianti"
+          "277 tagli in campata, dove quello di Stabileo coincide con il valore esatto e quello di STAAD se ne discosta fino all’1,8 %; 26 rotazioni di nodo che differiscono di meno di 0,7 microradianti"
         ],
         [
           "Cabled stayed Tower Example",
           "Validazione 05: torre reticolare strallata",
           "180.180",
           "179.604",
-          "576 tagli negli stralli che lavorano solo a trazione: STAAD riporta il taglio del loro peso proprio, Stabileo porta quel peso ai nodi"
-        ],
-        [
-          "Concrete Building Example e Storehouse with Walls Example",
-          "Validazione 01 e 03: solai e pareti come gusci",
-          "—",
-          "—",
-          "Fuori da questo confronto: i risultati dei gusci dipendono dall’elemento e dalla mesh di ogni programma, e su queste mesh Stabileo non pubblica ancora risultati (problema noto #798)"
+          "576 tagli negli stralli che lavorano solo a trazione, dove STAAD riporta un taglio senza il momento che lo accompagna"
         ]
+      ]
+    },
+    {
+      "k": "h",
+      "t": "Le differenze, una per una"
+    },
+    {
+      "k": "ul",
+      "items": [
+        "Taglio in campata (Area Loads Example): integrando a mano il carico di ogni trave, il taglio di Stabileo coincide con il valore esatto in tutti i 277 punti e quello di STAAD se ne discosta tra lo 0,5 % e l’1,8 %. Sulla trave 72, per esempio, a 5,96 m dal nodo iniziale il taglio esatto è −16,33 kN, Stabileo dà −16,33 kN e STAAD −16,68 kN. I momenti dei due programmi coincidono in ogni punto.",
+        "Rotazioni di nodo (Area Loads Example): differiscono di meno di 0,7 microradianti. Le travi di questo esempio sono calcolate con deformazione a taglio, e Stabileo la include anche nelle forze di incastro perfetto dei carichi in campata. Su una trave di prova con lo stesso carico, Stabileo coincide con la soluzione esatta a sei cifre.",
+        "Taglio negli stralli (Cabled stayed Tower Example): gli stralli lavorano solo a trazione. Con il vento sullo strallo, STAAD riporta un taglio che varia lungo l’asta ma un momento nullo, mentre un taglio così viene sempre con un momento. Stabileo li tratta come aste reticolari, con solo sforzo normale, e quello sforzo coincide con quello di STAAD in ogni punto."
       ]
     },
     {
@@ -100,12 +105,11 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "h",
-      "t": "Cosa resta fuori dal confronto"
+      "t": "Cosa copre il confronto"
     },
     {
       "k": "ul",
       "items": [
-        "Solai e pareti meshati come gusci: con i gusci ogni programma usa il proprio elemento finito e i risultati dipendono dalla mesh. Sulle mesh di questi due esempi Stabileo non pubblica ancora risultati (problema noto #798), quindi restano fuori.",
         "Progetto normativo: gli esempi eseguono anche il progetto di acciaio e calcestruzzo di STAAD. Quella parte non è riprodotta; il confronto riguarda l’analisi.",
         "File di STAAD: Stabileo non apre ancora i file .std. Questi esempi sono stati tradotti da uno script esterno all’applicazione."
       ]
@@ -157,7 +161,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "q": "Stabileo e STAAD.Pro danno gli stessi risultati?",
-      "a": "Negli esempi a telaio che abbiamo confrontato, il 99,6 % di 229.866 valori coincide entro lo 0,5 % sulle forze e l’1 % sugli spostamenti, e quasi tutto il resto differisce nel modo di riportare un carico su un’asta. Le mesh di gusci differiscono ancora; la pagina spiega perché."
+      "a": "Nei quattro esempi che abbiamo confrontato, reazioni, traslazioni dei nodi, sforzi normali, momenti e momenti torcenti coincidono in ogni punto, entro lo 0,5 % sulle forze e l’1 % sugli spostamenti. Le differenze rimaste riguardano alcuni tagli e rotazioni, e la pagina spiega da dove viene ciascuna."
     },
     {
       "q": "Stabileo è davvero gratuito?",

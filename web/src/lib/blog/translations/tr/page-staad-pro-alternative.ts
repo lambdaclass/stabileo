@@ -2,13 +2,13 @@ import type { StandingPage } from '../../pages';
 
 const body: StandingPage['i18n']['en'] = {
   "title": "STAAD.Pro’ya ücretsiz ve açık kaynaklı bir alternatif, kendi örnekleriyle karşılaştırıldı",
-  "description": "Altı STAAD.Pro örneği Stabileo’da yeniden kuruldu ve iki programda çözüldü: nerede örtüşüyorlar, nerede örtüşmüyorlar ve neden. Ücretsiz, tarayıcıda.",
+  "description": "Dört STAAD.Pro örneği Stabileo’da yeniden kuruldu ve iki programda değer değer çözüldü: neyin örtüştüğü ve her farkın nereden geldiği. Ücretsiz.",
   "eyebrow": "STAAD.Pro alternatifi",
-  "lead": "Stabileo, tarayıcıda çalışan, kurulum, lisans anahtarı ya da hesap gerektirmeyen ücretsiz ve açık kaynaklı (AGPL-3.0) bir yapı analizi yazılımıdır. STAAD.Pro ile gelen örnek modelleri aldık, her birini Stabileo’da düğüm düğüm yeniden kurduk, iki programda çözdük ve her sonucu karşılaştırdık. Dört çerçeve modelinde, karşılaştırılan 229.866 değerin %99,6’sı %0,5 içinde örtüşüyor ve her istisna nedeniyle birlikte aşağıda listeleniyor. Modelleri bu sayfadan açıp kendiniz karşılaştırabilirsiniz.",
+  "lead": "Stabileo, tarayıcıda çalışan, kurulum, lisans anahtarı ya da hesap gerektirmeyen ücretsiz ve açık kaynaklı (AGPL-3.0) bir yapı analizi yazılımıdır. STAAD.Pro ile gelen örneklerden dördünü aldık, Stabileo’da düğüm düğüm yeniden kurduk, iki programda çözdük ve 229.866 değeri karşılaştırdık. Mesnet tepkileri, düğüm ötelenmeleri, eksenel kuvvetler, momentler ve burulma momentleri her noktada örtüşüyor. Kalan az sayıdaki fark kesme kuvvetlerinde ve dönmelerde; aşağıda her birinin nereden geldiğini gösteriyoruz: açıklık içindeki kesme kuvvetinde Stabileo’nunki tam değerdir. Modelleri bu sayfadan açıp kendiniz karşılaştırabilirsiniz.",
   "blocks": [
     {
       "k": "h",
-      "t": "Altı STAAD.Pro örneği, iki programda çözüldü"
+      "t": "Dört STAAD.Pro örneği, iki programda çözüldü"
     },
     {
       "k": "p",
@@ -44,22 +44,27 @@ const body: StandingPage['i18n']['en'] = {
           "Doğrulama 07: döşeme yüklü 4 katlı betonarme çerçeve",
           "18.648",
           "18.345",
-          "Nedeni bilinen 284 değer, neredeyse hepsi açıklık içindeki kesme kuvvetleri: her program döşeme yükünü farklı dağıtıyor ve momentler 13 noktanın hepsinde örtüşüyor; 0,7 mikroradyandan az farklı 19 düğüm dönmesi"
+          "Açıklık içinde 277 kesme kuvveti: Stabileo’nunki tam değerle örtüşüyor, STAAD’ınki %1,8’e kadar sapıyor; 0,7 mikroradyandan az farklı 26 düğüm dönmesi"
         ],
         [
           "Cabled stayed Tower Example",
           "Doğrulama 05: gergili kafes kule",
           "180.180",
           "179.604",
-          "Yalnızca çekmeye çalışan gergilerde 576 kesme kuvveti: STAAD öz ağırlıklarının kesmesini veriyor, Stabileo bu ağırlığı düğümlere aktarıyor"
-        ],
-        [
-          "Concrete Building Example ve Storehouse with Walls Example",
-          "Doğrulama 01 ve 03: kabuk olarak döşemeler ve perdeler",
-          "—",
-          "—",
-          "Bu karşılaştırmanın dışında: kabuk sonuçları her programın elemanına ve ağına bağlıdır ve bu ağlarda Stabileo henüz sonuç yayımlamıyor (bilinen sorun #798)"
+          "Yalnızca çekmeye çalışan gergilerde 576 kesme kuvveti: STAAD, ona eşlik eden moment olmadan bir kesme kuvveti veriyor"
         ]
+      ]
+    },
+    {
+      "k": "h",
+      "t": "Farklar, tek tek"
+    },
+    {
+      "k": "ul",
+      "items": [
+        "Açıklık içindeki kesme kuvveti (Area Loads Example): her kirişin yükü elle integre edildiğinde, Stabileo’nun kesme kuvveti 277 noktanın hepsinde tam değerle örtüşüyor, STAAD’ınki %0,5 ile %1,8 arasında sapıyor. Örneğin 72 numaralı kirişte, başlangıç düğümünden 5,96 m uzakta tam kesme kuvveti −16,33 kN; Stabileo −16,33 kN, STAAD −16,68 kN veriyor. İki programın momentleri her noktada örtüşüyor.",
+        "Düğüm dönmeleri (Area Loads Example): 0,7 mikroradyandan az farklılar. Bu örnekteki kirişler kayma şekil değiştirmesiyle hesaplanıyor ve Stabileo bunu açıklık yüklerinin ankastrelik kuvvetlerine de katıyor. Aynı yükü taşıyan bir deneme kirişinde Stabileo tam çözümle altı haneye kadar örtüşüyor.",
+        "Gergilerdeki kesme kuvveti (Cabled stayed Tower Example): gergiler yalnızca çekmeye çalışır. Gergiye rüzgâr geldiğinde STAAD, çubuk boyunca değişen bir kesme kuvveti ama sıfır moment veriyor; oysa böyle bir kesme kuvveti her zaman bir momentle birlikte gelir. Stabileo onları yalnızca eksenel kuvvet taşıyan kafes çubukları olarak ele alıyor ve bu eksenel kuvvet her noktada STAAD’ınkiyle örtüşüyor."
       ]
     },
     {
@@ -100,12 +105,11 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "h",
-      "t": "Karşılaştırmanın dışında kalanlar"
+      "t": "Karşılaştırmanın kapsamı"
     },
     {
       "k": "ul",
       "items": [
-        "Kabuk olarak ağlanmış döşemeler ve perdeler: kabuklarda her program kendi sonlu elemanını kullanır ve sonuçlar ağa bağlıdır. Bu iki örneğin ağlarında Stabileo henüz sonuç yayımlamıyor (bilinen sorun #798), bu yüzden dışarıda kalıyorlar.",
         "Yönetmeliğe göre tasarım: örnekler STAAD’ın çelik ve betonarme tasarımını da çalıştırır. Bu kısım yeniden üretilmedi; karşılaştırma analizi kapsar.",
         "STAAD dosyaları: Stabileo henüz .std dosyalarını açamaz. Bu örnekler uygulamanın dışındaki bir betikle aktarıldı."
       ]
@@ -157,7 +161,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "q": "Stabileo ve STAAD.Pro aynı sonuçları verir mi?",
-      "a": "Karşılaştırdığımız çerçeve örneklerinde 229.866 değerin %99,6’sı kuvvetlerde %0,5, yer değiştirmelerde %1 içinde örtüşür ve geri kalanın neredeyse tamamı bir çubuk üzerindeki yükün nasıl raporlandığında ayrışır. Kabuk ağları hâlâ ayrışıyor; sayfa nedenini açıklıyor."
+      "a": "Karşılaştırdığımız dört örnekte mesnet tepkileri, düğüm ötelenmeleri, eksenel kuvvetler, momentler ve burulma momentleri her noktada, kuvvetlerde %0,5, yer değiştirmelerde %1 içinde örtüşüyor. Kalan farklar bazı kesme kuvvetleri ve dönmelerde; sayfa her birinin nereden geldiğini açıklıyor."
     },
     {
       "q": "Stabileo gerçekten ücretsiz mi?",

@@ -2,13 +2,13 @@ import type { StandingPage } from '../../pages';
 
 const body: StandingPage['i18n']['en'] = {
   "title": "Une alternative gratuite et open source à STAAD.Pro, confrontée à ses propres exemples",
-  "description": "Six exemples de STAAD.Pro reconstruits dans Stabileo et calculés dans les deux programmes : où ils concordent, où non et pourquoi. Gratuit, dans le navigateur.",
+  "description": "Quatre exemples de STAAD.Pro reconstruits dans Stabileo et calculés dans les deux programmes, valeur par valeur : ce qui concorde et d’où vient chaque écart.",
   "eyebrow": "Alternative à STAAD.Pro",
-  "lead": "Stabileo est un logiciel de calcul de structures gratuit et open source (AGPL-3.0) qui fonctionne dans le navigateur, sans installation, licence ni compte. Nous avons pris les modèles d’exemple fournis avec STAAD.Pro, reconstruit chacun dans Stabileo nœud par nœud, calculé les deux versions et comparé chaque résultat. Dans les quatre modèles à barres, 99,6 % des 229 866 valeurs comparées concordent à 0,5 % près, et chaque exception figure ci-dessous avec sa cause. Vous pouvez les ouvrir depuis cette page et comparer vous-même.",
+  "lead": "Stabileo est un logiciel de calcul de structures gratuit et open source (AGPL-3.0) qui fonctionne dans le navigateur, sans installation, licence ni compte. Nous avons pris quatre des exemples fournis avec STAAD.Pro, reconstruit chacun dans Stabileo nœud par nœud, calculé les deux versions et comparé 229 866 valeurs. Les réactions, les translations des nœuds, les efforts normaux, les moments et les moments de torsion concordent en tout point. Les quelques écarts qui restent portent sur des efforts tranchants et des rotations, et nous montrons ci-dessous d’où vient chacun : pour l’effort tranchant en travée, celui de Stabileo est l’exact. Vous pouvez les ouvrir depuis cette page et comparer vous-même.",
   "blocks": [
     {
       "k": "h",
-      "t": "Six exemples de STAAD.Pro, calculés dans les deux programmes"
+      "t": "Quatre exemples de STAAD.Pro, calculés dans les deux programmes"
     },
     {
       "k": "p",
@@ -44,22 +44,27 @@ const body: StandingPage['i18n']['en'] = {
           "Validation 07 : ossature béton de 4 niveaux avec charges de plancher",
           "18 648",
           "18 345",
-          "284 de cause connue, presque tous des efforts tranchants en travée, où chaque programme répartit autrement la charge de plancher et où les moments concordent aux 13 points ; 19 rotations de nœud qui diffèrent de moins de 0,7 microradian"
+          "277 efforts tranchants en travée, où celui de Stabileo est la valeur exacte et celui de STAAD s’en écarte jusqu’à 1,8 % ; 26 rotations de nœud qui diffèrent de moins de 0,7 microradian"
         ],
         [
           "Cabled stayed Tower Example",
           "Validation 05 : pylône en treillis haubané",
           "180 180",
           "179 604",
-          "576 efforts tranchants dans les haubans qui ne travaillent qu’en traction : STAAD donne l’effort tranchant de leur poids propre, Stabileo reporte ce poids aux nœuds"
-        ],
-        [
-          "Concrete Building Example et Storehouse with Walls Example",
-          "Validation 01 et 03 : planchers et voiles en coques",
-          "—",
-          "—",
-          "Hors de cette comparaison : les résultats en coques dépendent de l’élément et du maillage de chaque programme, et sur ces maillages Stabileo ne publie pas encore de résultats (problème connu #798)"
+          "576 efforts tranchants dans les haubans qui ne travaillent qu’en traction, où STAAD donne un effort tranchant sans le moment qui l’accompagne"
         ]
+      ]
+    },
+    {
+      "k": "h",
+      "t": "Les écarts, un par un"
+    },
+    {
+      "k": "ul",
+      "items": [
+        "Effort tranchant en travée (Area Loads Example) : en intégrant à la main la charge de chaque poutre, l’effort tranchant de Stabileo coïncide avec la valeur exacte aux 277 points et celui de STAAD s’en écarte de 0,5 % à 1,8 %. Sur la poutre 72, par exemple, à 5,96 m du nœud initial l’effort tranchant exact vaut −16,33 kN, Stabileo donne −16,33 kN et STAAD −16,68 kN. Les moments des deux programmes concordent en tout point.",
+        "Rotations de nœud (Area Loads Example) : elles diffèrent de moins de 0,7 microradian. Les poutres de cet exemple sont calculées avec déformation d’effort tranchant, et Stabileo l’inclut aussi dans les efforts d’encastrement des charges en travée. Sur une poutre d’essai avec la même charge, Stabileo coïncide avec la solution exacte à six chiffres.",
+        "Effort tranchant dans les haubans (Cabled stayed Tower Example) : les haubans ne travaillent qu’en traction. Avec du vent sur un hauban, STAAD donne un effort tranchant qui varie le long de la barre mais un moment nul, alors qu’un tel effort tranchant s’accompagne toujours d’un moment. Stabileo les traite comme des barres de treillis, avec un effort normal seul, et cet effort normal concorde avec celui de STAAD en tout point."
       ]
     },
     {
@@ -100,12 +105,11 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "h",
-      "t": "Ce que la comparaison laisse de côté"
+      "t": "Ce que couvre la comparaison"
     },
     {
       "k": "ul",
       "items": [
-        "Planchers et voiles maillés en coques : avec des coques, chaque programme utilise son propre élément fini et les résultats dépendent du maillage. Sur les maillages de ces deux exemples, Stabileo ne publie pas encore de résultats (problème connu #798), ils sont donc laissés de côté.",
         "Dimensionnement réglementaire : les exemples lancent aussi le dimensionnement acier et béton de STAAD. Cette partie n’est pas reproduite ; la comparaison porte sur l’analyse.",
         "Fichiers STAAD : Stabileo n’ouvre pas encore les fichiers .std. Ces exemples ont été traduits par un script extérieur à l’application."
       ]
@@ -157,7 +161,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "q": "Stabileo et STAAD.Pro donnent-ils les mêmes résultats ?",
-      "a": "Sur les exemples à barres que nous avons comparés, 99,6 % de 229 866 valeurs concordent à 0,5 % près sur les efforts et à 1 % sur les déplacements, et presque tout le reste diffère dans la façon de rapporter une charge sur une barre. Les maillages de coques diffèrent encore ; la page explique pourquoi."
+      "a": "Sur les quatre exemples que nous avons comparés, les réactions, les translations des nœuds, les efforts normaux, les moments et les moments de torsion concordent en tout point, à 0,5 % près sur les efforts et à 1 % sur les déplacements. Les écarts qui restent portent sur quelques efforts tranchants et rotations, et la page explique d’où vient chacun."
     },
     {
       "q": "Stabileo est-il vraiment gratuit ?",

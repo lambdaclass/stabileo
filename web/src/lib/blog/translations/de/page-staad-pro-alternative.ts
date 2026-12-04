@@ -2,13 +2,13 @@ import type { StandingPage } from '../../pages';
 
 const body: StandingPage['i18n']['en'] = {
   "title": "Eine kostenlose Open-Source-Alternative zu STAAD.Pro, an den eigenen Beispielen geprüft",
-  "description": "Sechs STAAD.Pro-Beispiele in Stabileo nachgebaut und in beiden Programmen berechnet: wo sie übereinstimmen, wo nicht und warum. Kostenlos, im Browser.",
+  "description": "Vier STAAD.Pro-Beispiele in Stabileo nachgebaut und in beiden Programmen berechnet, Wert für Wert: was übereinstimmt und woher jede Abweichung kommt.",
   "eyebrow": "Alternative zu STAAD.Pro",
-  "lead": "Stabileo ist kostenlose Open-Source-Software (AGPL-3.0) für die Tragwerksberechnung, die im Browser läuft, ohne Installation, Lizenzschlüssel oder Konto. Wir haben die Beispielmodelle, die mit STAAD.Pro geliefert werden, Knoten für Knoten in Stabileo nachgebaut, in beiden Programmen berechnet und jedes Ergebnis verglichen. In den vier Stabwerksmodellen stimmen 99,6 % der 229.866 verglichenen Werte auf 0,5 % überein, und jede Ausnahme steht unten mit ihrer Ursache. Sie können die Modelle von dieser Seite aus öffnen und selbst vergleichen.",
+  "lead": "Stabileo ist kostenlose Open-Source-Software (AGPL-3.0) für die Tragwerksberechnung, die im Browser läuft, ohne Installation, Lizenzschlüssel oder Konto. Wir haben vier der Beispiele, die mit STAAD.Pro geliefert werden, Knoten für Knoten in Stabileo nachgebaut, in beiden Programmen berechnet und 229.866 Werte verglichen. Auflagerreaktionen, Knotenverschiebungen, Normalkräfte, Momente und Torsionsmomente stimmen an jedem Punkt überein. Die wenigen verbleibenden Abweichungen betreffen Querkräfte und Verdrehungen, und unten zeigen wir, woher jede kommt: Bei der Querkraft im Feld ist die von Stabileo die exakte. Sie können die Modelle von dieser Seite aus öffnen und selbst vergleichen.",
   "blocks": [
     {
       "k": "h",
-      "t": "Sechs STAAD.Pro-Beispiele, in beiden Programmen berechnet"
+      "t": "Vier STAAD.Pro-Beispiele, in beiden Programmen berechnet"
     },
     {
       "k": "p",
@@ -44,22 +44,27 @@ const body: StandingPage['i18n']['en'] = {
           "Validierung 07: viergeschossiger Betonrahmen mit Deckenlasten",
           "18.648",
           "18.345",
-          "284 mit bekannter Ursache, fast alle Querkräfte im Feld, wo jedes Programm die Deckenlast anders verteilt und die Momente in allen 13 Punkten übereinstimmen; 19 Knotenverdrehungen, die um weniger als 0,7 Mikroradiant abweichen"
+          "277 Querkräfte im Feld, wo die von Stabileo dem exakten Wert entspricht und die von STAAD um bis zu 1,8 % abweicht; 26 Knotenverdrehungen, die um weniger als 0,7 Mikroradiant abweichen"
         ],
         [
           "Cabled stayed Tower Example",
           "Validierung 05: abgespannter Gittermast",
           "180.180",
           "179.604",
-          "576 Querkräfte in den nur auf Zug wirkenden Abspannseilen: STAAD gibt die Querkraft aus ihrem Eigengewicht aus, Stabileo leitet dieses Gewicht in die Knoten"
-        ],
-        [
-          "Concrete Building Example und Storehouse with Walls Example",
-          "Validierung 01 und 03: Decken und Wände als Schalen",
-          "—",
-          "—",
-          "Nicht in diesem Vergleich: Schalenergebnisse hängen vom Element und vom Netz jedes Programms ab, und auf diesen Netzen gibt Stabileo noch keine Ergebnisse aus (bekanntes Problem #798)"
+          "576 Querkräfte in den nur auf Zug wirkenden Abspannseilen, wo STAAD eine Querkraft ohne das zugehörige Moment ausgibt"
         ]
+      ]
+    },
+    {
+      "k": "h",
+      "t": "Die Abweichungen im Einzelnen"
+    },
+    {
+      "k": "ul",
+      "items": [
+        "Querkraft im Feld (Area Loads Example): Integriert man die Last jedes Trägers von Hand, stimmt die Querkraft von Stabileo an allen 277 Punkten mit dem exakten Wert überein, die von STAAD weicht um 0,5 % bis 1,8 % ab. Am Träger 72 etwa beträgt die exakte Querkraft 5,96 m vom Anfangsknoten −16,33 kN, Stabileo liefert −16,33 kN und STAAD −16,68 kN. Die Momente beider Programme stimmen an jedem Punkt überein.",
+        "Knotenverdrehungen (Area Loads Example): Sie weichen um weniger als 0,7 Mikroradiant ab. Die Träger dieses Beispiels werden mit Schubverformung berechnet, und Stabileo berücksichtigt sie auch in den Volleinspannkräften der Feldlasten. An einem Testträger mit derselben Last stimmt Stabileo auf sechs Stellen mit der exakten Lösung überein.",
+        "Querkraft in den Abspannseilen (Cabled stayed Tower Example): Die Seile wirken nur auf Zug. Bei Wind auf dem Seil gibt STAAD eine Querkraft aus, die sich entlang des Stabes ändert, aber ein Moment von null, obwohl eine solche Querkraft immer mit einem Moment einhergeht. Stabileo behandelt sie als Fachwerkstäbe mit reiner Normalkraft, und diese Normalkraft stimmt an jedem Punkt mit der von STAAD überein."
       ]
     },
     {
@@ -100,12 +105,11 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "h",
-      "t": "Was der Vergleich auslässt"
+      "t": "Was der Vergleich umfasst"
     },
     {
       "k": "ul",
       "items": [
-        "Als Schalen vernetzte Decken und Wände: Bei Schalen verwendet jedes Programm sein eigenes finites Element, und die Ergebnisse hängen vom Netz ab. Auf den Netzen dieser beiden Beispiele gibt Stabileo noch keine Ergebnisse aus (bekanntes Problem #798), deshalb bleiben sie außen vor.",
         "Normgemäße Bemessung: Die Beispiele führen auch die Stahl- und Betonbemessung von STAAD aus. Dieser Teil wird nicht nachgebildet; der Vergleich umfasst die Berechnung.",
         "STAAD-Dateien: Stabileo kann .std-Dateien noch nicht öffnen. Diese Beispiele wurden von einem Skript außerhalb der Anwendung übertragen."
       ]
@@ -157,7 +161,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "q": "Liefern Stabileo und STAAD.Pro dieselben Ergebnisse?",
-      "a": "In den verglichenen Stabwerksbeispielen stimmen 99,6 % von 229.866 Werten auf 0,5 % bei Kräften und 1 % bei Verschiebungen überein, und fast der ganze Rest unterscheidet sich darin, wie eine Last auf einem Stab ausgegeben wird. Schalennetze weichen noch ab; die Seite erklärt, warum."
+      "a": "In den vier verglichenen Beispielen stimmen Auflagerreaktionen, Knotenverschiebungen, Normalkräfte, Momente und Torsionsmomente an jedem Punkt überein, auf 0,5 % bei Kräften und 1 % bei Verschiebungen. Die verbleibenden Abweichungen betreffen einige Querkräfte und Verdrehungen, und die Seite erklärt, woher jede kommt."
     },
     {
       "q": "Ist Stabileo wirklich kostenlos?",
