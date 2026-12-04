@@ -128,3 +128,53 @@ fn the_cirsoc_reading_of_the_same_members_differs_where_the_codes_do() {
     let slender = check_member(&w16x31(40.0), &Cirsoc301DesignForces { element_id: 0, nu: 1.0, mu_strong: 0.0, mu_weak: 0.0, vu: 0.0 });
     assert!(slender.slenderness.is_none(), "AISC states the 200 limit as a recommendation");
 }
+
+#[test]
+fn f7b_hss10x6x3_16_noncompact_flange_governs_over_ltb() {
+    // b/t = 31.5, h/t = 54.5 (t = 0.174): F7-2 gives Mn = 796 kip-in; LTB at Lb = 21 ft, Cb = 1.14 stays at Mp.
+    let t = 0.174 * IN;
+    let m = aisc(json!({"shape": "RHS", "A": in2(5.37), "Iz": in4(74.6), "Iy": in2(5.37) * (2.52 * IN).powi(2),
+        "h": 10.0 * IN, "b": 6.0 * IN, "tw": t, "tf": t, "Zx": in3(18.0), "Sx": in3(14.9), "J": in4(73.8),
+        "L": 21.0 * 0.3048, "Lb": 21.0 * 0.3048, "Cb": 1.14}));
+    let r = check_flexure(&m, 1.0, true);
+    published(r.capacity / (KIP * IN), 0.90 * 796.0, 0.005);
+    published(r.values["Lp"].as_f64().unwrap() / IN, 210.0, 0.01);
+    published(r.values["Lr"].as_f64().unwrap() / IN, 5580.0, 0.01);
+}
+
+#[test]
+fn f8b_hss8x8x3_16_slender_flange_effective_section() {
+    // b/t = 43.0 > 1.40·√(E/Fy): Mn = Fy·Se (F7-3, F7-4). The example removes the lost width from
+    // both flanges, Se = 12.1 in³ and Mn = 605 kip-in; the effective section itself is a little stiffer.
+    let t = 0.174 * IN;
+    let m = aisc(json!({"shape": "RHS", "A": in2(5.37), "Iz": in4(54.4), "Iy": in4(54.4),
+        "h": 8.0 * IN, "b": 8.0 * IN, "tw": t, "tf": t, "Zx": in3(15.7), "Sx": in3(13.6), "L": 1.0, "Lb": 0.0}));
+    let mn = check_flexure(&m, 1.0, true).capacity / 0.90 / (KIP * IN);
+    assert!((605.0..=605.0 * 1.04).contains(&mn), "Mn = {mn} kip-in against 605 printed (conservative)");
+}
+
+#[test]
+fn f9b_pipe8xs_compact_yields() {
+    // Fy = 35 ksi, Z = 31.0 in³, D/t = 18.5 ≤ 0.07·E/Fy: Mn = 1,090 kip-in, φbMn = 81.4 kip-ft.
+    let d = 8.625 * IN;
+    let m = aisc(json!({"Fy": 35.0 * KSI, "shape": "CHS", "A": in2(11.9), "Iz": in4(106.0), "Iy": in4(106.0),
+        "h": d, "b": d, "tw": d / 18.5, "tf": d / 18.5, "Zx": in3(31.0), "L": 1.0, "Lb": 1.0}));
+    published(check_flexure(&m, 1.0, true).capacity / KIP_FT, 81.4, 0.005);
+}
+
+#[test]
+fn f12_rectangular_bar_yields_within_1_5_my() {
+    // BAR 5 × 3, Lb·d/t² = 72·5/9 = 40 ≤ 0.08·E/Fy: Mn = min(Fy·Z, 1.5·Fy·Sx) = 938 kip-in, φbMn = 70.4 kip-ft.
+    let m = aisc(json!({"shape": "rect", "A": in2(15.0), "Iz": in4(31.25), "Iy": in4(11.25),
+        "h": 5.0 * IN, "b": 3.0 * IN, "L": 6.0 * 0.3048, "Lb": 6.0 * 0.3048}));
+    published(check_flexure(&m, 1.0, true).capacity / KIP_FT, 70.4, 0.005);
+}
+
+#[test]
+fn g5_round_hss_shear_buckling_capped_at_0_6_fy() {
+    // HSS16.000×0.375 (t = 0.349), Lv = 16 ft: Fcr = min(max(112, 73.0), 30.0) ksi; Vn = 30·17.2/2 = 258 kips.
+    let d = 16.0 * IN;
+    let m = aisc(json!({"shape": "CHS", "A": in2(17.2), "Iz": in4(536.0), "Iy": in4(536.0),
+        "h": d, "b": d, "tw": 0.349 * IN, "tf": 0.349 * IN, "L": 32.0 * 0.3048, "Lb": 32.0 * 0.3048, "Lv": 16.0 * 0.3048}));
+    published(check_shear(&m, 1.0).capacity / KIP, 0.90 * 258.0, 0.005);
+}

@@ -1913,6 +1913,178 @@ fn weak_axis_flexure<T: Real>(m: &Cirsoc301MemberData, channel: bool, st: &mut S
     FlexureCap { phi_mn: lit::<T>(PHI_B) * mn, mp, mn, lp: 0.0, lr: 0.0, clause: "F.6" }
 }
 
+/// §F.7 / AISC F7: a rolled rectangular tube or a welded box about either axis of symmetry —
+/// yielding, flange and web local buckling, and about the strong axis lateral-torsional buckling.
+fn box_flexure<T: Real>(m: &Cirsoc301MemberData, shape: Shape, strong: bool, st: &mut Steps) -> Result<FlexureCap<T>, (Refusal, &'static str)> {
+    let (fy, e) = (m.fy, m.e);
+    let us = aisc(m);
+    let clause = if us { "F7" } else { "F.7" };
+    let tube = shape == Shape::Rhs;
+    let (hh, bb) = (m.h * 1000.0, m.b * 1000.0);
+    let (t_side_h, t_side_b) = if tube { (m.tw * 1000.0, m.tw * 1000.0) } else { (m.tw * 1000.0, m.tf * 1000.0) };
+    // About the strong axis the flanges are the walls along b; about the weak one, those along h.
+    let (depth, width, tfl, twb) = if strong { (hh, bb, t_side_b, t_side_h) } else { (bb, hh, t_side_h, t_side_b) };
+    if !(depth > 0.0 && width > 0.0 && tfl > 0.0 && twb > 0.0) {
+        return Err((refuse("boxGeometry", &[]), clause));
+    }
+    let b_flat = if tube { width - 3.0 * tfl } else { width - 2.0 * twb };
+    let h_flat = if tube { depth - 3.0 * twb } else { depth - 2.0 * tfl };
+    let sx = (if strong { sx_of(m) } else { sy_of(m) }) * 1e9;
+    let z_given = if strong { m.zx } else { m.zy };
+    let zx = z_given.map(|z| z * 1e9).unwrap_or_else(|| width * tfl * (depth - tfl) + twb * (depth - 2.0 * tfl).powi(2) / 2.0);
+    let fyt: T = ex(fy);
+    let my = fyt * ex::<T>(sx).dv(lit(1e6));
+    let mp_unc = fyt * ex::<T>(zx).dv(lit(1e6));
+    let mp = if us { mp_unc } else { mp_unc.min(lit::<T>(1.5) * my) };
+    st.push("f.boxModuli", &[("Z", n(zx, 0)), ("S", n(sx, 0)), ("Mp", n(mp.mid(), 2)), ("eq", s(if us { "F7-1" } else { "F.7.1" }))]);
+    let r = (e / fy).sqrt();
+    // Table B.4.1b: CIRSOC cases 18 and 20 (tubes), 19 and 21 (boxes); AISC cases 17 and 19 (HSS), 21 and 19 (boxes).
+    let fl_web = if tube { fy } else { fy - FR_WELDED };
+    let (lpf, lrf, cf) = match (us, tube) {
+        (true, true) => (1.12 * r, 1.40 * r, 17.0),
+        (true, false) => (1.12 * r, 1.49 * r, 21.0),
+        (false, true) => (1.12 * r, 1.40 * r, 18.0),
+        (false, false) => (1.12 * r, 1.49 * r, 19.0),
+    };
+    let (lpw, lrw, cw) = match (us, tube) {
+        (true, _) => (2.42 * r, 5.70 * r, 19.0),
+        (false, true) => (2.42 * r, 5.70 * r, 20.0),
+        (false, false) => (3.76 * r, 5.70 * (e / fl_web).sqrt(), 21.0),
+    };
+    let lam_f = b_flat / tfl;
+    let lam_w = h_flat / twb;
+    let cls = |l: f64, p: f64, q_: f64| if l <= p { "compact" } else if l <= q_ { "noncompact" } else { "slender" };
+    let (fcls, wcls) = (cls(lam_f, lpf, lrf), cls(lam_w, lpw, lrw));
+    st.push("f.boxFlange", &[("b", n(b_flat, 1)), ("t", n(tfl, 2)), ("lam", n(lam_f, 2)), ("lamP", n(lpf, 2)), ("lamR", n(lrf, 2)), ("cls", s(fcls)), ("case", n(cf, 0))]);
+    st.push("f.boxWeb", &[("h", n(h_flat, 1)), ("t", n(twb, 2)), ("lam", n(lam_w, 2)), ("lamP", n(lpw, 2)), ("lamR", n(lrw, 2)), ("cls", s(wcls)), ("case", n(cw, 0))]);
+    if wcls == "slender" {
+        return Err((refuse("boxSlenderWeb", &[("lam", n(lam_w, 1)), ("lamR", n(lrw, 1))]), clause));
+    }
+    let mut states = vec![LimitState { name: "yielding", mn: mp }];
+    let mr = fyt * ex::<T>(sx).dv(lit(1e6));
+    if fcls == "noncompact" {
+        let mn = (mp - (mp - mr) * ex::<T>((lam_f - lpf) / (lrf - lpf))).min(mp);
+        st.push("f.boxFlbNoncompact", &[("Mn", n(mn.mid(), 2)), ("eq", s(if us { "F7-2" } else { "F.7.12" }))]);
+        states.push(LimitState { name: "flbNoncompact", mn });
+    } else if fcls == "slender" {
+        // CIRSOC F.7.3 takes be of E.7.17 (0,34) with f = Fy; AISC, F7-4 (0,38) for tubes and F7-5 (0,34) for boxes.
+        let (k, c2) = if us { (1.92, if tube { 0.38 } else { 0.34 }) } else { (1.91, 0.34) };
+        let be = (k * tfl * r * (1.0 - c2 / lam_f * r)).min(b_flat);
+        let lost = (b_flat - be) * tfl;
+        let a = m.a * 1e6;
+        let i_axis = (if strong { m.i_strong } else { m.i_weak }) * 1e12;
+        let yc = (depth - tfl) / 2.0;
+        let a_eff = a - lost;
+        let shift = lost * yc / a_eff;
+        let i_eff = i_axis - lost * yc * yc - a_eff * shift * shift;
+        let se = i_eff / (depth / 2.0 + shift);
+        let mn = fyt * ex::<T>(se.min(sx)).dv(lit(1e6));
+        st.push("f.boxFlbSlender", &[("be", n(be, 1)), ("b", n(b_flat, 1)), ("Se", n(se, 0)), ("Mn", n(mn.mid(), 2)), ("eq", s(if us { if tube { "F7-3, F7-4" } else { "F7-3, F7-5" } } else { "F.7.13, E.7.17" }))]);
+        states.push(LimitState { name: "flbSlender", mn });
+    }
+    if wcls == "noncompact" {
+        let mn = (mp - (mp - mr) * ex::<T>((lam_w - lpw) / (lrw - lpw))).min(mp);
+        st.push("f.boxWlb", &[("Mn", n(mn.mid(), 2)), ("eq", s(if us { "F7-6" } else { "F.7.16" }))]);
+        states.push(LimitState { name: "wlb", mn });
+    }
+    let (mut lp_out, mut lr_out) = (0.0, 0.0);
+    let square = (hh - bb).abs() <= 1e-9 * hh && (t_side_h - t_side_b).abs() <= 1e-9 * t_side_h;
+    if strong && m.lb > 0.0 && !(us && square) {
+        let a = m.a * 1e6;
+        let ry = (m.i_weak * 1e12 / a).sqrt();
+        let j = m.j.map(|j| j * 1e12).unwrap_or_else(|| {
+            let (bm, hm) = (width - twb, depth - tfl);
+            2.0 * tfl * twb * bm * bm * hm * hm / (bm * tfl + hm * twb)
+        });
+        let top = matches!(m.load_position.as_deref(), None | Some("topFlange"));
+        // CIRSOC F.7.2 reads the load height (0,13/2,0 on the web, 0,12/1,8 on the top flange); AISC F7.4 does not.
+        let (cp, cr) = if us || !top { (0.13, 2.0) } else { (0.12, 1.8) };
+        let root: T = (ex::<T>(j) * ex(a)).sqrt();
+        let ert: T = ex::<T>(e) * ex(ry) * root;
+        // Lp, Lr in mm; Mp, Mr in kN·m (×10⁶ N·mm).
+        let lp: T = q(lit::<T>(cp) * ert, mp * lit(1e6));
+        let mrt: T = (if us { lit::<T>(0.7) * fyt } else { fyt }) * ex::<T>(sx).dv(lit(1e6));
+        let lr: T = q(lit::<T>(cr) * ert, mrt * lit(1e6));
+        let lbt: T = ex(m.lb * 1000.0);
+        let cb: T = ex(m.cb.unwrap_or(1.0));
+        let mn: T = branch(
+            lbt.le(lp),
+            || mp,
+            || branch(
+                lbt.le(lr),
+                || (cb * (mp - (mp - mrt) * q(lbt - lp, lr - lp))).min(mp),
+                || (cb * q(lit::<T>(cr) * ex::<T>(e) * root, q(lbt, ex(ry))).dv(lit(1e6))).min(mp),
+            ),
+        );
+        st.push("f.boxLtb", &[("ry", n(ry, 1)), ("J", n(j, 0)), ("Lp", n(lp.mid(), 0)), ("Lr", n(lr.mid(), 0)), ("Lb", n(m.lb * 1000.0, 0)), ("Mn", n(mn.mid(), 2)), ("load", s(if us { "aisc" } else if top { "top" } else { "web" })), ("eq", s(if us { "F7-10 – F7-13" } else { "F.7.2 – F.7.11" }))]);
+        states.push(LimitState { name: "ltb", mn });
+        (lp_out, lr_out) = (lp.mid() / 1000.0, lr.mid() / 1000.0);
+    }
+    let (mn, name) = govern(&states, st);
+    st.push("f.governs", &[("clause", s(clause)), ("name", s(name)), ("Mn", n(mn.mid(), 2))]);
+    Ok(FlexureCap { phi_mn: lit::<T>(PHI_B) * mn, mp, mn, lp: lp_out, lr: lr_out, clause })
+}
+
+/// §F.8 / AISC F8: a round tube — yielding and local buckling (identical in both).
+fn round_tube_flexure<T: Real>(m: &Cirsoc301MemberData, st: &mut Steps) -> Result<FlexureCap<T>, (Refusal, &'static str)> {
+    let (fy, e) = (m.fy, m.e);
+    let clause = if aisc(m) { "F8" } else { "F.8" };
+    let (d, t) = (m.h * 1000.0, m.tw * 1000.0);
+    if !(d > 0.0 && t > 0.0 && 2.0 * t < d) {
+        return Err((refuse("boxGeometry", &[]), clause));
+    }
+    let dt = d / t;
+    if dt >= 0.45 * e / fy {
+        return Err((refuse("chsTooSlender", &[("Dt", n(dt, 1)), ("lim", n(0.45 * e / fy, 1))]), clause));
+    }
+    let di = d - 2.0 * t;
+    let z = m.zx.map(|z| z * 1e9).unwrap_or((d.powi(3) - di.powi(3)) / 6.0);
+    let sx = m.sx.map(|v| v * 1e9).unwrap_or(std::f64::consts::PI * (d.powi(4) - di.powi(4)) / (32.0 * d));
+    let fyt: T = ex(fy);
+    let mp = fyt * ex::<T>(z).dv(lit(1e6));
+    let (lp, lr) = (0.07 * e / fy, 0.31 * e / fy);
+    let (mn, key) = if dt <= lp {
+        (mp, "f.chsCompact")
+    } else if dt <= lr {
+        ((q(lit::<T>(0.021) * ex(e), ex(dt)) + fyt) * ex::<T>(sx).dv(lit(1e6)), "f.chsNoncompact")
+    } else {
+        (q(lit::<T>(0.33) * ex(e), ex(dt)) * ex::<T>(sx).dv(lit(1e6)), "f.chsSlender")
+    };
+    let mn = mn.min(mp);
+    st.push("f.chsModuli", &[("Z", n(z, 0)), ("S", n(sx, 0)), ("Mp", n(mp.mid(), 2))]);
+    st.push(key, &[("Dt", n(dt, 1)), ("lamP", n(lp, 1)), ("lamR", n(lr, 1)), ("Mn", n(mn.mid(), 2))]);
+    Ok(FlexureCap { phi_mn: lit::<T>(PHI_B) * mn, mp, mn, lp: 0.0, lr: 0.0, clause })
+}
+
+/// §F.11 / AISC F11: a rectangular solid bar — yielding (Mp ≤ 1,5·My in both) and,
+/// bent about its strong axis, lateral-torsional buckling by Lb·d/t².
+fn solid_flexure<T: Real>(m: &Cirsoc301MemberData, strong: bool, st: &mut Steps) -> Result<FlexureCap<T>, (Refusal, &'static str)> {
+    let (fy, e) = (m.fy, m.e);
+    let clause = if aisc(m) { "F11" } else { "F.11" };
+    let (d, t) = if strong { (m.h * 1000.0, m.b * 1000.0) } else { (m.b * 1000.0, m.h * 1000.0) };
+    if !(d > 0.0 && t > 0.0) {
+        return Err((refuse("boxGeometry", &[]), clause));
+    }
+    let sx = t * d * d / 6.0;
+    let z = t * d * d / 4.0;
+    let fyt: T = ex(fy);
+    let my = fyt * ex::<T>(sx).dv(lit(1e6));
+    let cap = lit::<T>(1.5) * my;
+    let mp = (fyt * ex::<T>(z).dv(lit(1e6))).min(cap);
+    let lbd = m.lb * 1000.0 * d / (t * t);
+    let cb: T = ex(m.cb.unwrap_or(1.0));
+    let (mn, key) = if !strong || lbd <= 0.08 * e / fy {
+        (mp, "f.solidYield")
+    } else if lbd <= 1.9 * e / fy {
+        ((cb * (lit::<T>(1.52) - lit::<T>(0.274) * ex::<T>(lbd * fy / e)) * my).min(mp), "f.solidInelastic")
+    } else {
+        ((q(lit::<T>(1.9) * ex(e) * cb, ex(lbd)) * ex::<T>(sx).dv(lit(1e6))).min(mp), "f.solidElastic")
+    };
+    st.push("f.solidModuli", &[("d", n(d, 1)), ("t", n(t, 1)), ("Z", n(z, 0)), ("S", n(sx, 0)), ("Mp", n(mp.mid(), 2))]);
+    st.push(key, &[("LbDt", n(lbd, 1)), ("lim1", n(0.08 * e / fy, 1)), ("lim2", n(1.9 * e / fy, 1)), ("Mn", n(mn.mid(), 2))]);
+    Ok(FlexureCap { phi_mn: lit::<T>(PHI_B) * mn, mp, mn, lp: 0.0, lr: 0.0, clause })
+}
+
 /// §F: φb·Mn about the strong (`strong = true`) or weak axis, or why it is refused (with
 /// the clause that would apply).
 pub fn flexure_capacity<T: Real>(m: &Cirsoc301MemberData, strong: bool, st: &mut Steps) -> Result<FlexureCap<T>, (Refusal, &'static str)> {
@@ -1920,6 +2092,9 @@ pub fn flexure_capacity<T: Real>(m: &Cirsoc301MemberData, strong: bool, st: &mut
     match shape_of(m.shape.as_deref()) {
         Some(Shape::I) => if strong { strong_axis_flexure(m, false, st) } else { Ok(weak_axis_flexure(m, false, st)) },
         Some(Shape::U) => if strong { strong_axis_flexure(m, true, st) } else { Ok(weak_axis_flexure(m, true, st)) },
+        Some(sh @ (Shape::Rhs | Shape::Box)) => box_flexure(m, sh, strong, st),
+        Some(Shape::Chs) => round_tube_flexure(m, st),
+        Some(Shape::Solid) => solid_flexure(m, strong, st),
         Some(Shape::SingleAngle) => Err((refuse("f10", &[]), "F.10")),
         Some(Shape::DoubleAngle) => Err((refuse("f9", &[]), "F.9")),
         Some(_) => Err((refuse("fShape", &[("shape", s(shape_name(m)))]), "F")),

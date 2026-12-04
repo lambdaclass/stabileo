@@ -779,3 +779,82 @@ fn certified_slenderness_encloses_the_f64_ratio() {
     });
     assert!(!res[0].certified_ok);
 }
+
+// ───────────── F.7, F.8, F.11 — tubes, boxes and solid bars ─────────────
+
+fn rhs(h: f64, b: f64, t: f64, extra: Value) -> Cirsoc301MemberData {
+    let a = 2.0 * t * (h + b - 2.0 * t);
+    let iz = (b * h.powi(3) - (b - 2.0 * t) * (h - 2.0 * t).powi(3)) / 12.0;
+    let iy = (h * b.powi(3) - (h - 2.0 * t) * (b - 2.0 * t).powi(3)) / 12.0;
+    let mut m = json!({"shape": "RHS", "A": a, "Iz": iz, "Iy": iy, "h": h, "b": b, "tw": t, "tf": t, "L": 3.0, "Lb": 0.0});
+    for (k, v) in extra.as_object().unwrap() {
+        m[k] = v.clone();
+    }
+    member(m)
+}
+
+#[test]
+fn f7_tube_with_a_noncompact_flange_interpolates_to_fy_s() {
+    // 200×100×2,6, Fy = 235: b/t = (100 − 7,8)/2,6 = 35,5 between λpf = 32,7 and λrf = 40,8 (case 18).
+    let (h, b, t) = (0.2, 0.1, 0.0026);
+    let m = rhs(h, b, t, json!({}));
+    let r = check_flexure(&m, 1.0, true);
+    assert_eq!(r.clause, "F.7");
+    let (hm, bm, tm): (f64, f64, f64) = (200.0, 100.0, 2.6);
+    let z = bm * tm * (hm - tm) + tm * (hm - 2.0 * tm).powi(2) / 2.0;
+    let s = m.i_strong * 1e12 / (hm / 2.0);
+    let mp = (235.0 * z).min(1.5 * 235.0 * s) / 1e6;
+    let r_ef = (200000.0f64 / 235.0).sqrt();
+    let lam = (bm - 3.0 * tm) / tm;
+    let mn = mp - (mp - 235.0 * s / 1e6) * (lam - 1.12 * r_ef) / ((1.40 - 1.12) * r_ef);
+    published(r.capacity, 0.9 * mn, 1e-9);
+}
+
+#[test]
+fn f7_box_ltb_reads_the_load_height_and_j() {
+    // A deep narrow tube, long unbraced: F.7.2 with 0,13 / 2,0 on the web and 0,12 / 1,8 on the top flange.
+    let (h, b, t) = (0.3, 0.1, 0.008);
+    let web = rhs(h, b, t, json!({"Lb": 30.0, "L": 30.0, "loadPosition": "web"}));
+    let top = rhs(h, b, t, json!({"Lb": 30.0, "L": 30.0, "loadPosition": "topFlange"}));
+    let rw = check_flexure(&web, 1.0, true);
+    let rt = check_flexure(&top, 1.0, true);
+    assert!(rt.capacity < rw.capacity, "a top-flange load lowers Mn: {} vs {}", rt.capacity, rw.capacity);
+    let a = web.a * 1e6;
+    let ry = (web.i_weak * 1e12 / a).sqrt();
+    let (bm, hm) = (100.0 - 8.0, 300.0 - 8.0);
+    let j = 2.0 * 8.0 * 8.0 * bm * bm * hm * hm / (bm * 8.0 + hm * 8.0);
+    let sx = web.i_strong * 1e12 / 150.0;
+    let z = 100.0 * 8.0 * (300.0 - 8.0) + 8.0 * (300.0f64 - 16.0).powi(2) / 2.0;
+    let mp = (235.0 * z).min(1.5 * 235.0 * sx) / 1e6;
+    let root = (j * a).sqrt();
+    let lp = 0.13 * 200000.0 * ry * root / (mp * 1e6);
+    let lr = 2.0 * 200000.0 * ry * root / (235.0 * sx);
+    assert!(lp < 30000.0 && 30000.0 < lr, "inelastic range: Lp = {lp}, Lr = {lr} mm");
+    let mr = 235.0 * sx / 1e6;
+    let mn = (mp - (mp - mr) * (30000.0 - lp) / (lr - lp)).min(mp);
+    published(rw.capacity, 0.9 * mn, 1e-9);
+}
+
+#[test]
+fn f8_round_tube_noncompact_and_f11_bar() {
+    // CHS 323,9×4: D/t = 81,0 between 0,07·E/Fy = 59,6 and 0,31·E/Fy = 263,8 → (0,021·E/(D/t) + Fy)·S (F.8.2).
+    let (d, t) = (0.3239f64, 0.004f64);
+    let di = d - 2.0 * t;
+    let a = std::f64::consts::PI / 4.0 * (d * d - di * di);
+    let i = std::f64::consts::PI / 64.0 * (d.powi(4) - di.powi(4));
+    let tube = member(json!({"shape": "CHS", "A": a, "Iz": i, "Iy": i, "h": d, "b": d, "tw": t, "tf": t, "L": 3.0, "Lb": 3.0}));
+    let r = check_flexure(&tube, 1.0, true);
+    let s = std::f64::consts::PI * ((d * 1e3).powi(4) - (di * 1e3).powi(4)) / (32.0 * d * 1e3);
+    published(r.capacity, 0.9 * (0.021 * 200000.0 / (d / t) + 235.0) * s / 1e6, 1e-9);
+    assert_eq!(r.clause, "F.8");
+    // A 100×20 bar about its strong axis: Lb·d/t² = 500·100/400 = 125, past 0,08·E/Fy = 68: F.11.2.
+    let bar = member(json!({"shape": "rect", "A": 0.002, "Iz": 0.02 * 0.1f64.powi(3) / 12.0, "Iy": 0.1 * 0.02f64.powi(3) / 12.0,
+        "h": 0.1, "b": 0.02, "L": 0.5, "Lb": 0.5}));
+    let rb = check_flexure(&bar, 1.0, true);
+    let lbd: f64 = 500.0 * 100.0 / 400.0;
+    let my: f64 = 235.0 * 20.0 * 100.0 * 100.0 / 6.0 / 1e6;
+    let mp = (235.0f64 * 20.0 * 100.0 * 100.0 / 4.0 / 1e6).min(1.5 * my);
+    let mn = ((1.52 - 0.274 * lbd * 235.0 / 200000.0) * my).min(mp);
+    published(rb.capacity, 0.9 * mn, 1e-9);
+    assert_eq!(rb.clause, "F.11");
+}
