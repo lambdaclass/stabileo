@@ -79,9 +79,15 @@
 </div>
 
 <style>
-  .community { min-height: 100vh; }
+  .landing .community {
+    min-height: 100vh;
+    padding-top: clamp(2rem, 4.5vw, 3.5rem);
+    padding-bottom: clamp(3rem, 6vw, 5rem);
+  }
+  .landing .community h1 { max-width: 28ch; margin-bottom: 0.75rem; }
+  .landing .community .lead { margin-bottom: 0; }
   .community-map {
-    margin-top: 2rem;
+    margin-top: 1.75rem;
     padding: clamp(0.75rem, 2vw, 1.5rem);
     background: var(--card);
     border: 1px solid var(--hair);
