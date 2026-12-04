@@ -373,3 +373,79 @@ test('an incomplete manifest names the missing Italian dictionary entry', async 
   assert.throws(() => italianAppFiles({ 'index.html': { file: 'entry.js' }, [key]: { file: 'it.js', imports: ['dictionary'] } }), /missing manifest entry dictionary/);
   assert.ok(italianAppFiles({ 'index.html': { file: 'entry.js' }, [key]: { file: 'it.js' } }).has('it.js'));
 });
+
+const shippedItalian = (route, growth = 0, copy = growth) => ({
+  routes: { [route]: 12000 + growth }, italian: { [route]: 2000 + copy },
+  publicLocales: { 'es+it': { total: 3000 + copy, italian: 2000 + copy } },
+});
+const italianEntries = (route, ...entries) => routeAllowances(JSON.stringify({ routes: { [route]: entries.map(e => ({ reason: '#2613 Italian steel-check messages', module: 'src/x.ts', ...e })) } }), () => true);
+
+test('after Italian ships, a reviewed Italian copy allowance covers its bytes and not one more', async () => {
+  const { comparePartitions } = await import('./research-route-budget.mjs');
+  const route = '/app/basic';
+  const allowances = italianEntries(route, { bytes: 300, locale: 'it', after: 'it-shipped' });
+  assert.deepEqual(allowances[route], { italianCopyBytes: 300, bytes: 300, reason: '#2613 Italian steel-check messages', modules: ['src/x.ts'] });
+  const check = growth => comparePartitions(shippedItalian(route), shippedItalian(route, growth), 'true', allowances);
+  check(428);
+  assert.throws(() => check(429), /\/app\/basic grew: 12000 -> 12429 bytes \(428 byte tolerance, with 300 allowed for #2613/);
+  const shrunk = copy => comparePartitions(shippedItalian(route), shippedItalian(route, copy - 200, copy), 'true', allowances);
+  shrunk(428);
+  assert.throws(() => shrunk(429), /exceeds the accepted Italian footprint by more than 428 bytes/);
+});
+
+test('an Italian copy allowance is not spent on code outside the Italian copy', async () => {
+  const { comparePartitions } = await import('./research-route-budget.mjs');
+  const route = '/app/basic';
+  const allowances = italianEntries(route, { bytes: 300, locale: 'it', after: 'it-shipped' });
+  const check = growth => comparePartitions(shippedItalian(route), shippedItalian(route, growth, 0), 'true', allowances);
+  check(128);
+  assert.throws(() => check(129), /grew 129 bytes outside Italian copy, 128 allowed/);
+});
+
+test('an Italian copy allowance sits beside ordinary allowances without lending them bytes', async () => {
+  const { comparePartitions } = await import('./research-route-budget.mjs');
+  const route = '/app/basic';
+  const allowances = italianEntries(route, { bytes: 300, locale: 'it', after: 'it-shipped' }, { bytes: 500 });
+  const check = (growth, copy) => comparePartitions(shippedItalian(route), shippedItalian(route, growth, copy), 'true', allowances);
+  check(500 + 428, 428);
+  assert.throws(() => check(500 + 429, 429), /928 byte tolerance/);
+  assert.throws(() => check(629 + 299, 299), /grew 629 bytes outside Italian copy, 628 allowed/);
+  assert.throws(() => check(499 + 429, 429), /more than 428 bytes/);
+});
+
+test('the pre-ship Italian rollout allowances stay zeroed once Italian ships', async () => {
+  const { comparePartitions } = await import('./research-route-budget.mjs');
+  const route = '/app/basic';
+  const preShip = italianEntries(route, { bytes: 300, locale: 'it' });
+  assert.deepEqual(preShip[route], { italianBytes: 300, bytes: 300, reason: '#2613 Italian steel-check messages', modules: ['src/x.ts'] });
+  const check = (growth, allowances) => comparePartitions(shippedItalian(route), shippedItalian(route, growth), 'true', allowances);
+  check(128, preShip);
+  assert.throws(() => check(129, preShip), /grew: 12000 -> 12129 bytes \(128 byte tolerance, with 0 allowed/);
+  const shrunk = (copy, allowances) => comparePartitions(shippedItalian(route), shippedItalian(route, copy - 200, copy), 'true', allowances);
+  assert.throws(() => shrunk(129, preShip), /exceeds the accepted Italian footprint by more than 128 bytes/);
+  const shipped = routeAllowances(readFileSync(new URL('./research-route-allowances.json', import.meta.url), 'utf8'), () => true);
+  assert.equal(shipped[route].italianCopyBytes, undefined);
+  assert.throws(() => shrunk(129, shipped), /exceeds the accepted Italian footprint by more than 128 bytes/);
+});
+
+test('without an Italian copy allowance a shipped base keeps the 128-byte Italian boundary', async () => {
+  const { comparePartitions } = await import('./research-route-budget.mjs');
+  const route = '/app/basic';
+  const check = growth => comparePartitions(shippedItalian(route), shippedItalian(route, growth), 'true', {});
+  check(128);
+  assert.throws(() => check(129), /\/app\/basic grew: 12000 -> 12129 bytes \(128 byte tolerance, research isolation/);
+  const shrunk = copy => comparePartitions(shippedItalian(route), shippedItalian(route, copy - 200, copy), 'true', {});
+  shrunk(128);
+  assert.throws(() => shrunk(129), /\/app\/basic: research isolation: es exceeds the accepted Italian footprint by more than 128 bytes/);
+});
+
+test('an Italian copy allowance needs Italian and a base that already ships it', async () => {
+  const { comparePartitions } = await import('./research-route-budget.mjs');
+  const route = '/app/basic';
+  for (const bad of [{ bytes: 300, after: 'it-shipped' }, { bytes: 300, locale: 'hu', after: 'it-shipped' }, { bytes: 300, locale: 'it', after: 'shipped' }, { bytes: 300, locale: 'it', after: '' }]) {
+    assert.throws(() => italianEntries(route, bad), /invalid route allowance.*it-shipped/);
+  }
+  const allowances = italianEntries(route, { bytes: 300, locale: 'it', after: 'it-shipped' });
+  const unshipped = { routes: { [route]: 12000 }, italian: { [route]: 0 }, publicLocales: { en: { total: 90000, italian: 0 }, es: { total: 1000, italian: 0 } } };
+  assert.throws(() => comparePartitions(unshipped, unshipped, 'true', allowances), /needs a base that ships Italian/);
+});
