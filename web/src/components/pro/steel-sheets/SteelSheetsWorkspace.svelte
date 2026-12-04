@@ -128,7 +128,7 @@
   .ssw-ctl .num { width: 56px; font: inherit; font-size: 0.72rem; height: 26px; background: var(--st-bg); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 4px; }
   .ssw-ctl select { font: inherit; font-size: 0.72rem; height: 26px; background: var(--st-bg); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 4px; }
   .ssw-btn { font: inherit; font-size: 0.74rem; border: 1px solid var(--st-hair-strong); background: var(--st-surface-2); color: var(--st-text); border-radius: 4px; padding: 4px 10px; cursor: pointer; white-space: nowrap; }
-  .ssw-btn.primary { background: var(--st-interactive); border-color: var(--st-interactive); color: var(--st-text-on-accent); }
+  .ssw-btn.primary { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .ssw-btn:disabled { opacity: 0.5; cursor: default; }
   .ssw-btn:focus-visible, .ssw-tabs button:focus-visible, .ssw-ctl select:focus-visible { outline: 2px solid var(--st-interactive); outline-offset: 1px; }
   .ssw-close { min-width: 30px; }

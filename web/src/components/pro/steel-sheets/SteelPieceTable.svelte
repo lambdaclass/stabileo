@@ -88,7 +88,7 @@
   .big { font-weight: 600; }
   .dim { color: var(--st-text-3); }
   .bad { color: var(--st-red-text); }
-  .tag { display: inline-block; font-size: 0.6rem; font-weight: 700; padding: 0 4px; border-radius: 3px; background: var(--st-interactive); color: var(--st-text-on-accent); }
+  .tag { display: inline-block; font-size: 0.6rem; font-weight: 700; padding: 0 4px; border-radius: 3px; background: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .detail > td { padding: 0; background: var(--st-surface-2); white-space: normal; }
   .spt-note { margin: 6px 0 0; font-size: 0.68rem; color: var(--st-text-3); }
 </style>

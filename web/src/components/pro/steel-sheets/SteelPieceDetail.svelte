@@ -88,7 +88,7 @@
   .note { margin: 0; font-size: 0.72rem; color: var(--st-text-3); }
   .prop { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 0.74rem; }
   .spd-btn { font: inherit; font-size: 0.72rem; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; padding: 3px 9px; cursor: pointer; }
-  .spd-btn.primary { background: var(--st-interactive); border-color: var(--st-interactive); color: var(--st-text-on-accent); }
+  .spd-btn.primary { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .spd-btn:disabled { opacity: 0.5; cursor: default; }
   .spd-btn:focus-visible, .spd-members button:focus-visible { outline: 2px solid var(--st-interactive); outline-offset: 1px; }
   .spd-more summary { cursor: pointer; font-size: 0.74rem; color: var(--st-text-2); }

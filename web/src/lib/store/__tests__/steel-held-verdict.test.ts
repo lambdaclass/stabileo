@@ -82,17 +82,17 @@ describe('a steel member held by its CIRSOC 301 check', () => {
     expect(verificationStore.memberVerdict(e).status).toBe('fail');
   });
 
-  it('a limit state not evaluated (a tube in flexure): held, the clause named in the reason', () => {
-    const e = beam({ name: 'RHS 200x100x6', a: 34e-4, iy: 1.7e-5, iz: 5.7e-6, h: 0.2, b: 0.1, tw: 0.006, tf: 0.006, j: 1.4e-5, shape: 'RHS' }, 2);
+  it('a limit state not evaluated (a tube with a slender web in flexure): held, the clause named in the reason', () => {
+    const e = beam({ name: 'RHS 400x100x2', a: 19.8e-4, iy: 3.65e-5, iz: 4.13e-6, h: 0.4, b: 0.1, tw: 0.002, tf: 0.002, j: 1.0e-5, shape: 'RHS' }, 2);
     const v = verificationStore.memberVerdict(e);
     expect(v.status).toBe('unavailable');
-    // The engine's refusal (`c301.refuse.fShape`, «§F.7–F.11 no implementados»), once for the member.
-    expect(v.holds).toEqual([{ kind: 'refused', key: 'verdict.hold.steelNotEvaluated', params: { clause: 'F', what: 'c301.refuse.fShape', shape: 'RHS' } }]);
+    // The engine's refusal (`c301.refuse.boxSlenderWeb`, F.7 for a web past λr), once for the member.
+    expect(v.holds).toEqual([{ kind: 'refused', key: 'verdict.hold.steelNotEvaluated', params: { clause: 'F.7', what: 'c301.refuse.boxSlenderWeb', lam: 197, lamR: 166.3 } }]);
     // The reason names the clause and, in words, what was left out.
     const text = holdText(v.holds.find((h) => h.key === 'verdict.hold.steelNotEvaluated')!, echo);
-    expect(text).toContain('"clause":"F"');
-    expect(text).toContain('c301.refuse.fShape');
-    expect(steelEs['c301.refuse.fShape']).toBeTruthy();
+    expect(text).toContain('"clause":"F.7"');
+    expect(text).toContain('c301.refuse.boxSlenderWeb');
+    expect(steelEs['c301.refuse.boxSlenderWeb']).toBeTruthy();
     expect(verificationStore.getDisplayRatio(e)).toBeNull();
   });
 });

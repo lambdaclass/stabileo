@@ -16,7 +16,7 @@ async function openShedSheets(page: Page): Promise<void> {
   await solveModel(page);
   await designPlace(page, 'steel');
   const panel = page.getByTestId('steel-sheets-panel');
-  await expect(panel.getByTestId('steel-open-column')).toBeEnabled({ timeout: 60_000 });
+  await expect(panel.getByTestId('steel-open-column')).toBeEnabled({ timeout: 30_000 });
   await panel.getByTestId('steel-open-column').click();
   await expect(page.getByTestId('steel-sheets-workspace')).toBeVisible();
   await expect(page.getByTestId('steel-piece-table')).toBeVisible();
@@ -36,7 +36,7 @@ test.describe('the steel sheets', () => {
     await expect(detail).toContainText(/F\.2|E\.3|H\.1|G\.2/);
 
     await page.getByTestId('steel-sheets-workspace').getByTestId('steel-sheet-code').selectOption('en1993-1-1');
-    await expect(page.getByTestId('steel-piece-detail')).toContainText(/6\.\d/, { timeout: 60_000 });
+    await expect(page.getByTestId('steel-piece-detail')).toContainText(/6\.\d/, { timeout: 30_000 });
 
     await page.getByTestId('steel-tab-cut').click();
     const cut = page.getByTestId('steel-cut-list');
@@ -56,7 +56,7 @@ test.describe('the steel sheets', () => {
     await expect(page.getByTestId('steel-sheets-workspace').getByTestId('steel-sheet-stale')).toBeVisible();
 
     await page.getByTestId('steel-sheets-workspace').getByTestId('steel-sheet-recalculate').click();
-    await expect(page.getByTestId('steel-sheets-workspace').getByTestId('steel-sheet-stale')).toHaveCount(0, { timeout: 60_000 });
+    await expect(page.getByTestId('steel-sheets-workspace').getByTestId('steel-sheet-stale')).toHaveCount(0, { timeout: 30_000 });
     await expect(firstColumn(page)).toHaveAttribute('data-verdict', 'fail');
     await expect(firstColumn(page).getByTestId('steel-piece-proposal')).toContainText(/IPE/, { timeout: 30_000 });
 
@@ -64,7 +64,7 @@ test.describe('the steel sheets', () => {
     await page.getByTestId('steel-only-failing').check();
     await page.getByTestId('steel-adopt').click();
     const report = page.getByTestId('steel-fix-report');
-    await expect(report).toBeVisible({ timeout: 120_000 });
+    await expect(report).toBeVisible({ timeout: 30_000 });
     await expect(report.getByTestId('steel-fix-change-0')).toContainText(/IPE/);
     await page.getByTestId('steel-only-failing').uncheck();
     await expect(firstColumn(page)).not.toHaveAttribute('data-verdict', 'fail');

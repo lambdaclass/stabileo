@@ -86,6 +86,6 @@
   .cnt .fail { color: var(--st-red-text); font-weight: 600; }
   .cnt .inc { color: var(--st-amber-text); font-weight: 600; }
   .ssp-btn { align-self: flex-start; font: inherit; font-size: 0.74rem; border: 1px solid var(--st-hair-strong); background: var(--st-surface-2); color: var(--st-text); border-radius: 4px; padding: 5px 12px; cursor: pointer; }
-  .ssp-btn.primary { background: var(--st-interactive); border-color: var(--st-interactive); color: var(--st-text-on-accent); }
+  .ssp-btn.primary { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .ssp-btn:disabled { opacity: 0.5; cursor: default; }
 </style>
