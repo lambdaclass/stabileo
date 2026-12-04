@@ -586,4 +586,9 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'xls.tpl.optionalMark',
   'cat.region.CN',
   'cat.region.JP',
+  'steelSheet.col.axial',
+  'steelSheet.col.shear',
+  'steelSheet.col.interaction',
+  'steelSheet.picker.weight',
+  'steelSheet.filter',
 ];

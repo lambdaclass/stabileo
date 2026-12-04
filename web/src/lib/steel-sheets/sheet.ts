@@ -9,7 +9,7 @@ import { materialFamilyOf } from '../engine/steel/material-family';
 import { catalogueGradeFamily } from '../engine/steel/grade-family';
 import { isVariableMember } from '../section/variable';
 import type { SteelProfile } from '../data/steel-profiles';
-import { checkerFor, type MemberVerdict, type SheetMember } from './checkers';
+import { VERDICT_RANK, checkerFor, type MemberVerdict, type SheetMember } from './checkers';
 import { steelGroups, type SteelGroup } from './groups';
 import type { SteelSheetCode } from './codes';
 
@@ -32,7 +32,6 @@ export interface SteelSheet {
   counts: Record<MemberVerdict, number>;
 }
 
-const VERDICT_RANK: Record<MemberVerdict, number> = { fail: 3, incomplete: 2, skipped: 1, ok: 0 };
 
 /** The steel members a sheet checks: hot-rolled steel, designed, of one section along their length. */
 export function steelMemberIds(): number[] {

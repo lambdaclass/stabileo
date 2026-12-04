@@ -187,14 +187,13 @@ const read = (p: string) => readFileSync(SRC + p, 'utf8');
 describe('the remaining entry points route the engine error to the screen', () => {
   // Their behaviour is the helpers' above; this pins that each one uses them.
   it.each([
-    ['components/pro/steel/SteelResultsTable.svelte', /engineGuarded\(/, /data-testid="steel-results-engine"/],
-    ['components/pro/steel/TensionRuptureTable.svelte', /engineGuarded\(/, /data-testid="tc-results-engine"/],
+    ['lib/store/steel-sheets.svelte.ts', /isEngineError\(err\)/, /'engine\.unavailable'/],
+    ['components/pro/steel-sheets/SteelSheetsView.svelte', /steelSheets\.error/, /data-testid="steel-sheet-error"/],
     ['components/pro/steel/TensionConnectionEditor.svelte', /engineGuarded\(\(\) => tensionGeometry\(s\)\)/, /data-testid="tc-preview-engine"/],
     ['components/pro/ProResultTableModes.svelte', /engineGuarded\(/, /data-testid="tm-maxtype-engine"/],
     ['components/CirsocFlexPanel.svelte', /isEngineUnavailable\(e\)/, /engineGuarded\(\(\) => fcoSurfaceCut/],
     ['components/SectionStressPanel.svelte', /stressFailure/, /data-testid="stress-engine-failure"/],
     ['components/pro/ProOtherCodesPanel.svelte', /engineFailureText\(err\)/, /data-testid="other-codes-run-error"/],
-    ['components/pro/ProSteelOptimise.svelte', /errorDetail/, /data-testid="so-error"/],
     ['lib/store/steel-optimise.svelte.ts', /engineFailed\(err\)/, /errorDetail/],
     ['lib/store/detailing.svelte.ts', /lastError = errorText\(e\)/, /from '.\/engine-action'/],
     ['lib/store/design-run.svelte.ts', /isEngineUnavailable\(err\)/, /fail\('engine\.unavailable'\)/],

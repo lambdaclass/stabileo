@@ -8738,6 +8738,8 @@ const it: Translations = {
   'check.steel.F.6': "Flessione, asse debole",
   'check.steel.G.2': "Taglio",
   'check.steel.G.6': "Taglio, asse debole",
+  'check.steel.E.2': "Snellezza a compressione",
+  'check.steel.D.1': "Snellezza a trazione",
   'check.steel.H1': "Flessione e sforzo normale combinati",
   'check.steel.E.7': "Resistenza a compressione con elementi snelli",
   'check.steel.F.3': "Flessione, asse forte, ala non compatta o snella",

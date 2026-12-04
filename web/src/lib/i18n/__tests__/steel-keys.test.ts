@@ -199,9 +199,7 @@ describe('the experimental warnings cannot be conditioned away', () => {
     const { CIRSOC301_JS_ASSUMPTIONS } = await import('../../engine/design/adapters/cirsoc301-capabilities');
     expect(CIRSOC301_JS_ASSUMPTIONS.length).toBeGreaterThan(0);
     for (const key of CIRSOC301_JS_ASSUMPTIONS) expect(steelEs[key]).toBeTruthy();
-    // The steel workflow lists them; the unmounted verification tab that carried a banner of
-    // its own, and the table the banner sat above, are gone.
-    expect(read('components/pro/ProSteelWorkflowTab.svelte')).toContain('CIRSOC301_JS_ASSUMPTIONS');
+    expect(read('components/pro/steel-sheets/SteelSheetsView.svelte')).toContain('CIRSOC301_JS_ASSUMPTIONS');
   });
 });
 

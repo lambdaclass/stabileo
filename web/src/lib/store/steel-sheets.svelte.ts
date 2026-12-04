@@ -6,6 +6,7 @@
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
 import { regulationsStore } from './regulations.svelte';
+import { verificationStore } from './verification.svelte';
 import { designData, patchOwnDesignData } from './design-data';
 import { designCombinationsWithheld } from './active-results';
 import { solveForDesign } from './design-resize';
@@ -37,14 +38,14 @@ export interface ManualChange { groupKey: string; from: string; to: string; elem
 
 function createSteelSheets() {
   let sheet = $state<SteelSheet | null>(null);
-  let stamp = $state<{ epoch: number; version: number; results: unknown } | null>(null);
+  let stamp = $state<{ epoch: number; version: number; solve: number } | null>(null);
   let error = $state<SheetError | null>(null);
   let fix = $state<FixRun | null>(null);
   let manual = $state<ManualChange[]>([]);
   let busy = $state(false);
 
-  const fresh = () => stamp !== null && stamp.epoch === modelStore.loadEpoch && stamp.version === modelStore.modelVersion && stamp.results === resultsStore.results3D;
-  const stampNow = () => { stamp = { epoch: modelStore.loadEpoch, version: modelStore.modelVersion, results: resultsStore.results3D }; };
+  const fresh = () => stamp !== null && stamp.epoch === modelStore.loadEpoch && stamp.version === modelStore.modelVersion && stamp.solve === verificationStore.solveGeneration;
+  const stampNow = () => { stamp = { epoch: modelStore.loadEpoch, version: modelStore.modelVersion, solve: verificationStore.solveGeneration }; };
   const guarded = (fn: () => void): void => {
     error = null;
     try { fn(); } catch (err) {
@@ -58,6 +59,10 @@ function createSteelSheets() {
     /** The last check, while the model and the results it was made on are the ones on screen. */
     get sheet() { return sheet && stamp?.epoch === modelStore.loadEpoch ? sheet : null; },
     get outOfDate() { return sheet !== null && !fresh(); },
+    /** The results on screen can be checked: solved, with every combination the design reads. */
+    get readable() { return !!resultsStore.results3D && !designCombinationsWithheld(); },
+    /** Solved again with no edit since: the check can simply be read again on the new results. */
+    get resolvedSince() { return sheet !== null && stamp !== null && stamp.epoch === modelStore.loadEpoch && stamp.version === modelStore.modelVersion && stamp.solve !== verificationStore.solveGeneration && !!resultsStore.results3D; },
     get error() { return error; },
     get fix() { return fix && stamp?.epoch === modelStore.loadEpoch ? fix : null; },
     get manual() { return stamp?.epoch === modelStore.loadEpoch ? manual : []; },
@@ -109,7 +114,7 @@ function createSteelSheets() {
 
     /** The group's family, lightest first, each profile with how it would do against the analysis the sheet was checked on. */
     candidates(group: SheetGroup): Array<{ profile: SteelProfile; trial: Trial | null }> {
-      if (!group.profile || !fresh()) return [];
+      if (!group.profile || !fresh() || !resultsStore.results3D || designCombinationsWithheld()) return [];
       const checker = checkerFor(steelSheetCode());
       return familyByWeight(group.profile.family as ProfileFamily).map((profile) => ({ profile, trial: checker.trial(group.elementIds, profile) }));
     },

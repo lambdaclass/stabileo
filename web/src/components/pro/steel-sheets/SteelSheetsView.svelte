@@ -21,6 +21,8 @@
   import ExchangePanel from '../design/ExchangePanel.svelte';
   import SteelPanel from '../steel/SteelPanel.svelte';
   import { modelStore } from '../../../lib/store';
+  import { CIRSOC301_JS_ASSUMPTIONS } from '../../../lib/engine/design/adapters/cirsoc301-capabilities';
+  import { AISC360, EC3 } from '../../../lib/engine/design/other-codes/steel-codes';
 
   const sheet = $derived(steelSheets.sheet);
   const code = $derived(steelSheets.code);
@@ -33,7 +35,7 @@
   const count = (f: 'all' | MemberVerdict) => (!sheet ? 0 : f === 'all' ? sheet.groups.length : sheet.groups.filter((g) => g.verdict === f).length);
 
   $effect(() => {
-    if (solved && !steelSheets.sheet && !steelSheets.error && !steelSheets.busy) untrack(() => steelSheets.verify());
+    if (steelSheets.readable && (!steelSheets.sheet || steelSheets.resolvedSince) && !steelSheets.busy) untrack(() => steelSheets.verify());
   });
 </script>
 
@@ -52,6 +54,14 @@
   </header>
 
   {#if !validated}<p class="ssv-prov" data-testid="steel-sheet-provisional">{t('steelSheet.provisional')}</p>{/if}
+  <details class="ssv-more" data-testid="steel-sheet-assumptions">
+    <summary>{t('steelSheet.assumes')}</summary>
+    {#if code === 'cirsoc301-2018'}
+      <ul class="ssv-list">{#each CIRSOC301_JS_ASSUMPTIONS as key (key)}<li>{t(key)}</li>{/each}</ul>
+    {:else}
+      <p class="ssv-note">{t((code === 'aisc360-22' ? AISC360 : EC3).coverageKey)}</p>
+    {/if}
+  </details>
 
   <div class="ssv-actions">
     <button onclick={() => steelSheets.verify()} disabled={!solved || steelSheets.busy} data-testid="steel-sheet-verify">{t('steelSheet.verify')}</button>
@@ -126,5 +136,6 @@
   .ssv-filters { display: flex; gap: 4px; flex-wrap: wrap; }
   .ssv-more { border-top: 1px solid var(--st-hair); padding-top: 6px; font-size: 0.76rem; }
   .ssv-more summary { cursor: pointer; color: var(--st-text-2); }
+  .ssv-list { margin: 4px 0 0; padding-left: 18px; color: var(--st-text-2); }
   .ssv-filters button.on { background: var(--st-selected-bg); border-color: var(--st-interactive); }
 </style>

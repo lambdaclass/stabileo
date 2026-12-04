@@ -805,4 +805,12 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'writeLoad.sketch.plan',
   'xls.col.supportType',
   'cat.region.EU',
+  'steelSheet.col.axial',
+  'steelSheet.col.shear',
+  'steelSheet.col.interaction',
+  'steelSheet.picker.weight',
+  'steelSheet.country.EU',
+  'steelSheet.check.compression',
+  'steelSheet.fix.total',
+  'steelSheet.documents',
 ];

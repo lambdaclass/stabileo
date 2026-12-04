@@ -11,7 +11,7 @@
 
   let { group, validated }: { group: SheetGroup; validated: boolean } = $props();
   const list = $derived(steelSheets.candidates(group));
-  const lightest = $derived(list.find((c) => c.trial?.passes)?.profile.name);
+  const lightest = $derived(list.find((c) => c.trial && c.trial.verdict !== 'fail' && c.trial.verdict !== 'skipped')?.profile.name);
 </script>
 
 <div class="spp" data-testid="steel-profile-picker">

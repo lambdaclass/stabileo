@@ -10,7 +10,7 @@ import { AISC360, EC3 } from '../engine/design/other-codes/steel-codes';
 import { memberContexts, runOtherCode } from '../engine/design/other-codes/run';
 import type { CheckKind, MemberContext, OtherCode, OtherCodeRow } from '../engine/design/other-codes/types';
 import type { SteelVerification } from '../engine/codes/argentina/cirsoc301';
-import { I_FAMILIES, familyByWeight, lightestPassing, mayPass, verdictFor } from '../engine/steel/profile-optimise';
+import { I_FAMILIES, familyByWeight, mayPass, verdictFor } from '../engine/steel/profile-optimise';
 import { profileToSectionFull, type ProfileFamily, type SteelProfile } from '../data/steel-profiles';
 import { modelStore } from '../store/model.svelte';
 import { verificationStore } from '../store/verification.svelte';
@@ -20,6 +20,8 @@ import { activeCombinations, activePerCombo3D, activeResultSet3D } from '../stor
 import { STEEL_SHEET_CODES, type SteelSheetCode } from './codes';
 
 export type MemberVerdict = 'ok' | 'fail' | 'incomplete' | 'skipped';
+
+export const VERDICT_RANK: Record<MemberVerdict, number> = { fail: 3, incomplete: 2, skipped: 1, ok: 0 };
 
 export interface SheetMember {
   elementId: number;
@@ -32,7 +34,8 @@ export interface SheetMember {
   reasonKeys: string[];
 }
 
-export interface Trial { ratio: number; passes: boolean }
+/** How a group does with a profile: its largest ratio, and the worst verdict over its members. */
+export interface Trial { ratio: number; verdict: MemberVerdict }
 
 export interface SheetChecker {
   code: SteelSheetCode;
@@ -40,7 +43,7 @@ export interface SheetChecker {
   check(ids: readonly number[]): Map<number, SheetMember>;
   /** How the group would do with `profile` in place of its section, against the analysis on hand. */
   trial(ids: readonly number[], profile: SteelProfile): Trial | null;
-  /** The lightest profile of `family` that passes every member of the group, or null when none does. */
+  /** The lightest profile of `family` under which no member of the group fails, or null when there is none. */
   lightest(ids: readonly number[], family: ProfileFamily): SteelProfile | null;
 }
 
@@ -81,12 +84,20 @@ const cirsocChecker: SheetChecker = {
     const material = members.length ? materialOf.get(members[0]!.elementId) : undefined;
     if (!material) return null;
     const v = verdictFor(profile, members, material);
-    return v ? { ratio: v.ratio, passes: v.passes } : null;
+    return v ? { ratio: v.ratio, verdict: v.ratio > 1 ? 'fail' : v.passes ? 'ok' : 'incomplete' } : null;
   },
   lightest(ids, family) {
     const { members, materialOf } = membersFor(ids);
     const material = members.length ? materialOf.get(members[0]!.elementId) : undefined;
-    return material ? lightestPassing(family, members, material).chosen?.profile ?? null : null;
+    if (!material) return null;
+    for (const p of familyByWeight(family)) {
+      if (I_FAMILIES.includes(family) && !mayPass(p, members, material)) continue;
+      const screen = verdictFor(p, members, material, {}, true);
+      if (!screen || screen.ratio > 1) continue;
+      const v = verdictFor(p, members, material);
+      if (v && v.ratio <= 1) return p;
+    }
+    return null;
   },
 };
 
@@ -131,20 +142,22 @@ function engineChecker(code: SteelSheetCode, other: OtherCode): SheetChecker {
       const ctxs = contextsFor(ids).map((c) => ({ ...c, section: { ...c.section, ...full, name: profile.name, profileFamily: profile.family } }));
       if (ctxs.length === 0) return null;
       const run = runOtherCode(other, ctxs as never);
-      let ratio = 0, passes = true;
+      let ratio = 0;
+      let verdict: MemberVerdict = 'ok';
       for (const row of run.rows) {
         const m = otherCodeMember(code, row);
-        if (m.verdict !== 'ok') passes = false;
+        if (VERDICT_RANK[m.verdict] > VERDICT_RANK[verdict]) verdict = m.verdict;
         ratio = Math.max(ratio, m.ratio ?? 0);
       }
-      return run.errorKey ? null : { ratio, passes };
+      return run.errorKey ? null : { ratio, verdict };
     },
     lightest(ids, family) {
       const { members, materialOf } = membersFor(ids);
       const material = members.length ? materialOf.get(members[0]!.elementId) : undefined;
       for (const p of familyByWeight(family)) {
         if (material && I_FAMILIES.includes(family) && !mayPass(p, members, material)) continue;
-        if (this.trial(ids, p)?.passes) return p;
+        const v = this.trial(ids, p)?.verdict;
+        if (v === 'ok' || v === 'incomplete') return p;
       }
       return null;
     },

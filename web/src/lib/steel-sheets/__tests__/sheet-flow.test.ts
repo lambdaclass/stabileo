@@ -60,7 +60,7 @@ describe('the steel sheet', () => {
     const beam = buildSheet('cirsoc301-2018').groups.find((g) => g.role === 'beam')!;
     const pick = checkerFor('cirsoc301-2018').lightest(beam.elementIds, 'IPE')!;
     expect(pick.weight).toBeGreaterThan(beam.profile!.weight);
-    expect(checkerFor('cirsoc301-2018').trial(beam.elementIds, pick)!.passes).toBe(true);
+    expect(checkerFor('cirsoc301-2018').trial(beam.elementIds, pick)!.verdict).not.toBe('fail');
   });
 
   it('corrects the failing groups round after round, as one undo step, until every group passes', () => {

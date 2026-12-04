@@ -22,7 +22,8 @@
     "fr": "Limites d'élancement D.1 et E.2 du CIRSOC 301",
     "hu": "A CIRSOC 301 D.1 és E.2 karcsúsági határai",
     "zh": "CIRSOC 301 的 D.1 和 E.2 长细比限值",
-    "tr": "CIRSOC 301 D.1 ve E.2 narinlik sınırları"
+    "tr": "CIRSOC 301 D.1 ve E.2 narinlik sınırları",
+    "it": "Limiti di snellezza D.1 ed E.2 del CIRSOC 301"
   },
   "explanation": {
     "en": "CIRSOC 301-2018 requires kL/r ≤ 200 in compression (E.2) and ≤ 300 in tension (D.1), 150 and 250 under dynamic actions other than wind; the check did not evaluate either. Each steel member with axial force now carries the limit its force asks, and a member above it fails. The member can declare dynamic actions, a design governed by tension (no compression limit) or a pretensioned cable or round bar (no tension limit). Re-run the steel check.",
@@ -32,7 +33,8 @@
     "fr": "Le CIRSOC 301-2018 exige kL/r ≤ 200 en compression (E.2) et ≤ 300 en traction (D.1), 150 et 250 sous actions dynamiques hors vent ; la vérification n'évaluait aucune des deux. Chaque barre en acier soumise à un effort normal porte désormais la limite que demande son effort, et une barre au-delà ne vérifie pas. La barre peut déclarer des actions dynamiques, un dimensionnement en traction (sans limite en compression) ou un câble ou une barre ronde précontrainte (sans limite en traction). Relancez la vérification acier.",
     "hu": "A CIRSOC 301-2018 nyomásra kL/r ≤ 200 (E.2), húzásra ≤ 300 (D.1) értéket ír elő, szélen kívüli dinamikus hatásoknál 150-et és 250-et; az ellenőrzés egyiket sem vizsgálta. Most minden normálerős acélrúd megkapja az erejéhez tartozó határt, és amelyik túllépi, nem felel meg. A rúdon megadható a dinamikus hatás, a húzásra méretezés (nyomási határ nélkül) vagy az előfeszített kötél, illetve kör keresztmetszetű rúd (húzási határ nélkül). Futtassa újra az acélellenőrzést.",
     "zh": "CIRSOC 301-2018 要求受压时 kL/r ≤ 200（E.2）、受拉时 ≤ 300（D.1），有除风以外的动力作用时分别为 150 和 250；原验算对两者均未评估。现在每根有轴力的钢构件都带有其受力所要求的限值，超过者验算不通过。构件可声明动力作用、按受拉设计（无受压限值）或预应力索、圆杆（无受拉限值）。请重新运行钢结构验算。",
-    "tr": "CIRSOC 301-2018 basınçta kL/r ≤ 200 (E.2), çekmede ≤ 300 (D.1), rüzgâr dışındaki dinamik etkilerde 150 ve 250 ister; kontrol ikisini de değerlendirmiyordu. Artık eksenel kuvvetli her çelik çubuk, kuvvetinin istediği sınırı taşır ve onu aşan çubuk sağlamaz. Çubukta dinamik etkiler, çekmeye göre boyutlandırma (basınç sınırı yok) ya da öngerilmeli kablo veya yuvarlak çubuk (çekme sınırı yok) belirtilebilir. Çelik kontrolünü yeniden çalıştırın."
+    "tr": "CIRSOC 301-2018 basınçta kL/r ≤ 200 (E.2), çekmede ≤ 300 (D.1), rüzgâr dışındaki dinamik etkilerde 150 ve 250 ister; kontrol ikisini de değerlendirmiyordu. Artık eksenel kuvvetli her çelik çubuk, kuvvetinin istediği sınırı taşır ve onu aşan çubuk sağlamaz. Çubukta dinamik etkiler, çekmeye göre boyutlandırma (basınç sınırı yok) ya da öngerilmeli kablo veya yuvarlak çubuk (çekme sınırı yok) belirtilebilir. Çelik kontrolünü yeniden çalıştırın.",
+    "it": "Il CIRSOC 301-2018 richiede kL/r ≤ 200 a compressione (E.2) e ≤ 300 a trazione (D.1), 150 e 250 con azioni dinamiche diverse dal vento; la verifica non ne valutava nessuno. Ora ogni asta in acciaio con sforzo normale porta il limite che il suo sforzo richiede, e quella che lo supera non verifica. L'asta può dichiarare azioni dinamiche, un dimensionamento a trazione (senza limite a compressione) o un cavo o tondo pretensionato (senza limite a trazione). Rilancia la verifica dell'acciaio."
   },
   "changelog": {
     "file": "docs/results-changes/2026-11-steel-slenderness-limits.md",
