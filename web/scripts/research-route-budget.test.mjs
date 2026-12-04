@@ -426,6 +426,28 @@ test('the pre-ship Italian rollout allowances stay zeroed once Italian ships', a
   assert.throws(() => shrunk(129, preShip), /exceeds the accepted Italian footprint by more than 128 bytes/);
 });
 
+test('the checked-in #2595 Italian rollout allowances grant nothing once Italian ships', async () => {
+  const { comparePartitions, ITALIAN_SHIPPED } = await import('./research-route-budget.mjs');
+  const text = readFileSync(new URL('./research-route-allowances.json', import.meta.url), 'utf8');
+  const rollout = Object.entries(JSON.parse(text).routes)
+    .map(([route, list]) => [route, list.filter(a => a.locale === 'it' && /^#2595\b/.test(a.reason))])
+    .filter(([, list]) => list.length);
+  assert.ok(rollout.some(([route]) => route === '/app/basic'));
+  const shipped = routeAllowances(text, () => true);
+  for (const [route, list] of rollout) {
+    for (const entry of list) assert.notEqual(entry.after, ITALIAN_SHIPPED, `${route}: ${entry.reason}`);
+    const postShip = JSON.parse(text).routes[route].filter(a => a.after === ITALIAN_SHIPPED).reduce((total, a) => total + a.bytes, 0);
+    assert.equal(shipped[route].italianCopyBytes ?? 0, postShip, route);
+    const only = routeAllowances(JSON.stringify({ routes: { [route]: list } }), () => true);
+    const check = growth => comparePartitions(shippedItalian(route), shippedItalian(route, growth), 'true', only);
+    check(128);
+    assert.throws(() => check(129), /exceeds the accepted Italian footprint by more than 128 bytes|128 byte tolerance, with 0 allowed/, route);
+    const shrunk = copy => comparePartitions(shippedItalian(route), shippedItalian(route, copy - 200, copy), 'true', only);
+    shrunk(128);
+    assert.throws(() => shrunk(129), /exceeds the accepted Italian footprint by more than 128 bytes/, route);
+  }
+});
+
 test('Italian copy split between the route and a public dictionary is counted once against the allowance', async () => {
   const { comparePartitions } = await import('./research-route-budget.mjs');
   const route = '/app/basic';
