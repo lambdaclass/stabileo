@@ -6,15 +6,14 @@
 import * as THREE from 'three';
 import { ink3 } from '../theme/ink';
 import { offsetPoint } from '../bridge/alignment';
-import { designLanes, roadway, totalLength, type BridgeSpec } from '../bridge/spec';
+import { laneBands, roadway, totalLength, type BridgeSpec } from '../bridge/spec';
 
 const noRaycast = () => {};
 
 export function bridgeOverlay(spec: BridgeSpec): THREE.Group {
   const group = new THREE.Group();
   group.name = 'bridgeOverlay';
-  const road = roadway(spec.deck), lanes = designLanes(road.width);
-  const lw = lanes > 0 ? Math.min(3.6, road.width / lanes) : 0;
+  const road = roadway(spec.deck), lanes = laneBands(spec.deck);
   const L = totalLength(spec), n = Math.max(24, Math.ceil(L));
   const line = (t: number, color: number, dashed: boolean) => {
     const pts = Array.from({ length: n + 1 }, (_, i) => new THREE.Vector3(...offsetPoint(spec.alignment, (L * i) / n, t, 0.03)));
@@ -32,6 +31,11 @@ export function bridgeOverlay(spec: BridgeSpec): THREE.Group {
   line(-spec.deck.width / 2, ink3(0x8a8f98), false);
   line(road.left, ink3(0xf2b134), false);
   line(road.right, ink3(0xf2b134), false);
-  for (let k = 1; k < lanes; k++) line(road.left - k * lw, ink3(0xf2f2f2), true);
+  const edges = new Set<string>([road.left.toFixed(3), road.right.toFixed(3)]);
+  for (const b of lanes.bands) for (const t of [b.left, b.right]) {
+    if (edges.has(t.toFixed(3))) continue;
+    edges.add(t.toFixed(3));
+    line(t, ink3(0xf2f2f2), true);
+  }
   return group;
 }

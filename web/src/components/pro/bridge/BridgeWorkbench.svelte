@@ -12,6 +12,8 @@
   import { toCsv } from '../../../lib/engine/result-tables';
   import { downloadResultText } from '../../../lib/export/provenance-attach';
   import BridgeChart, { type Series, type Limit } from './BridgeChart.svelte';
+  import BridgeGirderPicker from './BridgeGirderPicker.svelte';
+  import { ratioStatus } from '../../../lib/bridge/checks';
   import Hint from '../Hint.svelte';
 
   const checks = $derived(bridgeUi.checks);
@@ -23,7 +25,6 @@
     servicePerm: '5.9.4.2.1', serviceTotal: '5.9.4.2.1', deckTotal: '5.9.4.2.1', serviceTension: '5.9.4.2.2',
     flexure: '5.7.3.2', minSteel: '5.7.3.3.2', flexureNeg: '5.7.3.2', shear: '5.8.3.4.3',
   };
-  const status = (ratio: number) => (ratio > 1 + 1e-9 ? 'fail' : ratio > 0.9 ? 'near' : 'ok');
 
   const girder = $derived.by(() => {
     if (!c) return null;
@@ -33,14 +34,14 @@
     return {
       xs,
       transfer: { series: [{ label: t('bridge.wb.top'), ys: st.map((s) => s.transfer.top), tone: 'a' }, { label: t('bridge.wb.bottom'), ys: st.map((s) => s.transfer.bot), tone: 'b' }] as Series[],
-        limits: [{ label: t('bridge.wb.limComp'), y: lim.transferComp, tone: 'bad' }, { label: t('bridge.wb.limTension'), y: lim.transferTension, tone: 'bad' }] as Limit[] },
+        limits: [{ label: t('bridge.wb.limComp'), y: lim.transferComp, tone: 'bad' }, { label: t('bridge.wb.limTension'), y: lim.transferTension, tone: 'note' }] as Limit[] },
       service: { series: [
         { label: t('bridge.wb.topPerm'), ys: st.map((s) => s.perm.top), tone: 'a' },
         { label: t('bridge.wb.botPerm'), ys: st.map((s) => s.perm.bot), tone: 'b' },
         { label: t('bridge.wb.topTotal'), ys: st.map((s) => s.total.topMin), tone: 'a', dashed: true },
         { label: t('bridge.wb.botTotal'), ys: st.map((s) => s.total.botMin), tone: 'b', dashed: true },
         { label: t('bridge.wb.serviceIII'), ys: st.map((s) => s.serviceIII), tone: 'c' },
-      ] as Series[], limits: [{ label: t('bridge.wb.limPerm'), y: lim.perm, tone: 'warn' }, { label: t('bridge.wb.limTotal'), y: lim.total, tone: 'bad' }, { label: t('bridge.wb.limServiceTension'), y: lim.tension, tone: 'bad' }] as Limit[] },
+      ] as Series[], limits: [{ label: t('bridge.wb.limPerm'), y: lim.perm, tone: 'warn' }, { label: t('bridge.wb.limTotal'), y: lim.total, tone: 'bad' }, { label: t('bridge.wb.limServiceTension'), y: lim.tension, tone: 'note' }] as Limit[] },
       flexure: [
         { label: 'Mu+', ys: st.map((s) => s.mu.pos), tone: 'a' },
         { label: 'φMn+', ys: st.map((s) => s.mr.pos), tone: 'd' },
@@ -79,26 +80,20 @@
   }
 </script>
 
-<section class="wb" data-testid="bridge-workbench" aria-label={t('bridge.wb.title')}>
+<section class="wb" data-testid="bridge-workbench" aria-label={t('bridge.wb.title')} data-keeps-keys>
   <header class="wb-head">
     <strong>{t('bridge.wb.title')}</strong>
     {#if checks.length}
-      <select value={bridgeUi.focus} onchange={(e) => (bridgeUi.focus = Number(e.currentTarget.value))} data-testid="bridge-wb-girder">
-        {#each checks as k, i (i)}<option value={i}>{k.kind === 'girder' ? tp('bridge.wb.girderSpan', { g: k.line + 1, s: k.span + 1 }) : `${t(`bridge.line.${k.kind}`)} ${k.t.toFixed(2)}`}</option>{/each}
-      </select>
       {#if c?.losses}<span class="wb-meta">{tp('bridge.wb.meta', { L: c.length.toFixed(2), fpe: c.losses.fpe.toFixed(0) })}</span>{/if}
       {#if c?.rating}<span class="wb-meta" data-testid="bridge-wb-rf">RF {c.rating.inventory.toFixed(2)} / {c.rating.operating.toFixed(2)}</span>{/if}
       <button class="pk-btn" onclick={exportCsv} data-testid="bridge-wb-csv">{t('bridge.wb.csv')}</button>
-    {:else if r}
-      <select value={bridgeUi.focus} onchange={(e) => (bridgeUi.focus = Number(e.currentTarget.value))} data-testid="bridge-wb-line">
-        {#each r.lines as l, i (i)}<option value={i}>{t(`bridge.line.${l.kind}`)} {l.t.toFixed(2)}</option>{/each}
-      </select>
     {/if}
     <span class="pk-grow"></span>
     {#if !bridgeUi.current && r}<span class="pk-warn">{t('bridge.results.stale')}</span>{/if}
     <button class="pk-btn pk-btn-icon" onclick={() => (bridgeUi.dock = false)} aria-label={t('bridge.wb.close')} data-testid="bridge-wb-close">×</button>
   </header>
   <div class="wb-body">
+    {#if checks.length}<BridgeGirderPicker />{/if}
     {#if girder && c}
       <div class="wb-charts">
         {#if c.prestressed}
@@ -117,7 +112,7 @@
               <td>{t(`bridge.check.${row.key}`)} <span class="wb-art">CIRSOC 802 {row.key === 'shear' && c.kind !== 'girder' ? '5.8.3.4.1' : ARTICLE[row.key]}</span></td>
               <td>{row.demand.toFixed(row.unit === 'MPa' ? 2 : 0)} {row.unit === 'kNm' ? 'kN·m' : row.unit}</td>
               <td>{row.capacity.toFixed(row.unit === 'MPa' ? 2 : 0)}</td>
-              <td><span class="wb-r {status(row.ratio)}">{Number.isFinite(row.ratio) ? row.ratio.toFixed(2) : '∞'}</span></td>
+              <td><span class="wb-r {ratioStatus(row.ratio, row.key)}">{Number.isFinite(row.ratio) ? row.ratio.toFixed(2) : '∞'}</span></td>
               <td>{row.s.toFixed(1)}</td>
             </tr>
           {/each}
@@ -125,6 +120,9 @@
       </table>
     {:else if line}
       <div class="wb-charts">
+        <select value={bridgeUi.focus} onchange={(e) => (bridgeUi.focus = Number(e.currentTarget.value))} data-testid="bridge-wb-line">
+          {#each r?.lines ?? [] as l, i (i)}<option value={i}>{t(`bridge.line.${l.kind}`)} {l.t.toFixed(2)}</option>{/each}
+        </select>
         <BridgeChart title={t('bridge.wb.lineMoment')} unit={line.l.kind === 'strip' ? 'kN·m/m' : 'kN·m'} xs={line.xs} series={line.m} marks={supports} testid="bridge-chart-line-m" />
         <BridgeChart title={t('bridge.wb.lineShear')} unit={line.l.kind === 'strip' ? 'kN/m' : 'kN'} xs={line.xs} series={line.v} marks={supports} testid="bridge-chart-line-v" />
       </div>
@@ -137,7 +135,6 @@
 <style>
   .wb { display: flex; flex-direction: column; height: 340px; min-height: 0; border-top: 1px solid var(--st-hair-strong); background: var(--st-surface); }
   .wb-head { display: flex; align-items: center; gap: 8px; padding: 4px 8px; font-size: 0.72rem; border-bottom: 1px solid var(--st-hair); flex-wrap: wrap; }
-  .wb-head select { font-size: 0.72rem; }
   .wb-meta { color: var(--st-text-3); font-size: 0.66rem; }
   .wb-body { display: flex; gap: 10px; padding: 6px 8px; overflow: auto; min-height: 0; flex: 1; }
   .wb-charts { flex: 3; min-width: 0; }

@@ -30,7 +30,11 @@ export interface Alignment {
   profile: ProfilePoint[];
   /** The plan as drawn: its vertices. When present the plan, start point and bearing follow from them. */
   vertices?: PlanVertex[];
+  /** The ground along the axis; when given, the piers stand on it. */
+  ground?: GroundPoint[];
 }
+
+export interface GroundPoint { s: number; z: number }
 
 export interface AxisPoint { x: number; y: number; z: number; heading: number }
 
@@ -76,6 +80,30 @@ export function profileAt(a: Alignment, s: number): number {
   return z;
 }
 
+/** The ground's elevation at `s`, straight between its points and level past them; null without a ground line. */
+export function groundAt(a: Alignment, s: number): number | null {
+  const g = a.ground;
+  if (!g || g.length === 0) return null;
+  if (s <= g[0]!.s) return g[0]!.z;
+  for (let i = 1; i < g.length; i++) {
+    const p = g[i - 1]!, q = g[i]!;
+    if (s <= q.s) return q.s - p.s > 1e-9 ? p.z + ((q.z - p.z) * (s - p.s)) / (q.s - p.s) : q.z;
+  }
+  return g[g.length - 1]!.z;
+}
+
+/** The arcs of the plan with the distance along the axis where each starts. */
+export function planArcs(a: Alignment): Array<{ s: number; length: number; radius: number }> {
+  let s = 0;
+  const out: Array<{ s: number; length: number; radius: number }> = [];
+  for (const seg of a.plan) {
+    const len = Math.max(0, seg.length);
+    if (seg.kind === 'arc' && seg.radius && Math.abs(seg.radius) > 1e-9 && len > 1e-9) out.push({ s, length: len, radius: seg.radius });
+    s += len;
+  }
+  return out;
+}
+
 export function axisAt(a: Alignment, s: number): AxisPoint {
   const { x, y, heading } = planAt(a, s);
   return { x, y, z: profileAt(a, s), heading };
@@ -100,13 +128,7 @@ export function formatChainage(m: number): string {
 /** A vertex of the plan as a road is drawn: the tangents meet at it, rounded by an arc of radius `r` (none at the ends). */
 export interface PlanVertex { x: number; y: number; r: number }
 
-/**
- * The plan of tangents and arcs through vertices: each interior vertex rounds its corner with its
- * arc, the radius cut down where the tangents on either side are too short for it. The start point
- * and bearing come from the first leg.
- */
-export function planFromVertices(v: PlanVertex[]): Pick<Alignment, 'x0' | 'y0' | 'bearing' | 'plan'> {
-  if (v.length < 2) return { x0: v[0]?.x ?? 0, y0: v[0]?.y ?? 0, bearing: 0, plan: [] };
+function corners(v: PlanVertex[]) {
   const legs = v.slice(1).map((p, i) => {
     const dx = p.x - v[i]!.x, dy = p.y - v[i]!.y, len = Math.hypot(dx, dy);
     return { len, dir: Math.atan2(dy, dx) };
@@ -122,6 +144,27 @@ export function planFromVertices(v: PlanVertex[]): Pick<Alignment, 'x0' | 'y0' |
     const r = Math.min(p.r, room / half);
     return { delta, r, t: r * half };
   });
+  return { legs, turns };
+}
+
+/** The radius each vertex's arc gets, cut down from the one asked where the legs beside it are too short; 0 at the ends and straight corners. */
+export function vertexRadii(v: PlanVertex[]): number[] {
+  return v.length < 3 ? v.map(() => 0) : corners(v).turns.map((t) => t.r);
+}
+
+/** Length of each leg between consecutive vertices. */
+export function legLengths(v: PlanVertex[]): number[] {
+  return v.length < 2 ? [] : corners(v).legs.map((l) => l.len);
+}
+
+/**
+ * The plan of tangents and arcs through vertices: each interior vertex rounds its corner with its
+ * arc, the radius cut down where the tangents on either side are too short for it. The start point
+ * and bearing come from the first leg.
+ */
+export function planFromVertices(v: PlanVertex[]): Pick<Alignment, 'x0' | 'y0' | 'bearing' | 'plan'> {
+  if (v.length < 2) return { x0: v[0]?.x ?? 0, y0: v[0]?.y ?? 0, bearing: 0, plan: [] };
+  const { legs, turns } = corners(v);
   const plan: PlanSegment[] = [];
   legs.forEach((leg, i) => {
     const straight = leg.len - turns[i]!.t - turns[i + 1]!.t;

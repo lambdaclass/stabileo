@@ -8,6 +8,8 @@
   import { t, tp } from '../../../lib/i18n';
   import Hint from '../Hint.svelte';
   import BridgeNum from './BridgeNum.svelte';
+  import BridgeDim from './BridgeDim.svelte';
+  import BridgeDimsToggle from './BridgeDimsToggle.svelte';
   import { bridgeUi } from '../../../lib/store/bridge.svelte';
   import { iOutline, strandSlots } from '../../../lib/bridge/girders';
   import { girderDims, girderProps, STRAND_AREA, type PrestressSpec } from '../../../lib/bridge/spec';
@@ -54,12 +56,12 @@
     const h = p.harped;
     const harp = h.count > 0 ? [[0, h.yEnd], [h.hold * span, h.yHold], [(1 - h.hold) * span, h.yHold], [span, h.yEnd]].map(([x, y]) => `${10 + x! * kx},${yOf(y!)}`).join(' ') : '';
     const sheaths = p.rows.filter((r) => r.debondCount > 0 && r.debondLength > 0).map((r) => ({ y: yOf(r.y), w: r.debondLength * kx }));
-    return { W, harp, sheaths, top: yOf(g.h), bot: yOf(0), kx };
+    return { W, harp, sheaths, top: yOf(g.h), bot: yOf(0), kx, yOf };
   });
 </script>
 
 <section class="pk-card" data-testid="bridge-strands">
-  <h5 class="pk-heading">{t('bridge.strands.layout')}</h5>
+  <div class="bt-head"><h5 class="pk-heading">{t('bridge.strands.layout')}</h5><BridgeDimsToggle /></div>
   <Hint text={t('bridge.strands.hint')} />
   <svg class="bt-svg" viewBox="0 0 260 {Y(0) + 12}" aria-label={t('bridge.strands.layout')}>
     <polygon points={outline} class="bt-girder" />
@@ -78,6 +80,11 @@
       <circle cx={X(0)} cy={Y(p.harped.yEnd)} r={Math.max(3, 0.01 * k)} class="bt-harp end" />
     {/if}
     <line x1={X(-g.bb / 2) - 6} y1={Y(gp.yb)} x2={X(g.bb / 2) + 6} y2={Y(gp.yb)} class="bt-cg" />
+    {#if bridgeUi.dims}
+      <BridgeDim x1={X(g.bt / 2) + 14} y1={Y(g.h)} x2={X(g.bt / 2) + 14} y2={Y(0)} off={-6} size={6} label={`h ${Math.round(g.h * 1000)}`} />
+      <text x={X(-g.bb / 2) - 8} y={Y(gp.yb) + 2} class="bt-lab end">yb {Math.round(gp.yb * 1000)}</text>
+      {#each p.rows as r (r.y)}<text x={X(g.bb / 2) + 4} y={Y(r.y) + 2} class="bt-lab">{Math.round(r.y * 1000)}</text>{/each}
+    {/if}
   </svg>
   <p class="pk-hint" data-testid="bridge-strand-summary">{tp('bridge.strands.summary', { n: count, aps: (totalStrandArea(p) * 1e4).toFixed(2), e: (gp.yb - mid.yps).toFixed(3) })}</p>
 
@@ -100,17 +107,22 @@
   <h5 class="pk-heading">{t('bridge.strands.harped')}</h5>
   <div class="bt-grid">
     <BridgeNum label={t('bridge.strands.count')} value={p.harped.count} step="1" onchange={(v) => ps((x) => (x.harped.count = Math.max(0, Math.round(v))))} testid="bridge-harped-count" />
-    <BridgeNum label={t('bridge.strands.yEnd')} unit="m" value={p.harped.yEnd} onchange={(v) => ps((x) => (x.harped.yEnd = v))} />
-    <BridgeNum label={t('bridge.strands.yHold')} unit="m" value={p.harped.yHold} onchange={(v) => ps((x) => (x.harped.yHold = v))} />
-    <BridgeNum label={t('bridge.strands.hold')} unit="L" value={p.harped.hold} onchange={(v) => ps((x) => (x.harped.hold = v))} />
+    <BridgeNum label={t('bridge.strands.yEnd')} unit="m" value={p.harped.yEnd} onchange={(v) => ps((x) => (x.harped.yEnd = v))} dim="yEnd" />
+    <BridgeNum label={t('bridge.strands.yHold')} unit="m" value={p.harped.yHold} onchange={(v) => ps((x) => (x.harped.yHold = v))} dim="yHold" />
+    <BridgeNum label={t('bridge.strands.hold')} unit="L" value={p.harped.hold} onchange={(v) => ps((x) => (x.harped.hold = v))} dim="hold" />
   </div>
-  <svg class="bt-svg" viewBox="0 0 300 62" aria-label={t('bridge.strands.harped')}>
+  <svg class="bt-svg" viewBox="0 0 300 70" aria-label={t('bridge.strands.harped')}>
     <rect x="10" y={elev.top} width={elev.W} height={elev.bot - elev.top} class="bt-girder" />
     {#each elev.sheaths as sh, i (i)}
       <line x1="10" y1={sh.y} x2={10 + sh.w} y2={sh.y} class="bt-sheath" />
       <line x1={10 + elev.W - sh.w} y1={sh.y} x2={10 + elev.W} y2={sh.y} class="bt-sheath" />
     {/each}
     {#if elev.harp}<polyline points={elev.harp} class="bt-harpline" />{/if}
+    {#if bridgeUi.dims && p.harped.count > 0}
+      <BridgeDim x1={10} y1={elev.bot} x2={10} y2={elev.yOf(p.harped.yEnd)} off={-5} size={5.5} dim="yEnd" label={p.harped.yEnd.toFixed(2)} />
+      <BridgeDim x1={10 + p.harped.hold * span * elev.kx} y1={elev.bot} x2={10 + p.harped.hold * span * elev.kx} y2={elev.yOf(p.harped.yHold)} off={5} size={5.5} dim="yHold" label={p.harped.yHold.toFixed(2)} />
+      <BridgeDim x1={10} y1={elev.bot + 5} x2={10 + p.harped.hold * span * elev.kx} y2={elev.bot + 5} off={0} size={5.5} dim="hold" label={`${p.harped.hold.toFixed(2)} L = ${(p.harped.hold * span).toFixed(2)} m`} />
+    {/if}
   </svg>
 </section>
 
@@ -145,6 +157,9 @@
   .bt-harpline { fill: none; stroke: var(--st-vermillion); stroke-width: 1.4; }
   .bt-sheath { stroke: var(--st-amber); stroke-width: 3; }
   .bt-cg { stroke: var(--st-text-3); stroke-dasharray: 3 2; stroke-width: 0.6; }
+  .bt-head { display: flex; align-items: baseline; gap: 6px; }
+  .bt-lab { font-size: 6px; fill: var(--st-text-3); font-family: var(--st-mono); }
+  .bt-lab.end { text-anchor: end; }
   .bt-t { width: 100%; border-collapse: collapse; font-size: 0.68rem; }
   .bt-t th { text-align: left; font-weight: 500; color: var(--st-text-3); padding: 2px; }
   .bt-t input { width: 100%; min-width: 0; font-size: 0.7rem; }

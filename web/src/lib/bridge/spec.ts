@@ -4,7 +4,7 @@
  * analysis model is generated from it (`generate.ts`) and it travels with the project in the
  * model's `bridge` group (`apply.ts`).
  */
-import { planFromVertices, type Alignment, type PlanVertex } from './alignment';
+import { groundAt, planArcs, planFromVertices, profileAt, type Alignment, type PlanVertex } from './alignment';
 import { DEFAULT_CUSTOM_I, GIRDER_CATALOG, boxProps, iProps, strandSlots, type BoxDims, type IDims } from './girders';
 import { defaultProfile, defaultTendons, type TendonSpec } from './tendons';
 
@@ -45,7 +45,12 @@ export interface DeckSpec {
   diaphragms: number;
   diaphragmThickness: number;
   fcGirder: number; fciGirder: number; fcDeck: number;
+  /** Lanes fixed where they are striped; empty or absent, the design lanes go wherever they load most. */
+  lanes?: LaneDef[];
 }
+
+/** A lane by its centre, measured to the left of the axis, and its width, m. */
+export interface LaneDef { center: number; width: number }
 
 export interface StrandRow { y: number; count: number; debondCount: number; debondLength: number }
 
@@ -106,6 +111,11 @@ export interface BridgeSpec {
   /** Elements along each span. */
   perSpan: number;
 }
+
+/** Height of a bearing between the soffit and its seat, m. */
+export const BEARING_H = 0.1;
+/** Largest plan angle a span of precast girders may turn through: they are cast straight and the deck follows the curve over them. */
+export const MAX_GIRDER_TURN = 12;
 
 export const STRAND_AREA: Readonly<Record<string, number>> = Object.freeze({ '12.7': 98.7e-6, '15.2': 140e-6 });
 
@@ -203,6 +213,47 @@ export function girderOffsets(d: DeckSpec): number[] {
 
 export const totalLength = (s: BridgeSpec) => s.spans.reduce((n, l) => n + l, 0);
 
+/** Distance along the axis of each support. */
+export function supportStations(s: BridgeSpec): number[] {
+  const out = [0];
+  for (const l of s.spans) out.push(out[out.length - 1]! + l);
+  return out;
+}
+
+/** Depth from the top of the deck to its soffit. */
+export function soffitDepth(d: DeckSpec): number {
+  return d.type === 'girders' ? d.slab + d.haunch + girderDims(d).h : d.type === 'box' ? d.box.h : d.slab;
+}
+
+/** Each support's column height under the cap at the axis: as typed, or down to the ground when there is one; null for abutments. */
+export function pierHeights(s: BridgeSpec): Array<number | null> {
+  const at = supportStations(s), depth = soffitDepth(s.deck);
+  return s.supports.map((sp, k) => {
+    if (sp.kind !== 'pier') return null;
+    const g = groundAt(s.alignment, at[k]!);
+    return g === null ? sp.pier.height : profileAt(s.alignment, at[k]!) - depth - BEARING_H - sp.pier.capDepth - g;
+  });
+}
+
+/** The angle the plan turns through along each span, degrees. */
+export function spanTurns(s: BridgeSpec): number[] {
+  const at = supportStations(s), arcs = planArcs(s.alignment);
+  return s.spans.map((_, k) => arcs.reduce((n, a) => n + Math.max(0, Math.min(at[k + 1]!, a.s + a.length) - Math.max(at[k]!, a.s)) / Math.abs(a.radius), 0) * (180 / Math.PI));
+}
+
+/** The lanes across the roadway, left edge and right edge (t), as the analysis loads them; by the code they are drawn from the left. */
+export function laneBands(d: DeckSpec): { fixed: boolean; bands: Array<{ left: number; right: number }> } {
+  if (d.lanes && d.lanes.length > 0) return { fixed: true, bands: d.lanes.map((l) => ({ left: l.center + l.width / 2, right: l.center - l.width / 2 })) };
+  const road = roadway(d), n = designLanes(road.width), w = n > 0 ? Math.min(3.6, road.width / n) : 0;
+  return { fixed: false, bands: Array.from({ length: n }, (_, i) => ({ left: road.left - i * w, right: road.left - (i + 1) * w })) };
+}
+
+/** Lanes striped evenly across the roadway, as many as the code's design lanes. */
+export function evenLanes(d: DeckSpec): LaneDef[] {
+  const road = roadway(d), n = Math.max(1, designLanes(road.width)), w = road.width / n;
+  return Array.from({ length: n }, (_, i) => ({ center: Math.round((road.left - (i + 0.5) * w) * 1000) / 1000, width: Math.round(w * 1000) / 1000 }));
+}
+
 export interface SpecIssue { key: string; params?: Record<string, string | number> }
 
 /** What keeps the spec from making a bridge, each as an i18n key under `bridge.issue`. */
@@ -213,10 +264,18 @@ export function specIssues(s: BridgeSpec): SpecIssue[] {
   s.spans.forEach((l, i) => { if (!(l >= 3 && l <= 250)) out.push({ key: 'spanLength', params: { n: i + 1 } }); });
   if (s.supports.length !== s.spans.length + 1) out.push({ key: 'supportCount' });
   if (s.alignment.profile.some((q, i) => i > 0 && !(q.s >= s.alignment.profile[i - 1]!.s + 2))) out.push({ key: 'profileOrder' });
+  const ground = s.alignment.ground;
+  if (ground && ground.some((q, i) => i > 0 && !(q.s >= ground[i - 1]!.s + 2))) out.push({ key: 'groundOrder' });
+  const heights = pierHeights(s);
   s.supports.forEach((sp, i) => {
     if (!(Math.abs(sp.skew) < 60)) out.push({ key: 'skew', params: { n: i + 1 } });
-    if (sp.kind === 'pier' && !(sp.pier.height > 0.5 && sp.pier.columns >= 1 && sp.pier.columnB > 0 && sp.pier.columnH > 0)) out.push({ key: 'pier', params: { n: i + 1 } });
+    if (sp.kind !== 'pier') return;
+    if (ground && ground.length > 0 && !(heights[i]! > 0.5)) out.push({ key: 'pierGround', params: { n: i + 1, h: Number((heights[i] ?? 0).toFixed(2)) } });
+    else if (!(heights[i]! > 0.5 && sp.pier.columns >= 1 && sp.pier.columnB > 0 && sp.pier.columnH > 0)) out.push({ key: 'pier', params: { n: i + 1 } });
   });
+  const tight = planArcs(s.alignment).reduce((m, a) => Math.min(m, Math.abs(a.radius)), Infinity);
+  if (tight < d.width) out.push({ key: 'radius', params: { r: Number(tight.toFixed(1)), w: d.width } });
+  else if (d.type === 'girders') spanTurns(s).forEach((deg, k) => { if (deg > MAX_GIRDER_TURN) out.push({ key: 'curvedSpan', params: { n: k + 1, deg: Number(deg.toFixed(1)), max: MAX_GIRDER_TURN } }); });
   if (s.supports[0]?.kind === 'pier' || s.supports.at(-1)?.kind === 'pier') out.push({ key: 'endsAreAbutments' });
   const holds = (i: number) => s.supports[i]?.bearing === 'fixed' || s.supports[i]?.bearing === 'elastomeric';
   let unit: number[] = [];
@@ -229,6 +288,11 @@ export function specIssues(s: BridgeSpec): SpecIssue[] {
   });
   const road = roadway(d);
   if (!(road.width >= 3)) out.push({ key: 'roadway' });
+  else if (d.lanes && d.lanes.length > 0) {
+    const bands = laneBands(d).bands.sort((a, b) => b.left - a.left);
+    const bad = bands.some((b, i) => !(b.left - b.right >= 3 - 1e-6) || b.left > road.left + 1e-6 || b.right < road.right - 1e-6 || (i > 0 && b.left > bands[i - 1]!.right + 1e-6));
+    if (bad) out.push({ key: 'lanes' });
+  }
   if (!(d.width > 0 && d.slab > 0.1 && d.slab < 2)) out.push({ key: 'deckSection' });
   if (d.type === 'girders') {
     if (!(d.girderCount >= 2 && d.girderCount <= 20)) out.push({ key: 'girderCount' });

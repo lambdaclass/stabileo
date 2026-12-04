@@ -2,13 +2,15 @@
 #### Bridge mode in PRO: girder, slab and box decks generated from their description and checked to CIRSOC 801/802 (2026-12-04)
 
 A Bridge tool beside Building, under More tools, in seven steps:
-- the axis: its plan drawn by vertices as in CAD, each corner rounded by a circular arc, and a vertical profile with parabolic curves, both draggable;
-- the spans over abutments and piers: skew, fixed, guided, free or elastomeric bearings, continuity over each pier, pier columns and cap;
-- the deck: precast AASHTO Type II–VI or a custom I under a composite slab, a solid slab, or a single-cell box, drawn to scale with its design lanes;
+- the axis: its plan drawn by vertices as in CAD, each corner rounded by a circular arc, a vertical profile with parabolic curves, and the ground under it, all draggable;
+- the spans over abutments and piers: skew, fixed, guided, free or elastomeric bearings, continuity over each pier, pier columns and cap, the piers reaching down to the ground when there is one;
+- the deck: precast AASHTO Type II–VI or a custom I under a composite slab, a solid slab, or a single-cell box, drawn to scale with its lanes, either the code's design lanes or lanes fixed where they are striped;
 - the strands of precast girders, clicked onto the section, with sheathing and harping;
 - or, for slab and box decks, the post-tensioning tendons and their profile;
 - the loads and design data;
 - the results.
+
+Each step's drawing carries dimensions, which can be turned off, named like the fields they measure and lit while one is edited. A curve tighter than the deck is wide, or a span of precast girders turning more than 12° in plan, is refused.
 
 It is written into the model as ordinary nodes, members, sections, supports and load cases in one undo step; applying again replaces only what it wrote, keeps the nodes members drawn by hand still use, and leaves the bridge out of the project's self-weight rules. The roadway and lanes are drawn on the deck in 3D.
 
@@ -32,6 +34,6 @@ Pretensioned girders and post-tensioned deck lines are checked to CIRSOC 802, an
 - camber;
 - the design load rating factor of AASHTO MBE.
 
-The girder workbench, docked under the model, draws them along the span and exports them to CSV, and the bridge prints to an HTML calculation report.
+The girder workbench, docked under the model, picks a girder from a map of girders by spans with each one's governing ratio, selects it in the model, draws its checks along the span and exports them to CSV, and the bridge prints to an HTML calculation report.
 
 The engine gains `compute_influence_matrix_3d`, the responses at chosen member ends to a unit load at each of many nodes from one direct factorization, recovering only the members asked for.

@@ -96,4 +96,43 @@ test.describe('@smoke bridge mode', () => {
     await expect(page.getByTestId('bridge-chart-prestress')).toBeVisible();
     await expect(page.getByTestId('bridge-wb-checks')).toContainText('5.9.4.2.2');
   });
+
+  test('stands the piers on the ground, fixes striped lanes, keeps Delete in the panel and picks girders on the workbench map', async ({ pro: page }) => {
+    await page.getByTestId('pr-stage-model').click();
+    await ribbonCmd(page, 'bridge');
+    await expect(page.getByTestId('bridge-elevation-profile')).toBeVisible();
+    await page.getByTestId('bridge-ground-on').check();
+    await expect(page.getByTestId('bridge-ground-table').locator('tbody tr')).toHaveCount(2);
+    await page.getByTestId('bridge-ground-z-1').fill('-12');
+    await page.getByTestId('bridge-ground-z-1').press('Tab');
+    await page.getByTestId('bridge-profile-card').getByTestId('bridge-dims').uncheck();
+    await expect(page.getByTestId('bridge-elevation-profile').locator('[data-dim]')).toHaveCount(0);
+    await page.getByTestId('bridge-profile-card').getByTestId('bridge-dims').check();
+
+    await page.getByTestId('bridge-tab-spans').click();
+    await expect(page.getByTestId('bridge-pier-height-1')).toBeDisabled();
+    await expect(page.getByTestId('bridge-elevation-spans').locator('[data-dim="span0"]')).toBeVisible();
+
+    await page.getByTestId('bridge-tab-deck').click();
+    await page.getByTestId('bridge-lanes-fixed').click();
+    await expect(page.getByTestId('bridge-lane-table').locator('tbody tr')).toHaveCount(2);
+    await page.getByTestId('bridge-lane-width-0').fill('2');
+    await page.getByTestId('bridge-lane-width-0').press('Tab');
+    await expect(page.getByTestId('bridge-issues')).toBeVisible();
+    await page.getByTestId('bridge-lane-even').click();
+    await expect(page.getByTestId('bridge-issues')).toHaveCount(0);
+
+    await page.getByTestId('bridge-run').click();
+    await expect(page.getByTestId('bridge-checks')).toBeVisible({ timeout: 30_000 });
+    await page.getByTestId('bridge-check-row-0').click();
+    await expect(page.getByTestId('bridge-wb-picker')).toBeVisible();
+    await page.getByTestId('bridge-wb-cell-2-1').click();
+    await expect(page.getByTestId('bridge-wb-cell-2-1')).toHaveClass(/\bon\b/);
+    const members = await page.evaluate(() => window.__stabileo.elementIds().length);
+    await page.getByTestId('bridge-wb-next').click();
+    await page.keyboard.press('Delete');
+    await page.getByTestId('bridge-tab-axis').click();
+    await page.keyboard.press('Backspace');
+    expect(await page.evaluate(() => window.__stabileo.elementIds().length)).toBe(members);
+  });
 });

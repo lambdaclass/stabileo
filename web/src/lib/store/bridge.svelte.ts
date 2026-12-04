@@ -4,8 +4,9 @@
  * the model first when it changed, so what is checked is always the model on screen.
  */
 import { designFingerprint, hashString } from './design-fingerprint';
-import { t } from '../i18n';
+import { t, tp } from '../i18n';
 import { applyBridge, bridgeData, missingFromModel, type BridgeMap } from '../bridge/apply';
+import { uiStore } from './ui.svelte';
 import { analyzeBridge, type BridgeResults } from '../bridge/analysis';
 import { checkGirders, type GirderCheck } from '../bridge/checks';
 import { checkDeckLines } from '../bridge/checks-deck';
@@ -20,6 +21,11 @@ function caseNames() {
   return { DC1: t('bridge.case.DC1'), DC2: t('bridge.case.DC2'), DC3: t('bridge.case.DC3'), DW: t('bridge.case.DW'), PS: t('bridge.case.PS'), PSLT: t('bridge.case.PSLT'), TU: t('bridge.case.TU'), BR: t('bridge.case.BR') };
 }
 
+const DIMS_KEY = 'stabileo-bridge-dims';
+function readDims(): boolean {
+  try { return localStorage.getItem(DIMS_KEY) !== '0'; } catch { return true; }
+}
+
 class BridgeUi {
   step = $state<BridgeStep>('axis');
   draft = $state<BridgeSpec>(defaultBridgeSpec());
@@ -30,9 +36,14 @@ class BridgeUi {
   running = $state(false);
   progress = $state(0);
   error = $state<string | null>(null);
+  /** What of the bridge was deleted from the model by hand when the last run was refused for it. */
+  missing = $state<{ nodes: number; elements: number } | null>(null);
   /** The girder (index into `checks`) the workbench shows, and whether it is open. */
   focus = $state(0);
   dock = $state(false);
+  /** Dimensions on the step drawings, and the one whose field is being edited. */
+  dims = $state(readDims());
+  hot = $state<string | null>(null);
   private resultsFor = '';
 
   get issues(): SpecIssue[] { return specIssues(this.draft); }
@@ -58,6 +69,7 @@ class BridgeUi {
   /** Write the draft into the model: one undo step, replacing the bridge written before. */
   apply(): BridgeMap | null {
     if (this.issues.length) return null;
+    this.missing = null; this.error = null;
     const spec = clone($state.snapshot(this.draft) as BridgeSpec);
     const map = applyBridge(spec, caseNames(), t('bridge.title'));
     this.seen = JSON.stringify(spec);
@@ -66,16 +78,30 @@ class BridgeUi {
     return map;
   }
 
+  /** Show a girder (or deck line) on the workbench and select its members in the model. */
+  pick(i: number): void {
+    this.focus = i;
+    const data = bridgeData(), c = this.checks[i];
+    const line = c ? data?.map.lines[c.line] : undefined;
+    if (c && line) uiStore.selectElements(line.stations.filter((s) => c.span < 0 || s.span === c.span).map((s) => s.member));
+  }
+
+  /** Write the bridge again over what was deleted by hand, then run. */
+  async rebuild(): Promise<void> {
+    this.apply();
+    await this.run();
+  }
+
   /** Apply if needed, then solve and check. */
   async run(): Promise<void> {
     if (this.running) return;
-    this.error = null;
+    this.error = null; this.missing = null;
     if (this.issues.length) { this.error = t('bridge.run.issues'); return; }
     let data = bridgeData();
     if (this.dirty || !data) { this.apply(); data = bridgeData(); }
     if (!data) return;
     const missing = missingFromModel(data.map);
-    if (missing.elements || missing.nodes) { this.error = t('bridge.run.edited'); return; }
+    if (missing.elements || missing.nodes) { this.missing = missing; this.error = tp('bridge.run.edited', { nodes: missing.nodes, members: missing.elements }); return; }
     this.running = true; this.progress = 0;
     try {
       const spec = data.spec;
@@ -96,6 +122,11 @@ class BridgeUi {
 
   private signature(): string {
     return `${designFingerprint()}:${hashString(JSON.stringify(bridgeData()?.spec ?? null))}`;
+  }
+
+  setDims(on: boolean): void {
+    this.dims = on;
+    try { localStorage.setItem(DIMS_KEY, on ? '1' : '0'); } catch { return; }
   }
 
   reset(): void {

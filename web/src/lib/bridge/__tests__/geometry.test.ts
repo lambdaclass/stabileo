@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { axisAt, offsetPoint, profileAt, formatChainage, type Alignment } from '../alignment';
+import { axisAt, offsetPoint, profileAt, formatChainage, groundAt, vertexRadii, type Alignment } from '../alignment';
 import { GIRDER_CATALOG, boxProps, iProps, rectProps, strandSlots } from '../girders';
-import { defaultBridgeSpec, designLanes, girderOffsets, roadway, specIssues } from '../spec';
+import { defaultBridgeSpec, designLanes, evenLanes, girderOffsets, laneBands, pierHeights, roadway, setPlanVertices, soffitDepth, spanTurns, specIssues } from '../spec';
+import { generateBridge } from '../generate';
 
 const IN = 0.0254;
 const axis = (over: Partial<Alignment> = {}): Alignment => ({ x0: 0, y0: 0, bearing: 0, chainage: 0, plan: [{ kind: 'tangent', length: 100 }], profile: [{ s: 0, z: 0, curve: 0 }, { s: 100, z: 0, curve: 0 }], ...over });
@@ -102,5 +103,62 @@ describe('a plan drawn by its vertices', () => {
     expect(p.plan.every((s) => s.length > -1e-9)).toBe(true);
     expect(p.plan.find((s) => s.kind === 'arc')!.radius!).toBeLessThan(0);
     expect(p.plan.find((s) => s.kind === 'arc')!.radius!).toBeGreaterThan(-5000);
+  });
+});
+
+describe('the ground, the curves and the lanes', () => {
+  it('stands the piers on the ground and refuses one the ground leaves too short', () => {
+    const s = defaultBridgeSpec();
+    s.alignment.ground = [{ s: 0, z: -10 }, { s: 60, z: -4 }];
+    expect(groundAt(s.alignment, 30)).toBeCloseTo(-7, 12);
+    expect(groundAt(s.alignment, 90)).toBe(-4);
+    const h = pierHeights(s);
+    expect(h[0]).toBeNull();
+    expect(h[1]).toBeCloseTo(7 - soffitDepth(s.deck) - 0.1 - s.supports[1]!.pier.capDepth, 9);
+    expect(specIssues(s)).toEqual([]);
+    const bases = generateBridge(s).nodes.filter((n) => n.key.startsWith('base1:'));
+    expect(bases).toHaveLength(2);
+    for (const b of bases) expect(b.z).toBeCloseTo(-7, 9);
+    s.alignment.ground = [{ s: 0, z: -2 }, { s: 60, z: -2 }];
+    expect(specIssues(s)).toContainEqual({ key: 'pierGround', params: { n: 2, h: Number(pierHeights(s)[1]!.toFixed(2)) } });
+    s.alignment.ground = [{ s: 0, z: -9 }, { s: 1, z: -9 }];
+    expect(specIssues(s).map((i) => i.key)).toContain('groundOrder');
+  });
+
+  it('refuses a curve tighter than the deck and a span of precast girders that turns more than 12°', () => {
+    const s = defaultBridgeSpec();
+    setPlanVertices(s, [{ x: 12.1, y: -1, r: 0 }, { x: 40.2, y: 12.1, r: 200 }, { x: 51.1, y: 1.7, r: 200 }, { x: 62.2, y: 11.3, r: 200 }, { x: 66, y: -0.8, r: 0 }]);
+    const r = vertexRadii(s.alignment.vertices!);
+    expect(r[0]).toBe(0);
+    expect(r[1]).toBeLessThan(20);
+    expect(specIssues(s).map((i) => i.key)).toContain('radius');
+
+    const curved = (R: number, type: 'girders' | 'slab') => {
+      const c = defaultBridgeSpec();
+      c.deck.type = type;
+      if (type === 'slab') c.deck.slab = 0.6;
+      c.alignment = { ...c.alignment, vertices: undefined, plan: [{ kind: 'arc', length: 60, radius: R }] };
+      return c;
+    };
+    expect(spanTurns(curved(100, 'girders'))[0]).toBeCloseTo((30 / 100) * (180 / Math.PI), 9);
+    expect(specIssues(curved(100, 'girders'))).toContainEqual({ key: 'curvedSpan', params: { n: 1, deg: 17.2, max: 12 } });
+    expect(specIssues(curved(150, 'girders')).map((i) => i.key)).not.toContain('curvedSpan');
+    expect(specIssues(curved(100, 'slab')).map((i) => i.key)).not.toContain('curvedSpan');
+    expect(specIssues(curved(8, 'slab')).map((i) => i.key)).toContain('radius');
+  });
+
+  it('spreads striped lanes over the roadway and refuses one that is narrow, outside it or over another', () => {
+    const s = defaultBridgeSpec();
+    s.deck.lanes = evenLanes(s.deck);
+    expect(s.deck.lanes).toEqual([{ center: 2.525, width: 5.05 }, { center: -2.525, width: 5.05 }]);
+    expect(laneBands(s.deck)).toEqual({ fixed: true, bands: [{ left: 5.05, right: 0 }, { left: 0, right: -5.05 }] });
+    expect(specIssues(s)).toEqual([]);
+    for (const lanes of [[{ center: 0, width: 2.8 }], [{ center: 4, width: 3.6 }], [{ center: 1, width: 3.6 }, { center: -1, width: 3.6 }]]) {
+      s.deck.lanes = lanes;
+      expect(specIssues(s).map((i) => i.key)).toContain('lanes');
+    }
+    delete s.deck.lanes;
+    expect(laneBands(s.deck).fixed).toBe(false);
+    expect(laneBands(s.deck).bands).toHaveLength(2);
   });
 });

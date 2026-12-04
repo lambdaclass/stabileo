@@ -70,5 +70,23 @@ describe('the design live load over an influence surface', () => {
     const walk = liveEnvelope(v, w, { hog: null }, { ...aashto(2, 3.6), pedestrian: 3.6 }).max - liveEnvelope(v, w, { hog: null }, aashto(2, 3.6)).max;
     expect(walk).toBeCloseTo(3.6 * 3 * 50, 6);
   });
-});
 
+  it('keeps striped lanes where they are, moves the loaded width only inside each, and loads the lanes that add', () => {
+    const il = (x: number) => (x <= 10 ? x / 2 : (20 - x) / 2);
+    const { smp, values } = deck(10.1, 20, il);
+    const perLane = 1.33 * (145 * 5 + 145 * 2.85 + 35 * 2.85) + (9.3 * 20 * 20) / 8;
+    expect(liveEnvelope(values, smp, { hog: null }, { ...aashto(2, 3.6), fixed: [[-5.05, -1.45], [-1.45, 2.15]] }).max).toBeCloseTo(2 * perLane, 6);
+    expect(liveEnvelope(values, smp, { hog: null }, { ...aashto(1, 3.6), fixed: [[-5.05, -1.45]] }).max).toBeCloseTo(1.2 * perLane, 6);
+    const s = Array.from({ length: 21 }, (_, i) => i);
+    const grid: DeckGrid = { columns: [{ t: 5.05, s, node: s.map((i) => i + 1) }, { t: -5.05, s, node: s.map((i) => 100 + i) }], roadLeft: 5.05, roadRight: -5.05, sidewalks: [] };
+    const ids = [...grid.columns[0]!.node, ...grid.columns[1]!.node];
+    const v = Float64Array.from(ids.map((id) => (id >= 100 ? 0 : il(id - 1))));
+    const w = sampleDeck(grid, new Map(ids.map((id, k) => [id, k])), 0.1);
+    const floating = liveEnvelope(v, w, { hog: null }, aashto(1, 3.6)).max;
+    const farRight = liveEnvelope(v, w, { hog: null }, { ...aashto(1, 3.6), fixed: [[-5.05, -1.45]] }).max;
+    const farLeft = liveEnvelope(v, w, { hog: null }, { ...aashto(1, 3.6), fixed: [[1.45, 5.05]] }).max;
+    expect(farRight).toBeGreaterThan(0);
+    expect(farRight).toBeLessThan(0.5 * floating);
+    expect(farLeft).toBeCloseTo(floating, 6);
+  });
+});
