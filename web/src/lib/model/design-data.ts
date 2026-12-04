@@ -74,6 +74,8 @@ export interface ProjectDesignData {
   fire?: import('./special-elements').FireSettings;
   /** Corbels, coupling beams, beam openings, masonry walls, infills and connections (`store/special-elements.ts`). */
   specialElements?: import('./special-elements').SpecialElementsData;
+  /** The code the steel verification sheets check to (`store/steel-sheets.svelte.ts`). */
+  steelSheets?: { code?: import('../steel-sheets/codes').SteelSheetCode };
   /** The foreign codes the project also designs to, by material (`store/foreign-design.ts`). */
   foreignCodes?: import('./foreign-codes').ForeignCodes;
   /** The price bases, the one in use and the summary shares of the budget (`store/budget.ts`). */
@@ -206,6 +208,7 @@ export function migrateDesignData(raw: unknown): ProjectDesignData {
     ...(e.fire && typeof e.fire === 'object' ? { fire: e.fire as ProjectDesignData['fire'] } : {}),
     ...(e.specialElements && typeof e.specialElements === 'object' ? { specialElements: e.specialElements as ProjectDesignData['specialElements'] } : {}),
     ...(e.foreignCodes && typeof e.foreignCodes === 'object' ? { foreignCodes: e.foreignCodes as ProjectDesignData['foreignCodes'] } : {}),
+    ...((code) => (typeof code === 'string' && ['cirsoc301-2018', 'aisc360-22', 'en1993-1-1'].includes(code) ? { steelSheets: { code: code as NonNullable<ProjectDesignData['steelSheets']>['code'] } } : {}))((e.steelSheets as { code?: unknown } | undefined)?.code),
     ...(e.site && typeof e.site === 'object' && Array.isArray((e.site as { phases?: unknown }).phases) ? { site: e.site as ProjectDesignData['site'] } : {}),
     ...(e.architecture && typeof e.architecture === 'object' && Array.isArray((e.architecture as { walls?: unknown }).walls) ? { architecture: e.architecture as ProjectDesignData['architecture'] } : {}),
     ...(e.federation && typeof e.federation === 'object' && Array.isArray((e.federation as { links?: unknown }).links) ? { federation: e.federation as ProjectDesignData['federation'] } : {}),

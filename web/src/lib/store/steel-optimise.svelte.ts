@@ -193,6 +193,38 @@ function groups(scope: OptimiseScope, ids?: readonly number[]) {
   return out;
 }
 
+/**
+ * Write a catalogue profile to a group's members. The section in place when the group asks for it
+ * and every member using it is in the group; otherwise each member takes its own section, keeping
+ * its orientation and reusing a section only when it is that profile with the same properties.
+ * Call inside `modelStore.batch` for one undoable edit.
+ */
+export function writeProfile(sectionId: number, elementIds: readonly number[], p: SteelProfile, wholeSection: boolean): void {
+  const full = profileToSectionFull(p);
+  const fields = { name: p.name, profileFamily: p.family, a: full.a, iy: full.iy, iz: full.iz, j: full.j, b: full.b, h: full.h, shape: full.shape, tw: full.tw, tf: full.tf, t: full.t };
+  // A section a member of variable section names at end J is shared too: that member is
+  // not designed, and an update in place would turn its taper round.
+  const allUsersChosen = [...modelStore.elements.values()].every(e =>
+    (e.sectionId !== sectionId || elementIds.includes(e.id)) && e.variableSection?.sectionJ !== sectionId);
+  if (wholeSection && allUsersChosen) {
+    // The section in place: every member sharing it follows.
+    modelStore.updateSection(sectionId, fields);
+  } else {
+    // Each member keeps its own orientation. A section is reused only when it is that
+    // catalogue profile with the same properties: a declared, drawn or built-up section of
+    // the same name carries other properties.
+    for (const id of elementIds) {
+      const rotation = modelStore.sections.get(modelStore.elements.get(id)!.sectionId)?.rotation ?? 0;
+      const existing = [...modelStore.sections.values()].find(s => {
+        if (s.composition || s.declared || s.drawn || s.built || (s.rotation ?? 0) !== rotation) return false;
+        return Object.entries(fields).every(([key, value]) => s[key as keyof typeof s] === value);
+      });
+      const sid = existing?.id ?? modelStore.addSection({ ...fields, rotation } as never);
+      modelStore.updateElementSection(id, sid);
+    }
+  }
+}
+
 function createSteelOptimise() {
   let rows = $state<OptimiseRow[]>([]);
   let applied = $state<AppliedRow[]>([]);
@@ -306,32 +338,7 @@ function createSteelOptimise() {
       const chosen = rows.filter((r) => keys.includes(r.key) && r.result.chosen && r.changes);
       if (chosen.length === 0) return;
       modelStore.batch(() => {
-        for (const r of chosen) {
-          const p = r.result.chosen!.profile;
-          const full = profileToSectionFull(p);
-          const fields = { name: p.name, profileFamily: p.family, a: full.a, iy: full.iy, iz: full.iz, j: full.j, b: full.b, h: full.h, shape: full.shape, tw: full.tw, tf: full.tf, t: full.t };
-          // A section a member of variable section names at end J is shared too: that member is
-          // not designed, and an update in place would turn its taper round.
-          const allUsersChosen = [...modelStore.elements.values()].every(e =>
-            (e.sectionId !== r.sectionId || r.elementIds.includes(e.id)) && e.variableSection?.sectionJ !== r.sectionId);
-          if (r.scope === 'section' && allUsersChosen) {
-            // The section in place: every member sharing it follows.
-            modelStore.updateSection(r.sectionId, fields);
-          } else {
-            // Each member keeps its own orientation. A section is reused only when it is that
-            // catalogue profile with the same properties: a declared, drawn or built-up section of
-            // the same name carries other properties.
-            for (const id of r.elementIds) {
-              const rotation = modelStore.sections.get(modelStore.elements.get(id)!.sectionId)?.rotation ?? 0;
-              const existing = [...modelStore.sections.values()].find(s => {
-                if (s.composition || s.declared || s.drawn || s.built || (s.rotation ?? 0) !== rotation) return false;
-                return Object.entries(fields).every(([key, value]) => s[key as keyof typeof s] === value);
-              });
-              const sid = existing?.id ?? modelStore.addSection({ ...fields, rotation } as never);
-              modelStore.updateElementSection(id, sid);
-            }
-          }
-        }
+        for (const r of chosen) writeProfile(r.sectionId, r.elementIds, r.result.chosen!.profile, r.scope === 'section');
       });
       applied = chosen.map((r) => ({ key: r.key, scope: r.scope, profileName: r.result.chosen!.profile.name, elementIds: r.elementIds, status: 'unchecked' as const }));
       appliedAt = modelStore.modelVersion;
