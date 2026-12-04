@@ -1,6 +1,8 @@
 defmodule StabileoAuth.Accounts do
   @moduledoc false
 
+  import Ecto.Query, only: [from: 2]
+
   alias StabileoRepo.Repo
   alias StabileoRepo.Schemas.Account
 
@@ -41,6 +43,23 @@ defmodule StabileoAuth.Accounts do
   def record_sign_in(%Account{} = account) do
     account
     |> Account.sign_in_changeset()
+    |> Repo.update()
+  end
+
+  @doc "Each session handed out marks the account active, from that session's address."
+  def touch_activity(account_id, ip_address) do
+    now = DateTime.utc_now() |> DateTime.truncate(:second)
+
+    set =
+      if ip_address, do: [last_active_at: now, last_ip: ip_address], else: [last_active_at: now]
+
+    {count, _} = Repo.update_all(from(a in Account, where: a.id == ^account_id), set: set)
+    if count == 1, do: :ok, else: {:error, :not_found}
+  end
+
+  def update_google_profile(%Account{} = account, claims) do
+    account
+    |> Account.google_profile_changeset(claims)
     |> Repo.update()
   end
 

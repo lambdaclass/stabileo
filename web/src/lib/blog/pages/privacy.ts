@@ -17,8 +17,8 @@ export const privacyPage: StandingPage = {
         {
           k: 'ul',
           items: [
-            'Cuenta: el nombre, el email y el identificador que nos pasa Google cuando entrás con tu cuenta de Google y, si los cargás, empresa, cargo, país e idioma. No guardamos contraseñas.',
-            'Sesiones: la dirección IP y el navegador de cada inicio de sesión, para proteger tu cuenta.',
+            'Cuenta: el nombre, el apellido, la foto, el email y el identificador que nos pasa Google cuando entrás con tu cuenta de Google y, si los cargás, empresa, cargo, país e idioma. No guardamos contraseñas.',
+            'Sesiones: la dirección IP y el navegador de cada inicio de sesión, para proteger tu cuenta, y cuándo usaste Stabileo por última vez. De la IP sacamos en nuestro servidor el país y la ciudad aproximados, sin enviarla a nadie, para saber desde dónde se usa.',
             'Consentimientos: qué aceptaste y cuándo, con la IP y el navegador desde los que lo hiciste.',
             'Proyectos en la nube: los que elegís guardar desde tu cuenta. Al crear tu cuenta viene activado que los usemos, anonimizados, para mejorar Stabileo, y lo podés apagar cuando quieras desde tu perfil.',
             'Comentarios: lo que nos escribís desde tu perfil y, si lo adjuntás, el modelo abierto.',
@@ -74,8 +74,8 @@ export const privacyPage: StandingPage = {
         {
           k: 'ul',
           items: [
-            'Account: the name, email and identifier Google passes us when you sign in with your Google account and, if you enter them, company, job title, country and language. We do not store passwords.',
-            'Sessions: the IP address and browser of each sign-in, to protect your account.',
+            'Account: the given and family name, photo, email and identifier Google passes us when you sign in with your Google account and, if you enter them, company, job title, country and language. We do not store passwords.',
+            'Sessions: the IP address and browser of each sign-in, to protect your account, and when you last used Stabileo. From the IP address we work out the approximate country and city on our own server, without sending it to anyone, to know where Stabileo is used from.',
             'Consents: what you accepted and when, with the IP address and browser you used.',
             'Cloud projects: the ones you choose to save from your account. When you create your account, using them, anonymized, to improve Stabileo is on, and you can turn it off at any time from your profile.',
             'Feedback: what you write to us from your profile and, if you attach it, the open model.',
@@ -131,8 +131,8 @@ export const privacyPage: StandingPage = {
         {
           k: 'ul',
           items: [
-            'Conta: o nome, o e-mail e o identificador que o Google nos repassa quando você entra com sua conta do Google e, se você informar, empresa, cargo, país e idioma. Não guardamos senhas.',
-            'Sessões: o endereço IP e o navegador de cada login, para proteger sua conta.',
+            'Conta: o nome, o sobrenome, a foto, o e-mail e o identificador que o Google nos repassa quando você entra com sua conta do Google e, se você informar, empresa, cargo, país e idioma. Não guardamos senhas.',
+            'Sessões: o endereço IP e o navegador de cada login, para proteger sua conta, e quando você usou o Stabileo pela última vez. A partir do IP calculamos no nosso servidor o país e a cidade aproximados, sem enviá-lo a ninguém, para saber de onde o Stabileo é usado.',
             'Consentimentos: o que você aceitou e quando, com o IP e o navegador usados.',
             'Projetos na nuvem: os que você escolhe salvar pela sua conta. Ao criar sua conta, o uso deles, anonimizados, para melhorar o Stabileo vem ativado, e você pode desativá-lo quando quiser no seu perfil.',
             'Comentários: o que você nos escreve pelo seu perfil e, se anexar, o modelo aberto.',
