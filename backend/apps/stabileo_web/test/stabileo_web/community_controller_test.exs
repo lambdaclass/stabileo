@@ -42,7 +42,7 @@ defmodule StabileoWeb.CommunityControllerTest do
              %{
                "country" => "AR",
                "city" => "La Plata",
-               "lat" => -34.92,
+               "lat" => -34.91,
                "lon" => -57.95,
                "count" => 3
              }
