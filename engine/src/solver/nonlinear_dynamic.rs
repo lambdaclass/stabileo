@@ -520,82 +520,118 @@ impl BandedMatrix {
             }
         }
 
-        // Exact power-of-two two-sided equilibration (2 row+column sweeps; zero mantissa rounding).
-        let mut row_max = try_vec_zeroed(n, "BandedLu row_max")?;
-        let mut col_max = try_vec_zeroed(n, "BandedLu col_max")?;
-        for sweep in 0..2 {
-            row_max.fill(0.0);
+        // Exact power-of-two two-sided equilibration computed strictly in integer exponent
+        // space BEFORE materializing scaled matrix entries, clamping shifts so no nonzero
+        // matrix entry can ever underflow to zero or overflow (e.g., A=[[2^600, 2^-600], [0, 2^-600]]).
+        let mut row_max_exp = vec![i32::MIN; n];
+        let mut row_min_exp = vec![i32::MAX; n];
+        let mut col_max_exp = vec![i32::MIN; n];
+        let mut col_min_exp = vec![i32::MAX; n];
+        for _sweep in 0..2 {
+            row_max_exp.fill(i32::MIN);
+            row_min_exp.fill(i32::MAX);
             for j in 0..n {
                 let col_j = j * stride;
                 let i_lo = j.saturating_sub(ku);
                 let i_hi = (j + kl).min(n - 1);
-                for (i, rmax) in row_max.iter_mut().enumerate().take(i_hi + 1).skip(i_lo) {
+                let cs = work.col_shift[j];
+                for i in i_lo..=i_hi {
                     let row = (kv as isize + i as isize - j as isize) as usize;
-                    let av = work.factors.data[col_j + row].abs();
-                    if av > *rmax {
-                        *rmax = av;
+                    let v = work.factors.data[col_j + row];
+                    if v != 0.0 {
+                        let (_, ev) = split_mantissa_exp(v);
+                        let eff = ev + work.row_shift[i] + cs;
+                        if eff > row_max_exp[i] {
+                            row_max_exp[i] = eff;
+                        }
+                        if eff < row_min_exp[i] {
+                            row_min_exp[i] = eff;
+                        }
                     }
                 }
             }
-            for (i, &rmax) in row_max.iter().enumerate() {
-                if rmax == 0.0 || !rmax.is_finite() {
+            for i in 0..n {
+                if row_max_exp[i] == i32::MIN {
                     return Err(format!(
                         "Singular or nonfinite banded matrix: zero/invalid row {i}"
                     ));
                 }
-                let (_, e_max) = split_mantissa_exp(rmax);
-                let target = (work.row_shift[i] - e_max).clamp(-960, 960);
-                let delta = (target - work.row_shift[i]).clamp(-960, 960);
-                if delta != 0 {
-                    let s = pow2_f64(delta);
-                    let j_lo = i.saturating_sub(kl);
-                    let j_hi = (i + ku).min(n - 1);
-                    for j in j_lo..=j_hi {
-                        let col_j = j * stride;
-                        let row = (kv as isize + i as isize - j as isize) as usize;
-                        work.factors.data[col_j + row] *= s;
-                    }
-                    work.row_shift[i] += delta;
-                }
+                let cur = work.row_shift[i];
+                let lo = (-1020 - row_min_exp[i]).max(-960 - cur);
+                let hi = (1020 - row_max_exp[i]).min(960 - cur);
+                let delta = if lo <= hi {
+                    (-row_max_exp[i]).clamp(lo, hi)
+                } else {
+                    0
+                };
+                work.row_shift[i] += delta;
             }
 
-            col_max.fill(0.0);
-            for (j, cmax) in col_max.iter_mut().enumerate() {
+            col_max_exp.fill(i32::MIN);
+            col_min_exp.fill(i32::MAX);
+            for j in 0..n {
                 let col_j = j * stride;
                 let i_lo = j.saturating_sub(ku);
                 let i_hi = (j + kl).min(n - 1);
-                let mut m_val = 0.0_f64;
+                let cs = work.col_shift[j];
+                let mut cmax = i32::MIN;
+                let mut cmin = i32::MAX;
                 for i in i_lo..=i_hi {
                     let row = (kv as isize + i as isize - j as isize) as usize;
-                    let av = work.factors.data[col_j + row].abs();
-                    if av > m_val {
-                        m_val = av;
+                    let v = work.factors.data[col_j + row];
+                    if v != 0.0 {
+                        let (_, ev) = split_mantissa_exp(v);
+                        let eff = ev + work.row_shift[i] + cs;
+                        if eff > cmax {
+                            cmax = eff;
+                        }
+                        if eff < cmin {
+                            cmin = eff;
+                        }
                     }
                 }
-                if m_val == 0.0 || !m_val.is_finite() {
+                if cmax == i32::MIN {
                     return Err(format!(
                         "Singular or nonfinite banded matrix: zero/invalid column {j}"
                     ));
                 }
-                *cmax = m_val;
-                if sweep == 0 || m_val > 2.0 || m_val < 0.5 {
-                    let (_, e_max) = split_mantissa_exp(m_val);
-                    let target = (work.col_shift[j] - e_max).clamp(-960, 960);
-                    let delta = (target - work.col_shift[j]).clamp(-960, 960);
-                    if delta != 0 {
-                        let s = pow2_f64(delta);
-                        for i in i_lo..=i_hi {
-                            let row = (kv as isize + i as isize - j as isize) as usize;
-                            work.factors.data[col_j + row] *= s;
-                        }
-                        work.col_shift[j] += delta;
-                        *cmax *= s;
+                col_max_exp[j] = cmax;
+                col_min_exp[j] = cmin;
+                let lo = (-1020 - cmin).max(-960 - cs);
+                let hi = (1020 - cmax).min(960 - cs);
+                let delta = if lo <= hi {
+                    (-cmax).clamp(lo, hi)
+                } else {
+                    0
+                };
+                work.col_shift[j] += delta;
+            }
+        }
+
+        // Materialize the equilibrated matrix in one pass; reject any shift that erases a nonzero.
+        for j in 0..n {
+            let col_j = j * stride;
+            let i_lo = j.saturating_sub(ku);
+            let i_hi = (j + kl).min(n - 1);
+            let cs = work.col_shift[j];
+            for i in i_lo..=i_hi {
+                let row = (kv as isize + i as isize - j as isize) as usize;
+                let v = work.factors.data[col_j + row];
+                if v != 0.0 {
+                    let shift = work.row_shift[i] + cs;
+                    let scaled = scale_by_pow2_checked(v, shift)?;
+                    if scaled == 0.0 {
+                        return Err(format!(
+                            "Banded equilibration erased nonzero entry A({i},{j})={v} under shift 2^{shift}"
+                        ));
                     }
+                    work.factors.data[col_j + row] = scaled;
                 }
             }
         }
 
         // Per-column equilibrated scale for local singularity detection
+        let mut col_max = try_vec_zeroed(n, "BandedLu col_max")?;
         for (j, cscale) in col_max.iter_mut().enumerate() {
             let col_j = j * stride;
             let i_lo = j.saturating_sub(ku);
@@ -823,14 +859,46 @@ impl BandedLu {
             return Ok(());
         }
 
-        // Apply exact power-of-two RHS shift + row equilibration D_r
-        let b_shift = if b_max > 1e100 || b_max < 1e-100 {
-            (-split_mantissa_exp(b_max).1).clamp(-960, 960)
-        } else {
+        // Apply exact power-of-two RHS shift + row equilibration D_r constrained by the full
+        // nonzero RHS exponent span so wide-dynamic-range RHS vectors (e.g., [2^600, 2^-600])
+        // never underflow a nonzero entry to zero.
+        let mut e_max = i32::MIN;
+        let mut e_min = i32::MAX;
+        for (i, &bi) in b.iter().enumerate() {
+            if bi != 0.0 {
+                let (_, eb) = split_mantissa_exp(bi);
+                let eff = eb + self.row_shift[i];
+                if eff > e_max {
+                    e_max = eff;
+                }
+                if eff < e_min {
+                    e_min = eff;
+                }
+            }
+        }
+        let b_shift = if e_max <= 400 && e_min >= -400 {
             0
+        } else {
+            let lo = (-1020 - e_min).max(-960);
+            let hi = (960 - e_max).min(960);
+            if lo <= hi {
+                (-((e_max + e_min) / 2)).clamp(lo, hi)
+            } else {
+                0
+            }
         };
         for (i, bi) in b.iter_mut().enumerate() {
-            *bi = scale_by_pow2_checked(*bi, self.row_shift[i] + b_shift)?;
+            let orig = *bi;
+            if orig != 0.0 {
+                let shift = self.row_shift[i] + b_shift;
+                let scaled = scale_by_pow2_checked(orig, shift)?;
+                if scaled == 0.0 {
+                    return Err(format!(
+                        "RHS equilibration erased nonzero entry b[{i}]={orig} under shift 2^{shift}"
+                    ));
+                }
+                *bi = scaled;
+            }
         }
 
         let kl = self.factors.kl;
@@ -2241,7 +2309,6 @@ impl ImkBilinState {
             }
         }
 
-        let min_step = 1e-15 * dth.abs();
         let f_tol = 1e-12 * p.my0;
         let mut work = 0.0_f64;
         let mut yielded = false;
@@ -2249,10 +2316,11 @@ impl ImkBilinState {
         let mut cur_f = f_a;
         let mut last_k = ku;
 
-        // Every iteration advances either to a single ray-envelope hit on the current
-        // linear envelope piece or straight to the next envelope corner (at most 3 corners
-        // -> <= 6 exact piecewise-linear pieces; 16 iterations is a strict upper bound).
-        for _iter in 0..16 {
+        // Every iteration advances strictly forward in IEEE-754 ordering either to a representable
+        // ray-envelope intersection (even when close to cur_th on stiff hinges) or straight to the
+        // next envelope corner (at most 3 corners -> <= 8 exact piecewise-linear pieces; 32 is a
+        // strict finite upper bound).
+        for _iter in 0..32 {
             let rem = th_b - cur_th;
             if rem == 0.0 || (dir > 0 && rem <= 0.0) || (dir < 0 && rem >= 0.0) {
                 break;
@@ -2266,16 +2334,16 @@ impl ImkBilinState {
                     continue;
                 }
                 let ok = if dir > 0 {
-                    c_th > cur_th + min_step && c_th < next_corner - min_step
+                    c_th > cur_th && c_th < next_corner
                 } else {
-                    c_th < cur_th - min_step && c_th > next_corner + min_step
+                    c_th < cur_th && c_th > next_corner
                 };
                 if ok {
                     next_corner = c_th;
                 }
             }
 
-            let th_piece_mid = 0.5 * (cur_th + next_corner);
+            let th_piece_mid = cur_th + 0.5 * (next_corner - cur_th);
             let (env_cur, env_piece_mid, k_env_fwd, env_corner) = if active_pos {
                 let (ec, _) = self.env_pos(p, cur_th);
                 let (em, km) = self.env_pos(p, th_piece_mid);
@@ -2300,7 +2368,9 @@ impl ImkBilinState {
                 (next_corner, env_corner, k_env_fwd, true)
             } else {
                 // Elastic ray from (cur_th, cur_f) with slope ku; check for a single hit
-                // against the active envelope line on (cur_th, next_corner).
+                // against the active envelope line on (cur_th, next_corner). Do not exclude
+                // representable intersections close to cur_th (e.g., stiff virgin yield
+                // th_y = 1e-18 inside a 0.02 rad step) so elastic + inelastic work is exact.
                 let mut target_th = next_corner;
                 let mut hit_env = false;
                 if (ku - k_env_fwd).abs() > diff_slope_tol(ku, k_env_fwd) {
@@ -2309,9 +2379,9 @@ impl ImkBilinState {
                     let th_hit = cur_th + (env_line_cur - cur_f) / (ku - k_env_fwd);
                     if th_hit.is_finite() {
                         let strictly_inside = if dir > 0 {
-                            th_hit > cur_th + min_step && th_hit < next_corner - min_step
+                            th_hit > cur_th && th_hit < next_corner
                         } else {
-                            th_hit < cur_th - min_step && th_hit > next_corner + min_step
+                            th_hit < cur_th && th_hit > next_corner
                         };
                         if strictly_inside {
                             target_th = th_hit;
@@ -6614,9 +6684,43 @@ fn sdof_integrate_dimensionless(
         ));
     }
 
+    // Exact power-of-two input normalization prevents subnormal underflow (e.g., ag = 2^-1074)
+    // and huge-amplitude overflow during linear recurrence propagation with zero mantissa rounding.
+    let mut max_ag = 0.0_f64;
+    for &v in ag {
+        let av = v.abs();
+        if av > max_ag {
+            max_ag = av;
+        }
+    }
+    if max_ag == 0.0 {
+        return Ok((0.0, 0.0, 0.0));
+    }
+    let ag_shift = if max_ag < pow2_f64(-200) || max_ag > pow2_f64(200) {
+        -split_mantissa_exp(max_ag).1
+    } else {
+        0
+    };
+
     for i in 0..n_intervals {
-        let f0 = if i < n { -ag[i] } else { 0.0 };
-        let f1 = if i + 1 < n { -ag[i + 1] } else { 0.0 };
+        let f0 = if i < n {
+            if ag_shift == 0 {
+                -ag[i]
+            } else {
+                scale_by_pow2_checked(-ag[i], ag_shift)?
+            }
+        } else {
+            0.0
+        };
+        let f1 = if i + 1 < n {
+            if ag_shift == 0 {
+                -ag[i + 1]
+            } else {
+                scale_by_pow2_checked(-ag[i + 1], ag_shift)?
+            }
+        } else {
+            0.0
+        };
         let xn = (a11 * x + a12 * y) + (b11 * f0 + b12 * f1);
         let yn = (a21 * x + a22 * y) + (b21 * f0 + b22 * f1);
         if !xn.is_finite() || !yn.is_finite() {
@@ -6635,7 +6739,14 @@ fn sdof_integrate_dimensionless(
     if !xmax.is_finite() {
         return Err("Nonfinite SDOF spectral acceleration".into());
     }
-    Ok((xmax, x, y))
+    if ag_shift == 0 {
+        Ok((xmax, x, y))
+    } else {
+        let xmax_out = scale_by_pow2_checked(xmax, -ag_shift)?;
+        let x_out = scale_by_pow2_checked(x, -ag_shift)?;
+        let y_out = scale_by_pow2_checked(y, -ag_shift)?;
+        Ok((xmax_out, x_out, y_out))
+    }
 }
 
 /// Convention string identifying how [`sdof_sa_exact_checked`] evaluates spectral peaks.
@@ -7703,7 +7814,70 @@ fn shewchuk_div_exact(exp: &[f64], n_f: f64, lower_sign: i8, scale_shift: i32) -
     let r_sum: f64 = rem.iter().copied().sum();
     q += r_sum / n_f;
 
+    // If scaling down by 2^{scale_shift} lands strictly below normal f64::MIN_POSITIVE
+    // (2^-1022), round directly onto the exact uniform subnormal grid (step = 2^-1074)
+    // using the full Shewchuk remainder so subnormal results never double-round.
+    if scale_shift < 0 && q.abs() < pow2_f64(-1022 - scale_shift) {
+        let grid_step = pow2_f64(-1074 - scale_shift);
+        let half_grid = 0.5 * grid_step;
+        let mut m = (q / grid_step).round() as i64;
+        for _ in 0..3 {
+            let q_grid = (m as f64) * grid_step;
+            rem.clear();
+            rem.extend_from_slice(exp);
+            let (p_hi, p_lo) = two_prod(q_grid, n_f);
+            shewchuk_grow(&mut rem, -p_hi);
+            shewchuk_grow(&mut rem, -p_lo);
+            shewchuk_compress(&mut rem);
+            let r_lead = *rem.last().unwrap_or(&0.0);
+            if r_lead == 0.0 && lower_sign == 0 {
+                break;
+            }
+            let dir: i64 = if r_lead != 0.0 {
+                if r_lead > 0.0 { 1 } else { -1 }
+            } else if lower_sign > 0 {
+                1
+            } else {
+                -1
+            };
+            let (hp_hi, hp_lo) = two_prod((dir as f64) * half_grid, n_f);
+            shewchuk_grow(&mut rem, -hp_hi);
+            shewchuk_grow(&mut rem, -hp_lo);
+            shewchuk_compress(&mut rem);
+            let cmp = *rem.last().unwrap_or(&0.0);
+            let step = if cmp == 0.0 {
+                if lower_sign != 0 {
+                    if (lower_sign as i64) * dir > 0 { dir } else { 0 }
+                } else if (m.unsigned_abs() & 1) == 1 {
+                    dir
+                } else {
+                    0
+                }
+            } else if cmp * (dir as f64) > 0.0 {
+                dir
+            } else {
+                0
+            };
+            if step == 0 {
+                break;
+            }
+            m += step;
+        }
+        let m_abs = m.unsigned_abs();
+        if m_abs == 0 {
+            return 0.0;
+        }
+        let sign_bit = if m < 0 { 1u64 << 63 } else { 0u64 };
+        // For 1 <= m_abs < 2^52 this constructs exact subnormal m_abs * 2^-1074;
+        // for m_abs == 2^52 it constructs exact normal 2^-1022 = f64::MIN_POSITIVE.
+        if m_abs <= (1u64 << 52) {
+            return f64::from_bits(sign_bit | m_abs);
+        }
+        return (m as f64) * grid_step * pow2_f64(scale_shift);
+    }
+
     // Exact round-to-nearest-even certification against the full Shewchuk remainder
+    // (for final values >= 2^-1022, multiplying by 2^{scale_shift} is exact with 0 ULP loss).
     for _ in 0..2 {
         rem.clear();
         rem.extend_from_slice(exp);
@@ -7720,10 +7894,6 @@ fn shewchuk_div_exact(exp: &[f64], n_f: f64, lower_sign: i8, scale_shift: i32) -
         } else {
             lower_sign as f64
         };
-        // If shifting down by 2^-512 enters subnormal range, skip normal-ULP adjustment
-        if scale_shift < 0 && q.abs() < pow2_f64(-1022 - scale_shift + 2) {
-            break;
-        }
         let q_next = if dir > 0.0 { q.next_up() } else { q.next_down() };
         if !q_next.is_finite() {
             break;
@@ -10413,6 +10583,91 @@ mod tests {
             br_small.attempt_eres.capacity() <= 8,
             "P1 #14 attempt_eres capacity {} must not eagerly reserve max_bisect+8",
             br_small.attempt_eres.capacity()
+        );
+    }
+
+    #[test]
+    fn test_round5_codex_imk_yield_work_banded_equil_rhs_sdof_and_subnormal_mean() {
+        // R5 P1 #1: Virgin stiff IMK hinge advancing 0 -> 0.02 must preserve exact yield-corner
+        // work (0.0208) identically whether unsplit or split at yield th_y = 1e-18.
+        let p = ImkBilinParams {
+            ke: 1e18,
+            my0: 1.0,
+            mc_my: 1.1,
+            dp: 0.025,
+            dpc: 0.16,
+            du: 0.4,
+            mres_my: 0.2,
+            lam_s: 1e9,
+            lam_c: 1e9,
+            lam_k: 1e9,
+            c_s: 1.0,
+            c_c: 1.0,
+            c_k: 1.0,
+        };
+        let s0 = ImkBilinState::initial(&p);
+        let (f_direct, k_direct, st_direct) = s0.eval_trial(&p, 0.02).unwrap();
+        let (_, _, st_mid) = s0.eval_trial(&p, p.my0 / p.ke).unwrap();
+        let (f_split, k_split, st_split) = st_mid.eval_trial(&p, 0.02).unwrap();
+        assert!((f_direct - 1.08).abs() < 1e-12 && (f_direct - f_split).abs() < 1e-12);
+        assert!((k_direct - k_split).abs() < 1e-12);
+        assert!(
+            (st_direct.e_exc - 0.0208).abs() < 1e-12,
+            "Unsplit stiff IMK work {} must match exact 0.0208",
+            st_direct.e_exc
+        );
+        assert!(
+            (st_direct.e_exc - st_split.e_exc).abs() < 1e-12
+                && (st_direct.signed_path_work - st_split.signed_path_work).abs() < 1e-12,
+            "Unsplit ({}) vs split ({}) IMK work mismatch",
+            st_direct.e_exc,
+            st_split.e_exc
+        );
+
+        // R5 P1 #2: Row equilibration must not erase off-diagonal s = 2^-600 in A = [[H, s], [0, s]]
+        let h_val = pow2_f64(600);
+        let s_val = pow2_f64(-600);
+        let mut a = BandedMatrix::new(2, 1, 1);
+        a.try_add(0, 0, h_val).unwrap();
+        a.try_add(0, 1, s_val).unwrap();
+        a.try_add(1, 1, s_val).unwrap();
+        let lu = a.factorize_lu().unwrap();
+        let mut rhs = [0.0, 1.0];
+        lu.solve_in_place(&mut rhs).unwrap();
+        assert_eq!(rhs[0], -s_val, "P1 #2 exact x[0] = -2^-600");
+        assert_eq!(rhs[1], h_val, "P1 #2 exact x[1] = 2^600");
+
+        // R5 P1 #3: RHS shift must preserve wide-dynamic-range [2^600, 2^-600] on A = I
+        let mut eye = BandedMatrix::new(2, 0, 0);
+        eye.try_add(0, 0, 1.0).unwrap();
+        eye.try_add(1, 1, 1.0).unwrap();
+        let lu_eye = eye.factorize_lu().unwrap();
+        let mut b_wide = [h_val, s_val];
+        lu_eye.solve_in_place(&mut b_wide).unwrap();
+        assert_eq!(b_wide[0], h_val);
+        assert_eq!(b_wide[1], s_val);
+
+        // R5 P2 #1: Subnormal SDOF record ag = 2^-1074 returns representable 2*2^-1074
+        let sub_s = f64::from_bits(1);
+        let ag_sub = vec![sub_s; 101];
+        let sa_sub = sdof_sa_exact_checked(&ag_sub, 0.01, 1.0, 0.0).unwrap();
+        assert_eq!(
+            sa_sub,
+            2.0 * sub_s,
+            "P2 #1 subnormal SDOF Sa must equal 2*2^-1074 (got {sa_sub:e})"
+        );
+
+        // R5 P2 #2: Subnormal signed mean avoids double-rounding on [k*s, (k+1)*s, (k+1)*s]
+        let k_sub = (1u64 << 51) as f64;
+        let v_lo = k_sub * sub_s;
+        let v_hi = (k_sub + 1.0) * sub_s;
+        let mean_sub = exact_signed_mean(&[v_lo, v_hi, v_hi]);
+        assert_eq!(
+            mean_sub.to_bits(),
+            v_hi.to_bits(),
+            "P2 #2 subnormal signed mean double-rounded: got {} vs expected {}",
+            mean_sub.to_bits(),
+            v_hi.to_bits()
         );
     }
 }

@@ -175,7 +175,11 @@ mod native_cli {
             self.commit_durable()
         }
 
-        fn commit_durable(mut self) -> Result<(), String> {
+        /// Atomically rename `self.tmp_path` onto `self.dest` and disarm temporary-file
+        /// cleanup WITHOUT syncing the parent directory yet. Callers performing multi-file
+        /// publication use this so companion rollback can be disarmed immediately once the
+        /// referencing manifest is visible on disk.
+        fn commit_rename_only(mut self) -> Result<PathBuf, String> {
             if let Err(e) = fs::rename(&self.tmp_path, &self.dest) {
                 return Err(format!(
                     "Failed atomically replacing {} from {}: {e}",
@@ -184,7 +188,40 @@ mod native_cli {
                 ));
             }
             self.guard.disarm();
-            sync_parent_dir(&self.parent)?;
+            Ok(self.parent.clone())
+        }
+
+        fn commit_durable(self) -> Result<(), String> {
+            let parent = self.commit_rename_only()?;
+            sync_parent_dir(&parent)?;
+            Ok(())
+        }
+
+        /// Copy Unix permission mode bits (`0o777`) from `existing` onto the staged temp file
+        /// prior to atomic rename so in-place replacement (e.g., `append-cgl` on a `0600` file)
+        /// never broadens file permissions.
+        fn preserve_unix_mode_from(&self, existing: &Path) -> Result<(), String> {
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::{MetadataExt, PermissionsExt};
+                let mode = fs::symlink_metadata(existing)
+                    .map_err(|e| format!("Failed reading permissions of {}: {e}", existing.display()))?
+                    .mode()
+                    & 0o777;
+                fs::set_permissions(&self.tmp_path, fs::Permissions::from_mode(mode)).map_err(
+                    |e| {
+                        format!(
+                            "Failed preserving Unix mode {:04o} on staged file {}: {e}",
+                            mode,
+                            self.tmp_path.display()
+                        )
+                    },
+                )?;
+            }
+            #[cfg(not(unix))]
+            {
+                let _ = existing;
+            }
             Ok(())
         }
 
@@ -282,7 +319,14 @@ mod native_cli {
             } else {
                 parent.join(format!(".{base_fname}.tmp.{pid}.{seq}.r{attempt}"))
             };
-            match OpenOptions::new().write(true).create_new(true).open(&tmp_path) {
+            let mut open_opts = OpenOptions::new();
+            open_opts.write(true).create_new(true);
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::OpenOptionsExt;
+                open_opts.mode(0o600);
+            }
+            match open_opts.open(&tmp_path) {
                 Ok(file) => {
                     let guard = OwnedFileGuard::new(tmp_path.clone());
                     return Ok((file, tmp_path, guard));
@@ -1005,6 +1049,43 @@ mod native_cli {
         Ok(())
     }
 
+    /// Verify that an input file path (e.g., seismic catalog) is distinct from BOTH an output
+    /// destination path AND its derived `.lock` sidecar path BEFORE acquiring any sidecar lock,
+    /// preventing lock acquisition from truncating or unlinking a caller-supplied input file.
+    fn ensure_input_distinct_from_output_and_sidecars(
+        input: &Path,
+        output: &Path,
+        input_label: &str,
+        output_label: &str,
+    ) -> Result<(), String> {
+        let _ = validate_output_path(output, output_label)?;
+        let lock_path = sidecar_lock_path(output)?;
+        let check = |p_out: &Path, l_out: &str| -> Result<(), String> {
+            ensure_distinct_paths(input, p_out, input_label, l_out)?;
+            let k1 = normalize_path_key(input)?;
+            let k2 = normalize_path_key(p_out)?;
+            if let (Some(par1), Some(par2), Some(leaf1), Some(leaf2)) = (
+                k1.parent(),
+                k2.parent(),
+                k1.file_name().and_then(|s| s.to_str()),
+                k2.file_name().and_then(|s| s.to_str()),
+            ) {
+                if par1 == par2 && par1.exists() && probe_same_dir_leaf_collision(par1, leaf1, leaf2)?
+                {
+                    return Err(format!(
+                        "Filesystem identity collision: {input_label} ({}) and {l_out} ({}) resolve to the same entry",
+                        input.display(),
+                        p_out.display()
+                    ));
+                }
+            }
+            Ok(())
+        };
+        check(output, output_label)?;
+        check(&lock_path, &format!("{output_label} sidecar lock"))?;
+        Ok(())
+    }
+
     /// Build a unique record lookup map, rejecting duplicate `record_id`s upfront.
     fn build_unique_record_map(
         catalog: &[GroundMotionRecord],
@@ -1151,12 +1232,13 @@ mod native_cli {
     }
 
     /// Canonical 48-case frozen OpenSeesPy 3.8.0 unit-oracle inventory:
-    /// 4 archetypes x 2 damping modes x 6 `(eq_key, rid, sa_g)` runs = 48 distinct cases.
-    const FROZEN_ORACLE_MODELS: &[&str] = &[
-        "4st_baseline",
-        "4st_omega_upper",
-        "8st_baseline",
-        "8st_omega_upper",
+    /// 4 archetypes (with expected reference mode counts: 4 for 4-story, 6 for 8-story)
+    /// x 2 damping modes x 6 `(eq_key, rid, sa_g)` runs = 48 distinct cases.
+    const FROZEN_ORACLE_MODELS: &[(&str, usize)] = &[
+        ("4st_baseline", 4),
+        ("4st_omega_upper", 4),
+        ("8st_baseline", 6),
+        ("8st_omega_upper", 6),
     ];
     const FROZEN_ORACLE_DAMPINGS: &[&str] = &["modal", "rayleigh_tangent"];
     const FROZEN_ORACLE_EQ_CASES: &[(&str, &str, f64)] = &[
@@ -1168,12 +1250,12 @@ mod native_cli {
         ("pazarcik2023_TK_3138_HNN_Sa0.70g", "pazarcik2023_TK_3138_HNN", 0.70),
     ];
 
-    /// Enforce completeness of the frozen 48-case oracle fixture so omitting any failing
-    /// row (e.g., removing L'Aquila to leave 47/47) or altering expected records/intensities
-    /// can never silently pass verification.
+    /// Enforce completeness of the frozen 48-case oracle fixture (including exact expected
+    /// reference mode counts per archetype) so omitting any failing row or truncating higher
+    /// modal periods can never silently pass verification.
     fn validate_frozen_oracle_inventory(oracle: &OracleFile, failures: &mut Vec<String>) {
         let mut missing_cases: Vec<String> = Vec::new();
-        for &mkey in FROZEN_ORACLE_MODELS {
+        for &(mkey, exp_modes) in FROZEN_ORACLE_MODELS {
             let Some(mval) = oracle.models.get(mkey) else {
                 missing_cases.push(format!("{mkey} (entire model)"));
                 continue;
@@ -1183,6 +1265,12 @@ mod native_cli {
                     missing_cases.push(format!("{mkey}/{dname} (entire damping case)"));
                     continue;
                 };
+                if dcase.periods_s.len() != exp_modes {
+                    failures.push(format!(
+                        "Frozen oracle inventory mismatch at {mkey}/{dname}: expected {exp_modes} reference periods, found {}",
+                        dcase.periods_s.len()
+                    ));
+                }
                 for &(ekey, exp_rid, exp_sa_g) in FROZEN_ORACLE_EQ_CASES {
                     match dcase.eq_runs.get(ekey) {
                         None => {
@@ -1222,7 +1310,7 @@ mod native_cli {
             ));
         }
         for mkey in oracle.models.keys() {
-            if !FROZEN_ORACLE_MODELS.contains(&mkey.as_str()) {
+            if !FROZEN_ORACLE_MODELS.iter().any(|&(k, _)| k == mkey.as_str()) {
                 failures.push(format!("Unexpected extra model '{mkey}' in frozen oracle"));
             }
         }
@@ -1406,7 +1494,13 @@ mod native_cli {
                                     ref_peak_idx = idx_r;
                                 }
                             }
-                            let ref_peak_drift = ref_u[ref_peak_idx] / h_tot;
+                            let ref_peak_u = ref_u[ref_peak_idx];
+                            let ref_peak_drift = ref_peak_u / h_tot;
+                            let ref_has_descending = ref_u
+                                .iter()
+                                .zip(ref_v.iter())
+                                .skip(ref_peak_idx + 1)
+                                .any(|(&ur, &vr)| ur > ref_peak_u + 1e-12 && vr < ref_peak_v);
                             let po_u_end = po.roof_disp_m.last().copied().unwrap_or(0.0);
                             let po_coverage = (po_u_end / ref_u_end).min(1.0);
                             let covered_ref_domain = po.achieved_roof_drift >= ref_peak_drift
@@ -1424,11 +1518,15 @@ mod native_cli {
                             // Verify pointwise pushover curve parity along covered reference points
                             let mut max_curve_err_pct = 0.0_f64;
                             let mut compared_pts = 0usize;
+                            let mut compared_post_peak_pts = 0usize;
                             for (&ur, &vr) in ref_u.iter().zip(ref_v.iter()) {
                                 if ur > po_u_end + 1e-9 {
                                     break;
                                 }
                                 compared_pts += 1;
+                                if ur > ref_peak_u + 1e-12 {
+                                    compared_post_peak_pts += 1;
+                                }
                                 let idx = po
                                     .roof_disp_m
                                     .partition_point(|&u| u < ur)
@@ -1450,6 +1548,11 @@ mod native_cli {
                                 let err_pct =
                                     100.0 * (v_interp - vr).abs() / dcase.pushover_vmax_n;
                                 max_curve_err_pct = max_curve_err_pct.max(err_pct);
+                            }
+                            if ref_has_descending && compared_post_peak_pts == 0 {
+                                failures.push(format!(
+                                    "{mkey}/{dname}: pushover compared 0 post-peak reference ordinates on descending branch (achieved u={po_u_end:.4} m vs ref peak {ref_peak_u:.4} m)"
+                                ));
                             }
                             if max_curve_err_pct > 2.0 {
                                 failures.push(format!(
@@ -1745,8 +1848,7 @@ mod native_cli {
     }
 
     fn cmd_run_suite(catalog_path: &Path, out_path: &Path) -> Result<(), String> {
-        let _ = validate_output_path(out_path, "out_path")?;
-        ensure_distinct_paths(catalog_path, out_path, "catalog", "out_path")?;
+        ensure_input_distinct_from_output_and_sidecars(catalog_path, out_path, "catalog", "out_path")?;
         let _out_lock = acquire_exclusive_lock(out_path)?;
         let t_start = Instant::now();
         let catalog = load_catalog_bin(catalog_path)?;
@@ -2107,6 +2209,21 @@ mod native_cli {
                 json_path.display()
             ));
         }
+        let doc_sa_conv = meta
+            .get("sa_convention")
+            .and_then(|v| v.as_str())
+            .ok_or_else(|| {
+                format!(
+                    "{}: missing required string meta.sa_convention (expected '{SA_CONVENTION_DISCRETE_SAMPLE_MAX}')",
+                    json_path.display()
+                )
+            })?;
+        if doc_sa_conv != SA_CONVENTION_DISCRETE_SAMPLE_MAX {
+            return Err(format!(
+                "{}: incompatible meta.sa_convention '{doc_sa_conv}' (expected '{SA_CONVENTION_DISCRETE_SAMPLE_MAX}')",
+                json_path.display()
+            ));
+        }
         let doc_gen = meta
             .get("document_generation")
             .and_then(|v| v.as_u64())
@@ -2196,6 +2313,19 @@ mod native_cli {
                 if s_constit != IMK_CONSTITUTIVE_VARIANT {
                     return Err(format!(
                         "{section}.{k} incompatible constitutive_variant '{s_constit}' (expected '{IMK_CONSTITUTIVE_VARIANT}')"
+                    ));
+                }
+                let s_sa_conv = suite
+                    .get("sa_convention")
+                    .and_then(|v| v.as_str())
+                    .ok_or_else(|| {
+                        format!(
+                            "{section}.{k} missing required string sa_convention (expected '{SA_CONVENTION_DISCRETE_SAMPLE_MAX}')"
+                        )
+                    })?;
+                if s_sa_conv != SA_CONVENTION_DISCRETE_SAMPLE_MAX {
+                    return Err(format!(
+                        "{section}.{k} incompatible sa_convention '{s_sa_conv}' (expected '{SA_CONVENTION_DISCRETE_SAMPLE_MAX}')"
                     ));
                 }
                 let ids = suite
@@ -2315,8 +2445,12 @@ mod native_cli {
     ///   the `.lock` protocol).
     fn cmd_append_cgl(catalog_path: &Path, json_path: &Path) -> Result<(), String> {
         reject_symlink_target(json_path, "append-cgl target")?;
-        let _ = validate_output_path(json_path, "json_path")?;
-        ensure_distinct_paths(catalog_path, json_path, "catalog", "json_path")?;
+        ensure_input_distinct_from_output_and_sidecars(
+            catalog_path,
+            json_path,
+            "catalog",
+            "json_path",
+        )?;
         let t_start = Instant::now();
         let catalog = load_catalog_bin(catalog_path)?;
         let _ = build_unique_record_map(&catalog)?;
@@ -2427,6 +2561,7 @@ mod native_cli {
         // inode + digest guard (mutual exclusion among cooperating writers is guaranteed by
         // `_lock_guard`; this check catches out-of-band external edits prior to rename).
         let (staged, _) = stage_temp_json(json_path, &doc)?;
+        staged.preserve_unix_mode_from(json_path)?;
         verify_unchanged_before_commit(json_path, initial_inode, &initial_doc_hash)?;
         staged.commit()?;
         println!(
@@ -2485,20 +2620,21 @@ mod native_cli {
     }
 
     /// Exact physical & compliance cache key hashing ALL fields of [`SmfDesignSpec`]
-    /// (including `p_floor_n`, `k_elf`, `v_base_n`, `delivered_base_shear_n`, numeric
+    /// (including `t1_est`, `p_floor_n`, `k_elf`, `v_base_n`, `delivered_base_shear_n`, numeric
     /// section properties `w_kgm/area/ix/zx/d/mp`, and exact [`DampingMode`] bits)
     /// that can affect dynamics, mass, modal periods, or [`ComplianceAudit`].
     fn exact_physical_cache_key(spec: &SmfDesignSpec, dmode: DampingMode) -> String {
         let mut key = String::with_capacity(512);
         let _ = write!(
             key,
-            "{}|{}|{:016x}|{:016x}|{:016x}|{:016x}|{:016x}|{:016x}|{:016x}|{:016x}|{:016x}|{:016x}|{:016x}|{}|B:",
+            "{}|{}|{:016x}|{:016x}|{:016x}|{:016x}|{:016x}|{:016x}|{:016x}|{:016x}|{:016x}|{:016x}|{:016x}|{:016x}|{}|B:",
             spec.n_stories,
             spec.n_bays,
             spec.l_bay.to_bits(),
             spec.h_story.to_bits(),
             spec.m_floor_kg.to_bits(),
             spec.p_floor_n.to_bits(),
+            spec.t1_est.to_bits(),
             spec.k_elf.to_bits(),
             spec.v_base_n.to_bits(),
             spec.delivered_base_shear_n.to_bits(),
@@ -2523,8 +2659,7 @@ mod native_cli {
     }
 
     fn cmd_run_v3(catalog_path: &Path, out_path: &Path) -> Result<(), String> {
-        let _ = validate_output_path(out_path, "out_path")?;
-        ensure_distinct_paths(catalog_path, out_path, "catalog", "out_path")?;
+        ensure_input_distinct_from_output_and_sidecars(catalog_path, out_path, "catalog", "out_path")?;
         let _out_lock = acquire_exclusive_lock(out_path)?;
         let t_start = Instant::now();
         let catalog = load_catalog_bin(catalog_path)?;
@@ -2970,18 +3105,20 @@ mod native_cli {
     /// creation, propagated parent-directory durability syncs, cross-directory relative
     /// references, post-creation rollback on manifest failure, and structured post-commit
     /// alias failure reporting.
-    fn publish_v4_supplement_pair_inner<S, M, F, H>(
+    fn publish_v4_supplement_pair_inner<S, M, F, H, D>(
         out_supp: &Path,
         out_static: &Path,
         static_payload: &S,
         build_manifest: F,
         before_manifest_commit: H,
+        sync_manifest_dir: D,
     ) -> Result<(PathBuf, String), String>
     where
         S: Serialize,
         M: Serialize,
         F: Fn(String, String, String, String) -> M,
         H: FnOnce(&Path) -> Result<(), String>,
+        D: Fn(&Path) -> Result<(), String>,
     {
         const MAX_GEN_ATTEMPTS: u32 = 16;
 
@@ -3042,11 +3179,21 @@ mod native_cli {
                 hook(&imm_static_path)?;
             }
 
-            // Switch the referencing manifest next with durable dir sync; if this fails,
-            // imm_rollback_guard cleans up our newly created companion and leaves prior
-            // out_static & out_supp completely intact.
-            staged_supp.commit_durable()?;
+            // Switch the referencing manifest next:
+            // - If rename itself fails, imm_rollback_guard cleans up our newly created companion
+            //   and leaves prior out_static & out_supp completely intact.
+            // - Once rename succeeds, the new manifest is ALREADY VISIBLE to readers, so disarm
+            //   imm_rollback_guard IMMEDIATELY BEFORE syncing the parent directory; a subsequent
+            //   directory-sync failure must NEVER unlink the companion of a live manifest.
+            let manifest_parent = staged_supp.commit_rename_only()?;
             imm_rollback_guard.disarm();
+            if let Err(e) = sync_manifest_dir(&manifest_parent) {
+                return Err(format!(
+                    "COMMITTED_MANIFEST_DIR_SYNC_UNCERTAIN: V4 manifest ({}) was renamed onto disk referencing immutable companion ({}, {DIGEST_ALG_NAME}={static_digest}); companion was preserved (NOT unlinked), but parent-directory sync failed so crash durability is uncertain: {e}",
+                    out_supp.display(),
+                    imm_static_path.display(),
+                ));
+            }
 
             // Update convenience alias last; if this fails, the manifest + immutable companion
             // are ALREADY durably committed, so report structured recovery guidance clearly.
@@ -3086,6 +3233,7 @@ mod native_cli {
             static_payload,
             build_manifest,
             |_| Ok(()),
+            sync_parent_dir,
         )
     }
 
@@ -3128,6 +3276,33 @@ mod native_cli {
             static_payload,
             build_manifest,
             before_manifest_commit,
+            sync_parent_dir,
+        )
+    }
+
+    #[cfg(test)]
+    fn publish_v4_supplement_pair_with_sync<S, M, F, D>(
+        out_supp: &Path,
+        out_static: &Path,
+        static_payload: &S,
+        build_manifest: F,
+        sync_manifest_dir: D,
+    ) -> Result<(PathBuf, String), String>
+    where
+        S: Serialize,
+        M: Serialize,
+        F: Fn(String, String, String, String) -> M,
+        D: Fn(&Path) -> Result<(), String>,
+    {
+        ensure_distinct_output_pair(out_supp, out_static, "out_v4_supp", "out_static_supp")?;
+        let _locks = acquire_pair_locks(out_supp, out_static)?;
+        publish_v4_supplement_pair_inner(
+            out_supp,
+            out_static,
+            static_payload,
+            build_manifest,
+            |_| Ok(()),
+            sync_manifest_dir,
         )
     }
 
@@ -3255,8 +3430,18 @@ mod native_cli {
         out_static: &Path,
     ) -> Result<(), String> {
         ensure_distinct_output_pair(out_supp, out_static, "out_v4_supp", "out_static_supp")?;
-        ensure_distinct_paths(cat_path, out_supp, "catalog", "out_v4_supp")?;
-        ensure_distinct_paths(cat_path, out_static, "catalog", "out_static_supp")?;
+        ensure_input_distinct_from_output_and_sidecars(
+            cat_path,
+            out_supp,
+            "catalog",
+            "out_v4_supp",
+        )?;
+        ensure_input_distinct_from_output_and_sidecars(
+            cat_path,
+            out_static,
+            "catalog",
+            "out_static_supp",
+        )?;
         let _pair_locks = acquire_pair_locks(out_supp, out_static)?;
 
         let catalog = load_catalog_bin(cat_path)?;
@@ -3745,6 +3930,32 @@ mod native_cli {
                 "P1 #15 expected coverage failure when ref curve exceeds achieved drift, got: {err}"
             );
 
+            // R5 P1 #4: Sole post-peak reference point at 1.05 * achieved_end (95.24% >= 90%
+            // displacement coverage, but 0 compared post-peak ordinates on descending branch) MUST FAIL.
+            let po_u_end = po.roof_disp_m.last().copied().unwrap();
+            let zero_post_peak_oracle = serde_json::json!({
+                "models": {
+                    "4st_baseline": {
+                        "damping_cases": {
+                            "modal": {
+                                "periods_s": m4.modal().periods,
+                                "pushover_Vmax_N": po.v_max_n,
+                                "pushover_roof_m": [0.0, po.v_max_roof_disp_m, 1.05 * po_u_end],
+                                "pushover_Vbase_N": [0.0, po.v_max_n, 0.0],
+                                "eq_runs": { "r1": good_eq }
+                            }
+                        }
+                    }
+                }
+            });
+            let p_zero_pp = dir.path().join("oracle_zero_post_peak.json");
+            fs::write(&p_zero_pp, serde_json::to_string(&zero_post_peak_oracle).unwrap()).unwrap();
+            let err_zpp = cmd_verify_oracle(&p_zero_pp, &cat).unwrap_err();
+            assert!(
+                err_zpp.contains("compared 0 post-peak reference ordinates"),
+                "R5 P1 #4 expected zero post-peak comparison failure, got: {err_zpp}"
+            );
+
             // Pushover without reference curve failing converged_to_target must fail (8st_baseline stops at ~5.28% < 8%)
             let m8 = SmfModel2D::build(design_3bay_smf(8, "baseline").unwrap()).unwrap();
             let po8 = m8.run_pushover(0.005, 0.08).unwrap();
@@ -4108,6 +4319,7 @@ mod native_cli {
                 "meta": {
                     "campaign_format": CAMPAIGN_FORMAT_V2_FIXED7,
                     "constitutive_variant": IMK_CONSTITUTIVE_VARIANT,
+                    "sa_convention": SA_CONVENTION_DISCRETE_SAMPLE_MAX,
                     "document_generation": 1,
                     "ida_n_bisect": 7,
                     "ida_rel_tol": null,
@@ -4117,6 +4329,7 @@ mod native_cli {
                 "core_matrix": {
                     "4st_baseline_modal": {
                         "constitutive_variant": IMK_CONSTITUTIVE_VARIANT,
+                        "sa_convention": SA_CONVENTION_DISCRETE_SAMPLE_MAX,
                         "total_runs": 10,
                         "per_record_ids": ["rec1"],
                         "regimes": { "regA": { "n_records": 1 } }
@@ -4128,6 +4341,24 @@ mod native_cli {
             validate_append_cgl_document(&valid_doc, &cat_a, &fp_a, &doc_path).unwrap();
             // Same-length unrelated catalog B rejected by fingerprint
             assert!(validate_append_cgl_document(&valid_doc, &cat_b, &fp_b, &doc_path).is_err());
+
+            // R5 P1 #6: Absent or conflicting sa_convention rejected at meta and suite level
+            let mut no_sa_meta = valid_doc.clone();
+            no_sa_meta["meta"].as_object_mut().unwrap().remove("sa_convention");
+            assert!(validate_append_cgl_document(&no_sa_meta, &cat_a, &fp_a, &doc_path).is_err());
+            let mut bad_sa_meta = valid_doc.clone();
+            bad_sa_meta["meta"]["sa_convention"] = serde_json::json!("continuous_inter_sample_max");
+            assert!(validate_append_cgl_document(&bad_sa_meta, &cat_a, &fp_a, &doc_path).is_err());
+            let mut no_sa_suite = valid_doc.clone();
+            no_sa_suite["core_matrix"]["4st_baseline_modal"]
+                .as_object_mut()
+                .unwrap()
+                .remove("sa_convention");
+            assert!(validate_append_cgl_document(&no_sa_suite, &cat_a, &fp_a, &doc_path).is_err());
+            let mut bad_sa_suite = valid_doc.clone();
+            bad_sa_suite["core_matrix"]["4st_baseline_modal"]["sa_convention"] =
+                serde_json::json!("continuous_inter_sample_max");
+            assert!(validate_append_cgl_document(&bad_sa_suite, &cat_a, &fp_a, &doc_path).is_err());
 
             // P1 #17: Absent or conflicting constitutive_variant rejected at meta and suite level
             let mut no_constit_meta = valid_doc.clone();
@@ -4261,7 +4492,7 @@ mod native_cli {
             let rec_map = build_unique_record_map(&catalog).unwrap();
 
             let mut models_json = serde_json::Map::new();
-            for &mkey in FROZEN_ORACLE_MODELS {
+            for &(mkey, exp_modes) in FROZEN_ORACLE_MODELS {
                 let (n, variant, raw_var) = parse_model_key(mkey).unwrap();
                 let mut cfg = SmfDesignConfig::new(n, variant);
                 cfg.variant_label = Some(raw_var.to_string());
@@ -4300,7 +4531,7 @@ mod native_cli {
                     damp_json.insert(
                         dname.to_string(),
                         serde_json::json!({
-                            "periods_s": model.modal().periods,
+                            "periods_s": &model.modal().periods[..exp_modes],
                             "pushover_Vmax_N": po.v_max_n,
                             "pushover_roof_m": po.roof_disp_m,
                             "pushover_Vbase_N": po.v_base_n,
@@ -4315,6 +4546,21 @@ mod native_cli {
             let p_full = dir.path().join("oracle_48.json");
             fs::write(&p_full, serde_json::to_string(&full_oracle).unwrap()).unwrap();
             cmd_verify_oracle(&p_full, &cat_path).unwrap();
+
+            // R5 P1 #5: Truncating periods_s to only [T1] while keeping all 48 EQ rows MUST FAIL!
+            let mut oracle_t1_only = full_oracle.clone();
+            let t1_only = oracle_t1_only["models"]["8st_baseline"]["damping_cases"]["modal"]
+                ["periods_s"][0]
+                .clone();
+            oracle_t1_only["models"]["8st_baseline"]["damping_cases"]["modal"]["periods_s"] =
+                serde_json::json!([t1_only]);
+            let p_t1 = dir.path().join("oracle_t1_only.json");
+            fs::write(&p_t1, serde_json::to_string(&oracle_t1_only).unwrap()).unwrap();
+            let err_t1 = cmd_verify_oracle(&p_t1, &cat_path).unwrap_err();
+            assert!(
+                err_t1.contains("expected 6 reference periods, found 1"),
+                "R5 P1 #5 truncating higher modes must fail inventory check, got: {err_t1}"
+            );
 
             // Remove ONLY 4st_baseline/modal/laquila2009_IT_AQV_HNE_Sa0.70g -> 47/47 MUST FAIL!
             let mut oracle_47 = full_oracle;
@@ -4355,9 +4601,105 @@ mod native_cli {
             m_sec.beams[0].ix *= 1.01;
             assert_ne!(k0, exact_physical_cache_key(&m_sec, dm));
 
+            let mut m_t1 = base.clone();
+            m_t1.t1_est += 0.5;
+            assert_ne!(
+                k0,
+                exact_physical_cache_key(&m_t1, dm),
+                "R5 P2 #3 mutating t1_est must change exact_physical_cache_key"
+            );
+
             let mut m_mp = base;
             m_mp.cols_int[0].mp *= 1.01;
             assert_ne!(k0, exact_physical_cache_key(&m_mp, dm));
+        }
+
+        #[test]
+        fn test_round5_codex_manifest_dir_sync_preserves_companion_catalog_lock_guard_and_unix_mode() {
+            let dir = tempdir().unwrap();
+
+            // R5 P0 #1: If parent-directory sync fails AFTER manifest rename succeeds, the
+            // already-visible manifest's companion MUST NOT be unlinked!
+            let out_supp = dir.path().join("v4_syncfail_supp.json");
+            let out_static = dir.path().join("v4_syncfail_static.json");
+            let payload = serde_json::json!({"rows": [1, 2, 3]});
+            let err_sync = publish_v4_supplement_pair_with_sync(
+                &out_supp,
+                &out_static,
+                &payload,
+                |gen_id, imm_ref, alias_ref, dig| {
+                    serde_json::json!({
+                        "pair_generation_id": gen_id,
+                        "static_supplement_file": imm_ref,
+                        "static_supplement_alias": alias_ref,
+                        "static_supplement_h128v1": dig,
+                    })
+                },
+                |_parent| Err("injected post-rename parent dir sync failure".into()),
+            )
+            .unwrap_err();
+            assert!(
+                err_sync.contains("COMMITTED_MANIFEST_DIR_SYNC_UNCERTAIN"),
+                "R5 P0 #1 expected structured uncertain-durability error, got: {err_sync}"
+            );
+            assert!(out_supp.exists(), "Renamed manifest must exist");
+            let man_doc: serde_json::Value =
+                serde_json::from_str(&fs::read_to_string(&out_supp).unwrap()).unwrap();
+            let comp_rel = man_doc["static_supplement_file"].as_str().unwrap();
+            let comp_path = dir.path().join(comp_rel);
+            assert!(
+                comp_path.exists(),
+                "R5 P0 #1 companion {} referenced by live manifest MUST NOT be deleted on post-rename dir sync failure!",
+                comp_path.display()
+            );
+
+            // R5 P0 #2: Supplying a catalog at the derived `.{out}.lock` sidecar path MUST fail
+            // BEFORE opening/truncating/unlinking the lock file, leaving the catalog byte-identical.
+            let out_v3 = dir.path().join("out_v3.json");
+            let cat_at_lock = sidecar_lock_path(&out_v3).unwrap();
+            let sentinel_bytes = b"ORIGINAL_CATALOG_BYTES_MUST_SURVIVE";
+            fs::write(&cat_at_lock, sentinel_bytes).unwrap();
+            assert!(
+                cmd_run_v3(&cat_at_lock, &out_v3).is_err(),
+                "R5 P0 #2 cmd_run_v3 must reject catalog colliding with output sidecar lock"
+            );
+            assert!(
+                cmd_run_suite(&cat_at_lock, &out_v3).is_err(),
+                "R5 P0 #2 cmd_run_suite must reject catalog colliding with output sidecar lock"
+            );
+            assert!(
+                cmd_run_v4_supplement(&cat_at_lock, &out_v3, &dir.path().join("other_static.json"))
+                    .is_err(),
+                "R5 P0 #2 cmd_run_v4_supplement must reject catalog colliding with output sidecar lock"
+            );
+            assert_eq!(
+                fs::read(&cat_at_lock).unwrap(),
+                sentinel_bytes,
+                "R5 P0 #2 catalog at sidecar lock path was truncated or deleted!"
+            );
+
+            // R5 P1 #7: In-place staged replacement preserves restrictive 0o600 Unix permissions
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::{MetadataExt, PermissionsExt};
+                let priv_doc = dir.path().join("private_campaign.json");
+                fs::write(&priv_doc, r#"{"old":1}"#).unwrap();
+                fs::set_permissions(&priv_doc, fs::Permissions::from_mode(0o600)).unwrap();
+                let (staged, _) = stage_temp_json(&priv_doc, &serde_json::json!({"new": 2})).unwrap();
+                let staged_mode = fs::symlink_metadata(&staged.tmp_path).unwrap().mode() & 0o777;
+                assert_eq!(
+                    staged_mode, 0o600,
+                    "R5 P1 #7 staging file must be created with restrictive 0o600 mode"
+                );
+                staged.preserve_unix_mode_from(&priv_doc).unwrap();
+                staged.commit().unwrap();
+                let final_mode = fs::symlink_metadata(&priv_doc).unwrap().mode() & 0o777;
+                assert_eq!(
+                    final_mode, 0o600,
+                    "R5 P1 #7 replaced campaign file must keep 0o600 permissions (got {:04o})",
+                    final_mode
+                );
+            }
         }
 
         #[test]
