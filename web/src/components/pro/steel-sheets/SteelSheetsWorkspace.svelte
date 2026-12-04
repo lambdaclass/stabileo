@@ -37,7 +37,9 @@
     && (!level || p.level === level)
     && (!failingOnly || p.verdict === 'fail')
     && (!proposedOnly || proposals.get(p.groupKey)?.kind === 'change')));
-  const toAdopt = $derived([...new Set(shown.map((p) => p.groupKey))].filter((k) => proposals.get(k)?.kind === 'change'));
+  /** The groups on screen with a proposal to change, or failing with theirs not read yet (found when adopted). */
+  const toAdopt = $derived([...new Set(shown.map((p) => p.groupKey))].filter((k) => proposals.get(k)?.kind === 'change'
+    || (!proposals.has(k) && shown.some((p) => p.groupKey === k && p.verdict === 'fail'))));
 
   function portal(node: HTMLElement) {
     document.body.appendChild(node);

@@ -199,12 +199,18 @@ function createSteelSheets() {
 
     /**
      * Give the groups `keys` the profiles proposed for them, then correct what the new forces make
-     * fail, round after round, as one undo step (`steel-sheets/fix.ts`). A group whose proposal is
-     * to keep its profile, or that has none, is left as it is.
+     * fail, round after round, as one undo step (`steel-sheets/fix.ts`). A failing group whose
+     * proposal has not been read yet has it found then. A group whose proposal is to keep its
+     * profile, or that has none, is left as it is.
      */
     async adopt(keys: Iterable<string>): Promise<void> {
-      const wanted = new Map<string, import('../data/steel-profiles').SteelProfile>();
-      for (const k of keys) { const p = proposals.get(k); if (p?.kind === 'change') wanted.set(k, p.profile); }
+      const wanted = new Map<string, import('../data/steel-profiles').SteelProfile | null>();
+      const failing = new Set(sheet?.groups.filter((g) => g.verdict === 'fail').map((g) => g.key));
+      for (const k of keys) {
+        const p = proposals.get(k);
+        if (p?.kind === 'change') wanted.set(k, p.profile);
+        else if (!proposals.has(k) && failing.has(k)) wanted.set(k, null);
+      }
       if (wanted.size === 0 || !fresh() || busy) return;
       busy = true;
       try {

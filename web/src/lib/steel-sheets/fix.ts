@@ -73,13 +73,18 @@ export async function fixFailing(code: SteelSheetCode, solve: Solve, maxRounds =
 
 /**
  * Give each group in `proposals` the profile it was proposed (`to`, the lightest of its family that
- * passed when the proposal was read), then correct what fails, round after round.
+ * passed when the proposal was read; null: not read yet, so it is found here), then correct what
+ * fails, round after round.
  */
-export async function adoptProposals(code: SteelSheetCode, solve: Solve, proposals: ReadonlyMap<string, SteelProfile>, maxRounds = MAX_FIX_ROUNDS, criteria?: ProposalCriteria): Promise<FixRun> {
+export async function adoptProposals(code: SteelSheetCode, solve: Solve, proposals: ReadonlyMap<string, SteelProfile | null>, maxRounds = MAX_FIX_ROUNDS, criteria?: ProposalCriteria): Promise<FixRun> {
   const first = buildSheet(code);
-  const picks: Pick[] = first.groups.filter((g) => g.profile && proposals.has(g.key)).map((g) => ({ g, to: proposals.get(g.key)! }));
+  // Read before the edit opens: opening it retires the results the search reads.
+  const picks: Pick[] = first.groups.filter((g) => g.profile && proposals.has(g.key))
+    .map((g) => ({ g, to: proposals.get(g.key) ?? checkerFor(code).lightest(g.elementIds, g.profile!.family as ProfileFamily, worstFirst(g), criteria) }));
+  const unresolved = picks.filter((p) => !p.to);
+  if (unresolved.length === picks.length) return { changes: [], rounds: 0, stopped: 'noCandidate', sheet: first, stuck: unresolved.map((p) => p.g.key) };
   const scope = new Set(picks.flatMap((p) => p.g.elementIds));
-  if (picks.every((p) => p.to!.name === p.g.profile!.name)) return { changes: [], rounds: 0, stopped: failingIn(first, scope) ? 'noCandidate' : 'verified', sheet: first, stuck: [] };
+  if (picks.every((p) => !p.to || p.to.name === p.g.profile!.name)) return { changes: [], rounds: 0, stopped: failingIn(first, scope) ? 'noCandidate' : 'verified', sheet: first, stuck: [] };
   return rounds(code, solve, maxRounds, first, picks, scope, criteria);
 }
 

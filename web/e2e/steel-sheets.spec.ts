@@ -58,7 +58,7 @@ test.describe('the steel sheets', () => {
     await page.getByTestId('steel-sheets-workspace').getByTestId('steel-sheet-recalculate').click();
     await expect(page.getByTestId('steel-sheets-workspace').getByTestId('steel-sheet-stale')).toHaveCount(0, { timeout: 30_000 });
     await expect(firstColumn(page)).toHaveAttribute('data-verdict', 'fail');
-    await expect(firstColumn(page).getByTestId('steel-piece-proposal')).toContainText(/IPE/, { timeout: 30_000 });
+    // Adopting does not wait for the proposals read in the background: a failing group's is found then.
 
     const undoBefore = await page.evaluate(() => window.__stabileo.undoCount());
     await page.getByTestId('steel-only-failing').check();

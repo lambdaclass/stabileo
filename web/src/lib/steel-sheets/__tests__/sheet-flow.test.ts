@@ -265,6 +265,18 @@ describe('the steel sheet', () => {
       .toEqual({ code: 'aisc360-22', cut: { waste: 0.07, stock: 6 }, criteria: { maxDepth: 500 } });
   });
 
+  it('adopts for a failing group whose proposal is not read yet, finding it then', async () => {
+    portal();
+    solve();
+    steelSheets.verify();
+    const beam = steelSheets.sheet!.groups.find((g) => g.role === 'beam')!;
+    expect(steelSheets.proposals.has(beam.key)).toBe(false);
+    await steelSheets.adopt([beam.key]);
+    expect(steelSheets.fix?.stopped).toBe('verified');
+    expect(steelSheets.fix!.changes[0]!.round).toBe(1);
+    expect(steelSheets.sheet!.pieces.find((p) => p.role === 'beam')!.verdict).not.toBe('fail');
+  });
+
   it('keeps the code with the project', () => {
     portal();
     expect(steelSheetCode()).toBe('cirsoc301-2018');
