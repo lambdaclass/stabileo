@@ -22,8 +22,8 @@ const body: StandingPage['i18n']['en'] = {
     {
       "k": "ul",
       "items": [
-        "Hesap: Google hesabınızla giriş yaptığınızda Google'ın bize ilettiği ad, e-posta ve tanımlayıcı ile, girerseniz şirket, unvan, ülke ve dil. Parolaları saklamayız.",
-        "Oturumlar: hesabınızı korumak için her girişin IP adresi ve tarayıcısı.",
+        "Hesap: Google hesabınızla giriş yaptığınızda Google'ın bize ilettiği ad, soyad, fotoğraf, e-posta ve tanımlayıcı ile, girerseniz şirket, unvan, ülke ve dil. Parolaları saklamayız.",
+        "Oturumlar: hesabınızı korumak için her girişin IP adresi ve tarayıcısı ile Stabileo'yu en son ne zaman kullandığınız. IP adresinden, kimseye göndermeden kendi sunucumuzda yaklaşık ülke ve şehri çıkarırız; böylece Stabileo'nun nereden kullanıldığını biliriz.",
         "Onaylar: neyi ve ne zaman kabul ettiğiniz, kullandığınız IP adresi ve tarayıcıyla birlikte.",
         "Bulut projeleri: hesabınızdan kaydetmeyi seçtikleriniz. Hesabınızı oluşturduğunuzda bunları anonimleştirilmiş olarak Stabileo'yu geliştirmek için kullanmamız açık gelir; istediğiniz zaman profilinizden kapatabilirsiniz.",
         "Geri bildirim: profilinizden bize yazdıklarınız ve eklerseniz açık model.",
