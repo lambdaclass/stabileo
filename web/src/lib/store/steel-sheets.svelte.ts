@@ -14,9 +14,9 @@ import { writeProfile } from './steel-optimise.svelte';
 import { loadFamilyOf } from '../codes/families';
 import { buildSheet, type SheetGroup, type SteelSheet } from '../steel-sheets/sheet';
 import { adoptProposals, fixFailing, type FixRun } from '../steel-sheets/fix';
-import { proposalSteps, type Proposal } from '../steel-sheets/proposals';
+import { proposalSteps, worstFirst, type Proposal } from '../steel-sheets/proposals';
 import { DEFAULT_CUT_SETTINGS, type CutSettings } from '../steel-sheets/cut-list';
-import { VERDICT_RANK, checkerFor, type ProposalCriteria, type Trial } from '../steel-sheets/checkers';
+import { VERDICT_RANK, checkerFor, joinTrials, type ProposalCriteria, type Trial } from '../steel-sheets/checkers';
 import { STEEL_SHEET_CODES, type SteelSheetCode } from '../steel-sheets/codes';
 import { familyByWeight } from '../engine/steel/profile-optimise';
 import { isEngineError, isEngineUnavailable } from '../engine/engine-unavailable';
@@ -76,6 +76,22 @@ function nextIdle(): Promise<number> {
   return new Promise((r) => ric((d) => r(performance.now() + Math.max(1, d.timeRemaining())), { timeout: 500 }));
 }
 
+/**
+ * A profile of the group's family as the picker reads it: not yet; past the plastic resistance of a
+ * demand, so it cannot pass (`over`); past 1 on the worst members, where the reading stopped and the
+ * ratio is a lower bound (`atLeast`); read over the whole group; or not readable.
+ */
+export type CandidateReading = { trial: Trial; atLeast?: true } | { over: true } | { none: true };
+
+/** A family ordered from `name` outwards, the heavier neighbour before the lighter one. */
+export function nearestFirst<P extends { name: string }>(family: readonly P[], name: string): P[] {
+  const here = Math.max(0, family.findIndex((p) => p.name === name));
+  return family.map((p, i) => ({ p, d: Math.abs(i - here) + (i < here ? 0.5 : 0) })).sort((a, b) => a.d - b.d).map((x) => x.p);
+}
+
+/** Members tried per step while the picker reads a profile. */
+const PICK_CHUNK = 2;
+
 function createSteelSheets() {
   let sheet = $state.raw<SteelSheet | null>(null);
   let stamp = $state<{ epoch: number; version: number; solve: number } | null>(null);
@@ -86,6 +102,61 @@ function createSteelSheets() {
   let proposals = $state.raw<ReadonlyMap<string, Proposal | null>>(new Map());
   let proposing = $state<{ done: number; total: number } | null>(null);
   let proposalRun = 0;
+  /** What the pickers have read on the sheet on screen, by group; `done` once the whole family is. */
+  let readings = $state.raw<{ sheet: SteelSheet; byGroup: ReadonlyMap<string, { byName: ReadonlyMap<string, CandidateReading>; done: boolean }> } | null>(null);
+  let readingGroup: string | null = null;
+  let candidateRun = 0;
+  let reading = false;
+
+  /**
+   * Try each profile of the group's family on it while the page is idle, the ones next to its own
+   * first. The group is read once; a profile stops at the first members it fails, its worst first.
+   */
+  async function readCandidates(of: SteelSheet, group: SheetGroup): Promise<void> {
+    const run = ++candidateRun;
+    const byName = new Map<string, CandidateReading>();
+    readingGroup = group.key;
+    const publish = (done: boolean) => {
+      const byGroup = new Map(readings?.sheet === of ? readings.byGroup : []);
+      byGroup.set(group.key, { byName: new Map(byName), done });
+      readings = { sheet: of, byGroup };
+    };
+    publish(false);
+    const live = () => run === candidateRun && fresh() && readable();
+    const order = nearestFirst(familyByWeight(group.profile!.family as ProfileFamily), group.profile!.name);
+    reading = true;
+    try {
+      await nextIdle();
+      if (!live()) return;
+      const g = checkerFor(of.code).prepare(worstFirst(group));
+      for (const p of order) {
+        let out: CandidateReading;
+        if (!g) out = { none: true };
+        else if (!g.mayPass(p)) out = { over: true };
+        else {
+          let acc: Trial | null = null, from = 0, unread = false;
+          while (from < g.size && !unread && !(acc && acc.ratio > 1)) {
+            const until = await nextIdle();
+            if (!live()) return;
+            do {
+              const t = g.run(p, from, from + PICK_CHUNK);
+              from += PICK_CHUNK;
+              if (!t) { unread = true; break; }
+              acc = acc ? joinTrials(acc, t) : t;
+            } while (from < g.size && acc.ratio <= 1 && performance.now() < until);
+          }
+          out = unread || !acc ? { none: true } : from < g.size ? { trial: acc, atLeast: true } : { trial: acc };
+        }
+        byName.set(p.name, out);
+        if (run === candidateRun) publish(false);
+      }
+      if (run === candidateRun) publish(true);
+    } catch (err) {
+      if (!isEngineError(err)) throw err;
+    } finally {
+      if (run === candidateRun) { reading = false; readingGroup = null; }
+    }
+  }
 
   /** Read each group's proposal against the sheet just checked, the failing first, a group at a time so the page keeps drawing. */
   async function propose(of: SteelSheet): Promise<void> {
@@ -105,7 +176,8 @@ function createSteelSheets() {
         const it = proposalSteps(code, g, criteria);
         let r: IteratorResult<void, Proposal | null> | null = null;
         while (!r?.done) {
-          const until = await nextIdle();
+          let until = await nextIdle();
+          while (reading && run === proposalRun) until = await nextIdle();
           if (run !== proposalRun) return;
           if (!fresh() || !readable()) { proposing = null; return; }
           do r = it.next(); while (!r.done && performance.now() < until);
@@ -229,11 +301,34 @@ function createSteelSheets() {
       } finally { busy = false; }
     },
 
-    /** The group's family, lightest first, each profile with how it would do against the analysis the sheet was checked on. */
-    candidates(group: SheetGroup): Array<{ profile: SteelProfile; trial: Trial | null }> {
-      if (!group.profile || !fresh() || !resultsStore.results3D || designCombinationsWithheld()) return [];
-      const checker = checkerFor(steelSheetCode());
-      return familyByWeight(group.profile.family as ProfileFamily).map((profile) => ({ profile, trial: checker.trial(group.elementIds, profile) }));
+    /**
+     * The group's family, lightest first, each profile with what is read of it so far against the
+     * analysis the sheet was checked on (`readCandidates` reads them). Nothing is checked here.
+     */
+    candidates(group: SheetGroup): Array<{ profile: SteelProfile; reading?: CandidateReading }> {
+      if (!group.profile || !sheet || !fresh() || !resultsStore.results3D || designCombinationsWithheld()) return [];
+      const known = readings?.sheet === sheet ? readings.byGroup.get(group.key)?.byName : undefined;
+      return familyByWeight(group.profile.family as ProfileFamily).map((profile) => {
+        const r = known?.get(profile.name);
+        return r ? { profile, reading: r } : { profile };
+      });
+    },
+
+    /** Start reading the group's candidates while the page is idle, unless they are being read already. */
+    readCandidates(group: SheetGroup): void {
+      if (!group.profile || !sheet || !fresh() || !readable()) return;
+      const had = readings?.sheet === sheet ? readings.byGroup.get(group.key) : undefined;
+      if (had?.done || readingGroup === group.key) return;
+      void readCandidates(sheet, group);
+    },
+
+    /** Stop reading the group's candidates: its picker is gone. What was read of a family not finished is dropped. */
+    stopCandidates(groupKey: string): void {
+      if (readingGroup !== groupKey) return;
+      candidateRun++;
+      reading = false;
+      readingGroup = null;
+      if (readings) { const byGroup = new Map(readings.byGroup); byGroup.delete(groupKey); readings = { sheet: readings.sheet, byGroup }; }
     },
 
     /** Put `profile` in the group. The sheet is out of date until it is recalculated. */
@@ -264,7 +359,7 @@ function createSteelSheets() {
       if (current) this.verify();
     },
 
-    clear(): void { stopProposals(); sheet = null; stamp = null; fix = null; manual = []; error = null; proposals = new Map(); },
+    clear(): void { stopProposals(); candidateRun++; reading = false; readingGroup = null; readings = null; sheet = null; stamp = null; fix = null; manual = []; error = null; proposals = new Map(); },
   };
 }
 

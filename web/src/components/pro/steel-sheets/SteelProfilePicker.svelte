@@ -4,14 +4,30 @@
    * analysis the sheet was checked on. Picking one writes it to the group; the forces it moves are
    * only known after the model is solved again.
    */
+  import { untrack } from 'svelte';
   import { t, tp } from '../../../lib/i18n';
   import { steelSheets } from '../../../lib/store/steel-sheets.svelte';
   import type { SheetGroup } from '../../../lib/steel-sheets/sheet';
   import SteelRatioBar from './SteelRatioBar.svelte';
+  import type { CandidateReading } from '../../../lib/store/steel-sheets.svelte';
 
   let { group, validated }: { group: SheetGroup; validated: boolean } = $props();
   const list = $derived(steelSheets.candidates(group));
-  const lightest = $derived(list.find((c) => c.trial && c.trial.verdict !== 'fail' && c.trial.verdict !== 'skipped')?.profile.name);
+  $effect(() => {
+    const g = group;
+    untrack(() => steelSheets.readCandidates(g));
+    return () => untrack(() => steelSheets.stopCandidates(g.key));
+  });
+  const OVER = '>' as const;
+  const passes = (r: CandidateReading | undefined) => !!r && 'trial' in r && !r.atLeast && r.trial.verdict !== 'fail' && r.trial.verdict !== 'skipped';
+  /** The first that passes, once every lighter one is read. */
+  const lightest = $derived.by(() => {
+    for (const c of list) {
+      if (!c.reading) return undefined;
+      if (passes(c.reading)) return c.profile.name;
+    }
+    return undefined;
+  });
 </script>
 
 <div class="spp" data-testid="steel-profile-picker">
@@ -26,10 +42,19 @@
             onclick={() => steelSheets.changeProfile(group, c.profile)}
             disabled={c.profile.name === group.profile?.name}
             data-testid="steel-profile-option-{c.profile.name}"
+            data-read={c.reading ? 'yes' : 'no'}
           >
             <span class="spp-n">{c.profile.name}</span>
             <span class="spp-w">{tp('steelSheet.picker.weight', { w: c.profile.weight.toFixed(1) })}</span>
-            <SteelRatioBar ratio={c.trial?.ratio ?? null} {validated} />
+            {#if !c.reading}
+              <span class="spp-wait" title={t('steelSheet.picker.reading')} data-testid="steel-profile-reading">…</span>
+            {:else if 'over' in c.reading}
+              <SteelRatioBar ratio={1} bound={OVER} {validated} title={t('steelSheet.picker.over')} />
+            {:else if 'trial' in c.reading}
+              <SteelRatioBar ratio={c.reading.trial.ratio} bound={c.reading.atLeast ? '≥' : undefined} {validated} title={c.reading.atLeast ? t('steelSheet.picker.atLeast') : undefined} />
+            {:else}
+              <SteelRatioBar ratio={null} {validated} />
+            {/if}
             {#if c.profile.name === lightest}<span class="spp-tag">{t('steelSheet.picker.lightest')}</span>{/if}
           </button>
         </li>
@@ -49,5 +74,6 @@
   li.cur button { background: var(--st-selected-bg); cursor: default; }
   .spp-n { font-weight: 600; font-variant-numeric: tabular-nums; }
   .spp-w { color: var(--st-text-3); font-size: 0.7rem; }
+  .spp-wait { color: var(--st-text-3); font-size: 0.72rem; min-width: 64px; }
   .spp-tag { font-size: 0.64rem; padding: 1px 6px; border-radius: 8px; background: var(--st-surface-3); color: var(--st-text-2); }
 </style>

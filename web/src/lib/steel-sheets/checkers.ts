@@ -41,17 +41,17 @@ export interface SheetMember {
 
 /** How many of the worst members a candidate is tried on before the whole group. */
 const SCREEN = 3;
-/** How many members a search checks between two yields. */
-const CHUNK = 8;
+/** How many members a search checks between two yields: a few ms each, so the page never waits long. */
+const CHUNK = 2;
 
-/** The largest ratio of `profile` over `members`, a chunk at a time; null when a chunk cannot be read. Stops at the first chunk over `target`. */
-function* worstRatio(profile: SteelProfile, members: readonly import('../engine/steel/profile-optimise').OptimiseMember[], material: Parameters<typeof verdictFor>[2], screen: boolean, spec: SteelSpec, target = 1): Generator<void, number | null> {
-  let worst = 0;
+/** How `profile` does over `members`, a chunk at a time; null when a chunk cannot be read. Stops at the first chunk over `target`. */
+function* worstRatio(profile: SteelProfile, members: readonly import('../engine/steel/profile-optimise').OptimiseMember[], material: Parameters<typeof verdictFor>[2], screen: boolean, spec: SteelSpec, target = 1): Generator<void, Trial | null> {
+  let worst: Trial = { ratio: 0, verdict: 'ok' };
   for (let i = 0; i < members.length; i += CHUNK) {
     const v = verdictFor(profile, members.slice(i, i + CHUNK), material, {}, screen, spec);
     if (!v) return null;
-    worst = Math.max(worst, v.ratio);
-    if (worst > target) return worst;
+    worst = joinTrials(worst, { ratio: v.ratio, verdict: v.ratio > 1 ? 'fail' : v.passes ? 'ok' : 'incomplete' });
+    if (worst.ratio > target) return worst;
     if (i + CHUNK < members.length) yield;
   }
   return worst;
@@ -60,20 +60,43 @@ function* worstRatio(profile: SteelProfile, members: readonly import('../engine/
 /** How a group does with a profile: its largest ratio, and the worst verdict over its members. */
 export interface Trial { ratio: number; verdict: MemberVerdict }
 
+/**
+ * A group read once for trying profiles on it: its members' demands and lengths, which no profile
+ * changes. `run` tries a profile on the members `from` to `to`; `mayPass` is false for a profile
+ * whose plastic resistance is already below a demand (`profile-optimise.ts`).
+ */
+export interface PreparedGroup {
+  size: number;
+  run(profile: SteelProfile, from: number, to: number): Trial | null;
+  mayPass(profile: SteelProfile): boolean;
+}
+
+/** Two readings of parts of a group as one. */
+export function joinTrials(a: Trial, b: Trial): Trial {
+  return { ratio: Math.max(a.ratio, b.ratio), verdict: VERDICT_RANK[b.verdict] > VERDICT_RANK[a.verdict] ? b.verdict : a.verdict };
+}
+
+/** A profile on the whole of a prepared group. */
+export function trialOn(g: PreparedGroup, profile: SteelProfile): Trial | null {
+  return g.size ? g.run(profile, 0, g.size) : null;
+}
+
 export interface SheetChecker {
   code: SteelSheetCode;
   /** Each member's verdict against the analysis on hand. */
   check(ids: readonly number[]): Map<number, SheetMember>;
   /** How the group would do with `profile` in place of its section, against the analysis on hand. */
   trial(ids: readonly number[], profile: SteelProfile): Trial | null;
+  /** The group `ids`, in that order, read once for trying profiles on it; null when it cannot be. */
+  prepare(ids: readonly number[]): PreparedGroup | null;
   /**
    * The lightest profile of `family` under which no member of the group fails, or null when there
    * is none. `worst`, the members by their current ratio, highest first, lets a candidate that
    * fails one of them be dropped before the whole group is checked with it.
    */
   lightest(ids: readonly number[], family: ProfileFamily, worst?: readonly number[], criteria?: ProposalCriteria): SteelProfile | null;
-  /** The same search a step at a time: it yields after each piece of work, so a caller can let the page draw between them. */
-  search(ids: readonly number[], family: ProfileFamily, worst?: readonly number[], criteria?: ProposalCriteria): Generator<void, SteelProfile | null>;
+  /** The same search a step at a time: it yields after each piece of work, so a caller can let the page draw between them. It ends with the profile and how the whole group does with it. */
+  search(ids: readonly number[], family: ProfileFamily, worst?: readonly number[], criteria?: ProposalCriteria): Generator<void, { profile: SteelProfile; trial: Trial } | null>;
 }
 
 /** What a proposed profile must meet besides passing: a ratio no higher than `target` (≤ 1) and a depth no greater than `maxDepth`, mm. */
@@ -138,13 +161,23 @@ function appChecker(code: SteelSheetCode, spec: SteelSpec): SheetChecker {
       return out;
     },
     trial(ids, profile) {
+      const g = this.prepare(ids);
+      return g ? trialOn(g, profile) : null;
+    },
+    prepare(ids) {
       const { members, materialOf } = membersFor(ids);
       const material = members.length ? materialOf.get(members[0]!.elementId) : undefined;
       if (!material) return null;
-      const v = verdictFor(profile, members, material, {}, false, spec);
-      return v ? { ratio: v.ratio, verdict: v.ratio > 1 ? 'fail' : v.passes ? 'ok' : 'incomplete' } : null;
+      return {
+        size: members.length,
+        run(profile, from, to) {
+          const v = verdictFor(profile, members.slice(from, to), material, {}, false, spec);
+          return v ? { ratio: v.ratio, verdict: v.ratio > 1 ? 'fail' : v.passes ? 'ok' : 'incomplete' } : null;
+        },
+        mayPass: (p) => !I_FAMILIES.includes(p.family as ProfileFamily) || mayPass(p, members, material),
+      };
     },
-    lightest(ids, family, worst, criteria) { return drain(this.search(ids, family, worst, criteria)); },
+    lightest(ids, family, worst, criteria) { return drain(this.search(ids, family, worst, criteria))?.profile ?? null; },
     *search(ids, family, worst, criteria) {
       const { members, materialOf } = membersFor(ids);
       const material = members.length ? materialOf.get(members[0]!.elementId) : undefined;
@@ -160,9 +193,9 @@ function appChecker(code: SteelSheetCode, spec: SteelSpec): SheetChecker {
           if (!quick || quick.ratio > target) continue;
         }
         const screen = yield* worstRatio(p, members, material, true, spec, target);
-        if (screen === null || screen > target) continue;
+        if (screen === null || screen.ratio > target) continue;
         const v = yield* worstRatio(p, members, material, false, spec, target);
-        if (v !== null && v <= target) return p;
+        if (v !== null && v.ratio <= target) return { profile: p, trial: v };
       }
       return null;
     },
@@ -211,38 +244,66 @@ function engineChecker(code: SteelSheetCode, other: OtherCode): SheetChecker {
       return out;
     },
     trial(ids, profile) {
-      const full = profileToSectionFull(profile);
-      const ctxs = contextsFor(ids).map((c) => ({ ...c, section: { ...c.section, ...full, name: profile.name, profileFamily: profile.family } }));
-      if (ctxs.length === 0) return null;
-      const run = runOtherCode(other, ctxs as never);
-      let ratio = 0;
-      let verdict: MemberVerdict = 'ok';
-      for (const row of run.rows) {
-        const m = otherCodeMember(code, row);
-        if (VERDICT_RANK[m.verdict] > VERDICT_RANK[verdict]) verdict = m.verdict;
-        ratio = Math.max(ratio, m.ratio ?? 0);
-      }
-      return run.errorKey ? null : { ratio, verdict };
+      const g = this.prepare(ids);
+      return g ? trialOn(g, profile) : null;
     },
-    lightest(ids, family, worst, criteria) { return drain(this.search(ids, family, worst, criteria)); },
+    prepare(ids) {
+      const all = contextsFor(ids);
+      const at = new Map(all.map((c) => [c.elementId, c]));
+      const order = ids.filter((id) => at.has(id));
+      if (order.length === 0) return null;
+      // A run validates its demands against the members it was built for, so each stretch has contexts of its own.
+      const stretches = new Map<string, MemberContext[]>([[`0|${order.length}`, order.map((id) => at.get(id)!)]]);
+      const contextsOf = (from: number, to: number): MemberContext[] => {
+        const key = `${from}|${Math.min(to, order.length)}`;
+        let c = stretches.get(key);
+        if (!c) { c = contextsFor(order.slice(from, to)); stretches.set(key, c); }
+        return c;
+      };
+      let bound: { members: ReturnType<typeof membersFor>['members']; material: Parameters<typeof mayPass>[2] | undefined } | null = null;
+      return {
+        size: order.length,
+        run(profile, from, to) {
+          const full = profileToSectionFull(profile);
+          const ctxs = contextsOf(from, to).map((c) => ({ ...c, section: { ...c.section, ...full, name: profile.name, profileFamily: profile.family } }));
+          const run = runOtherCode(other, ctxs as never);
+          let ratio = 0;
+          let verdict: MemberVerdict = 'ok';
+          for (const row of run.rows) {
+            const m = otherCodeMember(code, row);
+            if (VERDICT_RANK[m.verdict] > VERDICT_RANK[verdict]) verdict = m.verdict;
+            ratio = Math.max(ratio, m.ratio ?? 0);
+          }
+          return run.errorKey ? null : { ratio, verdict };
+        },
+        mayPass(p) {
+          if (!I_FAMILIES.includes(p.family as ProfileFamily)) return true;
+          if (!bound) { const { members, materialOf } = membersFor(ids); bound = { members, material: members.length ? materialOf.get(members[0]!.elementId) : undefined }; }
+          return !bound.material || mayPass(p, bound.members, bound.material);
+        },
+      };
+    },
+    lightest(ids, family, worst, criteria) { return drain(this.search(ids, family, worst, criteria))?.profile ?? null; },
     *search(ids, family, worst, criteria) {
-      const { members, materialOf } = membersFor(ids);
-      const material = members.length ? materialOf.get(members[0]!.elementId) : undefined;
-      const target = targetOf(criteria);
       const few = (worst ?? []).slice(0, SCREEN).filter((id) => ids.includes(id));
+      const g = this.prepare([...few, ...ids.filter((id) => !few.includes(id))]);
+      if (!g) return null;
+      const target = targetOf(criteria);
       const over = (t: Trial | null | undefined) => !t || t.verdict === 'fail' || t.ratio > target;
       for (const p of familyByWeight(family)) {
-        if (!fitsDepth(p, criteria) || (material && I_FAMILIES.includes(family) && !mayPass(p, members, material))) continue;
+        if (!fitsDepth(p, criteria) || !g.mayPass(p)) continue;
         yield;
-        if (few.length && few.length < ids.length && over(this.trial(few, p))) continue;
+        if (few.length && few.length < g.size && over(g.run(p, 0, few.length))) continue;
         let verdict: MemberVerdict | null = 'ok';
-        for (let i = 0; i < ids.length && verdict !== null && verdict !== 'fail'; i += CHUNK) {
+        let read: Trial = { ratio: 0, verdict: 'ok' };
+        for (let i = 0; i < g.size && verdict !== null && verdict !== 'fail'; i += CHUNK) {
           if (i) yield;
-          const t = this.trial(ids.slice(i, i + CHUNK), p);
+          const t = g.run(p, i, i + CHUNK);
+          if (t) read = joinTrials(read, t);
           const v = !t || t.verdict === 'skipped' ? null : t.ratio > target ? 'fail' : t.verdict;
           verdict = v === null ? null : VERDICT_RANK[v] > VERDICT_RANK[verdict!] ? v : verdict;
         }
-        if (verdict === 'ok' || verdict === 'incomplete') return p;
+        if (verdict === 'ok' || verdict === 'incomplete') return { profile: p, trial: read };
       }
       return null;
     },

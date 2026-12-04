@@ -68,6 +68,8 @@ test.describe('the steel sheets', () => {
     await expect(detail.getByTestId('steel-piece-elevation')).toBeVisible();
     await expect(detail.getByTestId('steel-member-sheet').or(detail.getByTestId('member-rows-sheet')).first()).toBeVisible();
     await expect(detail).toContainText(/F\.2|H\.1|G\.2/);
+    await expect(detail.getByTestId('steel-profile-option-IPE 300')).toHaveAttribute('data-read', 'yes', { timeout: 15_000 });
+    await expect(detail.getByTestId('steel-profile-option-IPE 330')).toHaveAttribute('data-read', 'yes', { timeout: 15_000 });
 
     await page.getByTestId('steel-sheets-workspace').getByTestId('steel-sheet-code').selectOption('en1993-1-1');
     await expect(page.getByTestId('steel-piece-detail')).toContainText(/6\.\d/, { timeout: 30_000 });

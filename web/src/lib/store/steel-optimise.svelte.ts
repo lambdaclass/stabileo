@@ -112,10 +112,14 @@ export function membersFor(ids: readonly number[]): { members: OptimiseMember[];
     perCombo = new Map([[0, single]]);
     combos = [{ id: 0, name: '', factors: [] }] as never;
   }
-  const { demands, stations } = computeStationDemands(perCombo, combos, md as never);
+  const lengths = steelLengths(modelStore.model as never);
+  // Only these members and the chains their Cb reads: the rest of the model is not asked about.
+  const wanted = new Set<number>(ids);
+  for (const id of ids) for (const c of lengths.get(id)?.chain ?? []) wanted.add(c);
+  const scoped = { ...md, elements: new Map([...md.elements].filter(([id]) => wanted.has(id))) };
+  const { demands, stations } = computeStationDemands(perCombo, combos, scoped as never);
   const scopedIds = ids.filter(id => isDesignedMember(modelStore.elements.get(id), modelStore.sections));
   completeResultDemands(resultsStore.results3D ?? { elementForces: [], displacements: [], reactions: [] }, scopedIds, demands, undefined, scopedIds);
-  const lengths = steelLengths(modelStore.model as never);
   const forces = new Map((resultsStore.results3D?.elementForces ?? []).map((f) => [f.elementId, f]));
   const members: OptimiseMember[] = [];
   const materialOf = new Map<number, { fy?: number; e?: number; fu?: number }>();

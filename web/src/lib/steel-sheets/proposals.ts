@@ -34,10 +34,10 @@ export function proposalFor(code: SteelSheetCode, g: SheetGroup, criteria?: Prop
 export function* proposalSteps(code: SteelSheetCode, g: SheetGroup, criteria?: ProposalCriteria): Generator<void, Proposal | null> {
   if (!g.profile || g.verdict === 'skipped') return null;
   const checker = checkerFor(code);
-  const to = yield* checker.search(g.elementIds, g.profile.family as ProfileFamily, worstFirst(g), criteria);
-  if (!to) return { kind: 'none' };
+  const found = yield* checker.search(g.elementIds, g.profile.family as ProfileFamily, worstFirst(g), criteria);
+  if (!found) return { kind: 'none' };
+  const { profile: to, trial } = found;
   if (to.name === g.profile.name) return { kind: 'keep', profile: to };
-  const trial = checker.trial(g.elementIds, to);
   const length = g.elementIds.reduce((s, id) => s + lengthOf(id), 0);
-  return { kind: 'change', profile: to, ratio: trial?.ratio ?? null, verdict: trial?.verdict ?? 'incomplete', deltaKg: (to.weight - g.profile.weight) * length };
+  return { kind: 'change', profile: to, ratio: trial.ratio, verdict: trial.verdict, deltaKg: (to.weight - g.profile.weight) * length };
 }
