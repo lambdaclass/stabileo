@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 vi.mock('../../features', () => ({ accounts: () => true }));
 
 const { startTracking, tracking, resetTrackingForTests } = await import('../tracking');
-const { adConsent, CHOICE_MAX_AGE_MS } = await import('../ad-consent.svelte');
+const { adConsent, REFUSAL_MAX_AGE_MS } = await import('../ad-consent.svelte');
 
 type Win = Record<string, unknown> & { fbq?: { queue: unknown[] }; dataLayer?: unknown[] };
 
@@ -48,16 +48,24 @@ afterEach(() => {
 });
 
 describe('advertising consent for the EU rules', () => {
-  it('keeps the choice with its date and asks again once it is six months old', () => {
+  it('asks again about a refusal once it is six months old', () => {
     stubBrowser();
     adConsent.decide('denied');
     const stored = JSON.parse(storage.getItem('stb_ad_consent')!);
     expect(stored.v).toBe('denied');
 
-    adConsent.reloadForTests(stored.at + CHOICE_MAX_AGE_MS - 1);
+    adConsent.reloadForTests(stored.at + REFUSAL_MAX_AGE_MS - 1);
     expect(adConsent.state).toBe('denied');
-    adConsent.reloadForTests(stored.at + CHOICE_MAX_AGE_MS);
+    adConsent.reloadForTests(stored.at + REFUSAL_MAX_AGE_MS);
     expect(adConsent.state).toBeNull();
+  });
+
+  it('never asks again someone who accepted', () => {
+    stubBrowser();
+    adConsent.decide('granted');
+    const stored = JSON.parse(storage.getItem('stb_ad_consent')!);
+    adConsent.reloadForTests(stored.at + 10 * REFUSAL_MAX_AGE_MS);
+    expect(adConsent.state).toBe('granted');
   });
 
   it('a choice saved before dates were kept is honoured and dated from now', () => {

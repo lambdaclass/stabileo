@@ -4,7 +4,8 @@ import { clearAdCookies } from './visit';
 export type AdConsentState = 'granted' | 'denied' | null;
 
 const KEY = 'stb_ad_consent';
-export const CHOICE_MAX_AGE_MS = 182 * 24 * 3600_000;
+/** Only a refusal is asked again; an acceptance stands until the person withdraws it. */
+export const REFUSAL_MAX_AGE_MS = 182 * 24 * 3600_000;
 
 type Stored = { v: 'granted' | 'denied'; at: number };
 
@@ -29,7 +30,8 @@ function read(now = Date.now()): AdConsentState {
   }
   try {
     const stored = JSON.parse(raw ?? 'null') as Partial<Stored> | null;
-    if ((stored?.v === 'granted' || stored?.v === 'denied') && typeof stored.at === 'number' && now - stored.at < CHOICE_MAX_AGE_MS) return stored.v;
+    if (stored?.v === 'granted') return 'granted';
+    if (stored?.v === 'denied' && typeof stored.at === 'number' && now - stored.at < REFUSAL_MAX_AGE_MS) return 'denied';
   } catch {
     return null;
   }
