@@ -19,13 +19,15 @@ compile_error!(
 #[cfg(not(target_arch = "wasm32"))]
 mod native_cli {
     use dedaliano_engine::solver::nonlinear_dynamic::{
-        bracket_record_collapse, bracket_record_collapse_with_options, compute_intensity_scale,
-        default_time_history_intervals, design_3bay_smf, design_8st_omega_upper_base_w14x120,
-        load_catalog_bin, refine_accel_preserving_ramp, run_ida_suite, run_ida_suite_rel,
-        sdof_sa_exact_checked, try_design_3bay_smf, AiscSection, ComplianceAudit, DampingMode,
-        DesignVariant, GroundMotionRecord, IdaBracketConfig, IdaSuiteResult, MechanismTraceResult,
-        PushoverResult, RecordBracketResult, RecordBracketStatus, SmfDesignConfig, SmfDesignSpec,
-        SmfModel2D, SynchronizedRoofTrace, G_ACC, IMK_CONSTITUTIVE_VARIANT,
+        bracket_record_collapse, bracket_record_collapse_with_options, bracket_rel_width,
+        compute_intensity_scale, default_time_history_intervals, design_3bay_smf,
+        design_8st_omega_upper_base_w14x120, load_catalog_bin, parse_catalog_bytes,
+        refine_accel_preserving_ramp, run_ida_suite, run_ida_suite_rel, sdof_sa_exact_checked,
+        try_design_3bay_smf, AiscSection, ComplianceAudit, DampingMode, DesignVariant,
+        GroundMotionRecord, IdaBracketConfig, IdaSuiteResult, MechanismTraceResult, PushoverResult,
+        RecordBracketResult, RecordBracketStatus, SmfDesignConfig, SmfDesignSpec, SmfModel2D,
+        SynchronizedRoofTrace, G_ACC, IMK_CONSTITUTIVE_VARIANT, MAX_CATALOG_BYTES,
+        SA_CONVENTION_DISCRETE_SAMPLE_MAX,
     };
     use rayon::prelude::*;
     use serde::{Deserialize, Serialize};
@@ -33,17 +35,18 @@ mod native_cli {
     use std::env;
     use std::ffi::OsString;
     use std::fmt::Write as _;
-    use std::fs::{self, File, OpenOptions};
-    use std::io::{BufWriter, Read, Write};
-    use std::path::{Path, PathBuf};
+    use std::fs::{self, File, OpenOptions, TryLockError};
+    use std::io::{BufWriter, Read, Seek, SeekFrom, Write};
+    use std::path::{Component, Path, PathBuf};
     use std::str::FromStr;
     use std::sync::atomic::{AtomicU64, Ordering};
-    use std::time::Instant;
+    use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
     const PKG_VERSION: &str = env!("CARGO_PKG_VERSION");
     const CAMPAIGN_FORMAT_V2_FIXED7: &str = "flagship_c_v2_fixed7";
     const CAMPAIGN_FORMAT_V3_RELTOL1PCT: &str = "flagship_c_v3_reltol1pct";
-    /// Maximum JSON input document size accepted by CLI readers (128 MiB).
+    const DIGEST_ALG_NAME: &str = "stabileo-h128v1";
+    /// Maximum JSON input/output document size enforced symmetrically by CLI readers and writers (128 MiB).
     const MAX_JSON_BYTES: u64 = 128 * 1024 * 1024;
 
     type SubcommandHandler = fn(&[OsString]) -> Result<(), String>;
@@ -130,23 +133,36 @@ mod native_cli {
         }
     }
 
-    /// Best-effort parent directory `sync_all` on Unix for crash-durable atomic rename.
-    fn sync_parent_dir(parent: &Path) {
+    /// Parent directory `sync_all` on Unix for crash-durable atomic publication.
+    /// Propagates open/sync failures so multi-file V4 publication never commits a manifest
+    /// before its companion directory entry is durably synced.
+    fn sync_parent_dir(parent: &Path) -> Result<(), String> {
         #[cfg(unix)]
         {
-            if let Ok(dir) = File::open(parent) {
-                let _ = dir.sync_all();
-            }
+            let dir = File::open(parent).map_err(|e| {
+                format!("Failed opening parent directory {} for sync: {e}", parent.display())
+            })?;
+            dir.sync_all().map_err(|e| {
+                format!("Failed syncing parent directory {}: {e}", parent.display())
+            })?;
+            Ok(())
         }
         #[cfg(not(unix))]
         {
             let _ = parent;
+            Ok(())
         }
     }
 
+    /// Outcome of strictly no-replace immutable companion publication.
+    enum NoReplaceError {
+        AlreadyExists,
+        Other(String),
+    }
+
     /// A fully written and `sync_all`'d temporary file staged in `dest`'s parent directory,
-    /// ready for atomic rename publication. Cleans up its temp file automatically if dropped
-    /// before [`Self::commit`].
+    /// ready for atomic rename or no-replace link publication. Cleans up its temp file
+    /// automatically if dropped before commit.
     struct StagedAtomicFile {
         dest: PathBuf,
         parent: PathBuf,
@@ -155,7 +171,11 @@ mod native_cli {
     }
 
     impl StagedAtomicFile {
-        fn commit(mut self) -> Result<(), String> {
+        fn commit(self) -> Result<(), String> {
+            self.commit_durable()
+        }
+
+        fn commit_durable(mut self) -> Result<(), String> {
             if let Err(e) = fs::rename(&self.tmp_path, &self.dest) {
                 return Err(format!(
                     "Failed atomically replacing {} from {}: {e}",
@@ -164,7 +184,83 @@ mod native_cli {
                 ));
             }
             self.guard.disarm();
-            sync_parent_dir(&self.parent);
+            sync_parent_dir(&self.parent)?;
+            Ok(())
+        }
+
+        /// Publish `self.tmp_path` to `self.dest` with strict **no-replace** semantics
+        /// (`hard_link` on Unix, `create_new` fallback otherwise) and durable parent-dir
+        /// sync. Never overwrites a pre-existing `self.dest`. If parent-directory sync fails
+        /// after creating `self.dest`, unlinks the newly created entry before returning `Err`.
+        fn commit_no_replace_durable(mut self) -> Result<(), NoReplaceError> {
+            #[cfg(unix)]
+            {
+                match fs::hard_link(&self.tmp_path, &self.dest) {
+                    Ok(()) => {
+                        let _ = fs::remove_file(&self.tmp_path);
+                        self.guard.disarm();
+                        if let Err(e) = sync_parent_dir(&self.parent) {
+                            let _ = fs::remove_file(&self.dest);
+                            return Err(NoReplaceError::Other(e));
+                        }
+                        return Ok(());
+                    }
+                    Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+                        return Err(NoReplaceError::AlreadyExists);
+                    }
+                    Err(e) if e.kind() != std::io::ErrorKind::Unsupported => {
+                        return Err(NoReplaceError::Other(format!(
+                            "Failed no-replace hard-linking {} -> {}: {e}",
+                            self.tmp_path.display(),
+                            self.dest.display()
+                        )));
+                    }
+                    Err(_) => {
+                        // Fall through to create_new copy on filesystems without hard links
+                    }
+                }
+            }
+
+            let mut dst_file = match OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&self.dest)
+            {
+                Ok(f) => f,
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+                    return Err(NoReplaceError::AlreadyExists);
+                }
+                Err(e) => {
+                    return Err(NoReplaceError::Other(format!(
+                        "Failed no-replace creating {}: {e}",
+                        self.dest.display()
+                    )));
+                }
+            };
+            let mut dest_guard = OwnedFileGuard::new(self.dest.clone());
+            let mut src_file = File::open(&self.tmp_path).map_err(|e| {
+                NoReplaceError::Other(format!(
+                    "Failed reopening staged companion {}: {e}",
+                    self.tmp_path.display()
+                ))
+            })?;
+            std::io::copy(&mut src_file, &mut dst_file).map_err(|e| {
+                NoReplaceError::Other(format!(
+                    "Failed copying staged companion to {}: {e}",
+                    self.dest.display()
+                ))
+            })?;
+            dst_file.sync_all().map_err(|e| {
+                NoReplaceError::Other(format!(
+                    "Failed syncing immutable companion {}: {e}",
+                    self.dest.display()
+                ))
+            })?;
+            drop(dst_file);
+            drop(src_file);
+            sync_parent_dir(&self.parent).map_err(NoReplaceError::Other)?;
+            dest_guard.disarm();
+            // self.guard cleans up self.tmp_path on drop
             Ok(())
         }
     }
@@ -172,14 +268,15 @@ mod native_cli {
     /// Acquire a brand-new temporary file in `parent` using `create_new(true)` with bounded
     /// collision retries, arming cleanup ONLY after ownership is established so colliding
     /// pre-existing files are NEVER deleted.
-    fn create_owned_temp_file(
+    fn create_owned_temp_file_with_counter(
         parent: &Path,
         base_fname: &str,
+        counter: &AtomicU64,
     ) -> Result<(File, PathBuf, OwnedFileGuard), String> {
         const MAX_TMP_ATTEMPTS: u32 = 64;
         let pid = std::process::id();
         for attempt in 0..MAX_TMP_ATTEMPTS {
-            let seq = TMP_COUNTER.fetch_add(1, Ordering::Relaxed);
+            let seq = counter.fetch_add(1, Ordering::Relaxed);
             let tmp_path = if attempt == 0 {
                 parent.join(format!(".{base_fname}.tmp.{pid}.{seq}"))
             } else {
@@ -205,20 +302,30 @@ mod native_cli {
         ))
     }
 
-    /// Streaming writer adapter that computes an exact 128-bit FNV-1a digest over all
-    /// written bytes while forwarding to an underlying writer without holding a full-file copy.
+    fn create_owned_temp_file(
+        parent: &Path,
+        base_fname: &str,
+    ) -> Result<(File, PathBuf, OwnedFileGuard), String> {
+        create_owned_temp_file_with_counter(parent, base_fname, &TMP_COUNTER)
+    }
+
+    /// Streaming writer adapter that computes an exact `stabileo-h128v1` digest over all
+    /// written bytes while enforcing an optional byte budget so writers cannot publish
+    /// documents exceeding the bounded reader limit.
     struct HashingWriter<W: Write> {
         inner: W,
-        hasher: Fnv128,
+        hasher: StabileoHash128V1,
         bytes_written: u64,
+        max_bytes: Option<u64>,
     }
 
     impl<W: Write> HashingWriter<W> {
-        fn new(inner: W) -> Self {
+        fn new(inner: W, max_bytes: Option<u64>) -> Self {
             Self {
                 inner,
-                hasher: Fnv128::new(),
+                hasher: StabileoHash128V1::new(),
                 bytes_written: 0,
+                max_bytes,
             }
         }
 
@@ -230,6 +337,16 @@ mod native_cli {
 
     impl<W: Write> Write for HashingWriter<W> {
         fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+            if let Some(lim) = self.max_bytes {
+                let next_total = self.bytes_written.checked_add(buf.len() as u64).ok_or_else(|| {
+                    std::io::Error::other("Serialized JSON byte counter overflow")
+                })?;
+                if next_total > lim {
+                    return Err(std::io::Error::other(format!(
+                        "Serialized JSON exceeds symmetric MAX_JSON_BYTES budget ({lim} bytes)"
+                    )));
+                }
+            }
             let n = self.inner.write(buf)?;
             self.hasher.update_bytes(&buf[..n]);
             self.bytes_written = self.bytes_written.saturating_add(n as u64);
@@ -242,30 +359,22 @@ mod native_cli {
     }
 
     /// Stage a serializable JSON value directly into a newly created temp file next to `dest`,
-    /// streaming UTF-8 JSON bytes through a buffered writer + 128-bit FNV hasher and calling
-    /// `sync_all` before returning `(staged_handle, fnv128_hex)`.
-    fn stage_temp_json<T: Serialize>(
+    /// streaming UTF-8 JSON bytes through a buffered writer + `stabileo-h128v1` hasher with an
+    /// explicit byte budget and calling `sync_all` before returning `(staged_handle, digest_hex)`.
+    fn stage_temp_json_with_limit<T: Serialize>(
         dest: &Path,
         value: &T,
+        max_bytes: Option<u64>,
     ) -> Result<(StagedAtomicFile, String), String> {
-        if fs::metadata(dest).is_ok_and(|m| m.is_dir()) {
-            return Err(format!(
-                "Destination path {} is an existing directory",
-                dest.display()
-            ));
-        }
+        let fname = validate_output_path(dest, "destination")?;
         let parent = dest
             .parent()
             .filter(|p| !p.as_os_str().is_empty())
             .unwrap_or_else(|| Path::new("."))
             .to_path_buf();
-        let fname = dest
-            .file_name()
-            .and_then(|s| s.to_str())
-            .unwrap_or("output.json");
 
-        let (file, tmp_path, guard) = create_owned_temp_file(&parent, fname)?;
-        let mut hw = HashingWriter::new(BufWriter::new(file));
+        let (file, tmp_path, guard) = create_owned_temp_file(&parent, &fname)?;
+        let mut hw = HashingWriter::new(BufWriter::new(file), max_bytes);
         if let Err(e) = serde_json::to_writer_pretty(&mut hw, value) {
             return Err(format!(
                 "Failed serializing JSON to temporary file {}: {e}",
@@ -303,27 +412,30 @@ mod native_cli {
         ))
     }
 
+    /// Stage JSON enforcing the symmetric [`MAX_JSON_BYTES`] budget shared with bounded readers.
+    fn stage_temp_json<T: Serialize>(
+        dest: &Path,
+        value: &T,
+    ) -> Result<(StagedAtomicFile, String), String> {
+        stage_temp_json_with_limit(dest, value, Some(MAX_JSON_BYTES))
+    }
+
     /// Stage `content` into a newly created temp file next to `dest`, syncing file data
     /// before returning the staged handle.
     #[cfg(test)]
-    fn stage_temp_file(dest: &Path, content: &str) -> Result<StagedAtomicFile, String> {
-        if fs::metadata(dest).is_ok_and(|m| m.is_dir()) {
-            return Err(format!(
-                "Destination path {} is an existing directory",
-                dest.display()
-            ));
-        }
+    fn stage_temp_file_with_counter(
+        dest: &Path,
+        content: &str,
+        counter: &AtomicU64,
+    ) -> Result<StagedAtomicFile, String> {
+        let fname = validate_output_path(dest, "destination")?;
         let parent = dest
             .parent()
             .filter(|p| !p.as_os_str().is_empty())
             .unwrap_or_else(|| Path::new("."))
             .to_path_buf();
-        let fname = dest
-            .file_name()
-            .and_then(|s| s.to_str())
-            .unwrap_or("output.json");
 
-        let (mut file, tmp_path, guard) = create_owned_temp_file(&parent, fname)?;
+        let (mut file, tmp_path, guard) = create_owned_temp_file_with_counter(&parent, &fname, counter)?;
         let write_res = (|| -> std::io::Result<()> {
             file.write_all(content.as_bytes())?;
             file.sync_all()?;
@@ -344,15 +456,13 @@ mod native_cli {
         })
     }
 
-    /// Atomically write `content` to `dest` via a newly owned temporary file in the same
-    /// directory followed by `sync_all`, `rename`, and best-effort parent-dir `sync_all`.
     #[cfg(test)]
-    fn write_file_atomic(dest: &Path, content: &str) -> Result<(), String> {
-        stage_temp_file(dest, content)?.commit()
+    fn stage_temp_file(dest: &Path, content: &str) -> Result<StagedAtomicFile, String> {
+        stage_temp_file_with_counter(dest, content, &TMP_COUNTER)
     }
 
     /// Atomically publish a JSON document to `dest` while holding the destination's
-    /// exclusive sidecar `.lock` so all CLI publishers coordinate safely.
+    /// exclusive kernel-managed advisory sidecar lock so all CLI publishers coordinate safely.
     #[cfg(test)]
     fn publish_json_locked<T: Serialize>(dest: &Path, value: &T) -> Result<(), String> {
         let _lock = acquire_exclusive_lock(dest)?;
@@ -360,8 +470,8 @@ mod native_cli {
         staged.commit()
     }
 
-    /// Bounded UTF-8 file read returning `(content, fnv128_hex, byte_len)`, rejecting
-    /// inputs exceeding `max_bytes` before parsing.
+    /// Bounded UTF-8 file read returning `(content, stabileo_h128v1_hex, byte_len)`,
+    /// rejecting inputs exceeding `max_bytes` before parsing.
     fn read_file_bounded_utf8(path: &Path, max_bytes: u64) -> Result<(String, String, u64), String> {
         let file = File::open(path)
             .map_err(|e| format!("Failed opening {}: {e}", path.display()))?;
@@ -380,21 +490,63 @@ mod native_cli {
             ));
         }
         let byte_len = buf.len() as u64;
-        let digest = fnv128_hex(&buf);
+        let digest = stabileo_h128v1_hex(&buf);
         let text = String::from_utf8(buf)
             .map_err(|e| format!("File {} is not valid UTF-8: {e}", path.display()))?;
         Ok((text, digest, byte_len))
     }
 
-    /// Streaming 128-bit FNV-1a file digest using a fixed 8 KiB stack buffer (never loads
-    /// the whole file into RAM), optionally enforcing a byte budget.
-    fn hash_file_fnv128_streaming(
+    /// Single bounded snapshot read of a binary ground-motion catalog: enforces
+    /// [`MAX_CATALOG_BYTES`] on a single open file handle, computes `stabileo-h128v1` over
+    /// those exact bytes, and parses from that exact same byte slice (no TOCTOU double-open).
+    fn read_catalog_snapshot(path: &Path) -> Result<(Vec<GroundMotionRecord>, String, u64), String> {
+        let file = File::open(path)
+            .map_err(|e| format!("Failed opening catalog {}: {e}", path.display()))?;
+        if let Ok(meta) = file.metadata() {
+            if meta.len() > (MAX_CATALOG_BYTES as u64) {
+                return Err(format!(
+                    "Catalog {} size {} bytes exceeds MAX_CATALOG_BYTES={MAX_CATALOG_BYTES}",
+                    path.display(),
+                    meta.len()
+                ));
+            }
+        }
+        let mut bytes = Vec::new();
+        let cap_hint = file
+            .metadata()
+            .ok()
+            .map(|m| (m.len() as usize).min(MAX_CATALOG_BYTES))
+            .unwrap_or(0);
+        if cap_hint > 0 {
+            bytes
+                .try_reserve_exact(cap_hint)
+                .map_err(|e| format!("Failed reserving {cap_hint} bytes for {}: {e}", path.display()))?;
+        }
+        let limit = (MAX_CATALOG_BYTES as u64).saturating_add(1);
+        file.take(limit)
+            .read_to_end(&mut bytes)
+            .map_err(|e| format!("Failed reading catalog {}: {e}", path.display()))?;
+        if bytes.len() > MAX_CATALOG_BYTES {
+            return Err(format!(
+                "Catalog {} exceeds MAX_CATALOG_BYTES={MAX_CATALOG_BYTES}",
+                path.display()
+            ));
+        }
+        let byte_len = bytes.len() as u64;
+        let digest = stabileo_h128v1_hex(&bytes);
+        let catalog = parse_catalog_bytes(&bytes)?;
+        Ok((catalog, digest, byte_len))
+    }
+
+    /// Streaming `stabileo-h128v1` file digest using a fixed 8 KiB stack buffer, optionally
+    /// enforcing a byte budget.
+    fn hash_file_h128v1_streaming(
         path: &Path,
         max_bytes: Option<u64>,
     ) -> Result<(String, u64), String> {
         let mut file = File::open(path)
             .map_err(|e| format!("Failed opening {} for hashing: {e}", path.display()))?;
-        let mut hasher = Fnv128::new();
+        let mut hasher = StabileoHash128V1::new();
         let mut total = 0u64;
         let mut chunk = [0u8; 8192];
         loop {
@@ -420,46 +572,165 @@ mod native_cli {
         Ok((hasher.finish_hex(), total))
     }
 
-    /// Acquire an exclusive sidecar lock file next to `target` using `create_new(true)`,
-    /// preventing concurrent read-modify-write races.
-    fn acquire_exclusive_lock(target: &Path) -> Result<OwnedFileGuard, String> {
+    /// Validate that an output path is a regular UTF-8 file destination and cannot collide
+    /// with internal sidecar lock, temporary, or identity-probe filenames.
+    fn validate_output_path(path: &Path, label: &str) -> Result<String, String> {
+        if fs::metadata(path).is_ok_and(|m| m.is_dir()) {
+            return Err(format!(
+                "Destination {label} ({}) is an existing directory",
+                path.display()
+            ));
+        }
+        let fname = path
+            .file_name()
+            .and_then(|s| s.to_str())
+            .ok_or_else(|| {
+                format!(
+                    "Destination {label} ({}) must have a valid UTF-8 filename",
+                    path.display()
+                )
+            })?;
+        let lower = fname.to_ascii_lowercase();
+        if lower.ends_with(".lock") {
+            return Err(format!(
+                "Destination {label} ({}) must not end with '.lock' (reserved for exclusive sidecar locks)",
+                path.display()
+            ));
+        }
+        if fname.starts_with(".stabileo-idprobe-") || (fname.starts_with('.') && fname.contains(".tmp.")) {
+            return Err(format!(
+                "Destination {label} ({}) collides with reserved internal staging filename syntax",
+                path.display()
+            ));
+        }
+        Ok(fname.to_string())
+    }
+
+    /// Reject symlink targets for in-place read-modify-write operations (`append-cgl`) so
+    /// updating through `latest.json -> campaign.json` cannot silently break the symlink.
+    fn reject_symlink_target(path: &Path, label: &str) -> Result<(), String> {
+        if let Ok(meta) = fs::symlink_metadata(path) {
+            if meta.file_type().is_symlink() {
+                return Err(format!(
+                    "Refusing {label} on symlink {} (specify the canonical regular file path directly so symlinks are not silently replaced)",
+                    path.display()
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    /// Compute the exclusive sidecar lock pathname for `target` after validating that
+    /// `target` itself is not a reserved `.lock` / temp / non-UTF-8 destination.
+    fn sidecar_lock_path(target: &Path) -> Result<PathBuf, String> {
+        let fname = validate_output_path(target, "lock target")?;
         let parent = target
             .parent()
             .filter(|p| !p.as_os_str().is_empty())
             .unwrap_or_else(|| Path::new("."));
-        let fname = target
-            .file_name()
-            .and_then(|s| s.to_str())
-            .unwrap_or("target.json");
-        let lock_path = parent.join(format!(".{fname}.lock"));
-        let mut f = OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&lock_path)
-            .map_err(|e| {
-                if e.kind() == std::io::ErrorKind::AlreadyExists {
-                    format!(
-                        "Exclusive lock {} already exists (concurrent update in progress or stale lock)",
-                        lock_path.display()
-                    )
-                } else {
-                    format!("Failed creating lock {}: {e}", lock_path.display())
-                }
-            })?;
-        let guard = OwnedFileGuard::new(lock_path);
-        let _ = writeln!(f, "pid={}", std::process::id());
-        let _ = f.sync_all();
-        Ok(guard)
+        Ok(parent.join(format!(".{fname}.lock")))
     }
 
-    /// Deterministic dual-stream FNV-1a 128-bit digest for catalog identity and
-    /// conflict-safe read-modify-write generation verification.
-    struct Fnv128 {
+    /// Kernel-managed advisory exclusive lock guard on `.{fname}.lock`.
+    ///
+    /// Uses `File::try_lock()` (OS-level `flock` on Unix / `LockFileEx` on Windows) with
+    /// post-lock inode verification so:
+    /// - Cooperating `stabileo_ida` writers are strictly mutually excluded.
+    /// - A crashed process (`SIGKILL`, OOM, power loss) automatically releases its kernel
+    ///   advisory lock on exit, allowing subsequent writers to recover cleanly without manual
+    ///   stale `.lock` removal.
+    /// - On normal drop, the sidecar entry is unlinked WHILE STILL holding the kernel lock
+    ///   before closing the file descriptor.
+    struct ExclusiveLockGuard {
+        path: PathBuf,
+        file: Option<File>,
+    }
+
+    impl Drop for ExclusiveLockGuard {
+        fn drop(&mut self) {
+            if let Some(f) = self.file.take() {
+                let _ = fs::remove_file(&self.path);
+                drop(f);
+            }
+        }
+    }
+
+    /// Acquire an exclusive kernel-managed advisory sidecar lock next to `target`.
+    fn acquire_exclusive_lock(target: &Path) -> Result<ExclusiveLockGuard, String> {
+        let lock_path = sidecar_lock_path(target)?;
+        for _attempt in 0..8 {
+            if fs::symlink_metadata(&lock_path).is_ok_and(|m| m.file_type().is_symlink()) {
+                return Err(format!(
+                    "Refusing to acquire sidecar lock on symlink {}",
+                    lock_path.display()
+                ));
+            }
+            let mut f = OpenOptions::new()
+                .read(true)
+                .write(true)
+                .create(true)
+                .truncate(false)
+                .open(&lock_path)
+                .map_err(|e| format!("Failed opening lock {}: {e}", lock_path.display()))?;
+            match f.try_lock() {
+                Ok(()) => {}
+                Err(TryLockError::WouldBlock) => {
+                    return Err(format!(
+                        "Exclusive lock {} is already held by another cooperating writer",
+                        lock_path.display()
+                    ));
+                }
+                Err(TryLockError::Error(e)) => {
+                    return Err(format!("Failed locking {}: {e}", lock_path.display()));
+                }
+            }
+
+            // Standard POSIX flock+unlink race guard: verify the locked fd still refers
+            // to the live directory entry at `lock_path` (not an unlinked prior inode).
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::MetadataExt;
+                let fd_meta = f.metadata().map_err(|e| {
+                    format!("Failed stating locked fd for {}: {e}", lock_path.display())
+                })?;
+                let path_meta = match fs::symlink_metadata(&lock_path) {
+                    Ok(m) => m,
+                    Err(_) => continue,
+                };
+                if path_meta.file_type().is_symlink()
+                    || fd_meta.dev() != path_meta.dev()
+                    || fd_meta.ino() != path_meta.ino()
+                {
+                    continue;
+                }
+            }
+
+            let _ = f.set_len(0);
+            let _ = f.seek(SeekFrom::Start(0));
+            let _ = writeln!(f, "pid={}", std::process::id());
+            let _ = f.sync_all();
+            return Ok(ExclusiveLockGuard {
+                path: lock_path,
+                file: Some(f),
+            });
+        }
+        Err(format!(
+            "Failed stabilizing exclusive advisory lock {} after retries",
+            lock_path.display()
+        ))
+    }
+
+    /// Versioned custom dual-stream 128-bit content digest (`stabileo-h128v1`).
+    ///
+    /// Concatenates two 64-bit FNV-1a-style streams (the second XORing input bytes with
+    /// `0x5a` and rotating left by 7 bits per byte). Distinct from standard FNV-1a-128 and
+    /// therefore always labeled explicitly as `stabileo-h128v1`.
+    struct StabileoHash128V1 {
         h1: u64,
         h2: u64,
     }
 
-    impl Fnv128 {
+    impl StabileoHash128V1 {
         fn new() -> Self {
             Self {
                 h1: 0xcbf2_9ce4_8422_2325,
@@ -491,16 +762,17 @@ mod native_cli {
         }
     }
 
-    fn fnv128_hex(bytes: &[u8]) -> String {
-        let mut h = Fnv128::new();
+    fn stabileo_h128v1_hex(bytes: &[u8]) -> String {
+        let mut h = StabileoHash128V1::new();
         h.update_bytes(bytes);
         h.finish_hex()
     }
 
-    /// Exact 128-bit content fingerprint over the entire catalog: record order, IDs,
-    /// event/regime grouping metadata, `dt_s` bits, sample lengths, and every sample bit.
+    /// Exact 128-bit content fingerprint (`stabileo-h128v1`) over the entire catalog:
+    /// record order, IDs, event/regime grouping metadata, `dt_s` bits, sample lengths,
+    /// and every sample bit.
     fn compute_catalog_fingerprint(catalog: &[GroundMotionRecord]) -> String {
-        let mut h = Fnv128::new();
+        let mut h = StabileoHash128V1::new();
         h.update_str("stabileo_catalog_v1");
         h.update_u64(catalog.len() as u64);
         for rec in catalog {
@@ -682,47 +954,54 @@ mod native_cli {
         }
     }
 
-    /// Verify that two output destination paths are valid non-directory paths and genuinely
-    /// distinct under the target filesystem's identity rules (catching symlinks, dangling
-    /// symlinks, hard links, and case-insensitive / Unicode-normalizing collisions) WITHOUT
-    /// ever creating or unlinking files at the public destination paths `a` or `b`.
+    /// Verify that two output destination paths are valid non-directory UTF-8 paths and
+    /// genuinely distinct — including against each other's sidecar `.lock` paths — under the
+    /// target filesystem's identity rules (catching symlinks, dangling symlinks, hard links,
+    /// `.lock` collisions such as `foo` vs `.foo.lock`, and case-insensitive / Unicode
+    /// collisions) WITHOUT creating or unlinking files at public destination paths `a` or `b`.
     fn ensure_distinct_output_pair(
         a: &Path,
         b: &Path,
         label_a: &str,
         label_b: &str,
     ) -> Result<(), String> {
-        if fs::metadata(a).is_ok_and(|m| m.is_dir()) {
-            return Err(format!(
-                "Destination {label_a} ({}) is an existing directory",
-                a.display()
-            ));
-        }
-        if fs::metadata(b).is_ok_and(|m| m.is_dir()) {
-            return Err(format!(
-                "Destination {label_b} ({}) is an existing directory",
-                b.display()
-            ));
-        }
-        ensure_distinct_paths(a, b, label_a, label_b)?;
+        let _ = validate_output_path(a, label_a)?;
+        let _ = validate_output_path(b, label_b)?;
+        let lock_a = sidecar_lock_path(a)?;
+        let lock_b = sidecar_lock_path(b)?;
 
-        let ka = normalize_path_key(a)?;
-        let kb = normalize_path_key(b)?;
-        if let (Some(pa), Some(pb), Some(la), Some(lb)) = (
-            ka.parent(),
-            kb.parent(),
-            ka.file_name().and_then(|s| s.to_str()),
-            kb.file_name().and_then(|s| s.to_str()),
-        ) {
-            if pa == pb && pa.exists() && probe_same_dir_leaf_collision(pa, la, lb)? {
-                return Err(format!(
-                    "Filesystem identity collision (e.g., case-insensitive/normalized leaf match): \
-                     {label_a} ({}) and {label_b} ({}) resolve to the same destination entry",
-                    a.display(),
-                    b.display()
-                ));
+        let check_pair = |p1: &Path, p2: &Path, l1: &str, l2: &str| -> Result<(), String> {
+            ensure_distinct_paths(p1, p2, l1, l2)?;
+            let k1 = normalize_path_key(p1)?;
+            let k2 = normalize_path_key(p2)?;
+            if let (Some(par1), Some(par2), Some(leaf1), Some(leaf2)) = (
+                k1.parent(),
+                k2.parent(),
+                k1.file_name().and_then(|s| s.to_str()),
+                k2.file_name().and_then(|s| s.to_str()),
+            ) {
+                if par1 == par2 && par1.exists() && probe_same_dir_leaf_collision(par1, leaf1, leaf2)?
+                {
+                    return Err(format!(
+                        "Filesystem identity collision (e.g., case-insensitive/normalized leaf match): \
+                         {l1} ({}) and {l2} ({}) resolve to the same destination entry",
+                        p1.display(),
+                        p2.display()
+                    ));
+                }
             }
-        }
+            Ok(())
+        };
+
+        check_pair(a, b, label_a, label_b)?;
+        check_pair(a, &lock_b, label_a, &format!("{label_b} sidecar lock"))?;
+        check_pair(b, &lock_a, label_b, &format!("{label_a} sidecar lock"))?;
+        check_pair(
+            &lock_a,
+            &lock_b,
+            &format!("{label_a} sidecar lock"),
+            &format!("{label_b} sidecar lock"),
+        )?;
         Ok(())
     }
 
@@ -740,8 +1019,8 @@ mod native_cli {
     }
 
     /// Preflight required record IDs before running expensive suites.
-    fn preflight_records<'a>(
-        rec_map: &BTreeMap<&str, &'a GroundMotionRecord>,
+    fn preflight_records(
+        rec_map: &BTreeMap<&str, &GroundMotionRecord>,
         required_ids: &[&str],
     ) -> Result<(), String> {
         let missing: Vec<&str> = required_ids
@@ -871,11 +1150,108 @@ mod native_cli {
         roof_max_m: f64,
     }
 
+    /// Canonical 48-case frozen OpenSeesPy 3.8.0 unit-oracle inventory:
+    /// 4 archetypes x 2 damping modes x 6 `(eq_key, rid, sa_g)` runs = 48 distinct cases.
+    const FROZEN_ORACLE_MODELS: &[&str] = &[
+        "4st_baseline",
+        "4st_omega_upper",
+        "8st_baseline",
+        "8st_omega_upper",
+    ];
+    const FROZEN_ORACLE_DAMPINGS: &[&str] = &["modal", "rayleigh_tangent"];
+    const FROZEN_ORACLE_EQ_CASES: &[(&str, &str, f64)] = &[
+        ("izmit1999_A_YPT_HNN_Sa0.40g", "izmit1999_A_YPT_HNN", 0.40),
+        ("izmit1999_A_YPT_HNN_Sa0.70g", "izmit1999_A_YPT_HNN", 0.70),
+        ("laquila2009_IT_AQV_HNE_Sa0.40g", "laquila2009_IT_AQV_HNE", 0.40),
+        ("laquila2009_IT_AQV_HNE_Sa0.70g", "laquila2009_IT_AQV_HNE", 0.70),
+        ("pazarcik2023_TK_3138_HNN_Sa0.40g", "pazarcik2023_TK_3138_HNN", 0.40),
+        ("pazarcik2023_TK_3138_HNN_Sa0.70g", "pazarcik2023_TK_3138_HNN", 0.70),
+    ];
+
+    /// Enforce completeness of the frozen 48-case oracle fixture so omitting any failing
+    /// row (e.g., removing L'Aquila to leave 47/47) or altering expected records/intensities
+    /// can never silently pass verification.
+    fn validate_frozen_oracle_inventory(oracle: &OracleFile, failures: &mut Vec<String>) {
+        let mut missing_cases: Vec<String> = Vec::new();
+        for &mkey in FROZEN_ORACLE_MODELS {
+            let Some(mval) = oracle.models.get(mkey) else {
+                missing_cases.push(format!("{mkey} (entire model)"));
+                continue;
+            };
+            for &dname in FROZEN_ORACLE_DAMPINGS {
+                let Some(dcase) = mval.damping_cases.get(dname) else {
+                    missing_cases.push(format!("{mkey}/{dname} (entire damping case)"));
+                    continue;
+                };
+                for &(ekey, exp_rid, exp_sa_g) in FROZEN_ORACLE_EQ_CASES {
+                    match dcase.eq_runs.get(ekey) {
+                        None => {
+                            missing_cases.push(format!("{mkey}/{dname}/{ekey}"));
+                        }
+                        Some(erun) => {
+                            if erun.rid != exp_rid {
+                                failures.push(format!(
+                                    "Frozen oracle inventory mismatch at {mkey}/{dname}/{ekey}: expected rid '{exp_rid}', found '{}'",
+                                    erun.rid
+                                ));
+                            }
+                            if (erun.sa_g - exp_sa_g).abs() > 1e-9 {
+                                failures.push(format!(
+                                    "Frozen oracle inventory mismatch at {mkey}/{dname}/{ekey}: expected sa_g={exp_sa_g}, found {}",
+                                    erun.sa_g
+                                ));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if !missing_cases.is_empty() {
+            let expected_total = FROZEN_ORACLE_MODELS.len()
+                * FROZEN_ORACLE_DAMPINGS.len()
+                * FROZEN_ORACLE_EQ_CASES.len();
+            let preview = missing_cases
+                .iter()
+                .take(5)
+                .cloned()
+                .collect::<Vec<_>>()
+                .join(", ");
+            failures.push(format!(
+                "Incomplete frozen oracle inventory (expected {expected_total} canonical cases): missing {} item(s) [{preview}]",
+                missing_cases.len()
+            ));
+        }
+        for mkey in oracle.models.keys() {
+            if !FROZEN_ORACLE_MODELS.contains(&mkey.as_str()) {
+                failures.push(format!("Unexpected extra model '{mkey}' in frozen oracle"));
+            }
+        }
+        for (mkey, mval) in &oracle.models {
+            for dname in mval.damping_cases.keys() {
+                if !FROZEN_ORACLE_DAMPINGS.contains(&dname.as_str()) {
+                    failures.push(format!(
+                        "Unexpected extra damping case '{mkey}/{dname}' in frozen oracle"
+                    ));
+                }
+            }
+            for (dname, dcase) in &mval.damping_cases {
+                for ekey in dcase.eq_runs.keys() {
+                    if !FROZEN_ORACLE_EQ_CASES.iter().any(|&(k, _, _)| k == ekey.as_str()) {
+                        failures.push(format!(
+                            "Unexpected extra EQ row '{mkey}/{dname}/{ekey}' in frozen oracle"
+                        ));
+                    }
+                }
+            }
+        }
+    }
+
     /// Strict OpenSeesPy 3.8.0 oracle verification:
-    /// validates every model and damping case independently (rejecting empty `eq_runs`),
-    /// checks pushover convergence to target, validates `sa_g` vs `sa_raw * scale / G_ACC`,
-    /// enforces outcome/story/magnitude invariants on oracle rows, disables unused trace
-    /// recording, and returns `Err` on any tolerance or invariant breach.
+    /// reads and hashes the catalog from one bounded snapshot (no TOCTOU double-open),
+    /// enforces the complete 48-case canonical inventory (4 models x 2 dampings x 6 EQ cases),
+    /// reports pushover displacement coverage and enforces post-peak descending-branch parity,
+    /// validates `sa_g` vs `sa_raw * scale / G_ACC` and row invariants, and returns `Err` on
+    /// any tolerance, completeness, or invariant breach.
     fn cmd_verify_oracle(oracle_path: &Path, catalog_path: &Path) -> Result<(), String> {
         const PERIOD_TOL_PCT: f64 = 0.10;
         const SA_RAW_TOL_PCT: f64 = 0.10;
@@ -885,6 +1261,7 @@ mod native_cli {
         const NONCOLL_ROOF_TOL_PCT: f64 = 2.0;
         const ORACLE_COLLAPSE_IDR: f64 = 0.10;
         const MIN_REF_PUSHOVER_DRIFT: f64 = 0.01;
+        const MIN_REF_PUSHOVER_COVERAGE_FRAC: f64 = 0.90;
         const REF_PUSHOVER_VMAX_SAMPLING_TOL_PCT: f64 = 1.0;
 
         let (raw, oracle_digest, oracle_bytes) =
@@ -894,19 +1271,19 @@ mod native_cli {
         if oracle.models.is_empty() {
             return Err("Oracle file contains zero models".into());
         }
-        let (catalog_digest, catalog_bytes) = hash_file_fnv128_streaming(catalog_path, None)?;
-        let catalog = load_catalog_bin(catalog_path)?;
+        let (catalog, catalog_digest, catalog_bytes) = read_catalog_snapshot(catalog_path)?;
         let rec_map = build_unique_record_map(&catalog)?;
 
         println!("=============================================================================");
         println!("STABILEO v{PKG_VERSION} vs OPENSEESPY 3.8.0 UNIT-TEST ORACLE VERIFICATION");
         println!("  Constitutive variant : {IMK_CONSTITUTIVE_VARIANT}");
+        println!("  Sa convention        : {SA_CONVENTION_DISCRETE_SAMPLE_MAX}");
         println!(
-            "  Oracle fixture       : {} ({oracle_bytes} B, fnv128={oracle_digest})",
+            "  Oracle fixture       : {} ({oracle_bytes} B, {DIGEST_ALG_NAME}={oracle_digest})",
             oracle_path.display()
         );
         println!(
-            "  Catalog binary       : {} ({catalog_bytes} B, fnv128={catalog_digest})",
+            "  Catalog binary       : {} ({catalog_bytes} B, {DIGEST_ALG_NAME}={catalog_digest})",
             catalog_path.display()
         );
         println!("=============================================================================");
@@ -985,12 +1362,11 @@ mod native_cli {
                     ));
                     continue;
                 }
-                // Enforce oracle-defined pushover stopping condition (or full convergence to 0.08 target):
+                // Enforce oracle-defined pushover coverage and pointwise curve accuracy:
                 // - When the oracle supplies a reference curve (`pushover_roof_m`, `pushover_Vbase_N`),
-                //   require Stabileo to pass the oracle's peak-strength drift AND either converge to
-                //   the full 0.08 target, match the oracle's own stopping drift, or enter the verified
-                //   descending post-peak softening branch (`v_last < 0.95 * v_max`), plus match the
-                //   reference curve pointwise along their shared displacement domain.
+                //   require Stabileo to pass the oracle's peak-strength drift AND cover at least
+                //   `MIN_REF_PUSHOVER_COVERAGE_FRAC` (90%) of the oracle's full displacement domain,
+                //   plus match the reference curve pointwise along the covered domain.
                 // - When no reference curve is provided, require strict `po.converged_to_target`.
                 match (&dcase.pushover_roof_m, &dcase.pushover_vbase_n) {
                     (Some(ref_u), Some(ref_v)) => {
@@ -1031,23 +1407,28 @@ mod native_cli {
                                 }
                             }
                             let ref_peak_drift = ref_u[ref_peak_idx] / h_tot;
-                            let po_v_last = po.v_base_n.last().copied().unwrap_or(0.0);
-                            let passed_peak_softening = po.achieved_roof_drift >= ref_peak_drift
-                                && (po_v_last < 0.95 * po.v_max_n
-                                    || po.achieved_roof_drift >= ref_end_drift * 0.98);
-                            if !po.converged_to_target && !passed_peak_softening {
+                            let po_u_end = po.roof_disp_m.last().copied().unwrap_or(0.0);
+                            let po_coverage = (po_u_end / ref_u_end).min(1.0);
+                            let covered_ref_domain = po.achieved_roof_drift >= ref_peak_drift
+                                && po_u_end >= ref_u_end * MIN_REF_PUSHOVER_COVERAGE_FRAC;
+                            if !covered_ref_domain {
                                 failures.push(format!(
-                                    "{mkey}/{dname}: pushover terminated prematurely at drift {:.4} (oracle peak at {:.4}, end at {:.4})",
-                                    po.achieved_roof_drift, ref_peak_drift, ref_end_drift
+                                    "{mkey}/{dname}: pushover coverage {:.1}% ({:.4} drift vs oracle end {:.4}, peak {:.4}) below required {:.0}% descending-branch coverage",
+                                    100.0 * po_coverage,
+                                    po.achieved_roof_drift,
+                                    ref_end_drift,
+                                    ref_peak_drift,
+                                    100.0 * MIN_REF_PUSHOVER_COVERAGE_FRAC
                                 ));
                             }
-                            // Verify pointwise pushover curve parity along shared converged prefix
-                            let po_u_end = po.roof_disp_m.last().copied().unwrap_or(0.0);
+                            // Verify pointwise pushover curve parity along covered reference points
                             let mut max_curve_err_pct = 0.0_f64;
+                            let mut compared_pts = 0usize;
                             for (&ur, &vr) in ref_u.iter().zip(ref_v.iter()) {
                                 if ur > po_u_end + 1e-9 {
                                     break;
                                 }
+                                compared_pts += 1;
                                 let idx = po
                                     .roof_disp_m
                                     .partition_point(|&u| u < ur)
@@ -1072,9 +1453,18 @@ mod native_cli {
                             }
                             if max_curve_err_pct > 2.0 {
                                 failures.push(format!(
-                                    "{mkey}/{dname}: pushover curve pointwise error {max_curve_err_pct:.3}% > 2.0%"
+                                    "{mkey}/{dname}: pushover curve pointwise error {max_curve_err_pct:.3}% > 2.0% ({compared_pts}/{} pts, coverage {:.1}%)",
+                                    ref_u.len(),
+                                    100.0 * po_coverage
                                 ));
                             }
+                            println!(
+                                "    [pushover coverage] drift={:.4}/{:.4} ({:.1}% of ref curve, {compared_pts}/{} pts, max_curve_err={max_curve_err_pct:.3}%)",
+                                po.achieved_roof_drift,
+                                ref_end_drift,
+                                100.0 * po_coverage,
+                                ref_u.len()
+                            );
                         }
                     }
                     (Some(_), None) | (None, Some(_)) => {
@@ -1307,6 +1697,8 @@ mod native_cli {
         println!("  Max non-coll roof err        : {max_roof_err_pct:.4}% (tol <= {NONCOLL_ROOF_TOL_PCT}%)");
         println!("-----------------------------------------------------------------------------");
 
+        validate_frozen_oracle_inventory(&oracle, &mut failures);
+
         if eq_count == 0 {
             return Err("Oracle verification ran zero EQ comparisons".into());
         }
@@ -1335,6 +1727,8 @@ mod native_cli {
         roof_trace_times_s: Vec<f64>,
         roof_trace_m: Vec<f64>,
         energy_residual: Option<f64>,
+        /// `true` iff energy telemetry overflowed during this trace (so work totals are partial).
+        energy_telemetry_overflowed: bool,
         w_ext_j: f64,
         e_kin_j: f64,
         w_int_j: f64,
@@ -1351,13 +1745,8 @@ mod native_cli {
     }
 
     fn cmd_run_suite(catalog_path: &Path, out_path: &Path) -> Result<(), String> {
+        let _ = validate_output_path(out_path, "out_path")?;
         ensure_distinct_paths(catalog_path, out_path, "catalog", "out_path")?;
-        if fs::metadata(out_path).is_ok_and(|m| m.is_dir()) {
-            return Err(format!(
-                "Output path {} is an existing directory",
-                out_path.display()
-            ));
-        }
         let _out_lock = acquire_exclusive_lock(out_path)?;
         let t_start = Instant::now();
         let catalog = load_catalog_bin(catalog_path)?;
@@ -1517,6 +1906,7 @@ mod native_cli {
                             roof_trace_times_s,
                             roof_trace_m,
                             energy_residual: tr.energy_residual,
+                            energy_telemetry_overflowed: tr.energy_telemetry_overflowed,
                             w_ext_j: tr.w_ext_j,
                             e_kin_j: tr.e_kin_j,
                             w_int_j: tr.w_int_j,
@@ -1540,6 +1930,10 @@ mod native_cli {
         meta.insert(
             "constitutive_variant".into(),
             serde_json::json!(IMK_CONSTITUTIVE_VARIANT),
+        );
+        meta.insert(
+            "sa_convention".into(),
+            serde_json::json!(SA_CONVENTION_DISCRETE_SAMPLE_MAX),
         );
         meta.insert(
             "campaign_format".into(),
@@ -1698,6 +2092,21 @@ mod native_cli {
                 json_path.display()
             ));
         }
+        let doc_constit = meta
+            .get("constitutive_variant")
+            .and_then(|v| v.as_str())
+            .ok_or_else(|| {
+                format!(
+                    "{}: missing required string meta.constitutive_variant (expected '{IMK_CONSTITUTIVE_VARIANT}')",
+                    json_path.display()
+                )
+            })?;
+        if doc_constit != IMK_CONSTITUTIVE_VARIANT {
+            return Err(format!(
+                "{}: incompatible meta.constitutive_variant '{doc_constit}' (expected '{IMK_CONSTITUTIVE_VARIANT}')",
+                json_path.display()
+            ));
+        }
         let doc_gen = meta
             .get("document_generation")
             .and_then(|v| v.as_u64())
@@ -1776,6 +2185,19 @@ mod native_cli {
          -> Result<u64, String> {
             let section_runs = checked_sum_suite_runs(map, section)?;
             for (k, suite) in map {
+                let s_constit = suite
+                    .get("constitutive_variant")
+                    .and_then(|v| v.as_str())
+                    .ok_or_else(|| {
+                        format!(
+                            "{section}.{k} missing required string constitutive_variant (expected '{IMK_CONSTITUTIVE_VARIANT}')"
+                        )
+                    })?;
+                if s_constit != IMK_CONSTITUTIVE_VARIANT {
+                    return Err(format!(
+                        "{section}.{k} incompatible constitutive_variant '{s_constit}' (expected '{IMK_CONSTITUTIVE_VARIANT}')"
+                    ));
+                }
                 let ids = suite
                     .get("per_record_ids")
                     .and_then(|v| v.as_array())
@@ -1848,14 +2270,52 @@ mod native_cli {
         Ok(())
     }
 
-    /// Append/replace Chao-Goel-Lee suites in an existing V2 fixed-7 campaign JSON safely:
-    /// acquires the shared destination sidecar `.lock` (coordinating all Stabileo CLI
-    /// publishers), reads under a strict JSON byte budget, validates campaign format +
-    /// generation + solver config + 128-bit catalog fingerprint + per-record/regime identity +
-    /// cross-section totals upfront, stages the replacement temp file completely BEFORE
-    /// streaming-verifying that no external non-cooperating writer modified the destination
-    /// bytes, and commits atomically via rename.
+    /// Snapshot of a regular file's OS inode identity (on Unix) for best-effort external-edit detection.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    struct FileInodeIdentity {
+        #[cfg(unix)]
+        dev: u64,
+        #[cfg(unix)]
+        ino: u64,
+    }
+
+    fn capture_regular_file_identity(path: &Path) -> Result<FileInodeIdentity, String> {
+        let meta = fs::symlink_metadata(path)
+            .map_err(|e| format!("Failed stating {}: {e}", path.display()))?;
+        if meta.file_type().is_symlink() {
+            return Err(format!(
+                "Refusing in-place update on symlink {}",
+                path.display()
+            ));
+        }
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::MetadataExt;
+            Ok(FileInodeIdentity {
+                dev: meta.dev(),
+                ino: meta.ino(),
+            })
+        }
+        #[cfg(not(unix))]
+        {
+            Ok(FileInodeIdentity {})
+        }
+    }
+
+    /// Append/replace Chao-Goel-Lee suites in an existing V2 fixed-7 campaign JSON:
+    /// - Rejects symlink targets upfront so in-place replacement cannot silently sever a symlink.
+    /// - Acquires the kernel-managed advisory exclusive lock on `.{fname}.lock`, guaranteeing
+    ///   strict mutual exclusion and zero lost updates across all cooperating `stabileo_ida` writers.
+    /// - Reads under the symmetric [`MAX_JSON_BYTES`] budget, validates campaign format,
+    ///   constitutive variant (campaign- and suite-level), generation, solver config,
+    ///   `stabileo-h128v1` catalog fingerprint, per-record/regime identity, and cross-section totals.
+    /// - Stages and fsyncs the replacement file BEFORE performing a best-effort pre-commit
+    ///   inode + digest check against out-of-band uncooperative edits (note: POSIX `rename(2)`
+    ///   does not provide kernel-atomic compare-and-swap against external writers that bypass
+    ///   the `.lock` protocol).
     fn cmd_append_cgl(catalog_path: &Path, json_path: &Path) -> Result<(), String> {
+        reject_symlink_target(json_path, "append-cgl target")?;
+        let _ = validate_output_path(json_path, "json_path")?;
         ensure_distinct_paths(catalog_path, json_path, "catalog", "json_path")?;
         let t_start = Instant::now();
         let catalog = load_catalog_bin(catalog_path)?;
@@ -1863,6 +2323,7 @@ mod native_cli {
         let catalog_fp = compute_catalog_fingerprint(&catalog);
 
         let _lock_guard = acquire_exclusive_lock(json_path)?;
+        let initial_inode = capture_regular_file_identity(json_path)?;
 
         let (raw, initial_doc_hash, _) = read_file_bounded_utf8(json_path, MAX_JSON_BYTES)?;
         let mut doc: serde_json::Value = serde_json::from_str(&raw)
@@ -1962,10 +2423,11 @@ mod native_cli {
         doc["meta"]["last_append_cgl_elapsed_s"] =
             serde_json::json!(t_start.elapsed().as_secs_f64());
 
-        // Stage and fsync the full replacement file BEFORE the final content-digest check so
-        // serialization and I/O do not widen the external-writer race window before rename.
+        // Stage and fsync the full replacement file BEFORE the best-effort pre-commit
+        // inode + digest guard (mutual exclusion among cooperating writers is guaranteed by
+        // `_lock_guard`; this check catches out-of-band external edits prior to rename).
         let (staged, _) = stage_temp_json(json_path, &doc)?;
-        verify_unchanged_before_commit(json_path, &initial_doc_hash)?;
+        verify_unchanged_before_commit(json_path, initial_inode, &initial_doc_hash)?;
         staged.commit()?;
         println!(
             "Upserted 8 Chao-Goel-Lee suites ({added_runs} TH runs in {:.1}s); stored IDA total = {stored_ida_runs} (gen {next_gen}).",
@@ -1974,11 +2436,24 @@ mod native_cli {
         Ok(())
     }
 
-    fn verify_unchanged_before_commit(path: &Path, expected_hash: &str) -> Result<(), String> {
-        let (current_hash, _) = hash_file_fnv128_streaming(path, Some(MAX_JSON_BYTES))?;
+    fn verify_unchanged_before_commit(
+        path: &Path,
+        expected_inode: FileInodeIdentity,
+        expected_hash: &str,
+    ) -> Result<(), String> {
+        let current_inode = capture_regular_file_identity(path)?;
+        if current_inode != expected_inode {
+            return Err(format!(
+                "Concurrent modification conflict on {}: destination inode changed ({:?} -> {:?}); aborting commit",
+                path.display(),
+                expected_inode,
+                current_inode
+            ));
+        }
+        let (current_hash, _) = hash_file_h128v1_streaming(path, Some(MAX_JSON_BYTES))?;
         if current_hash != expected_hash {
             return Err(format!(
-                "Concurrent modification conflict on {}: digest changed from {expected_hash} to {current_hash}; aborting commit",
+                "Concurrent modification conflict on {}: {DIGEST_ALG_NAME} digest changed from {expected_hash} to {current_hash}; aborting commit",
                 path.display()
             ));
         }
@@ -2048,13 +2523,8 @@ mod native_cli {
     }
 
     fn cmd_run_v3(catalog_path: &Path, out_path: &Path) -> Result<(), String> {
+        let _ = validate_output_path(out_path, "out_path")?;
         ensure_distinct_paths(catalog_path, out_path, "catalog", "out_path")?;
-        if fs::metadata(out_path).is_ok_and(|m| m.is_dir()) {
-            return Err(format!(
-                "Output path {} is an existing directory",
-                out_path.display()
-            ));
-        }
         let _out_lock = acquire_exclusive_lock(out_path)?;
         let t_start = Instant::now();
         let catalog = load_catalog_bin(catalog_path)?;
@@ -2310,6 +2780,10 @@ mod native_cli {
             serde_json::json!(IMK_CONSTITUTIVE_VARIANT),
         );
         meta.insert(
+            "sa_convention".into(),
+            serde_json::json!(SA_CONVENTION_DISCRETE_SAMPLE_MAX),
+        );
+        meta.insert(
             "throughput_runs_per_sec".into(),
             serde_json::json!(((unique_runs_total + trace_runs) as f64) / total_elapsed.max(1e-6)),
         );
@@ -2337,7 +2811,7 @@ mod native_cli {
         Ok(())
     }
 
-    #[derive(Serialize)]
+    #[derive(Clone, Serialize)]
     struct AdjudicatedRecordResult {
         suite_key: String,
         record_id: String,
@@ -2357,7 +2831,12 @@ mod native_cli {
         coll_time_s: Option<f64>,
         max_idr_at_coll: Option<f64>,
         energy_res_at_coll: Option<f64>,
+        /// Post-update relative force residual on the exact collapse-crossing substep.
         force_res_at_coll: Option<f64>,
+        /// Peak post-update relative force residual over all accepted substeps of the collapse run.
+        max_force_res_in_coll_run: Option<f64>,
+        /// Number of adjudication attempts whose energy telemetry overflowed.
+        energy_telemetry_overflowed_attempts: usize,
         attempts_by_factor: Vec<(usize, usize)>,
         total_attempts: usize,
     }
@@ -2380,14 +2859,21 @@ mod native_cli {
     struct V4SupplementOutput {
         /// Generation identifier linking this dynamic supplement to its immutable companion static file.
         pair_generation_id: String,
-        /// Immutable generation-named companion static filename in `out_static`'s directory.
+        /// Path to the immutable generation-named companion static file, resolved relative to
+        /// `out_supp`'s parent directory (exact basename when in the same directory, relative
+        /// path such as `../other_dir/static.<gen>.json` when published across directories).
         static_supplement_file: String,
-        /// Convenience latest-pointer static filename (`out_static`), updated only after manifest commit.
+        /// Convenience latest-pointer static path relative to `out_supp`'s parent directory,
+        /// updated only after manifest commit.
         static_supplement_alias: String,
-        /// 128-bit FNV digest of the exact serialized companion static supplement JSON bytes.
-        static_supplement_fnv128: String,
+        /// Versioned digest algorithm name (`stabileo-h128v1`).
+        static_supplement_digest_alg: String,
+        /// `stabileo-h128v1` digest of the exact serialized companion static supplement JSON bytes.
+        static_supplement_h128v1: String,
         /// Constitutive hinge model variant identifier.
         constitutive_variant: String,
+        /// Spectral acceleration evaluation convention.
+        sa_convention: String,
         adjudicated_cases: Vec<AdjudicatedRecordResult>,
         worst_eres_20st_baseline_audit: serde_json::Value,
         mode2_only_ablation: IdaSuiteResult,
@@ -2397,27 +2883,76 @@ mod native_cli {
     /// Build the immutable generation-named companion path next to `out_static` so prior
     /// manifests continue resolving to their original static bytes even across updates or
     /// failed replacement attempts.
-    fn immutable_companion_path(out_static: &Path, pair_gen: &str) -> PathBuf {
+    fn immutable_companion_path(out_static: &Path, pair_gen: &str) -> Result<PathBuf, String> {
+        let fname = validate_output_path(out_static, "out_static")?;
         let parent = out_static
             .parent()
             .filter(|p| !p.as_os_str().is_empty())
             .unwrap_or_else(|| Path::new("."));
-        let stem = out_static
+        let p_fname = Path::new(&fname);
+        let stem = p_fname
             .file_stem()
             .and_then(|s| s.to_str())
-            .unwrap_or("static_supplement");
-        match out_static.extension().and_then(|s| s.to_str()) {
+            .ok_or_else(|| format!("Invalid UTF-8 file stem for {}", out_static.display()))?;
+        Ok(match p_fname.extension().and_then(|s| s.to_str()) {
             Some(ext) if !ext.is_empty() => parent.join(format!("{stem}.{pair_gen}.{ext}")),
             _ => parent.join(format!("{stem}.{pair_gen}")),
-        }
+        })
     }
 
-    /// Acquire exclusive sidecar locks on two distinct destination paths in deterministic
-    /// normalized-key order to prevent AB-BA deadlocks across concurrent CLI invocations.
+    /// Compute an exact, unambiguous UTF-8 path reference from `manifest_path`'s parent
+    /// directory to `target_path` (returning the clean basename when both live in the same
+    /// directory, or an exact relative path `../...` across distinct directories).
+    fn manifest_relative_reference(manifest_path: &Path, target_path: &Path) -> Result<String, String> {
+        let target_leaf = validate_output_path(target_path, "manifest target")?;
+        let manifest_parent = manifest_path
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or_else(|| Path::new("."));
+        let target_parent = target_path
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or_else(|| Path::new("."));
+        let canon_manifest_dir = fs::canonicalize(manifest_parent).map_err(|e| {
+            format!(
+                "Failed canonicalizing manifest directory {}: {e}",
+                manifest_parent.display()
+            )
+        })?;
+        let canon_target_dir = fs::canonicalize(target_parent).map_err(|e| {
+            format!(
+                "Failed canonicalizing companion directory {}: {e}",
+                target_parent.display()
+            )
+        })?;
+        if canon_manifest_dir == canon_target_dir {
+            return Ok(target_leaf);
+        }
+        let m_comps: Vec<Component<'_>> = canon_manifest_dir.components().collect();
+        let t_comps: Vec<Component<'_>> = canon_target_dir.components().collect();
+        let mut common = 0usize;
+        while common < m_comps.len() && common < t_comps.len() && m_comps[common] == t_comps[common] {
+            common += 1;
+        }
+        let mut rel = PathBuf::new();
+        for _ in common..m_comps.len() {
+            rel.push("..");
+        }
+        for c in &t_comps[common..] {
+            rel.push(c.as_os_str());
+        }
+        rel.push(&target_leaf);
+        rel.to_str()
+            .map(str::to_string)
+            .ok_or_else(|| format!("Non-UTF-8 relative reference path {}", rel.display()))
+    }
+
+    /// Acquire exclusive kernel-managed advisory locks on two distinct destination paths in
+    /// deterministic normalized-key order to prevent AB-BA deadlocks across concurrent CLI runs.
     fn acquire_pair_locks(
         a: &Path,
         b: &Path,
-    ) -> Result<(OwnedFileGuard, OwnedFileGuard), String> {
+    ) -> Result<(ExclusiveLockGuard, ExclusiveLockGuard), String> {
         let ka = normalize_path_key(a)?;
         let kb = normalize_path_key(b)?;
         if ka <= kb {
@@ -2431,17 +2966,109 @@ mod native_cli {
         }
     }
 
-    /// Crash-safe two-file supplement publication:
-    /// 1. Acquires destination sidecar locks on both `out_supp` and `out_static`.
-    /// 2. Streams `static_payload` to a staged temp file to obtain its exact FNV-128 digest,
-    ///    then commits an immutable generation-named companion `<stem>.<pair_gen>.<ext>` first
-    ///    (never overwriting any prior generation or existing `out_static`).
-    /// 3. Arms a rollback guard on the newly created immutable companion, builds and stages
-    ///    `out_supp` referencing that immutable companion + digest, and commits `out_supp`.
-    ///    If staging or committing `out_supp` fails (e.g. `out_supp` is a directory), the
-    ///    rollback guard deletes the newly created immutable companion while leaving any
-    ///    pre-existing `out_supp` and `out_static` completely untouched.
-    /// 4. Disarms the immutable companion guard and finally updates the `out_static` alias.
+    /// Crash-safe two-file supplement publication with strict no-replace immutable companion
+    /// creation, propagated parent-directory durability syncs, cross-directory relative
+    /// references, post-creation rollback on manifest failure, and structured post-commit
+    /// alias failure reporting.
+    fn publish_v4_supplement_pair_inner<S, M, F, H>(
+        out_supp: &Path,
+        out_static: &Path,
+        static_payload: &S,
+        build_manifest: F,
+        before_manifest_commit: H,
+    ) -> Result<(PathBuf, String), String>
+    where
+        S: Serialize,
+        M: Serialize,
+        F: Fn(String, String, String, String) -> M,
+        H: FnOnce(&Path) -> Result<(), String>,
+    {
+        const MAX_GEN_ATTEMPTS: u32 = 16;
+
+        // Stage the convenience alias temp file first to compute the exact digest via streaming
+        let (staged_static_alias, static_digest) = stage_temp_json(out_static, static_payload)?;
+        let alias_ref = manifest_relative_reference(out_supp, out_static)?;
+
+        let mut before_hook = Some(before_manifest_commit);
+        for attempt in 0..MAX_GEN_ATTEMPTS {
+            let nanos = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0);
+            let seq = TMP_COUNTER.fetch_add(1, Ordering::Relaxed);
+            let pair_gen = if attempt == 0 {
+                format!(
+                    "v4pair-{nanos}-{}-{}-{}",
+                    std::process::id(),
+                    seq,
+                    &static_digest[..12]
+                )
+            } else {
+                format!(
+                    "v4pair-{nanos}-{}-{}-r{attempt}-{}",
+                    std::process::id(),
+                    seq,
+                    &static_digest[..12]
+                )
+            };
+            let imm_static_path = immutable_companion_path(out_static, &pair_gen)?;
+            let imm_ref = manifest_relative_reference(out_supp, &imm_static_path)?;
+
+            let (staged_imm_static, imm_digest) = stage_temp_json(&imm_static_path, static_payload)?;
+            if imm_digest != static_digest {
+                return Err(
+                    "Non-deterministic static supplement serialization digest mismatch".into(),
+                );
+            }
+
+            let manifest = build_manifest(
+                pair_gen,
+                imm_ref,
+                alias_ref.clone(),
+                static_digest.clone(),
+            );
+            let (staged_supp, _) = stage_temp_json(out_supp, &manifest)?;
+
+            // Publish immutable companion first with STRICT NO-REPLACE semantics + durable dir sync;
+            // never overwrite an existing generation and arm rollback ONLY after proving creation.
+            match staged_imm_static.commit_no_replace_durable() {
+                Ok(()) => {}
+                Err(NoReplaceError::AlreadyExists) => continue,
+                Err(NoReplaceError::Other(e)) => return Err(e),
+            }
+            let mut imm_rollback_guard = OwnedFileGuard::new(imm_static_path.clone());
+
+            if let Some(hook) = before_hook.take() {
+                hook(&imm_static_path)?;
+            }
+
+            // Switch the referencing manifest next with durable dir sync; if this fails,
+            // imm_rollback_guard cleans up our newly created companion and leaves prior
+            // out_static & out_supp completely intact.
+            staged_supp.commit_durable()?;
+            imm_rollback_guard.disarm();
+
+            // Update convenience alias last; if this fails, the manifest + immutable companion
+            // are ALREADY durably committed, so report structured recovery guidance clearly.
+            if let Err(e) = staged_static_alias.commit_durable() {
+                return Err(format!(
+                    "COMMITTED_GENERATION_ALIAS_UPDATE_FAILED: V4 manifest ({}) and immutable companion ({}, {DIGEST_ALG_NAME}={static_digest}) are durably committed (do NOT re-run simulations); updating convenience alias ({}) failed: {e}. Repair by copying or linking {} -> {}.",
+                    out_supp.display(),
+                    imm_static_path.display(),
+                    out_static.display(),
+                    imm_static_path.display(),
+                    out_static.display(),
+                ));
+            }
+            return Ok((imm_static_path, static_digest));
+        }
+
+        Err(format!(
+            "Exhausted {MAX_GEN_ATTEMPTS} unique no-replace V4 companion generation attempts for {}",
+            out_static.display()
+        ))
+    }
+
     fn publish_v4_supplement_pair_unlocked<S, M, F>(
         out_supp: &Path,
         out_static: &Path,
@@ -2451,54 +3078,15 @@ mod native_cli {
     where
         S: Serialize,
         M: Serialize,
-        F: FnOnce(String, String, String, String) -> M,
+        F: Fn(String, String, String, String) -> M,
     {
-        // Stage the convenience alias temp file first to compute the exact digest via streaming
-        let (staged_static_alias, static_digest) = stage_temp_json(out_static, static_payload)?;
-        let seq = TMP_COUNTER.fetch_add(1, Ordering::Relaxed);
-        let pair_gen = format!(
-            "v4pair-{}-{}-{}",
-            std::process::id(),
-            seq,
-            &static_digest[..12]
-        );
-        let imm_static_path = immutable_companion_path(out_static, &pair_gen);
-        let imm_leaf = imm_static_path
-            .file_name()
-            .and_then(|s| s.to_str())
-            .unwrap_or("static_supplement.gen.json")
-            .to_string();
-        let alias_leaf = out_static
-            .file_name()
-            .and_then(|s| s.to_str())
-            .unwrap_or("static_supplement.json")
-            .to_string();
-
-        let (staged_imm_static, imm_digest) = stage_temp_json(&imm_static_path, static_payload)?;
-        if imm_digest != static_digest {
-            return Err("Non-deterministic static supplement serialization digest mismatch".into());
-        }
-
-        let manifest = build_manifest(
-            pair_gen,
-            imm_leaf,
-            alias_leaf,
-            static_digest.clone(),
-        );
-        let (staged_supp, _) = stage_temp_json(out_supp, &manifest)?;
-
-        // Publish immutable companion first (pure new filename; cannot clobber prior outputs)
-        staged_imm_static.commit()?;
-        let mut imm_rollback_guard = OwnedFileGuard::new(imm_static_path.clone());
-
-        // Switch the referencing manifest next; if this fails, imm_rollback_guard cleans up
-        // the newly created companion and leaves prior out_static & out_supp completely intact.
-        staged_supp.commit()?;
-        imm_rollback_guard.disarm();
-
-        // Update convenience alias last; even if this failed, out_supp resolves to imm_static_path.
-        staged_static_alias.commit()?;
-        Ok((imm_static_path, static_digest))
+        publish_v4_supplement_pair_inner(
+            out_supp,
+            out_static,
+            static_payload,
+            build_manifest,
+            |_| Ok(()),
+        )
     }
 
     #[cfg(test)]
@@ -2511,11 +3099,36 @@ mod native_cli {
     where
         S: Serialize,
         M: Serialize,
-        F: FnOnce(String, String, String, String) -> M,
+        F: Fn(String, String, String, String) -> M,
     {
         ensure_distinct_output_pair(out_supp, out_static, "out_v4_supp", "out_static_supp")?;
         let _locks = acquire_pair_locks(out_supp, out_static)?;
         publish_v4_supplement_pair_unlocked(out_supp, out_static, static_payload, build_manifest)
+    }
+
+    #[cfg(test)]
+    fn publish_v4_supplement_pair_with_hook<S, M, F, H>(
+        out_supp: &Path,
+        out_static: &Path,
+        static_payload: &S,
+        build_manifest: F,
+        before_manifest_commit: H,
+    ) -> Result<(PathBuf, String), String>
+    where
+        S: Serialize,
+        M: Serialize,
+        F: Fn(String, String, String, String) -> M,
+        H: FnOnce(&Path) -> Result<(), String>,
+    {
+        ensure_distinct_output_pair(out_supp, out_static, "out_v4_supp", "out_static_supp")?;
+        let _locks = acquire_pair_locks(out_supp, out_static)?;
+        publish_v4_supplement_pair_inner(
+            out_supp,
+            out_static,
+            static_payload,
+            build_manifest,
+            before_manifest_commit,
+        )
     }
 
     /// Shared-bracket adjudication across `dt / {1, 2, 4}` preserving the exact terminal ramp,
@@ -2530,12 +3143,20 @@ mod native_cli {
     ) -> Result<AdjudicatedRecordResult, String> {
         let cfg = IdaBracketConfig::standard(7, Some(0.01))?;
         let t1 = model.modal().periods[0];
-        let (sa_raw_base, _) = compute_intensity_scale(rec, t1, 0.05, G_ACC)?;
+        let sa_raw_base = sdof_sa_exact_checked(&rec.accel_ms2, rec.dt_s, t1, 0.05)
+            .map_err(|e| format!("Record '{}': {e}", rec.record_id))?;
+        if !sa_raw_base.is_finite() || sa_raw_base <= 0.0 {
+            return Err(format!(
+                "Record '{}': non-positive base spectral ordinate Sa_raw={sa_raw_base}",
+                rec.record_id
+            ));
+        }
         let n_intervals_base = default_time_history_intervals(rec.accel_ms2.len(), rec.dt_s, t1)?;
         let common_end_time_s = (n_intervals_base as f64) * rec.dt_s;
         let mut attempts_by_factor = Vec::new();
         let mut sa_raw_by_factor_ms2 = Vec::new();
         let mut total_attempts = 0usize;
+        let mut energy_telemetry_overflowed_attempts = 0usize;
         let mut last_result: Option<(usize, RecordBracketResult)> = None;
 
         for &fac in &[1usize, 2usize, 4usize] {
@@ -2562,6 +3183,7 @@ mod native_cli {
             )?;
             attempts_by_factor.push((fac, br.runs));
             total_attempts += br.runs;
+            energy_telemetry_overflowed_attempts += br.n_energy_overflow_attempts;
             let resolved = matches!(
                 br.status,
                 RecordBracketStatus::Collapsed { .. } | RecordBracketStatus::RightCensored { .. }
@@ -2584,7 +3206,7 @@ mod native_cli {
                 } => (
                     *sa_lo_g,
                     Some(*sa_hi_g),
-                    Some(100.0 * (*sa_hi_g - *sa_lo_g) / sa_hi_g.max(1e-12)),
+                    Some(100.0 * bracket_rel_width(*sa_lo_g, *sa_hi_g)),
                     Some(*story),
                     Some(*time_s),
                     Some(*max_idr),
@@ -2597,7 +3219,7 @@ mod native_cli {
                 } => (
                     *sa_lo_g,
                     *sa_hi_g,
-                    sa_hi_g.map(|hi| 100.0 * (hi - *sa_lo_g) / hi.max(1e-12)),
+                    sa_hi_g.map(|hi| 100.0 * bracket_rel_width(*sa_lo_g, hi)),
                     None,
                     None,
                     None,
@@ -2620,6 +3242,8 @@ mod native_cli {
             max_idr_at_coll,
             energy_res_at_coll: br.last_coll_eres,
             force_res_at_coll: br.last_coll_fres,
+            max_force_res_in_coll_run: br.last_coll_max_fres,
+            energy_telemetry_overflowed_attempts,
             attempts_by_factor,
             total_attempts,
         })
@@ -2711,6 +3335,7 @@ mod native_cli {
             .collect();
         let per_rec_20 = per_rec_20?;
         let total_att_20: usize = per_rec_20.iter().map(|r| r.runs).sum();
+        let total_e_ovf_20: usize = per_rec_20.iter().map(|r| r.n_energy_overflow_attempts).sum();
         let worst_f = per_rec_20
             .iter()
             .filter_map(|r| r.attempt_fres_max)
@@ -2728,6 +3353,7 @@ mod native_cli {
             .ok_or("No accepted energy residuals recorded in 20st_baseline_modal audit")?;
         let worst_eres_20st_baseline_audit = serde_json::json!({
             "total_attempts": total_att_20,
+            "energy_telemetry_overflowed_attempts": total_e_ovf_20,
             "worst_eres": worst_e,
             "worst_record_id": worst_rec,
             "worst_status": worst_status,
@@ -2837,16 +3463,18 @@ mod native_cli {
             out_supp,
             out_static,
             &static_supp,
-            |pair_gen, imm_leaf, alias_leaf, static_digest| V4SupplementOutput {
+            |pair_gen, imm_ref, alias_ref, static_digest| V4SupplementOutput {
                 pair_generation_id: pair_gen,
-                static_supplement_file: imm_leaf,
-                static_supplement_alias: alias_leaf,
-                static_supplement_fnv128: static_digest,
+                static_supplement_file: imm_ref,
+                static_supplement_alias: alias_ref,
+                static_supplement_digest_alg: DIGEST_ALG_NAME.to_string(),
+                static_supplement_h128v1: static_digest,
                 constitutive_variant: IMK_CONSTITUTIVE_VARIANT.to_string(),
-                adjudicated_cases,
-                worst_eres_20st_baseline_audit,
-                mode2_only_ablation,
-                synchronized_roof_traces,
+                sa_convention: SA_CONVENTION_DISCRETE_SAMPLE_MAX.to_string(),
+                adjudicated_cases: adjudicated_cases.clone(),
+                worst_eres_20st_baseline_audit: worst_eres_20st_baseline_audit.clone(),
+                mode2_only_ablation: mode2_only_ablation.clone(),
+                synchronized_roof_traces: synchronized_roof_traces.clone(),
             },
         )?;
         println!(
@@ -3093,15 +3721,65 @@ mod native_cli {
             let err = cmd_verify_oracle(&p_bad_vmax_po, &cat).unwrap_err();
             assert!(err.contains("inconsistent with declared pushover_Vmax_N"), "Unexpected: {err}");
 
-            // Pushover without reference curve failing converged_to_target must fail
-            let no_curve_oracle = serde_json::json!({
+            // P1 #15: Reference pushover curve extending well past achieved displacement (< 90% coverage) must fail
+            let partial_cov_oracle = serde_json::json!({
                 "models": {
                     "4st_baseline": {
                         "damping_cases": {
                             "modal": {
                                 "periods_s": m4.modal().periods,
                                 "pushover_Vmax_N": po.v_max_n,
+                                "pushover_roof_m": [0.0, po.v_max_roof_disp_m, 2.00],
+                                "pushover_Vbase_N": [0.0, po.v_max_n, 0.5 * po.v_max_n],
                                 "eq_runs": { "r1": good_eq }
+                            }
+                        }
+                    }
+                }
+            });
+            let p_part_cov = dir.path().join("oracle_partial_cov.json");
+            fs::write(&p_part_cov, serde_json::to_string(&partial_cov_oracle).unwrap()).unwrap();
+            let err = cmd_verify_oracle(&p_part_cov, &cat).unwrap_err();
+            assert!(
+                err.contains("descending-branch coverage"),
+                "P1 #15 expected coverage failure when ref curve exceeds achieved drift, got: {err}"
+            );
+
+            // Pushover without reference curve failing converged_to_target must fail (8st_baseline stops at ~5.28% < 8%)
+            let m8 = SmfModel2D::build(design_3bay_smf(8, "baseline").unwrap()).unwrap();
+            let po8 = m8.run_pushover(0.005, 0.08).unwrap();
+            let rec_vec = load_catalog_bin(&cat).unwrap();
+            let (sa_raw_8, scale_8) =
+                compute_intensity_scale(&rec_vec[0], m8.modal().periods[0], 0.05, 0.05 * G_ACC)
+                    .unwrap();
+            let th8 = m8
+                .run_time_history(
+                    &rec_vec[0].accel_ms2,
+                    rec_vec[0].dt_s,
+                    scale_8,
+                    DampingMode::Modal { zeta: 0.05 },
+                    0.10,
+                    false,
+                )
+                .unwrap();
+            let good_eq_8 = serde_json::json!({
+                "rid": "rec1",
+                "sa_g": 0.05,
+                "sa_raw": sa_raw_8,
+                "scale": scale_8,
+                "collapsed": th8.collapsed,
+                "coll_story": th8.coll_story,
+                "peak_idrs": th8.peak_idrs,
+                "roof_max_m": th8.roof_max_m
+            });
+            let no_curve_oracle = serde_json::json!({
+                "models": {
+                    "8st_baseline": {
+                        "damping_cases": {
+                            "modal": {
+                                "periods_s": m8.modal().periods,
+                                "pushover_Vmax_N": po8.v_max_n,
+                                "eq_runs": { "r1": good_eq_8 }
                             }
                         }
                     }
@@ -3118,21 +3796,49 @@ mod native_cli {
 
         #[test]
         fn test_atomic_write_never_deletes_colliding_temp_and_distinct_pair_safety() {
-            // Pre-existing file at exact next temp path must never be deleted on retry
+            // P1 #24: Use an isolated deterministic AtomicU64 counter so parallel tests cannot
+            // advance TMP_COUNTER between pre-creating the sentinel and staging the temp file.
             let dir = tempdir().unwrap();
             let p = dir.path().join("out.json");
             let pid = std::process::id();
-            let next_seq = TMP_COUNTER.load(Ordering::Relaxed);
-            let colliding_tmp = dir.path().join(format!(".out.json.tmp.{pid}.{next_seq}"));
+            let local_counter = AtomicU64::new(0);
+            let colliding_tmp = dir.path().join(format!(".out.json.tmp.{pid}.0"));
             fs::write(&colliding_tmp, "PREEXISTING_SENTINEL").unwrap();
 
-            write_file_atomic(&p, "{\"ok\":1}").unwrap();
+            stage_temp_file_with_counter(&p, "{\"ok\":1}", &local_counter)
+                .unwrap()
+                .commit()
+                .unwrap();
+            assert!(
+                local_counter.load(Ordering::Relaxed) >= 2,
+                "Expected genuine collision retry past seq=0 (counter={})",
+                local_counter.load(Ordering::Relaxed)
+            );
             assert_eq!(fs::read_to_string(&p).unwrap(), "{\"ok\":1}");
             assert_eq!(
                 fs::read_to_string(&colliding_tmp).unwrap(),
                 "PREEXISTING_SENTINEL",
-                "write_file_atomic must NEVER delete a pre-existing colliding temp file!"
+                "Staging must NEVER delete a pre-existing colliding temp file!"
             );
+
+            // P0 #12: out_static=foo and out_supp=.foo.lock MUST be rejected before creating or deleting anything!
+            let foo = dir.path().join("foo");
+            let foo_lock = dir.path().join(".foo.lock");
+            assert!(
+                ensure_distinct_output_pair(&foo_lock, &foo, "out_v4_supp", "out_static_supp")
+                    .is_err(),
+                "P0 #12 must reject out_supp=.foo.lock paired with out_static=foo"
+            );
+            assert!(
+                publish_v4_supplement_pair(
+                    &foo_lock,
+                    &foo,
+                    &serde_json::json!({"a": 1}),
+                    |gen, imm, alias, dig| serde_json::json!({"g": gen, "f": imm, "a": alias, "d": dig}),
+                )
+                .is_err()
+            );
+            assert!(!foo.exists() && !foo_lock.exists());
 
             // Same-path collision and Unix hard-link / dangling-symlink aliases rejected
             assert!(ensure_distinct_paths(&p, &p, "a", "b").is_err());
@@ -3172,16 +3878,25 @@ mod native_cli {
             let existing_dir = dir.path().join("dest_is_dir");
             fs::create_dir(&existing_dir).unwrap();
             assert!(ensure_distinct_output_pair(&existing_dir, &new_b, "a", "b").is_err());
+
+            // P1 #18: Symmetric JSON write budget rejects oversized output without committing
+            let over_path = dir.path().join("over_limit.json");
+            let big_payload = serde_json::json!({"data": "x".repeat(512)});
+            assert!(
+                stage_temp_json_with_limit(&over_path, &big_payload, Some(64)).is_err(),
+                "P1 #18 writer must reject JSON exceeding symmetric byte budget"
+            );
+            assert!(!over_path.exists());
         }
 
         #[test]
-        fn test_v4_pair_publication_immutable_companion_and_no_clobber_on_failure() {
+        fn test_v4_pair_publication_immutable_companion_rollback_crossdir_and_no_replace() {
             let dir = tempdir().unwrap();
             let out_supp = dir.path().join("v4_supp.json");
             let out_static = dir.path().join("static_supp.json");
             fs::write(&out_static, "PRIOR_STATIC_BYTES").unwrap();
 
-            // 1. Existing directory as dynamic destination must fail WITHOUT modifying prior out_static!
+            // 1. Existing directory as dynamic destination fails upfront WITHOUT modifying out_static
             let dir_supp = dir.path().join("supp_is_a_dir");
             fs::create_dir(&dir_supp).unwrap();
             let err = publish_v4_supplement_pair(
@@ -3193,20 +3908,67 @@ mod native_cli {
                         "pair_generation_id": gen,
                         "static_supplement_file": imm,
                         "static_supplement_alias": alias,
-                        "static_supplement_fnv128": dig,
+                        "static_supplement_h128v1": dig,
                     })
                 },
             )
             .unwrap_err();
             assert!(err.contains("directory"), "Unexpected error: {err}");
+            assert_eq!(fs::read_to_string(&out_static).unwrap(), "PRIOR_STATIC_BYTES");
+
+            // 2. P1 #24: Genuine rollback AFTER companion publication succeeds and manifest commit fails!
+            let rollback_supp = dir.path().join("rollback_supp.json");
+            let mut created_companion: Option<PathBuf> = None;
+            let rb_err = publish_v4_supplement_pair_with_hook(
+                &rollback_supp,
+                &out_static,
+                &serde_json::json!({"should_rollback": true}),
+                |gen, imm, alias, dig| {
+                    serde_json::json!({
+                        "pair_generation_id": gen,
+                        "static_supplement_file": imm,
+                        "static_supplement_alias": alias,
+                        "static_supplement_h128v1": dig,
+                    })
+                },
+                |imm_path| {
+                    assert!(
+                        imm_path.exists(),
+                        "Companion MUST already exist on disk before manifest commit hook"
+                    );
+                    created_companion = Some(imm_path.to_path_buf());
+                    // Sabotage manifest commit by placing a directory at rollback_supp
+                    fs::create_dir(&rollback_supp).unwrap();
+                    Ok(())
+                },
+            )
+            .unwrap_err();
+            let comp_path = created_companion.expect("Hook must have run after companion creation");
+            assert!(
+                !comp_path.exists(),
+                "P1 #24 rollback guard must unlink newly created companion after manifest commit fails ({rb_err})"
+            );
             assert_eq!(
                 fs::read_to_string(&out_static).unwrap(),
                 "PRIOR_STATIC_BYTES",
-                "Failed dynamic publish must NEVER overwrite existing static artifact"
+                "Prior static alias must remain untouched after post-companion rollback"
             );
 
-            // 2. Two sequential publishes keep generation-1 immutable companion intact while
-            //    updating manifest and alias cleanly for generation-2!
+            // 3. P0 #13: commit_no_replace_durable refuses to overwrite OR delete a pre-existing companion!
+            let existing_comp = dir.path().join("existing_companion.json");
+            fs::write(&existing_comp, "EXISTING_GEN_1").unwrap();
+            let staged_dup = stage_temp_file(&existing_comp, "OVERWRITE_ATTEMPT").unwrap();
+            assert!(matches!(
+                staged_dup.commit_no_replace_durable(),
+                Err(NoReplaceError::AlreadyExists)
+            ));
+            assert_eq!(
+                fs::read_to_string(&existing_comp).unwrap(),
+                "EXISTING_GEN_1",
+                "P0 #13 no-replace companion commit must NEVER overwrite or delete existing generation"
+            );
+
+            // 4. Two sequential publishes keep generation-1 immutable companion intact
             let (imm1, dig1) = publish_v4_supplement_pair(
                 &out_supp,
                 &out_static,
@@ -3216,14 +3978,14 @@ mod native_cli {
                         "pair_generation_id": gen,
                         "static_supplement_file": imm,
                         "static_supplement_alias": alias,
-                        "static_supplement_fnv128": dig,
+                        "static_supplement_h128v1": dig,
                     })
                 },
             )
             .unwrap();
             let m1: serde_json::Value =
                 serde_json::from_str(&fs::read_to_string(&out_supp).unwrap()).unwrap();
-            assert_eq!(m1["static_supplement_fnv128"], dig1);
+            assert_eq!(m1["static_supplement_h128v1"], dig1);
             assert!(imm1.exists());
             let imm1_bytes = fs::read_to_string(&imm1).unwrap();
 
@@ -3236,7 +3998,7 @@ mod native_cli {
                         "pair_generation_id": gen,
                         "static_supplement_file": imm,
                         "static_supplement_alias": alias,
-                        "static_supplement_fnv128": dig,
+                        "static_supplement_h128v1": dig,
                     })
                 },
             )
@@ -3250,15 +4012,79 @@ mod native_cli {
             );
             let m2: serde_json::Value =
                 serde_json::from_str(&fs::read_to_string(&out_supp).unwrap()).unwrap();
-            assert_eq!(m2["static_supplement_fnv128"], dig2);
+            assert_eq!(m2["static_supplement_h128v1"], dig2);
             assert_eq!(
                 m2["static_supplement_file"].as_str().unwrap(),
                 imm2.file_name().unwrap().to_str().unwrap()
             );
             assert_eq!(
-                fnv128_hex(&fs::read(&out_static).unwrap()),
+                stabileo_h128v1_hex(&fs::read(&out_static).unwrap()),
                 dig2,
                 "Convenience alias must match latest generation digest"
+            );
+
+            // 5. P1 #19: Cross-directory V4 pair records unambiguous relative reference
+            let dir_a = dir.path().join("manifests");
+            let dir_b = dir.path().join("companions");
+            fs::create_dir(&dir_a).unwrap();
+            fs::create_dir(&dir_b).unwrap();
+            let cross_supp = dir_a.join("manifest.json");
+            let cross_static = dir_b.join("static.json");
+            let (cross_imm, cross_dig) = publish_v4_supplement_pair(
+                &cross_supp,
+                &cross_static,
+                &serde_json::json!({"cross": true}),
+                |gen, imm, alias, dig| {
+                    serde_json::json!({
+                        "pair_generation_id": gen,
+                        "static_supplement_file": imm,
+                        "static_supplement_alias": alias,
+                        "static_supplement_h128v1": dig,
+                    })
+                },
+            )
+            .unwrap();
+            let mc: serde_json::Value =
+                serde_json::from_str(&fs::read_to_string(&cross_supp).unwrap()).unwrap();
+            let rel_ref = mc["static_supplement_file"].as_str().unwrap();
+            let resolved = fs::canonicalize(dir_a.join(rel_ref)).unwrap();
+            assert_eq!(
+                resolved,
+                fs::canonicalize(&cross_imm).unwrap(),
+                "P1 #19 manifest relative path '{rel_ref}' must resolve from dir_a to companion in dir_b"
+            );
+            assert_eq!(stabileo_h128v1_hex(&fs::read(&resolved).unwrap()), cross_dig);
+
+            // 6. P1 #23: Structured error when alias update fails AFTER manifest + companion committed
+            let alias_fail_supp = dir.path().join("alias_fail_supp.json");
+            let alias_fail_static = dir.path().join("alias_fail_static.json");
+            let err_alias = publish_v4_supplement_pair_with_hook(
+                &alias_fail_supp,
+                &alias_fail_static,
+                &serde_json::json!({"alias_test": true}),
+                |gen, imm, alias, dig| {
+                    serde_json::json!({
+                        "pair_generation_id": gen,
+                        "static_supplement_file": imm,
+                        "static_supplement_alias": alias,
+                        "static_supplement_h128v1": dig,
+                    })
+                },
+                |_imm_path| {
+                    // Place a directory at alias_fail_static AFTER staging & companion creation
+                    // so manifest commits cleanly and ONLY the final convenience alias rename fails!
+                    fs::create_dir(&alias_fail_static).unwrap();
+                    Ok(())
+                },
+            )
+            .unwrap_err();
+            assert!(
+                err_alias.contains("COMMITTED_GENERATION_ALIAS_UPDATE_FAILED"),
+                "P1 #23 expected structured post-commit alias error, got: {err_alias}"
+            );
+            assert!(
+                alias_fail_supp.exists(),
+                "Committed manifest must remain present when only alias update fails"
             );
         }
 
@@ -3281,6 +4107,7 @@ mod native_cli {
             let valid_doc = serde_json::json!({
                 "meta": {
                     "campaign_format": CAMPAIGN_FORMAT_V2_FIXED7,
+                    "constitutive_variant": IMK_CONSTITUTIVE_VARIANT,
                     "document_generation": 1,
                     "ida_n_bisect": 7,
                     "ida_rel_tol": null,
@@ -3289,6 +4116,7 @@ mod native_cli {
                 },
                 "core_matrix": {
                     "4st_baseline_modal": {
+                        "constitutive_variant": IMK_CONSTITUTIVE_VARIANT,
                         "total_runs": 10,
                         "per_record_ids": ["rec1"],
                         "regimes": { "regA": { "n_records": 1 } }
@@ -3300,6 +4128,27 @@ mod native_cli {
             validate_append_cgl_document(&valid_doc, &cat_a, &fp_a, &doc_path).unwrap();
             // Same-length unrelated catalog B rejected by fingerprint
             assert!(validate_append_cgl_document(&valid_doc, &cat_b, &fp_b, &doc_path).is_err());
+
+            // P1 #17: Absent or conflicting constitutive_variant rejected at meta and suite level
+            let mut no_constit_meta = valid_doc.clone();
+            no_constit_meta["meta"]
+                .as_object_mut()
+                .unwrap()
+                .remove("constitutive_variant");
+            assert!(validate_append_cgl_document(&no_constit_meta, &cat_a, &fp_a, &doc_path).is_err());
+            let mut bad_constit_meta = valid_doc.clone();
+            bad_constit_meta["meta"]["constitutive_variant"] = serde_json::json!("other_imk");
+            assert!(validate_append_cgl_document(&bad_constit_meta, &cat_a, &fp_a, &doc_path).is_err());
+            let mut no_constit_suite = valid_doc.clone();
+            no_constit_suite["core_matrix"]["4st_baseline_modal"]
+                .as_object_mut()
+                .unwrap()
+                .remove("constitutive_variant");
+            assert!(validate_append_cgl_document(&no_constit_suite, &cat_a, &fp_a, &doc_path).is_err());
+            let mut bad_constit_suite = valid_doc.clone();
+            bad_constit_suite["core_matrix"]["4st_baseline_modal"]["constitutive_variant"] =
+                serde_json::json!("opensees_directional_retention");
+            assert!(validate_append_cgl_document(&bad_constit_suite, &cat_a, &fp_a, &doc_path).is_err());
 
             // V3 document rejected
             let mut v3_doc = valid_doc.clone();
@@ -3334,6 +4183,7 @@ mod native_cli {
                 serde_json::json!(u64::MAX);
             cross_ovf["sensitivity_matrix"] = serde_json::json!({
                 "sens_1": {
+                    "constitutive_variant": IMK_CONSTITUTIVE_VARIANT,
                     "total_runs": 1,
                     "per_record_ids": ["rec1"],
                     "regimes": { "regA": { "n_records": 1 } }
@@ -3341,24 +4191,145 @@ mod native_cli {
             });
             assert!(validate_append_cgl_document(&cross_ovf, &cat_a, &fp_a, &doc_path).is_err());
 
-            // Shared destination sidecar lock blocks other CLI publishers & streaming hash detects external edit
+            // P1 #22: append-cgl rejects symlink target `latest.json -> campaign.json` without breaking symlink
+            fs::write(&doc_path, serde_json::to_string(&valid_doc).unwrap()).unwrap();
+            #[cfg(unix)]
+            {
+                let latest_link = dir.path().join("latest.json");
+                std::os::unix::fs::symlink(&doc_path, &latest_link).unwrap();
+                let err_sym = cmd_append_cgl(&cat_a_path, &latest_link).unwrap_err();
+                assert!(
+                    err_sym.contains("symlink"),
+                    "P1 #22 append-cgl must reject symlink target, got: {err_sym}"
+                );
+                assert!(
+                    fs::symlink_metadata(&latest_link)
+                        .unwrap()
+                        .file_type()
+                        .is_symlink(),
+                    "Rejected symlink must remain intact"
+                );
+            }
+
+            // Shared kernel-advisory sidecar lock blocks other cooperating publishers, recovers
+            // cleanly from a stale unlocked `.lock` file left by a crashed process (P1 #21),
+            // and inode + streaming digest verification detects external edits (P0 #14).
             fs::write(&doc_path, "{\"v\":1}").unwrap();
+            let ino1 = capture_regular_file_identity(&doc_path).unwrap();
             let (raw_txt, h1, _) = read_file_bounded_utf8(&doc_path, 1024).unwrap();
             assert_eq!(raw_txt, "{\"v\":1}");
-            // Bounded read rejects file over byte limit
             assert!(read_file_bounded_utf8(&doc_path, 3).is_err());
-            assert!(hash_file_fnv128_streaming(&doc_path, Some(3)).is_err());
+            assert!(hash_file_h128v1_streaming(&doc_path, Some(3)).is_err());
 
+            // Simulate a stale `.campaign.json.lock` left behind after a process crash (unlocked!)
+            let stale_lock = sidecar_lock_path(&doc_path).unwrap();
+            fs::write(&stale_lock, "pid=999999\n").unwrap();
             let lock = acquire_exclusive_lock(&doc_path).unwrap();
+            // Active kernel advisory lock blocks concurrent acquisition
             assert!(acquire_exclusive_lock(&doc_path).is_err());
             assert!(publish_json_locked(&doc_path, &serde_json::json!({"v": 99})).is_err());
-            verify_unchanged_before_commit(&doc_path, &h1).unwrap();
+            verify_unchanged_before_commit(&doc_path, ino1, &h1).unwrap();
             fs::write(&doc_path, "{\"v\":2}").unwrap();
-            assert!(verify_unchanged_before_commit(&doc_path, &h1).is_err());
+            assert!(verify_unchanged_before_commit(&doc_path, ino1, &h1).is_err());
             drop(lock);
+            assert!(!stale_lock.exists(), "Dropping active lock guard unlinks sidecar cleanly");
             // After guard drop, locked publisher succeeds cleanly
             publish_json_locked(&doc_path, &serde_json::json!({"v": 3})).unwrap();
             assert!(fs::read_to_string(&doc_path).unwrap().contains("\"v\": 3"));
+        }
+
+        #[test]
+        fn test_frozen_48_case_oracle_completeness_invariant_rejects_47_of_47() {
+            // P0 #11: Build a fast, complete 48-case synthetic oracle matching all 4 archetypes,
+            // both damping modes, and all 6 expected (ekey, rid, sa_g) rows -> passes `cmd_verify_oracle`.
+            // Then remove ONLY `4st_baseline/modal/laquila2009_IT_AQV_HNE_Sa0.70g` (leaving 47/47
+            // individually passing rows!) -> MUST FAIL completeness!
+            let dir = tempdir().unwrap();
+            let cat_path = dir.path().join("cat48.bin");
+            let s1 = [0.0, 0.25, -0.20, 0.10, 0.0];
+            let s2 = [0.0, -0.30, 0.25, -0.10, 0.0];
+            let s3 = [0.0, 0.20, 0.15, -0.25, 0.0];
+            write_tiny_catalog(
+                &cat_path,
+                &[
+                    ("izmit1999_A_YPT_HNN", "izmit1999", "crustal", 0.25, &s1),
+                    ("laquila2009_IT_AQV_HNE", "laquila2009", "crustal", 0.25, &s2),
+                    ("pazarcik2023_TK_3138_HNN", "pazarcik2023", "crustal", 0.25, &s3),
+                ],
+            );
+            let (catalog, _, _) = read_catalog_snapshot(&cat_path).unwrap();
+            let rec_map = build_unique_record_map(&catalog).unwrap();
+
+            let mut models_json = serde_json::Map::new();
+            for &mkey in FROZEN_ORACLE_MODELS {
+                let (n, variant, raw_var) = parse_model_key(mkey).unwrap();
+                let mut cfg = SmfDesignConfig::new(n, variant);
+                cfg.variant_label = Some(raw_var.to_string());
+                let model = SmfModel2D::build(try_design_3bay_smf(&cfg).unwrap()).unwrap();
+                let po = model.run_pushover(0.005, 0.08).unwrap();
+                let mut damp_json = serde_json::Map::new();
+                for &dname in FROZEN_ORACLE_DAMPINGS {
+                    let dmode = parse_oracle_damping(dname).unwrap();
+                    let mut eq_json = serde_json::Map::new();
+                    for &(ekey, rid, sa_g) in FROZEN_ORACLE_EQ_CASES {
+                        let rec = rec_map[rid];
+                        let (sa_raw, scale) = compute_intensity_scale(
+                            rec,
+                            model.modal().periods[0],
+                            0.05,
+                            sa_g * G_ACC,
+                        )
+                        .unwrap();
+                        let th = model
+                            .run_time_history(&rec.accel_ms2, rec.dt_s, scale, dmode, 0.10, false)
+                            .unwrap();
+                        eq_json.insert(
+                            ekey.to_string(),
+                            serde_json::json!({
+                                "rid": rid,
+                                "sa_g": sa_g,
+                                "sa_raw": sa_raw,
+                                "scale": scale,
+                                "collapsed": th.collapsed,
+                                "coll_story": th.coll_story,
+                                "peak_idrs": th.peak_idrs,
+                                "roof_max_m": th.roof_max_m,
+                            }),
+                        );
+                    }
+                    damp_json.insert(
+                        dname.to_string(),
+                        serde_json::json!({
+                            "periods_s": model.modal().periods,
+                            "pushover_Vmax_N": po.v_max_n,
+                            "pushover_roof_m": po.roof_disp_m,
+                            "pushover_Vbase_N": po.v_base_n,
+                            "eq_runs": eq_json,
+                        }),
+                    );
+                }
+                models_json.insert(mkey.to_string(), serde_json::json!({ "damping_cases": damp_json }));
+            }
+
+            let full_oracle = serde_json::json!({ "models": models_json });
+            let p_full = dir.path().join("oracle_48.json");
+            fs::write(&p_full, serde_json::to_string(&full_oracle).unwrap()).unwrap();
+            cmd_verify_oracle(&p_full, &cat_path).unwrap();
+
+            // Remove ONLY 4st_baseline/modal/laquila2009_IT_AQV_HNE_Sa0.70g -> 47/47 MUST FAIL!
+            let mut oracle_47 = full_oracle;
+            oracle_47["models"]["4st_baseline"]["damping_cases"]["modal"]["eq_runs"]
+                .as_object_mut()
+                .unwrap()
+                .remove("laquila2009_IT_AQV_HNE_Sa0.70g");
+            let p_47 = dir.path().join("oracle_47.json");
+            fs::write(&p_47, serde_json::to_string(&oracle_47).unwrap()).unwrap();
+            let err_47 = cmd_verify_oracle(&p_47, &cat_path).unwrap_err();
+            assert!(
+                err_47.contains("Incomplete frozen oracle inventory")
+                    && err_47.contains("laquila2009_IT_AQV_HNE_Sa0.70g"),
+                "P0 #11 removing 1 row leaving 47/47 must fail completeness, got: {err_47}"
+            );
         }
 
         #[test]

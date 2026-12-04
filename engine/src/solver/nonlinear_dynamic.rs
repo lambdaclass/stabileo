@@ -95,7 +95,8 @@ pub struct BandedMatrix {
     data: Vec<f64>,
 }
 
-/// Pivot-owning LU factorization of a [`BandedMatrix`].
+/// Pivot-owning LU factorization of a [`BandedMatrix`] with exact power-of-two
+/// row and column equilibration (`D_r * A * D_c = P * L * U`).
 ///
 /// Tracks factorization validity explicitly so an unfactored workspace or a
 /// workspace whose refactorization failed can never be solved against stale
@@ -104,12 +105,17 @@ pub struct BandedMatrix {
 pub struct BandedLu {
     factors: BandedMatrix,
     ipiv: Vec<usize>,
+    /// Exact power-of-two row equilibration shifts (`D_r[i] = 2^{row_shift[i]}`).
+    row_shift: Vec<i32>,
+    /// Exact power-of-two column equilibration shifts (`D_c[j] = 2^{col_shift[j]}`).
+    col_shift: Vec<i32>,
     valid: bool,
 }
 
 impl BandedMatrix {
-    /// Checked constructor preventing index/byte-layout/allocation overflow (including on wasm32).
-    pub fn try_new(n: usize, kl: usize, ku: usize) -> Result<Self, String> {
+    /// Validate banded-matrix index and byte-size layout without allocating storage.
+    /// Returns `(stride, total_elements)`.
+    pub fn check_layout(n: usize, kl: usize, ku: usize) -> Result<(usize, usize), String> {
         let stride = kl
             .checked_mul(2)
             .and_then(|v| v.checked_add(ku))
@@ -126,6 +132,12 @@ impl BandedMatrix {
                 "BandedMatrix byte size {byte_size} exceeds safe allocation limit"
             ));
         }
+        Ok((stride, total))
+    }
+
+    /// Checked constructor preventing index/byte-layout/allocation overflow (including on wasm32).
+    pub fn try_new(n: usize, kl: usize, ku: usize) -> Result<Self, String> {
+        let (stride, total) = Self::check_layout(n, kl, ku)?;
         let mut data = Vec::new();
         data.try_reserve_exact(total)
             .map_err(|e| format!("BandedMatrix allocation failed ({total} f64s): {e}"))?;
@@ -409,8 +421,12 @@ impl BandedMatrix {
 
             let i_hi = (j + bw).min(n - 1);
             for i in (j + 1)..=i_hi {
-                let a_sym = 0.5 * self.get(i, j) + 0.5 * self.get(j, i);
-                let mut sum = (a_sym * inv_sqrt_d[i]) * inv_sqrt_d[j];
+                // Equilibrate BEFORE symmetrizing so subnormal off-diagonals
+                // (e.g., all entries equal to f64::from_bits(1)) do not underflow
+                // to zero under 0.5*s + 0.5*s prior to scaling.
+                let sij = (self.get(i, j) * inv_sqrt_d[i]) * inv_sqrt_d[j];
+                let sji = (self.get(j, i) * inv_sqrt_d[i]) * inv_sqrt_d[j];
+                let mut sum = 0.5 * sij + 0.5 * sji;
                 let k_start = i.saturating_sub(bw);
                 for k in k_start..j {
                     let l_ik = lower[k * l_stride + (i - k)];
@@ -434,20 +450,23 @@ impl BandedMatrix {
         Ok(lu)
     }
 
-    /// Factorize `self` into a reusable [`BandedLu`] workspace (`DGBTRF` with partial pivoting).
+    /// Factorize `self` into a reusable [`BandedLu`] workspace (`DGBTRF` with partial pivoting
+    /// and exact power-of-two two-sided equilibration `D_r * A * D_c = P * L * U`).
     ///
     /// Invalidates `work` on entry and marks it valid only upon successful completion.
-    /// Workspace geometry replacements allocate both `factors` and `ipiv` into locals before
-    /// installing them together so a failed allocation never leaves mismatched dimensions.
-    /// Checks all logical-band entries for finiteness, computes scale-aware singularity
-    /// tolerance `(1e-14 * max|A_ij|).max(f64::MIN_POSITIVE)`, and rejects NaNs anywhere
-    /// in the active pivot column.
+    /// Workspace geometry replacements allocate `factors`, `ipiv`, `row_shift`, and `col_shift`
+    /// into locals before installing them together so a failed allocation never leaves mismatched
+    /// dimensions. Exact power-of-two equilibration makes the per-column singularity tolerance
+    /// invariant to mixed coordinate scales (e.g., `diag(1e15, 1.0)` or massless rotational DOFs
+    /// alongside large `4*M/dt^2` translational inertia) without introducing mantissa rounding.
     pub fn factorize_lu_into(&self, work: &mut BandedLu) -> Result<(), String> {
         work.valid = false;
         if work.factors.n != self.n
             || work.factors.kl != self.kl
             || work.factors.ku != self.ku
             || work.ipiv.len() != self.n
+            || work.row_shift.len() != self.n
+            || work.col_shift.len() != self.n
         {
             let new_factors = BandedMatrix::try_new(self.n, self.kl, self.ku)?;
             let mut new_ipiv = Vec::new();
@@ -455,10 +474,24 @@ impl BandedMatrix {
                 .try_reserve_exact(self.n)
                 .map_err(|e| format!("BandedLu ipiv allocation failed: {e}"))?;
             new_ipiv.resize(self.n, 0);
+            let mut new_row_shift = Vec::new();
+            new_row_shift
+                .try_reserve_exact(self.n)
+                .map_err(|e| format!("BandedLu row_shift allocation failed: {e}"))?;
+            new_row_shift.resize(self.n, 0);
+            let mut new_col_shift = Vec::new();
+            new_col_shift
+                .try_reserve_exact(self.n)
+                .map_err(|e| format!("BandedLu col_shift allocation failed: {e}"))?;
+            new_col_shift.resize(self.n, 0);
             work.factors = new_factors;
             work.ipiv = new_ipiv;
+            work.row_shift = new_row_shift;
+            work.col_shift = new_col_shift;
         }
         work.factors.data.copy_from_slice(&self.data);
+        work.row_shift.fill(0);
+        work.col_shift.fill(0);
 
         let n = self.n;
         if n == 0 {
@@ -470,11 +503,9 @@ impl BandedMatrix {
         let kv = kl + ku;
         let stride = self.stride;
 
-        // Validate finite entries in logical band and compute scale-aware norm
-        let mut a_scale = 0.0_f64;
+        // Validate finite entries in logical band and clear upper LU fill-in slots
         for j in 0..n {
             let col_j = j * stride;
-            // Clear reserved upper fill-in slots so stale workspace data can never leak
             for fill in 0..kl {
                 work.factors.data[col_j + fill] = 0.0;
             }
@@ -486,18 +517,102 @@ impl BandedMatrix {
                 if !v.is_finite() {
                     return Err(format!("Nonfinite entry A({i},{j}) = {v} in banded matrix"));
                 }
-                let av = v.abs();
-                if av > a_scale {
-                    a_scale = av;
+            }
+        }
+
+        // Exact power-of-two two-sided equilibration (2 row+column sweeps; zero mantissa rounding).
+        let mut row_max = try_vec_zeroed(n, "BandedLu row_max")?;
+        let mut col_max = try_vec_zeroed(n, "BandedLu col_max")?;
+        for sweep in 0..2 {
+            row_max.fill(0.0);
+            for j in 0..n {
+                let col_j = j * stride;
+                let i_lo = j.saturating_sub(ku);
+                let i_hi = (j + kl).min(n - 1);
+                for (i, rmax) in row_max.iter_mut().enumerate().take(i_hi + 1).skip(i_lo) {
+                    let row = (kv as isize + i as isize - j as isize) as usize;
+                    let av = work.factors.data[col_j + row].abs();
+                    if av > *rmax {
+                        *rmax = av;
+                    }
+                }
+            }
+            for (i, &rmax) in row_max.iter().enumerate() {
+                if rmax == 0.0 || !rmax.is_finite() {
+                    return Err(format!(
+                        "Singular or nonfinite banded matrix: zero/invalid row {i}"
+                    ));
+                }
+                let (_, e_max) = split_mantissa_exp(rmax);
+                let target = (work.row_shift[i] - e_max).clamp(-960, 960);
+                let delta = (target - work.row_shift[i]).clamp(-960, 960);
+                if delta != 0 {
+                    let s = pow2_f64(delta);
+                    let j_lo = i.saturating_sub(kl);
+                    let j_hi = (i + ku).min(n - 1);
+                    for j in j_lo..=j_hi {
+                        let col_j = j * stride;
+                        let row = (kv as isize + i as isize - j as isize) as usize;
+                        work.factors.data[col_j + row] *= s;
+                    }
+                    work.row_shift[i] += delta;
+                }
+            }
+
+            col_max.fill(0.0);
+            for (j, cmax) in col_max.iter_mut().enumerate() {
+                let col_j = j * stride;
+                let i_lo = j.saturating_sub(ku);
+                let i_hi = (j + kl).min(n - 1);
+                let mut m_val = 0.0_f64;
+                for i in i_lo..=i_hi {
+                    let row = (kv as isize + i as isize - j as isize) as usize;
+                    let av = work.factors.data[col_j + row].abs();
+                    if av > m_val {
+                        m_val = av;
+                    }
+                }
+                if m_val == 0.0 || !m_val.is_finite() {
+                    return Err(format!(
+                        "Singular or nonfinite banded matrix: zero/invalid column {j}"
+                    ));
+                }
+                *cmax = m_val;
+                if sweep == 0 || m_val > 2.0 || m_val < 0.5 {
+                    let (_, e_max) = split_mantissa_exp(m_val);
+                    let target = (work.col_shift[j] - e_max).clamp(-960, 960);
+                    let delta = (target - work.col_shift[j]).clamp(-960, 960);
+                    if delta != 0 {
+                        let s = pow2_f64(delta);
+                        for i in i_lo..=i_hi {
+                            let row = (kv as isize + i as isize - j as isize) as usize;
+                            work.factors.data[col_j + row] *= s;
+                        }
+                        work.col_shift[j] += delta;
+                        *cmax *= s;
+                    }
                 }
             }
         }
-        if a_scale == 0.0 || !a_scale.is_finite() {
-            return Err("Zero or nonfinite banded matrix".into());
-        }
-        let piv_tol = (1e-14 * a_scale).max(f64::MIN_POSITIVE);
 
-        for j in 0..n {
+        // Per-column equilibrated scale for local singularity detection
+        for (j, cscale) in col_max.iter_mut().enumerate() {
+            let col_j = j * stride;
+            let i_lo = j.saturating_sub(ku);
+            let i_hi = (j + kl).min(n - 1);
+            let mut m_val = 0.0_f64;
+            for i in i_lo..=i_hi {
+                let row = (kv as isize + i as isize - j as isize) as usize;
+                let av = work.factors.data[col_j + row].abs();
+                if av > m_val {
+                    m_val = av;
+                }
+            }
+            *cscale = m_val;
+        }
+
+        for (j, &cscale) in col_max.iter().enumerate() {
+            let piv_tol = (1e-14 * cscale).max(f64::MIN_POSITIVE);
             let i_max = (j + kl).min(n - 1);
             let col_j = j * stride;
             let mut piv_row = j;
@@ -569,9 +684,21 @@ impl BandedLu {
         ipiv.try_reserve_exact(n)
             .map_err(|e| format!("BandedLu ipiv allocation failed ({n} usizes): {e}"))?;
         ipiv.resize(n, 0);
+        let mut row_shift = Vec::new();
+        row_shift
+            .try_reserve_exact(n)
+            .map_err(|e| format!("BandedLu row_shift allocation failed ({n} i32s): {e}"))?;
+        row_shift.resize(n, 0);
+        let mut col_shift = Vec::new();
+        col_shift
+            .try_reserve_exact(n)
+            .map_err(|e| format!("BandedLu col_shift allocation failed ({n} i32s): {e}"))?;
+        col_shift.resize(n, 0);
         Ok(Self {
             factors,
             ipiv,
+            row_shift,
+            col_shift,
             valid: false,
         })
     }
@@ -591,9 +718,9 @@ impl BandedLu {
         &self.ipiv
     }
 
-    /// Apply the factored matrix operator `y = A * x = P_0 M_0^{-1} ... P_{n-1} M_{n-1}^{-1} U * x`.
-    /// Exact inverse of [`Self::solve_in_place`], enabling residual checks and fallback
-    /// assembly without requiring an extra copy of the unfactored matrix on every Newton step.
+    /// Apply the factored matrix operator `y = A * x = D_r^{-1} P_0 M_0^{-1} ... P_{n-1} M_{n-1}^{-1} U D_c^{-1} * x`.
+    /// Note: residual certification in [`solve_woodbury`] verifies against the original
+    /// unfactored [`BandedMatrix`] directly rather than relying on factored reconstruction.
     pub fn apply_operator(&self, x: &[f64], y: &mut [f64]) -> Result<(), String> {
         if !self.valid {
             return Err("BandedLu::apply_operator called on an invalid or unfactored workspace".into());
@@ -609,18 +736,20 @@ impl BandedLu {
         if n == 0 {
             return Ok(());
         }
+        let mut x_eq = try_vec_zeroed(n, "BandedLu::apply_operator x_eq")?;
         for (i, &xi) in x.iter().enumerate() {
             if !xi.is_finite() {
                 return Err(format!("Nonfinite input x[{i}] = {xi} in BandedLu::apply_operator"));
             }
+            x_eq[i] = scale_by_pow2_checked(xi, -self.col_shift[i])?;
         }
         let kl = self.factors.kl;
         let kv = self.factors.kl + self.factors.ku;
         let stride = self.factors.stride;
 
-        // 1. y = U * x
+        // 1. y = U * x_eq
         y.fill(0.0);
-        for (j, &xj) in x.iter().enumerate() {
+        for (j, &xj) in x_eq.iter().enumerate() {
             if xj == 0.0 {
                 continue;
             }
@@ -649,10 +778,12 @@ impl BandedLu {
                 y.swap(j, piv);
             }
         }
-        for (i, &yi) in y.iter().enumerate() {
+        for (i, yi) in y.iter_mut().enumerate() {
+            *yi = scale_by_pow2_checked(*yi, -self.row_shift[i])?;
             if !yi.is_finite() {
                 return Err(format!(
-                    "Nonfinite output y[{i}] = {yi} in BandedLu::apply_operator"
+                    "Nonfinite output y[{i}] = {} in BandedLu::apply_operator",
+                    *yi
                 ));
             }
         }
@@ -672,23 +803,41 @@ impl BandedLu {
                 b.len()
             ));
         }
-        if self.ipiv.len() != n {
-            return Err("Corrupted BandedLu pivot vector length".into());
+        if self.ipiv.len() != n || self.row_shift.len() != n || self.col_shift.len() != n {
+            return Err("Corrupted BandedLu workspace vector length".into());
         }
         if n == 0 {
             return Ok(());
         }
+        let mut b_max = 0.0_f64;
         for (i, &bi) in b.iter().enumerate() {
             if !bi.is_finite() {
                 return Err(format!("Nonfinite RHS entry b[{i}] = {bi}"));
             }
+            let abi = bi.abs();
+            if abi > b_max {
+                b_max = abi;
+            }
+        }
+        if b_max == 0.0 {
+            return Ok(());
+        }
+
+        // Apply exact power-of-two RHS shift + row equilibration D_r
+        let b_shift = if b_max > 1e100 || b_max < 1e-100 {
+            (-split_mantissa_exp(b_max).1).clamp(-960, 960)
+        } else {
+            0
+        };
+        for (i, bi) in b.iter_mut().enumerate() {
+            *bi = scale_by_pow2_checked(*bi, self.row_shift[i] + b_shift)?;
         }
 
         let kl = self.factors.kl;
         let kv = self.factors.kl + self.factors.ku;
         let stride = self.factors.stride;
 
-        // Forward substitution (L * y = P * b)
+        // Forward substitution (L * y = P * (D_r * 2^{b_shift} * b))
         for j in 0..n {
             let piv = self.ipiv[j];
             if piv >= n {
@@ -708,7 +857,7 @@ impl BandedLu {
             }
         }
 
-        // Back substitution (U * x = y)
+        // Back substitution (U * z = y)
         for j in (0..n).rev() {
             let col_j = j * stride;
             let diag = self.factors.data[col_j + kv];
@@ -725,6 +874,11 @@ impl BandedLu {
                 let r = (kv as isize + i as isize - j as isize) as usize;
                 *bi -= self.factors.data[col_j + r] * xj;
             }
+        }
+
+        // Undo RHS shift and apply column equilibration: x = 2^{-b_shift} * D_c * z
+        for (j, bj) in b.iter_mut().enumerate() {
+            *bj = scale_by_pow2_checked(*bj, self.col_shift[j] - b_shift)?;
         }
         Ok(())
     }
@@ -838,6 +992,41 @@ fn scaled_l2_norm(v: &[f64]) -> Result<f64, String> {
     Ok(res)
 }
 
+/// Overflow- and underflow-resistant relative eigenresidual
+/// `||K*phi - lam * (M*phi)||_2 / ||K*phi||_2` using [`scaled_l2_norm`].
+/// Explicitly rejects a zero denominator `||K*phi||_2 == 0` when the numerator is nonzero
+/// (never masking small-scale residual errors behind a `1e-30` squared-norm floor).
+fn relative_eigen_residual(kphi: &[f64], mphi: &[f64], lam: f64) -> Result<f64, String> {
+    if kphi.len() != mphi.len() || !lam.is_finite() {
+        return Err("Invalid inputs to relative_eigen_residual".into());
+    }
+    let mut diff = try_vec_zeroed(kphi.len(), "relative_eigen_residual diff")?;
+    for r in 0..kphi.len() {
+        if !kphi[r].is_finite() || !mphi[r].is_finite() {
+            return Err(format!("Nonfinite entry at {r} in relative_eigen_residual"));
+        }
+        let d = kphi[r] - lam * mphi[r];
+        if !d.is_finite() {
+            return Err(format!("Nonfinite residual diff at {r} in relative_eigen_residual"));
+        }
+        diff[r] = d;
+    }
+    let num_norm = scaled_l2_norm(&diff)?;
+    let den_norm = scaled_l2_norm(kphi)?;
+    if den_norm == 0.0 {
+        return if num_norm == 0.0 {
+            Ok(0.0)
+        } else {
+            Err("Zero denominator ||K*phi||_2 == 0 with nonzero eigenresidual".into())
+        };
+    }
+    let res = num_norm / den_norm;
+    if !res.is_finite() {
+        return Err("Nonfinite relative eigenresidual".into());
+    }
+    Ok(res)
+}
+
 /// Fallibly allocate a zero-filled `Vec<f64>` of length `len`.
 fn try_vec_zeroed(len: usize, ctx: &str) -> Result<Vec<f64>, String> {
     let mut v = Vec::new();
@@ -875,167 +1064,361 @@ fn two_prod(a: f64, b: f64) -> (f64, f64) {
     (p, e)
 }
 
-/// Exact power-of-two scale factor `2^exp` without rounding error.
+/// Exact power-of-two scale factor `2^exp` without rounding error (`exp in -1022..=1023`).
 #[inline]
 fn pow2_f64(exp: i32) -> f64 {
+    debug_assert!((-1022..=1023).contains(&exp));
     f64::from_bits(((1023 + exp) as u64) << 52)
 }
 
-/// Compensated Ogita–Rump–Oishi `Dot2` inner product `a^T b` with a conservative
-/// upper bound on the rounding error `|dot_computed - dot_exact|`.
-///
-/// Uses bit-exact power-of-two scaling only when entries approach overflow/underflow
-/// thresholds so ordinary inputs incur zero scaling rounding, and accumulates products
-/// with `TwoProd`/`TwoSum` (~106-bit effective precision).
-fn scaled_dot_with_bound(a: &[f64], b: &[f64]) -> Result<(f64, f64), String> {
-    debug_assert_eq!(a.len(), b.len());
-    let n = a.len();
-    let mut max_a = 0.0_f64;
-    let mut max_b = 0.0_f64;
-    for (&ai, &bi) in a.iter().zip(b.iter()) {
-        if !ai.is_finite() || !bi.is_finite() {
-            return Err("Nonfinite entry in scaled_dot".into());
-        }
-        max_a = max_a.max(ai.abs());
-        max_b = max_b.max(bi.abs());
-    }
-    if max_a == 0.0 || max_b == 0.0 {
-        return Ok((0.0, 0.0));
-    }
-
-    // Choose exact power-of-two shifts only when needed to keep products well inside normal range
-    let exp_a = if max_a > 1e140 || max_a < 1e-140 {
-        -(((max_a.to_bits() >> 52) & 0x7ff) as i32 - 1023)
+/// Decompose finite nonzero `x` bit-exactly into `(m, e)` with `x = m * 2^e` and `|m| in [1, 2)`.
+#[inline]
+fn split_mantissa_exp(x: f64) -> (f64, i32) {
+    debug_assert!(x.is_finite() && x != 0.0);
+    let bits = x.to_bits();
+    let exp_bits = ((bits >> 52) & 0x7ff) as i32;
+    if exp_bits != 0 {
+        let m = f64::from_bits((bits & 0x800f_ffff_ffff_ffff) | (1023u64 << 52));
+        (m, exp_bits - 1023)
     } else {
-        0
-    };
-    let exp_b = if max_b > 1e140 || max_b < 1e-140 {
-        -(((max_b.to_bits() >> 52) & 0x7ff) as i32 - 1023)
-    } else {
-        0
-    };
-    // Keep exponent shifts safely in representable normal exponent range [-960, 960]
-    let shift_a = exp_a.clamp(-960, 960);
-    let shift_b = exp_b.clamp(-960, 960);
-    let scale_a = if shift_a == 0 { 1.0 } else { pow2_f64(shift_a) };
-    let scale_b = if shift_b == 0 { 1.0 } else { pow2_f64(shift_b) };
-
-    let mut s = 0.0_f64;
-    let mut c = 0.0_f64;
-    let mut abs_sum = 0.0_f64;
-    let mut had_subnormal_loss = false;
-    for (&ai, &bi) in a.iter().zip(b.iter()) {
-        let sa = ai * scale_a;
-        let sb = bi * scale_b;
-        if (ai != 0.0 && sa.abs() < f64::MIN_POSITIVE)
-            || (bi != 0.0 && sb.abs() < f64::MIN_POSITIVE)
-        {
-            had_subnormal_loss = true;
-        }
-        let (p, pi) = two_prod(sa, sb);
-        if (sa != 0.0 && sb != 0.0) && p.abs() < f64::MIN_POSITIVE {
-            had_subnormal_loss = true;
-        }
-        let (s_new, sigma) = two_sum(s, p);
-        s = s_new;
-        c += pi + sigma;
-        abs_sum += p.abs();
+        let norm = x * pow2_f64(54);
+        let nbits = norm.to_bits();
+        let nexp = ((nbits >> 52) & 0x7ff) as i32;
+        let m = f64::from_bits((nbits & 0x800f_ffff_ffff_ffff) | (1023u64 << 52));
+        (m, (nexp - 1023) - 54)
     }
-    let val_scaled = s + c;
-    if !val_scaled.is_finite() || !abs_sum.is_finite() {
-        return Err("Dot product overflow in scaled_dot".into());
-    }
-
-    // Conservative Dot2 error bound: 2*eps*|val| + 4*(n+1)^2*eps^2*sum(|a_i b_i|)
-    let n_f = (n + 1) as f64;
-    let mut err_scaled = (2.0 * f64::EPSILON) * val_scaled.abs()
-        + (4.0 * n_f * n_f * f64::EPSILON * f64::EPSILON) * abs_sum;
-    if had_subnormal_loss {
-        err_scaled += n_f * f64::MIN_POSITIVE;
-    }
-
-    let unshift_total = -(shift_a + shift_b);
-    let unscale = |v: f64| -> Result<f64, String> {
-        if v == 0.0 || unshift_total == 0 {
-            return Ok(v);
-        }
-        // Apply unshift in two power-of-two halves when |unshift_total| > 960
-        let half1 = unshift_total / 2;
-        let half2 = unshift_total - half1;
-        let r = (v * pow2_f64(half1)) * pow2_f64(half2);
-        if !r.is_finite() {
-            return Err("Dot product overflow unscaling in scaled_dot".into());
-        }
-        Ok(r)
-    };
-    let val = unscale(val_scaled)?;
-    let err = unscale(err_scaled)?;
-    Ok((val, err))
 }
 
-/// Compensated overflow-resistant dot product `a^T b`.
+/// Multiply finite `val` by `2^shift` for arbitrary `shift: i32` without intermediate
+/// exponent overflow or subnormal double-rounding, returning `Err` only if the final
+/// result overflows `f64::MAX`.
+fn scale_by_pow2_checked(val: f64, shift: i32) -> Result<f64, String> {
+    if !val.is_finite() {
+        return Err(format!("Nonfinite value {val} in scale_by_pow2_checked"));
+    }
+    if val == 0.0 || shift == 0 {
+        return Ok(val);
+    }
+    let mut cur = val;
+    let mut rem = shift;
+    while rem > 0 {
+        let step = rem.min(960);
+        cur *= pow2_f64(step);
+        if !cur.is_finite() {
+            return Err(format!("Overflow scaling {val} by 2^{shift}"));
+        }
+        rem -= step;
+    }
+    while rem < 0 {
+        let step = rem.max(-960);
+        cur *= pow2_f64(step);
+        if cur == 0.0 {
+            return Ok(0.0);
+        }
+        rem -= step;
+    }
+    Ok(cur)
+}
+
+/// Multi-band exact Shewchuk floating-point accumulator spanning the entire exponent range
+/// `[-3584, +3583]` (products of up to three arbitrary finite `f64`s, including subnormals
+/// and `f64::MAX`), preventing both scaling-induced operand loss and catastrophic cancellation.
+const EXACT_ACC_BANDS: usize = 14;
+const EXACT_ACC_BASE: i32 = -3584;
+
+struct ExactAccumulator {
+    bands: [Vec<f64>; EXACT_ACC_BANDS],
+}
+
+impl ExactAccumulator {
+    fn new() -> Self {
+        Self {
+            bands: std::array::from_fn(|_| Vec::new()),
+        }
+    }
+
+    fn clear(&mut self) {
+        for b in &mut self.bands {
+            b.clear();
+        }
+    }
+
+    /// Add `val * 2^{exp_offset}` exactly into its exponent band (`val` must be finite).
+    #[inline]
+    fn add_scaled(&mut self, val: f64, exp_offset: i32) {
+        if val == 0.0 {
+            return;
+        }
+        let (m, e_v) = split_mantissa_exp(val);
+        let e = e_v + exp_offset;
+        let band_i = (e - EXACT_ACC_BASE).div_euclid(512);
+        let band = band_i.clamp(0, (EXACT_ACC_BANDS as i32) - 1) as usize;
+        let base_e = EXACT_ACC_BASE + (band as i32) * 512;
+        let local_e = (e - base_e).clamp(-960, 960);
+        shewchuk_grow(&mut self.bands[band], m * pow2_f64(local_e));
+    }
+
+    /// Add exact product `a * b` (both finite) via mantissa-exponent `two_prod`,
+    /// immune to overflow, underflow, or disparate operand scaling.
+    #[inline]
+    fn add_product(&mut self, a: f64, b: f64) {
+        if a == 0.0 || b == 0.0 {
+            return;
+        }
+        let (ma, ea) = split_mantissa_exp(a);
+        let (mb, eb) = split_mantissa_exp(b);
+        let (p_hi, p_lo) = two_prod(ma, mb);
+        let e = ea + eb;
+        self.add_scaled(p_hi, e);
+        self.add_scaled(p_lo, e);
+    }
+
+    /// Compress and reduce across bands into normalized double-double representation
+    /// `Some((m_hi, m_lo, exp, tail_err_m))` representing `(m_hi + m_lo) * 2^exp`
+    /// with `|m_hi| in [1, 2)`, `|m_lo| <= 0.5*ulp(m_hi)`, and conservative relative
+    /// tail bound `tail_err_m` for any neglected bands more than 350 bits below leading.
+    /// Returns `None` iff the accumulated value is mathematically exact zero.
+    fn finish_mantissa_exp(&mut self) -> Option<(f64, f64, i32, f64)> {
+        for b in &mut self.bands {
+            if !b.is_empty() {
+                shewchuk_compress(b);
+            }
+        }
+        let mut hi_b = (0..EXACT_ACC_BANDS).rev().find(|&b| !self.bands[b].is_empty())?;
+        let scale_up = pow2_f64(512);
+        let thresh = pow2_f64(350);
+
+        while hi_b > 0 {
+            let top = *self.bands[hi_b].last().unwrap();
+            if top.abs() >= thresh {
+                break;
+            }
+            // Fold all components of hi_b exactly into hi_b - 1 (|c * 2^512| < 2^862)
+            while let Some(c) = self.bands[hi_b].pop() {
+                shewchuk_grow(&mut self.bands[hi_b - 1], c * scale_up);
+            }
+            shewchuk_compress(&mut self.bands[hi_b - 1]);
+            hi_b = (0..hi_b).rev().find(|&b| !self.bands[b].is_empty())?;
+        }
+
+        // Fold immediate neighbor band down into hi_b if present
+        if hi_b > 0 && !self.bands[hi_b - 1].is_empty() {
+            let scale_down = pow2_f64(-512);
+            while let Some(c) = self.bands[hi_b - 1].pop() {
+                shewchuk_grow(&mut self.bands[hi_b], c * scale_down);
+            }
+            shewchuk_compress(&mut self.bands[hi_b]);
+        }
+
+        let has_lower_tail = (0..hi_b.saturating_sub(1)).any(|b| !self.bands[b].is_empty());
+        let exp_vec = &self.bands[hi_b];
+        if exp_vec.is_empty() {
+            return None;
+        }
+        let lead = *exp_vec.last().unwrap();
+        let rest: f64 = exp_vec[..exp_vec.len() - 1].iter().copied().sum();
+        let (s_hi, s_lo) = two_sum(lead, rest);
+        if s_hi == 0.0 {
+            return None;
+        }
+        let (m_hi, e_lead) = split_mantissa_exp(s_hi);
+        let m_lo = scale_by_pow2_checked(s_lo, -e_lead).unwrap_or(0.0);
+        let total_exp = EXACT_ACC_BASE + (hi_b as i32) * 512 + e_lead;
+        let tail_err_m = (if has_lower_tail { pow2_f64(-200) } else { 0.0 })
+            + if exp_vec.len() > 2 {
+                4.0 * f64::EPSILON * f64::EPSILON
+            } else {
+                0.0
+            };
+        Some((m_hi, m_lo, total_exp, tail_err_m))
+    }
+
+    /// Finalize to `(value, error_bound)` in `f64`, rejecting only unrepresentable overflow.
+    fn finish_f64_with_bound(&mut self) -> Result<(f64, f64), String> {
+        let Some((m_hi, m_lo, exp, tail_err_m)) = self.finish_mantissa_exp() else {
+            return Ok((0.0, 0.0));
+        };
+        let rounded_m = m_hi + m_lo;
+        let val = scale_by_pow2_checked(rounded_m, exp)?;
+        if val == 0.0 {
+            // Nonzero exact value underflowed below smallest subnormal 2^-1074
+            return Ok((0.0, f64::from_bits(1)));
+        }
+        let exact_no_round = m_lo == 0.0 && tail_err_m == 0.0 && exp >= -1022;
+        if exact_no_round {
+            return Ok((val, 0.0));
+        }
+        let mut err = (2.0 * f64::EPSILON) * val.abs();
+        if tail_err_m > 0.0 {
+            let tail_abs = scale_by_pow2_checked(tail_err_m, exp)?;
+            err += tail_abs;
+        }
+        if val.abs() < f64::MIN_POSITIVE {
+            err += f64::from_bits(1);
+        }
+        if !err.is_finite() {
+            return Err("Error bound overflow in ExactAccumulator".into());
+        }
+        Ok((val, err))
+    }
+}
+
+/// Exact exponent-safe compensated inner product `a^T b` with a certified upper bound
+/// on `|dot_computed - dot_exact|`.
+///
+/// Decomposes every nonzero pair `(a_i, b_i)` into exact IEEE-754 mantissa + exponent
+/// and accumulates `two_prod(m_a, m_b)` across a 14-band Shewchuk expansion so extreme
+/// dynamic ranges (e.g., `a = [2^960, 2^-200], b = [0, 2^400]`) and severe cancellations
+/// never lose small terms to global max scaling.
+fn exact_dot_with_bound(a: &[f64], b: &[f64]) -> Result<(f64, f64), String> {
+    if a.len() != b.len() {
+        return Err(format!(
+            "exact_dot_with_bound length mismatch: a.len()={} != b.len()={}",
+            a.len(),
+            b.len()
+        ));
+    }
+    let mut acc = ExactAccumulator::new();
+    for (&ai, &bi) in a.iter().zip(b.iter()) {
+        if !ai.is_finite() || !bi.is_finite() {
+            return Err("Nonfinite entry in exact_dot_with_bound".into());
+        }
+        acc.add_product(ai, bi);
+    }
+    acc.finish_f64_with_bound()
+}
+
+/// Exact exponent-safe dot product `a^T b`.
 fn scaled_dot(a: &[f64], b: &[f64]) -> Result<f64, String> {
-    Ok(scaled_dot_with_bound(a, b)?.0)
+    Ok(exact_dot_with_bound(a, b)?.0)
 }
 
 /// Compute a certified upper bound on the true relative residual
-/// `||rhs - (A x + sum_k sign_k * v_k * (v_k^T x))||_2 / ||rhs||_2`.
+/// `||rhs - (A x + sum_k weights[k] * u_cols[k] * (u_cols[k]^T x))||_2 / ||rhs||_2`
+/// directly against the **original unfactored** [`BandedMatrix`] `a` and the **original
+/// caller** `(weights, u_cols)`.
 ///
-/// Uses compensated `Dot2` inner products plus conservative rounding-error bounds on
-/// every rank-1 projection and residual accumulation so severe cancellation in `v_k^T x`
-/// can never certify an inaccurate solution.
+/// Evaluates every rank-1 inner product `u_k^T x` and every row residual via exact
+/// multi-band Shewchuk arithmetic (`ExactAccumulator`) and aggregates per-row error
+/// uncertainties using overflow-resistant [`scaled_l2_norm`], eliminating LU-factor
+/// residual masking, column-normalization drift, exponent-scaling loss, and squared
+/// uncertainty overflow.
 fn woodbury_relative_residual(
-    lu: &BandedLu,
-    scaled_cols: &[(f64, Vec<f64>)],
+    a: &BandedMatrix,
+    weights: &[f64],
+    u_cols: &[Vec<f64>],
     rhs: &[f64],
     x: &[f64],
 ) -> Result<f64, String> {
     let n = rhs.len();
-    let m = scaled_cols.len();
-    let mut r = try_vec_zeroed(n, "woodbury_relative_residual r")?;
-    let mut r_comp = try_vec_zeroed(n, "woodbury_relative_residual r_comp")?;
-    let mut r_abs_sum = try_vec_zeroed(n, "woodbury_relative_residual r_abs_sum")?;
-    lu.apply_operator(x, &mut r)?;
-    for i in 0..n {
-        r_abs_sum[i] = r[i].abs() + rhs[i].abs();
+    if a.n() != n || x.len() != n || weights.len() != u_cols.len() {
+        return Err("Dimension mismatch in woodbury_relative_residual".into());
+    }
+    if n == 0 {
+        return Ok(0.0);
+    }
+    for (i, (&bi, &xi)) in rhs.iter().zip(x.iter()).enumerate() {
+        if !bi.is_finite() || !xi.is_finite() {
+            return Err(format!(
+                "Nonfinite rhs/x at index {i} in woodbury_relative_residual"
+            ));
+        }
     }
 
-    let mut dot_unc_norm = 0.0_f64;
-    for (sign, vk) in scaled_cols {
-        let (dot, dot_err) = scaled_dot_with_bound(vk, x)?;
-        let coeff = *sign * dot;
-        if !coeff.is_finite() {
-            return Err("Overflow computing Woodbury residual".into());
+    // 1. Precompute exact mantissa-exponent inner products `u_k^T x` on original caller columns
+    let mut dot_acc = ExactAccumulator::new();
+    let mut active_dots: Vec<(usize, f64, f64, i32, f64)> = Vec::new();
+    for (k, (&w, u)) in weights.iter().zip(u_cols.iter()).enumerate() {
+        if !w.is_finite() {
+            return Err(format!("Nonfinite weight[{k}] in woodbury_relative_residual"));
         }
-        let v_norm = scaled_l2_norm(vk)?;
-        let term_unc = v_norm * dot_err;
-        if !term_unc.is_finite() {
-            return Err("Overflow computing Woodbury residual uncertainty".into());
+        if u.len() != n {
+            return Err(format!(
+                "u_cols[{k}].len()={} != n={n} in woodbury_relative_residual",
+                u.len()
+            ));
         }
-        dot_unc_norm += term_unc;
-        for i in 0..n {
-            let term = coeff * vk[i];
-            if !term.is_finite() {
-                return Err("Overflow accumulating Woodbury residual".into());
+        if w == 0.0 {
+            continue;
+        }
+        dot_acc.clear();
+        for (&uj, &xj) in u.iter().zip(x.iter()) {
+            if !uj.is_finite() {
+                return Err(format!("Nonfinite u_cols[{k}] in woodbury_relative_residual"));
             }
-            let (s_new, e) = two_sum(r[i], term);
-            r[i] = s_new;
-            r_comp[i] += e;
-            r_abs_sum[i] += term.abs();
+            dot_acc.add_product(uj, xj);
+        }
+        if let Some((dot_hi, dot_lo, dot_exp, tail_err_m)) = dot_acc.finish_mantissa_exp() {
+            active_dots.push((k, dot_hi, dot_lo, dot_exp, tail_err_m));
         }
     }
-    let mut sum_unc_sq = 0.0_f64;
-    let sum_gamma = 4.0 * ((m + 2) as f64) * f64::EPSILON * f64::EPSILON;
+
+    // 2. Evaluate exact row residual r[i] = rhs[i] - sum_j A(i,j) x[j] - sum_k w_k u_k[i] (u_k^T x)
+    let mut r = try_vec_zeroed(n, "woodbury_relative_residual r")?;
+    let mut row_unc = try_vec_zeroed(n, "woodbury_relative_residual row_unc")?;
+    let mut row_acc = ExactAccumulator::new();
+    let kl = a.kl();
+    let ku = a.ku();
+
     for i in 0..n {
-        let (ax_i, e1) = two_sum(r[i], r_comp[i]);
-        let (diff, e2) = two_sum(rhs[i], -ax_i);
-        r[i] = diff + (e2 - e1);
-        let ui = (2.0 * f64::EPSILON) * r[i].abs() + sum_gamma * r_abs_sum[i];
-        sum_unc_sq += ui * ui;
+        row_acc.clear();
+        row_acc.add_scaled(rhs[i], 0);
+        let j_lo = i.saturating_sub(kl);
+        let j_hi = (i + ku).min(n - 1);
+        for (j, &xj) in x.iter().enumerate().take(j_hi + 1).skip(j_lo) {
+            let aij = a.get(i, j);
+            if !aij.is_finite() {
+                return Err(format!(
+                    "Nonfinite matrix entry A({i},{j}) in woodbury_relative_residual"
+                ));
+            }
+            if aij != 0.0 && xj != 0.0 {
+                row_acc.add_product(-aij, xj);
+            }
+        }
+
+        let mut unc_i = 0.0_f64;
+        for &(k, dot_hi, dot_lo, dot_exp, dot_tail_err) in &active_dots {
+            let ui = u_cols[k][i];
+            if ui == 0.0 {
+                continue;
+            }
+            let (mw, ew) = split_mantissa_exp(-weights[k]);
+            let (mu, eu) = split_mantissa_exp(ui);
+            let (wu_hi, wu_lo) = two_prod(mw, mu);
+            let (t0_hi, t0_lo) = two_prod(wu_hi, dot_hi);
+            let (t1_hi, t1_lo) = two_prod(wu_hi, dot_lo);
+            let (t2_hi, t2_lo) = two_prod(wu_lo, dot_hi);
+            let t3 = wu_lo * dot_lo;
+            let total_e = ew + eu + dot_exp;
+            row_acc.add_scaled(t0_hi, total_e);
+            row_acc.add_scaled(t0_lo, total_e);
+            row_acc.add_scaled(t1_hi, total_e);
+            row_acc.add_scaled(t1_lo, total_e);
+            row_acc.add_scaled(t2_hi, total_e);
+            row_acc.add_scaled(t2_lo, total_e);
+            row_acc.add_scaled(t3, total_e);
+
+            // Conservative bound on the rank-1 term error (dot tail + t3 truncation)
+            let unc_m = wu_hi.abs() * (dot_tail_err + 16.0 * f64::EPSILON * f64::EPSILON);
+            let term_unc = scale_by_pow2_checked(unc_m, total_e)?;
+            unc_i += term_unc;
+            if !unc_i.is_finite() {
+                return Err("Overflow computing Woodbury residual uncertainty".into());
+            }
+        }
+
+        let (ri, ri_err) = row_acc.finish_f64_with_bound()?;
+        r[i] = ri;
+        row_unc[i] = unc_i + ri_err;
+        if !row_unc[i].is_finite() {
+            return Err("Nonfinite row uncertainty in woodbury_relative_residual".into());
+        }
     }
+
     let r_norm = scaled_l2_norm(&r)?;
-    let total_unc = dot_unc_norm + sum_unc_sq.sqrt();
-    let r_upper = r_norm + total_unc;
+    let unc_norm = scaled_l2_norm(&row_unc)?;
+    let r_upper = r_norm + unc_norm;
     if !r_upper.is_finite() {
         return Err("Nonfinite residual bound in woodbury_relative_residual".into());
     }
@@ -1054,16 +1437,17 @@ fn woodbury_relative_residual(
 /// `O(n^3)` elimination stay strictly controlled; larger cancellation-prone systems return
 /// `Err` rather than silently accepting a poorly verified solve.
 ///
-/// Computes Householder QR of `V` (`n x m`) so `Q^T V` is nonzero strictly in the top
+/// Applies the **original unfactored** [`BandedMatrix`] `a` (not factored LU reconstruction)
+/// and computes Householder QR of `V` (`n x m`) so `Q^T V` is nonzero strictly in the top
 /// `p = min(n, m)` rows, isolating the large rank-`m` update `R S R^T` into the top-left
 /// `p x p` block of `B_tilde = Q^T A Q + diag(R S R^T, 0)` without polluting the
 /// orthogonal complement.
 fn solve_woodbury_qr_fallback(
-    lu: &BandedLu,
+    a: &BandedMatrix,
     scaled_cols: &[(f64, Vec<f64>)],
     rhs: &[f64],
 ) -> Result<Vec<f64>, String> {
-    let n = lu.n();
+    let n = a.n();
     let m = scaled_cols.len();
     if n > MAX_WOODBURY_FALLBACK_N {
         return Err(format!(
@@ -1148,7 +1532,7 @@ fn solve_woodbury_qr_fallback(
         Ok(())
     };
 
-    // 2. Assemble dense B_tilde = Q^T * A * Q (row-major n x n)
+    // 2. Assemble dense B_tilde = Q^T * A * Q directly from original unfactored `a`
     let mut b_tilde = try_vec_zeroed(n2, "Woodbury fallback dense B_tilde")?;
 
     let mut ej = try_vec_zeroed(n, "Woodbury fallback basis vector")?;
@@ -1157,7 +1541,7 @@ fn solve_woodbury_qr_fallback(
         ej.fill(0.0);
         ej[j] = 1.0;
         apply_q(&mut ej)?;
-        lu.apply_operator(&ej, &mut col_out)?;
+        a.mul_vec(&ej, &mut col_out)?;
         apply_qt(&mut col_out)?;
         for i in 0..n {
             b_tilde[i * n + j] = col_out[i];
@@ -1210,14 +1594,17 @@ fn solve_woodbury_qr_fallback(
 
 /// Exact reciprocal-free Sherman–Morrison–Woodbury solve:
 /// `(A + sum_{k=0}^{m-1} weights[k] * u[k] * u[k]^T) * x = rhs`
-/// where `A` is already banded-LU factorized in `lu`.
+/// where `a` is the original unfactored [`BandedMatrix`] and `lu` is its [`BandedLu`]
+/// factorization.
 ///
-/// Reformulates active updates using overflow-safe symmetric scaling `v_k = sqrt(|w_k|) * u_k`
-/// (`sign_k = sign(w_k)`) so huge `u_k` paired with tiny `w_k` never overflows `u^T z`,
-/// drops exact zero-weight / zero-norm columns cleanly, checks the true residual against
-/// the updated operator `(A + U W U^T) x = rhs`, and falls back to a QR-decoupled direct
-/// solve (or returns `Err`) if large weights cause catastrophic subtraction cancellation.
+/// Drops exact zero-weight and zero-norm columns BEFORE checking the active rank bound,
+/// uses exact power-of-two exponent extraction when scaling `v_k = sqrt(|w_k|) * u_k`
+/// (`sign_k = sign(w_k)`), certifies every returned solution directly against the
+/// original unfactored operator `(A + U W U^T) x = rhs` using exact multi-band Shewchuk
+/// arithmetic, and falls back to a QR-decoupled direct solve (or returns `Err`) if large
+/// weights or conditioning cause unacceptable residual error.
 pub fn solve_woodbury(
+    a: &BandedMatrix,
     lu: &BandedLu,
     weights: &[f64],
     u_cols: &[Vec<f64>],
@@ -1226,7 +1613,13 @@ pub fn solve_woodbury(
     if !lu.is_valid() {
         return Err("solve_woodbury called with an invalid or unfactored BandedLu".into());
     }
-    let n = lu.n();
+    let n = a.n();
+    if lu.n() != n {
+        return Err(format!(
+            "solve_woodbury matrix/LU dimension mismatch: a.n()={n} != lu.n()={}",
+            lu.n()
+        ));
+    }
     if weights.len() != u_cols.len() {
         return Err(format!(
             "solve_woodbury mismatch: weights.len()={} != u_cols.len()={}",
@@ -1255,12 +1648,18 @@ pub fn solve_woodbury(
         }
     }
 
-    // Count active nonzero-weight columns BEFORE allocating large buffers (wasm32 safety)
-    let active_count = weights.iter().filter(|&&w| w != 0.0).count();
-    if active_count > MAX_WOODBURY_RANK {
-        return Err(format!(
-            "Woodbury active rank {active_count} exceeds MAX_WOODBURY_RANK={MAX_WOODBURY_RANK}"
-        ));
+    // Drop zero-weight AND identically-zero columns BEFORE enforcing MAX_WOODBURY_RANK
+    let mut active_indices: Vec<usize> = Vec::new();
+    for (k, (&w, u)) in weights.iter().zip(u_cols.iter()).enumerate() {
+        if w == 0.0 || !u.iter().any(|&v| v != 0.0) {
+            continue;
+        }
+        if active_indices.len() >= MAX_WOODBURY_RANK {
+            return Err(format!(
+                "Woodbury active rank exceeds MAX_WOODBURY_RANK={MAX_WOODBURY_RANK}"
+            ));
+        }
+        active_indices.push(k);
     }
 
     let mut y = Vec::new();
@@ -1269,50 +1668,79 @@ pub fn solve_woodbury(
     y.extend_from_slice(rhs);
     lu.solve_in_place(&mut y)?;
 
-    if active_count == 0 {
-        return Ok(y);
-    }
+    const WOODBURY_FAST_RES_TOL: f64 = 1e-9;
+    const WOODBURY_FINAL_RES_TOL: f64 = 1e-7;
 
-    // Build overflow-safe symmetrically scaled columns: v_k = sqrt(|w_k|) * u_k, sign_k = sign(w_k)
-    let mut scaled_cols: Vec<(f64, Vec<f64>)> = Vec::new();
-    scaled_cols
-        .try_reserve_exact(active_count)
-        .map_err(|e| format!("solve_woodbury scaled_cols allocation failed: {e}"))?;
-    for (k, (&w, u)) in weights.iter().zip(u_cols.iter()).enumerate() {
-        if w == 0.0 {
-            continue;
+    if active_indices.is_empty() {
+        let rel_res = woodbury_relative_residual(a, weights, u_cols, rhs, &y)?;
+        if rel_res.is_finite() && rel_res <= WOODBURY_FAST_RES_TOL {
+            return Ok(y);
         }
-        let u_max = u.iter().map(|v| v.abs()).fold(0.0_f64, f64::max);
-        if u_max == 0.0 {
-            continue;
-        }
-        let s_w = w.abs().sqrt();
-        let v_scale = s_w * u_max;
-        if !v_scale.is_finite() {
+        let x_fb = solve_woodbury_qr_fallback(a, &[], rhs)?;
+        let fb_res = woodbury_relative_residual(a, weights, u_cols, rhs, &x_fb)?;
+        if !fb_res.is_finite() || fb_res > WOODBURY_FINAL_RES_TOL {
             return Err(format!(
-                "Overflow scaling Woodbury column {k} (|w|={}, ||u||_inf={u_max})",
-                w.abs()
+                "solve_woodbury failed base-matrix residual verification (rel_res={fb_res:.3e} > {WOODBURY_FINAL_RES_TOL:.1e})"
             ));
         }
-        if v_scale == 0.0 {
-            continue;
-        }
+        return Ok(x_fb);
+    }
+
+    // Build overflow-safe symmetrically scaled columns: v_k = sqrt(|w_k|) * u_k, sign_k = sign(w_k).
+    // Uses exact power-of-two exponent splitting for sqrt(|w_k|) so power-of-two weights
+    // (including w = 1.0) leave u_k bit-identical without division/multiplication rounding.
+    let mut scaled_cols: Vec<(f64, Vec<f64>)> = Vec::new();
+    scaled_cols
+        .try_reserve_exact(active_indices.len())
+        .map_err(|e| format!("solve_woodbury scaled_cols allocation failed: {e}"))?;
+    for &k in &active_indices {
+        let w = weights[k];
+        let u = &u_cols[k];
+        let (mw, ew) = split_mantissa_exp(w.abs());
+        let (q_shift, sqrt_m) = if ew.rem_euclid(2) == 0 {
+            (ew / 2, mw.sqrt())
+        } else {
+            ((ew - 1) / 2, (2.0 * mw).sqrt())
+        };
+        let pow2_q = pow2_f64(q_shift);
         let mut vk = Vec::new();
         vk.try_reserve_exact(n)
             .map_err(|e| format!("solve_woodbury v_k allocation failed: {e}"))?;
+        let mut any_nonzero = false;
         for &ui in u {
-            let vi = (ui / u_max) * v_scale;
-            if !vi.is_finite() {
-                return Err(format!("Nonfinite scaled Woodbury entry in column {k}"));
-            }
+            let vi = if ui == 0.0 {
+                0.0
+            } else {
+                let shifted = ui * pow2_q;
+                let prod = if sqrt_m == 1.0 {
+                    shifted
+                } else {
+                    shifted * sqrt_m
+                };
+                if !prod.is_finite() {
+                    return Err(format!("Overflow scaling Woodbury column {k}"));
+                }
+                if prod != 0.0 {
+                    any_nonzero = true;
+                }
+                prod
+            };
             vk.push(vi);
         }
-        scaled_cols.push((w.signum(), vk));
+        if any_nonzero {
+            scaled_cols.push((w.signum(), vk));
+        }
     }
 
     let m = scaled_cols.len();
     if m == 0 {
-        return Ok(y);
+        let rel_res = woodbury_relative_residual(a, weights, u_cols, rhs, &y)?;
+        if rel_res.is_finite() && rel_res <= WOODBURY_FINAL_RES_TOL {
+            return Ok(y);
+        }
+        return Err(format!(
+            "solve_woodbury failed residual verification after underflowed scaling (rel_res={rel_res:.3e})"
+        ));
     }
 
     let m2 = m
@@ -1381,11 +1809,8 @@ pub fn solve_woodbury(
         Ok(x)
     })();
 
-    const WOODBURY_FAST_RES_TOL: f64 = 1e-9;
-    const WOODBURY_FINAL_RES_TOL: f64 = 1e-7;
-
     if let Ok(x_fast) = fast_attempt {
-        if let Ok(rel_res) = woodbury_relative_residual(lu, &scaled_cols, rhs, &x_fast) {
+        if let Ok(rel_res) = woodbury_relative_residual(a, weights, u_cols, rhs, &x_fast) {
             if rel_res.is_finite() && rel_res <= WOODBURY_FAST_RES_TOL {
                 return Ok(x_fast);
             }
@@ -1393,8 +1818,8 @@ pub fn solve_woodbury(
     }
 
     // Stable fallback for cancellation / extreme rank-1 scaling
-    let x_fb = solve_woodbury_qr_fallback(lu, &scaled_cols, rhs)?;
-    let fb_res = woodbury_relative_residual(lu, &scaled_cols, rhs, &x_fb)?;
+    let x_fb = solve_woodbury_qr_fallback(a, &scaled_cols, rhs)?;
+    let fb_res = woodbury_relative_residual(a, weights, u_cols, rhs, &x_fb)?;
     if !fb_res.is_finite() || fb_res > WOODBURY_FINAL_RES_TOL {
         return Err(format!(
             "solve_woodbury failed residual verification after fallback (rel_res={fb_res:.3e} > {WOODBURY_FINAL_RES_TOL:.1e})"
@@ -1610,7 +2035,12 @@ pub struct ImkBilinState {
     /// cyclic deterioration transitions cleanly.
     pub excursion_side: i8,
     /// Whether plastic yielding occurred since the last zero crossing or same-side reversal
+    /// (controls unloading-stiffness degradation `beta_K` without double-charging minor loops)
     pub yielded_in_exc: bool,
+    /// Whether any plastic yielding occurred anywhere on the current sign-of-moment excursion
+    /// (reset only on zero-crossing; prevents purely elastic excursions from charging
+    /// floating-point rounding dust to strength/capping deterioration)
+    pub excursion_yielded: bool,
     /// Whether this hinge has ever entered a constitutive yield branch
     pub has_yielded: bool,
     /// Fractured flag (`|theta| >= du`)
@@ -1659,6 +2089,7 @@ impl ImkBilinState {
             last_dir: 0,
             excursion_side: 0,
             yielded_in_exc: false,
+            excursion_yielded: false,
             has_yielded: false,
             fractured: false,
             max_abs_theta: 0.0,
@@ -1754,14 +2185,13 @@ impl ImkBilinState {
         let active_neg = dir < 0 && (f_a + self.ku * dth) < 0.0;
         if !active_pos && !active_neg {
             let f_b = f_a + self.ku * dth;
-            return (f_b, self.ku, 0.5 * (f_a + f_b) * dth, false);
+            return (f_b, self.ku, (0.5 * f_a + 0.5 * f_b) * dth, false);
         }
 
         let ku = self.ku;
-        let base_slope_tol = (1e-15 * p.ke).max(f64::MIN_POSITIVE);
-        let diff_slope_tol = |s1: f64, s2: f64| -> f64 {
-            (1e-15 * s1.abs().max(s2.abs()).max(1e-30 * p.ke)).max(f64::MIN_POSITIVE)
-        };
+        // Strictly relative tolerance between the two slopes being compared (never scaled by ke,
+        // so valid low-slope hardening/post-capping branches on stiff hinges are never dropped).
+        let diff_slope_tol = |s1: f64, s2: f64| -> f64 { 1e-15 * s1.abs().max(s2.abs()) };
 
         // Envelope line parameters: f_hard = c_hard + k_hard * th, f_cap = c_cap + k_cap * th, f_res
         let (k_hard, c_hard, k_cap, c_cap, f_res) = if active_pos {
@@ -1784,20 +2214,31 @@ impl ImkBilinState {
             )
         };
 
-        // Fixed envelope corners (independent of current elastic ray)
+        // Fixed envelope corners (independent of current elastic ray): include every finite
+        // intersection without filtering small envelope slopes against `p.ke`.
         let mut corners = [f64::NAN; 3];
         let mut n_corners = 0usize;
-        if (k_hard - k_cap).abs() > diff_slope_tol(k_hard, k_cap) {
-            corners[n_corners] = (c_cap - c_hard) / (k_hard - k_cap);
-            n_corners += 1;
+        let dk_hc = k_hard - k_cap;
+        if dk_hc != 0.0 {
+            let c = (c_cap - c_hard) / dk_hc;
+            if c.is_finite() {
+                corners[n_corners] = c;
+                n_corners += 1;
+            }
         }
-        if k_cap.abs() > base_slope_tol {
-            corners[n_corners] = (f_res - c_cap) / k_cap;
-            n_corners += 1;
+        if k_cap != 0.0 {
+            let c = (f_res - c_cap) / k_cap;
+            if c.is_finite() {
+                corners[n_corners] = c;
+                n_corners += 1;
+            }
         }
-        if k_hard.abs() > base_slope_tol {
-            corners[n_corners] = (f_res - c_hard) / k_hard;
-            n_corners += 1;
+        if k_hard != 0.0 {
+            let c = (f_res - c_hard) / k_hard;
+            if c.is_finite() {
+                corners[n_corners] = c;
+                n_corners += 1;
+            }
         }
 
         let min_step = 1e-15 * dth.abs();
@@ -2005,10 +2446,15 @@ impl ImkBilinState {
             if !th_zero.is_finite() || !d_e_to_zero.is_finite() {
                 return Err("Nonfinite zero-crossing work in IMKBilin".into());
             }
-            let ei = (s.e_exc + d_e_to_zero).max(0.0);
+            let ei = if s.excursion_yielded {
+                (s.e_exc + d_e_to_zero).max(0.0)
+            } else {
+                0.0
+            };
             s.e_exc = 0.0;
             s.e_k_charged = 0.0;
             s.yielded_in_exc = false;
+            s.excursion_yielded = false;
 
             if ei > 0.0 {
                 s.e_acc_s += ei;
@@ -2052,6 +2498,7 @@ impl ImkBilinState {
                 s.integrate_monotonic_segment(p, th_zero, 0.0, th_target, dir);
             if yielded_post {
                 s.yielded_in_exc = true;
+                s.excursion_yielded = true;
                 s.has_yielded = true;
             }
             s.e_exc = w_post;
@@ -2070,6 +2517,7 @@ impl ImkBilinState {
                 s.integrate_monotonic_segment(p, th0, f0, th_target, dir);
             if yielded_seg {
                 s.yielded_in_exc = true;
+                s.excursion_yielded = true;
                 s.has_yielded = true;
             }
             s.e_exc += w_seg;
@@ -2545,6 +2993,12 @@ pub fn try_design_3bay_smf(cfg: &SmfDesignConfig) -> Result<SmfDesignSpec, Strin
     if !cfg.pdelta_factor.is_finite() || cfg.pdelta_factor < 0.0 {
         return Err(format!("Invalid pdelta_factor={}", cfg.pdelta_factor));
     }
+    if !cfg.eta.is_finite() || cfg.eta < 0.0 {
+        return Err(format!("Invalid eta={}", cfg.eta));
+    }
+    if !cfg.kappa2.is_finite() || cfg.kappa2 < 0.0 {
+        return Err(format!("Invalid kappa2={}", cfg.kappa2));
+    }
 
     let n_bays = 3usize;
     let l_bay = 7.2;
@@ -2913,6 +3367,7 @@ impl SmfModel2D {
             (sec.area, "area"),
             (sec.ix, "ix"),
             (sec.zx, "zx"),
+            (sec.d, "d"),
             (sec.mp, "mp"),
             (sec.w_kgm, "w_kgm"),
         ] {
@@ -2957,10 +3412,24 @@ impl SmfModel2D {
             (spec.beam_dp, "beam_dp"),
             (spec.col_dp, "col_dp"),
             (spec.v_base_n, "v_base_n"),
+            (spec.t1_est, "t1_est"),
+            (spec.steel_tons, "steel_tons"),
         ] {
             if !val.is_finite() || val <= 0.0 {
                 return Err(format!("SmfDesignSpec.{name}={val} must be finite and > 0"));
             }
+        }
+        if !spec.delivered_base_shear_n.is_finite() || spec.delivered_base_shear_n < 0.0 {
+            return Err(format!(
+                "SmfDesignSpec.delivered_base_shear_n={} must be finite and >= 0",
+                spec.delivered_base_shear_n
+            ));
+        }
+        if !spec.eta.is_finite() || spec.eta < 0.0 {
+            return Err(format!(
+                "SmfDesignSpec.eta={} must be finite and >= 0",
+                spec.eta
+            ));
         }
         if !spec.pdelta_factor.is_finite() || spec.pdelta_factor < 0.0 {
             return Err(format!(
@@ -2983,8 +3452,8 @@ impl SmfModel2D {
             .checked_mul(23)
             .ok_or_else(|| format!("DOF count overflow for n_stories={n}"))?;
         let bw = 27usize;
-        // Verify banded storage fits in address space before allocating
-        let _ = BandedMatrix::try_new(n_dof, bw, bw)?;
+        // Verify banded storage fits in address space without allocating a throwaway buffer
+        let _ = BandedMatrix::check_layout(n_dof, bw, bw)?;
 
         let mut mass_diag = vec![0.0; n_dof];
         let mut iota_x = vec![0.0; n_dof];
@@ -3690,20 +4159,15 @@ impl SmfModel2D {
 
             let mut iter_max_res = 0.0_f64;
             let mut kphi = vec![0.0; n];
+            let mut mphi = vec![0.0; n];
             for k in 0..n_modes {
                 let lam = final_lams[k];
                 k0.mul_vec(&basis[k], &mut kphi)?;
-                let mut num = 0.0_f64;
-                let mut den = 0.0_f64;
                 for r in 0..n {
-                    let diff = kphi[r] - lam * self.mass_diag[r] * basis[k][r];
-                    num += diff * diff;
-                    den += kphi[r] * kphi[r];
+                    mphi[r] = self.mass_diag[r] * basis[k][r];
                 }
-                let res = (num / den.max(1e-30)).sqrt();
-                if !res.is_finite() {
-                    return Err(format!("Nonfinite eigenresidual at mode {}", k + 1));
-                }
+                let res = relative_eigen_residual(&kphi, &mphi, lam)
+                    .map_err(|e| format!("Eigenresidual failed at mode {}: {e}", k + 1))?;
                 iter_max_res = iter_max_res.max(res);
             }
             if iter_max_res < EIGEN_ITER_STOP_TOL {
@@ -3737,17 +4201,8 @@ impl SmfModel2D {
                 .collect();
             let mut kphi = vec![0.0; n];
             k0.mul_vec(&phi, &mut kphi)?;
-            let mut num = 0.0_f64;
-            let mut den = 0.0_f64;
-            for r in 0..n {
-                let diff = kphi[r] - lam * q[r];
-                num += diff * diff;
-                den += kphi[r] * kphi[r];
-            }
-            let res = (num / den.max(1e-30)).sqrt();
-            if !res.is_finite() {
-                return Err(format!("Nonfinite final eigenresidual at mode {}", k + 1));
-            }
+            let res = relative_eigen_residual(&kphi, &q, lam)
+                .map_err(|e| format!("Final eigenresidual failed at mode {}: {e}", k + 1))?;
             max_res = max_res.max(res);
             eigen_residuals.push(res);
             modes.push(phi);
@@ -3845,12 +4300,15 @@ impl SmfModel2D {
         r_norm / p_norm.max(fi_norm).max(1e3)
     }
 
-    /// Nominal ASCE 7-22 / AISC 341 screening audit (nominal `Fy*Z`, fixed `Cd = 5.5`,
-    /// `Omega_0 = 3.2`, drift limit `0.020`). Pairs every load case explicitly with its
-    /// own demand, governing story, limit, and pass flag.
+    /// Nominal ASCE 7-22 / AISC 341 research screening audit (nominal `Fy*Z` SCWB screen
+    /// computed directly from `FY_STEEL * zx` plus separate hinge-`mp` disclosure, fixed
+    /// `Cd = 5.5`, research drift-sizing multiplier `3.2`, `R = 8`, `S_DS = 1.0`, `S_D1 = 0.6`,
+    /// drift limit `0.020`). Pairs every load case explicitly with its own demand, governing
+    /// story, limit, and pass flag, and applies the period cap `min(T1_actual, t1_est)` in
+    /// `2nd_order_capped`.
     pub fn audit_code_compliance(&self) -> Result<ComplianceAudit, String> {
         let n = self.spec.n_stories;
-        let omega_0 = 3.2;
+        let drift_sizing_mult = 3.2_f64;
         let cd = 5.5_f64;
         let drift_limit = 0.020;
         let theta_limit = (0.5_f64 / cd).clamp(0.10, 0.25);
@@ -3984,8 +4442,20 @@ impl SmfModel2D {
         };
 
         let k2nd = self.assemble_initial_stiffness()?;
-        let v_design_capped = self.spec.v_base_n / omega_0;
-        let c_2nd = solve_static(&k2nd, v_design_capped, self.spec.k_elf, "2nd_order_capped")?;
+        let v_spec_el = self.spec.v_base_n / drift_sizing_mult;
+        if !v_spec_el.is_finite() || v_spec_el <= 0.0 {
+            return Err(format!(
+                "audit_code_compliance (2nd_order_capped): derived base shear v_base_n/{drift_sizing_mult}={v_spec_el} underflowed or is invalid"
+            ));
+        }
+        let (v_design_capped, k_capped) = if t1_actual < self.spec.t1_est {
+            let cs_cap = (1.0 / 8.0_f64).min(0.6 / (t1_actual * 8.0));
+            let k_cap = (1.0 + 0.5 * (t1_actual - 0.5)).clamp(1.0, 2.0);
+            (cs_cap * w_tot, k_cap)
+        } else {
+            (v_spec_el, self.spec.k_elf)
+        };
+        let c_2nd = solve_static(&k2nd, v_design_capped, k_capped, "2nd_order_capped")?;
 
         let k1st = self.assemble_initial_stiffness_first_order()?;
         let cs_uncapped = (1.0 / 8.0_f64).min(0.6 / (t1_actual * 8.0));
@@ -4000,9 +4470,52 @@ impl SmfModel2D {
         let k_t1 = (1.0 + 0.5 * (t1_actual - 0.5)).clamp(1.0, 2.0);
         let c_1st_kt1 = solve_static(&k1st, v_design_uncapped, k_t1, "1st_order_uncapped_kt1")?;
 
+        // Nominal AISC strong-column / weak-beam screen computed strictly from declared
+        // nominal section plastic strength `FY_STEEL * zx`, plus separate hinge-`mp` screen
+        // disclosed alongside it when callers customize hinge `mp` independently of `zx`.
         let mut min_scwb_int = f64::INFINITY;
         let mut min_scwb_ext = f64::INFINITY;
+        let mut min_hinge_scwb_int = f64::INFINITY;
+        let mut min_hinge_scwb_ext = f64::INFINITY;
         for j in 0..n {
+            let nom_b = FY_STEEL * self.spec.beams[j].zx;
+            let nom_c_int_below = FY_STEEL * self.spec.cols_int[j].zx;
+            let nom_c_ext_below = FY_STEEL * self.spec.cols_ext[j].zx;
+            let nom_c_int_above = if j + 1 < n {
+                FY_STEEL * self.spec.cols_int[j + 1].zx
+            } else {
+                0.0
+            };
+            let nom_c_ext_above = if j + 1 < n {
+                FY_STEEL * self.spec.cols_ext[j + 1].zx
+            } else {
+                0.0
+            };
+            if !nom_b.is_finite()
+                || nom_b <= 0.0
+                || !nom_c_int_below.is_finite()
+                || nom_c_int_below <= 0.0
+                || !nom_c_ext_below.is_finite()
+                || nom_c_ext_below <= 0.0
+                || !nom_c_int_above.is_finite()
+                || !nom_c_ext_above.is_finite()
+            {
+                return Err(format!(
+                    "audit_code_compliance: invalid nominal Fy*Z section strength at story {}",
+                    j + 1
+                ));
+            }
+            let r_int = (nom_c_int_below + nom_c_int_above) / (2.0 * nom_b);
+            let r_ext = (nom_c_ext_below + nom_c_ext_above) / nom_b;
+            if !r_int.is_finite() || !r_ext.is_finite() {
+                return Err(format!(
+                    "audit_code_compliance: nonfinite nominal SCWB ratio at story {}",
+                    j + 1
+                ));
+            }
+            min_scwb_int = min_scwb_int.min(r_int);
+            min_scwb_ext = min_scwb_ext.min(r_ext);
+
             let mp_b = self.spec.beams[j].mp;
             let mc_int_below = self.spec.cols_int[j].mp;
             let mc_ext_below = self.spec.cols_ext[j].mp;
@@ -4016,16 +4529,16 @@ impl SmfModel2D {
             } else {
                 0.0
             };
-            let r_int = (mc_int_below + mc_int_above) / (2.0 * mp_b);
-            let r_ext = (mc_ext_below + mc_ext_above) / mp_b;
-            if !r_int.is_finite() || !r_ext.is_finite() {
+            let rh_int = (mc_int_below + mc_int_above) / (2.0 * mp_b);
+            let rh_ext = (mc_ext_below + mc_ext_above) / mp_b;
+            if !rh_int.is_finite() || !rh_ext.is_finite() {
                 return Err(format!(
-                    "audit_code_compliance: nonfinite SCWB ratio at story {}",
+                    "audit_code_compliance: nonfinite hinge-mp SCWB ratio at story {}",
                     j + 1
                 ));
             }
-            min_scwb_int = min_scwb_int.min(r_int);
-            min_scwb_ext = min_scwb_ext.min(r_ext);
+            min_hinge_scwb_int = min_hinge_scwb_int.min(rh_int);
+            min_hinge_scwb_ext = min_hinge_scwb_ext.min(rh_ext);
         }
 
         let make_case = |c: StaticCaseOut, case_name: &str| ComplianceCaseAudit {
@@ -4072,7 +4585,8 @@ impl SmfModel2D {
         let envelope_pdelta_pass = all_cases.iter().all(|c| c.pdelta_pass);
 
         Ok(ComplianceAudit {
-            screening_basis: "nominal_FyZ_Cd5.5_Omega0_3.2_drift0.020".to_string(),
+            screening_basis: "nominal_FyZ_Cd5.5_driftMult3.2_R8_SDS1.0_SD1_0.6_drift0.020"
+                .to_string(),
             prescribed_case: case_1st_uncapped_kfixed.case_name.clone(),
             prescribed_drift_demand: case_1st_uncapped_kfixed.max_drift,
             prescribed_drift_story: case_1st_uncapped_kfixed.max_drift_story,
@@ -4093,6 +4607,8 @@ impl SmfModel2D {
             min_scwb_int,
             min_scwb_ext,
             scwb_pass: min_scwb_int >= 1.0 && min_scwb_ext >= 1.0,
+            min_hinge_scwb_int,
+            min_hinge_scwb_ext,
             case_2nd_capped,
             case_1st_uncapped_kfixed,
             case_1st_uncapped_kt1,
@@ -4148,7 +4664,8 @@ impl SmfModel2D {
         let mut res = vec![0.0; self.n_dof];
         let mut k_t = BandedMatrix::try_new(self.n_dof, self.bw, self.bw)?;
         let mut lu_work = BandedLu::try_workspace(self.n_dof, self.bw, self.bw)?;
-        let k0_lu = self.assemble_initial_stiffness()?.factorize_lu()?;
+        let k0_mat = self.assemble_initial_stiffness()?;
+        let k0_lu = k0_mat.factorize_lu()?;
         let mut du_p_init = p_ref.clone();
         k0_lu.solve_in_place(&mut du_p_init)?;
 
@@ -4159,12 +4676,16 @@ impl SmfModel2D {
         let mut max_force_res_rel: Option<f64> = None;
 
         // Single displacement-controlled Newton substep kernel.
-        // - `use_initial_k = false, relax = 1.0`: full Newton
-        // - `use_initial_k = false, relax = 0.5`: damped Newton (breaks hinge-corner 2-cycles)
-        // - `use_initial_k = true`: initial-stiffness Modified Newton (crosses singular `K_t` turning points)
+        // - `use_initial_k = false, relax = 1.0, reg_k0 = 0.0`: full tangent Newton
+        // - `use_initial_k = false, relax = 0.5, reg_k0 = 0.0`: damped Newton (breaks 2-cycles)
+        // - `use_initial_k = false, reg_k0 > 0.0`: Levenberg/K0-regularized tangent Newton
+        //   (`K_eff = K_t + reg_k0 * K_0`; stabilizes indefinite softening transitions while
+        //   converging to the exact unregularized force equilibrium `f_res < 1e-5`)
+        // - `use_initial_k = true`: initial-stiffness Modified Newton
         let mut try_push_substep = |sub_inc: f64,
                                     relax: f64,
                                     use_initial_k: bool,
+                                    reg_k0: f64,
                                     u_st: &mut Vec<f64>,
                                     lam_st: &mut f64,
                                     h_st: &mut Vec<ImkBilinState>|
@@ -4174,6 +4695,8 @@ impl SmfModel2D {
             let mut du_step = vec![0.0; self.n_dof];
             let max_iters = if use_initial_k {
                 200
+            } else if reg_k0 > 0.0 {
+                250
             } else if relax < 1.0 {
                 60
             } else {
@@ -4190,6 +4713,15 @@ impl SmfModel2D {
                     p_ext[i] = lam_tr * p_ref[i];
                     res[i] = p_ext[i] - f_int[i];
                 }
+                if reg_k0 > 0.0 && iter > 0 {
+                    let f_res_now = self.relative_force_residual(&res, &p_ext, &f_int);
+                    if f_res_now.is_finite() && f_res_now < 1e-6 {
+                        *u_st = u_tr;
+                        *lam_st = lam_tr;
+                        h_st.copy_from_slice(&h_trial);
+                        return Some(f_res_now);
+                    }
+                }
                 let mut du_r = res.clone();
                 let mut du_p_tan;
                 let du_p_ref: &[f64] = if use_initial_k {
@@ -4198,6 +4730,11 @@ impl SmfModel2D {
                     }
                     &du_p_init
                 } else {
+                    if reg_k0 > 0.0 {
+                        for (kt_v, &k0_v) in k_t.data.iter_mut().zip(k0_mat.data.iter()) {
+                            *kt_v += reg_k0 * k0_v;
+                        }
+                    }
                     if k_t.factorize_lu_into(&mut lu_work).is_err() {
                         return None;
                     }
@@ -4258,14 +4795,18 @@ impl SmfModel2D {
             let step_inc = du_roof.min(rem);
             let mut step_accepted = false;
 
-            for &(nsub, relax, use_init_k) in &[
-                (1usize, 1.0_f64, false),
-                (1, 0.5, false),
-                (4, 1.0, false),
-                (4, 0.5, false),
-                (1, 1.0, true),
-                (16, 0.5, false),
-                (4, 1.0, true),
+            for &(nsub, relax, use_init_k, reg_k0) in &[
+                (1usize, 1.0_f64, false, 0.0_f64),
+                (1, 0.5, false, 0.0),
+                (1, 1.0, false, 0.02),
+                (1, 1.0, false, 0.10),
+                (4, 1.0, false, 0.0),
+                (4, 0.5, false, 0.0),
+                (4, 1.0, false, 0.05),
+                (1, 1.0, true, 0.0),
+                (16, 0.5, false, 0.0),
+                (16, 1.0, false, 0.05),
+                (4, 1.0, true, 0.0),
             ] {
                 let sub_inc = step_inc / (nsub as f64);
                 let mut u_stage = u.clone();
@@ -4282,6 +4823,7 @@ impl SmfModel2D {
                         sub_inc,
                         relax,
                         use_init_k,
+                        reg_k0,
                         &mut u_stage,
                         &mut lam_stage,
                         &mut h_stage,
@@ -4567,6 +5109,7 @@ impl SmfModel2D {
             d_visc: 0.0,
             energy_telemetry_valid: true,
             max_step_force_res_rel: None,
+            last_step_force_res_rel: None,
             max_step_energy_defect: None,
             max_accepted_newton_iters: 0,
             accepted_substeps: 0,
@@ -4688,15 +5231,23 @@ impl SmfModel2D {
                 for i in 0..ndof {
                     res[i] = p_next[i] - (self.mass_diag[i] * a_tr[i] + f_damp_tr[i] + f_int_tr[i]);
                 }
-                if !self.scaled_force_norm(&res).is_finite() {
+                let res_norm = self.scaled_force_norm(&res);
+                if !res_norm.is_finite() {
                     return false;
+                }
+                // Short-circuit Newton immediately when equilibrium is already exact (e.g., stationary zero state)
+                if res_norm == 0.0 {
+                    post_f_res_rel = 0.0;
+                    iters_this_step = iter;
+                    conv = true;
+                    break;
                 }
 
                 if k_eff.factorize_lu_into(&mut lu_work).is_err() {
                     return false;
                 }
                 let du_step = if modal_d.is_some() {
-                    match solve_woodbury(&lu_work, &woodbury_w, &self.modal.m_modes, &res) {
+                    match solve_woodbury(&k_eff, &lu_work, &woodbury_w, &self.modal.m_modes, &res) {
                         Ok(d) => d,
                         Err(_) => return false,
                     }
@@ -4808,6 +5359,7 @@ impl SmfModel2D {
                 st.max_step_force_res_rel
                     .map_or(post_f_res_rel, |prev| prev.max(post_f_res_rel)),
             );
+            st.last_step_force_res_rel = Some(post_f_res_rel);
             st.max_accepted_newton_iters = st.max_accepted_newton_iters.max(iters_this_step);
             st.accepted_substeps += 1;
             st.last_accepted_time_s = t_sub_s;
@@ -4959,6 +5511,7 @@ impl SmfModel2D {
             energy_residual,
             energy_telemetry_overflowed,
             max_step_force_res_rel: state.max_step_force_res_rel,
+            final_step_force_res_rel: state.last_step_force_res_rel,
             max_step_energy_defect: if energy_telemetry_overflowed {
                 None
             } else {
@@ -5077,6 +5630,7 @@ impl SmfModel2D {
             energy_residual: core.energy_residual,
             energy_telemetry_overflowed: core.energy_telemetry_overflowed,
             max_step_force_res_rel: core.max_step_force_res_rel,
+            final_step_force_res_rel: core.final_step_force_res_rel,
             max_step_energy_defect: core.max_step_energy_defect,
             max_beam_hinge_rad: core.max_beam_hinge_rad,
             max_col_hinge_rad: core.max_col_hinge_rad,
@@ -5138,6 +5692,7 @@ impl SmfModel2D {
                 .peak_top_to_base_shear_ratio_post_yield,
             peak_idrs: core.observer.peak_idrs,
             energy_residual: core.energy_residual,
+            energy_telemetry_overflowed: core.energy_telemetry_overflowed,
             max_step_force_res_rel: core.max_step_force_res_rel,
         })
     }
@@ -5206,6 +5761,7 @@ impl SmfModel2D {
             at_coll_vn_mode1_kn: s_cl[8],
             at_coll_vn_higher_kn: s_cl[9],
             energy_residual: core.energy_residual,
+            energy_telemetry_overflowed: core.energy_telemetry_overflowed,
             max_step_force_res_rel: core.max_step_force_res_rel,
         })
     }
@@ -5348,6 +5904,7 @@ struct DynamicStepState {
     d_visc: f64,
     energy_telemetry_valid: bool,
     max_step_force_res_rel: Option<f64>,
+    last_step_force_res_rel: Option<f64>,
     max_step_energy_defect: Option<f64>,
     max_accepted_newton_iters: usize,
     accepted_substeps: usize,
@@ -5364,6 +5921,7 @@ struct DynamicCoreSummary<O> {
     energy_residual: Option<f64>,
     energy_telemetry_overflowed: bool,
     max_step_force_res_rel: Option<f64>,
+    final_step_force_res_rel: Option<f64>,
     max_step_energy_defect: Option<f64>,
     max_beam_hinge_rad: f64,
     max_col_hinge_rad: f64,
@@ -5975,55 +6533,52 @@ fn sdof_integrate_dimensionless(
     let mut y = 0.0_f64; // y = omega * u'   (m/s^2)
     let mut xmax = 0.0_f64;
 
-    if h < 1e-4 {
-        // Cancellation-free 4th-order Runge-Kutta in dimensionless time tau = omega * t:
-        // dx/dtau = y, dy/dtau = f(tau) - 2*zeta*y - x with f(tau) = -ag(tau).
-        // Stage contributions are scaled by h/6 and h/3 BEFORE summing so extreme-scale
-        // representable responses (e.g., ag = [1e308], h = 5e-5 -> Sa ~ 2.5e303) never overflow.
+    // Exact dimensionless piecewise-linear Duhamel transition matrix in (x, y) for
+    // x'' + 2*zeta*x' + x = f(tau) with f(tau) = -ag(tau).
+    // - For h <= 0.25: 28-term exact Taylor expansion of the piecewise-linear Duhamel
+    //   transition (zero 1/h division, full 53-bit precision across all h <= 0.25 and
+    //   all zeta in [0, 1), eliminating small-step cancellation).
+    // - For h > 0.25: exact closed-form trigonometric/exponential transition (no 1/h
+    //   cancellation since 1/h < 4).
+    let (a11, a12, a21, a22, b11, b12, b21, b22) = if h <= 0.25 {
         let two_z = 2.0 * zeta;
-        let half_h = 0.5 * h;
-        let w1 = h / 6.0;
-        let w2 = h / 3.0;
-        for i in 0..n_intervals {
-            let f0 = if i < n { -ag[i] } else { 0.0 };
-            let f1 = if i + 1 < n { -ag[i + 1] } else { 0.0 };
-            let fm = 0.5 * f0 + 0.5 * f1;
-
-            let k1_x = y;
-            let k1_y = f0 - two_z * y - x;
-
-            let x2 = x + half_h * k1_x;
-            let y2 = y + half_h * k1_y;
-            let k2_x = y2;
-            let k2_y = fm - two_z * y2 - x2;
-
-            let x3 = x + half_h * k2_x;
-            let y3 = y + half_h * k2_y;
-            let k3_x = y3;
-            let k3_y = fm - two_z * y3 - x3;
-
-            let x4 = x + h * k3_x;
-            let y4 = y + h * k3_y;
-            let k4_x = y4;
-            let k4_y = f1 - two_z * y4 - x4;
-
-            x += (w1 * k1_x + w2 * k2_x) + (w2 * k3_x + w1 * k4_x);
-            y += (w1 * k1_y + w2 * k2_y) + (w2 * k3_y + w1 * k4_y);
-            if !x.is_finite() || !y.is_finite() {
-                return Err(format!(
-                    "Nonfinite SDOF state at step {i} (x={x}, y={y}, h={h})"
-                ));
+        let mut xk = 0.0_f64;
+        let mut yk = 1.0_f64;
+        let mut h_pow_over_fact = h; // h^1 / 1!
+        let mut c_val = 0.0_f64;
+        let mut cp_val = 0.0_f64;
+        let mut b11 = 0.0_f64;
+        let mut b12 = 0.0_f64;
+        let mut b21 = 0.0_f64;
+        let mut b22 = 0.0_f64;
+        for k in 1..=28usize {
+            if h_pow_over_fact == 0.0 {
+                break;
             }
-            let ax = x.abs();
-            if ax > xmax {
-                xmax = ax;
+            let kp1 = (k + 1) as f64;
+            let k_over_kp1 = (k as f64) / kp1;
+            let term_y = yk * h_pow_over_fact;
+            cp_val += term_y;
+            b22 += term_y / kp1;
+            b21 += term_y * k_over_kp1;
+            if k >= 2 {
+                let term_x = xk * h_pow_over_fact;
+                c_val += term_x;
+                b12 += term_x / kp1;
+                b11 += term_x * k_over_kp1;
             }
+            let x_next = yk;
+            let y_next = -two_z * yk - xk;
+            xk = x_next;
+            yk = y_next;
+            h_pow_over_fact *= h / kp1;
         }
+        let a11 = 1.0 - c_val;
+        let a12 = cp_val;
+        let a21 = -cp_val;
+        let a22 = a11 - two_z * a12;
+        (a11, a12, a21, a22, b11, b12, b21, b22)
     } else {
-        // Exact dimensionless piecewise-linear Duhamel transition matrix in (x, y) for
-        // x'' + 2*zeta*x' + x = f(tau) with f(tau) = -ag(tau).
-        // Coefficients b11..b22 map f0, f1 directly so constant f = +1 yields
-        // x(h) = 1 - cos(h) > 0 at zeta = 0, matching the RK4 branch sign identically.
         let sq = (1.0 - zeta * zeta).sqrt();
         let hd = h * sq;
         let e = (-zeta * h).exp();
@@ -6047,32 +6602,33 @@ fn sdof_integrate_dimensionless(
             + 2.0 * zeta * inv_h);
         let b21 = -(-e * ((zs * s + c) * inv_h + s * inv_sq) + inv_h);
         let b22 = -(e * ((zs * s + c) * inv_h) - inv_h);
+        (a11, a12, a21, a22, b11, b12, b21, b22)
+    };
 
-        if ![a11, a12, a21, a22, b11, b12, b21, b22]
-            .iter()
-            .all(|v| v.is_finite())
-        {
+    if ![a11, a12, a21, a22, b11, b12, b21, b22]
+        .iter()
+        .all(|v| v.is_finite())
+    {
+        return Err(format!(
+            "Nonfinite dimensionless SDOF Duhamel coefficients for h={h}, zeta={zeta}"
+        ));
+    }
+
+    for i in 0..n_intervals {
+        let f0 = if i < n { -ag[i] } else { 0.0 };
+        let f1 = if i + 1 < n { -ag[i + 1] } else { 0.0 };
+        let xn = (a11 * x + a12 * y) + (b11 * f0 + b12 * f1);
+        let yn = (a21 * x + a22 * y) + (b21 * f0 + b22 * f1);
+        if !xn.is_finite() || !yn.is_finite() {
             return Err(format!(
-                "Nonfinite dimensionless SDOF Duhamel coefficients for h={h}, zeta={zeta}"
+                "Nonfinite SDOF state at step {i} (x={xn}, y={yn}, h={h})"
             ));
         }
-
-        for i in 0..n_intervals {
-            let f0 = if i < n { -ag[i] } else { 0.0 };
-            let f1 = if i + 1 < n { -ag[i + 1] } else { 0.0 };
-            let xn = a11 * x + a12 * y + b11 * f0 + b12 * f1;
-            let yn = a21 * x + a22 * y + b21 * f0 + b22 * f1;
-            if !xn.is_finite() || !yn.is_finite() {
-                return Err(format!(
-                    "Nonfinite SDOF state at step {i} (x={xn}, y={yn}, h={h})"
-                ));
-            }
-            x = xn;
-            y = yn;
-            let ax = x.abs();
-            if ax > xmax {
-                xmax = ax;
-            }
+        x = xn;
+        y = yn;
+        let ax = x.abs();
+        if ax > xmax {
+            xmax = ax;
         }
     }
 
@@ -6082,12 +6638,22 @@ fn sdof_integrate_dimensionless(
     Ok((xmax, x, y))
 }
 
+/// Convention string identifying how [`sdof_sa_exact_checked`] evaluates spectral peaks.
+pub const SA_CONVENTION_DISCRETE_SAMPLE_MAX: &str = "discrete_sample_time_max";
+
 /// Fallible exact piecewise-linear Duhamel SDOF pseudo-spectral acceleration `Sa(T, zeta)` (`m/s^2`).
+///
+/// **Sampling convention (`SA_CONVENTION_DISCRETE_SAMPLE_MAX`):** returns the maximum
+/// pseudo-acceleration evaluated at the discrete sample times `t_i = i * dt` across the
+/// record, terminal ramp `ag[n-1] -> 0`, and `ceil(2 * T / dt)` free-vibration padding steps
+/// (intra-interval continuous peaks for coarse `dt / T` are not sub-sampled unless the record
+/// is refined).
 ///
 /// Formulated strictly in dimensionless time `h = omega * dt = 2*pi*(dt/T)` and
 /// acceleration-scaled state `(x, y) = (omega^2 * u, omega * u')` so extreme period/dt
-/// scales (e.g., `T = 1e110, dt = 1e108`) never underflow or overflow `omega^3`,
-/// stabilizing small `h < 1e-4` with pre-scaled RK4 and checking state finiteness before updating peaks.
+/// scales (e.g., `T = 1e110, dt = 1e108`) never underflow or overflow `omega^3`, using a
+/// cancellation-free 28-term Taylor Duhamel transition for `h <= 0.25` and the exact
+/// closed-form Duhamel transition for `h > 0.25`.
 pub fn sdof_sa_exact_checked(ag: &[f64], dt: f64, period: f64, zeta: f64) -> Result<f64, String> {
     Ok(sdof_integrate_dimensionless(ag, dt, period, zeta)?.0)
 }
@@ -6254,6 +6820,13 @@ pub struct ComplianceAudit {
     pub min_scwb_int: f64,
     pub min_scwb_ext: f64,
     pub scwb_pass: bool,
+    /// Minimum interior-joint SCWB ratio using modeled hinge `mp` (disclosed alongside
+    /// the nominal `FY_STEEL * zx` screen `min_scwb_int`).
+    #[serde(default)]
+    pub min_hinge_scwb_int: f64,
+    /// Minimum exterior-joint SCWB ratio using modeled hinge `mp`.
+    #[serde(default)]
+    pub min_hinge_scwb_ext: f64,
     pub case_2nd_capped: ComplianceCaseAudit,
     pub case_1st_uncapped_kfixed: ComplianceCaseAudit,
     pub case_1st_uncapped_kt1: ComplianceCaseAudit,
@@ -6292,6 +6865,8 @@ pub struct SynchronizedRoofTrace {
     pub at_coll_vn_mode1_kn: f64,
     pub at_coll_vn_higher_kn: f64,
     pub energy_residual: Option<f64>,
+    #[serde(default)]
+    pub energy_telemetry_overflowed: bool,
     pub max_step_force_res_rel: Option<f64>,
 }
 
@@ -6327,6 +6902,8 @@ pub struct MechanismTraceResult {
     pub peak_top_to_base_shear_ratio_post_yield: f64,
     pub peak_idrs: Vec<f64>,
     pub energy_residual: Option<f64>,
+    #[serde(default)]
+    pub energy_telemetry_overflowed: bool,
     pub max_step_force_res_rel: Option<f64>,
 }
 
@@ -6361,6 +6938,9 @@ pub struct TimeHistoryResult {
     pub energy_telemetry_overflowed: bool,
     /// `None` if zero substeps were accepted.
     pub max_step_force_res_rel: Option<f64>,
+    /// Post-update relative force residual of the final accepted substep (`None` if zero accepted).
+    #[serde(default)]
+    pub final_step_force_res_rel: Option<f64>,
     pub max_step_energy_defect: Option<f64>,
     pub max_beam_hinge_rad: f64,
     pub max_col_hinge_rad: f64,
@@ -6473,6 +7053,17 @@ pub enum RecordBracketStatus {
     },
 }
 
+/// Consistent relative IDA bracket width `(sa_hi_g - sa_lo_g) / sa_hi_g` for verified
+/// positive upper bounds (`sa_hi_g > 0.0`), shared by tolerance checks and summaries.
+#[inline]
+pub fn bracket_rel_width(sa_lo_g: f64, sa_hi_g: f64) -> f64 {
+    if sa_hi_g > 0.0 {
+        (sa_hi_g - sa_lo_g) / sa_hi_g
+    } else {
+        0.0
+    }
+}
+
 /// Complete single-record IDA output shared by suite runs and adjudication workflows.
 #[derive(Clone, Debug)]
 pub struct RecordBracketResult {
@@ -6480,9 +7071,16 @@ pub struct RecordBracketResult {
     pub status: RecordBracketStatus,
     pub last_surv_eres: Option<f64>,
     pub last_coll_eres: Option<f64>,
+    /// Post-update relative force residual on the exact collapse-crossing final substep.
     pub last_coll_fres: Option<f64>,
+    /// Maximum post-update relative force residual across all accepted substeps of the collapse run.
+    pub last_coll_max_fres: Option<f64>,
+    /// Whether energy telemetry overflowed on the collapse-crossing run.
+    pub last_coll_energy_overflowed: bool,
     pub attempt_eres: Vec<f64>,
     pub attempt_fres_max: Option<f64>,
+    /// Number of dynamic attempts whose energy telemetry overflowed (`energy_telemetry_overflowed == true`).
+    pub n_energy_overflow_attempts: usize,
     pub n_nonconverged_attempts: usize,
     pub runs: usize,
 }
@@ -6552,27 +7150,36 @@ pub fn bracket_record_collapse_with_options(
             }
             sr
         }
-        None => compute_intensity_scale(rec, t1, 0.05, G_ACC)?.0,
+        None => {
+            let sr = sdof_sa_exact_checked(&rec.accel_ms2, rec.dt_s, t1, 0.05)
+                .map_err(|e| format!("Record '{}': {e}", rec.record_id))?;
+            if !sr.is_finite() || sr <= 0.0 {
+                return Err(format!(
+                    "Record '{}': non-positive spectral ordinate Sa_raw(T={t1:.4}s) = {sr}",
+                    rec.record_id
+                ));
+            }
+            sr
+        }
     };
 
-    let init_cap = cfg
-        .max_bisect
-        .checked_add(8)
-        .ok_or_else(|| format!("max_bisect capacity overflow: {}", cfg.max_bisect))?;
+    // Grow on demand rather than eagerly reserving `max_bisect + 8` per record before hunting
+    // (avoids large memory amplification across many early-censored records).
     let mut attempt_eres: Vec<f64> = Vec::new();
-    attempt_eres
-        .try_reserve_exact(init_cap)
-        .map_err(|e| format!("Failed reserving attempt_eres ({init_cap}): {e}"))?;
 
     let mut sa_lo_g = 0.0_f64;
     let mut sa_try_g = cfg.sa_init_g;
     let mut last_surv_eres: Option<f64> = None;
     let mut attempt_fres_max: Option<f64> = None;
+    let mut n_energy_overflow_attempts = 0usize;
     let mut n_nonconverged_attempts = 0usize;
     let mut runs = 0usize;
 
     let mut eval_at = |sa_g: f64| -> Result<TimeHistoryResult, String> {
-        let scale = (sa_g * G_ACC) / sa_raw;
+        let mut scale = (sa_g * G_ACC) / sa_raw;
+        if !scale.is_finite() || scale <= 0.0 {
+            scale = (sa_g / sa_raw) * G_ACC;
+        }
         if !scale.is_finite() || scale <= 0.0 {
             return Err(format!(
                 "Record '{}': invalid scale {scale} at Sa={sa_g}g",
@@ -6589,7 +7196,13 @@ pub fn bracket_record_collapse_with_options(
             exact_intervals,
         )?;
         runs += 1;
+        if res.energy_telemetry_overflowed {
+            n_energy_overflow_attempts += 1;
+        }
         if let Some(er) = res.energy_residual {
+            attempt_eres
+                .try_reserve(1)
+                .map_err(|e| format!("Failed growing attempt_eres: {e}"))?;
             attempt_eres.push(er);
         }
         if let Some(fr) = res.max_step_force_res_rel {
@@ -6609,6 +7222,7 @@ pub fn bracket_record_collapse_with_options(
                 last_surv_eres = res.energy_residual;
                 sa_lo_g = sa_try_g;
                 if sa_try_g >= cfg.sa_ceiling_g {
+                    attempt_eres.shrink_to_fit();
                     return Ok(RecordBracketResult {
                         record_id: rec.record_id.clone(),
                         status: RecordBracketStatus::RightCensored {
@@ -6618,8 +7232,11 @@ pub fn bracket_record_collapse_with_options(
                         last_surv_eres,
                         last_coll_eres: None,
                         last_coll_fres: None,
+                        last_coll_max_fres: None,
+                        last_coll_energy_overflowed: false,
                         attempt_eres,
                         attempt_fres_max,
+                        n_energy_overflow_attempts,
                         n_nonconverged_attempts,
                         runs,
                     });
@@ -6638,11 +7255,14 @@ pub fn bracket_record_collapse_with_options(
                         time_s,
                         peak_idr,
                         res.energy_residual,
+                        res.final_step_force_res_rel,
                         res.max_step_force_res_rel,
+                        res.energy_telemetry_overflowed,
                     ),
                 );
             }
             DynamicOutcome::Nonconverged { failed_step, .. } => {
+                attempt_eres.shrink_to_fit();
                 return Ok(RecordBracketResult {
                     record_id: rec.record_id.clone(),
                     status: RecordBracketStatus::Unresolved {
@@ -6653,8 +7273,11 @@ pub fn bracket_record_collapse_with_options(
                     last_surv_eres,
                     last_coll_eres: None,
                     last_coll_fres: None,
+                    last_coll_max_fres: None,
+                    last_coll_energy_overflowed: false,
                     attempt_eres,
                     attempt_fres_max,
+                    n_energy_overflow_attempts,
                     n_nonconverged_attempts,
                     runs,
                 });
@@ -6666,7 +7289,7 @@ pub fn bracket_record_collapse_with_options(
     for b_iter in 0..cfg.max_bisect {
         if b_iter >= cfg.min_bisect {
             if let Some(rtol) = cfg.rel_tol {
-                if hi > 0.0 && (hi - sa_lo_g) / hi <= rtol {
+                if hi > 0.0 && bracket_rel_width(sa_lo_g, hi) <= rtol {
                     break;
                 }
             }
@@ -6674,6 +7297,7 @@ pub fn bracket_record_collapse_with_options(
         let mid = 0.5 * (sa_lo_g + hi);
         if mid <= sa_lo_g || mid >= hi {
             // Floating-point midpoint stagnation
+            attempt_eres.shrink_to_fit();
             return Ok(RecordBracketResult {
                 record_id: rec.record_id.clone(),
                 status: RecordBracketStatus::Unresolved {
@@ -6684,8 +7308,11 @@ pub fn bracket_record_collapse_with_options(
                 last_surv_eres,
                 last_coll_eres: coll_meta.3,
                 last_coll_fres: coll_meta.4,
+                last_coll_max_fres: coll_meta.5,
+                last_coll_energy_overflowed: coll_meta.6,
                 attempt_eres,
                 attempt_fres_max,
+                n_energy_overflow_attempts,
                 n_nonconverged_attempts,
                 runs,
             });
@@ -6707,10 +7334,13 @@ pub fn bracket_record_collapse_with_options(
                     time_s,
                     peak_idr,
                     res.energy_residual,
+                    res.final_step_force_res_rel,
                     res.max_step_force_res_rel,
+                    res.energy_telemetry_overflowed,
                 );
             }
             DynamicOutcome::Nonconverged { failed_step, .. } => {
+                attempt_eres.shrink_to_fit();
                 return Ok(RecordBracketResult {
                     record_id: rec.record_id.clone(),
                     status: RecordBracketStatus::Unresolved {
@@ -6721,8 +7351,11 @@ pub fn bracket_record_collapse_with_options(
                     last_surv_eres,
                     last_coll_eres: coll_meta.3,
                     last_coll_fres: coll_meta.4,
+                    last_coll_max_fres: coll_meta.5,
+                    last_coll_energy_overflowed: coll_meta.6,
                     attempt_eres,
                     attempt_fres_max,
+                    n_energy_overflow_attempts,
                     n_nonconverged_attempts,
                     runs,
                 });
@@ -6732,8 +7365,9 @@ pub fn bracket_record_collapse_with_options(
 
     // Verify tolerance postcondition explicitly when rel_tol is requested
     if let Some(rtol) = cfg.rel_tol {
-        let rel_w = (hi - sa_lo_g) / hi.max(f64::MIN_POSITIVE);
+        let rel_w = bracket_rel_width(sa_lo_g, hi);
         if rel_w > rtol {
+            attempt_eres.shrink_to_fit();
             return Ok(RecordBracketResult {
                 record_id: rec.record_id.clone(),
                 status: RecordBracketStatus::Unresolved {
@@ -6749,15 +7383,27 @@ pub fn bracket_record_collapse_with_options(
                 last_surv_eres,
                 last_coll_eres: coll_meta.3,
                 last_coll_fres: coll_meta.4,
+                last_coll_max_fres: coll_meta.5,
+                last_coll_energy_overflowed: coll_meta.6,
                 attempt_eres,
                 attempt_fres_max,
+                n_energy_overflow_attempts,
                 n_nonconverged_attempts,
                 runs,
             });
         }
     }
 
-    let (story, time_s, max_idr, last_coll_eres, last_coll_fres) = coll_meta;
+    attempt_eres.shrink_to_fit();
+    let (
+        story,
+        time_s,
+        max_idr,
+        last_coll_eres,
+        last_coll_fres,
+        last_coll_max_fres,
+        last_coll_energy_overflowed,
+    ) = coll_meta;
     Ok(RecordBracketResult {
         record_id: rec.record_id.clone(),
         status: RecordBracketStatus::Collapsed {
@@ -6770,8 +7416,11 @@ pub fn bracket_record_collapse_with_options(
         last_surv_eres,
         last_coll_eres,
         last_coll_fres,
+        last_coll_max_fres,
+        last_coll_energy_overflowed,
         attempt_eres,
         attempt_fres_max,
+        n_energy_overflow_attempts,
         n_nonconverged_attempts,
         runs,
     })
@@ -6796,6 +7445,9 @@ pub struct IdaSuiteResult {
     /// Constitutive hinge model variant identifier (see [`IMK_CONSTITUTIVE_VARIANT`]).
     #[serde(default)]
     pub constitutive_variant: String,
+    /// Spectral acceleration evaluation convention (see [`SA_CONVENTION_DISCRETE_SAMPLE_MAX`]).
+    #[serde(default)]
+    pub sa_convention: String,
     /// Human-readable display label (rounded to 4 decimal places); see `damping_mode`
     /// for exact serialized damping coefficients.
     pub damping_label: String,
@@ -6830,6 +7482,10 @@ pub struct IdaSuiteResult {
     pub all_attempts_eres_p95: Option<f64>,
     pub all_attempts_eres_max: Option<f64>,
     pub all_attempts_force_res_max: Option<f64>,
+    /// Number of dynamic time-history attempts whose energy telemetry overflowed and was
+    /// therefore excluded from `all_attempts_eres_*` and `energy_res_*` aggregates.
+    #[serde(default)]
+    pub energy_telemetry_overflowed_count: usize,
     pub n_coll_drift_threshold: usize,
     pub n_unresolved: usize,
     /// Configured IDA intensity ceiling `cfg.sa_ceiling_g` at which right-censoring occurred.
@@ -6878,10 +7534,11 @@ impl SplitMix64 {
     }
 }
 
-/// Overflow-resistant linear-interpolation quantile over a non-empty sorted slice of
-/// finite values. Guarantees that `q = 0.5` averages the two middle elements for even
-/// counts without overflowing `hi - lo` (e.g. `[-f64::MAX, f64::MAX]` -> `0.0`), and
-/// returns `None` on empty slices or nonfinite endpoints/outputs.
+/// Overflow-resistant, cancellation-free linear-interpolation quantile over a non-empty
+/// sorted slice of finite values. Uses exact error-free arithmetic (`two_sum`, `two_prod`,
+/// and Shewchuk expansion) on `(1 - frac) * a + frac * b` so severe cancellation such as
+/// `[-1.0, 1.0 + 2^-52]` at `q = 0.5` returns exact `2^-53` and `[-f64::MAX, f64::MAX]`
+/// returns exact `0.0` without overflow or underflow.
 pub fn quantile_sorted(sorted: &[f64], q: f64) -> Option<f64> {
     if sorted.is_empty() || !q.is_finite() {
         return None;
@@ -6903,18 +7560,52 @@ pub fn quantile_sorted(sorted: &[f64], q: f64) -> Option<f64> {
     if !a.is_finite() || !b.is_finite() {
         return None;
     }
-    if lo == hi {
+    if lo == hi || a == b {
         return Some(a);
     }
     let frac = pos - (lo as f64);
-    let diff = b - a;
-    let val = if diff.is_finite() {
-        a + frac * diff
+    if frac == 0.0 {
+        return Some(a);
+    }
+    if frac == 1.0 {
+        return Some(b);
+    }
+    // Scale only by exact powers of two when endpoints approach overflow or subnormal range
+    let max_ab = a.abs().max(b.abs());
+    let shift: i32 = if max_ab > pow2_f64(1000) {
+        -2
+    } else if max_ab < pow2_f64(-900) {
+        512
     } else {
-        (1.0 - frac) * a + frac * b
+        0
+    };
+    let (sa, sb) = if shift == 0 {
+        (a, b)
+    } else {
+        let s = pow2_f64(shift);
+        (a * s, b * s)
+    };
+    let (one_m_hi, one_m_lo) = two_sum(1.0, -frac);
+    let (p1_hi, p1_lo) = two_prod(one_m_hi, sa);
+    let (p2_hi, p2_lo) = two_prod(one_m_lo, sa);
+    let (p3_hi, p3_lo) = two_prod(frac, sb);
+    let mut exp = Vec::with_capacity(8);
+    shewchuk_grow(&mut exp, p1_hi);
+    shewchuk_grow(&mut exp, p1_lo);
+    shewchuk_grow(&mut exp, p2_hi);
+    shewchuk_grow(&mut exp, p2_lo);
+    shewchuk_grow(&mut exp, p3_hi);
+    shewchuk_grow(&mut exp, p3_lo);
+    let sum_scaled = shewchuk_sum(&mut exp);
+    let val = if shift == 0 {
+        sum_scaled
+    } else {
+        sum_scaled * pow2_f64(-shift)
     };
     if val.is_finite() {
-        Some(val)
+        let lo_bound = a.min(b);
+        let hi_bound = a.max(b);
+        Some(val.clamp(lo_bound, hi_bound))
     } else {
         None
     }
@@ -6989,11 +7680,100 @@ fn shewchuk_sum(exp: &mut Vec<f64>) -> f64 {
     exp.iter().copied().sum()
 }
 
-/// Overflow-free, underflow-free, permutation-invariant exact mean over finite `f64` slices
-/// using 3-band exact power-of-two Shewchuk expansions (`2^-512`, `1`, `2^+512`).
+/// Exact single-rounded division of a compressed non-overlapping Shewchuk expansion `exp`
+/// by exact integer count `n_f`, avoiding double-rounding between summation and division
+/// (e.g., `[1.0, 2^-53, 0.0] / 3` -> correctly rounded `0.33333333333333337`).
+///
+/// `lower_sign` (`-1`, `0`, or `+1`) carries the sign of any neglected lower-band terms so
+/// even exact midpoint ties round in the mathematically true direction.
+fn shewchuk_div_exact(exp: &[f64], n_f: f64, lower_sign: i8, scale_shift: i32) -> f64 {
+    let Some(&hi) = exp.last() else {
+        return 0.0;
+    };
+    let mut q = hi / n_f;
+    let mut rem = Vec::with_capacity(exp.len() + 4);
+
+    // One compensated refinement brings q within <= 1 ULP of exact sum(exp) / n_f
+    rem.clear();
+    rem.extend_from_slice(exp);
+    let (p_hi, p_lo) = two_prod(q, n_f);
+    shewchuk_grow(&mut rem, -p_hi);
+    shewchuk_grow(&mut rem, -p_lo);
+    shewchuk_compress(&mut rem);
+    let r_sum: f64 = rem.iter().copied().sum();
+    q += r_sum / n_f;
+
+    // Exact round-to-nearest-even certification against the full Shewchuk remainder
+    for _ in 0..2 {
+        rem.clear();
+        rem.extend_from_slice(exp);
+        let (p_hi, p_lo) = two_prod(q, n_f);
+        shewchuk_grow(&mut rem, -p_hi);
+        shewchuk_grow(&mut rem, -p_lo);
+        shewchuk_compress(&mut rem);
+        let r_lead = *rem.last().unwrap_or(&0.0);
+        if r_lead == 0.0 && lower_sign == 0 {
+            break;
+        }
+        let dir = if r_lead != 0.0 {
+            r_lead.signum()
+        } else {
+            lower_sign as f64
+        };
+        // If shifting down by 2^-512 enters subnormal range, skip normal-ULP adjustment
+        if scale_shift < 0 && q.abs() < pow2_f64(-1022 - scale_shift + 2) {
+            break;
+        }
+        let q_next = if dir > 0.0 { q.next_up() } else { q.next_down() };
+        if !q_next.is_finite() {
+            break;
+        }
+        let half_ulp = 0.5 * (q_next - q);
+        if half_ulp == 0.0 || !half_ulp.is_finite() {
+            break;
+        }
+        let (hp_hi, hp_lo) = two_prod(half_ulp, n_f);
+        shewchuk_grow(&mut rem, -hp_hi);
+        shewchuk_grow(&mut rem, -hp_lo);
+        shewchuk_compress(&mut rem);
+        let cmp = *rem.last().unwrap_or(&0.0);
+        let next_q = if cmp == 0.0 {
+            if lower_sign != 0 {
+                if (lower_sign as f64) * dir > 0.0 {
+                    q_next
+                } else {
+                    q
+                }
+            } else if (q.to_bits() & 1) == 1 {
+                q_next
+            } else {
+                q
+            }
+        } else if cmp * dir > 0.0 {
+            q_next
+        } else {
+            q
+        };
+        if next_q == q {
+            break;
+        }
+        q = next_q;
+    }
+
+    if scale_shift == 0 {
+        q
+    } else {
+        q * pow2_f64(scale_shift)
+    }
+}
+
+/// Overflow-free, underflow-free, permutation-invariant, single-rounded exact mean over
+/// finite `f64` slices using 3-band exact power-of-two Shewchuk expansions (`2^-512`, `1`,
+/// `2^+512`) and compensated exact division (`shewchuk_div_exact`).
 ///
 /// Preserves representable signed cancellations such as `[f64::MAX, 1.0, -f64::MAX] -> 1/3`
-/// across all permutations, as well as `[f64::MAX, f64::MAX] -> f64::MAX` and subnormal means.
+/// across all permutations, eliminates double-rounding on `[1.0, 2^-53, 0.0] -> 0.33333333333333337`,
+/// and handles `[f64::MAX, f64::MAX] -> f64::MAX` and subnormal means cleanly.
 fn exact_signed_mean(vals: &[f64]) -> f64 {
     let n_f = vals.len() as f64;
     let hi_thresh = pow2_f64(400);
@@ -7023,14 +7803,17 @@ fn exact_signed_mean(vals: &[f64]) -> f64 {
     shewchuk_compress(&mut exp_lo);
 
     // If exp_hi has a dominant residual >= 2^350 (true sum >= 2^862), fold exp_mid down
-    // and scale the final mean back up by 2^512 without intermediate overflow.
+    // and perform exact single-rounded division before scaling back up by 2^512.
     if let Some(&top_hi) = exp_hi.last() {
         if top_hi.abs() >= pow2_f64(350) {
             for &c in &exp_mid {
                 shewchuk_grow(&mut exp_hi, c * scale_down);
             }
-            let s_hi = shewchuk_sum(&mut exp_hi);
-            return (s_hi / n_f) * scale_up;
+            shewchuk_compress(&mut exp_hi);
+            let lo_sign = exp_lo
+                .last()
+                .map_or(0i8, |&v| if v > 0.0 { 1 } else { -1 });
+            return shewchuk_div_exact(&exp_hi, n_f, lo_sign, 512);
         }
         // Residual in exp_hi is small enough (< 2^350) that c * 2^512 < 2^862 is overflow-free.
         for &c in &exp_hi {
@@ -7044,16 +7827,17 @@ fn exact_signed_mean(vals: &[f64]) -> f64 {
             for &c in &exp_lo {
                 shewchuk_grow(&mut exp_mid, c * scale_down);
             }
-            return shewchuk_sum(&mut exp_mid) / n_f;
+            shewchuk_compress(&mut exp_mid);
+            return shewchuk_div_exact(&exp_mid, n_f, 0, 0);
         }
         // Residual in exp_mid is tiny (< 2^-350) so c * 2^512 < 2^162 is overflow-free.
         for &c in &exp_mid {
             shewchuk_grow(&mut exp_lo, c * scale_up);
         }
+        shewchuk_compress(&mut exp_lo);
     }
 
-    let s_lo = shewchuk_sum(&mut exp_lo);
-    (s_lo / n_f) * scale_down
+    shewchuk_div_exact(&exp_lo, n_f, 0, -512)
 }
 
 fn calc_stat_checked(vals: &[f64], stat: StatKind) -> Result<f64, String> {
@@ -7068,8 +7852,7 @@ fn calc_stat_checked(vals: &[f64], stat: StatKind) -> Result<f64, String> {
     let res = match stat {
         StatKind::Mean => exact_signed_mean(vals),
         StatKind::GeometricMean => {
-            let n_f = vals.len() as f64;
-            let mut mean_ln = 0.0_f64;
+            let mut min_v = f64::INFINITY;
             let mut max_v = 0.0_f64;
             for (i, &v) in vals.iter().enumerate() {
                 if v <= 0.0 {
@@ -7077,19 +7860,36 @@ fn calc_stat_checked(vals: &[f64], stat: StatKind) -> Result<f64, String> {
                         "GeometricMean requires strictly positive values (vals[{i}]={v})"
                     ));
                 }
+                if v < min_v {
+                    min_v = v;
+                }
                 if v > max_v {
                     max_v = v;
                 }
-                mean_ln += v.ln() / n_f;
             }
-            let direct = mean_ln.exp();
-            if direct.is_finite() && direct > 0.0 {
-                direct
+            if min_v == max_v {
+                // Bit-exact for identical observations (e.g., 100,000 copies of 1e300 -> 1e300)
+                min_v
             } else {
-                // Overflow-resistant log-shift fallback relative to max_v
-                let ln_max = max_v.ln();
-                let delta_mean: f64 = vals.iter().map(|&v| (v.ln() - ln_max) / n_f).sum();
-                max_v * delta_mean.exp()
+                let mut lns = Vec::new();
+                lns.try_reserve_exact(vals.len())
+                    .map_err(|e| format!("Failed reserving GeometricMean log buffer: {e}"))?;
+                for &v in vals {
+                    lns.push(v.ln());
+                }
+                let mean_ln = exact_signed_mean(&lns);
+                let direct = mean_ln.exp();
+                if direct.is_finite() && direct > 0.0 {
+                    direct.clamp(min_v, max_v)
+                } else {
+                    // Overflow-resistant log-shift fallback relative to max_v using exact mean
+                    let ln_max = max_v.ln();
+                    for lv in &mut lns {
+                        *lv -= ln_max;
+                    }
+                    let delta_mean = exact_signed_mean(&lns);
+                    (max_v * delta_mean.exp()).clamp(min_v, max_v)
+                }
             }
         }
         StatKind::Median => {
@@ -7108,13 +7908,13 @@ fn calc_stat_checked(vals: &[f64], stat: StatKind) -> Result<f64, String> {
     Ok(res)
 }
 
-/// Fallible, cross-architecture deterministic event-clustered bootstrap 95% CI.
+/// Fallible, deterministic event-clustered bootstrap 95% CI.
 ///
 /// Cluster-index draws use `SplitMix64` with `u64` rejection sampling over `BTreeMap`-ordered
 /// event clusters, guaranteeing bit-identical integer resampling sequences on `wasm32` and
-/// 64-bit native targets. For `StatKind::Mean` and `StatKind::Median`, point and CI values
-/// are deterministic across targets; for `StatKind::GeometricMean`, platform `libm`
-/// transcendental `ln`/`exp` implementations agree within `<= 1e-14` relative tolerance.
+/// 64-bit native targets. `StatKind::Mean` and `StatKind::Median` rely solely on exact
+/// IEEE-754 arithmetic; `StatKind::GeometricMean` relies on exact summation of the target
+/// platform's `f64::ln` / `f64::exp` (`libm`) implementations.
 pub fn cluster_bootstrap_ci(
     vals: &[f64],
     ev_ids: &[String],
@@ -7322,6 +8122,7 @@ pub fn run_ida_suite_with_config(
         .try_reserve_exact(total_attempt_eres)
         .map_err(|e| format!("Suite all_eres OOM ({total_attempt_eres}): {e}"))?;
     let mut all_attempts_force_res_max: Option<f64> = None;
+    let mut energy_telemetry_overflowed_count = 0usize;
     let mut total_runs = 0usize;
 
     // Collect uncensored/resolved vectors strictly for clean complete subsets
@@ -7349,6 +8150,9 @@ pub fn run_ida_suite_with_config(
         total_runs = total_runs
             .checked_add(out.runs)
             .ok_or_else(|| "Suite total_runs overflow".to_string())?;
+        energy_telemetry_overflowed_count = energy_telemetry_overflowed_count
+            .checked_add(out.n_energy_overflow_attempts)
+            .ok_or_else(|| "Suite energy_telemetry_overflowed_count overflow".to_string())?;
         all_eres.extend(out.attempt_eres);
         if let Some(fmax) = out.attempt_fres_max {
             all_attempts_force_res_max =
@@ -7379,7 +8183,7 @@ pub fn run_ida_suite_with_config(
                 per_record_coll_story.push(Some(*story));
                 per_record_coll_cause.push("drift_threshold".to_string());
                 per_record_max_idr_at_coll.push(Some(*max_idr));
-                bracket_widths.push(100.0 * (*sa_hi_g - *sa_lo_g) / sa_hi_g.max(1e-12));
+                bracket_widths.push(100.0 * bracket_rel_width(*sa_lo_g, *sa_hi_g));
                 if *story >= 1 && *story <= n {
                     story_hist[*story - 1] += 1;
                 }
@@ -7555,6 +8359,7 @@ pub fn run_ida_suite_with_config(
         n_stories: n,
         variant: model.spec.variant.clone(),
         constitutive_variant: IMK_CONSTITUTIVE_VARIANT.to_string(),
+        sa_convention: SA_CONVENTION_DISCRETE_SAMPLE_MAX.to_string(),
         damping_label: damping_mode.canonical_label(),
         damping_mode,
         steel_tons: model.spec.steel_tons,
@@ -7583,6 +8388,7 @@ pub fn run_ida_suite_with_config(
         all_attempts_eres_p95,
         all_attempts_eres_max,
         all_attempts_force_res_max,
+        energy_telemetry_overflowed_count,
         n_coll_drift_threshold,
         n_unresolved,
         censor_ceiling_g: cfg.sa_ceiling_g,
@@ -7748,7 +8554,7 @@ mod tests {
                     rhs[i] += w * dot * u[i];
                 }
             }
-            let x_sol = solve_woodbury(&lu, &weights, &u_cols, &rhs).unwrap();
+            let x_sol = solve_woodbury(&bm, &lu, &weights, &u_cols, &rhs).unwrap();
             for i in 0..n {
                 assert!(
                     (x_sol[i] - x_true[i]).abs() < 1e-11,
@@ -8011,6 +8817,16 @@ mod tests {
         assert!((po_nonint.achieved_roof_drift - 0.005).abs() < 1e-8);
         assert!(po_nonint.max_force_res_rel.unwrap() < 1e-5);
 
+        // P1 #15: 4st_baseline must cross the u=0.57m softening transition cleanly and reach
+        // the full 0.08 target roof drift with verified unregularized force equilibrium.
+        let po_4st = m.run_pushover(0.005, 0.08).unwrap();
+        assert!(
+            po_4st.converged_to_target && po_4st.achieved_roof_drift >= 0.0799,
+            "4st_baseline pushover must reach full 0.08 target drift (got {:.5}, conv={})",
+            po_4st.achieved_roof_drift,
+            po_4st.converged_to_target
+        );
+        assert!(po_4st.max_force_res_rel.unwrap() < 1e-5);
         // If step 0 cannot converge (huge impossible roof increment), max_force_res_rel is None
         let po_fail0 = m.run_pushover(1e6, 1e6).unwrap();
         assert!(!po_fail0.converged_to_target);
@@ -8364,7 +9180,7 @@ mod tests {
         let mut a1 = BandedMatrix::try_new(1, 0, 0).unwrap();
         a1.try_add(0, 0, 1.0).unwrap();
         let lu1 = a1.factorize_lu().unwrap();
-        let x1 = solve_woodbury(&lu1, &[1e16], &[vec![1.0]], &[1.0]).unwrap();
+        let x1 = solve_woodbury(&a1, &lu1, &[1e16], &[vec![1.0]], &[1.0]).unwrap();
         assert!(
             (x1[0] - 1e-16).abs() / 1e-16 < 1e-12,
             "Expected x ≈ 1e-16, got {:.16e}",
@@ -8379,6 +9195,7 @@ mod tests {
         a2.try_add(1, 1, 1.0).unwrap();
         let lu2 = a2.factorize_lu().unwrap();
         let x2_full = solve_woodbury(
+            &a2,
             &lu2,
             &[1e16, 1e16],
             &[vec![1.0, 0.0], vec![0.0, 1.0]],
@@ -8390,7 +9207,7 @@ mod tests {
 
         // 2b. 2x2 rank-1 stiff update with rhs in range(u): A = I, u = [1, 1], w = 1e16, rhs = [1, 1]
         // Backward-stable residual must be ~eps and projection u^T x == 1e-16 to full precision.
-        let x2 = solve_woodbury(&lu2, &[1e16], &[vec![1.0, 1.0]], &[1.0, 1.0]).unwrap();
+        let x2 = solve_woodbury(&a2, &lu2, &[1e16], &[vec![1.0, 1.0]], &[1.0, 1.0]).unwrap();
         let u_dot_x2 = x2[0] + x2[1];
         assert!((u_dot_x2 - 1e-16).abs() / 1e-16 < 1e-12);
         let r0 = (1.0 - (x2[0] + 1e16 * u_dot_x2)).abs();
@@ -8398,7 +9215,7 @@ mod tests {
         assert!(r0.max(r1) < 1e-12, "2x2 stiff rank-1 residual too large: ({r0:.3e}, {r1:.3e})");
 
         // 3. 2x2 genuinely ill-conditioned rhs = [1, 0] (no f64 vector satisfies residual) => Err
-        assert!(solve_woodbury(&lu2, &[1e16], &[vec![1.0, 1.0]], &[1.0, 0.0]).is_err());
+        assert!(solve_woodbury(&a2, &lu2, &[1e16], &[vec![1.0, 1.0]], &[1.0, 0.0]).is_err());
 
         // 4. Opposite scaling extreme: huge u = 1e155 paired with tiny w = 1e-310 (w * u^T u = O(1))
         let n = 6;
@@ -8411,7 +9228,7 @@ mod tests {
         let x_true = [1.0, -0.5, 0.25, 0.75, -1.0, 0.5];
         let u_unit_dot: f64 = x_true.iter().sum(); // sqrt(w)*u = [1; n]
         let rhs: Vec<f64> = x_true.iter().map(|&xi| 2.0 * xi + u_unit_dot).collect();
-        let x_sol = solve_woodbury(&lu6, &[1e-310], &[u_huge], &rhs).unwrap();
+        let x_sol = solve_woodbury(&a6, &lu6, &[1e-310], &[u_huge], &rhs).unwrap();
         for i in 0..n {
             assert!(
                 (x_sol[i] - x_true[i]).abs() < 1e-12,
@@ -8424,7 +9241,7 @@ mod tests {
         // 5. Rank limit (16384 active columns would overflow wasm32 byte capacity) => Err cleanly
         let huge_w = vec![1.0; 16_384];
         let huge_u = vec![vec![1.0]; 16_384];
-        assert!(solve_woodbury(&lu1, &huge_w, &huge_u, &[1.0]).is_err());
+        assert!(solve_woodbury(&a1, &lu1, &huge_w, &huge_u, &[1.0]).is_err());
     }
 
     #[test]
@@ -8918,10 +9735,10 @@ mod tests {
         let eps54 = pow2_f64(-54);
         let u = vec![1.0, eps54, 1.0];
         let b_bad = vec![1.0, 1.0, -1.0];
-        let v_scaled = vec![(1.0, vec![pow2_f64(27), pow2_f64(-27), pow2_f64(27)])];
 
         // Direct residual verifier MUST report ~0.8165 (never 0.0) on x = b_bad!
-        let certified_res = woodbury_relative_residual(&lu, &v_scaled, &b_bad, &b_bad).unwrap();
+        let certified_res =
+            woodbury_relative_residual(&a, &[w], std::slice::from_ref(&u), &b_bad, &b_bad).unwrap();
         let exact_res = indep_rel_res(w, &u, &b_bad, &b_bad);
         assert!(
             exact_res > 0.81 && certified_res >= exact_res - 1e-12,
@@ -8929,7 +9746,7 @@ mod tests {
         );
         // Because cond = 2^55 > 1/eps leaves no f64 solution below tol=1e-7, solve_woodbury MUST
         // reject rather than returning a falsely certified solution!
-        match solve_woodbury(&lu, &[w], std::slice::from_ref(&u), &b_bad) {
+        match solve_woodbury(&a, &lu, &[w], std::slice::from_ref(&u), &b_bad) {
             Err(_) => {}
             Ok(x) => {
                 let rr = indep_rel_res(w, &u, &b_bad, &x);
@@ -8938,10 +9755,10 @@ mod tests {
         }
 
         // 2. Solvable extreme-cancellation system with same w = 2^54 and u = [1, 2^-54, 1],
-        //    b = [1, 1024, -1]: standard dot loses 44 bits, whereas compensated Dot2 + QR
+        //    b = [1, 1024, -1]: standard dot loses 44 bits, whereas compensated exact dot + QR
         //    resolves the exact update to true relative residual < 1e-12!
         let b_solvable = vec![1.0, 1024.0, -1.0];
-        let x_sol = solve_woodbury(&lu, &[w], std::slice::from_ref(&u), &b_solvable).unwrap();
+        let x_sol = solve_woodbury(&a, &lu, &[w], std::slice::from_ref(&u), &b_solvable).unwrap();
         let rr_sol = indep_rel_res(w, &u, &b_solvable, &x_sol);
         assert!(
             rr_sol < 1e-12,
@@ -9268,5 +10085,334 @@ mod tests {
             .zip(po.v_base_n.iter())
             .any(|(&u, &v)| (u - po.v_max_roof_disp_m).abs() < 1e-12 && (v - po.v_max_n).abs() < 1e-6);
         assert!(matched, "Pushover curve must contain exact (v_max_roof_disp_m, v_max_n) point");
+    }
+
+    #[test]
+    fn test_round4_codex_woodbury_dot_cholesky_lu_and_eigen_counterexamples() {
+        // P0 #1: Upper-triangular A diag [1, 2^-46, 1], A[0,1] = 1 + 2^-52, u=[0,0,1], w=1, b=[0,1.5,0].
+        // No f64 solution achieves true residual < 2^-7 / 1.5 ≈ 0.0052083; solver MUST NOT falsely certify.
+        let mut a_p01 = BandedMatrix::try_new(3, 1, 1).unwrap();
+        a_p01.try_add(0, 0, 1.0).unwrap();
+        a_p01.try_add(0, 1, 1.0 + pow2_f64(-52)).unwrap();
+        a_p01.try_add(1, 1, pow2_f64(-46)).unwrap();
+        a_p01.try_add(2, 2, 1.0).unwrap();
+        let lu_p01 = a_p01.factorize_lu().unwrap();
+        let u_p01 = vec![0.0, 0.0, 1.0];
+        let b_p01 = vec![0.0, 1.5, 0.0];
+        let mut x_lu = b_p01.clone();
+        lu_p01.solve_in_place(&mut x_lu).unwrap();
+        let res_p01 = woodbury_relative_residual(
+            &a_p01,
+            &[1.0],
+            std::slice::from_ref(&u_p01),
+            &b_p01,
+            &x_lu,
+        )
+        .unwrap();
+        let expected_p01 = pow2_f64(-7) / 1.5; // 0.0052083333...
+        assert!(
+            (res_p01 - expected_p01).abs() < 1e-12,
+            "P0 #1 verifier must report exact residual ~0.0052083, got {res_p01:.12e}"
+        );
+        assert!(
+            solve_woodbury(&a_p01, &lu_p01, &[1.0], &[u_p01], &b_p01).is_err(),
+            "P0 #1 must reject uncertifiable f64 solution with 0.0052083 residual"
+        );
+
+        // P0 #2: A = I, w = 1, u = [100_000_000, 60_015_207], b = [-60_015_207.00000001, 100_000_000].
+        // Verifier must report true ~0.745058 residual on x = b against ORIGINAL caller u,
+        // and solve_woodbury must find the accurate solution (not x = b).
+        let mut a_p02 = BandedMatrix::try_new(2, 0, 0).unwrap();
+        a_p02.try_add(0, 0, 1.0).unwrap();
+        a_p02.try_add(1, 1, 1.0).unwrap();
+        let lu_p02 = a_p02.factorize_lu().unwrap();
+        let u_p02 = vec![100_000_000.0_f64, 60_015_207.0_f64];
+        let b_p02 = vec![-60_015_207.00000001_f64, 100_000_000.0_f64];
+        let res_on_b = woodbury_relative_residual(
+            &a_p02,
+            &[1.0],
+            std::slice::from_ref(&u_p02),
+            &b_p02,
+            &b_p02,
+        )
+        .unwrap();
+        assert!(
+            (res_on_b - 0.7450580596923828).abs() < 1e-5,
+            "P0 #2 must detect ~74.5% residual on x=b against original u, got {res_on_b:.8}"
+        );
+        let x_p02 = solve_woodbury(&a_p02, &lu_p02, &[1.0], std::slice::from_ref(&u_p02), &b_p02)
+            .unwrap();
+        let res_p02 =
+            woodbury_relative_residual(&a_p02, &[1.0], std::slice::from_ref(&u_p02), &b_p02, &x_p02)
+                .unwrap();
+        assert!(
+            res_p02 < 1e-12,
+            "P0 #2 solved x must satisfy true residual < 1e-12 against original u (got {res_p02:.3e})"
+        );
+
+        // P0 #3: Extreme dynamic range dot product a = [2^960, 2^-200], b = [0, 2^400] -> exact 2^200.
+        let (dot_p03, err_p03) = exact_dot_with_bound(
+            &[pow2_f64(960), pow2_f64(-200)],
+            &[0.0, pow2_f64(400)],
+        )
+        .unwrap();
+        assert_eq!(dot_p03, pow2_f64(200), "P0 #3 exact dot must equal 2^200");
+        assert!(err_p03 <= 4.0 * f64::EPSILON * pow2_f64(200));
+        // Full high-band cancellation leaving low-band term intact
+        let (dot_cancel, _) = exact_dot_with_bound(
+            &[pow2_f64(960), -pow2_f64(960), pow2_f64(-500)],
+            &[1.0, 1.0, pow2_f64(-500)],
+        )
+        .unwrap();
+        assert_eq!(dot_cancel, pow2_f64(-1000));
+
+        // P1 #2: Scalar A = 1, u = 1, w = 1, b = 1e200 -> x = 5e199 accepted (no ui*ui overflow)
+        let mut a_1 = BandedMatrix::try_new(1, 0, 0).unwrap();
+        a_1.try_add(0, 0, 1.0).unwrap();
+        let lu_1 = a_1.factorize_lu().unwrap();
+        let x_p12 = solve_woodbury(&a_1, &lu_1, &[1.0], &[vec![1.0]], &[1e200]).unwrap();
+        assert!(
+            (x_p12[0] - 5e199).abs() / 5e199 < 1e-14,
+            "P1 #2 expected 5e199, got {:.16e}",
+            x_p12[0]
+        );
+
+        // P1 #4: Scalar identity with 513 unit weights and 513 zero columns -> active rank 0 -> Ok
+        let w_513 = vec![1.0; 513];
+        let u_513 = vec![vec![0.0]; 513];
+        let x_p14 = solve_woodbury(&a_1, &lu_1, &w_513, &u_513, &[42.0]).unwrap();
+        assert_eq!(x_p14, vec![42.0]);
+
+        // P0 #4: 2x2 singular subnormal matrix (all entries == f64::from_bits(1)) must fail SPD check
+        let s_min = f64::from_bits(1);
+        let mut k_sub = BandedMatrix::try_new(2, 1, 1).unwrap();
+        k_sub.try_add(0, 0, s_min).unwrap();
+        k_sub.try_add(0, 1, s_min).unwrap();
+        k_sub.try_add(1, 0, s_min).unwrap();
+        k_sub.try_add(1, 1, s_min).unwrap();
+        assert!(
+            k_sub.verify_spd_cholesky().is_err(),
+            "P0 #4 singular subnormal 2x2 matrix must be rejected by verify_spd_cholesky"
+        );
+
+        // P1 #1: Power-of-two equilibrated LU accepts diag(1e15, 1.0) AND baseline frame with
+        // ag = [0.0], dt = 1e-12, exact_intervals = Some(1) survives cleanly!
+        let mut a_mixed = BandedMatrix::try_new(2, 1, 1).unwrap();
+        a_mixed.try_add(0, 0, 1e15).unwrap();
+        a_mixed.try_add(1, 1, 1.0).unwrap();
+        let lu_mixed = a_mixed.factorize_lu().unwrap();
+        let mut rhs_mixed = vec![1e15, 1.0];
+        lu_mixed.solve_in_place(&mut rhs_mixed).unwrap();
+        assert!((rhs_mixed[0] - 1.0).abs() < 1e-14);
+        assert!((rhs_mixed[1] - 1.0).abs() < 1e-14);
+
+        let m4 = SmfModel2D::build(design_3bay_smf(4, "baseline").unwrap()).unwrap();
+        let r_stat = m4
+            .run_time_history_with_intervals(
+                &[0.0],
+                1e-12,
+                1.0,
+                DampingMode::Modal { zeta: 0.05 },
+                0.10,
+                false,
+                Some(1),
+            )
+            .unwrap();
+        assert_eq!(r_stat.outcome, DynamicOutcome::Survived);
+        assert_eq!(r_stat.roof_max_m, 0.0);
+        // Also verify nonzero excitation at dt=1e-12 succeeds via equilibrated LU
+        let r_tiny_nz = m4
+            .run_time_history_with_intervals(
+                &[0.0, 1.0],
+                1e-12,
+                1.0,
+                DampingMode::Modal { zeta: 0.05 },
+                0.10,
+                false,
+                Some(2),
+            )
+            .unwrap();
+        assert_eq!(r_tiny_nz.outcome, DynamicOutcome::Survived);
+
+        // P1 #3: Relative eigenresidual uses scaled norms (no 1e-30 squared-norm floor)
+        let er_small = relative_eigen_residual(&[1e-24], &[0.0], 1.0).unwrap();
+        assert!((er_small - 1.0).abs() < 1e-14, "P1 #3 expected 1.0, got {er_small:.3e}");
+        let er_big = relative_eigen_residual(&[1e200], &[1e200 * (1.0 - 1e-12)], 1.0).unwrap();
+        assert!((er_big - 1e-12).abs() / 1e-12 < 1e-3, "P1 #3 big scale got {er_big:.3e}");
+        assert!(relative_eigen_residual(&[0.0], &[1.0], 1.0).is_err());
+    }
+
+    #[test]
+    fn test_round4_codex_imk_sdof_stats_compliance_and_ida_counterexamples() {
+        // P0 #5: IMK partition invariance for stiff ke=1e18 where |k_cap|=6.875 << 1e-15*ke.
+        let p_stiff = ImkBilinParams::try_new(1e18, 1.0, 0.025, 0.16, 0.40).unwrap();
+        let st0 = ImkBilinState::try_initial(&p_stiff).unwrap();
+        let th_cap = p_stiff.my0 / p_stiff.ke + p_stiff.dp;
+        let (_, _, st_cap) = st0.eval_trial(&p_stiff, th_cap).unwrap();
+        let (f_dir, k_dir, st_dir) = st_cap.eval_trial(&p_stiff, 0.30).unwrap();
+        let th_res_corner = th_cap + (0.2 - 1.1) / (-1.1 / 0.16);
+        let (_, _, st_corner) = st_cap.eval_trial(&p_stiff, th_res_corner).unwrap();
+        let (f_spl, k_spl, st_spl) = st_corner.eval_trial(&p_stiff, 0.30).unwrap();
+        let w_dir = st_dir.signed_path_work - st_cap.signed_path_work;
+        let w_spl = st_spl.signed_path_work - st_cap.signed_path_work;
+        assert!((w_dir - 0.1139090909090909).abs() < 1e-12, "P0 #5 expected ~0.11390909, got {w_dir}");
+        assert!((w_dir - w_spl).abs() < 1e-12, "P0 #5 direct {w_dir} != split {w_spl}");
+        assert!((f_dir - f_spl).abs() < 1e-12 && (k_dir - k_spl).abs() < 1e-12);
+
+        // P0 #6: Purely elastic virgin excursion to 6.5e-7 and unload through zero with lam_s=1e-30
+        // must cause ZERO strength or stiffness deterioration.
+        let mut p_el = ImkBilinParams::try_new(500.0, 1.0, 0.025, 0.16, 0.40).unwrap();
+        p_el.lam_s = 1e-30;
+        p_el.lam_c = 1e-30;
+        p_el.lam_k = 1e-30;
+        p_el.validate().unwrap();
+        let s_el0 = ImkBilinState::try_initial(&p_el).unwrap();
+        let (_, _, s_el1) = s_el0.eval_trial(&p_el, 6.5e-7).unwrap();
+        assert!(!s_el1.excursion_yielded);
+        let (_, _, s_el2) = s_el1.eval_trial(&p_el, -1e-7).unwrap();
+        assert_eq!(s_el2.e_acc_s, 0.0, "P0 #6 elastic excursion charged e_acc_s={}", s_el2.e_acc_s);
+        assert_eq!(s_el2.my_n, 1.0, "P0 #6 elastic excursion degraded my_n to {}", s_el2.my_n);
+        assert_eq!(s_el2.my_p, 1.0);
+        assert_eq!(s_el2.ku, 500.0);
+
+        // P1 #5: Elastic unloading work overflow guard at ke=1.5e308, my0=1e308
+        let mut p_huge = ImkBilinParams::try_new(1.5e308, 1e308, 0.1, 2.0, 0.9).unwrap();
+        p_huge.mc_my = 1.0;
+        p_huge.validate().unwrap();
+        let s_h0 = ImkBilinState::try_initial(&p_huge).unwrap();
+        let (_, _, s_h1) = s_h0.eval_trial(&p_huge, 0.65).unwrap();
+        let (f_h2, _, s_h2) = s_h1.eval_trial(&p_huge, 0.64).unwrap();
+        assert!(f_h2.is_finite() && s_h2.signed_path_work.is_finite());
+
+        // P0 #7: SDOF small-step accuracy for ag=[1, -0.5], T=2*pi, dt=0.00010001, zeta=0.9
+        let sa_p07 = sdof_sa_exact_checked(&[1.0, -0.5], 0.00010001, 2.0 * PI, 0.9).unwrap();
+        let sa_p07_ref = 3.333_249_871_8e-9_f64;
+        assert!(
+            (sa_p07 - sa_p07_ref).abs() / sa_p07_ref < 1e-10,
+            "P0 #7 SDOF Sa={sa_p07:.12e} disagrees with Taylor ref {sa_p07_ref:.12e}"
+        );
+        // Continuity of spectral peak Sa across the h = 0.25 Taylor/analytical switchover
+        let (sa_lo, _, _) =
+            sdof_integrate_dimensionless(&[1.0, -0.5, 0.25], 0.249_999_9, 2.0 * PI, 0.9).unwrap();
+        let (sa_hi, _, _) =
+            sdof_integrate_dimensionless(&[1.0, -0.5, 0.25], 0.250_000_1, 2.0 * PI, 0.9).unwrap();
+        assert!(
+            (sa_lo - sa_hi).abs() / sa_lo < 1e-5,
+            "SDOF Sa continuity across h=0.25 failed: lo={sa_lo:.12e} vs hi={sa_hi:.12e}"
+        );
+
+        // P0 #8: Exact single-rounded mean on [1.0, 2^-53, 0.0] -> exact 0.33333333333333337
+        let mu_p08 = calc_stat_checked(&[1.0, pow2_f64(-53), 0.0], StatKind::Mean).unwrap();
+        assert_eq!(
+            mu_p08.to_bits(),
+            0.33333333333333337_f64.to_bits(),
+            "P0 #8 expected 0.33333333333333337, got {mu_p08:.17}"
+        );
+
+        // P0 #9: Even-sample median on [-1.0, 1.0 + 2^-52] -> exact 2^-53
+        let med_p09 = calc_stat_checked(&[-1.0, 1.0 + pow2_f64(-52)], StatKind::Median).unwrap();
+        assert_eq!(med_p09, pow2_f64(-53), "P0 #9 expected 2^-53, got {med_p09:.17e}");
+        assert_eq!(
+            quantile_sorted(&[-1.0, 1.0 + pow2_f64(-52)], 0.5),
+            Some(pow2_f64(-53))
+        );
+
+        // P1 #7: GeometricMean of 100,000 copies of 1e300 must be exact 1e300
+        let identical_100k = vec![1e300_f64; 100_000];
+        let gm_p17 = calc_stat_checked(&identical_100k, StatKind::GeometricMean).unwrap();
+        assert_eq!(gm_p17, 1e300, "P1 #7 expected exact 1e300, got {gm_p17:.17e}");
+
+        // P0 #10: Dividing column zx by 100 while leaving mp unchanged MUST fail nominal Fy*Z SCWB
+        let mut spec_zx = design_3bay_smf(4, "baseline").unwrap();
+        for c in &mut spec_zx.cols_ext {
+            c.zx /= 100.0;
+        }
+        for c in &mut spec_zx.cols_int {
+            c.zx /= 100.0;
+        }
+        let m_zx = SmfModel2D::build(spec_zx).unwrap();
+        let aud_zx = m_zx.audit_code_compliance().unwrap();
+        assert!(!aud_zx.scwb_pass, "P0 #10 nominal Fy*Z SCWB must fail when column zx /= 100");
+        assert!(aud_zx.min_scwb_int < 0.05 && aud_zx.min_scwb_ext < 0.05);
+        assert!(aud_zx.min_hinge_scwb_int >= 1.0 && aud_zx.min_hinge_scwb_ext >= 1.0);
+
+        // P1 #10: Stiff spec with T1_actual < t1_est must use T1_actual in 2nd_order_capped
+        let mut spec_stiff = design_3bay_smf(4, "baseline").unwrap();
+        for s in spec_stiff
+            .beams
+            .iter_mut()
+            .chain(spec_stiff.cols_ext.iter_mut())
+            .chain(spec_stiff.cols_int.iter_mut())
+        {
+            s.ix *= 10.0;
+        }
+        let m_stiff = SmfModel2D::build(spec_stiff).unwrap();
+        assert!(m_stiff.modal().periods[0] < m_stiff.spec().t1_est);
+        let aud_stiff = m_stiff.audit_code_compliance().unwrap();
+        let sum_f_2nd: f64 = aud_stiff.case_2nd_capped.story_forces_n.iter().sum();
+        let sum_f_1st: f64 = aud_stiff.case_1st_uncapped_kt1.story_forces_n.iter().sum();
+        assert!(
+            (sum_f_2nd - sum_f_1st).abs() / sum_f_1st < 1e-12,
+            "P1 #10 stiff model with T1 < t1_est must apply capped demand at min(T1, t1_est)=T1"
+        );
+
+        // P1 #11: Nonfinite metadata rejected by designer and model builder
+        let mut cfg_nan = SmfDesignConfig::new(4, DesignVariant::Baseline);
+        cfg_nan.eta = f64::NAN;
+        assert!(try_design_3bay_smf(&cfg_nan).is_err());
+        let mut spec_nan_tons = design_3bay_smf(4, "baseline").unwrap();
+        spec_nan_tons.steel_tons = f64::NAN;
+        assert!(SmfModel2D::build(spec_nan_tons).is_err());
+        let mut spec_nan_d = design_3bay_smf(4, "baseline").unwrap();
+        spec_nan_d.beams[0].d = f64::NAN;
+        assert!(SmfModel2D::build(spec_nan_d).is_err());
+
+        // P1 #8: Tiny raw Sa where 1 g scale overflows still brackets cleanly at tiny target Sa
+        let m4 = SmfModel2D::build(design_3bay_smf(4, "baseline").unwrap()).unwrap();
+        let tiny_rec = GroundMotionRecord {
+            record_id: "tiny_sa_raw".to_string(),
+            event_id: "ev_tiny".to_string(),
+            regime: "synthetic".to_string(),
+            dt_s: 0.02,
+            accel_ms2: vec![0.0, 1e-310, -1e-310, 0.5e-310, 0.0],
+        };
+        let cfg_tiny = IdaBracketConfig {
+            sa_init_g: 1e-309,
+            sa_ceiling_g: 1e-309,
+            min_bisect: 1,
+            max_bisect: 1,
+            rel_tol: None,
+            collapse_idr: 0.10,
+        };
+        let br_tiny =
+            bracket_record_collapse(&m4, &tiny_rec, DampingMode::Modal { zeta: 0.05 }, &cfg_tiny)
+                .unwrap();
+        assert!(matches!(br_tiny.status, RecordBracketStatus::RightCensored { .. }));
+
+        // P1 #9: Consistent bracket relative width for tiny positive upper bound [0, 1e-13] g
+        assert_eq!(bracket_rel_width(0.0, 1e-13), 1.0);
+
+        // P1 #14: Early-censored record with max_bisect=MAX_IDA_BISECT does NOT pre-reserve 1032 f64s
+        let pulse_small = make_synthetic_pulse(30, 0.02, 1.0, 1.0);
+        let cfg_big_bisect = IdaBracketConfig {
+            sa_init_g: 0.05,
+            sa_ceiling_g: 0.05,
+            min_bisect: 1,
+            max_bisect: MAX_IDA_BISECT,
+            rel_tol: None,
+            collapse_idr: 0.10,
+        };
+        let br_small = bracket_record_collapse(
+            &m4,
+            &pulse_small,
+            DampingMode::Modal { zeta: 0.05 },
+            &cfg_big_bisect,
+        )
+        .unwrap();
+        assert!(
+            br_small.attempt_eres.capacity() <= 8,
+            "P1 #14 attempt_eres capacity {} must not eagerly reserve max_bisect+8",
+            br_small.attempt_eres.capacity()
+        );
     }
 }
