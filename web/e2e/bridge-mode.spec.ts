@@ -1,0 +1,62 @@
+/**
+ * Bridge mode in PRO: a bridge described step by step becomes the model's members and is checked
+ * girder by girder, with the workbench docked under the model. The engineering is pinned in
+ * `lib/bridge/__tests__`; this checks the panel drives it end to end.
+ */
+import { test, expect, ribbonCmd } from './fixtures';
+
+test.use({ viewport: { width: 1400, height: 900 } });
+
+test.describe('@smoke bridge mode', () => {
+  test('describes a two-span girder bridge, generates it, checks every girder and opens the workbench', async ({ pro: page }) => {
+    await page.getByTestId('pr-stage-model').click();
+    await ribbonCmd(page, 'bridge');
+    await expect(page.getByTestId('bridge-panel')).toBeVisible();
+    await expect(page.getByTestId('bridge-tab-axis')).toHaveAttribute('aria-selected', 'true');
+
+    await page.getByTestId('bridge-tab-spans').click();
+    await page.getByTestId('bridge-span-0').fill('1');
+    await page.getByTestId('bridge-span-0').press('Tab');
+    await expect(page.getByTestId('bridge-issues')).toContainText('3');
+    await expect(page.getByTestId('bridge-run')).toBeDisabled();
+    await page.getByTestId('bridge-span-0').fill('30');
+    await page.getByTestId('bridge-span-0').press('Tab');
+    await expect(page.getByTestId('bridge-issues')).toHaveCount(0);
+    await page.getByTestId('bridge-span-add').click();
+    await expect(page.getByTestId('bridge-support-3')).toBeVisible();
+    await page.getByTestId('bridge-span-remove-2').click();
+    await expect(page.getByTestId('bridge-support-3')).toHaveCount(0);
+
+    await page.getByTestId('bridge-tab-deck').click();
+    await expect(page.getByTestId('bridge-cross-section')).toBeVisible();
+    await expect(page.getByTestId('bridge-cross-section')).toContainText('2');
+    await expect(page.getByTestId('bridge-girder-props')).toContainText('0.5090');
+
+    await page.getByTestId('bridge-tab-strands').click();
+    const summary = page.getByTestId('bridge-strand-summary');
+    await expect(summary).toContainText('28');
+    await page.getByTestId('bridge-slot-150-5').click();
+    await expect(summary).toContainText('30');
+    await page.getByTestId('bridge-slot-150-5').click();
+    await expect(summary).toContainText('28');
+
+    await page.getByTestId('bridge-run').click();
+    await expect(page.getByTestId('bridge-checks')).toBeVisible({ timeout: 120_000 });
+    await expect(page.locator('[data-testid^="bridge-check-row-"]')).toHaveCount(10);
+    for (const ratio of await page.locator('[data-testid^="bridge-ratio-"]').allTextContents()) expect(Number(ratio)).toBeLessThanOrEqual(1);
+    await expect.poll(() => page.evaluate(() => window.__stabileo.elementIds().length)).toBeGreaterThan(500);
+    await expect(page.getByTestId('bridge-bearings')).toBeVisible();
+
+    await page.getByTestId('bridge-check-row-0').click();
+    await expect(page.getByTestId('bridge-workbench')).toBeVisible();
+    for (const chart of ['transfer', 'service', 'flexure', 'shear', 'prestress']) await expect(page.getByTestId(`bridge-chart-${chart}`)).toBeVisible();
+    await expect(page.getByTestId('bridge-wb-checks')).toContainText('5.8.3.4.3');
+    await page.getByTestId('bridge-wb-close').click();
+    await expect(page.getByTestId('bridge-workbench')).toHaveCount(0);
+
+    await page.getByTestId('bridge-tab-loads').click();
+    await page.getByTestId('bridge-code-aashto').click();
+    await expect(page.getByTestId('bridge-vehicle')).toContainText('HL-93');
+    await expect(page.getByTestId('bridge-dirty')).toBeVisible();
+  });
+});

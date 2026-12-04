@@ -390,6 +390,8 @@
   import ProPanel from './components/pro/ProPanel.svelte';
   import RebarWorkspace from './components/pro/design/RebarWorkspace.svelte';
   import DesignDesk from './components/pro/desk/DesignDesk.svelte';
+  import BridgeWorkbench from './components/pro/bridge/BridgeWorkbench.svelte';
+  import { bridgeUi } from './lib/store/bridge.svelte';
   import { deskUi, deskLayout } from './lib/store/design-desk-ui.svelte';
   import { syncDeskWithTab, syncTabWithDesk } from './lib/pro/design-navigation';
   import { enableDesignForLink, announceDesignOn } from './lib/store/design-presence';
@@ -2345,6 +2347,7 @@
           <KeyboardShortcuts enabled={editorActive} />
         {/if}
       </main>
+      {#if uiStore.appMode === 'pro' && bridgeUi.dock && !uiStore.viewerMode && !(deskDocked && deskUi.open)}<BridgeWorkbench />{/if}
       {#if !__PUBLIC_FEATURES__.proPlatesUnified}
         {#if !deskUi.open && !rebarWorkspace.open}
           <OutdatedNotice audit={[...modelAuditFeatures(modelStore.model), ...(verificationStore.concrete.length ? ['rc-design' as const] : [])]} />

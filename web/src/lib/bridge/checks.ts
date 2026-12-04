@@ -204,7 +204,7 @@ function shearChecks(spec: BridgeSpec, g: SectionProps, cp: CompositeProps, sts:
   const av = (ds.stirrupLegs * Math.PI * (ds.stirrupBar / 1000) ** 2) / 4;
   const xs = sts.map((s) => s.s - s0);
   const interp = (f: (s: StationResult) => number, x: number) => {
-    let i = xs.findIndex((v, k) => k < xs.length - 1 && x <= xs[k + 1]!);
+    let i = xs.findIndex((_, k) => k < xs.length - 1 && x <= xs[k + 1]!);
     if (i < 0) i = xs.length - 2;
     const u = (x - xs[i]!) / Math.max(1e-9, xs[i + 1]! - xs[i]!);
     return f(sts[i]!) * (1 - u) + f(sts[i + 1]!) * u;

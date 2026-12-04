@@ -1,0 +1,79 @@
+<script lang="ts">
+  /** Step 5, the loads and the design data: the code and its vehicle, the superimposed dead loads, pedestrians, traffic, the stirrups and the deck's bars over the piers. */
+  import { t, tp } from '../../../lib/i18n';
+  import Hint from '../Hint.svelte';
+  import BridgeNum from './BridgeNum.svelte';
+  import { bridgeUi } from '../../../lib/store/bridge.svelte';
+  import { LIVE_LOAD } from '../../../lib/bridge/codes';
+  import type { BridgeCode, BridgeSpec } from '../../../lib/bridge/spec';
+
+  const s = $derived(bridgeUi.draft);
+  const edit = (fn: (x: BridgeSpec) => void) => bridgeUi.edit(fn);
+  const code = $derived(LIVE_LOAD[s.code]);
+  const vehicle = $derived.by(() => {
+    const k = 260 / 12;
+    return code.truck.map((a) => ({ x: 20 + a.offset * k, w: a.weight }));
+  });
+</script>
+
+<section class="pk-card" data-testid="bridge-loads">
+  <h5 class="pk-heading">{t('bridge.loads.code')}</h5>
+  <div class="pk-tabs" role="radiogroup" aria-label={t('bridge.loads.code')}>
+    {#each Object.keys(LIVE_LOAD) as k (k)}
+      <button class:on={s.code === k} role="radio" aria-checked={s.code === k} onclick={() => edit((x) => (x.code = k as BridgeCode))} data-testid="bridge-code-{k}">{t(`bridge.code.${k}`)}</button>
+    {/each}
+  </div>
+  <p class="pk-hint" data-testid="bridge-vehicle">{tp('bridge.loads.vehicle', { name: code.designation, axles: code.truck.map((a) => a.weight).join(' + '), tandem: code.tandem.map((a) => a.weight).join(' + '), lane: code.lane })}</p>
+  <svg class="bl-svg" viewBox="0 0 300 54" aria-label={code.designation}>
+    <rect x="12" y="14" width="210" height="18" rx="2" class="bl-truck" />
+    {#each vehicle as a, i (i)}
+      <circle cx={a.x} cy="38" r="5" class="bl-wheel" />
+      <text x={a.x} y="52" class="bl-t">{a.w}</text>
+    {/each}
+    <text x="250" y="27" class="bl-t">+ {code.lane} kN/m</text>
+  </svg>
+  <Hint text={t('bridge.loads.codeHint')} />
+</section>
+
+<section class="pk-card">
+  <h5 class="pk-heading">{t('bridge.loads.dead')}</h5>
+  <div class="bl-grid">
+    <BridgeNum label={t('bridge.loads.wearing')} unit="mm" scale={1000} digits={0} value={s.loads.wearing} onchange={(v) => edit((x) => (x.loads.wearing = v))} testid="bridge-wearing" />
+    <BridgeNum label={t('bridge.loads.barrier')} unit="kN/m" value={s.loads.barrier} onchange={(v) => edit((x) => (x.loads.barrier = v))} testid="bridge-barrier" />
+    <BridgeNum label={t('bridge.loads.utilities')} unit="kN/m²" value={s.loads.utilities} onchange={(v) => edit((x) => (x.loads.utilities = v))} />
+  </div>
+</section>
+
+<section class="pk-card">
+  <h5 class="pk-heading">{t('bridge.loads.live')}</h5>
+  <div class="bl-grid">
+    <BridgeNum label={t('bridge.loads.pedestrian')} unit="kN/m²" value={s.loads.pedestrian} onchange={(v) => edit((x) => (x.loads.pedestrian = v))} />
+    <BridgeNum label={t('bridge.loads.adtt')} value={s.loads.adtt} step="1" onchange={(v) => edit((x) => (x.loads.adtt = Math.max(0, Math.round(v))))} testid="bridge-adtt" />
+  </div>
+  <Hint text={t('bridge.loads.liveHint')} />
+</section>
+
+<section class="pk-card">
+  <h5 class="pk-heading">{t('bridge.loads.design')}</h5>
+  <div class="bl-grid">
+    <BridgeNum label={t('bridge.loads.stirrupLegs')} value={s.design.stirrupLegs} step="1" onchange={(v) => edit((x) => (x.design.stirrupLegs = Math.max(1, Math.round(v))))} />
+    <BridgeNum label={t('bridge.loads.stirrupBar')} unit="mm" value={s.design.stirrupBar} onchange={(v) => edit((x) => (x.design.stirrupBar = v))} />
+    <BridgeNum label={t('bridge.loads.stirrupSpacing')} unit="m" value={s.design.stirrupSpacing} onchange={(v) => edit((x) => (x.design.stirrupSpacing = v))} testid="bridge-stirrup-spacing" />
+    <BridgeNum label="fy" unit="MPa" value={s.design.fy} onchange={(v) => edit((x) => (x.design.fy = v))} />
+    <BridgeNum label={t('bridge.loads.deckSteelNeg')} unit="cm²/m" value={s.design.deckSteelNeg} onchange={(v) => edit((x) => (x.design.deckSteelNeg = v))} testid="bridge-deck-steel" />
+  </div>
+</section>
+
+<section class="pk-card">
+  <h5 class="pk-heading">{t('bridge.loads.mesh')}</h5>
+  <BridgeNum label={t('bridge.loads.perSpan')} value={s.perSpan} step="1" onchange={(v) => edit((x) => (x.perSpan = Math.round(v)))} testid="bridge-per-span" />
+  <Hint text={t('bridge.loads.meshHint')} />
+</section>
+
+<style>
+  .bl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: 6px; align-items: end; }
+  .bl-svg { width: 100%; height: auto; background: var(--st-surface-2); border-radius: var(--st-radius); margin: 4px 0; }
+  .bl-truck { fill: var(--st-surface-3); stroke: var(--st-text-3); stroke-width: 0.8; }
+  .bl-wheel { fill: var(--st-text-2); }
+  .bl-t { font-size: 8px; fill: var(--st-text-2); text-anchor: middle; }
+</style>
