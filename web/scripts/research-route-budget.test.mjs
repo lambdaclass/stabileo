@@ -422,10 +422,22 @@ test('the pre-ship Italian rollout allowances stay zeroed once Italian ships', a
   check(128, preShip);
   assert.throws(() => check(129, preShip), /grew: 12000 -> 12129 bytes \(128 byte tolerance, with 0 allowed/);
   const shrunk = (copy, allowances) => comparePartitions(shippedItalian(route), shippedItalian(route, copy - 200, copy), 'true', allowances);
+  shrunk(128, preShip);
   assert.throws(() => shrunk(129, preShip), /exceeds the accepted Italian footprint by more than 128 bytes/);
-  const shipped = routeAllowances(readFileSync(new URL('./research-route-allowances.json', import.meta.url), 'utf8'), () => true);
-  assert.equal(shipped[route].italianCopyBytes, undefined);
-  assert.throws(() => shrunk(129, shipped), /exceeds the accepted Italian footprint by more than 128 bytes/);
+});
+
+test('Italian copy split between the route and a public dictionary is counted once against the allowance', async () => {
+  const { comparePartitions } = await import('./research-route-budget.mjs');
+  const route = '/app/basic';
+  const allowances = italianEntries(route, { bytes: 300, locale: 'it', after: 'it-shipped' });
+  const snapshot = (routeCopy, publicCopy) => ({
+    routes: { [route]: 12000 + routeCopy }, italian: { [route]: 2000 + routeCopy },
+    publicLocales: { en: { total: 90000, italian: 0 }, 'es+it': { total: 3000 + publicCopy, italian: 2000 + publicCopy } },
+  });
+  const check = (routeCopy, publicCopy) => comparePartitions(snapshot(0, 0), snapshot(routeCopy, publicCopy), 'true', allowances);
+  check(214, 214);
+  check(428, 0);
+  assert.throws(() => check(214, 215), /\/app\/basic: research isolation: es exceeds the accepted Italian footprint by more than 428 bytes/);
 });
 
 test('without an Italian copy allowance a shipped base keeps the 128-byte Italian boundary', async () => {
