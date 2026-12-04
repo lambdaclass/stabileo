@@ -1,1169 +1,2744 @@
 //! Stabileo Native Parallel Nonlinear Dynamic & 149-EQ IDA CLI (`stabileo_ida`).
 //!
-//! Subcommands:
+//! Native-only binary target (`--features parallel`, non-`wasm32`). For WebAssembly
+//! builds, compile the `dedaliano-engine` library target (`--lib`).
+//!
+//! Subcommands (generated from one authoritative command/handler table):
 //!   verify-oracle <opensees_unit_oracle.json> <catalog_149eq.bin>
-//!       Cross-checks Stabileo's banded + Woodbury + IMKBilin solver against
-//!       OpenSeesPy 3.8.0 on modal periods, static pushover, and nonlinear EQ traces.
-//!
 //!   run-suite <catalog_149eq.bin> <out_flagship_c_json>
-//!       Executes the complete Flagship C (00e) primary computational campaign:
-//!       - 4-, 8-, 12-, and 20-story 3-bay AISC W-section SMFs
-//!       - All 5 design laws (baseline, asce_k2, park_medina, omega_upper, omega_iso)
-//!       - Both Chopra–McKenna modal damping (5%) AND current-tangent Rayleigh (5%)
-//!       - Parametric sensitivity sweeps (eta, theta_p, zeta, P-Delta factor)
-//!       - Reference pushover curves, nonlinear traces, ASCE 7-22/AISC 341 audits,
-//!         exact work-energy residuals E_res, and wall-clock throughput telemetry.
-//!
-//!   crosscheck-opensees <opensees_results.json> <opensees_crosscheck.json> <catalog_149eq.bin> <out_diff.json>
-//!       Direct solver-to-solver comparison of Stabileo vs OpenSeesPy 3.8.0 across
-//!       all 12 OpenSeesPy 149-EQ IDA benchmarks and all 6x5 reference EQ traces.
+//!   append-cgl <catalog_149eq.bin> <existing_out.json>
+//!   run-v3 <catalog_149eq.bin> <out_v3.json>
+//!   run-v4-supplement <catalog_149eq.bin> <out_v4_supp.json> <out_static_supp.json>
 
-use dedaliano_engine::solver::nonlinear_dynamic::{
-    design_3bay_smf, design_3bay_smf_custom, design_3bay_smf_parametric,
-    design_8st_omega_upper_base_w14x120, load_catalog_bin, run_ida_suite, run_ida_suite_rel,
-    sdof_sa_exact, ComplianceAudit, DampingMode, GroundMotionRecord, IdaSuiteResult,
-    MechanismTraceResult, PushoverResult, SmfDesignSpec, SmfModel2D, SynchronizedRoofTrace, G_ACC,
-};
-use rayon::prelude::*;
-use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
-use std::env;
-use std::fs;
-use std::time::Instant;
+#[cfg(target_arch = "wasm32")]
+compile_error!(
+    "stabileo_ida is a native-only CLI binary (requires native filesystem I/O and Rayon); \
+     compile the library target (`--lib`) for wasm32-unknown-unknown."
+);
 
-#[derive(Deserialize)]
-struct OracleFile {
-    models: BTreeMap<String, OracleModel>,
-}
+#[cfg(not(target_arch = "wasm32"))]
+mod native_cli {
+    use dedaliano_engine::solver::nonlinear_dynamic::{
+        bracket_record_collapse, bracket_record_collapse_with_sa_raw, compute_intensity_scale,
+        design_3bay_smf, design_8st_omega_upper_base_w14x120, load_catalog_bin,
+        refine_accel_preserving_ramp, run_ida_suite, run_ida_suite_rel, sdof_sa_exact_checked,
+        try_design_3bay_smf, AiscSection, ComplianceAudit, DampingMode, DesignVariant,
+        GroundMotionRecord, IdaBracketConfig, IdaSuiteResult, MechanismTraceResult, PushoverResult,
+        RecordBracketResult, RecordBracketStatus, SmfDesignConfig, SmfDesignSpec, SmfModel2D,
+        SynchronizedRoofTrace, G_ACC,
+    };
+    use rayon::prelude::*;
+    use serde::{Deserialize, Serialize};
+    use std::collections::BTreeMap;
+    use std::env;
+    use std::ffi::OsString;
+    use std::fmt::Write as _;
+    use std::fs::{self, File, OpenOptions};
+    use std::io::Write;
+    use std::path::{Path, PathBuf};
+    use std::str::FromStr;
+    use std::sync::atomic::{AtomicU64, Ordering};
+    use std::time::Instant;
 
-#[derive(Deserialize)]
-struct OracleModel {
-    damping_cases: BTreeMap<String, OracleDampingCase>,
-}
+    const PKG_VERSION: &str = env!("CARGO_PKG_VERSION");
+    const CAMPAIGN_FORMAT_V2_FIXED7: &str = "flagship_c_v2_fixed7";
+    const CAMPAIGN_FORMAT_V3_RELTOL1PCT: &str = "flagship_c_v3_reltol1pct";
 
-#[derive(Deserialize)]
-struct OracleDampingCase {
-    periods_s: Vec<f64>,
-    #[serde(rename = "pushover_Vmax_N")]
-    pushover_vmax_n: f64,
-    eq_runs: BTreeMap<String, OracleEqRun>,
-}
+    type SubcommandHandler = fn(&[OsString]) -> Result<(), String>;
 
-#[derive(Deserialize)]
-struct OracleEqRun {
-    rid: String,
-    #[serde(rename = "sa_g")]
-    _sa_g: f64,
-    sa_raw: f64,
-    scale: f64,
-    collapsed: bool,
-    coll_story: usize,
-    peak_idrs: Vec<f64>,
-    roof_max_m: f64,
-}
+    struct SubcommandSpec {
+        name: &'static str,
+        usage_args: &'static str,
+        expected_args: usize,
+        handler: SubcommandHandler,
+    }
 
-fn cmd_verify_oracle(oracle_path: &str, catalog_path: &str) -> Result<(), String> {
-    let raw = fs::read_to_string(oracle_path).map_err(|e| format!("Read oracle: {e}"))?;
-    let oracle: OracleFile = serde_json::from_str(&raw).map_err(|e| format!("Parse oracle: {e}"))?;
-    let catalog = load_catalog_bin(catalog_path)?;
-    let rec_map: BTreeMap<&str, &GroundMotionRecord> =
-        catalog.iter().map(|r| (r.record_id.as_str(), r)).collect();
+    /// Single authoritative subcommand table storing usage metadata, arity, and
+    /// handler function pointers together (eliminating separate dispatch matches).
+    const SUBCOMMANDS: &[SubcommandSpec] = &[
+        SubcommandSpec {
+            name: "verify-oracle",
+            usage_args: "<oracle.json> <catalog.bin>",
+            expected_args: 2,
+            handler: |a| cmd_verify_oracle(&PathBuf::from(&a[0]), &PathBuf::from(&a[1])),
+        },
+        SubcommandSpec {
+            name: "run-suite",
+            usage_args: "<catalog.bin> <out.json>",
+            expected_args: 2,
+            handler: |a| cmd_run_suite(&PathBuf::from(&a[0]), &PathBuf::from(&a[1])),
+        },
+        SubcommandSpec {
+            name: "append-cgl",
+            usage_args: "<catalog.bin> <existing_out.json>",
+            expected_args: 2,
+            handler: |a| cmd_append_cgl(&PathBuf::from(&a[0]), &PathBuf::from(&a[1])),
+        },
+        SubcommandSpec {
+            name: "run-v3",
+            usage_args: "<catalog.bin> <out_v3.json>",
+            expected_args: 2,
+            handler: |a| cmd_run_v3(&PathBuf::from(&a[0]), &PathBuf::from(&a[1])),
+        },
+        SubcommandSpec {
+            name: "run-v4-supplement",
+            usage_args: "<catalog.bin> <out_v4_supp.json> <out_static_supp.json>",
+            expected_args: 3,
+            handler: |a| {
+                cmd_run_v4_supplement(
+                    &PathBuf::from(&a[0]),
+                    &PathBuf::from(&a[1]),
+                    &PathBuf::from(&a[2]),
+                )
+            },
+        },
+    ];
 
-    println!("=============================================================================");
-    println!("STABILEO vs OPENSEESPY 3.8.0 UNIT-TEST ORACLE VERIFICATION");
-    println!("=============================================================================");
+    fn print_usage() {
+        eprintln!("Stabileo IDA CLI v{PKG_VERSION}");
+        eprintln!("Usage:");
+        for spec in SUBCOMMANDS {
+            eprintln!("  stabileo_ida {} {}", spec.name, spec.usage_args);
+        }
+    }
 
-    let mut max_period_err_pct = 0.0_f64;
-    let mut max_pushover_err_pct = 0.0_f64;
-    let mut max_idr_err_pct = 0.0_f64;
-    let mut max_roof_err_pct = 0.0_f64;
-    let mut max_sa_raw_err_pct = 0.0_f64;
-    let mut eq_count = 0usize;
-    let mut eq_collapse_agree = 0usize;
+    static TMP_COUNTER: AtomicU64 = AtomicU64::new(0);
 
-    for (mkey, mval) in &oracle.models {
-        let parts: Vec<&str> = mkey.splitn(2, '_').collect();
-        let n: usize = parts[0].trim_end_matches("st").parse().unwrap();
-        let variant = parts[1];
-        let spec = design_3bay_smf(n, variant);
-        let model = SmfModel2D::build(spec)?;
-        let po = model.run_pushover(0.005, 0.08)?;
+    /// RAII guard removing a temporary or lock file on drop ONLY if we created and own it.
+    struct OwnedFileGuard {
+        path: PathBuf,
+        armed: bool,
+    }
 
-        println!(
-            "\nModel {mkey}: eigen_res={:.2e} | T1={:.5}s T2={:.5}s T3={:.5}s | Vmax={:.1}kN",
-            model.modal.max_eigen_residual,
-            model.modal.periods[0],
-            model.modal.periods[1],
-            model.modal.periods[2],
-            po.v_max_n / 1e3
-        );
+    impl OwnedFileGuard {
+        fn new(path: PathBuf) -> Self {
+            Self { path, armed: true }
+        }
 
-        for (dname, dcase) in &mval.damping_cases {
-            let dmode = if dname == "modal" {
-                DampingMode::Modal { zeta: 0.05 }
-            } else {
-                DampingMode::RayleighTangent { zeta: 0.05 }
-            };
+        fn disarm(&mut self) {
+            self.armed = false;
+        }
+    }
 
-            let mut p_err_max = 0.0_f64;
-            for (k, &p_ref) in dcase.periods_s.iter().enumerate() {
-                if k < model.modal.periods.len() {
-                    let e = 100.0 * (model.modal.periods[k] - p_ref).abs() / p_ref;
-                    p_err_max = p_err_max.max(e);
-                }
-            }
-            let po_err = 100.0 * (po.v_max_n - dcase.pushover_vmax_n).abs() / dcase.pushover_vmax_n;
-            max_period_err_pct = max_period_err_pct.max(p_err_max);
-            max_pushover_err_pct = max_pushover_err_pct.max(po_err);
-            println!(
-                "  [{dname:16}] max_period_err={p_err_max:.4}% | Vmax_err={po_err:.4}% (Stab={:.1}kN vs OPS={:.1}kN)",
-                po.v_max_n / 1e3,
-                dcase.pushover_vmax_n / 1e3
-            );
-
-            for (ekey, erun) in &dcase.eq_runs {
-                let rec = rec_map
-                    .get(erun.rid.as_str())
-                    .ok_or_else(|| format!("Missing record {}", erun.rid))?;
-                let sa_raw_s = sdof_sa_exact(&rec.accel_ms2, rec.dt_s, model.modal.periods[0], 0.05);
-                let sa_err = 100.0 * (sa_raw_s - erun.sa_raw).abs() / erun.sa_raw;
-                max_sa_raw_err_pct = max_sa_raw_err_pct.max(sa_err);
-
-                let res = model.run_time_history(&rec.accel_ms2, rec.dt_s, erun.scale, dmode, 0.10, true);
-                let idr_max_s = res.peak_idrs.iter().cloned().fold(0.0_f64, f64::max);
-                let idr_max_o = erun.peak_idrs.iter().cloned().fold(0.0_f64, f64::max);
-                let idr_err = 100.0 * (idr_max_s - idr_max_o).abs() / idr_max_o.max(1e-9);
-                let roof_err = 100.0 * (res.roof_max_m - erun.roof_max_m).abs() / erun.roof_max_m.max(1e-9);
-
-                eq_count += 1;
-                if res.collapsed == erun.collapsed {
-                    eq_collapse_agree += 1;
-                }
-                if !erun.collapsed && !res.collapsed {
-                    max_idr_err_pct = max_idr_err_pct.max(idr_err);
-                    max_roof_err_pct = max_roof_err_pct.max(roof_err);
-                }
-                println!(
-                    "    {ekey:34} | col={}/{} st={}/{} | maxIDR={:.4}/{:.4} ({:5.2}%) | roof={:.4}/{:.4} ({:5.2}%) | E_res={:.2e}",
-                    res.collapsed as u8,
-                    erun.collapsed as u8,
-                    res.coll_story,
-                    erun.coll_story,
-                    idr_max_s,
-                    idr_max_o,
-                    idr_err,
-                    res.roof_max_m,
-                    erun.roof_max_m,
-                    roof_err,
-                    res.energy_residual
-                );
+    impl Drop for OwnedFileGuard {
+        fn drop(&mut self) {
+            if self.armed {
+                let _ = fs::remove_file(&self.path);
             }
         }
     }
 
-    println!("\n-----------------------------------------------------------------------------");
-    println!("SUMMARY:");
-    println!("  Max modal period error    : {max_period_err_pct:.5}%");
-    println!("  Max Sa_raw(T1) error      : {max_sa_raw_err_pct:.5}%");
-    println!("  Max pushover Vmax error   : {max_pushover_err_pct:.5}%");
-    println!("  Collapse state agreement  : {eq_collapse_agree}/{eq_count}");
-    println!("  Max non-collapse IDR err  : {max_idr_err_pct:.4}%");
-    println!("  Max non-collapse roof err : {max_roof_err_pct:.4}%");
-    println!("-----------------------------------------------------------------------------");
-    Ok(())
-}
+    /// Best-effort parent directory `sync_all` on Unix for crash-durable atomic rename.
+    fn sync_parent_dir(parent: &Path) {
+        #[cfg(unix)]
+        {
+            if let Ok(dir) = File::open(parent) {
+                let _ = dir.sync_all();
+            }
+        }
+        #[cfg(not(unix))]
+        {
+            let _ = parent;
+        }
+    }
 
-#[derive(Serialize)]
-struct ReferenceTraceOut {
-    rid: String,
-    sa_g: f64,
-    collapsed: bool,
-    coll_story: usize,
-    peak_idrs: Vec<f64>,
-    roof_max_m: f64,
-    roof_trace_every10: Vec<f64>,
-    energy_residual: f64,
-    w_ext_j: f64,
-    e_kin_j: f64,
-    w_int_j: f64,
-    d_visc_j: f64,
-}
+    /// A fully written and `sync_all`'d temporary file staged in `dest`'s parent directory,
+    /// ready for atomic rename publication. Cleans up its temp file automatically if dropped
+    /// before [`Self::commit`].
+    struct StagedAtomicFile {
+        dest: PathBuf,
+        parent: PathBuf,
+        tmp_path: PathBuf,
+        guard: OwnedFileGuard,
+    }
 
-#[derive(Serialize)]
-struct FlagshipCSuiteOutput {
-    meta: BTreeMap<String, serde_json::Value>,
-    core_matrix: BTreeMap<String, IdaSuiteResult>,
-    sensitivity_matrix: BTreeMap<String, IdaSuiteResult>,
-    pushovers: BTreeMap<String, PushoverResult>,
-    reference_traces: BTreeMap<String, BTreeMap<String, ReferenceTraceOut>>,
-}
+    impl StagedAtomicFile {
+        fn commit(mut self) -> Result<(), String> {
+            if let Err(e) = fs::rename(&self.tmp_path, &self.dest) {
+                return Err(format!(
+                    "Failed atomically replacing {} from {}: {e}",
+                    self.dest.display(),
+                    self.tmp_path.display()
+                ));
+            }
+            self.guard.disarm();
+            sync_parent_dir(&self.parent);
+            Ok(())
+        }
+    }
 
-fn cmd_run_suite(catalog_path: &str, out_path: &str) -> Result<(), String> {
-    let t_start = Instant::now();
-    let catalog = load_catalog_bin(catalog_path)?;
-    let n_recs = catalog.len();
-    println!("=============================================================================");
-    println!("STABILEO NATIVE RUST PARALLEL 149-EQ IDA CAMPAIGN (FLAGSHIP C / 00e)");
-    println!("Loaded {n_recs} real earthquake records from {catalog_path}");
-    println!("=============================================================================");
-
-    let heights = [4usize, 8, 12, 20];
-    let variants = ["baseline", "asce_k2", "park_medina", "omega_upper", "omega_iso"];
-    let dampings = [
-        ("modal", DampingMode::Modal { zeta: 0.05 }),
-        ("rayleigh", DampingMode::RayleighTangent { zeta: 0.05 }),
-    ];
-
-    let mut core_matrix: BTreeMap<String, IdaSuiteResult> = BTreeMap::new();
-    let mut pushovers: BTreeMap<String, PushoverResult> = BTreeMap::new();
-    let mut total_th_runs = 0usize;
-
-    // 1. Core Matrix: 4 heights x 5 design laws x 2 damping models = 40 full 149-EQ IDA suites!
-    for &n in &heights {
-        for &var in &variants {
-            let spec = design_3bay_smf(n, var);
-            let model = SmfModel2D::build(spec)?;
-
-            // Store pushover for every height x variant (subsampled every 4 steps for compact JSON)
-            let po_full = model.run_pushover(0.005, 0.08)?;
-            let po_compact = PushoverResult {
-                roof_disp_m: po_full.roof_disp_m.iter().step_by(4).copied().collect(),
-                v_base_n: po_full.v_base_n.iter().step_by(4).copied().collect(),
-                v_max_n: po_full.v_max_n,
-                converged_to_target: po_full.converged_to_target,
-                achieved_roof_drift: po_full.achieved_roof_drift,
+    /// Acquire a brand-new temporary file in `parent` using `create_new(true)` with bounded
+    /// collision retries, arming cleanup ONLY after ownership is established so colliding
+    /// pre-existing files are NEVER deleted.
+    fn create_owned_temp_file(
+        parent: &Path,
+        base_fname: &str,
+    ) -> Result<(File, PathBuf, OwnedFileGuard), String> {
+        const MAX_TMP_ATTEMPTS: u32 = 64;
+        let pid = std::process::id();
+        for attempt in 0..MAX_TMP_ATTEMPTS {
+            let seq = TMP_COUNTER.fetch_add(1, Ordering::Relaxed);
+            let tmp_path = if attempt == 0 {
+                parent.join(format!(".{base_fname}.tmp.{pid}.{seq}"))
+            } else {
+                parent.join(format!(".{base_fname}.tmp.{pid}.{seq}.r{attempt}"))
             };
-            pushovers.insert(format!("{n}st_{var}"), po_compact);
+            match OpenOptions::new().write(true).create_new(true).open(&tmp_path) {
+                Ok(file) => {
+                    let guard = OwnedFileGuard::new(tmp_path.clone());
+                    return Ok((file, tmp_path, guard));
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                Err(e) => {
+                    return Err(format!(
+                        "Failed creating temporary file {}: {e}",
+                        tmp_path.display()
+                    ));
+                }
+            }
+        }
+        Err(format!(
+            "Exhausted {MAX_TMP_ATTEMPTS} unique temporary filename attempts in {}",
+            parent.display()
+        ))
+    }
 
-            for &(dlabel, dmode) in &dampings {
-                let key = format!("{n}st_{var}_{dlabel}");
-                let res = run_ida_suite(&model, dmode, &catalog, 7)?;
-                total_th_runs += res.total_runs;
-                let base_key = format!("{n}st_baseline_{dlabel}");
-                let (d_steel, d_cmr, d_ho) = if let Some(b) = core_matrix.get(&base_key) {
-                    (
-                        100.0 * (res.steel_tons - b.steel_tons) / b.steel_tons,
-                        100.0 * (res.sa_coll_g_gm_all.point - b.sa_coll_g_gm_all.point)
-                            / b.sa_coll_g_gm_all.point,
-                        100.0 * (res.sa_coll_g_gm_heldout6.point - b.sa_coll_g_gm_heldout6.point)
-                            / b.sa_coll_g_gm_heldout6.point,
+    /// Stage `content` into a newly created temp file next to `dest`, syncing file data
+    /// before returning the staged handle.
+    fn stage_temp_file(dest: &Path, content: &str) -> Result<StagedAtomicFile, String> {
+        let parent = dest
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or_else(|| Path::new("."))
+            .to_path_buf();
+        let fname = dest
+            .file_name()
+            .and_then(|s| s.to_str())
+            .unwrap_or("output.json");
+
+        let (mut file, tmp_path, guard) = create_owned_temp_file(&parent, fname)?;
+        let write_res = (|| -> std::io::Result<()> {
+            file.write_all(content.as_bytes())?;
+            file.sync_all()?;
+            Ok(())
+        })();
+        drop(file);
+        if let Err(e) = write_res {
+            return Err(format!(
+                "Failed writing temporary file {}: {e}",
+                tmp_path.display()
+            ));
+        }
+        Ok(StagedAtomicFile {
+            dest: dest.to_path_buf(),
+            parent,
+            tmp_path,
+            guard,
+        })
+    }
+
+    /// Atomically write `content` to `dest` via a newly owned temporary file in the same
+    /// directory followed by `sync_all`, `rename`, and best-effort parent-dir `sync_all`.
+    fn write_file_atomic(dest: &Path, content: &str) -> Result<(), String> {
+        stage_temp_file(dest, content)?.commit()
+    }
+
+    /// Acquire an exclusive sidecar lock file next to `target` using `create_new(true)`,
+    /// preventing concurrent read-modify-write races.
+    fn acquire_exclusive_lock(target: &Path) -> Result<OwnedFileGuard, String> {
+        let parent = target
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or_else(|| Path::new("."));
+        let fname = target
+            .file_name()
+            .and_then(|s| s.to_str())
+            .unwrap_or("target.json");
+        let lock_path = parent.join(format!(".{fname}.lock"));
+        let mut f = OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&lock_path)
+            .map_err(|e| {
+                if e.kind() == std::io::ErrorKind::AlreadyExists {
+                    format!(
+                        "Exclusive lock {} already exists (concurrent update in progress or stale lock)",
+                        lock_path.display()
                     )
                 } else {
-                    (0.0, 0.0, 0.0)
-                };
+                    format!("Failed creating lock {}: {e}", lock_path.display())
+                }
+            })?;
+        let guard = OwnedFileGuard::new(lock_path);
+        let _ = writeln!(f, "pid={}", std::process::id());
+        let _ = f.sync_all();
+        Ok(guard)
+    }
+
+    /// Deterministic dual-stream FNV-1a 128-bit digest for catalog identity and
+    /// conflict-safe read-modify-write generation verification.
+    struct Fnv128 {
+        h1: u64,
+        h2: u64,
+    }
+
+    impl Fnv128 {
+        fn new() -> Self {
+            Self {
+                h1: 0xcbf2_9ce4_8422_2325,
+                h2: 0xaf63_dc4c_8601_ec8c,
+            }
+        }
+
+        fn update_bytes(&mut self, bytes: &[u8]) {
+            for &b in bytes {
+                self.h1 ^= b as u64;
+                self.h1 = self.h1.wrapping_mul(0x0000_0100_0000_01b3);
+                self.h2 ^= (b ^ 0x5a) as u64;
+                self.h2 = self.h2.wrapping_mul(0x0000_0100_0000_01b3);
+                self.h2 = self.h2.rotate_left(7);
+            }
+        }
+
+        fn update_u64(&mut self, v: u64) {
+            self.update_bytes(&v.to_le_bytes());
+        }
+
+        fn update_str(&mut self, s: &str) {
+            self.update_u64(s.len() as u64);
+            self.update_bytes(s.as_bytes());
+        }
+
+        fn finish_hex(self) -> String {
+            format!("{:016x}{:016x}", self.h1, self.h2)
+        }
+    }
+
+    fn fnv128_hex(bytes: &[u8]) -> String {
+        let mut h = Fnv128::new();
+        h.update_bytes(bytes);
+        h.finish_hex()
+    }
+
+    /// Exact 128-bit content fingerprint over the entire catalog: record order, IDs,
+    /// event/regime grouping metadata, `dt_s` bits, sample lengths, and every sample bit.
+    fn compute_catalog_fingerprint(catalog: &[GroundMotionRecord]) -> String {
+        let mut h = Fnv128::new();
+        h.update_str("stabileo_catalog_v1");
+        h.update_u64(catalog.len() as u64);
+        for rec in catalog {
+            h.update_str(&rec.record_id);
+            h.update_str(&rec.event_id);
+            h.update_str(&rec.regime);
+            h.update_u64(rec.dt_s.to_bits());
+            h.update_u64(rec.accel_ms2.len() as u64);
+            for &a in &rec.accel_ms2 {
+                h.update_u64(a.to_bits());
+            }
+        }
+        h.finish_hex()
+    }
+
+    /// Normalize a path for alias comparison (canonicalizing existing files, or parent dir + filename).
+    fn normalize_path_key(p: &Path) -> Result<PathBuf, String> {
+        if p.exists() {
+            fs::canonicalize(p).map_err(|e| format!("Failed canonicalizing {}: {e}", p.display()))
+        } else {
+            let abs = if p.is_absolute() {
+                p.to_path_buf()
+            } else {
+                env::current_dir()
+                    .map_err(|e| format!("Failed reading cwd: {e}"))?
+                    .join(p)
+            };
+            let parent = abs
+                .parent()
+                .ok_or_else(|| format!("Invalid path without parent: {}", p.display()))?;
+            let fname = abs
+                .file_name()
+                .ok_or_else(|| format!("Invalid path without filename: {}", p.display()))?;
+            let canon_parent = if parent.exists() {
+                fs::canonicalize(parent)
+                    .map_err(|e| format!("Failed canonicalizing {}: {e}", parent.display()))?
+            } else {
+                parent.to_path_buf()
+            };
+            Ok(canon_parent.join(fname))
+        }
+    }
+
+    /// Check whether two existing paths refer to the same underlying file (including hard links).
+    fn same_existing_file(a: &Path, b: &Path) -> bool {
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::MetadataExt;
+            if let (Ok(ma), Ok(mb)) = (fs::metadata(a), fs::metadata(b)) {
+                return ma.dev() == mb.dev() && ma.ino() == mb.ino();
+            }
+            false
+        }
+        #[cfg(not(unix))]
+        {
+            if let (Ok(ca), Ok(cb)) = (fs::canonicalize(a), fs::canonicalize(b)) {
+                return ca == cb;
+            }
+            false
+        }
+    }
+
+    /// Reject colliding input/output paths (including symlink and hard-link aliases where existing).
+    fn ensure_distinct_paths(a: &Path, b: &Path, label_a: &str, label_b: &str) -> Result<(), String> {
+        let ka = normalize_path_key(a)?;
+        let kb = normalize_path_key(b)?;
+        if ka == kb || same_existing_file(a, b) {
+            return Err(format!(
+                "Path collision: {label_a} ({}) and {label_b} ({}) resolve to the same file",
+                a.display(),
+                b.display(),
+            ));
+        }
+        Ok(())
+    }
+
+    /// Verify that two output destination paths are genuinely distinct under the target
+    /// filesystem's own identity rules (catching symlinks, hard links, AND case-insensitive
+    /// or Unicode-normalizing collisions between two non-existing output filenames by probing
+    /// atomic `create_new` reservations with RAII cleanup).
+    fn ensure_distinct_output_pair(
+        a: &Path,
+        b: &Path,
+        label_a: &str,
+        label_b: &str,
+    ) -> Result<(), String> {
+        ensure_distinct_paths(a, b, label_a, label_b)?;
+
+        let a_exists = fs::symlink_metadata(a).is_ok();
+        let b_exists = fs::symlink_metadata(b).is_ok();
+        if a_exists && b_exists {
+            // Both exist and passed canonicalize + (dev, ino) check above.
+            return Ok(());
+        }
+        if !a_exists && !b_exists {
+            // Probe target filesystem identity directly via atomic create_new reservations
+            let guard_a = match OpenOptions::new().write(true).create_new(true).open(a) {
+                Ok(_) => OwnedFileGuard::new(a.to_path_buf()),
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+                    return ensure_distinct_paths(a, b, label_a, label_b);
+                }
+                Err(e) => {
+                    return Err(format!(
+                        "Cannot access destination {label_a} ({}): {e}",
+                        a.display()
+                    ));
+                }
+            };
+            let probe_b = OpenOptions::new().write(true).create_new(true).open(b);
+            let res = match probe_b {
+                Ok(_) => {
+                    let _guard_b = OwnedFileGuard::new(b.to_path_buf());
+                    if same_existing_file(a, b) {
+                        Err(format!(
+                            "Filesystem identity collision: {label_a} ({}) and {label_b} ({}) map to the same entry",
+                            a.display(),
+                            b.display()
+                        ))
+                    } else {
+                        Ok(())
+                    }
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => Err(format!(
+                    "Filesystem identity collision (e.g., case-insensitive/normalized leaf match): \
+                     {label_a} ({}) and {label_b} ({}) resolve to the same destination entry",
+                    a.display(),
+                    b.display()
+                )),
+                Err(e) => Err(format!(
+                    "Cannot access destination {label_b} ({}): {e}",
+                    b.display()
+                )),
+            };
+            drop(guard_a);
+            return res;
+        }
+        // Exactly one exists and the other does not (even under the target FS lookup rules),
+        // so they cannot denote the same directory entry.
+        Ok(())
+    }
+
+    /// Build a unique record lookup map, rejecting duplicate `record_id`s upfront.
+    fn build_unique_record_map(
+        catalog: &[GroundMotionRecord],
+    ) -> Result<BTreeMap<&str, &GroundMotionRecord>, String> {
+        let mut map = BTreeMap::new();
+        for rec in catalog {
+            if map.insert(rec.record_id.as_str(), rec).is_some() {
+                return Err(format!("Duplicate record_id '{}' in catalog", rec.record_id));
+            }
+        }
+        Ok(map)
+    }
+
+    /// Preflight required record IDs before running expensive suites.
+    fn preflight_records<'a>(
+        rec_map: &BTreeMap<&str, &'a GroundMotionRecord>,
+        required_ids: &[&str],
+    ) -> Result<(), String> {
+        let missing: Vec<&str> = required_ids
+            .iter()
+            .copied()
+            .filter(|rid| !rec_map.contains_key(rid))
+            .collect();
+        if !missing.is_empty() {
+            return Err(format!(
+                "Missing required catalog record_id(s): {}",
+                missing.join(", ")
+            ));
+        }
+        Ok(())
+    }
+
+    /// Subsample a paired curve `(x, y)` preserving index 0, every `stride`-th sample,
+    /// the absolute peak index of `y`, and the final achieved point in strictly ascending
+    /// index order so every retained sample carries its exact coordinate/timestamp.
+    fn subsample_curve_preserving_peak_and_end(
+        x: &[f64],
+        y: &[f64],
+        stride: usize,
+    ) -> (Vec<f64>, Vec<f64>) {
+        let n = x.len().min(y.len());
+        if n == 0 {
+            return (Vec::new(), Vec::new());
+        }
+        let st = stride.max(1);
+        let peak_idx = y[..n]
+            .iter()
+            .enumerate()
+            .max_by(|(_, a), (_, b)| a.abs().total_cmp(&b.abs()))
+            .map(|(i, _)| i)
+            .unwrap_or(0);
+        let mut idxs: Vec<usize> = (0..n).step_by(st).collect();
+        if !idxs.contains(&peak_idx) {
+            idxs.push(peak_idx);
+        }
+        if !idxs.contains(&(n - 1)) {
+            idxs.push(n - 1);
+        }
+        idxs.sort_unstable();
+        idxs.dedup();
+        let xs = idxs.iter().map(|&i| x[i]).collect();
+        let ys = idxs.iter().map(|&i| y[i]).collect();
+        (xs, ys)
+    }
+
+    fn compact_pushover(po: &PushoverResult, stride: usize) -> PushoverResult {
+        let (roof_disp_m, v_base_n) =
+            subsample_curve_preserving_peak_and_end(&po.roof_disp_m, &po.v_base_n, stride);
+        PushoverResult {
+            roof_disp_m,
+            v_base_n,
+            v_max_n: po.v_max_n,
+            converged_to_target: po.converged_to_target,
+            achieved_roof_drift: po.achieved_roof_drift,
+            max_force_res_rel: po.max_force_res_rel,
+        }
+    }
+
+    fn parse_model_key(mkey: &str) -> Result<(usize, DesignVariant, &str), String> {
+        let (h_str, var_str) = mkey
+            .split_once('_')
+            .ok_or_else(|| format!("Malformed oracle model key '{mkey}' (expected '<N>st_<variant>')"))?;
+        let n_str = h_str
+            .strip_suffix("st")
+            .ok_or_else(|| format!("Malformed height prefix '{h_str}' in model key '{mkey}'"))?;
+        let n: usize = n_str
+            .parse()
+            .map_err(|e| format!("Invalid story count '{n_str}' in model key '{mkey}': {e}"))?;
+        if n == 0 {
+            return Err(format!("Zero story count in model key '{mkey}'"));
+        }
+        let variant = DesignVariant::from_str(var_str)?;
+        Ok((n, variant, var_str))
+    }
+
+    fn parse_oracle_damping(dname: &str) -> Result<DampingMode, String> {
+        match dname {
+            "modal" => Ok(DampingMode::Modal { zeta: 0.05 }),
+            "rayleigh" | "rayleigh_tangent" => Ok(DampingMode::RayleighTangent { zeta: 0.05 }),
+            other => Err(format!("Unrecognized oracle damping case '{other}'")),
+        }
+    }
+
+    #[derive(Deserialize)]
+    struct OracleFile {
+        models: BTreeMap<String, OracleModel>,
+    }
+
+    #[derive(Deserialize)]
+    struct OracleModel {
+        damping_cases: BTreeMap<String, OracleDampingCase>,
+    }
+
+    #[derive(Deserialize)]
+    struct OracleDampingCase {
+        periods_s: Vec<f64>,
+        #[serde(rename = "pushover_Vmax_N")]
+        pushover_vmax_n: f64,
+        #[serde(default)]
+        pushover_roof_m: Option<Vec<f64>>,
+        #[serde(default, rename = "pushover_Vbase_N")]
+        pushover_vbase_n: Option<Vec<f64>>,
+        eq_runs: BTreeMap<String, OracleEqRun>,
+    }
+
+    #[derive(Deserialize)]
+    struct OracleEqRun {
+        rid: String,
+        sa_g: f64,
+        sa_raw: f64,
+        scale: f64,
+        collapsed: bool,
+        coll_story: usize,
+        peak_idrs: Vec<f64>,
+        roof_max_m: f64,
+    }
+
+    /// Strict OpenSeesPy 3.8.0 oracle verification:
+    /// validates every model and damping case independently (rejecting empty `eq_runs`),
+    /// checks pushover convergence to target, validates `sa_g` vs `sa_raw * scale / G_ACC`,
+    /// enforces outcome/story/magnitude invariants on oracle rows, disables unused trace
+    /// recording, and returns `Err` on any tolerance or invariant breach.
+    fn cmd_verify_oracle(oracle_path: &Path, catalog_path: &Path) -> Result<(), String> {
+        const PERIOD_TOL_PCT: f64 = 0.10;
+        const SA_RAW_TOL_PCT: f64 = 0.10;
+        const SA_G_CONSISTENCY_REL_TOL: f64 = 1e-4;
+        const PUSHOVER_TOL_PCT: f64 = 0.50;
+        const NONCOLL_IDR_TOL_PCT: f64 = 5.0;
+        const NONCOLL_ROOF_TOL_PCT: f64 = 2.0;
+
+        let raw = fs::read_to_string(oracle_path)
+            .map_err(|e| format!("Read oracle {}: {e}", oracle_path.display()))?;
+        let oracle: OracleFile =
+            serde_json::from_str(&raw).map_err(|e| format!("Parse oracle: {e}"))?;
+        if oracle.models.is_empty() {
+            return Err("Oracle file contains zero models".into());
+        }
+        let catalog = load_catalog_bin(catalog_path)?;
+        let rec_map = build_unique_record_map(&catalog)?;
+
+        println!("=============================================================================");
+        println!("STABILEO v{PKG_VERSION} vs OPENSEESPY 3.8.0 UNIT-TEST ORACLE VERIFICATION");
+        println!("=============================================================================");
+
+        let mut max_period_err_pct = 0.0_f64;
+        let mut max_pushover_err_pct = 0.0_f64;
+        let mut max_idr_err_pct = 0.0_f64;
+        let mut max_story_idr_err_pct = 0.0_f64;
+        let mut max_roof_err_pct = 0.0_f64;
+        let mut max_sa_raw_err_pct = 0.0_f64;
+        let mut eq_count = 0usize;
+        let mut eq_collapse_agree = 0usize;
+        let mut eq_story_agree = 0usize;
+        let mut failures: Vec<String> = Vec::new();
+
+        for (mkey, mval) in &oracle.models {
+            if mval.damping_cases.is_empty() {
+                failures.push(format!("Model {mkey} has zero damping_cases"));
+                continue;
+            }
+            let (n, variant, raw_var) = parse_model_key(mkey)?;
+            let mut cfg = SmfDesignConfig::new(n, variant);
+            cfg.variant_label = Some(raw_var.to_string());
+            let spec = try_design_3bay_smf(&cfg)?;
+            let model = SmfModel2D::build(spec)?;
+            let h_tot = (n as f64) * model.spec().h_story;
+            let po = model.run_pushover(0.005, 0.08)?;
+            if po.max_force_res_rel.is_none() {
+                failures.push(format!("{mkey}: pushover converged zero increments"));
+            }
+
+            let p_preview: Vec<String> = model
+                .modal()
+                .periods
+                .iter()
+                .take(3)
+                .enumerate()
+                .map(|(k, &t)| format!("T{}={t:.5}s", k + 1))
+                .collect();
+            println!(
+                "\nModel {mkey}: eigen_res={:.2e} | {} | Vmax={:.1}kN",
+                model.modal().max_eigen_residual,
+                p_preview.join(" "),
+                po.v_max_n / 1e3
+            );
+
+            for (dname, dcase) in &mval.damping_cases {
+                let dmode = parse_oracle_damping(dname)?;
+                if dcase.periods_s.is_empty() {
+                    failures.push(format!("{mkey}/{dname}: empty periods_s"));
+                }
+                if dcase.periods_s.len() > model.modal().periods.len() {
+                    failures.push(format!(
+                        "{mkey}/{dname}: oracle has {} periods > model's {}",
+                        dcase.periods_s.len(),
+                        model.modal().periods.len()
+                    ));
+                }
+                let mut p_err_max = 0.0_f64;
+                for (k, &p_ref) in dcase.periods_s.iter().enumerate() {
+                    if !p_ref.is_finite() || p_ref <= 0.0 {
+                        failures.push(format!(
+                            "{mkey}/{dname}: invalid reference period[{k}]={p_ref}"
+                        ));
+                        continue;
+                    }
+                    if k < model.modal().periods.len() {
+                        let e = 100.0 * (model.modal().periods[k] - p_ref).abs() / p_ref;
+                        p_err_max = p_err_max.max(e);
+                    }
+                }
+                if !dcase.pushover_vmax_n.is_finite() || dcase.pushover_vmax_n <= 0.0 {
+                    failures.push(format!(
+                        "{mkey}/{dname}: invalid reference pushover_Vmax_N={}",
+                        dcase.pushover_vmax_n
+                    ));
+                    continue;
+                }
+                // Enforce oracle-defined pushover stopping condition (or full convergence to 0.08 target):
+                // - When the oracle supplies a reference curve (`pushover_roof_m`, `pushover_Vbase_N`),
+                //   require Stabileo to pass the oracle's peak-strength drift AND either converge to
+                //   the full 0.08 target, match the oracle's own stopping drift, or enter the verified
+                //   descending post-peak softening branch (`v_last < 0.95 * v_max`), plus match the
+                //   reference curve pointwise along their shared displacement domain.
+                // - When no reference curve is provided, require strict `po.converged_to_target`.
+                match (&dcase.pushover_roof_m, &dcase.pushover_vbase_n) {
+                    (Some(ref_u), Some(ref_v)) => {
+                        if ref_u.is_empty()
+                            || ref_u.len() != ref_v.len()
+                            || ref_u.iter().any(|v| !v.is_finite() || *v < 0.0)
+                            || ref_v.iter().any(|v| !v.is_finite())
+                        {
+                            failures.push(format!(
+                                "{mkey}/{dname}: invalid reference pushover curve arrays"
+                            ));
+                        } else {
+                            let ref_u_end = ref_u.last().copied().unwrap_or(0.0);
+                            let ref_end_drift = ref_u_end / h_tot;
+                            let ref_peak_idx = ref_v
+                                .iter()
+                                .enumerate()
+                                .max_by(|(_, a), (_, b)| a.total_cmp(b))
+                                .map(|(i, _)| i)
+                                .unwrap_or(0);
+                            let ref_peak_drift = ref_u[ref_peak_idx] / h_tot;
+                            let po_v_last = po.v_base_n.last().copied().unwrap_or(0.0);
+                            let passed_peak_softening = po.achieved_roof_drift >= ref_peak_drift
+                                && (po_v_last < 0.95 * po.v_max_n
+                                    || po.achieved_roof_drift >= ref_end_drift * 0.98);
+                            if !po.converged_to_target && !passed_peak_softening {
+                                failures.push(format!(
+                                    "{mkey}/{dname}: pushover terminated prematurely at drift {:.4} (oracle peak at {:.4}, end at {:.4})",
+                                    po.achieved_roof_drift, ref_peak_drift, ref_end_drift
+                                ));
+                            }
+                            // Verify pointwise pushover curve parity along shared converged prefix
+                            let po_u_end = po.roof_disp_m.last().copied().unwrap_or(0.0);
+                            let mut max_curve_err_pct = 0.0_f64;
+                            for (&ur, &vr) in ref_u.iter().zip(ref_v.iter()) {
+                                if ur > po_u_end + 1e-9 {
+                                    break;
+                                }
+                                let idx = po
+                                    .roof_disp_m
+                                    .partition_point(|&u| u < ur)
+                                    .min(po.roof_disp_m.len().saturating_sub(1));
+                                let v_interp = if idx == 0 {
+                                    po.v_base_n[0]
+                                } else {
+                                    let u0 = po.roof_disp_m[idx - 1];
+                                    let u1 = po.roof_disp_m[idx];
+                                    let v0 = po.v_base_n[idx - 1];
+                                    let v1 = po.v_base_n[idx];
+                                    if (u1 - u0).abs() > 1e-12 {
+                                        let t = ((ur - u0) / (u1 - u0)).clamp(0.0, 1.0);
+                                        v0 + t * (v1 - v0)
+                                    } else {
+                                        v1
+                                    }
+                                };
+                                let err_pct =
+                                    100.0 * (v_interp - vr).abs() / dcase.pushover_vmax_n;
+                                max_curve_err_pct = max_curve_err_pct.max(err_pct);
+                            }
+                            if max_curve_err_pct > 2.0 {
+                                failures.push(format!(
+                                    "{mkey}/{dname}: pushover curve pointwise error {max_curve_err_pct:.3}% > 2.0%"
+                                ));
+                            }
+                        }
+                    }
+                    (Some(_), None) | (None, Some(_)) => {
+                        failures.push(format!(
+                            "{mkey}/{dname}: partial oracle pushover curve (must provide both pushover_roof_m and pushover_Vbase_N)"
+                        ));
+                    }
+                    (None, None) => {
+                        if !po.converged_to_target {
+                            failures.push(format!(
+                                "{mkey}/{dname}: pushover failed to converge to target roof drift 0.08 (achieved {:.4})",
+                                po.achieved_roof_drift
+                            ));
+                        }
+                    }
+                }
+                let po_err =
+                    100.0 * (po.v_max_n - dcase.pushover_vmax_n).abs() / dcase.pushover_vmax_n;
+                max_period_err_pct = max_period_err_pct.max(p_err_max);
+                max_pushover_err_pct = max_pushover_err_pct.max(po_err);
+                if p_err_max > PERIOD_TOL_PCT {
+                    failures.push(format!(
+                        "{mkey}/{dname}: period error {p_err_max:.4}% > {PERIOD_TOL_PCT}%"
+                    ));
+                }
+                if po_err > PUSHOVER_TOL_PCT {
+                    failures.push(format!(
+                        "{mkey}/{dname}: pushover Vmax error {po_err:.4}% > {PUSHOVER_TOL_PCT}%"
+                    ));
+                }
                 println!(
-                    "  [{key:26}] steel={:6.2}t ({:+5.1}%) | T1={:.3}s | Sa_GM={:.3}g ({:+5.1}%, HO6={:+5.1}%) | Upper={:4.1}% | E_res_med={:.1e} | {:.1}s",
-                    res.steel_tons,
-                    d_steel,
-                    res.periods_s[0],
-                    res.sa_coll_g_gm_all.point,
-                    d_cmr,
-                    d_ho,
-                    100.0 * res.upper_half_coll_frac_all.point,
-                    res.energy_res_median_precollapse,
-                    res.elapsed_s
+                    "  [{dname:16}] max_period_err={p_err_max:.4}% | Vmax_err={po_err:.4}% (Stab={:.1}kN vs OPS={:.1}kN)",
+                    po.v_max_n / 1e3,
+                    dcase.pushover_vmax_n / 1e3
                 );
-                core_matrix.insert(key, res);
+
+                if dcase.eq_runs.is_empty() {
+                    failures.push(format!("{mkey}/{dname}: empty eq_runs"));
+                    continue;
+                }
+
+                for (ekey, erun) in &dcase.eq_runs {
+                    let rec = rec_map.get(erun.rid.as_str()).ok_or_else(|| {
+                        format!("Missing record '{}' for {mkey}/{dname}/{ekey}", erun.rid)
+                    })?;
+                    if !erun.sa_g.is_finite() || erun.sa_g <= 0.0 {
+                        failures.push(format!(
+                            "{mkey}/{dname}/{ekey}: invalid oracle sa_g={}",
+                            erun.sa_g
+                        ));
+                        continue;
+                    }
+                    if !erun.sa_raw.is_finite() || erun.sa_raw <= 0.0 {
+                        failures.push(format!(
+                            "{mkey}/{dname}/{ekey}: invalid oracle sa_raw={}",
+                            erun.sa_raw
+                        ));
+                        continue;
+                    }
+                    if !erun.scale.is_finite() || erun.scale <= 0.0 {
+                        failures.push(format!(
+                            "{mkey}/{dname}/{ekey}: invalid oracle scale={}",
+                            erun.scale
+                        ));
+                        continue;
+                    }
+                    let implied_sa_g = erun.sa_raw * erun.scale / G_ACC;
+                    let sa_g_rel_err = (implied_sa_g - erun.sa_g).abs() / erun.sa_g;
+                    if !sa_g_rel_err.is_finite() || sa_g_rel_err > SA_G_CONSISTENCY_REL_TOL {
+                        failures.push(format!(
+                            "{mkey}/{dname}/{ekey}: oracle sa_g={} inconsistent with sa_raw*scale/g={implied_sa_g:.6} (rel_err={sa_g_rel_err:.3e})",
+                            erun.sa_g
+                        ));
+                        continue;
+                    }
+                    if !erun.collapsed && erun.coll_story != 0 {
+                        failures.push(format!(
+                            "{mkey}/{dname}/{ekey}: surviving oracle entry has nonzero coll_story={}",
+                            erun.coll_story
+                        ));
+                        continue;
+                    }
+                    if erun.collapsed && (erun.coll_story == 0 || erun.coll_story > n) {
+                        failures.push(format!(
+                            "{mkey}/{dname}/{ekey}: collapsed oracle entry has invalid coll_story={} for {n}-story model",
+                            erun.coll_story
+                        ));
+                        continue;
+                    }
+                    if erun.peak_idrs.len() != n {
+                        failures.push(format!(
+                            "{mkey}/{dname}/{ekey}: oracle peak_idrs len {} != n_stories {n}",
+                            erun.peak_idrs.len()
+                        ));
+                        continue;
+                    }
+                    if erun.peak_idrs.iter().any(|&v| !v.is_finite() || v < 0.0) {
+                        failures.push(format!(
+                            "{mkey}/{dname}/{ekey}: oracle peak_idrs contains negative or nonfinite value"
+                        ));
+                        continue;
+                    }
+                    if !erun.roof_max_m.is_finite() || erun.roof_max_m < 0.0 {
+                        failures.push(format!(
+                            "{mkey}/{dname}/{ekey}: oracle roof_max_m={} is negative or nonfinite",
+                            erun.roof_max_m
+                        ));
+                        continue;
+                    }
+
+                    let sa_raw_s = sdof_sa_exact_checked(
+                        &rec.accel_ms2,
+                        rec.dt_s,
+                        model.modal().periods[0],
+                        0.05,
+                    )?;
+                    let sa_err = 100.0 * (sa_raw_s - erun.sa_raw).abs() / erun.sa_raw;
+                    max_sa_raw_err_pct = max_sa_raw_err_pct.max(sa_err);
+                    if sa_err > SA_RAW_TOL_PCT {
+                        failures.push(format!(
+                            "{mkey}/{dname}/{ekey}: Sa_raw error {sa_err:.4}% > {SA_RAW_TOL_PCT}%"
+                        ));
+                    }
+
+                    // Trace capture disabled in oracle verification (trace is unused)
+                    let res = model.run_time_history(
+                        &rec.accel_ms2,
+                        rec.dt_s,
+                        erun.scale,
+                        dmode,
+                        0.10,
+                        false,
+                    )?;
+                    let idr_max_s = res.peak_idrs.iter().copied().fold(0.0_f64, f64::max);
+                    let idr_max_o = erun.peak_idrs.iter().copied().fold(0.0_f64, f64::max);
+                    let idr_err = 100.0 * (idr_max_s - idr_max_o).abs() / idr_max_o.max(1e-9);
+                    let per_story_err = res
+                        .peak_idrs
+                        .iter()
+                        .zip(erun.peak_idrs.iter())
+                        .map(|(&s, &o)| 100.0 * (s - o).abs() / o.max(1e-4))
+                        .fold(0.0_f64, f64::max);
+                    let roof_err = 100.0 * (res.roof_max_m - erun.roof_max_m).abs()
+                        / erun.roof_max_m.max(1e-9);
+
+                    eq_count += 1;
+                    let coll_ok = res.collapsed == erun.collapsed && !res.nonconverged;
+                    let story_ok = res.coll_story == erun.coll_story;
+                    if coll_ok {
+                        eq_collapse_agree += 1;
+                    } else {
+                        failures.push(format!(
+                            "{mkey}/{dname}/{ekey}: collapse mismatch (Stab collapsed={} nonconv={} st={} vs OPS collapsed={} st={})",
+                            res.collapsed, res.nonconverged, res.coll_story, erun.collapsed, erun.coll_story
+                        ));
+                    }
+                    if coll_ok && story_ok {
+                        eq_story_agree += 1;
+                    } else if coll_ok {
+                        failures.push(format!(
+                            "{mkey}/{dname}/{ekey}: collapse story mismatch (Stab st={} vs OPS st={})",
+                            res.coll_story, erun.coll_story
+                        ));
+                    }
+
+                    if !erun.collapsed && !res.collapsed && !res.nonconverged {
+                        max_idr_err_pct = max_idr_err_pct.max(idr_err);
+                        max_story_idr_err_pct = max_story_idr_err_pct.max(per_story_err);
+                        max_roof_err_pct = max_roof_err_pct.max(roof_err);
+                        if per_story_err > NONCOLL_IDR_TOL_PCT {
+                            failures.push(format!(
+                                "{mkey}/{dname}/{ekey}: per-story IDR err {per_story_err:.2}% > {NONCOLL_IDR_TOL_PCT}%"
+                            ));
+                        }
+                        if roof_err > NONCOLL_ROOF_TOL_PCT {
+                            failures.push(format!(
+                                "{mkey}/{dname}/{ekey}: roof err {roof_err:.2}% > {NONCOLL_ROOF_TOL_PCT}%"
+                            ));
+                        }
+                    }
+                    println!(
+                        "    {ekey:34} | col={}/{} st={}/{} | maxIDR={:.4}/{:.4} (max:{:5.2}%, st:{:5.2}%) | roof={:.4}/{:.4} ({:5.2}%) | E_res={:.2e}",
+                        res.collapsed as u8,
+                        erun.collapsed as u8,
+                        res.coll_story,
+                        erun.coll_story,
+                        idr_max_s,
+                        idr_max_o,
+                        idr_err,
+                        per_story_err,
+                        res.roof_max_m,
+                        erun.roof_max_m,
+                        roof_err,
+                        res.energy_residual.unwrap_or(f64::NAN)
+                    );
+                }
             }
         }
-    }
 
-    // 2. Parametric Sensitivity Matrix on 8-Story SMF (Chopra-McKenna Modal Damping)
-    println!("\nRunning 8-story parametric sensitivity sweeps (eta, theta_p, zeta, P-Delta)...");
-    let mut sensitivity_matrix: BTreeMap<String, IdaSuiteResult> = BTreeMap::new();
+        println!("\n-----------------------------------------------------------------------------");
+        println!("SUMMARY:");
+        println!("  Max modal period error       : {max_period_err_pct:.5}% (tol <= {PERIOD_TOL_PCT}%)");
+        println!("  Max Sa_raw(T1) error         : {max_sa_raw_err_pct:.5}% (tol <= {SA_RAW_TOL_PCT}%)");
+        println!("  Max pushover Vmax error      : {max_pushover_err_pct:.5}% (tol <= {PUSHOVER_TOL_PCT}%)");
+        println!("  Collapse state agreement     : {eq_collapse_agree}/{eq_count}");
+        println!("  Collapse + story agreement   : {eq_story_agree}/{eq_count}");
+        println!("  Max non-coll max-IDR err     : {max_idr_err_pct:.4}%");
+        println!("  Max non-coll per-story IDR   : {max_story_idr_err_pct:.4}% (tol <= {NONCOLL_IDR_TOL_PCT}%)");
+        println!("  Max non-coll roof err        : {max_roof_err_pct:.4}% (tol <= {NONCOLL_ROOF_TOL_PCT}%)");
+        println!("-----------------------------------------------------------------------------");
 
-    // 2a. Amplification factor eta in {1.5, 2.0, 2.5, 3.0} for omega_upper & omega_iso
-    for &eta in &[1.5_f64, 2.0, 2.5, 3.0] {
-        for &var in &["omega_upper", "omega_iso"] {
-            let key = format!("sens_eta_{:.1}_{var}", eta);
-            let spec = design_3bay_smf_parametric(8, var, eta, 0.025, 0.020, 1.0);
-            let model = SmfModel2D::build(spec)?;
-            let res = run_ida_suite(&model, DampingMode::Modal { zeta: 0.05 }, &catalog, 7)?;
-            total_th_runs += res.total_runs;
-            println!(
-                "  [{key:28}] steel={:5.2}t | Sa_GM={:.3}g | Upper={:4.1}% | {:.1}s",
-                res.steel_tons,
-                res.sa_coll_g_gm_all.point,
-                100.0 * res.upper_half_coll_frac_all.point,
-                res.elapsed_s
-            );
-            sensitivity_matrix.insert(key, res);
+        if eq_count == 0 {
+            return Err("Oracle verification ran zero EQ comparisons".into());
         }
-    }
-
-    // 2b. Hinge ductility theta_p in {0.015, 0.025, 0.035} (col scales proportionally: 0.8x beam)
-    for &dp_b in &[0.015_f64, 0.025, 0.035] {
-        let dp_c = dp_b * 0.8;
-        for &var in &["baseline", "omega_upper", "omega_iso"] {
-            let key = format!("sens_dp_{:.3}_{var}", dp_b);
-            let spec = design_3bay_smf_parametric(8, var, 2.5, dp_b, dp_c, 1.0);
-            let model = SmfModel2D::build(spec)?;
-            let res = run_ida_suite(&model, DampingMode::Modal { zeta: 0.05 }, &catalog, 7)?;
-            total_th_runs += res.total_runs;
-            println!(
-                "  [{key:28}] Sa_GM={:.3}g | Upper={:4.1}% | {:.1}s",
-                res.sa_coll_g_gm_all.point,
-                100.0 * res.upper_half_coll_frac_all.point,
-                res.elapsed_s
-            );
-            sensitivity_matrix.insert(key, res);
+        if !failures.is_empty() {
+            let preview = failures.iter().take(10).cloned().collect::<Vec<_>>().join("\n  - ");
+            return Err(format!(
+                "Oracle verification failed {} check(s):\n  - {preview}",
+                failures.len()
+            ));
         }
+        Ok(())
     }
 
-    // 2c. Modal damping ratio zeta in {0.02, 0.03, 0.05}
-    for &zeta in &[0.02_f64, 0.03, 0.05] {
-        for &var in &["baseline", "omega_upper", "omega_iso"] {
-            let key = format!("sens_zeta_{:.0}pct_{var}", zeta * 100.0);
-            let spec = design_3bay_smf(8, var);
-            let model = SmfModel2D::build(spec)?;
-            let res = run_ida_suite(&model, DampingMode::Modal { zeta }, &catalog, 7)?;
-            total_th_runs += res.total_runs;
-            println!(
-                "  [{key:28}] Sa_GM={:.3}g | Upper={:4.1}% | {:.1}s",
-                res.sa_coll_g_gm_all.point,
-                100.0 * res.upper_half_coll_frac_all.point,
-                res.elapsed_s
-            );
-            sensitivity_matrix.insert(key, res);
-        }
+    #[derive(Serialize)]
+    struct ReferenceTraceOut {
+        rid: String,
+        sa_g: f64,
+        collapsed: bool,
+        nonconverged: bool,
+        coll_story: usize,
+        peak_idrs: Vec<f64>,
+        roof_max_m: f64,
+        roof_peak_time_s: f64,
+        /// Exact timestamps (s) paired 1-to-1 with `roof_trace_m`, preserving the true
+        /// accepted-substep roof peak and exact final accepted timestamp.
+        roof_trace_times_s: Vec<f64>,
+        roof_trace_m: Vec<f64>,
+        energy_residual: Option<f64>,
+        w_ext_j: f64,
+        e_kin_j: f64,
+        w_int_j: f64,
+        d_visc_j: f64,
     }
 
-    // 2d. P-Delta gravity multiplier in {0.0, 1.0, 1.2}
-    for &pd in &[0.0_f64, 1.0, 1.2] {
-        for &var in &["baseline", "omega_upper", "omega_iso"] {
-            let key = format!("sens_pdelta_{:.1}_{var}", pd);
-            let spec = design_3bay_smf_parametric(8, var, 2.5, 0.025, 0.020, pd);
-            let model = SmfModel2D::build(spec)?;
-            let res = run_ida_suite(&model, DampingMode::Modal { zeta: 0.05 }, &catalog, 7)?;
-            total_th_runs += res.total_runs;
-            println!(
-                "  [{key:28}] Sa_GM={:.3}g | Upper={:4.1}% | {:.1}s",
-                res.sa_coll_g_gm_all.point,
-                100.0 * res.upper_half_coll_frac_all.point,
-                res.elapsed_s
-            );
-            sensitivity_matrix.insert(key, res);
-        }
+    #[derive(Serialize)]
+    struct FlagshipCSuiteOutput {
+        meta: BTreeMap<String, serde_json::Value>,
+        core_matrix: BTreeMap<String, IdaSuiteResult>,
+        sensitivity_matrix: BTreeMap<String, IdaSuiteResult>,
+        pushovers: BTreeMap<String, PushoverResult>,
+        reference_traces: BTreeMap<String, BTreeMap<String, ReferenceTraceOut>>,
     }
 
-    // 3. Detailed reference traces at Sa(T1) = 0.80g (matching OpenSeesPy crosscheck!)
-    let bench_rids = [
-        "izmit1999_A_YPT_HNN",
-        "chichi1999_A_WNT0_HNE",
-        "laquila2009_IT_AQV_HNE",
-        "christchurch2011_NZ_CCCC_HN1",
-        "pazarcik2023_TK_3138_HNN",
-    ];
-    let rec_map: BTreeMap<&str, &GroundMotionRecord> =
-        catalog.iter().map(|r| (r.record_id.as_str(), r)).collect();
-    let mut reference_traces: BTreeMap<String, BTreeMap<String, ReferenceTraceOut>> = BTreeMap::new();
-    for &n in &[4usize, 8, 12, 20] {
-        for &var in &["baseline", "omega_upper", "omega_iso"] {
-            let spec = design_3bay_smf(n, var);
-            let model = SmfModel2D::build(spec)?;
-            let t1 = model.modal.periods[0];
-            let mut mtraces = BTreeMap::new();
-            for &rid in &bench_rids {
-                let rec = rec_map[rid];
-                let sa_raw = sdof_sa_exact(&rec.accel_ms2, rec.dt_s, t1, 0.05);
-                let scale = (0.80 * G_ACC) / sa_raw;
-                let tr = model.run_time_history(
-                    &rec.accel_ms2,
-                    rec.dt_s,
-                    scale,
-                    DampingMode::Modal { zeta: 0.05 },
-                    0.10,
-                    true,
-                );
-                mtraces.insert(
-                    rid.to_string(),
-                    ReferenceTraceOut {
-                        rid: rid.to_string(),
-                        sa_g: 0.80,
-                        collapsed: tr.collapsed,
-                        coll_story: tr.coll_story,
-                        peak_idrs: tr.peak_idrs,
-                        roof_max_m: tr.roof_max_m,
-                        roof_trace_every10: tr.roof_trace.iter().step_by(10).copied().collect(),
-                        energy_residual: tr.energy_residual,
-                        w_ext_j: tr.w_ext_j,
-                        e_kin_j: tr.e_kin_j,
-                        w_int_j: tr.w_int_j,
-                        d_visc_j: tr.d_visc_j,
-                    },
-                );
+    fn cmd_run_suite(catalog_path: &Path, out_path: &Path) -> Result<(), String> {
+        ensure_distinct_paths(catalog_path, out_path, "catalog", "out_path")?;
+        let t_start = Instant::now();
+        let catalog = load_catalog_bin(catalog_path)?;
+        let rec_map = build_unique_record_map(&catalog)?;
+        let catalog_fp = compute_catalog_fingerprint(&catalog);
+        let bench_rids = [
+            "izmit1999_A_YPT_HNN",
+            "chichi1999_A_WNT0_HNE",
+            "laquila2009_IT_AQV_HNE",
+            "christchurch2011_NZ_CCCC_HN1",
+            "pazarcik2023_TK_3138_HNN",
+        ];
+        preflight_records(&rec_map, &bench_rids)?;
+        let n_recs = catalog.len();
+
+        println!("=============================================================================");
+        println!("STABILEO v{PKG_VERSION} PARALLEL {n_recs}-EQ IDA CAMPAIGN (FLAGSHIP C)");
+        println!("Loaded {n_recs} earthquake records from {}", catalog_path.display());
+        println!("=============================================================================");
+
+        let heights = [4usize, 8, 12, 20];
+        let variants = ["baseline", "asce_k2", "park_medina", "omega_upper", "omega_iso"];
+        let dampings = [
+            ("modal", DampingMode::Modal { zeta: 0.05 }),
+            ("rayleigh", DampingMode::RayleighTangent { zeta: 0.05 }),
+        ];
+
+        let mut core_matrix: BTreeMap<String, IdaSuiteResult> = BTreeMap::new();
+        let mut pushovers: BTreeMap<String, PushoverResult> = BTreeMap::new();
+        let mut total_ida_runs = 0u64;
+
+        for &n in &heights {
+            for &var in &variants {
+                let spec = design_3bay_smf(n, var)?;
+                let model = SmfModel2D::build(spec)?;
+                let po_full = model.run_pushover(0.005, 0.08)?;
+                pushovers.insert(format!("{n}st_{var}"), compact_pushover(&po_full, 4));
+
+                for &(dlabel, dmode) in &dampings {
+                    let key = format!("{n}st_{var}_{dlabel}");
+                    let res = run_ida_suite(&model, dmode, &catalog, 7)?;
+                    total_ida_runs = total_ida_runs
+                        .checked_add(res.total_runs as u64)
+                        .ok_or("Overflow summing IDA runs")?;
+                    println!(
+                        "  [{key:26}] steel={:6.2}t | T1={:.3}s | Sa_GM={:.3}g | Upper={:4.1}% | dr/unr/cen={}/{}/{} | {:.1}s",
+                        res.steel_tons,
+                        res.periods_s[0],
+                        res.sa_coll_g_gm_all.map_or(f64::NAN, |c| c.point),
+                        100.0 * res.upper_half_coll_frac_all.map_or(f64::NAN, |c| c.point),
+                        res.n_coll_drift_threshold,
+                        res.n_unresolved,
+                        res.n_censored,
+                        res.elapsed_s.unwrap_or(0.0)
+                    );
+                    core_matrix.insert(key, res);
+                }
             }
-            reference_traces.insert(format!("{n}st_{var}"), mtraces);
         }
-    }
 
-    let total_elapsed = t_start.elapsed().as_secs_f64();
-    let mut meta = BTreeMap::new();
-    meta.insert("solver".into(), serde_json::json!("Stabileo (dedaliano-engine 0.4.0 Rust + Rayon)"));
-    meta.insert("n_records".into(), serde_json::json!(n_recs));
-    meta.insert("n_core_suites".into(), serde_json::json!(core_matrix.len()));
-    meta.insert("n_sensitivity_suites".into(), serde_json::json!(sensitivity_matrix.len()));
-    meta.insert("total_nonlinear_time_histories".into(), serde_json::json!(total_th_runs));
-    meta.insert("total_elapsed_s".into(), serde_json::json!(total_elapsed));
-    meta.insert(
-        "throughput_runs_per_sec".into(),
-        serde_json::json!((total_th_runs as f64) / total_elapsed.max(1e-6)),
-    );
+        println!("\nRunning 8-story parametric sensitivity sweeps (eta, theta_p, zeta, P-Delta)...");
+        let mut sensitivity_matrix: BTreeMap<String, IdaSuiteResult> = BTreeMap::new();
 
-    let out = FlagshipCSuiteOutput {
-        meta,
-        core_matrix,
-        sensitivity_matrix,
-        pushovers,
-        reference_traces,
-    };
-    let json = serde_json::to_string_pretty(&out).map_err(|e| format!("Serialize: {e}"))?;
-    fs::write(out_path, json).map_err(|e| format!("Write {out_path}: {e}"))?;
-    println!(
-        "\nSTABILEO FLAGSHIP C SUITE COMPLETE: {} suites, {} nonlinear time-histories in {:.1}s ({:.1} runs/s) -> {out_path}",
-        out.core_matrix.len() + out.sensitivity_matrix.len(),
-        total_th_runs,
-        total_elapsed,
-        (total_th_runs as f64) / total_elapsed.max(1e-6)
-    );
-    Ok(())
-}
+        for &eta in &[1.5_f64, 2.0, 2.5, 3.0] {
+            for &var in &["omega_upper", "omega_iso"] {
+                let key = format!("sens_eta_{eta:.1}_{var}");
+                let mut cfg = SmfDesignConfig::new(8, DesignVariant::from_str(var)?);
+                cfg.variant_label = Some(var.to_string());
+                cfg.eta = eta;
+                let model = SmfModel2D::build(try_design_3bay_smf(&cfg)?)?;
+                let res = run_ida_suite(&model, DampingMode::Modal { zeta: 0.05 }, &catalog, 7)?;
+                total_ida_runs = total_ida_runs
+                    .checked_add(res.total_runs as u64)
+                    .ok_or("Overflow summing IDA runs")?;
+                sensitivity_matrix.insert(key, res);
+            }
+        }
+        for &dp_b in &[0.015_f64, 0.025, 0.035] {
+            for &var in &["baseline", "omega_upper", "omega_iso"] {
+                let key = format!("sens_dp_{dp_b:.3}_{var}");
+                let mut cfg = SmfDesignConfig::new(8, DesignVariant::from_str(var)?);
+                cfg.variant_label = Some(var.to_string());
+                cfg.beam_dp = dp_b;
+                cfg.col_dp = dp_b * 0.8;
+                let model = SmfModel2D::build(try_design_3bay_smf(&cfg)?)?;
+                let res = run_ida_suite(&model, DampingMode::Modal { zeta: 0.05 }, &catalog, 7)?;
+                total_ida_runs = total_ida_runs
+                    .checked_add(res.total_runs as u64)
+                    .ok_or("Overflow summing IDA runs")?;
+                sensitivity_matrix.insert(key, res);
+            }
+        }
+        for &zeta in &[0.02_f64, 0.03, 0.05] {
+            for &var in &["baseline", "omega_upper", "omega_iso"] {
+                let key = format!("sens_zeta_{:.0}pct_{var}", zeta * 100.0);
+                let model = SmfModel2D::build(design_3bay_smf(8, var)?)?;
+                let res = run_ida_suite(&model, DampingMode::Modal { zeta }, &catalog, 7)?;
+                total_ida_runs = total_ida_runs
+                    .checked_add(res.total_runs as u64)
+                    .ok_or("Overflow summing IDA runs")?;
+                sensitivity_matrix.insert(key, res);
+            }
+        }
+        for &pd in &[0.0_f64, 1.0, 1.2] {
+            for &var in &["baseline", "omega_upper", "omega_iso"] {
+                let key = format!("sens_pdelta_{pd:.1}_{var}");
+                let mut cfg = SmfDesignConfig::new(8, DesignVariant::from_str(var)?);
+                cfg.variant_label = Some(var.to_string());
+                cfg.pdelta_factor = pd;
+                let model = SmfModel2D::build(try_design_3bay_smf(&cfg)?)?;
+                let res = run_ida_suite(&model, DampingMode::Modal { zeta: 0.05 }, &catalog, 7)?;
+                total_ida_runs = total_ida_runs
+                    .checked_add(res.total_runs as u64)
+                    .ok_or("Overflow summing IDA runs")?;
+                sensitivity_matrix.insert(key, res);
+            }
+        }
 
-fn cmd_append_cgl(catalog_path: &str, json_path: &str) -> Result<(), String> {
-    let t_start = Instant::now();
-    let catalog = load_catalog_bin(catalog_path)?;
-    let raw = fs::read_to_string(json_path).map_err(|e| format!("Read {json_path}: {e}"))?;
-    let mut doc: serde_json::Value =
-        serde_json::from_str(&raw).map_err(|e| format!("Parse {json_path}: {e}"))?;
+        let mut reference_traces: BTreeMap<String, BTreeMap<String, ReferenceTraceOut>> =
+            BTreeMap::new();
+        let mut trace_runs = 0u64;
+        for &n in &[4usize, 8, 12, 20] {
+            for &var in &["baseline", "omega_upper", "omega_iso"] {
+                let model = SmfModel2D::build(design_3bay_smf(n, var)?)?;
+                let t1 = model.modal().periods[0];
+                let mut mtraces = BTreeMap::new();
+                for &rid in &bench_rids {
+                    let rec = rec_map[rid];
+                    let (_, scale) = compute_intensity_scale(rec, t1, 0.05, 0.80 * G_ACC)?;
+                    let tr = model.run_time_history(
+                        &rec.accel_ms2,
+                        rec.dt_s,
+                        scale,
+                        DampingMode::Modal { zeta: 0.05 },
+                        0.10,
+                        true,
+                    )?;
+                    trace_runs += 1;
+                    let (roof_trace_times_s, roof_trace_m) =
+                        subsample_curve_preserving_peak_and_end(
+                            &tr.roof_trace_times_s,
+                            &tr.roof_trace,
+                            10,
+                        );
+                    mtraces.insert(
+                        rid.to_string(),
+                        ReferenceTraceOut {
+                            rid: rid.to_string(),
+                            sa_g: 0.80,
+                            collapsed: tr.collapsed,
+                            nonconverged: tr.nonconverged,
+                            coll_story: tr.coll_story,
+                            peak_idrs: tr.peak_idrs,
+                            roof_max_m: tr.roof_max_m,
+                            roof_peak_time_s: tr.roof_peak_time_s,
+                            roof_trace_times_s,
+                            roof_trace_m,
+                            energy_residual: tr.energy_residual,
+                            w_ext_j: tr.w_ext_j,
+                            e_kin_j: tr.e_kin_j,
+                            w_int_j: tr.w_int_j,
+                            d_visc_j: tr.d_visc_j,
+                        },
+                    );
+                }
+                reference_traces.insert(format!("{n}st_{var}"), mtraces);
+            }
+        }
 
-    let heights = [4usize, 8, 12, 20];
-    let dampings = [
-        ("modal", DampingMode::Modal { zeta: 0.05 }),
-        ("rayleigh", DampingMode::RayleighTangent { zeta: 0.05 }),
-    ];
+        let total_elapsed = t_start.elapsed().as_secs_f64();
+        let total_all_runs = total_ida_runs
+            .checked_add(trace_runs)
+            .ok_or("Overflow summing total runs")?;
+        let mut meta = BTreeMap::new();
+        meta.insert(
+            "solver".into(),
+            serde_json::json!(format!("Stabileo (dedaliano-engine {PKG_VERSION} Rust + Rayon)")),
+        );
+        meta.insert(
+            "campaign_format".into(),
+            serde_json::json!(CAMPAIGN_FORMAT_V2_FIXED7),
+        );
+        meta.insert("document_generation".into(), serde_json::json!(1u64));
+        meta.insert("ida_n_bisect".into(), serde_json::json!(7u64));
+        meta.insert("ida_rel_tol".into(), serde_json::Value::Null);
+        meta.insert("catalog_fingerprint".into(), serde_json::json!(catalog_fp));
+        meta.insert("n_records".into(), serde_json::json!(n_recs));
+        meta.insert("n_core_suites".into(), serde_json::json!(core_matrix.len()));
+        meta.insert(
+            "n_sensitivity_suites".into(),
+            serde_json::json!(sensitivity_matrix.len()),
+        );
+        // Stored-dataset totals (always recomputed consistently on upsert)
+        meta.insert(
+            "stored_ida_time_histories".into(),
+            serde_json::json!(total_ida_runs),
+        );
+        meta.insert(
+            "stored_trace_time_histories".into(),
+            serde_json::json!(trace_runs),
+        );
+        meta.insert(
+            "stored_total_time_histories".into(),
+            serde_json::json!(total_all_runs),
+        );
+        // Execution telemetry from initial campaign creation
+        meta.insert(
+            "initial_run_ida_time_histories".into(),
+            serde_json::json!(total_ida_runs),
+        );
+        meta.insert(
+            "initial_run_elapsed_s".into(),
+            serde_json::json!(total_elapsed),
+        );
+        meta.insert(
+            "initial_run_throughput_runs_per_sec".into(),
+            serde_json::json!((total_all_runs as f64) / total_elapsed.max(1e-6)),
+        );
 
-    let mut added_runs = 0usize;
-    for &n in &heights {
-        let spec = design_3bay_smf(n, "chao_goel_lee");
-        let model = SmfModel2D::build(spec)?;
-        let po_full = model.run_pushover(0.005, 0.08)?;
-        let po_compact = PushoverResult {
-            roof_disp_m: po_full.roof_disp_m.iter().step_by(4).copied().collect(),
-            v_base_n: po_full.v_base_n.iter().step_by(4).copied().collect(),
-            v_max_n: po_full.v_max_n,
-            converged_to_target: po_full.converged_to_target,
-            achieved_roof_drift: po_full.achieved_roof_drift,
+        let out = FlagshipCSuiteOutput {
+            meta,
+            core_matrix,
+            sensitivity_matrix,
+            pushovers,
+            reference_traces,
         };
-        doc["pushovers"]
-            .as_object_mut()
-            .unwrap()
-            .insert(format!("{n}st_chao_goel_lee"), serde_json::to_value(po_compact).unwrap());
+        let json = serde_json::to_string_pretty(&out).map_err(|e| format!("Serialize: {e}"))?;
+        write_file_atomic(out_path, &json)?;
+        println!(
+            "\nSTABILEO SUITE COMPLETE: {} suites, {} IDA + {} trace TH runs in {:.1}s -> {}",
+            out.core_matrix.len() + out.sensitivity_matrix.len(),
+            total_ida_runs,
+            trace_runs,
+            total_elapsed,
+            out_path.display()
+        );
+        Ok(())
+    }
 
-        for &(dlabel, dmode) in &dampings {
-            let key = format!("{n}st_chao_goel_lee_{dlabel}");
-            let res = run_ida_suite(&model, dmode, &catalog, 7)?;
-            added_runs += res.total_runs;
+    fn checked_sum_suite_runs(
+        obj: &serde_json::Map<String, serde_json::Value>,
+        section: &str,
+    ) -> Result<u64, String> {
+        let mut total = 0u64;
+        for (k, v) in obj {
+            let runs = v
+                .get("total_runs")
+                .and_then(|r| r.as_u64())
+                .ok_or_else(|| {
+                    format!("{section}.{k} missing valid non-negative integer total_runs")
+                })?;
+            total = total
+                .checked_add(runs)
+                .ok_or_else(|| format!("Overflow summing total_runs at {section}.{k}"))?;
+        }
+        Ok(total)
+    }
+
+    fn checked_count_reference_traces(
+        val: Option<&serde_json::Value>,
+    ) -> Result<u64, String> {
+        let Some(v) = val else {
+            return Ok(0);
+        };
+        let outer = v
+            .as_object()
+            .ok_or_else(|| "reference_traces must be a JSON object".to_string())?;
+        let mut total = 0u64;
+        for (mkey, inner) in outer {
+            let inner_map = inner
+                .as_object()
+                .ok_or_else(|| format!("reference_traces.{mkey} must be a JSON object"))?;
+            total = total
+                .checked_add(inner_map.len() as u64)
+                .ok_or_else(|| format!("Overflow counting reference_traces at {mkey}"))?;
+        }
+        Ok(total)
+    }
+
+    /// Validate that an existing JSON campaign document is a compatible fixed-7 V2 campaign
+    /// generated against the EXACT same ground-motion catalog (records, sample intervals,
+    /// samples, and regime grouping metadata) before running any CGL simulations.
+    fn validate_append_cgl_document(
+        doc: &serde_json::Value,
+        catalog: &[GroundMotionRecord],
+        catalog_fp: &str,
+        json_path: &Path,
+    ) -> Result<(), String> {
+        let root = doc
+            .as_object()
+            .ok_or_else(|| format!("{}: top-level JSON must be an object", json_path.display()))?;
+        if root.contains_key("ablation_matrix") || root.contains_key("mechanism_traces") {
+            return Err(format!(
+                "{}: appears to be a V3 campaign document; append-cgl only targets V2 fixed-7 campaigns",
+                json_path.display()
+            ));
+        }
+        let meta = root
+            .get("meta")
+            .and_then(|v| v.as_object())
+            .ok_or_else(|| format!("{}: missing required object key 'meta'", json_path.display()))?;
+        let core = root
+            .get("core_matrix")
+            .and_then(|v| v.as_object())
+            .ok_or_else(|| {
+                format!(
+                    "{}: missing required object key 'core_matrix'",
+                    json_path.display()
+                )
+            })?;
+        let _pushovers = root
+            .get("pushovers")
+            .and_then(|v| v.as_object())
+            .ok_or_else(|| {
+                format!(
+                    "{}: missing required object key 'pushovers'",
+                    json_path.display()
+                )
+            })?;
+
+        let fmt = meta
+            .get("campaign_format")
+            .and_then(|v| v.as_str())
+            .ok_or_else(|| {
+                format!(
+                    "{}: missing required string meta.campaign_format (expected '{CAMPAIGN_FORMAT_V2_FIXED7}')",
+                    json_path.display()
+                )
+            })?;
+        if fmt != CAMPAIGN_FORMAT_V2_FIXED7 {
+            return Err(format!(
+                "{}: incompatible campaign_format '{fmt}' (expected '{CAMPAIGN_FORMAT_V2_FIXED7}')",
+                json_path.display()
+            ));
+        }
+        let n_bisect = meta
+            .get("ida_n_bisect")
+            .and_then(|v| v.as_u64())
+            .ok_or_else(|| format!("{}: missing integer meta.ida_n_bisect", json_path.display()))?;
+        if n_bisect != 7 {
+            return Err(format!(
+                "{}: incompatible meta.ida_n_bisect={n_bisect} (expected 7)",
+                json_path.display()
+            ));
+        }
+        if !meta.get("ida_rel_tol").is_some_and(|v| v.is_null()) {
+            return Err(format!(
+                "{}: incompatible meta.ida_rel_tol (expected null for fixed-7 campaign)",
+                json_path.display()
+            ));
+        }
+        let prev_n_recs = meta
+            .get("n_records")
+            .and_then(|v| v.as_u64())
+            .ok_or_else(|| {
+                format!(
+                    "{}: missing or invalid integer meta.n_records",
+                    json_path.display()
+                )
+            })?;
+        if prev_n_recs != catalog.len() as u64 {
+            return Err(format!(
+                "Catalog mismatch: {} requires {} records, supplied catalog has {}",
+                json_path.display(),
+                prev_n_recs,
+                catalog.len()
+            ));
+        }
+        let stored_fp = meta
+            .get("catalog_fingerprint")
+            .and_then(|v| v.as_str())
+            .ok_or_else(|| {
+                format!(
+                    "{}: missing required string meta.catalog_fingerprint",
+                    json_path.display()
+                )
+            })?;
+        if stored_fp != catalog_fp {
+            return Err(format!(
+                "Catalog fingerprint mismatch for {}: document has '{stored_fp}', supplied catalog has '{catalog_fp}'",
+                json_path.display()
+            ));
+        }
+
+        // Cross-check existing suites' record IDs, regime grouping, and valid total_runs upfront
+        let expected_ids: Vec<&str> = catalog.iter().map(|r| r.record_id.as_str()).collect();
+        let mut expected_regimes: BTreeMap<&str, u64> = BTreeMap::new();
+        for rec in catalog {
+            *expected_regimes.entry(rec.regime.as_str()).or_insert(0) += 1;
+        }
+        let check_matrix = |map: &serde_json::Map<String, serde_json::Value>,
+                            section: &str|
+         -> Result<(), String> {
+            let _ = checked_sum_suite_runs(map, section)?;
+            for (k, suite) in map {
+                let ids = suite
+                    .get("per_record_ids")
+                    .and_then(|v| v.as_array())
+                    .ok_or_else(|| format!("{section}.{k} missing per_record_ids array"))?;
+                if ids.len() != expected_ids.len() {
+                    return Err(format!(
+                        "{section}.{k} per_record_ids length {} != catalog length {}",
+                        ids.len(),
+                        expected_ids.len()
+                    ));
+                }
+                for (i, (v, &exp)) in ids.iter().zip(expected_ids.iter()).enumerate() {
+                    if v.as_str() != Some(exp) {
+                        return Err(format!(
+                            "{section}.{k} per_record_ids[{i}] mismatch against supplied catalog"
+                        ));
+                    }
+                }
+                let regs = suite
+                    .get("regimes")
+                    .and_then(|v| v.as_object())
+                    .ok_or_else(|| format!("{section}.{k} missing regimes object"))?;
+                if regs.len() != expected_regimes.len() {
+                    return Err(format!(
+                        "{section}.{k} regime grouping count {} != catalog regime count {}",
+                        regs.len(),
+                        expected_regimes.len()
+                    ));
+                }
+                for (&rname, &rcount) in &expected_regimes {
+                    let stored_rcount = regs
+                        .get(rname)
+                        .and_then(|r| r.get("n_records"))
+                        .and_then(|n| n.as_u64());
+                    if stored_rcount != Some(rcount) {
+                        return Err(format!(
+                            "{section}.{k} regime '{rname}' count {stored_rcount:?} != catalog count {rcount}"
+                        ));
+                    }
+                }
+            }
+            Ok(())
+        };
+        check_matrix(core, "core_matrix")?;
+        if let Some(sens_val) = root.get("sensitivity_matrix") {
+            let sens = sens_val.as_object().ok_or_else(|| {
+                format!(
+                    "{}: sensitivity_matrix must be an object",
+                    json_path.display()
+                )
+            })?;
+            check_matrix(sens, "sensitivity_matrix")?;
+        }
+        let _ = checked_count_reference_traces(root.get("reference_traces"))?;
+        Ok(())
+    }
+
+    /// Append/replace Chao-Goel-Lee suites in an existing V2 fixed-7 campaign JSON safely:
+    /// acquires an exclusive sidecar lock, validates campaign format + solver config +
+    /// 128-bit catalog fingerprint + per-record/regime identity + totals upfront,
+    /// recomputes all stored-dataset totals with checked arithmetic (separate from
+    /// execution counters), verifies destination content hash did not change concurrently,
+    /// and publishes atomically.
+    fn cmd_append_cgl(catalog_path: &Path, json_path: &Path) -> Result<(), String> {
+        ensure_distinct_paths(catalog_path, json_path, "catalog", "json_path")?;
+        let t_start = Instant::now();
+        let catalog = load_catalog_bin(catalog_path)?;
+        let _ = build_unique_record_map(&catalog)?;
+        let catalog_fp = compute_catalog_fingerprint(&catalog);
+
+        let _lock_guard = acquire_exclusive_lock(json_path)?;
+
+        let raw = fs::read_to_string(json_path)
+            .map_err(|e| format!("Read {}: {e}", json_path.display()))?;
+        let initial_doc_hash = fnv128_hex(raw.as_bytes());
+        let mut doc: serde_json::Value = serde_json::from_str(&raw)
+            .map_err(|e| format!("Parse {}: {e}", json_path.display()))?;
+
+        validate_append_cgl_document(&doc, &catalog, &catalog_fp, json_path)?;
+
+        let heights = [4usize, 8, 12, 20];
+        let dampings = [
+            ("modal", DampingMode::Modal { zeta: 0.05 }),
+            ("rayleigh", DampingMode::RayleighTangent { zeta: 0.05 }),
+        ];
+
+        let mut added_runs = 0u64;
+        let mut new_pushovers: Vec<(String, serde_json::Value)> = Vec::new();
+        let mut new_suites: Vec<(String, serde_json::Value)> = Vec::new();
+
+        for &n in &heights {
+            let model = SmfModel2D::build(design_3bay_smf(n, "chao_goel_lee")?)?;
+            let po_full = model.run_pushover(0.005, 0.08)?;
+            let po_val = serde_json::to_value(compact_pushover(&po_full, 4))
+                .map_err(|e| format!("Serialize pushover: {e}"))?;
+            new_pushovers.push((format!("{n}st_chao_goel_lee"), po_val));
+
+            for &(dlabel, dmode) in &dampings {
+                let key = format!("{n}st_chao_goel_lee_{dlabel}");
+                let res = run_ida_suite(&model, dmode, &catalog, 7)?;
+                added_runs = added_runs
+                    .checked_add(res.total_runs as u64)
+                    .ok_or("Overflow summing appended CGL runs")?;
+                let res_val = serde_json::to_value(&res)
+                    .map_err(|e| format!("Serialize suite {key}: {e}"))?;
+                new_suites.push((key, res_val));
+            }
+        }
+
+        if let Some(po_map) = doc["pushovers"].as_object_mut() {
+            for (k, v) in new_pushovers {
+                po_map.insert(k, v);
+            }
+        }
+        if let Some(core_map) = doc["core_matrix"].as_object_mut() {
+            for (k, v) in new_suites {
+                core_map.insert(k, v);
+            }
+        }
+
+        // Recompute ALL stored-dataset totals with checked arithmetic (idempotent & consistent!)
+        let core_obj = doc["core_matrix"]
+            .as_object()
+            .ok_or("core_matrix missing")?;
+        let n_core = core_obj.len();
+        let core_runs = checked_sum_suite_runs(core_obj, "core_matrix")?;
+        let sens_runs = match doc.get("sensitivity_matrix") {
+            Some(v) => {
+                let m = v
+                    .as_object()
+                    .ok_or("sensitivity_matrix must be an object")?;
+                checked_sum_suite_runs(m, "sensitivity_matrix")?
+            }
+            None => 0,
+        };
+        let stored_ida_runs = core_runs
+            .checked_add(sens_runs)
+            .ok_or("Overflow computing stored_ida_time_histories")?;
+        let stored_trace_runs = checked_count_reference_traces(doc.get("reference_traces"))?;
+        let stored_total_runs = stored_ida_runs
+            .checked_add(stored_trace_runs)
+            .ok_or("Overflow computing stored_total_time_histories")?;
+
+        let prev_gen = doc["meta"]
+            .get("document_generation")
+            .and_then(|v| v.as_u64())
+            .unwrap_or(1);
+        let next_gen = prev_gen
+            .checked_add(1)
+            .ok_or("document_generation counter overflow")?;
+
+        // Update stored-dataset counters consistently and keep execution counters strictly separate
+        doc["meta"]["document_generation"] = serde_json::json!(next_gen);
+        doc["meta"]["n_core_suites"] = serde_json::json!(n_core);
+        doc["meta"]["stored_ida_time_histories"] = serde_json::json!(stored_ida_runs);
+        doc["meta"]["stored_trace_time_histories"] = serde_json::json!(stored_trace_runs);
+        doc["meta"]["stored_total_time_histories"] = serde_json::json!(stored_total_runs);
+        if let Some(meta_obj) = doc["meta"].as_object_mut() {
+            // Remove ambiguous legacy execution/dataset aliases if present so no contradictory totals persist
+            meta_obj.remove("ida_nonlinear_time_histories");
+            meta_obj.remove("trace_nonlinear_time_histories");
+            meta_obj.remove("total_nonlinear_time_histories");
+        }
+        doc["meta"]["last_append_cgl_runs"] = serde_json::json!(added_runs);
+        doc["meta"]["last_append_cgl_elapsed_s"] =
+            serde_json::json!(t_start.elapsed().as_secs_f64());
+
+        // Verify destination bytes were NOT modified concurrently before committing
+        verify_unchanged_before_commit(json_path, &initial_doc_hash)?;
+
+        let out = serde_json::to_string_pretty(&doc).map_err(|e| format!("Serialize: {e}"))?;
+        write_file_atomic(json_path, &out)?;
+        println!(
+            "Upserted 8 Chao-Goel-Lee suites ({added_runs} TH runs in {:.1}s); stored IDA total = {stored_ida_runs} (gen {next_gen}).",
+            t_start.elapsed().as_secs_f64()
+        );
+        Ok(())
+    }
+
+    fn verify_unchanged_before_commit(path: &Path, expected_hash: &str) -> Result<(), String> {
+        let current_bytes = fs::read(path).map_err(|e| {
+            format!(
+                "Failed re-reading {} before commit to verify generation: {e}",
+                path.display()
+            )
+        })?;
+        let current_hash = fnv128_hex(&current_bytes);
+        if current_hash != expected_hash {
+            return Err(format!(
+                "Concurrent modification conflict on {}: digest changed from {expected_hash} to {current_hash}; aborting commit",
+                path.display()
+            ));
+        }
+        Ok(())
+    }
+
+    #[derive(Serialize)]
+    struct FlagshipCV3Output {
+        meta: BTreeMap<String, serde_json::Value>,
+        core_matrix: BTreeMap<String, IdaSuiteResult>,
+        sensitivity_matrix: BTreeMap<String, IdaSuiteResult>,
+        ablation_matrix: BTreeMap<String, IdaSuiteResult>,
+        pushovers: BTreeMap<String, PushoverResult>,
+        mechanism_traces: BTreeMap<String, BTreeMap<String, MechanismTraceResult>>,
+    }
+
+    fn write_section_bits(out: &mut String, sec: &AiscSection) {
+        let _ = write!(
+            out,
+            "{}:{:016x}:{:016x}:{:016x}:{:016x}:{:016x}:{:016x};",
+            sec.name,
+            sec.w_kgm.to_bits(),
+            sec.area.to_bits(),
+            sec.ix.to_bits(),
+            sec.zx.to_bits(),
+            sec.d.to_bits(),
+            sec.mp.to_bits()
+        );
+    }
+
+    /// Exact physical & compliance cache key hashing ALL fields of [`SmfDesignSpec`]
+    /// (including `p_floor_n`, `k_elf`, `v_base_n`, `delivered_base_shear_n`, numeric
+    /// section properties `w_kgm/area/ix/zx/d/mp`, and exact [`DampingMode`] bits)
+    /// that can affect dynamics, mass, modal periods, or [`ComplianceAudit`].
+    fn exact_physical_cache_key(spec: &SmfDesignSpec, dmode: DampingMode) -> String {
+        let mut key = String::with_capacity(512);
+        let _ = write!(
+            key,
+            "{}|{}|{:016x}|{:016x}|{:016x}|{:016x}|{:016x}|{:016x}|{:016x}|{:016x}|{:016x}|{:016x}|{:016x}|{}|B:",
+            spec.n_stories,
+            spec.n_bays,
+            spec.l_bay.to_bits(),
+            spec.h_story.to_bits(),
+            spec.m_floor_kg.to_bits(),
+            spec.p_floor_n.to_bits(),
+            spec.k_elf.to_bits(),
+            spec.v_base_n.to_bits(),
+            spec.delivered_base_shear_n.to_bits(),
+            spec.beam_dp.to_bits(),
+            spec.col_dp.to_bits(),
+            spec.pdelta_factor.to_bits(),
+            spec.steel_tons.to_bits(),
+            dmode.exact_cache_key()
+        );
+        for s in &spec.beams {
+            write_section_bits(&mut key, s);
+        }
+        key.push_str("|CE:");
+        for s in &spec.cols_ext {
+            write_section_bits(&mut key, s);
+        }
+        key.push_str("|CI:");
+        for s in &spec.cols_int {
+            write_section_bits(&mut key, s);
+        }
+        key
+    }
+
+    fn cmd_run_v3(catalog_path: &Path, out_path: &Path) -> Result<(), String> {
+        ensure_distinct_paths(catalog_path, out_path, "catalog", "out_path")?;
+        let t_start = Instant::now();
+        let catalog = load_catalog_bin(catalog_path)?;
+        let rec_map = build_unique_record_map(&catalog)?;
+        let catalog_fp = compute_catalog_fingerprint(&catalog);
+        let bench_rids = [
+            "izmit1999_A_YPT_HNN",
+            "chichi1999_A_WNT0_HNE",
+            "laquila2009_IT_AQV_HNE",
+            "christchurch2011_NZ_CCCC_HN1",
+            "pazarcik2023_TK_3138_HNN",
+        ];
+        preflight_records(&rec_map, &bench_rids)?;
+        let n_recs = catalog.len();
+
+        println!("=============================================================================");
+        println!("STABILEO v{PKG_VERSION} V3 CERTIFIED CAMPAIGN ({n_recs} records)");
+        println!("=============================================================================");
+
+        let mut cache: BTreeMap<String, IdaSuiteResult> = BTreeMap::new();
+        let mut unique_runs_total = 0usize;
+        let mut unique_suites_count = 0usize;
+        let mut cache_hits = 0usize;
+
+        let mut eval_or_cached = |spec: SmfDesignSpec,
+                                  dmode: DampingMode,
+                                  label: &str|
+         -> Result<IdaSuiteResult, String> {
+            let ckey = exact_physical_cache_key(&spec, dmode);
+            if let Some(prev) = cache.get(&ckey) {
+                cache_hits += 1;
+                let mut cloned = prev.clone();
+                cloned.variant = spec.variant.clone();
+                cloned.elapsed_s = Some(0.0);
+                println!(
+                    "  [{label:38}] [CACHE HIT exact bits] Sa_GM={:.3}g | dr/unr/cen={}/{}/{}",
+                    cloned.sa_coll_g_gm_all.map_or(f64::NAN, |c| c.point),
+                    cloned.n_coll_drift_threshold,
+                    cloned.n_unresolved,
+                    cloned.n_censored
+                );
+                return Ok(cloned);
+            }
+            let model = SmfModel2D::build(spec)?;
+            let res = run_ida_suite_rel(&model, dmode, &catalog, 7, Some(0.01))?;
+            unique_runs_total += res.total_runs;
+            unique_suites_count += 1;
             println!(
-                "  [{key:28}] steel={:6.2}t | T1={:.3}s | Sa_GM={:.3}g | HO6={:.3}g | Upper={:4.1}% | E_res_med={:.1e} | {:.1}s",
+                "  [{label:38}] steel={:6.2}t | T1={:.3}s | Sa_GM={:.3}g | dr/unr/cen={}/{}/{} | {:.1}s",
                 res.steel_tons,
                 res.periods_s[0],
-                res.sa_coll_g_gm_all.point,
-                res.sa_coll_g_gm_heldout6.point,
-                100.0 * res.upper_half_coll_frac_all.point,
-                res.energy_res_median_precollapse,
-                res.elapsed_s
+                res.sa_coll_g_gm_all.map_or(f64::NAN, |c| c.point),
+                res.n_coll_drift_threshold,
+                res.n_unresolved,
+                res.n_censored,
+                res.elapsed_s.unwrap_or(0.0)
             );
-            doc["core_matrix"]
-                .as_object_mut()
-                .unwrap()
-                .insert(key, serde_json::to_value(res).unwrap());
-        }
-    }
-
-    let prev_runs = doc["meta"]["total_nonlinear_time_histories"].as_u64().unwrap_or(0) as usize;
-    let prev_elapsed = doc["meta"]["total_elapsed_s"].as_f64().unwrap_or(0.0);
-    let new_runs = prev_runs + added_runs;
-    let new_elapsed = prev_elapsed + t_start.elapsed().as_secs_f64();
-    let n_core = doc["core_matrix"].as_object().unwrap().len();
-    doc["meta"]["n_core_suites"] = serde_json::json!(n_core);
-    doc["meta"]["total_nonlinear_time_histories"] = serde_json::json!(new_runs);
-    doc["meta"]["total_elapsed_s"] = serde_json::json!(new_elapsed);
-    doc["meta"]["throughput_runs_per_sec"] = serde_json::json!((new_runs as f64) / new_elapsed);
-
-    let out = serde_json::to_string_pretty(&doc).map_err(|e| format!("Serialize: {e}"))?;
-    fs::write(json_path, out).map_err(|e| format!("Write {json_path}: {e}"))?;
-    println!(
-        "Appended 8 Chao-Goel-Lee (2007) suites ({added_runs} TH runs in {:.1}s) -> total {new_runs} TH runs.",
-        t_start.elapsed().as_secs_f64()
-    );
-    Ok(())
-}
-
-#[derive(Serialize)]
-struct FlagshipCV3Output {
-    meta: BTreeMap<String, serde_json::Value>,
-    core_matrix: BTreeMap<String, IdaSuiteResult>,
-    sensitivity_matrix: BTreeMap<String, IdaSuiteResult>,
-    ablation_matrix: BTreeMap<String, IdaSuiteResult>,
-    pushovers: BTreeMap<String, PushoverResult>,
-    mechanism_traces: BTreeMap<String, BTreeMap<String, MechanismTraceResult>>,
-}
-
-fn spec_cache_key(spec: &SmfDesignSpec, dtag: &str) -> String {
-    let b: Vec<&str> = spec.beams.iter().map(|x| x.name.as_str()).collect();
-    let ce: Vec<&str> = spec.cols_ext.iter().map(|x| x.name.as_str()).collect();
-    let ci: Vec<&str> = spec.cols_int.iter().map(|x| x.name.as_str()).collect();
-    format!(
-        "{}|{}|{}|{}|{:.4}|{:.4}|{:.3}|{}",
-        spec.n_stories,
-        b.join(","),
-        ce.join(","),
-        ci.join(","),
-        spec.beam_dp,
-        spec.col_dp,
-        spec.pdelta_factor,
-        dtag
-    )
-}
-
-fn cmd_run_v3(catalog_path: &str, out_path: &str) -> Result<(), String> {
-    let t_start = Instant::now();
-    let catalog = load_catalog_bin(catalog_path)?;
-    let n_recs = catalog.len();
-    println!("=============================================================================");
-    println!("STABILEO V3 CERTIFIED CAMPAIGN (ALL-ATTEMPT E_RES + SUBSTEP ADJUDICATION + <=1% TOL)");
-    println!("Loaded {n_recs} real earthquake records from {catalog_path}");
-    println!("=============================================================================");
-
-    let mut cache: BTreeMap<String, IdaSuiteResult> = BTreeMap::new();
-    let mut unique_runs_total = 0usize;
-    let mut unique_suites_count = 0usize;
-
-    let mut eval_or_cached = |spec: SmfDesignSpec,
-                              dmode: DampingMode,
-                              dtag: &str,
-                              label: &str|
-     -> Result<IdaSuiteResult, String> {
-        let ckey = spec_cache_key(&spec, dtag);
-        if let Some(prev) = cache.get(&ckey) {
-            let mut cloned = prev.clone();
-            cloned.variant = spec.variant.clone();
-            println!(
-                "  [{label:38}] [DEDUP exact schedule] Sa_GM={:.3}g | Up={:4.1}% | drift={}/numfail={}",
-                cloned.sa_coll_g_gm_all.point,
-                100.0 * cloned.upper_half_coll_frac_all.point,
-                cloned.n_coll_drift_threshold,
-                cloned.n_coll_numerical_failure
-            );
-            return Ok(cloned);
-        }
-        let model = SmfModel2D::build(spec)?;
-        let res = run_ida_suite_rel(&model, dmode, &catalog, 7, Some(0.01))?;
-        unique_runs_total += res.total_runs;
-        unique_suites_count += 1;
-        println!(
-            "  [{label:38}] steel={:6.2}t | T1={:.3}s | Sa_GM={:.3}g | Up={:4.1}% | dr/nf={:3}/{:2} | maxW={:.2}% | allMaxE={:.1e} | {:.1}s",
-            res.steel_tons,
-            res.periods_s[0],
-            res.sa_coll_g_gm_all.point,
-            100.0 * res.upper_half_coll_frac_all.point,
-            res.n_coll_drift_threshold,
-            res.n_coll_numerical_failure,
-            res.max_bracket_rel_width_pct,
-            res.all_attempts_eres_max,
-            res.elapsed_s
-        );
-        cache.insert(ckey, res.clone());
-        Ok(res)
-    };
-
-    let heights = [4usize, 8, 12, 20];
-    let variants = [
-        "baseline",
-        "asce_k2",
-        "park_medina",
-        "chao_goel_lee",
-        "omega_iso",
-        "omega_upper",
-    ];
-    let dampings = [
-        ("modal", DampingMode::Modal { zeta: 0.05 }),
-        ("rayleigh", DampingMode::RayleighTangent { zeta: 0.05 }),
-    ];
-
-    let mut core_matrix: BTreeMap<String, IdaSuiteResult> = BTreeMap::new();
-    let mut pushovers: BTreeMap<String, PushoverResult> = BTreeMap::new();
-
-    for &n in &heights {
-        for &var in &variants {
-            let spec = design_3bay_smf(n, var);
-            let model = SmfModel2D::build(spec.clone())?;
-            let po_full = model.run_pushover(0.005, 0.08)?;
-            pushovers.insert(
-                format!("{n}st_{var}"),
-                PushoverResult {
-                    roof_disp_m: po_full.roof_disp_m.iter().step_by(4).copied().collect(),
-                    v_base_n: po_full.v_base_n.iter().step_by(4).copied().collect(),
-                    v_max_n: po_full.v_max_n,
-                    converged_to_target: po_full.converged_to_target,
-                    achieved_roof_drift: po_full.achieved_roof_drift,
-                },
-            );
-            for &(dlabel, dmode) in &dampings {
-                let key = format!("{n}st_{var}_{dlabel}");
-                let res = eval_or_cached(spec.clone(), dmode, dlabel, &key)?;
-                core_matrix.insert(key, res);
-            }
-        }
-    }
-
-    // 2. Parametric sensitivity sweeps on 8-story SMF (Modal 5%)
-    println!("\nRunning 35 sensitivity suites (deduplicating exact schedule identities)...");
-    let mut sensitivity_matrix: BTreeMap<String, IdaSuiteResult> = BTreeMap::new();
-    for &eta in &[1.5_f64, 2.0, 2.5, 3.0] {
-        for &var in &["omega_upper", "omega_iso"] {
-            let key = format!("sens_eta_{:.1}_{var}", eta);
-            let spec = design_3bay_smf_parametric(8, var, eta, 0.025, 0.020, 1.0);
-            let res = eval_or_cached(spec, DampingMode::Modal { zeta: 0.05 }, "modal", &key)?;
-            sensitivity_matrix.insert(key, res);
-        }
-    }
-    for &dp_b in &[0.015_f64, 0.025, 0.035] {
-        let dp_c = dp_b * 0.8;
-        for &var in &["baseline", "omega_upper", "omega_iso"] {
-            let key = format!("sens_dp_{:.3}_{var}", dp_b);
-            let spec = design_3bay_smf_parametric(8, var, 2.5, dp_b, dp_c, 1.0);
-            let res = eval_or_cached(spec, DampingMode::Modal { zeta: 0.05 }, "modal", &key)?;
-            sensitivity_matrix.insert(key, res);
-        }
-    }
-    for &zeta in &[0.02_f64, 0.03, 0.05] {
-        let dtag = format!("modal_{:.0}pct", zeta * 100.0);
-        for &var in &["baseline", "omega_upper", "omega_iso"] {
-            let key = format!("sens_zeta_{:.0}pct_{var}", zeta * 100.0);
-            let spec = design_3bay_smf(8, var);
-            let res = eval_or_cached(spec, DampingMode::Modal { zeta }, &dtag, &key)?;
-            sensitivity_matrix.insert(key, res);
-        }
-    }
-    for &pd in &[0.0_f64, 1.0, 1.2] {
-        for &var in &["baseline", "omega_upper", "omega_iso"] {
-            let key = format!("sens_pdelta_{:.1}_{var}", pd);
-            let spec = design_3bay_smf_parametric(8, var, 2.5, 0.025, 0.020, pd);
-            let res = eval_or_cached(spec, DampingMode::Modal { zeta: 0.05 }, "modal", &key)?;
-            sensitivity_matrix.insert(key, res);
-        }
-    }
-
-    // 3. Targeted Codex P1 Controlled Ablation Matrix (8 suites!)
-    println!("\nRunning 8 controlled ablations (kappa2=1.0, base W14x120, mass-first catalog, Rayleigh-projected modal)...");
-    let mut ablation_matrix: BTreeMap<String, IdaSuiteResult> = BTreeMap::new();
-
-    // 3a. kappa2 = 1.0 on 8-story omega_upper (Modal + Rayleigh)
-    let spec_k1 = design_3bay_smf_custom(8, "omega_upper", 2.5, 1.0, false, 0.025, 0.020, 1.0);
-    for &(dlabel, dmode) in &dampings {
-        let key = format!("ablat_8st_omega_upper_kappa2_1.0_{dlabel}");
-        let res = eval_or_cached(spec_k1.clone(), dmode, dlabel, &key)?;
-        ablation_matrix.insert(key, res);
-    }
-
-    // 3b. Exact controlled single-change ablation: 8-story omega_upper with ONLY Story 1-2 ext cols W14x132 -> W14x120
-    let spec_b120 = design_8st_omega_upper_base_w14x120();
-    for &(dlabel, dmode) in &dampings {
-        let key = format!("ablat_8st_omega_upper_base_w14x120_{dlabel}");
-        let res = eval_or_cached(spec_b120.clone(), dmode, dlabel, &key)?;
-        ablation_matrix.insert(key, res);
-    }
-
-    // 3c. Strict lightest-mass-first AISC beam catalog ordering on 8-story (baseline, omega_iso, omega_upper)
-    for &var in &["baseline", "omega_iso", "omega_upper"] {
-        let spec_mf = design_3bay_smf_custom(
-            8,
-            var,
-            2.5,
-            0.8281_f64.powf(-0.4),
-            true,
-            0.025,
-            0.020,
-            1.0,
-        );
-        let key = format!("ablat_8st_massfirst_{var}_modal");
-        let res = eval_or_cached(spec_mf, DampingMode::Modal { zeta: 0.05 }, "modal", &key)?;
-        ablation_matrix.insert(key, res);
-    }
-
-    // 3d. Controlled Rayleigh-projected modal damping on 8-story baseline
-    let m8b = SmfModel2D::build(design_3bay_smf(8, "baseline"))?;
-    let (rz, _) = m8b.compute_rayleigh_modal_projections(0.05);
-    let mut zetas6 = [0.05_f64; 6];
-    for (k, &zk) in rz.iter().take(6).enumerate() {
-        zetas6[k] = zk;
-    }
-    let res_rp = eval_or_cached(
-        design_3bay_smf(8, "baseline"),
-        DampingMode::ModalCustom { zetas: zetas6 },
-        "modal_ray_proj",
-        "ablat_8st_baseline_modal_rayleigh_proj",
-    )?;
-    ablation_matrix.insert("ablat_8st_baseline_modal_rayleigh_proj".to_string(), res_rp);
-
-    // 4. Direct Nonlinear FE Mechanism Traces (story shears V_j(t), base-hinge yield onset, top/base shear ratios)
-    println!("\nRunning direct nonlinear FE causal mechanism traces (8st & 12st)...");
-    let bench_rids = [
-        "izmit1999_A_YPT_HNN",
-        "chichi1999_A_WNT0_HNE",
-        "laquila2009_IT_AQV_HNE",
-        "christchurch2011_NZ_CCCC_HN1",
-        "pazarcik2023_TK_3138_HNN",
-    ];
-    let rec_map: BTreeMap<&str, &GroundMotionRecord> =
-        catalog.iter().map(|r| (r.record_id.as_str(), r)).collect();
-    let mut mechanism_traces: BTreeMap<String, BTreeMap<String, MechanismTraceResult>> = BTreeMap::new();
-    for &(n, sa_target_g) in &[(8usize, 0.45_f64), (12usize, 0.30_f64)] {
-        let base_model = SmfModel2D::build(design_3bay_smf(n, "baseline"))?;
-        let t1_base = base_model.modal.periods[0];
-        for &var in &["baseline", "omega_iso", "omega_upper"] {
-            let model = SmfModel2D::build(design_3bay_smf(n, var))?;
-            let mut mtraces = BTreeMap::new();
-            for &rid in &bench_rids {
-                let rec = rec_map[rid];
-                // Common fixed-period intensity Sa(T1_base) = sa_target_g!
-                let sa_raw_base = sdof_sa_exact(&rec.accel_ms2, rec.dt_s, t1_base, 0.05);
-                let scale = (sa_target_g * G_ACC) / sa_raw_base;
-                let tr = model.run_mechanism_trace(
-                    &rec.accel_ms2,
-                    rec.dt_s,
-                    scale,
-                    DampingMode::Modal { zeta: 0.05 },
-                    0.10,
-                );
-                mtraces.insert(rid.to_string(), tr);
-            }
-            mechanism_traces.insert(format!("{n}st_{var}"), mtraces);
-        }
-    }
-
-    let total_elapsed = t_start.elapsed().as_secs_f64();
-    let mut meta = BTreeMap::new();
-    meta.insert("solver".into(), serde_json::json!("Stabileo (dedaliano-engine 0.4.0 Rust + Rayon, V3 Certified)"));
-    meta.insert("n_records".into(), serde_json::json!(n_recs));
-    meta.insert("n_core_suites".into(), serde_json::json!(core_matrix.len()));
-    meta.insert("n_sensitivity_suites".into(), serde_json::json!(sensitivity_matrix.len()));
-    meta.insert("n_ablation_suites".into(), serde_json::json!(ablation_matrix.len()));
-    meta.insert("n_unique_physical_suites".into(), serde_json::json!(unique_suites_count));
-    meta.insert("unique_nonlinear_time_histories".into(), serde_json::json!(unique_runs_total));
-    meta.insert("total_elapsed_s".into(), serde_json::json!(total_elapsed));
-    meta.insert(
-        "throughput_runs_per_sec".into(),
-        serde_json::json!((unique_runs_total as f64) / total_elapsed.max(1e-6)),
-    );
-
-    let out = FlagshipCV3Output {
-        meta,
-        core_matrix,
-        sensitivity_matrix,
-        ablation_matrix,
-        pushovers,
-        mechanism_traces,
-    };
-    let json = serde_json::to_string_pretty(&out).map_err(|e| format!("Serialize: {e}"))?;
-    fs::write(out_path, json).map_err(|e| format!("Write {out_path}: {e}"))?;
-    println!(
-        "\nSTABILEO V3 CERTIFIED CAMPAIGN COMPLETE: {} labeled suites ({} unique physical evaluations, {} unique TH runs) in {:.1}s ({:.1} runs/s) -> {out_path}",
-        out.core_matrix.len() + out.sensitivity_matrix.len() + out.ablation_matrix.len(),
-        unique_suites_count,
-        unique_runs_total,
-        total_elapsed,
-        (unique_runs_total as f64) / total_elapsed.max(1e-6)
-    );
-    Ok(())
-}
-
-#[derive(Serialize)]
-struct AdjudicatedRecordResult {
-    suite_key: String,
-    record_id: String,
-    dt_refine_factor: usize,
-    sa_lo_g: f64,
-    sa_hi_g: f64,
-    rel_width_pct: f64,
-    coll_cause: String,
-    coll_story: usize,
-    coll_time_s: f64,
-    max_idr_at_coll: f64,
-    energy_res_at_coll: f64,
-    force_res_at_coll: f64,
-    n_attempts: usize,
-}
-
-#[derive(Serialize)]
-struct StaticDesignSupplement {
-    n_stories: usize,
-    variant: String,
-    steel_tons: f64,
-    periods_s: Vec<f64>,
-    eigen_residuals: Vec<f64>,
-    max_m_ortho_err: f64,
-    beams: Vec<String>,
-    cols_ext: Vec<String>,
-    cols_int: Vec<String>,
-    compliance: ComplianceAudit,
-}
-
-#[derive(Serialize)]
-struct V4SupplementOutput {
-    adjudicated_6: Vec<AdjudicatedRecordResult>,
-    worst_eres_20st_baseline_audit: serde_json::Value,
-    mode2_only_ablation: IdaSuiteResult,
-    synchronized_roof_traces: BTreeMap<String, BTreeMap<String, SynchronizedRoofTrace>>,
-}
-
-fn refine_accel(ag: &[f64], factor: usize) -> Vec<f64> {
-    if factor <= 1 {
-        return ag.to_vec();
-    }
-    let mut out = Vec::with_capacity((ag.len() - 1) * factor + 1);
-    for i in 0..(ag.len() - 1) {
-        let a0 = ag[i];
-        let a1 = ag[i + 1];
-        for k in 0..factor {
-            out.push(a0 + (a1 - a0) * (k as f64) / (factor as f64));
-        }
-    }
-    out.push(*ag.last().unwrap());
-    out
-}
-
-fn adjudicate_single_record(
-    suite_key: &str,
-    model: &SmfModel2D,
-    rec: &GroundMotionRecord,
-    damping: DampingMode,
-) -> AdjudicatedRecordResult {
-    let t1 = model.modal.periods[0];
-    let sa_raw = sdof_sa_exact(&rec.accel_ms2, rec.dt_s, t1, 0.05);
-    let mut best = None;
-    for &fac in &[1usize, 2usize, 4usize] {
-        let ag_r = refine_accel(&rec.accel_ms2, fac);
-        let dt_r = rec.dt_s / (fac as f64);
-        let run_at = |sa_g: f64| {
-            let sc = (sa_g * G_ACC) / sa_raw;
-            model.run_time_history(&ag_r, dt_r, sc, damping, 0.10, false)
+            cache.insert(ckey, res.clone());
+            Ok(res)
         };
-        let mut n_att = 0usize;
-        let mut sa_lo = 0.0_f64;
-        let mut sa_hi = 0.5_f64;
-        let mut last_coll = None;
-        for _ in 0..7 {
-            let r = run_at(sa_hi);
-            n_att += 1;
-            if r.collapsed {
-                last_coll = Some(r);
+
+        let heights = [4usize, 8, 12, 20];
+        let variants = [
+            "baseline",
+            "asce_k2",
+            "park_medina",
+            "chao_goel_lee",
+            "omega_iso",
+            "omega_upper",
+        ];
+        let dampings = [
+            ("modal", DampingMode::Modal { zeta: 0.05 }),
+            ("rayleigh", DampingMode::RayleighTangent { zeta: 0.05 }),
+        ];
+
+        let mut core_matrix: BTreeMap<String, IdaSuiteResult> = BTreeMap::new();
+        let mut pushovers: BTreeMap<String, PushoverResult> = BTreeMap::new();
+
+        for &n in &heights {
+            for &var in &variants {
+                let spec = design_3bay_smf(n, var)?;
+                let model = SmfModel2D::build(spec.clone())?;
+                let po_full = model.run_pushover(0.005, 0.08)?;
+                pushovers.insert(format!("{n}st_{var}"), compact_pushover(&po_full, 4));
+                for &(dlabel, dmode) in &dampings {
+                    let key = format!("{n}st_{var}_{dlabel}");
+                    let res = eval_or_cached(spec.clone(), dmode, &key)?;
+                    core_matrix.insert(key, res);
+                }
+            }
+        }
+
+        let mut sensitivity_matrix: BTreeMap<String, IdaSuiteResult> = BTreeMap::new();
+        for &eta in &[1.5_f64, 2.0, 2.5, 3.0] {
+            for &var in &["omega_upper", "omega_iso"] {
+                let key = format!("sens_eta_{eta:.1}_{var}");
+                let mut cfg = SmfDesignConfig::new(8, DesignVariant::from_str(var)?);
+                cfg.variant_label = Some(var.to_string());
+                cfg.eta = eta;
+                let res = eval_or_cached(
+                    try_design_3bay_smf(&cfg)?,
+                    DampingMode::Modal { zeta: 0.05 },
+                    &key,
+                )?;
+                sensitivity_matrix.insert(key, res);
+            }
+        }
+        for &dp_b in &[0.015_f64, 0.025, 0.035] {
+            for &var in &["baseline", "omega_upper", "omega_iso"] {
+                let key = format!("sens_dp_{dp_b:.3}_{var}");
+                let mut cfg = SmfDesignConfig::new(8, DesignVariant::from_str(var)?);
+                cfg.variant_label = Some(var.to_string());
+                cfg.beam_dp = dp_b;
+                cfg.col_dp = dp_b * 0.8;
+                let res = eval_or_cached(
+                    try_design_3bay_smf(&cfg)?,
+                    DampingMode::Modal { zeta: 0.05 },
+                    &key,
+                )?;
+                sensitivity_matrix.insert(key, res);
+            }
+        }
+        for &zeta in &[0.02_f64, 0.03, 0.05] {
+            for &var in &["baseline", "omega_upper", "omega_iso"] {
+                let key = format!("sens_zeta_{:.0}pct_{var}", zeta * 100.0);
+                let res = eval_or_cached(design_3bay_smf(8, var)?, DampingMode::Modal { zeta }, &key)?;
+                sensitivity_matrix.insert(key, res);
+            }
+        }
+        for &pd in &[0.0_f64, 1.0, 1.2] {
+            for &var in &["baseline", "omega_upper", "omega_iso"] {
+                let key = format!("sens_pdelta_{pd:.1}_{var}");
+                let mut cfg = SmfDesignConfig::new(8, DesignVariant::from_str(var)?);
+                cfg.variant_label = Some(var.to_string());
+                cfg.pdelta_factor = pd;
+                let res = eval_or_cached(
+                    try_design_3bay_smf(&cfg)?,
+                    DampingMode::Modal { zeta: 0.05 },
+                    &key,
+                )?;
+                sensitivity_matrix.insert(key, res);
+            }
+        }
+
+        let mut ablation_matrix: BTreeMap<String, IdaSuiteResult> = BTreeMap::new();
+        let mut cfg_k1 = SmfDesignConfig::new(8, DesignVariant::OmegaUpper);
+        cfg_k1.kappa2 = 1.0;
+        let spec_k1 = try_design_3bay_smf(&cfg_k1)?;
+        for &(dlabel, dmode) in &dampings {
+            let key = format!("ablat_8st_omega_upper_kappa2_1.0_{dlabel}");
+            ablation_matrix.insert(key.clone(), eval_or_cached(spec_k1.clone(), dmode, &key)?);
+        }
+
+        let spec_b120 = design_8st_omega_upper_base_w14x120()?;
+        for &(dlabel, dmode) in &dampings {
+            let key = format!("ablat_8st_omega_upper_base_w14x120_{dlabel}");
+            ablation_matrix.insert(key.clone(), eval_or_cached(spec_b120.clone(), dmode, &key)?);
+        }
+
+        for &var in &["baseline", "omega_iso", "omega_upper"] {
+            let mut cfg_mf = SmfDesignConfig::new(8, DesignVariant::from_str(var)?);
+            cfg_mf.variant_label = Some(var.to_string());
+            cfg_mf.mass_first_beams = true;
+            let key = format!("ablat_8st_massfirst_{var}_modal");
+            ablation_matrix.insert(
+                key.clone(),
+                eval_or_cached(
+                    try_design_3bay_smf(&cfg_mf)?,
+                    DampingMode::Modal { zeta: 0.05 },
+                    &key,
+                )?,
+            );
+        }
+
+        let m8b = SmfModel2D::build(design_3bay_smf(8, "baseline")?)?;
+        let (rz, _) = m8b.compute_rayleigh_modal_projections(0.05)?;
+        let mut zetas6 = [0.05_f64; 6];
+        for (k, &zk) in rz.iter().take(6).enumerate() {
+            zetas6[k] = zk;
+        }
+        let key_rp = "ablat_8st_baseline_modal_rayleigh_proj";
+        let res_rp = eval_or_cached(
+            design_3bay_smf(8, "baseline")?,
+            DampingMode::ModalCustom { zetas: zetas6 },
+            key_rp,
+        )?;
+        ablation_matrix.insert(key_rp.to_string(), res_rp);
+
+        let mut mechanism_traces: BTreeMap<String, BTreeMap<String, MechanismTraceResult>> =
+            BTreeMap::new();
+        let mut trace_runs = 0usize;
+        for &(n, sa_target_g) in &[(8usize, 0.45_f64), (12usize, 0.30_f64)] {
+            let base_model = SmfModel2D::build(design_3bay_smf(n, "baseline")?)?;
+            let t1_base = base_model.modal().periods[0];
+            for &var in &["baseline", "omega_iso", "omega_upper"] {
+                let model = SmfModel2D::build(design_3bay_smf(n, var)?)?;
+                let mut mtraces = BTreeMap::new();
+                for &rid in &bench_rids {
+                    let rec = rec_map[rid];
+                    let (_, scale) =
+                        compute_intensity_scale(rec, t1_base, 0.05, sa_target_g * G_ACC)?;
+                    let tr = model.run_mechanism_trace(
+                        &rec.accel_ms2,
+                        rec.dt_s,
+                        scale,
+                        DampingMode::Modal { zeta: 0.05 },
+                        0.10,
+                    )?;
+                    trace_runs += 1;
+                    mtraces.insert(rid.to_string(), tr);
+                }
+                mechanism_traces.insert(format!("{n}st_{var}"), mtraces);
+            }
+        }
+
+        let total_elapsed = t_start.elapsed().as_secs_f64();
+        let mut meta = BTreeMap::new();
+        meta.insert(
+            "solver".into(),
+            serde_json::json!(format!("Stabileo (dedaliano-engine {PKG_VERSION} Rust + Rayon, V3)")),
+        );
+        meta.insert(
+            "campaign_format".into(),
+            serde_json::json!(CAMPAIGN_FORMAT_V3_RELTOL1PCT),
+        );
+        meta.insert("document_generation".into(), serde_json::json!(1u64));
+        meta.insert("ida_n_bisect".into(), serde_json::json!(7u64));
+        meta.insert("ida_rel_tol".into(), serde_json::json!(0.01f64));
+        meta.insert("catalog_fingerprint".into(), serde_json::json!(catalog_fp));
+        meta.insert("n_records".into(), serde_json::json!(n_recs));
+        meta.insert("n_core_suites".into(), serde_json::json!(core_matrix.len()));
+        meta.insert(
+            "n_sensitivity_suites".into(),
+            serde_json::json!(sensitivity_matrix.len()),
+        );
+        meta.insert(
+            "n_ablation_suites".into(),
+            serde_json::json!(ablation_matrix.len()),
+        );
+        meta.insert(
+            "n_unique_physical_suites".into(),
+            serde_json::json!(unique_suites_count),
+        );
+        meta.insert("cache_hits".into(), serde_json::json!(cache_hits));
+        meta.insert(
+            "unique_ida_time_histories".into(),
+            serde_json::json!(unique_runs_total),
+        );
+        meta.insert("mechanism_trace_runs".into(), serde_json::json!(trace_runs));
+        meta.insert("total_elapsed_s".into(), serde_json::json!(total_elapsed));
+        meta.insert(
+            "throughput_runs_per_sec".into(),
+            serde_json::json!(((unique_runs_total + trace_runs) as f64) / total_elapsed.max(1e-6)),
+        );
+
+        let out = FlagshipCV3Output {
+            meta,
+            core_matrix,
+            sensitivity_matrix,
+            ablation_matrix,
+            pushovers,
+            mechanism_traces,
+        };
+        let json = serde_json::to_string_pretty(&out).map_err(|e| format!("Serialize: {e}"))?;
+        write_file_atomic(out_path, &json)?;
+        println!(
+            "\nSTABILEO V3 COMPLETE: {} suites ({} unique, {} cache hits, {} IDA + {} trace runs) in {:.1}s -> {}",
+            out.core_matrix.len() + out.sensitivity_matrix.len() + out.ablation_matrix.len(),
+            unique_suites_count,
+            cache_hits,
+            unique_runs_total,
+            trace_runs,
+            total_elapsed,
+            out_path.display()
+        );
+        Ok(())
+    }
+
+    #[derive(Serialize)]
+    struct AdjudicatedRecordResult {
+        suite_key: String,
+        record_id: String,
+        dt_refine_factor: usize,
+        /// Common base-grid (`factor = 1`) unscaled spectral ordinate `Sa_raw(T1)` in `m/s^2`
+        /// held constant across refinement factors so retries vary ONLY time-step resolution.
+        sa_raw_base_ms2: f64,
+        /// Per-factor grid-recomputed unscaled `Sa_raw(T1)` (`m/s^2`) disclosed for transparency.
+        sa_raw_by_factor_ms2: Vec<(usize, f64)>,
+        status: RecordBracketStatus,
+        sa_lo_g: f64,
+        sa_hi_g: Option<f64>,
+        rel_width_pct: Option<f64>,
+        coll_story: Option<usize>,
+        coll_time_s: Option<f64>,
+        max_idr_at_coll: Option<f64>,
+        energy_res_at_coll: Option<f64>,
+        force_res_at_coll: Option<f64>,
+        attempts_by_factor: Vec<(usize, usize)>,
+        total_attempts: usize,
+    }
+
+    #[derive(Serialize)]
+    struct StaticDesignSupplement {
+        n_stories: usize,
+        variant: String,
+        steel_tons: f64,
+        periods_s: Vec<f64>,
+        eigen_residuals: Vec<f64>,
+        max_m_ortho_err: f64,
+        beams: Vec<String>,
+        cols_ext: Vec<String>,
+        cols_int: Vec<String>,
+        compliance: ComplianceAudit,
+    }
+
+    #[derive(Serialize)]
+    struct V4SupplementOutput {
+        /// Generation identifier linking this dynamic supplement to its staged companion static file.
+        pair_generation_id: String,
+        /// Companion static supplement filename.
+        static_supplement_file: String,
+        /// 128-bit FNV digest of the exact serialized companion static supplement JSON bytes.
+        static_supplement_fnv128: String,
+        adjudicated_cases: Vec<AdjudicatedRecordResult>,
+        worst_eres_20st_baseline_audit: serde_json::Value,
+        mode2_only_ablation: IdaSuiteResult,
+        synchronized_roof_traces: BTreeMap<String, BTreeMap<String, SynchronizedRoofTrace>>,
+    }
+
+    /// Shared-bracket adjudication across `dt / {1, 2, 4}` preserving the exact terminal ramp
+    /// and holding the base-grid spectral scaling `sa_raw_base` constant across refinement
+    /// factors while also disclosing per-factor `sa_raw` values.
+    fn adjudicate_single_record(
+        suite_key: &str,
+        model: &SmfModel2D,
+        rec: &GroundMotionRecord,
+        damping: DampingMode,
+    ) -> Result<AdjudicatedRecordResult, String> {
+        let cfg = IdaBracketConfig::standard(7, Some(0.01))?;
+        let t1 = model.modal().periods[0];
+        let (sa_raw_base, _) = compute_intensity_scale(rec, t1, 0.05, G_ACC)?;
+        let mut attempts_by_factor = Vec::new();
+        let mut sa_raw_by_factor_ms2 = Vec::new();
+        let mut total_attempts = 0usize;
+        let mut last_result: Option<(usize, RecordBracketResult)> = None;
+
+        for &fac in &[1usize, 2usize, 4usize] {
+            let ag_r = refine_accel_preserving_ramp(&rec.accel_ms2, fac)?;
+            let rec_r = GroundMotionRecord {
+                record_id: rec.record_id.clone(),
+                event_id: rec.event_id.clone(),
+                regime: rec.regime.clone(),
+                dt_s: rec.dt_s / (fac as f64),
+                accel_ms2: ag_r,
+            };
+            let sa_raw_fac = sdof_sa_exact_checked(&rec_r.accel_ms2, rec_r.dt_s, t1, 0.05)?;
+            sa_raw_by_factor_ms2.push((fac, sa_raw_fac));
+            let br = bracket_record_collapse_with_sa_raw(
+                model,
+                &rec_r,
+                damping,
+                &cfg,
+                Some(sa_raw_base),
+            )?;
+            attempts_by_factor.push((fac, br.runs));
+            total_attempts += br.runs;
+            let resolved = matches!(
+                br.status,
+                RecordBracketStatus::Collapsed { .. } | RecordBracketStatus::RightCensored { .. }
+            );
+            last_result = Some((fac, br));
+            if resolved {
                 break;
             }
-            sa_lo = sa_hi;
-            sa_hi *= 2.0;
         }
-        if last_coll.is_some() {
-            for _ in 0..15 {
-                if sa_hi > 0.0 && (sa_hi - sa_lo) / sa_hi <= 0.01 {
-                    break;
+
+        let (fac, br) = last_result.ok_or("No adjudication factor executed")?;
+        let (sa_lo_g, sa_hi_g, rel_width_pct, coll_story, coll_time_s, max_idr_at_coll) =
+            match &br.status {
+                RecordBracketStatus::Collapsed {
+                    sa_lo_g,
+                    sa_hi_g,
+                    story,
+                    time_s,
+                    max_idr,
+                } => (
+                    *sa_lo_g,
+                    Some(*sa_hi_g),
+                    Some(100.0 * (*sa_hi_g - *sa_lo_g) / sa_hi_g.max(1e-12)),
+                    Some(*story),
+                    Some(*time_s),
+                    Some(*max_idr),
+                ),
+                RecordBracketStatus::RightCensored { sa_lo_g, .. } => {
+                    (*sa_lo_g, None, None, None, None, None)
                 }
-                let mid = 0.5 * (sa_lo + sa_hi);
-                let r = run_at(mid);
-                n_att += 1;
-                if r.collapsed {
-                    sa_hi = mid;
-                    last_coll = Some(r);
-                } else {
-                    sa_lo = mid;
-                }
-            }
-        }
-        let lc = last_coll.unwrap();
-        let res = AdjudicatedRecordResult {
+                RecordBracketStatus::Unresolved {
+                    sa_lo_g, sa_hi_g, ..
+                } => (
+                    *sa_lo_g,
+                    *sa_hi_g,
+                    sa_hi_g.map(|hi| 100.0 * (hi - *sa_lo_g) / hi.max(1e-12)),
+                    None,
+                    None,
+                    None,
+                ),
+            };
+
+        Ok(AdjudicatedRecordResult {
             suite_key: suite_key.to_string(),
             record_id: rec.record_id.clone(),
             dt_refine_factor: fac,
-            sa_lo_g: sa_lo,
-            sa_hi_g: sa_hi,
-            rel_width_pct: 100.0 * (sa_hi - sa_lo) / sa_hi.max(1e-12),
-            coll_cause: lc.coll_cause.clone(),
-            coll_story: lc.coll_story,
-            coll_time_s: lc.coll_time_s,
-            max_idr_at_coll: lc.max_idr_at_coll,
-            energy_res_at_coll: lc.energy_residual,
-            force_res_at_coll: lc.max_step_force_res_rel,
-            n_attempts: n_att,
-        };
-        let resolved = res.coll_cause == "drift_threshold";
-        best = Some(res);
-        if resolved {
-            break;
-        }
-    }
-    best.unwrap()
-}
-
-fn cmd_run_v4_supplement(cat_path: &str, out_supp: &str, out_static: &str) -> Result<(), String> {
-    let catalog = load_catalog_bin(cat_path)?;
-    let rec_map: BTreeMap<&str, &GroundMotionRecord> =
-        catalog.iter().map(|r| (r.record_id.as_str(), r)).collect();
-
-    println!("=== 1. Adjudicating ALL 6 numerical-failure endpoints (strict ForceRes<1e-4, 64x sub, dt/2..dt/4) ===");
-    let cases: Vec<(&str, SmfDesignSpec, DampingMode, &str)> = vec![
-        ("20st_chao_goel_lee_modal",    design_3bay_smf(20, "chao_goel_lee"),                       DampingMode::Modal { zeta: 0.05 },          "christchurch2011_NZ_CCCC_HN1"),
-        ("8st_park_medina_modal",       design_3bay_smf(8, "park_medina"),                          DampingMode::Modal { zeta: 0.05 },          "illapel2015_C1_CO02_HNN"),
-        ("8st_park_medina_rayleigh",    design_3bay_smf(8, "park_medina"),                          DampingMode::RayleighTangent { zeta: 0.05 },"illapel2015_C1_CO02_HNN"),
-        ("sens_pdelta_1.2_baseline",    design_3bay_smf_parametric(8, "baseline", 2.5, 0.025, 0.020, 1.2), DampingMode::Modal { zeta: 0.05 },          "illapel2015_C1_CO02_HNN"),
-        ("sens_zeta_2pct_baseline",     design_3bay_smf(8, "baseline"),                             DampingMode::Modal { zeta: 0.02 },          "laquila2009_IT_GSA_HNN"),
-        ("sens_zeta_3pct_omega_upper",  design_3bay_smf(8, "omega_upper"),                          DampingMode::Modal { zeta: 0.03 },          "illapel2015_C1_CO02_HNN"),
-    ];
-    let mut adjudicated_6 = Vec::new();
-    for (skey, spec, dmode, rid) in cases {
-        let m = SmfModel2D::build(spec)?;
-        let r = adjudicate_single_record(skey, &m, rec_map[rid], dmode);
-        println!(
-            "  [{:28}] {:28} | fac={} | [{:.6}, {:.6}] ({:.2}%) | {} st={} idr={:.2}% E={:.2e} F={:.2e}",
-            r.suite_key, r.record_id, r.dt_refine_factor, r.sa_lo_g, r.sa_hi_g, r.rel_width_pct,
-            r.coll_cause, r.coll_story, 100.0 * r.max_idr_at_coll, r.energy_res_at_coll, r.force_res_at_coll
-        );
-        adjudicated_6.push(r);
-    }
-
-    println!("\n=== 2. Auditing 20st_baseline_modal strictly (no du<1e-10 bypass) + locating worst E_res attempt ===");
-    let m20b = SmfModel2D::build(design_3bay_smf(20, "baseline"))?;
-    let t1_20 = m20b.modal.periods[0];
-    let per_rec_20: Vec<(usize, f64, f64, String, f64, bool, String, usize)> = catalog
-        .par_iter()
-        .map(|rec| {
-            let sa_raw = sdof_sa_exact(&rec.accel_ms2, rec.dt_s, t1_20, 0.05);
-            let mut sa_lo = 0.0_f64;
-            let mut sa_hi = 0.5_f64;
-            let mut found = false;
-            let mut n_att = 0usize;
-            let mut we = -1.0_f64;
-            let mut wf = -1.0_f64;
-            let mut wsa = 0.0_f64;
-            let mut wcoll = false;
-            let mut wcause = String::new();
-            let mut wst = 0usize;
-            let mut upd = |sa_g: f64, r: &dedaliano_engine::solver::nonlinear_dynamic::TimeHistoryResult| {
-                n_att += 1;
-                if r.max_step_force_res_rel > wf {
-                    wf = r.max_step_force_res_rel;
-                }
-                if r.energy_residual > we {
-                    we = r.energy_residual;
-                    wsa = sa_g;
-                    wcoll = r.collapsed;
-                    wcause = r.coll_cause.clone();
-                    wst = r.coll_story;
-                }
-            };
-            for _ in 0..7 {
-                let r = m20b.run_time_history(&rec.accel_ms2, rec.dt_s, (sa_hi * G_ACC) / sa_raw, DampingMode::Modal { zeta: 0.05 }, 0.10, false);
-                upd(sa_hi, &r);
-                if r.collapsed {
-                    found = true;
-                    break;
-                }
-                sa_lo = sa_hi;
-                sa_hi *= 2.0;
-            }
-            if found {
-                for _ in 0..15 {
-                    if (sa_hi - sa_lo) / sa_hi <= 0.01 {
-                        break;
-                    }
-                    let mid = 0.5 * (sa_lo + sa_hi);
-                    let r = m20b.run_time_history(&rec.accel_ms2, rec.dt_s, (mid * G_ACC) / sa_raw, DampingMode::Modal { zeta: 0.05 }, 0.10, false);
-                    upd(mid, &r);
-                    if r.collapsed {
-                        sa_hi = mid;
-                    } else {
-                        sa_lo = mid;
-                    }
-                }
-            }
-            (n_att, we, wf, rec.record_id.clone(), wsa, wcoll, wcause, wst)
+            sa_raw_base_ms2: sa_raw_base,
+            sa_raw_by_factor_ms2,
+            status: br.status,
+            sa_lo_g,
+            sa_hi_g,
+            rel_width_pct,
+            coll_story,
+            coll_time_s,
+            max_idr_at_coll,
+            energy_res_at_coll: br.last_coll_eres,
+            force_res_at_coll: br.last_coll_fres,
+            attempts_by_factor,
+            total_attempts,
         })
-        .collect();
-    let total_att_20: usize = per_rec_20.iter().map(|x| x.0).sum();
-    let worst_f = per_rec_20.iter().map(|x| x.2).fold(0.0_f64, f64::max);
-    let w_row = per_rec_20
-        .iter()
-        .max_by(|a, b| a.1.partial_cmp(&b.1).unwrap())
-        .unwrap();
-    let (worst_e, worst_rec, worst_sa, worst_coll, worst_cause, worst_st) = (
-        w_row.1,
-        w_row.3.clone(),
-        w_row.4,
-        w_row.5,
-        w_row.6.clone(),
-        w_row.7,
-    );
-    println!(
-        "  20st_baseline_modal strict audit: attempts={total_att_20} | worst_E={worst_e:.3e} (rec={worst_rec}, Sa={worst_sa:.4}g, coll={worst_coll}, cause={worst_cause}, st={worst_st}) | worst_ForceRes={worst_f:.3e}"
-    );
-    let worst_eres_20st_baseline_audit = serde_json::json!({
-        "total_attempts": total_att_20,
-        "worst_eres": worst_e,
-        "worst_record_id": worst_rec,
-        "worst_sa_g": worst_sa,
-        "worst_collapsed": worst_coll,
-        "worst_cause": worst_cause,
-        "worst_story": worst_st,
-        "worst_force_res_rel": worst_f,
-    });
+    }
 
-    println!("\n=== 3. Running Mode-2-only damping ablation on 8st_baseline (zeta2=3.755%, others=5.0%) ===");
-    let m8b = SmfModel2D::build(design_3bay_smf(8, "baseline"))?;
-    let (rz8, _) = m8b.compute_rayleigh_modal_projections(0.05);
-    let m2_zetas = [0.05, rz8[1], 0.05, 0.05, 0.05, 0.05];
-    let mode2_only_ablation = run_ida_suite_rel(
-        &m8b,
-        DampingMode::ModalCustom { zetas: m2_zetas },
-        &catalog,
-        7,
-        Some(0.01),
-    )?;
-    println!(
-        "  8st_baseline Mode-2-only (zeta2={:.3}%): Sa_GM={:.4}g | Up={:.1}% | dr/nf={}/{} | maxE={:.2e} | maxF={:.2e} | {:.1}s",
-        100.0 * rz8[1],
-        mode2_only_ablation.sa_coll_g_gm_all.point,
-        100.0 * mode2_only_ablation.upper_half_coll_frac_all.point,
-        mode2_only_ablation.n_coll_drift_threshold,
-        mode2_only_ablation.n_coll_numerical_failure,
-        mode2_only_ablation.all_attempts_eres_max,
-        mode2_only_ablation.all_attempts_force_res_max,
-        mode2_only_ablation.elapsed_s,
-    );
+    fn cmd_run_v4_supplement(
+        cat_path: &Path,
+        out_supp: &Path,
+        out_static: &Path,
+    ) -> Result<(), String> {
+        ensure_distinct_output_pair(out_supp, out_static, "out_v4_supp", "out_static_supp")?;
+        ensure_distinct_paths(cat_path, out_supp, "catalog", "out_v4_supp")?;
+        ensure_distinct_paths(cat_path, out_static, "catalog", "out_static_supp")?;
 
-    println!("\n=== 4. Running synchronized ROOF-COLLAPSE causal mechanism traces (8st & 12st) ===");
-    let roof_cases: Vec<(usize, &[(&str, f64)])> = vec![
-        (8,  &[("izmit1999_TK_4101_HNN", 0.684), ("chichi1999_A_B084_HNE", 0.610), ("chichi1999_A_B065_HNN", 0.407)]),
-        (12, &[("izmit1999_TK_4101_HNN", 0.358), ("chichi1999_A_B084_HNE", 0.206), ("chichi1999_A_B065_HNN", 0.313)]),
-    ];
-    let mut synchronized_roof_traces = BTreeMap::new();
-    for (n, recs_sa) in roof_cases {
-        let base_m = SmfModel2D::build(design_3bay_smf(n, "baseline"))?;
-        let t1_base = base_m.modal.periods[0];
-        for &var in &["baseline", "omega_iso", "omega_upper"] {
-            let model = SmfModel2D::build(design_3bay_smf(n, var))?;
-            let mut mtraces = BTreeMap::new();
-            for &(rid, sa_g) in recs_sa {
-                let rec = rec_map[rid];
-                let sa_raw_b = sdof_sa_exact(&rec.accel_ms2, rec.dt_s, t1_base, 0.05);
-                let sc = (sa_g * G_ACC) / sa_raw_b;
-                let tr = model.run_synchronized_roof_trace(
-                    &rec.accel_ms2,
-                    rec.dt_s,
-                    sc,
-                    DampingMode::Modal { zeta: 0.05 },
-                    0.10,
-                );
-                println!(
-                    "  [{:2}st_{:11}] {:22} @{:.3}g | coll={} st={:2} tC={:5.2} tBY={:?} tTY={:?} | pkVN={:6.1}kN (M1={:6.1}, HM={:6.1}) maxIDR={:5.2}%",
-                    n, var, rid, sa_g, tr.collapsed, tr.coll_story, tr.coll_time_s,
-                    tr.first_base_yield_s.map(|x| (x * 100.0).round() / 100.0),
-                    tr.first_top_yield_s.map(|x| (x * 100.0).round() / 100.0),
-                    tr.at_peak_vn_vn_iner_kn, tr.at_peak_vn_vn_mode1_kn, tr.at_peak_vn_vn_higher_kn,
-                    100.0 * tr.peak_idrs.iter().cloned().fold(0.0_f64, f64::max),
-                );
-                mtraces.insert(rid.to_string(), tr);
+        let catalog = load_catalog_bin(cat_path)?;
+        let rec_map = build_unique_record_map(&catalog)?;
+
+        let required_rids = [
+            "christchurch2011_NZ_CCCC_HN1",
+            "illapel2015_C1_CO02_HNN",
+            "laquila2009_IT_GSA_HNN",
+            "izmit1999_TK_4101_HNN",
+            "chichi1999_A_B084_HNE",
+            "chichi1999_A_B065_HNN",
+        ];
+        preflight_records(&rec_map, &required_rids)?;
+
+        println!("=== 1. Adjudicating Flagship-C V3 target endpoints across dt/{{1,2,4}} ===");
+        let mut cfg_pd12 = SmfDesignConfig::new(8, DesignVariant::Baseline);
+        cfg_pd12.pdelta_factor = 1.2;
+        let cases: Vec<(&str, SmfDesignSpec, DampingMode, &str)> = vec![
+            (
+                "20st_chao_goel_lee_modal",
+                design_3bay_smf(20, "chao_goel_lee")?,
+                DampingMode::Modal { zeta: 0.05 },
+                "christchurch2011_NZ_CCCC_HN1",
+            ),
+            (
+                "8st_park_medina_modal",
+                design_3bay_smf(8, "park_medina")?,
+                DampingMode::Modal { zeta: 0.05 },
+                "illapel2015_C1_CO02_HNN",
+            ),
+            (
+                "8st_park_medina_rayleigh",
+                design_3bay_smf(8, "park_medina")?,
+                DampingMode::RayleighTangent { zeta: 0.05 },
+                "illapel2015_C1_CO02_HNN",
+            ),
+            (
+                "sens_pdelta_1.2_baseline",
+                try_design_3bay_smf(&cfg_pd12)?,
+                DampingMode::Modal { zeta: 0.05 },
+                "illapel2015_C1_CO02_HNN",
+            ),
+            (
+                "sens_zeta_2pct_baseline",
+                design_3bay_smf(8, "baseline")?,
+                DampingMode::Modal { zeta: 0.02 },
+                "laquila2009_IT_GSA_HNN",
+            ),
+            (
+                "sens_zeta_3pct_omega_upper",
+                design_3bay_smf(8, "omega_upper")?,
+                DampingMode::Modal { zeta: 0.03 },
+                "illapel2015_C1_CO02_HNN",
+            ),
+        ];
+        let mut adjudicated_cases = Vec::new();
+        for (skey, spec, dmode, rid) in cases {
+            let m = SmfModel2D::build(spec)?;
+            let r = adjudicate_single_record(skey, &m, rec_map[rid], dmode)?;
+            println!(
+                "  [{:28}] {:28} | fac={} | status={:?} | attempts={}",
+                r.suite_key, r.record_id, r.dt_refine_factor, r.status, r.total_attempts
+            );
+            adjudicated_cases.push(r);
+        }
+
+        println!("\n=== 2. Auditing 20st_baseline_modal via shared bracket routine ===");
+        let m20b = SmfModel2D::build(design_3bay_smf(20, "baseline")?)?;
+        let cfg_20 = IdaBracketConfig::standard(7, Some(0.01))?;
+        let per_rec_20: Result<Vec<_>, String> = catalog
+            .par_iter()
+            .map(|rec| {
+                bracket_record_collapse(&m20b, rec, DampingMode::Modal { zeta: 0.05 }, &cfg_20)
+            })
+            .collect();
+        let per_rec_20 = per_rec_20?;
+        let total_att_20: usize = per_rec_20.iter().map(|r| r.runs).sum();
+        let worst_f = per_rec_20
+            .iter()
+            .filter_map(|r| r.attempt_fres_max)
+            .fold(0.0_f64, f64::max);
+        let (worst_e, worst_rec, worst_status) = per_rec_20
+            .iter()
+            .filter_map(|r| {
+                r.attempt_eres
+                    .iter()
+                    .copied()
+                    .fold(None::<f64>, |acc, v| Some(acc.map_or(v, |p| p.max(v))))
+                    .map(|me| (me, r.record_id.clone(), r.status.clone()))
+            })
+            .max_by(|a, b| a.0.total_cmp(&b.0))
+            .ok_or("No accepted energy residuals recorded in 20st_baseline_modal audit")?;
+        let worst_eres_20st_baseline_audit = serde_json::json!({
+            "total_attempts": total_att_20,
+            "worst_eres": worst_e,
+            "worst_record_id": worst_rec,
+            "worst_status": worst_status,
+            "worst_force_res_rel": worst_f,
+        });
+
+        println!("\n=== 3. Running Mode-2-only damping ablation on 8st_baseline ===");
+        let m8b = SmfModel2D::build(design_3bay_smf(8, "baseline")?)?;
+        let (rz8, _) = m8b.compute_rayleigh_modal_projections(0.05)?;
+        let m2_zetas = [0.05, rz8[1], 0.05, 0.05, 0.05, 0.05];
+        let mode2_only_ablation = run_ida_suite_rel(
+            &m8b,
+            DampingMode::ModalCustom { zetas: m2_zetas },
+            &catalog,
+            7,
+            Some(0.01),
+        )?;
+
+        println!("\n=== 4. Running synchronized roof-collapse causal mechanism traces ===");
+        let roof_cases: Vec<(usize, &[(&str, f64)])> = vec![
+            (
+                8,
+                &[
+                    ("izmit1999_TK_4101_HNN", 0.684),
+                    ("chichi1999_A_B084_HNE", 0.610),
+                    ("chichi1999_A_B065_HNN", 0.407),
+                ],
+            ),
+            (
+                12,
+                &[
+                    ("izmit1999_TK_4101_HNN", 0.358),
+                    ("chichi1999_A_B084_HNE", 0.206),
+                    ("chichi1999_A_B065_HNN", 0.313),
+                ],
+            ),
+        ];
+        let mut synchronized_roof_traces = BTreeMap::new();
+        for (n, recs_sa) in roof_cases {
+            let base_m = SmfModel2D::build(design_3bay_smf(n, "baseline")?)?;
+            let t1_base = base_m.modal().periods[0];
+            for &var in &["baseline", "omega_iso", "omega_upper"] {
+                let model = SmfModel2D::build(design_3bay_smf(n, var)?)?;
+                let mut mtraces = BTreeMap::new();
+                for &(rid, sa_g) in recs_sa {
+                    let rec = rec_map[rid];
+                    let (_, sc) = compute_intensity_scale(rec, t1_base, 0.05, sa_g * G_ACC)?;
+                    let tr = model.run_synchronized_roof_trace(
+                        &rec.accel_ms2,
+                        rec.dt_s,
+                        sc,
+                        DampingMode::Modal { zeta: 0.05 },
+                        0.10,
+                    )?;
+                    println!(
+                        "  [{:2}st_{:11}] {:22} @{:.3}g | coll={} st={:2} tC={:5.2} | at_pkVnCol: Vn_col={:6.1}kN Vn_iner={:6.1}kN (M1={:6.1}, HM={:6.1})",
+                        n,
+                        var,
+                        rid,
+                        sa_g,
+                        tr.collapsed,
+                        tr.coll_story,
+                        tr.coll_time_s,
+                        tr.at_peak_vn_vn_col_kn,
+                        tr.at_peak_vn_vn_iner_kn,
+                        tr.at_peak_vn_vn_mode1_kn,
+                        tr.at_peak_vn_vn_higher_kn,
+                    );
+                    mtraces.insert(rid.to_string(), tr);
+                }
+                synchronized_roof_traces.insert(format!("{n}st_{var}"), mtraces);
             }
-            synchronized_roof_traces.insert(format!("{n}st_{var}"), mtraces);
+        }
+
+        println!("\n=== 5. Exporting 24-design static supplement ===");
+        let mut static_supp = BTreeMap::new();
+        for n in [4usize, 8, 12, 20] {
+            for var in [
+                "baseline",
+                "asce_k2",
+                "park_medina",
+                "chao_goel_lee",
+                "omega_iso",
+                "omega_upper",
+            ] {
+                let m = SmfModel2D::build(design_3bay_smf(n, var)?)?;
+                let comp = m.audit_code_compliance()?;
+                static_supp.insert(
+                    format!("{n}st_{var}"),
+                    StaticDesignSupplement {
+                        n_stories: n,
+                        variant: var.to_string(),
+                        steel_tons: m.spec().steel_tons,
+                        periods_s: m.modal().periods.clone(),
+                        eigen_residuals: m.modal().eigen_residuals.clone(),
+                        max_m_ortho_err: m.modal().max_m_ortho_err,
+                        beams: m.spec().beams.iter().map(|s| s.name.clone()).collect(),
+                        cols_ext: m.spec().cols_ext.iter().map(|s| s.name.clone()).collect(),
+                        cols_int: m.spec().cols_int.iter().map(|s| s.name.clone()).collect(),
+                        compliance: comp,
+                    },
+                );
+            }
+        }
+
+        let static_json = serde_json::to_string_pretty(&static_supp)
+            .map_err(|e| format!("Serialize static: {e}"))?;
+        let static_digest = fnv128_hex(static_json.as_bytes());
+        let pair_gen = format!(
+            "v4pair-{}-{}",
+            std::process::id(),
+            &static_digest[..12]
+        );
+        let static_leaf = out_static
+            .file_name()
+            .and_then(|s| s.to_str())
+            .unwrap_or("static_supplement.json")
+            .to_string();
+
+        let supp = V4SupplementOutput {
+            pair_generation_id: pair_gen,
+            static_supplement_file: static_leaf,
+            static_supplement_fnv128: static_digest,
+            adjudicated_cases,
+            worst_eres_20st_baseline_audit,
+            mode2_only_ablation,
+            synchronized_roof_traces,
+        };
+        let supp_json =
+            serde_json::to_string_pretty(&supp).map_err(|e| format!("Serialize supp: {e}"))?;
+
+        // Stage BOTH temporary files cleanly before publishing either destination
+        let staged_static = stage_temp_file(out_static, &static_json)?;
+        let staged_supp = stage_temp_file(out_supp, &supp_json)?;
+        staged_static.commit()?;
+        staged_supp.commit()?;
+        println!(
+            "Staged and atomically published V4 supplement -> {} & static supplement -> {}",
+            out_supp.display(),
+            out_static.display()
+        );
+        Ok(())
+    }
+
+    pub fn main() {
+        let args: Vec<OsString> = env::args_os().collect();
+        if args.len() < 2 {
+            print_usage();
+            std::process::exit(1);
+        }
+        let cmd = match args[1].to_str() {
+            Some(s) => s,
+            None => {
+                eprintln!("ERROR: Subcommand name must be valid UTF-8");
+                print_usage();
+                std::process::exit(1);
+            }
+        };
+        let extra = &args[2..];
+        let res = match SUBCOMMANDS.iter().find(|s| s.name == cmd) {
+            Some(spec) if extra.len() != spec.expected_args => {
+                Err(format!("Expected: {} {}", spec.name, spec.usage_args))
+            }
+            Some(spec) => (spec.handler)(extra),
+            None => {
+                print_usage();
+                Err(format!("Unknown subcommand: {cmd}"))
+            }
+        };
+        if let Err(e) = res {
+            eprintln!("ERROR: {e}");
+            std::process::exit(1);
         }
     }
 
-    println!("\n=== 5. Exporting full 24-design static force/drift/theta/eigen supplement ===");
-    let mut static_supp = BTreeMap::new();
-    for n in [4usize, 8, 12, 20] {
-        for var in ["baseline", "asce_k2", "park_medina", "chao_goel_lee", "omega_iso", "omega_upper"] {
-            let m = SmfModel2D::build(design_3bay_smf(n, var))?;
-            let comp = m.audit_code_compliance()?;
-            static_supp.insert(
-                format!("{n}st_{var}"),
-                StaticDesignSupplement {
-                    n_stories: n,
-                    variant: var.to_string(),
-                    steel_tons: m.spec.steel_tons,
-                    periods_s: m.modal.periods.clone(),
-                    eigen_residuals: m.modal.eigen_residuals.clone(),
-                    max_m_ortho_err: m.modal.max_m_ortho_err,
-                    beams: m.spec.beams.iter().map(|s| s.name.clone()).collect(),
-                    cols_ext: m.spec.cols_ext.iter().map(|s| s.name.clone()).collect(),
-                    cols_int: m.spec.cols_int.iter().map(|s| s.name.clone()).collect(),
-                    compliance: comp,
-                },
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+        use tempfile::tempdir;
+
+        fn write_tiny_catalog(path: &Path, recs: &[(&str, &str, &str, f64, &[f64])]) {
+            let mut buf = Vec::new();
+            buf.extend_from_slice(&(recs.len() as u32).to_le_bytes());
+            for &(rid, ev, reg, dt, samples) in recs {
+                buf.extend_from_slice(&(rid.len() as u16).to_le_bytes());
+                buf.extend_from_slice(&(ev.len() as u16).to_le_bytes());
+                buf.extend_from_slice(&(reg.len() as u16).to_le_bytes());
+                buf.extend_from_slice(rid.as_bytes());
+                buf.extend_from_slice(ev.as_bytes());
+                buf.extend_from_slice(reg.as_bytes());
+                buf.extend_from_slice(&dt.to_le_bytes());
+                buf.extend_from_slice(&(samples.len() as u32).to_le_bytes());
+                for &s in samples {
+                    buf.extend_from_slice(&s.to_le_bytes());
+                }
+            }
+            fs::write(path, &buf).unwrap();
+        }
+
+        #[test]
+        fn test_oracle_rejects_empty_models_empty_eq_runs_bad_sa_g_and_invariants() {
+            let dir = tempdir().unwrap();
+            let empty_oracle = dir.path().join("empty.json");
+            let cat = dir.path().join("cat.bin");
+            let samples = [0.0, 1.0, -1.0, 0.5, 0.0];
+            write_tiny_catalog(&cat, &[("rec1", "ev1", "regA", 0.01, &samples)]);
+
+            fs::write(&empty_oracle, r#"{"models":{}}"#).unwrap();
+            assert!(cmd_verify_oracle(&empty_oracle, &cat).is_err());
+            assert!(parse_model_key("badkey").is_err());
+            assert!(parse_model_key("0st_baseline").is_err());
+            assert!(parse_model_key("8st_nonexistent").is_err());
+            assert!(parse_oracle_damping("unknown_damping").is_err());
+
+            // Empty eq_runs in one damping case must fail even if another case has entries (P0 #13)
+            let m4 = SmfModel2D::build(design_3bay_smf(4, "baseline").unwrap()).unwrap();
+            let t1 = m4.modal().periods[0];
+            let sa_raw = sdof_sa_exact_checked(&samples, 0.01, t1, 0.05).unwrap();
+            let po = m4.run_pushover(0.005, 0.08).unwrap();
+            let scale = 0.05 * G_ACC / sa_raw;
+            let th = m4
+                .run_time_history(&samples, 0.01, scale, DampingMode::Modal { zeta: 0.05 }, 0.10, false)
+                .unwrap();
+
+            let make_oracle = |extra_case: serde_json::Value, eq_override: serde_json::Value| {
+                serde_json::json!({
+                    "models": {
+                        "4st_baseline": {
+                            "damping_cases": {
+                                "modal": {
+                                    "periods_s": m4.modal().periods,
+                                    "pushover_Vmax_N": po.v_max_n,
+                                    "pushover_roof_m": po.roof_disp_m,
+                                    "pushover_Vbase_N": po.v_base_n,
+                                    "eq_runs": { "r1": eq_override }
+                                },
+                                "rayleigh_tangent": extra_case
+                            }
+                        }
+                    }
+                })
+            };
+            let good_eq = serde_json::json!({
+                "rid": "rec1",
+                "sa_g": 0.05,
+                "sa_raw": sa_raw,
+                "scale": scale,
+                "collapsed": false,
+                "coll_story": 0,
+                "peak_idrs": th.peak_idrs,
+                "roof_max_m": th.roof_max_m,
+            });
+            let empty_rayleigh = serde_json::json!({
+                "periods_s": m4.modal().periods,
+                "pushover_Vmax_N": po.v_max_n,
+                "pushover_roof_m": po.roof_disp_m,
+                "pushover_Vbase_N": po.v_base_n,
+                "eq_runs": {}
+            });
+            let p_empty_eq = dir.path().join("oracle_empty_eq.json");
+            fs::write(
+                &p_empty_eq,
+                serde_json::to_string(&make_oracle(empty_rayleigh, good_eq.clone())).unwrap(),
+            )
+            .unwrap();
+            let err = cmd_verify_oracle(&p_empty_eq, &cat).unwrap_err();
+            assert!(err.contains("empty eq_runs"), "Unexpected error: {err}");
+
+            // Mismatched sa_g vs sa_raw * scale / G_ACC must fail (P0 #13)
+            let good_rayleigh = serde_json::json!({
+                "periods_s": m4.modal().periods,
+                "pushover_Vmax_N": po.v_max_n,
+                "pushover_roof_m": po.roof_disp_m,
+                "pushover_Vbase_N": po.v_base_n,
+                "eq_runs": { "r1": good_eq.clone() }
+            });
+            let mut bad_sa_g = good_eq.clone();
+            bad_sa_g["sa_g"] = serde_json::json!(9.99);
+            let p_bad_sa = dir.path().join("oracle_bad_sa_g.json");
+            fs::write(
+                &p_bad_sa,
+                serde_json::to_string(&make_oracle(good_rayleigh.clone(), bad_sa_g)).unwrap(),
+            )
+            .unwrap();
+            let err = cmd_verify_oracle(&p_bad_sa, &cat).unwrap_err();
+            assert!(err.contains("inconsistent with sa_raw*scale/g"), "Unexpected: {err}");
+
+            // Surviving row with nonzero coll_story must fail (P0 #13)
+            let mut bad_surv_story = good_eq.clone();
+            bad_surv_story["coll_story"] = serde_json::json!(2);
+            let p_bad_st = dir.path().join("oracle_bad_surv_story.json");
+            fs::write(
+                &p_bad_st,
+                serde_json::to_string(&make_oracle(good_rayleigh.clone(), bad_surv_story)).unwrap(),
+            )
+            .unwrap();
+            let err = cmd_verify_oracle(&p_bad_st, &cat).unwrap_err();
+            assert!(err.contains("nonzero coll_story"), "Unexpected: {err}");
+
+            // Negative peak magnitude must fail (P0 #13)
+            let mut bad_neg_mag = good_eq.clone();
+            bad_neg_mag["roof_max_m"] = serde_json::json!(-0.01);
+            let p_bad_mag = dir.path().join("oracle_bad_mag.json");
+            fs::write(
+                &p_bad_mag,
+                serde_json::to_string(&make_oracle(good_rayleigh.clone(), bad_neg_mag)).unwrap(),
+            )
+            .unwrap();
+            let err = cmd_verify_oracle(&p_bad_mag, &cat).unwrap_err();
+            assert!(err.contains("negative or nonfinite"), "Unexpected: {err}");
+
+            // Pushover without reference curve failing converged_to_target must fail (P1 #12)
+            let no_curve_oracle = serde_json::json!({
+                "models": {
+                    "4st_baseline": {
+                        "damping_cases": {
+                            "modal": {
+                                "periods_s": m4.modal().periods,
+                                "pushover_Vmax_N": po.v_max_n,
+                                "eq_runs": { "r1": good_eq }
+                            }
+                        }
+                    }
+                }
+            });
+            let p_no_curve = dir.path().join("oracle_no_curve.json");
+            fs::write(&p_no_curve, serde_json::to_string(&no_curve_oracle).unwrap()).unwrap();
+            let err = cmd_verify_oracle(&p_no_curve, &cat).unwrap_err();
+            assert!(
+                err.contains("failed to converge to target roof drift"),
+                "Expected pushover target check failure, got: {err}"
             );
         }
+
+        #[test]
+        fn test_atomic_write_never_deletes_colliding_temp_and_hardlink_collision() {
+            // P0 #9: Pre-existing file at exact next temp path MUST NOT be deleted on retry
+            let dir = tempdir().unwrap();
+            let p = dir.path().join("out.json");
+            let pid = std::process::id();
+            let next_seq = TMP_COUNTER.load(Ordering::Relaxed);
+            let colliding_tmp = dir.path().join(format!(".out.json.tmp.{pid}.{next_seq}"));
+            fs::write(&colliding_tmp, "PREEXISTING_SENTINEL").unwrap();
+
+            write_file_atomic(&p, "{\"ok\":1}").unwrap();
+            assert_eq!(fs::read_to_string(&p).unwrap(), "{\"ok\":1}");
+            assert_eq!(
+                fs::read_to_string(&colliding_tmp).unwrap(),
+                "PREEXISTING_SENTINEL",
+                "write_file_atomic must NEVER delete a pre-existing colliding temp file!"
+            );
+
+            // P0 #15 & P1 #15: Hard-link alias and same-path collision rejected
+            assert!(ensure_distinct_paths(&p, &p, "a", "b").is_err());
+            let hard_alias = dir.path().join("out_hardlink.json");
+            fs::hard_link(&p, &hard_alias).unwrap();
+            assert!(
+                ensure_distinct_paths(&p, &hard_alias, "a", "b").is_err(),
+                "Hard-link alias must be detected as colliding"
+            );
+
+            // Distinct new pair passes probe and leaves no stray empty files behind
+            let new_a = dir.path().join("supp_a.json");
+            let new_b = dir.path().join("supp_b.json");
+            ensure_distinct_output_pair(&new_a, &new_b, "a", "b").unwrap();
+            assert!(!new_a.exists() && !new_b.exists());
+            assert!(ensure_distinct_output_pair(&new_a, &new_a, "a", "b").is_err());
+        }
+
+        #[test]
+        fn test_append_cgl_compatibility_totals_and_lock_conflict() {
+            // P0 #10, #11, #12
+            let dir = tempdir().unwrap();
+            let cat_a_path = dir.path().join("cat_a.bin");
+            let cat_b_path = dir.path().join("cat_b.bin");
+            let s_a = [0.0, 1.0, -1.0, 0.0];
+            let s_b = [0.0, 2.0, -2.0, 0.0]; // same length, different samples!
+            write_tiny_catalog(&cat_a_path, &[("rec1", "ev1", "regA", 0.01, &s_a)]);
+            write_tiny_catalog(&cat_b_path, &[("rec1", "ev1", "regA", 0.01, &s_b)]);
+            let cat_a = load_catalog_bin(&cat_a_path).unwrap();
+            let cat_b = load_catalog_bin(&cat_b_path).unwrap();
+            let fp_a = compute_catalog_fingerprint(&cat_a);
+            let fp_b = compute_catalog_fingerprint(&cat_b);
+            assert_ne!(fp_a, fp_b);
+
+            let doc_path = dir.path().join("campaign.json");
+            let valid_doc = serde_json::json!({
+                "meta": {
+                    "campaign_format": CAMPAIGN_FORMAT_V2_FIXED7,
+                    "document_generation": 1,
+                    "ida_n_bisect": 7,
+                    "ida_rel_tol": null,
+                    "n_records": 1,
+                    "catalog_fingerprint": fp_a,
+                },
+                "core_matrix": {
+                    "4st_baseline_modal": {
+                        "total_runs": 10,
+                        "per_record_ids": ["rec1"],
+                        "regimes": { "regA": { "n_records": 1 } }
+                    }
+                },
+                "pushovers": {}
+            });
+            // Valid document matches catalog A
+            validate_append_cgl_document(&valid_doc, &cat_a, &fp_a, &doc_path).unwrap();
+            // Same-length unrelated catalog B rejected by fingerprint!
+            assert!(validate_append_cgl_document(&valid_doc, &cat_b, &fp_b, &doc_path).is_err());
+
+            // V3 document rejected!
+            let mut v3_doc = valid_doc.clone();
+            v3_doc["ablation_matrix"] = serde_json::json!({});
+            assert!(validate_append_cgl_document(&v3_doc, &cat_a, &fp_a, &doc_path).is_err());
+
+            // Missing meta.n_records rejected!
+            let mut missing_n = valid_doc.clone();
+            missing_n["meta"].as_object_mut().unwrap().remove("n_records");
+            assert!(validate_append_cgl_document(&missing_n, &cat_a, &fp_a, &doc_path).is_err());
+
+            // Malformed total_runs rejected (not silently skipped via filter_map!)
+            let mut bad_runs = valid_doc.clone();
+            bad_runs["core_matrix"]["4st_baseline_modal"]["total_runs"] =
+                serde_json::json!("not_a_number");
+            assert!(validate_append_cgl_document(&bad_runs, &cat_a, &fp_a, &doc_path).is_err());
+
+            // Overflowing total_runs rejected via checked_add!
+            let mut ovf_runs = valid_doc.clone();
+            ovf_runs["core_matrix"]["4st_baseline_modal"]["total_runs"] =
+                serde_json::json!(u64::MAX);
+            ovf_runs["core_matrix"]["4st_other"] = serde_json::json!({
+                "total_runs": 1,
+                "per_record_ids": ["rec1"],
+                "regimes": { "regA": { "n_records": 1 } }
+            });
+            assert!(validate_append_cgl_document(&ovf_runs, &cat_a, &fp_a, &doc_path).is_err());
+
+            // Exclusive lock prevents concurrent access & content-hash check detects external edit (P0 #12)
+            fs::write(&doc_path, "{\"v\":1}").unwrap();
+            let h1 = fnv128_hex(b"{\"v\":1}");
+            let lock = acquire_exclusive_lock(&doc_path).unwrap();
+            assert!(acquire_exclusive_lock(&doc_path).is_err());
+            verify_unchanged_before_commit(&doc_path, &h1).unwrap();
+            fs::write(&doc_path, "{\"v\":2}").unwrap();
+            assert!(verify_unchanged_before_commit(&doc_path, &h1).is_err());
+            drop(lock);
+            // After guard drop, lock can be acquired cleanly again
+            let _lock2 = acquire_exclusive_lock(&doc_path).unwrap();
+        }
+
+        #[test]
+        fn test_exact_physical_cache_key_covers_all_physics_and_audit_inputs() {
+            // P1 #11: Mutating p_floor_n, v_base_n, k_elf, or section numeric properties
+            // must change the cache key.
+            let base = design_3bay_smf(4, "baseline").unwrap();
+            let dm = DampingMode::Modal { zeta: 0.05 };
+            let k0 = exact_physical_cache_key(&base, dm);
+
+            let mut m_p = base.clone();
+            m_p.p_floor_n *= 1.01;
+            assert_ne!(k0, exact_physical_cache_key(&m_p, dm));
+
+            let mut m_v = base.clone();
+            m_v.v_base_n *= 1.01;
+            assert_ne!(k0, exact_physical_cache_key(&m_v, dm));
+
+            let mut m_k = base.clone();
+            m_k.k_elf += 0.05;
+            assert_ne!(k0, exact_physical_cache_key(&m_k, dm));
+
+            let mut m_sec = base.clone();
+            m_sec.beams[0].ix *= 1.01;
+            assert_ne!(k0, exact_physical_cache_key(&m_sec, dm));
+
+            let mut m_mp = base;
+            m_mp.cols_int[0].mp *= 1.01;
+            assert_ne!(k0, exact_physical_cache_key(&m_mp, dm));
+        }
+
+        #[test]
+        fn test_timestamped_subsampling_preserves_peak_and_end_timestamps() {
+            // P0 #14: Paired (time, disp) subsampling keeps exact timestamps for peak and end
+            let times: Vec<f64> = (0..25).map(|i| i as f64 * 0.01).collect();
+            let mut vals = vec![0.1; 25];
+            vals[13] = -2.5; // peak off the stride-10 grid
+            vals[24] = 0.7; // end off the stride-10 grid
+            let (ts, vs) = subsample_curve_preserving_peak_and_end(&times, &vals, 10);
+            assert_eq!(ts, vec![0.0, 0.10, 0.13, 0.20, 0.24]);
+            assert_eq!(vs, vec![0.1, 0.1, -2.5, 0.1, 0.7]);
+        }
+
+        #[test]
+        fn test_adjudicate_single_record_preserves_common_sa_raw_base() {
+            // P1 #13: adjudication reports sa_raw_base_ms2 and per-factor sa_raw_by_factor_ms2
+            let m = SmfModel2D::build(design_3bay_smf(4, "baseline").unwrap()).unwrap();
+            let n_pts = 80usize;
+            let dt = 0.02;
+            let accel: Vec<f64> = (0..n_pts)
+                .map(|i| {
+                    let t = (i as f64) * dt;
+                    let env = (std::f64::consts::PI * (i as f64) / ((n_pts - 1) as f64)).sin();
+                    3.0 * env * (2.0 * std::f64::consts::PI * 0.9 * t).sin()
+                })
+                .collect();
+            let rec = GroundMotionRecord {
+                record_id: "adj_test_rec".to_string(),
+                event_id: "ev_adj".to_string(),
+                regime: "synthetic".to_string(),
+                dt_s: dt,
+                accel_ms2: accel,
+            };
+            let res = adjudicate_single_record(
+                "4st_baseline_modal",
+                &m,
+                &rec,
+                DampingMode::Modal { zeta: 0.05 },
+            )
+            .unwrap();
+            assert!(res.sa_raw_base_ms2.is_finite() && res.sa_raw_base_ms2 > 0.0);
+            assert!(!res.sa_raw_by_factor_ms2.is_empty());
+            assert_eq!(res.sa_raw_by_factor_ms2[0].0, 1);
+            assert!((res.sa_raw_by_factor_ms2[0].1 - res.sa_raw_base_ms2).abs() < 1e-12);
+        }
     }
-    fs::write(out_static, serde_json::to_string_pretty(&static_supp).map_err(|e| e.to_string())?)
-        .map_err(|e| e.to_string())?;
-    let supp = V4SupplementOutput {
-        adjudicated_6,
-        worst_eres_20st_baseline_audit,
-        mode2_only_ablation,
-        synchronized_roof_traces,
-    };
-    fs::write(out_supp, serde_json::to_string_pretty(&supp).map_err(|e| e.to_string())?)
-        .map_err(|e| e.to_string())?;
-    println!("Saved V4 supplement -> {out_supp} & static supplement -> {out_static}");
-    Ok(())
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    if args.len() < 2 {
-        eprintln!("Usage:");
-        eprintln!("  stabileo_ida verify-oracle <oracle.json> <catalog.bin>");
-        eprintln!("  stabileo_ida run-suite <catalog.bin> <out.json>");
-        eprintln!("  stabileo_ida append-cgl <catalog.bin> <existing_out.json>");
-        eprintln!("  stabileo_ida run-v3 <catalog.bin> <out_v3.json>");
-        std::process::exit(1);
-    }
-    let res = match args[1].as_str() {
-        "verify-oracle" => {
-            if args.len() != 4 {
-                Err("Expected: verify-oracle <oracle.json> <catalog.bin>".into())
-            } else {
-                cmd_verify_oracle(&args[2], &args[3])
-            }
-        }
-        "run-suite" => {
-            if args.len() != 4 {
-                Err("Expected: run-suite <catalog.bin> <out.json>".into())
-            } else {
-                cmd_run_suite(&args[2], &args[3])
-            }
-        }
-        "append-cgl" => {
-            if args.len() != 4 {
-                Err("Expected: append-cgl <catalog.bin> <existing_out.json>".into())
-            } else {
-                cmd_append_cgl(&args[2], &args[3])
-            }
-        }
-        "run-v3" => {
-            if args.len() != 4 {
-                Err("Expected: run-v3 <catalog.bin> <out_v3.json>".into())
-            } else {
-                cmd_run_v3(&args[2], &args[3])
-            }
-        }
-        "run-v4-supplement" => {
-            if args.len() != 5 {
-                Err("Expected: run-v4-supplement <catalog.bin> <out_v4_supp.json> <out_static_supp.json>".into())
-            } else {
-                cmd_run_v4_supplement(&args[2], &args[3], &args[4])
-            }
-        }
-        other => Err(format!("Unknown subcommand: {other}")),
-    };
-    if let Err(e) = res {
-        eprintln!("ERROR: {e}");
-        std::process::exit(1);
-    }
+    native_cli::main();
 }

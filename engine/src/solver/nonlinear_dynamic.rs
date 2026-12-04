@@ -3,21 +3,30 @@
 //! hinges, P-Delta geometric nonlinearity, and parallel Incremental Dynamic
 //! Analysis (IDA) for 2D multi-bay steel Special Moment Frames (SMFs).
 //!
-//! Designed for Stabileo's research verification and seismic collapse-margin
-//! studies:
+//! Architecture & numerical contracts:
 //! - Story-ordered banded DOF layout (`n_dof = 23 * N`, half-bandwidth `bw = 27`)
-//!   yielding O(N * bw^2) banded LU factorizations with partial pivoting.
-//! - Exact Sherman–Morrison–Woodbury rank-m linear solves for Chopra–McKenna
-//!   (2016) modal damping without dense matrix fill-in.
-//! - Exact shift-invert Rayleigh–Ritz eigenproblem reusing Stabileo's
-//!   `crate::linalg::jacobi::jacobi_eigen`.
-//! - Exact discrete work-energy balance certification (`E_res`) per Newmark-beta
-//!   (`gamma = 1/2, beta = 1/4`) step.
+//!   with checked logical-band assembly and pivot-owning `BandedLu` factors.
+//! - Reciprocal-free Sherman–Morrison–Woodbury solver `(I + W U^T A^{-1} U) c = W U^T A^{-1} b`
+//!   supporting exact zero and mixed-zero modal damping weights.
+//! - Exact piecewise-linear excursion energy integration and non-double-counting
+//!   reversal bookkeeping in `IMKBilin`.
+//! - Exact analytical column P-Delta Jacobian (including horizontal-vertical cross-terms).
+//! - Unified accepted-step Newmark-beta (`gamma = 1/2, beta = 1/4`) core with
+//!   transactional observers, consistent nonzero-`ag[0]` initialization,
+//!   nondimensionalized overflow-resistant convergence checks, and explicit
+//!   `Survived` / `DriftCrossing` / `Nonconverged` outcomes.
+//! - `wasm32-unknown-unknown` portable library surface (byte-slice catalog parsing,
+//!   cross-arch u64 rejection-sampled bootstrap PRNG, and guarded native clock/I/O).
 
 use crate::linalg::jacobi::jacobi_eigen;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::f64::consts::PI;
+use std::fmt;
+use std::str::FromStr;
+
+#[cfg(not(target_arch = "wasm32"))]
+use std::path::Path;
 
 #[cfg(feature = "parallel")]
 use rayon::prelude::*;
@@ -28,6 +37,35 @@ pub const FY_STEEL: f64 = 345.0e6; // Pa (50 ksi A992 steel)
 const IN_M: f64 = 0.0254;
 const LBFT_KGM: f64 = 1.48816394;
 
+/// Maximum time steps permitted in a single time-history run to guard against
+/// pathological `dt` / allocation exhaustion.
+pub const MAX_TIME_STEPS: usize = 2_000_000;
+/// Maximum records accepted by `parse_catalog_bytes`.
+pub const MAX_CATALOG_RECS: usize = 100_000;
+/// Maximum samples per ground-motion record accepted by `parse_catalog_bytes`.
+pub const MAX_RECORD_SAMPLES: usize = 2_000_000;
+/// Maximum total samples across an entire binary catalog.
+pub const MAX_CATALOG_TOTAL_SAMPLES: usize = 50_000_000;
+/// Maximum binary catalog file/buffer size in bytes (512 MiB).
+pub const MAX_CATALOG_BYTES: usize = 512 * 1024 * 1024;
+/// Maximum aggregate owned metadata string bytes across a catalog (16 MiB).
+pub const MAX_CATALOG_STRING_BYTES: usize = 16 * 1024 * 1024;
+/// Maximum bootstrap replicates accepted by `cluster_bootstrap_ci`.
+pub const MAX_BOOTSTRAP_REPLICATES: usize = 1_000_000;
+/// Maximum stories accepted by the 3-bay SMF designer and FE model builder.
+pub const MAX_SMF_STORIES: usize = 200;
+/// Maximum stories accepted by pure dimensionless story-shear profile helpers.
+pub const MAX_PROFILE_STORIES: usize = 10_000;
+/// Maximum bisection iterations permitted by [`IdaBracketConfig`].
+pub const MAX_IDA_BISECT: usize = 1024;
+/// Maximum active rank permitted in [`solve_woodbury`].
+pub const MAX_WOODBURY_RANK: usize = 512;
+/// Maximum system dimension for the QR-decoupled dense fallback in [`solve_woodbury`].
+const MAX_WOODBURY_FALLBACK_N: usize = 512;
+/// Dimensionless deterioration-disable threshold on `ImkBilinParams::lam_*`.
+pub const IMK_LAM_DISABLE_THRESHOLD: f64 = 1e9;
+
+/// Held-out seismic event IDs used for out-of-event validation splits.
 pub const HELD_OUT_EVENTS: &[&str] = &[
     "ridgecrest2019",
     "samos2020",
@@ -38,31 +76,87 @@ pub const HELD_OUT_EVENTS: &[&str] = &[
 ];
 
 // ============================================================================
-// 1. Banded Matrix (LAPACK DGBTRF/DGBTRS layout) + Woodbury Rank-m Solver
+// 1. Banded Matrix (LAPACK DGBTRF/DGBTRS layout) + Pivot-Owning LU + Woodbury
 // ============================================================================
 
 /// Banded matrix of size `n x n` with lower bandwidth `kl` and upper bandwidth `ku`.
 /// Stored column-major in LAPACK `DGBTRF` layout: `stride = 2 * kl + ku + 1`.
 /// Entry `(i, j)` sits at `data[j * stride + (kl + ku + i - j)]`.
+///
+/// The top `kl` rows per column are reserved exclusively for LU upper-triangle
+/// fill-in during partial pivoting; public assembly via [`BandedMatrix::try_add`]
+/// strictly enforces the logical band `-ku <= i - j <= kl`.
 #[derive(Clone, Debug)]
 pub struct BandedMatrix {
-    pub n: usize,
-    pub kl: usize,
-    pub ku: usize,
-    pub stride: usize,
-    pub data: Vec<f64>,
+    n: usize,
+    kl: usize,
+    ku: usize,
+    stride: usize,
+    data: Vec<f64>,
+}
+
+/// Pivot-owning LU factorization of a [`BandedMatrix`].
+///
+/// Tracks factorization validity explicitly so an unfactored workspace or a
+/// workspace whose refactorization failed can never be solved against stale
+/// or partially overwritten factors.
+#[derive(Clone, Debug)]
+pub struct BandedLu {
+    factors: BandedMatrix,
+    ipiv: Vec<usize>,
+    valid: bool,
 }
 
 impl BandedMatrix {
-    pub fn new(n: usize, kl: usize, ku: usize) -> Self {
-        let stride = 2 * kl + ku + 1;
-        Self {
+    /// Checked constructor preventing index/byte-layout/allocation overflow (including on wasm32).
+    pub fn try_new(n: usize, kl: usize, ku: usize) -> Result<Self, String> {
+        let stride = kl
+            .checked_mul(2)
+            .and_then(|v| v.checked_add(ku))
+            .and_then(|v| v.checked_add(1))
+            .ok_or_else(|| format!("BandedMatrix stride overflow for kl={kl}, ku={ku}"))?;
+        let total = n
+            .checked_mul(stride)
+            .ok_or_else(|| format!("BandedMatrix size overflow for n={n}, stride={stride}"))?;
+        let byte_size = total
+            .checked_mul(std::mem::size_of::<f64>())
+            .ok_or_else(|| format!("BandedMatrix byte layout overflow for {total} f64s"))?;
+        if byte_size > (isize::MAX as usize) / 2 {
+            return Err(format!(
+                "BandedMatrix byte size {byte_size} exceeds safe allocation limit"
+            ));
+        }
+        let mut data = Vec::new();
+        data.try_reserve_exact(total)
+            .map_err(|e| format!("BandedMatrix allocation failed ({total} f64s): {e}"))?;
+        data.resize(total, 0.0);
+        Ok(Self {
             n,
             kl,
             ku,
             stride,
-            data: vec![0.0; n * stride],
-        }
+            data,
+        })
+    }
+
+    /// Convenience constructor for validated small dimensions.
+    pub fn new(n: usize, kl: usize, ku: usize) -> Self {
+        Self::try_new(n, kl, ku).expect("BandedMatrix dimensions overflowed or OOM")
+    }
+
+    #[inline]
+    pub fn n(&self) -> usize {
+        self.n
+    }
+
+    #[inline]
+    pub fn kl(&self) -> usize {
+        self.kl
+    }
+
+    #[inline]
+    pub fn ku(&self) -> usize {
+        self.ku
     }
 
     #[inline]
@@ -71,120 +165,498 @@ impl BandedMatrix {
     }
 
     #[inline]
-    fn idx(&self, i: usize, j: usize) -> usize {
+    fn idx_unchecked(&self, i: usize, j: usize) -> usize {
         let row = (self.kl + self.ku) as isize + (i as isize) - (j as isize);
+        debug_assert!(i < self.n && j < self.n);
         debug_assert!(row >= 0 && (row as usize) < self.stride);
         j * self.stride + (row as usize)
     }
 
     #[inline]
-    pub fn add(&mut self, i: usize, j: usize, val: f64) {
-        let id = self.idx(i, j);
+    fn in_logical_band(&self, i: usize, j: usize) -> bool {
+        if i >= self.n || j >= self.n {
+            return false;
+        }
+        let diff = (i as isize) - (j as isize);
+        diff >= -(self.ku as isize) && diff <= (self.kl as isize)
+    }
+
+    /// Checked logical-band accumulation: rejects out-of-bounds indices,
+    /// writes outside `[-ku, kl]` (including LU fill slots), nonfinite inputs,
+    /// and nonfinite accumulated sums.
+    #[inline]
+    pub fn try_add(&mut self, i: usize, j: usize, val: f64) -> Result<(), String> {
+        if !val.is_finite() {
+            return Err(format!("Nonfinite value {val} added at ({i}, {j})"));
+        }
+        if !self.in_logical_band(i, j) {
+            return Err(format!(
+                "Index ({i}, {j}) outside banded matrix n={}, kl={}, ku={}",
+                self.n, self.kl, self.ku
+            ));
+        }
+        let id = self.idx_unchecked(i, j);
+        let updated = self.data[id] + val;
+        if !updated.is_finite() {
+            return Err(format!(
+                "BandedMatrix::try_add overflowed to {updated} at ({i}, {j})"
+            ));
+        }
+        self.data[id] = updated;
+        Ok(())
+    }
+
+    /// Internal unchecked accumulation for prevalidated model topology.
+    #[inline]
+    fn add_unchecked(&mut self, i: usize, j: usize, val: f64) {
+        debug_assert!(self.in_logical_band(i, j), "OOB band write ({i},{j})");
+        let id = self.idx_unchecked(i, j);
         self.data[id] += val;
     }
 
+    /// Read entry `(i, j)` of an unfactored banded matrix (returns `0.0` outside the band
+    /// or `Err` if out of matrix dimensions).
     #[inline]
-    pub fn get(&self, i: usize, j: usize) -> f64 {
-        let diff = (i as isize) - (j as isize);
-        if diff < -(self.ku as isize) || diff > (self.kl as isize) {
-            return 0.0;
+    pub fn try_get(&self, i: usize, j: usize) -> Result<f64, String> {
+        if i >= self.n || j >= self.n {
+            return Err(format!("Index ({i}, {j}) out of bounds for n={}", self.n));
         }
-        self.data[self.idx(i, j)]
+        if !self.in_logical_band(i, j) {
+            return Ok(0.0);
+        }
+        Ok(self.data[self.idx_unchecked(i, j)])
     }
 
-    /// Matrix-vector product `y = A * x` (for unfactored banded matrix).
-    pub fn mul_vec(&self, x: &[f64], y: &mut [f64]) {
+    /// Read entry `(i, j)` (returns `0.0` outside logical band or matrix bounds).
+    #[inline]
+    pub fn get(&self, i: usize, j: usize) -> f64 {
+        if !self.in_logical_band(i, j) {
+            return 0.0;
+        }
+        self.data[self.idx_unchecked(i, j)]
+    }
+
+    /// Checked matrix-vector product `y = A * x` for an unfactored banded matrix.
+    pub fn mul_vec(&self, x: &[f64], y: &mut [f64]) -> Result<(), String> {
+        if x.len() != self.n || y.len() != self.n {
+            return Err(format!(
+                "BandedMatrix::mul_vec dimension mismatch: n={}, x.len={}, y.len={}",
+                self.n,
+                x.len(),
+                y.len()
+            ));
+        }
         y.fill(0.0);
+        if self.n == 0 {
+            return Ok(());
+        }
         let diag_off = self.kl + self.ku;
-        for j in 0..self.n {
-            let xj = x[j];
+        for (j, &xj) in x.iter().enumerate() {
+            if !xj.is_finite() {
+                return Err(format!("Nonfinite input vector entry x[{j}] = {xj}"));
+            }
             if xj == 0.0 {
                 continue;
             }
             let i_lo = j.saturating_sub(self.ku);
             let i_hi = (j + self.kl).min(self.n - 1);
             let col_base = j * self.stride;
-            for i in i_lo..=i_hi {
+            for (i, yi) in y.iter_mut().enumerate().take(i_hi + 1).skip(i_lo) {
                 let row = (diag_off as isize + i as isize - j as isize) as usize;
-                y[i] += self.data[col_base + row] * xj;
+                let aij = self.data[col_base + row];
+                if !aij.is_finite() {
+                    return Err(format!(
+                        "Nonfinite matrix entry A({i},{j}) = {aij} in BandedMatrix::mul_vec"
+                    ));
+                }
+                *yi += aij * xj;
             }
         }
+        for (i, &yi) in y.iter().enumerate() {
+            if !yi.is_finite() {
+                return Err(format!(
+                    "Nonfinite output y[{i}] = {yi} in BandedMatrix::mul_vec"
+                ));
+            }
+        }
+        Ok(())
     }
 
-    /// In-place LU factorization with partial pivoting (`DGBTRF`).
-    /// Returns `Ok(ipiv)` (0-based pivot row per column) or `Err` if singular.
-    pub fn factorize_lu(&mut self) -> Result<Vec<usize>, String> {
+    /// Add `scale * other` into `self` (must have identical geometry), rejecting nonfinite outputs.
+    fn add_scaled_in_place(&mut self, other: &BandedMatrix, scale: f64) -> Result<(), String> {
+        if self.n != other.n || self.kl != other.kl || self.ku != other.ku {
+            return Err("BandedMatrix geometry mismatch in add_scaled_in_place".into());
+        }
+        if !scale.is_finite() {
+            return Err(format!("Nonfinite scale {scale} in add_scaled_in_place"));
+        }
+        for (dst, &src) in self.data.iter_mut().zip(other.data.iter()) {
+            let next = *dst + scale * src;
+            if !next.is_finite() {
+                return Err("Nonfinite entry in BandedMatrix::add_scaled_in_place".into());
+            }
+            *dst = next;
+        }
+        Ok(())
+    }
+
+    /// Verify that a symmetric banded matrix (`kl == ku`) is strictly positive definite
+    /// via banded Cholesky factorization (`L * L^T`). Used to certify initial structural
+    /// stability across ALL modes (not just the lowest-`k` Ritz subspace).
+    pub fn verify_spd_cholesky(&self) -> Result<(), String> {
         let n = self.n;
+        if n == 0 {
+            return Ok(());
+        }
+        if self.kl != self.ku {
+            return Err(format!(
+                "verify_spd_cholesky requires symmetric bandwidth (kl={}, ku={})",
+                self.kl, self.ku
+            ));
+        }
+        let bw = self.kl;
+        let mut a_scale = 0.0_f64;
+        for j in 0..n {
+            let i_hi = (j + bw).min(n - 1);
+            for i in j..=i_hi {
+                let aij = self.get(i, j);
+                let aji = self.get(j, i);
+                if !aij.is_finite() || !aji.is_finite() {
+                    return Err(format!("Nonfinite entry at ({i},{j}) in SPD check"));
+                }
+                a_scale = a_scale.max(aij.abs()).max(aji.abs());
+            }
+        }
+        if a_scale == 0.0 || !a_scale.is_finite() {
+            return Err("Zero or nonfinite stiffness matrix in SPD check".into());
+        }
+        let sym_tol = 1e-11 * a_scale;
+        for j in 0..n {
+            let i_hi = (j + bw).min(n - 1);
+            for i in (j + 1)..=i_hi {
+                let diff = (self.get(i, j) - self.get(j, i)).abs();
+                if diff > sym_tol {
+                    return Err(format!(
+                        "Asymmetric matrix entry at ({i},{j}) in SPD check (diff={diff:.3e}, tol={sym_tol:.3e})"
+                    ));
+                }
+            }
+        }
+
+        // Banded lower-triangular factor storage: row offset `r = i - j` in `0..=bw`
+        let l_stride = bw
+            .checked_add(1)
+            .ok_or_else(|| "SPD check stride overflow".to_string())?;
+        let l_total = n
+            .checked_mul(l_stride)
+            .ok_or_else(|| "SPD check storage overflow".to_string())?;
+        let byte_size = l_total
+            .checked_mul(std::mem::size_of::<f64>())
+            .ok_or_else(|| "SPD check byte layout overflow".to_string())?;
+        if byte_size > (isize::MAX as usize) / 2 {
+            return Err("SPD check storage exceeds safe limit".into());
+        }
+        let mut lower = Vec::new();
+        lower
+            .try_reserve_exact(l_total)
+            .map_err(|e| format!("SPD check allocation failed: {e}"))?;
+        lower.resize(l_total, 0.0);
+
+        let piv_tol = (1e-14 * a_scale).max(f64::MIN_POSITIVE);
+        for j in 0..n {
+            let mut diag = self.get(j, j);
+            let k_lo = j.saturating_sub(bw);
+            for k in k_lo..j {
+                let l_jk = lower[k * l_stride + (j - k)];
+                diag -= l_jk * l_jk;
+            }
+            if !diag.is_finite() || diag <= piv_tol {
+                return Err(format!(
+                    "Initial stiffness matrix is not positive definite (unstable/buckled mode detected at DOF {j}: Cholesky pivot={diag:.3e}, tol={piv_tol:.3e})"
+                ));
+            }
+            let l_jj = diag.sqrt();
+            lower[j * l_stride] = l_jj;
+            let inv_l_jj = 1.0 / l_jj;
+
+            let i_hi = (j + bw).min(n - 1);
+            for i in (j + 1)..=i_hi {
+                let mut sum = self.get(i, j);
+                let k_start = i.saturating_sub(bw);
+                for k in k_start..j {
+                    let l_ik = lower[k * l_stride + (i - k)];
+                    let l_jk = lower[k * l_stride + (j - k)];
+                    sum -= l_ik * l_jk;
+                }
+                let val = sum * inv_l_jj;
+                if !val.is_finite() {
+                    return Err(format!("Nonfinite Cholesky factor at ({i},{j})"));
+                }
+                lower[j * l_stride + (i - j)] = val;
+            }
+        }
+        Ok(())
+    }
+
+    /// Factorize into a new pivot-owning [`BandedLu`] without mutating `self`.
+    pub fn factorize_lu(&self) -> Result<BandedLu, String> {
+        let mut lu = BandedLu::try_workspace(self.n, self.kl, self.ku)?;
+        self.factorize_lu_into(&mut lu)?;
+        Ok(lu)
+    }
+
+    /// Factorize `self` into a reusable [`BandedLu`] workspace (`DGBTRF` with partial pivoting).
+    ///
+    /// Invalidates `work` on entry and marks it valid only upon successful completion.
+    /// Checks all logical-band entries for finiteness, computes scale-aware singularity
+    /// tolerance `(1e-14 * max|A_ij|).max(f64::MIN_POSITIVE)`, and rejects NaNs anywhere
+    /// in the active pivot column.
+    pub fn factorize_lu_into(&self, work: &mut BandedLu) -> Result<(), String> {
+        work.valid = false;
+        if work.factors.n != self.n || work.factors.kl != self.kl || work.factors.ku != self.ku {
+            work.factors = BandedMatrix::try_new(self.n, self.kl, self.ku)?;
+            let mut ipiv = Vec::new();
+            ipiv.try_reserve_exact(self.n)
+                .map_err(|e| format!("BandedLu ipiv allocation failed: {e}"))?;
+            ipiv.resize(self.n, 0);
+            work.ipiv = ipiv;
+        }
+        work.factors.data.copy_from_slice(&self.data);
+
+        let n = self.n;
+        if n == 0 {
+            work.valid = true;
+            return Ok(());
+        }
         let kl = self.kl;
         let ku = self.ku;
         let kv = kl + ku;
         let stride = self.stride;
-        let mut ipiv = vec![0usize; n];
+
+        // Validate finite entries in logical band and compute scale-aware norm
+        let mut a_scale = 0.0_f64;
+        for j in 0..n {
+            let col_j = j * stride;
+            // Clear reserved upper fill-in slots so stale workspace data can never leak
+            for fill in 0..kl {
+                work.factors.data[col_j + fill] = 0.0;
+            }
+            let i_lo = j.saturating_sub(ku);
+            let i_hi = (j + kl).min(n - 1);
+            for i in i_lo..=i_hi {
+                let row = (kv as isize + i as isize - j as isize) as usize;
+                let v = work.factors.data[col_j + row];
+                if !v.is_finite() {
+                    return Err(format!("Nonfinite entry A({i},{j}) = {v} in banded matrix"));
+                }
+                let av = v.abs();
+                if av > a_scale {
+                    a_scale = av;
+                }
+            }
+        }
+        if a_scale == 0.0 || !a_scale.is_finite() {
+            return Err("Zero or nonfinite banded matrix".into());
+        }
+        let piv_tol = (1e-14 * a_scale).max(f64::MIN_POSITIVE);
 
         for j in 0..n {
             let i_max = (j + kl).min(n - 1);
             let col_j = j * stride;
-            // Find pivot in column j among rows j..=i_max
             let mut piv_row = j;
-            let mut piv_abs = self.data[col_j + kv].abs();
+            let v_diag = work.factors.data[col_j + kv];
+            if !v_diag.is_finite() {
+                return Err(format!("Nonfinite pivot candidate at ({j},{j})"));
+            }
+            let mut piv_abs = v_diag.abs();
             for i in (j + 1)..=i_max {
-                let v = self.data[col_j + kv + (i - j)].abs();
+                let raw = work.factors.data[col_j + kv + (i - j)];
+                if !raw.is_finite() {
+                    return Err(format!("Nonfinite entry at ({i},{j}) during LU"));
+                }
+                let v = raw.abs();
                 if v > piv_abs {
                     piv_abs = v;
                     piv_row = i;
                 }
             }
-            ipiv[j] = piv_row;
-            if piv_abs < 1e-30 || !piv_abs.is_finite() {
-                return Err(format!("Singular banded matrix at column {j}"));
+            work.ipiv[j] = piv_row;
+            if !piv_abs.is_finite() || piv_abs < piv_tol {
+                return Err(format!(
+                    "Singular or numerically rank-deficient banded matrix at column {j} (|piv|={piv_abs:.3e}, tol={piv_tol:.3e})"
+                ));
             }
 
-            // Swap rows j and piv_row across columns j..=min(j + kv, n - 1)
             let j_hi = (j + kv).min(n - 1);
             if piv_row != j {
                 for k in j..=j_hi {
                     let col_k = k * stride;
                     let r1 = (kv as isize + j as isize - k as isize) as usize;
                     let r2 = (kv as isize + piv_row as isize - k as isize) as usize;
-                    self.data.swap(col_k + r1, col_k + r2);
+                    work.factors.data.swap(col_k + r1, col_k + r2);
                 }
             }
 
-            let diag = self.data[col_j + kv];
+            let diag = work.factors.data[col_j + kv];
             let inv_diag = 1.0 / diag;
-            // Compute multipliers in column j
-            for i in (j + 1)..=i_max {
-                self.data[col_j + kv + (i - j)] *= inv_diag;
+            if !inv_diag.is_finite() {
+                return Err(format!("Overflow inverting pivot at column {j}"));
             }
-            // Rank-1 update of trailing submatrix
+            for i in (j + 1)..=i_max {
+                work.factors.data[col_j + kv + (i - j)] *= inv_diag;
+            }
             for k in (j + 1)..=j_hi {
                 let col_k = k * stride;
                 let r_jk = (kv as isize + j as isize - k as isize) as usize;
-                let u_jk = self.data[col_k + r_jk];
+                let u_jk = work.factors.data[col_k + r_jk];
                 if u_jk == 0.0 {
                     continue;
                 }
                 for i in (j + 1)..=i_max {
-                    let mult = self.data[col_j + kv + (i - j)];
+                    let mult = work.factors.data[col_j + kv + (i - j)];
                     let r_ik = (kv as isize + i as isize - k as isize) as usize;
-                    self.data[col_k + r_ik] -= mult * u_jk;
+                    work.factors.data[col_k + r_ik] -= mult * u_jk;
                 }
             }
         }
-        Ok(ipiv)
+        work.valid = true;
+        Ok(())
+    }
+}
+
+impl BandedLu {
+    /// Allocate an empty, initially invalid LU workspace matching `(n, kl, ku)`.
+    pub fn try_workspace(n: usize, kl: usize, ku: usize) -> Result<Self, String> {
+        let factors = BandedMatrix::try_new(n, kl, ku)?;
+        let mut ipiv = Vec::new();
+        ipiv.try_reserve_exact(n)
+            .map_err(|e| format!("BandedLu ipiv allocation failed ({n} usizes): {e}"))?;
+        ipiv.resize(n, 0);
+        Ok(Self {
+            factors,
+            ipiv,
+            valid: false,
+        })
     }
 
-    /// Solve `A * x = b` in-place (`b` overwritten by `x`) using previously
-    /// factorized LU and pivot array `ipiv`.
-    pub fn solve_lu_in_place(&self, ipiv: &[usize], b: &mut [f64]) {
-        let n = self.n;
-        let kl = self.kl;
-        let kv = self.kl + self.ku;
-        let stride = self.stride;
+    #[inline]
+    pub fn n(&self) -> usize {
+        self.factors.n
+    }
+
+    #[inline]
+    pub fn is_valid(&self) -> bool {
+        self.valid
+    }
+
+    #[inline]
+    pub fn ipiv(&self) -> &[usize] {
+        &self.ipiv
+    }
+
+    /// Apply the factored matrix operator `y = A * x = P_0 M_0^{-1} ... P_{n-1} M_{n-1}^{-1} U * x`.
+    /// Exact inverse of [`Self::solve_in_place`], enabling residual checks and fallback
+    /// assembly without requiring an extra copy of the unfactored matrix on every Newton step.
+    pub fn apply_operator(&self, x: &[f64], y: &mut [f64]) -> Result<(), String> {
+        if !self.valid {
+            return Err("BandedLu::apply_operator called on an invalid or unfactored workspace".into());
+        }
+        let n = self.factors.n;
+        if x.len() != n || y.len() != n {
+            return Err(format!(
+                "BandedLu::apply_operator length mismatch: n={n}, x.len={}, y.len={}",
+                x.len(),
+                y.len()
+            ));
+        }
+        if n == 0 {
+            return Ok(());
+        }
+        for (i, &xi) in x.iter().enumerate() {
+            if !xi.is_finite() {
+                return Err(format!("Nonfinite input x[{i}] = {xi} in BandedLu::apply_operator"));
+            }
+        }
+        let kl = self.factors.kl;
+        let kv = self.factors.kl + self.factors.ku;
+        let stride = self.factors.stride;
+
+        // 1. y = U * x
+        y.fill(0.0);
+        for (j, &xj) in x.iter().enumerate() {
+            if xj == 0.0 {
+                continue;
+            }
+            let col_j = j * stride;
+            let i_lo = j.saturating_sub(kv);
+            for (i, yi) in y.iter_mut().enumerate().take(j + 1).skip(i_lo) {
+                let r = (kv as isize + i as isize - j as isize) as usize;
+                *yi += self.factors.data[col_j + r] * xj;
+            }
+        }
+        // 2. Apply M_j^{-1} then P_j^{-1} in reverse order j = n-1 down to 0
+        for j in (0..n).rev() {
+            let yj = y[j];
+            if yj != 0.0 {
+                let i_max = (j + kl).min(n - 1);
+                let col_j = j * stride;
+                for (i, yi) in y.iter_mut().enumerate().take(i_max + 1).skip(j + 1) {
+                    *yi += self.factors.data[col_j + kv + (i - j)] * yj;
+                }
+            }
+            let piv = self.ipiv[j];
+            if piv >= n {
+                return Err(format!("Invalid pivot index {piv} >= {n}"));
+            }
+            if piv != j {
+                y.swap(j, piv);
+            }
+        }
+        for (i, &yi) in y.iter().enumerate() {
+            if !yi.is_finite() {
+                return Err(format!(
+                    "Nonfinite output y[{i}] = {yi} in BandedLu::apply_operator"
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    /// Solve `A * x = b` in-place (`b` overwritten by `x`), validating workspace state,
+    /// RHS length, and finiteness of both inputs and outputs.
+    pub fn solve_in_place(&self, b: &mut [f64]) -> Result<(), String> {
+        if !self.valid {
+            return Err("BandedLu::solve_in_place called on an invalid or unfactored workspace".into());
+        }
+        let n = self.factors.n;
+        if b.len() != n {
+            return Err(format!(
+                "BandedLu::solve_in_place RHS length {} != matrix dimension {n}",
+                b.len()
+            ));
+        }
+        if self.ipiv.len() != n {
+            return Err("Corrupted BandedLu pivot vector length".into());
+        }
+        if n == 0 {
+            return Ok(());
+        }
+        for (i, &bi) in b.iter().enumerate() {
+            if !bi.is_finite() {
+                return Err(format!("Nonfinite RHS entry b[{i}] = {bi}"));
+            }
+        }
+
+        let kl = self.factors.kl;
+        let kv = self.factors.kl + self.factors.ku;
+        let stride = self.factors.stride;
 
         // Forward substitution (L * y = P * b)
         for j in 0..n {
-            let piv = ipiv[j];
+            let piv = self.ipiv[j];
+            if piv >= n {
+                return Err(format!("Invalid pivot index {piv} >= {n}"));
+            }
             if piv != j {
                 b.swap(j, piv);
             }
@@ -194,41 +666,84 @@ impl BandedMatrix {
             }
             let i_max = (j + kl).min(n - 1);
             let col_j = j * stride;
-            for i in (j + 1)..=i_max {
-                b[i] -= self.data[col_j + kv + (i - j)] * bj;
+            for (i, bi) in b.iter_mut().enumerate().take(i_max + 1).skip(j + 1) {
+                *bi -= self.factors.data[col_j + kv + (i - j)] * bj;
             }
         }
 
         // Back substitution (U * x = y)
         for j in (0..n).rev() {
             let col_j = j * stride;
-            b[j] /= self.data[col_j + kv];
+            let diag = self.factors.data[col_j + kv];
+            b[j] /= diag;
             let xj = b[j];
+            if !xj.is_finite() {
+                return Err(format!("Nonfinite solution entry x[{j}] = {xj}"));
+            }
             if xj == 0.0 {
                 continue;
             }
             let i_lo = j.saturating_sub(kv);
-            for i in i_lo..j {
+            for (i, bi) in b.iter_mut().enumerate().take(j).skip(i_lo) {
                 let r = (kv as isize + i as isize - j as isize) as usize;
-                b[i] -= self.data[col_j + r] * xj;
+                *bi -= self.factors.data[col_j + r] * xj;
             }
         }
+        Ok(())
     }
 }
 
-/// Solve small dense linear system `A * x = b` (`m x m`, row-major) with partial pivoting.
+/// Solve small dense linear system `A * x = b` (`m x m`, row-major) with scale-aware
+/// partial pivoting and strict finiteness checks.
 fn solve_dense_small(a: &mut [f64], b: &mut [f64], m: usize) -> Result<(), String> {
+    if m == 0 {
+        return Ok(());
+    }
+    let expected = m
+        .checked_mul(m)
+        .ok_or_else(|| format!("Dense small matrix dimension overflow for m={m}"))?;
+    if a.len() != expected || b.len() != m {
+        return Err(format!(
+            "solve_dense_small dimension mismatch: m={m}, a.len={}, b.len={}",
+            a.len(),
+            b.len()
+        ));
+    }
+    let mut a_scale = 0.0_f64;
+    for &v in a.iter() {
+        if !v.is_finite() {
+            return Err("Nonfinite entry in small Woodbury matrix".into());
+        }
+        a_scale = a_scale.max(v.abs());
+    }
+    for &v in b.iter() {
+        if !v.is_finite() {
+            return Err("Nonfinite RHS in small Woodbury system".into());
+        }
+    }
+    if a_scale == 0.0 {
+        return Err("Zero small Woodbury matrix".into());
+    }
+    let piv_tol = (1e-14 * a_scale).max(f64::MIN_POSITIVE);
+
     for k in 0..m {
         let mut piv = k;
         let mut piv_abs = a[k * m + k].abs();
+        if !a[k * m + k].is_finite() {
+            return Err(format!("Nonfinite pivot in small Woodbury matrix at k={k}"));
+        }
         for i in (k + 1)..m {
-            let v = a[i * m + k].abs();
+            let raw = a[i * m + k];
+            if !raw.is_finite() {
+                return Err(format!("Nonfinite entry in small Woodbury matrix at ({i},{k})"));
+            }
+            let v = raw.abs();
             if v > piv_abs {
                 piv_abs = v;
                 piv = i;
             }
         }
-        if piv_abs < 1e-30 || !piv_abs.is_finite() {
+        if !piv_abs.is_finite() || piv_abs < piv_tol {
             return Err(format!("Singular small Woodbury matrix at k={k}"));
         }
         if piv != k {
@@ -252,76 +767,477 @@ fn solve_dense_small(a: &mut [f64], b: &mut [f64], m: usize) -> Result<(), Strin
             s -= a[k * m + j] * b[j];
         }
         b[k] = s / a[k * m + k];
+        if !b[k].is_finite() {
+            return Err(format!("Nonfinite solution in small Woodbury solve at k={k}"));
+        }
     }
     Ok(())
 }
 
-/// Exact Sherman–Morrison–Woodbury solve:
-/// `(A + sum_{k=0}^{m-1} weight[k] * u[k] * u[k]^T) * x = rhs`
-/// where `A` is already banded-LU factorized (`lu`, `ipiv`).
+/// Overflow-resistant scaled Euclidean norm `||v||_2`.
+fn scaled_l2_norm(v: &[f64]) -> Result<f64, String> {
+    let mut max_abs = 0.0_f64;
+    for &x in v {
+        if !x.is_finite() {
+            return Err(format!("Nonfinite vector entry {x} in norm"));
+        }
+        let ax = x.abs();
+        if ax > max_abs {
+            max_abs = ax;
+        }
+    }
+    if max_abs == 0.0 {
+        return Ok(0.0);
+    }
+    let mut sum2 = 0.0_f64;
+    for &x in v {
+        let s = x / max_abs;
+        sum2 += s * s;
+    }
+    let res = max_abs * sum2.sqrt();
+    if !res.is_finite() {
+        return Err("Norm overflow".into());
+    }
+    Ok(res)
+}
+
+/// Overflow-resistant dot product `a^T b` using max-entry scaling.
+fn scaled_dot(a: &[f64], b: &[f64]) -> Result<f64, String> {
+    debug_assert_eq!(a.len(), b.len());
+    let mut max_a = 0.0_f64;
+    let mut max_b = 0.0_f64;
+    for (&ai, &bi) in a.iter().zip(b.iter()) {
+        if !ai.is_finite() || !bi.is_finite() {
+            return Err("Nonfinite entry in scaled_dot".into());
+        }
+        max_a = max_a.max(ai.abs());
+        max_b = max_b.max(bi.abs());
+    }
+    if max_a == 0.0 || max_b == 0.0 {
+        return Ok(0.0);
+    }
+    let mut s = 0.0_f64;
+    for (&ai, &bi) in a.iter().zip(b.iter()) {
+        s += (ai / max_a) * (bi / max_b);
+    }
+    // Multiply cautiously: (s * max_a) * max_b or s * (max_a * max_b)
+    let prod_ab = max_a * max_b;
+    let res = if prod_ab.is_finite() {
+        s * prod_ab
+    } else {
+        (s * max_a) * max_b
+    };
+    if !res.is_finite() {
+        return Err("Dot product overflow in scaled_dot".into());
+    }
+    Ok(res)
+}
+
+/// Compute true relative residual `||rhs - (A x + sum_k sign_k * v_k * (v_k^T x))||_2 / ||rhs||_2`.
+fn woodbury_relative_residual(
+    lu: &BandedLu,
+    scaled_cols: &[(f64, Vec<f64>)],
+    rhs: &[f64],
+    x: &[f64],
+) -> Result<f64, String> {
+    let n = rhs.len();
+    let mut r = vec![0.0; n];
+    lu.apply_operator(x, &mut r)?;
+    for (sign, vk) in scaled_cols {
+        let dot = scaled_dot(vk, x)?;
+        let coeff = *sign * dot;
+        if !coeff.is_finite() {
+            return Err("Overflow computing Woodbury residual".into());
+        }
+        for (ri, &vi) in r.iter_mut().zip(vk.iter()) {
+            let term = coeff * vi;
+            if !term.is_finite() {
+                return Err("Overflow accumulating Woodbury residual".into());
+            }
+            *ri += term;
+        }
+    }
+    for (ri, &bi) in r.iter_mut().zip(rhs.iter()) {
+        *ri = bi - *ri;
+    }
+    let r_norm = scaled_l2_norm(&r)?;
+    let b_norm = scaled_l2_norm(rhs)?;
+    if b_norm == 0.0 {
+        Ok(r_norm)
+    } else {
+        Ok(r_norm / b_norm)
+    }
+}
+
+/// Stable QR-decoupled direct fallback for `(A + V S V^T) x = rhs` when Woodbury
+/// suffers catastrophic cancellation (e.g., stiff rank-1 updates `w * u^T A^{-1} u >> 1`).
+///
+/// Computes Householder QR of `V` (`n x m`) so `Q^T V` is nonzero strictly in the top
+/// `p = min(n, m)` rows, isolating the large rank-`m` update `R S R^T` into the top-left
+/// `p x p` block of `B_tilde = Q^T A Q + diag(R S R^T, 0)` without polluting the
+/// orthogonal complement.
+fn solve_woodbury_qr_fallback(
+    lu: &BandedLu,
+    scaled_cols: &[(f64, Vec<f64>)],
+    rhs: &[f64],
+) -> Result<Vec<f64>, String> {
+    let n = lu.n();
+    let m = scaled_cols.len();
+    if n > MAX_WOODBURY_FALLBACK_N {
+        return Err(format!(
+            "Woodbury cancellation fallback disabled for n={n} > {MAX_WOODBURY_FALLBACK_N}"
+        ));
+    }
+    let n2 = n
+        .checked_mul(n)
+        .ok_or_else(|| format!("Woodbury fallback dimension overflow for n={n}"))?;
+    let byte_size = n2
+        .checked_mul(std::mem::size_of::<f64>())
+        .ok_or_else(|| "Woodbury fallback byte layout overflow".to_string())?;
+    if byte_size > (isize::MAX as usize) / 2 {
+        return Err("Woodbury fallback matrix exceeds safe allocation limit".into());
+    }
+
+    // 1. Copy V into column-major `v_work` (m columns of length n) and run Householder QR
+    let mut v_work: Vec<Vec<f64>> = Vec::new();
+    v_work
+        .try_reserve_exact(m)
+        .map_err(|e| format!("Woodbury fallback V allocation failed: {e}"))?;
+    for (_, vk) in scaled_cols {
+        v_work.push(vk.clone());
+    }
+
+    let p = n.min(m);
+    let mut reflectors: Vec<(usize, f64, Vec<f64>)> = Vec::new();
+    reflectors
+        .try_reserve_exact(p)
+        .map_err(|e| format!("Woodbury fallback reflector allocation failed: {e}"))?;
+
+    for k in 0..p {
+        let tail_len = n - k;
+        let col_slice = &v_work[k][k..n];
+        let norm = scaled_l2_norm(col_slice)?;
+        if norm == 0.0 {
+            continue;
+        }
+        let x0 = col_slice[0];
+        let alpha = if x0 >= 0.0 { -norm } else { norm };
+        let mut w = Vec::new();
+        w.try_reserve_exact(tail_len)
+            .map_err(|e| format!("Woodbury fallback reflector vector OOM: {e}"))?;
+        w.extend_from_slice(col_slice);
+        w[0] -= alpha;
+        let w_norm = scaled_l2_norm(&w)?;
+        if w_norm == 0.0 {
+            continue;
+        }
+        for wi in &mut w {
+            *wi /= w_norm;
+        }
+        let beta = 2.0;
+        // Apply H_k = I - 2 w w^T to columns k..m of v_work
+        for col in v_work.iter_mut().take(m).skip(k) {
+            let dot = scaled_dot(&w, &col[k..n])?;
+            for (dst, &wi) in col[k..n].iter_mut().zip(w.iter()) {
+                *dst -= beta * dot * wi;
+            }
+        }
+        reflectors.push((k, beta, w));
+    }
+
+    // Helper: apply Q^T in-place to a length-n vector (H_{r-1} ... H_0 v)
+    let apply_qt = |vec: &mut [f64]| -> Result<(), String> {
+        for (k, beta, w) in &reflectors {
+            let dot = scaled_dot(w, &vec[*k..n])?;
+            for (dst, &wi) in vec[*k..n].iter_mut().zip(w.iter()) {
+                *dst -= *beta * dot * wi;
+            }
+        }
+        Ok(())
+    };
+    // Helper: apply Q in-place to a length-n vector (H_0 ... H_{r-1} v)
+    let apply_q = |vec: &mut [f64]| -> Result<(), String> {
+        for (k, beta, w) in reflectors.iter().rev() {
+            let dot = scaled_dot(w, &vec[*k..n])?;
+            for (dst, &wi) in vec[*k..n].iter_mut().zip(w.iter()) {
+                *dst -= *beta * dot * wi;
+            }
+        }
+        Ok(())
+    };
+
+    // 2. Assemble dense B_tilde = Q^T * A * Q (row-major n x n)
+    let mut b_tilde = Vec::new();
+    b_tilde
+        .try_reserve_exact(n2)
+        .map_err(|e| format!("Woodbury fallback dense allocation failed: {e}"))?;
+    b_tilde.resize(n2, 0.0);
+
+    let mut ej = vec![0.0; n];
+    let mut col_out = vec![0.0; n];
+    for j in 0..n {
+        ej.fill(0.0);
+        ej[j] = 1.0;
+        apply_q(&mut ej)?;
+        lu.apply_operator(&ej, &mut col_out)?;
+        apply_qt(&mut col_out)?;
+        for i in 0..n {
+            b_tilde[i * n + j] = col_out[i];
+        }
+    }
+
+    // 3. Add R S R^T strictly into top-left p x p block (v_work[col][0..p] is Q^T v_col)
+    for (col_idx, (sign, _)) in scaled_cols.iter().enumerate() {
+        let rcol = &v_work[col_idx];
+        for i in 0..p {
+            let ri = rcol[i];
+            if ri == 0.0 {
+                continue;
+            }
+            for j in 0..p {
+                let term = *sign * ri * rcol[j];
+                if !term.is_finite() {
+                    return Err("Overflow forming R S R^T in Woodbury fallback".into());
+                }
+                b_tilde[i * n + j] += term;
+                if !b_tilde[i * n + j].is_finite() {
+                    return Err("Overflow accumulating B_tilde in Woodbury fallback".into());
+                }
+            }
+        }
+    }
+
+    // 4. Solve B_tilde * z = Q^T * rhs with row equilibration + partial pivoting
+    let mut b_vec = rhs.to_vec();
+    apply_qt(&mut b_vec)?;
+    for i in 0..n {
+        let mut row_max = 0.0_f64;
+        for j in 0..n {
+            row_max = row_max.max(b_tilde[i * n + j].abs());
+        }
+        if row_max > 0.0 && row_max.is_finite() {
+            for j in 0..n {
+                b_tilde[i * n + j] /= row_max;
+            }
+            b_vec[i] /= row_max;
+        }
+    }
+    solve_dense_small(&mut b_tilde, &mut b_vec, n)?;
+    apply_q(&mut b_vec)?;
+    if b_vec.iter().any(|v| !v.is_finite()) {
+        return Err("Nonfinite result in Woodbury QR fallback".into());
+    }
+    Ok(b_vec)
+}
+
+/// Exact reciprocal-free Sherman–Morrison–Woodbury solve:
+/// `(A + sum_{k=0}^{m-1} weights[k] * u[k] * u[k]^T) * x = rhs`
+/// where `A` is already banded-LU factorized in `lu`.
+///
+/// Reformulates active updates using overflow-safe symmetric scaling `v_k = sqrt(|w_k|) * u_k`
+/// (`sign_k = sign(w_k)`) so huge `u_k` paired with tiny `w_k` never overflows `u^T z`,
+/// drops exact zero-weight / zero-norm columns cleanly, checks the true residual against
+/// the updated operator `(A + U W U^T) x = rhs`, and falls back to a QR-decoupled direct
+/// solve (or returns `Err`) if large weights cause catastrophic subtraction cancellation.
 pub fn solve_woodbury(
-    lu: &BandedMatrix,
-    ipiv: &[usize],
+    lu: &BandedLu,
     weights: &[f64],
     u_cols: &[Vec<f64>],
     rhs: &[f64],
 ) -> Result<Vec<f64>, String> {
-    let n = lu.n;
-    let m = weights.len();
-    let mut y = rhs.to_vec();
-    lu.solve_lu_in_place(ipiv, &mut y);
+    if !lu.is_valid() {
+        return Err("solve_woodbury called with an invalid or unfactored BandedLu".into());
+    }
+    let n = lu.n();
+    if weights.len() != u_cols.len() {
+        return Err(format!(
+            "solve_woodbury mismatch: weights.len()={} != u_cols.len()={}",
+            weights.len(),
+            u_cols.len()
+        ));
+    }
+    if rhs.len() != n {
+        return Err(format!(
+            "solve_woodbury RHS length {} != matrix dimension {n}",
+            rhs.len()
+        ));
+    }
+    for (k, (&w, col)) in weights.iter().zip(u_cols.iter()).enumerate() {
+        if !w.is_finite() {
+            return Err(format!("Nonfinite Woodbury weight[{k}] = {w}"));
+        }
+        if col.len() != n {
+            return Err(format!(
+                "solve_woodbury u_cols[{k}].len()={} != matrix dimension {n}",
+                col.len()
+            ));
+        }
+        if col.iter().any(|v| !v.is_finite()) {
+            return Err(format!("Nonfinite entry in Woodbury u_cols[{k}]"));
+        }
+    }
+
+    // Count active nonzero-weight columns BEFORE allocating large buffers (wasm32 safety)
+    let active_count = weights.iter().filter(|&&w| w != 0.0).count();
+    if active_count > MAX_WOODBURY_RANK {
+        return Err(format!(
+            "Woodbury active rank {active_count} exceeds MAX_WOODBURY_RANK={MAX_WOODBURY_RANK}"
+        ));
+    }
+
+    let mut y = Vec::new();
+    y.try_reserve_exact(n)
+        .map_err(|e| format!("solve_woodbury RHS allocation failed: {e}"))?;
+    y.extend_from_slice(rhs);
+    lu.solve_in_place(&mut y)?;
+
+    if active_count == 0 {
+        return Ok(y);
+    }
+
+    // Build overflow-safe symmetrically scaled columns: v_k = sqrt(|w_k|) * u_k, sign_k = sign(w_k)
+    let mut scaled_cols: Vec<(f64, Vec<f64>)> = Vec::new();
+    scaled_cols
+        .try_reserve_exact(active_count)
+        .map_err(|e| format!("solve_woodbury scaled_cols allocation failed: {e}"))?;
+    for (k, (&w, u)) in weights.iter().zip(u_cols.iter()).enumerate() {
+        if w == 0.0 {
+            continue;
+        }
+        let u_max = u.iter().map(|v| v.abs()).fold(0.0_f64, f64::max);
+        if u_max == 0.0 {
+            continue;
+        }
+        let s_w = w.abs().sqrt();
+        let v_scale = s_w * u_max;
+        if !v_scale.is_finite() {
+            return Err(format!(
+                "Overflow scaling Woodbury column {k} (|w|={}, ||u||_inf={u_max})",
+                w.abs()
+            ));
+        }
+        if v_scale == 0.0 {
+            continue;
+        }
+        let mut vk = Vec::new();
+        vk.try_reserve_exact(n)
+            .map_err(|e| format!("solve_woodbury v_k allocation failed: {e}"))?;
+        for &ui in u {
+            let vi = (ui / u_max) * v_scale;
+            if !vi.is_finite() {
+                return Err(format!("Nonfinite scaled Woodbury entry in column {k}"));
+            }
+            vk.push(vi);
+        }
+        scaled_cols.push((w.signum(), vk));
+    }
+
+    let m = scaled_cols.len();
     if m == 0 {
         return Ok(y);
     }
 
-    // Solve A * Z_k = u_k for k = 0..m
-    let mut z_cols: Vec<Vec<f64>> = Vec::with_capacity(m);
-    for k in 0..m {
-        let mut zk = u_cols[k].clone();
-        lu.solve_lu_in_place(ipiv, &mut zk);
-        z_cols.push(zk);
+    let m2 = m
+        .checked_mul(m)
+        .ok_or_else(|| format!("Woodbury active rank overflow: m={m}"))?;
+    let h_bytes = m2
+        .checked_mul(std::mem::size_of::<f64>())
+        .ok_or_else(|| format!("Woodbury capacitance byte layout overflow: m={m}"))?;
+    if h_bytes > (isize::MAX as usize) / 2 {
+        return Err(format!(
+            "Woodbury capacitance matrix ({h_bytes} bytes) exceeds safe allocation limit"
+        ));
     }
 
-    // Form H = diag(1 / weights) + U^T * Z  and  g = U^T * y
-    let mut h = vec![0.0; m * m];
-    let mut g = vec![0.0; m];
-    for i in 0..m {
-        let ui = &u_cols[i];
-        let mut gi = 0.0;
-        for r in 0..n {
-            gi += ui[r] * y[r];
+    // Attempt fast Woodbury solve: (I + S V^T A^{-1} V) c = S V^T y, x = y - A^{-1} V c
+    let fast_attempt = (|| -> Result<Vec<f64>, String> {
+        let mut z_cols: Vec<Vec<f64>> = Vec::new();
+        z_cols
+            .try_reserve_exact(m)
+            .map_err(|e| format!("solve_woodbury Z allocation failed: {e}"))?;
+        for (_, vk) in &scaled_cols {
+            let mut zk = Vec::new();
+            zk.try_reserve_exact(n)
+                .map_err(|e| format!("solve_woodbury z_k allocation failed: {e}"))?;
+            zk.extend_from_slice(vk);
+            lu.solve_in_place(&mut zk)?;
+            z_cols.push(zk);
         }
-        g[i] = gi;
-        for j in 0..m {
-            let zj = &z_cols[j];
-            let mut dot = 0.0;
-            for r in 0..n {
-                dot += ui[r] * zj[r];
+
+        let mut h = Vec::new();
+        h.try_reserve_exact(m2)
+            .map_err(|e| format!("solve_woodbury H allocation failed: {e}"))?;
+        h.resize(m2, 0.0);
+        let mut g = Vec::new();
+        g.try_reserve_exact(m)
+            .map_err(|e| format!("solve_woodbury g allocation failed: {e}"))?;
+        g.resize(m, 0.0);
+
+        for (i, (sign_i, vi)) in scaled_cols.iter().enumerate() {
+            let gi = scaled_dot(vi, &y)?;
+            g[i] = *sign_i * gi;
+            for (j, zj) in z_cols.iter().enumerate() {
+                let dot = scaled_dot(vi, zj)?;
+                let mut hij = *sign_i * dot;
+                if i == j {
+                    hij += 1.0;
+                }
+                if !hij.is_finite() {
+                    return Err("Overflow forming Woodbury capacitance matrix".into());
+                }
+                h[i * m + j] = hij;
             }
-            if i == j {
-                dot += 1.0 / weights[i];
+        }
+
+        solve_dense_small(&mut h, &mut g, m)?;
+
+        let mut x = y.clone();
+        for (ck, zk) in g.iter().zip(z_cols.iter()) {
+            for (xr, &zr) in x.iter_mut().zip(zk.iter()) {
+                *xr -= ck * zr;
             }
-            h[i * m + j] = dot;
+        }
+        if x.iter().any(|v| !v.is_finite()) {
+            return Err("Nonfinite result in solve_woodbury".into());
+        }
+        Ok(x)
+    })();
+
+    const WOODBURY_FAST_RES_TOL: f64 = 1e-9;
+    const WOODBURY_FINAL_RES_TOL: f64 = 1e-7;
+
+    if let Ok(x_fast) = fast_attempt {
+        if let Ok(rel_res) = woodbury_relative_residual(lu, &scaled_cols, rhs, &x_fast) {
+            if rel_res.is_finite() && rel_res <= WOODBURY_FAST_RES_TOL {
+                return Ok(x_fast);
+            }
         }
     }
 
-    solve_dense_small(&mut h, &mut g, m)?;
-
-    // x = y - Z * w
-    for k in 0..m {
-        let wk = g[k];
-        let zk = &z_cols[k];
-        for r in 0..n {
-            y[r] -= wk * zk[r];
-        }
+    // Stable fallback for cancellation / extreme rank-1 scaling
+    let x_fb = solve_woodbury_qr_fallback(lu, &scaled_cols, rhs)?;
+    let fb_res = woodbury_relative_residual(lu, &scaled_cols, rhs, &x_fb)?;
+    if !fb_res.is_finite() || fb_res > WOODBURY_FINAL_RES_TOL {
+        return Err(format!(
+            "solve_woodbury failed residual verification after fallback (rel_res={fb_res:.3e} > {WOODBURY_FINAL_RES_TOL:.1e})"
+        ));
     }
-    Ok(y)
+    Ok(x_fb)
 }
 
 // ============================================================================
 // 2. Modified Ibarra–Medina–Krawinkler Bilinear Rotational Hinge (`IMKBilin`)
 // ============================================================================
 
+/// Parameters for the Lignos–Krawinkler / Ibarra–Medina–Krawinkler bilinear
+/// rotational hinge (`IMKBilin`).
+///
+/// Deterioration exhaustion & floor conventions:
+/// - Dimensionless `lam_* >= IMK_LAM_DISABLE_THRESHOLD` (`1e9`, or `f64::INFINITY`)
+///   disables that deterioration mode (`beta = 0`) independent of moment units `my0`.
+/// - When accumulated dimensionless energy reaches capacity (`E_acc / my0 >= lam`),
+///   `beta` is capped at `0.99`, unloading stiffness has a lower floor `0.02 * ke`,
+///   and degraded yield moment has a lower floor `1.001 * mres_my * my0`.
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 pub struct ImkBilinParams {
     pub ke: f64,
@@ -340,8 +1256,9 @@ pub struct ImkBilinParams {
 }
 
 impl ImkBilinParams {
-    pub fn new(ke: f64, my0: f64, dp: f64, dpc: f64, du: f64) -> Self {
-        Self {
+    /// Checked constructor enforcing a physically valid parameter domain.
+    pub fn try_new(ke: f64, my0: f64, dp: f64, dpc: f64, du: f64) -> Result<Self, String> {
+        let p = Self {
             ke,
             my0,
             dp,
@@ -355,11 +1272,123 @@ impl ImkBilinParams {
             c_s: 1.0,
             c_c: 1.0,
             c_k: 1.0,
+        };
+        p.validate()?;
+        Ok(p)
+    }
+
+    pub fn new(ke: f64, my0: f64, dp: f64, dpc: f64, du: f64) -> Self {
+        Self::try_new(ke, my0, dp, dpc, du).expect("Invalid ImkBilinParams")
+    }
+
+    /// Validate all parameter invariants (finite, positive stiffness/strength/capacities,
+    /// consistent backbone ordering).
+    pub fn validate(&self) -> Result<(), String> {
+        let check_pos = |val: f64, name: &str| -> Result<(), String> {
+            if !val.is_finite() || val <= 0.0 {
+                return Err(format!("ImkBilinParams.{name} must be finite and > 0 (got {val})"));
+            }
+            Ok(())
+        };
+        check_pos(self.ke, "ke")?;
+        check_pos(self.my0, "my0")?;
+        check_pos(self.dp, "dp")?;
+        check_pos(self.dpc, "dpc")?;
+        check_pos(self.du, "du")?;
+        check_pos(self.c_s, "c_s")?;
+        check_pos(self.c_c, "c_c")?;
+        check_pos(self.c_k, "c_k")?;
+        // Allow finite positive lambda or +inf to explicitly disable deterioration
+        for (val, name) in [
+            (self.lam_s, "lam_s"),
+            (self.lam_c, "lam_c"),
+            (self.lam_k, "lam_k"),
+        ] {
+            if val.is_nan() || val <= 0.0 {
+                return Err(format!(
+                    "ImkBilinParams.{name} must be > 0 (or +inf to disable; got {val})"
+                ));
+            }
         }
+        if !self.mc_my.is_finite() || self.mc_my < 1.0 {
+            return Err(format!(
+                "ImkBilinParams.mc_my must be finite and >= 1.0 (got {})",
+                self.mc_my
+            ));
+        }
+        if !self.mres_my.is_finite() || self.mres_my < 0.0 || self.mres_my > 1.0 {
+            return Err(format!(
+                "ImkBilinParams.mres_my must be in [0, 1] (got {})",
+                self.mres_my
+            ));
+        }
+        let th_y = self.my0 / self.ke;
+        if !th_y.is_finite() || th_y <= 0.0 {
+            return Err(format!(
+                "ImkBilinParams derived elastic yield rotation my0/ke={th_y} must be finite and > 0"
+            ));
+        }
+        if self.du <= th_y {
+            return Err(format!(
+                "ImkBilinParams.du ({}) must exceed elastic yield rotation my0/ke ({th_y})",
+                self.du
+            ));
+        }
+        let mc = self.mc_my * self.my0;
+        if !mc.is_finite() || mc < self.my0 {
+            return Err(format!(
+                "ImkBilinParams derived capping moment mc={mc} is invalid"
+            ));
+        }
+        let ks = (mc - self.my0) / self.dp;
+        if !ks.is_finite() || ks < 0.0 || ks >= self.ke {
+            return Err(format!(
+                "ImkBilinParams derived hardening slope ks={ks} must satisfy 0 <= ks < ke ({})",
+                self.ke
+            ));
+        }
+        let c_hard = self.my0 - ks * th_y;
+        if !c_hard.is_finite() || c_hard <= 0.0 {
+            return Err(format!(
+                "ImkBilinParams derived hardening intercept {c_hard} must be finite and > 0 (yield ordering violated)"
+            ));
+        }
+        let th_c = th_y + self.dp;
+        if !th_c.is_finite() || th_c <= th_y {
+            return Err(format!(
+                "ImkBilinParams derived capping rotation th_c={th_c} must strictly exceed th_y={th_y}"
+            ));
+        }
+        let kpc = -mc / self.dpc;
+        if !kpc.is_finite() || kpc >= 0.0 {
+            return Err(format!(
+                "ImkBilinParams derived post-capping slope kpc={kpc} must be finite and < 0"
+            ));
+        }
+        let fcap0 = mc - kpc * th_c;
+        if !fcap0.is_finite() || fcap0 <= 0.0 {
+            return Err(format!(
+                "ImkBilinParams derived capping intercept fcap0={fcap0} must be finite and > 0"
+            ));
+        }
+        let f_cap_at_thy = fcap0 + kpc * th_y;
+        if !f_cap_at_thy.is_finite() || f_cap_at_thy < self.my0 {
+            return Err(format!(
+                "ImkBilinParams capping envelope at th_y ({f_cap_at_thy}) falls below my0 ({})",
+                self.my0
+            ));
+        }
+        if !(self.ke * self.du).is_finite() || !(self.my0 * self.du).is_finite() {
+            return Err(
+                "ImkBilinParams moment/energy scale overflows finite f64 before fracture rotation du"
+                    .into(),
+            );
+        }
+        Ok(())
     }
 }
 
-/// Pure, copyable committed/trial state for exact OpenSees `IMKBilin`.
+/// Pure, copyable committed/trial state for `IMKBilin`.
 #[derive(Clone, Copy, Debug)]
 pub struct ImkBilinState {
     pub theta: f64,
@@ -380,21 +1409,40 @@ pub struct ImkBilinState {
     pub e_acc_s: f64,
     pub e_acc_c: f64,
     pub e_acc_k: f64,
+    /// Cumulative signed path work $\int M\,d\theta$ on the current sign-of-moment excursion.
     pub e_exc: f64,
+    /// Plastic work from the current excursion already charged to unloading stiffness
+    /// deterioration `e_acc_k`, preventing double-charging on repeated same-side elastic minor loops.
+    pub e_k_charged: f64,
     /// Last non-zero increment direction (`+1`, `-1`, or `0` initially)
     pub last_dir: i8,
-    /// Whether this excursion has already yielded (so reversal triggers beta_K)
+    /// Active excursion side (`+1` positive, `-1` negative, `0` virgin / freshly crossed zero),
+    /// ensuring reversals off a zero-moment residual plateau (`mres_my == 0.0`) still trigger
+    /// cyclic deterioration transitions cleanly.
+    pub excursion_side: i8,
+    /// Whether plastic yielding occurred since the last zero crossing or same-side reversal
     pub yielded_in_exc: bool,
+    /// Whether this hinge has ever entered a constitutive yield branch
+    pub has_yielded: bool,
     /// Fractured flag (`|theta| >= du`)
     pub fractured: bool,
     /// Peak absolute rotation seen (for post-processing)
     pub max_abs_theta: f64,
-    /// Cumulative hysteretic plastic dissipation (approximate total work minus elastic)
-    pub total_work: f64,
+    /// Cumulative signed path work $\int M\,d\theta$ (includes recoverable elastic strain energy)
+    pub signed_path_work: f64,
 }
 
 impl ImkBilinState {
+    pub fn try_initial(p: &ImkBilinParams) -> Result<Self, String> {
+        p.validate()?;
+        Ok(Self::initial_unchecked(p))
+    }
+
     pub fn initial(p: &ImkBilinParams) -> Self {
+        Self::try_initial(p).expect("Invalid ImkBilinParams in ImkBilinState::initial")
+    }
+
+    fn initial_unchecked(p: &ImkBilinParams) -> Self {
         let th_y = p.my0 / p.ke;
         let mc = p.mc_my * p.my0;
         let ks = (mc - p.my0) / p.dp;
@@ -418,11 +1466,14 @@ impl ImkBilinState {
             e_acc_c: 0.0,
             e_acc_k: 0.0,
             e_exc: 0.0,
+            e_k_charged: 0.0,
             last_dir: 0,
+            excursion_side: 0,
             yielded_in_exc: false,
+            has_yielded: false,
             fractured: false,
             max_abs_theta: 0.0,
-            total_work: 0.0,
+            signed_path_work: 0.0,
         }
     }
 
@@ -462,16 +1513,24 @@ impl ImkBilinState {
         }
     }
 
+    /// Compute dimensionless deterioration factor `beta_i` directly in normalized energy
+    /// units (`E / my0` vs dimensionless `lam`) so changing moment units never alters
+    /// deterioration behavior or triggers the disable sentinel.
     #[inline]
-    fn compute_beta(ei: f64, e_acc_new: f64, et: f64, c_exp: f64) -> f64 {
-        if ei <= 0.0 || et >= 1e30 {
+    fn compute_beta(ei: f64, e_acc_new: f64, lam: f64, my0: f64, c_exp: f64) -> f64 {
+        if ei <= 0.0 || !lam.is_finite() || lam >= IMK_LAM_DISABLE_THRESHOLD {
             return 0.0;
         }
-        let denom = et - e_acc_new;
-        if denom <= 1e-12 * et {
+        let ei_nd = ei / my0;
+        let e_acc_nd = e_acc_new / my0;
+        if !ei_nd.is_finite() || !e_acc_nd.is_finite() {
             return 0.99;
         }
-        let ratio = (ei / denom).max(0.0);
+        let denom_nd = lam - e_acc_nd;
+        if denom_nd <= 1e-12 * lam {
+            return 0.99;
+        }
+        let ratio = (ei_nd / denom_nd).max(0.0);
         if ratio >= 1.0 {
             0.99
         } else {
@@ -479,21 +1538,205 @@ impl ImkBilinState {
         }
     }
 
-    /// Pure trial evaluation from committed `self` to `theta_trial`.
-    /// Does NOT mutate `self`; returns `(moment, tangent, next_state)`.
-    pub fn eval_trial(&self, p: &ImkBilinParams, theta_trial: f64) -> (f64, f64, ImkBilinState) {
-        let mut s = *self;
-        let dth = theta_trial - self.theta;
-        if dth.abs() < 1e-15 {
-            return (s.moment, s.tangent, s);
+    /// Exact piecewise-linear integration of a monotonic same-side segment from
+    /// `(th_a, f_a)` to `th_b` (`dir = sign(th_b - th_a)`), splitting at every
+    /// yield, capping, hardening/residual-floor, and elastic/envelope breakpoint so
+    /// split and unsplit steps compute identical work, moment, and tangent.
+    ///
+    /// Returns `(f_end, k_end, exact_segment_work, yielded_on_segment)`.
+    fn integrate_monotonic_segment(
+        &self,
+        p: &ImkBilinParams,
+        th_a: f64,
+        f_a: f64,
+        th_b: f64,
+        dir: i8,
+    ) -> (f64, f64, f64, bool) {
+        let dth = th_b - th_a;
+        if dth == 0.0 {
+            return (f_a, self.ku, 0.0, false);
         }
-        if s.fractured || theta_trial.abs() >= p.du {
+
+        // Only loading away from zero can hit the active envelope:
+        // dir > 0 hits env_pos when f_el > 0; dir < 0 hits env_neg when f_el < 0.
+        let active_pos = dir > 0 && (f_a + self.ku * dth) > 0.0;
+        let active_neg = dir < 0 && (f_a + self.ku * dth) < 0.0;
+        if !active_pos && !active_neg {
+            let f_b = f_a + self.ku * dth;
+            return (f_b, self.ku, 0.5 * (f_a + f_b) * dth, false);
+        }
+
+        let ku = self.ku;
+        let mut pts = [0.0_f64; 8];
+        let mut n_pts = 0usize;
+        let mut push_strict_between = |th: f64| {
+            if !th.is_finite() {
+                return;
+            }
+            let between = if dir > 0 {
+                th > th_a && th < th_b
+            } else {
+                th < th_a && th > th_b
+            };
+            if between && n_pts < pts.len() {
+                pts[n_pts] = th;
+                n_pts += 1;
+            }
+        };
+
+        // Scale-aware slope guards relative to active slopes / elastic stiffness `p.ke`
+        let base_slope_tol = (1e-15 * p.ke).max(f64::MIN_POSITIVE);
+        let diff_slope_tol = |s1: f64, s2: f64| -> f64 {
+            (1e-15 * s1.abs().max(s2.abs()).max(1e-30 * p.ke)).max(f64::MIN_POSITIVE)
+        };
+
+        // Helper for intersection of elastic line f_el(th) = f_a + ku*(th - th_a)
+        // with line f(th) = c0 + slope * th: (ku - slope) * th = c0 - (f_a - ku * th_a)
+        let el_intercept = f_a - ku * th_a;
+
+        if active_pos {
+            let th_y = self.my_p / p.ke;
+            let c_hard = self.my_p - self.ks_p * th_y;
+            let c_cap = self.fcap0_p;
+            let f_res = p.mres_my * p.my0;
+
+            if (self.ks_p - self.kpc_p).abs() > diff_slope_tol(self.ks_p, self.kpc_p) {
+                push_strict_between((c_cap - c_hard) / (self.ks_p - self.kpc_p));
+            }
+            if self.kpc_p.abs() > base_slope_tol {
+                push_strict_between((f_res - c_cap) / self.kpc_p);
+            }
+            if self.ks_p.abs() > base_slope_tol {
+                push_strict_between((f_res - c_hard) / self.ks_p);
+            }
+            if (ku - self.ks_p).abs() > diff_slope_tol(ku, self.ks_p) {
+                push_strict_between((c_hard - el_intercept) / (ku - self.ks_p));
+            }
+            if (ku - self.kpc_p).abs() > diff_slope_tol(ku, self.kpc_p) {
+                push_strict_between((c_cap - el_intercept) / (ku - self.kpc_p));
+            }
+            if ku.abs() > base_slope_tol {
+                push_strict_between((f_res - el_intercept) / ku);
+            }
+        } else {
+            let th_y = self.my_n / p.ke;
+            let c_hard = -self.my_n + self.ks_n * th_y;
+            let c_cap = -self.fcap0_n;
+            let f_res = -p.mres_my * p.my0;
+
+            if (self.ks_n - self.kpc_n).abs() > diff_slope_tol(self.ks_n, self.kpc_n) {
+                push_strict_between((c_cap - c_hard) / (self.ks_n - self.kpc_n));
+            }
+            if self.kpc_n.abs() > base_slope_tol {
+                push_strict_between((f_res - c_cap) / self.kpc_n);
+            }
+            if self.ks_n.abs() > base_slope_tol {
+                push_strict_between((f_res - c_hard) / self.ks_n);
+            }
+            if (ku - self.ks_n).abs() > diff_slope_tol(ku, self.ks_n) {
+                push_strict_between((c_hard - el_intercept) / (ku - self.ks_n));
+            }
+            if (ku - self.kpc_n).abs() > diff_slope_tol(ku, self.kpc_n) {
+                push_strict_between((c_cap - el_intercept) / (ku - self.kpc_n));
+            }
+            if ku.abs() > base_slope_tol {
+                push_strict_between((f_res - el_intercept) / ku);
+            }
+        }
+
+        // Sort breakpoints along traversal direction
+        let slice = &mut pts[..n_pts];
+        if dir > 0 {
+            slice.sort_by(|a, b| a.total_cmp(b));
+        } else {
+            slice.sort_by(|a, b| b.total_cmp(a));
+        }
+
+        let eval_at = |th: f64| -> (f64, f64, bool) {
+            let f_el = f_a + ku * (th - th_a);
+            if active_pos {
+                let (env_f, env_k) = self.env_pos(p, th);
+                if f_el > env_f {
+                    (env_f, env_k, true)
+                } else {
+                    (f_el, ku, false)
+                }
+            } else {
+                let (env_f, env_k) = self.env_neg(p, th);
+                if f_el < env_f {
+                    (env_f, env_k, true)
+                } else {
+                    (f_el, ku, false)
+                }
+            }
+        };
+
+        let mut work = 0.0_f64;
+        let mut yielded = false;
+        let mut cur_th = th_a;
+        let mut cur_f = f_a;
+
+        for &next_th in slice.iter() {
+            if (next_th - cur_th).abs() == 0.0 {
+                continue;
+            }
+            let (next_f, _, y_pt) = eval_at(next_th);
+            work += 0.5 * (cur_f + next_f) * (next_th - cur_th);
+            if y_pt {
+                yielded = true;
+            }
+            cur_th = next_th;
+            cur_f = next_f;
+        }
+        let (end_f, end_k, y_end) = eval_at(th_b);
+        work += 0.5 * (cur_f + end_f) * (th_b - cur_th);
+        if y_end {
+            yielded = true;
+        }
+        (end_f, end_k, work, yielded)
+    }
+
+    /// Pure trial evaluation from committed `self` to `theta_trial`.
+    /// Does NOT mutate `self`; returns `Ok((moment, tangent, next_state))`.
+    pub fn eval_trial(
+        &self,
+        p: &ImkBilinParams,
+        theta_trial: f64,
+    ) -> Result<(f64, f64, ImkBilinState), String> {
+        if !theta_trial.is_finite() {
+            return Err(format!("Nonfinite trial hinge rotation {theta_trial}"));
+        }
+        let mut s = *self;
+
+        // Terminal fracture check BEFORE small-increment early return (P1 #5, P0 #6)
+        if s.fractured {
             s.theta = theta_trial;
             s.moment = 0.0;
-            s.tangent = 1e-9 * p.ke;
-            s.fractured = true;
+            s.tangent = 0.0;
             s.max_abs_theta = s.max_abs_theta.max(theta_trial.abs());
-            return (s.moment, s.tangent, s);
+            return Ok((0.0, 0.0, s));
+        }
+
+        let reaches_fracture = theta_trial.abs() >= p.du;
+        let th_target = if reaches_fracture {
+            theta_trial.signum() * p.du
+        } else {
+            theta_trial
+        };
+
+        let dth = th_target - self.theta;
+        let th_y0 = p.my0 / p.ke;
+        let dth_tol = 1e-15 * th_y0.max(self.theta.abs());
+        if dth.abs() <= dth_tol {
+            if reaches_fracture {
+                s.theta = theta_trial;
+                s.moment = 0.0;
+                s.tangent = 0.0;
+                s.fractured = true;
+                s.max_abs_theta = s.max_abs_theta.max(theta_trial.abs());
+                return Ok((0.0, 0.0, s));
+            }
+            return Ok((s.moment, s.tangent, s));
         }
 
         let dir: i8 = if dth > 0.0 { 1 } else { -1 };
@@ -501,46 +1744,51 @@ impl ImkBilinState {
         let th0 = self.theta;
 
         // 1. Check unloading reversal -> apply unloading stiffness degradation beta_K
-        // Only triggered when reversing while on the same sign side after yielding.
+        // Only charge NEW plastic work not yet charged on this excursion.
+        // Uses explicit `excursion_side` so reversals from a zero-moment residual
+        // plateau (`mres_my == 0.0`, `f0 == 0.0`) still degrade Ku cleanly.
         let is_reversal = (self.last_dir != 0 && dir != self.last_dir)
-            && ((f0 > 0.0 && dir < 0) || (f0 < 0.0 && dir > 0));
+            && ((f0 > 0.0 && dir < 0)
+                || (f0 < 0.0 && dir > 0)
+                || (f0 == 0.0 && self.excursion_side != 0 && dir == -self.excursion_side));
         if is_reversal && s.yielded_in_exc {
             let e_el = (f0 * f0) / (2.0 * s.ku.max(1e-6 * p.ke));
-            let ei_k = (s.e_exc - e_el).max(0.0);
+            let plastic_in_exc = (s.e_exc - e_el).max(0.0);
+            let ei_k = (plastic_in_exc - s.e_k_charged).max(0.0);
             if ei_k > 0.0 {
-                let et_k = p.lam_k * p.my0;
                 s.e_acc_k += ei_k;
-                let beta_k = Self::compute_beta(ei_k, s.e_acc_k, et_k, p.c_k);
+                s.e_k_charged += ei_k;
+                let beta_k = Self::compute_beta(ei_k, s.e_acc_k, p.lam_k, p.my0, p.c_k);
                 s.ku = ((1.0 - beta_k) * s.ku).max(0.02 * p.ke);
             }
+            // Do not re-trigger beta_K on subsequent same-side elastic minor reversals
+            // unless the hinge yields again on the envelope.
+            s.yielded_in_exc = false;
         }
 
         // 2. Trial elastic prediction with current unloading/reloading stiffness Ku
-        let mut f_trial = f0 + s.ku * dth;
-        let mut k_trial = s.ku;
+        let f_el_end = f0 + s.ku * dth;
+        let crossed_pos_to_neg = (f0 > 0.0 && f_el_end <= 0.0)
+            || (f0 == 0.0 && self.excursion_side > 0 && dir < 0);
+        let crossed_neg_to_pos = (f0 < 0.0 && f_el_end >= 0.0)
+            || (f0 == 0.0 && self.excursion_side < 0 && dir > 0);
 
-        // 3. Check zero-moment crossing (strict sign change from f0 != 0 across 0)
-        // Applies basic strength (beta_S) & post-capping (beta_C) deterioration to opposite side!
-        let crossed_pos_to_neg = f0 > 0.0 && f_trial <= 0.0;
-        let crossed_neg_to_pos = f0 < 0.0 && f_trial >= 0.0;
-        if crossed_pos_to_neg || crossed_neg_to_pos {
-            let th_zero = th0 - f0 / s.ku;
+        let (f_end, k_end, seg_work) = if crossed_pos_to_neg || crossed_neg_to_pos {
+            let th_zero = if f0 == 0.0 { th0 } else { th0 - f0 / s.ku };
             let d_e_to_zero = 0.5 * f0 * (th_zero - th0);
             let ei = (s.e_exc + d_e_to_zero).max(0.0);
             s.e_exc = 0.0;
+            s.e_k_charged = 0.0;
             s.yielded_in_exc = false;
 
             if ei > 0.0 {
-                let et_s = p.lam_s * p.my0;
-                let et_c = p.lam_c * p.my0;
                 s.e_acc_s += ei;
                 s.e_acc_c += ei;
-                let beta_s = Self::compute_beta(ei, s.e_acc_s, et_s, p.c_s);
-                let beta_c = Self::compute_beta(ei, s.e_acc_c, et_c, p.c_c);
+                let beta_s = Self::compute_beta(ei, s.e_acc_s, p.lam_s, p.my0, p.c_s);
+                let beta_c = Self::compute_beta(ei, s.e_acc_c, p.lam_c, p.my0, p.c_c);
                 let m_res = p.mres_my * p.my0;
 
                 if crossed_pos_to_neg {
-                    // Degrade negative side
                     let my_old = s.my_n;
                     s.my_n = ((1.0 - beta_s) * s.my_n).max(m_res * 1.001);
                     s.ks_n *= 1.0 - beta_s;
@@ -550,7 +1798,6 @@ impl ImkBilinState {
                     }
                     s.fcap0_n *= 1.0 - beta_c;
                 } else {
-                    // Degrade positive side
                     let my_old = s.my_p;
                     s.my_p = ((1.0 - beta_s) * s.my_p).max(m_res * 1.001);
                     s.ks_p *= 1.0 - beta_s;
@@ -562,56 +1809,65 @@ impl ImkBilinState {
                 }
             }
 
-            // Re-evaluate post-crossing segment against opposite envelope
-            if crossed_pos_to_neg {
-                let (env_f, env_k) = s.env_neg(p, theta_trial);
-                if f_trial < env_f {
-                    f_trial = env_f;
-                    k_trial = env_k;
-                    s.yielded_in_exc = true;
-                }
+            // Integrate post-crossing segment from (th_zero, 0.0) to th_target exactly
+            let (f_post, k_post, w_post, yielded_post) =
+                s.integrate_monotonic_segment(p, th_zero, 0.0, th_target, dir);
+            if yielded_post {
+                s.yielded_in_exc = true;
+                s.has_yielded = true;
+            }
+            s.e_exc = w_post;
+            s.excursion_side = if f_post > 0.0 {
+                1
+            } else if f_post < 0.0 {
+                -1
+            } else if yielded_post {
+                dir
             } else {
-                let (env_f, env_k) = s.env_pos(p, theta_trial);
-                if f_trial > env_f {
-                    f_trial = env_f;
-                    k_trial = env_k;
-                    s.yielded_in_exc = true;
-                }
-            }
-            // Accumulate excursion energy on the new side after zero crossing
-            s.e_exc = 0.5 * f_trial * (theta_trial - th_zero);
+                0
+            };
+            (f_post, k_post, d_e_to_zero + w_post)
         } else {
-            // No zero crossing: clamp against active envelope in loading direction
-            if f_trial > 0.0 && dir > 0 {
-                let (env_f, env_k) = s.env_pos(p, theta_trial);
-                if f_trial > env_f {
-                    f_trial = env_f;
-                    k_trial = env_k;
-                    s.yielded_in_exc = true;
-                }
-            } else if f_trial < 0.0 && dir < 0 {
-                let (env_f, env_k) = s.env_neg(p, theta_trial);
-                if f_trial < env_f {
-                    f_trial = env_f;
-                    k_trial = env_k;
-                    s.yielded_in_exc = true;
-                }
+            let (f_seg, k_seg, w_seg, yielded_seg) =
+                s.integrate_monotonic_segment(p, th0, f0, th_target, dir);
+            if yielded_seg {
+                s.yielded_in_exc = true;
+                s.has_yielded = true;
             }
-            s.e_exc += 0.5 * (f0 + f_trial) * dth;
-        }
+            s.e_exc += w_seg;
+            s.excursion_side = if f_seg > 0.0 {
+                1
+            } else if f_seg < 0.0 {
+                -1
+            } else if yielded_seg {
+                dir
+            } else {
+                s.excursion_side
+            };
+            (f_seg, k_seg, w_seg)
+        };
 
-        s.total_work += 0.5 * (f0 + f_trial) * dth;
-        s.theta = theta_trial;
-        s.moment = f_trial;
-        s.tangent = k_trial;
+        s.signed_path_work += seg_work;
         s.last_dir = dir;
         s.max_abs_theta = s.max_abs_theta.max(theta_trial.abs());
-        (f_trial, k_trial, s)
+
+        if reaches_fracture {
+            s.theta = theta_trial;
+            s.moment = 0.0;
+            s.tangent = 0.0;
+            s.fractured = true;
+            return Ok((0.0, 0.0, s));
+        }
+
+        s.theta = theta_trial;
+        s.moment = f_end;
+        s.tangent = k_end;
+        Ok((f_end, k_end, s))
     }
 }
 
 // ============================================================================
-// 3. AISC 15th Ed. W-Sections & 3-Bay SMF Designer + ASCE 7-22 Compliance
+// 3. AISC 15th Ed. W-Sections, Story-Shear Profiles & 3-Bay SMF Designer
 // ============================================================================
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -704,52 +1960,159 @@ pub fn aisc_cols() -> Vec<AiscSection> {
     ]
 }
 
-fn pick_section(catalog: &[AiscSection], req_mp: f64) -> AiscSection {
-    for s in catalog {
-        if s.mp >= req_mp {
-            return s.clone();
-        }
+fn pick_section_checked(
+    catalog: &[AiscSection],
+    req_mp: f64,
+    story: usize,
+    role: &str,
+) -> Result<AiscSection, String> {
+    if !req_mp.is_finite() || req_mp < 0.0 {
+        return Err(format!(
+            "Invalid required Mp={req_mp} for {role} at story {story}"
+        ));
     }
-    let max_mp = catalog.last().map(|s| s.mp).unwrap_or(0.0);
-    panic!("AISC catalog exhausted: req_mp={req_mp:.3e} N*m exceeds max available={max_mp:.3e} N*m");
+    if let Some(sec) = catalog.iter().find(|s| s.mp >= req_mp) {
+        return Ok(sec.clone());
+    }
+    let max_mp = catalog
+        .iter()
+        .map(|s| s.mp)
+        .filter(|v| v.is_finite())
+        .fold(0.0_f64, f64::max);
+    Err(format!(
+        "AISC catalog exhausted for {role} at story {story}: req_mp={req_mp:.3e} N*m exceeds max available={max_mp:.3e} N*m"
+    ))
 }
 
-pub fn asce_elf_shear_profile(n: usize, k_exp: f64) -> Vec<f64> {
-    let mut w = vec![0.0; n];
-    let mut sum_w = 0.0;
-    for i in 0..n {
-        w[i] = ((i + 1) as f64).powf(k_exp);
-        sum_w += w[i];
+/// Supported lateral story-shear design distribution laws.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DesignVariant {
+    Baseline,
+    AsceK2,
+    MidParabolic,
+    ChaoGoelLee,
+    OmegaUpper,
+    OmegaIso,
+}
+
+impl DesignVariant {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Baseline => "baseline",
+            Self::AsceK2 => "asce_k2",
+            Self::MidParabolic => "mid_parabolic",
+            Self::ChaoGoelLee => "chao_goel_lee",
+            Self::OmegaUpper => "omega_upper",
+            Self::OmegaIso => "omega_iso",
+        }
     }
-    let mut v = vec![0.0; n];
+}
+
+impl fmt::Display for DesignVariant {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromStr for DesignVariant {
+    type Err = String;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        match s {
+            "baseline" => Ok(Self::Baseline),
+            "asce_k2" => Ok(Self::AsceK2),
+            "mid_parabolic" | "park_medina" => Ok(Self::MidParabolic),
+            "chao_goel_lee" => Ok(Self::ChaoGoelLee),
+            "omega_upper" => Ok(Self::OmegaUpper),
+            "omega_iso" => Ok(Self::OmegaIso),
+            other => Err(format!("Unknown SMF design variant: '{other}'")),
+        }
+    }
+}
+
+/// Normalized discrete ASCE 7-22 ELF story-shear distribution assuming equal floor
+/// weights and heights (`v[0] == 1.0`).
+pub fn try_asce_elf_shear_profile(n: usize, k_exp: f64) -> Result<Vec<f64>, String> {
+    if n == 0 || n > MAX_PROFILE_STORIES {
+        return Err(format!(
+            "asce_elf_shear_profile requires n in 1..={MAX_PROFILE_STORIES} (got {n})"
+        ));
+    }
+    if !k_exp.is_finite() || k_exp < 0.0 {
+        return Err(format!("asce_elf_shear_profile invalid k_exp={k_exp}"));
+    }
+    let mut w = Vec::new();
+    w.try_reserve_exact(n)
+        .map_err(|e| format!("asce_elf_shear_profile allocation failed: {e}"))?;
+    let mut sum_w = 0.0_f64;
+    for i in 0..n {
+        let wi = ((i + 1) as f64).powf(k_exp);
+        if !wi.is_finite() {
+            return Err(format!("Nonfinite ELF weight at story {}", i + 1));
+        }
+        w.push(wi);
+        sum_w += wi;
+    }
+    if !sum_w.is_finite() || sum_w <= 0.0 {
+        return Err("Invalid ELF weight normalization".into());
+    }
+    let mut v = Vec::new();
+    v.try_reserve_exact(n)
+        .map_err(|e| format!("asce_elf_shear_profile output allocation failed: {e}"))?;
+    v.resize(n, 0.0);
     let mut acc = 0.0;
     for i in (0..n).rev() {
         acc += w[i] / sum_w;
         v[i] = acc;
     }
     let v0 = v[0];
+    if !v0.is_finite() || v0 <= 0.0 {
+        return Err("Invalid ELF base shear normalization".into());
+    }
     for val in &mut v {
         *val /= v0;
     }
-    v
+    Ok(v)
 }
 
-pub fn omega_upper_legendre(n: usize, k_exp: f64, t1: f64, eta: f64, ts: f64) -> Vec<f64> {
-    omega_upper_legendre_custom(n, k_exp, t1, eta, ts, 0.8281_f64.powf(-0.4))
+pub fn asce_elf_shear_profile(n: usize, k_exp: f64) -> Vec<f64> {
+    try_asce_elf_shear_profile(n, k_exp).expect("Invalid arguments to asce_elf_shear_profile")
 }
 
-pub fn omega_upper_legendre_custom(
+/// Continuum odd-Legendre upper-story shear amplification envelope evaluated at
+/// story bases `z_i = i / N` relative to the continuous ELF reference `1 - z^(k+1)`.
+pub fn try_omega_upper_legendre_custom(
     n: usize,
     k_exp: f64,
     t1: f64,
     eta: f64,
     ts: f64,
     kappa2: f64,
-) -> Vec<f64> {
+) -> Result<Vec<f64>, String> {
+    if n == 0 || n > MAX_PROFILE_STORIES {
+        return Err(format!(
+            "omega_upper_legendre requires n in 1..={MAX_PROFILE_STORIES} (got {n})"
+        ));
+    }
+    if !k_exp.is_finite() || k_exp < 0.0 {
+        return Err(format!("Invalid k_exp={k_exp}"));
+    }
+    if !t1.is_finite() || t1 <= 0.0 || !ts.is_finite() || ts <= 0.0 {
+        return Err(format!("Invalid periods t1={t1}, ts={ts}"));
+    }
+    if !eta.is_finite() || eta < 0.0 || !kappa2.is_finite() || kappa2 < 0.0 {
+        return Err(format!("Invalid Legendre multipliers eta={eta}, kappa2={kappa2}"));
+    }
     let g2 = eta * (t1 / ts).clamp(1.0, 6.0_f64.sqrt()) * kappa2;
     let g3 = eta * (t1 / ts).clamp(1.0, 15.0_f64.sqrt());
     let denom_base = (1.0 + (7.0 / 48.0 * g2).powi(2) + (11.0 / 192.0 * g3).powi(2)).sqrt();
-    let mut om = vec![1.0; n];
+    if !denom_base.is_finite() || denom_base <= 0.0 {
+        return Err("Nonfinite Legendre base denominator".into());
+    }
+    let mut om = Vec::new();
+    om.try_reserve_exact(n)
+        .map_err(|e| format!("omega_upper_legendre allocation failed: {e}"))?;
     for i in 0..n {
         let z = (i as f64) / (n as f64);
         let z2 = z * z;
@@ -758,42 +2121,129 @@ pub fn omega_upper_legendre_custom(
         let v3 = (11.0 / 192.0) * (1.0 - z2) * (21.0 * z2 * z2 - 14.0 * z2 + 1.0);
         let num = (v1 * v1 + (g2 * v2).powi(2) + (g3 * v3).powi(2)).sqrt();
         let v_elf = 1.0 - z.powf(k_exp + 1.0);
-        om[i] = (num / (v_elf * denom_base)).max(1.0);
+        if !v_elf.is_finite() || v_elf <= 0.0 {
+            return Err(format!("Invalid continuous ELF reference at story {}", i + 1));
+        }
+        let ratio = num / (v_elf * denom_base);
+        if !ratio.is_finite() {
+            return Err(format!("Nonfinite Legendre factor at story {}", i + 1));
+        }
+        om.push(ratio.max(1.0));
     }
-    om
+    Ok(om)
+}
+
+pub fn omega_upper_legendre(n: usize, k_exp: f64, t1: f64, eta: f64, ts: f64) -> Vec<f64> {
+    try_omega_upper_legendre_custom(n, k_exp, t1, eta, ts, 0.8281_f64.powf(-0.4))
+        .expect("Invalid arguments to omega_upper_legendre")
 }
 
 /// Empirical mid-height parabolic shear perturbation (`mid_parabolic`, legacy key `park_medina`).
-pub fn mid_parabolic_profile(n: usize, t1: f64) -> Vec<f64> {
-    let mut v = vec![0.0; n];
+pub fn try_mid_parabolic_profile(n: usize, t1: f64) -> Result<Vec<f64>, String> {
+    if n == 0 || n > MAX_PROFILE_STORIES {
+        return Err(format!(
+            "mid_parabolic_profile requires n in 1..={MAX_PROFILE_STORIES} (got {n})"
+        ));
+    }
+    if !t1.is_finite() || t1 <= 0.0 {
+        return Err(format!("mid_parabolic_profile invalid t1={t1}"));
+    }
+    let mut v = Vec::new();
+    v.try_reserve_exact(n)
+        .map_err(|e| format!("mid_parabolic_profile allocation failed: {e}"))?;
     for i in 0..n {
         let z = (i as f64) / (n as f64);
-        v[i] = ((1.0 - z.powf(1.8)) + 0.10 * t1 * z * (1.0 - z)).max(0.08);
+        let val = (1.0 - z.powf(1.8)) + 0.10 * t1 * z * (1.0 - z);
+        if !val.is_finite() {
+            return Err(format!("Nonfinite mid_parabolic value at story {}", i + 1));
+        }
+        v.push(val.max(0.08));
     }
     let v0 = v[0];
+    if !v0.is_finite() || v0 <= 0.0 {
+        return Err("Invalid mid_parabolic normalization".into());
+    }
     for val in &mut v {
         *val /= v0;
     }
-    v
+    Ok(v)
 }
 
-/// Exact Chao, Goel & Lee (2007, Earthquake Spectra 23(3): 547-569) PBPD inelastic
-/// story-shear distribution: beta_i = (sum_{j=i}^N w_j h_j / (w_N h_N))^(0.75 * T^(-0.2)).
-pub fn chao_goel_lee_2007_profile(n: usize, t1: f64) -> Vec<f64> {
+/// Chao, Goel & Lee (2007, Earthquake Spectra 23(3): 547-569) PBPD inelastic
+/// story-shear distribution assuming equal floor weights and heights:
+/// `beta_i = (sum_{j=i}^N w_j h_j / (w_N h_N))^(0.75 * T^(-0.2))`.
+pub fn try_chao_goel_lee_2007_profile(n: usize, t1: f64) -> Result<Vec<f64>, String> {
+    if n == 0 || n > MAX_PROFILE_STORIES {
+        return Err(format!(
+            "chao_goel_lee_2007_profile requires n in 1..={MAX_PROFILE_STORIES} (got {n})"
+        ));
+    }
+    if !t1.is_finite() || t1 <= 0.0 {
+        return Err(format!("chao_goel_lee_2007_profile invalid t1={t1}"));
+    }
     let exp = 0.75 * t1.powf(-0.2);
-    let mut wh_cum = vec![0.0; n];
+    if !exp.is_finite() {
+        return Err(format!("Nonfinite CGL exponent for t1={t1}"));
+    }
+    let mut wh_cum = Vec::new();
+    wh_cum
+        .try_reserve_exact(n)
+        .map_err(|e| format!("chao_goel_lee_2007_profile allocation failed: {e}"))?;
+    wh_cum.resize(n, 0.0);
     let mut acc = 0.0;
     for i in (0..n).rev() {
         acc += (i + 1) as f64;
         wh_cum[i] = acc;
     }
     let top = wh_cum[n - 1];
-    let mut v: Vec<f64> = wh_cum.iter().map(|&s| (s / top).powf(exp)).collect();
+    let mut v: Vec<f64> = Vec::new();
+    v.try_reserve_exact(n)
+        .map_err(|e| format!("chao_goel_lee_2007_profile output allocation failed: {e}"))?;
+    for &s in &wh_cum {
+        let val = (s / top).powf(exp);
+        if !val.is_finite() {
+            return Err("Nonfinite CGL profile value".into());
+        }
+        v.push(val);
+    }
     let v0 = v[0];
+    if !v0.is_finite() || v0 <= 0.0 {
+        return Err("Invalid CGL base shear normalization".into());
+    }
     for val in &mut v {
         *val /= v0;
     }
-    v
+    Ok(v)
+}
+
+/// Configuration for [`try_design_3bay_smf`].
+#[derive(Clone, Debug)]
+pub struct SmfDesignConfig {
+    pub n_stories: usize,
+    pub variant: DesignVariant,
+    pub variant_label: Option<String>,
+    pub eta: f64,
+    pub kappa2: f64,
+    pub mass_first_beams: bool,
+    pub beam_dp: f64,
+    pub col_dp: f64,
+    pub pdelta_factor: f64,
+}
+
+impl SmfDesignConfig {
+    pub fn new(n_stories: usize, variant: DesignVariant) -> Self {
+        Self {
+            n_stories,
+            variant,
+            variant_label: None,
+            eta: 2.5,
+            kappa2: 0.8281_f64.powf(-0.4),
+            mass_first_beams: false,
+            beam_dp: 0.025,
+            col_dp: 0.020,
+            pdelta_factor: 1.0,
+        }
+    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -806,7 +2256,13 @@ pub struct SmfDesignSpec {
     pub p_floor_n: f64,
     pub k_elf: f64,
     pub t1_est: f64,
+    /// Reference ELF base shear `V_base` (N). Note: for `omega_iso`, story shears are
+    /// scaled to preserve the sum of story shears (`sum V_story == sum V_elf`), so the
+    /// delivered first-story shear `delivered_base_shear_n` differs from `v_base_n`.
     pub v_base_n: f64,
+    /// Actual first-story design shear `v_story[0]` (N) delivered to member sizing.
+    #[serde(default)]
+    pub delivered_base_shear_n: f64,
     pub variant: String,
     pub eta: f64,
     pub beam_dp: f64,
@@ -818,40 +2274,25 @@ pub struct SmfDesignSpec {
     pub cols_int: Vec<AiscSection>,
 }
 
-pub fn design_3bay_smf(n: usize, variant: &str) -> SmfDesignSpec {
-    design_3bay_smf_parametric(n, variant, 2.5, 0.025, 0.020, 1.0)
-}
+/// Fallible 3-bay AISC SMF designer returning typed errors on invalid parameters or
+/// catalog exhaustion (never panics).
+pub fn try_design_3bay_smf(cfg: &SmfDesignConfig) -> Result<SmfDesignSpec, String> {
+    let n = cfg.n_stories;
+    if n == 0 || n > MAX_SMF_STORIES {
+        return Err(format!(
+            "SmfDesignConfig.n_stories must be in 1..={MAX_SMF_STORIES} (got {n})"
+        ));
+    }
+    if !cfg.beam_dp.is_finite() || cfg.beam_dp <= 0.0 {
+        return Err(format!("Invalid beam_dp={}", cfg.beam_dp));
+    }
+    if !cfg.col_dp.is_finite() || cfg.col_dp <= 0.0 {
+        return Err(format!("Invalid col_dp={}", cfg.col_dp));
+    }
+    if !cfg.pdelta_factor.is_finite() || cfg.pdelta_factor < 0.0 {
+        return Err(format!("Invalid pdelta_factor={}", cfg.pdelta_factor));
+    }
 
-pub fn design_3bay_smf_parametric(
-    n: usize,
-    variant: &str,
-    eta: f64,
-    beam_dp: f64,
-    col_dp: f64,
-    pdelta_factor: f64,
-) -> SmfDesignSpec {
-    design_3bay_smf_custom(
-        n,
-        variant,
-        eta,
-        0.8281_f64.powf(-0.4),
-        false,
-        beam_dp,
-        col_dp,
-        pdelta_factor,
-    )
-}
-
-pub fn design_3bay_smf_custom(
-    n: usize,
-    variant: &str,
-    eta: f64,
-    kappa2: f64,
-    mass_first_beams: bool,
-    beam_dp: f64,
-    col_dp: f64,
-    pdelta_factor: f64,
-) -> SmfDesignSpec {
     let n_bays = 3usize;
     let l_bay = 7.2;
     let h_story = 3.6;
@@ -864,61 +2305,69 @@ pub fn design_3bay_smf_custom(
     let cs_eff = drift_overstrength * (1.0 / 8.0_f64).min(0.6 / (t1_est * 8.0));
     let v_base = cs_eff * w_tot;
 
-    let v_elf = asce_elf_shear_profile(n, k_elf);
-    let v_des: Vec<f64> = match variant {
-        "baseline" => v_elf.clone(),
-        "asce_k2" => asce_elf_shear_profile(n, 2.0),
-        "mid_parabolic" | "park_medina" => mid_parabolic_profile(n, t1_est),
-        "chao_goel_lee" => chao_goel_lee_2007_profile(n, t1_est),
-        "omega_upper" => {
-            let om = omega_upper_legendre_custom(n, k_elf, t1_est, eta, 0.6, kappa2);
+    let v_elf = try_asce_elf_shear_profile(n, k_elf)?;
+    let v_des: Vec<f64> = match cfg.variant {
+        DesignVariant::Baseline => v_elf.clone(),
+        DesignVariant::AsceK2 => try_asce_elf_shear_profile(n, 2.0)?,
+        DesignVariant::MidParabolic => try_mid_parabolic_profile(n, t1_est)?,
+        DesignVariant::ChaoGoelLee => try_chao_goel_lee_2007_profile(n, t1_est)?,
+        DesignVariant::OmegaUpper => {
+            let om = try_omega_upper_legendre_custom(n, k_elf, t1_est, cfg.eta, 0.6, cfg.kappa2)?;
             v_elf.iter().zip(om.iter()).map(|(a, b)| a * b).collect()
         }
-        "omega_iso" => {
-            let om = omega_upper_legendre_custom(n, k_elf, t1_est, eta, 0.6, kappa2);
+        DesignVariant::OmegaIso => {
+            let om = try_omega_upper_legendre_custom(n, k_elf, t1_est, cfg.eta, 0.6, cfg.kappa2)?;
             let v_raw: Vec<f64> = v_elf.iter().zip(om.iter()).map(|(a, b)| a * b).collect();
             let sum_elf: f64 = v_elf.iter().sum();
             let sum_raw: f64 = v_raw.iter().sum();
+            if !sum_raw.is_finite() || sum_raw <= 0.0 {
+                return Err("Invalid omega_iso shear sum normalization".into());
+            }
             let scale = sum_elf / sum_raw;
             v_raw.iter().map(|v| v * scale).collect()
         }
-        other => panic!("Unknown SMF design variant: {other}"),
     };
 
     let mut beam_cat = aisc_beams();
-    if mass_first_beams {
-        beam_cat.sort_by(|a, b| {
-            a.w_kgm
-                .partial_cmp(&b.w_kgm)
-                .unwrap_or(std::cmp::Ordering::Equal)
-                .then_with(|| a.d.partial_cmp(&b.d).unwrap_or(std::cmp::Ordering::Equal))
-        });
+    if cfg.mass_first_beams {
+        beam_cat.sort_by(|a, b| a.w_kgm.total_cmp(&b.w_kgm).then_with(|| a.d.total_cmp(&b.d)));
     }
     let col_cat = aisc_cols();
     let v_story: Vec<f64> = v_des.iter().map(|v| v * v_base).collect();
+    let delivered_base_shear_n = v_story[0];
 
-    let mut beams = Vec::with_capacity(n);
+    let mut beams = Vec::new();
+    beams
+        .try_reserve_exact(n)
+        .map_err(|e| format!("SMF beam schedule allocation failed ({n}): {e}"))?;
     for j in 0..n {
         let v_below = v_story[j];
         let v_above = if j + 1 < n { v_story[j + 1] } else { 0.0 };
         let mp_b_req = (v_below + v_above) * h_story / (4.0 * n_bays as f64);
-        assert!(
-            beam_cat.iter().any(|s| s.mp >= mp_b_req),
-            "Beam catalog exhausted at story {}",
-            j + 1
-        );
-        beams.push(pick_section(&beam_cat, mp_b_req));
+        beams.push(pick_section_checked(&beam_cat, mp_b_req, j + 1, "beam")?);
     }
 
-    let mut cols_int_rev: Vec<AiscSection> = Vec::with_capacity(n);
-    let mut cols_ext_rev: Vec<AiscSection> = Vec::with_capacity(n);
+    let mut cols_int_rev: Vec<AiscSection> = Vec::new();
+    cols_int_rev
+        .try_reserve_exact(n)
+        .map_err(|e| format!("SMF interior column schedule allocation failed ({n}): {e}"))?;
+    let mut cols_ext_rev: Vec<AiscSection> = Vec::new();
+    cols_ext_rev
+        .try_reserve_exact(n)
+        .map_err(|e| format!("SMF exterior column schedule allocation failed ({n}): {e}"))?;
     for j in (0..n).rev() {
         let mp_b = beams[j].mp;
         let (req_int, req_ext) = if j == n - 1 {
             (1.20 * (2.0 * mp_b), 1.20 * mp_b)
         } else {
-            let mc_int_above = cols_int_rev.last().unwrap().mp;
-            let mc_ext_above = cols_ext_rev.last().unwrap().mp;
+            let mc_int_above = cols_int_rev
+                .last()
+                .ok_or("Internal sizing invariant violated")?
+                .mp;
+            let mc_ext_above = cols_ext_rev
+                .last()
+                .ok_or("Internal sizing invariant violated")?
+                .mp;
             (
                 mc_int_above
                     .max(1.20 * (2.0 * mp_b) - mc_int_above)
@@ -928,13 +2377,8 @@ pub fn design_3bay_smf_custom(
                     .max(1.20 * v_story[j] * h_story / 12.0),
             )
         };
-        assert!(
-            col_cat.iter().any(|s| s.mp >= req_int) && col_cat.iter().any(|s| s.mp >= req_ext),
-            "Column catalog exhausted at story {}",
-            j + 1
-        );
-        cols_int_rev.push(pick_section(&col_cat, req_int));
-        cols_ext_rev.push(pick_section(&col_cat, req_ext));
+        cols_int_rev.push(pick_section_checked(&col_cat, req_int, j + 1, "interior column")?);
+        cols_ext_rev.push(pick_section_checked(&col_cat, req_ext, j + 1, "exterior column")?);
     }
     cols_int_rev.reverse();
     cols_ext_rev.reverse();
@@ -946,7 +2390,12 @@ pub fn design_3bay_smf_custom(
             + 2.0 * h_story * cols_int_rev[j].w_kgm;
     }
 
-    SmfDesignSpec {
+    let variant_label = cfg
+        .variant_label
+        .clone()
+        .unwrap_or_else(|| cfg.variant.as_str().to_string());
+
+    Ok(SmfDesignSpec {
         n_stories: n,
         n_bays,
         l_bay,
@@ -956,27 +2405,36 @@ pub fn design_3bay_smf_custom(
         k_elf,
         t1_est,
         v_base_n: v_base,
-        variant: variant.to_string(),
-        eta,
-        beam_dp,
-        col_dp,
-        pdelta_factor,
+        delivered_base_shear_n,
+        variant: variant_label,
+        eta: cfg.eta,
+        beam_dp: cfg.beam_dp,
+        col_dp: cfg.col_dp,
+        pdelta_factor: cfg.pdelta_factor,
         steel_tons: steel_kg / 1000.0,
         beams,
         cols_ext: cols_ext_rev,
         cols_int: cols_int_rev,
-    }
+    })
 }
 
-/// Exact controlled ablation: 8-story `omega_upper` with ONLY Story 1-2 exterior columns
-/// changed from `W14x132` back to baseline `W14x120` (all other beams/columns identical).
-pub fn design_8st_omega_upper_base_w14x120() -> SmfDesignSpec {
-    let mut spec = design_3bay_smf(8, "omega_upper");
+/// Convenience wrapper parsing `variant` into [`DesignVariant`].
+pub fn design_3bay_smf(n: usize, variant: &str) -> Result<SmfDesignSpec, String> {
+    let dv = DesignVariant::from_str(variant)?;
+    let mut cfg = SmfDesignConfig::new(n, dv);
+    cfg.variant_label = Some(variant.to_string());
+    try_design_3bay_smf(&cfg)
+}
+
+/// Controlled single-change ablation: 8-story `omega_upper` with ONLY Story 1-2 exterior
+/// columns changed from `W14x132` back to baseline `W14x120`.
+pub fn design_8st_omega_upper_base_w14x120() -> Result<SmfDesignSpec, String> {
+    let mut spec = try_design_3bay_smf(&SmfDesignConfig::new(8, DesignVariant::OmegaUpper))?;
     let col_cat = aisc_cols();
     let w14x120 = col_cat
         .iter()
         .find(|c| c.name == "W14x120")
-        .expect("W14x120 in catalog")
+        .ok_or("W14x120 missing from AISC column catalog")?
         .clone();
     spec.cols_ext[0] = w14x120.clone();
     spec.cols_ext[1] = w14x120;
@@ -988,27 +2446,87 @@ pub fn design_8st_omega_upper_base_w14x120() -> SmfDesignSpec {
     }
     spec.steel_tons = steel_kg / 1000.0;
     spec.variant = "omega_upper_base_w14x120".to_string();
-    spec
+    Ok(spec)
 }
 
 // ============================================================================
 // 4. Story-Ordered 2D SMF Nonlinear Finite Element Model (`n_dof = 23 * N`)
 // ============================================================================
 
-#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub enum DampingMode {
-    /// Chopra–McKenna (2016) modal damping on lowest `min(N, 6)` eigenmodes.
+    /// Chopra–McKenna (2016) modal damping on lowest `min(N, 6)` lateral eigenmodes.
     Modal { zeta: f64 },
-    /// Chopra–McKenna (2016) modal damping with custom per-mode damping ratios (controlled ablation).
+    /// Chopra–McKenna (2016) modal damping with per-mode damping ratios.
     ModalCustom { zetas: [f64; 6] },
-    /// Committed-tangent Rayleigh damping `C = a0 * M + a1 * K_{T,comm}` anchored at `(w1, w3)`
-    /// (excluding zero-length plastic hinges per Zareian & Medina 2010 and Chopra & McKenna 2016).
+    /// Committed-member symmetric Rayleigh damping `C = a0 * M + a1 * K_{member,sym}(u)`
+    /// anchored at `(w1, w3)`. `K_{member,sym}(u)` comprises the elastic beam/column
+    /// stiffness plus symmetric column/leaning-column geometric stiffness `k_g`,
+    /// intentionally excluding zero-length plastic hinges (`doRayleigh=0` per
+    /// Zareian & Medina 2010 and Chopra & McKenna 2016) and intentionally omitting
+    /// the unsymmetric axial-sway cross-term `k_xy` to match OpenSees
+    /// `PDeltaCrdTransf2d` tangent-stiffness parity.
     RayleighTangent { zeta: f64 },
+}
+
+impl DampingMode {
+    pub fn validate(&self) -> Result<(), String> {
+        match *self {
+            Self::Modal { zeta } | Self::RayleighTangent { zeta } => {
+                if !zeta.is_finite() || zeta < 0.0 || zeta >= 1.0 {
+                    return Err(format!("Damping ratio zeta={zeta} must be finite and in [0, 1)"));
+                }
+            }
+            Self::ModalCustom { zetas } => {
+                for (k, &z) in zetas.iter().enumerate() {
+                    if !z.is_finite() || z < 0.0 || z >= 1.0 {
+                        return Err(format!(
+                            "ModalCustom zetas[{k}]={z} must be finite and in [0, 1)"
+                        ));
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Human-readable display label with damping percentages rounded to four decimal
+    /// places. Not a lossless identity key — use [`Self::exact_cache_key`] for caching
+    /// or serialize [`DampingMode`] directly when exact coefficients are required.
+    pub fn canonical_label(&self) -> String {
+        match *self {
+            Self::Modal { zeta } => format!("modal_{:.4}pct", zeta * 100.0),
+            Self::RayleighTangent { zeta } => format!("rayleigh_tangent_{:.4}pct", zeta * 100.0),
+            Self::ModalCustom { zetas } => {
+                let parts: Vec<String> = zetas.iter().map(|z| format!("{:.4}", z * 100.0)).collect();
+                format!("modal_custom_[{}]pct", parts.join(","))
+            }
+        }
+    }
+
+    /// Exact bit-level cache key avoiding float-rounding collisions.
+    pub fn exact_cache_key(&self) -> String {
+        match *self {
+            Self::Modal { zeta } => format!("M:{:016x}", zeta.to_bits()),
+            Self::RayleighTangent { zeta } => format!("R:{:016x}", zeta.to_bits()),
+            Self::ModalCustom { zetas } => {
+                let bits: Vec<String> = zetas.iter().map(|z| format!("{:016x}", z.to_bits())).collect();
+                format!("MC:{}", bits.join(","))
+            }
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HingeLocation {
+    ColBase { story: usize },
+    ColTop { story: usize },
+    BeamEnd { story: usize },
 }
 
 #[derive(Clone, Debug)]
 struct ColElem {
-    /// `None` at ground floor `st == 0`
+    story: usize,
     ux_bot: Option<usize>,
     uy_bot: Option<usize>,
     th_bot_in: usize,
@@ -1032,14 +2550,15 @@ struct BeamElem {
 
 #[derive(Clone, Debug)]
 struct HingeElem {
-    /// Joint rotation DOF (`None` at fixed base `fl == 0`)
     dof_joint: Option<usize>,
-    /// Internal member-end rotation DOF
     dof_in: usize,
     params: ImkBilinParams,
     is_beam: bool,
+    location: HingeLocation,
 }
 
+/// Lowest lateral eigenbasis of `(K_0, M)` obtained via shift-invert Rayleigh–Ritz
+/// subspace iteration.
 #[derive(Clone, Debug)]
 pub struct ModalBasis {
     pub omegas: Vec<f64>,
@@ -1053,24 +2572,60 @@ pub struct ModalBasis {
     pub max_m_ortho_err: f64,
 }
 
+/// Immutable, validated 2D 3-bay steel SMF nonlinear FE model (`n_dof = 23 * N`).
 #[derive(Clone, Debug)]
 pub struct SmfModel2D {
-    pub spec: SmfDesignSpec,
-    pub n_dof: usize,
-    pub bw: usize,
-    pub mass_diag: Vec<f64>,
-    /// Horizontal influence vector (`1.0` on `ux(fl)`, `0.0` elsewhere)
-    pub iota_x: Vec<f64>,
-    pub ux_dofs: Vec<usize>,
+    spec: SmfDesignSpec,
+    n_dof: usize,
+    bw: usize,
+    mass_diag: Vec<f64>,
+    iota_x: Vec<f64>,
+    ux_dofs: Vec<usize>,
+    /// `true` for translational DOFs (`ux`, `uy`) in meters, `false` for rotational DOFs (rad)
+    is_trans_dof: Vec<bool>,
     cols: Vec<ColElem>,
     beams: Vec<BeamElem>,
     hinges: Vec<HingeElem>,
-    /// Compressive leaning-column axial load `P_tot(st) > 0` per story
     lean_p_story: Vec<f64>,
-    pub modal: ModalBasis,
+    modal: ModalBasis,
 }
 
 impl SmfModel2D {
+    #[inline]
+    pub fn spec(&self) -> &SmfDesignSpec {
+        &self.spec
+    }
+
+    #[inline]
+    pub fn n_dof(&self) -> usize {
+        self.n_dof
+    }
+
+    #[inline]
+    pub fn bw(&self) -> usize {
+        self.bw
+    }
+
+    #[inline]
+    pub fn mass_diag(&self) -> &[f64] {
+        &self.mass_diag
+    }
+
+    #[inline]
+    pub fn iota_x(&self) -> &[f64] {
+        &self.iota_x
+    }
+
+    #[inline]
+    pub fn ux_dofs(&self) -> &[usize] {
+        &self.ux_dofs
+    }
+
+    #[inline]
+    pub fn modal(&self) -> &ModalBasis {
+        &self.modal
+    }
+
     #[inline]
     fn dof_col_bot_in(st: usize, c: usize) -> usize {
         st * 23 + 2 * c
@@ -1100,27 +2655,101 @@ impl SmfModel2D {
         (fl - 1) * 23 + 19 + c
     }
 
+    fn validate_section(sec: &AiscSection, label: &str) -> Result<(), String> {
+        for (val, field) in [
+            (sec.area, "area"),
+            (sec.ix, "ix"),
+            (sec.zx, "zx"),
+            (sec.mp, "mp"),
+            (sec.w_kgm, "w_kgm"),
+        ] {
+            if !val.is_finite() || val <= 0.0 {
+                return Err(format!(
+                    "Invalid section '{}' ({label}): {field}={val} must be finite and > 0",
+                    sec.name
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    /// Build and validate a 2D 3-bay SMF model from a design spec.
+    /// Rejects malformed or deserialized specs cleanly without panicking.
     pub fn build(spec: SmfDesignSpec) -> Result<Self, String> {
         let n = spec.n_stories;
+        if n == 0 || n > MAX_SMF_STORIES {
+            return Err(format!(
+                "SmfDesignSpec.n_stories must be in 1..={MAX_SMF_STORIES} (got {n})"
+            ));
+        }
+        if spec.n_bays != 3 {
+            return Err(format!(
+                "SmfModel2D story layout requires n_bays == 3 (got {})",
+                spec.n_bays
+            ));
+        }
+        if spec.beams.len() != n || spec.cols_ext.len() != n || spec.cols_int.len() != n {
+            return Err(format!(
+                "Section schedule lengths must match n_stories={n} (beams={}, cols_ext={}, cols_int={})",
+                spec.beams.len(),
+                spec.cols_ext.len(),
+                spec.cols_int.len()
+            ));
+        }
+        for (val, name) in [
+            (spec.l_bay, "l_bay"),
+            (spec.h_story, "h_story"),
+            (spec.m_floor_kg, "m_floor_kg"),
+            (spec.p_floor_n, "p_floor_n"),
+            (spec.beam_dp, "beam_dp"),
+            (spec.col_dp, "col_dp"),
+            (spec.v_base_n, "v_base_n"),
+        ] {
+            if !val.is_finite() || val <= 0.0 {
+                return Err(format!("SmfDesignSpec.{name}={val} must be finite and > 0"));
+            }
+        }
+        if !spec.pdelta_factor.is_finite() || spec.pdelta_factor < 0.0 {
+            return Err(format!(
+                "SmfDesignSpec.pdelta_factor={} must be finite and >= 0",
+                spec.pdelta_factor
+            ));
+        }
+        if !spec.k_elf.is_finite() || spec.k_elf < 0.0 {
+            return Err(format!("SmfDesignSpec.k_elf={} invalid", spec.k_elf));
+        }
+        for st in 0..n {
+            Self::validate_section(&spec.beams[st], &format!("beam story {}", st + 1))?;
+            Self::validate_section(&spec.cols_ext[st], &format!("ext col story {}", st + 1))?;
+            Self::validate_section(&spec.cols_int[st], &format!("int col story {}", st + 1))?;
+        }
+
         let n_bays = spec.n_bays;
         let n_cols = n_bays + 1;
-        assert_eq!(n_bays, 3, "SmfModel2D story layout expects 3 bays (4 columns)");
-
-        let n_dof = 23 * n;
+        let n_dof = n
+            .checked_mul(23)
+            .ok_or_else(|| format!("DOF count overflow for n_stories={n}"))?;
         let bw = 27usize;
+        // Verify banded storage fits in address space before allocating
+        let _ = BandedMatrix::try_new(n_dof, bw, bw)?;
+
         let mut mass_diag = vec![0.0; n_dof];
         let mut iota_x = vec![0.0; n_dof];
+        let mut is_trans_dof = vec![false; n_dof];
         let mut ux_dofs = Vec::with_capacity(n);
 
         for fl in 1..=n {
             let ux = Self::dof_ux(fl);
             ux_dofs.push(ux);
-            // Master floor mass + 3 equalDOF frame columns (1e-3 each) + leaning column (1e-3)
             mass_diag[ux] = spec.m_floor_kg + 4.0 * 1e-3;
             iota_x[ux] = 1.0;
+            is_trans_dof[ux] = true;
             for c in 0..n_cols {
-                mass_diag[Self::dof_uy(fl, c)] = 1e-3;
-                mass_diag[Self::dof_th(fl, c)] = 1e-3;
+                let uy = Self::dof_uy(fl, c);
+                let th = Self::dof_th(fl, c);
+                mass_diag[uy] = 1e-3;
+                mass_diag[th] = 1e-3;
+                is_trans_dof[uy] = true;
             }
         }
 
@@ -1134,7 +2763,6 @@ impl SmfModel2D {
 
         for st in 0..n {
             let fl_top = st + 1;
-            // Leaning column carries gravity from floors (st+1)..=N
             let p_tot = ((n - st) as f64) * spec.p_floor_n * spec.pdelta_factor;
             lean_p_story.push(p_tot);
 
@@ -1146,7 +2774,7 @@ impl SmfModel2D {
                 };
                 let i_mod = sec.ix * (n_mod + 1.0) / n_mod;
                 let ke_sp = n_mod * 6.0 * E_STEEL * sec.ix / hs;
-                let hparams = ImkBilinParams::new(ke_sp, sec.mp, spec.col_dp, 0.14, 0.35);
+                let hparams = ImkBilinParams::try_new(ke_sp, sec.mp, spec.col_dp, 0.14, 0.35)?;
 
                 let bot_in = Self::dof_col_bot_in(st, c);
                 let top_in = Self::dof_col_top_in(st, c);
@@ -1160,6 +2788,7 @@ impl SmfModel2D {
                     )
                 };
                 cols.push(ColElem {
+                    story: st,
                     ux_bot,
                     uy_bot,
                     th_bot_in: bot_in,
@@ -1175,19 +2804,21 @@ impl SmfModel2D {
                     dof_in: bot_in,
                     params: hparams,
                     is_beam: false,
+                    location: HingeLocation::ColBase { story: st + 1 },
                 });
                 hinges.push(HingeElem {
                     dof_joint: Some(Self::dof_th(fl_top, c)),
                     dof_in: top_in,
                     params: hparams,
                     is_beam: false,
+                    location: HingeLocation::ColTop { story: st + 1 },
                 });
             }
 
             let bsec = &spec.beams[st];
             let i_mod = bsec.ix * (n_mod + 1.0) / n_mod;
             let ke_sp = n_mod * 6.0 * E_STEEL * bsec.ix / lb;
-            let hparams = ImkBilinParams::new(ke_sp, bsec.mp, spec.beam_dp, 0.16, 0.40);
+            let hparams = ImkBilinParams::try_new(ke_sp, bsec.mp, spec.beam_dp, 0.16, 0.40)?;
             for b in 0..n_bays {
                 let l_in = Self::dof_beam_l_in(st, b);
                 let r_in = Self::dof_beam_r_in(st, b);
@@ -1204,12 +2835,14 @@ impl SmfModel2D {
                     dof_in: l_in,
                     params: hparams,
                     is_beam: true,
+                    location: HingeLocation::BeamEnd { story: st + 1 },
                 });
                 hinges.push(HingeElem {
                     dof_joint: Some(Self::dof_th(fl_top, b + 1)),
                     dof_in: r_in,
                     params: hparams,
                     is_beam: true,
+                    location: HingeLocation::BeamEnd { story: st + 1 },
                 });
             }
         }
@@ -1221,6 +2854,7 @@ impl SmfModel2D {
             mass_diag,
             iota_x,
             ux_dofs,
+            is_trans_dof,
             cols,
             beams,
             hinges,
@@ -1242,13 +2876,12 @@ impl SmfModel2D {
     pub fn initial_hinge_states(&self) -> Vec<ImkBilinState> {
         self.hinges
             .iter()
-            .map(|h| ImkBilinState::initial(&h.params))
+            .map(|h| ImkBilinState::initial_unchecked(&h.params))
             .collect()
     }
 
-    /// Assemble global resisting force `f_int` and banded tangent stiffness `k_t`
-    /// at trial displacement `u` from committed hinge states `h_comm`.
-    /// Also writes trial hinge states into `h_trial`.
+    /// Checked public assembly wrapper validating slice/matrix dimensions, finite inputs,
+    /// and finite assembled resisting forces and tangent stiffness entries.
     pub fn assemble_state(
         &self,
         u: &[f64],
@@ -1256,11 +2889,52 @@ impl SmfModel2D {
         h_trial: &mut [ImkBilinState],
         f_int: &mut [f64],
         k_t: &mut BandedMatrix,
-    ) {
+    ) -> Result<(), String> {
+        if u.len() != self.n_dof
+            || f_int.len() != self.n_dof
+            || h_comm.len() != self.hinges.len()
+            || h_trial.len() != self.hinges.len()
+            || k_t.n != self.n_dof
+            || k_t.kl < self.bw
+            || k_t.ku < self.bw
+        {
+            return Err("SmfModel2D::assemble_state dimension mismatch".into());
+        }
+        for (i, &ui) in u.iter().enumerate() {
+            if !ui.is_finite() {
+                return Err(format!(
+                    "SmfModel2D::assemble_state: nonfinite displacement u[{i}] = {ui}"
+                ));
+            }
+        }
+        self.assemble_state_inner(u, h_comm, h_trial, f_int, k_t)?;
+        for (i, &fi) in f_int.iter().enumerate() {
+            if !fi.is_finite() {
+                return Err(format!(
+                    "SmfModel2D::assemble_state: nonfinite resisting force f_int[{i}] = {fi}"
+                ));
+            }
+        }
+        if k_t.data.iter().any(|v| !v.is_finite()) {
+            return Err("SmfModel2D::assemble_state: nonfinite entry in assembled tangent K_t".into());
+        }
+        Ok(())
+    }
+
+    /// Prevalidated assembly kernel including exact column P-Delta Jacobian cross-terms
+    /// `dV / d(uy_top) = +pdelta_factor * (EA/L) * (dx/L)` and `dV / d(uy_bot) = -...`.
+    fn assemble_state_inner(
+        &self,
+        u: &[f64],
+        h_comm: &[ImkBilinState],
+        h_trial: &mut [ImkBilinState],
+        f_int: &mut [f64],
+        k_t: &mut BandedMatrix,
+    ) -> Result<(), String> {
         f_int.fill(0.0);
         k_t.zero();
 
-        // 1. Frame columns (vertical, PDelta coordinate transformation)
+        // 1. Frame columns (vertical, exact deformed P-Delta shear + full analytical Jacobian)
         for col in &self.cols {
             let ux_i = col.ux_bot.map_or(0.0, |d| u[d]);
             let uy_i = col.uy_bot.map_or(0.0, |d| u[d]);
@@ -1271,21 +2945,21 @@ impl SmfModel2D {
 
             let dx = ux_j - ux_i;
             let dy = uy_j - uy_i;
-            let l = col.l;
-            let inv_l = 1.0 / l;
-            let phi_dx = dx * inv_l; // = -chord_rot
+            let inv_l = 1.0 / col.l;
+            let phi_dx = dx * inv_l;
 
-            let q1 = col.ea_l * dy; // axial force (+ tension, - compression)
+            let q1 = col.ea_l * dy;
             let v2 = th_i + phi_dx;
             let v3 = th_j + phi_dx;
             let q2 = col.ei_l * (4.0 * v2 + 2.0 * v3);
             let q3 = col.ei_l * (2.0 * v2 + 4.0 * v3);
 
-            // Exact deformed PDelta resisting shear: V = (q2 + q3)/L + (q1/L) * dx
+            // P-Delta resisting shear: V = (q2 + q3)/L + pdelta_factor * (q1/L) * dx
             let k_g = (q1 * inv_l) * self.spec.pdelta_factor;
             let v_shear = (q2 + q3) * inv_l + k_g * dx;
+            // Exact derivative d(v_shear)/d(dy) = pdelta_factor * (EA/L) * (dx/L)
+            let k_xy = (col.ea_l * phi_dx) * self.spec.pdelta_factor;
 
-            // Resisting forces
             f_int[col.ux_top] += v_shear;
             f_int[col.uy_top] += q1;
             f_int[col.th_bot_in] += q2;
@@ -1297,53 +2971,62 @@ impl SmfModel2D {
                 f_int[d] -= q1;
             }
 
-            // Tangent stiffness entries
             let k_4 = 4.0 * col.ei_l;
             let k_2 = 2.0 * col.ei_l;
             let k_6 = 6.0 * col.ei_l * inv_l;
             let k_12 = 12.0 * col.ei_l * inv_l * inv_l + k_g;
 
-            // (th_bot_in, th_top_in)
-            k_t.add(col.th_bot_in, col.th_bot_in, k_4);
-            k_t.add(col.th_bot_in, col.th_top_in, k_2);
-            k_t.add(col.th_top_in, col.th_bot_in, k_2);
-            k_t.add(col.th_top_in, col.th_top_in, k_4);
+            k_t.add_unchecked(col.th_bot_in, col.th_bot_in, k_4);
+            k_t.add_unchecked(col.th_bot_in, col.th_top_in, k_2);
+            k_t.add_unchecked(col.th_top_in, col.th_bot_in, k_2);
+            k_t.add_unchecked(col.th_top_in, col.th_top_in, k_4);
 
-            // ux_top
-            k_t.add(col.ux_top, col.ux_top, k_12);
-            k_t.add(col.ux_top, col.th_bot_in, k_6);
-            k_t.add(col.th_bot_in, col.ux_top, k_6);
-            k_t.add(col.ux_top, col.th_top_in, k_6);
-            k_t.add(col.th_top_in, col.ux_top, k_6);
+            k_t.add_unchecked(col.ux_top, col.ux_top, k_12);
+            k_t.add_unchecked(col.ux_top, col.th_bot_in, k_6);
+            k_t.add_unchecked(col.th_bot_in, col.ux_top, k_6);
+            k_t.add_unchecked(col.ux_top, col.th_top_in, k_6);
+            k_t.add_unchecked(col.th_top_in, col.ux_top, k_6);
 
-            // uy_top
-            k_t.add(col.uy_top, col.uy_top, col.ea_l);
+            k_t.add_unchecked(col.uy_top, col.uy_top, col.ea_l);
+
+            // Exact horizontal-row / vertical-column P-Delta tangent cross-terms (P0 #3)
+            if k_xy != 0.0 {
+                k_t.add_unchecked(col.ux_top, col.uy_top, k_xy);
+                if let Some(uy_b) = col.uy_bot {
+                    k_t.add_unchecked(col.ux_top, uy_b, -k_xy);
+                }
+                if let Some(ux_b) = col.ux_bot {
+                    k_t.add_unchecked(ux_b, col.uy_top, -k_xy);
+                    if let Some(uy_b) = col.uy_bot {
+                        k_t.add_unchecked(ux_b, uy_b, k_xy);
+                    }
+                }
+            }
 
             if let Some(ux_b) = col.ux_bot {
-                k_t.add(ux_b, ux_b, k_12);
-                k_t.add(ux_b, col.ux_top, -k_12);
-                k_t.add(col.ux_top, ux_b, -k_12);
-                k_t.add(ux_b, col.th_bot_in, -k_6);
-                k_t.add(col.th_bot_in, ux_b, -k_6);
-                k_t.add(ux_b, col.th_top_in, -k_6);
-                k_t.add(col.th_top_in, ux_b, -k_6);
+                k_t.add_unchecked(ux_b, ux_b, k_12);
+                k_t.add_unchecked(ux_b, col.ux_top, -k_12);
+                k_t.add_unchecked(col.ux_top, ux_b, -k_12);
+                k_t.add_unchecked(ux_b, col.th_bot_in, -k_6);
+                k_t.add_unchecked(col.th_bot_in, ux_b, -k_6);
+                k_t.add_unchecked(ux_b, col.th_top_in, -k_6);
+                k_t.add_unchecked(col.th_top_in, ux_b, -k_6);
             }
             if let Some(uy_b) = col.uy_bot {
-                k_t.add(uy_b, uy_b, col.ea_l);
-                k_t.add(uy_b, col.uy_top, -col.ea_l);
-                k_t.add(col.uy_top, uy_b, -col.ea_l);
+                k_t.add_unchecked(uy_b, uy_b, col.ea_l);
+                k_t.add_unchecked(uy_b, col.uy_top, -col.ea_l);
+                k_t.add_unchecked(col.uy_top, uy_b, -col.ea_l);
             }
         }
 
-        // 2. Frame beams (horizontal, linear transformation, rigid diaphragm -> du_x = 0)
+        // 2. Frame beams (horizontal, linear transformation, rigid diaphragm)
         for beam in &self.beams {
             let uy_l = u[beam.uy_l];
             let th_l = u[beam.th_l_in];
             let uy_r = u[beam.uy_r];
             let th_r = u[beam.th_r_in];
 
-            let l = beam.l;
-            let inv_l = 1.0 / l;
+            let inv_l = 1.0 / beam.l;
             let phi = (uy_r - uy_l) * inv_l;
             let v2 = th_l - phi;
             let v3 = th_r - phi;
@@ -1361,47 +3044,47 @@ impl SmfModel2D {
             let k_6 = 6.0 * beam.ei_l * inv_l;
             let k_12 = 12.0 * beam.ei_l * inv_l * inv_l;
 
-            k_t.add(beam.uy_l, beam.uy_l, k_12);
-            k_t.add(beam.uy_r, beam.uy_r, k_12);
-            k_t.add(beam.uy_l, beam.uy_r, -k_12);
-            k_t.add(beam.uy_r, beam.uy_l, -k_12);
+            k_t.add_unchecked(beam.uy_l, beam.uy_l, k_12);
+            k_t.add_unchecked(beam.uy_r, beam.uy_r, k_12);
+            k_t.add_unchecked(beam.uy_l, beam.uy_r, -k_12);
+            k_t.add_unchecked(beam.uy_r, beam.uy_l, -k_12);
 
-            k_t.add(beam.th_l_in, beam.th_l_in, k_4);
-            k_t.add(beam.th_r_in, beam.th_r_in, k_4);
-            k_t.add(beam.th_l_in, beam.th_r_in, k_2);
-            k_t.add(beam.th_r_in, beam.th_l_in, k_2);
+            k_t.add_unchecked(beam.th_l_in, beam.th_l_in, k_4);
+            k_t.add_unchecked(beam.th_r_in, beam.th_r_in, k_4);
+            k_t.add_unchecked(beam.th_l_in, beam.th_r_in, k_2);
+            k_t.add_unchecked(beam.th_r_in, beam.th_l_in, k_2);
 
-            k_t.add(beam.uy_l, beam.th_l_in, k_6);
-            k_t.add(beam.th_l_in, beam.uy_l, k_6);
-            k_t.add(beam.uy_l, beam.th_r_in, k_6);
-            k_t.add(beam.th_r_in, beam.uy_l, k_6);
+            k_t.add_unchecked(beam.uy_l, beam.th_l_in, k_6);
+            k_t.add_unchecked(beam.th_l_in, beam.uy_l, k_6);
+            k_t.add_unchecked(beam.uy_l, beam.th_r_in, k_6);
+            k_t.add_unchecked(beam.th_r_in, beam.uy_l, k_6);
 
-            k_t.add(beam.uy_r, beam.th_l_in, -k_6);
-            k_t.add(beam.th_l_in, beam.uy_r, -k_6);
-            k_t.add(beam.uy_r, beam.th_r_in, -k_6);
-            k_t.add(beam.th_r_in, beam.uy_r, -k_6);
+            k_t.add_unchecked(beam.uy_r, beam.th_l_in, -k_6);
+            k_t.add_unchecked(beam.th_l_in, beam.uy_r, -k_6);
+            k_t.add_unchecked(beam.uy_r, beam.th_r_in, -k_6);
+            k_t.add_unchecked(beam.th_r_in, beam.uy_r, -k_6);
         }
 
-        // 3. Leaning P-Delta gravity column (exact geometric softening -P_tot / h_s)
+        // 3. Leaning P-Delta gravity column (geometric softening -P_tot / h_s)
         let hs = self.spec.h_story;
         for st in 0..self.spec.n_stories {
             let p_tot = self.lean_p_story[st];
             if p_tot == 0.0 {
                 continue;
             }
-            let kg = -p_tot / hs; // negative stiffness
+            let kg = -p_tot / hs;
             let ux_top = self.ux_dofs[st];
             let ux_bot_val = if st == 0 { 0.0 } else { u[self.ux_dofs[st - 1]] };
             let dx = u[ux_top] - ux_bot_val;
             let f_pd = kg * dx;
             f_int[ux_top] += f_pd;
-            k_t.add(ux_top, ux_top, kg);
+            k_t.add_unchecked(ux_top, ux_top, kg);
             if st > 0 {
                 let ux_bot = self.ux_dofs[st - 1];
                 f_int[ux_bot] -= f_pd;
-                k_t.add(ux_bot, ux_bot, kg);
-                k_t.add(ux_bot, ux_top, -kg);
-                k_t.add(ux_top, ux_bot, -kg);
+                k_t.add_unchecked(ux_bot, ux_bot, kg);
+                k_t.add_unchecked(ux_bot, ux_top, -kg);
+                k_t.add_unchecked(ux_top, ux_bot, -kg);
             }
         }
 
@@ -1410,87 +3093,93 @@ impl SmfModel2D {
             let th_j = h.dof_joint.map_or(0.0, |d| u[d]);
             let th_in = u[h.dof_in];
             let psi = th_in - th_j;
-            let (m_val, k_val, next_st) = h_comm[idx].eval_trial(&h.params, psi);
+            let (m_val, k_val, next_st) = h_comm[idx].eval_trial(&h.params, psi)?;
             h_trial[idx] = next_st;
 
             f_int[h.dof_in] += m_val;
-            k_t.add(h.dof_in, h.dof_in, k_val);
+            k_t.add_unchecked(h.dof_in, h.dof_in, k_val);
             if let Some(dj) = h.dof_joint {
                 f_int[dj] -= m_val;
-                k_t.add(dj, dj, k_val);
-                k_t.add(dj, h.dof_in, -k_val);
-                k_t.add(h.dof_in, dj, -k_val);
+                k_t.add_unchecked(dj, dj, k_val);
+                k_t.add_unchecked(dj, h.dof_in, -k_val);
+                k_t.add_unchecked(h.dof_in, dj, -k_val);
             }
         }
+        Ok(())
     }
 
     /// Assemble initial elastic stiffness `K_0` (including leaning column gravity `K_G`).
-    pub fn assemble_initial_stiffness(&self) -> BandedMatrix {
+    pub fn assemble_initial_stiffness(&self) -> Result<BandedMatrix, String> {
         let u0 = vec![0.0; self.n_dof];
         let h0 = self.initial_hinge_states();
         let mut h_tr = h0.clone();
         let mut f0 = vec![0.0; self.n_dof];
-        let mut k0 = BandedMatrix::new(self.n_dof, self.bw, self.bw);
-        self.assemble_state(&u0, &h0, &mut h_tr, &mut f0, &mut k0);
-        k0
+        let mut k0 = BandedMatrix::try_new(self.n_dof, self.bw, self.bw)?;
+        self.assemble_state_inner(&u0, &h0, &mut h_tr, &mut f0, &mut k0)?;
+        Ok(k0)
     }
 
-    /// Assemble exact first-order linear elastic stiffness `K_{0,1st}` strictly EXCLUDING
-    /// leaning-column geometric softening `K_G` (for exact ASCE 7-22 §12.8.6 first-order drift).
-    pub fn assemble_initial_stiffness_first_order(&self) -> BandedMatrix {
-        let mut k0 = self.assemble_initial_stiffness();
+    /// Assemble exact first-order linear elastic stiffness `K_{0,1st}` strictly excluding
+    /// leaning-column geometric softening `K_G`.
+    pub fn assemble_initial_stiffness_first_order(&self) -> Result<BandedMatrix, String> {
+        let mut k0 = self.assemble_initial_stiffness()?;
         let hs = self.spec.h_story;
         for st in 0..self.spec.n_stories {
             let p_tot = self.lean_p_story[st];
             if p_tot == 0.0 {
                 continue;
             }
-            // Subtract kg = -p_tot / hs, i.e., add +p_tot / hs back!
             let kg_add = p_tot / hs;
             let ux_top = self.ux_dofs[st];
-            k0.add(ux_top, ux_top, kg_add);
+            k0.add_unchecked(ux_top, ux_top, kg_add);
             if st > 0 {
                 let ux_bot = self.ux_dofs[st - 1];
-                k0.add(ux_bot, ux_bot, kg_add);
-                k0.add(ux_bot, ux_top, -kg_add);
-                k0.add(ux_top, ux_bot, -kg_add);
+                k0.add_unchecked(ux_bot, ux_bot, kg_add);
+                k0.add_unchecked(ux_bot, ux_top, -kg_add);
+                k0.add_unchecked(ux_top, ux_bot, -kg_add);
             }
         }
-        k0
+        Ok(k0)
     }
 
-    /// Exact initial modal damping projection of the solver's Rayleigh matrix
-    /// `C_0 = a0 * M + a1 * K_{member,0}` (excluding zero-length hinges, including K_G):
-    /// returns `(diag_zetas, max_offdiag_coupling)`.
-    pub fn compute_rayleigh_modal_projections(&self, zeta: f64) -> (Vec<f64>, f64) {
+    /// Initial modal damping projection of the OpenSees-parity Rayleigh matrix
+    /// `C_0 = a0 * M + a1 * K_{member,0}` (excluding zero-length hinges, matching
+    /// OpenSees `doRayleigh=0` default). Returns `(diag_zetas, max_offdiag_coupling)`.
+    pub fn compute_rayleigh_modal_projections(&self, zeta: f64) -> Result<(Vec<f64>, f64), String> {
+        if !zeta.is_finite() || zeta < 0.0 || zeta >= 1.0 {
+            return Err(format!("Invalid Rayleigh zeta={zeta}"));
+        }
         let m = self.modal.omegas.len();
+        if m == 0 {
+            return Err("Empty modal basis".into());
+        }
         let w1 = self.modal.omegas[0];
         let w3 = self.modal.omegas[2.min(m - 1)];
         let a0 = 2.0 * zeta * w1 * w3 / (w1 + w3);
         let a1 = 2.0 * zeta / (w1 + w3);
         let u0 = vec![0.0; self.n_dof];
-        let mut k_mem = BandedMatrix::new(self.n_dof, self.bw, self.bw);
-        self.assemble_member_stiffness_for_rayleigh(&u0, &mut k_mem);
+        let mut k_mem = BandedMatrix::try_new(self.n_dof, self.bw, self.bw)?;
+        self.assemble_member_stiffness_for_rayleigh(&u0, &mut k_mem)?;
 
         let mut c_modes: Vec<Vec<f64>> = Vec::with_capacity(m);
         let mut kv = vec![0.0; self.n_dof];
         for k in 0..m {
             let phi = &self.modal.modes[k];
-            k_mem.mul_vec(phi, &mut kv);
-            let mut cphi = vec![0.0; self.n_dof];
-            for i in 0..self.n_dof {
-                cphi[i] = a0 * self.mass_diag[i] * phi[i] + a1 * kv[i];
-            }
+            k_mem.mul_vec(phi, &mut kv)?;
+            let cphi: Vec<f64> = (0..self.n_dof)
+                .map(|i| a0 * self.mass_diag[i] * phi[i] + a1 * kv[i])
+                .collect();
             c_modes.push(cphi);
         }
         let mut diag_zetas = Vec::with_capacity(m);
         let mut max_offdiag = 0.0_f64;
         for i in 0..m {
-            for j in 0..m {
-                let mut cij = 0.0;
-                for r in 0..self.n_dof {
-                    cij += self.modal.modes[i][r] * c_modes[j][r];
-                }
+            for (j, cm_j) in c_modes.iter().enumerate() {
+                let cij: f64 = self.modal.modes[i]
+                    .iter()
+                    .zip(cm_j.iter())
+                    .map(|(&a, &b)| a * b)
+                    .sum();
                 if i == j {
                     diag_zetas.push(cij / (2.0 * self.modal.omegas[i]));
                 } else {
@@ -1499,13 +3188,35 @@ impl SmfModel2D {
                 }
             }
         }
-        (diag_zetas, max_offdiag)
+        Ok((diag_zetas, max_offdiag))
     }
 
-    /// Assemble committed stiffness of elastic beam-column members only (excluding
-    /// zero-length plastic hinges, matching OpenSees `zeroLength` default `doRayleigh=0`
-    /// and Chopra & McKenna 2016 §4 to prevent spurious hinge damping forces).
-    pub fn assemble_member_stiffness_for_rayleigh(&self, u: &[f64], k_out: &mut BandedMatrix) {
+    /// Assemble the symmetric committed-member stiffness operator `K_{member,sym}(u)`
+    /// used in Rayleigh damping (`C = a0 * M + a1 * K_{member,sym}(u)`).
+    ///
+    /// Operator definition (intentional OpenSees `PDeltaCrdTransf2d` + `doRayleigh=0` parity):
+    /// - Includes elastic beam/column stiffness plus the symmetric column geometric
+    ///   stiffness `k_g = pdelta_factor * (EA/L) * (dy/L)` and leaning-column `-P_tot/h_s`.
+    /// - Intentionally excludes zero-length plastic hinges (`doRayleigh=0`, Chopra & McKenna 2016 §4).
+    /// - Intentionally omits the unsymmetric horizontal-vertical axial-sway cross-term
+    ///   `k_xy = pdelta_factor * (EA/L) * (dx/L)` present in the equilibrium Jacobian
+    ///   `assemble_state`, matching OpenSees `PDeltaCrdTransf2d::getGlobalStiffMatrix`
+    ///   which retains only symmetric `P/L` lateral geometric stiffness for Rayleigh damping.
+    pub fn assemble_member_stiffness_for_rayleigh(
+        &self,
+        u: &[f64],
+        k_out: &mut BandedMatrix,
+    ) -> Result<(), String> {
+        if u.len() != self.n_dof || k_out.n != self.n_dof || k_out.kl < self.bw || k_out.ku < self.bw {
+            return Err("assemble_member_stiffness_for_rayleigh dimension mismatch".into());
+        }
+        for (i, &ui) in u.iter().enumerate() {
+            if !ui.is_finite() {
+                return Err(format!(
+                    "assemble_member_stiffness_for_rayleigh: nonfinite displacement u[{i}] = {ui}"
+                ));
+            }
+        }
         k_out.zero();
         for col in &self.cols {
             let uy_i = col.uy_bot.map_or(0.0, |d| u[d]);
@@ -1517,29 +3228,29 @@ impl SmfModel2D {
             let k_2 = 2.0 * col.ei_l;
             let k_6 = 6.0 * col.ei_l * inv_l;
             let k_12 = 12.0 * col.ei_l * inv_l * inv_l + k_g;
-            k_out.add(col.th_bot_in, col.th_bot_in, k_4);
-            k_out.add(col.th_bot_in, col.th_top_in, k_2);
-            k_out.add(col.th_top_in, col.th_bot_in, k_2);
-            k_out.add(col.th_top_in, col.th_top_in, k_4);
-            k_out.add(col.ux_top, col.ux_top, k_12);
-            k_out.add(col.ux_top, col.th_bot_in, k_6);
-            k_out.add(col.th_bot_in, col.ux_top, k_6);
-            k_out.add(col.ux_top, col.th_top_in, k_6);
-            k_out.add(col.th_top_in, col.ux_top, k_6);
-            k_out.add(col.uy_top, col.uy_top, col.ea_l);
+            k_out.add_unchecked(col.th_bot_in, col.th_bot_in, k_4);
+            k_out.add_unchecked(col.th_bot_in, col.th_top_in, k_2);
+            k_out.add_unchecked(col.th_top_in, col.th_bot_in, k_2);
+            k_out.add_unchecked(col.th_top_in, col.th_top_in, k_4);
+            k_out.add_unchecked(col.ux_top, col.ux_top, k_12);
+            k_out.add_unchecked(col.ux_top, col.th_bot_in, k_6);
+            k_out.add_unchecked(col.th_bot_in, col.ux_top, k_6);
+            k_out.add_unchecked(col.ux_top, col.th_top_in, k_6);
+            k_out.add_unchecked(col.th_top_in, col.ux_top, k_6);
+            k_out.add_unchecked(col.uy_top, col.uy_top, col.ea_l);
             if let Some(ux_b) = col.ux_bot {
-                k_out.add(ux_b, ux_b, k_12);
-                k_out.add(ux_b, col.ux_top, -k_12);
-                k_out.add(col.ux_top, ux_b, -k_12);
-                k_out.add(ux_b, col.th_bot_in, -k_6);
-                k_out.add(col.th_bot_in, ux_b, -k_6);
-                k_out.add(ux_b, col.th_top_in, -k_6);
-                k_out.add(col.th_top_in, ux_b, -k_6);
+                k_out.add_unchecked(ux_b, ux_b, k_12);
+                k_out.add_unchecked(ux_b, col.ux_top, -k_12);
+                k_out.add_unchecked(col.ux_top, ux_b, -k_12);
+                k_out.add_unchecked(ux_b, col.th_bot_in, -k_6);
+                k_out.add_unchecked(col.th_bot_in, ux_b, -k_6);
+                k_out.add_unchecked(ux_b, col.th_top_in, -k_6);
+                k_out.add_unchecked(col.th_top_in, ux_b, -k_6);
             }
             if let Some(uy_b) = col.uy_bot {
-                k_out.add(uy_b, uy_b, col.ea_l);
-                k_out.add(uy_b, col.uy_top, -col.ea_l);
-                k_out.add(col.uy_top, uy_b, -col.ea_l);
+                k_out.add_unchecked(uy_b, uy_b, col.ea_l);
+                k_out.add_unchecked(uy_b, col.uy_top, -col.ea_l);
+                k_out.add_unchecked(col.uy_top, uy_b, -col.ea_l);
             }
         }
         for beam in &self.beams {
@@ -1548,22 +3259,22 @@ impl SmfModel2D {
             let k_2 = 2.0 * beam.ei_l;
             let k_6 = 6.0 * beam.ei_l * inv_l;
             let k_12 = 12.0 * beam.ei_l * inv_l * inv_l;
-            k_out.add(beam.uy_l, beam.uy_l, k_12);
-            k_out.add(beam.uy_r, beam.uy_r, k_12);
-            k_out.add(beam.uy_l, beam.uy_r, -k_12);
-            k_out.add(beam.uy_r, beam.uy_l, -k_12);
-            k_out.add(beam.th_l_in, beam.th_l_in, k_4);
-            k_out.add(beam.th_r_in, beam.th_r_in, k_4);
-            k_out.add(beam.th_l_in, beam.th_r_in, k_2);
-            k_out.add(beam.th_r_in, beam.th_l_in, k_2);
-            k_out.add(beam.uy_l, beam.th_l_in, k_6);
-            k_out.add(beam.th_l_in, beam.uy_l, k_6);
-            k_out.add(beam.uy_l, beam.th_r_in, k_6);
-            k_out.add(beam.th_r_in, beam.uy_l, k_6);
-            k_out.add(beam.uy_r, beam.th_l_in, -k_6);
-            k_out.add(beam.th_l_in, beam.uy_r, -k_6);
-            k_out.add(beam.uy_r, beam.th_r_in, -k_6);
-            k_out.add(beam.th_r_in, beam.uy_r, -k_6);
+            k_out.add_unchecked(beam.uy_l, beam.uy_l, k_12);
+            k_out.add_unchecked(beam.uy_r, beam.uy_r, k_12);
+            k_out.add_unchecked(beam.uy_l, beam.uy_r, -k_12);
+            k_out.add_unchecked(beam.uy_r, beam.uy_l, -k_12);
+            k_out.add_unchecked(beam.th_l_in, beam.th_l_in, k_4);
+            k_out.add_unchecked(beam.th_r_in, beam.th_r_in, k_4);
+            k_out.add_unchecked(beam.th_l_in, beam.th_r_in, k_2);
+            k_out.add_unchecked(beam.th_r_in, beam.th_l_in, k_2);
+            k_out.add_unchecked(beam.uy_l, beam.th_l_in, k_6);
+            k_out.add_unchecked(beam.th_l_in, beam.uy_l, k_6);
+            k_out.add_unchecked(beam.uy_l, beam.th_r_in, k_6);
+            k_out.add_unchecked(beam.th_r_in, beam.uy_l, k_6);
+            k_out.add_unchecked(beam.uy_r, beam.th_l_in, -k_6);
+            k_out.add_unchecked(beam.th_l_in, beam.uy_r, -k_6);
+            k_out.add_unchecked(beam.uy_r, beam.th_r_in, -k_6);
+            k_out.add_unchecked(beam.th_r_in, beam.uy_r, -k_6);
         }
         let hs = self.spec.h_story;
         for st in 0..self.spec.n_stories {
@@ -1573,26 +3284,43 @@ impl SmfModel2D {
             }
             let kg = -p_tot / hs;
             let ux_top = self.ux_dofs[st];
-            k_out.add(ux_top, ux_top, kg);
+            k_out.add_unchecked(ux_top, ux_top, kg);
             if st > 0 {
                 let ux_bot = self.ux_dofs[st - 1];
-                k_out.add(ux_bot, ux_bot, kg);
-                k_out.add(ux_bot, ux_top, -kg);
-                k_out.add(ux_top, ux_bot, -kg);
+                k_out.add_unchecked(ux_bot, ux_bot, kg);
+                k_out.add_unchecked(ux_bot, ux_top, -kg);
+                k_out.add_unchecked(ux_top, ux_bot, -kg);
             }
         }
+        if k_out.data.iter().any(|v| !v.is_finite()) {
+            return Err("Nonfinite entry in assemble_member_stiffness_for_rayleigh".into());
+        }
+        Ok(())
     }
 
-    /// Exact shift-invert Rayleigh–Ritz subspace iteration for the lowest `n_modes`
+    /// Shift-invert Rayleigh–Ritz subspace iteration for the lowest `n_modes` lateral
     /// eigenpairs of `K_0 * phi = omega^2 * M * phi` (handling massless hinge DOFs).
+    /// Certifies global initial stability via a full banded Cholesky SPD check on `K_0`
+    /// (excluding any negative buckling mode even outside the lowest-`k` Ritz subspace),
+    /// and rejects rank-deficient subspaces, non-positive eigenvalues, or excessive residuals.
     fn compute_modal_basis(&self, n_modes: usize) -> Result<ModalBasis, String> {
+        const EIGEN_ITER_STOP_TOL: f64 = 1e-12;
+        const EIGEN_ACCEPT_TOL: f64 = 1e-8;
+        const MASS_ORTHO_ACCEPT_TOL: f64 = 1e-10;
+
+        if n_modes == 0 || n_modes > self.spec.n_stories {
+            return Err(format!(
+                "Invalid n_modes={n_modes} for {}-story model",
+                self.spec.n_stories
+            ));
+        }
         let n = self.n_dof;
-        let k0 = self.assemble_initial_stiffness();
-        let mut k0_lu = k0.clone();
-        let ipiv = k0_lu.factorize_lu()?;
+        let k0 = self.assemble_initial_stiffness()?;
+        // Global stability / inertia certification across ALL DOFs (excludes negative modes outside Ritz subspace)
+        k0.verify_spd_cholesky()?;
+        let k0_lu = k0.factorize_lu()?;
 
         let p = (n_modes + 4).min(self.spec.n_stories);
-        // Seed initial subspace with smooth discrete lateral mode shapes on floor ux DOFs
         let mut basis: Vec<Vec<f64>> = Vec::with_capacity(p);
         for k in 0..p {
             let mut v = vec![0.0; n];
@@ -1604,61 +3332,74 @@ impl SmfModel2D {
             basis.push(v);
         }
 
-        let m_orthonormalize = |vecs: &mut Vec<Vec<f64>>| {
+        let m_orthonormalize = |vecs: &mut [Vec<f64>]| -> Result<(), String> {
             for i in 0..vecs.len() {
-                // Two-pass Modified Gram–Schmidt in M-inner product
                 for _pass in 0..2 {
                     for j in 0..i {
-                        let mut dot = 0.0;
-                        for r in 0..n {
-                            dot += vecs[i][r] * self.mass_diag[r] * vecs[j][r];
-                        }
-                        for r in 0..n {
-                            vecs[i][r] -= dot * vecs[j][r];
+                        let dot: f64 = vecs[i]
+                            .iter()
+                            .zip(self.mass_diag.iter())
+                            .zip(vecs[j].iter())
+                            .map(|((&vi, &mi), &vj)| vi * mi * vj)
+                            .sum();
+                        let (left, right) = vecs.split_at_mut(i);
+                        for (vi, &vj) in right[0].iter_mut().zip(left[j].iter()) {
+                            *vi -= dot * vj;
                         }
                     }
                 }
-                let mut norm2 = 0.0;
-                for r in 0..n {
-                    norm2 += vecs[i][r] * self.mass_diag[r] * vecs[i][r];
+                let norm2: f64 = vecs[i]
+                    .iter()
+                    .zip(self.mass_diag.iter())
+                    .map(|(&vi, &mi)| vi * mi * vi)
+                    .sum();
+                if !norm2.is_finite() || norm2 <= 1e-24 {
+                    return Err(format!(
+                        "Modal subspace rank deficiency at basis vector {i} (M-norm^2={norm2:.3e})"
+                    ));
                 }
-                let inv_norm = if norm2 > 1e-30 { 1.0 / norm2.sqrt() } else { 0.0 };
-                for r in 0..n {
-                    vecs[i][r] *= inv_norm;
+                let inv_norm = 1.0 / norm2.sqrt();
+                for vi in &mut vecs[i] {
+                    *vi *= inv_norm;
                 }
             }
+            Ok(())
         };
 
-        m_orthonormalize(&mut basis);
+        m_orthonormalize(&mut basis)?;
 
         let mut final_lams = vec![0.0; p];
 
         for _iter in 0..80 {
-            // W_j = K_0^{-1} * (M * V_j)
             let mut w_vecs: Vec<Vec<f64>> = Vec::with_capacity(p);
-            for j in 0..p {
-                let mut rhs = vec![0.0; n];
-                for r in 0..n {
-                    rhs[r] = self.mass_diag[r] * basis[j][r];
-                }
-                k0_lu.solve_lu_in_place(&ipiv, &mut rhs);
+            for bj in &basis {
+                let mut rhs: Vec<f64> = self
+                    .mass_diag
+                    .iter()
+                    .zip(bj.iter())
+                    .map(|(&m, &v)| m * v)
+                    .collect();
+                k0_lu.solve_in_place(&mut rhs)?;
                 w_vecs.push(rhs);
             }
-            m_orthonormalize(&mut w_vecs);
+            m_orthonormalize(&mut w_vecs)?;
 
-            // Rayleigh–Ritz projection: A_{ij} = w_i^T * K_0 * w_j
             let mut kw_vecs: Vec<Vec<f64>> = Vec::with_capacity(p);
-            for j in 0..p {
+            for wj in &w_vecs {
                 let mut kw = vec![0.0; n];
-                k0.mul_vec(&w_vecs[j], &mut kw);
+                k0.mul_vec(wj, &mut kw)?;
                 kw_vecs.push(kw);
             }
             let mut a_red = vec![0.0; p * p];
             for i in 0..p {
                 for j in i..p {
-                    let mut s = 0.0;
-                    for r in 0..n {
-                        s += w_vecs[i][r] * kw_vecs[j][r];
+                    let s: f64 = w_vecs[i]
+                        .iter()
+                        .zip(kw_vecs[j].iter())
+                        .map(|(&a, &b)| a * b)
+                        .sum();
+                    if !s.is_finite() {
+                        return Err("Nonfinite reduced stiffness in modal Rayleigh-Ritz".into());
                     }
                     a_red[i * p + j] = s;
                     a_red[j * p + i] = s;
@@ -1666,26 +3407,39 @@ impl SmfModel2D {
             }
 
             let eig = jacobi_eigen(&a_red, p, 300);
+            if eig.values.len() != p || eig.vectors.len() != p * p {
+                return Err("Unexpected jacobi_eigen output dimensions".into());
+            }
+            // Sort explicitly by ascending eigenvalue (defense in depth)
+            let mut order: Vec<usize> = (0..p).collect();
+            for &val in &eig.values {
+                if !val.is_finite() {
+                    return Err(format!("Nonfinite eigenvalue {val} from jacobi_eigen"));
+                }
+            }
+            order.sort_by(|&a, &b| eig.values[a].total_cmp(&eig.values[b]));
+
             let mut next_basis: Vec<Vec<f64>> = Vec::with_capacity(p);
-            for col in 0..p {
+            let mut next_lams = Vec::with_capacity(p);
+            for &col in &order {
                 let mut vec_new = vec![0.0; n];
-                for j in 0..p {
+                for (j, wj) in w_vecs.iter().enumerate() {
                     let coeff = eig.vectors[j * p + col];
-                    for r in 0..n {
-                        vec_new[r] += coeff * w_vecs[j][r];
+                    for (vn, &wjr) in vec_new.iter_mut().zip(wj.iter()) {
+                        *vn += coeff * wjr;
                     }
                 }
                 next_basis.push(vec_new);
+                next_lams.push(eig.values[col]);
             }
             basis = next_basis;
-            final_lams = eig.values;
+            final_lams = next_lams;
 
-            // Check true eigenpair residual ||K_0 phi_k - lam_k M phi_k|| / ||K_0 phi_k||
             let mut iter_max_res = 0.0_f64;
             let mut kphi = vec![0.0; n];
             for k in 0..n_modes {
                 let lam = final_lams[k];
-                k0.mul_vec(&basis[k], &mut kphi);
+                k0.mul_vec(&basis[k], &mut kphi)?;
                 let mut num = 0.0_f64;
                 let mut den = 0.0_f64;
                 for r in 0..n {
@@ -1693,14 +3447,18 @@ impl SmfModel2D {
                     num += diff * diff;
                     den += kphi[r] * kphi[r];
                 }
-                iter_max_res = iter_max_res.max((num / den.max(1e-30)).sqrt());
+                let res = (num / den.max(1e-30)).sqrt();
+                if !res.is_finite() {
+                    return Err(format!("Nonfinite eigenresidual at mode {}", k + 1));
+                }
+                iter_max_res = iter_max_res.max(res);
             }
-            if iter_max_res < 1e-12 {
+            if iter_max_res < EIGEN_ITER_STOP_TOL {
                 break;
             }
         }
 
-        m_orthonormalize(&mut basis);
+        m_orthonormalize(&mut basis)?;
 
         let mut omegas = Vec::with_capacity(n_modes);
         let mut periods = Vec::with_capacity(n_modes);
@@ -1712,19 +3470,20 @@ impl SmfModel2D {
         for k in 0..n_modes {
             let lam = final_lams[k];
             if !lam.is_finite() || lam <= 0.0 {
-                return Err(format!("Non-positive eigenvalue lam[{k}] = {lam}"));
+                return Err(format!("Non-positive or unstable eigenvalue lam[{k}] = {lam}"));
             }
             let w = lam.sqrt();
             omegas.push(w);
             periods.push(2.0 * PI / w);
             let phi = basis[k].clone();
-            let mut q = vec![0.0; n];
-            for r in 0..n {
-                q[r] = self.mass_diag[r] * phi[r];
-            }
-            // Verify eigenresidual ||K_0 phi - lam M phi|| / ||K_0 phi||
+            let q: Vec<f64> = self
+                .mass_diag
+                .iter()
+                .zip(phi.iter())
+                .map(|(&m, &p)| m * p)
+                .collect();
             let mut kphi = vec![0.0; n];
-            k0.mul_vec(&phi, &mut kphi);
+            k0.mul_vec(&phi, &mut kphi)?;
             let mut num = 0.0_f64;
             let mut den = 0.0_f64;
             for r in 0..n {
@@ -1733,23 +3492,32 @@ impl SmfModel2D {
                 den += kphi[r] * kphi[r];
             }
             let res = (num / den.max(1e-30)).sqrt();
+            if !res.is_finite() {
+                return Err(format!("Nonfinite final eigenresidual at mode {}", k + 1));
+            }
             max_res = max_res.max(res);
             eigen_residuals.push(res);
             modes.push(phi);
             m_modes.push(q);
         }
 
-        // Verify exact M-orthonormality |phi_i^T M phi_j - delta_{ij}|
         let mut max_m_ortho_err = 0.0_f64;
-        for i in 0..n_modes {
-            for j in 0..n_modes {
-                let mut dot = 0.0;
-                for r in 0..n {
-                    dot += modes[i][r] * m_modes[j][r];
-                }
+        for (i, mi) in modes.iter().enumerate() {
+            for (j, qj) in m_modes.iter().enumerate() {
+                let dot: f64 = mi.iter().zip(qj.iter()).map(|(&a, &b)| a * b).sum();
                 let target = if i == j { 1.0 } else { 0.0 };
-                max_m_ortho_err = max_m_ortho_err.max((dot - target).abs());
+                let err = (dot - target).abs();
+                if !err.is_finite() {
+                    return Err("Nonfinite M-orthonormality error".into());
+                }
+                max_m_ortho_err = max_m_ortho_err.max(err);
             }
+        }
+
+        if max_res > EIGEN_ACCEPT_TOL || max_m_ortho_err > MASS_ORTHO_ACCEPT_TOL {
+            return Err(format!(
+                "Modal basis failed accuracy tolerances: max_eigen_residual={max_res:.3e} (tol {EIGEN_ACCEPT_TOL:.1e}), max_m_ortho_err={max_m_ortho_err:.3e} (tol {MASS_ORTHO_ACCEPT_TOL:.1e})"
+            ));
         }
 
         Ok(ModalBasis {
@@ -1763,19 +3531,92 @@ impl SmfModel2D {
         })
     }
 
-    /// Compute exact first-order and second-order MDOF static elastic drift,
-    /// stability coefficient theta, and nominal SCWB ratios for this design.
+    /// Overflow-resistant scaled Euclidean norm over DOFs (separating translations
+    /// normalized by `h_story` from rotations in radians, or forces in N from moments
+    /// normalized by `1 / h_story`).
+    fn scaled_disp_norm(&self, du: &[f64]) -> f64 {
+        let inv_h = 1.0 / self.spec.h_story;
+        let mut max_abs = 0.0_f64;
+        for (&v, &is_tr) in du.iter().zip(self.is_trans_dof.iter()) {
+            let s = if is_tr { v.abs() * inv_h } else { v.abs() };
+            if !s.is_finite() {
+                return f64::INFINITY;
+            }
+            if s > max_abs {
+                max_abs = s;
+            }
+        }
+        if max_abs == 0.0 {
+            return 0.0;
+        }
+        let mut sum2 = 0.0_f64;
+        for (&v, &is_tr) in du.iter().zip(self.is_trans_dof.iter()) {
+            let s = (if is_tr { v * inv_h } else { v }) / max_abs;
+            sum2 += s * s;
+        }
+        max_abs * sum2.sqrt()
+    }
+
+    /// Overflow-resistant force-equivalent residual norm (forces in N, moments divided
+    /// by `h_story` into equivalent N).
+    fn scaled_force_norm(&self, f: &[f64]) -> f64 {
+        let inv_h = 1.0 / self.spec.h_story;
+        let mut max_abs = 0.0_f64;
+        for (&v, &is_tr) in f.iter().zip(self.is_trans_dof.iter()) {
+            let s = if is_tr { v.abs() } else { v.abs() * inv_h };
+            if !s.is_finite() {
+                return f64::INFINITY;
+            }
+            if s > max_abs {
+                max_abs = s;
+            }
+        }
+        if max_abs == 0.0 {
+            return 0.0;
+        }
+        let mut sum2 = 0.0_f64;
+        for (&v, &is_tr) in f.iter().zip(self.is_trans_dof.iter()) {
+            let s = (if is_tr { v } else { v * inv_h }) / max_abs;
+            sum2 += s * s;
+        }
+        max_abs * sum2.sqrt()
+    }
+
+    fn relative_force_residual(&self, residual: &[f64], p_ext: &[f64], f_int: &[f64]) -> f64 {
+        let r_norm = self.scaled_force_norm(residual);
+        let p_norm = self.scaled_force_norm(p_ext);
+        let fi_norm = self.scaled_force_norm(f_int);
+        if !r_norm.is_finite() || !p_norm.is_finite() || !fi_norm.is_finite() {
+            return f64::INFINITY;
+        }
+        r_norm / p_norm.max(fi_norm).max(1e3)
+    }
+
+    /// Nominal ASCE 7-22 / AISC 341 screening audit (nominal `Fy*Z`, fixed `Cd = 5.5`,
+    /// `Omega_0 = 3.2`, drift limit `0.020`). Pairs every load case explicitly with its
+    /// own demand, governing story, limit, and pass flag.
     pub fn audit_code_compliance(&self) -> Result<ComplianceAudit, String> {
         let n = self.spec.n_stories;
         let omega_0 = 3.2;
-        let cd = 5.5;
+        let cd = 5.5_f64;
+        let drift_limit = 0.020;
+        let theta_limit = (0.5_f64 / cd).clamp(0.10, 0.25);
         let t1_actual = self.modal.periods[0];
         let w_tot = (n as f64) * self.spec.p_floor_n;
 
-        let solve_static = |k_mat: &BandedMatrix, v_base_el: f64, k_exp: f64| -> Result<(f64, usize, f64, usize, Vec<f64>, Vec<f64>, Vec<f64>), String> {
-            let mut k_lu = k_mat.clone();
-            let ipiv = k_lu.factorize_lu()?;
-            let v_elf = asce_elf_shear_profile(n, k_exp);
+        struct StaticCaseOut {
+            max_drift: f64,
+            max_drift_story: usize,
+            max_theta: f64,
+            max_theta_story: usize,
+            drifts: Vec<f64>,
+            thetas: Vec<f64>,
+            floor_forces: Vec<f64>,
+        }
+
+        let solve_static = |k_mat: &BandedMatrix, v_base_el: f64, k_exp: f64| -> Result<StaticCaseOut, String> {
+            let k_lu = k_mat.factorize_lu()?;
+            let v_elf = try_asce_elf_shear_profile(n, k_exp)?;
             let mut f_elf = vec![0.0; self.n_dof];
             let mut floor_forces = Vec::with_capacity(n);
             for j in 0..n {
@@ -1786,12 +3627,12 @@ impl SmfModel2D {
                 floor_forces.push(fj);
             }
             let mut u_el = f_elf;
-            k_lu.solve_lu_in_place(&ipiv, &mut u_el);
+            k_lu.solve_in_place(&mut u_el)?;
 
-            let mut max_dr = 0.0_f64;
-            let mut max_dr_st = 1usize;
-            let mut max_th = 0.0_f64;
-            let mut max_th_st = 1usize;
+            let mut max_drift = 0.0_f64;
+            let mut max_drift_story = 1usize;
+            let mut max_theta = 0.0_f64;
+            let mut max_theta_story = 1usize;
             let mut drifts = Vec::with_capacity(n);
             let mut thetas = Vec::with_capacity(n);
             let mut u_prev = 0.0;
@@ -1800,43 +3641,43 @@ impl SmfModel2D {
                 let delta_xe = (ux - u_prev).abs();
                 let idr_des = (cd * delta_xe) / self.spec.h_story;
                 drifts.push(idr_des);
-                if idr_des > max_dr {
-                    max_dr = idr_des;
-                    max_dr_st = j + 1;
+                if idr_des > max_drift {
+                    max_drift = idr_des;
+                    max_drift_story = j + 1;
                 }
                 let v_j = v_elf[j] * v_base_el;
                 let p_j = ((n - j) as f64) * self.spec.p_floor_n;
-                // ASCE 7-22 Eq. 12.8-18: theta = P_x * Delta / (V_x * h_sx * C_d) = P_x * delta_xe / (V_x * h_sx)
                 let theta_j = (p_j * delta_xe) / (v_j * self.spec.h_story);
                 thetas.push(theta_j);
-                if theta_j > max_th {
-                    max_th = theta_j;
-                    max_th_st = j + 1;
+                if theta_j > max_theta {
+                    max_theta = theta_j;
+                    max_theta_story = j + 1;
                 }
                 u_prev = ux;
             }
-            Ok((max_dr, max_dr_st, max_th, max_th_st, drifts, thetas, floor_forces))
+            Ok(StaticCaseOut {
+                max_drift,
+                max_drift_story,
+                max_theta,
+                max_theta_story,
+                drifts,
+                thetas,
+                floor_forces,
+            })
         };
 
-        // 1. Capped-T1_est second-order (existing reference check)
-        let k2nd = self.assemble_initial_stiffness();
+        let k2nd = self.assemble_initial_stiffness()?;
         let v_design_capped = self.spec.v_base_n / omega_0;
-        let (max_design_drift, max_drift_story_2nd, max_theta_pdelta, max_theta_story_2nd, story_design_drifts, story_thetas_2nd, story_forces_2nd_n) =
-            solve_static(&k2nd, v_design_capped, self.spec.k_elf)?;
+        let c_2nd = solve_static(&k2nd, v_design_capped, self.spec.k_elf)?;
 
-        // 2. Exact first-order MDOF solve (no K_G) at uncapped T1 (fixed k_ELF)
-        let k1st = self.assemble_initial_stiffness_first_order();
+        let k1st = self.assemble_initial_stiffness_first_order()?;
         let cs_uncapped = (1.0 / 8.0_f64).min(0.6 / (t1_actual * 8.0));
         let v_design_uncapped = cs_uncapped * w_tot;
-        let (drift_1st_uncapped_kfixed, drift_1st_story_kfixed, theta_1st_kfixed, theta_1st_story_kfixed, story_drifts_1st_kfixed, story_thetas_1st_kfixed, story_forces_1st_kfixed_n) =
-            solve_static(&k1st, v_design_uncapped, self.spec.k_elf)?;
+        let c_1st_kf = solve_static(&k1st, v_design_uncapped, self.spec.k_elf)?;
 
-        // 3. Exact first-order MDOF solve (no K_G) at uncapped T1 with k(T1) interpolated
         let k_t1 = (1.0 + 0.5 * (t1_actual - 0.5)).clamp(1.0, 2.0);
-        let (drift_1st_uncapped_kt1, drift_1st_story_kt1, theta_1st_kt1, theta_1st_story_kt1, story_drifts_1st_kt1, story_thetas_1st_kt1, story_forces_1st_kt1_n) =
-            solve_static(&k1st, v_design_uncapped, k_t1)?;
+        let c_1st_kt1 = solve_static(&k1st, v_design_uncapped, k_t1)?;
 
-        // Nominal Strong-Column / Weak-Beam ratios (sum Fy*Zc / sum Fy*Zb) at every joint
         let mut min_scwb_int = f64::INFINITY;
         let mut min_scwb_ext = f64::INFINITY;
         for j in 0..n {
@@ -1845,58 +3686,82 @@ impl SmfModel2D {
             let mc_ext_below = self.spec.cols_ext[j].mp;
             let mc_int_above = if j + 1 < n { self.spec.cols_int[j + 1].mp } else { 0.0 };
             let mc_ext_above = if j + 1 < n { self.spec.cols_ext[j + 1].mp } else { 0.0 };
-            let r_int = (mc_int_below + mc_int_above) / (2.0 * mp_b);
-            let r_ext = (mc_ext_below + mc_ext_above) / mp_b;
-            min_scwb_int = min_scwb_int.min(r_int);
-            min_scwb_ext = min_scwb_ext.min(r_ext);
+            min_scwb_int = min_scwb_int.min((mc_int_below + mc_int_above) / (2.0 * mp_b));
+            min_scwb_ext = min_scwb_ext.min((mc_ext_below + mc_ext_above) / mp_b);
         }
 
-        // ASCE 7-22 Eq. 12.8-19: theta_max = min(0.5 / (beta * C_d), 0.25), permitted >= 0.10
-        let theta_limit = ((0.5 / cd).min(0.25)).max(0.10);
+        let make_case = |c: StaticCaseOut, case_name: &str| ComplianceCaseAudit {
+            case_name: case_name.to_string(),
+            max_drift: c.max_drift,
+            max_drift_story: c.max_drift_story,
+            drift_limit,
+            drift_pass: c.max_drift <= drift_limit,
+            max_theta: c.max_theta,
+            max_theta_story: c.max_theta_story,
+            theta_limit,
+            pdelta_pass: c.max_theta <= theta_limit,
+            story_drifts: c.drifts,
+            story_thetas: c.thetas,
+            story_forces_n: c.floor_forces,
+        };
+        let case_2nd_capped = make_case(c_2nd, "2nd_order_capped");
+        let case_1st_uncapped_kfixed = make_case(c_1st_kf, "1st_order_uncapped_kfixed");
+        let case_1st_uncapped_kt1 = make_case(c_1st_kt1, "1st_order_uncapped_kt1");
 
+        // Governing drift and P-Delta summaries explicitly align demand, story, limit,
+        // and pass flag to the SAME declared governing case (`1st_order_uncapped_kfixed`).
         Ok(ComplianceAudit {
-            max_design_drift,
-            max_drift_story_2nd,
-            drift_limit: 0.020,
-            drift_pass: drift_1st_uncapped_kfixed <= 0.020,
+            screening_basis: "nominal_FyZ_Cd5.5_Omega0_3.2_drift0.020".to_string(),
+            governing_drift_case: case_1st_uncapped_kfixed.case_name.clone(),
+            governing_drift_demand: case_1st_uncapped_kfixed.max_drift,
+            governing_drift_story: case_1st_uncapped_kfixed.max_drift_story,
+            drift_limit,
+            governing_drift_pass: case_1st_uncapped_kfixed.drift_pass,
+            governing_pdelta_case: case_1st_uncapped_kfixed.case_name.clone(),
+            governing_pdelta_demand: case_1st_uncapped_kfixed.max_theta,
+            governing_pdelta_story: case_1st_uncapped_kfixed.max_theta_story,
+            theta_limit,
+            governing_pdelta_pass: case_1st_uncapped_kfixed.pdelta_pass,
             min_scwb_int,
             min_scwb_ext,
             scwb_pass: min_scwb_int >= 1.0 && min_scwb_ext >= 1.0,
-            max_theta_pdelta,
-            max_theta_story_2nd,
-            theta_limit,
-            pdelta_pass: theta_1st_kfixed <= theta_limit,
-            story_design_drifts,
-            drift_1st_uncapped_kfixed,
-            drift_1st_story_kfixed,
-            theta_1st_kfixed,
-            theta_1st_story_kfixed,
-            story_drifts_1st_kfixed,
-            story_thetas_1st_kfixed,
-            drift_1st_uncapped_kt1,
-            drift_1st_story_kt1,
-            theta_1st_kt1,
-            theta_1st_story_kt1,
-            story_drifts_1st_kt1,
-            story_forces_2nd_n,
-            story_thetas_2nd,
-            story_forces_1st_kfixed_n,
-            story_forces_1st_kt1_n,
-            story_thetas_1st_kt1,
+            case_2nd_capped,
+            case_1st_uncapped_kfixed,
+            case_1st_uncapped_kt1,
         })
     }
 
-    /// Static displacement-controlled pushover under first-mode triangular lateral load
-    /// `F_j = lambda * (j + 1)` up to `target_roof_drift` (default `0.08`).
+    /// Static displacement-controlled pushover under height-proportional triangular
+    /// lateral load `F_j = lambda * (j + 1)` up to `target_roof_drift`.
+    ///
+    /// Uses a shortened final increment for nonintegral or sub-increment targets,
+    /// verifies post-update force equilibrium in addition to displacement correction,
+    /// and tests achieved roof displacement against the requested target.
     pub fn run_pushover(
         &self,
         du_roof: f64,
         target_roof_drift: f64,
     ) -> Result<PushoverResult, String> {
+        if !du_roof.is_finite() || du_roof <= 0.0 {
+            return Err(format!("run_pushover requires finite positive du_roof (got {du_roof})"));
+        }
+        if !target_roof_drift.is_finite() || target_roof_drift <= 0.0 {
+            return Err(format!(
+                "run_pushover requires finite positive target_roof_drift (got {target_roof_drift})"
+            ));
+        }
         let n = self.spec.n_stories;
         let h_tot = (n as f64) * self.spec.h_story;
+        let u_target = target_roof_drift * h_tot;
         let roof_dof = self.ux_dofs[n - 1];
-        let n_steps = ((target_roof_drift * h_tot) / du_roof).floor() as usize;
+
+        let raw_steps = (u_target / du_roof).ceil();
+        if !raw_steps.is_finite() || raw_steps > (MAX_TIME_STEPS as f64) {
+            return Err(format!(
+                "run_pushover step count {raw_steps} exceeds limit {MAX_TIME_STEPS}"
+            ));
+        }
+        let max_steps = (raw_steps as usize).max(1);
 
         let mut p_ref = vec![0.0; self.n_dof];
         let mut sum_p = 0.0;
@@ -1911,81 +3776,199 @@ impl SmfModel2D {
         let mut h_comm = self.initial_hinge_states();
         let mut h_trial = h_comm.clone();
         let mut f_int = vec![0.0; self.n_dof];
-        let mut k_t = BandedMatrix::new(self.n_dof, self.bw, self.bw);
+        let mut p_ext = vec![0.0; self.n_dof];
+        let mut res = vec![0.0; self.n_dof];
+        let mut k_t = BandedMatrix::try_new(self.n_dof, self.bw, self.bw)?;
+        let mut lu_work = BandedLu::try_workspace(self.n_dof, self.bw, self.bw)?;
+        let k0_lu = self.assemble_initial_stiffness()?.factorize_lu()?;
+        let mut du_p_init = p_ref.clone();
+        k0_lu.solve_in_place(&mut du_p_init)?;
 
         let mut roof_u = vec![0.0];
         let mut v_base = vec![0.0];
         let mut v_max = 0.0_f64;
+        let mut max_force_res_rel: Option<f64> = None;
 
-        let mut achieved_steps = 0usize;
-        for _step in 0..n_steps {
-            let u_save = u.clone();
-            let lam_save = lam;
-            let mut converged = false;
-            for iter in 0..25 {
-                self.assemble_state(&u, &h_comm, &mut h_trial, &mut f_int, &mut k_t);
-                let mut r = vec![0.0; self.n_dof];
-                for i in 0..self.n_dof {
-                    r[i] = lam * p_ref[i] - f_int[i];
+        // Single displacement-controlled Newton substep kernel.
+        // - `use_initial_k = false, relax = 1.0`: full Newton
+        // - `use_initial_k = false, relax = 0.5`: damped Newton (breaks hinge-corner 2-cycles)
+        // - `use_initial_k = true`: initial-stiffness Modified Newton (crosses singular `K_t` turning points)
+        let mut try_push_substep = |sub_inc: f64,
+                                    relax: f64,
+                                    use_initial_k: bool,
+                                    u_st: &mut Vec<f64>,
+                                    lam_st: &mut f64,
+                                    h_st: &mut Vec<ImkBilinState>|
+         -> Option<f64> {
+            let mut u_tr = u_st.clone();
+            let mut lam_tr = *lam_st;
+            let mut du_step = vec![0.0; self.n_dof];
+            let max_iters = if use_initial_k {
+                200
+            } else if relax < 1.0 {
+                60
+            } else {
+                30
+            };
+            for iter in 0..max_iters {
+                if self
+                    .assemble_state_inner(&u_tr, h_st, &mut h_trial, &mut f_int, &mut k_t)
+                    .is_err()
+                {
+                    return None;
                 }
-                let mut k_lu = k_t.clone();
-                let ipiv = match k_lu.factorize_lu() {
-                    Ok(p) => p,
-                    Err(_) => break,
+                for i in 0..self.n_dof {
+                    p_ext[i] = lam_tr * p_ref[i];
+                    res[i] = p_ext[i] - f_int[i];
+                }
+                let mut du_r = res.clone();
+                let mut du_p_tan;
+                let du_p_ref: &[f64] = if use_initial_k {
+                    if k0_lu.solve_in_place(&mut du_r).is_err() {
+                        return None;
+                    }
+                    &du_p_init
+                } else {
+                    if k_t.factorize_lu_into(&mut lu_work).is_err() {
+                        return None;
+                    }
+                    du_p_tan = p_ref.clone();
+                    if lu_work.solve_in_place(&mut du_r).is_err()
+                        || lu_work.solve_in_place(&mut du_p_tan).is_err()
+                    {
+                        return None;
+                    }
+                    &du_p_tan
                 };
-                // Batoz–Dhatt displacement control on roof_dof:
-                // du = du_r + dlam * du_p, with target du[roof_dof] = (iter==0 ? du_roof : 0.0)
-                let mut du_r = r;
-                k_lu.solve_lu_in_place(&ipiv, &mut du_r);
-                let mut du_p = p_ref.clone();
-                k_lu.solve_lu_in_place(&ipiv, &mut du_p);
-                if du_p[roof_dof].abs() < 1e-20 {
-                    break;
+                if du_p_ref[roof_dof].abs() < 1e-20 {
+                    return None;
                 }
-                let target_inc = if iter == 0 { du_roof } else { 0.0 };
-                let dlam = (target_inc - du_r[roof_dof]) / du_p[roof_dof];
-                let mut norm_du2 = 0.0;
+                let alpha = if iter == 0 { 1.0 } else { relax };
+                let target_inc = if iter == 0 { sub_inc } else { 0.0 };
+                let dlam = (target_inc - du_r[roof_dof]) / du_p_ref[roof_dof];
+                if !dlam.is_finite() {
+                    return None;
+                }
                 for i in 0..self.n_dof {
-                    let dui = du_r[i] + dlam * du_p[i];
-                    u[i] += dui;
-                    norm_du2 += dui * dui;
+                    du_step[i] = alpha * (du_r[i] + dlam * du_p_ref[i]);
+                    u_tr[i] += du_step[i];
                 }
-                lam += dlam;
-                if norm_du2.sqrt() < 1e-6 && iter > 0 {
-                    // Final state consistency
-                    self.assemble_state(&u, &h_comm, &mut h_trial, &mut f_int, &mut k_t);
-                    converged = true;
-                    break;
+                lam_tr += alpha * dlam;
+                let du_norm = self.scaled_disp_norm(&du_step);
+                if !du_norm.is_finite() {
+                    return None;
+                }
+                if du_norm < 1e-6 && iter > 0 {
+                    if self
+                        .assemble_state_inner(&u_tr, h_st, &mut h_trial, &mut f_int, &mut k_t)
+                        .is_err()
+                    {
+                        return None;
+                    }
+                    for i in 0..self.n_dof {
+                        p_ext[i] = lam_tr * p_ref[i];
+                        res[i] = p_ext[i] - f_int[i];
+                    }
+                    let f_res = self.relative_force_residual(&res, &p_ext, &f_int);
+                    if f_res.is_finite() && f_res < 1e-5 {
+                        *u_st = u_tr;
+                        *lam_st = lam_tr;
+                        h_st.copy_from_slice(&h_trial);
+                        return Some(f_res);
+                    }
                 }
             }
-            if !converged {
-                let _ = (u_save, lam_save);
+            None
+        };
+
+        for _step in 0..max_steps {
+            let rem = u_target - u[roof_dof];
+            if rem <= 1e-12 * u_target {
                 break;
             }
-            achieved_steps += 1;
-            h_comm.copy_from_slice(&h_trial);
-            let vb = lam * sum_p;
-            v_max = v_max.max(vb);
-            roof_u.push(u[roof_dof]);
-            v_base.push(vb);
+            let step_inc = du_roof.min(rem);
+            let mut step_accepted = false;
+
+            for &(nsub, relax, use_init_k) in &[
+                (1usize, 1.0_f64, false),
+                (1, 0.5, false),
+                (4, 1.0, false),
+                (4, 0.5, false),
+                (1, 1.0, true),
+                (16, 0.5, false),
+                (4, 1.0, true),
+            ] {
+                let sub_inc = step_inc / (nsub as f64);
+                let mut u_stage = u.clone();
+                let mut lam_stage = lam;
+                let mut h_stage = h_comm.clone();
+                let mut stage_f_res: Option<f64> = None;
+                let mut stage_vmax = v_max;
+                let mut all_ok = true;
+
+                for _sub in 0..nsub {
+                    if let Some(f_res) = try_push_substep(
+                        sub_inc,
+                        relax,
+                        use_init_k,
+                        &mut u_stage,
+                        &mut lam_stage,
+                        &mut h_stage,
+                    ) {
+                        stage_f_res = Some(stage_f_res.map_or(f_res, |p| p.max(f_res)));
+                        stage_vmax = stage_vmax.max(lam_stage * sum_p);
+                    } else {
+                        all_ok = false;
+                        break;
+                    }
+                }
+
+                if all_ok {
+                    u = u_stage;
+                    lam = lam_stage;
+                    h_comm = h_stage;
+                    if let Some(fr) = stage_f_res {
+                        max_force_res_rel =
+                            Some(max_force_res_rel.map_or(fr, |prev| prev.max(fr)));
+                    }
+                    v_max = stage_vmax;
+                    roof_u.push(u[roof_dof]);
+                    v_base.push(lam * sum_p);
+                    step_accepted = true;
+                    break;
+                }
+            }
+
+            if !step_accepted {
+                break;
+            }
         }
 
-        let achieved_roof_drift = roof_u.last().copied().unwrap_or(0.0).abs() / h_tot;
+        let achieved_u = roof_u.last().copied().unwrap_or(0.0);
+        let achieved_roof_drift = achieved_u.abs() / h_tot;
+        let converged_to_target = achieved_u >= u_target * (1.0 - 1e-6);
+
         Ok(PushoverResult {
             roof_disp_m: roof_u,
             v_base_n: v_base,
             v_max_n: v_max,
-            converged_to_target: achieved_steps == n_steps,
+            converged_to_target,
             achieved_roof_drift,
+            max_force_res_rel,
         })
     }
 
-    /// Compute story shear forces `V_j` (N) directly from column end moments + P-Delta.
-    pub fn compute_story_shears(&self, u: &[f64]) -> Vec<f64> {
+    /// Compute story shear forces `V_j` (N) from frame columns ONLY (excluding leaning column).
+    pub fn compute_frame_column_shears(&self, u: &[f64]) -> Result<Vec<f64>, String> {
+        if u.len() != self.n_dof {
+            return Err("compute_frame_column_shears displacement length mismatch".into());
+        }
+        if u.iter().any(|v| !v.is_finite()) {
+            return Err("compute_frame_column_shears received nonfinite displacement".into());
+        }
         let n = self.spec.n_stories;
         let mut v_st = vec![0.0_f64; n];
-        for (idx, col) in self.cols.iter().enumerate() {
-            let st = idx / 4; // 4 columns per story in build()
+        for col in &self.cols {
             let ux_i = col.ux_bot.map_or(0.0, |d| u[d]);
             let uy_i = col.uy_bot.map_or(0.0, |d| u[d]);
             let dx = u[col.ux_top] - ux_i;
@@ -1998,16 +3981,573 @@ impl SmfModel2D {
             let q2 = col.ei_l * (4.0 * thi + 2.0 * thj + 6.0 * chord);
             let q3 = col.ei_l * (2.0 * thi + 4.0 * thj + 6.0 * chord);
             let vc = (q2 + q3) * inv_l + (q1 * chord) * self.spec.pdelta_factor;
-            v_st[st] += vc;
+            v_st[col.story] += vc;
         }
-        v_st
+        if v_st.iter().any(|v| !v.is_finite()) {
+            return Err("compute_frame_column_shears produced nonfinite story shear".into());
+        }
+        Ok(v_st)
     }
 
-    /// Nonlinear dynamic time-history integration via implicit Newmark-beta
-    /// (`gamma = 0.5, beta = 0.25`) with exact Chopra–McKenna modal damping
-    /// (via Woodbury) or committed-tangent Rayleigh damping, adaptive substepping,
-    /// substep collapse adjudication, explicit force-residual convergence check,
-    /// and exact discrete work-energy tracking.
+    /// Compute total resisting story shear forces `V_j` (N), including both frame columns
+    /// and the leaning P-Delta column (`-P_tot * dx / h_s`).
+    pub fn compute_total_resisting_story_shears(&self, u: &[f64]) -> Result<Vec<f64>, String> {
+        let mut v_st = self.compute_frame_column_shears(u)?;
+        let hs = self.spec.h_story;
+        for (st, vs) in v_st.iter_mut().enumerate() {
+            let p_tot = self.lean_p_story[st];
+            if p_tot == 0.0 {
+                continue;
+            }
+            let ux_top = self.ux_dofs[st];
+            let ux_bot = if st == 0 { 0.0 } else { u[self.ux_dofs[st - 1]] };
+            *vs += (-p_tot / hs) * (u[ux_top] - ux_bot);
+            if !vs.is_finite() {
+                return Err(format!(
+                    "compute_total_resisting_story_shears produced nonfinite shear at story {}",
+                    st + 1
+                ));
+            }
+        }
+        Ok(v_st)
+    }
+
+    /// Backwards-compatible alias for [`Self::compute_frame_column_shears`].
+    pub fn compute_story_shears(&self, u: &[f64]) -> Result<Vec<f64>, String> {
+        self.compute_frame_column_shears(u)
+    }
+
+    /// Compute synchronized modal inertial shear decomposition at instant `(a_vec, ag_val)`:
+    /// returns `(v1_iner, v1_mode1, v1_higher, vn_iner, vn_mode1, vn_higher)` in kN.
+    fn modal_inertial_shear_decomp_kn(&self, a_vec: &[f64], ag_val: f64) -> [f64; 6] {
+        let n = self.spec.n_stories;
+        let q1 = &self.modal.m_modes[0];
+        let mut q1_acc = 0.0_f64;
+        for i in 0..self.n_dof {
+            q1_acc += q1[i] * (a_vec[i] + self.iota_x[i] * ag_val);
+        }
+        let mut v1_tot = 0.0_f64;
+        let mut v1_m1 = 0.0_f64;
+        let mut vn_tot = 0.0_f64;
+        let mut vn_m1 = 0.0_f64;
+        for j in 0..n {
+            let d = self.ux_dofs[j];
+            let f_tot = -self.mass_diag[d] * (a_vec[d] + ag_val);
+            let f_m1 = -q1_acc * q1[d];
+            v1_tot += f_tot;
+            v1_m1 += f_m1;
+            if j == n - 1 {
+                vn_tot = f_tot;
+                vn_m1 = f_m1;
+            }
+        }
+        [
+            v1_tot / 1e3,
+            v1_m1 / 1e3,
+            (v1_tot - v1_m1) / 1e3,
+            vn_tot / 1e3,
+            vn_m1 / 1e3,
+            (vn_tot - vn_m1) / 1e3,
+        ]
+    }
+
+    /// Unified nonlinear dynamic time-history driver (P0 #7):
+    /// - Shared time-grid validation and consistent nonzero-`ag[0]` initialization (P0 #4)
+    /// - 1/4/16/64 adaptive substepping from clean committed state + observer snapshots
+    /// - Dimensionless overflow-resistant displacement + post-update force-residual check
+    /// - Transactional observer updates on EVERY accepted substep (published ONLY if
+    ///   the retry path succeeds or reaches a verified physical drift crossing)
+    /// - Distinct `Survived` / `DriftCrossing` / `Nonconverged` outcome (P0 #2).
+    fn run_dynamic_core<O: DynamicObserver>(
+        &self,
+        ag: &[f64],
+        dt: f64,
+        scale: f64,
+        damping_mode: DampingMode,
+        collapse_idr: f64,
+        mut observer: O,
+    ) -> Result<DynamicCoreSummary<O>, String> {
+        let grid = validate_time_grid(ag, dt, scale, damping_mode, collapse_idr, self.modal.periods[0])?;
+        let n = self.spec.n_stories;
+        let ndof = self.n_dof;
+        let hs = self.spec.h_story;
+
+        let (modal_d, ray_a0, ray_a1) = match damping_mode {
+            DampingMode::Modal { zeta } => (
+                Some(self.modal.omegas.iter().map(|&w| 2.0 * zeta * w).collect::<Vec<_>>()),
+                0.0,
+                0.0,
+            ),
+            DampingMode::ModalCustom { zetas } => (
+                Some(
+                    self.modal
+                        .omegas
+                        .iter()
+                        .enumerate()
+                        .map(|(k, &w)| 2.0 * zetas[k.min(5)] * w)
+                        .collect::<Vec<_>>(),
+                ),
+                0.0,
+                0.0,
+            ),
+            DampingMode::RayleighTangent { zeta } => {
+                let w1 = self.modal.omegas[0];
+                let w3 = self.modal.omegas[2.min(self.modal.omegas.len() - 1)];
+                (None, 2.0 * zeta * w1 * w3 / (w1 + w3), 2.0 * zeta / (w1 + w3))
+            }
+        };
+
+        // Pre-validate scaled excitation, inertial loads, and Newmark effective-stiffness
+        // scaling across all substep refinements BEFORE classifying structural response.
+        let max_mass = self
+            .mass_diag
+            .iter()
+            .copied()
+            .fold(0.0_f64, f64::max);
+        let max_m_iota = self
+            .mass_diag
+            .iter()
+            .zip(self.iota_x.iter())
+            .map(|(&m, &ix)| (m * ix).abs())
+            .fold(0.0_f64, f64::max);
+        if !(grid.c1_max * max_mass).is_finite() {
+            return Err(format!(
+                "Newmark inertial stiffness c1_max * M overflows for dt={dt}"
+            ));
+        }
+        if let Some(ref ds) = modal_d {
+            for (k, &dk) in ds.iter().enumerate() {
+                if !dk.is_finite() || !(grid.c4_max * dk).is_finite() {
+                    return Err(format!("Nonfinite modal damping coefficient at mode {}", k + 1));
+                }
+            }
+        } else if !ray_a0.is_finite()
+            || !ray_a1.is_finite()
+            || !((grid.c1_max + grid.c4_max * ray_a0) * max_mass).is_finite()
+            || !(grid.c4_max * ray_a1).is_finite()
+        {
+            return Err(format!(
+                "Nonfinite Rayleigh Newmark damping coefficients for dt={dt}"
+            ));
+        }
+        for (idx, &a_raw) in ag.iter().enumerate() {
+            let a_sc = a_raw * scale;
+            if !a_sc.is_finite() {
+                return Err(format!(
+                    "Scaled ground acceleration overflows at sample {idx} (ag={a_raw}, scale={scale})"
+                ));
+            }
+            if !(max_m_iota * a_sc.abs()).is_finite() {
+                return Err(format!(
+                    "Inertial seismic load overflows at sample {idx} (scaled ag={a_sc})"
+                ));
+            }
+        }
+
+        // Consistent initial conditions at t = 0 for arbitrary ag[0] (P0 #4):
+        // u(0) = 0, v(0) = 0 => f_int(0) = 0, f_damp(0) = 0, p_ext(0) = -M * iota_x * ag0,
+        // and a(0) = -iota_x * ag0 satisfies M*a(0) + C*v(0) + f_int(0) = p_ext(0) identically
+        // on both massive and massless DOFs.
+        let ag0 = ag[0] * scale;
+        let mut state = DynamicStepState {
+            u: vec![0.0; ndof],
+            v: vec![0.0; ndof],
+            a: self.iota_x.iter().map(|&ix| -ix * ag0).collect(),
+            h_comm: self.initial_hinge_states(),
+            f_int: vec![0.0; ndof],
+            f_damp: vec![0.0; ndof],
+            p_ext: self
+                .mass_diag
+                .iter()
+                .zip(self.iota_x.iter())
+                .map(|(&m, &ix)| -m * ix * ag0)
+                .collect(),
+            k_comm: BandedMatrix::try_new(ndof, self.bw, self.bw)?,
+            w_ext: 0.0,
+            w_int: 0.0,
+            d_visc: 0.0,
+            max_step_force_res_rel: None,
+            max_step_energy_defect: None,
+            max_accepted_newton_iters: 0,
+            accepted_substeps: 0,
+            last_accepted_time_s: 0.0,
+        };
+        if modal_d.is_none() {
+            self.assemble_member_stiffness_for_rayleigh(&state.u, &mut state.k_comm)?;
+        }
+
+        // Reusable solver workspaces
+        let mut h_trial = state.h_comm.clone();
+        let mut f_int_tr = vec![0.0; ndof];
+        let mut f_damp_tr = vec![0.0; ndof];
+        let mut p_next = vec![0.0; ndof];
+        let mut u_tr = vec![0.0; ndof];
+        let mut v_tr = vec![0.0; ndof];
+        let mut a_tr = vec![0.0; ndof];
+        let mut res = vec![0.0; ndof];
+        let mut kv_tmp = vec![0.0; ndof];
+        let mut k_t = BandedMatrix::try_new(ndof, self.bw, self.bw)?;
+        let mut k_eff = BandedMatrix::try_new(ndof, self.bw, self.bw)?;
+        let mut lu_work = BandedLu::try_workspace(ndof, self.bw, self.bw)?;
+
+        let mut fallback_episodes = 0usize;
+        let mut accepted_fallback_substeps = 0usize;
+        let mut attempted_substeps = 0usize;
+        let mut outcome = DynamicOutcome::Survived;
+
+        // Sample ground acceleration at continuous index t_idx = t / dt:
+        // ag[i] at i*dt for i in 0..ag.len(), linear ramp from ag[n-1] to 0 over [n-1, n], then 0.
+        let sample_ag = |t_idx_f: f64| -> f64 {
+            if t_idx_f <= 0.0 {
+                return ag[0] * scale;
+            }
+            let i0 = t_idx_f.floor() as usize;
+            if i0 >= ag.len() {
+                return 0.0;
+            }
+            let frac = t_idx_f - (i0 as f64);
+            let a0_s = ag[i0] * scale;
+            let a1_s = if i0 + 1 < ag.len() { ag[i0 + 1] * scale } else { 0.0 };
+            let diff = a1_s - a0_s;
+            if diff.is_finite() {
+                a0_s + frac * diff
+            } else {
+                (1.0 - frac) * a0_s + frac * a1_s
+            }
+        };
+
+        // Single Newmark-beta substep kernel
+        let mut try_single_substep = |dt_sub: f64,
+                                      t_sub_s: f64,
+                                      ag_next: f64,
+                                      st: &mut DynamicStepState|
+         -> bool {
+            attempted_substeps += 1;
+            let c1 = 4.0 / (dt_sub * dt_sub);
+            let c2 = 4.0 / dt_sub;
+            let c4 = 2.0 / dt_sub;
+
+            u_tr.copy_from_slice(&st.u);
+            for (p_i, (&m_i, &iota_i)) in p_next
+                .iter_mut()
+                .zip(self.mass_diag.iter().zip(self.iota_x.iter()))
+            {
+                *p_i = -m_i * iota_i * ag_next;
+            }
+
+            let mut conv = false;
+            let mut post_f_res_rel = 0.0_f64;
+            let mut iters_this_step = 0usize;
+            for iter in 0..25 {
+                for i in 0..ndof {
+                    let du = u_tr[i] - st.u[i];
+                    a_tr[i] = c1 * du - c2 * st.v[i] - st.a[i];
+                    v_tr[i] = c4 * du - st.v[i];
+                }
+                if self
+                    .assemble_state_inner(&u_tr, &st.h_comm, &mut h_trial, &mut f_int_tr, &mut k_t)
+                    .is_err()
+                {
+                    return false;
+                }
+
+                k_eff.data.copy_from_slice(&k_t.data);
+                let mut woodbury_w: Vec<f64> = Vec::new();
+                if let Some(ref ds) = modal_d {
+                    f_damp_tr.fill(0.0);
+                    for (k, &dk) in ds.iter().enumerate() {
+                        if dk != 0.0 {
+                            let qk = &self.modal.m_modes[k];
+                            let dot: f64 = qk.iter().zip(v_tr.iter()).map(|(&q, &v)| q * v).sum();
+                            let fac = dk * dot;
+                            for (fd, &qr) in f_damp_tr.iter_mut().zip(qk.iter()) {
+                                *fd += fac * qr;
+                            }
+                        }
+                        woodbury_w.push(c4 * dk);
+                    }
+                    for i in 0..ndof {
+                        k_eff.add_unchecked(i, i, c1 * self.mass_diag[i]);
+                    }
+                } else {
+                    if st.k_comm.mul_vec(&v_tr, &mut kv_tmp).is_err() {
+                        return false;
+                    }
+                    for i in 0..ndof {
+                        f_damp_tr[i] = ray_a0 * self.mass_diag[i] * v_tr[i] + ray_a1 * kv_tmp[i];
+                    }
+                    if k_eff.add_scaled_in_place(&st.k_comm, c4 * ray_a1).is_err() {
+                        return false;
+                    }
+                    let m_scale = c1 + c4 * ray_a0;
+                    for i in 0..ndof {
+                        k_eff.add_unchecked(i, i, m_scale * self.mass_diag[i]);
+                    }
+                }
+
+                for i in 0..ndof {
+                    res[i] = p_next[i] - (self.mass_diag[i] * a_tr[i] + f_damp_tr[i] + f_int_tr[i]);
+                }
+                if !self.scaled_force_norm(&res).is_finite() {
+                    return false;
+                }
+
+                if k_eff.factorize_lu_into(&mut lu_work).is_err() {
+                    return false;
+                }
+                let du_step = if modal_d.is_some() {
+                    match solve_woodbury(&lu_work, &woodbury_w, &self.modal.m_modes, &res) {
+                        Ok(d) => d,
+                        Err(_) => return false,
+                    }
+                } else {
+                    let mut d = res.clone();
+                    if lu_work.solve_in_place(&mut d).is_err() {
+                        return false;
+                    }
+                    d
+                };
+
+                for (ut, &ds) in u_tr.iter_mut().zip(du_step.iter()) {
+                    *ut += ds;
+                }
+                let du_norm = self.scaled_disp_norm(&du_step);
+                if !du_norm.is_finite() {
+                    return false;
+                }
+
+                if du_norm < 1e-5 {
+                    for i in 0..ndof {
+                        let du = u_tr[i] - st.u[i];
+                        a_tr[i] = c1 * du - c2 * st.v[i] - st.a[i];
+                        v_tr[i] = c4 * du - st.v[i];
+                    }
+                    if self
+                        .assemble_state_inner(&u_tr, &st.h_comm, &mut h_trial, &mut f_int_tr, &mut k_t)
+                        .is_err()
+                    {
+                        return false;
+                    }
+                    if let Some(ref ds) = modal_d {
+                        f_damp_tr.fill(0.0);
+                        for (k, &dk) in ds.iter().enumerate() {
+                            if dk != 0.0 {
+                                let qk = &self.modal.m_modes[k];
+                                let dot: f64 =
+                                    qk.iter().zip(v_tr.iter()).map(|(&q, &v)| q * v).sum();
+                                let fac = dk * dot;
+                                for (fd, &qr) in f_damp_tr.iter_mut().zip(qk.iter()) {
+                                    *fd += fac * qr;
+                                }
+                            }
+                        }
+                    } else {
+                        if st.k_comm.mul_vec(&v_tr, &mut kv_tmp).is_err() {
+                            return false;
+                        }
+                        for i in 0..ndof {
+                            f_damp_tr[i] =
+                                ray_a0 * self.mass_diag[i] * v_tr[i] + ray_a1 * kv_tmp[i];
+                        }
+                    }
+                    for i in 0..ndof {
+                        res[i] =
+                            p_next[i] - (self.mass_diag[i] * a_tr[i] + f_damp_tr[i] + f_int_tr[i]);
+                    }
+                    post_f_res_rel = self.relative_force_residual(&res, &p_next, &f_int_tr);
+                    if post_f_res_rel.is_finite() && post_f_res_rel < 1e-4 {
+                        iters_this_step = iter + 1;
+                        conv = true;
+                        break;
+                    }
+                }
+            }
+            if !conv {
+                return false;
+            }
+
+            // Discrete Newmark trapezoidal work-energy increment
+            let mut d_we = 0.0_f64;
+            let mut d_wi = 0.0_f64;
+            let mut d_dv = 0.0_f64;
+            let mut d_ek = 0.0_f64;
+            for i in 0..ndof {
+                let du = u_tr[i] - st.u[i];
+                d_we += 0.5 * (st.p_ext[i] + p_next[i]) * du;
+                d_wi += 0.5 * (st.f_int[i] + f_int_tr[i]) * du;
+                d_dv += 0.5 * (st.f_damp[i] + f_damp_tr[i]) * du;
+                d_ek += 0.5 * self.mass_diag[i] * (v_tr[i] * v_tr[i] - st.v[i] * st.v[i]);
+            }
+            st.w_ext += d_we;
+            st.w_int += d_wi;
+            st.d_visc += d_dv;
+            let step_def = (d_we - (d_ek + d_wi + d_dv)).abs();
+            st.max_step_energy_defect = Some(
+                st.max_step_energy_defect
+                    .map_or(step_def, |prev| prev.max(step_def)),
+            );
+            st.max_step_force_res_rel = Some(
+                st.max_step_force_res_rel
+                    .map_or(post_f_res_rel, |prev| prev.max(post_f_res_rel)),
+            );
+            st.max_accepted_newton_iters = st.max_accepted_newton_iters.max(iters_this_step);
+            st.accepted_substeps += 1;
+            st.last_accepted_time_s = t_sub_s;
+
+            st.u.copy_from_slice(&u_tr);
+            st.v.copy_from_slice(&v_tr);
+            st.a.copy_from_slice(&a_tr);
+            st.h_comm.copy_from_slice(&h_trial);
+            st.f_int.copy_from_slice(&f_int_tr);
+            st.f_damp.copy_from_slice(&f_damp_tr);
+            st.p_ext.copy_from_slice(&p_next);
+            if modal_d.is_none()
+                && self
+                    .assemble_member_stiffness_for_rayleigh(&st.u, &mut st.k_comm)
+                    .is_err()
+            {
+                return false;
+            }
+            true
+        };
+
+        let check_drift = |u_vec: &[f64]| -> (Option<(usize, f64)>, Vec<f64>, f64) {
+            let mut idrs = Vec::with_capacity(n);
+            let mut u_prev = 0.0;
+            let mut worst: Option<(usize, f64)> = None;
+            for j in 0..n {
+                let u_j = u_vec[self.ux_dofs[j]];
+                let idr = (u_j - u_prev).abs() / hs;
+                idrs.push(idr);
+                if idr >= collapse_idr && worst.is_none_or(|(_, prev)| idr > prev) {
+                    worst = Some((j + 1, idr));
+                }
+                u_prev = u_j;
+            }
+            (worst, idrs, u_prev.abs())
+        };
+
+        // Main time-stepping loop with transactional retry staging across nsub in {1, 4, 16, 64}
+        'outer: for step in 0..grid.n_intervals {
+            let mut accepted = false;
+            for &nsub in &[1usize, 4usize, 16usize, 64usize] {
+                let mut st_stage = state.clone();
+                let mut obs_stage = observer.begin_interval();
+                let dt_sub = dt / (nsub as f64);
+                let mut all_ok = true;
+                let mut crossing: Option<(usize, f64, f64)> = None;
+
+                for sub in 1..=nsub {
+                    let t_idx = (step as f64) + (sub as f64) / (nsub as f64);
+                    let t_sub_s = t_idx * dt;
+                    let ag_sub = sample_ag(t_idx);
+                    if !try_single_substep(dt_sub, t_sub_s, ag_sub, &mut st_stage) {
+                        all_ok = false;
+                        break;
+                    }
+                    let (crossed, idrs, roof_abs) = check_drift(&st_stage.u);
+                    O::on_accepted_substep(
+                        &mut obs_stage,
+                        self,
+                        &SubstepEvent {
+                            t_s: t_sub_s,
+                            ag_val: ag_sub,
+                            state: &st_stage,
+                            idrs: &idrs,
+                            roof_abs,
+                            crossing: crossed,
+                        },
+                    )?;
+                    if let Some((st_c, idr_c)) = crossed {
+                        crossing = Some((st_c, t_sub_s, idr_c));
+                        if nsub > 1 {
+                            fallback_episodes += 1;
+                            accepted_fallback_substeps += sub;
+                        }
+                        break;
+                    }
+                }
+
+                if all_ok || crossing.is_some() {
+                    observer.commit_interval(obs_stage, self, &st_stage);
+                    state = st_stage;
+                    if nsub > 1 && crossing.is_none() {
+                        fallback_episodes += 1;
+                        accepted_fallback_substeps += nsub;
+                    }
+                    accepted = true;
+                    if let Some((story, time_s, peak_idr)) = crossing {
+                        outcome = DynamicOutcome::DriftCrossing {
+                            story,
+                            time_s,
+                            peak_idr,
+                        };
+                        break 'outer;
+                    }
+                    break;
+                }
+            }
+
+            if !accepted {
+                outcome = DynamicOutcome::Nonconverged {
+                    failed_step: step,
+                    attempted_time_s: ((step + 1) as f64) * dt,
+                    last_accepted_time_s: state.last_accepted_time_s,
+                };
+                break 'outer;
+            }
+        }
+
+        let e_kin: f64 = self
+            .mass_diag
+            .iter()
+            .zip(state.v.iter())
+            .map(|(&m, &v)| 0.5 * m * v * v)
+            .sum();
+
+        let energy_residual = if state.accepted_substeps > 0 {
+            let denom = state
+                .w_ext
+                .abs()
+                .max(e_kin + state.w_int.abs() + state.d_visc.abs())
+                .max(1.0);
+            Some((state.w_ext - (e_kin + state.w_int + state.d_visc)).abs() / denom)
+        } else {
+            None
+        };
+
+        let mut max_beam_rot = 0.0_f64;
+        let mut max_col_rot = 0.0_f64;
+        for (h, st) in self.hinges.iter().zip(state.h_comm.iter()) {
+            if h.is_beam {
+                max_beam_rot = max_beam_rot.max(st.max_abs_theta);
+            } else {
+                max_col_rot = max_col_rot.max(st.max_abs_theta);
+            }
+        }
+
+        Ok(DynamicCoreSummary {
+            outcome,
+            observer,
+            w_ext_j: state.w_ext,
+            e_kin_j: e_kin,
+            w_int_j: state.w_int,
+            d_visc_j: state.d_visc,
+            energy_residual,
+            max_step_force_res_rel: state.max_step_force_res_rel,
+            max_step_energy_defect: state.max_step_energy_defect,
+            max_beam_hinge_rad: max_beam_rot,
+            max_col_hinge_rad: max_col_rot,
+            accepted_substeps: state.accepted_substeps,
+            accepted_duration_s: state.last_accepted_time_s,
+            fallback_episodes,
+            accepted_fallback_substeps,
+            attempted_substeps,
+            max_accepted_newton_iters: state.max_accepted_newton_iters,
+        })
+    }
+
+    /// Standard nonlinear dynamic time-history analysis.
     pub fn run_time_history(
         &self,
         ag: &[f64],
@@ -2016,535 +4556,77 @@ impl SmfModel2D {
         damping_mode: DampingMode,
         collapse_idr: f64,
         record_trace: bool,
-    ) -> TimeHistoryResult {
-        let n = self.spec.n_stories;
-        let ndof = self.n_dof;
-        let hs = self.spec.h_story;
-        let t1 = self.modal.periods[0];
-        let n_pad = ((2.0 * t1) / dt).ceil() as usize;
-        let total_len = ag.len() + n_pad;
-
-        // Precompute damping coefficients
-        let (modal_d, ray_a0, ray_a1) = match damping_mode {
-            DampingMode::Modal { zeta } => {
-                let ds: Vec<f64> = self
-                    .modal
-                    .omegas
-                    .iter()
-                    .map(|&w| 2.0 * zeta * w)
-                    .collect();
-                (Some(ds), 0.0, 0.0)
-            }
-            DampingMode::ModalCustom { zetas } => {
-                let ds: Vec<f64> = self
-                    .modal
-                    .omegas
-                    .iter()
-                    .enumerate()
-                    .map(|(k, &w)| 2.0 * zetas[k.min(5)] * w)
-                    .collect();
-                (Some(ds), 0.0, 0.0)
-            }
-            DampingMode::RayleighTangent { zeta } => {
-                let w1 = self.modal.omegas[0];
-                let w3 = self.modal.omegas[2.min(self.modal.omegas.len() - 1)];
-                let a0 = 2.0 * zeta * w1 * w3 / (w1 + w3);
-                let a1 = 2.0 * zeta / (w1 + w3);
-                (None, a0, a1)
-            }
+    ) -> Result<TimeHistoryResult, String> {
+        let obs = BasicTraceObserver {
+            peak_idrs: vec![0.0; self.spec.n_stories],
+            roof_max_m: 0.0,
+            roof_peak_time_s: 0.0,
+            record_trace,
+            roof_trace: Vec::new(),
+            roof_trace_times_s: Vec::new(),
         };
+        let core = self.run_dynamic_core(ag, dt, scale, damping_mode, collapse_idr, obs)?;
+        let (collapsed, nonconverged, coll_cause, coll_story, coll_time_s, max_idr_at_coll) =
+            match core.outcome {
+                DynamicOutcome::Survived => (false, false, "none".to_string(), 0, 0.0, 0.0),
+                DynamicOutcome::DriftCrossing {
+                    story,
+                    time_s,
+                    peak_idr,
+                } => (
+                    true,
+                    false,
+                    "drift_threshold".to_string(),
+                    story,
+                    time_s,
+                    peak_idr,
+                ),
+                DynamicOutcome::Nonconverged {
+                    last_accepted_time_s,
+                    ..
+                } => (
+                    false,
+                    true,
+                    "nonconverged".to_string(),
+                    0,
+                    last_accepted_time_s,
+                    0.0,
+                ),
+            };
 
-        // Committed dynamic state at time t_n
-        let mut u_n = vec![0.0; ndof];
-        let mut v_n = vec![0.0; ndof];
-        let mut a_n = vec![0.0; ndof];
-        let mut h_comm = self.initial_hinge_states();
-        let mut f_int_n = vec![0.0; ndof];
-        let mut f_damp_n = vec![0.0; ndof];
-        let mut p_ext_n = vec![0.0; ndof];
-        let mut k_t_comm = BandedMatrix::new(ndof, self.bw, self.bw);
-        if modal_d.is_none() {
-            self.assemble_member_stiffness_for_rayleigh(&u_n, &mut k_t_comm);
-        }
-
-        // Reusable workspaces
-        let mut h_trial = h_comm.clone();
-        let mut f_int_tr = vec![0.0; ndof];
-        let mut f_damp_tr = vec![0.0; ndof];
-        let mut k_t = BandedMatrix::new(ndof, self.bw, self.bw);
-        let mut k_eff = BandedMatrix::new(ndof, self.bw, self.bw);
-        let mut u_tr = vec![0.0; ndof];
-        let mut v_tr = vec![0.0; ndof];
-        let mut a_tr = vec![0.0; ndof];
-        let mut res = vec![0.0; ndof];
-        let mut kv_tmp = vec![0.0; ndof];
-
-        let mut peak_idrs = vec![0.0_f64; n];
-        let mut roof_max_m = 0.0_f64;
-        let mut collapsed = false;
-        let mut coll_cause = "none".to_string();
-        let mut coll_story = 0usize;
-        let mut coll_time_s = 0.0_f64;
-        let mut max_idr_at_coll = 0.0_f64;
-        let mut roof_trace = if record_trace {
-            Vec::with_capacity(total_len)
-        } else {
-            Vec::new()
-        };
-
-        // Exact discrete energy & equilibrium accumulators
-        let mut w_ext = 0.0_f64;
-        let mut w_int = 0.0_f64;
-        let mut d_visc = 0.0_f64;
-        let mut max_step_force_res_rel = 0.0_f64;
-        let mut max_step_energy_defect = 0.0_f64;
-        let mut total_substeps = 0usize;
-        let mut max_iters_used = 0usize;
-
-        // Helper closure to sample scaled ground acceleration with linear interpolation
-        let sample_ag = |t_idx_f: f64| -> f64 {
-            if t_idx_f <= 0.0 {
-                return if ag.is_empty() { 0.0 } else { ag[0] * scale };
-            }
-            let i0 = t_idx_f.floor() as usize;
-            if i0 >= ag.len() {
-                return 0.0;
-            }
-            let frac = t_idx_f - (i0 as f64);
-            let a0_s = ag[i0] * scale;
-            let a1_s = if i0 + 1 < ag.len() { ag[i0 + 1] * scale } else { 0.0 };
-            a0_s + frac * (a1_s - a0_s)
-        };
-
-        let mut try_single_step = |dt_sub: f64,
-                                   ag_next: f64,
-                                   u_curr: &mut [f64],
-                                   v_curr: &mut [f64],
-                                   a_curr: &mut [f64],
-                                   h_c: &mut [ImkBilinState],
-                                   f_int_c: &mut [f64],
-                                   f_damp_c: &mut [f64],
-                                   p_ext_c: &mut [f64],
-                                   k_comm_c: &mut BandedMatrix,
-                                   w_ext_acc: &mut f64,
-                                   w_int_acc: &mut f64,
-                                   d_visc_acc: &mut f64,
-                                   max_f_res: &mut f64,
-                                   max_e_def: &mut f64,
-                                   max_it: &mut usize|
-         -> bool {
-            // Newmark average acceleration: gamma = 0.5, beta = 0.25
-            let c1 = 4.0 / (dt_sub * dt_sub);
-            let c2 = 4.0 / dt_sub;
-            let c4 = 2.0 / dt_sub;
-
-            // Predictor: u_tr = u_curr (so du = 0 initially)
-            u_tr.copy_from_slice(u_curr);
-            let mut p_next = vec![0.0; ndof];
-            for i in 0..ndof {
-                p_next[i] = -self.mass_diag[i] * self.iota_x[i] * ag_next;
-            }
-
-            let mut conv = false;
-            let mut post_f_res_rel = 0.0_f64;
-            for iter in 0..25 {
-                // Consistent Newmark kinematics from u_tr
-                for i in 0..ndof {
-                    let du = u_tr[i] - u_curr[i];
-                    a_tr[i] = c1 * du - c2 * v_curr[i] - a_curr[i];
-                    v_tr[i] = c4 * du - v_curr[i];
-                }
-
-                // Assemble nonlinear resisting force & tangent stiffness
-                self.assemble_state(&u_tr, h_c, &mut h_trial, &mut f_int_tr, &mut k_t);
-
-                // Compute damping force f_damp_tr & build effective banded tangent k_eff
-                k_eff.data.copy_from_slice(&k_t.data);
-                let mut woodbury_w: Vec<f64> = Vec::new();
-
-                if let Some(ref ds) = modal_d {
-                    // Modal damping: f_d = sum_k d_k * (q_k^T v_tr) * q_k
-                    f_damp_tr.fill(0.0);
-                    for (k, &dk) in ds.iter().enumerate() {
-                        let qk = &self.modal.m_modes[k];
-                        let mut dot = 0.0;
-                        for i in 0..ndof {
-                            dot += qk[i] * v_tr[i];
-                        }
-                        let fac = dk * dot;
-                        for i in 0..ndof {
-                            f_damp_tr[i] += fac * qk[i];
-                        }
-                        woodbury_w.push(c4 * dk);
-                    }
-                    // K_band = c1 * M + K_T
-                    for i in 0..ndof {
-                        k_eff.add(i, i, c1 * self.mass_diag[i]);
-                    }
-                } else {
-                    // Committed-tangent Rayleigh damping (betaKcomm, Charney 2008; Zareian-Medina 2010; Chopra-McKenna 2016):
-                    // f_d = a0 * M * v_tr + a1 * K_{T,comm} * v_tr
-                    k_comm_c.mul_vec(&v_tr, &mut kv_tmp);
-                    for i in 0..ndof {
-                        f_damp_tr[i] = ray_a0 * self.mass_diag[i] * v_tr[i] + ray_a1 * kv_tmp[i];
-                    }
-                    // K_eff = (c1 + c4 * a0) * M + K_T + (c4 * a1) * K_{T,comm}
-                    let c_scale = c4 * ray_a1;
-                    for (dst, &kc) in k_eff.data.iter_mut().zip(k_comm_c.data.iter()) {
-                        *dst += c_scale * kc;
-                    }
-                    let m_scale = c1 + c4 * ray_a0;
-                    for i in 0..ndof {
-                        k_eff.add(i, i, m_scale * self.mass_diag[i]);
-                    }
-                }
-
-                // Residual: r = p_next - (M * a_tr + f_damp_tr + f_int_tr)
-                let mut r_norm2 = 0.0;
-                for i in 0..ndof {
-                    let ri = p_next[i] - (self.mass_diag[i] * a_tr[i] + f_damp_tr[i] + f_int_tr[i]);
-                    res[i] = ri;
-                    r_norm2 += ri * ri;
-                }
-                if !r_norm2.is_finite() {
-                    return false;
-                }
-
-                let ipiv = match k_eff.factorize_lu() {
-                    Ok(p) => p,
-                    Err(_) => return false,
-                };
-
-                let du_step = if modal_d.is_some() {
-                    match solve_woodbury(&k_eff, &ipiv, &woodbury_w, &self.modal.m_modes, &res) {
-                        Ok(d) => d,
-                        Err(_) => return false,
-                    }
-                } else {
-                    let mut d = res.clone();
-                    k_eff.solve_lu_in_place(&ipiv, &mut d);
-                    d
-                };
-
-                let mut du_norm2 = 0.0;
-                for i in 0..ndof {
-                    u_tr[i] += du_step[i];
-                    du_norm2 += du_step[i] * du_step[i];
-                }
-                if !du_norm2.is_finite() {
-                    return false;
-                }
-
-                if du_norm2.sqrt() < 1e-5 {
-                    // Refresh exact consistent state at converged u_tr AND verify post-update force residual!
-                    for i in 0..ndof {
-                        let du = u_tr[i] - u_curr[i];
-                        a_tr[i] = c1 * du - c2 * v_curr[i] - a_curr[i];
-                        v_tr[i] = c4 * du - v_curr[i];
-                    }
-                    self.assemble_state(&u_tr, h_c, &mut h_trial, &mut f_int_tr, &mut k_t);
-                    if let Some(ref ds) = modal_d {
-                        f_damp_tr.fill(0.0);
-                        for (k, &dk) in ds.iter().enumerate() {
-                            let qk = &self.modal.m_modes[k];
-                            let mut dot = 0.0;
-                            for i in 0..ndof {
-                                dot += qk[i] * v_tr[i];
-                            }
-                            let fac = dk * dot;
-                            for i in 0..ndof {
-                                f_damp_tr[i] += fac * qk[i];
-                            }
-                        }
-                    } else {
-                        k_comm_c.mul_vec(&v_tr, &mut kv_tmp);
-                        for i in 0..ndof {
-                            f_damp_tr[i] =
-                                ray_a0 * self.mass_diag[i] * v_tr[i] + ray_a1 * kv_tmp[i];
-                        }
-                    }
-                    let mut r_post2 = 0.0_f64;
-                    let mut f_ref2 = 0.0_f64;
-                    for i in 0..ndof {
-                        let ri = p_next[i] - (self.mass_diag[i] * a_tr[i] + f_damp_tr[i] + f_int_tr[i]);
-                        r_post2 += ri * ri;
-                        let fi = p_next[i].abs().max(f_int_tr[i].abs());
-                        f_ref2 += fi * fi;
-                    }
-                    post_f_res_rel = r_post2.sqrt() / f_ref2.sqrt().max(1e3);
-                    if post_f_res_rel.is_finite() && post_f_res_rel < 1e-4 {
-                        *max_it = (*max_it).max(iter + 1);
-                        conv = true;
-                        break;
-                    }
-                }
-            }
-
-            if !conv {
-                return false;
-            }
-
-            // Accumulate exact discrete trapezoidal work-energy increments & per-step defect
-            let mut d_we = 0.0_f64;
-            let mut d_wi = 0.0_f64;
-            let mut d_dv = 0.0_f64;
-            let mut d_ek = 0.0_f64;
-            for i in 0..ndof {
-                let du = u_tr[i] - u_curr[i];
-                d_we += 0.5 * (p_ext_c[i] + p_next[i]) * du;
-                d_wi += 0.5 * (f_int_c[i] + f_int_tr[i]) * du;
-                d_dv += 0.5 * (f_damp_c[i] + f_damp_tr[i]) * du;
-                d_ek += 0.5 * self.mass_diag[i] * (v_tr[i] * v_tr[i] - v_curr[i] * v_curr[i]);
-            }
-            *w_ext_acc += d_we;
-            *w_int_acc += d_wi;
-            *d_visc_acc += d_dv;
-            let step_def = (d_we - (d_ek + d_wi + d_dv)).abs();
-            *max_e_def = (*max_e_def).max(step_def);
-            *max_f_res = (*max_f_res).max(post_f_res_rel);
-
-            // Commit step (updating K_{T,comm} AFTER saving f_damp_tr = C_n * v_{n+1}!)
-            u_curr.copy_from_slice(&u_tr);
-            v_curr.copy_from_slice(&v_tr);
-            a_curr.copy_from_slice(&a_tr);
-            h_c.copy_from_slice(&h_trial);
-            f_int_c.copy_from_slice(&f_int_tr);
-            f_damp_c.copy_from_slice(&f_damp_tr);
-            p_ext_c.copy_from_slice(&p_next);
-            if modal_d.is_none() {
-                self.assemble_member_stiffness_for_rayleigh(u_curr, k_comm_c);
-            }
-            true
-        };
-
-        // Helper to evaluate IDRs on a converged state and detect physical drift crossing (picking max-IDR story!)
-        let check_drift_state = |u_vec: &[f64], p_idrs: &mut [f64], r_max: &mut f64| -> (bool, usize, f64) {
-            let mut u_prev = 0.0;
-            let mut worst_over_st = 0usize;
-            let mut worst_over_idr = 0.0_f64;
-            for j in 0..n {
-                let u_j = u_vec[self.ux_dofs[j]];
-                let idr = (u_j - u_prev).abs() / hs;
-                if idr > p_idrs[j] {
-                    p_idrs[j] = idr;
-                }
-                if idr >= collapse_idr && idr > worst_over_idr {
-                    worst_over_idr = idr;
-                    worst_over_st = j + 1;
-                }
-                u_prev = u_j;
-            }
-            *r_max = (*r_max).max(u_prev.abs());
-            (worst_over_st > 0, worst_over_st, worst_over_idr)
-        };
-
-        // Main time-stepping loop matching OpenSeesPathTimeSeries: step k advances t = k*dt -> (k+1)*dt
-        for step in 0..total_len {
-            let t_end_idx = (step + 1) as f64;
-            let ag_end = sample_ag(t_end_idx);
-
-            let ok = try_single_step(
-                dt,
-                ag_end,
-                &mut u_n,
-                &mut v_n,
-                &mut a_n,
-                &mut h_comm,
-                &mut f_int_n,
-                &mut f_damp_n,
-                &mut p_ext_n,
-                &mut k_t_comm,
-                &mut w_ext,
-                &mut w_int,
-                &mut d_visc,
-                &mut max_step_force_res_rel,
-                &mut max_step_energy_defect,
-                &mut max_iters_used,
-            );
-
-            if ok {
-                let (crossed, st_c, idr_c) = check_drift_state(&u_n, &mut peak_idrs, &mut roof_max_m);
-                if record_trace {
-                    roof_trace.push(u_n[self.ux_dofs[n - 1]]);
-                }
-                if crossed {
-                    collapsed = true;
-                    coll_cause = "drift_threshold".to_string();
-                    coll_story = st_c;
-                    coll_time_s = t_end_idx * dt;
-                    max_idr_at_coll = idr_c;
-                    break;
-                }
-            } else {
-                // Fallback: 4 substeps, then 16 substeps from clean committed snapshot,
-                // checking physical drift threshold on EVERY accepted substep!
-                let mut sub_success = false;
-                let mut sub_crossed = false;
-                let mut sub_st = 0usize;
-                let mut sub_idr = 0.0_f64;
-                let mut sub_time = 0.0_f64;
-                for &nsub in &[4usize, 16usize, 64usize] {
-                    let mut u_s = u_n.clone();
-                    let mut v_s = v_n.clone();
-                    let mut a_s = a_n.clone();
-                    let mut h_s = h_comm.clone();
-                    let mut fi_s = f_int_n.clone();
-                    let mut fd_s = f_damp_n.clone();
-                    let mut pe_s = p_ext_n.clone();
-                    let mut kc_s = k_t_comm.clone();
-                    let mut we_s = w_ext;
-                    let mut wi_s = w_int;
-                    let mut dv_s = d_visc;
-                    let mut mf_s = max_step_force_res_rel;
-                    let mut me_s = max_step_energy_defect;
-                    let mut pi_s = peak_idrs.clone();
-                    let mut rm_s = roof_max_m;
-                    let dt_sub = dt / (nsub as f64);
-                    let mut all_ok = true;
-                    let mut hit_drift = false;
-                    let mut hit_st = 0usize;
-                    let mut hit_idr = 0.0_f64;
-                    let mut hit_t = 0.0_f64;
-                    for sub in 1..=nsub {
-                        let t_sub = (step as f64) + (sub as f64) / (nsub as f64);
-                        let ag_sub = sample_ag(t_sub);
-                        if !try_single_step(
-                            dt_sub,
-                            ag_sub,
-                            &mut u_s,
-                            &mut v_s,
-                            &mut a_s,
-                            &mut h_s,
-                            &mut fi_s,
-                            &mut fd_s,
-                            &mut pe_s,
-                            &mut kc_s,
-                            &mut we_s,
-                            &mut wi_s,
-                            &mut dv_s,
-                            &mut mf_s,
-                            &mut me_s,
-                            &mut max_iters_used,
-                        ) {
-                            all_ok = false;
-                            break;
-                        }
-                        let (cr, sc, ic) = check_drift_state(&u_s, &mut pi_s, &mut rm_s);
-                        if cr {
-                            hit_drift = true;
-                            hit_st = sc;
-                            hit_idr = ic;
-                            hit_t = t_sub * dt;
-                            total_substeps += sub;
-                            break;
-                        }
-                    }
-                    if all_ok || hit_drift {
-                        u_n = u_s;
-                        v_n = v_s;
-                        a_n = a_s;
-                        h_comm = h_s;
-                        f_int_n = fi_s;
-                        f_damp_n = fd_s;
-                        p_ext_n = pe_s;
-                        k_t_comm = kc_s;
-                        w_ext = we_s;
-                        w_int = wi_s;
-                        d_visc = dv_s;
-                        max_step_force_res_rel = mf_s;
-                        max_step_energy_defect = me_s;
-                        peak_idrs = pi_s;
-                        roof_max_m = rm_s;
-                        if !hit_drift {
-                            total_substeps += nsub;
-                        }
-                        sub_success = true;
-                        sub_crossed = hit_drift;
-                        sub_st = hit_st;
-                        sub_idr = hit_idr;
-                        sub_time = hit_t;
-                        break;
-                    }
-                }
-
-                if !sub_success {
-                    collapsed = true;
-                    coll_cause = "numerical_failure".to_string();
-                    coll_time_s = t_end_idx * dt;
-                    let mut best_j = 0usize;
-                    let mut best_idr = -1.0;
-                    for j in 0..n {
-                        if peak_idrs[j] > best_idr {
-                            best_idr = peak_idrs[j];
-                            best_j = j;
-                        }
-                    }
-                    coll_story = best_j + 1;
-                    max_idr_at_coll = best_idr.max(0.0);
-                    break;
-                }
-                if record_trace {
-                    roof_trace.push(u_n[self.ux_dofs[n - 1]]);
-                }
-                if sub_crossed {
-                    collapsed = true;
-                    coll_cause = "drift_threshold".to_string();
-                    coll_story = sub_st;
-                    coll_time_s = sub_time;
-                    max_idr_at_coll = sub_idr;
-                    break;
-                }
-            }
-        }
-
-        // Compute exact kinetic energy and discrete work-energy residual
-        let mut e_kin = 0.0;
-        for i in 0..ndof {
-            e_kin += 0.5 * self.mass_diag[i] * v_n[i] * v_n[i];
-        }
-        let denom = w_ext
-            .abs()
-            .max(e_kin + w_int.abs() + d_visc.abs())
-            .max(1.0);
-        let energy_res = (w_ext - (e_kin + w_int + d_visc)).abs() / denom;
-
-        // Hinge peak total spring rotation summary
-        let mut max_beam_rot = 0.0_f64;
-        let mut max_col_rot = 0.0_f64;
-        for (h, st) in self.hinges.iter().zip(h_comm.iter()) {
-            if h.is_beam {
-                max_beam_rot = max_beam_rot.max(st.max_abs_theta);
-            } else {
-                max_col_rot = max_col_rot.max(st.max_abs_theta);
-            }
-        }
-
-        TimeHistoryResult {
+        Ok(TimeHistoryResult {
+            outcome: core.outcome,
             collapsed,
+            nonconverged,
             coll_cause,
             coll_story,
             coll_time_s,
             max_idr_at_coll,
-            peak_idrs,
-            roof_max_m,
-            roof_trace,
-            w_ext_j: w_ext,
-            e_kin_j: e_kin,
-            w_int_j: w_int,
-            d_visc_j: d_visc,
-            energy_residual: energy_res,
-            max_step_force_res_rel,
-            max_step_energy_defect,
-            max_beam_hinge_rad: max_beam_rot,
-            max_col_hinge_rad: max_col_rot,
-            substep_fallbacks: total_substeps,
-            max_newton_iters: max_iters_used,
-        }
+            peak_idrs: core.observer.peak_idrs,
+            roof_max_m: core.observer.roof_max_m,
+            roof_peak_time_s: core.observer.roof_peak_time_s,
+            roof_trace: core.observer.roof_trace,
+            roof_trace_times_s: core.observer.roof_trace_times_s,
+            w_ext_j: core.w_ext_j,
+            e_kin_j: core.e_kin_j,
+            w_int_j: core.w_int_j,
+            d_visc_j: core.d_visc_j,
+            energy_residual: core.energy_residual,
+            max_step_force_res_rel: core.max_step_force_res_rel,
+            max_step_energy_defect: core.max_step_energy_defect,
+            max_beam_hinge_rad: core.max_beam_hinge_rad,
+            max_col_hinge_rad: core.max_col_hinge_rad,
+            accepted_substeps: core.accepted_substeps,
+            accepted_duration_s: core.accepted_duration_s,
+            fallback_episodes: core.fallback_episodes,
+            substep_fallbacks: core.accepted_fallback_substeps,
+            attempted_substeps: core.attempted_substeps,
+            max_newton_iters: core.max_accepted_newton_iters,
+        })
     }
 
-    /// Run a detailed nonlinear dynamic trace capturing story-by-story shear histories
-    /// `V_j(t)`, story IDRs, and first-yield timing of base vs. upper-story hinges
-    /// to directly document the physical base-hinge saturation -> higher-mode shear mechanism.
+    /// Detailed mechanism trace using the exact same accepted-step core and transactional
+    /// substep observation as [`Self::run_time_history`].
     pub fn run_mechanism_trace(
         &self,
         ag: &[f64],
@@ -2552,272 +4634,52 @@ impl SmfModel2D {
         scale: f64,
         damping_mode: DampingMode,
         collapse_idr: f64,
-    ) -> MechanismTraceResult {
-        let n = self.spec.n_stories;
-        let ndof = self.n_dof;
-        let hs = self.spec.h_story;
-        let t1 = self.modal.periods[0];
-        let total_len = ag.len() + ((2.0 * t1) / dt).ceil() as usize;
-
-        let (modal_d, ray_a0, ray_a1) = match damping_mode {
-            DampingMode::Modal { zeta } => (
-                Some(self.modal.omegas.iter().map(|&w| 2.0 * zeta * w).collect::<Vec<_>>()),
-                0.0,
-                0.0,
-            ),
-            DampingMode::ModalCustom { zetas } => (
-                Some(
-                    self.modal
-                        .omegas
-                        .iter()
-                        .enumerate()
-                        .map(|(k, &w)| 2.0 * zetas[k.min(5)] * w)
-                        .collect::<Vec<_>>(),
-                ),
-                0.0,
-                0.0,
-            ),
-            DampingMode::RayleighTangent { zeta } => {
-                let w1 = self.modal.omegas[0];
-                let w3 = self.modal.omegas[2.min(self.modal.omegas.len() - 1)];
-                (None, 2.0 * zeta * w1 * w3 / (w1 + w3), 2.0 * zeta / (w1 + w3))
-            }
+    ) -> Result<MechanismTraceResult, String> {
+        let obs = MechanismObserver {
+            first_any_hinge_yield_s: None,
+            first_base_col_yield_s: None,
+            first_story1_any_yield_s: None,
+            first_top_story_yield_s: None,
+            peak_frame_col_shears_kn: vec![0.0; self.spec.n_stories],
+            peak_total_story_shears_kn: vec![0.0; self.spec.n_stories],
+            peak_top_to_base_shear_ratio_pre_yield: 0.0,
+            peak_top_to_base_shear_ratio_post_yield: 0.0,
+            peak_idrs: vec![0.0; self.spec.n_stories],
         };
-
-        let mut u_n = vec![0.0; ndof];
-        let mut v_n = vec![0.0; ndof];
-        let mut a_n = vec![0.0; ndof];
-        let mut h_comm = self.initial_hinge_states();
-        let mut h_trial = h_comm.clone();
-        let mut f_int_tr = vec![0.0; ndof];
-        let mut f_damp_tr = vec![0.0; ndof];
-        let mut k_t = BandedMatrix::new(ndof, self.bw, self.bw);
-        let mut k_eff = BandedMatrix::new(ndof, self.bw, self.bw);
-        let mut k_t_comm = BandedMatrix::new(ndof, self.bw, self.bw);
-        if modal_d.is_none() {
-            self.assemble_member_stiffness_for_rayleigh(&u_n, &mut k_t_comm);
-        }
-        let mut u_tr = vec![0.0; ndof];
-        let mut v_tr = vec![0.0; ndof];
-        let mut a_tr = vec![0.0; ndof];
-        let mut res = vec![0.0; ndof];
-        let mut kv_tmp = vec![0.0; ndof];
-
-        let mut first_base_yield_s: Option<f64> = None;
-        let mut first_top_yield_s: Option<f64> = None;
-        let mut peak_story_shears_kn = vec![0.0_f64; n];
-        let mut peak_top_to_base_shear_ratio_pre_yield = 0.0_f64;
-        let mut peak_top_to_base_shear_ratio_post_yield = 0.0_f64;
-        let mut peak_idrs = vec![0.0_f64; n];
-        let mut collapsed = false;
-        let mut coll_story = 0usize;
-        let mut coll_time_s = 0.0_f64;
-
-        let sample_ag = |t_idx_f: f64| -> f64 {
-            if t_idx_f <= 0.0 {
-                return if ag.is_empty() { 0.0 } else { ag[0] * scale };
-            }
-            let i0 = t_idx_f.floor() as usize;
-            if i0 >= ag.len() {
-                return 0.0;
-            }
-            let frac = t_idx_f - (i0 as f64);
-            let a0_s = ag[i0] * scale;
-            let a1_s = if i0 + 1 < ag.len() { ag[i0 + 1] * scale } else { 0.0 };
-            a0_s + frac * (a1_s - a0_s)
+        let core = self.run_dynamic_core(ag, dt, scale, damping_mode, collapse_idr, obs)?;
+        let (collapsed, coll_story, coll_time_s) = match core.outcome {
+            DynamicOutcome::Survived => (false, 0, 0.0),
+            DynamicOutcome::DriftCrossing { story, time_s, .. } => (true, story, time_s),
+            DynamicOutcome::Nonconverged {
+                last_accepted_time_s,
+                ..
+            } => (false, 0, last_accepted_time_s),
         };
-
-        for step in 0..total_len {
-            let t_now = ((step + 1) as f64) * dt;
-            let ag_end = sample_ag((step + 1) as f64);
-            let mut step_ok = false;
-            for &nsub in &[1usize, 4usize, 16usize] {
-                let mut u_s = u_n.clone();
-                let mut v_s = v_n.clone();
-                let mut a_s = a_n.clone();
-                let mut h_s = h_comm.clone();
-                let mut kc_s = k_t_comm.clone();
-                let dt_sub = dt / (nsub as f64);
-                let c1 = 4.0 / (dt_sub * dt_sub);
-                let c2 = 4.0 / dt_sub;
-                let c4 = 2.0 / dt_sub;
-                let mut all_ok = true;
-                for sub in 1..=nsub {
-                    let ag_sub = if nsub == 1 {
-                        ag_end
-                    } else {
-                        sample_ag((step as f64) + (sub as f64) / (nsub as f64))
-                    };
-                    u_tr.copy_from_slice(&u_s);
-                    let mut p_next = vec![0.0; ndof];
-                    for i in 0..ndof {
-                        p_next[i] = -self.mass_diag[i] * self.iota_x[i] * ag_sub;
-                    }
-                    let mut conv = false;
-                    for _ in 0..25 {
-                        for i in 0..ndof {
-                            let du = u_tr[i] - u_s[i];
-                            a_tr[i] = c1 * du - c2 * v_s[i] - a_s[i];
-                            v_tr[i] = c4 * du - v_s[i];
-                        }
-                        self.assemble_state(&u_tr, &h_s, &mut h_trial, &mut f_int_tr, &mut k_t);
-                        k_eff.data.copy_from_slice(&k_t.data);
-                        let mut woodbury_w = Vec::new();
-                        if let Some(ref ds) = modal_d {
-                            f_damp_tr.fill(0.0);
-                            for (k, &dk) in ds.iter().enumerate() {
-                                let qk = &self.modal.m_modes[k];
-                                let dot: f64 = qk.iter().zip(v_tr.iter()).map(|(a, b)| a * b).sum();
-                                for i in 0..ndof {
-                                    f_damp_tr[i] += dk * dot * qk[i];
-                                }
-                                woodbury_w.push(c4 * dk);
-                            }
-                            for i in 0..ndof {
-                                k_eff.add(i, i, c1 * self.mass_diag[i]);
-                            }
-                        } else {
-                            kc_s.mul_vec(&v_tr, &mut kv_tmp);
-                            for i in 0..ndof {
-                                f_damp_tr[i] = ray_a0 * self.mass_diag[i] * v_tr[i] + ray_a1 * kv_tmp[i];
-                            }
-                            let cs = c4 * ray_a1;
-                            for (dst, &kc) in k_eff.data.iter_mut().zip(kc_s.data.iter()) {
-                                *dst += cs * kc;
-                            }
-                            let ms = c1 + c4 * ray_a0;
-                            for i in 0..ndof {
-                                k_eff.add(i, i, ms * self.mass_diag[i]);
-                            }
-                        }
-                        for i in 0..ndof {
-                            res[i] = p_next[i] - (self.mass_diag[i] * a_tr[i] + f_damp_tr[i] + f_int_tr[i]);
-                        }
-                        let ipiv = match k_eff.factorize_lu() {
-                            Ok(p) => p,
-                            Err(_) => break,
-                        };
-                        let du_step = if modal_d.is_some() {
-                            match solve_woodbury(&k_eff, &ipiv, &woodbury_w, &self.modal.m_modes, &res) {
-                                Ok(d) => d,
-                                Err(_) => break,
-                            }
-                        } else {
-                            let mut d = res.clone();
-                            k_eff.solve_lu_in_place(&ipiv, &mut d);
-                            d
-                        };
-                        let mut dn2 = 0.0;
-                        for i in 0..ndof {
-                            u_tr[i] += du_step[i];
-                            dn2 += du_step[i] * du_step[i];
-                        }
-                        if !dn2.is_finite() {
-                            break;
-                        }
-                        if dn2.sqrt() < 1e-5 {
-                            for i in 0..ndof {
-                                let du = u_tr[i] - u_s[i];
-                                a_tr[i] = c1 * du - c2 * v_s[i] - a_s[i];
-                                v_tr[i] = c4 * du - v_s[i];
-                            }
-                            self.assemble_state(&u_tr, &h_s, &mut h_trial, &mut f_int_tr, &mut k_t);
-                            conv = true;
-                            break;
-                        }
-                    }
-                    if !conv {
-                        all_ok = false;
-                        break;
-                    }
-                    u_s.copy_from_slice(&u_tr);
-                    v_s.copy_from_slice(&v_tr);
-                    a_s.copy_from_slice(&a_tr);
-                    h_s.copy_from_slice(&h_trial);
-                    if modal_d.is_none() {
-                        self.assemble_member_stiffness_for_rayleigh(&u_s, &mut kc_s);
-                    }
-                }
-                if all_ok {
-                    u_n = u_s;
-                    v_n = v_s;
-                    a_n = a_s;
-                    h_comm = h_s;
-                    k_t_comm = kc_s;
-                    step_ok = true;
-                    break;
-                }
-            }
-            if !step_ok {
-                collapsed = true;
-                coll_time_s = t_now;
-                break;
-            }
-            // Check base vs top hinge yield onset
-            // Hinges are pushed story-by-story (14 per story: 8 col + 6 beam)
-            for (idx, (h, st)) in self.hinges.iter().zip(h_comm.iter()).enumerate() {
-                let story_idx = idx / 14;
-                if st.max_abs_theta > (h.params.my0 / h.params.ke) {
-                    if story_idx == 0 && first_base_yield_s.is_none() {
-                        first_base_yield_s = Some(t_now);
-                    }
-                    if story_idx == n - 1 && first_top_yield_s.is_none() {
-                        first_top_yield_s = Some(t_now);
-                    }
-                }
-            }
-            // Record story shears & IDRs
-            let v_st = self.compute_story_shears(&u_n);
-            for j in 0..n {
-                peak_story_shears_kn[j] = peak_story_shears_kn[j].max(v_st[j].abs() / 1e3);
-            }
-            let v1_abs = v_st[0].abs();
-            let vn_abs = v_st[n - 1].abs();
-            if v1_abs > 0.25 * self.spec.v_base_n / 3.2 {
-                let ratio = vn_abs / v1_abs;
-                if first_base_yield_s.is_none() {
-                    peak_top_to_base_shear_ratio_pre_yield = peak_top_to_base_shear_ratio_pre_yield.max(ratio);
-                } else {
-                    peak_top_to_base_shear_ratio_post_yield = peak_top_to_base_shear_ratio_post_yield.max(ratio);
-                }
-            }
-            let mut u_prev = 0.0;
-            let mut worst_st = 0usize;
-            let mut worst_idr = 0.0_f64;
-            for j in 0..n {
-                let uj = u_n[self.ux_dofs[j]];
-                let idr = (uj - u_prev).abs() / hs;
-                peak_idrs[j] = peak_idrs[j].max(idr);
-                if idr >= collapse_idr && idr > worst_idr {
-                    worst_idr = idr;
-                    worst_st = j + 1;
-                }
-                u_prev = uj;
-            }
-            if worst_st > 0 {
-                collapsed = true;
-                coll_story = worst_st;
-                coll_time_s = t_now;
-                break;
-            }
-        }
-
-        MechanismTraceResult {
+        Ok(MechanismTraceResult {
+            outcome: core.outcome,
             collapsed,
             coll_story,
             coll_time_s,
-            first_base_yield_s,
-            first_top_yield_s,
-            peak_story_shears_kn,
-            peak_top_to_base_shear_ratio_pre_yield,
-            peak_top_to_base_shear_ratio_post_yield,
-            peak_idrs,
-        }
+            first_any_yield_s: core.observer.first_any_hinge_yield_s,
+            first_base_col_yield_s: core.observer.first_base_col_yield_s,
+            first_base_yield_s: core.observer.first_story1_any_yield_s,
+            first_top_yield_s: core.observer.first_top_story_yield_s,
+            peak_story_shears_kn: core.observer.peak_frame_col_shears_kn,
+            peak_total_story_shears_kn: core.observer.peak_total_story_shears_kn,
+            peak_top_to_base_shear_ratio_pre_yield: core
+                .observer
+                .peak_top_to_base_shear_ratio_pre_yield,
+            peak_top_to_base_shear_ratio_post_yield: core
+                .observer
+                .peak_top_to_base_shear_ratio_post_yield,
+            peak_idrs: core.observer.peak_idrs,
+            energy_residual: core.energy_residual,
+            max_step_force_res_rel: core.max_step_force_res_rel,
+        })
     }
 
-    /// Synchronized roof-collapse causal trace with strict `< 1e-4` equilibrium, `64x` substepping,
-    /// and exact modal inertial shear decomposition (Mode 1 vs. Higher Modes k>=2) at peak Story-N shear
-    /// and at threshold crossing!
+    /// Synchronized roof-collapse causal trace using the exact same accepted-step core
+    /// and transactional substep observer so intermediate substep peaks are never dropped.
     pub fn run_synchronized_roof_trace(
         &self,
         ag: &[f64],
@@ -2825,368 +4687,510 @@ impl SmfModel2D {
         scale: f64,
         damping_mode: DampingMode,
         collapse_idr: f64,
-    ) -> SynchronizedRoofTrace {
-        let n = self.spec.n_stories;
-        let ndof = self.n_dof;
-        let hs = self.spec.h_story;
-        let t1 = self.modal.periods[0];
-        let total_len = ag.len() + ((2.0 * t1) / dt).ceil() as usize;
-
-        let (modal_d, ray_a0, ray_a1) = match damping_mode {
-            DampingMode::Modal { zeta } => (
-                Some(self.modal.omegas.iter().map(|&w| 2.0 * zeta * w).collect::<Vec<_>>()),
-                0.0,
-                0.0,
-            ),
-            DampingMode::ModalCustom { zetas } => (
-                Some(
-                    self.modal
-                        .omegas
-                        .iter()
-                        .enumerate()
-                        .map(|(k, &w)| 2.0 * zetas[k.min(5)] * w)
-                        .collect::<Vec<_>>(),
-                ),
-                0.0,
-                0.0,
-            ),
-            DampingMode::RayleighTangent { zeta } => {
-                let w1 = self.modal.omegas[0];
-                let w3 = self.modal.omegas[2.min(self.modal.omegas.len() - 1)];
-                (None, 2.0 * zeta * w1 * w3 / (w1 + w3), 2.0 * zeta / (w1 + w3))
-            }
+    ) -> Result<SynchronizedRoofTrace, String> {
+        let obs = SyncRoofObserver {
+            first_any_hinge_yield_s: None,
+            first_base_col_yield_s: None,
+            first_story1_any_yield_s: None,
+            first_top_story_yield_s: None,
+            peak_frame_col_shears_kn: vec![0.0; self.spec.n_stories],
+            peak_total_story_shears_kn: vec![0.0; self.spec.n_stories],
+            peak_idrs: vec![0.0; self.spec.n_stories],
+            t_peak_vn_col_s: 0.0,
+            best_vn_col_abs: -1.0,
+            sync_at_peak_vn_col: [0.0; 10],
+            sync_at_coll: [0.0; 10],
         };
-
-        let mut u_n = vec![0.0; ndof];
-        let mut v_n = vec![0.0; ndof];
-        let mut a_n = vec![0.0; ndof];
-        let mut h_comm = self.initial_hinge_states();
-        let mut h_trial = h_comm.clone();
-        let mut f_int_tr = vec![0.0; ndof];
-        let mut f_damp_tr = vec![0.0; ndof];
-        let mut p_next = vec![0.0; ndof];
-        let mut u_tr = vec![0.0; ndof];
-        let mut v_tr = vec![0.0; ndof];
-        let mut a_tr = vec![0.0; ndof];
-        let mut rhs = vec![0.0; ndof];
-        let mut kv_tmp = vec![0.0; ndof];
-        let mut k_t = BandedMatrix::new(ndof, self.bw, self.bw);
-        let mut k_comm = BandedMatrix::new(ndof, self.bw, self.bw);
-        if modal_d.is_none() {
-            self.assemble_member_stiffness_for_rayleigh(&u_n, &mut k_comm);
-        }
-
-        let sample_ag = |t_idx: f64| -> f64 {
-            if t_idx <= 0.0 {
-                return ag[0] * scale;
-            }
-            let i0 = t_idx.floor() as usize;
-            if i0 >= ag.len() {
-                return 0.0;
-            }
-            let frac = t_idx - (i0 as f64);
-            let a0 = ag[i0];
-            let a1 = if i0 + 1 < ag.len() { ag[i0 + 1] } else { 0.0 };
-            (a0 + frac * (a1 - a0)) * scale
+        let core = self.run_dynamic_core(ag, dt, scale, damping_mode, collapse_idr, obs)?;
+        let (collapsed, coll_story, coll_time_s) = match core.outcome {
+            DynamicOutcome::Survived => (false, 0, 0.0),
+            DynamicOutcome::DriftCrossing { story, time_s, .. } => (true, story, time_s),
+            DynamicOutcome::Nonconverged {
+                last_accepted_time_s,
+                ..
+            } => (false, 0, last_accepted_time_s),
         };
-
-        let mut try_step = |dt_s: f64,
-                            ag_val: f64,
-                            uc: &mut [f64],
-                            vc: &mut [f64],
-                            ac: &mut [f64],
-                            hc: &mut [ImkBilinState],
-                            kc: &mut BandedMatrix|
-         -> bool {
-            let c0 = 4.0 / (dt_s * dt_s);
-            let c1 = 2.0 / dt_s;
-            for i in 0..ndof {
-                p_next[i] = -self.mass_diag[i] * self.iota_x[i] * ag_val;
-            }
-            u_tr.copy_from_slice(uc);
-            for _iter in 0..25 {
-                for i in 0..ndof {
-                    let du = u_tr[i] - uc[i];
-                    v_tr[i] = c1 * du - vc[i];
-                    a_tr[i] = c0 * du - (4.0 / dt_s) * vc[i] - ac[i];
-                }
-                self.assemble_state(&u_tr, hc, &mut h_trial, &mut f_int_tr, &mut k_t);
-                if let Some(ref md) = modal_d {
-                    f_damp_tr.fill(0.0);
-                    for (dk, qk) in md.iter().zip(self.modal.m_modes.iter()) {
-                        let dot: f64 = qk.iter().zip(v_tr.iter()).map(|(q, v)| q * v).sum();
-                        let fac = dk * dot;
-                        for i in 0..ndof {
-                            f_damp_tr[i] += fac * qk[i];
-                        }
-                    }
-                } else {
-                    kc.mul_vec(&v_tr, &mut kv_tmp);
-                    for i in 0..ndof {
-                        f_damp_tr[i] = ray_a0 * self.mass_diag[i] * v_tr[i] + ray_a1 * kv_tmp[i];
-                    }
-                }
-                for i in 0..ndof {
-                    rhs[i] = p_next[i] - (self.mass_diag[i] * a_tr[i] + f_damp_tr[i] + f_int_tr[i]);
-                }
-                for i in 0..ndof {
-                    let m_add = if modal_d.is_some() {
-                        c0 * self.mass_diag[i]
-                    } else {
-                        (c0 + c1 * ray_a0) * self.mass_diag[i]
-                    };
-                    k_t.add(i, i, m_add);
-                }
-                if modal_d.is_none() {
-                    let sc = c1 * ray_a1;
-                    for (dst, src) in k_t.data.iter_mut().zip(kc.data.iter()) {
-                        *dst += sc * *src;
-                    }
-                }
-                let ipiv = match k_t.factorize_lu() {
-                    Ok(p) => p,
-                    Err(_) => return false,
-                };
-                let du_vec = if let Some(ref md) = modal_d {
-                    let w: Vec<f64> = md.iter().map(|&dk| c1 * dk).collect();
-                    match solve_woodbury(&k_t, &ipiv, &w, &self.modal.m_modes, &rhs) {
-                        Ok(d) => d,
-                        Err(_) => return false,
-                    }
-                } else {
-                    let mut d = rhs.clone();
-                    k_t.solve_lu_in_place(&ipiv, &mut d);
-                    d
-                };
-                let mut du2 = 0.0;
-                for i in 0..ndof {
-                    if !du_vec[i].is_finite() {
-                        return false;
-                    }
-                    u_tr[i] += du_vec[i];
-                    du2 += du_vec[i] * du_vec[i];
-                }
-                if du2.sqrt() < 1e-5 {
-                    for i in 0..ndof {
-                        let du = u_tr[i] - uc[i];
-                        v_tr[i] = c1 * du - vc[i];
-                        a_tr[i] = c0 * du - (4.0 / dt_s) * vc[i] - ac[i];
-                    }
-                    self.assemble_state(&u_tr, hc, &mut h_trial, &mut f_int_tr, &mut k_t);
-                    if let Some(ref md) = modal_d {
-                        f_damp_tr.fill(0.0);
-                        for (dk, qk) in md.iter().zip(self.modal.m_modes.iter()) {
-                            let dot: f64 = qk.iter().zip(v_tr.iter()).map(|(q, v)| q * v).sum();
-                            let fac = dk * dot;
-                            for i in 0..ndof {
-                                f_damp_tr[i] += fac * qk[i];
-                            }
-                        }
-                    } else {
-                        kc.mul_vec(&v_tr, &mut kv_tmp);
-                        for i in 0..ndof {
-                            f_damp_tr[i] = ray_a0 * self.mass_diag[i] * v_tr[i] + ray_a1 * kv_tmp[i];
-                        }
-                    }
-                    let mut r2 = 0.0;
-                    let mut fr2 = 0.0;
-                    for i in 0..ndof {
-                        let ri = p_next[i] - (self.mass_diag[i] * a_tr[i] + f_damp_tr[i] + f_int_tr[i]);
-                        r2 += ri * ri;
-                        let fi = p_next[i].abs().max(f_int_tr[i].abs());
-                        fr2 += fi * fi;
-                    }
-                    let f_res = r2.sqrt() / fr2.sqrt().max(1e3);
-                    if f_res.is_finite() && f_res < 1e-4 {
-                        uc.copy_from_slice(&u_tr);
-                        vc.copy_from_slice(&v_tr);
-                        ac.copy_from_slice(&a_tr);
-                        hc.copy_from_slice(&h_trial);
-                        if modal_d.is_none() {
-                            self.assemble_member_stiffness_for_rayleigh(uc, kc);
-                        }
-                        return true;
-                    }
-                }
-            }
-            false
-        };
-
-        // Helper: compute synchronized modal inertial shear decomposition at instant (a_vec, ag_val)
-        // Total inertial floor force: f_iner_j = -m_fl * (a_ux_j + ag_val)
-        // Mode-1 projection via exact M-orthonormal phi_1: q1_dd = phi_1^T M (a + iota * ag)
-        // Mode-1 inertial floor force: f_m1_j = -q1_dd * m_fl * phi_1(ux_j)
-        // Higher-mode (k >= 2) inertial force = f_iner - f_m1
-        let modal_shear_decomp = |a_vec: &[f64], ag_val: f64| -> (f64, f64, f64, f64, f64, f64) {
-            let q1 = &self.modal.m_modes[0]; // q1 = M * phi_1
-            let mut q1_acc = 0.0_f64;
-            for i in 0..ndof {
-                q1_acc += q1[i] * (a_vec[i] + self.iota_x[i] * ag_val);
-            }
-            let mut v1_tot = 0.0_f64;
-            let mut v1_m1 = 0.0_f64;
-            let mut vn_tot = 0.0_f64;
-            let mut vn_m1 = 0.0_f64;
-            for j in 0..n {
-                let d = self.ux_dofs[j];
-                let f_tot = -self.mass_diag[d] * (a_vec[d] + ag_val);
-                let f_m1 = -q1_acc * q1[d];
-                v1_tot += f_tot;
-                v1_m1 += f_m1;
-                if j == n - 1 {
-                    vn_tot = f_tot;
-                    vn_m1 = f_m1;
-                }
-            }
-            (v1_tot / 1e3, v1_m1 / 1e3, (v1_tot - v1_m1) / 1e3, vn_tot / 1e3, vn_m1 / 1e3, (vn_tot - vn_m1) / 1e3)
-        };
-
-        let mut first_base_yield_s: Option<f64> = None;
-        let mut first_top_yield_s: Option<f64> = None;
-        let mut peak_story_shears_kn = vec![0.0_f64; n];
-        let mut peak_idrs = vec![0.0_f64; n];
-        let mut collapsed = false;
-        let mut coll_story = 0usize;
-        let mut coll_time_s = 0.0_f64;
-
-        let mut t_peak_vn_s = 0.0_f64;
-        let mut best_vn_abs = -1.0_f64;
-        let mut sync_at_peak_vn = [0.0_f64; 8]; // [v1_col, vn_col, v1_iner, v1_m1, v1_hm, vn_iner, vn_m1, vn_hm]
-        let mut sync_at_coll = [0.0_f64; 8];
-
-        for step in 0..total_len {
-            let t_end = ((step + 1) as f64) * dt;
-            let ag_end = sample_ag((step + 1) as f64);
-            let mut step_ok = try_step(dt, ag_end, &mut u_n, &mut v_n, &mut a_n, &mut h_comm, &mut k_comm);
-            let mut step_t = t_end;
-            let mut step_ag = ag_end;
-            let mut hit_coll_sub = false;
-            let mut hit_st_sub = 0usize;
-            if !step_ok {
-                for &nsub in &[4usize, 16usize, 64usize] {
-                    let mut us = u_n.clone();
-                    let mut vs = v_n.clone();
-                    let mut a_s = a_n.clone();
-                    let mut hs_st = h_comm.clone();
-                    let mut kcs = k_comm.clone();
-                    let dts = dt / (nsub as f64);
-                    let mut ok = true;
-                    for sub in 1..=nsub {
-                        let ts = (step as f64) + (sub as f64) / (nsub as f64);
-                        let ags = sample_ag(ts);
-                        if !try_step(dts, ags, &mut us, &mut vs, &mut a_s, &mut hs_st, &mut kcs) {
-                            ok = false;
-                            break;
-                        }
-                        let mut up = 0.0;
-                        let mut ws = 0usize;
-                        let mut wi = 0.0;
-                        for j in 0..n {
-                            let uj = us[self.ux_dofs[j]];
-                            let idr = (uj - up).abs() / hs;
-                            if idr >= collapse_idr && idr > wi {
-                                wi = idr;
-                                ws = j + 1;
-                            }
-                            up = uj;
-                        }
-                        if ws > 0 {
-                            hit_coll_sub = true;
-                            hit_st_sub = ws;
-                            step_t = ts * dt;
-                            step_ag = ags;
-                            break;
-                        }
-                    }
-                    if ok || hit_coll_sub {
-                        u_n = us;
-                        v_n = vs;
-                        a_n = a_s;
-                        h_comm = hs_st;
-                        k_comm = kcs;
-                        step_ok = true;
-                        break;
-                    }
-                }
-            }
-            if !step_ok {
-                collapsed = true;
-                coll_time_s = step_t;
-                break;
-            }
-            for (idx, (h, st)) in self.hinges.iter().zip(h_comm.iter()).enumerate() {
-                let story_idx = idx / 14;
-                if st.max_abs_theta > (h.params.my0 / h.params.ke) {
-                    if story_idx == 0 && first_base_yield_s.is_none() {
-                        first_base_yield_s = Some(step_t);
-                    }
-                    if story_idx == n - 1 && first_top_yield_s.is_none() {
-                        first_top_yield_s = Some(step_t);
-                    }
-                }
-            }
-            let v_st = self.compute_story_shears(&u_n);
-            for j in 0..n {
-                peak_story_shears_kn[j] = peak_story_shears_kn[j].max(v_st[j].abs() / 1e3);
-            }
-            let (v1i, v1m, v1h, vni, vnm, vnh) = modal_shear_decomp(&a_n, step_ag);
-            let vn_col_kn = v_st[n - 1] / 1e3;
-            let v1_col_kn = v_st[0] / 1e3;
-            if vn_col_kn.abs() > best_vn_abs {
-                best_vn_abs = vn_col_kn.abs();
-                t_peak_vn_s = step_t;
-                sync_at_peak_vn = [v1_col_kn, vn_col_kn, v1i, v1m, v1h, vni, vnm, vnh];
-            }
-            let mut up = 0.0;
-            let mut ws = hit_st_sub;
-            let mut wi = 0.0;
-            for j in 0..n {
-                let uj = u_n[self.ux_dofs[j]];
-                let idr = (uj - up).abs() / hs;
-                peak_idrs[j] = peak_idrs[j].max(idr);
-                if !hit_coll_sub && idr >= collapse_idr && idr > wi {
-                    wi = idr;
-                    ws = j + 1;
-                }
-                up = uj;
-            }
-            if ws > 0 {
-                collapsed = true;
-                coll_story = ws;
-                coll_time_s = step_t;
-                sync_at_coll = [v1_col_kn, vn_col_kn, v1i, v1m, v1h, vni, vnm, vnh];
-                break;
-            }
-        }
-
-        SynchronizedRoofTrace {
+        let s_pk = core.observer.sync_at_peak_vn_col;
+        let s_cl = core.observer.sync_at_coll;
+        Ok(SynchronizedRoofTrace {
+            outcome: core.outcome,
             collapsed,
             coll_story,
             coll_time_s,
-            first_base_yield_s,
-            first_top_yield_s,
-            peak_story_shears_kn,
-            peak_idrs,
-            t_peak_vn_s,
-            at_peak_vn_v1_col_kn: sync_at_peak_vn[0],
-            at_peak_vn_vn_col_kn: sync_at_peak_vn[1],
-            at_peak_vn_v1_iner_kn: sync_at_peak_vn[2],
-            at_peak_vn_v1_mode1_kn: sync_at_peak_vn[3],
-            at_peak_vn_v1_higher_kn: sync_at_peak_vn[4],
-            at_peak_vn_vn_iner_kn: sync_at_peak_vn[5],
-            at_peak_vn_vn_mode1_kn: sync_at_peak_vn[6],
-            at_peak_vn_vn_higher_kn: sync_at_peak_vn[7],
-            at_coll_v1_col_kn: sync_at_coll[0],
-            at_coll_vn_col_kn: sync_at_coll[1],
-            at_coll_vn_iner_kn: sync_at_coll[5],
-            at_coll_vn_mode1_kn: sync_at_coll[6],
-            at_coll_vn_higher_kn: sync_at_coll[7],
+            first_any_yield_s: core.observer.first_any_hinge_yield_s,
+            first_base_col_yield_s: core.observer.first_base_col_yield_s,
+            first_base_yield_s: core.observer.first_story1_any_yield_s,
+            first_top_yield_s: core.observer.first_top_story_yield_s,
+            peak_story_shears_kn: core.observer.peak_frame_col_shears_kn,
+            peak_total_story_shears_kn: core.observer.peak_total_story_shears_kn,
+            peak_idrs: core.observer.peak_idrs,
+            t_peak_vn_s: core.observer.t_peak_vn_col_s,
+            at_peak_vn_v1_col_kn: s_pk[0],
+            at_peak_vn_vn_col_kn: s_pk[1],
+            at_peak_vn_v1_total_kn: s_pk[2],
+            at_peak_vn_vn_total_kn: s_pk[3],
+            at_peak_vn_v1_iner_kn: s_pk[4],
+            at_peak_vn_v1_mode1_kn: s_pk[5],
+            at_peak_vn_v1_higher_kn: s_pk[6],
+            at_peak_vn_vn_iner_kn: s_pk[7],
+            at_peak_vn_vn_mode1_kn: s_pk[8],
+            at_peak_vn_vn_higher_kn: s_pk[9],
+            at_coll_v1_col_kn: s_cl[0],
+            at_coll_vn_col_kn: s_cl[1],
+            at_coll_vn_total_kn: s_cl[3],
+            at_coll_vn_iner_kn: s_cl[7],
+            at_coll_vn_mode1_kn: s_cl[8],
+            at_coll_vn_higher_kn: s_cl[9],
+            energy_residual: core.energy_residual,
+            max_step_force_res_rel: core.max_step_force_res_rel,
+        })
+    }
+}
+
+/// Validated time-grid metadata shared between SDOF and MDOF integrators.
+#[derive(Clone, Copy, Debug)]
+struct TimeGridSpec {
+    n_intervals: usize,
+    c1_max: f64,
+    c4_max: f64,
+}
+
+fn validate_time_grid(
+    ag: &[f64],
+    dt: f64,
+    scale: f64,
+    damping_mode: DampingMode,
+    collapse_idr: f64,
+    t1: f64,
+) -> Result<TimeGridSpec, String> {
+    if ag.is_empty() {
+        return Err("Ground-motion acceleration array is empty".into());
+    }
+    if ag.iter().any(|v| !v.is_finite()) {
+        return Err("Ground-motion acceleration contains nonfinite samples".into());
+    }
+    if !dt.is_finite() || dt <= 0.0 {
+        return Err(format!("Time step dt={dt} must be finite and > 0"));
+    }
+    if !scale.is_finite() {
+        return Err(format!("Intensity scale={scale} must be finite"));
+    }
+    if !collapse_idr.is_finite() || collapse_idr <= 0.0 {
+        return Err(format!("collapse_idr={collapse_idr} must be finite and > 0"));
+    }
+    if !t1.is_finite() || t1 <= 0.0 {
+        return Err(format!("Fundamental period t1={t1} must be finite and > 0"));
+    }
+    damping_mode.validate()?;
+
+    let pad_f = (2.0 * (t1 / dt)).ceil();
+    if !pad_f.is_finite() || pad_f < 0.0 || pad_f > (MAX_TIME_STEPS as f64) {
+        return Err(format!(
+            "Free-vibration padding steps {pad_f} exceed limit {MAX_TIME_STEPS} (t1={t1}, dt={dt})"
+        ));
+    }
+    let n_pad = pad_f as usize;
+    let n_intervals = ag
+        .len()
+        .checked_add(n_pad)
+        .ok_or_else(|| "Time-history step count overflow".to_string())?;
+    if n_intervals > MAX_TIME_STEPS {
+        return Err(format!(
+            "Total time steps {n_intervals} exceed MAX_TIME_STEPS={MAX_TIME_STEPS}"
+        ));
+    }
+
+    // Validate derived physical duration and Newmark coefficients across all substep factors
+    let total_duration = (n_intervals as f64) * dt;
+    if !total_duration.is_finite() || total_duration <= 0.0 {
+        return Err(format!(
+            "Total physical duration ({n_intervals} * {dt}) = {total_duration} is not representable"
+        ));
+    }
+    let mut c1_max = 0.0_f64;
+    let mut c4_max = 0.0_f64;
+    for &nsub in &[1usize, 4usize, 16usize, 64usize] {
+        let dt_sub = dt / (nsub as f64);
+        if !dt_sub.is_finite() || dt_sub <= 0.0 {
+            return Err(format!(
+                "Substep time interval dt/{nsub}={dt_sub} underflowed or is invalid"
+            ));
+        }
+        let c1 = 4.0 / (dt_sub * dt_sub);
+        let c2 = 4.0 / dt_sub;
+        let c4 = 2.0 / dt_sub;
+        if !c1.is_finite() || c1 <= 0.0 || !c2.is_finite() || c2 <= 0.0 || !c4.is_finite() || c4 <= 0.0
+        {
+            return Err(format!(
+                "Newmark coefficients invalid for dt_sub={dt_sub} (c1={c1}, c2={c2}, c4={c4})"
+            ));
+        }
+        c1_max = c1_max.max(c1);
+        c4_max = c4_max.max(c4);
+    }
+
+    Ok(TimeGridSpec {
+        n_intervals,
+        c1_max,
+        c4_max,
+    })
+}
+
+#[derive(Clone)]
+struct DynamicStepState {
+    u: Vec<f64>,
+    v: Vec<f64>,
+    a: Vec<f64>,
+    h_comm: Vec<ImkBilinState>,
+    f_int: Vec<f64>,
+    f_damp: Vec<f64>,
+    p_ext: Vec<f64>,
+    k_comm: BandedMatrix,
+    w_ext: f64,
+    w_int: f64,
+    d_visc: f64,
+    max_step_force_res_rel: Option<f64>,
+    max_step_energy_defect: Option<f64>,
+    max_accepted_newton_iters: usize,
+    accepted_substeps: usize,
+    last_accepted_time_s: f64,
+}
+
+struct DynamicCoreSummary<O> {
+    outcome: DynamicOutcome,
+    observer: O,
+    w_ext_j: f64,
+    e_kin_j: f64,
+    w_int_j: f64,
+    d_visc_j: f64,
+    energy_residual: Option<f64>,
+    max_step_force_res_rel: Option<f64>,
+    max_step_energy_defect: Option<f64>,
+    max_beam_hinge_rad: f64,
+    max_col_hinge_rad: f64,
+    accepted_substeps: usize,
+    accepted_duration_s: f64,
+    fallback_episodes: usize,
+    accepted_fallback_substeps: usize,
+    attempted_substeps: usize,
+    max_accepted_newton_iters: usize,
+}
+
+struct SubstepEvent<'a> {
+    t_s: f64,
+    ag_val: f64,
+    state: &'a DynamicStepState,
+    idrs: &'a [f64],
+    roof_abs: f64,
+    crossing: Option<(usize, f64)>,
+}
+
+trait DynamicObserver {
+    type Stage;
+
+    fn begin_interval(&self) -> Self::Stage;
+
+    fn on_accepted_substep(
+        stage: &mut Self::Stage,
+        model: &SmfModel2D,
+        ev: &SubstepEvent<'_>,
+    ) -> Result<(), String>;
+
+    fn commit_interval(&mut self, stage: Self::Stage, model: &SmfModel2D, state: &DynamicStepState);
+}
+
+/// Lightweight per-interval staging buffer for [`BasicTraceObserver`].
+/// Keeps committed trace history outside the retry stage so `record_trace = true`
+/// performs O(1) staging per interval (never quadratic trace cloning).
+struct BasicTraceStage {
+    peak_idrs: Vec<f64>,
+    roof_max_m: f64,
+    roof_peak_time_s: f64,
+    record_trace: bool,
+    /// Peak accepted-substep `(t_s, signed_roof_m)` inside the current interval.
+    interval_peak: Option<(f64, f64)>,
+    /// Final accepted-substep `(t_s, signed_roof_m)` inside the current interval.
+    interval_end: Option<(f64, f64)>,
+}
+
+struct BasicTraceObserver {
+    peak_idrs: Vec<f64>,
+    roof_max_m: f64,
+    roof_peak_time_s: f64,
+    record_trace: bool,
+    roof_trace: Vec<f64>,
+    roof_trace_times_s: Vec<f64>,
+}
+
+impl DynamicObserver for BasicTraceObserver {
+    type Stage = BasicTraceStage;
+
+    fn begin_interval(&self) -> Self::Stage {
+        BasicTraceStage {
+            peak_idrs: self.peak_idrs.clone(),
+            roof_max_m: self.roof_max_m,
+            roof_peak_time_s: self.roof_peak_time_s,
+            record_trace: self.record_trace,
+            interval_peak: None,
+            interval_end: None,
+        }
+    }
+
+    fn on_accepted_substep(
+        stage: &mut Self::Stage,
+        model: &SmfModel2D,
+        ev: &SubstepEvent<'_>,
+    ) -> Result<(), String> {
+        for (dst, &val) in stage.peak_idrs.iter_mut().zip(ev.idrs.iter()) {
+            if val > *dst {
+                *dst = val;
+            }
+        }
+        if ev.roof_abs > stage.roof_max_m {
+            stage.roof_max_m = ev.roof_abs;
+            stage.roof_peak_time_s = ev.t_s;
+        }
+        if stage.record_trace {
+            let u_roof = ev.state.u[model.ux_dofs[model.spec.n_stories - 1]];
+            if stage
+                .interval_peak
+                .is_none_or(|(_, prev_u)| u_roof.abs() > prev_u.abs())
+            {
+                stage.interval_peak = Some((ev.t_s, u_roof));
+            }
+            stage.interval_end = Some((ev.t_s, u_roof));
+        }
+        Ok(())
+    }
+
+    fn commit_interval(
+        &mut self,
+        stage: Self::Stage,
+        _model: &SmfModel2D,
+        _state: &DynamicStepState,
+    ) {
+        self.peak_idrs = stage.peak_idrs;
+        self.roof_max_m = stage.roof_max_m;
+        self.roof_peak_time_s = stage.roof_peak_time_s;
+        if self.record_trace {
+            if let Some((t_end, u_end)) = stage.interval_end {
+                // Preserve any strictly larger interior accepted-substep roof peak before interval end
+                if let Some((t_pk, u_pk)) = stage.interval_peak {
+                    if t_pk < t_end && u_pk.abs() > u_end.abs() {
+                        self.roof_trace_times_s.push(t_pk);
+                        self.roof_trace.push(u_pk);
+                    }
+                }
+                self.roof_trace_times_s.push(t_end);
+                self.roof_trace.push(u_end);
+            }
         }
     }
 }
 
+fn update_constitutive_yield_times(
+    model: &SmfModel2D,
+    h_comm: &[ImkBilinState],
+    t_s: f64,
+    first_any_hinge_yield_s: &mut Option<f64>,
+    first_base_col_yield_s: &mut Option<f64>,
+    first_story1_any_yield_s: &mut Option<f64>,
+    first_top_story_yield_s: &mut Option<f64>,
+) {
+    let n = model.spec.n_stories;
+    for (h, st) in model.hinges.iter().zip(h_comm.iter()) {
+        if !st.has_yielded {
+            continue;
+        }
+        if first_any_hinge_yield_s.is_none() {
+            *first_any_hinge_yield_s = Some(t_s);
+        }
+        match h.location {
+            HingeLocation::ColBase { story: 1 } => {
+                if first_base_col_yield_s.is_none() {
+                    *first_base_col_yield_s = Some(t_s);
+                }
+                if first_story1_any_yield_s.is_none() {
+                    *first_story1_any_yield_s = Some(t_s);
+                }
+                if n == 1 && first_top_story_yield_s.is_none() {
+                    *first_top_story_yield_s = Some(t_s);
+                }
+            }
+            HingeLocation::ColTop { story: 1 } | HingeLocation::BeamEnd { story: 1 } => {
+                if first_story1_any_yield_s.is_none() {
+                    *first_story1_any_yield_s = Some(t_s);
+                }
+                if n == 1 && first_top_story_yield_s.is_none() {
+                    *first_top_story_yield_s = Some(t_s);
+                }
+            }
+            HingeLocation::ColBase { story }
+            | HingeLocation::ColTop { story }
+            | HingeLocation::BeamEnd { story }
+                if story == n && first_top_story_yield_s.is_none() =>
+            {
+                *first_top_story_yield_s = Some(t_s);
+            }
+            _ => {}
+        }
+    }
+}
+
+#[derive(Clone)]
+struct MechanismObserver {
+    first_any_hinge_yield_s: Option<f64>,
+    first_base_col_yield_s: Option<f64>,
+    first_story1_any_yield_s: Option<f64>,
+    first_top_story_yield_s: Option<f64>,
+    peak_frame_col_shears_kn: Vec<f64>,
+    peak_total_story_shears_kn: Vec<f64>,
+    peak_top_to_base_shear_ratio_pre_yield: f64,
+    peak_top_to_base_shear_ratio_post_yield: f64,
+    peak_idrs: Vec<f64>,
+}
+
+impl DynamicObserver for MechanismObserver {
+    type Stage = Self;
+
+    fn begin_interval(&self) -> Self::Stage {
+        self.clone()
+    }
+
+    fn on_accepted_substep(
+        stage: &mut Self::Stage,
+        model: &SmfModel2D,
+        ev: &SubstepEvent<'_>,
+    ) -> Result<(), String> {
+        update_constitutive_yield_times(
+            model,
+            &ev.state.h_comm,
+            ev.t_s,
+            &mut stage.first_any_hinge_yield_s,
+            &mut stage.first_base_col_yield_s,
+            &mut stage.first_story1_any_yield_s,
+            &mut stage.first_top_story_yield_s,
+        );
+        let n = model.spec.n_stories;
+        let v_col = model.compute_frame_column_shears(&ev.state.u)?;
+        let v_tot = model.compute_total_resisting_story_shears(&ev.state.u)?;
+        for j in 0..n {
+            stage.peak_frame_col_shears_kn[j] =
+                stage.peak_frame_col_shears_kn[j].max(v_col[j].abs() / 1e3);
+            stage.peak_total_story_shears_kn[j] =
+                stage.peak_total_story_shears_kn[j].max(v_tot[j].abs() / 1e3);
+            stage.peak_idrs[j] = stage.peak_idrs[j].max(ev.idrs[j]);
+        }
+        let v1_abs = v_col[0].abs();
+        let vn_abs = v_col[n - 1].abs();
+        if v1_abs > 0.25 * model.spec.v_base_n / 3.2 {
+            let ratio = vn_abs / v1_abs;
+            // True global pre-yield vs post-yield switch across ALL hinges on ALL stories
+            if stage.first_any_hinge_yield_s.is_none() {
+                stage.peak_top_to_base_shear_ratio_pre_yield =
+                    stage.peak_top_to_base_shear_ratio_pre_yield.max(ratio);
+            } else {
+                stage.peak_top_to_base_shear_ratio_post_yield =
+                    stage.peak_top_to_base_shear_ratio_post_yield.max(ratio);
+            }
+        }
+        Ok(())
+    }
+
+    fn commit_interval(
+        &mut self,
+        stage: Self::Stage,
+        _model: &SmfModel2D,
+        _state: &DynamicStepState,
+    ) {
+        *self = stage;
+    }
+}
+
+#[derive(Clone)]
+struct SyncRoofObserver {
+    first_any_hinge_yield_s: Option<f64>,
+    first_base_col_yield_s: Option<f64>,
+    first_story1_any_yield_s: Option<f64>,
+    first_top_story_yield_s: Option<f64>,
+    peak_frame_col_shears_kn: Vec<f64>,
+    peak_total_story_shears_kn: Vec<f64>,
+    peak_idrs: Vec<f64>,
+    t_peak_vn_col_s: f64,
+    best_vn_col_abs: f64,
+    /// [v1_col, vn_col, v1_tot, vn_tot, v1_iner, v1_m1, v1_hm, vn_iner, vn_m1, vn_hm]
+    sync_at_peak_vn_col: [f64; 10],
+    sync_at_coll: [f64; 10],
+}
+
+impl DynamicObserver for SyncRoofObserver {
+    type Stage = Self;
+
+    fn begin_interval(&self) -> Self::Stage {
+        self.clone()
+    }
+
+    fn on_accepted_substep(
+        stage: &mut Self::Stage,
+        model: &SmfModel2D,
+        ev: &SubstepEvent<'_>,
+    ) -> Result<(), String> {
+        update_constitutive_yield_times(
+            model,
+            &ev.state.h_comm,
+            ev.t_s,
+            &mut stage.first_any_hinge_yield_s,
+            &mut stage.first_base_col_yield_s,
+            &mut stage.first_story1_any_yield_s,
+            &mut stage.first_top_story_yield_s,
+        );
+        let n = model.spec.n_stories;
+        let v_col = model.compute_frame_column_shears(&ev.state.u)?;
+        let v_tot = model.compute_total_resisting_story_shears(&ev.state.u)?;
+        for j in 0..n {
+            stage.peak_frame_col_shears_kn[j] =
+                stage.peak_frame_col_shears_kn[j].max(v_col[j].abs() / 1e3);
+            stage.peak_total_story_shears_kn[j] =
+                stage.peak_total_story_shears_kn[j].max(v_tot[j].abs() / 1e3);
+            stage.peak_idrs[j] = stage.peak_idrs[j].max(ev.idrs[j]);
+        }
+        let iner = model.modal_inertial_shear_decomp_kn(&ev.state.a, ev.ag_val);
+        let snap = [
+            v_col[0] / 1e3,
+            v_col[n - 1] / 1e3,
+            v_tot[0] / 1e3,
+            v_tot[n - 1] / 1e3,
+            iner[0],
+            iner[1],
+            iner[2],
+            iner[3],
+            iner[4],
+            iner[5],
+        ];
+        if snap[1].abs() > stage.best_vn_col_abs {
+            stage.best_vn_col_abs = snap[1].abs();
+            stage.t_peak_vn_col_s = ev.t_s;
+            stage.sync_at_peak_vn_col = snap;
+        }
+        if ev.crossing.is_some() {
+            stage.sync_at_coll = snap;
+        }
+        Ok(())
+    }
+
+    fn commit_interval(
+        &mut self,
+        stage: Self::Stage,
+        _model: &SmfModel2D,
+        _state: &DynamicStepState,
+    ) {
+        *self = stage;
+    }
+}
+
 // ============================================================================
-// 5. Catalog Loader, Exact Duhamel Sa(T1), Parallel 149-EQ IDA, & Bootstrap
+// 5. Binary Catalog Parser (wasm32-safe), Stabilized Duhamel Sa, Shared IDA
+//    Bracket Search, & Cross-Arch Deterministic Cluster Bootstrap
 // ============================================================================
 
 #[derive(Clone, Debug)]
@@ -3198,58 +5202,159 @@ pub struct GroundMotionRecord {
     pub accel_ms2: Vec<f64>,
 }
 
-/// Load compact little-endian binary catalog generated from `real_catalog_waveforms.npz`.
-pub fn load_catalog_bin(path: &str) -> Result<Vec<GroundMotionRecord>, String> {
-    let bytes = std::fs::read(path).map_err(|e| format!("Failed reading {path}: {e}"))?;
-    let mut pos = 0usize;
-    let read_u32 = |p: &mut usize| -> Result<u32, String> {
-        if *p + 4 > bytes.len() {
-            return Err("Unexpected EOF reading u32".into());
-        }
-        let v = u32::from_le_bytes(bytes[*p..*p + 4].try_into().unwrap());
-        *p += 4;
-        Ok(v)
-    };
-    let read_u16 = |p: &mut usize| -> Result<u16, String> {
-        if *p + 2 > bytes.len() {
-            return Err("Unexpected EOF reading u16".into());
-        }
-        let v = u16::from_le_bytes(bytes[*p..*p + 2].try_into().unwrap());
-        *p += 2;
-        Ok(v)
-    };
-    let read_f64 = |p: &mut usize| -> Result<f64, String> {
-        if *p + 8 > bytes.len() {
-            return Err("Unexpected EOF reading f64".into());
-        }
-        let v = f64::from_le_bytes(bytes[*p..*p + 8].try_into().unwrap());
-        *p += 8;
-        Ok(v)
-    };
-    let read_str = |p: &mut usize, len: usize| -> Result<String, String> {
-        if *p + len > bytes.len() {
-            return Err("Unexpected EOF reading string".into());
-        }
-        let s = String::from_utf8(bytes[*p..*p + len].to_vec())
-            .map_err(|e| format!("UTF-8 error: {e}"))?;
-        *p += len;
-        Ok(s)
-    };
+/// Checked little-endian slice reader for untrusted binary catalog inputs.
+struct ByteCursor<'a> {
+    bytes: &'a [u8],
+    pos: usize,
+}
 
-    let n_recs = read_u32(&mut pos)? as usize;
-    let mut recs = Vec::with_capacity(n_recs);
-    for _ in 0..n_recs {
-        let l_rid = read_u16(&mut pos)? as usize;
-        let l_ev = read_u16(&mut pos)? as usize;
-        let l_reg = read_u16(&mut pos)? as usize;
-        let record_id = read_str(&mut pos, l_rid)?;
-        let event_id = read_str(&mut pos, l_ev)?;
-        let regime = read_str(&mut pos, l_reg)?;
-        let dt_s = read_f64(&mut pos)?;
-        let n_pts = read_u32(&mut pos)? as usize;
-        let mut accel = Vec::with_capacity(n_pts);
-        for _ in 0..n_pts {
-            accel.push(read_f64(&mut pos)?);
+impl<'a> ByteCursor<'a> {
+    fn new(bytes: &'a [u8]) -> Self {
+        Self { bytes, pos: 0 }
+    }
+
+    #[inline]
+    fn remaining(&self) -> usize {
+        self.bytes.len().saturating_sub(self.pos)
+    }
+
+    fn take(&mut self, n: usize) -> Result<&'a [u8], String> {
+        let end = self
+            .pos
+            .checked_add(n)
+            .ok_or_else(|| "Catalog cursor offset overflow".to_string())?;
+        if end > self.bytes.len() {
+            return Err(format!(
+                "Unexpected EOF reading {n} bytes at offset {} (len={})",
+                self.pos,
+                self.bytes.len()
+            ));
+        }
+        let slice = &self.bytes[self.pos..end];
+        self.pos = end;
+        Ok(slice)
+    }
+
+    fn read_u16(&mut self) -> Result<u16, String> {
+        let b = self.take(2)?;
+        Ok(u16::from_le_bytes([b[0], b[1]]))
+    }
+
+    fn read_u32(&mut self) -> Result<u32, String> {
+        let b = self.take(4)?;
+        Ok(u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
+    }
+
+    fn read_f64(&mut self) -> Result<f64, String> {
+        let b = self.take(8)?;
+        Ok(f64::from_le_bytes([
+            b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7],
+        ]))
+    }
+
+    fn read_str_budgeted(
+        &mut self,
+        len: usize,
+        total_string_bytes: &mut usize,
+    ) -> Result<String, String> {
+        let next_total = total_string_bytes
+            .checked_add(len)
+            .ok_or_else(|| "Catalog string byte count overflow".to_string())?;
+        if next_total > MAX_CATALOG_STRING_BYTES {
+            return Err(format!(
+                "Catalog metadata string bytes {next_total} exceed MAX_CATALOG_STRING_BYTES={MAX_CATALOG_STRING_BYTES}"
+            ));
+        }
+        let b = self.take(len)?;
+        let s = std::str::from_utf8(b)
+            .map_err(|e| format!("Invalid UTF-8 in catalog string: {e}"))?;
+        let mut owned = String::new();
+        owned
+            .try_reserve_exact(s.len())
+            .map_err(|e| format!("Failed reserving {len} bytes for catalog string: {e}"))?;
+        owned.push_str(s);
+        *total_string_bytes = next_total;
+        Ok(owned)
+    }
+}
+
+/// Parse compact little-endian binary catalog directly from bytes (portable to wasm32).
+/// Validates total byte budget, string metadata byte budget, and remaining slice bounds
+/// BEFORE any allocation, using fallible reservation throughout.
+pub fn parse_catalog_bytes(bytes: &[u8]) -> Result<Vec<GroundMotionRecord>, String> {
+    const MIN_RECORD_HEADER_BYTES: usize = 2 + 2 + 2 + 8 + 4; // 18 bytes
+    if bytes.len() > MAX_CATALOG_BYTES {
+        return Err(format!(
+            "Catalog byte length {} exceeds MAX_CATALOG_BYTES={MAX_CATALOG_BYTES}",
+            bytes.len()
+        ));
+    }
+    let mut cur = ByteCursor::new(bytes);
+    let n_recs = cur.read_u32()? as usize;
+    if n_recs > MAX_CATALOG_RECS {
+        return Err(format!(
+            "Catalog record count {n_recs} exceeds limit {MAX_CATALOG_RECS}"
+        ));
+    }
+    if n_recs > cur.remaining() / MIN_RECORD_HEADER_BYTES {
+        return Err(format!(
+            "Truncated catalog: header declares {n_recs} records requiring at least {} bytes, only {} remain",
+            n_recs.saturating_mul(MIN_RECORD_HEADER_BYTES),
+            cur.remaining()
+        ));
+    }
+
+    let mut recs = Vec::new();
+    recs.try_reserve_exact(n_recs)
+        .map_err(|e| format!("Failed reserving {n_recs} catalog records: {e}"))?;
+    let mut total_samples = 0usize;
+    let mut total_string_bytes = 0usize;
+
+    for idx in 0..n_recs {
+        let l_rid = cur.read_u16()? as usize;
+        let l_ev = cur.read_u16()? as usize;
+        let l_reg = cur.read_u16()? as usize;
+        let record_id = cur.read_str_budgeted(l_rid, &mut total_string_bytes)?;
+        let event_id = cur.read_str_budgeted(l_ev, &mut total_string_bytes)?;
+        let regime = cur.read_str_budgeted(l_reg, &mut total_string_bytes)?;
+        let dt_s = cur.read_f64()?;
+        if !dt_s.is_finite() || dt_s <= 0.0 {
+            return Err(format!(
+                "Record #{idx} ('{record_id}') has invalid dt_s={dt_s}"
+            ));
+        }
+        let n_pts = cur.read_u32()? as usize;
+        if n_pts == 0 || n_pts > MAX_RECORD_SAMPLES {
+            return Err(format!(
+                "Record #{idx} ('{record_id}') has invalid sample count {n_pts} (must be 1..={MAX_RECORD_SAMPLES})"
+            ));
+        }
+        if n_pts > cur.remaining() / 8 {
+            return Err(format!(
+                "Truncated record #{idx} ('{record_id}'): declares {n_pts} f64 samples, only {} bytes remain",
+                cur.remaining()
+            ));
+        }
+        total_samples = total_samples
+            .checked_add(n_pts)
+            .ok_or_else(|| "Catalog total sample count overflow".to_string())?;
+        if total_samples > MAX_CATALOG_TOTAL_SAMPLES {
+            return Err(format!(
+                "Catalog total sample count {total_samples} exceeds limit {MAX_CATALOG_TOTAL_SAMPLES}"
+            ));
+        }
+        let mut accel = Vec::new();
+        accel
+            .try_reserve_exact(n_pts)
+            .map_err(|e| format!("Failed reserving {n_pts} samples for '{record_id}': {e}"))?;
+        for s_idx in 0..n_pts {
+            let v = cur.read_f64()?;
+            if !v.is_finite() {
+                return Err(format!(
+                    "Record '{record_id}' has nonfinite acceleration at sample {s_idx}"
+                ));
+            }
+            accel.push(v);
         }
         recs.push(GroundMotionRecord {
             record_id,
@@ -3259,101 +5364,364 @@ pub fn load_catalog_bin(path: &str) -> Result<Vec<GroundMotionRecord>, String> {
             accel_ms2: accel,
         });
     }
+    if cur.remaining() != 0 {
+        return Err(format!(
+            "Trailing {} unparsed bytes at end of catalog",
+            cur.remaining()
+        ));
+    }
     Ok(recs)
 }
 
-/// Exact piecewise-linear Duhamel SDOF spectral pseudo-acceleration `Sa(T, zeta)` in m/s^2.
-pub fn sdof_sa_exact(ag: &[f64], dt: f64, period: f64, zeta: f64) -> f64 {
-    let w = 2.0 * PI / period;
-    let sq = (1.0 - zeta * zeta).sqrt();
-    let wd = w * sq;
-    let n = ag.len();
-    let n_pad = ((2.0 * period) / dt).ceil() as usize;
-    let e = (-zeta * w * dt).exp();
-    let s = (wd * dt).sin();
-    let c = (wd * dt).cos();
-    let zs = zeta / sq;
-    let a11 = e * (zs * s + c);
-    let a12 = e * s / wd;
-    let a21 = -w * e * s / sq;
-    let a22 = e * (c - zs * s);
-    let w2 = w * w;
-    let w3 = w2 * w;
-    let b11 = e
-        * (((2.0 * zeta * zeta - 1.0) / (w2 * dt) + zeta / w) * s / wd
-            + (2.0 * zeta / (w3 * dt) + 1.0 / w2) * c)
-        - 2.0 * zeta / (w3 * dt);
-    let b12 = -e
-        * (((2.0 * zeta * zeta - 1.0) / (w2 * dt)) * s / wd + (2.0 * zeta / (w3 * dt)) * c)
-        - 1.0 / w2
-        + 2.0 * zeta / (w3 * dt);
-    let b21 = -e * ((zeta * s / sq + c) / (w2 * dt) + s / (w * sq)) + 1.0 / (w2 * dt);
-    let b22 = e * ((zeta * s / sq + c) / (w2 * dt)) - 1.0 / (w2 * dt);
-
-    let mut u = 0.0;
-    let mut v = 0.0;
-    let mut umax = 0.0_f64;
-    for i in 0..(n + n_pad).saturating_sub(1) {
-        let a0 = if i < n { -ag[i] } else { 0.0 };
-        let a1 = if i + 1 < n { -ag[i + 1] } else { 0.0 };
-        let un = a11 * u + a12 * v + b11 * a0 + b12 * a1;
-        let vn = a21 * u + a22 * v + b21 * a0 + b22 * a1;
-        u = un;
-        v = vn;
-        umax = umax.max(u.abs());
+/// Load compact little-endian binary catalog from a native filesystem path,
+/// enforcing [`MAX_CATALOG_BYTES`] while streaming so oversized files cannot exhaust memory.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn load_catalog_bin<P: AsRef<Path>>(path: P) -> Result<Vec<GroundMotionRecord>, String> {
+    use std::io::Read;
+    let p = path.as_ref();
+    let file =
+        std::fs::File::open(p).map_err(|e| format!("Failed opening {}: {e}", p.display()))?;
+    if let Ok(meta) = file.metadata() {
+        if meta.len() > (MAX_CATALOG_BYTES as u64) {
+            return Err(format!(
+                "Catalog {} size {} bytes exceeds MAX_CATALOG_BYTES={MAX_CATALOG_BYTES}",
+                p.display(),
+                meta.len()
+            ));
+        }
     }
-    w2 * umax
+    let mut bytes = Vec::new();
+    let cap_hint = file
+        .metadata()
+        .ok()
+        .map(|m| (m.len() as usize).min(MAX_CATALOG_BYTES))
+        .unwrap_or(0);
+    if cap_hint > 0 {
+        bytes
+            .try_reserve_exact(cap_hint)
+            .map_err(|e| format!("Failed reserving {cap_hint} bytes for {}: {e}", p.display()))?;
+    }
+    let read_limit = (MAX_CATALOG_BYTES as u64).saturating_add(1);
+    file.take(read_limit)
+        .read_to_end(&mut bytes)
+        .map_err(|e| format!("Failed reading {}: {e}", p.display()))?;
+    if bytes.len() > MAX_CATALOG_BYTES {
+        return Err(format!(
+            "Catalog {} exceeds MAX_CATALOG_BYTES={MAX_CATALOG_BYTES}",
+            p.display()
+        ));
+    }
+    parse_catalog_bytes(&bytes)
 }
 
+/// Checked exact piecewise-linear Duhamel SDOF spectral pseudo-acceleration `Sa(T, zeta)`
+/// in `m/s^2` (sampled at `dt` intervals, including `ceil(2*T/dt)` free-vibration padding
+/// and the terminal ramp from `ag[n-1]` to `0`).
+///
+/// Formulated strictly in dimensionless time `h = omega * dt = 2*pi*(dt/T)` and
+/// acceleration-scaled state `(x, y) = (omega^2 * u, omega * u')` so extreme period/dt
+/// scales (e.g., `T = 1e110, dt = 1e108`) never underflow or overflow `omega^3`,
+/// stabilizing small `h < 1e-4` with RK4 and checking state finiteness before updating peaks.
+pub fn sdof_sa_exact_checked(ag: &[f64], dt: f64, period: f64, zeta: f64) -> Result<f64, String> {
+    if ag.is_empty() {
+        return Err("sdof_sa_exact requires non-empty acceleration record".into());
+    }
+    if ag.iter().any(|v| !v.is_finite()) {
+        return Err("sdof_sa_exact input contains nonfinite acceleration samples".into());
+    }
+    if !dt.is_finite() || dt <= 0.0 {
+        return Err(format!("sdof_sa_exact invalid dt={dt}"));
+    }
+    if !period.is_finite() || period <= 0.0 {
+        return Err(format!("sdof_sa_exact invalid period={period}"));
+    }
+    if !zeta.is_finite() || zeta < 0.0 || zeta >= 1.0 {
+        return Err(format!(
+            "sdof_sa_exact requires underdamped zeta in [0, 1) (got {zeta})"
+        ));
+    }
+
+    let period_over_dt = period / dt;
+    let pad_f = (2.0 * period_over_dt).ceil();
+    if !pad_f.is_finite() || pad_f < 0.0 || pad_f > (MAX_TIME_STEPS as f64) {
+        return Err(format!("sdof_sa_exact padding overflow (T={period}, dt={dt})"));
+    }
+    let n = ag.len();
+    let n_intervals = n
+        .checked_add(pad_f as usize)
+        .ok_or_else(|| "sdof_sa_exact step count overflow".to_string())?;
+    if n_intervals > MAX_TIME_STEPS {
+        return Err(format!(
+            "sdof_sa_exact step count {n_intervals} exceeds MAX_TIME_STEPS={MAX_TIME_STEPS}"
+        ));
+    }
+
+    // Dimensionless step h = omega * dt = 2 * pi * (dt / period)
+    let dt_over_period = dt / period;
+    let h = 2.0 * PI * dt_over_period;
+    if !h.is_finite() || h <= 0.0 {
+        return Err(format!(
+            "sdof_sa_exact invalid dimensionless step omega*dt={h} (T={period}, dt={dt})"
+        ));
+    }
+
+    let mut x = 0.0_f64; // x = omega^2 * u  (m/s^2)
+    let mut y = 0.0_f64; // y = omega * u'   (m/s^2)
+    let mut xmax = 0.0_f64;
+
+    if h < 1e-4 {
+        // Cancellation-free 4th-order Runge-Kutta in dimensionless time tau = omega * t:
+        // dx/dtau = y, dy/dtau = f(tau) - 2*zeta*y - x  (local error O(h^5) < 1e-20).
+        let two_z = 2.0 * zeta;
+        for i in 0..n_intervals {
+            let f0 = if i < n { -ag[i] } else { 0.0 };
+            let f1 = if i + 1 < n { -ag[i + 1] } else { 0.0 };
+            let fm = 0.5 * f0 + 0.5 * f1;
+
+            let k1_x = y;
+            let k1_y = f0 - two_z * y - x;
+
+            let x2 = x + 0.5 * h * k1_x;
+            let y2 = y + 0.5 * h * k1_y;
+            let k2_x = y2;
+            let k2_y = fm - two_z * y2 - x2;
+
+            let x3 = x + 0.5 * h * k2_x;
+            let y3 = y + 0.5 * h * k2_y;
+            let k3_x = y3;
+            let k3_y = fm - two_z * y3 - x3;
+
+            let x4 = x + h * k3_x;
+            let y4 = y + h * k3_y;
+            let k4_x = y4;
+            let k4_y = f1 - two_z * y4 - x4;
+
+            x += (h / 6.0) * (k1_x + 2.0 * k2_x + 2.0 * k3_x + k4_x);
+            y += (h / 6.0) * (k1_y + 2.0 * k2_y + 2.0 * k3_y + k4_y);
+            if !x.is_finite() || !y.is_finite() {
+                return Err(format!(
+                    "Nonfinite SDOF state at step {i} (x={x}, y={y}, h={h})"
+                ));
+            }
+            let ax = x.abs();
+            if ax > xmax {
+                xmax = ax;
+            }
+        }
+    } else {
+        // Exact dimensionless piecewise-linear Duhamel transition matrix in (x, y)
+        let sq = (1.0 - zeta * zeta).sqrt();
+        let hd = h * sq;
+        let e = (-zeta * h).exp();
+        let s = hd.sin();
+        let c = hd.cos();
+        let zs = zeta / sq;
+        let inv_h = 1.0 / h;
+        let inv_sq = 1.0 / sq;
+
+        let a11 = e * (zs * s + c);
+        let a12 = e * s * inv_sq;
+        let a21 = -e * s * inv_sq;
+        let a22 = e * (c - zs * s);
+        let b11 = e
+            * (((2.0 * zeta * zeta - 1.0) * inv_h + zeta) * (s * inv_sq)
+                + (2.0 * zeta * inv_h + 1.0) * c)
+            - 2.0 * zeta * inv_h;
+        let b12 = -e
+            * (((2.0 * zeta * zeta - 1.0) * inv_h) * (s * inv_sq) + (2.0 * zeta * inv_h) * c)
+            - 1.0
+            + 2.0 * zeta * inv_h;
+        let b21 = -e * ((zs * s + c) * inv_h + s * inv_sq) + inv_h;
+        let b22 = e * ((zs * s + c) * inv_h) - inv_h;
+
+        if ![a11, a12, a21, a22, b11, b12, b21, b22]
+            .iter()
+            .all(|v| v.is_finite())
+        {
+            return Err(format!(
+                "Nonfinite dimensionless SDOF Duhamel coefficients for h={h}, zeta={zeta}"
+            ));
+        }
+
+        for i in 0..n_intervals {
+            let a0 = if i < n { -ag[i] } else { 0.0 };
+            let a1 = if i + 1 < n { -ag[i + 1] } else { 0.0 };
+            let xn = a11 * x + a12 * y + b11 * a0 + b12 * a1;
+            let yn = a21 * x + a22 * y + b21 * a0 + b22 * a1;
+            if !xn.is_finite() || !yn.is_finite() {
+                return Err(format!(
+                    "Nonfinite SDOF state at step {i} (x={xn}, y={yn}, h={h})"
+                ));
+            }
+            x = xn;
+            y = yn;
+            let ax = x.abs();
+            if ax > xmax {
+                xmax = ax;
+            }
+        }
+    }
+
+    if !xmax.is_finite() {
+        return Err("Nonfinite SDOF spectral acceleration".into());
+    }
+    Ok(xmax)
+}
+
+/// Centralized fallible intensity scaling: verifies usable samples, positive `dt_s`,
+/// finite positive `Sa_raw(period, zeta)`, and finite positive scale factor, reporting
+/// `rec.record_id` on any failure (P0 #9).
+pub fn compute_intensity_scale(
+    rec: &GroundMotionRecord,
+    period: f64,
+    zeta: f64,
+    target_sa_ms2: f64,
+) -> Result<(f64, f64), String> {
+    if !target_sa_ms2.is_finite() || target_sa_ms2 <= 0.0 {
+        return Err(format!(
+            "Record '{}': target Sa={target_sa_ms2} m/s^2 must be finite and > 0",
+            rec.record_id
+        ));
+    }
+    let sa_raw = sdof_sa_exact_checked(&rec.accel_ms2, rec.dt_s, period, zeta)
+        .map_err(|e| format!("Record '{}': {e}", rec.record_id))?;
+    if !sa_raw.is_finite() || sa_raw <= 0.0 {
+        return Err(format!(
+            "Record '{}': non-positive spectral ordinate Sa_raw(T={period:.4}s) = {sa_raw}",
+            rec.record_id
+        ));
+    }
+    let scale = target_sa_ms2 / sa_raw;
+    if !scale.is_finite() || scale <= 0.0 {
+        return Err(format!(
+            "Record '{}': nonfinite or non-positive intensity scale {scale} (Sa_raw={sa_raw})",
+            rec.record_id
+        ));
+    }
+    Ok((sa_raw, scale))
+}
+
+/// Linearly refine an acceleration record by `factor >= 1`, explicitly preserving the
+/// terminal ramp from `ag[n-1]` to `0.0` over the final original `dt` interval so
+/// refined runs see the exact same continuous forcing function `a_g(t)` (P1 #17).
+pub fn refine_accel_preserving_ramp(ag: &[f64], factor: usize) -> Result<Vec<f64>, String> {
+    if ag.is_empty() {
+        return Err("refine_accel_preserving_ramp: empty acceleration slice".into());
+    }
+    if factor == 0 {
+        return Err("refine_accel_preserving_ramp: factor must be >= 1".into());
+    }
+    if factor == 1 {
+        return Ok(ag.to_vec());
+    }
+    let n_out = ag
+        .len()
+        .checked_mul(factor)
+        .ok_or_else(|| "refine_accel_preserving_ramp: output length overflow".to_string())?;
+    if n_out > MAX_TIME_STEPS {
+        return Err(format!(
+            "refine_accel_preserving_ramp: output length {n_out} exceeds MAX_TIME_STEPS={MAX_TIME_STEPS}"
+        ));
+    }
+    let mut out = Vec::new();
+    out.try_reserve_exact(n_out)
+        .map_err(|e| format!("refine_accel_preserving_ramp OOM: {e}"))?;
+    let f_f64 = factor as f64;
+    for i in 0..ag.len() {
+        let a0 = ag[i];
+        let a1 = if i + 1 < ag.len() { ag[i + 1] } else { 0.0 };
+        for k in 0..factor {
+            out.push(a0 + (a1 - a0) * (k as f64) / f_f64);
+        }
+    }
+    Ok(out)
+}
+
+// ============================================================================
+// Result & Telemetry Types
+// ============================================================================
+
+/// Explicit classification of a single nonlinear dynamic time-history run (P0 #2).
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "status", rename_all = "snake_case")]
+pub enum DynamicOutcome {
+    /// Completed the full record + free-vibration tail strictly below `collapse_idr`.
+    Survived,
+    /// Verified converged crossing of `collapse_idr` on an accepted substep.
+    DriftCrossing {
+        story: usize,
+        time_s: f64,
+        peak_idr: f64,
+    },
+    /// Exhausted all Newton iterations and adaptive substeps (`1, 4, 16, 64`) without
+    /// reaching a converged state; NEVER treated as a physical collapse.
+    Nonconverged {
+        failed_step: usize,
+        attempted_time_s: f64,
+        last_accepted_time_s: f64,
+    },
+}
+
+/// Self-contained per-load-case compliance summary pairing demand, governing story,
+/// limit, and pass flag for a single analysis case.
 #[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct ComplianceAudit {
-    pub max_design_drift: f64,
-    pub max_drift_story_2nd: usize,
+pub struct ComplianceCaseAudit {
+    pub case_name: String,
+    pub max_drift: f64,
+    pub max_drift_story: usize,
     pub drift_limit: f64,
     pub drift_pass: bool,
+    pub max_theta: f64,
+    pub max_theta_story: usize,
+    pub theta_limit: f64,
+    pub pdelta_pass: bool,
+    pub story_drifts: Vec<f64>,
+    pub story_thetas: Vec<f64>,
+    pub story_forces_n: Vec<f64>,
+}
+
+/// Code-compliance screening audit with explicit per-case sub-records and aligned
+/// governing summaries (`governing_*` demand, story, limit, and pass flag always
+/// refer to the exact same declared `governing_*_case`).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ComplianceAudit {
+    pub screening_basis: String,
+    pub governing_drift_case: String,
+    pub governing_drift_demand: f64,
+    pub governing_drift_story: usize,
+    pub drift_limit: f64,
+    pub governing_drift_pass: bool,
+    pub governing_pdelta_case: String,
+    pub governing_pdelta_demand: f64,
+    pub governing_pdelta_story: usize,
+    pub theta_limit: f64,
+    pub governing_pdelta_pass: bool,
     pub min_scwb_int: f64,
     pub min_scwb_ext: f64,
     pub scwb_pass: bool,
-    pub max_theta_pdelta: f64,
-    pub max_theta_story_2nd: usize,
-    pub theta_limit: f64,
-    pub pdelta_pass: bool,
-    pub story_design_drifts: Vec<f64>,
-    pub drift_1st_uncapped_kfixed: f64,
-    pub drift_1st_story_kfixed: usize,
-    pub theta_1st_kfixed: f64,
-    pub theta_1st_story_kfixed: usize,
-    pub story_drifts_1st_kfixed: Vec<f64>,
-    pub story_thetas_1st_kfixed: Vec<f64>,
-    pub drift_1st_uncapped_kt1: f64,
-    pub drift_1st_story_kt1: usize,
-    pub theta_1st_kt1: f64,
-    pub theta_1st_story_kt1: usize,
-    pub story_drifts_1st_kt1: Vec<f64>,
-    #[serde(default)]
-    pub story_forces_2nd_n: Vec<f64>,
-    #[serde(default)]
-    pub story_thetas_2nd: Vec<f64>,
-    #[serde(default)]
-    pub story_forces_1st_kfixed_n: Vec<f64>,
-    #[serde(default)]
-    pub story_forces_1st_kt1_n: Vec<f64>,
-    #[serde(default)]
-    pub story_thetas_1st_kt1: Vec<f64>,
+    pub case_2nd_capped: ComplianceCaseAudit,
+    pub case_1st_uncapped_kfixed: ComplianceCaseAudit,
+    pub case_1st_uncapped_kt1: ComplianceCaseAudit,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct SynchronizedRoofTrace {
+    pub outcome: DynamicOutcome,
     pub collapsed: bool,
     pub coll_story: usize,
     pub coll_time_s: f64,
+    pub first_any_yield_s: Option<f64>,
+    pub first_base_col_yield_s: Option<f64>,
     pub first_base_yield_s: Option<f64>,
     pub first_top_yield_s: Option<f64>,
     pub peak_story_shears_kn: Vec<f64>,
+    pub peak_total_story_shears_kn: Vec<f64>,
     pub peak_idrs: Vec<f64>,
     pub t_peak_vn_s: f64,
     pub at_peak_vn_v1_col_kn: f64,
     pub at_peak_vn_vn_col_kn: f64,
+    pub at_peak_vn_v1_total_kn: f64,
+    pub at_peak_vn_vn_total_kn: f64,
     pub at_peak_vn_v1_iner_kn: f64,
     pub at_peak_vn_v1_mode1_kn: f64,
     pub at_peak_vn_v1_higher_kn: f64,
@@ -3362,9 +5730,12 @@ pub struct SynchronizedRoofTrace {
     pub at_peak_vn_vn_higher_kn: f64,
     pub at_coll_v1_col_kn: f64,
     pub at_coll_vn_col_kn: f64,
+    pub at_coll_vn_total_kn: f64,
     pub at_coll_vn_iner_kn: f64,
     pub at_coll_vn_mode1_kn: f64,
     pub at_coll_vn_higher_kn: f64,
+    pub energy_residual: Option<f64>,
+    pub max_step_force_res_rel: Option<f64>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -3374,56 +5745,454 @@ pub struct PushoverResult {
     pub v_max_n: f64,
     pub converged_to_target: bool,
     pub achieved_roof_drift: f64,
+    /// Maximum relative post-update force residual over converged increments (`None` if zero increments converged).
+    pub max_force_res_rel: Option<f64>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct MechanismTraceResult {
+    pub outcome: DynamicOutcome,
     pub collapsed: bool,
     pub coll_story: usize,
     pub coll_time_s: f64,
+    pub first_any_yield_s: Option<f64>,
+    pub first_base_col_yield_s: Option<f64>,
     pub first_base_yield_s: Option<f64>,
     pub first_top_yield_s: Option<f64>,
     pub peak_story_shears_kn: Vec<f64>,
+    pub peak_total_story_shears_kn: Vec<f64>,
     pub peak_top_to_base_shear_ratio_pre_yield: f64,
     pub peak_top_to_base_shear_ratio_post_yield: f64,
     pub peak_idrs: Vec<f64>,
+    pub energy_residual: Option<f64>,
+    pub max_step_force_res_rel: Option<f64>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct TimeHistoryResult {
+    pub outcome: DynamicOutcome,
+    /// `true` strictly for verified [`DynamicOutcome::DriftCrossing`] (never `Nonconverged`).
     pub collapsed: bool,
+    /// `true` iff [`DynamicOutcome::Nonconverged`].
+    pub nonconverged: bool,
     pub coll_cause: String,
     pub coll_story: usize,
     pub coll_time_s: f64,
     pub max_idr_at_coll: f64,
     pub peak_idrs: Vec<f64>,
     pub roof_max_m: f64,
+    /// Exact timestamp (s) of the accepted substep achieving `roof_max_m`.
+    pub roof_peak_time_s: f64,
     pub roof_trace: Vec<f64>,
+    /// Exact strictly-ascending timestamps (s) paired 1-to-1 with `roof_trace`,
+    /// preserving accepted-substep interior peaks and fractional crossing times.
+    pub roof_trace_times_s: Vec<f64>,
     pub w_ext_j: f64,
     pub e_kin_j: f64,
     pub w_int_j: f64,
     pub d_visc_j: f64,
-    pub energy_residual: f64,
-    pub max_step_force_res_rel: f64,
-    pub max_step_energy_defect: f64,
+    /// `None` if zero substeps were accepted (e.g., failure on step 0).
+    pub energy_residual: Option<f64>,
+    /// `None` if zero substeps were accepted.
+    pub max_step_force_res_rel: Option<f64>,
+    pub max_step_energy_defect: Option<f64>,
     pub max_beam_hinge_rad: f64,
     pub max_col_hinge_rad: f64,
+    pub accepted_substeps: usize,
+    pub accepted_duration_s: f64,
+    pub fallback_episodes: usize,
     pub substep_fallbacks: usize,
+    pub attempted_substeps: usize,
     pub max_newton_iters: usize,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct BootstrapCI {
     pub point: f64,
     pub ci95: [f64; 2],
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StatKind {
+    Mean,
+    GeometricMean,
+    Median,
+}
+
+/// Configuration for the shared single-record IDA hunt-and-bisect routine (P0 #10, P1 #18).
+/// Assumes monotonic collapse onset with increasing intensity `Sa(T1)`.
+#[derive(Clone, Copy, Debug)]
+pub struct IdaBracketConfig {
+    pub sa_init_g: f64,
+    pub sa_ceiling_g: f64,
+    pub min_bisect: usize,
+    pub max_bisect: usize,
+    pub rel_tol: Option<f64>,
+    pub collapse_idr: f64,
+}
+
+impl IdaBracketConfig {
+    pub fn standard(n_bisect: usize, rel_tol: Option<f64>) -> Result<Self, String> {
+        let max_bisect = if rel_tol.is_some() {
+            n_bisect.max(15)
+        } else {
+            n_bisect
+        };
+        let cfg = Self {
+            sa_init_g: 0.5,
+            sa_ceiling_g: 16.0,
+            min_bisect: n_bisect,
+            max_bisect,
+            rel_tol,
+            collapse_idr: 0.10,
+        };
+        cfg.validate()?;
+        Ok(cfg)
+    }
+
+    pub fn validate(&self) -> Result<(), String> {
+        if !self.sa_init_g.is_finite() || self.sa_init_g <= 0.0 {
+            return Err(format!("Invalid sa_init_g={}", self.sa_init_g));
+        }
+        if !self.sa_ceiling_g.is_finite() || self.sa_ceiling_g < self.sa_init_g {
+            return Err(format!(
+                "Invalid sa_ceiling_g={} < sa_init_g={}",
+                self.sa_ceiling_g, self.sa_init_g
+            ));
+        }
+        if self.max_bisect > MAX_IDA_BISECT {
+            return Err(format!(
+                "max_bisect={} exceeds MAX_IDA_BISECT={MAX_IDA_BISECT}",
+                self.max_bisect
+            ));
+        }
+        if self.min_bisect > self.max_bisect {
+            return Err(format!(
+                "min_bisect={} exceeds max_bisect={}",
+                self.min_bisect, self.max_bisect
+            ));
+        }
+        if let Some(rtol) = self.rel_tol {
+            if !rtol.is_finite() || rtol <= 0.0 || rtol >= 1.0 {
+                return Err(format!("rel_tol={rtol} must be finite and in (0, 1)"));
+            }
+        }
+        if !self.collapse_idr.is_finite() || self.collapse_idr <= 0.0 {
+            return Err(format!("Invalid collapse_idr={}", self.collapse_idr));
+        }
+        Ok(())
+    }
+}
+
+/// Explicit outcome of a single-record IDA hunt-and-bisect bracket (P0 #2, P0 #10, P1 #18).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum RecordBracketStatus {
+    /// Verified physical [`DynamicOutcome::DriftCrossing`] bracket meeting configured tolerance.
+    Collapsed {
+        sa_lo_g: f64,
+        sa_hi_g: f64,
+        story: usize,
+        time_s: f64,
+        max_idr: f64,
+    },
+    /// Survived all intensities up to and including `ceiling_g`.
+    RightCensored { sa_lo_g: f64, ceiling_g: f64 },
+    /// Could not verify a physical drift-crossing bracket (e.g., `Nonconverged`, midpoint
+    /// stagnation, or tolerance not satisfied within `max_bisect`).
+    Unresolved {
+        sa_lo_g: f64,
+        sa_hi_g: Option<f64>,
+        reason: String,
+    },
+}
+
+/// Complete single-record IDA output shared by suite runs and adjudication workflows.
+#[derive(Clone, Debug)]
+pub struct RecordBracketResult {
+    pub record_id: String,
+    pub status: RecordBracketStatus,
+    pub last_surv_eres: Option<f64>,
+    pub last_coll_eres: Option<f64>,
+    pub last_coll_fres: Option<f64>,
+    pub attempt_eres: Vec<f64>,
+    pub attempt_fres_max: Option<f64>,
+    pub n_nonconverged_attempts: usize,
+    pub runs: usize,
+}
+
+/// Shared hunt-and-bisect single-record IDA bracket solver.
+///
+/// Crucially:
+/// - Rejects zero-motion / invalid records upfront via [`compute_intensity_scale`].
+/// - Only a verified [`DynamicOutcome::DriftCrossing`] establishes a physical upper bound.
+/// - [`DynamicOutcome::Nonconverged`] NEVER lowers `sa_hi` and NEVER fakes a collapse story.
+/// - Surviving up to `cfg.sa_ceiling_g` returns [`RecordBracketStatus::RightCensored`] cleanly.
+pub fn bracket_record_collapse(
+    model: &SmfModel2D,
+    rec: &GroundMotionRecord,
+    damping_mode: DampingMode,
+    cfg: &IdaBracketConfig,
+) -> Result<RecordBracketResult, String> {
+    bracket_record_collapse_with_sa_raw(model, rec, damping_mode, cfg, None)
+}
+
+/// Variant of [`bracket_record_collapse`] accepting an optional common reference
+/// unscaled spectral ordinate `sa_raw_override` (`m/s^2`), enabling time-step refinement
+/// adjudication to vary only `dt` while holding physical ground-motion scaling fixed.
+pub fn bracket_record_collapse_with_sa_raw(
+    model: &SmfModel2D,
+    rec: &GroundMotionRecord,
+    damping_mode: DampingMode,
+    cfg: &IdaBracketConfig,
+    sa_raw_override: Option<f64>,
+) -> Result<RecordBracketResult, String> {
+    cfg.validate()?;
+    damping_mode.validate()?;
+    let t1 = model.modal.periods[0];
+    let sa_raw = match sa_raw_override {
+        Some(sr) => {
+            if !sr.is_finite() || sr <= 0.0 {
+                return Err(format!(
+                    "Record '{}': invalid sa_raw_override={sr} (must be finite and > 0)",
+                    rec.record_id
+                ));
+            }
+            sr
+        }
+        None => compute_intensity_scale(rec, t1, 0.05, G_ACC)?.0,
+    };
+
+    let init_cap = cfg
+        .max_bisect
+        .checked_add(8)
+        .ok_or_else(|| format!("max_bisect capacity overflow: {}", cfg.max_bisect))?;
+    let mut attempt_eres: Vec<f64> = Vec::new();
+    attempt_eres
+        .try_reserve_exact(init_cap)
+        .map_err(|e| format!("Failed reserving attempt_eres ({init_cap}): {e}"))?;
+
+    let mut sa_lo_g = 0.0_f64;
+    let mut sa_try_g = cfg.sa_init_g;
+    let mut last_surv_eres: Option<f64> = None;
+    let mut attempt_fres_max: Option<f64> = None;
+    let mut n_nonconverged_attempts = 0usize;
+    let mut runs = 0usize;
+
+    let mut eval_at = |sa_g: f64| -> Result<TimeHistoryResult, String> {
+        let scale = (sa_g * G_ACC) / sa_raw;
+        if !scale.is_finite() || scale <= 0.0 {
+            return Err(format!(
+                "Record '{}': invalid scale {scale} at Sa={sa_g}g",
+                rec.record_id
+            ));
+        }
+        let res = model.run_time_history(
+            &rec.accel_ms2,
+            rec.dt_s,
+            scale,
+            damping_mode,
+            cfg.collapse_idr,
+            false,
+        )?;
+        runs += 1;
+        if let Some(er) = res.energy_residual {
+            attempt_eres.push(er);
+        }
+        if let Some(fr) = res.max_step_force_res_rel {
+            attempt_fres_max = Some(attempt_fres_max.map_or(fr, |p| p.max(fr)));
+        }
+        if res.nonconverged {
+            n_nonconverged_attempts += 1;
+        }
+        Ok(res)
+    };
+
+    // 1. Hunt phase up to cfg.sa_ceiling_g (inclusive)
+    let (mut hi, mut coll_meta) = loop {
+        let res = eval_at(sa_try_g)?;
+        match res.outcome {
+            DynamicOutcome::Survived => {
+                last_surv_eres = res.energy_residual;
+                sa_lo_g = sa_try_g;
+                if sa_try_g >= cfg.sa_ceiling_g {
+                    return Ok(RecordBracketResult {
+                        record_id: rec.record_id.clone(),
+                        status: RecordBracketStatus::RightCensored {
+                            sa_lo_g,
+                            ceiling_g: cfg.sa_ceiling_g,
+                        },
+                        last_surv_eres,
+                        last_coll_eres: None,
+                        last_coll_fres: None,
+                        attempt_eres,
+                        attempt_fres_max,
+                        n_nonconverged_attempts,
+                        runs,
+                    });
+                }
+                sa_try_g = (sa_try_g * 2.0).min(cfg.sa_ceiling_g);
+            }
+            DynamicOutcome::DriftCrossing {
+                story,
+                time_s,
+                peak_idr,
+            } => {
+                break (
+                    sa_try_g,
+                    (
+                        story,
+                        time_s,
+                        peak_idr,
+                        res.energy_residual,
+                        res.max_step_force_res_rel,
+                    ),
+                );
+            }
+            DynamicOutcome::Nonconverged { failed_step, .. } => {
+                return Ok(RecordBracketResult {
+                    record_id: rec.record_id.clone(),
+                    status: RecordBracketStatus::Unresolved {
+                        sa_lo_g,
+                        sa_hi_g: None,
+                        reason: format!("nonconverged_hunt_at_{sa_try_g:.6}g_step_{failed_step}"),
+                    },
+                    last_surv_eres,
+                    last_coll_eres: None,
+                    last_coll_fres: None,
+                    attempt_eres,
+                    attempt_fres_max,
+                    n_nonconverged_attempts,
+                    runs,
+                });
+            }
+        }
+    };
+
+    // 2. Bisection phase strictly between verified survival `sa_lo_g` and verified crossing `hi`
+    for b_iter in 0..cfg.max_bisect {
+        if b_iter >= cfg.min_bisect {
+            if let Some(rtol) = cfg.rel_tol {
+                if hi > 0.0 && (hi - sa_lo_g) / hi <= rtol {
+                    break;
+                }
+            }
+        }
+        let mid = 0.5 * (sa_lo_g + hi);
+        if mid <= sa_lo_g || mid >= hi {
+            // Floating-point midpoint stagnation
+            return Ok(RecordBracketResult {
+                record_id: rec.record_id.clone(),
+                status: RecordBracketStatus::Unresolved {
+                    sa_lo_g,
+                    sa_hi_g: Some(hi),
+                    reason: "midpoint_stagnation".to_string(),
+                },
+                last_surv_eres,
+                last_coll_eres: coll_meta.3,
+                last_coll_fres: coll_meta.4,
+                attempt_eres,
+                attempt_fres_max,
+                n_nonconverged_attempts,
+                runs,
+            });
+        }
+        let res = eval_at(mid)?;
+        match res.outcome {
+            DynamicOutcome::Survived => {
+                sa_lo_g = mid;
+                last_surv_eres = res.energy_residual;
+            }
+            DynamicOutcome::DriftCrossing {
+                story,
+                time_s,
+                peak_idr,
+            } => {
+                hi = mid;
+                coll_meta = (
+                    story,
+                    time_s,
+                    peak_idr,
+                    res.energy_residual,
+                    res.max_step_force_res_rel,
+                );
+            }
+            DynamicOutcome::Nonconverged { failed_step, .. } => {
+                return Ok(RecordBracketResult {
+                    record_id: rec.record_id.clone(),
+                    status: RecordBracketStatus::Unresolved {
+                        sa_lo_g,
+                        sa_hi_g: Some(hi),
+                        reason: format!("nonconverged_bisect_at_{mid:.6}g_step_{failed_step}"),
+                    },
+                    last_surv_eres,
+                    last_coll_eres: coll_meta.3,
+                    last_coll_fres: coll_meta.4,
+                    attempt_eres,
+                    attempt_fres_max,
+                    n_nonconverged_attempts,
+                    runs,
+                });
+            }
+        }
+    }
+
+    // Verify tolerance postcondition explicitly when rel_tol is requested (P1 #18)
+    if let Some(rtol) = cfg.rel_tol {
+        let rel_w = (hi - sa_lo_g) / hi.max(f64::MIN_POSITIVE);
+        if rel_w > rtol {
+            return Ok(RecordBracketResult {
+                record_id: rec.record_id.clone(),
+                status: RecordBracketStatus::Unresolved {
+                    sa_lo_g,
+                    sa_hi_g: Some(hi),
+                    reason: format!(
+                        "rel_tol_not_met: width={:.4}% > tol={:.4}% after {} bisections",
+                        100.0 * rel_w,
+                        100.0 * rtol,
+                        cfg.max_bisect
+                    ),
+                },
+                last_surv_eres,
+                last_coll_eres: coll_meta.3,
+                last_coll_fres: coll_meta.4,
+                attempt_eres,
+                attempt_fres_max,
+                n_nonconverged_attempts,
+                runs,
+            });
+        }
+    }
+
+    let (story, time_s, max_idr, last_coll_eres, last_coll_fres) = coll_meta;
+    Ok(RecordBracketResult {
+        record_id: rec.record_id.clone(),
+        status: RecordBracketStatus::Collapsed {
+            sa_lo_g,
+            sa_hi_g: hi,
+            story,
+            time_s,
+            max_idr,
+        },
+        last_surv_eres,
+        last_coll_eres,
+        last_coll_fres,
+        attempt_eres,
+        attempt_fres_max,
+        n_nonconverged_attempts,
+        runs,
+    })
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct RegimeSummary {
     pub n_records: usize,
-    pub sa_coll_g_gm: f64,
-    pub sa_coll_g_median: f64,
-    pub upper_half_coll_frac: f64,
+    pub n_resolved: usize,
+    pub n_censored: usize,
+    pub n_unresolved: usize,
+    pub sa_coll_g_gm: Option<f64>,
+    pub sa_coll_g_median: Option<f64>,
+    pub upper_half_coll_frac: Option<f64>,
     pub story_collapse_hist: Vec<usize>,
 }
 
@@ -3431,7 +6200,11 @@ pub struct RegimeSummary {
 pub struct IdaSuiteResult {
     pub n_stories: usize,
     pub variant: String,
+    /// Human-readable display label (rounded to 4 decimal places); see `damping_mode`
+    /// for exact serialized damping coefficients.
     pub damping_label: String,
+    /// Exact serialized damping specification for lossless recovery.
+    pub damping_mode: DampingMode,
     pub steel_tons: f64,
     pub periods_s: Vec<f64>,
     pub eigen_residuals: Vec<f64>,
@@ -3443,38 +6216,49 @@ pub struct IdaSuiteResult {
     pub cols_ext: Vec<String>,
     pub cols_int: Vec<String>,
     pub compliance: ComplianceAudit,
-    pub sa_coll_g_median_all: BootstrapCI,
-    pub sa_coll_g_gm_all: BootstrapCI,
-    pub upper_half_coll_frac_all: BootstrapCI,
-    pub sa_coll_g_gm_train15: BootstrapCI,
-    pub sa_coll_g_gm_heldout6: BootstrapCI,
-    pub upper_half_coll_frac_heldout6: f64,
+    /// Aggregate collapse statistics computed strictly when ALL records in the group
+    /// resolved to verified physical collapses (`None` if empty or censored/unresolved).
+    pub sa_coll_g_median_all: Option<BootstrapCI>,
+    pub sa_coll_g_gm_all: Option<BootstrapCI>,
+    pub upper_half_coll_frac_all: Option<BootstrapCI>,
+    pub sa_coll_g_gm_train15: Option<BootstrapCI>,
+    pub sa_coll_g_gm_heldout6: Option<BootstrapCI>,
+    pub upper_half_coll_frac_heldout6: Option<f64>,
+    /// Physical collapse story histogram (contains ONLY verified `DriftCrossing` stories).
     pub story_collapse_hist: Vec<usize>,
     pub regimes: BTreeMap<String, RegimeSummary>,
-    pub energy_res_median_precollapse: f64,
-    pub energy_res_p95_precollapse: f64,
-    pub energy_res_max_precollapse: f64,
-    pub all_attempts_eres_median: f64,
-    pub all_attempts_eres_p95: f64,
-    pub all_attempts_eres_max: f64,
-    pub all_attempts_force_res_max: f64,
+    pub energy_res_median_precollapse: Option<f64>,
+    pub energy_res_p95_precollapse: Option<f64>,
+    pub energy_res_max_precollapse: Option<f64>,
+    pub all_attempts_eres_median: Option<f64>,
+    pub all_attempts_eres_p95: Option<f64>,
+    pub all_attempts_eres_max: Option<f64>,
+    pub all_attempts_force_res_max: Option<f64>,
     pub n_coll_drift_threshold: usize,
-    pub n_coll_numerical_failure: usize,
-    pub n_censored_16g: usize,
-    pub max_bracket_rel_width_pct: f64,
-    pub median_bracket_rel_width_pct: f64,
+    pub n_unresolved: usize,
+    /// Configured IDA intensity ceiling `cfg.sa_ceiling_g` at which right-censoring occurred.
+    pub censor_ceiling_g: f64,
+    /// Number of records right-censored at `censor_ceiling_g`.
+    #[serde(alias = "n_censored_16g")]
+    pub n_censored: usize,
+    pub max_bracket_rel_width_pct: Option<f64>,
+    pub median_bracket_rel_width_pct: Option<f64>,
     pub total_runs: usize,
-    pub elapsed_s: f64,
+    /// Wall-clock duration in seconds (`None` on `wasm32` where host clock is unavailable).
+    pub elapsed_s: Option<f64>,
     pub per_record_ids: Vec<String>,
-    pub per_record_sa_coll_g: Vec<f64>,
+    pub per_record_status: Vec<RecordBracketStatus>,
+    pub per_record_sa_coll_g: Vec<Option<f64>>,
     pub per_record_sa_lo_g: Vec<f64>,
-    pub per_record_coll_story: Vec<usize>,
+    pub per_record_coll_story: Vec<Option<usize>>,
     pub per_record_coll_cause: Vec<String>,
-    pub per_record_max_idr_at_coll: Vec<f64>,
+    pub per_record_max_idr_at_coll: Vec<Option<f64>>,
 }
 
-/// Deterministic splitmix64 PRNG for reproducible event-clustered bootstrap CIs.
+/// Deterministic splitmix64 PRNG using u64 rejection sampling so draws are identical
+/// across `x86_64` and `wasm32` (P1 #21).
 struct SplitMix64(u64);
+
 impl SplitMix64 {
     fn next_u64(&mut self) -> u64 {
         self.0 = self.0.wrapping_add(0x9e3779b97f4a7c15);
@@ -3483,95 +6267,209 @@ impl SplitMix64 {
         z = (z ^ (z >> 27)).wrapping_mul(0x94d049bb133111eb);
         z ^ (z >> 31)
     }
-    fn next_usize(&mut self, bound: usize) -> usize {
-        (self.next_u64() as usize) % bound
-    }
-}
 
-fn calc_stat(vals: &[f64], stat: &str) -> f64 {
-    if vals.is_empty() {
-        return 0.0;
-    }
-    match stat {
-        "mean" => vals.iter().sum::<f64>() / (vals.len() as f64),
-        "gm" => {
-            let m = vals
-                .iter()
-                .map(|&v| v.max(1e-12).ln())
-                .sum::<f64>()
-                / (vals.len() as f64);
-            m.exp()
-        }
-        "median" => {
-            let mut s = vals.to_vec();
-            s.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
-            let m = s.len();
-            if m % 2 == 1 {
-                s[m / 2]
-            } else {
-                0.5 * (s[m / 2 - 1] + s[m / 2])
+    /// Unbiased bounded integer draw strictly in `u64` (word-size independent).
+    fn next_index(&mut self, bound: usize) -> usize {
+        debug_assert!(bound > 0);
+        let b = bound as u64;
+        let zone = u64::MAX - (u64::MAX % b);
+        loop {
+            let x = self.next_u64();
+            if x < zone {
+                return (x % b) as usize;
             }
         }
-        _ => panic!("Unknown stat: {stat}"),
     }
 }
 
+/// Overflow-resistant linear-interpolation quantile over a non-empty sorted slice of
+/// finite values. Guarantees that `q = 0.5` averages the two middle elements for even
+/// counts without overflowing `hi - lo` (e.g. `[-f64::MAX, f64::MAX]` -> `0.0`), and
+/// returns `None` on empty slices or nonfinite endpoints/outputs.
+pub fn quantile_sorted(sorted: &[f64], q: f64) -> Option<f64> {
+    if sorted.is_empty() || !q.is_finite() {
+        return None;
+    }
+    let qc = q.clamp(0.0, 1.0);
+    let n = sorted.len();
+    if n == 1 {
+        return if sorted[0].is_finite() {
+            Some(sorted[0])
+        } else {
+            None
+        };
+    }
+    let pos = qc * ((n - 1) as f64);
+    let lo = pos.floor() as usize;
+    let hi = pos.ceil() as usize;
+    let a = sorted[lo];
+    let b = sorted[hi];
+    if !a.is_finite() || !b.is_finite() {
+        return None;
+    }
+    if lo == hi {
+        return Some(a);
+    }
+    let frac = pos - (lo as f64);
+    let diff = b - a;
+    let val = if diff.is_finite() {
+        a + frac * diff
+    } else {
+        (1.0 - frac) * a + frac * b
+    };
+    if val.is_finite() {
+        Some(val)
+    } else {
+        None
+    }
+}
+
+fn calc_stat_checked(vals: &[f64], stat: StatKind) -> Result<f64, String> {
+    if vals.is_empty() {
+        return Err("Cannot compute statistic of empty slice".into());
+    }
+    for (i, &v) in vals.iter().enumerate() {
+        if !v.is_finite() {
+            return Err(format!("Nonfinite observation vals[{i}] = {v}"));
+        }
+    }
+    let res = match stat {
+        StatKind::Mean => {
+            // Overflow-resistant max-scaled mean (e.g., [f64::MAX, f64::MAX] -> f64::MAX)
+            let max_abs = vals.iter().map(|v| v.abs()).fold(0.0_f64, f64::max);
+            if max_abs == 0.0 {
+                0.0
+            } else {
+                let scaled_mean =
+                    vals.iter().map(|&v| v / max_abs).sum::<f64>() / (vals.len() as f64);
+                max_abs * scaled_mean
+            }
+        }
+        StatKind::GeometricMean => {
+            let n_f = vals.len() as f64;
+            let mut mean_ln = 0.0_f64;
+            let mut max_v = 0.0_f64;
+            for (i, &v) in vals.iter().enumerate() {
+                if v <= 0.0 {
+                    return Err(format!(
+                        "GeometricMean requires strictly positive values (vals[{i}]={v})"
+                    ));
+                }
+                if v > max_v {
+                    max_v = v;
+                }
+                mean_ln += v.ln() / n_f;
+            }
+            let direct = mean_ln.exp();
+            if direct.is_finite() && direct > 0.0 {
+                direct
+            } else {
+                // Overflow-resistant log-shift fallback relative to max_v
+                let ln_max = max_v.ln();
+                let delta_mean: f64 = vals.iter().map(|&v| (v.ln() - ln_max) / n_f).sum();
+                max_v * delta_mean.exp()
+            }
+        }
+        StatKind::Median => {
+            let mut s = Vec::new();
+            s.try_reserve_exact(vals.len())
+                .map_err(|e| format!("Failed reserving median buffer: {e}"))?;
+            s.extend_from_slice(vals);
+            s.sort_by(|a, b| a.total_cmp(b));
+            quantile_sorted(&s, 0.5)
+                .ok_or_else(|| "Nonfinite or empty median computation".to_string())?
+        }
+    };
+    if !res.is_finite() {
+        return Err(format!("Computed statistic {stat:?} is nonfinite ({res})"));
+    }
+    Ok(res)
+}
+
+/// Fallible, cross-architecture deterministic event-clustered bootstrap 95% CI.
+///
+/// Cluster-index draws use `SplitMix64` with `u64` rejection sampling over `BTreeMap`-ordered
+/// event clusters, guaranteeing bit-identical integer resampling sequences on `wasm32` and
+/// 64-bit native targets. For `StatKind::Mean` and `StatKind::Median`, point and CI values
+/// are deterministic across targets; for `StatKind::GeometricMean`, platform `libm`
+/// transcendental `ln`/`exp` implementations agree within `<= 1e-14` relative tolerance.
 pub fn cluster_bootstrap_ci(
     vals: &[f64],
     ev_ids: &[String],
-    stat: &str,
+    stat: StatKind,
     n_boot: usize,
     seed: u64,
-) -> BootstrapCI {
+) -> Result<BootstrapCI, String> {
+    if vals.len() != ev_ids.len() {
+        return Err(format!(
+            "cluster_bootstrap_ci length mismatch: vals.len()={} != ev_ids.len()={}",
+            vals.len(),
+            ev_ids.len()
+        ));
+    }
+    if vals.is_empty() {
+        return Err("cluster_bootstrap_ci requires at least one observation".into());
+    }
+    if n_boot == 0 || n_boot > MAX_BOOTSTRAP_REPLICATES {
+        return Err(format!(
+            "cluster_bootstrap_ci n_boot={n_boot} must be in 1..={MAX_BOOTSTRAP_REPLICATES}"
+        ));
+    }
+    let pt = calc_stat_checked(vals, stat)?;
+
     let mut map: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
     for (idx, ev) in ev_ids.iter().enumerate() {
         map.entry(ev.as_str()).or_default().push(idx);
     }
     let clusters: Vec<Vec<usize>> = map.into_values().collect();
     let n_cl = clusters.len();
-    let pt = calc_stat(vals, stat);
-    if n_cl == 0 {
-        return BootstrapCI {
-            point: pt,
-            ci95: [pt, pt],
-        };
-    }
 
     let mut rng = SplitMix64(seed);
-    let mut boots = Vec::with_capacity(n_boot);
-    let mut sample = Vec::with_capacity(vals.len());
+    let mut boots = Vec::new();
+    boots
+        .try_reserve_exact(n_boot)
+        .map_err(|e| format!("Failed reserving bootstrap replicates ({n_boot}): {e}"))?;
+    let mut sample = Vec::new();
+    sample
+        .try_reserve_exact(vals.len())
+        .map_err(|e| format!("Failed reserving bootstrap sample buffer: {e}"))?;
     for _ in 0..n_boot {
         sample.clear();
         for _ in 0..n_cl {
-            let c = rng.next_usize(n_cl);
+            let c = rng.next_index(n_cl);
             for &idx in &clusters[c] {
                 sample.push(vals[idx]);
             }
         }
-        boots.push(calc_stat(&sample, stat));
+        let bstat = calc_stat_checked(&sample, stat)?;
+        boots.push(bstat);
     }
-    boots.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
-    let lo = boots[((0.025 * (n_boot - 1) as f64).round() as usize).min(n_boot - 1)];
-    let hi = boots[((0.975 * (n_boot - 1) as f64).round() as usize).min(n_boot - 1)];
-    BootstrapCI {
+    boots.sort_by(|a, b| a.total_cmp(b));
+    let lo = quantile_sorted(&boots, 0.025)
+        .ok_or_else(|| "Nonfinite lower bootstrap quantile".to_string())?;
+    let hi = quantile_sorted(&boots, 0.975)
+        .ok_or_else(|| "Nonfinite upper bootstrap quantile".to_string())?;
+    if !pt.is_finite() || !lo.is_finite() || !hi.is_finite() {
+        return Err("Nonfinite bootstrap confidence interval bound".into());
+    }
+    Ok(BootstrapCI {
         point: pt,
         ci95: [lo, hi],
-    }
+    })
 }
 
-/// Run full parallel 149-EQ Incremental Dynamic Analysis (IDA) natively in Stabileo.
+/// Run full parallel/serial Incremental Dynamic Analysis (IDA) natively in Stabileo.
 pub fn run_ida_suite(
     model: &SmfModel2D,
     damping_mode: DampingMode,
     catalog: &[GroundMotionRecord],
     n_bisect: usize,
 ) -> Result<IdaSuiteResult, String> {
-    run_ida_suite_rel(model, damping_mode, catalog, n_bisect, None)
+    let cfg = IdaBracketConfig::standard(n_bisect, None)?;
+    run_ida_suite_with_config(model, damping_mode, catalog, &cfg)
 }
 
-/// Run full parallel 149-EQ IDA with full all-attempt energy & force-residual certification,
-/// substep drift-vs-numfail adjudication, and optional adaptive relative bracket tolerance
-/// (`rel_tol = Some(0.01)` guarantees `(hi - lo)/hi <= 1.0%` at all heights including 20-story).
+/// Run full IDA with optional relative bracket tolerance `rel_tol` (e.g. `Some(0.01)`).
 pub fn run_ida_suite_rel(
     model: &SmfModel2D,
     damping_mode: DampingMode,
@@ -3579,255 +6477,303 @@ pub fn run_ida_suite_rel(
     n_bisect: usize,
     rel_tol: Option<f64>,
 ) -> Result<IdaSuiteResult, String> {
+    let cfg = IdaBracketConfig::standard(n_bisect, rel_tol)?;
+    run_ida_suite_with_config(model, damping_mode, catalog, &cfg)
+}
+
+/// Full IDA suite driver using [`bracket_record_collapse`] with censor-aware and
+/// nonconvergence-safe statistics (never discards per-record bounds on censoring and
+/// never injects `Nonconverged` failures into physical collapse histograms or CIs).
+pub fn run_ida_suite_with_config(
+    model: &SmfModel2D,
+    damping_mode: DampingMode,
+    catalog: &[GroundMotionRecord],
+    cfg: &IdaBracketConfig,
+) -> Result<IdaSuiteResult, String> {
+    if catalog.is_empty() {
+        return Err("run_ida_suite requires a non-empty ground-motion catalog".into());
+    }
+    // Enforce unique record_id identity contract at the shared library entry point
+    let mut seen_ids = std::collections::BTreeSet::new();
+    for rec in catalog {
+        if !seen_ids.insert(rec.record_id.as_str()) {
+            return Err(format!(
+                "Duplicate record_id '{}' in run_ida_suite catalog",
+                rec.record_id
+            ));
+        }
+    }
+    cfg.validate()?;
+    damping_mode.validate()?;
+
+    #[cfg(not(target_arch = "wasm32"))]
     let t0 = std::time::Instant::now();
+
     let n = model.spec.n_stories;
-    let t1 = model.modal.periods[0];
     let compliance = model.audit_code_compliance()?;
     let (ray_init_zetas, ray_init_offdiag) = match damping_mode {
-        DampingMode::RayleighTangent { zeta } => model.compute_rayleigh_modal_projections(zeta),
+        DampingMode::RayleighTangent { zeta } => model.compute_rayleigh_modal_projections(zeta)?,
         _ => (Vec::new(), 0.0),
     };
 
-    struct PerRecOut {
-        sa_hi_g: f64,
-        sa_lo_g: f64,
-        story: usize,
-        cause: String,
-        max_idr_at_coll: f64,
-        last_surv_eres: f64,
-        has_surv: bool,
-        censored_16g: bool,
-        attempt_eres: Vec<f64>,
-        attempt_fres_max: f64,
-        runs: usize,
-    }
-
-    let solve_record = |rec: &GroundMotionRecord| -> PerRecOut {
-        let sa_raw = sdof_sa_exact(&rec.accel_ms2, rec.dt_s, t1, 0.05);
-        let mut lo = 0.0_f64;
-        let mut hi = 0.5 * G_ACC;
-        let mut last_story = 0usize;
-        let mut last_cause = "none".to_string();
-        let mut last_idr = 0.0_f64;
-        let mut best_pre_eres = 0.0_f64;
-        let mut has_surv = false;
-        let mut censored_16g = false;
-        let mut attempt_eres: Vec<f64> = Vec::with_capacity(20);
-        let mut attempt_fres_max = 0.0_f64;
-        let mut runs = 0usize;
-
-        for _ in 0..7 {
-            let res = model.run_time_history(
-                &rec.accel_ms2,
-                rec.dt_s,
-                hi / sa_raw,
-                damping_mode,
-                0.10,
-                false,
-            );
-            runs += 1;
-            attempt_eres.push(res.energy_residual);
-            attempt_fres_max = attempt_fres_max.max(res.max_step_force_res_rel);
-            if res.collapsed {
-                last_story = res.coll_story;
-                last_cause = res.coll_cause;
-                last_idr = res.max_idr_at_coll;
-                break;
-            }
-            best_pre_eres = res.energy_residual;
-            has_surv = true;
-            lo = hi;
-            hi *= 2.0;
-            if hi > 16.0 * G_ACC {
-                censored_16g = true;
-                return PerRecOut {
-                    sa_hi_g: 16.0,
-                    sa_lo_g: lo / G_ACC,
-                    story: 0,
-                    cause: "censored_16g".to_string(),
-                    max_idr_at_coll: 0.0,
-                    last_surv_eres: best_pre_eres,
-                    has_surv,
-                    censored_16g,
-                    attempt_eres,
-                    attempt_fres_max,
-                    runs,
-                };
-            }
-        }
-        let max_bisect = if rel_tol.is_some() { 15usize } else { n_bisect };
-        for b_iter in 0..max_bisect {
-            if b_iter >= n_bisect {
-                if let Some(rtol) = rel_tol {
-                    if hi > 0.0 && (hi - lo) / hi <= rtol {
-                        break;
-                    }
-                }
-            }
-            let mid = 0.5 * (lo + hi);
-            let res = model.run_time_history(
-                &rec.accel_ms2,
-                rec.dt_s,
-                mid / sa_raw,
-                damping_mode,
-                0.10,
-                false,
-            );
-            runs += 1;
-            attempt_eres.push(res.energy_residual);
-            attempt_fres_max = attempt_fres_max.max(res.max_step_force_res_rel);
-            if res.collapsed {
-                hi = mid;
-                last_story = res.coll_story;
-                last_cause = res.coll_cause;
-                last_idr = res.max_idr_at_coll;
-            } else {
-                lo = mid;
-                best_pre_eres = res.energy_residual;
-                has_surv = true;
-            }
-        }
-        PerRecOut {
-            sa_hi_g: hi / G_ACC,
-            sa_lo_g: lo / G_ACC,
-            story: last_story,
-            cause: last_cause,
-            max_idr_at_coll: last_idr,
-            last_surv_eres: best_pre_eres,
-            has_surv,
-            censored_16g,
-            attempt_eres,
-            attempt_fres_max,
-            runs,
-        }
-    };
-
     #[cfg(feature = "parallel")]
-    let per_rec: Vec<PerRecOut> = catalog.par_iter().map(solve_record).collect();
+    let per_rec_res: Result<Vec<RecordBracketResult>, String> = catalog
+        .par_iter()
+        .map(|rec| bracket_record_collapse(model, rec, damping_mode, cfg))
+        .collect();
     #[cfg(not(feature = "parallel"))]
-    let per_rec: Vec<PerRecOut> = catalog.iter().map(solve_record).collect();
-
-    let n_censored_16g = per_rec.iter().filter(|x| x.censored_16g).count();
-    if n_censored_16g > 0 {
-        return Err(format!("IDA encountered {n_censored_16g} censored records exceeding 16g"));
-    }
-
-    let rec_ids: Vec<String> = catalog.iter().map(|r| r.record_id.clone()).collect();
-    let sa_coll: Vec<f64> = per_rec.iter().map(|x| x.sa_hi_g).collect();
-    let sa_lo_vec: Vec<f64> = per_rec.iter().map(|x| x.sa_lo_g).collect();
-    let stories: Vec<usize> = per_rec.iter().map(|x| x.story).collect();
-    let causes: Vec<String> = per_rec.iter().map(|x| x.cause.clone()).collect();
-    let max_idrs_coll: Vec<f64> = per_rec.iter().map(|x| x.max_idr_at_coll).collect();
-    let n_coll_drift_threshold = causes.iter().filter(|c| c.as_str() == "drift_threshold").count();
-    let n_coll_numerical_failure = causes.iter().filter(|c| c.as_str() == "numerical_failure").count();
-
-    let mut bracket_widths: Vec<f64> = per_rec
+    let per_rec_res: Result<Vec<RecordBracketResult>, String> = catalog
         .iter()
-        .map(|x| 100.0 * (x.sa_hi_g - x.sa_lo_g) / x.sa_hi_g.max(1e-12))
+        .map(|rec| bracket_record_collapse(model, rec, damping_mode, cfg))
         .collect();
-    bracket_widths.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
-    let median_bracket_rel_width_pct = bracket_widths[bracket_widths.len() / 2];
-    let max_bracket_rel_width_pct = *bracket_widths.last().unwrap_or(&0.0);
+    let per_rec = per_rec_res?;
 
-    // Last-surviving-run E_res (for surviving records)
-    let mut eres_pre: Vec<f64> = per_rec
-        .iter()
-        .filter(|x| x.has_surv)
-        .map(|x| x.last_surv_eres)
-        .collect();
-    eres_pre.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
-    let m_er = eres_pre.len().max(1);
-    let eres_med = eres_pre.get(m_er / 2).copied().unwrap_or(0.0);
-    let eres_p95 = eres_pre
-        .get(((0.95 * (m_er - 1) as f64).round() as usize).min(m_er - 1))
-        .copied()
-        .unwrap_or(0.0);
-    let eres_max = *eres_pre.last().unwrap_or(&0.0);
+    let mut per_record_ids = Vec::with_capacity(catalog.len());
+    let mut per_record_status = Vec::with_capacity(catalog.len());
+    let mut per_record_sa_coll_g = Vec::with_capacity(catalog.len());
+    let mut per_record_sa_lo_g = Vec::with_capacity(catalog.len());
+    let mut per_record_coll_story = Vec::with_capacity(catalog.len());
+    let mut per_record_coll_cause = Vec::with_capacity(catalog.len());
+    let mut per_record_max_idr_at_coll = Vec::with_capacity(catalog.len());
 
-    // ALL-ATTEMPTS E_res & equilibrium force residual across EVERY SINGLE time-history run!
-    let mut all_eres: Vec<f64> = Vec::new();
-    let mut all_attempts_force_res_max = 0.0_f64;
+    let mut n_coll_drift_threshold = 0usize;
+    let mut n_censored = 0usize;
+    let mut n_unresolved = 0usize;
+    let mut story_hist = vec![0usize; n];
+    let mut bracket_widths = Vec::new();
+    let mut eres_pre = Vec::new();
+    let mut all_eres = Vec::new();
+    let mut all_attempts_force_res_max: Option<f64> = None;
     let mut total_runs = 0usize;
-    for x in &per_rec {
-        total_runs += x.runs;
-        all_eres.extend_from_slice(&x.attempt_eres);
-        all_attempts_force_res_max = all_attempts_force_res_max.max(x.attempt_fres_max);
-    }
-    all_eres.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
-    let m_all = all_eres.len().max(1);
-    let all_attempts_eres_median = all_eres.get(m_all / 2).copied().unwrap_or(0.0);
-    let all_attempts_eres_p95 = all_eres
-        .get(((0.95 * (m_all - 1) as f64).round() as usize).min(m_all - 1))
-        .copied()
-        .unwrap_or(0.0);
-    let all_attempts_eres_max = *all_eres.last().unwrap_or(&0.0);
 
-    let ev_ids: Vec<String> = catalog.iter().map(|r| r.event_id.clone()).collect();
-    let upper_mask: Vec<f64> = stories
-        .iter()
-        .map(|&s| if s > n / 2 { 1.0 } else { 0.0 })
-        .collect();
+    // Collect uncensored/resolved vectors strictly for clean complete subsets
+    let mut all_resolved_sa = Vec::new();
+    let mut all_resolved_upper = Vec::new();
+    let mut all_resolved_evs = Vec::new();
 
+    let mut tr_count = 0usize;
     let mut tr_vals = Vec::new();
     let mut tr_evs = Vec::new();
+
+    let mut ho_count = 0usize;
     let mut ho_vals = Vec::new();
     let mut ho_evs = Vec::new();
     let mut ho_upper = Vec::new();
-    for (i, rec) in catalog.iter().enumerate() {
-        if HELD_OUT_EVENTS.contains(&rec.event_id.as_str()) {
-            ho_vals.push(sa_coll[i]);
-            ho_evs.push(rec.event_id.clone());
-            ho_upper.push(upper_mask[i]);
-        } else {
-            tr_vals.push(sa_coll[i]);
-            tr_evs.push(rec.event_id.clone());
-        }
-    }
 
-    let mut story_hist = vec![0usize; n];
-    for &s in &stories {
-        if s >= 1 && s <= n {
-            story_hist[s - 1] += 1;
-        }
-    }
-
-    // Regime breakdown
     let mut reg_buckets: BTreeMap<String, Vec<usize>> = BTreeMap::new();
-    for (i, rec) in catalog.iter().enumerate() {
+
+    for (i, (rec, out)) in catalog.iter().zip(per_rec.iter()).enumerate() {
+        per_record_ids.push(rec.record_id.clone());
+        per_record_status.push(out.status.clone());
         reg_buckets.entry(rec.regime.clone()).or_default().push(i);
-    }
-    let mut regimes = BTreeMap::new();
-    for (reg, idxs) in reg_buckets {
-        let r_sa: Vec<f64> = idxs.iter().map(|&i| sa_coll[i]).collect();
-        let r_up: Vec<f64> = idxs.iter().map(|&i| upper_mask[i]).collect();
-        let mut r_hist = vec![0usize; n];
-        for &i in &idxs {
-            if stories[i] >= 1 && stories[i] <= n {
-                r_hist[stories[i] - 1] += 1;
+
+        total_runs += out.runs;
+        all_eres.extend_from_slice(&out.attempt_eres);
+        if let Some(fmax) = out.attempt_fres_max {
+            all_attempts_force_res_max =
+                Some(all_attempts_force_res_max.map_or(fmax, |p| p.max(fmax)));
+        }
+        if let Some(ep) = out.last_surv_eres {
+            eres_pre.push(ep);
+        }
+
+        let is_ho = HELD_OUT_EVENTS.contains(&rec.event_id.as_str());
+        if is_ho {
+            ho_count += 1;
+        } else {
+            tr_count += 1;
+        }
+
+        match &out.status {
+            RecordBracketStatus::Collapsed {
+                sa_lo_g,
+                sa_hi_g,
+                story,
+                max_idr,
+                ..
+            } => {
+                n_coll_drift_threshold += 1;
+                per_record_sa_coll_g.push(Some(*sa_hi_g));
+                per_record_sa_lo_g.push(*sa_lo_g);
+                per_record_coll_story.push(Some(*story));
+                per_record_coll_cause.push("drift_threshold".to_string());
+                per_record_max_idr_at_coll.push(Some(*max_idr));
+                bracket_widths.push(100.0 * (*sa_hi_g - *sa_lo_g) / sa_hi_g.max(1e-12));
+                if *story >= 1 && *story <= n {
+                    story_hist[*story - 1] += 1;
+                }
+                let up = if *story > n / 2 { 1.0 } else { 0.0 };
+                all_resolved_sa.push(*sa_hi_g);
+                all_resolved_upper.push(up);
+                all_resolved_evs.push(rec.event_id.clone());
+                if is_ho {
+                    ho_vals.push(*sa_hi_g);
+                    ho_evs.push(rec.event_id.clone());
+                    ho_upper.push(up);
+                } else {
+                    tr_vals.push(*sa_hi_g);
+                    tr_evs.push(rec.event_id.clone());
+                }
+            }
+            RecordBracketStatus::RightCensored { sa_lo_g, .. } => {
+                n_censored += 1;
+                per_record_sa_coll_g.push(None);
+                per_record_sa_lo_g.push(*sa_lo_g);
+                per_record_coll_story.push(None);
+                per_record_coll_cause.push("right_censored".to_string());
+                per_record_max_idr_at_coll.push(None);
+            }
+            RecordBracketStatus::Unresolved {
+                sa_lo_g, reason, ..
+            } => {
+                n_unresolved += 1;
+                per_record_sa_coll_g.push(None);
+                per_record_sa_lo_g.push(*sa_lo_g);
+                per_record_coll_story.push(None);
+                per_record_coll_cause.push(format!("unresolved:{reason}"));
+                per_record_max_idr_at_coll.push(None);
             }
         }
+    }
+
+    bracket_widths.sort_by(|a, b| a.total_cmp(b));
+    let median_bracket_rel_width_pct = quantile_sorted(&bracket_widths, 0.5);
+    let max_bracket_rel_width_pct = bracket_widths.last().copied();
+
+    eres_pre.sort_by(|a, b| a.total_cmp(b));
+    let energy_res_median_precollapse = quantile_sorted(&eres_pre, 0.5);
+    let energy_res_p95_precollapse = quantile_sorted(&eres_pre, 0.95);
+    let energy_res_max_precollapse = eres_pre.last().copied();
+
+    all_eres.sort_by(|a, b| a.total_cmp(b));
+    let all_attempts_eres_median = quantile_sorted(&all_eres, 0.5);
+    let all_attempts_eres_p95 = quantile_sorted(&all_eres, 0.95);
+    let all_attempts_eres_max = all_eres.last().copied();
+
+    // Uncensored aggregate statistics are reported ONLY when all records in that subset
+    // resolved to verified physical collapses (preventing silent censoring bias).
+    let all_complete = n_coll_drift_threshold == catalog.len();
+    let sa_coll_g_median_all = if all_complete {
+        Some(cluster_bootstrap_ci(
+            &all_resolved_sa,
+            &all_resolved_evs,
+            StatKind::Median,
+            4000,
+            2026,
+        )?)
+    } else {
+        None
+    };
+    let sa_coll_g_gm_all = if all_complete {
+        Some(cluster_bootstrap_ci(
+            &all_resolved_sa,
+            &all_resolved_evs,
+            StatKind::GeometricMean,
+            4000,
+            2026,
+        )?)
+    } else {
+        None
+    };
+    let upper_half_coll_frac_all = if all_complete {
+        Some(cluster_bootstrap_ci(
+            &all_resolved_upper,
+            &all_resolved_evs,
+            StatKind::Mean,
+            4000,
+            2026,
+        )?)
+    } else {
+        None
+    };
+
+    let sa_coll_g_gm_train15 = if tr_count > 0 && tr_vals.len() == tr_count {
+        Some(cluster_bootstrap_ci(
+            &tr_vals,
+            &tr_evs,
+            StatKind::GeometricMean,
+            4000,
+            2026,
+        )?)
+    } else {
+        None
+    };
+    let sa_coll_g_gm_heldout6 = if ho_count > 0 && ho_vals.len() == ho_count {
+        Some(cluster_bootstrap_ci(
+            &ho_vals,
+            &ho_evs,
+            StatKind::GeometricMean,
+            4000,
+            2026,
+        )?)
+    } else {
+        None
+    };
+    let upper_half_coll_frac_heldout6 = if ho_count > 0 && ho_upper.len() == ho_count {
+        Some(calc_stat_checked(&ho_upper, StatKind::Mean)?)
+    } else {
+        None
+    };
+
+    // Regime breakdown
+    let mut regimes = BTreeMap::new();
+    for (reg, idxs) in reg_buckets {
+        let mut r_sa = Vec::new();
+        let mut r_up = Vec::new();
+        let mut r_hist = vec![0usize; n];
+        let mut r_cens = 0usize;
+        let mut r_unres = 0usize;
+        for &i in &idxs {
+            match &per_rec[i].status {
+                RecordBracketStatus::Collapsed { sa_hi_g, story, .. } => {
+                    r_sa.push(*sa_hi_g);
+                    r_up.push(if *story > n / 2 { 1.0 } else { 0.0 });
+                    if *story >= 1 && *story <= n {
+                        r_hist[*story - 1] += 1;
+                    }
+                }
+                RecordBracketStatus::RightCensored { .. } => r_cens += 1,
+                RecordBracketStatus::Unresolved { .. } => r_unres += 1,
+            }
+        }
+        let r_complete = r_sa.len() == idxs.len() && !idxs.is_empty();
         regimes.insert(
             reg,
             RegimeSummary {
                 n_records: idxs.len(),
-                sa_coll_g_gm: calc_stat(&r_sa, "gm"),
-                sa_coll_g_median: calc_stat(&r_sa, "median"),
-                upper_half_coll_frac: calc_stat(&r_up, "mean"),
+                n_resolved: r_sa.len(),
+                n_censored: r_cens,
+                n_unresolved: r_unres,
+                sa_coll_g_gm: if r_complete {
+                    Some(calc_stat_checked(&r_sa, StatKind::GeometricMean)?)
+                } else {
+                    None
+                },
+                sa_coll_g_median: if r_complete {
+                    Some(calc_stat_checked(&r_sa, StatKind::Median)?)
+                } else {
+                    None
+                },
+                upper_half_coll_frac: if r_complete {
+                    Some(calc_stat_checked(&r_up, StatKind::Mean)?)
+                } else {
+                    None
+                },
                 story_collapse_hist: r_hist,
             },
         );
     }
 
-    let damping_label = match damping_mode {
-        DampingMode::Modal { zeta } => format!("modal_{:.0}pct", zeta * 100.0),
-        DampingMode::ModalCustom { .. } => "modal_custom_rayleigh_proj".to_string(),
-        DampingMode::RayleighTangent { zeta } => format!("rayleigh_tangent_{:.0}pct", zeta * 100.0),
-    };
+    #[cfg(not(target_arch = "wasm32"))]
+    let elapsed_s = Some(t0.elapsed().as_secs_f64());
+    #[cfg(target_arch = "wasm32")]
+    let elapsed_s = None;
 
     Ok(IdaSuiteResult {
         n_stories: n,
         variant: model.spec.variant.clone(),
-        damping_label,
+        damping_label: damping_mode.canonical_label(),
+        damping_mode,
         steel_tons: model.spec.steel_tons,
         periods_s: model.modal.periods.clone(),
         eigen_residuals: model.modal.eigen_residuals.clone(),
@@ -3839,245 +6785,1275 @@ pub fn run_ida_suite_rel(
         cols_ext: model.spec.cols_ext.iter().map(|c| c.name.clone()).collect(),
         cols_int: model.spec.cols_int.iter().map(|c| c.name.clone()).collect(),
         compliance,
-        sa_coll_g_median_all: cluster_bootstrap_ci(&sa_coll, &ev_ids, "median", 4000, 2026),
-        sa_coll_g_gm_all: cluster_bootstrap_ci(&sa_coll, &ev_ids, "gm", 4000, 2026),
-        upper_half_coll_frac_all: cluster_bootstrap_ci(&upper_mask, &ev_ids, "mean", 4000, 2026),
-        sa_coll_g_gm_train15: cluster_bootstrap_ci(&tr_vals, &tr_evs, "gm", 4000, 2026),
-        sa_coll_g_gm_heldout6: cluster_bootstrap_ci(&ho_vals, &ho_evs, "gm", 4000, 2026),
-        upper_half_coll_frac_heldout6: calc_stat(&ho_upper, "mean"),
+        sa_coll_g_median_all,
+        sa_coll_g_gm_all,
+        upper_half_coll_frac_all,
+        sa_coll_g_gm_train15,
+        sa_coll_g_gm_heldout6,
+        upper_half_coll_frac_heldout6,
         story_collapse_hist: story_hist,
         regimes,
-        energy_res_median_precollapse: eres_med,
-        energy_res_p95_precollapse: eres_p95,
-        energy_res_max_precollapse: eres_max,
+        energy_res_median_precollapse,
+        energy_res_p95_precollapse,
+        energy_res_max_precollapse,
         all_attempts_eres_median,
         all_attempts_eres_p95,
         all_attempts_eres_max,
         all_attempts_force_res_max,
         n_coll_drift_threshold,
-        n_coll_numerical_failure,
-        n_censored_16g,
+        n_unresolved,
+        censor_ceiling_g: cfg.sa_ceiling_g,
+        n_censored,
         max_bracket_rel_width_pct,
         median_bracket_rel_width_pct,
         total_runs,
-        elapsed_s: t0.elapsed().as_secs_f64(),
-        per_record_ids: rec_ids,
-        per_record_sa_coll_g: sa_coll,
-        per_record_sa_lo_g: sa_lo_vec,
-        per_record_coll_story: stories,
-        per_record_coll_cause: causes,
-        per_record_max_idr_at_coll: max_idrs_coll,
+        elapsed_s,
+        per_record_ids,
+        per_record_status,
+        per_record_sa_coll_g,
+        per_record_sa_lo_g,
+        per_record_coll_story,
+        per_record_coll_cause,
+        per_record_max_idr_at_coll,
     })
 }
 
 // ============================================================================
-// 6. Unit Tests (Banded LU, Woodbury, IMKBilin 8-digit OpenSees Parity, Eigen)
+// 6. Comprehensive Deterministic Unit Tests
 // ============================================================================
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    fn make_synthetic_pulse(n_pts: usize, dt: f64, amp: f64, freq_hz: f64) -> GroundMotionRecord {
+        let mut accel = Vec::with_capacity(n_pts);
+        for i in 0..n_pts {
+            let t = (i as f64) * dt;
+            let env = (PI * (i as f64) / ((n_pts - 1).max(1) as f64)).sin();
+            accel.push(amp * env * (2.0 * PI * freq_hz * t).sin());
+        }
+        GroundMotionRecord {
+            record_id: "syn_pulse".to_string(),
+            event_id: "syn_ev".to_string(),
+            regime: "synthetic".to_string(),
+            dt_s: dt,
+            accel_ms2: accel,
+        }
+    }
+
     #[test]
-    fn test_banded_lu_and_woodbury_exact() {
-        let n = 40;
-        let kl = 6;
-        let ku = 6;
-        // Indefinite, non-diagonally-dominant banded matrix with zero/small diagonals
-        // forcing nontrivial partial pivoting row interchanges!
-        let mut bm = BandedMatrix::new(n, kl, ku);
+    fn test_banded_lu_asymmetric_onesided_scaled_and_error_checks() {
+        // 1. Asymmetric band (kl=5, ku=2) with forced partial pivoting swaps
+        let n = 32;
+        let kl = 5;
+        let ku = 2;
+        let mut bm = BandedMatrix::try_new(n, kl, ku).unwrap();
         let mut dense = vec![0.0; n * n];
         for i in 0..n {
             for j in i.saturating_sub(kl)..=(i + ku).min(n - 1) {
                 let v = if i == j {
-                    if i % 3 == 0 {
-                        0.0
-                    } else if i % 2 == 0 {
-                        -0.25
-                    } else {
-                        0.4
-                    }
+                    if i % 3 == 0 { 0.0 } else { -0.2 }
                 } else {
                     ((i as f64) * 1.13 - (j as f64) * 0.77).sin() * 2.5
-                        + if i + 1 == j || j + 1 == i { 3.1 } else { 0.0 }
+                        + if i == j + 1 { 3.7 } else { 0.0 }
                 };
-                bm.add(i, j, v);
+                bm.try_add(i, j, v).unwrap();
                 dense[i * n + j] = v;
             }
         }
+        // Out-of-band write (including upper LU fill slot!) must be rejected
+        assert!(bm.try_add(0, ku + 1, 1.0).is_err());
+        assert!(bm.try_add(kl + 1, 0, 1.0).is_err());
+        assert!(bm.try_add(n, 0, 1.0).is_err());
+        assert!(bm.try_add(0, 0, f64::NAN).is_err());
+
         let x_true: Vec<f64> = (0..n).map(|i| ((i as f64) * 0.31).cos()).collect();
-        // Form RHS independently using the dense reference matrix (not bm.mul_vec!)
         let mut b = vec![0.0; n];
         for i in 0..n {
             for j in 0..n {
                 b[i] += dense[i * n + j] * x_true[j];
             }
         }
-
-        let mut lu = bm.clone();
-        let ipiv = lu.factorize_lu().unwrap();
-        let n_swaps = ipiv.iter().enumerate().filter(|&(c, &p)| p != c).count();
-        assert!(n_swaps >= 10, "Expected forced pivoting swaps, got {n_swaps}");
-
+        let lu = bm.factorize_lu().unwrap();
+        let swaps = lu.ipiv().iter().enumerate().filter(|&(c, &p)| p != c).count();
+        assert!(swaps >= 6, "Expected forced pivoting swaps, got {swaps}");
         let mut x_sol = b.clone();
-        lu.solve_lu_in_place(&ipiv, &mut x_sol);
+        lu.solve_in_place(&mut x_sol).unwrap();
         for i in 0..n {
-            assert!((x_sol[i] - x_true[i]).abs() < 1e-11, "Indefinite LU mismatch at {i}");
+            assert!((x_sol[i] - x_true[i]).abs() < 1e-11);
         }
+        // Wrong RHS length rejected without panic
+        assert!(lu.solve_in_place(&mut vec![0.0; n - 1]).is_err());
 
-        // Now test rank-3 Woodbury solve against dense reference: (A + sum w_k u_k u_k^T) x = rhs
-        let weights = vec![2.5, 1.3, 0.7];
-        let u_cols: Vec<Vec<f64>> = (0..3)
-            .map(|k| (0..n).map(|i| (((i + 1) * (k + 1)) as f64 * 0.23).sin()).collect())
-            .collect();
-        let mut rhs = b.clone();
-        for (k, &w) in weights.iter().enumerate() {
-            let dot: f64 = u_cols[k].iter().zip(x_true.iter()).map(|(a, b)| a * b).sum();
-            for i in 0..n {
-                rhs[i] += w * dot * u_cols[k][i];
+        // 2. One-sided lower-triangular (ku = 0) & upper-triangular (kl = 0)
+        for (kl_s, ku_s) in [(3usize, 0usize), (0usize, 3usize)] {
+            let mut m = BandedMatrix::try_new(10, kl_s, ku_s).unwrap();
+            let mut d = vec![0.0; 100];
+            for i in 0usize..10 {
+                for j in i.saturating_sub(kl_s)..=(i + ku_s).min(9) {
+                    let v = if i == j { 2.0 + (i as f64) * 0.1 } else { 0.3 };
+                    m.try_add(i, j, v).unwrap();
+                    d[i * 10 + j] = v;
+                }
+            }
+            let xt: Vec<f64> = (0..10).map(|i| (i as f64 + 1.0) * 0.25).collect();
+            let mut rhs = vec![0.0; 10];
+            for i in 0..10 {
+                for j in 0..10 {
+                    rhs[i] += d[i * 10 + j] * xt[j];
+                }
+            }
+            let lu_s = m.factorize_lu().unwrap();
+            lu_s.solve_in_place(&mut rhs).unwrap();
+            for i in 0..10 {
+                assert!((rhs[i] - xt[i]).abs() < 1e-12);
             }
         }
-        let x_wb = solve_woodbury(&lu, &ipiv, &weights, &u_cols, &rhs).unwrap();
+
+        // 3. Uniformly scaled 1e-40 * I must SUCCEED (scale-aware tolerance, P1 #3)
+        let mut tiny = BandedMatrix::try_new(6, 1, 1).unwrap();
+        for i in 0..6 {
+            tiny.try_add(i, i, 1e-40).unwrap();
+        }
+        let lu_tiny = tiny.factorize_lu().unwrap();
+        let mut b_tiny = vec![2e-40; 6];
+        lu_tiny.solve_in_place(&mut b_tiny).unwrap();
+        for &v in &b_tiny {
+            assert!((v - 2.0).abs() < 1e-12);
+        }
+
+        // 4. Singular matrix rejected cleanly
+        let mut sing = BandedMatrix::try_new(4, 1, 1).unwrap();
+        sing.try_add(0, 0, 1.0).unwrap();
+        sing.try_add(1, 1, 1.0).unwrap();
+        assert!(sing.factorize_lu().is_err());
+    }
+
+    #[test]
+    fn test_woodbury_all_zero_mixed_zero_and_tiny_weights() {
+        let n = 20;
+        let mut bm = BandedMatrix::try_new(n, 3, 3).unwrap();
+        let mut dense = vec![0.0; n * n];
         for i in 0..n {
-            assert!((x_wb[i] - x_true[i]).abs() < 1e-11, "Woodbury mismatch at {i}");
+            for j in i.saturating_sub(3)..=(i + 3).min(n - 1) {
+                let v = if i == j { 5.0 } else { -0.4 * ((i + j) as f64).cos() };
+                bm.try_add(i, j, v).unwrap();
+                dense[i * n + j] = v;
+            }
+        }
+        let lu = bm.factorize_lu().unwrap();
+        let x_true: Vec<f64> = (0..n).map(|i| ((i as f64) * 0.41).sin()).collect();
+        let u_cols: Vec<Vec<f64>> = (0..4)
+            .map(|k| (0..n).map(|i| (((i + 1) * (k + 1)) as f64 * 0.19).cos()).collect())
+            .collect();
+
+        for weights in [
+            vec![0.0, 0.0, 0.0, 0.0],
+            vec![0.0, 1.7, 0.0, 0.4],
+            vec![1e-20, 0.0, 2.3, 1e-12],
+        ] {
+            let mut rhs = vec![0.0; n];
+            for i in 0..n {
+                for j in 0..n {
+                    rhs[i] += dense[i * n + j] * x_true[j];
+                }
+            }
+            for (w, u) in weights.iter().zip(u_cols.iter()) {
+                let dot: f64 = u.iter().zip(x_true.iter()).map(|(&a, &b)| a * b).sum();
+                for i in 0..n {
+                    rhs[i] += w * dot * u[i];
+                }
+            }
+            let x_sol = solve_woodbury(&lu, &weights, &u_cols, &rhs).unwrap();
+            for i in 0..n {
+                assert!(
+                    (x_sol[i] - x_true[i]).abs() < 1e-11,
+                    "Woodbury mismatch for weights={weights:?} at {i}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn test_undamped_zero_input_and_mixed_zero_modal_survive() {
+        let model = SmfModel2D::build(design_3bay_smf(4, "baseline").unwrap()).unwrap();
+        let zero_ag = vec![0.0; 25];
+        for dm in [
+            DampingMode::Modal { zeta: 0.0 },
+            DampingMode::ModalCustom {
+                zetas: [0.0, 0.05, 0.0, 0.05, 0.0, 0.0],
+            },
+            DampingMode::RayleighTangent { zeta: 0.0 },
+        ] {
+            let res = model
+                .run_time_history(&zero_ag, 0.01, 1.0, dm, 0.10, false)
+                .unwrap();
+            assert_eq!(res.outcome, DynamicOutcome::Survived);
+            assert!(!res.collapsed);
+            assert!(!res.nonconverged);
+            assert_eq!(res.roof_max_m, 0.0);
+            assert!(res.accepted_substeps >= zero_ag.len());
         }
     }
 
     #[test]
     fn test_imk_bilin_9stage_multicycle_vs_opensees_3_8_0() {
-        // 9-stage multi-cycle verification against OpenSeesPy 3.8.0 IMKBilin
-        // (Ke=500, My=1.0, dp=0.025, dpc=0.16, du=0.40, Lambda=1.0, c=1.0)
-        let p = ImkBilinParams::new(500.0, 1.0, 0.025, 0.16, 0.40);
-        let mut st = ImkBilinState::initial(&p);
+        let p = ImkBilinParams::try_new(500.0, 1.0, 0.025, 0.16, 0.40).unwrap();
+        let mut st = ImkBilinState::try_initial(&p).unwrap();
         let stages: [(&str, f64, usize); 9] = [
-            ("Stage 1: Elastic (+0.001)",            0.001,  20),
-            ("Stage 2: +Plastic (+0.020)",           0.020,  40),
-            ("Stage 3: Partial unload (+0.015)",     0.015,  20),
-            ("Stage 4: Reload +capping (+0.027)",    0.027,  40),
-            ("Stage 5: -Plastic reversal (-0.025)", -0.025,  80),
-            ("Stage 6: +Post-capping (+0.060)",      0.060, 100),
+            ("Stage 1: Elastic (+0.001)", 0.001, 20),
+            ("Stage 2: +Plastic (+0.020)", 0.020, 40),
+            ("Stage 3: Partial unload (+0.015)", 0.015, 20),
+            ("Stage 4: Reload +capping (+0.027)", 0.027, 40),
+            ("Stage 5: -Plastic reversal (-0.025)", -0.025, 80),
+            ("Stage 6: +Post-capping (+0.060)", 0.060, 100),
             ("Stage 7: Deep +post-capping (+0.140)", 0.140, 100),
-            ("Stage 8: Residual plateau (+0.260)",   0.260, 120),
-            ("Stage 9: Ultimate fracture (+0.420)",  0.420, 160),
+            ("Stage 8: Residual plateau (+0.260)", 0.260, 120),
+            ("Stage 9: Ultimate fracture (+0.420)", 0.420, 160),
         ];
         let mut results = Vec::new();
-        for (idx, &(label, target, nsub)) in stages.iter().enumerate() {
+        for &(_label, target, nsub) in &stages {
             let start = st.theta;
             let mut last_f = 0.0;
             for k in 1..=nsub {
                 let th = start + (target - start) * (k as f64) / (nsub as f64);
-                let (f, _kt, next) = st.eval_trial(&p, th);
+                let (f, _kt, next) = st.eval_trial(&p, th).unwrap();
                 st = next;
                 last_f = f;
             }
-            println!("IMK9_STAGE {} | {} | {:.8}", idx + 1, label, last_f);
             results.push(last_f);
         }
-        // Key physical invariants across all 9 stages vs OpenSeesPy 3.8.0:
-        assert!((results[0] - 0.500000).abs() < 1e-12, "Stage 1 elastic mismatch");
-        assert!((results[1] - 1.072000).abs() < 1e-6, "Stage 2 plastic +0.020 mismatch");
-        assert!((results[2] - (-0.914600)).abs() < 1e-4, "Stage 3 partial unload mismatch: {}", results[2]);
-        assert!((results[3] - 1.099045).abs() < 1e-4, "Stage 4 capping mismatch: {}", results[3]);
-        assert!((results[4] - (-1.062225)).abs() < 1e-4, "Stage 5 -plastic reversal mismatch: {}", results[4]);
-        assert!((results[5] - 0.834190).abs() < 1e-4, "Stage 6 +post-capping mismatch: {}", results[5]);
-        assert!((results[6] - 0.318953).abs() < 1e-4, "Stage 7 deep post-capping mismatch: {}", results[6]);
-        assert!((results[7] - 0.200000).abs() < 1e-6, "Stage 8 residual plateau mismatch: {}", results[7]);
-        assert!(results[8].abs() < 1e-12, "Stage 9 ultimate fracture mismatch");
+        assert!((results[0] - 0.500000).abs() < 1e-12);
+        assert!((results[1] - 1.072000).abs() < 1e-6);
+        assert!((results[2] - (-0.914600)).abs() < 1e-4, "Stage 3: {}", results[2]);
+        assert!((results[3] - 1.099045).abs() < 1e-4, "Stage 4: {}", results[3]);
+        assert!((results[4] - (-1.062225)).abs() < 1e-4, "Stage 5: {}", results[4]);
+        assert!((results[5] - 0.834190).abs() < 1e-4, "Stage 6: {}", results[5]);
+        assert!((results[6] - 0.318953).abs() < 1e-4, "Stage 7: {}", results[6]);
+        assert!((results[7] - 0.200000).abs() < 1e-6);
+        assert_eq!(results[8], 0.0);
+        assert_eq!(st.tangent, 0.0);
     }
 
     #[test]
-    fn test_column_pdelta_tangent_finite_difference() {
-        // Finite-difference check of internal force vector vs assembled tangent at a deformed state:
-        // verifies all elastic/hinge entries match to O(eps^2) while documenting the exact omitted
-        // d(q1)/d(du_y) * (du_x / h) cross-term in the approximate P-Delta column tangent.
-        let m = SmfModel2D::build(design_3bay_smf(4, "baseline")).unwrap();
-        let ndof = m.n_dof;
+    fn test_imk_bilin_minor_loops_and_split_unsplit_invariance_and_fracture() {
+        let p = ImkBilinParams::try_new(500.0, 1.0, 0.025, 0.16, 0.40).unwrap();
+
+        // 1. P0 #5: Repeated same-side elastic minor loops must NEVER double-charge e_acc_k or ku
+        let st0 = ImkBilinState::try_initial(&p).unwrap();
+        let (_, _, st_y) = st0.eval_trial(&p, 0.020).unwrap();
+        assert!(st_y.has_yielded);
+        // Small elastic unload staying strictly positive (f > 0): triggers beta_K ONCE
+        let (f_u1, _, st_u1) = st_y.eval_trial(&p, 0.019).unwrap();
+        assert!(f_u1 > 0.0, "Minor unload should stay on positive side");
+        let ku_after_first_rev = st_u1.ku;
+        let eacc_k_after_first_rev = st_u1.e_acc_k;
+        assert!(eacc_k_after_first_rev > 0.0);
+        // Reload elastically below previous peak, then unload again (10 repeated minor cycles!)
+        let mut st_loop = st_u1;
+        for _ in 0..10 {
+            let (fr, _, s_rel) = st_loop.eval_trial(&p, 0.0196).unwrap();
+            assert!(fr > 0.0);
+            let (fu, _, s_unl) = s_rel.eval_trial(&p, 0.0188).unwrap();
+            assert!(fu > 0.0);
+            st_loop = s_unl;
+        }
+        assert!(
+            (st_loop.e_acc_k - eacc_k_after_first_rev).abs() < 1e-14,
+            "Closed same-side elastic minor loops double-charged e_acc_k: {} vs {}",
+            st_loop.e_acc_k,
+            eacc_k_after_first_rev
+        );
+        assert!(
+            (st_loop.ku - ku_after_first_rev).abs() < 1e-14,
+            "Closed same-side elastic minor loops degraded ku: {} vs {}",
+            st_loop.ku,
+            ku_after_first_rev
+        );
+
+        // 2. P0 #6: Split vs unsplit monotonic path across yield -> capping -> residual must match
+        let (_, _, st_unsplit) = st0.eval_trial(&p, 0.25).unwrap();
+        let mut st_split = st0;
+        for &th in &[0.001, 0.002, 0.010, 0.027, 0.050, 0.140, 0.200, 0.25] {
+            let (_, _, next) = st_split.eval_trial(&p, th).unwrap();
+            st_split = next;
+        }
+        assert!((st_unsplit.moment - st_split.moment).abs() < 1e-12);
+        assert!((st_unsplit.tangent - st_split.tangent).abs() < 1e-12);
+        assert!(
+            (st_unsplit.e_exc - st_split.e_exc).abs() < 1e-12,
+            "Unsplit e_exc={} vs split e_exc={}",
+            st_unsplit.e_exc,
+            st_split.e_exc
+        );
+        assert!((st_unsplit.signed_path_work - st_split.signed_path_work).abs() < 1e-12);
+        // Verify next-cycle degradation after crossing zero also matches identically!
+        let (f_rev_u, _, st_rev_u) = st_unsplit.eval_trial(&p, -0.03).unwrap();
+        let (f_rev_s, _, st_rev_s) = st_split.eval_trial(&p, -0.03).unwrap();
+        assert!((f_rev_u - f_rev_s).abs() < 1e-11);
+        assert!((st_rev_u.my_n - st_rev_s.my_n).abs() < 1e-11);
+
+        // 3. P0 #6 & P1 #5: Work up to fracture charged + sub-1e-15 crossing triggers fracture + zero tangent
+        let (_, _, st_near) = st0.eval_trial(&p, p.du - 5e-16).unwrap();
+        assert!(!st_near.fractured);
+        let (f_fr, k_fr, st_fr) = st_near.eval_trial(&p, p.du + 2e-16).unwrap();
+        assert!(st_fr.fractured);
+        assert_eq!(f_fr, 0.0);
+        assert_eq!(k_fr, 0.0);
+        let (_, _, st_jump_fr) = st0.eval_trial(&p, p.du + 0.05).unwrap();
+        assert!(st_jump_fr.fractured);
+        assert!(
+            (st_jump_fr.signed_path_work - st_fr.signed_path_work).abs() < 1e-11,
+            "Single step to fracture missed pre-fracture work: {} vs {}",
+            st_jump_fr.signed_path_work,
+            st_fr.signed_path_work
+        );
+
+        // 4. P1 #4: Parameter validation rejects bad domain
+        assert!(ImkBilinParams::try_new(0.0, 1.0, 0.025, 0.16, 0.40).is_err());
+        assert!(ImkBilinParams::try_new(500.0, 1.0, 0.025, 0.16, 0.001).is_err());
+        assert!(st0.eval_trial(&p, f64::NAN).is_err());
+    }
+
+    #[test]
+    fn test_column_pdelta_full_tangent_finite_difference() {
+        // P0 #3: Verify EVERY entry of the assembled column P-Delta tangent (including
+        // horizontal-vertical cross-terms dV/du_y) matches central finite differences directly!
+        let m = SmfModel2D::build(design_3bay_smf(4, "baseline").unwrap()).unwrap();
+        let ndof = m.n_dof();
         let mut u = vec![0.0; ndof];
         for j in 0..4 {
-            u[m.ux_dofs[j]] = 0.03 * ((j + 1) as f64);
+            u[m.ux_dofs()[j]] = 0.03 * ((j + 1) as f64);
         }
-        // Small vertical shortening at floor 1 ext col to activate q1 * du_x / h
         u[SmfModel2D::dof_uy(1, 0)] = -0.001;
+        u[SmfModel2D::dof_uy(2, 0)] = -0.0018;
+        u[SmfModel2D::dof_uy(1, 3)] = 0.0007;
+
         let h_comm = m.initial_hinge_states();
         let mut h_tr = h_comm.clone();
         let mut f0 = vec![0.0; ndof];
-        let mut kt = BandedMatrix::new(ndof, m.bw, m.bw);
-        m.assemble_state(&u, &h_comm, &mut h_tr, &mut f0, &mut kt);
+        let mut kt = BandedMatrix::try_new(ndof, m.bw(), m.bw()).unwrap();
+        m.assemble_state(&u, &h_comm, &mut h_tr, &mut f0, &mut kt).unwrap();
 
         let eps = 1e-7;
-        let ux0 = m.ux_dofs[0];
-        let uy0 = SmfModel2D::dof_uy(1, 0);
-        // Check d(f_ux0)/d(u_ux0) matches exact tangent (including q1/h and leaning -P/h!)
-        let mut u_p = u.clone();
-        let mut u_m = u.clone();
-        u_p[ux0] += eps;
-        u_m[ux0] -= eps;
         let mut fp = vec![0.0; ndof];
         let mut fm = vec![0.0; ndof];
-        let mut ktmp = BandedMatrix::new(ndof, m.bw, m.bw);
-        m.assemble_state(&u_p, &h_comm, &mut h_tr, &mut fp, &mut ktmp);
-        m.assemble_state(&u_m, &h_comm, &mut h_tr, &mut fm, &mut ktmp);
-        let fd_xx = (fp[ux0] - fm[ux0]) / (2.0 * eps);
-        let k_xx = kt.get(ux0, ux0);
-        assert!(
-            (fd_xx - k_xx).abs() / fd_xx.abs().max(1.0) < 1e-6,
-            "FD K(ux,ux) mismatch: fd={fd_xx} vs kt={k_xx}"
-        );
+        let mut ktmp = BandedMatrix::try_new(ndof, m.bw(), m.bw()).unwrap();
 
-        // Quantify the exact omitted cross-term d(f_ux0)/d(u_uy0) = p_delta * (EA/L) * (du_x/L)
-        let mut uy_p = u.clone();
-        let mut uy_m = u.clone();
-        uy_p[uy0] += eps;
-        uy_m[uy0] -= eps;
-        m.assemble_state(&uy_p, &h_comm, &mut h_tr, &mut fp, &mut ktmp);
-        m.assemble_state(&uy_m, &h_comm, &mut h_tr, &mut fm, &mut ktmp);
-        let fd_xy = (fp[ux0] - fm[ux0]) / (2.0 * eps);
-        let expected_omitted = (m.cols[0].ea_l * (u[ux0] / m.cols[0].l))
-            + (m.cols[4].ea_l * ((u[m.ux_dofs[1]] - u[ux0]) / m.cols[4].l));
-        assert!(
-            (fd_xy - expected_omitted).abs() / expected_omitted.abs().max(1.0) < 1e-6,
-            "Omitted cross-term mismatch: fd={fd_xy} vs expected={expected_omitted}"
-        );
+        // Check full Jacobian columns for key ux, uy, and joint-rotation DOFs
+        let check_cols = [
+            m.ux_dofs()[0],
+            m.ux_dofs()[1],
+            SmfModel2D::dof_uy(1, 0),
+            SmfModel2D::dof_uy(2, 0),
+            SmfModel2D::dof_uy(1, 3),
+            SmfModel2D::dof_th(1, 0),
+        ];
+        for &col in &check_cols {
+            let mut up = u.clone();
+            let mut um = u.clone();
+            up[col] += eps;
+            um[col] -= eps;
+            m.assemble_state(&up, &h_comm, &mut h_tr, &mut fp, &mut ktmp).unwrap();
+            m.assemble_state(&um, &h_comm, &mut h_tr, &mut fm, &mut ktmp).unwrap();
+            for row in 0..ndof {
+                let fd = (fp[row] - fm[row]) / (2.0 * eps);
+                let analytical = kt.get(row, col);
+                let scale = fd.abs().max(analytical.abs()).max(1.0);
+                assert!(
+                    (fd - analytical).abs() / scale < 1e-6,
+                    "FD Jacobian mismatch at ({row}, {col}): fd={fd:.6e} vs kt={analytical:.6e}"
+                );
+            }
+        }
+        // Explicitly assert the horizontal-vertical cross-term is nonzero and assembled
+        let ux0 = m.ux_dofs()[0];
+        let uy0 = SmfModel2D::dof_uy(1, 0);
+        assert!(kt.get(ux0, uy0).abs() > 1e5, "Expected nonzero P-Delta cross-term K(ux0, uy0)");
     }
 
     #[test]
-    fn test_4st_and_8st_modal_periods_match_opensees() {
-        // Clean OpenSeesPy 3.8.0 oracle (unchained truss diaphragm + Transformation):
-        // 4st_baseline:    T1=1.17304s, T2=0.44279s, T3=0.23991s
-        // 4st_omega_upper: T1=1.16304s, T2=0.42817s, T3=0.23490s
-        // 8st_baseline:    T1=2.12167s, T2=0.84479s, T3=0.49597s
-        // 8st_omega_upper: T1=2.07307s, T2=0.75808s, T3=0.44929s
-        let m4b = SmfModel2D::build(design_3bay_smf(4, "baseline")).unwrap();
-        assert!((m4b.modal.periods[0] - 1.17304).abs() / 1.17304 < 1e-4, "4b T1={}", m4b.modal.periods[0]);
-        assert!((m4b.modal.periods[1] - 0.44279).abs() / 0.44279 < 1e-4, "4b T2={}", m4b.modal.periods[1]);
-        assert!((m4b.modal.periods[2] - 0.23991).abs() / 0.23991 < 1e-4, "4b T3={}", m4b.modal.periods[2]);
-        assert!(m4b.modal.max_eigen_residual < 1e-10);
+    fn test_nonzero_initial_ag0_response_and_work_energy_balance() {
+        // P0 #4: A 2-sample motion `[a, 0.0]` with nonzero ag[0] MUST produce nonzero
+        // response and satisfy exact discrete work-energy balance!
+        let m = SmfModel2D::build(design_3bay_smf(4, "baseline").unwrap()).unwrap();
+        let ag = [5.0_f64, 0.0_f64];
+        let res = m
+            .run_time_history(&ag, 0.01, 1.0, DampingMode::Modal { zeta: 0.05 }, 0.10, false)
+            .unwrap();
+        assert_eq!(res.outcome, DynamicOutcome::Survived);
+        assert!(
+            res.roof_max_m > 1e-4,
+            "Nonzero ag[0] must excite motion, got roof_max={}",
+            res.roof_max_m
+        );
+        let er = res.energy_residual.expect("Energy residual present");
+        assert!(er < 1e-12, "Discrete work-energy defect too large for ag[0]!=0: {er:.3e}");
+    }
 
-        let m4o = SmfModel2D::build(design_3bay_smf(4, "omega_upper")).unwrap();
-        assert!((m4o.modal.periods[0] - 1.16304).abs() / 1.16304 < 1e-4, "4o T1={}", m4o.modal.periods[0]);
+    #[test]
+    fn test_sdof_sa_exact_against_analytic_undamped_step_and_small_dt() {
+        // Constant acceleration a_g(t) = -1.0 over half-period T/2 on undamped SDOF (zeta=0):
+        // u(t) = (1 / w^2) * (1 - cos(w t)) => max u = 2 / w^2 => Sa = w^2 u_max = 2.0
+        let period = 1.0_f64;
+        let dt = 0.005_f64;
+        let n_half = (0.5 * period / dt).round() as usize + 1;
+        let ag = vec![1.0_f64; n_half];
+        let sa = sdof_sa_exact_checked(&ag, dt, period, 0.0).unwrap();
+        assert!((sa - 2.0).abs() < 1e-3, "Undamped step pulse Sa={sa} (expected ~2.0)");
 
-        let m8b = SmfModel2D::build(design_3bay_smf(8, "baseline")).unwrap();
-        assert!((m8b.modal.periods[0] - 2.12167).abs() / 2.12167 < 1e-4, "8b T1={}", m8b.modal.periods[0]);
-        assert!((m8b.modal.periods[1] - 0.84479).abs() / 0.84479 < 1e-4, "8b T2={}", m8b.modal.periods[1]);
-        assert!((m8b.modal.periods[2] - 0.49597).abs() / 0.49597 < 1e-4, "8b T3={}", m8b.modal.periods[2]);
+        // Small omega * dt (< 1e-4) must not suffer cancellation
+        let ag_small = vec![1.0_f64; 200];
+        let sa_small = sdof_sa_exact_checked(&ag_small, 1e-5, 2.0, 0.05).unwrap();
+        assert!(sa_small.is_finite() && sa_small > 0.0);
 
-        let m8o = SmfModel2D::build(design_3bay_smf(8, "omega_upper")).unwrap();
-        assert!((m8o.modal.periods[0] - 2.07307).abs() / 2.07307 < 1e-4, "8o T1={}", m8o.modal.periods[0]);
-        assert!((m8o.modal.periods[1] - 0.75808).abs() / 0.75808 < 1e-4, "8o T2={}", m8o.modal.periods[1]);
-        assert!((m8o.modal.periods[2] - 0.44929).abs() / 0.44929 < 1e-4, "8o T3={}", m8o.modal.periods[2]);
+        // Critical damping / invalid params rejected
+        assert!(sdof_sa_exact_checked(&ag, dt, period, 1.0).is_err());
+        assert!(sdof_sa_exact_checked(&[], dt, period, 0.05).is_err());
+    }
+
+    #[test]
+    fn test_pushover_nonintegral_and_subincrement_targets() {
+        // P0 #12: Sub-increment target (u_target < du_roof) and nonintegral target must
+        // both hit exact target_roof_drift with converged force equilibrium!
+        let m = SmfModel2D::build(design_3bay_smf(4, "baseline").unwrap()).unwrap();
+        let po_small = m.run_pushover(0.05, 0.001).unwrap(); // u_target = 0.0144 m < du = 0.05 m
+        assert!(po_small.converged_to_target);
+        assert!((po_small.achieved_roof_drift - 0.001).abs() < 1e-8);
+        assert!(po_small.max_force_res_rel.unwrap() < 1e-5);
+
+        let po_nonint = m.run_pushover(0.013, 0.005).unwrap(); // u_target = 0.072 m, non-multiple of 0.013
+        assert!(po_nonint.converged_to_target);
+        assert!((po_nonint.achieved_roof_drift - 0.005).abs() < 1e-8);
+        assert!(po_nonint.max_force_res_rel.unwrap() < 1e-5);
+
+        // If step 0 cannot converge (huge impossible roof increment), max_force_res_rel is None
+        let po_fail0 = m.run_pushover(1e6, 1e6).unwrap();
+        assert!(!po_fail0.converged_to_target);
+        assert_eq!(po_fail0.roof_disp_m.len(), 1);
+        assert!(po_fail0.max_force_res_rel.is_none());
+    }
+
+    #[test]
+    fn test_unified_drivers_parity_with_forced_substep_fallback() {
+        // Force a coarse-step Newton failure that MUST trigger adaptive substepping (nsub > 1)
+        // and verify ALL THREE drivers report identical outcome, story, time, and peak IDRs,
+        // while also verifying timestamped roof traces preserve accepted-substep peaks.
+        let m = SmfModel2D::build(design_3bay_smf(4, "baseline").unwrap()).unwrap();
+        let rec = make_synthetic_pulse(30, 0.25, 35.0, 1.2);
+        let dm = DampingMode::Modal { zeta: 0.05 };
+
+        let th = m.run_time_history(&rec.accel_ms2, rec.dt_s, 1.0, dm, 0.10, true).unwrap();
+        let mt = m.run_mechanism_trace(&rec.accel_ms2, rec.dt_s, 1.0, dm, 0.10).unwrap();
+        let sr = m.run_synchronized_roof_trace(&rec.accel_ms2, rec.dt_s, 1.0, dm, 0.10).unwrap();
+
+        // Unconditionally assert fallback actually occurred (P1 #7)!
+        assert!(
+            th.fallback_episodes > 0 && th.substep_fallbacks > 0 && th.attempted_substeps > th.accepted_substeps,
+            "Expected forced substep fallback: episodes={}, substeps={}, attempted={}, accepted={}",
+            th.fallback_episodes, th.substep_fallbacks, th.attempted_substeps, th.accepted_substeps
+        );
+        // Timestamped trace invariants (P0 #14)
+        assert_eq!(th.roof_trace.len(), th.roof_trace_times_s.len());
+        assert!(!th.roof_trace.is_empty());
+        for w in th.roof_trace_times_s.windows(2) {
+            assert!(w[1] > w[0], "Trace times must be strictly ascending: {} <= {}", w[1], w[0]);
+        }
+        assert!(
+            (th.roof_trace_times_s.last().copied().unwrap() - th.accepted_duration_s).abs() < 1e-12
+        );
+        let trace_max_abs = th.roof_trace.iter().map(|v| v.abs()).fold(0.0_f64, f64::max);
+        assert!(
+            (trace_max_abs - th.roof_max_m).abs() < 1e-12,
+            "Timestamped roof trace must retain true accepted-substep roof peak: {trace_max_abs} vs {}",
+            th.roof_max_m
+        );
+
+        assert_eq!(th.outcome, mt.outcome);
+        assert_eq!(th.outcome, sr.outcome);
+        assert_eq!(th.collapsed, mt.collapsed);
+        assert_eq!(th.collapsed, sr.collapsed);
+        assert_eq!(th.coll_story, mt.coll_story);
+        assert_eq!(th.coll_story, sr.coll_story);
+        assert!((th.coll_time_s - mt.coll_time_s).abs() < 1e-14);
+        assert!((th.coll_time_s - sr.coll_time_s).abs() < 1e-14);
+        for j in 0..4 {
+            assert!((th.peak_idrs[j] - mt.peak_idrs[j]).abs() < 1e-14);
+            assert!((th.peak_idrs[j] - sr.peak_idrs[j]).abs() < 1e-14);
+        }
+        assert_eq!(mt.first_any_yield_s, sr.first_any_yield_s);
+        assert_eq!(mt.first_base_yield_s, sr.first_base_yield_s);
+        assert_eq!(mt.first_top_yield_s, sr.first_top_yield_s);
+        for j in 0..4 {
+            assert!((mt.peak_story_shears_kn[j] - sr.peak_story_shears_kn[j]).abs() < 1e-12);
+        }
+    }
+
+    #[test]
+    fn test_nonconverged_excluded_from_collapse_and_right_censored_bracket() {
+        // 1. Right-censored bracket (low ceiling) returns RightCensored cleanly & reports censor_ceiling_g
+        let m = SmfModel2D::build(design_3bay_smf(4, "baseline").unwrap()).unwrap();
+        let rec = make_synthetic_pulse(100, 0.02, 1.0, 1.0);
+        let cfg_cens = IdaBracketConfig {
+            sa_init_g: 0.05,
+            sa_ceiling_g: 0.10,
+            min_bisect: 3,
+            max_bisect: 5,
+            rel_tol: None,
+            collapse_idr: 0.10,
+        };
+        let br = bracket_record_collapse(&m, &rec, DampingMode::Modal { zeta: 0.05 }, &cfg_cens).unwrap();
+        assert!(matches!(br.status, RecordBracketStatus::RightCensored { .. }));
+
+        // Suite with censored record preserves per-record status & reports exact censor ceiling
+        let suite = run_ida_suite_with_config(
+            &m,
+            DampingMode::Modal { zeta: 0.05 },
+            std::slice::from_ref(&rec),
+            &cfg_cens,
+        )
+        .unwrap();
+        assert_eq!(suite.censor_ceiling_g, 0.10);
+        assert_eq!(suite.n_censored, 1);
+        assert_eq!(suite.n_coll_drift_threshold, 0);
+        assert!(suite.sa_coll_g_gm_all.is_none());
+        assert_eq!(suite.story_collapse_hist, vec![0, 0, 0, 0]);
+        assert_eq!(suite.damping_mode, DampingMode::Modal { zeta: 0.05 });
+
+        // Duplicate record_id rejected in library entry point (P1 #9)
+        let dup_cat = vec![rec.clone(), rec.clone()];
+        assert!(run_ida_suite_with_config(&m, DampingMode::Modal { zeta: 0.05 }, &dup_cat, &cfg_cens).is_err());
+
+        // 2. Unconditional first-step Nonconverged test (P1 #7):
+        // Extreme valid-scale jump on step 0 causes P-Delta quadratic shear overflow inside
+        // Newton iteration 1 across ALL nsub in {1, 4, 16, 64}, guaranteeing step-0 Nonconverged.
+        let fail_rec = GroundMotionRecord {
+            record_id: "forced_step0_fail".to_string(),
+            event_id: "ev_fail".to_string(),
+            regime: "synthetic".to_string(),
+            dt_s: 0.05,
+            accel_ms2: vec![0.0, 1e155, 0.0],
+        };
+        let nc = m
+            .run_time_history(
+                &fail_rec.accel_ms2,
+                fail_rec.dt_s,
+                1.0,
+                DampingMode::Modal { zeta: 0.05 },
+                0.10,
+                false,
+            )
+            .unwrap();
+        assert!(
+            matches!(nc.outcome, DynamicOutcome::Nonconverged { failed_step: 0, .. }),
+            "Expected unconditional step-0 Nonconverged, got {:?}",
+            nc.outcome
+        );
+        assert!(!nc.collapsed);
+        assert!(nc.nonconverged);
+        assert_eq!(nc.coll_story, 0);
+        assert_eq!(nc.accepted_substeps, 0);
+        assert!(nc.energy_residual.is_none());
+        assert!(nc.max_step_force_res_rel.is_none());
+        assert!(nc.max_step_energy_defect.is_none());
+
+        // Bracket and IDA suite MUST classify step-0 failure as Unresolved (never Collapsed!)
+        let unit_fail_rec = GroundMotionRecord {
+            record_id: "forced_ida_unres".to_string(),
+            event_id: "ev_fail".to_string(),
+            regime: "synthetic".to_string(),
+            dt_s: 0.05,
+            accel_ms2: vec![0.0, 1.0, 0.0],
+        };
+        let cfg_unres = IdaBracketConfig {
+            sa_init_g: 1e155,
+            sa_ceiling_g: 2e155,
+            min_bisect: 2,
+            max_bisect: 4,
+            rel_tol: None,
+            collapse_idr: 0.10,
+        };
+        let br_unres = bracket_record_collapse(
+            &m,
+            &unit_fail_rec,
+            DampingMode::Modal { zeta: 0.05 },
+            &cfg_unres,
+        )
+        .unwrap();
+        assert!(
+            matches!(br_unres.status, RecordBracketStatus::Unresolved { .. }),
+            "Expected Unresolved IDA bracket, got {:?}",
+            br_unres.status
+        );
+        let suite_unres = run_ida_suite_with_config(
+            &m,
+            DampingMode::Modal { zeta: 0.05 },
+            std::slice::from_ref(&unit_fail_rec),
+            &cfg_unres,
+        )
+        .unwrap();
+        assert_eq!(suite_unres.n_unresolved, 1);
+        assert_eq!(suite_unres.n_coll_drift_threshold, 0);
+        assert_eq!(suite_unres.story_collapse_hist, vec![0, 0, 0, 0]);
+
+        // P1 #13: bracket_record_collapse_with_sa_raw rejects invalid overrides
+        assert!(bracket_record_collapse_with_sa_raw(
+            &m,
+            &rec,
+            DampingMode::Modal { zeta: 0.05 },
+            &cfg_cens,
+            Some(0.0),
+        )
+        .is_err());
+        assert!(bracket_record_collapse_with_sa_raw(
+            &m,
+            &rec,
+            DampingMode::Modal { zeta: 0.05 },
+            &cfg_cens,
+            Some(f64::NAN),
+        )
+        .is_err());
+
+        // Empty catalog returns Err without panic
+        assert!(run_ida_suite(&m, DampingMode::Modal { zeta: 0.05 }, &[], 3).is_err());
+    }
+
+    #[test]
+    fn test_malformed_catalog_bytes_and_zero_motion_rejection() {
+        // P0 #8: 4-byte file claiming 1 billion records MUST fail without panic or OOM
+        let huge_hdr = u32::to_le_bytes(1_000_000_000);
+        assert!(parse_catalog_bytes(&huge_hdr).is_err());
+
+        // Truncated record claiming huge n_pts
+        let mut buf = Vec::new();
+        buf.extend_from_slice(&1u32.to_le_bytes()); // n_recs = 1
+        buf.extend_from_slice(&1u16.to_le_bytes()); // l_rid
+        buf.extend_from_slice(&1u16.to_le_bytes()); // l_ev
+        buf.extend_from_slice(&1u16.to_le_bytes()); // l_reg
+        buf.extend_from_slice(b"abc");
+        buf.extend_from_slice(&0.01f64.to_le_bytes()); // dt_s
+        buf.extend_from_slice(&500_000u32.to_le_bytes()); // n_pts without bytes!
+        assert!(parse_catalog_bytes(&buf).is_err());
+
+        // P0 #9: Zero-motion record rejected cleanly with record ID
+        let zero_rec = GroundMotionRecord {
+            record_id: "ZERO_MOTION_REC_42".to_string(),
+            event_id: "ev0".to_string(),
+            regime: "test".to_string(),
+            dt_s: 0.01,
+            accel_ms2: vec![0.0; 50],
+        };
+        let err = compute_intensity_scale(&zero_rec, 1.0, 0.05, G_ACC).unwrap_err();
+        assert!(err.contains("ZERO_MOTION_REC_42"), "Error should name record ID: {err}");
+    }
+
+    #[test]
+    fn test_profiles_designer_and_bootstrap_edge_cases() {
+        // Hand-calculated 1-story and 2-story ELF & CGL profiles (P2 #1)
+        assert_eq!(try_asce_elf_shear_profile(1, 1.0).unwrap(), vec![1.0]);
+        let elf2 = try_asce_elf_shear_profile(2, 1.0).unwrap();
+        assert!((elf2[0] - 1.0).abs() < 1e-14);
+        assert!((elf2[1] - 2.0 / 3.0).abs() < 1e-14);
+        assert!(try_asce_elf_shear_profile(0, 1.0).is_err());
+        assert!(try_chao_goel_lee_2007_profile(0, 1.0).is_err());
+        assert!(design_3bay_smf(4, "unknown_variant").is_err());
+
+        // omega_iso preserves sum of story shears vs ELF
+        let elf8 = try_asce_elf_shear_profile(8, 1.5).unwrap();
+        let om8 = try_omega_upper_legendre_custom(8, 1.5, 2.0, 2.5, 0.6, 1.0).unwrap();
+        let raw: Vec<f64> = elf8.iter().zip(om8.iter()).map(|(a, b)| a * b).collect();
+        let scale = elf8.iter().sum::<f64>() / raw.iter().sum::<f64>();
+        let iso_sum: f64 = raw.iter().map(|v| v * scale).sum();
+        assert!((iso_sum - elf8.iter().sum::<f64>()).abs() < 1e-12);
+
+        // Bootstrap edge cases & determinism (P1 #20, P1 #21)
+        let vals = vec![1.0, 2.0, 3.0, 4.0];
+        let evs: Vec<String> = vec!["e1", "e1", "e2", "e2"].into_iter().map(String::from).collect();
+        let b1 = cluster_bootstrap_ci(&vals, &evs, StatKind::GeometricMean, 500, 42).unwrap();
+        let b2 = cluster_bootstrap_ci(&vals, &evs, StatKind::GeometricMean, 500, 42).unwrap();
+        assert_eq!(b1, b2);
+        assert!(cluster_bootstrap_ci(&vals, &evs[..3], StatKind::Mean, 100, 1).is_err());
+        assert!(cluster_bootstrap_ci(&vals, &evs, StatKind::Mean, 0, 1).is_err());
+        assert!(cluster_bootstrap_ci(&[-1.0, 2.0], &evs[..2], StatKind::GeometricMean, 100, 1).is_err());
+    }
+
+    #[test]
+    fn test_refine_accel_preserves_terminal_ramp() {
+        let ag = vec![0.0, 2.0, 4.0];
+        let ref2 = refine_accel_preserving_ramp(&ag, 2).unwrap();
+        // Original intervals: [0->2], [2->4], [4->0]
+        // Refined by 2: [0, 1, 2, 3, 4, 2] followed by ramp to 0 on the final dt/2!
+        assert_eq!(ref2, vec![0.0, 1.0, 2.0, 3.0, 4.0, 2.0]);
+        assert!(refine_accel_preserving_ramp(&[], 2).is_err());
+        assert!(refine_accel_preserving_ramp(&ag, 0).is_err());
+    }
+
+    #[test]
+    fn test_4st_and_8st_modal_periods_and_rayleigh_positivity() {
+        let m4b = SmfModel2D::build(design_3bay_smf(4, "baseline").unwrap()).unwrap();
+        assert!((m4b.modal().periods[0] - 1.17304).abs() / 1.17304 < 1e-4);
+        assert!((m4b.modal().periods[1] - 0.44279).abs() / 0.44279 < 1e-4);
+        assert!((m4b.modal().periods[2] - 0.23991).abs() / 0.23991 < 1e-4);
+        assert!(m4b.modal().max_eigen_residual < 1e-10);
+
+        let (rz, _) = m4b.compute_rayleigh_modal_projections(0.05).unwrap();
+        assert!(rz.iter().all(|&z| z.is_finite() && z > 0.0), "Rayleigh modal zetas must be positive: {rz:?}");
+
+        let m8b = SmfModel2D::build(design_3bay_smf(8, "baseline").unwrap()).unwrap();
+        assert!((m8b.modal().periods[0] - 2.12167).abs() / 2.12167 < 1e-4);
+        assert!((m8b.modal().periods[1] - 0.84479).abs() / 0.84479 < 1e-4);
+        assert!((m8b.modal().periods[2] - 0.49597).abs() / 0.49597 < 1e-4);
+
+        let m8o = SmfModel2D::build(design_3bay_smf(8, "omega_upper").unwrap()).unwrap();
+        assert!((m8o.modal().periods[0] - 2.07307).abs() / 2.07307 < 1e-4);
+        assert!((m8o.modal().periods[1] - 0.75808).abs() / 0.75808 < 1e-4);
+        assert!((m8o.modal().periods[2] - 0.44929).abs() / 0.44929 < 1e-4);
 
         for n_st in [4usize, 8, 12, 20] {
-            let m = SmfModel2D::build(design_3bay_smf(n_st, "baseline")).unwrap();
+            let m = SmfModel2D::build(design_3bay_smf(n_st, "baseline").unwrap()).unwrap();
+            assert!(m.modal().max_eigen_residual < 1e-11);
+            assert!(m.modal().max_m_ortho_err < 1e-12);
+        }
+    }
+
+    #[cfg(feature = "parallel")]
+    #[test]
+    fn test_serial_vs_parallel_ida_determinism() {
+        let m = SmfModel2D::build(design_3bay_smf(4, "baseline").unwrap()).unwrap();
+        let records: Vec<GroundMotionRecord> = [0.7, 1.0, 1.3, 1.8]
+            .iter()
+            .enumerate()
+            .map(|(k, &freq)| {
+                let mut r = make_synthetic_pulse(120, 0.02, freq, 1.0);
+                r.record_id = format!("det_rec_{k}");
+                r.event_id = format!("det_ev_{}", k / 2);
+                r
+            })
+            .collect();
+        let cfg = IdaBracketConfig {
+            sa_init_g: 0.5,
+            sa_ceiling_g: 4.0,
+            min_bisect: 3,
+            max_bisect: 4,
+            rel_tol: None,
+            collapse_idr: 0.10,
+        };
+        let damping = DampingMode::Modal { zeta: 0.05 };
+        let par_suite = run_ida_suite_with_config(&m, damping, &records, &cfg).unwrap();
+        let serial_recs: Vec<RecordBracketResult> = records
+            .iter()
+            .map(|r| bracket_record_collapse(&m, r, damping, &cfg).unwrap())
+            .collect();
+        assert_eq!(par_suite.per_record_ids.len(), serial_recs.len());
+        let serial_runs: usize = serial_recs.iter().map(|r| r.runs).sum();
+        assert_eq!(par_suite.total_runs, serial_runs);
+        for (i, s) in serial_recs.iter().enumerate() {
+            assert_eq!(par_suite.per_record_ids[i], s.record_id);
+            assert_eq!(par_suite.per_record_status[i], s.status);
+            match &s.status {
+                RecordBracketStatus::Collapsed {
+                    sa_lo_g,
+                    sa_hi_g,
+                    story,
+                    ..
+                } => {
+                    assert_eq!(par_suite.per_record_sa_lo_g[i].to_bits(), sa_lo_g.to_bits());
+                    assert_eq!(
+                        par_suite.per_record_sa_coll_g[i].map(f64::to_bits),
+                        Some(sa_hi_g.to_bits())
+                    );
+                    assert_eq!(par_suite.per_record_coll_story[i], Some(*story));
+                }
+                RecordBracketStatus::RightCensored { sa_lo_g, .. }
+                | RecordBracketStatus::Unresolved { sa_lo_g, .. } => {
+                    assert_eq!(par_suite.per_record_sa_lo_g[i].to_bits(), sa_lo_g.to_bits());
+                    assert_eq!(par_suite.per_record_sa_coll_g[i], None);
+                    assert_eq!(par_suite.per_record_coll_story[i], None);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn test_woodbury_extreme_weights_cancellation_and_rank_limits() {
+        // 1. P0 #1 scalar cancellation case: A = 1, u = 1, rhs = 1, w = 1e16 => x ≈ 1e-16
+        let mut a1 = BandedMatrix::try_new(1, 0, 0).unwrap();
+        a1.try_add(0, 0, 1.0).unwrap();
+        let lu1 = a1.factorize_lu().unwrap();
+        let x1 = solve_woodbury(&lu1, &[1e16], &[vec![1.0]], &[1.0]).unwrap();
+        assert!(
+            (x1[0] - 1e-16).abs() / 1e-16 < 1e-12,
+            "Expected x ≈ 1e-16, got {:.16e}",
+            x1[0]
+        );
+        let res1 = (1.0 - (x1[0] + 1e16 * x1[0])).abs();
+        assert!(res1 < 1e-12, "Residual too large: {res1:.3e}");
+
+        // 2. 2x2 well-conditioned full-rank stiff update: A = I, U = I, w = [1e16, 1e16], rhs = [1, 2]
+        let mut a2 = BandedMatrix::try_new(2, 1, 1).unwrap();
+        a2.try_add(0, 0, 1.0).unwrap();
+        a2.try_add(1, 1, 1.0).unwrap();
+        let lu2 = a2.factorize_lu().unwrap();
+        let x2_full = solve_woodbury(
+            &lu2,
+            &[1e16, 1e16],
+            &[vec![1.0, 0.0], vec![0.0, 1.0]],
+            &[1.0, 2.0],
+        )
+        .unwrap();
+        assert!((x2_full[0] - 1e-16).abs() / 1e-16 < 1e-12);
+        assert!((x2_full[1] - 2e-16).abs() / 2e-16 < 1e-12);
+
+        // 2b. 2x2 rank-1 stiff update with rhs in range(u): A = I, u = [1, 1], w = 1e16, rhs = [1, 1]
+        // Backward-stable residual must be ~eps and projection u^T x == 1e-16 to full precision.
+        let x2 = solve_woodbury(&lu2, &[1e16], &[vec![1.0, 1.0]], &[1.0, 1.0]).unwrap();
+        let u_dot_x2 = x2[0] + x2[1];
+        assert!((u_dot_x2 - 1e-16).abs() / 1e-16 < 1e-12);
+        let r0 = (1.0 - (x2[0] + 1e16 * u_dot_x2)).abs();
+        let r1 = (1.0 - (x2[1] + 1e16 * u_dot_x2)).abs();
+        assert!(r0.max(r1) < 1e-12, "2x2 stiff rank-1 residual too large: ({r0:.3e}, {r1:.3e})");
+
+        // 3. 2x2 genuinely ill-conditioned rhs = [1, 0] (no f64 vector satisfies residual) => Err
+        assert!(solve_woodbury(&lu2, &[1e16], &[vec![1.0, 1.0]], &[1.0, 0.0]).is_err());
+
+        // 4. Opposite scaling extreme: huge u = 1e155 paired with tiny w = 1e-310 (w * u^T u = O(1))
+        let n = 6;
+        let mut a6 = BandedMatrix::try_new(n, 1, 1).unwrap();
+        for i in 0..n {
+            a6.try_add(i, i, 2.0).unwrap();
+        }
+        let lu6 = a6.factorize_lu().unwrap();
+        let u_huge = vec![1e155; n];
+        let x_true = [1.0, -0.5, 0.25, 0.75, -1.0, 0.5];
+        let u_unit_dot: f64 = x_true.iter().sum(); // sqrt(w)*u = [1; n]
+        let rhs: Vec<f64> = x_true.iter().map(|&xi| 2.0 * xi + u_unit_dot).collect();
+        let x_sol = solve_woodbury(&lu6, &[1e-310], &[u_huge], &rhs).unwrap();
+        for i in 0..n {
             assert!(
-                m.modal.max_eigen_residual < 1e-11,
-                "{n_st}st eigen res = {:.2e}",
-                m.modal.max_eigen_residual
+                (x_sol[i] - x_true[i]).abs() < 1e-12,
+                "Tiny-w/huge-u mismatch at {i}: {} vs {}",
+                x_sol[i],
+                x_true[i]
             );
+        }
+
+        // 5. P0 #7 rank limit (16384 active columns would overflow wasm32 byte capacity) => Err cleanly
+        let huge_w = vec![1.0; 16_384];
+        let huge_u = vec![vec![1.0]; 16_384];
+        assert!(solve_woodbury(&lu1, &huge_w, &huge_u, &[1.0]).is_err());
+    }
+
+    #[test]
+    fn test_banded_lu_invalidation_and_checked_overflow() {
+        // P1 #1: Unfactored workspace and failed refactorization must not remain solvable
+        let mut lu = BandedLu::try_workspace(3, 1, 1).unwrap();
+        assert!(!lu.is_valid());
+        assert!(lu.solve_in_place(&mut [1.0, 2.0, 3.0]).is_err());
+
+        let mut good = BandedMatrix::try_new(3, 1, 1).unwrap();
+        for i in 0..3 {
+            good.try_add(i, i, 2.0).unwrap();
+        }
+        good.factorize_lu_into(&mut lu).unwrap();
+        assert!(lu.is_valid());
+
+        let mut sing = BandedMatrix::try_new(3, 1, 1).unwrap();
+        sing.try_add(0, 0, 2.0).unwrap();
+        assert!(sing.factorize_lu_into(&mut lu).is_err());
+        assert!(!lu.is_valid());
+        assert!(lu.solve_in_place(&mut [1.0, 2.0, 3.0]).is_err());
+
+        // P1 #2: Checked accumulation and mul_vec overflow detection
+        let mut bm = BandedMatrix::try_new(2, 0, 0).unwrap();
+        bm.try_add(0, 0, f64::MAX).unwrap();
+        assert!(bm.try_add(0, 0, f64::MAX).is_err());
+        let mut y = [0.0, 0.0];
+        assert!(bm.mul_vec(&[2.0, 0.0], &mut y).is_err());
+
+        // P1 #2: Public assemble_state rejects NaN horizontal displacement
+        let m = SmfModel2D::build(design_3bay_smf(4, "baseline").unwrap()).unwrap();
+        let mut u = vec![0.0; m.n_dof()];
+        u[m.ux_dofs()[0]] = f64::NAN;
+        let h0 = m.initial_hinge_states();
+        let mut h_tr = h0.clone();
+        let mut f_int = vec![0.0; m.n_dof()];
+        let mut kt = BandedMatrix::try_new(m.n_dof(), m.bw(), m.bw()).unwrap();
+        assert!(m.assemble_state(&u, &h0, &mut h_tr, &mut f_int, &mut kt).is_err());
+    }
+
+    #[test]
+    fn test_imk_bilin_hardening_residual_corner_both_sides() {
+        // P0 #2: Reversal from -0.30 to -0.10 (and +0.30 to +0.10) crosses the
+        // hardening-line / residual-floor intersection at theta = ±0.198.
+        let mut p = ImkBilinParams::try_new(500.0, 1.0, 0.025, 0.16, 0.40).unwrap();
+        p.lam_s = f64::INFINITY;
+        p.lam_c = f64::INFINITY;
+        p.lam_k = f64::INFINITY;
+        p.validate().unwrap();
+
+        // Negative residual plateau -> positive reversal crossing theta = -0.198
+        let st0 = ImkBilinState::try_initial(&p).unwrap();
+        let (_, _, st_neg) = st0.eval_trial(&p, -0.30).unwrap();
+        assert!((st_neg.moment - (-0.20)).abs() < 1e-12);
+
+        let (f_unsplit, k_unsplit, st_unsplit) = st_neg.eval_trial(&p, -0.10).unwrap();
+        let (_, _, st_mid) = st_neg.eval_trial(&p, -0.198).unwrap();
+        let (f_split, k_split, st_split) = st_mid.eval_trial(&p, -0.10).unwrap();
+        assert!((f_unsplit - f_split).abs() < 1e-12);
+        assert!((k_unsplit - k_split).abs() < 1e-12);
+        assert!(
+            (st_unsplit.e_exc - st_split.e_exc).abs() < 1e-12,
+            "Negative->positive reversal energy mismatch across -0.198: {} vs {}",
+            st_unsplit.e_exc,
+            st_split.e_exc
+        );
+        assert!((st_unsplit.signed_path_work - st_split.signed_path_work).abs() < 1e-12);
+
+        // Positive residual plateau -> negative reversal crossing theta = +0.198
+        let (_, _, st_pos) = st0.eval_trial(&p, 0.30).unwrap();
+        assert!((st_pos.moment - 0.20).abs() < 1e-12);
+
+        let (f_u2, k_u2, st_u2) = st_pos.eval_trial(&p, 0.10).unwrap();
+        let (_, _, st_m2) = st_pos.eval_trial(&p, 0.198).unwrap();
+        let (f_s2, k_s2, st_s2) = st_m2.eval_trial(&p, 0.10).unwrap();
+        assert!((f_u2 - f_s2).abs() < 1e-12);
+        assert!((k_u2 - k_s2).abs() < 1e-12);
+        assert!(
+            (st_u2.e_exc - st_s2.e_exc).abs() < 1e-12,
+            "Positive->negative reversal energy mismatch across +0.198: {} vs {}",
+            st_u2.e_exc,
+            st_s2.e_exc
+        );
+        assert!((st_u2.signed_path_work - st_s2.signed_path_work).abs() < 1e-12);
+    }
+
+    #[test]
+    fn test_imk_bilin_validation_stiff_scale_zero_residual_and_unit_invariance() {
+        // P0 #3: ks >= ke (e.g., ke=100, my0=1, dp=0.0005 => ks=200 > ke) MUST be rejected
+        assert!(ImkBilinParams::try_new(100.0, 1.0, 0.0005, 0.16, 0.40).is_err());
+        // Overflowed derived capping intercept MUST be rejected
+        assert!(ImkBilinParams::try_new(1e200, 1e198, 0.02, 1e-200, 0.5).is_err());
+
+        // P0 #3: Stiff hinge with yield rotation < 1e-15 must NOT discard plastic excursion
+        let p_stiff = ImkBilinParams::try_new(1e20, 1.0, 1e-18, 1e-17, 1e-16).unwrap();
+        let st_s0 = ImkBilinState::try_initial(&p_stiff).unwrap();
+        let (f_el, _, _) = st_s0.eval_trial(&p_stiff, 5e-21).unwrap();
+        assert!((f_el - 0.5).abs() < 1e-12);
+        let (f_pl, _, st_pl) = st_s0.eval_trial(&p_stiff, 5e-19).unwrap();
+        assert!(st_pl.has_yielded, "Stiff hinge should yield at theta=5e-19");
+        assert!(f_pl > 1.0 && f_pl < 1.10);
+
+        // P0 #4: Zero-residual plateau (mres_my == 0.0) reversal triggers cyclic deterioration
+        let mut p_zero = ImkBilinParams::try_new(500.0, 1.0, 0.025, 0.16, 0.40).unwrap();
+        p_zero.mres_my = 0.0;
+        p_zero.validate().unwrap();
+        let mut p_tiny = p_zero;
+        p_tiny.mres_my = 1e-12;
+
+        let st_z0 = ImkBilinState::try_initial(&p_zero).unwrap();
+        let (f_z_plat, _, st_z_plat) = st_z0.eval_trial(&p_zero, 0.30).unwrap();
+        assert_eq!(f_z_plat, 0.0);
+        assert_eq!(st_z_plat.excursion_side, 1);
+        assert!(st_z_plat.e_exc > 0.0);
+        // Reverse into negative loading from zero-moment plateau
+        let (f_z_rev, _, st_z_rev) = st_z_plat.eval_trial(&p_zero, 0.25).unwrap();
+        assert!(st_z_rev.e_acc_s > 0.0, "Zero-residual reversal must charge e_acc_s");
+        assert!(st_z_rev.e_acc_k > 0.0, "Zero-residual reversal must charge e_acc_k");
+        assert!(st_z_rev.my_n < p_zero.my0, "Negative yield strength must degrade");
+        assert!(st_z_rev.ku < p_zero.ke, "Unloading stiffness must degrade");
+        assert_eq!(st_z_rev.excursion_side, -1);
+
+        // Compare continuous limit against mres_my = 1e-12
+        let st_t0 = ImkBilinState::try_initial(&p_tiny).unwrap();
+        let (_, _, st_t_plat) = st_t0.eval_trial(&p_tiny, 0.30).unwrap();
+        let (f_t_rev, _, st_t_rev) = st_t_plat.eval_trial(&p_tiny, 0.25).unwrap();
+        assert!((f_z_rev - f_t_rev).abs() < 1e-9);
+        assert!((st_z_rev.my_n - st_t_rev.my_n).abs() < 1e-9);
+        assert!((st_z_rev.ku - st_t_rev.ku).abs() < 1e-7);
+
+        // Symmetric check: reverse from negative zero-moment plateau back into positive loading
+        let (f_z_neg, _, st_z_neg) = st_z0.eval_trial(&p_zero, -0.30).unwrap();
+        assert_eq!(f_z_neg, 0.0);
+        assert_eq!(st_z_neg.excursion_side, -1);
+        let (_, _, st_z_pos) = st_z_neg.eval_trial(&p_zero, -0.25).unwrap();
+        assert!(st_z_pos.my_p < p_zero.my0);
+        assert!(st_z_pos.e_acc_s > 0.0);
+
+        // P1 #3: Dimensionless lambda invariance when scaling moment units by 1e35
+        let scale_u = 1e35;
+        let p_u1 = ImkBilinParams::try_new(500.0, 1.0, 0.025, 0.16, 0.40).unwrap();
+        let p_u2 = ImkBilinParams::try_new(500.0 * scale_u, 1.0 * scale_u, 0.025, 0.16, 0.40).unwrap();
+        let (_, _, s1_a) = ImkBilinState::try_initial(&p_u1).unwrap().eval_trial(&p_u1, 0.020).unwrap();
+        let (f1_b, _, s1_b) = s1_a.eval_trial(&p_u1, -0.025).unwrap();
+        let (_, _, s2_a) = ImkBilinState::try_initial(&p_u2).unwrap().eval_trial(&p_u2, 0.020).unwrap();
+        let (f2_b, _, s2_b) = s2_a.eval_trial(&p_u2, -0.025).unwrap();
+        assert!(s2_b.my_n < p_u2.my0, "Large moment units must NOT disable deterioration");
+        assert!(((f2_b / scale_u) - f1_b).abs() / f1_b.abs() < 1e-12);
+        assert!(((s2_b.my_n / scale_u) - s1_b.my_n).abs() / s1_b.my_n < 1e-12);
+    }
+
+    #[test]
+    fn test_sdof_sa_exact_scale_invariance_and_nonfinite_guard() {
+        // P0 #5: Scaling (period=1, dt=0.01) to (period=1e110, dt=1e108) preserves w*dt and Sa
+        let ag = [0.0, 1.5, -2.3, 3.1, -1.2, 0.8, -0.4, 0.1];
+        let sa_ref = sdof_sa_exact_checked(&ag, 0.01, 1.0, 0.05).unwrap();
+        let sa_big = sdof_sa_exact_checked(&ag, 1e108, 1e110, 0.05).unwrap();
+        assert!(sa_ref > 0.0 && sa_big.is_finite());
+        assert!(
+            (sa_big - sa_ref).abs() / sa_ref < 1e-13,
+            "Dimensionless SDOF mismatch: ref={sa_ref:.12e} vs big={sa_big:.12e}"
+        );
+
+        // RK4 branch (h < 1e-4) scale invariance
+        let sa_rk_ref = sdof_sa_exact_checked(&ag, 1e-5, 1.0, 0.05).unwrap();
+        let sa_rk_big = sdof_sa_exact_checked(&ag, 1e105, 1e110, 0.05).unwrap();
+        assert!((sa_rk_big - sa_rk_ref).abs() / sa_rk_ref < 1e-13);
+
+        // Overflowing input (half-period resonant step pushing Sa ≈ 2e308 > f64::MAX)
+        // must return Err (never silently swallow NaN into Ok(0.0))
+        let ag_overflow = vec![1e308; 60];
+        assert!(sdof_sa_exact_checked(&ag_overflow, 0.01, 1.0, 0.05).is_err());
+    }
+
+    #[test]
+    fn test_time_grid_scaled_excitation_and_capacity_bounds() {
+        let m = SmfModel2D::build(design_3bay_smf(4, "baseline").unwrap()).unwrap();
+        // P0 #6: dt = f64::MAX must be rejected before classifying Survived with inf duration
+        assert!(m
+            .run_time_history(&[0.0, 0.0], f64::MAX, 1.0, DampingMode::Modal { zeta: 0.05 }, 0.10, false)
+            .is_err());
+        // P0 #6: Tiny dt overflowing Newmark c1 = 4/dt_sub^2 must be rejected
+        assert!(m
+            .run_time_history(&[0.0, 0.0], 1e-200, 1.0, DampingMode::Modal { zeta: 0.05 }, 0.10, false)
+            .is_err());
+        // P0 #6: Finite ag * finite scale overflowing inertial load must be rejected before stepping
+        assert!(m
+            .run_time_history(&[1e300, 0.0], 0.01, 1e20, DampingMode::Modal { zeta: 0.05 }, 0.10, false)
+            .is_err());
+
+        // P0 #7: Huge n_stories and max_bisect rejected cleanly without panic
+        assert!(try_design_3bay_smf(&SmfDesignConfig::new(usize::MAX, DesignVariant::Baseline)).is_err());
+        assert!(try_design_3bay_smf(&SmfDesignConfig::new(MAX_SMF_STORIES + 1, DesignVariant::Baseline)).is_err());
+        let bad_cfg = IdaBracketConfig {
+            sa_init_g: 0.5,
+            sa_ceiling_g: 16.0,
+            min_bisect: 1,
+            max_bisect: usize::MAX,
+            rel_tol: None,
+            collapse_idr: 0.10,
+        };
+        assert!(bad_cfg.validate().is_err());
+
+        // P1 #8: Oversized string metadata budget rejected in parse_catalog_bytes
+        assert!(parse_catalog_bytes(&[0u8; 4]).is_ok()); // 0 records
+        {
+            let s_len = 65_000u16;
+            let n_recs_small = 87u32; // 87 * 3 * 65_000 = 16,965,000 > MAX_CATALOG_STRING_BYTES (16 MiB)
+            let mut buf = Vec::with_capacity(4 + (n_recs_small as usize) * (6 + 3 * (s_len as usize) + 20));
+            buf.extend_from_slice(&n_recs_small.to_le_bytes());
+            let filler = vec![b'a'; s_len as usize];
+            for _ in 0..n_recs_small {
+                buf.extend_from_slice(&s_len.to_le_bytes());
+                buf.extend_from_slice(&s_len.to_le_bytes());
+                buf.extend_from_slice(&s_len.to_le_bytes());
+                buf.extend_from_slice(&filler);
+                buf.extend_from_slice(&filler);
+                buf.extend_from_slice(&filler);
+                buf.extend_from_slice(&0.01f64.to_le_bytes());
+                buf.extend_from_slice(&1u32.to_le_bytes());
+                buf.extend_from_slice(&0.0f64.to_le_bytes());
+            }
+            let err = parse_catalog_bytes(&buf).unwrap_err();
             assert!(
-                m.modal.max_m_ortho_err < 1e-12,
-                "{n_st}st M-ortho err = {:.2e}",
-                m.modal.max_m_ortho_err
+                err.contains("MAX_CATALOG_STRING_BYTES"),
+                "Expected string-byte budget rejection, got: {err}"
             );
+        }
+    }
+
+    #[test]
+    fn test_statistics_overflow_resistance_and_golden_splitmix64() {
+        // P0 #8: Overflow-resistant median, mean, geometric mean, and bootstrap CI
+        assert_eq!(quantile_sorted(&[-f64::MAX, f64::MAX], 0.5), Some(0.0));
+        assert_eq!(quantile_sorted(&[f64::MAX, f64::MAX], 0.5), Some(f64::MAX));
+        assert_eq!(
+            calc_stat_checked(&[f64::MAX, f64::MAX], StatKind::Mean).unwrap(),
+            f64::MAX
+        );
+        assert_eq!(
+            calc_stat_checked(&[-f64::MAX, f64::MAX], StatKind::Mean).unwrap(),
+            0.0
+        );
+        assert_eq!(
+            calc_stat_checked(&[-f64::MAX, f64::MAX], StatKind::Median).unwrap(),
+            0.0
+        );
+        let gm_max = calc_stat_checked(&[f64::MAX, f64::MAX], StatKind::GeometricMean).unwrap();
+        assert!(gm_max.is_finite() && (gm_max - f64::MAX).abs() / f64::MAX < 1e-12);
+
+        let evs = vec!["e1".to_string(), "e2".to_string()];
+        let ci_med = cluster_bootstrap_ci(&[-f64::MAX, f64::MAX], &evs, StatKind::Median, 50, 7).unwrap();
+        assert_eq!(ci_med.point, 0.0);
+        assert!(ci_med.ci95[0].is_finite() && ci_med.ci95[1].is_finite());
+
+        let ci_mean = cluster_bootstrap_ci(&[f64::MAX, f64::MAX], &evs, StatKind::Mean, 50, 7).unwrap();
+        assert_eq!(ci_mean.point, f64::MAX);
+        assert_eq!(ci_mean.ci95, [f64::MAX, f64::MAX]);
+
+        // P1 #10: Golden SplitMix64 u64 rejection-sampling draws (bit-identical on wasm32 & native)
+        let mut rng = SplitMix64(2026);
+        let draws_21: Vec<usize> = (0..12).map(|_| rng.next_index(21)).collect();
+        assert_eq!(draws_21, vec![1, 2, 11, 3, 3, 9, 0, 4, 5, 20, 16, 13]);
+        let mut rng_pin = SplitMix64(2026);
+        assert_eq!(rng_pin.next_u64(), 0xdb9c_5598_9194_8d23);
+        assert_eq!(rng_pin.next_u64(), 0x78bc_927d_ed35_455d);
+        assert_eq!(rng_pin.next_u64(), 0xaad7_1e75_cde2_b88e);
+    }
+
+    #[test]
+    fn test_initial_stiffness_spd_and_rayleigh_deformed_operator() {
+        // P1 #4: Excessive P-Delta gravity causing initial buckling MUST be rejected by SPD check
+        let mut cfg_buckled = SmfDesignConfig::new(8, DesignVariant::Baseline);
+        cfg_buckled.pdelta_factor = 100.0;
+        let spec_buckled = try_design_3bay_smf(&cfg_buckled).unwrap();
+        let err = SmfModel2D::build(spec_buckled).unwrap_err();
+        assert!(
+            err.contains("positive definite"),
+            "Expected SPD stability rejection, got: {err}"
+        );
+
+        // P1 #5: Rayleigh symmetric committed-member stiffness at nonzero sway + axial load
+        let m = SmfModel2D::build(design_3bay_smf(4, "baseline").unwrap()).unwrap();
+        let ndof = m.n_dof();
+        let mut u = vec![0.0; ndof];
+        for j in 0..4 {
+            u[m.ux_dofs()[j]] = 0.04 * ((j + 1) as f64);
+        }
+        u[SmfModel2D::dof_uy(1, 0)] = -0.002;
+        u[SmfModel2D::dof_uy(2, 0)] = -0.003;
+
+        let mut k_ray0 = BandedMatrix::try_new(ndof, m.bw(), m.bw()).unwrap();
+        let mut k_ray_def = BandedMatrix::try_new(ndof, m.bw(), m.bw()).unwrap();
+        m.assemble_member_stiffness_for_rayleigh(&vec![0.0; ndof], &mut k_ray0).unwrap();
+        m.assemble_member_stiffness_for_rayleigh(&u, &mut k_ray_def).unwrap();
+
+        // 1. Strictly symmetric
+        for i in 0..ndof {
+            for j in i..=(i + m.bw()).min(ndof - 1) {
+                let a = k_ray_def.get(i, j);
+                let b = k_ray_def.get(j, i);
+                let sc = a.abs().max(b.abs()).max(1.0);
+                assert!((a - b).abs() / sc < 1e-14, "Rayleigh matrix asymmetric at ({i},{j})");
+            }
+        }
+        // 2. Includes axial geometric shift k_g on column lateral DOF
+        let ux0 = m.ux_dofs()[0];
+        let uy0 = SmfModel2D::dof_uy(1, 0);
+        assert!((k_ray_def.get(ux0, ux0) - k_ray0.get(ux0, ux0)).abs() > 1e4);
+        // 3. Intentionally omits unsymmetric k_xy cross-term (zero in Rayleigh, nonzero in assemble_state)
+        assert_eq!(k_ray_def.get(ux0, uy0), 0.0);
+        // 4. Excludes zero-length plastic hinge coupling (doRayleigh = 0)
+        let h0 = &m.hinges[0];
+        if let Some(dj) = h0.dof_joint {
+            assert_eq!(k_ray_def.get(h0.dof_in, dj), 0.0);
+        }
+    }
+
+    #[test]
+    fn test_observer_rollback_after_staged_substep_and_compliance_alignment() {
+        // P1 #7: Verify observer rollback directly when a retry fails after >= 1 staged substep
+        struct RollbackSpyObserver {
+            committed_substeps: usize,
+            total_staged_calls: std::rc::Rc<std::cell::Cell<usize>>,
+        }
+        #[derive(Clone)]
+        struct RollbackSpyStage {
+            staged_substeps: usize,
+            total_staged_calls: std::rc::Rc<std::cell::Cell<usize>>,
+        }
+        impl DynamicObserver for RollbackSpyObserver {
+            type Stage = RollbackSpyStage;
+            fn begin_interval(&self) -> Self::Stage {
+                RollbackSpyStage {
+                    staged_substeps: self.committed_substeps,
+                    total_staged_calls: self.total_staged_calls.clone(),
+                }
+            }
+            fn on_accepted_substep(
+                stage: &mut Self::Stage,
+                _model: &SmfModel2D,
+                _ev: &SubstepEvent<'_>,
+            ) -> Result<(), String> {
+                stage.staged_substeps += 1;
+                stage.total_staged_calls.set(stage.total_staged_calls.get() + 1);
+                Ok(())
+            }
+            fn commit_interval(
+                &mut self,
+                stage: Self::Stage,
+                _model: &SmfModel2D,
+                _state: &DynamicStepState,
+            ) {
+                self.committed_substeps = stage.staged_substeps;
+            }
+        }
+
+        let m = SmfModel2D::build(design_3bay_smf(4, "baseline").unwrap()).unwrap();
+        // Verify observer rollback when a fallback retry advances >= 1 staged substep
+        // before failing on a subsequent substep (rolling back staged state cleanly!)
+        let pulse_rb = make_synthetic_pulse(30, 0.25, 35.0, 1.2);
+        let counter = std::rc::Rc::new(std::cell::Cell::new(0usize));
+        let spy = RollbackSpyObserver {
+            committed_substeps: 0,
+            total_staged_calls: counter.clone(),
+        };
+        let core = m
+            .run_dynamic_core(
+                &pulse_rb.accel_ms2,
+                pulse_rb.dt_s,
+                1.0,
+                DampingMode::Modal { zeta: 0.05 },
+                0.10,
+                spy,
+            )
+            .unwrap();
+        assert_eq!(core.observer.committed_substeps, core.accepted_substeps);
+        assert!(
+            core.fallback_episodes > 0,
+            "Expected fallback episode in rollback test"
+        );
+        assert!(
+            counter.get() > core.accepted_substeps,
+            "Expected at least one staged substep to be rolled back: total_staged={}, committed={}",
+            counter.get(),
+            core.accepted_substeps
+        );
+
+        // P1 #14: ComplianceAudit governing demand/story/limit/pass aligned with declared case
+        let audit = m.audit_code_compliance().unwrap();
+        assert_eq!(audit.governing_drift_case, audit.case_1st_uncapped_kfixed.case_name);
+        assert_eq!(audit.governing_drift_demand, audit.case_1st_uncapped_kfixed.max_drift);
+        assert_eq!(audit.governing_drift_story, audit.case_1st_uncapped_kfixed.max_drift_story);
+        assert_eq!(audit.governing_drift_pass, audit.case_1st_uncapped_kfixed.drift_pass);
+        assert_eq!(audit.governing_pdelta_case, audit.case_1st_uncapped_kfixed.case_name);
+        assert_eq!(audit.governing_pdelta_demand, audit.case_1st_uncapped_kfixed.max_theta);
+        assert_eq!(audit.governing_pdelta_story, audit.case_1st_uncapped_kfixed.max_theta_story);
+        assert_eq!(audit.governing_pdelta_pass, audit.case_1st_uncapped_kfixed.pdelta_pass);
+
+        // P1 #14: MechanismObserver first_any_yield_s <= first_base_yield_s and <= first_top_yield_s
+        let m8 = SmfModel2D::build(design_3bay_smf(8, "baseline").unwrap()).unwrap();
+        let pulse = make_synthetic_pulse(80, 0.02, 12.0, 1.2);
+        let mt = m8
+            .run_mechanism_trace(&pulse.accel_ms2, pulse.dt_s, 1.0, DampingMode::Modal { zeta: 0.05 }, 0.15)
+            .unwrap();
+        if let Some(t_any) = mt.first_any_yield_s {
+            if let Some(t_base) = mt.first_base_yield_s {
+                assert!(t_any <= t_base + 1e-12);
+            }
+            if let Some(t_top) = mt.first_top_yield_s {
+                assert!(t_any <= t_top + 1e-12);
+            }
         }
     }
 }

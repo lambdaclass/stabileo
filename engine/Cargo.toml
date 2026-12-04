@@ -149,6 +149,8 @@ harness = false
 name = "eigen_bench"
 harness = false
 
+# Native-only parallel IDA CLI binary (requires filesystem I/O and Rayon; not supported on wasm32).
+# For wasm32-unknown-unknown builds, compile the library target (`--lib`) without `--features parallel`.
 [[bin]]
 name = "stabileo_ida"
 path = "src/bin/stabileo_ida.rs"
