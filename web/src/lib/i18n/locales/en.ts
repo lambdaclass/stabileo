@@ -979,6 +979,7 @@ const en: Record<string, string> = {
   'landing.footTerms': 'Terms',
   'landing.footPrivacy': 'Privacy',
   'landing.footEtabs': 'ETABS alternative',
+  'landing.footStaad': 'STAAD.Pro alternative',
   'landing.footAdCookies': 'Advertising cookies',
   'landing.footRights': 'Free software under AGPL-3.0.',
   'landing.footLaunch': 'Open the editor',

@@ -977,6 +977,7 @@ const pt: Translations = {
   'landing.footTerms': 'Termos',
   'landing.footPrivacy': 'Privacidade',
   'landing.footEtabs': 'Alternativa ao ETABS',
+  'landing.footStaad': 'Alternativa ao STAAD.Pro',
   'landing.footAdCookies': 'Cookies de publicidade',
   'landing.footRights': 'Software livre sob AGPL-3.0.',
   'landing.footLaunch': 'Abrir o editor',

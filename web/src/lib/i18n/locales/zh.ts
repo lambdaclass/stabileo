@@ -1007,6 +1007,7 @@ const zh: Translations = {
   "landing.footTerms": "条款",
   "landing.footPrivacy": "隐私",
   "landing.footEtabs": "ETABS 替代方案",
+  "landing.footStaad": "STAAD.Pro 替代方案",
   "landing.footAdCookies": "广告 Cookie",
   "landing.footRights": "基于 AGPL-3.0 的自由软件。",
   "landing.footLaunch": "打开编辑器",
