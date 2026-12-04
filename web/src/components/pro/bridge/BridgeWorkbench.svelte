@@ -12,6 +12,7 @@
   import { toCsv } from '../../../lib/engine/result-tables';
   import { downloadResultText } from '../../../lib/export/provenance-attach';
   import BridgeChart, { type Series, type Limit } from './BridgeChart.svelte';
+  import Hint from '../Hint.svelte';
 
   const checks = $derived(bridgeUi.checks);
   const r = $derived(bridgeUi.results);
@@ -126,7 +127,7 @@
         <BridgeChart title={t('bridge.wb.lineShear')} unit={line.l.kind === 'strip' ? 'kN/m' : 'kN'} xs={line.xs} series={line.v} marks={supports} testid="bridge-chart-line-v" />
       </div>
     {:else}
-      <p class="pk-hint">{t('bridge.results.none')}</p>
+      <Hint text={t('bridge.results.none')} />
     {/if}
   </div>
 </section>

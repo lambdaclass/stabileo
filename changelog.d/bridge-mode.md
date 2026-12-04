@@ -1,8 +1,37 @@
 ### Added
 #### Bridge mode in PRO: girder, slab and box decks generated from their description and checked to CIRSOC 801/802 (2026-12-04)
 
-A Bridge tool beside Building, under More tools. The bridge is described in six steps: its axis (tangents, arcs and a vertical profile with parabolic curves), the spans over abutments and piers (skew, fixed, guided, free or elastomeric bearings, continuity over each pier, pier columns and cap), the deck (precast AASHTO Type II–VI or a custom I under a composite slab, a solid slab, or a single-cell box), the strands of the girders (rows clicked onto the section, sheathing, harped strands), and the loads and design data. It is written into the model as ordinary nodes, members, sections, supports and load cases in one undo step; applying again replaces only what it wrote.
+A Bridge tool beside Building, under More tools, in seven steps:
+- the axis: tangents, arcs and a vertical profile with parabolic curves;
+- the spans over abutments and piers: skew, fixed, guided, free or elastomeric bearings, continuity over each pier, pier columns and cap;
+- the deck: precast AASHTO Type II–VI or a custom I under a composite slab, a solid slab, or a single-cell box, drawn to scale with its design lanes;
+- the strands of precast girders, clicked onto the section, with sheathing and harping;
+- or, for slab and box decks, the post-tensioning tendons and their profile;
+- the loads and design data;
+- the results.
 
-The analysis solves the dead loads by construction stage (the girders alone carry their weight and the wet slab, the composite deck the barriers and the wearing surface) and envelopes the design live load, HL-13_AR of CIRSOC 801 or HL-93 of AASHTO LRFD, over influence surfaces of the deck: truck with variable spacing and tandem in both directions with dynamic allowance, lane load where it adds, lanes placed across the roadway with multiple presence, two trucks for negative moment and interior reactions, the ADTT reduction and pedestrians. Each pretensioned girder is checked to CIRSOC 802: strand stresses, losses, stresses at transfer and in service, flexural strength with strand development, minimum reinforcement, negative flexure over piers, shear by Vci/Vcw, and camber. The girder workbench docked under the model draws them along the span and exports them to CSV.
+It is written into the model as ordinary nodes, members, sections, supports and load cases in one undo step; applying again replaces only what it wrote, and the roadway and lanes are drawn on the deck in 3D.
 
-The engine gains `compute_influence_matrix_3d`, the responses at chosen member ends and reactions to a unit load at each of many nodes from one factorization.
+The analysis:
+- solves the dead loads by construction stage: the girders alone carry their weight and the wet slab, the composite deck the barriers and the wearing surface;
+- puts the tendons' pull into the model, so continuous decks get their secondary moments;
+- envelopes the design live load, HL-13_AR of CIRSOC 801 or HL-93 of AASHTO LRFD, over influence surfaces of the deck:
+  - the truck with variable spacing and the tandem, both directions, with dynamic allowance;
+  - the lane load where it adds;
+  - lanes placed across the roadway with multiple presence;
+  - two trucks for negative moment and interior reactions;
+  - the ADTT reduction and pedestrians;
+- adds braking and uniform temperature for the bearings' forces and movements.
+
+Pretensioned girders and post-tensioned deck lines are checked to CIRSOC 802:
+- strand stresses and losses;
+- stresses at transfer and in service;
+- flexure with strand development, both ways;
+- minimum reinforcement;
+- shear by Vci/Vcw or with the tendons' vertical component;
+- camber;
+- the design load rating factor of AASHTO MBE.
+
+The girder workbench, docked under the model, draws them along the span and exports them to CSV, and the bridge prints to an HTML calculation report.
+
+The engine gains `compute_influence_matrix_3d`, the responses at chosen member ends to a unit load at each of many nodes from one direct factorization, recovering only the members asked for.

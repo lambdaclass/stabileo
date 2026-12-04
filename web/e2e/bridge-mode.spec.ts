@@ -41,7 +41,7 @@ test.describe('@smoke bridge mode', () => {
     await expect(summary).toContainText('28');
 
     await page.getByTestId('bridge-run').click();
-    await expect(page.getByTestId('bridge-checks')).toBeVisible({ timeout: 120_000 });
+    await expect(page.getByTestId('bridge-checks')).toBeVisible({ timeout: 30_000 });
     await expect(page.locator('[data-testid^="bridge-check-row-"]')).toHaveCount(10);
     for (const ratio of await page.locator('[data-testid^="bridge-ratio-"]').allTextContents()) expect(Number(ratio)).toBeLessThanOrEqual(1);
     await expect.poll(() => page.evaluate(() => window.__stabileo.elementIds().length)).toBeGreaterThan(500);
@@ -75,7 +75,7 @@ test.describe('@smoke bridge mode', () => {
     await expect(page.getByTestId('bridge-tendon-profile').locator('tbody tr')).toHaveCount(5);
 
     await page.getByTestId('bridge-run').click();
-    await expect(page.getByTestId('bridge-checks')).toBeVisible({ timeout: 120_000 });
+    await expect(page.getByTestId('bridge-checks')).toBeVisible({ timeout: 30_000 });
     await expect(page.locator('[data-testid^="bridge-check-row-"]')).toHaveCount(1);
     await expect(page.getByTestId('bridge-rf-0')).not.toHaveText('—');
     await expect(page.getByTestId('bridge-bearing-h-1')).not.toHaveText('0');
