@@ -1,10 +1,10 @@
 /**
  * The steel sheets, as a user reaches them: the shed's pieces by family in the full-screen sheets,
- * a piece opened in place to its checks and working, the code switched, the cut list with its
- * links back to the pieces, a lighter profile chosen in place that fails once solved again, and
- * the proposals adopted as one undo step.
+ * a piece opened in place to its checks and working, the code switched, and the cut list with its
+ * links back to the pieces; on a small portal, a lighter profile chosen in place that fails once
+ * solved again, and the proposals adopted as one undo step.
  */
-import { test, expect, solveModel, designPlace, withCrashGuard } from './fixtures';
+import { test, expect, solveModel, designPlace, withCrashGuard, CURRENT_STAMP } from './fixtures';
 import type { Page } from '@playwright/test';
 
 async function openShedSheets(page: Page): Promise<void> {
@@ -23,6 +23,38 @@ async function openShedSheets(page: Page): Promise<void> {
 }
 
 const firstColumn = (page: Page) => page.getByTestId('steel-piece-row').first();
+
+/** A portal of IPE 300: two 4 m columns and a 6 m beam of two members, 60 kN at its middle. */
+const portal = {
+  version: '2.0', name: 'Steel portal', analysisMode: 'pro',
+  snapshot: {
+    solvedWith: CURRENT_STAMP,
+    nodes: [[1, { id: 1, x: 0, y: 0, z: 0 }], [2, { id: 2, x: 0, y: 0, z: 4 }], [3, { id: 3, x: 6, y: 0, z: 4 }], [4, { id: 4, x: 6, y: 0, z: 0 }], [5, { id: 5, x: 3, y: 0, z: 4 }]],
+    elements: [
+      [1, { id: 1, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1 }], [2, { id: 2, type: 'frame', nodeI: 4, nodeJ: 3, materialId: 1, sectionId: 1 }],
+      [3, { id: 3, type: 'frame', nodeI: 2, nodeJ: 5, materialId: 1, sectionId: 1 }], [4, { id: 4, type: 'frame', nodeI: 5, nodeJ: 3, materialId: 1, sectionId: 1 }],
+    ],
+    materials: [[1, { id: 1, name: 'F-24', e: 200000, nu: 0.3, rho: 78.5, fy: 235, fu: 360 }]],
+    sections: [[1, { id: 1, name: 'IPE 300', profileFamily: 'IPE', shape: 'I', a: 53.8e-4, iy: 8356e-8, iz: 604e-8, j: 20.1e-8, h: 0.3, b: 0.15, tw: 0.0071, tf: 0.0107 }]],
+    supports: [[1, { id: 1, nodeId: 1, type: 'fixed3d' }], [2, { id: 2, nodeId: 4, type: 'fixed3d' }]],
+    loads: [{ type: 'nodal3d', data: { id: 1, nodeId: 5, caseId: 1, fx: 0, fy: 0, fz: -60, mx: 0, my: 0, mz: 0 } }],
+    loadCases: [{ id: 1, name: 'Dead', type: 'D' }],
+    combinations: [{ id: 1, name: '1.4D', factors: [{ caseId: 1, factor: 1.4 }] }],
+    nextId: { node: 6, element: 5, material: 2, section: 2, support: 3, load: 2, loadCase: 2, combination: 2 },
+  },
+};
+
+async function openPortalSheets(page: Page): Promise<void> {
+  await page.getByTestId('pr-project').click();
+  await page.getByTestId('pp-open-file').setInputFiles({ name: 'portal.ded', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(portal)) });
+  await expect.poll(() => page.evaluate(() => { const c = window.__stabileo.modelCensus(); return `${c.nodes}/${c.elements}`; })).toBe('5/4');
+  await page.evaluate(async () => { await window.__stabileoActions.solve(); });
+  await designPlace(page, 'steel');
+  const panel = page.getByTestId('steel-sheets-panel');
+  await expect(panel.getByTestId('steel-open-beam')).toBeEnabled({ timeout: 30_000 });
+  await panel.getByTestId('steel-open-beam').click();
+  await expect(page.getByTestId('steel-piece-table')).toBeVisible();
+}
 
 test.describe('the steel sheets', () => {
   test('@smoke reads the shed by pieces, opens one to its working, switches the code and lists the cuts', async ({ pro: page }) => {
@@ -48,26 +80,30 @@ test.describe('the steel sheets', () => {
   });
 
   test('@smoke a lighter profile chosen in place fails once solved again, and adopting the proposals brings it back', async ({ pro: page }) => {
-    await openShedSheets(page);
-    await firstColumn(page).click();
+    await openPortalSheets(page);
+    const beam = page.locator('[data-testid="steel-piece-row"][data-key="p3"]');
+    await expect(beam).toContainText('IPE 300');
+    await beam.click();
     const picker = page.getByTestId('steel-piece-detail').getByTestId('steel-profile-picker');
     await expect(picker).toBeVisible();
-    await picker.locator('[data-testid^="steel-profile-option-"]').first().click();
-    await expect(page.getByTestId('steel-sheets-workspace').getByTestId('steel-sheet-stale')).toBeVisible();
+    await picker.getByTestId('steel-profile-option-IPE 80').click();
+    const workspace = page.getByTestId('steel-sheets-workspace');
+    await expect(workspace.getByTestId('steel-sheet-stale')).toBeVisible();
 
-    await page.getByTestId('steel-sheets-workspace').getByTestId('steel-sheet-recalculate').click();
-    await expect(page.getByTestId('steel-sheets-workspace').getByTestId('steel-sheet-stale')).toHaveCount(0, { timeout: 30_000 });
-    await expect(firstColumn(page)).toHaveAttribute('data-verdict', 'fail');
+    await workspace.getByTestId('steel-sheet-recalculate').click();
+    await expect(workspace.getByTestId('steel-sheet-stale')).toHaveCount(0, { timeout: 30_000 });
+    await expect(beam).toHaveAttribute('data-verdict', 'fail');
+    await expect(beam).toContainText('IPE 80');
+
     // Adopting does not wait for the proposals read in the background: a failing group's is found then.
-
     const undoBefore = await page.evaluate(() => window.__stabileo.undoCount());
     await page.getByTestId('steel-only-failing').check();
     await page.getByTestId('steel-adopt').click();
     const report = page.getByTestId('steel-fix-report');
     await expect(report).toBeVisible({ timeout: 30_000 });
-    await expect(report.getByTestId('steel-fix-change-0')).toContainText(/IPE/);
+    await expect(report.getByTestId('steel-fix-change-0')).toContainText(/IPE 80.*IPE/);
     await page.getByTestId('steel-only-failing').uncheck();
-    await expect(firstColumn(page)).not.toHaveAttribute('data-verdict', 'fail');
+    await expect(beam).not.toHaveAttribute('data-verdict', 'fail');
     expect(await page.evaluate(() => window.__stabileo.undoCount())).toBe(undoBefore + 1);
   });
 });
