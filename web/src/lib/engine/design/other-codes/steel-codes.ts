@@ -15,6 +15,7 @@ import type { StationTuple } from './types';
 import { MOMENT_NOISE_FLOOR } from '../design-axes';
 import { steelProps, type SteelProps } from './steel-props';
 import { ec3Class, ec3Curves, ec3CurveLt } from './ec3-classify';
+import { ec3MomentFactors } from './ec3-moment-factors';
 import { N, PA, gov, upScaled, type CheckKind, type CheckReading, type MemberContext, type OtherCode, type StationBound3D } from './types';
 import type { CheckRow } from '../../../design-contract';
 import { statusOfRatio } from '../../../design-contract/status';
@@ -347,7 +348,11 @@ export function ec3Rows(checks: Record<string, Traced | undefined>): CheckRow[] 
  */
 export const EC3_SHEET: OtherCode = {
   ...EC3,
-  at: (_ctx, _d, data) => ({ data }),
+  at(ctx, d, data) {
+    const f = ec3MomentFactors(ctx.tuples ?? [], d.comboId, ctx);
+    const interaction = { ...(data.interaction as object), ...(f.cmy !== undefined ? { cmy: f.cmy } : {}), ...(f.cmz !== undefined ? { cmz: f.cmz } : {}), ...(f.cmLt !== undefined ? { cmLt: f.cmLt } : {}) };
+    return { data: { ...data, interaction, ...(f.c1 !== undefined ? { c1: f.c1, ltb: { c2: f.c2 } } : {}) } };
+  },
   run: (input) => checkEc3Members({ ...input, trace: true }),
   read(r): CheckReading {
     const base = EC3.read(r);

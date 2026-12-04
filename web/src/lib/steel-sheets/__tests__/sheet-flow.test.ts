@@ -111,6 +111,25 @@ describe('the steel sheet', () => {
     expect(working.every((m) => m.key.startsWith('ec3.'))).toBe(true);
   });
 
+  it('reads EN 1993-1-1 Cm and C1 off each combination\'s diagram: end moments on a column, load on the beam', () => {
+    portal(6);
+    solve();
+    const groups = buildSheet('en1993-1-1').groups;
+    const param = (g: (typeof groups)[number], key: string, p: string): number[] => g.members
+      .flatMap((m) => m.rows.flatMap((r) => r.derivationMessages ?? []))
+      .filter((m) => m.key === key).map((m) => Number((m.params as Record<string, unknown>)[p]));
+    const column = groups.find((g) => g.role === 'column')!, beam = groups.find((g) => g.role === 'beam')!;
+    const cmy = param(column, 'ec3.i.cm', 'Cmy');
+    expect(cmy.length).toBeGreaterThan(0);
+    expect(cmy.every((v) => v >= 0.4 && v < 1)).toBe(true);
+    const c1 = param(column, 'ec3.m.mcr', 'C1'), c2 = param(column, 'ec3.m.mcr', 'C2');
+    expect(c1.every((v) => v > 1)).toBe(true);
+    expect(c2.every((v) => v === 0)).toBe(true);
+    const beamC1 = param(beam, 'ec3.m.mcr', 'C1'), beamC2 = param(beam, 'ec3.m.mcr', 'C2');
+    expect(beamC1.every((v) => v === 1)).toBe(true);
+    expect(beamC2.every((v) => v === 1)).toBe(true);
+  });
+
   it('reads the same members under AISC 360 and EN 1993-1-1, each with its own clauses', () => {
     portal(6);
     solve();

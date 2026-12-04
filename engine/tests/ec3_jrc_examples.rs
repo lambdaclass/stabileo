@@ -87,3 +87,62 @@ fn shear_above_half_vpl_reduces_the_moment_and_the_section_reads_n_with_m() {
     let mny = myv * (1.0 - 0.3) / (1.0 - 0.5 * a);
     published(s.ratio, (300.0 / mny).powi(2), 1e-6);
 }
+
+fn step(o: &dedaliano_engine::postprocess::cirsoc301_check::CheckOutcome, key: &str, p: &str) -> f64 {
+    o.steps.iter().find(|m| m.key == key).unwrap().params[p].as_f64().unwrap()
+}
+
+#[test]
+fn example_6_ipe360_beam_column_by_annex_b() {
+    // IPE 360, S355, Class 2, Lcr,y = 6 m, Lcr,z = Lb = 3 m, C1 = 1,31, Cmy = 0,60, CmLT = 0,80:
+    // χy = 0,90, χz = 0,58, Mcr = 649,9 kN·m, kyy = 0,624, kzy = 0,966. The report takes χLT,mod =
+    // 0,85 from 6.3.2.3 and reads (6.62) = 0,88; the checker's χLT is 6.3.2.2 (curve b, 0,757), so
+    // its (6.62) is the same expression with that χLT, the higher of the two. The report's χy
+    // comes from Φ rounded to 0,68 before the root; unrounded, λ̄y = 0,528 on curve a gives 0,915.
+    let m = json!({"elementId": 1, "fy": 355e6, "e": 210e9, "a": 72.73e-4, "wplY": 1019e-6, "welY": 903.6e-6, "wplZ": 191.1e-6, "welZ": 122.8e-6,
+        "iy": 16270e-8, "iz": 1043e-8, "it": 37.32e-8, "iw": 313.6e-9, "lcrY": 6.0, "lcrZ": 3.0, "lb": 3.0, "c1": 1.31, "ltb": {"c2": 0.0},
+        "sectionClass": "Class2", "bucklingCurveY": "a", "bucklingCurveZ": "b", "bucklingCurveLt": "b",
+        "interaction": {"cmy": 0.6, "cmLt": 0.8},
+        "geometry": {"shape": "I", "h": 0.36, "b": 0.17, "tw": 0.008, "tf": 0.0127, "r": 0.018}});
+    let r = run(m, json!({"elementId": 1, "nEd": -280.0e3, "myEd": 220.0e3}));
+    let ch = r.checks.as_ref().unwrap();
+    published(step(&ch.flexure_y, "ec3.m.mcr", "Mcr"), 649.9, 0.002);
+    published(r.chi_y, 0.915, 0.002);
+    published(r.chi_z, 0.58, 0.02);
+    published(r.k_yy, 0.624, 0.002);
+    published(r.k_zy, 0.966, 0.003);
+    let i = ch.interaction.as_ref().unwrap();
+    assert_eq!(step(i, "ec3.i.cm", "Cmy"), 0.6);
+    assert_eq!(step(i, "ec3.i.cm", "CmLT"), 0.8);
+    published(r.chi_lt, 0.757, 0.002);
+    let with_mod = 280.0 / (r.chi_z * 2581.9) + r.k_zy * 220.0 / (0.85 * 361.7);
+    published(with_mod, 0.88, 0.012);
+    published(val(i, "eq662"), 280.0 / (r.chi_z * 2581.9) + r.k_zy * 220.0 / (r.chi_lt * 361.7), 0.002);
+    assert!(val(i, "eq662") > with_mod);
+}
+
+#[test]
+fn example_7_heb320_beam_column_with_reversed_end_moments() {
+    // HEB 320, S355, Class 1, L = 4,335 m, My from 24,8 to −10,4 kN·m (ψ = −0,42): Cmy = CmLT =
+    // 0,43, MN,y,Rd = 606,9 kN·m, χy = 0,92, χz = 0,69, kyy = 0,46, kzy = 0,82, (6.61) = 0,34,
+    // (6.62) = 0,46. The report's Mcr is a numerical one (5045 kN·m); C1 = 1,88 − 1,40ψ + 0,52ψ²
+    // gives 2,56 and Mcr 4 % above it, and χLT ≈ 1 either way.
+    let psi: f64 = -10.4 / 24.8;
+    let cm = 0.6 + 0.4 * psi;
+    let m = json!({"elementId": 1, "fy": 355e6, "e": 210e9, "a": 161.3e-4, "wplY": 2149e-6, "welY": 1926e-6, "wplZ": 1093e-6, "welZ": 615.9e-6,
+        "iy": 30820e-8, "iz": 9239e-8, "it": 225.1e-8, "iw": 2069e-9, "lcrY": 4.335, "lcrZ": 4.335, "lb": 4.335,
+        "c1": 1.88 - 1.40 * psi + 0.52 * psi * psi, "ltb": {"c2": 0.0},
+        "sectionClass": "Class1", "bucklingCurveY": "b", "bucklingCurveZ": "c", "bucklingCurveLt": "a",
+        "interaction": {"cmy": cm, "cmLt": cm},
+        "geometry": {"shape": "I", "h": 0.32, "b": 0.3, "tw": 0.0115, "tf": 0.0205, "r": 0.027}});
+    let r = run(m, json!({"elementId": 1, "nEd": -1704.0e3, "myEd": 24.8e3}));
+    let ch = r.checks.as_ref().unwrap();
+    published(r.chi_y, 0.92, 0.006);
+    published(r.chi_z, 0.69, 0.006);
+    published(r.k_yy, 0.46, 0.01);
+    published(r.k_zy, 0.82, 0.005);
+    published(val(ch.section.as_ref().unwrap(), "MNyRd"), 606.9, 0.002);
+    let i = ch.interaction.as_ref().unwrap();
+    published(val(i, "eq661"), 0.34, 0.015);
+    published(val(i, "eq662"), 0.46, 0.012);
+}

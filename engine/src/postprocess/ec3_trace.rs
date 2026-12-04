@@ -271,6 +271,8 @@ fn finish(
                 return refused(1.0, "6.3.3", "cm", &[], st);
             }
             let (eqs, k) = ec3_interaction(m, caps, -n_ed, my_ed, mz_ed);
+            let cm = m.interaction.clone().unwrap_or_default();
+            st.push("i.cm", &[("Cmy", n(cm.cmy.unwrap_or(1.0), 3)), ("Cmz", n(cm.cmz.unwrap_or(1.0), 3)), ("CmLT", n(cm.cm_lt.unwrap_or(1.0), 3))]);
             st.push("i.k", &[("kyy", n(k[0], 3)), ("kyz", n(k[1], 3)), ("kzy", n(k[2], 3)), ("kzz", n(k[3], 3))]);
             st.push("i.eq61", &[("value", n(eqs[0], 3))]);
             st.push("i.eq62", &[("value", n(eqs[1], 3))]);
