@@ -10,6 +10,8 @@
   import { bridgeUi } from '../../../lib/store/bridge.svelte';
   import { bridgeData } from '../../../lib/bridge/apply';
   import { LIVE_LOAD } from '../../../lib/bridge/codes';
+  import { bridgeReportHtml } from '../../../lib/bridge/report';
+  import { downloadResultText } from '../../../lib/export/provenance-attach';
 
   const r = $derived(bridgeUi.results);
   const checks = $derived(bridgeUi.checks);
@@ -46,6 +48,11 @@
   }) ?? []);
 
   function open(i: number) { bridgeUi.focus = i; bridgeUi.dock = true; }
+  function report() {
+    const data = bridgeData();
+    if (!data || !r) return;
+    void downloadResultText(bridgeReportHtml(data.spec, r, checks, (k, p) => (p ? tp(k, p) : t(k)), t('bridge.report.title')), 'bridge-report.html', 'text/html');
+  }
   function select() {
     const data = bridgeData(), c = focused;
     if (!data || !c) return;
@@ -67,6 +74,7 @@
     <Hint text={t('bridge.results.none')} />
   {:else}
     <p class="pk-hint" data-testid="bridge-results-meta">{tp('bridge.results.meta', { lanes: r.lanes, ms: Math.round(r.ms), lines: r.lines.length })}</p>
+    <button class="pk-btn" onclick={report} data-testid="bridge-report">{t('bridge.results.report')}</button>
     {#if !bridgeUi.current}<p class="pk-warn" data-testid="bridge-stale">{t('bridge.results.stale')}</p>{/if}
   {/if}
 </section>
