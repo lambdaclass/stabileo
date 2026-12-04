@@ -24,11 +24,15 @@ import { modelStore } from './model.svelte';
 import { uiStore } from './ui.svelte';
 import { physicalDataOf, type PhysicalData } from '../model/physical';
 import {
-  DEFAULT_PLATE_MESH, gridOfSpec, meshQuality, plateGeometry, plateKindOf, plateLoops, plateMeshInput, plateProblem,
-  plateSignature, plateSurfaceOf, type MeshQuality, type PlateMeshSpec, type PlateProblem, type PlateSurface,
+  DEFAULT_PLATE_MESH, PLANE_TOL, gridOfSpec, meshQuality, plateGeometry, plateKindOf, plateLoops, plateMeshInput, plateProblem,
+  plateSignature, plateSurfaceOf, type MeshQuality, type PlateGeometry, type PlateMeshSpec, type PlateProblem, type PlateSurface,
 } from '../model/physical/plate';
 import { generateMesh, MAX_MESH_CELLS, type MeshOutput } from '../model/edit/mesher';
 import { frameAlong, gridMesh } from '../model/edit/grid-mesh';
+import { rectangleOpening } from '../model/edit/rect-opening';
+import { cross, dot, type Vec3 } from '../model/edit/affine';
+import { findCoincidentNode } from '../engine/mesh-weld';
+import { weldTolerance } from '../model/weld-tolerance';
 import { applyPlacedMesh, placeMesh, regionOccupied, type MeshPlacement } from '../model/edit/mesh-apply';
 import { mergeCollinear } from '../model/edit/merge-collinear';
 import { addFloorLoadDef } from './defined-loads';
@@ -195,15 +199,72 @@ export function setPlateHoles(id: number, holes: number[][]): PlateProblem | nul
   const e = plateEntry(id);
   if (!e) return 'needNodes';
   const loops = plateLoops(e.group);
-  // The outline's curved sides stay; a hole is straight-sided when replaced this way.
-  const outerArcs = (e.surface.arcMids ?? []).filter((k) => k < loops.outer.length);
-  const problem = plateProblem(plateModel(), loops.outer, holes, outerArcs);
+  const arcMids = e.surface.arcMids ?? [];
+  const problem = plateProblem(plateModel(), loops.outer, holes, arcMids);
   if (problem) return problem;
   modelStore.batch(() => {
     modelStore.setGroupMembers(id, { ...e.group.members, nodes: [...loops.outer, ...holes.flat(), ...loops.owned] });
-    writeSurface(id, (s) => ({ ...s, loops: [loops.outer.length, ...holes.map((h) => h.length)], ...(outerArcs.length ? { arcMids: outerArcs } : { arcMids: undefined }) }));
+    writeSurface(id, (s) => ({ ...s, loops: [loops.outer.length, ...holes.map((h) => h.length)], ...(arcMids.length ? { arcMids } : { arcMids: undefined }) }));
   });
   return null;
+}
+
+export interface RectPlateOpening {
+  center: Vec3;
+  width: number;
+  height: number;
+  u?: Vec3;
+  v?: Vec3;
+}
+
+function onOutline(geo: PlateGeometry, p: Vec3): boolean {
+  return geo.outer.some((a, k) => {
+    const b = geo.outer[(k + 1) % geo.outer.length]!;
+    const ab: Vec3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    const length2 = dot(ab, ab);
+    if (length2 <= 0) return Math.hypot(p[0] - a[0], p[1] - a[1], p[2] - a[2]) <= PLANE_TOL;
+    const ap: Vec3 = [p[0] - a[0], p[1] - a[1], p[2] - a[2]];
+    const t = dot(ap, ab) / length2;
+    if (t < -1e-6 || t > 1 + 1e-6) return false;
+    const q: Vec3 = [a[0] + t * ab[0], a[1] + t * ab[1], a[2] + t * ab[2]];
+    return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) <= PLANE_TOL;
+  });
+}
+
+/** Add one axis-aligned rectangular opening to a plate, in the plate's own frame. */
+export function addPlateRectOpening(id: number, opening: RectPlateOpening): PlateProblem | null {
+  const e = plateEntry(id);
+  if (!e) return 'needNodes';
+  const geo = plateGeometry(plateModel(), e.group);
+  if (!geo) return 'noArea';
+  const frame = e.surface.mesh.orient === 'globalX' ? frameAlong(geo.frame, [1, 0, 0]) : geo.frame;
+  const u = opening.u ?? frame.u, v = opening.v ?? frame.v;
+  const offset = opening.center.map((x, i) => x - frame.o[i]!) as Vec3;
+  if (Math.abs(dot(offset, frame.n)) > PLANE_TOL || Math.abs(dot(u, frame.n)) > PLANE_TOL || Math.abs(dot(v, frame.n)) > PLANE_TOL) return 'notPlanar';
+  if (dot(cross(u, v), frame.n) <= 0) return 'noArea';
+  const loop = rectangleOpening(opening.center, u, v, opening.width, opening.height);
+  if (!loop) return 'noArea';
+
+  const loops = plateLoops(e.group);
+  const nodes = new Map(modelStore.nodes);
+  let next = -1;
+  const hole = loop.map(() => next--);
+  for (let i = 0; i < hole.length; i++) {
+    const id = hole[i]!, p = loop[i]!;
+    nodes.set(id, { id, x: p[0], y: p[1], z: p[2] });
+  }
+  if (loop.some((p) => onOutline(geo, p))) return 'holeOutside';
+  const problem = plateProblem({ nodes, elements: modelStore.elements }, loops.outer, [...loops.holes, hole], e.surface.arcMids ?? []);
+  if (problem) return problem;
+  if (loop.some((p) => findCoincidentNode(modelStore.nodes.values(), p[0], p[1], p[2], weldTolerance()) !== null)) return 'repeatedNode';
+
+  let result: PlateProblem | null = null;
+  modelStore.batch(() => {
+    const created = loop.map(([x, y, z]) => modelStore.addNode(x, y, z));
+    result = setPlateHoles(id, [...loops.holes, created]);
+    if (result) for (const id of new Set(created)) modelStore.removeNode(id);
+  });
+  return result;
 }
 
 /**
@@ -374,6 +435,7 @@ export function planPlateMesh(id: number, specOverride?: Partial<PlateMeshSpec>)
     const frame = grid.orient === 'globalX' ? frameAlong(f.geo.frame, [1, 0, 0]) : f.geo.frame;
     const g = gridMesh({
       outer: f.geo.outer, holes: f.geo.holes, frame, a: grid.a, b: grid.b, element: 'quad',
+      ...(spec.divisions ? { divisions: spec.divisions } : {}),
       ...(input.sides ? { sides: input.sides } : {}), fixedPoints: input.fixedPoints ?? [], fixedSegments: input.fixedSegments ?? [],
     });
     if (!g) return { ...base, mesh: null, refused: 'cannotMesh', cells: 0, quality: null, signature, input, mixed: false };
