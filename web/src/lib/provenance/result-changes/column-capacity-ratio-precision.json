@@ -10,6 +10,10 @@
       "concreteMembers"
     ]
   },
+  "quantities": [
+    "member",
+    "rc"
+  ],
   "title": {
     "en": "Column capacity ratios at full precision",
     "es": "Relaciones de capacidad de columnas con precisión completa",
