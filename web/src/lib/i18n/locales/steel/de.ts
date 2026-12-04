@@ -267,7 +267,6 @@ const steelDe: Translations = {
   'generator.hint.slope': 'Dachneigung als Verhältnis von Stich zu halber Spannweite.',
 
   // ─── Profile picker (M1's new keys; PR21's live in the main dictionary) ───
-  'steel.profileSelector.standardCount': '{n} Normen',
 
   // ─── Section properties (M1) ───
   'steel.props.label.height': 'Höhe h',
@@ -353,6 +352,8 @@ const steelDe: Translations = {
   'steel.grades.region.BR': 'Brasilien',
   'steel.grades.region.AU': 'Australien',
   'steel.grades.region.IN': 'Indien',
+  'steel.grades.region.JP': 'Japan',
+  'steel.grades.region.CN': "China",
   'steel.grades.region.ZA': 'Südafrika',
   'steel.grades.noAuthority': 'Keine Bemessungsnorm für Metall: Die Auswahl definiert das Modell und liefert keinen Nachweis.',
 
@@ -376,15 +377,9 @@ const steelDe: Translations = {
   'generator.ui.materialPlaceholder': 'Vorläufige Güte: A36.',
   'generator.ui.materialScope': 'Die Güte gilt für jeden erzeugten Stab. Sie dimensioniert nichts und liefert keinen Bemessungsnachweis: Sie definiert das Modell.',
   'generator.notice.gradeUnusualForRoles': '{grade} weicht von der für die Querschnitte erfassten Praxis ab für: {roles}. Kein Fehler — es geht um Kosten und Lieferzeit — und es blockiert die Erzeugung nicht.',
-  'steel.profileSelector.bodies': 'Herausgeber',
-  'steel.profileSelector.designCode': 'Norm',
-  'steel.profileSelector.anyCode': 'Alle Normen',
   'steel.profileSelector.depthRange': 'Höhe',
   'steel.profileSelector.depthMin': 'Minimale Höhe, mm',
   'steel.profileSelector.depthMax': 'Maximale Höhe, mm',
-  'steel.profileSelector.pin': 'Vergleichen',
-  'steel.profileSelector.compare': 'Vergleich',
-  'steel.profileSelector.compareClear': 'leeren',
   'steel.profileSelector.empty': 'Kein Querschnitt passt. Versuchen Sie weniger Text oder entfernen Sie einen Filter: Profilreihe, Herausgeber, Norm oder Höhenbereich. Eine halb eingegebene Höhe leert die Liste ebenfalls.',
   'steel.table.grade': 'Güte',
   'steel.table.gradeNone': 'nicht angegeben',
@@ -666,11 +661,10 @@ const steelDe: Translations = {
   'section.modal.editBuilt': 'Vorlage bearbeiten',
   'section.modal.keepEditing': 'Weiter bearbeiten',
   'section.modal.apply': 'Übernehmen',
-  'profileTable.view': 'Katalogansicht',
-  'profileTable.list': 'Liste',
-  'profileTable.table': 'Tabelle',
   'profileTable.search': 'Nach Name suchen',
   'profileTable.count': '{n} Profile',
+  'profileTable.capped': "die ersten {n} in dieser Reihenfolge werden gezeigt",
+  'profileTable.sortCapped': "Grenzen Sie die Suche auf {n} Größen oder weniger ein, um nach dieser Spalte zu sortieren: sie wird aus jedem Umriss gelesen.",
   'profileTable.name': 'Profil',
   'profileTable.dimensions': 'Bemaßte Zeichnung',
   'profileTable.mm': 'Maße in mm',

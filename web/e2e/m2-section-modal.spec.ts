@@ -97,7 +97,7 @@ test.describe('focus', () => {
    */
   test('Enter activates a button in the dialog while the catalogue is open', async ({ page }) => {
     await openModal(page);
-    await expect(page.getByTestId('profile-selector')).toBeVisible();
+    await expect(page.getByTestId('profile-table-browser')).toBeVisible();
     await expect(page.getByTestId('section-apply')).toBeEnabled();
 
     await page.getByTestId('section-apply').press('Enter');

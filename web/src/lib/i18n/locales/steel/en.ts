@@ -276,7 +276,6 @@ const steelEn: Record<string, string> = {
   'generator.hint.slope': 'Roof slope, as a ratio of rise to half-span.',
 
   // ─── Profile picker (M1's new keys; PR21's live in the main dictionary) ───
-  'steel.profileSelector.standardCount': '{n} standards',
 
   // ─── Section properties (M1) ───
   'steel.props.label.height': 'Depth h',
@@ -361,6 +360,8 @@ const steelEn: Record<string, string> = {
   'steel.grades.region.BR': 'Brazil',
   'steel.grades.region.AU': 'Australia',
   'steel.grades.region.IN': 'India',
+  'steel.grades.region.JP': 'Japan',
+  'steel.grades.region.CN': "China",
   'steel.grades.region.ZA': 'South Africa',
   'steel.grades.noAuthority': 'No metallic design authority: the selection defines the model and produces no verification.',
   // ─── Bracing (M1) ───
@@ -383,15 +384,9 @@ const steelEn: Record<string, string> = {
   'generator.ui.materialPlaceholder': 'Provisional grade: A36.',
   'generator.ui.materialScope': 'The grade applies to every generated member. It does not size anything or produce a design check: it defines the model.',
   'generator.notice.gradeUnusualForRoles': '{grade} departs from the practice recorded for the sections of: {roles}. Not an error — it is cost and lead time — and it does not block generation.',
-  'steel.profileSelector.bodies': 'Publishing body',
-  'steel.profileSelector.designCode': 'Code',
-  'steel.profileSelector.anyCode': 'All codes',
   'steel.profileSelector.depthRange': 'Depth',
   'steel.profileSelector.depthMin': 'Minimum depth, mm',
   'steel.profileSelector.depthMax': 'Maximum depth, mm',
-  'steel.profileSelector.pin': 'Compare',
-  'steel.profileSelector.compare': 'Comparison',
-  'steel.profileSelector.compareClear': 'clear',
   'steel.profileSelector.empty': 'No section matches. Try less text, or drop a filter: family, publishing body, code or depth range. A half-typed depth empties the list too.',
   'steel.table.grade': 'Grade',
   'steel.table.gradeNone': 'not declared',
@@ -670,11 +665,10 @@ const steelEn: Record<string, string> = {
   'section.modal.editBuilt': "Edit the template",
   'section.modal.keepEditing': "Keep editing",
   'section.modal.apply': 'Apply',
-  'profileTable.view': 'Catalog view',
-  'profileTable.list': 'List',
-  'profileTable.table': 'Table',
   'profileTable.search': 'Search by name',
   'profileTable.count': '{n} sections',
+  'profileTable.capped': "showing the first {n} in this order",
+  'profileTable.sortCapped': "Narrow the search to {n} sizes or fewer to sort on this column: it is read from each outline.",
   'profileTable.name': 'Section',
   'profileTable.dimensions': 'Dimensioned drawing',
   'profileTable.mm': 'dimensions in mm',

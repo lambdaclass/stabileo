@@ -12,6 +12,10 @@
   import { untrack } from 'svelte';
   import { t } from '../../../lib/i18n';
   import type { ProfileSource, ProfileEntry, ProfileId } from '../../../lib/profiles/catalogue';
+  import { sortableWhenCapped, tableRows } from '../../../lib/profiles/table-sort';
+  import { scopeFamilies, scopeQuery, type CatalogueScope } from '../../../lib/profiles/catalogue-scope';
+  import CatalogueScopeSelect from '../../catalogue/CatalogueScopeSelect.svelte';
+  import FamilyCombobox from '../../catalogue/FamilyCombobox.svelte';
   import { profileProperties, PROPERTY_ORDER, type ProfileProperties, type PropertyKey } from '../../../lib/profiles/properties';
   import type { ProfileFamily } from '../../../lib/data/steel-profiles';
   import { downloadText } from '../../../lib/store/file';
@@ -25,7 +29,18 @@
 
   const initialFamily = untrack(() => source.byId(selected)?.family ?? source.families()[0]!);
   let families = $state<ProfileFamily[]>([initialFamily]);
+  let scope = $state<CatalogueScope>('all');
+  const scoped = $derived(scopeFamilies(source, scope));
+  $effect(() => {
+    const keep = families.filter((f) => scoped.includes(f));
+    if (keep.length !== families.length) families = keep.length > 0 ? keep : scoped.slice(0, 1);
+  });
   let text = $state('');
+  let hMin = $state<number | null>(null);
+  let hMax = $state<number | null>(null);
+  const bound = (v: number | null) => (v === null || !Number.isFinite(v) ? undefined : v);
+  let search: HTMLInputElement | undefined = $state();
+  let wrapEl: HTMLDivElement | undefined = $state();
   let sortKey = $state<PropertyKey | 'name'>('height');
   let ascending = $state(true);
 
@@ -36,18 +51,39 @@
     return p;
   };
 
-  const rows = $derived.by(() => {
-    const list = source.list({ families, text }).map((e) => ({ e, p: propsOf(e) }));
-    const val = (r: (typeof list)[number]) => (sortKey === 'name' ? null : r.p[sortKey].value);
-    return list.sort((a, b) => {
-      if (sortKey === 'name') return (ascending ? 1 : -1) * a.e.name.localeCompare(b.e.name, undefined, { numeric: true });
-      const va = val(a), vb = val(b);
-      // Absent values sink, whichever way the column is sorted.
-      if (va == null) return vb == null ? 0 : 1;
-      if (vb == null) return -1;
-      return ascending ? va - vb : vb - va;
-    });
+  // A typed name is looked for in every family in scope; the family filter is for browsing.
+  const matched = $derived(source.list({
+    families: text.trim() ? [] : families,
+    text,
+    ...scopeQuery(scope),
+    heightMinMm: bound(hMin),
+    heightMaxMm: bound(hMax),
+  }));
+  /** Resolving an outline costs about 0.7 ms, so a search across the whole catalogue is capped. */
+  const SHOWN = 400;
+  const capped = $derived(matched.length > SHOWN);
+  const sortable = (k: PropertyKey | 'name') => !capped || sortableWhenCapped(k);
+  const rows = $derived(tableRows(matched, sortKey, ascending, SHOWN, propsOf));
+
+  let cursor = $state(-1);
+  $effect(() => {
+    void rows.length;
+    cursor = untrack(() => Math.max(0, rows.findIndex((r) => r.e.id === selected)));
   });
+  $effect(() => {
+    search?.focus();
+  });
+  $effect(() => {
+    void cursor;
+    wrapEl?.querySelector('[data-cursor="true"]')?.scrollIntoView({ block: 'nearest' });
+  });
+  function keydown(e: KeyboardEvent) {
+    if (e.key === 'ArrowDown') { e.preventDefault(); cursor = Math.min(cursor + 1, rows.length - 1); return; }
+    if (e.key === 'ArrowUp') { e.preventDefault(); cursor = Math.max(cursor - 1, 0); return; }
+    if (e.key === 'Enter' && rows[cursor]) { e.preventDefault(); onPick(rows[cursor].e.id); }
+  }
+
+  const MARK: Partial<Record<string, string>> = { derivedFromTable: '†', derivedFromGeometry: '‡' };
 
   const SHORT: Record<PropertyKey, string> = {
     height: 'h', width: 'b', thickness: 't', rootRadius: 'r', area: 'A', mass: 'G',
@@ -65,12 +101,9 @@
     if (sortKey === k) ascending = !ascending;
     else { sortKey = k; ascending = true; }
   }
-  function toggleFamily(f: ProfileFamily) {
-    families = families.includes(f) ? families.filter((x) => x !== f) : [...families, f];
-  }
   function exportCsv() {
     const head = ['name', 'family', 'standard', ...PROPERTY_ORDER.map((k) => `${SHORT[k]} (${unitOf(k)})`)];
-    const body = rows.map(({ e, p }) => [e.name, e.family, e.standard, ...PROPERTY_ORDER.map((k) => p[k].value ?? '')]);
+    const body = matched.map((e) => { const p = propsOf(e); return [e.name, e.family, e.standard, ...PROPERTY_ORDER.map((k) => p[k].value ?? '')]; });
     const csv = [head, ...body].map((r) => r.map((c) => (typeof c === 'string' && /[",;]/.test(c) ? `"${c.replace(/"/g, '""')}"` : String(c))).join(',')).join('\n');
     downloadText(csv, 'profiles.csv', 'text/csv');
   }
@@ -78,24 +111,44 @@
 
 <div class="browser" data-testid="profile-table-browser">
   <div class="bar">
-    <input type="search" bind:value={text} placeholder={t('profileTable.search')} data-testid="profile-table-search" />
+    <input type="search" bind:this={search} bind:value={text} onkeydown={keydown} placeholder={t('profileTable.search')}
+           role="combobox" aria-expanded="true" aria-controls="profile-table-rows"
+           aria-activedescendant={rows[cursor] ? `profile-row-${cursor}` : undefined} data-testid="profile-search" />
     <button type="button" onclick={exportCsv} data-testid="profile-table-csv">CSV</button>
   </div>
-  <div class="fams">
-    {#each source.families() as f (f)}
-      <button type="button" class:on={families.includes(f)} aria-pressed={families.includes(f)}
-        data-testid="profile-table-family-{f}" onclick={() => toggleFamily(f)}>{f}</button>
-    {/each}
+  <div class="filters">
+    <CatalogueScopeSelect value={scope} codes={source.designCodes()} onchange={(v) => (scope = v)} testid="profile-table-scope" />
+    <FamilyCombobox
+      {source}
+      families={scoped}
+      value={families}
+      onchange={(v) => (families = v)}
+      multiple
+      allowEmpty={false}
+      showStandard={scope === 'all'}
+      testid="profile-table-family"
+    />
   </div>
-  <p class="count" role="status">{t('profileTable.count').replace('{n}', String(rows.length))}</p>
-  <div class="wrap">
+  <div class="depth">
+    <span>{t('steel.profileSelector.depthRange')}</span>
+    <input type="number" min="0" step="10" bind:value={hMin} placeholder="min"
+           aria-label={t('steel.profileSelector.depthMin')} data-testid="profile-hmin" />
+    <input type="number" min="0" step="10" bind:value={hMax} placeholder="max"
+           aria-label={t('steel.profileSelector.depthMax')} data-testid="profile-hmax" />
+    <span>mm</span>
+    <p class="count" role="status" data-testid="profile-count">
+      {t('profileTable.count').replace('{n}', String(matched.length))}{capped ? ` · ${t('profileTable.capped').replace('{n}', String(SHOWN))}` : ''}
+    </p>
+  </div>
+  <div class="wrap" bind:this={wrapEl}>
     <table>
       <thead>
         <tr>
           <th><button type="button" onclick={() => sortBy('name')}>{t('profileTable.name')}{sortKey === 'name' ? (ascending ? ' ▲' : ' ▼') : ''}</button></th>
           {#each PROPERTY_ORDER as k (k)}
             <th title={t(`steel.props.label.${k}`)}>
-              <button type="button" data-testid="profile-table-sort-{k}" onclick={() => sortBy(k)}>
+              <button type="button" data-testid="profile-table-sort-{k}" onclick={() => sortBy(k)} disabled={!sortable(k)}
+                      title={sortable(k) ? undefined : t('profileTable.sortCapped').replace('{n}', String(SHOWN))}>
                 {SHORT[k]}{sortKey === k ? (ascending ? ' ▲' : ' ▼') : ''}
               </button>
               <span class="u">{unitOf(k)}</span>
@@ -103,20 +156,32 @@
           {/each}
         </tr>
       </thead>
-      <tbody>
-        {#each rows as r (r.e.id)}
-          <tr class:sel={r.e.id === selected} data-testid="profile-table-row" onclick={() => onPick(r.e.id)}>
-            <td class="name"><button type="button" onclick={() => onPick(r.e.id)}>{r.e.name}</button></td>
+      <tbody id="profile-table-rows" role="listbox">
+        {#each rows as r, i (r.e.id)}
+          <tr id="profile-row-{i}" role="option" aria-selected={r.e.id === selected} class:sel={r.e.id === selected} class:cur={i === cursor} data-cursor={i === cursor}
+              data-testid="profile-table-row" onclick={() => onPick(r.e.id)} onmouseenter={() => (cursor = i)}>
+            <td class="name"><button type="button" tabindex="-1" data-testid="profile-option-{r.e.id}"
+                onclick={(ev) => { ev.stopPropagation(); onPick(r.e.id); }}>{r.e.name}</button>
+              {#if r.e.standardDiffersFromFamily}<span class="own-std" title={r.e.standard}
+                data-testid="profile-own-std-{r.e.id}">{r.e.standardsBody}</span>{/if}</td>
             {#each PROPERTY_ORDER as k (k)}
               {@const qv = r.p[k]}
               <td title={qv.basis === 'tabulated' ? '' : t(qv.noteKey ?? `steel.props.basis.title.${qv.basis}`)}
-                  class:derived={qv.basis !== 'tabulated'}>{fmt(qv.value)}</td>
+                  class:derived={qv.basis !== 'tabulated'}>{fmt(qv.value)}{#if MARK[qv.basis] && qv.value != null}<sup class="mark">{MARK[qv.basis]}</sup>{/if}</td>
             {/each}
           </tr>
         {/each}
       </tbody>
     </table>
+    {#if rows.length === 0}
+      <p class="empty" data-testid="profile-empty">{t('steel.profileSelector.empty')}</p>
+    {/if}
   </div>
+  <p class="legend" data-testid="profile-basis-legend">
+    {#each ['derivedFromTable', 'derivedFromGeometry'] as b (b)}
+      <span title={t(`steel.props.basis.title.${b}`)}><sup class="mark">{MARK[b]}</sup>{t(`steel.props.basis.${b}`)}</span>
+    {/each}
+  </p>
 </div>
 
 <style>
@@ -125,14 +190,25 @@
   .bar input { flex: 1; }
   input, button { font-size: 0.68rem; }
   input { background: var(--st-bg); color: var(--st-text); border: 1px solid var(--st-surface-3); border-radius: 3px; padding: 3px 5px; }
-  .bar button, .fams button { padding: 1px 6px; background: transparent; color: var(--st-text-2); border: 1px solid var(--st-hair); border-radius: 3px; cursor: pointer; }
-  .fams { display: flex; flex-wrap: wrap; gap: 3px; }
-  .fams button.on { border-color: var(--st-interactive); color: var(--st-text); }
-  .count { margin: 0; font-size: 0.64rem; color: var(--st-text-3); }
+  .bar button { padding: 1px 6px; background: transparent; color: var(--st-text-2); border: 1px solid var(--st-hair); border-radius: 3px; cursor: pointer; }
+  .filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 8px; }
+  .depth { display: flex; align-items: center; gap: 4px; font-size: 0.64rem; color: var(--st-text-2); }
+  .depth input { width: 3.6rem; text-align: right; }
+  .count { margin: 0 0 0 auto; font-size: 0.64rem; color: var(--st-text-3); }
+  tr.cur td { background: var(--st-hair); }
+  .own-std {
+    font-family: var(--st-mono, monospace); font-size: 0.55rem; color: var(--st-text-3);
+    border: 1px solid var(--st-hair); border-radius: 2px; padding: 0 3px; margin-left: 4px;
+  }
+  .empty { margin: 8px; font-size: 0.66rem; color: var(--st-text-3); }
+  .browser :is(button, input, select):focus-visible { outline: 2px solid var(--st-interactive); outline-offset: 1px; }
+  .mark { font-size: 0.55rem; color: var(--st-text-3); margin-left: 1px; }
+  .legend { display: flex; gap: 12px; margin: 0; font-size: 0.6rem; color: var(--st-text-3); }
   .wrap { overflow: auto; flex: 1; min-height: 0; max-height: 440px; border: 1px solid var(--st-hair); border-radius: 3px; }
   table { border-collapse: collapse; font-size: 0.66rem; width: 100%; }
   th { position: sticky; top: 0; background: var(--st-surface-2); color: var(--st-text-3); font-weight: normal; padding: 2px 4px; text-align: right; white-space: nowrap; }
   th:first-child { text-align: left; }
+  th button:disabled { opacity: 0.45; cursor: default; }
   th button { background: none; border: none; color: var(--st-text-2); cursor: pointer; padding: 0; font-size: 0.66rem; }
   th .u { display: block; font-size: 0.58rem; }
   td { padding: 1px 4px; text-align: right; font-family: var(--st-mono, monospace); color: var(--st-text); white-space: nowrap; border-top: 1px solid var(--st-hair); }

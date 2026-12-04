@@ -267,7 +267,6 @@ const steelTr: Translations = {
   'generator.hint.slope': 'Çatı eğimi, yüksekliğin yarım açıklığa oranı olarak.',
 
   // ─── Profile picker (M1's new keys; PR21's live in the main dictionary) ───
-  'steel.profileSelector.standardCount': '{n} standart',
 
   // ─── Section properties (M1) ───
   'steel.props.label.height': 'Yükseklik h',
@@ -353,6 +352,8 @@ const steelTr: Translations = {
   'steel.grades.region.BR': 'Brezilya',
   'steel.grades.region.AU': 'Avustralya',
   'steel.grades.region.IN': 'Hindistan',
+  'steel.grades.region.JP': 'Japonya',
+  'steel.grades.region.CN': "Çin",
   'steel.grades.region.ZA': 'Güney Afrika',
   'steel.grades.noAuthority': 'Metal tasarımı için yönetmelik yok: seçim modeli tanımlar ve hiçbir kontrol üretmez.',
 
@@ -376,15 +377,9 @@ const steelTr: Translations = {
   'generator.ui.materialPlaceholder': 'Geçici kalite: A36.',
   'generator.ui.materialScope': 'Kalite oluşturulan tüm çubuklara uygulanır. Hiçbir şeyi boyutlandırmaz veya tasarım kontrolü üretmez: modeli tanımlar.',
   'generator.notice.gradeUnusualForRoles': '{grade}, şunların kesitleri için kaydedilmiş uygulamadan ayrılıyor: {roles}. Hata değildir — maliyet ve teslim süresi meselesidir — ve oluşturmayı engellemez.',
-  'steel.profileSelector.bodies': 'Yayımlayan kuruluş',
-  'steel.profileSelector.designCode': 'Yönetmelik',
-  'steel.profileSelector.anyCode': 'Tüm yönetmelikler',
   'steel.profileSelector.depthRange': 'Yükseklik',
   'steel.profileSelector.depthMin': 'En küçük yükseklik, mm',
   'steel.profileSelector.depthMax': 'En büyük yükseklik, mm',
-  'steel.profileSelector.pin': 'Karşılaştır',
-  'steel.profileSelector.compare': 'Karşılaştırma',
-  'steel.profileSelector.compareClear': 'temizle',
   'steel.profileSelector.empty': 'Eşleşen kesit yok. Daha az metin deneyin veya bir filtreyi kaldırın: aile, yayımlayan kuruluş, yönetmelik veya yükseklik aralığı. Yarım yazılmış bir yükseklik de listeyi boşaltır.',
   'steel.table.grade': 'Kalite',
   'steel.table.gradeNone': 'belirtilmemiş',
@@ -666,11 +661,10 @@ const steelTr: Translations = {
   'section.modal.editBuilt': 'Şablonu düzenle',
   'section.modal.keepEditing': 'Düzenlemeye devam et',
   'section.modal.apply': 'Uygula',
-  'profileTable.view': 'Katalog görünümü',
-  'profileTable.list': 'Liste',
-  'profileTable.table': 'Tablo',
   'profileTable.search': 'Ada göre ara',
   'profileTable.count': '{n} kesit',
+  'profileTable.capped': "bu sırayla ilk {n} gösteriliyor",
+  'profileTable.sortCapped': "Bu sütuna göre sıralamak için aramayı {n} boyuta veya daha azına daraltın: her profilin dış hatlarından okunur.",
   'profileTable.name': 'Kesit',
   'profileTable.dimensions': 'Ölçülendirilmiş çizim',
   'profileTable.mm': 'ölçüler mm cinsinden',
