@@ -83,9 +83,10 @@
     <strong>{t('bridge.wb.title')}</strong>
     {#if checks.length}
       <select value={bridgeUi.focus} onchange={(e) => (bridgeUi.focus = Number(e.currentTarget.value))} data-testid="bridge-wb-girder">
-        {#each checks as k, i (i)}<option value={i}>{tp('bridge.wb.girderSpan', { g: k.line + 1, s: k.span + 1 })}</option>{/each}
+        {#each checks as k, i (i)}<option value={i}>{k.kind === 'girder' ? tp('bridge.wb.girderSpan', { g: k.line + 1, s: k.span + 1 }) : `${t(`bridge.line.${k.kind}`)} ${k.t.toFixed(2)}`}</option>{/each}
       </select>
-      {#if c}<span class="wb-meta">{tp('bridge.wb.meta', { L: c.length.toFixed(2), fpe: c.losses.fpe.toFixed(0) })}</span>{/if}
+      {#if c?.losses}<span class="wb-meta">{tp('bridge.wb.meta', { L: c.length.toFixed(2), fpe: c.losses.fpe.toFixed(0) })}</span>{/if}
+      {#if c?.rating}<span class="wb-meta" data-testid="bridge-wb-rf">RF {c.rating.inventory.toFixed(2)} / {c.rating.operating.toFixed(2)}</span>{/if}
       <button class="pk-btn" onclick={exportCsv} data-testid="bridge-wb-csv">{t('bridge.wb.csv')}</button>
     {:else if r}
       <select value={bridgeUi.focus} onchange={(e) => (bridgeUi.focus = Number(e.currentTarget.value))} data-testid="bridge-wb-line">

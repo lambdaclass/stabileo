@@ -17,8 +17,9 @@
  */
 import { offsetPoint, planAt } from './alignment';
 import { WEARING_WEIGHT, concreteModulus, reinforcedWeight } from './codes';
+import { tendonForce, tendonHeight, tendonWrenches } from './tendons';
 import { boxOutline, boxProps, iOutline, rectProps, type Pt, type SectionProps } from './girders';
-import { girderDims, girderOffsets, girderProps, roadway, type BearingKind, type BridgeSpec } from './spec';
+import { deckCentroid, girderDims, girderOffsets, girderProps, roadway, type BearingKind, type BridgeSpec } from './spec';
 
 export type Role =
   | 'girder' | 'deckLong' | 'deckTrans' | 'link' | 'diaphragm' | 'continuity'
@@ -37,8 +38,8 @@ export interface PlanElement {
 export interface PlanSection { key: string; name: string; props: SectionProps; b?: number; polygon?: Pt[]; holes?: Pt[][] }
 export interface PlanMaterial { key: string; name: string; e: number; rho: number; fc?: number }
 export interface PlanSupport { node: string; fixed: true }
-export type CaseKey = 'DC1' | 'DC2' | 'DC3' | 'DW';
-export interface PlanLoad { case: CaseKey; element?: string; node?: string; q: number }
+export type CaseKey = 'DC1' | 'DC2' | 'DC3' | 'DW' | 'PS' | 'PSLT';
+export interface PlanLoad { case: CaseKey; element?: string; node?: string; q: number; wrench?: { f: [number, number, number]; m: [number, number, number] } }
 
 export interface DeckColumn { t: number; nodes: string[]; s: number[] }
 
@@ -218,6 +219,7 @@ export function generateBridge(spec: BridgeSpec): BridgePlan {
   if (d.type === 'girders') diaphragms(b, spec, cols, n, gp!);
   const bearings = substructure(b, spec, bearingTops, soffitDz);
   deadLoads(b, spec, cols, deck);
+  tendonLoads(b, spec, lines);
 
   const erectedRoles = new Set<Role>(['girder', 'leg', 'bearing', 'stub', 'cap', 'column']);
   return {
@@ -369,4 +371,40 @@ function deadLoads(b: Builder, spec: BridgeSpec, cols: Column[], deck: DeckColum
       if (c === 0 || c === cols.length - 1) b.loads.push({ case: 'DC3', node, q: l.barrier * len });
     });
   });
+}
+
+/** The tendons' pull on each line of a slab or box deck, in each continuous stretch between deck joints: at transfer (PS) and the long-term loss after it (PSLT). */
+function tendonLoads(b: Builder, spec: BridgeSpec, lines: DesignLine[]) {
+  const d = spec.deck, t = spec.tendons;
+  if (d.type === 'girders' || t.count <= 0) return;
+  const props = d.type === 'box' ? boxProps({ ...d.box, top: d.width }) : rectProps(d.width, d.slab);
+  const yc = deckCentroid(d), L = spec.spans.reduce((n, l) => n + l, 0);
+  let mean = 0;
+  for (let i = 0; i <= 50; i++) mean += tendonHeight(t.profile, (L * i) / 50) / 51;
+  const e = yc - mean;
+  const fcgpPerKN = (1 / props.a + (e * e) / props.ix) / 1000;
+  const eci = concreteModulus(0.8 * d.fcDeck);
+  for (const line of lines) {
+    const share = d.type === 'box' ? 1 : line.width / d.width;
+    const axisHeight = d.type === 'box' ? yc : d.slab / 2;
+    const seq: Array<{ node: string; s: number; joint: boolean }> = [];
+    for (const st of line.stations) {
+      const last = seq[seq.length - 1];
+      if (last && last.node === st.node) continue;
+      seq.push({ node: st.node, s: st.s, joint: !!last && st.x === 0 && st.span > 0 && !spec.supports[st.span]!.continuous });
+    }
+    const units: Array<typeof seq> = [];
+    for (const p of seq) { if (p.joint || units.length === 0) units.push([]); units[units.length - 1]!.push(p); }
+    for (const u of units) {
+      if (u.length < 2) continue;
+      const force = tendonForce(t, u.map((p) => p.s), fcgpPerKN, eci);
+      const axis = u.map((p) => b.pos(p.node));
+      const drop = u.map((p) => axisHeight - tendonHeight(t.profile, p.s));
+      const nodes = u.map((_, i) => i);
+      const tr = tendonWrenches(nodes, axis, drop, force.transfer.map((v) => v * share));
+      const lt = tendonWrenches(nodes, axis, drop, force.final.map((v, i) => (v - force.transfer[i]!) * share));
+      tr.forEach((w, i) => b.loads.push({ case: 'PS', node: u[i]!.node, q: 0, wrench: { f: w.f, m: w.m } }));
+      lt.forEach((w, i) => b.loads.push({ case: 'PSLT', node: u[i]!.node, q: 0, wrench: { f: w.f, m: w.m } }));
+    }
+  }
 }

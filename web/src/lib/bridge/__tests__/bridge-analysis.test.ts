@@ -11,7 +11,7 @@ import { reinforcedWeight } from '../codes';
 import { boxProps } from '../girders';
 import { defaultBridgeSpec, girderProps, type BridgeSpec } from '../spec';
 
-const NAMES = { DC1: 'DC girders', DC2: 'DC slab', DC3: 'DC barriers', DW: 'DW' };
+const NAMES = { DC1: 'DC girders', DC2: 'DC slab', DC3: 'DC barriers', DW: 'DW', PS: 'PS', PSLT: 'PS long term' };
 
 beforeAll(async () => { await initSolver(); });
 beforeEach(() => { historyStore.clear(); uiStore.analysisMode = 'pro'; modelStore.clear(); });
@@ -43,7 +43,11 @@ describe('a bridge in the model', () => {
     const checks = checkGirders(spec, r);
     expect(checks).toHaveLength(10);
     for (const c of checks) for (const row of c.rows) expect(row.ratio, `${row.key} girder ${c.line} span ${c.span}`).toBeLessThanOrEqual(1 + 1e-9);
-    expect(checks[0]!.camber.erection).toBeGreaterThan(0);
+    expect(checks[0]!.camber!.erection).toBeGreaterThan(0);
+    for (const c of checks) {
+      expect(c.rating!.inventory, `girder ${c.line} span ${c.span}`).toBeGreaterThanOrEqual(1);
+      expect(c.rating!.operating).toBeCloseTo((c.rating!.inventory * 1.75) / 1.35, 9);
+    }
   });
 
   it('replaces what it wrote when applied again, keeps hand-drawn members, and undoes in one step', () => {
