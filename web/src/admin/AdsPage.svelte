@@ -1,26 +1,36 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { t, tp } from '../lib/i18n';
-  import { acquisition } from './admin-marketing.svelte';
+  import { acquisition, marketingSettings } from './admin-marketing.svelte';
+  import SpendPanel from './ads/SpendPanel.svelte';
   import { adminErrorText } from './error-text';
   import AdsTree from './ads/AdsTree.svelte';
   import AcquisitionPanel from './ads/AcquisitionPanel.svelte';
+  import PeriodPicker from './PeriodPicker.svelte';
+  import { acquisitionPeriod, type MetricsPeriod } from './admin-insights.svelte';
 
-  const PERIODS = [7, 30, 90];
+  let period = $state<MetricsPeriod>({ kind: 'days', days: 30 });
+
+  function setPeriod(p: MetricsPeriod) {
+    period = p;
+    void acquisition.load(acquisitionPeriod(p));
+  }
 
   onMount(() => {
-    void acquisition.load();
+    void acquisition.load(acquisitionPeriod(period));
+    void marketingSettings.load();
   });
+
+  function spendChanged() {
+    void acquisition.load(acquisitionPeriod(period));
+    void marketingSettings.load();
+  }
 </script>
 
 <section class="ins" aria-labelledby="ads-title" data-testid="admin-ads">
   <div class="ins-head">
     <h1 id="ads-title" class="ins-h1">{t('admin.ads.title')}</h1>
-    <div class="ins-toolbar">
-      {#each PERIODS as d (d)}
-        <button type="button" class="ins-btn" class:on={acquisition.days === d} onclick={() => acquisition.load(d)} data-testid={`ads-days-${d}`}>{tp('admin.metrics.days', { n: d })}</button>
-      {/each}
-    </div>
+    <PeriodPicker value={period} onchange={setPeriod} />
   </div>
   <p class="ins-lede">{t('admin.ads.lede')}</p>
 
@@ -30,8 +40,9 @@
 
   {#if acquisition.data}
     <p class="ins-muted">{tp('admin.ads.period', { from: acquisition.data.period.from, to: acquisition.data.period.to })}</p>
-    <AdsTree campaigns={acquisition.data.campaigns} />
     <AcquisitionPanel data={acquisition.data} />
+    <AdsTree campaigns={acquisition.data.campaigns} />
+    <SpendPanel settings={marketingSettings.settings} onchange={spendChanged} />
   {:else if acquisition.loading}
     <p class="ins-muted">{t('admin.loading')}</p>
   {/if}

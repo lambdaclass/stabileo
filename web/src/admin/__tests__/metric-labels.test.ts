@@ -34,6 +34,8 @@ describe('metric labels', () => {
 describe('audit sentences', () => {
   it('says what an admin did in one sentence', () => {
     expect(auditSentence(entry('account.disable', { email: 'ada@example.com' }))).toBe('Deshabilitó la cuenta ada@example.com');
+    expect(auditSentence(entry('account.annotate', { fields: ['company', 'notes'] }))).toBe('Anotó datos de una cuenta: company, notes');
+    expect(auditSentence(entry('institution.create', { name: 'FIUBA', domains: ['fi.uba.ar'] }))).toBe('Creó la institución FIUBA');
     expect(auditSentence(entry('allowlist.add', { email: 'bo@lambdaclass.com' }))).toBe('Dio acceso al admin a bo@lambdaclass.com');
     expect(auditSentence(entry('settings.update', { save_requires_account: true, cloud_projects_limit: 3 })))
       .toBe('Prendió «Archivos con cuenta» · Cambió «Proyectos por cuenta» a 3');

@@ -30,7 +30,7 @@ function safetyData(block: Block, locale = 'en') {
   }
   const prose = block.k === 'ul' || block.k === 'ol'
       ? block.items
-      : block.k === 'img' || block.k === 'photo'
+      : block.k === 'img' || block.k === 'photo' || block.k === 'video'
         ? [block.alt, block.caption]
         : block.k === 'embed'
           ? [block.label, block.query]

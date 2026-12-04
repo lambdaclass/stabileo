@@ -16,5 +16,6 @@ defmodule StabileoProjects.AdminRouter do
     pipe_through(:api)
 
     get("/", ProjectController, :index)
+    get("/:id/content", ProjectController, :content)
   end
 end

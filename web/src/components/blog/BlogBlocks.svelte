@@ -14,6 +14,13 @@
   import { smartQuotes as q } from '../../lib/blog/typography';
 
   let { blocks }: { blocks: Block[] } = $props();
+
+  /** A looping clip plays like a GIF, unless the reader asked for less motion: then it waits, with controls. */
+  function loop(video: HTMLVideoElement) {
+    const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    video.controls = still;
+    if (!still) void video.play().catch(() => (video.controls = true));
+  }
 </script>
 
 {#each blocks as block}
@@ -61,6 +68,23 @@
   {:else if block.k === 'photo'}
     <figure class="post-figure post-photo" class:post-photo--tall={block.h > block.w}>
       <Shot dir="photos" base={block.src} w={block.w} h={block.h} alt={block.alt} sizes="(max-width: 760px) 92vw, 720px" />
+      <figcaption>{q(block.caption)}</figcaption>
+    </figure>
+  {:else if block.k === 'video'}
+    <figure class="post-figure post-shot">
+      <video
+        use:loop
+        class="post-video"
+        src={`/videos/${block.src}.mp4`}
+        poster={`/videos/${block.src}-poster.webp`}
+        width={block.w}
+        height={block.h}
+        aria-label={block.alt}
+        muted
+        loop
+        playsinline
+        preload="metadata"
+      ></video>
       <figcaption>{q(block.caption)}</figcaption>
     </figure>
   {:else if block.k === 'embed'}
