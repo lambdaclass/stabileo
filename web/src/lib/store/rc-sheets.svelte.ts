@@ -1,5 +1,5 @@
 import { GRAVITY_TYPES, gravityEndShears, seismicGravityFactors } from '../engine/design/seismic/gravity-shear';
-import { SLAB_MESH_DIAMETERS } from '../model/reinforcement-bars';
+import { slabMeshBars } from '../model/reinforcement-bars';
 import { sheetAssumptionDefaults } from '../model/sheet-design-assumptions';
 import { sheetStairs } from './rc-sheets-stairs';
 import type { StairRow } from '../rc-sheets/stair-row';
@@ -51,7 +51,7 @@ import { withWallJoint } from '../rc-sheets/wall-joint';
 import type { SlabRow } from '../rc-sheets/slab-row';
 import type { WallRow } from '../rc-sheets/wall-row';
 import { makeFmt, type Fmt } from '../rc-sheets/format';
-import { defaultRcSheetsData, RC_SHEETS_LOGIC, SHEET_CODES, SHEET_FAMILIES, SLAB_BAR_RANGE, listIn, withMissingForces, type SheetCode, type Adopted, type BeamAdopted, type ColumnAdopted, type RcSheetsData, type RowStatus, type StoredRcSheets, type SheetFamily, type SlabAdopted, type TorsionMode, type WallAdopted } from '../rc-sheets/types';
+import { defaultRcSheetsData, RC_SHEETS_LOGIC, SHEET_CODES, SHEET_FAMILIES, withMissingForces, type SheetCode, type Adopted, type BeamAdopted, type ColumnAdopted, type RcSheetsData, type RowStatus, type StoredRcSheets, type SheetFamily, type SlabAdopted, type TorsionMode, type WallAdopted } from '../rc-sheets/types';
 import { withSpanLineCheck } from '../rc-sheets/span-line-adoption';
 import type { AnalysisResults3D } from '../engine/types-3d';
 import { sheetsLeftOut, type LeftOut } from '../rc-sheets/coverage';
@@ -687,7 +687,7 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
   }
   const joint = { fc: (r: ColumnRow) => fcOfElements(groupOf(r.key)?.members.elements), beamFc: (b: BeamRow) => fcOfElements(groupOf(b.key)?.members.elements), fy, cover: (r: ColumnRow) => coverOf('column', r.key), beamCover: (b: BeamRow) => coverOf('beam', b.key), settings: seismicSettings() };
   if (seismic) column = strongColumns(column, beam, joint, (minMn) => { below.clear(); return D.columns.map((d) => columnAt(d, minMn)); });
-  const slabBars = listIn(dd.slabDiametersMm ?? SLAB_MESH_DIAMETERS, SLAB_BAR_RANGE);
+  const slabBars = slabMeshBars(dd);
   const baseFaces = Object.entries(dd.slabBase ?? {}).filter((x): x is [string, { diameter: number; spacing: number }] => !!x[1]);
   const slabBase = baseFaces.length ? { base: Object.fromEntries(baseFaces.map(([k, v]) => [k, { dia: v.diameter, spacing: v.spacing }])) } : {};
   const slab: SlabRow[] = [];

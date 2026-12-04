@@ -44,7 +44,7 @@ describe('the project design data', () => {
     expect(wallBarDiameterMm()).toBe(12);
     expect(defaultDesignData().covers).toEqual({ beam: 0.03, column: 0.03, slab: 0.025, wall: 0.025, footing: 0.055 });
     expect(Math.max(...defaultDesignData().longDiametersMm)).toBe(32);
-    expect(coversUnderMinimum(defaultDesignData())).toEqual([{ kind: 'slab', cover: 0.025, minimum: 0.037 }]);
+    expect(coversUnderMinimum(defaultDesignData())).toEqual([]);
     expect(coversUnderMinimum(defaultDesignData(), tableCoverFor)).toEqual([]);
   });
 
@@ -138,9 +138,9 @@ describe('covers against CIRSOC 201-2025 Table 20.5.1.3.1', () => {
 
   it('says which covers are under it, and the preset sets them all to it', () => {
     const d = { ...defaultDesignData(), covers: { beam: 0.025, column: 0.025, slab: 0.025, wall: 0.025, footing: 0.025 } };
-    expect(coversUnderMinimum(d).map((x) => x.kind)).toEqual(['beam', 'column', 'slab', 'footing']);
+    expect(coversUnderMinimum(d).map((x) => x.kind)).toEqual(['beam', 'column', 'footing']);
     const p = withCirsocCovers(d);
-    expect(p.covers).toEqual({ ...defaultDesignData().covers, slab: 0.04 });
+    expect(p.covers).toEqual(defaultDesignData().covers);
     expect(withCirsocCovers(d, tableCoverFor).covers).toEqual(defaultDesignData().covers);
     expect(coversUnderMinimum(p)).toEqual([]);
   });

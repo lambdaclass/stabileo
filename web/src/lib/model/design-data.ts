@@ -11,7 +11,7 @@ import type { OccupancyBasis } from '../provenance/occupancy-selection';
  * 25 mm and the minimum is the earlier fixed table below. A project that stored its own covers keeps them; one
  * that stored none reads the defaults of the build that opens it.
  */
-import { BEAM_BAR_RANGE, COLUMN_BAR_RANGE, SLAB_BAR_RANGE, SLAB_MESH_DIAMETERS, WALL_BAR_RANGE, inRange, type SlabFace } from './reinforcement-bars';
+import { BEAM_BAR_RANGE, COLUMN_BAR_RANGE, SLAB_BAR_RANGE, SLAB_MESH_DIAMETERS, WALL_BAR_RANGE, inRange, slabMeshBars, type SlabFace } from './reinforcement-bars';
 import { reinforcementSheets, unifiedPlates } from '../features';
 import type { ArchivedSheetAssumptions } from './stored-design-data';
 import type { PresumedPile } from './sheet-design-assumptions';
@@ -247,13 +247,13 @@ type CoverMinimum = (d: ProjectDesignData, kind: DesignKind) => number;
 
 /** The largest bar a kind of element takes under these data, mm: from the bars its rows choose among, not another family's. */
 export function largestBar(d: ProjectDesignData, kind: DesignKind): number {
-  if (!unifiedPlates()) return kind === 'wall' ? d.wallBarDiaMm : Math.max(0, ...d.longDiametersMm);
-  return sheetLargestBar(d, kind);
+  if (unifiedPlates() || kind === 'slab') return sheetLargestBar(d, kind);
+  return kind === 'wall' ? d.wallBarDiaMm : Math.max(0, ...d.longDiametersMm);
 }
 
 export function sheetLargestBar(d: ProjectDesignData, kind: DesignKind): number {
   if (kind === 'wall') return Math.max(...(d.wallDiametersMm ?? [d.wallBarDiaMm]));
-  if (kind === 'slab') return Math.max(...(d.slabDiametersMm ?? SLAB_MESH_DIAMETERS));
+  if (kind === 'slab') return Math.max(0, ...slabMeshBars(d));
   const range = kind === 'beam' ? BEAM_BAR_RANGE : kind === 'column' ? COLUMN_BAR_RANGE : null;
   const own = range ? d.longDiametersMm.filter((x) => inRange(x, range)) : d.longDiametersMm;
   return Math.max(0, ...(own.length ? own : d.longDiametersMm));
