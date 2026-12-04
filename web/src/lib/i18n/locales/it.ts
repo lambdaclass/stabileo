@@ -7974,6 +7974,7 @@ const it: Translations = {
   'design.error.noConcreteMembersMixed': "{code} non ha trovato alcuna asta verificabile: {steel} in acciaio e {other} senza sezione o materiale utilizzabile.",
   'design.error.nothingChecked': "Nessuna asta è stata verificata da {code} per questo modello.",
   'design.error.allLocked': "Ogni asta scelta è bloccata: non c’è nulla da progettare.",
+  'design.error.runSuperseded': "Mentre questo progetto era in pausa sono arrivati un altro progetto o una modifica del modello, quindi si è fermato senza rapporto. Eseguilo di nuovo.",
   'design.error.emptySelection': "Seleziona almeno un’asta da progettare.",
   'codes.title': "Norme di progetto ",
   'codes.subtitle': "Giurisdizione, edizioni adottate e dati del calcestruzzo. Stampati su ogni certificato e ogni disegno. ",
