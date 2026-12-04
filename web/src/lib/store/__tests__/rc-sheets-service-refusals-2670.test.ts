@@ -402,7 +402,7 @@ describe('#2670 every service combination the roof plans sum is checked for the 
   const uz = (r: AnalysisResults3D | undefined) => r!.displacements.find((d) => d.nodeId === 2)!.uz;
   const EC = (rule: string) => ({ code: 'en1990', family: 'eurocode', edition: '2002', rule, purpose: 'service' }) as never;
   const ASCE = { code: 'asce7', family: 'asce', edition: '2022', rule: 'service', purpose: 'service' } as never;
-  const roofCase = (name: string, q: number, type: 'Lr' | 'S' = 'Lr', alternatives?: string) => {
+  const roofCase = (name: string, q: number, type: 'Lr' | 'S' | 'R' = 'Lr', alternatives?: string) => {
     const id = modelStore.addLoadCase(name, type, alternatives ? { alternatives } : {});
     modelStore.addDistributedLoad3D(el, 0, 0, q, q, undefined, undefined, id);
     perCase.set(id, solved(q));
@@ -579,6 +579,40 @@ describe('#2670 every service combination the roof plans sum is checked for the 
     expect(sets).toHaveLength(4);
     const [d, l, c, r, ra, s1, s2] = [1, 2, comp, lr, a2, b1, b2].map((id) => uz(perCase.get(id)));
     expect(sets.map((x) => uz(x.results.roof))).toEqual([r! + s1!, r! + s2!, ra! + s1!, ra! + s2!].map((v) => expect.closeTo(d! + l! + c! + v, 12)));
+  });
+
+  it.fails('known wrong result: #2670 refuses a missing selection of two groups, though totals taking a third group with them cover it', () => {
+    const { a2, b1, b2, with2 } = twoGroups();
+    const c1 = roofCase('R-C1', -2, 'R', 'roof C'), c2 = roofCase('R-C2', -5, 'R', 'roof C');
+    for (const a of [lr, a2]) for (const b of [b1, b2]) for (const c of [c1, c2]) modelStore.addCombination(`D + L + ${a}/${b}/${c}`, [...with2(a, b), { caseId: c, factor: 1 }], ASCE);
+    expect(roofServiceGroups(false).refusal).toBeUndefined();
+    for (const [a, b] of [[lr, b1], [lr, b2], [a2, b1]] as const) modelStore.addCombination(`D + L + ${a}/${b}`, with2(a, b), ASCE);
+    expect(roofServiceGroups(false)).toEqual({ sets: [], refusal: { cases: ['Lr-A2', 'S-B2'], selection: true } });
+    modelStore.addCombination('D + L + Lr-A2 + S-B2', with2(a2, b2), ASCE);
+    expect(roofServiceGroups(false).refusal).toBeUndefined();
+  });
+
+  it.fails('known wrong result: #2670 refuses a missing selection with an unloaded alternative that the stored totals take', () => {
+    modelStore.updateLoadCaseFields(lr, { alternatives: 'roof A' });
+    const a2 = modelStore.addLoadCase('Lr-A2', 'Lr', { alternatives: 'roof A' });
+    perCase.set(a2, solved(0));
+    const b1 = roofCase('S-B1', -4, 'S', 'roof B'), b2 = roofCase('S-B2', -9, 'S', 'roof B');
+    const with2 = (a: number, b: number) => [...full(a), { caseId: b, factor: 1 }];
+    for (const [a, b] of [[lr, b1], [lr, b2], [a2, b2]] as const) modelStore.addCombination(`D + L + ${a}/${b}`, with2(a, b), ASCE);
+    expect(roofServiceGroups(false)).toEqual({ sets: [], refusal: { cases: ['Lr-A2', 'S-B1'], selection: true } });
+  });
+
+  it.skip('known wrong result: #2670 finds the missing selection of 25 two-member groups without listing their 2^25 selections', () => {
+    const groups = Array.from({ length: 25 }, (_, i) => `g${String(i).padStart(2, '0')}`);
+    const first = groups.map((g) => roofCase(`${g}-1`, -1, 'Lr', g));
+    const second = groups.map((g) => roofCase(`${g}-2`, -2, 'Lr', g));
+    modelStore.removeLoadCase(lr);
+    const take = (ids: number[]) => [{ caseId: 1, factor: 1 }, { caseId: 2, factor: 1 }, { caseId: comp, factor: 1 }, ...ids.map((caseId) => ({ caseId, factor: 1 }))];
+    modelStore.addCombination('first', take(first), ASCE);
+    modelStore.addCombination('second', take(second), ASCE);
+    const started = performance.now();
+    expect(roofServiceGroups(false)).toEqual({ sets: [], refusal: { cases: [...groups.slice(0, -1).map((g) => `${g}-1`), 'g24-2'], selection: true } });
+    expect(performance.now() - started).toBeLessThan(1000);
   });
 
   it('refuses a total that sums two members of one alternatives group, naming them and the combination', () => {
