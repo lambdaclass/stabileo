@@ -7,6 +7,9 @@ export const adConsentTranslations: Record<string, Record<string, string>> = {
     'adConsent.accept': 'Aceptar',
     'adConsent.decline': 'Rechazar',
     'adConsent.privacy': 'Privacidad',
+    'adConsent.more': 'Qué cookies',
+    'adConsent.details': 'Meta: _fbp y _fbc, 90 días. Google: _ga y _gcl_au, hasta 2 años. Stabileo: stb_visit, 30 días. Tu decisión vale 6 meses y la cambiás cuando quieras desde «Cookies de publicidad», al pie del sitio o en la configuración del editor.',
+    'adConsent.settingHint': 'Con tu permiso, Meta y Google miden qué anuncios traen gente a Stabileo. Si lo quitás, dejan de recibir datos y borramos sus cookies.',
   },
   en: {
     'adConsent.label': 'Advertising cookies',
@@ -14,6 +17,9 @@ export const adConsentTranslations: Record<string, Record<string, string>> = {
     'adConsent.accept': 'Accept',
     'adConsent.decline': 'Decline',
     'adConsent.privacy': 'Privacy',
+    'adConsent.more': 'Which cookies',
+    'adConsent.details': 'Meta: _fbp and _fbc, 90 days. Google: _ga and _gcl_au, up to 2 years. Stabileo: stb_visit, 30 days. Your choice lasts 6 months, and you can change it at any time from “Advertising cookies”, at the foot of the site or in the editor\'s settings.',
+    'adConsent.settingHint': 'With your permission, Meta and Google measure which ads bring people to Stabileo. If you withdraw it, they stop receiving data and we delete their cookies.',
   },
   pt: {
     'adConsent.label': 'Cookies de publicidade',
@@ -21,6 +27,9 @@ export const adConsentTranslations: Record<string, Record<string, string>> = {
     'adConsent.accept': 'Aceitar',
     'adConsent.decline': 'Recusar',
     'adConsent.privacy': 'Privacidade',
+    'adConsent.more': 'Quais cookies',
+    'adConsent.details': 'Meta: _fbp e _fbc, 90 dias. Google: _ga e _gcl_au, até 2 anos. Stabileo: stb_visit, 30 dias. Sua decisão vale por 6 meses e você pode mudá-la quando quiser em “Cookies de publicidade”, no rodapé do site ou nas configurações do editor.',
+    'adConsent.settingHint': 'Com a sua permissão, a Meta e o Google medem quais anúncios trazem pessoas ao Stabileo. Se você a retirar, eles deixam de receber dados e apagamos os cookies deles.',
   },
   de: {
     'adConsent.label': 'Werbe-Cookies',
@@ -28,6 +37,9 @@ export const adConsentTranslations: Record<string, Record<string, string>> = {
     'adConsent.accept': 'Akzeptieren',
     'adConsent.decline': 'Ablehnen',
     'adConsent.privacy': 'Datenschutz',
+    'adConsent.more': 'Welche Cookies',
+    'adConsent.details': 'Meta: _fbp und _fbc, 90 Tage. Google: _ga und _gcl_au, bis zu 2 Jahre. Stabileo: stb_visit, 30 Tage. Ihre Entscheidung gilt 6 Monate und lässt sich jederzeit unter „Werbe-Cookies“ ändern, in der Fußzeile der Website oder in den Einstellungen des Editors.',
+    'adConsent.settingHint': 'Mit Ihrer Zustimmung messen Meta und Google, welche Anzeigen Menschen zu Stabileo bringen. Wenn Sie sie widerrufen, erhalten sie keine Daten mehr und wir löschen ihre Cookies.',
   },
   fr: {
     'adConsent.label': 'Cookies publicitaires',
@@ -35,6 +47,9 @@ export const adConsentTranslations: Record<string, Record<string, string>> = {
     'adConsent.accept': 'Accepter',
     'adConsent.decline': 'Refuser',
     'adConsent.privacy': 'Confidentialité',
+    'adConsent.more': 'Quels cookies',
+    'adConsent.details': 'Meta : _fbp et _fbc, 90 jours. Google : _ga et _gcl_au, jusqu\'à 2 ans. Stabileo : stb_visit, 30 jours. Votre choix vaut 6 mois, et vous pouvez le modifier à tout moment depuis « Cookies publicitaires », en pied de page du site ou dans les réglages de l\'éditeur.',
+    'adConsent.settingHint': 'Avec votre accord, Meta et Google mesurent quelles publicités amènent des personnes sur Stabileo. Si vous le retirez, ils ne reçoivent plus de données et nous supprimons leurs cookies.',
   },
   tr: {
     'adConsent.label': 'Reklam çerezleri',
@@ -42,6 +57,9 @@ export const adConsentTranslations: Record<string, Record<string, string>> = {
     'adConsent.accept': 'Kabul et',
     'adConsent.decline': 'Reddet',
     'adConsent.privacy': 'Gizlilik',
+    'adConsent.more': 'Hangi çerezler',
+    'adConsent.details': 'Meta: _fbp ve _fbc, 90 gün. Google: _ga ve _gcl_au, en fazla 2 yıl. Stabileo: stb_visit, 30 gün. Seçiminiz 6 ay geçerlidir; istediğiniz zaman sitenin altındaki veya düzenleyici ayarlarındaki “Reklam çerezleri” bölümünden değiştirebilirsiniz.',
+    'adConsent.settingHint': 'İzninizle Meta ve Google, hangi reklamların Stabileo’ya ziyaretçi getirdiğini ölçer. İzni geri çekerseniz veri almayı bırakırlar ve çerezlerini sileriz.',
   },
   it: {
     'adConsent.label': 'Cookie pubblicitari',
@@ -49,6 +67,9 @@ export const adConsentTranslations: Record<string, Record<string, string>> = {
     'adConsent.accept': 'Accetta',
     'adConsent.decline': 'Rifiuta',
     'adConsent.privacy': 'Privacy',
+    'adConsent.more': 'Quali cookie',
+    'adConsent.details': 'Meta: _fbp e _fbc, 90 giorni. Google: _ga e _gcl_au, fino a 2 anni. Stabileo: stb_visit, 30 giorni. La tua scelta vale 6 mesi e puoi cambiarla quando vuoi da «Cookie pubblicitari», in fondo al sito o nelle impostazioni dell\'editor.',
+    'adConsent.settingHint': 'Con il tuo permesso, Meta e Google misurano quali annunci portano persone a Stabileo. Se lo revochi, smettono di ricevere dati e cancelliamo i loro cookie.',
   },
   zh: {
     'adConsent.label': '广告 Cookie',
@@ -56,6 +77,9 @@ export const adConsentTranslations: Record<string, Record<string, string>> = {
     'adConsent.accept': '接受',
     'adConsent.decline': '拒绝',
     'adConsent.privacy': '隐私',
+    'adConsent.more': '哪些 Cookie',
+    'adConsent.details': 'Meta：_fbp 和 _fbc，90 天。Google：_ga 和 _gcl_au，最长 2 年。Stabileo：stb_visit，30 天。您的选择有效期为 6 个月，可随时在网站底部或编辑器设置中的“广告 Cookie”处更改。',
+    'adConsent.settingHint': '经您许可，Meta 和 Google 会衡量哪些广告为 Stabileo 带来了访客。撤回许可后，它们将不再接收数据，我们也会删除它们的 Cookie。',
   },
 };
 

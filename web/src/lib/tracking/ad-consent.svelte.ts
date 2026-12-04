@@ -1,16 +1,39 @@
+import { revokeVendors } from './vendors';
 import { clearAdCookies } from './visit';
 
 export type AdConsentState = 'granted' | 'denied' | null;
 
 const KEY = 'stb_ad_consent';
+export const CHOICE_MAX_AGE_MS = 182 * 24 * 3600_000;
 
-function read(): AdConsentState {
+type Stored = { v: 'granted' | 'denied'; at: number };
+
+function write(choice: Stored): void {
   try {
-    const value = localStorage.getItem(KEY);
-    return value === 'granted' || value === 'denied' ? value : null;
+    localStorage.setItem(KEY, JSON.stringify(choice));
+  } catch {
+    /* the choice holds for this page only */
+  }
+}
+
+function read(now = Date.now()): AdConsentState {
+  let raw: string | null;
+  try {
+    raw = localStorage.getItem(KEY);
   } catch {
     return null;
   }
+  if (raw === 'granted' || raw === 'denied') {
+    write({ v: raw, at: now });
+    return raw;
+  }
+  try {
+    const stored = JSON.parse(raw ?? 'null') as Partial<Stored> | null;
+    if ((stored?.v === 'granted' || stored?.v === 'denied') && typeof stored.at === 'number' && now - stored.at < CHOICE_MAX_AGE_MS) return stored.v;
+  } catch {
+    return null;
+  }
+  return null;
 }
 
 let state = $state<AdConsentState>(read());
@@ -31,26 +54,28 @@ export const adConsent = {
     else if (state === null) asking = true;
   },
 
-  decide(next: 'granted' | 'denied'): void {
+  /** `reload: false` keeps the page (the editor's work); the loaded trackers are told to stop instead. */
+  decide(next: 'granted' | 'denied', { reload = true }: { reload?: boolean } = {}): void {
     const before = state;
     state = next;
     asking = false;
-    try {
-      localStorage.setItem(KEY, next);
-    } catch {
-      /* the choice holds for this page only */
-    }
+    write({ v: next, at: Date.now() });
     if (next === 'granted' && before !== 'granted') for (const grant of onGrant) grant();
     if (next === 'denied' && before === 'granted') {
+      revokeVendors();
       clearAdCookies();
       // A loaded pixel or GTM container cannot be unloaded; only a new page is free of them.
-      location.reload();
+      if (reload) location.reload();
     }
   },
 
   reopen(): void {
     if (!available) return;
     asking = true;
+  },
+
+  reloadForTests(now = Date.now()): void {
+    state = read(now);
   },
 
   resetForTests(): void {

@@ -1,0 +1,103 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+
+vi.mock('../../features', () => ({ accounts: () => true }));
+
+const { startTracking, tracking, resetTrackingForTests } = await import('../tracking');
+const { adConsent, CHOICE_MAX_AGE_MS } = await import('../ad-consent.svelte');
+
+type Win = Record<string, unknown> & { fbq?: { queue: unknown[] }; dataLayer?: unknown[] };
+
+function memoryStorage(initial: Record<string, string> = {}) {
+  const data = new Map(Object.entries(initial));
+  return {
+    getItem: (k: string) => data.get(k) ?? null,
+    setItem: (k: string, v: string) => void data.set(k, String(v)),
+    removeItem: (k: string) => void data.delete(k),
+    data,
+  };
+}
+
+function stubBrowser() {
+  const win: Win = {};
+  win.top = win;
+  win.self = win;
+  win.location = { search: '?utm_campaign=c1', pathname: '/es/', hostname: 'stabileo.com', protocol: 'https:', origin: 'https://stabileo.com', hash: '', reload: vi.fn() };
+  const document = { cookie: '', referrer: '', createElement: () => ({}), head: { appendChild: () => undefined } };
+  win.document = document;
+  vi.stubGlobal('window', win);
+  vi.stubGlobal('document', document);
+  vi.stubGlobal('location', win.location);
+  vi.stubGlobal('navigator', { webdriver: false });
+  return win;
+}
+
+const ids = { meta_pixel_id: '123456789', gtm_container_id: 'GTM-ABC123' };
+const consentCall = (entry: unknown) => (entry && typeof entry === 'object' && !Array.isArray(entry) && 'length' in entry ? Array.from(entry as ArrayLike<unknown>) : null);
+
+let storage: ReturnType<typeof memoryStorage>;
+
+beforeEach(() => {
+  storage = memoryStorage();
+  vi.stubGlobal('localStorage', storage);
+  resetTrackingForTests();
+  adConsent.resetForTests();
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('advertising consent for the EU rules', () => {
+  it('keeps the choice with its date and asks again once it is six months old', () => {
+    stubBrowser();
+    adConsent.decide('denied');
+    const stored = JSON.parse(storage.getItem('stb_ad_consent')!);
+    expect(stored.v).toBe('denied');
+
+    adConsent.reloadForTests(stored.at + CHOICE_MAX_AGE_MS - 1);
+    expect(adConsent.state).toBe('denied');
+    adConsent.reloadForTests(stored.at + CHOICE_MAX_AGE_MS);
+    expect(adConsent.state).toBeNull();
+  });
+
+  it('a choice saved before dates were kept is honoured and dated from now', () => {
+    storage.setItem('stb_ad_consent', 'granted');
+    adConsent.reloadForTests(1_000);
+    expect(adConsent.state).toBe('granted');
+    expect(JSON.parse(storage.getItem('stb_ad_consent')!)).toEqual({ v: 'granted', at: 1_000 });
+  });
+
+  it('Google gets consent mode granted before its container starts', async () => {
+    const win = stubBrowser();
+    await startTracking(async () => ids);
+    adConsent.decide('granted');
+    const first = consentCall(win.dataLayer![0]);
+    expect(first).toEqual(['consent', 'default', { ad_storage: 'granted', analytics_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted' }]);
+    expect(win.dataLayer![1]).toMatchObject({ event: 'gtm.js' });
+  });
+
+  it('withdrawing from the editor keeps the page, stops both trackers and clears the cookies; granting again resumes them', async () => {
+    const win = stubBrowser();
+    await startTracking(async () => ids);
+    adConsent.decide('granted');
+    expect(document.cookie).toContain('stb_visit=');
+
+    adConsent.decide('denied', { reload: false });
+    expect((win.location as { reload: ReturnType<typeof vi.fn> }).reload).not.toHaveBeenCalled();
+    expect(document.cookie).toMatch(/^stb_visit=; path=\/; max-age=0/);
+    expect(win.fbq!.queue.at(-1)).toEqual(['consent', 'revoke']);
+    expect(consentCall(win.dataLayer!.at(-1))).toEqual(['consent', 'update', { ad_storage: 'denied', analytics_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' }]);
+    const pixelBefore = win.fbq!.queue.length;
+    const layerBefore = win.dataLayer!.length;
+    tracking.login();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(win.fbq!.queue).toHaveLength(pixelBefore);
+    expect(win.dataLayer!).toHaveLength(layerBefore);
+
+    adConsent.decide('granted');
+    expect(win.fbq!.queue.at(-1)).toEqual(['consent', 'grant']);
+    tracking.login();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(win.fbq!.queue.at(-1)).toEqual(['trackCustom', 'Login']);
+  });
+});

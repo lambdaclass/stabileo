@@ -6,7 +6,7 @@ import { API_URL } from '../api/client';
 import { accounts } from '../features';
 import { adConsent } from './ad-consent.svelte';
 import { captureVisit, noteArrival, readVisit } from './visit';
-import { loadGtm, loadPixel, safe } from './vendors';
+import { loadGtm, loadPixel, regrantVendors, safe } from './vendors';
 
 export type TrackingIds = { meta_pixel_id: string | null; gtm_container_id: string | null };
 
@@ -81,7 +81,10 @@ function pageLocation(): string {
 }
 
 function load(ids: TrackingIds): void {
-  if (loaded) return;
+  if (loaded) {
+    regrantVendors();
+    return;
+  }
   loaded = true;
   safe(() => void captureVisit());
   safe(() => {

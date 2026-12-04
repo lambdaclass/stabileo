@@ -16,7 +16,9 @@
   const GRID_EXTENTS = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000];
   import { authStore } from '../../lib/store/auth.svelte';
   import { usageConsent } from '../../lib/telemetry/consent.svelte';
-  import { legalHref, USAGE_DATA_PATH } from '../../lib/legal/legal';
+  import { adConsent } from '../../lib/tracking/ad-consent.svelte';
+  import '../../lib/tracking/ad-consent-i18n';
+  import { legalHref, PRIVACY_PATH, USAGE_DATA_PATH } from '../../lib/legal/legal';
   import { t } from '../../lib/i18n';
   import { setLocale, OFFERED_LOCALES, i18n } from '../../lib/i18n/store.svelte';
   import { LOCALE_NAMES } from '../../lib/i18n/offered';
@@ -295,11 +297,17 @@
     {/if}
   </section>
 
-  {#if __PUBLIC_FEATURES__.accounts && authStore.usageTelemetryEnabled}
+  {#if __PUBLIC_FEATURES__.accounts && (authStore.usageTelemetryEnabled || adConsent.available)}
     <section class="cfg-sec" data-testid="cfg-privacy">
       <h4 class="cfg-heading">{t('usage.settingsHeading')}</h4>
-      {@render check(null, t('usage.share'), usageConsent.granted, setUsageSharing, 'cfg-usage-sharing')}
-      <p class="cfg-hint">{t('usage.settingsHint')} <a href={legalHref(USAGE_DATA_PATH, i18n.locale)} target="_blank" rel="noopener noreferrer">{t('usage.whatIsSent')}</a></p>
+      {#if authStore.usageTelemetryEnabled}
+        {@render check(null, t('usage.share'), usageConsent.granted, setUsageSharing, 'cfg-usage-sharing')}
+        <p class="cfg-hint">{t('usage.settingsHint')} <a href={legalHref(USAGE_DATA_PATH, i18n.locale)} target="_blank" rel="noopener noreferrer">{t('usage.whatIsSent')}</a></p>
+      {/if}
+      {#if adConsent.available}
+        {@render check(null, t('adConsent.label'), adConsent.granted, (v) => adConsent.decide(v ? 'granted' : 'denied', { reload: false }), 'cfg-ad-cookies')}
+        <p class="cfg-hint">{t('adConsent.settingHint')} <a href={legalHref(PRIVACY_PATH, i18n.locale)} target="_blank" rel="noopener noreferrer">{t('adConsent.privacy')}</a></p>
+      {/if}
     </section>
   {/if}
 </div>
