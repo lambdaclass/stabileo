@@ -6,7 +6,7 @@
   import BridgeCrossSection from './BridgeCrossSection.svelte';
   import { bridgeUi } from '../../../lib/store/bridge.svelte';
   import { GIRDER_CATALOG, iProps } from '../../../lib/bridge/girders';
-  import { girderDims, refitTendons, type DeckSpec, type DeckType } from '../../../lib/bridge/spec';
+  import { fitStrands, girderDims, refitTendons, type DeckSpec, type DeckType } from '../../../lib/bridge/spec';
 
   const d = $derived(bridgeUi.draft.deck);
   const deck = (fn: (x: DeckSpec) => void) => bridgeUi.edit((s) => fn(s.deck));
@@ -49,7 +49,7 @@
     <h5 class="pk-heading">{t('bridge.deck.girders')}</h5>
     <div class="bd-grid">
       <label class="bd-l">{t('bridge.deck.girderType')}
-        <select value={d.girderType} onchange={(e) => deck((x) => (x.girderType = e.currentTarget.value))} data-testid="bridge-girder-type">
+        <select value={d.girderType} onchange={(e) => { const v = e.currentTarget.value; bridgeUi.edit((s) => { s.deck.girderType = v; fitStrands(s); }); }} data-testid="bridge-girder-type">
           {#each Object.keys(GIRDER_CATALOG) as k (k)}<option value={k}>{k}</option>{/each}
           <option value="custom">{t('bridge.deck.custom')}</option>
         </select>

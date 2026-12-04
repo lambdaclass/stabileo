@@ -77,3 +77,30 @@ describe('the spec', () => {
     expect(keys).toEqual(expect.arrayContaining(['spanLength', 'girderFit', 'strandRowFull', 'endsAreAbutments']));
   });
 });
+
+describe('a plan drawn by its vertices', () => {
+  it('rounds each corner with its arc and keeps the tangents through the vertices', async () => {
+    const { planFromVertices, verticesFromPlan, axisAt: at } = await import('../alignment');
+    const v = [{ x: 0, y: 0, r: 0 }, { x: 100, y: 0, r: 200 }, { x: 100 + 100 * Math.cos(Math.PI / 6), y: 100 * Math.sin(Math.PI / 6), r: 0 }];
+    const p = planFromVertices(v);
+    const t = 200 * Math.tan(Math.PI / 12);
+    expect(p.plan.map((s) => s.kind)).toEqual(['tangent', 'arc', 'tangent']);
+    expect(p.plan[0]!.length).toBeCloseTo(100 - t, 9);
+    expect(p.plan[1]!.radius).toBeCloseTo(200, 9);
+    expect(p.plan[1]!.length).toBeCloseTo((200 * Math.PI) / 6, 9);
+    const a = { ...p, chainage: 0, profile: [] };
+    const L = p.plan.reduce((n, s) => n + s.length, 0);
+    const end = at(a, L);
+    expect([end.x, end.y]).toEqual([expect.closeTo(v[2]!.x, 6), expect.closeTo(v[2]!.y, 6)]);
+    const back = verticesFromPlan(a);
+    expect(back.map((q) => [q.x, q.y, q.r])).toEqual(v.map((q) => [expect.closeTo(q.x, 6), expect.closeTo(q.y, 6), expect.closeTo(q.r, 6)]));
+  });
+
+  it('cuts down a radius whose tangents do not fit and turns right with a negative one', async () => {
+    const { planFromVertices } = await import('../alignment');
+    const p = planFromVertices([{ x: 0, y: 0, r: 0 }, { x: 20, y: 0, r: 5000 }, { x: 40, y: -20, r: 0 }]);
+    expect(p.plan.every((s) => s.length > -1e-9)).toBe(true);
+    expect(p.plan.find((s) => s.kind === 'arc')!.radius!).toBeLessThan(0);
+    expect(p.plan.find((s) => s.kind === 'arc')!.radius!).toBeGreaterThan(-5000);
+  });
+});

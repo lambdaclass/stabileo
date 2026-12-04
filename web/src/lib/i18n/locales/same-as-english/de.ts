@@ -594,4 +594,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'bridge.code.aashto',
   'bridge.wb.meta',
   'bridge.results.horizontal',
+  'bridge.plan.x',
+  'bridge.plan.y',
+  'bridge.plan.r',
 ];

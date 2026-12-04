@@ -3,39 +3,42 @@
   import { t } from '../../../lib/i18n';
   import Hint from '../Hint.svelte';
   import BridgeNum from './BridgeNum.svelte';
+  import BridgePlanEditor from './BridgePlanEditor.svelte';
   import { bridgeUi } from '../../../lib/store/bridge.svelte';
-  import { axisAt, formatChainage, planLength } from '../../../lib/bridge/alignment';
+  import { axisAt, formatChainage } from '../../../lib/bridge/alignment';
   import { totalLength } from '../../../lib/bridge/spec';
 
   const a = $derived(bridgeUi.draft.alignment);
   const total = $derived(totalLength(bridgeUi.draft));
-  const planLen = $derived(planLength(a));
   const edit = bridgeUi.edit.bind(bridgeUi);
 
-  const plan = $derived.by(() => {
-    const n = 60, pts = Array.from({ length: n + 1 }, (_, i) => axisAt(a, (total * i) / n));
-    const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
-    const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
-    const size = Math.max(maxX - minX, maxY - minY, 1);
-    const map = (x: number, y: number) => [10 + ((x - minX) / size) * 280, 110 - ((y - minY) / size) * 100] as const;
-    let s = 0;
-    const supports = bridgeUi.draft.spans.reduce<number[]>((acc, l) => { s += l; acc.push(s); return acc; }, [0]).map((v) => { const p = axisAt(a, v); return map(p.x, p.y); });
-    return { line: pts.map((p) => map(p.x, p.y).join(',')).join(' '), supports };
-  });
+  let held = $state<{ i: number; lo: number; r: number } | null>(null);
   const profile = $derived.by(() => {
     const n = 60, zs = Array.from({ length: n + 1 }, (_, i) => axisAt(a, (total * i) / n).z);
-    const lo = Math.min(...zs), hi = Math.max(...zs), r = Math.max(hi - lo, 0.5);
-    return zs.map((z, i) => `${10 + (280 * i) / n},${70 - ((z - lo) / r) * 50}`).join(' ');
+    const lo = held?.lo ?? Math.min(...zs, ...a.profile.map((p) => p.z)), r = held?.r ?? Math.max(Math.max(...zs, ...a.profile.map((p) => p.z)) - lo, 0.5);
+    const X = (s: number) => 10 + (280 * s) / Math.max(total, 1), Y = (z: number) => 70 - ((z - lo) / r) * 50;
+    return { line: zs.map((z, i) => `${10 + (280 * i) / n},${Y(z)}`).join(' '), points: a.profile.map((p) => ({ x: X(p.s), y: Y(p.z) })), lo, r };
   });
+  function grabPoint(i: number, e: PointerEvent) {
+    (e.currentTarget as Element).setPointerCapture(e.pointerId);
+    held = { i, lo: profile.lo, r: profile.r };
+  }
+  function dragPoint(e: PointerEvent & { currentTarget: SVGSVGElement }) {
+    if (!held) return;
+    const box = e.currentTarget.getBoundingClientRect();
+    const sx = ((e.clientX - box.left) / box.width) * 300, sy = ((e.clientY - box.top) / box.height) * 80;
+    const i = held.i, pr = a.profile;
+    const z = Math.round((held.lo + ((70 - sy) / 50) * held.r) * 100) / 100;
+    const sRaw = ((sx - 10) / 280) * total;
+    const s = i === 0 || i === pr.length - 1 ? pr[i]!.s : Math.round(Math.min(pr[i + 1]!.s - 1, Math.max(pr[i - 1]!.s + 1, sRaw)) * 10) / 10;
+    edit((sp) => { sp.alignment.profile[i] = { ...sp.alignment.profile[i]!, s, z }; });
+  }
 </script>
 
 <section class="pk-card" data-testid="bridge-axis">
   <h5 class="pk-heading">{t('bridge.axis.start')}</h5>
   <div class="ba-grid">
     <BridgeNum label={t('bridge.axis.chainage')} unit="m" value={a.chainage} onchange={(v) => edit((s) => (s.alignment.chainage = v))} testid="bridge-chainage" />
-    <BridgeNum label="X" unit="m" value={a.x0} onchange={(v) => edit((s) => (s.alignment.x0 = v))} />
-    <BridgeNum label="Y" unit="m" value={a.y0} onchange={(v) => edit((s) => (s.alignment.y0 = v))} />
-    <BridgeNum label={t('bridge.axis.bearing')} unit="°" value={a.bearing} onchange={(v) => edit((s) => (s.alignment.bearing = v))} testid="bridge-bearing" />
   </div>
   <p class="pk-hint">{formatChainage(a.chainage)} → {formatChainage(a.chainage + total)}</p>
 </section>
@@ -43,30 +46,7 @@
 <section class="pk-card">
   <h5 class="pk-heading">{t('bridge.axis.plan')}</h5>
   <Hint text={t('bridge.axis.planHint')} />
-  <table class="ba-t" data-testid="bridge-plan">
-    <thead><tr><th>#</th><th>{t('bridge.axis.kind')}</th><th>{t('bridge.axis.length')} (m)</th><th>R (m)</th><th></th></tr></thead>
-    <tbody>
-      {#each a.plan as seg, i (i)}
-        <tr>
-          <td>{i + 1}</td>
-          <td><select value={seg.kind} onchange={(e) => edit((s) => { const k = e.currentTarget.value as 'tangent' | 'arc'; s.alignment.plan[i]!.kind = k; if (k === 'arc' && !s.alignment.plan[i]!.radius) s.alignment.plan[i]!.radius = 300; })} data-testid="bridge-plan-kind-{i}">
-            <option value="tangent">{t('bridge.axis.tangent')}</option><option value="arc">{t('bridge.axis.arc')}</option>
-          </select></td>
-          <td><input type="number" value={seg.length} onchange={(e) => edit((s) => (s.alignment.plan[i]!.length = Math.max(0, Number(e.currentTarget.value) || 0)))} data-testid="bridge-plan-length-{i}" /></td>
-          <td>{#if seg.kind === 'arc'}<input type="number" value={seg.radius ?? 0} onchange={(e) => edit((s) => (s.alignment.plan[i]!.radius = Number(e.currentTarget.value) || 0))} data-testid="bridge-plan-radius-{i}" />{:else}—{/if}</td>
-          <td>{#if a.plan.length > 1}<button class="pk-btn pk-btn-icon" onclick={() => edit((s) => s.alignment.plan.splice(i, 1))} aria-label={t('bridge.remove')}>×</button>{/if}</td>
-        </tr>
-      {/each}
-    </tbody>
-  </table>
-  <div class="pk-row">
-    <button class="pk-btn" onclick={() => edit((s) => s.alignment.plan.push({ kind: 'arc', length: 20, radius: 300 }))} data-testid="bridge-plan-add">{t('bridge.axis.addSegment')}</button>
-    {#if planLen + 1e-6 < total}<span class="pk-warn">{t('bridge.axis.short')}</span>{/if}
-  </div>
-  <svg class="ba-svg" viewBox="0 0 300 120" aria-label={t('bridge.axis.plan')}>
-    <polyline points={plan.line} class="ba-axis" />
-    {#each plan.supports as [x, y], i (i)}<circle cx={x} cy={y} r="3" class="ba-sup" />{/each}
-  </svg>
+  <BridgePlanEditor />
 </section>
 
 <section class="pk-card">
@@ -86,7 +66,10 @@
     </tbody>
   </table>
   <button class="pk-btn" onclick={() => edit((s) => { const pr = s.alignment.profile; const last = pr[pr.length - 1]!; pr.splice(pr.length - 1, 0, { s: last.s / 2, z: last.z, curve: 0 }); pr.sort((u, v) => u.s - v.s); })}>{t('bridge.axis.addPoint')}</button>
-  <svg class="ba-svg" viewBox="0 0 300 80" aria-label={t('bridge.axis.profile')}><polyline points={profile} class="ba-axis" /></svg>
+  <svg class="ba-svg ba-drag" viewBox="0 0 300 80" aria-label={t('bridge.axis.profile')} onpointermove={dragPoint} onpointerup={() => (held = null)} data-testid="bridge-profile-canvas">
+    <polyline points={profile.line} class="ba-axis" />
+    {#each profile.points as p, i (i)}<circle cx={p.x} cy={p.y} r="4" class="ba-pt" role="button" tabindex="-1" aria-label={`${i + 1}`} onpointerdown={(e) => grabPoint(i, e)} data-testid="bridge-profile-point-{i}" />{/each}
+  </svg>
 </section>
 
 <style>
@@ -97,5 +80,6 @@
   .ba-t input, .ba-t select { width: 100%; min-width: 0; font-size: 0.7rem; }
   .ba-svg { width: 100%; height: auto; margin-top: 6px; background: var(--st-surface-2); border-radius: var(--st-radius); }
   .ba-axis { fill: none; stroke: var(--st-accent); stroke-width: 2; }
-  .ba-sup { fill: var(--st-surface); stroke: var(--st-text-2); stroke-width: 1.2; }
+  .ba-drag { touch-action: none; user-select: none; }
+  .ba-pt { fill: var(--st-surface); stroke: var(--st-accent); stroke-width: 1.4; cursor: grab; }
 </style>

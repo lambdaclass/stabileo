@@ -6,10 +6,11 @@
    * applying again replaces only what it wrote (`lib/bridge/apply.ts`).
    */
   import { untrack } from 'svelte';
+  import { modelStore } from '../../lib/store';
   import Hint from './Hint.svelte';
   import { t, tp } from '../../lib/i18n';
   import { bridgeUi, BRIDGE_STEPS, type BridgeStep } from '../../lib/store/bridge.svelte';
-  import { bridgeData } from '../../lib/bridge/apply';
+  import { bridgeData, missingFromModel } from '../../lib/bridge/apply';
   import BridgeAxis from './bridge/BridgeAxis.svelte';
   import BridgeSpans from './bridge/BridgeSpans.svelte';
   import BridgeDeck from './bridge/BridgeDeck.svelte';
@@ -24,6 +25,8 @@
   const girders = $derived(bridgeUi.draft.deck.type === 'girders');
   const steps = $derived(BRIDGE_STEPS.filter((s) => (s === 'strands' ? girders : s === 'tendons' ? !girders : true)));
   const issues = $derived(bridgeUi.issues);
+  /** Members or nodes of the bridge deleted by hand: the model needs the bridge written again. */
+  const edited = $derived.by(() => { void modelStore.model.elements; const d = bridgeData(); if (!d) return false; const m = missingFromModel(d.map); return m.elements + m.nodes > 0; });
   const next = $derived(steps[steps.indexOf(bridgeUi.step) + 1] ?? null);
   $effect(() => { if (!steps.includes(bridgeUi.step)) bridgeUi.step = 'deck'; });
 
@@ -82,7 +85,7 @@
         <button class="pk-btn" onclick={() => (bridgeUi.step = next)} data-testid="bridge-next">{tp('bridge.next', { step: t(`bridge.step.${next}`) })}</button>
       {/if}
       <span class="pk-grow"></span>
-      <button class="pk-btn" onclick={generate} disabled={issues.length > 0 || !bridgeUi.dirty} data-testid="bridge-generate"
+      <button class="pk-btn" onclick={generate} disabled={issues.length > 0 || (!bridgeUi.dirty && !edited)} data-testid="bridge-generate"
               title={t('bridge.generate.hint')}>{bridgeUi.applied ? t('bridge.regenerate') : t('bridge.generate')}</button>
       <button class="pk-btn pk-btn-primary" onclick={run} disabled={issues.length > 0 || bridgeUi.running} data-testid="bridge-run">{t('bridge.run')}</button>
     </div>

@@ -25,9 +25,8 @@ const env = (st: StationResult, r: Resp) => st.ll[r] ?? { max: 0, min: 0 };
 const beta1 = (fc: number) => Math.max(0.65, Math.min(0.85, 0.85 - (0.05 * (fc - 28)) / 7));
 
 export function checkDeckLines(spec: BridgeSpec, res: BridgeResults): GirderCheck[] {
-  const d = spec.deck, t = spec.tendons;
-  if (d.type === 'girders' || t.count <= 0) return [];
-  return res.lines.map((line, li) => checkLine(spec, line, li));
+  if (spec.deck.type === 'girders') return [];
+  return res.lines.map((line, li) => (spec.tendons.count > 0 ? checkLine(spec, line, li) : checkReinforcedLine(spec, line, li)));
 }
 
 /** The tendon force at transfer and after all losses at each station of a line, in each stretch between deck joints. */
@@ -138,5 +137,52 @@ function checkLine(spec: BridgeSpec, line: LineResult, li: number): GirderCheck 
   });
 
   const length = (line.stations.at(-1)?.s ?? 0) - (line.stations[0]?.s ?? 0);
-  return { kind: line.kind, line: li, span: -1, t: line.t, length, losses: null, camber: null, stations, rows, limits: lim, rating: rating.get() };
+  return { kind: line.kind, prestressed: true, line: li, span: -1, t: line.t, length, losses: null, camber: null, stations, rows, limits: lim, rating: rating.get() };
+}
+
+/**
+ * A reinforced concrete slab or box line: flexure both ways with the stated bars (CIRSOC 802
+ * 5.7.3.2, φ = 0.90, the bars 50 mm in from each face) and shear with β = 2 (5.8.3.4.1), Strength I.
+ */
+function checkReinforcedLine(spec: BridgeSpec, line: LineResult, li: number): GirderCheck {
+  const d = spec.deck, box = d.type === 'box', ds = spec.design, fc = d.fcDeck;
+  const f = LIVE_LOAD[spec.code].factors.strengthI;
+  const h = deckDepth(d);
+  const bot = (ds.slabSteelBottom * 1e-4) * (box ? d.box.bottom : line.width), top = (ds.slabSteelTop * 1e-4) * (box ? d.width : line.width);
+  const rc = (As: number, b: number) => {
+    if (As <= 0) return 0;
+    const dd = h - 0.05, a = (As * ds.fy) / (0.85 * fc * b);
+    return 0.9 * As * ds.fy * (dd - a / 2) * 1000;
+  };
+  const mrPos = rc(bot, box ? d.width : line.width), mrNeg = rc(top, box ? d.box.bottom : line.width);
+  const bv = box ? 2 * d.box.tWeb : line.width, dv = Math.max(0.9 * (h - 0.05), 0.72 * h);
+  const av = (ds.stirrupLegs * Math.PI * (ds.stirrupBar / 1000) ** 2) / 4;
+  const vr = 0.9 * Math.min(0.083 * 2 * Math.sqrt(fc) * bv * dv + (box ? (av * ds.fy * dv) / ds.stirrupSpacing : 0), 0.25 * fc * bv * dv) * 1000;
+  const rows: CheckRow[] = [];
+  const worst = (key: CheckKey, demand: number, capacity: number, s: number, unit: CheckRow['unit']) => {
+    const ratio = capacity === 0 ? (demand === 0 ? 0 : Infinity) : demand / capacity;
+    const prev = rows.find((r) => r.key === key);
+    if (!prev) rows.push({ key, demand, capacity, ratio, s, unit });
+    else if (ratio > prev.ratio) Object.assign(prev, { demand, capacity, ratio, s });
+  };
+  const factor = (dc: number, dw: number, side: 1 | -1) => (dc * side > 0 ? f.dcMax : f.dcMin) * dc + (dw * side > 0 ? f.dwMax : f.dwMin) * dw;
+  const rating = new RatingTracker();
+  const zero = { top: 0, bot: 0 };
+  const stations: StationCheck[] = line.stations.map((st) => {
+    const dcM = sum(st, 'm', ['DC1', 'DC2', 'DC3']), dwM = sum(st, 'm', ['DW']);
+    const mu = { pos: factor(dcM, dwM, 1) + f.ll * Math.max(0, env(st, 'm').max), neg: factor(dcM, dwM, -1) + f.ll * Math.min(0, env(st, 'm').min) };
+    if (mu.pos > 0) worst('flexure', mu.pos, mrPos, st.s, 'kNm');
+    if (mu.neg < 0) worst('flexureNeg', -mu.neg, mrNeg, st.s, 'kNm');
+    rating.add(mrPos, dcM, dwM, Math.max(0, env(st, 'm').max), 'flexure', st.s);
+    rating.add(mrNeg, -dcM, -dwM, Math.max(0, -env(st, 'm').min), 'flexure', st.s);
+    const vdc = sum(st, 'v', ['DC1', 'DC2', 'DC3']), vdw = sum(st, 'v', ['DW']);
+    const vu = Math.max(Math.abs(factor(vdc, vdw, 1) + f.ll * env(st, 'v').max), Math.abs(factor(vdc, vdw, -1) + f.ll * env(st, 'v').min));
+    worst('shear', vu, vr, st.s, 'kN');
+    const same = Math.sign(vdc + vdw) || 1;
+    rating.add(vr, same * vdc, same * vdw, Math.max(same * env(st, 'v').max, same * env(st, 'v').min), 'shear', st.s);
+    return { s: st.s, x: st.s, pe: 0, e: 0, transfer: zero, perm: zero, total: { topMin: 0, botMin: 0, botMax: 0, deckMin: 0 }, serviceIII: 0, mu, mr: { pos: mrPos, neg: mrNeg }, vu, vr };
+  });
+  const length = (line.stations.at(-1)?.s ?? 0) - (line.stations[0]?.s ?? 0);
+  const lim = { transferComp: 0, transferTension: 0, perm: 0, total: 0, deck: 0, tension: 0 };
+  return { kind: line.kind, prestressed: false, line: li, span: -1, t: line.t, length, losses: null, camber: null, stations, rows, limits: lim, rating: rating.get() };
 }

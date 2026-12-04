@@ -75,7 +75,12 @@
     <BridgeNum label={t('bridge.loads.stirrupBar')} unit="mm" value={s.design.stirrupBar} onchange={(v) => edit((x) => (x.design.stirrupBar = v))} />
     <BridgeNum label={t('bridge.loads.stirrupSpacing')} unit="m" value={s.design.stirrupSpacing} onchange={(v) => edit((x) => (x.design.stirrupSpacing = v))} testid="bridge-stirrup-spacing" />
     <BridgeNum label="fy" unit="MPa" value={s.design.fy} onchange={(v) => edit((x) => (x.design.fy = v))} />
-    <BridgeNum label={t('bridge.loads.deckSteelNeg')} unit="cm²/m" value={s.design.deckSteelNeg} onchange={(v) => edit((x) => (x.design.deckSteelNeg = v))} testid="bridge-deck-steel" />
+    {#if s.deck.type === 'girders'}
+      <BridgeNum label={t('bridge.loads.deckSteelNeg')} unit="cm²/m" value={s.design.deckSteelNeg} onchange={(v) => edit((x) => (x.design.deckSteelNeg = v))} testid="bridge-deck-steel" />
+    {:else}
+      <BridgeNum label={`${t('bridge.loads.slabSteel')}: ${t('bridge.loads.steelBottom')}`} unit="cm²/m" value={s.design.slabSteelBottom} onchange={(v) => edit((x) => (x.design.slabSteelBottom = v))} testid="bridge-slab-steel-bottom" />
+      <BridgeNum label={`${t('bridge.loads.slabSteel')}: ${t('bridge.loads.steelTop')}`} unit="cm²/m" value={s.design.slabSteelTop} onchange={(v) => edit((x) => (x.design.slabSteelTop = v))} testid="bridge-slab-steel-top" />
+    {/if}
   </div>
 </section>
 
