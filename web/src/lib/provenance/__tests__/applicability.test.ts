@@ -1367,6 +1367,27 @@ it('rechecks saved results for an explicit empty rigid-link mask in Basic and Pr
   }
 });
 
+it.each(['2d', '3d', 'pro'])('known wrong result: #2595 — the F.6 notice requires a steel channel in %s', analysisMode => {
+  const id = 'f62-channel-minimum-modulus';
+  for (const [shape, affected] of [['U', true], ['C', true], ['I', false], ['H', false]] as const) {
+    const section = { id: 1, shape };
+    const snapshot = model({ analysisMode, sections: [[1, section]], elements: [member(1, 1, 'frame')] });
+    expect(ids(snapshot).includes(id)).toBe(affected);
+    expect(ids({ ...snapshot, elements: [member(1, 2, 'frame')] })).not.toContain(id);
+    expect(ids({ ...snapshot, elements: [member(1, 1, 'frame', { sectionId: 2 })] })).not.toContain(id);
+  }
+});
+
+it.each(['2d', '3d', 'pro'])('known wrong result: #2595 — a concrete channel alongside a steel I-section in %s', analysisMode => {
+  const iSection = { id: 1, shape: 'I' };
+  const channel = { id: 2, shape: 'U' };
+  const sections: FeatureSnapshot['sections'] = [[iSection.id, iSection], [channel.id, channel]];
+  const elements = [member(1, 1, 'frame'), member(2, 2, 'frame', { sectionId: 2 })];
+  expect(ids(model({ analysisMode, sections, elements }))).not.toContain('f62-channel-minimum-modulus');
+  const steelChannel = [member(1, 1, 'frame'), member(2, 1, 'frame', { sectionId: 2 })];
+  expect(ids(model({ analysisMode, sections, elements: steelChannel }))).toContain('f62-channel-minimum-modulus');
+});
+
 it('flags envelope publication only for saved definitions with contributors', () => {
   for (const [comboIds, caseIds, affected] of [[[], [], false], [[2], [], true], [[], [1], true]] as const) {
     const snapshot = model({ combinations: [{ id: 2, factors: [{ caseId: 1, factor: 1 }] }],

@@ -15,6 +15,7 @@ export interface UsageContext {
   appMode(): string | null;
   locale(): string | null;
   enabled(): boolean;
+  space?(): boolean | null;
 }
 
 export const INSTALL_ID_KEY = 'stabileo-install-id';
@@ -83,7 +84,8 @@ function schedule(): void {
 export function trackUsage(name: string, props: Record<string, unknown> = {}): void {
   if (!__PUBLIC_FEATURES__.accounts) return;
   if (usageConsent.choice === 'denied' || serverOff || automated() || !EVENT_NAME.test(name)) return;
-  const event = { name, at: new Date().toISOString(), props: cleanProps(props) };
+  const dim3 = 'dim3' in props ? props.dim3 : context.space?.();
+  const event = { name, at: new Date().toISOString(), props: cleanProps(dim3 == null ? props : { ...props, dim3 }) };
   if (!usageConsent.granted) {
     if (held.length < MAX_HELD) held.push(event);
     return;

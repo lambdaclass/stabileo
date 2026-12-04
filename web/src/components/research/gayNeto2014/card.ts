@@ -6,16 +6,18 @@ export const riserTitle = {
   fr: 'Un riser soulevé du fond marin',
   tr: 'Deniz tabanından kaldırılan bir riser',
   hu: 'Tengerfenékről felemelt riser',
+  it: 'Un riser sollevato dal fondale marino',
   zh: '从海床抬起的立管',
 };
 
 export const riserHook = {
-  en: 'An 835 m line lies on the seabed, is pulled by its free end and lifted 186 m. Watch where it leaves the ground and how bending peaks there.',
-  es: 'Una línea de 835 m apoyada en el fondo se tira desde su extremo libre y se levanta 186 m. Mirá dónde se despega del suelo y cómo ahí la flexión llega a su máximo.',
-  pt: 'Uma linha de 835 m apoiada no fundo é puxada pela extremidade livre e levantada 186 m. Veja onde ela se descola do solo e como a flexão atinge o máximo ali.',
-  de: 'Eine 835 m lange Leitung liegt auf dem Meeresboden, wird am freien Ende gezogen und 186 m angehoben. Sehen Sie, wo sie vom Boden abhebt und wie dort die Biegung ihr Maximum erreicht.',
-  fr: 'Une ligne de 835 m posée sur le fond est tirée par son extrémité libre puis soulevée de 186 m. Observez où elle quitte le sol et comment la flexion y atteint son maximum.',
-  tr: 'Deniz tabanında yatan 835 m’lik bir hat serbest ucundan çekilir ve 186 m kaldırılır. Hattın zeminden nerede ayrıldığını ve eğilmenin orada nasıl en büyük değerine ulaştığını izleyin.',
-  hu: 'Egy 835 m hosszú vezeték a tengerfenéken fekszik; szabad végénél fogva meghúzzák, majd 186 m-rel megemelik. Figyelje meg, hol válik el a talajtól, és hogyan éri el ott a hajlítás a csúcsát.',
-  zh: '一根 835 m 长的管线平躺在海床上，从其自由端拉动并抬起 186 m。观察它从何处离开地面，以及弯曲在该处如何达到峰值。',
+  en: 'An 835 m line lies on the seabed, is pulled by its free end and lifted 186 m. Watch where it leaves the ground and where the absolute bending moment peaks in the suspended part near the seabed.',
+  es: 'Una línea de 835 m apoyada en el fondo se tira desde su extremo libre y se levanta 186 m. Mirá dónde se despega del suelo y dónde alcanza su máximo el momento flector absoluto en el tramo suspendido cerca del fondo.',
+  pt: 'Uma linha de 835 m apoiada no fundo é puxada pela extremidade livre e levantada 186 m. Veja onde ela se descola do solo e onde o momento fletor absoluto é máximo no trecho suspenso perto do fundo.',
+  de: 'Eine 835 m lange Leitung liegt auf dem Meeresboden, wird am freien Ende gezogen und 186 m angehoben. Sehen Sie, wo sie vom Boden abhebt und wo der Betrag des Biegemoments im frei hängenden Abschnitt nahe dem Meeresboden am größten ist.',
+  fr: 'Une ligne de 835 m posée sur le fond est tirée par son extrémité libre puis soulevée de 186 m. Observez où elle quitte le sol et où le moment fléchissant atteint son maximum en valeur absolue dans la partie suspendue près du fond.',
+  tr: 'Deniz tabanında yatan 835 m’lik bir hat serbest ucundan çekilir ve 186 m kaldırılır. Hattın zeminden nerede ayrıldığını ve eğilme momentinin mutlak değerinin tabana yakın askıdaki kesimde nerede en büyük olduğunu izleyin.',
+  hu: 'Egy 835 m hosszú vezeték a tengerfenéken fekszik; szabad végénél fogva meghúzzák, majd 186 m-rel megemelik. Figyelje meg, hol válik el a talajtól, és hol a legnagyobb a hajlítónyomaték abszolút értéke a tengerfenék közeli függő szakaszon.',
+  it: 'Una linea di 835 m giace sul fondale, viene tirata per l’estremità libera e sollevata di 186 m. Osserva come varia il momento flettente vicino al distacco e dove raggiunge il massimo in valore assoluto nel tratto sospeso vicino al fondale.',
+  zh: '一根 835 m 长的管线平躺在海床上，从其自由端拉动并抬起 186 m。观察它从何处离开地面，以及弯矩绝对值在靠近海床的悬空段何处达到峰值。',
 };

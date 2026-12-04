@@ -2,8 +2,13 @@
   import { onMount, untrack } from 'svelte';
   import { adminUsers } from './admin-users.svelte';
   import { adminErrorText } from './error-text';
-  import { formatDateTime } from './format';
+  import { formatAgo, formatDateTime, placeLabel, placeShort } from './format';
   import { CHANNELS, PAGE_SIZE, pageCount, parseQuery, toSearch, toggleSort, type ListQuery } from './list-query';
+  import ActivityFilter from './ActivityFilter.svelte';
+  import { mapSearch } from './map-query';
+  import { adminInstitutions } from './admin-institutions.svelte';
+  import InstitutionPicker from './InstitutionPicker.svelte';
+  import { PAGE_PATHS, adminRoute } from './admin-route.svelte';
   import { channelLabel } from './ads/ads-format';
   import type { SortBy, StatusFilter } from '../lib/api/admin';
   import { t, tp } from '../lib/i18n';
@@ -16,7 +21,8 @@
   let searchInput = $state(initial.search);
   let debounce: ReturnType<typeof setTimeout> | undefined;
 
-  const listKey = $derived(JSON.stringify([query.search, query.status, query.channel, query.sortBy, query.sortDir, query.page]));
+  const listKey = $derived(JSON.stringify([query.search, query.status, query.channel, query.activeWithin, query.inactiveFor, query.institution, query.sortBy, query.sortDir, query.page]));
+  const mapHref = $derived(`${PAGE_PATHS.map}${mapSearch({ ...query, basis: 'last' })}`);
   const userId = $derived(query.user);
   const pages = $derived(pageCount(adminUsers.total));
   const from = $derived(adminUsers.total === 0 ? 0 : (query.page - 1) * PAGE_SIZE + 1);
@@ -26,13 +32,19 @@
     { key: 'name', label: 'admin.col.name' },
     { key: 'email', label: 'admin.col.email' },
     { key: null, label: 'admin.col.status' },
+    { key: 'last_active_at', label: 'admin.col.lastActive' },
+    { key: null, label: 'admin.col.place' },
+    { key: null, label: 'admin.col.institution' },
     { key: 'inserted_at', label: 'admin.col.created' },
-    { key: null, label: 'admin.col.lastActive' },
-    { key: null, label: 'admin.col.sessions', numeric: true },
-    { key: null, label: 'admin.col.terms' },
     { key: null, label: 'admin.col.projects', numeric: true },
     { key: null, label: 'admin.col.origin' },
   ];
+
+  function openMap(e: MouseEvent) {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    adminRoute.open(mapHref);
+  }
 
   function setQuery(next: ListQuery, replace = false) {
     query = next;
@@ -94,6 +106,7 @@
   });
 
   onMount(() => {
+    void adminInstitutions.refreshOptions();
     const onPop = () => {
       query = parseQuery(location.search);
       searchInput = query.search;
@@ -142,6 +155,22 @@
         {#each CHANNELS as c (c)}<option value={c}>{c === 'all' ? t('admin.ads.channel.all') : channelLabel(c)}</option>{/each}
       </select>
     </label>
+    <div class="adm-channel">
+      <span>{t('admin.col.institution')}</span>
+      <InstitutionPicker
+        options={adminInstitutions.options}
+        extras={[{ value: '', label: t('admin.ads.channel.all') }, { value: 'none', label: t('admin.users.noInstitution') }]}
+        value={query.institution ?? ''}
+        onchange={(v) => setQuery({ ...query, institution: v || null, page: 1 })}
+        label={t('admin.col.institution')}
+        testid="admin-users-institution"
+      />
+    </div>
+    <ActivityFilter
+      value={{ activeWithin: query.activeWithin, inactiveFor: query.inactiveFor }}
+      onchange={(a) => setQuery({ ...query, ...a, page: 1 })}
+    />
+    <a class="adm-btn adm-map-link" href={mapHref} onclick={openMap} data-testid="admin-users-map">{t('admin.users.seeMap')}</a>
   </div>
 
   {#if adminUsers.listError}
@@ -183,11 +212,18 @@
           <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
           <tr class:sel={user.id === query.user} onclick={() => openUser(user.id)} data-testid="admin-user-row">
             <td>
-              <button
-                type="button"
-                class="adm-name"
-                onclick={(e) => { e.stopPropagation(); openUser(user.id); }}
-              >{user.name}</button>
+              <span class="adm-who">
+                {#if user.picture_url}
+                  <img class="adm-avatar" src={user.picture_url} alt="" referrerpolicy="no-referrer" loading="lazy" />
+                {:else}
+                  <span class="adm-avatar adm-avatar-empty" aria-hidden="true">{user.name.slice(0, 1).toUpperCase()}</span>
+                {/if}
+                <button
+                  type="button"
+                  class="adm-name"
+                  onclick={(e) => { e.stopPropagation(); openUser(user.id); }}
+                >{user.name}</button>
+              </span>
               {#if user.is_admin}<span class="adm-admin-tag">{t('admin.isAdmin')}</span>{/if}
             </td>
             <td class="adm-email">{user.email}</td>
@@ -196,10 +232,12 @@
                 {user.is_active ? t('admin.status.active') : t('admin.status.disabled')}
               </span>
             </td>
+            <td class="adm-date" title={formatDateTime(user.last_active_at ?? null)} data-testid="admin-user-last-active">{formatAgo(user.last_active_at)}</td>
+            <td class="adm-place" title={placeLabel(user.last_place ?? user.signup_place)} data-testid="admin-user-place">{placeShort(user.last_place ?? user.signup_place)}</td>
+            <td class="adm-place" data-testid="admin-user-institution">
+              {#if user.institution}<span title={user.institution.source === 'manual' ? t('admin.detail.institutionManual') : t('admin.detail.institutionDomain')}>{user.institution.name}</span>{:else}<span class="adm-muted">—</span>{/if}
+            </td>
             <td class="adm-date">{formatDateTime(user.inserted_at)}</td>
-            <td class="adm-date" data-testid="admin-user-last-active">{formatDateTime(user.last_active_at ?? user.last_sign_in_at)}</td>
-            <td class="num">{user.active_sessions}</td>
-            <td><span class="adm-badge" class:off={!user.consents?.terms_current} data-testid="admin-user-terms">{user.consents?.terms ? user.consents.terms.version : t('admin.users.termsMissing')}</span></td>
             <td class="num" data-testid="admin-user-projects">{user.project_count ?? 0}</td>
             <td data-testid="admin-user-origin">
               {#if user.signup_source}
@@ -378,6 +416,38 @@
   }
 
   .adm-email { color: var(--st-text-2); word-break: break-all; }
+  .adm-place { color: var(--st-text-2); white-space: nowrap; max-width: 16ch; overflow: hidden; text-overflow: ellipsis; }
+  .adm-who { display: inline-flex; align-items: center; gap: 8px; }
+
+  .adm-avatar {
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  .adm-avatar-empty {
+    display: inline-grid;
+    place-items: center;
+    background: var(--st-surface-3);
+    color: var(--st-text-2);
+    font-size: 0.66rem;
+    font-weight: 700;
+  }
+
+  .adm-map-link { margin-left: auto; text-decoration: none; }
+
+  .adm-channel { display: inline-flex; align-items: center; gap: 6px; font-size: 0.76rem; color: var(--st-text-2); }
+
+  .adm-channel select {
+    padding: 6px 8px;
+    background: var(--st-surface-2);
+    border: 1px solid var(--st-hair-strong);
+    border-radius: var(--st-radius);
+    color: var(--st-text);
+    font-size: 0.78rem;
+  }
   .adm-date { white-space: nowrap; color: var(--st-text-2); font-variant-numeric: tabular-nums; }
 
   .adm-badge {

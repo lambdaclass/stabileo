@@ -7,6 +7,14 @@ import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 import { modelStore } from '../../../store/model.svelte';
 import * as wasm from '../../wasm-solver';
 import { planeModel } from '../plane-model';
+import { methods as frameMethods } from '../methods/frames';
+import { methods as displacementMethods } from '../methods/displacement';
+import { methods as continuousMethods } from '../methods/continuous';
+import { methods as trussMethods, internals } from '../methods/trusses';
+import { render } from 'svelte/server';
+import { solveDetailed } from '../../solver-detailed';
+import Step5LoadVector from '../../../../components/dsm/Step5LoadVector.svelte';
+import { setLocale } from '../../../i18n/store.svelte';
 import { fixedEnd } from '../fem';
 import { beamLine } from '../beam-line';
 import { solveReference } from '../reference';
@@ -126,4 +134,87 @@ describe('number format', () => {
     expect(num(2e8)).toBe('2 \\cdot 10^{8}');
     expect(num(0.0001)).toBe('10^{-4}');
   });
+});
+
+describe('known wrong result: #2595 — small member actions retain their physical load shape', () => {
+  it.each([false, true])('balances the couple of two opposed ramps, inextensible %s', inextensible => {
+    const base = modelStore.addNode(0, 0), mid = modelStore.addNode(4, 0), tip = modelStore.addNode(8, 0);
+    modelStore.addSupport(base, 'fixed');
+    modelStore.addDistributedLoad(modelStore.addElement(base, mid, 'frame'), 0, 5e-10);
+    modelStore.addDistributedLoad(modelStore.addElement(mid, tip, 'frame'), 0, -5e-10);
+    const input = modelStore.buildSolverInput(false)!;
+    const pm = planeModel(input), ref = solveReference(input)!;
+    const ctx = { input, pm, ref, selection: { members: [], nodes: [] }, options: { inextensible } };
+    const method = trussMethods.find(m => m.id === 'compatibility')!;
+    expect(method.applies(ctx)).toEqual({ ok: true });
+    const reaction = internals.compatSolve(pm, inextensible)!.reactions.get(base)!;
+    const couple = 4 * (4 * 5e-10 / 2);
+    expect(reaction.my / couple).toBeCloseTo(1, 12);
+    expect(reaction.rz).toBeCloseTo(0, 20);
+    expect(JSON.stringify(method.build!(ctx))).toContain('steps.trusses.compat.residualOk');
+  });
+
+  it.each([0, 0.99e-9, 1e-9, 1.01e-9])('preserves a ramp with peak %s', peak => {
+    const { fe } = fixedFixed(false, e => modelStore.addDistributedLoad(e, 0, -peak));
+    expect(fe.resultant).toBe(6 * peak / 2);
+    if (peak) expect(fe.Mi / (peak * 6 ** 2 / 30)).toBeCloseTo(1, 12);
+  });
+
+  it.each([0, 0.99e-9, 1e-9, 1.01e-9])('integrates from the supplied start %s', start => {
+    const { fe } = fixedFixed(false, e => modelStore.addDistributedLoad(e, -1, -1, undefined, false, undefined, start, 6));
+    expect(fe.resultant).toBe(6 - start);
+    expect(fe.terms[0].kind).toBe(start ? 'partial' : 'uniform');
+  });
+
+  it.each([0, 0.99e-12, 1e-12, 1.01e-12])('retains a point force and a point couple of size %s', size => {
+    const { fe } = fixedFixed(false, e => modelStore.addPointLoadOnElement(e, 2, -size, { my: size }));
+    expect(fe.resultant).toBe(size);
+    expect(fe.terms.map(t => t.kind)).toEqual(size ? ['point', 'couple'] : []);
+  });
+
+  it.each([
+    ['crossBeams', 'continuous-beam-unequal'], ['crossSway', 'portal-frame'],
+    ['crossNoSway', 'portal-frame-braced'], ['slopeDeflection', 'portal-frame'],
+    ['displacement', 'portal-frame'], ['compatibility', 'portal-frame'], ['DSM', 'portal-frame'],
+  ])('%s shows the supplied triangular action in its fixed-end calculation', async (id, example) => {
+    await modelStore.loadExample(example);
+    const input = modelStore.buildSolverInput(false)!;
+    const member = [...input.elements.values()][0];
+    input.loads = [{ type: 'distributed', data: { elementId: member.id, qI: 0, qJ: -5e-10 } }];
+    const ctx = { input, pm: planeModel(input), ref: solveReference(input), selection: { members: [], nodes: [] } };
+    const method = registeredMethod(id);
+    if (method) expect(method.applies(ctx)).toEqual({ ok: true });
+    if (method) {
+      expect(JSON.stringify(method.build!(ctx).steps)).toContain('steps.fem.triangularUp');
+    } else {
+      modelStore.addDistributedLoad(member.id, 0, -5e-10);
+      setLocale('en');
+      const data = solveDetailed(modelStore.buildSolverInput(false)!);
+      expect(render(Step5LoadVector, { props: { data } }).body).toContain('Triangular load growing to');
+    }
+  });
+});
+
+function registeredMethod(id: string) {
+  if (id === 'DSM') return undefined;
+  const method = [...frameMethods, ...displacementMethods, ...continuousMethods, ...trussMethods].find(m => m.id === id);
+  if (!method) throw new Error(`Unknown teaching method ${id}`);
+  return method;
+}
+
+it('known wrong result: #2595 — only DSM may bypass the registered teaching methods', () => {
+  expect(() => registeredMethod('missing-method')).toThrow();
+  expect(registeredMethod('DSM')).toBeUndefined();
+});
+
+it.each([-(2 ** -40), 2 ** -40, 2 ** -39])('known wrong result: #2595 — couple-only fixed ends have signed actions for %s', moment => {
+  const { fe } = fixedFixed(false, e => modelStore.addPointLoadOnElement(e, 3, 0, { my: moment }));
+  expect(fe.terms).toHaveLength(1);
+  const term = fe.terms[0];
+  for (const actions of [term, fe]) {
+    expect(actions.Mi).toBe(moment / 4);
+    expect(actions.Mj).toBe(moment / 4);
+    expect(actions.Vi).toBe(moment / 4);
+    expect(actions.Vj).toBe(-moment / 4);
+  }
 });

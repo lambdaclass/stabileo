@@ -293,7 +293,43 @@ const zh: FerrariStrings = {
   rows: { 'lambda-numerical': '临界荷载 λ₁，论文数值解', 'lambda-closed': '临界荷载 λ₁，闭合解', 'alpha-closed': '一次系数 α (λ/λ₁)，闭合解', 'beta-closed': '二次系数 β (λ/λ₁)，闭合解' },
 };
 
-export const translations = { en, es, pt, de, fr, tr, hu, zh };
+const it: FerrariStrings = {
+  title: "Telaio di Roorda: carico critico e pendenza postcritica",
+  checksLabel: "Confronto con valori pubblicati, differenze finite e calcoli nativi",
+  lead: "Il telaio di Roorda perde stabilità in modo asimmetrico. Il carico critico e il coefficiente lineare α di λ/λ₁ rispettano le tolleranze del benchmark. Il coefficiente quadratico β supera la propria tolleranza.",
+  scope: "Cosa riproduciamo",
+  scopeText: "Il telaio semplice di Roorda del §2.1.2 è analizzato con il motore di produzione. L’analisi lineare di stabilità dà il moltiplicatore critico λ₁ del modello dell’articolo. I coefficienti α e β di λ/λ₁ si ricavano dal ramo biforcato del telaio perfetto, tracciato punto per punto con il solutore corotazionale. Il solutore a lunghezza d’arco traccia anche il percorso del telaio imperfetto per entrambi i segni dell’imperfezione.",
+  model: "Due aste di {length} m, incernierate agli estremi esterni e collegate rigidamente nell’angolo. E = {young} MPa, A = {area} m², J = {inertia} m⁴. Un carico di riferimento di {force} kN agisce verso il basso nell’angolo. Nel percorso imperfetto si aggiunge un momento di riferimento di {moment} kN·m nello stesso punto. Ogni asta ha {elements} elementi.",
+  methodHeading: "Calcolo di α e β",
+  method: `Una molla rotazionale rigida mantiene l’angolo del telaio perfetto alla rotazione θ mentre cresce il carico. Quando il momento applicato equilibra quello di richiamo, il moltiplicatore individua un punto λ(θ) del ramo biforcato. Sei punti, θ = ±h, ±2h e ±3h, determinano fino al quinto grado il polinomio ${momentFit}. I coefficienti α e β approssimano quelli di Taylor rispetto alla rotazione dell’angolo, positiva verso il ramo a carico crescente. La forma chiusa assume aste inestensibili: per questi punti la rigidezza assiale è {factor} volte quella dell’articolo, con {elements} elementi per asta. ${perfectBranch}.`,
+  extensible: "Con l’area pubblicata, l’accorciamento assiale fa ruotare l’angolo fin dal primo incremento. Dimezzando h, α passa da {first} a {second}. Questa procedura non fornisce un α stabile per il telaio estensibile.",
+  beta: "β differisce dal valore pubblicato. Vale {beta} rispetto alla rotazione dell’angolo e {modal} nella coordinata modale descritta nell’articolo, la proiezione sul modo di instabilità ortogonale alla correzione del secondo ordine. L’articolo riporta {paper} senza specificare la coordinata del secondo ordine usata per β. La riga segnala il mancato superamento della verifica.",
+  tolerances: "Tolleranze: λ₁ entro 10⁻⁴ dal valore numerico arrotondato ed entro lo 0,1% dalla forma chiusa. Per α lo scarto ammesso è 0,4% e per β è 1,1%, ricavati dagli scarti fra i valori numerici e analitici dell’articolo arrotondando allo 0,1% superiore.",
+  evidence: "Ulteriori verifiche",
+  evidenceText: "La variazione relativa di α è {mesh} tra la mesh a 40 elementi per asta e l’estrapolazione di Richardson, {step} dimezzando il passo h e {stiff} dividendo la rigidezza assiale per dieci. Le derivate parziali dell’energia di un elemento fino al quarto ordine concordano con le differenze centrali entro {derivative} (tolleranza {derivativeTolerance}). Il solutore di produzione a lunghezza d’arco riproduce tutti i punti salvati.",
+  missing: "Sono esclusi gli studi di ottimizzazione, l’approssimazione asintotica del percorso in Figura 2b, i modi multipli, la struttura a 704 aste e le prove sperimentali.",
+  replay: "Riproduzione precalcolata con lo stesso solutore di produzione",
+  live: "Calcolo in diretta nel browser",
+  cached: "Risultato memorizzato nel browser",
+  run: "Ricalcola in diretta",
+  stop: "Interrompi",
+  restart: "Riavvia la riproduzione",
+  step: "Punto del percorso",
+  failed: "Calcolo interrotto per errore. Restano visibili gli ultimi dati disponibili.",
+  path: "Percorso a lunghezza d’arco del solutore di produzione",
+  theta: "Rotazione dell’angolo (rad)",
+  lambda: "Moltiplicatore di carico λ",
+  viewer: "Spostamenti del telaio di Roorda",
+  disclaimer: "Strumento di ricerca, non destinato al progetto.",
+  imperfection: "Imperfezione",
+  signs: "L’articolo segue entrambi i segni dell’imperfezione. Con {opposite} kN·m il percorso piega ancora verso i carichi decrescenti: l’accorciamento della colonna produce una rotazione maggiore di quella prodotta da quel momento. Con {larger} kN·m segue il ramo a carico crescente.",
+  tryNegative: "Traccia il percorso con momento opposto",
+  tryLarger: "Traccia il percorso con momento opposto maggiore",
+  pathNote: "Ogni punto salvato è verificato con il solutore nativo di produzione. Lo stato finale calcolato nel browser è confrontato con quello nativo. Il confronto non include la Figura 2b.",
+  rows: { 'lambda-numerical': 'Moltiplicatore critico λ₁, valore numerico pubblicato', 'lambda-closed': 'Moltiplicatore critico λ₁, forma chiusa', 'alpha-closed': 'Coefficiente lineare α (λ/λ₁), forma chiusa', 'beta-closed': 'Coefficiente quadratico β (λ/λ₁), forma chiusa' },
+};
+
+export const translations = { en, es, pt, de, fr, tr, hu, it, zh };
 export const ferrariLocale = (): keyof typeof translations => (publicI18n.locale in translations ? publicI18n.locale as keyof typeof translations : 'en');
 export const ferrariStrings = () => translations[ferrariLocale()];
 export const fill = (template: string, values: Record<string, string>) =>

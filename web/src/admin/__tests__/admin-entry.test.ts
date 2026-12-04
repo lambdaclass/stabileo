@@ -7,6 +7,7 @@ const WEB_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const SRC = join(WEB_ROOT, 'src');
 const ADMIN_DIR = join(SRC, 'admin');
 const CONFIG_PATH = join(WEB_ROOT, 'vite.config.ts');
+const PRODUCT_INPUTS = { index: join(WEB_ROOT, 'index.html'), callback: join(WEB_ROOT, 'oauth-callback.html') };
 
 type LoadedConfig = {
   plugins?: unknown[];
@@ -44,7 +45,7 @@ describe('the admin entry in vite.config.ts', () => {
   it('the product build has no admin input, output or dev rewrite', async () => {
     const config = await loadConfig(undefined);
     expect(inputs(config).some((p) => p.endsWith('admin.html'))).toBe(false);
-    expect(config.build?.rollupOptions?.input).toBeUndefined();
+    expect(config.build?.rollupOptions?.input).toEqual(PRODUCT_INPUTS);
     expect(config.build?.outDir).toBeUndefined();
     expect(config.server?.port).toBe(4000);
     expect(pluginNames(config)).not.toContain('admin-root');
@@ -53,7 +54,7 @@ describe('the admin entry in vite.config.ts', () => {
 
   it('an app type other than admin is the product build', async () => {
     const config = await loadConfig('app');
-    expect(inputs(config)).toEqual([]);
+    expect(config.build?.rollupOptions?.input).toEqual(PRODUCT_INPUTS);
     expect(config.server?.port).toBe(4000);
   });
 

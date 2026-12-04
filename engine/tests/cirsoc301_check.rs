@@ -678,3 +678,27 @@ fn chs_just_past_e72c_lower_limit_keeps_q_at_one() {
     assert!(val(&r, "Fcr") <= 235.0);
     assert!(r.capacity <= PHI_C * a * 235.0 * 1000.0);
 }
+
+#[test]
+fn reported_shear_operands_reproduce_nominal_capacity() {
+    for tw in [0.0065938, 0.007, 0.002] {
+        let m = member(json!({"Fy": 250.0, "h": 0.3, "tw": tw, "tf": 0.01}));
+        let report = check_shear(&m, 1.0);
+        let row = &report.steps.iter().find(|step| step.key == "c301.g.vn").unwrap().params;
+        let operand = |name: &str| row[name].as_f64().unwrap();
+        let displayed = 0.6 * operand("Fy") * operand("Aw") * operand("Cv") / 1000.0;
+        assert_eq!((displayed * 100.0).round() / 100.0, operand("Vn"));
+    }
+}
+
+#[test]
+fn shear_lag_trace_uses_the_actual_length_on_both_sides_of_the_cap() {
+    for (offset, length) in [(25.0, 100.4), (15.0, 100.0), (10.0, 100.0), (5.0, 100.0)] {
+        let m = ipn180(json!({"tensionConnection": {"xBar": offset / 1000.0, "length": length / 1000.0}}));
+        let report = check_tension(&m, -10.0);
+        let row = &report.steps.iter().find(|step| step.key == "c301.d.uShearLag").unwrap().params;
+        let raw = 1.0 - row["xBar"].as_f64().unwrap() / row["L"].as_f64().unwrap();
+        assert_eq!((raw * 1000.0).round() / 1000.0, row["raw"].as_f64().unwrap());
+        assert_eq!(raw.min(0.9), (1.0_f64 - offset / length).min(0.9));
+    }
+}

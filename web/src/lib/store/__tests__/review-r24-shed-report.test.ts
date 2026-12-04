@@ -53,7 +53,7 @@ it('known wrong result: #2080 the three-member memoria keeps its exact answer wh
   const certified = vi.spyOn(kernel, 'engineCertifyMembers');
   expect(runSteelCheck()).toEqual({ checked: 3 });
   const hash = createHash('sha256').update(JSON.stringify(canonical(verificationStore.steel))).digest('hex');
-  expect(hash).toBe('72e3b23250a535e28dec0424abf1c9acc2a1bbcccd9ae04f2a98b6d49e771812');
+  expect(hash).toBe('ab1c692ec4f3b48208557de9aca43c95c93c42ce381ace22d672900779ecbaad');
   expect(certified).toHaveBeenCalledTimes(3);
   const before = checked.mock.calls.length;
   expect(memoriaInput(k => k, 'en').elements).toHaveLength(3);
@@ -61,4 +61,25 @@ it('known wrong result: #2080 the three-member memoria keeps its exact answer wh
   const traced = checked.mock.calls.filter(([, , opts]) => opts?.steps !== false);
   expect(traced).toHaveLength(6);
   expect(traced.every(([members]) => members.length <= 8)).toBe(true);
+});
+
+it('known wrong result: #2595 — the portal retains its three pre-change member capacities', () => {
+  expect(runSteelCheck()).toEqual({ checked: 3 });
+  const capacities = verificationStore.steel.map(row =>
+    [row.elementId, row.compression?.phiPn, row.flexureZ?.phiMn, row.shear?.phiVn]);
+  expect(capacities).toEqual([
+    [1, 537.0814726889471, 141.39526941427476, 267.0381],
+    [2, 537.0814726889471, 141.39526941427476, 267.0381],
+    [3, 246.87817482657803, 81.33203411897178, 267.0381],
+  ]);
+});
+
+it('known wrong result: #2595 — the portal prints the unit conversion and the applicable buckling cap', () => {
+  expect(runSteelCheck()).toEqual({ checked: 3 });
+  for (const member of verificationStore.steel) {
+    expect(member.compression?.steps).toContainEqual(expect.stringMatching(/Pn = Fcr·Ag = [\d.]+·5380·10⁻³ = [\d.]+ kN/));
+    expect(member.shear?.steps).toContainEqual(expect.stringContaining(`Fy·Aw·Cv = 0,6·250·${((300 - 2 * 10.7) * 7.1).toFixed(2)}·1·10⁻³ = 296.71 kN`));
+    const moment = member.elementId === 3 ? 'min(Mcr, Mp) = 90.37' : 'min(Cb·[Mp − (Mp − Mr)·(Lb − Lp)/(Lr − Lp)], Mp) = 157.11';
+    expect(member.flexureZ?.steps).toContainEqual(expect.stringContaining(moment + ' kN·m'));
+  }
 });

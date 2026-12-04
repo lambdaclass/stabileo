@@ -41,7 +41,8 @@ config :stabileo_auth,
   admin_domains: ["lambdaclass.com", "ergodicgroup.com", "stabileo.com"],
   admin_password_login: true,
   admin_frontend_url: "http://localhost:#{admin_port}",
-  app_frontend_url: app_url
+  app_frontend_url: app_url,
+  geoip: System.get_env("GEOIP_DATABASE")
 
 app_google_client_id = System.get_env("GOOGLE_APP_CLIENT_ID", "")
 
