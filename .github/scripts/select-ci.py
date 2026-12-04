@@ -203,10 +203,7 @@ def select(event, paths, root=None, force_full=False, tested=False):
 
 
 if __name__ == '__main__':
-    try:
-        paths = json.loads(os.environ.get('CHANGED_FILES', 'null'))
-    except (ValueError, TypeError):
-        paths = None
+    paths = None
     # Include both sides of renames: an app file moved into docs is still an
     # app deletion. Diff the PR's merge base, so stacked PRs stay relative to
     # their actual base. A merge-queue entry diffs against the entry ahead of it (its merge
@@ -224,11 +221,7 @@ if __name__ == '__main__':
                     base = parents[0]
             names = subprocess.check_output(['git', 'diff', '--no-renames', '--name-only',
                                              '-z', base, os.environ['HEAD_SHA']], text=True)
-            if event == 'merge_group':
-                paths = []
-            if not isinstance(paths, list):
-                raise ValueError('missing path-filter result')
-            paths += names.rstrip('\0').split('\0') if names else []
+            paths = names.rstrip('\0').split('\0') if names else []
         except (KeyError, ValueError, subprocess.CalledProcessError):
             paths = None
     outputs = select(os.environ.get('GITHUB_EVENT_NAME'), paths,
