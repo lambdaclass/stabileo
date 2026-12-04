@@ -15,6 +15,7 @@ import { panelsAt, insidePolygon } from './slab-panels';
 import { framesLevel } from './draw-on-plan';
 import { beamShape } from './edit-physical';
 import { slabOutlines } from './slab-outlines';
+import { slopePlateIds } from './plate-types';
 import { slabSupportsAt, type SlabRest, type SlabSupport } from './slab-support';
 
 export type IssueKind =
@@ -143,7 +144,8 @@ const SLAB_REST: Partial<Record<SlabRest, { kind: IssueKind; severity: BuildingI
 /** Panels closed by beams and walls with no slab in them, how each slab rests, and raised slabs with a side no beam carries. */
 function panelsAndSlabs(levels: readonly Level[], out: BuildingIssue[]) {
   for (const l of levels) for (const p of panelsWithoutSlab(l.z)) out.push({ kind: 'panelWithoutSlab', severity: 'warn', level: l, elements: [], at: { ...p.center, z: l.z } });
-  const slabs = slabOutlines().map((s) => ({ ...s, data: modelStore.model.groups.get(s.id)?.data }));
+  const slopes = slopePlateIds();
+  const slabs = slabOutlines().filter((s) => !slopes.has(s.id)).map((s) => ({ ...s, data: modelStore.model.groups.get(s.id)?.data }));
   const rest = new Map<number, SlabSupport>();
   for (const z of new Set(slabs.map((s) => s.z))) for (const [id, r] of slabSupportsAt(z, slabs)) rest.set(id, r);
   for (const s of slabs) {
@@ -192,7 +194,9 @@ function slabUnder(quads: readonly number[], loose: (node: number) => boolean): 
     const t = L2 > 0 ? Math.max(0, Math.min(1, ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / L2)) : 0;
     return Math.hypot(p.x - a.x - t * (b.x - a.x), p.y - a.y - t * (b.y - a.y)) < 0.05;
   });
+  const slopes = slopePlateIds();
   for (const s of slabOutlines()) {
+    if (slopes.has(s.id)) continue;
     const z = s.z + s.rise;
     if (pts.some((p) => Math.abs((p.z ?? 0) - z) < 1e-3 && (insidePolygon(p, s.pts) || near(p, s.pts)))) return { name: s.name, z: s.z };
   }

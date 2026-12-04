@@ -24,6 +24,7 @@
   import { physicalGroups } from '../../lib/store/physical';
   import { designData } from '../../lib/store/design-data';
   import { buildingIssues } from '../../lib/model/building/review';
+  import { slopePlateIds } from '../../lib/model/building/plate-types';
   import { adoptDrawnElsewhere } from '../../lib/model/building/organize-import';
   import { planDraw } from '../../lib/store/plan-draw.svelte';
   import { seatBuildingSelfWeight } from '../../lib/model/building/storey-loads';
@@ -37,7 +38,8 @@
 
   const done = $derived.by(() => {
     void modelStore.model.groups; void modelStore.designData;
-    const kinds = new Set(physicalGroups().map((g) => g.physical.kind));
+    const slopes = slopePlateIds();
+    const kinds = new Set(physicalGroups().map((g) => (slopes.has(g.id) ? 'stair' : g.physical.kind)));
     return {
       site: !!designData().buildingMaterials, storeys: ready, columns: kinds.has('column') || kinds.has('wall'), beams: kinds.has('beam'),
       slabs: kinds.has('slab'), stairs: (designData().stairs?.length ?? 0) > 0 || kinds.has('stair') || kinds.has('ramp'), review: false,

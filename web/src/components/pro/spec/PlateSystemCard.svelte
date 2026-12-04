@@ -1,7 +1,8 @@
 <script lang="ts">
   /**
    * One plate's system in Specifications › Surfaces: its type among those it takes as it lies (any
-   * slab flat; any slab, stair or ramp inclined; any wall upright), and the fields of that type.
+   * slab flat; any slab, stair or ramp inclined, a straight stair of the building too; any wall upright),
+   * and the fields of that type.
    * Shells that are no element yet take a type here too, and become one.
    */
   import { uiStore } from '../../../lib/store';
@@ -15,7 +16,7 @@
 
   let { el }: { el: PlateElement } = $props();
 
-  const families = $derived(typesFor(el.tilt, el.family === 'circulation'));
+  const families = $derived(typesFor(el.tilt, el.family === 'circulation', el.family === 'circulation' && el.straight));
   const offered = $derived(families.some((f) => f.types.includes(el.type ?? '')));
   const tag = $derived(el.family === 'loose' ? 'loose' : el.name);
   function pick(type: string) {

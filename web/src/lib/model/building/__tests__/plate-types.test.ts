@@ -8,7 +8,8 @@ import { placeCirculation, storedCirculations } from '../circulation-on-plan';
 import { slabOutlines } from '../slab-outlines';
 import { slabState } from '../element-edits';
 import { wallState } from '../wall-systems';
-import { editSlope, plateElements, setPlateType, tiltOfCosine, typesFor } from '../plate-types';
+import { deleteSlopePlate, editSlope, plateElements, setPlateType, slopePlateIds, slopeOfGroup, tiltOfCosine, typesFor } from '../plate-types';
+import { uiStore } from '../../../store';
 
 /** A grid of loose quads n×m of side 1 m on a plane through the origin: x along `u`, y along `v`. */
 function looseQuads(n: number, m: number, at: (i: number, j: number) => [number, number, number]): string[] {
@@ -100,5 +101,74 @@ describe('plate types', () => {
     expect(now).toHaveLength(1);
     expect(now[0]!.kind).toBe('ramp');
     expect(modelStore.model.groups.get(now[0]!.id)!.name).toBe(name);
+  });
+
+  it('a plate typed a stair is a stair of the building, not one of its slabs, and goes back to the slabs as a slab', () => {
+    const rise = Math.tan((30 * Math.PI) / 180) * 3;
+    const ns = [[0, 0, 0], [3, 0, rise], [3, 1.2, rise], [0, 1.2, 0]].map(([x, y, z]) => modelStore.addNode(x!, y!, z!));
+    const { id } = createPlate({ outline: ns, materialId: 1, thickness: 0.15 }) as { id: number };
+    expect(slopePlateIds().has(id)).toBe(false);
+    expect(setPlateType(plateElements([id], [])[0]!, 'stair')).toBeNull();
+    expect(slopePlateIds().has(id)).toBe(true);
+    expect(slabState(id), 'its slab data stays, for Specifications to edit its waist').not.toBeNull();
+    expect(setPlateType(plateElements([id], [])[0]!, 'joist')).toBeNull();
+    expect(slopePlateIds().has(id)).toBe(false);
+    expect(slabState(id)?.typology).toBe('joist');
+  });
+
+  it('an inclined plate takes a ribbed, hollow-core or composite slab as well as a stair', () => {
+    for (const ty of ['joist', 'waffle', 'hollowCore', 'composite']) {
+      modelStore.clear();
+      const rise = Math.tan((40 * Math.PI) / 180) * 3;
+      const ns = [[0, 0, 0], [3, 0, rise], [3, 4, rise], [0, 4, 0]].map(([x, y, z]) => modelStore.addNode(x!, y!, z!));
+      const { id } = createPlate({ outline: ns, materialId: 1, thickness: 0.2 }) as { id: number };
+      const el = plateElements([id], [])[0]!;
+      expect(el.tilt).toBe('inclined');
+      expect(setPlateType(el, ty), ty).toBeNull();
+      expect(plateElements([id], [])[0]).toMatchObject({ family: 'slab', type: ty });
+    }
+  });
+
+  it('deleting a plate typed a stair takes the loads of its steps and its live load with it', () => {
+    const rise = Math.tan((30 * Math.PI) / 180) * 3;
+    const ns = [[0, 0, 0], [3, 0, rise], [3, 1.2, rise], [0, 1.2, 0]].map(([x, y, z]) => modelStore.addNode(x!, y!, z!));
+    const { id } = createPlate({ outline: ns, materialId: 1, thickness: 0.15 }) as { id: number };
+    setPlateType(plateElements([id], [])[0]!, 'stair');
+    expect(floorDefs()).toHaveLength(2);
+    expect(deleteSlopePlate(id)).toBe(true);
+    expect(modelStore.model.groups.has(id)).toBe(false);
+    expect(floorDefs()).toHaveLength(0);
+  });
+
+  it('a straight stair of the building takes any slab: one inclined plate over its flight, its waist as thickness', () => {
+    const levels: Level[] = [{ id: 'N0', name: 'PB', z: 0 }, { id: 'N1', name: 'P1', z: 3 }];
+    modelStore.setGrid({ axes: [], levels });
+    const spec: CirculationSpec = { path: [{ x: 0, y: 0 }, { x: 5, y: 0 }], width: 1.2, zFrom: 0, zTo: 3, riserTarget: 0.175, maxSlope: 0.08 };
+    const r = placeCirculation(spec, layoutCirculation(spec), { materialId: 1, waist: 0.18 });
+    const el = plateElements([r.groupId!], [])[0]!;
+    expect(el).toMatchObject({ family: 'circulation', straight: true });
+    expect(typesFor(el.tilt, true, true).flatMap((f) => f.types)).toEqual(expect.arrayContaining(['joist', 'hollowCore', 'composite', 'stair']));
+    expect(setPlateType(el, 'solid')).toBeNull();
+    expect(storedCirculations()).toHaveLength(0);
+    const plate = [...uiStore.selectedPlates];
+    expect(plate, 'the new plate is selected, so its card stays open').toHaveLength(1);
+    const now = plateElements(plate, [])[0]!;
+    expect(now).toMatchObject({ family: 'slab', type: 'solid', tilt: 'inclined' });
+    expect(slopeOfGroup(now.id)).toBeCloseTo(Math.atan2(3, 5), 6);
+    expect(slabOutlines().find((o) => o.id === now.id)?.thickness).toBeCloseTo(0.18, 9);
+    expect(setPlateType(now, 'joist')).toBeNull();
+    expect(plateElements(plate, [])[0]).toMatchObject({ family: 'slab', type: 'joist' });
+  });
+
+  it('a stair of the building that turns stays a stair or a ramp', () => {
+    const levels: Level[] = [{ id: 'N0', name: 'PB', z: 0 }, { id: 'N1', name: 'P1', z: 3 }];
+    modelStore.setGrid({ axes: [], levels });
+    const spec: CirculationSpec = { path: [{ x: 0, y: 0 }, { x: 4, y: 0 }, { x: 4, y: 4 }], width: 1.2, zFrom: 0, zTo: 3, riserTarget: 0.175, maxSlope: 0.08 };
+    const r = placeCirculation(spec, layoutCirculation(spec), { materialId: 1, waist: 0.15 });
+    const el = plateElements([r.groupId!], [])[0]!;
+    expect(el).toMatchObject({ family: 'circulation', straight: false });
+    expect(typesFor(el.tilt, true, false).flatMap((f) => f.types)).toEqual(['stair', 'ramp']);
+    expect(setPlateType(el, 'joist')).toBe('tilt');
+    expect(storedCirculations()).toHaveLength(1);
   });
 });

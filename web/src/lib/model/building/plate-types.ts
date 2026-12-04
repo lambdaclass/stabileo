@@ -8,12 +8,15 @@
 import { modelStore } from '../../store/model.svelte';
 import { addFloorLoadDef, removeFloorLoadDef } from '../../store/defined-loads';
 import { deadCaseId, liveCaseId } from '../../store/use-zones';
-import { physicalOfShell, plateOfShell } from '../../store/physical-plates';
+import { createPlate, physicalOfShell, plateOfShell } from '../../store/physical-plates';
 import { physicalDataOf } from '../physical';
 import type { FloorLoadDef } from '../loads/floor-definitions';
 import { declare, nextName, patchGroupData } from './declare';
 import { editCirculation, editSlab, slabState, type SlabState } from './element-edits';
-import { storedCirculations, type StoredCirculation } from './circulation-on-plan';
+import { deleteCirculation, storedCirculations, type StoredCirculation } from './circulation-on-plan';
+import { flightCorners3 } from './circulation';
+import { deleteElements, selectPhysical } from './edit-physical';
+import { physicalGroups } from '../../store/physical';
 import { editWallSystem, wallState, WALL_TYPES, type WallState } from './wall-systems';
 import { seatSlabSystem } from './slab-systems';
 
@@ -22,9 +25,25 @@ export const SLAB_TYPES = ['solid', 'joist', 'waffle', 'hollowCore', 'composite'
 export const SLOPE_TYPES = ['stair', 'ramp'] as const;
 export type PlateFamily = 'slab' | 'wall' | 'slope';
 
-/** The families and types a plate lying so can take. */
-export function typesFor(tilt: PlateTilt, circulation = false): Array<{ family: PlateFamily; types: readonly string[] }> {
-  if (circulation) return [{ family: 'slope', types: SLOPE_TYPES }];
+export const isSlopeType = (type: string | null | undefined): type is 'stair' | 'ramp' => (SLOPE_TYPES as readonly string[]).includes(type ?? '');
+
+/** The plates typed a stair or a ramp (in Specifications): stairs of the building, not slabs, though they keep the slab's data. */
+export function slopePlateIds(): Set<number> {
+  const out = new Set<number>();
+  for (const g of modelStore.model.groups.values()) {
+    const d = physicalDataOf(g);
+    if (d?.kind === 'slab' && isSlopeType(d.typology)) out.add(g.id);
+  }
+  return out;
+}
+
+/**
+ * The families and types a plate lying so can take. A stair or ramp of the building stays one while
+ * it turns or has landings; a single straight flight is an inclined plate and takes any slab too.
+ */
+export function typesFor(tilt: PlateTilt, circulation = false, straight = false): Array<{ family: PlateFamily; types: readonly string[] }> {
+  if (circulation && !straight) return [{ family: 'slope', types: SLOPE_TYPES }];
+  if (circulation) return [{ family: 'slab', types: SLAB_TYPES }, { family: 'slope', types: SLOPE_TYPES }];
   if (tilt === 'upright') return [{ family: 'wall', types: WALL_TYPES }];
   if (tilt === 'flat') return [{ family: 'slab', types: SLAB_TYPES }];
   return [{ family: 'slab', types: SLAB_TYPES }, { family: 'slope', types: SLOPE_TYPES }];
@@ -77,7 +96,7 @@ export type PlateElement =
   | { family: 'slab'; id: number; name: string; type: string; tilt: PlateTilt; s: SlabState }
   | { family: 'wall'; id: number; name: string; type: string; tilt: PlateTilt; w: WallState }
   | { family: 'slope'; id: number; name: string; type: 'stair' | 'ramp'; tilt: PlateTilt; slope: SlopeState; s: SlabState | null }
-  | { family: 'circulation'; id: number; name: string; type: 'stair' | 'ramp'; tilt: PlateTilt; circulation: StoredCirculation; waist: number }
+  | { family: 'circulation'; id: number; name: string; type: 'stair' | 'ramp'; tilt: PlateTilt; circulation: StoredCirculation; waist: number; straight: boolean }
   | { family: 'loose'; id: -1; name: string; type: null; tilt: PlateTilt; keys: string[] }
   /** A plate whose kind does not suit how it lies (a plate drawn steeper than a slab's 30°, read as a wall), or a wall not meshed yet. */
   | { family: 'plate'; id: number; name: string; type: string | null; tilt: PlateTilt };
@@ -100,7 +119,7 @@ export function plateElements(plates: Iterable<number>, shells: Iterable<string>
     const c = circ.get(id);
     if (c) {
       const q = c.quads[0] !== undefined ? modelStore.quads.get(c.quads[0]) : undefined;
-      out.push({ family: 'circulation', id, name: g.name, type: c.kind, tilt, circulation: c.circulation, waist: q?.thickness ?? c.circulation.asLoads?.waist ?? 0.15 });
+      out.push({ family: 'circulation', id, name: g.name, type: c.kind, tilt, circulation: c.circulation, waist: q?.thickness ?? c.circulation.asLoads?.waist ?? 0.15, straight: c.layout.flights.length === 1 && !c.layout.landings.length });
     } else if (d.kind === 'wall') {
       const w = tilt === 'upright' ? wallState(id) : null;
       out.push(w ? { family: 'wall', id, name: g.name, type: w.typology, tilt, w } : { family: 'plate', id, name: g.name, type: d.typology ?? null, tilt });
@@ -125,6 +144,7 @@ export function plateElements(plates: Iterable<number>, shells: Iterable<string>
 /** A plate given another type of the ones it takes; why not, or null. One undo step. */
 export function setPlateType(el: PlateElement, type: string): string | null {
   if (el.family === 'loose') return adoptShells(el.keys, type) ? null : 'shells';
+  if (el.family === 'circulation' && !isSlopeType(type)) return el.straight ? circulationToSlab(el, type) : 'tilt';
   if (el.family === 'circulation') {
     const kinds = (el.circulation.path.slice(1)).map(() => (type === 'ramp' ? 'ramp' as const : 'stairs' as const));
     return editCirculation(el.id, { kinds }, 1) === null ? 'circulation' : null;
@@ -146,6 +166,40 @@ export function setPlateType(el: PlateElement, type: string): string | null {
     if (!editSlab(el.id, { typology: type })) why = 'slab';
   });
   return why;
+}
+
+/**
+ * A straight stair or ramp of the building made an inclined slab of `type`: one plate over its flight,
+ * with its waist as thickness and its material, in place of the stair and its loads. The new plate's
+ * id, or why not.
+ */
+function circulationToSlab(el: Extract<PlateElement, { family: 'circulation' }>, type: string): string | null {
+  const c = storedCirculations().find((x) => x.id === el.id);
+  const f = c?.layout.flights[0];
+  if (!c || !f) return 'circulation';
+  const first = c.quads[0] !== undefined ? modelStore.quads.get(c.quads[0]) : undefined;
+  const materialId = first?.materialId ?? 1;
+  let why: string | null = null;
+  modelStore.batch(() => {
+    const corners = flightCorners3(f, c.circulation.width);
+    if (!deleteCirculation(el.id)) { why = 'circulation'; return; }
+    const at = (p: { x: number; y: number; z: number }) => [...modelStore.nodes.values()].find((n) => Math.hypot(n.x - p.x, n.y - p.y, (n.z ?? 0) - p.z) < 1e-6)?.id ?? modelStore.addNode(p.x, p.y, p.z);
+    const made = createPlate({ outline: corners.map(at), materialId, thickness: el.waist });
+    const id = (made as { id?: number }).id;
+    const plate = id !== undefined ? plateElements([id], [])[0] : undefined;
+    if (!plate) { why = 'circulation'; return; }
+    if (plate.type !== type) why = setPlateType(plate, type);
+    if (why === null) selectPhysical([id!]);
+  });
+  return why;
+}
+
+/** A plate typed a stair or ramp deleted, with the loads its steps and its live load put. */
+export function deleteSlopePlate(id: number): boolean {
+  const g = physicalGroups().find((x) => x.id === id);
+  if (!g) return false;
+  modelStore.batch(() => { clearSlope(id); deleteElements([g]); });
+  return true;
 }
 
 function clearSlope(id: number) {
