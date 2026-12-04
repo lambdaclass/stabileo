@@ -35,9 +35,12 @@ export interface LineResult { kind: IdLine['kind']; t: number; width: number; st
 /** A bearing's horizontal force (and its part along the bridge, the bearing's local y being across) and the movement of its top over its seat. */
 export interface Horizontal { h: number; along: number; move: number }
 
-/** A bearing's vertical reactions, and its horizontal force and movement under braking and per degree of uniform temperature. */
+/** The vertical reactions of the bearings under one line at one support, and their horizontal force and movement under braking and per degree of uniform temperature. */
 export interface BearingResult {
-  support: number; line: number; member: number; dead: number; dw: number; ll: Envelope;
+  support: number; line: number; member: number;
+  /** The bearings under one girder (or box, or strip) at one support, reported together. */
+  members: number[];
+  dead: number; dw: number; ll: Envelope;
   br: Horizontal; tu: Horizontal;
 }
 
@@ -205,15 +208,23 @@ export async function analyzeBridge(spec: BridgeSpec, map: BridgeMap, o: RunOpti
     lines.push({ kind: p.line.kind, t: p.line.t, width: p.line.width, stations, responses: p.keys });
   }
   const interior = (k: number) => k > 0 && k < spec.spans.length;
-  const bearings = map.bearings.map((b, i): BearingResult => {
-    const env = liveEnvelope(combo([[-1, bearingRefs[i]!]]), smp, { hog: interior(b.support) ? 'max' : null }, live);
-    const dead = (['DC1', 'DC2', 'DC3'] as CaseKey[]).reduce((n, k) => n - at(forces.get(k), b.member, 'start').n, 0);
-    const horizontal = (k: CaseKey) => {
-      const f = forces.get(k)?.get(b.member), el = modelStore.elements.get(b.member), m = moves.get(k);
-      const top = el ? m?.get(el.nodeJ) : undefined, seat = el ? m?.get(el.nodeI) : undefined;
-      return { h: f ? Math.hypot(f.vyStart ?? 0, f.vzStart ?? 0) : 0, along: f ? Math.abs(f.vzStart ?? 0) : 0, move: top && seat ? Math.hypot(top.ux - seat.ux, top.uy - seat.uy) : 0 };
+  const groups = new Map<string, number[]>();
+  map.bearings.forEach((b, i) => { const key = `${b.support}:${b.line}`; groups.set(key, [...(groups.get(key) ?? []), i]); });
+  const bearings = [...groups.values()].map((idx): BearingResult => {
+    const first = map.bearings[idx[0]!]!, members = idx.map((i) => map.bearings[i]!.member);
+    const env = liveEnvelope(combo(idx.map((i) => [-1, bearingRefs[i]!] as [number, number])), smp, { hog: interior(first.support) ? 'max' : null }, live);
+    const axial = (k: CaseKey) => members.reduce((n, m) => n - at(forces.get(k), m, 'start').n, 0);
+    const horizontal = (k: CaseKey): Horizontal => {
+      let vy = 0, vz = 0, move = 0;
+      for (const m of members) {
+        const f = forces.get(k)?.get(m), el = modelStore.elements.get(m), mv = moves.get(k);
+        vy += f?.vyStart ?? 0; vz += f?.vzStart ?? 0;
+        const top = el ? mv?.get(el.nodeJ) : undefined, seat = el ? mv?.get(el.nodeI) : undefined;
+        if (top && seat) move = Math.max(move, Math.hypot(top.ux - seat.ux, top.uy - seat.uy));
+      }
+      return { h: Math.hypot(vy, vz), along: Math.abs(vz), move };
     };
-    return { ...b, dead, dw: -at(forces.get('DW'), b.member, 'start').n, ll: env, br: horizontal('BR'), tu: horizontal('TU') };
+    return { support: first.support, line: first.line, member: first.member, members, dead: axial('DC1') + axial('DC2') + axial('DC3'), dw: axial('DW'), ll: env, br: horizontal('BR'), tu: horizontal('TU') };
   });
   o.onProgress?.(1);
   return { lines, bearings, lanes, ms: performance.now() - t0 };
