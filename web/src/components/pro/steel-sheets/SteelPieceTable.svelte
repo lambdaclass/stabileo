@@ -49,7 +49,8 @@
           <td class="gv">{#if g}{g.clause}{#if g.combination}<span class="dim"> · {g.combination}</span>{/if}{:else}<span class="dim">{t(verdictKey(p.verdict))}</span>{/if}</td>
           <td class="pr" data-testid="steel-piece-proposal" data-ratio={prop?.kind === 'change' ? prop.ratio : undefined} data-depth={prop?.kind === 'change' ? prop.profile.h : undefined}>
             {#if prop?.kind === 'change'}
-              <span class="tag">P</span> {prop.profile.name} <span class="dim">{prop.ratio === null ? '' : f2(prop.ratio)} · {prop.deltaKg >= 0 ? '+' : ''}{prop.deltaKg.toFixed(0)} kg</span>
+              {@const dKg = (prop.profile.weight - p.kgPerM) * p.cutLength}
+              <span class="tag">P</span> {prop.profile.name} <span class="dim">{prop.ratio === null ? '' : f2(prop.ratio)} · {dKg >= 0 ? '+' : ''}{dKg.toFixed(1)} kg</span>
             {:else if prop?.kind === 'keep'}<span class="dim">{t('steelSheet.proposal.keep')}</span>
             {:else if prop?.kind === 'none'}<span class="bad">{t('steelSheet.proposal.none')}</span>
             {:else if p.profile}<span class="dim">…</span>

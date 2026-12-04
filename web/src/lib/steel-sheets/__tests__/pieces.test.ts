@@ -50,6 +50,7 @@ describe('steel pieces', () => {
     (m.elements.get(4) as { sectionId: number }).sectionId = 1;
     const split = steelPieces(m, [3, 4], () => 'g');
     expect(split.map((p) => p.elementIds)).toEqual([[3], [4]]);
+    expect(split[0]!.level).toBe('+4.00');
   });
 });
 

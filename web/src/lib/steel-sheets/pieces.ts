@@ -28,7 +28,7 @@ export interface SteelPiece {
   cutLength: number;
   /** The height it stands on: its lower end, m. */
   z: number;
-  /** The model's level at that height, when there is one. */
+  /** The model's level at that height, when there is one; with no levels in the model, the height itself (+4.00). */
   level?: string;
 }
 
@@ -69,7 +69,7 @@ export function steelPieces(model: PieceModel, ids: readonly number[], groupOf: 
     if (!a || !b) continue;
     const length = run.reduce((s, c) => s + elementLength(model, c), 0);
     const z = Math.min(a.z ?? 0, b.z ?? 0);
-    const level = levelAt(z, levels);
+    const level = levels.length ? levelAt(z, levels) : `+${z.toFixed(2)}`;
     raw.push({
       key: `p${Math.min(...run)}`, role: steelRole(first, model.nodes), elementIds: run, sectionId: first.sectionId, materialId: first.materialId,
       groupKey: groupOf(id), startNode, endNode, length, z, ...(level ? { level } : {}),
