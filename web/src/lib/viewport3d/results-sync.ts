@@ -572,6 +572,7 @@ export function syncColorMap3D(ctx: ResultsSyncContext): void {
           eb.setBaseColor(id, 0x888888);
         });
         eb.flush();
+        resultsStore.setColourScale(null);
       }
       if (resultsStore.stressShowShells) applyShellContour(ctx, r3d);
       else resetShellColors(ctx);
