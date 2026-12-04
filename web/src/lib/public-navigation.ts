@@ -22,6 +22,8 @@ export function loadPublicPage(path: string): Promise<Page | null> {
           ? import('../components/blog/BlogPage.svelte').then(m => m.default)
         : route.kind === 'paper'
           ? import('../components/paper/PaperPage.svelte').then(m => m.default)
+        : __PUBLIC_FEATURES__.accounts && route.kind === 'map'
+          ? import('../components/landing/community/MapPage.svelte').then(m => m.default as unknown as Page)
         : __PUBLIC_FEATURES__.accounts && route.kind === 'register'
           ? import('../components/register/RegisterPage.svelte').then(m => m.default as unknown as Page)
         : route.kind === 'landing'

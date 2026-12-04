@@ -636,7 +636,7 @@
   const initialPublicRoute = routeKind();
   const initialShell = publicShell();
   let showLanding = $state(initialShell.kind === 'landing');
-  let showExperiment = $state(['research', 'tools', 'examples', 'game', 'register'].includes(initialPublicRoute.kind));
+  let showExperiment = $state(['research', 'tools', 'examples', 'game', 'register', 'map'].includes(initialPublicRoute.kind));
   let showPaper = $state(initialPublicRoute.kind === 'paper');
   let publicPage = $state<import('svelte').Component<{ path: string }> | null>(null);
   let publicRevision = 0;
@@ -693,7 +693,7 @@
       if (token === publicRevision) location.reload();
       return;
     }
-    showExperiment = ['research', 'tools', 'examples', 'game', 'register'].includes(next.kind);
+    showExperiment = ['research', 'tools', 'examples', 'game', 'register', 'map'].includes(next.kind);
     showPaper = next.kind === 'paper';
     adoptLocaleFromPath();
     showBlog = shell.kind === 'blog';

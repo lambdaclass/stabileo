@@ -9,9 +9,9 @@
 <script lang="ts">
   import { tPublic as t } from '../../lib/i18n/store.svelte';
   import Eyebrow from './Eyebrow.svelte';
-  import Shot from './Shot.svelte';
+  import LoopVideo from './LoopVideo.svelte';
 
-  const points = ['aiPt1', 'aiPt2', 'aiPt3', 'aiPt4'];
+  const points = ['aiPt1', 'aiPt5', 'aiPt2', 'aiPt3', 'aiPt4'];
 </script>
 
 <section class="sec sec--paper ai" data-section="ai" id="ai" aria-labelledby="ai-title">
@@ -32,7 +32,7 @@
       </div>
 
       <figure class="mode-split-shot">
-        <Shot base="ai-panel" w={1240} h={1026} alt={t('landingAi.shotAiAlt')} sizes="(max-width: 860px) 92vw, 34vw" />
+        <LoopVideo src="/videos/ai-from-dxf.mp4" poster="/screenshots/ai-from-dxf-1600.webp" w={864} h={1080} label={t('landingAi.shotAiAlt')} />
         <figcaption>{t('landingAi.shotAiTitle')}</figcaption>
       </figure>
     </div>

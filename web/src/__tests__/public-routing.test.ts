@@ -25,7 +25,7 @@ const routes = [
   ['/games', diagramGame ? 'game' : 'landing'], ['/games/diagram-game', diagramGame ? 'game' : 'landing'],
   ['/diagram-game', diagramGame ? 'game' : 'landing'], ['/games/unknown', 'landing'],
   ['/examples', tools ? 'tools' : 'examples'], ['/examples/beam-frame', tools ? 'tools' : 'examples'],
-  ['/register', accounts ? 'register' : 'landing'], ['/terms', accounts ? 'blog' : 'landing'],
+  ['/register', accounts ? 'register' : 'landing'], ['/map', accounts ? 'map' : 'landing'], ['/terms', accounts ? 'blog' : 'landing'],
 ] as const;
 
 describe('merged public routes', () => {
