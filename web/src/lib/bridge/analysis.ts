@@ -23,7 +23,7 @@ import { liveEnvelope, sampleDeck, type Envelope, type ResponseKind } from './li
 import { designLanes, girderProps, roadway, type BridgeSpec } from './spec';
 
 export type Resp = 'sb' | 'st' | 'sd' | 'm' | 'v';
-export const CASES: CaseKey[] = ['DC1', 'DC2', 'DC3', 'DW'];
+export const CASES: CaseKey[] = ['DC1', 'DC2', 'DC3', 'DW', 'PS', 'PSLT'];
 
 export interface StationResult {
   s: number; span: number; x: number;
@@ -55,7 +55,11 @@ function responses(kind: IdLine['kind'], g: SectionProps, deck: SectionProps, le
     m: [[1, 'girder', 'my']],
     v: [[1, 'girder', 'vz']],
   };
-  return { m: [[1, 'girder', 'my']], v: [[1, 'girder', 'vz']] };
+  return {
+    sb: [[k / g.a, 'girder', 'n'], [(k * g.yb) / g.ix, 'girder', 'my']],
+    st: [[k / g.a, 'girder', 'n'], [(-k * g.yt) / g.ix, 'girder', 'my']],
+    m: [[1, 'girder', 'my']], v: [[1, 'girder', 'vz']],
+  };
 }
 
 const HOG: Record<Resp, ResponseKind['hog']> = { sb: 'min', st: 'max', sd: 'max', m: 'min', v: null };
@@ -125,12 +129,12 @@ export async function analyzeBridge(spec: BridgeSpec, map: BridgeMap, o: RunOpti
   const full = modelStore.buildSolverInput3D(false, false);
   if (!full) throw new Error('bridge: the model cannot be solved');
   const caseLoads = caseSolverLoads3D(modelData() as never, modelStore.model.loadCases, false, false, full);
-  const loadsOf = (k: CaseKey) => caseLoads.get(map.cases[k]) ?? [];
+  const loadsOf = (k: CaseKey) => { const id = map.cases[k]; return id === undefined ? [] : caseLoads.get(id) ?? []; };
   const composite = new Set(map.elements.filter((id) => !map.erected.includes(id)));
   const erected = without(full, composite);
-  const stage1 = solveCases(erected, [['DC1', loadsOn(erected, loadsOf('DC1'))], ['DC2', loadsOn(erected, loadsOf('DC2'))]]);
+  const stage1 = solveCases(erected, [['DC1', loadsOn(erected, loadsOf('DC1'))], ['DC2', loadsOn(erected, loadsOf('DC2'))], ['PS', loadsOn(erected, loadsOf('PS'))]]);
   const base = without(full, new Set());
-  const stage2 = solveCases(base, [['DC3', loadsOf('DC3')], ['DW', loadsOf('DW')]]);
+  const stage2 = solveCases(base, [['DC3', loadsOf('DC3')], ['DW', loadsOf('DW')], ['PSLT', loadsOf('PSLT')]]);
   const forces = new Map<CaseKey, ForceMap>([...stage1, ...stage2]);
   o.onProgress?.(0.1);
 

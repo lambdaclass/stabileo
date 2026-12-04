@@ -7,7 +7,7 @@
   import Hint from '../Hint.svelte';
   import BridgeNum from './BridgeNum.svelte';
   import { bridgeUi } from '../../../lib/store/bridge.svelte';
-  import { totalLength, type BearingKind, type BridgeSpec, type SupportSpec } from '../../../lib/bridge/spec';
+  import { refitTendons, totalLength, type BearingKind, type BridgeSpec, type SupportSpec } from '../../../lib/bridge/spec';
 
   const s = $derived(bridgeUi.draft);
   const BEARINGS: BearingKind[] = ['fixed', 'guided', 'free', 'elastomeric'];
@@ -20,6 +20,7 @@
       if (sp.alignment.plan.length === 1 && sp.alignment.plan[0]!.kind === 'tangent') sp.alignment.plan[0]!.length = L;
       const pr = sp.alignment.profile;
       if (pr.length >= 2) pr[pr.length - 1]!.s = L;
+      if (sp.tendons.count === 0) refitTendons(sp);
     });
   }
   function addSpan() {

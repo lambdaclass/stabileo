@@ -16,7 +16,7 @@ export interface IdLine extends Omit<DesignLine, 'stations'> { stations: IdStati
 
 /** What the analysis needs of the generated model, by the model's ids. */
 export interface BridgeMap {
-  cases: Record<CaseKey, number>;
+  cases: Partial<Record<CaseKey, number>>;
   erected: number[];
   elements: number[];
   nodes: number[];
@@ -71,7 +71,7 @@ export function applyBridge(spec: BridgeSpec, names: CaseNames, groupName: strin
 
 function removePrevious(map: BridgeMap) {
   modelStore.deleteEntities({ elements: map.elements.filter((id) => modelStore.elements.has(id)), nodes: map.nodes.filter((id) => modelStore.nodes.has(id)) });
-  for (const id of Object.values(map.cases)) if (modelStore.model.loadCases.some((c) => c.id === id)) modelStore.removeLoadCase(id);
+  for (const id of Object.values(map.cases)) if (id !== undefined && modelStore.model.loadCases.some((c) => c.id === id)) modelStore.removeLoadCase(id);
   const used = new Set([...modelStore.elements.values()].map((e) => e.sectionId));
   for (const id of map.sections) if (!used.has(id)) modelStore.removeSection(id);
   const usedM = new Set([...modelStore.elements.values()].map((e) => e.materialId));
@@ -105,11 +105,15 @@ function write(plan: BridgePlan, names: CaseNames): BridgeMap {
   for (const s of plan.supports) {
     modelStore.addSupportEntry({ nodeId: id(s.node), type: 'fixed', dofRestraints: { tx: true, ty: true, tz: true, rx: true, ry: true, rz: true } });
   }
-  const cases = {} as Record<CaseKey, number>;
-  for (const k of ['DC1', 'DC2', 'DC3', 'DW'] as CaseKey[]) cases[k] = modelStore.addLoadCase(names[k], 'D');
+  const cases: Partial<Record<CaseKey, number>> = {};
+  for (const k of ['DC1', 'DC2', 'DC3', 'DW', 'PS', 'PSLT'] as CaseKey[]) {
+    if (k === 'PS' || k === 'PSLT' ? plan.loads.some((l) => l.case === k) : true) cases[k] = modelStore.addLoadCase(names[k], 'D');
+  }
   for (const l of plan.loads) {
-    if (l.element) modelStore.addDistributedLoad3D(el.get(l.element)!, 0, 0, -l.q, -l.q, undefined, undefined, cases[l.case], { frame: 'global' });
-    else if (l.node) modelStore.addNodalLoad3D(id(l.node), 0, 0, -l.q, 0, 0, 0, cases[l.case]);
+    const c = cases[l.case];
+    if (l.element) modelStore.addDistributedLoad3D(el.get(l.element)!, 0, 0, -l.q, -l.q, undefined, undefined, c, { frame: 'global' });
+    else if (l.node && l.wrench) modelStore.addNodalLoad3D(id(l.node), l.wrench.f[0], l.wrench.f[1], l.wrench.f[2], l.wrench.m[0], l.wrench.m[1], l.wrench.m[2], c);
+    else if (l.node) modelStore.addNodalLoad3D(id(l.node), 0, 0, -l.q, 0, 0, 0, c);
   }
   const lines: IdLine[] = plan.lines.map((ln) => ({
     ...ln,

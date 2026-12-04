@@ -40,13 +40,33 @@ export interface StationCheck {
   vu: number | null; vr: number | null;
 }
 
+/**
+ * Design load rating (AASHTO Manual for Bridge Evaluation 6A.4.2): RF = (φRn − γDC·DC − γDW·DW) /
+ * (γLL·(LL + IM)) with γDC 1.25 and γDW 1.50, at the inventory (γLL 1.75) and operating (1.35)
+ * levels, the smallest over flexure and shear along the member.
+ */
+export interface Rating { inventory: number; operating: number; governs: 'flexure' | 'shear'; s: number }
+
+export class RatingTracker {
+  private best: Rating | null = null;
+  add(capacity: number, dc: number, dw: number, ll: number, governs: Rating['governs'], s: number): void {
+    if (!(ll > 1e-6) || !Number.isFinite(capacity)) return;
+    const inventory = (capacity - 1.25 * dc - 1.5 * dw) / (1.75 * ll);
+    if (!this.best || inventory < this.best.inventory) this.best = { inventory, operating: (inventory * 1.75) / 1.35, governs, s };
+  }
+  get(): Rating | null { return this.best; }
+}
+
 export interface GirderCheck {
+  /** A precast girder over one span, or a post-tensioned deck line along the whole bridge (span −1). */
+  kind: 'girder' | 'strip' | 'spine';
   line: number; span: number; t: number; length: number;
-  losses: Losses;
-  camber: { transfer: number; erection: number };
+  losses: Losses | null;
+  camber: { transfer: number; erection: number } | null;
   stations: StationCheck[];
   rows: CheckRow[];
   limits: { transferComp: number; transferTension: number; perm: number; total: number; deck: number; tension: number };
+  rating: Rating | null;
 }
 
 export interface CompositeProps { a: number; yb: number; ix: number; sbot: number; stopGirder: number; h: number }
@@ -109,6 +129,7 @@ function checkSpan(spec: BridgeSpec, line: LineResult, li: number, span: number,
   worst('strandService', ls.fpe, 0.8 * ls.fpy, s0, 'MPa');
 
   const db = p.strand / 1000, kappa = g.h > 0.6 ? 1.6 : 1.0;
+  const rating = new RatingTracker();
   const stations: StationCheck[] = sts.map((st) => {
     const x = st.s - s0;
     const sx = strandAt(p, L, x);
@@ -134,6 +155,7 @@ function checkSpan(spec: BridgeSpec, line: LineResult, li: number, span: number,
     const flex = positiveStrength(spec, gd.bt, cp, line.width, x, L, ls, db, kappa);
     const inside = Math.min(x, L - x) >= 60 * db;
     if (mu.pos > 0 && inside) worst('flexure', mu.pos, flex.mr, st.s, 'kNm');
+    if (inside) rating.add(flex.mr, dcM, dwM, Math.max(0, env(st, 'm').max), 'flexure', st.s);
     const mdnc = sum(st, 'm', ['DC1', 'DC2']);
     const fcpe = -pe.bot;
     const mcr = (1.6 * 0.63 * Math.sqrt(fc) + 1.1 * fcpe) * cp.sbot * 1000 - mdnc * (cp.sbot / (g.ix / g.yb) - 1);
@@ -147,6 +169,7 @@ function checkSpan(spec: BridgeSpec, line: LineResult, li: number, span: number,
   });
 
   for (const c of shearChecks(spec, g, cp, sts, L, s0, ls)) {
+    rating.add(c.vr, c.dc, c.dw, c.ll, 'shear', s0 + c.x);
     const near = stations.reduce((a, b) => (Math.abs(b.x - c.x) < Math.abs(a.x - c.x) ? b : a));
     if (Math.abs(near.x - c.x) < 1e-6) { near.vu = c.vu; near.vr = c.vr; }
     worst('shear', c.vu, c.vr, s0 + c.x, 'kN');
@@ -154,9 +177,9 @@ function checkSpan(spec: BridgeSpec, line: LineResult, li: number, span: number,
 
   const cam = transferCamber(p, g, fci, ls.fpt, w, L);
   return {
-    line: li, span, t: line.t, length: L, losses: ls,
+    kind: 'girder', line: li, span, t: line.t, length: L, losses: ls,
     camber: { transfer: cam.prestress + cam.weight, erection: 1.8 * cam.prestress + 1.85 * cam.weight },
-    stations, rows, limits: lim,
+    stations, rows, limits: lim, rating: rating.get(),
   };
 }
 
@@ -196,7 +219,7 @@ function negativeStrength(spec: BridgeSpec, bb: number, h: number, b: number): n
   return 0.9 * As * fy * (dd - a / 2) * 1000;
 }
 
-interface ShearPoint { x: number; vu: number; vr: number }
+interface ShearPoint { x: number; vu: number; vr: number; dc: number; dw: number; ll: number }
 
 /** Vu against φVn (5.8.3.4.3) at dv from each bearing and at every station between. */
 function shearChecks(spec: BridgeSpec, g: SectionProps, cp: CompositeProps, sts: StationResult[], L: number, s0: number, ls: Losses): ShearPoint[] {
@@ -235,7 +258,8 @@ function shearChecks(spec: BridgeSpec, g: SectionProps, cp: CompositeProps, sts:
     const cot = vci < vcw ? 1 : Math.min(1.8, 1 + (3 * fpc) / Math.sqrt(fc));
     const vs = (av * ds.fy * dv * cot) / ds.stirrupSpacing;
     const vn = Math.min(Math.min(vci, vcw) + vs + vp, 0.25 * fc * bv * dv + vp);
-    out.push({ x, vu: vu * 1000, vr: 0.9 * vn * 1000 });
+    const same = Math.sign(vdc + vdw + (llMax + llMin) / 2) || 1;
+    out.push({ x, vu: vu * 1000, vr: 0.9 * vn * 1000, dc: same * vdc, dw: same * vdw, ll: Math.max(same * llMax, same * llMin) });
   }
   return out;
 }

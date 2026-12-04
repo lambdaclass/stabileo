@@ -14,6 +14,7 @@
   import BridgeSpans from './bridge/BridgeSpans.svelte';
   import BridgeDeck from './bridge/BridgeDeck.svelte';
   import BridgeStrands from './bridge/BridgeStrands.svelte';
+  import BridgeTendons from './bridge/BridgeTendons.svelte';
   import BridgeLoads from './bridge/BridgeLoads.svelte';
   import BridgeResultsPanel from './bridge/BridgeResultsPanel.svelte';
 
@@ -21,7 +22,7 @@
   $effect(() => { void stored; untrack(() => bridgeUi.sync()); });
 
   const girders = $derived(bridgeUi.draft.deck.type === 'girders');
-  const steps = $derived(BRIDGE_STEPS.filter((s) => s !== 'strands' || girders));
+  const steps = $derived(BRIDGE_STEPS.filter((s) => (s === 'strands' ? girders : s === 'tendons' ? !girders : true)));
   const issues = $derived(bridgeUi.issues);
   const next = $derived(steps[steps.indexOf(bridgeUi.step) + 1] ?? null);
   $effect(() => { if (!steps.includes(bridgeUi.step)) bridgeUi.step = 'deck'; });
@@ -45,6 +46,7 @@
           {:else if k === 'spans'}<line x1="2" y1="8" x2="22" y2="8" /><line x1="4" y1="8" x2="4" y2="20" /><line x1="12" y1="8" x2="12" y2="20" /><line x1="20" y1="8" x2="20" y2="20" />
           {:else if k === 'deck'}<rect x="2" y="5" width="20" height="3" /><path d="M6 8v8h2V8M11 8v8h2V8M16 8v8h2V8" />
           {:else if k === 'strands'}<path d="M7 4h10v3h-3v9h4v4H6v-4h4V7H7z" /><circle cx="9" cy="18" r="0.9" class="dot" /><circle cx="12" cy="18" r="0.9" class="dot" /><circle cx="15" cy="18" r="0.9" class="dot" />
+          {:else if k === 'tendons'}<rect x="2" y="6" width="20" height="10" /><path d="M2 9 Q 7 15 12 13 Q 17 15 22 9" class="tendon" />
           {:else if k === 'loads'}<rect x="3" y="9" width="12" height="6" /><circle cx="6" cy="17" r="1.6" /><circle cx="12" cy="17" r="1.6" /><path d="M15 11h4l2 3v1h-6" />
           {:else}<polyline points="3,18 8,10 12,14 16,6 21,12" /><line x1="3" y1="21" x2="21" y2="21" />{/if}
         </svg>
@@ -61,6 +63,8 @@
     <BridgeDeck />
   {:else if bridgeUi.step === 'strands'}
     <BridgeStrands />
+  {:else if bridgeUi.step === 'tendons'}
+    <BridgeTendons />
   {:else if bridgeUi.step === 'loads'}
     <BridgeLoads />
   {:else}
@@ -94,6 +98,7 @@
   .bp-tab.on { border-color: var(--st-accent); color: var(--st-text); background: var(--st-surface-3); }
   .bp-tab svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.4; }
   .bp-tab svg :global(.dot) { fill: currentColor; stroke: none; }
+  .bp-tab svg :global(.tendon) { stroke-width: 1.8; }
   .bp-n { font-weight: 600; color: var(--st-text-3); }
   .bp-foot { position: sticky; bottom: 0; z-index: 1; }
   .bp-issues { margin: 0 0 6px; padding-left: 1rem; font-size: 0.66rem; color: var(--st-warn); }

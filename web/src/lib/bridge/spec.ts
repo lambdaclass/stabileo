@@ -5,7 +5,8 @@
  * model's `bridge` group (`apply.ts`).
  */
 import type { Alignment } from './alignment';
-import { DEFAULT_CUSTOM_I, GIRDER_CATALOG, iProps, strandSlots, type BoxDims, type IDims } from './girders';
+import { DEFAULT_CUSTOM_I, GIRDER_CATALOG, boxProps, iProps, strandSlots, type BoxDims, type IDims } from './girders';
+import { defaultProfile, defaultTendons, type TendonSpec } from './tendons';
 
 export type BridgeCode = 'cirsoc801' | 'aashto';
 export type DeckType = 'girders' | 'slab' | 'box';
@@ -93,6 +94,8 @@ export interface BridgeSpec {
   prestress: PrestressSpec;
   loads: LoadSpec;
   design: DesignSpec;
+  /** Post-tensioning of a slab or box deck; none on girder decks. */
+  tendons: TendonSpec;
   /** Elements along each span. */
   perSpan: number;
 }
@@ -103,7 +106,7 @@ const pier = (): PierSpec => ({ height: 6, columns: 2, columnB: 1, columnH: 1, c
 const support = (kind: SupportSpec['kind'], bearing: BearingKind): SupportSpec => ({ kind, skew: 0, bearing, continuous: true, pier: pier(), bearingK: 2000 });
 
 export function defaultBridgeSpec(): BridgeSpec {
-  return {
+  const spec: BridgeSpec = {
     version: 1,
     code: 'cirsoc801',
     alignment: { x0: 0, y0: 0, bearing: 0, chainage: 0, plan: [{ kind: 'tangent', length: 60 }], profile: [{ s: 0, z: 0, curve: 0 }, { s: 60, z: 0, curve: 0 }] },
@@ -123,8 +126,20 @@ export function defaultBridgeSpec(): BridgeSpec {
     },
     loads: { wearing: 0.05, barrier: 7.5, utilities: 0, pedestrian: 3.6, adtt: 5000 },
     design: { stirrupLegs: 2, stirrupBar: 12, stirrupSpacing: 0.2, fy: 420, deckSteelNeg: 60 },
+    tendons: { count: 0, strands: 12, strand: 15.2, fpu: 1860, jack: 0.78, mu: 0.2, k: 0.0007, set: 6, ends: 'both', longTerm: 140, profile: [] },
     perSpan: 10,
   };
+  spec.tendons = defaultTendons(spec, deckDepth(spec.deck), deckCentroid(spec.deck));
+  return spec;
+}
+
+/** Depth of a slab or box deck and the height of its centroid above the soffit. */
+export function deckDepth(d: DeckSpec): number { return d.type === 'box' ? d.box.h : d.slab; }
+export function deckCentroid(d: DeckSpec): number { return d.type === 'box' ? boxProps({ ...d.box, top: d.width }).yb : d.slab / 2; }
+
+/** A tendon profile fitted to the spans and the deck as they stand now. */
+export function refitTendons(s: BridgeSpec): void {
+  s.tendons.profile = defaultProfile(s, deckDepth(s.deck), deckCentroid(s.deck));
 }
 
 export function girderDims(d: DeckSpec): IDims {
@@ -182,6 +197,18 @@ export function specIssues(s: BridgeSpec): SpecIssue[] {
   }
   if (d.type === 'box' && !(d.box.h > 0.8 && d.box.bottom > 1 && d.box.bottom < d.width && d.box.tWeb > 0.15)) out.push({ key: 'boxShape' });
   if (!(s.perSpan >= 4 && s.perSpan <= 40)) out.push({ key: 'mesh' });
+  if (d.type !== 'girders' && s.tendons.count > 0) out.push(...tendonIssues(s));
+  return out;
+}
+
+function tendonIssues(s: BridgeSpec): SpecIssue[] {
+  const t = s.tendons, out: SpecIssue[] = [];
+  const h = deckDepth(s.deck), L = totalLength(s);
+  const p = t.profile;
+  if (p.length < 2 || p[0]!.kind !== 'end' || p[p.length - 1]!.kind !== 'end' || p.some((q, i) => i > 0 && q.s <= p[i - 1]!.s) || Math.abs(p[0]!.s) > 1e-6 || Math.abs(p[p.length - 1]!.s - L) > 1e-6) out.push({ key: 'tendonProfile' });
+  if (p.some((q) => !(q.y > 0 && q.y < h))) out.push({ key: 'tendonInside' });
+  if (!(t.jack > 0.5 && t.jack <= 0.81)) out.push({ key: 'tendonJack' });
+  if (!(t.strands >= 1 && t.mu >= 0 && t.k >= 0 && t.set >= 0 && t.longTerm >= 0)) out.push({ key: 'tendonData' });
   return out;
 }
 

@@ -8,15 +8,16 @@ import { t } from '../i18n';
 import { applyBridge, bridgeData, missingFromModel, type BridgeMap } from '../bridge/apply';
 import { analyzeBridge, type BridgeResults } from '../bridge/analysis';
 import { checkGirders, type GirderCheck } from '../bridge/checks';
+import { checkDeckLines } from '../bridge/checks-deck';
 import { defaultBridgeSpec, specIssues, type BridgeSpec, type SpecIssue } from '../bridge/spec';
 
-export const BRIDGE_STEPS = ['axis', 'spans', 'deck', 'strands', 'loads', 'results'] as const;
+export const BRIDGE_STEPS = ['axis', 'spans', 'deck', 'strands', 'tendons', 'loads', 'results'] as const;
 export type BridgeStep = (typeof BRIDGE_STEPS)[number];
 
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
 function caseNames() {
-  return { DC1: t('bridge.case.DC1'), DC2: t('bridge.case.DC2'), DC3: t('bridge.case.DC3'), DW: t('bridge.case.DW') };
+  return { DC1: t('bridge.case.DC1'), DC2: t('bridge.case.DC2'), DC3: t('bridge.case.DC3'), DW: t('bridge.case.DW'), PS: t('bridge.case.PS'), PSLT: t('bridge.case.PSLT') };
 }
 
 class BridgeUi {
@@ -80,7 +81,7 @@ class BridgeUi {
       const spec = data.spec;
       const results = await analyzeBridge(spec, data.map, { onProgress: (p) => (this.progress = p) });
       this.results = results;
-      this.checks = spec.deck.type === 'girders' ? checkGirders(spec, results) : [];
+      this.checks = spec.deck.type === 'girders' ? checkGirders(spec, results) : checkDeckLines(spec, results);
       this.resultsFor = this.signature();
       this.focus = Math.min(this.focus, Math.max(0, this.checks.length - 1));
     } catch (e) {

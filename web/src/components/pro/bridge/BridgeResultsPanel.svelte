@@ -75,13 +75,14 @@
   <section class="pk-card">
     <h5 class="pk-heading">{t('bridge.results.girders')}</h5>
     <table class="br-t" data-testid="bridge-checks">
-      <thead><tr><th>{t('bridge.results.girder')}</th><th>{t('bridge.results.span')}</th><th>{t('bridge.results.governs')}</th><th>η</th></tr></thead>
+      <thead><tr><th>{t('bridge.results.girder')}</th><th>{t('bridge.results.span')}</th><th>{t('bridge.results.governs')}</th><th>η</th><th title={t('bridge.results.rfHint')}>RF</th></tr></thead>
       <tbody>
         {#each checks as c, i (i)}
           {@const w = worstOf(c.rows)}
           <tr class:on={bridgeUi.focus === i && bridgeUi.dock} onclick={() => open(i)} data-testid="bridge-check-row-{i}">
-            <td>{tp('bridge.girderName', { n: c.line + 1 })}</td><td>{c.span + 1}</td><td>{t(`bridge.check.${w.key}`)}</td>
+            <td>{c.kind === 'girder' ? tp('bridge.girderName', { n: c.line + 1 }) : `${t(`bridge.line.${c.kind}`)} ${c.t.toFixed(2)}`}</td><td>{c.span >= 0 ? c.span + 1 : '—'}</td><td>{t(`bridge.check.${w.key}`)}</td>
             <td><span class="br-ratio {statusOf(w.ratio)}" data-testid="bridge-ratio-{i}">{w.ratio.toFixed(2)}</span></td>
+            <td><span class="br-ratio {c.rating ? (c.rating.inventory < 1 ? 'fail' : 'ok') : ''}" data-testid="bridge-rf-{i}">{c.rating ? c.rating.inventory.toFixed(2) : '—'}</span></td>
           </tr>
         {/each}
       </tbody>
@@ -91,7 +92,13 @@
       <button class="pk-btn" onclick={select} data-testid="bridge-select-girder">{t('bridge.results.select')}</button>
     </div>
   </section>
-  {#if focused}
+  {#if focused?.rating}
+    <section class="pk-card" data-testid="bridge-rating">
+      <h5 class="pk-heading">{t('bridge.results.ratingTitle')}</h5>
+      <p class="pk-hint">{tp('bridge.results.rating', { inv: focused.rating.inventory.toFixed(2), op: focused.rating.operating.toFixed(2), by: t(`bridge.rating.${focused.rating.governs}`), s: focused.rating.s.toFixed(1) })}</p>
+    </section>
+  {/if}
+  {#if focused?.losses && focused.camber}
     <section class="pk-card" data-testid="bridge-losses">
       <h5 class="pk-heading">{tp('bridge.results.lossesOf', { g: focused.line + 1, s: focused.span + 1 })}</h5>
       <p class="pk-hint">{tp('bridge.results.losses', { fpbt: focused.losses.fpbt.toFixed(0), es: focused.losses.es.toFixed(0), lt: focused.losses.lt.toFixed(0), fpe: focused.losses.fpe.toFixed(0), pct: ((100 * (focused.losses.es + focused.losses.lt)) / focused.losses.fpbt).toFixed(1) })}</p>

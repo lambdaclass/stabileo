@@ -1,0 +1,142 @@
+/**
+ * The checks of a post-tensioned deck, CIRSOC 802-2019, along each design line (the box, or each
+ * strip of a slab), from the analysis with the tendons in it:
+ *
+ *   stresses at transfer      5.9.4.1 (prestress and self-weight; f'ci = 0.8 f'c at stressing)
+ *   service compression       5.9.4.2.1, Service I
+ *   service tension           5.9.4.2.2, Service III, at the fibre each region precompresses
+ *   flexure                   5.7.3.1.1 with bonded tendons, positive and over the piers, Strength I
+ *                             with the secondary moment at γ = 1.0 (M2 = M_PS + P·e)
+ *   shear                     5.8.3.4.1 (β = 2, θ = 45°) with the tendons' vertical component
+ *
+ * Tension positive; kN, kN·m, MPa.
+ */
+import type { BridgeResults, LineResult, Resp, StationResult } from './analysis';
+import { LIVE_LOAD } from './codes';
+import { boxProps, rectProps, type SectionProps } from './girders';
+import { RatingTracker, type CheckKey, type CheckRow, type GirderCheck, type StationCheck } from './checks';
+import { deckCentroid, deckDepth, type BridgeSpec } from './spec';
+import { tendonArea, tendonForce, tendonHeight } from './tendons';
+import { concreteModulus } from './codes';
+
+const ALL = ['DC1', 'DC2', 'DC3', 'DW', 'PS', 'PSLT'] as const;
+const sum = (st: StationResult, r: Resp, keys: readonly (typeof ALL[number])[]) => keys.reduce((n, k) => n + (st.dead[k]?.[r] ?? 0), 0);
+const env = (st: StationResult, r: Resp) => st.ll[r] ?? { max: 0, min: 0 };
+const beta1 = (fc: number) => Math.max(0.65, Math.min(0.85, 0.85 - (0.05 * (fc - 28)) / 7));
+
+export function checkDeckLines(spec: BridgeSpec, res: BridgeResults): GirderCheck[] {
+  const d = spec.deck, t = spec.tendons;
+  if (d.type === 'girders' || t.count <= 0) return [];
+  return res.lines.map((line, li) => checkLine(spec, line, li));
+}
+
+/** The tendon force at transfer and after all losses at each station of a line, in each stretch between deck joints. */
+function forcesAlong(spec: BridgeSpec, line: LineResult, share: number, props: SectionProps): { transfer: number[]; final: number[] } {
+  const t = spec.tendons, d = spec.deck, yc = deckCentroid(d);
+  const L = spec.spans.reduce((n, l) => n + l, 0);
+  let mean = 0;
+  for (let i = 0; i <= 50; i++) mean += tendonHeight(t.profile, (L * i) / 50) / 51;
+  const e = yc - mean;
+  const per = (1 / props.a + (e * e) / props.ix) / 1000;
+  const eci = concreteModulus(0.8 * d.fcDeck);
+  const transfer: number[] = [], final: number[] = [];
+  let start = 0;
+  const st = line.stations;
+  for (let i = 1; i <= st.length; i++) {
+    const joint = i < st.length && st[i]!.x === 0 && st[i]!.span > 0 && !spec.supports[st[i]!.span]!.continuous;
+    if (i === st.length || joint) {
+      const f = tendonForce(t, st.slice(start, i).map((s) => s.s), per, eci);
+      transfer.push(...f.transfer.map((v) => v * share)); final.push(...f.final.map((v) => v * share));
+      start = i;
+    }
+  }
+  return { transfer, final };
+}
+
+function checkLine(spec: BridgeSpec, line: LineResult, li: number): GirderCheck {
+  const d = spec.deck, t = spec.tendons, box = d.type === 'box';
+  const fc = d.fcDeck, fci = 0.8 * fc;
+  const g = box ? boxProps({ ...d.box, top: d.width }) : rectProps(line.width, d.slab);
+  const share = box ? 1 : line.width / d.width;
+  const yc = deckCentroid(d), h = deckDepth(d);
+  const aps = tendonArea(t) * share;
+  const code = LIVE_LOAD[spec.code], f = code.factors.strengthI;
+  const P = forcesAlong(spec, line, share, box ? g : rectProps(d.width, d.slab));
+  const lim = {
+    transferComp: -0.6 * fci, transferTension: 0.63 * Math.sqrt(fci),
+    perm: -0.45 * fc, total: -0.6 * fc, deck: -0.6 * fc, tension: 0.5 * Math.sqrt(fc),
+  };
+  const rows: CheckRow[] = [];
+  const worst = (key: CheckKey, demand: number, capacity: number, s: number, unit: CheckRow['unit']) => {
+    const ratio = capacity === 0 ? (demand === 0 ? 0 : Infinity) : demand / capacity;
+    const prev = rows.find((r) => r.key === key);
+    if (!prev) rows.push({ key, demand, capacity, ratio, s, unit });
+    else if (ratio > prev.ratio) Object.assign(prev, { demand, capacity, ratio, s });
+  };
+  const factor = (dc: number, dw: number, side: 1 | -1) => (dc * side > 0 ? f.dcMax : f.dcMin) * dc + (dw * side > 0 ? f.dwMax : f.dwMin) * dw;
+  const fpy = 0.9 * t.fpu, k = 2 * (1.04 - fpy / t.fpu);
+  const av = (spec.design.stirrupLegs * Math.PI * (spec.design.stirrupBar / 1000) ** 2) / 4;
+  const bv = box ? 2 * d.box.tWeb : line.width;
+
+  const strength = (dp: number, b: number, hf: number, bw: number): number => {
+    if (aps <= 0 || dp <= 0) return 0;
+    const b1 = beta1(fc);
+    let c = (aps * t.fpu) / (0.85 * fc * b1 * b + (k * aps * t.fpu) / dp);
+    let a = b1 * c, mn: number;
+    if (a <= hf) mn = aps * t.fpu * (1 - (k * c) / dp) * (dp - a / 2);
+    else {
+      const Cf = 0.85 * fc * (b - bw) * hf;
+      c = (aps * t.fpu - Cf) / (0.85 * fc * b1 * bw + (k * aps * t.fpu) / dp);
+      a = b1 * c;
+      const fps = t.fpu * (1 - (k * c) / dp);
+      mn = (aps * fps - Cf) * (dp - a / 2) + Cf * (dp - hf / 2);
+    }
+    const phi = Math.max(0.75, Math.min(1, 0.583 + 0.25 * (dp / Math.max(c, 1e-9) - 1)));
+    return phi * mn * 1000;
+  };
+
+  const rating = new RatingTracker();
+  const stations: StationCheck[] = line.stations.map((st, i) => {
+    const yt = tendonHeight(t.profile, st.s), e = yc - yt;
+    const tr = { top: sum(st, 'st', ['DC1', 'PS']), bot: sum(st, 'sb', ['DC1', 'PS']) };
+    const perm = { top: sum(st, 'st', ALL), bot: sum(st, 'sb', ALL) };
+    const total = {
+      topMin: perm.top + Math.min(0, env(st, 'st').min), botMin: perm.bot + Math.min(0, env(st, 'sb').min),
+      botMax: perm.bot + Math.max(0, env(st, 'sb').max), deckMin: perm.top + Math.min(0, env(st, 'st').min),
+    };
+    const sIII = code.factors.serviceIII;
+    const serviceIII = perm.bot + sIII * Math.max(0, env(st, 'sb').max);
+    const topIII = perm.top + sIII * Math.max(0, env(st, 'st').max);
+    worst('transferComp', Math.min(tr.top, tr.bot), lim.transferComp, st.s, 'MPa');
+    worst('transferTension', Math.max(tr.top, tr.bot, 0), lim.transferTension, st.s, 'MPa');
+    worst('servicePerm', Math.min(perm.top, perm.bot), lim.perm, st.s, 'MPa');
+    worst('serviceTotal', Math.min(total.topMin, total.botMin), lim.total, st.s, 'MPa');
+    worst('serviceTension', Math.max(serviceIII, topIII, 0), lim.tension, st.s, 'MPa');
+
+    const m2 = sum(st, 'm', ['PS', 'PSLT']) + P.final[i]! * e;
+    const dcM = sum(st, 'm', ['DC1', 'DC2', 'DC3']), dwM = sum(st, 'm', ['DW']);
+    const mu = { pos: factor(dcM, dwM, 1) + m2 + f.ll * Math.max(0, env(st, 'm').max), neg: factor(dcM, dwM, -1) + m2 + f.ll * Math.min(0, env(st, 'm').min) };
+    const mrPos = box ? strength(h - yt, d.width, d.box.tTop, bv) : strength(h - yt, line.width, h, line.width);
+    const mrNeg = box ? strength(yt, d.box.bottom, d.box.tBottom, bv) : strength(yt, line.width, h, line.width);
+    if (mu.pos > 0) worst('flexure', mu.pos, mrPos, st.s, 'kNm');
+    rating.add(mrPos - m2, dcM, dwM, Math.max(0, env(st, 'm').max), 'flexure', st.s);
+    rating.add(mrNeg + m2, -dcM, -dwM, Math.max(0, -env(st, 'm').min), 'flexure', st.s);
+    if (mu.neg < 0) worst('flexureNeg', -mu.neg, mrNeg, st.s, 'kNm');
+
+    const vdc = sum(st, 'v', ['DC1', 'DC2', 'DC3']), vdw = sum(st, 'v', ['DW']);
+    const vu = Math.max(Math.abs(factor(vdc, vdw, 1) + f.ll * env(st, 'v').max), Math.abs(factor(vdc, vdw, -1) + f.ll * env(st, 'v').min));
+    const dp = Math.max(h - yt, yt), dv = Math.max(0.9 * dp, 0.72 * h);
+    const slope = Math.abs(tendonHeight(t.profile, st.s + 0.05) - tendonHeight(t.profile, st.s - 0.05)) / 0.1;
+    const vp = (P.final[i]! / 1000) * Math.sin(Math.atan(slope));
+    const vc = 0.083 * 2 * Math.sqrt(fc) * bv * dv;
+    const vs = box ? (av * spec.design.fy * dv) / spec.design.stirrupSpacing : 0;
+    const vr = 0.9 * Math.min(vc + vs + vp, 0.25 * fc * bv * dv + vp) * 1000;
+    worst('shear', vu, vr, st.s, 'kN');
+    const same = Math.sign(vdc + vdw) || 1;
+    rating.add(vr, same * vdc, same * vdw, Math.max(same * env(st, 'v').max, same * env(st, 'v').min), 'shear', st.s);
+    return { s: st.s, x: st.s, pe: P.final[i]!, e, transfer: tr, perm, total, serviceIII, mu, mr: { pos: mrPos, neg: mrNeg }, vu, vr };
+  });
+
+  const length = (line.stations.at(-1)?.s ?? 0) - (line.stations[0]?.s ?? 0);
+  return { kind: line.kind, line: li, span: -1, t: line.t, length, losses: null, camber: null, stations, rows, limits: lim, rating: rating.get() };
+}

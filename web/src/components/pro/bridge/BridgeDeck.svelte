@@ -6,7 +6,7 @@
   import BridgeCrossSection from './BridgeCrossSection.svelte';
   import { bridgeUi } from '../../../lib/store/bridge.svelte';
   import { GIRDER_CATALOG, iProps } from '../../../lib/bridge/girders';
-  import { girderDims, type DeckSpec, type DeckType } from '../../../lib/bridge/spec';
+  import { girderDims, refitTendons, type DeckSpec, type DeckType } from '../../../lib/bridge/spec';
 
   const d = $derived(bridgeUi.draft.deck);
   const deck = (fn: (x: DeckSpec) => void) => bridgeUi.edit((s) => fn(s.deck));
@@ -16,7 +16,7 @@
   /** Spread the girders evenly under the deck with overhangs near 40 % of the spacing. */
   function spread() { deck((x) => { x.girderSpacing = Math.round((x.width / (x.girderCount - 1 + 0.8)) * 100) / 100; }); }
   function setType(v: DeckType) {
-    deck((x) => { x.type = v; if (v === 'slab' && x.slab < 0.4) x.slab = 0.6; if (v !== 'slab' && x.slab > 0.4) x.slab = 0.2; });
+    bridgeUi.edit((s) => { const x = s.deck; x.type = v; if (v === 'slab' && x.slab < 0.4) x.slab = 0.6; if (v !== 'slab' && x.slab > 0.4) x.slab = 0.2; refitTendons(s); });
   }
 </script>
 
