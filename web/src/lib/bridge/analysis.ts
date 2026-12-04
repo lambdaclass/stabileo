@@ -168,7 +168,8 @@ export async function analyzeBridge(spec: BridgeSpec, map: BridgeMap, o: RunOpti
   if (spec.deck.sidewalkLeft > 0) sidewalks.push([road.left, road.left + spec.deck.sidewalkLeft]);
   if (spec.deck.sidewalkRight > 0) sidewalks.push([road.right - spec.deck.sidewalkRight, road.right]);
   const lanes = designLanes(road.width);
-  const smp = sampleDeck({ columns: map.deck.map((c) => ({ t: c.t, s: c.s, node: c.nodes })), roadLeft: road.left, roadRight: road.right, sidewalks }, index, 0.2);
+  const length = spec.spans.reduce((n, l) => n + l, 0);
+  const smp = sampleDeck({ columns: map.deck.map((c) => ({ t: c.t, s: c.s, node: c.nodes })), roadLeft: road.left, roadRight: road.right, sidewalks }, index, Math.min(0.5, Math.max(0.2, length / 300)));
   const live = { code: LIVE_LOAD[spec.code], adtt: spec.loads.adtt, pedestrian: spec.loads.pedestrian, lanes, laneWidth: Math.min(3.6, road.width / Math.max(1, lanes)) };
   const combo = (refs: Array<[number, number]>) => {
     const out = new Float64Array(cols);

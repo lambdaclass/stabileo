@@ -656,7 +656,9 @@ fn member_end_value(f: &ElementForces3D, end: &MemberEnd, quantity: &str) -> f64
 }
 
 /// The responses at `targets` to a unit downward force (−Z) at each of `load_nodes`, the structure
-/// prepared once. Loads only at nodes, so a member's end forces are its forces at that end.
+/// prepared once. Loads only at nodes, so a member's end forces are its forces at that end. The
+/// first unit load goes through the full checked solve; with member targets only, the rest reuse
+/// its direct factor and recover only the target members.
 pub fn compute_influence_matrix_3d(input: &InfluenceMatrixInput3D) -> Result<InfluenceMatrixResult3D, String> {
     let s = &input.solver;
     if s.supports.is_empty() {
@@ -697,8 +699,30 @@ pub fn compute_influence_matrix_3d(input: &InfluenceMatrixInput3D) -> Result<Inf
     let cols = input.load_nodes.len();
     let mut values = vec![0.0; input.targets.len() * cols];
     let mut structured_diagnostics = Vec::new();
+    let members_only = input.targets.iter().all(|t| matches!(t, InfluenceTarget3D::Member { .. }));
+    let lean = prepared.as_ref().filter(|_| members_only).map(|p| {
+        let wanted: std::collections::HashSet<usize> = input.targets.iter().filter_map(|t| match t { InfluenceTarget3D::Member { element_id, .. } => Some(*element_id), _ => None }).collect();
+        let mut only = p.expanded_input().clone();
+        only.elements.retain(|_, e| wanted.contains(&e.id));
+        (p, only)
+    });
     for (k, &node_id) in input.load_nodes.iter().enumerate() {
         let load = [SolverLoad3D::Nodal(SolverNodalLoad3D { node_id, fx: 0.0, fy: 0.0, fz: -1.0, mx: 0.0, my: 0.0, mz: 0.0, bw: None })];
+        let failed = |e: String| crate::known_issues::contextual_error(e, format!("Influence matrix: the unit load at node {node_id} could not be solved"));
+        if k > 0 {
+            if let Some((p, only)) = &lean {
+                if let Some(u) = p.displacements_for(&load).map_err(failed)? {
+                    let forces = crate::solver::linear::compute_internal_forces_3d_with_loads(only, &load, p.dof_numbering(), &u);
+                    let forces: HashMap<usize, &ElementForces3D> = forces.iter().map(|f| (f.element_id, f)).collect();
+                    for (t, target) in input.targets.iter().enumerate() {
+                        if let InfluenceTarget3D::Member { element_id, end, quantity } = target {
+                            values[t * cols + k] = forces.get(element_id).map_or(0.0, |f| member_end_value(f, end, quantity));
+                        }
+                    }
+                    continue;
+                }
+            }
+        }
         let result = match &prepared {
             Some(p) => p.solve_loads(&load),
             None => {
@@ -707,7 +731,7 @@ pub fn compute_influence_matrix_3d(input: &InfluenceMatrixInput3D) -> Result<Inf
                 crate::solver::linear::solve_3d(&with_load)
             }
         }
-        .map_err(|e| crate::known_issues::contextual_error(e, format!("Influence matrix: the unit load at node {node_id} could not be solved")))?;
+        .map_err(failed)?;
         crate::known_issues::attach(&mut structured_diagnostics, result.structured_diagnostics.clone());
         let forces: HashMap<usize, &ElementForces3D> = result.element_forces.iter().map(|f| (f.element_id, f)).collect();
         for (t, target) in input.targets.iter().enumerate() {

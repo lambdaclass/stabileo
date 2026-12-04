@@ -87,48 +87,49 @@ export interface LiveOptions {
   lanes: number; laneWidth: number;
 }
 
-const GAPS = (c: LiveLoadCode) => {
-  const out: number[] = [];
-  for (let g = c.truckGap.min; g < c.truckGap.max + 1e-9; g += 0.8) out.push(Math.min(g, c.truckGap.max));
-  if (out[out.length - 1]! < c.truckGap.max - 1e-9) out.push(c.truckGap.max);
-  return out;
+/** Rear spacings tried: the shortest governs positive moment, the longest can govern over piers. */
+const GAPS = (c: LiveLoadCode) => [c.truckGap.min, 5.5, 7, c.truckGap.max].filter((g, i, a) => g >= c.truckGap.min && g <= c.truckGap.max && a.indexOf(g) === i);
+
+interface Train { k: Int32Array; w: Float64Array; span: number }
+const train = (axles: Axle[], ds: number): Train => {
+  const k = Int32Array.from(axles.map((a) => Math.round(a.offset / ds)));
+  return { k, w: Float64Array.from(axles.map((a) => a.weight)), span: Math.max(...k) };
 };
 
-/** Largest and smallest Σ wᵃ·f(i − kᵃ) over positions i, axles a: the train rolling over a line, both ways. */
-function roll(f: Float64Array, axles: Axle[], ds: number): { max: number; min: number; at: Float64Array } {
-  const n = f.length;
-  const ks = axles.map((a) => Math.round(a.offset / ds));
-  const span = Math.max(...ks);
-  const total = n + span;
-  const at = new Float64Array(total * 2);
-  let max = 0, min = 0;
+/** Largest and smallest Σ wᵃ·f(i − kᵃ) over every position of the train on the line, both ways. */
+function roll(f: Float64Array, t: Train, out: { max: number; min: number }): void {
+  const n = f.length, total = n + t.span, na = t.k.length;
   for (let dir = 0; dir < 2; dir++) {
     for (let p = 0; p < total; p++) {
       let v = 0;
-      for (let a = 0; a < axles.length; a++) {
-        const i = dir === 0 ? p - ks[a]! : p - span + ks[a]!;
-        if (i >= 0 && i < n) v += axles[a]!.weight * f[i]!;
+      for (let a = 0; a < na; a++) {
+        const i = dir === 0 ? p - t.k[a]! : p - t.span + t.k[a]!;
+        if (i >= 0 && i < n) v += t.w[a]! * f[i]!;
       }
-      at[dir * total + p] = v;
-      if (v > max) max = v;
-      if (v < min) min = v;
+      if (v > out.max) out.max = v;
+      if (v < out.min) out.min = v;
     }
   }
-  return { max, min, at };
 }
 
-/** Two of the same truck in one direction, at least `clear` apart from the first one's rear axle to the second's front. */
-function twoTrucks(f: Float64Array, truck: Axle[], ds: number, clear: number, sign: 1 | -1): number {
-  const r = roll(f, truck, ds);
-  const total = r.at.length / 2;
-  const sep = Math.round((clear + truck[truck.length - 1]!.offset) / ds);
+/** Two of the same truck in one direction, at least `clear` from the first one's rear axle to the second's front; `sign` picks the side. */
+function twoTrucks(f: Float64Array, t: Train, ds: number, clear: number, sign: 1 | -1, buf: Float64Array): number {
+  const n = f.length, total = n + t.span, na = t.k.length;
+  const sep = Math.round(clear / ds) + t.span;
   let best = 0;
   for (let dir = 0; dir < 2; dir++) {
+    for (let p = 0; p < total; p++) {
+      let v = 0;
+      for (let a = 0; a < na; a++) {
+        const i = dir === 0 ? p - t.k[a]! : p - t.span + t.k[a]!;
+        if (i >= 0 && i < n) v += t.w[a]! * f[i]!;
+      }
+      buf[p] = sign * v;
+    }
     let prefix = 0;
     for (let p = sep; p < total; p++) {
-      const first = sign * r.at[dir * total + p - sep]!;
-      if (first > prefix) prefix = first;
-      const v = prefix + sign * r.at[dir * total + p]!;
+      if (buf[p - sep]! > prefix) prefix = buf[p - sep]!;
+      const v = prefix + buf[p]!;
       if (v > best) best = v;
     }
   }
@@ -151,27 +152,29 @@ export function liveEnvelope(values: Float64Array, smp: Sampling, kind: Response
   const line = (j: number) => surf.subarray(j * ns, (j + 1) * ns);
   const wheel = Math.round(c.edge / smp.dt), gauge = Math.round(c.gauge / smp.dt), band = Math.round(c.loadedWidth / smp.dt), lane = Math.max(band, Math.floor(Math.min(3.6, o.laneWidth) / smp.dt + 1e-9));
   const slack = lane - band;
-  const gaps = GAPS(c);
-  const pair = new Float64Array(ns);
+  const trucks = GAPS(c).map((g) => train(truckWithGap(c, g), ds));
+  const tandem = train(c.tandem, ds), shortTruck = trucks[0]!;
+  const pair = new Float64Array(ns), buf = new Float64Array(ns + shortTruck.span + 1);
+  const cum = new Float64Array(nt * ns);
+  for (let j = 1; j < nt; j++) for (let i = 0; i < ns; i++) cum[j * ns + i] = cum[(j - 1) * ns + i]! + 0.5 * (surf[(j - 1) * ns + i]! + surf[j * ns + i]!) * smp.dt;
+  const laneLoad = (c.lane / c.loadedWidth) * ds;
   const bandMax = new Float64Array(Math.max(0, nt - band)), bandMin = new Float64Array(Math.max(0, nt - band));
+  const acc = { max: 0, min: 0 };
   for (let q = 0; q + band < nt; q++) {
     const a = line(q + wheel), b = line(q + wheel + gauge);
     for (let i = 0; i < ns; i++) pair[i] = 0.5 * (a[i]! + b[i]!);
-    let vMax = 0, vMin = 0;
-    for (const g of gaps) { const r = roll(pair, truckWithGap(c, g), ds); vMax = Math.max(vMax, r.max); vMin = Math.min(vMin, r.min); }
-    const t = roll(pair, c.tandem, ds);
-    vMax = Math.max(vMax, t.max); vMin = Math.min(vMin, t.min);
+    acc.max = 0; acc.min = 0;
+    for (const tr of trucks) roll(pair, tr, acc);
+    roll(pair, tandem, acc);
     let lp = 0, ln = 0;
     for (let i = 0; i < ns; i++) {
-      let w = 0;
-      for (let j = q; j <= q + band; j++) w += (j === q || j === q + band ? 0.5 : 1) * surf[j * ns + i]!;
-      w *= smp.dt * (c.lane / c.loadedWidth) * ds * (i === 0 || i === ns - 1 ? 0.5 : 1);
+      const w = (cum[(q + band) * ns + i]! - cum[q * ns + i]!) * laneLoad * (i === 0 || i === ns - 1 ? 0.5 : 1);
       if (w > 0) lp += w; else ln += w;
     }
-    let hiV = (1 + c.im) * vMax + lp, loV = (1 + c.im) * vMin + ln;
+    let hiV = (1 + c.im) * acc.max + lp, loV = (1 + c.im) * acc.min + ln;
     if (kind.hog) {
       const sign = kind.hog === 'max' ? 1 : -1;
-      const two = c.twoTrucks.share * ((1 + c.im) * twoTrucks(pair, truckWithGap(c, c.truckGap.min), ds, c.twoTrucks.gap, sign) + (sign > 0 ? lp : ln));
+      const two = c.twoTrucks.share * ((1 + c.im) * twoTrucks(pair, shortTruck, ds, c.twoTrucks.gap, sign, buf) + (sign > 0 ? lp : ln));
       if (sign > 0) hiV = Math.max(hiV, two); else loV = Math.min(loV, two);
     }
     bandMax[q] = hiV; bandMin[q] = loV;

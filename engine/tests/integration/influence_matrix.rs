@@ -76,3 +76,31 @@ fn refuses_targets_and_loads_it_cannot_read() {
     assert!(err(input(vec![2], vec![member(40, MemberEnd::Start, "My")])).contains("element 40"));
     assert!(err(input(vec![2], vec![member(4, MemberEnd::Start, "Moment")])).contains("unknown member quantity"));
 }
+
+#[test]
+fn a_grillage_large_enough_for_the_sparse_and_iterative_paths_agrees_with_direct_solves() {
+    let (nx, ny) = (24, 8);
+    let id = |i: usize, j: usize| j * (nx + 1) + i + 1;
+    let mut nodes = vec![];
+    for j in 0..=ny { for i in 0..=nx { nodes.push((id(i, j), i as f64 * 1.25, j as f64 * 1.5, 0.0)); } }
+    let mut elems = vec![];
+    for j in 0..=ny { for i in 0..nx { elems.push((elems.len() + 1, "frame", id(i, j), id(i + 1, j), 1, 1)); } }
+    for j in 0..ny { for i in 0..=nx { elems.push((elems.len() + 1, "frame", id(i, j), id(i, j + 1), 1, 1)); } }
+    let mut sups = vec![];
+    for j in 0..=ny { sups.push((id(0, j), PIN.to_vec())); sups.push((id(nx, j), if j == 0 { PIN.to_vec() } else { ROLLER.to_vec() })); }
+    let solver = make_3d_input(nodes, vec![(1, 30_000.0, 0.2)], vec![(1, 0.4, 0.03, 0.006, 0.01)], elems, sups, vec![]);
+    let load_nodes: Vec<usize> = (0..=nx).step_by(3).flat_map(|i| (0..=ny).step_by(2).map(move |j| id(i, j))).collect();
+    let targets = vec![member(12, MemberEnd::End, "My"), member(12, MemberEnd::End, "Vz"), member(100, MemberEnd::Start, "N"), member(250, MemberEnd::Start, "My")];
+    let out = compute_influence_matrix_3d(&InfluenceMatrixInput3D { solver: solver.clone(), load_nodes: load_nodes.clone(), targets }).unwrap();
+    let cols = load_nodes.len();
+    for (k, &node_id) in load_nodes.iter().enumerate() {
+        let mut direct = solver.clone();
+        direct.loads = vec![SolverLoad3D::Nodal(SolverNodalLoad3D { node_id, fx: 0.0, fy: 0.0, fz: -1.0, mx: 0.0, my: 0.0, mz: 0.0, bw: None })];
+        let r = solve_3d(&direct).unwrap();
+        let f = |id: usize| r.element_forces.iter().find(|f| f.element_id == id).unwrap();
+        let expect = [f(12).my_end, f(12).vz_end, f(100).n_start, f(250).my_start];
+        for (t, e) in expect.iter().enumerate() {
+            assert_close_abs(out.values[t * cols + k], *e, 1e-6, 1e-9, &format!("target {t} at node {node_id}"));
+        }
+    }
+}
