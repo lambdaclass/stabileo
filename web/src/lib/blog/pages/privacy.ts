@@ -3,7 +3,7 @@ import { COMPANY } from './legal-company';
 
 export const privacyPage: StandingPage = {
   path: '/privacy',
-  updated: '2026-12-04',
+  updated: '2026-10-27',
   i18n: {
     es: {
       title: 'Política de privacidad de Stabileo',
