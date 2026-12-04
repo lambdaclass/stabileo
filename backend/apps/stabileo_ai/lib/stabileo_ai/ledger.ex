@@ -55,6 +55,24 @@ defmodule StabileoAi.Ledger do
     end
   end
 
+  @doc """
+  The balance an account sees. An account that never had the starting balance gets it here, so
+  it shows before the first request and not only after one.
+  """
+  def opening_balance(account_id) do
+    if Features.ai_signup_grant_micros() > 0 and not granted?(account_id) do
+      {:ok, balance} =
+        Repo.transaction(fn ->
+          {:ok, balance} = account_id |> lock() |> signup_grant()
+          balance
+        end)
+
+      balance.balance_micros
+    else
+      balance(account_id)
+    end
+  end
+
   @doc "The starting balance, once per account. Answers the row as it stands afterwards."
   def signup_grant(%AiBalance{} = balance) do
     amount = Features.ai_signup_grant_micros()

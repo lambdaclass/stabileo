@@ -1,6 +1,8 @@
 defmodule StabileoAi.Controllers.AccountControllerTest do
   use StabileoAi.ConnCase, async: false
 
+  import Ecto.Query
+
   alias StabileoAi.Ledger
   alias StabileoRepo.Features
 
@@ -30,6 +32,45 @@ defmodule StabileoAi.Controllers.AccountControllerTest do
              "max_output_tokens" => 64_000,
              "purchases" => %{"enabled" => false, "amounts_cents" => [500, 1_000, 2_000, 5_000]}
            }
+  end
+
+  test "GET /account gives a new account the starting balance, once", %{
+    account: account,
+    token: token
+  } do
+    {:ok, _} = Features.set_ai_signup_grant_micros(250_000)
+    on_exit(fn -> StabileoRepo.SystemSettings.delete("ai_signup_grant_micros") end)
+    fresh = Factory.insert(:account)
+    fresh_token = log_in(fresh)
+
+    for _ <- 1..2 do
+      body = :get |> request("/account", %{}, fresh_token) |> json_body(200)
+      assert body["data"]["balance_micros"] == 250_000
+    end
+
+    assert [%{kind: "signup_grant", amount_micros: 250_000, balance_after_micros: 250_000}] =
+             Repo.all(
+               from(e in StabileoRepo.Schemas.AiLedgerEntry, where: e.account_id == ^fresh.id)
+             )
+
+    body = :get |> request("/account", %{}, token) |> json_body(200)
+    assert body["data"]["balance_micros"] == 250_750
+    assert Ledger.balance(account.id) == 250_750
+  end
+
+  test "GET /account writes nothing while there is no starting balance", %{token: token} do
+    fresh = Factory.insert(:account)
+
+    body = :get |> request("/account", %{}, log_in(fresh)) |> json_body(200)
+
+    assert body["data"]["balance_micros"] == 0
+
+    assert Repo.all(
+             from(e in StabileoRepo.Schemas.AiLedgerEntry, where: e.account_id == ^fresh.id)
+           ) == []
+
+    assert (:get |> request("/account", %{}, token) |> json_body(200))["data"]["balance_micros"] ==
+             750
   end
 
   test "GET /account leaves out a provider with no key", %{token: token} do

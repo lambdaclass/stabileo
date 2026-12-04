@@ -23,7 +23,7 @@ This spec covers the whole feature: the proxy, the ledger and the balance, buyin
 - A request is accepted while the balance is above zero and the account has no other request in flight. The charge is written when the answer ends, and may take the balance below zero by at most one request's cost; an account at or below zero is refused until it has balance again
 - A request the provider refuses or fails without reporting usage costs nothing
 - When the person cancels or the tab closes mid-answer, the backend does not cut the upstream: it reads the answer to its end and charges the usage reported, the same as a finished one. A stream cut short carries no final usage (OpenAI says so for its last chunk; Anthropic's output count arrives at the end), so cutting it would mean charging a guess
-- A free starting balance (`ai_signup_grant_micros` in `system_settings`, 0 allowed), granted once per account the first time it uses the service, so accounts that exist already get it too
+- A free starting balance (`ai_signup_grant_micros` in `system_settings`, 0 allowed), granted once per account the first time it reads its balance or sends a request, so it shows before the first request and accounts that exist already get it too
 - Rate limit per account: 20 requests a minute and 500 a day
 - The person sees their balance and their own usage (date, model, tokens, cost), never anyone else's
 - Admins see any account's balance and ledger, grant or remove balance with a note (audit-logged), see totals per day, provider and model, and change the flag, the margin and the starting balance from Settings
@@ -137,7 +137,7 @@ The seeds give each demo account a balance of 5 dollars. In development the back
 | Streamed answer | Chunks relayed in order; usage read from the stream; charged once |
 | Cost | Tokens times the model's prices plus the margin, rounded up; pinned per model with fixed numbers |
 | Balance at zero or below | 402 `insufficient_balance`; provider never called |
-| First use by an account | `signup_grant` written once; a second concurrent first use does not grant twice |
+| First use by an account | `signup_grant` written once, on reading the balance or on a request; a second concurrent first use does not grant twice |
 | Second request while one is in flight | 409 `request_in_flight` |
 | Model off the list, field off the allowlist, output limit over the cap, body too large | 422 or 413; provider never called; nothing charged |
 | Provider error without usage | Error relayed with its status; request `failed`; nothing charged |
