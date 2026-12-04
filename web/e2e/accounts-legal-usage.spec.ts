@@ -194,7 +194,8 @@ test.describe('accounts, legal and anonymous usage', () => {
     await expect(page.getByTestId('auth-submit')).toBeDisabled();
 
     await expect(page.getByTestId('auth-usage-note')).toBeVisible();
-    await expect(page.getByTestId('auth-dialog').getByRole('checkbox')).toHaveCount(1);
+    await expect(page.getByTestId('auth-dialog').getByRole('checkbox')).toHaveCount(2);
+    await expect(page.getByTestId('auth-allow-research')).not.toBeChecked();
     await page.getByTestId('auth-accept-terms').check();
     await page.getByTestId('auth-submit').click();
 
