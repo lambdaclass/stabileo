@@ -29,6 +29,8 @@ export interface ServiceGroups {
   results: Partial<Record<Group, AnalysisResults3D>>;
   names: Record<Group, string>;
   psiCombo?: number;
+  /** The sustained group is the generated D + ψ·L at this ψ, named by the steps, not by a combination. */
+  generatedShare?: number;
 }
 
 /**
@@ -142,7 +144,8 @@ export function roofServiceGroups(european: boolean, liveShare?: number): Read<S
   const quasi = sustained.map(c => ({ name: c.name, factors: c.factors.map(f => liveShare !== undefined && live.some(l => l.caseId === f.caseId) ? { ...f, factor: liveShare } : f) }));
   const staleQuasi = staleIn(quasi, all, liveShare !== undefined && liveShare > 0);
   if (staleQuasi) return { sets: [], refusal: staleQuasi };
-  if (!quasi.length && !european) quasi.push({ name: `D + ${psi} L`, factors: [...permanent, ...live.map(c => ({ caseId: c.caseId, factor: psi }))] });
+  const generated = !quasi.length && !european;
+  if (generated) quasi.push({ name: '', factors: [...permanent, ...live.map(c => ({ caseId: c.caseId, factor: psi }))] });
   const D = sumCases(permanent, perCase);
   if (D.refusal) return { sets: [], refusal: refusalOf(D.refusal) };
   const out: ServiceGroups[] = [];
@@ -153,7 +156,7 @@ export function roofServiceGroups(european: boolean, liveShare?: number): Read<S
     for (const q of quasi) {
       const S = sumCases(q.factors, perCase);
       if (S.refusal) return { sets: [], refusal: refusalOf(S.refusal) };
-      out.push({ combined: true, results: { dead: D.result, live: S.result, roof: T.result }, names: { dead: deadNames.join(' + '), live: q.name, roof: t.name } });
+      out.push({ combined: true, results: { dead: D.result, live: S.result, roof: T.result }, names: { dead: deadNames.join(' + '), live: q.name, roof: t.name }, ...(generated ? { generatedShare: psi } : {}) });
     }
   }
   return { sets: out };
@@ -222,7 +225,7 @@ export function beamService(d: BeamDemand, own: Partial<Record<Group, BeamDemand
   };
   const curves = GROUPS.map(curve);
   if (GROUPS.some((g, i) => sets.results[g] && !curves[i]) || !curves[0]) return null;
-  const {names, psiCombo} = sets;
+  const {names, psiCombo, generatedShare} = sets;
   const active = curves.filter(c => c !== null);
   if (sets.combined) {
     const xs = [...new Set(active.flatMap(c => c.xs))];
@@ -242,7 +245,7 @@ export function beamService(d: BeamDemand, own: Partial<Record<Group, BeamDemand
       const m = c.at(xm).moment;
       return { k: c.at(xd).k, m: root ? -m : m };
     };
-    return { dead: state(0), live: state(1), roof: state(2), ...(sets.combined ? {states: { total: state(2), sustained: state(1) }} : {}), ...(along ? { along } : {}), names, ...(psiCombo !== undefined ? { psiCombo } : {}) };
+    return { dead: state(0), live: state(1), roof: state(2), ...(sets.combined ? {states: { total: state(2), sustained: state(1) }} : {}), ...(along ? { along } : {}), names, ...(psiCombo !== undefined ? { psiCombo } : {}), ...(generatedShare !== undefined ? { generatedShare } : {}) };
   };
   const stations = [peaks.displacement];
   for (const c of active) {
@@ -351,7 +354,7 @@ function slabService(
   const state = (k: Group): LoadState => (sags[k] ? { k: (sags[k]!.get(at) ?? 0) * eiPerM, m: momentOf(k) } : ZERO);
   const checked = slabFaces(own, sets);
   const faces = root ? (checked.invalidFields ? { invalidFields: true as const } : {}) : checked;
-  return { dead: state('dead'), live: state('live'), roof: state('roof'), ...(sets.combined ? { states: { total: state('roof'), sustained: state('live') } } : {}), ...faces, names: sets.names, ...(sets.psiCombo !== undefined ? { psiCombo: sets.psiCombo } : {}), strip: { face, reference } };
+  return { dead: state('dead'), live: state('live'), roof: state('roof'), ...(sets.combined ? { states: { total: state('roof'), sustained: state('live') } } : {}), ...faces, names: sets.names, ...(sets.psiCombo !== undefined ? { psiCombo: sets.psiCombo } : {}), ...(sets.generatedShare !== undefined ? { generatedShare: sets.generatedShare } : {}), strip: { face, reference } };
 }
 
 /**

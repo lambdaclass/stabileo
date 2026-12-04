@@ -47,6 +47,7 @@ export interface ServiceSpan {
   names: { dead: string; live: string; roof: string };
   /** The live load's sustained share in the project's sustained service combination, where it has one. */
   psiCombo?: number;
+  generatedShare?: number;
   /** A slab: the strip whose bars the effective inertia reads, and the reference its sag was measured from. */
   strip?: { face: SlabFace; reference: 'edges' | 'corners' | 'root' };
 }
@@ -274,7 +275,8 @@ function whyStep(tableOk: boolean, s: ReturnType<typeof resolved>): Step | null 
 
 function loadsStep(x: DeflectionInput, s: ReturnType<typeof resolved>, f: Fmt): Step {
   const n = x.service!.names;
-  if (x.service!.states) return { label: 'rcSheets.s.defl.loads.combination', formula: `D = ${nameText(n.dead)}; S = ${nameText(n.live)}; T = ${nameText(n.roof)}`, value: '' };
+  const share = x.service!.generatedShare;
+  if (x.service!.states) return { label: 'rcSheets.s.defl.loads.combination', formula: `D = ${nameText(n.dead)}; S = ${share !== undefined ? `D + ${f(share, 2)} L` : nameText(n.live)}; T = ${nameText(n.roof)}`, value: '' };
   return {
     label: `rcSheets.s.defl.loads.${s.sustainedFrom}`,
     formula: `D = ${n.dead ? nameText(n.dead) : '—'}; L = ${n.live ? nameText(n.live) : '—'}${n.roof ? `; Lr/S/R = ${nameText(n.roof)}` : ''}`,

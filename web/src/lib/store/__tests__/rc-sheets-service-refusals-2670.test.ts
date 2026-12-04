@@ -156,7 +156,22 @@ describe('#2670 the roof plans sum their cases through sumCases', () => {
     expect(uz(sets[0]!.results.dead)).toBeCloseTo(d!, 12);
     expect(uz(sets[0]!.results.live)).toBeCloseTo(d! + DEFAULT_SUSTAINED * l!, 12);
     expect(uz(sets[0]!.results.roof)).toBeCloseTo(d! + l! + r!, 12);
-    expect(sets[0]!.names).toEqual({ dead: names()[0], live: `D + ${DEFAULT_SUSTAINED} L`, roof: 'D + L + Lr' });
+    expect(sets[0]!.names).toEqual({ dead: names()[0], live: '', roof: 'D + L + Lr' });
+    expect(sets[0]!.generatedShare).toBe(DEFAULT_SUSTAINED);
+  });
+
+  it('names the generated sustained group in the step with the reader\'s decimal separator, a combination\'s name as written', () => {
+    const { sets } = roofServiceGroups(false);
+    const load = { k: -1e-3, m: 10 };
+    const service = { dead: load, live: load, roof: load, states: { sustained: load, total: load }, names: sets[0]!.names, generatedShare: sets[0]!.generatedShare };
+    const step = (sv: object, fmt: ReturnType<typeof makeFmt>) => aciDeflection(MECH, 'aci').check(deepEnough({ service: sv as never }), fmt).group.steps.find((x) => x.label === 'rcSheets.s.defl.loads.combination')!;
+    const comma = step(service, makeFmt(','));
+    expect(comma.formula).toContain(`S = D + ${makeFmt(',')(DEFAULT_SUSTAINED, 2)} L;`);
+    expect(comma.formula).toContain(',');
+    expect(comma.formula).not.toContain(`${DEFAULT_SUSTAINED} L`);
+    expect(step(service, makeFmt('.')).formula).toContain(`S = D + ${makeFmt('.')(DEFAULT_SUSTAINED, 2)} L;`);
+    const named = step({ ...service, names: { ...service.names, live: '6.16b D + 0.3 L' }, generatedShare: undefined }, makeFmt(','));
+    expect(named.formula).toContain(`S = ${nameText('6.16b D + 0.3 L')};`);
   });
 
   it('refuses, naming the total\'s cases and the engine reason, where the engine withholds the roof case, and attachService passes the refusal on', () => {
