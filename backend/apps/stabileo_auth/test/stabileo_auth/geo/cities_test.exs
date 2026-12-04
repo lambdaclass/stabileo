@@ -70,6 +70,19 @@ defmodule StabileoAuth.Geo.CitiesTest do
     assert Cities.place(at("Somewhere", "Buenos Aires", "AR", -36.0, -60.0)).city == "Somewhere"
   end
 
+  test "a place named Buenos Aires counts as the City only near it" do
+    assert Cities.place(at("Buenos Aires", "Buenos Aires", "AR", -34.6, -58.45)).city ==
+             "Ciudad Autónoma de Buenos Aires"
+
+    assert Cities.place(at("Buenos Aires", "Buenos Aires", "AR", -34.42, -58.58)).city == "Tigre"
+
+    assert Cities.place(at("Buenos Aires", "Buenos Aires", "AR", -38.0, -57.55)).city ==
+             "Buenos Aires"
+
+    assert Cities.place(at("Buenos Aires", "Buenos Aires F.D.", "AR", -38.0, -57.55)).city ==
+             "Ciudad Autónoma de Buenos Aires"
+  end
+
   test "a namesake far from the listed locality keeps its name, and a place without a region near the City still finds its partido" do
     assert Cities.place(at("San José", "Buenos Aires", "AR", -37.5, -61.9)).city == "San José"
     assert Cities.place(at("Olivos", nil, "AR", -34.51, -58.49)).city == "Vicente López"

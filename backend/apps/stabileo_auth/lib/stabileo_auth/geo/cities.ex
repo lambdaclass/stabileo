@@ -3,7 +3,8 @@ defmodule StabileoAuth.Geo.Cities do
   Counts places by city for the admin map and the public one, so that one city is one row and one
   dot. A district the database adds in parentheses joins its city ("Navi Mumbai (Ghansoli)" is
   Navi Mumbai), and a few regions that are a single city stand for it (Hong Kong, Istanbul, Mexico
-  City…). The City of Buenos Aires is one city, and the localities of the 40 partidos around it
+  City…). The City of Buenos Aires is one city (a place named Buenos Aires outside its region
+  counts there only within `@caba_km` of it), and the localities of the 40 partidos around it
   count under their partido: Olivos under Vicente López, Valentín Alsina under Lanús. The partidos
   and their localities come from Georef (`priv/geo/amba.json`, written by `scripts/geo-amba.py`).
   A listed name counts only within `@named_km` of that locality, so a namesake elsewhere in the
@@ -28,6 +29,7 @@ defmodule StabileoAuth.Geo.Cities do
 
   @caba "Ciudad Autónoma de Buenos Aires"
   @caba_at {-34.61, -58.44}
+  @caba_km 15.0
   @caba_regions [
     "buenos aires f d",
     "ciudad autonoma de buenos aires",
@@ -92,7 +94,7 @@ defmodule StabileoAuth.Geo.Cities do
 
   defp settle(%{country: "AR"} = place) do
     cond do
-      Name.key(place.region) in @caba_regions or Name.key(place.city) in @caba_names ->
+      caba?(place) ->
         at(%{place | city: @caba, region: nil}, @caba_at)
 
       Name.key(place.region) in [nil, "buenos aires"] ->
@@ -115,6 +117,18 @@ defmodule StabileoAuth.Geo.Cities do
       :error -> place
     end
   end
+
+  defp caba?(place) do
+    Name.key(place.region) in @caba_regions or
+      (Name.key(place.city) in @caba_names and within_caba?(place))
+  end
+
+  defp within_caba?(%{lat: lat, lon: lon} = place) when is_number(lat) and is_number(lon) do
+    {caba_lat, caba_lon} = @caba_at
+    km({nil, nil, caba_lat, caba_lon}, place) <= @caba_km
+  end
+
+  defp within_caba?(_place), do: true
 
   defp at(place, {lat, lon}), do: %{place | lat: lat, lon: lon}
 
