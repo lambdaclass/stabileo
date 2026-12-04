@@ -89,4 +89,11 @@ describe('the design live load over an influence surface', () => {
     expect(farRight).toBeLessThan(0.5 * floating);
     expect(farLeft).toBeCloseTo(floating, 6);
   });
+
+  it('loads a striped lane narrower than the loaded width plus the grid, at the roadway edge too', () => {
+    const il = (x: number) => (x <= 10 ? x / 2 : (20 - x) / 2);
+    const { smp, values } = deck(6.1, 20, il);
+    const perLane = 1.33 * (145 * 5 + 145 * 2.85 + 35 * 2.85) + (9.3 * 20 * 20) / 8;
+    expect(liveEnvelope(values, smp, { hog: null }, { ...aashto(2, 3.05), fixed: [[-3.05, 0], [0, 3.05]] }).max).toBeCloseTo(2 * perLane, 6);
+  });
 });

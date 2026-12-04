@@ -278,12 +278,12 @@ function shearChecks(spec: BridgeSpec, g: SectionProps, cp: CompositeProps, sts:
     const mcre = cp.sbot * (0.53 * Math.sqrt(fc) + fcpe - mdnc / (g.ix / g.yb));
     const vd = Math.abs(vdc + vdw) / 1000, vi = Math.max(0, vu - vd), mmax = Math.max(1e-6, mu - Math.abs(mdead) / 1000);
     const rc = Math.sqrt(fc) * bv * dv;
-    const vci = Math.max(0.053 * rc + vd + (vi * Math.max(0, mcre)) / mmax, 0.163 * rc);
+    const vci = Math.max(0.053 * rc + vd + (vi * Math.max(0, mcre)) / mmax, 0.158 * rc);
     const vp = P * sx.slope;
     const vcw = (0.158 * Math.sqrt(fc) + 0.3 * fpc) * bv * dv + vp;
     const cot = vci < vcw ? 1 : Math.min(1.8, 1 + (3 * fpc) / Math.sqrt(fc));
     const vs = (av * ds.fy * dv * cot) / ds.stirrupSpacing;
-    const vn = Math.min(Math.min(vci, vcw) + vs + vp, 0.25 * fc * bv * dv + vp);
+    const vn = Math.min(Math.min(vci + vp, vcw) + vs, 0.25 * fc * bv * dv + vp);
     const same = Math.sign(vdc + vdw + (llMax + llMin) / 2) || 1;
     out.push({ x, vu: vu * 1000, vr: 0.9 * vn * 1000, dc: same * vdc, dw: same * vdw, ll: Math.max(same * llMax, same * llMin) });
   }

@@ -13,6 +13,7 @@ import { boxProps } from '../girders';
 import { defaultBridgeSpec, fitStrands, girderProps, specIssues, type BridgeSpec } from '../spec';
 import { checkDeckLines } from '../checks-deck';
 import { bridgeUi } from '../../store/bridge.svelte';
+import { selfWeightScope } from '../../engine/self-weight';
 
 const NAMES = { DC1: 'DC girders', DC2: 'DC slab', DC3: 'DC barriers', DW: 'DW', PS: 'PS', PSLT: 'PS long term', TU: 'TU', BR: 'BR' };
 
@@ -153,9 +154,15 @@ describe('a bridge in the model', () => {
     const e = modelStore.elements.get(ramp)!;
     expect(modelStore.nodes.get(e.nodeJ)).toBeDefined();
     expect(bridgeData()!.map.nodes).toContain(e.nodeJ);
-    expect(modelStore.analysis!.selfWeight).toEqual([{ caseId: dead, direction: 'Z', factor: -1, elements: [ramp, loose] }]);
+    const bridgeId = [...modelStore.model.groups.values()].find((g) => g.kind === BRIDGE_GROUP_KIND)!.id;
+    expect(modelStore.analysis!.selfWeight).toEqual([{ caseId: dead, direction: 'Z', factor: -1, exceptGroupId: bridgeId }]);
+    const later = modelStore.addElement(modelStore.addNode(600, 0, 0), modelStore.addNode(606, 0, 0));
+    const scope = selfWeightScope(modelStore.model, modelStore.analysis!.selfWeight![0]!);
+    expect([...scope.members!].sort((a, b) => a - b)).toEqual([ramp, loose, later].sort((a, b) => a - b));
     const r = await analyzeBridge(spec, bridgeData()!.map);
     expect(r.lines.length).toBeGreaterThan(0);
+    modelStore.removeGroup(bridgeId);
+    expect(modelStore.analysis!.selfWeight).toEqual([{ caseId: dead, direction: 'Z', factor: -1 }]);
   });
 
   it('refuses to run over a node deleted by hand, says how much is missing, and runs once the bridge is written again', async () => {

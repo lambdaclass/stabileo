@@ -188,9 +188,13 @@ export function liveEnvelope(values: Float64Array, smp: Sampling, kind: Response
   };
   const pickFixed = (sign: 1 | -1, lanes: Array<[number, number]>) => {
     const vals = lanes.map(([r, l]) => {
-      const lo = Math.max(0, Math.ceil((r - smp.t0) / smp.dt - 1e-9)), hi = Math.min(bandMax.length - 1, Math.floor((l - smp.t0) / smp.dt + 1e-9) - band);
+      const last = bandMax.length - 1;
+      if (last < 0) return 0;
+      let lo = Math.ceil((r - smp.t0) / smp.dt - 1e-9), hi = Math.floor((l - smp.t0) / smp.dt + 1e-9) - band;
+      if (hi < lo) lo = hi = Math.round(((r + l) / 2 - smp.t0) / smp.dt - band / 2);
+      lo = Math.min(last, Math.max(0, lo)); hi = Math.min(last, Math.max(lo, hi));
       let best = 0;
-      for (let q = lo; q <= Math.max(lo, hi) && q < bandMax.length; q++) best = Math.max(best, sign > 0 ? bandMax[q]! : -bandMin[q]!);
+      for (let q = lo; q <= hi; q++) best = Math.max(best, sign > 0 ? bandMax[q]! : -bandMin[q]!);
       return best;
     }).sort((a, b) => b - a);
     let sum = 0, best = 0;
