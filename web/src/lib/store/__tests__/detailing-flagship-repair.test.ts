@@ -11,6 +11,7 @@
  * The section is recomputed here from the members' own numbers, independently of the envelope.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
+import { runWithWorkerYields } from '../../../__tests__/worker-yield';
 import { modelStore } from '../model.svelte';
 import { uiStore } from '../ui.svelte';
 import '../index';
@@ -37,7 +38,7 @@ describe('the flagship: the repair ladder bounded by the section', () => {
     // The whole frame, whatever the machine: the user's 20 s cap (`DEFAULT_RUN_MS`) stops the run
     // on a slower runner with members not designed, and the assertions below are about all of them.
     // The engine's tests on this frame give `runDesign` the same 180 s.
-    designRunStore.designAll({ maxRunMs: 180_000 });
+    await runWithWorkerYields(designRunStore.designAllStages({ maxRunMs: 180_000 }));
     const summary = verificationStore.runSummary;
     if (!summary || summary.aborted || summary.notReached > 0) throw new Error(`design all left the frame incomplete: aborted ${summary?.aborted}, not reached ${summary?.notReached}`);
   }, 600_000);

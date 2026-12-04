@@ -10,6 +10,7 @@ import { expectMembraneRefusalAsync } from '../../../engine/__tests__/containmen
  * repository.
  */
 import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest';
+import { yieldToEventLoop } from '../../../../__tests__/worker-yield';
 import { modelStore } from '../../../store/model.svelte';
 import { historyStore } from '../../../store/history.svelte';
 import '../../../store';
@@ -199,11 +200,13 @@ describe('validation-04 with its own combinations', () => {
     const cases = modelStore.model.loadCases;
     const r = solveCombinations3D(md() as never, cases, modelStore.combinations, true, false);
     if (!r || typeof r === 'string') throw new Error(String(r));
+    await yieldToEventLoop();
     expect(r.perCombo.size + (r.unstable?.length ?? 0)).toBe(SHAPE['validation-04'].combinations);
     const base = buildSolverInput3D({ ...md(), loads: [] } as never, false, false)!;
     const caseLoads = caseSolverLoads3D(md() as never, cases, true, false);
     let stable = 0;
     for (const combo of modelStore.combinations) {
+      await yieldToEventLoop();
       const buckling = solveBuckling3D({ ...base, loads: comboSolverLoads3D(combo, caseLoads) }, 1);
       if (typeof buckling === 'string') throw new Error(buckling);
       const lambda = buckling.modes[0]!.loadFactor;
