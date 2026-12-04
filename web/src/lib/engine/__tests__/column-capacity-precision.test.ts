@@ -18,7 +18,7 @@ const checked = (Nu: number, Muy: number, Muz: number) => checkBiaxial(
 const Nu = 600;
 
 describe('a column\'s capacity ratio is the full-precision quotient of its capacity and demand', () => {
-  it.fails('known wrong result: #2670 the load contour\'s utilisation agrees with its moment capacity within the capacity\'s rounding', () => {
+  it('#2670 the load contour\'s utilisation agrees with its moment capacity within the capacity\'s rounding', () => {
     for (const k of [0.3, 0.55, 0.7143, 0.9]) {
       const Muz = 100 * k, Muy = 60 * k;
       const r = biaxial(Nu, Muy, Muz);
@@ -28,7 +28,7 @@ describe('a column\'s capacity ratio is the full-precision quotient of its capac
     }
   });
 
-  it.fails('known wrong result: #2670 the uniaxial capacity ratio agrees with its moment capacity within the capacity\'s rounding', () => {
+  it('#2670 the uniaxial capacity ratio agrees with its moment capacity within the capacity\'s rounding', () => {
     for (const Mu of [40, 77.7, 120]) {
       const r = uniaxial(Nu, Mu);
       expect(Math.abs(r.ratio * Mu - r.phiMn)).toBeLessThanOrEqual(0.005 + 1e-9);
@@ -37,38 +37,38 @@ describe('a column\'s capacity ratio is the full-precision quotient of its capac
     }
   });
 
-  it.fails('known wrong result: #2670 computeBiaxialCapacity fails a load contour demand 0.04 % above its capacity', () => {
+  it('#2670 computeBiaxialCapacity fails a load contour demand 0.04 % above its capacity', () => {
     const over = 1.0004 * biaxial(Nu, 60, 100).phiMn / Math.hypot(60, 100);
     const r = biaxial(Nu, 60 * over, 100 * over);
     expect(r.ratio).toBeLessThan(1);
     expect(r.status).toBe('fail');
   });
 
-  it.fails('known wrong result: #2670 prepareColumnCapacity.biaxial fails a load contour demand 0.04 % above its capacity', () => {
+  it('#2670 prepareColumnCapacity.biaxial fails a load contour demand 0.04 % above its capacity', () => {
     const prepared = prepareColumnCapacity(s);
     const over = 1.0004 * prepared.biaxial(Nu, 60, 100).phiMn / Math.hypot(60, 100);
     expect(prepared.biaxial(Nu, 60 * over, 100 * over).status).toBe('fail');
   });
 
-  it.fails('known wrong result: #2670 checkBiaxial fails a load contour demand 0.04 % above its capacity', () => {
+  it('#2670 checkBiaxial fails a load contour demand 0.04 % above its capacity', () => {
     const over = 1.0004 * checked(Nu, 60, 100).phiMn / Math.hypot(60, 100);
     const v = checked(Nu, 60 * over, 100 * over);
     expect(v.ratio).toBeGreaterThan(1);
     expect(v.status).toBe('fail');
   });
 
-  it.fails('known wrong result: #2670 computeColumnCapacity fails a uniaxial demand 0.04 % above its capacity', () => {
+  it('#2670 computeColumnCapacity fails a uniaxial demand 0.04 % above its capacity', () => {
     const r = uniaxial(Nu, 1.0004 * uniaxial(Nu, 100).phiMn);
     expect(r.ratio).toBeLessThan(1);
     expect(r.status).toBe('fail');
   });
 
-  it.fails('known wrong result: #2670 prepareColumnCapacity.uniaxial fails a uniaxial demand 0.04 % above its capacity', () => {
+  it('#2670 prepareColumnCapacity.uniaxial fails a uniaxial demand 0.04 % above its capacity', () => {
     const prepared = prepareColumnCapacity(s);
     expect(prepared.uniaxial(Nu, 1.0004 * prepared.uniaxial(Nu, 100, 'z').phiMn, 'z').status).toBe('fail');
   });
 
-  it.fails('known wrong result: #2670 computeColumnCapacity fails an axial demand 0.04 % above the axial cap', () => {
+  it('#2670 computeColumnCapacity fails an axial demand 0.04 % above the axial cap', () => {
     const cap = uniaxial(1e6, 0).phiPn;
     const r = uniaxial(1.0004 * cap, 0);
     expect(r.ratio).toBeLessThan(1);
@@ -76,7 +76,7 @@ describe('a column\'s capacity ratio is the full-precision quotient of its capac
     expect(r.status).toBe('fail');
   });
 
-  it.fails('known wrong result: #2670 a demand 0.04 % below the capacity has a capacity ratio above 1', () => {
+  it('#2670 a demand 0.04 % below the capacity has a capacity ratio above 1', () => {
     const under = 0.9996 * biaxial(Nu, 60, 100).phiMn / Math.hypot(60, 100);
     expect(biaxial(Nu, 60 * under, 100 * under).ratio).toBeGreaterThan(1);
     expect(uniaxial(Nu, 0.9996 * uniaxial(Nu, 100).phiMn).ratio).toBeGreaterThan(1);
