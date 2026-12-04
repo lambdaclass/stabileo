@@ -66,12 +66,14 @@
     if (verts.length === 0 || bridgeUi.draft.alignment.vertices === undefined) set([{ ...p, r: 0 }]);
     else set([...verts.map((v, i) => (i === verts.length - 1 && i > 0 ? { ...v, r: v.r || 200 } : v)), { ...p, r: 0 }]);
   }
+  let before: PlanVertex[] = [];
   function startDraw() {
     drawing = true;
     frozen = { ...fit };
+    before = verts.map((v) => ({ ...v }));
     set([]);
   }
-  function endDraw() { drawing = false; frozen = null; cursor = null; if (verts.length < 2) set(verticesFromPlan(bridgeUi.draft.alignment)); }
+  function endDraw() { drawing = false; frozen = null; cursor = null; if (verts.length < 2) set(before); }
 
   function grab(i: number, e: PointerEvent) {
     if (drawing) return;

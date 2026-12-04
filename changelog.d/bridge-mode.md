@@ -10,9 +10,9 @@ A Bridge tool beside Building, under More tools, in seven steps:
 - the loads and design data;
 - the results.
 
-It is written into the model as ordinary nodes, members, sections, supports and load cases in one undo step; applying again replaces only what it wrote, and the roadway and lanes are drawn on the deck in 3D.
+It is written into the model as ordinary nodes, members, sections, supports and load cases in one undo step; applying again replaces only what it wrote, keeps the nodes members drawn by hand still use, and leaves the bridge out of the project's self-weight rules. The roadway and lanes are drawn on the deck in 3D.
 
-The analysis:
+The analysis, of the bridge alone:
 - solves the dead loads by construction stage: the girders alone carry their weight and the wet slab, the composite deck the barriers and the wearing surface;
 - puts the tendons' pull into the model, so continuous decks get their secondary moments;
 - envelopes the design live load, HL-13_AR of CIRSOC 801 or HL-93 of AASHTO LRFD, over influence surfaces of the deck:

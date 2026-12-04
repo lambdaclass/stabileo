@@ -1,5 +1,5 @@
 use crate::common::*;
-use dedaliano_engine::postprocess::influence::{compute_influence_matrix_3d, InfluenceMatrixInput3D, InfluenceTarget3D, MemberEnd};
+use dedaliano_engine::postprocess::influence::{compute_influence_matrix_3d, InfluenceMatrixInput3D, InfluenceTarget3D, MemberEnd, MAX_INFLUENCE_MATRIX_VALUES};
 use dedaliano_engine::solver::linear::solve_3d;
 use dedaliano_engine::types::*;
 
@@ -75,6 +75,8 @@ fn refuses_targets_and_loads_it_cannot_read() {
     assert!(err(input(vec![2], vec![reaction(4)])).contains("no support"));
     assert!(err(input(vec![2], vec![member(40, MemberEnd::Start, "My")])).contains("element 40"));
     assert!(err(input(vec![2], vec![member(4, MemberEnd::Start, "Moment")])).contains("unknown member quantity"));
+    let many = vec![reaction(1); MAX_INFLUENCE_MATRIX_VALUES / 2 + 1];
+    assert!(err(input(vec![2, 3], many)).contains("exceeds"));
 }
 
 #[test]

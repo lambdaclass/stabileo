@@ -75,7 +75,7 @@
     if (!c) return;
     const head = ['s (m)', 'Pe (kN)', 'e (m)', 'σt top', 'σt bot', 'σ perm top', 'σ perm bot', 'σ min top', 'σ min bot', 'σ III bot', 'Mu+ (kNm)', 'φMn+ (kNm)', 'Mu− (kNm)', 'φMn− (kNm)', 'Vu (kN)', 'φVn (kN)'];
     const rows = c.stations.map((s) => [s.s, s.pe, s.e, s.transfer.top, s.transfer.bot, s.perm.top, s.perm.bot, s.total.topMin, s.total.botMin, s.serviceIII, s.mu.pos, s.mr.pos, s.mu.neg, s.mr.neg ?? '', s.vu ?? '', s.vr ?? ''].map((v) => (typeof v === 'number' ? Number(v.toFixed(3)) : v)));
-    void downloadResultText(toCsv(head, rows), `girder-${c.line + 1}-span-${c.span + 1}.csv`, 'text/csv');
+    void downloadResultText(toCsv(head, rows), c.span < 0 ? `${c.kind}-${c.line + 1}.csv` : `girder-${c.line + 1}-span-${c.span + 1}.csv`, 'text/csv');
   }
 </script>
 
@@ -114,7 +114,7 @@
         <tbody>
           {#each c.rows as row (row.key)}
             <tr>
-              <td>{t(`bridge.check.${row.key}`)} <span class="wb-art">CIRSOC 802 {ARTICLE[row.key]}</span></td>
+              <td>{t(`bridge.check.${row.key}`)} <span class="wb-art">CIRSOC 802 {row.key === 'shear' && c.kind !== 'girder' ? '5.8.3.4.1' : ARTICLE[row.key]}</span></td>
               <td>{row.demand.toFixed(row.unit === 'MPa' ? 2 : 0)} {row.unit === 'kNm' ? 'kN·m' : row.unit}</td>
               <td>{row.capacity.toFixed(row.unit === 'MPa' ? 2 : 0)}</td>
               <td><span class="wb-r {status(row.ratio)}">{Number.isFinite(row.ratio) ? row.ratio.toFixed(2) : '∞'}</span></td>

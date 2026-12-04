@@ -93,9 +93,9 @@ function modelData() {
   };
 }
 
-/** The structure without `out`: its members, the nodes they use, the supports on those nodes. */
-function without(input: SolverInput3D, out: Set<number>): SolverInput3D {
-  const elements = new Map([...input.elements].filter(([id]) => !out.has(id)));
+/** The structure of the members `keep`, the nodes they use and the supports on those nodes. */
+function only(input: SolverInput3D, keep: Set<number>): SolverInput3D {
+  const elements = new Map([...input.elements].filter(([id]) => keep.has(id)));
   const used = new Set<number>();
   for (const e of elements.values()) { used.add(e.nodeI); used.add(e.nodeJ); }
   return {
@@ -144,12 +144,11 @@ export async function analyzeBridge(spec: BridgeSpec, map: BridgeMap, o: RunOpti
   if (!full) throw new Error('bridge: the model cannot be solved');
   const caseLoads = caseSolverLoads3D(modelData() as never, modelStore.model.loadCases, false, false, full);
   const loadsOf = (k: CaseKey) => { const id = map.cases[k]; return id === undefined ? [] : caseLoads.get(id) ?? []; };
-  const composite = new Set(map.elements.filter((id) => !map.erected.includes(id)));
-  const erected = without(full, composite);
+  const erected = only(full, new Set(map.erected));
   const stage1 = solveCases(erected, [['DC1', loadsOn(erected, loadsOf('DC1'))], ['DC2', loadsOn(erected, loadsOf('DC2'))], ['PS', loadsOn(erected, loadsOf('PS'))]]);
-  const base = without(full, new Set());
+  const base = only(full, new Set(map.elements));
   const moves = new Map<CaseKey, MoveMap>();
-  const stage2 = solveCases(base, [['DC3', loadsOf('DC3')], ['DW', loadsOf('DW')], ['PSLT', loadsOf('PSLT')], ['TU', loadsOf('TU')], ['BR', loadsOf('BR')]], moves);
+  const stage2 = solveCases(base, (['DC3', 'DW', 'PSLT', 'TU', 'BR'] as CaseKey[]).map((k) => [k, loadsOn(base, loadsOf(k))]), moves);
   const forces = new Map<CaseKey, ForceMap>([...stage1, ...stage2]);
   o.onProgress?.(0.1);
 
@@ -173,7 +172,7 @@ export async function analyzeBridge(spec: BridgeSpec, map: BridgeMap, o: RunOpti
   const bearingRefs = map.bearings.map((b) => target(b.member, 'start', 'N'));
 
   const cols = loadNodes.length, values = new Float64Array(targets.length * cols);
-  const chunk = o.chunk ?? 120;
+  const chunk = o.chunk ?? Math.max(200, Math.ceil(cols / 4));
   for (let c0 = 0; c0 < cols; c0 += chunk) {
     const part = loadNodes.slice(c0, c0 + chunk);
     const v = computeInfluenceMatrix3D(base, part, targets);

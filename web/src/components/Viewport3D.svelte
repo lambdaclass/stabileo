@@ -134,8 +134,9 @@
 
   /** The bridge's roadway and lanes over its deck, while bridge mode is open. */
   let bridgeGroup: THREE.Group | null = null;
+  let sceneReady = $state(false);
   $effect(() => {
-    const spec = uiStore.appMode === 'pro' && uiStore.proActiveTab === 'bridge' ? bridgeData()?.spec ?? null : null;
+    const spec = sceneReady && uiStore.appMode === 'pro' && uiStore.proActiveTab === 'bridge' ? bridgeData()?.spec ?? null : null;
     untrack(() => {
       if (!scene) return;
       if (bridgeGroup) { scene.remove(bridgeGroup); disposeObject(bridgeGroup); bridgeGroup = null; }
@@ -631,6 +632,7 @@
   onMount(() => {
     // Scene
     scene = createViewerScene();
+    sceneReady = true;
 
     // Parent groups
     nodesParent = new THREE.Group();

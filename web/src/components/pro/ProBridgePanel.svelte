@@ -30,7 +30,7 @@
   const next = $derived(steps[steps.indexOf(bridgeUi.step) + 1] ?? null);
   $effect(() => { if (!steps.includes(bridgeUi.step)) bridgeUi.step = 'deck'; });
 
-  function generate() { if (bridgeUi.apply()) bridgeUi.step = bridgeUi.step === 'results' ? 'results' : bridgeUi.step; }
+  function generate() { bridgeUi.apply(); }
   async function run() { bridgeUi.step = 'results'; await bridgeUi.run(); }
 </script>
 
