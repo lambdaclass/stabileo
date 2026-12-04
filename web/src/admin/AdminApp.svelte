@@ -17,6 +17,7 @@
   import ProjectsPage from './ProjectsPage.svelte';
   import FeedbackPage from './FeedbackPage.svelte';
   import AuditLogPage from './AuditLogPage.svelte';
+  import AiPage from './AiPage.svelte';
   import './admin-pages.css';
   import OAuthCallback from './OAuthCallback.svelte';
   import { adminRoute } from './admin-route.svelte';
@@ -61,6 +62,8 @@
         <ProjectsPage />
       {:else if adminRoute.page === 'feedback'}
         <FeedbackPage />
+      {:else if adminRoute.page === 'ai'}
+        <AiPage />
       {:else if adminRoute.page === 'audit'}
         <AuditLogPage />
       {:else if adminRoute.page === 'allowlist'}

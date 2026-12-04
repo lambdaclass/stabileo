@@ -3,7 +3,12 @@ defmodule StabileoAi.Controllers.Admin.AccountController do
 
   action_fallback(StabileoUtils.FallbackController)
 
-  alias StabileoAi.{Ledger, LedgerJSON, PaymentJSON, Payments, Requests}
+  alias StabileoAi.{AdminReports, Ledger, LedgerJSON, PaymentJSON, Payments, Requests}
+
+  def index(conn, params) do
+    {rows, meta} = AdminReports.accounts(params)
+    json(conn, %{data: rows, meta: meta})
+  end
 
   def show(conn, %{"id" => id} = params) do
     with {:ok, account} <- Ledger.fetch_account(id) do

@@ -14,7 +14,7 @@ This spec covers the whole feature: the proxy, the ledger and the balance, buyin
 ## Features
 
 - Built wherever accounts are built (`accounts` in `web/config/features.json`), and switched on per deployment by the runtime flag `ai_service_enabled` (`system_settings`, toggled from the admin site, off by default). A provider whose key the deployment does not set is not offered. `/config` reports `ai_service_enabled`, `GET /account` the providers available, and the browser offers Stabileo AI only when the account flags (`user_login_enabled`, `google_login`) allow signing in. A second build flag was left out: the service cannot exist without accounts, and the per-deployment switch is the runtime one
-- Three providers, Anthropic, OpenAI and Google (Gemini), each with a fixed list of allowed models (`StabileoAi.Models`: Claude Opus 5.5, GPT-6 Astra, Gemini 4 Neon). The browser's provider choice gains an entry, `stabileo`, beside the own-key ones; inside it the person picks among the providers the deployment has a key for. Gemini is reached through its OpenAI-compatible address, so it shares OpenAI's request and response shape; Google's address refuses requests made from a browser, so Gemini is offered through Stabileo AI and through OpenRouter, never with a pasted key
+- Three providers, Anthropic, OpenAI and Google (Gemini), each with a fixed list of allowed models (`StabileoAi.Models`: Claude Opus 5.5 and Claude Sonnet 5.5, GPT-6 Astra, Gemini 4 Neon). Each provider runs on one of its models at a time: the one staff chose from the admin site (`ai_model_<provider>` in `system_settings`), else the first listed. A request may name any listed model and is sent on the chosen one, so the person never picks it and a change takes effect on the next request. The browser's provider choice gains an entry, `stabileo`, beside the own-key ones; inside it the person picks among the providers the deployment has a key for. Gemini is reached through its OpenAI-compatible address, so it shares OpenAI's request and response shape; Google's address refuses requests made from a browser, so Gemini is offered through Stabileo AI and through OpenRouter, never with a pasted key
 - Pass-through: the browser's existing adapters (`providers/anthropic.ts`, `providers/openai.ts`) point their SDK at the backend (`baseURL`) and send the account's access token as the bearer token (`authToken` in the Anthropic SDK, `apiKey` in the OpenAI one). The request and response bodies are the provider's own, so images and tools need nothing new on the backend
 - Usage is read from the provider's answer. Anthropic: `usage` in the body, or when streamed `message_start` (input and cache tokens) and the cumulative `usage` of `message_delta`. OpenAI: `usage` in the body, or when streamed the last chunk, which the backend asks for by setting `stream_options.include_usage` itself. Reasoning tokens are counted as output, as the providers bill them
 - The backend checks each request before forwarding it: a model on the list, an output-token limit at or under the cap, a body at or under the size cap, and no field outside an allowlist (so no provider-side tools, batches or other features priced differently)
@@ -27,6 +27,7 @@ This spec covers the whole feature: the proxy, the ledger and the balance, buyin
 - Rate limit per account: 20 requests a minute and 500 a day
 - The person sees their balance and their own usage (date, model, tokens, cost), never anyone else's
 - Admins see any account's balance and ledger, grant or remove balance with a note (audit-logged), see totals per day, provider and model, and change the flag, the margin and the starting balance from Settings
+- The admin site's AI page shows the last 30 days (requests, failed ones, what the providers cost, what was charged, the difference), the model each provider runs on with its prices and a way to change it (audit-logged), the accounts that have a balance (balance, requests, amount charged, amount paid, last use; searchable, sortable, optionally only those who paid) and every payment with its account and status
 - No prompt, answer, image or model data is stored or logged: only the request's metadata and token counts. That holds when a request crashes too: every process serving `/api/v1/ai` is flagged, and a log filter (`StabileoAi.ConfidentialLogs`) replaces any crash report it writes, which would name the failed function with its arguments, by the exception's name and where it was raised
 - Buying balance, behind its own runtime flag `ai_purchases_enabled` (off by default) and only where the deployment configures a payment source. With it off the service still runs on granted balance
 - The person picks one of the amounts offered (5, 10, 20 or 50 dollars). The payment source's own hosted page opens in a new tab, so the model on the canvas is not lost; the person pays there and is sent to a small page on this site (`/ai-payment.html`) that says the tab can be closed. Meanwhile the panel asks the backend about the payment every few seconds, and offers "Check now". Card details never reach Stabileo
@@ -78,7 +79,11 @@ Admin: `/api/v1/admin/ai`, behind `StabileoAuth.Plugs.Authenticate, app: "admin"
 |--------|------|------------|---------|--------|
 | `GET` | `/accounts/:id` | admin | `200 {data}`: balance and ledger | 401, 404 |
 | `POST` | `/accounts/:id/grants` | admin | `201 {data}`: the new entry; `amount_micros` (signed, not zero) and `note` | 401, 404, 422 |
-| `GET` | `/summary` | admin | `200 {data}`: requests, tokens, provider cost and charged amount per day, provider and model | 401 |
+| `GET` | `/summary` | admin | `200 {data}`: requests, failed requests, tokens, provider cost and charged amount per day, provider and model | 401 |
+| `GET` | `/accounts` | admin | `200 {data, meta}`: accounts with a balance, with use and amount paid; `search`, `paid=true`, `sort_by`, `sort_dir`, `limit`, `offset` | 401 |
+| `GET` | `/payments` | admin | `200 {data, meta}`: payments with the account's email; `status`, `search`, `sort_by`, `sort_dir`, `limit`, `offset` | 401 |
+| `GET` | `/models` | admin | `200 {data}`: per provider whether its key is set, the model in use, and each listed model with its prices | 401 |
+| `PUT` | `/models/:provider` | admin | `200 {data}`: the same list after the change; `model` | 401, 404, 422 |
 
 - Errors from the proxy are in the backend's usual shape, with a status the browser's `kindForStatus` already maps (402 to `billing`, 429 to `rateLimited`); a provider's own error body is relayed with its status, without Stabileo's key or account details
 - `GET /account` also reports whether buying is available and the amounts offered
@@ -182,7 +187,9 @@ The seeds give each demo account a balance of 5 dollars. In development the back
 ## Open Questions
 
 - Whether to apply to OpenAI's "Sign in with ChatGPT" partner programme, which would let a person spend their ChatGPT plan in Stabileo
-- Whether the person chooses the model, or each provider has one model as today
+- Whether the person chooses the model. Today staff choose one per provider
+- Claude Haiku 5.5 is not listed: Anthropic prices it five times higher for prompts over 100,000 tokens, and `StabileoAi.Models` has one price per model
+- The build prompts were written against Claude Opus 5.5; how well Claude Sonnet 5.5 builds structures has not been measured
 - How long `ai_requests` rows are kept
 - Whether GPT-6 Astra charges more for very long prompts (one unofficial source says double above about 272,000 input tokens). The app's prompts are far below that, but `StabileoAi.Models` has one price per model and would under-charge such a request
 - The amounts offered (5, 10, 20 and 50 dollars for now)
@@ -198,7 +205,7 @@ Checked on 2026-12-02 against the sources named. Each is something this design d
 |------|--------|
 | Anthropic "does not permit third-party developers to offer Claude.ai login into their own applications, or to route requests through Free, Pro, Max, or Ultra plan credentials on behalf of their users"; developers use API keys | `code.claude.com/docs/en/legal-and-compliance` |
 | OpenAI's "Sign in with ChatGPT" lets a person use their Go, Plus, Pro or Business plan in a third-party app. It "launched with a limited set of partners"; other commercial developers file an interest form | `help.openai.com/en/articles/20001542` |
-| Prices in `StabileoAi.Models`, per million tokens: Claude Opus 5.5 at 4 dollars in, 20 out, 0.20 cached, 5 cache write; GPT-6 Astra at 10 in, 50 out, 1 cached; Gemini 4 Neon at 3 in, 15 out, 0.15 cached | Anthropic's model table; OpenRouter's model list (`openrouter.ai/api/v1/models`), which carries each provider's price and agrees on all three; Google's own price page was not read |
+| Prices in `StabileoAi.Models`, per million tokens: Claude Opus 5.5 at 4 dollars in, 20 out, 0.20 cached, 5 cache write; Claude Sonnet 5.5 at 2 in, 10 out, 0.10 cached, 2.50 cache write (Anthropic's pricing page); GPT-6 Astra at 10 in, 50 out, 1 cached; Gemini 4 Neon at 3 in, 15 out, 0.15 cached | Anthropic's model table; OpenRouter's model list (`openrouter.ai/api/v1/models`), which carries each provider's price and agrees on all three; Google's own price page was not read |
 | OpenRouter's ids for the three models, and that it lists `max_completion_tokens`, `reasoning_effort`, `tools`, `tool_choice` and `response_format` for them but not `parallel_tool_calls` | `openrouter.ai/api/v1/models` |
 | Gemini's OpenAI-compatible address (`generativelanguage.googleapis.com/v1beta/openai/chat/completions`) exists and refuses a browser's preflight request | A request and a preflight sent to it without a key |
 | Anthropic streaming: `message_start` carries `input_tokens`, `cache_creation_input_tokens` and `cache_read_input_tokens`; the `usage` of `message_delta` is cumulative | `platform.claude.com/docs/en/build-with-claude/streaming` |

@@ -2,7 +2,8 @@ defmodule StabileoAi.RequestBody do
   @moduledoc """
   Checks a provider request before it is forwarded: a model on the list, an
   output limit under the cap, and only the fields and tool kinds the app uses,
-  so nothing priced another way goes through.
+  so nothing priced another way goes through. The request is sent on the model
+  staff chose for the provider, whichever listed model it named.
   """
 
   alias StabileoAi.Models
@@ -34,12 +35,14 @@ defmodule StabileoAi.RequestBody do
 
     if errors == %{} do
       stream? = params["stream"] == true
+      model = Models.active(provider)
 
       {:ok,
        %{
-         model: params["model"],
+         model: model,
          stream?: stream?,
-         body: params |> with_usage(provider, stream?) |> Jason.encode!()
+         body:
+           params |> Map.put("model", model) |> with_usage(provider, stream?) |> Jason.encode!()
        }}
     else
       {:error, {:validation, errors}}

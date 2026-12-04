@@ -10,7 +10,7 @@ defmodule StabileoAi.Controllers.AccountController do
       json(conn, %{
         data: %{
           balance_micros: Ledger.opening_balance(conn.assigns.current_account.id),
-          providers: Enum.map(StabileoAi.providers(), &%{id: &1, models: Models.models(&1)}),
+          providers: Enum.map(StabileoAi.providers(), &%{id: &1, models: [Models.active(&1)]}),
           max_output_tokens: Models.max_output_tokens(),
           purchases: %{enabled: Payments.available?(), amounts_cents: Payments.amounts_cents()}
         }

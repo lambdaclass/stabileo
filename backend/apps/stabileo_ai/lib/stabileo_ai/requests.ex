@@ -118,6 +118,7 @@ defmodule StabileoAi.Requests do
           provider: r.provider,
           model: r.model,
           requests: count(r.id),
+          failed: r.id |> count() |> filter(r.status == "failed"),
           input_tokens:
             type(sum(r.input_tokens + r.cached_input_tokens + r.cache_write_tokens), :integer),
           output_tokens: type(sum(r.output_tokens), :integer),

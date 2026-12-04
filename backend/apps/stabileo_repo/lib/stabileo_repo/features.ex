@@ -19,6 +19,7 @@ defmodule StabileoRepo.Features do
   @ai_margin_percent_range 0..500
   @ai_signup_grant_micros "ai_signup_grant_micros"
   @ai_signup_grant_micros_range 0..100_000_000
+  @ai_model_providers ~w(anthropic openai gemini)
 
   @doc "Off when the row is unset or unreadable."
   def user_login_enabled? do
@@ -163,6 +164,26 @@ defmodule StabileoRepo.Features do
       @ai_signup_grant_micros,
       %{"value" => n},
       "AI balance, in micro-dollars, an account gets the first time it uses Stabileo AI"
+    )
+  end
+
+  @doc "The model staff chose for a provider, or nil when none was chosen or it cannot be read."
+  def ai_model(provider) when provider in @ai_model_providers do
+    case SystemSettings.get("ai_model_" <> provider) do
+      %{"value" => model} when is_binary(model) -> model
+      _ -> nil
+    end
+  rescue
+    _ -> nil
+  end
+
+  def ai_model(_provider), do: nil
+
+  def set_ai_model(provider, model) when provider in @ai_model_providers and is_binary(model) do
+    SystemSettings.set(
+      "ai_model_" <> provider,
+      %{"value" => model},
+      "The model Stabileo AI runs this provider's requests on"
     )
   end
 

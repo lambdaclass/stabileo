@@ -200,6 +200,57 @@ export interface AdminAiAccount {
   entries: AdminAiEntry[];
 }
 
+export interface AdminAiUser {
+  id: string;
+  email: string;
+  name: string | null;
+  balance_micros: number;
+  requests: number;
+  charged_micros: number;
+  paid_cents: number;
+  last_request_at: string | null;
+}
+
+export interface AdminAiPayment {
+  id: string;
+  account_id: string;
+  email: string;
+  source: string;
+  amount_cents: number;
+  currency: string;
+  status: string;
+  refunded_cents: number;
+  paid_at: string | null;
+  inserted_at: string;
+}
+
+export interface AdminAiSummaryRow {
+  day: string;
+  provider: string;
+  model: string;
+  requests: number;
+  failed: number;
+  input_tokens: number;
+  output_tokens: number;
+  provider_cost_micros: number;
+  charged_micros: number;
+}
+
+export interface AdminAiModel {
+  id: string;
+  input: number;
+  cached_input: number;
+  cache_write: number;
+  output: number;
+}
+
+export interface AdminAiProvider {
+  id: string;
+  available: boolean;
+  model: string;
+  models: AdminAiModel[];
+}
+
 export interface Count { label: string; count: number }
 export interface Daily { day: string; count: number }
 
@@ -402,6 +453,26 @@ export const adminApi = {
   async aiGrant(id: string, amountMicros: number, note: string): Promise<AdminAiEntry> {
     const body = { amount_micros: amountMicros, note };
     return (await request<{ data: AdminAiEntry }>('POST', `${ADMIN_BASE}/ai/accounts/${encodeURIComponent(id)}/grants`, { body, auth: true })).data;
+  },
+
+  listAiAccounts(params: ListParams = {}): Promise<Page<AdminAiUser>> {
+    return request<Page<AdminAiUser>>('GET', `${ADMIN_BASE}/ai/accounts${listQuery(params)}`, { auth: true });
+  },
+
+  listAiPayments(params: ListParams = {}): Promise<Page<AdminAiPayment>> {
+    return request<Page<AdminAiPayment>>('GET', `${ADMIN_BASE}/ai/payments${listQuery(params)}`, { auth: true });
+  },
+
+  async aiSummary(): Promise<AdminAiSummaryRow[]> {
+    return (await request<{ data: AdminAiSummaryRow[] }>('GET', `${ADMIN_BASE}/ai/summary`, { auth: true })).data;
+  },
+
+  async aiModels(): Promise<AdminAiProvider[]> {
+    return (await request<{ data: AdminAiProvider[] }>('GET', `${ADMIN_BASE}/ai/models`, { auth: true })).data;
+  },
+
+  async setAiModel(provider: string, model: string): Promise<AdminAiProvider[]> {
+    return (await request<{ data: AdminAiProvider[] }>('PUT', `${ADMIN_BASE}/ai/models/${encodeURIComponent(provider)}`, { body: { model }, auth: true })).data;
   },
 
   async getSettings(): Promise<AdminSettings> {

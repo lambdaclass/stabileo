@@ -392,4 +392,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'xls.col.supportType',
   'admin.ads.spend.src.meta_api',
   'admin.ads.spend.src.import',
+  'admin.aiPage.title',
+  'admin.aiPage.model',
 ];
