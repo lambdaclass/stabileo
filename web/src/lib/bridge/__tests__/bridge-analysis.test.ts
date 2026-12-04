@@ -63,7 +63,7 @@ describe('a bridge in the model', () => {
     const r = await analyzeBridge(spec, applyBridge(spec, NAMES, 'Bridge'));
     const braking = brakingPerLane(LIVE_LOAD.cirsoc801, 60) * 2 * 1.0;
     const atPier = r.bearings.filter((b) => b.support === 1).reduce((n, b) => n + b.br.h, 0);
-    expect(atPier).toBeGreaterThanOrEqual(0.99 * braking);
+    expect(atPier / braking).toBeCloseTo(1, 2);
     expect(r.bearings.filter((b) => b.support !== 1).every((b) => b.br.h < 1e-6)).toBe(true);
     const abutment = r.bearings.find((b) => b.support === 2)!;
     expect(abutment.tu.move / (CONCRETE_ALPHA * 30)).toBeGreaterThan(0.95);
@@ -125,7 +125,7 @@ describe('a bridge in the model', () => {
       const dc = r.bearings.reduce((n, b) => n + b.dead, 0);
       const weight = type === 'box' ? reinforcedWeight(30) * boxProps({ ...spec.deck.box, top: spec.deck.width }).a * 40 : reinforcedWeight(30) * 0.8 * 11 * 40;
       expect(dc / (weight + 2 * spec.loads.barrier * 40), type).toBeCloseTo(1, 1);
-      if (type === 'box') for (const k of [0, 1, 2]) expect(r.bearings.filter((b) => b.support === k), `support ${k}`).toHaveLength(2);
+      if (type === 'box') for (const k of [0, 1, 2]) expect(r.bearings.filter((b) => b.support === k).flatMap((b) => b.members), `support ${k}`).toHaveLength(2);
       const checks = checkDeckLines(spec, r);
       expect(checks.length, type).toBe(r.lines.length);
       for (const c of checks) {
