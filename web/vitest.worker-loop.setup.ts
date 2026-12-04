@@ -1,6 +1,7 @@
 import { relative } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { clearInterval, setImmediate, setInterval } from 'node:timers';
+import { MessageChannel } from 'node:worker_threads';
 import { afterAll, afterEach } from 'vitest';
 
 const sampleIntervalMs = 50;
@@ -17,11 +18,25 @@ function sample() {
 
 const sampler = setInterval(sample, sampleIntervalMs).unref();
 
-afterEach(() => new Promise<void>((resolve) => setImmediate(resolve)));
+const pollPass = new MessageChannel();
+let afterPollPass = () => {};
+pollPass.port2.on('message', () => setImmediate(afterPollPass));
+pollPass.port1.unref();
+pollPass.port2.unref();
+
+function drainPostedMessages() {
+  return new Promise<void>((resolve) => setImmediate(() => {
+    afterPollPass = resolve;
+    pollPass.port1.postMessage(null);
+  }));
+}
+
+afterEach(drainPostedMessages);
 
 afterAll((suite) => {
   sample();
   clearInterval(sampler);
+  pollPass.port1.close();
   const file = relative(process.cwd(), suite.file?.filepath ?? suite.name);
   const duration = `${longestGap.toFixed(1)} ms`;
   if (longestGap >= warnAtMs) {
