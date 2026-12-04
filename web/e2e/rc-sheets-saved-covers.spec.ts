@@ -9,6 +9,7 @@ if (BUILD_FEATURES.proRcSheets) {
    * table's covers clears both.
    */
   test.use({ appLocale: 'es' });
+  const HELD = ['C1', 'C2', 'C3', 'C4'];
 
   test('@smoke a project saved at the earlier 25 mm covers reopens at them, is held out of the schedule, and adopting the table clears it', async ({ pro: page }) => {
     await loadModel(page, 'rc-design-qa-8');
@@ -41,17 +42,25 @@ if (BUILD_FEATURES.proRcSheets) {
     await expect(unverified).toBeVisible();
     await expect(unverified).toContainText('Sin verificar, fuera de la planilla de doblado: ');
     const names = (await unverified.innerText()).replace('Sin verificar, fuera de la planilla de doblado: ', '').replace(/\.$/, '').split(', ');
-    expect(names.length).toBeGreaterThan(0);
-    for (const n of names) expect(n.trim().length).toBeGreaterThan(0);
+    expect(names).toEqual(HELD);
+    const view = ws.getByTestId('rc-schedule-view');
+    const scheduled = async () => {
+      for (const more of await view.getByTestId('rc-bbs-more').all()) if ((await more.innerText()).startsWith('+')) await more.click();
+      return view.getByTestId('rc-bbs-use').evaluateAll((bs) => bs.map((b) => b.firstChild?.textContent?.trim() ?? ''));
+    };
+    const before = await scheduled();
+    expect(before.length).toBeGreaterThan(0);
+    expect(before.filter((n) => HELD.includes(n))).toEqual([]);
 
     await ws.getByTestId('rc-covers-apply').click();
     await expect(notice).toHaveCount(0);
-    await expect(page.getByTestId('rc-building')).toHaveCount(0, { timeout: 180_000 }); // slow-ok: the new covers design every member again
+    await expect(page.getByTestId('rc-building')).toHaveCount(0, { timeout: 60_000 }); // slow-ok: the new covers design every member again
     await expect(page.getByTestId('rc-stale')).toHaveCount(0);
     await ws.getByTestId('rc-tab-schedule').click();
-    const view = ws.getByTestId('rc-schedule-view');
     await expect(view).toBeVisible();
     await expect.poll(() => view.getByTestId('rc-bbs-row').count(), { timeout: 60_000 }).toBeGreaterThan(0); // slow-ok: the redesign at the table covers fills the schedule again
     await expect(ws.getByTestId('rc-bbs-unverified')).toHaveCount(0);
+    const after = await scheduled();
+    expect(HELD.filter((n) => !after.includes(n))).toEqual([]);
   });
 }
