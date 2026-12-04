@@ -71,7 +71,7 @@
     <div class="br-bar" role="progressbar" aria-valuenow={Math.round(bridgeUi.progress * 100)} aria-valuemin="0" aria-valuemax="100" data-testid="bridge-progress">
       <div style:width="{Math.round(bridgeUi.progress * 100)}%"></div>
     </div>
-    <p class="pk-hint">{t('bridge.results.running')}</p>
+    <Hint text={t('bridge.results.running')} />
   {:else if bridgeUi.error}
     <p class="pk-warn" data-testid="bridge-error">{bridgeUi.error}</p>
   {:else if !r}
