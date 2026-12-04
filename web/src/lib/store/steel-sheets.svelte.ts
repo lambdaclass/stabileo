@@ -62,8 +62,18 @@ async function solveAsCalculate(): Promise<boolean> {
   const o = await runGlobalSolve();
   return o.ok && !!resultsStore.results3D && !designCombinationsWithheld();
 }
-/** How long the proposals work before letting the page draw, ms. */
-const SLICE_MS = 12;
+/** How long the proposals work at a time where the browser cannot say how idle it is, ms. */
+const SLICE_MS = 8;
+
+/**
+ * The next stretch the page is idle, and until when the proposals may work in it: the browser's
+ * idle callback where there is one, so the search never takes time the user is using.
+ */
+function nextIdle(): Promise<number> {
+  const ric = (globalThis as { requestIdleCallback?: (cb: (d: { timeRemaining(): number }) => void, o?: { timeout: number }) => number }).requestIdleCallback;
+  if (!ric) return new Promise((r) => setTimeout(() => r(performance.now() + SLICE_MS), 0));
+  return new Promise((r) => ric((d) => r(performance.now() + Math.max(1, d.timeRemaining())), { timeout: 500 }));
+}
 
 function createSteelSheets() {
   let sheet = $state.raw<SteelSheet | null>(null);
@@ -92,14 +102,12 @@ function createSteelSheets() {
       if (!fresh() || !readable()) { proposing = null; return; }
       try {
         const it = proposalSteps(code, g, criteria);
-        let r = it.next();
-        while (!r.done) {
-          const until = performance.now() + SLICE_MS;
-          while (!r.done && performance.now() < until) r = it.next();
-          if (r.done) break;
-          await nextFrame();
+        let r: IteratorResult<void, Proposal | null> | null = null;
+        while (!r?.done) {
+          const until = await nextIdle();
           if (run !== proposalRun) return;
           if (!fresh() || !readable()) { proposing = null; return; }
+          do r = it.next(); while (!r.done && performance.now() < until);
         }
         out.set(g.key, r.value);
       } catch (err) { if (!isEngineError(err)) throw err; out.set(g.key, null); }

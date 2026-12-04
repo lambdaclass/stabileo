@@ -1,8 +1,8 @@
 /**
- * The steel sheets, as a user reaches them: the shed's pieces by family in the full-screen sheets,
- * a piece opened in place to its checks and working, the code switched, and the cut list with its
- * links back to the pieces; on a small portal, a lighter profile chosen in place that fails once
- * solved again, and the proposals adopted as one undo step.
+ * The steel sheets, as a user reaches them, on a small portal: its pieces by family in the
+ * full-screen sheets, a piece opened in place to its checks and working, the code switched, the cut
+ * list with its links back to the pieces, a lighter profile chosen in place that fails once solved
+ * again, and the proposals adopted as one undo step. The shed, the gallery's 197 pieces, in @slow.
  */
 import { test, expect, solveModel, designPlace, withCrashGuard, CURRENT_STAMP } from './fixtures';
 import type { Page } from '@playwright/test';
@@ -57,26 +57,42 @@ async function openPortalSheets(page: Page): Promise<void> {
 }
 
 test.describe('the steel sheets', () => {
-  test('@smoke reads the shed by pieces, opens one to its working, switches the code and lists the cuts', async ({ pro: page }) => {
-    await openShedSheets(page);
-    await expect(page.getByTestId('steel-tab-column')).toHaveAttribute('aria-selected', 'true');
-    await expect(firstColumn(page)).toContainText('IPE 300');
-    await firstColumn(page).click();
+  test('@smoke reads a portal by pieces, opens one to its working, switches the code and lists the cuts', async ({ pro: page }) => {
+    await openPortalSheets(page);
+    await expect(page.getByTestId('steel-tab-beam')).toHaveAttribute('aria-selected', 'true');
+    const beam = page.locator('[data-testid="steel-piece-row"][data-key="p3"]');
+    await expect(beam).toContainText('IPE 300');
+    await beam.click();
     const detail = page.getByTestId('steel-piece-detail');
     await expect(detail.getByTestId('steel-piece-section')).toBeVisible();
-    await expect(detail.getByTestId('steel-member-sheet').or(detail.getByTestId('member-rows-sheet'))).toBeVisible();
-    await expect(detail).toContainText(/F\.2|E\.3|H\.1|G\.2/);
+    await expect(detail.getByTestId('steel-piece-elevation')).toBeVisible();
+    await expect(detail.getByTestId('steel-member-sheet').or(detail.getByTestId('member-rows-sheet')).first()).toBeVisible();
+    await expect(detail).toContainText(/F\.2|H\.1|G\.2/);
 
     await page.getByTestId('steel-sheets-workspace').getByTestId('steel-sheet-code').selectOption('en1993-1-1');
     await expect(page.getByTestId('steel-piece-detail')).toContainText(/6\.\d/, { timeout: 30_000 });
 
     await page.getByTestId('steel-tab-cut').click();
     const cut = page.getByTestId('steel-cut-list');
+    await expect(cut.getByTestId('steel-cut-mark')).toHaveCount(2);
+    await expect(cut.getByTestId('steel-cut-profile')).toContainText('IPE 300');
+    expect(Number(await cut.getByTestId('steel-cut-total-kg').textContent())).toBeGreaterThan(0);
+    await cut.getByTestId('steel-cut-piece').last().click();
+    await expect(page.getByTestId('steel-piece-detail')).toBeVisible();
+  });
+
+  test('@slow reads the shed by pieces in its three families, with the cut list of all of them', async ({ pro: page }) => {
+    await openShedSheets(page);
+    for (const tab of ['column', 'beam', 'brace']) {
+      await page.getByTestId(`steel-tab-${tab}`).click();
+      await expect(page.getByTestId('steel-piece-row').first()).toBeVisible();
+    }
+    await firstColumn(page).click();
+    await expect(page.getByTestId('steel-piece-detail')).toBeVisible();
+    await page.getByTestId('steel-tab-cut').click();
+    const cut = page.getByTestId('steel-cut-list');
     await expect(cut.getByTestId('steel-cut-mark').first()).toBeVisible();
     await expect(cut.getByTestId('steel-cut-profile').filter({ hasText: 'IPE' }).first()).toBeVisible();
-    expect(Number(await cut.getByTestId('steel-cut-total-kg').textContent())).toBeGreaterThan(0);
-    await cut.getByTestId('steel-cut-piece').first().click();
-    await expect(page.getByTestId('steel-piece-detail')).toBeVisible();
   });
 
   test('@smoke a lighter profile chosen in place fails once solved again, and adopting the proposals brings it back', async ({ pro: page }) => {
