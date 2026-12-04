@@ -1,4 +1,4 @@
-import { marketingAdminApi, type Acquisition, type MarketingSettings } from '../lib/api/marketing-admin';
+import { marketingAdminApi, type Acquisition, type MarketingSettings, type PeriodQuery } from '../lib/api/marketing-admin';
 import { adminAuth } from './admin-auth.svelte';
 
 function loader<T, A extends unknown[]>(fetch: (...args: A) => Promise<T>) {
@@ -43,17 +43,17 @@ export const marketingSettings = {
   reset: () => settingsLoader.reset(),
 };
 
-const acquisitionLoader = loader((days: number) => marketingAdminApi.acquisition({ days }));
-let acquisitionDays = $state(30);
+const acquisitionLoader = loader((period: PeriodQuery) => marketingAdminApi.acquisition(period));
+let acquisitionPeriod = $state<PeriodQuery>({ days: 30 });
 
 export const acquisition = {
   get data(): Acquisition | null { return acquisitionLoader.value; },
   get loading() { return acquisitionLoader.loading; },
   get error() { return acquisitionLoader.error; },
-  get days() { return acquisitionDays; },
-  load(days: number = acquisitionDays) {
-    acquisitionDays = days;
-    return acquisitionLoader.load(days);
+  get days() { return 'days' in acquisitionPeriod ? acquisitionPeriod.days : null; },
+  load(period: number | PeriodQuery = acquisitionPeriod) {
+    acquisitionPeriod = typeof period === 'number' ? { days: period } : period;
+    return acquisitionLoader.load(acquisitionPeriod);
   },
   reset: () => acquisitionLoader.reset(),
 };

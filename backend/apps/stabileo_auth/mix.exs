@@ -18,7 +18,8 @@ defmodule StabileoAuth.MixProject do
 
   def application do
     [
-      extra_applications: [:logger, :inets, :ssl]
+      extra_applications: [:logger, :inets, :ssl, :public_key],
+      mod: {StabileoAuth.Application, []}
     ]
   end
 
@@ -32,6 +33,7 @@ defmodule StabileoAuth.MixProject do
       {:phoenix, "~> 1.7"},
       {:joken, "~> 2.6"},
       {:assent, "~> 0.3"},
+      {:locus, "~> 2.3"},
       {:ssl_verify_fun, "~> 1.1"},
       {:certifi, "~> 2.4"},
       {:jason, "~> 1.4"}
