@@ -60,6 +60,8 @@ export class RatingTracker {
 export interface GirderCheck {
   /** A precast girder over one span, or a post-tensioned deck line along the whole bridge (span −1). */
   kind: 'girder' | 'strip' | 'spine';
+  /** Prestressed (pretensioned girder or post-tensioned deck); a reinforced concrete deck line has no stress checks. */
+  prestressed: boolean;
   line: number; span: number; t: number; length: number;
   losses: Losses | null;
   camber: { transfer: number; erection: number } | null;
@@ -177,7 +179,7 @@ function checkSpan(spec: BridgeSpec, line: LineResult, li: number, span: number,
 
   const cam = transferCamber(p, g, fci, ls.fpt, w, L);
   return {
-    kind: 'girder', line: li, span, t: line.t, length: L, losses: ls,
+    kind: 'girder', prestressed: true, line: li, span, t: line.t, length: L, losses: ls,
     camber: { transfer: cam.prestress + cam.weight, erection: 1.8 * cam.prestress + 1.85 * cam.weight },
     stations, rows, limits: lim, rating: rating.get(),
   };

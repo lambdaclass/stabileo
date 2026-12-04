@@ -4,7 +4,7 @@
  * analysis model is generated from it (`generate.ts`) and it travels with the project in the
  * model's `bridge` group (`apply.ts`).
  */
-import type { Alignment } from './alignment';
+import { planFromVertices, type Alignment, type PlanVertex } from './alignment';
 import { DEFAULT_CUSTOM_I, GIRDER_CATALOG, boxProps, iProps, strandSlots, type BoxDims, type IDims } from './girders';
 import { defaultProfile, defaultTendons, type TendonSpec } from './tendons';
 
@@ -87,6 +87,8 @@ export interface DesignSpec {
   fy: number;
   /** Deck longitudinal steel over continuous piers, cm² per metre of width. */
   deckSteelNeg: number;
+  /** Slab and box decks without tendons: longitudinal steel at the bottom and the top, cm² per metre of width. */
+  slabSteelBottom: number; slabSteelTop: number;
 }
 
 export interface BridgeSpec {
@@ -114,7 +116,7 @@ export function defaultBridgeSpec(): BridgeSpec {
   const spec: BridgeSpec = {
     version: 1,
     code: 'cirsoc801',
-    alignment: { x0: 0, y0: 0, bearing: 0, chainage: 0, plan: [{ kind: 'tangent', length: 60 }], profile: [{ s: 0, z: 0, curve: 0 }, { s: 60, z: 0, curve: 0 }] },
+    alignment: { x0: 0, y0: 0, bearing: 0, chainage: 0, plan: [{ kind: 'tangent', length: 60 }], profile: [{ s: 0, z: 0, curve: 0 }, { s: 60, z: 0, curve: 0 }], vertices: [{ x: 0, y: 0, r: 0 }, { x: 60, y: 0, r: 0 }] },
     spans: [30, 30],
     supports: [support('abutment', 'free'), support('pier', 'fixed'), support('abutment', 'free')],
     deck: {
@@ -130,12 +132,41 @@ export function defaultBridgeSpec(): BridgeSpec {
       humidity: 70, corrosion: 'moderate', topSteel: true,
     },
     loads: { wearing: 0.05, barrier: 7.5, utilities: 0, pedestrian: 3.6, adtt: 5000, climate: 'moderate', setTemp: 15, braking: true },
-    design: { stirrupLegs: 2, stirrupBar: 12, stirrupSpacing: 0.2, fy: 420, deckSteelNeg: 60 },
+    design: { stirrupLegs: 2, stirrupBar: 12, stirrupSpacing: 0.2, fy: 420, deckSteelNeg: 60, slabSteelBottom: 40, slabSteelTop: 30 },
     tendons: { count: 0, strands: 12, strand: 15.2, fpu: 1860, jack: 0.78, mu: 0.2, k: 0.0007, set: 6, ends: 'both', longTerm: 140, profile: [] },
     perSpan: 10,
   };
   spec.tendons = defaultTendons(spec, deckDepth(spec.deck), deckCentroid(spec.deck));
   return spec;
+}
+
+/** The strands kept inside another girder: rows only where it has slots, no more than fit, the harped group below its top. */
+export function fitStrands(s: BridgeSpec): void {
+  const g = girderDims(s.deck), slots = strandSlots(g), p = s.prestress;
+  p.rows = p.rows.flatMap((r) => {
+    const slot = slots.find((x) => Math.abs(x.y - r.y) < 1e-6);
+    if (!slot) return [];
+    const count = Math.min(r.count, slot.max);
+    return count > 0 ? [{ ...r, count, debondCount: Math.min(r.debondCount, count) }] : [];
+  });
+  p.harped.yEnd = Math.min(p.harped.yEnd, Math.round((g.h - 0.1) * 100) / 100);
+  p.harped.yHold = Math.min(p.harped.yHold, p.harped.yEnd - 0.05);
+}
+
+/** Draw the plan through `vertices`: the tangents, arcs, start point and bearing follow from them. */
+export function setPlanVertices(s: BridgeSpec, vertices: PlanVertex[]): void {
+  s.alignment.vertices = vertices.map((v) => ({ ...v }));
+  Object.assign(s.alignment, planFromVertices(vertices));
+}
+
+/** A plan of one straight leg stretched or shrunk to the bridge's length; any other plan is left as drawn. */
+export function fitStraightPlan(s: BridgeSpec): void {
+  const v = s.alignment.vertices;
+  const L = totalLength(s);
+  if (v && v.length === 2) {
+    const d = Math.atan2(v[1]!.y - v[0]!.y, v[1]!.x - v[0]!.x);
+    setPlanVertices(s, [v[0]!, { x: v[0]!.x + L * Math.cos(d), y: v[0]!.y + L * Math.sin(d), r: 0 }]);
+  } else if (!v && s.alignment.plan.length === 1 && s.alignment.plan[0]!.kind === 'tangent') s.alignment.plan[0]!.length = L;
 }
 
 /** Depth of a slab or box deck and the height of its centroid above the soffit. */
@@ -186,7 +217,7 @@ export function specIssues(s: BridgeSpec): SpecIssue[] {
     if (sp.kind === 'pier' && !(sp.pier.height > 0.5 && sp.pier.columns >= 1 && sp.pier.columnB > 0 && sp.pier.columnH > 0)) out.push({ key: 'pier', params: { n: i + 1 } });
   });
   if (s.supports[0]?.kind === 'pier' || s.supports.at(-1)?.kind === 'pier') out.push({ key: 'endsAreAbutments' });
-  if (!s.supports.some((sp) => sp.bearing === 'fixed' || sp.bearing === 'elastomeric' || (sp.kind === 'pier' && sp.bearing === 'guided'))) out.push({ key: 'noFixedBearing' });
+  if (!s.supports.some((sp) => sp.bearing === 'fixed' || sp.bearing === 'elastomeric')) out.push({ key: 'noFixedBearing' });
   const road = roadway(d);
   if (!(road.width >= 3)) out.push({ key: 'roadway' });
   if (!(d.width > 0 && d.slab > 0.1 && d.slab < 2)) out.push({ key: 'deckSection' });

@@ -10,7 +10,8 @@ import { checkGirders } from '../checks';
 import { bridgeReportHtml } from '../report';
 import { CONCRETE_ALPHA, LIVE_LOAD, brakingPerLane, reinforcedWeight } from '../codes';
 import { boxProps } from '../girders';
-import { defaultBridgeSpec, girderProps, type BridgeSpec } from '../spec';
+import { defaultBridgeSpec, fitStrands, girderProps, specIssues, type BridgeSpec } from '../spec';
+import { checkDeckLines } from '../checks-deck';
 
 const NAMES = { DC1: 'DC girders', DC2: 'DC slab', DC3: 'DC barriers', DW: 'DW', PS: 'PS', PSLT: 'PS long term', TU: 'TU', BR: 'BR' };
 
@@ -69,6 +70,23 @@ describe('a bridge in the model', () => {
     expect(abutment.tu.move / (CONCRETE_ALPHA * 30)).toBeLessThan(1.1);
   });
 
+  it('lets a guided bearing slide along the bridge and refuses a bridge nothing holds lengthwise', async () => {
+    const spec = defaultBridgeSpec();
+    spec.supports[0]!.bearing = 'guided';
+    const r = await analyzeBridge(spec, applyBridge(spec, NAMES, 'Bridge'));
+    expect(r.bearings.filter((b) => b.support === 0).every((b) => b.br.along < 1)).toBe(true);
+    expect(r.bearings.filter((b) => b.support === 1).reduce((n, b) => n + b.br.along, 0)).toBeGreaterThan(100);
+    spec.supports.forEach((s) => (s.bearing = 'guided'));
+    expect(specIssues(spec).map((i) => i.key)).toContain('noFixedBearing');
+  });
+
+  it('keeps the strands inside a smaller girder', () => {
+    const spec = defaultBridgeSpec();
+    spec.deck.girderType = 'AASHTO II';
+    fitStrands(spec);
+    expect(specIssues(spec)).toEqual([]);
+  });
+
   it('replaces what it wrote when applied again, keeps hand-drawn members, and undoes in one step', () => {
     const spec = defaultBridgeSpec();
     const n0 = modelStore.nodes.size;
@@ -107,6 +125,14 @@ describe('a bridge in the model', () => {
       const dc = r.bearings.reduce((n, b) => n + b.dead, 0);
       const weight = type === 'box' ? reinforcedWeight(30) * boxProps({ ...spec.deck.box, top: spec.deck.width }).a * 40 : reinforcedWeight(30) * 0.8 * 11 * 40;
       expect(dc / (weight + 2 * spec.loads.barrier * 40), type).toBeCloseTo(1, 1);
+      if (type === 'box') for (const k of [0, 1, 2]) expect(r.bearings.filter((b) => b.support === k), `support ${k}`).toHaveLength(2);
+      const checks = checkDeckLines(spec, r);
+      expect(checks.length, type).toBe(r.lines.length);
+      for (const c of checks) {
+        expect(c.prestressed).toBe(false);
+        expect(c.rows.map((x) => x.key)).toEqual(expect.arrayContaining(['flexure', 'flexureNeg', 'shear']));
+        expect(c.rows.every((x) => Number.isFinite(x.ratio) && x.capacity > 0)).toBe(true);
+      }
     }
   });
 });

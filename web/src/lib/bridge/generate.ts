@@ -210,7 +210,8 @@ export function generateBridge(spec: BridgeSpec): BridgePlan {
       ss.forEach((_, i) => cols.forEach((__, c) => { if (!(i === 0 && shared(k))) b.member({ i: sp[i]!, j: nodeKey('d', c, k, i), section: 'rigid', material: 'rigid', role: 'outrigger' }); }));
       if (k > 0 && !shared(k) && spec.supports[k]!.continuous) b.member({ i: `s0:${k - 1}:${n}`, j: sp[0]!, section: 'spine', material: 'girder', role: 'spine' });
       const w = d.box.bottom - d.box.tWeb;
-      bearingTops.push({ support: k, line: 0, top: sp[0]!, t: 0, s: ss[0]!, width: w }, { support: k + 1, line: 0, top: sp[n]!, t: 0, s: ss[n]!, width: w });
+      if (!shared(k)) bearingTops.push({ support: k, line: 0, top: sp[0]!, t: 0, s: ss[0]!, width: w });
+      bearingTops.push({ support: k + 1, line: 0, top: sp[n]!, t: 0, s: ss[n]!, width: w });
     });
     lines.push(sl);
   }
@@ -323,7 +324,7 @@ function substructure(b: Builder, spec: BridgeSpec, tops: BearingTop[], soffitDz
     const heading = planAt(al, s).heading;
     const across: [number, number, number] = [-Math.sin(heading), Math.cos(heading), 0];
     const twin = width > 0;
-    const a = twin ? Math.max(0.15, width * 0.3) : 0;
+    const a = !twin ? 0 : d.type === 'box' ? width / 2 : Math.max(0.15, width * 0.3);
     const feet = twin ? [a, -a] : [0];
     feet.forEach((off, f) => {
       const footTop = twin

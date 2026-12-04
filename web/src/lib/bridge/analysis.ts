@@ -32,10 +32,13 @@ export interface StationResult {
 }
 
 export interface LineResult { kind: IdLine['kind']; t: number; width: number; stations: StationResult[]; responses: Resp[] }
+/** A bearing's horizontal force (and its part along the bridge, the bearing's local y being across) and the movement of its top over its seat. */
+export interface Horizontal { h: number; along: number; move: number }
+
 /** A bearing's vertical reactions, and its horizontal force and movement under braking and per degree of uniform temperature. */
 export interface BearingResult {
   support: number; line: number; member: number; dead: number; dw: number; ll: Envelope;
-  br: { h: number; move: number }; tu: { h: number; move: number };
+  br: Horizontal; tu: Horizontal;
 }
 
 export interface BridgeResults { lines: LineResult[]; bearings: BearingResult[]; lanes: number; ms: number }
@@ -208,7 +211,7 @@ export async function analyzeBridge(spec: BridgeSpec, map: BridgeMap, o: RunOpti
     const horizontal = (k: CaseKey) => {
       const f = forces.get(k)?.get(b.member), el = modelStore.elements.get(b.member), m = moves.get(k);
       const top = el ? m?.get(el.nodeJ) : undefined, seat = el ? m?.get(el.nodeI) : undefined;
-      return { h: f ? Math.hypot(f.vyStart ?? 0, f.vzStart ?? 0) : 0, move: top && seat ? Math.hypot(top.ux - seat.ux, top.uy - seat.uy) : 0 };
+      return { h: f ? Math.hypot(f.vyStart ?? 0, f.vzStart ?? 0) : 0, along: f ? Math.abs(f.vzStart ?? 0) : 0, move: top && seat ? Math.hypot(top.ux - seat.ux, top.uy - seat.uy) : 0 };
     };
     return { ...b, dead, dw: -at(forces.get('DW'), b.member, 'start').n, ll: env, br: horizontal('BR'), tu: horizontal('TU') };
   });

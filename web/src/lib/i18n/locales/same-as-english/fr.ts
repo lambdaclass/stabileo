@@ -868,7 +868,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'admin.ads.spend.src.meta_api',
   'admin.ads.spend.src.import',
   'bridge.axis.kind',
-  'bridge.axis.arc',
   'bridge.axis.distance',
   'bridge.deck.props',
   'bridge.strands.corrosion',
@@ -879,4 +878,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'bridge.report.serviceI',
   'bridge.report.serviceIII',
   'bridge.report.article',
+  'bridge.plan.x',
+  'bridge.plan.y',
+  'bridge.plan.r',
 ];

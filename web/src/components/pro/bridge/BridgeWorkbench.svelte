@@ -101,11 +101,13 @@
   <div class="wb-body">
     {#if girder && c}
       <div class="wb-charts">
-        <BridgeChart title={t('bridge.wb.transfer')} unit="MPa" xs={girder.xs} series={girder.transfer.series} limits={girder.transfer.limits} testid="bridge-chart-transfer" />
-        <BridgeChart title={t('bridge.wb.service')} unit="MPa" xs={girder.xs} series={girder.service.series} limits={girder.service.limits} testid="bridge-chart-service" />
+        {#if c.prestressed}
+          <BridgeChart title={t('bridge.wb.transfer')} unit="MPa" xs={girder.xs} series={girder.transfer.series} limits={girder.transfer.limits} testid="bridge-chart-transfer" />
+          <BridgeChart title={t('bridge.wb.service')} unit="MPa" xs={girder.xs} series={girder.service.series} limits={girder.service.limits} testid="bridge-chart-service" />
+        {/if}
         <BridgeChart title={t('bridge.wb.flexure')} unit="kN·m" xs={girder.xs} series={girder.flexure} testid="bridge-chart-flexure" />
         <BridgeChart title={t('bridge.wb.shear')} unit="kN" xs={girder.xs} series={girder.shear} testid="bridge-chart-shear" />
-        <BridgeChart title={t('bridge.wb.prestress')} unit="kN" xs={girder.xs} series={girder.prestress} testid="bridge-chart-prestress" />
+        {#if c.prestressed}<BridgeChart title={t('bridge.wb.prestress')} unit="kN" xs={girder.xs} series={girder.prestress} testid="bridge-chart-prestress" />{/if}
       </div>
       <table class="wb-t" data-testid="bridge-wb-checks">
         <thead><tr><th>{t('bridge.wb.check')}</th><th>{t('bridge.wb.demand')}</th><th>{t('bridge.wb.capacity')}</th><th>η</th><th>s (m)</th></tr></thead>
