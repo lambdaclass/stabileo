@@ -685,7 +685,7 @@ fn reported_shear_operands_reproduce_nominal_capacity() {
     for tw in [0.0065938, 0.007, 0.002] {
         let m = member(json!({"Fy": 250.0, "h": 0.3, "tw": tw, "tf": 0.01}));
         let report = check_shear(&m, 1.0);
-        let row = &report.steps.iter().find(|step| step.key == "c301.g.vn").unwrap().params;
+        let row = &report.steps.iter().find(|step| step.key == "c301.g.vnPhi").unwrap().params;
         let operand = |name: &str| row[name].as_f64().unwrap();
         let displayed = 0.6 * operand("Fy") * operand("Aw") * operand("Cv") / 1000.0;
         assert_eq!((displayed * 100.0).round() / 100.0, operand("Vn"));

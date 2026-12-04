@@ -8,6 +8,8 @@
 #[path = "../common/mod.rs"]
 mod common;
 
+#[path = "../aisc360_examples.rs"]
+mod aisc360_examples;
 #[path = "../cirsoc301_check.rs"]
 mod cirsoc301_check;
 #[path = "../cirsoc301_inputs.rs"]

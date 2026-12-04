@@ -118,6 +118,26 @@ fn refuse(key: &str, params: &[(&str, P)]) -> Refusal {
 
 // ==================== Input ====================
 
+/// The specification a member is checked to. CIRSOC 301-2018 derives from ANSI/AISC 360-10;
+/// AISC 360-22 keeps its chapters and changes some of their expressions, which branch on this.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum Spec {
+    #[default]
+    #[serde(rename = "cirsoc301-2018")]
+    Cirsoc301,
+    #[serde(rename = "aisc360-22")]
+    Aisc360,
+}
+
+fn aisc(m: &Cirsoc301MemberData) -> bool {
+    m.spec == Spec::Aisc360
+}
+
+/// φc: 0,85 in CIRSOC 301-2018 (E.1), 0,90 in AISC 360-22 (E1).
+fn phi_c(m: &Cirsoc301MemberData) -> f64 {
+    if aisc(m) { 0.90 } else { PHI_C }
+}
+
 /// Section and member data. Field names follow the app's `SteelDesignParams`
 /// (note: `Iz` is the STRONG axis there, `Iy` the weak one).
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -204,6 +224,12 @@ pub struct Cirsoc301MemberData {
     /// A cable or solid round bar pretensioned so it stays in tension: D.1 waives its limit.
     #[serde(default)]
     pub pretensioned: Option<bool>,
+    #[serde(default)]
+    pub spec: Spec,
+    /// Distance from the largest shear to zero shear, m, for the shear buckling of round tubes
+    /// (G.5, AISC G5). Absent: the member's length, the larger and so lower reading.
+    #[serde(rename = "Lv", default)]
+    pub lv: Option<f64>,
 }
 
 /// A compression element for Q (§E.7). `b`, `t` in m.
@@ -547,7 +573,7 @@ fn effective_net_area<T: Real>(m: &Cirsoc301MemberData, st: &mut Steps) -> Resul
             return Err(refuse("xBarInvalid", &[]));
         }
         let raw: T = ex::<T>(1.0) - q(ex::<T>(xb), ex(len));
-        let mut u = raw.min(lit(0.9));
+        let mut u = if aisc(m) { raw } else { raw.min(lit(0.9)) };
         st.push(
             "d.uShearLag",
             &[("xBar", P::Operand(xb * 1000.0)), ("L", P::Operand(len * 1000.0)), ("raw", n(raw.mid(), 3)), ("U", n(u.mid(), 3))],
@@ -652,6 +678,9 @@ fn slender_reduction<T: Real>(
 ) -> Result<QResult<T>, Refusal> {
     let (fy, e) = (m.fy, m.e);
     let one: T = ex(1.0);
+    if aisc(m) {
+        return Ok(QResult { q: one, qs: one, qa: one, slender: false, unit: true });
+    }
     if shape == Shape::Chs {
         let dt = m.h / m.tw;
         let lim = 0.11 * e / fy;
@@ -857,7 +886,7 @@ fn torsional_buckling<T: Real>(
     let fez = q(q(pi2::<T>() * e * ex(cw), kzl * kzl) + g * ex(j), a * ro2);
     st.push("e.e4Geometry", &[("e0", n(e0 * 1000.0, 1)), ("ro2", n(ro2.mid() * 1e4, 2)), ("H", n(hh.mid(), 3))]);
     let ry = q(iy, a).sqrt();
-    if shape == Shape::T && q_unit {
+    if shape == Shape::T && q_unit && !aisc(m) {
         let fey = q(pi2::<T>() * e, (q(ex::<T>(ky) * ex(m.l), ry)).sq());
         let fcry = fcr_of(m.fy, ex(1.0), fey);
         let fcrz = q(g * ex(j), a * ro2);
@@ -969,15 +998,104 @@ fn finish_compression<T: Real>(
             (fcr_flex.min(ft), if gov { "E.4" } else { "E.3" })
         }
     };
-    Ok(pn_from_fcr(m.a, fcr, fe, klr, qv, clause, st))
+    pn_from_fcr(m, shape, m.a, fcr, fe, klr, qv, clause, st)
 }
 
-fn pn_from_fcr<T: Real>(a: f64, fcr: T, fe: T, klr: T, qv: T, clause: &'static str, st: &mut Steps) -> CompressionCap<T> {
+#[allow(clippy::too_many_arguments)]
+fn pn_from_fcr<T: Real>(
+    m: &Cirsoc301MemberData,
+    shape: Shape,
+    a: f64,
+    fcr: T,
+    fe: T,
+    klr: T,
+    qv: T,
+    clause: &'static str,
+    st: &mut Steps,
+) -> Result<CompressionCap<T>, Refusal> {
     let ag_mm2 = ex::<T>(a) * lit(1e6);
+    if aisc(m) {
+        let ae = effective_area_e7(m, shape, fcr, a, st)?;
+        let ae_mm2 = ae * lit(1e6);
+        let reduced = ae.lt(ex(a)) != Tri::False;
+        let pn = fcr * ae_mm2.dv(lit(1000.0));
+        let phi_pn = lit::<T>(phi_c(m)) * pn;
+        st.push("e.pnAe", &[("Fcr", n(fcr.mid(), 1)), ("Ae", n(ae_mm2.mid(), 0)), ("Pn", n(pn.mid(), 2)), ("phiPn", n(phi_pn.mid(), 2))]);
+        let clause = if reduced && clause == "E.3" { "E.7" } else { clause };
+        return Ok(CompressionCap { phi_pn, klr, fe, fcr, q: q(ae, ex(a)), clause });
+    }
     let pn = fcr * ag_mm2.dv(lit(1000.0));
-    let phi_pn = lit::<T>(PHI_C) * pn;
+    let phi_pn = lit::<T>(phi_c(m)) * pn;
     st.push("e.pn", &[("Fcr", n(fcr.mid(), 1)), ("Ag", n(ag_mm2.mid(), 0)), ("Pn", n(pn.mid(), 2)), ("phiPn", n(phi_pn.mid(), 2))]);
-    CompressionCap { phi_pn, klr, fe, fcr, q: qv, clause }
+    Ok(CompressionCap { phi_pn, klr, fe, fcr, q: qv, clause })
+}
+
+/// AISC 360-22 E7: the effective area under the critical stress `fcr` of E3, E4 or E5, m².
+/// Each element of Table B4.1a with λ > λr·√(Fy/Fcr) keeps be = b·(1 − c1·√(Fel/Fcr))·√(Fel/Fcr),
+/// Fel = (c2·λr/λ)²·Fy (E7-3, E7-5), with c1, c2 of Table E7.1; a round tube, the area of E7-7.
+fn effective_area_e7<T: Real>(m: &Cirsoc301MemberData, shape: Shape, fcr: T, area: f64, st: &mut Steps) -> Result<T, Refusal> {
+    let (fy, e) = (m.fy, m.e);
+    let ag: T = ex(area);
+    if shape == Shape::Chs {
+        let dt = m.h / m.tw;
+        let lim = 0.11 * e / fy;
+        if dt <= lim {
+            st.push("e.chsCompact", &[("Dt", n(dt, 1)), ("lim", n(lim, 1))]);
+            return Ok(ag);
+        }
+        if dt > 0.45 * e / fy {
+            return Err(refuse("chsTooSlender", &[("Dt", n(dt, 1)), ("lim", n(0.45 * e / fy, 1))]));
+        }
+        let factor: T = q(lit::<T>(0.038) * ex(e), ex::<T>(fy) * ex(dt)) + q(ex::<T>(2.0), ex(3.0));
+        st.push("e.chsAe", &[("Dt", n(dt, 1)), ("factor", n(factor.mid(), 3))]);
+        return Ok(factor.min(ex(1.0)) * ag);
+    }
+    let Some(elems) = compression_elements(m, shape) else {
+        return Err(unknown_shape(m));
+    };
+    let r = (e / fy).sqrt();
+    let kc = kc_of(web_clear_height_mm(m), m.tw * 1000.0);
+    let mut lost: T = ex(0.0);
+    let mut any = false;
+    for elm in &elems {
+        if !(elm.b > 0.0 && elm.t > 0.0 && elm.count.is_finite() && elm.count >= 0.0) {
+            return Err(refuse("elementInvalid", &[("kind", s(elm.kind.clone()))]));
+        }
+        let (lam_r, c1, c2, case) = match elm.kind.as_str() {
+            "unstiffenedRolled" => (0.56 * r, 0.22, 1.49, 1.0),
+            "unstiffenedWelded" => (0.64 * (kc * e / fy).sqrt(), 0.22, 1.49, 2.0),
+            "angle" => (0.45 * r, 0.22, 1.49, 3.0),
+            "teeStem" => (0.75 * r, 0.22, 1.49, 4.0),
+            "stiffened" => (1.49 * r, 0.18, 1.31, 5.0),
+            "tubeWall" => (1.40 * r, 0.20, 1.38, 6.0),
+            other => return Err(refuse("elementInvalid", &[("kind", s(other))])),
+        };
+        let lam = elm.b / elm.t;
+        let lam_t: T = q(ex::<T>(elm.b), ex(elm.t));
+        let limit = lit::<T>(lam_r) * q(ex::<T>(fy), fcr).sqrt();
+        let full = lam_t.le(limit);
+        if full == Tri::True {
+            continue;
+        }
+        let fel = (q(lit::<T>(c2 * lam_r), lam_t)).sq() * ex(fy);
+        let root = q(fel, fcr).sqrt();
+        let be = ex::<T>(elm.b) * (ex::<T>(1.0) - lit::<T>(c1) * root) * root;
+        let part = branch(full, || ex(0.0), || ex::<T>(elm.count) * (ex::<T>(elm.b) - be.min(ex(elm.b))) * ex(elm.t));
+        lost = lost + part;
+        any = true;
+        st.push(
+            "e.e7Element",
+            &[("kind", s(elm.kind.clone())), ("case", n(case, 0)), ("bt", n(lam, 1)), ("lamR", n(lam_r, 1)), ("lim", n(limit.mid(), 1)), ("c1", n(c1, 2)), ("c2", n(c2, 2)), ("Fel", n(fel.mid(), 1)), ("be", n(be.mid() * 1000.0, 1)), ("b", n(elm.b * 1000.0, 1))],
+        );
+    }
+    if !any {
+        st.push("e.e7Full", &[]);
+    }
+    let ae = ag - lost;
+    if ex::<T>(0.0).lt(ae) != Tri::True {
+        return Err(refuse("qNonPositive", &[("Qa", n(q(ae, ag).mid(), 3)), ("lost", n(lost.mid() * 1e6, 0)), ("A", n(area * 1e6, 0))]));
+    }
+    Ok(ae)
 }
 
 // ==================== Angles (§E.5, §E.6, E.4) ====================
@@ -1177,7 +1295,7 @@ fn angle_compression<T: Real>(m: &Cirsoc301MemberData, shape: Shape, st: &mut St
             st.push("e.e4Governs", &[("Fcr", n(ft.mid(), 1))]);
         }
         let fcr = fcr_flex.min(ft);
-        return Ok(pn_from_fcr(a_strength, fcr, fe, klr, qv, if gov { "E.4" } else { "E.5" }, st));
+        return pn_from_fcr(m, shape, a_strength, fcr, fe, klr, qv, if gov { "E.4" } else { "E.5" }, st);
     }
 
     // ── Double angle: two equal angles back to back. ──
@@ -1202,7 +1320,12 @@ fn angle_compression<T: Real>(m: &Cirsoc301MemberData, shape: Shape, st: &mut St
     let a_ri = a_sp / ri;
     // E.6.2.1: modified slenderness about the free axis y.
     let contact = gap <= 1e-9;
-    let (klr_m, eq) = if conn == "snugBolts" {
+    if aisc(m) && conn == "snugBolts" {
+        return Err(refuse("e6SnugAisc", &[]));
+    }
+    let (klr_m, eq) = if aisc(m) {
+        if a_ri <= 40.0 { (klr_o, "E6-2a") } else { ((klr_o * klr_o + (0.50 * a_ri).powi(2)).sqrt(), "E6-2b") }
+    } else if conn == "snugBolts" {
         ((klr_o * klr_o + a_ri * a_ri).sqrt(), "E.6.1")
     } else if a_ri <= 20.0 {
         (klr_o, "E.6.2a")
@@ -1257,7 +1380,7 @@ fn angle_compression<T: Real>(m: &Cirsoc301MemberData, shape: Shape, st: &mut St
     let hh = 1.0 - yo * yo / ro2;
     let fcry = fcr_of(fy, ex(1.0), q(pi2::<T>() * ex(e), ex::<T>(klr_m * klr_m)));
     let fcrz: T = q(ex::<T>(g) * ex(2.0 * p.j), ex::<T>(area) * ex(ro2));
-    let ft = if qr.unit {
+    let ft = if qr.unit && !aisc(m) {
         let v = ftb_combine(fcry, fcrz, ex(hh));
         st.push("e.e4Tee", &[("Fcry", n(fcry.mid(), 1)), ("Fcrz", n(fcrz.mid(), 1)), ("Fcr", n(v.mid(), 1))]);
         v
@@ -1275,7 +1398,7 @@ fn angle_compression<T: Real>(m: &Cirsoc301MemberData, shape: Shape, st: &mut St
         st.push("e.e4Governs", &[("Fcr", n(ft.mid(), 1))]);
     }
     let fcr = fcr_flex.min(ft);
-    Ok(pn_from_fcr(2.0 * a_strength, fcr, fe, klr, qv, if gov { "E.4" } else { "E.6" }, st))
+    pn_from_fcr(m, shape, 2.0 * a_strength, fcr, fe, klr, qv, if gov { "E.4" } else { "E.6" }, st)
 }
 
 /// Distance from the back face (outer face of the leg placed against the other angle) to
@@ -1330,6 +1453,10 @@ pub fn slenderness_limit(m: &Cirsoc301MemberData, compression: bool) -> Option<(
 }
 
 fn check_slenderness_t(m: &Cirsoc301MemberData, compression: bool, trace: bool) -> Option<CheckOutcome> {
+    // AISC 360-22 states the limits as recommendations (User Notes to D1 and E2), not checks.
+    if aisc(m) {
+        return None;
+    }
     let (limit, clause) = slenderness_limit(m, compression)?;
     let klr = member_klr::<f64>(m)?;
     let mut st = Steps::new(trace);
@@ -1509,6 +1636,73 @@ fn ltb_f22<T: Real>(m: &Cirsoc301MemberData, mp: T, fl: f64, st: &mut Steps) -> 
     Ok((mn, lp.mid() / 1000.0, lr.mid() / 1000.0))
 }
 
+/// AISC 360-22 F2.2: lateral-torsional buckling of a compact I or channel (F2-2 to F2-8), with
+/// the load height of Commentary F1 on Cb: a load on the top flange divides it by 1,4.
+fn ltb_f2_aisc<T: Real>(m: &Cirsoc301MemberData, mp: T, channel: bool, st: &mut Steps) -> Result<(T, f64, f64), Refusal> {
+    let (fy, e) = (m.fy, m.e);
+    let top = match m.load_position.as_deref() {
+        None | Some("topFlange") => true,
+        Some("web") => false,
+        Some(other) => return Err(refuse("loadPositionUnknown", &[("pos", s(other))])),
+    };
+    let (d, bf, tf, tw) = (m.h * 1000.0, m.b * 1000.0, m.tf * 1000.0, m.tw * 1000.0);
+    let a = m.a * 1e6;
+    let iy = m.i_weak * 1e12;
+    let sx = sx_of(m) * 1e9;
+    let ho = d - tf;
+    let ry: T = q(ex::<T>(iy), ex(a)).sqrt();
+    let lb = m.lb * 1000.0;
+    let cb0 = m.cb.unwrap_or(1.0);
+    let cbt: T = if top { q(ex::<T>(cb0), lit(1.4)) } else { ex(cb0) };
+    match m.cb {
+        Some(c) => st.push("f.cbComputed", &[("Cb", n(c, 3))]),
+        None => st.push("f.cbDefault", &[]),
+    }
+    st.push(if top { "f.aiscLoadTop" } else { "f.aiscLoadWeb" }, &[("Cb", n(cbt.mid(), 3))]);
+    let lp: T = lit::<T>(1.76) * ry * q(ex::<T>(e), ex(fy)).sqrt();
+    st.push("f.aiscLp", &[("ry", n(ry.mid(), 1)), ("Lp", n(lp.mid(), 0))]);
+    st.push("f.lb", &[("Lb", n(lb, 0))]);
+    let lbt: T = ex(lb);
+    let plateau = lbt.le(lp);
+    if plateau == Tri::True {
+        st.push("f.plateau", &[("Mp", n(mp.mid(), 2))]);
+        return Ok((mp, lp.mid() / 1000.0, lp.mid() / 1000.0));
+    }
+    let j = m.j.unwrap_or(0.0) * 1e12;
+    if !(j > 0.0) {
+        return Err(refuse("ltbNoJ", &[]));
+    }
+    let cw = m.cw.unwrap_or(0.0) * 1e18;
+    let rts: T = if cw > 0.0 {
+        (q(ex::<T>(iy) * ex(cw), ex::<T>(1.0)).sqrt().dv(ex(sx))).sqrt()
+    } else if channel {
+        return Err(refuse("ltbNoCw", &[]));
+    } else {
+        q(ex::<T>(bf), (ex::<T>(12.0) * (ex::<T>(1.0) + q(ex::<T>((d - 2.0 * tf) * tw), ex::<T>(6.0 * bf * tf)))).sqrt())
+    };
+    let c: T = if channel { q(ex::<T>(ho), ex(2.0)) * q(ex::<T>(iy), ex(cw)).sqrt() } else { ex(1.0) };
+    let jc = q(ex::<T>(j) * c, ex::<T>(sx) * ex(ho));
+    let fl: T = lit::<T>(0.7) * ex(fy);
+    let et: T = ex(e);
+    let lr = lit::<T>(1.95) * rts * q(et, fl) * (jc + (jc * jc + lit::<T>(6.76) * (q(fl, et)).sq()).sqrt()).sqrt();
+    let mr = fl * ex::<T>(sx).dv(lit(1e6));
+    st.push("f.aiscLr", &[("rts", n(rts.mid(), 1)), ("c", n(c.mid(), 3)), ("ho", n(ho, 1)), ("Lr", n(lr.mid(), 0)), ("Mr", n(mr.mid(), 2)), ("cw", s(if cw > 0.0 { "yes" } else { "no" }))]);
+    let inel = || (cbt * (mp - (mp - mr) * q(lbt - lp, lr - lp))).min(mp);
+    let elastic = || {
+        let lr2 = (q(lbt, rts)).sq();
+        let fcr = q(cbt * pi2::<T>() * et, lr2) * (ex::<T>(1.0) + lit::<T>(0.078) * jc * lr2).sqrt();
+        (fcr * ex::<T>(sx).dv(lit(1e6))).min(mp)
+    };
+    let c2 = lbt.le(lr);
+    let mn = branch(plateau, || mp, || branch(c2, inel, elastic));
+    if c2 != Tri::False {
+        st.push("f.ltbInelastic", &[("Mn", n(mn.mid(), 2))]);
+    } else {
+        st.push("f.aiscLtbElastic", &[("Mn", n(mn.mid(), 2))]);
+    }
+    Ok((mn, lp.mid() / 1000.0, lr.mid() / 1000.0))
+}
+
 /// rt of F.4.10 (I) or F.4.11 (channel), mm.
 fn rt_of<T: Real>(m: &Cirsoc301MemberData, channel: bool) -> Option<T> {
     let (d, bf, tf, tw) = (m.h * 1000.0, m.b * 1000.0, m.tf * 1000.0, m.tw * 1000.0);
@@ -1522,6 +1716,9 @@ fn rt_of<T: Real>(m: &Cirsoc301MemberData, channel: bool) -> Option<T> {
         return Some(q((ex::<T>(m.i_weak * 1e12) * ex(cw)).sqrt(), ex(sx_of(m) * 1e9)).sqrt());
     }
     let aw: T = q(ex::<T>(hw) * ex(tw), ex::<T>(bf) * ex(tf));
+    if aisc(m) {
+        return Some(q(ex::<T>(bf), (ex::<T>(12.0) * (ex::<T>(1.0) + q(aw, ex(6.0)))).sqrt()));
+    }
     let inner = q(ex::<T>(ho), ex(d)) + aw * q(ex::<T>(hw) * ex(hw), ex::<T>(6.0) * ex(ho) * ex(d));
     Some(q(ex::<T>(bf), (ex::<T>(12.0) * inner).sqrt()))
 }
@@ -1533,26 +1730,27 @@ fn strong_axis_flexure<T: Real>(m: &Cirsoc301MemberData, channel: bool, st: &mut
     let ho = d - tf;
     let sx = sx_of(m) * 1e9;
     let zx = zx_of(m) * 1e9;
-    let fr = if built_up(m) { FR_WELDED } else { FR_ROLLED };
+    // AISC 360-22 takes FL = 0,7·Fy throughout (F2-6, F3, F4-6c); CIRSOC 301-2018, Fy − Fr.
+    let fr = if aisc(m) { 0.3 * fy } else if built_up(m) { FR_WELDED } else { FR_ROLLED };
     let fl = fy - fr;
     let sq_ef = (e / fy).sqrt();
     let kc = kc_of(hw, tw);
     let (fyt, sxt) = (ex::<T>(fy), ex::<T>(sx));
 
-    // F.2.1: Mp = Fy Zx ≤ 1,5 My.
+    // F.2.1: Mp = Fy Zx ≤ 1,5 My. AISC F2-1: Mp = Fy Zx.
     let mp_unc = fyt * ex::<T>(zx).dv(lit(1e6));
     let my = fyt * sxt.dv(lit(1e6));
-    let mp = mp_unc.min(lit::<T>(1.5) * my);
+    let mp = if aisc(m) { mp_unc } else { mp_unc.min(lit::<T>(1.5) * my) };
     st.push("f.moduli", &[("Zx", n(zx, 0)), ("Sx", n(sx, 0))]);
     st.push(
-        if 1.5 * my.mid() < mp_unc.mid() { "f.mpCapped" } else { "f.mpPlastic" },
+        if !aisc(m) && 1.5 * my.mid() < mp_unc.mid() { "f.mpCapped" } else { "f.mpPlastic" },
         &[("Mp", n(mp.mid(), 2)), ("ratio", n(zx / sx, 3))],
     );
 
-    // Tabla B.4.1b.
+    // Tabla B.4.1b; AISC Table B4.1b cases 10 (rolled) and 11 (built-up).
     let lam_f = if channel { bf / tf } else { bf / (2.0 * tf) };
     let lam_pf = 0.38 * sq_ef;
-    let lam_rf = if built_up(m) { 0.95 * (kc * e / fl).sqrt() } else { 0.83 * (e / (0.7 * fy)).sqrt() };
+    let lam_rf = if built_up(m) { 0.95 * (kc * e / fl).sqrt() } else if aisc(m) { 1.0 * sq_ef } else { 0.83 * (e / (0.7 * fy)).sqrt() };
     let lam_w = hw / tw;
     let lam_pw = 3.76 * sq_ef;
     let lam_rw = 5.70 * sq_ef;
@@ -1570,13 +1768,13 @@ fn strong_axis_flexure<T: Real>(m: &Cirsoc301MemberData, channel: bool, st: &mut
             let mr = flt * sxt.dv(lit(1e6));
             return Some(LimitState { name: "flbNoncompact", mn: mmax - (mmax - mr) * ex::<T>((lam_f - lam_pf) / (lam_rf - lam_pf)) });
         }
-        let k: T = if built_up(m) || wclass != "compact" { lit::<T>(0.9) * ex(kc) } else { lit(0.69) };
+        let k: T = if aisc(m) || built_up(m) || wclass != "compact" { lit::<T>(0.9) * ex(kc) } else { lit(0.69) };
         Some(LimitState { name: "flbSlender", mn: k * ex::<T>(e) * q(sxt, ex(lam_f * lam_f)).dv(lit(1e6)) })
     };
 
     if wclass == "compact" {
         let clause = if fclass == "compact" { "F.2" } else { "F.3" };
-        let (mn_ltb, lp, lr) = ltb_f22(m, mp, fl, st).map_err(|r| (r, clause))?;
+        let (mn_ltb, lp, lr) = if aisc(m) { ltb_f2_aisc(m, mp, channel, st) } else { ltb_f22(m, mp, fl, st) }.map_err(|r| (r, clause))?;
         let mut states = vec![LimitState { name: if fclass == "compact" { "plasticLtb" } else { "ltb" }, mn: mn_ltb }];
         if let Some(f) = flb(mp) {
             states.push(f);
@@ -1592,8 +1790,12 @@ fn strong_axis_flexure<T: Real>(m: &Cirsoc301MemberData, channel: bool, st: &mut
     let (et, sq_eft) = (ex::<T>(e), q(ex::<T>(e), ex(fy)).sqrt());
 
     if wclass == "noncompact" {
-        // §F.4 (doubly symmetric: Sxc = Sxt, Iyc/Iy = 0,5).
+        // §F.4 (doubly symmetric: Sxc = Sxt, Iyc/Iy = 0,5). AISC F4 covers I-shaped members only.
+        if aisc(m) && channel {
+            return Err((refuse("f4ChannelAisc", &[]), "F4"));
+        }
         let myc = my;
+        let mp = if aisc(m) { mp.min(lit::<T>(1.6) * my) } else { mp };
         let mpmyc = q(mp, myc);
         let rpc = (mpmyc - (mpmyc - ex(1.0)) * ex::<T>((lam_w - lam_pw) / (lam_rw - lam_pw))).min(mpmyc);
         let rm = rpc * myc;
@@ -1651,10 +1853,11 @@ fn strong_axis_flexure<T: Real>(m: &Cirsoc301MemberData, channel: bool, st: &mut
     let lp = lit::<T>(1.10) * rt * sq_eft;
     let lr = T::pi() * rt * q(et, ex(fy - fr)).sqrt();
     let fy_t: T = ex(fy);
-    let frt: T = ex(fr);
+    // CIRSOC F.5.3 steps down by Fy − Fr; AISC F5-3, by 0,3·Fy (Fy − FL).
+    let frt: T = if aisc(m) { ex(fl) } else { ex(fr) };
     let fcr_ltb = branch(
         lr.lt(lbt),
-        || (q(lit::<T>(1_970_000.0) * cbt, (q(lbt, rt)).sq())).min(fy_t),
+        || (q(if aisc(m) { pi2::<T>() * et * cbt } else { lit::<T>(1_970_000.0) * cbt }, (q(lbt, rt)).sq())).min(fy_t),
         || branch(lp.lt(lbt), || (cbt * (fy_t - (fy_t - frt) * q(lbt - lp, lr - lp))).min(fy_t), || fy_t),
     );
     let lam_rf12 = 0.95 * (kc * e / fl).sqrt();
@@ -1687,7 +1890,7 @@ fn weak_axis_flexure<T: Real>(m: &Cirsoc301MemberData, channel: bool, st: &mut S
     let zy = zy_of(m) * 1e9;
     let sy = sy_of(m) * 1e9;
     let fyt: T = ex(fy);
-    let mp = (fyt * ex(zy)).min(lit::<T>(1.5) * fyt * ex(sy)).dv(lit(1e6));
+    let mp = (fyt * ex(zy)).min(lit::<T>(if aisc(m) { 1.6 } else { 1.5 }) * fyt * ex(sy)).dv(lit(1e6));
     st.push("f.weakModuli", &[("Zy", n(zy, 0)), ("Sy", n(sy, 0))]);
     st.push("f.weakMp", &[("Mp", n(mp.mid(), 2))]);
     st.push("f.weakNoLtb", &[]);
@@ -1732,41 +1935,9 @@ pub struct ShearCap<T> {
     pub clause: &'static str,
 }
 
-/// §G: φv·Vn, kN. G.2 for webs; G.4 for angle legs (the shorter leg: Vu is the envelope
-/// of both shear components).
-pub fn shear_capacity<T: Real>(m: &Cirsoc301MemberData, st: &mut Steps) -> ShearCap<T> {
-    let (fy, e) = (m.fy, m.e);
-    st.push("g.title", &[]);
-    let shape = shape_of(m.shape.as_deref());
-    if let (Some(Shape::SingleAngle | Shape::DoubleAngle), Some(a)) = (shape, &m.angle) {
-        let k = if shape == Some(Shape::DoubleAngle) { 2.0 } else { 1.0 };
-        let b = a.leg_short * 1000.0;
-        let t = a.t * 1000.0;
-        let aw = k * b * t;
-        let bt = b / t;
-        let kv = 1.2;
-        let lim = (kv * e / fy).sqrt();
-        let btt: T = ex(bt);
-        let limt: T = q(ex::<T>(kv) * ex(e), ex(fy)).sqrt();
-        let cv = branch(
-            btt.le(lit::<T>(1.10) * limt),
-            || ex(1.0),
-            || branch(btt.le(lit::<T>(1.37) * limt), || q(lit::<T>(1.10) * limt, btt), || q(lit::<T>(1.51) * ex(e) * ex(kv), btt * btt * ex(fy))),
-        );
-        let vn = lit::<T>(0.6) * ex::<T>(fy) * ex::<T>(aw) * cv.dv(lit(1000.0));
-        let phi = lit::<T>(PHI_V) * vn;
-        st.push("g.angle", &[("b", n(b, 1)), ("t", n(t, 1)), ("Aw", P::Operand(aw)), ("bt", n(bt, 1)), ("lim", n(1.10 * lim, 1)), ("Cv", n(cv.mid(), 3))]);
-        st.push("g.vn", &[("Fy", P::Operand(fy)), ("Aw", P::Operand(aw)), ("Cv", P::Operand(cv.mid())), ("Vn", n(vn.mid(), 2)), ("phiVn", n(phi.mid(), 2))]);
-        return ShearCap { phi_vn: phi, cv, clause: "G.4" };
-    }
-    let d = m.h * 1000.0;
-    let tw = m.tw * 1000.0;
-    let tf = m.tf * 1000.0;
-    let hw = d - 2.0 * tf;
-    let aw = (if built_up(m) { hw } else { d }) * tw;
-    st.push("g.web", &[("d", n(d, 1)), ("tw", n(tw, 1)), ("Aw", P::Operand(aw)), ("htw", n(hw / tw, 1))]);
-    let htw: T = q(ex::<T>(hw), ex(tw));
-    let kv = 5.0;
+/// Cv (CIRSOC G.2.1(a)) or Cv2 (AISC G2.2): 1 up to 1,10·√(kv·E/Fy), then inelastic up to
+/// 1,37·√(kv·E/Fy), elastic beyond.
+fn cv_three<T: Real>(htw: T, kv: f64, e: f64, fy: f64) -> (T, &'static str) {
     let lim: T = q(ex::<T>(kv) * ex(e), ex(fy)).sqrt();
     let c1 = htw.le(lit::<T>(1.10) * lim);
     let c2 = htw.le(lit::<T>(1.37) * lim);
@@ -1775,12 +1946,93 @@ pub fn shear_capacity<T: Real>(m: &Cirsoc301MemberData, st: &mut Steps) -> Shear
         || ex(1.0),
         || branch(c2, || q(lit::<T>(1.10) * lim, htw), || q(lit::<T>(1.51) * ex(e) * ex(kv), htw * htw * ex(fy))),
     );
-    let key = if c1 == Tri::True { "g.cv1" } else if c2 == Tri::True { "g.cvInelastic" } else { "g.cvElastic" };
-    st.push(key, &[("htw", n(htw.mid(), 1)), ("lim", n((lit::<T>(1.10) * lim).mid(), 1)), ("Cv", n(cv.mid(), 3))]);
+    (cv, if c1 == Tri::True { "g.cv1" } else if c2 == Tri::True { "g.cvInelastic" } else { "g.cvElastic" })
+}
+
+/// Vn = 0,6·Fy·Aw·Cv and φv·Vn with the given φv, kN; Aw in mm².
+fn web_shear<T: Real>(fy: f64, aw: f64, cv: T, phi: f64, clause: &'static str, st: &mut Steps) -> ShearCap<T> {
     let vn = lit::<T>(0.6) * ex::<T>(fy) * ex::<T>(aw) * cv.dv(lit(1000.0));
-    let phi = lit::<T>(PHI_V) * vn;
-    st.push("g.vn", &[("Fy", P::Operand(fy)), ("Aw", P::Operand(aw)), ("Cv", P::Operand(cv.mid())), ("Vn", n(vn.mid(), 2)), ("phiVn", n(phi.mid(), 2))]);
-    ShearCap { phi_vn: phi, cv, clause: "G.2" }
+    let phi_vn = lit::<T>(phi) * vn;
+    st.push("g.vnPhi", &[("Fy", P::Operand(fy)), ("Aw", P::Operand(aw)), ("Cv", P::Operand(cv.mid())), ("Vn", n(vn.mid(), 2)), ("phi", n(phi, 2)), ("phiVn", n(phi_vn.mid(), 2))]);
+    ShearCap { phi_vn, cv, clause }
+}
+
+/// §G: φv·Vn, kN, along the section's depth. CIRSOC 301-2018: G.2 for webs (both of a box),
+/// G.4 for angle legs, G.5 for round tubes. AISC 360-22: G2.1 for I and channels, G3 for angles
+/// and tee stems, G4 for rectangular tubes and boxes, G5 for round tubes.
+pub fn shear_capacity<T: Real>(m: &Cirsoc301MemberData, st: &mut Steps) -> ShearCap<T> {
+    let (fy, e) = (m.fy, m.e);
+    st.push("g.title", &[]);
+    let shape = shape_of(m.shape.as_deref());
+    let us = aisc(m);
+    if let (Some(Shape::SingleAngle | Shape::DoubleAngle), Some(a)) = (shape, &m.angle) {
+        let k = if shape == Some(Shape::DoubleAngle) { 2.0 } else { 1.0 };
+        let b = a.leg_short * 1000.0;
+        let t = a.t * 1000.0;
+        let aw = k * b * t;
+        let bt = b / t;
+        let (cv, _) = cv_three::<T>(ex(bt), 1.2, e, fy);
+        st.push("g.angle", &[("b", n(b, 1)), ("t", n(t, 1)), ("Aw", P::Operand(aw)), ("bt", n(bt, 1)), ("lim", n(1.10 * (1.2 * e / fy).sqrt(), 1)), ("Cv", n(cv.mid(), 3))]);
+        return web_shear(fy, aw, cv, PHI_V, if us { "G3" } else { "G.4" }, st);
+    }
+    if shape == Some(Shape::Chs) {
+        let d = m.h * 1000.0;
+        let t = m.tw * 1000.0;
+        let lv = m.lv.filter(|v| *v > 0.0).unwrap_or(m.l) * 1000.0;
+        let dt = d / t;
+        let f1: T = q(lit::<T>(1.60) * ex(e), ex::<T>((lv / d).sqrt()) * ex::<T>(dt).powf(lit(1.25)));
+        let f2: T = q(lit::<T>(0.78) * ex(e), ex::<T>(dt).powf(lit(1.5)));
+        let fcr = f1.max(f2).min(lit::<T>(0.6) * ex(fy));
+        let ag = m.a * 1e6;
+        let vn = fcr * ex::<T>(ag / 2.0).dv(lit(1000.0));
+        let phi_vn = lit::<T>(PHI_V) * vn;
+        st.push("g.chs", &[("D", n(d, 1)), ("t", n(t, 2)), ("Lv", n(lv, 0)), ("F1", n(f1.mid(), 1)), ("F2", n(f2.mid(), 1)), ("Fcr", n(fcr.mid(), 1)), ("Ag", n(ag, 0)), ("Vn", n(vn.mid(), 2)), ("phiVn", n(phi_vn.mid(), 2))]);
+        return ShearCap { phi_vn, cv: q(fcr, lit::<T>(0.6) * ex(fy)), clause: if us { "G5" } else { "G.5" } };
+    }
+    let d = m.h * 1000.0;
+    let tw = m.tw * 1000.0;
+    let tf = m.tf * 1000.0;
+    if matches!(shape, Some(Shape::Rhs | Shape::Box)) {
+        // The two walls along the depth; a rolled tube's clear wall is d − 3t (AISC G4, CIRSOC G.2.1).
+        let h = if shape == Some(Shape::Rhs) { d - 3.0 * tw } else { d - 2.0 * tf };
+        let aw = 2.0 * (if us { h } else if shape == Some(Shape::Rhs) { d } else { h }) * tw;
+        let (cv, key) = cv_three::<T>(q(ex::<T>(h), ex(tw)), 5.0, e, fy);
+        st.push("g.box", &[("h", n(h, 1)), ("t", n(tw, 2)), ("Aw", P::Operand(aw)), ("htw", n(h / tw, 1))]);
+        st.push(key, &[("htw", n(h / tw, 1)), ("lim", n(1.10 * (5.0 * e / fy).sqrt(), 1)), ("Cv", n(cv.mid(), 3))]);
+        return web_shear(fy, aw, cv, PHI_V, if us { "G4" } else { "G.2" }, st);
+    }
+    if shape == Some(Shape::T) {
+        // The stem: kv = 1,2 (CIRSOC G.2.1, AISC G3 with b = d).
+        let h = if us { d } else { d - tf };
+        let aw = d * tw;
+        let (cv, key) = cv_three::<T>(q(ex::<T>(h), ex(tw)), 1.2, e, fy);
+        st.push("g.tee", &[("d", n(d, 1)), ("tw", n(tw, 2)), ("Aw", P::Operand(aw)), ("htw", n(h / tw, 1))]);
+        st.push(key, &[("htw", n(h / tw, 1)), ("lim", n(1.10 * (1.2 * e / fy).sqrt(), 1)), ("Cv", n(cv.mid(), 3))]);
+        return web_shear(fy, aw, cv, PHI_V, if us { "G3" } else { "G.2" }, st);
+    }
+    let hw = web_clear_height_mm(m);
+    if us {
+        // AISC G2.1: Aw = d·tw. A rolled web within 2,24·√(E/Fy) takes φv = 1,00 and Cv1 = 1 (G2.1(a)).
+        let aw = d * tw;
+        let htw = hw / tw;
+        st.push("g.web", &[("d", n(d, 1)), ("tw", n(tw, 1)), ("Aw", P::Operand(aw)), ("htw", n(htw, 1))]);
+        if !built_up(m) && htw <= 2.24 * (e / fy).sqrt() {
+            st.push("g.aiscRolled", &[("htw", n(htw, 1)), ("lim", n(2.24 * (e / fy).sqrt(), 1))]);
+            return web_shear(fy, aw, ex(1.0), 1.0, "G2.1(a)", st);
+        }
+        let kv = 5.34;
+        let lim = 1.10 * (kv * e / fy).sqrt();
+        let htwt: T = q(ex::<T>(hw), ex(tw));
+        let cv1 = branch(htwt.le(lit(lim)), || ex(1.0), || q(lit::<T>(lim), htwt));
+        st.push("g.aiscCv1", &[("htw", n(htw, 1)), ("lim", n(lim, 1)), ("Cv1", n(cv1.mid(), 3))]);
+        return web_shear(fy, aw, cv1, PHI_V, "G2.1(b)", st);
+    }
+    let hw_c = d - 2.0 * tf;
+    let aw = (if built_up(m) { hw_c } else { d }) * tw;
+    st.push("g.web", &[("d", n(d, 1)), ("tw", n(tw, 1)), ("Aw", P::Operand(aw)), ("htw", n(hw_c / tw, 1))]);
+    let (cv, key) = cv_three::<T>(q(ex::<T>(hw_c), ex(tw)), 5.0, e, fy);
+    st.push(key, &[("htw", n(hw_c / tw, 1)), ("lim", n(1.10 * (5.0 * e / fy).sqrt(), 1)), ("Cv", n(cv.mid(), 3))]);
+    web_shear(fy, aw, cv, PHI_V, "G.2", st)
 }
 
 // ==================== §H Interaction ====================
@@ -2020,7 +2272,7 @@ pub fn check_member_with(m: &Cirsoc301MemberData, f: &Cirsoc301DesignForces, tra
         pass = false;
         unevaluated.push("demand".into());
     }
-    Cirsoc301CheckResult {
+    let mut result = Cirsoc301CheckResult {
         element_id: m.element_id,
         nu,
         mu_strong: mux,
@@ -2037,6 +2289,63 @@ pub fn check_member_with(m: &Cirsoc301MemberData, f: &Cirsoc301DesignForces, tra
         governing_check: gov.into(),
         pass,
         unevaluated,
+    };
+    if aisc(m) {
+        for o in [&mut result.tension, &mut result.compression, &mut result.flexure_weak, &mut result.interaction, &mut result.slenderness].into_iter().flatten() {
+            to_aisc(o);
+        }
+        to_aisc(&mut result.flexure_strong);
+        to_aisc(&mut result.shear);
+    }
+    result
+}
+
+/// AISC 360-22 numbering: the section letter without the dot (E.3 → E3, D.2(a) → D2(a)) and the
+/// H1 equations as the specification prints them.
+fn aisc_clause(c: &str) -> String {
+    match c {
+        "H.1.1a" => "H1-1a".into(),
+        "H.1.1b" => "H1-1b".into(),
+        _ => {
+            let b = c.as_bytes();
+            if b.len() > 2 && b[0].is_ascii_uppercase() && b[1] == b'.' { format!("{}{}", &c[..1], &c[2..]) } else { c.into() }
+        }
+    }
+}
+
+/// Every message of an AISC check under its own namespace (`a360.*`), refusals nested in their
+/// parameters included, so the reader sees AISC's clauses and wording, never CIRSOC's.
+fn rename_value(v: &mut Value) {
+    match v {
+        Value::Object(o) => {
+            if let Some(Value::String(k)) = o.get_mut("key") {
+                if let Some(rest) = k.strip_prefix("c301.") {
+                    *k = format!("a360.{rest}");
+                }
+            }
+            for x in o.values_mut() {
+                rename_value(x);
+            }
+        }
+        Value::Array(a) => a.iter_mut().for_each(rename_value),
+        _ => {}
+    }
+}
+
+fn rename_msg(m: &mut Msg) {
+    if let Some(rest) = m.key.strip_prefix("c301.") {
+        m.key = format!("a360.{rest}");
+    }
+    for x in m.params.values_mut() {
+        rename_value(x);
+    }
+}
+
+fn to_aisc(o: &mut CheckOutcome) {
+    o.clause = aisc_clause(&o.clause);
+    o.steps.iter_mut().for_each(rename_msg);
+    if let Some(r) = &mut o.not_evaluated {
+        rename_msg(r);
     }
 }
 
