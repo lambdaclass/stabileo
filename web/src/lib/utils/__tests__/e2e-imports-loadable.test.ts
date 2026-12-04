@@ -118,6 +118,7 @@ function importedFiles(file: string): string[] {
           : null;
     const next = spec?.startsWith('.') ? resolve(file, spec) : null;
     if (next && !next.endsWith('.svelte')) out.push(next);
+    for (const doc of (node as { jsDoc?: ts.JSDoc[] }).jsDoc ?? []) visit(doc);
     ts.forEachChild(node, visit);
   };
   visit(parse(file));
@@ -230,6 +231,8 @@ describe('E2E specs load in Playwright', () => {
     expect(refs({ 'e2e/a.spec.ts': `${imp}const tool: { page(): unknown } = TOOLS[0]!;\nawait tool.page();\n` })).toEqual(['e2e/a.spec.ts: page']);
     expect(refs({ 'e2e/a.spec.ts': `${imp}const tool: { page(): unknown } = (TOOLS[0] as Tool);\nconst again = tool;\nawait again['page']();\nconst { page } = again;\n`.replace(imp, "import { TOOLS, type Tool } from '../src/components/tools/registry';\n") })).toEqual(['e2e/a.spec.ts: page', 'e2e/a.spec.ts: page']);
     expect(refs({ 'e2e/a.spec.ts': "import { open } from '../src/open';\nawait open();\n", 'src/open.ts': "import type { Tool } from './components/tools/registry';\nexport const open = (t: Tool) => t.page();\n" })).toEqual(['src/open.ts: page']);
+    expect(refs({ 'e2e/a.spec.js': "import { open } from '../src/open.js';\nawait open();\n", 'src/open.js': "/** @param {import('./components/tools/registry').Tool} tool */\nexport const open = (tool) => tool.page();\n" }, 'e2e/a.spec.js')).toEqual(['src/open.js: page']);
+    expect(refs({ 'e2e/a.spec.js': "/** @type {import('../src/components/tools/registry').Tool} */\nconst tool = globalThis.tool;\nawait tool.page();\n" }, 'e2e/a.spec.js')).toEqual(['e2e/a.spec.js: page']);
     expect(refs({ 'e2e/a.spec.ts': "type Frame = { page(): unknown };\ndeclare const frame: Frame;\nframe.page();\n" })).toEqual([]);
     expect(refs({ 'e2e/a.spec.ts': `${imp}type Frame = { page(): unknown };\ndeclare const frame: Frame;\nframe.page();\nexport const ids = TOOLS.map((t) => t.id);\n` })).toEqual([]);
   });
