@@ -261,28 +261,23 @@ export function createDiagramGroup3D(
       const spriteScale = modelSize * 0.04;
       const sphereGeo = new THREE.SphereGeometry(sphereRadius, 12, 8);
 
-      // Helper to add a marker sphere + label at a given index
+      // The marker goes with its value: without labels a sphere on every member's peak buries a meshed model.
       const addMarker = (idx: number, val: number) => {
-        if (Math.abs(val) < globalMax * 0.05) return; // skip negligible
+        if (!showValues || Math.abs(val) < globalMax * 0.05) return;
         const pos = diagramPoints[idx];
-        // Sphere marker
         const sphereMat = new THREE.MeshBasicMaterial({ color: colors.line, depthTest: false });
         const sphere = new THREE.Mesh(sphereGeo, sphereMat);
         sphere.position.copy(pos);
         sphere.renderOrder = 1;
         group.add(sphere);
-
-        if (showValues) {
-          const labelText = formatDiagramValue3D(val, kind, unitSystem);
-          const sprite = createTextSprite(labelText, colors.text, 28);
-          sprite.position.set(
-            pos.x + perpVec.x * 0.15,
-            pos.y + perpVec.y * 0.15,
-            pos.z + perpVec.z * 0.15,
-          );
-          sprite.scale.set(spriteScale, spriteScale, 1);
-          group.add(sprite);
-        }
+        const sprite = createTextSprite(formatDiagramValue3D(val, kind, unitSystem), colors.text, 28);
+        sprite.position.set(
+          pos.x + perpVec.x * 0.15,
+          pos.y + perpVec.y * 0.15,
+          pos.z + perpVec.z * 0.15,
+        );
+        sprite.scale.set(spriteScale, spriteScale, 1);
+        group.add(sprite);
       };
 
       if (diagram.extrema === 'bounded') {
