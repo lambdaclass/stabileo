@@ -411,9 +411,10 @@ fn single_angle_without_end_condition_is_refused() {
         "L": 2.0, "Lb": 2.0, "angle": {"legLong": 0.1, "legShort": 0.1, "t": 0.01}}));
     let r = check_compression(&m, 10.0);
     assert_eq!(r.not_evaluated.as_ref().unwrap().key, "c301.refuse.e5Condition");
-    // Flexure of a single angle (F.10) is refused by name, tension is not affected.
+    // Flexure of an equal-leg angle about a geometric axis is F.10.2(3.a); its end condition is compression's.
     let f = check_flexure(&m, 1.0, true);
-    assert_eq!(f.not_evaluated.as_ref().unwrap().key, "c301.refuse.f10");
+    assert!(f.not_evaluated.is_none());
+    assert_eq!(f.clause, "F.10");
 }
 
 #[test]
@@ -481,7 +482,10 @@ fn double_angle_refusals_by_name() {
     let r = check_compression(&double_angle(json!({"connectorSpacing": 2.5})), 50.0);
     assert_eq!(r.not_evaluated.unwrap().key, "c301.refuse.e6SpacingTooLarge");
     let f = check_flexure(&double_angle(json!({})), 1.0, true);
-    assert_eq!(f.not_evaluated.unwrap().key, "c301.refuse.f9");
+    assert!(f.not_evaluated.is_none(), "F.9 reads a double angle in its plane of symmetry");
+    assert_eq!(f.clause, "F.9");
+    let w = check_flexure(&double_angle(json!({})), 1.0, false);
+    assert_eq!(w.not_evaluated.unwrap().key, "c301.refuse.f9Weak");
 }
 
 // ───────────── Certified evaluation ─────────────
@@ -857,4 +861,48 @@ fn f8_round_tube_noncompact_and_f11_bar() {
     let mn = ((1.52 - 0.274 * lbd * 235.0 / 200000.0) * my).min(mp);
     published(rb.capacity, 0.9 * mn, 1e-9);
     assert_eq!(rb.clause, "F.11");
+}
+
+// ───────────── F.9, F.10, H.2 — tees and angles ─────────────
+
+#[test]
+fn f9_tee_reads_both_stem_readings_and_caps_at_1_5_my() {
+    // WT-like tee 125×125×6,5×9 (CIRSOC), continuously braced: stem in tension caps Mp at 1,5·My.
+    let (d, bf, tw, tf): (f64, f64, f64, f64) = (0.125, 0.125, 0.0065, 0.009);
+    let a = bf * tf + (d - tf) * tw;
+    let yb = (bf * tf * tf / 2.0 + (d - tf) * tw * (tf + (d - tf) / 2.0)) / a;
+    let ix = bf * tf.powi(3) / 12.0 + bf * tf * (yb - tf / 2.0).powi(2) + tw * (d - tf).powi(3) / 12.0 + (d - tf) * tw * (tf + (d - tf) / 2.0 - yb).powi(2);
+    let base = json!({"shape": "T", "A": a, "Iz": ix, "Iy": tf * bf.powi(3) / 12.0, "h": d, "b": bf, "tw": tw, "tf": tf, "L": 2.0, "Lb": 0.0});
+    let mut t = base.clone();
+    t["stem"] = json!("tension");
+    let mut c = base.clone();
+    c["stem"] = json!("compression");
+    let (rt, rc, rb) = (check_flexure(&member(t), 1.0, true), check_flexure(&member(c), 1.0, true), check_flexure(&member(base), 1.0, true));
+    assert_eq!(rt.clause, "F.9");
+    let my = 235.0 * ix * 1e12 / ((d - yb) * 1000.0) / 1e6;
+    assert!(rt.capacity <= 0.9 * 1.5 * my * (1.0 + 1e-9));
+    assert!(rc.capacity <= 0.9 * my * (1.0 + 1e-9), "stem in compression is held to My");
+    published(rb.capacity, rt.capacity.min(rc.capacity), 1e-12);
+}
+
+#[test]
+fn f10_equal_leg_angle_and_h2_with_axial_force() {
+    let (b, t): (f64, f64) = (0.0762, 0.0095);
+    let p = angle_props(b, b, t);
+    let m = member(json!({"shape": "L", "A": p.area, "Iz": p.i_par_short, "Iy": p.i_par_long, "h": b, "b": b, "tw": t, "tf": t, "L": 2.5, "Lb": 2.5,
+        "angle": {"legLong": b, "legShort": b, "t": t, "endCondition": "concentric"},
+        "tensionConnection": {"allElementsConnected": true}}));
+    let f = check_flexure(&m, 0.5, true);
+    assert_eq!(f.clause, "F.10");
+    assert!(f.capacity > 0.0 && f.capacity.is_finite());
+    let r = check_member(&m, &Cirsoc301DesignForces { element_id: 0, nu: -20.0, mu_strong: 0.3, mu_weak: 0.0, vu: 0.0 });
+    let h2 = r.interaction.as_ref().expect("axial force and flexure on an angle");
+    assert_eq!(h2.clause, "H.2");
+    assert!(h2.not_evaluated.is_none());
+    let ar = 20.0 / r.tension.as_ref().unwrap().capacity;
+    assert!(h2.ratio > ar, "H.2 adds both principal moments to the axial ratio");
+    let unequal = member(json!({"shape": "L", "A": 0.0, "Iz": 0.0, "Iy": 0.0, "h": 0.1, "b": 0.075, "tw": t, "tf": t, "L": 2.5, "Lb": 2.5,
+        "angle": {"legLong": 0.1, "legShort": 0.075, "t": t, "endCondition": "concentric"}}));
+    let fu = check_flexure(&unequal, 0.5, true);
+    assert_eq!(fu.not_evaluated.as_ref().unwrap().key, "c301.refuse.f10Unequal");
 }

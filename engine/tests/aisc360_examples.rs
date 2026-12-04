@@ -178,3 +178,26 @@ fn g5_round_hss_shear_buckling_capped_at_0_6_fy() {
         "h": d, "b": d, "tw": 0.349 * IN, "tf": 0.349 * IN, "L": 32.0 * 0.3048, "Lb": 32.0 * 0.3048, "Lv": 16.0 * 0.3048}));
     published(check_shear(&m, 1.0).capacity / KIP, 0.90 * 258.0, 0.005);
 }
+
+#[test]
+fn f10_wt5x6_stem_in_tension_capped_at_1_6_my() {
+    // d = 4.94, bf = 3.96, tf = 0.210, tw = 0.190, Ix = 4.35, Zx = 2.20: Mn = min(110, 1.6·61.0) = 97.6 kip-in.
+    let m = aisc(json!({"shape": "T", "A": in2(1.77), "Iz": in4(4.35), "Iy": in4(1.09),
+        "h": 4.94 * IN, "b": 3.96 * IN, "tw": 0.190 * IN, "tf": 0.210 * IN, "Zx": in3(2.20), "J": in4(0.0275),
+        "L": 1.0, "Lb": 0.0, "stem": "tension"}));
+    published(check_flexure(&m, 1.0, true).capacity / (KIP * IN), 0.90 * 97.6, 0.005);
+    let mut either = m.clone();
+    either.stem = None;
+    assert!(check_flexure(&either, 1.0, true).capacity < check_flexure(&m, 1.0, true).capacity, "the undeclared stem reads the lower");
+}
+
+#[test]
+fn f11a_equal_leg_angle_about_a_geometric_axis() {
+    // L4×4×¼ (A = 1.93, Ix = 3.00, Sx = 1.03), Lb = 6 ft, Cb = 1.14: yielding 77.3, F10-5a Mcr = 107 and
+    // F10-2 49.2, F10-6 with Sc = 0.80·Sx 53.0 kip-in: Mn = 49.2 kip-in.
+    let (b, t) = (4.0 * IN, 0.25 * IN);
+    let m = aisc(json!({"shape": "L", "A": in2(1.93), "Iz": in4(3.00), "Iy": in4(3.00), "h": b, "b": b, "tw": t, "tf": t,
+        "L": 6.0 * 0.3048, "Lb": 6.0 * 0.3048, "Cb": 1.14,
+        "angle": {"legLong": b, "legShort": b, "t": t, "area": in2(1.93), "iParLong": in4(3.00), "iParShort": in4(3.00), "endCondition": "concentric"}}));
+    published(check_flexure(&m, 1.0, true).capacity / (KIP * IN), 0.90 * 49.2, 0.006);
+}

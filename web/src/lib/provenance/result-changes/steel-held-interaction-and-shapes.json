@@ -1,0 +1,43 @@
+{
+  "id": "steel-held-interaction-and-shapes",
+  "date": "2026-12-04",
+  "prs": [
+    2725
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "steelMembers"
+    ]
+  },
+  "quantities": [
+    "member",
+    "steel"
+  ],
+  "title": {
+    "en": "CIRSOC 301: a refused H.1 holds the member, and flexure of tubes, tees and angles is checked",
+    "es": "CIRSOC 301: un H.1 rechazado retiene la barra, y se verifica la flexión de tubos, Te y ángulos",
+    "pt": "CIRSOC 301: um H.1 recusado retém a barra, e a flexão de tubos, T e cantoneiras é verificada",
+    "de": "CIRSOC 301: ein abgelehnter H.1-Nachweis hält den Stab zurück, und die Biegung von Rohren, T-Profilen und Winkeln wird nachgewiesen",
+    "fr": "CIRSOC 301 : un H.1 refusé retient la barre, et la flexion des tubes, tés et cornières est vérifiée",
+    "it": "CIRSOC 301: un H.1 rifiutato trattiene l’asta, e si verifica la flessione di tubi, T e angolari",
+    "tr": "CIRSOC 301: reddedilen bir H.1 çubuğu askıda bırakır; boru, T ve korniyerlerin eğilmesi kontrol edilir",
+    "hu": "CIRSOC 301: az elutasított H.1 visszatartja a rudat, és a csövek, T szelvények és szögacélok hajlítása ellenőrizve",
+    "zh": "CIRSOC 301：被拒绝的 H.1 使构件保留待定，并对管材、T 形钢和角钢的受弯进行验算"
+  },
+  "explanation": {
+    "en": "A member pulled in tension without its end connections described had H.1 refused, and the app read that refusal as a failure with an infinite ratio; it is held now, and a refused interaction no longer outranks a real failure at another demand. The steel check now evaluates the flexure of rectangular tubes and boxes (F.7), round tubes (F.8), tees and double angles (F.9), equal-leg single angles about a geometric axis (F.10, with H.2 when axial force or a second moment acts) and solid bars (F.11), which it refused before; rectangular tubes take both webs in shear. Re-run the steel check.",
+    "es": "Una barra traccionada sin sus uniones extremas descriptas tenía H.1 rechazado, y la app leía ese rechazo como una falla con relación infinita; ahora queda retenida, y una interacción rechazada ya no gana sobre una falla real en otra solicitación. La verificación de acero ahora evalúa la flexión de tubos rectangulares y cajones (F.7), tubos circulares (F.8), Te y ángulos dobles (F.9), ángulos simples de alas iguales alrededor de un eje geométrico (F.10, con H.2 si actúa axil o un segundo momento) y barras macizas (F.11), que antes rechazaba; los tubos rectangulares toman las dos almas al corte. Volvé a correr la verificación de acero.",
+    "pt": "Uma barra tracionada sem as ligações de extremidade descritas tinha o H.1 recusado, e o app lia essa recusa como uma falha com razão infinita; agora ela fica retida, e uma interação recusada não supera mais uma falha real em outra solicitação. A verificação de aço agora avalia a flexão de tubos retangulares e caixões (F.7), tubos circulares (F.8), T e cantoneiras duplas (F.9), cantoneiras simples de abas iguais em torno de um eixo geométrico (F.10, com H.2 quando atua força normal ou um segundo momento) e barras maciças (F.11), que antes recusava; os tubos retangulares contam as duas almas no cisalhamento. Refaça a verificação de aço.",
+    "de": "Ein auf Zug beanspruchter Stab ohne beschriebene Endanschlüsse hatte H.1 abgelehnt, und die App las diese Ablehnung als Versagen mit unendlicher Ausnutzung; er wird nun zurückgehalten, und eine abgelehnte Interaktion überwiegt kein echtes Versagen bei einer anderen Beanspruchung mehr. Der Stahlnachweis bewertet nun die Biegung von Rechteckrohren und Kästen (F.7), Rundrohren (F.8), T-Profilen und Doppelwinkeln (F.9), gleichschenkligen Einzelwinkeln um eine geometrische Achse (F.10, mit H.2 bei Normalkraft oder einem zweiten Moment) und Vollstäben (F.11), die er zuvor ablehnte; Rechteckrohre setzen beim Schub beide Stege an. Den Stahlnachweis erneut ausführen.",
+    "fr": "Une barre tendue sans ses attaches d’extrémité décrites avait H.1 refusé, et l’application lisait ce refus comme une défaillance de taux infini ; elle est désormais retenue, et une interaction refusée ne l’emporte plus sur une défaillance réelle à une autre sollicitation. La vérification acier évalue désormais la flexion des tubes rectangulaires et caissons (F.7), des tubes ronds (F.8), des tés et doubles cornières (F.9), des cornières simples à ailes égales autour d’un axe géométrique (F.10, avec H.2 sous effort normal ou second moment) et des barres pleines (F.11), qu’elle refusait ; les tubes rectangulaires prennent leurs deux âmes au cisaillement. Relancez la vérification acier.",
+    "it": "Un’asta tesa senza i collegamenti di estremità descritti aveva H.1 rifiutato, e l’app leggeva quel rifiuto come un collasso con rapporto infinito; ora resta trattenuta, e un’interazione rifiutata non prevale più su un collasso reale in un’altra sollecitazione. La verifica dell’acciaio ora valuta la flessione di tubi rettangolari e cassoni (F.7), tubi tondi (F.8), T e doppi angolari (F.9), angolari singoli a lati uguali attorno a un asse geometrico (F.10, con H.2 se agiscono sforzo normale o un secondo momento) e barre piene (F.11), che prima rifiutava; i tubi rettangolari contano entrambe le anime a taglio. Rilancia la verifica dell’acciaio.",
+    "tr": "Uç birleşimleri tanımlanmamış çekme altındaki bir çubukta H.1 reddediliyordu ve uygulama bu reddi sonsuz oranlı bir göçme olarak okuyordu; artık çubuk askıda kalır ve reddedilen bir etkileşim başka bir etkideki gerçek bir göçmenin önüne geçmez. Çelik kontrolü artık daha önce reddettiği dikdörtgen boru ve kutuların (F.7), dairesel boruların (F.8), T profil ve çift korniyerlerin (F.9), geometrik eksen etrafında eşit kollu tek korniyerlerin (F.10; eksenel kuvvet veya ikinci moment varsa H.2 ile) ve dolu çubukların (F.11) eğilmesini değerlendirir; dikdörtgen borular kesmede iki gövdeyi de sayar. Çelik kontrolünü yeniden çalıştırın.",
+    "hu": "A leírt végkapcsolatok nélküli húzott rúdnál a H.1 elutasításra került, és az alkalmazás ezt végtelen kihasználtságú tönkremenetelnek olvasta; most visszatartott marad, és egy elutasított interakció már nem előzi meg egy másik igénybevételnél fellépő valódi tönkremenetelt. Az acélellenőrzés most kiértékeli a téglalap csövek és szekrények (F.7), körcsövek (F.8), T szelvények és kettős szögacélok (F.9), geometriai tengely körül hajlított egyenlő szárú szögacélok (F.10, normálerő vagy második nyomaték esetén H.2-vel) és tömör rudak (F.11) hajlítását, amelyeket korábban elutasított; a téglalap csövek nyírásnál mindkét gerincet figyelembe veszik. Futtassa újra az acélellenőrzést.",
+    "zh": "未描述端部连接的受拉构件，其 H.1 被拒绝，而应用把这种拒绝读成应力比无穷大的失效；现在构件保留待定，被拒绝的相互作用也不再压过另一组内力下的真实失效。钢结构验算现在计算矩形管和箱形截面（F.7）、圆管（F.8）、T 形钢和双角钢（F.9）、绕几何轴弯曲的等边单角钢（F.10，有轴力或第二个弯矩时按 H.2）以及实心杆（F.11）的受弯，这些以前都被拒绝；矩形管受剪计入两个腹板。请重新运行钢结构验算。"
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-12-steel-held-interaction-and-shapes.md",
+    "heading": "CIRSOC 301: a refused H.1 holds the member, and flexure of tubes, tees and angles is checked (2026-12-04)"
+  }
+}

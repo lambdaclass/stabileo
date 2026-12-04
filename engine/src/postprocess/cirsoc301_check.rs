@@ -230,6 +230,10 @@ pub struct Cirsoc301MemberData {
     /// (G.5, AISC G5). Absent: the member's length, the larger and so lower reading.
     #[serde(rename = "Lv", default)]
     pub lv: Option<f64>,
+    /// A tee's stem tip, or a double angle's web-leg toes, in "tension" or "compression" under the
+    /// moment (F.9). Absent: both readings are made and the lower governs.
+    #[serde(default)]
+    pub stem: Option<String>,
 }
 
 /// A compression element for Q (§E.7). `b`, `t` in m.
@@ -2085,6 +2089,248 @@ fn solid_flexure<T: Real>(m: &Cirsoc301MemberData, strong: bool, st: &mut Steps)
     Ok(FlexureCap { phi_mn: lit::<T>(PHI_B) * mn, mp, mn, lp: 0.0, lr: 0.0, clause })
 }
 
+/// Angle leg local buckling with the toe in compression: CIRSOC F.10.3, AISC F10.3. `sc` in mm³.
+fn leg_buckling<T: Real>(m: &Cirsoc301MemberData, bt: f64, sc: f64, st: &mut Steps) -> Option<T> {
+    let (fy, e) = (m.fy, m.e);
+    let r = (e / fy).sqrt();
+    let (lp, lr) = (0.54 * r, 0.91 * r);
+    let fysc: T = ex::<T>(fy) * ex::<T>(sc).dv(lit(1e6));
+    let mn: Option<T> = if aisc(m) {
+        if bt <= lp { None } else if bt <= lr { Some(fysc * ex::<T>(2.43 - 1.72 * bt / r)) } else { Some(q(lit::<T>(0.71) * ex(e), ex(bt * bt)) * ex::<T>(sc).dv(lit(1e6))) }
+    } else if bt <= lp {
+        Some(lit::<T>(1.5) * fysc)
+    } else if bt <= lr {
+        Some(fysc * ex::<T>(1.50 - 0.93 * (bt / lp - 1.0)))
+    } else {
+        Some(lit::<T>(1.34) * q(lit::<T>(0.53) * ex(e), ex::<T>(fy) * ex(bt * bt)) * fysc)
+    };
+    st.push("f.legBuckling", &[("bt", n(bt, 2)), ("lamP", n(lp, 2)), ("lamR", n(lr, 2)), ("Sc", n(sc, 0)), ("Mn", n(mn.map_or(f64::NAN, |v| v.mid()), 2)), ("eq", s(if aisc(m) { "F10-6 – F10-8" } else { "F.10.7 – F.10.9" }))]);
+    mn
+}
+
+/// Lateral-torsional buckling of a single angle (CIRSOC F.10.2, AISC F10.2) from its elastic
+/// moment `mcr` and `my`, kN·m.
+fn angle_ltb<T: Real>(m: &Cirsoc301MemberData, mcr: T, my: T) -> T {
+    let r = q(my, mcr);
+    if aisc(m) {
+        branch(r.le(ex(1.0)), || ((lit::<T>(1.92) - lit::<T>(1.17) * r.sqrt()) * my).min(lit::<T>(1.5) * my), || (lit::<T>(0.92) - lit::<T>(0.17) * q(mcr, my)) * mcr)
+    } else {
+        branch(mcr.le(my), || (lit::<T>(0.92) - lit::<T>(0.17) * q(mcr, my)) * mcr, || ((lit::<T>(1.92) - lit::<T>(1.17) * r.sqrt()) * my).min(lit::<T>(1.5) * my))
+    }
+}
+
+/// §F.10 / AISC F10: an equal-leg single angle bent about a geometric axis with no lateral-torsional
+/// restraint (F.10.2(3.a), F10.2(b)(ii)). The toe that is compressed is not known, so the yielding
+/// of a toe in tension and the buckling of a toe in compression are both read.
+fn single_angle_flexure<T: Real>(m: &Cirsoc301MemberData, st: &mut Steps) -> Result<FlexureCap<T>, (Refusal, &'static str)> {
+    let us = aisc(m);
+    let clause = if us { "F10" } else { "F.10" };
+    let Some(ang) = &m.angle else { return Err((refuse("angleData", &[]), clause)) };
+    let (bl, bs, t) = (ang.leg_long, ang.leg_short, ang.t);
+    if !(bl > 0.0 && bs > 0.0 && t > 0.0 && 2.0 * t < bs) {
+        return Err((refuse("angleData", &[]), clause));
+    }
+    if (bl - bs).abs() > 1e-9 * bl {
+        return Err((refuse("f10Unequal", &[]), clause));
+    }
+    let (fy, e) = (m.fy, m.e);
+    let (p, _) = angle_section(ang);
+    let b = bl * 1000.0;
+    let tm = t * 1000.0;
+    let ig = p.i_par_short * 1e12;
+    let c = centroid_from_back(bl, bs, t, true) * 1000.0;
+    let sx = ig / (b - c);
+    let fyt: T = ex(fy);
+    let my = fyt * ex::<T>(sx).dv(lit(1e6));
+    let mut states = vec![LimitState { name: "yielding", mn: lit::<T>(1.5) * my }];
+    let lb = m.lb * 1000.0;
+    if lb > 0.0 {
+        let cb = m.cb.unwrap_or(1.0).min(1.5);
+        let (k1, k2) = if us { (0.58, 0.88) } else { (0.66, 0.78) };
+        let mcr = k1 * e * b.powi(4) * tm * cb / (lb * lb) * ((1.0 + k2 * (lb * tm / (b * b)).powi(2)).sqrt() - 1.0) / 1e6;
+        let my_ltb = lit::<T>(0.8) * my;
+        let mn = angle_ltb::<T>(m, ex(mcr), my_ltb);
+        st.push("f.angleGeoLtb", &[("Cb", n(cb, 3)), ("Mcr", n(mcr, 3)), ("My", n(my_ltb.mid(), 3)), ("Mn", n(mn.mid(), 3)), ("eq", s(if us { "F10-5a, F10-2, F10-3" } else { "F.10.6a, F.10.2, F.10.3" }))]);
+        states.push(LimitState { name: "ltb", mn });
+    }
+    let sc = if us { 0.8 * sx } else { sx };
+    if let Some(mn) = leg_buckling::<T>(m, b / tm, sc, st) {
+        states.push(LimitState { name: "flb", mn });
+    }
+    st.push("f.angleGeo", &[("b", n(b, 1)), ("t", n(tm, 2)), ("Sx", n(sx, 0)), ("My", n(my.mid(), 3))]);
+    let (mn, name) = govern(&states, st);
+    st.push("f.governs", &[("clause", s(clause)), ("name", s(name)), ("Mn", n(mn.mid(), 3))]);
+    Ok(FlexureCap { phi_mn: lit::<T>(PHI_B) * mn, mp: lit::<T>(1.5) * my, mn, lp: 0.0, lr: 0.0, clause })
+}
+
+/// The design strengths of an equal-leg single angle about its principal axes, kN·m: (φMnw about
+/// the major axis — the axis of symmetry — and φMnz about the minor one), for H.2.
+fn angle_principal<T: Real>(m: &Cirsoc301MemberData, st: &mut Steps) -> Result<(T, T), Refusal> {
+    let us = aisc(m);
+    let ang = m.angle.as_ref().ok_or_else(|| refuse("angleData", &[]))?;
+    let (bl, bs, t) = (ang.leg_long, ang.leg_short, ang.t);
+    if (bl - bs).abs() > 1e-9 * bl {
+        return Err(refuse("f10Unequal", &[]));
+    }
+    let (fy, e) = (m.fy, m.e);
+    let (p, _) = angle_section(ang);
+    let (b, tm) = (bl * 1000.0, t * 1000.0);
+    let c = centroid_from_back(bl, bs, t, true) * 1000.0;
+    let (iw, iz) = (p.i_major * 1e12, p.i_minor * 1e12);
+    let sw = iw / (b / std::f64::consts::SQRT_2);
+    let sz_heel = iz / (std::f64::consts::SQRT_2 * c);
+    let sz_toe = iz / ((b + tm - 2.0 * c) / std::f64::consts::SQRT_2);
+    let fyt: T = ex(fy);
+    let myw = fyt * ex::<T>(sw).dv(lit(1e6));
+    let myz = fyt * ex::<T>(sz_heel.min(sz_toe)).dv(lit(1e6));
+    let mut mw = lit::<T>(1.5) * myw;
+    let lb = m.lb * 1000.0;
+    if lb > 0.0 {
+        let cb = m.cb.unwrap_or(1.0).min(1.5);
+        let a = p.area * 1e6;
+        let rz = (iz / a).sqrt();
+        let mcr = if us { 9.0 * e * a * rz * tm * cb / (8.0 * lb) } else { 0.46 * e * b * b * tm * tm * cb / lb } / 1e6;
+        mw = mw.min(angle_ltb::<T>(m, ex(mcr), myw));
+        st.push("f.anglePrincipalLtb", &[("Mcr", n(mcr, 3)), ("Mn", n(mw.mid(), 3)), ("eq", s(if us { "F10-4" } else { "F.10.4" }))]);
+    }
+    if let Some(v) = leg_buckling::<T>(m, b / tm, sw, st) {
+        mw = mw.min(v);
+    }
+    let mut mz = lit::<T>(1.5) * myz;
+    if let Some(v) = leg_buckling::<T>(m, b / tm, sz_toe, st) {
+        mz = mz.min(v);
+    }
+    st.push("f.anglePrincipal", &[("Iw", n(iw, 0)), ("Iz", n(iz, 0)), ("Sw", n(sw, 0)), ("Sz", n(sz_heel.min(sz_toe), 0)), ("Mnw", n(mw.mid(), 3)), ("Mnz", n(mz.mid(), 3))]);
+    Ok((lit::<T>(PHI_B) * mw, lit::<T>(PHI_B) * mz))
+}
+
+/// §F.9 / AISC F9: a tee (stem `d − tf`, flange `bf × tf`) or a double angle read as one (web legs
+/// side by side), loaded in its plane of symmetry. Whether the stem's tip is in tension or in
+/// compression depends on how the member sits, which the checker is not told: both readings are made
+/// and the lower governs.
+fn tee_flexure<T: Real>(m: &Cirsoc301MemberData, double_angle: bool, st: &mut Steps) -> Result<FlexureCap<T>, (Refusal, &'static str)> {
+    let us = aisc(m);
+    let clause = if us { "F9" } else { "F.9" };
+    let (fy, e) = (m.fy, m.e);
+    let (d, bf, tf, tw, iy, j_given, leg_bt) = if double_angle {
+        let Some(ang) = &m.angle else { return Err((refuse("angleData", &[]), clause)) };
+        let long_back = ang.back_to_back.as_deref().unwrap_or("long") == "long";
+        let (web, out) = if long_back { (ang.leg_long, ang.leg_short) } else { (ang.leg_short, ang.leg_long) };
+        let gap = ang.gap.unwrap_or(0.0).max(0.0);
+        let (p, _) = angle_section(ang);
+        let (_, ry) = double_angle_radii(ang, &p, gap);
+        let a2 = 2.0 * p.area;
+        (web * 1000.0, (2.0 * out + gap) * 1000.0, ang.t * 1000.0, 2.0 * ang.t * 1000.0, a2 * ry * ry * 1e12, Some(2.0 * p.j * 1e12), Some(((web / ang.t), (out / ang.t))))
+    } else {
+        (m.h * 1000.0, m.b * 1000.0, m.tf * 1000.0, m.tw * 1000.0, m.i_weak * 1e12, m.j.map(|j| j * 1e12), None)
+    };
+    if !(d > tf && bf > 0.0 && tf > 0.0 && tw > 0.0) {
+        return Err((refuse("boxGeometry", &[]), clause));
+    }
+    let af = bf * tf;
+    let aw = (d - tf) * tw;
+    let area = af + aw;
+    let ybar = (af * tf / 2.0 + aw * (tf + (d - tf) / 2.0)) / area;
+    let ix = if double_angle { af * tf * tf / 12.0 + af * (ybar - tf / 2.0).powi(2) + tw * (d - tf).powi(3) / 12.0 + aw * (tf + (d - tf) / 2.0 - ybar).powi(2) } else { m.i_strong * 1e12 };
+    let s_flange = ix / ybar;
+    let s_stem = ix / (d - ybar);
+    let zx = if !double_angle { m.zx.map(|z| z * 1e9) } else { None }.unwrap_or_else(|| {
+        if af >= area / 2.0 {
+            let yp = area / (2.0 * bf);
+            bf * yp * yp / 2.0 + bf * (tf - yp).powi(2) / 2.0 + aw * (tf + (d - tf) / 2.0 - yp)
+        } else {
+            let yp = tf + (area / 2.0 - af) / tw;
+            af * (yp - tf / 2.0) + tw * (yp - tf).powi(2) / 2.0 + tw * (d - yp).powi(2) / 2.0
+        }
+    });
+    let j = j_given.unwrap_or((bf * tf.powi(3) + (d - tf / 2.0) * tw.powi(3)) / 3.0);
+    let fyt: T = ex(fy);
+    let my = fyt * ex::<T>(s_stem).dv(lit(1e6));
+    let mp_cap = if us && !double_angle { 1.6 } else { 1.5 };
+    let mp_t = (fyt * ex::<T>(zx).dv(lit(1e6))).min(lit::<T>(mp_cap) * my);
+    st.push("f.teeProps", &[("d", n(d, 1)), ("bf", n(bf, 1)), ("y", n(ybar, 1)), ("Sxc", n(s_flange, 0)), ("Sxt", n(s_stem, 0)), ("Zx", n(zx, 0)), ("J", n(j, 0)), ("Mp", n(mp_t.mid(), 3))]);
+    let lb = m.lb * 1000.0;
+    let g = m.g.unwrap_or(G_CIRSOC);
+    let mcr = |sign: f64| -> f64 {
+        let bb = sign * 2.3 * (d / lb) * (iy / j).sqrt();
+        let k = if us { 1.95 * e } else { std::f64::consts::PI * (e * g).sqrt() };
+        k * (iy * j).sqrt() / lb * (bb + (1.0 + bb * bb).sqrt()) / 1e6
+    };
+    // The stem's tip in tension: the flange is compressed.
+    let mut tension = vec![LimitState { name: "yielding", mn: mp_t }];
+    // The stem's tip in compression.
+    let mut compression = vec![LimitState { name: "yielding", mn: my }];
+    if lb > 0.0 {
+        let a = area;
+        let ry = (iy / a).sqrt();
+        let mcr_t = mcr(1.0);
+        let mn_t: T = if us {
+            let lp = 1.76 * ry * (e / fy).sqrt();
+            let lr = 1.95 * (e / fy) * (iy * j).sqrt() / s_stem * (2.36 * (fy / e) * d * s_stem / j + 1.0).sqrt();
+            if lb <= lp { mp_t } else if lb <= lr { (mp_t - (mp_t - my) * ex::<T>((lb - lp) / (lr - lp))).min(mp_t) } else { ex::<T>(mcr_t).min(mp_t) }
+        } else {
+            ex::<T>(mcr_t).min(mp_t)
+        };
+        tension.push(LimitState { name: "ltb", mn: mn_t });
+        let mcr_c = mcr(-1.0);
+        compression.push(LimitState { name: "ltb", mn: ex::<T>(mcr_c).min(my) });
+        st.push("f.teeLtb", &[("Lb", n(lb, 0)), ("McrT", n(mcr_t, 3)), ("McrC", n(mcr_c, 3)), ("eq", s(if us { "F9-6 – F9-13" } else { "F.9.4, F.9.5" }))]);
+    }
+    let r = (e / fy).sqrt();
+    match leg_bt {
+        None => {
+            let lam = bf / (2.0 * tf);
+            let (lpf, lrf) = if us { (0.38 * r, 1.0 * r) } else { (0.38 * r, 0.83 * (e / (fy - FR_ROLLED)).sqrt()) };
+            if lam > lpf {
+                let sxc = ex::<T>(s_flange).dv(lit(1e6));
+                let mn = if lam <= lrf {
+                    (mp_t - (mp_t - lit::<T>(0.7) * fyt * sxc) * ex::<T>((lam - lpf) / (lrf - lpf))).min(lit::<T>(mp_cap) * my)
+                } else {
+                    q(lit::<T>(0.7) * ex(e), ex(lam * lam)) * sxc
+                };
+                st.push("f.teeFlb", &[("lam", n(lam, 2)), ("lamP", n(lpf, 2)), ("lamR", n(lrf, 2)), ("Mn", n(mn.mid(), 3))]);
+                tension.push(LimitState { name: "flb", mn });
+            }
+            let dt = d / tw;
+            let fcr: T = if us {
+                if dt <= 0.84 * r { fyt } else if dt <= 1.52 * r { ex::<T>((1.43 - 0.515 * dt / r) * fy) } else { q(lit::<T>(1.52) * ex(e), ex(dt * dt)) }
+            } else if dt <= 0.84 * r {
+                fyt
+            } else if dt <= 1.03 * r {
+                ex::<T>((2.55 - 1.84 * dt / r) * fy)
+            } else {
+                q(lit::<T>(0.69) * ex(e), ex(dt * dt))
+            };
+            let mn = fcr * ex::<T>(s_stem).dv(lit(1e6));
+            st.push("f.teeStem", &[("dt", n(dt, 2)), ("Fcr", n(fcr.mid(), 1)), ("Mn", n(mn.mid(), 3)), ("eq", s(if us { "F9-17 – F9-19" } else { "F.9.9 – F.9.11" }))]);
+            compression.push(LimitState { name: "stemBuckling", mn });
+        }
+        Some((web_bt, out_bt)) => {
+            if let Some(mn) = leg_buckling::<T>(m, out_bt, s_flange, st) {
+                tension.push(LimitState { name: "flb", mn });
+            }
+            if let Some(mn) = leg_buckling::<T>(m, web_bt, s_stem, st) {
+                compression.push(LimitState { name: "stemBuckling", mn });
+            }
+        }
+    }
+    st.push("f.teeTension", &[]);
+    let (mt, nt) = govern(&tension, st);
+    st.push("f.teeCompression", &[]);
+    let (mc, nc) = govern(&compression, st);
+    let (mn, name) = match m.stem.as_deref() {
+        Some("tension") => (mt, nt),
+        Some("compression") => (mc, nc),
+        None => {
+            st.push("f.teeGoverns", &[("MnT", n(mt.mid(), 3)), ("MnC", n(mc.mid(), 3))]);
+            if mc.mid() < mt.mid() { (mc.min(mt), nc) } else { (mt.min(mc), nt) }
+        }
+        Some(other) => return Err((refuse("stemUnknown", &[("stem", s(other))]), clause)),
+    };
+    st.push("f.governs", &[("clause", s(clause)), ("name", s(name)), ("Mn", n(mn.mid(), 3))]);
+    Ok(FlexureCap { phi_mn: lit::<T>(PHI_B) * mn, mp: mp_t, mn, lp: 0.0, lr: 0.0, clause })
+}
+
 /// §F: φb·Mn about the strong (`strong = true`) or weak axis, or why it is refused (with
 /// the clause that would apply).
 pub fn flexure_capacity<T: Real>(m: &Cirsoc301MemberData, strong: bool, st: &mut Steps) -> Result<FlexureCap<T>, (Refusal, &'static str)> {
@@ -2095,8 +2341,9 @@ pub fn flexure_capacity<T: Real>(m: &Cirsoc301MemberData, strong: bool, st: &mut
         Some(sh @ (Shape::Rhs | Shape::Box)) => box_flexure(m, sh, strong, st),
         Some(Shape::Chs) => round_tube_flexure(m, st),
         Some(Shape::Solid) => solid_flexure(m, strong, st),
-        Some(Shape::SingleAngle) => Err((refuse("f10", &[]), "F.10")),
-        Some(Shape::DoubleAngle) => Err((refuse("f9", &[]), "F.9")),
+        Some(Shape::SingleAngle) => single_angle_flexure(m, st),
+        Some(Shape::DoubleAngle) => if strong { tee_flexure(m, true, st) } else { Err((refuse("f9Weak", &[]), if aisc(m) { "F9" } else { "F.9" })) },
+        Some(Shape::T) => if strong { tee_flexure(m, false, st) } else { Err((refuse("f9Weak", &[]), if aisc(m) { "F9" } else { "F.9" })) },
         Some(_) => Err((refuse("fShape", &[("shape", s(shape_name(m)))]), "F")),
         None => Err((unknown_shape(m), "F")),
     }
@@ -2358,6 +2605,9 @@ fn check_interaction_t(m: &Cirsoc301MemberData, nu: f64, mux: f64, muy: f64, tra
         return o;
     }
     let ar = ratio_of(pu, axial.capacity);
+    if shape_of(m.shape.as_deref()) == Some(Shape::SingleAngle) {
+        return single_angle_h2(m, nu, mux, muy, ar, axial.capacity, st);
+    }
     let rx = ratio_of(mux.abs(), fx.capacity);
     let ry = ratio_of(muy.abs(), fy.capacity);
     let value = interaction_h1(ar, rx, ry);
@@ -2379,6 +2629,38 @@ fn check_interaction_t(m: &Cirsoc301MemberData, nu: f64, mux: f64, muy: f64, tra
         ratio: value,
         pass: value <= 1.0,
         clause: eq.into(),
+        not_evaluated: None,
+        values: vals(&[("value", value), ("axialRatio", ar)]),
+        steps: st.list,
+    }
+}
+
+/// §H.2 / AISC H2 for a single angle: the axial ratio plus each principal-axis moment over its
+/// strength. The geometric moments are resolved onto the principal axes at 45° with their signs
+/// unknown, |Mw|, |Mz| ≤ (|Mx| + |My|)/√2, and the three ratios are summed in absolute value: the
+/// largest of the signed sums H.2 asks for at the section's points is never above that.
+fn single_angle_h2(m: &Cirsoc301MemberData, nu: f64, mux: f64, muy: f64, ar: f64, phi_pn: f64, mut st: Steps) -> CheckOutcome {
+    let clause = if aisc(m) { "H2" } else { "H.2" };
+    let (phi_w, phi_z) = match angle_principal::<f64>(m, &mut st) {
+        Ok(v) => v,
+        Err(r) => {
+            let mut o = refused_outcome(1.0, 0.0, clause, r, st.list);
+            o.demand = 0.0;
+            return o;
+        }
+    };
+    let mp = (mux.abs() + muy.abs()) / std::f64::consts::SQRT_2;
+    let rw = ratio_of(mp, phi_w);
+    let rz = ratio_of(mp, phi_z);
+    let value = ar + rw + rz;
+    st.push("h.h2Angle", &[("Pu", n(nu.abs(), 2)), ("phiPn", n(phi_pn, 2)), ("M", n(mp, 3)), ("phiMnw", n(phi_w, 3)), ("phiMnz", n(phi_z, 3)), ("value", n(value, 3))]);
+    st.push(if value <= 1.0 { "h.ok" } else { "h.fail" }, &[("value", n(value, 3))]);
+    CheckOutcome {
+        demand: value,
+        capacity: 1.0,
+        ratio: value,
+        pass: value <= 1.0,
+        clause: clause.into(),
         not_evaluated: None,
         values: vals(&[("value", value), ("axialRatio", ar)]),
         steps: st.list,
