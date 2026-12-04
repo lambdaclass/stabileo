@@ -90,8 +90,8 @@
     <tbody>
       {#each tn.profile as p, i (i)}
         <tr>
-          <td><input type="number" value={p.s} onchange={(e) => td((x) => { x.profile[i]!.s = Number(e.currentTarget.value) || 0; x.profile.sort((a, b) => a.s - b.s); })} /></td>
-          <td><input type="number" value={p.y} onchange={(e) => td((x) => (x.profile[i]!.y = Number(e.currentTarget.value) || 0))} data-testid="bridge-tendon-y-{i}" /></td>
+          <td><input type="number" value={Number(p.s.toFixed(3))} onchange={(e) => td((x) => { x.profile[i]!.s = Number(e.currentTarget.value) || 0; x.profile.sort((a, b) => a.s - b.s); })} /></td>
+          <td><input type="number" value={Number(p.y.toFixed(3))} onchange={(e) => td((x) => (x.profile[i]!.y = Number(e.currentTarget.value) || 0))} data-testid="bridge-tendon-y-{i}" /></td>
           <td><select value={p.kind} onchange={(e) => td((x) => (x.profile[i]!.kind = e.currentTarget.value as TendonPoint['kind']))}>
             {#each KINDS as k (k)}<option value={k}>{t(`bridge.tendons.kind.${k}`)}</option>{/each}
           </select></td>

@@ -59,4 +59,28 @@ test.describe('@smoke bridge mode', () => {
     await expect(page.getByTestId('bridge-vehicle')).toContainText('HL-93');
     await expect(page.getByTestId('bridge-dirty')).toBeVisible();
   });
+
+  test('post-tensions a two-span box deck and checks it along the bridge', async ({ pro: page }) => {
+    await page.getByTestId('pr-stage-model').click();
+    await ribbonCmd(page, 'bridge');
+    await page.getByTestId('bridge-tab-deck').click();
+    await page.getByTestId('bridge-deck-type-box').click();
+    await expect(page.getByTestId('bridge-box')).toBeVisible();
+    await expect(page.getByTestId('bridge-tab-strands')).toHaveCount(0);
+    await page.getByTestId('bridge-tab-tendons').click();
+    await expect(page.getByTestId('bridge-tendons-none')).toBeVisible();
+    await page.getByTestId('bridge-tendon-count').fill('10');
+    await page.getByTestId('bridge-tendon-count').press('Tab');
+    await expect(page.getByTestId('bridge-tendon-force')).toBeVisible();
+    await expect(page.getByTestId('bridge-tendon-profile').locator('tbody tr')).toHaveCount(5);
+
+    await page.getByTestId('bridge-run').click();
+    await expect(page.getByTestId('bridge-checks')).toBeVisible({ timeout: 120_000 });
+    await expect(page.locator('[data-testid^="bridge-check-row-"]')).toHaveCount(1);
+    await expect(page.getByTestId('bridge-rf-0')).not.toHaveText('—');
+    await expect(page.getByTestId('bridge-bearing-h-1')).not.toHaveText('0');
+    await page.getByTestId('bridge-check-row-0').click();
+    await expect(page.getByTestId('bridge-chart-prestress')).toBeVisible();
+    await expect(page.getByTestId('bridge-wb-checks')).toContainText('5.9.4.2.2');
+  });
 });

@@ -2,7 +2,8 @@
  * Post-tensioning tendons of a cast-in-place deck (box or slab), CIRSOC 802 5.9.5.
  *
  * The profile is a list of points along the bridge, anchors at the ends, low points in the spans
- * and high points over the piers, joined by parabolas with their vertex at the low or high point.
+ * and high points over the piers, joined by parabolas with their vertex at the low point (at the
+ * high point only between it and an anchor), so the tendon reaches a pier sloped from both sides.
  * The force after stressing follows friction and wobble, P = Pj·e^−(μα + Kx) (5.9.5.2.2b), from
  * one end or both, then the wedge set's draw-in back to where the two curves cross; elastic
  * shortening is (N − 1)/2N · Ep/Eci · fcgp (5.9.5.2.3b) and the long-term loss a stated lump.
@@ -42,6 +43,8 @@ export function tendonArea(t: TendonSpec): number {
 /** A profile for the deck: anchored at the centroid at the abutments, low at 0.4 of an end span and 0.5 of an inner one, high over the piers. */
 export function defaultProfile(spec: BridgeSpec, depth: number, yc: number): TendonPoint[] {
   const cover = Math.min(0.15, depth * 0.12);
+  const r = (v: number) => Math.round(v * 1000) / 1000;
+  yc = r(yc);
   const out: TendonPoint[] = [{ s: 0, y: yc, kind: 'end' }];
   let s = 0;
   spec.spans.forEach((L, i) => {
@@ -65,8 +68,10 @@ export function tendonHeight(p: TendonPoint[], s: number): number {
     const a = p[i]!, b = p[i + 1]!;
     if (s > b.s && i < p.length - 2) continue;
     const span = Math.max(1e-9, b.s - a.s), u = Math.min(1, Math.max(0, (s - a.s) / span));
-    if (a.kind !== 'end') return a.y + (b.y - a.y) * u * u;
-    if (b.kind !== 'end') return b.y + (a.y - b.y) * (1 - u) * (1 - u);
+    const atA = a.kind === 'low' || (b.kind !== 'low' && a.kind === 'high');
+    const atB = !atA && b.kind !== 'end';
+    if (atA) return a.y + (b.y - a.y) * u * u;
+    if (atB) return b.y + (a.y - b.y) * (1 - u) * (1 - u);
     return a.y + (b.y - a.y) * u;
   }
   return p[p.length - 1]!.y;
