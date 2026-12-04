@@ -52,6 +52,7 @@
   import { LOCALE_NAMES } from './lib/i18n/offered';
   import { OFFERED_LOCALES } from './lib/i18n/store.svelte';
   import { deleteSelection } from './lib/actions/delete-selection';
+  import { keyKeptByPanel } from './lib/utils/keeps-keys';
   import { overlayWasOpenAtKeydown } from './lib/utils/modal-overlay';
   import { cameraActions } from './lib/pro/camera-actions';
   import SheetGrab from './components/SheetGrab.svelte';
@@ -1074,6 +1075,7 @@
 
     if (e.key === 'Delete' || e.key === 'Backspace') {
       // The same deletion as Basic's keyboard layer and the on-screen button.
+      if (keyKeptByPanel(e)) return;
       deleteSelection();
       return;
     }
