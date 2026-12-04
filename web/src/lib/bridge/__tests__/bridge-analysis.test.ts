@@ -80,6 +80,36 @@ describe('a bridge in the model', () => {
     expect(specIssues(spec).map((i) => i.key)).toContain('noFixedBearing');
   });
 
+  it('asks every unit that stands on its own for a bearing that holds it lengthwise', () => {
+    const spec = defaultBridgeSpec();
+    spec.supports.forEach((sp) => (sp.bearing = 'free'));
+    spec.supports[0]!.bearing = 'fixed';
+    expect(specIssues(spec).filter((i) => i.key === 'noFixedBearing').map((i) => i.params?.n)).toEqual([2]);
+    spec.deck.type = 'slab';
+    expect(specIssues(spec).some((i) => i.key === 'noFixedBearing')).toBe(false);
+    spec.supports[1]!.continuous = false;
+    expect(specIssues(spec).filter((i) => i.key === 'noFixedBearing').map((i) => i.params?.n)).toEqual([2]);
+  });
+
+  it('refuses stirrups without spacing, a box whose webs close its cell, and profile points out of order', () => {
+    const spec = defaultBridgeSpec();
+    spec.design.stirrupSpacing = 0;
+    spec.deck.type = 'box';
+    spec.deck.box.tWeb = 2.4;
+    spec.alignment.profile.splice(1, 0, { s: 0, z: 1, curve: 0 });
+    expect(specIssues(spec).map((i) => i.key)).toEqual(expect.arrayContaining(['stirrups', 'boxShape', 'profileOrder']));
+  });
+
+  it('rates continuous girders on their negative flexure too', async () => {
+    const spec = defaultBridgeSpec();
+    spec.design.deckSteelNeg = 4;
+    const checks = checkGirders(spec, await analyzeBridge(spec, applyBridge(spec, NAMES, 'Bridge')));
+    const worst = checks.map((c) => c.rating!).reduce((a, b) => (b.inventory < a.inventory ? b : a));
+    expect(worst.inventory).toBeLessThan(1);
+    expect(worst.governs).toBe('flexure');
+    expect(Math.abs(worst.s - 30)).toBeLessThan(3);
+  });
+
   it('keeps the strands inside a smaller girder', () => {
     const spec = defaultBridgeSpec();
     spec.deck.girderType = 'AASHTO II';
@@ -106,6 +136,25 @@ describe('a bridge in the model', () => {
     expect(bridgeData()!.spec.perSpan).toBe(10);
     expect(modelStore.elements.size).toBe(first.elements + 1);
     void n0;
+  });
+
+  it('keeps a hand-drawn member on a bridge node connected, solves the bridge alone, and leaves other members their self-weight', async () => {
+    const spec = defaultBridgeSpec();
+    const map = applyBridge(spec, NAMES, 'Bridge');
+    const deckNode = map.deck[0]!.nodes[0]!;
+    const p = modelStore.nodes.get(deckNode)!;
+    const far = modelStore.addNode(p.x - 5, p.y, p.z ?? 0);
+    const ramp = modelStore.addElement(far, deckNode);
+    const loose = modelStore.addElement(modelStore.addNode(500, 0, 0), modelStore.addNode(505, 0, 0));
+    const dead = modelStore.addLoadCase('Self-weight', 'D');
+    modelStore.setAnalysis({ selfWeight: [{ caseId: dead, direction: 'Z', factor: -1 }] });
+    applyBridge(spec, NAMES, 'Bridge');
+    const e = modelStore.elements.get(ramp)!;
+    expect(modelStore.nodes.get(e.nodeJ)).toBeDefined();
+    expect(bridgeData()!.map.nodes).toContain(e.nodeJ);
+    expect(modelStore.analysis!.selfWeight).toEqual([{ caseId: dead, direction: 'Z', factor: -1, elements: [ramp, loose] }]);
+    const r = await analyzeBridge(spec, bridgeData()!.map);
+    expect(r.lines.length).toBeGreaterThan(0);
   });
 
   it('solves a slab deck and a box girder on a curved, skewed axis', async () => {

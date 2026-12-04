@@ -57,8 +57,14 @@ function forcesAlong(spec: BridgeSpec, line: LineResult, share: number, props: S
   for (let i = 1; i <= st.length; i++) {
     const joint = i < st.length && st[i]!.x === 0 && st[i]!.span > 0 && !spec.supports[st[i]!.span]!.continuous;
     if (i === st.length || joint) {
-      const f = tendonForce(t, st.slice(start, i).map((s) => s.s), per, eci);
-      transfer.push(...f.transfer.map((v) => v * share)); final.push(...f.final.map((v) => v * share));
+      const ss = st.slice(start, i).map((s) => s.s);
+      const unique = ss.filter((x, k) => k === 0 || x !== ss[k - 1]);
+      const f = tendonForce(t, unique, per, eci);
+      let k = -1;
+      for (let j = 0; j < ss.length; j++) {
+        if (j === 0 || ss[j] !== ss[j - 1]) k++;
+        transfer.push(f.transfer[k]! * share); final.push(f.final[k]! * share);
+      }
       start = i;
     }
   }

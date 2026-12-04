@@ -3,7 +3,7 @@
  * the step on screen, and the last analysis with its girder checks. A run writes the draft into
  * the model first when it changed, so what is checked is always the model on screen.
  */
-import { modelStore } from './model.svelte';
+import { designFingerprint, hashString } from './design-fingerprint';
 import { t } from '../i18n';
 import { applyBridge, bridgeData, missingFromModel, type BridgeMap } from '../bridge/apply';
 import { analyzeBridge, type BridgeResults } from '../bridge/analysis';
@@ -95,8 +95,7 @@ class BridgeUi {
   get current(): boolean { return this.results !== null && !this.dirty && this.resultsFor === this.signature(); }
 
   private signature(): string {
-    void modelStore.model.elements; void modelStore.model.loads; void modelStore.model.sections;
-    return `${modelStore.elements.size}:${modelStore.loads.length}:${modelStore.sections.size}:${JSON.stringify(bridgeData()?.spec ?? null).length}`;
+    return `${designFingerprint()}:${hashString(JSON.stringify(bridgeData()?.spec ?? null))}`;
   }
 
   reset(): void {

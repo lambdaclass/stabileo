@@ -295,14 +295,14 @@ function substructure(b: Builder, spec: BridgeSpec, tops: BearingTop[], soffitDz
     if (sp.kind !== 'pier') return;
     const s = spec.spans.slice(0, k).reduce((a, l) => a + l, 0);
     const capDz = soffitDz - BEARING_H - sp.pier.capDepth / 2;
-    const offs = [...new Set([...tops.filter((x) => x.support === k).map((x) => x.t), ...columnOffsets(spec, sp.pier.columns)])].sort((p, q) => q - p);
+    const offs = [...new Map([...tops.filter((x) => x.support === k).map((x) => x.t), ...columnOffsets(spec, sp.pier.columns)].map((t) => [t.toFixed(3), t])).values()].sort((p, q) => q - p);
     const skewS = (t: number) => s + t * Math.tan(sp.skew * RAD);
     const cap = offs.map((t) => ({ t, node: b.node(`cap${k}:${t.toFixed(3)}`, offsetPoint(al, skewS(t), t, capDz)) }));
     b.section(`cap${k}`, `Cap ${sp.pier.capWidth}×${sp.pier.capDepth}`, rectProps(sp.pier.capWidth, sp.pier.capDepth), { b: sp.pier.capWidth });
     b.section(`col${k}`, `Column ${sp.pier.columnB}×${sp.pier.columnH}`, rectProps(sp.pier.columnB, sp.pier.columnH), { b: sp.pier.columnB });
     for (let i = 0; i < cap.length - 1; i++) b.member({ i: cap[i]!.node, j: cap[i + 1]!.node, section: `cap${k}`, material: 'deck', role: 'cap' });
     for (const t of columnOffsets(spec, sp.pier.columns)) {
-      const top = cap.find((c) => Math.abs(c.t - t) < 1e-9)!.node;
+      const top = cap.find((c) => c.t.toFixed(3) === t.toFixed(3))!.node;
       const base = b.node(`base${k}:${t.toFixed(3)}`, offsetPoint(al, skewS(t), t, capDz - sp.pier.capDepth / 2 - sp.pier.height));
       b.member({ i: base, j: top, section: `col${k}`, material: 'deck', role: 'column' });
       b.supports.push({ node: base, fixed: true });

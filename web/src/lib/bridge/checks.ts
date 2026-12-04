@@ -177,6 +177,7 @@ function checkSpan(spec: BridgeSpec, line: LineResult, li: number, span: number,
     if (mu.neg < -1) {
       mrNeg = negativeStrength(spec, gd.bb, cp.h, line.width);
       worst('flexureNeg', -mu.neg, mrNeg, st.s, 'kNm');
+      rating.add(mrNeg, -dcM, -dwM, Math.max(0, -env(st, 'm').min), 'flexure', st.s);
     }
     return { s: st.s, x, pe: pe.force * 1000, e: pe.e, transfer: tr, perm, total, serviceIII, mu, mr: { pos: flex.mr, neg: mrNeg }, vu: null, vr: null };
   });

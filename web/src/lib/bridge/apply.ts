@@ -8,6 +8,8 @@ import { modelStore } from '../store/model.svelte';
 import type { GroupMembers } from '../store/model.svelte';
 import { generateBridge, type BridgePlan, type CaseKey, type DesignLine, type Station } from './generate';
 import type { BridgeSpec } from './spec';
+import type { SelfWeightLoad } from '../engine/analysis-settings';
+import { t } from '../i18n';
 
 export const BRIDGE_GROUP_KIND = 'bridge';
 
@@ -58,27 +60,67 @@ export function applyBridge(spec: BridgeSpec, names: CaseNames, groupName: strin
   modelStore.batch(() => {
     const old = bridgeGroup();
     const previous = (old?.data as unknown as BridgeData | undefined)?.map;
-    if (previous) removePrevious(previous);
-    map = write(plan, names);
+    const kept = previous ? removePrevious(previous) : new Map<string, number>();
+    map = write(plan, names, kept);
     const members: GroupMembers = { elements: map.elements, nodes: map.nodes };
     const data = { spec, map } as unknown as Record<string, unknown>;
+    let groupId = old?.id;
     if (old) { modelStore.setGroupMembers(old.id, members); modelStore.setGroupData(old.id, data); }
-    else modelStore.addGroup(groupName, BRIDGE_GROUP_KIND, members, { origin: 'derived', data });
-    modelStore.setAnalysis({ selfWeight: [] });
+    else groupId = modelStore.addGroup(groupName, BRIDGE_GROUP_KIND, members, { origin: 'derived', data });
+    modelStore.setAnalysis({ selfWeight: selfWeightWithout(new Set(map.elements), groupId) });
   });
   return map;
 }
 
-function removePrevious(map: BridgeMap) {
-  modelStore.deleteEntities({ elements: map.elements.filter((id) => modelStore.elements.has(id)), nodes: map.nodes.filter((id) => modelStore.nodes.has(id)) });
+const at = (x: number, y: number, z: number) => `${x.toFixed(3)},${y.toFixed(3)},${z.toFixed(3)}`;
+
+/**
+ * The project's self-weight rules with the bridge left out, since its dead load cases carry its
+ * weight: a rule over every member names the others instead, and the shells through a group.
+ */
+function selfWeightWithout(bridge: Set<number>, groupId: number | undefined): SelfWeightLoad[] {
+  const rules = modelStore.analysis?.selfWeight ?? [];
+  const others = [...modelStore.elements.keys()].filter((id) => !bridge.has(id));
+  const plates = [...modelStore.plates.keys()], quads = [...modelStore.quads.keys()];
+  let shells: number | undefined;
+  const shellGroup = () => (shells ??= modelStore.addGroup(t('selfWeight.caseName'), 'selection', { plates, quads }, { origin: 'derived' }));
+  return rules.flatMap((r): SelfWeightLoad[] => {
+    if (r.groupId !== undefined) return r.groupId === groupId ? [] : [r];
+    if (r.elements !== undefined) {
+      const elements = r.elements.filter((id) => !bridge.has(id));
+      return elements.length > 0 ? [{ ...r, elements }] : [];
+    }
+    const { elements: _e, groupId: _g, ...rest } = r;
+    return [
+      ...(others.length > 0 ? [{ ...rest, elements: others }] : []),
+      ...(plates.length + quads.length > 0 ? [{ ...rest, groupId: shellGroup() }] : []),
+    ];
+  });
+}
+
+/** Delete what the last application wrote, keeping the nodes members drawn by hand still use; those are returned by position. */
+function removePrevious(map: BridgeMap): Map<string, number> {
+  const own = new Set(map.elements);
+  const shared = new Set<number>();
+  for (const [id, e] of modelStore.elements) if (!own.has(id)) { shared.add(e.nodeI); shared.add(e.nodeJ); }
+  for (const q of modelStore.quads.values()) for (const n of q.nodes) shared.add(n);
+  for (const p of modelStore.plates.values()) for (const n of p.nodes) shared.add(n);
+  const kept = new Map<string, number>();
+  for (const id of map.nodes) {
+    const n = modelStore.nodes.get(id);
+    if (n && shared.has(id)) kept.set(at(n.x, n.y, n.z ?? 0), id);
+  }
+  for (const s of [...modelStore.supports.values()]) if ([...kept.values()].includes(s.nodeId)) modelStore.removeSupport(s.id);
+  modelStore.deleteEntities({ elements: map.elements.filter((id) => modelStore.elements.has(id)), nodes: map.nodes.filter((id) => modelStore.nodes.has(id) && !shared.has(id)) });
   for (const id of Object.values(map.cases)) if (id !== undefined && modelStore.model.loadCases.some((c) => c.id === id)) modelStore.removeLoadCase(id);
   const used = new Set([...modelStore.elements.values()].map((e) => e.sectionId));
   for (const id of map.sections) if (!used.has(id)) modelStore.removeSection(id);
   const usedM = new Set([...modelStore.elements.values()].map((e) => e.materialId));
   for (const id of map.materials) if (!usedM.has(id)) modelStore.removeMaterial(id);
+  return kept;
 }
 
-function write(plan: BridgePlan, names: CaseNames): BridgeMap {
+function write(plan: BridgePlan, names: CaseNames, kept: Map<string, number>): BridgeMap {
   const mat = new Map<string, number>(), sec = new Map<string, number>(), node = new Map<string, number>(), el = new Map<string, number>();
   for (const m of plan.materials) {
     mat.set(m.key, modelStore.addMaterial({ name: m.name, e: m.e, nu: 0.2, rho: m.rho, ...(m.fc ? { fc: m.fc } : {}), ...(m.alpha ? { alpha: m.alpha } : {}) } as never));
@@ -91,7 +133,7 @@ function write(plan: BridgePlan, names: CaseNames): BridgeMap {
       ...(s.b !== undefined ? { b: s.b, h: p.h, shape: 'rect' as const } : {}),
     }));
   }
-  for (const n of plan.nodes) node.set(n.key, modelStore.addNode(n.x, n.y, n.z));
+  for (const n of plan.nodes) node.set(n.key, kept.get(at(n.x, n.y, n.z)) ?? modelStore.addNode(n.x, n.y, n.z));
   const id = (k: string) => node.get(k)!;
   for (const e of plan.elements) {
     const eid = modelStore.addElement(id(e.i), id(e.j), e.type);

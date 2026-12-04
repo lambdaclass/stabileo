@@ -44,6 +44,13 @@ describe('a tendon', () => {
     expect(f.final[far]).toBeCloseTo(f.stressed[far]! - (f.es + t.longTerm) * aps * 1000, 6);
   });
 
+  it('keeps the jack force at the anchor when there is no wedge set', () => {
+    const t = straight({ set: 0, mu: 0.2, k: 0.002 });
+    const f = tendonForce(t, Array.from({ length: 41 }, (_, i) => i), 0, 30000);
+    expect(f.stressed[0]).toBeCloseTo(t.jack * t.fpu * tendonArea(t) * 1000, 6);
+    expect(f.setLength).toBe(0);
+  });
+
   it('pulls on the deck with forces and moments in equilibrium', () => {
     const axis: [number, number, number][] = Array.from({ length: 11 }, (_, i) => [i * 3, 0, 0]);
     const drop = axis.map((_, i) => 0.6 * Math.sin((Math.PI * i) / 10));
@@ -106,6 +113,16 @@ describe('a post-tensioned box in the model', () => {
     expect(Math.abs(secondary)).toBeGreaterThan(100);
     expect(checks[0]!.rows.map((x) => x.key)).toEqual(expect.arrayContaining(['transferComp', 'servicePerm', 'serviceTension', 'flexure', 'flexureNeg', 'shear']));
     expect(checks[0]!.rows.every((x) => Number.isFinite(x.ratio))).toBe(true);
+  });
+
+  it('counts the friction over a continuous pier once, as the tendon turns', async () => {
+    const spec = boxBridge([30, 30]);
+    const stations = checkDeckLines(spec, await analyzeBridge(spec, applyBridge(spec, NAMES, 'Bridge')))[0]!.stations;
+    const s = stations.map((st) => st.s).filter((x, i, all) => i === 0 || x !== all[i - 1]);
+    const f = tendonForce(spec.tendons, s, 0, 30000);
+    const pier = s.indexOf(30);
+    expect(stations.filter((st) => st.s === 30)).toHaveLength(2);
+    expect(stations.find((st) => st.s === 30)!.pe - stations[0]!.pe).toBeCloseTo(f.final[pier]! - f.final[0]!, 3);
   });
 
   it('passes every check once designed, and more tendons never weaken its flexure', async () => {

@@ -65,7 +65,7 @@
       {/each}
     </tbody>
   </table>
-  <button class="pk-btn" onclick={() => edit((s) => { const pr = s.alignment.profile; const last = pr[pr.length - 1]!; pr.splice(pr.length - 1, 0, { s: last.s / 2, z: last.z, curve: 0 }); pr.sort((u, v) => u.s - v.s); })}>{t('bridge.axis.addPoint')}</button>
+  <button class="pk-btn" onclick={() => edit((s) => { const pr = s.alignment.profile; const last = pr[pr.length - 1]!; const prev = pr[pr.length - 2]!; if (last.s - prev.s < 2) return; pr.splice(pr.length - 1, 0, { s: (prev.s + last.s) / 2, z: (prev.z + last.z) / 2, curve: 0 }); })}>{t('bridge.axis.addPoint')}</button>
   <svg class="ba-svg ba-drag" viewBox="0 0 300 80" aria-label={t('bridge.axis.profile')} onpointermove={dragPoint} onpointerup={() => (held = null)} data-testid="bridge-profile-canvas">
     <polyline points={profile.line} class="ba-axis" />
     {#each profile.points as p, i (i)}<circle cx={p.x} cy={p.y} r="4" class="ba-pt" role="button" tabindex="-1" aria-label={`${i + 1}`} onpointerdown={(e) => grabPoint(i, e)} data-testid="bridge-profile-point-{i}" />{/each}

@@ -643,6 +643,9 @@ pub const INFLUENCE_MATRIX_MEMBER_QUANTITIES: [&str; 6] = ["N", "Vy", "Vz", "T",
 /// Most unit loads one influence matrix solves; each is a back-substitution on the one factorization.
 pub const MAX_INFLUENCE_MATRIX_LOADS: usize = 20_000;
 
+/// Most values (targets × load nodes) one influence matrix returns, 400 MB of f64.
+pub const MAX_INFLUENCE_MATRIX_VALUES: usize = 50_000_000;
+
 fn member_end_value(f: &ElementForces3D, end: &MemberEnd, quantity: &str) -> f64 {
     let (s, e) = match quantity {
         "N" => (f.n_start, f.n_end),
@@ -666,6 +669,13 @@ pub fn compute_influence_matrix_3d(input: &InfluenceMatrixInput3D) -> Result<Inf
     }
     if input.load_nodes.is_empty() || input.load_nodes.len() > MAX_INFLUENCE_MATRIX_LOADS {
         return Err(format!("Influence matrix: between 1 and {MAX_INFLUENCE_MATRIX_LOADS} load nodes, got {}", input.load_nodes.len()));
+    }
+    if input.targets.len().saturating_mul(input.load_nodes.len()) > MAX_INFLUENCE_MATRIX_VALUES {
+        return Err(format!(
+            "Influence matrix: {} targets by {} load nodes exceeds {MAX_INFLUENCE_MATRIX_VALUES} values",
+            input.targets.len(),
+            input.load_nodes.len()
+        ));
     }
     let node_ids: std::collections::HashSet<usize> = crate::ordered::values(&s.nodes).map(|n| n.id).collect();
     let element_ids: std::collections::HashSet<usize> = crate::ordered::values(&s.elements).map(|e| e.id).collect();

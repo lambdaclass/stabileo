@@ -103,7 +103,7 @@ export function tendonForce(t: TendonSpec, s: number[], fcgpPerKN: number, eci: 
       for (let i = 0; i < j; i++) area += (xs[i + 1]! - xs[i]!) * ((g[i]! + g[i + 1]!) - 2 * g[j]!);
       return area;
     };
-    let k = 1;
+    let k = 0;
     while (k < n - 1 && areaTo(k) < target) k++;
     const pivot = g[k]!;
     const out = g.map((v, i) => (i <= k ? Math.min(v, 2 * pivot - v) : v));

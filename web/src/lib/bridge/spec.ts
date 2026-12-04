@@ -212,12 +212,21 @@ export function specIssues(s: BridgeSpec): SpecIssue[] {
   if (s.spans.length === 0) out.push({ key: 'noSpans' });
   s.spans.forEach((l, i) => { if (!(l >= 3 && l <= 250)) out.push({ key: 'spanLength', params: { n: i + 1 } }); });
   if (s.supports.length !== s.spans.length + 1) out.push({ key: 'supportCount' });
+  if (s.alignment.profile.some((q, i) => i > 0 && !(q.s >= s.alignment.profile[i - 1]!.s + 2))) out.push({ key: 'profileOrder' });
   s.supports.forEach((sp, i) => {
     if (!(Math.abs(sp.skew) < 60)) out.push({ key: 'skew', params: { n: i + 1 } });
     if (sp.kind === 'pier' && !(sp.pier.height > 0.5 && sp.pier.columns >= 1 && sp.pier.columnB > 0 && sp.pier.columnH > 0)) out.push({ key: 'pier', params: { n: i + 1 } });
   });
   if (s.supports[0]?.kind === 'pier' || s.supports.at(-1)?.kind === 'pier') out.push({ key: 'endsAreAbutments' });
-  if (!s.supports.some((sp) => sp.bearing === 'fixed' || sp.bearing === 'elastomeric')) out.push({ key: 'noFixedBearing' });
+  const holds = (i: number) => s.supports[i]?.bearing === 'fixed' || s.supports[i]?.bearing === 'elastomeric';
+  let unit: number[] = [];
+  s.spans.forEach((_, i) => {
+    unit.push(i);
+    const joint = d.type === 'girders' || i === s.spans.length - 1 || !s.supports[i + 1]?.continuous;
+    if (!joint) return;
+    if (!unit.some((k) => holds(k) || holds(k + 1))) out.push({ key: 'noFixedBearing', params: { n: unit[0]! + 1 } });
+    unit = [];
+  });
   const road = roadway(d);
   if (!(road.width >= 3)) out.push({ key: 'roadway' });
   if (!(d.width > 0 && d.slab > 0.1 && d.slab < 2)) out.push({ key: 'deckSection' });
@@ -231,7 +240,11 @@ export function specIssues(s: BridgeSpec): SpecIssue[] {
     else out.push(...strandIssues(s.prestress, g));
     if (!(d.fciGirder > 0 && d.fciGirder <= d.fcGirder)) out.push({ key: 'fci' });
   }
-  if (d.type === 'box' && !(d.box.h > 0.8 && d.box.bottom > 1 && d.box.bottom < d.width && d.box.tWeb > 0.15)) out.push({ key: 'boxShape' });
+  const b = d.box;
+  if (d.type === 'box' && !(b.h > 0.8 && b.bottom > 1 && b.bottom < d.width && b.tWeb > 0.15 && 2 * b.tWeb < b.bottom - 0.3
+    && b.tTop > 0.1 && b.tBottom > 0.1 && b.tTip > 0.1 && b.tTop + b.tBottom < b.h - 0.3)) out.push({ key: 'boxShape' });
+  const st = s.design;
+  if (!(st.stirrupSpacing >= 0.05 && st.stirrupLegs >= 1 && st.stirrupBar > 0)) out.push({ key: 'stirrups' });
   if (!(s.perSpan >= 4 && s.perSpan <= 40)) out.push({ key: 'mesh' });
   if (d.type !== 'girders' && s.tendons.count > 0) out.push(...tendonIssues(s));
   return out;
