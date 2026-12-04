@@ -14,6 +14,19 @@ test.describe('@smoke bridge mode', () => {
     await expect(page.getByTestId('bridge-panel')).toBeVisible();
     await expect(page.getByTestId('bridge-tab-axis')).toHaveAttribute('aria-selected', 'true');
 
+    await page.getByTestId('bridge-plan-draw').click();
+    const canvas = await page.getByTestId('bridge-plan-canvas').boundingBox();
+    for (const [fx, fy] of [[0.1, 0.7], [0.5, 0.7], [0.9, 0.2]] as const) await page.mouse.click(canvas!.x + canvas!.width * fx, canvas!.y + canvas!.height * fy);
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('bridge-plan-vertices').locator('tbody tr')).toHaveCount(3);
+    await expect(page.getByTestId('bridge-plan-segments')).toContainText('arc R');
+    await page.getByTestId('bridge-vertex-r-1').fill('20');
+    await page.getByTestId('bridge-vertex-r-1').press('Tab');
+    await expect(page.getByTestId('bridge-plan-segments')).toContainText('R 20 m');
+    await page.getByTestId('bridge-plan-vertex-1').dblclick();
+    await expect(page.getByTestId('bridge-plan-vertices').locator('tbody tr')).toHaveCount(2);
+    await expect(page.getByTestId('bridge-plan-segments')).not.toContainText('arc');
+
     await page.getByTestId('bridge-tab-spans').click();
     await page.getByTestId('bridge-span-0').fill('1');
     await page.getByTestId('bridge-span-0').press('Tab');
