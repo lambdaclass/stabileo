@@ -19,15 +19,22 @@ function sample() {
 const sampler = setInterval(sample, sampleIntervalMs).unref();
 
 const pollPass = new MessageChannel();
-let afterPollPass = () => {};
-pollPass.port2.on('message', () => setImmediate(afterPollPass));
+const pendingDrains = new Map<number, () => void>();
+let nextDrain = 0;
+pollPass.port2.on('message', (drain: number) => {
+  const resolve = pendingDrains.get(drain);
+  pendingDrains.delete(drain);
+  if (resolve) setImmediate(resolve);
+});
 pollPass.port1.unref();
 pollPass.port2.unref();
 
 function drainPostedMessages() {
   return new Promise<void>((resolve) => setImmediate(() => {
-    afterPollPass = resolve;
-    pollPass.port1.postMessage(null);
+    const drain = nextDrain;
+    nextDrain += 1;
+    pendingDrains.set(drain, resolve);
+    pollPass.port1.postMessage(drain);
   }));
 }
 
