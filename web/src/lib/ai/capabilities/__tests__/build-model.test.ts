@@ -348,6 +348,32 @@ describe('outcomeFromToolCall', () => {
       interpretation: '',
     })).toThrow(AiActionError);
   });
+
+  it('numbers the create_model loads that arrive without an id, after the ones that carry one', () => {
+    const model = (loads: unknown[]) => ({
+      analysisMode: '2d',
+      nodes: [{ id: 1, x: 0, y: 0 }, { id: 2, x: 4, y: 0 }],
+      elements: [{ id: 1, type: 'frame', nodeI: 1, nodeJ: 2, sectionId: 1, materialId: 1 }],
+      materials: [{ id: 1, name: 'Steel', e: 200000 }],
+      sections: [{ id: 1, name: 'IPE 300', a: 0.00538, iy: 8.356e-5, iz: 6.04e-6 }],
+      supports: [{ id: 1, nodeId: 1, type: 'fixed' }],
+      loads,
+      interpretation: 'Cantilever',
+    });
+    const snap = snapshotOf(outcomeFromToolCall('create_model', model([
+      { type: 'nodal', data: { nodeId: 2, fx: 0, fz: -10, my: 0 } },
+      { type: 'distributed', data: { id: 4, elementId: 1, qI: -5, qJ: -5 } },
+      { type: 'nodal', data: { id: null, nodeId: 2, fx: 3, fz: 0, my: 0 } },
+    ])));
+    expect(snap.loads).toEqual([
+      { type: 'nodal', data: { nodeId: 2, fx: 0, fz: -10, my: 0, id: 5 } },
+      { type: 'distributed', data: { id: 4, elementId: 1, qI: -5, qJ: -5 } },
+      { type: 'nodal', data: { id: 6, nodeId: 2, fx: 3, fz: 0, my: 0 } },
+    ]);
+    expect((snap.nextId as { load: number }).load).toBe(7);
+    expect(() => outcomeFromToolCall('create_model', model([{ type: 'nodal', data: { id: 'a', nodeId: 2, fx: 0, fz: -10, my: 0 } }])))
+      .toThrow('load has no valid id: "a"');
+  });
 });
 
 describe('request, conversation and prompt', () => {

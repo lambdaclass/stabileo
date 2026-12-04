@@ -205,13 +205,29 @@ function maxId(tuples: unknown[]): number {
   return max;
 }
 
+const loadData = (load: unknown): Record<string, unknown> | undefined =>
+  isPlainObject(load) && isPlainObject(load.data) ? load.data : undefined;
+
+function maxLoadId(loads: unknown[]): number {
+  return loads.reduce<number>((m, l) => Math.max(m, asU64(loadData(l)?.id) ?? 0), 0);
+}
+
+function withLoadIds(loads: unknown[]): unknown[] {
+  let next = maxLoadId(loads) + 1;
+  return loads.map((load) => {
+    const data = loadData(load);
+    if (!data || (data.id !== undefined && data.id !== null)) return load;
+    return { ...(load as Record<string, unknown>), data: { ...data, id: next++ } };
+  });
+}
+
 function assembleCreateModel(p: Extract<BuildAction, { action: 'create_model' }>['params']): Record<string, unknown> {
   const nodes = toTuples(p.nodes);
   const elements = toTuples(p.elements);
   const materials = toTuples(p.materials);
   const sections = toTuples(p.sections);
   const supports = toTuples(p.supports);
-  const loads = p.loads ? [...p.loads] : [];
+  const loads = withLoadIds(p.loads ?? []);
   const snapshot = {
     analysisMode: p.analysis_mode,
     nodes, elements, materials, sections, supports, loads,
@@ -221,7 +237,7 @@ function assembleCreateModel(p: Extract<BuildAction, { action: 'create_model' }>
       material: maxId(materials) + 1,
       section: maxId(sections) + 1,
       support: maxId(supports) + 1,
-      load: loads.reduce<number>((m, l) => Math.max(m, asU64(isPlainObject(l) && isPlainObject(l.data) ? l.data.id : undefined) ?? 0), 0) + 1,
+      load: maxLoadId(loads) + 1,
     },
   };
   validateSnapshot(snapshot);
