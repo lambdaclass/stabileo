@@ -31,17 +31,17 @@ defmodule StabileoAuth.Geo.CitiesTest do
 
   test "the localities around the City count under their partido" do
     places = [
-      at("Olivos", "Buenos Aires"),
-      at("Florida", "Buenos Aires"),
-      at("Valentín Alsina", "Buenos Aires"),
-      at("Monte Chingolo", "Buenos Aires"),
-      at("Ciudad del Libertador General San Martin", "Buenos Aires"),
-      at("Rincón de Milberg", "Buenos Aires"),
-      at("Tigre", "Buenos Aires"),
-      at("Santos Lugares", "Buenos Aires"),
-      at("Máximo Paz", "Buenos Aires"),
-      at("San Antonio de Padua", "Buenos Aires"),
-      at("City Bell", "Buenos Aires")
+      at("Olivos", "Buenos Aires", "AR", -34.51, -58.48),
+      at("Florida", "Buenos Aires", "AR", -34.53, -58.49),
+      at("Valentín Alsina", "Buenos Aires", "AR", -34.67, -58.41),
+      at("Monte Chingolo", "Buenos Aires", "AR", -34.73, -58.35),
+      at("Ciudad del Libertador General San Martin", "Buenos Aires", "AR", -34.58, -58.54),
+      at("Rincón de Milberg", "Buenos Aires", "AR", -34.41, -58.6),
+      at("Tigre", "Buenos Aires", "AR", -34.43, -58.58),
+      at("Santos Lugares", "Buenos Aires", "AR", -34.6, -58.54),
+      at("Máximo Paz", "Buenos Aires", "AR", -34.94, -58.62),
+      at("San Antonio de Padua", "Buenos Aires", "AR", -34.66, -58.7),
+      at("City Bell", "Buenos Aires", "AR", -34.87, -58.05)
     ]
 
     assert rows(places) == [
@@ -56,7 +56,7 @@ defmodule StabileoAuth.Geo.CitiesTest do
            ]
 
     assert %{region: "Buenos Aires", lat: -34.51, lon: -58.49} =
-             Cities.place(at("Olivos", "Buenos Aires"))
+             Cities.place(at("Olivos", "Buenos Aires", "AR", -34.51, -58.48))
   end
 
   test "a locality two partidos share goes to the nearer one, and one the list lacks to the nearest locality" do
@@ -70,6 +70,17 @@ defmodule StabileoAuth.Geo.CitiesTest do
     assert Cities.place(at("Somewhere", "Buenos Aires", "AR", -36.0, -60.0)).city == "Somewhere"
   end
 
+  test "a namesake far from the listed locality keeps its name, and a place without a region near the City still finds its partido" do
+    assert Cities.place(at("San José", "Buenos Aires", "AR", -37.5, -61.9)).city == "San José"
+    assert Cities.place(at("Olivos", nil, "AR", -34.51, -58.49)).city == "Vicente López"
+    assert Cities.place(at("Olivos", nil, "AR", -31.4, -64.18)).city == "Olivos"
+  end
+
+  test "a name that is not valid UTF-8 counts as no name" do
+    assert [%{city: nil, count: 1}] =
+             Cities.tally([at(<<0xFF, 0xFE>>, <<0xC3>>, "BR", -23.55, -46.63)])
+  end
+
   test "the rest of the province and the country keep their cities" do
     assert Cities.place(at("Mar del Plata", "Buenos Aires", "AR", -38.0, -57.55)).city ==
              "Mar del Plata"
@@ -81,13 +92,13 @@ defmodule StabileoAuth.Geo.CitiesTest do
     places = [
       at("Navi Mumbai (Ghansoli)", "Maharashtra", "IN", 19.12, 73.0),
       at("Navi Mumbai (Reliance Corporate Park)", "Maharashtra", "IN", 19.1, 73.02),
-      at("Navi Mumbai", "Maharashtra", "IN", 19.03, 73.03),
+      at("Navi Mumbai", "Maharashtra", "IN", 19.12, 73.0),
       at("Madrid", "Madrid", "ES", 40.42, -3.7),
       at("Madrid", nil, "ES", 40.4, -3.68)
     ]
 
     assert [
-             %{city: "Navi Mumbai", region: "Maharashtra", count: 3, lat: 19.08, lon: 73.02},
+             %{city: "Navi Mumbai", region: "Maharashtra", count: 3, lat: 19.12, lon: 73.0},
              %{city: "Madrid", region: "Madrid", count: 2}
            ] = Cities.tally(places)
   end

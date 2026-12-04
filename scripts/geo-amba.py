@@ -25,7 +25,10 @@ PARTIDOS = [
 def get(kind, fields):
     url = f"{API}/{kind}?provincia=06&max=5000&campos={fields}"
     with urllib.request.urlopen(url, timeout=60) as response:
-        return json.load(response)[kind]
+        body = json.load(response)
+    if body["cantidad"] != body["total"]:
+        raise SystemExit(f"{kind}: Georef sent {body['cantidad']} of {body['total']}")
+    return body[kind]
 
 
 def point(row):
@@ -42,7 +45,7 @@ def main():
     rows = get("localidades", fields) + get("asentamientos", fields)
     places = sorted(
         {(r["nombre"], partidos[r["departamento"]["id"]]["nombre"], *point(r))
-         for r in rows if r["departamento"]["id"] in partidos}
+         for r in rows if (r.get("departamento") or {}).get("id") in partidos}
     )
     seats = {name: [lat, lon] for name, partido, lat, lon in places if name == partido}
     centers = {

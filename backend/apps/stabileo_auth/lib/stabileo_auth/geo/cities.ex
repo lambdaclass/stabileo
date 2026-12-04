@@ -6,7 +6,10 @@ defmodule StabileoAuth.Geo.Cities do
   City…). The City of Buenos Aires is one city, and the localities of the 40 partidos around it
   count under their partido: Olivos under Vicente López, Valentín Alsina under Lanús. The partidos
   and their localities come from Georef (`priv/geo/amba.json`, written by `scripts/geo-amba.py`).
-  A name the list lacks takes the partido of the nearest listed locality, if one is close enough.
+  A listed name counts only within `@named_km` of that locality, so a namesake elsewhere in the
+  province keeps its own name; a name the list lacks takes the partido of the nearest listed
+  locality within `@nearby_km`. Every city sits at the coordinates most of its places give, or at
+  its partido's seat.
   """
 
   alias StabileoAuth.Geo.Name
@@ -17,10 +20,11 @@ defmodule StabileoAuth.Geo.Cities do
 
   @partidos Map.new(partidos, fn {name, [lat, lon]} -> {name, {lat, lon}} end)
   @localities Enum.map(places, fn [name, partido, lat, lon] ->
-                {Name.key(name), partido, lat, lon}
+                {name |> Name.plain() |> Name.key(), partido, lat, lon}
               end)
   @by_name Enum.group_by(@localities, &elem(&1, 0))
   @nearby_km 4.0
+  @named_km 25.0
 
   @caba "Ciudad Autónoma de Buenos Aires"
   @caba_at {-34.61, -58.44}
@@ -63,14 +67,14 @@ defmodule StabileoAuth.Geo.Cities do
   @doc "The place under the city it is counted in."
   def place(place) do
     place
-    |> Map.update(:city, nil, &plain/1)
-    |> Map.update(:region, nil, &plain/1)
+    |> Map.update(:city, nil, &Name.plain/1)
+    |> Map.update(:region, nil, &Name.plain/1)
     |> settle()
   end
 
   @doc """
   The places with coordinates, counted by city and most counted first. Each city carries the
-  spelling most of its places give and the mean of their coordinates.
+  spelling and the coordinates most of its places give.
   """
   def tally(places) do
     settled =
@@ -86,21 +90,12 @@ defmodule StabileoAuth.Geo.Cities do
     |> Enum.sort_by(&{-&1.count, &1.country, &1.city})
   end
 
-  defp plain(nil), do: nil
-
-  defp plain(name) do
-    case name |> String.replace(~r/\s*\([^)]*\)\s*$/u, "") |> String.trim() do
-      "" -> nil
-      plain -> plain
-    end
-  end
-
   defp settle(%{country: "AR"} = place) do
     cond do
       Name.key(place.region) in @caba_regions or Name.key(place.city) in @caba_names ->
         at(%{place | city: @caba, region: nil}, @caba_at)
 
-      Name.key(place.region) == "buenos aires" ->
+      Name.key(place.region) in [nil, "buenos aires"] ->
         case partido(place) do
           nil -> place
           name -> at(%{place | city: name}, Map.fetch!(@partidos, name))
@@ -125,24 +120,24 @@ defmodule StabileoAuth.Geo.Cities do
 
   defp partido(place) do
     case Map.get(@by_name, Name.key(place.city), []) do
-      [] -> nearby(place)
-      [{_, partido, _, _}] -> partido
-      named -> named |> nearest(place) |> elem(1)
+      [] -> nearby(@localities, place, @nearby_km)
+      named -> named_partido(named, place) || nearby(@localities, place, @nearby_km)
     end
   end
 
-  defp nearby(%{lat: lat, lon: lon} = place) when is_number(lat) and is_number(lon) do
-    locality = nearest(@localities, place)
-    if km(locality, place) <= @nearby_km, do: elem(locality, 1)
+  defp named_partido(named, %{lat: lat, lon: lon} = place) when is_number(lat) and is_number(lon),
+    do: nearby(named, place, @named_km)
+
+  defp named_partido([{_, partido, _, _} | _], place),
+    do: if(Name.key(place.region) == "buenos aires", do: partido)
+
+  defp nearby(localities, %{lat: lat, lon: lon} = place, limit)
+       when is_number(lat) and is_number(lon) do
+    locality = Enum.min_by(localities, &km(&1, place))
+    if km(locality, place) <= limit, do: elem(locality, 1)
   end
 
-  defp nearby(_place), do: nil
-
-  defp nearest([first | _] = localities, %{lat: lat, lon: lon} = place)
-       when is_number(lat) and is_number(lon),
-       do: Enum.min_by(localities, &km(&1, place), fn -> first end)
-
-  defp nearest([first | _], _place), do: first
+  defp nearby(_localities, _place, _limit), do: nil
 
   defp km({_, _, lat, lon}, place) do
     dy = (lat - place.lat) * 110.57
@@ -166,15 +161,15 @@ defmodule StabileoAuth.Geo.Cities do
   end
 
   defp summary([first | _] = group) do
-    count = length(group)
+    {lat, lon} = group |> Enum.map(&{&1.lat, &1.lon}) |> most_common()
 
     %{
       country: first.country,
       region: group |> Enum.map(& &1.region) |> most_common(),
       city: group |> Enum.map(& &1.city) |> most_common(),
-      lat: Float.round(Enum.sum_by(group, & &1.lat) / count, 2),
-      lon: Float.round(Enum.sum_by(group, & &1.lon) / count, 2),
-      count: count
+      lat: lat,
+      lon: lon,
+      count: length(group)
     }
   end
 
