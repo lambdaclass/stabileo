@@ -285,8 +285,10 @@ function engineChecker(code: SteelSheetCode, other: OtherCode): SheetChecker {
     },
     lightest(ids, family, worst, criteria) { return drain(this.search(ids, family, worst, criteria))?.profile ?? null; },
     *search(ids, family, worst, criteria) {
-      const few = (worst ?? []).slice(0, SCREEN).filter((id) => ids.includes(id));
-      const g = this.prepare([...few, ...ids.filter((id) => !few.includes(id))]);
+      const inGroup = new Set(ids);
+      const few = (worst ?? []).slice(0, SCREEN).filter((id) => inGroup.has(id));
+      const head = new Set(few);
+      const g = this.prepare([...few, ...ids.filter((id) => !head.has(id))]);
       if (!g) return null;
       const target = targetOf(criteria);
       const over = (t: Trial | null | undefined) => !t || t.verdict === 'fail' || t.ratio > target;
