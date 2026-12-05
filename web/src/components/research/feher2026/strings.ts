@@ -957,7 +957,7 @@ const ko: Strings = {
   startLost: '해석기가 Θ = 1, Δ = 0의 초기 아치 분기를 이 하중까지 따라가지 못했습니다. 스냅스루가 일어날 수 있습니다. 더 낮은 q를 시도하세요. 원인은 아직 밝혀지지 않았습니다.',
 
   caseLabel: '보기',
-  tabs: { strip: '띠', path: 'Path' },
+  tabs: { strip: '띠', path: '경로' },
   strip: '변형된 띠',
   curvature: '곡률 κ',
   coordinates: '좌표는 띠 길이를 단위로 하며, 색상은 곡률입니다.',
@@ -972,7 +972,7 @@ const ko: Strings = {
   plane: '(Θ, Δ) 평면에서의 액추에이터 경로',
   pathPlot: '경로를 따른 중점 높이 y(1/2)',
   stepAxis: '경로를 따른 단계',
-  runNote: mainCopy.en.runNote,
+  runNote: mainCopy.ko.runNote,
   cornerTheta: '먼 모서리 Θ',
   cornerDelta: '먼 모서리 Δ',
   run: '실시간 재계산', stop: '중지', restart: '다시 시작',

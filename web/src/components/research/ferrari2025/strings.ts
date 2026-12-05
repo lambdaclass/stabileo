@@ -532,7 +532,7 @@ const ko: FerrariStrings = {
   restart: "재생 다시 시작",
   step: "경로 표본",
   failed: "실시간 계산에 실패했습니다. 마지막으로 표시된 데이터를 유지했습니다.",
-  path: "Evenwichtspad van de booglengtesolver",
+  path: "프로덕션 호장법 해석기의 경로",
   theta: "모서리 회전각 (rad)",
   lambda: "하중 계수 λ",
   viewer: "Roorda 골조 변위",
