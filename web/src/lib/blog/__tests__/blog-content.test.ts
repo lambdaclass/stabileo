@@ -871,6 +871,7 @@ const minimumSteelException = {
   tr: /ancak her kesitte o kesit için analizle gereken donatının en az 4\/3’ü sağlanırsa/,
   zh: /仅在所有截面提供的钢筋面积均不少于各自分析所需面积的 4\/3 时适用/,
   nl: /alleen als in elke doorsnede ten minste 4\/3/,
+  ru: /применимо, только если каждое сечение имеет не менее 4\/3 армирования, требуемого по расчёту там/,
 };
 it.each(Object.keys(minimumSteelException) as PublicLocale[])('known wrong result: #2613 — minimum steel exception applies to the whole beam in %s', locale => {
   const blocks = findPost('verificacion-flexion-cirsoc-201')!.i18n[locale]!.blocks;
