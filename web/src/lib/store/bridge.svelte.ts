@@ -156,7 +156,11 @@ class BridgeUi {
     }
     if (session !== this.session) return;
     this.solvingModel = true;
-    try { await runGlobalSolve(); }
+    try {
+      const outcome = await runGlobalSolve();
+      /* The solve itself writes the members it recognizes as groups; nothing else changed if it was not superseded. */
+      if (outcome.ok && session === this.session && this.resultsFor === sig) this.resultsFor = this.signature();
+    }
     catch (e) { uiStore.toast(e instanceof Error ? e.message : String(e), 'error'); }
     finally { this.solvingModel = false; }
   }

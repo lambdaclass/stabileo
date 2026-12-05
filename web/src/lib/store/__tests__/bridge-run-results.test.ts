@@ -20,6 +20,7 @@ describe('bridge mode run', () => {
     expect(bridgeUi.error).toBeNull();
     expect(bridgeUi.checks.length).toBeGreaterThan(0);
     expect(bridgeUi.solvingModel).toBe(false);
+    expect(bridgeUi.current).toBe(true);
     expect(resultsStore.results3D).not.toBeNull();
     expect(resultsStore.results3D!.elementForces.length).toBe(modelStore.elements.size);
     expect(resultsStore.perCase3D.size).toBe(modelStore.model.loadCases.length);
