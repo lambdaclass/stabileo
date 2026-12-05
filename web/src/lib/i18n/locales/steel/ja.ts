@@ -1253,7 +1253,7 @@ const steelJa: Translations = {
   "c301.e.compactQ": "  細長い要素なし（表 B.4.1a）：Q = 1",
   "c301.e.fcrInelastic": "  λc·√Q = {lam} ≤ 1.5 → Fcr = Q·0.658^(Q·λc²)·Fy = {Fcr} MPa  ({clause})",
   "c301.e.fcrElastic": "  λc·√Q = {lam} > 1.5 → Fcr = 0.877/λc²·Fy = {Fcr} MPa  ({clause})",
-  "c301.e.e4NotApplicable": "  §E.4：J または Cw が利用できない 2 軸対称の I 形・H 形断面です。ねじれの有効座屈長さ kz·Lz ≤ ky·L、すなわち弱軸の曲げの有効座屈長さです。",
+  "c301.e.e4NotApplicable": "  §E.4：J または Cw が利用できない 2 軸対称の I/H 形断面です。ねじれの有効座屈長さ kz·Lz ≤ ky·L（弱軸の曲げの有効座屈長さ）。",
   "c301.e.torsionalLength": "  ねじりの長さ：{source} = {Lz} m、kz = {kz}",
   "c301.e.e4Torsional": "  §E.4 ねじり座屈：Fe = [π²·E·Cw/(kz·Lz)² + G·J]/(Ix + Iy) = {Fe} MPa  (E.4.4)",
   "c301.e.e4Geometry": "  §E.4：e0 = {e0} mm、ro² = {ro2} × 100 mm²、H = {H}  (E.4.10、E.4.11)",
