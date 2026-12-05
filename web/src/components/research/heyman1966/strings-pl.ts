@@ -5,7 +5,6 @@ export const pl: Strings = {
   title: archCard.pl.title,
   lead: archCard.pl.hook,
   referenceLabel: 'Porównanie z opublikowanymi rozwiązaniami i niezależną implementacją',
-  publishedWhy: 'Nie korzystaliśmy tu z artykułu Heymana; tabela porównuje wyniki z opublikowanymi rozwiązaniami zestawionymi przez Rizziego i in. (2010).',
 
   ideaHeading: 'Mur jako materiał plastyczny',
   idea: 'Plastyczna teoria murów Heymana opiera się na trzech założeniach: kamień nie przenosi rozciągania, nigdy nie ulega zmiażdżeniu, a bloki nigdy nie przesuwają się po sobie. Przy tych założeniach łuk jest bezpieczny, jeśli wewnątrz muru można narysować linię ciśnień w równowadze z obciążeniami. Tam, gdzie linia dotyka lica, spoina może się otworzyć i działa jak przegub; przy wystarczającej liczbie przegubów łuk staje się mechanizmem i ulega zniszczeniu. Wytrzymałość ma niewielkie znaczenie: stateczność jest kwestią geometrii.',

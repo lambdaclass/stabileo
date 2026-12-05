@@ -27,6 +27,7 @@
     "ja": "サンプル材料の熱膨張係数を保持",
     "ko": "예제 재료의 열팽창계수 유지",
     "vi": "Giữ hệ số nhiệt của vật liệu trong ví dụ",
+    "pl": "Zachowaj współczynnik cieplny materiału z przykładu",
     "ru": "Сохранение коэффициента теплового расширения материала примера"
   },
   "explanation": {
@@ -46,6 +47,7 @@
     "ja": "プロジェクトがサンプルに由来する場合は、最初の材料の熱膨張係数を元のサンプルと照合してください。以前の版では、省略された係数に既定材料の値が入ることがありました。その他のプロジェクトでは材料仕様書で確認してください。",
     "ko": "예제에서 만든 프로젝트라면 첫 번째 재료의 열팽창계수를 원본 예제와 비교하세요. 이전 버전에서는 예제에서 생략한 계수에 기본 재료의 값이 들어갈 수 있었습니다. 그 밖의 프로젝트에서는 재료 사양을 확인하세요.",
     "vi": "Nếu dự án bắt nguồn từ một ví dụ, hãy so sánh hệ số giãn nở nhiệt của vật liệu đầu tiên với ví dụ gốc. Các trình nạp ví dụ trước đây có thể sao chép hệ số của vật liệu mặc định khi ví dụ không khai báo. Với các dự án khác, hãy đối chiếu hệ số với thông số kỹ thuật của vật liệu.",
+    "pl": "Jeśli projekt pochodzi z przykładu, porównaj współczynnik rozszerzalności cieplnej pierwszego materiału z przykładem źródłowym. Wcześniejsze wczytywanie przykładów mogło kopiować współczynnik materiału domyślnego, gdy przykład go nie podawał. W innych projektach sprawdź współczynnik ze specyfikacją materiału.",
     "ru": "Если проект создан по примеру, сравните коэффициент теплового расширения первого материала с исходным примером. Раньше при отсутствии коэффициента в примере могло подставляться значение материала по умолчанию. Для остальных проектов сверьтесь со спецификацией материала."
   },
   "changelog": {
