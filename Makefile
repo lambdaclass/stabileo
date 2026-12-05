@@ -624,7 +624,9 @@ test.nightly-scripts:
 test.web.route-budget:
 	$(NIX_RUN) bash -c 'cd web && node --test scripts/research-route-budget.test.mjs'
 
-test.ci-scripts: test.research-wasm-paths test.web.route-budget test.switch-on-e2e test.testing-move test.testing-map test.replay-steel-cb test.released-load-work-physics test.released-load-work-outcomes test.nightly-scripts check.cadence test.engine.plastic-budget-watchdog test.staged-wasm-assertions test.staged-round7-assertions test.agent-mistakes
+test.ci-scripts: test.research-wasm-paths
+
+test.ci-scripts: test.web.route-budget test.switch-on-e2e test.testing-move test.testing-map test.replay-steel-cb test.released-load-work-physics test.released-load-work-outcomes test.nightly-scripts check.cadence test.engine.plastic-budget-watchdog test.staged-wasm-assertions test.staged-round7-assertions test.agent-mistakes
 	python3 -B -I scripts/tests/test_cadence.py
 	python3 -B -I scripts/tests/test_playwright_install.py
 	python3 -B -I scripts/tests/test_deps_audit.py
