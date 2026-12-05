@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { VIEW, classOf, classes, countryPath, project, type World } from '../map/equal-earth';
+import { VIEW, classOf, classes, countryPath, project, type World } from '../../lib/world-map/equal-earth';
 
 const world = worldJson as unknown as World;
-import worldJson from '../map/world-110m.json';
+import worldJson from '../../lib/world-map/world-110m.json';
 import { NAV_GROUPS } from '../nav';
 import { PAGE_PATHS, pageFromPath, type AdminPage } from '../admin-route.svelte';
 
@@ -38,6 +38,12 @@ describe('the world geometry', () => {
     for (const code of codes) expect(code).toMatch(/^[A-Z]{2}$/);
     for (const code of ['AR', 'BR', 'US', 'ES', 'FR', 'NO', 'CN', 'TW', 'XK']) expect(codes).toContain(code);
     expect(codes).not.toContain('AQ');
+  });
+
+  it('draws the Malvinas as part of Argentina', () => {
+    expect(codes).not.toContain('FK');
+    const malvinas = world.AR.r.find((ring) => ring[0] < -57 && ring[0] > -62 && ring[1] < -50 && ring[1] > -53);
+    expect(malvinas).toBeDefined();
   });
 
   it('places each country’s centre inside the map', () => {

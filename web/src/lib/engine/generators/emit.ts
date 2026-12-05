@@ -255,6 +255,7 @@ export function emitModel(t: Topology, opts: EmitOptions): GeneratedModel {
       sectionId: sI,
       ...(sJ !== undefined ? { variableSection: { sectionJ: sJ } } : {}),
       ...(roll !== 0 ? { rollAngle: roll } : {}),
+      ...(m.bracing ? { bracing: m.bracing } : {}),
     };
   });
 

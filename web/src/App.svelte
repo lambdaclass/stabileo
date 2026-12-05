@@ -41,6 +41,7 @@
   import MaterialEditor from './components/MaterialEditor.svelte';
   import SectionEditor from './components/SectionEditor.svelte';
   import { modelStore, uiStore, resultsStore, dsmStepsStore, fmStepsStore, tabManager, historyStore } from './lib/store';
+  import { fitRequest, frameWhenDue } from './lib/store/fit-request.svelte';
   import { explainedSteps } from './lib/store/explained-steps.svelte';
   import { markEngineReady, markEngineFailed } from './lib/store/engine-status.svelte';
   import { EDIT_TOOLS } from './lib/store/ui.svelte';
@@ -328,6 +329,11 @@
    * quietly gone back to Zoom-to-fit.
    */
   const camPicked = $derived(camActions.find((c) => c.id === camPickId) ?? camActions[0]);
+
+  $effect(() => {
+    const r = fitRequest.pending;
+    if (r) return frameWhenDue(r, () => window.dispatchEvent(new Event('stabileo-zoom-to-fit')));
+  });
 
   let sheetWasOpen = false;
   $effect(() => {
@@ -636,7 +642,7 @@
   const initialPublicRoute = routeKind();
   const initialShell = publicShell();
   let showLanding = $state(initialShell.kind === 'landing');
-  let showExperiment = $state(['research', 'tools', 'examples', 'game', 'register'].includes(initialPublicRoute.kind));
+  let showExperiment = $state(['research', 'tools', 'examples', 'game', 'register', 'map'].includes(initialPublicRoute.kind));
   let showPaper = $state(initialPublicRoute.kind === 'paper');
   let publicPage = $state<import('svelte').Component<{ path: string }> | null>(null);
   let publicRevision = 0;
@@ -693,7 +699,7 @@
       if (token === publicRevision) location.reload();
       return;
     }
-    showExperiment = ['research', 'tools', 'examples', 'game', 'register'].includes(next.kind);
+    showExperiment = ['research', 'tools', 'examples', 'game', 'register', 'map'].includes(next.kind);
     showPaper = next.kind === 'paper';
     adoptLocaleFromPath();
     showBlog = shell.kind === 'blog';
@@ -742,6 +748,18 @@
   function syncModeRoute() {
     currentAppMode = uiStore.appMode;
     replaceAppUrl(currentAppMode, modelStore.model.name);
+  }
+
+  async function openValidationLink(id: string): Promise<boolean> {
+    const validation = await import('./lib/templates/validation');
+    if (!validation.isValidationModelId(id)) return false;
+    if (!uiStore.embedMode && (uiStore.appMode !== 'pro' || snapshotHoldsWork(modelStore.snapshot()))) {
+      tabManager.createTab();
+      uiStore.analysisMode = 'pro';
+      syncModeRoute();
+    }
+    await validation.loadValidationModel(id);
+    return true;
   }
 
   /* The function open in the side panel follows the model between Basic and PRO, as it does between 2D and 3D. */
@@ -1186,11 +1204,18 @@
     }
     if (__PUBLIC_FEATURES__.tools) openMohrFromUrl(queryParams);
 
-    // Landing demo iframe uses ?example=<id> to pre-load a sample structure
+    // Landing demo iframe uses ?example=<id> to pre-load a sample structure; in PRO it can also name a validation model.
+    // That one waits for the restored workspace and the path it was opened on: the restore rewrites the address to the restored tab's mode.
     const exampleId = queryParams.get('example');
+    const validationLink = !!exampleId && exampleId.startsWith('validation-') && pathToMode(location.pathname) === 'pro';
+    let workspaceRestored: Promise<void> = Promise.resolve();
     if (exampleId) {
       setTimeout(() => {
-        modelStore.loadExample(exampleId).then(() => {
+        const loading = validationLink
+          ? workspaceRestored.then(() => openValidationLink(exampleId))
+          : modelStore.loadExample(exampleId);
+        loading.then((loaded) => {
+          if (!loaded) return;
           resultsStore.clear();
           resultsStore.clear3D();
           skipNextAnalysis();
@@ -1259,7 +1284,7 @@
           autosaveData = null;
         };
         if (workspaceNeedsDetailing(savedWorkspace)) {
-          void restoreWorkspaceDetailing(savedWorkspace, restoreWorkspace);
+          workspaceRestored = restoreWorkspaceDetailing(savedWorkspace, restoreWorkspace).catch((err) => console.error('[stabileo] workspace restore failed:', err));
         } else {
           restoreWorkspace();
         }

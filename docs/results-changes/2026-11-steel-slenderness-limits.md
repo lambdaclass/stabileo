@@ -1,0 +1,7 @@
+# CIRSOC 301 slenderness limits D.1 and E.2 (2026-11-29)
+
+CIRSOC 301-2018 D.1 states that the slenderness kL/r of a tension member shall not exceed 300, and E.2 that of a compression member shall not exceed 200; with dynamic actions other than wind the limits drop to 250 and 150. Unlike AISC 360, where the same numbers are user notes, the Argentine text makes them requirements. E.2 waives the compression limit for a member sized by tension that other combinations compress, and D.1 waives the tension limit for cables and solid round bars pretensioned so that they stay in tension.
+
+The engine checked neither. `cirsoc301_check.rs` now reports a `slenderness` outcome for every demand with axial force: kL/r over the axes the member buckles about (the least principal radius for a single angle, the built-up radii for a double angle) against the limit its force asks. It counts in the member's verdict, its unity ratio and its certified twin (`certify::design`, `Slenderness D.1/E.2`). The member declares dynamic actions, a design governed by tension, or a pretensioned cable or rod (`Element.steelSlenderness`, in the desk inspector); absent, none applies and the calculation says so.
+
+In the corpus, bracing members of the portal frame and the pipe rack with kL/r between 235 and 282 under compression now fail E.2, where they were held on another refused limit state. Declare the members sized by tension where that is the design, and re-run the steel check.

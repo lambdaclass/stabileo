@@ -15,7 +15,31 @@ import type { StationTuple } from './types';
 import { MOMENT_NOISE_FLOOR } from '../design-axes';
 import { steelProps, type SteelProps } from './steel-props';
 import { ec3Class, ec3Curves, ec3CurveLt } from './ec3-classify';
+import { ec3MomentFactors } from './ec3-moment-factors';
+import { ec3OpenProps, ncrFlexuralTorsional, type OpenProps } from './ec3-open-shapes';
 import { N, PA, gov, upScaled, type CheckKind, type CheckReading, type MemberContext, type OtherCode, type StationBound3D } from './types';
+import type { CheckRow } from '../../../design-contract';
+import { statusOfRatio } from '../../../design-contract/status';
+import { memberNetArea, type TensionSectionInput } from '../../steel/tension-connection';
+import { flangeLbAt } from '../../steel/flange-bracing';
+
+/** The unbraced length of the flange this demand's strong-axis moment compresses, at its station, m. */
+export function lbAt(ctx: MemberContext, d: Pick<StationTuple, 'stationT' | 'forces'>): number {
+  const f = ctx.flanges?.[d.forces.my < 0 ? 'bottom' : 'top'];
+  return f ? flangeLbAt(f, d.stationT) : ctx.Lb;
+}
+
+/**
+ * The member's net section from its end connections: Ae (AISC D3) and the least An (EN 1993-1-1
+ * 6.2.3(2)(b)), m², or null when an end is undescribed or refused, and then the checkers refuse
+ * rupture. The holes are deducted as CIRSOC 301 and AISC B4.3b do (d + 2 mm), which is more than
+ * EN 1993's d0.
+ */
+function netSection(ctx: MemberContext): { Ae: number; An: number } | null {
+  if (!ctx.tensionEnds?.length) return null;
+  const r = memberNetArea(ctx.section as unknown as TensionSectionInput, ctx.tensionEnds);
+  return 'Ae' in r ? { Ae: r.Ae, An: Math.min(...r.perEnd.map((e) => e.result.An)) } : null;
+}
 
 function steelOnly(ctx: MemberContext): { skip: string } | null {
   const fam = materialFamilyOf(ctx.material as never, catalogueGradeFamily).family;
@@ -38,19 +62,25 @@ const shear = (d: StationTuple, p?: { Aw: number; AwWeak: number }) =>
 const shearBound = (sb: StationBound3D, p?: { Aw: number; AwWeak: number }) =>
   upScaled(Math.max(sb.shearZ, upScaled(sb.shearY, p && p.AwWeak > 0 ? p.Aw / p.AwWeak : 1)), N);
 /** The bound on every steel checker's force row: N, My, Mz and the web shear, in N and N·m. */
-const steelBound = (ctx: MemberContext, sb: StationBound3D) =>
-  ({ n: upScaled(sb.axial, N), my: upScaled(sb.momentY, N), mz: upScaled(sb.momentZ, N), vStrong: shearBound(sb, areasOf(ctx)) });
+const steelBound = (ctx: MemberContext, sb: StationBound3D, ec3 = false) =>
+  ({ n: upScaled(sb.axial, N), my: upScaled(sb.momentY, N), mz: upScaled(sb.momentZ, N), vStrong: shearBound(sb, ec3 ? areasOf(ctx)?.ec3 : areasOf(ctx)) });
 /**
  * The two shear areas of each member being checked, once per member: `shear` reads them once per
  * demand, and running the section engine (steelProps) there is what `ec3WebSlenderness` below
  * stopped doing. `member` fills them from the properties it already has; a context it has not
  * seen reads them here, once. Keyed by the member's context, which lives for one run.
  */
-const webAreas = new WeakMap<object, { Aw: number; AwWeak: number } | undefined>();
-function areasOf(ctx: MemberContext): { Aw: number; AwWeak: number } | undefined {
+type ShearAreas = { Aw: number; AwWeak: number; ec3: { Aw: number; AwWeak: number } };
+const webAreas = new WeakMap<object, ShearAreas | undefined>();
+/** The AISC areas, and EN 1993-1-1 6.2.6(3)(f)'s A·h/(b + h) and A·b/(b + h) for a rolled tube. */
+function areasFrom(p: { shape: string; A: number; h: number; b: number; Aw: number; AwWeak: number }): ShearAreas {
+  const ec3 = p.shape === 'RHS' ? { Aw: (p.A * p.h) / (p.b + p.h), AwWeak: (p.A * p.b) / (p.b + p.h) } : { Aw: p.Aw, AwWeak: p.AwWeak };
+  return { Aw: p.Aw, AwWeak: p.AwWeak, ec3 };
+}
+function areasOf(ctx: MemberContext): ShearAreas | undefined {
   if (!webAreas.has(ctx)) {
     const p = steelProps(ctx.section);
-    webAreas.set(ctx, 'skip' in p ? undefined : { Aw: p.Aw, AwWeak: p.AwWeak });
+    webAreas.set(ctx, 'skip' in p ? undefined : areasFrom(p));
   }
   return webAreas.get(ctx);
 }
@@ -120,7 +150,7 @@ export const AISC360: OtherCode = {
     if (bad) return bad;
     const p = steelProps(ctx.section);
     if ('skip' in p) return p;
-    webAreas.set(ctx, { Aw: p.Aw, AwWeak: p.AwWeak });
+    webAreas.set(ctx, areasFrom(p));
     const E = ctx.material.e * PA;
     return {
       data: {
@@ -129,7 +159,8 @@ export const AISC360: OtherCode = {
         // Presets carry fu; without it the checker evaluates gross yielding only (D2-1).
         ...((ctx.material as { fu?: number }).fu ? { fu: (ctx.material as { fu?: number }).fu! * PA } : {}),
         ag: p.A, aw: p.Aw,
-        lby: ctx.L, lbz: ctx.L,
+        ...(() => { const net = netSection(ctx); return net ? { an: net.Ae, uFactor: 1 } : {}; })(),
+        lby: ctx.Lx ?? ctx.L, lbz: ctx.Ly ?? ctx.L,
         ...(ctx.kStrong !== undefined ? { ky: ctx.kStrong } : {}),
         ...(ctx.kWeak !== undefined ? { kz: ctx.kWeak } : {}),
         iy: p.Iy, iz: p.Iz, ry: p.ry, rz: p.rz,
@@ -142,13 +173,13 @@ export const AISC360: OtherCode = {
       },
     };
   },
-  at(_ctx, d, data) {
+  at(ctx, d, data) {
     const g = data.gaps as ReturnType<typeof aiscGaps>;
     const flags: string[] = [];
     if (g.flexure && bends(d)) flags.push('otherCodes.check.aiscNoncompact');
     if (g.shear && sheared(d)) flags.push('otherCodes.check.aiscWebShear');
     const { gaps: _g, ...rest } = data;
-    return { data: rest, unevaluated: flags };
+    return { data: { ...rest, lb: lbAt(ctx, d) }, unevaluated: flags };
   },
   forces(ctx, d) {
     return { elementId: ctx.elementId, n: d.forces.n * N, my: d.forces.my * N, mz: d.forces.mz * N, vStrong: shear(d, areasOf(ctx)) };
@@ -192,6 +223,54 @@ export function ec3Chi(lambda: number, curve: string): number {
  */
 const ec3TorsionalNb = new WeakMap<object, number>();
 
+/** The axis a channel, tee or angle's bending is not checked about over an unbraced length (`ec3-open-shapes.ts`), per member. */
+const ec3OpenLtb = new WeakMap<object, OpenProps['ltbUnchecked']>();
+
+/** A bending demand over an unbraced length about an axis whose lateral-torsional buckling is not checked. */
+function ec3LtbUnchecked(ctx: MemberContext, d: StationTuple): string | null {
+  const axis = ec3OpenLtb.get(ctx);
+  if (!axis || !(lbAt(ctx, d) > 0)) return null;
+  const my = Math.abs(d.forces.my) > MOMENT_NOISE_FLOOR, mz = Math.abs(d.forces.mz) > MOMENT_NOISE_FLOOR;
+  return (axis === 'any' ? my || mz : axis === 'y' ? my : mz) ? 'otherCodes.check.ec3LtbOpen' : null;
+}
+
+/**
+ * A channel, tee or angle (`ec3-open-shapes.ts`): its properties for the checker, and 6.3.1.4's
+ * resistance from the least root of the flexural-torsional cubic with the z-z curve, kN. An
+ * angle's flexural forces are taken over the longer buckling length; a channel's and a tee's
+ * about the axis each length belongs to.
+ */
+function ec3OpenMember(ctx: MemberContext, p: OpenProps) {
+  webAreas.set(ctx, areasFrom({ shape: p.shape, A: p.A, h: p.h, b: p.b, Aw: p.Aw, AwWeak: p.AwWeak }));
+  ec3WebSlenderness.set(ctx, p.webSlenderness);
+  ec3OpenLtb.set(ctx, p.ltbUnchecked);
+  const E = ctx.material.e * PA, G = E / 2.6, fy = ctx.material.fy! * PA;
+  const lcrY = (ctx.kStrong ?? 1) * (ctx.Lx ?? ctx.L), lcrZ = (ctx.kWeak ?? 1) * (ctx.Ly ?? ctx.L);
+  const angle = p.shape === 'L', lcr = Math.max(lcrY, lcrZ);
+  const t = p.torsion;
+  const [len1, len2] = angle ? [lcr, lcr] : p.shape === 'U' ? [lcrY, lcrZ] : [lcrZ, lcrY];
+  const i0sq = (t.i1 + t.i2) / p.A + t.o1 ** 2 + t.o2 ** 2;
+  const nT = (G * t.It + (Math.PI ** 2 * E * t.Iw) / (ctx.L * ctx.L)) / i0sq;
+  const ncr = ncrFlexuralTorsional((Math.PI ** 2 * E * t.i1) / (len1 * len1), (Math.PI ** 2 * E * t.i2) / (len2 * len2), nT, t.o1, t.o2, i0sq);
+  ec3TorsionalNb.set(ctx, (ec3Chi(Math.sqrt((p.A * fy) / ncr), p.curves.z) * p.A * fy) / N);
+  return {
+    data: {
+      elementId: ctx.elementId,
+      fy, e: E, a: p.A,
+      ...((ctx.material as { fu?: number }).fu ? { fu: (ctx.material as { fu?: number }).fu! * PA } : {}),
+      ...(() => { const net = netSection(ctx); return net ? { aNet: net.An } : {}; })(),
+      wplY: p.Wply, welY: p.Wely, wplZ: p.Wplz, welZ: p.Welz,
+      iy: p.Iy, iz: p.Iz, it: p.J, iw: p.Cw,
+      lcrY: angle ? lcr : lcrY, lcrZ: angle ? lcr : lcrZ, lb: p.ltbUnchecked ? 0 : ctx.Lb,
+      sectionClass: `Class${p.shape === 'U' && !ctx.demands.some((d) => Math.abs(d.forces.n) > 0 && bends(d)) ? p.cls : 3}`,
+      bucklingCurveY: p.curves.y, bucklingCurveZ: p.curves.z, bucklingCurveLt: p.curves.lt,
+      av: p.Aw,
+      ...(p.zg !== undefined ? { ltb: { zg: p.zg } } : {}),
+      interaction: { hollow: false },
+    },
+  };
+}
+
 export const EC3: OtherCode = {
   id: 'ec3',
   family: 'steel',
@@ -200,9 +279,11 @@ export const EC3: OtherCode = {
   member(ctx) {
     const bad = steelOnly(ctx);
     if (bad) return bad;
+    const compressed = ctx.demands.some((d) => d.forces.n < 0);
+    const open = ec3OpenProps(ctx.section, ctx.material.fy!, compressed);
+    if (open) return 'skip' in open ? open : ec3OpenMember(ctx, open);
     const p = steelProps(ctx.section);
     if ('skip' in p) return p;
-    const compressed = ctx.demands.some((d) => d.forces.n < 0);
     const cls = ec3Class(p, ctx.material.fy!, compressed);
     // Class 4 I and RHS: the checker computes Aeff and Weff from the geometry sent below
     // (EN 1993-1-5 4.4). A Class 4 CHS is EN 1993-1-6, which it does not implement.
@@ -210,7 +291,7 @@ export const EC3: OtherCode = {
     // Rolled only when picked from a rolled catalogue family, as the CIRSOC 301 verification.
     const rolled = !!(ctx.section as { profileFamily?: string }).profileFamily;
     const curves = ec3Curves(p, rolled);
-    webAreas.set(ctx, { Aw: p.Aw, AwWeak: p.AwWeak });
+    webAreas.set(ctx, areasFrom(p));
     // The web slenderness `at` checks shear buckling against, once per member, not per demand.
     ec3WebSlenderness.set(ctx, p.shape === 'CHS' ? null : (p.shape === 'RHS' ? p.h - 3 * p.tw : p.h - 2 * p.tf) / p.tw);
     if (p.shape === 'I' && p.J > 0 && p.Cw > 0) {
@@ -223,12 +304,14 @@ export const EC3: OtherCode = {
         elementId: ctx.elementId,
         fy: ctx.material.fy! * PA, e: ctx.material.e * PA,
         a: p.A,
+        ...((ctx.material as { fu?: number }).fu ? { fu: (ctx.material as { fu?: number }).fu! * PA } : {}),
+        ...(() => { const net = netSection(ctx); return net ? { aNet: net.An } : {}; })(),
         wplY: p.Zy, welY: p.Sy, wplZ: p.Zz, welZ: p.Sz,
         iy: p.Iy, iz: p.Iz, it: p.J, iw: p.Cw,
-        lcrY: (ctx.kStrong ?? 1) * ctx.L, lcrZ: (ctx.kWeak ?? 1) * ctx.L, lb: ctx.Lb,
+        lcrY: (ctx.kStrong ?? 1) * (ctx.Lx ?? ctx.L), lcrZ: (ctx.kWeak ?? 1) * (ctx.Ly ?? ctx.L), lb: ctx.Lb,
         sectionClass: `Class${cls}`,
         bucklingCurveY: curves.y, bucklingCurveZ: curves.z, bucklingCurveLt: ec3CurveLt(p, rolled),
-        av: p.Aw,
+        av: areasFrom(p).ec3.Aw,
         // The depth the default top-flange load height of Mcr is measured from, and the plates
         // a Class 4 effective section is computed from. r = 0: the root radius is not held, and
         // the flat widths without it are the larger ones (lower ρ).
@@ -252,21 +335,23 @@ export const EC3: OtherCode = {
     const flags: string[] = [];
     const fy = ctx.material.fy!;
     const vpl = ((data.av as number) * fy * 1e3) / Math.sqrt(3); // kN
-    if (bends(d) && sheared(d) && !(shear(d, areasOf(ctx)) / N <= 0.5 * vpl)) flags.push('otherCodes.check.ec3ShearBending');
+    if (bends(d) && sheared(d) && !(shear(d, areasOf(ctx)?.ec3) / N <= 0.5 * vpl)) flags.push('otherCodes.check.ec3ShearBending');
     const slender = ec3WebSlenderness.get(ctx);
     // 72ε/η with η = 1,2 (steels up to S460), the lower of the two the code allows.
     if (slender != null && sheared(d) && slender > (72 * Math.sqrt(235 / fy)) / 1.2) flags.push('otherCodes.check.ec3ShearBuckling');
-    return { data, unevaluated: flags };
+    const ltb = ec3LtbUnchecked(ctx, d);
+    if (ltb) flags.push(ltb);
+    return { data: { ...data, lb: ec3OpenLtb.get(ctx) ? 0 : lbAt(ctx, d) }, unevaluated: flags };
   },
   extraParts(ctx, d) {
     const nb = ec3TorsionalNb.get(ctx);
     return nb && d.forces.n < 0 ? [{ kind: 'compression' as const, clause: '6.3.1.4', ratio: -d.forces.n / nb }] : [];
   },
   forces(ctx, d) {
-    return { elementId: ctx.elementId, nEd: d.forces.n * N, myEd: d.forces.my * N, mzEd: d.forces.mz * N, vEd: shear(d, areasOf(ctx)) };
+    return { elementId: ctx.elementId, nEd: d.forces.n * N, myEd: d.forces.my * N, mzEd: d.forces.mz * N, vEd: shear(d, areasOf(ctx)?.ec3) };
   },
   run: (input) => checkEc3Members(input),
-  certify: { name: 'certify_ec3_members', bound: (ctx, _d, _data, sb) => steelBound(ctx, sb) },
+  certify: { name: 'certify_ec3_members', bound: (ctx, _d, _data, sb) => steelBound(ctx, sb, true) },
   read(r): CheckReading {
     const parts: Array<[CheckKind, string, number]> = [
       ['compression', '6.3.1', num(r.compressionRatio)], ['tension', '6.2.3', num(r.tensionRatio)],
@@ -287,5 +372,66 @@ export const EC3: OtherCode = {
     'otherCodes.check.ec3Interaction': ['interaction'],
     'otherCodes.check.ec3ShearBending': ['flexureStrong', 'flexureWeak', 'interaction'],
     'otherCodes.check.ec3ShearBuckling': ['shear'],
+    'otherCodes.check.ec3LtbOpen': ['flexureStrong', 'flexureWeak', 'interaction'],
+  },
+};
+
+type Traced = { demand: number; capacity: number; ratio: number | null; pass: boolean; clause: string; notEvaluated?: { key: string }; steps?: Array<{ key: string; params?: Record<string, unknown> }> };
+
+const EC3_ROWS: Array<[string, CheckKind | 'section', string, string]> = [
+  ['tension', 'tension', 'Tension', 'kN'], ['compression', 'compression', 'Compression', 'kN'],
+  ['flexureY', 'flexureStrong', 'Flexure, strong axis', 'kN·m'], ['flexureZ', 'flexureWeak', 'Flexure, weak axis', 'kN·m'],
+  ['shear', 'shear', 'Shear', 'kN'], ['interaction', 'interaction', 'Axial and flexure', ''], ['section', 'section', 'Axial and flexure, section', ''],
+];
+
+/** The traced EN 1993-1-1 checks of one demand as sheet rows; a check refused under load, or for a part it combines, has no ratio and is not evaluated. */
+export function ec3Rows(checks: Record<string, Traced | undefined>): CheckRow[] {
+  const out: CheckRow[] = [];
+  for (const [key, kind, title, unit] of EC3_ROWS) {
+    const c = checks[key];
+    if (!c) continue;
+    const refused = !!c.notEvaluated && (c.demand !== 0 || !c.pass);
+    const ratio = refused || c.ratio === null || !Number.isFinite(c.ratio) ? null : c.ratio;
+    out.push({
+      code: 'en-1993-1-1', edition: '2005', clause: c.clause, title, titleKey: `steelSheet.check.${kind}`,
+      inputs: [], ...(unit ? { demand: c.demand, capacity: c.capacity, unit } : {}),
+      ratio, status: refused ? 'unsupported' : ratio === null ? 'fail' : statusOfRatio(ratio),
+      ...(c.steps?.length ? { derivationMessages: c.steps as never } : {}),
+    });
+  }
+  return out;
+}
+
+/**
+ * EN 1993-1-1 for the steel sheets: the same members and forces as `EC3`, with the checker's
+ * working (`ec3_trace.rs`), which also reduces the moment for shear (6.2.8), checks the section
+ * under the axial force and the moments together (6.2.9) and refuses a web past 6.2.6(6) itself.
+ */
+export const EC3_SHEET: OtherCode = {
+  ...EC3,
+  at(ctx, d, data) {
+    const lb = lbAt(ctx, d);
+    const f = ec3MomentFactors(ctx.tuples ?? [], d.comboId, { L: ctx.Lx ?? ctx.L, Lweak: ctx.Ly ?? ctx.L, Lb: lb, ...(ctx.kStrong !== undefined ? { kStrong: ctx.kStrong } : {}), ...(ctx.kWeak !== undefined ? { kWeak: ctx.kWeak } : {}) });
+    const interaction = { ...(data.interaction as object), ...(f.cmy !== undefined ? { cmy: f.cmy } : {}), ...(f.cmz !== undefined ? { cmz: f.cmz } : {}), ...(f.cmLt !== undefined ? { cmLt: f.cmLt } : {}) };
+    const ltb = ec3LtbUnchecked(ctx, d);
+    return {
+      data: { ...data, lb: ec3OpenLtb.get(ctx) ? 0 : lb, interaction, ...(f.c1 !== undefined ? { c1: f.c1, ltb: { ...(data.ltb as object | undefined), c2: f.c2 } } : {}) },
+      unevaluated: ltb ? [ltb] : [],
+    };
+  },
+  run: (input) => checkEc3Members({ ...input, trace: true }),
+  read(r): CheckReading {
+    const base = EC3.read(r);
+    const checks = (r as { checks?: Record<string, Traced | undefined> }).checks;
+    if (!checks) return base;
+    const rows = ec3Rows(checks);
+    const refused = rows.filter((x) => x.status === 'unsupported');
+    const worst = rows.reduce<CheckRow | null>((a, x) => (x.ratio !== null && (!a || a.ratio === null || x.ratio > a.ratio) ? x : a), null);
+    const ratio = worst?.ratio ?? 0;
+    return {
+      ...base, rows, ratio, clause: worst?.clause ?? base.clause,
+      pass: refused.length === 0 && rows.every((x) => x.ratio === null || x.ratio <= 1),
+      unevaluated: refused.map((x) => `${x.title} ${x.clause}`),
+    };
   },
 };

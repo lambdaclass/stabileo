@@ -10,7 +10,8 @@ import { ConcurrentDemand } from '../../concurrent-demand';
  * be safe, and wrong.
  */
 import { computeStationDemands } from '../../verification-service';
-import { memberLengths } from '../../steel/unbraced-length';
+import { steelLengths } from '../../steel/flange-bracing';
+import { memberEndsFor } from '../../steel/tension-connection';
 import type { AnalysisResults3D } from '../../types-3d';
 import type { LoadCombination, Element, Section, Material, Node, Support } from '../../../store/model.svelte';
 import { classifyElement } from '../../codes/argentina/cirsoc201';
@@ -52,7 +53,7 @@ export function memberContexts(
   const want = ids ? new Set(ids) : null;
   const scoped = want ? { ...model, elements: new Map([...model.elements].filter(([id]) => want.has(id))) } : model;
   const { demands } = computeStationDemands(perCombo, combinations, scoped as never);
-  const lengths = memberLengths(model as never);
+  const lengths = steelLengths(model as never);
   const out: MemberContext[] = [];
   for (const [id, e] of model.elements) {
     if (want && !want.has(id)) continue;
@@ -75,7 +76,9 @@ export function memberContexts(
       : 'beam';
     out.push({
       elementId: id, element: e, section, material, kind,
-      L: len?.L ?? d.length, Lb: len?.Lb ?? d.length,
+      L: len?.L ?? d.length, Lb: len ? Math.max(len.flanges.top.Lb, len.flanges.bottom.Lb) : d.length,
+      ...(len ? { flanges: len.flanges } : {}),
+      ...(e.bracing?.Lx ? { Lx: e.bracing.Lx } : {}), ...(e.bracing?.Ly ? { Ly: e.bracing.Ly } : {}),
       ...(opts.unitK ? { kStrong: 1, kWeak: 1 } : {
         ...(e.kStrong !== undefined ? { kStrong: e.kStrong } : {}),
         ...(e.kWeak !== undefined ? { kWeak: e.kWeak } : {}),
@@ -83,6 +86,7 @@ export function memberContexts(
       demands: d.demands,
       tuples,
       expectedCombinationIds: raw.expectedCombinationIds, stationTs: raw.stationTs,
+      tensionEnds: memberEndsFor(id, model as never, len?.chain),
       ...(opts.designData ? { cover: kind === 'beam' ? opts.designData.cover.beam : opts.designData.cover.column, rebarFy: opts.designData.rebarFy } : {}),
     });
   }

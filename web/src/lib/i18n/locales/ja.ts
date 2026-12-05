@@ -3567,6 +3567,7 @@ const ja: Translations = {
   'design.error.noConcreteMembersMixed': '{code} found no checkable member: {steel} steel and {other} with no usable section or material.',
   'design.error.nothingChecked': 'このモデルで {code} により照査された部材はありません。',
   'design.error.allLocked': 'Every member chosen is locked: there is nothing to design.',
+  'design.error.runSuperseded': 'この設計の実行が一時停止している間に別の設計の実行またはモデルの変更があったため、レポートなしで停止しました。もう一度実行してください。',
   'design.error.emptySelection': '設計する部材を少なくとも1つ選択してください。',
 
   // ─── Connection Design (CIRSOC 301) ───

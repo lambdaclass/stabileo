@@ -1674,9 +1674,9 @@ pub fn check_masonry_members(json: &str) -> Result<String, JsValue> {
 
 #[wasm_bindgen]
 pub fn check_ec3_members(json: &str) -> Result<String, JsValue> {
-    let input: postprocess::ec3_check::Ec3CheckInput = serde_json::from_str(json)
+    let input: postprocess::ec3_check::Ec3TracedInput = serde_json::from_str(json)
         .map_err(|e| JsValue::from_str(&format!("Parse error: {}", e)))?;
-    let results = postprocess::ec3_check::check_ec3_members(&input);
+    let results = postprocess::ec3_check::check_ec3_members_traced(&input);
     to_json(&results)
 }
 

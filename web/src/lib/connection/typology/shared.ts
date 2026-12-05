@@ -13,8 +13,8 @@ export const norm = (a: V3): V3 => { const l = Math.hypot(a.x, a.y, a.z) || 1; r
 export const lateral = (d: V3): V3 => { const h = cross(v(0, 0, 1), d); return Math.hypot(h.x, h.y, h.z) < 1e-6 ? v(0, 1, 0) : norm(h); };
 export const Z = v(0, 0, 1);
 
-/** Standard hole, Tabla J.3.3: d + 2 mm up to Ø24, d + 3 mm above. */
-export const holeOf = (d: number) => d + (d <= 24 ? 2 : 3);
+/** Standard hole, Tabla J.3.3: d + 2 mm up to Ø22, d + 3 mm from Ø24. */
+export const holeOf = (d: number) => d + (d <= 22 ? 2 : 3);
 
 /** One bolt's design shear and tension, kN (Tabla J.3.2, threads included, φ = 0,75). */
 export function boltStrength(d: number, grade: BoltGrade, planes = 1) {
@@ -22,8 +22,17 @@ export function boltStrength(d: number, grade: BoltGrade, planes = 1) {
   return { shear: 0.75 * (nominalShearMPa(grade, 'included') ?? 0) * Ab * planes / 10, tension: 0.75 * nominalTensionMPa(grade) * Ab / 10, Fnt: nominalTensionMPa(grade), Fnv: nominalShearMPa(grade, 'included') ?? 0, Ab };
 }
 
-/** Bearing of one bolt on a part, J.3.10 with deformation at service a concern: φ = 0,75, 2,4·d·t·Fu. */
-export const bearing = (d: number, t: number, Fu: number) => 0.75 * 2.4 * d * t * Fu / 1000;
+/**
+ * Bearing and tear-out of a bolt group on a part, per bolt, kN: J.3.10 with deformation at service a concern,
+ * φ = 0,75 and each bolt min(1,2·Lc·t·Fu; 2,4·d·t·Fu), Lc the clear distance to the edge for the `lines` end
+ * bolts and to the next hole for the rest, along the force.
+ */
+export function bearing(o: { d: number; t: number; Fu: number; n: number; lines: number; le: number; pitch: number }): number {
+  const dh = holeOf(o.d);
+  const rn = (lc: number) => Math.min(1.2 * Math.max(0, lc) * o.t * o.Fu, 2.4 * o.d * o.t * o.Fu) / 1000;
+  const ends = Math.min(o.n, o.lines);
+  return (0.75 * (ends * rn(o.le - dh / 2) + (o.n - ends) * rn(o.pitch - dh))) / o.n;
+}
 
 /**
  * A fillet weld's strength and size checks, as rows (designFilletWeld, §J.2). The maximum size of
