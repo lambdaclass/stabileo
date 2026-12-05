@@ -6,6 +6,7 @@
   import { num, sci } from '../shell/format';
   import { BenchmarkFailure, benchmark, closedForm, DAMPING, difference, impliedRho, projection, recompute, roof, type Results } from './benchmark';
   import ExperimentLink from '../shell/ExperimentLink.svelte';
+  import { roofNodeIds } from './checks';
   import replay from '../../../../../research/benchmarks/cqc-1981/results/stabileo_results.json';
   import validation from '../../../../../research/benchmarks/cqc-1981/VALIDATION.json';
   import { cqcLocale, cqcStrings } from './strings';
@@ -133,7 +134,7 @@
       </table>
       <h2>{s.roofHeading}</h2>
       <table data-testid="cqc-roof"><thead><tr><th scope="col">{s.node}</th><th scope="col">{s.rule}</th><th scope="col">{s.reference}</th><th scope="col">{s.result}</th></tr></thead>
-        <tbody>{#each [0, 1] as i}{#each ['SRSS', 'CQC'] as name}{@const key = name as 'SRSS' | 'CQC'}<tr><th scope="row">{5 + i}</th><td>{key}</td><td>{num(1000 * reference[key === 'SRSS' ? 'roofSRSS' : 'roofCQC'][i], { dp: 6 })}</td><td data-testid={`roof-${5 + i}-${key}`}>{num(1000 * roof(results[key])[i], { dp: 6 })}</td></tr>{/each}{/each}</tbody>
+        <tbody>{#each roofNodeIds as nodeId, i}{#each ['SRSS', 'CQC'] as name}{@const key = name as 'SRSS' | 'CQC'}<tr><th scope="row">{nodeId}</th><td>{key}</td><td>{num(1000 * reference[key === 'SRSS' ? 'roofSRSS' : 'roofCQC'][i], { dp: 6 })}</td><td data-testid={`roof-${nodeId}-${key}`}>{num(1000 * roof(results[key])[i], { dp: 6 })}</td></tr>{/each}{/each}</tbody>
       </table>
       <h2>{s.modalHeading}</h2>
       <table data-testid="cqc-modal"><thead><tr><th scope="col">{s.quantity}</th><th scope="col">{s.reference}</th><th scope="col">{s.result}</th></tr></thead>
@@ -148,7 +149,7 @@
 <style>
   .cqc-app { max-height: 100%; overflow: auto; padding: .5rem; border: 1px solid var(--hair); border-radius: .5rem; }
   .controls { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
-  button, select { min-height: 44px; padding: .4rem .6rem; background: var(--lp-ink); color: var(--fg); border: 1px solid var(--hair); border-radius: 4px; }
+  button, select { min-height: 44px; padding: .4rem .6rem; background: var(--lp-ground); color: var(--fg); border: 1px solid var(--hair); border-radius: 4px; }
   label { display: flex; align-items: center; gap: .5rem; }
   .slider { display: block; }
   input { width: 100%; min-height: 44px; }

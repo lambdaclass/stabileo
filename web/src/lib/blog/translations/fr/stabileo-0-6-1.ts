@@ -124,7 +124,7 @@ const body: PostBody = {
         ],
         [
           "80",
-          "Les vérifications exigent des données complètes par section"
+          "La 0.6.1 peut accepter des efforts concomitants manquants en section. Refaire les vérifications concernées avec la 0.6.2 ou une version ultérieure (SA-2026-071)."
         ],
         [
           "80",
@@ -192,7 +192,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Les vérifications béton et acier conservent les efforts de la même combinaison et de la même section de calcul. Les données incomplètes de combinaisons ou de sections sont refusées plutôt que remplacées par les efforts aux extrémités. Les états d’armatures requises et fournies restent distincts ; l’absence d’armatures longitudinales fournies pour la torsion est signalée explicitement."
+      "t": "Les vérifications béton et acier conservent les efforts de la même combinaison et de la même section de calcul. Reprenez les vérifications concernées avec la version 0.6.2 ou ultérieure car la version 0.6.1 pouvait accepter des efforts concomitants manquants dans une section (SA-2026-071). Les états d’armatures requises et fournies restent distincts ; l’absence d’armatures longitudinales fournies pour la torsion est signalée explicitement."
     },
     {
       "k": "h",

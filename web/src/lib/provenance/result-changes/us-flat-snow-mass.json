@@ -1,0 +1,40 @@
+{
+  "id": "us-flat-snow-mass",
+  "date": "2026-11-28",
+  "prs": [
+    2670
+  ],
+  "area": "loads",
+  "when": {
+    "all": [
+      "generatedSeismicLoads",
+      "usSnowMassBasis"
+    ]
+  },
+  "title": {
+    "en": "Flat-roof snow in US seismic weight",
+    "es": "Nieve de cubierta plana en el peso sísmico de EE. UU.",
+    "pt": "Neve de cobertura plana no peso sísmico dos EUA",
+    "de": "Flachdachschnee im US-Erdbebengewicht",
+    "fr": "Neige sur toit plat dans le poids sismique américain",
+    "tr": "ABD deprem ağırlığında düz çatı kar yükü",
+    "hu": "Lapostető-hóteher az amerikai szeizmikus súlyban",
+    "it": "Neve su copertura piana nel peso sismico USA",
+    "zh": "美国规范地震重量中的平屋面雪荷载"
+  },
+  "explanation": {
+    "en": "Regenerate snow and earthquake loads. A surface with zero balanced snow can still contribute flat-roof snow to seismic weight.",
+    "es": "Regenerá las cargas de nieve y sismo. Una superficie con nieve equilibrada nula aún puede aportar nieve de cubierta plana al peso sísmico.",
+    "pt": "Gere novamente as cargas de neve e sismo. Uma superfície com neve equilibrada nula ainda pode contribuir para o peso sísmico.",
+    "de": "Schnee- und Erdbebenlasten neu erzeugen. Auch bei gleichmäßig verteilter Schneelast null kann die Flachdachschneelast zum Erdbebengewicht beitragen.",
+    "fr": "Régénérez les charges de neige et de séisme. Une surface sans neige équilibrée peut contribuer au poids sismique par sa charge de neige sur toit plat.",
+    "tr": "Kar ve deprem yüklerini yeniden oluşturun. Dengeli kar yükü sıfır olan yüzeyin düz çatı kar yükü deprem ağırlığına girebilir.",
+    "hu": "Állítsa elő újra a hó- és földrengésterheket. Zérus kiegyensúlyozott hóteher esetén a lapostető-hóteher még növelheti a szeizmikus súlyt.",
+    "it": "Rigenerare i carichi di neve e sismici. Una superficie con neve bilanciata nulla può comunque contribuire al peso sismico con la neve su copertura piana.",
+    "zh": "请重新生成雪荷载和地震荷载。均衡雪荷载为零的屋面仍可能以平屋面雪荷载计入地震重量。"
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-us-flat-snow-mass.md",
+    "heading": "Flat-roof snow in US seismic weight"
+  }
+}

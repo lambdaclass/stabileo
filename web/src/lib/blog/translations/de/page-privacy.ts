@@ -22,10 +22,10 @@ const body: StandingPage['i18n']['en'] = {
     {
       "k": "ul",
       "items": [
-        "Konto: der Name, die E-Mail-Adresse und die Kennung, die Google uns bei der Anmeldung mit Ihrem Google-Konto übermittelt, sowie, wenn Sie sie angeben, Unternehmen, Position, Land und Sprache. Passwörter speichern wir nicht.",
-        "Sitzungen: die IP-Adresse und der Browser jeder Anmeldung, zum Schutz Ihres Kontos.",
+        "Konto: Vor- und Nachname, das Foto, die E-Mail-Adresse und die Kennung, die Google uns bei der Anmeldung mit Ihrem Google-Konto übermittelt, sowie, wenn Sie sie angeben, Unternehmen, Position, Land und Sprache. Passwörter speichern wir nicht.",
+        "Sitzungen: die IP-Adresse und der Browser jeder Anmeldung, zum Schutz Ihres Kontos, und wann Sie Stabileo zuletzt genutzt haben. Aus der IP-Adresse ermitteln wir auf unserem eigenen Server Land und Stadt ungefähr, ohne sie an Dritte zu senden, um zu wissen, von wo Stabileo genutzt wird.",
         "Einwilligungen: was Sie wann akzeptiert haben, mit der IP-Adresse und dem Browser, die Sie dabei verwendet haben.",
-        "Cloud-Projekte: diejenigen, die Sie aus Ihrem Konto heraus speichern. Dass wir sie anonymisiert zur Verbesserung von Stabileo verwenden, ist standardmäßig deaktiviert: Sie aktivieren es bei der Kontoerstellung oder jederzeit in Ihrem Profil und können es dort wieder abschalten.",
+        "Cloud-Projekte: diejenigen, die Sie aus Ihrem Konto heraus speichern. Nur wenn Sie es beim Erstellen des Kontos oder in Ihrem Profil einschalten, verwenden wir sie anonymisiert zur Verbesserung von Stabileo, und Sie können es jederzeit ausschalten.",
         "Feedback: was Sie uns aus Ihrem Profil schreiben und, wenn Sie es anhängen, das geöffnete Modell.",
         "Anonyme Nutzung: mit Konto ab der Kontoerstellung aktiviert, ohne Konto nur, wenn Sie sie teilen möchten. Sie können das jederzeit in den Einstellungen oder in Ihrem Profil ändern. Welche Werkzeuge Sie verwenden, ohne Daten aus Ihren Modellen und ohne Verknüpfung mit Ihrem Konto."
       ]
@@ -106,8 +106,13 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Wir nutzen den lokalen Speicher des Browsers für Ihre Sitzung und Ihre Einstellungen, einschließlich Ihrer Entscheidung zu Werbe-Cookies. Nur wenn Sie diese akzeptieren, setzen wir ein eigenes Cookie, stb_visit, das 30 Tage lang speichert, woher Ihr Besuch kam (die Parameter des Links und die verweisende Website), und das Meta-Pixel und der Google Tag Manager setzen ihre eigenen. Sie können Ihre Entscheidung jederzeit über „Werbe-Cookies“ in der Fußzeile der Seiten ändern."
-    }
+      "t": "Wir nutzen den lokalen Speicher des Browsers für Ihre Sitzung und Ihre Einstellungen, einschließlich Ihrer Entscheidung zu Werbe-Cookies. Wenn Sie sie akzeptieren, fragen wir nicht erneut; wenn Sie sie ablehnen, fragen wir frühestens nach 6 Monaten wieder. Wenn Sie anonyme Nutzungsdaten teilen, speichern wir außerdem eine zufällige Installationskennung, die alle 13 Monate erneuert wird. Nur wenn Sie Werbe-Cookies akzeptieren, werden diese gesetzt: stb_visit, unser eigenes, das 30 Tage lang speichert, woher Ihr Besuch kam (die Parameter des Links und die verweisende Website); _fbp und _fbc vom Meta-Pixel für 90 Tage; sowie _ga und _gcl_au von Google für bis zu 2 Jahre. Sie können Ihre Entscheidung jederzeit unter „Werbe-Cookies“ ändern, in der Fußzeile der Website oder in den Einstellungen des Editors. Sendet Ihr Browser das Signal Global Privacy Control, werten wir es als Ablehnung."
+    },
+    { "k": "h", "t": "Wenn Sie sich im Europäischen Wirtschaftsraum, im Vereinigten Königreich oder in der Schweiz befinden" },
+    { "k": "p", "t": "Neben dem argentinischen Gesetz 25.326 schützt Sie die Datenschutz-Grundverordnung (DSGVO) oder das entsprechende Gesetz Ihres Landes. Verantwortlich ist die Stabileo SAS. Die Rechtsgrundlagen der einzelnen Verarbeitungen sind:" },
+    { "k": "ul", "items": ["Ihr Konto, Ihre Cloud-Projekte, Ihre Rückmeldungen und der KI-Assistent: die Erfüllung des Vertrags, den Sie mit den Nutzungsbedingungen annehmen (Art. 6 Abs. 1 lit. b).", "Die Sicherheit der Sitzungen und der Nachweis Ihrer Einwilligungen: unser berechtigtes Interesse, den Dienst zu schützen und belegen zu können, was Sie akzeptiert haben (Art. 6 Abs. 1 lit. f).", "Anonyme Nutzungsdaten und die Kontoaktivität: unser berechtigtes Interesse, zu verstehen, wie Stabileo genutzt wird, um es zu verbessern (Art. 6 Abs. 1 lit. f). Sie können widersprechen, indem Sie es in den Einstellungen oder in Ihrem Profil ausschalten.", "Die Nutzung Ihrer Projekte für die Forschung: Ihre Einwilligung (Art. 6 Abs. 1 lit. a), die Sie in Ihrem Profil widerrufen.", "Werbe-Cookies, das Meta-Pixel, der Google Tag Manager und die Conversions API von Meta: Ihre Einwilligung (Art. 6 Abs. 1 lit. a), die Sie unter „Werbe-Cookies“ widerrufen."] },
+    { "k": "p", "t": "Unsere Server stehen in Deutschland. Die Europäische Kommission erkennt an, dass Argentinien ein angemessenes Schutzniveau bietet; die Übermittlung an die Stabileo SAS braucht daher keine weiteren Garantien. Meta und Google können Daten in den Vereinigten Staaten verarbeiten und sind nach dem EU-US-Datenschutzrahmen zertifiziert. Für die Daten, die das Meta-Pixel erhebt, sind die Stabileo SAS und Meta Platforms Ireland gemeinsam Verantwortliche nach dem Controller Addendum von Meta." },
+    { "k": "p", "t": "Sie können Auskunft über Ihre Daten, ihre Berichtigung oder Löschung, die Einschränkung der Verarbeitung oder eine Kopie in einem strukturierten Format verlangen und den Verarbeitungen widersprechen, die auf unserem berechtigten Interesse beruhen. Der Widerruf einer Einwilligung berührt nicht, was vorher geschah. Wir antworten innerhalb eines Monats. Sie können sich außerdem bei der Datenschutzaufsichtsbehörde Ihres Landes beschweren." },
   ],
   "faqTitle": "Häufig gestellte Fragen",
   "faq": []

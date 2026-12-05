@@ -81,23 +81,22 @@ export function fixedEnd(m: PMember, loads: PMemberLoad[], names: { i: string; j
     if (l.member !== m.id) continue;
     if (l.kind === 'dist') {
       const wa = -l.qa, wb = -l.qb;
-      const full = Math.abs(l.a) < 1e-9 && Math.abs(l.b - L) < 1e-9;
-      if (full && Math.abs(wa - wb) < 1e-9) {
-        const r = distributed(L, 0, L, wa, wa);
+      const actions = () => distributed(L, l.a, l.b, wa, wb);
+      const full = l.a === 0 && l.b === L;
+      if (full && wa === wb) {
         terms.push({
-          kind: 'uniform', label: tx('steps.fem.uniform', { w: num(wa) }), ...r,
+          kind: 'uniform', label: tx('steps.fem.uniform', { w: num(wa) }), ...actions(),
           formula: { M: `${FEM(ij)} = +\\frac{wL^2}{12}, \\qquad ${FEM(ji)} = -\\frac{wL^2}{12}`, V: `V_{${ij}} = V_{${ji}} = \\frac{wL}{2}` },
           subst: { M: `${FEM(ij)} = +\\frac{${pp(wa)}(${num(L)})^2}{12}, \\qquad ${FEM(ji)} = -\\frac{${pp(wa)}(${num(L)})^2}{12}`, V: `V_{${ij}} = V_{${ji}} = \\frac{${pp(wa)}(${num(L)})}{2}` },
         });
         continue;
       }
-      if (full && (Math.abs(wa) < 1e-9 || Math.abs(wb) < 1e-9)) {
-        const up = Math.abs(wa) < 1e-9; // zero at I, peak at J
+      if (full && (wa === 0 || wb === 0)) {
+        const up = wa === 0;
         const w0 = up ? wb : wa;
-        const r = distributed(L, 0, L, wa, wb);
         const [mi, mj, vi, vj] = up ? ['30', '20', '3', '7'] : ['20', '30', '7', '3'];
         terms.push({
-          kind: up ? 'triangularUp' : 'triangularDown', label: tx(up ? 'steps.fem.triangularUp' : 'steps.fem.triangularDown', { w: num(w0) }), ...r,
+          kind: up ? 'triangularUp' : 'triangularDown', label: tx(up ? 'steps.fem.triangularUp' : 'steps.fem.triangularDown', { w: num(w0) }), ...actions(),
           formula: {
             M: `${FEM(ij)} = +\\frac{w_0L^2}{${mi}}, \\qquad ${FEM(ji)} = -\\frac{w_0L^2}{${mj}}`,
             V: `V_{${ij}} = \\frac{${vi}\\,w_0L}{20}, \\qquad V_{${ji}} = \\frac{${vj}\\,w_0L}{20}`,
@@ -117,10 +116,9 @@ export function fixedEnd(m: PMember, loads: PMemberLoad[], names: { i: string; j
         continue;
       }
       // Over part of the span: the point-load solution integrated over the load.
-      const r = distributed(L, l.a, l.b, wa, wb);
-      const wx = Math.abs(wa - wb) < 1e-9 ? num(wa) : `w(x)`;
+      const wx = wa === wb ? num(wa) : `w(x)`;
       terms.push({
-        kind: 'partial', label: tx('steps.fem.partial', { wa: num(wa), wb: num(wb), a: num(l.a), b: num(l.b) }), ...r,
+        kind: 'partial', label: tx('steps.fem.partial', { wa: num(wa), wb: num(wb), a: num(l.a), b: num(l.b) }), ...actions(),
         formula: {
           M: `${FEM(ij)} = \\int_{a}^{b} w(x)\\,\\frac{x\\,(L-x)^2}{L^2}\\,dx, \\qquad ${FEM(ji)} = -\\int_{a}^{b} w(x)\\,\\frac{x^2\\,(L-x)}{L^2}\\,dx`,
           V: `V_{${ij}} = \\int_{a}^{b} w(x)\\,\\frac{(L-x)^2(L+2x)}{L^3}\\,dx, \\qquad V_{${ji}} = \\int_{a}^{b} w(x)\\,\\frac{x^2(3L-2x)}{L^3}\\,dx`,
@@ -134,7 +132,7 @@ export function fixedEnd(m: PMember, loads: PMemberLoad[], names: { i: string; j
     }
     if (l.kind === 'point') {
       const a = l.a, b = L - a;
-      if (Math.abs(l.p) > 1e-12) {
+      if (l.p !== 0) {
         const P = -l.p;
         const k = pointKernel(L, a);
         terms.push({
@@ -150,7 +148,7 @@ export function fixedEnd(m: PMember, loads: PMemberLoad[], names: { i: string; j
           },
         });
       }
-      if (Math.abs(l.m) > 1e-12) {
+      if (l.m !== 0) {
         const M0 = l.m;
         const Mi = (M0 * b * (2 * a - b)) / (L * L);
         const Mj = (M0 * a * (2 * b - a)) / (L * L);

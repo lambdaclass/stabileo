@@ -1,0 +1,33 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Stabileo</title>
+<style>body{font:15px system-ui,sans-serif;margin:48px auto;max-width:320px;padding:0 16px;text-align:center;color:#444}</style>
+</head>
+<body>
+<p id="m">Stabileo</p>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var msg = { type: 'stabileo-oauth' };
+  if (q.get('code')) msg.code = q.get('code'); else msg.error = q.get('error') || 'callback_failed';
+  if (q.get('attempt')) msg.attempt = q.get('attempt');
+  try { var c = new BroadcastChannel('stabileo-oauth'); c.postMessage(msg); c.close(); } catch (e) {}
+  try { if (window.opener) window.opener.postMessage(msg, location.origin); } catch (e) {}
+  try { localStorage.setItem('stabileo-oauth-result', JSON.stringify(msg)); localStorage.removeItem('stabileo-oauth-result'); } catch (e) {}
+  history.replaceState(null, '', location.pathname);
+  var saved;
+  try { saved = localStorage.getItem('stabileo-lang'); } catch (e) {}
+  var t = { en: 'Done. You can close this window.', es: 'Listo. Podés cerrar esta ventana.', pt: 'Pronto. Pode fechar esta janela.', de: 'Fertig. Sie können dieses Fenster schließen.', fr: 'C’est fait. Vous pouvez fermer cette fenêtre.', tr: 'Tamam. Bu pencereyi kapatabilirsiniz.', hu: 'Kész. Bezárhatja ezt az ablakot.', it: 'Fatto. Puoi chiudere questa finestra.', zh: '完成。您可以关闭此窗口。' };
+  var offered = '%STABILEO_OAUTH_LOCALES%'.split(',');
+  var preferred = (saved || '').split('-')[0].toLowerCase();
+  var browser = (navigator.language || '').split('-')[0].toLowerCase();
+  document.getElementById('m').textContent = (offered.includes(preferred) && t[preferred]) || (offered.includes(browser) && t[browser]) || t.en;
+  setTimeout(function () { window.close(); }, 150);
+})();
+</script>
+</body>
+</html>

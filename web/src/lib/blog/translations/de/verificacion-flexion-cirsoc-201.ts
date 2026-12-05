@@ -1,5 +1,5 @@
 import type { PostBody } from '../../types';
-import { flexureExampleRows, flexureExampleSteps } from '../../flexure-example';
+import { minimumSteelExampleRows, flexureExampleRows, flexureExampleSteps } from '../../flexure-example';
 
 const body: PostBody = {
   "title": "Biegenachweis nach CIRSOC 201, Schritt für Schritt",
@@ -38,36 +38,11 @@ const body: PostBody = {
         "As,min [cm²]",
         "Maßgebend"
       ],
-      "rows": [
-        [
-          "15",
-          "1,12",
-          "2,39",
-          "Mindestbewehrung"
-        ],
-        [
-          "30",
-          "2,28",
-          "2,39",
-          "Mindestbewehrung"
-        ],
-        [
-          "60",
-          "4,73",
-          "2,39",
-          "Tragfähigkeit"
-        ],
-        [
-          "90",
-          "7,38",
-          "2,39",
-          "Tragfähigkeit"
-        ]
-      ]
+      "rows": minimumSteelExampleRows("Mindestbewehrung", "Tragfähigkeit", ",")
     },
     {
       "k": "p",
-      "t": "Der Umschlagpunkt liegt bei Mu = 31,5 kN·m. Unterhalb dieses Moments bringt eine Bemessung auf Tragfähigkeit nichts: Der Querschnitt erhält so oder so 2,39 cm². Es lohnt sich zu wissen, auf welcher Seite des Umschlagpunkts ein Balken liegt, bevor man über seine Bewehrung diskutiert."
+      "t": "Der Umschlagpunkt liegt bei Mu = 31,1 kN·m. Hier gilt §9.6.1.2. Die Ausnahme nach §9.6.1.3 gilt nur, wenn in jedem Querschnitt mindestens das 4/3-Fache der dort rechnerisch erforderlichen Bewehrung vorhanden ist. Es lohnt sich zu wissen, auf welcher Seite des Umschlagpunkts ein Balken liegt, bevor man über seine Bewehrung diskutiert."
     },
     {
       "k": "h",
@@ -182,7 +157,7 @@ const body: PostBody = {
       "k": "embed",
       "mode": "pro",
       "query": "example=rc-beam-flexure&proTab=design",
-      "label": "Der Balken in Stabileo, im Bemessungsablauf von PRO. Ist die Bemessung ausgeschaltet, klicken Sie im Hinweis auf „Bemessung für diesen Besuch einschalten“. Drei Schaltflächen, in dieser Reihenfolge: „Schnittgrößen ermitteln“, „Erforderliche Bewehrung berechnen“ und „Bemessen…“. Erst die dritte wählt die Stäbe, und solange es keine Stäbe gibt, gibt es nichts nachzuweisen: Die Tabelle zeigt „keine Bewehrung“. Das Feld von 5 m ist mit zwei Elementen modelliert; beide erfüllen den Nachweis bei einer Ausnutzung D/C = 0,91. Maßgebend ist die positive Biegung im Feld (My+). Ändern Sie die Last und berechnen Sie erneut. Die normgemäße Bemessung in PRO befindet sich noch in Entwicklung; das Betonmodul ist der Teil, der implementiert und getestet ist."
+      "label": "Der Balken in Stabileo, im Bemessungsablauf von PRO. Ist die Bemessung ausgeschaltet, klicken Sie im Hinweis auf „Bemessung für diesen Besuch einschalten“. Drei Schaltflächen, in dieser Reihenfolge: „Schnittgrößen ermitteln“, „Erforderliche Bewehrung berechnen“ und „Bemessen…“. Erst die dritte wählt die Stäbe, und solange es keine Stäbe gibt, gibt es nichts nachzuweisen: Die Tabelle zeigt „keine Bewehrung“. Das Feld von 5 m ist mit zwei Elementen modelliert. Mit der Standard-Betondeckung von 30 mm wählt die Bemessung 5 Ø16 in zwei Lagen, und beide erfüllen den Nachweis bei einer Ausnutzung D/C = 0,94. Maßgebend ist die Höchstbewehrung im Feld (Max steel (span)): Der Querschnitt muss zugbestimmt bleiben, mit εt ≥ 5,1‰. Ändern Sie die Last und berechnen Sie erneut. Die normgemäße Bemessung in PRO befindet sich noch in Entwicklung; das Betonmodul ist der Teil, der implementiert und getestet ist."
     },
     {
       "k": "h",

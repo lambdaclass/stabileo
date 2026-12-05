@@ -1,0 +1,40 @@
+{
+  "id": "us-strength-generation",
+  "date": "2026-11-28",
+  "prs": [
+    2670
+  ],
+  "area": "loads",
+  "when": {
+    "all": [
+      "generatedLoads",
+      "usStrengthBasis"
+    ]
+  },
+  "title": {
+    "en": "ASCE strength combination generation",
+    "es": "Generación de combinaciones de resistencia ASCE",
+    "pt": "Geração de combinações de resistência ASCE",
+    "de": "Erzeugung der ASCE-Tragfähigkeitskombinationen",
+    "fr": "Génération des combinaisons de résistance ASCE",
+    "tr": "ASCE dayanım birleşimlerinin oluşturulması",
+    "hu": "ASCE teherbírási kombinációk előállítása",
+    "it": "Generazione delle combinazioni di resistenza ASCE",
+    "zh": "ASCE 强度组合生成"
+  },
+  "explanation": {
+    "en": "Regenerate US strength combinations. Check the live-load pressure limit and provide project rules for fluid, earth or thermal actions.",
+    "es": "Regenerá las combinaciones de resistencia. Verificá el límite de sobrecarga y definí reglas para empujes de líquidos, tierras y temperatura.",
+    "pt": "Gere novamente as combinações. Verifique o limite da sobrecarga e defina regras para fluidos, solos e temperatura.",
+    "de": "Kombinationen neu erzeugen. Nutzlastgrenze prüfen und Projektregeln für Flüssigkeiten, Erddruck und Temperatur festlegen.",
+    "fr": "Régénérez les combinaisons. Vérifiez la limite de charge d’exploitation et définissez les règles pour les fluides, les terres et la température.",
+    "tr": "Birleşimleri yeniden oluşturun. Hareketli yük sınırını denetleyip sıvı, zemin ve sıcaklık etkileri için proje kuralları tanımlayın.",
+    "hu": "Állítsa elő újra a kombinációkat. Ellenőrizze a hasznos teher határát, és adjon meg szabályokat a folyadékra, földnyomásra és hőhatásra.",
+    "it": "Rigenerare le combinazioni di resistenza USA. Verificare il limite della pressione del carico variabile e fornire regole di progetto per le azioni di fluidi, terreno o termiche.",
+    "zh": "请重新生成强度组合。核查活荷载限值，并为液压力、土压力和温度作用指定项目组合规则。"
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-us-strength-generation.md",
+    "heading": "ASCE strength combination generation"
+  }
+}

@@ -1,5 +1,5 @@
 import type { PostBody } from '../../types';
-import { flexureExampleRows, flexureExampleSteps } from '../../flexure-example';
+import { minimumSteelExampleRows, flexureExampleRows, flexureExampleSteps } from '../../flexure-example';
 
 const body: PostBody = {
   "title": "CIRSOC 201'e göre eğilme kontrolü, adım adım",
@@ -38,36 +38,11 @@ const body: PostBody = {
         "As,min [cm²]",
         "Belirleyici"
       ],
-      "rows": [
-        [
-          "15",
-          "1,12",
-          "2,39",
-          "minimum"
-        ],
-        [
-          "30",
-          "2,28",
-          "2,39",
-          "minimum"
-        ],
-        [
-          "60",
-          "4,73",
-          "2,39",
-          "dayanım"
-        ],
-        [
-          "90",
-          "7,38",
-          "2,39",
-          "dayanım"
-        ]
-      ]
+      "rows": minimumSteelExampleRows("minimum", "dayanım", ",")
     },
     {
       "k": "p",
-      "t": "Kesişim noktası Mu = 31,5 kN·m'dedir. Bu momentin altında dayanıma göre boyutlandırma hiçbir şey kazandırmaz: kesit her durumda 2,39 cm² taşır. Bir kirişin donatısını tartışmadan önce kesişim noktasının hangi tarafında olduğunu bilmek gerekir."
+      "t": "Kesişim noktası Mu = 31,1 kN·m'dedir. Bu örnekte §9.6.1.2 uygulanır ve bu momentin altında minimum donatı 2,38 cm² olur. §9.6.1.3 istisnası ancak her kesitte o kesit için analizle gereken donatının en az 4/3’ü sağlanırsa uygulanır. Bir kirişin donatısını tartışmadan önce kesişim noktasının hangi tarafında olduğunu bilmek gerekir."
     },
     {
       "k": "h",
@@ -182,7 +157,7 @@ const body: PostBody = {
       "k": "embed",
       "mode": "pro",
       "query": "example=rc-beam-flexure&proTab=design",
-      "label": "Stabileo'daki kiriş, PRO'nun tasarım akışında. Tasarım kapalıysa bildirimdeki “Bu ziyaret için tasarımı aç” düğmesine basın. Bu sırayla üç düğme: “İstemleri hesapla”, “Gerekli donatıyı hesapla” ve “Boyutlandır…”. Çubukları yalnızca üçüncüsü seçer ve çubuk olmadan kontrol edilecek bir şey yoktur: tablo “donatısız” yazar. 5 m'lik açıklık iki eleman olarak modellenmiştir; ikisi de D/C = 0,91 ile doğrulanır. Açıklıkta pozitif eğilme (My+) belirleyicidir. Yükü değiştirip yeniden çalıştırın. PRO'daki yönetmeliğe göre tasarım hâlâ geliştirme aşamasındadır; betonarme modülü, uygulanmış ve test edilmiş olan kısımdır."
+      "label": "Stabileo'daki kiriş, PRO'nun tasarım akışında. Tasarım kapalıysa bildirimdeki “Bu ziyaret için tasarımı aç” düğmesine basın. Bu sırayla üç düğme: “İstemleri hesapla”, “Gerekli donatıyı hesapla” ve “Boyutlandır…”. Çubukları yalnızca üçüncüsü seçer ve çubuk olmadan kontrol edilecek bir şey yoktur: tablo “donatısız” yazar. 5 m'lik açıklık iki eleman olarak modellenmiştir. Varsayılan 30 mm pas payıyla boyutlandırma iki sırada 5 Ø16 seçer ve ikisi de D/C = 0,94 ile doğrulanır. Açıklıktaki en büyük donatı (Max steel (span)) belirleyicidir: kesit çekme kontrollü kalmalıdır, εt ≥ 5,1‰. Yükü değiştirip yeniden çalıştırın. PRO'daki yönetmeliğe göre tasarım hâlâ geliştirme aşamasındadır; betonarme modülü, uygulanmış ve test edilmiş olan kısımdır."
     },
     {
       "k": "h",

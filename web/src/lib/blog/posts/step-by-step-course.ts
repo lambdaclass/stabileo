@@ -30,7 +30,7 @@ export const stepByStepCourse: Post = {
         { k: 'note', t: 'Los métodos explicados trabajan sobre modelos planos. En el espacio de trabajo 3D sólo se abren los dos asistentes, el de rigidez y el de flexibilidad; «Abrir un ejemplo» en cualquier otro método vuelve primero al plano.' },
 
         { k: 'h', t: 'Estática, método de las fuerzas y método de los desplazamientos' },
-        { k: 'p', t: 'Es la unidad más grande: vigas continuas con la ecuación de los tres momentos y el método de Cross, pórticos con pendiente-deflexión, Cross con y sin desplazamientos y el método de las incógnitas cinemáticas, reticulados por nudos, por secciones (Ritter) y con la matriz de compatibilidad, y deformaciones por doble integración, área de momentos, trabajos virtuales y Castigliano. El grado de hiperestaticidad se cuenta igual en todas partes (en un pórtico plano GH = 3·m + r − 3·n − c, en un reticulado GH = m + r − 2·n), con las articulaciones internas escritas y separado en su parte externa e interna.' },
+        { k: 'p', t: 'Es la unidad más grande: vigas continuas con la ecuación de los tres momentos y el método de Cross, pórticos con pendiente-deflexión, Cross con y sin desplazamientos y el método de las incógnitas cinemáticas, reticulados por nudos, por secciones (Ritter) y con la matriz de compatibilidad, y deformaciones por doble integración, área de momentos, trabajos virtuales y Castigliano. El grado de hiperestaticidad se cuenta igual en todas partes (en un pórtico plano GH = 3·m + r − 3·n − c, en un reticulado GH = m + r − 2·n), contando las articulaciones internas y distinguiendo la hiperestaticidad externa de la interna.' },
         { k: 'p', t: 'En el método de las fuerzas elegís vos la estructura fundamental: liberás apoyos o extremos de barra hasta tener tantas incógnitas como el grado, y si la elección deja un mecanismo, la aplicación lo explica en lugar de resolverla. Después recorre los nueve pasos, con la rigidez axial incluida o no y las barras y resortes escritos término por término. Trabajos virtuales calcula desplazamientos, giros y movimientos relativos, también con resortes, asentamientos y temperatura. Para probarlo: Ejemplos → Pórtico simple, Avanzado → Paso a paso explicado → Método de las fuerzas → Abrir.' },
         { k: 'img', base: 'blog/course-force-method', w: 1600, h: 1000, alt: 'El asistente del método de las fuerzas sobre el pórtico simple de los ejemplos, en el paso de la estructura fundamental: se liberaron las tres reacciones del apoyo derecho y la aplicación muestra las tres incógnitas hiperestáticas elegidas.', caption: 'Método de las fuerzas: la estructura fundamental la elegís vos, y la aplicación dice si la elección sirve.' },
 
@@ -62,7 +62,7 @@ export const stepByStepCourse: Post = {
             ['Reticulados', '3', 'Nudos; secciones (Ritter); matriz de compatibilidad'],
             ['Deformaciones y energía', '5', 'Doble integración; área de momentos; trabajos virtuales; Castigliano; esfuerzos por cortes'],
             ['Líneas de influencia', '1', 'Línea de influencia'],
-            ['Segundo orden y pandeo', '2', 'Segundo orden con funciones φ y con matriz geométrica; pandeo por conteo de modos y por autovalores'],
+            ['Segundo orden y pandeo', '4', 'Segundo orden con funciones φ y con matriz geométrica; pandeo por conteo de modos y por autovalores'],
             ['Cálculo plástico', '2', 'Método cinemático; método estático (retenidos hasta #758)'],
             ['Dinámica de estructuras', '3', 'Un grado de libertad; varios grados por descomposición modal; masa distribuida'],
           ],
@@ -94,7 +94,7 @@ export const stepByStepCourse: Post = {
         { k: 'note', t: 'The explained methods work on plane models. In the 3D workspace only the two wizards open, stiffness and flexibility; “Open an example” on any other method switches back to the plane first.' },
 
         { k: 'h', t: 'Statics, the force method and the displacement method' },
-        { k: 'p', t: 'This is the largest unit: continuous beams with the three-moment equation and moment distribution, frames with slope-deflection, moment distribution with and without sway and the displacement method, trusses by joints, by sections (Ritter) and with the compatibility matrix, and deflections by double integration, moment-area, virtual work and Castigliano. The degree of indeterminacy is counted the same way everywhere (GH = 3·m + r − 3·n − c for a plane frame, GH = m + r − 2·n for a truss), with the internal hinges written out and split into its external and internal parts.' },
+        { k: 'p', t: 'This is the largest unit: continuous beams with the three-moment equation and moment distribution, frames with slope-deflection, moment distribution with and without sway and the displacement method, trusses by joints, by sections (Ritter) and with the compatibility matrix, and deflections by double integration, moment-area, virtual work and Castigliano. The degree of indeterminacy is counted the same way everywhere (GH = 3·m + r − 3·n − c for a plane frame, GH = m + r − 2·n for a truss), accounting for the internal hinges and distinguishing external from internal static indeterminacy.' },
         { k: 'p', t: 'In the force method you choose the primary structure: you release supports or member ends until there are as many redundants as the degree, and if your choice leaves a mechanism the app explains why instead of solving it. Then it goes through the nine steps, with axial stiffness on or off and members and springs written out term by term. Virtual work computes displacements, rotations and relative movements, with springs, settlements and temperature too. To try it: Examples → Portal Frame, Advanced → Explained step by step → Force method → Open.' },
         { k: 'img', base: 'blog/course-force-method', w: 1600, h: 1000, alt: 'The force-method wizard on the Portal Frame example, at the primary-structure step: the three reactions of the right support are released and the app lists the three redundants chosen.', caption: 'Force method: you choose the primary structure, and the app tells you whether the choice works.' },
 
@@ -126,7 +126,7 @@ export const stepByStepCourse: Post = {
             ['Trusses', '3', 'Joints; sections (Ritter); compatibility matrix'],
             ['Deformations and energy', '5', 'Double integration; moment-area; virtual work; Castigliano; internal forces by cuts'],
             ['Influence lines', '1', 'Influence line'],
-            ['Second order and buckling', '2', 'Second order with φ functions and with the geometric matrix; buckling by mode count and by eigenvalues'],
+            ['Second order and buckling', '4', 'Second order with φ functions and with the geometric matrix; buckling by mode count and by eigenvalues'],
             ['Plastic analysis', '2', 'Kinematic method; static method (withheld until #758)'],
             ['Structural dynamics', '3', 'One degree of freedom; many degrees by modal decomposition; distributed mass'],
           ],
@@ -158,7 +158,7 @@ export const stepByStepCourse: Post = {
         { k: 'note', t: 'Os métodos explicados trabalham com modelos planos. No espaço de trabalho 3D só abrem os dois assistentes, o da rigidez e o da flexibilidade; «Abrir um exemplo» em qualquer outro método volta primeiro ao plano.' },
 
         { k: 'h', t: 'Estática, método das forças e método dos deslocamentos' },
-        { k: 'p', t: 'É a unidade maior: vigas contínuas com a equação dos três momentos e o processo de Cross, pórticos com o método das rotações, Cross com e sem deslocamentos e o método dos deslocamentos, treliças pelos nós, pelas seções (Ritter) e com a matriz de compatibilidade, e deformações por integração dupla, área de momentos, trabalhos virtuais e Castigliano. O grau de hiperestaticidade é contado do mesmo jeito em todo lugar (num pórtico plano GH = 3·m + r − 3·n − c, numa treliça GH = m + r − 2·n), com as rótulas internas escritas e separado em parte externa e interna.' },
+        { k: 'p', t: 'É a unidade maior: vigas contínuas com a equação dos três momentos e o processo de Cross, pórticos com o método das rotações, Cross com e sem deslocamentos e o método dos deslocamentos, treliças pelos nós, pelas seções (Ritter) e com a matriz de compatibilidade, e deformações por integração dupla, área de momentos, trabalhos virtuais e Castigliano. O grau de hiperestaticidade é contado do mesmo jeito em todo lugar (num pórtico plano GH = 3·m + r − 3·n − c, numa treliça GH = m + r − 2·n), considerando as rótulas internas e distinguindo a hiperestaticidade externa da interna.' },
         { k: 'p', t: 'No método das forças é você quem escolhe a estrutura fundamental: libera apoios ou extremidades de barra até ter tantas incógnitas quanto o grau, e se a escolha deixa um mecanismo, o aplicativo explica por quê em vez de resolvê-la. Depois percorre os nove passos, com a rigidez axial incluída ou não e as barras e molas escritas termo a termo. Trabalhos virtuais calcula deslocamentos, rotações e movimentos relativos, também com molas, recalques e temperatura. Para testar: Exemplos → Pórtico Simples, Avançado → Passo a passo explicado → Método das forças → Abrir.' },
         { k: 'img', base: 'blog/course-force-method', w: 1600, h: 1000, alt: 'O assistente do método das forças no exemplo Pórtico Simples, no passo da estrutura fundamental: as três reações do apoio direito foram liberadas e o aplicativo mostra as três incógnitas hiperestáticas escolhidas.', caption: 'Método das forças: a estrutura fundamental é você quem escolhe, e o aplicativo diz se a escolha serve.' },
 
@@ -190,7 +190,7 @@ export const stepByStepCourse: Post = {
             ['Treliças', '3', 'Nós; seções (Ritter); matriz de compatibilidade'],
             ['Deformações e energia', '5', 'Integração dupla; área de momentos; trabalhos virtuais; Castigliano; esforços por cortes'],
             ['Linhas de influência', '1', 'Linha de influência'],
-            ['Segunda ordem e flambagem', '2', 'Segunda ordem com funções φ e com matriz geométrica; flambagem por contagem de modos e por autovalores'],
+            ['Segunda ordem e flambagem', '4', 'Segunda ordem com funções φ e com matriz geométrica; flambagem por contagem de modos e por autovalores'],
             ['Análise plástica', '2', 'Método cinemático; método estático (retidos até #758)'],
             ['Dinâmica das estruturas', '3', 'Um grau de liberdade; vários graus por decomposição modal; massa distribuída'],
           ],

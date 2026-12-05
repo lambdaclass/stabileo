@@ -1,5 +1,5 @@
 import type { Post } from '../types';
-import { flexureExampleRows, flexureExampleSteps } from '../flexure-example';
+import { minimumSteelExampleRows, flexureExampleRows, flexureExampleSteps } from '../flexure-example';
 
 export const cirsoc201Flexure: Post = {
   "slug": "verificacion-flexion-cirsoc-201",
@@ -50,36 +50,11 @@ export const cirsoc201Flexure: Post = {
             "As,mín [cm²]",
             "Gobierna"
           ],
-          "rows": [
-            [
-              "15",
-              "1.12",
-              "2.39",
-              "el mínimo"
-            ],
-            [
-              "30",
-              "2.28",
-              "2.39",
-              "el mínimo"
-            ],
-            [
-              "60",
-              "4.73",
-              "2.39",
-              "la resistencia"
-            ],
-            [
-              "90",
-              "7.38",
-              "2.39",
-              "la resistencia"
-            ]
-          ]
+          "rows": minimumSteelExampleRows("el mínimo", "la resistencia", ".")
         },
         {
           "k": "p",
-          "t": "El cruce está en Mu = 31,5 kN·m. Por debajo de ese momento, dimensionar por resistencia no sirve de nada: la sección va a llevar 2,39 cm² igual. Vale la pena saber de qué lado del cruce está una viga antes de discutir su armadura."
+          "t": "El cruce está en Mu = 31,1 kN·m. Este ejemplo aplica §9.6.1.2. La excepción de §9.6.1.3 solo se aplica si en todas las secciones se dispone al menos 4/3 de la armadura requerida allí por el análisis. Vale la pena saber de qué lado del cruce está una viga antes de discutir su armadura."
         },
         {
           "k": "h",
@@ -194,7 +169,7 @@ export const cirsoc201Flexure: Post = {
           "k": "embed",
           "mode": "pro",
           "query": "example=rc-beam-flexure&proTab=design",
-          "label": "La viga en Stabileo, en el flujo de diseño de PRO. Si el diseño está apagado, tocá \"Activar el diseño en esta visita\" en el aviso. Tres botones y en este orden: \"Calcular solicitaciones\", \"Calcular acero requerido\" y \"Dimensionar…\". El segundo publica lo que el reglamento exige, y recién el tercero elige las barras; hasta que no hay barras no hay nada que verificar, y la tabla dice \"sin armadura\". El tramo de 5 m está modelado con dos elementos; los dos verifican con D/C = 0,91. Gobierna la flexión positiva en el tramo (My+). Cambiá la carga y volvé a correrlo. El diseño normativo del PRO sigue en desarrollo; el módulo de hormigón es la parte implementada y testeada."
+          "label": "La viga en Stabileo, en el flujo de diseño de PRO. Si el diseño está apagado, tocá \"Activar el diseño en esta visita\" en el aviso. Tres botones y en este orden: \"Calcular solicitaciones\", \"Calcular acero requerido\" y \"Dimensionar…\". El segundo publica lo que el reglamento exige, y recién el tercero elige las barras; hasta que no hay barras no hay nada que verificar, y la tabla dice \"sin armadura\". El tramo de 5 m está modelado con dos elementos. Con el recubrimiento por defecto de 30 mm, el dimensionado elige 5 Ø16 en dos capas y los dos verifican con D/C = 0,94. Gobierna la armadura máxima en el tramo (Max steel (span)): la sección tiene que quedar controlada por tracción, con εt ≥ 5,1‰. Cambiá la carga y volvé a correrlo. El diseño normativo del PRO sigue en desarrollo; el módulo de hormigón es la parte implementada y testeada."
         },
         {
           "k": "h",
@@ -252,36 +227,11 @@ export const cirsoc201Flexure: Post = {
             "As,min [cm²]",
             "Governs"
           ],
-          "rows": [
-            [
-              "15",
-              "1.12",
-              "2.39",
-              "the minimum"
-            ],
-            [
-              "30",
-              "2.28",
-              "2.39",
-              "the minimum"
-            ],
-            [
-              "60",
-              "4.73",
-              "2.39",
-              "strength"
-            ],
-            [
-              "90",
-              "7.38",
-              "2.39",
-              "strength"
-            ]
-          ]
+          "rows": minimumSteelExampleRows("the minimum", "strength", ".")
         },
         {
           "k": "p",
-          "t": "The crossover is at Mu = 31.5 kN·m. Below that moment, sizing for strength achieves nothing: the section carries 2.39 cm² either way. It is worth knowing which side of the crossover a beam is on before discussing its reinforcement."
+          "t": "The crossover is at Mu = 31.1 kN·m. This example uses §9.6.1.2. The §9.6.1.3 exception applies only if every section provides at least 4/3 of the reinforcement required there by analysis. It is worth knowing which side of the crossover a beam is on before discussing its reinforcement."
         },
         {
           "k": "h",
@@ -396,7 +346,7 @@ export const cirsoc201Flexure: Post = {
           "k": "embed",
           "mode": "pro",
           "query": "example=rc-beam-flexure&proTab=design",
-          "label": "The beam in Stabileo, in PRO's design workflow. If design is off, press \"Turn on design for this visit\" in the notice. Three buttons, in this order: \"Compute demands\", \"Compute required steel\" and \"Size…\". Only the third one picks the bars, and until there are bars there is nothing to verify: the table says \"no reinforcement\". The 5 m span is modelled as two elements; both verify at D/C = 0.91. Positive bending in the span (My+) governs. Change the load and run it again. Code design in PRO is still in development; the concrete module is the part that is implemented and tested."
+          "label": "The beam in Stabileo, in PRO's design workflow. If design is off, press \"Turn on design for this visit\" in the notice. Three buttons, in this order: \"Compute demands\", \"Compute required steel\" and \"Size…\". Only the third one picks the bars, and until there are bars there is nothing to verify: the table says \"no reinforcement\". The 5 m span is modelled as two elements. With the default 30 mm cover, sizing picks 5 Ø16 in two layers, and both verify at D/C = 0.94. The maximum steel in the span (Max steel (span)) governs: the section has to stay tension-controlled, with εt ≥ 5.1‰. Change the load and run it again. Code design in PRO is still in development; the concrete module is the part that is implemented and tested."
         },
         {
           "k": "h",
@@ -454,36 +404,11 @@ export const cirsoc201Flexure: Post = {
             "As,mín [cm²]",
             "Governa"
           ],
-          "rows": [
-            [
-              "15",
-              "1.12",
-              "2.39",
-              "o mínimo"
-            ],
-            [
-              "30",
-              "2.28",
-              "2.39",
-              "o mínimo"
-            ],
-            [
-              "60",
-              "4.73",
-              "2.39",
-              "a resistência"
-            ],
-            [
-              "90",
-              "7.38",
-              "2.39",
-              "a resistência"
-            ]
-          ]
+          "rows": minimumSteelExampleRows("o mínimo", "a resistência", ".")
         },
         {
           "k": "p",
-          "t": "O ponto de cruzamento fica em Mu = 31,5 kN·m. Abaixo desse momento, dimensionar pela resistência não adianta: a seção vai ter 2,39 cm² de qualquer jeito. Vale saber de que lado do cruzamento uma viga está antes de discutir a sua armadura."
+          "t": "O ponto de cruzamento fica em Mu = 31,1 kN·m. Este exemplo aplica §9.6.1.2. A exceção de §9.6.1.3 só se aplica se todas as seções tiverem pelo menos 4/3 da armadura exigida pela análise naquela seção. Vale saber de que lado do cruzamento uma viga está antes de discutir a sua armadura."
         },
         {
           "k": "h",
@@ -598,7 +523,7 @@ export const cirsoc201Flexure: Post = {
           "k": "embed",
           "mode": "pro",
           "query": "example=rc-beam-flexure&proTab=design",
-          "label": "A viga no Stabileo, no fluxo de projeto do PRO. Se o dimensionamento estiver desativado, toque em \"Ativar o dimensionamento nesta visita\" no aviso. Três botões, nesta ordem: \"Calcular solicitações\", \"Calcular aço requerido\" e \"Dimensionar…\". Só o terceiro escolhe as barras, e enquanto não houver barras não há o que verificar: a tabela diz \"sem armadura\". O vão de 5 m está modelado com dois elementos; os dois verificam com D/C = 0,91. A flexão positiva no vão (My+) governa. Mude a carga e rode de novo. O dimensionamento normativo do PRO segue em desenvolvimento; o módulo de concreto é a parte implementada e testada."
+          "label": "A viga no Stabileo, no fluxo de projeto do PRO. Se o dimensionamento estiver desativado, toque em \"Ativar o dimensionamento nesta visita\" no aviso. Três botões, nesta ordem: \"Calcular solicitações\", \"Calcular aço requerido\" e \"Dimensionar…\". Só o terceiro escolhe as barras, e enquanto não houver barras não há o que verificar: a tabela diz \"sem armadura\". O vão de 5 m está modelado com dois elementos. Com o cobrimento padrão de 30 mm, o dimensionamento escolhe 5 Ø16 em duas camadas, e os dois verificam com D/C = 0,94. A armadura máxima no vão (Max steel (span)) governa: a seção tem de ficar controlada por tração, com εt ≥ 5,1‰. Mude a carga e rode de novo. O dimensionamento normativo do PRO segue em desenvolvimento; o módulo de concreto é a parte implementada e testada."
         },
         {
           "k": "h",

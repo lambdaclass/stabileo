@@ -1,0 +1,51 @@
+{
+  "id": "footing-dowel-cover-area",
+  "date": "2026-11-29",
+  "prs": [
+    2670
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "footings"
+    ]
+  },
+  "title": {
+    "en": "Footing dowel cover and area",
+    "es": "Recubrimiento y área de esperas de zapata",
+    "pt": "Cobrimento e área dos arranques de sapata",
+    "de": "Betondeckung und Fläche der Fundamentanschlussstäbe",
+    "fr": "Enrobage et section des attentes de semelle",
+    "tr": "Temel filizlerinin paspayı ve alanı",
+    "zh": "基础插筋保护层及面积",
+    "hu": "Alaptesti indítóvasak takarása és területe",
+    "ar": "غطاء ومساحة أشاير القواعد",
+    "hi": "फुटिंग की डॉवेल का आवरण और क्षेत्रफल",
+    "id": "Selimut dan luas stek fondasi",
+    "it": "Copriferro e area dei ferri di ripresa della fondazione",
+    "ja": "基礎差し筋のかぶりと断面積",
+    "ko": "기초 다월의 피복 및 단면적",
+    "ru": "Защитный слой и площадь выпусков фундамента"
+  },
+  "explanation": {
+    "en": "Recheck footing starter cover and mixed starter diameters.",
+    "es": "Revise el recubrimiento y los diámetros de las esperas.",
+    "pt": "Verifique o cobrimento e os diâmetros dos arranques.",
+    "de": "Deckung und Durchmesser der Anschlussstäbe prüfen.",
+    "fr": "Vérifiez l’enrobage et les diamètres des attentes.",
+    "tr": "Filizlerin paspayını ve çaplarını kontrol edin.",
+    "zh": "复核基础插筋的保护层与直径。",
+    "hu": "Ellenőrizze az indítóvasak takarását és átmérőjét.",
+    "ar": "راجع غطاء الأشاير وأقطارها.",
+    "hi": "डॉवेल का आवरण और व्यास जाँचें।",
+    "id": "Periksa selimut dan diameter stek.",
+    "it": "Verificare copriferro e diametri dei ferri di ripresa.",
+    "ja": "差し筋のかぶりと径を確認してください。",
+    "ko": "다월의 피복과 직경을 확인하세요.",
+    "ru": "Проверьте защитный слой и диаметры выпусков."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-footing-dowel-cover-area.md",
+    "heading": "Footing dowel cover and area"
+  }
+}

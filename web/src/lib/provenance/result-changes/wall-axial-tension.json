@@ -1,0 +1,52 @@
+{
+  "id": "wall-axial-tension",
+  "date": "2026-11-27",
+  "prs": [
+    2655,
+    2670
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "savedWallDesign"
+    ]
+  },
+  "title": {
+    "en": "Wall axial tension",
+    "es": "Tracción axial en tabiques",
+    "pt": "Tração axial em paredes",
+    "de": "Axialzug in Wänden",
+    "fr": "Traction axiale des voiles",
+    "tr": "Perdelerde eksenel çekme",
+    "zh": "混凝土墙轴向受拉",
+    "hu": "Falak tengelyirányú húzása",
+    "ar": "الشد المحوري في الجدران",
+    "hi": "दीवार में अक्षीय तनन",
+    "id": "Tarik aksial pada dinding",
+    "it": "Trazione assiale nelle pareti",
+    "ja": "壁の軸引張",
+    "ko": "벽체 축인장",
+    "ru": "Осевое растяжение стен"
+  },
+  "explanation": {
+    "en": "Rerun concrete wall design and regenerate the report. Floor design could record tensile axial force as zero and report the wall as passing. A stale opening count could also hide a required opening check.",
+    "es": "Volvé a diseñar los tabiques de hormigón y regenerá el informe. El diseño de piso podía registrar la tracción axial como cero e indicar que el tabique verificaba. Un recuento desactualizado de aberturas también podía ocultar una verificación necesaria.",
+    "pt": "Refaça o dimensionamento das paredes de concreto e gere novamente o relatório. O dimensionamento do pavimento podia registrar a tração axial como zero e aprovar a parede. Uma contagem desatualizada de aberturas também podia ocultar uma verificação necessária.",
+    "de": "Bemessen Sie die Betonwände erneut und erstellen Sie den Bericht neu. Die Geschossbemessung konnte die Zugkraft als null speichern und den Nachweis als erfüllt ausgeben. Eine veraltete Anzahl von Öffnungen konnte auch einen erforderlichen Nachweis an einer Öffnung unterdrücken.",
+    "fr": "Recalculez les voiles en béton et régénérez le rapport. Le calcul par étage pouvait enregistrer une traction nulle et déclarer le voile vérifié. Un nombre d’ouvertures périmé pouvait aussi masquer une vérification requise.",
+    "tr": "Betonarme perdeleri yeniden boyutlandırıp raporu yeniden oluşturun. Kat tasarımı eksenel çekmeyi sıfır kaydedip perdeyi yeterli gösterebiliyordu. Güncel olmayan boşluk sayısı, gerekli bir boşluk kontrolünün atlanmasına da yol açabiliyordu.",
+    "zh": "请重新设计混凝土墙并重新生成报告。楼层设计可能将轴向拉力记为零，并判定墙体验算通过。 过时的洞口数量还可能导致遗漏必要的洞口验算。",
+    "hu": "Méretezze újra a betonfalakat, és készítse el újra a jelentést. A szintenkénti méretezés a húzóerőt nullaként rögzíthette, és a falat megfelelőnek jelezhette. Az elavult nyílásszám miatt egy szükséges nyílásellenőrzés is elmaradhatott.",
+    "ar": "أعد تصميم الجدار وإصدار التقرير؛ قد يُسجل الشد صفرا أو يُهمل فحص فتحة بسبب عدد فتحات قديم.",
+    "hi": "दीवार का डिज़ाइन और रिपोर्ट फिर बनाएँ। तनन शून्य दर्ज हो सकता था और पुरानी गिनती के कारण खुलाव की जाँच छूट सकती थी।",
+    "id": "Ulangi desain dinding dan laporan. Tarik dapat tercatat nol dan jumlah bukaan lama dapat menyembunyikan pemeriksaan yang diperlukan.",
+    "it": "Ripetere il progetto delle pareti e rigenerare il rapporto. La trazione poteva risultare nulla e un conteggio obsoleto poteva occultare una verifica di apertura.",
+    "ja": "壁を再設計し報告書を再生成してください。引張がゼロと記録されたり、古い開口数で必要な照査が漏れたりする場合がありました。",
+    "ko": "벽체를 다시 설계하고 보고서를 재생성하세요. 인장이 0으로 기록되거나 기존 개구부 개수로 필요한 검토가 누락될 수 있었습니다.",
+    "ru": "Повторите расчёт стен и сформируйте отчёт. Растяжение могло записываться как нулевое, а устаревшее число проёмов могло скрыть необходимую проверку."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-wall-axial-tension.md",
+    "heading": "Wall axial tension"
+  }
+}

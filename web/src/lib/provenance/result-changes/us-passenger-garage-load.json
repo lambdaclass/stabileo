@@ -1,0 +1,40 @@
+{
+  "id": "us-passenger-garage-load",
+  "date": "2026-11-28",
+  "prs": [
+    2670
+  ],
+  "area": "loads",
+  "when": {
+    "all": [
+      "generatedLoads",
+      "usPassengerGarage"
+    ]
+  },
+  "title": {
+    "en": "Concentrated load in US passenger garages",
+    "es": "Carga concentrada en garajes de automóviles de EE. UU.",
+    "pt": "Carga concentrada em garagens de automóveis nos EUA",
+    "de": "Einzellast in US-Pkw-Garagen",
+    "fr": "Charge concentrée des garages pour voitures aux États-Unis",
+    "tr": "ABD binek araç garajlarında tekil yük",
+    "hu": "Koncentrált teher amerikai személygépkocsi-garázsokban",
+    "it": "Carico concentrato nelle autorimesse USA per autovetture",
+    "zh": "美国乘用车停车库的集中荷载"
+  },
+  "explanation": {
+    "en": "The uniform garage load alone omitted the concentrated vehicle check of ASCE 7-22 §4.10.1. Model that load and compare the governing effects.",
+    "es": "La carga uniforme omitía la comprobación concentrada de ASCE 7-22 §4.10.1. Modele esa carga y compare los efectos determinantes.",
+    "pt": "A carga uniforme omitia a verificação concentrada da ASCE 7-22 §4.10.1. Modele essa carga e compare os efeitos determinantes.",
+    "de": "Bei alleiniger Flächenlast fehlte der Einzellastnachweis nach ASCE 7-22 §4.10.1. Die Einzellast ansetzen und die maßgebenden Auswirkungen vergleichen.",
+    "fr": "La seule charge répartie omettait la vérification de la charge concentrée selon ASCE 7-22 §4.10.1. Modélisez cette charge et comparez les effets dimensionnants.",
+    "tr": "Yalnızca yayılı yük kullanıldığında ASCE 7-22 §4.10.1 tekil yük kontrolü eksik kalıyordu. Tekil yükü modelleyip belirleyici etkileri karşılaştırın.",
+    "hu": "A megoszló teher önmagában kihagyta az ASCE 7-22 §4.10.1 szerinti koncentrált teher vizsgálatát. Modellezze a terhet és hasonlítsa össze a hatásokat.",
+    "it": "Il solo carico uniforme dell’autorimessa ometteva la verifica del carico concentrato del veicolo di ASCE 7-22 §4.10.1. Modellare tale carico e confrontare gli effetti determinanti.",
+    "zh": "仅施加均布荷载会遗漏 ASCE 7-22 第 4.10.1 节的集中荷载验算。请建立集中荷载工况并比较控制效应。"
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-us-passenger-garage-load.md",
+    "heading": "Concentrated load in US passenger garages"
+  }
+}

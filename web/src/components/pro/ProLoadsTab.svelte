@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { watchFloorLoadRequest } from '../../lib/store/selected-floor-load';
   import Hint from './Hint.svelte';
   import ProWriteLoadCard from './loads/ProWriteLoadCard.svelte';
   import ProLoadTables from './loads/ProLoadTables.svelte';
@@ -137,6 +138,7 @@
    * belongs to a case, so the case is chosen before the load exists.
    */
   let loadSection = $state('cases');
+  watchFloorLoadRequest?.(() => { loadSection = 'floor'; });
 
   let autoLoadsFocus = $state<AutoLoadFocus | null>(null);
 </script>
@@ -351,12 +353,12 @@
   .combo-modal { background: var(--st-surface); border: 1px solid var(--st-surface-3); border-radius: 10px; width: min(520px, calc(100vw - 40px)); max-height: 80vh; display: flex; flex-direction: column; box-shadow: 0 12px 40px rgba(0,0,0,0.5); }
   .combo-modal-header { padding: 14px 18px; border-bottom: 1px solid var(--st-surface-3); display: flex; align-items: center; gap: 10px; }
   .combo-modal-header h3 { font-size: 0.85rem; color: var(--st-text); font-weight: 700; margin: 0; }
-  .combo-modal-sub { font-size: 0.62rem; color: var(--st-text-2); background: rgba(127, 212, 204,0.1); padding: 2px 6px; border-radius: 3px; }
+  .combo-modal-sub { font-size: 0.62rem; color: var(--st-text-2); background: color-mix(in srgb, var(--st-value) 10%, transparent); padding: 2px 6px; border-radius: 3px; }
   .combo-modal-close { margin-left: auto; background: none; border:  none; color: var(--st-text-3); font-size: 1.1rem; cursor: pointer; }
   .combo-modal-close:hover { color: var(--st-accent); }
   .combo-modal-body { flex: 1; overflow-y: auto; padding: 8px 12px; }
   .combo-cand-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 5px; cursor: pointer; font-size: 0.75rem; color: var(--st-text-2); transition: background 0.1s; }
-  .combo-cand-row:hover { background: rgba(127, 212, 204,0.06); }
+  .combo-cand-row:hover { background: color-mix(in srgb, var(--st-value) 6%, transparent); }
   .combo-cand-row.combo-exists { opacity: 0.5; }
   .combo-cand-row input[type="checkbox"] { accent-color: var(--st-text-2); cursor: pointer; }
   .combo-cand-name { font-weight: 600; min-width: 120px; color: var(--st-text); }

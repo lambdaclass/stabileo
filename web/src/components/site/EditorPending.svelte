@@ -25,13 +25,13 @@
     gap: 0.75rem;
     padding: 1rem;
     text-align: center;
-    background: #0c1620;
-    color: #d8e2e9;
+    background: var(--st-bg);
+    color: var(--st-text);
   }
 
   .mark {
     width: 3rem;
-    color: #8fa3b3;
+    color: var(--st-text-3);
   }
 
   .mark :global(svg) {

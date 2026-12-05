@@ -13,7 +13,7 @@
   import { t, tp } from '../../../lib/i18n';
   import { te } from '../../../lib/i18n/engine-text';
   import { regulationsStore } from '../../../lib/store/regulations.svelte';
-  import { uiStore } from '../../../lib/store/ui.svelte';
+  import { proNav } from '../../../lib/store/pro-nav.svelte';
   import {
     REGULATION_ROLES, isLoadAffecting, optionLabel,
     allOptionsForRole, availabilityOf, optionIsAvailable,
@@ -56,7 +56,7 @@
 
   function goToLoads() {
     // The Design surface asks; Loads decides. The preview and Apply live there.
-    uiStore.proActiveTab = 'loads';
+    proNav.showTab('loads');
     pendingRole = null;
   }
 
@@ -218,7 +218,7 @@
   <div class="crossref" data-testid="aggregate-crossref">
     <strong>{t('regulations.aggregateRequirement')}</strong>
     <p>{t('regulations.aggregateOwnedByMaterial')}</p>
-    <button data-testid="regs-edit-materials" onclick={() => (uiStore.proActiveTab = 'materials')}>
+    <button data-testid="regs-edit-materials" onclick={() => proNav.showTab('materials')}>
       {t('regulations.editInMaterials')}
     </button>
   </div>

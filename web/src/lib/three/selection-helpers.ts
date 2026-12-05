@@ -1,7 +1,9 @@
 // Color constants and helpers for 3D viewport selection/hover/highlight
+import { unifiedPlates } from '../features';
 import * as THREE from 'three';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { colourRampHex } from './colour-ramp';
+import { ink, ink3, inkIsLight } from '../theme/ink';
 
 /** Canonical axis palette — shared by the world-origin axes (grid.ts) and the
  *  per-member local-axis triads so the same axis never renders two colors.
@@ -37,6 +39,35 @@ export const COLORS: Record<string, number> = {
   deformed:        0xe5482a,  /* the answer to the question, so it reads as the result */
   background:      0x0c1620,  /* --st-ink */
 };
+
+const DARK_SCENE = { ...COLORS };
+const LIGHT_SCENE: Record<string, number> = {
+  node: 0x3f4d59,
+  nodeHovered: 0x0f1b26,
+  frame: 0x2f3c48,
+  frameWire: 0x3f4d59,
+  truss: 0x4c5b68,
+  elementHovered: 0x0f1b26,
+  support: 0x3f4d59,
+  load: 0xc0392b,
+  moment: 0x9a6b06,
+  reaction: 0x17803f,
+  deformed: 0xd23e1f,
+  background: 0xeef2f5,
+};
+
+const EDITOR_DARK_SCENE: Record<string, number> = { background: 0x2b313b };
+
+export function sceneBackground(light: boolean, surface: 'editor' | 'public'): number {
+  return light ? LIGHT_SCENE.background : surface === 'editor' ? EDITOR_DARK_SCENE.background : DARK_SCENE.background;
+}
+
+/** Recolours the shared palette in place; scenes built afterwards read the new values. */
+export function setSceneTheme(light: boolean, surface: 'editor' | 'public' = 'editor'): void {
+  for (const [k, v] of Object.entries(DARK_SCENE)) COLORS[k] = light ? ink3(v) : v;
+  if (light) Object.assign(COLORS, LIGHT_SCENE);
+  else if (surface === 'editor') Object.assign(COLORS, EDITOR_DARK_SCENE);
+}
 
 /** Give `obj` a private copy of a shared material before it gets recoloured.
  *
@@ -149,6 +180,9 @@ const STRIP_H = 96;
 const STRIP_FONT = 0.72;
 const STRIP_OF_SIZE = 0.65;
 
+/** Height of every screen-sized label (ids, load values), as a fraction of the viewport. */
+export const LABEL_SCREEN = 0.026;
+
 function drawStripCanvas(text: string, color: string): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   const ctx0 = canvas.getContext('2d')!;
@@ -158,7 +192,7 @@ function drawStripCanvas(text: string, color: string): HTMLCanvasElement {
   canvas.width = Math.max(STRIP_H, Math.ceil(w + STRIP_H * 0.25));
   canvas.height = STRIP_H;
   const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = color;
+  ctx.fillStyle = ink(color);
   ctx.font = `bold ${px}px sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -194,7 +228,7 @@ function drawLabelCanvas(text: string, color: string, fontSize: number): { canva
   canvas.width = Math.min(size, Math.ceil(w + px * 0.5));
   canvas.height = Math.min(size, Math.ceil(px * 1.4));
   const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = color;
+  ctx.fillStyle = ink(color);
   ctx.font = `bold ${px}px sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -230,7 +264,7 @@ const textTextureCache = new Map<string, THREE.CanvasTexture>();
 const labelMaterials = new Map<string, THREE.SpriteMaterial>();
 
 function labelTexture(text: string, color: string, fontSize: number, strip = false): THREE.CanvasTexture {
-  const key = `${text}|${color}|${strip ? 'strip' : fontSize}`;
+  const key = `${inkIsLight() ? 'L|' : ''}${text}|${color}|${strip ? 'strip' : fontSize}`;
   const cached = textTextureCache.get(key);
   if (cached) {
     // Refresh recency (Map iteration is insertion-ordered for eviction).
@@ -249,7 +283,7 @@ function labelTexture(text: string, color: string, fontSize: number, strip = fal
     const gone = textTextureCache.get(oldest);
     if (gone) {
       // Its materials go with it: kept, they held the disposed texture and were never freed.
-      for (const sizing of ['s', 'w']) {
+      for (const sizing of ['s|', 'w|', 's|d', 'w|d']) {
         const k = `${gone.uuid}|${sizing}`;
         labelMaterials.get(k)?.dispose();
         labelMaterials.delete(k);
@@ -281,16 +315,18 @@ export function createTextSpriteCached(
    * what a label is for, and what every CAD does with one.
    */
   screenSized = false,
+  /** Hidden where the model stands in front of it, as the thing it labels is. */
+  occluded = false,
 ): THREE.Sprite {
   const texture = labelTexture(text, color, fontSize, screenSized);
   // One material per label texture, shared and kept: a view that rebuilds its labels on every
   // edit (the load arrows) would otherwise free the last label material, which makes WebGL drop
   // the label program and compile it again on the next frame.
-  const key = `${texture.uuid}|${screenSized ? 's' : 'w'}`;
+  const key = `${texture.uuid}|${screenSized ? 's' : 'w'}|${occluded ? 'd' : ''}`;
   let mat = labelMaterials.get(key);
   if (!mat) {
     mat = withLabelScale(new THREE.SpriteMaterial({
-      map: texture, depthTest: false, transparent: true, sizeAttenuation: !screenSized,
+      map: texture, depthTest: occluded, depthWrite: !unifiedPlates(), transparent: true, sizeAttenuation: !screenSized,
     }), screenSized ? [((texture.userData.aspect as number) || 1) * STRIP_OF_SIZE, STRIP_OF_SIZE] : ((texture.userData.shape as [number, number] | undefined) ?? [1, 1]));
     mat.userData.shared = true;
     labelMaterials.set(key, mat);

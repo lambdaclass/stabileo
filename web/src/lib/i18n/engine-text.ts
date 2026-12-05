@@ -10,11 +10,13 @@
  * message reads "Wi = 1,234.5 kN" in English and "Wi = 1.234,5 kN" in Spanish without the
  * engine knowing either convention exists.
  */
+import { formatSubstitutionOperand } from '../codes/cirsoc301/resistance-traces';
 import { isMessage, type EngineMessage } from '../codes/message';
 import { AMBIGUOUS_ROLLER_Z } from '../engine/support-dofs-3d';
 import { DIAGRAM_EXTREMA_UNAVAILABLE } from '../engine/member-diagram';
 import type { StructuredDiagnostic } from '../engine/types';
 import { asCodedRefusal, CodedRefusal, refusalDiagnostic } from '../engine/containment-error';
+import { knownIssueRefusal } from '../engine/known-issues';
 import { i18n, registerFeatureDictionaries, tAt } from './store.svelte';
 import type { Locale } from './offered';
 import { axesStore } from '../axes/axes.svelte';
@@ -62,7 +64,7 @@ export function teAt(m: EngineMessage, locale: string): string {
     if (v === undefined || v === null) return whole;
     // Nested messages resolve inside-out, so a sentence can quote a regulation label.
     if (isMessage(v)) return teAt(v, locale);
-    if (typeof v === 'number') return formatNumber(v, locale);
+    if (typeof v === 'number') return formatSubstitutionOperand(m.key, name, v, locale) ?? formatNumber(v, locale);
     return AXIS_PARAMS.has(name) ? axisTokensIn(axesStore.frame, String(v)) : String(v);
   });
 }
@@ -109,6 +111,7 @@ const pdeltaPhysicalResidual: Record<Locale, string> = {
   hu: "A P-Delta-eredmények nem érhetők el, mert a szabad szabadságfokok fizikai maradéka nem teljesítette a kért tűrést.",
   pt: "Os resultados de P-Delta foram retidos porque o resíduo físico nos graus de liberdade livres não atendeu à tolerância solicitada.",
   tr: "Serbestlik derecelerindeki fiziksel artık istenen toleransı karşılamadığı için P-Delta sonuçları verilmedi.",
+  it: "I risultati P-Delta non sono stati forniti perché il residuo fisico dei gradi di libertà liberi non rispettava la tolleranza richiesta.",
   zh: "自由自由度的物理残差未达到要求的容差，因此未提供 P-Delta 结果。",
 };
 registerFeatureDictionaries(Object.fromEntries(
@@ -122,6 +125,7 @@ const reducedStiffnessRank: Record<Locale, string> = {
   es: 'El rango de la rigidez reducida no se puede determinar con la precisión del ensamblaje. Revisá las liberaciones, los apoyos, los resortes y las restricciones para detectar un mecanismo.',
   fr: 'Le rang de la raideur réduite ne peut pas être déterminé à la précision de l’assemblage. Vérifiez les relâchements, les appuis, les ressorts et les contraintes pour détecter un mécanisme.',
   hu: 'A redukált merevségi mátrix rangja az összeállítás pontosságával nem határozható meg. Mechanizmus kereséséhez ellenőrizze a rúdvégi feloldásokat, a támaszokat, a rugókat és a kényszereket.',
+  it: 'Non è possibile determinare il rango della matrice di rigidezza ridotta con la precisione dell’assemblaggio. Controlla svincoli delle aste, appoggi, molle e vincoli per individuare un meccanismo.',
   pt: 'Não é possível determinar o posto da rigidez reduzida com a precisão da montagem. Verifique as liberações, os apoios, as molas e as restrições para identificar um mecanismo.',
   tr: 'İndirgenmiş rijitlik matrisinin mertebesi montaj hassasiyetiyle belirlenemiyor. Bir mekanizma olup olmadığını görmek için eleman mafsallarını, mesnetleri, yayları ve kısıtları kontrol edin.',
   zh: '在组装精度下无法判定约化刚度矩阵的秩。请检查杆端释放、支座、弹簧和约束是否形成机构。',
@@ -138,6 +142,7 @@ const constraintStiffnessRank: Record<Locale, [string, string]> = {
   es: ['La reducción de las restricciones cancela aportes de rigidez{where}. El redondeo impide determinar la rigidez restante. Reducí los contrastes extremos de rigidez o revisá las restricciones.', ' en los nodos {nodes}'],
   fr: ['La réduction des contraintes annule des contributions à la raideur{where}. L’arrondi empêche de déterminer la raideur restante. Réduisez les contrastes extrêmes de raideur ou révisez les contraintes.', ' aux nœuds {nodes}'],
   hu: ['A kényszerek redukciója kioltja a merevségi hozzájárulásokat{where}. A kerekítés miatt a fennmaradó merevség nem határozható meg. Csökkentse a szélsőséges merevségkülönbségeket, vagy módosítsa a kényszereket.', ' a(z) {nodes} csomópontokban'],
+  it: ['La riduzione dei vincoli annulla contributi di rigidezza{where}. Gli arrotondamenti impediscono di determinare la rigidezza residua. Riduci le differenze estreme di rigidezza o modifica i vincoli.', ' ai nodi {nodes}'],
   pt: ['A redução das restrições cancela contribuições de rigidez{where}. O arredondamento impede determinar a rigidez restante. Reduza os contrastes extremos de rigidez ou revise as restrições.', ' nos nós {nodes}'],
   tr: ['Kısıtların indirgenmesi{where} rijitlik katkılarını birbirini götürecek şekilde birleştiriyor. Yuvarlama kalan rijitliğin belirlenmesini engelliyor. Aşırı rijitlik farklarını azaltın veya kısıtları gözden geçirin.', ' {nodes} düğümlerinde'],
   zh: ['约束消元使刚度贡献{where}相互抵消。舍入误差导致剩余刚度无法判定。请减小过大的刚度差异或调整约束。', '在节点 {nodes} 处'],
@@ -157,6 +162,7 @@ const axialJointMechanism: Record<Locale, string> = {
   es: 'Hay un mecanismo en el nudo {node}. El nudo puede desplazarse sin deformar las barras articuladas conectadas ni violar las restricciones.',
   fr: 'Le nœud {node} présente un mécanisme. Il peut se déplacer sans déformer les barres de treillis connectées ni violer les contraintes.',
   hu: 'A(z) {node} csomópontnál mechanizmus van. A csomópont elmozdulhat a kapcsolódó rácsrudak alakváltozása és a kényszerek megsértése nélkül.',
+  it: 'Il nodo {node} presenta un meccanismo. Può traslare senza deformare le aste reticolari collegate né violare i vincoli.',
   pt: 'Há um mecanismo no nó {node}. O nó pode se deslocar sem deformar as barras de treliça ligadas a ele e sem violar as restrições.',
   tr: '{node} düğümünde bir mekanizma var. Düğüm, bağlı kafes çubuklarını deforme etmeden ve kısıtları ihlal etmeden ötelenebilir.',
   zh: '节点 {node} 处存在机构。该节点可以平移，而不使相连的桁架杆产生应变，也不违反约束。',
@@ -167,6 +173,7 @@ const axialJointComponents: Record<Locale, string> = {
   es: 'Componentes posibles del movimiento: {components}.',
   fr: 'Composantes possibles du mouvement : {components}.',
   hu: 'A mozgás lehetséges összetevői: {components}.',
+  it: 'Possibili componenti del moto: {components}.',
   pt: 'Componentes possíveis do movimento: {components}.',
   tr: 'Olası hareket bileşenleri: {components}.',
   zh: '可能的运动分量：{components}。',
@@ -187,6 +194,7 @@ const frameSwingMechanism: Record<Locale, string> = {
   es: 'Hay un mecanismo en el nudo {node}. Una barra puede girar alrededor de un extremo liberado sin deformarse ni mover sus restricciones.',
   fr: 'Le nœud {node} présente un mécanisme. Une barre peut pivoter autour d’une extrémité articulée sans se déformer ni déplacer ses appuis.',
   hu: 'A(z) {node} csomópontnál mechanizmus van. Egy rúd a csuklós vége körül alakváltozás és a megtámasztások elmozdulása nélkül elfordulhat.',
+  it: 'Il nodo {node} presenta un meccanismo. Un’asta del telaio può ruotare attorno a un’estremità svincolata senza deformarsi né spostare gli appoggi.',
   pt: 'Há um mecanismo no nó {node}. Uma barra pode girar em torno de uma extremidade liberada sem se deformar nem deslocar seus apoios.',
   tr: '{node} düğümünde bir mekanizma var. Bir çubuk, şekil değiştirmeden veya mesnetlerini hareket ettirmeden mafsallı ucu etrafında dönebilir.',
   zh: '节点 {node} 处存在机构。一根框架杆可绕释放端转动，杆件无应变，约束处无位移。',
@@ -230,70 +238,74 @@ const ENGINE_SENTENCES: ReadonlyArray<[string, string]> = [
   ['Singular stiffness matrix', 'svc.engine.singular'],
 ];
 
-export function localizeEngineText(message: string): string {
+export function localizeEngineText(message: string, translate: LocaleTranslate = activeTranslator): string {
+  const issue = knownIssueRefusal(message, translate);
+  if (issue !== null) return issue;
   const rankRefusal = asCodedRefusal(message, 'reduced_stiffness_rank');
   const original = rankRefusal instanceof CodedRefusal ? rankRefusal.message : message;
   const axialJoint = AXIAL_JOINT_REASON.exec(original);
   if (axialJoint) {
     const [, node, axes] = axialJoint;
-    const diagnosis = fill(AXIAL_JOINT_MECHANISM, { node });
+    const diagnosis = fill(AXIAL_JOINT_MECHANISM, { node }, translate);
     if (!axes) return diagnosis;
-    const labels = axes.split(', ').map((axis) => tAt(`kin.dof3dU${userLetterIn(axesStore.frame, axis).toLowerCase()}`, i18n.locale));
-    const components = new Intl.ListFormat(i18n.locale).format(labels);
-    return `${diagnosis} ${fill(AXIAL_JOINT_COMPONENTS, { components })}`;
+    const labels = axes.split(', ').map((axis) => translate(`kin.dof3dU${userLetterIn(axesStore.frame, axis).toLowerCase()}`));
+    const components = new Intl.ListFormat(translate.locale).format(labels);
+    return `${diagnosis} ${fill(AXIAL_JOINT_COMPONENTS, { components }, translate)}`;
   }
   const modalSwing = refusalDiagnostic(message, 'reduced_stiffness_rank');
   const modalSwingNode = modalSwing?.nodeIds?.[0];
   if (modalSwing?.phase === 'modal' && typeof modalSwingNode === 'number') {
-    return fill(FRAME_SWING_MECHANISM, { node: String(modalSwingNode) });
+    return fill(FRAME_SWING_MECHANISM, { node: String(modalSwingNode) }, translate);
   }
   const frameSwing = FRAME_SWING_REASON.exec(original);
-  if (frameSwing) return fill(FRAME_SWING_MECHANISM, { node: frameSwing[1] });
+  if (frameSwing) return fill(FRAME_SWING_MECHANISM, { node: frameSwing[1] }, translate);
   const constraintRank = CONSTRAINT_RANK_REASON.exec(original);
   if (constraintRank) {
     const nodes = constraintRank[1];
     return fill(CONSTRAINT_STIFFNESS_RANK, {
-      where: nodes ? fill(CONSTRAINT_STIFFNESS_NODES, { nodes }) : '',
-    });
+      where: nodes ? fill(CONSTRAINT_STIFFNESS_NODES, { nodes }, translate) : '',
+    }, translate);
   }
   let out = original;
   let translatedRank = false;
   for (const [en, key] of ENGINE_SENTENCES) {
     if ((key === REDUCED_STIFFNESS_RANK && translatedRank) || !out.includes(en)) continue;
-    out = out.split(en).join(tAt(key, i18n.locale));
+    out = out.split(en).join(translate(key));
     translatedRank ||= key === REDUCED_STIFFNESS_RANK;
   }
   if (rankRefusal instanceof CodedRefusal && !translatedRank) {
-    out = `${tAt(REDUCED_STIFFNESS_RANK, i18n.locale)} ${out}`;
+    out = `${translate(REDUCED_STIFFNESS_RANK)} ${out}`;
   }
+  out = out.replace(CONFLICTING_CONSTRAINTS, (_whole, dof: string, node: string, n: string) => fill('svc.engine.conflictingConstraints', { dof, node, n }, translate));
   out = out.replace(/Non-finite number \((NaN|Infinity|-Infinity)\) at (\S+)/g, (_, value: string, path: string) =>
-    fill('svc.engine.nonFiniteNumber', { value, path }));
+    fill('svc.engine.nonFiniteNumber', { value, path }, translate));
   out = out.replace(UNKNOWN_FIELD, (_, prefix: string | undefined, path: string, allowed: string | undefined, empty: string | undefined, line: string | undefined, column: string | undefined) => {
-    const field = fill('svc.engine.unknownInputField', { path });
-    const expected = allowed ? ' ' + fill('svc.engine.allowedInputFields', { fields: allowed.replace(' or ', ', ') })
-      : empty ? ' ' + active('svc.engine.noInputFields') : '';
-    return inputDiagnostic(field + expected, prefix, line, column);
+    const field = fill('svc.engine.unknownInputField', { path }, translate);
+    const expected = allowed ? ' ' + fill('svc.engine.allowedInputFields', { fields: allowed.replace(' or ', ', ') }, translate)
+      : empty ? ' ' + translate('svc.engine.noInputFields') : '';
+    return inputDiagnostic(field + expected, prefix, line, column, translate);
   });
   out = out.replace(INVALID_FIELD, (_, prefix: string | undefined, path: string, line: string | undefined, column: string | undefined) =>
-    inputDiagnostic(fill('svc.engine.invalidInputField', { path }), prefix, line, column));
+    inputDiagnostic(fill('svc.engine.invalidInputField', { path }, translate), prefix, line, column, translate));
   return out.replace(SELF_CHECK_REFUSAL, (whole, check: string, mode: string | undefined, rest: string) => {
-    const name = selfCheckName(check, mode);
+    const name = selfCheckName(check, mode, translate);
     if (!name) return whole;
     const exceeds = /^(\S+) exceeds (\S+)$/.exec(rest);
     const value = exceeds ? Number(exceeds[1]) : NaN;
     const limit = exceeds ? Number(exceeds[2]) : NaN;
-    if (Number.isFinite(value) && Number.isFinite(limit)) return fill('selfCheck.refused', { check: name, value: scientific(value), threshold: scientific(limit) });
-    return fill('selfCheck.refusedInvalid', { check: name, reason: selfCheckReason(rest) });
+    if (Number.isFinite(value) && Number.isFinite(limit)) return fill('selfCheck.refused', { check: name, value: scientific(value), threshold: scientific(limit) }, translate);
+    return fill('selfCheck.refusedInvalid', { check: name, reason: selfCheckReason(rest, translate) }, translate);
   });
 }
 
+const CONFLICTING_CONSTRAINTS = /DOF (\d+) \(node (\d+)\) is constrained by (\d+) constraints — last one wins/g;
 const UNKNOWN_FIELD = /(Parse error: (?:Error: )?)?unknown field [`']([^`'\n]+)[`'](?:, expected (?:one of )?(`[^`\n]+`(?:(?:, | or )`[^`\n]+`)*)|, (there are no fields))?(?: at line (\d+) column (\d+))?/g;
 
 const INVALID_FIELD = /(Parse error: (?:Error: )?)?(?:missing|unsupported|duplicate key in) field [`']([^`'\n]+)[`'](?: \(Staged construction analysis does not support [^\n)]+\)| \(Nine-node shell elements are not yet supported in staged construction\))?(?: at line (\d+) column (\d+))?/g;
 
-function inputDiagnostic(detail: string, prefix?: string, line?: string, column?: string): string {
-  const message = prefix ? fill('svc.engine.inputParseError', { detail }) : detail;
-  const location = line && column ? ' ' + fill('svc.engine.inputLocation', { line, column }) : '';
+function inputDiagnostic(detail: string, prefix?: string, line?: string, column?: string, translate: Translate = active): string {
+  const message = prefix ? fill('svc.engine.inputParseError', { detail }, translate) : detail;
+  const location = line && column ? ' ' + fill('svc.engine.inputLocation', { line, column }, translate) : '';
   return message + location;
 }
 
@@ -301,7 +313,10 @@ const SELF_CHECKS = new Set(['static_residual', 'static_balance', 'modal_residua
 const SELF_CHECK_REFUSAL = /REFUSE: self-check ([a-z_]+)(?::(\d+))?: ([^\n]*)/g;
 
 type Translate = (key: string) => string;
-const active: Translate = (key) => tAt(key, i18n.locale);
+export type LocaleTranslate = { (key: string): string; readonly locale: Locale };
+export const translatorAt = (locale: Locale): LocaleTranslate => Object.assign((key: string) => tAt(key, locale), { locale });
+export const activeTranslator: LocaleTranslate = Object.defineProperty((key: string) => tAt(key, i18n.locale), 'locale', { get: () => i18n.locale }) as LocaleTranslate;
+const active: Translate = activeTranslator;
 
 function fill(key: string, params: Record<string, string>, translate: Translate = active): string {
   return translate(key).replace(/\{(\w+)\}/g, (whole, name: string) => params[name] ?? whole);
@@ -312,9 +327,9 @@ const SELF_CHECK_REASONS: ReadonlyArray<[RegExp, string]> = [
   [/^non-positive modal mass$/, 'selfCheck.reason.nonPositiveMass'],
 ];
 
-function selfCheckReason(reason: string): string {
+function selfCheckReason(reason: string, translate: Translate = active): string {
   const known = SELF_CHECK_REASONS.find(([pattern]) => pattern.test(reason));
-  return known ? active(known[1]) : reason;
+  return known ? translate(known[1]) : reason;
 }
 
 function scientific(value: number): string {

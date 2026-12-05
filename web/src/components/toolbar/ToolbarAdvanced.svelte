@@ -670,7 +670,9 @@
       <AdvancedLauncher onOpen={openFunction} />
     {/if}
   {/if}
-  {#each (is3D ? resultsStore.knownIssues3D : resultsStore.knownIssues).messages as message}<p class="adv-known" role="alert">{message}</p>{/each}
+  {#if !__PUBLIC_FEATURES__.proPlatesUnified}
+    {#each (is3D ? resultsStore.knownIssues3D : resultsStore.knownIssues).messages as message}<p class="adv-known" role="alert">{message}</p>{/each}
+  {/if}
   {#if pdR}
     <PDeltaSummary result={pdR} />
     <PDeltaCertificate result={pdR} />
@@ -833,8 +835,8 @@
     cursor: pointer;
   }
   .cancel-btn:hover {
-    background: var(--st-accent);
-    color: white;
+    background: var(--st-accent-fill);
+    color: var(--st-text-on-accent);
   }
 
   .adv-select {
@@ -851,7 +853,7 @@
 
   .adv-select:hover {
     background: var(--st-surface-3);
-    color: white;
+    color: var(--st-text);
   }
 
   /* Reachable from the result panels mounted inside this section (components/advanced/). */
@@ -869,7 +871,7 @@
 
   :where(.toolbar-section) :global(.small-btn:hover:not(:disabled)) {
     background: var(--st-surface-3);
-    color: white;
+    color: var(--st-text);
   }
 
   :where(.toolbar-section) :global(.small-btn:disabled) {
@@ -900,13 +902,13 @@
 
   :where(.toolbar-section) :global(.adv-result-btn:hover) {
     background: var(--st-surface-3);
-    color: white;
+    color: var(--st-text);
   }
 
   :where(.toolbar-section) :global(.adv-result-btn.active) {
-    background: var(--st-accent);
+    background: var(--st-accent-fill);
     border-color: var(--st-danger);
-    color: white;
+    color: var(--st-text-on-accent);
   }
 
   :where(.toolbar-section) :global(.adv-result-label) {

@@ -60,7 +60,7 @@ import { readFileSync, existsSync, statSync, rmSync, readdirSync } from 'node:fs
 import { resolve, join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { searchMetadataSuite } from './search-metadata';
-import { sharedBuild, SHARED_PRERENDERED_BUILD } from '../../utils/__tests__/shared-build';
+import { sharedBuild, SHARED_PRERENDERED_BUILD, viteBuild } from '../../utils/__tests__/shared-build';
 import catalog from '../../../../../research/papers.json';
 import { EXPERIMENTS } from '../../../components/research/experiments';
 import { RESEARCH_GALLERY, RESEARCH_PAPER_PATHS, researchLastReview } from '../../../components/research/locales';
@@ -146,11 +146,7 @@ function fileServedWithoutRedirect(pathname: string): string | null {
 describe('every published URL is served, not redirected', () => {
   beforeAll(async () => {
     if (SHARED) return;
-    await execFileAsync(
-      'npx',
-      ['vite', 'build', '--outDir', OUT, '--emptyOutDir', '--logLevel', 'error'],
-      { cwd: WEB_ROOT, timeout: 300_000, maxBuffer: 32 * 1024 * 1024 },
-    );
+    await viteBuild(OUT, { timeout: 300_000 });
     // The sitemap and the prerendered pages both come from this step, and
     // PRERENDER_OUT keeps it off the developer's own dist/.
     await execFileAsync('npx', ['tsx', 'scripts/prerender.ts'], {
@@ -174,6 +170,9 @@ describe('every published URL is served, not redirected', () => {
       ['/hu/research/', flags.research],
       ['/en/tools/', true],
       ['/en/tools/mohr-2d/', flags.tools],
+      // An ad links straight to it: it must be a file the server serves, not only a client route.
+      ['/en/register/', flags.accounts],
+      ['/es/register/', flags.accounts],
       ['/en/terms/', flags.accounts],
       ['/en/privacy/', flags.accounts],
       ['/en/usage-data/', flags.accounts],
@@ -196,6 +195,10 @@ describe('every published URL is served, not redirected', () => {
     // list — the way a gate of this shape usually rots.
     expect(isFile(SITEMAP), `no sitemap at ${SITEMAP}`).toBe(true);
     expect(publishedUrls().length).toBeGreaterThan(0);
+  });
+
+  it('leaves the noindexed /register out of the sitemap', () => {
+    expect(publishedUrls().filter((url) => /\/register\/?$/.test(url))).toEqual([]);
   });
 
   it('every sitemap URL resolves to a file with no redirect', () => {

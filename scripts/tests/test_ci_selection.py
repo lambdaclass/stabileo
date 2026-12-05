@@ -390,7 +390,7 @@ exit 0
         for labels, expected in [([], 'docs'), (event['pull_request']['labels'], 'full')]:
             with self.subTest(labels=labels), tempfile.TemporaryDirectory() as tmp:
                 output = Path(tmp) / 'outputs'
-                env = {'GITHUB_EVENT_NAME': 'pull_request', 'CHANGED_FILES': '["docs/a.md"]',
+                env = {'GITHUB_EVENT_NAME': 'pull_request',
                        'BASE_SHA': 'base', 'HEAD_SHA': 'head', 'GITHUB_OUTPUT': str(output),
                        'FORCE_FULL': str(any(label['name'] == 'run-e2e' for label in labels)).lower()}
                 with patch.dict(os.environ, env, clear=True), patch('subprocess.check_output', side_effect=['merge-base', 'docs/a.md\0']):
@@ -425,12 +425,72 @@ exit 0
         for diff in ['docs/moved.md\0Makefile\0', None]:
             with tempfile.TemporaryDirectory() as tmp:
                 output = Path(tmp) / 'outputs'
-                env = {'GITHUB_EVENT_NAME': 'pull_request', 'CHANGED_FILES': '["docs/moved.md"]',
+                env = {'GITHUB_EVENT_NAME': 'pull_request',
                        'BASE_SHA': 'base', 'HEAD_SHA': 'head', 'GITHUB_OUTPUT': str(output)}
                 replies = ['merge-base', diff] if diff else subprocess.CalledProcessError(1, 'git')
                 with patch.dict(os.environ, env, clear=True), patch('subprocess.check_output', side_effect=replies):
                     runpy.run_path(str(ROOT / '.github/scripts/select-ci.py'), run_name='__main__')
                 self.assertIn('scope=full', output.read_text())
+
+    def pull_request(self, before, after):
+        with tempfile.TemporaryDirectory() as tmp:
+            git = lambda *args: subprocess.run(['git', '-C', tmp, '-c', 'user.name=t', '-c', 'user.email=t@t', *args],
+                                               check=True, capture_output=True, text=True).stdout.strip()
+            git('init', '-q', '-b', 'main')
+            for path, text in {'README.md': 'x', **before}.items():
+                Path(tmp, path).parent.mkdir(parents=True, exist_ok=True)
+                Path(tmp, path).write_text(text)
+            git('add', '-A')
+            git('commit', '-qm', 'main')
+            main = git('rev-parse', 'HEAD')
+            git('checkout', '-q', '-b', 'pr')
+            for path, text in after.items():
+                if text is None:
+                    git('rm', '-q', path)
+                elif isinstance(text, tuple):
+                    Path(tmp, path).parent.mkdir(parents=True, exist_ok=True)
+                    git('mv', text[0], path)
+                else:
+                    Path(tmp, path).parent.mkdir(parents=True, exist_ok=True)
+                    Path(tmp, path).write_text(text)
+            git('add', '-A')
+            git('commit', '-qm', 'pr')
+            output = Path(tmp, '.git', 'outputs')
+            env = {'GITHUB_EVENT_NAME': 'pull_request', 'BASE_SHA': main, 'HEAD_SHA': git('rev-parse', 'HEAD'),
+                   'GITHUB_OUTPUT': str(output), 'PATH': os.environ['PATH'], 'HOME': tmp}
+            result = subprocess.run([sys.executable, '-I', str(ROOT / '.github/scripts/select-ci.py')], cwd=tmp, env=env,
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertLess(sum(len(key) + len(value) for key, value in env.items()), 4096)
+            return dict(line.split('=', 1) for line in output.read_text().splitlines())
+
+    def test_a_pull_request_of_any_size_is_selected_from_git_without_the_list_in_env(self):
+        names = [f"docs/{'long-chapter-name-' * 6}{number:05}.md" for number in range(2500)]
+        self.assertGreater(len('\0'.join(names).encode()), 200 * 1024)
+        for extra, scope in [([], 'docs'), (['engine/src/lib.rs'], 'engine')]:
+            with self.subTest(extra=extra):
+                result = self.pull_request({}, {name: 'x' for name in [*names, *extra]})
+                self.assertEqual(result, selection.select('pull_request', [*names, *extra], ROOT))
+                self.assertEqual(result['scope'], scope)
+
+    def test_small_pull_requests_select_what_the_path_filter_list_selected(self):
+        app = 'web/src/routes/a.svelte'
+        for before, after, paths in [
+            ({}, {'docs/a.md': 'x', 'changelog.d/b.md': 'x'}, ['changelog.d/b.md', 'docs/a.md']),
+            ({}, {app: 'x'}, [app]),
+            ({}, {'engine/src/lib.rs': 'x'}, ['engine/src/lib.rs']),
+            ({}, {'backend/apps/a.ex': 'x'}, ['backend/apps/a.ex']),
+            ({}, {'research/a.md': 'x'}, ['research/a.md']),
+            ({'engine/src/lib.rs': 'x'}, {'engine/src/lib.rs': None}, ['engine/src/lib.rs']),
+            ({app: 'x'}, {'docs/a.svelte': (app,)}, ['docs/a.svelte', app]),
+        ]:
+            with self.subTest(after=after):
+                self.assertEqual(self.pull_request(before, after), selection.select('pull_request', paths, ROOT))
+
+    def test_no_workflow_step_carries_a_file_list_in_its_environment(self):
+        for workflow in sorted((ROOT / '.github/workflows').glob('*.yml')):
+            with self.subTest(workflow=workflow.name):
+                self.assertNotRegex(workflow.read_text(), r'outputs\.[A-Za-z_]*files\b')
 
     def test_e2e_runner_passes_real_specs_and_engine_tag(self):
         with patch.dict(os.environ, {'E2E_SPECS': '["basic-pdelta.spec.ts"]', 'CI_SCOPE': 'engine'}), patch('pathlib.Path.glob', return_value=[Path('e2e/basic-pdelta.spec.ts')]), patch('subprocess.run') as run:
@@ -477,7 +537,8 @@ exit 0
     def test_workflow_wiring(self):
         text = (ROOT / '.github/workflows/ci.yml').read_text()
         self.assertIn('shard: ${{ fromJSON(needs.changes.outputs.e2e_shards) }}', text)
-        self.assertIn('CHANGED_FILES: ${{ steps.filter.outputs.all_files }}', text)
+        self.assertNotIn('CHANGED_FILES', text)
+        self.assertNotIn('list-files:', text)
         self.assertIn("if: needs.changes.outputs.slow_e2e == 'true' || needs.changes.outputs.run_e2e == 'true'", text)
         for key in selection.select('push', []):
             self.assertIn('${{ steps.select.outputs.' + key + ' }}', text)
@@ -599,6 +660,40 @@ exit 0
             (e2e / 'via-helper.spec.ts').write_text("import { t } from './mid.ts';\ntest(t('x'), async () => {});\n")
             (e2e / 'rc-design-visual.spec.ts').write_text("test('visual @slow', async () => {});\n")
             self.assertEqual(selection.discover_slow_specs(e2e), ('url-title.spec.ts', 'via-helper.spec.ts'))
+
+    def test_slow_discovery_follows_import_cycles_to_a_tag_behind_them(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            e2e = Path(tmp)
+            (e2e / 'a.ts').write_text("import { b } from './b';\nimport { t } from './tag.mjs';\nexport const a = 1;\n")
+            (e2e / 'b.ts').write_text("import { a } from './a';\nexport const b = 2;\n")
+            (e2e / 'tag.mjs').write_text("export const t = '@slow';\n")
+            (e2e / 'c.ts').write_text("import { d } from './d';\nexport const c = 3;\n")
+            (e2e / 'd.ts').write_text("import { c } from './c';\nexport const d = 4;\n")
+            (e2e / 'notes.json').write_text('"@slow"\n')
+            (e2e / 'cycle-tagged-a.spec.ts').write_text("import { a } from './a';\ntest('x', async () => {});\n")
+            (e2e / 'cycle-tagged-z.spec.ts').write_text("import { b } from './b';\ntest('other', async () => {});\n")
+            (e2e / 'cycle-untagged.spec.ts').write_text("import { c } from './c';\ntest('y', async () => {});\n")
+            (e2e / 'json-only.spec.ts').write_text("import n from './notes.json';\ntest('z', async () => {});\n")
+            self.assertEqual(selection.discover_slow_specs(e2e), ('cycle-tagged-a.spec.ts', 'cycle-tagged-z.spec.ts'))
+
+    def test_slow_discovery_reads_each_file_once_however_many_specs_share_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            e2e = Path(tmp)
+            for i in range(30):
+                (e2e / f'h{i}.ts').write_text(f"import {{ x }} from './h{i + 1}';\nexport const h{i} = 1;\n")
+            (e2e / 'h30.ts').write_text("export const x = 1;\n")
+            for i in range(20):
+                (e2e / f's{i:02}.spec.ts').write_text("import { h0 } from './h0';\ntest('x', async () => {});\n")
+            (e2e / 'tagged.spec.ts').write_text("import { h0 } from './h0';\ntest('x @slow', async () => {});\n")
+            reads = []
+            original = Path.read_text
+            def counted(path, *args, **kwargs):
+                reads.append(path)
+                return original(path, *args, **kwargs)
+            with patch.object(Path, 'read_text', counted):
+                self.assertEqual(selection.discover_slow_specs(e2e), ('tagged.spec.ts',))
+            self.assertEqual(len(reads), len(set(reads)))
+            self.assertEqual(len(reads), 52)
 
     def test_a_smoke_only_spec_change_selects_no_slow_run(self):
         smoke_only = next(p.name for p in sorted((ROOT / 'web/e2e').glob('*.spec.ts')) if p.name not in selection.ALL_SLOW_SET)

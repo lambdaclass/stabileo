@@ -89,7 +89,7 @@
     font-size: 0.6rem;
     text-align: right;
   }
-  .vec-table th.hl { background: rgba(127, 212, 204, 0.2); color: var(--st-value); }
+  .vec-table th.hl { background: color-mix(in srgb, var(--st-value) 20%, transparent); color: var(--st-value); }
   .vec-table td {
     padding: 0.15rem 0.4rem;
     text-align: right;
@@ -99,5 +99,5 @@
   .vec-table td.pos { color: var(--st-value); }
   .vec-table td.neg { color: var(--st-accent); }
   .vec-table td.zero { color: var(--st-text-3); }
-  .vec-table td.hl { background: rgba(127, 212, 204, 0.08); }
+  .vec-table td.hl { background: color-mix(in srgb, var(--st-value) 8%, transparent); }
 </style>

@@ -1,0 +1,51 @@
+{
+  "id": "serviceability-depth-limits",
+  "date": "2026-11-29",
+  "prs": [
+    2670
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "concreteMembers"
+    ]
+  },
+  "title": {
+    "en": "Roof deflection and compression steel",
+    "es": "Flecha de cubierta y armadura comprimida",
+    "pt": "Flecha de cobertura e armadura comprimida",
+    "de": "Dachdurchbiegung und Druckbewehrung",
+    "fr": "Flèche de toiture et armatures comprimées",
+    "tr": "Çatı sehimi ve basınç donatısı",
+    "zh": "屋面挠度和受压钢筋",
+    "hu": "Tetőlehajlás és nyomott vasalás",
+    "ar": "ترخيم السقف وحديد الضغط",
+    "hi": "छत का विक्षेप और संपीडन इस्पात",
+    "id": "Lendutan atap dan tulangan tekan",
+    "it": "Freccia della copertura e armatura compressa",
+    "ja": "屋根のたわみと圧縮鉄筋",
+    "ko": "지붕 처짐과 압축철근",
+    "ru": "Прогиб покрытия и сжатая арматура"
+  },
+  "explanation": {
+    "en": "Review flat roof assignments and regenerate deflection checks.",
+    "es": "Revisá las cubiertas planas asignadas y regenerá la verificación de flechas.",
+    "pt": "Revise as coberturas planas atribuídas e refaça a verificação de flechas.",
+    "de": "Flachdachzuordnung prüfen und Durchbiegungsnachweise neu erstellen.",
+    "fr": "Vérifiez les affectations de toiture plate et recalculez les flèches.",
+    "tr": "Düz çatı seçimlerini inceleyip sehim kontrollerini yenileyin.",
+    "zh": "核查平屋面构件并重新验算挠度。",
+    "hu": "Ellenőrizze a lapostetőhöz rendelt elemeket, majd számítsa újra a lehajlást.",
+    "ar": "راجع تعيين عناصر الأسقف المستوية وأعد فحص الترخيم.",
+    "hi": "समतल छत के अवयव जाँचें और विक्षेप की गणना दोबारा करें।",
+    "id": "Periksa penetapan atap datar dan ulangi pemeriksaan lendutan.",
+    "it": "Verificare gli elementi di copertura piana e ricalcolare le frecce.",
+    "ja": "陸屋根の部材指定を確認し、たわみを再計算してください。",
+    "ko": "평지붕 부재 지정을 확인하고 처짐을 다시 검토하세요.",
+    "ru": "Проверьте назначение элементов плоской кровли и повторите проверку прогибов."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-serviceability-depth-limits.md",
+    "heading": "Roof deflection and compression steel"
+  }
+}

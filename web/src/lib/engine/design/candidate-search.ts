@@ -582,10 +582,29 @@ export function runDesign(
   return step.value;
 }
 
+/** Time spent suspended at a yield is not charged to `maxRunMs`. */
 export function* runDesignSteps(
   adapter: DesignCodeAdapter,
   contexts: Iterable<MemberContext>,
   opts: RunOptions = {},
+): Generator<void, DesignRunSummary, void> {
+  const wall = opts.clock ?? defaultClock;
+  let paused = 0;
+  const steps = designSteps(adapter, contexts, { ...opts, clock: () => wall() - paused });
+  let step = steps.next();
+  while (!step.done) {
+    const pausedAt = wall();
+    yield;
+    paused += wall() - pausedAt;
+    step = steps.next();
+  }
+  return step.value;
+}
+
+function* designSteps(
+  adapter: DesignCodeAdapter,
+  contexts: Iterable<MemberContext>,
+  opts: RunOptions,
 ): Generator<void, DesignRunSummary, void> {
   const clock = opts.clock ?? defaultClock;
   const t0 = clock();

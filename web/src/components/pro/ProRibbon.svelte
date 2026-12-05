@@ -13,8 +13,7 @@
    * so the ribbon's own highlight followed the click and the panel never did.
    * One module specifier, one store.
    */
-  import { uiStore, modelStore, resultsStore, historyStore, verificationStore } from '../../lib/store';
-  import { saveProject } from '../../lib/store/file';
+  import { uiStore, modelStore, resultsStore, verificationStore } from '../../lib/store';
   import { canOpenRebar3D, openRebar3DView, rebar3DMissingSteps } from '../../lib/store/rebar-open';
   import Icon from '../ribbon/Icon.svelte';
   import { buildProStages, PRO_TAB_STAGE, type ProStage, type ProCmd } from '../../lib/pro/stages';
@@ -61,7 +60,7 @@
     canReport: boolean;
     isSolving: boolean;
     /** Model checks that must be cleared before solving. */
-    errorCount: number;
+    errorCount: number | null;
     /** Which right-panel view is open, so Project can light up. */
     proPanel: string | null;
     onOpenProject: () => void;
@@ -201,7 +200,7 @@
   );
 
   const badges = $derived.by((): Record<string, Badge> => ({
-    model: modelStore.nodes.size === 0
+    model: modelStore.nodes.size === 0 || errorCount === null
       ? null
       : errorCount > 0
         ? { tone: 'danger', text: String(errorCount) }
@@ -258,7 +257,7 @@
   {@const why = steps.length
     ? `${t('proRibbon.blockedIntro')}: ${steps.join(' · ')}`
     : (on ? '' : t('ribbon.needsSolve'))}
-  {@const hint = [c.descKey ? t(c.descKey) : '', why].filter(Boolean).join(' — ')}
+  {@const hint = [c.testing ? t('rcSheets.testingNotice') : '', c.descKey ? t(c.descKey) : '', why].filter(Boolean).join(' — ')}
   <button
     class="pr-cmd"
     class:pr-menu-item={inMenu}
@@ -274,6 +273,7 @@
     <span class="pr-cmd-label" class:symbol={!!c.label}>
       {c.label ?? (c.id === 'solve' && isSolving ? t('pro.solving') : t(c.labelKey))}
     </span>
+    {#if c.testing}<span class="pr-cmd-testing" data-testid="pr-cmd-testing-{c.id}">{t('rcSheets.testingBadge')}</span>{/if}
   </button>
   <!--
     The same sentence the tooltip carries, as text.
@@ -309,32 +309,6 @@
         things that outrank the tab you happen to be on.
       -->
       <div class="pr-tools">
-        <button
-          class="pr-tool"
-          class:active={proPanel === 'project'}
-          onclick={() => onOpenProject()}
-          title={t('ribbon.project')}
-          data-testid="pr-project"
-        ><Icon name="project" size={16} /></button>
-        <button
-          class="pr-tool"
-          onclick={() => saveProject()}
-          title="{t('project.saveTab')} ({mod}+S)"
-          data-testid="pr-save"
-        ><Icon name="save" size={16} /></button>
-        <button
-          class="pr-tool"
-          onclick={() => historyStore.undo()}
-          disabled={!historyStore.canUndo}
-          title="{t('toolbar.undo')} ({mod}+Z)"
-        ><Icon name="undo" size={16} /></button>
-        <button
-          class="pr-tool"
-          onclick={() => historyStore.redo()}
-          disabled={!historyStore.canRedo}
-          title="{t('toolbar.redo')} ({mod}+Y)"
-        ><Icon name="redo" size={16} /></button>
-        <span class="pr-tool-sep" aria-hidden="true"></span>
         <!--
           ── Move and Select, back beside undo and redo ──────────────────
           Two different things wear these two buttons, and the difference is
@@ -501,14 +475,6 @@
     overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
   }
 
-  .pr-tool-sep {
-    width: 1px;
-    height: 16px;
-    margin: 0 0.25rem;
-    background: var(--st-hair);
-    flex: none;
-  }
-
   .pr-quick {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -563,7 +529,7 @@
     gap: 0.15rem;
     padding: 0 0.4rem;
     border-bottom: 1px solid var(--st-hair);
-    min-height: 26px;
+    height: var(--st-ribbon-strip-h);
   }
 
   .pr-tools {
@@ -645,6 +611,7 @@
   .pr-groups {
     display: flex;
     align-items: stretch;
+    height: var(--st-ribbon-body-h);
     padding: 0.2rem 0.4rem 0;
     overflow-x: auto;
     scrollbar-width: thin;
@@ -704,6 +671,7 @@
   .pr-more-list .pr-cmd.pr-menu-item { flex-direction: row; justify-content: flex-start; gap: 0.5rem; min-width: 0; padding: 0.3rem 0.5rem; }
   .pr-more-list .pr-cmd.pr-menu-item .pr-cmd-label { display: inline; }
   .pr-cmd-label { white-space: nowrap; }
+  .pr-cmd-testing { padding: 0 4px; border: 1px solid var(--st-warn); border-radius: 3px; background: color-mix(in srgb, var(--st-warn) 14%, transparent); color: var(--st-text); font-size: 0.56rem; font-weight: 600; line-height: 1.4; white-space: nowrap; }
 
   /* A symbol is a symbol: mono, so N and My read as notation, not as words. */
   .pr-cmd-label.symbol {

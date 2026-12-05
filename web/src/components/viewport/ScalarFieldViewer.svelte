@@ -35,6 +35,8 @@
   } from '../../lib/viewport3d/scene-setup';
   import { createFrameCoalescer } from '../../lib/viewport3d/frame-coalesce';
   import { drawAxisGizmoOn } from '../../lib/viewport3d/axis-gizmo';
+  import { sceneBackground } from '../../lib/three/selection-helpers';
+  import { setInkTheme } from '../../lib/theme/ink';
   import { type ScalarFieldMesh } from '../../lib/three/scalar-field-mesh';
   import { ScalarFieldScene } from '../../lib/three/scalar-field-scene';
   import type { ColourMap } from '../../lib/three/colour-maps';
@@ -143,6 +145,7 @@
   let field = $state.raw<ScalarFieldMesh | null>(null);
   let mounted = $state(false);
   let ro: ResizeObserver | null = null;
+  let themeWatch: MutationObserver | null = null;
   let damping = 0;
   let pendingFit = true;
   let projection = $state<'plan' | 'orbit'>('plan');
@@ -282,6 +285,16 @@
     controls.addEventListener('start', invalidate);
     renderer.domElement.addEventListener('pointermove', onPointerMove);
     mounted = true;
+    const root = container.ownerDocument.documentElement;
+    const paintTheme = () => {
+      const light = root.dataset.theme === 'light';
+      setInkTheme(light);
+      scene.background = new THREE.Color(sceneBackground(light, 'public'));
+      invalidate();
+    };
+    paintTheme();
+    themeWatch = new MutationObserver(paintTheme);
+    themeWatch.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
     ro = new ResizeObserver(resize);
     ro.observe(container);
     resize();
@@ -291,6 +304,7 @@
 
   onDestroy(() => {
     ro?.disconnect();
+    themeWatch?.disconnect();
     controls?.dispose();
     renderer?.dispose();
     renderer?.domElement.remove();
@@ -411,7 +425,7 @@
   .sfv-status :global(.status-value) { font-size: 12px; }
   .sfv-wrap {
     width: 100%;
-    background: var(--st-surface, #0f1e2b);
+    background: var(--st-surface);
     border: 1px solid var(--st-hair-strong, rgba(143, 163, 179, 0.38));
     border-radius: var(--st-radius-lg, 6px);
     overflow: hidden;

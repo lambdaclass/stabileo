@@ -34,6 +34,7 @@ import de from '../src/lib/i18n/locales/full/de';
 import fr from '../src/lib/i18n/locales/full/fr';
 import tr from '../src/lib/i18n/locales/full/tr';
 import hu from '../src/lib/i18n/locales/full/hu';
+import itFull from '../src/lib/i18n/locales/full/it';
 import zh from '../src/lib/i18n/locales/full/zh';
 import type { Page } from '@playwright/test';
 
@@ -41,14 +42,14 @@ const DICTS: Record<string, Record<string, string>> = {
   en: en as unknown as Record<string, string>,
   es: es as unknown as Record<string, string>,
   pt: pt as unknown as Record<string, string>,
-  de, fr, tr, hu, zh,
+  de, fr, tr, hu, it: itFull, zh,
 };
 
 /** What a key renders as in a language: a language still being translated shows the English for what it lacks. */
 const rendered = (locale: string, key: string) => DICTS[locale][key] ?? DICTS.en[key];
 
 /** Where a browser in this language lands: the language once it is complete, English until then. */
-const reach = (code: 'de' | 'fr' | 'tr' | 'hu' | 'zh') => (BUILD_OFFERED_LOCALES.includes(code) ? code : 'en');
+const reach = (code: 'de' | 'fr' | 'tr' | 'hu' | 'it' | 'zh') => (BUILD_OFFERED_LOCALES.includes(code) ? code : 'en');
 
 /**
  * Boot PRO with NOTHING stored — the app must decide from the browser alone.
@@ -61,7 +62,7 @@ const reach = (code: 'de' | 'fr' | 'tr' | 'hu' | 'zh') => (BUILD_OFFERED_LOCALES
 async function bootDetecting(page: Page) {
   await page.addInitScript(() => {
     try {
-      localStorage.clear();
+      localStorage.clear(); localStorage.setItem('stabileo-start-card', 'off'); localStorage.setItem('stabileo-panel-side', 'right'); localStorage.setItem('stabileo-panel-open', 'closed');
       // The language is left to the browser; design is turned on as `bootPro` does, since the
       // surface read below is design's.
       localStorage.setItem('stabileo-design-in-pro', '1');
@@ -84,30 +85,15 @@ function pickerValue(page: Page) {
 
 // ─── Detection, fallback, and the picker's contents ──────────────
 
-/**
- * Which browser locales are worth a browser, and which are worth a unit test.
- *
- * `offered-locales.test.ts` already drives detection for all three offered languages, six
- * regional variants and ELEVEN unsupported ones, against a stubbed navigator — the rule is
- * thoroughly covered there and costs milliseconds. What only a browser can add is that the app
- * RENDERS in the chosen language, and for that three offered languages plus one proof of the
- * fallback is the whole claim.
- *
- * So the smoke set is four, and the rest stay here as a fuller sweep outside it. That is a
- * deliberate budget, and it was measured: eleven of these in `@smoke` pushed
- * `rc-design.spec.ts` B15 — whose own solve is 4 s in isolation — past its sixty-second budget
- * on an already-loaded worker, the load sensitivity `fixtures.ts` documents. Removing redundancy
- * is the honest way to give it back; widening B15's budget would have been hiding it.
- */
 const SMOKE_DETECTION = [
-  ['en-US', 'en'], ['es-AR', 'es'], ['pt-BR', 'pt'], ['fr-FR', reach('fr')],
+  ['en-US', 'en'], ['es-AR', 'es'], ['pt-BR', 'pt'], ['fr-FR', reach('fr')], ['it-IT', reach('it')],
   // One proof that an unoffered language lands on English rather than a half-translated UI.
-  ['it-IT', 'en'],
+  ['ko-KR', 'en'],
 ] as const;
 
 /** The rest of the sweep: same assertion, outside the blocking suite. */
 const FULL_DETECTION = [
-  ['de-DE', reach('de')], ['de-AT', reach('de')], ['tr-TR', reach('tr')], ['hu-HU', reach('hu')], ['fr-CA', reach('fr')], ['ja-JP', 'en'], ['zh-CN', reach('zh')], ['zh-TW', reach('zh')], ['ru-RU', 'en'],
+  ['de-DE', reach('de')], ['de-AT', reach('de')], ['tr-TR', reach('tr')], ['hu-HU', reach('hu')], ['it-CH', reach('it')], ['fr-CA', reach('fr')], ['ja-JP', 'en'], ['zh-CN', reach('zh')], ['zh-TW', reach('zh')], ['ru-RU', 'en'],
 ] as const;
 
 test.describe('@smoke the language a browser gets', () => {
@@ -142,12 +128,12 @@ test.describe('@smoke the language a browser gets', () => {
 
   test('a language nobody offers any more is not restored, and the picker is never blank',
     async ({ page }) => {
-      // Someone who chose Italian when the picker listed fourteen. Honouring it would leave the
+      // Someone who chose Japanese when the picker listed fourteen. Honouring it would leave the
       // picker with a value matching none of its options, which renders empty.
       await page.addInitScript(() => {
         try {
-          localStorage.clear();
-          localStorage.setItem('stabileo-lang', 'it');
+          localStorage.clear(); localStorage.setItem('stabileo-start-card', 'off'); localStorage.setItem('stabileo-panel-side', 'right'); localStorage.setItem('stabileo-panel-open', 'closed');
+          localStorage.setItem('stabileo-lang', 'ja');
           localStorage.setItem('stabileo-lang-manual', '1');
         } catch { /* private mode */ }
       });
@@ -209,7 +195,7 @@ test.describe('changing language keeps the work', () => {
     await page.addInitScript(() => {
       try {
         if (!sessionStorage.getItem('e2e-storage-cleared')) {
-          localStorage.clear();
+          localStorage.clear(); localStorage.setItem('stabileo-start-card', 'off'); localStorage.setItem('stabileo-panel-side', 'right'); localStorage.setItem('stabileo-panel-open', 'closed');
           // The step it reads is the design desk's, off by default in PRO: turned on, as a reader
           // turns it on, before the language is chosen. The language is what this test follows.
           localStorage.setItem('stabileo-design-in-pro', '1');

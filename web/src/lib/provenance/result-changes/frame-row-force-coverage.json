@@ -1,0 +1,51 @@
+{
+  "id": "frame-row-force-coverage",
+  "date": "2026-11-29",
+  "prs": [
+    2670
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "concreteMembers"
+    ]
+  },
+  "title": {
+    "en": "Incomplete beam and column force sets",
+    "es": "Esfuerzos incompletos en vigas y columnas",
+    "pt": "Esforços incompletos em vigas e pilares",
+    "de": "Unvollständige Schnittgrößen von Balken und Stützen",
+    "fr": "Efforts incomplets des poutres et poteaux",
+    "tr": "Eksik kiriş ve kolon iç kuvvetleri",
+    "zh": "梁柱内力组合不完整",
+    "hu": "Hiányos gerenda- és oszlopigénybevételek",
+    "ar": "قوى غير مكتملة في الجسور والأعمدة",
+    "hi": "बीम और स्तंभ के अपूर्ण बल",
+    "id": "Gaya balok dan kolom tidak lengkap",
+    "it": "Sollecitazioni incomplete di travi e pilastri",
+    "ja": "梁・柱の断面力の不足",
+    "ko": "보와 기둥의 불완전한 부재력",
+    "ru": "Неполные усилия в балках и колоннах"
+  },
+  "explanation": {
+    "en": "Recover the missing combination forces before accepting a frame row.",
+    "es": "Recupere los esfuerzos de las combinaciones faltantes antes de aceptar la fila.",
+    "pt": "Recupere os esforços das combinações ausentes antes de aceitar a linha.",
+    "de": "Ergänzen Sie die fehlenden Kombinationsschnittgrößen vor Freigabe der Zeile.",
+    "fr": "Récupérez les efforts des combinaisons manquantes avant de valider la ligne.",
+    "tr": "Satırı onaylamadan önce eksik birleşim kuvvetlerini geri yükleyin.",
+    "zh": "接受该行前先补齐缺失组合的内力。",
+    "hu": "A sor elfogadása előtt pótolja a hiányzó kombinációk igénybevételeit.",
+    "ar": "استرجع قوى التركيبات المفقودة قبل اعتماد الصف.",
+    "hi": "पंक्ति स्वीकार करने से पहले अनुपलब्ध संयोजनों के बल प्राप्त करें।",
+    "id": "Lengkapi gaya kombinasi yang hilang sebelum menyetujui baris.",
+    "it": "Recuperare le sollecitazioni delle combinazioni mancanti prima di accettare la riga.",
+    "ja": "行を承認する前に不足する組合せの断面力を取得してください。",
+    "ko": "행을 승인하기 전에 누락된 조합 부재력을 확보하세요.",
+    "ru": "До принятия строки восстановите усилия недостающих сочетаний."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-frame-row-force-coverage.md",
+    "heading": "Incomplete beam and column force sets"
+  }
+}

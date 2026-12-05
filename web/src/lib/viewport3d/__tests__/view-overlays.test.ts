@@ -19,6 +19,7 @@ import { buildViewOverlays } from '../view-overlays';
 import { colourCategory, categoryHex, firstGroupIndex } from '../../viewport/element-colour';
 import { addNote } from '../../model/annotations';
 import { modelToCode, codeToModel } from '../../model/code/format';
+import { ink3, setInkTheme } from '../../theme/ink';
 
 beforeEach(() => { modelStore.clear(); viewState.showConstraints = false; viewState.showMemberEnds = false; viewState.labelsOnSelection = false; });
 
@@ -36,6 +37,29 @@ describe('overlays', () => {
     const lines = g.children.find((o) => o.userData.constraintKind === 'diaphragm') as THREE.LineSegments;
     expect(lines.geometry.getAttribute('position').count).toBe(6);
     expect(g.children.filter((o) => o.userData.memberEnd)).toHaveLength(2);
+  });
+
+  it('constraint lines, dashed or not, take their light colours in the light theme', () => {
+    const a = modelStore.addNode(0, 0, 3), b = modelStore.addNode(4, 0, 3);
+    modelStore.model.constraints = [
+      { type: 'diaphragm', masterNode: a, slaveNodes: [b] },
+      { type: 'rigidLink', masterNode: a, slaveNode: b },
+    ] as never;
+    viewState.showConstraints = true;
+    const colourOf = (kind: string) => {
+      const lines = buildViewOverlays(false)!.children.find((o) => o.userData.constraintKind === kind) as THREE.LineSegments;
+      return (lines.material as THREE.LineBasicMaterial).color.getHex();
+    };
+    expect(colourOf('rigidLink')).toBe(0xf4a261);
+    expect(colourOf('diaphragm')).toBe(0x7fd4cc);
+    setInkTheme(true);
+    try {
+      expect(ink3(0xf4a261)).not.toBe(0xf4a261);
+      expect(colourOf('rigidLink')).toBe(ink3(0xf4a261));
+      expect(colourOf('diaphragm')).toBe(ink3(0x7fd4cc));
+    } finally {
+      setInkTheme(false);
+    }
   });
 
   it('nothing to draw is no group', () => {

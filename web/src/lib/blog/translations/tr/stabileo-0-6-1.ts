@@ -124,7 +124,7 @@ const body: PostBody = {
         ],
         [
           "80",
-          "Eleman kontrolleri eksiksiz istasyon verisi gerektirir"
+          "0.6.1 kesitte eksik eşzamanlı iç kuvvetleri kabul edebilir. Etkilenen kontrolleri 0.6.2 veya sonrasında tekrarlayın (SA-2026-071)."
         ],
         [
           "80",
@@ -192,7 +192,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Beton ve çelik kontrolleri aynı birleşim ve istasyondaki kuvvetleri korur. Eksik birleşim veya istasyon verileri artık uç sonuçlarla tamamlanmak yerine reddedilir. Gerekli ve sağlanan donatı durumları ayrı tutulur; boyuna burulma donatısının sağlanmadığı açıkça bildirilir."
+      "t": "Beton ve çelik kontrolleri aynı birleşim ve istasyondaki kuvvetleri korur. 0.6.1 aynı kesitteki eşzamanlı iç kuvvetlerin eksikliğini kabul edebildiği için etkilenen kontrolleri 0.6.2 veya sonraki sürümle yeniden yapın (SA-2026-071). Gerekli ve sağlanan donatı durumları ayrı tutulur; boyuna burulma donatısının sağlanmadığı açıkça bildirilir."
     },
     {
       "k": "h",

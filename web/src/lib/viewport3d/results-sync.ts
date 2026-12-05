@@ -6,6 +6,7 @@
 //   - DIAGRAM_3D_TYPES (constant)
 //   - syncDeformed(), syncDiagrams3D(), syncColorMap3D(), syncVerificationLabels(), syncReactions(), syncConstraintForces(), syncLabels3D()
 
+import { hiddenPlateMeshNodes } from './shell-members';
 import * as THREE from 'three';
 import { canvasUnitSystem } from '../canvas/canvas-units';
 import { fixedQuantity, displacementText } from '../utils/unit-format';
@@ -20,9 +21,10 @@ import { eiOf } from '../engine/member-deflection';
 import { deformedView, nodesToLabel } from '../store/deformed-view.svelte';
 import { viewState, memberLabelText, nodeLabelText, viewVisibility, visibleElements, visiblePlates, visibleQuads, visibleNodes } from '../store/view-state.svelte';
 import { viewCategories } from '../store/view-categories.svelte';
-import { createDiagramGroup3D, createEnvelopeDiagramGroup3D } from '../three/diagram-render-3d';
+import { createDiagramGroup3D, createEnvelopeDiagramGroup3D, tintOverlayDiagram } from '../three/diagram-render-3d';
+import { shapeColors } from '../three/result-colors';
 import { structureNodes } from '../three/node-scale';
-import { COLORS, setGroupColor, disposeObject, axialForceColor, verificationVisual, createTextSpriteCached, heatmapColor } from '../three/selection-helpers';
+import { COLORS, setGroupColor, disposeObject, axialForceColor, verificationVisual, createTextSpriteCached, heatmapColor, LABEL_SCREEN } from '../three/selection-helpers';
 import { verificationStore } from '../store/verification.svelte';
 import { discretizationStore } from '../store/discretization.svelte';
 import { createReactionArrow, createConstraintForceArrow } from '../three/create-load-arrow';
@@ -38,9 +40,6 @@ import { contourOptions } from '../store/contour-options.svelte';
 import { colourMapUnit } from '../three/colour-ramp';
 import { restoreShellColor } from '../three/create-shell-mesh';
 import { getCachedProjectModelToXZ, projectNodeToScene, shouldProjectModelToXZ } from '../geometry/coordinate-system';
-
-/** A screen-sized label's height, as a fraction of the viewport's (see the node labels). */
-const LABEL_SCREEN = 0.038;
 
 /** Cached shouldProjectModelToXZ, keyed on modelVersion + analysisMode + presentation. */
 function projectFlag(): boolean {
@@ -210,7 +209,7 @@ export function syncDeformed(ctx: ResultsSyncContext, scaleOverride?: number): v
     displacements = timeHistoryView.frame();
     const peak = timeHistoryView.peak;
     scale = peak > 0 ? computeStructureBBox() * 0.15 * scale / peak : 0;
-    modeColor = 0x7fd4cc; // --st-value, as mode shapes
+    modeColor = shapeColors().mode;
   } else if (dt === 'deformed') {
     const r3d = resultsStore.screen.results3D;
     if (!r3d) { dropDeformed(); return; }
@@ -234,7 +233,7 @@ export function syncDeformed(ctx: ResultsSyncContext, scaleOverride?: number): v
     const modeScale = structureSize * MODE_SPAN;
     scale = modeScale * Math.sin(performance.now() / 500);
     displacements = mode.displacements;
-    modeColor = 0x7fd4cc; // --st-value
+    modeColor = shapeColors().mode;
   } else if (dt === 'bucklingMode') {
     const buckling = resultsStore.bucklingResult3D;
     if (!buckling || !buckling.modes.length) { dropDeformed(); return; }
@@ -245,7 +244,7 @@ export function syncDeformed(ctx: ResultsSyncContext, scaleOverride?: number): v
     const modeScale = structureSize * MODE_SPAN;
     scale = modeScale * Math.sin(performance.now() / 500);
     displacements = mode.displacements;
-    modeColor = 0xd9a441; // --st-warn
+    modeColor = shapeColors().buckling;
   } else {
     // Any other diagram — including 'none' after a model swap.
     dropDeformed();
@@ -318,7 +317,7 @@ export function syncDeformed(ctx: ResultsSyncContext, scaleOverride?: number): v
   if (modelStore.plates.size > 0 || modelStore.quads.size > 0) {
     ctx.deformedGroup.add(createDeformedShells(
       visiblePlates(), visibleQuads(), getProjectedNodes(), displacements, scale,
-      modeColor ?? 0x22d3a5,
+      modeColor ?? shapeColors().shell,
     ));
   }
 
@@ -456,17 +455,7 @@ export function syncDiagrams3D(ctx: ResultsSyncContext): void {
         modelStore.sections,
         resultsStore.drawPositiveTowardLocalAxes,
       );
-      // Tint overlay with orange color
-      ctx.overlayDiagramGroup.traverse((child) => {
-        if ((child as THREE.Mesh).isMesh && (child as THREE.Mesh).material) {
-          const mat = (child as THREE.Mesh).material as THREE.MeshBasicMaterial;
-          mat.color.setHex(0xFF8C00);
-          mat.opacity = 0.2;
-        } else if ((child as THREE.Line).isLine && (child as THREE.Line).material) {
-          const mat = (child as THREE.Line).material as THREE.LineBasicMaterial;
-          mat.color.setHex(0xFFA500);
-        }
-      });
+      tintOverlayDiagram(ctx.overlayDiagramGroup);
       ctx.resultsParent.add(ctx.overlayDiagramGroup);
       if (import.meta.env.VITE_E2E === '1' && kind === 'momentY' && ctx.overlayDiagramGroup.children.length) {
         Reflect.set(window, '__overlayMomentPeak', ctx.overlayDiagramGroup.userData.peak);
@@ -1175,7 +1164,8 @@ export function syncLabels3D(ctx: ResultsSyncContext): void {
     ctx.nodeLabelsGroup = new THREE.Group();
     ctx.nodeLabelsGroup.name = 'nodeLabels';
 
-    const nodes = visibleNodes();
+    const hidden = hiddenPlateMeshNodes();
+    const nodes = hidden?.size ? new Map([...visibleNodes()].filter(([id]) => !hidden.has(id))) : visibleNodes();
     const only = selectionOnly(nodes.size, 'nodes');
     for (const [id, node] of nodes) {
       if (only && !uiStore.selectedNodes.has(id)) continue;

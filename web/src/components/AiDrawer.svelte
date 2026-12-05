@@ -957,7 +957,7 @@
     font-weight: 600;
     transition: all 0.2s;
   }
-  .action-btn:hover:not(:disabled) { background: var(--st-surface-3); color: white; }
+  .action-btn:hover:not(:disabled) { background: var(--st-surface-3); color: var(--st-text); }
   .action-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
   /* ─── Loading ─── */
@@ -997,8 +997,8 @@
   .hint { color: var(--st-hair-strong); font-size: 0.73rem; font-style: italic; margin: 0; }
 
   .error-box {
-    background: rgba(233, 69, 96, 0.12);
-    border: 1px solid rgba(233, 69, 96, 0.4);
+    background: color-mix(in srgb, var(--st-accent) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--st-accent) 40%, transparent);
     border-radius: 4px;
     padding: 0.5rem 0.6rem;
     color: var(--st-text-2);
@@ -1048,7 +1048,7 @@
 
   .finding {
     width: 100%;
-    background: rgba(255, 255, 255, 0.02);
+    background: color-mix(in srgb, var(--st-text) 2%, transparent);
     border: 1px solid var(--st-surface-2);
     border-radius: 5px;
     padding: 0;
@@ -1227,15 +1227,15 @@
   }
 
   .chat-ai .chat-bubble {
-    background: rgba(255, 255, 255, 0.04);
+    background: color-mix(in srgb, var(--st-text) 4%, transparent);
     border: 1px solid var(--st-surface-2);
     color: var(--st-text-2);
     border-bottom-left-radius: 2px;
   }
 
   .chat-system .chat-bubble {
-    background: rgba(78, 205, 196, 0.08);
-    border: 1px solid rgba(78, 205, 196, 0.2);
+    background: color-mix(in srgb, var(--st-value) 8%, transparent);
+    border: 1px solid color-mix(in srgb, var(--st-value) 20%, transparent);
     color: var(--st-accent);
     font-size: 0.68rem;
     padding: 0.3rem 0.5rem;
@@ -1301,11 +1301,11 @@
   }
 
   .draft-apply {
-    background: rgba(78, 205, 196, 0.15);
+    background: color-mix(in srgb, var(--st-value) 15%, transparent);
     border-color: var(--st-accent);
     color: var(--st-accent);
   }
-  .draft-apply:hover { background: rgba(78, 205, 196, 0.25); }
+  .draft-apply:hover { background: color-mix(in srgb, var(--st-value) 25%, transparent); }
 
   .draft-retry {
     background: rgba(240, 165, 0, 0.1);
@@ -1315,11 +1315,11 @@
   .draft-retry:hover { background: rgba(240, 165, 0, 0.2); }
 
   .draft-cancel {
-    background: rgba(255, 255, 255, 0.03);
+    background: color-mix(in srgb, var(--st-text) 3%, transparent);
     border-color: var(--st-hair);
     color: var(--st-text-3);
   }
-  .draft-cancel:hover { background: rgba(255, 255, 255, 0.06); color: var(--st-text-2); }
+  .draft-cancel:hover { background: color-mix(in srgb, var(--st-text) 6%, transparent); color: var(--st-text-2); }
 
   /* ─── Post-build review ─── */
   .post-build-bar {
@@ -1413,12 +1413,12 @@
     cursor: not-allowed;
   }
   .stop-btn {
-    background: rgba(233, 69, 96, 0.15);
+    background: color-mix(in srgb, var(--st-accent) 15%, transparent);
     border-color: var(--st-text-2);
     color: var(--st-text-2);
     font-size: 0.7rem;
   }
   .stop-btn:hover {
-    background: rgba(233, 69, 96, 0.3);
+    background: color-mix(in srgb, var(--st-accent) 30%, transparent);
   }
 </style>

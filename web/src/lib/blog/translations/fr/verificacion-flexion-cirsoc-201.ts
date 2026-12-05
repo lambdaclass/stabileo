@@ -1,5 +1,5 @@
 import type { PostBody } from '../../types';
-import { flexureExampleRows, flexureExampleSteps } from '../../flexure-example';
+import { minimumSteelExampleRows, flexureExampleRows, flexureExampleSteps } from '../../flexure-example';
 
 const body: PostBody = {
   "title": "Vérification en flexion selon CIRSOC 201, pas à pas",
@@ -38,36 +38,11 @@ const body: PostBody = {
         "As,min [cm²]",
         "Déterminant"
       ],
-      "rows": [
-        [
-          "15",
-          "1,12",
-          "2,39",
-          "le minimum"
-        ],
-        [
-          "30",
-          "2,28",
-          "2,39",
-          "le minimum"
-        ],
-        [
-          "60",
-          "4,73",
-          "2,39",
-          "la résistance"
-        ],
-        [
-          "90",
-          "7,38",
-          "2,39",
-          "la résistance"
-        ]
-      ]
+      "rows": minimumSteelExampleRows("le minimum", "la résistance", ",")
     },
     {
       "k": "p",
-      "t": "Le croisement se situe à Mu = 31,5 kN·m. En dessous de ce moment, dimensionner à la résistance ne sert à rien : la section porte 2,39 cm² de toute façon. Il vaut la peine de savoir de quel côté du croisement se trouve une poutre avant de discuter de son armature."
+      "t": "Le croisement se situe à Mu = 31,1 kN·m. Cet exemple applique le §9.6.1.2. L’exception du §9.6.1.3 ne s’applique que si chaque section contient au moins 4/3 de l’armature requise à cet endroit par le calcul. Il vaut la peine de savoir de quel côté du croisement se trouve une poutre avant de discuter de son armature."
     },
     {
       "k": "h",
@@ -182,7 +157,7 @@ const body: PostBody = {
       "k": "embed",
       "mode": "pro",
       "query": "example=rc-beam-flexure&proTab=design",
-      "label": "La poutre dans Stabileo, dans le flux de dimensionnement de PRO. Si le dimensionnement est désactivé, cliquez sur « Activer le dimensionnement pour cette visite » dans l'avis. Trois boutons, dans cet ordre : « Calculer les sollicitations », « Calculer l'acier requis » et « Dimensionner… ». Seul le troisième choisit les barres, et tant qu'il n'y a pas de barres, il n'y a rien à vérifier : le tableau indique « sans armatures ». La portée de 5 m est modélisée en deux éléments ; les deux sont vérifiés à S/R = 0,91. La flexion positive en travée (My+) est déterminante. Modifiez la charge et relancez le calcul. Le dimensionnement réglementaire dans PRO est encore en développement ; le module béton est la partie implémentée et testée."
+      "label": "La poutre dans Stabileo, dans le flux de dimensionnement de PRO. Si le dimensionnement est désactivé, cliquez sur « Activer le dimensionnement pour cette visite » dans l'avis. Trois boutons, dans cet ordre : « Calculer les sollicitations », « Calculer l'acier requis » et « Dimensionner… ». Seul le troisième choisit les barres, et tant qu'il n'y a pas de barres, il n'y a rien à vérifier : le tableau indique « sans armatures ». La portée de 5 m est modélisée en deux éléments. Avec l'enrobage par défaut de 30 mm, le dimensionnement choisit 5 Ø16 en deux lits, et les deux sont vérifiés à S/R = 0,94. L'armature maximale en travée (Max steel (span)) est déterminante : la section doit rester contrôlée par la traction, avec εt ≥ 5,1 ‰. Modifiez la charge et relancez le calcul. Le dimensionnement réglementaire dans PRO est encore en développement ; le module béton est la partie implémentée et testée."
     },
     {
       "k": "h",

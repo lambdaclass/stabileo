@@ -1,6 +1,8 @@
+import { reinforcementSheets, unifiedPlates } from '../features';
 // UI state store
 
 import { DEFAULT_OSNAP, OSNAP_MODES, type OsnapMode } from '../model/osnap-modes';
+import { shellLayout } from './shell-layout.svelte';
 import type { NodeStylePref } from '../three/nodes-instanced';
 import { DEFAULT_WORKING_PLANE, VERTICAL_AXIS, type ViewportPresentation3D } from '../geometry/coordinate-system';
 import { isUnitSystem, type UnitSystem } from '../utils/units';
@@ -67,8 +69,8 @@ export type { ElementColorMode } from '../viewport/element-colour';
 import type { ElementColorMode } from '../viewport/element-colour';
 
 /** The parts of PRO's Specifications, and what each one selects. */
-export type SpecSection = 'members' | 'supports' | 'links' | 'surfaces' | 'analysis' | 'list';
-const SPEC_SELECT = { members: 'elements', supports: 'supports', links: 'nodes', surfaces: 'shells', analysis: 'elements', list: 'elements' } as const;
+export type SpecSection = 'members' | 'supports' | 'links' | 'surfaces' | 'placement' | 'analysis' | 'list';
+const SPEC_SELECT = { members: 'elements', supports: 'supports', links: 'nodes', surfaces: 'shells', placement: 'elements', analysis: 'elements', list: 'elements' } as const;
 export type SupportType = 'fixed' | 'pinned' | 'rollerX' | 'rollerY' | 'rollerZ' | 'spring';
 
 // 3D-specific types
@@ -255,8 +257,8 @@ function createUIStore() {
   let selectedPlates = $state<Set<number>>(new Set());
   /** What a click on a plate's mesh picks: the plate whole, or the one element clicked. */
   let shellPickScope = $state<'plate' | 'element'>('plate');
-  /** Whether a meshed physical plate is drawn with its mesh's edges, or as the piece (its outline). Picking does not depend on it. */
-  let platesShowMesh = $state(true);
+  /** Whether a meshed physical plate is drawn with its mesh's edges or as the piece (its outline); null follows whether there are results. Picking does not depend on it. */
+  let platesShowMesh = $state<boolean | null>(null);
   let plateShells: ((id: number) => string[]) | null = null;
   /** What a click on a member picks in PRO: the whole piece (an arc, a member a mesh cut) or one segment. */
   let memberPickScope = $state<'piece' | 'segment'>('piece');
@@ -518,7 +520,6 @@ function createUIStore() {
   // Desktop sidebar toggles
   let rightSidebarOpen = $state(false);
   let proPanelVisible = $state(true);
-  let proPanelWidth = $state(540);
 
   // PRO panel active tab (shared so App.svelte can render the nav strip)
   let proActiveTab = $state('nodes');
@@ -776,6 +777,7 @@ function createUIStore() {
       try { localStorage.setItem('stabileo-inline-help', v ? '1' : '0'); } catch { /* private mode */ }
     },
 
+    get buildingDesignInputsAvailable() { return reinforcementSheets() || designInPro; },
     get designInPro() { return designInPro; },
     set designInPro(v: boolean) {
       designInPro = v;
@@ -939,6 +941,25 @@ function createUIStore() {
       dropUnarmed();
     },
 
+    /** Every kind on, the primary kept: "select everything" in one press. */
+    selectAllKinds(kinds: readonly SelectMode[]): void {
+      if (kinds.length === 0) return;
+      multiKindSelect = true;
+      selectKinds = new Set(kinds);
+      if (!selectKinds.has(selectMode)) selectMode = kinds[0];
+      dropUnarmed();
+    },
+
+    allKindsOn(kinds: readonly SelectMode[]): boolean {
+      return multiKindSelect && kinds.every((k) => selectKinds.has(k));
+    },
+
+    /** All on, or back to the primary kind alone when they already are. */
+    toggleAllKinds(kinds: readonly SelectMode[]): void {
+      if (this.allKindsOn(kinds)) this.multiKindSelect = false;
+      else this.selectAllKinds(kinds);
+    },
+
     get selectedNodes() { return selectedNodes; },
     get selectedElements() { return selectedElements; },
     get selectedLoads() { return selectedLoads; },
@@ -973,8 +994,8 @@ function createUIStore() {
       selectedElements = new Set(ids);
       setShells(new Set());
     },
-    get platesShowMesh() { return platesShowMesh; },
-    set platesShowMesh(v: boolean) { platesShowMesh = v; },
+    get platesShowMesh() { return unifiedPlates() ? platesShowMesh : platesShowMesh ?? true; },
+    set platesShowMesh(v: boolean | null) { platesShowMesh = v; },
     set shellPickScope(v: 'plate' | 'element') { shellPickScope = v; },
     /** How the store finds a plate's shells; set once by `physical-plates.ts`. */
     setPlateShellResolver(fn: (id: number) => string[]) { plateShells = fn; },
@@ -1261,10 +1282,11 @@ function createUIStore() {
     set rightSidebarOpen(v: boolean) { rightSidebarOpen = v; },
     get proPanelVisible() { return proPanelVisible; },
     set proPanelVisible(v: boolean) { proPanelVisible = v; },
-    get proPanelWidth() { return proPanelWidth; },
-    set proPanelWidth(v: number) { proPanelWidth = v; },
+    get proPanelWidth() { return Math.max(360, shellLayout.panelWidth); },
+    set proPanelWidth(v: number) { shellLayout.panelWidth = v; },
     get proActiveTab() { return proActiveTab; },
     set proActiveTab(v: string) {
+      if (v === 'rcSheets' && !__PUBLIC_FEATURES__.proRcSheets) return;
       // Constraints and connectors are edited in Specifications › Links; the old destination
       // still leads there.
       if (v === 'constraints') { specSection = 'links'; v = 'specifications'; }
@@ -1280,6 +1302,7 @@ function createUIStore() {
     },
     get specSection() { return specSection; },
     set specSection(v: SpecSection) {
+      if (v === 'placement' && !reinforcementSheets()) return;
       specSection = v;
       if (proActiveTab === 'specifications') applySelectMode(SPEC_SELECT[v]);
     },
@@ -1292,13 +1315,21 @@ function createUIStore() {
     get toasts() { return toasts; },
     /** `sticky`: kept until it is acted on or dismissed, for a question the reader has to answer. */
     toast(message: string, type: 'success' | 'error' | 'info' = 'info', actionId?: string, sticky = false) {
+      const at = unifiedPlates() ? toasts.findIndex(t => t.message === message && t.type === type) : -1;
+      if (at >= 0) { actionId ??= toasts[at]!.actionId; toasts.splice(at, 1); }
       const id = ++toastCounter;
+      const same = toasts.findIndex(t => t.message === message && t.type === type && t.actionId === actionId);
+      if (same >= 0) toasts.splice(same, 1);
       toasts.push({ id, message, type, actionId });
       if (sticky) return;
       setTimeout(() => {
         const idx = toasts.findIndex(t => t.id === id);
         if (idx >= 0) toasts.splice(idx, 1);
       }, actionId ? 8000 : 4000);
+    },
+    /** Takes back the toasts that say only this: what a card that stays says in their place. */
+    dismissToastsSaying(message: string) {
+      for (let i = toasts.length - 1; i >= 0; i--) if (toasts[i]!.message === message && !toasts[i]!.actionId) toasts.splice(i, 1);
     },
     dismissToast(id: number) {
       const idx = toasts.findIndex(t => t.id === id);
@@ -1452,6 +1483,8 @@ function createUIStore() {
     set gridSize3D(v: number) { if (analysisMode === 'pro') gridSize3D_pro = v; else gridSize3D_basic = v; },
     get gridExtent3D() { return analysisMode === 'pro' ? gridExtent3D_pro : gridExtent3D_basic; },
     set gridExtent3D(v: number) { if (analysisMode === 'pro') gridExtent3D_pro = v; else gridExtent3D_basic = v; },
+    /** Node ids off in every mode: what a loaded example opens with. */
+    hideNodeIds(): void { showNodeLabels = false; showNodeLabels3D_basic = false; showNodeLabels3D_pro = false; },
     get showNodeLabels3D() { return analysisMode === 'pro' ? showNodeLabels3D_pro : showNodeLabels3D_basic; },
     set showNodeLabels3D(v: boolean) { if (analysisMode === 'pro') showNodeLabels3D_pro = v; else showNodeLabels3D_basic = v; },
     get showElementLabels3D() { return analysisMode === 'pro' ? showElementLabels3D_pro : showElementLabels3D_basic; },

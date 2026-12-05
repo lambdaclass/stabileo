@@ -27,6 +27,7 @@
  */
 
 import type { BarPath, Point3 } from '../../codes/cirsoc201/bar-geometry';
+import type { StockRow, StockTable } from '../../rc-sheets/schedule/stock';
 import { samplePath } from '../../codes/cirsoc201/bar-geometry';
 import { PROVISIONAL_DRAWING_NOTE, type Maturity } from '../../codes/maturity';
 import type { EngineMessage } from '../../codes/message';
@@ -34,7 +35,7 @@ import { teAt } from '../../i18n/engine-text';
 import { tAt } from '../../i18n/store.svelte';
 import { formatClause, type ClauseRef } from '../../codes/regulation';
 import type { BarConflict } from './collision';
-import type { BarMark, DetailingAssembly, UnsupportedCondition } from './assembly';
+import type { DetailingAssembly, UnsupportedCondition } from './assembly';
 import type { RcTitleBlockCode } from './title-block-config';
 
 // ─── Projection ──────────────────────────────────────────────────
@@ -376,7 +377,7 @@ function noteLines(
     out.push(noteKey('detailing.note.hanger', { n: hangerTopMembers.length, list: hangerTopMembers.join(', ') }));
   }
   for (const u of unsupported) {
-    out.push(noteKey('detailing.note.unsupported', { key: u.key, message: u.message }));
+    out.push(u.params ? noteKey(u.key, u.params) : noteKey('detailing.note.unsupported', { key: u.key, message: u.message }));
   }
   /**
    * Conflicts: a legend, then a bounded list.
@@ -902,111 +903,21 @@ export function barArcs(bar: BarPath, proj: Projection, layer = LAYERS.bar): Dra
 
 // ─── Schedule ────────────────────────────────────────────────────
 
-export interface ScheduleRow {
-  mark: string;
-  /**
-   * What the item is, and where it belongs — carried from the mark, not re-derived.
-   *
-   * Optional because a caller outside coordinated detailing can legitimately hand-build a row
-   * from a bill that has no assembly behind it. The exporter renders a blank rather than
-   * throwing: a missing column is a thinner workbook, a thrown exporter is no workbook.
-   */
-  role?: BarPath['role'];
-  /**
-   * What the item is FOR — see `BarPath.purpose`. Absent means resistant reinforcement.
-   *
-   * Its own column rather than a suffix on `role`, because a bender reads `role` to know what
-   * to fabricate and an engineer reads this to know what the bar answers for. Merging them
-   * would make the fabrication column carry an engineering claim.
-   */
-  purpose?: BarPath['purpose'];
-  ownerElementIds?: number[];
-  zoneIds?: string[];
-  diameterMm: number;
-  shape: string;
-  quantity: number;
-  cuttingLengthM: number;
-  totalLengthM: number;
-  massKg: number;
-  stockBars: number;
-  offcutM: number;
-}
-
-export interface ScheduleTable {
-  rows: ScheduleRow[];
-  totals: { quantity: number; totalLengthM: number; massKg: number; stockBars: number; wasteM: number };
-  /** Per-diameter subtotals, for ordering. */
-  byDiameter: Array<{ diameterMm: number; quantity: number; massKg: number; stockBars: number }>;
-  notes: string[];
-}
-
-/**
- * Build the bar bending schedule from the marks.
- *
- * Stock and offcut are computed per mark, matching how a shop cuts: identical bars are
- * nested together, different marks are not mixed on one stock length. Presenting an
- * optimal cross-mark nesting the shop will not follow would understate the order.
- */
-export function buildSchedule(
-  marks: readonly BarMark[], stockLength = 12,
-  extraNotes: readonly string[] = [],
-): ScheduleTable {
-  const rows: ScheduleRow[] = [];
-  const notes = [...extraNotes];
-
-  for (const m of marks) {
-    const perStock = m.cuttingLength > stockLength ? 0 : Math.max(1, Math.floor(stockLength / m.cuttingLength));
-    const stockBars = perStock === 0 ? m.quantity : Math.ceil(m.quantity / perStock);
-    const offcut = perStock === 0 ? 0 : stockLength - perStock * m.cuttingLength;
-    if (perStock === 0) {
-      notes.push(
-        `La marca ${m.mark} (${m.cuttingLength.toFixed(2)} m) excede la barra comercial de ` +
-        `${stockLength} m y requiere empalme.`);
-    }
-    rows.push({
-      mark: m.mark, diameterMm: m.diameterMm, shape: m.shape, quantity: m.quantity,
-      role: m.role, purpose: m.purpose,
-      ownerElementIds: m.ownerElementIds, zoneIds: m.zoneIds,
-      cuttingLengthM: m.cuttingLength,
-      totalLengthM: m.cuttingLength * m.quantity,
-      massKg: m.massKg,
-      stockBars,
-      offcutM: offcut * stockBars,
-    });
-  }
-
-  const byDia = new Map<number, { quantity: number; massKg: number; stockBars: number }>();
-  for (const r of rows) {
-    const g = byDia.get(r.diameterMm) ?? { quantity: 0, massKg: 0, stockBars: 0 };
-    g.quantity += r.quantity; g.massKg += r.massKg; g.stockBars += r.stockBars;
-    byDia.set(r.diameterMm, g);
-  }
-
-  return {
-    rows,
-    totals: {
-      quantity: rows.reduce((s, r) => s + r.quantity, 0),
-      totalLengthM: rows.reduce((s, r) => s + r.totalLengthM, 0),
-      massKg: rows.reduce((s, r) => s + r.massKg, 0),
-      stockBars: rows.reduce((s, r) => s + r.stockBars, 0),
-      wasteM: rows.reduce((s, r) => s + r.offcutM, 0),
-    },
-    byDiameter: [...byDia.entries()]
-      .map(([diameterMm, g]) => ({ diameterMm, ...g }))
-      .sort((a, b) => a.diameterMm - b.diameterMm),
-    notes,
-  };
-}
+export { buildSchedule } from '../../rc-sheets/schedule/stock';
+export type ScheduleRow = StockRow<BarPath['role'], BarPath['purpose']>;
+export type ScheduleTable = StockTable<BarPath['role'], BarPath['purpose']>;
 
 /** Schedule as rows of strings, ready for XLSX or CSV. */
 export function scheduleToAoa(s: ScheduleTable, title: TitleBlock, locale = 'es'): (string | number)[][] {
+  const offcutCell = (value: ScheduleRow['offcutM']) => typeof value === 'number' ? +value.toFixed(2)
+    : teAt({ key: 'detailing.schedule.beforeSplice', params: { length: +value.beforeSpliceM.toFixed(2) } }, locale);
   const out: (string | number)[][] = [
     [title.title],
     ['Reglamento', title.codeEdition],
     ['Revisión', title.revision, 'Estado', title.reviewState],
   ];
   if (title.reviewer) out.push(['Revisado por', title.reviewer, title.reviewedAt ?? '']);
-  if (title.superseded) out.push(['*** SUPERSEDED ***']);
+  if (title.superseded) out.push([tAt('detailing.title.superseded', locale)]);
   if (title.provisionalNote) out.push([teAt(title.provisionalNote, locale)]);
   out.push([]);
   // Every heading through the dictionary. They were Spanish string literals with a `locale`
@@ -1025,22 +936,23 @@ export function scheduleToAoa(s: ScheduleTable, title: TitleBlock, locale = 'es'
       (r.ownerElementIds ?? []).join(', '), (r.zoneIds ?? []).join(', '),
       r.diameterMm, r.shape, r.quantity,
       +r.cuttingLengthM.toFixed(3), +r.totalLengthM.toFixed(2),
-      +r.massKg.toFixed(1), r.stockBars, +r.offcutM.toFixed(2)]);
+      +r.massKg.toFixed(1), r.stockBars, offcutCell(r.offcutM)]);
   }
   out.push([]);
   out.push([h('total'), '', '', '', '', '', '', s.totals.quantity, '',
     +s.totals.totalLengthM.toFixed(2), +s.totals.massKg.toFixed(1),
-    s.totals.stockBars, +s.totals.wasteM.toFixed(2)]);
+    s.totals.stockBars, offcutCell(s.totals.wasteM)]);
   out.push([]);
   out.push([h('byDiameter')]);
   out.push([h('diameter'), h('quantity'), h('mass'), h('stockBars')]);
   for (const d of s.byDiameter) {
     out.push([d.diameterMm, d.quantity, +d.massKg.toFixed(1), d.stockBars]);
   }
-  if (s.notes.length > 0) {
+  if (s.notes.length > 0 || s.spliced.length > 0) {
     out.push([]);
     out.push([h('notes')]);
     for (const n of s.notes) out.push([n]);
+    for (const x of s.spliced) out.push([tAt('detailing.schedule.spliceNote', locale).replace('{mark}', x.mark).replace('{length}', x.length.toFixed(2)).replace('{stock}', String(x.stock))]);
   }
   return out;
 }
@@ -1170,7 +1082,7 @@ export function sheetToSvg(sheet: Sheet, widthPx = 1200, locale = 'es'): string 
       `<text x="${(w / 2).toFixed(3)}" y="${(h / 2).toFixed(3)}" font-size="${(w / 8).toFixed(3)}" ` +
       'fill="#c00" fill-opacity="0.22" font-family="sans-serif" font-weight="bold" ' +
       `text-anchor="middle" transform="rotate(-30 ${(w / 2).toFixed(3)} ${(h / 2).toFixed(3)})">` +
-      'SUPERSEDED</text>');
+      `${esc(tAt('detailing.superseded', locale))}</text>`);
   }
 
   parts.push('</svg>');

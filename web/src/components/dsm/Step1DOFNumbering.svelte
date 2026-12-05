@@ -177,6 +177,6 @@
     border-radius: 3px;
     font-weight: 600;
   }
-  .badge-free { background: rgba(127, 212, 204, 0.15); color: var(--st-value); }
+  .badge-free { background: color-mix(in srgb, var(--st-value) 15%, transparent); color: var(--st-value); }
   .badge-restr { background: rgba(229, 72, 42, 0.15); color: var(--st-accent); }
 </style>

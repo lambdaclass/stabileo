@@ -2,11 +2,11 @@
  * EN 1992-1-1:2004 (Eurocode 2): the Nationally Determined Parameters a design reads, as a set the
  * project can state, and the material values the code derives from fck.
  *
- * Two sets come with the app: the values the code recommends (`EC2_RECOMMENDED`, rows coded
- * `en-1992-1-1`) and those of the UK National Annex to BS EN 1992-1-1 (`EC2_UK`, rows coded
- * `bs-en-1992-1-1`). Neither text is in the repository: the values are the code's own, each with
- * its clause, and a person can change any of them. Units: MPa, m.
+ * Two sets come with the app, each read from its code profile (`lib/code-profiles/profiles/rc/`):
+ * the values the code recommends (`EC2_RECOMMENDED`, rows coded `en-1992-1-1`) and those of the UK
+ * National Annex to BS EN 1992-1-1 (`EC2_UK`, rows coded `bs-en-1992-1-1`). Units: MPa, m.
  */
+export { EC2_RECOMMENDED, EC2_UK } from './ec2-parameter-sets';
 
 export interface Ec2Params {
   /** Row code: `en-1992-1-1` or `bs-en-1992-1-1`. */
@@ -27,6 +27,7 @@ export interface Ec2Params {
   nu1Factor: number;
   /** Largest neutral axis depth over d without moment redistribution, for fck ≤ 50 and above (5.5(4), δ = 1). */
   xuLimitLow: number; xuLimitHigh: number;
+  highStrengthDuctilityNumerator?: number;
   /** Minimum tension steel, 9.2.1.1(1): max(minFctm·fctm/fyk; minAbs)·bt·d. Maximum, 9.2.1.1(3): maxRatio·Ac. */
   beamMinFctm: number; beamMinAbs: number; beamMaxRatio: number;
   /** Minimum links ratio coefficient, ρw,min = coeff·√fck/fyk (9.2.2(5)); largest link spacing over d (9.2.2(6)). */
@@ -39,37 +40,26 @@ export interface Ec2Params {
   es: number;
 }
 
-export const EC2_RECOMMENDED: Ec2Params = {
-  code: 'en-1992-1-1',
-  gammaC: 1.5, gammaS: 1.15,
-  alphaCC: 1.0, alphaCCShear: 1.0, alphaCT: 1.0,
-  crdc: 0.18 / 1.5, k1: 0.15, vminCoeff: 0.035,
-  cotThetaMin: 1, cotThetaMax: 2.5,
-  nu1Factor: 1,
-  xuLimitLow: 0.45, xuLimitHigh: 0.35,
-  beamMinFctm: 0.26, beamMinAbs: 0.0013, beamMaxRatio: 0.04,
-  linkMinCoeff: 0.08, linkMaxSpacing: 0.75,
-  colMinN: 0.1, colMinAbs: 0.002, colMaxRatio: 0.04,
-  lambdaLimCoeff: 20,
-  es: 200000,
-};
-
-/**
- * UK National Annex to BS EN 1992-1-1:
- *   · αcc = 0,85 for flexure and axial load (NA to 3.1.6(1)P); 1,0 for the other phenomena, here shear;
- *   · γc = 1,5 and γs = 1,15 (NA to 2.4.2.4(1)), as recommended;
- *   · CRd,c = 0,18/γc, k1 = 0,15, vmin = 0,035·k^1,5·fck^0,5 (NA to 6.2.2(1)), as recommended;
- *   · 1 ≤ cotθ ≤ 2,5 (NA to 6.2.3(2)), as recommended;
- *   · ν1 = ν (NA to 6.2.3(3) for fywd ≤ 0,8·fyk), as recommended;
- *   · minimum and maximum steel of 9.2.1.1 and 9.5.2, ρw,min and the link spacing of 9.2.2 as recommended.
- */
-export const EC2_UK: Ec2Params = { ...EC2_RECOMMENDED, code: 'bs-en-1992-1-1', alphaCC: 0.85, alphaCCShear: 1.0 };
-
 export interface Ec2Material {
   fcd: number; fcdShear: number; fctm: number; fcm: number; ecm: number;
   fyd: number; eyd: number;
   /** Rectangular block (3.1.7(3)): depth factor λ, strength factor η; ultimate strain εcu3 and εc3. */
   lambda: number; eta: number; ecu3: number; ec3: number;
+}
+
+const ultimateConcreteStrain = (fck: number) =>
+  fck <= 50 ? 0.0035 : (2.6 + 35 * ((90 - fck) / 100) ** 4) / 1000;
+
+const releasedHighStrengthNumerators: Readonly<Partial<Record<string, number>>> = {
+  'en-1992-1-1': (1 - 0.54) / 1.25,
+  'bs-en-1992-1-1': 1 - 0.4,
+};
+
+export function ec2NeutralAxisLimit(fck: number, params: Ec2Params): number {
+  if (fck <= 50) return params.xuLimitLow;
+  const numerator = params.highStrengthDuctilityNumerator ?? releasedHighStrengthNumerators[params.code];
+  if (numerator === undefined) return params.xuLimitHigh;
+  return numerator / (0.6 + 0.0014 / ultimateConcreteStrain(fck));
 }
 
 /** Material values of EN 1992-1-1 Table 3.1 and 3.1.7(3), with the set's partial factors. MPa. */
@@ -80,7 +70,7 @@ export function ec2Material(fck: number, fyk: number, p: Ec2Params): Ec2Material
   const high = fck > 50;
   const lambda = high ? 0.8 - (fck - 50) / 400 : 0.8;
   const eta = high ? 1 - (fck - 50) / 200 : 1;
-  const ecu3 = high ? (2.6 + 35 * ((90 - fck) / 100) ** 4) / 1000 : 0.0035;
+  const ecu3 = ultimateConcreteStrain(fck);
   const ec3 = high ? (1.75 + 0.55 * ((fck - 50) / 40)) / 1000 : 0.00175;
   const fyd = fyk / p.gammaS;
   return { fcd: (p.alphaCC * fck) / p.gammaC, fcdShear: (p.alphaCCShear * fck) / p.gammaC, fctm, fcm, ecm, fyd, eyd: fyd / p.es, lambda, eta, ecu3, ec3 };

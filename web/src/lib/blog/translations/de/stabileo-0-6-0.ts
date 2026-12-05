@@ -167,7 +167,7 @@ const body: PostBody = {
         ],
         [
           "65",
-          "Ungültige eingefrorene Kontakte und Seilberechnungen als Stäbe werden zurückgehalten"
+          "Der Löser lehnt ungültige eingefrorene Kontakte und Seilberechnungen als Stäbe ab"
         ],
         [
           "66",
@@ -195,7 +195,7 @@ const body: PostBody = {
         ],
         [
           "73",
-          "Die Modalanalyse erhält den physikalischen Massenraum"
+          "Die Modalanalyse erhält den Bildraum der Massenmatrix"
         ],
         [
           "75",

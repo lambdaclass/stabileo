@@ -1,0 +1,3 @@
+# Out-of-plane check of a wall's end strips
+
+Rerun wall design. The out-of-plane check of the vertical bars took a metre strip at the wall's average axial force Pu/L, even when the in-plane moment Mu puts one end of the wall in tension and the other in more compression. A strip at a tensile end has a lower out-of-plane capacity than the average strip, so a wall could pass that check while its end strip did not. Each end strip is now checked at Pu/L ± 6·Mu/L² (the linear distribution over the wall's length), and the worse of the two governs. Walls with no in-plane moment are unchanged. The same check is applied in the CIRSOC 201, ACI 318, EC2 and TS 500 sheets.

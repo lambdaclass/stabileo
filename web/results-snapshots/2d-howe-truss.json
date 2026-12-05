@@ -1,6 +1,6 @@
 {
   "case": "2d-howe-truss",
-  "covers": "2D truss",
+  "covers": "2D truss, Pratt web",
   "format": 2,
   "values": {
     "base.allZero": false,

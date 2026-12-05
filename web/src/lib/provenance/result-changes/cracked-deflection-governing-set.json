@@ -1,0 +1,51 @@
+{
+  "id": "cracked-deflection-governing-set",
+  "date": "2026-12-01",
+  "prs": [
+    2670
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "concreteMembers"
+    ]
+  },
+  "title": {
+    "en": "Cracked beam deflection under the governing service set",
+    "es": "Flecha de viga fisurada bajo el estado de servicio que gobierna",
+    "pt": "Flecha de viga fissurada sob a combinação de serviço que governa",
+    "de": "Durchbiegung gerissener Balken unter der maßgebenden Gebrauchskombination",
+    "fr": "Flèche de poutre fissurée sous la combinaison de service déterminante",
+    "tr": "Çatlamış kiriş sehiminde belirleyici kullanım yükü kümesi",
+    "zh": "开裂梁挠度按控制性正常使用荷载组计算",
+    "hu": "Berepedt gerenda lehajlása a mértékadó használati teherkombinációra",
+    "ar": "ترخيم الكمرة المتشققة تحت مجموعة أحمال الخدمة الحاكمة",
+    "hi": "नियंत्रक सेवा भार समूह के अंतर्गत दरारयुक्त बीम विक्षेप",
+    "id": "Lendutan balok retak pada kombinasi layan yang menentukan",
+    "it": "Freccia della trave fessurata sotto la combinazione di esercizio determinante",
+    "ja": "支配的な使用荷重組合せによるひび割れ梁のたわみ",
+    "ko": "지배적인 사용하중 조합에서의 균열 보 처짐",
+    "ru": "Прогиб балки с трещинами при определяющем эксплуатационном сочетании"
+  },
+  "explanation": {
+    "en": "Recheck reinforced concrete beam deflections. A cracked beam was read under the service set with the largest gross deflection, then scaled by Ig/Ie. Each service set is now read on its own cracked section and the largest long-term deflection governs.",
+    "es": "Vuelva a verificar las flechas de las vigas de hormigón armado. Una viga fisurada se leía bajo el estado de servicio de mayor flecha bruta y luego se escalaba por Ig/Ie. Ahora cada estado de servicio se lee con su propia sección fisurada y gobierna la mayor flecha a largo plazo.",
+    "pt": "Verifique novamente as flechas das vigas de concreto armado. Uma viga fissurada era lida sob a combinação de serviço de maior flecha bruta e depois escalada por Ig/Ie. Agora cada combinação de serviço é lida com sua própria seção fissurada e governa a maior flecha de longo prazo.",
+    "de": "Durchbiegungen von Stahlbetonbalken erneut prüfen. Ein gerissener Balken wurde unter der Gebrauchskombination mit der größten Durchbiegung am Bruttoquerschnitt gelesen und dann mit Ig/Ie skaliert. Jetzt wird jede Kombination an ihrem eigenen gerissenen Querschnitt gelesen; die größte Langzeitdurchbiegung ist maßgebend.",
+    "fr": "Revérifiez les flèches des poutres en béton armé. Une poutre fissurée était lue sous la combinaison de service de plus grande flèche brute, puis multipliée par Ig/Ie. Chaque combinaison est maintenant lue sur sa propre section fissurée et la plus grande flèche à long terme gouverne.",
+    "tr": "Betonarme kiriş sehimlerini yeniden kontrol edin. Çatlamış bir kiriş, brüt kesitte en büyük sehimi veren kullanım kümesiyle okunup Ig/Ie ile ölçekleniyordu. Artık her kullanım kümesi kendi çatlamış kesitiyle okunur ve en büyük uzun süreli sehim belirleyicidir.",
+    "zh": "请重新验算钢筋混凝土梁挠度。开裂梁此前按毛截面挠度最大的正常使用荷载组读取，再乘以 Ig/Ie。现在每个荷载组按其自身的开裂截面计算，取最大的长期挠度控制。",
+    "hu": "Ellenőrizze újra a vasbeton gerendák lehajlását. Berepedt gerendánál a bruttó keresztmetszeten legnagyobb lehajlást adó használati kombinációt olvasta, majd Ig/Ie-vel skálázta. Most minden kombinációt a saját berepedt keresztmetszetén olvas, és a legnagyobb hosszú idejű lehajlás a mértékadó.",
+    "ar": "أعد فحص ترخيم الكمرات الخرسانية المسلحة. كانت الكمرة المتشققة تُقرأ تحت مجموعة الخدمة ذات أكبر ترخيم للمقطع الإجمالي ثم تُضرب في Ig/Ie. الآن تُقرأ كل مجموعة على مقطعها المتشقق الخاص ويحكم أكبر ترخيم طويل الأمد.",
+    "hi": "प्रबलित कंक्रीट बीम के विक्षेप दोबारा जाँचें। दरारयुक्त बीम को सकल खंड पर सबसे बड़े विक्षेप वाले सेवा समूह के अंतर्गत पढ़कर Ig/Ie से गुणा किया जाता था। अब प्रत्येक सेवा समूह अपने दरारयुक्त खंड पर पढ़ा जाता है और सबसे बड़ा दीर्घकालिक विक्षेप नियंत्रक है।",
+    "id": "Periksa ulang lendutan balok beton bertulang. Balok retak dibaca pada kombinasi layan dengan lendutan bruto terbesar lalu dikalikan Ig/Ie. Kini setiap kombinasi layan dibaca pada penampang retaknya sendiri dan lendutan jangka panjang terbesar yang menentukan.",
+    "it": "Ricontrollare le frecce delle travi in cemento armato. Una trave fessurata veniva letta sotto la combinazione di esercizio con la freccia lorda maggiore e poi scalata per Ig/Ie. Ora ogni combinazione è letta sulla propria sezione fessurata e governa la freccia a lungo termine maggiore.",
+    "ja": "鉄筋コンクリート梁のたわみを再確認してください。ひび割れ梁は全断面たわみが最大の使用荷重組合せで読み取り、Ig/Ie を乗じていました。現在は各組合せをそれぞれのひび割れ断面で読み取り、最大の長期たわみが支配します。",
+    "ko": "철근콘크리트 보의 처짐을 다시 검토하십시오. 균열 보는 총단면 처짐이 가장 큰 사용하중 조합으로 읽은 뒤 Ig/Ie를 곱했습니다. 이제 각 조합을 자체 균열 단면으로 읽고 가장 큰 장기 처짐이 지배합니다.",
+    "ru": "Перепроверьте прогибы железобетонных балок. Балка с трещинами читалась при эксплуатационном сочетании с наибольшим прогибом брутто-сечения и затем умножалась на Ig/Ie. Теперь каждое сочетание читается на собственном сечении с трещинами, и определяющим является наибольший длительный прогиб."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-12-cracked-deflection-governing-set.md",
+    "heading": "Cracked beam deflection under the governing service set"
+  }
+}

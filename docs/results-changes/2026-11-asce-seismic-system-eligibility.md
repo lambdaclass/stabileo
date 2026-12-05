@@ -1,0 +1,3 @@
+# ASCE seismic system eligibility
+
+The US seismic generator previously reported the design category while applying the chosen system coefficients independently of that category or height. It now enforces the ordinary limits of Table 12.2-1 before generating base shear or nodal forces. An alternative system or an exception requiring separate qualification cannot be verified from coefficients alone. Review stored US seismic cases, confirm the force-resisting system and height, and regenerate the loads before using the results. [ASCE/SEI 7-22, Table 12.2-1 and §12.2.5](https://doi.org/10.1061/9780784415788)

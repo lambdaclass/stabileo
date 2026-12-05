@@ -89,8 +89,8 @@ describe('RC design baseline — the flagship frame, member by member', () => {
       });
       return createHash('sha256').update(result).digest('hex');
     };
-    expect(digest(false), 'raw secondary shear demand').toBe('f03e7eb0f2ae193ca387a0045305b1a1a1068516c93027e2c7c7899ebe8fb1e9');
-    expect(digest(true), 'main baseline with its secondary shear rounding').toBe('0eed6c25fca6643ed788227fb75211db6f2748fdf99b1f8334a5d2dc5b4686dc');
+    expect(digest(false), 'raw secondary shear demand').toBe('257e257f92ec62ed6675c98318331239c7c9a4c26a69bd0633957ebd0acc05a5');
+    expect(digest(true), 'secondary shear demand rounded to 0.01').toBe('c4354a7a0e542efa43bdb2d7ef4e00ba856d789a72921620b66f98e537e1a2ef');
   });
 
   it('#2338 shear-depth containment never reopens an exhausted flagship search', () => {
@@ -490,4 +490,4 @@ describe('RC design baseline — the flagship frame, member by member', () => {
 // and the other seven stay exhausted. 173, 347 and 350 change bars and stay verified (347 and
 // 350: bottom 7Ø12 → 5Ø25). Utilization moved on 85 (57 up, 28 down, −0,224 to +0,032); the
 // worst stays 0,998. The counts are 372 verified, 23 exhausted, 13 provisional.
-const RECORDED_FINGERPRINT = 'd213b9e2e1f52c8a';
+const RECORDED_FINGERPRINT = 'afa836897bcf329b';

@@ -9,6 +9,7 @@
  * is pickable (`raycast` is a no-op), so the pointer keeps finding the model's nodes under it.
  */
 import * as THREE from 'three';
+import { ink3 } from '../theme/ink';
 import type { Affine, Vec3 } from '../model/edit/affine';
 import type { Fragment } from '../model/edit/fragment';
 import { disposeObject } from './selection-helpers';
@@ -64,7 +65,7 @@ export class PlacementGhost {
 
     const sg = new THREE.BufferGeometry();
     sg.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0], 3));
-    this.snap = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 16, sizeAttenuation: false, depthTest: false, transparent: true, opacity: 0.9 }));
+    this.snap = new THREE.Points(sg, new THREE.PointsMaterial({ color: ink3(0xffffff), size: 16, sizeAttenuation: false, depthTest: false, transparent: true, opacity: 0.9 }));
     this.snap.raycast = noRaycast;
     this.snap.frustumCulled = false;
     this.snap.visible = false;

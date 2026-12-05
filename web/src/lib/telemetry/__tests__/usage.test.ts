@@ -65,6 +65,31 @@ describe('anonymous usage', () => {
     expect(sent[0].body.install_id).toBe(storage.get(INSTALL_ID_KEY));
   });
 
+  it('renews an installation id that is thirteen months old, and dates one kept before dates were', async () => {
+    storage.set('stabileo-install-id', 'old-install-id-0001');
+    storage.set('stabileo-install-id-at', String(Date.now() - 396 * 24 * 3600_000));
+    const { usageConsent, trackUsage, flushUsage, setUsageContext, INSTALL_ID_KEY, INSTALL_ID_AT_KEY } = await load();
+    setUsageContext(ON);
+    usageConsent.set('granted');
+    trackUsage('solve', { outcome: 'ok' });
+    await flushUsage();
+    expect(sent[0].body.install_id).not.toBe('old-install-id-0001');
+    expect(storage.get(INSTALL_ID_KEY)).toBe(sent[0].body.install_id);
+    expect(Number(storage.get(INSTALL_ID_AT_KEY))).toBeGreaterThan(Date.now() - 60_000);
+  });
+
+  it('forgets the installation id when the person stops sharing', async () => {
+    const { usageConsent, trackUsage, flushUsage, setUsageContext, INSTALL_ID_KEY, INSTALL_ID_AT_KEY } = await load();
+    setUsageContext(ON);
+    usageConsent.set('granted');
+    trackUsage('solve', { outcome: 'ok' });
+    await flushUsage();
+    expect(storage.has(INSTALL_ID_KEY)).toBe(true);
+    usageConsent.set('denied');
+    expect(storage.has(INSTALL_ID_KEY)).toBe(false);
+    expect(storage.has(INSTALL_ID_AT_KEY)).toBe(false);
+  });
+
   it('drops what was held when the person declines', async () => {
     const { usageConsent, trackUsage, flushUsage, setUsageContext, heldUsage, pendingUsage } = await load();
     setUsageContext(ON);
@@ -149,6 +174,32 @@ describe('anonymous usage', () => {
       note: 'x'.repeat(200),
     });
     expect(props).toEqual({ tool: 'member', ms: 4, dim3: true, note: 'x'.repeat(120) });
+  });
+
+  it('tags every event with the workspace dimension, unless the event already says it', async () => {
+    const { usageConsent, trackUsage, setUsageContext, pendingUsage } = await load();
+    let space = false;
+    setUsageContext({ ...ON, space: () => space });
+    usageConsent.set('granted');
+
+    trackUsage('tool.select', { tool: 'member' });
+    space = true;
+    trackUsage('advanced.open', { analysis: 'modal' });
+    trackUsage('example.open', { example: 'portal-frame', dim3: false });
+
+    expect(pendingUsage().map((e) => e.props)).toEqual([
+      { tool: 'member', dim3: false },
+      { analysis: 'modal', dim3: true },
+      { example: 'portal-frame', dim3: false },
+    ]);
+  });
+
+  it('without a dimension in the context, sends the props as given', async () => {
+    const { usageConsent, trackUsage, setUsageContext, pendingUsage } = await load();
+    setUsageContext(ON);
+    usageConsent.set('granted');
+    trackUsage('export', { format: 'csv' });
+    expect(pendingUsage()[0].props).toEqual({ format: 'csv' });
   });
 
   it('ignores malformed event names', async () => {

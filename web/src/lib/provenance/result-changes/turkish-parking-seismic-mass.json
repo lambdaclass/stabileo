@@ -1,0 +1,40 @@
+{
+  "id": "turkish-parking-seismic-mass",
+  "date": "2026-11-28",
+  "prs": [
+    2670
+  ],
+  "area": "loads",
+  "when": {
+    "all": [
+      "generatedSeismicLoads",
+      "turkishParkingOccupancy"
+    ]
+  },
+  "title": {
+    "en": "Seismic mass of Turkish car parks",
+    "es": "Masa sísmica de los estacionamientos en Turquía",
+    "pt": "Massa sísmica de estacionamentos na Turquia",
+    "de": "Erdbebenmasse türkischer Parkhäuser",
+    "fr": "Masse sismique des parkings en Turquie",
+    "tr": "Otoparkların deprem kütlesi",
+    "hu": "Török parkolók szeizmikus tömege",
+    "it": "Massa sismica dei parcheggi turchi",
+    "zh": "土耳其停车场的地震质量"
+  },
+  "explanation": {
+    "en": "Regenerate seismic loads for car parks. TBDY 2018 Table 4.3 includes 30% of their live load in the mass.",
+    "es": "Genere de nuevo las cargas sísmicas del estacionamiento. La tabla 4.3 de TBDY 2018 incluye el 30 % de su sobrecarga en la masa.",
+    "pt": "Gere novamente as cargas sísmicas do estacionamento. A tabela 4.3 da TBDY 2018 inclui 30% da sobrecarga na massa.",
+    "de": "Erdbebenlasten für Parkhäuser neu erzeugen. Nach TBDY 2018 Tabelle 4.3 gehen 30 % ihrer Nutzlast in die Masse ein.",
+    "fr": "Régénérez les charges sismiques du parking. Le tableau 4.3 du TBDY 2018 inclut 30 % de sa charge d’exploitation dans la masse.",
+    "tr": "Otoparkın deprem yüklerini yeniden üretin. TBDY 2018 Tablo 4.3 uyarınca hareketli yükün %30’u kütleye katılır.",
+    "hu": "Számítsa újra a parkoló szeizmikus terheit. A TBDY 2018 4.3. táblázata szerint a hasznos teher 30%-a veendő figyelembe a tömegben.",
+    "it": "Rigenerare i carichi sismici per i parcheggi. La Tabella 4.3 della TBDY 2018 include nella massa il 30% del loro carico variabile.",
+    "zh": "请重新生成停车场的地震荷载。根据 TBDY 2018 表 4.3，停车场活荷载的 30% 计入地震质量。"
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-turkish-parking-seismic-mass.md",
+    "heading": "Seismic mass of Turkish car parks"
+  }
+}
