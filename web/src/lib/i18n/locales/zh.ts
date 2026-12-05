@@ -17708,6 +17708,7 @@ const zh: Translations = {
   "bridge.loads.bearingLength": "沿梁向支座长度",
   "bridge.loads.endSteel": "梁端底部钢筋",
   "bridge.issue.girderEnd": "请检查梁端：超出支座的长度、支座长度和梁端钢筋。",
+  "bridge.results.solvingModel": "同时求解模型，用于内力图、应力、表格和导出……",
 };
 
 export default zh;

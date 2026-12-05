@@ -17684,6 +17684,7 @@ const it: Translations = {
   "bridge.loads.bearingLength": "Lunghezza dell'appoggio lungo la trave",
   "bridge.loads.endSteel": "Barre inferiori alle estremità della trave",
   "bridge.issue.girderEnd": "Controlla le estremità delle travi: lo sbalzo oltre l'appoggio, la lunghezza dell'appoggio e le barre di estremità.",
+  "bridge.results.solvingModel": "Calcolo anche del modello, per i diagrammi, le tensioni, le tabelle e le esportazioni…",
 };
 
 export default it;

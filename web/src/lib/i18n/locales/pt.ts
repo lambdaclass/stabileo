@@ -17775,5 +17775,6 @@ const pt: Translations = {
   "bridge.loads.bearingLength": "Comprimento do apoio ao longo da viga",
   "bridge.loads.endSteel": "Barras inferiores nas extremidades da viga",
   "bridge.issue.girderEnd": "Revise as extremidades das vigas: o balanço além do apoio, o comprimento do apoio e as barras das extremidades.",
+  "bridge.results.solvingModel": "Resolvendo também o modelo, para os diagramas, as tensões, as tabelas e as exportações…",
 };
 export default pt;

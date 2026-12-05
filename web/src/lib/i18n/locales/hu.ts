@@ -17684,6 +17684,7 @@ const hu: Translations = {
   "bridge.loads.bearingLength": "Saru hossza a tartó mentén",
   "bridge.loads.endSteel": "Alsó betétek a tartóvégeken",
   "bridge.issue.girderEnd": "Ellenőrizze a tartóvégeket: a saru utáni túlnyúlást, a saru hosszát és a végbetéteket.",
+  "bridge.results.solvingModel": "A modell számítása is folyik, az ábrákhoz, feszültségekhez, táblázatokhoz és exportokhoz…",
 };
 
 export default hu;

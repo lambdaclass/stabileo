@@ -18133,5 +18133,6 @@ const en: Record<string, string> = {
   "bridge.loads.bearingLength": "Bearing length along girder",
   "bridge.loads.endSteel": "Bottom bars at girder ends",
   "bridge.issue.girderEnd": "Check the girder ends: their overhang past the bearing, the bearing's length and the end bars.",
+  "bridge.results.solvingModel": "Solving the model as well, for the diagrams, stresses, tables and exports…",
 };
 export default en;

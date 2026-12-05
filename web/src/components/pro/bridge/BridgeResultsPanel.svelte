@@ -70,6 +70,7 @@
     <p class="pk-hint" data-testid="bridge-results-meta">{tp('bridge.results.meta', { lanes: r.lanes, ms: Math.round(r.ms), lines: r.lines.length })}</p>
     <button class="pk-btn" onclick={report} data-testid="bridge-report">{t('bridge.results.report')}</button>
     {#if !bridgeUi.current}<p class="pk-warn" data-testid="bridge-stale">{t('bridge.results.stale')}</p>{/if}
+    {#if bridgeUi.solvingModel}<Hint text={t('bridge.results.solvingModel')} />{/if}
   {/if}
 </section>
 

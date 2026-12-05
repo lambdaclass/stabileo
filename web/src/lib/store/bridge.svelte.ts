@@ -8,6 +8,7 @@ import { t, tp } from '../i18n';
 import { applyBridge, bridgeData, missingFromModel, type BridgeMap } from '../bridge/apply';
 import { uiStore } from './ui.svelte';
 import { analyzeBridge, type BridgeResults } from '../bridge/analysis';
+import { runGlobalSolve } from '../engine/live-calc';
 import { checkGirders, type GirderCheck } from '../bridge/checks';
 import { checkDeckLines } from '../bridge/checks-deck';
 import { defaultBridgeSpec, specIssues, type BridgeSpec, type SpecIssue } from '../bridge/spec';
@@ -38,6 +39,8 @@ class BridgeUi {
   checks = $state<GirderCheck[]>([]);
   running = $state(false);
   progress = $state(0);
+  /** The model's own solve after the bridge's, which gives the diagrams, stresses, tables and exports. */
+  solvingModel = $state(false);
   error = $state<string | null>(null);
   /** What of the bridge was deleted from the model by hand when the last run was refused for it. */
   missing = $state<{ nodes: number; elements: number } | null>(null);
@@ -71,7 +74,7 @@ class BridgeUi {
     this.focus = s?.focus ?? 0;
     this.seen = s ? JSON.stringify(bridgeData()?.spec ?? null) : 'null';
     this.results = null; this.checks = []; this.resultsFor = '';
-    this.running = false; this.progress = 0; this.error = null; this.missing = null;
+    this.running = false; this.solvingModel = false; this.progress = 0; this.error = null; this.missing = null;
     this.dock = false; this.hot = null;
   }
 
@@ -94,7 +97,7 @@ class BridgeUi {
   apply(): BridgeMap | null {
     if (this.issues.length) return null;
     this.session++;
-    this.running = false; this.progress = 0;
+    this.running = false; this.solvingModel = false; this.progress = 0;
     this.missing = null; this.error = null;
     const spec = clone($state.snapshot(this.draft) as BridgeSpec);
     const map = applyBridge(spec, caseNames(), t('bridge.title'));
@@ -147,9 +150,15 @@ class BridgeUi {
       this.focus = Math.min(this.focus, Math.max(0, this.checks.length - 1));
     } catch (e) {
       if (session === this.session) this.error = e instanceof Error ? e.message : String(e);
+      return;
     } finally {
       if (session === this.session) this.running = false;
     }
+    if (session !== this.session) return;
+    this.solvingModel = true;
+    try { await runGlobalSolve(); }
+    catch (e) { uiStore.toast(e instanceof Error ? e.message : String(e), 'error'); }
+    finally { this.solvingModel = false; }
   }
 
   /** The results answer the model as it stands. */

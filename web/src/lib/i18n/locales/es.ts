@@ -18122,5 +18122,6 @@ const es: Record<string, string> = {
   "bridge.loads.bearingLength": "Largo del apoyo a lo largo de la viga",
   "bridge.loads.endSteel": "Barras inferiores en los extremos de la viga",
   "bridge.issue.girderEnd": "Revisá los extremos de las vigas: lo que sobresalen del apoyo, el largo del apoyo y las barras de los extremos.",
+  "bridge.results.solvingModel": "Resolviendo también el modelo, para los diagramas, las tensiones, las tablas y las exportaciones…",
 };
 export default es;

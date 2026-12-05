@@ -17970,6 +17970,7 @@ const de: Translations = {
   "bridge.loads.bearingLength": "Lagerlänge in Trägerrichtung",
   "bridge.loads.endSteel": "Untere Stäbe an den Trägerenden",
   "bridge.issue.girderEnd": "Prüfen Sie die Trägerenden: Überstand über das Lager, Lagerlänge und Endstäbe.",
+  "bridge.results.solvingModel": "Das Modell wird ebenfalls berechnet, für Schnittgrößenverläufe, Spannungen, Tabellen und Exporte…",
 };
 
 export default de;

@@ -17971,6 +17971,7 @@ const tr: Translations = {
   "bridge.loads.bearingLength": "Kiriş boyunca mesnet uzunluğu",
   "bridge.loads.endSteel": "Kiriş uçlarında alt donatı",
   "bridge.issue.girderEnd": "Kiriş uçlarını kontrol edin: mesnetten taşma, mesnet uzunluğu ve uç donatıları.",
+  "bridge.results.solvingModel": "Diyagramlar, gerilmeler, tablolar ve dışa aktarımlar için model de çözülüyor…",
 };
 
 export default tr;

@@ -17970,6 +17970,7 @@ const fr: Translations = {
   "bridge.loads.bearingLength": "Longueur d'appui le long de la poutre",
   "bridge.loads.endSteel": "Barres inférieures aux extrémités de la poutre",
   "bridge.issue.girderEnd": "Vérifiez les extrémités des poutres : leur débord au-delà de l'appui, la longueur d'appui et les barres d'extrémité.",
+  "bridge.results.solvingModel": "Calcul du modèle également, pour les diagrammes, les contraintes, les tableaux et les exports…",
 };
 
 export default fr;

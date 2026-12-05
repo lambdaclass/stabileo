@@ -71,6 +71,11 @@ test.describe('@smoke bridge mode', () => {
     await page.getByTestId('bridge-code-aashto').click();
     await expect(page.getByTestId('bridge-vehicle')).toContainText('HL-93');
     await expect(page.getByTestId('bridge-dirty')).toBeVisible();
+
+    await page.getByTestId('pr-stage-analyse').click();
+    await expect(page.getByTestId('pr-cmd-deformed')).toBeEnabled({ timeout: 60_000 });
+    await page.getByTestId('pr-cmd-momentY').click();
+    await expect.poll(() => page.evaluate(() => window.__stabileo.diagramType())).toBe('momentY');
   });
 
   test('post-tensions a two-span box deck and checks it along the bridge', async ({ pro: page }) => {
