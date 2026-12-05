@@ -460,7 +460,7 @@ const ja: FerrariStrings = {
   restart: "リプレイを再開",
   step: "経路サンプル",
   failed: "ライブ計算に失敗しました。最後に表示したデータを保持しています。",
-  path: "Evenwichtspad van de booglengtesolver",
+  path: "本番ソルバーの弧長法経路",
   theta: "隅角部の回転角 (rad)",
   lambda: "荷重係数 λ",
   viewer: "Roorda フレームの変位",
