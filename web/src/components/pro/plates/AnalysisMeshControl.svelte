@@ -5,10 +5,9 @@
    */
   import { t, tp } from '../../../lib/i18n';
   import { meshBeforeAnalysis, plateMeshSummary } from '../../../lib/store/physical-plates';
-  import { keptWhileMeshing } from '../../../lib/store/mesh-progress.svelte';
   import PlateMeshDialog from './PlateMeshDialog.svelte';
 
-  const info = $derived.by(keptWhileMeshing(plateMeshSummary));
+  const info = $derived.by(plateMeshSummary);
   let open = $state(false);
 </script>
 
