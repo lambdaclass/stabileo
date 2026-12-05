@@ -516,7 +516,7 @@ const ko: Strings = {
   defaults: '기준값은 튜토리얼 자체의 매개변수(1 MN, 186 m, μ = 0.2)에 대한 것입니다.',
   coordinates: '실제 축척, x는 해저를 따르고 z는 위쪽, 단위는 미터. 색상: 휨모멘트.',
   cantileverNote: '1 m 캔틸레버의 끝단에 가로로 1000 N 힘이 작용하며, 열 단계로 나누어 가합니다.',
-  inputs: '입력 파일', code: 'Reference code (BSD-3-Clause)',
+  inputs: '입력 파일', code: '참조 코드 (BSD-3-Clause)',
   tableIntro: '논문의 그림은 비교하지 않았습니다. 전문을 볼 수 없었기 때문입니다. 기준은 저자의 코드인 GIRAFFE와 함께 발표된 결과, 캔틸레버에 대한 독립적인 정확해, 라이저에 대한 해석적 현수선입니다. 차이는 비교한 모든 것 중 최댓값입니다. 그림에 대한 캔틸레버의 열 증분, 모멘트와 전단에 대한 라이저의 134개 요소, 그리고 선의 늘어진 부분 전체입니다.',
   table: { quantity: '항목', reference: '기준', ours: 'Stabileo', difference: '최대 차이', tolerance: '허용오차' },
   sources: { figure: 'GIRAFFE, 가이드의 Figure 1-6', exact: '정확한 로드 해, 독립적', giraffe: 'GIRAFFE, 튜토리얼 16 결과', catenary: '해석적 탄성 현수선' } as Record<string, string>,

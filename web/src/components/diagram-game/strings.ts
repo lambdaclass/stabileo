@@ -1301,7 +1301,7 @@ const ko: Record<Key, string> = {
   autoNextHelp: '답할 때마다 다음 라운드로 자동으로 넘어갑니다. 카드를 눌러 멈추고 이유를 읽을 수 있습니다.',
   score: '점수',
   best: '최고',
-  level: 'Level',
+  level: '레벨',
   lives: '생명',
   streak: '연속',
   livesLeft: '생명 {n}개 남음',
