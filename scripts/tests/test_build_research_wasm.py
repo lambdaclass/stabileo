@@ -18,10 +18,8 @@ PARITY = importlib.util.spec_from_file_location('production_parity', ROOT / 'scr
 parity = importlib.util.module_from_spec(PARITY)
 PARITY.loader.exec_module(parity)
 ALL = ['shauer-2025', 'andreassen-2011', 'biggins-2026', 'grossman-2026', 'pastrana-2026', 'fairclough-2026']
-DROP_FINISHED_JOBS = ('() { if [[ $1 == -n ]]; then shift; local var= live=() p; '
-                      'if [[ $1 == -p ]]; then var=$2; shift 2; fi; '
-                      'while live=(); for p in "$@"; do kill -0 "$p" 2>/dev/null && live+=("$p"); done; (( ${#live[@]} == $# )); do sleep 0.05; done; '
-                      'builtin wait -n ${var:+-p "$var"} "${live[@]}"; return; fi; builtin wait "$@"; }')
+LOSE_PID_STATUS = ('() { if [[ $0 == */build-research-wasm.sh ]] && (( $# == 1 )) && [[ $1 =~ ^[0-9]+$ ]]; then builtin wait "$1" 2>/dev/null; '
+                   'echo "wait $1" >> "$WAIT_STUB_RECORD"; return 127; fi; builtin wait "$@"; }')
 
 
 def step_env(workflow, step_id):
@@ -47,7 +45,7 @@ def step_env(workflow, step_id):
 
 
 class BuildResearchWasm(unittest.TestCase):
-    def run_script(self, bundles, fail=(), target=None, jobs=None, cargo_jobs=None, seconds=2, nproc=None, first_fails_late=False, lose_finished=False, drop_finished=False):
+    def run_script(self, bundles, fail=(), target=None, jobs=None, cargo_jobs=None, seconds=2, nproc=None, first_fails_late=False, lose_pid_status=False):
         with tempfile.TemporaryDirectory() as directory:
             record = pathlib.Path(directory) / 'record'
             fake = pathlib.Path(directory) / 'fake'
@@ -57,8 +55,9 @@ class BuildResearchWasm(unittest.TestCase):
 if [[ $1 == cargo ]]; then echo "fetch $*" >> {record}; exit 0; fi
 shift
 target=
-jobs=none
+jobs=${{CARGO_BUILD_JOBS-none}}
 while [[ $1 == *=* ]]; do [[ $1 == CARGO_TARGET_DIR=* ]] && target=${{1#*=}}; [[ $1 == CARGO_BUILD_JOBS=* ]] && jobs=${{1#*=}}; shift; done
+jobs=${{jobs:-empty}}
 echo "build $(date +%s.%N) $1 $target" >> {record}
 echo "jobs $1 $jobs" >> {record}
 {late}
@@ -76,10 +75,10 @@ echo "built $1"
                 (stubs / 'nproc').write_text(f'#!/usr/bin/env bash\necho {nproc}\n')
                 (stubs / 'nproc').chmod(0o755)
                 env['PATH'] = f'{stubs}:{env["PATH"]}'
-            if lose_finished:
-                env['BASH_FUNC_wait%%'] = '() { if [[ $1 == -n ]]; then builtin wait "$@"; local code=$?; unset finished; return $code; fi; builtin wait "$@"; }'
-            if drop_finished:
-                env['BASH_FUNC_wait%%'] = DROP_FINISHED_JOBS
+            waits = pathlib.Path(directory) / 'waits'
+            if lose_pid_status:
+                env['BASH_FUNC_wait%%'] = LOSE_PID_STATUS
+                env['WAIT_STUB_RECORD'] = str(waits)
             for name in ('CARGO_TARGET_DIR', 'RESEARCH_BUILD_JOBS', 'CARGO_BUILD_JOBS'):
                 env.pop(name, None)
             if target:
@@ -88,9 +87,11 @@ echo "built $1"
                 env['RESEARCH_BUILD_JOBS'] = jobs
             if cargo_jobs is not None:
                 env['CARGO_BUILD_JOBS'] = cargo_jobs
+            self.parent_cargo_jobs = env.get('CARGO_BUILD_JOBS')
             start = time.monotonic()
             result = subprocess.run([str(SCRIPT), *bundles], cwd=ROOT, env=env, capture_output=True, text=True)
             self.outputs = outputs.read_text().splitlines() if outputs.exists() else []
+            self.waits = waits.read_text().splitlines() if waits.exists() else []
             return result, time.monotonic() - start, record.read_text().splitlines() if record.exists() else []
 
     def test_ci_registers_every_research_bundle_built_by_make(self):
@@ -226,23 +227,27 @@ echo "built $1"
             self.assertEqual(result.returncode, 0, (jobs, result.stdout + result.stderr))
             self.assertEqual(sorted(self.outputs), sorted(f'{name}=ok' for name in ALL), jobs)
 
-    def test_a_reaped_build_whose_pid_wait_does_not_report_keeps_its_status(self):
+    def test_a_build_whose_pid_wait_loses_its_status_keeps_the_status_it_recorded(self):
         failing = ('grossman-2026', 'fairclough-2026')
         for jobs in (None, '1', '2'):
-            result, _, record = self.run_script(ALL, fail=failing, jobs=jobs, seconds=0, lose_finished=True)
+            result, _, record = self.run_script(ALL, fail=failing, jobs=jobs, seconds=0, lose_pid_status=True)
+            self.assertEqual(len(self.waits), len(ALL), (jobs, self.waits))
+            self.assertEqual(len(set(self.waits)), len(ALL), (jobs, self.waits))
             self.assertEqual(result.returncode, 1, (jobs, result.stdout + result.stderr))
             self.assertEqual([line for line in self.groups(result.stdout) if line.startswith('::group::')],
                              [f'::group::{name} ({"FAILED" if name in failing else "ok"})' for name in ALL], jobs)
             self.assertEqual(len([line for line in record if line.startswith('build ')]), len(ALL), jobs)
             self.assertEqual(sorted(self.outputs), sorted(f'{name}=ok' for name in ALL if name not in failing), jobs)
-            result, _, _ = self.run_script(ALL[:3], jobs=jobs, seconds=0, lose_finished=True)
+            result, _, _ = self.run_script(ALL[:3], jobs=jobs, seconds=0, lose_pid_status=True)
+            self.assertEqual(len(self.waits), 3, (jobs, self.waits))
             self.assertEqual(result.returncode, 0, (jobs, result.stdout + result.stderr))
             self.assertEqual([line for line in self.groups(result.stdout) if line.startswith('::group::')],
                              [f'::group::{name} (ok)' for name in ALL[:3]], jobs)
+            self.assertEqual(sorted(self.outputs), sorted(f'{name}=ok' for name in ALL[:3]), jobs)
 
     def test_a_bound_reuses_a_freed_slot_while_a_slow_bundle_still_builds(self):
         others = ['pastrana-2026', 'biggins-2026', 'fairclough-2026']
-        for drop in (False, True):
+        for lose in (False, True):
             with tempfile.TemporaryDirectory() as directory:
                 record = pathlib.Path(directory) / 'record'
                 fake = pathlib.Path(directory) / 'fake'
@@ -269,26 +274,31 @@ touch {directory}/done-$name
                 outputs = pathlib.Path(directory) / 'outputs'
                 env = {**os.environ, 'BUILD_PREFIX': str(fake), 'RETRY_INFRA_DELAY_SECONDS': '0', 'GITHUB_OUTPUT': str(outputs), 'RESEARCH_BUILD_JOBS': '2'}
                 env.pop('CARGO_TARGET_DIR', None)
-                if drop:
-                    env['BASH_FUNC_wait%%'] = DROP_FINISHED_JOBS
+                waits = pathlib.Path(directory) / 'waits'
+                if lose:
+                    env['BASH_FUNC_wait%%'] = LOSE_PID_STATUS
+                    env['WAIT_STUB_RECORD'] = str(waits)
                 result = subprocess.run([str(SCRIPT), 'shauer-2025', *others], cwd=ROOT, env=env, capture_output=True, text=True)
                 lines = record.read_text().splitlines()
-                self.assertEqual(result.returncode, 0, (drop, result.stdout + result.stderr))
-                self.assertIn('end shauer-2025 saw-all', lines, (drop, lines))
+                self.assertEqual(len(waits.read_text().splitlines()) if waits.exists() else 0, 4 if lose else 0, lose)
+                self.assertEqual(result.returncode, 0, (lose, result.stdout + result.stderr))
+                self.assertIn('end shauer-2025 saw-all', lines, (lose, lines))
                 running = peak = 0
                 for line in lines:
                     running += 1 if line.startswith('start ') else -1
                     peak = max(peak, running)
-                self.assertEqual(peak, 2, (drop, lines))
+                self.assertEqual(peak, 2, (lose, lines))
                 self.assertEqual(sorted(line.split()[1] for line in lines if line.startswith('start ')), sorted(['shauer-2025', *others]))
                 self.assertEqual([line for line in self.groups(result.stdout) if line.startswith('::group::')],
-                                 [f'::group::{name} (ok)' for name in ['shauer-2025', *others]], drop)
-                self.assertEqual(sorted(outputs.read_text().splitlines()), sorted(f'{name}=ok' for name in ['shauer-2025', *others]), drop)
+                                 [f'::group::{name} (ok)' for name in ['shauer-2025', *others]], lose)
+                self.assertEqual(sorted(outputs.read_text().splitlines()), sorted(f'{name}=ok' for name in ['shauer-2025', *others]), lose)
 
     def test_without_a_bound_cargo_keeps_its_own_job_count(self):
         for jobs in (None, ''):
-            _, _, record = self.run_script(ALL[:2], jobs=jobs, seconds=0)
-            self.assertEqual({line.split()[2] for line in record if line.startswith('jobs ')}, {'none'})
+            result, _, record = self.run_script(ALL[:2], jobs=jobs, seconds=0)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIsNone(self.parent_cargo_jobs)
+            self.assertEqual([line.split()[2] for line in record if line.startswith('jobs ')], ['none', 'none'])
 
     def test_an_empty_bound_builds_every_bundle_at_once(self):
         result, _, record = self.run_script(ALL, jobs='', seconds=1)
