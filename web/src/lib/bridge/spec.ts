@@ -94,6 +94,13 @@ export interface DesignSpec {
   deckSteelNeg: number;
   /** Slab and box decks without tendons: longitudinal steel at the bottom and the top, cm² per metre of width. */
   slabSteelBottom: number; slabSteelTop: number;
+  /** Precast girders at a simple end: how far the girder runs past the bearing's centre, the bearing's length along it (m), and the bars in its bottom flange there (cm²). */
+  endOverhang?: number; bearingLength?: number; endSteel?: number;
+}
+
+/** A girder end's data, the defaults where a spec written before them has none. */
+export function girderEnd(d: DesignSpec): { overhang: number; bearing: number; steel: number } {
+  return { overhang: d.endOverhang ?? 0.25, bearing: d.bearingLength ?? 0.3, steel: d.endSteel ?? 8 };
 }
 
 export interface BridgeSpec {
@@ -110,6 +117,20 @@ export interface BridgeSpec {
   tendons: TendonSpec;
   /** Elements along each span. */
   perSpan: number;
+}
+
+/** Stirrups each deck starts with: a precast girder's web (and a slab's, which only rated shear reads), or the two webs of a box (legs counted over both). */
+export const DEFAULT_STIRRUPS: Readonly<Record<'girders' | 'box', Pick<DesignSpec, 'stirrupLegs' | 'stirrupBar' | 'stirrupSpacing'>>> = {
+  girders: { stirrupLegs: 2, stirrupBar: 12, stirrupSpacing: 0.2 },
+  box: { stirrupLegs: 4, stirrupBar: 16, stirrupSpacing: 0.15 },
+};
+
+/** Change the deck type, and the stirrups with it while they are the old type's defaults. */
+export function setDeckType(s: BridgeSpec, type: DeckType): void {
+  const from = s.deck.type, d = s.design;
+  const was = DEFAULT_STIRRUPS[from === 'box' ? 'box' : 'girders'], next = DEFAULT_STIRRUPS[type === 'box' ? 'box' : 'girders'];
+  if (d.stirrupLegs === was.stirrupLegs && d.stirrupBar === was.stirrupBar && d.stirrupSpacing === was.stirrupSpacing) Object.assign(d, next);
+  s.deck.type = type;
 }
 
 /** Height of a bearing between the soffit and its seat, m. */
@@ -142,7 +163,7 @@ export function defaultBridgeSpec(): BridgeSpec {
       humidity: 70, corrosion: 'moderate', topSteel: true,
     },
     loads: { wearing: 0.05, barrier: 7.5, utilities: 0, pedestrian: 3.6, adtt: 5000, climate: 'moderate', setTemp: 15, braking: true },
-    design: { stirrupLegs: 2, stirrupBar: 12, stirrupSpacing: 0.2, fy: 420, deckSteelNeg: 60, slabSteelBottom: 40, slabSteelTop: 30 },
+    design: { stirrupLegs: 2, stirrupBar: 12, stirrupSpacing: 0.2, fy: 420, deckSteelNeg: 60, slabSteelBottom: 40, slabSteelTop: 30, endOverhang: 0.25, bearingLength: 0.3, endSteel: 8 },
     tendons: { count: 0, strands: 12, strand: 15.2, fpu: 1860, jack: 0.75, mu: 0.2, k: 0.0007, set: 6, ends: 'both', longTerm: 140, profile: [] },
     perSpan: 10,
   };
@@ -309,6 +330,8 @@ export function specIssues(s: BridgeSpec): SpecIssue[] {
     && b.tTop > 0.1 && b.tBottom > 0.1 && b.tTip > 0.1 && b.tTop + b.tBottom < b.h - 0.3)) out.push({ key: 'boxShape' });
   const st = s.design;
   if (!(st.stirrupSpacing >= 0.05 && st.stirrupLegs >= 1 && st.stirrupBar > 0)) out.push({ key: 'stirrups' });
+  const end = girderEnd(st);
+  if (d.type === 'girders' && !(end.overhang >= 0 && end.overhang < 2 && end.bearing > 0 && end.bearing < 2 && end.steel >= 0)) out.push({ key: 'girderEnd' });
   if (!(s.perSpan >= 4 && s.perSpan <= 40)) out.push({ key: 'mesh' });
   if (d.type !== 'girders' && s.tendons.count > 0) out.push(...tendonIssues(s));
   return out;

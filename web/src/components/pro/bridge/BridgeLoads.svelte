@@ -4,13 +4,15 @@
   import Hint from '../Hint.svelte';
   import BridgeNum from './BridgeNum.svelte';
   import { bridgeUi } from '../../../lib/store/bridge.svelte';
-  import { LIVE_LOAD, temperatureRange } from '../../../lib/bridge/codes';
-  import type { BridgeCode, BridgeSpec } from '../../../lib/bridge/spec';
+  import { LIVE_LOAD, loadsCitation, temperatureRange } from '../../../lib/bridge/codes';
+  import { girderEnd, type BridgeCode, type BridgeSpec } from '../../../lib/bridge/spec';
 
   const s = $derived(bridgeUi.draft);
   const edit = (fn: (x: BridgeSpec) => void) => bridgeUi.edit(fn);
   const code = $derived(LIVE_LOAD[s.code]);
   const temp = $derived(temperatureRange(s.loads.climate, s.loads.setTemp));
+  const cite = $derived(loadsCitation(s.code));
+  const end = $derived(girderEnd(s.design));
   const vehicle = $derived.by(() => {
     const k = 260 / 12;
     return code.truck.map((a) => ({ x: 20 + a.offset * k, w: a.weight }));
@@ -51,7 +53,7 @@
     <BridgeNum label={t('bridge.loads.pedestrian')} unit="kN/m²" value={s.loads.pedestrian} onchange={(v) => edit((x) => (x.loads.pedestrian = v))} />
     <BridgeNum label={t('bridge.loads.adtt')} value={s.loads.adtt} step="1" onchange={(v) => edit((x) => (x.loads.adtt = Math.max(0, Math.round(v))))} testid="bridge-adtt" />
   </div>
-  <Hint text={t('bridge.loads.liveHint')} />
+  <Hint text={tp('bridge.loads.liveHint', { code: cite.code })} />
 </section>
 
 <section class="pk-card" data-testid="bridge-horizontal">
@@ -65,7 +67,7 @@
     <BridgeNum label={t('bridge.loads.setTemp')} unit="°C" value={s.loads.setTemp} onchange={(v) => edit((x) => (x.loads.setTemp = v))} />
     <label class="pk-check bl-l"><input type="checkbox" checked={s.loads.braking} onchange={(e) => edit((x) => (x.loads.braking = e.currentTarget.checked))} data-testid="bridge-braking" /> {t('bridge.loads.braking')}</label>
   </div>
-  <p class="pk-hint" data-testid="bridge-temp-range">{tp('bridge.loads.tempRange', { min: temp.min, max: temp.max, rise: temp.rise, fall: temp.fall })}</p>
+  <p class="pk-hint" data-testid="bridge-temp-range">{tp('bridge.loads.tempRange', { min: temp.min, max: temp.max, rise: temp.rise, fall: temp.fall, ref: cite.temperature, braking: cite.braking })}</p>
 </section>
 
 <section class="pk-card">
@@ -77,6 +79,9 @@
     <BridgeNum label="fy" unit="MPa" value={s.design.fy} onchange={(v) => edit((x) => (x.design.fy = v))} />
     {#if s.deck.type === 'girders'}
       <BridgeNum label={t('bridge.loads.deckSteelNeg')} unit="cm²/m" value={s.design.deckSteelNeg} onchange={(v) => edit((x) => (x.design.deckSteelNeg = v))} testid="bridge-deck-steel" />
+      <BridgeNum label={t('bridge.loads.endOverhang')} unit="m" value={end.overhang} onchange={(v) => edit((x) => (x.design.endOverhang = v))} testid="bridge-end-overhang" />
+      <BridgeNum label={t('bridge.loads.bearingLength')} unit="m" value={end.bearing} onchange={(v) => edit((x) => (x.design.bearingLength = v))} testid="bridge-bearing-length" />
+      <BridgeNum label={t('bridge.loads.endSteel')} unit="cm²" value={end.steel} onchange={(v) => edit((x) => (x.design.endSteel = v))} testid="bridge-end-steel" />
     {:else}
       <BridgeNum label={`${t('bridge.loads.slabSteel')}: ${t('bridge.loads.steelBottom')}`} unit="cm²/m" value={s.design.slabSteelBottom} onchange={(v) => edit((x) => (x.design.slabSteelBottom = v))} testid="bridge-slab-steel-bottom" />
       <BridgeNum label={`${t('bridge.loads.slabSteel')}: ${t('bridge.loads.steelTop')}`} unit="cm²/m" value={s.design.slabSteelTop} onchange={(v) => edit((x) => (x.design.slabSteelTop = v))} testid="bridge-slab-steel-top" />

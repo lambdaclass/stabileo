@@ -56,10 +56,10 @@ export type CaseNames = Record<CaseKey, string>;
 export function applyBridge(spec: BridgeSpec, names: CaseNames, groupName: string): BridgeMap {
   const plan = generateBridge(spec);
   let map!: BridgeMap;
-  modelStore.batch(() => {
+  modelStore.bulkMutate(() => {
     const old = bridgeGroup();
     const previous = (old?.data as unknown as BridgeData | undefined)?.map;
-    const kept = previous ? removePrevious(previous) : new Map<string, number>();
+    const kept = previous ? removePrevious(previous, old?.id) : new Map<string, number>();
     map = write(plan, names, kept);
     const members: GroupMembers = { elements: map.elements, nodes: map.nodes };
     const data = { spec, map } as unknown as Record<string, unknown>;
@@ -90,8 +90,15 @@ function selfWeightWithout(bridge: Set<number>, groupId: number | undefined): Se
   });
 }
 
-/** Delete what the last application wrote, keeping the nodes members drawn by hand still use; those are returned by position. */
-function removePrevious(map: BridgeMap): Map<string, number> {
+/**
+ * Delete what the last application wrote, keeping the nodes members drawn by hand still use; those are returned by position.
+ * The cases go first, taking their loads in one pass, and the group is emptied before its members
+ * are deleted: each deletion scans every load and every group's list, so in the other order the
+ * time grows with the square of the bridge.
+ */
+function removePrevious(map: BridgeMap, groupId: number | undefined): Map<string, number> {
+  for (const id of Object.values(map.cases)) if (id !== undefined && modelStore.model.loadCases.some((c) => c.id === id)) modelStore.removeLoadCase(id);
+  if (groupId !== undefined) modelStore.setGroupMembers(groupId, { elements: [], nodes: [] });
   const own = new Set(map.elements);
   const shared = new Set<number>();
   for (const [id, e] of modelStore.elements) if (!own.has(id)) { shared.add(e.nodeI); shared.add(e.nodeJ); }
@@ -102,9 +109,10 @@ function removePrevious(map: BridgeMap): Map<string, number> {
     const n = modelStore.nodes.get(id);
     if (n && shared.has(id)) kept.set(at(n.x, n.y, n.z ?? 0), id);
   }
-  for (const s of [...modelStore.supports.values()]) if ([...kept.values()].includes(s.nodeId)) modelStore.removeSupport(s.id);
-  modelStore.deleteEntities({ elements: map.elements.filter((id) => modelStore.elements.has(id)), nodes: map.nodes.filter((id) => modelStore.nodes.has(id) && !shared.has(id)) });
-  for (const id of Object.values(map.cases)) if (id !== undefined && modelStore.model.loadCases.some((c) => c.id === id)) modelStore.removeLoadCase(id);
+  const keptIds = new Set(kept.values());
+  for (const s of [...modelStore.supports.values()]) if (keptIds.has(s.nodeId)) modelStore.removeSupport(s.id);
+  modelStore.deleteEntities({ elements: map.elements.filter((id) => modelStore.elements.has(id)) });
+  modelStore.deleteEntities({ nodes: map.nodes.filter((id) => modelStore.nodes.has(id) && !shared.has(id)) });
   const used = new Set([...modelStore.elements.values()].map((e) => e.sectionId));
   for (const id of map.sections) if (!used.has(id)) modelStore.removeSection(id);
   const usedM = new Set([...modelStore.elements.values()].map((e) => e.materialId));

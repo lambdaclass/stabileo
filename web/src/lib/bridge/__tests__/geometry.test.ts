@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { axisAt, offsetPoint, profileAt, formatChainage, groundAt, vertexRadii, type Alignment } from '../alignment';
 import { GIRDER_CATALOG, boxProps, iProps, rectProps, strandSlots } from '../girders';
-import { defaultBridgeSpec, designLanes, evenLanes, girderOffsets, laneBands, pierHeights, roadway, setPlanVertices, soffitDepth, spanTurns, specIssues } from '../spec';
+import { DEFAULT_STIRRUPS, setDeckType, defaultBridgeSpec, designLanes, evenLanes, girderOffsets, laneBands, pierHeights, roadway, setPlanVertices, soffitDepth, spanTurns, specIssues } from '../spec';
 import { generateBridge } from '../generate';
+import { checkCitation, loadsCitation } from '../codes';
 
 const IN = 0.0254;
 const axis = (over: Partial<Alignment> = {}): Alignment => ({ x0: 0, y0: 0, bearing: 0, chainage: 0, plan: [{ kind: 'tangent', length: 100 }], profile: [{ s: 0, z: 0, curve: 0 }, { s: 100, z: 0, curve: 0 }], ...over });
@@ -162,3 +163,30 @@ describe('the ground, the curves and the lanes', () => {
     expect(laneBands(s.deck).bands).toHaveLength(2);
   });
 });
+
+describe('the deck type', () => {
+  it('brings the box its stirrups and gives the girders theirs back, but leaves stirrups typed by hand', () => {
+    const s = defaultBridgeSpec();
+    setDeckType(s, 'slab'); setDeckType(s, 'box');
+    expect(s.deck.type).toBe('box');
+    expect(s.design).toMatchObject(DEFAULT_STIRRUPS.box);
+    setDeckType(s, 'girders');
+    expect(s.design).toMatchObject(DEFAULT_STIRRUPS.girders);
+    s.design.stirrupSpacing = 0.12;
+    setDeckType(s, 'box');
+    expect(s.design.stirrupSpacing).toBe(0.12);
+    expect(s.design.stirrupLegs).toBe(2);
+  });
+});
+
+describe('the codes', () => {
+  it('cite the code chosen, with the article AASHTO and CIRSOC share', () => {
+    expect(checkCitation('cirsoc801', 'shear', 'girder')).toBe('CIRSOC 802 5.8.3.4.3');
+    expect(checkCitation('aashto', 'shear', 'girder')).toBe('AASHTO LRFD 2012 5.8.3.4.3');
+    expect(checkCitation('aashto', 'shear', 'spine')).toBe('AASHTO LRFD 2012 5.8.3.4.1');
+    expect(checkCitation('cirsoc801', 'interfaceShear', 'girder')).toBe('CIRSOC 802 5.8.4.1');
+    expect(loadsCitation('aashto').temperature).toBe('AASHTO LRFD 2012 Table 3.12.2.1-1');
+    expect(loadsCitation('cirsoc801').braking).toBe('CIRSOC 801 3.6.4');
+  });
+});
+

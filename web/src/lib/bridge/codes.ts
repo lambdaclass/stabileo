@@ -108,3 +108,23 @@ export function brakingPerLane(code: LiveLoadCode, length: number): number {
   const lane = code.lane * length;
   return Math.max(0.25 * truck, 0.25 * tandem, 0.05 * (truck + lane), 0.05 * (tandem + lane));
 }
+
+const CHECK_ARTICLE: Readonly<Record<string, string>> = {
+  strandJack: '5.9.3', strandService: '5.9.3', transferComp: '5.9.4.1.1', transferTension: '5.9.4.1.2',
+  servicePerm: '5.9.4.2.1', serviceTotal: '5.9.4.2.1', deckTotal: '5.9.4.2.1', serviceTension: '5.9.4.2.2',
+  flexure: '5.7.3.2', minSteel: '5.7.3.3.2', flexureNeg: '5.7.3.2', shear: '5.8.3.4.3',
+  interfaceShear: '5.8.4.1', longSteel: '5.8.3.5', minStirrups: '5.8.2.5', stirrupSpacing: '5.8.2.7',
+};
+
+/** The code a check is cited by, as chosen: CIRSOC 802-2019 adopts AASHTO LRFD 2012 article by article, so the numbers are the same. */
+export function checkCitation(code: BridgeCode, key: string, kind: 'girder' | 'strip' | 'spine'): string {
+  const article = key === 'shear' && kind !== 'girder' ? '5.8.3.4.1' : CHECK_ARTICLE[key] ?? '';
+  return `${code === 'aashto' ? 'AASHTO LRFD 2012' : 'CIRSOC 802'} ${article}`;
+}
+
+/** The loads code as cited, its table of temperature ranges and its braking article. */
+export function loadsCitation(code: BridgeCode): { code: string; temperature: string; braking: string } {
+  return code === 'aashto'
+    ? { code: 'AASHTO LRFD 2012', temperature: 'AASHTO LRFD 2012 Table 3.12.2.1-1', braking: 'AASHTO LRFD 2012 3.6.4' }
+    : { code: 'CIRSOC 801', temperature: 'CIRSOC 801 Tabla 3.12.2.1-1', braking: 'CIRSOC 801 3.6.4' };
+}

@@ -53,6 +53,8 @@ class BridgeUi {
   get applied(): boolean { return bridgeData() !== null; }
 
   private seen = 'null';
+  /** The run in progress, which the next one waits for: two runs never share the workers. */
+  private inflight: Promise<void> | null = null;
   /** Bumped when a tab is restored, so a run started in another tab does not land in this one. */
   private session = 0;
 
@@ -118,6 +120,13 @@ class BridgeUi {
 
   /** Apply if needed, then solve and check. */
   async run(): Promise<void> {
+    const before = this.inflight;
+    const mine = (async () => { if (before) await before.catch(() => undefined); await this.runNow(); })();
+    this.inflight = mine;
+    try { await mine; } finally { if (this.inflight === mine) this.inflight = null; }
+  }
+
+  private async runNow(): Promise<void> {
     if (this.running) return;
     this.error = null; this.missing = null;
     if (this.issues.length) { this.error = t('bridge.run.issues'); return; }

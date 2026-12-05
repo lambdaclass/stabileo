@@ -15458,7 +15458,7 @@ const zh: Translations = {
   "bridge.loads.live": "活载",
   "bridge.loads.pedestrian": "人群",
   "bridge.loads.adtt": "日均卡车数 (ADTT)",
-  "bridge.loads.liveHint": "日均卡车少于 1000 时效应折减至 95 %，少于 100 时折减至 90 %（CIRSOC 801 C3.6.1.1.2）。",
+  "bridge.loads.liveHint": "日均卡车少于 1000 时效应折减至 95 %，少于 100 时折减至 90 %（{code} C3.6.1.1.2）。",
   "bridge.loads.design": "设计数据",
   "bridge.loads.stirrupLegs": "箍筋肢数",
   "bridge.loads.stirrupBar": "箍筋直径",
@@ -15615,7 +15615,7 @@ const zh: Translations = {
   "bridge.loads.climate.cold": "寒冷",
   "bridge.loads.setTemp": "安装温度",
   "bridge.loads.braking": "所有车道制动",
-  "bridge.loads.tempRange": "混凝土 {min} 至 {max} °C（CIRSOC 801 Tabla 3.12.2.1-1）：升温 {rise} °C，降温 {fall} °C。制动：CIRSOC 801 3.6.4，作用于路面以上 1.80 m。",
+  "bridge.loads.tempRange": "混凝土 {min} 至 {max} °C（{ref}）：升温 {rise} °C，降温 {fall} °C。制动：{braking}，作用于路面以上 1.80 m。",
   "bridge.results.horizontal": "水平力 (kN)",
   "bridge.results.movement": "位移 (mm)",
   "bridge.plan.draw": "绘制",
@@ -15668,6 +15668,14 @@ const zh: Translations = {
   "bridge.wb.spanShort": "第{n}跨",
   "bridge.dim.roadwayName": "行车道",
   "bridge.dim.overhang": "悬臂",
+  "bridge.check.interfaceShear": "梁板结合面剪力",
+  "bridge.check.longSteel": "抗剪纵向钢筋",
+  "bridge.check.minStirrups": "最小横向钢筋",
+  "bridge.check.stirrupSpacing": "箍筋最大间距",
+  "bridge.loads.endOverhang": "梁端超出支座中心",
+  "bridge.loads.bearingLength": "沿梁向支座长度",
+  "bridge.loads.endSteel": "梁端底部钢筋",
+  "bridge.issue.girderEnd": "请检查梁端：超出支座的长度、支座长度和梁端钢筋。",
 };
 
 export default zh;

@@ -10,7 +10,7 @@ import { checkGirders } from '../checks';
 import { bridgeReportHtml } from '../report';
 import { CONCRETE_ALPHA, LIVE_LOAD, brakingPerLane, reinforcedWeight } from '../codes';
 import { boxProps } from '../girders';
-import { defaultBridgeSpec, fitStrands, girderProps, specIssues, type BridgeSpec } from '../spec';
+import { defaultBridgeSpec, fitStrands, girderDims, girderProps, specIssues, type BridgeSpec } from '../spec';
 import { checkDeckLines } from '../checks-deck';
 import { bridgeUi } from '../../store/bridge.svelte';
 import { selfWeightScope } from '../../engine/self-weight';
@@ -48,6 +48,12 @@ describe('a bridge in the model', () => {
     expect(checks).toHaveLength(10);
     for (const c of checks) for (const row of c.rows) expect(row.ratio, `${row.key} girder ${c.line} span ${c.span}`).toBeLessThanOrEqual(1 + 1e-9);
     expect(checks[0]!.camber!.erection).toBeGreaterThan(0);
+    const bt = girderDims(spec.deck).bt, av = (2 * Math.PI * 0.012 ** 2) / 4;
+    for (const c of checks) {
+      for (const key of ['interfaceShear', 'longSteel', 'minStirrups', 'stirrupSpacing']) expect(c.rows.map((r) => r.key)).toContain(key);
+      expect(c.rows.find((r) => r.key === 'interfaceShear')!.capacity).toBeCloseTo(0.9 * Math.min(1.9 * bt + (av * 420) / 0.2, 0.3 * 30 * bt, 12.4 * bt) * 1000, 6);
+      expect(c.rows.find((r) => r.key === 'minStirrups')!.demand).toBeCloseTo(((0.083 * Math.sqrt(45) * girderProps(spec.deck).bw * 0.2) / 420) * 1e6, 6);
+    }
     const html = bridgeReportHtml(spec, r, checks, (k, p) => (p ? `${k}${JSON.stringify(p)}` : k), 'Report');
     expect(html.startsWith('<!doctype html>')).toBe(true);
     expect(html.match(/<h3>/g)).toHaveLength(10);
@@ -123,6 +129,13 @@ describe('a bridge in the model', () => {
     const spec = defaultBridgeSpec();
     const n0 = modelStore.nodes.size;
     applyBridge(spec, NAMES, 'Bridge');
+    const deckNode = bridgeData()!.map.deck[0]!.nodes[2]!;
+    modelStore.addElement(modelStore.addNode(-5, 3, 0), deckNode);
+    const on = () => modelStore.loads.filter((l) => (l.data as { nodeId?: number }).nodeId === deckNode).length;
+    const loads = modelStore.loads.length, onNode = on();
+    applyBridge(spec, NAMES, 'Bridge');
+    expect(on()).toBe(onNode);
+    expect(modelStore.loads.length).toBe(loads);
     const first = { elements: modelStore.elements.size, cases: modelStore.model.loadCases.length, sections: modelStore.sections.size };
     const a = modelStore.addNode(500, 0, 0), b = modelStore.addNode(505, 0, 0);
     const own = modelStore.addElement(a, b);
@@ -203,6 +216,7 @@ describe('a bridge in the model', () => {
       for (const c of checks) {
         expect(c.prestressed).toBe(false);
         expect(c.rows.map((x) => x.key)).toEqual(expect.arrayContaining(['flexure', 'flexureNeg', 'shear']));
+        expect(c.rows.some((x) => x.key === 'stirrupSpacing'), type).toBe(type === 'box');
         expect(c.rows.every((x) => Number.isFinite(x.ratio) && x.capacity > 0)).toBe(true);
       }
     }

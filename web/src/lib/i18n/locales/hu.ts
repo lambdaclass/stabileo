@@ -15457,7 +15457,7 @@ const hu: Translations = {
   "bridge.loads.live": "Forgalmi teher",
   "bridge.loads.pedestrian": "Gyalogosok",
   "bridge.loads.adtt": "Tehergépkocsi naponta (ADTT)",
-  "bridge.loads.liveHint": "Napi 1000 tehergépkocsi alatt a hatás 95 %-ra, 100 alatt 90 %-ra csökken (CIRSOC 801 C3.6.1.1.2).",
+  "bridge.loads.liveHint": "Napi 1000 tehergépkocsi alatt a hatás 95 %-ra, 100 alatt 90 %-ra csökken ({code} C3.6.1.1.2).",
   "bridge.loads.design": "Tervezési adatok",
   "bridge.loads.stirrupLegs": "Kengyelszárak",
   "bridge.loads.stirrupBar": "Kengyelátmérő",
@@ -15614,7 +15614,7 @@ const hu: Translations = {
   "bridge.loads.climate.cold": "Hideg",
   "bridge.loads.setTemp": "Beépítési hőmérséklet",
   "bridge.loads.braking": "Fékezés minden sávon",
-  "bridge.loads.tempRange": "Beton {min} és {max} °C között (CIRSOC 801 Tabla 3.12.2.1-1): emelkedés {rise} °C, csökkenés {fall} °C. Fékezés: CIRSOC 801 3.6.4, 1,80 m-rel a pálya felett.",
+  "bridge.loads.tempRange": "Beton {min} és {max} °C között ({ref}): emelkedés {rise} °C, csökkenés {fall} °C. Fékezés: {braking}, 1,80 m-rel a pálya felett.",
   "bridge.results.horizontal": "Vízszintes (kN)",
   "bridge.results.movement": "Elmozdulás (mm)",
   "bridge.plan.draw": "Rajzolás",
@@ -15667,6 +15667,14 @@ const hu: Translations = {
   "bridge.wb.spanShort": "{n}. nyílás",
   "bridge.dim.roadwayName": "Úttest",
   "bridge.dim.overhang": "Konzol",
+  "bridge.check.interfaceShear": "Nyírás a tartó és a lemez csatlakozásán",
+  "bridge.check.longSteel": "Hosszirányú vasalás nyírásra",
+  "bridge.check.minStirrups": "Minimális keresztirányú vasalás",
+  "bridge.check.stirrupSpacing": "Kengyelek legnagyobb távolsága",
+  "bridge.loads.endOverhang": "Tartó túlnyúlása a saru tengelyén",
+  "bridge.loads.bearingLength": "Saru hossza a tartó mentén",
+  "bridge.loads.endSteel": "Alsó betétek a tartóvégeken",
+  "bridge.issue.girderEnd": "Ellenőrizze a tartóvégeket: a saru utáni túlnyúlást, a saru hosszát és a végbetéteket.",
 };
 
 export default hu;

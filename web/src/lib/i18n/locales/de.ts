@@ -15744,7 +15744,7 @@ const de: Translations = {
   "bridge.loads.live": "Verkehrslast",
   "bridge.loads.pedestrian": "Fußgänger",
   "bridge.loads.adtt": "Lkw pro Tag (ADTT)",
-  "bridge.loads.liveHint": "Unter 1000 Lkw pro Tag wird die Wirkung auf 95 % reduziert, unter 100 auf 90 % (CIRSOC 801 C3.6.1.1.2).",
+  "bridge.loads.liveHint": "Unter 1000 Lkw pro Tag wird die Wirkung auf 95 % reduziert, unter 100 auf 90 % ({code} C3.6.1.1.2).",
   "bridge.loads.design": "Bemessungsdaten",
   "bridge.loads.stirrupLegs": "Bügelschenkel",
   "bridge.loads.stirrupBar": "Bügeldurchmesser",
@@ -15901,7 +15901,7 @@ const de: Translations = {
   "bridge.loads.climate.cold": "Kalt",
   "bridge.loads.setTemp": "Aufstelltemperatur",
   "bridge.loads.braking": "Bremsen auf allen Fahrstreifen",
-  "bridge.loads.tempRange": "Beton von {min} bis {max} °C (CIRSOC 801 Tabla 3.12.2.1-1): Anstieg {rise} °C, Abfall {fall} °C. Bremsen: CIRSOC 801 3.6.4, 1,80 m über der Fahrbahn.",
+  "bridge.loads.tempRange": "Beton von {min} bis {max} °C ({ref}): Anstieg {rise} °C, Abfall {fall} °C. Bremsen: {braking}, 1,80 m über der Fahrbahn.",
   "bridge.results.horizontal": "Horizontal (kN)",
   "bridge.results.movement": "Verschiebung (mm)",
   "bridge.plan.draw": "Zeichnen",
@@ -15954,6 +15954,14 @@ const de: Translations = {
   "bridge.wb.spanShort": "Feld {n}",
   "bridge.dim.roadwayName": "Fahrbahn",
   "bridge.dim.overhang": "Kragarm",
+  "bridge.check.interfaceShear": "Schubfuge zwischen Träger und Platte",
+  "bridge.check.longSteel": "Längsbewehrung infolge Querkraft",
+  "bridge.check.minStirrups": "Mindestquerkraftbewehrung",
+  "bridge.check.stirrupSpacing": "Größter Bügelabstand",
+  "bridge.loads.endOverhang": "Trägerüberstand über Lagermitte",
+  "bridge.loads.bearingLength": "Lagerlänge in Trägerrichtung",
+  "bridge.loads.endSteel": "Untere Stäbe an den Trägerenden",
+  "bridge.issue.girderEnd": "Prüfen Sie die Trägerenden: Überstand über das Lager, Lagerlänge und Endstäbe.",
 };
 
 export default de;

@@ -15456,7 +15456,7 @@ const it: Translations = {
   "bridge.loads.live": "Carico mobile",
   "bridge.loads.pedestrian": "Pedoni",
   "bridge.loads.adtt": "Autocarri al giorno (ADTT)",
-  "bridge.loads.liveHint": "Sotto 1000 autocarri al giorno l'effetto si riduce al 95 %, sotto 100 al 90 % (CIRSOC 801 C3.6.1.1.2).",
+  "bridge.loads.liveHint": "Sotto 1000 autocarri al giorno l'effetto si riduce al 95 %, sotto 100 al 90 % ({code} C3.6.1.1.2).",
   "bridge.loads.design": "Dati di progetto",
   "bridge.loads.stirrupLegs": "Bracci delle staffe",
   "bridge.loads.stirrupBar": "Diametro delle staffe",
@@ -15613,7 +15613,7 @@ const it: Translations = {
   "bridge.loads.climate.cold": "Freddo",
   "bridge.loads.setTemp": "Temperatura di posa",
   "bridge.loads.braking": "Frenatura su tutte le corsie",
-  "bridge.loads.tempRange": "Calcestruzzo da {min} a {max} °C (CIRSOC 801 Tabla 3.12.2.1-1): aumento {rise} °C, diminuzione {fall} °C. Frenatura: CIRSOC 801 3.6.4, a 1,80 m sopra la carreggiata.",
+  "bridge.loads.tempRange": "Calcestruzzo da {min} a {max} °C ({ref}): aumento {rise} °C, diminuzione {fall} °C. Frenatura: {braking}, a 1,80 m sopra la carreggiata.",
   "bridge.results.horizontal": "Orizzontale (kN)",
   "bridge.results.movement": "Spostamento (mm)",
   "bridge.plan.draw": "Disegna",
@@ -15666,6 +15666,14 @@ const it: Translations = {
   "bridge.wb.spanShort": "Campata {n}",
   "bridge.dim.roadwayName": "Carreggiata",
   "bridge.dim.overhang": "Sbalzo",
+  "bridge.check.interfaceShear": "Taglio all'interfaccia trave-soletta",
+  "bridge.check.longSteel": "Armatura longitudinale per taglio",
+  "bridge.check.minStirrups": "Armatura trasversale minima",
+  "bridge.check.stirrupSpacing": "Passo massimo delle staffe",
+  "bridge.loads.endOverhang": "Trave oltre l'asse dell'appoggio",
+  "bridge.loads.bearingLength": "Lunghezza dell'appoggio lungo la trave",
+  "bridge.loads.endSteel": "Barre inferiori alle estremità della trave",
+  "bridge.issue.girderEnd": "Controlla le estremità delle travi: lo sbalzo oltre l'appoggio, la lunghezza dell'appoggio e le barre di estremità.",
 };
 
 export default it;

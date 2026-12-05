@@ -18,15 +18,16 @@ import type { BridgeResults, LineResult, Resp, StationResult } from './analysis'
 import { LIVE_LOAD, concreteModulus, reinforcedWeight } from './codes';
 import type { SectionProps } from './girders';
 import { losses, prestressStress, strandAt, transferCamber, type Losses } from './prestress';
-import { girderDims, girderProps, type BridgeSpec } from './spec';
+import { STRAND_AREA, girderDims, girderEnd, girderProps, type BridgeSpec } from './spec';
 import type { Envelope } from './live-load';
 
 export type CheckKey =
   | 'strandJack' | 'strandService' | 'transferComp' | 'transferTension'
   | 'servicePerm' | 'serviceTotal' | 'deckTotal' | 'serviceTension'
-  | 'flexure' | 'minSteel' | 'flexureNeg' | 'shear';
+  | 'flexure' | 'minSteel' | 'flexureNeg' | 'shear'
+  | 'interfaceShear' | 'longSteel' | 'minStirrups' | 'stirrupSpacing';
 
-export interface CheckRow { key: CheckKey; demand: number; capacity: number; ratio: number; s: number; unit: 'MPa' | 'kNm' | 'kN' }
+export interface CheckRow { key: CheckKey; demand: number; capacity: number; ratio: number; s: number; unit: 'MPa' | 'kNm' | 'kN' | 'kN/m' | 'mm' | 'mm²' }
 
 export interface StationCheck {
   s: number; x: number;
@@ -194,11 +195,24 @@ function checkSpan(spec: BridgeSpec, line: LineResult, li: number, span: number,
     return { s: st.s, x, pe: pe.force * 1000, e: pe.e, transfer: tr, perm, total, serviceIII, mu, mr: { pos: flex.mr, neg: mrNeg }, vu: null, vr: null };
   });
 
-  for (const c of shearChecks(spec, g, cp, sts, L, s0, ls)) {
+  const developed = (x: number) => positiveStrength(spec, gd.bt, cp, line.width, x, L, ls, db, kappa).fpx;
+  const shear = shearChecks(spec, g, gd.bt, cp, sts, L, s0, ls, developed);
+  const end = girderEnd(spec.design);
+  const simple = (k: number) => k === 0 || k === spec.spans.length || !spec.supports[k]!.continuous;
+  const atEdge = endTension(spec, ls, db, kappa, end, developed(L / 2));
+  for (const [c, k, x] of [[shear[0], span, 0], [shear[shear.length - 1], span + 1, L]] as const) {
+    if (!c || !simple(k)) continue;
+    worst('longSteel', atEdge.demand(c.end), atEdge.capacity, s0 + x, 'kN');
+  }
+  for (const c of shear) {
     rating.add(c.vr, c.dc, c.dw, c.ll, 'shear', s0 + c.x);
     const near = stations.reduce((a, b) => (Math.abs(b.x - c.x) < Math.abs(a.x - c.x) ? b : a));
     if (Math.abs(near.x - c.x) < 1e-6) { near.vu = c.vu; near.vr = c.vr; }
     worst('shear', c.vu, c.vr, s0 + c.x, 'kN');
+    worst('interfaceShear', c.interface.demand, c.interface.capacity, s0 + c.x, 'kN/m');
+    worst('longSteel', c.longitudinal.demand, c.longitudinal.capacity, s0 + c.x, 'kN');
+    worst('minStirrups', c.minAv.demand, c.minAv.capacity, s0 + c.x, 'mm²');
+    worst('stirrupSpacing', c.spacing.demand, c.spacing.capacity, s0 + c.x, 'mm');
   }
 
   const cam = transferCamber(p, g, fci, ls.fpt, w, L);
@@ -209,11 +223,28 @@ function checkSpan(spec: BridgeSpec, line: LineResult, li: number, span: number,
   };
 }
 
+/**
+ * 5.8.3.5-2 at the inside edge of a simple end's bearing: the bottom rows' bonded strands (the harped
+ * ones run high there), at the stress they
+ * have reached that far from the girder's end, and the end bars, against (Vu/φ − 0.5Vs − Vp)·cot θ
+ * with the shear at dv. kN.
+ */
+function endTension(spec: BridgeSpec, ls: Losses, db: number, kappa: number, end: { overhang: number; bearing: number; steel: number }, fps: number) {
+  const p = spec.prestress, u = end.overhang + end.bearing / 2, lt = 60 * db;
+  const bonded = (STRAND_AREA[String(p.strand)] ?? 140e-6) * p.rows.reduce((n, r) => n + r.count - (u < r.debondLength ? r.debondCount : 0), 0);
+  const ld = (kappa * (fps - (2 / 3) * ls.fpe) * db) / 6.895;
+  const fpx = u < lt ? (ls.fpe * u) / lt : u < ld ? ls.fpe + ((u - lt) / Math.max(1e-9, ld - lt)) * (fps - ls.fpe) : fps;
+  return {
+    capacity: (bonded * fpx + end.steel * 1e-4 * spec.design.fy) * 1000,
+    demand: (c: ShearPoint['end']) => Math.max(0, c.vu / 0.9 - 0.5 * c.vs - c.vp) * c.cot * 1000,
+  };
+}
+
 /** φMn of the composite section at x, kN·m, with the strands' stress limited where they are not yet developed. */
-function positiveStrength(spec: BridgeSpec, bt: number, cp: CompositeProps, b: number, x: number, L: number, ls: Losses, db: number, kappa: number): { mr: number } {
+function positiveStrength(spec: BridgeSpec, bt: number, cp: CompositeProps, b: number, x: number, L: number, ls: Losses, db: number, kappa: number): { mr: number; fpx: number } {
   const d = spec.deck, p = spec.prestress;
   const sx = strandAt(p, L, x);
-  if (sx.bonded <= 0) return { mr: 0 };
+  if (sx.bonded <= 0) return { mr: 0, fpx: 0 };
   const fpu = p.fpu, k = 2 * (1.04 - ls.fpy / fpu), fcd = d.fcDeck, hf = d.slab;
   const dp = cp.h - sx.yps;
   const b1 = beta1(fcd);
@@ -234,7 +265,7 @@ function positiveStrength(spec: BridgeSpec, bt: number, cp: CompositeProps, b: n
   }
   const cc = a / b1;
   const phi = Math.max(0.75, Math.min(1, 0.583 + 0.25 * (dp / Math.max(cc, 1e-9) - 1)));
-  return { mr: phi * mn * 1000 };
+  return { mr: phi * mn * 1000, fpx: f };
 }
 
 /** φMn over a continuous pier from the deck's bars, the girder's bottom flange in compression, kN·m. */
@@ -245,10 +276,25 @@ function negativeStrength(spec: BridgeSpec, bb: number, h: number, b: number): n
   return 0.9 * As * fy * (dd - a / 2) * 1000;
 }
 
-interface ShearPoint { x: number; vu: number; vr: number; dc: number; dw: number; ll: number }
+/**
+ * A shear section and what reads it: φVn (5.8.3.4.3); the horizontal shear across the deck's
+ * interface, cast against the girder's roughened top (5.8.4: c = 1.9 MPa, μ = 1.0, K1 = 0.3,
+ * K2 = 12.4 MPa, every stirrup leg carried into the deck, no clamping load counted); the bonded
+ * strands' tension against what flexure and shear ask of them (5.8.3.5); the least stirrups
+ * (5.8.2.5) and their largest spacing (5.8.2.7). Forces in kN, per metre along the interface.
+ */
+interface ShearPoint {
+  x: number; vu: number; vr: number; dc: number; dw: number; ll: number;
+  interface: { demand: number; capacity: number };
+  longitudinal: { demand: number; capacity: number };
+  minAv: { demand: number; capacity: number };
+  spacing: { demand: number; capacity: number };
+  /** At this section, MN: what 5.8.3.5-2 takes from dv to the bearing. */
+  end: { vu: number; vs: number; vp: number; cot: number };
+}
 
 /** Vu against φVn (5.8.3.4.3) at dv from each bearing and at every station between. */
-function shearChecks(spec: BridgeSpec, g: SectionProps, cp: CompositeProps, sts: StationResult[], L: number, s0: number, ls: Losses): ShearPoint[] {
+function shearChecks(spec: BridgeSpec, g: SectionProps, bvi: number, cp: CompositeProps, sts: StationResult[], L: number, s0: number, ls: Losses, developed: (x: number) => number): ShearPoint[] {
   const p = spec.prestress, ds = spec.design, fc = spec.deck.fcGirder, bv = g.bw;
   const av = (ds.stirrupLegs * Math.PI * (ds.stirrupBar / 1000) ** 2) / 4;
   const xs = sts.map((s) => s.s - s0);
@@ -285,7 +331,20 @@ function shearChecks(spec: BridgeSpec, g: SectionProps, cp: CompositeProps, sts:
     const vs = (av * ds.fy * dv * cot) / ds.stirrupSpacing;
     const vn = Math.min(Math.min(vci + vp, vcw) + vs, 0.25 * fc * bv * dv + vp);
     const same = Math.sign(vdc + vdw + (llMax + llMin) / 2) || 1;
-    out.push({ x, vu: vu * 1000, vr: 0.9 * vn * 1000, dc: same * vdc, dw: same * vdw, ll: Math.max(same * llMax, same * llMin) });
+    const vni = Math.min(1.9 * bvi + (av * ds.fy) / ds.stirrupSpacing, 0.3 * Math.min(spec.deck.fcDeck, fc) * bvi, 12.4 * bvi);
+    const vsEff = Math.min(vs, vu / 0.9);
+    const muPos = Math.max(0, strength(spec, interp((s) => sum(s, 'm', ['DC1', 'DC2', 'DC3']), x), interp((s) => sum(s, 'm', ['DW']), x), interp((s) => env(s, 'm').max, x), 1)) / 1000;
+    const tension = muPos / dv + Math.max(0, Math.abs(vu / 0.9 - vp) - 0.5 * vsEff) * cot;
+    const vstress = Math.abs(vu - 0.9 * vp) / (0.9 * bv * dv);
+    const smax = vstress < 0.125 * fc ? Math.min(0.8 * dv, 0.6) : Math.min(0.4 * dv, 0.3);
+    out.push({
+      x, vu: vu * 1000, vr: 0.9 * vn * 1000, dc: same * vdc, dw: same * vdw, ll: Math.max(same * llMax, same * llMin),
+      interface: { demand: (vu / dv) * 1000, capacity: 0.9 * vni * 1000 },
+      longitudinal: { demand: tension * 1000, capacity: sx.bonded * developed(x) * 1000 },
+      minAv: { demand: ((0.083 * Math.sqrt(fc) * bv * ds.stirrupSpacing) / ds.fy) * 1e6, capacity: av * 1e6 },
+      spacing: { demand: ds.stirrupSpacing * 1000, capacity: smax * 1000 },
+      end: { vu, vs: vsEff, vp, cot },
+    });
   }
   return out;
 }
