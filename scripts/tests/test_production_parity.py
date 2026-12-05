@@ -630,6 +630,96 @@ class ProductionParity(unittest.TestCase):
                 with self.assertRaisesRegex(SystemExit, 'must name actual changed paths'):
                     declared(base, merge_ref=True)
 
+    @unittest.expectedFailure
+    def test_trailers_from_a_commit_that_did_not_edit_the_path_are_not_absorbed(self):
+        with tempfile.TemporaryDirectory(dir=parity.ROOT) as directory:
+            git, commit, record, declared = self.trailer_fixture(directory)
+            commit('Branch changes the verdict', {'verdict.js': 'shared verdict', 'feature.js': 'feature'})
+            git('commit', '-q', '--allow-empty', '-m', 'Declare the verdict', '-m', 'Production-Change: verdict.js')
+            git('switch', '-q', 'main')
+            base = commit('Main lands the same verdict', {'verdict.js': 'shared verdict'})
+            git('switch', '-q', 'branch')
+            git('merge', '-q', '--no-edit', 'main')
+            git('commit', '-q', '--allow-empty', '-m', 'Declare the feature', '-m', 'Production-Change: feature.js')
+            head = git('rev-parse', 'HEAD')
+            for merge_ref in (False, True):
+                with self.subTest(merge_ref=merge_ref), \
+                        self.assertRaisesRegex(SystemExit, 'must name actual changed paths'):
+                    declared(base, merge_ref=merge_ref)
+            git('switch', '-q', '--detach', base)
+            git('merge', '-q', '--no-ff', '--no-commit', head)
+            (Path(directory) / 'verdict.js').write_text('merge-only verdict')
+            git('add', 'verdict.js')
+            git('commit', '-qm', 'Outer merge edits the absorbed verdict')
+            outer = git('rev-parse', 'HEAD')
+            with self.subTest(outer_merge=True), self.assertRaisesRegex(SystemExit, 'must name actual changed paths'):
+                parity.production_changes(Path(directory), base, outer, parity.changed_paths(Path(directory), f'{base}..{outer}'))
+
+    @unittest.expectedFailure
+    def test_trailers_naming_a_directory_are_not_absorbed(self):
+        with tempfile.TemporaryDirectory(dir=parity.ROOT) as directory:
+            git, commit, record, declared = self.trailer_fixture(directory)
+            (Path(directory) / 'lib').mkdir()
+            commit('Branch changes the library', {'lib/a.js': 'shared a', 'feature.js': 'feature'},
+                   'Production-Change: lib', 'Production-Change: feature.js')
+            git('switch', '-q', 'main')
+            (Path(directory) / 'lib').mkdir()
+            base = commit('Main lands the same library change and more', {'lib/a.js': 'shared a', 'lib/b.js': 'main b'})
+            git('switch', '-q', 'branch')
+            git('merge', '-q', '--no-edit', 'main')
+            for merge_ref in (False, True):
+                with self.subTest(merge_ref=merge_ref), \
+                        self.assertRaisesRegex(SystemExit, 'must name actual changed paths'):
+                    declared(base, merge_ref=merge_ref)
+
+    def criss_cross(self, directory, carried):
+        git, commit, record, declared = self.trailer_fixture(directory)
+        lines = [f'line {n}' for n in range(30)]
+
+        def verdict(**edits):
+            return '\n'.join(edits.get(f'l{n}', line) for n, line in enumerate(lines)) + '\n'
+
+        commit('Published verdict', {'verdict.js': verdict()})
+        root = git('rev-parse', 'HEAD')
+        git('switch', '-q', '--detach', root)
+        branch_edit = commit('Branch edits the verdict head', {'verdict.js': verdict(l0='branch')})
+        git('switch', '-q', '--detach', root)
+        main_edit = commit('Main edits the verdict tail', {'verdict.js': verdict(l29='main')})
+        both = verdict(l0='branch', l29='main')
+        git('switch', '-q', '--detach', branch_edit)
+        subprocess.run(['git', '-C', directory, 'merge', '-q', '--no-commit', main_edit], capture_output=True)
+        files = {'verdict.js': both, 'feature.js': 'feature'}
+        if carried:
+            files['listing.js'] = 'shared listing'
+        commit('Branch merges main', files, 'Production-Change: feature.js',
+               'Production-Change: listing.js' if carried else 'Production-Change: verdict.js')
+        git('branch', '-qf', 'branch')
+        git('switch', '-q', '--detach', main_edit)
+        subprocess.run(['git', '-C', directory, 'merge', '-q', '--no-commit', branch_edit], capture_output=True)
+        commit('Main merges the branch edit', {'verdict.js': both})
+        main = verdict(l0='branch', l15='main again', l29='main')
+        base = commit('Main edits the verdict again', {'verdict.js': main, 'listing.js': 'shared listing'})
+        git('switch', '-q', 'branch')
+        git('merge', '-q', '--no-edit', base)
+        self.assertEqual(len(git('merge-base', '--all', 'HEAD^1', base).split()), 2)
+        return base, declared
+
+    @unittest.expectedFailure
+    def test_criss_cross_main_merge_compares_against_the_virtual_merge_base(self):
+        with tempfile.TemporaryDirectory(dir=parity.ROOT) as directory:
+            base, declared = self.criss_cross(directory, carried=False)
+            for merge_ref in (False, True):
+                with self.subTest(merge_ref=merge_ref), \
+                        self.assertRaisesRegex(SystemExit, 'must name actual changed paths'):
+                    declared(base, merge_ref=merge_ref)
+
+    def test_criss_cross_main_merge_absorbs_what_the_branch_carried(self):
+        with tempfile.TemporaryDirectory(dir=parity.ROOT) as directory:
+            base, declared = self.criss_cross(directory, carried=True)
+            for merge_ref in (False, True):
+                with self.subTest(merge_ref=merge_ref):
+                    self.assertEqual(declared(base, merge_ref=merge_ref), {'feature.js'})
+
     def test_missing_output_cannot_pass_as_matching(self):
         with tempfile.TemporaryDirectory(dir=parity.ROOT) as directory:
             with self.assertRaisesRegex(RuntimeError, 'did not emit index.html'):
