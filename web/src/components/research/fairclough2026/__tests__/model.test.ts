@@ -144,6 +144,6 @@ it('retains a lightly loaded opposite pair carrying significant end forces', () 
 it('every locale scopes the reproduction to the seven Table 1 weights and the 1.65 reference', () => {
   for (const locale of PUBLIC_LOCALES) {
     expect(translations[locale].missing).toMatch(/1[.,]65/);
-    expect(translations[locale].missing).toMatch(/\b7\b|seven|siete|sete|sieben|sept|yedi|hét|sette|zeven|семь|tujuh|七/i);
+    expect(translations[locale].missing).toMatch(/\b7\b|seven|siete|sete|sieben|sept|yedi|hét|sette|zeven|семь|tujuh|bảy|七/i);
   }
 });

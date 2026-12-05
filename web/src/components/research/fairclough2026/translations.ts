@@ -466,7 +466,7 @@ export const translations = {
     plan: 'Mặt bằng',
     area: 'Cross-sectional area',
     scope: 'Điều này xác lập gì',
-    agreement: 'Tại ρgL/σ = 1.65, các kiểm tra so sánh thể tích, các thanh hoạt động, lực, diện tích tiết diện, tọa độ đường tim, cao độ đỉnh và tính khả thi nón với mã gốc của tác giả chưa sửa đổi. Bảy thể tích của cột năm nút ở Bảng 1 được so sánh đến nửa đơn vị ở chữ số thập phân thứ tư, trong bảng ở đầu trang. Sự trùng khớp với mã tham chiếu không phải là kiểm chứng thực nghiệm hay chứng nhận kỹ thuật.',
+    agreement: 'Tại ρgL/σ = 1.65, các kiểm tra so sánh thể tích, các thanh hoạt động, lực, diện tích tiết diện, tọa độ đường tim, cao độ đỉnh và tính khả thi nón với mã gốc của tác giả chưa sửa đổi. Cả bảy thể tích của cột năm nút ở Bảng 1 được so sánh đến nửa đơn vị ở chữ số thập phân thứ tư, trong bảng ở đầu trang. Sự trùng khớp với mã tham chiếu không phải là kiểm chứng thực nghiệm hay chứng nhận kỹ thuật.',
     engine: 'Hạch toán phản lực/tải trọng và trình soạn thảo',
     engineText: 'Kết quả cong được xuất thành 128 đoạn khung 3D thẳng với tiết diện tròn, gối cố định ở các góc, E = 1000 MPa và ν = 0.3. Các tải trọng nút tường minh xấp xỉ trọng lượng bản thân liên tục. Bộ giải bản sản xuất kiểm tra phản ứng tĩnh tuyến tính và cân bằng lực thẳng đứng. Độ cứng uốn làm ổn định khung thay thế này; nó không phải mô hình dây xích chỉ chịu nén của bài báo. Trình soạn thảo mở chính mô hình này. Trọng lượng bản thân tự động được tắt để tránh tính hai lần.',
     limitations: 'Giới hạn phạm vi',

@@ -5,7 +5,6 @@ export const vi: Strings = {
   title: archCard.vi.title,
   lead: archCard.vi.hook,
   referenceLabel: 'So với các lời giải đã công bố và một cách cài đặt độc lập',
-  publishedWhy: 'Ở đây không đọc bài báo của Heyman; bảng so sánh với các lời giải đã công bố do Rizzi và cộng sự (2010) lập thành bảng.',
 
   ideaHeading: 'Khối xây như một vật liệu dẻo',
   idea: 'Lý thuyết dẻo của Heyman về khối xây dựa trên ba giả thiết: đá không chịu kéo, không bao giờ bị nghiền nát, và các khối không bao giờ trượt lên nhau. Với các giả thiết đó, một vòm là an toàn nếu có thể vẽ được bên trong khối xây một đường áp lực cân bằng với tải trọng. Chỗ nào đường áp lực chạm vào một mặt, mạch ghép tại đó có thể mở ra và hoạt động như một khớp; khi có đủ khớp, vòm trở thành cơ cấu và sụp đổ. Cường độ hầu như không quan trọng: sự ổn định là một vấn đề hình học.',

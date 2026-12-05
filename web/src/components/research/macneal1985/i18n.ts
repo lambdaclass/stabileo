@@ -1085,6 +1085,7 @@ const ja: Strings = {
 };
 
 const vi: Strings = {
+  variant: 'Kết quả trực tiếp tại {deg}°',
   paperMeshes: "Các lưới của bài báo",
   validationDescription: "Quy trình Nghiên cứu giải các trường hợp công xôn thẳng và khung theo cách gốc (native) và qua bản dựng WebAssembly dùng trong sản xuất, rồi ghi các kiểm tra vào VALIDATION.json; tất cả đều phải đạt. Chúng bao gồm các trường hợp đều và khung so với tham chiếu của chúng, lý thuyết dầm Timoshenko so với Bảng 3, mái so với Bảng 5, gốc (native) so với WebAssembly, hai giá trị ngoài mặt phẳng của lưới méo được ghim làm hồi quy (không tính là chính xác) và hai trường hợp trong mặt phẳng mà cả hai bản dựng đều phải giữ lại.",
   validationHeading: "CI kiểm tra những gì",
@@ -1104,8 +1105,6 @@ const vi: Strings = {
   lead: 'Bộ giải Stabileo dùng trong sản xuất, chạy ngay trong trình duyệt này trên các trường hợp công xôn thẳng MacNeal–Harder và các trường hợp khung có nghiệm giải tích. Phép so sánh mái dùng kết quả đã ghi.',
   metaTitle: 'MacNeal–Harder (1985) — các bài toán chuẩn của bộ giải Stabileo',
   metaDescription: 'Các bài toán chuẩn về độ chính xác của bộ giải dùng trong sản xuất, chạy trực tiếp, với tham chiếu có dấu, dung sai nêu rõ và các trường hợp thất bại hiển thị.',
-  referenceWhy: 'Không có bộ giải tham chiếu riêng: trang này chạy bộ giải dùng trong sản xuất.',
-  publishedWhy: 'Sáu trường hợp vỏ MITC4 được so sánh với các chuyển vị đầu mút 0.4321 và 0.1081 của bài báo (Bảng 3, tr. 10, theo một bản chép lại công khai), mà lý thuyết dầm Timoshenko tái tạo đúng cả bốn chữ số. Sáu trường hợp khung được so sánh với các công thức Euler–Bernoulli, không phải với bài báo.',
   testedHeading: 'Những gì được kiểm tra',
   testedDescription: 'MacNeal và Harder đề xuất các bài toán độ chính xác cho phần tử hữu hạn. Trang này chạy công xôn thẳng của họ với các lưới đều, hình thang và hình bình hành gồm các phần tử vỏ MITC4, chịu tải ngoài mặt phẳng và trong mặt phẳng. Sáu trường hợp khung Euler–Bernoulli, là các điều chỉnh giải tích chứ không phải bài toán trong bài báo, được báo cáo riêng. Phép so sánh với bài báo cũng liệt kê mái Scordelis–Lo của nó, mà trang bài toán vượt chướng ngại cho vỏ giải bằng cùng bộ giải. Các dầm cong và dầm xoắn, các tấm, vỏ cầu và ống trụ thành dày không có trên trang này.',
   modelDescription: 'Đơn vị là kN và m. Dải vỏ dài 6 m, rộng 0.2 m và dày 0.1 m, với mô đun Young 10⁷ kN/m² và hệ số Poisson 0.3, chia lưới sáu phần tử và ngàm ở chân; lực 1 kN ở đầu mút được chia đều cho hai nút đầu mút. Bộ giải đọc mô đun theo MPa, nên tệp trường hợp lưu 10 000 (×1000 = 10⁷ kN/m²). Các trường hợp khung là công xôn 6 m với E = 200 000 MPa, A = 0.01 m² và I = 10⁻⁴ m⁴, chịu lực 1 kN ở đầu mút hoặc mô men 10 kN·m ở đầu mút.',

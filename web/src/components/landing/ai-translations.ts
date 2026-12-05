@@ -175,6 +175,7 @@ export const aiTranslations: Record<string, Translations> = {
     'landingAi.aiPt2': 'Chỉnh sửa mô hình trên màn hình và hiển thị từng thay đổi trước khi áp dụng.',
     'landingAi.aiPt3': 'Rà soát một mô hình đã giải: các phát hiện theo mức độ nghiêm trọng, các thanh bị ảnh hưởng, các giả thiết cần kiểm tra.',
     'landingAi.aiPt4': 'Giải thích các cảnh báo của bộ giải và trả lời các câu hỏi về kết quả.',
+    'landingAi.aiPt5': "Đọc bản vẽ mặt bằng kiến trúc dạng DXF và đề xuất kết cấu trên đó: lưới cột, dầm, sàn, cầu thang và lõi thang máy.",
     'landingAi.aiStatus': 'Bảng điều khiển đã có trong trình soạn thảo và hoạt động với khóa Anthropic (Claude) hoặc OpenAI của riêng bạn, chỉ lưu trong trình duyệt của bạn; dịch vụ AI riêng của Stabileo sẽ ra mắt sau.',
     'landingAi.shotAiTitle': 'AI đề xuất thay đổi; bạn là người áp dụng',
     'landingAi.shotAiAlt': 'Bảng điều khiển Stabileo AI: một yêu cầu bằng ngôn ngữ thông thường và thay đổi mà AI đề xuất trước khi được áp dụng.',

@@ -25,7 +25,7 @@ const body: StandingPage['i18n']['en'] = {
         "Tài khoản: tên, email và mã định danh mà Google chuyển cho chúng tôi khi bạn đăng nhập bằng tài khoản Google và, nếu bạn nhập, công ty, chức danh, quốc gia và ngôn ngữ. Chúng tôi không lưu mật khẩu.",
         "Phiên: địa chỉ IP và trình duyệt của mỗi lần đăng nhập, để bảo vệ tài khoản của bạn.",
         "Sự đồng ý: những gì bạn đã chấp nhận và thời điểm, kèm địa chỉ IP và trình duyệt bạn đã dùng.",
-        "Dự án đám mây: những dự án bạn chọn lưu từ tài khoản của mình. Khi bạn tạo tài khoản, việc dùng chúng, đã ẩn danh, để cải thiện Stabileo được bật, và bạn có thể tắt bất cứ lúc nào từ hồ sơ của mình.",
+        "Dự án đám mây: những dự án bạn chọn lưu từ tài khoản của mình. Chỉ khi bạn bật lúc tạo tài khoản hoặc từ hồ sơ, chúng tôi mới dùng chúng ở dạng ẩn danh để cải thiện Stabileo, và bạn có thể tắt bất cứ lúc nào.",
         "Phản hồi: những gì bạn viết cho chúng tôi từ hồ sơ của mình và, nếu bạn đính kèm, mô hình đang mở.",
         "Sử dụng ẩn danh: với tài khoản, tùy chọn này được bật từ lúc bạn tạo tài khoản; không có tài khoản, chỉ khi bạn chọn chia sẻ. Bạn có thể thay đổi bất cứ lúc nào trong Cài đặt hoặc trong hồ sơ của mình. Bạn dùng những công cụ nào, không kèm dữ liệu nào từ mô hình của bạn và không liên kết với tài khoản của bạn."
       ]
@@ -106,7 +106,33 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Chúng tôi dùng bộ nhớ cục bộ của trình duyệt cho phiên và các tùy chọn của bạn, gồm lựa chọn của bạn về cookie quảng cáo. Chỉ khi bạn chấp nhận chúng, chúng tôi mới đặt một cookie bên thứ nhất, stb_visit, lưu trong 30 ngày nơi lượt truy cập của bạn đến từ đâu (các tham số của liên kết và trang giới thiệu), còn Meta pixel và Google Tag Manager đặt cookie của riêng họ. Bạn có thể thay đổi lựa chọn bất cứ lúc nào từ Cookie quảng cáo, ở cuối các trang của trang web."
+      "t": "Chúng tôi dùng bộ nhớ cục bộ của trình duyệt cho phiên và các tùy chọn của bạn, gồm lựa chọn của bạn về cookie quảng cáo. Nếu bạn chấp nhận, chúng tôi không hỏi lại; nếu bạn từ chối, chúng tôi chỉ hỏi lại sau 6 tháng. Nếu bạn chia sẻ dữ liệu sử dụng ẩn danh, chúng tôi cũng lưu một mã nhận diện cài đặt ngẫu nhiên, được làm mới mỗi 13 tháng. Chỉ khi bạn chấp nhận cookie quảng cáo thì những cookie sau mới được lưu: stb_visit, của chúng tôi, lưu trong 30 ngày lượt truy cập của bạn đến từ đâu (các tham số của liên kết và trang giới thiệu); _fbp và _fbc, từ pixel của Meta, trong 90 ngày; và _ga và _gcl_au, từ Google, tối đa 2 năm. Bạn có thể thay đổi lựa chọn bất cứ lúc nào từ Cookie quảng cáo, ở cuối các trang của website hoặc trong cài đặt của trình soạn thảo. Nếu trình duyệt của bạn gửi tín hiệu Global Privacy Control, chúng tôi xem đó là từ chối."
+    },
+    {
+      "k": "h",
+      "t": "Nếu bạn ở Khu vực Kinh tế châu Âu, Vương quốc Anh hoặc Thụy Sĩ"
+    },
+    {
+      "k": "p",
+      "t": "Ngoài Luật 25.326 của Argentina, bạn được bảo vệ bởi Quy định chung về bảo vệ dữ liệu (GDPR) hoặc quy định tương đương của nước bạn. Stabileo SAS là bên kiểm soát dữ liệu. Đây là cơ sở pháp lý cho từng mục đích sử dụng:"
+    },
+    {
+      "k": "ul",
+      "items": [
+        "Tài khoản, dự án đám mây, phản hồi của bạn và trợ lý trí tuệ nhân tạo: thực hiện hợp đồng mà bạn chấp nhận cùng các điều khoản (Điều 6(1)(b)).",
+        "Bảo mật phiên và việc ghi nhận các sự đồng ý của bạn: lợi ích chính đáng của chúng tôi trong việc bảo vệ dịch vụ và có thể chứng minh những gì bạn đã chấp nhận (Điều 6(1)(f)).",
+        "Dữ liệu sử dụng ẩn danh và hoạt động của tài khoản: lợi ích chính đáng của chúng tôi trong việc hiểu cách Stabileo được sử dụng để cải thiện nó (Điều 6(1)(f)). Bạn có thể phản đối bằng cách tắt nó trong Cài đặt hoặc trong hồ sơ.",
+        "Việc dùng dự án của bạn cho nghiên cứu: sự đồng ý của bạn (Điều 6(1)(a)), mà bạn rút lại từ hồ sơ.",
+        "Cookie quảng cáo, pixel của Meta, Google Tag Manager và Conversions API của Meta: sự đồng ý của bạn (Điều 6(1)(a)), mà bạn rút lại từ Cookie quảng cáo."
+      ]
+    },
+    {
+      "k": "p",
+      "t": "Máy chủ của chúng tôi đặt tại Đức. Ủy ban châu Âu công nhận Argentina có mức bảo vệ thỏa đáng, nên việc chuyển dữ liệu đến Stabileo SAS không cần biện pháp bảo đảm bổ sung. Meta và Google có thể xử lý dữ liệu tại Hoa Kỳ và được chứng nhận theo Khuôn khổ Quyền riêng tư Dữ liệu EU–Hoa Kỳ. Đối với những gì pixel của Meta thu thập, Stabileo SAS và Meta Platforms Ireland là đồng kiểm soát theo Controller Addendum của Meta."
+    },
+    {
+      "k": "p",
+      "t": "Bạn có thể yêu cầu truy cập dữ liệu của mình, chỉnh sửa hoặc xóa dữ liệu, hạn chế việc xử lý hoặc nhận bản sao ở định dạng có cấu trúc, và có thể phản đối các mục đích sử dụng dựa trên lợi ích chính đáng của chúng tôi. Rút lại sự đồng ý không ảnh hưởng đến những gì đã thực hiện trước đó. Chúng tôi trả lời trong vòng một tháng. Bạn cũng có thể khiếu nại với cơ quan bảo vệ dữ liệu của nước bạn."
     }
   ],
   "faqTitle": "Câu hỏi thường gặp",

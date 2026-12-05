@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { translations } from '../translations';
 
 const seven: Record<keyof typeof translations, string> = {
-  en: 'seven', es: 'siete', pt: 'sete', de: 'sieben', fr: 'sept', tr: 'yedi', hu: 'hét', it: 'sette', zh: '七', nl: 'zeven', ru: 'семь', id: 'tujuh', ja: '七',
+  en: 'seven', es: 'siete', pt: 'sete', de: 'sieben', fr: 'sept', tr: 'yedi', hu: 'hét', it: 'sette', zh: '七', nl: 'zeven', ru: 'семь', id: 'tujuh', ja: '七', vi: 'bảy',
 };
 
 const definesUnitWeightAsFixed = (method: string) => /^\s*=/.test(method.slice(method.indexOf('ρgL/σ') + 'ρgL/σ'.length));
