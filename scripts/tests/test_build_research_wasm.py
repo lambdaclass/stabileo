@@ -7,16 +7,47 @@ import tempfile
 import time
 import unittest
 
+try:
+    import yaml
+except ImportError:
+    yaml = None
+
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / '.github/scripts/build-research-wasm.sh'
 PARITY = importlib.util.spec_from_file_location('production_parity', ROOT / 'scripts/check-production-parity.py')
 parity = importlib.util.module_from_spec(PARITY)
 PARITY.loader.exec_module(parity)
 ALL = ['shauer-2025', 'andreassen-2011', 'biggins-2026', 'grossman-2026', 'pastrana-2026', 'fairclough-2026']
+DROP_FINISHED_JOBS = ('() { if [[ $1 == -n ]]; then shift; local var= live=() p; '
+                      'if [[ $1 == -p ]]; then var=$2; shift 2; fi; '
+                      'while live=(); for p in "$@"; do kill -0 "$p" 2>/dev/null && live+=("$p"); done; (( ${#live[@]} == $# )); do sleep 0.05; done; '
+                      'builtin wait -n ${var:+-p "$var"} "${live[@]}"; return; fi; builtin wait "$@"; }')
+
+
+def step_env(workflow, step_id):
+    live = [line for line in workflow.splitlines() if line.strip() and not line.lstrip().startswith('#')]
+    indent = lambda line: len(line) - len(line.lstrip())
+    position = next(n for n, line in enumerate(live) if line.strip().removeprefix('- ') == f'id: {step_id}')
+    while not live[position].lstrip().startswith('- '):
+        position -= 1
+    keys = indent(live[position]) + 2
+    env, inside = {}, False
+    for line in live[position + 1:]:
+        if indent(line) < keys:
+            break
+        if indent(line) == keys:
+            inside = line.strip() == 'env:'
+        elif inside:
+            key, value = line.strip().split(':', 1)
+            value = value.strip()
+            if len(value) > 1 and value[0] == value[-1] == "'":
+                value = value[1:-1].replace("''", "'")
+            env[key] = value
+    return env
 
 
 class BuildResearchWasm(unittest.TestCase):
-    def run_script(self, bundles, fail=(), target=None, jobs=None, cargo_jobs=None, seconds=2, nproc=None, first_fails_late=False, lose_finished=False):
+    def run_script(self, bundles, fail=(), target=None, jobs=None, cargo_jobs=None, seconds=2, nproc=None, first_fails_late=False, lose_finished=False, drop_finished=False):
         with tempfile.TemporaryDirectory() as directory:
             record = pathlib.Path(directory) / 'record'
             fake = pathlib.Path(directory) / 'fake'
@@ -47,6 +78,8 @@ echo "built $1"
                 env['PATH'] = f'{stubs}:{env["PATH"]}'
             if lose_finished:
                 env['BASH_FUNC_wait%%'] = '() { if [[ $1 == -n ]]; then builtin wait "$@"; local code=$?; unset finished; return $code; fi; builtin wait "$@"; }'
+            if drop_finished:
+                env['BASH_FUNC_wait%%'] = DROP_FINISHED_JOBS
             for name in ('CARGO_TARGET_DIR', 'RESEARCH_BUILD_JOBS', 'CARGO_BUILD_JOBS'):
                 env.pop(name, None)
             if target:
@@ -207,6 +240,51 @@ echo "built $1"
             self.assertEqual([line for line in self.groups(result.stdout) if line.startswith('::group::')],
                              [f'::group::{name} (ok)' for name in ALL[:3]], jobs)
 
+    def test_a_bound_reuses_a_freed_slot_while_a_slow_bundle_still_builds(self):
+        others = ['pastrana-2026', 'biggins-2026', 'fairclough-2026']
+        for drop in (False, True):
+            with tempfile.TemporaryDirectory() as directory:
+                record = pathlib.Path(directory) / 'record'
+                fake = pathlib.Path(directory) / 'fake'
+                fake.write_text(f'''#!/usr/bin/env bash
+[[ $1 == cargo ]] && exit 0
+shift
+while [[ $1 == *=* ]]; do shift; done
+name=${{1%/build.sh}}
+name=${{name%/wasm}}
+name=${{name##*/}}
+echo "start $name" >> {record}
+if [[ $name == shauer-2025 ]]; then
+  for _ in $(seq 600); do
+    [[ -e {directory}/done-pastrana-2026 && -e {directory}/done-biggins-2026 && -e {directory}/done-fairclough-2026 ]] && {{ echo "end $name saw-all" >> {record}; exit 0; }}
+    sleep 0.1
+  done
+  echo "end $name gave-up" >> {record}
+  exit 0
+fi
+echo "end $name" >> {record}
+touch {directory}/done-$name
+''')
+                fake.chmod(0o755)
+                outputs = pathlib.Path(directory) / 'outputs'
+                env = {**os.environ, 'BUILD_PREFIX': str(fake), 'RETRY_INFRA_DELAY_SECONDS': '0', 'GITHUB_OUTPUT': str(outputs), 'RESEARCH_BUILD_JOBS': '2'}
+                env.pop('CARGO_TARGET_DIR', None)
+                if drop:
+                    env['BASH_FUNC_wait%%'] = DROP_FINISHED_JOBS
+                result = subprocess.run([str(SCRIPT), 'shauer-2025', *others], cwd=ROOT, env=env, capture_output=True, text=True)
+                lines = record.read_text().splitlines()
+                self.assertEqual(result.returncode, 0, (drop, result.stdout + result.stderr))
+                self.assertIn('end shauer-2025 saw-all', lines, (drop, lines))
+                running = peak = 0
+                for line in lines:
+                    running += 1 if line.startswith('start ') else -1
+                    peak = max(peak, running)
+                self.assertEqual(peak, 2, (drop, lines))
+                self.assertEqual(sorted(line.split()[1] for line in lines if line.startswith('start ')), sorted(['shauer-2025', *others]))
+                self.assertEqual([line for line in self.groups(result.stdout) if line.startswith('::group::')],
+                                 [f'::group::{name} (ok)' for name in ['shauer-2025', *others]], drop)
+                self.assertEqual(sorted(outputs.read_text().splitlines()), sorted(f'{name}=ok' for name in ['shauer-2025', *others]), drop)
+
     def test_without_a_bound_cargo_keeps_its_own_job_count(self):
         for jobs in (None, ''):
             _, _, record = self.run_script(ALL[:2], jobs=jobs, seconds=0)
@@ -225,11 +303,25 @@ echo "built $1"
             self.assertEqual(record, [], jobs)
 
     def test_ci_bounds_the_build_to_two_on_github_hosted_runners_only(self):
-        job = (ROOT / '.github/workflows/ci.yml').read_text().split('\n  research-wasm:', 1)[1].split('\n  site-e2e:', 1)[0]
-        step = job.split('id: build-research', 1)[1].split('\n      - ', 1)[0]
-        self.assertIn("RESEARCH_BUILD_JOBS: ${{ runner.environment == 'github-hosted' && '2' || '' }}", step)
-        self.assertNotIn('CARGO_BUILD_JOBS', step)
+        workflow = (ROOT / '.github/workflows/ci.yml').read_text()
+        env = step_env(workflow, 'build-research')
+        self.assertEqual(env.get('RESEARCH_BUILD_JOBS'), "${{ runner.environment == 'github-hosted' && '2' || '' }}")
+        self.assertNotIn('CARGO_BUILD_JOBS', env)
         self.assertEqual(parity.RESEARCH_BUILD_JOBS, 2)
+        if yaml is not None:
+            steps = [step for job in yaml.safe_load(workflow)['jobs'].values() for step in job.get('steps', [])]
+            self.assertEqual([step.get('env') for step in steps if step.get('id') == 'build-research'], [env])
+
+    def test_the_ci_wiring_check_ignores_a_commented_out_bound(self):
+        workflow = (ROOT / '.github/workflows/ci.yml').read_text()
+        line = "          RESEARCH_BUILD_JOBS: ${{ runner.environment == 'github-hosted' && '2' || '' }}\n"
+        self.assertEqual(workflow.count(line), 1)
+        for variant in ('#' + line[1:], '          # ' + line.lstrip(), ''):
+            env = step_env(workflow.replace(line, variant), 'build-research')
+            self.assertNotIn('RESEARCH_BUILD_JOBS', env, variant)
+            self.assertEqual(env.get('RESEARCH_SKIP_VIEWER'), '1', variant)
+        moved = workflow.replace(line, '').replace("        run: .github/scripts/build-research-wasm.sh", line.replace('          ', '        ', 1) + "        run: .github/scripts/build-research-wasm.sh", 1)
+        self.assertNotIn('RESEARCH_BUILD_JOBS', step_env(moved, 'build-research'))
 
     def test_a_failed_bundle_fails_the_step_and_is_named_after_the_others_finish(self):
         result, _, record = self.run_script(ALL, fail=['grossman-2026'])
