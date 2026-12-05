@@ -34,6 +34,8 @@ export interface PlanElement {
   releaseJ?: boolean;
   /** Local y of a vertical member, so a guided bearing resists across the girder only. */
   localY?: [number, number, number];
+  /** The support a cap, column or bearing stands at, or the span a diaphragm is in, with the girder gap it bridges. */
+  at?: { support?: number; span?: number; gap?: number };
 }
 export interface PlanSection { key: string; name: string; props: SectionProps; b?: number; polygon?: Pt[]; holes?: Pt[][] }
 export interface PlanMaterial { key: string; name: string; e: number; rho: number; fc?: number; alpha?: number }
@@ -274,7 +276,7 @@ function diaphragms(b: Builder, spec: BridgeSpec, cols: Column[], n: number, gp:
     for (const i of at) {
       for (let g = 0; g < girders.length - 1; g++) {
         const a = `g${girders[g]!.i}:${k}:${i}`, c = `g${girders[g + 1]!.i}:${k}:${i}`;
-        b.member({ i: a, j: c, section: sec, material: 'deck', role: 'diaphragm' });
+        b.member({ i: a, j: c, section: sec, material: 'deck', role: 'diaphragm', at: { span: k, gap: g } });
         const w = gammaD * d.diaphragmThickness * depth * (d.girderSpacing - gp.bw);
         b.loads.push({ case: 'DC2', node: a, q: w / 2 }, { case: 'DC2', node: c, q: w / 2 });
       }
@@ -308,13 +310,13 @@ function substructure(b: Builder, spec: BridgeSpec, tops: BearingTop[], soffitDz
     const cap = offs.map((t) => ({ t, node: b.node(`cap${k}:${t.toFixed(3)}`, offsetPoint(al, skewS(t), t, capDz)) }));
     b.section(`cap${k}`, `Cap ${sp.pier.capWidth}×${sp.pier.capDepth}`, rectProps(sp.pier.capWidth, sp.pier.capDepth), { b: sp.pier.capWidth });
     b.section(`col${k}`, `Column ${sp.pier.columnB}×${sp.pier.columnH}`, rectProps(sp.pier.columnB, sp.pier.columnH), { b: sp.pier.columnB });
-    for (let i = 0; i < cap.length - 1; i++) b.member({ i: cap[i]!.node, j: cap[i + 1]!.node, section: `cap${k}`, material: 'deck', role: 'cap' });
+    for (let i = 0; i < cap.length - 1; i++) b.member({ i: cap[i]!.node, j: cap[i + 1]!.node, section: `cap${k}`, material: 'deck', role: 'cap', at: { support: k } });
     for (const t of columnOffsets(spec, sp.pier.columns)) {
       const top = cap.find((c) => c.t.toFixed(3) === t.toFixed(3))!.node;
       const foot = offsetPoint(al, skewS(t), t, capDz - sp.pier.capDepth / 2 - sp.pier.height);
       const ground = groundAt(al, skewS(t));
       const base = b.node(`base${k}:${t.toFixed(3)}`, ground === null ? foot : [foot[0], foot[1], ground]);
-      b.member({ i: base, j: top, section: `col${k}`, material: 'deck', role: 'column' });
+      b.member({ i: base, j: top, section: `col${k}`, material: 'deck', role: 'column', at: { support: k } });
       b.supports.push({ node: base, fixed: true });
     }
     pierCaps.set(k, cap);
@@ -343,8 +345,8 @@ function substructure(b: Builder, spec: BridgeSpec, tops: BearingTop[], soffitDz
       const ft = b.pos(footTop);
       const seat = b.node(`${top.top}:seat${f}`, [ft[0], ft[1], (twin ? ft[2] : ft[2] - d.slab / 2) - BEARING_H]);
       const member = sp.bearing === 'free'
-        ? b.member({ i: seat, j: footTop, section: 'rigid', material: 'rigid', role: 'bearing', type: 'truss' })
-        : b.member({ i: seat, j: footTop, section: bearingSection(sp.bearing, sp.bearingK), material: 'rigid', role: 'bearing', releaseJ: true, localY: across });
+        ? b.member({ i: seat, j: footTop, section: 'rigid', material: 'rigid', role: 'bearing', type: 'truss', at: { support: top.support } })
+        : b.member({ i: seat, j: footTop, section: bearingSection(sp.bearing, sp.bearingK), material: 'rigid', role: 'bearing', releaseJ: true, localY: across, at: { support: top.support } });
       out.push({ support: top.support, line: top.line, member });
       const cap = pierCaps.get(top.support);
       if (cap) {

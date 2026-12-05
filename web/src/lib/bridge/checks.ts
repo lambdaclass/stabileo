@@ -86,6 +86,8 @@ export interface GirderCheck {
   rows: CheckRow[];
   limits: { transferComp: number; transferTension: number; perm: number; total: number; deck: number; tension: number };
   rating: Rating | null;
+  /** Along a precast girder, from its first bearing: what its stirrups have to give at each shear section. */
+  stirrups?: StirrupNeed[];
 }
 
 /** The check that governs a girder: the most demanding one, the strand stress before transfer only past its limit since it sits there by design. */
@@ -282,7 +284,7 @@ export function checkPrecastGirder(spec: PrecastGirder, sts: StationResult[], at
       transfer: cam.prestress + cam.weight, erection: 1.8 * cam.prestress + 1.85 * cam.weight,
       ...(dd ? { final: finalCamber(cam, dd.DC2 ?? 0, (dd.DC3 ?? 0) + (dd.DW ?? 0)) } : {}),
     },
-    stations, rows, limits: lim, rating: rating.get(),
+    stations, rows, limits: lim, rating: rating.get(), stirrups: shear.map((c) => c.need),
   };
 }
 
@@ -354,6 +356,8 @@ interface ShearPoint {
   spacing: { demand: number; capacity: number };
   /** At this section, MN: what 5.8.3.5-2 takes from dv to the bearing. */
   end: { vu: number; vs: number; vp: number; cot: number };
+  /** What the stirrups have to give here: Vu, the concrete's share min(Vci, Vcw) (Vcw holding Vp), Av·fy·dv·cotθ (kN·m: Vs = it / s), and the largest spacing 5.8.2.7 and 5.8.2.5 allow, m. */
+  need: StirrupNeed;
 }
 
 /**
@@ -363,6 +367,8 @@ interface ShearPoint {
 export function nominalShear(vci: number, vcw: number, vs: number, fc: number, bv: number, dv: number): number {
   return Math.min(Math.min(vci, vcw) + vs, 0.25 * fc * bv * dv);
 }
+
+export interface StirrupNeed { x: number; vu: number; vcp: number; perSpacing: number; smax: number; least: number }
 
 /** Vu against φVn (5.8.3.4.3) at dv from each bearing and at every station between. */
 function shearChecks(spec: PrecastGirder, g: SectionProps, bvi: number, cp: CompositeProps, sts: StationResult[], L: number, s0: number, ls: Losses, developed: (x: number) => number): ShearPoint[] {
@@ -415,6 +421,7 @@ function shearChecks(spec: PrecastGirder, g: SectionProps, bvi: number, cp: Comp
       minAv: { demand: ((0.083 * Math.sqrt(fc) * bv * ds.stirrupSpacing) / ds.fy) * 1e6, capacity: av * 1e6 },
       spacing: { demand: ds.stirrupSpacing * 1000, capacity: smax * 1000 },
       end: { vu, vs: vsEff, vp, cot },
+      need: { x, vu: vu * 1000, vcp: Math.min(vci, vcw) * 1000, perSpacing: av * ds.fy * dv * cot * 1000, smax, least: (av * ds.fy) / (0.083 * Math.sqrt(fc) * bv) },
     });
   }
   return out;

@@ -117,7 +117,23 @@ export interface BridgeSpec {
   tendons: TendonSpec;
   /** Elements along each span. */
   perSpan: number;
+  /** The reinforcement's covers and bars; absent in a bridge written before them. */
+  rebar?: Partial<RebarSpec>;
 }
+
+/** What the reinforcement schedules are drawn with. */
+export interface RebarSpec {
+  /** Clear covers, m (5.12.3): the deck's top (wearing surface) and bottom, the substructure's. */
+  coverTop: number; coverBottom: number; coverSub: number;
+  /** Bar diameters, mm: the deck's, the caps' main bars, the columns' longitudinal bars and their ties. */
+  deckBar: number; capBar: number; columnBar: number; tieBar: number;
+  /** Shear modulus of the elastomer, MPa (14.7.6.2: 0.6 to 1.3). */
+  elastomerG: number;
+}
+
+export const DEFAULT_REBAR: Readonly<RebarSpec> = Object.freeze({ coverTop: 0.06, coverBottom: 0.025, coverSub: 0.05, deckBar: 16, capBar: 25, columnBar: 25, tieBar: 12, elastomerG: 0.9 });
+
+export function rebarOf(s: BridgeSpec): RebarSpec { return { ...DEFAULT_REBAR, ...(s.rebar ?? {}) }; }
 
 /** Stirrups each deck starts with: a precast girder's web (and a slab's, which only rated shear reads), or the two webs of a box (legs counted over both). */
 export const DEFAULT_STIRRUPS: Readonly<Record<'girders' | 'box', Pick<DesignSpec, 'stirrupLegs' | 'stirrupBar' | 'stirrupSpacing'>>> = {

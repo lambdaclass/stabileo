@@ -11,6 +11,9 @@ import type { BridgeCode } from './spec';
 
 export interface CasesJob { solver: Record<string, unknown>; cases: Array<{ name: string; loads: unknown[] }> }
 /** Per case: [elementId, nStart, nEnd, myStart, myEnd, vzStart, vzEnd, vyStart] per member and [nodeId, ux, uy] per node, flat. */
+/** Per member: id, then N, My, Vz at its start and end, Vy at its start and end, Mz and T (Mx) at its start and end. */
+export const FORCE_STRIDE = 13;
+
 export interface CasesResult { name: string; forces: Float64Array; moves: Float64Array }
 export interface InfluenceJob { solver: Record<string, unknown>; loadNodes: number[]; targets: InfluenceTarget3D[] }
 export interface EnvelopeJob {
@@ -31,8 +34,11 @@ export function runCasesJob(job: CasesJob, solveMultiCase: (config: unknown) => 
   const r = solveMultiCase({ solver: job.solver, loadCases: job.cases, combinations: [{ name: 'all', factors: { [job.cases[0]!.name]: 1 } }] });
   return (r.caseResults ?? []).map((cr: any): CasesResult => {
     const ef = cr.results.elementForces as any[], ds = cr.results.displacements as any[];
-    const forces = new Float64Array(ef.length * 8), moves = new Float64Array(ds.length * 4);
-    ef.forEach((f, i) => forces.set([f.elementId, f.nStart, f.nEnd, f.myStart, f.myEnd, f.vzStart, f.vzEnd, f.vyStart ?? 0], i * 8));
+    const forces = new Float64Array(ef.length * FORCE_STRIDE), moves = new Float64Array(ds.length * 4);
+    ef.forEach((f, i) => forces.set([
+      f.elementId, f.nStart, f.nEnd, f.myStart, f.myEnd, f.vzStart, f.vzEnd, f.vyStart ?? 0,
+      f.vyEnd ?? 0, f.mzStart ?? 0, f.mzEnd ?? 0, f.mxStart ?? 0, f.mxEnd ?? 0,
+    ], i * FORCE_STRIDE));
     ds.forEach((d, i) => moves.set([d.nodeId, d.ux, d.uy, d.uz], i * 4));
     return { name: cr.name, forces, moves };
   });
