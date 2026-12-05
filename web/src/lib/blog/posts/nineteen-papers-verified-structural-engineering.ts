@@ -162,7 +162,7 @@ export const nineteenPapersVerifiedStructuralEngineering: Post = {
     es: {
       title: '19 artículos abiertos: teoremas demostrados y registros sísmicos reales',
       excerpt:
-        'Publicamos 19 artículos de investigación en mecánica estructural bajo CC BY 4.0, con 18 bibliotecas de demostraciones en Lean 4. Diez son matemática aplicada y verificación formal; nueve, ingeniería estructural, sísmica y geotécnica. Qué encontró cada línea, y qué no es ninguna: una herramienta de diseño.',
+        'Publicamos 19 artículos de mecánica estructural bajo CC BY 4.0, con 18 bibliotecas de demostraciones en Lean 4. Diez son matemática aplicada y verificación formal; nueve, ingeniería estructural, sísmica y geotécnica. Qué encontró cada línea, y qué no es ninguna: una herramienta de diseño.',
       blocks: [
         { k: 'p', t: 'El 5 de diciembre publicamos la versión v8.3.0 de nuestra investigación en mecánica estructural: 19 manuscritos de Federico Carrone, Bautista Chesta y Diego Kingston (FIUBA y Stabileo), con sus demostraciones, verificadores y datos. Son 20 registros en Zenodo, uno por artículo más el archivo completo, todos de acceso abierto bajo CC BY 4.0, y la versión entera está copiada en el repositorio de Stabileo.' },
         { k: 'note', t: 'Investigación, no una herramienta de diseño. Son preprints: ninguno pasó todavía por la revisión por pares de una revista, y las revistas que nombramos abajo son destinos, no aceptaciones. Nada de esto cambia cómo Stabileo calcula un resultado de diseño.' },
