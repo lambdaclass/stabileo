@@ -181,7 +181,17 @@ test('@smoke under reduced motion a model tool dims pending numbers only after i
   await page.evaluate(() => { (window as unknown as { __solves: HeldSolves }).__solves.hold = true; });
   const { samples: pending } = await slideAndWatch(page, 8, 700, false);
   expect(pending.every(sample => sample.stale)).toBe(true);
-  expect(pending.filter(sample => sample.t < 280).map(sample => [sample.readouts, sample.figures])).toEqual(pending.filter(sample => sample.t < 280).map(() => ['1', ['1']]));
+  const early = pending.filter(sample => sample.t < 280);
+  expect(early.length).toBeGreaterThan(0);
+  expect(early.map(sample => [sample.readouts, sample.figures])).toEqual(early.map(() => ['1', ['1']]));
+  expect(await page.evaluate(() => {
+    const results = document.querySelector('[data-testid=tool-results]')!;
+    return {
+      stale: results.classList.contains('stale'),
+      readouts: getComputedStyle(results.querySelector(':scope > div[aria-live]')!).transitionDelay,
+      figures: [...new Set([...document.querySelectorAll('[data-testid=figures] .tool-figure')].map(figure => getComputedStyle(figure).transitionDelay))],
+    };
+  })).toEqual({ stale: true, readouts: '0.3s', figures: ['0.3s'] });
   const late = pending.filter(sample => sample.t > 350);
   expect(late.length).toBeGreaterThan(0);
   expect(late.map(sample => [sample.readouts, sample.figures])).toEqual(late.map(() => ['0.55', ['0.55']]));

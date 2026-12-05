@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 
 export type PrerenderSwap = {
   transitions: string[];
-  visibility: { app: string; control: string; controlName: string; hiddenOnlyAtSwap: string[] };
+  visibility: { app: string; control: string; controlName: string; box: boolean; focusable: boolean; hiddenOnlyAtSwap: string[] };
   carried: { before: boolean; active: string } | null;
 };
 
@@ -11,6 +11,7 @@ type SwapWindow = { __prerenderSwap?: PrerenderSwap; __atPrerenderSwap?: () => v
 /**
  * Records the page as it is in the task that removes `#prerender`, before any frame renders the live copy.
  * Elements hidden then are checked again two frames later.
+ * The representative control is checked for a layout box and for taking focus; focus is then put back.
  * `carryFocus` removes `inert` from the prerendered control it names and focuses it before the swap.
  * A page's `window.__atPrerenderSwap` runs in the removal task, after the record is taken.
  */
@@ -36,12 +37,19 @@ export async function recordPrerenderSwap(page: Page, carryFocus: string | null 
         .filter((a): a is CSSTransition => a instanceof CSSTransition && a.effect instanceof KeyframeEffect && !!(a.effect.target as Element | null)?.closest('#app'))
         .map(a => `${(a.effect as KeyframeEffect).target!.nodeName.toLowerCase()}.${a.transitionProperty}`);
       const app = document.getElementById('app')!;
-      const control = app.querySelector('.landing :is(a[href], button, input, summary)');
+      const control = app.querySelector<HTMLElement>('.landing :is(a[href], button, input, summary)');
+      const rect = control?.getBoundingClientRect();
+      const box = !!control && rect!.width > 0 && rect!.height > 0 && control.getClientRects().length > 0;
+      const active = document.activeElement;
+      control?.focus({ preventScroll: true });
+      const focusable = !!control && document.activeElement === control;
+      if (active instanceof HTMLElement && active !== document.body) active.focus({ preventScroll: true });
+      else control?.blur();
       const hidden = [...app.querySelectorAll('*')].filter(el => getComputedStyle(el).visibility === 'hidden');
       const swap: PrerenderSwap = {
         transitions: [...new Set(transitions)].sort(),
-        visibility: { app: getComputedStyle(app).visibility, control: control ? getComputedStyle(control).visibility : 'none', controlName: name(control), hiddenOnlyAtSwap: [] },
-        carried: selector ? { before: before === true, active: name(document.activeElement) } : null,
+        visibility: { app: getComputedStyle(app).visibility, control: control ? getComputedStyle(control).visibility : 'none', controlName: name(control), box, focusable, hiddenOnlyAtSwap: [] },
+        carried: selector ? { before: before === true, active: name(active) } : null,
       };
       (window as SwapWindow).__atPrerenderSwap?.();
       requestAnimationFrame(() => requestAnimationFrame(() => {

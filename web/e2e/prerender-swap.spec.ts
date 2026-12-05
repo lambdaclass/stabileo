@@ -10,7 +10,7 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
       await page.emulateMedia({ reducedMotion });
       await page.goto(path);
       const { transitions, visibility } = await readPrerenderSwap(page);
-      expect({ transitions, visibility }).toEqual({ transitions: [], visibility: { app: 'visible', control: 'visible', controlName: expect.stringMatching(/^#app /), hiddenOnlyAtSwap: [] } });
+      expect({ transitions, visibility }).toEqual({ transitions: [], visibility: { app: 'visible', control: 'visible', controlName: expect.stringMatching(/^#app /), box: true, focusable: true, hiddenOnlyAtSwap: [] } });
     });
   }
 }
