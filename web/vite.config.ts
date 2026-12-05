@@ -423,6 +423,15 @@ if (researchBuildId !== 'unavailable') {
 
 const preloads = loadedPreloads();
 
+function libraryEntryPlugin(): Plugin {
+  return {
+    name: 'library-entry-over-app-pages',
+    config(user) {
+      if (user.build?.lib) delete user.build.rollupOptions?.input;
+    },
+  };
+}
+
 export function createWebConfig(featureConfig?: unknown): UserConfig {
   const switches = publicBuildSwitchesPlugin(featureConfig);
   return {
@@ -436,6 +445,7 @@ export function createWebConfig(featureConfig?: unknown): UserConfig {
       resultChangeMetadataPlugin(),
       svelte({ preprocess: { markup: ({ content }) => switches.testing() ? { code: content } : prunePublicBuildBranches(content, switches.features()) } }),
       ...(ADMIN ? [adminRootPlugin(), adminPublicAssetsPlugin()] : [previewAuthConfigPlugin()]),
+      libraryEntryPlugin(),
     ],
   };
 }

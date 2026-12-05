@@ -67,6 +67,25 @@ test('mesher translations are lazy in the unified profile and use the checkout d
   }
 });
 
+test('a library build of the application config bundles only its entry, and the application build keeps its pages', async () => {
+  const entry = fileURLToPath(new URL('../.lib-entry-fixture.mjs', import.meta.url));
+  const check = async configFile => {
+    const app = await resolveConfig({ root, configFile, logLevel: 'silent' }, 'build', 'production');
+    assert.deepEqual(Object.keys(app.build.rollupOptions.input), ['index', 'callback']);
+    const result = await build({
+      configFile, root, logLevel: 'silent',
+      plugins: [{ name: entry, resolveId: id => id === entry ? '\0' + entry : null, load: id => id === '\0' + entry ? 'export default 7;' : null }],
+      build: { write: false, lib: { entry, formats: ['es'] } },
+    });
+    const { output } = Array.isArray(result) ? result[0] : result;
+    assert.deepEqual(output.map(item => [item.type, item.isEntry]), [['chunk', true]]);
+    const { default: value } = await import('data:text/javascript;base64,' + Buffer.from(output[0].code).toString('base64'));
+    assert.equal(value, 7);
+  };
+  await check(undefined);
+  await withProductionFeatures(featuresForMode('production'), check);
+});
+
 test('both plate profiles build the checked-out solver, mesher, file reader and registry', async () => {
   const entry = fileURLToPath(new URL('../.pro-plates-off-fixture.mjs', import.meta.url));
   for (const enabled of [false, true]) {
