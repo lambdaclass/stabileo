@@ -1790,5 +1790,33 @@
   "f62-ih-missing-properties": {
     "title": "Thiếu đặc trưng theo trục yếu trong báo cáo F.6 của tiết diện I/H",
     "explanation": "Hãy mở lại báo cáo F.6. Nếu mô đun theo trục yếu không khả dụng, hãy kiểm tra các đặc trưng tiết diện bị thiếu được liệt kê trước khi dùng báo cáo."
+  },
+  "column-capacity-ratio-precision": {
+    "explanation": "Hệ số sử dụng của cột chịu lực dọc kèm mômen và trên đường bao tải hai trục không còn được làm tròn trước khi quyết định trạng thái. Nội lực chỉ vượt khả năng chịu lực một chút giờ đây không đạt. Hãy kiểm tra lại các cột trong phạm vi 0,1 % so với mức sử dụng đầy đủ. Cột ở giới hạn kéo kèm mômen, hoặc vượt khả năng chịu lực dọc trục, giờ đây không đạt.",
+    "title": "Tỷ số khả năng chịu lực của cột với độ chính xác đầy đủ"
+  },
+  "envelope-contributor-publication": {
+    "explanation": "Hãy tính lại đường bao sau khi một thành phần thay đổi. Chế độ xem trước đó có thể giữ lại một giá trị đỉnh từ lô cũ.",
+    "title": "Kiểm tra lại các thành phần của đường bao"
+  },
+  "explore-spatial-inertia": {
+    "explanation": "Hãy lặp lại các so sánh khung không gian đã thực hiện bằng điều khiển mômen quán tính của Khám phá. Nó nhân tỷ lệ Iy và Iz và giữ nguyên hằng số xoắn J.",
+    "title": "So sánh mômen quán tính uốn không gian trong Khám phá"
+  },
+  "incomplete-all-loads-batch": {
+    "explanation": "Chế độ xem tất cả tải có thể bỏ sót nội lực của một trường hợp tải bị thiếu. Hãy giải lại và tạo lại các báo cáo.",
+    "title": "Tính lại tất cả tải khi một lô không gian bỏ sót một trường hợp được yêu cầu"
+  },
+  "independent-load-cases": {
+    "explanation": "Hãy tính lại và chọn lại trường hợp. Chế độ xem trường hợp trước đây có thể hiển thị phản lực của tất cả tải cộng lại.",
+    "title": "Xem từng trường hợp tải mà không cần định nghĩa tổ hợp"
+  },
+  "plane-magnitude-combination-refusal": {
+    "explanation": "Các tổ hợp ABS và SRSS trong mặt phẳng trước đây dùng phép cộng có dấu, nên các tải ngược chiều có thể triệt tiêu nhau. Các biểu đồ và báo cáo đã lưu không đáng tin cậy. Hãy đánh giá các tổ hợp này bằng một phương pháp phân tích được hỗ trợ.",
+    "title": "Kiểm tra lại các tổ hợp ABS và SRSS trong mặt phẳng"
+  },
+  "unused-material-thermal-coefficient": {
+    "explanation": "Hệ số giãn nở nhiệt (1/°C): |α| < 10⁻³ 1/°C.",
+    "title": "Kiểm tra đơn vị của hệ số giãn nở nhiệt ngoài phạm vi"
   }
 }
