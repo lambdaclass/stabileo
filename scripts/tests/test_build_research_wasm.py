@@ -1,3 +1,4 @@
+import importlib.util
 import os
 import pathlib
 import re
@@ -8,11 +9,14 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / '.github/scripts/build-research-wasm.sh'
+PARITY = importlib.util.spec_from_file_location('production_parity', ROOT / 'scripts/check-production-parity.py')
+parity = importlib.util.module_from_spec(PARITY)
+PARITY.loader.exec_module(parity)
 ALL = ['shauer-2025', 'andreassen-2011', 'biggins-2026', 'grossman-2026', 'pastrana-2026', 'fairclough-2026']
 
 
 class BuildResearchWasm(unittest.TestCase):
-    def run_script(self, bundles, fail=(), target=None):
+    def run_script(self, bundles, fail=(), target=None, jobs=None, cargo_jobs=None, seconds=2):
         with tempfile.TemporaryDirectory() as directory:
             record = pathlib.Path(directory) / 'record'
             fake = pathlib.Path(directory) / 'fake'
@@ -20,18 +24,26 @@ class BuildResearchWasm(unittest.TestCase):
 if [[ $1 == cargo ]]; then echo "fetch $*" >> {record}; exit 0; fi
 shift
 target=
-while [[ $1 == *=* ]]; do [[ $1 == CARGO_TARGET_DIR=* ]] && target=${{1#*=}}; shift; done
+jobs=none
+while [[ $1 == *=* ]]; do [[ $1 == CARGO_TARGET_DIR=* ]] && target=${{1#*=}}; [[ $1 == CARGO_BUILD_JOBS=* ]] && jobs=${{1#*=}}; shift; done
 echo "build $(date +%s.%N) $1 $target" >> {record}
-sleep 2
+echo "jobs $1 $jobs" >> {record}
+sleep {seconds}
+echo "end $(date +%s.%N) $1" >> {record}
 for f in {' '.join(fail)}; do [[ $1 == *$f* ]] && {{ echo "boom $f"; exit 1; }}; done
 echo "built $1"
 ''')
             fake.chmod(0o755)
             outputs = pathlib.Path(directory) / 'outputs'
             env = {**os.environ, 'BUILD_PREFIX': str(fake), 'RETRY_INFRA_DELAY_SECONDS': '0', 'GITHUB_OUTPUT': str(outputs)}
-            env.pop('CARGO_TARGET_DIR', None)
+            for name in ('CARGO_TARGET_DIR', 'RESEARCH_BUILD_JOBS', 'CARGO_BUILD_JOBS'):
+                env.pop(name, None)
             if target:
                 env['CARGO_TARGET_DIR'] = target
+            if jobs is not None:
+                env['RESEARCH_BUILD_JOBS'] = jobs
+            if cargo_jobs is not None:
+                env['CARGO_BUILD_JOBS'] = cargo_jobs
             start = time.monotonic()
             result = subprocess.run([str(SCRIPT), *bundles], cwd=ROOT, env=env, capture_output=True, text=True)
             self.outputs = outputs.read_text().splitlines() if outputs.exists() else []
@@ -66,6 +78,98 @@ echo "built $1"
         self.assertLess(max(starts) - min(starts), 1.5)
         for name in ALL:
             self.assertIn(f'::group::{name} (ok)', result.stdout)
+
+    def peak(self, record):
+        events = sorted([(float(line.split()[1]), 1) for line in record if line.startswith('build ')]
+                        + [(float(line.split()[1]), -1) for line in record if line.startswith('end ')])
+        running = peak = 0
+        for _, change in events:
+            running += change
+            peak = max(peak, running)
+        return peak
+
+    def groups(self, stdout):
+        return [line for line in stdout.splitlines() if line.startswith('::')]
+
+    def test_a_bound_never_runs_more_bundles_than_it_allows_and_builds_every_one(self):
+        result, _, record = self.run_script(ALL, jobs='2', seconds=1)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(self.peak(record), 2)
+        self.assertEqual(sorted(line.split()[2] for line in record if line.startswith('build ')),
+                         sorted(f'research/{part}/build.sh' for part in [
+                             'fracture/shauer-2025/wasm', 'optimization/andreassen-2011/wasm', 'mechanics/biggins-2026',
+                             'metamaterials/grossman-2026/wasm', 'form-finding/pastrana-2026/wasm', 'optimisation/fairclough-2026/wasm']))
+        self.assertEqual(sorted(self.outputs), sorted(f'{name}=ok' for name in ALL))
+
+    def test_a_bound_of_one_builds_strictly_one_at_a_time(self):
+        result, _, record = self.run_script(ALL[:3], jobs='1', seconds=1)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(self.peak(record), 1)
+        self.assertEqual(len([line for line in record if line.startswith('build ')]), 3)
+
+    def test_a_bound_keeps_the_log_groups_and_outputs_of_the_unbounded_build(self):
+        unbounded, _, _ = self.run_script(ALL, fail=['biggins-2026'], seconds=1)
+        unbounded_outputs = sorted(self.outputs)
+        bounded, _, _ = self.run_script(ALL, fail=['biggins-2026'], jobs='2', seconds=1)
+        self.assertEqual(bounded.returncode, unbounded.returncode)
+        self.assertEqual(bounded.returncode, 1)
+        self.assertEqual(self.groups(bounded.stdout), self.groups(unbounded.stdout))
+        self.assertEqual(bounded.stdout, unbounded.stdout)
+        self.assertEqual(sorted(self.outputs), unbounded_outputs)
+        self.assertEqual([line for line in self.groups(bounded.stdout) if line.startswith('::group::')],
+                         [f'::group::{name} ({"FAILED" if name == "biggins-2026" else "ok"})' for name in ALL])
+
+    def test_a_bounded_build_with_a_failed_bundle_fails_the_step_and_still_builds_the_rest(self):
+        result, _, record = self.run_script(ALL, fail=['shauer-2025'], jobs='2', seconds=1)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn('::group::shauer-2025 (FAILED)', result.stdout)
+        self.assertIn('boom shauer-2025', result.stdout)
+        self.assertIn('::error title=Research WASM::shauer-2025 failed to build', result.stdout)
+        self.assertEqual(len([line for line in record if line.startswith('build ')]), len(ALL))
+        self.assertEqual(sorted(self.outputs), sorted(f'{name}=ok' for name in ALL if name != 'shauer-2025'))
+
+    def test_a_bound_queues_the_slowest_bundles_first_in_the_parity_order(self):
+        listed = subprocess.run([str(SCRIPT), '--list'], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+        names = [line.split()[0] for line in listed.splitlines()]
+        self.assertNotEqual(names[:3], list(parity.RESEARCH_SLOW_FIRST))
+        result, _, record = self.run_script(names, jobs='1', seconds=0)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        paths = {line.split()[0]: line.split()[1] for line in listed.splitlines()}
+        started = [line.split()[2] for line in record if line.startswith('build ')]
+        self.assertEqual(started, [paths[name] for name in parity.research_bundles(listed)])
+
+    def test_a_bound_splits_cargo_jobs_across_the_bundles_unless_they_are_given(self):
+        _, _, record = self.run_script(ALL[:2], jobs='2', seconds=0)
+        self.assertEqual({line.split()[2] for line in record if line.startswith('jobs ')},
+                         {str(max(1, len(os.sched_getaffinity(0)) // 2))})
+        _, _, record = self.run_script(ALL[:2], jobs='2', cargo_jobs='3', seconds=0)
+        self.assertEqual({line.split()[2] for line in record if line.startswith('jobs ')}, {'3'})
+        _, _, record = self.run_script(ALL[:2], jobs='64', seconds=0)
+        self.assertEqual({line.split()[2] for line in record if line.startswith('jobs ')}, {'1'})
+
+    def test_without_a_bound_cargo_keeps_its_own_job_count(self):
+        for jobs in (None, ''):
+            _, _, record = self.run_script(ALL[:2], jobs=jobs, seconds=0)
+            self.assertEqual({line.split()[2] for line in record if line.startswith('jobs ')}, {'none'})
+
+    def test_an_empty_bound_builds_every_bundle_at_once(self):
+        result, _, record = self.run_script(ALL, jobs='', seconds=1)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(self.peak(record), len(ALL))
+
+    def test_an_invalid_bound_is_refused_before_anything_builds(self):
+        for jobs in ('0', '-1', 'two', '2 '):
+            result, _, record = self.run_script(['shauer-2025'], jobs=jobs)
+            self.assertEqual(result.returncode, 2, jobs)
+            self.assertIn('RESEARCH_BUILD_JOBS', result.stderr)
+            self.assertEqual(record, [], jobs)
+
+    def test_ci_bounds_the_build_to_two_on_github_hosted_runners_only(self):
+        job = (ROOT / '.github/workflows/ci.yml').read_text().split('\n  research-wasm:', 1)[1].split('\n  site-e2e:', 1)[0]
+        step = job.split('id: build-research', 1)[1].split('\n      - ', 1)[0]
+        self.assertIn("RESEARCH_BUILD_JOBS: ${{ runner.environment == 'github-hosted' && '2' || '' }}", step)
+        self.assertNotIn('CARGO_BUILD_JOBS', step)
+        self.assertEqual(parity.RESEARCH_BUILD_JOBS, 2)
 
     def test_a_failed_bundle_fails_the_step_and_is_named_after_the_others_finish(self):
         result, _, record = self.run_script(ALL, fail=['grossman-2026'])
