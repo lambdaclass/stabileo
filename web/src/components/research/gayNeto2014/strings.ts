@@ -436,7 +436,7 @@ const ja: Strings = {
   defaults: '基準値は、チュートリアル自身のパラメータ（1 MN、186 m、μ = 0.2）に対するものです。',
   coordinates: '実寸のスケールで、x は海底に沿い、z は上向き、単位は m です。色は曲げモーメントを表します。',
   cantileverNote: '長さ 1 m の片持ち梁の先端に、直角方向に 1000 N の力を、十回の増分で載せます。',
-  inputs: '入力ファイル', code: 'Reference code (BSD-3-Clause)',
+  inputs: '入力ファイル', code: '参照コード（BSD-3-Clause）',
   tableIntro: '論文の図とは比較していません。全文を読めなかったためです。基準にしたのは、著者のコード GIRAFFE と一緒に公表されている結果、片持ち梁についての独立した厳密解、ライザーについての解析的なカテナリーです。差は、比較したすべてのうち最大のものです。図と比べた片持ち梁の 十回の増分、モーメントとせん断力についてのライザーの 134 要素、線の吊り下がる部分全体が対象です。',
   table: { quantity: '量', reference: '基準', ours: 'Stabileo', difference: '最大差', tolerance: '許容値' },
   sources: { figure: 'GIRAFFE、そのガイドの図 1-6', exact: 'ロッドの厳密解（独立）', giraffe: 'GIRAFFE、チュートリアル 16 の結果', catenary: '解析的な弾性カテナリー' } as Record<string, string>,

@@ -1087,7 +1087,7 @@ const ja: Record<Key, string> = {
   autoNextHelp: '答えるたびに、自動で次の問題へ進みます。カードをタップすると止まり、理由を読めます。',
   score: 'スコア',
   best: 'ベスト',
-  level: 'Level',
+  level: 'レベル',
   lives: 'ライフ',
   streak: '連続正解',
   livesLeft: '残りライフ {n}',

@@ -761,7 +761,7 @@ const ja: Strings = {
   startLost: 'ソルバーは、Θ = 1、Δ = 0 での最初のアーチの分枝を、この荷重まで追跡できませんでした。スナップスルーの可能性があります。q を小さくしてください。原因は未解明です。',
 
   caseLabel: '表示',
-  tabs: { strip: '帯板', path: 'Path' },
+  tabs: { strip: '帯板', path: '経路' },
   strip: '変形した帯板',
   curvature: '曲率 κ',
   coordinates: '座標は帯板の長さを単位とし、色は曲率を表します。',
@@ -776,7 +776,7 @@ const ja: Strings = {
   plane: '(Θ, Δ) 平面でのアクチュエーターの経路',
   pathPlot: '経路に沿った中央点の高さ y(1/2)',
   stepAxis: '経路に沿ったステップ',
-  runNote: mainCopy.en.runNote,
+  runNote: mainCopy.ja.runNote,
   cornerTheta: '遠い角 Θ',
   cornerDelta: '遠い角 Δ',
   run: 'ライブで再計算', stop: '停止', restart: '再開',
