@@ -518,7 +518,6 @@ class ProductionParity(unittest.TestCase):
 
             self.assertEqual(declared(base), {'feature.js'})
 
-    @unittest.expectedFailure
     def test_trailers_absorbed_before_the_pull_request_merge_ref_stay_valid(self):
         with tempfile.TemporaryDirectory(dir=parity.ROOT) as directory:
             git, commit, record, declared = self.trailer_fixture(directory)
@@ -541,7 +540,6 @@ class ProductionParity(unittest.TestCase):
 
             self.assertEqual(declared(base, merge_ref=True), {'feature.js'})
 
-    @unittest.expectedFailure
     def test_trailers_for_a_merge_resolution_absorbed_by_main_stay_valid(self):
         with tempfile.TemporaryDirectory(dir=parity.ROOT) as directory:
             git, commit, record, declared = self.trailer_fixture(directory)
@@ -566,7 +564,6 @@ class ProductionParity(unittest.TestCase):
 
             self.assertEqual(declared(base), {'feature.js'})
 
-    @unittest.expectedFailure
     def test_trailers_reject_paths_no_main_merge_explains(self):
         cases = {
             'typo': ('Production-Change: verdcit.js',),
