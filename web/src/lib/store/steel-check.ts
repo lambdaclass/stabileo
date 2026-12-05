@@ -7,10 +7,9 @@
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
 import { verificationStore } from './verification.svelte';
-import { activeCombinations, activePerCombo3D, designCombinationsWithheld } from './active-results';
+import { stationDemandBasis } from './active-results';
 import { computeStationDemands, amplifiedByCompression, gateSteelDemands, runSteelVerification } from '../engine/verification-service';
 import { steelLengths } from '../engine/steel/flange-bracing';
-import type { AnalysisResults3D } from '../engine/types-3d';
 import type { SteelSpec, SteelVerification } from '../engine/codes/argentina/cirsoc301';
 
 /** Every steel member checked to `spec` against the analysis on hand, without publishing it. */
@@ -25,11 +24,9 @@ const STEP = 2;
 /** The same check a few members at a time, yielding how many are done, so a caller can let the page draw between them. */
 export function* steelVerificationSteps(spec?: SteelSpec): Generator<{ done: number; total: number }, SteelVerification[] | { refused: 'noResults' }> {
   const results3D = resultsStore.results3D;
-  if (!results3D || designCombinationsWithheld()) return { refused: 'noResults' };
+  const { perCombo, combinations: combos, withheld } = stationDemandBasis();
+  if (!results3D || withheld) return { refused: 'noResults' };
   const md = { elements: modelStore.elements, nodes: modelStore.nodes, sections: modelStore.sections, materials: modelStore.materials, supports: modelStore.supports };
-  let perCombo: Map<number, AnalysisResults3D> = activePerCombo3D();
-  let combos = activeCombinations();
-  if (perCombo.size === 0 && combos.length === 0) { perCombo = new Map([[0, results3D]]); combos = [{ id: 0, name: '', factors: [] }] as never; }
   const { demands, stations } = computeStationDemands(perCombo, combos, md as never);
   /*
    * The whole of each member's lengths: `chain`, so F.1.1 reads the diagram over the unbraced

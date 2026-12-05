@@ -8,7 +8,7 @@ import { resultsStore } from './results.svelte';
 import { regulationsStore } from './regulations.svelte';
 import { verificationStore } from './verification.svelte';
 import { designData, patchOwnDesignData } from './design-data';
-import { designCombinationsWithheld } from './active-results';
+import { stationDemandBasis } from './active-results';
 import { runGlobalSolve } from '../engine/live-calc';
 import { writeProfile } from './steel-optimise.svelte';
 import { loadFamilyOf } from '../codes/families';
@@ -35,7 +35,7 @@ export function steelSheetCode(): SteelSheetCode {
   return FROM_FOREIGN[d.foreignCodes?.steel ?? ''] ?? FROM_FAMILY[loadFamilyOf(regulationsStore.roles as never) ?? ''] ?? 'cirsoc301-2018';
 }
 
-export type SheetError = 'steelSheet.error.needSolve' | 'steelSheet.error.solveFailed' | 'steelSheet.error.stopped' | 'engine.unavailable' | 'steelSheet.error.engine' | ReturnType<typeof designCombinationsWithheld> & string;
+export type SheetError = 'steelSheet.error.needSolve' | 'steelSheet.error.solveFailed' | 'steelSheet.error.stopped' | 'engine.unavailable' | 'steelSheet.error.engine' | NonNullable<ReturnType<typeof stationDemandBasis>['withheld']>;
 
 /** What a long run on the sheet is doing: its stage, how far it has got, and its round when it has rounds. */
 export interface SheetProgress { stage: FixStage; done: number; total: number; round: number | null }
@@ -70,7 +70,7 @@ const nextFrame = () => new Promise<void>((r) => setTimeout(r, 0));
 /** The Calculate button's solve; true when it solved and the design can read every combination. */
 async function solveAsCalculate(): Promise<boolean> {
   const o = await runGlobalSolve();
-  return o.ok && !!resultsStore.results3D && !designCombinationsWithheld();
+  return o.ok && !!resultsStore.results3D && !stationDemandBasis().withheld;
 }
 /** How long a run the user asked for works between two frames, ms: short enough that the page still answers. */
 const WORK_MS = 50;
@@ -323,7 +323,7 @@ function createSteelSheets() {
   /** Check every steel member against the results on screen, a slice at a time. */
   async function check(pace: Pace): Promise<void> {
     if (!resultsStore.results3D) { error = 'steelSheet.error.needSolve'; return; }
-    const withheld = designCombinationsWithheld();
+    const withheld = stationDemandBasis().withheld;
     if (withheld) { error = withheld; return; }
     await pace.at('checking', 0);
     const next = await pace.run(buildSheetSteps(steelSheetCode()));
@@ -333,8 +333,8 @@ function createSteelSheets() {
     void propose(next);
   }
 
-  /** The analysis on screen can still be read: solved, every combination the design reads in. */
-  const readable = () => !!resultsStore.results3D && !designCombinationsWithheld();
+  /** The analysis on screen can still be read: solved, every combination the design reads in and solved, none a magnitude only. */
+  const readable = () => !!resultsStore.results3D && !stationDemandBasis().withheld;
   const fresh = () => stamp !== null && stamp.epoch === modelStore.loadEpoch && stamp.version === modelStore.modelVersion && stamp.solve === verificationStore.solveGeneration && sheet?.code === steelSheetCode();
   const stampNow = () => { stamp = { epoch: modelStore.loadEpoch, version: modelStore.modelVersion, solve: verificationStore.solveGeneration }; };
 
@@ -419,7 +419,7 @@ function createSteelSheets() {
      * analysis the sheet was checked on (`readCandidates` reads them). Nothing is checked here.
      */
     candidates(group: SheetGroup): Array<{ profile: SteelProfile; reading?: CandidateReading }> {
-      if (!group.profile || !sheet || !fresh() || !resultsStore.results3D || designCombinationsWithheld()) return [];
+      if (!group.profile || !sheet || !fresh() || !resultsStore.results3D || stationDemandBasis().withheld) return [];
       const known = readings?.sheet === sheet ? readings.byGroup.get(group.key)?.byName : undefined;
       return familyByWeight(group.profile.family as ProfileFamily).map((profile) => {
         const r = known?.get(profile.name);

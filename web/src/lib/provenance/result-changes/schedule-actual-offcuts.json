@@ -1,0 +1,49 @@
+{
+  "id": "schedule-actual-offcuts",
+  "date": "2026-11-27",
+  "prs": [
+    2365
+  ],
+  "area": "design",
+  "when": {
+    "all": ["concreteBarSchedule"]
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-plate-build-and-schedules.md",
+    "heading": "Unused stock in bar bending schedules"
+  },
+  "title": {
+    "en": "Unused stock in bar bending schedules",
+    "es": "Sobrantes en la planilla de despiece",
+    "pt": "Sobras na tabela de corte e dobra",
+    "de": "Restlängen in der Biegeliste",
+    "fr": "Chutes dans le bordereau de façonnage",
+    "tr": "Demir büküm cetvelindeki artık boylar",
+    "zh": "钢筋下料表中的余料",
+    "ar": "بقايا قضبان المخزون في جدول القص",
+    "hi": "कटाई सूची में बची स्टॉक लंबाई",
+    "id": "Sisa batang stok pada daftar potong",
+    "it": "Sfridi effettivi nella distinta ferri",
+    "ja": "鉄筋加工表の実際の端材",
+    "ko": "철근 가공표의 실제 잔재",
+    "ru": "Фактические остатки прутков в ведомости",
+    "hu": "Tényleges maradékok a vaskimutatásban"
+  },
+  "explanation": {
+    "en": "The schedule counts the pieces actually cut on the final stock bar for each mark. Regenerate the schedule to update the row offcuts and total waste.",
+    "es": "La planilla cuenta las piezas realmente cortadas de la última barra comercial de cada marca. Regenere la planilla para actualizar los sobrantes por marca y el desperdicio total.",
+    "pt": "A tabela conta as peças efetivamente cortadas na última barra comercial de cada marca. Gere novamente a tabela para atualizar as sobras por marca e a perda total.",
+    "de": "Die Liste zählt die tatsächlich aus dem letzten Handelsstab jeder Position geschnittenen Stücke. Erstellen Sie die Liste neu, um die Restlängen je Position und den Gesamtverschnitt zu aktualisieren.",
+    "fr": "Le bordereau compte les pièces effectivement coupées dans la dernière barre commerciale de chaque repère. Régénérez le bordereau pour actualiser les chutes par repère et le total.",
+    "tr": "Cetvel her poz için son ticari çubuktan gerçekten kesilen parçaları sayar. Pozların artık boylarını ve toplam fireyi güncellemek için cetveli yeniden oluşturun.",
+    "zh": "下料表按每个编号最后一根原材实际切出的件数计算余料。请重新生成下料表，更新各行余料及余料总长。",
+    "ar": "أعد إنشاء الجدول لتحديث بقايا كل علامة والهدر الكلي حسب القطع الفعلية من آخر قضيب.",
+    "hi": "हर निशान के अंतिम स्टॉक बार से वास्तव में कटे टुकड़ों के आधार पर बचत और कुल अपशिष्ट के लिए सूची फिर बनाएँ।",
+    "id": "Buat ulang daftar untuk memperbarui sisa tiap tanda dan total limbah berdasarkan potongan aktual pada batang stok terakhir.",
+    "it": "Rigenerare la distinta per aggiornare sfridi per posizione e scarto totale in base ai pezzi effettivi dell’ultima barra commerciale.",
+    "ja": "各符号の最後の定尺材から実際に切る本数で端材と総ロスを更新するため、加工表を再生成してください。",
+    "ko": "번호별 마지막 정척에서 실제 절단한 수량을 반영해 잔재와 총 손실을 갱신하도록 표를 재생성하세요.",
+    "ru": "Сформируйте ведомость заново: остаток по каждой марке и суммарные отходы учитывают фактический раскрой последнего прутка.",
+    "hu": "Készítse újra a kimutatást. Az utolsó kereskedelmi szálból ténylegesen levágott darabok alapján frissülnek a tételenkénti maradékok és az összes hulladék."
+  }
+}

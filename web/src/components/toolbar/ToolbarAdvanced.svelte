@@ -670,7 +670,9 @@
       <AdvancedLauncher onOpen={openFunction} />
     {/if}
   {/if}
-  {#each (is3D ? resultsStore.knownIssues3D : resultsStore.knownIssues).messages as message}<p class="adv-known" role="alert">{message}</p>{/each}
+  {#if !__PUBLIC_FEATURES__.proPlatesUnified}
+    {#each (is3D ? resultsStore.knownIssues3D : resultsStore.knownIssues).messages as message}<p class="adv-known" role="alert">{message}</p>{/each}
+  {/if}
   {#if pdR}
     <PDeltaSummary result={pdR} />
     <PDeltaCertificate result={pdR} />

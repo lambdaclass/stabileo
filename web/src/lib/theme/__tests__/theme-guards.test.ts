@@ -108,6 +108,231 @@ describe('the raw-context census', () => {
   });
 });
 
+const stripComments = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, ' ');
+
+const tokensCss = stripComments(readFileSync(join(SRC, 'styles/tokens.css'), 'utf8'));
+
+function parseTokens(css: string): Tokens {
+  const light = new Map<string, string>(), lightConditional = new Map<string, string[]>(), base = new Map<string, string[]>(), always = new Set<string>();
+  const push = (m: Map<string, string[]>, k: string, v: string) => m.set(k, [...(m.get(k) ?? []), v]);
+  const stack: Array<{ selector: string; body: number; children: Array<[number, number]> }> = [];
+  let start = 0;
+  for (let i = 0; i < css.length; i++) {
+    const c = css[i];
+    if (c === '{') { stack.push({ selector: css.slice(start, i).trim(), body: i + 1, children: [] }); start = i + 1; }
+    else if (c === ';') start = i + 1;
+    else if (c === '}') {
+      const block = stack.pop();
+      start = i + 1;
+      if (!block) continue;
+      stack.at(-1)?.children.push([block.body - 1, i + 1]);
+      let own = '', at = block.body;
+      for (const [from, to] of block.children) { own += css.slice(at, from) + ';'; at = to; }
+      own += css.slice(at, i);
+      const chain = [...stack.map((b) => b.selector), block.selector];
+      const conditional = chain.some((sel) => sel.startsWith('@'));
+      const selector = chain.filter((sel) => !sel.startsWith('@')).at(-1);
+      const decls = [...own.matchAll(/(--[\w-]+)\s*:([^;}]*)/g)].map((m) => [m[1]!, m[2]!.trim()] as const);
+      if (selector === ":root[data-theme='light']") for (const [k, v] of decls) { if (conditional) push(lightConditional, k, v); else { light.set(k, v); always.add(k); } }
+      else if (selector === ':root') for (const [k, v] of decls) { push(base, k, v); if (!conditional) always.add(k); }
+    }
+  }
+  return { light, lightConditional, base, conditional: new Set([...base.keys(), ...lightConditional.keys()].filter((k) => !always.has(k))) };
+}
+
+const CSS_WIDE = /^(?:initial|inherit|unset|revert|revert-layer)$/i;
+
+type Tokens = { light: ReadonlyMap<string, string>; lightConditional?: ReadonlyMap<string, readonly string[]>; base: ReadonlyMap<string, readonly string[]>; conditional?: ReadonlySet<string> };
+const TOKENS: Tokens = parseTokens(tokensCss);
+const DARK_INK = /^--st-ink(?:-\d)?$/;
+
+type VarRef = { name: string; fallback: string | null };
+
+function varRefs(text: string): VarRef[] {
+  const out: VarRef[] = [];
+  const re = /\bvar\(/g;
+  for (let m = re.exec(text); m; m = re.exec(text)) {
+    let depth = 1, i = re.lastIndex, comma = -1;
+    for (; i < text.length && depth > 0; i++) {
+      const c = text[i];
+      if (c === '(') depth++;
+      else if (c === ')') depth--;
+      else if (c === ',' && depth === 1 && comma < 0) comma = i;
+    }
+    const end = depth === 0 ? i - 1 : text.length;
+    const name = text.slice(re.lastIndex, comma < 0 ? end : comma).trim();
+    out.push({ name, fallback: comma < 0 ? null : text.slice(comma + 1, end) });
+    re.lastIndex = end;
+  }
+  return out;
+}
+
+function setsInitial(texts: readonly string[]): Set<string> {
+  const out = new Set<string>();
+  for (const t of texts.map(stripComments)) {
+    for (const m of t.matchAll(/(--[\w-]+)\s*[:=]\s*["']?\s*(initial|unset|revert-layer|revert)\s*["']?\s*(?:!important\s*)?[;}"'\n]/gi)) out.add(m[1]!);
+    for (const m of t.matchAll(/setProperty\(\s*['"`](--[\w-]+)['"`]\s*,\s*['"`]\s*(?:initial|unset|revert-layer|revert)\s*['"`]/gi)) out.add(m[1]!);
+  }
+  return out;
+}
+
+const referenced = (text: string): string[] => varRefs(text).flatMap((r) => [r.name, ...(r.fallback === null ? [] : referenced(r.fallback))]);
+
+const valuesOf = (name: string, tokens: Tokens): readonly string[] => {
+  const light = tokens.light.get(name);
+  const also = tokens.lightConditional?.get(name) ?? [];
+  return light !== undefined ? [light, ...also] : [...tokens.base.get(name) ?? [], ...also];
+};
+
+function inCycle(name: string, tokens: Tokens): boolean {
+  const reached = new Set<string>();
+  const stack = valuesOf(name, tokens).flatMap(referenced);
+  while (stack.length) {
+    const next = stack.pop()!;
+    if (next === name) return true;
+    if (reached.has(next)) continue;
+    reached.add(next);
+    stack.push(...valuesOf(next, tokens).flatMap(referenced));
+  }
+  return false;
+}
+
+function token(name: string, invalidated: ReadonlySet<string>, tokens: Tokens, seen: ReadonlySet<string>): { valid: boolean; dark: number } {
+  if (invalidated.has(name) || seen.has(name) || inCycle(name, tokens)) return { valid: false, dark: 0 };
+  const values = valuesOf(name, tokens);
+  const inside = new Set([...seen, name]);
+  return values.reduce<{ valid: boolean; dark: number }>((acc, value) => {
+    if (value === '' || CSS_WIDE.test(value)) return { valid: false, dark: acc.dark };
+    const r = read(value, invalidated, tokens, inside);
+    return { valid: acc.valid && r.valid, dark: acc.dark + r.dark };
+  }, { valid: values.length > 0 && !tokens.conditional?.has(name), dark: 0 });
+}
+
+function read(text: string, invalidated: ReadonlySet<string>, tokens: Tokens, seen: ReadonlySet<string>): { valid: boolean; dark: number } {
+  return varRefs(text).reduce<{ valid: boolean; dark: number }>((acc, r) => {
+    if (DARK_INK.test(r.name)) {
+      const rest = r.fallback === null ? { valid: true, dark: 0 } : read(r.fallback, invalidated, tokens, seen);
+      return { valid: acc.valid, dark: acc.dark + 1 + rest.dark };
+    }
+    const t = token(r.name, invalidated, tokens, seen);
+    if (t.valid) return { valid: acc.valid, dark: acc.dark + t.dark };
+    if (r.fallback === null) return { valid: false, dark: acc.dark + t.dark };
+    const rest = read(r.fallback, invalidated, tokens, seen);
+    return { valid: acc.valid && rest.valid, dark: acc.dark + t.dark + rest.dark };
+  }, { valid: true, dark: 0 });
+}
+
+function darkInkIn(text: string, invalidated: ReadonlySet<string>, tokens: Tokens = TOKENS): number {
+  return read(text, invalidated, tokens, new Set()).dark;
+}
+
+const componentInitials = () => setsInitial(files(SRC, /\.(svelte|css|ts)$/).filter((p) => themed(p) && !p.endsWith('styles/tokens.css')).map((p) => readFileSync(p, 'utf8')));
+
+function darkInk(text: string, invalidated: ReadonlySet<string> = new Set(), tokens: Tokens = TOKENS): number {
+  return darkInkIn(stripComments(text), invalidated, tokens);
+}
+
+describe('the dark ink guard', () => {
+  it('finds --st-ink with spaces, with a fallback, and in a script\'s inline style', () => {
+    expect(darkInk('a { color: var(--st-ink); }')).toBe(1);
+    expect(darkInk('a { color: var( --st-ink ); }')).toBe(1);
+    expect(darkInk('a { color: var(--st-ink, #000); }')).toBe(1);
+    expect(darkInk('a { color: var(--st-ink-2,#111); }')).toBe(1);
+    expect(darkInk("el.style.background = 'var(--st-ink-3)';")).toBe(1);
+  });
+
+  it('exempts a fallback only behind a token the light theme sets', () => {
+    expect(TOKENS.light.get('--st-surface')).toBeTruthy();
+    expect(darkInk('a { background: var(--st-surface, var(--st-ink)); }')).toBe(0);
+    expect(darkInk('a { background: var( --st-surface , var( --st-ink-2 ) ); }')).toBe(0);
+    expect(darkInk('a { background: var(--my-own, var(--st-ink)); }')).toBe(1);
+    expect(TOKENS.light.has('--st-ink')).toBe(false);
+    expect(darkInk('a { background: var(--st-ink, var(--st-ink-2)); }')).toBe(2);
+  });
+
+  it('a light token whose value depends on an undefined or cyclic token does not shield the fallback', () => {
+    const tokens = (light: Record<string, string>, base: Record<string, string>): Tokens => ({ light: new Map(Object.entries(light)), base: new Map(Object.entries(base).map(([k, v]) => [k, [v]])) });
+    const ref = 'a { background: var(--st-surface, var(--st-ink)); }';
+    expect(darkInk(ref, new Set(), tokens({ '--st-surface': 'var(--missing)' }, {}))).toBe(1);
+    expect(darkInk(ref, new Set(), tokens({ '--st-surface': 'var(--missing, #fff)' }, {}))).toBe(0);
+    expect(darkInk(ref, new Set(), tokens({ '--st-surface': 'var(--st-a)', '--st-a': 'var(--st-surface)' }, {}))).toBe(1);
+    expect(darkInk(ref, new Set(), tokens({ '--st-surface': 'var(--st-a)', '--st-a': 'var(--missing)' }, {}))).toBe(1);
+    expect(darkInk(ref, new Set(), tokens({ '--st-surface': 'var(--base)' }, { '--base': '#fff' }))).toBe(0);
+    expect(darkInk(ref, new Set(), tokens({ '--st-surface': 'var(--st-a)', '--st-a': '#fff' }, {}))).toBe(0);
+  });
+
+  it('a light token that refers to itself through a fallback is cyclic and shields nothing, without recursing forever', () => {
+    const tokens = (light: Record<string, string>, base: Record<string, string>): Tokens => ({ light: new Map(Object.entries(light)), base: new Map(Object.entries(base).map(([k, v]) => [k, [v]])) });
+    const ref = 'a { background: var(--st-surface, var(--st-ink)); }';
+    expect(darkInk(ref, new Set(), tokens({ '--st-surface': 'var(--st-surface, #fff)' }, {}))).toBe(1);
+    expect(darkInk(ref, new Set(), tokens({ '--st-surface': 'var(--st-a, #fff)', '--st-a': 'var(--st-b, #fff)', '--st-b': 'var(--st-surface, #fff)' }, {}))).toBe(1);
+    expect(darkInk(ref, new Set(), tokens({ '--st-surface': 'var(--st-a, var(--st-a, #fff))', '--st-a': '#fff' }, {}))).toBe(0);
+  });
+
+  it('a light token aliasing a base token reads the base token\'s own value', () => {
+    const tokens = (light: Record<string, string>, base: Record<string, string>): Tokens => ({ light: new Map(Object.entries(light)), base: new Map(Object.entries(base).map(([k, v]) => [k, [v]])) });
+    const ref = 'a { background: var(--st-surface, var(--st-ink)); }';
+    expect(darkInk(ref, new Set(), tokens({ '--st-surface': 'var(--base)' }, { '--base': 'var(--missing)' }))).toBe(1);
+    expect(darkInk(ref, new Set(), tokens({ '--st-surface': 'var(--base)' }, { '--base': 'var(--base)' }))).toBe(1);
+    expect(darkInk(ref, new Set(), tokens({ '--st-surface': 'var(--base)' }, { '--base': 'var(--st-ink)' }))).toBe(1);
+    expect(darkInk(ref, new Set(), tokens({ '--st-surface': 'var(--base)' }, { '--base': 'var(--missing, #fff)' }))).toBe(0);
+    expect(darkInk(ref, new Set(), tokens({ '--st-surface': 'var(--base)' }, {}))).toBe(1);
+  });
+
+  it('a token defined only inside a media query does not shield the fallback at the viewports it does not reach', () => {
+    const ref = 'a { background: var(--st-surface, var(--st-ink)); }';
+    expect(darkInk(ref, new Set(), parseTokens(':root { --x: 1px; }\n@media (min-width: 900px) {\n  :root { --st-surface: #fff; }\n}'))).toBe(1);
+    expect(darkInk(ref, new Set(), parseTokens(':root { --st-surface: #fff; }\n@media (min-width: 900px) {\n  :root { --st-surface: #eee; }\n}'))).toBe(0);
+    expect(darkInk(ref, new Set(), parseTokens(':root { --st-surface: #fff; }\n@media (min-width: 900px) {\n  :root { --st-surface: var(--st-ink); }\n}'))).toBe(1);
+    expect(darkInk(ref, new Set(), parseTokens(":root { --x: 1px; }\n:root[data-theme='light'] { --st-surface: #fff; }"))).toBe(0);
+  });
+
+  it('a media query nested inside :root is as conditional as one around it', () => {
+    const ref = 'a { background: var(--st-surface, var(--st-ink)); }';
+    expect(darkInk(ref, new Set(), parseTokens(':root { --x: 1px; @media (min-width: 900px) { --st-surface: #fff; } }'))).toBe(1);
+    expect(darkInk(ref, new Set(), parseTokens(':root { --st-surface: #fff; @media (min-width: 900px) { --st-surface: var(--st-ink); } }'))).toBe(1);
+    expect(darkInk(ref, new Set(), parseTokens(':root { --st-surface: #fff; @media (min-width: 900px) { --st-surface: #eee; } }'))).toBe(0);
+  });
+
+  it('a light rule inside a media query is read: its dark ink counts, and it does not make the token unconditional', () => {
+    const ref = 'a { background: var(--st-surface, #fff); }';
+    expect(darkInk(ref, new Set(), parseTokens(":root[data-theme='light'] { --st-surface: #fff; }\n@media (min-width: 900px) { :root[data-theme='light'] { --st-surface: var(--st-ink); } }"))).toBe(1);
+    expect(darkInk(ref, new Set(), parseTokens(":root[data-theme='light'] { --st-surface: #fff; @media (min-width: 900px) { --st-surface: var(--st-ink-2); } }"))).toBe(1);
+    expect(darkInk(ref, new Set(), parseTokens(":root[data-theme='light'] { --st-surface: #fff; }\n@media (min-width: 900px) { :root[data-theme='light'] { --st-surface: #eee; } }"))).toBe(0);
+    expect(darkInk('a { background: var(--st-surface, var(--st-ink)); }', new Set(), parseTokens(":root { --x: 1px; }\n@media (min-width: 900px) { :root[data-theme='light'] { --st-surface: #fff; } }"))).toBe(1);
+  });
+
+  it('a valid token that resolves to dark ink is dark ink, and its fallback is never read', () => {
+    const tokens = (light: Record<string, string>, base: Record<string, string>): Tokens => ({ light: new Map(Object.entries(light)), base: new Map(Object.entries(base).map(([k, v]) => [k, [v]])) });
+    expect(darkInk('a { background: var(--st-surface); }', new Set(), tokens({ '--st-surface': 'var(--base, #fff)' }, { '--base': 'var(--st-ink)' }))).toBe(1);
+    expect(darkInk('a { background: var(--base, #fff); }', new Set(), tokens({}, { '--base': 'var(--st-ink)' }))).toBe(1);
+    expect(darkInk('a { background: var(--base, #fff); }', new Set(), tokens({}, { '--base': '#000' }))).toBe(0);
+    expect(darkInk('a { background: var(--st-surface, var(--st-ink)); }', new Set(), tokens({ '--st-surface': 'var(--st-ink-2)' }, {}))).toBe(1);
+    expect(darkInk('a { background: var(--base, var(--st-ink-3)); }', new Set(), tokens({}, { '--base': 'var(--st-ink)' }))).toBe(1);
+  });
+
+  it('does not read another token that starts the same', () => {
+    expect(darkInk('a { color: var(--st-inkwell); border: var(--st-ink-strong); }')).toBe(0);
+  });
+
+  it('reads a reference with comments inside it, and not one that is wholly a comment', () => {
+    expect(darkInk('a { color: var(/* colour */ --st-ink); }')).toBe(1);
+    expect(darkInk('a { color: var(--st-ink /* dark */, #000); }')).toBe(1);
+    expect(darkInk('a { background: var(--st-surface /* light */, /* x */ var( /* y */ --st-ink-2)); }')).toBe(0);
+    expect(darkInk('a { background: var(--my-own /* x */, var(/* y */--st-ink)); }')).toBe(1);
+    expect(darkInk('/* a { color: var(--st-ink); } */ a { color: var(--st-surface); }')).toBe(0);
+    expect(darkInk('a { background: var(--st-surface, var(--x, var(--st-ink))); }')).toBe(0);
+    expect(darkInk('a { background: var(--my-own, var(--x, var(--st-ink))); }')).toBe(1);
+  });
+
+  it('exempts a fallback only behind a token whose light value is valid and that no component sets to initial', () => {
+    expect(darkInk('a { background: var(--st-surface, var(--st-ink)); }', new Set(['--st-surface']))).toBe(1);
+    expect(setsInitial(['.x { --st-surface: initial; }', '.y { --st-text: /* c */ initial }', '<div style="--st-bg: initial">', 'el.style.setProperty(\'--st-accent\', \'initial\')', '.z { --st-border: #fff; }'])).toEqual(new Set(['--st-surface', '--st-text', '--st-bg', '--st-accent']));
+    expect([...TOKENS.light].filter(([, v]) => v === '' || CSS_WIDE.test(v))).toEqual([]);
+    expect([...componentInitials()].filter((n) => TOKENS.light.has(n))).toEqual([]);
+  });
+});
+
 const updating = process.env.UPDATE_THEME_BASELINE === '1';
 
 describe('new code follows the theme, in the editor and on the public pages', () => {
@@ -133,6 +358,13 @@ describe('new code follows the theme, in the editor and on the public pages', ()
 
   it('2D canvases are themed', () => {
     expect(grew('contexts'), 'take the context with themedContext(canvas) from lib/theme/ink').toEqual([]);
+  });
+  it('no component paints with the dark ink palette, which has no light value', () => {
+    const initials = componentInitials();
+    const raw = files(SRC, /\.(svelte|css|ts)$/).filter((p) => themed(p) && !p.endsWith('styles/tokens.css'))
+      .filter((p) => darkInk(readFileSync(p, 'utf8'), initials) > 0)
+      .map(rel);
+    expect(raw, 'use --st-bg or --st-surface…, which styles/tokens.css gives a value in each theme').toEqual([]);
   });
 });
 

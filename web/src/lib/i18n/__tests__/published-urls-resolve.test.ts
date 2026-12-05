@@ -60,7 +60,7 @@ import { readFileSync, existsSync, statSync, rmSync, readdirSync } from 'node:fs
 import { resolve, join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { searchMetadataSuite } from './search-metadata';
-import { sharedBuild, SHARED_PRERENDERED_BUILD } from '../../utils/__tests__/shared-build';
+import { sharedBuild, SHARED_PRERENDERED_BUILD, viteBuild } from '../../utils/__tests__/shared-build';
 import catalog from '../../../../../research/papers.json';
 import { EXPERIMENTS } from '../../../components/research/experiments';
 import { RESEARCH_GALLERY, RESEARCH_PAPER_PATHS, researchLastReview } from '../../../components/research/locales';
@@ -146,11 +146,7 @@ function fileServedWithoutRedirect(pathname: string): string | null {
 describe('every published URL is served, not redirected', () => {
   beforeAll(async () => {
     if (SHARED) return;
-    await execFileAsync(
-      'npx',
-      ['vite', 'build', '--outDir', OUT, '--emptyOutDir', '--logLevel', 'error'],
-      { cwd: WEB_ROOT, timeout: 300_000, maxBuffer: 32 * 1024 * 1024 },
-    );
+    await viteBuild(OUT, { timeout: 300_000 });
     // The sitemap and the prerendered pages both come from this step, and
     // PRERENDER_OUT keeps it off the developer's own dist/.
     await execFileAsync('npx', ['tsx', 'scripts/prerender.ts'], {

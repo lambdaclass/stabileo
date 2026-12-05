@@ -1,0 +1,51 @@
+{
+  "id": "adopted-column-tie-spacing",
+  "date": "2026-11-29",
+  "prs": [
+    2670
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "concreteMembers"
+    ]
+  },
+  "title": {
+    "en": "Minimum adopted column tie spacing",
+    "es": "Separación mínima adoptada de estribos de columna",
+    "pt": "Espaçamento mínimo adotado dos estribos de pilares",
+    "de": "Mindestabstand übernommener Stützenbügel",
+    "fr": "Espacement minimal des cadres de poteau adoptés",
+    "tr": "Seçilen kolon etriyelerinin en küçük aralığı",
+    "zh": "柱箍筋采用间距的下限",
+    "hu": "Alkalmazott oszlopkengyelek minimális távolsága",
+    "ar": "أدنى تباعد معتمد لكانات الأعمدة",
+    "hi": "अपनाई गई स्तंभ रकाबों की न्यूनतम दूरी",
+    "id": "Spasi minimum sengkang kolom terpasang",
+    "it": "Interasse minimo adottato delle staffe dei pilastri",
+    "ja": "採用した柱帯筋の最小間隔",
+    "ko": "채택한 기둥 띠철근의 최소 간격",
+    "ru": "Минимальный принятый шаг хомутов колонн"
+  },
+  "explanation": {
+    "en": "Check adopted column ties against the project minimum spacing and the applicable maximum.",
+    "es": "Verifique los estribos adoptados con la separación mínima del proyecto y la máxima aplicable.",
+    "pt": "Confira os estribos adotados com o espaçamento mínimo do projeto e o máximo aplicável.",
+    "de": "Übernommene Stützenbügel auf Projektmindestabstand und zulässigen Höchstabstand prüfen.",
+    "fr": "Vérifiez les cadres adoptés par rapport au pas minimal du projet et au maximum applicable.",
+    "tr": "Seçilen etriyeleri projenin alt ve ilgili üst aralık sınırlarına göre kontrol edin.",
+    "zh": "将已采用的柱箍筋间距与项目下限和适用上限对比。",
+    "hu": "Ellenőrizze az alkalmazott kengyelek távolságát a projekt minimuma és a vonatkozó maximum alapján.",
+    "ar": "راجع تباعد الكانات المعتمدة وفق الحد الأدنى للمشروع والحد الأقصى المطبق.",
+    "hi": "अपनाई गई रकाबों की दूरी को परियोजना के न्यूनतम और लागू अधिकतम से जाँचें।",
+    "id": "Periksa sengkang terpasang terhadap spasi minimum proyek dan maksimum yang berlaku.",
+    "it": "Verificare le staffe adottate rispetto al passo minimo di progetto e al massimo applicabile.",
+    "ja": "採用した帯筋間隔を設計の下限と適用される上限の両方に照らして確認してください。",
+    "ko": "채택한 띠철근 간격을 프로젝트 최솟값 및 적용 최댓값과 대조하세요.",
+    "ru": "Сверьте принятый шаг хомутов с проектным минимумом и действующим максимумом."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-adopted-column-tie-spacing.md",
+    "heading": "Minimum adopted column tie spacing"
+  }
+}

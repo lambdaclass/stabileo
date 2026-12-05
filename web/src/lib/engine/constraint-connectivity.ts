@@ -34,7 +34,7 @@ import type { Constraint3D } from './types-3d';
 /** Add every node referenced by any constraint to the connected-nodes set. */
 export function addConstraintConnectivity(
   connectedNodes: Set<number>,
-  constraints?: Constraint3D[],
+  constraints?: readonly Constraint3D[],
 ): void {
   if (!constraints) return;
   for (const c of constraints) {
@@ -59,7 +59,7 @@ export function addConstraintConnectivity(
 /** Add every node-to-node edge implied by constraints to a graph adjacency map. */
 export function addConstraintAdjacency(
   adj: Map<number, Set<number>>,
-  constraints?: Constraint3D[],
+  constraints?: readonly Constraint3D[],
 ): void {
   if (!constraints) return;
   const link = (a: number, b: number) => {

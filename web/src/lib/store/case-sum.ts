@@ -27,19 +27,25 @@ export function engineMessage(error: unknown): string {
   return raw;
 }
 
+/** The engine's sum of `results` by `terms`; an engine error or a missing result comes back as its detail, never a throw. */
+export function engineSum(terms: ReadonlyArray<{ caseId: number; factor: number }>, results: ReadonlyMap<number, AnalysisResults3D>): { result: AnalysisResults3D; detail?: undefined } | { result?: undefined; detail: string } {
+  let result: AnalysisResults3D | null;
+  try {
+    result = combineResults3D([...terms], results as Map<number, AnalysisResults3D>, modelStore.plates) as AnalysisResults3D | null;
+  } catch (error) {
+    return { detail: engineMessage(error) };
+  }
+  return result ? { result } : { detail: '' };
+}
+
 /** Every engine error, and a used case without a result, comes back as a refusal naming its cases; never a throw, never a partial sum. */
 export function sumCases(factors: ReadonlyArray<{ caseId: number; factor: number }>, perCase: ReadonlyMap<number, AnalysisResults3D>): CaseSum {
   const used = factors.filter((f) => f.factor !== 0);
   const names = [...new Set(used.map((f) => f.caseId))].map(caseName);
   const unsolved = [...new Set(used.map((f) => f.caseId))].filter((id) => !perCase.has(id));
   if (!used.length || unsolved.length) return { refusal: { kind: 'unsolved', cases: unsolved.map(caseName) } };
-  let result: AnalysisResults3D | null;
-  try {
-    result = combineResults3D(used, perCase as Map<number, AnalysisResults3D>, modelStore.plates) as AnalysisResults3D | null;
-  } catch (error) {
-    return { refusal: { kind: 'engine', cases: names, detail: engineMessage(error) } };
-  }
-  return result ? { result } : { refusal: { kind: 'engine', cases: names, detail: '' } };
+  const sum = engineSum(used, perCase);
+  return sum.result ? { result: sum.result } : { refusal: { kind: 'engine', cases: names, detail: sum.detail } };
 }
 
 export function engineReason(r: Extract<CaseSumRefusal, { kind: 'engine' }>, tr: LocaleTranslate = activeTranslator): string {

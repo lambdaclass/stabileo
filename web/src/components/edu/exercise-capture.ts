@@ -22,7 +22,7 @@
  * A model with anything unrepresentable is reported, not silently truncated.
  */
 
-import type { StructureModel, Node, Element, Support, Load } from '../../lib/store/model.svelte';
+import type { LiveStructureModel, Node, Element, Support, Load } from '../../lib/store/model.svelte';
 import type { ModelSpec, EduExerciseSpec } from './exercise-spec';
 import { t, tp } from '../../lib/i18n';
 
@@ -49,7 +49,7 @@ export interface CaptureResult {
  * Node and element IDs become INDICES, because a spec has to survive being
  * saved, shared and re-imported into a model whose ids start again from one.
  */
-export function captureModel(model: StructureModel): CaptureResult {
+export function captureModel(model: LiveStructureModel): CaptureResult {
   const warnings: CaptureWarning[] = [];
   const nodes = [...model.nodes.values()] as Node[];
   const elements = [...model.elements.values()] as Element[];

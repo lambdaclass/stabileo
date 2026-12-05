@@ -14,12 +14,15 @@
  * defines" true as the model grows.
  */
 
+export const MODEL_CODE_SETTINGS = [
+  'massSource', 'resultScopes', 'combinationRules', 'views', 'grid', 'dynamics', 'deflectionLimits', 'analysis', 'projectInfo', 'notes', 'underlays', 'footprintLinks', 'designData', 'designDecisions', 'geotechnical', 'footingMatPreferences', 'codeSettings', 'regulations',
+] as const;
+
 /** Top-level snapshot fields the code carries, in the order it writes them. */
 export const COVERED_FIELDS = [
   'name', 'analysisMode', 'localAxisConvention',
   'materials', 'sections', 'nodes', 'elements', 'plates', 'quads', 'supports',
-  'loadCases', 'combinations', 'loads', 'constraints', 'connectors', 'groups', 'massSource', 'resultScopes', 'combinationRules', 'views', 'grid', 'dynamics', 'deflectionLimits', 'analysis', 'projectInfo', 'notes', 'underlays', 'designData', 'designDecisions',
-  'footings', 'geotechnical', 'footingMatPreferences', 'codeSettings', 'regulations',
+  'loadCases', 'combinations', 'loads', 'constraints', 'connectors', 'groups', 'footings', ...MODEL_CODE_SETTINGS,
 ] as const;
 
 /** Top-level snapshot fields the code leaves out, and why. */
@@ -33,6 +36,7 @@ export const DERIVED_FIELDS: Readonly<Record<string, string>> = Object.freeze({
   jointDesigns: 'Connection designs produced for the current node numbering.',
   solvedWith: 'Which build last solved the project (provenance/solve-stamp.ts); written by a solve.',
   pendingRecheckNotice: 'An unread result re-check notice (provenance/recheck); cleared only by acknowledging it, never typed by a user.',
+  coverDefaults: 'Which cover defaults the project was saved under; written by every save, never typed by a user.',
 });
 
 /**

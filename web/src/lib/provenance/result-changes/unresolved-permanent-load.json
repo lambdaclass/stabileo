@@ -1,0 +1,40 @@
+{
+  "id": "unresolved-permanent-load",
+  "date": "2026-11-28",
+  "prs": [
+    2670
+  ],
+  "area": "loads",
+  "when": {
+    "all": [
+      "unresolvedDeadLoadRows",
+      "generatedLoads"
+    ]
+  },
+  "title": {
+    "en": "Resolve permanent load rows before generation",
+    "es": "Resolver las cargas permanentes antes de generar",
+    "pt": "Resolver as cargas permanentes antes da geração",
+    "de": "Ständige Lasten vor der Erzeugung klären",
+    "fr": "Renseigner les charges permanentes avant la génération",
+    "tr": "Üretimden önce sabit yükleri tanımlayın",
+    "hu": "Az állandóterhek tisztázása a tehergenerálás előtt",
+    "it": "Risolvere le righe dei carichi permanenti prima della generazione",
+    "zh": "生成前核实永久荷载条目"
+  },
+  "explanation": {
+    "en": "A saved catalogue row could contribute zero when its entry or required thickness was missing. Specify its pressure or remove the row and review the generated loads.",
+    "es": "Una fila sin referencia de catálogo o sin el espesor necesario podía contribuir cero. Indique su presión o elimine la fila y revise las cargas generadas.",
+    "pt": "Uma linha sem referência no catálogo ou sem a espessura necessária podia contribuir zero. Indique a pressão ou remova a linha e reveja as cargas geradas.",
+    "de": "Eine Zeile ohne Katalogeintrag oder erforderliche Dicke konnte mit null eingehen. Flächenlast angeben oder Zeile löschen und die erzeugten Lasten prüfen.",
+    "fr": "Une ligne sans référence de catalogue ou sans épaisseur requise pouvait compter pour zéro. Précisez la charge surfacique ou supprimez la ligne et vérifiez les charges générées.",
+    "tr": "Katalog kaydı veya gerekli kalınlık eksikse satır sıfır yük verebiliyordu. Yüzey yükünü girin veya satırı kaldırıp üretilen yükleri inceleyin.",
+    "hu": "Hiányzó katalógustétel vagy vastagság esetén a sor korábban nulla terhet adhatott. Adja meg a felületi terhet vagy törölje a sort, és ellenőrizze a generált terheket.",
+    "it": "Una riga di catalogo salvata poteva contribuire con valore nullo quando mancava la voce o lo spessore richiesto. Specificarne la pressione o rimuovere la riga e rivedere i carichi generati.",
+    "zh": "目录条目或所需厚度缺失时，该行以前可能按零荷载计入。请指定面荷载或删除该行，然后复核生成的荷载。"
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-unresolved-permanent-load.md",
+    "heading": "Resolve permanent load rows before generation"
+  }
+}

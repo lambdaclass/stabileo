@@ -30,7 +30,7 @@ interface ReversibleModel {
   nodes: Map<number, { x: number; y: number; z?: number }>;
   elements: Map<number, Element>;
   sections: Map<number, { rotation?: number }>;
-  loads: Load[];
+  loads: readonly Load[];
 }
 
 export function reverseElementInModel(model: ReversibleModel, id: number, is3D = false): boolean {

@@ -12,7 +12,7 @@ export interface ScreenView {
   envelope2D: FullEnvelope | null;
   envelope3D: FullEnvelope3D | null;
   showReactions: boolean;
-  reactionLoads2D: Load[];
+  reactionLoads2D: readonly Load[];
   scopedPlaneDiagram: boolean;
 }
 

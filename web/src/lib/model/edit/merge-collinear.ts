@@ -73,23 +73,26 @@ function constraintNodes(c: unknown): number[] {
 }
 
 /** Everything that makes a node more than the meeting point of two members. */
-function nodeIsBusy(nodeId: number): boolean {
-  let members = 0;
-  for (const e of modelStore.elements.values()) if (e.nodeI === nodeId || e.nodeJ === nodeId) members++;
-  if (members !== 2) return true;
-  if ([...modelStore.supports.values()].some((s) => s.nodeId === nodeId)) return true;
-  if ([...modelStore.quads.values()].some((q) => q.nodes.includes(nodeId))) return true;
-  if ([...modelStore.plates.values()].some((p) => p.nodes.includes(nodeId))) return true;
-  if (modelStore.loads.some((l) => (l.data as { nodeId?: number }).nodeId === nodeId)) return true;
-  if ([...(modelStore.model.connectors?.values() ?? [])].some((c) => c.nodeI === nodeId || c.nodeJ === nodeId)) return true;
-  if ((modelStore.model.constraints ?? []).some((c) => constraintNodes(c).includes(nodeId))) return true;
-  if ([...(modelStore.model.footings?.values() ?? [])].some((f) => f.nodeId === nodeId)) return true;
+function busyNodes(): (nodeId: number) => boolean {
+  const members = new Map<number, number>();
+  const held = new Set<number>();
+  for (const e of modelStore.elements.values()) {
+    members.set(e.nodeI, (members.get(e.nodeI) ?? 0) + 1);
+    if (e.nodeJ !== e.nodeI) members.set(e.nodeJ, (members.get(e.nodeJ) ?? 0) + 1);
+  }
+  for (const s of modelStore.supports.values()) held.add(s.nodeId);
+  for (const q of modelStore.quads.values()) for (const n of q.nodes) held.add(n);
+  for (const p of modelStore.plates.values()) for (const n of p.nodes) held.add(n);
+  for (const n of modelStore.loadsByTarget().of.node.keys()) held.add(n);
+  for (const c of modelStore.model.connectors?.values() ?? []) { held.add(c.nodeI); held.add(c.nodeJ); }
+  for (const c of modelStore.model.constraints ?? []) for (const n of constraintNodes(c)) held.add(n);
+  for (const f of modelStore.model.footings?.values() ?? []) held.add(f.nodeId);
   // Kept beside the model and named by node id: removing the node left the force on a number the
   // next node drawn would take.
-  if ((modelStore.model.dynamics?.timeHistory?.forces ?? []).some((f) => f.nodeId === nodeId)) return true;
+  for (const f of modelStore.model.dynamics?.timeHistory?.forces ?? []) held.add(f.nodeId);
   // A point mass of the mass source, likewise.
-  if ((modelStore.model.massSource?.points ?? []).some((p) => p.nodeId === nodeId)) return true;
-  return false;
+  for (const p of modelStore.model.massSource?.points ?? []) held.add(p.nodeId);
+  return (nodeId) => members.get(nodeId) !== 2 || held.has(nodeId);
 }
 
 /** Why two collinear, head-to-tail members may not merge, or null. */
@@ -114,15 +117,26 @@ function whyNot(a: Element, b: Element): RefuseReason | null {
   return null;
 }
 
-function thermalKey(elementId: number): string {
-  return modelStore.loads.filter((l) => l.type === 'thermal' && (l.data as { elementId: number }).elementId === elementId)
-    .map((l) => { const d = l.data as { dtUniform: number; dtGradient: number; dtGradientY?: number; strain?: number; caseId?: number }; return `${d.caseId ?? 1}:${d.dtUniform}:${d.dtGradient}:${d.dtGradientY ?? 0}:${d.strain ?? 0}`; })
-    .sort().join('|');
+interface MemberLoads { thermalKey(elementId: number): string; hasTendon(elementId: number): boolean }
+
+function memberLoads(): MemberLoads {
+  const thermal = new Map<number, string[]>();
+  const tendons = new Set<number>();
+  for (const l of [...modelStore.loadsByTarget().of.member.values()].flat()) {
+    if (l.type === 'thermal') {
+      const d = l.data as { elementId: number; dtUniform: number; dtGradient: number; dtGradientY?: number; strain?: number; caseId?: number };
+      (thermal.get(d.elementId) ?? thermal.set(d.elementId, []).get(d.elementId)!).push(`${d.caseId ?? 1}:${d.dtUniform}:${d.dtGradient}:${d.dtGradientY ?? 0}:${d.strain ?? 0}`);
+    }
+    // A tendon is one parabola per member; two members' tendons are not one parabola in general.
+    else if (l.type === 'prestress3d') tendons.add(l.data.elementId);
+  }
+  return { thermalKey: (id) => [...(thermal.get(id) ?? [])].sort().join('|'), hasTendon: (id) => tendons.has(id) };
 }
 
-/** A tendon is one parabola per member; two members' tendons are not one parabola in general. */
-const hasTendon = (elementId: number) =>
-  modelStore.loads.some((l) => l.type === 'prestress3d' && l.data.elementId === elementId);
+export function mergeConflict(a: Element, b: Element, busy?: () => boolean, loads: MemberLoads = memberLoads()): RefuseReason | null {
+  return whyNot(a, b) ?? (busy?.() ? 'nodeBusy' : null) ?? (loads.thermalKey(a.id) !== loads.thermalKey(b.id) ? 'thermal' : null)
+    ?? (loads.hasTendon(a.id) || loads.hasTendon(b.id) ? 'prestress' : null);
+}
 
 export function mergeCollinear(elementIds: Iterable<number>, preserveNodes?: ReadonlySet<number>): MergeReport {
   const report: MergeReport = { merged: [], removedNodes: 0, refused: {}, reinforcementDropped: 0 };
@@ -132,6 +146,8 @@ export function mergeCollinear(elementIds: Iterable<number>, preserveNodes?: Rea
   // Chains, head to tail, through mergeable nodes only.
   const byStart = new Map<number, number>(), byEnd = new Map<number, number>();
   for (const id of pool) { const e = modelStore.elements.get(id)!; byStart.set(e.nodeI, id); byEnd.set(e.nodeJ, id); }
+  let busy: ReturnType<typeof busyNodes> | undefined, onMembers: MemberLoads | undefined;
+  const nodeIsBusy = (n: number) => (busy ??= busyNodes())(n);
   const next = (id: number): number | null => {
     const e = modelStore.elements.get(id)!;
     const cand = byStart.get(e.nodeJ);
@@ -146,8 +162,7 @@ export function mergeCollinear(elementIds: Iterable<number>, preserveNodes?: Rea
     const f = modelStore.elements.get(cand)!;
     // Not collinear: a corner, not a refusal.
     if (1 - dot(direction(e), direction(f)) > ANGLE_TOL) return null;
-    const why = whyNot(e, f) ?? (preserveNodes?.has(e.nodeJ) || nodeIsBusy(e.nodeJ) ? 'nodeBusy' : null) ?? (thermalKey(e.id) !== thermalKey(f.id) ? 'thermal' : null)
-      ?? (hasTendon(e.id) || hasTendon(f.id) ? 'prestress' : null);
+    const why = mergeConflict(e, f, () => !!preserveNodes?.has(e.nodeJ) || nodeIsBusy(e.nodeJ), onMembers ??= memberLoads());
     if (why) { refuse(why); return null; }
     return cand;
   };
@@ -172,10 +187,11 @@ export function mergeCollinear(elementIds: Iterable<number>, preserveNodes?: Rea
       for (let k = 0; k < lengths.length; k++) starts.push(k === 0 ? 0 : starts[k - 1]! + lengths[k - 1]!);
       const keep = segs[0]!, last = segs[segs.length - 1]!;
       const ids = new Set(chain);
+      const loaded = modelStore.loadsByTarget().on('member', ids);
 
       // Loads of the chain, re-measured from the new node I.
       const moved: Load[] = [];
-      for (const l of modelStore.loads) {
+      if (loaded) for (const l of modelStore.loads) {
         const eid = (l.data as { elementId?: number }).elementId;
         if (eid === undefined || !ids.has(eid)) continue;
         const k = chain.indexOf(eid);
@@ -201,7 +217,7 @@ export function mergeCollinear(elementIds: Iterable<number>, preserveNodes?: Rea
           if (d.b !== undefined && Math.abs(d.b - total) < 1e-9) delete d.b;
         }
       }
-      modelStore.replaceLoads(modelStore.loads.filter((l) => {
+      if (loaded) modelStore.replaceLoads(modelStore.loads.filter((l) => {
         const eid = (l.data as { elementId?: number }).elementId;
         return eid === undefined || !ids.has(eid);
       }));
@@ -240,7 +256,7 @@ export function mergeCollinear(elementIds: Iterable<number>, preserveNodes?: Rea
       if (segs.some((e) => e.reinforcement)) report.reinforcementDropped++;
       modelStore.updateElement(keep.id, patch);
       for (const n of interior) { modelStore.removeNode(n); report.removedNodes++; }
-      for (const l of moved) modelStore.addLoadEntry(l);
+      modelStore.addLoadEntries(moved);
       report.merged.push({ elementId: keep.id, absorbed: chain.length - 1 });
     }
   });

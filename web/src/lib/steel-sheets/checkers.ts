@@ -19,7 +19,7 @@ import { modelStore } from '../store/model.svelte';
 import { verificationStore } from '../store/verification.svelte';
 import { steelVerificationSteps } from '../store/steel-check';
 import { candidateSection, membersFor } from '../store/steel-optimise.svelte';
-import { activeCombinations, activePerCombo3D, activeResultSet3D } from '../store/active-results';
+import { activePerCombo3D, stationDemandBasis } from '../store/active-results';
 import { STEEL_SHEET_CODES, type SteelSheetCode } from './codes';
 import { deflectionTrial, sheetDeflections, type MemberDeflection } from './deflection';
 
@@ -299,11 +299,8 @@ export function otherCodeMember(code: SteelSheetCode, row: OtherCodeRow, disable
 }
 
 function contextsFor(ids: readonly number[]): MemberContext[] {
-  let perCombo = activePerCombo3D();
-  let combos = activeCombinations();
-  const single = perCombo.size === 0 && combos.length === 0 ? activeResultSet3D() : null;
-  if (single) { perCombo = new Map([[0, single]]); combos = [{ id: 0, name: '', factors: [] }] as never; }
-  return memberContexts(modelStore.model as never, perCombo, combos, ids);
+  const { perCombo, combinations } = stationDemandBasis();
+  return memberContexts(modelStore.model as never, perCombo, combinations, ids);
 }
 
 function engineChecker(code: SteelSheetCode, other: OtherCode): SheetChecker {

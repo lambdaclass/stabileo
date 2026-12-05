@@ -7,7 +7,7 @@ import { generateReportHtml, type ReportConfig } from '../../engine/pro-report';
 import { comparePrintedReport, reproduceStatus, reportTextOf } from '../reproduce';
 import { printedTables } from '../../engine/report/printed-values';
 import { parseProvenance, type ScopeRef } from '../../provenance/result-provenance';
-import { t } from '../../i18n';
+import { activeTranslator } from '../../i18n/engine-text';
 
 beforeAll(async () => { await initSolver(); });
 
@@ -35,7 +35,7 @@ function exported(): { html: string; scope: ScopeRef } {
     companyName: '', companyLogo: null, resultSetKey: `combo:${combo.id}`,
     sections: { modelData: true, results: true, advancedAnalysis: false, storyDrift: false, diagnostics: false, quantities: false, loads: true, envelope: true, statics: true },
   };
-  const data = buildProReportData({ config, t })!;
+  const data = buildProReportData({ config, t: activeTranslator })!;
   data.resultProvenance = { record: provenanceForScope(scope), labels: provenanceLabels() };
   return { html: generateReportHtml(data), scope };
 }
