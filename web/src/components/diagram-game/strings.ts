@@ -1408,7 +1408,7 @@ const pl: Record<Key, string> = {
   autoNextHelp: 'Po każdej odpowiedzi samoczynnie przechodzi do następnej rundy. Dotknij karty, aby zatrzymać i przeczytać dlaczego.',
   score: 'Wynik',
   best: 'Rekord',
-  level: 'Level',
+  level: 'Poziom',
   lives: 'Życia',
   streak: 'Seria',
   livesLeft: 'Pozostałe życia: {n}',

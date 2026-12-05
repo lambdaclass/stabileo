@@ -550,7 +550,7 @@ export const translations = {
     author: 'Odniesienie autorów',
     section: 'Widok po przekątnej',
     plan: 'Rzut',
-    area: 'Cross-sectional area',
+    area: 'Pole przekroju poprzecznego',
     scope: 'Co to potwierdza',
     agreement: 'Przy ρgL/σ = 1.65 sprawdzenia porównują objętość, aktywne pręty, siły, pola przekrojów, współrzędne osi, rzędną wierzchołka i dopuszczalność stożkową z niezmodyfikowanym kodem autorów. Wszystkie siedem objętości z kolumny pięciu węzłów Tabeli 1 porównano z dokładnością do pół jednostki na czwartym miejscu po przecinku, w tabeli u góry strony. Zgodność z kodem odniesienia nie jest walidacją eksperymentalną ani certyfikacją inżynierską.',
     engine: 'Bilans reakcji i obciążeń oraz edytor',

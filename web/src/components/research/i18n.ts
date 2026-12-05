@@ -4837,7 +4837,7 @@ export const STRINGS: Record<'en' | 'es' | 'pt' | 'it' | 'zh' | 'nl' | 'ru' | 'i
     all: 'Wszystkie',
     readRun: 'Czytaj i uruchamiaj',
     paper: 'Artykuł',
-    code: 'Code',
+    code: 'Kod',
     openInStabileo: 'Otwórz w Stabileo',
     editInStabileo: 'Edytuj w Stabileo',
     soon: 'pojawi się z trybem badań',
@@ -4856,7 +4856,7 @@ export const STRINGS: Record<'en' | 'es' | 'pt' | 'it' | 'zh' | 'nl' | 'ru' | 'i
     disclaimer: 'Badania, nie narzędzie projektowe. Nic tutaj nie jest wynikiem inżynierskim.',
     notComparedWhy: 'Nie porównano: pełny tekst nie był dla nas dostępny',
     benchmark: {
-      viewer: 'Przeglądarka modelu', path: 'Convergence / Path', parameters: 'Parametry', case: 'Przypadek', riseSpan: 'Strzałka / rozpiętość',
+      viewer: 'Przeglądarka modelu', path: 'Zbieżność / ścieżka', parameters: 'Parametry', case: 'Przypadek', riseSpan: 'Strzałka / rozpiętość',
       loadDirection: 'Kierunek obciążenia', downward: 'W dół', upward: 'W górę', arcLengthStep: 'Początkowy krok długości łuku',
       recompute: 'Przelicz na żywo', stop: 'Zatrzymaj', restart: 'Uruchom ponownie', backToReplay: 'Wróć do odtworzenia', play: 'Odtwórz', pause: 'Wstrzymaj',
       step: 'Wyświetlany krok obciążenia', reference: 'Odniesienie', stabileo: 'Stabileo', error: 'Błąd', result: 'Wynik', reset: 'Przywróć parametry',

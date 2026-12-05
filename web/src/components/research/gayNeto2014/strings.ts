@@ -556,7 +556,7 @@ const pl: Strings = {
   defaults: 'Wartości odniesienia dotyczą własnych parametrów samouczka (1 MN, 186 m, μ = 0.2).',
   coordinates: 'Rzeczywista skala, x wzdłuż dna morskiego i z w górę, w metrach. Kolor: moment zginający.',
   cantileverNote: 'Wspornik o długości 1 m z siłą 1000 N poprzecznie do końca, w dziesięciu przyrostach.',
-  inputs: 'Pliki wejściowe', code: 'Reference code (BSD-3-Clause)',
+  inputs: 'Pliki wejściowe', code: 'Kod referencyjny (BSD-3-Clause)',
   tableIntro: 'Nie porównywaliśmy rysunków z artykułu: nie mieliśmy dostępu do pełnego tekstu. Odniesieniami są wyniki opublikowane razem z GIRAFFE, kodem autora, niezależne rozwiązanie dokładne dla wspornika i analityczna krzywa łańcuchowa dla risera. Różnica to największa wartość ze wszystkich porównań: dziesięciu przyrostów wspornika względem rysunku, 134 elementów risera dla momentu i siły poprzecznej oraz całej wiszącej części przewodu.',
   table: { quantity: 'Wielkość', reference: 'Odniesienie', ours: 'Stabileo', difference: 'Maks. różnica', tolerance: 'Tolerancja' },
   sources: { figure: 'GIRAFFE, rysunek 1-6 z przewodnika', exact: 'Dokładne rozwiązanie dla pręta, niezależne', giraffe: 'GIRAFFE, wyniki samouczka 16', catenary: 'Analityczna sprężysta krzywa łańcuchowa' } as Record<string, string>,
