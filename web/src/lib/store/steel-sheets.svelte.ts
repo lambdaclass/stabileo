@@ -119,7 +119,7 @@ const PICK_CHUNK = 2;
 
 function createSteelSheets() {
   let sheet = $state.raw<SteelSheet | null>(null);
-  let stamp = $state<{ epoch: number; version: number; solve: number } | null>(null);
+  let stamp = $state<{ epoch: number; version: number; solve: number; limits: string } | null>(null);
   let error = $state<SheetError | null>(null);
   let fix = $state.raw<FixRun | null>(null);
   let manual = $state<ManualChange[]>([]);
@@ -335,8 +335,10 @@ function createSteelSheets() {
 
   /** The analysis on screen can still be read: solved, every combination the design reads in and solved, none a magnitude only. */
   const readable = () => !!resultsStore.results3D && !stationDemandBasis().withheld;
-  const fresh = () => stamp !== null && stamp.epoch === modelStore.loadEpoch && stamp.version === modelStore.modelVersion && stamp.solve === verificationStore.solveGeneration && sheet?.code === steelSheetCode();
-  const stampNow = () => { stamp = { epoch: modelStore.loadEpoch, version: modelStore.modelVersion, solve: verificationStore.solveGeneration }; };
+  // Deflection limits are edited on the views channel, which leaves modelVersion alone.
+  const limitsNow = () => JSON.stringify(modelStore.deflectionLimits ?? null);
+  const fresh = () => stamp !== null && stamp.epoch === modelStore.loadEpoch && stamp.version === modelStore.modelVersion && stamp.solve === verificationStore.solveGeneration && stamp.limits === limitsNow() && sheet?.code === steelSheetCode();
+  const stampNow = () => { stamp = { epoch: modelStore.loadEpoch, version: modelStore.modelVersion, solve: verificationStore.solveGeneration, limits: limitsNow() }; };
 
   return {
     get code() { return steelSheetCode(); },

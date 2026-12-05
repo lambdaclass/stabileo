@@ -65,6 +65,20 @@ describe('the steel sheets read each member against its deflection limit', () =>
     });
   }
 
+  it('a sheet read under one deflection limit is out of date once the limit changes, and reads the new one when checked again', async () => {
+    const e = beam();
+    await steelSheets.verify();
+    expect(steelSheets.outOfDate).toBe(false);
+    const version = modelStore.modelVersion;
+    modelStore.setDeflectionLimits({ rules: [{ id: 1, scope: { kind: 'memberKind', value: 'beam' }, n: 250, direction: 'resultant' }] });
+    expect(modelStore.modelVersion).toBe(version);
+    expect(steelSheets.outOfDate).toBe(true);
+    await steelSheets.verify();
+    expect(steelSheets.outOfDate).toBe(false);
+    const m = steelSheets.sheet!.pieces.flatMap((p) => p.members).find((x) => x.elementId === e)!;
+    expect(m.rows.find((r) => r.titleKey === 'steelSheet.check.deflection')?.clause).toBe('δ ≤ L/250');
+  });
+
   it('a trial reads a stiffer profile by its inertia, and the sheet reads the same once it is solved with it', () => {
     const e = beam();
     const r0 = deflectionChecks([e]).rows.get(e)!.check.ratio;
