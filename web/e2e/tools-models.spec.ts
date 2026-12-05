@@ -88,26 +88,109 @@ test('@smoke a model tool marks its numbers as previous while a new solve is pen
   await expect(page.getByTestId('tool-results')).not.toHaveClass(/\bstale\b/);
 });
 
+type Dimming = { t: number; stale: boolean; readouts: string; figures: string[] };
+type HeldSolves = { hold: boolean; replayed: number; release: () => void };
+
+const holdModelSolves = (page: Page) => page.addInitScript(() => {
+  const Real = window.Worker;
+  const answers = new Map<string, unknown>();
+  const held: (() => void)[] = [];
+  const gate: HeldSolves = { hold: false, replayed: 0, release() { gate.hold = false; for (const deliver of held.splice(0)) deliver(); } };
+  (window as unknown as { __solves: HeldSolves }).__solves = gate;
+  class HeldWorker {
+    onmessage: ((event: MessageEvent) => void) | null = null;
+    onerror: ((event: ErrorEvent) => void) | null = null;
+    private worker: Worker;
+    private requests = new Map<number, string>();
+    constructor(url: string | URL, options?: WorkerOptions) {
+      this.worker = new Real(url, options);
+      this.worker.onerror = event => this.onerror?.(event);
+      this.worker.onmessage = event => {
+        const key = this.requests.get(event.data?.token);
+        if (key !== undefined) answers.set(key, event.data.outcome);
+        this.deliver(event);
+      };
+    }
+    private deliver(event: MessageEvent) {
+      if (gate.hold) held.push(() => this.onmessage?.(event));
+      else this.onmessage?.(event);
+    }
+    postMessage(message: { id: string; values: unknown; token: number }) {
+      const key = JSON.stringify({ id: message.id, values: message.values });
+      if (answers.has(key)) {
+        gate.replayed++;
+        setTimeout(() => this.deliver(new MessageEvent('message', { data: { token: message.token, outcome: answers.get(key) } })));
+        return;
+      }
+      this.requests.set(message.token, key);
+      this.worker.postMessage(message);
+    }
+    terminate() { this.worker.terminate(); }
+  }
+  window.Worker = new Proxy(Real, {
+    construct: (target, [url, options]) => String(url).includes('run.worker') ? new HeldWorker(url, options) : new target(url, options),
+  });
+});
+
+const slideAndWatch = (page: Page, to: number, duration: number) => page.getByTestId('param-span').evaluate(async (el: HTMLInputElement, { to, duration }) => {
+  const results = document.querySelector('[data-testid=tool-results]')!;
+  const read = (start: number): Dimming => ({
+    t: performance.now() - start,
+    stale: results.classList.contains('stale'),
+    readouts: getComputedStyle(results.querySelector(':scope > div[aria-live]')!).opacity,
+    figures: [...new Set([...document.querySelectorAll('[data-testid=figures] .tool-figure')].map(figure => getComputedStyle(figure).opacity))],
+  });
+  const start = performance.now();
+  el.value = String(to);
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+  const samples: Dimming[] = [];
+  while (performance.now() - start < duration) {
+    await new Promise(resolve => requestAnimationFrame(resolve));
+    samples.push(read(start));
+  }
+  return samples;
+}, { to, duration });
+
 test('@smoke under reduced motion a model tool dims pending numbers only after its delay, so a fast solve does not flash', async ({ page }) => {
+  await holdModelSolves(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/en/tools/beam-frame/?e2e=1');
   await expect(page.getByTestId('readout-maxMoment')).toBeVisible({ timeout: 30000 });
   await expect(page.getByTestId('tool-results')).toHaveAttribute('aria-busy', 'false');
-  const pending = await page.getByTestId('param-span').evaluate(async (el: HTMLInputElement) => {
-    el.value = '8';
-    el.dispatchEvent(new Event('input', { bubbles: true }));
-    await new Promise(resolve => setTimeout(resolve, 40));
+  const initial = Number(await page.getByTestId('param-span').inputValue());
+  const before = await value(page, 'readout-maxMoment');
+  expect(initial).not.toBe(8);
+
+  await page.evaluate(() => { (window as unknown as { __solves: HeldSolves }).__solves.hold = true; });
+  const pending = await slideAndWatch(page, 8, 700);
+  expect(pending.every(sample => sample.stale)).toBe(true);
+  expect(pending.filter(sample => sample.t < 280).map(sample => [sample.readouts, sample.figures])).toEqual(pending.filter(sample => sample.t < 280).map(() => ['1', ['1']]));
+  const late = pending.filter(sample => sample.t > 350);
+  expect(late.length).toBeGreaterThan(0);
+  expect(late.map(sample => [sample.readouts, sample.figures])).toEqual(late.map(() => ['0.55', ['0.55']]));
+  expect(await value(page, 'readout-maxMoment')).toBe(before);
+  const released = await page.evaluate(async () => {
+    (window as unknown as { __solves: HeldSolves }).__solves.release();
+    await new Promise(resolve => requestAnimationFrame(resolve));
     const results = document.querySelector('[data-testid=tool-results]')!;
-    const figures = [...document.querySelectorAll('[data-testid=figures] .tool-figure')];
     return {
       stale: results.classList.contains('stale'),
       readouts: getComputedStyle(results.querySelector(':scope > div[aria-live]')!).opacity,
-      figures: [...new Set(figures.map(figure => getComputedStyle(figure).opacity))],
-      hasFigures: figures.length > 0,
+      figures: [...new Set([...document.querySelectorAll('[data-testid=figures] .tool-figure')].map(figure => getComputedStyle(figure).opacity))],
     };
   });
-  expect(pending).toEqual({ stale: true, readouts: '1', figures: ['1'], hasFigures: true });
-  await expect.poll(() => value(page, 'readout-maxMoment')).toBeCloseTo(80, 6);
+  expect(released).toEqual({ stale: false, readouts: '1', figures: ['1'] });
+  expect(await value(page, 'readout-maxMoment')).toBeCloseTo(80, 6);
+
+  const fast = await slideAndWatch(page, initial, 700);
+  const settled = fast.findIndex(sample => !sample.stale);
+  expect(fast[0].stale).toBe(true);
+  expect(settled).toBeGreaterThan(0);
+  expect(fast[settled].t).toBeLessThan(280);
+  expect(fast.slice(settled).every(sample => !sample.stale)).toBe(true);
+  expect(fast.map(sample => [sample.readouts, sample.figures])).toEqual(fast.map(() => ['1', ['1']]));
+  expect(await value(page, 'readout-maxMoment')).toBe(before);
+  expect(await page.evaluate(() => (window as unknown as { __solves: HeldSolves }).__solves.replayed)).toBe(1);
 });
 
 test('@smoke model tools solve a point load on a support with the zero closed-form solution', async ({ page }) => {

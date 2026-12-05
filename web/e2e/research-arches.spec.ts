@@ -79,7 +79,7 @@ for (const locale of BUILD_PUBLIC_LOCALES) {
   }
 }
 
-test('@smoke arches reports a failure for a width chosen as its live page replaces the prerendered one', async ({ page }) => {
+test('@smoke arches keeps focus on the width slider through the prerender swap, and reports a failure for the width chosen there', async ({ page }) => {
   await page.addInitScript(() => {
     class FailingWorker {
       onmessage: ((event: { data: unknown }) => void) | null = null;
@@ -89,10 +89,10 @@ test('@smoke arches reports a failure for a width chosen as its live page replac
     }
     window.Worker = FailingWorker as unknown as typeof Worker;
   });
-  await recordPrerenderSwap(page, '#app #arch-width');
+  await recordPrerenderSwap(page, '#arch-width');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/en/research/mechanics/biggins-2026/');
-  expect((await readPrerenderSwap(page)).focused).toBe(true);
+  expect((await readPrerenderSwap(page)).carried).toEqual({ before: true, active: '#app input#arch-width' });
   await page.keyboard.press('End');
   const app = page.locator('#app .arches-app');
   await expect(app.getByRole('alert')).toBeVisible();
