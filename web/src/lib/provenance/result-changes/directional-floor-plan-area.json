@@ -1,0 +1,52 @@
+{
+  "id": "directional-floor-plan-area",
+  "date": "2026-11-29",
+  "prs": [
+    2670
+  ],
+  "area": "loads",
+  "when": {
+    "all": [
+      "directionalPlanFloor"
+    ]
+  },
+  "requiresLoadRegeneration": true,
+  "title": {
+    "en": "Directional floor loads per horizontal area",
+    "es": "Cargas direccionales por área en planta",
+    "pt": "Cargas direcionais por área em planta",
+    "de": "Gerichtete Lasten je Grundrissfläche",
+    "fr": "Charges orientées par aire en plan",
+    "tr": "Yatay alana göre yönlü döşeme yükleri",
+    "zh": "按水平面积的定向楼面荷载",
+    "hu": "Irányított födémteher vízszintes területre",
+    "ar": "أحمال بلاطة اتجاهية لكل مساحة أفقية",
+    "hi": "क्षैतिज क्षेत्रफल पर दिशात्मक तल भार",
+    "id": "Beban lantai berarah per luas horizontal",
+    "it": "Carichi direzionali per area in pianta",
+    "ja": "水平投影面積当たりの方向指定床荷重",
+    "ko": "수평 면적당 방향성 바닥 하중",
+    "ru": "Направленные нагрузки на площадь в плане"
+  },
+  "explanation": {
+    "en": "Regenerate the directional floor loads on inclined shells and check their horizontal resultants.",
+    "es": "Regenerá las cargas direccionales de los paños inclinados y verificá sus resultantes horizontales.",
+    "pt": "Regenere as cargas direcionais das cascas inclinadas e verifique as resultantes horizontais.",
+    "de": "Gerichtete Lasten geneigter Schalen neu erzeugen und horizontale Resultierende prüfen.",
+    "fr": "Régénérez les charges orientées sur les coques inclinées et vérifiez leurs résultantes horizontales.",
+    "tr": "Eğimli kabuklardaki yönlü döşeme yüklerini yeniden oluşturup yatay bileşkeleri kontrol edin.",
+    "zh": "重新生成斜壳上的定向楼面荷载，并核对水平合力。",
+    "hu": "Generálja újra a ferde héjak irányított terheit, és ellenőrizze a vízszintes eredőket.",
+    "ar": "أعد توليد الأحمال الاتجاهية على القشريات المائلة وتحقق من المحصلات الأفقية.",
+    "hi": "ढलानदार शेल पर दिशात्मक तल भार दोबारा बनाएँ और क्षैतिज परिणामी बल जाँचें।",
+    "id": "Buat ulang beban berarah pada cangkang miring dan periksa resultan horizontalnya.",
+    "it": "Rigenerare i carichi direzionali sui gusci inclinati e controllare le risultanti orizzontali.",
+    "ja": "傾斜シェルの方向指定床荷重を再生成し、水平合力を確認してください。",
+    "ko": "경사 셸의 방향성 바닥 하중을 다시 생성하고 수평 합력을 확인하세요.",
+    "ru": "Повторно сформируйте направленные нагрузки на наклонных оболочках и проверьте горизонтальные равнодействующие."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-directional-floor-plan-area.md",
+    "heading": "Directional floor loads per horizontal area"
+  }
+}

@@ -10,6 +10,7 @@
  * drawn backwards next to a fixed end, a truss with an odd number of panels.
  */
 import { describe, it, expect, beforeAll } from 'vitest';
+import { yieldToEventLoop } from '../../../../__tests__/worker-yield';
 import katex from 'katex';
 import { MemberLoadIntervalError } from '../../member-span-loads';
 import { narrowTex, NARROW_LEVELS } from '../narrow-tex';
@@ -517,6 +518,7 @@ describe('every explained method, everywhere it applies', () => {
     const failures: string[] = [];
     for (const name of fixtureNames2D()) {
       if (INTENTIONALLY_UNSOLVABLE.has(name)) continue;
+      await yieldToEventLoop();
       modelStore.clear();
       await modelStore.loadExample(name);
       runAll(name, tally, failures);
@@ -531,9 +533,9 @@ describe('every explained method, everywhere it applies', () => {
     ['continuous beams', 1, 120, continuousBeam], ['frames', 1, 40, frame], ['frames', 41, 80, frame], ['trusses', 1, 60, truss],
   ];
   for (const [family, first, last, build] of families) {
-    it(`on generated ${family} ${first} to ${last}`, () => {
+    it(`on generated ${family} ${first} to ${last}`, async () => {
       const failures: string[] = [];
-      for (let seed = first; seed <= last; seed++) { build(seed); runAll(`${family}#${seed}`, generated, failures); }
+      for (let seed = first; seed <= last; seed++) { await yieldToEventLoop(); build(seed); runAll(`${family}#${seed}`, generated, failures); }
       expect(failures.slice(0, 40)).toEqual([]);
     }, 600_000);
   }

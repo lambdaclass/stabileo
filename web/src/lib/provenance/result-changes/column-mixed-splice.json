@@ -1,0 +1,51 @@
+{
+  "id": "column-mixed-splice",
+  "date": "2026-11-29",
+  "prs": [
+    2670
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "concreteMembers"
+    ]
+  },
+  "title": {
+    "en": "Column splices between unequal bars",
+    "es": "Empalmes de barras desiguales en columnas",
+    "pt": "Emendas de barras desiguais em pilares",
+    "de": "Stützenstöße mit ungleichen Stäben",
+    "fr": "Recouvrements de barres inégales en poteau",
+    "tr": "Kolonda farklı çaplı donatı bindirmeleri",
+    "zh": "柱中不同直径钢筋的搭接",
+    "hu": "Eltérő átmérőjű oszlopvasak toldása",
+    "ar": "وصلات قضبان الأعمدة المختلفة القطر",
+    "hi": "स्तंभ में अलग व्यास की छड़ों के जोड़",
+    "id": "Sambungan batang kolom berbeda diameter",
+    "it": "Sovrapposizione di barre diverse nei pilastri",
+    "ja": "柱の異径鉄筋の重ね継手",
+    "ko": "기둥의 이경 철근 겹침이음",
+    "ru": "Стыки стержней разного диаметра в колонне"
+  },
+  "explanation": {
+    "en": "Recheck lap length where column bar diameter changes between storeys.",
+    "es": "Revise la longitud de empalme cuando cambie el diámetro entre pisos.",
+    "pt": "Confira o comprimento de emenda onde o diâmetro mudar entre pisos.",
+    "de": "Stoßlänge bei wechselndem Stabdurchmesser zwischen Geschossen prüfen.",
+    "fr": "Vérifiez le recouvrement si le diamètre change entre étages.",
+    "tr": "Katlar arasında çap değişiyorsa bindirme boyunu kontrol edin.",
+    "zh": "柱纵筋直径在楼层间变化时，请复核搭接长度。",
+    "hu": "Ellenőrizze az átlapolást, ha szintenként változik az átmérő.",
+    "ar": "راجع طول التراكب عند تغيّر قطر قضبان العمود بين الطوابق.",
+    "hi": "जहाँ मंज़िलों के बीच स्तंभ की छड़ों का व्यास बदलता है, वहाँ जोड़ की लंबाई जाँचें।",
+    "id": "Periksa panjang lewatan jika diameter batang kolom berubah antar lantai.",
+    "it": "Verificare la lunghezza di sovrapposizione dove il diametro cambia tra i piani.",
+    "ja": "階間で柱主筋径が変わる箇所の重ね長さを確認してください。",
+    "ko": "층 사이에서 기둥 철근 직경이 바뀌는 곳의 겹침 길이를 확인하세요.",
+    "ru": "Проверьте длину нахлёста при смене диаметра стержней колонны между этажами."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-column-mixed-splice.md",
+    "heading": "Column splices between unequal bars"
+  }
+}

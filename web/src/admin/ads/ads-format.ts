@@ -1,9 +1,42 @@
 import { i18n, t, tp } from '../../lib/i18n';
 import { metricLabel } from '../metric-labels';
+import type { Money, SpendSync } from '../../lib/api/marketing-admin';
 
 export function count(n: number | null | undefined): string {
   if (n === null || n === undefined) return '—';
   return new Intl.NumberFormat(i18n.locale, { maximumFractionDigits: n < 10 && n % 1 !== 0 ? 1 : 0 }).format(n);
+}
+
+export function formatMoney(amount: number, currency: string): string {
+  try {
+    return new Intl.NumberFormat(i18n.locale, { style: 'currency', currency, maximumFractionDigits: amount >= 1000 ? 0 : 2 }).format(amount);
+  } catch {
+    return `${amount.toFixed(2)} ${currency}`;
+  }
+}
+
+export function decimalAmount(text: string): string {
+  return text.trim().replace(',', '.');
+}
+
+export function syncWaitMinutes(sync: SpendSync | null, now: number = Date.now()): number | null {
+  if (!sync || sync.ok || !sync.rate_limited || !sync.retry_at) return null;
+  const left = Date.parse(sync.retry_at) - now;
+  return left > 0 ? Math.ceil(left / 60_000) : null;
+}
+
+export function money(spend: Money[] | undefined): string {
+  if (!spend || spend.length === 0) return '—';
+  return spend.map((m) => formatMoney(Number(m.amount), m.currency)).join(' + ');
+}
+
+export type CostBasis = 'accounts' | 'analyzed' | 'saved' | 'exported';
+export const COST_BASES: CostBasis[] = ['accounts', 'analyzed', 'saved', 'exported'];
+
+export function costPer(spend: Money[] | undefined, conversions: number): string {
+  if (!spend || spend.length === 0) return '—';
+  if (conversions <= 0) return spend.some((m) => Number(m.amount) > 0) ? '∞' : '—';
+  return spend.map((m) => formatMoney(Number(m.amount) / conversions, m.currency)).join(' + ');
 }
 
 export function percent(n: number | null | undefined): string {

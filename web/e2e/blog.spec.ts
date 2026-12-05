@@ -151,7 +151,7 @@ test.describe('blog', () => {
     await expect(page).toHaveTitle(/— Stabileo$/);
   });
 
-  for (const slug of ['jaie-2026-talk', 'tiic-2026-second-place']) {
+  for (const slug of ['jaie-2026-talk', 'tiic-2026-second-place', 'tiic-2026-companies']) {
     test(`@smoke the ${slug} post shows its photos, loaded and described`, async ({ page }) => {
       await boot(page, `/blog/${slug}`);
       await expect(page.locator('.post-title')).toBeVisible();
@@ -166,6 +166,23 @@ test.describe('blog', () => {
       await expect(page.locator('.post-photo figcaption').first()).not.toBeEmpty();
     });
   }
+
+  test('@smoke the stabileo-ai-from-dxf post shows its clip silent, looping and with a poster', async ({ page }) => {
+    await boot(page, '/blog/stabileo-ai-from-dxf');
+    await expect(page.locator('.post-title')).toBeVisible();
+    const video = page.locator('.post-video');
+    await expect(video).toHaveCount(1);
+    // Playwright's Chromium has no H.264 decoder, so this checks what the page
+    // promises (silent, looping, inline, described) and that both files are served.
+    expect(await video.evaluate((el: HTMLVideoElement) => [el.muted, el.loop, el.playsInline])).toEqual([true, true, true]);
+    expect((await video.getAttribute('aria-label'))?.length).toBeGreaterThan(20);
+    for (const attr of ['src', 'poster']) {
+      const url = await video.getAttribute(attr);
+      expect(url).toMatch(/^\/videos\/[a-z0-9/-]+(\.mp4|-poster\.webp)$/);
+      expect((await page.request.get(url!)).status()).toBe(200);
+    }
+    await expect(page.locator('.post-shot figcaption').first()).not.toBeEmpty();
+  });
 
   test('@smoke a cold deep link renders the post', async ({ page }) => {
     // How a shared link arrives in production: 404.html hands the path over as
@@ -296,6 +313,7 @@ test.describe('blog', () => {
      * `goBack` would return to it.
      */
     await boot(page, `/pt/blog/${SLUG}/`);
+    await expect(page.locator('#prerender')).toHaveCount(0);
     await pickLanguage(page, 'nav-lang', 'es');
     await expect(page).toHaveURL(new RegExp(`/es/blog/${SLUG}/$`));
 
@@ -347,6 +365,37 @@ test.describe('blog', () => {
     await expect(app.locator('body')).toContainText('Cauchy', { timeout: 45_000 });
     await expect(app.locator('body')).toContainText('13.34');
     await expect(app.locator('body')).toContainText('12.73');
+  });
+
+  test('@smoke the STAAD.Pro page links the samples it compares, and a link opens one in PRO', async ({ page }) => {
+    await boot(page, '/en/staad-pro-alternative/', 'en');
+    const links = page.locator('.post-link a[href^="/app/pro?example="]');
+    await expect(links).toHaveCount(4);
+    expect(await links.evaluateAll((as) => as.map((a) => a.getAttribute('href')))).toEqual(
+      ['06', '02', '07', '05'].map((n) => `/app/pro?example=validation-${n}`),
+    );
+    await expect(links.first()).toHaveAttribute('target', '_blank');
+
+    await page.goto('/app/pro?example=validation-06&e2e=1');
+    await expect(page.getByRole('tab', { name: /Validación 06/ })).toHaveAttribute('aria-selected', 'true', { timeout: 30_000 });
+    await expect.poll(() => page.evaluate(() => window.__stabileo?.elementIds().length ?? 0), { timeout: 30_000 }).toBe(25);
+  });
+
+  test('@smoke a STAAD.Pro link keeps the open project and opens its model in a PRO tab of its own', async ({ context }) => {
+    const first = await context.newPage();
+    await first.clock.install();
+    await first.goto('/app/basic?example=portal-frame&e2e=1');
+    await expect(first.getByRole('tab', { name: /Portal Frame/ })).toBeVisible({ timeout: 30_000 });
+    await first.clock.fastForward(31_000);
+    await expect.poll(() => first.evaluate(() => localStorage.getItem('stabileo-workspace') ?? '')).toContain('Portal Frame');
+    await first.close();
+
+    const page = await context.newPage();
+    await page.goto('/app/pro?example=validation-06&e2e=1');
+    await expect(page.getByRole('tab', { name: /Validación 06/ })).toHaveAttribute('aria-selected', 'true', { timeout: 30_000 });
+    await expect(page.getByRole('tab', { name: /Portal Frame/ })).toHaveCount(1);
+    await expect(page).toHaveURL(/\/app\/pro/);
+    await expect.poll(() => page.evaluate(() => window.__stabileo?.elementIds().length ?? 0), { timeout: 30_000 }).toBe(25);
   });
 
   test('@smoke the CIRSOC post opens PRO on the check it describes', async ({ page }) => {
@@ -421,8 +470,8 @@ test.describe('blog', () => {
     await embed.scrollIntoViewIfNeeded();
     // The numbers read back below are the ones the caption quotes.
     const caption = await embed.locator('figcaption').innerText();
-    expect(caption).toContain('D/C = 0,91');
-    expect(caption).toContain('Gobierna la flexión positiva en el tramo (My+).');
+    expect(caption).toContain('D/C = 0,94');
+    expect(caption).toContain('Gobierna la armadura máxima en el tramo (Max steel (span))');
     await embed.locator('.post-embed-start').click();
 
     const app = page.frameLocator('.post-embed iframe');
@@ -444,10 +493,10 @@ test.describe('blog', () => {
     const table = app.locator('body');
     for (const id of [1, 2]) {
       const row = app.getByTestId('design-row-' + id);
-      await expect(app.getByTestId('row-util-' + id)).toHaveText('0.91', { timeout: 90_000 });
-      await expect(row).toHaveAttribute('data-util', '0.908');
+      await expect(app.getByTestId('row-util-' + id)).toHaveText('0.94', { timeout: 90_000 });
+      await expect(row).toHaveAttribute('data-util', '0.935');
       await expect(app.getByTestId('row-status-' + id)).toContainText('Verificada');
-      await expect(row.getByText('Bottom Span (My+)', { exact: true })).toBeVisible();
+      await expect(row.getByText('Max steel (span)', { exact: true })).toBeVisible();
     }
     await expect(table).not.toContainText('sin armadura');
   });
@@ -500,6 +549,7 @@ test.describe('blog', () => {
 
   test('@smoke a post marks Blog as the current section, and its Blog item goes back to the index', async ({ page }) => {
     await boot(page, `/es/blog/${SLUG}`, 'es');
+    await expect(page.locator('#prerender')).toHaveCount(0);
     const blog = page.locator('nav.site-header [data-nav="blog"]');
     await expect(blog).toHaveText('Blog');
     await expect(blog).toHaveAttribute('aria-current', 'page');

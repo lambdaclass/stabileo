@@ -60,7 +60,7 @@
     canReport: boolean;
     isSolving: boolean;
     /** Model checks that must be cleared before solving. */
-    errorCount: number;
+    errorCount: number | null;
     /** Which right-panel view is open, so Project can light up. */
     proPanel: string | null;
     onOpenProject: () => void;
@@ -200,7 +200,7 @@
   );
 
   const badges = $derived.by((): Record<string, Badge> => ({
-    model: modelStore.nodes.size === 0
+    model: modelStore.nodes.size === 0 || errorCount === null
       ? null
       : errorCount > 0
         ? { tone: 'danger', text: String(errorCount) }
@@ -257,7 +257,7 @@
   {@const why = steps.length
     ? `${t('proRibbon.blockedIntro')}: ${steps.join(' · ')}`
     : (on ? '' : t('ribbon.needsSolve'))}
-  {@const hint = [c.descKey ? t(c.descKey) : '', why].filter(Boolean).join(' — ')}
+  {@const hint = [c.testing ? t('rcSheets.testingNotice') : '', c.descKey ? t(c.descKey) : '', why].filter(Boolean).join(' — ')}
   <button
     class="pr-cmd"
     class:pr-menu-item={inMenu}
@@ -273,6 +273,7 @@
     <span class="pr-cmd-label" class:symbol={!!c.label}>
       {c.label ?? (c.id === 'solve' && isSolving ? t('pro.solving') : t(c.labelKey))}
     </span>
+    {#if c.testing}<span class="pr-cmd-testing" data-testid="pr-cmd-testing-{c.id}">{t('rcSheets.testingBadge')}</span>{/if}
   </button>
   <!--
     The same sentence the tooltip carries, as text.
@@ -670,6 +671,7 @@
   .pr-more-list .pr-cmd.pr-menu-item { flex-direction: row; justify-content: flex-start; gap: 0.5rem; min-width: 0; padding: 0.3rem 0.5rem; }
   .pr-more-list .pr-cmd.pr-menu-item .pr-cmd-label { display: inline; }
   .pr-cmd-label { white-space: nowrap; }
+  .pr-cmd-testing { padding: 0 4px; border: 1px solid var(--st-warn); border-radius: 3px; background: color-mix(in srgb, var(--st-warn) 14%, transparent); color: var(--st-text); font-size: 0.56rem; font-weight: 600; line-height: 1.4; white-space: nowrap; }
 
   /* A symbol is a symbol: mono, so N and My read as notation, not as words. */
   .pr-cmd-label.symbol {

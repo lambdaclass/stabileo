@@ -18,12 +18,13 @@ import { completeResultDemands } from '../engine/result-demand-gate';
 import { isEngineError, isEngineUnavailable, engineFailureText } from '../engine/engine-unavailable';
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
-import { activePerCombo3D, activeCombinations, activeResultSet3D, designCombinationsWithheld } from './active-results';
+import { designCombinationsWithheld, stationDemandBasis } from './active-results';
 import { computeStationDemands, steelDemandOf, steelMemberLengths, steelSegmentDiagram } from '../engine/verification-service';
 import { memberLengths } from '../engine/steel/unbraced-length';
 import { memberEndsFor } from '../engine/steel/tension-connection';
 import { lightestPassing, seriesVerdicts, verdictFor, type OptimiseMember, type OptimiseResult, type CandidateVerdict, type OptimiseCriteria } from '../engine/steel/profile-optimise';
 import { deflectionChecks } from './serviceability';
+import { caseSumRefusalText, type CaseSumRefusal } from './case-sum';
 import { ALL_PROFILES, profileToSectionFull, type ProfileFamily, type SteelProfile } from '../data/steel-profiles';
 import type { AnalysisResults3D } from '../engine/types-3d';
 import { isDesignedMember, maskAxialDemand } from '../engine/design/behaviour-demands';
@@ -46,25 +47,32 @@ export interface OptimiseSettings {
 }
 
 /** The deflection criterion for a group's members: each one's deflection now, its limit and its inertias. */
-function deflectionCriterion(ids: readonly number[]): OptimiseCriteria['deflection'] {
+function deflectionCriterion(ids: readonly number[]): OptimiseCriteria['deflection'] | { refusal: CaseSumRefusal } {
   const run = deflectionChecks(ids);
+  const refusal = ids.map((id) => run.unverified.get(id)).find((x) => x);
+  if (refusal) return { refusal };
   const out: Array<NonNullable<OptimiseCriteria['deflection']>[number]> = [];
   for (const [id, row] of run.rows) {
     const sec = modelStore.sections.get(modelStore.elements.get(id)?.sectionId ?? -1);
-    if (!sec?.iy || !sec.iz) continue;
+    if (!sec?.iy || !sec.iz) {
+      if (ids.includes(id)) return { refusal: { kind: 'unread', cases: [row.deflection.setName].filter(Boolean) } };
+      continue;
+    }
     out.push({ elementId: id, v: row.deflection.maxV, w: row.deflection.maxW, direction: row.rule.direction, limit: row.check.limit, iy: sec.iy, iz: sec.iz });
   }
   return out;
 }
 
-function criteriaFor(settings: OptimiseSettings, ids: readonly number[]): OptimiseCriteria {
+function criteriaFor(settings: OptimiseSettings, ids: readonly number[]): OptimiseCriteria | { refusal: CaseSumRefusal } {
+  const deflection = settings.deflection ? deflectionCriterion(ids) : undefined;
+  if (deflection && 'refusal' in deflection) return deflection;
   return {
     ...(settings.families?.length ? { families: settings.families } : {}),
     ...(settings.hMinMm != null ? { hMinMm: settings.hMinMm } : {}),
     ...(settings.hMaxMm != null ? { hMaxMm: settings.hMaxMm } : {}),
     ...(settings.bMaxMm != null ? { bMaxMm: settings.bMaxMm } : {}),
     ...(settings.target != null ? { target: settings.target } : {}),
-    ...(settings.deflection ? { deflection: deflectionCriterion(ids) } : {}),
+    ...(deflection ? { deflection } : {}),
   };
 }
 
@@ -100,18 +108,14 @@ export function catalogueProfileOf(sec: { name: string; profileFamily?: string; 
   return p && (!sec.profileFamily || sec.profileFamily === p.family) ? p : null;
 }
 
+export function steelDemandsWithheld() {
+  return stationDemandBasis().withheld;
+}
+
 /** The demands, lengths and material of the steel members in `ids`, against the analysis on hand. */
 export function membersFor(ids: readonly number[]): { members: OptimiseMember[]; materialOf: Map<number, { fy?: number; e?: number; fu?: number }> } {
   const md = { elements: modelStore.elements, nodes: modelStore.nodes, sections: modelStore.sections, materials: modelStore.materials, supports: modelStore.supports };
-  let perCombo: Map<number, AnalysisResults3D> = activePerCombo3D();
-  let combos = activeCombinations();
-  // The one solve stands in only when it is the design load: never the loads at factor 1 while
-  // combinations are defined (`designCombinationsWithheld`), never an SRSS or ABS magnitude.
-  const single = perCombo.size === 0 && combos.length === 0 ? activeResultSet3D() : null;
-  if (single) {
-    perCombo = new Map([[0, single]]);
-    combos = [{ id: 0, name: '', factors: [] }] as never;
-  }
+  const { perCombo, combinations: combos } = stationDemandBasis();
   const { demands, stations } = computeStationDemands(perCombo, combos, md as never);
   const scopedIds = ids.filter(id => isDesignedMember(modelStore.elements.get(id), modelStore.sections));
   completeResultDemands(resultsStore.results3D ?? { elementForces: [], displacements: [], reactions: [] }, scopedIds, demands, undefined, scopedIds);
@@ -257,6 +261,7 @@ function createSteelOptimise() {
         if (members.length === 0) continue;
         const material = modelStore.materials.get(g.materialId)!;
         const criteria = criteriaFor(settings, g.elementIds);
+        if ('refusal' in criteria) { rows = []; error = 'opt.deflectionUnverified'; errorDetail = caseSumRefusalText(criteria.refusal); return; }
         const result = lightestPassing(g.profile.family as ProfileFamily, members, material, criteria);
         out.push({
           key, scope, sectionId: g.sectionId, elementIds: g.elementIds, family: g.profile.family as ProfileFamily,
@@ -278,7 +283,9 @@ function createSteelOptimise() {
       if (!r || !fresh()) return [];
       const { members } = membersFor(r.elementIds);
       const material = modelStore.materials.get(modelStore.elements.get(r.elementIds[0]!)!.materialId)!;
-      return seriesVerdicts(r.family, members, material, criteriaFor(lastSettings, r.elementIds));
+      const criteria = criteriaFor(lastSettings, r.elementIds);
+      if ('refusal' in criteria) { error = 'opt.deflectionUnverified'; errorDetail = caseSumRefusalText(criteria.refusal); return []; }
+      return seriesVerdicts(r.family, members, material, criteria);
     },
 
     /** Take a passing profile of the series for a row, in place of the lightest. */
@@ -372,6 +379,7 @@ function createSteelOptimise() {
           return { ...a, status: 'unchecked' as const };
         }
         const criteria = criteriaFor(lastSettings, ids);
+        if ('refusal' in criteria) { error = 'opt.deflectionUnverified'; errorDetail = caseSumRefusalText(criteria.refusal); return { ...a, status: 'unchecked' as const }; }
         const mine = verdictFor(p, members, material, criteria);
         const now = lightestPassing(p.family as ProfileFamily, members, material, criteria);
         const status: RecheckStatus = !mine?.passes ? 'failsNow'

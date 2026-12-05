@@ -219,6 +219,23 @@ describe('runFloorDesign — what it refuses to invent', () => {
     expect(supplied.walls[0].axialFlexure.mu).toBeGreaterThan(0);
   });
 
+  it.each([4, 2, 3])('integrates the three-metre base with a %s m head', (head) => {
+    const nodes = new Map<number, FloorNode>([
+      [1, { x: 0, y: 0, z: 0 }], [2, { x: 3, y: 0, z: 0 }],
+      [3, { x: head, y: 0, z: 3 }], [4, { x: 0, y: 0, z: 3 }],
+    ]);
+    for (const cells of [[[1, 2, 3, 4]], [[1, 2, 3], [3, 4, 1]]]) {
+      const shells = cells.map((ns, i) => ({ id: i + 20, nodes: ns, materialId: 1, thickness: 0.2 }));
+      const stresses = shells.map(s => ({ elementId: s.id, sigmaXx: -1000, sigmaYy: -1000, tauXy: 100, mx: 0, my: 0, mxy: 0 }));
+      const result = runFloorDesign(input({ nodes, shells, stresses }));
+      const wall = result.walls[0]!;
+      expect(wall.axialFlexure.pu).toBeCloseTo(600, 9);
+      expect(wall.axialFlexure.mu).toBeCloseTo(0, 9);
+      expect(wall.shear.vu).toBeCloseTo(60, 9);
+      expect(result.unsupported.map(x => x.message.key)).toContain('detailing.floorRun.wallMomentFromMembraneOnly');
+    }
+  });
+
   it('designs a wall meshed along its length as one wall, with its in-plane moment', () => {
     // A 4 m wall at y = 0 in four 1 m pieces, with a vertical stress that grows linearly from
     // one end to the other: compression 1000 kPa at the left piece, tension 500 kPa at the right.

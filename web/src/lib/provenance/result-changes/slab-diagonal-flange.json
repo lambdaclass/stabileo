@@ -1,0 +1,39 @@
+{
+  "id": "slab-diagonal-flange",
+  "date": "2026-11-29",
+  "prs": [
+    2670
+  ],
+  "area": "design",
+  "when": {
+    "any": [
+      "concreteSlabDiagonal"
+    ]
+  },
+  "title": {
+    "en": "Concrete beams across a slab diagonal",
+    "es": "Vigas de hormigón en la diagonal de una losa",
+    "pt": "Vigas de concreto na diagonal de uma laje",
+    "de": "Betonträger längs einer Plattendiagonale",
+    "fr": "Poutres en béton sur une diagonale de dalle",
+    "tr": "Döşeme köşegenindeki betonarme kirişler",
+    "hu": "Betongerendák a lemezátló mentén",
+    "it": "Travi in calcestruzzo lungo la diagonale di una soletta",
+    "zh": "沿楼板对角线的混凝土梁"
+  },
+  "explanation": {
+    "en": "Rerun concrete design for beams joining opposite slab corners. Flange width requires a connected shell edge.",
+    "es": "Repita el diseño de vigas que unen esquinas opuestas de una losa. El ancho del ala requiere un borde conectado.",
+    "pt": "Refaça o dimensionamento das vigas que unem cantos opostos da laje. A mesa requer uma borda conectada.",
+    "de": "Träger zwischen gegenüberliegenden Plattenecken neu bemessen. Eine mitwirkende Breite erfordert eine angeschlossene Plattenkante.",
+    "fr": "Recalculez les poutres entre sommets opposés de la dalle. La largeur participante exige un bord connecté.",
+    "tr": "Karşılıklı döşeme köşelerini birleştiren kirişleri yeniden boyutlandırın. Etkin tabla genişliği için bağlı bir kenar gerekir.",
+    "hu": "Méretezze újra a szemközti lemezsarkokat összekötő gerendákat. Az együtt dolgozó szélességhez csatlakozó lemezél szükséges.",
+    "it": "Rieseguire il progetto in calcestruzzo per le travi che collegano angoli opposti di una soletta. La larghezza dell’ala richiede un bordo di guscio collegato.",
+    "zh": "请重新设计连接楼板相对顶点的梁。有效翼缘宽度要求梁与板边相连。"
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-slab-diagonal-flange.md",
+    "heading": "Concrete beams across a slab diagonal"
+  }
+}

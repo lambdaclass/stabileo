@@ -1,0 +1,57 @@
+{
+  "id": "wind-pressure-at-member-cuts",
+  "date": "2026-11-27",
+  "prs": [
+    2220,
+    2529
+  ],
+  "area": "loads",
+  "requiresLoadRegeneration": true,
+  "when": {
+    "all": [
+      "generatedWindLoads"
+    ]
+  },
+  "quantities": [
+    "*",
+    "solve.ok"
+  ],
+  "title": {
+    "en": "Wind pressure at member cuts",
+    "es": "Presión de viento en los cortes de las barras",
+    "pt": "Pressão do vento nos cortes das barras",
+    "de": "Winddruck an Stabschnitten",
+    "fr": "Pression du vent aux sections des barres",
+    "tr": "Çubuk kesitlerinde rüzgâr basıncı",
+    "zh": "杆件截面处的风压",
+    "hu": "Szélnyomás a rúdszelvényekben",
+    "ar": "ضغط الرياح عند مقاطع العنصر",
+    "hi": "सदस्य काटों पर पवन दाब",
+    "id": "Tekanan angin pada penampang batang",
+    "it": "Pressione del vento nelle sezioni delle aste",
+    "ja": "部材断面での風圧",
+    "ko": "부재 단면의 풍압",
+    "ru": "Ветровое давление в сечениях стержня"
+  },
+  "explanation": {
+    "en": "A curved wind pressure could give incorrect shear or moment inside a member. Regenerate the wind loads and rerun the analysis.",
+    "es": "Una presión de viento curva podía dar un corte o momento incorrecto dentro de una barra. Regenere las cargas de viento y repita el análisis.",
+    "pt": "Uma pressão de vento curva podia produzir cortante ou momento incorreto no interior de uma barra. Gere novamente as cargas de vento e repita a análise.",
+    "de": "Ein gekrümmter Winddruckverlauf konnte im Stab falsche Querkräfte oder Momente ergeben. Erzeugen Sie die Windlasten erneut und wiederholen Sie die Berechnung.",
+    "fr": "Une pression de vent qui varie de façon non linéaire pouvait donner un effort tranchant ou un moment erroné à l’intérieur d’une barre. Régénérez les charges de vent et relancez le calcul.",
+    "tr": "Doğrusal olmayan rüzgâr basıncı, çubuk içinde yanlış kesme kuvveti veya moment verebiliyordu. Rüzgâr yüklerini yeniden oluşturup analizi tekrarlayın.",
+    "zh": "非线性变化的风压可能导致杆件内部的剪力或弯矩有误。请重新生成风荷载并重新分析。",
+    "hu": "A nemlineárisan változó szélnyomás hibás nyíróerőt vagy nyomatékot eredményezhetett a rúd belsejében. Állítsa elő újra a szélterheket, majd ismételje meg a számítást.",
+    "ar": "قد يعطي التوزيع المنحني لضغط الرياح قوى قص أو عزوما خاطئة داخل العنصر. أعد توليد الأحمال ثم التحليل.",
+    "hi": "वक्र पवन-दाब वितरण सदस्य के भीतर गलत कतरनी या आघूर्ण दे सकता था। पवन भार फिर बनाकर विश्लेषण दोहराएँ।",
+    "id": "Distribusi tekanan angin melengkung dapat menghasilkan geser atau momen yang keliru di dalam batang. Bangkitkan ulang beban angin lalu analisis ulang.",
+    "it": "Una distribuzione curva della pressione del vento poteva dare tagli o momenti errati nelle sezioni interne. Rigenerare i carichi da vento e ripetere l’analisi.",
+    "ja": "曲線分布の風圧で部材内部のせん断力や曲げモーメントが誤る場合がありました。風荷重を再生成して再解析してください。",
+    "ko": "곡선 분포 풍압에서 부재 내부의 전단력이나 모멘트가 잘못될 수 있었습니다. 풍하중을 다시 만들고 재해석하세요.",
+    "ru": "Криволинейное распределение ветрового давления могло давать неверные поперечные силы или моменты внутри стержня. Повторно сформируйте нагрузку и выполните расчёт."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-plate-build-and-schedules.md",
+    "heading": "Wind pressure at member cuts"
+  }
+}

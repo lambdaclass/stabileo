@@ -22,10 +22,10 @@ const body: StandingPage['i18n']['en'] = {
     {
       "k": "ul",
       "items": [
-        "Account: il nome, l’e-mail e l’identificativo che Google ci trasmette quando accedi con il tuo account Google e, se li inserisci, azienda, ruolo, paese e lingua. Non conserviamo password.",
-        "Sessioni: l’indirizzo IP e il browser di ogni accesso, per proteggere il tuo account.",
+        "Account: il nome, il cognome, la foto, l’e-mail e l’identificativo che Google ci trasmette quando accedi con il tuo account Google e, se li inserisci, azienda, ruolo, paese e lingua. Non conserviamo password.",
+        "Sessioni: l’indirizzo IP e il browser di ogni accesso, per proteggere il tuo account, e quando hai usato Stabileo l’ultima volta. Dall’indirizzo IP ricaviamo sul nostro server il paese e la città approssimativi, senza inviarlo a nessuno, per sapere da dove si usa Stabileo.",
         "Consensi: che cosa hai accettato e quando, con l’indirizzo IP e il browser che hai usato.",
-        "Progetti nel cloud: quelli che scegli di salvare dal tuo account. Quando crei l’account, il loro uso, in forma anonimizzata, per migliorare Stabileo è attivo, e puoi disattivarlo in qualsiasi momento dal tuo profilo.",
+        "Progetti nel cloud: quelli che scegli di salvare dal tuo account. Solo se lo attivi quando crei l’account o dal tuo profilo li usiamo, in forma anonimizzata, per migliorare Stabileo, e puoi disattivarlo quando vuoi.",
         "Commenti: ciò che ci scrivi dal tuo profilo e, se lo allegi, il modello aperto.",
         "Condivisione dei dati d’uso: con un account è attivo dal momento in cui lo crei; senza, solo se scegli di condividerlo. Puoi cambiarlo in qualsiasi momento in Impostazioni o nel tuo profilo. Gli eventi sugli strumenti sono anonimi. La stessa scelta associa al tuo account la prima analisi, il primo salvataggio, la prima esportazione e i giorni di attività, senza includere i dati dei modelli."
       ]
@@ -106,8 +106,13 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Usiamo l’archivio locale del browser per la tua sessione e le tue preferenze, compresa la scelta sui cookie pubblicitari. Solo se li accetti impostiamo un cookie proprio, stb_visit, che conserva per 30 giorni la provenienza della tua visita (i parametri del link e il sito di provenienza), mentre il pixel di Meta e Google Tag Manager impostano i loro. Puoi cambiare la tua scelta in qualsiasi momento da Cookie pubblicitari, a piè di pagina del sito."
-    }
+      "t": "Usiamo l’archivio locale del browser per la tua sessione e le tue preferenze, compresa la scelta sui cookie pubblicitari. Se li accetti, non te lo chiediamo più; se li rifiuti, te lo richiediamo solo dopo 6 mesi. Se condividi i dati d’uso anonimi, conserviamo anche un identificativo di installazione casuale, rinnovato ogni 13 mesi. Solo se accetti i cookie pubblicitari vengono impostati questi: stb_visit, nostro, che conserva per 30 giorni da dove è arrivata la tua visita (i parametri del link e il sito di provenienza); _fbp e _fbc, del pixel di Meta, per 90 giorni; e _ga e _gcl_au, di Google, fino a 2 anni. Puoi cambiare la tua scelta in qualsiasi momento da «Cookie pubblicitari», in fondo alle pagine del sito o nelle impostazioni dell’editor. Se il tuo browser invia il segnale Global Privacy Control, lo consideriamo un rifiuto."
+    },
+    { "k": "h", "t": "Se ti trovi nello Spazio economico europeo, nel Regno Unito o in Svizzera" },
+    { "k": "p", "t": "Oltre alla legge argentina 25.326, ti tutela il Regolamento generale sulla protezione dei dati (GDPR) o la norma equivalente del tuo Paese. Stabileo SAS è il titolare del trattamento. Queste sono le basi giuridiche di ciascun uso:" },
+    { "k": "ul", "items": ["Il tuo account, i tuoi progetti nel cloud, i tuoi commenti e l’assistente di intelligenza artificiale: l’esecuzione del contratto che accetti con i termini (articolo 6, paragrafo 1, lettera b).", "La sicurezza delle sessioni e la prova dei tuoi consensi: il nostro legittimo interesse a proteggere il servizio e a poter dimostrare cosa hai accettato (articolo 6, paragrafo 1, lettera f).", "L’uso anonimo e l’attività dell’account: il nostro legittimo interesse a capire come viene usato Stabileo per migliorarlo (articolo 6, paragrafo 1, lettera f). Puoi opporti disattivandolo nelle Impostazioni o nel tuo profilo.", "L’uso dei tuoi progetti per la ricerca: il tuo consenso (articolo 6, paragrafo 1, lettera a), che revochi dal tuo profilo.", "I cookie pubblicitari, il pixel di Meta, Google Tag Manager e l’API Conversioni di Meta: il tuo consenso (articolo 6, paragrafo 1, lettera a), che revochi da «Cookie pubblicitari»."] },
+    { "k": "p", "t": "I nostri server sono in Germania. La Commissione europea riconosce che l’Argentina offre una protezione adeguata, quindi il trasferimento a Stabileo SAS non richiede ulteriori garanzie. Meta e Google possono trattare dati negli Stati Uniti e aderiscono al Quadro UE-USA per la protezione dei dati personali. Per quanto raccoglie il pixel di Meta, Stabileo SAS e Meta Platforms Ireland sono contitolari del trattamento, secondo l’addendum sulla contitolarità di Meta." },
+    { "k": "p", "t": "Puoi chiedere l’accesso ai tuoi dati, la rettifica, la cancellazione, la limitazione del trattamento o una copia in un formato strutturato, e opporti agli usi basati sul nostro legittimo interesse. La revoca di un consenso non pregiudica quanto fatto prima. Rispondiamo entro un mese. Puoi anche presentare reclamo all’autorità di protezione dei dati del tuo Paese." },
   ],
   "faqTitle": "Domande frequenti",
   "faq": []

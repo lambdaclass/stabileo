@@ -29,6 +29,7 @@
     floorFamilyStates, offFamilyShells,
     type FloorFamilyKey, type FloorFamilyState,
   } from '../../../lib/engine/detailing/floor-family-state';
+  import { punchingByPanel } from '../../../lib/engine/detailing/floor-punching-view';
 
   type Family = 'slabs' | 'walls' | 'foundations';
   let family = $state<Family>('slabs');
@@ -87,26 +88,7 @@
    * only. Reading it from the records is also the stronger source — it is what a reopened
    * project will show, so the panel and the document cannot disagree about a joint.
    */
-  const punchingByPanel = $derived.by(() => {
-    const out = new Map<string, Array<{
-      nodeId: number; columnElementId: number; status: string;
-      position: string | null; utilization: number; Vu: number;
-      governingCombination: string | null;
-      reinforcement?: { legs: number; legDiameter: number; spacing: number; lines: number; overCeiling: boolean };
-    }>>();
-    for (const a of detailingStore.assemblies) {
-      for (const r of a.families ?? []) {
-        if (r.family !== 'slab') continue;
-        out.set(r.ownerId, r.punching.map((p) => ({
-          nodeId: p.nodeId, columnElementId: p.columnElementId, status: p.status,
-          position: p.position, utilization: p.utilization, Vu: p.Vu,
-          governingCombination: p.governingCombination,
-          ...(p.reinforcement ? { reinforcement: p.reinforcement } : {}),
-        })));
-      }
-    }
-    return out;
-  });
+  const punchingByPanelId = $derived(punchingByPanel(detailingStore.assemblies));
 
   /** Every assumption the last footing run recorded, de-duplicated for display. */
   const footingAssumptions = $derived(
@@ -260,7 +242,7 @@
         </thead>
         <tbody>
           {#each slabs as s (s.panelId)}
-            {@const joints = punchingByPanel.get(s.panelId) ?? []}
+            {@const joints = punchingByPanelId.get(s.panelId) ?? []}
             {@const measured = joints.filter((j) => j.status !== 'UNSUPPORTED')}
             <tr>
               <td>{s.panelId}</td>
@@ -304,7 +286,7 @@
         A utilisation with no joint behind it is a figure a reviewer cannot check.
       -->
       {#each slabs as s (s.panelId)}
-        {@const joints = punchingByPanel.get(s.panelId) ?? []}
+        {@const joints = punchingByPanelId.get(s.panelId) ?? []}
         {#if joints.length > 0}
           <table data-testid="slab-punching-joints-{s.panelId}" class="joints">
             <caption>{tp('detailing.floorRun.punchingFor', { panel: s.panelId })}</caption>
@@ -340,6 +322,15 @@
                   <td>{j.governingCombination ?? '—'}</td>
                   <td data-testid="slab-punching-bars-{j.nodeId}">{j.reinforcement ? (j.reinforcement.overCeiling ? t('detailing.floorRun.punchingOverCeiling') : `${j.reinforcement.legs}Ø${j.reinforcement.legDiameter} c/${(j.reinforcement.spacing * 100).toFixed(1)} ×${j.reinforcement.lines}`) : '—'}</td>
                 </tr>
+                {#if un && j.reasons.length > 0}
+                  <tr>
+                    <td colspan="7" data-testid="slab-punching-reason-{j.nodeId}">
+                      <ul class="reasons">
+                        {#each identifyMessages(j.reasons) as m (m.id)}<li>{tp(m.message.key, m.message.params ?? {})}</li>{/each}
+                      </ul>
+                    </td>
+                  </tr>
+                {/if}
               {/each}
             </tbody>
           </table>
@@ -517,7 +508,7 @@
     border-radius: 3px; background: var(--st-surface-2); color: var(--st-text);
   }
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.15rem; }
-  .prereqs li, .unsupported li, .assumptions li { font-size: 0.75rem; opacity: 0.9; }
+  .prereqs li, .unsupported li, .assumptions li, .reasons li { font-size: 0.75rem; opacity: 0.9; }
   .issues > li { font-size: 0.75rem; padding: 0.2rem 0.4rem; border-radius: 3px; }
   /* Blocking is never green. */
   .issues > li.blocking { background: var(--st-surface-2); color: var(--st-danger); }

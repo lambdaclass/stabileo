@@ -1,0 +1,39 @@
+{
+  "id": "asce-roof-minimum-snow",
+  "date": "2026-11-29",
+  "prs": [
+    2670
+  ],
+  "area": "loads",
+  "when": {
+    "any": [
+      "usRoofSnow"
+    ]
+  },
+  "title": {
+    "en": "ASCE minimum snow on roofs",
+    "es": "Nieve mínima ASCE en cubiertas",
+    "pt": "Neve mínima ASCE em coberturas",
+    "de": "ASCE-Mindestschneelast auf Dächern",
+    "fr": "Charge de neige minimale ASCE sur les toits",
+    "tr": "Çatılarda ASCE asgari kar yükü",
+    "hu": "ASCE szerinti minimális tetőhóteher",
+    "it": "Neve minima ASCE sulle coperture",
+    "zh": "ASCE 屋面最低雪荷载"
+  },
+  "explanation": {
+    "en": "Regenerate roof snow and rerun combinations. Minimum pressure uses full surface slope on pitched roofs and the eave-to-crown chord on curved roofs.",
+    "es": "Regenere la nieve y recalcule las combinaciones. La presión mínima depende de la pendiente sin redondear o, en cubiertas curvas, de la cuerda entre alero y clave.",
+    "pt": "Gere novamente a neve e recalcule as combinações. A pressão mínima usa a inclinação sem arredondamento ou a corda do beiral ao topo em coberturas curvas.",
+    "de": "Schnee neu erzeugen und Kombinationen erneut rechnen. Maßgebend ist die ungerundete Neigung, bei Bogendächern die Sehne zwischen Traufe und Scheitel.",
+    "fr": "Régénérez la neige et recalculez les combinaisons. Le minimum dépend de la pente non arrondie ou de la corde entre égout et sommet sur une voûte.",
+    "tr": "Kar yükünü yeniden üretip birleşimleri çözün. Asgari basınç, yuvarlanmamış eğime veya eğri çatılarda saçak ile tepe arasındaki kiriş açısına bağlıdır.",
+    "hu": "Generálja újra a hóterheket és számítsa újra a kombinációkat. A minimumot a kerekítetlen hajlás, íves tetőnél az eresz és a tetőpont közötti húr határozza meg.",
+    "it": "Rigenerare la neve sulla copertura e rieseguire le combinazioni. La pressione minima usa l’intera pendenza della superficie nelle coperture inclinate e la corda gronda-colmo in quelle curve.",
+    "zh": "请重新生成屋面雪荷载并计算组合。最低雪压按未经舍入的坡度确定，曲面屋盖采用檐口至拱顶的弦线倾角。"
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-asce-roof-minimum-snow.md",
+    "heading": "ASCE minimum snow on roofs"
+  }
+}

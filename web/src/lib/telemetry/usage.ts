@@ -15,9 +15,12 @@ export interface UsageContext {
   appMode(): string | null;
   locale(): string | null;
   enabled(): boolean;
+  space?(): boolean | null;
 }
 
 export const INSTALL_ID_KEY = 'stabileo-install-id';
+export const INSTALL_ID_AT_KEY = 'stabileo-install-id-at';
+export const INSTALL_ID_MAX_AGE_MS = 395 * 24 * 3600_000;
 export const EVENTS_PATH = '/api/v1/insights/events';
 
 const FLUSH_MS = 30_000;
@@ -42,15 +45,29 @@ function randomId(): string {
   }
 }
 
-function installId(): string {
+function installId(now = Date.now()): string {
   try {
     const existing = localStorage.getItem(INSTALL_ID_KEY);
-    if (existing && /^[A-Za-z0-9-]{8,64}$/.test(existing)) return existing;
+    const since = Number(localStorage.getItem(INSTALL_ID_AT_KEY));
+    if (existing && /^[A-Za-z0-9-]{8,64}$/.test(existing)) {
+      if (!since) localStorage.setItem(INSTALL_ID_AT_KEY, String(now));
+      if (!since || now - since < INSTALL_ID_MAX_AGE_MS) return existing;
+    }
     const fresh = randomId();
     localStorage.setItem(INSTALL_ID_KEY, fresh);
+    localStorage.setItem(INSTALL_ID_AT_KEY, String(now));
     return fresh;
   } catch {
     return sessionId;
+  }
+}
+
+function forgetInstallId(): void {
+  try {
+    localStorage.removeItem(INSTALL_ID_KEY);
+    localStorage.removeItem(INSTALL_ID_AT_KEY);
+  } catch {
+    /* no storage: nothing was kept */
   }
 }
 
@@ -83,7 +100,8 @@ function schedule(): void {
 export function trackUsage(name: string, props: Record<string, unknown> = {}): void {
   if (!__PUBLIC_FEATURES__.accounts) return;
   if (usageConsent.choice === 'denied' || serverOff || automated() || !EVENT_NAME.test(name)) return;
-  const event = { name, at: new Date().toISOString(), props: cleanProps(props) };
+  const dim3 = 'dim3' in props ? props.dim3 : context.space?.();
+  const event = { name, at: new Date().toISOString(), props: cleanProps(dim3 == null ? props : { ...props, dim3 }) };
   if (!usageConsent.granted) {
     if (held.length < MAX_HELD) held.push(event);
     return;
@@ -150,6 +168,7 @@ usageConsent.onChange((c) => {
   if (c === 'denied') {
     queue = [];
     held = [];
+    forgetInstallId();
   } else if (held.length > 0) {
     queue.push(...held);
     held = [];

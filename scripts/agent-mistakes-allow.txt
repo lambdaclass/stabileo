@@ -224,10 +224,8 @@ test-env web/src/lib/engine/codes/argentina/__tests__/flex-robustness.test.ts: p
 ## The snapshot gate invokes this existing fixture reader with a manifest; ordinary runs assert committed corpus cases.
 
 ## The snapshot gate invokes an existing corpus adapter with its explicit examples list.
-test-env web/src/lib/results-snapshot/__tests__/examples-equivalence.test.ts: for (const item of cases) { it(`${item.case}: the example as it was gives the numbers it gave`, async () => { const c = CORPUS.find((x) => x.name === item.case); expect(c, item.cas … [202b9f0c6b68e4b9]
 
 ## The snapshot gate invokes an existing corpus adapter with its explicit examples list.
-test-env web/src/lib/results-snapshot/__tests__/examples-equivalence.test.ts: if (!LIST) it.skip('runs only from the snapshot gate (EXAMPLES_EQUIVALENCE)', () => {});
 
 ## An explicit snapshot update mode writes artifacts; ordinary invocations use the same group to verify committed values.
 test-env web/src/lib/results-snapshot/run-group.ts: if (UPDATE) { mkdirSync(SNAPSHOT_DIR, { recursive: true }); writeFileSync(snapshotFile(c.name), serialiseSnapshot({ ...fresh, values: mergeValues(committed?.values ?? null, fresh.values) })); return; }
@@ -544,6 +542,9 @@ test-skip web/e2e/f3-sheet-geometry.spec.ts: test.skip(s.circles.length === 0, '
 ## This browser spec requires the account routes from the accounts build variant.
 test-skip web/e2e/landing-footer-accounts.spec.ts: test.skip(!BUILD_FEATURES.accounts, ACCOUNTS_SKIP_REASON)
 
+## The counter and /map read the public accounts endpoint and exist only in the accounts build variant.
+test-skip web/e2e/landing-community-map.spec.ts: test.skip(!BUILD_FEATURES.accounts, ACCOUNTS_SKIP_REASON)
+
 ## The selected locale is withheld by the publication policy tracked in #1628.
 test-skip web/e2e/landing.spec.ts: test.skip(!isComplete('de'), 'German is not offered until a native speaker checks it (#1628)')
 
@@ -658,7 +659,6 @@ test-skip web/src/lib/profiles/__tests__/csv-sections.test.ts: (hasCanonicalGeom
 test-skip web/src/lib/profiles/__tests__/csv-sections.test.ts: (hasCanonicalGeometryExport() ? describe : describe.skip)('sections CSV into the project') via hasCanonicalGeometryExport() ? describe : describe.skip
 
 ## The default placeholder reports that the equivalence adapter requires a snapshot manifest.
-test-skip web/src/lib/results-snapshot/__tests__/examples-equivalence.test.ts: it.skip('runs only from the snapshot gate (EXAMPLES_EQUIVALENCE)') via !LIST
 
 ## Needs a compatible WASM section export; vitest.setup.ts fails the CI run when that export is absent.
 test-skip web/src/lib/section/__tests__/canonical.test.ts: describeCanonical('CHS resolves to the exact annulus') via hasCanonical ? describe : describe.skip

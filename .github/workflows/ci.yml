@@ -151,7 +151,6 @@ jobs:
         id: filter
         if: github.event_name == 'pull_request'
         with:
-          list-files: json
           filters: |
             all:
               - '**'
@@ -283,7 +282,6 @@ jobs:
           TESTED: ${{ steps.tested.outputs.tested }}
           BASE_SHA: ${{ steps.base.outputs.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
-          CHANGED_FILES: ${{ steps.filter.outputs.all_files }}
           FORCE_FULL: ${{ steps.labels.outputs.run_e2e == 'true' }}
         run: python3 .github/scripts/select-ci.py
       # Every E2E shard balances from this one table, so a run that cannot read it uses the committed one everywhere.
