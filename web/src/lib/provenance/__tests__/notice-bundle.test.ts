@@ -1,6 +1,4 @@
 import { expect, it } from 'vitest';
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
 import { setImmediate } from 'node:timers/promises';
 import { readFileSync, rmSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -8,7 +6,7 @@ import { inflateRawSync } from 'node:zlib';
 import { packResultChangeNotices } from '../../../../scripts/result-change-metadata.mjs';
 import { REGISTRY_LOCALES, type ResultChangeRegistry } from '../registry';
 import { readRegistry } from '../../../../scripts/result-changes/registry.mjs';
-import { sharedBuild, SHARED_PLAIN_BUILD } from '../../utils/__tests__/shared-build';
+import { sharedBuild, SHARED_PLAIN_BUILD, viteBuild } from '../../utils/__tests__/shared-build';
 
 const SHARED = sharedBuild(SHARED_PLAIN_BUILD);
 const source: ResultChangeRegistry = readRegistry();
@@ -45,9 +43,7 @@ it('loads translated recheck notices outside the static app route closure', asyn
   const web = resolve(__dirname, '../../../../..', 'web');
   const out = SHARED ?? '.dist-recheck-notice';
   try {
-    if (!SHARED) await promisify(execFile)('npx', ['vite', 'build', '--manifest', '--outDir', out, '--emptyOutDir', '--logLevel', 'error'], {
-      cwd: web, timeout: 240_000, maxBuffer: 32 * 1024 * 1024,
-    });
+    if (!SHARED) await viteBuild(out, { manifest: true, timeout: 240_000 });
     type Chunk = { file: string; imports?: string[]; dynamicImports?: string[] };
     const manifest = JSON.parse(readFileSync(resolve(web, out, '.vite/manifest.json'), 'utf8')) as Record<string, Chunk>;
     const appKey = Object.keys(manifest).find(key => /^assets\/App-.*\.js$/.test(manifest[key].file));
