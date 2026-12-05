@@ -137,6 +137,8 @@ describe('blog posts', () => {
             } else if (b.k === 'photo' || b.k === 'video') {
               expect(b.alt.trim().length).toBeGreaterThan(20);
               expect(b.caption.trim()).not.toBe('');
+            } else if (b.k === 'coverage') {
+              expect(Object.values(b.labels.areas).every((t) => t.trim() !== '')).toBe(true);
             } else {
               expect(b.t.trim()).not.toBe('');
             }

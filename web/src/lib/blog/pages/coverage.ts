@@ -1,0 +1,128 @@
+import type { StandingPage } from './cirsoc';
+
+export const coveragePage: StandingPage = {
+  path: '/coverage',
+  updated: '2026-12-05',
+  i18n: {
+    es: {
+      title: 'Stabileo en el mundo: idiomas, perfiles y normas',
+      metaTitle: 'Idiomas, perfiles de acero y normas de Stabileo, país por país',
+      description: 'Cuántos idiomas, perfiles de acero, materiales y normas de hormigón, acero y puentes tiene Stabileo hoy, qué está en camino y qué está planificado.',
+      eyebrow: 'Cobertura',
+      lead: 'Cada país trae su idioma, sus perfiles de acero y sus normas. Este panel cuenta lo que Stabileo ya tiene disponible, lo que está en camino y lo que está planificado. Lo disponible se cuenta desde el propio código del programa cada vez que se publica el sitio, así que el panel se actualiza solo.',
+      blocks: [
+        {
+          k: 'coverage',
+          labels: {
+            areas: { languages: 'Idiomas', sections: 'Perfiles de acero', materials: 'Materiales', concrete: 'Hormigón armado', steel: 'Acero', bridges: 'Puentes' },
+            units: { languages: '{n} idiomas', sections: '{n} perfiles', materials: '{n} calidades', concrete: '{n} normas', steel: '{n} normas', bridges: '{n} normas' },
+            available: 'Disponible',
+            review: 'En camino',
+            planned: 'Planificado',
+          },
+        },
+        { k: 'h', t: 'Cómo se cuenta' },
+        {
+          k: 'ul',
+          items: [
+            'Disponible: lo que ya está en stabileo.com. Se cuenta desde los catálogos y las listas de normas del programa cada vez que se publica.',
+            'En camino: lo que está terminado y en revisión antes de publicarse.',
+            'Planificado: lo que está documentado en la hoja de ruta, con la norma identificada, y todavía no tiene una versión en revisión.',
+            'Los perfiles se cuentan uno por uno, según el país o la región de la norma que los define. Los materiales son las calidades de acero, aluminio, hormigón y madera que trae cada región.',
+          ],
+        },
+        { k: 'h', t: 'Qué quiere decir que una norma esté disponible' },
+        {
+          k: 'p',
+          t: 'Que Stabileo la aplica: verifica con sus cláusulas y cita cada una en los resultados. Una norma disponible puede seguir marcada como experimental mientras se completa su verificación, como pasa hoy con CIRSOC 301. Cada idioma disponible está traducido entero: el programa, el sitio, el blog y las notas de versión.',
+        },
+        { k: 'note', t: '¿Falta tu idioma o la norma de tu país? Escribinos desde el programa, con «Enviar un comentario».' },
+      ],
+      faqTitle: 'Preguntas frecuentes',
+      faq: [
+        { q: '¿Cada cuánto se actualiza el panel?', a: 'Con cada publicación del sitio. Lo disponible se cuenta desde el código de Stabileo al armar el sitio, así que no depende de que alguien lo cambie a mano.' },
+        { q: '¿Por qué una norma planificada todavía no está disponible?', a: 'Porque antes tiene que estar contrastada con su texto oficial y con ejemplos resueltos independientes. Recién entonces se escribe, se prueba y pasa a revisión.' },
+      ],
+    },
+    en: {
+      title: 'Stabileo around the world: languages, sections and codes',
+      metaTitle: 'Stabileo’s languages, steel sections and design codes, country by country',
+      description: 'How many languages, steel sections, materials and concrete, steel and bridge codes Stabileo has today, what is on the way and what is planned.',
+      eyebrow: 'Coverage',
+      lead: 'Every country brings its own language, steel sections and codes. This panel counts what Stabileo already has available, what is on the way and what is planned. What is available is counted from the program’s own code every time the site is published, so the panel keeps itself up to date.',
+      blocks: [
+        {
+          k: 'coverage',
+          labels: {
+            areas: { languages: 'Languages', sections: 'Steel sections', materials: 'Materials', concrete: 'Reinforced concrete', steel: 'Steel', bridges: 'Bridges' },
+            units: { languages: '{n} languages', sections: '{n} sections', materials: '{n} grades', concrete: '{n} codes', steel: '{n} codes', bridges: '{n} codes' },
+            available: 'Available',
+            review: 'On the way',
+            planned: 'Planned',
+          },
+        },
+        { k: 'h', t: 'How it is counted' },
+        {
+          k: 'ul',
+          items: [
+            'Available: what is already on stabileo.com. It is counted from the program’s catalogues and code lists every time the site is published.',
+            'On the way: what is finished and in review before it is published.',
+            'Planned: what is documented in the roadmap, with the code identified, and has no version in review yet.',
+            'Sections are counted one by one, by the country or region of the standard that defines them. Materials are the grades of steel, aluminium, concrete and timber each region brings.',
+          ],
+        },
+        { k: 'h', t: 'What it means for a code to be available' },
+        {
+          k: 'p',
+          t: 'That Stabileo applies it: it checks with the code’s clauses and cites each one in the results. An available code can still be labelled experimental while its verification is completed, as CIRSOC 301 is today. Each available language is translated in full: the program, the website, the blog and the release notes.',
+        },
+        { k: 'note', t: 'Is your language or your country’s code missing? Write to us from the program, with “Send a comment”.' },
+      ],
+      faqTitle: 'Frequently asked questions',
+      faq: [
+        { q: 'How often is the panel updated?', a: 'With every release of the website. What is available is counted from Stabileo’s code when the site is built, so it does not depend on anyone changing it by hand.' },
+        { q: 'Why is a planned code not available yet?', a: 'Because it first has to be checked against its official text and against independent worked examples. Only then is it written, tested and sent to review.' },
+      ],
+    },
+    pt: {
+      title: 'Stabileo no mundo: idiomas, perfis e normas',
+      metaTitle: 'Idiomas, perfis de aço e normas do Stabileo, país por país',
+      description: 'Quantos idiomas, perfis de aço, materiais e normas de concreto, aço e pontes o Stabileo tem hoje, o que está a caminho e o que está planejado.',
+      eyebrow: 'Cobertura',
+      lead: 'Cada país traz seu idioma, seus perfis de aço e suas normas. Este painel conta o que o Stabileo já tem disponível, o que está a caminho e o que está planejado. O que está disponível é contado a partir do próprio código do programa a cada publicação do site, então o painel se atualiza sozinho.',
+      blocks: [
+        {
+          k: 'coverage',
+          labels: {
+            areas: { languages: 'Idiomas', sections: 'Perfis de aço', materials: 'Materiais', concrete: 'Concreto armado', steel: 'Aço', bridges: 'Pontes' },
+            units: { languages: '{n} idiomas', sections: '{n} perfis', materials: '{n} classes', concrete: '{n} normas', steel: '{n} normas', bridges: '{n} normas' },
+            available: 'Disponível',
+            review: 'A caminho',
+            planned: 'Planejado',
+          },
+        },
+        { k: 'h', t: 'Como se conta' },
+        {
+          k: 'ul',
+          items: [
+            'Disponível: o que já está no stabileo.com. É contado a partir dos catálogos e das listas de normas do programa a cada publicação.',
+            'A caminho: o que está pronto e em revisão antes de ser publicado.',
+            'Planejado: o que está documentado no roteiro, com a norma identificada, e ainda não tem uma versão em revisão.',
+            'Os perfis são contados um a um, pelo país ou pela região da norma que os define. Os materiais são as classes de aço, alumínio, concreto e madeira que cada região traz.',
+          ],
+        },
+        { k: 'h', t: 'O que significa uma norma estar disponível' },
+        {
+          k: 'p',
+          t: 'Que o Stabileo a aplica: verifica com as cláusulas da norma e cita cada uma nos resultados. Uma norma disponível ainda pode estar marcada como experimental enquanto sua verificação é concluída, como acontece hoje com a CIRSOC 301. Cada idioma disponível está traduzido por inteiro: o programa, o site, o blog e as notas de versão.',
+        },
+        { k: 'note', t: 'Falta o seu idioma ou a norma do seu país? Escreva para nós pelo programa, em “Enviar um comentário”.' },
+      ],
+      faqTitle: 'Perguntas frequentes',
+      faq: [
+        { q: 'Com que frequência o painel é atualizado?', a: 'A cada publicação do site. O que está disponível é contado a partir do código do Stabileo quando o site é gerado, então não depende de alguém mudar à mão.' },
+        { q: 'Por que uma norma planejada ainda não está disponível?', a: 'Porque antes ela precisa ser conferida com o texto oficial e com exemplos resolvidos independentes. Só então é escrita, testada e enviada para revisão.' },
+      ],
+    },
+  },
+};

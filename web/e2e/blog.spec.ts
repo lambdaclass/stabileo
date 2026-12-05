@@ -381,6 +381,21 @@ test.describe('blog', () => {
     await expect.poll(() => page.evaluate(() => window.__stabileo?.elementIds().length ?? 0), { timeout: 30_000 }).toBe(25);
   });
 
+  test('@smoke the coverage page counts each area from what is published', async ({ page }) => {
+    await boot(page, '/en/coverage/', 'en');
+    await expect(page.locator('.coverage-card')).toHaveCount(6);
+    await expect(page.locator('[data-area="languages"] .coverage-total')).toHaveText(`${BUILD_PUBLIC_LOCALES.length} languages`);
+    await expect(page.locator('[data-area="languages"] [data-state="available"] li')).toHaveCount(BUILD_PUBLIC_LOCALES.length);
+    await expect(page.locator('[data-area="languages"] [data-state="available"]')).toContainText('Spanish');
+    await expect(page.locator('[data-area="concrete"] [data-state="available"]')).toContainText('ACI 318-19');
+    await expect(page.locator('[data-area="steel"] [data-state="available"]')).toContainText('CIRSOC 301-2018');
+    await expect(page.locator('[data-area="sections"] .coverage-total')).toHaveText(/^[\d,]+ sections$/);
+
+    await boot(page, '/es/coverage/', 'es');
+    await expect(page.locator('[data-area="languages"] [data-state="available"]')).toContainText('Inglés');
+    await expect(page.locator('[data-area="sections"] [data-state="available"]')).toContainText('Argentina');
+  });
+
   test('@smoke a STAAD.Pro link keeps the open project and opens its model in a PRO tab of its own', async ({ context }) => {
     const first = await context.newPage();
     await first.clock.install();
