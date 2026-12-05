@@ -51,7 +51,7 @@
   import { isInternalZone } from '../lib/model/use-zones';
   import { asBuiltShown, buildingDetailSpecs, carriedUnderRay } from '../lib/viewport3d/building-detail';
   import { byElement, modelColours } from '../lib/viewport3d/model-colours.svelte';
-  import { buildBuildingDetail } from '../lib/three/slab-detail';
+  import { buildBuildingDetail, dimBuildingDetail } from '../lib/three/slab-detail';
   import { buildingView } from '../lib/store/building-view.svelte';
   import { underlayView } from '../lib/store/underlay-view.svelte';
   import { syncFootings } from '../lib/three/footings-3d';
@@ -124,7 +124,7 @@
   import { updateGrid as _updateGrid, gridLayout, gridKey, createFatAxes as _createFatAxes, addAxisLabels as _addAxisLabels } from '../lib/viewport3d/grid';
   import { syncNodes as _syncNodes, syncElements as _syncElements, syncSupports as _syncSupports, syncLoads as _syncLoads, syncShells as _syncShells, syncSelection as _syncSelection, syncLocalAxes as _syncLocalAxes, syncMemberOffsets as _syncMemberOffsets, syncShellOffsets as _syncShellOffsets, applyElementVisibility, ghostDetailedSlabs, type SceneSyncContext } from '../lib/viewport3d/scene-sync';
   import { DIAGRAM_EXTREMA_UNAVAILABLE } from '../lib/engine/member-diagram';
-  import { syncDeformed as _syncDeformed, syncDiagrams3D as _syncDiagrams3D, syncColorMap3D as _syncColorMap3D, syncVerificationLabels as _syncVerificationLabels, syncReactions as _syncReactions, syncConstraintForces as _syncConstraintForces, syncLabels3D as _syncLabels3D, DIAGRAM_3D_TYPES, type ResultsSyncContext } from '../lib/viewport3d/results-sync';
+  import { syncDeformed as _syncDeformed, syncDiagrams3D as _syncDiagrams3D, syncColorMap3D as _syncColorMap3D, syncVerificationLabels as _syncVerificationLabels, syncReactions as _syncReactions, syncConstraintForces as _syncConstraintForces, syncLabels3D as _syncLabels3D, deformedOnScreen, DIAGRAM_3D_TYPES, type ResultsSyncContext } from '../lib/viewport3d/results-sync';
   import { applyLowDetail, isHeavyModel } from '../lib/viewport3d/lod';
   import { meshHidden } from '../lib/viewport3d/shell-members';
   import { buildTimelapse, FORMAT_SIZE } from '../lib/store/build-timelapse.svelte';
@@ -2077,7 +2077,7 @@
     const on = asBuilt || (uiStore.analysisMode === 'pro' && !uiStore.planView3D);
     if (!scene) return;
     if (detailGroup) { scene.remove(detailGroup); disposeObject(detailGroup); detailGroup = null; }
-    if (on) { const d = buildingDetailSpecs(asBuilt); detailGroup = buildBuildingDetail(d.slabs, d.stairs, d.walls); if (detailGroup) scene.add(detailGroup); }
+    if (on) { const d = buildingDetailSpecs(asBuilt); detailGroup = buildBuildingDetail(d.slabs, d.stairs, d.walls); if (detailGroup) { dimBuildingDetail(detailGroup, untrack(deformedOnScreen)); scene.add(detailGroup); } }
     if (sceneCtx) ghostDetailedSlabs(sceneCtx);
     invalidate();
   });

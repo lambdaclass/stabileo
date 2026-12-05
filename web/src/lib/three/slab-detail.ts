@@ -47,6 +47,20 @@ export interface StairDetailSpec {
 /** A wall carried as a load (an infill, a partition): its line, floor, top and thickness; drawn see-through. */
 export interface WallDetailSpec { a: P2; b: P2; z0: number; z1: number; thickness: number; color?: number }
 
+export const BUILDING_DETAIL = 'buildingDetail';
+
+type Look = { opacity: number; transparent: boolean; depthWrite: boolean };
+
+export function dimBuildingDetail(group: THREE.Object3D | null, dim: boolean): void {
+  group?.traverse((c) => {
+    const mat = (c as THREE.Mesh).material as THREE.Material | undefined;
+    if (!mat || Array.isArray(mat)) return;
+    const base = (c.userData.baseLook ??= { opacity: mat.opacity, transparent: mat.transparent, depthWrite: mat.depthWrite }) as Look;
+    if (dim) { mat.transparent = true; mat.opacity = Math.min(base.opacity, 0.2); mat.depthWrite = false; }
+    else { mat.transparent = base.transparent; mat.opacity = base.opacity; mat.depthWrite = base.depthWrite; }
+  });
+}
+
 /** Whether a slab of this typology is drawn as built rather than as its plate. */
 export const DETAILED_SLABS: ReadonlySet<string> = new Set(['joist', 'waffle', 'hollowCore', 'composite']);
 
@@ -325,7 +339,7 @@ export function buildBuildingDetail(slabs: readonly SlabDetailSpec[], stairs: re
     slabOf(soup(loadsOnly, w.color), [{ x: w.a.x - n.x, y: w.a.y - n.y }, { x: w.b.x - n.x, y: w.b.y - n.y }, { x: w.b.x + n.x, y: w.b.y + n.y }, { x: w.a.x + n.x, y: w.a.y + n.y }], w.z0, w.z1);
   }
   const group = new THREE.Group();
-  group.name = 'buildingDetail';
+  group.name = BUILDING_DETAIL;
   group.userData.noPick = true;
   for (const [color, s] of solid) { const c = s.mesh(color); if (c) group.add(c); }
   for (const [color, s] of loadsOnly) {
