@@ -50,6 +50,30 @@ interface PoolWorker {
 }
 
 let pool: PoolWorker[] = [];
+
+let warming: Promise<void> = Promise.resolve();
+
+/** Chained after every warm-up asked before it: two first executions never overlap. */
+function warm(pw: PoolWorker): Promise<void> {
+  if (pw.warmed) return Promise.resolve();
+  warming = warming.then(() => (pw.warmed || !pool.includes(pw) ? undefined : runJob('solve3d', warmUpInput(), pw, { warmUp: true }).then(() => {}, () => {})));
+  return warming;
+}
+
+function warmUpInput(): Record<string, unknown> {
+  const input: SolverInput3D = {
+    nodes: new Map([[1, { id: 1, x: 0, y: 0, z: 0 }], [2, { id: 2, x: 1, y: 0, z: 0 }]]),
+    materials: new Map([[1, { id: 1, e: 2e8, nu: 0.3 }]]),
+    sections: new Map([[1, { id: 1, a: 0.01, iy: 1e-5, iz: 1e-5, j: 1e-5 }]]),
+    elements: new Map([[1, {
+      id: 1, nodeI: 1, nodeJ: 2, type: 'frame', materialId: 1, sectionId: 1,
+      releaseMyStart: false, releaseMyEnd: false, releaseMzStart: false, releaseMzEnd: false, releaseTStart: false, releaseTEnd: false,
+    }]]),
+    supports: new Map([[1, { nodeId: 1, rx: true, ry: true, rz: true, rrx: true, rry: true, rrz: true }]]),
+    loads: [{ type: 'nodal', data: { nodeId: 2, fx: 0, fy: 0, fz: -1, mx: 0, my: 0, mz: 0 } }],
+  };
+  return input3DToWireObject(input);
+}
 let initPromise: Promise<void> | null = null;
 let nextId = 0;
 
@@ -286,7 +310,10 @@ export async function solve2DInWorker(input: any): Promise<any> {
  */
 export async function solve3DInWorker(input: any): Promise<any> {
   await ensurePool();
-  return runJob('solve3d', input);
+  // It may run beside a dispatch of cases (Calcular's base solve), so its worker is warmed first.
+  const target = pool.find((pw) => pw.warmed && pw.pending.size === 0) ?? pool.reduce((a, b) => (a.pending.size <= b.pending.size ? a : b));
+  await warm(target);
+  return runJob('solve3d', input, pool.includes(target) ? target : undefined);
 }
 
 /**
@@ -346,32 +373,8 @@ export async function solveParallel(
   const settle = (id: number, result: any) => { results.set(id, result); told?.(results.size, cases.length); };
   const queue = [...cases];
 
-  /*
-   * The cold pass: one job at a time, each on a DIFFERENT worker that has not executed yet.
-   *
-   * Both halves are load-bearing. Awaiting is what guarantees no two first executions overlap;
-   * naming the target worker is what makes each pass actually warm a new one. An earlier version
-   * separated the dispatches with a timer and let `runJob` choose, and because a job finished
-   * before the next was released, every one of them went to worker 0 — the pool never warmed, so
-   * every solve for the rest of the session paid the delay and none of them ran in parallel. The
-   * regression test in `solver-pool-cold-start.test.ts` is what caught that.
-   */
-  /*
-   * Only the workers this dispatch can actually reach.
-   *
-   * The pool may be larger than the number of cases — `solve2DInWorker`'s `ensurePool()` sizes it
-   * from `hardwareConcurrency` — and `Promise.all` over N cases never touches more than N of
-   * them. Looking at the whole pool meant a pool of eight with three cases never finished
-   * warming, so every solve for the rest of the session paid the serial pass and none of them
-   * ran in parallel. The regression test caught that too.
-   */
-  const reachable = pool.slice(0, cases.length);
-  while (queue.length > 0) {
-    const target = reachable.find((pw) => !pw.warmed);
-    if (!target) break;
-    const { id, input } = queue.shift()!;
-    settle(id, await runJob('solve3d', input, target));
-  }
+  // Only the workers this dispatch reaches, each by name: left to `runJob`, every warm-up lands on worker 0.
+  for (const target of pool.slice(0, cases.length)) await warm(target);
 
   // Everything left runs the way the pool exists to run it.
   await Promise.all(
@@ -429,6 +432,7 @@ export async function nonlinearSessionInWorker(options: NonlinearSolveOptions = 
 
 /** Terminate all workers and clean up the pool. */
 export function destroyPool(): void {
+  warming = Promise.resolve();
   for (const pw of pool) {
     pw.worker.terminate();
     for (const p of pw.pending.values()) p.reject(new Error('Worker pool destroyed'));

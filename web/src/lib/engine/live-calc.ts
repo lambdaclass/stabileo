@@ -37,7 +37,7 @@ import { initSolver, isWasmReady, combineResults3D } from './wasm-solver';
 import { computeGoverning2D, computeGoverning3D } from './governing-case';
 import { hasNonlinearBehaviour } from './member-behaviour';
 import { allLoadsResult3D } from './shell-combos';
-import { hasLoadCarrying3D, markAllLoads } from './solver-service';
+import { certifiableInputOf, hasLoadCarrying3D, markAllLoads } from './solver-service';
 import { singleSolveFactors } from './case-effects';
 import { reportManualSolveDiagnostics, reportModelDiagnostics } from './solve-diagnostics';
 import { solveForEdu } from '../../components/edu/edu-solver';
@@ -512,6 +512,11 @@ async function globalSolve3D(isStale: () => boolean, directBase: boolean, step: 
     const solveEpoch = modelStore.modelVersion;
     const solveStep = captureSolveSteps?.();
     step('cases', 0, modelStore.model.loadCases.length);
+    // A nonlinear base solve keeps its own worker session, so only a linear one runs beside the cases.
+    const baseBeside = directBase && !hasNonlinearBehaviour(modelStore.model)
+      ? modelStore.solve3DAsync(uiStore.includeSelfWeight, leftHand, isPro, { isCancelled: isStale })
+      : null;
+    baseBeside?.catch(() => {});
     const comboResult = await modelStore.solveCombinations3DParallel(uiStore.includeSelfWeight, leftHand, isPro, isPro ? spectralOrSay() : undefined, { isCancelled: isStale });
     if (isStale()) return stale;
     if (typeof comboResult === 'string') return comboResult;
@@ -539,7 +544,7 @@ async function globalSolve3D(isStale: () => boolean, directBase: boolean, step: 
       return !result || knownIssueResultDisposition(result).refused;
     });
     if (direct) {
-      const single = await modelStore.solve3DAsync(uiStore.includeSelfWeight, leftHand, isPro, { isCancelled: isStale });
+      const single = await (baseBeside ?? modelStore.solve3DAsync(uiStore.includeSelfWeight, leftHand, isPro, { isCancelled: isStale }));
       if (isStale() || modelStore.modelVersion !== solveEpoch) return stale;
       if (typeof single === 'string') return single;
       firstCaseResult = single;
@@ -565,7 +570,7 @@ async function globalSolve3D(isStale: () => boolean, directBase: boolean, step: 
     // A case, or the sum of the cases, has no engine input of its own: the provenance names the
     // direct single solve's (store/result-provenance.ts), so reports carry engine hashes and the
     // CLI reproduce has an input to run.
-    noteBaseSolveInput(modelStore.singleSolveInput3D(uiStore.includeSelfWeight, leftHand, isPro),
+    noteBaseSolveInput((direct ? certifiableInputOf(firstCaseResult) : null) ?? modelStore.singleSolveInput3D(uiStore.includeSelfWeight, leftHand, isPro),
       direct ? 'direct' : 'case-superposition');
     publishCombinations3D(comboResult);
 
