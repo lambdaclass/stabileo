@@ -17753,7 +17753,7 @@ const tr: Translations = {
   "bridge.loads.live": "Hareketli yük",
   "bridge.loads.pedestrian": "Yayalar",
   "bridge.loads.adtt": "Günlük kamyon (ADTT)",
-  "bridge.loads.liveHint": "Günde 1000 kamyonun altında etki %95'e, 100'ün altında %90'a düşürülür (CIRSOC 801 C3.6.1.1.2).",
+  "bridge.loads.liveHint": "Günde 1000 kamyonun altında etki %95'e, 100'ün altında %90'a düşürülür ({code} C3.6.1.1.2).",
   "bridge.loads.design": "Tasarım verileri",
   "bridge.loads.stirrupLegs": "Etriye kolu",
   "bridge.loads.stirrupBar": "Etriye çapı",
@@ -17910,7 +17910,7 @@ const tr: Translations = {
   "bridge.loads.climate.cold": "Soğuk",
   "bridge.loads.setTemp": "Montaj sıcaklığı",
   "bridge.loads.braking": "Tüm şeritlerde frenleme",
-  "bridge.loads.tempRange": "Beton {min} ile {max} °C arası (CIRSOC 801 Tabla 3.12.2.1-1): artış {rise} °C, düşüş {fall} °C. Frenleme: CIRSOC 801 3.6.4, taşıt yolunun 1,80 m üstünde.",
+  "bridge.loads.tempRange": "Beton {min} ile {max} °C arası ({ref}): artış {rise} °C, düşüş {fall} °C. Frenleme: {braking}, taşıt yolunun 1,80 m üstünde.",
   "bridge.results.horizontal": "Yatay (kN)",
   "bridge.results.movement": "Hareket (mm)",
   "bridge.plan.draw": "Çiz",
@@ -17963,6 +17963,14 @@ const tr: Translations = {
   "bridge.wb.spanShort": "Açıklık {n}",
   "bridge.dim.roadwayName": "Yol",
   "bridge.dim.overhang": "Konsol",
+  "bridge.check.interfaceShear": "Kiriş-tabliye ara yüzey kesmesi",
+  "bridge.check.longSteel": "Kesme için boyuna donatı",
+  "bridge.check.minStirrups": "Minimum enine donatı",
+  "bridge.check.stirrupSpacing": "Maksimum etriye aralığı",
+  "bridge.loads.endOverhang": "Mesnet ekseninden kiriş taşması",
+  "bridge.loads.bearingLength": "Kiriş boyunca mesnet uzunluğu",
+  "bridge.loads.endSteel": "Kiriş uçlarında alt donatı",
+  "bridge.issue.girderEnd": "Kiriş uçlarını kontrol edin: mesnetten taşma, mesnet uzunluğu ve uç donatıları.",
 };
 
 export default tr;

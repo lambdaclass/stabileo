@@ -6,18 +6,13 @@
  */
 import type { BridgeResults } from './analysis';
 import type { GirderCheck } from './checks';
-import { LIVE_LOAD } from './codes';
+import { LIVE_LOAD, checkCitation } from './codes';
 import { formatChainage } from './alignment';
 import { girderProps, roadway, totalLength, type BridgeSpec } from './spec';
 import { tendonArea } from './tendons';
 
 type Tr = (key: string, params?: Record<string, string | number>) => string;
 
-const ARTICLE: Record<string, string> = {
-  strandJack: '5.9.3', strandService: '5.9.3', transferComp: '5.9.4.1.1', transferTension: '5.9.4.1.2',
-  servicePerm: '5.9.4.2.1', serviceTotal: '5.9.4.2.1', deckTotal: '5.9.4.2.1', serviceTension: '5.9.4.2.2',
-  flexure: '5.7.3.2', minSteel: '5.7.3.3.2', flexureNeg: '5.7.3.2', shear: '5.8.3.4',
-};
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const n = (v: number, d = 2) => (Number.isFinite(v) ? v.toFixed(d) : '∞');
@@ -81,7 +76,7 @@ export function bridgeReportHtml(spec: BridgeSpec, res: BridgeResults, checks: G
     const name = c.kind === 'girder' ? `${tr('bridge.wb.girderSpan', { g: c.line + 1, s: c.span + 1 })}` : `${tr(`bridge.line.${c.kind}`)} ${n(c.t)}`;
     parts.push(`<h3>${esc(name)}</h3>`);
     parts.push(table([tr('bridge.wb.check'), tr('bridge.report.article'), tr('bridge.wb.demand'), tr('bridge.wb.capacity'), 'η', 's (m)', ''], c.rows.map((r) => [
-      tr(`bridge.check.${r.key}`), `CIRSOC 802 ${ARTICLE[r.key]}`, `${n(r.demand, r.unit === 'MPa' ? 2 : 0)} ${r.unit === 'kNm' ? 'kN·m' : r.unit}`, n(r.capacity, r.unit === 'MPa' ? 2 : 0), n(r.ratio), n(r.s, 1),
+      tr(`bridge.check.${r.key}`), checkCitation(spec.code, r.key, c.kind), `${n(r.demand, r.unit === 'MPa' ? 2 : 0)} ${r.unit === 'kNm' ? 'kN·m' : r.unit}`, n(r.capacity, r.unit === 'MPa' ? 2 : 0), n(r.ratio), n(r.s, 1),
       r.ratio > 1 + 1e-9 ? tr('bridge.report.fails') : tr('bridge.report.passes'),
     ])));
     if (c.losses) parts.push(`<p>${esc(tr('bridge.results.losses', { fpbt: n(c.losses.fpbt, 0), es: n(c.losses.es, 0), lt: n(c.losses.lt, 0), fpe: n(c.losses.fpe, 0), pct: n((100 * (c.losses.es + c.losses.lt)) / c.losses.fpbt, 1) }))}</p>`);

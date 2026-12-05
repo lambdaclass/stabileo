@@ -8,7 +8,7 @@
   import { t, tp } from '../../../lib/i18n';
   import { bridgeUi } from '../../../lib/store/bridge.svelte';
   import { bridgeData } from '../../../lib/bridge/apply';
-  import { LIVE_LOAD } from '../../../lib/bridge/codes';
+  import { LIVE_LOAD, checkCitation } from '../../../lib/bridge/codes';
   import { toCsv } from '../../../lib/engine/result-tables';
   import { downloadResultText } from '../../../lib/export/provenance-attach';
   import BridgeChart, { type Series, type Limit } from './BridgeChart.svelte';
@@ -20,11 +20,6 @@
   const r = $derived(bridgeUi.results);
   const c = $derived(checks[bridgeUi.focus] ?? null);
   const supports = $derived(bridgeData()?.map.supportS ?? []);
-  const ARTICLE: Record<string, string> = {
-    strandJack: '5.9.3', strandService: '5.9.3', transferComp: '5.9.4.1.1', transferTension: '5.9.4.1.2',
-    servicePerm: '5.9.4.2.1', serviceTotal: '5.9.4.2.1', deckTotal: '5.9.4.2.1', serviceTension: '5.9.4.2.2',
-    flexure: '5.7.3.2', minSteel: '5.7.3.3.2', flexureNeg: '5.7.3.2', shear: '5.8.3.4.3',
-  };
 
   const girder = $derived.by(() => {
     if (!c) return null;
@@ -109,7 +104,7 @@
         <tbody>
           {#each c.rows as row (row.key)}
             <tr>
-              <td>{t(`bridge.check.${row.key}`)} <span class="wb-art">CIRSOC 802 {row.key === 'shear' && c.kind !== 'girder' ? '5.8.3.4.1' : ARTICLE[row.key]}</span></td>
+              <td>{t(`bridge.check.${row.key}`)} <span class="wb-art">{checkCitation(bridgeData()?.spec.code ?? 'cirsoc801', row.key, c.kind)}</span></td>
               <td>{row.demand.toFixed(row.unit === 'MPa' ? 2 : 0)} {row.unit === 'kNm' ? 'kN·m' : row.unit}</td>
               <td>{row.capacity.toFixed(row.unit === 'MPa' ? 2 : 0)}</td>
               <td><span class="wb-r {ratioStatus(row.ratio, row.key)}">{Number.isFinite(row.ratio) ? row.ratio.toFixed(2) : '∞'}</span></td>

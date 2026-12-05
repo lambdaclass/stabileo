@@ -17752,7 +17752,7 @@ const fr: Translations = {
   "bridge.loads.live": "Charge d'exploitation",
   "bridge.loads.pedestrian": "Piétons",
   "bridge.loads.adtt": "Camions par jour (ADTT)",
-  "bridge.loads.liveHint": "Sous 1000 camions par jour l'effet est réduit à 95 %, sous 100 à 90 % (CIRSOC 801 C3.6.1.1.2).",
+  "bridge.loads.liveHint": "Sous 1000 camions par jour l'effet est réduit à 95 %, sous 100 à 90 % ({code} C3.6.1.1.2).",
   "bridge.loads.design": "Données de dimensionnement",
   "bridge.loads.stirrupLegs": "Brins d'étrier",
   "bridge.loads.stirrupBar": "Diamètre d'étrier",
@@ -17909,7 +17909,7 @@ const fr: Translations = {
   "bridge.loads.climate.cold": "Froid",
   "bridge.loads.setTemp": "Température de pose",
   "bridge.loads.braking": "Freinage sur toutes les voies",
-  "bridge.loads.tempRange": "Béton de {min} à {max} °C (CIRSOC 801 Tabla 3.12.2.1-1) : hausse {rise} °C, baisse {fall} °C. Freinage : CIRSOC 801 3.6.4, à 1,80 m au-dessus de la chaussée.",
+  "bridge.loads.tempRange": "Béton de {min} à {max} °C ({ref}) : hausse {rise} °C, baisse {fall} °C. Freinage : {braking}, à 1,80 m au-dessus de la chaussée.",
   "bridge.results.horizontal": "Horizontale (kN)",
   "bridge.results.movement": "Déplacement (mm)",
   "bridge.plan.draw": "Dessiner",
@@ -17962,6 +17962,14 @@ const fr: Translations = {
   "bridge.wb.spanShort": "Travée {n}",
   "bridge.dim.roadwayName": "Chaussée",
   "bridge.dim.overhang": "Encorbellement",
+  "bridge.check.interfaceShear": "Cisaillement à l'interface poutre-dalle",
+  "bridge.check.longSteel": "Armature longitudinale due à l'effort tranchant",
+  "bridge.check.minStirrups": "Armature transversale minimale",
+  "bridge.check.stirrupSpacing": "Espacement maximal des étriers",
+  "bridge.loads.endOverhang": "Poutre au-delà de l'axe d'appui",
+  "bridge.loads.bearingLength": "Longueur d'appui le long de la poutre",
+  "bridge.loads.endSteel": "Barres inférieures aux extrémités de la poutre",
+  "bridge.issue.girderEnd": "Vérifiez les extrémités des poutres : leur débord au-delà de l'appui, la longueur d'appui et les barres d'extrémité.",
 };
 
 export default fr;

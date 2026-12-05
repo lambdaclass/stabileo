@@ -13,13 +13,14 @@
  */
 import { modelStore } from '../store/model.svelte';
 import { caseSolverLoads3D } from '../engine/solver-service';
-import { computeInfluenceMatrix3D, solveMultiCase3D, type InfluenceTarget3D } from '../engine/wasm-solver';
+import { computeInfluenceMatrix3D, input3DToWireObject, solveMultiCase3D, type InfluenceTarget3D } from '../engine/wasm-solver';
+import { bridgeJobsInWorkers, poolAvailable, poolWidth, PoolUnavailableError, releaseIdlePool, warmPool, type BridgeJob } from '../engine/solver-pool';
+import { runCasesJob, runEnvelopeJob, type CasesJob, type CasesResult, type EnvelopeJob, type InfluenceJob } from './jobs';
 import type { SolverInput3D, SolverLoad3D } from '../engine/types-3d';
 import type { BridgeMap, IdLine, IdStation } from './apply';
-import { LIVE_LOAD } from './codes';
 import type { CaseKey } from './generate';
 import { boxProps, rectProps, type SectionProps } from './girders';
-import { liveEnvelope, sampleDeck, type Envelope, type ResponseKind } from './live-load';
+import { sampleDeck, type Envelope, type ResponseKind } from './live-load';
 import { girderProps, laneBands, roadway, type BridgeSpec } from './spec';
 
 export type Resp = 'sb' | 'st' | 'sd' | 'm' | 'v';
@@ -117,16 +118,56 @@ function loadsOn(input: SolverInput3D, loads: SolverLoad3D[]): SolverLoad3D[] {
 type ForceMap = Map<number, { nStart: number; nEnd: number; myStart: number; myEnd: number; vzStart: number; vzEnd: number; vyStart: number }>;
 type MoveMap = Map<number, { ux: number; uy: number }>;
 
-function solveCases(input: SolverInput3D, cases: Array<[CaseKey, SolverLoad3D[]]>, moves?: Map<CaseKey, MoveMap>): Map<CaseKey, ForceMap> {
-  const out = new Map<CaseKey, ForceMap>();
-  const loaded = cases.filter(([, l]) => l.length > 0);
-  if (loaded.length === 0) return out;
-  const r = solveMultiCase3D({ solver: input, loadCases: loaded.map(([k, loads]) => ({ name: k, loads })), combinations: [{ name: 'all', factors: { [loaded[0]![0]]: 1 } }] });
-  for (const cr of r.caseResults) {
-    out.set(cr.name as CaseKey, new Map(cr.results.elementForces.map((f: any) => [f.elementId, f])));
-    moves?.set(cr.name as CaseKey, new Map(cr.results.displacements.map((d: any) => [d.nodeId, { ux: d.ux, uy: d.uy }])));
+/** Members past which a bridge's workers are let go after its run: their heaps hold several hundred MB each. */
+const LARGE_BRIDGE = 2000;
+
+/**
+ * How many workers a bridge of `members` can take at once: each holds the model and its
+ * factorization, about 50 MB plus 0.1 MB per member, within half the memory the browser reports.
+ */
+function workersFor(members: number): number {
+  const gb = (typeof navigator !== 'undefined' && (navigator as { deviceMemory?: number }).deviceMemory) || 4;
+  return Math.max(1, Math.floor((gb * 1024 * 0.5) / (50 + 0.1 * members)));
+}
+
+/** The smallest influence job of this bridge: one column or bearing on its fixed seat, loaded at its top. */
+function warmJob(input: SolverInput3D): InfluenceJob | undefined {
+  const fixed = new Set([...input.supports.values()].map((s) => s.nodeId));
+  for (const e of input.elements.values()) {
+    const seat = fixed.has(e.nodeI) ? e.nodeI : fixed.has(e.nodeJ) ? e.nodeJ : null;
+    if (seat === null || e.type === 'truss') continue;
+    return { solver: input3DToWireObject(only(input, new Set([e.id]))), loadNodes: [seat === e.nodeI ? e.nodeJ : e.nodeI], targets: [{ kind: 'member', elementId: e.id, end: 'start', quantity: 'N' }] };
   }
-  return out;
+  return undefined;
+}
+
+function caseMaps(results: CasesResult[], forces: Map<CaseKey, ForceMap>, moves: Map<CaseKey, MoveMap>): void {
+  for (const r of results) {
+    const f: ForceMap = new Map(), m: MoveMap = new Map();
+    for (let i = 0; i < r.forces.length; i += 8) {
+      const v = r.forces;
+      f.set(v[i]!, { nStart: v[i + 1]!, nEnd: v[i + 2]!, myStart: v[i + 3]!, myEnd: v[i + 4]!, vzStart: v[i + 5]!, vzEnd: v[i + 6]!, vyStart: v[i + 7]! });
+    }
+    for (let i = 0; i < r.moves.length; i += 3) m.set(r.moves[i]!, { ux: r.moves[i + 1]!, uy: r.moves[i + 2]! });
+    forces.set(r.name as CaseKey, f); moves.set(r.name as CaseKey, m);
+  }
+}
+
+const yieldToUi = () => new Promise((r) => setTimeout(r, 0));
+
+/**
+ * Run jobs of one kind in the solver pool's workers, all at once; where there are none, here one
+ * after another, letting the page breathe between them.
+ */
+async function runJobs<I, O>(type: BridgeJob, inputs: I[], local: (input: I) => O, onEach: (i: number) => void): Promise<O[]> {
+  try {
+    return (await bridgeJobsInWorkers(type, inputs, onEach)) as O[];
+  } catch (e) {
+    if (!(e instanceof PoolUnavailableError)) throw e;
+    const out: O[] = [];
+    for (let i = 0; i < inputs.length; i++) { out.push(local(inputs[i]!)); onEach(i); await yieldToUi(); }
+    return out;
+  }
 }
 
 const at = (f: ForceMap | undefined, id: number | undefined, end: 'start' | 'end'): Forces => {
@@ -135,7 +176,7 @@ const at = (f: ForceMap | undefined, id: number | undefined, end: 'start' | 'end
   return end === 'start' ? { n: e.nStart, my: e.myStart, vz: e.vzStart } : { n: e.nEnd, my: e.myEnd, vz: e.vzEnd };
 };
 
-export interface RunOptions { onProgress?: (done: number) => void; chunk?: number }
+export interface RunOptions { onProgress?: (done: number) => void }
 
 /** Solve the bridge in the model: dead loads by stage and the live load envelope at every station and bearing. */
 export async function analyzeBridge(spec: BridgeSpec, map: BridgeMap, o: RunOptions = {}): Promise<BridgeResults> {
@@ -144,13 +185,13 @@ export async function analyzeBridge(spec: BridgeSpec, map: BridgeMap, o: RunOpti
   if (!full) throw new Error('bridge: the model cannot be solved');
   const caseLoads = caseSolverLoads3D(modelData() as never, modelStore.model.loadCases, false, false, full);
   const loadsOf = (k: CaseKey) => { const id = map.cases[k]; return id === undefined ? [] : caseLoads.get(id) ?? []; };
-  const erected = only(full, new Set(map.erected));
-  const stage1 = solveCases(erected, [['DC1', loadsOn(erected, loadsOf('DC1'))], ['DC2', loadsOn(erected, loadsOf('DC2'))], ['PS', loadsOn(erected, loadsOf('PS'))]]);
-  const base = only(full, new Set(map.elements));
-  const moves = new Map<CaseKey, MoveMap>();
-  const stage2 = solveCases(base, (['DC3', 'DW', 'PSLT', 'TU', 'BR'] as CaseKey[]).map((k) => [k, loadsOn(base, loadsOf(k))]), moves);
-  const forces = new Map<CaseKey, ForceMap>([...stage1, ...stage2]);
-  o.onProgress?.(0.1);
+  const erected = only(full, new Set(map.erected)), base = only(full, new Set(map.elements));
+  const wireBase = input3DToWireObject(base);
+  const stage = (input: SolverInput3D, wire: Record<string, unknown>, keys: CaseKey[]): CasesJob => ({
+    solver: wire, cases: keys.map((k) => ({ name: k, loads: loadsOn(input, loadsOf(k)) })).filter((c) => c.loads.length > 0),
+  });
+  const caseJobs = [stage(erected, input3DToWireObject(erected), ['DC1', 'DC2', 'PS']), stage(base, wireBase, ['DC3', 'DW', 'PSLT', 'TU', 'BR'])].filter((j) => j.cases.length > 0);
+  const forces = new Map<CaseKey, ForceMap>(), moves = new Map<CaseKey, MoveMap>();
 
   const loadNodes = [...new Set(map.deck.flatMap((c) => c.nodes))].filter((id) => base.nodes.has(id));
   const index = new Map(loadNodes.map((id, i) => [id, i]));
@@ -172,14 +213,23 @@ export async function analyzeBridge(spec: BridgeSpec, map: BridgeMap, o: RunOpti
   const bearingRefs = map.bearings.map((b) => target(b.member, 'start', 'N'));
 
   const cols = loadNodes.length, values = new Float64Array(targets.length * cols);
-  const chunk = o.chunk ?? Math.max(200, Math.ceil(cols / 4));
-  for (let c0 = 0; c0 < cols; c0 += chunk) {
-    const part = loadNodes.slice(c0, c0 + chunk);
-    const v = computeInfluenceMatrix3D(base, part, targets);
-    for (let t = 0; t < targets.length; t++) for (let k = 0; k < part.length; k++) values[t * cols + c0 + k] = v[t * part.length + k]!;
-    o.onProgress?.(0.1 + (0.5 * Math.min(cols, c0 + chunk)) / cols);
-    await new Promise((r) => setTimeout(r, 0));
-  }
+  const width = poolAvailable() ? Math.min(poolWidth(), workersFor(base.elements.size)) : 1;
+  const parts = Math.max(1, Math.min(Math.ceil(cols / 60), Math.max(width, Math.ceil(cols / 800))));
+  const slices = Array.from({ length: parts }, (_, p) => loadNodes.slice(Math.floor((p * cols) / parts), Math.floor(((p + 1) * cols) / parts)));
+  const starts = slices.map((_, p) => Math.floor((p * cols) / parts));
+  let finished = 0;
+  const tick = () => o.onProgress?.((0.6 * ++finished) / (parts + caseJobs.length));
+  const warm = width > 1 ? warmJob(base) : undefined;
+  if (warm) await warmPool('bridge-influence', warm, width).catch((e) => { if (!(e instanceof PoolUnavailableError)) throw e; });
+  const [staged, influence] = await Promise.all([
+    runJobs('bridge-cases', caseJobs, (j) => runCasesJob(j, solveMultiCase3D), tick),
+    runJobs<InfluenceJob, Float64Array>('bridge-influence', slices.map((part) => ({ solver: wireBase, loadNodes: part, targets })), (j) => computeInfluenceMatrix3D(base, j.loadNodes, j.targets), tick),
+  ]);
+  for (const r of staged) caseMaps(r, forces, moves);
+  influence.forEach((v, p) => {
+    const n = slices[p]!.length, c0 = starts[p]!;
+    for (let t = 0; t < targets.length; t++) values.set(v.subarray(t * n, (t + 1) * n), t * cols + c0);
+  });
 
   const road = roadway(spec.deck);
   const sidewalks: Array<[number, number]> = [];
@@ -188,33 +238,28 @@ export async function analyzeBridge(spec: BridgeSpec, map: BridgeMap, o: RunOpti
   const lanesOn = laneBands(spec.deck), lanes = lanesOn.bands.length;
   const length = spec.spans.reduce((n, l) => n + l, 0);
   const smp = sampleDeck({ columns: map.deck.map((c) => ({ t: c.t, s: c.s, node: c.nodes })), roadLeft: road.left, roadRight: road.right, sidewalks }, index, Math.min(0.5, Math.max(0.2, length / 300)));
-  const live = {
-    code: LIVE_LOAD[spec.code], adtt: spec.loads.adtt, pedestrian: spec.loads.pedestrian, lanes, laneWidth: Math.min(3.6, road.width / Math.max(1, lanes)),
+  const live: EnvelopeJob['live'] = {
+    adtt: spec.loads.adtt, pedestrian: spec.loads.pedestrian, lanes, laneWidth: Math.min(3.6, road.width / Math.max(1, lanes)),
     ...(lanesOn.fixed ? { fixed: lanesOn.bands.map((b): [number, number] => [b.right, b.left]) } : {}),
   };
-  const combo = (refs: Array<[number, number]>) => {
-    const out = new Float64Array(cols);
-    for (const [c, t] of refs) for (let k = 0; k < cols; k++) out[k] += c * values[t * cols + k]!;
-    return out;
-  };
 
-  const total = plans.reduce((n, p) => n + p.stations.length, 0) + bearingRefs.length;
-  let done = 0;
-  const lines: LineResult[] = [];
-  for (const p of plans) {
-    const stations: StationResult[] = [];
-    for (const { st, refs } of p.stations) {
-      stations.push({ s: st.s, span: st.span, x: st.x, dead: deadAt(p.resp, p.keys, st, forces), ll: Object.fromEntries(p.keys.map((r, i) => [r, liveEnvelope(combo(refs[i]!), smp, { hog: HOG[r] }, live)])) });
-      if (++done % 8 === 0) { o.onProgress?.(0.6 + (0.4 * done) / total); await new Promise((r) => setTimeout(r, 0)); }
-    }
-    lines.push({ kind: p.line.kind, t: p.line.t, width: p.line.width, stations, responses: p.keys });
-  }
   const interior = (k: number) => k > 0 && k < spec.spans.length;
   const groups = new Map<string, number[]>();
   map.bearings.forEach((b, i) => { const key = `${b.support}:${b.line}`; groups.set(key, [...(groups.get(key) ?? []), i]); });
-  const bearings = [...groups.values()].map((idx): BearingResult => {
+  const bearingGroups = [...groups.values()];
+  type Item = EnvelopeJob['items'][number];
+  const items: Item[] = [];
+  for (const p of plans) for (const { refs } of p.stations) p.keys.forEach((r, i) => items.push({ refs: refs[i]!, hog: HOG[r] }));
+  for (const idx of bearingGroups) items.push({ refs: idx.map((i) => [-1, bearingRefs[i]!] as [number, number]), hog: interior(map.bearings[idx[0]!]!.support) ? 'max' : null });
+  const envelopes = await envelopesOf(items, values, cols, { smp, code: spec.code, live }, width, (done) => o.onProgress?.(0.6 + 0.4 * done));
+  let next = 0;
+  const lines: LineResult[] = plans.map((p) => ({
+    kind: p.line.kind, t: p.line.t, width: p.line.width, responses: p.keys,
+    stations: p.stations.map(({ st }) => ({ s: st.s, span: st.span, x: st.x, dead: deadAt(p.resp, p.keys, st, forces), ll: Object.fromEntries(p.keys.map((r) => [r, envelopes[next++]!])) })),
+  }));
+  const bearings = bearingGroups.map((idx): BearingResult => {
     const first = map.bearings[idx[0]!]!, members = idx.map((i) => map.bearings[i]!.member);
-    const env = liveEnvelope(combo(idx.map((i) => [-1, bearingRefs[i]!] as [number, number])), smp, { hog: interior(first.support) ? 'max' : null }, live);
+    const env = envelopes[next++]!;
     const axial = (k: CaseKey) => members.reduce((n, m) => n - at(forces.get(k), m, 'start').n, 0);
     const horizontal = (k: CaseKey): Horizontal => {
       let vy = 0, vz = 0, move = 0;
@@ -229,7 +274,25 @@ export async function analyzeBridge(spec: BridgeSpec, map: BridgeMap, o: RunOpti
     return { support: first.support, line: first.line, member: first.member, members, dead: axial('DC1') + axial('DC2') + axial('DC3'), dw: axial('DW'), ll: env, br: horizontal('BR'), tu: horizontal('TU') };
   });
   o.onProgress?.(1);
+  if (base.elements.size > LARGE_BRIDGE) releaseIdlePool();
   return { lines, bearings, lanes, ms: performance.now() - t0 };
+}
+
+/** The envelopes of `items`, in groups that each carry only the influence rows they read. */
+async function envelopesOf(items: EnvelopeJob['items'], values: Float64Array, cols: number, common: Pick<EnvelopeJob, 'smp' | 'code' | 'live'>, width: number, onProgress: (done: number) => void): Promise<Envelope[]> {
+  const count = Math.max(1, Math.min(items.length, width * 3));
+  const jobs: EnvelopeJob[] = [];
+  for (let g = 0; g < count; g++) {
+    const part = items.slice(Math.floor((g * items.length) / count), Math.floor(((g + 1) * items.length) / count));
+    const local = new Map<number, number>();
+    for (const it of part) for (const [, r] of it.refs) if (!local.has(r)) local.set(r, local.size);
+    const rows = new Float64Array(local.size * cols);
+    for (const [r, l] of local) rows.set(values.subarray(r * cols, (r + 1) * cols), l * cols);
+    jobs.push({ ...common, rows, cols, items: part.map((it) => ({ hog: it.hog, refs: it.refs.map(([c, r]): [number, number] => [c, local.get(r)!]) })) });
+  }
+  let done = 0;
+  const out = await runJobs('bridge-envelopes', jobs, runEnvelopeJob, () => onProgress(++done / count));
+  return out.flatMap((r) => Array.from({ length: r.length / 2 }, (_, i) => ({ max: r[2 * i]!, min: r[2 * i + 1]! })));
 }
 
 function deadAt(resp: Partial<Record<Resp, Coeffs>>, keys: Resp[], st: IdStation, forces: Map<CaseKey, ForceMap>): StationResult['dead'] {

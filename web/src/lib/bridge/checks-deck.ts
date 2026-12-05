@@ -22,9 +22,16 @@ import { concreteModulus } from './codes';
 const ALL = ['DC1', 'DC2', 'DC3', 'DW', 'PS', 'PSLT'] as const;
 const sum = (st: StationResult, r: Resp, keys: readonly (typeof ALL[number])[]) => keys.reduce((n, k) => n + (st.dead[k]?.[r] ?? 0), 0);
 const env = (st: StationResult, r: Resp) => st.ll[r] ?? { max: 0, min: 0 };
+/** A box's webs: at least the least stirrups (5.8.2.5) and no farther apart than 5.8.2.7 lets them be, from the shear stress. vu, vp in kN. */
+function stirrupChecks(worst: (key: CheckKey, demand: number, capacity: number, s: number, unit: CheckRow['unit']) => void, spec: BridgeSpec, fc: number, bv: number, dv: number, av: number, vu: number, vp: number, s: number): void {
+  const ds = spec.design;
+  worst('minStirrups', ((0.083 * Math.sqrt(fc) * bv * ds.stirrupSpacing) / ds.fy) * 1e6, av * 1e6, s, 'mm²');
+  const stress = Math.abs(vu - 0.9 * vp) / 1000 / (0.9 * bv * dv);
+  worst('stirrupSpacing', ds.stirrupSpacing * 1000, (stress < 0.125 * fc ? Math.min(0.8 * dv, 0.6) : Math.min(0.4 * dv, 0.3)) * 1000, s, 'mm');
+}
+
 /**
- * A value read at a station, or for a station on a support at dv into its span (CIRSOC 802
- * 5.8.3.2), between it and the next station of the same span.
+ * A value read at a station, or for a station on a support at dv into its span (5.8.3.2), between it and the next station of the same span.
  */
 function shearSection(line: LineResult, i: number, dv: number) {
   const st = line.stations[i]!;
@@ -157,6 +164,7 @@ function checkLine(spec: BridgeSpec, line: LineResult, li: number): GirderCheck 
     const vs = box ? (av * spec.design.fy * dv) / spec.design.stirrupSpacing : 0;
     const vr = 0.9 * Math.min(vc + vs + vp, 0.25 * fc * bv * dv + vp) * 1000;
     worst('shear', vu, vr, st.s, 'kN');
+    if (box) stirrupChecks(worst, spec, fc, bv, dv, av, vu, vp * 1000, st.s);
     const same = Math.sign(vdc + vdw) || 1;
     rating.add(vr, same * vdc, same * vdw, Math.max(same * llMax, same * llMin), 'shear', st.s);
     return { s: st.s, x: st.s, pe: P.final[i]!, e, transfer: tr, perm, total, serviceIII, mu, mr: { pos: mrPos, neg: mrNeg }, vu, vr };
@@ -206,6 +214,7 @@ function checkReinforcedLine(spec: BridgeSpec, line: LineResult, li: number): Gi
     const llMax = at((x) => env(x, 'v').max), llMin = at((x) => env(x, 'v').min);
     const vu = Math.max(Math.abs(factor(vdc, vdw, 1) + f.ll * llMax), Math.abs(factor(vdc, vdw, -1) + f.ll * llMin));
     worst('shear', vu, vr, st.s, 'kN');
+    if (box) stirrupChecks(worst, spec, fc, bv, dv, av, vu, 0, st.s);
     const same = Math.sign(vdc + vdw) || 1;
     rating.add(vr, same * vdc, same * vdw, Math.max(same * llMax, same * llMin), 'shear', st.s);
     return { s: st.s, x: st.s, pe: 0, e: 0, transfer: zero, perm: zero, total: { topMin: 0, botMin: 0, botMax: 0, deckMin: 0 }, serviceIII: 0, mu, mr: { pos: mrPos, neg: mrNeg }, vu, vr };

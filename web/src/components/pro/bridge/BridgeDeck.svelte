@@ -7,7 +7,7 @@
   import BridgeDimsToggle from './BridgeDimsToggle.svelte';
   import { bridgeUi } from '../../../lib/store/bridge.svelte';
   import { GIRDER_CATALOG, iProps } from '../../../lib/bridge/girders';
-  import { designLanes, evenLanes, fitStrands, girderDims, refitTendons, roadway, type DeckSpec, type DeckType } from '../../../lib/bridge/spec';
+  import { designLanes, evenLanes, fitStrands, setDeckType, girderDims, refitTendons, roadway, type DeckSpec, type DeckType } from '../../../lib/bridge/spec';
 
   const d = $derived(bridgeUi.draft.deck);
   const deck = (fn: (x: DeckSpec) => void) => bridgeUi.edit((s) => fn(s.deck));
@@ -30,7 +30,7 @@
     });
   }
   function setType(v: DeckType) {
-    bridgeUi.edit((s) => { const x = s.deck; x.type = v; if (v === 'slab' && x.slab < 0.4) x.slab = 0.6; if (v !== 'slab' && x.slab > 0.4) x.slab = 0.2; refitTendons(s); });
+    bridgeUi.edit((s) => { const x = s.deck; setDeckType(s, v); if (v === 'slab' && x.slab < 0.4) x.slab = 0.6; if (v !== 'slab' && x.slab > 0.4) x.slab = 0.2; refitTendons(s); });
   }
 </script>
 
