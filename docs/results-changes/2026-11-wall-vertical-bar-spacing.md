@@ -1,0 +1,3 @@
+# Wall vertical bars at the adopted spacing
+
+Regenerate wall design, cage geometry, schedules and section drawings. The distributed vertical bars were counted as ⌊length/s⌋ + 1 but laid between the end bars, inside both covers and the horizontal bars, so their gaps could exceed the adopted spacing: a 2.19 m wall at 200 mm, 25 mm cover, Ø8 horizontals and Ø12 verticals got ten gaps of 211.2 mm. They are now counted as ⌈span/s⌉ + 1 over that span, so no gap exceeds the adopted spacing. Walls that gain a bar get a slightly larger in-plane and tensile capacity; for the 4 m test wall at Ø12 c/22.5, φMn goes from 2849 to 2918 kN·m, checked by strain compatibility.

@@ -39,6 +39,7 @@ import { DEFAULT_FIGURE_OPTIONS, figureTitle, plan2D, toSvg, type FigureContent,
 import type { InkStyle } from '../export/paper-ink';
 import type { ShellContourComponent } from '../engine/shell-stress';
 import { t as tr } from '../i18n';
+import type { LocaleTranslate } from '../i18n/engine-text';
 import { modelStore, resultsStore } from '../store';
 import { resultSet, hasResultSet } from './export-results';
 import { axesStore } from '../axes/axes.svelte';
@@ -47,7 +48,7 @@ import { standingPlane } from '../axes/node-coords';
 export interface ReportExportInputs {
   config: ReportConfig;
   advancedResults: Record<string, unknown>;
-  t: (key: string) => string;
+  t: LocaleTranslate;
   /** How the figures are drawn; without it the report captures the screen for the model. */
   figureOptions?: ReportFigureChoices;
   /** The format: the PDF (the report opened to print, as before) or a file in another of the five. */

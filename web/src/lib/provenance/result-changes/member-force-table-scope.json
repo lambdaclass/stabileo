@@ -1,0 +1,49 @@
+{
+  "id": "member-force-table-scope",
+  "date": "2026-11-27",
+  "prs": [],
+  "area": "analysis",
+  "when": {
+    "any": [
+      "restrictedMemberForceTable"
+    ]
+  },
+  "title": {
+    "en": "Active combinations in member force tables",
+    "es": "Combinaciones activas en tablas de esfuerzos de barras",
+    "pt": "Combinações ativas nas tabelas de esforços de barras",
+    "de": "Aktive Kombinationen in Stabschnittgrößentabellen",
+    "fr": "Combinaisons actives dans les tableaux des efforts des barres",
+    "tr": "Çubuk kuvveti tablolarında etkin birleşimler",
+    "zh": "杆件内力表的活动组合",
+    "hu": "Aktív kombinációk a rúderők táblázataiban",
+    "ar": "التركيبات النشطة في جداول القوى",
+    "hi": "सदस्य बल तालिका के सक्रिय संयोजन",
+    "id": "Kombinasi aktif pada tabel gaya batang",
+    "it": "Combinazioni attive nelle tabelle delle sollecitazioni",
+    "ja": "部材力表の有効な組合せ",
+    "ko": "부재력 표의 활성 조합",
+    "ru": "Активные сочетания в таблицах усилий"
+  },
+  "explanation": {
+    "en": "Review exported member maxima if the active list was empty, incomplete or selected only magnitudes. Solve the intended signed combinations and export again.",
+    "es": "Revisá los máximos por barra exportados si la lista activa estaba vacía, incompleta o sólo incluía magnitudes. Resolvé las combinaciones con signo previstas y volvé a exportar.",
+    "pt": "Revise os máximos por barra exportados se a lista ativa estava vazia, incompleta ou continha apenas magnitudes. Calcule as combinações com sinal pretendidas e exporte novamente.",
+    "de": "Prüfen Sie exportierte Stabmaxima, wenn die aktive Liste leer oder unvollständig war oder nur Beträge enthielt. Berechnen Sie die vorgesehenen vorzeichenbehafteten Kombinationen und exportieren Sie erneut.",
+    "fr": "Vérifiez les maxima exportés par barre si la liste active était vide, incomplète ou limitée à des valeurs absolues. Recalculez les combinaisons signées prévues et exportez à nouveau.",
+    "tr": "Etkin liste boş veya eksikse ya da yalnızca büyüklükler içeriyorsa dışa aktarılan çubuk maksimumlarını gözden geçirin. Amaçlanan işaretli birleşimleri çözüp yeniden dışa aktarın.",
+    "zh": "如果活动列表为空、不完整或只包含无符号幅值，请复核已导出的杆件最大内力。求解预期的带符号组合后重新导出。",
+    "hu": "Ellenőrizze az exportált rúderőmaximumokat, ha az aktív lista üres vagy hiányos volt, illetve csak abszolút értékeket tartalmazott. Számítsa ki a kívánt előjeles kombinációkat, majd exportálja újra a táblázatot.",
+    "ar": "إذا كانت القائمة فارغة أو ناقصة أو اقتصرت على القيم المطلقة، حل التركيبات المقصودة بإشاراتها وأعد التصدير.",
+    "hi": "सूची खाली, अधूरी या केवल परिमाण वाली थी तो इच्छित चिह्नित संयोजन हल कर तालिका फिर निर्यात करें।",
+    "id": "Jika daftar kosong, tidak lengkap atau hanya berisi magnitudo, hitung kombinasi bertanda yang dimaksud dan ekspor ulang.",
+    "it": "Se l’elenco era vuoto, incompleto o limitato ai moduli, risolvere le combinazioni con i segni previsti e riesportare.",
+    "ja": "一覧が空、不完全、または絶対値のみだった場合は、意図した符号付き組合せを解析し再出力してください。",
+    "ko": "목록이 비었거나 불완전하거나 절댓값만 선택했다면 의도한 부호 조합으로 다시 해석하고 내보내세요.",
+    "ru": "Если список был пуст, неполон или содержал только модули, рассчитайте требуемые знаковые сочетания и повторите экспорт."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-member-force-table-scope.md",
+    "heading": "Maximum member forces and their exported sources"
+  }
+}

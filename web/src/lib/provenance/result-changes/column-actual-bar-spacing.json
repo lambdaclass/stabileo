@@ -1,0 +1,51 @@
+{
+  "id": "column-actual-bar-spacing",
+  "date": "2026-11-29",
+  "prs": [
+    2670
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "concreteMembers"
+    ]
+  },
+  "title": {
+    "en": "Spacing of mixed column bars",
+    "es": "Separación entre barras distintas de columna",
+    "pt": "Espaçamento entre barras diferentes do pilar",
+    "de": "Abstand verschiedener Stützenstäbe",
+    "fr": "Espacement des barres de poteau de diamètres différents",
+    "tr": "Farklı çaplı kolon donatılarının aralığı",
+    "zh": "柱中不同直径钢筋的间距",
+    "hu": "Eltérő átmérőjű oszlopvasak távolsága",
+    "ar": "تباعد قضبان الأعمدة المختلفة",
+    "hi": "विभिन्न व्यास के स्तंभ सरियों का अंतर",
+    "id": "Jarak tulangan kolom berbeda diameter",
+    "it": "Distanza tra barre di pilastro di diametro diverso",
+    "ja": "柱の異径主筋のあき",
+    "ko": "기둥의 서로 다른 직경 철근 간격",
+    "ru": "Расстояние между стержнями колонны разного диаметра"
+  },
+  "explanation": {
+    "en": "Recheck mixed diameters and the alignment of inner column bars.",
+    "es": "Revise los diámetros mixtos y la alineación de las barras interiores.",
+    "pt": "Verifique os diâmetros mistos e o alinhamento das barras internas.",
+    "de": "Unterschiedliche Durchmesser und die Ausrichtung der Innenstäbe prüfen.",
+    "fr": "Vérifiez les diamètres mixtes et l’alignement des barres intérieures.",
+    "tr": "Karma çapları ve iç çubukların hizasını kontrol edin.",
+    "zh": "复核不同直径钢筋及内排钢筋对齐情况。",
+    "hu": "Ellenőrizze az eltérő átmérőket és a belső vasak igazodását.",
+    "ar": "راجع الأقطار المختلفة ومحاذاة القضبان الداخلية.",
+    "hi": "अलग व्यास और भीतरी सरियों की सीध जाँचें।",
+    "id": "Periksa diameter campuran dan kesejajaran batang dalam.",
+    "it": "Verificare i diametri misti e l’allineamento delle barre interne.",
+    "ja": "異径主筋のあきと内側の鉄筋の整列を確認してください。",
+    "ko": "서로 다른 철근 직경과 내부 철근의 정렬을 확인하세요.",
+    "ru": "Проверьте разные диаметры и расположение внутренних стержней."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-column-actual-bar-spacing.md",
+    "heading": "Spacing of mixed column bars"
+  }
+}

@@ -3,16 +3,11 @@
    * Next to Analyse: the state of the plates' meshes, whether the analysis meshes the ones that
    * need it, and the way to their settings. Shown only in a model with physical plates.
    */
-  import { modelStore } from '../../../lib/store';
   import { t, tp } from '../../../lib/i18n';
-  import { meshBeforeAnalysis, physicalPlates, platesNeedingMesh } from '../../../lib/store/physical-plates';
+  import { meshBeforeAnalysis, plateMeshSummary } from '../../../lib/store/physical-plates';
   import PlateMeshDialog from './PlateMeshDialog.svelte';
 
-  const info = $derived.by(() => {
-    void modelStore.modelVersion; void modelStore.model.groups;
-    const all = physicalPlates();
-    return { total: all.length, pending: platesNeedingMesh(), ids: all.map((p) => p.id) };
-  });
+  const info = $derived.by(plateMeshSummary);
   let open = $state(false);
 </script>
 

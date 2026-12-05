@@ -18,7 +18,7 @@
 import { caseOrder } from '../engine/case-effects';
 import { EngineCheckError } from '../engine/engine-unavailable';
 import { sumCombinationFactors } from '../engine/wasm-solver';
-import { modelStore, type LoadCombination, type StructureModel } from './model.svelte';
+import { modelStore, type LoadCombination, type LiveStructureModel } from './model.svelte';
 import { loadCasesWithDirectEffects, type CaseCombination } from '../engine/loads/combination-cases';
 import { generateCombinations, type LoadCombinationSpec, type CombinationInputs } from '../codes/cirsoc101/combinations';
 import { generateServiceCombinations } from '../codes/cirsoc101/service-combinations';
@@ -134,7 +134,7 @@ export function activeCombinationFactors(factors: Factors): LoadCombination['fac
 }
 
 type ExistingCombination = Pick<LoadCombination, 'factors' | 'method'> & Partial<Pick<LoadCombination, 'name'>>;
-type CompositeModel = Pick<StructureModel, 'loadCases' | 'loads' | 'analysis'>;
+type CompositeModel = Pick<LiveStructureModel, 'loadCases' | 'loads' | 'analysis'>;
 type ReportInvalid = (combination: ExistingCombination, error: EngineCheckError) => void;
 
 export function combinationExists(
