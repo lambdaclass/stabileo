@@ -1746,5 +1746,173 @@
   "f62-ih-missing-properties": {
     "title": "Properti sumbu lemah yang hilang pada laporan F.6 I/H",
     "explanation": "Buka kembali laporan F.6. Jika modulus sumbu lemah tidak tersedia, periksa properti penampang yang hilang yang tercantum sebelum memakai laporan."
+  },
+  "ambiguous-panel-snow": {
+    "title": "Salju pada panel dengan kemiringan atap yang belum ditentukan",
+    "explanation": "Bila bidang atap di atas panel yang dibebani tidak dapat ditentukan, pembuatan salju otomatis berhenti. Tinjau kasus salju sebelumnya untuk panel yang sebagian tertutup permukaan atap miring."
+  },
+  "asce-mean-roof-height": {
+    "title": "Tekanan angin ASCE pada tinggi atap rata-rata",
+    "explanation": "Buat ulang kasus angin ASCE untuk atap miring. Tekanan acuan kini menggunakan rata-rata tinggi tepi atap dan puncak di atas dasar."
+  },
+  "asce-roof-minimum-snow": {
+    "title": "Salju minimum ASCE pada atap",
+    "explanation": "Buat ulang salju atap dan jalankan ulang kombinasi. Tekanan minimum menggunakan kemiringan permukaan penuh pada atap miring dan tali busur dari tepi atap ke puncak pada atap lengkung."
+  },
+  "asce-seismic-system-eligibility": {
+    "title": "Kelayakan sistem seismik ASCE",
+    "explanation": "Periksa sistem seismik, kategori, dan tinggi terhadap Tabel 12.2-1 dan buat ulang kasus gempa AS."
+  },
+  "beam-member-minimum": {
+    "title": "Tulangan minimum balok sepanjang batang",
+    "explanation": "Periksa ulang tulangan balok yang tersimpan. Minimum tereduksi mensyaratkan kelebihan tulangan di setiap penampang batang."
+  },
+  "column-end-zone-limits": {
+    "title": "Dimensi zona ujung kolom",
+    "explanation": "Buat ulang kolom dengan sengkang ujung yang lebih rapat. Pembulatan dapat memperpendek zona yang diperlukan atau memperbesar jarak yang diizinkan."
+  },
+  "common-stair-occupancy": {
+    "title": "Fungsi tangga bersama",
+    "explanation": "Verifikasi beban hidup pada setiap segmen tangga dan bordes serta periksa beban terpusat pada injakan sebelum menggunakan hasil tangga."
+  },
+  "ec-empirical-period-height": {
+    "title": "Rentang tinggi untuk periode empiris Eurocode",
+    "explanation": "Tinjau tinggi total bangunan. Di atas 40 m, masukkan periode yang ditentukan secara independen dan buat ulang kasus gempa."
+  },
+  "ec-facade-wind-strips": {
+    "title": "Gaya angin fasad Eurocode per elevasi",
+    "explanation": "Buat ulang kasus angin agar mencakup luas tributari dasar dan tinggi acuan setiap pita sisi datang angin."
+  },
+  "ec-roof-snow-arrangements": {
+    "title": "Salju Eurocode pada muka atap yang berhadapan",
+    "explanation": "Buat ulang salju dan periksa kedua susunan asimetris pada atap landai dan balok yang menerima beban dari kedua muka."
+  },
+  "ec-shell-roof-snow": {
+    "title": "Salju Eurocode pada atap yang dipikul cangkang",
+    "explanation": "Periksa cakupan salju dan massa seismik untuk atap cangkang yang terekspos. Definisikan salju atap secara eksplisit sebelum mengandalkan analisis."
+  },
+  "ec2-column-net-section": {
+    "title": "Tahanan kolom EC2 dengan beton yang tergantikan",
+    "explanation": "Periksa ulang kolom EC2. Blok tekan sebelumnya menghitung beton di area yang ditempati tulangan dan dapat melebihkan tahanan. Periksa kedua arah lentur untuk keranjang tulangan asimetris."
+  },
+  "ec2-high-strength-ductility": {
+    "title": "Lentur Eurocode 2 mutu tinggi",
+    "explanation": "Periksa ulang kedalaman garis netral dan tulangan pada balok dan pelat dengan mutu di atas C50/60 menggunakan Lampiran Nasional yang dipilih."
+  },
+  "eurocode-quasi-permanent": {
+    "title": "Aksi menguntungkan pada kombinasi kuasi-permanen",
+    "explanation": "Buat ulang kombinasi layan. Beban hidup atau salju yang menguntungkan sebelumnya dapat menyembunyikan respons yang merugikan."
+  },
+  "family-seismic-mass-centre": {
+    "title": "Gaya gempa di pusat massa lantai",
+    "explanation": "Buat ulang kasus gempa statik ASCE, EN, dan Turki. Tinjau posisi peralatan permanen dan massa titik yang dinyatakan, termasuk pembebanan ortogonal dan kedua eksentrisitas tak terduga."
+  },
+  "foundation-base-cover": {
+    "title": "Selimut beton di dasar pondasi",
+    "explanation": "Periksa selimut bersih dan konfirmasikan lantai kerja beton di bawah elemen pada dasar pondasi. Periksa ulang tulangan dan tinggi efektif yang direvisi."
+  },
+  "gallery-lift-overrun": {
+    "title": "Dinding ruang luncur lift di atas atap",
+    "explanation": "Periksa empat batang kusen duplikat di atas atap pada contoh lift yang tersimpan. Verifikasi beban angin cangkang sebelum menjalankan ulang analisis."
+  },
+  "global-inclined-snow": {
+    "title": "Berat seismik beban salju global pada batang miring",
+    "explanation": "Beban salju global vertikal per meter batang berkontribusi sepanjang panjang sebenarnya. Tinjau berat seismik yang dibuat jika kasus salju mencakup beban ini pada batang miring."
+  },
+  "incomplete-worker-cases": {
+    "title": "Hasil worker yang hilang untuk kasus beban yang tercantum",
+    "explanation": "Jalankan ulang analisis 3D dan periksa setiap kasus yang tercantum. Batch yang berhasil dapat melewatkan kasus yang tidak dirujuk kombinasi mana pun."
+  },
+  "member-offset-accounting-layout": {
+    "title": "Verifikasi lengan beban batang yang diminta",
+    "explanation": "Momen beban yang hilang memblokir analisis bila offset batang diminta. Pembuat model yang secara eksplisit menggunakan titik simpul asli memeriksa beban pada titik simpul tersebut."
+  },
+  "schedule-before-splice-remainder": {
+    "title": "Sisa potongan sebelum sambungan",
+    "explanation": "Buat ulang jadwal yang memuat tanda kelebihan panjang. Sisa yang dilaporkan dan totalnya mendahului tambahan untuk sambungan."
+  },
+  "seismic-column-capacity-shear": {
+    "title": "Geser kapasitas kolom seismik",
+    "explanation": "Gaya aksial di bagian dalam dapat memberikan momen mungkin yang lebih tinggi daripada kedua titik ujung. Periksa ulang geser kolom seismik dan tulangan transversal."
+  },
+  "seven-storey-columns": {
+    "title": "Kolom galeri tujuh lantai",
+    "explanation": "Contoh ini kini menggunakan kolom bujur sangkar 400 mm di seluruh bangunan. Membuka ulang contoh galeri mengubah berat sendiri, gaya batang, dan tulangan seismiknya."
+  },
+  "sheet-beam-adopted-depth": {
+    "title": "Tulangan balok pada kedalaman batang terpasang",
+    "explanation": "Periksa ulang lembar balok opsional. Tulangan tekan dan tarik yang diperlukan kini menggunakan kedalaman batang yang dipilih."
+  },
+  "sheet-strong-column-axial-range": {
+    "title": "Tahanan momen kolom kuat",
+    "explanation": "Periksa ulang tulangan kolom seismik yang diusulkan dan dipilih pada seluruh rentang gaya aksial setiap lantai."
+  },
+  "signed-strap-footing-transfer": {
+    "title": "Penyaluran bertanda antara pondasi telapak yang dihubungkan",
+    "explanation": "Periksa ulang daya dukung, tulangan, dan balok penghubung kedua pondasi telapak. Reaksi kasus sebelumnya dapat bertambah atau kehilangan gaya vertikal bila momen kolom bekerja."
+  },
+  "slab-diagonal-flange": {
+    "title": "Balok beton melintang diagonal pelat",
+    "explanation": "Jalankan ulang desain beton untuk balok yang menghubungkan sudut pelat yang berhadapan. Lebar sayap memerlukan tepi cangkang yang terhubung."
+  },
+  "turkish-earthquake-senses": {
+    "title": "Kedua arah gempa horizontal pada kombinasi Turki",
+    "explanation": "Buat ulang kombinasi gempa dan jalankan ulang analisis agar mencakup gaya horizontal terbalik dan torsi tak terduga."
+  },
+  "turkish-parking-seismic-mass": {
+    "title": "Massa seismik tempat parkir Turki",
+    "explanation": "Buat ulang beban gempa untuk tempat parkir. TBDY 2018 Tabel 4.3 memasukkan 30% beban hidupnya ke dalam massa."
+  },
+  "turkish-period-coefficient": {
+    "title": "Periode seismik empiris Turki",
+    "explanation": "Buat ulang beban gempa dengan koefisien yang ditetapkan untuk setiap sistem rangka. Periksa koefisien proyek untuk sistem dinding terhadap Pers. 4.28a."
+  },
+  "turkish-snow-ownership": {
+    "title": "Salju atap Turki pada pemikul bersama",
+    "explanation": "Buat ulang salju atap Turki dan periksa ulang beban titik pada batang yang digunakan bersama dengan lantai."
+  },
+  "uk-roof-snow-factors": {
+    "title": "Koefisien paparan dan termal salju Inggris",
+    "explanation": "Buat ulang salju atap Inggris dan beban gempa yang bergantung padanya menggunakan Ce = Ct = 1 menurut NA.2.15 dan NA.2.16."
+  },
+  "unresolved-permanent-load": {
+    "title": "Selesaikan baris beban permanen sebelum pembuatan",
+    "explanation": "Baris katalog yang tersimpan dapat berkontribusi nol bila entri atau tebal yang diperlukan tidak ada. Tentukan tekanannya atau hapus baris tersebut dan tinjau beban yang dibuat."
+  },
+  "us-flat-snow-mass": {
+    "title": "Salju atap datar pada berat seismik AS",
+    "explanation": "Buat ulang beban salju dan gempa. Permukaan dengan salju seimbang nol tetap dapat menyumbangkan salju atap datar ke berat seismik."
+  },
+  "us-passenger-garage-load": {
+    "title": "Beban terpusat pada garasi kendaraan penumpang AS",
+    "explanation": "Beban garasi merata saja tidak mencakup pemeriksaan kendaraan terpusat ASCE 7-22 §4.10.1. Modelkan beban tersebut dan bandingkan efek yang menentukan."
+  },
+  "us-strength-generation": {
+    "title": "Pembuatan kombinasi kekuatan ASCE",
+    "explanation": "Buat ulang kombinasi kekuatan AS. Periksa batas tekanan beban hidup dan sediakan aturan proyek untuk aksi fluida, tanah, atau termal."
+  },
+  "wall-base-cut": {
+    "title": "Resultan dinding di tepi dasar",
+    "explanation": "Periksa ulang dinding meruncing dan mesh dinding segitiga. Potongan sebelumnya dapat menggunakan lebar dan lengan momen bagian atas cangkang."
+  },
+  "wall-boundary-bar-overlap": {
+    "title": "Batang tepi dinding di kedua ujung dijaga terpisah",
+    "explanation": "Jalankan ulang desain dinding dan buat ulang detail. Pada dinding pendek, batang tepi kedua ujung dapat saling melewati atau jatuh di titik yang sama dan keduanya dihitung; tata letak seperti itu kini ditolak, dan desain hanya mengusulkan batang tepi yang muat."
+  },
+  "wall-curtain-cover": {
+    "title": "Tulangan terpasang pada dinding tipis",
+    "explanation": "Jalankan ulang desain dinding dan buat ulang detail. Batang yang bersilangan harus muat di dalam selimut dan tahanan luar bidang menggunakan pusat batang yang terpasang."
+  },
+  "wall-opening-bars-single-layer": {
+    "title": "Batang bukaan pada dinding satu lapis",
+    "explanation": "Jalankan ulang desain dinding. Di samping bukaan, dinding satu lapis sebelumnya diminta dua Ø16 per sisi; §11.7.5.1 meminta satu Ø16 pada dinding dengan satu lapis dan dua pada dinding dengan dua lapis, dan pemeriksaan kini mengikuti jumlah lapis."
+  },
+  "wall-out-of-plane-end-strips": {
+    "title": "Pemeriksaan luar bidang lajur ujung dinding",
+    "explanation": "Jalankan ulang desain dinding. Batang vertikal sebelumnya diperiksa di luar bidang pada lajur satu meter yang memikul gaya aksial rata-rata dinding Pu/L, bahkan ketika momen dalam bidang membuat salah satu ujung tertarik. Setiap lajur ujung kini diperiksa pada Pu/L ± 6·Mu/L², dan yang terburuk menentukan."
+  },
+  "wall-vertical-bar-spacing": {
+    "title": "Batang vertikal dinding pada jarak terpilih",
+    "explanation": "Jalankan ulang desain dinding dan buat ulang detail. Batang vertikal sebelumnya dihitung dari panjang dinding tetapi dipasang di antara batang ujung, sehingga jaraknya bisa lebih lebar dari jarak terpilih; jumlah batang kini menjaga setiap celah di dalam batas tersebut."
   }
 }
