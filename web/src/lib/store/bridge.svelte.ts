@@ -50,7 +50,7 @@ class BridgeUi {
   /** Dimensions on the step drawings, and the one whose field is being edited. */
   dims = $state(readDims());
   hot = $state<string | null>(null);
-  private resultsFor = '';
+  private resultsFor = $state('');
 
   get issues(): SpecIssue[] { return specIssues(this.draft); }
   get applied(): boolean { return bridgeData() !== null; }
