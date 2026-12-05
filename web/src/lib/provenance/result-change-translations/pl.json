@@ -1818,5 +1818,509 @@
   "unused-material-thermal-coefficient": {
     "explanation": "Współczynnik rozszerzalności cieplnej (1/°C): |α| < 10⁻³ 1/°C.",
     "title": "Sprawdź jednostki współczynników rozszerzalności cieplnej spoza zakresu"
+  },
+  "aci-wall-column-tie-diameter": {
+    "title": "Średnice strzemion ścian i słupów według ACI",
+    "explanation": "Sprawdź ponownie strzemiona brzegowe ścian i strzemiona słupów z grubymi prętami według ACI 318-19."
+  },
+  "adopted-column-interaction": {
+    "title": "Interakcja przyjętych prętów słupa",
+    "explanation": "Wygeneruj ponownie arkusze słupów, aby sprawdzić rzeczywisty układ i siły miarodajne."
+  },
+  "adopted-column-tie-spacing": {
+    "title": "Minimalny rozstaw przyjętych strzemion słupa",
+    "explanation": "Sprawdź przyjęte strzemiona słupów względem minimalnego rozstawu projektu i obowiązującego maksimum."
+  },
+  "ambiguous-panel-snow": {
+    "title": "Śnieg na panelach o nieustalonym nachyleniu dachu",
+    "explanation": "Gdy nie można ustalić płaszczyzny dachu nad obciążonym panelem, automatyczne generowanie śniegu zatrzymuje się. Przejrzyj wcześniejsze przypadki śniegu dla paneli częściowo przykrytych połaciami dachu spadzistego."
+  },
+  "asce-mean-roof-height": {
+    "title": "Ciśnienie wiatru ASCE na średniej wysokości dachu",
+    "explanation": "Wygeneruj ponownie przypadki wiatru ASCE dla dachów spadzistych. Ciśnienie odniesienia korzysta teraz ze średniej wysokości okapu i kalenicy nad podstawą."
+  },
+  "asce-one-way-slab-area": {
+    "title": "Powierzchnia zbierania obciążeń płyty jednokierunkowej według ASCE",
+    "explanation": "Sprawdź rozpiętość każdej płyty jednokierunkowej i wygeneruj ponownie obciążenia stropów i użytkowanych dachów, w których zastosowano redukcję obciążenia użytkowego."
+  },
+  "asce-roof-minimum-snow": {
+    "title": "Minimalny śnieg na dachach według ASCE",
+    "explanation": "Wygeneruj ponownie śnieg na dachu i uruchom ponownie kombinacje. Ciśnienie minimalne korzysta z pełnego nachylenia połaci na dachach spadzistych i z cięciwy od okapu do wierzchołka na dachach łukowych."
+  },
+  "asce-seismic-system-eligibility": {
+    "title": "Dopuszczalność układu sejsmicznego według ASCE",
+    "explanation": "Sprawdź układ sejsmiczny, kategorię i wysokość według tablicy 12.2-1 i wygeneruj ponownie przypadki trzęsienia ziemi dla USA."
+  },
+  "beam-adopted-reinforcement": {
+    "title": "Sprawdzenia przyjętego zbrojenia belek",
+    "explanation": "Przejrzyj rozstaw prętów skrajnych, cięcia strzemion i wymagane zbrojenie przypowierzchniowe lub półki."
+  },
+  "beam-chord-deflection": {
+    "title": "Ugięcie belki między punktami momentów",
+    "explanation": "Oblicz ponownie ugięcia w stanie użytkowania z zapisanych wykresów momentów, łącznie ze wspornikami i mimośrodowymi obciążeniami skupionymi."
+  },
+  "beam-cutoff-section-shear": {
+    "title": "Nośność na ścinanie na końcach prętów belki",
+    "explanation": "Wygeneruj ponownie konstruowanie zbrojenia belek. Odległe ścinanie mogło zmienić ocenę, czy pręt może się kończyć. Sprawdzenie korzysta teraz z lokalnego przekroju i strzemion. Sprawdzenia obcięć śledzą każdy ułożony pręt przez węzły, w których pręty są scalane. Sprawdź ponownie również nowo skrócone lub zablokowane pręty. Obliczenia łączą w pary ścinanie i siłę osiową i sprawdzają dodatkowe strzemiona wzdłuż kończącego się pręta."
+  },
+  "beam-line-verification-coverage": {
+    "title": "Weryfikacja linii belek ciągłych",
+    "explanation": "Przejrzyj pokrycie sił w każdym przęśle, przejmujące zbrojenie podwieszające i miarodajny stopień wykorzystania."
+  },
+  "beam-member-minimum": {
+    "title": "Minimalne zbrojenie belki na całym pręcie",
+    "explanation": "Sprawdź ponownie zapisane zbrojenie belek. Zredukowane minimum wymaga nadwyżki zbrojenia w każdym przekroju pręta."
+  },
+  "beam-station-verification": {
+    "title": "Sprawdzenia belek w jednoczesnych punktach",
+    "explanation": "Oblicz ponownie arkusze belek i sprawdź miarodajny punkt oraz końcowe zbrojenie."
+  },
+  "beam-stock-cuts": {
+    "title": "Pojedyncze cięcia wykonawcze dla prętów z zakładami",
+    "explanation": "Wygeneruj ponownie zestawienia, skoroszyty i pliki BF2D przed wykonaniem."
+  },
+  "bulk-load-and-constraint-edits": {
+    "title": "Przejrzyj obciążenia i więzy po edycji grupowej",
+    "explanation": "Edycja grupowa mogła przywrócić usunięte obciążenie lub więź albo utracić zmienioną wartość obciążenia. Sprawdź zapisane obciążenia, przypadki i końce więzów względem zamierzonego modelu i uruchom ponownie analizę."
+  },
+  "bvbs-large-bar-mandrel": {
+    "title": "Średnica gięcia BVBS dla grubych prętów",
+    "explanation": "Przejrzyj średnicę gięcia grubych prętów i wygeneruj ponownie pliki dla maszyn przed wykonaniem."
+  },
+  "closed-pier-section": {
+    "title": "Otwory zamkniętego filaru",
+    "explanation": "Jeśli zamknięty filar ścienny sprawdzono jako wielokąt, oblicz ponownie jego nośność z otworami wewnętrznymi."
+  },
+  "column-actual-bar-spacing": {
+    "title": "Rozstaw mieszanych prętów słupa",
+    "explanation": "Sprawdź ponownie mieszane średnice i wyrównanie wewnętrznych prętów słupa."
+  },
+  "column-end-zone-limits": {
+    "title": "Wymiary stref przykońcowych słupa",
+    "explanation": "Wygeneruj ponownie słupy z zagęszczonymi strzemionami na końcach. Zaokrąglenie mogło skrócić wymaganą strefę lub zwiększyć dopuszczalny rozstaw."
+  },
+  "column-mixed-splice": {
+    "title": "Zakłady słupów między różnymi prętami",
+    "explanation": "Sprawdź ponownie długość zakładu tam, gdzie średnica prętów słupa zmienia się między kondygnacjami."
+  },
+  "column-stock-dowel-anchorage": {
+    "title": "Zakłady prętów handlowych słupa i zakotwienie prętów startowych",
+    "explanation": "Wygeneruj ponownie zestawienia słupów i sprawdź zakotwienie poniżej węzła."
+  },
+  "column-sway-moment-review": {
+    "title": "Weryfikacja momentu słupa w ramie przesuwnej",
+    "explanation": "Porównaj obliczeniowe momenty I i II rzędu na tym samym końcu i względem tej samej osi. Sprawdź ponownie miarodajne zwiększenie."
+  },
+  "column-sway-stability": {
+    "title": "Stateczność i zwiększenie momentów słupa w ramie przesuwnej",
+    "explanation": "Sprawdź ponownie słupy w kondygnacjach przesuwnych. Zastosuj pełny stateczny współczynnik zwiększenia i usuń niestateczność kondygnacji przed sprawdzeniem nośności przekroju."
+  },
+  "column-tie-zones": {
+    "title": "Strzemiona słupa przy licach i granicach stref",
+    "explanation": "Wygeneruj ponownie widoki słupów i zestawienia prętów. Sprawdź strzemiona przykońcowe przy licach węzłów i granicach stref skrępowania."
+  },
+  "common-stair-occupancy": {
+    "title": "Użytkowanie wspólnej klatki schodowej",
+    "explanation": "Zweryfikuj obciążenie użytkowe na każdym biegu i spoczniku oraz sprawdź skupione obciążenia stopni przed użyciem wyników schodów."
+  },
+  "continuous-beam-final-cage": {
+    "title": "Końcowy szkielet zbrojenia belki ciągłej",
+    "explanation": "Utwórz ponownie arkusze belek i zestawienie cięcia dla końcowych strzemion zamkniętych i odstępów prętów."
+  },
+  "cracked-deflection-governing-set": {
+    "title": "Ugięcie zarysowanej belki przy miarodajnym zestawie użytkowym",
+    "explanation": "Sprawdź ponownie ugięcia belek żelbetowych. Zarysowaną belkę odczytywano przy zestawie użytkowym o największym ugięciu brutto, a następnie skalowano przez Ig/Ie. Teraz każdy zestaw użytkowy odczytuje się na własnym przekroju zarysowanym, a miarodajne jest największe ugięcie długotrwałe."
+  },
+  "default-covers-table-20-5-1-3-1": {
+    "title": "Domyślne otuliny pochodzą z CIRSOC 201-2025 tablica 20.5.1.3.1: 30 mm dla belek i słupów, 55 mm pod stopami",
+    "explanation": "W projektach z domyślnymi otulinami wartości wynoszą 30 mm dla belek i słupów, 25 mm dla płyt i ścian oraz 55 mm pod stopami. Większa otulina belek i słupów zmniejsza wysokość użyteczną. Przejrzyj ponownie obliczone nośności na zginanie i ścinanie dla każdego przekroju. Otuliny podane jawnie są zachowane."
+  },
+  "deferred-panel-connectivity": {
+    "title": "Geometria i połączenia płyt z odroczoną siatką",
+    "explanation": "Po uproszczeniu panelu lub ponownym wygenerowaniu siatki pod obrys słupa porównaj obrys płyty, otwory, przyłożone obciążenia i połączenia węzłów z poprzednim modelem. Przywróć brakującą geometrię lub połączenia przed ponownym obliczeniem."
+  },
+  "deferred-slab-cell-edits": {
+    "title": "Edycje komórek na płytach z odroczoną siatką",
+    "explanation": "Jeśli tę płytę uproszczono lub ponownie wygenerowano jej siatkę pod obrys słupa, sprawdź jej obciążenia powłokowe i przesunięcia względem modelu sprzed uproszczenia."
+  },
+  "deferred-slab-resizing": {
+    "title": "Odroczone siatki płyt między rundami wymiarowania",
+    "explanation": "Powtórz dobór wymiarów, jeśli płytę zapisano do wygenerowania siatki przy następnej analizie."
+  },
+  "directional-floor-plan-area": {
+    "title": "Kierunkowe obciążenia stropów na powierzchnię poziomą",
+    "explanation": "Wygeneruj ponownie kierunkowe obciążenia stropów na pochylonych powłokach i sprawdź ich poziome wypadkowe."
+  },
+  "drawn-quad-formulation": {
+    "title": "Sformułowanie narysowanych powłok czworokątnych",
+    "explanation": "Wersja integracyjna z wyłączonym profilem mogła automatycznie wybrać sformułowanie zakrzywione. Przejrzyj sformułowanie zapisanych powłok spaczonych i uruchom ponownie analizę."
+  },
+  "ec-empirical-period-height": {
+    "title": "Zakres wysokości dla empirycznego okresu według Eurokodu",
+    "explanation": "Przejrzyj całkowitą wysokość budynku. Powyżej 40 m wprowadź niezależnie wyznaczony okres i wygeneruj ponownie przypadki sejsmiczne."
+  },
+  "ec-facade-wind-strips": {
+    "title": "Siły wiatru na elewacji według poziomów według Eurokodu",
+    "explanation": "Wygeneruj ponownie przypadki wiatru, aby uwzględnić powierzchnię zbierania przy podstawie i wysokość odniesienia każdego pasa nawietrznego."
+  },
+  "ec-roof-snow-arrangements": {
+    "title": "Śnieg według Eurokodu na przeciwległych połaciach dachu",
+    "explanation": "Wygeneruj ponownie śnieg i sprawdź oba niesymetryczne układy na dachach o małym nachyleniu i belkach obciążonych z obu połaci."
+  },
+  "ec-shell-roof-snow": {
+    "title": "Śnieg według Eurokodu na dachach przenoszonych przez powłoki",
+    "explanation": "Sprawdź pokrycie śniegiem i masę sejsmiczną odsłoniętych dachów powłokowych. Zdefiniuj jawnie śnieg na dachu, zanim zaczniesz polegać na analizie."
+  },
+  "ec2-column-net-section": {
+    "title": "Nośność słupa EC2 z betonem wypartym przez zbrojenie",
+    "explanation": "Sprawdź ponownie słupy EC2. Dotychczasowy blok ściskany liczył beton w miejscach zajętych przez zbrojenie i mógł zawyżać nośność. Sprawdź oba zwroty zginania dla niesymetrycznych szkieletów zbrojenia."
+  },
+  "ec2-high-strength-ductility": {
+    "title": "Zginanie według Eurokodu 2 dla betonów wysokiej wytrzymałości",
+    "explanation": "Sprawdź ponownie głębokość osi obojętnej i zbrojenie w belkach i płytach z betonu wyższej klasy niż C50/60, z wybranym załącznikiem krajowym."
+  },
+  "eurocode-quasi-permanent": {
+    "title": "Oddziaływania korzystne w kombinacjach quasi-stałych",
+    "explanation": "Wygeneruj ponownie kombinacje użytkowe. Korzystne obciążenia użytkowe lub śnieg mogły wcześniej ukrywać niekorzystną odpowiedź."
+  },
+  "example-core-foundation": {
+    "title": "Fundament trzonu budynku siedmiokondygnacyjnego",
+    "explanation": "Przejrzyj podpory podstawy trzonu w zapisanych kopiach przykładu siedmiokondygnacyjnego i uruchom ponownie analizę i wymiarowanie betonu. Nowe kopie utwierdzają wszystkie cztery narożniki trzonu w fundamencie."
+  },
+  "family-seismic-mass-centre": {
+    "title": "Siły sejsmiczne w środku masy kondygnacji",
+    "explanation": "Wygeneruj ponownie statyczne przypadki sejsmiczne ASCE, EN i tureckie. Przejrzyj położenie stałego wyposażenia i podanych mas skupionych, łącznie z obciążeniem ortogonalnym i obydwoma mimośrodami przypadkowymi."
+  },
+  "footing-dowel-cover-area": {
+    "title": "Otulina i pole prętów startowych stóp",
+    "explanation": "Sprawdź ponownie otulinę prętów startowych stóp i mieszane średnice prętów startowych."
+  },
+  "footing-opposing-limits": {
+    "title": "Stopy między przeciwległymi granicami działki",
+    "explanation": "Sprawdź ponownie obrys stopy względem obu granic działki."
+  },
+  "footing-placement-property-lines": {
+    "title": "Przejrzyj położenie stóp przy granicach działki",
+    "explanation": "Sprawdź istniejące stopy pojedyncze i oczepy palowe względem zamierzonych granic. Szerszy słup zlicowany z wybraną granicą mógł otrzymać wyśrodkowany fundament. W wersjach integracyjnych formularz rozmieszczenia mógł też korzystać z granic zapisanych w arkuszu. Nowo rozmieszczane fundamenty korzystają z lic słupów przy wybranych granicach."
+  },
+  "footing-strip-preload": {
+    "title": "Podatne ławy po oderwaniu od gruntu",
+    "explanation": "Sprawdź ponownie naprężenia pod ławą, zginanie i ścinanie w podatnych ławach z częściowym kontaktem z gruntem."
+  },
+  "foundation-base-cover": {
+    "title": "Otulina betonu przy podstawie fundamentu",
+    "explanation": "Sprawdź otulinę w świetle i potwierdź warstwę chudego betonu pod elementami przy podstawie fundamentu. Sprawdź ponownie zbrojenie i zmienione wysokości użyteczne."
+  },
+  "foundation-ground-assumptions": {
+    "title": "Założenia gruntowe fundamentów",
+    "explanation": "Jeśli podano nośność podłoża, obciążenia dopuszczalne pali lub warstwy gruntu, zweryfikuj wartości i kolejność głębokości przed zmianą wymiarów fundamentów."
+  },
+  "frame-row-force-coverage": {
+    "title": "Niekompletne zestawy sił belek i słupów",
+    "explanation": "Odtwórz brakujące siły kombinacji przed przyjęciem wiersza ramy."
+  },
+  "gallery-lift-overrun": {
+    "title": "Ściany nadszybia windy",
+    "explanation": "Sprawdź cztery zdublowane pręty ościeżnicy nad dachem w zapisanych przykładach z windą. Zweryfikuj obciążenia wiatrem powłok przed ponownym uruchomieniem analizy."
+  },
+  "generated-occupancy-choice": {
+    "title": "Zweryfikuj użytkowanie przyjęte w wygenerowanych obciążeniach stropów i dachów",
+    "explanation": "Wersja integracyjna mogła zastąpić niedostępne użytkowanie pierwszym wierszem tablicy. Sprawdź zapisane użytkowanie stropów i dachu. Jeśli któreś jest błędne, zastąp wygenerowane obciążenia i uruchom ponownie analizę."
+  },
+  "global-inclined-snow": {
+    "title": "Ciężar sejsmiczny globalnych obciążeń śniegiem na prętach pochyłych",
+    "explanation": "Pionowe globalne obciążenie śniegiem na metr pręta działa na jego rzeczywistej długości. Przejrzyj wygenerowane ciężary sejsmiczne, jeśli przypadek śniegu zawiera to obciążenie na pręcie pochyłym."
+  },
+  "incomplete-worker-cases": {
+    "title": "Brakujące wyniki workerów dla wymienionych przypadków obciążenia",
+    "explanation": "Uruchom ponownie analizę 3D i sprawdź każdy wymieniony przypadek. Udana partia mogła pominąć przypadek, do którego nie odwoływała się żadna kombinacja."
+  },
+  "independent-load-producers": {
+    "title": "Zachowaj obciążenia od schodów i architektury przy zastępowaniu wygenerowanych obciążeń",
+    "explanation": "Po ponownym wygenerowaniu obciążeń automatycznych porównaj reakcje schodów, ciężary ścian i ciśnienia w pomieszczeniach z modelem sprzed zastąpienia. Przywróć brakujące obciążenia i uruchom ponownie analizę."
+  },
+  "individual-flange-span": {
+    "title": "Szerokość półki pojedynczej belki",
+    "explanation": "Uruchom ponownie wymiarowanie betonu dla prawie poziomych pojedynczych belek, których oba końce są wspólne z płytą. Ich szerokość efektywna półki korzysta z rozpiętości rzutowanej."
+  },
+  "load-generator-physical-plates": {
+    "title": "Płyty fizyczne jako powierzchnie obciążenia",
+    "explanation": "Sprawdź cele wygenerowanych obciążeń powierzchniowych, jeśli płyty fizyczne nie miały siatki. Wygeneruj siatkę płyt z otworami lub zakrzywionymi bokami i ponownie wygeneruj obciążenia."
+  },
+  "manual-occupancy-reduction": {
+    "title": "Przejrzyj użytkowanie przyjęte do ręcznej redukcji obciążenia użytkowego",
+    "explanation": "Przejrzyj zapisane użytkowanie w Szczegółach przypadku, zastosuj zamierzoną redukcję i oblicz ponownie. Wcześniejsza integracja mogła podstawić pierwsze dostępne użytkowanie lub użyć innego wiersza redukcji TS 498."
+  },
+  "member-force-table-scope": {
+    "title": "Aktywne kombinacje w tabelach sił w prętach",
+    "explanation": "Przejrzyj wyeksportowane maksima prętów, jeśli lista aktywnych była pusta, niekompletna lub wybierała tylko wartości bezwzględne. Oblicz zamierzone kombinacje ze znakiem i wyeksportuj ponownie."
+  },
+  "member-offset-accounting-layout": {
+    "title": "Zweryfikuj żądane ramię obciążenia pręta",
+    "explanation": "Brakujący moment od obciążenia blokuje analizę, gdy zażądano przesunięć prętów. Narzędzia budujące model, które jawnie korzystają z oryginalnych węzłów, sprawdzają obciążenia w tych węzłach."
+  },
+  "ordinary-bar-development": {
+    "title": "Zakotwienie zwykłych prętów i zakłady rozciągane",
+    "explanation": "Przejrzyj długości zakotwienia i zakładów, jeśli wersja integracyjna przekazała dane skrępowania z arkusza do zwykłego modułu wymiarowania."
+  },
+  "ordinary-detail-compression-lap": {
+    "title": "Zakłady ściskane w detalach konstrukcyjnych",
+    "explanation": "Przejrzyj długości zakładów ściskanych na T-03, jeśli detal wygenerowano wersją integracyjną."
+  },
+  "pending-load-regulation-review": {
+    "title": "Przejrzyj mieszane zmiany norm obciążeń i wymiarowania",
+    "explanation": "Norma obciążeń jest oznaczona jako zastosowana poza zapisaną rewizją konfiguracji. Przejrzyj i wygeneruj ponownie obciążenia i kombinacje, a następnie uruchom ponownie analizę i wymiarowanie."
+  },
+  "physical-design-thickness": {
+    "title": "Sprawdź grubość obliczeniową płyty fizycznej",
+    "explanation": "Porównaj grubość płyty fizycznej z komórkami jej siatki przed użyciem sprawdzenia przekroju jednorodnego."
+  },
+  "plate-curved-opening-edits": {
+    "title": "Zakrzywione otwory w płytach",
+    "explanation": "Edycja krawędzi płyty zachowuje krzywizny jej otworów. Sprawdź wcześniej edytowane otwory względem oryginalnego projektu."
+  },
+  "plate-edit-node-ownership": {
+    "title": "Masy skupione w węzłach płyt",
+    "explanation": "Edycje płyt zachowują węzły z masami skupionymi. Sprawdź wcześniej edytowane modele względem kopii zapisanej przed edycją."
+  },
+  "plate-foundation-springs": {
+    "title": "Przejrzyj sprężyny fundamentowe po ponownym wygenerowaniu siatki",
+    "explanation": "Wcześniejsze modele płyt ujednoliconych mogły zachować stare sprężyny narożne po ponownym wygenerowaniu siatki. Przejrzyj ustawienia gruntu każdej płyty, zastosuj ponownie zamierzone przypisanie i uruchom ponownie analizę."
+  },
+  "plate-mesh-cell-fields": {
+    "title": "Zachowaj obciążenia i sztywność komórek przy edycji siatki płyty",
+    "explanation": "Porównaj ciśnienia w komórkach, obciążenia termiczne i lokalne właściwości powłok z modelem źródłowym po edycji siatki lub stykającego się łuku. Przywróć brakujące przypisania przed ponownym uruchomieniem analizy."
+  },
+  "plate-mesh-preview": {
+    "title": "Siatki płyt zastosowane po Zatrzymaj",
+    "explanation": "Po zatrzymaniu podglądu zastąpienia Zastosuj mogło użyć poprzedniej siatki. Sprawdź typy elementów i rozmiary komórek na płycie, a w razie potrzeby wygeneruj siatkę ponownie i uruchom ponownie obliczenia."
+  },
+  "plate-mesh-rigid-links": {
+    "title": "Sztywne łączniki w węzłach siatki płyty",
+    "explanation": "Edycje siatki zachowują wprowadzone sztywne łączniki. Porównaj wcześniej edytowane modele z kopią zapisaną przed edycją."
+  },
+  "plate-mesh-shared-edges": {
+    "title": "Wspólne krawędzie zadeklarowanych płyt",
+    "explanation": "Wersja integracyjna mogła wygenerować siatkę przylegających płyt z różnymi węzłami na wspólnej krawędzi. Wygeneruj ich siatkę ponownie i sprawdź połączenie przed obliczeniem."
+  },
+  "plate-offset-layout": {
+    "title": "Sprawdź żądane przesunięcie powłoki",
+    "explanation": "Przejrzyj małe przesunięcia komórek płyt fizycznych i uruchom ponownie analizę. Mierzalne brakujące przesunięcie blokuje teraz obliczenia."
+  },
+  "plate-spring-restraints": {
+    "title": "Zmienione więzy sprężyn fundamentowych",
+    "explanation": "Porównaj każdą wygenerowaną podporę z ustawieniami gruntu jej płyty, łącznie ze swobodnymi obrotami, sztywnością poziomą i krzywymi nieliniowymi. Zastosuj ponownie zamierzone ustawienia przed obliczeniem."
+  },
+  "point-footing-strap-cone": {
+    "title": "Przejrzyj krótkie pozaosiowe belki ściągające fundamentów",
+    "explanation": "Przejrzyj wybraną stopę współpracującą krótkiej belki ściągającej. Wcześniejsze wersje integracyjne mogły proponować punkt poza zwykłym kierunkiem do wewnątrz. Popraw belkę i jej połączenie przed ponownym uruchomieniem sprawdzeń."
+  },
+  "positive-split-load-overlaps": {
+    "title": "Dodatnie nakładanie się obciążeń na podzielonych prętach",
+    "explanation": "Wersja integracyjna mogła pominąć krótki fragment obciążenia rozłożonego w miejscu podziału. Sprawdź pierwotny zasięg obciążenia i powtórz podział. Dodatnie nakładanie poniżej granicy geometrycznej powoduje teraz odmowę."
+  },
+  "rotated-column-edge-placement": {
+    "title": "Obrócone słupy przy krawędziach stropów",
+    "explanation": "Zastosuj ponownie automatyczne rozmieszczenie przy krawędzi stropu i zweryfikuj oba lica każdego obróconego słupa przed analizą."
+  },
+  "rotated-joint-shear": {
+    "title": "Ścinanie w obróconych węzłach belka–słup",
+    "explanation": "Sprawdź ponownie nośność na ścinanie obróconych węzłów belka–słup z użyciem fizycznych lic słupa. Wcześniejsze sprawdzenia mogły zawyżać pole węzła lub pomijać węzeł."
+  },
+  "saved-placement-offsets": {
+    "title": "Zapisane przesunięcia prętów i płyt",
+    "explanation": "Ta wersja korzysta z przesunięć prętów i płyt zapisanych w modelu. Zachowuje reguły rozmieszczenia, ale nie stosuje ich ponownie przed analizą."
+  },
+  "saved-sheet-reinforcement-profile": {
+    "title": "Zbrojenie używane przez tę wersję",
+    "explanation": "Sprawdź ponownie ugięcie, raport obliczeń i eksport IFC z użyciem zbrojenia wymiarowanego."
+  },
+  "saved-uk-beam-design": {
+    "title": "Wymiarowanie belek żelbetowych według norm brytyjskich",
+    "explanation": "Profil wersji wpływa na moment graniczny dla zbrojenia ściskanego. Sprawdź ponownie wymiarowanie belek według norm brytyjskich."
+  },
+  "schedule-actual-offcuts": {
+    "title": "Niewykorzystany materiał w zestawieniach gięcia prętów",
+    "explanation": "Zestawienie liczy elementy rzeczywiście odcięte z ostatniego pręta handlowego dla każdej pozycji. Wygeneruj zestawienie ponownie, aby zaktualizować odpady w wierszach i odpad całkowity."
+  },
+  "schedule-before-splice-remainder": {
+    "title": "Odpad przed zakładem",
+    "explanation": "Wygeneruj ponownie zestawienia zawierające pozycje o nadmiernej długości. Podawana reszta i suma poprzedzają naddatek na zakład."
+  },
+  "schedule-spliced-stock": {
+    "title": "Pręty handlowe dla prętów z zakładami",
+    "explanation": "Wygeneruj ponownie zestawienia prętów i skoroszyty. Pozycje dłuższe niż pręt handlowy liczą teraz długości handlowe potrzebne dla zestawionych elementów i wskazują zakład."
+  },
+  "seismic-beam-face-strength": {
+    "title": "Nośność belek sejsmicznych na zginanie",
+    "explanation": "Sprawdź ponownie oba znaki momentu z rzeczywistymi warstwami prętów w każdym przekroju."
+  },
+  "seismic-column-capacity-shear": {
+    "title": "Ścinanie słupów sejsmicznych z projektowania nośności",
+    "explanation": "Siła osiowa wewnątrz pręta może dać wyższy moment prawdopodobny niż na którymkolwiek końcu. Sprawdź ponownie ścinanie słupów sejsmicznych i zbrojenie poprzeczne."
+  },
+  "seismic-column-confinement": {
+    "title": "Zbrojenie ram sejsmicznych i skrępowanie słupów",
+    "explanation": "Sprawdź zapisane siły osiowe i układ strzemion przed konstruowaniem zbrojenia tego słupa. Prętu głównego nie można sprawdzić bez jego przekroju i zbrojenia. Przejrzyj konstruowanie zbrojenia sejsmicznego. Sprawdzenia węzłów wskazują słupy bez danych o przekroju lub sile osiowej."
+  },
+  "serviceability-depth-limits": {
+    "title": "Ugięcie dachu i zbrojenie ściskane",
+    "explanation": "Przejrzyj przypisania dachów płaskich i wygeneruj ponownie sprawdzenia ugięć."
+  },
+  "seven-storey-columns": {
+    "title": "Słupy przykładu siedmiokondygnacyjnego z galerii",
+    "explanation": "Przykład korzysta teraz w całości ze słupów kwadratowych 400 mm. Ponowne otwarcie przykładu z galerii zmienia jego ciężar własny, siły w prętach i zbrojenie sejsmiczne."
+  },
+  "shallow-beam-slab-axis": {
+    "title": "Płytkie belki betonowe w płaszczyźnie środkowej płyty",
+    "explanation": "Zastosuj ponownie rozmieszczenie i sprawdź ponownie rzędne obu końców belki wszędzie tam, gdzie belka jest płytsza niż jej płyta."
+  },
+  "sheet-beam-adopted-depth": {
+    "title": "Zbrojenie belki na wysokości ułożonych prętów",
+    "explanation": "Sprawdź ponownie opcjonalny arkusz belki. Wymagane zbrojenie ściskane i rozciągane korzysta teraz z wysokości wybranych prętów."
+  },
+  "sheet-member-coverage": {
+    "title": "Zakres wymiarowania betonu",
+    "explanation": "Przejrzyj nieobjęte pręty i niesprawdzone skręcanie słupów."
+  },
+  "sheet-strong-column-axial-range": {
+    "title": "Nośność na zginanie według reguły silnego słupa",
+    "explanation": "Sprawdź ponownie proponowane i przyjęte zbrojenie słupów sejsmicznych w pełnym zakresie sił osiowych każdej kondygnacji."
+  },
+  "signed-service-deflections": {
+    "title": "Ugięcia w stanie użytkowania skierowane w górę",
+    "explanation": "Sprawdź ponownie ugięcie, gdy oddziaływania użytkowe unoszą przęsło."
+  },
+  "signed-strap-footing-transfer": {
+    "title": "Przekazywanie sił ze znakiem między stopami połączonymi belką ściągającą",
+    "explanation": "Sprawdź ponownie nośność podłoża, zbrojenie i belkę ściągającą obu stóp. Wcześniejsze reakcje przypadków mogły zyskiwać lub tracić siłę pionową przy działaniu momentu słupa."
+  },
+  "slab-diagonal-flange": {
+    "title": "Belki betonowe wzdłuż przekątnej płyty",
+    "explanation": "Uruchom ponownie wymiarowanie betonu dla belek łączących przeciwległe narożniki płyty. Szerokość półki wymaga połączonej krawędzi powłoki."
+  },
+  "slab-main-crack-spacing": {
+    "title": "Rozstaw ze względu na zarysowanie w płytach jednokierunkowych",
+    "explanation": "Sprawdź ponownie rozstaw przyjętych prętów głównych względem granicy zarysowania przy rzeczywistej otulinie lica rozciąganego."
+  },
+  "slab-punching-signed-combinations": {
+    "title": "Kierunek przebicia płyty i stan kombinacji",
+    "explanation": "Sprawdź ponownie węzły płyta–słup z brakującym słupem lub odrzuconymi kombinacjami obciążeń. Zweryfikuj kierunek siły i wykorzystanie mimośrodowe dla każdej kombinacji."
+  },
+  "slab-shear-crossing-cells": {
+    "title": "Ścinanie jednokierunkowe w przekroju słupa",
+    "explanation": "Sprawdź ponownie ścinanie płyty tam, gdzie komórka powłoki przecina przekrój krytyczny przy słupie."
+  },
+  "slab-support-direction-depth": {
+    "title": "Rozpiętość płyty i minimalna grubość",
+    "explanation": "Zweryfikuj grubość płyty na podstawie podpartych krawędzi i sprawdź zwiększenie grubości przy krawędziach nieciągłych. Sprawdź rzeczywistą długość podparcia na każdej krawędzi."
+  },
+  "specified-bar-diameters": {
+    "title": "Podane średnice prętów",
+    "explanation": "Otwórz ponownie oryginalny projekt lub szablon biura i zweryfikuj zapisane średnice strzemion i prętów ścian przed powtórzeniem wymiarowania."
+  },
+  "stair-landing-surface-levels": {
+    "title": "Rzędne powierzchni spoczników",
+    "explanation": "Wygeneruj ponownie rysunki schodów, aby pokazać rzeczywiste powierzchnie spoczników."
+  },
+  "standard-beam-minimum": {
+    "title": "Zbrojenie minimalne w standardowym sprawdzeniu belki",
+    "explanation": "Jeśli opcje arkusza przekazano do standardowego sprawdzenia belki w wersji integracyjnej, sprawdź ponownie wymagane zbrojenie rozciągane."
+  },
+  "turkish-basis-rain": {
+    "title": "Deszcz w kombinacjach TS 500",
+    "explanation": "Przejrzyj zapisane kombinacje TS 500 zarówno dla nośności, jak i użytkowalności. Wygeneruj ponownie kombinacje projektu obejmujące przypadek deszczu pominięty przez wcześniejsze reguły."
+  },
+  "turkish-earthquake-senses": {
+    "title": "Oba zwroty poziomego trzęsienia ziemi w kombinacjach tureckich",
+    "explanation": "Wygeneruj ponownie kombinacje sejsmiczne i uruchom ponownie analizę, aby uwzględnić odwróconą siłę poziomą i skręcanie przypadkowe."
+  },
+  "turkish-parking-seismic-mass": {
+    "title": "Masa sejsmiczna tureckich parkingów",
+    "explanation": "Wygeneruj ponownie obciążenia sejsmiczne dla parkingów. TBDY 2018 tablica 4.3 uwzględnia w masie 30% ich obciążenia użytkowego."
+  },
+  "turkish-period-coefficient": {
+    "title": "Tureckie empiryczne okresy sejsmiczne",
+    "explanation": "Wygeneruj ponownie obciążenia sejsmiczne z przepisanym współczynnikiem dla każdego układu szkieletowego. Sprawdź współczynnik projektu dla układów ścianowych według wzoru 4.28a."
+  },
+  "turkish-snow-ownership": {
+    "title": "Turecki śnieg na dachu na wspólnych elementach nośnych",
+    "explanation": "Wygeneruj ponownie turecki śnieg na dachu i sprawdź ponownie obciążenia skupione na prętach wspólnych ze stropami."
+  },
+  "uk-roof-snow-factors": {
+    "title": "Brytyjskie współczynniki ekspozycji i termiczne dla śniegu",
+    "explanation": "Wygeneruj ponownie brytyjski śnieg na dachu i zależne od niego obciążenia sejsmiczne z Ce = Ct = 1 według NA.2.15 i NA.2.16."
+  },
+  "unified-pro-mesh-preparation": {
+    "title": "Przygotowanie siatki w ujednoliconym PRO",
+    "explanation": "Przy włączonym ujednoliconym PRO ponowne generowanie siatki zgrubnych powłok lub dopasowanie przylegających płyt do wspólnych węzłów może zmienić przemieszczenia, reakcje, siły w prętach i naprężenia w powłokach. Sprawdź przygotowaną siatkę i uruchom ponownie analizę."
+  },
+  "unpublished-zone-occupancies": {
+    "title": "Przejrzyj obciążenia stropów wygenerowane z niedostępnych tablic użytkowania",
+    "explanation": "Zapisane obciążenie strefy korzysta z wiersza użytkowania niedostępnego w tej wersji. Przejrzyj ten wiersz lub wprowadź udokumentowaną wartość ręczną, wygeneruj ponownie obciążenia strefy i uruchom ponownie analizę."
+  },
+  "unresolved-permanent-load": {
+    "title": "Uzupełnij wiersze obciążeń stałych przed generowaniem",
+    "explanation": "Zapisany wiersz katalogu mógł dawać zerowy udział, gdy brakowało jego pozycji lub wymaganej grubości. Podaj jego ciśnienie lub usuń wiersz i przejrzyj wygenerowane obciążenia."
+  },
+  "us-flat-snow-mass": {
+    "title": "Śnieg na dachu płaskim w amerykańskim ciężarze sejsmicznym",
+    "explanation": "Wygeneruj ponownie obciążenia śniegiem i sejsmiczne. Powierzchnia z zerowym śniegiem równomiernym może nadal wnosić do ciężaru sejsmicznego śnieg na dachu płaskim."
+  },
+  "us-passenger-garage-load": {
+    "title": "Obciążenie skupione w amerykańskich garażach samochodów osobowych",
+    "explanation": "Samo równomierne obciążenie garażu pomijało sprawdzenie skupionego obciążenia od pojazdu według ASCE 7-22 §4.10.1. Zamodeluj to obciążenie i porównaj efekty miarodajne."
+  },
+  "us-seismic-snow-2022": {
+    "title": "Śnieg według ASCE 7-22 w ciężarze sejsmicznym",
+    "explanation": "Wygeneruj ponownie obciążenia sejsmiczne i sprawdź ponownie siłę poprzeczną w podstawie. Udział śniegu i jego próg uległy zmianie."
+  },
+  "us-strength-generation": {
+    "title": "Generowanie kombinacji nośności ASCE",
+    "explanation": "Wygeneruj ponownie amerykańskie kombinacje nośności. Sprawdź granicę ciśnienia obciążenia użytkowego i podaj reguły projektu dla oddziaływań cieczy, gruntu lub temperatury."
+  },
+  "wall-axial-tension": {
+    "title": "Rozciąganie osiowe ścian",
+    "explanation": "Uruchom ponownie wymiarowanie ścian betonowych i wygeneruj ponownie raport. Wymiarowanie stropu mogło zapisywać rozciągającą siłę osiową jako zero i raportować ścianę jako spełniającą warunki. Nieaktualna liczba otworów mogła też ukrywać wymagane sprawdzenie otworu."
+  },
+  "wall-base-cut": {
+    "title": "Wypadkowe ściany przy krawędzi podstawy",
+    "explanation": "Sprawdź ponownie ściany zbieżne i trójkątne siatki ścian. Dotychczasowy przekrój mógł korzystać z szerokości i ramienia górnej części powłoki."
+  },
+  "wall-base-edge-supports": {
+    "title": "Przejrzyj ciągłe więzy u podstaw ścian",
+    "explanation": "Wcześniejsze tworzenie ujednoliconych ścian mogło rozszerzać pasujące podpory punktowe w ciągły więz podstawy. Zweryfikuj każdą zapisaną krawędź ściany względem zamierzonego fundamentu i popraw podpory przed ponownym uruchomieniem analizy."
+  },
+  "wall-boundary-bar-overlap": {
+    "title": "Pręty brzegowe obu końców ściany utrzymywane osobno",
+    "explanation": "Uruchom ponownie wymiarowanie ścian i wygeneruj ponownie konstruowanie zbrojenia. W krótkiej ścianie pręty brzegowe obu końców mogły się mijać lub trafiać w ten sam punkt i być liczone podwójnie; taki układ jest teraz odrzucany, a wymiarowanie proponuje tylko mieszczące się pręty brzegowe."
+  },
+  "wall-curtain-cover": {
+    "title": "Ułożone zbrojenie w cienkich ścianach",
+    "explanation": "Uruchom ponownie wymiarowanie ścian i wygeneruj ponownie konstruowanie zbrojenia. Krzyżujące się pręty muszą mieścić się w otulinie, a nośność z płaszczyzny korzysta z rzeczywistych położeń ich osi."
+  },
+  "wall-opening-bars-single-layer": {
+    "title": "Pręty przy otworach w ścianie jednowarstwowej",
+    "explanation": "Uruchom ponownie wymiarowanie ścian. Obok otworu od ściany jednowarstwowej wymagano dwóch Ø16 z każdej strony; §11.7.5.1 wymaga jednego Ø16 w ścianie z jedną warstwą i dwóch w ścianie z dwiema, a sprawdzenie uwzględnia teraz liczbę warstw."
+  },
+  "wall-out-of-plane-end-strips": {
+    "title": "Sprawdzenie z płaszczyzny pasów przykońcowych ściany",
+    "explanation": "Uruchom ponownie wymiarowanie ścian. Pręty pionowe sprawdzano z płaszczyzny na pasie jednometrowym przenoszącym średnią siłę osiową ściany Pu/L, nawet gdy moment w płaszczyźnie wywołuje rozciąganie na jednym końcu. Teraz każdy pas przykońcowy sprawdza się przy Pu/L ± 6·Mu/L², a miarodajny jest gorszy wynik."
+  },
+  "wall-strip-reaction-points": {
+    "title": "Sprawdź ponownie reakcje stóp po edycji siatki lub węzłów",
+    "explanation": "Zweryfikuj węzły stóp drugorzędnych i belek ściągających po zmianie numeracji lub scaleniu. Oblicz ponownie pasy ścian po ponownym wygenerowaniu siatki, aby uwzględnić reakcje podpór pośrednich."
+  },
+  "wall-vertical-bar-spacing": {
+    "title": "Pręty pionowe ściany w przyjętym rozstawie",
+    "explanation": "Uruchom ponownie wymiarowanie ścian i wygeneruj ponownie konstruowanie zbrojenia. Pręty pionowe liczono z długości ściany, ale układano między prętami skrajnymi, więc mogły leżeć rzadziej niż przyjęty rozstaw; liczba prętów utrzymuje teraz każdy odstęp w tej granicy."
+  },
+  "wind-at-landings": {
+    "title": "Wygenerowany wiatr na poziomach pośrednich",
+    "explanation": "Słup obciążony wiatrem przechodzący przez spocznik mógł uniemożliwiać wygenerowanie siatki. Wygeneruj ponownie obciążenia wiatrem i uruchom ponownie analizę."
+  },
+  "wind-pressure-at-member-cuts": {
+    "title": "Ciśnienie wiatru w miejscach podziału prętów",
+    "explanation": "Zakrzywione ciśnienie wiatru mogło dawać błędne ścinanie lub moment wewnątrz pręta. Wygeneruj ponownie obciążenia wiatrem i uruchom ponownie analizę."
   }
 }
