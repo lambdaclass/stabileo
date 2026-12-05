@@ -147,7 +147,7 @@ test.describe('the steel sheets', () => {
     await workspace.getByTestId('steel-sheet-code').selectOption('aisc360-22');
     const bar = workspace.getByTestId('steel-sheet-progress');
     await expect.poll(() => page.evaluate(() => (window as unknown as { __seen: { counts: string[] } }).__seen.counts.length)).toBeGreaterThan(0);
-    await expect(bar).toHaveCount(0, { timeout: 60_000 });
+    await expect(bar).toHaveCount(0, { timeout: 30_000 });
     const seen = await page.evaluate(() => (window as unknown as { __seen: { dimmed: boolean; counts: string[] } }).__seen);
     expect(seen.dimmed).toBe(true);
     expect(seen.counts.length).toBeGreaterThan(2);
