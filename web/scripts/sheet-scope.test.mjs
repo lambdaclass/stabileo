@@ -22,7 +22,12 @@ const ctx = { mat: { fc: 25, fy: 420 }, cover: 0.025, diameters: [8, 10, 12, 16]
 const fmt = (v, d = 2) => v.toFixed(d);
 const code = 'cirsoc201-2025';
 const spec = { riser: 0.175, tread: 0.28, steps: 10, waist: 0.18, width: 1.2, landingBottom: 0.6, landingTop: 0.6, ends: 'monolithic', finishes: 1, live: 5 };
-const stair = stairRow({ key: 'stair:s', name: 'S1', level: 'Stair only', source: 'desk', spec, place: { x: 0, y: 0, z: 0, dir: { x: 1, y: 0 } }, quads: [], presumed: [] }, { ...ctx.mat, cover: ctx.cover, diameters: ctx.diameters }, undefined, fmt, code);
+const stairDemand = { key: 'stair:s', name: 'S1', level: 'Stair only', source: 'desk', spec, place: { x: 0, y: 0, z: 0, dir: { x: 1, y: 0 } }, quads: [], presumed: [] };
+const stairCtx = { ...ctx.mat, cover: ctx.cover, diameters: ctx.diameters };
+const stair = stairRow(stairDemand, stairCtx, undefined, fmt, code);
+const unsupportedStair = stairRow(stairDemand, stairCtx, undefined, fmt, 'en1992-1-1');
+const withheldStair = stairRow({ ...stairDemand, mixedThicknesses: { flight: [0.18, 0.2], landings: [0.18] } }, stairCtx, undefined, fmt, code);
+if (!stair.design || unsupportedStair.design || !unsupportedStair.unsupported || withheldStair.design || withheldStair.unsupported) throw new Error('stair fixtures');
 const slabs = ['N1', 'N2'].map(level => rulesFor(code).slabRow({
   key: 'slab:' + level, name: level, level, lx: 4, ly: 5, h: 0.15, bounds: { x0: 0, x1: 4, y0: 0, y1: 5, z: 3 },
   m: Object.fromEntries(['topX','topY','bottomX','bottomY'].map(face => [face, { value: 6 }])),
@@ -43,7 +48,8 @@ globalThis.openSheet = async mode => {
   await designSheets();
   const rows = { ...sheetsRun.rows, line: [], beam: [], column: [], wall: [], footing: [], levels: ['N0','N1','N2'], stair: mode === 'slab' ? [] : [stair], ...(mode === 'slab' ? { slab: slabs, slabPlan: [plan] } : {}) };
   if (mode === 'unplaced') rows.stair = [{ ...stair, demand: { ...stair.demand, place: null } }];
-  if (mode === 'unsupported') rows.stair = [{ ...stair, unsupported: true }];
+  if (mode === 'unsupported') rows.stair = [unsupportedStair];
+  if (mode === 'withheld') rows.stair = [withheldStair];
   sheetsRun.rows = rows;
   component = mode === 'plans'
     ? mount(Plans, { target: document.body, props: { rows: sheetsRun.rows, onclose() {} } })
@@ -76,6 +82,9 @@ test('concrete workspace scope follows the selected storey, drawable rows and cu
       assert.equal(await page.getByTestId('rc-plans-export').isEnabled(), true);
       assert.equal(await page.getByTestId('rc-view-3d-all').isDisabled(), true);
       await open('unsupported');
+      assert.equal(await page.getByTestId('rc-plans-export').isDisabled(), true);
+      assert.equal(await page.getByTestId('rc-view-3d-all').isDisabled(), true);
+      await open('withheld');
       assert.equal(await page.getByTestId('rc-plans-export').isDisabled(), true);
       assert.equal(await page.getByTestId('rc-view-3d-all').isDisabled(), true);
     });

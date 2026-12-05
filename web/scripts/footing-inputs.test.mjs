@@ -69,6 +69,7 @@ import { mount } from 'svelte';
 import Footing from '/src/components/pro/rc-sheets/RcFootingDetail.svelte';
 import Stair from '/src/components/pro/rc-sheets/RcStairDetail.svelte';
 import { rulesFor } from '/src/lib/rc-sheets/codes/index.ts';
+import { stairRow } from '/src/lib/rc-sheets/stair-row.ts';
 import { initSolver } from '/src/lib/engine/wasm-solver.ts';
 import { rcSheetsData } from '/src/lib/store/rc-sheets.svelte.ts';
 const ctx = { fc: 25, fy: 420, cover: 0.055, sizing: 'full', diameters: [10, 12, 16, 20, 25], columnBars: { count: 8, dia: 16, tension: false } };
@@ -79,7 +80,9 @@ const footing = rulesFor('cirsoc201-2025').footingRow({
   service: { ...action, combo: 'D + L', N: 800 }, lateralLeftOut: 0, combos: [{ ...action, combo: 'U', N: 1100 }], soil: { name: 'S', allowable: 200 },
 }, ctx, { B: 2, L: 2, h: 0.5, ex: 0, ey: 0.15, x: { dia: 12, spacing: 0.15 }, y: { dia: 12, spacing: 0.15 }, dowels: { count: 8, dia: 16 } }, (v, d = 2) => v.toFixed(d));
 const mesh = { dia: 12, spacing: 0.2 };
-const stair = { key: 'stair:1', name: 'S1', adopted: { main: mesh, top: mesh, dist: mesh }, demand: { presumed: [] }, section: { outline: [[0, 0], [2, 0], [2, 1]] }, bars: [] };
+const spec = { riser: 0.175, tread: 0.28, steps: 10, waist: 0.18, width: 1.2, landingBottom: 0.6, landingTop: 0.6, ends: 'monolithic', finishes: 1, live: 5 };
+const stair = stairRow({ key: 'stair:1', name: 'S1', source: 'desk', spec, place: null, quads: [], presumed: [] }, ctx, { main: mesh, top: mesh, dist: mesh }, (v, d = 2) => v.toFixed(d), 'cirsoc201-2025');
+if (!stair.design) throw new Error('the stair fixture must be designed');
 const current = row => ({ ...row, adopted: rcSheetsData().adopted?.[row.key] ?? row.adopted });
 mount(Footing, { target: document.body, props: { get row() { return current(footing); }, code: 'cirsoc201-2025' } });
 mount(Stair, { target: document.body, props: { get row() { return current(stair); } } });
