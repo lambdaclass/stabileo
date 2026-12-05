@@ -111,6 +111,7 @@ const pdeltaPhysicalResidual: Record<Locale, string> = {
   pt: "Os resultados de P-Delta foram retidos porque o resíduo físico nos graus de liberdade livres não atendeu à tolerância solicitada.",
   tr: "Serbestlik derecelerindeki fiziksel artık istenen toleransı karşılamadığı için P-Delta sonuçları verilmedi.",
   it: "I risultati P-Delta non sono stati forniti perché il residuo fisico dei gradi di libertà liberi non rispettava la tolleranza richiesta.",
+  ru: "Результаты P-Delta не выданы, поскольку физическая невязка по свободным степеням свободы не удовлетворила заданному допуску.",
   zh: "自由自由度的物理残差未达到要求的容差，因此未提供 P-Delta 结果。",
   nl: "De P-Delta-resultaten zijn achtergehouden omdat het fysieke residu van de vrije vrijheidsgraden niet aan de gevraagde tolerantie voldeed.",
 };
@@ -128,6 +129,7 @@ const reducedStiffnessRank: Record<Locale, string> = {
   it: 'Non è possibile determinare il rango della matrice di rigidezza ridotta con la precisione dell’assemblaggio. Controlla svincoli delle aste, appoggi, molle e vincoli per individuare un meccanismo.',
   pt: 'Não é possível determinar o posto da rigidez reduzida com a precisão da montagem. Verifique as liberações, os apoios, as molas e as restrições para identificar um mecanismo.',
   tr: 'İndirgenmiş rijitlik matrisinin mertebesi montaj hassasiyetiyle belirlenemiyor. Bir mekanizma olup olmadığını görmek için eleman mafsallarını, mesnetleri, yayları ve kısıtları kontrol edin.',
+  ru: 'Ранг приведённой жёсткости не удаётся определить при точности сборки. Проверьте освобождения стержней, опоры, пружины и связи на наличие механизма.',
   zh: '在组装精度下无法判定约化刚度矩阵的秩。请检查杆端释放、支座、弹簧和约束是否形成机构。',
   nl: 'De rang van de gereduceerde stijfheidsmatrix kan met de nauwkeurigheid van de assemblage niet worden bepaald. Controleer staafvrijgaven, opleggingen, veren en koppelingen op een mechanisme.',
 };
@@ -146,6 +148,7 @@ const constraintStiffnessRank: Record<Locale, [string, string]> = {
   it: ['La riduzione dei vincoli annulla contributi di rigidezza{where}. Gli arrotondamenti impediscono di determinare la rigidezza residua. Riduci le differenze estreme di rigidezza o modifica i vincoli.', ' ai nodi {nodes}'],
   pt: ['A redução das restrições cancela contribuições de rigidez{where}. O arredondamento impede determinar a rigidez restante. Reduza os contrastes extremos de rigidez ou revise as restrições.', ' nos nós {nodes}'],
   tr: ['Kısıtların indirgenmesi{where} rijitlik katkılarını birbirini götürecek şekilde birleştiriyor. Yuvarlama kalan rijitliğin belirlenmesini engelliyor. Aşırı rijitlik farklarını azaltın veya kısıtları gözden geçirin.', ' {nodes} düğümlerinde'],
+  ru: ['Приведение связей сокращает вклады жёсткости{where}. Из-за округления оставшуюся жёсткость определить не удаётся. Уменьшите экстремальные контрасты жёсткости или пересмотрите связи.', ' в узлах {nodes}'],
   zh: ['约束消元使刚度贡献{where}相互抵消。舍入误差导致剩余刚度无法判定。请减小过大的刚度差异或调整约束。', '在节点 {nodes} 处'],
   nl: ['Het reduceren van de koppelingen heft stijfheidsbijdragen{where} op. Door afronding kan de resterende stijfheid niet worden bepaald. Verklein extreme stijfheidsverschillen of herzie de koppelingen.', ' in knopen {nodes}'],
 };
@@ -168,6 +171,7 @@ const axialJointMechanism: Record<Locale, string> = {
   nl: 'Knoop {node} vormt een mechanisme. De knoop kan zich verplaatsen zonder de aangesloten vakwerkstaven te vervormen of de kinematische rand- en koppelvoorwaarden te schenden.',
   pt: 'Há um mecanismo no nó {node}. O nó pode se deslocar sem deformar as barras de treliça ligadas a ele e sem violar as restrições.',
   tr: '{node} düğümünde bir mekanizma var. Düğüm, bağlı kafes çubuklarını deforme etmeden ve kısıtları ihlal etmeden ötelenebilir.',
+  ru: 'В узле {node} есть механизм. Узел может перемещаться, не деформируя присоединённые стержни фермы и не нарушая закреплений.',
   zh: '节点 {node} 处存在机构。该节点可以平移，而不使相连的桁架杆产生应变，也不违反约束。',
 };
 const axialJointComponents: Record<Locale, string> = {
@@ -180,6 +184,7 @@ const axialJointComponents: Record<Locale, string> = {
   nl: 'Mogelijke bewegingscomponenten: {components}.',
   pt: 'Componentes possíveis do movimento: {components}.',
   tr: 'Olası hareket bileşenleri: {components}.',
+  ru: 'Возможные составляющие движения: {components}.',
   zh: '可能的运动分量：{components}。',
 };
 registerFeatureDictionaries(Object.fromEntries(
@@ -202,6 +207,7 @@ const frameSwingMechanism: Record<Locale, string> = {
   nl: 'Knoop {node} vormt een mechanisme. Een raamwerkstaaf kan om een vrijgegeven uiteinde draaien zonder zelf te vervormen of de opleggingen te verplaatsen.',
   pt: 'Há um mecanismo no nó {node}. Uma barra pode girar em torno de uma extremidade liberada sem se deformar nem deslocar seus apoios.',
   tr: '{node} düğümünde bir mekanizma var. Bir çubuk, şekil değiştirmeden veya mesnetlerini hareket ettirmeden mafsallı ucu etrafında dönebilir.',
+  ru: 'В узле {node} есть механизм. Стержень рамы может поворачиваться вокруг освобождённого конца без деформации и без перемещения в закреплениях.',
   zh: '节点 {node} 处存在机构。一根框架杆可绕释放端转动，杆件无应变，约束处无位移。',
 };
 registerFeatureDictionaries(Object.fromEntries(

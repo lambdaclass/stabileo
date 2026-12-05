@@ -73,7 +73,7 @@ it('links Chinese release notes that exist in the repository', () => {
   expect(existsSync(resolve(repo, `docs/releases/v${RESULTS_CHANGED_IN}.zh.md`))).toBe(true);
 });
 
-it.each(['nl', 'it'])('links %s release notes that exist in the repository', locale => {
+it.each(['nl', 'it', 'ru'])('links %s release notes that exist in the repository', locale => {
   expect(releaseNotesUrl(locale)).toBe(`https://github.com/lambdaclass/stabileo/blob/main/docs/releases/v${RESULTS_CHANGED_IN}.${locale}.md`);
   expect(existsSync(resolve(repo, `docs/releases/v${RESULTS_CHANGED_IN}.${locale}.md`))).toBe(true);
 });

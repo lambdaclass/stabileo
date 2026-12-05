@@ -51,7 +51,7 @@ const DICTS: Record<Locale, Record<string, string>> = {
 const rendered = (locale: Locale, key: string) => DICTS[locale][key] ?? DICTS.en[key];
 
 /** Where a browser in this language lands: the language once it is complete, English until then. */
-const reach = (code: 'de' | 'fr' | 'tr' | 'hu' | 'it' | 'zh' | 'nl') => (BUILD_OFFERED_LOCALES.includes(code) ? code : 'en');
+const reach = (code: 'de' | 'fr' | 'tr' | 'hu' | 'it' | 'zh' | 'nl' | 'ru') => (BUILD_OFFERED_LOCALES.includes(code) ? code : 'en');
 
 /**
  * Boot PRO with NOTHING stored — the app must decide from the browser alone.
@@ -95,7 +95,7 @@ const SMOKE_DETECTION = [
 
 /** The rest of the sweep: same assertion, outside the blocking suite. */
 const FULL_DETECTION = [
-  ['de-DE', reach('de')], ['de-AT', reach('de')], ['tr-TR', reach('tr')], ['hu-HU', reach('hu')], ['it-CH', reach('it')], ['fr-CA', reach('fr')], ['ja-JP', 'en'], ['nl-NL', reach('nl')], ['nl-BE', reach('nl')], ['nl', reach('nl')], ['zh-CN', reach('zh')], ['zh-TW', reach('zh')], ['ru-RU', 'en'],
+  ['de-DE', reach('de')], ['de-AT', reach('de')], ['tr-TR', reach('tr')], ['hu-HU', reach('hu')], ['it-CH', reach('it')], ['fr-CA', reach('fr')], ['ja-JP', 'en'], ['nl-NL', reach('nl')], ['nl-BE', reach('nl')], ['nl', reach('nl')], ['zh-CN', reach('zh')], ['zh-TW', reach('zh')], ['ru-RU', reach('ru')], ['ru', reach('ru')],
 ] as const;
 
 test.describe('@smoke the language a browser gets', () => {

@@ -12,6 +12,7 @@ const referenceScope: Record<keyof typeof strings, string> = {
   hu: 'Csak az ellenőrzött esetekre.',
   it: 'Solo per i casi verificati.',
   nl: 'Alleen voor de gecontroleerde gevallen.',
+  ru: 'Только для проверенных случаев.',
   zh: '以下误差仅适用于核验算例。',
 };
 
