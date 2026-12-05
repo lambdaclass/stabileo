@@ -136,6 +136,11 @@ engine/src/postprocess/cirsoc301_check.rs: let long = cond.ends_with("Long");
 engine/src/postprocess/cirsoc301_check.rs: let a_case = cond.starts_with("e5a");
 engine/src/postprocess/combinations.rs: first.strip_prefix("$.").unwrap_or(first)
 engine/src/result_sites/mod.rs: if DIAGNOSTIC_KEYS.contains(&key) { mode |= COLLECT }
+engine/src/bin/stabileo_ida.rs: if lower.ends_with(".lock") {
+engine/src/bin/stabileo_ida.rs: if fname.starts_with(".stabileo-idprobe-") || (fname.starts_with('.') && fname.contains(".tmp.")) {
+engine/src/bin/stabileo_ida.rs: if fname.starts_with(".stabileo-idprobe-") || (fname.starts_with('.') && fname.contains(".tmp.")) {
+engine/src/bin/stabileo_ida.rs: if !allow_v4_companion && lower.contains(".v4pair-") {
+engine/src/bin/stabileo_ida.rs: .strip_suffix("st")
 web/src/components/research/andreassen2011/TopoptPage.svelte: if (!/^[a-f0-9]{64}$/.test(manifest.build_id)) throw Error(s.failed);
 web/src/components/research/pastrana2026/FormPage.svelte: <p>{s.formPositionError}: <Sci value={Math.max(...validation.checks.filter(c => c.metric.startsWith('jax_fdm positions')).map(c => c.observed))} /> m;
 web/src/components/research/pastrana2026/FormPage.svelte: {s.formForceError}: <Sci value={Math.max(...validation.checks.filter(c => c.metric.startsWith('jax_fdm tension')).map(c => c.observed))} /> kN.</p>

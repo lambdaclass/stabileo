@@ -1,7 +1,7 @@
 //! Stabileo Native Parallel Nonlinear Dynamic & 149-EQ IDA CLI (`stabileo_ida`).
 //!
-//! Native-only binary target (`--features parallel`, non-`wasm32`). For WebAssembly
-//! builds, compile the `dedaliano-engine` library target (`--lib`).
+//! Native-only binary target (non-`wasm32`); `--features parallel` runs records on Rayon.
+//! For WebAssembly builds, compile the `dedaliano-engine` library target (`--lib`).
 //!
 //! Subcommands (generated from one authoritative command/handler table):
 //!   verify-oracle <opensees_unit_oracle.json> <catalog_149eq.bin>
@@ -29,6 +29,7 @@ mod native_cli {
         SynchronizedRoofTrace, G_ACC, IMK_CONSTITUTIVE_VARIANT, MAX_CATALOG_BYTES,
         SA_CONVENTION_DISCRETE_SAMPLE_MAX,
     };
+    #[cfg(feature = "parallel")]
     use rayon::prelude::*;
     use serde::{Deserialize, Serialize};
     use std::collections::BTreeMap;
@@ -3584,12 +3585,13 @@ mod native_cli {
         println!("\n=== 2. Auditing 20st_baseline_modal via shared bracket routine ===");
         let m20b = SmfModel2D::build(design_3bay_smf(20, "baseline")?)?;
         let cfg_20 = IdaBracketConfig::standard(7, Some(0.01))?;
-        let per_rec_20: Result<Vec<_>, String> = catalog
-            .par_iter()
-            .map(|rec| {
-                bracket_record_collapse(&m20b, rec, DampingMode::Modal { zeta: 0.05 }, &cfg_20)
-            })
-            .collect();
+        let bracket_20 = |rec: &GroundMotionRecord| {
+            bracket_record_collapse(&m20b, rec, DampingMode::Modal { zeta: 0.05 }, &cfg_20)
+        };
+        #[cfg(feature = "parallel")]
+        let per_rec_20: Result<Vec<_>, String> = catalog.par_iter().map(bracket_20).collect();
+        #[cfg(not(feature = "parallel"))]
+        let per_rec_20: Result<Vec<_>, String> = catalog.iter().map(bracket_20).collect();
         let per_rec_20 = per_rec_20?;
         let total_att_20: usize = per_rec_20.iter().map(|r| r.runs).sum();
         let total_e_ovf_20: usize = per_rec_20.iter().map(|r| r.n_energy_overflow_attempts).sum();
