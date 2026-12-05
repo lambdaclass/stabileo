@@ -2,7 +2,7 @@ import type { PostBody } from '../../types';
 
 const body: PostBody = {
   "title": "Bredt mi, Saint-Venant mı: hangi burulma teorisi geçerli ve yanlış seçimin bedeli ne",
-  "excerpt": "Üç formül, bir kesit, üç farklı sayı. Hangisinin geçerli olduğu cidara bağlıdır; ikisinin aynı anda geçerli olduğu yerde Bredt %2 ile %15 arasında düşük çıkar.",
+  "excerpt": "Tablodaki dört dairesel boruda Bredt dış yüzeydeki kesin tepe gerilmesi τₒ değerini düşük verir. Cidar kalınlığı boyunca ortalamayla karşılaştırmada payda değişir. %15 fark veren örnek ince cidar varsayımının dışındadır.",
   "blocks": [
     {
       "k": "p",
@@ -10,7 +10,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Buraya kadarı her ders kitabında var. Nadiren açıklanan şey, üçünden ikisi aynı kesite uygulandığında ne olduğudur: farklı cevaplar verirler ve fark her zaman aynı yöndedir."
+      "t": "Dairesel boruda Saint-Venant ve Cauchy aynı sonucu verir. Bredt dış yüzeydeki tepeyi küçük, et kalınlığı boyunca ortalamayı büyük verebilir."
     },
     {
       "k": "h",
@@ -20,8 +20,8 @@ const body: PostBody = {
       "k": "ul",
       "items": [
         "Cauchy, τ = T·r / Iₚ. Yalnızca dairesel kesitler için ve orada tamdır: düzlem kesitlerin düzlem kaldığı tek durumdur. Gerilme yarıçapla doğrusal olarak artar; iç yüzde en küçük, dış yüzde en büyük değerini alır.",
-        "Bredt, τ = T / (2·Aₘ·t). Kapalı ince cidarlı kesitler için. Burulma momenti, çevrelenen alanın etrafında dolaşan bir kayma akışıyla taşınır. Aₘ, cidarın dış yüzünün değil orta çizgisinin çevrelediği alandır; ikisini karıştırmak yaygın bir hatadır.",
-        "Saint-Venant, τ = T·t / J, J = (1/3)·Σb·t³ ile. Açık ince cidarlı kesitler için. Kapalı bir yol olmadığından akış kalınlık boyunca kendi üzerine dönmek zorundadır; kalınlığın küp olarak yer almasının nedeni budur."
+        "Bredt, τ = T / (2·Aₘ·t). Tek hücreli kapalı ince cidarlı kesitler için; çok hücreli kesitlerde her hücrenin kayma akışı ayrıca bulunmalıdır. Burulma momenti, çevrelenen alanın etrafında dolaşan bir kayma akışıyla taşınır. Aₘ, cidarın dış yüzünün değil orta çizgisinin çevrelediği alandır; ikisini karıştırmak yaygın bir hatadır.",
+        "Saint-Venant, τmax ≈ |T|·t / J, J = (1/3)·Σb·t³ ile. Açık ince cidarlı kesitler için. Kapalı bir yol olmadığından akış kalınlık boyunca kendi üzerine dönmek zorundadır; kalınlığın küp olarak yer almasının nedeni budur."
       ]
     },
     {
@@ -30,11 +30,11 @@ const body: PostBody = {
     },
     {
       "k": "h",
-      "t": "İkisi geçerli olduğunda uyuşmazlar"
+      "t": "Dış yüzeydeki tepe ve kalınlık boyunca ortalama"
     },
     {
       "k": "p",
-      "t": "Dairesel bir boru alalım. Cauchy geçerlidir ve tamdır. Bredt de geçerlidir: cidar kapalıdır ve çevresinde bir kayma akışı dolaşır. Ancak Bredt gerilmenin kalınlık boyunca sabit olduğunu varsayar, Cauchy'de ise gerilme yarıçapla artar. Dolayısıyla Bredt ortalamayı, Cauchy en büyük değeri verir."
+      "t": "Dairesel boruda kesin kayma gerilmesi yarıçapla doğrusal olarak artar. Bredt ince cidardaki ortalamayı yaklaşık verir. Tablodaki karşılaştırma dış yüzeydeki kesin gerilme τₒ ile yapılır."
     },
     {
       "k": "table",
@@ -78,7 +78,7 @@ const body: PostBody = {
     },
     {
       "k": "quote",
-      "t": "Hatanın işareti her zaman aynıdır: Bredt düşük çıkar."
+      "t": "t/rₘ = 0,50 için Bredt/τₒ = 0,85 ve Bredt/τortalama = 1,0625."
     },
     {
       "k": "p",
@@ -128,7 +128,7 @@ const body: PostBody = {
     },
     {
       "k": "note",
-      "t": "Çoğu zaman atlanan bir terim daha var: çarpılma. Açık bir kesit, ankastre olduğu için veya burulma momenti çubuk boyunca değiştiği için serbestçe çarpılamadığında, Saint-Venant burulmasına ek olarak çarpılma burulması ortaya çıkar. Bunu ihmal etmek de eksik bir tahmine yol açar."
+      "t": "Çarpılmanın engellenmesi boyuna normal gerilmelere ve kayma gerilmelerinin yeniden dağılmasına yol açabilir."
     },
     {
       "k": "h",
@@ -153,9 +153,9 @@ const body: PostBody = {
     {
       "k": "ol",
       "items": [
-        "Cidar kapalı bir devre oluşturuyor mu? Bredt; Aₘ orta çizgi üzerinde ölçülür.",
+        "Cidar tek bir kapalı ince cidarlı hücre oluşturuyor mu? Bredt; Aₘ orta çizgi üzerinde ölçülür. Çok hücreli kesitlerde her hücrenin kayma akışı ayrıca bulunmalıdır.",
         "Açık mı? Saint-Venant; kalınlık küp olarak girer: en kalın cidar belirleyicidir.",
-        "Dairesel mi? Cauchy ve tamdır. Bredt'i de kullanırsanız düşük çıkmasını bekleyin.",
+        "Kesit dairesel mi? Daire için kesin çözümü kullanın. Bredt tahminini kontrol edilen noktadaki gerilmeyle karşılaştırın.",
         "Çarpılma engelleniyor mu? O zaman tek başına Saint-Venant yetmez."
       ]
     },

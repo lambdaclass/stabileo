@@ -35,7 +35,7 @@ const en = {
 
 export type CqcStrings = typeof en;
 
-export const translations: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 'tr' | 'hu' | 'it' | 'zh', CqcStrings> = {
+export const translations: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 'tr' | 'hu' | 'it' | 'zh' | 'nl', CqcStrings> = {
   en,
   es: {
     srss: 'SRSS', cqc: 'CQC',
@@ -235,7 +235,7 @@ export const translations: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 'tr' | 'hu'
   checksHeading: 'Verifiche',
   tolerance: `Limite di regressione: differenza relativa ≤ ${relativeBound} per le frequenze dei due modi, la somma delle masse modali efficaci in X e, per ciascuna regola (SRSS e CQC), il taglio alla base e gli spostamenti in X dei nodi di copertura ${firstRoof} e ${secondRoof} (${checkCount} verifiche). La massima differenza relativa osservata nell’esecuzione nativa è ≈ {max}. Il limite protegge da regressioni questo piccolo problema a due coordinate ben condizionato; non è un obiettivo di precisione, e l’accordo tra solutore e forma chiusa non dice nulla sulla precisione fisica.`,
   scope: 'Ambito',
-  limitations: ['Il confronto è con la forma chiusa di questo esempio a due coordinate; l’edificio e le tabelle numeriche dell’articolo non vengono riprodotti.', 'Nessuna time-history: nessuna delle due regole è misurata rispetto a una registrazione del moto del suolo.', 'Un solo piano, nessuna risposta torsionale. Variano solo i rapporti di smorzamento offerti.'],
+  limitations: ['Il confronto è con la forma chiusa di questo esempio a due coordinate; l’edificio e le tabelle numeriche dell’articolo non vengono riprodotti.', 'Nessuna time-history: nessuna delle due regole è misurata rispetto a una registrazione del moto del suolo.', 'Un solo piano senza risposta torsionale. Variano solo i rapporti di smorzamento proposti.'],
   run: 'Ricalcola dal vivo', stop: 'Ferma', restart: 'Riavvia', running: 'Calcolo in corso…',
   replay: 'Riproduzione precalcolata (stesso solutore)', live: 'Risultato dal vivo (WASM di produzione)',
   viewer: 'Spostamento in X della copertura · mm', viewNote: 'Proiezione assonometrica nel visualizzatore di Stabileo. Deformazione ×40; l’animazione scala l’inviluppo, non è una time-history.',
@@ -270,6 +270,37 @@ export const translations: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 'tr' | 'hu'
     step: '包络显示', rule: '组合方法',
     damping: '阻尼比 ξ', dampingNote: '修改模态阻尼比 ξ：只有 CQC 通过 ρ 依赖于它；页面会针对该值重新运行生产环境的反应谱求解器和闭合解。9 项检查对应默认值 ξ = 5%。', tryDamping: '试试 ξ = 20%',
     error: '实时计算失败',
+  },
+  nl: {
+    damping: "Demping ξ",
+    dampingNote: "Alleen CQC hangt via ρ af van de modale demping ξ. De pagina herberekent het spectrum met de productiesolver en de gesloten oplossing. De 9 controles gelden voor ξ = 5%.",
+    tryDamping: "Probeer ξ = 20%",
+    srss: 'SRSS', cqc: 'CQC',
+    title: 'Dicht bij elkaar liggende eigenfrequenties: SRSS en CQC',
+    metaTitle: 'SRSS en CQC (1981) — Stabileo Research',
+    metaDescription: 'Dicht bij elkaar liggende eigenfrequenties van een gebouw vergeleken met een gesloten referentieoplossing.',
+    lead: 'Een kleine 3D-schuifgebouwidealisatie, opgelost met de modale en responsspectrum-engine van de productieversie.',
+    citation: '”, illustratie van de methode gebaseerd op',
+    model: 'Het voorbeeld', description: 'Vier ingeklemde kolommen van 3 m hoog op een plattegrond van 4 × 3 m. Elk dakknoop draagt 5 t in X. Dakrotaties en Y/Z-verplaatsingen zijn verhinderd; gelijke-X-voorwaarden koppelen elk dwarspaar. Twee axiale dakstaven koppelen de twee overgebleven coördinaten. Dit is onze illustratie van de methode, niet het oorspronkelijke gebouw uit het artikel.',
+    method: 'Gesloten referentieoplossing', equations: 'De gereduceerde matrices zijn M = diag(10, 10) t en K = [[1020, −20], [−20, 1230]] kN/m. Los det(K − ω²M) = 0 op; normeer elke vorm op eenheidsmassa. Voor Sa = 1 m/s² zijn de modale dwarskrachten aan de voet Γ²Sa. SRSS laat de kruistermen weg; CQC behoudt hun correlatie bij gelijke demping ξ = 5%.',
+    rhoSource: 'Dit is de correlatiecoëfficiënt bij gelijke demping van Wilson, Der Kiureghian en Bayo (1981), vgl. (14), p. 191; p. 190 legt uit waarom de kruistermen hun teken behouden. Het veronderstelt gelijke modale demping, een grondbeweging die lang duurt ten opzichte van de modale perioden en een breed, glad spectrum. De referentiewaarden hieronder zijn gesloten resultaten voor dit voorbeeld, geen gegevens uit tabel I van het artikel.',
+    explanation: 'Het artikel stelt CQC voor om fouten bij modale combinatie te verkleinen en valt terug op SRSS bij ver uit elkaar liggende frequenties. Hier is SRSS lager dan CQC voor de totale dwarskracht aan de voet. Dit verschil is relatief ten opzichte van de CQC-schatting, geen gemeten fout ten opzichte van een aardbevingsregistratie.',
+    referenceLabel: 'Ten opzichte van de gesloten oplossing',
+    publishedNote: 'Het gebouw en de tabellen uit het artikel worden niet gebruikt: deze pagina toetst haar eigen voorbeeld met twee vormen aan de gesloten oplossing.',
+    comparison: 'Totale dwarskracht aan de voet · kN', roofHeading: 'Omhullende van de X-verplaatsing van het dak · mm', node: 'Knoop',
+    modalHeading: 'Modale gegevens', quantity: 'Grootheid', f1: 'Frequentie 1 · Hz', f2: 'Frequentie 2 · Hz', rho: 'Modale correlatie ρ',
+    impliedNote: 'De ρ van Stabileo wordt herleid uit de eigen resultaten: ρ = (V_CQC² − V_SRSS²) / (2 V₁ V₂), waarbij Vᵢ de modale dwarskrachten aan de voet zijn.',
+    reference: 'Gesloten oplossing', result: 'Stabileo', delta: 'Verschil · %',
+    deficit: 'SRSS ten opzichte van CQC · %',
+    checksHeading: 'Controles',
+    tolerance: `Regressiegrens: het relatieve verschil moet voldoen aan ≤ ${relativeBound} voor de frequenties van beide modi, de som van de effectieve modale massa’s in X en, bij zowel SRSS als CQC, de totale dwarskracht aan de voet en de X-verplaatsingen van de dakknopen ${firstRoof} en ${secondRoof} (${checkCount} controles). Het grootste waargenomen relatieve verschil in de native berekening is ≈ {max}. De grens beschermt dit kleine, goed geconditioneerde probleem met twee coördinaten tegen regressies; het is geen nauwkeurigheidsdoel, en overeenstemming tussen solver en gesloten oplossing zegt niets over de fysieke nauwkeurigheid.`,
+    scope: 'Reikwijdte',
+    limitations: ['De vergelijking is met de gesloten oplossing van dit voorbeeld met twee coördinaten; het eigen gebouw en de numerieke tabellen van het artikel worden niet gereproduceerd.', 'Geen tijdsdomeinanalyse: geen van beide regels wordt vergeleken met een grondbewegingsregistratie.', 'Eén verdieping zonder torsierespons. Alleen de aangeboden dempingsverhoudingen variëren.'],
+    run: 'Live herberekenen', stop: 'Stoppen', restart: 'Opnieuw starten', running: 'Berekenen…',
+    replay: 'Vooraf berekende weergave (dezelfde solver)', live: 'Live resultaat (WASM van de productieversie)',
+    viewer: 'X-verplaatsing van het dak · mm', viewNote: 'Axonometrische projectie in de viewer van Stabileo. Vervorming ×40; de animatie schaalt de omhullende, het is geen tijdsdomeinanalyse.',
+    step: 'Weergave van de omhullende', rule: 'Combinatie',
+    error: 'Live berekening mislukt',
   },
 };
 

@@ -7,9 +7,11 @@
  * the three offered languages.
  */
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
+import { render } from 'svelte/server';
+import StepSketch from '../../../../components/steps/StepSketch.svelte';
+import { num, numText } from '../format';
 import { modelStore } from '../../../store/model.svelte';
 import * as wasm from '../../wasm-solver';
-import { num, numText } from '../format';
 import * as compatibility from '../truss-compatibility-solve';
 import { planeModel } from '../plane-model';
 import { solveReference } from '../reference';
@@ -479,8 +481,14 @@ describe('compatibility-matrix method, inextensible frame members', () => {
 
 it.each(['portal-frame', 'truss'])('known wrong result: #2595 — separate free force and moment residuals on %s', async name => {
   const ctx = await example(name);
-  const report = txtsOf(compat.build!(ctx)).find(text => text.key === 'steps.trusses.compat.residual');
-  expect(report?.params).toEqual({ force: expect.any(String), moment: expect.any(String) });
+  const solved = compatibility.compatSolve(ctx.pm)!;
+  const injected = vi.spyOn(compatibility, 'compatSolve').mockReturnValue({ ...solved, forceResidual: 0.12, momentResidual: 0.34 });
+  try {
+    const report = txtsOf(compat.build!(ctx)).find(text => text.key === 'steps.trusses.compat.residual');
+    expect(report?.params).toEqual({ force: '0.12', moment: '0.34' });
+  } finally {
+    injected.mockRestore();
+  }
 });
 
 it.each([
@@ -585,6 +593,53 @@ it.each([false, true])('known wrong result: #2595 — eccentric actions and a ze
   expect(blocks.some(b => b.kind === 'note' && b.text.key === 'steps.trusses.compat.residualOk')).toBe(true);
 });
 
+describe.each([false, true])('compatibility reaction sketch, inextensible %s', inextensible => {
+  it.each([0, 5e-6, -5e-6, 2e-5])('known wrong result: #2613 — retains the recovered couple %s under axial thrust', couple => {
+    const base = modelStore.addNode(0, 0), tip = modelStore.addNode(4, 0);
+    modelStore.addElement(base, tip, 'frame');
+    modelStore.addSupport(base, 'fixed');
+    modelStore.addNodalLoad(tip, 10000, 0, couple);
+    const ctx = { ...ctxNow(), options: { inextensible } };
+    expect(compat.applies(ctx)).toEqual({ ok: true });
+    const blocks = compat.build!(ctx).steps.flatMap(s => s.blocks);
+    const fig = blocks.find(b => b.kind === 'fig' && b.caption?.key === 'steps.trusses.reactionsFig');
+    if (fig?.kind !== 'fig') throw new Error('Missing reaction diagram');
+    const reactions = fig.sketch.couples?.filter(c => c.color === 'reaction') ?? [];
+    expect(reactions).toHaveLength(couple === 0 ? 0 : 1);
+    if (couple !== 0) expect(reactions[0].m).toBeCloseTo(-couple, 14);
+  });
+});
+
+describe.each([false, true])('compatibility worksheet presentation, inextensible %s', inextensible => {
+  it.each([
+    [0, '0', '0'],
+    [5e-13, '-5 \\cdot 10^{-13}', '5·10⁻¹³'],
+    [-1e-12, '10^{-12}', '1·10⁻¹²'],
+    [5e-6, '-5 \\cdot 10^{-6}', '5·10⁻⁶'],
+  ] as const)('known wrong result: #2613 — displays the applied and recovered couple %s in SVG and table', (couple, tex, magnitude) => {
+    const base = modelStore.addNode(0, 0), tip = modelStore.addNode(4, 0);
+    modelStore.addElement(base, tip, 'frame');
+    modelStore.addSupport(base, 'fixed');
+    modelStore.addNodalLoad(tip, 10000, 0, couple);
+    const ctx = { ...ctxNow(), options: { inextensible } };
+    const blocks = compat.build!(ctx).steps.flatMap(step => step.blocks);
+    const fig = blocks.find(block => block.kind === 'fig' && block.caption?.key === 'steps.trusses.reactionsFig');
+    const table = blocks.find(block => block.kind === 'table' && block.caption?.key === 'steps.trusses.reactionsCaption');
+    if (fig?.kind !== 'fig' || table?.kind !== 'table') throw new Error('Missing compatibility reactions');
+    expect(table.rows[0].at(-1)).toEqual({ tex });
+    const svg = render(StepSketch, { props: { sketch: { ...fig.sketch, forces: [] } } }).body;
+    for (const color of ['load', 'reaction']) {
+      expect(svg.includes('arrow-head c-' + color)).toBe(couple !== 0);
+    }
+    if (couple !== 0) expect(svg).toContain(magnitude + ' kN·m');
+  });
+});
+
+it('known wrong result: #2613 — formats the smallest finite worksheet value without rounding it to zero', () => {
+  expect(num(Number.MIN_VALUE)).toBe('4.941 \\cdot 10^{-324}');
+  expect(numText(-Number.MIN_VALUE)).toBe('−4.941·10⁻³²⁴');
+});
+
 describe.each([false, true])('mixed-unit compatibility worksheet, inextensible %s', inextensible => {
   it.each([
     [10000, 10, -9.999995, true],
@@ -609,6 +664,40 @@ describe.each([false, true])('mixed-unit compatibility worksheet, inextensible %
     const table = blocks.find(b => b.kind === 'table' && b.caption?.key === 'steps.trusses.reactionsCaption');
     if (table?.kind !== 'table') throw new Error('Missing reaction table');
     expect(table.rows[0].at(-1)).toEqual({ tex: num(visible ? -(fixed + free) : 0) });
+  });
+});
+
+describe.each([false, true])('compatibility worksheet with inextensible option %s', inextensible => {
+  it.each([10, -10])('known wrong result: #2613 — both sides of a midspan axial force %s', px => {
+    const base = modelStore.addNode(0, 0), tip = modelStore.addNode(4, 0);
+    const bar = modelStore.addElement(base, tip, 'frame');
+    modelStore.addSupport(base, 'fixed');
+    modelStore.addPointLoadOnElement(bar, 2, 0, { px });
+    const ctx = { ...ctxNow(), options: { inextensible } };
+    expect(compat.applies(ctx)).toEqual({ ok: true });
+    const fig = compat.build!(ctx).steps.flatMap(s => s.blocks).find(b => b.kind === 'fig' && b.sketch.diagram?.unit === 'kN');
+    expect(fig?.kind === 'fig' && fig.sketch.diagram?.members).toEqual([
+      { member: bar, values: [[0, px], [0.5, px], [0.5, 0], [1, 0]] },
+    ]);
+  });
+
+  it.each(['x', 'z'] as const)('known wrong result: #2613 — thrust cannot mask a missing %s reaction', axis => {
+    const base = modelStore.addNode(0, 0), tip = modelStore.addNode(4, 0);
+    modelStore.addElement(base, tip, 'frame');
+    modelStore.addSupport(base, 'fixed');
+    modelStore.addNodalLoad(base, axis === 'x' ? 5e-6 : 10000, axis === 'z' ? 5e-6 : 10000);
+    const ctx = { ...ctxNow(), options: { inextensible } };
+    const balanced = () => compat.build!(ctx).steps.flatMap(s => s.blocks).some(
+      b => b.kind === 'calc' && b.label?.key === 'steps.trusses.compat.globalCheck' && b.check?.includes('checkmark'));
+    expect(balanced()).toBe(true);
+    const solved = compatibility.compatSolve(ctx.pm, inextensible)!;
+    solved.reactions.get(base)![axis === 'x' ? 'rx' : 'rz'] = 0;
+    const injected = vi.spyOn(compatibility, 'compatSolve').mockReturnValue(solved);
+    try {
+      expect(balanced()).toBe(false);
+    } finally {
+      injected.mockRestore();
+    }
   });
 });
 
@@ -760,5 +849,82 @@ describe.each([false, true])('compatibility section and support results, inexten
     const incomplete = comparison();
     expect(incomplete.map(r => r.label)).toEqual(complete.map(r => r.label));
     expect(incomplete.filter(r => Number.isNaN(r.matrix))).toHaveLength(release === 'fixed' ? 2 : 1);
+  });
+});
+
+describe.each([false, true])('compatibility equilibrium by component, inextensible=%s', inextensible => {
+  it.each([false, true])('known wrong result: #2613 — check the support couple with offset node first=%s', offsetFirst => {
+    const offset = offsetFirst ? modelStore.addNode(0, 4) : undefined;
+    const base = modelStore.addNode(0, 0);
+    const tip = modelStore.addNode(4, 0);
+    modelStore.addElement(base, tip, 'frame');
+    modelStore.addElement(base, offset ?? modelStore.addNode(0, 4), 'frame');
+    modelStore.addSupport(base, 'fixed');
+    modelStore.addNodalLoad(tip, 10000, 0, 0.00002);
+    const ctx = { ...ctxNow(), options: { inextensible } };
+    const solved = compatibility.compatSolve(ctx.pm, inextensible)!;
+    const ok = () => compat.build!(ctx).steps.flatMap(s => s.blocks).some(
+      b => b.kind === 'note' && b.text.key === 'steps.trusses.compat.residualOk');
+    expect(ok()).toBe(true);
+    solved.reactions.get(base)!.my = 0;
+    const patched = vi.spyOn(compatibility, 'compatSolve').mockReturnValue(solved);
+    try {
+      expect(ok()).toBe(false);
+    } finally {
+      patched.mockRestore();
+    }
+  });
+
+  it.each(['x', 'z'] as const)('known wrong result: #2613 — a free joint checks its own %s force scale', axis => {
+    const base = modelStore.addNode(0, 0);
+    const mid = modelStore.addNode(0, 2);
+    const tip = modelStore.addNode(0, 4);
+    modelStore.addElement(base, mid, 'frame');
+    modelStore.addElement(mid, tip, 'frame');
+    modelStore.addSupport(base, 'fixed');
+    modelStore.addNodalLoad(base, axis === 'z' ? 10000 : 0, axis === 'x' ? 10000 : 0);
+    const ctx = { ...ctxNow(), options: { inextensible } };
+    const solved = compatibility.compatSolve(ctx.pm, inextensible)!;
+    const ok = () => compat.build!(ctx).steps.flatMap(s => s.blocks).some(
+      b => b.kind === 'note' && b.text.key === 'steps.trusses.compat.residualOk');
+    expect(ok()).toBe(true);
+    const bar = [...solved.ends.values()][1];
+    if (axis === 'z') bar.Ni = bar.Nj = 0.005;
+    else { bar.Vi = 0.005; bar.Vj = -0.005; }
+    const patched = vi.spyOn(compatibility, 'compatSolve').mockReturnValue(solved);
+    try {
+      expect(ok()).toBe(false);
+    } finally {
+      patched.mockRestore();
+    }
+  });
+
+  it.each([
+    ['x', 0.005, false], ['z', 0.005, false], ['x', 0.99e-6, true], ['z', 0.99e-6, true], ['x', 1e-6, false], ['z', 1e-6, false],
+  ] as const)('known wrong result: #2613 — a support load along %s does not mask a free-joint residual of %s kN', (axis, error, ok) => {
+    const base = modelStore.addNode(0, 0);
+    const mid = modelStore.addNode(0, 2);
+    const tip = modelStore.addNode(0, 4);
+    modelStore.addElement(base, mid, 'frame');
+    modelStore.addElement(mid, tip, 'frame');
+    modelStore.addSupport(base, 'fixed');
+    modelStore.addNodalLoad(base, axis === 'x' ? 10000 : 0, axis === 'z' ? 10000 : 0);
+    const ctx = { ...ctxNow(), options: { inextensible } };
+    const solved = compatibility.compatSolve(ctx.pm, inextensible)!;
+    const blocks = () => compat.build!(ctx).steps.flatMap(s => s.blocks);
+    const okNote = () => blocks().some(b => b.kind === 'note' && b.text.key === 'steps.trusses.compat.residualOk');
+    expect(okNote()).toBe(true);
+    const reaction = solved.reactions.get(base)!;
+    expect(Math.abs(axis === 'x' ? reaction.rx : reaction.rz)).toBeCloseTo(10000, 6);
+    const bar = [...solved.ends.values()][1];
+    if (axis === 'z') bar.Ni = bar.Nj = error;
+    else { bar.Vi = error; bar.Vj = -error; }
+    const patched = vi.spyOn(compatibility, 'compatSolve').mockReturnValue(solved);
+    try {
+      expect(okNote()).toBe(ok);
+      expect(blocks().some(b => b.kind === 'note' && b.text.key === 'steps.trusses.compat.residualBad')).toBe(!ok);
+    } finally {
+      patched.mockRestore();
+    }
   });
 });

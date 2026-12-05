@@ -315,7 +315,7 @@
 
   <!-- Point forces (loads, reactions, unknowns). -->
   {#each sketch.forces ?? [] as f}
-    {#if Math.hypot(f.fx, f.fz) > 1e-12}
+    {#if Math.hypot(f.fx, f.fz) > 0}
       {@const a = arrowPath(P(f.x, f.z), sdir(f.fx, f.fz))}
       <path d={a.line} class="arrow-line {cls(f.color, 'load')}" class:dashed={f.dashed} />
       <path d={a.head} class="arrow-head {cls(f.color, 'load')}" />
@@ -325,7 +325,7 @@
 
   <!-- Couples. -->
   {#each sketch.couples ?? [] as c}
-    {#if Math.abs(c.m) > 1e-12}
+    {#if Math.abs(c.m) > 0}
       {@const g = coupleArc(P(c.x, c.z), c.m > 0)}
       <path d={g.arc} class="arrow-line {cls(c.color, 'moment')}" class:dashed={c.dashed} fill="none" />
       <path d={g.head} class="arrow-head {cls(c.color, 'moment')}" />
