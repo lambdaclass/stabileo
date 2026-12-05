@@ -18,6 +18,7 @@ import { ec3Class, ec3Curves, ec3CurveLt } from './ec3-classify';
 import { ec3MomentFactors } from './ec3-moment-factors';
 import { ec3OpenProps, ncrFlexuralTorsional, type OpenProps } from './ec3-open-shapes';
 import { bentUnbraced, generalMethod, utilization, type GeneralMethod } from './ec3-general-method';
+import { num as decimals } from '../../../steel-sheets/format';
 import { N, PA, gov, upScaled, type CheckKind, type CheckReading, type MemberContext, type OtherCode, type StationBound3D } from './types';
 import type { CheckRow } from '../../../design-contract';
 import { statusOfRatio } from '../../../design-contract/status';
@@ -240,13 +241,8 @@ function ec3LtbUnchecked(ctx: MemberContext, d: StationTuple): string | null {
   return g && !g.gm ? 'otherCodes.check.ec3LtbOpen' : null;
 }
 
-/** Where an element lies on the member 6.3.4 analysed: its run, else itself. */
-function placeOf(ctx: MemberContext): { from: number; to: number } {
-  const run = ctx.run, i = run ? run.ids.indexOf(ctx.elementId) : -1;
-  if (run && i >= 0) return { from: run.offsets[i]!, to: run.offsets[i]! + run.lengths[i]! };
-  const L = Math.max(0, ...(ctx.tuples ?? ctx.demands).filter((d) => d.stationT > 0).map((d) => d.stationX / d.stationT));
-  return { from: 0, to: L };
-}
+/** A flange's holds as the working writes them, in the reader's decimals. */
+const holdsText = (hs: Array<number | [number, number]>) => hs.map((h) => (Array.isArray(h) ? `${decimals(h[0], 2)}–${decimals(h[1], 2)}` : decimals(h, 2))).join('; ');
 
 /** The 6.3.4 part of a demand, with its working. */
 function ec3GeneralPart(ctx: MemberContext, d: StationTuple) {
@@ -257,9 +253,9 @@ function ec3GeneralPart(ctx: MemberContext, d: StationTuple) {
   const r = (x: number, k: number) => Math.round(x * 10 ** k) / 10 ** k;
   return [{
     kind: 'lateralTorsional' as const, clause: '6.3.4', ratio: u / gm.chi,
-    ...(gm.alphaCr !== null && gm.mode.points.length ? { mode: { ...gm.mode, ...placeOf(ctx) } } : {}),
+    ...(gm.alphaCr !== null && gm.mode.points.length && gm.place.has(ctx.elementId) ? { mode: { ...gm.mode, ...gm.place.get(ctx.elementId)! } } : {}),
     steps: [
-      { key: 'ec3.g.model', params: { n: gm.elements, top: gm.holds.top, bottom: gm.holds.bottom, orient: { key: `ec3.g.${gm.orientation}` } } },
+      { key: 'ec3.g.model', params: { n: gm.elements, top: holdsText(gm.holds.top), bottom: holdsText(gm.holds.bottom), orient: { key: `ec3.g.${gm.orientation}` } } },
       gm.compressed ? { key: 'ec3.g.ult', params: { chiIn: r(gm.chiIn, 3), aUlt: r(gm.alphaUlt, 3) } } : { key: 'ec3.g.ultBending', params: { aUlt: r(gm.alphaUlt, 3) } },
       gm.alphaCr === null ? { key: 'ec3.g.noBuckling', params: {} } : { key: 'ec3.g.cr', params: { aCr: r(gm.alphaCr, 3), lam: r(gm.lambda, 3), chi: r(gm.chi, 3) } },
       { key: 'ec3.g.check', params: { u: r(u, 3), chi: r(gm.chi, 3), ratio: r(u / gm.chi, 3) } },
