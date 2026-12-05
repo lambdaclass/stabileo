@@ -2,7 +2,7 @@ import { physicalFootprintGrid } from '../model/building/physical-footprint-grid
 import { cellPressureDefinitions, hasLocalCellProperties, pressureFollowsMesh } from '../model/physical/mesh-cell-fields';
 import { scenarioSurfaceIntentOf } from '../engine/accounting-source';
 import { unifiedPlates } from '../features';
-import { arcEdgeBetween as modelArcEdgeBetween, physicalPlateProblems, plateMeshGeometry, plateMeshInventoryHolds, type PlateStatus } from '../model/physical/plate-analysis';
+import { arcEdgeBetween as modelArcEdgeBetween, detachedShells, physicalPlateProblems, plateMeshGeometry, plateMeshInventoryHolds, type PlateStatus } from '../model/physical/plate-analysis';
 import { plateRemeshMessage, wallSlabRefusal } from '../engine/plate-analysis-refusal';
 /**
  * Physical plates in the model (`model/physical/plate.ts`): made from an outline, meshed on demand
@@ -123,7 +123,7 @@ export const arcEdgeBetween = (a: number, b: number) => modelArcEdgeBetween(mode
  * shells on its outline are points the mesh passes through, so neighbouring meshes meet node to
  * node.
  */
-let sharedMemo: { key: unknown[]; owned: Set<number>; shellNodes: Map<number, number>; chains: Array<[number, number]> } | null = null;
+let sharedMemo: { key: unknown[]; owned: Set<number>; shellNodes: Map<number, number>; chains: Array<[number, number]>; detached: Set<string> } | null = null;
 
 /** What every plate's features read from the whole model, computed once per state of it. */
 function sharedFeatures() {
@@ -133,9 +133,11 @@ function sharedFeatures() {
   if (sharedMemo && sharedMemo.key.every((k, i) => k === key[i])) return sharedMemo;
   const owned = new Set<number>();
   for (const g of m.groups.values()) if (plateSurfaceOf(g)) for (const n of plateLoops(g).owned) owned.add(n);
+  const detached = detachedShells(m);
   const shellNodes = new Map<number, number>();
-  for (const sh of [...modelStore.quads.values(), ...modelStore.plates.values()]) for (const n of sh.nodes) shellNodes.set(n, (shellNodes.get(n) ?? 0) + 1);
-  sharedMemo = { key, owned, shellNodes, chains: memberChains(plateModel(), owned) };
+  for (const sh of modelStore.quads.values()) if (!detached.has(`q${sh.id}`)) for (const n of sh.nodes) shellNodes.set(n, (shellNodes.get(n) ?? 0) + 1);
+  for (const sh of modelStore.plates.values()) if (!detached.has(`p${sh.id}`)) for (const n of sh.nodes) shellNodes.set(n, (shellNodes.get(n) ?? 0) + 1);
+  sharedMemo = { key, owned, shellNodes, chains: memberChains(plateModel(), owned), detached };
   return sharedMemo;
 }
 
@@ -1325,10 +1327,11 @@ function* conformingMeshes(plans: readonly PlateMeshPlan[], report: PlateMeshRep
   const specs = new Map(participating.map(p => [p.id, p.spec]));
   const entries = physicalPlates();
   const shellOwners = new Map(entries.flatMap(e => plateShellKeys(e.id).map(key => [key, e.id] as const)));
+  const detached = sharedFeatures().detached;
   const shells = [
     ...[...modelStore.quads.values()].map(shell => ({ key: `q${shell.id}`, nodes: shell.nodes })),
     ...[...modelStore.plates.values()].map(shell => ({ key: `p${shell.id}`, nodes: shell.nodes })),
-  ];
+  ].filter(shell => !detached.has(shell.key));
   const weld = weldTolerance();
   const index = planIndex();
   while (specs.size) {
