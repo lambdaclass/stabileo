@@ -221,10 +221,35 @@ describe('#2670 the roof plans pick their cases through gravityTerms, a load car
     expect(sets[0]!.names.roof).toBe('D + L + L comp + Lr');
   });
 
-  it('refuses, naming the reference case, where a second composite also takes it', () => {
+  it('reads the reference once where a second composite takes exactly the same loads at factor 1', () => {
+    const once = roofServiceGroups(false);
     const twice = modelStore.addLoadCase('L twice', 'L');
     modelStore.updateLoadCaseFields(twice, { includes: [{ caseId: ref, factor: 1 }] });
     perCase.set(twice, solved(-3));
+    const { sets, refusal } = roofServiceGroups(false);
+    expect(refusal).toBeUndefined();
+    expect(sets).toEqual(once.sets);
+    const [d, l, c, r, t] = [1, 2, comp, lr, twice].map((id) => uz(perCase.get(id)));
+    expect(t).not.toBe(0);
+    expect(uz(sets[0]!.results.live)).toBeCloseTo(d! + DEFAULT_SUSTAINED * (l! + c!), 12);
+    expect(uz(sets[0]!.results.live)).not.toBeCloseTo(d! + DEFAULT_SUSTAINED * (l! + c! + t!), 6);
+    expect(uz(sets[0]!.results.roof)).toBeCloseTo(d! + l! + c! + r!, 12);
+  });
+
+  it('refuses, naming the reference case, where a second composite takes it with other loads', () => {
+    const other = modelStore.addLoadCase('L other', 'L');
+    modelStore.addDistributedLoad3D(modelStore.elements.values().next().value!.id, 0, 0, -1, -1, undefined, undefined, other);
+    modelStore.updateLoadCaseFields(other, { reference: true });
+    const twice = modelStore.addLoadCase('L twice', 'L');
+    modelStore.updateLoadCaseFields(twice, { includes: [{ caseId: ref, factor: 1 }, { caseId: other, factor: 1 }] });
+    perCase.set(twice, solved(-4));
+    expect(roofServiceGroups(false)).toEqual({ sets: [], refusal: { cases: ['L ref'], composite: true } });
+  });
+
+  it('refuses, naming the reference case, where a second composite takes it at another factor', () => {
+    const half = modelStore.addLoadCase('L half', 'L');
+    modelStore.updateLoadCaseFields(half, { includes: [{ caseId: ref, factor: 0.5 }] });
+    perCase.set(half, solved(-1.5));
     expect(roofServiceGroups(false)).toEqual({ sets: [], refusal: { cases: ['L ref'], composite: true } });
   });
 
