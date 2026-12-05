@@ -10,13 +10,13 @@ import { uiStore } from '../../store/ui.svelte';
 import '../../store';
 import { initSolver } from '../../engine/wasm-solver';
 import { destroyPool, setWorkerFactoryForTests, type WorkerLike } from '../../engine/solver-pool';
-import { runBridgeJobInWorker } from '../jobs';
+import { runBridgeJobInWorker, type BridgeEngine } from '../jobs';
 import { applyBridge } from '../apply';
 import { analyzeBridge, type BridgeResults } from '../analysis';
 import { defaultBridgeSpec } from '../spec';
 
 const NAMES = { DC1: 'a', DC2: 'b', DC3: 'c', DW: 'd', PS: 'e', PSLT: 'f', TU: 'g', BR: 'h' };
-let wasm: Record<string, unknown> = {};
+let engine: BridgeEngine = {};
 
 class InProcessWorker implements WorkerLike {
   onmessage: ((e: MessageEvent) => void) | null = null;
@@ -31,7 +31,7 @@ class InProcessWorker implements WorkerLike {
     InProcessWorker.inFlight++; InProcessWorker.jobs++;
     setTimeout(() => {
       let reply: Record<string, unknown>;
-      try { reply = { result: runBridgeJobInWorker(msg.type, msg.input, wasm) }; } catch (e) { reply = { error: String(e) }; }
+      try { reply = { result: runBridgeJobInWorker(msg.type, msg.input, engine) }; } catch (e) { reply = { error: String(e) }; }
       this.warm = true;
       InProcessWorker.inFlight--;
       this.onmessage?.({ data: { type: 'result', id: msg.id, ...reply } } as MessageEvent);
@@ -40,7 +40,11 @@ class InProcessWorker implements WorkerLike {
   terminate(): void { /* in process */ }
 }
 
-beforeAll(async () => { await initSolver(); wasm = (await import('../../wasm/dedaliano_engine.js')) as unknown as Record<string, unknown>; });
+beforeAll(async () => {
+  await initSolver();
+  const wasm = (await import('../../wasm/dedaliano_engine.js')) as unknown as Record<string, BridgeEngine[keyof BridgeEngine]>;
+  engine = { influenceMatrix3D: wasm.compute_influence_matrix_3d as BridgeEngine['influenceMatrix3D'], multiCase3D: wasm.solve_multi_case_3d as BridgeEngine['multiCase3D'] };
+});
 beforeEach(() => { historyStore.clear(); uiStore.analysisMode = 'pro'; modelStore.clear(); InProcessWorker.inFlight = 0; InProcessWorker.coldOverlaps = 0; InProcessWorker.jobs = 0; });
 afterEach(() => { setWorkerFactoryForTests(null); destroyPool(); });
 
