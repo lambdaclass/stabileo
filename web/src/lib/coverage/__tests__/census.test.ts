@@ -90,6 +90,7 @@ describe('the coverage page', () => {
         expect(labels.areas[area], `${l} ${area}`).toBeTruthy();
         expect(labels.units[area], `${l} ${area}`).toContain('{n}');
       }
+      for (const key of ['available', 'review', 'planned', 'none', 'map', 'mapNote'] as const) expect(labels[key].trim(), `${l} ${key}`).not.toBe('');
     }
   });
 });

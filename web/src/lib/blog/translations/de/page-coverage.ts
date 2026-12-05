@@ -28,7 +28,10 @@ const body: StandingPage['i18n']['en'] = {
         },
         "available": "Verfügbar",
         "review": "Unterwegs",
-        "planned": "Geplant"
+        "planned": "Geplant",
+        "none": "Noch nicht abgedeckt",
+        "map": "Auf der Karte ansehen",
+        "mapNote": "Jedes Land zeigt den besten Stand dessen, was es hat. Eine Sprache färbt die Länder, in denen sie Amtssprache ist. EN-Normen werden mit den empfohlenen Werten angewendet; von den nationalen Anhängen ist bisher nur der britische enthalten."
       }
     },
     {

@@ -391,6 +391,14 @@ test.describe('blog', () => {
     await expect(page.locator('[data-area="steel"] [data-state="available"]')).toContainText('CIRSOC 301-2018');
     await expect(page.locator('[data-area="sections"] .coverage-total')).toHaveText(/^[\d,]+ sections$/);
 
+    const map = page.locator('[data-testid="coverage-map"]');
+    await expect(map.locator('path[data-country="AR"]')).toHaveAttribute('fill', 'var(--cov-available)');
+    await expect(map.locator('path[data-country="JP"]')).not.toHaveAttribute('fill', 'var(--wm-empty)');
+    await page.locator('[data-area-option="concrete"]').click();
+    await expect(page.locator('[data-area-option="concrete"]')).toHaveAttribute('aria-checked', 'true');
+    await expect(map.locator('path[data-country="FR"]')).toHaveAttribute('fill', 'var(--cov-available)');
+    await expect(map.locator('path[data-country="JP"]')).toHaveAttribute('fill', 'var(--wm-empty)');
+
     await boot(page, '/es/coverage/', 'es');
     await expect(page.locator('[data-area="languages"] [data-state="available"]')).toContainText('Inglés');
     await expect(page.locator('[data-area="sections"] [data-state="available"]')).toContainText('Argentina');

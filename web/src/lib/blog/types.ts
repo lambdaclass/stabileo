@@ -45,7 +45,7 @@ export type Block =
    */
   | { k: 'embed'; query: string; label: string; mode?: 'basic' | 'pro' }
   /** The live panel of what Stabileo covers, counted from its registries at build time. `units` carry `{n}`. */
-  | { k: 'coverage'; labels: { areas: Record<CoverageArea, string>; units: Record<CoverageArea, string>; available: string; review: string; planned: string } }
+  | { k: 'coverage'; labels: { areas: Record<CoverageArea, string>; units: Record<CoverageArea, string>; available: string; review: string; planned: string; none: string; map: string; mapNote: string } }
   /** A link that opens the editor on a model in a new tab: `/app/<mode>?<query>`. */
   | { k: 'app'; query: string; label: string; t: string; mode?: 'basic' | 'pro' }
   /**

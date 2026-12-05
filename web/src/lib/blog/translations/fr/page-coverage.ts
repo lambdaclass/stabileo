@@ -28,7 +28,10 @@ const body: StandingPage['i18n']['en'] = {
         },
         "available": "Disponible",
         "review": "En route",
-        "planned": "Prévu"
+        "planned": "Prévu",
+        "none": "Pas encore couvert",
+        "map": "Voir sur la carte",
+        "mapNote": "Chaque pays prend le meilleur état de ce qu’il a. Une langue colore les pays où elle est officielle. Les normes EN sont appliquées avec les valeurs recommandées ; parmi les annexes nationales, seule celle du Royaume-Uni est disponible pour l’instant."
       }
     },
     {

@@ -28,7 +28,10 @@ const body: StandingPage['i18n']['en'] = {
         },
         "available": "Elérhető",
         "review": "Úton",
-        "planned": "Tervezett"
+        "planned": "Tervezett",
+        "none": "Még nincs lefedve",
+        "map": "Megtekintés a térképen",
+        "mapNote": "Minden ország a meglévő tartalmai közül a legjobb állapotot kapja. Egy nyelv azokat az országokat színezi, ahol hivatalos. Az EN szabványokat az ajánlott értékekkel alkalmazzuk; a nemzeti mellékletek közül egyelőre csak az egyesült királyságbeli érhető el."
       }
     },
     {

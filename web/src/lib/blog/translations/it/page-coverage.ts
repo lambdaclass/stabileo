@@ -28,7 +28,10 @@ const body: StandingPage['i18n']['en'] = {
         },
         "available": "Disponibile",
         "review": "In arrivo",
-        "planned": "Pianificato"
+        "planned": "Pianificato",
+        "none": "Non ancora coperto",
+        "map": "Vedi sulla mappa",
+        "mapNote": "Ogni paese prende lo stato migliore di ciò che ha. Una lingua colora i paesi in cui è ufficiale. Le norme EN si applicano con i valori raccomandati; degli allegati nazionali, per ora c’è solo quello del Regno Unito."
       }
     },
     {

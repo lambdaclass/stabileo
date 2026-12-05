@@ -28,7 +28,10 @@ const body: StandingPage['i18n']['en'] = {
         },
         "available": "Kullanılabilir",
         "review": "Yolda",
-        "planned": "Planlandı"
+        "planned": "Planlandı",
+        "none": "Henüz kapsanmıyor",
+        "map": "Haritada gör",
+        "mapNote": "Her ülke, sahip olduklarının en iyi durumunu alır. Bir dil, resmî dil olduğu ülkeleri boyar. EN standartları önerilen değerlerle uygulanır; ulusal eklerden şimdilik yalnızca Birleşik Krallık’ınki var."
       }
     },
     {
