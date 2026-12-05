@@ -40,6 +40,7 @@ import nl from '../src/lib/i18n/locales/full/nl';
 import ruFull from '../src/lib/i18n/locales/full/ru';
 import idFull from '../src/lib/i18n/locales/full/id';
 import jaFull from '../src/lib/i18n/locales/full/ja';
+import viFull from '../src/lib/i18n/locales/full/vi';
 import type { Locale } from '../src/lib/i18n/offered';
 import type { Page } from '@playwright/test';
 
@@ -47,7 +48,7 @@ const DICTS: Record<Locale, Record<string, string>> = {
   en: en as unknown as Record<string, string>,
   es: es as unknown as Record<string, string>,
   pt: pt as unknown as Record<string, string>,
-  de, fr, tr, hu, it: itFull, zh, nl, ru: ruFull, id: idFull, ja: jaFull,
+  de, fr, tr, hu, it: itFull, zh, nl, ru: ruFull, id: idFull, ja: jaFull, vi: viFull,
 };
 
 /** What a key renders as in a language: a language still being translated shows the English for what it lacks. */
