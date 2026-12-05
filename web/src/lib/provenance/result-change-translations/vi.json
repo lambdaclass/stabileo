@@ -1818,5 +1818,509 @@
   "unused-material-thermal-coefficient": {
     "explanation": "Hệ số giãn nở nhiệt (1/°C): |α| < 10⁻³ 1/°C.",
     "title": "Kiểm tra đơn vị của hệ số giãn nở nhiệt ngoài phạm vi"
+  },
+  "aci-wall-column-tie-diameter": {
+    "title": "Đường kính đai tường và cột theo ACI",
+    "explanation": "Kiểm tra lại đai biên của tường và đai cột có thanh lớn theo ACI 318-19."
+  },
+  "adopted-column-interaction": {
+    "title": "Tương tác của thép cột đã chọn",
+    "explanation": "Tạo lại bảng tính cột để kiểm tra bố trí thực tế và nội lực chi phối."
+  },
+  "adopted-column-tie-spacing": {
+    "title": "Khoảng cách tối thiểu của đai cột đã chọn",
+    "explanation": "Kiểm tra đai cột đã chọn theo khoảng cách tối thiểu của dự án và giá trị tối đa áp dụng."
+  },
+  "ambiguous-panel-snow": {
+    "title": "Tuyết trên ô sàn có độ dốc mái chưa xác định",
+    "explanation": "Khi không xác định được mặt phẳng mái phía trên một ô sàn chịu tải, việc tạo tuyết tự động sẽ dừng. Hãy xem lại các trường hợp tuyết trước đây cho các ô sàn được mái dốc che một phần."
+  },
+  "asce-mean-roof-height": {
+    "title": "Áp lực gió ASCE tại chiều cao mái trung bình",
+    "explanation": "Tạo lại các trường hợp gió ASCE cho mái dốc. Áp lực tham chiếu nay dùng trung bình chiều cao mép mái và đỉnh mái tính từ chân công trình."
+  },
+  "asce-one-way-slab-area": {
+    "title": "Diện tích chịu tải của sàn một phương theo ASCE",
+    "explanation": "Kiểm tra nhịp của mỗi sàn một phương và tạo lại tải sàn và tải mái có người sử dụng đã dùng giảm hoạt tải."
+  },
+  "asce-roof-minimum-snow": {
+    "title": "Tuyết tối thiểu trên mái theo ASCE",
+    "explanation": "Tạo lại tuyết mái và chạy lại các tổ hợp. Áp lực tối thiểu dùng độ dốc toàn mặt trên mái dốc và dây cung từ mép mái đến đỉnh trên mái cong."
+  },
+  "asce-seismic-system-eligibility": {
+    "title": "Điều kiện áp dụng hệ kháng chấn theo ASCE",
+    "explanation": "Kiểm tra hệ kháng chấn, cấp và chiều cao theo Bảng 12.2-1 và tạo lại các trường hợp động đất Hoa Kỳ."
+  },
+  "beam-adopted-reinforcement": {
+    "title": "Kiểm tra cốt thép dầm đã chọn",
+    "explanation": "Xem lại khoảng cách thanh ngoài cùng, nhánh cốt đai và mọi thép thành dầm hoặc thép cánh cần thiết."
+  },
+  "beam-chord-deflection": {
+    "title": "Độ võng dầm giữa các điểm mô men",
+    "explanation": "Tính lại độ võng sử dụng từ các biểu đồ mô men đã lưu, kể cả công xôn và tải tập trung lệch tâm."
+  },
+  "beam-cutoff-section-shear": {
+    "title": "Khả năng chịu cắt tại đầu thanh thép dầm",
+    "explanation": "Tạo lại cấu tạo dầm. Lực cắt ở vị trí xa có thể làm thay đổi việc một thanh có được phép kết thúc hay không. Kiểm tra nay dùng tiết diện và cốt đai cục bộ. Kiểm tra điểm cắt theo từng thanh đã đặt qua các nút nơi thanh được hợp nhất. Hãy kiểm tra lại cả các thanh mới được rút ngắn hoặc khóa. Phép tính ghép cặp lực cắt với lực dọc và kiểm tra cốt đai bổ sung dọc thanh bị cắt."
+  },
+  "beam-line-verification-coverage": {
+    "title": "Kiểm tra các tuyến dầm liên tục",
+    "explanation": "Xem lại mức độ bao phủ nội lực của mỗi nhịp, thép treo nhận tải và mức sử dụng chi phối."
+  },
+  "beam-member-minimum": {
+    "title": "Thép tối thiểu của dầm trên toàn thanh",
+    "explanation": "Kiểm tra lại cốt thép dầm đã lưu. Mức tối thiểu giảm yêu cầu có thép dư tại mọi tiết diện của thanh."
+  },
+  "beam-station-verification": {
+    "title": "Kiểm tra dầm tại các điểm đồng thời",
+    "explanation": "Tính lại bảng tính dầm và kiểm tra điểm chi phối cùng cốt thép cuối cùng."
+  },
+  "beam-stock-cuts": {
+    "title": "Các đoạn cắt gia công riêng cho thanh có mối nối",
+    "explanation": "Tạo lại bảng thống kê, sổ tính và tệp BF2D trước khi gia công."
+  },
+  "bulk-load-and-constraint-edits": {
+    "title": "Xem lại tải trọng và ràng buộc sau khi sửa theo nhóm",
+    "explanation": "Một lần sửa theo nhóm có thể khôi phục tải trọng hoặc ràng buộc đã xóa, hoặc làm mất giá trị tải đã thay đổi. Hãy kiểm tra tải trọng, trường hợp và các đầu ràng buộc đã lưu so với mô hình dự định và chạy lại phân tích."
+  },
+  "bvbs-large-bar-mandrel": {
+    "title": "Đường kính uốn BVBS cho thanh lớn",
+    "explanation": "Xem lại đường kính uốn của thanh lớn và tạo lại tệp máy trước khi gia công."
+  },
+  "closed-pier-section": {
+    "title": "Lỗ mở của trụ vách kín",
+    "explanation": "Nếu một trụ vách kín được kiểm tra như đa giác, hãy tính lại khả năng chịu lực với các lỗ mở bên trong."
+  },
+  "column-actual-bar-spacing": {
+    "title": "Khoảng cách thanh cột hỗn hợp",
+    "explanation": "Kiểm tra lại các đường kính hỗn hợp và sự thẳng hàng của các thanh cột bên trong."
+  },
+  "column-end-zone-limits": {
+    "title": "Kích thước vùng đầu cột",
+    "explanation": "Tạo lại các cột có đai đầu cột dày hơn. Việc làm tròn có thể rút ngắn vùng yêu cầu hoặc tăng khoảng cách cho phép."
+  },
+  "column-mixed-splice": {
+    "title": "Mối nối cột giữa các thanh khác nhau",
+    "explanation": "Kiểm tra lại chiều dài nối chồng nơi đường kính thép cột thay đổi giữa các tầng."
+  },
+  "column-stock-dowel-anchorage": {
+    "title": "Nối chồng thanh nguyên của cột và neo thép chờ",
+    "explanation": "Tạo lại bảng thống kê cột và kiểm tra neo bên dưới nút."
+  },
+  "column-sway-moment-review": {
+    "title": "Kiểm tra mô men chuyển vị ngang của cột",
+    "explanation": "So sánh mô men thiết kế bậc nhất và bậc hai tại cùng một đầu và quanh cùng một trục. Kiểm tra lại hệ số khuếch đại chi phối."
+  },
+  "column-sway-stability": {
+    "title": "Ổn định và khuếch đại chuyển vị ngang của cột",
+    "explanation": "Kiểm tra lại các cột trong tầng có chuyển vị ngang. Dùng đầy đủ hệ số khuếch đại ổn định và xử lý mất ổn định tầng trước khi kiểm tra khả năng chịu lực tiết diện."
+  },
+  "column-tie-zones": {
+    "title": "Đai cột tại mặt nút và ranh giới vùng",
+    "explanation": "Tạo lại mặt đứng cột và bảng thống kê thép. Kiểm tra đai đầu cột tại mặt nút và ranh giới vùng bó."
+  },
+  "common-stair-occupancy": {
+    "title": "Công năng cầu thang chung",
+    "explanation": "Kiểm tra hoạt tải trên mỗi vế thang và chiếu nghỉ và kiểm tra tải tập trung trên bậc trước khi dùng kết quả cầu thang."
+  },
+  "continuous-beam-final-cage": {
+    "title": "Lồng thép cuối cùng của dầm liên tục",
+    "explanation": "Lập lại bảng tính dầm và bảng cắt thép cho đai kín cuối cùng và khoảng hở giữa các thanh."
+  },
+  "cracked-deflection-governing-set": {
+    "title": "Độ võng dầm nứt dưới tập tải sử dụng chi phối",
+    "explanation": "Kiểm tra lại độ võng dầm bê tông cốt thép. Dầm nứt trước đây được đọc dưới tập tải sử dụng có độ võng toàn phần lớn nhất, rồi nhân với Ig/Ie. Nay mỗi tập tải sử dụng được đọc trên tiết diện nứt riêng và độ võng dài hạn lớn nhất chi phối."
+  },
+  "default-covers-table-20-5-1-3-1": {
+    "title": "Lớp bảo vệ mặc định theo CIRSOC 201-2025 Bảng 20.5.1.3.1: 30 mm cho dầm và cột, 55 mm dưới móng",
+    "explanation": "Với dự án dùng lớp bảo vệ mặc định, các giá trị là 30 mm cho dầm và cột, 25 mm cho sàn và tường và 55 mm dưới móng. Lớp bảo vệ dầm và cột lớn hơn làm giảm chiều cao làm việc. Hãy xem lại khả năng chịu uốn và cắt đã tính lại cho mỗi tiết diện. Các lớp bảo vệ khai báo tường minh được giữ nguyên."
+  },
+  "deferred-panel-connectivity": {
+    "title": "Hình học và liên kết của sàn hoãn chia lưới",
+    "explanation": "Sau khi đơn giản hóa ô sàn hoặc chia lưới lại theo tiết diện cột, hãy so sánh đường viền sàn, lỗ mở, tải trọng tác dụng và liên kết nút với mô hình trước. Khôi phục hình học hoặc liên kết bị thiếu trước khi giải lại."
+  },
+  "deferred-slab-cell-edits": {
+    "title": "Sửa ô trên sàn hoãn chia lưới",
+    "explanation": "Nếu sàn này được đơn giản hóa hoặc chia lưới lại theo tiết diện cột, hãy kiểm tra tải vỏ và độ lệch của nó so với mô hình trước khi đơn giản hóa."
+  },
+  "deferred-slab-resizing": {
+    "title": "Lưới sàn hoãn chia giữa các vòng thiết kế",
+    "explanation": "Lặp lại việc điều chỉnh kích thước thiết kế nếu một sàn được lưu để chia lưới ở lần phân tích tiếp theo."
+  },
+  "directional-floor-plan-area": {
+    "title": "Tải sàn có hướng trên diện tích ngang",
+    "explanation": "Tạo lại tải sàn có hướng trên các vỏ nghiêng và kiểm tra hợp lực ngang của chúng."
+  },
+  "drawn-quad-formulation": {
+    "title": "Công thức phần tử của vỏ tứ giác được vẽ",
+    "explanation": "Một bản dựng tích hợp với cấu hình bị tắt có thể tự động chọn công thức phần tử cong. Hãy xem lại công thức của các vỏ vênh đã lưu và chạy lại phân tích."
+  },
+  "ec-empirical-period-height": {
+    "title": "Phạm vi chiều cao cho chu kỳ thực nghiệm Eurocode",
+    "explanation": "Xem lại tổng chiều cao công trình. Trên 40 m, hãy nhập chu kỳ được xác định độc lập và tạo lại các trường hợp động đất."
+  },
+  "ec-facade-wind-strips": {
+    "title": "Lực gió lên mặt tiền theo cao độ theo Eurocode",
+    "explanation": "Tạo lại các trường hợp gió để bao gồm diện tích chịu tải ở chân và chiều cao tham chiếu của mỗi dải phía đón gió."
+  },
+  "ec-roof-snow-arrangements": {
+    "title": "Tuyết Eurocode trên các mặt mái đối diện",
+    "explanation": "Tạo lại tuyết và kiểm tra cả hai sơ đồ bất đối xứng trên mái dốc thoải và dầm nhận tải từ cả hai mặt."
+  },
+  "ec-shell-roof-snow": {
+    "title": "Tuyết Eurocode trên mái do vỏ đỡ",
+    "explanation": "Kiểm tra phạm vi tuyết và khối lượng động đất cho mái vỏ hở. Hãy định nghĩa tuyết mái tường minh trước khi dựa vào phân tích."
+  },
+  "ec2-column-net-section": {
+    "title": "Khả năng chịu lực cột EC2 trừ phần bê tông bị chiếm chỗ",
+    "explanation": "Kiểm tra lại cột EC2. Khối nén trước đây tính cả bê tông ở vùng do cốt thép chiếm và có thể đánh giá quá cao khả năng chịu lực. Hãy kiểm tra cả hai chiều uốn cho lồng thép bất đối xứng."
+  },
+  "ec2-high-strength-ductility": {
+    "title": "Uốn Eurocode 2 cường độ cao",
+    "explanation": "Kiểm tra lại chiều cao vùng nén và cốt thép trong dầm và sàn có cấp cao hơn C50/60 với Phụ lục quốc gia đã chọn."
+  },
+  "eurocode-quasi-permanent": {
+    "title": "Tác động có lợi trong tổ hợp tựa thường xuyên",
+    "explanation": "Tạo lại các tổ hợp sử dụng. Tải trọng sử dụng hoặc tuyết có lợi trước đây có thể che khuất phản ứng bất lợi."
+  },
+  "example-core-foundation": {
+    "title": "Móng lõi của công trình bảy tầng",
+    "explanation": "Xem lại gối tựa chân lõi trong các bản sao đã lưu của ví dụ bảy tầng và chạy lại phân tích và thiết kế bê tông. Các bản sao mới ngàm cả bốn góc lõi tại móng."
+  },
+  "family-seismic-mass-centre": {
+    "title": "Lực động đất tại tâm khối lượng tầng",
+    "explanation": "Tạo lại các trường hợp động đất tĩnh ASCE, EN và Thổ Nhĩ Kỳ. Xem lại vị trí thiết bị cố định và khối lượng tập trung đã khai báo, kể cả tải trực giao và cả hai độ lệch tâm ngẫu nhiên."
+  },
+  "footing-dowel-cover-area": {
+    "title": "Lớp bảo vệ và diện tích thép chờ móng",
+    "explanation": "Kiểm tra lại lớp bảo vệ thép chờ móng và đường kính thép chờ hỗn hợp."
+  },
+  "footing-opposing-limits": {
+    "title": "Móng giữa các ranh giới lô đất đối diện",
+    "explanation": "Kiểm tra lại diện tích đáy móng so với cả hai ranh giới lô đất."
+  },
+  "footing-placement-property-lines": {
+    "title": "Xem lại vị trí móng gần ranh giới lô đất",
+    "explanation": "Kiểm tra các móng đơn và đài cọc hiện có so với ranh giới dự định. Cột rộng hơn đặt bằng với ranh giới đã chọn có thể nhận móng đặt tâm. Trong bản dựng tích hợp, biểu mẫu định vị cũng có thể dùng ranh giới đã lưu trong bảng tính. Móng mới đặt dùng mặt cột tại ranh giới đã chọn."
+  },
+  "footing-strip-preload": {
+    "title": "Móng băng mềm sau khi đất tách",
+    "explanation": "Kiểm tra lại áp lực đất, uốn và cắt trong móng băng mềm có tiếp xúc đất một phần."
+  },
+  "foundation-base-cover": {
+    "title": "Lớp bê tông bảo vệ tại đáy móng",
+    "explanation": "Kiểm tra lớp bảo vệ thông thủy và xác nhận lớp bê tông lót dưới các cấu kiện ở đáy móng. Kiểm tra lại cốt thép và chiều cao làm việc đã điều chỉnh."
+  },
+  "foundation-ground-assumptions": {
+    "title": "Giả thiết về đất nền móng",
+    "explanation": "Nếu bạn đã nhập sức chịu tải, tải cho phép của cọc hoặc các lớp đất, hãy kiểm tra giá trị và thứ tự độ sâu trước khi điều chỉnh kích thước móng."
+  },
+  "frame-row-force-coverage": {
+    "title": "Tập nội lực dầm và cột chưa đầy đủ",
+    "explanation": "Khôi phục nội lực tổ hợp bị thiếu trước khi chấp nhận một dòng khung."
+  },
+  "gallery-lift-overrun": {
+    "title": "Tường phần vượt mái của thang máy",
+    "explanation": "Kiểm tra bốn thanh khung cửa trùng lặp phía trên mái trong các ví dụ thang máy đã lưu. Xác minh tải gió trên vỏ trước khi chạy lại phân tích."
+  },
+  "generated-occupancy-choice": {
+    "title": "Kiểm tra công năng dùng trong tải sàn và mái được tạo",
+    "explanation": "Một bản dựng tích hợp có thể thay công năng không khả dụng bằng dòng đầu tiên của bảng. Hãy kiểm tra công năng sàn và mái đã lưu. Nếu có sai, hãy thay các tải được tạo và chạy lại phân tích."
+  },
+  "global-inclined-snow": {
+    "title": "Trọng lượng động đất của tải tuyết toàn cục trên thanh nghiêng",
+    "explanation": "Tải tuyết toàn cục thẳng đứng trên mỗi mét thanh được tính trên chiều dài thực. Hãy xem lại trọng lượng động đất được tạo nếu trường hợp tuyết có tải này trên thanh nghiêng."
+  },
+  "incomplete-worker-cases": {
+    "title": "Thiếu kết quả worker cho các trường hợp tải được liệt kê",
+    "explanation": "Chạy lại phân tích 3D và kiểm tra từng trường hợp được liệt kê. Một lô thành công có thể bỏ sót trường hợp không được tổ hợp nào tham chiếu."
+  },
+  "independent-load-producers": {
+    "title": "Giữ tải cầu thang và kiến trúc khi thay thế tải được tạo",
+    "explanation": "Sau khi tạo lại tải tự động, hãy so sánh phản lực cầu thang, trọng lượng tường và áp lực phòng với mô hình trước khi thay thế. Khôi phục mọi tải bị thiếu và chạy lại phân tích."
+  },
+  "individual-flange-span": {
+    "title": "Bề rộng cánh của dầm riêng lẻ",
+    "explanation": "Chạy lại thiết kế bê tông cho các dầm riêng lẻ gần nằm ngang có cả hai đầu chung với sàn. Bề rộng cánh hữu hiệu của chúng dùng nhịp chiếu."
+  },
+  "load-generator-physical-plates": {
+    "title": "Tấm thực tế làm bề mặt chịu tải",
+    "explanation": "Kiểm tra đối tượng nhận tải phân bố mặt được tạo nếu các tấm thực tế chưa được chia lưới. Hãy chia lưới các tấm có lỗ mở hoặc cạnh cong và tạo lại tải."
+  },
+  "manual-occupancy-reduction": {
+    "title": "Xem lại công năng dùng cho giảm hoạt tải thủ công",
+    "explanation": "Xem lại công năng đã lưu trong Chi tiết trường hợp, áp dụng mức giảm dự định và giải lại. Một bản tích hợp trước đây có thể thay bằng công năng khả dụng đầu tiên hoặc dùng dòng giảm TS 498 khác."
+  },
+  "member-force-table-scope": {
+    "title": "Tổ hợp đang hoạt động trong bảng nội lực thanh",
+    "explanation": "Xem lại giá trị lớn nhất của thanh đã xuất nếu danh sách hoạt động trống, chưa đầy đủ hoặc chỉ chọn độ lớn. Hãy giải các tổ hợp có dấu dự định và xuất lại."
+  },
+  "member-offset-accounting-layout": {
+    "title": "Kiểm tra cánh tay đòn tải trọng thanh được yêu cầu",
+    "explanation": "Thiếu mô men do tải sẽ chặn phân tích khi yêu cầu độ lệch thanh. Công cụ dựng mô hình dùng tường minh các nút gốc sẽ kiểm tra tải tại các nút đó."
+  },
+  "ordinary-bar-development": {
+    "title": "Neo thanh thông thường và nối chồng chịu kéo",
+    "explanation": "Xem lại chiều dài neo và nối chồng nếu một bản dựng tích hợp đã chuyển dữ liệu bó của bảng tính sang bộ thiết kế thông thường."
+  },
+  "ordinary-detail-compression-lap": {
+    "title": "Nối chồng chịu nén trong chi tiết cấu tạo",
+    "explanation": "Xem lại chiều dài nối chồng chịu nén trên T-03 nếu chi tiết được tạo bằng bản dựng tích hợp."
+  },
+  "pending-load-regulation-review": {
+    "title": "Xem lại các thay đổi hỗn hợp đối với tiêu chuẩn tải trọng và thiết kế",
+    "explanation": "Một tiêu chuẩn tải trọng được đánh dấu đã áp dụng vượt quá phiên bản cấu hình đã ghi nhận. Hãy xem lại và tạo lại tải trọng và tổ hợp, rồi chạy lại phân tích và thiết kế."
+  },
+  "physical-design-thickness": {
+    "title": "Kiểm tra chiều dày thiết kế của tấm thực tế",
+    "explanation": "So sánh chiều dày tấm thực tế với các ô lưới của nó trước khi dùng kiểm tra tiết diện đồng nhất."
+  },
+  "plate-curved-opening-edits": {
+    "title": "Lỗ mở cong trong tấm",
+    "explanation": "Sửa cạnh tấm sẽ giữ nguyên các đường cong của lỗ mở. Hãy kiểm tra các lỗ mở đã sửa trước đây so với dự án gốc."
+  },
+  "plate-edit-node-ownership": {
+    "title": "Khối lượng tập trung tại nút tấm",
+    "explanation": "Việc sửa tấm giữ lại các nút mang khối lượng tập trung. Hãy kiểm tra các mô hình đã sửa trước đây so với bản sao lưu trước khi sửa."
+  },
+  "plate-foundation-springs": {
+    "title": "Xem lại lò xo móng sau khi chia lưới lại",
+    "explanation": "Các mô hình tấm hợp nhất trước đây có thể giữ lò xo góc cũ sau khi chia lưới lại. Hãy xem lại thiết lập đất của từng tấm, áp dụng lại cách gán dự định và chạy lại phân tích."
+  },
+  "plate-mesh-cell-fields": {
+    "title": "Giữ tải và độ cứng của ô khi sửa lưới tấm",
+    "explanation": "So sánh áp lực ô, tải nhiệt và thuộc tính vỏ cục bộ với mô hình gốc sau khi sửa lưới hoặc một cung tiếp giáp. Khôi phục các gán bị thiếu trước khi chạy lại phân tích."
+  },
+  "plate-mesh-preview": {
+    "title": "Lưới tấm được áp dụng sau khi Dừng",
+    "explanation": "Sau khi dừng xem trước thay thế, Áp dụng có thể dùng lưới trước đó. Hãy kiểm tra loại phần tử và kích thước ô trên tấm, rồi chia lưới lại và chạy lại nếu cần."
+  },
+  "plate-mesh-rigid-links": {
+    "title": "Liên kết cứng tại nút lưới tấm",
+    "explanation": "Việc sửa lưới giữ lại các liên kết cứng đã tạo. Hãy so sánh các mô hình đã sửa trước đây với bản sao lưu trước khi sửa."
+  },
+  "plate-mesh-shared-edges": {
+    "title": "Cạnh chung của các tấm được khai báo",
+    "explanation": "Một bản dựng tích hợp có thể chia lưới các tấm kề nhau với các nút khác nhau trên cạnh chung. Hãy chia lưới lại và kiểm tra liên kết của chúng trước khi giải."
+  },
+  "plate-offset-layout": {
+    "title": "Kiểm tra độ lệch vỏ được yêu cầu",
+    "explanation": "Xem lại các độ lệch nhỏ của ô trong tấm thực tế và chạy lại phân tích. Độ dịch bị thiếu có thể đo được nay sẽ chặn việc giải."
+  },
+  "plate-spring-restraints": {
+    "title": "Liên kết lò xo móng bị thay đổi",
+    "explanation": "So sánh mỗi gối tựa được tạo với thiết lập đất của sàn, kể cả xoay tự do, độ cứng ngang và đường cong phi tuyến. Áp dụng lại thiết lập dự định trước khi giải."
+  },
+  "point-footing-strap-cone": {
+    "title": "Xem lại dầm giằng móng ngắn lệch trục",
+    "explanation": "Xem lại móng đối ứng được chọn của một dầm giằng móng ngắn. Các bản tích hợp trước đây có thể đề xuất một điểm nằm ngoài hướng vào trong thông thường. Hãy sửa dầm và liên kết của nó trước khi chạy lại kiểm tra."
+  },
+  "positive-split-load-overlaps": {
+    "title": "Chồng lấn tải dương trên thanh bị chia",
+    "explanation": "Một bản dựng tích hợp có thể làm mất một đoạn ngắn của tải phân bố tại chỗ chia. Hãy kiểm tra phạm vi tải ban đầu và chia lại. Chồng lấn dương dưới giới hạn hình học nay sẽ bị từ chối."
+  },
+  "rotated-column-edge-placement": {
+    "title": "Cột xoay tại mép sàn",
+    "explanation": "Áp dụng lại việc định vị mép sàn tự động và kiểm tra cả hai mặt của mỗi cột xoay trước khi phân tích."
+  },
+  "rotated-joint-shear": {
+    "title": "Cắt trong nút dầm–cột xoay",
+    "explanation": "Kiểm tra lại khả năng chịu cắt của nút dầm–cột xoay dùng mặt cột thực tế. Các kiểm tra trước đây có thể đánh giá quá cao diện tích nút hoặc bỏ sót nút."
+  },
+  "saved-placement-offsets": {
+    "title": "Độ lệch thanh và tấm đã lưu",
+    "explanation": "Bản dựng này dùng độ lệch thanh và tấm đã lưu trong mô hình. Nó giữ các quy tắc định vị nhưng không áp dụng lại chúng trước khi phân tích."
+  },
+  "saved-sheet-reinforcement-profile": {
+    "title": "Cốt thép được bản dựng này sử dụng",
+    "explanation": "Kiểm tra lại độ võng, báo cáo tính toán và tệp xuất IFC với cốt thép thiết kế."
+  },
+  "saved-uk-beam-design": {
+    "title": "Thiết kế dầm bê tông theo Anh",
+    "explanation": "Cấu hình bản dựng ảnh hưởng đến mô men giới hạn cho cốt thép chịu nén. Hãy kiểm tra lại thiết kế dầm theo Anh."
+  },
+  "schedule-actual-offcuts": {
+    "title": "Phần thép nguyên chưa dùng trong bảng thống kê gia công",
+    "explanation": "Bảng thống kê đếm các đoạn thực sự cắt từ thanh nguyên cuối cùng cho mỗi ký hiệu. Hãy tạo lại bảng thống kê để cập nhật phần thừa của từng dòng và tổng hao hụt."
+  },
+  "schedule-before-splice-remainder": {
+    "title": "Phần thừa trước mối nối",
+    "explanation": "Tạo lại các bảng thống kê có ký hiệu vượt chiều dài. Phần còn lại được báo cáo và tổng của chúng được tính trước phần dành cho mối nối."
+  },
+  "schedule-spliced-stock": {
+    "title": "Thanh nguyên thương mại cho thanh có mối nối",
+    "explanation": "Tạo lại bảng thống kê thép và sổ tính. Các ký hiệu dài hơn thanh nguyên nay đếm số chiều dài nguyên cần cho các đoạn đã thống kê và xác định mối nối."
+  },
+  "seismic-beam-face-strength": {
+    "title": "Khả năng chịu mô men của dầm kháng chấn",
+    "explanation": "Kiểm tra lại cả hai dấu mô men với các lớp thép thực tế tại mỗi tiết diện."
+  },
+  "seismic-column-capacity-shear": {
+    "title": "Lực cắt theo khả năng chịu lực của cột kháng chấn",
+    "explanation": "Lực dọc ở phía trong có thể cho mô men khả dĩ cao hơn so với cả hai đầu. Hãy kiểm tra lại lực cắt cột kháng chấn và cốt thép ngang."
+  },
+  "seismic-column-confinement": {
+    "title": "Cốt thép khung kháng chấn và bó cột",
+    "explanation": "Kiểm tra lực dọc đã ghi nhận và bố trí đai trước khi cấu tạo cột này. Không thể kiểm tra thanh chính khi không có tiết diện và cốt thép của nó. Hãy xem lại cấu tạo kháng chấn. Kiểm tra nút xác định các cột không có dữ liệu tiết diện hoặc lực dọc."
+  },
+  "serviceability-depth-limits": {
+    "title": "Độ võng mái và thép chịu nén",
+    "explanation": "Xem lại việc gán mái bằng và tạo lại kiểm tra độ võng."
+  },
+  "seven-storey-columns": {
+    "title": "Cột của ví dụ bảy tầng trong thư viện",
+    "explanation": "Ví dụ này nay dùng cột vuông 400 mm cho toàn công trình. Mở lại ví dụ trong thư viện sẽ thay đổi trọng lượng bản thân, nội lực thanh và cốt thép kháng chấn."
+  },
+  "shallow-beam-slab-axis": {
+    "title": "Dầm bê tông thấp tại trục giữa sàn",
+    "explanation": "Áp dụng lại định vị và kiểm tra lại cao độ cả hai đầu dầm ở mọi nơi dầm thấp hơn sàn."
+  },
+  "sheet-beam-adopted-depth": {
+    "title": "Thép dầm tại chiều cao thanh đã đặt",
+    "explanation": "Kiểm tra lại bảng tính dầm tùy chọn. Thép chịu nén và chịu kéo yêu cầu nay dùng chiều cao của các thanh đã chọn."
+  },
+  "sheet-member-coverage": {
+    "title": "Phạm vi thiết kế bê tông",
+    "explanation": "Xem lại các thanh không được bao quát và xoắn cột chưa kiểm tra."
+  },
+  "sheet-strong-column-axial-range": {
+    "title": "Khả năng chịu mô men theo cột mạnh",
+    "explanation": "Kiểm tra lại cốt thép cột kháng chấn đề xuất và đã chọn trên toàn dải lực dọc của mỗi tầng."
+  },
+  "signed-service-deflections": {
+    "title": "Độ võng sử dụng hướng lên",
+    "explanation": "Kiểm tra lại độ võng khi tác động sử dụng nâng nhịp lên."
+  },
+  "signed-strap-footing-transfer": {
+    "title": "Truyền lực có dấu giữa các móng nối dầm giằng",
+    "explanation": "Kiểm tra lại sức chịu tải, cốt thép và dầm giằng của cả hai móng. Phản lực trường hợp trước đây có thể tăng hoặc giảm lực đứng khi có mô men cột."
+  },
+  "slab-diagonal-flange": {
+    "title": "Dầm bê tông theo đường chéo sàn",
+    "explanation": "Chạy lại thiết kế bê tông cho các dầm nối các góc đối diện của sàn. Bề rộng cánh yêu cầu cạnh vỏ được liên kết."
+  },
+  "slab-main-crack-spacing": {
+    "title": "Khoảng cách kiểm soát nứt của sàn một phương",
+    "explanation": "Kiểm tra lại khoảng cách thép chính đã chọn so với giới hạn kiểm soát nứt tại lớp bảo vệ thực tế của mặt chịu kéo."
+  },
+  "slab-punching-signed-combinations": {
+    "title": "Hướng đâm thủng sàn và trạng thái tổ hợp",
+    "explanation": "Kiểm tra lại các nút sàn–cột thiếu cột hoặc có tổ hợp tải bị từ chối. Kiểm tra hướng lực và mức sử dụng lệch tâm cho mọi tổ hợp."
+  },
+  "slab-shear-crossing-cells": {
+    "title": "Cắt một phương tại tiết diện cột",
+    "explanation": "Kiểm tra lại cắt sàn nơi một ô vỏ cắt qua tiết diện tới hạn gần cột."
+  },
+  "slab-support-direction-depth": {
+    "title": "Nhịp sàn và chiều dày tối thiểu",
+    "explanation": "Kiểm tra chiều dày sàn theo các cạnh được tựa và kiểm tra việc tăng chiều dày tại các cạnh không liên tục. Kiểm tra chiều dài tựa thực tế trên mỗi cạnh."
+  },
+  "specified-bar-diameters": {
+    "title": "Đường kính thanh được chỉ định",
+    "explanation": "Mở lại dự án gốc hoặc mẫu văn phòng và kiểm tra đường kính cốt đai và thép tường đã lưu trước khi lặp lại thiết kế."
+  },
+  "stair-landing-surface-levels": {
+    "title": "Cao độ mặt chiếu nghỉ",
+    "explanation": "Tạo lại bản vẽ cầu thang để thể hiện mặt chiếu nghỉ thực tế."
+  },
+  "standard-beam-minimum": {
+    "title": "Thép tối thiểu trong kiểm tra dầm tiêu chuẩn",
+    "explanation": "Nếu các tùy chọn bảng tính được chuyển sang kiểm tra dầm tiêu chuẩn trong một bản dựng tích hợp, hãy kiểm tra lại thép chịu kéo yêu cầu."
+  },
+  "turkish-basis-rain": {
+    "title": "Mưa trong tổ hợp TS 500",
+    "explanation": "Xem lại các tổ hợp TS 500 đã lưu cho cả cường độ và trạng thái sử dụng. Tạo lại các tổ hợp dự án có trường hợp mưa mà quy tắc trước đây bỏ sót."
+  },
+  "turkish-earthquake-senses": {
+    "title": "Cả hai chiều động đất ngang trong tổ hợp Thổ Nhĩ Kỳ",
+    "explanation": "Tạo lại các tổ hợp động đất và chạy lại phân tích để bao gồm lực ngang đảo chiều và xoắn ngẫu nhiên."
+  },
+  "turkish-parking-seismic-mass": {
+    "title": "Khối lượng động đất của bãi đỗ xe Thổ Nhĩ Kỳ",
+    "explanation": "Tạo lại tải động đất cho bãi đỗ xe. TBDY 2018 Bảng 4.3 đưa 30% hoạt tải của chúng vào khối lượng."
+  },
+  "turkish-period-coefficient": {
+    "title": "Chu kỳ động đất thực nghiệm Thổ Nhĩ Kỳ",
+    "explanation": "Tạo lại tải động đất với hệ số quy định cho từng hệ khung. Kiểm tra hệ số dự án cho hệ tường theo Công thức 4.28a."
+  },
+  "turkish-snow-ownership": {
+    "title": "Tuyết mái Thổ Nhĩ Kỳ trên cấu kiện đỡ chung",
+    "explanation": "Tạo lại tuyết mái Thổ Nhĩ Kỳ và kiểm tra lại tải tập trung trên các thanh dùng chung với sàn."
+  },
+  "uk-roof-snow-factors": {
+    "title": "Hệ số phơi lộ và nhiệt của tuyết theo Anh",
+    "explanation": "Tạo lại tuyết mái theo Anh và các tải động đất phụ thuộc với Ce = Ct = 1 theo NA.2.15 và NA.2.16."
+  },
+  "unified-pro-mesh-preparation": {
+    "title": "Chuẩn bị lưới trong PRO hợp nhất",
+    "explanation": "Khi bật PRO hợp nhất, việc chia lưới lại vỏ thô hoặc khớp các tấm kề nhau vào nút chung có thể làm thay đổi chuyển vị, phản lực, nội lực thanh và ứng suất vỏ. Hãy kiểm tra lưới đã chuẩn bị và chạy lại phân tích."
+  },
+  "unpublished-zone-occupancies": {
+    "title": "Xem lại tải sàn được tạo từ bảng công năng không khả dụng",
+    "explanation": "Một tải vùng đã lưu dùng dòng công năng không có trong bản dựng này. Hãy xem lại dòng đó hoặc nhập cường độ thủ công có tài liệu, tạo lại tải vùng và chạy lại phân tích."
+  },
+  "unresolved-permanent-load": {
+    "title": "Xử lý các dòng tải thường xuyên trước khi tạo",
+    "explanation": "Một dòng danh mục đã lưu có thể đóng góp bằng không khi thiếu mục hoặc chiều dày yêu cầu. Hãy chỉ định áp lực của nó hoặc xóa dòng và xem lại các tải được tạo."
+  },
+  "us-flat-snow-mass": {
+    "title": "Tuyết mái bằng trong trọng lượng động đất Hoa Kỳ",
+    "explanation": "Tạo lại tải tuyết và động đất. Bề mặt có tuyết cân bằng bằng không vẫn có thể đóng góp tuyết mái bằng vào trọng lượng động đất."
+  },
+  "us-passenger-garage-load": {
+    "title": "Tải tập trung trong gara xe chở khách Hoa Kỳ",
+    "explanation": "Riêng tải phân bố đều của gara đã bỏ sót kiểm tra xe tập trung của ASCE 7-22 §4.10.1. Hãy mô hình hóa tải đó và so sánh các hiệu ứng chi phối."
+  },
+  "us-seismic-snow-2022": {
+    "title": "Tuyết ASCE 7-22 trong trọng lượng động đất",
+    "explanation": "Tạo lại tải động đất và kiểm tra lại lực cắt đáy. Tỷ lệ tham gia của tuyết và ngưỡng của nó đã thay đổi."
+  },
+  "us-strength-generation": {
+    "title": "Tạo tổ hợp cường độ ASCE",
+    "explanation": "Tạo lại các tổ hợp cường độ Hoa Kỳ. Kiểm tra giới hạn áp lực hoạt tải và cung cấp quy tắc dự án cho tác động chất lỏng, đất hoặc nhiệt."
+  },
+  "wall-axial-tension": {
+    "title": "Kéo dọc trục trong tường",
+    "explanation": "Chạy lại thiết kế tường bê tông và tạo lại báo cáo. Thiết kế sàn có thể ghi lực dọc kéo bằng không và báo cáo tường đạt. Số lỗ mở lỗi thời cũng có thể che khuất một kiểm tra lỗ mở cần thiết."
+  },
+  "wall-base-cut": {
+    "title": "Hợp lực tường tại mép chân",
+    "explanation": "Kiểm tra lại tường thu hẹp và lưới tường tam giác. Mặt cắt trước đây có thể dùng bề rộng và cánh tay đòn của đỉnh một vỏ."
+  },
+  "wall-base-edge-supports": {
+    "title": "Xem lại liên kết liên tục tại chân tường",
+    "explanation": "Việc tạo tường hợp nhất trước đây có thể mở rộng các gối tựa điểm tương ứng thành liên kết chân liên tục. Hãy kiểm tra từng cạnh tường đã lưu so với móng dự định và sửa gối tựa trước khi chạy lại phân tích."
+  },
+  "wall-boundary-bar-overlap": {
+    "title": "Thanh biên ở hai đầu tường được giữ tách rời",
+    "explanation": "Chạy lại thiết kế tường và tạo lại cấu tạo. Trên tường ngắn, thanh biên của hai đầu có thể chạy vượt qua nhau hoặc rơi vào cùng một điểm và cả hai đều được tính; cách bố trí như vậy nay bị từ chối, và thiết kế chỉ đề xuất thanh biên vừa."
+  },
+  "wall-curtain-cover": {
+    "title": "Cốt thép đã đặt trong tường mỏng",
+    "explanation": "Chạy lại thiết kế tường và tạo lại cấu tạo. Các thanh giao nhau phải vừa trong lớp bảo vệ và khả năng chịu lực ngoài mặt phẳng dùng tâm thực tế của chúng."
+  },
+  "wall-opening-bars-single-layer": {
+    "title": "Thép lỗ mở của tường một lớp",
+    "explanation": "Chạy lại thiết kế tường. Bên cạnh lỗ mở, tường một lớp trước đây bị yêu cầu hai Ø16 mỗi bên; §11.7.5.1 yêu cầu một Ø16 cho tường một lớp và hai cho tường hai lớp, và kiểm tra nay theo số lớp."
+  },
+  "wall-out-of-plane-end-strips": {
+    "title": "Kiểm tra ngoài mặt phẳng các dải đầu tường",
+    "explanation": "Chạy lại thiết kế tường. Thép đứng trước đây được kiểm tra ngoài mặt phẳng trên dải một mét chịu lực dọc trung bình của tường Pu/L, ngay cả khi mô men trong mặt phẳng làm một đầu chịu kéo. Nay mỗi dải đầu được kiểm tra tại Pu/L ± 6·Mu/L², và trường hợp bất lợi hơn chi phối."
+  },
+  "wall-strip-reaction-points": {
+    "title": "Kiểm tra lại phản lực móng sau khi sửa lưới hoặc nút",
+    "explanation": "Kiểm tra các nút móng phụ và dầm giằng sau khi đánh số lại hoặc hàn nút. Tính lại các dải tường sau khi chia lưới lại để bao gồm phản lực gối trung gian."
+  },
+  "wall-vertical-bar-spacing": {
+    "title": "Thép đứng tường theo khoảng cách đã chọn",
+    "explanation": "Chạy lại thiết kế tường và tạo lại cấu tạo. Thép đứng trước đây được đếm theo chiều dài tường nhưng đặt giữa các thanh đầu, nên có thể cách nhau xa hơn khoảng cách đã chọn; số thanh nay giữ mọi khoảng trống trong giới hạn đó."
+  },
+  "wind-at-landings": {
+    "title": "Gió được tạo tại các cao độ trung gian",
+    "explanation": "Một cột chịu gió đi qua chiếu nghỉ có thể ngăn việc chia lưới. Hãy tạo lại tải gió và chạy lại phân tích."
+  },
+  "wind-pressure-at-member-cuts": {
+    "title": "Áp lực gió tại các điểm chia thanh",
+    "explanation": "Áp lực gió dạng cong có thể cho lực cắt hoặc mô men sai bên trong thanh. Hãy tạo lại tải gió và chạy lại phân tích."
   }
 }
