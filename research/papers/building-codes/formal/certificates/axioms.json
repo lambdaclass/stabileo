@@ -1,0 +1,68 @@
+{
+ "AX1_ASCE": {
+  "code": "ASCE 7-22 §4.3.2",
+  "claim": "specifying a higher live load lowers the total design load",
+  "witness": {
+   "L1": "19/5",
+   "L2": "4"
+  }
+ },
+ "AX1_CIRSOC": {
+  "code": "CIRSOC 101-2025 §4.3.2",
+  "claim": "specifying a higher live load lowers the total design load",
+  "witness": {
+   "L1": "19/5",
+   "L2": "4"
+  }
+ },
+ "AX2_ASCE": {
+  "code": "ASCE 7-22 §7.3.3",
+  "claim": "a slope 0.1° steeper cuts the design snow by more than 20 %",
+  "witness": {
+   "pg": "1",
+   "Ce": "1",
+   "slope1": "149/10",
+   "slope2": "15"
+  }
+ },
+ "AX2_CIRSOC": {
+  "code": "CIRSOC 104-2005 §3.4",
+  "claim": "a slope 0.1° steeper cuts the design snow by more than 20 %",
+  "witness": {
+   "pg": "1",
+   "Ce": "1",
+   "slope1": "149/10",
+   "slope2": "15"
+  }
+ },
+ "AX3_CIRSOC": {
+  "code": "CIRSOC 301-2018 F.5.3-F.5.4",
+  "claim": "the plate-girder LTB curve jumps at Lr",
+  "witness": {
+   "Fyf": "235",
+   "Fr": "69",
+   "Cb": "1"
+  }
+ },
+ "AX4_AISC": {
+  "code": "AISC 360-16 F3, Table B4.1b case 10",
+  "claim": "rolled flanges: the curve drops by more than 2 % at λrf",
+  "witness": {
+   "kc": "2/5"
+  }
+ },
+ "AX5_ACI14": {
+  "code": "ACI 318-14 21.2.2 (fixed 0.005 limit), 500 to 550 MPa",
+  "claim": "the same bar area in a stronger grade lowers φMn by more than 2 %",
+  "witness": {
+   "rho": "7/500"
+  }
+ },
+ "AX6_ACI": {
+  "code": "ACI 318-19 Table 22.5.5.1",
+  "claim": "just below Av,min, Vc falls to less than 60 % of its value at Av,min",
+  "witness": {
+   "d": "1750"
+  }
+ }
+}

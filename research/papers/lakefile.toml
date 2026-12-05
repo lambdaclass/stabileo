@@ -1,0 +1,138 @@
+name = "research_structural_engineering"
+defaultTargets = [
+  "FrictionalDuality",
+  "certcheck",
+  "certcheck3d",
+  "RockingOverturning",
+  "FrictionIsolator",
+  "GeomechanicsLimit",
+  "certcheckgeo",
+  "CertifiedTrussOpt",
+  "certchecktruss",
+  "TensegrityCables",
+  "certchecktensegrity",
+  "ContinuumFEM",
+  "certcheckfem",
+  "certcheckfem_fast",
+  "certcheckfem3d",
+  "certcheckfem3d_p2",
+  "certchecklimit",
+  "StochasticFragility",
+  "UnifiedContinuum",
+  "certcheckmesh2d",
+  "NoPreviewIsolation",
+  "RareGapBuckling",
+  "SpectralLoadCapacity",
+  "SeismicJointSeparation",
+  "BiaxialTorsion",
+  "NonlinearPounding",
+  "BiaxialCollapse",
+  "FirstYieldCollapseClock",
+]
+
+[leanOptions]
+pp.unicode.fun = true
+autoImplicit = false
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "v4.34.1"
+
+[[lean_lib]]
+name = "FrictionalDuality"
+
+[[lean_exe]]
+name = "certcheck"
+root = "CertCheck"
+
+[[lean_exe]]
+name = "certcheck3d"
+root = "CertCheck3D"
+
+[[lean_lib]]
+name = "RockingOverturning"
+
+[[lean_lib]]
+name = "FrictionIsolator"
+
+[[lean_lib]]
+name = "GeomechanicsLimit"
+
+[[lean_exe]]
+name = "certcheckgeo"
+root = "CertCheckGeo"
+
+[[lean_lib]]
+name = "CertifiedTrussOpt"
+
+[[lean_exe]]
+name = "certchecktruss"
+root = "CertCheckTruss"
+
+[[lean_lib]]
+name = "TensegrityCables"
+
+[[lean_exe]]
+name = "certchecktensegrity"
+root = "CertCheckTensegrity"
+
+[[lean_lib]]
+name = "ContinuumFEM"
+
+[[lean_exe]]
+name = "certcheckfem"
+root = "CertCheckFEM"
+
+[[lean_exe]]
+name = "certcheckfem_fast"
+root = "CertCheckFEMFast"
+
+[[lean_exe]]
+name = "certcheckfem3d"
+root = "CertCheckFEM3D"
+
+[[lean_exe]]
+name = "certcheckfem3d_p2"
+root = "CertCheckFEM3DP2"
+
+[[lean_exe]]
+name = "certchecklimit"
+root = "CertCheckLimit"
+
+[[lean_lib]]
+name = "StochasticFragility"
+
+[[lean_lib]]
+name = "UnifiedContinuum"
+
+[[lean_exe]]
+name = "certcheckmesh2d"
+root = "CertCheckMesh2D"
+
+[[lean_lib]]
+name = "CodeContradictions"
+
+[[lean_lib]]
+name = "NoPreviewIsolation"
+
+[[lean_lib]]
+name = "RareGapBuckling"
+
+[[lean_lib]]
+name = "SpectralLoadCapacity"
+
+[[lean_lib]]
+name = "SeismicJointSeparation"
+
+[[lean_lib]]
+name = "BiaxialTorsion"
+
+[[lean_lib]]
+name = "NonlinearPounding"
+
+[[lean_lib]]
+name = "BiaxialCollapse"
+
+[[lean_lib]]
+name = "FirstYieldCollapseClock"

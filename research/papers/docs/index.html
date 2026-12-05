@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Formally Verified Structural Mechanics — Lean 4 Verifiers &amp; StructLean-Hard</title>
+<style>
+  :root {
+    --navy: #1B3A5C;
+    --navy-dark: #10263D;
+    --teal: #117A65;
+    --teal-soft: #EBF7F4;
+    --crimson: #C0392B;
+    --crimson-soft: #FDF2F2;
+    --amber: #B7791F;
+    --slate: #475569;
+    --ink: #1E293B;
+    --bg: #F8FAFC;
+    --card: #FFFFFF;
+    --border: #DCE4EE;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+    line-height: 1.6;
+  }
+  h1, h2, h3, .serif { font-family: Georgia, "New Computer Modern", "Times New Roman", serif; }
+  code, pre, .mono { font-family: "JetBrains Mono", "DejaVu Sans Mono", Menlo, monospace; font-size: 0.86em; }
+  a { color: var(--navy); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  header.hero {
+    background: linear-gradient(135deg, var(--navy-dark) 0%, var(--navy) 70%, #174B58 100%);
+    color: #fff;
+    padding: 3.1rem 1.5rem 2.5rem;
+    border-bottom: 4px solid var(--teal);
+  }
+  .container { max-width: 1140px; margin: 0 auto; padding: 0 1.25rem; }
+  .eyebrow {
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: #76D7C4;
+    margin-bottom: 0.55rem;
+  }
+  header.hero h1 {
+    font-size: clamp(1.7rem, 3.4vw, 2.45rem);
+    line-height: 1.18;
+    font-weight: 700;
+    max-width: 940px;
+    margin-bottom: 0.8rem;
+  }
+  .authors { font-size: 1.02rem; color: #E2E8F0; font-weight: 600; margin-bottom: 0.95rem; }
+  .lead { font-size: 0.96rem; color: #CBD5E1; max-width: 880px; margin-bottom: 1.4rem; }
+  .cta-row { display: flex; flex-wrap: wrap; gap: 0.65rem; margin-bottom: 1.6rem; }
+  .btn {
+    display: inline-block;
+    padding: 0.58rem 1.1rem;
+    border-radius: 6px;
+    font-weight: 600;
+    font-size: 0.87rem;
+    transition: transform 0.12s, background 0.15s;
+  }
+  .btn:hover { transform: translateY(-1px); text-decoration: none; }
+  .btn-primary { background: var(--teal); color: #fff; }
+  .btn-primary:hover { background: #0E6655; }
+  .btn-outline { background: rgba(255,255,255,0.1); color: #fff; border: 1px solid rgba(255,255,255,0.35); }
+  .btn-outline:hover { background: rgba(255,255,255,0.2); }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 0.75rem;
+  }
+  .kpi {
+    background: rgba(255,255,255,0.09);
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 8px;
+    padding: 0.8rem 0.95rem;
+  }
+  .kpi .num { font-size: 1.45rem; font-weight: 800; color: #fff; line-height: 1.15; }
+  .kpi .lbl { font-size: 0.75rem; color: #CBD5E1; margin-top: 0.22rem; }
+
+  nav.subnav {
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+  nav.subnav .container {
+    display: flex;
+    gap: 1.5rem;
+    overflow-x: auto;
+    padding: 0.72rem 1.25rem;
+    font-size: 0.88rem;
+    font-weight: 600;
+  }
+  nav.subnav a { color: var(--slate); white-space: nowrap; }
+  nav.subnav a:hover { color: var(--navy); }
+
+  section { padding: 2.4rem 0; }
+  section h2 {
+    font-size: 1.5rem;
+    color: var(--navy);
+    margin-bottom: 0.35rem;
+    border-left: 4px solid var(--teal);
+    padding-left: 0.75rem;
+  }
+  .sec-sub { color: var(--slate); margin-bottom: 1.3rem; font-size: 0.93rem; }
+
+  .pillar-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1rem;
+    margin-bottom: 0.5rem;
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 1.2rem;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.2rem 1.3rem;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+  }
+  .card h3 { font-size: 1.05rem; color: var(--navy); margin-bottom: 0.25rem; }
+  .tag {
+    display: inline-block;
+    font-size: 0.71rem;
+    font-weight: 700;
+    padding: 0.14rem 0.46rem;
+    border-radius: 4px;
+    margin-bottom: 0.6rem;
+  }
+  .tag-teal { background: var(--teal-soft); color: var(--teal); }
+  .tag-crimson { background: var(--crimson-soft); color: var(--crimson); }
+  .slider-row { margin: 0.6rem 0; }
+  .slider-row label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--slate);
+    margin-bottom: 0.18rem;
+  }
+  .slider-row input[type=range] { width: 100%; accent-color: var(--navy); }
+  .readout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.55rem;
+    margin-top: 0.8rem;
+    padding-top: 0.7rem;
+    border-top: 1px solid var(--border);
+  }
+  .metric-box {
+    background: #F4F7FA;
+    border-radius: 6px;
+    padding: 0.52rem 0.68rem;
+  }
+  .metric-box.bad { background: var(--crimson-soft); }
+  .metric-box.good { background: var(--teal-soft); }
+  .metric-box .m-lbl { font-size: 0.71rem; color: var(--slate); }
+  .metric-box .m-val { font-size: 1.02rem; font-weight: 800; color: var(--navy); }
+  .metric-box.bad .m-val { color: var(--crimson); }
+  .metric-box.good .m-val { color: var(--teal); }
+  .lean-ref {
+    margin-top: 0.62rem;
+    font-size: 0.74rem;
+    color: var(--slate);
+    background: #F8FAFC;
+    padding: 0.38rem 0.58rem;
+    border-radius: 5px;
+    border-left: 3px solid var(--navy);
+  }
+
+  .fig-card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.05rem;
+    margin-bottom: 1.2rem;
+  }
+  .fig-card img { width: 100%; height: auto; display: block; border-radius: 4px; }
+  .fig-cap { font-size: 0.84rem; color: var(--slate); margin-top: 0.65rem; }
+
+  .controls-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.65rem;
+    margin-bottom: 0.9rem;
+  }
+  .controls-bar input[type=search], .controls-bar select {
+    padding: 0.52rem 0.72rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 0.87rem;
+    background: #fff;
+  }
+  .controls-bar input[type=search] { flex: 1; min-width: 220px; }
+  .toggle-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.48rem 0.72rem;
+    border: 1px solid var(--navy);
+    border-radius: 6px;
+    background: #fff;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--navy);
+    cursor: pointer;
+  }
+
+  table.explorer {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    font-size: 0.82rem;
+  }
+  table.explorer th {
+    background: var(--navy);
+    color: #fff;
+    text-align: left;
+    padding: 0.58rem 0.7rem;
+    font-weight: 600;
+  }
+  table.explorer td {
+    padding: 0.5rem 0.7rem;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  table.explorer tr:nth-child(even) { background: #F8FAFC; }
+  .diff-pill {
+    display: inline-block;
+    padding: 0.1rem 0.42rem;
+    border-radius: 4px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: capitalize;
+  }
+  .diff-elementary { background: #EBF5FB; color: #1B4F72; }
+  .diff-intermediate { background: #E8F8F5; color: #0E6655; }
+  .diff-advanced { background: #FEF9E7; color: #9A7D0A; }
+  .diff-landmark { background: #FDEDEC; color: #922B21; }
+  .hard-badge {
+    display: inline-block;
+    margin-left: 0.35rem;
+    padding: 0.08rem 0.36rem;
+    border-radius: 4px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    background: #1B3A5C;
+    color: #fff;
+  }
+
+  footer {
+    background: var(--navy-dark);
+    color: #CBD5E1;
+    padding: 1.8rem 1.25rem;
+    font-size: 0.84rem;
+    margin-top: 2rem;
+  }
+  footer a { color: #76D7C4; }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="container">
+    <div class="eyebrow">Structural Mechanics, Transcontinental Code Verification &amp; Seismic Engineering · v8.2.1 · Lean 4.34.1 + Typst 0.15.1</div>
+    <h1>Transcontinental Building-Code Formal Verification, 750-Record Seismic Audits &amp; Certified 3D Mechanics</h1>
+    <div class="authors">Federico Carrone¹²*, Bautista Chesta¹², and Diego Kingston¹² · <span style="font-weight:400;opacity:0.88;">¹ FIUBA, Universidad de Buenos Aires · ² Stabileo · *mail@fcarrone.com</span></div>
+    <p class="lead">
+      A reproducible Nix Flakes portfolio of <strong>19 completed manuscripts, 14 plain-English Engineering Practice Companions (34 Typst PDFs + 14 journal-native LaTeX PDFs across 10 ready submission kits)</strong>, an open-access <strong>750-record / 116-earthquake real strong-motion catalog</strong>, and <strong>16 zero-sorry Lean 4 libraries (709 kernel-audited theorems / 1,314 thm+lem, 52,779 LOC)</strong>: adversarially audited Z3 + Lean 4 verification of <strong>7 building codes across 3 continents (61 zero-sorry proofs</strong> in CIRSOC, AISC 360-22, ACI 318-19/25, and Eurocodes 3 &amp; 8 — all Tier-3 false positives purged; <strong>5 audited dossiers</strong>), 345-pair <em>L<sub>p</sub></em> &amp; 3D MDOF biaxial collapse audits, 284 real same-station MS–AS doublets, calibrated seismic joint separation <code>min(1.25·SRSS, ABS)</code>, 750-record Floor Response Spectra audits, 3 SIAM flagships, unstructured 3D <em>P</em><sub>2</sub> Alfeld Prager–Synge FEM certification, and the <strong>StructLean-Hard</strong> benchmark.
+    </p>
+    <div class="cta-row">
+      <a class="btn btn-primary" href="https://github.com/unbalancedparentheses/research-structural-engineering/blob/main/docs/errata/INTI-CIRSOC-erratas-verificadas-es.md">INTI-CIRSOC Errata (ES)</a>
+      <a class="btn btn-primary" href="https://github.com/unbalancedparentheses/research-structural-engineering/blob/main/docs/errata/CEN-TC250-Eurocode-3-8-technical-note-en.md">Eurocodes 3 &amp; 8 Note</a>
+      <a class="btn btn-primary" href="https://github.com/unbalancedparentheses/research-structural-engineering/blob/main/docs/errata/ACI-318-19-25-shear-errata-note-en.md">ACI 318-19/25 Shear Note</a>
+      <a class="btn btn-outline" href="https://github.com/unbalancedparentheses/research-structural-engineering/blob/main/docs/errata/OPENSEES-3.8.0-IMKBilin-rollback-bug-report.md">OpenSees IMKBilin Bug</a>
+      <a class="btn btn-outline" href="https://github.com/unbalancedparentheses/research-structural-engineering">GitHub Repository</a>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi"><div class="num">709 / 0</div><div class="lbl">Audited Lean 4 Theorems / Sorry (16 Libraries)</div></div>
+      <div class="kpi"><div class="num">61 Proofs</div><div class="lbl">Lean 4 Code Proofs (7 Codes · 3 Continents · Zero False Positives)</div></div>
+      <div class="kpi"><div class="num">750 / 345</div><div class="lbl">Real Records / Simultaneous (H1,H2) Pairs (+ 284 MS–AS)</div></div>
+      <div class="kpi"><div class="num">19 Papers</div><div class="lbl">34 Typst PDFs · 14 Journal LaTeX PDFs · 10 Ready Kits</div></div>
+      <div class="kpi"><div class="num">52,779</div><div class="lbl">Lines of Verified Lean 4 Libraries (78 Submodule Files)</div></div>
+    </div>
+  </div>
+</header>
+
+<nav class="subnav">
+  <div class="container">
+    <a href="#pillars">Four-Pillar Architecture</a>
+    <a href="#figures">Flagship Paper 8 Figures</a>
+    <a href="#calculators">4 Interactive Calculators</a>
+    <a href="#explorer">StructLean &amp; StructLean-Hard Explorer</a>
+    <a href="#reproduce">Local Reproduction</a>
+  </div>
+</nav>
+
+<main class="container">
+
+  <section id="pillars">
+    <h2>Six-Pillar Research &amp; Verification Architecture (v8.2.1)</h2>
+    <p class="sec-sub">16 zero-<code>sorry</code> Lean 4 libraries paired with 19 manuscripts, 750-record real-earthquake code audits, and 5 audited errata/technical dossiers (earlier exploratory drafts archived at git tag <code>v2.0.0</code>).</p>
+    <div class="pillar-grid">
+      <div class="card">
+        <h3>Pillar 1: Transcontinental Building-Code Verification (<code>codecheck</code>)</h3>
+        <span class="tag tag-crimson">7 Codes · 61 Lean 4 Proofs · Zero False Positives</span>
+        <p style="font-size:0.86rem;color:var(--slate);">Z3 SMT + Lean 4 auditing across <strong>CIRSOC 301-2018</strong> (<code>F.7.16</code> negative <em>M<sub>n</sub></em> pole, <code>F.5.2</code>), <strong>CIRSOC 201-2025</strong> (<code>§11.6</code> <code>0.5→0.04</code> 12.5× double SI conversion), <strong>INPRES-CIRSOC 103-I</strong> (<code>§7.3.4 [7.7]</code> 7× double-<em>R</em>, Zone 3/4 &lt; Zone 2 floor review), <strong>ANSI/AISC 360-22</strong> (<code>E7.2</code> <em>A<sub>e</sub></em> &gt; <em>A<sub>g</sub></em>, <code>F3.2</code>/<code>G2.1</code>, + 6 Z3 controls), <strong>ACI 318-19/25</strong> (<code>-51.8%</code> vs. <code>-37.5%</code> 2025 floor), and 1st-gen <strong>Eurocodes 3 &amp; 8</strong> (clause-valid <code>HEB 400 S460</code>).</p>
+      </div>
+      <div class="card">
+        <h3>Pillar 2: 750-Record Seismic Pounding, Floor Spectra &amp; 3D Biaxial/MS–AS</h3>
+        <span class="tag tag-teal">Papers 17 &amp; 19 · Phase 2–3 Audits (101 Lean Theorems)</span>
+        <p style="font-size:0.86rem;color:var(--slate);">Sharp linear separation duality (<em>SIAP</em>) and inelastic yield-asymmetry pounding (<em>EESD</em>), calibrated across 750 real records (<code>min(1.25·SRSS, ABS)</code> cuts collisions 2.5×–8.7× vs. 1.00·SRSS for +1.86–2.23 cm/lot); 345-pair <em>L<sub>p</sub></em> biaxial collapse benchmarked against FEMA P-695 §6.4.5's 1.2 factor; 284 exact-1.0× verified MS–AS doublets; and BIBO Bang-Bang Clipping floor spectra.</p>
+      </div>
+      <div class="card">
+        <h3>Pillar 3: SIAM Flagships — Buckling, Preview Control &amp; SHM</h3>
+        <span class="tag tag-teal">Papers 14–16 · 166 Lean 4 Theorems (0 P0)</span>
+        <p style="font-size:0.86rem;color:var(--slate);">4×4 symplectic Riccati contraction and shifted Gumbel rare-gap buckling (<em>SIAP</em>); exact factor-of-2 continuum delay amplification and rational 3-branch no-preview seismic isolation bounds (<em>SICON</em>); opposite-end scale-invariant spectral load-capacity certification and 55-digit Krawczyk certificates (<em>SIAP</em>).</p>
+      </div>
+      <div class="card">
+        <h3>Pillar 4: Exact-ℚ 3D Continuum FEM &amp; Limit Certification</h3>
+        <span class="tag tag-teal">Papers 8, 10–13 · 212 Lean Theorems · 10 Binaries</span>
+        <p style="font-size:0.86rem;color:var(--slate);">Exact polynomial 3D <em>P</em><sub>2</sub> Alfeld <em>H</em>(div) Prager–Synge FEM certification up to 50,400 sub-tetrahedra (<em>CMAME</em>, <code>certstruct</code>), plus soundness-proved exact-ℚ verifiers for dry-joint masonry, non-associative geomechanics (59.5% unsafe Davis interval), truss buckling optimization, and 3D tensegrity superstability.</p>
+      </div>
+      <div class="card">
+        <h3>Pillar 5: Collapse Clocks, Rocking &amp; Isolator Optimal Control</h3>
+        <span class="tag tag-teal">Papers 1, 3, 4, 6, 7 · Stabileo Rust/WASM Parity</span>
+        <p style="font-size:0.86rem;color:var(--slate);">First-yield stochastic collapse clock under white &amp; Ornstein–Uhlenbeck noise (<em>JMPS</em> locked); Sturm–Liouville odd-Legendre steel frames across 99,028 Stabileo IDA runs (uncovering an upstream OpenSees 3.8.0 <code>IMKBilin</code> rollback bug); rocking <em>r<sub>c</sub></em>=1/2 &amp; FPS 2× Den Hartog minimum-Arias floors (<em>EESD</em>).</p>
+      </div>
+      <div class="card">
+        <h3>Pillar 6: Fragility Bounds &amp; StructLean-Hard</h3>
+        <span class="tag tag-teal">Paper 9, 18 &amp; StructLean-Hard (79 Hard)</span>
+        <p style="font-size:0.86rem;color:var(--slate);">Mathlib <code>gaussianReal</code> weighted-χ² / Laurent–Massart fragility envelopes with spectral-bandwidth audits, 3D biaxial torsion duality (<code>BiaxialTorsion/</code>), and the curated 79-theorem <code>StructLean-Hard</code> formal theorem-proving benchmark.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="figures">
+    <h2>Flagship Figures — Paper 8 (<code>ContinuumFEM</code>)</h2>
+    <p class="sec-sub">Computer-Modern vector SVGs generated directly from compiled Lean 4 verifier runs (<code>certcheckfem</code>, <code>certcheckfem_fast</code>, <code>certcheckfem3d</code>) on real <code>scikit-fem</code> meshes.</p>
+    <div class="fig-card">
+      <img id="img-fig1" src="figures/fig1_prager_synge_hypercircle_geometry.svg" alt="Figure 1: Prager-Synge Hypercircle Geometry and Exact-Q H(div) Continuity">
+      <p class="fig-cap"><strong>Figure 1.</strong> (a) Exact Prager–Synge hypercircle geometry in compliance energy norm, showing the orthogonal intersection of kinematically and statically admissible manifolds at the Lax–Milgram weak solution σ*. (b) Square-root-free length-weighted edge normals and exact endpoint traction continuity guaranteeing pointwise <em>H</em>(div) admissibility and zero-quadrature-error <em>P</em><sub>2</sub> virtual work cancellation.</p>
+    </div>
+    <div class="fig-card">
+      <img id="img-fig3" src="figures/fig3_mesh_convergence_guaranteed_brackets.svg" alt="Figure 3: Industrial 2D and 3D scikit-fem Scaling and Linear O(m) Lean 4 Runtime">
+      <p class="fig-cap"><strong>Figure 3.</strong> Industrial scaling of real <code>scikit-fem</code> 2D <em>P</em><sub>2</sub> (64 → 16,384 triangles) and 3D tetrahedral <em>P</em><sub>1</sub> (192 → 6,144 tetrahedra) meshes verified by compiled Lean 4 outward-rounded dyadic interval binaries with exact <code>divTol = jmpTol = 0</code>, constant 32–38 bit integer width, and strict linear <em>O(m)</em> verification latency.</p>
+    </div>
+    <div class="fig-card">
+      <img id="img-fig4" src="figures/fig4_certcheckfem_runtime_and_tamper_audit.svg" alt="Figure 4: Certified Error Bounds, Verification Latency, and 15/15 Tamper Matrix">
+      <p class="fig-cap"><strong>Figure 4.</strong> (a) Guaranteed primal and 2×-sharper midpoint relative error bounds across exact-ℚ 2D and bounded-bit 3D benchmarks. (b) Compiled Lean 4 verification latency across all three binaries. (c) 17/17 adversarial tamper-rejection matrix covering divergence drift, traction jumps, non-PSD compliance, forged bounds, warped <em>P</em><sub>2</sub> midpoints, hidden interior edges/faces, and nonzero tolerance gates.</p>
+    </div>
+  </section>
+
+  <section id="calculators">
+    <h2>Interactive Calculators (Retained Pillars)</h2>
+    <p class="sec-sub">Each formula corresponds directly to a kernel-audited theorem in one of the four retained Lean 4 pillars.</p>
+
+    <div class="calc-grid">
+      <!-- Calculator 1: Prager-Synge Hypercircle (Paper 8) -->
+      <div class="card">
+        <h3>1. Prager–Synge Energy Bracket &amp; Midpoint Sharpening</h3>
+        <span class="tag tag-teal">Paper 8 · ContinuumFEM</span>
+        <div class="slider-row">
+          <label><span>Primal lower energy bound E<sub>low</sub>(u<sub>h</sub>)</span><span id="ps_lo_val" class="mono">0.5339</span></label>
+          <input id="ps_lo" type="range" min="0.10" max="10.00" step="0.01" value="0.53">
+        </div>
+        <div class="slider-row">
+          <label><span>Relative bracket gap (E<sub>high</sub> − E<sub>low</sub>) / E<sub>low</sub> (%)</span><span id="ps_gap_val" class="mono">0.14%</span></label>
+          <input id="ps_gap" type="range" min="0.01" max="20.00" step="0.01" value="0.14">
+        </div>
+        <div class="readout">
+          <div class="metric-box"><div class="m-lbl">Dual upper bound E<sub>high</sub>(σ̂)</div><div class="m-val" id="ps_hi">0.5307</div></div>
+          <div class="metric-box"><div class="m-lbl">Hypercircle diameter η = √(2ΔE)</div><div class="m-val" id="ps_eta">0.0385</div></div>
+          <div class="metric-box"><div class="m-lbl">Primal error bound η/√(2E<sub>low</sub>)</div><div class="m-val" id="ps_rel">3.74%</div></div>
+          <div class="metric-box good"><div class="m-lbl">Midpoint bound η<sub>m</sub> (exact 2×)</div><div class="m-val" id="ps_mid">1.87%</div></div>
+        </div>
+        <div class="lean-ref">Lean 4: <code>ContinuumFEM.prager_synge_strain_energy_bracket</code> · <code>prager_synge_relative_error_bound</code> · <code>checkFEMFast2D_sound</code></div>
+      </div>
+
+      <!-- Calculator 2: Davis (1968) Counterexample (Paper 11) -->
+      <div class="card">
+        <h3>2. Davis (1968) Non-Associative Soil Proxy Audit</h3>
+        <span class="tag tag-crimson">Paper 11 · GeomechanicsLimit</span>
+        <div class="slider-row">
+          <label><span>Soil friction angle φ (deg)</span><span id="d_phi_val" class="mono">36.87° (tan φ = 3/4)</span></label>
+          <input id="d_phi" type="range" min="20" max="45" step="0.01" value="36.87">
+        </div>
+        <div class="slider-row">
+          <label><span>Dilation angle ψ (deg, ≤ φ)</span><span id="d_psi_val" class="mono">22.62° (tan ψ = 5/12)</span></label>
+          <input id="d_psi" type="range" min="0" max="45" step="0.01" value="22.62">
+        </div>
+        <div class="readout">
+          <div class="metric-box"><div class="m-lbl">Davis factor β(φ, ψ)</div><div class="m-val" id="d_beta">0.9600</div></div>
+          <div class="metric-box"><div class="m-lbl">Reduced tan φ* = β·tan φ</div><div class="m-val" id="d_tstar">0.7200</div></div>
+          <div class="metric-box bad"><div class="m-lbl">Dipping-toe λ<sub>Davis</sub> vs. λ<sub>adm</sub></div><div class="m-val">1499/624 vs. 31/15</div></div>
+          <div class="metric-box bad"><div class="m-lbl">Exact unsafe gap (3/4, 5/12)</div><div class="m-val">≥ +16.23% (349/1040)</div></div>
+        </div>
+        <div class="lean-ref">Lean 4: <code>GeomechanicsLimit.dippingToe_subcritical_witness</code> · <code>dippingToe_assoc_exact</code> · <code>checkGeoLeafRat_sound</code></div>
+      </div>
+
+      <!-- Calculator 3: Rigid-Block Rocking Phase Transition (Paper 6) -->
+      <div class="card">
+        <h3>3. Rigid-Block Rocking Restitution Phase Transition</h3>
+        <span class="tag tag-teal">Paper 6 · RockingOverturning</span>
+        <div class="slider-row">
+          <label><span>Slenderness angle α = arctan(b/h) (rad)</span><span id="rk_a_val" class="mono">0.245</span></label>
+          <input id="rk_a" type="range" min="0.08" max="0.45" step="0.005" value="0.245">
+        </div>
+        <div class="slider-row">
+          <label><span>Frequency parameter p (rad/s)</span><span id="rk_p_val" class="mono">1.20</span></label>
+          <input id="rk_p" type="range" min="0.50" max="4.00" step="0.05" value="1.20">
+        </div>
+        <div class="slider-row">
+          <label><span>Coefficient of restitution r (critical r<sub>c</sub> = 0.50)</span><span id="rk_r_val" class="mono">0.912</span></label>
+          <input id="rk_r" type="range" min="0.20" max="0.98" step="0.005" value="0.912">
+        </div>
+        <div class="readout">
+          <div class="metric-box" id="rk_reg_box"><div class="m-lbl">Optimal-Control Regime</div><div class="m-val" id="rk_reg">Multi-Impact (r &gt; 1/2)</div></div>
+          <div class="metric-box"><div class="m-lbl">0-Impact Floor (I<sub>A,0</sub>, m/s)</div><div class="m-val" id="rk_ia0">1.45</div></div>
+          <div class="metric-box good"><div class="m-lbl">Weak-Loss Asymptote (m/s)</div><div class="m-val" id="rk_ialim">0.31</div></div>
+          <div class="metric-box"><div class="m-lbl">Exact Weak-Loss Constant C<sub>lim</sub></div><div class="m-val">5.50302…</div></div>
+        </div>
+        <div class="lean-ref">Lean 4: <code>RockingOverturning.phase_transition_above_half_strict</code> · <code>weak_loss_tendsto_C_lim</code></div>
+      </div>
+
+      <!-- Calculator 4: Finite-Dimensional Weighted-Chi2 Fragility (Paper 9) -->
+      <div class="card">
+        <h3>4. Finite-Dimensional Weighted-χ² Fragility Bound</h3>
+        <span class="tag tag-teal">Paper 9 · StochasticFragility (OP-10 Open)</span>
+        <div class="slider-row">
+          <label><span>Safety ratio r = B / μ<sub>E</sub> (&gt; 1)</span><span id="r_r0_val" class="mono">4.00</span></label>
+          <input id="r_r0" type="range" min="1.10" max="10.00" step="0.10" value="4.00">
+        </div>
+        <div class="slider-row">
+          <label><span>Effective spectral bandwidth N<sub>eff</sub></span><span id="r_neff_val" class="mono">12.36</span></label>
+          <input id="r_neff" type="range" min="1.0" max="40.0" step="0.2" value="12.36">
+        </div>
+        <div class="readout">
+          <div class="metric-box good"><div class="m-lbl">Chernoff Bound P(E ≥ B)</div><div class="m-val" id="r_p0">7.6e−5</div></div>
+          <div class="metric-box"><div class="m-lbl">Rate Function Φ(r) = r − 1 − ln r</div><div class="m-val" id="r_phi">1.614</div></div>
+          <div class="metric-box"><div class="m-lbl">Sub-Barrier Zone E &lt; B*</div><div class="m-val">P = 0 (Exact)</div></div>
+          <div class="metric-box"><div class="m-lbl">Scope Status (Itô / FW)</div><div class="m-val">OP-10 Open</div></div>
+        </div>
+        <div class="lean-ref">Lean 4: <code>StochasticFragility.broadband_collapse_probability_upper_bound</code> · <code>asce7_fifty_year_sufficient_barrier</code></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="explorer">
+    <h2>Interactive <code>StructLean</code> &amp; <code>StructLean-Hard</code> Explorer</h2>
+    <p class="sec-sub">Search all 288 kernel-audited core theorems across 8 Lean 4 libraries, or filter strictly to the 73-theorem <strong>StructLean-Hard</strong> subset (median 72, max 515 proof lines; automated tactic baseline 0/73).</p>
+    <div class="controls-bar">
+      <input id="q-search" type="search" placeholder="Search theorem name, paper, or keyword (e.g., lax_milgram, tet_p1, davis, kirsch, bellman)...">
+      <select id="q-lib"><option value="">All 8 Libraries</option></select>
+      <select id="q-diff">
+        <option value="">All Difficulties</option>
+        <option value="landmark">Landmark</option>
+        <option value="advanced">Advanced</option>
+        <option value="intermediate">Intermediate</option>
+        <option value="elementary">Elementary</option>
+      </select>
+      <label class="toggle-pill"><input id="q-hard" type="checkbox"> StructLean-Hard only (73)</label>
+    </div>
+    <p id="explorer-count" style="font-size:0.83rem;color:var(--slate);margin-bottom:0.6rem;">Loading StructLean dataset...</p>
+    <div style="overflow-x:auto;">
+      <table class="explorer">
+        <thead>
+          <tr>
+            <th>Paper</th>
+            <th>Declaration</th>
+            <th>Difficulty</th>
+            <th>Proof Lines</th>
+            <th>Source File</th>
+          </tr>
+        </thead>
+        <tbody id="explorer-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="reproduce">
+    <h2>Local Reproduction</h2>
+    <div class="card">
+      <pre style="background:#0F172A;color:#E2E8F0;padding:1rem;border-radius:8px;overflow-x:auto;"><code>git clone https://github.com/unbalancedparentheses/research-structural-engineering.git
+cd research-structural-engineering
+./scripts/verify-all.sh
+
+# Replay 2D exact-Q, 2D bounded-bit scikit-fem, and 3D tetrahedral certificates:
+PYTHONPATH=certstruct python3 -m certstruct verify-fem \
+  papers/tier-a/08-continuum-fem-prager-synge/certificates/cantilever_end_shear.json
+PYTHONPATH=certstruct python3 -m certstruct verify-fem-fast \
+  papers/tier-a/08-continuum-fem-prager-synge/certificates_fast2d/cantilever_fast2d_256.json
+PYTHONPATH=certstruct python3 -m certstruct verify-fem-3d \
+  papers/tier-a/08-continuum-fem-prager-synge/certificates_3d/cantilever_3d_192tet.json</code></pre>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="container">
+    <strong>Formally Verified Structural Mechanics (v8.2.1)</strong> · Federico Carrone, Bautista Chesta, and Diego Kingston (2026)<br>
+    Dual-licensed under <a href="https://github.com/unbalancedparentheses/research-structural-engineering/blob/main/LICENSE">MIT (Code &amp; Lean 4 Proofs) and CC-BY-4.0 (Manuscripts &amp; Figures)</a> · Verified on <code>leanprover/lean4:v4.34.1</code>.
+  </div>
+</footer>
+
+<script>
+// Graceful fallback for local preview
+[
+  ["img-fig1", "fig1_prager_synge_hypercircle_geometry.svg"],
+  ["img-fig3", "fig3_mesh_convergence_guaranteed_brackets.svg"],
+  ["img-fig4", "fig4_certcheckfem_runtime_and_tamper_audit.svg"],
+].forEach(([id, name]) => {
+  const img = document.getElementById(id);
+  img.onerror = () => { img.onerror = null; img.src = "../papers/tier-a/08-continuum-fem-prager-synge/figures/" + name; };
+});
+
+// Calculator 1: Prager-Synge Hypercircle
+function updPS() {
+  const lo = parseFloat(document.getElementById("ps_lo").value);
+  const gapPct = parseFloat(document.getElementById("ps_gap").value);
+  const hi = lo * (1 + gapPct / 100);
+  const eta = Math.sqrt(2 * (hi - lo));
+  const rel = (eta / Math.sqrt(2 * lo)) * 100;
+  const mid = 0.5 * rel;
+  document.getElementById("ps_lo_val").textContent = lo.toFixed(2);
+  document.getElementById("ps_gap_val").textContent = gapPct.toFixed(2) + "%";
+  document.getElementById("ps_hi").textContent = hi.toFixed(4);
+  document.getElementById("ps_eta").textContent = eta.toFixed(4);
+  document.getElementById("ps_rel").textContent = rel.toFixed(2) + "%";
+  document.getElementById("ps_mid").textContent = mid.toFixed(2) + "%";
+}
+["ps_lo", "ps_gap"].forEach(id => document.getElementById(id).addEventListener("input", updPS));
+updPS();
+
+// Calculator 2: Davis (1968)
+function updD() {
+  let phi = parseFloat(document.getElementById("d_phi").value);
+  let psi = parseFloat(document.getElementById("d_psi").value);
+  if (psi > phi) { psi = phi; document.getElementById("d_psi").value = psi.toFixed(2); }
+  const pr = phi * Math.PI / 180, sr = psi * Math.PI / 180;
+  const beta = (Math.cos(pr) * Math.cos(sr)) / (1 - Math.sin(pr) * Math.sin(sr));
+  const tstar = beta * Math.tan(pr);
+  document.getElementById("d_phi_val").textContent = phi.toFixed(2) + "° (tan φ = " + Math.tan(pr).toFixed(3) + ")";
+  document.getElementById("d_psi_val").textContent = psi.toFixed(2) + "° (tan ψ = " + Math.tan(sr).toFixed(3) + ")";
+  document.getElementById("d_beta").textContent = beta.toFixed(4);
+  document.getElementById("d_tstar").textContent = tstar.toFixed(4);
+}
+["d_phi", "d_psi"].forEach(id => document.getElementById(id).addEventListener("input", updD));
+updD();
+
+// Calculator 3: Rocking Block Restitution Phase Transition (Paper 6)
+function updRK() {
+  const a = parseFloat(document.getElementById("rk_a").value);
+  const p = parseFloat(document.getElementById("rk_p").value);
+  const r = parseFloat(document.getElementById("rk_r").value);
+  document.getElementById("rk_a_val").textContent = a.toFixed(3);
+  document.getElementById("rk_p_val").textContent = p.toFixed(2);
+  document.getElementById("rk_r_val").textContent = r.toFixed(3);
+  const g = 9.81;
+  const c0 = 2.0 * Math.PI / (4.0 * 1.0); // reference scale
+  const ia0 = (Math.PI / (2 * g)) * (4 * g * g * a * a / p); // 2 pi g a^2 / p (0-impact linearized scale)
+  const C_lim = 5.50302;
+  const ialim = (Math.PI / (2 * g)) * C_lim * (1 - r * r) * (g * g * a * a / p);
+  const box = document.getElementById("rk_reg_box");
+  if (r > 0.5) {
+    box.className = "metric-box bad";
+    document.getElementById("rk_reg").textContent = "Multi-Impact (r > 1/2)";
+  } else {
+    box.className = "metric-box good";
+    document.getElementById("rk_reg").textContent = "0-Impact Optimal (r ≤ 1/2)";
+  }
+  document.getElementById("rk_ia0").textContent = ia0.toFixed(2);
+  document.getElementById("rk_ialim").textContent = (r > 0.5 ? Math.min(ialim, ia0) : ia0).toFixed(2);
+}
+["rk_a", "rk_p", "rk_r"].forEach(id => document.getElementById(id).addEventListener("input", updRK));
+updRK();
+
+// Calculator 4: Paper 9 Finite-Dimensional Weighted-Chi2 Fragility
+function updR() {
+  const r0 = parseFloat(document.getElementById("r_r0").value);
+  const neff = parseFloat(document.getElementById("r_neff").value);
+  document.getElementById("r_r0_val").textContent = r0.toFixed(2);
+  document.getElementById("r_neff_val").textContent = neff.toFixed(2);
+  const phi = r0 - 1 - Math.log(r0);
+  const p0 = Math.exp(-0.5 * neff * phi);
+  const fmtP = p => p < 1e-3 ? p.toExponential(2) : (p * 100).toFixed(2) + "%";
+  document.getElementById("r_p0").textContent = fmtP(p0);
+  document.getElementById("r_phi").textContent = phi.toFixed(3);
+}
+["r_r0", "r_neff"].forEach(id => document.getElementById(id).addEventListener("input", updR));
+updR();
+
+// StructLean + StructLean-Hard Live Explorer
+const GH = "https://github.com/unbalancedparentheses/research-structural-engineering/blob/main/";
+let ALL_THMS = [];
+let HARD_IDS = new Set();
+
+function renderTable() {
+  const q = document.getElementById("q-search").value.trim().toLowerCase();
+  const lib = document.getElementById("q-lib").value;
+  const diff = document.getElementById("q-diff").value;
+  const hardOnly = document.getElementById("q-hard").checked;
+  const filtered = ALL_THMS.filter(t => {
+    if (hardOnly && !HARD_IDS.has(t.id)) return false;
+    if (lib && t.library !== lib) return false;
+    if (diff && t.difficulty !== diff) return false;
+    if (q) {
+      const hay = (t.full_name + " " + t.paper + " " + t.file + " " + (t.docstring || "")).toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+  document.getElementById("explorer-count").textContent =
+    `Showing ${Math.min(filtered.length, 60)} of ${filtered.length} matching declarations (full catalog: ${ALL_THMS.length}; StructLean-Hard: ${HARD_IDS.size}).`;
+  const tbody = document.getElementById("explorer-body");
+  tbody.innerHTML = filtered.slice(0, 60).map(t => `
+    <tr>
+      <td><strong>${t.paper}</strong></td>
+      <td><code>${t.full_name}</code>${HARD_IDS.has(t.id) ? '<span class="hard-badge">HARD</span>' : ''}</td>
+      <td><span class="diff-pill diff-${t.difficulty}">${t.difficulty}</span></td>
+      <td class="mono">${t.proof_lines ?? "—"}</td>
+      <td><a href="${GH}${t.file}#L${t.line}" target="_blank" rel="noopener"><code>${t.file}:${t.line}</code></a></td>
+    </tr>
+  `).join("");
+}
+
+async function loadStructLean() {
+  for (const url of ["data/hard_benchmark.json", "../structlean/hard_benchmark.json"]) {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) continue;
+      const hd = await res.json();
+      HARD_IDS = new Set((hd.theorems || []).map(t => t.id));
+      break;
+    } catch (_) {}
+  }
+  for (const url of ["data/benchmark.json", "../structlean/benchmark.json"]) {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) continue;
+      const data = await res.json();
+      ALL_THMS = data.theorems || [];
+      const libs = [...new Set(ALL_THMS.map(t => t.library))];
+      const sel = document.getElementById("q-lib");
+      libs.forEach(l => {
+        const opt = document.createElement("option");
+        opt.value = l;
+        opt.textContent = l;
+        sel.appendChild(opt);
+      });
+      renderTable();
+      return;
+    } catch (_) {}
+  }
+  document.getElementById("explorer-count").textContent =
+    "Open via GitHub Pages or a local HTTP server (python3 -m http.server) to browse all 288 declarations interactively.";
+}
+["q-search", "q-lib", "q-diff", "q-hard"].forEach(id => document.getElementById(id).addEventListener("input", renderTable));
+loadStructLean();
+</script>
+</body>
+</html>
