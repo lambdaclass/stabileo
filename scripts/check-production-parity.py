@@ -21,7 +21,7 @@ LEGACY_PROFILES = {
 }
 RESEARCH_WASM = 'web/public/research-wasm'
 RESEARCH_BUILDER = '.github/scripts/build-research-wasm.sh'
-RESEARCH_BUILD_JOBS = 3
+RESEARCH_BUILD_JOBS = 2
 RESEARCH_CARGO_JOBS = 2
 RESEARCH_SLOW_FIRST = ('shauer-2025', 'grossman-2026', 'andreassen-2011')
 RESEARCH_INPUTS = ('research', 'engine', 'web', 'Makefile', 'Cargo.toml', 'Cargo.lock', '.cargo',
@@ -245,11 +245,15 @@ def prepare_web(checkout):
         subprocess.run(['make', 'web.deps', 'NIX_RUN='], cwd=checkout, check=True)
 
 
+def research_bundles(listing):
+    return sorted((line.split()[0] for line in listing.splitlines()),
+                  key=lambda name: (RESEARCH_SLOW_FIRST + (name,)).index(name))
+
+
 def build_research(checkout, wasm_env):
     builder = str(checkout / RESEARCH_BUILDER)
     listed = subprocess.run([builder, '--list'], cwd=checkout, capture_output=True, text=True, check=True).stdout
-    bundles = sorted((line.split()[0] for line in listed.splitlines()),
-                     key=lambda name: (RESEARCH_SLOW_FIRST + (name,)).index(name))
+    bundles = research_bundles(listed)
     if not bundles:
         raise RuntimeError(f'Production parity research builder at {builder} lists no bundles')
     env = {key: value for key, value in wasm_env.items() if key != 'GITHUB_OUTPUT'}

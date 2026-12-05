@@ -479,7 +479,7 @@ class ProductionParity(unittest.TestCase):
                            f'  touch {running}/$name\n'
                            f'  echo "start $name $(ls {running} | wc -l) viewer=$RESEARCH_SKIP_VIEWER jobs=$CARGO_BUILD_JOBS '
                            'output=${GITHUB_OUTPUT:-none}" >> ' f'{log}\n'
-                           '  sleep 0.4\n'
+                           '  sleep 1\n'
                            f'  rm {running}/$name\n'
                            f'  for f in {failing}; do [[ $name == $f ]] && {{ echo "boom $name"; exit 1; }}; done\n'
                            f'  echo "end $name" >> {log}\n'
@@ -507,7 +507,14 @@ class ProductionParity(unittest.TestCase):
             (repo / 'Makefile').write_text('research.wasm:\n\tfalse\n')
             parity.build_research(repo, {**os.environ, 'GITHUB_OUTPUT': str(repo / 'outputs')})
             order = self.assert_bounded(log, names)
-            self.assertEqual(set(order[:parity.RESEARCH_BUILD_JOBS]), set(parity.RESEARCH_SLOW_FIRST))
+            self.assertEqual(set(order[:parity.RESEARCH_BUILD_JOBS]),
+                             set(parity.RESEARCH_SLOW_FIRST[:parity.RESEARCH_BUILD_JOBS]))
+
+    def test_the_slowest_research_bundles_are_queued_first_and_the_rest_keep_their_listed_order(self):
+        listing = ''.join(f'{name} research/{name}/build.sh research/{name}/Cargo.toml\n'
+                          for name in ['a-bundle', *reversed(parity.RESEARCH_SLOW_FIRST), 'z-bundle', 'm-bundle'])
+        self.assertEqual(parity.research_bundles(listing),
+                         [*parity.RESEARCH_SLOW_FIRST, 'a-bundle', 'z-bundle', 'm-bundle'])
 
     def test_the_reference_snapshots_unbounded_builder_is_still_driven_a_bounded_number_at_a_time(self):
         names = [f'bundle-{index}' for index in range(8)]
@@ -573,7 +580,7 @@ class ProductionParity(unittest.TestCase):
                             f'touch "{running}/$$"\n'
                             f'echo "start $1 $(ls {running} | wc -l) viewer=$RESEARCH_SKIP_VIEWER jobs=$CARGO_BUILD_JOBS '
                             'output=${GITHUB_OUTPUT:-none}" >> ' f'{log}\n'
-                            'sleep 0.4\n'
+                            'sleep 2\n'
                             f'rm "{running}/$$"\n'
                             f'echo "end $1" >> {log}\n')
             fake.chmod(0o755)
