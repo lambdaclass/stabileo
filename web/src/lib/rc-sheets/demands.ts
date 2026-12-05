@@ -6,12 +6,13 @@ import { woodArmer } from '../engine/wood-armer';
 import { effectiveFlange, type FlangeSide } from '../codes/cirsoc201/effective-flange';
 import type { SlabBeside } from '../engine/design/beam-flange';
 import { wallBaseEdges, wallBaseResultants } from './wall-design';
+import { joinedIntervals, lintelCut, lintelOf, openingBoxes, pierCuts, pierHeight } from './wall-openings';
 import type { AnalysisResults3D, ElementForces3D } from '../engine/types-3d';
 import type { BeamComboForces, BeamDemand, BeamEnd, SectionEnv, SupportPost } from './beam-row';
 import type { ColumnCase, ColumnDemand, ColumnSway } from './column-row';
 import type { StoreyStability, StoreyCaseStability } from '../engine/design/sway';
 import type { SlabComboForces, SlabDemand, SlabFace } from './slab-row';
-import type { WallComboForces, WallDemand } from './wall-row';
+import type { LintelCombo, WallComboForces, WallDemand } from './wall-row';
 import type { PunchingDemand } from './punching-row';
 import type { SlabJointForce } from './slab-punching';
 import type { Signed } from './types';
@@ -35,6 +36,8 @@ export interface DemandGroup {
   level?: string;
   /** The physical element's typology (`TYPOLOGIES`), which says how it is built. */
   typology?: string;
+  /** A wall storey's doors and windows, along it from its start and up from its base, m. */
+  openings?: ReadonlyArray<{ offset: number; width: number; sill: number; height: number }>;
   elements: number[]; quads: number[]; plates: number[];
 }
 
@@ -957,56 +960,139 @@ export function wallDemands(m: DemandInput): WallDemand[] {
         return edges.length ? [{ ...piece, edges }] : [];
       });
       if (!base.length) continue;
-      const cutPoints = base.flatMap(piece => piece.edges.flatMap(edge => [edge.start, edge.end]));
-      const us = cutPoints.map(uOf);
-      const length = Math.max(...us) - Math.min(...us);
-      const centre = (Math.max(...us) + Math.min(...us)) / 2;
       const thickness = Math.min(...inside.map((x) => x.t).filter((t) => t > 0));
-      if (!(length > 0) || !(thickness > 0)) continue;
-      const keys = new Set(inside.map((x) => x.key));
-      const baseNodes = [...new Set(cutPoints.map(p => p.id))];
-      const held = baseNodes.filter((nd) => m.supportNodes.has(nd) || framed.has(nd) || (shellsAt.get(nd) ?? []).some((x) => x.minZ < lo - 1e-3 || (!own.has(x.key) && x.flat)));
-      const baseBy = new Map(base.map((x) => [x.key, x]));
-      const combos: WallComboForces[] = [];
-      const missing: string[] = [];
-      for (const set of m.sets) {
-        let muV = 0, muH = 0;
-        const g: CutForces = { n: 0, mx: 0, my: 0, vx: 0, vy: 0 };
-        const strips: Parameters<typeof wallBaseResultants>[0][number][] = [];
-        const read = new Set<string>();
-        for (const row of shellRowsIn(set, m.shells, keys)) {
-          const key = `${row.kind === 'quad' ? 'q' : 'p'}${row.id}`;
-          if (!keys.has(key) || !row.global) continue;
-          read.add(key);
-          muV = Math.max(muV, Math.abs(tensorAlong(row.global.moment, v, v)));
-          muH = Math.max(muH, Math.abs(tensorAlong(row.global.moment, u, u)));
-          const b = baseBy.get(key);
-          if (!b) continue;
-          const dz = b.pts.reduce((s, p) => s + zOf(p), 0) / b.pts.length - lo;
-          const sigma = tensorAlong(row.global.stress, v, v);
-          const tau = tensorAlong(row.global.stress, u, v);
-          const plate = plateTraction(row.global, b.axes!.ez, v);
-          for (const { width, u: midpoint, x, y } of b.edges) {
-            strips.push({ u: midpoint, width, thickness: row.thickness, sigma, tau, dz });
-            const area = row.thickness * width;
-            const f = -sigma * area;
-            const vx = -tensorAlong(row.global.stress, [1, 0, 0], v) * area + plate.force[0] * width;
-            const vy = -tensorAlong(row.global.stress, [0, 1, 0], v) * area + plate.force[1] * width;
-            g.n += f;
-            g.mx += f * y - vy * dz + plate.couple[0] * width;
-            g.my += -f * x + vx * dz + plate.couple[1] * width;
-            g.vx += vx;
-            g.vy += vy;
+      if (!(thickness > 0)) continue;
+      const allPts = inside.flatMap((x) => x.pts);
+      const first = allPts.reduce((a, p) => (p.x < a.x - 1e-6 || (Math.abs(p.x - a.x) <= 1e-6 && p.y < a.y) ? p : a));
+      const far = allPts.reduce((a, p) => (Math.abs(uOf(p) - uOf(first)) > Math.abs(uOf(a) - uOf(first)) ? p : a));
+      const sign = uOf(far) >= uOf(first) ? 1 : -1;
+      const along = (p: Pt) => sign * (uOf(p) - uOf(first));
+      const centroid = (x: { pts: Pt[] }) => ({ s: x.pts.reduce((t, p) => t + along(p), 0) / x.pts.length, z: x.pts.reduce((t, p) => t + zOf(p), 0) / x.pts.length - lo });
+      /** The shells above a cut at `zc` (from the base) with their edges on it, and the stretches of wall those edges make. */
+      const cutAt = (zc: number) => {
+        const pieces = inside.filter((x) => centroid(x).z > zc).flatMap((piece) => {
+          const edges = wallBaseEdges(piece.pts, lo + zc, 1e-3, uOf);
+          return edges.length ? [{ ...piece, edges }] : [];
+        });
+        const stretches = joinedIntervals(pieces.flatMap((pc) => pc.edges.map((e) => [along(e.start), along(e.end)] as const)));
+        return { pieces, stretches };
+      };
+      const atBase = cutAt(0);
+      const geometric = atBase.stretches.slice(1).map((st, i) => {
+        const u0 = atBase.stretches[i]![1], u1 = st[0];
+        const over = inside.filter((x) => { const c = centroid(x); return c.s > u0 && c.s < u1; });
+        const head = over.length ? Math.min(...over.map((x) => Math.min(...x.pts.map((p) => zOf(p))) - lo)) : hi - lo;
+        return { u0, u1, z0: 0, z1: head };
+      });
+      const boxes = g.openings?.length ? openingBoxes(g.openings) : geometric;
+      /** P, M and V at a cut through some of its stretches, by combination; the shells' forces read for each set. */
+      const readCut = (pieces: typeof atBase.pieces, centre: number, zc: number, keys: ReadonlySet<string>) => {
+        const by = new Map(pieces.map((x) => [x.key, x]));
+        const combos: WallComboForces[] = [];
+        const missing: string[] = [];
+        for (const set of m.sets) {
+          let muV = 0, muH = 0;
+          const gl: CutForces = { n: 0, mx: 0, my: 0, vx: 0, vy: 0 };
+          const strips: Parameters<typeof wallBaseResultants>[0][number][] = [];
+          const read = new Set<string>();
+          for (const row of shellRowsIn(set, m.shells, keys)) {
+            const key = `${row.kind === 'quad' ? 'q' : 'p'}${row.id}`;
+            if (!keys.has(key) || !row.global) continue;
+            read.add(key);
+            muV = Math.max(muV, Math.abs(tensorAlong(row.global.moment, v, v)));
+            muH = Math.max(muH, Math.abs(tensorAlong(row.global.moment, u, u)));
+            const b = by.get(key);
+            if (!b) continue;
+            const dz = b.pts.reduce((t, pt) => t + zOf(pt), 0) / b.pts.length - (lo + zc);
+            const sigma = tensorAlong(row.global.stress, v, v);
+            const tau = tensorAlong(row.global.stress, u, v);
+            const plate = plateTraction(row.global, b.axes!.ez, v);
+            for (const { width, start, end, x, y } of b.edges) {
+              strips.push({ u: (along(start) + along(end)) / 2, width, thickness: row.thickness, sigma, tau, dz });
+              const area = row.thickness * width;
+              const f = -sigma * area;
+              const vx = -tensorAlong(row.global.stress, [1, 0, 0], v) * area + plate.force[0] * width;
+              const vy = -tensorAlong(row.global.stress, [0, 1, 0], v) * area + plate.force[1] * width;
+              gl.n += f;
+              gl.mx += f * y - vy * dz + plate.couple[0] * width;
+              gl.my += -f * x + vx * dz + plate.couple[1] * width;
+              gl.vx += vx;
+              gl.vy += vy;
+            }
           }
+          if (read.size < keys.size) { missing.push(set.name); continue; }
+          const { pu, mu, vu } = wallBaseResultants(strips, centre);
+          combos.push({ combo: set.name, pu, mu: Math.abs(mu), vu: Math.abs(vu), muV, muH, global: gl });
         }
-        if (read.size < keys.size) { missing.push(set.name); continue; }
-        const { pu, mu, vu } = wallBaseResultants(strips, centre);
-        combos.push({ combo: set.name, pu, mu: Math.abs(mu), vu: Math.abs(vu), muV, muH, global: g });
+        return { combos, missing };
+      };
+      const planOf = (s0: number, s1: number) => {
+        const at = (s: number) => ({ x: first.x + sign * u[0] * s, y: first.y + sign * u[1] * s });
+        const a = at(s0), b = at(s1);
+        return { x1: a.x, y1: a.y, x2: b.x, y2: b.y };
+      };
+      const heldOf = (nodes: number[]) => nodes.filter((nd) => m.supportNodes.has(nd) || framed.has(nd) || (shellsAt.get(nd) ?? []).some((x) => x.minZ < lo - 1e-3 || (!own.has(x.key) && x.flat)));
+      const storeyKey = `wall:${g.id}:${k}`;
+      const level = m.levelAt ? m.levelAt(lo) : g.level;
+      const lintels = boxes.flatMap((box, i) => {
+        const l = lintelOf(box, boxes, hi - lo);
+        if (!l) return [];
+        const mid = (l.z0 + l.z1) / 2;
+        const over = inside.filter((x) => { const c = centroid(x); return c.s > box.u0 + 1e-3 && c.s < box.u1 - 1e-3 && c.z > l.z0 && c.z < l.z1; });
+        const keys = new Set(over.map((x) => x.key));
+        const edgesAt = (s: number) => over.flatMap((x) => x.pts.flatMap((p, j) => {
+          const q = x.pts[(j + 1) % x.pts.length]!;
+          return Math.abs(along(p) - s) < 1e-3 && Math.abs(along(q) - s) < 1e-3 && Math.abs(zOf(p) - zOf(q)) > 1e-6 ? [{ key: x.key, z: (zOf(p) + zOf(q)) / 2 - lo, height: Math.abs(zOf(q) - zOf(p)) }] : [];
+        }));
+        const ends = [edgesAt(box.u0), edgesAt(box.u1)];
+        const inner = [...new Set(over.flatMap((x) => x.pts.map((p) => Math.round(along(p) * 1000) / 1000)))].filter((sv) => sv > box.u0 + 1e-3 && sv < box.u1 - 1e-3);
+        const midS = inner.length ? inner.reduce((a, sv) => (Math.abs(sv - (box.u0 + box.u1) / 2) < Math.abs(a - (box.u0 + box.u1) / 2) ? sv : a)) : null;
+        const middle = midS === null ? [] : edgesAt(midS);
+        const combos: LintelCombo[] = [];
+        for (const set of m.sets) {
+          const rows = new Map(shellRowsIn(set, m.shells, keys).filter((r) => r.global).map((r) => [`${r.kind === 'quad' ? 'q' : 'p'}${r.id}`, r]));
+          if (rows.size < keys.size) continue;
+          const [a, b, c] = [...ends, middle].map((list) => lintelCut(list.map((e) => { const r = rows.get(e.key)!; return { z: e.z, height: e.height, thickness: r.thickness, sigma: tensorAlong(r.global!.stress, u, u), tau: tensorAlong(r.global!.stress, u, v) }; }), mid));
+          combos.push({ combo: set.name, ...(set.seismic ? { seismic: true } : {}), vStart: a!.v, mStart: a!.m, nStart: a!.n, vEnd: b!.v, mEnd: b!.m, nEnd: b!.n, ...(middle.length ? { mSpan: c!.m, nSpan: c!.n, xSpan: midS! - box.u0 } : {}) });
+        }
+        return combos.length && ends.every((e) => e.length) ? [{ key: `${storeyKey}:l${i}`, name: `${g.name}-D${i + 1}`, box, span: l.span, depth: l.depth, thickness, memberKeys: [...keys], combos }] : [];
+      });
+      const lintelKeys = new Set(lintels.flatMap((l) => l.memberKeys));
+      const pierDemands = (zc: number, cut: ReturnType<typeof cutAt>, n: number): WallDemand[] => cut.stretches.map(([s0, s1], j) => {
+        const pieces = cut.pieces.map((pc) => ({ ...pc, edges: pc.edges.filter((e) => { const sm = (along(e.start) + along(e.end)) / 2; return sm > s0 - 1e-6 && sm < s1 + 1e-6; }) })).filter((pc) => pc.edges.length);
+        const h = pierHeight(boxes, zc, hi - lo);
+        // A pier at the base answers for the whole wall over its stretch but the lintels; one at a sill only for its own height.
+        const keys = new Set(inside.filter((x) => { const c = centroid(x); return c.s > s0 - 1e-6 && c.s < s1 + 1e-6 && c.z > zc && (zc === 0 || c.z < zc + h) && !lintelKeys.has(x.key); }).map((x) => x.key));
+        const nodes = [...new Set(pieces.flatMap((pc) => pc.edges.flatMap((e) => [e.start.id, e.end.id])))];
+        const read = readCut(pieces, (s0 + s1) / 2, zc, keys);
+        return {
+          memberKeys: [...keys], key: `${storeyKey}:p${n}-${j}`, name: `${g.name}-P${n === 0 ? j + 1 : `${n}.${j + 1}`}`, level,
+          length: s1 - s0, height: h, thickness, baseElements: pieces.reduce((t, pc) => t + pc.edges.length, 0), plan: planOf(s0, s1), z: lo + zc,
+          base: { nodes: nodes.length, held: heldOf(nodes).length, unheld: nodes.filter((nd) => !heldOf([nd]).length) }, baseNodes: nodes, combos: read.combos,
+          segment: { of: storeyKey, cut: zc, index: j }, ...(read.missing.length ? { missing: read.missing } : {}),
+        };
+      });
+      const length = atBase.stretches.length ? atBase.stretches[atBase.stretches.length - 1]![1] - atBase.stretches[0]![0] : 0;
+      if (!(length > 0)) continue;
+      if (atBase.stretches.length > 1) {
+        const piers = pierDemands(0, atBase, 0);
+        if (piers[0]) Object.assign(piers[0], { openings: boxes, storey: { length, height: hi - lo }, ...(lintels.length ? { lintels } : {}) });
+        out.push(...piers);
+      } else {
+        const keys = new Set(inside.map((x) => x.key));
+        const baseNodes = [...new Set(atBase.pieces.flatMap((pc) => pc.edges.flatMap((e) => [e.start.id, e.end.id])))];
+        const held = heldOf(baseNodes);
+        const read = readCut(atBase.pieces, (atBase.stretches[0]![0] + atBase.stretches[0]![1]) / 2, 0, keys);
+        out.push({
+          memberKeys: [...keys], key: storeyKey, name: g.name, level,
+          length, height: hi - lo, thickness, baseElements: atBase.pieces.length, plan: planOf(atBase.stretches[0]![0], atBase.stretches[0]![1]), z: lo, base: { nodes: baseNodes.length, held: held.length, unheld: baseNodes.filter((nd) => !held.includes(nd)) }, baseNodes, combos: read.combos,
+          ...(boxes.length ? { openings: boxes, storey: { length, height: hi - lo } } : {}), ...(lintels.length ? { lintels } : {}),
+          ...(read.missing.length ? { missing: read.missing } : {}),
+        });
       }
-      out.push({
-        memberKeys: [...keys], key: `wall:${g.id}:${k}`, name: g.name, level: m.levelAt ? m.levelAt(lo) : g.level,
-        length, height: hi - lo, thickness, baseElements: base.length, plan: basePlan(cutPoints, uOf), z: lo, base: { nodes: baseNodes.length, held: held.length, unheld: baseNodes.filter((nd) => !held.includes(nd)) }, baseNodes, combos,
-        ...(missing.length ? { missing } : {}),
+      pierCuts(boxes, hi - lo).slice(1).forEach((zc, n) => {
+        const cut = cutAt(zc);
+        if (cut.stretches.length > 1) out.push(...pierDemands(zc, cut, n + 1));
       });
     }
   }
@@ -1022,10 +1108,6 @@ function plateTraction(global: NonNullable<ShellCentreRow['global']>, normal: V3
   };
 }
 
-function basePlan(pts: readonly Pt[], uOf: (p: Pt) => number): { x1: number; y1: number; x2: number; y2: number } {
-  const a = pts.reduce((p, q) => (uOf(q) < uOf(p) ? q : p)), b = pts.reduce((p, q) => (uOf(q) > uOf(p) ? q : p));
-  return { x1: a.x, y1: a.y, x2: b.x, y2: b.y };
-}
 
 type PunchingShell = { kind: 'quad' | 'plate'; id: number };
 type SheetPunchingDemand = PunchingDemand & { slab: readonly PunchingShell[] };

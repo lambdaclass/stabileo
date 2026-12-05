@@ -36,7 +36,7 @@ import type { StairBarRole, StairRow } from '../stair-row';
 
 export type PieceKind = LineBar['kind'] | 'stirrup' | 'stirrupTie' | 'hanger' | 'column' | 'cranked' | 'dowel' | 'hoop' | 'crossTie'
   | 'slabBottom' | 'slabTop' | 'vertical' | 'boundary' | 'horizontal' | 'ubar' | 'wallTie' | 'footingX' | 'footingY' | 'footingTop' | 'footingPunch' | 'pileBar' | 'pileHoop' | 'punchingLeg'
-  | 'stairMain' | 'stairLanding' | 'stairTop' | 'stairDist';
+  | 'stairMain' | 'stairLanding' | 'stairTop' | 'stairDist' | 'openingBar';
 
 export interface Piece {
   axis?: 'x' | 'y';
@@ -292,7 +292,36 @@ function wallPieces(rows: readonly WallRow[], r: WallRow, o: PieceOptions, R: Be
   if (h) pieces.push({ kind: 'hoop', count: 2 * grid.hoops.length, shape: h });
   const tie = wallTie(r, det, R);
   if (tie) pieces.push({ kind: 'wallTie', count: grid.ties.along.length * grid.ties.up.length, shape: tie });
+  pieces.push(...openingPieces(r, R), ...lintelPieces(r, R));
   return { key: r.key, name: r.name, level: r.level, family: 'wall', pieces };
+}
+
+/** The bars round a storey's openings: over and under each one (only over a door), and up each side, past the corners by their extension, within the wall. */
+export function openingPieces(r: WallRow, R: BendRules): Piece[] {
+  const b = r.openingBars, boxes = r.demand.openings;
+  if (!b || !boxes?.length) return [];
+  const L = r.demand.storey?.length ?? r.length, H = r.demand.storey?.height ?? r.height;
+  return boxes.flatMap((o) => {
+    const along = Math.min(L, o.u1 + b.extend) - Math.max(0, o.u0 - b.extend);
+    const up = Math.min(H, o.z1 + b.extend) - Math.max(0, o.z0 - b.extend);
+    return [
+      { kind: 'openingBar' as const, count: b.perSide * (o.z0 > 1e-3 ? 2 : 1), shape: straightBar(along, b.dia, R) },
+      { kind: 'openingBar' as const, count: b.perSide * 2, shape: straightBar(up, b.dia, R) },
+    ];
+  });
+}
+
+/** A lintel's bars: its top and bottom bars straight across its opening and into the piers by the wall's tension lap, and its closed stirrups. */
+export function lintelPieces(r: WallRow, R: BendRules): Piece[] {
+  return (r.lintels ?? []).flatMap((l) => {
+    const length = l.demand.length + 2 * r.hLap;
+    const st = l.adopted.stirrups, d = st.dia / 1000;
+    const n = Math.floor(l.demand.length / st.spacing) + 1;
+    return [
+      ...[...l.adopted.bottom, ...l.adopted.top].map((g) => ({ kind: 'continuous' as const, count: g.count, shape: straightBar(length, g.dia, R) })),
+      { kind: 'stirrup' as const, count: n, shape: hoop(l.demand.b - 2 * r.cover - d, l.demand.h - 2 * r.cover - d, st.dia, R) },
+    ];
+  });
 }
 
 /** A level's slab bars as its plan lays them, packages crossing panels and lapped over supports. */

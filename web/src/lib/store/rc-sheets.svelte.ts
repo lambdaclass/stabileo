@@ -12,6 +12,8 @@ import { rulesFor } from '../rc-sheets/codes';
 import { resultsStore } from './results.svelte';
 import { physicalGroups, physicalThickness } from './physical';
 import { flangeless, routeOf } from '../rc-sheets/typology-routes';
+import { lintelBeamDemand } from '../rc-sheets/lintel-demand';
+import { couplingLines, openingBars } from '../rc-sheets/wall-openings-row';
 import { physicalModelReadable } from './plates-from-shells';
 import { attachService } from './rc-sheets-service';
 import { materialFamilyOf } from '../model/material-family';
@@ -385,6 +387,7 @@ function demandInput(sets: DemandSet[], dead: AnalysisResults3D[], opts: { faces
     return {
       id: g.id, name: g.name, kind: g.physical.kind, level: levelName(g.physical.levelFrom, namer), ...(g.physical.stair || (g.physical.kind === 'slab' && g.physical.provenance === 'inferred') ? { stair: true } : {}),
       ...(g.physical.typology ? { typology: g.physical.typology } : {}),
+      ...(g.physical.openings?.length ? { openings: g.physical.openings } : {}),
       elements: rc ? (g.members.elements ?? []).filter((id) => inConcrete(modelStore.elements.get(id)?.materialId)) : [],
       quads: rc ? (g.members.quads ?? []).filter((id) => inConcrete(modelStore.quads.get(id)?.materialId)) : [],
       plates: rc ? (g.members.plates ?? []).filter((id) => inConcrete(modelStore.plates.get(id)?.materialId)) : [],
@@ -786,6 +789,16 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
   const onFootingWalls = new Set(founded ? feet.flatMap((f) => f.pier?.walls ?? []) : []);
   wall.forEach((r, i) => { if (onFootingWalls.has(r.key)) wall[i] = { ...r, onFooting: true }; });
   wall.forEach((r, i) => { wall[i] = withWallJoint(r, wall, code, fmt); });
+  wall.forEach((r, i) => {
+    if (!r.demand.openings?.length && !r.demand.lintels?.length) return;
+    const lintels = (r.demand.lintels ?? []).map((l) => {
+      const d = lintelBeamDemand(l, r.level);
+      const ctx = beamCtx(d);
+      const row = rules.beamRow(d, ctx, adoptedNow[l.key] as BeamAdopted | undefined, fmt);
+      return { ...row, verifications: [...row.verifications, ...couplingLines(row, { code, seismic: !!seismic, fc: ctx.mat.fc, fy, cover: ctx.cover })] };
+    });
+    wall[i] = { ...r, ...(r.demand.openings?.length ? { openingBars: openingBars(code, r.req.curtains, dd.longDiametersMm, r.hLap) } : {}), ...(lintels.length ? { lintels } : {}) };
+  });
   const punching: PunchingRow[] = [];
   const slabStrength = new Map<(typeof D.punching)[number]['slab'], number>();
   for (const d of D.punching) {
@@ -860,7 +873,7 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
   const checkedBy = new Map(checked.map((x) => [x.key, x]));
   const columnsFinal = column.map((r) => (r.pier ? r : checkedBy.get(r.key) ?? r));
   if (seismic) for (const r of checked) jointAwareRedesign(r, checked, beam, (rows, beams) => jointChecks(rows, beams, modelStore.nodes, fmt, joint));
-  const covered = [...beam, ...columnsFinal, ...slab, ...wall].map(r => ({ key: r.key, members: r.demand.memberKeys ?? [] }));
+  const covered = [...beam, ...columnsFinal, ...slab, ...wall, ...wall.flatMap((r) => r.lintels ?? [])].map(r => ({ key: r.key, members: r.demand.memberKeys ?? [] }));
   const left = leftOut(code, covered, columnsFinal.map(r => {
     const loaded = r.demand.cases.filter(c => (c.tu ?? 0) > 0);
     return { name: r.name, level: r.level, b: r.b, h: r.h, fc: fcOfElements(groupOf(r.key)?.members.elements),
