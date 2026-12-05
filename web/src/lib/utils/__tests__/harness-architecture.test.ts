@@ -26,7 +26,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { resolve, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { switchOnUnitFiles } from '../../../../scripts/switch-on-unit.mjs';
+import { sharedSwitchOnUnitFiles, switchOnUnitFiles } from '../../../../scripts/switch-on-unit.mjs';
 import { CORPUS } from '../../results-snapshot/corpus';
 
 const WEB_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
@@ -74,6 +74,7 @@ const SPAWN_MARKERS = [
   /\bexecFileSync\s*\(/,
   /\bspawnSync\s*\(/,
   /\bexecSync\s*\(/,
+  /\bviteBuild\s*\(/,
 ];
 
 describe('Vitest harness architecture', () => {
@@ -116,13 +117,15 @@ describe('Vitest harness architecture', () => {
     expect(unit![1]).toMatch(/pool: 'threads'/);
   });
 
-  it('the switch-on pass includes exactly the unit files excluded in production', () => {
+  it('the switch-on pass covers opt-in files and the declared shared cases', () => {
     const unit = CONFIG.match(/name: 'unit',([\s\S]*?)\n\s{8}\}/);
     expect(unit).not.toBeNull();
     expect(CONFIG).toContain("const EXCLUDED_SWITCH_ON_UNIT_TESTS = process.env.STABILEO_UNIT_PROFILE === 'production' ? switchOnUnitFiles : []");
-    expect([...unit![1].matchAll(/\binclude: (\w+)/g)].map(match => match[1])).toEqual(['switchOnUnitFiles']);
-    expect(unit![1]).toContain("process.env.STABILEO_UNIT_PROFILE === 'test' ? { include: switchOnUnitFiles } : {}");
-    for (const file of switchOnUnitFiles.filter(file => !file.includes('*'))) {
+    expect([...unit![1].matchAll(/\binclude: (\w+)/g)].map(match => match[1])).toEqual(['INCLUDED_SWITCH_ON_UNIT_TESTS']);
+    expect(CONFIG).toContain('const INCLUDED_SWITCH_ON_UNIT_TESTS = [...switchOnUnitFiles, ...sharedSwitchOnUnitFiles]');
+    expect(unit![1]).toContain("process.env.STABILEO_UNIT_PROFILE === 'test' ? { include: INCLUDED_SWITCH_ON_UNIT_TESTS } : {}");
+    expect(sharedSwitchOnUnitFiles.filter(file => file.endsWith('.switch-on.test.ts') || switchOnUnitFiles.includes(file))).toEqual([]);
+    for (const file of [...switchOnUnitFiles, ...sharedSwitchOnUnitFiles].filter(file => !file.includes('*'))) {
       expect(files).toContain(file);
       expect(PRODUCTION_BUILD_TESTS).not.toContain(file);
       expect(inResultsPass(file)).toBe(false);
@@ -244,5 +247,26 @@ describe('Vitest harness architecture', () => {
         && !/--project/.test(line));
       expect(bad, `${rel} runs Vitest as a single pool; use \`npm test\``).toEqual([]);
     }
+  });
+});
+
+describe('the application build has one heap limit', () => {
+  const heap = /^(NODE_OPTIONS=--max-old-space-size=\d+) /.exec(PKG.scripts.typecheck)?.[1];
+
+  it('build:only carries the heap the typecheck already uses', () => {
+    expect(heap).toBeDefined();
+    expect(PKG.scripts['build:only']).toBe(`${heap} vite build`);
+    expect(PKG.scripts.build).toBe('npm run build:only && npm run build:finish');
+  });
+
+  it('no build test starts vite build on its own', () => {
+    const direct = allTestFiles().filter((f) => /['"]vite['"],\s*['"]build['"]/.test(readFileSync(resolve(WEB_ROOT, f), 'utf8')));
+    expect(direct, 'call viteBuild from shared-build.ts').toEqual([]);
+    expect(readFileSync(resolve(WEB_ROOT, 'src/lib/utils/__tests__/shared-build.ts'), 'utf8')).toContain("['run', 'build:only', '--',");
+  });
+
+  it('the Makefile builds the application through build:only or build', () => {
+    const makefile = readFileSync(resolve(WEB_ROOT, '../Makefile'), 'utf8');
+    expect(makefile.split('\n').filter((line) => /\bvite build\b/.test(line))).toEqual([]);
   });
 });

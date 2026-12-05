@@ -36,9 +36,6 @@ describe('a footing balanced by a strap beam', () => {
   });
 
   it('takes a centred footing\'s column moments into straps both ways, the footing then centred', () => {
-    // Z1 centred at the origin; straps to Z2 at x = 5 and Z3 at y = 4. The column brings
-    // mx = 40 and my = −60 kN·m down with 500 kN. Along x, |w| = 60: V = 60/5 = 12; along y,
-    // |w| = 40: V = 40/4 = 10. R1 = 522 kN, each partner loaded by its V (no offset to relieve it).
     const fs = [
       { ...newFooting(1, 10, 'Z1', { cover: 0.05, foundingElevation: -1.2, soilProfileId: 1 }), B: 2, L: 2, thickness: 0.6, straps: [{ toFootingId: 2 }, { toFootingId: 3 }] },
       { ...newFooting(2, 20, 'Z2', { cover: 0.05, foundingElevation: -1.2, soilProfileId: 1 }), B: 2, L: 2, thickness: 0.6 },
@@ -49,8 +46,8 @@ describe('a footing balanced by a strap beam', () => {
     const c = a.reactions.get(10)!.factored[0]!;
     expect(c.fz).toBeCloseTo(-522, 9);
     expect(c.mx).toBeCloseTo(0, 9); expect(c.my).toBeCloseTo(0, 9);
-    expect(a.reactions.get(20)!.factored[0]!.fz).toBeCloseTo(-812, 9);
-    expect(a.reactions.get(30)!.factored[0]!.fz).toBeCloseTo(-810, 9);
+    expect(a.reactions.get(20)!.factored[0]!.fz).toBeCloseTo(-800 + 60 / 5, 9);
+    expect(a.reactions.get(30)!.factored[0]!.fz).toBeCloseTo(-800 + 40 / 4, 9);
     expect(a.straps.map((x) => [x.partnerId, x.M, x.V, x.bothWays])).toEqual([[2, 60, 12, true], [3, 40, 10, true]]);
   });
 
@@ -90,4 +87,46 @@ describe('a footing balanced by a strap beam', () => {
     // (1000 · 0,27 + 20 + 20) / 5 = 62 kN·m/m.
     expect(a.balanced[0]!.m).toBeCloseTo(62, 9);
   });
+});
+
+it.each([25, -25, 50, 75, 0])('known wrong result: #2670 balanced vertical force and moment at both straps ends for a shift of %s', w => {
+  const L = 5.5, e = 0.5;
+  const points = new Map([[10, { x: 0, y: 0 }], [20, { x: L, y: 0 }]]);
+  const edge = r(100, -100, 0, -w);
+  edge.cases![0]!.my = w;
+  const partner = r(200, -200);
+  const adjusted = strapAdjust(pair(e), points, new Map([[10, edge], [20, partner]]));
+  expect(adjusted.refused).toEqual([]);
+  for (const key of ['factored', 'cases'] as const) {
+    const before = edge[key]![0]!, other = partner[key]![0]!;
+    const left = adjusted.reactions.get(10)![key]![0]!, right = adjusted.reactions.get(20)![key]![0]!;
+    expect(left.fz + right.fz).toBeCloseTo(before.fz + other.fz, 10);
+    expect(left.my + right.my - e * left.fz - L * right.fz).toBeCloseTo(before.my + other.my - L * other.fz, 10);
+  }
+});
+
+it('known wrong result: #2670 chained straps conserve load when the receiving footing is listed first', () => {
+  const [edge, second] = pair(0.5);
+  const middle = { ...second!, eccentricityB: 0.5, straps: [{ toFootingId: 3 }] };
+  const end = { ...second!, id: 3, nodeId: 30 };
+  const ns = new Map([...nodes, [30, { x: 10, y: 0 }]] as const);
+  const reactions = new Map([[10, r(100, 50)], [20, r(200, 100)], [30, r(300, 150)]]);
+  for (const fs of [[edge!, middle, end], [end, middle, edge!]]) {
+    const out = strapAdjust(fs, ns, reactions);
+    const force = fs.map(f => out.reactions.get(f.nodeId)!.factored[0]!.fz);
+    expect(force.reduce((sum, v) => sum + v, 0)).toBeCloseTo(600, 9);
+    const moment = fs.reduce((sum, f, i) => sum + (ns.get(f.nodeId)!.x + f.eccentricityB) * force[i]!, 0);
+    expect(moment).toBeCloseTo(5 * 200 + 10 * 300, 9);
+  }
+});
+
+it('known wrong result: #2670 refuse mutually dependent straps and a partner missing the matching case', () => {
+  const [edge, partner] = pair(0.5);
+  const forces = new Map([[10, r(100, 50)], [20, r(200, 100)]]);
+  const cycle = strapAdjust([edge!, { ...partner!, straps: [{ toFootingId: edge!.id }] }], nodes, forces);
+  expect(cycle.refused.map(r => r.footingId).sort()).toEqual([1, 2]);
+  expect(cycle.straps).toEqual([]);
+  const missing = strapAdjust([edge!, partner!], nodes, new Map([[10, r(100, 50)], [20, { factored: [], cases: [] }]]));
+  expect(missing.refused.map(r => r.footingId).sort()).toEqual([1, 2]);
+  expect(missing.reactions.get(10)!.factored[0]!.fz).toBe(100);
 });

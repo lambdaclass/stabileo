@@ -114,3 +114,12 @@ describe('results version 4: the design chain', () => {
     }
   });
 });
+
+it.each([
+  ['asce-one-way-slab-area', /regenerate.+loads/i],
+  ['rotated-joint-shear', /recheck.+rotated.+joint/i],
+  ['turkish-basis-rain', /review.+saved.+combinations/i],
+] as const)('known wrong result: #2670 — %s tells owners which saved result to recheck', (id, action) => {
+  const notice = RESULT_CHANGES.changes.find(change => change.id === id);
+  expect(notice?.explanation.en).toMatch(action);
+});

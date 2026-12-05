@@ -1,0 +1,51 @@
+{
+  "id": "seismic-beam-face-strength",
+  "date": "2026-11-29",
+  "prs": [
+    2670
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "seismicSheetDesign"
+    ]
+  },
+  "title": {
+    "en": "Seismic beam moment strengths",
+    "es": "Resistencias a flexión de vigas sísmicas",
+    "pt": "Resistências à flexão de vigas sísmicas",
+    "de": "Biegewiderstände von Erdbebenbalken",
+    "fr": "Résistances en flexion des poutres sismiques",
+    "tr": "Deprem kirişlerinin eğilme dayanımları",
+    "zh": "抗震梁的弯矩承载力",
+    "hu": "Szeizmikus gerendák hajlítási ellenállása",
+    "ar": "مقاومة العزم في الجسور الزلزالية",
+    "hi": "भूकंपीय बीम की आघूर्ण क्षमता",
+    "id": "Kapasitas momen balok gempa",
+    "it": "Resistenze flessionali delle travi sismiche",
+    "ja": "耐震梁の曲げ耐力",
+    "ko": "내진 보의 휨 강도",
+    "ru": "Изгибная прочность сейсмических балок"
+  },
+  "explanation": {
+    "en": "Recheck both moment signs with the actual bar layers at each section.",
+    "es": "Verifique ambos signos de momento con las capas reales en cada sección.",
+    "pt": "Verifique os dois sinais de momento com as camadas reais em cada seção.",
+    "de": "Prüfen Sie beide Momentenrichtungen mit den tatsächlichen Stahllagen je Querschnitt.",
+    "fr": "Vérifiez les deux signes du moment avec les lits réels de chaque section.",
+    "tr": "Her kesitte iki moment yönünü gerçek donatı katmanlarıyla denetleyin.",
+    "zh": "按各截面实际钢筋层复核正负弯矩承载力。",
+    "hu": "Mindkét nyomatéki irányt ellenőrizze a tényleges vasalási rétegekkel.",
+    "ar": "تحقق من إشارتي العزم باستخدام طبقات التسليح الفعلية عند كل مقطع.",
+    "hi": "हर अनुभाग में वास्तविक सरिया परतों के साथ दोनों दिशाओं की आघूर्ण क्षमता जाँचें।",
+    "id": "Periksa kedua arah momen memakai lapisan tulangan aktual tiap penampang.",
+    "it": "Verificare entrambi i segni del momento con gli strati reali in ogni sezione.",
+    "ja": "各断面の実際の鉄筋層で正負両側の曲げ耐力を確認してください。",
+    "ko": "각 단면의 실제 철근 층을 사용해 양쪽 휨 강도를 검토하세요.",
+    "ru": "Проверьте оба направления изгиба с фактическим расположением слоёв в каждом сечении."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-seismic-beam-face-strength.md",
+    "heading": "Seismic beam moment strengths"
+  }
+}

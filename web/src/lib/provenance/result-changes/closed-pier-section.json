@@ -1,0 +1,49 @@
+{
+  "id": "closed-pier-section",
+  "date": "2026-11-27",
+  "prs": [],
+  "area": "design",
+  "when": {
+    "all": [
+      "savedWallDesign"
+    ]
+  },
+  "title": {
+    "en": "Closed pier openings",
+    "es": "Aberturas en núcleos cerrados",
+    "pt": "Aberturas em núcleos fechados",
+    "de": "Öffnungen in geschlossenen Kernen",
+    "fr": "Ouvertures des noyaux fermés",
+    "tr": "Kapalı çekirdek boşlukları",
+    "zh": "闭合核心筒孔洞",
+    "hu": "Zárt magok nyílásai",
+    "ar": "فتحات الدعامات الجدارية المغلقة",
+    "hi": "बंद दीवार पियर में रिक्तियाँ",
+    "id": "Rongga penampang pilar dinding tertutup",
+    "it": "Vuoti dei setti a sezione chiusa",
+    "ja": "閉断面耐震壁の中空部",
+    "ko": "폐단면 벽기둥의 내부 개구부",
+    "ru": "Полости в замкнутом сечении пилона"
+  },
+  "explanation": {
+    "en": "If a closed wall pier was checked as a polygon, recalculate its resistance with the interior openings.",
+    "es": "Si se verificó un núcleo cerrado como polígono, recalculá su resistencia con las aberturas interiores.",
+    "pt": "Se um núcleo fechado foi verificado como polígono, recalcule sua resistência com as aberturas internas.",
+    "de": "Wenn ein geschlossener Wandkern als Polygon geprüft wurde, berechnen Sie seinen Widerstand mit den inneren Öffnungen neu.",
+    "fr": "Si un noyau fermé a été vérifié comme un polygone, recalculez sa résistance avec les ouvertures intérieures.",
+    "tr": "Kapalı perde çekirdeği çokgen olarak kontrol edildiyse iç boşlukları hesaba katarak dayanımını yeniden hesaplayın.",
+    "zh": "若曾将闭合剪力墙核心筒作为多边形验算，请计入内部孔洞重新计算承载力。",
+    "hu": "Ha a zárt falmagot sokszögként ellenőrizték, számítsa újra az ellenállását a belső nyílásokkal.",
+    "ar": "أعد حساب مقاومة المقطع المغلق مع طرح الفتحات الداخلية إذا عومل كمضلع مصمت.",
+    "hi": "यदि बंद पियर को ठोस बहुभुज माना गया था तो आंतरिक रिक्तियों सहित प्रतिरोध फिर निकालें।",
+    "id": "Hitung ulang kapasitas penampang tertutup dengan rongga dalam bila sebelumnya dianggap poligon padat.",
+    "it": "Ricalcolare la resistenza considerando i vuoti interni se il setto chiuso era stato trattato come poligono pieno.",
+    "ja": "閉断面を中実多角形として照査した場合は、内部の空洞を考慮して耐力を再計算してください。",
+    "ko": "폐단면을 속이 찬 다각형으로 검토했다면 내부 개구부를 반영해 내력을 재계산하세요.",
+    "ru": "Если замкнутое сечение рассчитывалось как сплошной многоугольник, пересчитайте сопротивление с учётом внутренних полостей."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-closed-pier-section.md",
+    "heading": "Closed pier openings in polygon sections"
+  }
+}

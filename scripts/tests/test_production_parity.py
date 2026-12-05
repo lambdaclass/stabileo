@@ -23,6 +23,16 @@ SOLVER_RECIPE = (
 )
 
 
+def research_builder(repo, bundles=('none',)):
+    builder = repo / parity.RESEARCH_BUILDER
+    builder.parent.mkdir(parents=True, exist_ok=True)
+    listing = ''.join(f'echo "{name} research/{name}/build.sh research/{name}/Cargo.toml"\n' for name in bundles)
+    builder.write_text('#!/usr/bin/env bash\nset -e\n'
+                       f'if [[ $1 == --list ]]; then\n{listing}exit 0\nfi\n'
+                       'for name in "$@"; do [[ $name == none ]] || make --assume-old=web.deps "research-$name"; done\n')
+    builder.chmod(0o755)
+
+
 class ProductionParity(unittest.TestCase):
     def test_only_new_opt_ins_trigger_parity_automatically(self):
         off = {'production': {'example': False}, 'test': {'example': False}}
@@ -141,6 +151,46 @@ class ProductionParity(unittest.TestCase):
             self.assertEqual((reference / carried.name).read_text(), 'intended')
             self.assertFalse((reference / added.name).exists())
 
+    def test_build_reads_its_checkout_history(self):
+        with tempfile.TemporaryDirectory(dir=parity.ROOT) as directory:
+            repo = Path(directory)
+            web = repo / 'web'
+            web.mkdir()
+            (web / 'package.json').write_text('{"scripts":{"build":"node build.cjs"}}')
+            (web / 'package-lock.json').write_text('{}')
+            (repo / 'Makefile').write_text(SOLVER_RECIPE)
+            research_builder(repo)
+            (web / 'build.cjs').write_text(
+                'const fs = require("node:fs");\n'
+                'const { execFileSync } = require("node:child_process");\n'
+                'const value = execFileSync("git", ["show", "HEAD:reference.txt"]);\n'
+                'fs.mkdirSync("dist");\n'
+                'fs.writeFileSync("dist/index.html", value);\n'
+            )
+
+            def git(*args):
+                return subprocess.check_output(['git', *args], cwd=repo, text=True).strip()
+
+            git('init', '--quiet')
+            git('config', 'user.name', 'Production parity fixture')
+            git('config', 'user.email', 'parity@example.invalid')
+            path = repo / 'reference.txt'
+            path.write_text('published')
+            git('add', '.')
+            git('commit', '--quiet', '-m', 'Published reference')
+            base = git('rev-parse', 'HEAD')
+            path.write_text('candidate')
+            git('add', '.')
+            git('commit', '--quiet', '-m', 'Candidate history')
+            head = git('rev-parse', 'HEAD')
+            with patch.object(parity, 'ROOT', repo):
+                for rev, expected in [(base, 'published'), (head, 'candidate')]:
+                    with self.subTest(revision=rev):
+                        checkout = repo / rev
+                        parity.snapshot(repo, rev, checkout, set())
+                        parity.build(repo, checkout, {**parity.os.environ, 'GITHUB_SHA': base})
+                        self.assertEqual((checkout / 'web/dist/index.html').read_text(), expected)
+
     def test_reference_materializes_base_only_blobs_from_a_partial_clone(self):
         with tempfile.TemporaryDirectory(dir=parity.ROOT) as directory:
             fixture = Path(directory)
@@ -206,7 +256,8 @@ class ProductionParity(unittest.TestCase):
             (web / 'package.json').write_text('{"scripts":{"build":"node build.cjs"}}')
             (web / 'package-lock.json').write_text('{}')
             (repo / parity.FLAGS).write_text('{"production":{"newFeature":false},"test":{"newFeature":false}}')
-            (repo / 'Makefile').write_text(SOLVER_RECIPE + 'research.wasm: ;\n')
+            (repo / 'Makefile').write_text(SOLVER_RECIPE)
+            research_builder(repo)
             (web / 'build.cjs').write_text(
                 'const fs = require("node:fs");\n'
                 'const { execFileSync } = require("node:child_process");\n'
@@ -254,7 +305,8 @@ class ProductionParity(unittest.TestCase):
                 'fs.copyFileSync("src/lib/wasm/dedaliano_engine_bg.wasm", "dist/solver.wasm");\n'
             )
             makefile = repo / 'Makefile'
-            recipe = SOLVER_RECIPE + 'research.wasm: ;\n'
+            recipe = SOLVER_RECIPE
+            research_builder(repo)
             makefile.write_text(recipe)
             (repo / '.gitignore').write_text('/web/src/lib/wasm/\n')
 
@@ -306,8 +358,9 @@ class ProductionParity(unittest.TestCase):
             (web / 'package-lock.json').write_text('{}')
             (repo / parity.FLAGS).write_text('{"production":{"newFeature":false},"test":{"newFeature":false}}')
             (repo / '.gitignore').write_text('/web/public/research-wasm/\n')
+            research_builder(repo, ['example'])
             (repo / 'Makefile').write_text(SOLVER_RECIPE +
-                'research.wasm:\n'
+                'research-example:\n'
                 '\tmkdir -p web/public/research-wasm/example\n'
                 '\tcp research/example/src/lib.rs web/public/research-wasm/example/solver_bg.wasm\n'
             )
@@ -327,7 +380,7 @@ class ProductionParity(unittest.TestCase):
             run('git', 'add', '.')
             run('git', 'commit', '--quiet', '-m', 'Published reference with the original research solver')
             base = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=repo).decode().strip()
-            run('make', 'research.wasm')
+            run(parity.RESEARCH_BUILDER, 'example')
             with patch.object(parity, 'ROOT', repo), patch('sys.argv', ['check-production-parity.py', base, '--required']):
                 parity.main()
                 shared = repo / 'shared'
@@ -354,7 +407,7 @@ class ProductionParity(unittest.TestCase):
                 gate('--side', 'candidate', '--inventory', str(candidate), '--research-in', str(separate))
                 with self.assertRaisesRegex(SystemExit, r'Switch-off production differs[\s\S]*research-wasm/example/solver_bg.wasm'):
                     gate('--compare', str(repo))
-                run('make', 'research.wasm')
+                run(parity.RESEARCH_BUILDER, 'example')
                 with self.assertRaisesRegex(SystemExit, r'Switch-off production differs[\s\S]*research-wasm/example/solver_bg.wasm'):
                     parity.main()
                 run('git', 'add', str(source.relative_to(repo)))
@@ -412,6 +465,135 @@ class ProductionParity(unittest.TestCase):
                     gate('--compare', str(inventories))
                 self.assertEqual(build.call_count, 3)
 
+    def concurrency_builder(self, repo, names, fail=()):
+        builder = repo / parity.RESEARCH_BUILDER
+        builder.parent.mkdir(parents=True, exist_ok=True)
+        log = repo / 'log'
+        running = repo / 'running'
+        running.mkdir()
+        listing = ''.join(f'  echo "{name} research/{name}/build.sh research/{name}/Cargo.toml"\n' for name in names)
+        failing = ' '.join(fail)
+        builder.write_text('#!/usr/bin/env bash\n'
+                           f'if [[ $1 == --list ]]; then\n{listing}  exit 0\nfi\n'
+                           'for name in "$@"; do\n'
+                           f'  touch {running}/$name\n'
+                           f'  echo "start $name $(ls {running} | wc -l) viewer=$RESEARCH_SKIP_VIEWER jobs=$CARGO_BUILD_JOBS '
+                           'output=${GITHUB_OUTPUT:-none}" >> ' f'{log}\n'
+                           '  sleep 1\n'
+                           f'  rm {running}/$name\n'
+                           f'  for f in {failing}; do [[ $name == $f ]] && {{ echo "boom $name"; exit 1; }}; done\n'
+                           f'  echo "end $name" >> {log}\n'
+                           'done\n')
+        builder.chmod(0o755)
+        return log
+
+    def assert_bounded(self, log, names):
+        lines = [line.split() for line in log.read_text().splitlines()]
+        starts = [line for line in lines if line[0] == 'start']
+        self.assertEqual(sorted(line[1] for line in starts), sorted(names))
+        self.assertEqual(sorted(line[1] for line in lines if line[0] == 'end'), sorted(names))
+        peak = max(int(line[2]) for line in starts)
+        self.assertLessEqual(peak, parity.RESEARCH_BUILD_JOBS)
+        self.assertGreater(peak, 1)
+        for line in starts:
+            self.assertEqual(line[3:], ['viewer=0', f'jobs={parity.RESEARCH_CARGO_JOBS}', 'output=none'])
+        return [line[1] for line in starts]
+
+    def test_research_bundles_build_a_bounded_number_at_a_time_and_none_is_skipped(self):
+        names = [f'bundle-{index}' for index in range(7)] + list(parity.RESEARCH_SLOW_FIRST)
+        with tempfile.TemporaryDirectory(dir=parity.ROOT) as directory:
+            repo = Path(directory)
+            log = self.concurrency_builder(repo, names)
+            (repo / 'Makefile').write_text('research.wasm:\n\tfalse\n')
+            parity.build_research(repo, {**os.environ, 'GITHUB_OUTPUT': str(repo / 'outputs')})
+            order = self.assert_bounded(log, names)
+            self.assertEqual(set(order[:parity.RESEARCH_BUILD_JOBS]),
+                             set(parity.RESEARCH_SLOW_FIRST[:parity.RESEARCH_BUILD_JOBS]))
+
+    def test_the_slowest_research_bundles_are_queued_first_and_the_rest_keep_their_listed_order(self):
+        listing = ''.join(f'{name} research/{name}/build.sh research/{name}/Cargo.toml\n'
+                          for name in ['a-bundle', *reversed(parity.RESEARCH_SLOW_FIRST), 'z-bundle', 'm-bundle'])
+        self.assertEqual(parity.research_bundles(listing),
+                         [*parity.RESEARCH_SLOW_FIRST, 'a-bundle', 'z-bundle', 'm-bundle'])
+
+    def test_the_reference_snapshots_unbounded_builder_is_still_driven_a_bounded_number_at_a_time(self):
+        names = [f'bundle-{index}' for index in range(8)]
+        with tempfile.TemporaryDirectory(dir=parity.ROOT) as directory:
+            repo = Path(directory)
+            source = repo / 'source'
+            source.mkdir()
+            log = self.concurrency_builder(source, names)
+            builder = source / parity.RESEARCH_BUILDER
+            builder.write_text(builder.read_text().replace('for name in "$@"; do\n', 'for name in "$@"; do (\n')
+                               .replace('\ndone\n', '\n) & done\nwait\n'))
+
+            def git(*args):
+                return subprocess.check_output(['git', *args], cwd=source).decode().strip()
+
+            git('init', '--quiet')
+            git('config', 'user.name', 'Production parity fixture')
+            git('config', 'user.email', 'parity@example.invalid')
+            git('add', parity.RESEARCH_BUILDER)
+            git('commit', '--quiet', '-m', 'Reference builder that starts every bundle it is given at once')
+            base = git('rev-parse', 'HEAD')
+            git('commit', '--quiet', '--allow-empty', '-m', 'Candidate')
+            head = git('rev-parse', 'HEAD')
+            checkout = repo / 'checkout'
+            parity.snapshot_side(source, 'reference', checkout, head, base, set())
+            (checkout / 'running').symlink_to(source / 'running')
+            parity.build_research(checkout, dict(os.environ))
+            self.assert_bounded(log, names)
+
+    def test_a_failed_research_bundle_fails_the_build_after_every_other_bundle_is_built(self):
+        names = [f'bundle-{index}' for index in range(6)]
+        with tempfile.TemporaryDirectory(dir=parity.ROOT) as directory:
+            repo = Path(directory)
+            log = self.concurrency_builder(repo, names, fail=['bundle-1', 'bundle-4'])
+            with self.assertRaisesRegex(RuntimeError, r'research build failed for: bundle-1, bundle-4$'):
+                parity.build_research(repo, dict(os.environ))
+            ended = sorted(line.split()[1] for line in log.read_text().splitlines() if line.startswith('end '))
+            self.assertEqual(ended, sorted(set(names) - {'bundle-1', 'bundle-4'}))
+
+    def test_a_research_builder_that_lists_no_bundle_is_refused(self):
+        with tempfile.TemporaryDirectory(dir=parity.ROOT) as directory:
+            repo = Path(directory)
+            self.concurrency_builder(repo, [])
+            with self.assertRaisesRegex(RuntimeError, 'lists no bundles'):
+                parity.build_research(repo, dict(os.environ))
+
+    def test_the_real_builder_is_driven_a_bounded_number_at_a_time_over_every_bundle(self):
+        listed = subprocess.run([str(parity.ROOT / parity.RESEARCH_BUILDER), '--list'], cwd=parity.ROOT,
+                                capture_output=True, text=True, check=True).stdout.splitlines()
+        names = [line.split()[0] for line in listed]
+        self.assertGreater(len(names), parity.RESEARCH_BUILD_JOBS)
+        self.assertLessEqual(set(parity.RESEARCH_SLOW_FIRST), set(names))
+        with tempfile.TemporaryDirectory() as directory:
+            scratch = Path(directory)
+            running = scratch / 'running'
+            running.mkdir()
+            log = scratch / 'log'
+            fake = scratch / 'fake'
+            fake.write_text('#!/usr/bin/env bash\n'
+                            '[[ $1 == cargo ]] && exit 0\n'
+                            'shift\n'
+                            'while [[ $1 == *=* ]]; do shift; done\n'
+                            f'touch "{running}/$$"\n'
+                            f'echo "start $1 $(ls {running} | wc -l) viewer=$RESEARCH_SKIP_VIEWER jobs=$CARGO_BUILD_JOBS '
+                            'output=${GITHUB_OUTPUT:-none}" >> ' f'{log}\n'
+                            'sleep 2\n'
+                            f'rm "{running}/$$"\n'
+                            f'echo "end $1" >> {log}\n')
+            fake.chmod(0o755)
+            env = {**os.environ, 'BUILD_PREFIX': str(fake), 'RETRY_INFRA_DELAY_SECONDS': '0',
+                   'GITHUB_OUTPUT': str(scratch / 'outputs')}
+            parity.build_research(parity.ROOT, env)
+            self.assert_bounded(log, [line.split()[1] for line in listed])
+            self.assertFalse((scratch / 'outputs').exists())
+
+    def test_production_parity_builds_research_with_the_ci_builder(self):
+        builder = parity.ROOT / parity.RESEARCH_BUILDER
+        self.assertIn(builder.relative_to(parity.ROOT).as_posix(), parity.ENGINE_INPUTS)
+
     def test_research_artifact_requires_matching_snapshot_inputs_and_complete_output(self):
         with tempfile.TemporaryDirectory(dir=parity.ROOT) as directory:
             repo = Path(directory)
@@ -422,7 +604,8 @@ class ProductionParity(unittest.TestCase):
             viewer.parent.mkdir(parents=True)
             viewer.write_text('viewer')
             build = repo / 'Makefile'
-            build.write_text('research.wasm:\n'
+            research_builder(repo, ['example'])
+            build.write_text('research-example:\n'
                              '\tmkdir -p web/public/research-wasm/example\n'
                              '\tcp research/example/src/lib.rs web/public/research-wasm/example/solver.wasm\n'
                              '\tprintf metadata > web/public/research-wasm/example/.metadata\n')

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import NoticeSettings from '../notices/NoticeSettings.svelte';
   import { axesStore } from '../../lib/axes/axes.svelte';
   import { upLabel } from '../../lib/axes/frame';
   import { uiStore, resultsStore } from '../../lib/store';
@@ -243,6 +244,7 @@
       {@render check(t('config.tip.showSecondarySelector'), t('config.showSecondarySelector'), uiStore.showSecondarySelector,
         (v) => { uiStore.showSecondarySelector = v; }, undefined, !uiStore.showPrimarySelector)}
     </div>
+    {#if __PUBLIC_FEATURES__.proPlatesUnified}<NoticeSettings />{/if}
   </section>
 
   <section class="cfg-sec" data-tour="cfg-general">

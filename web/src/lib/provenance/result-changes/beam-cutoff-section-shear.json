@@ -1,0 +1,51 @@
+{
+  "id": "beam-cutoff-section-shear",
+  "date": "2026-11-27",
+  "prs": [
+    2670
+  ],
+  "area": "design",
+  "when": {
+    "any": [
+      "savedBeamDetailing"
+    ]
+  },
+  "title": {
+    "en": "Shear resistance at beam bar ends",
+    "es": "Resistencia al corte en los extremos de barras de vigas",
+    "pt": "Resistência ao cisalhamento no corte das barras de vigas",
+    "de": "Querkraftwiderstand an Stabenden im Träger",
+    "fr": "Résistance au cisaillement aux arrêts de barres des poutres",
+    "hu": "Nyírási ellenállás a gerenda betonacéljainak végén",
+    "tr": "Kiriş çubuk uçlarında kesme dayanımı",
+    "zh": "梁钢筋截断处的抗剪承载力",
+    "ar": "القص عند قطع القضبان",
+    "hi": "सरिये के कटाव पर कतरनी",
+    "id": "Geser pada ujung batang",
+    "it": "Taglio alla terminazione delle barre",
+    "ja": "鉄筋打切り位置のせん断",
+    "ko": "철근 절단 위치의 전단",
+    "ru": "Срез в месте обрыва стержня"
+  },
+  "explanation": {
+    "en": "Regenerate beam detailing. A remote shear demand could change whether a bar was allowed to end. The check now uses the local section and stirrups. Cutoff checks follow each placed bar through joints where bars are fused. Recheck newly shortened or locked bars as well. The calculation pairs shear and axial force and checks extra stirrups along the terminated bar.",
+    "es": "Regenerá el detallado de vigas. Una demanda de corte alejada podía cambiar si se permitía cortar una barra. Ahora se verifican la sección y los estribos locales. La verificación sigue cada barra colocada a través de los nudos en los que se unen las barras. Revise también las barras acortadas o bloqueadas. Se comprueba el corte con el axil concomitante y los estribos adicionales a lo largo de la barra cortada.",
+    "pt": "Gere novamente o detalhamento das vigas. Um esforço cortante distante podia permitir o corte de uma barra. A verificação agora usa a seção e os estribos locais. A verificação acompanha cada barra colocada através dos nós onde as barras são unidas. Verifique também as barras encurtadas ou bloqueadas. A verificação combina o esforço cortante com a força axial correspondente e verifica os estribos adicionais ao longo da barra interrompida.",
+    "de": "Erstellen Sie die Trägerbewehrung erneut. Eine entfernte Querkraft konnte ein Stabende zulassen. Der Nachweis verwendet jetzt den örtlichen Querschnitt und seine Bügel. Der Nachweis verfolgt jeden verlegten Stab durch die Knoten, an denen Stäbe zusammengeführt werden. Prüfen Sie auch gekürzte oder gesperrte Stäbe. Die Prüfung verwendet die zugehörige Normalkraft und kontrolliert die zusätzlichen Bügel entlang des endenden Stabs.",
+    "fr": "Régénérez le ferraillage des poutres. Un effort tranchant éloigné pouvait autoriser un arrêt de barre. La vérification utilise désormais la section et les étriers locaux. La vérification suit chaque barre posée à travers les nœuds où les barres sont réunies. Vérifiez aussi les barres raccourcies ou verrouillées. Le calcul associe le cisaillement à son effort normal et vérifie les cadres supplémentaires le long de la barre arrêtée.",
+    "hu": "Készítse el újra a gerendák vasalási tervét. Egy távoli nyíróerő megengedhetett egy rúdelhagyást. Az ellenőrzés most a helyi szelvényt és kengyelezést használja. Az ellenőrzés az elhelyezett rudakat azokon a csomópontokon át is követi, ahol a rudakat egyesítik. Ellenőrizze a rövidített és a zárolt rudakat is. A vizsgálat az összetartozó nyíró- és normálerőt használja, és ellenőrzi a többletkengyeleket a megszakított rúd mentén.",
+    "tr": "Kiriş donatı detaylarını yeniden oluşturun. Uzaktaki bir kesme kuvveti çubuğun sonlandırılmasına izin verebiliyordu. Artık yerel kesit ve etriyeler kontrol ediliyor. Kontrol, yerleştirilen her çubuğu birleştirildiği düğümlerde de izler. Kısaltılan veya kilitlenen çubukları da kontrol edin. Kesme kuvveti eşzamanlı eksenel kuvvetle birlikte değerlendirilir ve kesilen çubuk boyunca ek etriyeler kontrol edilir.",
+    "zh": "请重新生成梁配筋详图。远处的剪力曾可能使钢筋被允许截断，现在按截断处的截面和箍筋进行验算。验算会跟踪每根已布置的钢筋，包括在节点处合并为通长钢筋的情况。 也请复核截短或锁定的钢筋。 验算采用同一组合的剪力和轴力，并沿截断钢筋检查附加箍筋。",
+    "ar": "أعد توليد تفاصيل الجسر وراجع القطع عبر العقد باستخدام القص والقوة المحورية المتزامنين والكانات المحلية.",
+    "hi": "बीम विवरण फिर बनाएँ। जोड़ पर कटाव की जाँच उसी स्थान के सहवर्ती कतरनी बल, अक्षीय बल और रकाबों से करें।",
+    "id": "Buat ulang detail balok. Periksa penghentian batang melintasi simpul dengan geser, gaya aksial serentak dan sengkang setempat.",
+    "it": "Rigenerare i dettagli delle travi. Verificare le interruzioni attraverso i nodi con taglio e sforzo normale concomitanti e staffe locali.",
+    "ja": "梁の配筋詳細を再生成し、接合部を通る鉄筋の打切りを、局所の同時せん断力・軸力とあばら筋で確認してください。",
+    "ko": "보 상세를 다시 만들고 접합부를 통과하는 철근의 절단 위치에서 동시 전단력·축력과 현지 스터럽을 확인하세요.",
+    "ru": "Обновите деталировку балок. Проверьте обрывы стержней в узлах по местным одновременным поперечной и продольной силам и хомутам."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-beam-cutoff-and-splice-stock.md",
+    "heading": "Shear resistance at beam bar ends"
+  }
+}

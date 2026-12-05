@@ -1,0 +1,37 @@
+{
+  "id": "schedule-before-splice-remainder",
+  "date": "2026-11-29",
+  "prs": [],
+  "area": "design",
+  "when": {
+    "any": [
+      "savedBarSchedule"
+    ]
+  },
+  "title": {
+    "en": "Offcut before splicing",
+    "es": "Sobrante antes del empalme",
+    "pt": "Sobra antes da emenda",
+    "de": "Restlänge vor dem Stoß",
+    "fr": "Chute avant raccordement",
+    "hu": "Maradék a toldás előtt",
+    "it": "Sfrido prima della giunzione",
+    "tr": "Ek öncesi kalan uzunluk",
+    "zh": "搭接前的余料"
+  },
+  "explanation": {
+    "en": "Regenerate schedules containing overlength marks. Their reported remainder and the total precede the splice allowance.",
+    "es": "Regenerá las planillas con barras que exceden la longitud comercial. El sobrante de esas marcas y el total se indican antes del empalme.",
+    "pt": "Gere novamente as tabelas com barras acima do comprimento comercial. A sobra dessas marcas e o total são anteriores à emenda.",
+    "de": "Erstellen Sie Listen mit überlangen Stäben erneut. Der Rest dieser Positionen und die Summe gelten vor Berücksichtigung des Stoßes.",
+    "fr": "Régénérez les nomenclatures contenant des barres de longueur supérieure à la longueur commerciale. La chute de ces repères et le total sont indiqués avant raccordement.",
+    "hu": "Készítse el újra a kereskedelmi hossznál hosszabb rudak kimutatását. E tételek maradéka és az összesítés a toldás előtti érték.",
+    "it": "Rigenerare le distinte contenenti marchi di lunghezza eccessiva. Lo sfrido riportato e il totale precedono la maggiorazione per la giunzione.",
+    "tr": "Ticari boyu aşan donatıların cetvellerini yeniden oluşturun. Bu pozların kalan uzunluğu ve toplam, ek payından öncedir.",
+    "zh": "请重新生成包含超长钢筋的下料表。这些编号的余料及合计均为计入搭接前的数值。"
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-beam-cutoff-and-splice-stock.md",
+    "heading": "Offcut before splicing"
+  }
+}
