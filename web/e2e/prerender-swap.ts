@@ -6,12 +6,13 @@ export type PrerenderSwap = {
   carried: { before: boolean; active: string } | null;
 };
 
-type SwapWindow = { __prerenderSwap?: PrerenderSwap };
+type SwapWindow = { __prerenderSwap?: PrerenderSwap; __atPrerenderSwap?: () => void };
 
 /**
  * Records the page as it is in the task that removes `#prerender`, before any frame renders the live copy.
  * Elements hidden then are checked again two frames later.
  * `carryFocus` removes `inert` from the prerendered control it names and focuses it before the swap.
+ * A page's `window.__atPrerenderSwap` runs in the removal task, after the record is taken.
  */
 export async function recordPrerenderSwap(page: Page, carryFocus: string | null = null): Promise<void> {
   await page.addInitScript(selector => {
@@ -42,6 +43,7 @@ export async function recordPrerenderSwap(page: Page, carryFocus: string | null 
         visibility: { app: getComputedStyle(app).visibility, control: control ? getComputedStyle(control).visibility : 'none', controlName: name(control), hiddenOnlyAtSwap: [] },
         carried: selector ? { before: before === true, active: name(document.activeElement) } : null,
       };
+      (window as SwapWindow).__atPrerenderSwap?.();
       requestAnimationFrame(() => requestAnimationFrame(() => {
         swap.visibility.hiddenOnlyAtSwap = [...new Set(hidden.filter(el => el.isConnected && getComputedStyle(el).visibility !== 'hidden').map(name))].sort();
         (window as SwapWindow).__prerenderSwap = swap;

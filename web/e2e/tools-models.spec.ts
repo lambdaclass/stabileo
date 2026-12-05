@@ -89,13 +89,30 @@ test('@smoke a model tool marks its numbers as previous while a new solve is pen
 });
 
 type Dimming = { t: number; stale: boolean; readouts: string; figures: string[] };
-type HeldSolves = { hold: boolean; replayed: number; release: () => void };
+type Watched = { samples: Dimming[]; releasedAt: number | null };
+type HeldSolves = { hold: boolean; replayed: number; held: number; release: () => void; arrived: () => Promise<void>; read: (start: number) => Dimming };
 
 const holdModelSolves = (page: Page) => page.addInitScript(() => {
   const Real = window.Worker;
   const answers = new Map<string, unknown>();
   const held: (() => void)[] = [];
-  const gate: HeldSolves = { hold: false, replayed: 0, release() { gate.hold = false; for (const deliver of held.splice(0)) deliver(); } };
+  const arrivals: (() => void)[] = [];
+  const gate: HeldSolves = {
+    hold: false,
+    replayed: 0,
+    get held() { return held.length; },
+    release() { gate.hold = false; for (const deliver of held.splice(0)) deliver(); },
+    arrived: () => held.length > 0 ? Promise.resolve() : new Promise<void>(resolve => arrivals.push(resolve)),
+    read: start => {
+      const results = document.querySelector('[data-testid=tool-results]')!;
+      return {
+        t: performance.now() - start,
+        stale: results.classList.contains('stale'),
+        readouts: getComputedStyle(results.querySelector(':scope > div[aria-live]')!).opacity,
+        figures: [...new Set([...document.querySelectorAll('[data-testid=figures] .tool-figure')].map(figure => getComputedStyle(figure).opacity))],
+      };
+    },
+  };
   (window as unknown as { __solves: HeldSolves }).__solves = gate;
   class HeldWorker {
     onmessage: ((event: MessageEvent) => void) | null = null;
@@ -112,8 +129,9 @@ const holdModelSolves = (page: Page) => page.addInitScript(() => {
       };
     }
     private deliver(event: MessageEvent) {
-      if (gate.hold) held.push(() => this.onmessage?.(event));
-      else this.onmessage?.(event);
+      if (!gate.hold) { this.onmessage?.(event); return; }
+      held.push(() => this.onmessage?.(event));
+      for (const arrived of arrivals.splice(0)) arrived();
     }
     postMessage(message: { id: string; values: unknown; token: number }) {
       const key = JSON.stringify({ id: message.id, values: message.values });
@@ -132,24 +150,23 @@ const holdModelSolves = (page: Page) => page.addInitScript(() => {
   });
 });
 
-const slideAndWatch = (page: Page, to: number, duration: number) => page.getByTestId('param-span').evaluate(async (el: HTMLInputElement, { to, duration }) => {
-  const results = document.querySelector('[data-testid=tool-results]')!;
-  const read = (start: number): Dimming => ({
-    t: performance.now() - start,
-    stale: results.classList.contains('stale'),
-    readouts: getComputedStyle(results.querySelector(':scope > div[aria-live]')!).opacity,
-    figures: [...new Set([...document.querySelectorAll('[data-testid=figures] .tool-figure')].map(figure => getComputedStyle(figure).opacity))],
-  });
+const slideAndWatch = (page: Page, to: number, duration: number, releaseAfterStaleSample: boolean) => page.getByTestId('param-span').evaluate(async (el: HTMLInputElement, { to, duration, releaseAfterStaleSample }): Promise<Watched> => {
+  const gate = (window as unknown as { __solves: HeldSolves }).__solves;
   const start = performance.now();
   el.value = String(to);
   el.dispatchEvent(new Event('input', { bubbles: true }));
   const samples: Dimming[] = [];
+  let releasedAt: number | null = null;
   while (performance.now() - start < duration) {
     await new Promise(resolve => requestAnimationFrame(resolve));
-    samples.push(read(start));
+    samples.push(gate.read(start));
+    if (releaseAfterStaleSample && releasedAt === null && gate.held > 0 && samples.some(s => s.stale && s.readouts === '1')) {
+      releasedAt = performance.now() - start;
+      gate.release();
+    }
   }
-  return samples;
-}, { to, duration });
+  return { samples, releasedAt };
+}, { to, duration, releaseAfterStaleSample });
 
 test('@smoke under reduced motion a model tool dims pending numbers only after its delay, so a fast solve does not flash', async ({ page }) => {
   await holdModelSolves(page);
@@ -162,7 +179,7 @@ test('@smoke under reduced motion a model tool dims pending numbers only after i
   expect(initial).not.toBe(8);
 
   await page.evaluate(() => { (window as unknown as { __solves: HeldSolves }).__solves.hold = true; });
-  const pending = await slideAndWatch(page, 8, 700);
+  const { samples: pending } = await slideAndWatch(page, 8, 700, false);
   expect(pending.every(sample => sample.stale)).toBe(true);
   expect(pending.filter(sample => sample.t < 280).map(sample => [sample.readouts, sample.figures])).toEqual(pending.filter(sample => sample.t < 280).map(() => ['1', ['1']]));
   const late = pending.filter(sample => sample.t > 350);
@@ -170,24 +187,26 @@ test('@smoke under reduced motion a model tool dims pending numbers only after i
   expect(late.map(sample => [sample.readouts, sample.figures])).toEqual(late.map(() => ['0.55', ['0.55']]));
   expect(await value(page, 'readout-maxMoment')).toBe(before);
   const released = await page.evaluate(async () => {
-    (window as unknown as { __solves: HeldSolves }).__solves.release();
+    const gate = (window as unknown as { __solves: HeldSolves }).__solves;
+    await gate.arrived();
+    const held = gate.held;
+    gate.release();
     await new Promise(resolve => requestAnimationFrame(resolve));
-    const results = document.querySelector('[data-testid=tool-results]')!;
-    return {
-      stale: results.classList.contains('stale'),
-      readouts: getComputedStyle(results.querySelector(':scope > div[aria-live]')!).opacity,
-      figures: [...new Set([...document.querySelectorAll('[data-testid=figures] .tool-figure')].map(figure => getComputedStyle(figure).opacity))],
-    };
+    const { stale, readouts, figures } = gate.read(0);
+    return { held, stale, readouts, figures };
   });
-  expect(released).toEqual({ stale: false, readouts: '1', figures: ['1'] });
+  expect(released).toEqual({ held: 1, stale: false, readouts: '1', figures: ['1'] });
   expect(await value(page, 'readout-maxMoment')).toBeCloseTo(80, 6);
 
-  const fast = await slideAndWatch(page, initial, 700);
-  const settled = fast.findIndex(sample => !sample.stale);
-  expect(fast[0].stale).toBe(true);
-  expect(settled).toBeGreaterThan(0);
-  expect(fast[settled].t).toBeLessThan(280);
-  expect(fast.slice(settled).every(sample => !sample.stale)).toBe(true);
+  await page.evaluate(() => { (window as unknown as { __solves: HeldSolves }).__solves.hold = true; });
+  const { samples: fast, releasedAt } = await slideAndWatch(page, initial, 700, true);
+  expect(releasedAt).not.toBeNull();
+  expect(releasedAt!).toBeLessThan(280);
+  const beforeRelease = fast.filter(sample => sample.t <= releasedAt!);
+  const afterRelease = fast.filter(sample => sample.t > releasedAt!);
+  expect(beforeRelease.some(sample => sample.stale && sample.readouts === '1')).toBe(true);
+  expect(afterRelease.length).toBeGreaterThan(0);
+  expect(afterRelease.every(sample => !sample.stale)).toBe(true);
   expect(fast.map(sample => [sample.readouts, sample.figures])).toEqual(fast.map(() => ['1', ['1']]));
   expect(await value(page, 'readout-maxMoment')).toBe(before);
   expect(await page.evaluate(() => (window as unknown as { __solves: HeldSolves }).__solves.replayed)).toBe(1);
