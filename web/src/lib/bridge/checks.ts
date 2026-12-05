@@ -293,6 +293,14 @@ interface ShearPoint {
   end: { vu: number; vs: number; vp: number; cot: number };
 }
 
+/**
+ * Vn by 5.8.3.3 with Vc from 5.8.3.4.3: the lesser of Vci and Vcw (which already holds Vp), plus Vs,
+ * within 0.25·f'c·bv·dv; Vp is not added again, the simplified method takes it as zero there. MN.
+ */
+export function nominalShear(vci: number, vcw: number, vs: number, fc: number, bv: number, dv: number): number {
+  return Math.min(Math.min(vci, vcw) + vs, 0.25 * fc * bv * dv);
+}
+
 /** Vu against φVn (5.8.3.4.3) at dv from each bearing and at every station between. */
 function shearChecks(spec: BridgeSpec, g: SectionProps, bvi: number, cp: CompositeProps, sts: StationResult[], L: number, s0: number, ls: Losses, developed: (x: number) => number): ShearPoint[] {
   const p = spec.prestress, ds = spec.design, fc = spec.deck.fcGirder, bv = g.bw;
@@ -329,7 +337,7 @@ function shearChecks(spec: BridgeSpec, g: SectionProps, bvi: number, cp: Composi
     const vcw = (0.158 * Math.sqrt(fc) + 0.3 * fpc) * bv * dv + vp;
     const cot = vci < vcw ? 1 : Math.min(1.8, 1 + (3 * fpc) / Math.sqrt(fc));
     const vs = (av * ds.fy * dv * cot) / ds.stirrupSpacing;
-    const vn = Math.min(Math.min(vci + vp, vcw) + vs, 0.25 * fc * bv * dv + vp);
+    const vn = nominalShear(vci, vcw, vs, fc, bv, dv);
     const same = Math.sign(vdc + vdw + (llMax + llMin) / 2) || 1;
     const vni = Math.min(1.9 * bvi + (av * ds.fy) / ds.stirrupSpacing, 0.3 * Math.min(spec.deck.fcDeck, fc) * bvi, 12.4 * bvi);
     const vsEff = Math.min(vs, vu / 0.9);

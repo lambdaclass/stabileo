@@ -6,7 +6,7 @@ import '../../store';
 import { initSolver } from '../../engine/wasm-solver';
 import { applyBridge, bridgeData, BRIDGE_GROUP_KIND } from '../apply';
 import { analyzeBridge } from '../analysis';
-import { checkGirders } from '../checks';
+import { checkGirders, nominalShear } from '../checks';
 import { bridgeReportHtml } from '../report';
 import { CONCRETE_ALPHA, LIVE_LOAD, brakingPerLane, reinforcedWeight } from '../codes';
 import { boxProps } from '../girders';
@@ -220,5 +220,13 @@ describe('a bridge in the model', () => {
         expect(c.rows.every((x) => Number.isFinite(x.ratio) && x.capacity > 0)).toBe(true);
       }
     }
+  });
+});
+
+describe('the nominal shear resistance of 5.8.3.3 with 5.8.3.4.3', () => {
+  it('takes the lesser of Vci and Vcw, Vp inside Vcw only, plus Vs, within 0.25·f\'c·bv·dv', () => {
+    expect(nominalShear(0.4, 0.6, 0.3, 45, 0.2, 1.2)).toBeCloseTo(0.7, 12);
+    expect(nominalShear(0.8, 0.6, 0.3, 45, 0.2, 1.2)).toBeCloseTo(0.9, 12);
+    expect(nominalShear(5, 5, 5, 45, 0.2, 1.2)).toBeCloseTo(0.25 * 45 * 0.2 * 1.2, 12);
   });
 });
