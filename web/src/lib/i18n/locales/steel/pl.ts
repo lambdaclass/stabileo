@@ -1253,7 +1253,7 @@ const steelPl: Translations = {
   "c301.e.compactQ": "  Brak elementów smukłych (tablica B.4.1a): Q = 1",
   "c301.e.fcrInelastic": "  λc·√Q = {lam} ≤ 1.5 → Fcr = Q·0.658^(Q·λc²)·Fy = {Fcr} MPa  ({clause})",
   "c301.e.fcrElastic": "  λc·√Q = {lam} > 1.5 → Fcr = 0.877/λc²·Fy = {Fcr} MPa  ({clause})",
-  "c301.e.e4NotApplicable": "  §E.4: Profil dwuteowy/H bisymetryczny bez J lub Cw. Efektywna długość skrętna kz·Lz ≤ ky·L, czyli efektywnej długości giętnej względem osi słabszej.",
+  "c301.e.e4NotApplicable": "  §E.4: Profil I/H bisymetryczny bez J lub Cw. Efektywna długość skrętna kz·Lz ≤ ky·L, czyli efektywnej długości giętnej względem osi słabszej.",
   "c301.e.torsionalLength": "  Długość przy skręcaniu: {source} = {Lz} m, kz = {kz}",
   "c301.e.e4Torsional": "  §E.4 wyboczenie skrętne: Fe = [π²·E·Cw/(kz·Lz)² + G·J]/(Ix + Iy) = {Fe} MPa  (E.4.4)",
   "c301.e.e4Geometry": "  §E.4: e0 = {e0} mm, ro² = {ro2} × 100 mm², H = {H}  (E.4.10, E.4.11)",

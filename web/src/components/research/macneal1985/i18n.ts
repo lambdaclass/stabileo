@@ -1283,6 +1283,7 @@ const ko: Strings = {
 };
 
 const pl: Strings = {
+  variant: 'Wynik na żywo przy {deg}°',
   paperMeshes: "Siatki z artykułu",
   validationDescription: "Przebieg Research rozwiązuje przypadki prostego wspornika i ramy natywnie oraz przez produkcyjną kompilację WebAssembly i zapisuje swoje sprawdzenia w pliku VALIDATION.json; wszystkie muszą być spełnione. Obejmują one przypadki regularne i ramowe względem ich odniesień, teorię belek Timoshenki względem Tabeli 3, dach względem Tabeli 5, wersję natywną względem WebAssembly, dwie zniekształcone wartości z płaszczyzny zewnętrznej zapisane jako regresje (niewliczane jako dokładne) oraz dwa przypadki w płaszczyźnie, które obie kompilacje muszą wstrzymać.",
   validationHeading: "Co sprawdza CI",
@@ -1302,8 +1303,6 @@ const pl: Strings = {
   lead: 'Produkcyjny silnik Stabileo uruchomiony w tej przeglądarce na przypadkach prostego wspornika MacNeal–Harder i na analitycznych przypadkach prętowych. Porównanie dachu używa zapisanego wyniku.',
   metaTitle: 'MacNeal–Harder (1985) — przykłady porównawcze silnika Stabileo',
   metaDescription: 'Przykłady porównawcze dokładności silnika produkcyjnego na żywo, z wartościami odniesienia ze znakiem, podaną tolerancją i widocznymi niepowodzeniami.',
-  referenceWhy: 'Bez osobnego solwera odniesienia: ta strona uruchamia silnik produkcyjny.',
-  publishedWhy: 'Sześć przypadków powłokowych MITC4 porównuje się z przemieszczeniami końca z artykułu 0.4321 i 0.1081 (tablica 3, s. 10, według publicznej transkrypcji), które teoria belek Timoshenki odtwarza ze wszystkimi czterema cyframi. Sześć przypadków prętowych porównuje się ze wzorami Eulera–Bernoulliego, a nie z artykułem.',
   testedHeading: 'Co jest testowane',
   testedDescription: 'MacNeal i Harder zaproponowali zadania testujące dokładność elementów skończonych. Ta strona uruchamia ich prosty wspornik z regularnymi, trapezowymi i równoległobocznymi siatkami powłok MITC4, obciążony z płaszczyzny i w płaszczyźnie. Sześć przypadków prętowych Eulera–Bernoulliego, będących adaptacjami analitycznymi, a nie zadaniami z artykułu, przedstawiono osobno. Porównanie z artykułem wymienia też jego dach Scordelis–Lo, który strona toru przeszkód dla powłok rozwiązuje tym samym silnikiem. Belek zakrzywionych i skręconych, płyt, powłoki kulistej i grubościennego walca nie ma na tej stronie.',
   modelDescription: 'Jednostki to kN i m. Pas powłoki ma 6 m długości, 0.2 m szerokości i 0.1 m grubości, moduł Younga 10⁷ kN/m² i współczynnik Poissona 0.3; jest podzielony na sześć elementów i utwierdzony u nasady; siła 1 kN na końcu jest rozdzielona po równo na dwa węzły końcowe. Silnik odczytuje moduł w MPa, więc plik przypadku zapisuje 10 000 (×1000 = 10⁷ kN/m²). Przypadki prętowe to wsporniki o długości 6 m z E = 200 000 MPa, A = 0.01 m² i I = 10⁻⁴ m⁴, obciążone siłą 1 kN lub momentem 10 kN·m na końcu.',

@@ -902,6 +902,7 @@ const minimumSteelException = {
   ja: /すべての断面に、その位置で解析で必要な鉄筋の 4\/3 以上が配置されている場合だけです/,
   vi: /chỉ áp dụng nếu mọi tiết diện bố trí ít nhất 4\/3 lượng cốt thép mà phân tích yêu cầu ở đó/,
   ko: /모든 단면이 그곳에서 해석으로 필요한 철근량의 4\/3 이상을 제공할 때만 적용됩니다/,
+  pl: /ma zastosowanie tylko wtedy, gdy każdy przekrój ma co najmniej 4\/3 zbrojenia wymaganego z obliczeń/,
 };
 it.each(Object.keys(minimumSteelException) as PublicLocale[])('known wrong result: #2613 — minimum steel exception applies to the whole beam in %s', locale => {
   const blocks = findPost('verificacion-flexion-cirsoc-201')!.i18n[locale]!.blocks;

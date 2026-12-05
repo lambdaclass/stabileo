@@ -192,6 +192,7 @@ export const aiTranslations: Record<string, Translations> = {
     'landingAi.aiPt2': 'Edytuje model na ekranie i pokazuje każdą zmianę, zanim zostanie zastosowana.',
     'landingAi.aiPt3': 'Przegląda obliczony model: uwagi według ważności, pręty, których dotyczą, założenia do sprawdzenia.',
     'landingAi.aiPt4': 'Objaśnia ostrzeżenia solwera i odpowiada na pytania o wyniki.',
+    'landingAi.aiPt5': "Odczytuje rzut architektoniczny w DXF i proponuje na nim konstrukcję: siatkę słupów, belki, stropy, schody i trzon windy.",
     'landingAi.aiStatus': 'Panel jest już w edytorze i działa z twoim własnym kluczem Anthropic (Claude) lub OpenAI, przechowywanym tylko w twojej przeglądarce; własna usługa AI Stabileo pojawi się później.',
     'landingAi.shotAiTitle': 'Proponuje zmianę; ty ją zatwierdzasz',
     'landingAi.shotAiAlt': 'Panel Stabileo AI: prośba zapisana zwykłym językiem i zmiana proponowana przez AI, zanim zostanie zastosowana.',
