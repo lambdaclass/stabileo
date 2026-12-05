@@ -59,7 +59,7 @@ test.describe('@smoke bridge mode', () => {
     for (const ratio of await page.locator('[data-testid^="bridge-ratio-"]').allTextContents()) expect(Number(ratio)).toBeLessThanOrEqual(1);
     await expect.poll(() => page.evaluate(() => window.__stabileo.elementIds().length)).toBeGreaterThan(500);
     await expect(page.getByTestId('bridge-bearings')).toBeVisible();
-    await expect(page.getByTestId('bridge-stale')).toHaveCount(0, { timeout: 60_000 });
+    await expect(page.getByTestId('bridge-stale')).toHaveCount(0, { timeout: 45_000 });
 
     await page.getByTestId('bridge-check-row-0').click();
     await expect(page.getByTestId('bridge-workbench')).toBeVisible();
@@ -74,7 +74,7 @@ test.describe('@smoke bridge mode', () => {
     await expect(page.getByTestId('bridge-dirty')).toBeVisible();
 
     await page.getByTestId('pr-stage-analyse').click();
-    await expect(page.getByTestId('pr-cmd-deformed')).toBeEnabled({ timeout: 60_000 });
+    await expect(page.getByTestId('pr-cmd-deformed')).toBeEnabled({ timeout: 45_000 });
     await page.getByTestId('pr-cmd-momentY').click();
     await expect.poll(() => page.evaluate(() => window.__stabileo.diagramType())).toBe('momentY');
   });
