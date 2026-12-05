@@ -6,7 +6,7 @@
   import { tick } from 'svelte';
   import { parsePublicPath, publicHref } from './lib/i18n/public-routes';
   import { publicI18n, setLocale, ensureLocale, ensurePublicLocale, i18n } from './lib/i18n/store.svelte';
-  import { routeKind } from './lib/public-route';
+  import { routeKind, restorePricingAnchor } from './lib/public-route';
   import { restoreMovedRoute } from './lib/legacy-routes';
   import { modeToPath } from './lib/app-mode';
   import { theme, applyTheme } from './lib/store/theme.svelte';
@@ -15,6 +15,7 @@
     const { locale } = parsePublicPath(location.pathname);
     if (locale && locale !== publicI18n.locale) setLocale(locale);
   }
+  restorePricingAnchor();
   if (routeKind().kind !== 'app') adoptLocaleFromPath();
 
   let current = $state(routeKind());
@@ -24,7 +25,7 @@
   let app = $state<typeof import('./App.svelte').default | null>(null);
   $effect(() => { if (!app) applyTheme(theme.current, /^\/app(\/|$)/.test(location.pathname) ? 'editor' : 'public'); });
 
-  let pages = $state<Partial<Record<'research' | 'tools' | 'examples' | 'game' | 'paper' | 'blog' | 'register' | 'map' | 'landing', import('svelte').Component<{ path: string }>>>>({});
+  let pages = $state<Partial<Record<'research' | 'tools' | 'examples' | 'game' | 'paper' | 'blog' | 'register' | 'map' | 'prices' | 'landing', import('svelte').Component<{ path: string }>>>>({});
   let revision = 0;
   let failed = $state(false);
   $effect(() => { if (!app && current.kind !== 'landing' && current.kind !== 'app') return idlePrefetchPublicPages(); });
@@ -47,6 +48,7 @@
       if (token !== revision) return;
       restoreUnpublishedResearchRoute();
     }
+    restorePricingAnchor();
     const next = routeKind();
     const hash = location.hash;
     try {
@@ -130,7 +132,7 @@
   <App />
 {:else if current.kind === 'app'}
   <EditorPending {failed} />
-{:else if current.kind === 'research' || current.kind === 'tools' || current.kind === 'examples' || (__PUBLIC_FEATURES__.diagramGame && current.kind === 'game') || current.kind === 'paper' || current.kind === 'blog' || (__PUBLIC_FEATURES__.accounts && (current.kind === 'register' || current.kind === 'map'))}
+{:else if current.kind === 'research' || current.kind === 'tools' || current.kind === 'examples' || (__PUBLIC_FEATURES__.diagramGame && current.kind === 'game') || current.kind === 'paper' || current.kind === 'blog' || current.kind === 'prices' || (__PUBLIC_FEATURES__.accounts && (current.kind === 'register' || current.kind === 'map'))}
   {@const Page = pages[current.kind]}
   {#if Page}<Page path={current.path} />{:else}<PublicPending kind={current.kind} {failed} />{/if}
 {:else if current.kind === 'landing' && pages.landing}

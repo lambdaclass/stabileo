@@ -6,7 +6,7 @@
 import { buildFeatures } from '../../../config/public-features.mjs';
 import { tools, publicFeatureEnabled, PUBLIC_POLICY_AVAILABLE } from '../../lib/features';
 
-export type NavPage = 'examples' | 'tools' | 'game' | 'research' | 'blog';
+export type NavPage = 'examples' | 'tools' | 'game' | 'research' | 'pricing' | 'blog';
 
 export type NavItem =
   | { kind: 'section'; id: string; key: string }
@@ -17,7 +17,7 @@ const NAV_ITEMS: NavItem[] = [
   { kind: 'page', id: 'examples', to: '/examples', key: 'landing.navExamples' },
   { kind: 'page', id: 'tools', to: '/tools', key: 'landing.navTools' },
   { kind: 'page', id: 'research', to: '/research', key: 'landing.navResearch' },
-  { kind: 'section', id: 'pricing', key: 'landing.navPricing' },
+  { kind: 'page', id: 'pricing', to: '/prices', key: 'landing.navPricing' },
   { kind: 'page', id: 'blog', to: '/blog', key: 'landing.navBlog' },
 ];
 

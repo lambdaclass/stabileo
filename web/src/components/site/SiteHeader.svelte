@@ -65,7 +65,8 @@
     <div class="nav-links" id="nav-links" class:open>
       {#each SITE_NAV as item (item.id)}
         {#if item.kind === 'section'}
-          <a class="nav-link" data-nav={item.id} href="{publicHref('/', publicI18n.locale)}#{item.id}" onclick={(e) => { if (plain(e)) go(item.id); }}>{t(item.key)}</a>
+          {@const here = path === '/' && item.id === 'basic'}
+          <a class="nav-link" class:current={here} aria-current={here ? 'page' : undefined} data-nav={item.id} href="{publicHref('/', publicI18n.locale)}#{item.id}" onclick={(e) => { if (plain(e)) go(item.id); }}>{t(item.key)}</a>
         {:else}
           <PublicLink to={item.to} class="nav-link{current === item.id ? ' current' : ''}" data-nav={item.id} aria-current={current === item.id ? 'page' : undefined}>{t(item.key)}</PublicLink>
         {/if}

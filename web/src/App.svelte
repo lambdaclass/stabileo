@@ -452,7 +452,7 @@
   import LandingPage from './components/LandingPage.svelte';
   import { parsePublicPath, publicHref } from './lib/i18n/public-routes';
   import { skipNextAnalysis } from './lib/tracking/activity.svelte';
-  import { routeKind, isAppPath, isDemoPath, isRegisterPath } from './lib/public-route';
+  import { routeKind, isAppPath, isDemoPath, isRegisterPath, restorePricingAnchor } from './lib/public-route';
   import { restoreMovedRoute } from './lib/legacy-routes';
   import { modeToPath, pathToMode, slugifyTabName, type AppMode } from './lib/app-mode';
   import { publicI18n, ensurePublicLocale } from './lib/i18n/store.svelte';
@@ -618,10 +618,11 @@
     return routeKind({ pathname: location.pathname, search: location.search, hash: '' });
   }
 
+  restorePricingAnchor();
   const initialPublicRoute = routeKind();
   const initialShell = publicShell();
   let showLanding = $state(initialShell.kind === 'landing');
-  let showExperiment = $state(['research', 'tools', 'examples', 'game', 'register', 'map'].includes(initialPublicRoute.kind));
+  let showExperiment = $state(['research', 'tools', 'examples', 'game', 'register', 'map', 'prices'].includes(initialPublicRoute.kind));
   let showPaper = $state(initialPublicRoute.kind === 'paper');
   let publicPage = $state<import('svelte').Component<{ path: string }> | null>(null);
   let publicRevision = 0;
@@ -666,6 +667,7 @@
       if (token !== publicRevision) return;
       restoreUnpublishedResearchRoute();
     }
+    restorePricingAnchor();
     const next = routeKind();
     const shell = publicShell();
     const hash = next.kind === 'app' ? '' : location.hash;
@@ -678,7 +680,7 @@
       if (token === publicRevision) location.reload();
       return;
     }
-    showExperiment = ['research', 'tools', 'examples', 'game', 'register', 'map'].includes(next.kind);
+    showExperiment = ['research', 'tools', 'examples', 'game', 'register', 'map', 'prices'].includes(next.kind);
     showPaper = next.kind === 'paper';
     adoptLocaleFromPath();
     showBlog = shell.kind === 'blog';

@@ -8,9 +8,9 @@
 
 <div class="post-cover" class:post-cover--photo={cover.kind === 'image' && cover.dir === 'photos'} data-cover={cover.kind}>
   {#if cover.kind === 'image'}
-    <Shot dir={cover.dir} base={cover.base} w={cover.w} h={cover.h} alt="" {sizes} {eager} />
+    <Shot dir={cover.dir} base={cover.base} w={cover.w} h={cover.h} alt={cover.alt} {sizes} {eager} />
   {:else if cover.kind === 'poster'}
-    <img src={`/videos/${cover.src}-poster.webp`} alt="" width={cover.w} height={cover.h} loading={eager ? 'eager' : 'lazy'} decoding="async" />
+    <img src={`/videos/${cover.src}-poster.webp`} alt={cover.alt} width={cover.w} height={cover.h} loading={eager ? 'eager' : 'lazy'} decoding="async" />
   {:else}
     <CoverDrawing motif={cover.motif} seed={cover.seed} />
   {/if}
