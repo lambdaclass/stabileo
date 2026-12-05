@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 export type PrerenderSwap = {
   transitions: string[];
   visibility: { app: string; control: string; controlName: string; box: boolean; focusable: boolean; hiddenOnlyAtSwap: string[] };
-  carried: { before: boolean; active: string } | null;
+  carried: { seededBeforeSwap: boolean; before: boolean; active: string } | null;
 };
 
 type SwapWindow = { __prerenderSwap?: PrerenderSwap; __atPrerenderSwap?: () => void };
@@ -12,7 +12,7 @@ type SwapWindow = { __prerenderSwap?: PrerenderSwap; __atPrerenderSwap?: () => v
  * Records the page as it is in the task that removes `#prerender`, before any frame renders the live copy.
  * Elements hidden then are checked again two frames later.
  * The representative control is checked for a layout box and for taking focus; focus is then put back.
- * `carryFocus` removes `inert` from the prerendered control it names and focuses it before the swap.
+ * `carryFocus` removes `inert` from the prerendered control it names and focuses it as soon as the observer sees it inside `#prerender`.
  * A page's `window.__atPrerenderSwap` runs in the removal task, after the record is taken.
  */
 export async function recordPrerenderSwap(page: Page, carryFocus: string | null = null): Promise<void> {
@@ -20,17 +20,17 @@ export async function recordPrerenderSwap(page: Page, carryFocus: string | null 
     const name = (el: Element | null) => el ? `${el.closest('#app') ? '#app ' : el.closest('#prerender') ? '#prerender ' : ''}${el.nodeName.toLowerCase()}${el.id ? `#${el.id}` : ''}` : 'none';
     let seen = false;
     let before: boolean | null = null;
-    const focusPrerendered = () => {
-      if (!selector || before !== null) return;
-      const control = document.querySelector<HTMLElement>(`#prerender ${selector}`);
-      if (!control) return;
-      control.removeAttribute('inert');
-      control.focus();
-      before = document.activeElement === control;
-    };
-    document.addEventListener('DOMContentLoaded', focusPrerendered);
     const observer = new MutationObserver(() => {
-      if (document.getElementById('prerender')) { seen = true; return; }
+      if (document.getElementById('prerender')) {
+        seen = true;
+        const control = selector && before !== true ? document.querySelector<HTMLElement>(`#prerender ${selector}`) : null;
+        if (control) {
+          control.removeAttribute('inert');
+          control.focus();
+          before = document.activeElement === control;
+        }
+        return;
+      }
       if (!seen) return;
       observer.disconnect();
       const transitions = document.getAnimations()
@@ -49,7 +49,7 @@ export async function recordPrerenderSwap(page: Page, carryFocus: string | null 
       const swap: PrerenderSwap = {
         transitions: [...new Set(transitions)].sort(),
         visibility: { app: getComputedStyle(app).visibility, control: control ? getComputedStyle(control).visibility : 'none', controlName: name(control), box, focusable, hiddenOnlyAtSwap: [] },
-        carried: selector ? { before: before === true, active: name(active) } : null,
+        carried: selector ? { seededBeforeSwap: before !== null, before: before === true, active: name(active) } : null,
       };
       (window as SwapWindow).__atPrerenderSwap?.();
       requestAnimationFrame(() => requestAnimationFrame(() => {
