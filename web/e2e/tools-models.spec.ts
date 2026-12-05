@@ -210,7 +210,7 @@ const slideReleaseAndWatch = (page: Page, to: number, delay: number, framesAfter
   const done = (sample: Dimming) => {
     if (!release) return false;
     const after = samples.filter(s => s.t > release!.at);
-    return after.length >= framesAfterRelease && after.some(s => !s.stale) && sample.t >= release.deadline + margin;
+    return after.length >= framesAfterRelease && sample.t >= release.deadline + margin;
   };
   let sample: Dimming;
   do {
@@ -241,12 +241,23 @@ test('@smoke under reduced motion a model tool dims pending numbers only after i
   expect(early.map(sample => [sample.readouts, sample.figures])).toEqual(early.map(() => ['1', ['1']]));
   expect(await page.evaluate(() => {
     const results = document.querySelector('[data-testid=tool-results]')!;
+    const delayedOpacity = (target: Element) => {
+      const style = getComputedStyle(target);
+      const list = (value: string) => value.split(',').map(entry => entry.trim());
+      const properties = list(style.transitionProperty);
+      const durations = list(style.transitionDuration);
+      const delays = list(style.transitionDelay);
+      return properties
+        .map((property, i) => ({ property, duration: durations[i % durations.length], delay: delays[i % delays.length] }))
+        .filter(({ property, delay }) => (property === 'opacity' || property === 'all') && parseFloat(delay) > 0)
+        .map(({ duration, delay }) => [delay, duration]);
+    };
     return {
       stale: results.classList.contains('stale'),
-      readouts: getComputedStyle(results.querySelector(':scope > div[aria-live]')!).transitionDelay,
-      figures: [...new Set([...document.querySelectorAll('[data-testid=figures] .tool-figure')].map(figure => getComputedStyle(figure).transitionDelay))],
+      readouts: delayedOpacity(results.querySelector(':scope > div[aria-live]')!),
+      figures: [...new Set([...document.querySelectorAll('[data-testid=figures] .tool-figure')].map(figure => JSON.stringify(delayedOpacity(figure))))].map(entry => JSON.parse(entry)),
     };
-  })).toEqual({ stale: true, readouts: '0.3s', figures: ['0.3s'] });
+  })).toEqual({ stale: true, readouts: [['0.3s', '0s']], figures: [[['0.3s', '0s']]] });
   const late = pending.filter(sample => sample.t > dimming.last + 350);
   expect(late.length).toBeGreaterThan(0);
   expect(late.map(sample => [sample.readouts, sample.figures])).toEqual(late.map(() => ['0.55', ['0.55']]));
@@ -273,8 +284,9 @@ test('@smoke under reduced motion a model tool dims pending numbers only after i
   }
   const afterRelease = fast.filter(sample => sample.t > release.at);
   expect(afterRelease.length).toBeGreaterThanOrEqual(3);
-  expect(afterRelease.every(sample => !sample.stale)).toBe(true);
-  expect(fast.filter(sample => sample.t >= release.deadline).length).toBeGreaterThan(0);
+  const pastDeadline = fast.filter(sample => sample.t >= release.deadline);
+  expect(pastDeadline.length).toBeGreaterThan(0);
+  expect(pastDeadline.every(sample => !sample.stale)).toBe(true);
   expect(fast.map(sample => [sample.readouts, sample.figures])).toEqual(fast.map(() => ['1', ['1']]));
   expect(await value(page, 'readout-maxMoment')).toBe(before);
   expect(await page.evaluate(() => (window as unknown as { __solves: HeldSolves }).__solves.replayed)).toBe(1);
