@@ -134,7 +134,7 @@ describe('blog posts', () => {
               expect(b.head.length).toBeGreaterThan(1);
               expect(b.rows.length).toBeGreaterThan(0);
               for (const row of b.rows) expect(row).toHaveLength(b.head.length);
-            } else if (b.k === 'photo') {
+            } else if (b.k === 'photo' || b.k === 'video') {
               expect(b.alt.trim().length).toBeGreaterThan(20);
               expect(b.caption.trim()).not.toBe('');
             } else {
@@ -159,8 +159,10 @@ describe('blog posts', () => {
                 ? `table:${b.head.length}x${b.rows.length}`
                 : b.k === 'embed'
                   ? `embed:${b.mode ?? 'basic'}:${b.query}`
-                  : b.k === 'photo'
-                    ? `photo:${b.src}:${b.w}x${b.h}`
+                  : b.k === 'app'
+                    ? `app:${b.mode ?? 'basic'}:${b.query}`
+                  : b.k === 'photo' || b.k === 'video'
+                    ? `${b.k}:${b.src}:${b.w}x${b.h}`
                   : b.k === 'link'
                     ? `link:${b.slug}`
                     : b.k === 'ext'
@@ -210,7 +212,7 @@ describe('blog posts', () => {
 
       it('shows at least one screenshot or photo, and every screenshot it shows is committed at the size it declares', () => {
         const images = post.i18n.en.blocks.filter((b): b is Extract<Block, { k: 'img' }> => b.k === 'img');
-        expect(images.length + post.i18n.en.blocks.filter((b) => b.k === 'photo').length).toBeGreaterThan(0);
+        expect(images.length + post.i18n.en.blocks.filter((b) => b.k === 'photo' || b.k === 'video').length).toBeGreaterThan(0);
         for (const img of images) {
           for (const w of [800, 1600]) {
             for (const ext of ['avif', 'webp']) {
@@ -234,6 +236,23 @@ describe('blog posts', () => {
           for (const file of [`${b.src}-800.avif`, `${b.src}-800.webp`, `${b.src}-1600.avif`, `${b.src}-1600.webp`]) {
             expect(existsSync(join(__dirname, '../../../../public/photos', file)), file).toBe(true);
           }
+        }
+      });
+
+      it('shows only clips that are committed with their poster, silent and at the size they declare', () => {
+        for (const b of post.i18n.en.blocks) {
+          if (b.k !== 'video') continue;
+          const dir = fileURLToPath(new URL('../../../../public/videos/', import.meta.url));
+          expect(existsSync(`${dir}${b.src}-poster.webp`), `${b.src}-poster.webp`).toBe(true);
+          expect(webpSize(`${dir}${b.src}-poster.webp`), b.src).toEqual([b.w, b.h]);
+          const mp4 = readFileSync(`${dir}${b.src}.mp4`);
+          // A clip that loops like a GIF carries no sound: an audio track would
+          // be a second thing to translate and a reason for the browser to refuse autoplay.
+          const handlers: string[] = [];
+          for (let i = mp4.indexOf('hdlr'); i >= 0; i = mp4.indexOf('hdlr', i + 4)) handlers.push(mp4.toString('ascii', i + 12, i + 16));
+          expect(handlers, `${b.src}.mp4 tracks`).toContain('vide');
+          expect(handlers, `${b.src}.mp4 has an audio track`).not.toContain('soun');
+          expect(mp4.length, `${b.src}.mp4 size`).toBeLessThan(4_000_000);
         }
       });
 

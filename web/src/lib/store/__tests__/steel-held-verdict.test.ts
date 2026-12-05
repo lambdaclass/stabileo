@@ -47,6 +47,10 @@ function solveAndCheck(): void {
 }
 
 const IPE300 = { name: 'IPE 300', a: 53.8e-4, iy: 8356e-8, iz: 604e-8, h: 0.3, b: 0.15, tw: 0.0071, tf: 0.0107, j: 20.1e-8, shape: 'I', profileFamily: 'IPE' };
+const E_KPA = 200e6, SPAN = 4;
+const tipDeflection = (q: number, iy: number) => q * SPAN ** 4 / (8 * E_KPA * iy);
+const CANTILEVER_LIMIT = 2 * SPAN / 360;
+const DEFLECTION_HOLD = [{ kind: 'deflection', key: 'verdict.hold.deflection' }];
 const echo = (k: string, p?: Record<string, string | number>) => `${k}${p ? JSON.stringify(p) : ''}`;
 
 describe('a steel member held by its CIRSOC 301 check', () => {
@@ -60,12 +64,13 @@ describe('a steel member held by its CIRSOC 301 check', () => {
     expect(probe.flexureZ.steps.join('\n')).toContain('Cb = 1,000');
     expect(welded.ratio, 'the two readings must differ for this beam').toBeGreaterThan(rolled.ratio * 1.005);
     const q = 2 / (rolled.ratio + welded.ratio);
+    expect(tipDeflection(q, IPE300.iy)).toBeGreaterThan(CANTILEVER_LIMIT);
 
     e = beam(IPE300, q);
     const v = verificationStore.memberVerdict(e);
     expect(v.local).toBe('unavailable');
     expect(v.status).toBe('unavailable');
-    expect(v.holds).toEqual([{ kind: 'refused', key: 'verdict.hold.steelFabrication', params: expect.objectContaining({ rolled: expect.any(String), welded: expect.any(String) }) }]);
+    expect(v.holds).toEqual([{ kind: 'refused', key: 'verdict.hold.steelFabrication', params: expect.objectContaining({ rolled: expect.any(String), welded: expect.any(String) }) }, ...DEFLECTION_HOLD]);
     expect(verificationStore.getDisplayStatus(e)).toBe('unavailable');
     expect(verificationStore.getDisplayRatio(e)).toBeNull();
     expect(es['verdict.hold.steelFabrication']).toContain('depende de si el perfil es laminado o soldado');
@@ -75,14 +80,18 @@ describe('a steel member held by its CIRSOC 301 check', () => {
     modelStore.updateSection(sectionId, { fabrication: 'rolled' });
     solveAndCheck();
     const asRolled = verificationStore.memberVerdict(e);
-    expect(['ok', 'warn']).toContain(asRolled.status);
-    expect(asRolled.holds).toEqual([]);
+    expect(['ok', 'warn']).toContain(asRolled.local);
+    expect(asRolled.holds).toEqual(DEFLECTION_HOLD);
+    expect(asRolled.status).toBe('fail');
     modelStore.updateSection(sectionId, { fabrication: 'welded' });
     solveAndCheck();
-    expect(verificationStore.memberVerdict(e).status).toBe('fail');
+    const asWelded = verificationStore.memberVerdict(e);
+    expect(asWelded.local).toBe('fail');
+    expect(asWelded.status).toBe('fail');
   });
 
   it('a limit state not evaluated (a tube with a slender web in flexure): held, the clause named in the reason', () => {
+    expect(tipDeflection(2, 3.65e-5)).toBeLessThan(CANTILEVER_LIMIT);
     const e = beam({ name: 'RHS 400x100x2', a: 19.8e-4, iy: 3.65e-5, iz: 4.13e-6, h: 0.4, b: 0.1, tw: 0.002, tf: 0.002, j: 1.0e-5, shape: 'RHS' }, 2);
     const v = verificationStore.memberVerdict(e);
     expect(v.status).toBe('unavailable');
