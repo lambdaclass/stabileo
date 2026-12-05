@@ -6,8 +6,9 @@
  */
 
 import type { SheetCode } from './types';
+import type { SheetRoute } from './typology-routes';
 
-export type LeftOutReason = 'notPhysical' | 'kind' | 'layout' | 'torsion' | 'fcAssumed';
+export type LeftOutReason = 'notPhysical' | 'kind' | 'layout' | 'torsion' | 'fcAssumed' | Exclude<SheetRoute, 'rc'>;
 
 export interface LeftOut {
   reason: LeftOutReason;
@@ -25,6 +26,8 @@ export interface LeftOut {
 }
 
 export interface CoverageGroup {
+  /** The design its typology takes (`typology-routes.ts`); absent, concrete. */
+  route?: SheetRoute;
   id: number; name: string; kind: string; level?: string;
   /** Its members in concrete. */
   elements: number; shells: number; memberKeys: readonly string[];
@@ -70,7 +73,7 @@ export function sheetsLeftOut(c: CoverageInput): LeftOut[] {
     if (covered && g.noFc) out.push({ reason: 'fcAssumed', name: g.name, ...(g.level ? { level: g.level } : {}), kind: g.kind, members: covered, fc: c.defaultFc });
     const members = g.memberKeys.length - covered;
     if (!members) continue;
-    const reason: LeftOutReason = g.shells === 0 && !ELEMENT_KINDS.has(g.kind) ? 'kind' : 'layout';
+    const reason: LeftOutReason = g.route && g.route !== 'rc' ? g.route : g.shells === 0 && !ELEMENT_KINDS.has(g.kind) ? 'kind' : 'layout';
     out.push({ reason, name: g.name, ...(g.level ? { level: g.level } : {}), kind: g.kind, members });
   }
   for (const col of c.columns) {

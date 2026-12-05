@@ -11,6 +11,7 @@ import { regulationsStore } from './regulations.svelte';
 import { rulesFor } from '../rc-sheets/codes';
 import { resultsStore } from './results.svelte';
 import { physicalGroups, physicalThickness } from './physical';
+import { flangeless, routeOf } from '../rc-sheets/typology-routes';
 import { physicalModelReadable } from './plates-from-shells';
 import { attachService } from './rc-sheets-service';
 import { materialFamilyOf } from '../model/material-family';
@@ -379,12 +380,17 @@ function attachGravityShear(beams: readonly BeamDemand[]): void {
 function demandInput(sets: DemandSet[], dead: AnalysisResults3D[], opts: { faces: boolean; flange: boolean; flangeIn: (elementId: number) => boolean; swayKMin: number }): DemandInput {
   const supportsByNode = new Map([...modelStore.supports.values()].map((s) => [s.nodeId, s]));
   const namer = storeyNamer();
-  const groups: DemandGroup[] = physicalGroups().map((g) => ({
-    id: g.id, name: g.name, kind: g.physical.kind, level: levelName(g.physical.levelFrom, namer), ...(g.physical.stair || (g.physical.kind === 'slab' && g.physical.provenance === 'inferred') ? { stair: true } : {}),
-    elements: (g.members.elements ?? []).filter((id) => inConcrete(modelStore.elements.get(id)?.materialId)),
-    quads: (g.members.quads ?? []).filter((id) => inConcrete(modelStore.quads.get(id)?.materialId)),
-    plates: (g.members.plates ?? []).filter((id) => inConcrete(modelStore.plates.get(id)?.materialId)),
-  }));
+  const groups: DemandGroup[] = physicalGroups().map((g) => {
+    const rc = routeOf(g.physical.kind, g.physical.typology) === 'rc';
+    return {
+      id: g.id, name: g.name, kind: g.physical.kind, level: levelName(g.physical.levelFrom, namer), ...(g.physical.stair || (g.physical.kind === 'slab' && g.physical.provenance === 'inferred') ? { stair: true } : {}),
+      ...(g.physical.typology ? { typology: g.physical.typology } : {}),
+      elements: rc ? (g.members.elements ?? []).filter((id) => inConcrete(modelStore.elements.get(id)?.materialId)) : [],
+      quads: rc ? (g.members.quads ?? []).filter((id) => inConcrete(modelStore.quads.get(id)?.materialId)) : [],
+      plates: rc ? (g.members.plates ?? []).filter((id) => inConcrete(modelStore.plates.get(id)?.materialId)) : [],
+    };
+  });
+  const noFlange = new Set(groups.filter((g) => g.kind === 'beam' && flangeless(g.typology)).flatMap((g) => g.elements));
   const storeys = sheetStoreys(groups.filter((g) => g.kind === 'column').flatMap((g) => g.elements), sets, opts.swayKMin);
   return {
     nodes: modelStore.nodes, elements: modelStore.elements as never, sections: modelStore.sections as never,
@@ -392,7 +398,7 @@ function demandInput(sets: DemandSet[], dead: AnalysisResults3D[], opts: { faces
     storeyOf: (id) => storeys.get(id),
     shells: { nodes: modelStore.nodes, quads: modelStore.quads, plates: modelStore.plates },
     groups, sets, dead, faces: opts.faces,
-    ...((fm) => ((f, sb) => ({ slabSides: (id: number) => ((g) => (g && g !== 'unknown' ? g.sides.length : 0))(f.get(id)), slabsBeside: (id: number) => sb.get(id), ...(opts.flange ? { flangeSides: (id: number) => (opts.flangeIn(id) ? ((g) => (g === 'unknown' ? g : g?.sides ?? []))(f.get(id)) : undefined) } : {}) }))(beamFlangeSides(fm), beamSlabsBeside(fm)))({ nodes: modelStore.nodes, elements: modelStore.elements, sections: modelStore.sections, quads: concreteQuads() }),
+    ...((fm) => ((f, sb) => ({ slabSides: (id: number) => ((g) => (g && g !== 'unknown' ? g.sides.length : 0))(f.get(id)), slabsBeside: (id: number) => sb.get(id), ...(opts.flange ? { flangeSides: (id: number) => (opts.flangeIn(id) && !noFlange.has(id) ? ((g) => (g === 'unknown' ? g : g?.sides ?? []))(f.get(id)) : undefined) } : {}) }))(beamFlangeSides(fm), beamSlabsBeside(fm)))({ nodes: modelStore.nodes, elements: modelStore.elements, sections: modelStore.sections, quads: concreteQuads() }),
     faceOffset: (id, end) => {
       const e = modelStore.elements.get(id);
       const sec = e ? modelStore.sections.get(e.sectionId) : undefined;
@@ -876,14 +882,14 @@ function leftOut(code: SheetCode, covered: Parameters<typeof sheetsLeftOut>[0]['
     const quads = (g.members.quads ?? []).filter(id => inConcrete(modelStore.quads.get(id)?.materialId));
     const plates = (g.members.plates ?? []).filter(id => inConcrete(modelStore.plates.get(id)?.materialId));
     return {
-      id: g.id, name: g.name, kind: g.physical.kind, level: levelName(g.physical.levelFrom, namer),
+      id: g.id, name: g.name, kind: g.physical.kind, level: levelName(g.physical.levelFrom, namer), route: routeOf(g.physical.kind, g.physical.typology),
       elements: elements.length, shells: quads.length + plates.length,
       memberKeys: [...elements.map(id => `e${id}`), ...quads.map(id => `q${id}`), ...plates.map(id => `p${id}`)],
       noFc: [...(g.members.elements ?? []).map((id) => modelStore.elements.get(id)?.materialId), ...(g.members.quads ?? []).map((id) => modelStore.quads.get(id)?.materialId), ...(g.members.plates ?? []).map((id) => modelStore.plates.get(id)?.materialId)]
         .some((m) => m !== undefined && inConcrete(m) && concreteFc(modelStore.materials.get(m) as never) === undefined),
     };
   });
-  const looseElements = [...modelStore.elements.values()].filter((e) => !inGroups.elements.has(e.id) && inConcrete(e.materialId)).length;
+  const looseElements = [...modelStore.elements.values()].filter((e) => !inGroups.elements.has(e.id) && e.slabRib === undefined && inConcrete(e.materialId)).length;
   const looseShells = [...modelStore.quads.values()].filter((q) => !inGroups.quads.has(q.id) && inConcrete(q.materialId)).length
     + [...modelStore.plates.values()].filter((p) => !inGroups.plates.has(p.id) && inConcrete(p.materialId)).length;
   return sheetsLeftOut({ groups, looseElements, looseShells, covered, code, columns, defaultFc: DEFAULT_FC });

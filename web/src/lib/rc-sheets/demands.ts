@@ -22,7 +22,7 @@ import { memberReferenceLine } from '../engine/member-offsets';
 import { resolveShellOffsetGlobal } from '../engine/shell-offsets';
 
 type Pt = { id: number; x: number; y: number; z?: number };
-type El = { id: number; nodeI: number; nodeJ: number; sectionId: number; type?: string; rollAngle?: number; offset?: import('../model/element-3d-metadata').MemberOffset };
+type El = { id: number; nodeI: number; nodeJ: number; sectionId: number; type?: string; rollAngle?: number; offset?: import('../model/element-3d-metadata').MemberOffset; slabRib?: number };
 
 export interface SheetStoreyStability extends StoreyStability {
   byCombo: Map<string, StoreyCaseStability>;
@@ -33,6 +33,8 @@ export interface DemandGroup {
   /** A slab whose sloped shells the stairs design, never the slab panels: declared a stair, or recognized rather than declared a slab. */
   stair?: boolean;
   level?: string;
+  /** The physical element's typology (`TYPOLOGIES`), which says how it is built. */
+  typology?: string;
   elements: number[]; quads: number[]; plates: number[];
 }
 
@@ -307,11 +309,11 @@ function teeOf(m: DemandInput, span: ReadonlyArray<{ e: El }>): { bw: number; bf
   return { bw: Math.min(...secs.map((x) => x!.tw!)), bf: Math.min(...secs.map((x) => x!.b!)), hf: Math.min(...secs.map((x) => x!.tf!)) };
 }
 
-/** Whether a span carries a concentrated load: a beam framing in or a post standing on one of its inner nodes. */
+/** Whether a span carries a concentrated load: a beam framing in or a post standing on one of its inner nodes; a slab's ribs bring the slab's load, spread along it. */
 function carriesPoint(inc: Map<number, El[]>, span: ReadonlyArray<{ e: El; forward: boolean }>): boolean {
   const mine = new Set(span.map(({ e }) => e.id));
   const inner = span.slice(1).map(({ e, forward }) => (forward ? e.nodeI : e.nodeJ));
-  return inner.some((n) => (inc.get(n) ?? []).some((o) => !mine.has(o.id)));
+  return inner.some((n) => (inc.get(n) ?? []).some((o) => !mine.has(o.id) && o.slabRib === undefined));
 }
 
 /**
