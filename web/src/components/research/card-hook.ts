@@ -19,6 +19,7 @@ import { card as shellCard } from './shell1985/card';
 import { articleStrings as riksStrings } from './riksCrisfield/article';
 import { researchLocale, rs } from './i18n';
 import { englishOnlyCard } from './english-only-cards';
+import { spectraCard } from './spectra/cards';
 import type { Experiment } from './experiments';
 
 const pick = <T>(dictionary: Record<string, T>, locale: string): T => dictionary[locale] ?? dictionary.en;
@@ -28,6 +29,8 @@ export function cardHook(e: Experiment): string {
   const locale = publicI18n.locale;
   const translated = englishOnlyCard(e.paperId, locale);
   if (translated) return translated.hook;
+  const spectra = spectraCard(e.paperId, locale);
+  if (spectra) return spectra.hook;
   const s = rs();
   switch (e.paperId) {
     case 'dadeppo-arch-1975': return dadeppoStrings(locale).hook;
