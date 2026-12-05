@@ -263,8 +263,11 @@ const CHECK_TITLES: Record<CheckKind, string> = {
   flexure: 'Flexure', shear: 'Shear', interaction: 'Axial and flexure', noTensionSteel: 'Tension steel',
 };
 
-/** A code checked through the engine's checkers: its parts as rows, each against the worst demand read. */
-export function otherCodeMember(code: SteelSheetCode, row: OtherCodeRow): SheetMember {
+/**
+ * A code checked through the engine's checkers: its parts as rows, each against the worst demand
+ * read. A row a flag of the demand disables (`OtherCode.disables`) is not evaluated, whatever its ratio.
+ */
+export function otherCodeMember(code: SteelSheetCode, row: OtherCodeRow, disables?: OtherCode['disables']): SheetMember {
   if (row.status === 'skipped') return memberOf(row.elementId, [], [row.reasonKey]);
   const info = STEEL_SHEET_CODES[code];
   const r = row.reading;
@@ -275,9 +278,11 @@ export function otherCodeMember(code: SteelSheetCode, row: OtherCodeRow): SheetM
   });
   const parts = r.parts?.length ? r.parts : [{ kind: 'interaction' as CheckKind, clause: r.clause ?? '', ratio: r.ratio }];
   // A traced checker gives its rows; a resistance the adapter adds beside it (EC3 6.3.1.4) joins them.
-  const rows: CheckRow[] = r.rows
+  const read: CheckRow[] = r.rows
     ? [...r.rows.map((x) => ({ ...x, ...at })), ...parts.filter((p) => !r.rows!.some((x) => x.clause === p.clause) && p.clause === '6.3.1.4').map(fromPart)]
     : parts.map(fromPart);
+  const off = new Set(r.unevaluated.flatMap((k) => disables?.[k] ?? []));
+  const rows = off.size ? read.map((x) => (off.has(x.titleKey?.replace('steelSheet.check.', '') as CheckKind) ? { ...x, ratio: null, status: 'unsupported' as const } : x)) : read;
   return memberOf(row.elementId, rows, r.unevaluated.map((u) => `steelSheet.unevaluated::${u}`));
 }
 
@@ -299,7 +304,7 @@ function engineChecker(code: SteelSheetCode, other: OtherCode): SheetChecker {
       for (let i = 0; i < ids.length; i += ENGINE_STEP) {
         const these = ids.slice(i, i + ENGINE_STEP);
         const run = runOtherCode(other, contextsFor(these));
-        for (const row of run.rows) out.set(row.elementId, otherCodeMember(code, row));
+        for (const row of run.rows) out.set(row.elementId, otherCodeMember(code, row, other.disables));
         for (const id of these) if (!out.has(id)) out.set(id, memberOf(id, [], [run.errorKey ?? 'steelSheet.reason.noCheck']));
         yield { done: Math.min(i + ENGINE_STEP, ids.length), total: ids.length };
       }
@@ -334,7 +339,7 @@ function engineChecker(code: SteelSheetCode, other: OtherCode): SheetChecker {
           let verdict: MemberVerdict = 'ok';
           const sections = new Map(ctxs.map((c) => [c.elementId, c.section]));
           for (const row of run.rows) {
-            const m = otherCodeMember(code, row);
+            const m = otherCodeMember(code, row, other.disables);
             const d = deflectionTrial(deflections.get(row.elementId), sections.get(row.elementId)!);
             const v = d && VERDICT_RANK[d.verdict] > VERDICT_RANK[m.verdict] ? d.verdict : m.verdict;
             if (VERDICT_RANK[v] > VERDICT_RANK[verdict]) verdict = v;

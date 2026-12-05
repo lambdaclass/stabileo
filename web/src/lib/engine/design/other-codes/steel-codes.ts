@@ -16,6 +16,7 @@ import { MOMENT_NOISE_FLOOR } from '../design-axes';
 import { steelProps, type SteelProps } from './steel-props';
 import { ec3Class, ec3Curves, ec3CurveLt } from './ec3-classify';
 import { ec3MomentFactors } from './ec3-moment-factors';
+import { ec3OpenProps, ncrFlexuralTorsional, type OpenProps } from './ec3-open-shapes';
 import { N, PA, gov, upScaled, type CheckKind, type CheckReading, type MemberContext, type OtherCode, type StationBound3D } from './types';
 import type { CheckRow } from '../../../design-contract';
 import { statusOfRatio } from '../../../design-contract/status';
@@ -222,6 +223,54 @@ export function ec3Chi(lambda: number, curve: string): number {
  */
 const ec3TorsionalNb = new WeakMap<object, number>();
 
+/** The axis a channel, tee or angle's bending is not checked about over an unbraced length (`ec3-open-shapes.ts`), per member. */
+const ec3OpenLtb = new WeakMap<object, OpenProps['ltbUnchecked']>();
+
+/** A bending demand over an unbraced length about an axis whose lateral-torsional buckling is not checked. */
+function ec3LtbUnchecked(ctx: MemberContext, d: StationTuple): string | null {
+  const axis = ec3OpenLtb.get(ctx);
+  if (!axis || !(lbAt(ctx, d) > 0)) return null;
+  const my = Math.abs(d.forces.my) > MOMENT_NOISE_FLOOR, mz = Math.abs(d.forces.mz) > MOMENT_NOISE_FLOOR;
+  return (axis === 'any' ? my || mz : axis === 'y' ? my : mz) ? 'otherCodes.check.ec3LtbOpen' : null;
+}
+
+/**
+ * A channel, tee or angle (`ec3-open-shapes.ts`): its properties for the checker, and 6.3.1.4's
+ * resistance from the least root of the flexural-torsional cubic with the z-z curve, kN. An
+ * angle's flexural forces are taken over the longer buckling length; a channel's and a tee's
+ * about the axis each length belongs to.
+ */
+function ec3OpenMember(ctx: MemberContext, p: OpenProps) {
+  webAreas.set(ctx, areasFrom({ shape: p.shape, A: p.A, h: p.h, b: p.b, Aw: p.Aw, AwWeak: p.AwWeak }));
+  ec3WebSlenderness.set(ctx, p.webSlenderness);
+  ec3OpenLtb.set(ctx, p.ltbUnchecked);
+  const E = ctx.material.e * PA, G = E / 2.6, fy = ctx.material.fy! * PA;
+  const lcrY = (ctx.kStrong ?? 1) * (ctx.Lx ?? ctx.L), lcrZ = (ctx.kWeak ?? 1) * (ctx.Ly ?? ctx.L);
+  const angle = p.shape === 'L', lcr = Math.max(lcrY, lcrZ);
+  const t = p.torsion;
+  const [len1, len2] = angle ? [lcr, lcr] : p.shape === 'U' ? [lcrY, lcrZ] : [lcrZ, lcrY];
+  const i0sq = (t.i1 + t.i2) / p.A + t.o1 ** 2 + t.o2 ** 2;
+  const nT = (G * t.It + (Math.PI ** 2 * E * t.Iw) / (ctx.L * ctx.L)) / i0sq;
+  const ncr = ncrFlexuralTorsional((Math.PI ** 2 * E * t.i1) / (len1 * len1), (Math.PI ** 2 * E * t.i2) / (len2 * len2), nT, t.o1, t.o2, i0sq);
+  ec3TorsionalNb.set(ctx, (ec3Chi(Math.sqrt((p.A * fy) / ncr), p.curves.z) * p.A * fy) / N);
+  return {
+    data: {
+      elementId: ctx.elementId,
+      fy, e: E, a: p.A,
+      ...((ctx.material as { fu?: number }).fu ? { fu: (ctx.material as { fu?: number }).fu! * PA } : {}),
+      ...(() => { const net = netSection(ctx); return net ? { aNet: net.An } : {}; })(),
+      wplY: p.Wply, welY: p.Wely, wplZ: p.Wplz, welZ: p.Welz,
+      iy: p.Iy, iz: p.Iz, it: p.J, iw: p.Cw,
+      lcrY: angle ? lcr : lcrY, lcrZ: angle ? lcr : lcrZ, lb: p.ltbUnchecked ? 0 : ctx.Lb,
+      sectionClass: `Class${p.shape === 'U' && !ctx.demands.some((d) => Math.abs(d.forces.n) > 0 && bends(d)) ? p.cls : 3}`,
+      bucklingCurveY: p.curves.y, bucklingCurveZ: p.curves.z, bucklingCurveLt: p.curves.lt,
+      av: p.Aw,
+      ...(p.zg !== undefined ? { ltb: { zg: p.zg } } : {}),
+      interaction: { hollow: false },
+    },
+  };
+}
+
 export const EC3: OtherCode = {
   id: 'ec3',
   family: 'steel',
@@ -230,9 +279,11 @@ export const EC3: OtherCode = {
   member(ctx) {
     const bad = steelOnly(ctx);
     if (bad) return bad;
+    const compressed = ctx.demands.some((d) => d.forces.n < 0);
+    const open = ec3OpenProps(ctx.section, ctx.material.fy!, compressed);
+    if (open) return 'skip' in open ? open : ec3OpenMember(ctx, open);
     const p = steelProps(ctx.section);
     if ('skip' in p) return p;
-    const compressed = ctx.demands.some((d) => d.forces.n < 0);
     const cls = ec3Class(p, ctx.material.fy!, compressed);
     // Class 4 I and RHS: the checker computes Aeff and Weff from the geometry sent below
     // (EN 1993-1-5 4.4). A Class 4 CHS is EN 1993-1-6, which it does not implement.
@@ -288,7 +339,9 @@ export const EC3: OtherCode = {
     const slender = ec3WebSlenderness.get(ctx);
     // 72ε/η with η = 1,2 (steels up to S460), the lower of the two the code allows.
     if (slender != null && sheared(d) && slender > (72 * Math.sqrt(235 / fy)) / 1.2) flags.push('otherCodes.check.ec3ShearBuckling');
-    return { data: { ...data, lb: lbAt(ctx, d) }, unevaluated: flags };
+    const ltb = ec3LtbUnchecked(ctx, d);
+    if (ltb) flags.push(ltb);
+    return { data: { ...data, lb: ec3OpenLtb.get(ctx) ? 0 : lbAt(ctx, d) }, unevaluated: flags };
   },
   extraParts(ctx, d) {
     const nb = ec3TorsionalNb.get(ctx);
@@ -319,6 +372,7 @@ export const EC3: OtherCode = {
     'otherCodes.check.ec3Interaction': ['interaction'],
     'otherCodes.check.ec3ShearBending': ['flexureStrong', 'flexureWeak', 'interaction'],
     'otherCodes.check.ec3ShearBuckling': ['shear'],
+    'otherCodes.check.ec3LtbOpen': ['flexureStrong', 'flexureWeak', 'interaction'],
   },
 };
 
@@ -359,7 +413,11 @@ export const EC3_SHEET: OtherCode = {
     const lb = lbAt(ctx, d);
     const f = ec3MomentFactors(ctx.tuples ?? [], d.comboId, { L: ctx.Lx ?? ctx.L, Lweak: ctx.Ly ?? ctx.L, Lb: lb, ...(ctx.kStrong !== undefined ? { kStrong: ctx.kStrong } : {}), ...(ctx.kWeak !== undefined ? { kWeak: ctx.kWeak } : {}) });
     const interaction = { ...(data.interaction as object), ...(f.cmy !== undefined ? { cmy: f.cmy } : {}), ...(f.cmz !== undefined ? { cmz: f.cmz } : {}), ...(f.cmLt !== undefined ? { cmLt: f.cmLt } : {}) };
-    return { data: { ...data, lb, interaction, ...(f.c1 !== undefined ? { c1: f.c1, ltb: { c2: f.c2 } } : {}) } };
+    const ltb = ec3LtbUnchecked(ctx, d);
+    return {
+      data: { ...data, lb: ec3OpenLtb.get(ctx) ? 0 : lb, interaction, ...(f.c1 !== undefined ? { c1: f.c1, ltb: { ...(data.ltb as object | undefined), c2: f.c2 } } : {}) },
+      unevaluated: ltb ? [ltb] : [],
+    };
   },
   run: (input) => checkEc3Members({ ...input, trace: true }),
   read(r): CheckReading {

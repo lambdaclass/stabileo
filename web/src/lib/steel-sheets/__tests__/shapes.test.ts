@@ -35,6 +35,20 @@ describe('the steel sheets read the shapes the member checker used to leave out'
   beforeEach(() => { uiStore.analysisMode = 'pro'; });
   afterEach(() => { uiStore.analysisMode = '3d'; });
 
+  it('en1993-1-1: a channel is checked whole; a tee and an angle bent over an unbraced length say what is left out', () => {
+    const u = beam('UPN 100');
+    const mu = buildSheet('en1993-1-1').pieces.flatMap((p) => p.members).find((x) => x.elementId === u)!;
+    expect(mu.verdict).toBe('ok');
+    expect(mu.rows.some((r) => r.clause === '6.3.2')).toBe(true);
+    for (const name of ['T 25x25x3.2', 'L 60x60x6']) {
+      const e = beam(name);
+      const m = buildSheet('en1993-1-1').pieces.flatMap((p) => p.members).find((x) => x.elementId === e)!;
+      expect(m.verdict, name).not.toBe('ok');
+      expect(m.reasonKeys.join(' '), name).toContain('ec3LtbOpen');
+      expect(m.rows.some((r) => r.status === 'unsupported' && /Flexure/.test(r.title)), name).toBe(true);
+    }
+  });
+
   for (const code of CODES) {
     it(`${code}: an unequal-leg angle in flexure about both axes is read on its principal axes, with H.2`, () => {
       const e = beam('L 150x100x10');
