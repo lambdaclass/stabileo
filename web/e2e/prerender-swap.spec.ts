@@ -5,7 +5,7 @@ const pages = ['/en/research/', '/en/research/mechanics/biggins-2026/', '/en/res
 
 for (const reducedMotion of ['reduce', 'no-preference'] as const) {
   for (const path of pages) {
-    (reducedMotion === 'reduce' ? test.fixme : test)(`@smoke ${path} shows its live page in the task that removes the prerendered copy, motion ${reducedMotion}`, async ({ page }) => {
+    test(`@smoke ${path} shows its live page in the task that removes the prerendered copy, motion ${reducedMotion}`, async ({ page }) => {
       await recordPrerenderSwap(page);
       await page.emulateMedia({ reducedMotion });
       await page.goto(path);

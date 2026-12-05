@@ -79,7 +79,7 @@ for (const locale of BUILD_PUBLIC_LOCALES) {
   }
 }
 
-test.fixme('@smoke arches reports a failure for a width chosen as its live page replaces the prerendered one', async ({ page }) => {
+test('@smoke arches reports a failure for a width chosen as its live page replaces the prerendered one', async ({ page }) => {
   await page.addInitScript(() => {
     class FailingWorker {
       onmessage: ((event: { data: unknown }) => void) | null = null;
