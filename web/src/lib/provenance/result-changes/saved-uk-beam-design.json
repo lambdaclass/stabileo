@@ -1,0 +1,53 @@
+{
+  "id": "saved-uk-beam-design",
+  "date": "2026-11-27",
+  "prs": [],
+  "area": "design",
+  "when": {
+    "all": [
+      "ukConcreteDesign"
+    ]
+  },
+  "quantities": [
+    "rc",
+    "member"
+  ],
+  "changelog": {
+    "file": "docs/results-changes/2026-11-plate-build-and-schedules.md",
+    "heading": "Saved UK concrete beam designs"
+  },
+  "title": {
+    "en": "UK concrete beam design",
+    "es": "Diseño de vigas de hormigón con el anexo británico",
+    "pt": "Dimensionamento de vigas de concreto pelo anexo britânico",
+    "de": "Stahlbetonbalken nach britischem Anhang",
+    "fr": "Poutres en béton selon l’annexe britannique",
+    "tr": "Birleşik Krallık ekine göre betonarme kiriş tasarımı",
+    "zh": "英国附录混凝土梁设计",
+    "hu": "Vasbeton gerendák brit melléklet szerinti tervezése",
+    "ar": "تصميم الجسور وفق الملحق البريطاني",
+    "hi": "यूके बीम डिज़ाइन",
+    "id": "Desain balok dengan lampiran Inggris",
+    "it": "Progetto delle travi con annesso britannico",
+    "ja": "英国附属書による梁設計",
+    "ko": "영국 부속서 보 설계",
+    "ru": "Расчёт балок по британскому приложению"
+  },
+  "explanation": {
+    "en": "The build profile affects the limiting moment for compression reinforcement. Recheck UK beam designs.",
+    "es": "El perfil de compilación afecta al momento límite para la armadura de compresión. Vuelva a verificar las vigas con el anexo británico.",
+    "pt": "O perfil da compilação afeta o momento limite para a armadura de compressão. Verifique novamente as vigas pelo anexo britânico.",
+    "de": "Das Build-Profil beeinflusst das Grenzmoment für Druckbewehrung. Bemessen Sie Balken nach britischem Anhang erneut.",
+    "fr": "Le profil de compilation influe sur le moment limite exigeant des armatures comprimées. Revérifiez les poutres selon l’annexe britannique.",
+    "tr": "Derleme profili, basınç donatısı gerektiren sınır momenti etkiler. Birleşik Krallık ekine göre tasarlanan kirişleri yeniden kontrol edin.",
+    "zh": "构建配置会影响需要受压钢筋的界限弯矩。请重新验算按英国附录设计的梁。",
+    "hu": "A buildprofil befolyásolja a nyomott vasalást igénylő határnyomatékot. Ellenőrizze újra a brit melléklet szerint tervezett gerendákat.",
+    "ar": "أعد فحص الجسور البريطانية لأن إعداد النسخة يؤثر على العزم الحدي الذي يتطلب تسليح ضغط.",
+    "hi": "यूके बीम फिर जाँचें। बिल्ड प्रोफ़ाइल संपीड़न सरिया आवश्यक होने के सीमांत आघूर्ण को प्रभावित करती है।",
+    "id": "Periksa ulang balok Inggris karena profil aplikasi memengaruhi momen batas untuk tulangan tekan.",
+    "it": "Verificare di nuovo le travi britanniche: il profilo della versione incide sul momento limite per l’armatura compressa.",
+    "ja": "ビルド構成により圧縮鉄筋が必要になる限界モーメントが変わるため、英国仕様の梁を再照査してください。",
+    "ko": "빌드 구성에 따라 압축철근이 필요한 한계 모멘트가 달라지므로 영국 기준 보를 재검토하세요.",
+    "ru": "Перепроверьте британские проекты балок: конфигурация сборки влияет на предельный момент для сжатой арматуры."
+  }
+}

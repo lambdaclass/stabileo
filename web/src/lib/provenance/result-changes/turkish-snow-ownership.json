@@ -1,0 +1,39 @@
+{
+  "id": "turkish-snow-ownership",
+  "date": "2026-11-28",
+  "prs": [
+    2670
+  ],
+  "area": "loads",
+  "when": {
+    "all": [
+      "turkishSnowPointLoads"
+    ]
+  },
+  "title": {
+    "en": "Turkish roof snow on shared carriers",
+    "es": "Nieve de cubierta turca en vigas compartidas",
+    "fr": "Neige de toiture turque sur les poutres communes",
+    "de": "Türkische Dachschneelasten auf gemeinsam genutzten Trägern",
+    "pt": "Neve de cobertura turca em vigas compartilhadas",
+    "tr": "Ortak kirişlerde TS 498 çatı kar yükü",
+    "hu": "Török tetőhóteher közös tartókon",
+    "it": "Neve in copertura turca sugli elementi portanti condivisi",
+    "zh": "共用梁上的土耳其屋面雪荷载"
+  },
+  "explanation": {
+    "en": "Regenerate Turkish roof snow and recheck point loads on members shared with floors.",
+    "es": "Regenerá la nieve de cubierta y revisá las cargas puntuales en las vigas compartidas con entrepisos.",
+    "fr": "Régénérez la neige de toiture et vérifiez les charges ponctuelles sur les poutres communes aux planchers.",
+    "de": "Dachschneelasten neu erzeugen und Einzellasten auf gemeinsamen Dach- und Deckenträgern prüfen.",
+    "pt": "Gere novamente a neve na cobertura e verifique as cargas concentradas em vigas compartilhadas com pisos.",
+    "tr": "Çatı kar yüklerini yeniden oluşturun ve döşemeyle ortak kirişlerdeki noktasal yükleri kontrol edin.",
+    "hu": "Állítsa elő újra a tető hóterheit, és ellenőrizze a födémmel közös tartók pontterheit.",
+    "it": "Rigenerare la neve in copertura turca e ricontrollare i carichi puntuali sugli elementi condivisi con gli impalcati.",
+    "zh": "请重新生成屋面雪荷载，并复核与楼面共用梁上的集中力。"
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-turkish-snow-ownership.md",
+    "heading": "Turkish roof snow on shared carriers"
+  }
+}

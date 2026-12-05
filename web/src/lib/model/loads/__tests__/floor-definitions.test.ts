@@ -275,3 +275,49 @@ describe('loads a definition wrote', () => {
     expect(syncDefinedLoads()).toBeGreaterThan(0);
   });
 });
+
+it.each(['quad', 'triangle'] as const)('known wrong result: #2670 — directional floor pressure on a sloped %s uses horizontal plan area', async kind => {
+  const { convertSurfaceLoad } = await import('../../../engine/solver-shells');
+  modelStore.clear();
+  const corners = [[0,0,0], [Math.sqrt(3),0,1], [Math.sqrt(3),2,1], [0,2,0]].map(([x,y,z]) => modelStore.addNode(x!,y!,z!));
+  const own = kind === 'quad'
+    ? { quads: [modelStore.addQuad(corners as [number,number,number,number], 1, 0.15)] }
+    : { plates: [modelStore.addPlate(corners.slice(0,3) as [number,number,number], 1, 0.15)] };
+  for (const perPlanArea of [false,true]) {
+    const id = addFloorLoadDef('Horizontal', { caseId: 1, q: 5, target: { by: 'own' }, distribution: 'slab', dir: [1,0,0], perPlanArea }, own);
+    modelStore.restore(JSON.parse(JSON.stringify(modelStore.snapshot())));
+    syncDefinedLoads();
+    const loads = modelStore.loads.filter(l => l.type === 'surface3d' && l.data.fromDef === id);
+    expect(loads).toHaveLength(1);
+    const load = loads[0]!;
+    if (load.type !== 'surface3d') throw Error(load.type);
+    const nodal = convertSurfaceLoad(load.data, modelStore.quads, modelStore.nodes, modelStore.plates);
+    const sum = { fx: 0, fy: 0, fz: 0 };
+    for (const l of nodal) {
+      if (l.type !== 'nodal') throw Error(l.type);
+      sum.fx += l.data.fx;
+      sum.fy += l.data.fy;
+      sum.fz += l.data.fz;
+    }
+    const faceArea = kind === 'quad' ? 4 : 2;
+    expect(sum.fx).toBeCloseTo(5 * faceArea * (perPlanArea ? Math.sqrt(3) / 2 : 1), 10);
+    expect([sum.fy, sum.fz]).toEqual([0,0]);
+    removeFloorLoadDef(id);
+  }
+});
+
+it('known wrong result: #2670 — solver preflight accepts a regenerated horizontal plan load', async () => {
+  const { initSolver } = await import('../../../engine/wasm-solver');
+  await initSolver();
+  modelStore.clear();
+  const corners = [[0,0,0],[Math.sqrt(3),0,1],[Math.sqrt(3),2,1],[0,2,0]].map(([x,y,z]) => modelStore.addNode(x!,y!,z!));
+  for (const n of corners.slice(0,3)) modelStore.addSupport(n, 'fixed3d');
+  const q = modelStore.addQuad(corners as [number,number,number,number], 1, 0.15);
+  addFloorLoadDef('Horizontal', { caseId: 1, q: 5, target: { by: 'own' }, distribution: 'slab', dir: [1,0,0], perPlanArea: true }, { quads: [q] });
+  syncDefinedLoads();
+  expect(modelStore.singleSolveInput3D(false,false,true)).not.toBeNull();
+  for (const result of [modelStore.solve3D(false,false,true), await modelStore.solve3DAsync(false,false,true)]) {
+    if (!result || typeof result === 'string') throw Error(String(result));
+    expect(result.reactions.reduce((sum, reaction) => sum + reaction.fx, 0)).toBeCloseTo(-10 * Math.sqrt(3), 8);
+  }
+});

@@ -1,0 +1,40 @@
+{
+  "id": "turkish-period-coefficient",
+  "date": "2026-11-28",
+  "prs": [
+    2670
+  ],
+  "area": "loads",
+  "when": {
+    "all": [
+      "turkishSeismicCode",
+      "generatedSeismicLoads"
+    ]
+  },
+  "title": {
+    "en": "Turkish empirical seismic periods",
+    "es": "Períodos sísmicos empíricos de Turquía",
+    "de": "Empirische Erdbebenperioden nach TBDY",
+    "pt": "Períodos sísmicos empíricos na Turquia",
+    "fr": "Périodes sismiques empiriques selon le TBDY",
+    "tr": "TBDY ampirik deprem periyotları",
+    "hu": "Török empirikus rezgésidők",
+    "it": "Periodi sismici empirici turchi",
+    "zh": "土耳其规范的经验地震周期"
+  },
+  "explanation": {
+    "en": "Regenerate earthquake loads with the prescribed coefficient for each framing system. Check the project coefficient for wall systems against Eq. 4.28a.",
+    "es": "Regenerá las cargas sísmicas con el coeficiente de cada sistema. Verificá el coeficiente de los muros según la ec. 4.28a.",
+    "de": "Erdbebenlasten mit dem Beiwert des jeweiligen Systems neu erzeugen. Den Projektwert für Wandsysteme nach Gl. 4.28a prüfen.",
+    "fr": "Régénérez les charges sismiques avec le coefficient de chaque système. Vérifiez celui des voiles selon l’équation 4.28a.",
+    "pt": "Gere novamente as cargas sísmicas com o coeficiente de cada sistema. Confira o coeficiente das paredes pela equação 4.28a.",
+    "tr": "Deprem yüklerini her sistem için öngörülen katsayıyla yeniden oluşturun. Perde sisteminin proje katsayısını Denk. 4.28a ile kontrol edin.",
+    "hu": "Állítsa elő újra a földrengésterheket a rendszerenként előírt tényezővel. A falrendszer tényezőjét ellenőrizze a 4.28a egyenlet szerint.",
+    "it": "Rigenerare i carichi sismici con il coefficiente prescritto per ciascun sistema strutturale. Verificare il coefficiente di progetto per i sistemi a pareti rispetto all’Eq. 4.28a.",
+    "zh": "请按各结构体系规定的系数重新生成地震荷载，并按式 4.28a 核查墙体体系的项目系数。"
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-turkish-period-coefficient.md",
+    "heading": "Turkish empirical seismic periods"
+  }
+}

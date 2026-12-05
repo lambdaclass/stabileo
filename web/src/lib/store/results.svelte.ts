@@ -12,7 +12,7 @@ import { envelopeCases, envelopeSources } from '../engine/envelope-sources';
 import { carryCertifyJob } from '../engine/certify-tags';
 import { modelStore, type AnalysisResults, type InfluenceLineResult, type Section, type Material } from './model.svelte';
 import type { ElementForces, FullEnvelope, ConstraintForce, SolverDiagnostic, SolveTimings } from '../engine/types';
-import { freezeResult, knownIssueResultDisposition } from '../engine/known-issues';
+import { freezeResult, knownIssueDiagnosticsIn, knownIssueResultDisposition } from '../engine/known-issues';
 import { modelFindings } from '../engine/model-findings';
 import type { AnalysisResults3D, Displacement3D, Reaction3D, ElementForces3D, FullEnvelope3D } from '../engine/types-3d';
 import type { GoverningPerElement, GoverningPerElement3D } from '../engine/governing-case';
@@ -400,6 +400,11 @@ function createResultsStore() {
     return comboRefused3D() ? null : envelope3D;
   }
   const liveViewedEnvelope3D = () => viewedEnvelope3D && viewedEnvelope3D.over === perCombo3D && viewedEnvelope3D.base === envelope3D ? viewedEnvelope3D : null;
+  const knownIssueSources2D = () => [singleResults, results, [...perCase.values()], [...perCombo.values()], envelope?.maxAbsResults, baseCheck2D()?.sources, overlayResults, pdeltaResult, modalResult, bucklingResult, plasticResult, spectralResult, movingLoadEnvelope, influenceLine];
+  const knownIssueSources3D = () => {
+    const named = activeView === 'envelope' ? liveViewedEnvelope3D() : null;
+    return [singleResults3D, results3D, [...perCase3D.values()], [...perCombo3D.values()], envelope3D?.maxAbsResults3D, baseCheck3D()?.sources, named?.env?.maxAbsResults3D, named?.check?.sources, overlayResults3D, pdeltaResult3D, modalResult3D, bucklingResult3D, spectralResult3D, timeHistoryView.storedDiagnostics];
+  };
   /** A named envelope on screen in place of the active one, valid only over the solve it was
    *  built from (`over`): any republish or clear makes it lapse without being reset. */
   let viewedEnvelope3D = $state.raw<{ env: FullEnvelope3D | null; name: string; key: string; definition?: EnvelopeSelection; over: typeof perCombo3D; base: FullEnvelope3D | null; check: ReturnType<typeof envelopeCheck<AnalysisResults3D>> } | null>(null);
@@ -586,7 +591,7 @@ function createResultsStore() {
       return uiStore.is3DWorkspace ? !!results3D && results3D === pdeltaResult3D?.results : !!results && results === pdeltaResult?.results;
     },
     get scopedPlaneDiagram() { return !advancedOpen() && (activeView !== 'single' || activeCaseId !== null); },
-    get reactionLoads2D(): Load[] { return api.results ? displayedLoads2D(api.results) : []; },
+    get reactionLoads2D(): readonly Load[] { return api.results ? displayedLoads2D(api.results) : []; },
     get envelopeActive() { return api.isEnvelopeActive || movingLoadShowEnvelope; },
     get envelope2D() { return api.isEnvelopeActive ? api.fullEnvelope : movingLoadShowEnvelope ? api.movingLoadEnvelope?.fullEnvelope ?? null : null; },
     get envelope3D() { return api.fullEnvelope3D; },
@@ -1589,13 +1594,10 @@ function createResultsStore() {
       return [...findingsOf(singleResults3D ?? perCase3D.values().next().value ?? results3D), ...findingsOf(modalResult3D), ...findingsOf(bucklingResult3D), ...findingsOf(spectralResult3D)];
     },
 
-    get knownIssues() {
-      return knownIssueResultDisposition([singleResults, results, [...perCase.values()], [...perCombo.values()], envelope?.maxAbsResults, baseCheck2D()?.sources, overlayResults, pdeltaResult, modalResult, bucklingResult, plasticResult, spectralResult, movingLoadEnvelope, influenceLine]);
-    },
-    get knownIssues3D() {
-      const named = activeView === 'envelope' ? liveViewedEnvelope3D() : null;
-      return knownIssueResultDisposition([singleResults3D, results3D, [...perCase3D.values()], [...perCombo3D.values()], envelope3D?.maxAbsResults3D, baseCheck3D()?.sources, named?.env?.maxAbsResults3D, named?.check?.sources, overlayResults3D, pdeltaResult3D, modalResult3D, bucklingResult3D, spectralResult3D, timeHistoryView.storedDiagnostics]);
-    },
+    get knownIssues() { return knownIssueResultDisposition(knownIssueSources2D()); },
+    get knownIssues3D() { return knownIssueResultDisposition(knownIssueSources3D()); },
+    get knownIssueDiagnostics() { return knownIssueDiagnosticsIn(knownIssueSources2D()); },
+    get knownIssueDiagnostics3D() { return knownIssueDiagnosticsIn(knownIssueSources3D()); },
 
     get maxDisplacement(): number {
       const r = this.results;

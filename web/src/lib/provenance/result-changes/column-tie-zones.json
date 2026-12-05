@@ -1,0 +1,51 @@
+{
+  "id": "column-tie-zones",
+  "date": "2026-11-29",
+  "prs": [
+    2670
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "concreteMembers"
+    ]
+  },
+  "title": {
+    "en": "Column ties at faces and zone boundaries",
+    "es": "Estribos de columnas en caras y límites de zona",
+    "pt": "Estribos de pilares nas faces e limites de zonas",
+    "de": "Stützenbügel an Flächen und Zonengrenzen",
+    "fr": "Cadres de poteau aux faces et aux limites de zones",
+    "tr": "Kolon etriyelerinde yüzler ve bölge sınırları",
+    "zh": "柱箍筋在端面与分区边界的布置",
+    "hu": "Oszlopkengyelek a csomópontok és zónák mentén",
+    "ar": "كانات الأعمدة عند الأوجه وحدود المناطق",
+    "hi": "फलक और क्षेत्र सीमाओं पर स्तंभ की रकाबें",
+    "id": "Sengkang kolom pada muka dan batas zona",
+    "it": "Staffe dei pilastri alle facce e ai limiti di zona",
+    "ja": "柱面と区間境界の帯筋",
+    "ko": "단부 면과 구간 경계의 기둥 띠철근",
+    "ru": "Хомуты колонн у граней и границ зон"
+  },
+  "explanation": {
+    "en": "Regenerate column elevations and bar schedules. Check end ties at joint faces and confinement zone boundaries.",
+    "es": "Regenere los alzados y planillas de barras. Revise los estribos extremos en las caras de nudos y límites de confinamiento.",
+    "pt": "Gere novamente as elevações e listas de aço. Confira os estribos nas faces dos nós e nos limites de confinamento.",
+    "de": "Stützenansichten und Stahllisten neu erzeugen. Endbügel an Knotenflächen und Grenzen der Umschnürung prüfen.",
+    "fr": "Régénérez les élévations et les nomenclatures. Vérifiez les cadres aux faces des nœuds et aux limites de confinement.",
+    "tr": "Kolon görünüşlerini ve demir listelerini yenileyin. Düğüm yüzleri ve sarılma bölgesi sınırlarındaki etriyeleri kontrol edin.",
+    "zh": "重新生成柱立面和钢筋表，检查节点面及约束区边界的端部箍筋。",
+    "hu": "Készítse el újra az oszlopnézeteket és a vaskimutatást. Ellenőrizze a kengyeleket a csomópontoknál és a sűrített zónák határán.",
+    "ar": "أعد إنشاء واجهات الأعمدة وجداول التسليح وراجع الكانات عند أوجه العقد وحدود مناطق الحصر.",
+    "hi": "स्तंभ के एलिवेशन और सरिया सूचियाँ फिर बनाएँ। जोड़ के फलकों और परिरोधन क्षेत्र की सीमाओं पर रकाबें जाँचें।",
+    "id": "Buat kembali gambar elevasi kolom dan daftar tulangan. Periksa sengkang pada muka sambungan dan batas zona pengekangan.",
+    "it": "Rigenerare prospetti dei pilastri e distinte ferri. Verificare le staffe alle facce dei nodi e ai limiti delle zone confinate.",
+    "ja": "柱立面図と鉄筋表を再作成し、接合面と拘束区間の境界の帯筋を確認してください。",
+    "ko": "기둥 입면도와 철근표를 다시 생성하고 접합면과 구속 구간 경계의 띠철근을 확인하세요.",
+    "ru": "Обновите развёртки колонн и ведомости арматуры. Проверьте хомуты у граней узлов и границ зон обжатия."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-column-tie-zones.md",
+    "heading": "Column ties at faces and zone boundaries"
+  }
+}

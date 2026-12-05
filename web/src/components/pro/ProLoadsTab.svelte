@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { watchFloorLoadRequest } from '../../lib/store/selected-floor-load';
   import Hint from './Hint.svelte';
   import ProWriteLoadCard from './loads/ProWriteLoadCard.svelte';
   import ProLoadTables from './loads/ProLoadTables.svelte';
@@ -141,6 +142,7 @@
    */
   let loadSection = $state(proAnalyses.takeLoadsSection() ?? 'cases');
   $effect(() => { const asked = proAnalyses.takeLoadsSection(); if (asked) loadSection = asked; });
+  watchFloorLoadRequest?.(() => { loadSection = 'floor'; });
 
   let autoLoadsFocus = $state<AutoLoadFocus | null>(null);
 </script>
