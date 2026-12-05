@@ -17,6 +17,8 @@
   import PublicLink from '../landing/PublicLink.svelte';
   import LandingFooter from '../landing/LandingFooter.svelte';
   import BlogBlocks from './BlogBlocks.svelte';
+  import PostCover from './PostCover.svelte';
+  import { postCovers } from '../../lib/blog/cover';
   import { findStandingPage } from '../../lib/blog/pages';
   import '../landing/landing.css';
   import './blog.css';
@@ -61,6 +63,7 @@
   const newer = $derived(position > 0 ? POSTS_NEWEST_FIRST[position - 1] : undefined);
   const older = $derived(position >= 0 && position < POSTS_NEWEST_FIRST.length - 1 ? POSTS_NEWEST_FIRST[position + 1] : undefined);
   const body = $derived(post ? inLocale(post.i18n, publicI18n.locale) : undefined);
+  const covers = $derived(postCovers(POSTS_NEWEST_FIRST, publicI18n.locale));
 
 
   $effect(() => {
@@ -245,10 +248,14 @@
                 {@const rb = inLocale(r.i18n, publicI18n.locale)}
                 <li>
                   <article class="post-card post-card--compact" data-slug={r.slug}>
-                    <div class="post-card-meta">
-                      <time datetime={r.date}>{formatPostDate(r.date, publicI18n.locale)}</time>
+                    <PostCover cover={covers.get(r.slug)!} sizes="(max-width: 40rem) 92vw, 240px" />
+                    <div class="post-card-body">
+                      {#if r.tagKeys[0]}<p class="post-card-kicker">{t(r.tagKeys[0])}</p>{/if}
+                      <h3><PublicLink to={`/blog/${r.slug}`} class="post-card-title">{rb.title}</PublicLink></h3>
+                      <div class="post-card-meta">
+                        <time datetime={r.date}>{formatPostDate(r.date, publicI18n.locale)}</time>
+                      </div>
                     </div>
-                    <h3><PublicLink to={`/blog/${r.slug}`} class="post-card-title">{rb.title}</PublicLink></h3>
                   </article>
                 </li>
               {/each}
@@ -297,20 +304,26 @@
               {@const b = inLocale(p.i18n, publicI18n.locale)}
               <li class:featured={i === 0}>
                 <article class="post-card" class:post-card--featured={i === 0} data-slug={p.slug}>
-                  {#if i === 0}<p class="post-card-kicker">{t('landing.blogLatestKicker')}</p>{/if}
-                  <div class="post-card-meta">
-                    <time datetime={p.date}>{formatPostDate(p.date, publicI18n.locale)}</time>
-                    <span aria-hidden="true">·</span>
-                    <span>{tp('blog.readingTime', { n: postReadingMinutes(p, publicI18n.locale) })}</span>
+                  <PostCover
+                    cover={covers.get(p.slug)!}
+                    sizes={i === 0 ? '(max-width: 52rem) 92vw, 620px' : '(max-width: 40rem) 92vw, (max-width: 64rem) 46vw, 340px'}
+                    eager={i === 0}
+                  />
+                  <div class="post-card-body">
+                    <p class="post-card-kicker">
+                      {#if i === 0}<span>{t('landing.blogLatestKicker')}</span><span aria-hidden="true">·</span>{/if}
+                      {#if p.tagKeys[0]}<span>{t(p.tagKeys[0])}</span>{/if}
+                    </p>
+                    <h2>
+                      <PublicLink to={`/blog/${p.slug}`} class="post-card-title">{b.title}</PublicLink>
+                    </h2>
+                    <p class="post-card-excerpt">{b.excerpt}</p>
+                    <div class="post-card-meta">
+                      <time datetime={p.date}>{formatPostDate(p.date, publicI18n.locale)}</time>
+                      <span>{tp('blog.readingTime', { n: postReadingMinutes(p, publicI18n.locale) })}</span>
+                    </div>
+                    {#if i === 0}<PublicLink to={`/blog/${p.slug}`} class="link-arrow">{t('blog.readMore')}</PublicLink>{/if}
                   </div>
-                  <h2>
-                    <PublicLink to={`/blog/${p.slug}`} class="post-card-title">{b.title}</PublicLink>
-                  </h2>
-                  <p class="post-card-excerpt">{b.excerpt}</p>
-                  <ul class="post-tags post-card-tags">
-                    {#each p.tagKeys as key}<li>{t(key)}</li>{/each}
-                  </ul>
-                  <PublicLink to={`/blog/${p.slug}`} class="link-arrow">{t('blog.readMore')}</PublicLink>
                 </article>
               </li>
             {/each}

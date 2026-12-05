@@ -138,6 +138,8 @@ export type Post = {
   authors: string[];
   /** `blog.tag.*` dictionary keys, so the tags themselves translate. */
   tagKeys: string[];
+  /** The stem of one of the post's own picture blocks for its card; otherwise the first picture. */
+  cover?: string;
   i18n: Localized<PostBody>;
 };
 

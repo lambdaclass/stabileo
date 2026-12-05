@@ -136,6 +136,29 @@ test.describe('blog', () => {
     await expect(page.locator('.app-container')).toHaveCount(0);
   });
 
+  test('@smoke every card on the index shows its cover', async ({ page }) => {
+    await boot(page, '/blog');
+
+    const cards = page.locator('.post-card');
+    await expect(cards).not.toHaveCount(0);
+    const count = await cards.count();
+    for (let i = 0; i < count; i++) {
+      const cover = cards.nth(i).locator('.post-cover');
+      await cover.scrollIntoViewIfNeeded();
+      const box = await cover.boundingBox();
+      expect(box!.height, `card ${i} cover height`).toBeGreaterThan(80);
+      if ((await cover.getAttribute('data-cover')) === 'drawing') {
+        await expect(cover.locator('svg')).toBeVisible();
+      } else {
+        await expect
+          .poll(() => cover.locator('img').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0), { message: `card ${i} image` })
+          .toBe(true);
+      }
+    }
+    const stems = await page.locator('.post-cover img').evaluateAll((imgs) => imgs.map((img) => (img as HTMLImageElement).currentSrc.replace(/-(800|1600)\.\w+$/, '')));
+    expect(new Set(stems).size).toBe(stems.length);
+  });
+
   test('@smoke opens a post and keeps its address', async ({ page }) => {
     await boot(page, '/blog');
 

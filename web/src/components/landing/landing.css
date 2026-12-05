@@ -1158,13 +1158,39 @@
    title someone can judge, and enough of the piece to decide on. */
 .landing .blog-latest {
   display: grid;
-  gap: 0.6rem;
-  justify-items: start;
-  padding: clamp(1.25rem, 2.5vw, 1.75rem);
   background: var(--card);
   border: 1px solid var(--card-hair);
   border-left: 2px solid var(--lp-accent);
   border-radius: var(--lp-radius);
+  overflow: hidden;
+}
+
+.landing .blog-latest-cover {
+  display: block;
+  border-bottom: 1px solid var(--card-hair);
+}
+
+.landing .blog-latest-body {
+  display: grid;
+  align-content: center;
+  gap: 0.6rem;
+  justify-items: start;
+  padding: clamp(1.25rem, 2.5vw, 1.75rem);
+}
+
+@media (min-width: 48rem) {
+  .landing .blog-latest {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  }
+  .landing .blog-latest-cover {
+    border-bottom: 0;
+    border-right: 1px solid var(--card-hair);
+  }
+  .landing .blog-latest-cover .post-cover {
+    aspect-ratio: auto;
+    height: 100%;
+    min-height: 16rem;
+  }
 }
 
 .landing .blog-latest h3 {
