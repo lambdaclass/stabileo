@@ -17971,6 +17971,8 @@ const fr: Translations = {
   "bridge.loads.endSteel": "Barres inférieures aux extrémités de la poutre",
   "bridge.issue.girderEnd": "Vérifiez les extrémités des poutres : leur débord au-delà de l'appui, la longueur d'appui et les barres d'extrémité.",
   "bridge.results.solvingModel": "Calcul du modèle également, pour les diagrammes, les contraintes, les tableaux et les exports…",
+  "bridge.check.liveDeflection": "Flèche sous charge routière",
+  "bridge.results.camberFinal": "Contre-flèche à long terme avec le tablier {fin} mm (multiplicateurs PCI)",
   "prestressed.bridgeStale": "Vérifiée avec l'analyse du mode Pont : lancez Calculer et vérifier là-bas, le pont a changé depuis le dernier calcul.",
   "report.prestress": "Poutres précontraintes et pont",
   "proExport.grp.prestress": "Précontrainte et pont",

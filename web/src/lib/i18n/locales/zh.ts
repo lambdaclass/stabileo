@@ -17709,6 +17709,8 @@ const zh: Translations = {
   "bridge.loads.endSteel": "梁端底部钢筋",
   "bridge.issue.girderEnd": "请检查梁端：超出支座的长度、支座长度和梁端钢筋。",
   "bridge.results.solvingModel": "同时求解模型，用于内力图、应力、表格和导出……",
+  "bridge.check.liveDeflection": "活载挠度",
+  "bridge.results.camberFinal": "含桥面的长期反拱 {fin} mm（PCI 系数）",
   "prestressed.bridgeStale": "依据桥梁模式的分析验算：桥梁自上次运行后已更改，请在那里运行计算并验算。",
   "report.prestress": "预应力梁与桥梁",
   "proExport.grp.prestress": "预应力与桥梁",

@@ -17685,6 +17685,8 @@ const it: Translations = {
   "bridge.loads.endSteel": "Barre inferiori alle estremità della trave",
   "bridge.issue.girderEnd": "Controlla le estremità delle travi: lo sbalzo oltre l'appoggio, la lunghezza dell'appoggio e le barre di estremità.",
   "bridge.results.solvingModel": "Calcolo anche del modello, per i diagrammi, le tensioni, le tabelle e le esportazioni…",
+  "bridge.check.liveDeflection": "Freccia da carico mobile",
+  "bridge.results.camberFinal": "Controfreccia a lungo termine con l'impalcato {fin} mm (moltiplicatori PCI)",
   "prestressed.bridgeStale": "Si verifica con l'analisi della modalità Ponte: esegui Calcola e verifica lì, il ponte è cambiato dall'ultima volta.",
   "report.prestress": "Travi precompresse e ponte",
   "proExport.grp.prestress": "Precompresso e ponte",

@@ -17685,6 +17685,8 @@ const hu: Translations = {
   "bridge.loads.endSteel": "Alsó betétek a tartóvégeken",
   "bridge.issue.girderEnd": "Ellenőrizze a tartóvégeket: a saru utáni túlnyúlást, a saru hosszát és a végbetéteket.",
   "bridge.results.solvingModel": "A modell számítása is folyik, az ábrákhoz, feszültségekhez, táblázatokhoz és exportokhoz…",
+  "bridge.check.liveDeflection": "Lehajlás hasznos teherből",
+  "bridge.results.camberFinal": "Hosszú távú túlemelés a pályalemezzel {fin} mm (PCI-szorzók)",
   "prestressed.bridgeStale": "A híd mód számításával ellenőrizzük: futtassa ott a Számítás és ellenőrzést, mert a híd a legutóbbi futás óta megváltozott.",
   "report.prestress": "Feszített tartók és híd",
   "proExport.grp.prestress": "Feszítés és híd",

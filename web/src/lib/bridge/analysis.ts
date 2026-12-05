@@ -32,7 +32,15 @@ export interface StationResult {
   ll: Partial<Record<Resp, Envelope>>;
 }
 
-export interface LineResult { kind: IdLine['kind']; t: number; width: number; stations: StationResult[]; responses: Resp[] }
+/**
+ * A line's deflection at the node nearest the middle of a span, downward positive, m: under each
+ * permanent case as it was solved (the girders' own on the girders alone) and the live load's,
+ * loaded for a deflection (3.6.1.3.2) over the influence surface Maxwell's reciprocity gives: the
+ * deck's deflections under a unit load at that node.
+ */
+export interface SpanDeflection { span: number; s: number; length: number; live: number; dead: Partial<Record<CaseKey, number>> }
+
+export interface LineResult { kind: IdLine['kind']; t: number; width: number; stations: StationResult[]; responses: Resp[]; deflections: SpanDeflection[] }
 /** A bearing's horizontal force (and its part along the bridge, the bearing's local y being across) and the movement of its top over its seat. */
 export interface Horizontal { h: number; along: number; move: number }
 
@@ -94,6 +102,32 @@ function modelData() {
   };
 }
 
+/**
+ * A strut this soft under a node changes nothing the checks read (its stiffness is some 1e-7 of a
+ * girder's), and its axial force, k·uz, makes the node's deflection an influence target: by
+ * Maxwell's reciprocity, the row of the deflection there under a unit load at every deck node.
+ */
+const PROBE_K = 1e-3;
+
+/** `input` with a probe strut under each of `nodes`, standing on a node of its own 1 m below, held; and each probe's member. */
+export function withProbes(input: SolverInput3D, nodes: readonly number[]): { input: SolverInput3D; members: number[] } {
+  const next = (m: Map<number, unknown>) => Math.max(0, ...m.keys()) + 1;
+  const out = { ...input, nodes: new Map(input.nodes), elements: new Map(input.elements), supports: new Map(input.supports), materials: new Map(input.materials), sections: new Map(input.sections) };
+  const mat = next(out.materials), sec = next(out.sections);
+  out.materials.set(mat, { id: mat, e: PROBE_K / (1000 * 1e-3), nu: 0.2 });
+  out.sections.set(sec, { id: sec, name: 'probe', a: 1e-3, iy: 1e-9, iz: 1e-9, j: 1e-9 });
+  const members: number[] = [];
+  for (const nodeId of nodes) {
+    const n = out.nodes.get(nodeId)!;
+    const foot = next(out.nodes), el = next(out.elements), sup = next(out.supports);
+    out.nodes.set(foot, { id: foot, x: n.x, y: n.y, z: n.z - 1 });
+    out.supports.set(sup, { nodeId: foot, rx: true, ry: true, rz: true, rrx: true, rry: true, rrz: true });
+    out.elements.set(el, { id: el, type: 'truss', nodeI: foot, nodeJ: nodeId, materialId: mat, sectionId: sec, releaseMyStart: false, releaseMyEnd: false, releaseMzStart: false, releaseMzEnd: false, releaseTStart: false, releaseTEnd: false });
+    members.push(el);
+  }
+  return { input: out, members };
+}
+
 /** The structure of the members `keep`, the nodes they use and the supports on those nodes. */
 function only(input: SolverInput3D, keep: Set<number>): SolverInput3D {
   const elements = new Map([...input.elements].filter(([id]) => keep.has(id)));
@@ -116,7 +150,7 @@ function loadsOn(input: SolverInput3D, loads: SolverLoad3D[]): SolverLoad3D[] {
 }
 
 type ForceMap = Map<number, { nStart: number; nEnd: number; myStart: number; myEnd: number; vzStart: number; vzEnd: number; vyStart: number }>;
-type MoveMap = Map<number, { ux: number; uy: number }>;
+type MoveMap = Map<number, { ux: number; uy: number; uz: number }>;
 
 /** Members past which a bridge's workers are let go after its run: their heaps hold several hundred MB each. */
 const LARGE_BRIDGE = 2000;
@@ -148,7 +182,7 @@ function caseMaps(results: CasesResult[], forces: Map<CaseKey, ForceMap>, moves:
       const v = r.forces;
       f.set(v[i]!, { nStart: v[i + 1]!, nEnd: v[i + 2]!, myStart: v[i + 3]!, myEnd: v[i + 4]!, vzStart: v[i + 5]!, vzEnd: v[i + 6]!, vyStart: v[i + 7]! });
     }
-    for (let i = 0; i < r.moves.length; i += 3) m.set(r.moves[i]!, { ux: r.moves[i + 1]!, uy: r.moves[i + 2]! });
+    for (let i = 0; i < r.moves.length; i += 4) m.set(r.moves[i]!, { ux: r.moves[i + 1]!, uy: r.moves[i + 2]!, uz: r.moves[i + 3]! });
     forces.set(r.name as CaseKey, f); moves.set(r.name as CaseKey, m);
   }
 }
@@ -211,6 +245,14 @@ export async function analyzeBridge(spec: BridgeSpec, map: BridgeMap, o: RunOpti
     return { line, resp, keys, stations };
   });
   const bearingRefs = map.bearings.map((b) => target(b.member, 'start', 'N'));
+  const deflAt = map.lines.flatMap((line, li) => [...new Set(line.stations.map((st) => st.span))].map((k) => {
+    const sts = line.stations.filter((st) => st.span === k);
+    const mid = sts.reduce((a, b) => (Math.abs(b.x - 0.5) < Math.abs(a.x - 0.5) ? b : a));
+    return { li, span: k, node: mid.node, s: mid.s, length: sts[sts.length - 1]!.s - sts[0]!.s };
+  })).filter((d) => base.nodes.has(d.node));
+  const { input: probed, members: probeMembers } = withProbes(base, deflAt.map((d) => d.node));
+  const probes = probeMembers.map((m) => target(m, 'start', 'N'));
+  const wireProbed = input3DToWireObject(probed);
 
   const cols = loadNodes.length, values = new Float64Array(targets.length * cols);
   const width = poolAvailable() ? Math.min(poolWidth(), workersFor(base.elements.size)) : 1;
@@ -223,7 +265,7 @@ export async function analyzeBridge(spec: BridgeSpec, map: BridgeMap, o: RunOpti
   if (warm) await warmPool('bridge-influence', warm, width).catch((e) => { if (!(e instanceof PoolUnavailableError)) throw e; });
   const [staged, influence] = await Promise.all([
     runJobs('bridge-cases', caseJobs, (j) => runCasesJob(j, solveMultiCase3D), tick),
-    runJobs<InfluenceJob, Float64Array>('bridge-influence', slices.map((part) => ({ solver: wireBase, loadNodes: part, targets })), (j) => computeInfluenceMatrix3D(base, j.loadNodes, j.targets), tick),
+    runJobs<InfluenceJob, Float64Array>('bridge-influence', slices.map((part) => ({ solver: wireProbed, loadNodes: part, targets })), (j) => computeInfluenceMatrix3D(probed, j.loadNodes, j.targets), tick),
   ]);
   for (const r of staged) caseMaps(r, forces, moves);
   influence.forEach((v, p) => {
@@ -251,11 +293,13 @@ export async function analyzeBridge(spec: BridgeSpec, map: BridgeMap, o: RunOpti
   const items: Item[] = [];
   for (const p of plans) for (const { refs } of p.stations) p.keys.forEach((r, i) => items.push({ refs: refs[i]!, hog: HOG[r] }));
   for (const idx of bearingGroups) items.push({ refs: idx.map((i) => [-1, bearingRefs[i]!] as [number, number]), hog: interior(map.bearings[idx[0]!]!.support) ? 'max' : null });
+  probes.forEach((t) => items.push({ refs: [[-1 / PROBE_K, t]], hog: null, deflection: true }));
   const envelopes = await envelopesOf(items, values, cols, { smp, code: spec.code, live }, width, (done) => o.onProgress?.(0.6 + 0.4 * done));
   let next = 0;
   const lines: LineResult[] = plans.map((p) => ({
     kind: p.line.kind, t: p.line.t, width: p.line.width, responses: p.keys,
     stations: p.stations.map(({ st }) => ({ s: st.s, span: st.span, x: st.x, dead: deadAt(p.resp, p.keys, st, forces), ll: Object.fromEntries(p.keys.map((r) => [r, envelopes[next++]!])) })),
+    deflections: [],
   }));
   const bearings = bearingGroups.map((idx): BearingResult => {
     const first = map.bearings[idx[0]!]!, members = idx.map((i) => map.bearings[i]!.member);
@@ -273,6 +317,11 @@ export async function analyzeBridge(spec: BridgeSpec, map: BridgeMap, o: RunOpti
     };
     return { support: first.support, line: first.line, member: first.member, members, dead: axial('DC1') + axial('DC2') + axial('DC3'), dw: axial('DW'), ll: env, br: horizontal('BR'), tu: horizontal('TU') };
   });
+  for (const d of deflAt) {
+    const dead: Partial<Record<CaseKey, number>> = {};
+    for (const k of CASES) { const m = moves.get(k)?.get(d.node); if (m) dead[k] = -m.uz; }
+    lines[d.li]!.deflections.push({ span: d.span, s: d.s, length: d.length, live: envelopes[next++]!.max, dead });
+  }
   o.onProgress?.(1);
   if (base.elements.size > LARGE_BRIDGE) releaseIdlePool();
   return { lines, bearings, lanes, ms: performance.now() - t0 };

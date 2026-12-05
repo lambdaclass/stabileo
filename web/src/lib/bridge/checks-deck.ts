@@ -14,7 +14,7 @@
 import type { BridgeResults, LineResult, Resp, StationResult } from './analysis';
 import { LIVE_LOAD } from './codes';
 import { boxProps, rectProps, type SectionProps } from './girders';
-import { RatingTracker, type CheckKey, type CheckRow, type GirderCheck, type StationCheck } from './checks';
+import { RatingTracker, deflectionRow, withPedestrians, type CheckKey, type CheckRow, type GirderCheck, type StationCheck } from './checks';
 import { deckCentroid, deckDepth, type BridgeSpec } from './spec';
 import { tendonArea, tendonForce, tendonHeight } from './tendons';
 import { concreteModulus } from './codes';
@@ -46,7 +46,12 @@ const beta1 = (fc: number) => Math.max(0.65, Math.min(0.85, 0.85 - (0.05 * (fc -
 
 export function checkDeckLines(spec: BridgeSpec, res: BridgeResults): GirderCheck[] {
   if (spec.deck.type === 'girders') return [];
-  return res.lines.map((line, li) => (spec.tendons.count > 0 ? checkLine(spec, line, li) : checkReinforcedLine(spec, line, li)));
+  return res.lines.map((line, li) => {
+    const c = spec.tendons.count > 0 ? checkLine(spec, line, li) : checkReinforcedLine(spec, line, li);
+    const dr = deflectionRow(line.deflections, withPedestrians(spec));
+    if (dr) c.rows.push(dr);
+    return c;
+  });
 }
 
 /** The tendon force at transfer and after all losses at each station of a line, in each stretch between deck joints. */

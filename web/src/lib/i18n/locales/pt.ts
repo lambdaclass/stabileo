@@ -17776,6 +17776,8 @@ const pt: Translations = {
   "bridge.loads.endSteel": "Barras inferiores nas extremidades da viga",
   "bridge.issue.girderEnd": "Revise as extremidades das vigas: o balanço além do apoio, o comprimento do apoio e as barras das extremidades.",
   "bridge.results.solvingModel": "Resolvendo também o modelo, para os diagramas, as tensões, as tabelas e as exportações…",
+  "bridge.check.liveDeflection": "Flecha por carga móvel",
+  "bridge.results.camberFinal": "Contraflecha a longo prazo com o tabuleiro {fin} mm (multiplicadores PCI)",
   "prestressed.bridgeStale": "É verificada com a análise do modo Ponte: use Calcular e verificar lá, pois a ponte mudou desde a última vez.",
   "report.prestress": "Vigas protendidas e ponte",
   "proExport.grp.prestress": "Protendido e ponte",

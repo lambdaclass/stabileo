@@ -14,7 +14,7 @@
  *
  * Tension positive throughout; forces kN, moments kN·m, stresses MPa.
  */
-import type { BridgeResults, Resp, StationResult } from './analysis';
+import type { BridgeResults, Resp, SpanDeflection, StationResult } from './analysis';
 import { LIVE_LOAD, concreteModulus, reinforcedWeight } from './codes';
 import type { SectionProps } from './girders';
 import { losses, prestressStress, strandAt, transferCamber, type Losses } from './prestress';
@@ -25,7 +25,7 @@ export type CheckKey =
   | 'strandJack' | 'strandService' | 'transferComp' | 'transferTension'
   | 'servicePerm' | 'serviceTotal' | 'deckTotal' | 'serviceTension'
   | 'flexure' | 'minSteel' | 'flexureNeg' | 'shear'
-  | 'interfaceShear' | 'longSteel' | 'minStirrups' | 'stirrupSpacing';
+  | 'interfaceShear' | 'longSteel' | 'minStirrups' | 'stirrupSpacing' | 'liveDeflection';
 
 export interface CheckRow { key: CheckKey; demand: number; capacity: number; ratio: number; s: number; unit: 'MPa' | 'kNm' | 'kN' | 'kN/m' | 'mm' | 'mm²' }
 
@@ -76,7 +76,12 @@ export interface GirderCheck {
   prestressed: boolean;
   line: number; span: number; t: number; length: number;
   losses: Losses | null;
-  camber: { transfer: number; erection: number } | null;
+  /**
+   * Midspan camber, upward positive, m: at transfer, at erection and in the long term with the
+   * deck (PCI multipliers with a composite topping, the slab's and the superimposed loads'
+   * deflections from the analysis).
+   */
+  camber: { transfer: number; erection: number; final?: number } | null;
   stations: StationCheck[];
   rows: CheckRow[];
   limits: { transferComp: number; transferTension: number; perm: number; total: number; deck: number; tension: number };
@@ -138,10 +143,16 @@ export function checkGirders(spec: BridgeSpec, res: BridgeResults, strandsOf: (l
       const sts = line.stations.filter((s) => s.span === k);
       if (sts.length < 2) return;
       const simple = (j: number) => j === 0 || j === spec.spans.length || !spec.supports[j]!.continuous;
-      out.push(checkPrecastGirder(bridgeGirder(spec, line.width, simple(k), simple(k + 1), strandsOf(li, k)), sts, { line: li, span: k, t: line.t }));
+      const span = line.deflections.find((d) => d.span === k);
+      out.push(checkPrecastGirder(bridgeGirder(spec, line.width, simple(k), simple(k + 1), strandsOf(li, k)), sts, { line: li, span: k, t: line.t }, span ? { span, pedestrians: withPedestrians(spec) } : undefined));
     });
   });
   return out;
+}
+
+/** Pedestrians share the bridge: the deflection limit is span/1000. */
+export function withPedestrians(spec: BridgeSpec): boolean {
+  return spec.loads.pedestrian > 0 && (spec.deck.sidewalkLeft > 0 || spec.deck.sidewalkRight > 0);
 }
 
 /** A girder of the bridge's deck, with the strands of the spec. */
@@ -155,7 +166,25 @@ export function bridgeGirder(spec: BridgeSpec, width: number, simpleStart: boole
 }
 
 /** Every check of one girder, at its stations; `sts` from its first bearing to its last. */
-export function checkPrecastGirder(spec: PrecastGirder, sts: StationResult[], at: { line: number; span: number; t: number }): GirderCheck {
+/**
+ * The live load's deflection against span/800 (span/1000 where pedestrians use the bridge), CIRSOC
+ * 801 / AASHTO 2.5.2.6.2, the worst span; mm.
+ */
+export function deflectionRow(defs: readonly SpanDeflection[], pedestrians: boolean): CheckRow | null {
+  let row: CheckRow | null = null;
+  for (const d of defs) {
+    const demand = d.live * 1000, capacity = (d.length / (pedestrians ? 1000 : 800)) * 1000, ratio = demand / capacity;
+    if (!row || ratio > row.ratio) row = { key: 'liveDeflection', demand, capacity, ratio, s: d.s, unit: 'mm' };
+  }
+  return row;
+}
+
+/** Long-term camber at midspan from the camber at transfer, the slab cast on the girder and the loads on the composite deck (PCI 4.8.4, composite topping), m. */
+export function finalCamber(cam: { prestress: number; weight: number }, slab: number, superimposed: number): number {
+  return 2.2 * cam.prestress + 2.4 * cam.weight - 2.3 * slab - 3.0 * superimposed;
+}
+
+export function checkPrecastGirder(spec: PrecastGirder, sts: StationResult[], at: { line: number; span: number; t: number }, defl?: { span: SpanDeflection; pedestrians: boolean }): GirderCheck {
   const p = spec.prestress, g = spec.g, gd = { bt: spec.bt, bb: spec.bb };
   const fc = spec.fc, fci = spec.fci, fcd = spec.fcDeck;
   const li = at.line, span = at.span;
@@ -244,9 +273,15 @@ export function checkPrecastGirder(spec: PrecastGirder, sts: StationResult[], at
   }
 
   const cam = transferCamber(p, g, fci, ls.fpt, w, L);
+  const dr = defl ? deflectionRow([defl.span], defl.pedestrians) : null;
+  if (dr) rows.push(dr);
+  const dd = defl?.span.dead;
   return {
     kind: 'girder', prestressed: true, line: li, span, t: line.t, length: L, losses: ls,
-    camber: { transfer: cam.prestress + cam.weight, erection: 1.8 * cam.prestress + 1.85 * cam.weight },
+    camber: {
+      transfer: cam.prestress + cam.weight, erection: 1.8 * cam.prestress + 1.85 * cam.weight,
+      ...(dd ? { final: finalCamber(cam, dd.DC2 ?? 0, (dd.DC3 ?? 0) + (dd.DW ?? 0)) } : {}),
+    },
     stations, rows, limits: lim, rating: rating.get(),
   };
 }

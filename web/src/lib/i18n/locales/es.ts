@@ -18123,6 +18123,8 @@ const es: Record<string, string> = {
   "bridge.loads.endSteel": "Barras inferiores en los extremos de la viga",
   "bridge.issue.girderEnd": "Revisá los extremos de las vigas: lo que sobresalen del apoyo, el largo del apoyo y las barras de los extremos.",
   "bridge.results.solvingModel": "Resolviendo también el modelo, para los diagramas, las tensiones, las tablas y las exportaciones…",
+  "bridge.check.liveDeflection": "Flecha por sobrecarga",
+  "bridge.results.camberFinal": "Contraflecha a largo plazo con el tablero {fin} mm (multiplicadores PCI)",
   "prestressed.bridgeStale": "Se verifica con el análisis del modo Puente: tocá Calcular y verificar ahí, porque el puente cambió desde la última vez.",
   "report.prestress": "Vigas pretensadas y puente",
   "proExport.grp.prestress": "Pretensado y puente",

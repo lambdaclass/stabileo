@@ -105,6 +105,7 @@ function memberPart(m: CheckedMember, tr: Tr, figure: (dataUrl: string, caption:
   const notes: string[] = [];
   if (c.losses) notes.push(tr('bridge.results.losses', { fpbt: n(c.losses.fpbt, 0), es: n(c.losses.es, 0), lt: n(c.losses.lt, 0), fpe: n(c.losses.fpe, 0), pct: n((100 * (c.losses.es + c.losses.lt)) / c.losses.fpbt, 1) }));
   if (c.camber) notes.push(tr('bridge.results.camber', { tr: n(c.camber.transfer * 1000, 0), er: n(c.camber.erection * 1000, 0) }));
+  if (c.camber?.final !== undefined) notes.push(tr('bridge.results.camberFinal', { fin: n(c.camber.final * 1000, 0) }));
   if (c.rating) notes.push(tr('bridge.results.rating', { inv: n(c.rating.inventory), op: n(c.rating.operating), by: tr(`bridge.rating.${c.rating.governs}`), s: n(c.rating.s, 1) }));
   for (const t of notes) out.push(`<p>${esc(t)}</p>`);
   const xs = c.stations.map((s) => s.s);
@@ -176,7 +177,7 @@ export function prestressSheets(o: PrestressOutputs, tr: Tr): WorkbookSheet[] {
   const sheets: WorkbookSheet[] = [];
   if (o.members.length) {
     sheets.push({ name: 'Prestressed members', rows: [
-      ['Member', 'From', 'Kind', 'L (m)', 'Section', "f'c (MPa)", "f'ci (MPa)", 'Slab width (m)', 'Slab (m)', 'Strands', 'Aps (cm²)', 'Governing check', 'η', 'RF inventory', 'RF operating', 'Camber at transfer (mm)', 'Camber at erection (mm)'],
+      ['Member', 'From', 'Kind', 'L (m)', 'Section', "f'c (MPa)", "f'ci (MPa)", 'Slab width (m)', 'Slab (m)', 'Strands', 'Aps (cm²)', 'Governing check', 'η', 'RF inventory', 'RF operating', 'Camber at transfer (mm)', 'Camber at erection (mm)', 'Long-term camber (mm)'],
       ...o.members.map((m) => {
         const c = m.check, gov = c.rows.filter((r) => r.key !== 'strandJack' || r.ratio > 1).reduce((a, b) => (b.ratio > a.ratio ? b : a), c.rows[0]!);
         const b = m.beam;
@@ -187,6 +188,7 @@ export function prestressSheets(o: PrestressOutputs, tr: Tr): WorkbookSheet[] {
           gov ? tr(`bridge.check.${gov.key}`) : '', gov ? Number(gov.ratio.toFixed(3)) : '',
           c.rating ? Number(c.rating.inventory.toFixed(3)) : '', c.rating ? Number(c.rating.operating.toFixed(3)) : '',
           c.camber ? Number((c.camber.transfer * 1000).toFixed(1)) : '', c.camber ? Number((c.camber.erection * 1000).toFixed(1)) : '',
+          c.camber?.final !== undefined ? Number((c.camber.final * 1000).toFixed(1)) : '',
         ];
       }),
     ] });

@@ -17971,6 +17971,8 @@ const de: Translations = {
   "bridge.loads.endSteel": "Untere Stäbe an den Trägerenden",
   "bridge.issue.girderEnd": "Prüfen Sie die Trägerenden: Überstand über das Lager, Lagerlänge und Endstäbe.",
   "bridge.results.solvingModel": "Das Modell wird ebenfalls berechnet, für Schnittgrößenverläufe, Spannungen, Tabellen und Exporte…",
+  "bridge.check.liveDeflection": "Durchbiegung aus Verkehr",
+  "bridge.results.camberFinal": "Langzeitüberhöhung mit Fahrbahnplatte {fin} mm (PCI-Faktoren)",
   "prestressed.bridgeStale": "Wird mit der Berechnung des Brückenmodus nachgewiesen: dort Berechnen und nachweisen ausführen, die Brücke hat sich seit dem letzten Lauf geändert.",
   "report.prestress": "Spannbetonträger und Brücke",
   "proExport.grp.prestress": "Vorspannung und Brücke",

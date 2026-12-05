@@ -12,7 +12,7 @@
  */
 import type { ModelGroup, LoadCase } from '../store/model.svelte';
 import type { AnalysisResults3D, ElementForces3D } from '../engine/types-3d';
-import type { StationResult, Resp } from '../bridge/analysis';
+import type { SpanDeflection, StationResult, Resp } from '../bridge/analysis';
 import type { CaseKey } from '../bridge/generate';
 import { GIRDER_CATALOG, DEFAULT_CUSTOM_I, iProps, type IDims, type SectionProps } from '../bridge/girders';
 import { compositeProps, type PrecastGirder } from '../bridge/checks';
@@ -211,4 +211,36 @@ export function prestressedGroups(groups: Iterable<ModelGroup>): ModelGroup[] {
 
 export function beamOf(g: ModelGroup): PrestressedBeam {
   return { ...defaultPrestressedBeam(), ...(g.data as Partial<PrestressedBeam> | undefined) };
+}
+
+/**
+ * The girder's deflection at the node nearest its middle, downward positive, m: each permanent role's
+ * as solved, and the live cases' worst (alternatives of one action not added).
+ */
+export function beamDeflection(
+  b: PrestressedBeam, stations: BeamStation[], cases: readonly LoadCase[],
+  perCase: ReadonlyMap<number, AnalysisResults3D>, selfWeightCaseId: number | undefined,
+): SpanDeflection | null {
+  if (stations.length < 2) return null;
+  const L = stations[stations.length - 1]!.s;
+  const mid = stations.reduce((a, c) => (Math.abs(c.s - L / 2) < Math.abs(a.s - L / 2) ? c : a));
+  const dead: Partial<Record<CaseKey, number>> = {};
+  const live = new Map<string, number[]>();
+  for (const c of cases) {
+    const role = roleOf(b, c, selfWeightCaseId);
+    if (role === 'none') continue;
+    const d = perCase.get(c.id)?.displacements.find((x) => x.nodeId === mid.node);
+    if (!d) continue;
+    const down = -d.uz;
+    if (role === 'live') {
+      const key = c.alternatives ? `alt:${c.alternatives}` : `case:${c.id}`;
+      live.set(key, [...(live.get(key) ?? []), down]);
+    } else {
+      const k = ROLE_CASE[role];
+      dead[k] = (dead[k] ?? 0) + down;
+    }
+  }
+  let ll = 0;
+  for (const g of live.values()) ll += Math.max(0, ...g);
+  return { span: 0, s: mid.s, length: L, live: ll, dead };
 }

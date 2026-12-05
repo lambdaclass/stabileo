@@ -17972,6 +17972,8 @@ const tr: Translations = {
   "bridge.loads.endSteel": "Kiriş uçlarında alt donatı",
   "bridge.issue.girderEnd": "Kiriş uçlarını kontrol edin: mesnetten taşma, mesnet uzunluğu ve uç donatıları.",
   "bridge.results.solvingModel": "Diyagramlar, gerilmeler, tablolar ve dışa aktarımlar için model de çözülüyor…",
+  "bridge.check.liveDeflection": "Hareketli yük sehimi",
+  "bridge.results.camberFinal": "Tabliyeyle uzun dönem ters sehim {fin} mm (PCI çarpanları)",
   "prestressed.bridgeStale": "Köprü modunun analiziyle kontrol edilir: köprü son çalıştırmadan beri değişti, orada Hesapla ve kontrol et'i çalıştırın.",
   "report.prestress": "Öngerilmeli kirişler ve köprü",
   "proExport.grp.prestress": "Öngerilmeli ve köprü",

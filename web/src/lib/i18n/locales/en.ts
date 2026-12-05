@@ -18134,6 +18134,8 @@ const en: Record<string, string> = {
   "bridge.loads.endSteel": "Bottom bars at girder ends",
   "bridge.issue.girderEnd": "Check the girder ends: their overhang past the bearing, the bearing's length and the end bars.",
   "bridge.results.solvingModel": "Solving the model as well, for the diagrams, stresses, tables and exports…",
+  "bridge.check.liveDeflection": "Live load deflection",
+  "bridge.results.camberFinal": "Long-term camber with the deck {fin} mm (PCI multipliers)",
   "prestressed.bridgeStale": "Checked with Bridge mode's analysis: run Analyze and check there, since the bridge changed since its last run.",
   "report.prestress": "Prestressed girders and bridge",
   "proExport.grp.prestress": "Prestressed and bridge",

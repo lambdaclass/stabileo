@@ -12,7 +12,7 @@ import { bridgeData } from '../bridge/apply';
 import { t } from '../i18n';
 import type { CheckedMember, PrestressOutputs } from '../prestressed/outputs';
 import {
-  PRESTRESSED_KIND, beamEffects, beamOf, beamStations, defaultPrestressedBeam, memberChain, precastGirder, prestressedGroups,
+  PRESTRESSED_KIND, beamDeflection, beamEffects, beamOf, beamStations, defaultPrestressedBeam, memberChain, precastGirder, prestressedGroups,
   type BeamStation, type PrestressedBeam,
 } from '../prestressed/beam';
 
@@ -64,7 +64,8 @@ export function prestressedChecks(): BeamCheck[] {
     if (stations.length < 2) return { ...base, source: 'model', check: null, problem: 'chain' };
     if (perCase.size === 0) return { ...base, source: 'model', check: null, problem: 'unsolved' };
     const effects = beamEffects(beam, stations, cases, perCase, selfWeightCase());
-    const check = checkPrecastGirder(precastGirder(beam), effects, { line: 0, span: 0, t: 0 });
+    const span = beamDeflection(beam, stations, cases, perCase, selfWeightCase());
+    const check = checkPrecastGirder(precastGirder(beam), effects, { line: 0, span: 0, t: 0 }, span ? { span, pedestrians: false } : undefined);
     return { ...base, source: 'model', check, problem: null };
   });
 }
