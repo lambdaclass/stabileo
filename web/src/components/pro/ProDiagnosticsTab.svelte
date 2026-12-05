@@ -15,6 +15,7 @@
   import { toCsv } from '../../lib/engine/result-tables';
   import { tp, tpn } from '../../lib/i18n';
   import RestoreNoticeControls from './RestoreNoticeControls.svelte';
+  import JointReviewSection from './joints/JointReviewSection.svelte';
 
   // Opening Diagnostics is itself an interaction: the user has come to look, so the chip is
   // allowed to speak from here on even if nothing else has happened yet.
@@ -187,6 +188,8 @@
       </span>
     {/if}
   </div>
+
+  {#if is3D}<JointReviewSection />{/if}
 
   <section class="post" data-testid="post-report">
     <div class="post-head">

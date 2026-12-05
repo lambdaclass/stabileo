@@ -377,6 +377,7 @@
   import SwitchTo2DDialog from './components/SwitchTo2DDialog.svelte';
   import AxesPicker from './components/axes/AxesPicker.svelte';
   import RecheckNotice from './components/RecheckNotice.svelte';
+  import JointPrompt from './components/pro/joints/JointPrompt.svelte';
   import WorkspaceSaveNotice from './components/WorkspaceSaveNotice.svelte';
   import { prepareExportProvenance, pngWithProvenance } from './lib/export/provenance-attach';
   import ReproduceDialog from './components/ReproduceDialog.svelte';
@@ -2668,6 +2669,7 @@
 {:else}
   <RecheckNotice />
 {/if}
+<JointPrompt />
 <WorkspaceSaveNotice />
 <ReproduceDialog />
 {#if __PUBLIC_FEATURES__.tools && mohrPanel.open}

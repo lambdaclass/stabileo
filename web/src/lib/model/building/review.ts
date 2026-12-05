@@ -6,6 +6,7 @@
  * raised slabs with a free edge and elements off their storey's template, each with the elements
  * it is about so the list can take the reader there.
  */
+import { circulationJoined } from './stair-join';
 import { modelStore } from '../../store/model.svelte';
 import { PHYSICAL_GROUP_KIND, type PhysicalData } from '../physical/types';
 import { sortedLevels, type Level } from '../grid';
@@ -178,6 +179,7 @@ type CirculationRest = { on: 'carried' } | { on: 'slab'; slab: { name: string; z
 function circulationRest(g: { data?: unknown; members: { quads?: number[] } }, deg: Map<number, number>): CirculationRest | null {
   const kind = (g.data as { kind?: string } | undefined)?.kind;
   if ((kind !== 'stair' && kind !== 'ramp') || !g.members.quads?.length) return null;
+  if (circulationJoined(g)) return { on: 'carried' };
   const own = new Map<number, number>();
   for (const q of g.members.quads) for (const n of modelStore.quads.get(q)?.nodes ?? []) own.set(n, (own.get(n) ?? 0) + 1);
   const top = Math.max(...[...own.keys()].map((n) => modelStore.nodes.get(n)?.z ?? 0));
@@ -187,6 +189,26 @@ function circulationRest(g: { data?: unknown; members: { quads?: number[] } }, d
   // Resting on a slab whose mesh it does not share, it is that which is said, not that it lands on nothing.
   if (slab) return { on: 'slab', slab };
   return head.some((n) => (deg.get(n) ?? 0) > (own.get(n) ?? 0)) ? { on: 'carried' } : { on: 'nothing', top };
+}
+
+/** The stairs and ramps modeled with plates that rest on a slab without sharing its mesh: the slab, and where on it. */
+export function circulationsOnSlabs(): Array<{ group: number; slab: string; at: { x: number; y: number; z: number } }> {
+  const out: ReturnType<typeof circulationsOnSlabs> = [];
+  let deg: Map<number, number> | null = null;
+  for (const g of modelStore.model.groups.values()) {
+    const d = g.data as { kind?: string; circulation?: { asLoads?: unknown } } | undefined;
+    if ((d?.kind !== 'stair' && d?.kind !== 'ramp') || d.circulation?.asLoads || !g.members.quads?.length) continue;
+    deg ??= incidence();
+    const rest = circulationRest(g, deg);
+    if (rest?.on !== 'slab') continue;
+    const own = new Map<number, number>();
+    for (const q of g.members.quads) for (const n of modelStore.quads.get(q)?.nodes ?? []) own.set(n, (own.get(n) ?? 0) + 1);
+    const pts = [...own.keys()].filter((n) => (deg!.get(n) ?? 0) <= (own.get(n) ?? 0)).map((n) => modelStore.nodes.get(n)!).filter((n) => n && Math.abs((n.z ?? 0) - rest.slab.z) < 0.5);
+    const use = pts.length ? pts : [...own.keys()].map((n) => modelStore.nodes.get(n)!).filter(Boolean);
+    const at = use.reduce((s, p) => ({ x: s.x + p.x / use.length, y: s.y + p.y / use.length, z: s.z + (p.z ?? 0) / use.length }), { x: 0, y: 0, z: 0 });
+    out.push({ group: g.id, slab: rest.slab.name, at });
+  }
+  return out;
 }
 
 export function circulationCarried(groupId: number): boolean {

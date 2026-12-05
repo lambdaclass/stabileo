@@ -174,6 +174,8 @@ export interface CirculationEdit {
   kinds?: CirculationSpec['kinds'];
   /** What its landings rest on (`landing-rest.ts`). */
   landing?: LandingRest;
+  /** Meshed with the slab it rests on (`stair-join.ts`). */
+  joined?: boolean;
 }
 
 /**
@@ -206,7 +208,7 @@ export function editCirculation(id: number, c: CirculationEdit, fallbackMaterial
     deleteCirculation(id);
     const r = asLoads
       ? placeCirculationAsLoads(spec, layout, { materialId, waist, live: c.live ?? s.asLoads?.live ?? 3 })
-      : placeCirculation(spec, layout, { materialId, waist, landing: c.landing ?? s.landing ?? 'free', live: c.live ?? s.live ?? s.asLoads?.live ?? 3 });
+      : placeCirculation(spec, layout, { materialId, waist, landing: c.landing ?? s.landing ?? 'free', live: c.live ?? s.live ?? s.asLoads?.live ?? 3, joined: c.joined ?? s.joined ?? false });
     if (r.groupId === undefined) return;
     modelStore.renameGroup(r.groupId, name);
     out = r.groupId;

@@ -16,6 +16,8 @@
   import { nextMember } from '../lib/store/next-member.svelte';
   import { onMount, onDestroy, untrack } from 'svelte';
   import { meshRunning } from '../lib/store/mesh-progress.svelte';
+  import { jointReview } from '../lib/store/joint-review.svelte';
+  import { syncJointMarks } from '../lib/viewport3d/joint-marks';
   import { i18n, t, tp } from '../lib/i18n';
   import * as THREE from 'three';
   import '../styles/viewer-chrome.css';
@@ -2079,6 +2081,16 @@
     if (detailGroup) { scene.remove(detailGroup); disposeObject(detailGroup); detailGroup = null; }
     if (on) { const d = buildingDetailSpecs(asBuilt); detailGroup = buildBuildingDetail(d.slabs, d.stairs, d.walls); if (detailGroup) { dimBuildingDetail(detailGroup, untrack(deformedOnScreen)); scene.add(detailGroup); } }
     if (sceneCtx) ghostDetailedSlabs(sceneCtx);
+    invalidate();
+  });
+
+  // The joints a review found, marked where they are, and the pass sweeping the model (PRO).
+  let jointMarksGroup: THREE.Group | null = null;
+  $effect(() => {
+    const on = jointReview.marks && uiStore.analysisMode === 'pro';
+    const state = { findings: on ? jointReview.findings : [], dismissed: jointReview.dismissed, hovered: jointReview.hovered, fixed: on ? jointReview.fixed : [], sweep: on ? jointReview.sweep : null };
+    if (!scene) return;
+    jointMarksGroup = syncJointMarks(scene, jointMarksGroup, state, untrack(shouldProject2DModel));
     invalidate();
   });
 

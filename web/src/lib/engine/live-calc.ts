@@ -306,6 +306,11 @@ export function registerLiveCalcCanceller(cancel: (() => void) | null): void {
   cancelPendingLiveCalc = cancel;
 }
 
+let solveDone: ((ok: boolean) => void) | null = null;
+
+/** Told when a solve asked for (not a live recalculation) ends, whether it solved; null stops it. */
+export function onGlobalSolveDone(listener: ((ok: boolean) => void) | null): void { solveDone = listener; }
+
 export async function runGlobalSolve(options: { directBase?: boolean } = {}): Promise<GlobalSolveOutcome> {
   manualSolves++;
   const run = ++latestRun;
@@ -329,6 +334,7 @@ export async function runGlobalSolve(options: { directBase?: boolean } = {}): Pr
     throw e;
   } finally {
     manualSolves--;
+    if (latest()) solveDone?.(!!outcome?.ok);
     if (showProgress && latest()) {
       onCaseSolved(null);
       onSolveStep(null);

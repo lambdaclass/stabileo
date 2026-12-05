@@ -299,6 +299,21 @@ function nodesInWall(a: Vec3, u: Vec3, length: number, z0: number, z1: number): 
   return out;
 }
 
+/** Whether a member ends at node `id` coming from off the wall's line: a beam joined to the wall there keeps its node when the wall is meshed again. */
+function framesInto(id: number, u: Vec3): boolean {
+  const n = modelStore.nodes.get(id);
+  if (!n) return false;
+  for (const e of modelStore.elements.values()) {
+    if (e.nodeI !== id && e.nodeJ !== id) continue;
+    const o = modelStore.nodes.get(e.nodeI === id ? e.nodeJ : e.nodeI);
+    if (!o) continue;
+    const d: Vec3 = [o.x - n.x, o.y - n.y, (o.z ?? 0) - (n.z ?? 0)];
+    const L = Math.hypot(d[0], d[1], d[2]);
+    if (L > 1e-9 && Math.abs(d[0] * u[1] - d[1] * u[0]) > 1e-4) return true;
+  }
+  return false;
+}
+
 /** Whether an upright shell (a wall's) has node `id`. */
 function onUprightShell(id: number): boolean {
   for (const q of modelStore.quads.values()) {
@@ -317,7 +332,8 @@ export function meshWall(pt: (s: number, z: number) => Vec3, length: number, z0:
   // A node inside it, or on an end between floor and top where another wall meets it at a corner: the grid meets it.
   const found = nodesInWall(a, u, length, z0, z1);
   const inside = found.some(({ s, z }) => s > 1e-6 && s < length - 1e-6 && z > z0 + 1e-6 && z < z1 - 1e-6)
-    || found.some(({ s, z, id }) => (s <= 1e-6 || s >= length - 1e-6) && z > z0 + 1e-6 && z < z1 - 1e-6 && onUprightShell(id));
+    || found.some(({ s, z, id }) => (s <= 1e-6 || s >= length - 1e-6) && z > z0 + 1e-6 && z < z1 - 1e-6 && onUprightShell(id))
+    || found.some(({ s, id }) => s > 1e-6 && s < length - 1e-6 && framesInto(id, u));
   if (!openings.length && !inside && !o.grid) return meshPanel(outline, holes, o);
   const input: MeshInput = { outer: { kind: 'polygon', points: outline }, holes: holes.map((h) => ({ kind: 'polygon' as const, points: h })), size: o.size, element: 'quad' };
   const r = applyMesh(input, { materialId: o.materialId, thickness: o.thickness, splitBeams: true }, wallGridMesh(pt, length, z0, z1, openings, o.size));

@@ -26,6 +26,8 @@ export type StoredCirculation = Pick<CirculationSpec, 'path' | 'kinds' | 'width'
   landing?: LandingRest;
   /** Its live load as plates, kN/m² of plan. */
   live?: number;
+  /** Meshed with the slab it rests on before every analysis (`stair-join.ts`). */
+  joined?: boolean;
 };
 
 const stored = (spec: CirculationSpec): StoredCirculation => ({
@@ -108,7 +110,7 @@ function reachFrom(at: P2, dir: P2, z: number): number {
 }
 
 /** `live`: the live load on its plates, kN/m² of plan, on the live case; none when absent. */
-export function placeCirculation(drawn: CirculationSpec, drawnLayout: CirculationLayout, o: { materialId: number; waist: number; landing?: LandingRest; live?: number }): CirculationPlaced {
+export function placeCirculation(drawn: CirculationSpec, drawnLayout: CirculationLayout, o: { materialId: number; waist: number; landing?: LandingRest; live?: number; joined?: boolean }): CirculationPlaced {
   const out: CirculationPlaced = { created: 0, quads: 0, stairs: [] };
   const spec = reachEnds(drawn);
   const layout = spec === drawn ? drawnLayout : layoutCirculation(spec);
@@ -148,7 +150,7 @@ export function placeCirculation(drawn: CirculationSpec, drawnLayout: Circulatio
     const landing = o.landing ?? 'free';
     if (landing !== 'free') out.landing = restLandings(layout, spec.width, landing, nodes, modelStore.grid?.levels ?? [], o.materialId);
     const kind = layout.flights.some((f) => f.kind === 'stairs') ? 'stair' : 'ramp';
-    out.groupId = declare(nextName(kind === 'stair' ? 'E' : 'R')(), { quads }, { kind, provenance: 'declared', circulation: { ...stored(spec), ...(landing !== 'free' ? { landing } : {}), ...(live ? { live: live.q } : {}) } } as never);
+    out.groupId = declare(nextName(kind === 'stair' ? 'E' : 'R')(), { quads }, { kind, provenance: 'declared', circulation: { ...stored(spec), ...(landing !== 'free' ? { landing } : {}), ...(live ? { live: live.q } : {}), ...(o.joined ? { joined: true } : {}) } } as never);
     out.created = 1;
     out.quads = quads.length;
   });
