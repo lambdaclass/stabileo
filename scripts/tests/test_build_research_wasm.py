@@ -46,7 +46,7 @@ def step_env(workflow, step_id):
 
 
 class BuildResearchWasm(unittest.TestCase):
-    def run_script(self, bundles, fail=(), target=None, jobs=None, cargo_jobs=None, seconds=2, nproc=None, first_fails_late=False, lose_pid_status=False, fail_status_write=False):
+    def run_script(self, bundles, fail=(), target=None, jobs=None, cargo_jobs=None, seconds=2, nproc=None, first_fails_late=False, lose_pid_status=False, fail_status_write=False, corrupt_status=None):
         with tempfile.TemporaryDirectory() as directory:
             record = pathlib.Path(directory) / 'record'
             fake = pathlib.Path(directory) / 'fake'
@@ -81,6 +81,13 @@ echo "built $1"
                 stubs = pathlib.Path(directory) / 'mv-stub'
                 stubs.mkdir()
                 (stubs / 'mv').write_text(f'#!/usr/bin/env bash\n[[ ${{@: -1}} == *.status ]] && {{ echo "mv ${{@: -1}}" >> {moves}; exit 1; }}\nexec {shutil.which("mv")} "$@"\n')
+                (stubs / 'mv').chmod(0o755)
+                env['PATH'] = f'{stubs}:{env["PATH"]}'
+            if corrupt_status:
+                stubs = pathlib.Path(directory) / 'corrupt-stub'
+                stubs.mkdir()
+                corrupt = {'directory': 'mkdir "${@: -1}"', 'garbled': 'echo "0x" > "${@: -1}"'}[corrupt_status]
+                (stubs / 'mv').write_text(f'#!/usr/bin/env bash\n[[ ${{@: -1}} == *.status ]] && {{ echo "mv ${{@: -1}}" >> {moves}; {corrupt}; exit 0; }}\nexec {shutil.which("mv")} "$@"\n')
                 (stubs / 'mv').chmod(0o755)
                 env['PATH'] = f'{stubs}:{env["PATH"]}'
             waits = pathlib.Path(directory) / 'waits'
@@ -300,6 +307,23 @@ exit 1
             self.assertEqual(result.returncode, 0, (jobs, result.stdout + result.stderr))
             self.assertEqual(sorted(self.outputs), sorted(f'{name}=ok' for name in ALL[:3]), jobs)
 
+    def test_a_status_record_that_cannot_be_read_as_a_code_leaves_the_build_exit_in_charge(self):
+        failing = ('grossman-2026', 'fairclough-2026')
+        for corrupt in ('directory', 'garbled'):
+            for jobs in (None, '1', '2'):
+                result, _, _ = self.run_script(ALL, fail=failing, jobs=jobs, seconds=0, corrupt_status=corrupt)
+                self.assertEqual(len(set(self.moves)), len(ALL), (corrupt, jobs, self.moves))
+                self.assertEqual(result.returncode, 1, (corrupt, jobs, result.stdout + result.stderr))
+                self.assertEqual([line for line in self.groups(result.stdout) if line.startswith('::group::')],
+                                 [f'::group::{name} ({"FAILED" if name in failing else "ok"})' for name in ALL], (corrupt, jobs))
+                self.assertEqual(sorted(self.outputs), sorted(f'{name}=ok' for name in ALL if name not in failing), (corrupt, jobs))
+                result, _, _ = self.run_script(ALL[:3], jobs=jobs, seconds=0, corrupt_status=corrupt)
+                self.assertEqual(len(set(self.moves)), 3, (corrupt, jobs, self.moves))
+                self.assertEqual(result.returncode, 0, (corrupt, jobs, result.stdout + result.stderr))
+                self.assertEqual([line for line in self.groups(result.stdout) if line.startswith('::group::')],
+                                 [f'::group::{name} (ok)' for name in ALL[:3]], (corrupt, jobs))
+                self.assertEqual(sorted(self.outputs), sorted(f'{name}=ok' for name in ALL[:3]), (corrupt, jobs))
+
     def test_a_bundle_with_neither_a_status_record_nor_a_wait_status_fails_and_is_never_published(self):
         for jobs in (None, '1', '2'):
             result, _, record = self.run_script(ALL[:3], jobs=jobs, seconds=0, fail_status_write=True, lose_pid_status=True)
@@ -364,6 +388,12 @@ touch {directory}/done-$name
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertIsNone(self.parent_cargo_jobs)
             self.assertEqual([line.split()[2] for line in record if line.startswith('jobs ')], ['none', 'none'])
+
+    def test_a_given_cargo_job_count_reaches_every_build_with_or_without_an_empty_bound(self):
+        for jobs in (None, ''):
+            result, _, record = self.run_script(ALL[:3], jobs=jobs, cargo_jobs='3', seconds=0, nproc='8')
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual([line.split()[2] for line in record if line.startswith('jobs ')], ['3'] * 3, jobs)
 
     def test_an_empty_bound_builds_every_bundle_at_once(self):
         self.run_barrier('')

@@ -60,12 +60,12 @@ printed=0
 names=("$@")
 running=()
 collect() {
-  local name code left=() done=0
+  local name code recorded left=() done=0
   for name in "${running[@]}"; do
     if [[ ! -e $logs/$name.status ]] && kill -0 "${pid[$name]}" 2>/dev/null; then left+=("$name"); continue; fi
     wait "${pid[$name]}"
     code=$?
-    [[ ! -e $logs/$name.status ]] || code=$(cat "$logs/$name.status")
+    if recorded=$(cat "$logs/$name.status" 2>/dev/null) && [[ $recorded =~ ^[0-9]+$ ]]; then code=$recorded; fi
     if [[ $code == 0 ]] && { [[ -z ${GITHUB_OUTPUT:-} ]] || echo "$name=ok" >> "$GITHUB_OUTPUT"; }; then result[$name]=ok; else result[$name]=FAILED; fi
     done=1
   done
