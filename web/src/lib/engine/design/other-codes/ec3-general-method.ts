@@ -32,8 +32,10 @@ export interface GeneralMethod {
   /** Whether any section of the combination is compressed, so that χ in plane enters αult,k. */
   compressed: boolean;
   elements: number;
-  /** The holds the analysis read on each flange, as positions or held stretches, m. */
-  holds: { top: string; bottom: string };
+  /** The holds the analysis read on each flange: positions, or held stretches as [from, to], m. */
+  holds: { top: Array<number | [number, number]>; bottom: Array<number | [number, number]> };
+  /** Where each element analysed lies along the member, m. */
+  place: ReadonlyMap<number, { from: number; to: number }>;
   orientation: 'drawn' | 'mirrored';
   /** The buckled shape along the member analysed: lateral displacement along local y and twist, each scaled to 1. */
   mode: { length: number; points: Array<{ x: number; u: number; phi: number }> };
@@ -50,17 +52,26 @@ function chiD(lambda: number): number {
 /** One element of the member read: where it lies along the run, and its context. */
 type Piece = { offset: number; length: number; reversed: boolean; ctx: MemberContext; chain: number };
 
-/** The elements 6.3.4 reads as one member: the run, when every element of it has this one's section and grade; else the element alone. */
+type Frame = { localYx?: number; localYy?: number; localYz?: number; rollAngle?: number };
+const frameOf = (c: MemberContext) => { const e = c.element as Frame; return `${e.localYx ?? ''}|${e.localYy ?? ''}|${e.localYz ?? ''}|${e.rollAngle ?? 0}`; };
+const defaultFrame = (c: MemberContext) => frameOf(c) === '|||0';
+
+/**
+ * The elements 6.3.4 reads as one member: the run, when every element of it has this one's section,
+ * grade and local frame (a reversed element only with the default frame, whose y alone flips); else
+ * the element alone.
+ */
 function piecesOf(ctx: MemberContext): Piece[] | null {
   const own = (c: MemberContext) => Math.max(0, ...(c.tuples ?? c.demands).filter((d) => d.stationT > 0).map((d) => d.stationX / d.stationT));
   const run = ctx.run;
   if (run) {
     const pieces = run.ids.map((id, i) => {
       const c = id === ctx.elementId ? ctx : run.member(id);
-      return c && c.element.sectionId === ctx.element.sectionId && c.element.materialId === ctx.element.materialId
+      return c && c.element.sectionId === ctx.element.sectionId && c.element.materialId === ctx.element.materialId && frameOf(c) === frameOf(ctx)
         ? { offset: run.offsets[i]!, length: run.lengths[i]!, reversed: run.reversed[i]!, ctx: c, chain: run.chains[i]![0]! } : null;
     });
-    if (pieces.every((x) => x !== null)) return pieces as Piece[];
+    const usable = pieces.every((x) => x !== null) && (pieces.every((x) => !x!.reversed) || defaultFrame(ctx));
+    if (usable) return pieces as Piece[];
   }
   const L = own(ctx);
   return L > 0 ? [{ offset: 0, length: L, reversed: false, ctx, chain: ctx.elementId }] : null;
@@ -89,12 +100,14 @@ function flangeHolds(pieces: Piece[], at: 'top' | 'bottom'): Hold[] | null {
   if (!segs.length) return null;
   const out: Hold[] = [];
   for (const sg of segs) if (sg.Lb === 0) out.push({ x: sg.a, to: sg.b, at, dir: 'y' });
-  const ends = [...new Set(segs.flatMap((sg) => [sg.a, sg.b]).map((x) => Math.round(x / EPS) * EPS))];
-  for (const x of ends) {
-    const left = segs.find((sg) => Math.abs(sg.b - x) < 1e-6 && sg.Lb > 0), right = segs.find((sg) => Math.abs(sg.a - x) < 1e-6 && sg.Lb > 0);
-    const through = left && right && !left.window && !right.window && Math.abs(left.Lb - right.Lb) < 1e-6;
-    if (!through) out.push({ x, at, dir: 'y' });
+  // A stretch spanning several elements comes as one clipped segment per element, each with the whole stretch's Lb.
+  const stretches: Array<{ a: number; b: number; Lb: number }> = [];
+  for (const sg of segs.filter((x) => x.Lb > 0)) {
+    const cur = stretches.at(-1);
+    if (cur && Math.abs(sg.a - cur.b) < 1e-6 && Math.abs(sg.Lb - cur.Lb) < 1e-6 && cur.b - cur.a < cur.Lb - 1e-6) cur.b = sg.b;
+    else stretches.push({ a: sg.a, b: sg.b, Lb: sg.Lb });
   }
+  for (const x of [...new Set(stretches.flatMap((st) => [st.a, st.b]).map((x) => Math.round(x * 1e6) / 1e6))]) out.push({ x, at, dir: 'y' });
   return out;
 }
 
@@ -118,19 +131,20 @@ const cache = new WeakMap<object, Map<string, GeneralMethod | null>>();
  * stretch of the run, or a run of other sections the analysis does not model).
  */
 export function generalMethod(ctx: MemberContext, p: OpenProps, chiIn: { y: number; z: number }, comboId: number): GeneralMethod | null {
+  const pieces = piecesOf(ctx);
+  if (!pieces) return null;
   const owner: object = ctx.run?.member ?? ctx;
   let per = cache.get(owner);
   if (!per) { per = new Map(); cache.set(owner, per); }
-  const key = `${ctx.run?.ids.join(',') ?? ctx.elementId}|${comboId}`;
+  const sec = ctx.section as { name?: string; a?: number; iz?: number };
+  const key = [pieces.map((q) => q.ctx.elementId).join(','), sec.name ?? '', sec.a, sec.iz, p.J, ctx.material.fy, ctx.material.e, chiIn.y, chiIn.z, comboId].join('|');
   if (per.has(key)) return per.get(key)!;
-  const got = compute(ctx, p, chiIn, comboId);
+  const got = compute(ctx, p, chiIn, comboId, pieces);
   per.set(key, got);
   return got;
 }
 
-function compute(ctx: MemberContext, p: OpenProps, chiIns: { y: number; z: number }, comboId: number): GeneralMethod | null {
-  const pieces = piecesOf(ctx);
-  if (!pieces) return null;
+function compute(ctx: MemberContext, p: OpenProps, chiIns: { y: number; z: number }, comboId: number, pieces: Piece[]): GeneralMethod | null {
   const L = pieces.reduce((t, q) => t + q.length, 0);
   const at = pieces.flatMap((q) => (q.ctx.tuples ?? q.ctx.demands).filter((d) => d.comboId === comboId).map((d) => ({
     x: q.offset + (q.reversed ? 1 - d.stationT : d.stationT) * q.length,
@@ -164,12 +178,16 @@ function compute(ctx: MemberContext, p: OpenProps, chiIns: { y: number; z: numbe
   }
   const alphaUlt = 1 / Math.max(...at.map((d) => utilization(ctx, p, chiIn, d.forces)));
   const lambda = r.factor === null ? 0 : Math.sqrt(alphaUlt / r.factor);
-  const list = (hs: Hold[]) => [...new Set(hs.map((h) => (h.to !== undefined ? `${h.x.toFixed(2)}–${h.to.toFixed(2)}` : h.x.toFixed(2))))].join(', ');
+  const list = (hs: Hold[]): Array<number | [number, number]> => {
+    const seen = new Set<string>();
+    return hs.map((h): number | [number, number] => (h.to !== undefined ? [h.x, h.to] : h.x)).filter((h) => { const k = String(h); if (seen.has(k)) return false; seen.add(k); return true; });
+  };
   const holds = { top: list(top), bottom: list(bottom) };
+  const place = new Map(pieces.map((q) => [q.ctx.elementId, { from: q.offset, to: q.offset + q.length }]));
   const top1 = (k: 'uy' | 'phi') => Math.max(...r.mode.map((q) => Math.abs(q[k]))) || 1;
   const [su, sp] = [top1('uy'), top1('phi')];
   return {
-    alphaCr: r.factor, chi: chiD(lambda), alphaUlt, lambda, chiIn, compressed: at.some((d) => d.forces.n < 0), elements: r.elements, holds,
+    alphaCr: r.factor, chi: chiD(lambda), alphaUlt, lambda, chiIn, compressed: at.some((d) => d.forces.n < 0), elements: r.elements, holds, place,
     orientation: r.mirrorY || r.mirrorZ ? 'mirrored' : 'drawn',
     mode: { length: L, points: r.mode.map((q) => ({ x: q.x, u: q.uy / su, phi: q.phi / sp })) },
   };

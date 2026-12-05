@@ -169,3 +169,17 @@ fn an_equal_angle_bent_about_a_geometric_axis_buckles_as_aisc_f10_5a_says() {
         assert!(r.beta_y.abs() < 1e-9 * b || r.beta_z.abs() < 1e-9 * b, "an equal angle is symmetric about one principal axis");
     }
 }
+
+#[test]
+fn a_jump_in_the_moment_is_a_concentrated_moment_whatever_the_stations() {
+    let l = 3.0;
+    let half = |n: usize, m: f64, from: f64| (0..=n).map(move |i| st(from + l / 2.0 * i as f64 / n as f64, 0.0, m, 0.0));
+    let factor = |n: usize| {
+        let stations: Vec<_> = half(n, 1000.0, 0.0).chain(half(n, 2000.0, l / 2.0)).collect();
+        run(ipe300(), l, stations, vec![fork(0.0), fork(l)]).factor.unwrap()
+    };
+    let (coarse, fine) = (factor(2), factor(200));
+    assert!((coarse / fine - 1.0).abs() < 1e-3, "{coarse} vs {fine}");
+    let (at2, at1) = (timoshenko(&ipe300(), l) / 2000.0, timoshenko(&ipe300(), l) / 1000.0);
+    assert!(fine > at2 && fine < at1, "{fine} not within ({at2}, {at1})");
+}

@@ -14,8 +14,8 @@
 //! (Trahair, *Flexural-Torsional Buckling of Structures*, ch. 3 and 7). The moments' terms are in
 //! the M·v''·φ form, in which the work of the shear stresses is already accounted for.
 //!
-//! The transverse loads are read from the moment diagram itself, My'' = −qz and Mz'' = −qy, lumped
-//! at its kinks, and each acts at the fibre where it destabilises the member (the extreme fibre
+//! The transverse loads are read from the moment diagram itself, lumped at the kinks of its slope
+//! (a jump, two stations at one x, is a concentrated moment and carries no transverse load), and each acts at the fibre where it destabilises the member (the extreme fibre
 //! behind it, seen from its direction), which is never above the true critical load.
 
 use serde::{Deserialize, Serialize};
@@ -126,31 +126,34 @@ pub fn member_buckling(input: &MemberBucklingInput) -> Result<MemberBucklingResu
         return Err("member buckling: no forces along the member".into());
     }
     let xs = mesh(l, &stations, &input.restraints);
-    let forces: Vec<[f64; 3]> = xs.iter().map(|&x| interpolate(&stations, x)).collect();
+    let ends: Vec<([f64; 3], [f64; 3])> = xs.windows(2).map(|w| (interpolate(&stations, w[0], true), interpolate(&stations, w[1], false))).collect();
     let basis = node_bases(&xs, s, &input.restraints);
     let offsets: Vec<usize> = basis.iter().scan(0, |acc, b| { let o = *acc; *acc += b.len(); Some(o) }).collect();
     let n = basis.iter().map(Vec::len).sum::<usize>();
     if n == 0 {
         return Ok(MemberBucklingResult { factor: None, elements: xs.len() - 1, mode: Vec::new() });
     }
-    let (k, g, band) = assemble(input, s, &xs, &forces, &basis, &offsets, n);
-    if cholesky_banded(&shifted(&k, &g, 0.0), n, band).is_none() {
+    let band = (0..xs.len() - 1).map(|el| offsets[el + 1] + basis[el + 1].len()).zip(&offsets).map(|(end, &start)| end.saturating_sub(start + 1)).fold(0, usize::max);
+    let (k, g) = assemble(input, s, &xs, &ends, &basis, &offsets, n, band);
+    let mut work = vec![0.0; k.len()];
+    let positive = |lambda: f64, work: &mut Vec<f64>| { shift_into(&k, &g, lambda, work); cholesky_band(work, n, band) };
+    if !positive(0.0, &mut work) {
         return Err("member buckling: the restraints leave the member free to move".into());
     }
     let mut hi = 1.0;
-    while cholesky_banded(&shifted(&k, &g, hi), n, band).is_some() {
+    while positive(hi, &mut work) {
         hi *= 2.0;
         if hi > FACTOR_CAP {
             return Ok(MemberBucklingResult { factor: None, elements: xs.len() - 1, mode: Vec::new() });
         }
     }
     let mut lo = 0.0;
-    while hi - lo > 1e-10 * hi {
+    while hi - lo > 1e-7 * hi {
         let mid = 0.5 * (lo + hi);
-        if cholesky_banded(&shifted(&k, &g, mid), n, band).is_some() { lo = mid } else { hi = mid }
+        if positive(mid, &mut work) { lo = mid } else { hi = mid }
     }
     let factor = 0.5 * (lo + hi);
-    let mode = mode_shape(&k, &g, lo, n, band, &xs, &basis, &offsets);
+    let mode = if positive(lo, &mut work) { mode_shape(&work, n, band, &xs, &basis, &offsets) } else { Vec::new() };
     Ok(MemberBucklingResult { factor: Some(factor), elements: xs.len() - 1, mode })
 }
 
@@ -174,11 +177,16 @@ fn mesh(l: f64, stations: &[MemberBucklingStation], restraints: &[MemberBuckling
     out
 }
 
-fn interpolate(st: &[MemberBucklingStation], x: f64) -> [f64; 3] {
+/// The forces at `x` just right of it (`right`) or just left of it: a jump in the diagram, two
+/// stations at one x, stays a jump and is not read as a load.
+fn interpolate(st: &[MemberBucklingStation], x: f64, right: bool) -> [f64; 3] {
     let f = |p: &MemberBucklingStation| [p.n, p.my, p.mz];
-    if x <= st[0].x { return f(&st[0]); }
+    let tol = 1e-9 * st[st.len() - 1].x.abs().max(1.0);
+    let at: Vec<&MemberBucklingStation> = st.iter().filter(|p| (p.x - x).abs() <= tol).collect();
+    if let (Some(first), Some(last)) = (at.first(), at.last()) { return f(if right { last } else { first }); }
+    if x < st[0].x { return f(&st[0]); }
     let last = &st[st.len() - 1];
-    if x >= last.x { return f(last); }
+    if x > last.x { return f(last); }
     let j = st.partition_point(|p| p.x <= x);
     let (a, b) = (&st[j - 1], &st[j]);
     let t = (x - a.x) / (b.x - a.x);
@@ -246,18 +254,17 @@ fn orthonormal(q: &[[f64; DOF]], mut r: [f64; DOF]) -> Option<[f64; DOF]> {
     Some(r.map(|v| v / norm))
 }
 
-type Assembled = (Vec<f64>, Vec<f64>, usize);
-
-fn assemble(input: &MemberBucklingInput, s: &MemberBucklingSection, xs: &[f64], forces: &[[f64; 3]], basis: &[Vec<[f64; DOF]>], offsets: &[usize], n: usize) -> Assembled {
+#[allow(clippy::too_many_arguments)]
+fn assemble(input: &MemberBucklingInput, s: &MemberBucklingSection, xs: &[f64], ends: &[([f64; 3], [f64; 3])], basis: &[Vec<[f64; DOF]>], offsets: &[usize], n: usize, band: usize) -> (Vec<f64>, Vec<f64>) {
     let (e, g) = (input.e, input.g);
     let r0 = (s.iy + s.iz) / s.a + s.ys * s.ys + s.zs * s.zs;
     let iw = s.iw.max(1e-9 * g * s.it.max(1e-12 * s.iz) * xs[xs.len() - 1].powi(2) / e);
-    let mut k = vec![0.0; n * n];
-    let mut gm = vec![0.0; n * n];
-    let mut band = 0;
+    let w = band + 1;
+    let mut k = vec![0.0; n * w];
+    let mut gm = vec![0.0; n * w];
     for el in 0..xs.len() - 1 {
         let h = xs[el + 1] - xs[el];
-        let (fa, fb) = (forces[el], forces[el + 1]);
+        let (fa, fb) = ends[el];
         let mut ke = [[0.0; 12]; 12];
         let mut ge = [[0.0; 12]; 12];
         for &(xi, wt) in &GAUSS {
@@ -290,7 +297,6 @@ fn assemble(input: &MemberBucklingInput, s: &MemberBucklingSection, xs: &[f64], 
             .enumerate()
             .flat_map(|(side, &nd)| basis[nd].iter().enumerate().map(move |(j, b)| (side, offsets[nd] + j, *b)))
             .collect();
-        if let (Some(first), Some(last)) = (cols.first(), cols.last()) { band = band.max(last.1 - first.1); }
         let project = |m: &[[f64; 12]; 12], ca: &(usize, usize, [f64; DOF]), cb: &(usize, usize, [f64; DOF])| {
             let mut sum = 0.0;
             for i in 0..DOF {
@@ -303,14 +309,14 @@ fn assemble(input: &MemberBucklingInput, s: &MemberBucklingSection, xs: &[f64], 
             sum
         };
         for ca in &cols {
-            for cb in &cols {
-                k[ca.1 * n + cb.1] += project(&ke, ca, cb);
-                gm[ca.1 * n + cb.1] += project(&ge, ca, cb);
+            for cb in cols.iter().filter(|cb| cb.1 <= ca.1) {
+                k[ca.1 * w + ca.1 - cb.1] += project(&ke, ca, cb);
+                gm[ca.1 * w + ca.1 - cb.1] += project(&ge, ca, cb);
             }
         }
     }
     for i in 1..xs.len() - 1 {
-        let slope = |c: usize, a: usize| (forces[a + 1][c] - forces[a][c]) / (xs[a + 1] - xs[a]);
+        let slope = |c: usize, el: usize| (ends[el].1[c] - ends[el].0[c]) / (xs[el + 1] - xs[el]);
         let pz = -(slope(1, i) - slope(1, i - 1));
         let py = -(slope(2, i) - slope(2, i - 1));
         let hz = if pz > 0.0 { s.z_max - s.zs } else { s.z_min - s.zs };
@@ -318,12 +324,12 @@ fn assemble(input: &MemberBucklingInput, s: &MemberBucklingSection, xs: &[f64], 
         let c = -(pz * hz + py * hy);
         if c == 0.0 { continue; }
         for (a, ba) in basis[i].iter().enumerate() {
-            for (b, bb) in basis[i].iter().enumerate() {
-                gm[(offsets[i] + a) * n + offsets[i] + b] += c * ba[4] * bb[4];
+            for (b, bb) in basis[i].iter().enumerate().take(a + 1) {
+                gm[(offsets[i] + a) * w + a - b] += c * ba[4] * bb[4];
             }
         }
     }
-    (k, gm, band)
+    (k, gm)
 }
 
 /// The element index, node-major [v, v', w, w', φ, φ'] at each end, of `field` (0 v, 1 w, 2 φ)
@@ -339,47 +345,50 @@ fn hermite(xi: f64, h: f64) -> ([f64; 4], [f64; 4], [f64; 4]) {
     (nn, d1, d2)
 }
 
-fn shifted(k: &[f64], g: &[f64], lambda: f64) -> Vec<f64> {
-    k.iter().zip(g).map(|(a, b)| a + lambda * b).collect()
+/// K + λ·G into `out`, both in the lower band layout `[i·(band+1) + i − j]`.
+fn shift_into(k: &[f64], g: &[f64], lambda: f64, out: &mut [f64]) {
+    for ((o, a), b) in out.iter_mut().zip(k).zip(g) { *o = a + lambda * b; }
 }
 
-fn cholesky_banded(a: &[f64], n: usize, band: usize) -> Option<Vec<f64>> {
-    let mut l = a.to_vec();
+/// In-place Cholesky of a symmetric band matrix in the lower band layout; false when it is not
+/// positive definite.
+fn cholesky_band(a: &mut [f64], n: usize, band: usize) -> bool {
+    let w = band + 1;
     for j in 0..n {
         let lo = j.saturating_sub(band);
-        let mut d = l[j * n + j];
-        for k in lo..j { d -= l[j * n + k] * l[j * n + k]; }
-        if !d.is_finite() || d <= 0.0 { return None; }
+        let mut d = a[j * w];
+        for k in lo..j { let l = a[j * w + j - k]; d -= l * l; }
+        if !d.is_finite() || d <= 0.0 { return false; }
         let d = d.sqrt();
-        l[j * n + j] = d;
-        for i in j + 1..(j + band + 1).min(n) {
-            let mut sum = l[i * n + j];
-            for k in i.saturating_sub(band).max(lo)..j { sum -= l[i * n + k] * l[j * n + k]; }
-            l[i * n + j] = sum / d;
+        a[j * w] = d;
+        for i in j + 1..(j + w).min(n) {
+            let mut sum = a[i * w + i - j];
+            for k in i.saturating_sub(band).max(lo)..j { sum -= a[i * w + i - k] * a[j * w + j - k]; }
+            a[i * w + i - j] = sum / d;
         }
     }
-    Some(l)
+    true
 }
 
-fn solve_banded(l: &[f64], n: usize, band: usize, b: &[f64]) -> Vec<f64> {
+fn solve_band(l: &[f64], n: usize, band: usize, b: &[f64]) -> Vec<f64> {
+    let w = band + 1;
     let mut y = b.to_vec();
     for i in 0..n {
-        for k in i.saturating_sub(band)..i { y[i] -= l[i * n + k] * y[k]; }
-        y[i] /= l[i * n + i];
+        for k in i.saturating_sub(band)..i { y[i] -= l[i * w + i - k] * y[k]; }
+        y[i] /= l[i * w];
     }
     for i in (0..n).rev() {
-        for k in i + 1..(i + band + 1).min(n) { y[i] -= l[k * n + i] * y[k]; }
-        y[i] /= l[i * n + i];
+        for k in i + 1..(i + w).min(n) { y[i] -= l[k * w + k - i] * y[k]; }
+        y[i] /= l[i * w];
     }
     y
 }
 
-#[allow(clippy::too_many_arguments)]
-fn mode_shape(k: &[f64], g: &[f64], below: f64, n: usize, band: usize, xs: &[f64], basis: &[Vec<[f64; DOF]>], offsets: &[usize]) -> Vec<MemberBucklingModePoint> {
-    let Some(l) = cholesky_banded(&shifted(k, g, below), n, band) else { return Vec::new() };
+/// The buckled shape by inverse iteration on the factor of K + λ·G just below the critical λ.
+fn mode_shape(l: &[f64], n: usize, band: usize, xs: &[f64], basis: &[Vec<[f64; DOF]>], offsets: &[usize]) -> Vec<MemberBucklingModePoint> {
     let mut y: Vec<f64> = (0..n).map(|i| 1.0 + 0.1 * (i % 7) as f64).collect();
     for _ in 0..4 {
-        y = solve_banded(&l, n, band, &y);
+        y = solve_band(l, n, band, &y);
         let norm = y.iter().fold(0.0f64, |m, v| m.max(v.abs()));
         if norm > 0.0 { y.iter_mut().for_each(|v| *v /= norm); }
     }

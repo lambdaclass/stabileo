@@ -18,15 +18,17 @@ const E = 200_000, FY = 235;
 const section = (name: string) => { const p = profileByName(name)!; return { name: p.name, profileFamily: p.family, ...profileToSectionFull(p) }; };
 
 /** A vertical member of `name`, pinned with its twist held at both ends, in `parts` collinear elements, under equal and opposite end moments `m` about global Y. */
-function bent(name: string, L: number, m: number, opts: { parts?: number; bracing?: Record<string, unknown>; first?: boolean } = {}) {
+function bent(name: string, L: number, m: number, opts: { parts?: number; bracing?: Record<string, unknown>; bracingOf?: Record<number, Record<string, unknown>>; sections?: string[]; frame?: Record<string, number>; reverseLast?: boolean; first?: boolean } = {}) {
   modelStore.clear();
   const mat = modelStore.addMaterial({ name: 'S', e: E, nu: 0.3, rho: 0, fy: FY, fu: 360 } as never);
   const sec = modelStore.addSection(section(name) as never);
   const parts = opts.parts ?? 1;
   const nodes = Array.from({ length: parts + 1 }, (_, i) => modelStore.addNode(0, 0, (L * i) / parts));
-  const els = nodes.slice(1).map((n, i) => modelStore.addElement(nodes[i]!, n, 'frame'));
-  for (const el of els) { modelStore.updateElementMaterial(el, mat); modelStore.updateElementSection(el, sec); }
+  const els = nodes.slice(1).map((n, i) => (opts.reverseLast && i === parts - 1 ? modelStore.addElement(n, nodes[i]!, 'frame') : modelStore.addElement(nodes[i]!, n, 'frame')));
+  const secs = (opts.sections ?? []).map((nm) => modelStore.addSection(section(nm) as never));
+  els.forEach((el, i) => { modelStore.updateElementMaterial(el, mat); modelStore.updateElementSection(el, secs[i] ?? sec); if (opts.frame) modelStore.updateElement(el, opts.frame as never); });
   if (opts.bracing) modelStore.setSteelBracing(new Map(els.map((id) => [id, opts.bracing as never])));
+  if (opts.bracingOf) modelStore.setSteelBracing(new Map(Object.entries(opts.bracingOf).map(([i, b]) => [els[Number(i)]!, b as never])));
   const a = nodes[0]!, b = nodes[parts]!;
   modelStore.addSupport(a, 'custom3d', undefined, { dofRestraints: { tx: true, ty: true, tz: true, rx: false, ry: false, rz: true } });
   modelStore.addSupport(b, 'custom3d', undefined, { dofRestraints: { tx: true, ty: true, tz: false, rx: false, ry: false, rz: true } });
@@ -94,7 +96,7 @@ describe('EN 1993-1-1 6.3.4 for tees and angles', () => {
     const a = generalMethod(free, p, { y: 1, z: 1 }, free.demands[0]!.comboId)!;
     const b = generalMethod(held, p, { y: 1, z: 1 }, held.demands[0]!.comboId)!;
     expect(b.alphaCr! / a.alphaCr!).toBeGreaterThan(1.8);
-    expect(b.holds.top).toContain('1.50');
+    expect(b.holds.top).toContain(1.5);
   });
 
   it('checks a bent tee and a bent angle by 6.3.4 instead of naming them not evaluated, and adds the row with its working', () => {
@@ -146,7 +148,7 @@ describe('EN 1993-1-1 6.3.4 for tees and angles', () => {
     for (const ctx of split) {
       const gm = generalMethod(ctx, p, { y: 1, z: 1 }, ctx.demands[0]!.comboId)!;
       expect(gm.alphaCr! / one.alphaCr!).toBeCloseTo(1, 3);
-      expect(gm.holds.top).toBe('0.00, 3.00');
+      expect(gm.holds.top).toEqual([0, 3]);
     }
     const alone = bent('T 51x51x4.8', 3, 0.2, { parts: 2, first: true });
     expect(alone.map((c) => c.elementId)).toEqual([split[0]!.elementId]);
@@ -158,6 +160,44 @@ describe('EN 1993-1-1 6.3.4 for tees and angles', () => {
     const second = otherCodeMember('en1993-1-1', rows.find((r) => r.elementId === split[1]!.elementId)!, EC3_SHEET.disables);
     const mode = second.rows.find((r) => r.clause === '6.3.4')!.bucklingMode!;
     expect([mode.from, mode.to, mode.length].map((x) => Math.round(x * 100) / 100)).toEqual([1.5, 3, 3]);
+  });
+
+  it('reads each profile tried on a run on its own, never the first one tried', () => {
+    const run = bent('T 51x51x4.8', 3, 0.2, { parts: 2 });
+    const ctx = run[0]!;
+    const props = (c: typeof ctx) => { const p = ec3OpenProps(c.section, FY, false); if (!p || 'skip' in p) throw new Error('props'); return p; };
+    const heavy = generalMethod(ctx, props(ctx), { y: 1, z: 1 }, ctx.demands[0]!.comboId)!;
+    const lighter = { ...ctx, section: { ...ctx.section, ...section('T 38x38x4.8') } } as typeof ctx;
+    const light = generalMethod(lighter, props(lighter), { y: 1, z: 1 }, ctx.demands[0]!.comboId)!;
+    expect(light.alphaCr!).toBeLessThan(0.8 * heavy.alphaCr!);
+  });
+
+  it('reads each element of a run of mixed sections alone, each with its own stretch', () => {
+    const run = bent('T 51x51x4.8', 4, 0.2, { parts: 2, sections: ['T 38x38x4.8', 'T 51x51x4.8'], bracing: { top: [0, 2], bottom: [0, 2] } });
+    const props = (c: (typeof run)[number]) => { const p = ec3OpenProps(c.section, FY, false); if (!p || 'skip' in p) throw new Error('props'); return p; };
+    const [a, b] = run.map((c) => generalMethod(c, props(c), { y: 1, z: 1 }, c.demands[0]!.comboId)!);
+    expect([...a!.place.keys()]).toEqual([run[0]!.elementId]);
+    expect([...b!.place.keys()]).toEqual([run[1]!.elementId]);
+    expect(a!.mode.length).toBeCloseTo(2, 6);
+    expect(a!.alphaCr).not.toBeCloseTo(b!.alphaCr!, 3);
+  });
+
+  it('keeps a brace between two equal stretches that each span several elements', () => {
+    const run = bent('T 51x51x4.8', 4, 0.2, { parts: 4, bracingOf: { 1: { top: [1], bottom: [1] } } });
+    const ctx = run[0]!;
+    const p = ec3OpenProps(ctx.section, FY, false);
+    if (!p || 'skip' in p) throw new Error('props');
+    const gm = generalMethod(ctx, p, { y: 1, z: 1 }, ctx.demands[0]!.comboId)!;
+    expect(gm.holds.top).toEqual([0, 2, 4]);
+  });
+
+  it('does not join a reversed element whose local frame is its own into the run', () => {
+    const run = bent('T 51x51x4.8', 3, 0.2, { parts: 2, reverseLast: true, frame: { localYx: 1, localYy: 0, localYz: 0 } });
+    const ctx = run[0]!;
+    const p = ec3OpenProps(ctx.section, FY, false);
+    if (!p || 'skip' in p) throw new Error('props');
+    const gm = generalMethod(ctx, p, { y: 1, z: 1 }, ctx.demands[0]!.comboId);
+    expect(gm === null || [...gm.place.keys()].length === 1).toBe(true);
   });
 
   it('names a tee whose stated unbraced length is longer than any stretch of its run', () => {
