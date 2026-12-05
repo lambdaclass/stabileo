@@ -23,6 +23,16 @@ SOLVER_RECIPE = (
 )
 
 
+def research_builder(repo, bundles=()):
+    builder = repo / parity.RESEARCH_BUILDER
+    builder.parent.mkdir(parents=True, exist_ok=True)
+    listing = ''.join(f'echo "{name} research/{name}/build.sh research/{name}/Cargo.toml"\n' for name in bundles)
+    builder.write_text('#!/usr/bin/env bash\nset -e\n'
+                       f'if [[ $1 == --list ]]; then\n{listing}exit 0\nfi\n'
+                       'for name in "$@"; do make --assume-old=web.deps "research-$name"; done\n')
+    builder.chmod(0o755)
+
+
 class ProductionParity(unittest.TestCase):
     def test_only_new_opt_ins_trigger_parity_automatically(self):
         off = {'production': {'example': False}, 'test': {'example': False}}
@@ -148,7 +158,8 @@ class ProductionParity(unittest.TestCase):
             web.mkdir()
             (web / 'package.json').write_text('{"scripts":{"build":"node build.cjs"}}')
             (web / 'package-lock.json').write_text('{}')
-            (repo / 'Makefile').write_text(SOLVER_RECIPE + 'research.wasm: ;\n')
+            (repo / 'Makefile').write_text(SOLVER_RECIPE)
+            research_builder(repo)
             (web / 'build.cjs').write_text(
                 'const fs = require("node:fs");\n'
                 'const { execFileSync } = require("node:child_process");\n'
@@ -245,7 +256,8 @@ class ProductionParity(unittest.TestCase):
             (web / 'package.json').write_text('{"scripts":{"build":"node build.cjs"}}')
             (web / 'package-lock.json').write_text('{}')
             (repo / parity.FLAGS).write_text('{"production":{"newFeature":false},"test":{"newFeature":false}}')
-            (repo / 'Makefile').write_text(SOLVER_RECIPE + 'research.wasm: ;\n')
+            (repo / 'Makefile').write_text(SOLVER_RECIPE)
+            research_builder(repo)
             (web / 'build.cjs').write_text(
                 'const fs = require("node:fs");\n'
                 'const { execFileSync } = require("node:child_process");\n'
@@ -293,7 +305,8 @@ class ProductionParity(unittest.TestCase):
                 'fs.copyFileSync("src/lib/wasm/dedaliano_engine_bg.wasm", "dist/solver.wasm");\n'
             )
             makefile = repo / 'Makefile'
-            recipe = SOLVER_RECIPE + 'research.wasm: ;\n'
+            recipe = SOLVER_RECIPE
+            research_builder(repo)
             makefile.write_text(recipe)
             (repo / '.gitignore').write_text('/web/src/lib/wasm/\n')
 
@@ -345,8 +358,9 @@ class ProductionParity(unittest.TestCase):
             (web / 'package-lock.json').write_text('{}')
             (repo / parity.FLAGS).write_text('{"production":{"newFeature":false},"test":{"newFeature":false}}')
             (repo / '.gitignore').write_text('/web/public/research-wasm/\n')
+            research_builder(repo, ['example'])
             (repo / 'Makefile').write_text(SOLVER_RECIPE +
-                'research.wasm:\n'
+                'research-example:\n'
                 '\tmkdir -p web/public/research-wasm/example\n'
                 '\tcp research/example/src/lib.rs web/public/research-wasm/example/solver_bg.wasm\n'
             )
@@ -366,7 +380,7 @@ class ProductionParity(unittest.TestCase):
             run('git', 'add', '.')
             run('git', 'commit', '--quiet', '-m', 'Published reference with the original research solver')
             base = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=repo).decode().strip()
-            run('make', 'research.wasm')
+            run(parity.RESEARCH_BUILDER, 'example')
             with patch.object(parity, 'ROOT', repo), patch('sys.argv', ['check-production-parity.py', base, '--required']):
                 parity.main()
                 shared = repo / 'shared'
@@ -393,7 +407,7 @@ class ProductionParity(unittest.TestCase):
                 gate('--side', 'candidate', '--inventory', str(candidate), '--research-in', str(separate))
                 with self.assertRaisesRegex(SystemExit, r'Switch-off production differs[\s\S]*research-wasm/example/solver_bg.wasm'):
                     gate('--compare', str(repo))
-                run('make', 'research.wasm')
+                run(parity.RESEARCH_BUILDER, 'example')
                 with self.assertRaisesRegex(SystemExit, r'Switch-off production differs[\s\S]*research-wasm/example/solver_bg.wasm'):
                     parity.main()
                 run('git', 'add', str(source.relative_to(repo)))
@@ -451,6 +465,30 @@ class ProductionParity(unittest.TestCase):
                     gate('--compare', str(inventories))
                 self.assertEqual(build.call_count, 3)
 
+    def test_research_bundles_build_at_once_through_the_checkouts_builder(self):
+        with tempfile.TemporaryDirectory(dir=parity.ROOT) as directory:
+            repo = Path(directory)
+            builder = repo / parity.RESEARCH_BUILDER
+            builder.parent.mkdir(parents=True)
+            record = repo / 'record'
+            builder.write_text('#!/usr/bin/env bash\n'
+                               'if [[ $1 == --list ]]; then\n'
+                               '  echo "beta research/beta/build.sh research/beta/Cargo.toml"\n'
+                               '  echo "alpha research/alpha/build.sh research/alpha/Cargo.toml"\n'
+                               '  exit 0\n'
+                               'fi\n'
+                               f'echo "$* viewer=$RESEARCH_SKIP_VIEWER output=${{GITHUB_OUTPUT:-none}}" >> {record}\n')
+            builder.chmod(0o755)
+            (repo / 'Makefile').write_text('research.wasm:\n\tfalse\n')
+            parity.build_research(repo, {**os.environ, 'GITHUB_OUTPUT': str(repo / 'outputs')})
+            self.assertEqual(record.read_text().splitlines(), ['beta alpha viewer=0 output=none'])
+
+    def test_production_parity_builds_research_with_the_parallel_ci_builder(self):
+        builder = parity.ROOT / parity.RESEARCH_BUILDER
+        listed = subprocess.run([str(builder), '--list'], cwd=parity.ROOT, capture_output=True, text=True, check=True)
+        self.assertGreater(len(listed.stdout.splitlines()), 1)
+        self.assertIn(builder.relative_to(parity.ROOT).as_posix(), parity.ENGINE_INPUTS)
+
     def test_research_artifact_requires_matching_snapshot_inputs_and_complete_output(self):
         with tempfile.TemporaryDirectory(dir=parity.ROOT) as directory:
             repo = Path(directory)
@@ -461,7 +499,8 @@ class ProductionParity(unittest.TestCase):
             viewer.parent.mkdir(parents=True)
             viewer.write_text('viewer')
             build = repo / 'Makefile'
-            build.write_text('research.wasm:\n'
+            research_builder(repo, ['example'])
+            build.write_text('research-example:\n'
                              '\tmkdir -p web/public/research-wasm/example\n'
                              '\tcp research/example/src/lib.rs web/public/research-wasm/example/solver.wasm\n'
                              '\tprintf metadata > web/public/research-wasm/example/.metadata\n')

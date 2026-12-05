@@ -19,12 +19,13 @@ LEGACY_PROFILES = {
     'test': {'accounts': True},
 }
 RESEARCH_WASM = 'web/public/research-wasm'
+RESEARCH_BUILDER = '.github/scripts/build-research-wasm.sh'
 RESEARCH_INPUTS = ('research', 'engine', 'web', 'Makefile', 'Cargo.toml', 'Cargo.lock', '.cargo',
                    'flake.nix', 'flake.lock', 'rust-toolchain.toml', 'scripts', '.github/scripts',
                    '.gitattributes', '.gitignore')
 SOLVER_RUNTIME = ('web/src/lib/wasm/dedaliano_engine.js', 'web/src/lib/wasm/dedaliano_engine_bg.wasm')
 ENGINE_INPUTS = ('engine/src', 'engine/build.rs', 'engine/Cargo.toml', 'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'scripts/wasm-cached.sh',
-                 '.github/scripts/build-research-wasm.sh', 'flake.nix', 'flake.lock')
+                 RESEARCH_BUILDER, 'flake.nix', 'flake.lock')
 
 
 def git(source, *args):
@@ -241,8 +242,11 @@ def prepare_web(checkout):
 
 
 def build_research(checkout, wasm_env):
-    subprocess.run(['make', '--assume-old=web.deps', 'research.wasm'], cwd=checkout,
-                   env={**wasm_env, 'RESEARCH_SKIP_VIEWER': '0'}, check=True)
+    builder = str(checkout / RESEARCH_BUILDER)
+    listed = subprocess.run([builder, '--list'], cwd=checkout, capture_output=True, text=True, check=True).stdout
+    env = {key: value for key, value in wasm_env.items() if key != 'GITHUB_OUTPUT'}
+    subprocess.run([builder, *(line.split()[0] for line in listed.splitlines())], cwd=checkout,
+                   env={**env, 'RESEARCH_SKIP_VIEWER': '0'}, check=True)
 
 
 def build(source, checkout, env, research=None):

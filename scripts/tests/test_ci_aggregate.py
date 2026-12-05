@@ -191,9 +191,13 @@ class ParityWorkflow(unittest.TestCase):
             'wasm:\n\tmkdir -p web/src/lib/wasm\n'
             '\tprintf glue > web/src/lib/wasm/dedaliano_engine.js\n'
             '\tprintf solver > web/src/lib/wasm/dedaliano_engine_bg.wasm\n'
-            'research.wasm:\n\tmkdir -p web/public/research-wasm\n'
-            '\tcp web/page web/public/research-wasm/asset\n'
         )
+        builder = self.repo / '.github/scripts/build-research-wasm.sh'
+        builder.parent.mkdir(parents=True)
+        builder.write_text('#!/usr/bin/env bash\n'
+                           'if [[ $1 == --list ]]; then echo "page research/page/build.sh research/page/Cargo.toml"; exit 0; fi\n'
+                           'mkdir -p web/public/research-wasm && cp web/page web/public/research-wasm/asset\n')
+        builder.chmod(0o755)
         (web / 'caption').write_text('old caption')
         self.base = self.commit('Published source predating the parity checker')
         self.git('switch', '--quiet', '-c', 'feature')
