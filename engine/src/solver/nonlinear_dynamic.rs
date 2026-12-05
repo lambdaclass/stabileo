@@ -773,11 +773,52 @@ impl BandedLu {
             return Ok(());
         }
         let mut x_eq = try_vec_zeroed(n, "BandedLu::apply_operator x_eq")?;
+        // Compute a common power-of-two shift over all nonzero x[i] * 2^{-col_shift[i]}
+        // in integer exponent space so multiplying well-conditioned matrices with extreme
+        // scales (e.g., A=[[2^900, 2^500], [2^900, -2^500]], x=[0, 2^-700]) never erases x_eq.
+        let mut e_max = i32::MIN;
+        let mut e_min = i32::MAX;
         for (i, &xi) in x.iter().enumerate() {
             if !xi.is_finite() {
                 return Err(format!("Nonfinite input x[{i}] = {xi} in BandedLu::apply_operator"));
             }
-            x_eq[i] = scale_by_pow2_checked(xi, -self.col_shift[i])?;
+            if xi != 0.0 {
+                let (_, ex) = split_mantissa_exp(xi);
+                let eff = ex - self.col_shift[i];
+                if eff > e_max {
+                    e_max = eff;
+                }
+                if eff < e_min {
+                    e_min = eff;
+                }
+            }
+        }
+        if e_max == i32::MIN {
+            y.fill(0.0);
+            return Ok(());
+        }
+        let x_shift = if e_max <= 400 && e_min >= -400 {
+            0
+        } else {
+            let lo = -1020 - e_min;
+            let hi = 960 - e_max;
+            if lo <= hi {
+                (-((e_max + e_min) / 2)).clamp(lo, hi)
+            } else {
+                0
+            }
+        };
+        for (i, &xi) in x.iter().enumerate() {
+            if xi != 0.0 {
+                let shift = x_shift - self.col_shift[i];
+                let scaled = scale_by_pow2_checked(xi, shift)?;
+                if scaled == 0.0 {
+                    return Err(format!(
+                        "BandedLu::apply_operator scaling erased nonzero input x[{i}]={xi} under shift 2^{shift}"
+                    ));
+                }
+                x_eq[i] = scaled;
+            }
         }
         let kl = self.factors.kl;
         let kv = self.factors.kl + self.factors.ku;
@@ -815,7 +856,7 @@ impl BandedLu {
             }
         }
         for (i, yi) in y.iter_mut().enumerate() {
-            *yi = scale_by_pow2_checked(*yi, -self.row_shift[i])?;
+            *yi = scale_by_pow2_checked(*yi, -self.row_shift[i] - x_shift)?;
             if !yi.is_finite() {
                 return Err(format!(
                     "Nonfinite output y[{i}] = {} in BandedLu::apply_operator",
@@ -1033,12 +1074,14 @@ fn solve_dense_small(a: &mut [f64], b: &mut [f64], m: usize) -> Result<(), Strin
     Ok(())
 }
 
-/// Overflow-resistant scaled Euclidean norm `||v||_2`.
-fn scaled_l2_norm(v: &[f64]) -> Result<f64, String> {
+/// Overflow-free scaled Euclidean norm returning `(mantissa_norm, exp_shift)` such that
+/// `||v||_2 = mantissa_norm * 2^{exp_shift}` with `mantissa_norm == 0.0` iff `v` is identically zero.
+/// Never overflows even when `||v||_2 > f64::MAX` (e.g., `v = [f64::MAX, f64::MAX]`).
+fn scaled_l2_norm_mant_exp(v: &[f64]) -> Result<(f64, i32), String> {
     let mut max_abs = 0.0_f64;
     for &x in v {
         if !x.is_finite() {
-            return Err(format!("Nonfinite vector entry {x} in norm"));
+            return Err(format!("Nonfinite entry {x} in scaled_l2_norm"));
         }
         let ax = x.abs();
         if ax > max_abs {
@@ -1046,18 +1089,31 @@ fn scaled_l2_norm(v: &[f64]) -> Result<f64, String> {
         }
     }
     if max_abs == 0.0 {
-        return Ok(0.0);
+        return Ok((0.0, 0));
     }
+    let (_, e_max) = split_mantissa_exp(max_abs);
+    let shift = -e_max;
     let mut sum2 = 0.0_f64;
     for &x in v {
-        let s = x / max_abs;
-        sum2 += s * s;
+        if x != 0.0 {
+            let s = scale_by_pow2_checked(x, shift)?;
+            sum2 += s * s;
+        }
     }
-    let res = max_abs * sum2.sqrt();
-    if !res.is_finite() {
+    let m = sum2.sqrt();
+    if !m.is_finite() {
         return Err("Norm overflow".into());
     }
-    Ok(res)
+    Ok((m, e_max))
+}
+
+/// Overflow- and underflow-safe Euclidean norm `||v||_2`.
+fn scaled_l2_norm(v: &[f64]) -> Result<f64, String> {
+    let (m, e) = scaled_l2_norm_mant_exp(v)?;
+    if m == 0.0 {
+        return Ok(0.0);
+    }
+    scale_by_pow2_checked(m, e).map_err(|_| "Norm overflow".to_string())
 }
 
 /// Overflow- and underflow-resistant relative eigenresidual
@@ -1157,9 +1213,9 @@ fn split_mantissa_exp(x: f64) -> (f64, i32) {
     }
 }
 
-/// Multiply finite `val` by `2^shift` for arbitrary `shift: i32` without intermediate
-/// exponent overflow or subnormal double-rounding, returning `Err` only if the final
-/// result overflows `f64::MAX`.
+/// Multiply finite `val` by `2^shift` for arbitrary `shift: i32` with exact single-rounded
+/// IEEE-754 semantics (zero subnormal double-rounding and zero intermediate overflow),
+/// returning `Err` only if the final result overflows `f64::MAX`.
 fn scale_by_pow2_checked(val: f64, shift: i32) -> Result<f64, String> {
     if !val.is_finite() {
         return Err(format!("Nonfinite value {val} in scale_by_pow2_checked"));
@@ -1167,25 +1223,37 @@ fn scale_by_pow2_checked(val: f64, shift: i32) -> Result<f64, String> {
     if val == 0.0 || shift == 0 {
         return Ok(val);
     }
-    let mut cur = val;
-    let mut rem = shift;
-    while rem > 0 {
-        let step = rem.min(960);
-        cur *= pow2_f64(step);
-        if !cur.is_finite() {
-            return Err(format!("Overflow scaling {val} by 2^{shift}"));
-        }
-        rem -= step;
+    let (m, e) = split_mantissa_exp(val);
+    let sign_bit = val.to_bits() & (1u64 << 63);
+    let e_out = (e as i64) + (shift as i64);
+    if e_out > 1023 {
+        return Err(format!("Overflow scaling {val} by 2^{shift}"));
     }
-    while rem < 0 {
-        let step = rem.max(-960);
-        cur *= pow2_f64(step);
-        if cur == 0.0 {
-            return Ok(0.0);
-        }
-        rem -= step;
+    if e_out >= -1022 {
+        let mant_bits = m.to_bits() & 0x000f_ffff_ffff_ffff;
+        let exp_bits = ((e_out + 1023) as u64) << 52;
+        return Ok(f64::from_bits(sign_bit | exp_bits | mant_bits));
     }
-    Ok(cur)
+    // Final result is strictly below f64::MIN_POSITIVE (2^-1022): single IEEE-754
+    // round-to-nearest-even onto the subnormal grid (2^-1074).
+    let sig = (1u64 << 52) | (m.to_bits() & 0x000f_ffff_ffff_ffff);
+    let k = -1022 - e_out; // k >= 1
+    if k >= 54 {
+        // Value is <= sig * 2^-1076 < 0.5 * 2^-1074 -> always rounds to signed zero
+        return Ok(f64::from_bits(sign_bit));
+    }
+    // 1 <= k <= 53
+    let ku = k as u32;
+    let q = sig >> ku;
+    let rem = sig & ((1u64 << ku) - 1);
+    let half = 1u64 << (ku - 1);
+    let rounded = if rem > half || (rem == half && (q & 1) == 1) {
+        q + 1
+    } else {
+        q
+    };
+    // rounded in [0, 2^52]: 0 -> signed zero, 1..2^52-1 -> subnormal, 2^52 -> 2^-1022.
+    Ok(f64::from_bits(sign_bit | rounded))
 }
 
 /// Multi-band exact Shewchuk floating-point accumulator spanning the entire exponent range
@@ -1484,17 +1552,34 @@ fn woodbury_relative_residual(
         }
     }
 
-    let r_norm = scaled_l2_norm(&r)?;
-    let unc_norm = scaled_l2_norm(&row_unc)?;
-    let r_upper = r_norm + unc_norm;
-    if !r_upper.is_finite() {
+    let (r_m, r_e) = scaled_l2_norm_mant_exp(&r)?;
+    let (u_m, u_e) = scaled_l2_norm_mant_exp(&row_unc)?;
+    let (b_m, b_e) = scaled_l2_norm_mant_exp(rhs)?;
+    if r_m == 0.0 && u_m == 0.0 {
+        return Ok(0.0);
+    }
+    // Combine r_upper = r_m * 2^{r_e} + u_m * 2^{u_e} in exponent-shifted form
+    let (num_m, num_e) = if r_m == 0.0 {
+        (u_m, u_e)
+    } else if u_m == 0.0 {
+        (r_m, r_e)
+    } else if r_e >= u_e {
+        let u_rel = scale_by_pow2_checked(u_m, u_e - r_e)?;
+        (r_m + u_rel, r_e)
+    } else {
+        let r_rel = scale_by_pow2_checked(r_m, r_e - u_e)?;
+        (r_rel + u_m, u_e)
+    };
+    if !num_m.is_finite() {
         return Err("Nonfinite residual bound in woodbury_relative_residual".into());
     }
-    let b_norm = scaled_l2_norm(rhs)?;
-    if b_norm == 0.0 {
-        Ok(r_upper)
+    if b_m == 0.0 {
+        scale_by_pow2_checked(num_m, num_e)
+            .map_err(|_| "Nonfinite residual bound in woodbury_relative_residual".to_string())
     } else {
-        Ok(r_upper / b_norm)
+        let ratio = scale_by_pow2_checked(num_m / b_m, num_e - b_e)
+            .map_err(|_| "Overflow computing relative residual in woodbury_relative_residual".to_string())?;
+        Ok(ratio)
     }
 }
 
@@ -1730,19 +1815,20 @@ pub fn solve_woodbury(
         active_indices.push(k);
     }
 
-    let mut y = Vec::new();
-    y.try_reserve_exact(n)
-        .map_err(|e| format!("solve_woodbury RHS allocation failed: {e}"))?;
-    y.extend_from_slice(rhs);
-    lu.solve_in_place(&mut y)?;
-
     const WOODBURY_FAST_RES_TOL: f64 = 1e-9;
     const WOODBURY_FINAL_RES_TOL: f64 = 1e-7;
 
     if active_indices.is_empty() {
-        let rel_res = woodbury_relative_residual(a, weights, u_cols, rhs, &y)?;
-        if rel_res.is_finite() && rel_res <= WOODBURY_FAST_RES_TOL {
-            return Ok(y);
+        let mut y = Vec::new();
+        y.try_reserve_exact(n)
+            .map_err(|e| format!("solve_woodbury RHS allocation failed: {e}"))?;
+        y.extend_from_slice(rhs);
+        if lu.solve_in_place(&mut y).is_ok() {
+            if let Ok(rel_res) = woodbury_relative_residual(a, weights, u_cols, rhs, &y) {
+                if rel_res.is_finite() && rel_res <= WOODBURY_FAST_RES_TOL {
+                    return Ok(y);
+                }
+            }
         }
         let x_fb = solve_woodbury_qr_fallback(a, &[], rhs)?;
         let fb_res = woodbury_relative_residual(a, weights, u_cols, rhs, &x_fb)?;
@@ -1802,6 +1888,11 @@ pub fn solve_woodbury(
 
     let m = scaled_cols.len();
     if m == 0 {
+        let mut y = Vec::new();
+        y.try_reserve_exact(n)
+            .map_err(|e| format!("solve_woodbury RHS allocation failed: {e}"))?;
+        y.extend_from_slice(rhs);
+        lu.solve_in_place(&mut y)?;
         let rel_res = woodbury_relative_residual(a, weights, u_cols, rhs, &y)?;
         if rel_res.is_finite() && rel_res <= WOODBURY_FINAL_RES_TOL {
             return Ok(y);
@@ -1823,8 +1914,17 @@ pub fn solve_woodbury(
         ));
     }
 
-    // Attempt fast Woodbury solve: (I + S V^T A^{-1} V) c = S V^T y, x = y - A^{-1} V c
+    // Attempt fast Woodbury solve: y = A^{-1} b, (I + S V^T A^{-1} V) c = S V^T y, x = y - A^{-1} V c.
+    // Base RHS solve runs INSIDE this recoverable closure so systems where A^{-1} b overflows
+    // while (A + V S V^T)^{-1} b is well-conditioned (e.g., A=[2^-1022], u=[1], w=[1], b=[4])
+    // fall through cleanly to the direct QR fallback.
     let fast_attempt = (|| -> Result<Vec<f64>, String> {
+        let mut y = Vec::new();
+        y.try_reserve_exact(n)
+            .map_err(|e| format!("solve_woodbury RHS allocation failed: {e}"))?;
+        y.extend_from_slice(rhs);
+        lu.solve_in_place(&mut y)?;
+
         let mut z_cols: Vec<Vec<f64>> = Vec::new();
         z_cols
             .try_reserve_exact(m)
@@ -2456,9 +2556,10 @@ impl ImkBilinState {
         };
 
         let dth = th_target - self.theta;
-        let th_y0 = p.my0 / p.ke;
-        let dth_tol = 1e-15 * th_y0.max(self.theta.abs());
-        if dth.abs() <= dth_tol {
+        // Return early ONLY for an exactly unchanged rotation (`dth == 0.0`); never suppress
+        // distinct representable increments where `ke * |dth|` can produce a finite moment change
+        // and switch unloading/reloading tangent (e.g., `ke = 2^50`, `theta = 0.25 -> 0.25 - 2^-55`).
+        if dth == 0.0 {
             if reaches_fracture {
                 s.theta = theta_trial;
                 s.moment = 0.0;
@@ -6551,11 +6652,12 @@ pub fn load_catalog_bin<P: AsRef<Path>>(path: P) -> Result<Vec<GroundMotionRecor
 /// Both the small-step RK4 branch (`h < 1e-4`) and the exact piecewise-linear Duhamel
 /// branch (`h >= 1e-4`) use the identical physical forcing sign `f(tau) = -ag(tau)` so
 /// signed `(x, y)` states agree continuously across the branch boundary.
-fn sdof_integrate_dimensionless(
+fn sdof_integrate_dimensionless_inner(
     ag: &[f64],
     dt: f64,
     period: f64,
     zeta: f64,
+    rescale_final_state: bool,
 ) -> Result<(f64, f64, f64), String> {
     if ag.is_empty() {
         return Err("sdof_sa_exact requires non-empty acceleration record".into());
@@ -6741,12 +6843,25 @@ fn sdof_integrate_dimensionless(
     }
     if ag_shift == 0 {
         Ok((xmax, x, y))
-    } else {
+    } else if rescale_final_state {
         let xmax_out = scale_by_pow2_checked(xmax, -ag_shift)?;
         let x_out = scale_by_pow2_checked(x, -ag_shift)?;
         let y_out = scale_by_pow2_checked(y, -ag_shift)?;
         Ok((xmax_out, x_out, y_out))
+    } else {
+        let xmax_out = scale_by_pow2_checked(xmax, -ag_shift)?;
+        Ok((xmax_out, 0.0, 0.0))
     }
+}
+
+#[cfg(test)]
+fn sdof_integrate_dimensionless(
+    ag: &[f64],
+    dt: f64,
+    period: f64,
+    zeta: f64,
+) -> Result<(f64, f64, f64), String> {
+    sdof_integrate_dimensionless_inner(ag, dt, period, zeta, true)
 }
 
 /// Convention string identifying how [`sdof_sa_exact_checked`] evaluates spectral peaks.
@@ -6766,7 +6881,7 @@ pub const SA_CONVENTION_DISCRETE_SAMPLE_MAX: &str = "discrete_sample_time_max";
 /// cancellation-free 28-term Taylor Duhamel transition for `h <= 0.25` and the exact
 /// closed-form Duhamel transition for `h > 0.25`.
 pub fn sdof_sa_exact_checked(ag: &[f64], dt: f64, period: f64, zeta: f64) -> Result<f64, String> {
-    Ok(sdof_integrate_dimensionless(ag, dt, period, zeta)?.0)
+    Ok(sdof_integrate_dimensionless_inner(ag, dt, period, zeta, false)?.0)
 }
 
 /// Centralized fallible intensity scaling: verifies usable samples, positive `dt_s`,
@@ -7663,9 +7778,28 @@ pub fn quantile_sorted(sorted: &[f64], q: f64) -> Option<f64> {
             None
         };
     }
-    let pos = qc * ((n - 1) as f64);
-    let lo = pos.floor() as usize;
-    let hi = pos.ceil() as usize;
+    // Preserve exact product remainder in `pos = qc * (n - 1)` so integer-boundary rounding
+    // (e.g., `q = 1.0/3.0`, `n = 4`, exact `3*q = 1 - 2^-54`) never loses the sub-ULP weight.
+    let (pos_hi, pos_lo) = two_prod(qc, (n - 1) as f64);
+    let mut lo_f = pos_hi.floor();
+    let (mut f_hi, mut f_lo) = two_sum(pos_hi - lo_f, pos_lo);
+    if f_hi < 0.0 || (f_hi == 0.0 && f_lo < 0.0) {
+        lo_f -= 1.0;
+        let (nh, nl) = two_sum(1.0, pos_lo);
+        f_hi = nh;
+        f_lo = nl;
+    } else if f_hi > 1.0 || (f_hi == 1.0 && f_lo >= 0.0) {
+        lo_f += 1.0;
+        let (nh, nl) = two_sum(f_hi - 1.0, f_lo);
+        f_hi = nh;
+        f_lo = nl;
+    }
+    let lo = (lo_f as usize).min(n - 1);
+    let hi = if f_hi == 0.0 && f_lo == 0.0 {
+        lo
+    } else {
+        (lo + 1).min(n - 1)
+    };
     let a = sorted[lo];
     let b = sorted[hi];
     if !a.is_finite() || !b.is_finite() {
@@ -7673,13 +7807,6 @@ pub fn quantile_sorted(sorted: &[f64], q: f64) -> Option<f64> {
     }
     if lo == hi || a == b {
         return Some(a);
-    }
-    let frac = pos - (lo as f64);
-    if frac == 0.0 {
-        return Some(a);
-    }
-    if frac == 1.0 {
-        return Some(b);
     }
     // Scale only by exact powers of two when endpoints approach overflow or subnormal range
     let max_ab = a.abs().max(b.abs());
@@ -7696,22 +7823,26 @@ pub fn quantile_sorted(sorted: &[f64], q: f64) -> Option<f64> {
         let s = pow2_f64(shift);
         (a * s, b * s)
     };
-    let (one_m_hi, one_m_lo) = two_sum(1.0, -frac);
-    let (p1_hi, p1_lo) = two_prod(one_m_hi, sa);
-    let (p2_hi, p2_lo) = two_prod(one_m_lo, sa);
-    let (p3_hi, p3_lo) = two_prod(frac, sb);
-    let mut exp = Vec::with_capacity(8);
-    shewchuk_grow(&mut exp, p1_hi);
-    shewchuk_grow(&mut exp, p1_lo);
-    shewchuk_grow(&mut exp, p2_hi);
-    shewchuk_grow(&mut exp, p2_lo);
-    shewchuk_grow(&mut exp, p3_hi);
-    shewchuk_grow(&mut exp, p3_lo);
+    let (one_m_hi, one_m_lo) = two_sum(1.0, -f_hi);
+    let mut exp = Vec::with_capacity(12);
+    for &(w, x) in &[
+        (one_m_hi, sa),
+        (one_m_lo, sa),
+        (-f_lo, sa),
+        (f_hi, sb),
+        (f_lo, sb),
+    ] {
+        if w != 0.0 && x != 0.0 {
+            let (ph, pl) = two_prod(w, x);
+            shewchuk_grow(&mut exp, ph);
+            shewchuk_grow(&mut exp, pl);
+        }
+    }
     let sum_scaled = shewchuk_sum(&mut exp);
     let val = if shift == 0 {
         sum_scaled
     } else {
-        sum_scaled * pow2_f64(-shift)
+        scale_by_pow2_checked(sum_scaled, -shift).ok()?
     };
     if val.is_finite() {
         let lo_bound = a.min(b);
@@ -10669,5 +10800,83 @@ mod tests {
             mean_sub.to_bits(),
             v_hi.to_bits()
         );
+    }
+
+    #[test]
+    fn test_round6_codex_imk_unload_apply_op_woodbury_norm_sdof_pow2_and_quantile() {
+        // R6 P1 #1: IMKBilin must NOT suppress a distinct representable unloading increment
+        // with ke = 2^50 from theta = 0.25 to next_down(0.25) (Delta M = -0.03125, K = 2^50).
+        let ke_big = pow2_f64(50);
+        let p = ImkBilinParams {
+            ke: ke_big,
+            my0: 1.0,
+            mc_my: 1.1,
+            dp: 0.025,
+            dpc: 0.16,
+            du: 0.4,
+            mres_my: 0.2,
+            lam_s: 1e18,
+            lam_c: 1e18,
+            lam_k: 1e18,
+            c_s: 1.0,
+            c_c: 1.0,
+            c_k: 1.0,
+        };
+        let s0 = ImkBilinState::initial(&p);
+        let (f_plat, k_plat, s1) = s0.eval_trial(&p, 0.25).unwrap();
+        assert!((f_plat - 0.20).abs() < 1e-12 && k_plat == 0.0);
+        let th_rev = (0.25_f64).next_down();
+        let (f_rev, k_rev, _) = s1.eval_trial(&p, th_rev).unwrap();
+        assert!(
+            (f_rev - 0.16875).abs() < 1e-12,
+            "R6 P1 #1 unloading from 0.25 to next_down(0.25) must give M=0.16875 (got {f_rev})"
+        );
+        assert_eq!(k_rev, ke_big, "R6 P1 #1 unloading tangent must equal ke=2^50");
+
+        // R6 P1 #4: BandedLu::apply_operator carries common exponent on extreme-scale x
+        let mut a_ext = BandedMatrix::new(2, 1, 1);
+        a_ext.try_add(0, 0, pow2_f64(900)).unwrap();
+        a_ext.try_add(0, 1, pow2_f64(500)).unwrap();
+        a_ext.try_add(1, 0, pow2_f64(900)).unwrap();
+        a_ext.try_add(1, 1, -pow2_f64(500)).unwrap();
+        let lu_ext = a_ext.factorize_lu().unwrap();
+        let mut y_ext = [0.0; 2];
+        lu_ext.apply_operator(&[0.0, pow2_f64(-700)], &mut y_ext).unwrap();
+        assert_eq!(y_ext[0], pow2_f64(-200));
+        assert_eq!(y_ext[1], -pow2_f64(-200));
+
+        // R6 P1 #5: Woodbury falls back cleanly when A^{-1} b overflows while (A + w*u*u^T)^{-1} b is finite
+        let mut a_tiny = BandedMatrix::new(1, 0, 0);
+        a_tiny.try_add(0, 0, f64::MIN_POSITIVE).unwrap();
+        let lu_tiny = a_tiny.factorize_lu().unwrap();
+        let x_wb = solve_woodbury(&a_tiny, &lu_tiny, &[1.0], &[vec![1.0]], &[4.0]).unwrap();
+        assert_eq!(x_wb, vec![4.0]);
+
+        // R6 P2 #1: Residual certification handles exact identity solve on [f64::MAX, f64::MAX]
+        let mut eye2 = BandedMatrix::new(2, 0, 0);
+        eye2.try_add(0, 0, 1.0).unwrap();
+        eye2.try_add(1, 1, 1.0).unwrap();
+        let lu_eye2 = eye2.factorize_lu().unwrap();
+        let x_max = solve_woodbury(&eye2, &lu_eye2, &[], &[], &[f64::MAX, f64::MAX]).unwrap();
+        assert_eq!(x_max, vec![f64::MAX, f64::MAX]);
+
+        // R6 P2 #2: Scalar sdof_sa_exact_checked succeeds when Sa is representable even if final velocity overflows
+        let big_a = pow2_f64(1023);
+        let sa_big = sdof_sa_exact_checked(&[big_a, -big_a, big_a, -big_a], 0.5, 1.0, 0.0).unwrap();
+        assert!(sa_big.is_finite() && sa_big > 0.5 * big_a);
+
+        // R6 P2 #3: scale_by_pow2_checked single-rounds subnormals without double-rounding
+        let val_p2 = (1.0 + 5.0 * pow2_f64(-52)) * pow2_f64(-64);
+        let scaled_p2 = scale_by_pow2_checked(val_p2, -961).unwrap();
+        assert_eq!(
+            scaled_p2.to_bits(),
+            (1u64 << 49) + 1,
+            "R6 P2 #3 single-rounded subnormal must equal 2^49 + 1 ulps (got {})",
+            scaled_p2.to_bits()
+        );
+
+        // R6 P2 #4: quantile_sorted preserves product remainder on [-2^54, 0, 1, 2] at q = 1/3 -> exact -1.0
+        let q_val = quantile_sorted(&[-pow2_f64(54), 0.0, 1.0, 2.0], 1.0 / 3.0).unwrap();
+        assert_eq!(q_val, -1.0, "R6 P2 #4 exact quantile at q=1/3 must equal -1.0 (got {q_val})");
     }
 }

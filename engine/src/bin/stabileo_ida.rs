@@ -36,7 +36,7 @@ mod native_cli {
     use std::ffi::OsString;
     use std::fmt::Write as _;
     use std::fs::{self, File, OpenOptions, TryLockError};
-    use std::io::{BufWriter, Read, Seek, SeekFrom, Write};
+    use std::io::{BufWriter, Read, Write};
     use std::path::{Component, Path, PathBuf};
     use std::str::FromStr;
     use std::sync::atomic::{AtomicU64, Ordering};
@@ -192,8 +192,13 @@ mod native_cli {
         }
 
         fn commit_durable(self) -> Result<(), String> {
+            let dest_display = self.dest.display().to_string();
             let parent = self.commit_rename_only()?;
-            sync_parent_dir(&parent)?;
+            if let Err(e) = sync_parent_dir(&parent) {
+                return Err(format!(
+                    "COMMITTED_FILE_DIR_SYNC_UNCERTAIN: destination {dest_display} was atomically renamed onto disk and is already visible to readers (do NOT blindly re-run mutating commands), but parent-directory sync failed so crash durability is uncertain: {e}"
+                ));
+            }
             Ok(())
         }
 
@@ -405,12 +410,13 @@ mod native_cli {
     /// Stage a serializable JSON value directly into a newly created temp file next to `dest`,
     /// streaming UTF-8 JSON bytes through a buffered writer + `stabileo-h128v1` hasher with an
     /// explicit byte budget and calling `sync_all` before returning `(staged_handle, digest_hex)`.
-    fn stage_temp_json_with_limit<T: Serialize>(
+    fn stage_temp_json_with_limit_inner<T: Serialize>(
         dest: &Path,
         value: &T,
         max_bytes: Option<u64>,
+        allow_v4_companion: bool,
     ) -> Result<(StagedAtomicFile, String), String> {
-        let fname = validate_output_path(dest, "destination")?;
+        let fname = validate_output_path_inner(dest, "destination", allow_v4_companion)?;
         let parent = dest
             .parent()
             .filter(|p| !p.as_os_str().is_empty())
@@ -456,12 +462,30 @@ mod native_cli {
         ))
     }
 
+    /// Stage JSON enforcing an explicit byte budget (used by bounded-writer unit tests).
+    #[cfg(test)]
+    fn stage_temp_json_with_limit<T: Serialize>(
+        dest: &Path,
+        value: &T,
+        max_bytes: Option<u64>,
+    ) -> Result<(StagedAtomicFile, String), String> {
+        stage_temp_json_with_limit_inner(dest, value, max_bytes, false)
+    }
+
     /// Stage JSON enforcing the symmetric [`MAX_JSON_BYTES`] budget shared with bounded readers.
     fn stage_temp_json<T: Serialize>(
         dest: &Path,
         value: &T,
     ) -> Result<(StagedAtomicFile, String), String> {
-        stage_temp_json_with_limit(dest, value, Some(MAX_JSON_BYTES))
+        stage_temp_json_with_limit_inner(dest, value, Some(MAX_JSON_BYTES), false)
+    }
+
+    /// Internal staging helper exclusively for V4 no-replace immutable companions (`.v4pair-*`).
+    fn stage_temp_json_v4_companion<T: Serialize>(
+        dest: &Path,
+        value: &T,
+    ) -> Result<(StagedAtomicFile, String), String> {
+        stage_temp_json_with_limit_inner(dest, value, Some(MAX_JSON_BYTES), true)
     }
 
     /// Stage `content` into a newly created temp file next to `dest`, syncing file data
@@ -617,8 +641,13 @@ mod native_cli {
     }
 
     /// Validate that an output path is a regular UTF-8 file destination and cannot collide
-    /// with internal sidecar lock, temporary, or identity-probe filenames.
-    fn validate_output_path(path: &Path, label: &str) -> Result<String, String> {
+    /// with internal sidecar lock, temporary, identity-probe, or reserved V4 immutable
+    /// companion (`.v4pair-*`) filenames.
+    fn validate_output_path_inner(
+        path: &Path,
+        label: &str,
+        allow_v4_companion: bool,
+    ) -> Result<String, String> {
         if fs::metadata(path).is_ok_and(|m| m.is_dir()) {
             return Err(format!(
                 "Destination {label} ({}) is an existing directory",
@@ -647,7 +676,17 @@ mod native_cli {
                 path.display()
             ));
         }
+        if !allow_v4_companion && lower.contains(".v4pair-") {
+            return Err(format!(
+                "Destination {label} ({}) collides with reserved immutable V4 companion generation syntax ('.v4pair-')",
+                path.display()
+            ));
+        }
         Ok(fname.to_string())
+    }
+
+    fn validate_output_path(path: &Path, label: &str) -> Result<String, String> {
+        validate_output_path_inner(path, label, false)
     }
 
     /// Reject symlink targets for in-place read-modify-write operations (`append-cgl`) so
@@ -700,20 +739,31 @@ mod native_cli {
     }
 
     /// Acquire an exclusive kernel-managed advisory sidecar lock next to `target`.
+    ///
+    /// Rejects any target aliasing its own sidecar lock (e.g., Unix hard link from
+    /// `.campaign.json.lock` to `campaign.json`), rejects symlinks/non-regular sidecar
+    /// entries, and NEVER truncates or mutates existing sidecar file contents (mutual
+    /// exclusion relies strictly on the kernel advisory lock).
     fn acquire_exclusive_lock(target: &Path) -> Result<ExclusiveLockGuard, String> {
         let lock_path = sidecar_lock_path(target)?;
+        ensure_distinct_paths(target, &lock_path, "lock target", "sidecar lock")?;
         for _attempt in 0..8 {
-            if fs::symlink_metadata(&lock_path).is_ok_and(|m| m.file_type().is_symlink()) {
-                return Err(format!(
-                    "Refusing to acquire sidecar lock on symlink {}",
-                    lock_path.display()
-                ));
+            if let Ok(m) = fs::symlink_metadata(&lock_path) {
+                if m.file_type().is_symlink() || !m.is_file() {
+                    return Err(format!(
+                        "Refusing to acquire sidecar lock on non-regular/symlink entry {}",
+                        lock_path.display()
+                    ));
+                }
             }
-            let mut f = OpenOptions::new()
-                .read(true)
-                .write(true)
-                .create(true)
-                .truncate(false)
+            let mut open_opts = OpenOptions::new();
+            open_opts.read(true).write(true).create(true).truncate(false);
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::OpenOptionsExt;
+                open_opts.mode(0o600);
+            }
+            let f = open_opts
                 .open(&lock_path)
                 .map_err(|e| format!("Failed opening lock {}: {e}", lock_path.display()))?;
             match f.try_lock() {
@@ -729,30 +779,43 @@ mod native_cli {
                 }
             }
 
-            // Standard POSIX flock+unlink race guard: verify the locked fd still refers
-            // to the live directory entry at `lock_path` (not an unlinked prior inode).
+            // Standard POSIX flock+unlink race guard AND post-lock hard-link aliasing guard:
+            // verify the locked fd still refers to the live regular entry at `lock_path` and
+            // NEVER shares an inode with `target`.
             #[cfg(unix)]
             {
                 use std::os::unix::fs::MetadataExt;
                 let fd_meta = f.metadata().map_err(|e| {
                     format!("Failed stating locked fd for {}: {e}", lock_path.display())
                 })?;
+                if !fd_meta.is_file() {
+                    return Err(format!(
+                        "Refusing to hold sidecar lock on non-regular file {}",
+                        lock_path.display()
+                    ));
+                }
                 let path_meta = match fs::symlink_metadata(&lock_path) {
                     Ok(m) => m,
                     Err(_) => continue,
                 };
                 if path_meta.file_type().is_symlink()
+                    || !path_meta.is_file()
                     || fd_meta.dev() != path_meta.dev()
                     || fd_meta.ino() != path_meta.ino()
                 {
                     continue;
                 }
+                if let Ok(target_meta) = fs::symlink_metadata(target) {
+                    if fd_meta.dev() == target_meta.dev() && fd_meta.ino() == target_meta.ino() {
+                        return Err(format!(
+                            "Refusing sidecar lock {}: aliases destination inode {}",
+                            lock_path.display(),
+                            target.display()
+                        ));
+                    }
+                }
             }
 
-            let _ = f.set_len(0);
-            let _ = f.seek(SeekFrom::Start(0));
-            let _ = writeln!(f, "pid={}", std::process::id());
-            let _ = f.sync_all();
             return Ok(ExclusiveLockGuard {
                 path: lock_path,
                 file: Some(f),
@@ -1515,17 +1578,19 @@ mod native_cli {
                                     100.0 * MIN_REF_PUSHOVER_COVERAGE_FRAC
                                 ));
                             }
-                            // Verify pointwise pushover curve parity along covered reference points
+                            // Verify pointwise pushover curve parity along covered reference points,
+                            // counting a point toward descending-branch coverage ONLY when that
+                            // same compared point satisfies the descending-ordinate predicate.
                             let mut max_curve_err_pct = 0.0_f64;
                             let mut compared_pts = 0usize;
-                            let mut compared_post_peak_pts = 0usize;
+                            let mut compared_descending_pts = 0usize;
                             for (&ur, &vr) in ref_u.iter().zip(ref_v.iter()) {
                                 if ur > po_u_end + 1e-9 {
                                     break;
                                 }
                                 compared_pts += 1;
-                                if ur > ref_peak_u + 1e-12 {
-                                    compared_post_peak_pts += 1;
+                                if ur > ref_peak_u + 1e-12 && vr < ref_peak_v {
+                                    compared_descending_pts += 1;
                                 }
                                 let idx = po
                                     .roof_disp_m
@@ -1549,9 +1614,9 @@ mod native_cli {
                                     100.0 * (v_interp - vr).abs() / dcase.pushover_vmax_n;
                                 max_curve_err_pct = max_curve_err_pct.max(err_pct);
                             }
-                            if ref_has_descending && compared_post_peak_pts == 0 {
+                            if ref_has_descending && compared_descending_pts == 0 {
                                 failures.push(format!(
-                                    "{mkey}/{dname}: pushover compared 0 post-peak reference ordinates on descending branch (achieved u={po_u_end:.4} m vs ref peak {ref_peak_u:.4} m)"
+                                    "{mkey}/{dname}: pushover compared 0 post-peak descending reference ordinates (achieved u={po_u_end:.4} m vs ref peak {ref_peak_u:.4} m)"
                                 ));
                             }
                             if max_curve_err_pct > 2.0 {
@@ -2418,6 +2483,12 @@ mod native_cli {
                 path.display()
             ));
         }
+        if !meta.is_file() {
+            return Err(format!(
+                "Refusing in-place update on non-regular special file {} (e.g., FIFO/socket/device/directory)",
+                path.display()
+            ));
+        }
         #[cfg(unix)]
         {
             use std::os::unix::fs::MetadataExt;
@@ -2433,18 +2504,18 @@ mod native_cli {
     }
 
     /// Append/replace Chao-Goel-Lee suites in an existing V2 fixed-7 campaign JSON:
-    /// - Rejects symlink targets upfront so in-place replacement cannot silently sever a symlink.
-    /// - Acquires the kernel-managed advisory exclusive lock on `.{fname}.lock`, guaranteeing
-    ///   strict mutual exclusion and zero lost updates across all cooperating `stabileo_ida` writers.
+    /// - Rejects symlink and non-regular special files (FIFOs, sockets, devices) upfront
+    ///   BEFORE acquiring the lock so a FIFO target cannot block indefinitely under lock.
+    /// - Acquires the kernel-managed advisory exclusive lock on `.{fname}.lock`, rejecting
+    ///   any target aliasing its own sidecar lock and never truncating pre-existing bytes.
     /// - Reads under the symmetric [`MAX_JSON_BYTES`] budget, validates campaign format,
-    ///   constitutive variant (campaign- and suite-level), generation, solver config,
-    ///   `stabileo-h128v1` catalog fingerprint, per-record/regime identity, and cross-section totals.
-    /// - Stages and fsyncs the replacement file BEFORE performing a best-effort pre-commit
-    ///   inode + digest check against out-of-band uncooperative edits (note: POSIX `rename(2)`
-    ///   does not provide kernel-atomic compare-and-swap against external writers that bypass
-    ///   the `.lock` protocol).
+    ///   constitutive variant + `sa_convention` (campaign- and suite-level), generation, solver
+    ///   config, `stabileo-h128v1` catalog fingerprint, per-record/regime identity, and totals.
+    /// - Preserves destination Unix mode bits and stages/fsyncs before pre-commit inode+digest
+    ///   verification; distinguishes post-rename directory-sync uncertainty cleanly.
     fn cmd_append_cgl(catalog_path: &Path, json_path: &Path) -> Result<(), String> {
         reject_symlink_target(json_path, "append-cgl target")?;
+        let _ = capture_regular_file_identity(json_path)?;
         ensure_input_distinct_from_output_and_sidecars(
             catalog_path,
             json_path,
@@ -3039,7 +3110,7 @@ mod native_cli {
     /// directory to `target_path` (returning the clean basename when both live in the same
     /// directory, or an exact relative path `../...` across distinct directories).
     fn manifest_relative_reference(manifest_path: &Path, target_path: &Path) -> Result<String, String> {
-        let target_leaf = validate_output_path(target_path, "manifest target")?;
+        let target_leaf = validate_output_path_inner(target_path, "manifest target", true)?;
         let manifest_parent = manifest_path
             .parent()
             .filter(|p| !p.as_os_str().is_empty())
@@ -3151,7 +3222,8 @@ mod native_cli {
             let imm_static_path = immutable_companion_path(out_static, &pair_gen)?;
             let imm_ref = manifest_relative_reference(out_supp, &imm_static_path)?;
 
-            let (staged_imm_static, imm_digest) = stage_temp_json(&imm_static_path, static_payload)?;
+            let (staged_imm_static, imm_digest) =
+                stage_temp_json_v4_companion(&imm_static_path, static_payload)?;
             if imm_digest != static_digest {
                 return Err(
                     "Non-deterministic static supplement serialization digest mismatch".into(),
@@ -3930,8 +4002,9 @@ mod native_cli {
                 "P1 #15 expected coverage failure when ref curve exceeds achieved drift, got: {err}"
             );
 
-            // R5 P1 #4: Sole post-peak reference point at 1.05 * achieved_end (95.24% >= 90%
-            // displacement coverage, but 0 compared post-peak ordinates on descending branch) MUST FAIL.
+            // R5 P1 #4 + R6 P1 #2: Sole descending reference point beyond achieved_end (even with
+            // an intervening flat plateau point at Vmax) MUST FAIL because 0 descending ordinates
+            // were compared!
             let po_u_end = po.roof_disp_m.last().copied().unwrap();
             let zero_post_peak_oracle = serde_json::json!({
                 "models": {
@@ -3940,8 +4013,8 @@ mod native_cli {
                             "modal": {
                                 "periods_s": m4.modal().periods,
                                 "pushover_Vmax_N": po.v_max_n,
-                                "pushover_roof_m": [0.0, po.v_max_roof_disp_m, 1.05 * po_u_end],
-                                "pushover_Vbase_N": [0.0, po.v_max_n, 0.0],
+                                "pushover_roof_m": [0.0, po.v_max_roof_disp_m, po.v_max_roof_disp_m + 1e-8, 1.05 * po_u_end],
+                                "pushover_Vbase_N": [0.0, po.v_max_n, po.v_max_n, 0.0],
                                 "eq_runs": { "r1": good_eq }
                             }
                         }
@@ -3952,8 +4025,8 @@ mod native_cli {
             fs::write(&p_zero_pp, serde_json::to_string(&zero_post_peak_oracle).unwrap()).unwrap();
             let err_zpp = cmd_verify_oracle(&p_zero_pp, &cat).unwrap_err();
             assert!(
-                err_zpp.contains("compared 0 post-peak reference ordinates"),
-                "R5 P1 #4 expected zero post-peak comparison failure, got: {err_zpp}"
+                err_zpp.contains("compared 0 post-peak descending reference ordinates"),
+                "R6 P1 #2 expected zero descending comparison failure, got: {err_zpp}"
             );
 
             // Pushover without reference curve failing converged_to_target must fail (8st_baseline stops at ~5.28% < 8%)
@@ -4408,19 +4481,26 @@ mod native_cli {
                 serde_json::json!("not_a_number");
             assert!(validate_append_cgl_document(&bad_runs, &cat_a, &fp_a, &doc_path).is_err());
 
-            // Cross-section core_matrix + sensitivity_matrix total_runs overflow rejected upfront
+            // R6 P2 #6: Cross-section core_matrix + sensitivity_matrix total_runs overflow rejected
+            // upfront for the exact overflow reason (all required metadata fields present)
             let mut cross_ovf = valid_doc.clone();
             cross_ovf["core_matrix"]["4st_baseline_modal"]["total_runs"] =
                 serde_json::json!(u64::MAX);
             cross_ovf["sensitivity_matrix"] = serde_json::json!({
                 "sens_1": {
                     "constitutive_variant": IMK_CONSTITUTIVE_VARIANT,
+                    "sa_convention": SA_CONVENTION_DISCRETE_SAMPLE_MAX,
                     "total_runs": 1,
                     "per_record_ids": ["rec1"],
                     "regimes": { "regA": { "n_records": 1 } }
                 }
             });
-            assert!(validate_append_cgl_document(&cross_ovf, &cat_a, &fp_a, &doc_path).is_err());
+            let err_ovf =
+                validate_append_cgl_document(&cross_ovf, &cat_a, &fp_a, &doc_path).unwrap_err();
+            assert!(
+                err_ovf.contains("combined core_matrix + sensitivity_matrix total_runs overflow"),
+                "R6 P2 #6 expected cross-section overflow error, got: {err_ovf}"
+            );
 
             // P1 #22: append-cgl rejects symlink target `latest.json -> campaign.json` without breaking symlink
             fs::write(&doc_path, serde_json::to_string(&valid_doc).unwrap()).unwrap();
@@ -4698,6 +4778,47 @@ mod native_cli {
                     final_mode, 0o600,
                     "R5 P1 #7 replaced campaign file must keep 0o600 permissions (got {:04o})",
                     final_mode
+                );
+
+                // R6 P0 #1: Hard-linking `.campaign.json.lock` to `campaign.json` MUST be rejected
+                // BEFORE any truncation or mutation, preserving campaign bytes verbatim!
+                let camp = dir.path().join("hardlink_camp.json");
+                let camp_bytes = b"{\"meta\":{\"important\":true}}";
+                fs::write(&camp, camp_bytes).unwrap();
+                let camp_lock = sidecar_lock_path(&camp).unwrap();
+                if fs::hard_link(&camp, &camp_lock).is_ok() {
+                    let cat_dummy = dir.path().join("dummy_cat.bin");
+                    write_tiny_catalog(&cat_dummy, &[("rec1", "ev1", "regA", 0.01, &[0.0, 1.0, 0.0])]);
+                    assert!(
+                        acquire_exclusive_lock(&camp).is_err(),
+                        "R6 P0 #1 lock acquisition must reject target hard-linked to its own sidecar lock"
+                    );
+                    assert!(
+                        cmd_append_cgl(&cat_dummy, &camp).is_err(),
+                        "R6 P0 #1 cmd_append_cgl must reject target hard-linked to its own sidecar lock"
+                    );
+                    assert_eq!(
+                        fs::read(&camp).unwrap(),
+                        camp_bytes,
+                        "R6 P0 #1 campaign bytes were truncated or altered by lock acquisition!"
+                    );
+                }
+
+                // R6 P1 #3: Public output validation reserves `.v4pair-*` companion filenames so
+                // a subsequent CLI run cannot overwrite a prior manifest's immutable companion.
+                assert!(
+                    validate_output_path(&comp_path, "out_v4_supp").is_err(),
+                    "R6 P1 #3 validate_output_path must reject reserved .v4pair- companion path {}",
+                    comp_path.display()
+                );
+
+                // R6 P1 #6: Non-regular special file (directory / FIFO) rejected by capture_regular_file_identity
+                let sub_dir = dir.path().join("not_a_regular_file");
+                fs::create_dir(&sub_dir).unwrap();
+                let err_nonreg = capture_regular_file_identity(&sub_dir).unwrap_err();
+                assert!(
+                    err_nonreg.contains("non-regular special file"),
+                    "R6 P1 #6 expected non-regular special file rejection, got: {err_nonreg}"
                 );
             }
         }
