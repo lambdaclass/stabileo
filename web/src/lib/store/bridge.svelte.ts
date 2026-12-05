@@ -5,7 +5,7 @@
  */
 import { designFingerprint, hashString } from './design-fingerprint';
 import { t, tp } from '../i18n';
-import { applyBridge, bridgeData, missingFromModel, type BridgeMap } from '../bridge/apply';
+import { applyBridge, bridgeData, missingFromModel, ownStrands, type BridgeMap } from '../bridge/apply';
 import { uiStore } from './ui.svelte';
 import { analyzeBridge, type BridgeResults } from '../bridge/analysis';
 import { runGlobalSolve } from '../engine/live-calc';
@@ -145,7 +145,7 @@ class BridgeUi {
       const results = await analyzeBridge(spec, data.map, { onProgress: (p) => { if (session === this.session) this.progress = p; } });
       if (session !== this.session) return;
       this.results = results;
-      this.checks = spec.deck.type === 'girders' ? checkGirders(spec, results) : checkDeckLines(spec, results);
+      this.checks = spec.deck.type === 'girders' ? checkGirders(spec, results, ownStrands) : checkDeckLines(spec, results);
       this.resultsFor = sig;
       this.focus = Math.min(this.focus, Math.max(0, this.checks.length - 1));
     } catch (e) {

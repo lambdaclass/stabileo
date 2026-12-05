@@ -7,7 +7,8 @@
 import { modelStore } from '../store/model.svelte';
 import type { GroupMembers } from '../store/model.svelte';
 import { generateBridge, type BridgePlan, type CaseKey, type DesignLine, type Station } from './generate';
-import type { BridgeSpec } from './spec';
+import { girderEnd, type BridgeSpec, type PrestressSpec } from './spec';
+import { PRESTRESSED_KIND, defaultPrestressedBeam, type CaseRole, type PrestressedBeam } from '../prestressed/beam';
 import type { SelfWeightLoad } from '../engine/analysis-settings';
 
 export const BRIDGE_GROUP_KIND = 'bridge';
@@ -59,8 +60,10 @@ export function applyBridge(spec: BridgeSpec, names: CaseNames, groupName: strin
   modelStore.bulkMutate(() => {
     const old = bridgeGroup();
     const previous = (old?.data as unknown as BridgeData | undefined)?.map;
+    const own = removeGirders();
     const kept = previous ? removePrevious(previous, old?.id) : new Map<string, number>();
     map = write(plan, names, kept);
+    writeGirders(spec, map, groupName, own);
     const members: GroupMembers = { elements: map.elements, nodes: map.nodes };
     const data = { spec, map } as unknown as Record<string, unknown>;
     let groupId = old?.id;
@@ -69,6 +72,62 @@ export function applyBridge(spec: BridgeSpec, names: CaseNames, groupName: strin
     modelStore.setAnalysis({ selfWeight: selfWeightWithout(new Set(map.elements), groupId) });
   });
   return map;
+}
+
+const ROLE: Partial<Record<CaseKey, CaseRole>> = { DC1: 'girder', DC2: 'slab', DC3: 'superimposed', DW: 'wearing', PS: 'none', PSLT: 'none', TU: 'none', BR: 'none' };
+
+/** Take out the prestressed girders the last application wrote, returning the strands changed on any of them by `line:span`. */
+function removeGirders(): Map<string, PrestressSpec> {
+  const own = new Map<string, PrestressSpec>();
+  for (const g of [...modelStore.model.groups.values()]) {
+    if (g.kind !== PRESTRESSED_KIND) continue;
+    const b = g.data as unknown as PrestressedBeam | undefined;
+    if (!b?.bridge) continue;
+    if (b.bridge.ownStrands) own.set(`${b.bridge.line}:${b.bridge.span}`, b.prestress);
+    modelStore.removeGroup(g.id);
+  }
+  return own;
+}
+
+/**
+ * Each precast girder over each span as a prestressed girder of the model, so it is listed,
+ * edited and exported as one drawn by hand is, and its members stay its own when split or
+ * renumbered.
+ */
+function writeGirders(spec: BridgeSpec, map: BridgeMap, bridgeName: string, own: Map<string, PrestressSpec>): void {
+  if (spec.deck.type !== 'girders') return;
+  const roles: Record<string, CaseRole> = {};
+  for (const [k, id] of Object.entries(map.cases)) if (id !== undefined) roles[String(id)] = ROLE[k as CaseKey] ?? 'none';
+  const d = spec.deck, end = girderEnd(spec.design);
+  map.lines.forEach((line, li) => {
+    if (line.kind !== 'girder') return;
+    spec.spans.forEach((_, k) => {
+      const members = [...new Set(line.stations.filter((s) => s.span === k).map((s) => s.member))];
+      if (members.length === 0) return;
+      const simple = (j: number) => j === 0 || j === spec.spans.length || !spec.supports[j]!.continuous;
+      const strands = own.get(`${li}:${k}`);
+      const beam: PrestressedBeam = {
+        ...defaultPrestressedBeam(),
+        code: spec.code, girderType: d.girderType, custom: structuredClone(d.custom),
+        fc: d.fcGirder, fci: d.fciGirder, fcDeck: d.fcDeck, slabWidth: line.width, slab: d.slab, haunch: d.haunch,
+        prestress: structuredClone(strands ?? spec.prestress),
+        design: { ...structuredClone(spec.design), endOverhang: end.overhang, bearingLength: end.bearing, endSteel: end.steel },
+        roles, simpleStart: simple(k), simpleEnd: simple(k + 1),
+        bridge: { line: li, span: k, ...(strands ? { ownStrands: true } : {}) },
+      };
+      modelStore.addGroup(`${bridgeName} G${li + 1}-S${k + 1}`, PRESTRESSED_KIND, { elements: members }, { origin: 'derived', data: beam as unknown as Record<string, unknown> });
+    });
+  });
+}
+
+/** The strands of girder `line` over `span` when they were changed on it, not taken from the spec. */
+export function ownStrands(line: number, span: number): PrestressSpec | undefined {
+  for (const g of modelStore.model.groups.values()) {
+    if (g.kind !== PRESTRESSED_KIND) continue;
+    const b = g.data as unknown as PrestressedBeam | undefined;
+    if (b?.bridge?.ownStrands && b.bridge.line === line && b.bridge.span === span) return b.prestress;
+  }
+  return undefined;
 }
 
 const at = (x: number, y: number, z: number) => `${x.toFixed(3)},${y.toFixed(3)},${z.toFixed(3)}`;

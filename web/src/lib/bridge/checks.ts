@@ -18,7 +18,7 @@ import type { BridgeResults, LineResult, Resp, StationResult } from './analysis'
 import { LIVE_LOAD, concreteModulus, reinforcedWeight } from './codes';
 import type { SectionProps } from './girders';
 import { losses, prestressStress, strandAt, transferCamber, type Losses } from './prestress';
-import { STRAND_AREA, girderDims, girderEnd, girderProps, type BridgeSpec } from './spec';
+import { STRAND_AREA, girderDims, girderEnd, girderProps, type BridgeCode, type BridgeSpec, type DesignSpec, type PrestressSpec } from './spec';
 import type { Envelope } from './live-load';
 
 export type CheckKey =
@@ -107,8 +107,22 @@ export function compositeProps(g: SectionProps, b: number, slab: number, haunch:
 
 const beta1 = (fc: number) => Math.max(0.65, Math.min(0.85, 0.85 - (0.05 * (fc - 28)) / 7));
 
+/**
+ * A pretensioned girder over one span, whatever drew it: the girder's section and its flange
+ * widths, the deck strip it carries (width `width`, transformed by the concretes' moduli), the
+ * strands and the design data, and whether each end sits on a simple support (5.8.3.5-2 there).
+ */
+export interface PrecastGirder {
+  code: BridgeCode;
+  g: SectionProps; bt: number; bb: number;
+  fc: number; fci: number; fcDeck: number;
+  slab: number; haunch: number; width: number;
+  prestress: PrestressSpec; design: DesignSpec;
+  simpleStart: boolean; simpleEnd: boolean;
+}
+
 /** γDC and γDW on the side that adds to the live load; Strength I. */
-function strength(spec: BridgeSpec, dc: number, dw: number, ll: number, side: 1 | -1): number {
+function strength(spec: { code: BridgeCode }, dc: number, dw: number, ll: number, side: 1 | -1): number {
   const f = LIVE_LOAD[spec.code].factors.strengthI;
   return (dc * side > 0 ? f.dcMax : f.dcMin) * dc + (dw * side > 0 ? f.dwMax : f.dwMin) * dw + f.ll * ll;
 }
@@ -116,26 +130,41 @@ function strength(spec: BridgeSpec, dc: number, dw: number, ll: number, side: 1 
 const sum = (st: StationResult, r: Resp, keys: Array<'DC1' | 'DC2' | 'DC3' | 'DW'>) => keys.reduce((n, k) => n + (st.dead[k][r] ?? 0), 0);
 const env = (st: StationResult, r: Resp): Envelope => st.ll[r] ?? { max: 0, min: 0 };
 
-export function checkGirders(spec: BridgeSpec, res: BridgeResults): GirderCheck[] {
+export function checkGirders(spec: BridgeSpec, res: BridgeResults, strandsOf: (line: number, span: number) => PrestressSpec | undefined = () => undefined): GirderCheck[] {
   const out: GirderCheck[] = [];
   res.lines.forEach((line, li) => {
     if (line.kind !== 'girder') return;
     spec.spans.forEach((_, k) => {
       const sts = line.stations.filter((s) => s.span === k);
-      if (sts.length >= 2) out.push(checkSpan(spec, line, li, k, sts));
+      if (sts.length < 2) return;
+      const simple = (j: number) => j === 0 || j === spec.spans.length || !spec.supports[j]!.continuous;
+      out.push(checkPrecastGirder(bridgeGirder(spec, line.width, simple(k), simple(k + 1), strandsOf(li, k)), sts, { line: li, span: k, t: line.t }));
     });
   });
   return out;
 }
 
-function checkSpan(spec: BridgeSpec, line: LineResult, li: number, span: number, sts: StationResult[]): GirderCheck {
-  const d = spec.deck, p = spec.prestress, g = girderProps(d), gd = girderDims(d);
-  const fc = d.fcGirder, fci = d.fciGirder, fcd = d.fcDeck;
+/** A girder of the bridge's deck, with the strands of the spec. */
+export function bridgeGirder(spec: BridgeSpec, width: number, simpleStart: boolean, simpleEnd: boolean, prestress: PrestressSpec = spec.prestress): PrecastGirder {
+  const d = spec.deck, gd = girderDims(d);
+  return {
+    code: spec.code, g: girderProps(d), bt: gd.bt, bb: gd.bb,
+    fc: d.fcGirder, fci: d.fciGirder, fcDeck: d.fcDeck, slab: d.slab, haunch: d.haunch, width,
+    prestress, design: spec.design, simpleStart, simpleEnd,
+  };
+}
+
+/** Every check of one girder, at its stations; `sts` from its first bearing to its last. */
+export function checkPrecastGirder(spec: PrecastGirder, sts: StationResult[], at: { line: number; span: number; t: number }): GirderCheck {
+  const p = spec.prestress, g = spec.g, gd = { bt: spec.bt, bb: spec.bb };
+  const fc = spec.fc, fci = spec.fci, fcd = spec.fcDeck;
+  const li = at.line, span = at.span;
+  const line = { width: spec.width, t: at.t };
   const s0 = sts[0]!.s, L = sts[sts.length - 1]!.s - s0;
   const w = reinforcedWeight(fc) * g.a;
   const ls = losses(p, g, fci, (w * L * L) / 8, L);
   const nDeck = concreteModulus(fcd) / concreteModulus(fc);
-  const cp = compositeProps(g, line.width, d.slab, d.haunch, nDeck);
+  const cp = compositeProps(g, line.width, spec.slab, spec.haunch, nDeck);
   const code = LIVE_LOAD[spec.code];
   const sIII = code.factors.serviceIII;
   const lim = {
@@ -198,10 +227,9 @@ function checkSpan(spec: BridgeSpec, line: LineResult, li: number, span: number,
   const developed = (x: number) => positiveStrength(spec, gd.bt, cp, line.width, x, L, ls, db, kappa).fpx;
   const shear = shearChecks(spec, g, gd.bt, cp, sts, L, s0, ls, developed);
   const end = girderEnd(spec.design);
-  const simple = (k: number) => k === 0 || k === spec.spans.length || !spec.supports[k]!.continuous;
   const atEdge = endTension(spec, ls, db, kappa, end, developed(L / 2));
-  for (const [c, k, x] of [[shear[0], span, 0], [shear[shear.length - 1], span + 1, L]] as const) {
-    if (!c || !simple(k)) continue;
+  for (const [c, simple, x] of [[shear[0], spec.simpleStart, 0], [shear[shear.length - 1], spec.simpleEnd, L]] as const) {
+    if (!c || !simple) continue;
     worst('longSteel', atEdge.demand(c.end), atEdge.capacity, s0 + x, 'kN');
   }
   for (const c of shear) {
@@ -229,7 +257,7 @@ function checkSpan(spec: BridgeSpec, line: LineResult, li: number, span: number,
  * have reached that far from the girder's end, and the end bars, against (Vu/φ − 0.5Vs − Vp)·cot θ
  * with the shear at dv. kN.
  */
-function endTension(spec: BridgeSpec, ls: Losses, db: number, kappa: number, end: { overhang: number; bearing: number; steel: number }, fps: number) {
+function endTension(spec: PrecastGirder, ls: Losses, db: number, kappa: number, end: { overhang: number; bearing: number; steel: number }, fps: number) {
   const p = spec.prestress, u = end.overhang + end.bearing / 2, lt = 60 * db;
   const bonded = (STRAND_AREA[String(p.strand)] ?? 140e-6) * p.rows.reduce((n, r) => n + r.count - (u < r.debondLength ? r.debondCount : 0), 0);
   const ld = (kappa * (fps - (2 / 3) * ls.fpe) * db) / 6.895;
@@ -241,11 +269,11 @@ function endTension(spec: BridgeSpec, ls: Losses, db: number, kappa: number, end
 }
 
 /** φMn of the composite section at x, kN·m, with the strands' stress limited where they are not yet developed. */
-function positiveStrength(spec: BridgeSpec, bt: number, cp: CompositeProps, b: number, x: number, L: number, ls: Losses, db: number, kappa: number): { mr: number; fpx: number } {
-  const d = spec.deck, p = spec.prestress;
+function positiveStrength(spec: PrecastGirder, bt: number, cp: CompositeProps, b: number, x: number, L: number, ls: Losses, db: number, kappa: number): { mr: number; fpx: number } {
+  const p = spec.prestress;
   const sx = strandAt(p, L, x);
   if (sx.bonded <= 0) return { mr: 0, fpx: 0 };
-  const fpu = p.fpu, k = 2 * (1.04 - ls.fpy / fpu), fcd = d.fcDeck, hf = d.slab;
+  const fpu = p.fpu, k = 2 * (1.04 - ls.fpy / fpu), fcd = spec.fcDeck, hf = spec.slab;
   const dp = cp.h - sx.yps;
   const b1 = beta1(fcd);
   let c = (sx.bonded * fpu) / (0.85 * fcd * b1 * b + (k * sx.bonded * fpu) / dp);
@@ -269,8 +297,8 @@ function positiveStrength(spec: BridgeSpec, bt: number, cp: CompositeProps, b: n
 }
 
 /** φMn over a continuous pier from the deck's bars, the girder's bottom flange in compression, kN·m. */
-function negativeStrength(spec: BridgeSpec, bb: number, h: number, b: number): number {
-  const As = spec.design.deckSteelNeg * 1e-4 * b, fy = spec.design.fy, fc = spec.deck.fcGirder;
+function negativeStrength(spec: PrecastGirder, bb: number, h: number, b: number): number {
+  const As = spec.design.deckSteelNeg * 1e-4 * b, fy = spec.design.fy, fc = spec.fc;
   const dd = h - 0.06;
   const a = (As * fy) / (0.85 * fc * bb);
   return 0.9 * As * fy * (dd - a / 2) * 1000;
@@ -302,8 +330,8 @@ export function nominalShear(vci: number, vcw: number, vs: number, fc: number, b
 }
 
 /** Vu against φVn (5.8.3.4.3) at dv from each bearing and at every station between. */
-function shearChecks(spec: BridgeSpec, g: SectionProps, bvi: number, cp: CompositeProps, sts: StationResult[], L: number, s0: number, ls: Losses, developed: (x: number) => number): ShearPoint[] {
-  const p = spec.prestress, ds = spec.design, fc = spec.deck.fcGirder, bv = g.bw;
+function shearChecks(spec: PrecastGirder, g: SectionProps, bvi: number, cp: CompositeProps, sts: StationResult[], L: number, s0: number, ls: Losses, developed: (x: number) => number): ShearPoint[] {
+  const p = spec.prestress, ds = spec.design, fc = spec.fc, bv = g.bw;
   const av = (ds.stirrupLegs * Math.PI * (ds.stirrupBar / 1000) ** 2) / 4;
   const xs = sts.map((s) => s.s - s0);
   const interp = (f: (s: StationResult) => number, x: number) => {
@@ -339,7 +367,7 @@ function shearChecks(spec: BridgeSpec, g: SectionProps, bvi: number, cp: Composi
     const vs = (av * ds.fy * dv * cot) / ds.stirrupSpacing;
     const vn = nominalShear(vci, vcw, vs, fc, bv, dv);
     const same = Math.sign(vdc + vdw + (llMax + llMin) / 2) || 1;
-    const vni = Math.min(1.9 * bvi + (av * ds.fy) / ds.stirrupSpacing, 0.3 * Math.min(spec.deck.fcDeck, fc) * bvi, 12.4 * bvi);
+    const vni = Math.min(1.9 * bvi + (av * ds.fy) / ds.stirrupSpacing, 0.3 * Math.min(spec.fcDeck, fc) * bvi, 12.4 * bvi);
     const vsEff = Math.min(vs, vu / 0.9);
     const muPos = Math.max(0, strength(spec, interp((s) => sum(s, 'm', ['DC1', 'DC2', 'DC3']), x), interp((s) => sum(s, 'm', ['DW']), x), interp((s) => env(s, 'm').max, x), 1)) / 1000;
     const tension = muPos / dv + Math.max(0, Math.abs(vu / 0.9 - vp) - 0.5 * vsEff) * cot;
