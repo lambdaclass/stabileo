@@ -1,5 +1,5 @@
 import { en, es, pt, de, fr, tr, hu } from './scalar-viewer-translations';
-import { it, zh, nl } from './scalar-viewer-translations';
+import { it, zh, nl, ru } from './scalar-viewer-translations';
 import { registerFeatureDictionaries } from '../../lib/i18n/store.svelte';
 
 export const scalarViewerTranslations: Record<string, Record<string, string>> = {
@@ -7,6 +7,7 @@ export const scalarViewerTranslations: Record<string, Record<string, string>> = 
   it,
   zh,
   nl,
+  ru,
 };
 
 registerFeatureDictionaries(scalarViewerTranslations);

@@ -12,11 +12,12 @@ import hu from '../../../i18n/locales/hu';
 import itDict from '../../../i18n/locales/it';
 import zh from '../../../i18n/locales/zh';
 import nl from '../../../i18n/locales/nl';
+import ru from '../../../i18n/locales/ru';
 import type { Locale } from '../../../i18n/offered';
 import { asce7Occupancies } from '../live-loads';
 import { PERIOD_PARAMETERS, SYSTEMS } from '../seismic';
 
-const dicts = { es, en, pt, de, fr, tr, hu, it: itDict, zh, nl } satisfies Record<Locale, Record<string, string>>;
+const dicts = { es, en, pt, de, fr, tr, hu, it: itDict, zh, nl, ru } satisfies Record<Locale, Record<string, string>>;
 const here = fileURLToPath(new URL('.', import.meta.url));
 const sources = [join(here, '..'), join(here, '../../../../components/pro/load-codes/asce7')]
   .flatMap((dir) => readdirSync(dir).filter((f) => /\.(ts|svelte)$/.test(f)).map((f) => readFileSync(join(dir, f), 'utf8')));
