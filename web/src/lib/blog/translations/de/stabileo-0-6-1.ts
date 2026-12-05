@@ -28,7 +28,7 @@ const body: PostBody = {
         [
           "SA-2026-064",
           "Hoch",
-          "Cb für Stahl konnte aus einer anderen Kombination oder einem kurzen Abschnitt ohne bekannte Halterungspositionen stammen (#1316, #2088). CIRSOC-301-Nachweise erneut ausführen und Biegetragfähigkeit, Interaktionsausnutzung und maßgebende Kombinationen prüfen."
+          "Cb für Stahl konnte aus einer anderen Kombination oder einem kurzen Abschnitt ohne bekannte Halterungspositionen stammen (#1316, #2088). CIRSOC-301-Nachweise erneut ausführen und Biegetragfähigkeit, Interaktionsausnutzung und maßgebende Kombinationen prüfen. Bei unbekannten Halterungspositionen nahm der Nachweis einen mittig liegenden Abschnitt an und konnte den tatsächlichen ungestützten Abschnitt übergehen. Bis die Halterungspositionen und der Momentenverlauf in diesem Abschnitt für dieselbe Kombination bekannt sind, Cb = 1 verwenden."
         ],
         [
           "SA-2026-065",

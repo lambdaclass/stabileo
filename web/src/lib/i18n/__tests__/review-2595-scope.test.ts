@@ -26,15 +26,15 @@ it.each([
   ['steel.rows.prop.weakInertia.why', /asse debole.*KL\/r.*entrambi/],
   ['generator.notice.bracingWithoutEaveBeams', /rigidezza.*dipende/],
   ['steps.m.virtualWork.what', /reazioni virtuali.*spostamenti imposti/],
-  ['steps.deformation.axialOff', /contributo assiale meccanico.*telaio/],
-  ['steps.m.cuts.help', /estremi.*limiti laterali.*punti stazionari/],
+  ['steps.deformation.axialOff', /lavoro assiale meccanico.*telaio.*lavoro assiale delle aste reticolari/],
+  ['steps.m.cuts.help', /agli estremi dei tratti.*entrambi i lati delle discontinuità.*zeri interni del taglio/],
 ] as const)('known wrong result: #2595 — %s identifies the applicable physical condition', (key, required) => {
   expect(allDictFor('it')[key]).toMatch(required);
 });
 
 it.each([
   ['bars-or-finite-elements', /primo ordine.*reazioni.*risultanti.*rotazioni/],
-  ['bars-or-finite-elements', /17,6%.*previsioni dei due modelli/],
+  ['bars-or-finite-elements', /modello a gusci prevede il 17,6%.*58% in più di quanto preveda il modello a telaio/],
   ['conceptual-side-advanced-tools', /conteggio.*stabilità/],
   ['page-cirsoc', /Flessione e taglio.*certificato del singolo risultato/],
   ['page-cirsoc', /sperimentale fino a una revisione indipendente\. Verifica il certificato del singolo risultato/],
@@ -43,9 +43,9 @@ it.each([
   ['stabileo-0-3-0', /m_x nell’elemento adiacente all’incastro/],
   ['stabileo-0-5-0', /modello 3D originale.*nuovo ritaglio.*risolvi/],
   ['safety-advisories', /sforzo normale combinato con flessione.*criterio 3D corretto/],
-  ['stabileo-0-5-0', /cambio di unità.*unità comuni/],
-  ['when-results-change', /estremità libera.*sovrastimato.*peso proprio.*incastro.*sottostimato/],
-  ['the-determinism-boundary', /equilibrio delle forze verticali/],
+  ['stabileo-0-5-0', /struttura espressa in unità equivalenti.*dopo la conversione in unità fisiche comuni/],
+  ['when-results-change', /sovrastimava il fattore per la compressione crescente verso l’estremità libera.*sottostimava per il peso proprio con compressione maggiore presso l’incastro/],
+  ['the-determinism-boundary', /bilancio delle forze verticali è esatto: ΣRz/],
   ['verificacion-flexion-cirsoc-201', /1,4\/fy.*f'c e fy in MPa/],
   ['verificacion-flexion-cirsoc-201', /forza di compressione.*braccio.*momento nominale/],
   ['the-determinism-boundary', /proprietà dimostrate.*codice verificato/],
@@ -81,7 +81,7 @@ it('known wrong result: #2595 — a jump in computed states leaves snap-through 
 });
 
 it('known wrong result: #2595 — the fracture history admits a new maximum', () => {
-  expect(STRINGS.it.hybridModel).toMatch(/Hₙ = max\(Hₙ₋₁, ψₙ\).*H₀ = 0/);
+  expect(STRINGS.it.hybridModel).toMatch(/Hₙ = max\(Hₙ₋₁, ψₙ⁺\).*H₀ = 0/);
 });
 
 it.each([['L’AI di PRO è in beta', false], ['L’AI DI PRO È IN BETA', false], ['PRO È IN BETA', true]] as const)(
@@ -95,14 +95,14 @@ it.each([
   ['pt', 'eixo de flexão', 'provisória'], ['de', 'Biegeachse', 'vorläufig'],
   ['fr', 'axe de flexion', 'provisoire'], ['tr', 'eğilme eksenine', 'geçici'],
   ['hu', 'hajlítási tengelyre', 'ideiglenes'], ['it', 'asse di flessione', 'provvisoria'],
-  ['zh', '弯曲轴', '暂定'],
+  ['zh', '弯曲轴', '暂定'], ['nl', 'buigas', 'voorlopig'],
 ] as const)('known wrong result: #2595 — %s identifies the F.4 symmetry axis and provisional Case 17 limit', (locale, axis, provisional) => {
   const dictionary = allDictFor(locale);
   expect(dictionary['c301.f.f4Rpc']).toContain(axis);
   expect(dictionary['steel.b41.c17']).toContain(provisional);
 });
 
-it.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh'] as const)(
+it.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'nl', 'zh'] as const)(
   'known wrong result: #2595 — %s converts rupture force and caps both buckling branches', locale => {
     const dictionary = allDictFor(locale);
     for (const [key, result] of [['steel.tc.calc.yield', 'phiPn'], ['steel.tc.calc.rupture', 'phiPn'],
@@ -116,7 +116,13 @@ it.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh'] as const)(
   },
 );
 
-it.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh'] as const)(
+it.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'nl', 'zh'] as const)(
+  '%s substitutes the nominal shear with the 0.6 factor of CIRSOC 301 G.2.1', locale => {
+    expect(allDictFor(locale)['c301.g.vn']).toMatch(/= 0[.,]6·\{Fy\}·\{Aw\}·\{Cv\}( × |·)10⁻³ = \{Vn\} kN/);
+  },
+);
+
+it.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'nl', 'zh'] as const)(
   'known wrong result: #2595 — %s reports the engine default for torsional length', locale => {
     expect(allDictFor(locale)['steel.e4.evaluatedI']).toContain('Lz = L');
   },
@@ -129,6 +135,18 @@ function checkArcExamples(note: string) {
   expect(note).toMatch(/Per il carico sulla prima metà della lunghezza d’arco in \(0,96; 0\) lo scatto/);
 }
 
+it('every Italian Fehér string writes decimals with a comma and numeric pairs as (a; b)', () => {
+  const text = JSON.stringify(feher.it).replace(/Sezion[ei] \d\.\d|arXiv:[\w.]+/g, '');
+  expect(text).not.toMatch(/\d\.\d/);
+  expect(text).not.toMatch(/\(\d[\d,]*, \d/);
+});
+
+it('the Italian Fehér open note writes decimals with a comma and pairs as (a; b)', () => {
+  expect(summary.it.openNote).not.toMatch(/\d\.\d/);
+  expect(summary.it.openNote).toContain('(0,64; 1,16)');
+  expect(summary.it.openNote).not.toMatch(/\(\d[\d,]*, /);
+});
+
 it('known wrong result: #2595 — repeating the arc length in one example cannot qualify the other', () => {
   const phrase = 'prima metà della lunghezza d’arco';
   const wrong = summary.it.openNote.replace('Per il carico sulla ' + phrase, 'Per il carico a metà campata').replace(phrase, phrase + ', ' + phrase);
@@ -137,4 +155,10 @@ it('known wrong result: #2595 — repeating the arc length in one example cannot
 
 it('known wrong result: #2595 — a switch of branch does not establish an impossible snap', () => {
   expect('La soluzione cambia ramo impossibile').not.toMatch(possibleSnap);
+});
+
+it('the Italian classroom post speaks of licences to manage, not of dismissing anyone', () => {
+  const text = readFileSync(new URL('../../blog/translations/it/conceptual-side-advanced-tools.ts', import.meta.url), 'utf8');
+  expect(text).toContain('non servono licenze');
+  expect(text).not.toContain('licenziare');
 });

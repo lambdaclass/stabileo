@@ -2,7 +2,7 @@ import type { PostBody } from '../../types';
 
 const body: PostBody = {
   "title": "Bredt ou Saint-Venant : quelle théorie de la torsion s'applique, et ce que coûte un mauvais choix",
-  "excerpt": "Trois formules, une section, trois valeurs différentes. Celle qui s'applique dépend de la paroi ; quand deux s'appliquent à la fois, Bredt donne une valeur trop faible de 2 à 15 %.",
+  "excerpt": "Pour les quatre tubes circulaires du tableau, Bredt sous-estime le maximum exact à la face extérieure τₒ. La comparaison avec la moyenne dans l’épaisseur change la valeur de référence. Le cas à 15 % sort de l’hypothèse de paroi mince.",
   "blocks": [
     {
       "k": "p",
@@ -10,7 +10,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Jusque-là, rien qui ne figure dans n'importe quel manuel. Ce qu'on explique rarement, c'est ce qui se passe quand deux des trois s'appliquent à la même section : elles donnent des réponses différentes, et l'écart va toujours dans le même sens."
+      "t": "Pour un tube circulaire Saint-Venant et Cauchy coïncident. Bredt peut sous-estimer le pic extérieur et surestimer la moyenne dans l’épaisseur."
     },
     {
       "k": "h",
@@ -20,8 +20,8 @@ const body: PostBody = {
       "k": "ul",
       "items": [
         "Cauchy, τ = T·r / Iₚ. Uniquement pour les sections circulaires, et là elle est exacte : c'est le seul cas où les sections planes restent planes. La contrainte croît linéairement avec le rayon, d'un minimum sur la face intérieure à un maximum sur la face extérieure.",
-        "Bredt, τ = T / (2·Aₘ·t). Pour les sections fermées à parois minces. Le moment de torsion est repris par un flux de cisaillement qui circule autour de l'aire enfermée. Aₘ est l'aire délimitée par la ligne moyenne de la paroi, et non par sa face extérieure ; confondre les deux est une erreur courante.",
-        "Saint-Venant, τ = T·t / J avec J = (1/3)·Σb·t³. Pour les sections ouvertes à parois minces. Faute de contour fermé, le flux doit revenir sur lui-même dans l'épaisseur, ce qui explique que l'épaisseur apparaisse au cube."
+        "Bredt, τ = T / (2·Aₘ·t). Pour une cellule fermée unique à paroi mince ; une section multicellulaire exige le flux de cisaillement de chaque cellule. Le moment de torsion est repris par un flux de cisaillement qui circule autour de l'aire enfermée. Aₘ est l'aire délimitée par la ligne moyenne de la paroi, et non par sa face extérieure ; confondre les deux est une erreur courante.",
+        "Saint-Venant, τmax ≈ |T|·t / J avec J = (1/3)·Σb·t³. Pour les sections ouvertes à parois minces. Faute de contour fermé, le flux doit revenir sur lui-même dans l'épaisseur, ce qui explique que l'épaisseur apparaisse au cube."
       ]
     },
     {
@@ -30,11 +30,11 @@ const body: PostBody = {
     },
     {
       "k": "h",
-      "t": "Quand deux s'appliquent, elles ne concordent pas"
+      "t": "Maximum extérieur et moyenne dans l’épaisseur"
     },
     {
       "k": "p",
-      "t": "Prenons un tube circulaire. Cauchy s'applique et est exacte. Bredt s'applique aussi : la paroi est fermée et un flux de cisaillement en fait le tour. Mais Bredt suppose une contrainte constante dans l'épaisseur, alors que chez Cauchy elle croît avec le rayon. Bredt donne donc la moyenne, et Cauchy le maximum."
+      "t": "Dans un tube circulaire, le cisaillement exact croît linéairement avec le rayon. Bredt approche la moyenne dans une paroi mince. Le tableau compare cette estimation à la contrainte exacte sur la face extérieure, τₒ."
     },
     {
       "k": "table",
@@ -78,7 +78,7 @@ const body: PostBody = {
     },
     {
       "k": "quote",
-      "t": "L'erreur a toujours le même signe : Bredt donne une valeur trop faible."
+      "t": "Pour t/rₘ = 0,50 : Bredt/τₒ = 0,85 et Bredt/τmoyenne = 1,0625."
     },
     {
       "k": "p",
@@ -128,7 +128,7 @@ const body: PostBody = {
     },
     {
       "k": "note",
-      "t": "Un autre terme est souvent oublié : le gauchissement. Lorsqu'une section ouverte ne peut pas gauchir librement, parce qu'elle est encastrée ou parce que le moment de torsion varie le long de la barre, une torsion de gauchissement s'ajoute à la torsion de Saint-Venant. L'ignorer conduit aussi à une sous-estimation."
+      "t": "Le gauchissement empêché peut produire des contraintes normales longitudinales et redistribuer le cisaillement."
     },
     {
       "k": "h",
@@ -153,9 +153,9 @@ const body: PostBody = {
     {
       "k": "ol",
       "items": [
-        "La paroi forme-t-elle un circuit fermé ? Bredt, avec Aₘ mesurée sur la ligne moyenne.",
+        "La paroi forme-t-elle une seule cellule fermée à paroi mince ? Bredt, avec Aₘ mesurée sur la ligne moyenne. Une section multicellulaire exige le flux de cisaillement de chaque cellule.",
         "Est-elle ouverte ? Saint-Venant, et l'épaisseur intervient au cube : la paroi la plus épaisse est déterminante.",
-        "Est-elle circulaire ? Cauchy, et elle est exacte. Si vous utilisez aussi Bredt, attendez-vous à une valeur trop faible.",
+        "Section circulaire ? Utilisez la solution circulaire exacte. Comparez la valeur de Bredt à la contrainte au point à vérifier.",
         "Le gauchissement est-il empêché ? Alors Saint-Venant seule ne suffit pas."
       ]
     },

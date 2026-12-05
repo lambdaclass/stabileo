@@ -10,7 +10,7 @@ const words: Translations = {
   'steps.m.displacement.opt.releasedUnknown.help': 'Kapalıyken mafsallı bağlanan bir çubuk (bir mafsal veya yalnızca o çubuğun ulaştığı mafsallı bir mesnet) diğer ucunda azaltılmış 3EI/L rijitliğiyle alınır (iki ucu da mafsallıysa eğilme rijitliği yoktur) ve o dönme sisteme girmez. Açıkken o dönme bir bilinmeyen daha olur, çubuk 4EI/L ve 2EI/L değerlerini korur ve o ucun denklemi momentini verilen değere eşitler: orada bir kuvvet çifti yoksa sıfır. Sonuçlar aynıdır, yalnızca bilinmeyen sayısı artar.',
 
   'course.kinematics.req.coupleAtPin': '{n} düğümüne bütün çubuklar mafsallı bağlanıyor ve orada bir moment etkiyor: onu hiçbir şey dengelemiyor. Momenti kaldırın veya bağlantılardan birini rijit yapın.',
-  'course.kinematics.req.imposedRigid': 'Eksenel rijit çubuklarla mesnet çökmeleri veya ısıl uzama bir çubuğun boyunun değişmesini gerektirirdi. Çözmek için Eksenel rijitliği dahil et seçeneğini açın.',
+  'course.kinematics.req.imposedRigid': "Dayatılan yer değiştirmeler eksenel rijit çubukların (u_j − u_i)·n = αΔTL koşuluyla uyumsuzdur. Eksenel rijitliği hesaba katın.",
   'course.kinematics.req.mechanism': 'Bu varsayımlarla yapı bir mekanizmadır: düğümlerin öyle bir yer değiştirmesi var ki ona hiçbir çubuk, pandül çubuk veya yay karşı koymuyor. Eksenel rijitliği dahil et seçeneğini deneyin veya mesnetleri kontrol edin.',
   'course.kinematics.req.inclined': '{n} düğümündeki mesnet eğik; bu yöntem x ve z doğrultusundaki mesnetlerle çalışır.',
   'course.kinematics.req.noUnknowns': 'İndirgenmiş sistemde bağımsız kinematik bilinmeyen yok: tuttuğu her dönme ve öteleme tutulmuştur. O zaman 0 durumu (mafsallı uçlar zaten serbest bırakılmış ankastrelik kuvvetleri) zaten çözümdür, iki ucu ankastre bir kirişte olduğu gibi, ve bu yöntemin kuracağı denklem yoktur. Mafsallı uçların dönmeleri sıfır değildir: serbest bırakılan her çubuğun kendi çözümünden bulunur. Onları adım adım çözülmüş görmek için Mafsallı uçların dönmeleri bilinmeyen olsun seçeneğini açın.',
@@ -128,7 +128,7 @@ const words: Translations = {
   'course.kinematics.dsm.rigid.conditionsCaption': 'Sabit boy koşulları',
   'course.kinematics.dsm.rigid.dependent': 'Bağımlı yer değiştirmeler',
   'course.kinematics.dsm.rigid.tCaption': 'u_f = u⁰ + T·q: her serbest serbestlik derecesi bağımsızlar cinsinden. u⁰ mesnet çökmelerinden ve ısıl uzamalardan gelir; bunlar yoksa sıfırdır.',
-  'course.kinematics.dsm.rigid.reduce': 'u_f = u⁰ + T·q ifadesini K_ff·u_f = F içine koyup Tᵀ ile çarpmak, kuvvetlerin her bağımsız yer değiştirmedeki virtüel işidir. Rijit çubukların EA/L terimleri, mekanik uzamaları sıfır olduğu için düşer: geriye yalnızca ısıl uzama αΔTL kalır.',
+  'course.kinematics.dsm.rigid.reduce': "u_f = u⁰ + T·q ifadesini K_ff·u_f = F içine koyup Tᵀ ile çarpmak, kuvvetlerin her bağımsız yer değiştirmedeki virtüel işidir. Her uzamaz çubuk için (δu_j − δu_i)·n = 0 ⇒ Tᵀ K_ax T = 0; burada K_ax bu çubukların EA/L eksenel rijitliğidir; uzayabilen çubuklar indirgenmiş matriste EA/L katkılarını korur. Rijit çubuklarda yalnızca ısıl uzama αΔTL kalır.",
   'course.kinematics.dsm.rigid.kCaption': 'İndirgenmiş matris K* = Tᵀ·K_ff·T.',
   'course.kinematics.dsm.rigid.fCaption': 'İndirgenmiş yükler F* = Tᵀ·(F − K_ff·u⁰).',
   'course.kinematics.dsm.rigid.solve': 'K*·q = F* çözülür ve bütün serbestlik dereceleri u_f = u⁰ + T·q ile bulunur.',

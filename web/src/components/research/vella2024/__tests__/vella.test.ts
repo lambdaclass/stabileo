@@ -432,3 +432,13 @@ it.each(Object.entries(snapCard))('%s states the measured fast gain', (locale, c
   expect(paperClaims(translations[locale], transition.passed).missed).toContain(translations[locale].transitionClaim);
   expect(translations[locale].transitionClaim).toContain('A = 2');
 });
+
+it.each(['nl', 'it'] as const)('known wrong result: #2613 — %s readers receive the published snap experiment and its limits', async locale => {
+  const { researchLocales } = await import('../../../../lib/i18n/research-routes');
+  expect(researchLocales('/research/mechanics/vella-2024')).toContain(locale);
+  const copy = translations[locale];
+  expect(copy.title).toBe(locale === 'nl' ? 'Hoe de ontlastingssnelheid de asymmetrie bij doorslag beïnvloedt' : 'Come la velocità di rilascio influenza l’asimmetria nello scatto');
+  expect(paperClaims(copy, false).missed).toContain(copy.transitionClaim);
+  expect(copy.summary.symmetric).toBe('A < 2');
+  expect(copy.summary.asymmetric).toBe('A ≥ 2');
+});

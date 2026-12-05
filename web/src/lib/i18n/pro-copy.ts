@@ -1,6 +1,6 @@
 /** Plain TypeScript with no import from the store, so Playwright can load it in Node. */
 
-export type CopyLocale = 'es' | 'en' | 'pt' | 'de' | 'fr' | 'tr' | 'hu' | 'it' | 'zh';
+export type CopyLocale = 'es' | 'en' | 'pt' | 'de' | 'fr' | 'tr' | 'hu' | 'it' | 'zh' | 'nl';
 
 const UNFINISHED: Record<CopyLocale, RegExp> = {
   es: /desarrollo|\bbeta\b/i,
@@ -12,6 +12,7 @@ const UNFINISHED: Record<CopyLocale, RegExp> = {
   hu: /fejlesztés alatt|fejlesztési fázis|fejleszt(jük|ik)\b|\bb[eé]t[aá](?:ban\b|verzió|változat|\b)/i,
   it: /\b(?:in (?:(?:corso|fase) di )?sviluppo|sviluppando\s+(?:(?:il piano|la modalità|la versione)\s+)?(?:Stabileo\s+)?PRO|in via di sviluppo|beta)\b/i,
   zh: /开发中|正在开发|开发阶段|测试版|\b[Bb]eta\b/,
+  nl: /in ontwikkeling\b|ontwikkelfase|wordt\s+(?:(?:nog|momenteel|verder|volop|nu|steeds)\s+)*ontwikkeld|\bb[eè]ta(?:versie|fase|product)?\b/i,
 };
 
 const DESIGN_OR_AI: Record<CopyLocale, RegExp> = {
@@ -24,9 +25,10 @@ const DESIGN_OR_AI: Record<CopyLocale, RegExp> = {
   hu: /[Mm]éretez|[Vv]asal|[Rr]észletez|[Mm]esterséges intelligenci|\b(MI|AI)\b/,
   it: /dimensionament|progettazione|progetto (?:secondo norma(?:tiva)?|normativo)|armatur/i,
   zh: /设计|配筋|详图|人工智能|\bAI\b/,
+  nl: /ontwerp|dimensioneren|dimensionering|wapening|detaillering|kunstmatige intelligentie|\b(AI|KI)\b/i,
 };
 
-const italianAISubject = String.raw`(?:\b(?:modulo|assistente|strument[oi]|funzion[ei])\s+(?:AI|IA)|\bl[’'](?:AI|IA)|\bintelligenza artificiale|\bIA\b)`;
+const italianAISubject = String.raw`(?:\b(?:modulo|chatbot|chat|assistente|strument[oi]|funzion[ei])\s+(?:AI|IA)|\bl[’'](?:AI|IA)|\bintelligenza artificiale|\bIA\b)`;
 const aiModifier = String.raw`(?:\s+(?:di PRO|integrat[oaie]|per (?:il|la|lo) \p{L}+))*`;
 const designSubject = String.raw`(?:progetto (?:secondo norma(?:tiva)?|normativo)|dimensionamento(?:\s+dell[’']acciaio)?|progettazione|armatur[ae])`;
 const article = String.raw`(?:(?:il|la|lo|gli|le)\s+|l[’'])?`;
@@ -34,7 +36,7 @@ const subject = article + '(?:' + italianAISubject + '|' + designSubject + ')';
 const exemptSubject = subject + '(?:\\s+e\\s+' + subject + ')*';
 const modifiers = aiModifier + String.raw`(?:\s+in (?:PRO|Stabileo))?(?:\s*\((?:(?:AI|IA)|intelligenza artificiale|armature, dettagli costruttivi e (?:unioni|collegamenti)|opzionale|facoltativ[oa])\))?(?:\s+si attiva a parte ed)?`;
 const beforeClaim = new RegExp(String.raw`(?:^|[.!?;:",]|\bin PRO\s+)\s*` + exemptSubject + modifiers +
-  String.raw`[,(]?\s*(?:(?:è|sono|ancora|attualmente|in|versione)\s+)*$`, 'iu');
+  String.raw`[,(]?\s*(?:(?:è|sono|resta|ancora|attualmente|in|versione)\s+)*$`, 'iu');
 const afterClaim = new RegExp('^\\s+' + exemptSubject + String.raw`(?=\s*(?:[.!?;:",]|$))`, 'iu');
 
 const italianPredicates = new RegExp(UNFINISHED.it.source, 'gi');
@@ -46,6 +48,12 @@ function allItalianClaimsExempt(sentence: string): boolean {
     if (!beforeClaim.test(before) && !afterClaim.test(after)) return false;
   }
   return true;
+}
+
+function followsItalianProHeading(previous: string, clause: string): boolean {
+  if (previous !== 'PRO:' && !previous.endsWith(' PRO:')) return false;
+  const lower = clause.toLocaleLowerCase('it');
+  return ['il piano', 'la modalità', 'la versione'].some(subject => lower.startsWith(subject + ' '));
 }
 
 function sentences(text: string): string[] {
@@ -63,7 +71,9 @@ function sentences(text: string): string[] {
  * sentences that name PRO do.
  */
 export function unfinishedProClaims(text: string, locale: CopyLocale, { aboutPro }: { aboutPro: boolean }): string[] {
-  return sentences(text).filter(
-    (s) => UNFINISHED[locale].test(s) && !(locale === 'it' ? allItalianClaimsExempt(s) : DESIGN_OR_AI[locale].test(s)) && (aboutPro || /\bPRO\b/.test(s)),
+  const clauses = sentences(text);
+  return clauses.filter(
+    (s, index) => UNFINISHED[locale].test(s) && !(locale === 'it' ? allItalianClaimsExempt(s) : DESIGN_OR_AI[locale].test(s) && !(locale === 'nl' && /\b(?:het\s+)?PRO(?:-abonnement|-pakket|-lidmaatschap)?\s+(?:voor|met)\s+[^.!?;]+?\s+(?:is|wordt|blijft)\b/i.test(s))) && (aboutPro || /\bPRO\b/.test(s) ||
+        (locale === 'it' && followsItalianProHeading(clauses[index - 1] ?? '', s))),
   );
 }

@@ -11,7 +11,7 @@
 
   mount(ContextMenu, { target: document.querySelector('#menu') });
   const turns = [];
-  for (const locale of ['en', 'zh', 'it']) {
+  for (const locale of ['en', 'zh', 'it', 'nl']) {
     await ensureLocale(locale);
     await setLocale(locale);
     for (const mode of ['2d', '3d', 'pro', 'edu']) {
@@ -20,10 +20,10 @@
         uiStore.axisConvention3D = hand;
         for (const arrow of ['↻', '↺']) {
           modelStore.clear();
-          const left = modelStore.addNode(3, 2, 0);
-          const right = modelStore.addNode(5, 2, 0);
-          const top = modelStore.addNode(2, 3, 0);
-          const bottom = modelStore.addNode(6, 1, 0);
+          const left = modelStore.addNode(3, 2, mode === '3d' || mode === 'pro' ? 1 : 0);
+          const right = modelStore.addNode(5, 2, mode === '3d' || mode === 'pro' ? 2 : 0);
+          const top = modelStore.addNode(2, 3, mode === '3d' || mode === 'pro' ? 3 : 0);
+          const bottom = modelStore.addNode(6, 1, mode === '3d' || mode === 'pro' ? 4 : 0);
           uiStore.setSelection(new Set([left, right, top, bottom]), new Set());
           uiStore.contextMenu = { x: 0, y: 0 };
           await tick();

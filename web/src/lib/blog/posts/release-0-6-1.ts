@@ -41,7 +41,7 @@ export const release061: Post = {
             [
               "SA-2026-064",
               "High",
-              "Steel Cb could come from another combination or an unlocated short unbraced span (#1316, #2088). Re-run CIRSOC 301 steel checks and review flexural capacity, interaction utilization and governing combinations."
+              "Steel Cb could come from another combination or an unlocated short unbraced span (#1316, #2088). Re-run CIRSOC 301 steel checks and review flexural capacity, interaction utilization and governing combinations. Without the brace positions the check assumed a centered interval and could miss the actual unbraced segment. Use Cb = 1 until the brace positions and the moment diagram for that segment in the same combination are known."
             ],
             [
               "SA-2026-065",
@@ -257,7 +257,7 @@ export const release061: Post = {
             [
               "SA-2026-064",
               "Alta",
-              "El Cb del acero podía proceder de otra combinación o de un tramo corto sin posiciones de arriostramiento conocidas (#1316, #2088). Repetí las verificaciones CIRSOC 301 y revisá capacidad a flexión, utilización de la interacción y combinaciones determinantes."
+              "El Cb del acero podía proceder de otra combinación o de un tramo corto sin posiciones de arriostramiento conocidas (#1316, #2088). Repetí las verificaciones CIRSOC 301 y revisá capacidad a flexión, utilización de la interacción y combinaciones determinantes. Sin las posiciones de los arriostramientos, la verificación suponía un intervalo centrado y podía pasar por alto el tramo real. Usá Cb = 1 hasta conocer los arriostramientos y el diagrama de momentos de ese tramo para la misma combinación."
             ],
             [
               "SA-2026-065",
@@ -473,7 +473,7 @@ export const release061: Post = {
             [
               "SA-2026-064",
               "Alta",
-              "O Cb do aço podia vir de outra combinação ou de um trecho curto sem posições conhecidas dos travamentos (#1316, #2088). Refaça as verificações CIRSOC 301 e revise capacidade à flexão, utilização da interação e combinações determinantes."
+              "O Cb do aço podia vir de outra combinação ou de um trecho curto sem posições conhecidas dos travamentos (#1316, #2088). Refaça as verificações CIRSOC 301 e revise capacidade à flexão, utilização da interação e combinações determinantes. Sem as posições dos travamentos, a verificação supunha um intervalo centralizado e podia deixar de avaliar o trecho real. Use Cb = 1 até conhecer os travamentos e o diagrama de momentos desse trecho na mesma combinação."
             ],
             [
               "SA-2026-065",
