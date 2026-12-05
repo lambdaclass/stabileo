@@ -33,6 +33,15 @@ reopens with the 25 mm it was designed with, stated in its design data, so its r
 the corpus's footing model, opened from its saved file, keeps its snapshot. A new footing takes 55 mm; footings
 already in a project keep the cover they were placed with.
 
+The design run does move verdicts. On the 408-member flagship (`rc-design-frame`, Design all,
+lateral role not declared) the run verifies 233 members at 30 mm, 276 at 25 mm: 59 verified
+members are now refused (search exhausted on anchorage, or unsupported on anchorage, congestion,
+minimum steel or an unsupported check) and 16 refused members now verify. Search exhausted goes
+from 42 to 53 and unsupported from 77 to 109; the 13 biaxial proposals stay proposals, and 10 of
+them now read fail because their bars no longer pass the saved column cages. No verified member
+fails its own steel against those cages. Every one of the 122 members that moves, moves on the
+cover alone (same run at 25 mm: 276/42/77).
+
 **What to re-check:** concrete projects that never set their covers in the design data.
 
 The defaults, the panel's minimum covers and this entry follow one build test (`tableCovers` in
