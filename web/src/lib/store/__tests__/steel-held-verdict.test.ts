@@ -91,6 +91,7 @@ describe('a steel member held by its CIRSOC 301 check', () => {
   });
 
   it('a limit state not evaluated (a tube with a slender web in flexure): held, the clause named in the reason', () => {
+    expect(tipDeflection(2, 1.7e-5)).toBeLessThan(CANTILEVER_LIMIT);
     expect(tipDeflection(2, 3.65e-5)).toBeLessThan(CANTILEVER_LIMIT);
     const e = beam({ name: 'RHS 400x100x2', a: 19.8e-4, iy: 3.65e-5, iz: 4.13e-6, h: 0.4, b: 0.1, tw: 0.002, tf: 0.002, j: 1.0e-5, shape: 'RHS' }, 2);
     const v = verificationStore.memberVerdict(e);

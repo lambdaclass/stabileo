@@ -181,7 +181,7 @@ fn interpolate(st: &[MemberBucklingStation], x: f64) -> [f64; 3] {
     if x >= last.x { return f(last); }
     let j = st.partition_point(|p| p.x <= x);
     let (a, b) = (&st[j - 1], &st[j]);
-    let t = if b.x > a.x { (x - a.x) / (b.x - a.x) } else { 0.0 };
+    let t = (x - a.x) / (b.x - a.x);
     let (fa, fb) = (f(a), f(b));
     [0, 1, 2].map(|i| fa[i] + t * (fb[i] - fa[i]))
 }
