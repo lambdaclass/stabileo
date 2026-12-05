@@ -15593,6 +15593,19 @@ const tr: Translations = {
   "wind.pressure.triangularCentroidUnsupported": "Üçgen rüzgâr taşıyıcıları rüzgâr yönüne göre simetrik olmalıdır; bu paylaşım izdüşüm basıncının ağırlık merkezini koruyamadığı için diğer üçgen planlar desteklenmez.",
   "wind.pressure.carrierPartitionUnresolved": "Bu çubuklar için fiziksel rüzgâr yük alanı paylaşımı belirlenemiyor.",
   "wind.other.minimumSignCase": "Rüzgâr {dir}, dolu levha asgari yükü {c} (§4.8)",
+  'pro.deflBasisRefused': "Sehimler doğrulanmadı ({names}): {reason}",
+  'verdict.project.held.deflectionUnverified': '{n} tanesinde sehim doğrulanamadı',
+  "caseSum.unsolved": "Bu yükleme durumlarının kendi sonucu yok: {cases}. Bunları hesaba dahil edip yeniden hesaplayın",
+  "caseSum.notSummed": "Motor, {cases} yükleme durumlarını toplamayı reddetti: {reason}",
+  "caseSum.noResult": "motor toplam için sonuç döndürmedi",
+  "caseSum.composite": "Bu yük durumları hesaplanmış bir sonuca yalnızca başka yükler, başka katsayılar veya aynı durumu iki kez alan bileşik durumlar üzerinden ulaşıyor, bu yüzden kullanım toplamları oluşturulamıyor: {cases}. Her birini aynı türden durumlarla birlikte katsayı 1 ile tek bir bileşik duruma alın",
+  "caseSum.compositeLoads": "Bu bileşik durumların kendi yükleri var ve ayrıca ayrı hesaplanan durumları da alıyorlar, bu yüzden kendi yükleri başka hiçbir sonuçta yok ve kullanım toplamı oluşturulamıyor: {cases}. Bileşik duruma doğrudan uygulanan yükleri bağımsız bir duruma taşıyın ve o durumu bileşiğe ekleyin",
+  "caseSum.unread": "{cases} toplamı bu eleman için sehim vermiyor",
+  "verdict.hold.deflectionUnverified": "sehim doğrulanmadı: {reason}",
+  "list.deflectionUnverified": "doğrulanmadı",
+  "opt.deflectionUnverified": "Sehim ölçütü uygulanamıyor, sehim doğrulanmadı:",
+  "defl.unverified": "Doğrulanmadı",
+  "defl.unverifiedTitle": "Sehim doğrulanmadı",
 };
 
 export default tr;

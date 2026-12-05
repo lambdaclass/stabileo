@@ -50,8 +50,9 @@ function solveAndRead(): { max: number; x: number; maxW: number; maxV: number } 
 }
 
 beforeAll(async () => { await initSolver(); });
-beforeEach(() => { uiStore.analysisMode = 'pro'; });
-afterEach(() => { uiStore.analysisMode = '3d'; });
+let proSelfWeight = true;
+beforeEach(() => { uiStore.analysisMode = 'pro'; proSelfWeight = uiStore.includeSelfWeight; uiStore.includeSelfWeight = false; });
+afterEach(() => { uiStore.includeSelfWeight = proSelfWeight; uiStore.analysisMode = '3d'; });
 
 describe('relative to the chord, against closed forms', () => {
   it('simply supported, uniform load: 5qL⁴/384EI at midspan', () => {

@@ -15593,6 +15593,19 @@ const de: Translations = {
   "wind.pressure.triangularCentroidUnsupported": "Dreieckige Windlastträger müssen zur Windrichtung symmetrisch sein; andere dreieckige Grundrisse werden nicht unterstützt, da diese Aufteilung den Schwerpunkt des projizierten Drucks nicht erhält.",
   "wind.pressure.carrierPartitionUnresolved": "Die physische Lasteinzugsaufteilung des Windes kann für diese Stäbe nicht bestimmt werden.",
   "wind.other.minimumSignCase": "Wind {dir}, Mindestlast für geschlossenes Schild {c} (§4.8)",
+  'pro.deflBasisRefused': "Durchbiegungen nicht nachgewiesen ({names}): {reason}",
+  'verdict.project.held.deflectionUnverified': '{n} mit nicht nachgewiesener Durchbiegung',
+  "caseSum.unsolved": "Diese Lastfälle haben kein eigenes Ergebnis: {cases}. Nehmen Sie sie in die Berechnung auf und rechnen Sie erneut",
+  "caseSum.notSummed": "Die Berechnung hat die Summe der Lastfälle {cases} verweigert: {reason}",
+  "caseSum.noResult": "die Berechnung lieferte kein Ergebnis für die Summe",
+  "caseSum.composite": "Diese Lastfälle erreichen ein berechnetes Ergebnis nur über zusammengesetzte Fälle, die auch andere Lasten, andere Faktoren oder denselben Fall zweimal enthalten, daher lässt sich ihre Gebrauchssumme nicht bilden: {cases}. Nehmen Sie jeden in genau einen zusammengesetzten Fall mit Faktor 1 und Fällen derselben Art auf",
+  "caseSum.compositeLoads": "Diese zusammengesetzten Fälle tragen eigene Lasten und enthalten zugleich einzeln berechnete Fälle, daher sind ihre eigenen Lasten in keinem anderen Ergebnis und die Gebrauchssumme lässt sich nicht bilden: {cases}. Verschieben Sie die direkt auf den zusammengesetzten Fall aufgebrachten Lasten in einen eigenständigen Fall und nehmen Sie diesen in ihn auf",
+  "caseSum.unread": "Die Summe von {cases} liefert für dieses Bauteil keine Durchbiegung",
+  "verdict.hold.deflectionUnverified": "die Durchbiegung ist nicht nachgewiesen: {reason}",
+  "list.deflectionUnverified": "nicht nachgewiesen",
+  "opt.deflectionUnverified": "Das Durchbiegungskriterium kann nicht angewendet werden, die Durchbiegung ist nicht nachgewiesen:",
+  "defl.unverified": "Nicht nachgewiesen",
+  "defl.unverifiedTitle": "Durchbiegung nicht nachgewiesen",
 };
 
 export default de;

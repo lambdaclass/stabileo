@@ -24,6 +24,7 @@ import { memberLengths } from '../engine/steel/unbraced-length';
 import { memberEndsFor } from '../engine/steel/tension-connection';
 import { lightestPassing, seriesVerdicts, verdictFor, type OptimiseMember, type OptimiseResult, type CandidateVerdict, type OptimiseCriteria } from '../engine/steel/profile-optimise';
 import { deflectionChecks } from './serviceability';
+import { caseSumRefusalText, type CaseSumRefusal } from './case-sum';
 import { ALL_PROFILES, profileToSectionFull, type ProfileFamily, type SteelProfile } from '../data/steel-profiles';
 import type { AnalysisResults3D } from '../engine/types-3d';
 import { isDesignedMember, maskAxialDemand } from '../engine/design/behaviour-demands';
@@ -46,8 +47,10 @@ export interface OptimiseSettings {
 }
 
 /** The deflection criterion for a group's members: each one's deflection now, its limit and its inertias. */
-function deflectionCriterion(ids: readonly number[]): OptimiseCriteria['deflection'] {
+function deflectionCriterion(ids: readonly number[]): OptimiseCriteria['deflection'] | { refusal: CaseSumRefusal } {
   const run = deflectionChecks(ids);
+  const refusal = run.refusal ?? run.unverified.values().next().value;
+  if (refusal) return { refusal };
   const out: Array<NonNullable<OptimiseCriteria['deflection']>[number]> = [];
   for (const [id, row] of run.rows) {
     const sec = modelStore.sections.get(modelStore.elements.get(id)?.sectionId ?? -1);
@@ -57,14 +60,16 @@ function deflectionCriterion(ids: readonly number[]): OptimiseCriteria['deflecti
   return out;
 }
 
-function criteriaFor(settings: OptimiseSettings, ids: readonly number[]): OptimiseCriteria {
+function criteriaFor(settings: OptimiseSettings, ids: readonly number[]): OptimiseCriteria | { refusal: CaseSumRefusal } {
+  const deflection = settings.deflection ? deflectionCriterion(ids) : undefined;
+  if (deflection && 'refusal' in deflection) return deflection;
   return {
     ...(settings.families?.length ? { families: settings.families } : {}),
     ...(settings.hMinMm != null ? { hMinMm: settings.hMinMm } : {}),
     ...(settings.hMaxMm != null ? { hMaxMm: settings.hMaxMm } : {}),
     ...(settings.bMaxMm != null ? { bMaxMm: settings.bMaxMm } : {}),
     ...(settings.target != null ? { target: settings.target } : {}),
-    ...(settings.deflection ? { deflection: deflectionCriterion(ids) } : {}),
+    ...(deflection ? { deflection } : {}),
   };
 }
 
@@ -257,6 +262,7 @@ function createSteelOptimise() {
         if (members.length === 0) continue;
         const material = modelStore.materials.get(g.materialId)!;
         const criteria = criteriaFor(settings, g.elementIds);
+        if ('refusal' in criteria) { rows = []; error = 'opt.deflectionUnverified'; errorDetail = caseSumRefusalText(criteria.refusal); return; }
         const result = lightestPassing(g.profile.family as ProfileFamily, members, material, criteria);
         out.push({
           key, scope, sectionId: g.sectionId, elementIds: g.elementIds, family: g.profile.family as ProfileFamily,
@@ -278,7 +284,8 @@ function createSteelOptimise() {
       if (!r || !fresh()) return [];
       const { members } = membersFor(r.elementIds);
       const material = modelStore.materials.get(modelStore.elements.get(r.elementIds[0]!)!.materialId)!;
-      return seriesVerdicts(r.family, members, material, criteriaFor(lastSettings, r.elementIds));
+      const criteria = criteriaFor(lastSettings, r.elementIds);
+      return 'refusal' in criteria ? [] : seriesVerdicts(r.family, members, material, criteria);
     },
 
     /** Take a passing profile of the series for a row, in place of the lightest. */
@@ -372,6 +379,7 @@ function createSteelOptimise() {
           return { ...a, status: 'unchecked' as const };
         }
         const criteria = criteriaFor(lastSettings, ids);
+        if ('refusal' in criteria) return { ...a, status: 'unchecked' as const };
         const mine = verdictFor(p, members, material, criteria);
         const now = lightestPassing(p.family as ProfileFamily, members, material, criteria);
         const status: RecheckStatus = !mine?.passes ? 'failsNow'
