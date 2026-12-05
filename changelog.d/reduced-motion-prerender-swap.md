@@ -7,6 +7,8 @@ duration applies to every animatable property, `visibility` included. When the a
 the prerendered copy, the newly shown page stayed `visibility: hidden` until the next frame. A control
 focused in that frame, including the focus the page carries over from the prerendered copy, did not
 take focus, and the next key went to the page body. On the arches experiment, a width chosen at that
-moment was dropped without starting a calculation. Reduced motion now sets transition and animation durations to zero, so nothing on a public page
-passes through an intermediate state. Transitions keep their delays, so results being recomputed on
-a tool are still dimmed only when the calculation takes longer than the delay.
+moment was dropped without starting a calculation. Reduced motion now sets transition and animation
+durations to zero, so transitions and animations on public pages change values at once instead of
+moving through in-between states. Transitions keep their delays: a delayed change still switches
+when its delay runs out, so results being recomputed on a tool keep their look and are dimmed only
+when the calculation takes longer than the delay.
