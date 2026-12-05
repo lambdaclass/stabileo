@@ -14,6 +14,8 @@ interface BridgeCodesModule {
   loadsCitation: (code: never) => { code: string };
 }
 
+const BRIDGE_COUNTRY: Record<string, string> = { cirsoc801: 'AR', aashto: 'US' };
+
 const bridgeModules = import.meta.glob<BridgeCodesModule>('../bridge/codes.ts', { eager: true });
 
 function byCountry(rows: { country: string; standard?: string }[]): CensusEntry[] {
@@ -43,7 +45,8 @@ function materials(): CensusEntry[] {
 
 function concrete(): CensusEntry[] {
   const sheets = SHEET_CODE_LIST.map((code) => ({ key: code, name: SHEET_CODES[code].name, country: SHEET_CODES[code].country }));
-  const calculator = DESIGN_CODES.filter((c) => c.implemented && !sheets.some((s) => s.name === c.label))
+  const compact = (key: string) => key.replace(/-/g, '');
+  const calculator = DESIGN_CODES.filter((c) => c.implemented && c.key === `${c.id}-${c.edition}` && !sheets.some((s) => compact(s.key) === compact(c.key)))
     .map((c) => ({ key: c.key, name: c.label, country: 'AR' }));
   return [...sheets, ...calculator];
 }
@@ -59,10 +62,12 @@ function steel(): CensusEntry[] {
 function bridges(): CensusEntry[] {
   const module = Object.values(bridgeModules)[0];
   if (!module) return [];
-  return Object.entries(module.LIVE_LOAD).map(([key, live]) => {
-    const name = module.loadsCitation(key as never).code;
-    return { key, name, country: name.startsWith('CIRSOC') ? 'AR' : 'US', detail: live.designation };
-  });
+  return Object.entries(module.LIVE_LOAD).map(([key, live]) => ({
+    key,
+    name: module.loadsCitation(key as never).code,
+    ...(key in BRIDGE_COUNTRY ? { country: BRIDGE_COUNTRY[key] } : {}),
+    detail: live.designation,
+  }));
 }
 
 export function computeCensus(): Census {

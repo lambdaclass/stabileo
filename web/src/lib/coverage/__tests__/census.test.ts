@@ -67,6 +67,12 @@ describe('the coverage roadmap', () => {
     expect(pending(shipped, 'languages', 'review').map((e) => e.key)).not.toContain('nl');
   });
 
+  it('drops the bridge codes once the bridge module counts them', () => {
+    const shipped: Census = { ...census, bridges: [{ key: 'cirsoc801', name: 'CIRSOC 801', country: 'AR' }, { key: 'aashto', name: 'AASHTO LRFD 2012', country: 'US' }] };
+    expect(pending(census, 'bridges', 'review').map((e) => e.key).sort()).toEqual(census.bridges.length ? [] : ['aashto', 'cirsoc801']);
+    expect(pending(shipped, 'bridges', 'review')).toEqual([]);
+  });
+
   it('gives every entry a name the page can show', () => {
     for (const e of ROADMAP) expect(e.area === 'languages' || Boolean(e.name ?? e.country), `${e.area}:${e.key}`).toBe(true);
   });
