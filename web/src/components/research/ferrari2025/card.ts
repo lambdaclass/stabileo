@@ -49,6 +49,10 @@ export const ferrariCard = {
     title: "Portal Roorda: beban kritis dan kemiringan pasca-tekuk",
     lead: "Portal Roorda menekuk secara asimetris. Beban kritisnya dan koefisien linear α dari λ/λ₁ memenuhi toleransi benchmark. Koefisien kuadratik β melampaui toleransinya.",
   },
+  ja: {
+    title: "Roorda フレーム: 座屈荷重と座屈後の勾配",
+    lead: "Roorda フレームは非対称に座屈します。座屈荷重と λ/λ₁ の一次係数 α はベンチマークの許容値を満たします。二次係数 β は許容値を超えています。",
+  },
 };
 
 export const ferrariLocale = (): keyof typeof ferrariCard => (publicI18n.locale in ferrariCard ? publicI18n.locale as keyof typeof ferrariCard : 'en');

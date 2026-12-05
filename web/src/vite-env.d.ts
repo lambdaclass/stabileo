@@ -14,7 +14,8 @@ declare module 'virtual:public-i18n' {
   export const nl: Record<string, string>;
   export const ru: Record<string, string>;
   export const id: Record<string, string>;
-  export const loaders: Partial<Record<'es' | 'pt' | 'de' | 'fr' | 'tr' | 'hu' | 'it' | 'zh' | 'nl' | 'ru' | 'id', () => Promise<{ default: Record<string, string> }>>>;
+  export const ja: Record<string, string>;
+  export const loaders: Partial<Record<'es' | 'pt' | 'de' | 'fr' | 'tr' | 'hu' | 'it' | 'zh' | 'nl' | 'ru' | 'id' | 'ja', () => Promise<{ default: Record<string, string> }>>>;
 }
 
 declare module 'virtual:app-i18n' {
@@ -30,6 +31,7 @@ declare module 'virtual:app-i18n' {
   export const nl: Record<string, string>;
   export const ru: Record<string, string>;
   export const id: Record<string, string>;
+  export const ja: Record<string, string>;
 }
 
 declare module 'virtual:app-i18n/de' {
@@ -58,6 +60,9 @@ declare module 'virtual:app-i18n/ru' {
 }
 declare module 'virtual:app-i18n/id' {
   export const id: Record<string, string>;
+}
+declare module 'virtual:app-i18n/ja' {
+  export const ja: Record<string, string>;
 }
 
 declare module 'virtual:result-change-metadata' {

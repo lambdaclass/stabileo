@@ -6,7 +6,7 @@ import { exampleStrings } from '../strings';
 import { rcColumn, barsTied } from '../rc-column';
 import { yieldToEventLoop } from '../../../__tests__/worker-yield';
 
-const LOCALES = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id'] as const;
+const LOCALES = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja'] as const;
 const CERTIFICATE_STATUSES = ['certified', 'uncertified', 'failed', 'unavailable'];
 const MAX_REFUSED_SHARE = 0.2;
 const SAMPLES = 300;

@@ -19,6 +19,10 @@ export const snapCard = {
     title: 'Bagaimana kecepatan pelepasan memengaruhi asimetri pada strip yang snap',
     hook: 'Strip baja yang dijepit pada sudut tertentu snap dari bentuk terbaliknya ke bentuk alaminya. Tarik ujung-ujungnya perlahan dan asimetri yang sangat kecil tumbuh puluhan kali lipat selama lompatan. Pada kecepatan pelepasan tinggi, asimetri puncak tetap di bawah dua kali nilai sebelum snap (A < 2).',
   },
+  ja: {
+    title: 'リリース速度が跳躍ストリップの非対称性に与える影響',
+    hook: '角度をつけて固定した鋼ストリップは、反転した形から本来の形へ跳躍します。両端をゆっくり引き離すと、ごくわずかな非対称性が跳躍の間に数十倍に成長します。解放速度が高いと、非対称性のピークは跳躍前の値の 2 倍未満にとどまります (A < 2)。',
+  },
   es: {
     title: 'Cómo afecta la velocidad de liberación a la asimetría de una lámina',
     hook: 'Una lámina de acero empotrada en ángulo salta de su forma invertida a la natural. Si los extremos se separan despacio, una asimetría mínima crece decenas de veces durante el salto. Al separar los extremos rápido, la asimetría máxima queda por debajo del doble de su valor previo al salto (A < 2).',
