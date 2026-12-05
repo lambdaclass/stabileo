@@ -1,4 +1,5 @@
 import { BUILD_PUBLIC_LOCALES } from './build-locales';
+import { readPrerenderSwap, recordPrerenderSwap } from './prerender-swap';
 import { test, expect } from '@playwright/test';
 
 test('@smoke research arches replay, mode and production WASM recomputation', async ({ page }) => {
@@ -77,6 +78,45 @@ for (const locale of BUILD_PUBLIC_LOCALES) {
     });
   }
 }
+
+test('@smoke arches keeps focus on the width slider through the prerender swap, and reports a failure for a width chosen in the swap task', async ({ page }) => {
+  await page.addInitScript(() => {
+    const requests: unknown[] = [];
+    class FailingWorker {
+      onmessage: ((event: { data: unknown }) => void) | null = null;
+      onerror: (() => void) | null = null;
+      postMessage(message: unknown) {
+        requests.push(structuredClone(message));
+        queueMicrotask(() => this.onmessage?.({ data: { error: 'test failure' } }));
+      }
+      terminate() {}
+    }
+    const swapWindow = window as unknown as { __archesRequests: unknown[]; __atPrerenderSwap: () => void };
+    swapWindow.__archesRequests = requests;
+    swapWindow.__atPrerenderSwap = () => {
+      const focused = document.activeElement as HTMLInputElement;
+      focused.value = focused.max;
+      focused.dispatchEvent(new Event('input', { bubbles: true }));
+      focused.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    window.Worker = FailingWorker as unknown as typeof Worker;
+  });
+  await recordPrerenderSwap(page, '#arch-width');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/en/research/mechanics/biggins-2026/');
+  expect((await readPrerenderSwap(page)).carried).toEqual({ seededBeforeSwap: true, before: true, active: '#app input#arch-width' });
+  const app = page.locator('#app .arches-app');
+  const slider = app.locator('#arch-width');
+  await expect(slider).toBeFocused();
+  await expect(app.getByRole('alert')).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { __archesRequests: unknown[] }).__archesRequests)).toEqual([{ width: 0.9, compression: 0.012 }]);
+  await expect(slider).toHaveValue('0.9');
+  await expect(app).toHaveAttribute('data-width', '0.7');
+  await page.keyboard.press('Home');
+  await expect(slider).toHaveValue('0.3');
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __archesRequests: unknown[] }).__archesRequests)).toEqual([{ width: 0.9, compression: 0.012 }, { width: 0.3, compression: 0.012 }]);
+  await expect(app).toHaveAttribute('data-width', '0.7');
+});
 
 for (const outcome of ['stop', 'failure']) {
   test(`@smoke arches keeps computed parameters after ${outcome}`, async ({ page }) => {
