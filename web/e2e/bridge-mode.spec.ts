@@ -169,7 +169,7 @@ test.describe('@smoke bridge mode', () => {
     await ribbonCmd(page, 'bridge');
     await page.getByTestId('bridge-run').click();
     await expect(page.getByTestId('bridge-checks')).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByTestId('bridge-stale')).toHaveCount(0, { timeout: 60_000 });
+    await expect(page.getByTestId('bridge-stale')).toHaveCount(0, { timeout: 45_000 });
 
     await page.getByTestId('bridge-tab-rebar').click();
     await expect(page.getByTestId('bridge-rebar-total')).toBeVisible();
