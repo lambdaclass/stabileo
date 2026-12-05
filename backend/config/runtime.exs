@@ -86,9 +86,7 @@ if config_env() == :prod do
     app_redirect_uri: app_url <> "/api/v1/auth/google/callback"
 
   config :stabileo_ai,
-    anthropic: [api_key: StabileoUtils.fetch_env("ANTHROPIC_API_KEY")],
-    openai: [api_key: StabileoUtils.fetch_env("OPENAI_API_KEY")],
-    gemini: [api_key: StabileoUtils.fetch_env("GEMINI_API_KEY")],
+    openrouter: [api_key: StabileoUtils.fetch_env("OPENROUTER_API_KEY")],
     payments: [
       source: StabileoUtils.fetch_env("AI_PAYMENT_SOURCE"),
       stripe_secret_key: StabileoUtils.fetch_env("STRIPE_SECRET_KEY"),

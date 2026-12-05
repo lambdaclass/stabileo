@@ -40,7 +40,7 @@ export function auditSentence(entry: AuditEntry): string {
         excerpt: text(d.excerpt) || '…',
       });
     case 'ai.model':
-      return tp('admin.audit.s.aiModel', { provider: text(d.provider), model: text(d.model) });
+      return tp('admin.audit.s.aiModel', { model: text(d.model) });
     case 'ai.grant':
       return tp('admin.audit.s.aiGrant', { amount: formatBalance(Number(d.amount_micros ?? 0), 'en'), note: text(d.note) });
     case 'account.annotate':

@@ -1,14 +1,9 @@
 import { request } from './client';
-import type { AiProviderId } from '../ai/keys.svelte';
-
-export interface AiServiceProvider {
-  id: AiProviderId;
-  models: string[];
-}
 
 export interface AiServiceAccount {
   balance_micros: number;
-  providers: AiServiceProvider[];
+  available: boolean;
+  model: string;
   max_output_tokens: number;
   purchases?: { enabled: boolean; amounts_cents: number[] };
 }

@@ -81,14 +81,9 @@ config :stabileo_ai,
     stripe_secret_key: System.get_env("STRIPE_SECRET_KEY"),
     stripe_webhook_secret: System.get_env("STRIPE_WEBHOOK_SECRET")
   ],
-  anthropic: [
-    api_key: System.get_env("ANTHROPIC_API_KEY"),
-    base_url: System.get_env("ANTHROPIC_BASE_URL")
-  ],
-  gemini: [api_key: System.get_env("GEMINI_API_KEY")],
-  openai: [
-    api_key: System.get_env("OPENAI_API_KEY"),
-    base_url: System.get_env("OPENAI_BASE_URL")
+  openrouter: [
+    api_key: System.get_env("OPENROUTER_API_KEY"),
+    base_url: System.get_env("OPENROUTER_BASE_URL")
   ]
 
 config :stabileo_marketing,

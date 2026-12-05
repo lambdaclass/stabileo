@@ -86,11 +86,9 @@ export function readAnthropicMessage(msg: Anthropic.Message, startedAt: number):
 }
 
 export const anthropicProvider: LlmProvider = {
-  async complete(apiKey, req, serviceUrl) {
+  async complete(apiKey, req) {
     if (req.signal?.aborted) throw abortError();
-    const client = serviceUrl
-      ? new Anthropic({ apiKey: null, authToken: apiKey, baseURL: serviceUrl, dangerouslyAllowBrowser: true, maxRetries: 0 })
-      : new Anthropic({ apiKey, dangerouslyAllowBrowser: true, maxRetries: 2 });
+    const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true, maxRetries: 2 });
     const startedAt = performance.now();
     let msg: Anthropic.Message;
     try {

@@ -8,13 +8,13 @@ defmodule StabileoWeb.Plugs.ParsersTest do
   end
 
   test "an AI request of 9 MB is read and reaches the router", %{conn: conn} do
-    body = conn |> post_json("/api/v1/ai/anthropic/v1/messages", 9_000_000) |> json_response(401)
+    body = conn |> post_json("/api/v1/ai/chat/completions", 9_000_000) |> json_response(401)
     assert body["error"] == "missing_token"
   end
 
   test "an AI request over 40 MB is refused", %{conn: conn} do
     assert_error_sent(413, fn ->
-      post_json(conn, "/api/v1/ai/anthropic/v1/messages", 40_000_001)
+      post_json(conn, "/api/v1/ai/chat/completions", 40_000_001)
     end)
   end
 

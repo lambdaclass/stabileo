@@ -6,17 +6,18 @@ defmodule StabileoAi.RequestsTest do
   alias StabileoRepo.Schemas.{AiBalance, AiLedgerEntry, AiRequest}
 
   @params %{
-    "model" => "claude-opus-5-5",
-    "max_tokens" => 1_000,
+    "model" => "anthropic/claude-opus-5.5",
+    "max_completion_tokens" => 1_000,
     "messages" => [%{"role" => "user", "content" => "hello"}]
   }
   @usage {:ok,
           %{
+            cost_micros: 14_000,
             input_tokens: 1_000,
             cached_input_tokens: 0,
             cache_write_tokens: 0,
             output_tokens: 500,
-            provider_request_id: "msg_1"
+            provider_request_id: "gen-1"
           }}
 
   setup do
@@ -35,19 +36,19 @@ defmodule StabileoAi.RequestsTest do
     Repo.all(from(e in AiLedgerEntry, where: e.account_id == ^account.id and e.kind == ^kind))
   end
 
-  describe "start/3" do
+  describe "start/2" do
     test "accepts a funded account and records the request", %{account: account} do
       fund(account, 1_000_000)
 
-      assert {:ok, started} = Requests.start(account, "anthropic", @params)
-      assert started.api_key == "test-anthropic-key"
+      assert {:ok, started} = Requests.start(account, @params)
+      assert started.api_key == "test-openrouter-key"
       assert started.stream? == false
       assert Jason.decode!(started.body) == @params
 
       saved = Repo.get!(AiRequest, started.request.id)
       assert saved.account_id == account.id
-      assert saved.provider == "anthropic"
-      assert saved.model == "claude-opus-5-5"
+      assert saved.provider == "openrouter"
+      assert saved.model == "anthropic/claude-opus-5.5"
       assert saved.status == "started"
       assert Ledger.balance(account.id) == 1_000_000
     end
@@ -56,36 +57,35 @@ defmodule StabileoAi.RequestsTest do
       fund(account, 1_000_000)
       {:ok, _} = Features.set_ai_service_enabled(false)
 
-      assert Requests.start(account, "anthropic", @params) == {:error, :ai_service_disabled}
+      assert Requests.start(account, @params) == {:error, :ai_service_disabled}
       assert Repo.aggregate(AiRequest, :count) == 0
     end
 
-    test "refuses a provider with no key", %{account: account} do
+    test "refuses when the deployment has no OpenRouter key", %{account: account} do
       fund(account, 1_000_000)
-      previous = Application.get_env(:stabileo_ai, :openai)
-      Application.put_env(:stabileo_ai, :openai, api_key: " ")
-      on_exit(fn -> Application.put_env(:stabileo_ai, :openai, previous) end)
+      previous = Application.get_env(:stabileo_ai, :openrouter)
+      Application.put_env(:stabileo_ai, :openrouter, api_key: " ")
+      on_exit(fn -> Application.put_env(:stabileo_ai, :openrouter, previous) end)
 
-      assert Requests.start(account, "openai", %{@params | "model" => "gpt-6-astra"}) ==
-               {:error, :ai_provider_unavailable}
+      assert Requests.start(account, @params) == {:error, :ai_provider_unavailable}
     end
 
     test "refuses an empty or negative balance", %{account: account} do
-      assert Requests.start(account, "anthropic", @params) == {:error, :ai_insufficient_balance}
+      assert Requests.start(account, @params) == {:error, :ai_insufficient_balance}
 
       fund(account, -5)
-      assert Requests.start(account, "anthropic", @params) == {:error, :ai_insufficient_balance}
+      assert Requests.start(account, @params) == {:error, :ai_insufficient_balance}
       assert Repo.aggregate(AiRequest, :count) == 0
     end
 
     test "refuses a second request while one is in flight", %{account: account} do
       fund(account, 1_000_000)
-      assert {:ok, first} = Requests.start(account, "anthropic", @params)
+      assert {:ok, first} = Requests.start(account, @params)
 
-      assert Requests.start(account, "anthropic", @params) == {:error, :ai_request_in_flight}
+      assert Requests.start(account, @params) == {:error, :ai_request_in_flight}
 
       assert {:ok, _} = Requests.finish(first.request, "completed", :none, 10)
-      assert {:ok, second} = Requests.start(account, "anthropic", @params)
+      assert {:ok, second} = Requests.start(account, @params)
       assert second.request.id != first.request.id
     end
 
@@ -93,14 +93,14 @@ defmodule StabileoAi.RequestsTest do
       account: account
     } do
       fund(account, 1_000_000)
-      assert {:ok, first} = Requests.start(account, "anthropic", @params)
+      assert {:ok, first} = Requests.start(account, @params)
       old = DateTime.utc_now() |> DateTime.add(-16 * 60) |> DateTime.truncate(:second)
 
       Repo.update_all(from(r in AiRequest, where: r.id == ^first.request.id),
         set: [inserted_at: old]
       )
 
-      assert {:ok, _second} = Requests.start(account, "anthropic", @params)
+      assert {:ok, _second} = Requests.start(account, @params)
 
       closed = Repo.get!(AiRequest, first.request.id)
       assert closed.status == "failed"
@@ -111,7 +111,7 @@ defmodule StabileoAi.RequestsTest do
       fund(account, 1_000_000)
 
       assert {:error, {:validation, errors}} =
-               Requests.start(account, "anthropic", %{@params | "model" => "other"})
+               Requests.start(account, %{@params | "model" => "other"})
 
       assert errors == %{"model" => ["is not offered"]}
       assert Repo.aggregate(AiRequest, :count) == 0
@@ -120,39 +120,38 @@ defmodule StabileoAi.RequestsTest do
     test "the first use grants the starting balance once", %{account: account} do
       {:ok, _} = Features.set_ai_signup_grant_micros(250_000)
 
-      assert {:ok, first} = Requests.start(account, "anthropic", @params)
+      assert {:ok, first} = Requests.start(account, @params)
       assert [grant] = entries(account, "signup_grant")
       assert grant.amount_micros == 250_000
       assert grant.balance_after_micros == 250_000
       assert Ledger.balance(account.id) == 250_000
 
       assert {:ok, _} = Requests.finish(first.request, "completed", :none, 10)
-      assert {:ok, _second} = Requests.start(account, "anthropic", @params)
+      assert {:ok, _second} = Requests.start(account, @params)
       assert length(entries(account, "signup_grant")) == 1
       assert Ledger.balance(account.id) == 250_000
     end
 
     test "no starting balance when the setting is zero", %{account: account} do
-      assert Requests.start(account, "anthropic", @params) == {:error, :ai_insufficient_balance}
+      assert Requests.start(account, @params) == {:error, :ai_insufficient_balance}
       assert entries(account, "signup_grant") == []
     end
   end
 
   describe "finish/4" do
-    test "charges the provider's cost plus the margin, once", %{account: account} do
+    test "charges the cost OpenRouter reported plus the margin, once", %{account: account} do
       {:ok, _} = Features.set_ai_margin_percent(10)
       fund(account, 1_000_000)
-      {:ok, started} = Requests.start(account, "anthropic", @params)
+      {:ok, started} = Requests.start(account, @params)
 
       assert {:ok, request} = Requests.finish(started.request, "completed", @usage, 1_234)
 
-      cost = 1_000 * 4 + 500 * 20
       assert request.status == "completed"
       assert request.input_tokens == 1_000
       assert request.output_tokens == 500
-      assert request.provider_cost_micros == cost
+      assert request.provider_cost_micros == 14_000
       assert request.charged_micros == 15_400
-      assert request.provider_request_id == "msg_1"
+      assert request.provider_request_id == "gen-1"
       assert request.duration_ms == 1_234
       assert request.finished_at
 
@@ -165,7 +164,7 @@ defmodule StabileoAi.RequestsTest do
 
     test "a request with no usage costs nothing and writes no entry", %{account: account} do
       fund(account, 1_000_000)
-      {:ok, started} = Requests.start(account, "anthropic", @params)
+      {:ok, started} = Requests.start(account, @params)
 
       assert {:ok, request} = Requests.finish(started.request, "failed", :none, 5)
       assert request.status == "failed"
@@ -178,17 +177,17 @@ defmodule StabileoAi.RequestsTest do
       account: account
     } do
       fund(account, 100)
-      {:ok, started} = Requests.start(account, "anthropic", @params)
+      {:ok, started} = Requests.start(account, @params)
 
       assert {:ok, request} = Requests.finish(started.request, "completed", @usage, 5)
       assert Ledger.balance(account.id) == 100 - request.charged_micros
       assert Ledger.balance(account.id) < 0
-      assert Requests.start(account, "anthropic", @params) == {:error, :ai_insufficient_balance}
+      assert Requests.start(account, @params) == {:error, :ai_insufficient_balance}
     end
 
     test "a second usage entry for the same request is refused by the index", %{account: account} do
       fund(account, 1_000_000)
-      {:ok, started} = Requests.start(account, "anthropic", @params)
+      {:ok, started} = Requests.start(account, @params)
       {:ok, request} = Requests.finish(started.request, "completed", @usage, 5)
 
       assert {:error, changeset} =
@@ -241,12 +240,12 @@ defmodule StabileoAi.RequestsTest do
 
     test "the summary adds up requests per day, provider and model", %{account: account} do
       fund(account, 1_000_000)
-      {:ok, started} = Requests.start(account, "anthropic", @params)
+      {:ok, started} = Requests.start(account, @params)
       {:ok, request} = Requests.finish(started.request, "completed", @usage, 5)
 
       assert [row] = Requests.summary()
-      assert row.provider == "anthropic"
-      assert row.model == "claude-opus-5-5"
+      assert row.provider == "openrouter"
+      assert row.model == "anthropic/claude-opus-5.5"
       assert row.requests == 1
       assert row.input_tokens == 1_000
       assert row.output_tokens == 500

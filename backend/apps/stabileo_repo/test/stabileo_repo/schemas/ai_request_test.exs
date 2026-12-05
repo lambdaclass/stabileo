@@ -5,7 +5,7 @@ defmodule StabileoRepo.Schemas.AiRequestTest do
   alias StabileoRepo.Schemas.AiRequest
 
   defp valid_attrs(account),
-    do: %{account_id: account.id, provider: "anthropic", model: "claude-opus-5-5"}
+    do: %{account_id: account.id, provider: "openrouter", model: "anthropic/claude-opus-5.5"}
 
   defp started(account) do
     %AiRequest{} |> AiRequest.start_changeset(valid_attrs(account)) |> Repo.insert!()
@@ -16,8 +16,8 @@ defmodule StabileoRepo.Schemas.AiRequestTest do
 
     saved = Repo.get!(AiRequest, started(account).id)
     assert saved.account_id == account.id
-    assert saved.provider == "anthropic"
-    assert saved.model == "claude-opus-5-5"
+    assert saved.provider == "openrouter"
+    assert saved.model == "anthropic/claude-opus-5.5"
     assert saved.status == "started"
     assert saved.charged_micros == 0
     assert saved.finished_at == nil
@@ -110,7 +110,7 @@ defmodule StabileoRepo.Schemas.AiRequestTest do
     changeset =
       AiRequest.start_changeset(%AiRequest{}, %{
         user_id: account.id,
-        provider: "openai",
+        provider: "openrouter",
         model: "gpt-6-astra"
       })
 

@@ -24,8 +24,8 @@ defmodule StabileoAi.Controllers.Admin.ReportsControllerTest do
       struct!(
         %AiRequest{
           account_id: account.id,
-          provider: "anthropic",
-          model: "claude-opus-5-5",
+          provider: "openrouter",
+          model: "anthropic/claude-opus-5.5",
           status: "completed"
         },
         attrs
@@ -165,92 +165,75 @@ defmodule StabileoAi.Controllers.Admin.ReportsControllerTest do
     end
   end
 
-  describe "the model a provider runs on" do
-    test "GET /models lists each provider's models with their prices and the one in use", %{
-      token: token
-    } do
-      body = :get |> admin_request("/models", %{}, token) |> json_body(200)
+  describe "the model the service runs on" do
+    test "GET /model lists the models and the one in use", %{token: token} do
+      body = :get |> admin_request("/model", %{}, token) |> json_body(200)
 
-      assert Enum.map(body["data"], & &1["id"]) == ["anthropic", "gemini", "openai"]
-
-      assert hd(body["data"]) == %{
-               "id" => "anthropic",
+      assert body["data"] == %{
                "available" => true,
-               "model" => "claude-opus-5-5",
+               "model" => "anthropic/claude-opus-5.5",
                "models" => [
-                 %{
-                   "id" => "claude-opus-5-5",
-                   "input" => 4_000_000,
-                   "cached_input" => 200_000,
-                   "cache_write" => 5_000_000,
-                   "output" => 20_000_000
-                 },
-                 %{
-                   "id" => "claude-sonnet-5-5",
-                   "input" => 2_000_000,
-                   "cached_input" => 100_000,
-                   "cache_write" => 2_500_000,
-                   "output" => 10_000_000
-                 }
+                 "anthropic/claude-opus-5.5",
+                 "anthropic/claude-sonnet-5.5",
+                 "anthropic/claude-haiku-5.5",
+                 "openai/gpt-6-astra"
                ]
              }
     end
 
-    test "PUT /models/:provider changes it, records it, and requests go out on it", %{
+    test "GET /model says so when the deployment has no OpenRouter key", %{token: token} do
+      previous = Application.get_env(:stabileo_ai, :openrouter)
+      Application.put_env(:stabileo_ai, :openrouter, api_key: nil)
+      on_exit(fn -> Application.put_env(:stabileo_ai, :openrouter, previous) end)
+
+      body = :get |> admin_request("/model", %{}, token) |> json_body(200)
+
+      assert body["data"]["available"] == false
+    end
+
+    test "PUT /model changes it, records it, and requests go out on it", %{
       admin: admin,
       token: token
     } do
       body =
         :put
-        |> admin_request("/models/anthropic", %{"model" => "claude-sonnet-5-5"}, token)
+        |> admin_request("/model", %{"model" => "anthropic/claude-sonnet-5.5"}, token)
         |> json_body(200)
 
-      assert hd(body["data"])["model"] == "claude-sonnet-5-5"
-      assert Models.active("anthropic") == "claude-sonnet-5-5"
-      assert Models.active("openai") == "gpt-6-astra"
+      assert body["data"]["model"] == "anthropic/claude-sonnet-5.5"
+      assert Models.active() == "anthropic/claude-sonnet-5.5"
 
       audit = Repo.one!(from(a in AdminAction, where: a.action == "ai.model"))
       assert audit.admin_id == admin.id
-      assert audit.details == %{"provider" => "anthropic", "model" => "claude-sonnet-5-5"}
+      assert audit.details == %{"model" => "anthropic/claude-sonnet-5.5"}
 
       assert {:ok, prepared} =
-               RequestBody.prepare("anthropic", %{
-                 "model" => "claude-opus-5-5",
-                 "max_tokens" => 1_000,
+               RequestBody.prepare(%{
+                 "model" => "anthropic/claude-opus-5.5",
+                 "max_completion_tokens" => 1_000,
                  "messages" => [%{"role" => "user", "content" => "A beam"}]
                })
 
-      assert prepared.model == "claude-sonnet-5-5"
-      assert Jason.decode!(prepared.body)["model"] == "claude-sonnet-5-5"
+      assert prepared.model == "anthropic/claude-sonnet-5.5"
+      assert Jason.decode!(prepared.body)["model"] == "anthropic/claude-sonnet-5.5"
 
       account = Factory.insert(:account, %{email: "ai-reports-user@example.com"})
       StabileoRepo.Features.set_ai_service_enabled(true)
       shown = :get |> request("/account", %{}, log_in(account)) |> json_body(200)
 
-      assert hd(shown["data"]["providers"]) == %{
-               "id" => "anthropic",
-               "models" => ["claude-sonnet-5-5"]
-             }
+      assert shown["data"]["model"] == "anthropic/claude-sonnet-5.5"
     end
 
-    test "a model off the provider's list is refused and nothing changes", %{token: token} do
-      for model <- ["gpt-6-astra", "", nil] do
-        body =
-          :put |> admin_request("/models/anthropic", %{"model" => model}, token) |> json_body(422)
+    test "a model off the list is refused and nothing changes", %{token: token} do
+      for model <- ["claude-opus-5-5", "anthropic/claude-fable-5.2", "", nil] do
+        body = :put |> admin_request("/model", %{"model" => model}, token) |> json_body(422)
 
         assert body["error"] == "validation_error"
         assert body["details"] == %{"model" => ["is not offered"]}
       end
 
-      assert Models.active("anthropic") == "claude-opus-5-5"
+      assert Models.active() == "anthropic/claude-opus-5.5"
       assert Repo.aggregate(from(a in AdminAction, where: a.action == "ai.model"), :count) == 0
-    end
-
-    test "an unknown provider is a 404", %{token: token} do
-      assert :put
-             |> admin_request("/models/mistral", %{"model" => "x"}, token)
-             |> json_body(404)
-             |> Map.get("error") == "not_found"
     end
   end
 
@@ -269,8 +252,8 @@ defmodule StabileoAi.Controllers.Admin.ReportsControllerTest do
     assert [row] =
              :get |> admin_request("/summary", %{}, token) |> json_body(200) |> Map.fetch!("data")
 
-    assert row["provider"] == "anthropic"
-    assert row["model"] == "claude-opus-5-5"
+    assert row["provider"] == "openrouter"
+    assert row["model"] == "anthropic/claude-opus-5.5"
     assert row["requests"] == 2
     assert row["failed"] == 1
     assert row["charged_micros"] == 100
@@ -285,8 +268,8 @@ defmodule StabileoAi.Controllers.Admin.ReportsControllerTest do
     for {method, path} <- [
           {:get, "/accounts"},
           {:get, "/payments"},
-          {:get, "/models"},
-          {:put, "/models/anthropic"}
+          {:get, "/model"},
+          {:put, "/model"}
         ] do
       assert method |> admin_request(path) |> json_body(401) |> Map.get("error") ==
                "missing_token"

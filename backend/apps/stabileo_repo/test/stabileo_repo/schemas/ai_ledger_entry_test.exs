@@ -74,7 +74,7 @@ defmodule StabileoRepo.Schemas.AiLedgerEntryTest do
       %AiRequest{}
       |> AiRequest.start_changeset(%{
         account_id: account.id,
-        provider: "openai",
+        provider: "openrouter",
         model: "gpt-6-astra"
       })
       |> Repo.insert!()

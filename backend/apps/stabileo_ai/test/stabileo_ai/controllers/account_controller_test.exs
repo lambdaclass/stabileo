@@ -19,16 +19,13 @@ defmodule StabileoAi.Controllers.AccountControllerTest do
     %{account: account, token: log_in(account)}
   end
 
-  test "GET /account shows the balance, the providers and the limit", %{token: token} do
+  test "GET /account shows the balance, the model and the limit", %{token: token} do
     body = :get |> request("/account", %{}, token) |> json_body(200)
 
     assert body["data"] == %{
              "balance_micros" => 750,
-             "providers" => [
-               %{"id" => "anthropic", "models" => ["claude-opus-5-5"]},
-               %{"id" => "gemini", "models" => ["gemini-4-neon"]},
-               %{"id" => "openai", "models" => ["gpt-6-astra"]}
-             ],
+             "available" => true,
+             "model" => "anthropic/claude-opus-5.5",
              "max_output_tokens" => 64_000,
              "purchases" => %{"enabled" => false, "amounts_cents" => [500, 1_000, 2_000, 5_000]}
            }
@@ -73,14 +70,22 @@ defmodule StabileoAi.Controllers.AccountControllerTest do
              750
   end
 
-  test "GET /account leaves out a provider with no key", %{token: token} do
-    previous = Application.get_env(:stabileo_ai, :openai)
-    Application.put_env(:stabileo_ai, :openai, api_key: nil)
-    on_exit(fn -> Application.put_env(:stabileo_ai, :openai, previous) end)
+  test "GET /account says the service is unavailable without an OpenRouter key", %{token: token} do
+    previous = Application.get_env(:stabileo_ai, :openrouter)
+    Application.put_env(:stabileo_ai, :openrouter, api_key: nil)
+    on_exit(fn -> Application.put_env(:stabileo_ai, :openrouter, previous) end)
 
     body = :get |> request("/account", %{}, token) |> json_body(200)
 
-    assert Enum.map(body["data"]["providers"], & &1["id"]) == ["anthropic", "gemini"]
+    assert body["data"]["available"] == false
+  end
+
+  test "GET /account shows the model staff chose", %{token: token} do
+    {:ok, _} = StabileoRepo.Features.set_ai_model("anthropic/claude-sonnet-5.5")
+
+    body = :get |> request("/account", %{}, token) |> json_body(200)
+
+    assert body["data"]["model"] == "anthropic/claude-sonnet-5.5"
   end
 
   test "GET /usage lists the account's own entries, newest first, without notes", %{token: token} do

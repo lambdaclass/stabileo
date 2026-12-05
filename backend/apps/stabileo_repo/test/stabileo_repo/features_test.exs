@@ -53,9 +53,12 @@ defmodule StabileoRepo.FeaturesTest do
     assert Features.cloud_projects_limit() == 1
   end
 
-  test "the AI margin and starting balance are 0 until set, and only take their ranges" do
-    assert Features.ai_margin_percent() == 0
+  test "the AI margin is 50 and the starting balance 0 until set, and they only take their ranges" do
+    assert Features.ai_margin_percent() == 50
     assert Features.ai_signup_grant_micros() == 0
+
+    {:ok, _} = Features.set_ai_margin_percent(0)
+    assert Features.ai_margin_percent() == 0
 
     {:ok, _} = Features.set_ai_margin_percent(25)
     {:ok, _} = Features.set_ai_signup_grant_micros(1_000_000)

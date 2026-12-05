@@ -1,12 +1,22 @@
 import { accessToken } from '../api/client';
 import { aiService } from './service.svelte';
 
-export type AiProviderId = 'anthropic' | 'openai' | 'openrouter' | 'gemini';
+export type AiProviderId = 'anthropic' | 'openai' | 'openrouter';
 
 export const AI_PROVIDERS: readonly AiProviderId[] = ['anthropic', 'openai', 'openrouter'];
 
 export const OPENROUTER_MODELS = ['anthropic/claude-opus-5.5', 'openai/gpt-6-astra', 'google/gemini-4-neon'] as const;
 export type OpenRouterModel = (typeof OPENROUTER_MODELS)[number];
+
+const MODEL_NAMES: Record<string, string> = {
+  'anthropic/claude-opus-5.5': 'Claude Opus 5.5',
+  'anthropic/claude-sonnet-5.5': 'Claude Sonnet 5.5',
+  'anthropic/claude-haiku-5.5': 'Claude Haiku 5.5',
+  'openai/gpt-6-astra': 'GPT-6 Astra',
+  'google/gemini-4-neon': 'Gemini 4 Neon',
+};
+
+export const modelName = (slug: string): string => MODEL_NAMES[slug] ?? slug;
 
 export interface AiCredentials {
   provider: AiProviderId;
@@ -38,7 +48,7 @@ function write(name: string, value: string | null): boolean {
 }
 
 function isProvider(value: unknown): value is AiProviderId {
-  return value === 'anthropic' || value === 'openai' || value === 'openrouter' || value === 'gemini';
+  return value === 'anthropic' || value === 'openai' || value === 'openrouter';
 }
 
 function isOpenRouterModel(value: unknown): value is OpenRouterModel {
@@ -55,7 +65,6 @@ function loadKeys(): Record<AiProviderId, string> {
     anthropic: read(KEY_PREFIX + 'anthropic') ?? '',
     openai: read(KEY_PREFIX + 'openai') ?? '',
     openrouter: read(KEY_PREFIX + 'openrouter') ?? '',
-    gemini: '',
   };
 }
 
@@ -69,10 +78,9 @@ class AiKeyStore {
   }
 
   get active(): AiCredentials | null {
-    if (aiService.active) {
-      const provider = aiService.providerFor(this.provider);
+    if (aiService.active && aiService.account) {
       const token = accessToken();
-      if (provider && token) return { provider, apiKey: token, service: true };
+      if (token) return { provider: 'openrouter', apiKey: token, service: true, model: aiService.account.model };
     }
     const apiKey = this.keys[this.provider];
     if (!apiKey) return null;

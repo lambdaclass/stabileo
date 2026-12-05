@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const ACCOUNT = { balance_micros: 0, providers: [{ id: 'anthropic', models: ['claude-opus-5-5'] }], max_output_tokens: 64000, purchases: { enabled: true, amounts_cents: [500, 1000] } };
+const ACCOUNT = { balance_micros: 0, available: true, model: 'anthropic/claude-opus-5.5', max_output_tokens: 64000, purchases: { enabled: true, amounts_cents: [500, 1000] } };
 
 function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });

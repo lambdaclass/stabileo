@@ -237,18 +237,9 @@ export interface AdminAiSummaryRow {
 }
 
 export interface AdminAiModel {
-  id: string;
-  input: number;
-  cached_input: number;
-  cache_write: number;
-  output: number;
-}
-
-export interface AdminAiProvider {
-  id: string;
   available: boolean;
   model: string;
-  models: AdminAiModel[];
+  models: string[];
 }
 
 export interface Count { label: string; count: number }
@@ -467,12 +458,12 @@ export const adminApi = {
     return (await request<{ data: AdminAiSummaryRow[] }>('GET', `${ADMIN_BASE}/ai/summary`, { auth: true })).data;
   },
 
-  async aiModels(): Promise<AdminAiProvider[]> {
-    return (await request<{ data: AdminAiProvider[] }>('GET', `${ADMIN_BASE}/ai/models`, { auth: true })).data;
+  async aiModel(): Promise<AdminAiModel> {
+    return (await request<{ data: AdminAiModel }>('GET', `${ADMIN_BASE}/ai/model`, { auth: true })).data;
   },
 
-  async setAiModel(provider: string, model: string): Promise<AdminAiProvider[]> {
-    return (await request<{ data: AdminAiProvider[] }>('PUT', `${ADMIN_BASE}/ai/models/${encodeURIComponent(provider)}`, { body: { model }, auth: true })).data;
+  async setAiModel(model: string): Promise<AdminAiModel> {
+    return (await request<{ data: AdminAiModel }>('PUT', `${ADMIN_BASE}/ai/model`, { body: { model }, auth: true })).data;
   },
 
   async getSettings(): Promise<AdminSettings> {

@@ -2,7 +2,6 @@ import { aiApi, type AiServiceAccount } from '../api/ai';
 import { API_URL, ApiError } from '../api/client';
 import { accounts } from '../features';
 import { authStore } from '../store/auth.svelte';
-import type { AiProviderId } from './keys.svelte';
 
 export { formatBalance } from './balance-format';
 
@@ -19,11 +18,8 @@ function readSource(): AiSource | null {
   }
 }
 
-export function serviceBaseUrl(provider: AiProviderId): string {
-  const origin = API_URL || globalThis.location?.origin || '';
-  if (provider === 'openai') return `${origin}/api/v1/ai/openai/v1`;
-  if (provider === 'gemini') return `${origin}/api/v1/ai/gemini/v1`;
-  return `${origin}/api/v1/ai/anthropic`;
+export function serviceBaseUrl(): string {
+  return `${API_URL || globalThis.location?.origin || ''}/api/v1/ai`;
 }
 
 export type PurchaseState = 'idle' | 'starting' | 'pending' | 'paid' | 'failed' | 'blocked' | 'error';
@@ -46,7 +42,7 @@ class AiService {
   }
 
   get ready(): boolean {
-    return this.offered && authStore.isAuthenticated && this.account !== null && this.account.providers.length > 0;
+    return this.offered && authStore.isAuthenticated && this.account?.available === true;
   }
 
   get selected(): boolean {
@@ -118,15 +114,6 @@ class AiService {
   stopPolling(): void {
     if (this.timer !== null) clearTimeout(this.timer);
     this.timer = null;
-  }
-
-  offers(provider: AiProviderId): boolean {
-    return this.account?.providers.some((p) => p.id === provider) ?? false;
-  }
-
-  providerFor(preferred: AiProviderId): AiProviderId | null {
-    if (this.offers(preferred)) return preferred;
-    return this.account?.providers[0]?.id ?? null;
   }
 
   setSource(source: AiSource): void {

@@ -19,7 +19,8 @@ defmodule StabileoRepo.Features do
   @ai_margin_percent_range 0..500
   @ai_signup_grant_micros "ai_signup_grant_micros"
   @ai_signup_grant_micros_range 0..100_000_000
-  @ai_model_providers ~w(anthropic openai gemini)
+  @ai_model "ai_model"
+  @ai_margin_percent_default 50
 
   @doc "Off when the row is unset or unreadable."
   def user_login_enabled? do
@@ -140,8 +141,9 @@ defmodule StabileoRepo.Features do
     )
   end
 
-  @doc "0 when unset or unreadable."
-  def ai_margin_percent, do: number(@ai_margin_percent, @ai_margin_percent_range)
+  @doc "50 when unset, 0 when unreadable."
+  def ai_margin_percent,
+    do: number(@ai_margin_percent, @ai_margin_percent_range, @ai_margin_percent_default)
 
   def ai_margin_percent_range, do: @ai_margin_percent_range
 
@@ -149,7 +151,7 @@ defmodule StabileoRepo.Features do
     SystemSettings.set(
       @ai_margin_percent,
       %{"value" => n},
-      "Percent added to the provider's price of each AI request"
+      "Percent added to what OpenRouter charges for each AI request"
     )
   end
 
@@ -167,9 +169,9 @@ defmodule StabileoRepo.Features do
     )
   end
 
-  @doc "The model staff chose for a provider, or nil when none was chosen or it cannot be read."
-  def ai_model(provider) when provider in @ai_model_providers do
-    case SystemSettings.get("ai_model_" <> provider) do
+  @doc "The model staff chose, or nil when none was chosen or it cannot be read."
+  def ai_model do
+    case SystemSettings.get(@ai_model) do
       %{"value" => model} when is_binary(model) -> model
       _ -> nil
     end
@@ -177,19 +179,14 @@ defmodule StabileoRepo.Features do
     _ -> nil
   end
 
-  def ai_model(_provider), do: nil
-
-  def set_ai_model(provider, model) when provider in @ai_model_providers and is_binary(model) do
-    SystemSettings.set(
-      "ai_model_" <> provider,
-      %{"value" => model},
-      "The model Stabileo AI runs this provider's requests on"
-    )
+  def set_ai_model(model) when is_binary(model) do
+    SystemSettings.set(@ai_model, %{"value" => model}, "The model Stabileo AI runs on")
   end
 
-  defp number(key, range) do
+  defp number(key, range, default \\ 0) do
     case SystemSettings.get(key) do
       %{"value" => n} when is_integer(n) -> if n in range, do: n, else: 0
+      nil -> default
       _ -> 0
     end
   rescue

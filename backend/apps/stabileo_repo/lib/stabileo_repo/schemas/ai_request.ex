@@ -8,7 +8,7 @@ defmodule StabileoRepo.Schemas.AiRequest do
 
   @type t :: %__MODULE__{}
 
-  @providers ~w(anthropic openai gemini)
+  @providers ~w(openrouter)
   @statuses ~w(started completed failed cancelled)
   @counts [
     :input_tokens,

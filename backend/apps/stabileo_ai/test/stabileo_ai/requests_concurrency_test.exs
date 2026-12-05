@@ -9,8 +9,8 @@ defmodule StabileoAi.RequestsConcurrencyTest do
   alias StabileoRepo.Schemas.{Account, AiLedgerEntry, AiRequest}
 
   @params %{
-    "model" => "claude-opus-5-5",
-    "max_tokens" => 1_000,
+    "model" => "anthropic/claude-opus-5.5",
+    "max_completion_tokens" => 1_000,
     "messages" => [%{"role" => "user", "content" => "hello"}]
   }
 
@@ -53,7 +53,7 @@ defmodule StabileoAi.RequestsConcurrencyTest do
   test "first uses racing accept one request and grant the starting balance once", %{
     account: account
   } do
-    results = race(8, fn _ -> Requests.start(account, "anthropic", @params) end)
+    results = race(8, fn _ -> Requests.start(account, @params) end)
 
     assert Enum.count(results, &match?({:ok, _}, &1)) == 1
     assert Enum.count(results, &(&1 == {:error, :ai_request_in_flight})) == 7

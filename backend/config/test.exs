@@ -53,9 +53,7 @@ config :stabileo_ai,
     stripe_secret_key: "sk_test_secret",
     stripe_webhook_secret: "whsec_test_secret"
   ],
-  anthropic: [api_key: "test-anthropic-key"],
-  gemini: [api_key: "test-gemini-key"],
-  openai: [api_key: "test-openai-key"]
+  openrouter: [api_key: "test-openrouter-key"]
 
 config :stabileo_insights, retention: false
 

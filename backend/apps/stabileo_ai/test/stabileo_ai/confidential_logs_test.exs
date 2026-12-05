@@ -6,7 +6,7 @@ defmodule StabileoAi.ConfidentialLogsTest do
   @secret "truss-model-marker-0451"
 
   defp crash do
-    apply(StabileoAi.RequestBody, :prepare, ["anthropic", %{"model" => @secret}, :extra])
+    apply(StabileoAi.RequestBody, :prepare, [%{"model" => @secret}, :extra])
   rescue
     error -> {error, __STACKTRACE__}
   end
@@ -32,7 +32,7 @@ defmodule StabileoAi.ConfidentialLogsTest do
     assert {:string, text} = filtered.msg
 
     assert text ==
-             "AI request crashed: UndefinedFunctionError in StabileoAi.RequestBody.prepare/3 (details withheld)"
+             "AI request crashed: UndefinedFunctionError in StabileoAi.RequestBody.prepare/2 (details withheld)"
 
     refute inspect(filtered) =~ @secret
     refute Map.has_key?(filtered.meta, :crash_reason)

@@ -32,8 +32,6 @@ defmodule StabileoAi.Router do
     get("/purchases", PurchaseController, :index)
     post("/purchases", PurchaseController, :create)
     post("/purchases/:id/refresh", PurchaseController, :refresh)
-    post("/anthropic/v1/messages", ProxyController, :anthropic)
-    post("/openai/v1/chat/completions", ProxyController, :openai)
-    post("/gemini/v1/chat/completions", ProxyController, :gemini)
+    post("/chat/completions", ProxyController, :chat)
   end
 end

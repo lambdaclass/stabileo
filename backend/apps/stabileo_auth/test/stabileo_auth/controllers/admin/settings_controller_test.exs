@@ -19,7 +19,7 @@ defmodule StabileoAuth.Controllers.Admin.SettingsControllerTest do
         "cloud_projects_limit" => 1,
         "ai_service_enabled" => false,
         "ai_purchases_enabled" => false,
-        "ai_margin_percent" => 0,
+        "ai_margin_percent" => 50,
         "ai_signup_grant_micros" => 0,
         "terms_version" => StabileoAuth.Consents.terms_version()
       },
@@ -190,7 +190,7 @@ defmodule StabileoAuth.Controllers.Admin.SettingsControllerTest do
              "must be a whole number from 0 to 100000000"
            ]
 
-    assert StabileoRepo.Features.ai_margin_percent() == 0
+    assert StabileoRepo.Features.ai_margin_percent() == 50
     assert StabileoRepo.Features.ai_signup_grant_micros() == 0
   end
 

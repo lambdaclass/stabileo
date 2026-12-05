@@ -1,19 +1,18 @@
 defmodule StabileoAi.Usage do
   @moduledoc """
-  Reads token usage out of a provider's answer as it is relayed, streamed or whole.
-
-  Anthropic reports input and cache tokens in `message_start` and a cumulative
-  `usage` in `message_delta`. OpenAI reports it once, in the body or in the last
-  chunk of a stream, with cached tokens counted inside `prompt_tokens`. Gemini
-  answers in OpenAI's shape; its thinking tokens are counted as output whether
-  it reports them inside `completion_tokens` or only in `total_tokens`.
+  Reads what OpenRouter reports about a chat completion as it is relayed,
+  streamed or whole: the cost of the request in dollars, the token counts and
+  the generation id. OpenRouter sends `usage` once, in the body or in the last
+  chunk of a stream, with cached and cache-write tokens counted inside
+  `prompt_tokens`. An answer can carry an `error` on a 200.
   """
 
   @max_body 20_000_000
+  @micros_per_dollar 1_000_000
 
-  defstruct provider: nil, stream?: false, buffer: "", size: 0, raw: %{}, request_id: nil
+  defstruct stream?: false, buffer: "", size: 0, raw: %{}, request_id: nil, error?: false
 
-  def new(provider, stream?), do: %__MODULE__{provider: provider, stream?: stream?}
+  def new(stream?), do: %__MODULE__{stream?: stream?}
 
   def feed(%__MODULE__{stream?: true} = state, chunk) do
     {lines, rest} = split_lines(state.buffer <> chunk)
@@ -26,14 +25,28 @@ defmodule StabileoAi.Usage do
   def feed(%__MODULE__{} = state, chunk),
     do: %{state | buffer: state.buffer <> chunk, size: state.size + byte_size(chunk)}
 
-  @doc "`{:ok, usage}` with token counts and the provider's request id, or `:none`."
+  @doc """
+  `{:ok, usage}` with the cost in micro-dollars, the token counts and the
+  generation id, or `:none` when OpenRouter reported no usage.
+  """
   def result(%__MODULE__{stream?: true} = state),
-    do: state.buffer |> read_line(state) |> normalize()
+    do: state.buffer |> read_line(%{state | buffer: ""}) |> normalize()
 
   def result(%__MODULE__{} = state) do
     case Jason.decode(state.buffer) do
       {:ok, %{} = body} -> state |> event(body) |> normalize()
       _ -> :none
+    end
+  end
+
+  @doc "Whether the answer read so far carried an error."
+  def error?(%__MODULE__{stream?: true} = state),
+    do: read_line(state.buffer, state).error?
+
+  def error?(%__MODULE__{} = state) do
+    case Jason.decode(state.buffer) do
+      {:ok, %{"error" => error}} when not is_nil(error) -> true
+      _ -> false
     end
   end
 
@@ -51,12 +64,12 @@ defmodule StabileoAi.Usage do
 
   defp read_line(_line, state), do: state
 
-  defp event(state, %{"type" => "message_start", "message" => %{} = message}),
-    do: state |> merge(message["usage"]) |> request_id(message["id"])
-
-  defp event(state, %{"type" => "message_delta"} = body), do: merge(state, body["usage"])
-
-  defp event(state, %{} = body), do: state |> merge(body["usage"]) |> request_id(body["id"])
+  defp event(state, %{} = body) do
+    state
+    |> merge(body["usage"])
+    |> request_id(body["id"])
+    |> Map.update!(:error?, &(&1 or not is_nil(body["error"])))
+  end
 
   defp merge(state, %{} = usage) do
     known = Map.reject(usage, fn {_key, value} -> is_nil(value) end)
@@ -72,37 +85,32 @@ defmodule StabileoAi.Usage do
 
   defp normalize(%__MODULE__{raw: raw}) when map_size(raw) == 0, do: :none
 
-  defp normalize(%__MODULE__{provider: "anthropic", raw: raw, request_id: id}) do
-    {:ok,
-     %{
-       input_tokens: count(raw["input_tokens"]),
-       cached_input_tokens: count(raw["cache_read_input_tokens"]),
-       cache_write_tokens: count(raw["cache_creation_input_tokens"]),
-       output_tokens: count(raw["output_tokens"]),
-       provider_request_id: id
-     }}
-  end
-
-  defp normalize(%__MODULE__{provider: "gemini", raw: raw} = state) do
-    {:ok, usage} = normalize(%{state | provider: "openai"})
-    beyond_prompt = count(raw["total_tokens"]) - count(raw["prompt_tokens"])
-    {:ok, %{usage | output_tokens: max(usage.output_tokens, beyond_prompt)}}
-  end
-
-  defp normalize(%__MODULE__{provider: "openai", raw: raw, request_id: id}) do
+  defp normalize(%__MODULE__{raw: raw, request_id: id}) do
     cached = raw |> Map.get("prompt_tokens_details") |> detail("cached_tokens")
     written = raw |> Map.get("prompt_tokens_details") |> detail("cache_write_tokens")
-    prompt = count(raw["prompt_tokens"])
 
     {:ok,
      %{
-       input_tokens: max(prompt - cached - written, 0),
+       cost_micros: micros(raw["cost"]),
+       input_tokens: max(count(raw["prompt_tokens"]) - cached - written, 0),
        cached_input_tokens: cached,
        cache_write_tokens: written,
        output_tokens: count(raw["completion_tokens"]),
        provider_request_id: id
      }}
   end
+
+  defp micros(cost) when is_integer(cost) and cost > 0, do: cost * @micros_per_dollar
+
+  defp micros(cost) when is_float(cost) and cost > 0 do
+    cost
+    |> Decimal.from_float()
+    |> Decimal.mult(@micros_per_dollar)
+    |> Decimal.round(0, :ceiling)
+    |> Decimal.to_integer()
+  end
+
+  defp micros(_cost), do: 0
 
   defp detail(%{} = details, key), do: count(details[key])
   defp detail(_details, _key), do: 0

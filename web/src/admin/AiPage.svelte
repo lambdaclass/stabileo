@@ -1,14 +1,13 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { adminAiOverview, adminAiPayments, adminAiUsers } from './admin-ai.svelte';
-  import { aiTotals, aiTotalsByModel, perMillionTokens } from './ai-totals';
+  import { aiTotals, aiTotalsByModel } from './ai-totals';
   import { PAGE_SIZE } from './list-store.svelte';
   import { adminErrorText } from './error-text';
   import { formatDateTime } from './format';
   import { formatBalance } from '../lib/ai/balance-format';
   import { t, tp } from '../lib/i18n';
 
-  const PROVIDER_NAMES: Record<string, string> = { anthropic: 'Anthropic', openai: 'OpenAI', gemini: 'Google Gemini' };
   const PAYMENT_STATUSES = ['pending', 'paid', 'failed', 'expired', 'refunded', 'disputed'];
   const USER_SORTS = ['last_request_at', 'balance_micros', 'charged_micros', 'paid_cents', 'requests'];
 
@@ -33,7 +32,6 @@
   const byModel = $derived(aiTotalsByModel(adminAiOverview.summary));
   const userOffset = $derived(Number(adminAiUsers.params.offset ?? 0));
   const paymentOffset = $derived(Number(adminAiPayments.params.offset ?? 0));
-  const providerName = (id: string) => PROVIDER_NAMES[id] ?? id;
   const dollars = (micros: number) => formatBalance(micros, 'en');
   const cents = (n: number) => formatBalance(n * 10_000, 'en');
   const count = (n: number) => n.toLocaleString('en');
@@ -72,9 +70,9 @@
         </tr>
       </thead>
       <tbody>
-        {#each byModel as row (`${row.provider} ${row.model}`)}
+        {#each byModel as row (row.model)}
           <tr data-testid="admin-ai-model-row">
-            <td>{providerName(row.provider)} · <span class="ins-mono">{row.model}</span></td>
+            <td><span class="ins-mono">{row.model}</span></td>
             <td class="num">{count(row.requests)}</td>
             <td class="num">{count(row.failed)}</td>
             <td class="num">{count(row.inputTokens)}</td>
@@ -89,44 +87,25 @@
     </table>
   </div>
 
-  <h2 class="ai-h2">{t('admin.aiPage.models')}</h2>
+  <h2 class="ai-h2">{t('admin.aiPage.model')}</h2>
   <p class="ai-help">{t('admin.aiPage.modelsHelp')}</p>
-  <div class="ins-table-wrap">
-    <table class="ins-table">
-      <thead>
-        <tr>
-          <th>{t('admin.aiPage.provider')}</th>
-          <th>{t('admin.aiPage.model')}</th>
-          <th class="num">{t('admin.aiPage.priceIn')}</th>
-          <th class="num">{t('admin.aiPage.priceOut')}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {#each adminAiOverview.providers as provider (provider.id)}
-          {@const active = provider.models.find((m) => m.id === provider.model)}
-          <tr data-testid={`admin-ai-provider-${provider.id}`}>
-            <td>{providerName(provider.id)}{#if !provider.available}<span class="ins-tag ai-after">{t('admin.aiPage.noKey')}</span>{/if}</td>
-            <td>
-              <select
-                class="ins-select"
-                value={provider.model}
-                disabled={adminAiOverview.saving !== null || provider.models.length < 2}
-                aria-label={tp('admin.aiPage.modelFor', { provider: providerName(provider.id) })}
-                onchange={(e) => adminAiOverview.setModel(provider.id, e.currentTarget.value)}
-                data-testid={`admin-ai-model-${provider.id}`}
-              >
-                {#each provider.models as model (model.id)}
-                  <option value={model.id}>{model.id}</option>
-                {/each}
-              </select>
-            </td>
-            <td class="num">{active ? perMillionTokens(active.input) : '—'}</td>
-            <td class="num">{active ? perMillionTokens(active.output) : '—'}</td>
-          </tr>
+  {#if adminAiOverview.model}
+    <div class="ins-toolbar">
+      <select
+        class="ins-select"
+        value={adminAiOverview.model.model}
+        disabled={adminAiOverview.saving}
+        aria-label={t('admin.aiPage.model')}
+        onchange={(e) => adminAiOverview.setModel(e.currentTarget.value)}
+        data-testid="admin-ai-model"
+      >
+        {#each adminAiOverview.model.models as model (model)}
+          <option value={model}>{model}</option>
         {/each}
-      </tbody>
-    </table>
-  </div>
+      </select>
+      {#if !adminAiOverview.model.available}<span class="ins-tag" data-testid="admin-ai-no-key">{t('admin.aiPage.noKey')}</span>{/if}
+    </div>
+  {/if}
 
   <h2 class="ai-h2">{t('admin.aiPage.people')} <span class="ins-sub">{tp('admin.users.total', { count: adminAiUsers.total })}</span></h2>
   {#if adminAiUsers.error}<div class="ins-banner" role="alert">{adminErrorText(adminAiUsers.error)}</div>{/if}

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { t, tp, i18n } from '../lib/i18n';
-  import { aiKeys, AI_PROVIDERS, OPENROUTER_MODELS, type AiProviderId, type OpenRouterModel } from '../lib/ai/keys.svelte';
+  import { aiKeys, modelName, AI_PROVIDERS, OPENROUTER_MODELS, type AiProviderId } from '../lib/ai/keys.svelte';
   import { connectOpenRouter, openRouterKeyUrl, OpenRouterConnectError, type PendingConnect } from '../lib/ai/openrouter-connect';
   import { aiService, formatBalance, type AiSource } from '../lib/ai/service.svelte';
   import { authStore } from '../lib/store/auth.svelte';
@@ -8,22 +8,16 @@
 
   let { onDone }: { onDone?: () => void } = $props();
 
-  const PROVIDER_NAME: Record<AiProviderId, string> = { anthropic: 'Anthropic (Claude)', openai: 'OpenAI', openrouter: 'OpenRouter', gemini: 'Google (Gemini)' };
-  const PROVIDER_ACCOUNT: Record<AiProviderId, string> = { anthropic: 'Anthropic', openai: 'OpenAI', openrouter: 'OpenRouter', gemini: 'Google' };
-  const PROVIDER_HOST: Record<AiProviderId, string> = { anthropic: 'api.anthropic.com', openai: 'api.openai.com', openrouter: 'openrouter.ai', gemini: 'generativelanguage.googleapis.com' };
-  const KEY_PLACEHOLDER: Record<AiProviderId, string> = { anthropic: 'sk-ant-…', openai: 'sk-…', openrouter: 'sk-or-…', gemini: '' };
-  const OPENROUTER_MODEL_NAME: Record<OpenRouterModel, string> = {
-    'anthropic/claude-opus-5.5': 'Claude Opus 5.5',
-    'openai/gpt-6-astra': 'GPT-6 Astra',
-    'google/gemini-4-neon': 'Gemini 4 Neon',
-  };
+  const PROVIDER_NAME: Record<AiProviderId, string> = { anthropic: 'Anthropic (Claude)', openai: 'OpenAI', openrouter: 'OpenRouter' };
+  const PROVIDER_ACCOUNT: Record<AiProviderId, string> = { anthropic: 'Anthropic', openai: 'OpenAI', openrouter: 'OpenRouter' };
+  const PROVIDER_HOST: Record<AiProviderId, string> = { anthropic: 'api.anthropic.com', openai: 'api.openai.com', openrouter: 'openrouter.ai' };
+  const KEY_PLACEHOLDER: Record<AiProviderId, string> = { anthropic: 'sk-ant-…', openai: 'sk-…', openrouter: 'sk-or-…' };
 
   let draft = $state('');
   let forgetFailed = $state(false);
   const provider = $derived(aiKeys.provider);
   const hasOwnKey = $derived(AI_PROVIDERS.some((p) => aiKeys.hasKey(p)));
   const source = $derived<AiSource>(aiService.offered ? (aiService.source ?? (hasOwnKey ? 'own' : 'stabileo')) : 'own');
-  const serviceProvider = $derived(aiService.providerFor(provider));
   let authOpen = $state(false);
 
   function useService() {
@@ -106,7 +100,7 @@
         {t('ai.service.signInBtn')}
       </button>
       <AuthDialog bind:open={authOpen} placement="ai_service" />
-    {:else if !aiService.account || !serviceProvider}
+    {:else if !aiService.account?.available}
       <p class="ai-key-lead" data-testid="ai-service-unavailable">{aiService.loading ? '…' : t('ai.service.unavailable')}</p>
     {:else}
       <p class="ai-key-saved-text" data-testid="ai-service-balance">
@@ -139,26 +133,12 @@
           <p class="ai-key-error" role="alert" data-testid="ai-service-pay-error">{t('ai.service.pay.error')}</p>
         {/if}
       {/if}
-      <div class="ai-key-providers" role="radiogroup" aria-label={t('ai.service.model')}>
-        {#each aiService.account.providers as p (p.id)}
-          <button
-            type="button"
-            role="radio"
-            aria-checked={serviceProvider === p.id}
-            class="ai-key-provider"
-            class:on={serviceProvider === p.id}
-            data-testid="ai-service-provider-{p.id}"
-            onclick={() => pick(p.id)}
-          >
-            {PROVIDER_NAME[p.id]}
-          </button>
-        {/each}
-      </div>
+      <p class="ai-key-saved-text" data-testid="ai-service-model">{t('ai.service.model')}: {modelName(aiService.account.model)}</p>
       <button type="button" class="ai-key-btn ai-key-primary" data-testid="ai-service-use" disabled={!aiService.funded} onclick={useService}>
         {t('ai.service.use')}
       </button>
       <p class="ai-key-note" data-testid="ai-service-note">
-        {tp('ai.service.privacy', { provider: PROVIDER_ACCOUNT[serviceProvider] })}
+        {tp('ai.service.privacy', { provider: PROVIDER_ACCOUNT.openrouter })}
       </p>
     {/if}
   {:else}
@@ -213,7 +193,7 @@
             data-testid="ai-openrouter-model-{m}"
             onclick={() => aiKeys.setOpenRouterModel(m)}
           >
-            {OPENROUTER_MODEL_NAME[m]}
+            {modelName(m)}
           </button>
         {/each}
       </div>

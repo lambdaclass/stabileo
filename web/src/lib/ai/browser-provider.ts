@@ -49,7 +49,6 @@ import { AiProviderError, withoutKey, type LlmProvider, type LlmRequest, type Ll
 async function providerFor(creds: AiCredentials): Promise<LlmProvider> {
   if (creds.provider === 'anthropic') return (await import('./providers/anthropic')).anthropicProvider;
   const openai = await import('./providers/openai');
-  if (creds.provider === 'gemini') return openai.geminiProvider;
   if (creds.provider === 'openrouter') return openai.openrouterProvider(creds.model ?? OPENROUTER_MODELS[0]);
   return openai.openaiProvider;
 }
@@ -81,7 +80,7 @@ function serviceError(err: unknown, token: string): unknown {
 }
 
 async function completeOnService(provider: LlmProvider, creds: AiCredentials, req: LlmRequest): Promise<LlmResponse> {
-  const url = serviceBaseUrl(creds.provider);
+  const url = serviceBaseUrl();
   let token = creds.apiKey;
   try {
     try {

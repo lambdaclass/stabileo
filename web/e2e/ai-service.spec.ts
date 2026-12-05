@@ -16,16 +16,16 @@ const ACCOUNT = {
   consents: { terms: { version: '2026-10-27', accepted_at: '2026-10-27T12:00:00Z' }, terms_current: true, usage_analytics: false, model_research: false },
 };
 
-function anthropicSse(toolName: string, input: unknown): string {
-  const events = [
-    { type: 'message_start', message: { id: 'msg_e2e', type: 'message', role: 'assistant', model: 'claude-opus-5-5', content: [], stop_reason: null, stop_sequence: null, stop_details: null, usage: { input_tokens: 100, output_tokens: 1 } } },
-    { type: 'content_block_start', index: 0, content_block: { type: 'tool_use', id: 'toolu_e2e', name: toolName, input: {} } },
-    { type: 'content_block_delta', index: 0, delta: { type: 'input_json_delta', partial_json: JSON.stringify(input) } },
-    { type: 'content_block_stop', index: 0 },
-    { type: 'message_delta', delta: { stop_reason: 'tool_use', stop_sequence: null, stop_details: null }, usage: { output_tokens: 50 } },
-    { type: 'message_stop' },
-  ];
-  return events.map((e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join('');
+function serviceSse(toolName: string, input: unknown): string {
+  const chunk = (delta: Record<string, unknown>, finish: string | null, usage?: unknown) =>
+    `data: ${JSON.stringify({ id: 'gen-e2e', object: 'chat.completion.chunk', created: 1, model: 'anthropic/claude-opus-5.5', choices: [{ index: 0, delta, finish_reason: finish }], ...(usage ? { usage } : {}) })}\n\n`;
+  return [
+    ': OPENROUTER PROCESSING\n\n',
+    chunk({ role: 'assistant', content: null, tool_calls: [{ index: 0, id: 'call_e2e', type: 'function', function: { name: toolName, arguments: JSON.stringify(input) } }] }, null),
+    chunk({}, 'tool_calls'),
+    chunk({ content: '' }, 'tool_calls', { prompt_tokens: 100, completion_tokens: 50, total_tokens: 150, cost: 0.0014 }),
+    'data: [DONE]\n\n',
+  ].join('');
 }
 
 interface Seen { url: string; headers: Record<string, string>; body: Record<string, unknown> }
@@ -56,7 +56,7 @@ async function boot(page: Page, opts: { signedIn: boolean; serviceOn?: boolean; 
     answer: (route) => route.fulfill({
       status: 200,
       contentType: 'text/event-stream',
-      body: anthropicSse('create_beam', { span: 6, q: -10, interpretation: 'A 6 m simply supported beam.' }),
+      body: serviceSse('create_beam', { span: 6, q: -10, interpretation: 'A 6 m simply supported beam.' }),
     }),
   };
   await page.addInitScript(([signedIn]) => {
@@ -75,7 +75,7 @@ async function boot(page: Page, opts: { signedIn: boolean; serviceOn?: boolean; 
 
   page.on('request', (r) => {
     const host = new URL(r.url()).host;
-    if (host === 'api.anthropic.com' || host === 'api.openai.com') backend.providerHosts.push(host);
+    if (host === 'api.anthropic.com' || host === 'api.openai.com' || host === 'openrouter.ai') backend.providerHosts.push(host);
   });
   await page.route('**/api/v1/**', (r) => json(r, 404, { error: 'not_found', message: 'Resource not found' }));
   await page.route('**/api/v1/auth/config', (r) =>
@@ -85,7 +85,7 @@ async function boot(page: Page, opts: { signedIn: boolean; serviceOn?: boolean; 
     json(r, 200, { access_token: ACCESS_TOKEN, refresh_token: 'refresh-1', expires_in: 900, account: ACCOUNT }),
   );
   await page.route('**/api/v1/ai/account', (r) =>
-    json(r, 200, { data: { balance_micros: backend.balance, providers: [{ id: 'anthropic', models: ['claude-opus-5-5'] }, { id: 'openai', models: ['gpt-6-astra'] }], max_output_tokens: 64_000, purchases: { enabled: opts.purchases === true, amounts_cents: [500, 1000, 2000, 5000] } } }),
+    json(r, 200, { data: { balance_micros: backend.balance, available: true, model: 'anthropic/claude-opus-5.5', max_output_tokens: 64_000, purchases: { enabled: opts.purchases === true, amounts_cents: [500, 1000, 2000, 5000] } } }),
   );
   await page.route('**/api/v1/ai/purchases', (r) => {
     backend.purchases.push(r.request().postDataJSON());
@@ -96,7 +96,7 @@ async function boot(page: Page, opts: { signedIn: boolean; serviceOn?: boolean; 
     if (backend.paid) backend.balance += 10_000_000;
     return json(r, 200, { data: { ...PAYMENT, status: backend.paid ? 'paid' : 'pending' } });
   });
-  await page.route('**/api/v1/ai/anthropic/v1/messages', async (route) => {
+  await page.route('**/api/v1/ai/chat/completions', async (route) => {
     backend.messages.push({ url: route.request().url(), headers: route.request().headers(), body: route.request().postDataJSON() });
     await backend.answer(route);
   });
@@ -113,11 +113,12 @@ test.describe('@smoke Stabileo AI as a service', () => {
 
     await expect(page.getByTestId('ai-source-stabileo')).toHaveAttribute('aria-checked', 'true');
     await expect(page.getByTestId('ai-service-balance')).toContainText('$5.00');
-    await expect(page.getByTestId('ai-service-note')).toContainText('Anthropic');
+    await expect(page.getByTestId('ai-service-note')).toContainText('OpenRouter');
+    await expect(page.getByTestId('ai-service-model')).toContainText('Claude Opus 5.5');
     await expect(page.getByTestId('ai-send')).toHaveCount(0);
 
     await page.getByTestId('ai-service-use').click();
-    await expect(page.getByTestId('ai-key-bar-text')).toContainText('Stabileo AI');
+    await expect(page.getByTestId('ai-key-bar-text')).toContainText('Stabileo AI · Claude Opus 5.5');
     await expect(page.getByTestId('ai-key-bar-text')).toContainText('$5.00');
 
     backend.balance = 4_986_000;
@@ -133,10 +134,10 @@ test.describe('@smoke Stabileo AI as a service', () => {
     expect(await page.evaluate(() => window.__stabileo.supportCount())).toBe(2);
 
     expect(backend.messages).toHaveLength(1);
-    expect(new URL(backend.messages[0].url).pathname).toBe('/api/v1/ai/anthropic/v1/messages');
+    expect(new URL(backend.messages[0].url).pathname).toBe('/api/v1/ai/chat/completions');
     expect(backend.messages[0].headers.authorization).toBe(`Bearer ${ACCESS_TOKEN}`);
-    expect(backend.messages[0].headers).not.toHaveProperty('x-api-key');
-    expect(backend.messages[0].body.model).toBe('claude-opus-5-5');
+    expect(backend.messages[0].body.model).toBe('anthropic/claude-opus-5.5');
+    expect(backend.messages[0].body.stream).toBe(true);
     expect(backend.providerHosts).toEqual([]);
     expect(await page.evaluate(() => [localStorage.getItem('stabileo.ai.key.anthropic'), localStorage.getItem('stabileo.ai.key.openai')])).toEqual([null, null]);
     await expect(page.getByTestId('ai-key-bar-text')).toContainText('$4.99');

@@ -1,7 +1,9 @@
 defmodule StabileoAi.Controllers.ProxyController do
   @moduledoc """
-  A provider's status is relayed as it came, except one the web server has no
-  name for (Anthropic's 529, overloaded), which goes out as 503 or 400.
+  OpenRouter's answer is relayed as it came, with three exceptions. A 401 or
+  402 is about Stabileo's own key or credit, so the caller gets a 503 and never
+  the body. A 403 goes out as 400, because the app reads 403 as the service
+  being off. A status the web server has no name for goes out as 503 or 400.
   """
 
   use StabileoUtils.Controller
@@ -12,42 +14,17 @@ defmodule StabileoAi.Controllers.ProxyController do
 
   alias StabileoAi.{Requests, Upstream, Usage}
 
-  @anthropic_version ~r/\A\d{4}-\d{2}-\d{2}\z/
+  @own_account [401, 402]
 
-  def anthropic(conn, _params) do
-    relay(conn, "anthropic", "/v1/messages", fn key ->
-      [{"x-api-key", key}, {"anthropic-version", anthropic_version(conn)}]
-    end)
-  end
-
-  def openai(conn, _params) do
-    relay(conn, "openai", "/v1/chat/completions", fn key ->
-      [{"authorization", "Bearer " <> key}]
-    end)
-  end
-
-  def gemini(conn, _params) do
-    relay(conn, "gemini", "/chat/completions", fn key ->
-      [{"authorization", "Bearer " <> key}]
-    end)
-  end
-
-  defp relay(conn, provider, path, headers) do
-    with {:ok, started} <-
-           Requests.start(conn.assigns.current_account, provider, conn.body_params) do
+  def chat(conn, _params) do
+    with {:ok, started} <- Requests.start(conn.assigns.current_account, conn.body_params) do
       started_at = System.monotonic_time(:millisecond)
-
-      state = %{
-        conn: conn,
-        status: nil,
-        client_open?: true,
-        usage: Usage.new(provider, started.stream?)
-      }
+      state = %{conn: conn, status: nil, client_open?: true, usage: Usage.new(started.stream?)}
 
       result =
         Upstream.post(
-          StabileoAi.base_url(provider) <> path,
-          headers.(started.api_key),
+          StabileoAi.base_url() <> "/chat/completions",
+          [{"authorization", "Bearer " <> started.api_key}],
           started.body,
           state,
           &on_event/2
@@ -57,6 +34,9 @@ defmodule StabileoAi.Controllers.ProxyController do
       settle(result, started.request, duration_ms)
     end
   end
+
+  defp on_event({:status, status, _content_type}, state) when status in @own_account,
+    do: %{state | status: status}
 
   defp on_event({:status, status, content_type}, state) do
     conn =
@@ -68,10 +48,15 @@ defmodule StabileoAi.Controllers.ProxyController do
     %{state | conn: conn, status: status}
   end
 
+  defp on_event({:data, _data}, %{status: status} = state) when status in @own_account,
+    do: state
+
   defp on_event({:data, data}, %{status: 200} = state),
     do: forward(%{state | usage: Usage.feed(state.usage, data)}, data)
 
   defp on_event({:data, data}, state), do: forward(state, data)
+
+  defp relayed_status(403), do: 400
 
   defp relayed_status(status) do
     Plug.Conn.Status.reason_phrase(status)
@@ -90,11 +75,17 @@ defmodule StabileoAi.Controllers.ProxyController do
   end
 
   defp settle({:ok, %{status: 200} = state}, request, duration_ms) do
-    status = if state.client_open?, do: "completed", else: "cancelled"
     usage = Usage.result(state.usage)
     if usage == :none, do: Logger.warning("AI request #{request.id} answered without usage")
-    close(request, status, usage, duration_ms)
+    close(request, final_status(state), usage, duration_ms)
     state.conn
+  end
+
+  defp settle({:ok, %{status: status} = state}, request, duration_ms)
+       when status in @own_account do
+    Logger.error("AI request #{request.id} refused by OpenRouter with #{status}")
+    close(request, "failed", :none, duration_ms)
+    StabileoUtils.FallbackController.call(state.conn, {:error, :ai_provider_unavailable})
   end
 
   defp settle({:ok, state}, request, duration_ms) do
@@ -102,7 +93,8 @@ defmodule StabileoAi.Controllers.ProxyController do
     state.conn
   end
 
-  defp settle({:error, reason, %{status: nil} = state}, request, duration_ms) do
+  defp settle({:error, reason, %{status: status} = state}, request, duration_ms)
+       when is_nil(status) or status in @own_account do
     Logger.warning("AI request #{request.id} failed upstream: #{inspect(reason)}")
     close(request, "failed", :none, duration_ms)
     StabileoUtils.FallbackController.call(state.conn, {:error, :ai_provider_error})
@@ -114,17 +106,13 @@ defmodule StabileoAi.Controllers.ProxyController do
     state.conn
   end
 
+  defp final_status(%{client_open?: false}), do: "cancelled"
+  defp final_status(state), do: if(Usage.error?(state.usage), do: "failed", else: "completed")
+
   defp close(request, status, usage, duration_ms) do
     case Requests.finish(request, status, usage, duration_ms) do
       {:ok, _request} -> :ok
       {:error, reason} -> Logger.error("AI request #{request.id} not closed: #{inspect(reason)}")
-    end
-  end
-
-  defp anthropic_version(conn) do
-    case get_req_header(conn, "anthropic-version") do
-      [version] -> if Regex.match?(@anthropic_version, version), do: version, else: "2023-06-01"
-      _ -> "2023-06-01"
     end
   end
 end

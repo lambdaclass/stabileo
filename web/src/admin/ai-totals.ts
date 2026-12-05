@@ -10,7 +10,6 @@ export interface AiTotals {
 }
 
 export interface AiModelTotals extends AiTotals {
-  provider: string;
   model: string;
 }
 
@@ -34,12 +33,9 @@ export function aiTotals(rows: AdminAiSummaryRow[]): AiTotals {
 export function aiTotalsByModel(rows: AdminAiSummaryRow[]): AiModelTotals[] {
   const byModel = new Map<string, AiModelTotals>();
   for (const row of rows) {
-    const key = `${row.provider} ${row.model}`;
-    const entry = byModel.get(key) ?? { ...zero(), provider: row.provider, model: row.model };
+    const entry = byModel.get(row.model) ?? { ...zero(), model: row.model };
     add(entry, row);
-    byModel.set(key, entry);
+    byModel.set(row.model, entry);
   }
   return [...byModel.values()].sort((a, b) => b.requests - a.requests || a.model.localeCompare(b.model));
 }
-
-export const perMillionTokens = (micros: number): string => `$${(micros / 1_000_000).toFixed(2)}`;

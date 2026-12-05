@@ -1,14 +1,14 @@
 defmodule StabileoAi.Requests do
   @moduledoc """
   The life of one proxied request: accepted against the balance, then charged
-  for the usage the provider reported.
+  for the cost OpenRouter reported.
   """
 
   import Ecto.Query
 
   require Logger
 
-  alias StabileoAi.{Ledger, Models, Pricing, RequestBody}
+  alias StabileoAi.{Ledger, Pricing, RequestBody}
   alias StabileoRepo.{Features, Listing, Repo}
   alias StabileoRepo.Schemas.{Account, AiRequest}
   alias StabileoUtils.RateLimit
@@ -16,23 +16,24 @@ defmodule StabileoAi.Requests do
   @stale_after_s 15 * 60
   @per_minute 20
   @per_day 500
+  @provider "openrouter"
 
   @doc """
   Accepts a request while the service is on, the balance is above zero and the
   account has no other request in flight. Answers the request row and the body
   to forward.
   """
-  def start(%Account{id: account_id}, provider, params) do
+  def start(%Account{id: account_id}, params) do
     with :ok <- enabled(),
-         {:ok, api_key} <- api_key(provider),
+         {:ok, api_key} <- api_key(),
          :ok <- rate_limit(account_id),
-         {:ok, prepared} <- RequestBody.prepare(provider, params),
-         {:ok, request} <- Repo.transaction(fn -> accept(account_id, provider, prepared) end) do
+         {:ok, prepared} <- RequestBody.prepare(params),
+         {:ok, request} <- Repo.transaction(fn -> accept(account_id, prepared) end) do
       {:ok, %{request: request, api_key: api_key, body: prepared.body, stream?: prepared.stream?}}
     end
   end
 
-  defp accept(account_id, provider, prepared) do
+  defp accept(account_id, prepared) do
     balance = Ledger.lock(account_id)
     close_stale(account_id)
 
@@ -43,7 +44,7 @@ defmodule StabileoAi.Requests do
            %AiRequest{}
            |> AiRequest.start_changeset(%{
              account_id: account_id,
-             provider: provider,
+             provider: @provider,
              model: prepared.model
            })
            |> Repo.insert() do
@@ -55,19 +56,16 @@ defmodule StabileoAi.Requests do
 
   @doc """
   Closes a request and charges it. `usage` is what `StabileoAi.Usage.result/1`
-  answered, or `:none` when the provider reported nothing, which costs nothing.
+  answered, or `:none` when OpenRouter reported nothing, which costs nothing.
   """
   def finish(%AiRequest{} = request, status, usage, duration_ms) do
-    {:ok, prices} = Models.prices(request.provider, request.model)
-    counts = counts(usage)
-    cost = Pricing.provider_cost(prices, counts)
-    charged = Pricing.charge(cost, Features.ai_margin_percent())
+    {cost, counts} = usage |> reported() |> Map.pop(:cost_micros)
 
     attrs =
       Map.merge(counts, %{
         status: status,
         provider_cost_micros: cost,
-        charged_micros: charged,
+        charged_micros: Pricing.charge(cost, Features.ai_margin_percent()),
         duration_ms: duration_ms,
         finished_at: DateTime.utc_now()
       })
@@ -93,10 +91,16 @@ defmodule StabileoAi.Requests do
     end
   end
 
-  defp counts({:ok, usage}), do: usage
+  defp reported({:ok, usage}), do: usage
 
-  defp counts(:none) do
-    %{input_tokens: 0, cached_input_tokens: 0, cache_write_tokens: 0, output_tokens: 0}
+  defp reported(:none) do
+    %{
+      cost_micros: 0,
+      input_tokens: 0,
+      cached_input_tokens: 0,
+      cache_write_tokens: 0,
+      output_tokens: 0
+    }
   end
 
   def list(account_id, params) do
@@ -131,8 +135,8 @@ defmodule StabileoAi.Requests do
 
   defp enabled, do: if(StabileoAi.enabled?(), do: :ok, else: {:error, :ai_service_disabled})
 
-  defp api_key(provider) do
-    case StabileoAi.api_key(provider) do
+  defp api_key do
+    case StabileoAi.api_key() do
       nil -> {:error, :ai_provider_unavailable}
       key -> {:ok, key}
     end

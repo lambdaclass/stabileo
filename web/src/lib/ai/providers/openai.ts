@@ -16,7 +16,6 @@ import {
 } from './types';
 
 export const OPENAI_MODEL = 'gpt-6-astra';
-export const GEMINI_MODEL = 'gemini-4-neon';
 export const OPENROUTER_URL = 'https://openrouter.ai/api/v1';
 
 export interface OpenAiCompatible {
@@ -133,7 +132,6 @@ export function openAiCompatibleProvider(target: OpenAiCompatible): LlmProvider 
 }
 
 export const openaiProvider: LlmProvider = openAiCompatibleProvider(OPENAI);
-export const geminiProvider: LlmProvider = openAiCompatibleProvider({ model: GEMINI_MODEL, parallelToolCalls: false });
 
 export function openrouterProvider(model: string): LlmProvider {
   return openAiCompatibleProvider({ model, baseURL: OPENROUTER_URL, parallelToolCalls: false });

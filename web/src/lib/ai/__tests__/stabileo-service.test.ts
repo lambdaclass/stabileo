@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { anthropicProvider, ANTHROPIC_MODEL } from '../providers/anthropic';
-import { geminiProvider, openaiParams, openaiProvider, openrouterProvider, GEMINI_MODEL, OPENAI_MODEL } from '../providers/openai';
+import { openaiParams, openrouterProvider, OPENAI_MODEL } from '../providers/openai';
 import type { LlmRequest } from '../providers/types';
 import { interpretResults } from '../browser-provider';
 import { AiActionError } from '../capabilities';
@@ -38,25 +37,17 @@ function sse(lines: string[]): Response {
   return new Response(lines.join(''), { status: 200, headers: { 'content-type': 'text/event-stream' } });
 }
 
-function anthropicAnswer(text: string): Response {
-  const events: Array<Record<string, unknown>> = [
-    { type: 'message_start', message: { id: 'msg_svc', type: 'message', role: 'assistant', model: ANTHROPIC_MODEL, content: [], stop_reason: null, stop_sequence: null, stop_details: null, usage: { input_tokens: 11, output_tokens: 1 } } },
-    { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } },
-    { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text } },
-    { type: 'content_block_stop', index: 0 },
-    { type: 'message_delta', delta: { stop_reason: 'end_turn', stop_sequence: null, stop_details: null }, usage: { output_tokens: 42 } },
-    { type: 'message_stop' },
-  ];
-  return sse(events.map((e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`));
-}
+const MODEL = 'anthropic/claude-sonnet-5.5';
 
-function openaiAnswer(text: string): Response {
-  const chunk = (delta: Record<string, unknown>, finish: string | null, usage: unknown = null) =>
-    `data: ${JSON.stringify({ id: 'chatcmpl_svc', object: 'chat.completion.chunk', created: 1, model: OPENAI_MODEL, choices: usage ? [] : [{ index: 0, delta, finish_reason: finish }], usage })}\n\n`;
+function serviceAnswer(text: string): Response {
+  const chunk = (delta: Record<string, unknown>, finish: string | null, usage?: unknown) =>
+    `data: ${JSON.stringify({ id: 'gen-svc', object: 'chat.completion.chunk', created: 1, model: MODEL, choices: [{ index: 0, delta, finish_reason: finish }], ...(usage ? { usage } : {}) })}\n\n`;
   return sse([
-    chunk({ role: 'assistant', content: text }, null),
+    ': OPENROUTER PROCESSING\n\n',
+    chunk({ role: 'assistant', content: '', reasoning: 'Thinking about the beam.' }, null),
+    chunk({ content: text }, null),
     chunk({}, 'stop'),
-    chunk({}, null, { prompt_tokens: 7, completion_tokens: 9, total_tokens: 16 }),
+    chunk({ content: '' }, 'stop', { prompt_tokens: 7, completion_tokens: 9, total_tokens: 16, cost: 0.0003 }),
     'data: [DONE]\n\n',
   ]);
 }
@@ -67,7 +58,7 @@ const error = (status: number, code: string) =>
 const req: LlmRequest = { system: 'You are a test.', messages: [{ role: 'user', content: 'Build a beam' }], maxTokens: 8000 };
 
 const interpret = (token = TOKEN) =>
-  interpretResults({ provider: 'anthropic', apiKey: token, service: true }, { maxMoment: 12 }, 'Is it reasonable?', 'en');
+  interpretResults({ provider: 'openrouter', apiKey: token, service: true, model: MODEL }, { maxMoment: 12 }, 'Is it reasonable?', 'en');
 
 beforeEach(() => {
   vi.stubGlobal('location', { origin: 'https://stabileo.test' });
@@ -79,52 +70,44 @@ afterEach(() => {
 });
 
 describe('where a Stabileo AI request goes', () => {
-  it('builds each provider\'s address on this site\'s backend', () => {
-    expect(new URL(serviceBaseUrl('anthropic')).pathname).toBe('/api/v1/ai/anthropic');
-    expect(new URL(serviceBaseUrl('openai')).pathname).toBe('/api/v1/ai/openai/v1');
+  it('builds one address on this site\'s backend', () => {
+    expect(new URL(serviceBaseUrl()).pathname).toBe('/api/v1/ai');
   });
 
-  it('Anthropic: to the backend with the access token as a bearer, never to api.anthropic.com and never as x-api-key', async () => {
-    const calls = stubFetch(() => anthropicAnswer('hi'));
-    const resp = await anthropicProvider.complete(TOKEN, req, 'https://stabileo.test/api/v1/ai/anthropic');
-
-    expect(calls).toHaveLength(1);
-    expect(calls[0].url).toBe('https://stabileo.test/api/v1/ai/anthropic/v1/messages');
-    expect(calls[0].headers.get('authorization')).toBe(`Bearer ${TOKEN}`);
-    expect(calls[0].headers.get('x-api-key')).toBeNull();
-    expect(calls[0].body.model).toBe(ANTHROPIC_MODEL);
-    expect(calls[0].body.stream).toBe(true);
-    expect(resp).toMatchObject({ text: 'hi', inputTokens: 11, outputTokens: 42, requestId: 'msg_svc' });
-  });
-
-  it('OpenAI: to the backend, streamed, with the access token as the bearer', async () => {
-    const calls = stubFetch(() => openaiAnswer('hello'));
-    const resp = await openaiProvider.complete(TOKEN, req, 'https://stabileo.test/api/v1/ai/openai/v1');
-
-    expect(calls).toHaveLength(1);
-    expect(calls[0].url).toBe('https://stabileo.test/api/v1/ai/openai/v1/chat/completions');
-    expect(calls[0].headers.get('authorization')).toBe(`Bearer ${TOKEN}`);
-    expect(calls[0].body.model).toBe(OPENAI_MODEL);
-    expect(calls[0].body.stream).toBe(true);
-    expect(resp).toMatchObject({ text: 'hello', requestId: 'chatcmpl_svc' });
-  });
-
-  it('Gemini: to the backend in OpenAI\'s shape, with its own model and without parallel_tool_calls', async () => {
-    const calls = stubFetch(() => openaiAnswer('hallo'));
+  it('to the backend, streamed, with the access token as the bearer and the service\'s model, never to openrouter.ai', async () => {
+    const calls = stubFetch(() => serviceAnswer('hello'));
     const tools = [{ name: 'create_beam', description: 'Beam', input_schema: { type: 'object' } }];
-    const resp = await geminiProvider.complete(TOKEN, { ...req, tools }, serviceBaseUrl('gemini'));
+    const resp = await openrouterProvider(MODEL).complete(TOKEN, { ...req, tools }, serviceBaseUrl());
 
-    expect(new URL(calls[0].url).pathname).toBe('/api/v1/ai/gemini/v1/chat/completions');
+    expect(calls).toHaveLength(1);
+    expect(new URL(calls[0].url).pathname).toBe('/api/v1/ai/chat/completions');
+    expect(new URL(calls[0].url).host).not.toBe('openrouter.ai');
     expect(calls[0].headers.get('authorization')).toBe(`Bearer ${TOKEN}`);
-    expect(calls[0].body.model).toBe(GEMINI_MODEL);
-    expect(calls[0].body).not.toHaveProperty('parallel_tool_calls');
+    expect(calls[0].body.model).toBe(MODEL);
+    expect(calls[0].body.stream).toBe(true);
     expect(calls[0].body.tool_choice).toBe('auto');
-    expect(resp.text).toBe('hallo');
+    expect(Object.keys(calls[0].body).sort()).toEqual(['max_completion_tokens', 'messages', 'model', 'reasoning_effort', 'stream', 'tool_choice', 'tools']);
+    expect(resp).toMatchObject({ text: 'hello', toolCalls: [], model: MODEL, inputTokens: 7, outputTokens: 9, requestId: 'gen-svc' });
+  });
+
+  it('a whole request through the app goes to that one address with the model the account was given', async () => {
+    const calls = stubFetch(() => serviceAnswer(JSON.stringify({ answer: 'Yes', assessment: 'ok', codeReferences: [], warnings: [] })));
+
+    const answer = await interpret();
+
+    expect(calls.map((c) => new URL(c.url).pathname)).toEqual(['/api/v1/ai/chat/completions']);
+    expect(calls[0].body.model).toBe(MODEL);
+    expect(answer.answer).toBe('Yes');
+  });
+
+  it('NEGATIVE: an error OpenRouter sends inside the stream fails the request', async () => {
+    stubFetch(() => sse([`data: ${JSON.stringify({ id: 'gen-svc', error: { code: 502, message: 'Provider disconnected' }, choices: [{ index: 0, delta: { content: '' }, finish_reason: 'error' }] })}\n\n`]));
+    await expect(openrouterProvider(MODEL).complete(TOKEN, req, serviceBaseUrl())).rejects.toBeInstanceOf(Error);
   });
 
   it('NEGATIVE: a failed request is not sent again, so it is never charged twice', async () => {
     const calls = stubFetch(() => new Response(JSON.stringify({ error: 'provider_error', message: 'x' }), { status: 502, headers: { 'content-type': 'application/json' } }));
-    await anthropicProvider.complete(TOKEN, req, 'https://stabileo.test/api/v1/ai/anthropic').catch(() => undefined);
+    await openrouterProvider(MODEL).complete(TOKEN, req, serviceBaseUrl()).catch(() => undefined);
     expect(calls).toHaveLength(1);
   });
 });
@@ -174,7 +157,7 @@ describe('what the backend refuses', () => {
     const refresh = vi.fn(async () => { current = RENEWED; return 'ok' as const; });
     setAuthHooks({ accessToken: () => current, refresh });
     const calls = stubFetch((call) => (call.headers.get('authorization') === `Bearer ${RENEWED}`
-      ? anthropicAnswer(JSON.stringify({ summary: 'ok', assessment: 'ok', items: [] }))
+      ? serviceAnswer(JSON.stringify({ answer: 'Yes', assessment: 'ok', codeReferences: [], warnings: [] }))
       : error(401, 'invalid_token')));
 
     await interpret().catch(() => undefined);

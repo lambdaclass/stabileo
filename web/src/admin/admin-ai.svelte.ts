@@ -1,4 +1,4 @@
-import { adminApi, type AdminAiPayment, type AdminAiProvider, type AdminAiSummaryRow, type AdminAiUser } from '../lib/api/admin';
+import { adminApi, type AdminAiModel, type AdminAiPayment, type AdminAiSummaryRow, type AdminAiUser } from '../lib/api/admin';
 import { adminAuth } from './admin-auth.svelte';
 import { createListStore } from './list-store.svelte';
 
@@ -6,14 +6,14 @@ export const adminAiUsers = createListStore<AdminAiUser>((params) => adminApi.li
 export const adminAiPayments = createListStore<AdminAiPayment>((params) => adminApi.listAiPayments(params));
 
 let summary = $state<AdminAiSummaryRow[]>([]);
-let providers = $state<AdminAiProvider[]>([]);
+let model = $state<AdminAiModel | null>(null);
 let loading = $state(false);
-let saving = $state<string | null>(null);
+let saving = $state(false);
 let error = $state<unknown>(null);
 
 export const adminAiOverview = {
   get summary() { return summary; },
-  get providers() { return providers; },
+  get model() { return model; },
   get loading() { return loading; },
   get saving() { return saving; },
   get error() { return error; },
@@ -21,9 +21,9 @@ export const adminAiOverview = {
   async load(): Promise<void> {
     loading = true;
     try {
-      [summary, providers] = await Promise.all([
+      [summary, model] = await Promise.all([
         adminAuth.call(() => adminApi.aiSummary()),
-        adminAuth.call(() => adminApi.aiModels()),
+        adminAuth.call(() => adminApi.aiModel()),
       ]);
       error = null;
     } catch (e) {
@@ -33,24 +33,24 @@ export const adminAiOverview = {
     }
   },
 
-  async setModel(provider: string, model: string): Promise<void> {
+  async setModel(chosen: string): Promise<void> {
     if (saving) return;
-    saving = provider;
+    saving = true;
     try {
-      providers = await adminAuth.call(() => adminApi.setAiModel(provider, model));
+      model = await adminAuth.call(() => adminApi.setAiModel(chosen));
       error = null;
     } catch (e) {
       error = e;
     } finally {
-      saving = null;
+      saving = false;
     }
   },
 
   reset(): void {
     summary = [];
-    providers = [];
+    model = null;
     loading = false;
-    saving = null;
+    saving = false;
     error = null;
   },
 };

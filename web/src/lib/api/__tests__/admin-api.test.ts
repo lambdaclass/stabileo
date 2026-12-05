@@ -322,7 +322,7 @@ describe('adminApi AI balance', () => {
   it('lists the people using AI and the payments, and reads the summary', async () => {
     const people = { data: [{ id: 'u1', email: 'ada@example.com', name: 'Ada', balance_micros: 5, requests: 1, charged_micros: 2, paid_cents: 500, last_request_at: null }], meta: { total: 1, limit: 50, offset: 0 } };
     const payments = { data: [{ id: 'p1', account_id: 'u1', email: 'ada@example.com', source: 'stripe', amount_cents: 500, currency: 'usd', status: 'paid', refunded_cents: 0, paid_at: null, inserted_at: '2026-12-04T12:00:00Z' }], meta: { total: 1, limit: 50, offset: 0 } };
-    const summary = [{ day: '2026-12-04', provider: 'anthropic', model: 'claude-opus-5-5', requests: 1, failed: 0, input_tokens: 1, output_tokens: 1, provider_cost_micros: 1, charged_micros: 2 }];
+    const summary = [{ day: '2026-12-04', provider: 'openrouter', model: 'anthropic/claude-opus-5.5', requests: 1, failed: 0, input_tokens: 1, output_tokens: 1, provider_cost_micros: 1, charged_micros: 2 }];
     fetchMock.mockResolvedValueOnce(json(200, people));
     fetchMock.mockResolvedValueOnce(json(200, payments));
     fetchMock.mockResolvedValueOnce(json(200, { data: summary }));
@@ -338,22 +338,22 @@ describe('adminApi AI balance', () => {
     ]);
   });
 
-  it('reads the model each provider runs on and changes one', async () => {
-    const providers = [{ id: 'anthropic', available: true, model: 'claude-opus-5-5', models: [{ id: 'claude-opus-5-5', input: 4_000_000, cached_input: 200_000, cache_write: 5_000_000, output: 20_000_000 }] }];
-    const changed = [{ ...providers[0], model: 'claude-sonnet-5-5' }];
-    fetchMock.mockResolvedValueOnce(json(200, { data: providers }));
+  it('reads the model the service runs on and changes it', async () => {
+    const current = { available: true, model: 'anthropic/claude-opus-5.5', models: ['anthropic/claude-opus-5.5', 'anthropic/claude-sonnet-5.5'] };
+    const changed = { ...current, model: 'anthropic/claude-sonnet-5.5' };
+    fetchMock.mockResolvedValueOnce(json(200, { data: current }));
     fetchMock.mockResolvedValueOnce(json(200, { data: changed }));
 
-    await expect(adminApi.aiModels()).resolves.toEqual(providers);
-    await expect(adminApi.setAiModel('anthropic', 'claude-sonnet-5-5')).resolves.toEqual(changed);
+    await expect(adminApi.aiModel()).resolves.toEqual(current);
+    await expect(adminApi.setAiModel('anthropic/claude-sonnet-5.5')).resolves.toEqual(changed);
 
     expect(calls(fetchMock)).toEqual([
-      { url: `${ROOT}/ai/models`, method: 'GET', headers: { Accept: 'application/json', Authorization: 'Bearer admin-access' }, body: undefined },
+      { url: `${ROOT}/ai/model`, method: 'GET', headers: { Accept: 'application/json', Authorization: 'Bearer admin-access' }, body: undefined },
       {
-        url: `${ROOT}/ai/models/anthropic`,
+        url: `${ROOT}/ai/model`,
         method: 'PUT',
         headers: { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: 'Bearer admin-access' },
-        body: { model: 'claude-sonnet-5-5' },
+        body: { model: 'anthropic/claude-sonnet-5.5' },
       },
     ]);
   });

@@ -2,26 +2,24 @@ defmodule StabileoAi.Controllers.ProxyControllerTest do
   use StabileoAi.ConnCase, async: false
 
   import Ecto.Query
+  import ExUnit.CaptureLog
 
   alias StabileoAi.{Ledger, UpstreamStub}
   alias StabileoRepo.Features
   alias StabileoRepo.Schemas.{AiLedgerEntry, AiRequest}
 
-  @anthropic %{
-    "model" => "claude-opus-5-5",
-    "max_tokens" => 1_000,
-    "messages" => [%{"role" => "user", "content" => "hello"}]
-  }
-  @openai %{
-    "model" => "gpt-6-astra",
+  @path "/chat/completions"
+  @chat %{
+    "model" => "anthropic/claude-opus-5.5",
     "max_completion_tokens" => 1_000,
     "messages" => [%{"role" => "user", "content" => "hello"}]
   }
-  @answer ~s({"id":"msg_9","type":"message","content":[{"type":"text","text":"Hi"}],"usage":{"input_tokens":1000,"output_tokens":500}})
+  @answer ~s({"id":"gen-9","choices":[{"message":{"role":"assistant","content":"Hi"}}],"usage":{"prompt_tokens":1000,"completion_tokens":500,"cost":0.014}})
   @stream [
-    ~s(event: message_start\ndata: {"type":"message_start","message":{"id":"msg_7","usage":{"input_tokens":1000,"output_tokens":1}}}\n\n),
-    ~s(event: content_block_delta\ndata: {"type":"content_block_delta","delta":{"type":"text_delta","text":"Hi"}}\n\n),
-    ~s(event: message_delta\ndata: {"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":{"output_tokens":500}}\n\n)
+    ~s(: OPENROUTER PROCESSING\n\n),
+    ~s(data: {"id":"gen-7","choices":[{"index":0,"delta":{"role":"assistant","content":"Hi"}}]}\n\n),
+    ~s(data: {"id":"gen-7","choices":[{"index":0,"delta":{"content":""},"finish_reason":"stop"}],"usage":{"prompt_tokens":1000,"completion_tokens":500,"cost":0.014}}\n\n),
+    ~s(data: [DONE]\n\n)
   ]
 
   setup do
@@ -43,162 +41,210 @@ defmodule StabileoAi.Controllers.ProxyControllerTest do
     do:
       Repo.all(from(e in AiLedgerEntry, where: e.account_id == ^account.id and e.kind == "usage"))
 
-  test "relays an Anthropic answer unchanged and charges it", %{account: account, token: token} do
+  test "relays OpenRouter's answer unchanged and charges 1.5 times its cost", %{
+    account: account,
+    token: token
+  } do
     UpstreamStub.stub({:ok, 200, "application/json", [@answer]})
 
-    conn = request(:post, "/anthropic/v1/messages", @anthropic, token)
+    conn = request(:post, @path, @chat, token)
 
     assert conn.status == 200
     assert conn.resp_body == @answer
     assert Plug.Conn.get_resp_header(conn, "content-type") == ["application/json"]
 
     assert [sent] = UpstreamStub.requests()
-    assert sent.url == "https://api.anthropic.com/v1/messages"
-    assert sent.headers["x-api-key"] == "test-anthropic-key"
-    assert sent.headers["anthropic-version"] == "2023-06-01"
-    assert sent.body == @anthropic
+    assert sent.url == "https://openrouter.ai/api/v1/chat/completions"
+    assert sent.headers == %{"authorization" => "Bearer test-openrouter-key"}
+    assert sent.body == @chat
 
     row = request_row(account)
     assert row.status == "completed"
+    assert row.provider == "openrouter"
+    assert row.model == "anthropic/claude-opus-5.5"
     assert row.input_tokens == 1_000
     assert row.output_tokens == 500
-    assert row.charged_micros == 14_000
-    assert row.provider_request_id == "msg_9"
+    assert row.provider_cost_micros == 14_000
+    assert row.charged_micros == 21_000
+    assert row.provider_request_id == "gen-9"
 
     assert [entry] = usage_entries(account)
-    assert entry.amount_micros == -14_000
-    assert Ledger.balance(account.id) == 986_000
+    assert entry.amount_micros == -21_000
+    assert Ledger.balance(account.id) == 979_000
+  end
+
+  test "charges the margin staff set", %{account: account, token: token} do
+    {:ok, _} = Features.set_ai_margin_percent(100)
+    UpstreamStub.stub({:ok, 200, "application/json", [@answer]})
+
+    request(:post, @path, @chat, token)
+
+    assert request_row(account).charged_micros == 28_000
+  end
+
+  test "sends the request on the model staff chose", %{account: account, token: token} do
+    {:ok, _} = Features.set_ai_model("anthropic/claude-sonnet-5.5")
+    UpstreamStub.stub({:ok, 200, "application/json", [@answer]})
+
+    request(:post, @path, @chat, token)
+
+    assert [sent] = UpstreamStub.requests()
+    assert sent.body["model"] == "anthropic/claude-sonnet-5.5"
+    assert request_row(account).model == "anthropic/claude-sonnet-5.5"
   end
 
   test "relays a stream part by part and charges it once", %{account: account, token: token} do
     UpstreamStub.stub({:ok, 200, "text/event-stream", @stream})
 
-    conn = request(:post, "/anthropic/v1/messages", Map.put(@anthropic, "stream", true), token)
+    conn = request(:post, @path, Map.put(@chat, "stream", true), token)
 
     assert conn.status == 200
     assert conn.resp_body == Enum.join(@stream)
     assert Plug.Conn.get_resp_header(conn, "content-type") == ["text/event-stream"]
-    assert request_row(account).charged_micros == 14_000
+
+    row = request_row(account)
+    assert row.status == "completed"
+    assert row.charged_micros == 21_000
+    assert row.provider_request_id == "gen-7"
     assert length(usage_entries(account)) == 1
   end
 
-  test "passes the client's Anthropic version through when it is a date", %{token: token} do
-    UpstreamStub.stub({:ok, 200, "application/json", [@answer]})
-
-    :post
-    |> Plug.Test.conn("/anthropic/v1/messages", @anthropic)
-    |> Plug.Conn.put_req_header("authorization", "Bearer #{token}")
-    |> Plug.Conn.put_req_header("anthropic-version", "2026-10-21")
-    |> StabileoAi.Router.call(StabileoAi.Router.init([]))
-
-    assert [sent] = UpstreamStub.requests()
-    assert sent.headers["anthropic-version"] == "2026-10-21"
-  end
-
-  test "relays an OpenAI answer with Stabileo's key", %{account: account, token: token} do
-    body =
-      ~s({"id":"chatcmpl-1","choices":[],"usage":{"prompt_tokens":100,"completion_tokens":10}})
-
-    UpstreamStub.stub({:ok, 200, "application/json", [body]})
-
-    conn = request(:post, "/openai/v1/chat/completions", @openai, token)
-
-    assert conn.status == 200
-    assert conn.resp_body == body
-    assert [sent] = UpstreamStub.requests()
-    assert sent.url == "https://api.openai.com/v1/chat/completions"
-    assert sent.headers["authorization"] == "Bearer test-openai-key"
-    assert request_row(account).charged_micros == 100 * 10 + 10 * 50
-  end
-
-  test "relays a Gemini answer in OpenAI's shape and counts its thinking as output", %{
+  test "an error OpenRouter sends inside a 200 stream closes the request as failed", %{
     account: account,
     token: token
   } do
-    body =
-      ~s({"id":"gem-1","choices":[],"usage":{"prompt_tokens":100,"completion_tokens":10,"total_tokens":150}})
+    error =
+      ~s(data: {"id":"gen-7","error":{"code":502,"message":"Provider disconnected unexpectedly"},"choices":[{"index":0,"delta":{"content":""},"finish_reason":"error"}]}\n\n)
 
-    UpstreamStub.stub({:ok, 200, "application/json", [body]})
+    UpstreamStub.stub({:ok, 200, "text/event-stream", [Enum.at(@stream, 1), error]})
 
-    params = %{@openai | "model" => "gemini-4-neon"}
-    conn = request(:post, "/gemini/v1/chat/completions", params, token)
+    conn = request(:post, @path, Map.put(@chat, "stream", true), token)
 
     assert conn.status == 200
-    assert conn.resp_body == body
-    assert [sent] = UpstreamStub.requests()
-    assert sent.url == "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
-    assert sent.headers["authorization"] == "Bearer test-gemini-key"
+    assert conn.resp_body =~ "Provider disconnected unexpectedly"
 
     row = request_row(account)
-    assert row.provider == "gemini"
-    assert row.input_tokens == 100
-    assert row.output_tokens == 50
-    assert row.charged_micros == 100 * 3 + 50 * 15
+    assert row.status == "failed"
+    assert row.charged_micros == 0
+    assert Ledger.balance(account.id) == 1_000_000
   end
 
-  test "a provider's own status is relayed when the web server has a name for it", %{token: token} do
-    error = ~s({"type":"error","error":{"type":"rate_limit_error","message":"Slow down"}})
-    UpstreamStub.stub({:ok, 429, "application/json", [error]})
-
-    conn = request(:post, "/anthropic/v1/messages", @anthropic, token)
-
-    assert conn.status == 429
-    assert conn.resp_body == error
-  end
-
-  test "a provider error is relayed and costs nothing; an unnamed 529 goes out as 503", %{
+  test "an error OpenRouter sends as a 200 body closes the request as failed", %{
     account: account,
     token: token
   } do
-    error = ~s({"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}})
-    UpstreamStub.stub({:ok, 529, "application/json", [error]})
+    error = ~s({"error":{"code":502,"message":"Your chosen model is down"}})
+    UpstreamStub.stub({:ok, 200, "application/json", [error]})
 
-    conn = request(:post, "/anthropic/v1/messages", @anthropic, token)
+    conn = request(:post, @path, @chat, token)
 
-    assert conn.status == 503
+    assert conn.resp_body == error
+    assert request_row(account).status == "failed"
+    assert Ledger.balance(account.id) == 1_000_000
+  end
+
+  test "OpenRouter's own status is relayed when the web server has a name for it", %{
+    account: account,
+    token: token
+  } do
+    error = ~s({"error":{"code":429,"message":"Rate limited"}})
+    UpstreamStub.stub({:ok, 429, "application/json", [error]})
+
+    conn = request(:post, @path, @chat, token)
+
+    assert conn.status == 429
     assert conn.resp_body == error
     assert request_row(account).status == "failed"
     assert usage_entries(account) == []
     assert Ledger.balance(account.id) == 1_000_000
   end
 
-  test "an unreachable provider answers 502 and costs nothing", %{account: account, token: token} do
+  test "a status the web server has no name for goes out as 503", %{token: token} do
+    error = ~s({"error":{"code":529,"message":"Overloaded"}})
+    UpstreamStub.stub({:ok, 529, "application/json", [error]})
+
+    conn = request(:post, @path, @chat, token)
+
+    assert conn.status == 503
+    assert conn.resp_body == error
+  end
+
+  test "a 403 from OpenRouter goes out as 400 with its body", %{token: token} do
+    error = ~s({"error":{"code":403,"message":"Flagged by moderation"}})
+    UpstreamStub.stub({:ok, 403, "application/json", [error]})
+
+    conn = request(:post, @path, @chat, token)
+
+    assert conn.status == 400
+    assert conn.resp_body == error
+  end
+
+  for status <- [401, 402] do
+    test "OpenRouter refusing Stabileo's own account with #{status} answers 503 without its body",
+         %{account: account, token: token} do
+      error = ~s({"error":{"code":#{unquote(status)},"message":"about the Stabileo account"}})
+      UpstreamStub.stub({:ok, unquote(status), "application/json", [error]})
+
+      {body, log} =
+        with_log(fn -> :post |> request(@path, @chat, token) |> json_body(503) end)
+
+      assert body["error"] == "provider_unavailable"
+      refute inspect(body) =~ "about the Stabileo account"
+      assert log =~ "refused by OpenRouter with #{unquote(status)}"
+      assert request_row(account).status == "failed"
+      assert Ledger.balance(account.id) == 1_000_000
+    end
+  end
+
+  test "an unreachable OpenRouter answers 502 and costs nothing", %{
+    account: account,
+    token: token
+  } do
     UpstreamStub.stub({:error, :econnrefused})
 
-    body = :post |> request("/anthropic/v1/messages", @anthropic, token) |> json_body(502)
+    body = :post |> request(@path, @chat, token) |> json_body(502)
 
     assert body["error"] == "provider_error"
     assert request_row(account).status == "failed"
     assert Ledger.balance(account.id) == 1_000_000
   end
 
-  test "a stream the provider cuts is charged for what it reported", %{
-    account: account,
-    token: token
-  } do
+  test "a stream cut before OpenRouter reported its cost is closed as failed and costs nothing",
+       %{account: account, token: token} do
     UpstreamStub.stub({:cut, 200, "text/event-stream", Enum.take(@stream, 2), :closed})
 
-    conn = request(:post, "/anthropic/v1/messages", Map.put(@anthropic, "stream", true), token)
+    conn = request(:post, @path, Map.put(@chat, "stream", true), token)
 
     assert conn.status == 200
     row = request_row(account)
     assert row.status == "failed"
-    assert row.input_tokens == 1_000
-    assert row.output_tokens == 1
-    assert row.charged_micros == 1_000 * 4 + 20
+    assert row.charged_micros == 0
   end
 
-  test "no balance answers 402 and never calls the provider", %{token: _token} do
+  test "a stream cut after OpenRouter reported its cost is charged", %{
+    account: account,
+    token: token
+  } do
+    UpstreamStub.stub({:cut, 200, "text/event-stream", Enum.take(@stream, 3), :closed})
+
+    request(:post, @path, Map.put(@chat, "stream", true), token)
+
+    row = request_row(account)
+    assert row.status == "failed"
+    assert row.charged_micros == 21_000
+  end
+
+  test "no balance answers 402 and never calls OpenRouter", %{token: _token} do
     broke = Factory.insert(:account)
     UpstreamStub.stub({:ok, 200, "application/json", [@answer]})
 
-    body = :post |> request("/anthropic/v1/messages", @anthropic, log_in(broke)) |> json_body(402)
+    body = :post |> request(@path, @chat, log_in(broke)) |> json_body(402)
 
     assert body["error"] == "insufficient_balance"
     assert UpstreamStub.requests() == []
   end
 
-  test "an invalid body answers 422 and never calls the provider", %{
+  test "an invalid body answers 422 and never calls OpenRouter", %{
     account: account,
     token: token
   } do
@@ -206,11 +252,7 @@ defmodule StabileoAi.Controllers.ProxyControllerTest do
 
     body =
       :post
-      |> request(
-        "/anthropic/v1/messages",
-        Map.put(@anthropic, "model", "claude-fable-5-2"),
-        token
-      )
+      |> request(@path, Map.put(@chat, "model", "anthropic/claude-fable-5.2"), token)
       |> json_body(422)
 
     assert body["error"] == "validation_error"
@@ -223,46 +265,49 @@ defmodule StabileoAi.Controllers.ProxyControllerTest do
     {:ok, _} = Features.set_ai_service_enabled(false)
     UpstreamStub.stub({:ok, 200, "application/json", [@answer]})
 
-    body = :post |> request("/openai/v1/chat/completions", @openai, token) |> json_body(403)
+    body = :post |> request(@path, @chat, token) |> json_body(403)
 
     assert body["error"] == "ai_service_disabled"
     assert UpstreamStub.requests() == []
   end
 
   test "a second request while one is in flight answers 409", %{account: account, token: token} do
-    {:ok, _started} = StabileoAi.Requests.start(account, "anthropic", @anthropic)
+    {:ok, _started} = StabileoAi.Requests.start(account, @chat)
     UpstreamStub.stub({:ok, 200, "application/json", [@answer]})
 
-    body = :post |> request("/anthropic/v1/messages", @anthropic, token) |> json_body(409)
+    body = :post |> request(@path, @chat, token) |> json_body(409)
 
     assert body["error"] == "request_in_flight"
     assert UpstreamStub.requests() == []
   end
 
   test "signed out, or with an admin token, answers 401" do
-    assert :post
-           |> request("/anthropic/v1/messages", @anthropic)
-           |> json_body(401)
-           |> Map.get("error") ==
+    assert :post |> request(@path, @chat) |> json_body(401) |> Map.get("error") ==
              "missing_token"
 
     admin = Factory.insert(:admin)
 
     assert :post
-           |> request("/anthropic/v1/messages", @anthropic, admin_log_in(admin))
+           |> request(@path, @chat, admin_log_in(admin))
            |> json_body(401)
            |> Map.get("error") == "invalid_token"
   end
 
+  test "the old per-provider paths are gone", %{token: token} do
+    assert_raise Phoenix.Router.NoRouteError, fn ->
+      request(:post, "/anthropic/v1/messages", @chat, token)
+    end
+  end
+
   test "Stabileo's key is in no response", %{token: token} do
     UpstreamStub.stub({:error, :econnrefused})
-    failed = request(:post, "/anthropic/v1/messages", @anthropic, token)
+    failed = request(:post, @path, @chat, token)
     UpstreamStub.stub({:ok, 200, "application/json", [@answer]})
-    refused = request(:post, "/anthropic/v1/messages", Map.put(@anthropic, "n", 1), token)
+    refused = request(:post, @path, Map.put(@chat, "n", 1), token)
 
     for conn <- [failed, refused] do
-      refute conn.resp_body =~ "test-anthropic-key"
-      refute inspect(conn.resp_headers) =~ "test-anthropic-key"
+      refute conn.resp_body =~ "test-openrouter-key"
+      refute inspect(conn.resp_headers) =~ "test-openrouter-key"
     end
   end
 end
