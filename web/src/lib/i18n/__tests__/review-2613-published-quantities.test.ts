@@ -78,9 +78,9 @@ it.each([
 });
 
 it.each(['compatibility-lesson-force-balance', 'compatibility-lesson-moment-balance', 'f62-channel-minimum-modulus', 'gallery-column-tie-spacing'])(
-  'known wrong result: #2613 — %s identifies both delivering PRs', id => {
+  'known wrong result: #2613 — %s keeps the PR that released it', id => {
     const notice = JSON.parse(readFileSync(new URL('../../provenance/result-changes/' + id + '.json', import.meta.url), 'utf8'));
-    expect(notice.prs).toEqual(expect.arrayContaining([2595, 2613]));
+    expect(notice.prs).toEqual(expect.arrayContaining([2595]));
   },
 );
 

@@ -223,6 +223,10 @@
     "explanation": "Een CIRSOC 201-kolom waarvan de staven niet symmetrisch zijn om de buigas (6, 10, 14… staven, of zijden met verschillende aantallen) werd alleen met één zijde onder druk getoetst; de andere zijde is zwakker (30 × 30 cm, 6 staven Ø 20 mm, Nu 100 kN: 78,57 in plaats van 101,57 kN·m), zodat kolommen nu kunnen falen of meer staven nodig hebben (SA-2026-023).",
     "title": "Gewapend-betonkolommen worden voor beide tekens van het moment getoetst"
   },
+  "column-capacity-ratio-precision": {
+    "explanation": "Benuttingsgraden van kolommen onder normaalkracht met moment en op de biaxiale belastingscontour worden niet meer afgerond voordat de status wordt bepaald. Een belasting net boven de capaciteit voldoet nu niet. Controleer kolommen binnen 0,1 % van volledige benutting opnieuw. Een kolom op zijn treklimiet met een moment, of boven zijn axiale capaciteit, voldoet nu niet.",
+    "title": "Capaciteitsverhoudingen van kolommen met volledige precisie"
+  },
   "combination-alternative-coverage": {
     "explanation": "Gegenereerde combinaties konden gedeelde alternatieven overslaan of behouden veranderlijke dakbelastingen weglaten. Het aanpassen van een sneeuwfactor kon de basis ervan laten overschakelen van plat dak naar fysieke sneeuw. Controleer de regels, genereer de betrokken belastingen en combinaties opnieuw en voer de berekeningen en omhullenden opnieuw uit.",
     "title": "Gedeelde alternatieven afdekken en dakbelastinginvoer behouden"

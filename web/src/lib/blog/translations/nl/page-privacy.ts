@@ -25,7 +25,7 @@ const body: StandingPage['i18n']['en'] =  {
         "Account: de naam, het e-mailadres en de identificatie die Google ons doorgeeft wanneer je inlogt met je Google-account en, als je ze invult, bedrijf, functie, land en taal. We slaan geen wachtwoorden op.",
         "Sessies: het IP-adres en de browser van elke aanmelding, om je account te beschermen.",
         "Toestemmingen: wat je hebt geaccepteerd en wanneer, met het IP-adres en de browser die je hebt gebruikt.",
-        "Cloudprojecten: de projecten die je vanuit je account kiest op te slaan. Wanneer je je account aanmaakt, staat het gebruik ervan, geanonimiseerd, om Stabileo te verbeteren aan, en je kunt dat op elk moment uitzetten via je profiel.",
+        "Cloudprojecten: de projecten die je vanuit je account kiest op te slaan. Alleen als je het aanzet bij het aanmaken van je account of via je profiel, gebruiken we ze geanonimiseerd om Stabileo te verbeteren, en je kunt het uitzetten wanneer je wilt.",
         "Feedback: wat je ons schrijft vanuit je profiel en, als je het bijvoegt, het geopende model.",
         "Anoniem gebruik: met een account staat het aan vanaf het moment dat je het aanmaakt; zonder account alleen als je ervoor kiest het te delen. Je kunt dat op elk moment wijzigen in Instellingen of in je profiel. Welke tools je gebruikt, zonder gegevens uit je modellen en niet gekoppeld aan je account."
       ]
@@ -106,7 +106,33 @@ const body: StandingPage['i18n']['en'] =  {
     },
     {
       "k": "p",
-      "t": "We gebruiken de lokale opslag van de browser voor je sessie en je voorkeuren, waaronder je keuze over advertentiecookies. Alleen als je ze accepteert, plaatsen we een first-partycookie, stb_visit, die 30 dagen bewaart waar je bezoek vandaan kwam (de parameters van de link en de verwijzende site), en plaatsen de Meta-pixel en Google Tag Manager hun eigen cookies. Je kunt je keuze op elk moment wijzigen via Advertentiecookies, onderaan de pagina's van de site."
+      "t": "We gebruiken de lokale opslag van de browser voor je sessie en je voorkeuren, waaronder je keuze over advertentiecookies. Als je ze accepteert, vragen we het niet opnieuw; als je ze weigert, vragen we het pas na 6 maanden opnieuw. Als je anoniem gebruik deelt, bewaren we ook een willekeurige installatie-identificatie, die elke 13 maanden wordt vernieuwd. Alleen als je advertentiecookies accepteert, worden deze geplaatst: stb_visit, van ons, die 30 dagen bewaart waar je bezoek vandaan kwam (de parameters van de link en de verwijzende site); _fbp en _fbc, van de Meta-pixel, gedurende 90 dagen; en _ga en _gcl_au, van Google, tot 2 jaar. Je kunt je keuze op elk moment wijzigen via Advertentiecookies, onderaan de pagina's van de site of in de instellingen van de editor. Als je browser het Global Privacy Control-signaal stuurt, beschouwen we dat als een weigering."
+    },
+    {
+      "k": "h",
+      "t": "Als je in de Europese Economische Ruimte, het Verenigd Koninkrijk of Zwitserland bent"
+    },
+    {
+      "k": "p",
+      "t": "Naast de Argentijnse wet 25.326 word je beschermd door de Algemene Verordening Gegevensbescherming (AVG) of de vergelijkbare regeling van je land. Stabileo SAS is de verwerkingsverantwoordelijke. Dit zijn de rechtsgronden voor elk gebruik:"
+    },
+    {
+      "k": "ul",
+      "items": [
+        "Je account, je cloudprojecten, je opmerkingen en de assistent met kunstmatige intelligentie: de uitvoering van de overeenkomst die je met de voorwaarden aanvaardt (artikel 6, lid 1, onder b).",
+        "De beveiliging van sessies en de vastlegging van je toestemmingen: ons gerechtvaardigd belang om de dienst te beschermen en te kunnen aantonen wat je hebt aanvaard (artikel 6, lid 1, onder f).",
+        "Anoniem gebruik en accountactiviteit: ons gerechtvaardigd belang om te begrijpen hoe Stabileo wordt gebruikt om het te verbeteren (artikel 6, lid 1, onder f). Je kunt bezwaar maken door het uit te zetten in Instellingen of in je profiel.",
+        "Het gebruik van je projecten voor onderzoek: je toestemming (artikel 6, lid 1, onder a), die je intrekt via je profiel.",
+        "Advertentiecookies, de Meta-pixel, Google Tag Manager en de Conversions API van Meta: je toestemming (artikel 6, lid 1, onder a), die je intrekt via Advertentiecookies."
+      ]
+    },
+    {
+      "k": "p",
+      "t": "Onze servers staan in Duitsland. De Europese Commissie erkent dat Argentinië een passend beschermingsniveau biedt, dus de doorgifte aan Stabileo SAS heeft geen extra waarborgen nodig. Meta en Google kunnen gegevens in de Verenigde Staten verwerken en zijn gecertificeerd onder het EU-VS-kader voor gegevensbescherming. Voor wat de Meta-pixel verzamelt, zijn Stabileo SAS en Meta Platforms Ireland gezamenlijk verwerkingsverantwoordelijken volgens het Controller Addendum van Meta."
+    },
+    {
+      "k": "p",
+      "t": "Je kunt vragen om inzage in je gegevens, rectificatie of wissing ervan, beperking van de verwerking of een kopie in een gestructureerd formaat, en je kunt bezwaar maken tegen het gebruik op basis van ons gerechtvaardigd belang. Het intrekken van een toestemming heeft geen gevolgen voor wat daarvoor is gedaan. We antwoorden binnen een maand. Je kunt ook een klacht indienen bij de gegevensbeschermingsautoriteit van je land."
     }
   ],
   "faqTitle": "Veelgestelde vragen",
