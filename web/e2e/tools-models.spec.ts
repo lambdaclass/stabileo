@@ -89,7 +89,7 @@ test('@smoke a model tool marks its numbers as previous while a new solve is pen
 });
 
 type Dimming = { t: number; stale: boolean; readouts: string; figures: string[] };
-type Watched = { samples: Dimming[]; releasedAt: number | null };
+type Watched = { samples: Dimming[]; releasedAt: number | null; dimming: { targets: number; started: number; first: number; last: number } };
 type HeldSolves = { hold: boolean; replayed: number; held: number; release: () => void; arrived: () => Promise<void>; read: (start: number) => Dimming };
 
 const holdModelSolves = (page: Page) => page.addInitScript(() => {
@@ -156,16 +156,24 @@ const slideAndWatch = (page: Page, to: number, duration: number, releaseAfterSta
   el.value = String(to);
   el.dispatchEvent(new Event('input', { bubbles: true }));
   const samples: Dimming[] = [];
+  const started = new Map<Element, number>();
+  const targets = () => [document.querySelector('[data-testid=tool-results] > div[aria-live]')!, ...document.querySelectorAll('[data-testid=figures] .tool-figure')];
+  const dimmedFor = () => releaseAfterStaleSample || (started.size === targets().length && performance.now() - start > Math.max(...started.values()) + 450);
   let releasedAt: number | null = null;
-  while (performance.now() - start < duration) {
+  while (performance.now() - start < duration || (!dimmedFor() && performance.now() - start < duration + 5000)) {
     await new Promise(resolve => requestAnimationFrame(resolve));
     samples.push(gate.read(start));
+    for (const target of targets()) {
+      const transition = target.getAnimations().find((a): a is CSSTransition => a instanceof CSSTransition && a.transitionProperty === 'opacity' && a.startTime !== null);
+      if (transition && !started.has(target)) started.set(target, Number(transition.startTime) - start);
+    }
     if (releaseAfterStaleSample && releasedAt === null && gate.held > 0 && samples.some(s => s.stale && s.readouts === '1')) {
       releasedAt = performance.now() - start;
       gate.release();
     }
   }
-  return { samples, releasedAt };
+  const times = [...started.values()];
+  return { samples, releasedAt, dimming: { targets: targets().length, started: started.size, first: Math.min(...times), last: Math.max(...times) } };
 }, { to, duration, releaseAfterStaleSample });
 
 test('@smoke under reduced motion a model tool dims pending numbers only after its delay, so a fast solve does not flash', async ({ page }) => {
@@ -179,9 +187,10 @@ test('@smoke under reduced motion a model tool dims pending numbers only after i
   expect(initial).not.toBe(8);
 
   await page.evaluate(() => { (window as unknown as { __solves: HeldSolves }).__solves.hold = true; });
-  const { samples: pending } = await slideAndWatch(page, 8, 700, false);
+  const { samples: pending, dimming } = await slideAndWatch(page, 8, 700, false);
   expect(pending.every(sample => sample.stale)).toBe(true);
-  const early = pending.filter(sample => sample.t < 280);
+  expect(dimming.started).toBe(dimming.targets);
+  const early = pending.filter(sample => sample.t < dimming.first + 280);
   expect(early.length).toBeGreaterThan(0);
   expect(early.map(sample => [sample.readouts, sample.figures])).toEqual(early.map(() => ['1', ['1']]));
   expect(await page.evaluate(() => {
@@ -192,7 +201,7 @@ test('@smoke under reduced motion a model tool dims pending numbers only after i
       figures: [...new Set([...document.querySelectorAll('[data-testid=figures] .tool-figure')].map(figure => getComputedStyle(figure).transitionDelay))],
     };
   })).toEqual({ stale: true, readouts: '0.3s', figures: ['0.3s'] });
-  const late = pending.filter(sample => sample.t > 350);
+  const late = pending.filter(sample => sample.t > dimming.last + 350);
   expect(late.length).toBeGreaterThan(0);
   expect(late.map(sample => [sample.readouts, sample.figures])).toEqual(late.map(() => ['0.55', ['0.55']]));
   expect(await value(page, 'readout-maxMoment')).toBe(before);

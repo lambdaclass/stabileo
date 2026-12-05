@@ -106,9 +106,15 @@ test('@smoke arches keeps focus on the width slider through the prerender swap, 
   await page.goto('/en/research/mechanics/biggins-2026/');
   expect((await readPrerenderSwap(page)).carried).toEqual({ before: true, active: '#app input#arch-width' });
   const app = page.locator('#app .arches-app');
+  const slider = app.locator('#arch-width');
+  await expect(slider).toBeFocused();
   await expect(app.getByRole('alert')).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { __archesRequests: unknown[] }).__archesRequests)).toEqual([{ width: 0.9, compression: 0.012 }]);
-  await expect(app.locator('#arch-width')).toHaveValue('0.9');
+  await expect(slider).toHaveValue('0.9');
+  await expect(app).toHaveAttribute('data-width', '0.7');
+  await page.keyboard.press('Home');
+  await expect(slider).toHaveValue('0.3');
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __archesRequests: unknown[] }).__archesRequests)).toEqual([{ width: 0.9, compression: 0.012 }, { width: 0.3, compression: 0.012 }]);
   await expect(app).toHaveAttribute('data-width', '0.7');
 });
 
