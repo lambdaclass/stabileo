@@ -387,4 +387,13 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'xls.col.supportType',
   'admin.ads.spend.src.meta_api',
   'admin.ads.spend.src.import',
+  'bridge.axis.plan',
+  'bridge.deck.props',
+  'bridge.code.cirsoc801',
+  'bridge.code.aashto',
+  'bridge.loads.mesh',
+  'bridge.wb.meta',
+  'bridge.plan.x',
+  'bridge.plan.y',
+  'bridge.plan.r',
 ];

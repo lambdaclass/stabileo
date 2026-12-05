@@ -861,7 +861,7 @@ export async function clickStage(page: Page, stage: string): Promise<void> {
  * demand. Every other command is on the ribbon itself. This presses a ribbon command wherever it
  * lives, opening that menu first when the command is inside it.
  */
-export const MORE_TOOLS = ['building', 'foundations', 'physical', 'generators'] as const;
+export const MORE_TOOLS = ['building', 'bridge', 'foundations', 'physical', 'generators'] as const;
 /*
  * The Design stage's commands are places of the desk (interface A); the ribbon draws them only
  * while the desk is not on screen. A spec that pressed one goes to its place instead.

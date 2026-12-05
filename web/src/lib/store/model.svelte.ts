@@ -3233,10 +3233,11 @@ function createModelStore() {
       if (holdsShells && sw?.some((x) => x.groupId === id)) return 'selfWeightShells';
       if (!_undoBatching) _pushUndo?.();
       const members = [...(g.members.elements ?? [])];
-      if (sw?.some((x) => x.groupId === id)) {
+      if (sw?.some((x) => x.groupId === id || x.exceptGroupId === id)) {
         model.analysis = {
           ...model.analysis,
           selfWeight: sw.map((x) => {
+            if (x.exceptGroupId === id) { const { exceptGroupId: _x, ...all } = x; return all; }
             if (x.groupId !== id) return x;
             const { groupId: _g, ...rest } = x;
             return { ...rest, elements: [...members] };
@@ -4249,6 +4250,7 @@ function createModelStore() {
       model.loadCases = model.loadCases.filter(c => c.id !== id);
       // Remove loads that belong to this case
       model.loads = model.loads.filter(l => (l.data.caseId ?? 1) !== id);
+      if (_bulkLoadBuffer) _bulkLoadBuffer = _bulkLoadBuffer.filter(l => (l.data.caseId ?? 1) !== id);
       // And the definitions that write loads into it (an area load on a floor, a plate or a zone):
       // left, they would be written again into a case that no longer exists.
       const defs = [...model.groups.values()].filter((g) => DEFINED_LOAD_KINDS.has(g.kind) && (g.data as { caseId?: number } | undefined)?.caseId === id);
