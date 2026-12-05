@@ -14,9 +14,10 @@ import { id } from './strings-id';
 import { ja } from './strings-ja';
 import { vi } from './strings-vi';
 import { ko } from './strings-ko';
+import { pl } from './strings-pl';
 
 export const translations: Record<string, Strings> = { en, es, pt, de, fr, tr, hu, zh };
-Object.assign(translations, { it, nl, ru, id, ja, vi, ko });
+Object.assign(translations, { it, nl, ru, id, ja, vi, ko, pl });
 export const snapStrings = (): Strings => translations[publicI18n.locale] ?? en;
 
 export function paperClaims(copy: Strings, transitionPassed: boolean) {

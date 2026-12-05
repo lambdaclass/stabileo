@@ -286,6 +286,28 @@ export const LINK_NAMES: Record<string, Record<string, string>> = {
     "newmark-1959": "Newmark 시간 적분: SDOF 벤치마크",
     "cqc-1981": "SRSS 대 CQC: 모드 조합 벤치마크"
   },
+  'pl': {
+    "simply-supported-beam": "Kalkulator belki swobodnie podpartej",
+    "cantilever-beam": "Kalkulator ugięcia wspornika",
+    "column-buckling": "Kalkulator wyboczenia słupa Eulera",
+    "continuous-beam": "Kalkulator belki ciągłej",
+    "portal-frame": "Kalkulator ramy portalowej",
+    "truss-2d": "Kalkulator kratownicy 2D",
+    "influence-line": "Kalkulator linii wpływu",
+    "beam-natural-frequency": "Kalkulator częstotliwości drgań własnych belki",
+    "macneal-harder-1985": "Przykłady porównawcze elementów skończonych MacNeal–Harder",
+    "navier-plate": "Zginanie płyty Naviera: przykład porównawczy z szeregiem Fouriera",
+    "mattiasson-elastica": "Elastyka Mattiassona: duże ugięcie wspornika",
+    "ferrari-sigmund-2025": "Wyboczenie ramy Roordy: Ferrari–Sigmund",
+    "biggins-2026": "Przeskok łuku przez rozkład krzywizny",
+    "lee-frame-1968": "Rama Lee: nieliniowy przykład porównawczy (1968)",
+    "plastic-collapse": "Zniszczenie plastyczne ramy portalowej: przykład porównawczy",
+    "grossman-2026": "Auksetyczne sieci sprężyn: Grossman–Boudaoud",
+    "pastrana-2026": "Poszukiwanie kształtu cięgien: metoda gęstości sił",
+    "riks-crisfield": "Przeskok metodą długości łuku Riks–Crisfield",
+    "newmark-1959": "Całkowanie w czasie metodą Newmarka: przykład porównawczy dla układu o jednym stopniu swobody",
+    "cqc-1981": "SRSS a CQC: przykład porównawczy kombinacji modalnej"
+  },
   "zh": {
     "simply-supported-beam": "简支梁计算器",
     "cantilever-beam": "悬臂梁挠度计算器",

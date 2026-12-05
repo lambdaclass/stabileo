@@ -23,6 +23,7 @@ export const RELATED_COPY: Record<string, string[]> = {
   ja: ['関連するリサーチと計算ツール', 'リサーチ一覧', '無料の計算ツール', 'エンジニアリングブログ'],
   vi: ['Nghiên cứu và máy tính liên quan', 'Thư viện nghiên cứu', 'Máy tính miễn phí', 'Blog kỹ thuật'],
   ko: ['관련 연구와 계산기', '연구 갤러리', '무료 계산기', '엔지니어링 블로그'],
+  pl: ['Powiązane badania i kalkulatory', 'Galeria badań', 'Darmowe kalkulatory', 'Blog inżynierski'],
   zh: ['相关研究与计算器', '研究示例库', '免费计算器', '工程博客'],
   nl: ['Gerelateerd onderzoek en rekentools', 'Onderzoeksgalerij', 'Gratis rekentools', 'Engineeringblog'],
 };

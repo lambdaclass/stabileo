@@ -25,6 +25,7 @@ export const GAMES: readonly GameCard[] = [
       ja: { title: '正しい図を選ぼう', description: '構造とその荷重、そして3つか4つの図が示されます。時間切れになる前に正しい図を選んでください。単純な梁から始まり、骨組やトラスへと進みます。' },
       vi: { title: 'Chọn đúng biểu đồ', description: 'Một kết cấu, các tải trọng của nó và ba hoặc bốn biểu đồ: hãy chọn đúng biểu đồ trước khi hết giờ. Trò chơi bắt đầu từ các dầm đơn giản rồi nâng dần lên khung và giàn.' },
       ko: { title: '올바른 선도 고르기', description: '구조물, 하중, 그리고 세 개 또는 네 개의 선도가 주어집니다. 시간이 다 되기 전에 알맞은 것을 고르세요. 단순보에서 시작해 골조와 트러스까지 단계적으로 어려워집니다.' },
+      pl: { title: 'Wybierz właściwy wykres', description: 'Konstrukcja, jej obciążenia i trzy lub cztery wykresy: wybierz właściwy, zanim skończy się czas. Zaczyna się od prostych belek i przechodzi do ram i kratownic.' },
       zh: { title: '哪幅图是正确的？', description: '观察结构及其荷载，在倒计时结束前从三到四个选项中选出正确的内力图或变形图。从简单的梁开始，逐步过渡到框架和桁架。' },
     },
   },

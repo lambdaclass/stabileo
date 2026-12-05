@@ -523,6 +523,46 @@ const ko: Strings = {
   wholeLine: '선 전체',
 };
 
+const pl: Strings = {
+  title: riserTitle.pl,
+  lead: riserHook.pl,
+  model: 'Model',
+  theory: 'Geometrycznie dokładny pręt: każdy przekrój swobodnie się przemieszcza i obraca, a energia zależy od wydłużenia, ścinania, zginania i skręcenia mierzonych we własnym układzie przekroju. Elementy trójwęzłowe z dwoma punktami Gaussa. Dno morskie to sztywna płaszczyzna, która odpycha przewód sprężyną kary w każdym węźle, z tarciem Coulomba.',
+  method: 'Wczytujemy własne pliki wejściowe kodu odniesienia i rozwiązujemy te same trzy kroki statyczne: ciężar własny z kontaktem, poziome ciągnięcie 1 MN, a następnie podniesienie swobodnego końca o 186 m. Solwer to nowa biblioteka (crate) Rust, skompilowana do WASM dla tej strony. Macierz styczna sprężystego pręta jest hesjanem jego energii odkształcenia. Poślizg z tarciem Coulomba wymaga osobnej linearyzacji.',
+  comparison: 'Na końcu kroku 3 porównujemy moment zginający i siłę poprzeczną wszystkich 134 elementów z wartościami zapisanymi w przewodniku samouczków kodu odniesienia. Punkt styku z dnem i kształt części wiszącej są też sprawdzane względem sprężystej krzywej łańcuchowej. Wspornik o długości 1 m (samouczek 1) sprawdza samą belkę.',
+  limits: 'Tylko statyka: bez prądu morskiego, bez obciążeń falowaniem i oporem, bez kontaktu przewodu z przewodem. Zgodność z kodem odniesienia jest numeryczna; to nie jest eksperyment ani sprawdzenie projektowe.',
+  checks: 'Walidacja i źródła',
+  checkLabels: {
+    'T1 tip X and Z at t = 0.1 … 1.0 vs reference Figure 1-6 [m, max abs]': 'Wspornik: X, Z końca w stanie końcowym (m)',
+    'T1 tip at t = 1, 5 elements vs Reissner rod boundary-value solution [m, max abs]': 'Wspornik, 5 elementów: X, Z końca (m)',
+    'T1 tip at t = 1, 40 elements vs Reissner rod boundary-value solution [m, max abs]': 'Wspornik, 40 elementów: X, Z końca (m)',
+    'T16 step 3: M(e1) per element vs reference Figure 16-12 data [N·m, max abs over 134 elements]': 'Riser: maksymalny moment zginający (N·m)',
+    'T16 step 3: V(e2) per element vs reference Figure 16-13 data [N, max abs over 134 elements]': 'Riser: maksymalna siła poprzeczna (N)',
+    'T16 step 3: touchdown (moment at half its plateau) vs reference data [m]': 'Riser: punkt styku z dnem (m wzdłuż przewodu)',
+    'T16 step 3: touchdown, last node on the seabed vs elastic catenary [m of line]': 'Riser: punkt styku z dnem (m wzdłuż przewodu)',
+    'T16 step 3: suspended shape vs elastic catenary hung from the computed fairlead [m, max distance]': 'Riser: kształt części wiszącej (m)',
+  } as Record<string, string>,
+  riser: 'Riser', forces: 'Siły wewnętrzne', cantilever: 'Wspornik',
+  pull: 'Poziome ciągnięcie', lift: 'Podniesienie swobodnego końca', friction: 'Tarcie o dno morskie μ',
+  run: 'Przelicz na żywo', stop: 'Zatrzymaj', restart: 'Uruchom ponownie',
+  computing: 'Obliczanie w Stabileo… (kilka sekund)',
+  caseLabel: 'Przypadek',
+  error: 'Nie udało się wczytać solwera lub zakończyć obliczeń. Poprzedni wynik pozostaje dostępny.',
+  ours: 'Stabileo', reference: 'Kod odniesienia, koniec kroku 3', figure: 'Kod odniesienia, rysunek 1-6',
+  moment: 'Moment zginający M(e1)', shear: 'Siła poprzeczna V(e2)', length: 'Położenie wzdłuż przewodu (m)', time: 'Mnożnik obciążenia',
+  tipX: 'X końca (m)', tipZ: 'Z końca (m)',
+  steps: ['Ciężar własny na dnie morskim', 'Poziome ciągnięcie', 'Podniesienie swobodnego końca'],
+  fairlead: 'Swobodny koniec', touchdown: 'Punkt styku z dnem (wzdłuż przewodu)', anchor: 'Siła rozciągająca przy kotwie',
+  defaults: 'Wartości odniesienia dotyczą własnych parametrów samouczka (1 MN, 186 m, μ = 0.2).',
+  coordinates: 'Rzeczywista skala, x wzdłuż dna morskiego i z w górę, w metrach. Kolor: moment zginający.',
+  cantileverNote: 'Wspornik o długości 1 m z siłą 1000 N poprzecznie do końca, w dziesięciu przyrostach.',
+  inputs: 'Pliki wejściowe', code: 'Reference code (BSD-3-Clause)',
+  tableIntro: 'Nie porównywaliśmy rysunków z artykułu: nie mieliśmy dostępu do pełnego tekstu. Odniesieniami są wyniki opublikowane razem z GIRAFFE, kodem autora, niezależne rozwiązanie dokładne dla wspornika i analityczna krzywa łańcuchowa dla risera. Różnica to największa wartość ze wszystkich porównań: dziesięciu przyrostów wspornika względem rysunku, 134 elementów risera dla momentu i siły poprzecznej oraz całej wiszącej części przewodu.',
+  table: { quantity: 'Wielkość', reference: 'Odniesienie', ours: 'Stabileo', difference: 'Maks. różnica', tolerance: 'Tolerancja' },
+  sources: { figure: 'GIRAFFE, rysunek 1-6 z przewodnika', exact: 'Dokładne rozwiązanie dla pręta, niezależne', giraffe: 'GIRAFFE, wyniki samouczka 16', catenary: 'Analityczna sprężysta krzywa łańcuchowa' } as Record<string, string>,
+  wholeLine: 'cały przewód',
+};
+
 const zh: Strings = {
   title: riserTitle.zh,
   lead: riserHook.zh,
@@ -603,5 +643,5 @@ const nl: Strings = {
   wholeLine: 'hele leiding',
 };
 
-export const translations: Record<string, Strings> = { en, es, pt, de, fr, tr, hu, it, ru, id, ja, vi, ko, zh, nl };
+export const translations: Record<string, Strings> = { en, es, pt, de, fr, tr, hu, it, ru, id, ja, vi, ko, pl, zh, nl };
 export const riserStrings = (): Strings => translations[publicI18n.locale] ?? en;

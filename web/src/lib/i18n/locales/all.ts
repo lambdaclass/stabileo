@@ -45,6 +45,7 @@ import id from './full/id';
 import ja from './full/ja';
 import vi from './full/vi';
 import ko from './full/ko';
+import pl from './full/pl';
 import ar from './ar';
 import steelEs from './steel/es';
 import steelEn from './steel/en';
@@ -62,6 +63,7 @@ import stepsId from './steps/id';
 import stepsJa from './steps/ja';
 import stepsVi from './steps/vi';
 import stepsKo from './steps/ko';
+import stepsPl from './steps/pl';
 import { isComplete } from '../offered';
 
 /**
@@ -84,7 +86,7 @@ export const ALL_DICTS: Record<string, Translations> = {
   es: { ...es, ...steelEs, ...stepsEs },
   en: { ...en, ...steelEn, ...stepsEn },
   pt: { ...pt, ...steelPt, ...stepsPt },
-  de: { ...de, ...stepsDe }, fr: { ...fr, ...stepsFr }, tr: { ...tr, ...stepsTr }, hu: { ...hu, ...stepsHu }, it: { ...it, ...stepsIt }, zh: { ...zh, ...stepsZh }, nl: { ...nl, ...stepsNl }, ko: { ...ko, ...stepsKo }, vi: { ...vi, ...stepsVi }, ja: { ...ja, ...stepsJa }, id: { ...id, ...stepsId }, ru: { ...ru, ...stepsRu },
+  de: { ...de, ...stepsDe }, fr: { ...fr, ...stepsFr }, tr: { ...tr, ...stepsTr }, hu: { ...hu, ...stepsHu }, it: { ...it, ...stepsIt }, zh: { ...zh, ...stepsZh }, nl: { ...nl, ...stepsNl }, ko: { ...ko, ...stepsKo }, pl: { ...pl, ...stepsPl }, vi: { ...vi, ...stepsVi }, ja: { ...ja, ...stepsJa }, id: { ...id, ...stepsId }, ru: { ...ru, ...stepsRu },
   hi, ar,
 };
 
@@ -99,10 +101,10 @@ export function allDictFor(locale: string): Record<string, string> {
 }
 
 export function completeLocales(): string[] {
-  return ['es', 'en', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko'].filter(isComplete);
+  return ['es', 'en', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko', 'pl'].filter(isComplete);
 }
 
 export function partialLocales(): string[] {
   const complete = completeLocales();
-  return ['de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko'].filter((l) => !complete.includes(l));
+  return ['de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko', 'pl'].filter((l) => !complete.includes(l));
 }

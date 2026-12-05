@@ -116,6 +116,13 @@ export const adConsentTranslations: Record<string, Record<string, string>> = {
     'adConsent.decline': '거부',
     'adConsent.privacy': '개인정보',
   },
+  pl: {
+    'adConsent.label': 'Reklamowe pliki cookie',
+    'adConsent.text': 'Za twoją zgodą używamy plików cookie Meta i Google, aby dowiedzieć się, które reklamy przyprowadzają ludzi do Stabileo.',
+    'adConsent.accept': 'Akceptuję',
+    'adConsent.decline': 'Odrzucam',
+    'adConsent.privacy': 'Prywatność',
+  },
   zh: {
     'adConsent.label': '广告 Cookie',
     'adConsent.text': '经您许可，我们使用 Meta 和 Google 的 Cookie，了解哪些广告为 Stabileo 带来了访客。',

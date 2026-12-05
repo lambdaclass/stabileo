@@ -30,6 +30,7 @@
     "ja": "範囲外の熱膨張係数の単位を確認",
     "ko": "범위를 벗어난 열팽창계수의 단위 확인",
     "vi": "Kiểm tra đơn vị của hệ số giãn nở nhiệt ngoài phạm vi",
+    "pl": "Sprawdź jednostki współczynników rozszerzalności cieplnej spoza zakresu",
     "ru": "Проверьте единицы коэффициента теплового расширения за пределами диапазона"
   },
   "explanation": {
@@ -49,6 +50,7 @@
     "ja": "材料の係数が無効な場合は温度荷重の計算を停止します。以前は範囲外の負の係数が材料の種類に応じた値に置き換わることがありました。再計算の前に係数を 1/°C 単位で確認してください。",
     "ko": "재료 계수가 유효하지 않으면 열하중 계산이 중단됩니다. 이전 버전은 범위를 벗어난 음의 계수를 재료 종류에 따른 값으로 대체할 수 있었습니다. 다시 계산하기 전에 계수를 1/°C 단위로 확인하세요.",
     "vi": "Một tải nhiệt có hệ số vật liệu không hợp lệ giờ đây từ chối tính toán. Các phiên bản trước có thể thay một hệ số âm ngoài phạm vi hỗ trợ bằng giá trị của họ vật liệu. Hãy kiểm tra giá trị của vật liệu theo 1/°C trước khi tính lại.",
+    "pl": "Obciążenie termiczne z nieprawidłowym współczynnikiem materiału teraz odmawia obliczeń. Wcześniejsze wersje mogły zastępować ujemny współczynnik spoza obsługiwanego zakresu wartością rodziny materiału. Sprawdź wartość materiału w 1/°C przed ponownym obliczeniem.",
     "ru": "Недопустимый коэффициент материала блокирует расчёт на температурную нагрузку. Ранее отрицательный коэффициент вне допустимого диапазона мог заменяться значением для типа материала. Перед повторным расчётом проверьте коэффициент в 1/°C."
   },
   "changelog": {

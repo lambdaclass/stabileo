@@ -17,6 +17,7 @@ const referenceScope: Record<keyof typeof strings, string> = {
   ja: '検証したケースにのみ適用されます。',
   vi: 'Chỉ cho các trường hợp đã kiểm tra.',
   ko: '검토한 사례에만 해당합니다.',
+  pl: 'Tylko dla sprawdzonych przypadków.',
   zh: '以下误差仅适用于核验算例。',
 };
 

@@ -2,8 +2,8 @@ import { publicLocaleEnabled, publicFeatures, researchBuilt, type PublicFeatures
 
 export { RESEARCH_GALLERY, isResearchRoute } from './research-path';
 
-const ALL = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko'] as const;
-const BASE = ['en', 'es', 'pt', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko'] as const;
+const ALL = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko', 'pl'] as const;
+const BASE = ['en', 'es', 'pt', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko', 'pl'] as const;
 
 /** The languages each research page is written in; `research-locales.test.ts` holds this to every page's own dictionaries. */
 const PUBLISHED: Record<string, readonly string[]> = {

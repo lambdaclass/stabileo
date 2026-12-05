@@ -10,7 +10,7 @@ defmodule StabileoRepo.Schemas.Account do
 
   @type t :: %__MODULE__{}
 
-  @locales ~w(es en pt de fr tr hu it zh nl ru id ja vi ko)
+  @locales ~w(es en pt de fr tr hu it zh nl ru id ja vi ko pl)
   @profile_fields [:name, :company, :job_title, :country, :locale]
 
   schema "accounts" do

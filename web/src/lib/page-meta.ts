@@ -29,6 +29,7 @@ const OG_LOCALE: Record<PublicLocale, string> = {
 	ja: 'ja_JP',
 	vi: 'vi_VN',
 	ko: 'ko_KR',
+	pl: 'pl_PL',
 	zh: 'zh_CN',
 	nl: 'nl_NL'
 };
