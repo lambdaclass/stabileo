@@ -11,6 +11,9 @@
   "include": [
     "../../src/lib/i18n/types.ts",
     "../../src/lib/i18n/locales/*.ts",
+    "../../src/lib/i18n/locales/load-basis/*.ts",
+    "../../src/lib/i18n/locales/model-diagnostics/*.ts",
+    "../../src/lib/i18n/locales/reinforcement-results/*.ts",
     "../../src/lib/i18n/locales/course/**/*.ts",
     "../../src/lib/i18n/locales/steps/**/*.ts"
   ],
