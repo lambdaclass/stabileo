@@ -424,7 +424,7 @@ const id: FerrariStrings = {
   restart: "Mulai ulang pemutaran",
   step: "Sampel lintasan",
   failed: "Perhitungan langsung gagal. Data terakhir yang ditampilkan dipertahankan.",
-  path: "Evenwichtspad van de booglengtesolver",
+  path: "Jalur panjang busur solver produksi",
   theta: "Rotasi sudut (rad)",
   lambda: "Faktor beban λ",
   viewer: "Perpindahan portal Roorda",

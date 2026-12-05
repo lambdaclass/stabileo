@@ -396,7 +396,7 @@ const id: Strings = {
   defaults: 'Nilai acuan adalah untuk parameter tutorial itu sendiri (1 MN, 186 m, μ = 0.2).',
   coordinates: 'Skala sebenarnya, x sepanjang dasar laut dan z ke atas, dalam meter. Warna: momen lentur.',
   cantileverNote: 'Kantilever 1 m dengan gaya 1000 N melintang di ujungnya, dalam sepuluh inkremen.',
-  inputs: 'Berkas masukan', code: 'Reference code (BSD-3-Clause)',
+  inputs: 'Berkas masukan', code: 'Kode referensi (BSD-3-Clause)',
   tableIntro: 'Kami tidak membandingkan gambar artikel: kami tidak memiliki akses ke teks lengkapnya. Acuannya adalah hasil yang diterbitkan bersama GIRAFFE, kode penulis, solusi eksak independen untuk kantilever, dan katenari analitik untuk riser. Selisihnya adalah yang terbesar dari semua yang dibandingkan: sepuluh inkremen kantilever terhadap gambar, 134 elemen riser untuk momen dan geser, dan seluruh bagian lintasan yang menggantung.',
   table: { quantity: 'Besaran', reference: 'Acuan', ours: 'Stabileo', difference: 'Selisih maks.', tolerance: 'Toleransi' },
   sources: { figure: 'GIRAFFE, Gambar 1-6 panduannya', exact: 'Solusi batang eksak, independen', giraffe: 'GIRAFFE, hasil tutorial 16', catenary: 'Katenari elastis analitik' } as Record<string, string>,
