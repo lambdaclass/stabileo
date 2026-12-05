@@ -3073,7 +3073,7 @@ export const STRINGS: Record<'en' | 'es' | 'pt' | 'it' | 'zh' | 'nl' | 'ru' | 'i
     all: 'Semua',
     readRun: 'Baca & jalankan',
     paper: 'Makalah',
-    code: 'Code',
+    code: 'Kode',
     openInStabileo: 'Buka di Stabileo',
     editInStabileo: 'Edit di Stabileo',
     soon: 'hadir bersama mode riset',
@@ -3092,7 +3092,7 @@ export const STRINGS: Record<'en' | 'es' | 'pt' | 'it' | 'zh' | 'nl' | 'ru' | 'i
     disclaimer: 'Riset, bukan alat desain. Tidak ada di sini yang merupakan hasil rekayasa.',
     notComparedWhy: 'Tidak dibandingkan: teks lengkapnya tidak dapat kami akses',
     benchmark: {
-      viewer: 'Penampil', path: 'Convergence / Path', parameters: 'Parameter', case: 'Kasus', riseSpan: 'Tinggi busur / bentang',
+      viewer: 'Penampil', path: 'Konvergensi / Jalur', parameters: 'Parameter', case: 'Kasus', riseSpan: 'Tinggi busur / bentang',
       loadDirection: 'Arah beban', downward: 'Ke bawah', upward: 'Ke atas', arcLengthStep: 'Langkah panjang busur awal',
       recompute: 'Hitung ulang langsung', stop: 'Hentikan', restart: 'Mulai ulang', backToReplay: 'Kembali ke pemutaran ulang', play: 'Putar', pause: 'Jeda',
       step: 'Langkah beban yang ditampilkan', reference: 'Referensi', stabileo: 'Stabileo', error: 'Galat', result: 'Hasil', reset: 'Setel ulang parameter',

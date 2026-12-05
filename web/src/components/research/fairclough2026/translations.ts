@@ -378,7 +378,7 @@ export const translations = {
     author: 'Acuan penulis',
     section: 'Elevasi diagonal',
     plan: 'Denah',
-    area: 'Cross-sectional area',
+    area: 'Luas penampang',
     scope: 'Apa yang dibuktikan ini',
     agreement: 'Pada ρgL/σ = 1.65 pemeriksaan membandingkan volume, batang aktif, gaya, luas penampang, koordinat garis tengah, elevasi puncak, dan kelayakan kerucut dengan kode penulis yang tidak dimodifikasi. Ketujuh volume kolom lima titik simpul pada Tabel 1 dibandingkan hingga setengah satuan pada desimal keempatnya, pada tabel di bagian atas halaman. Kesesuaian dengan kode acuan bukan validasi eksperimental maupun sertifikasi rekayasa.',
     engine: 'Pembukuan reaksi/beban dan editor',

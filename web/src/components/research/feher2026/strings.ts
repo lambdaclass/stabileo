@@ -663,7 +663,7 @@ const id: Strings = {
   startLost: 'Solver tidak dapat mengikuti cabang lengkung awal pada Θ = 1, Δ = 0 hingga beban ini. Lentik tiba-tiba mungkin terjadi. Coba q yang lebih rendah. Penyebabnya tetap terbuka.',
 
   caseLabel: 'Tampilan',
-  tabs: { strip: 'Pita', path: 'Path' },
+  tabs: { strip: 'Pita', path: 'Jalur' },
   strip: 'Pita terdeformasi',
   curvature: 'Kelengkungan κ',
   coordinates: 'Koordinat dalam satuan panjang pita; warna menunjukkan kelengkungan.',
@@ -678,7 +678,7 @@ const id: Strings = {
   plane: 'Jalur aktuator pada bidang (Θ, Δ)',
   pathPlot: 'Tinggi titik tengah y(1/2) sepanjang jalur',
   stepAxis: 'Langkah sepanjang jalur',
-  runNote: mainCopy.en.runNote,
+  runNote: mainCopy.id.runNote,
   cornerTheta: 'Sudut jauh Θ',
   cornerDelta: 'Sudut jauh Δ',
   run: 'Hitung ulang langsung', stop: 'Berhenti', restart: 'Mulai ulang',
