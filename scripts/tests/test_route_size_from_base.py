@@ -18,9 +18,10 @@ def checkout(root, name, tag, extra=()):
     return pathlib.Path(root, name)
 
 
-def route_job():
+def route_job(name='route-size'):
     workflow = (ROOT / '.github/workflows/research.yml').read_text()
-    return re.split(r'\n  [a-z0-9-]+:\n', workflow.split('\n  route-size:\n', 1)[1], maxsplit=1)[0]
+    body = workflow.split(f'\n  {name}:\n', 1)[1]
+    return re.split(r'^  [\w-]+:\s*$', body, maxsplit=1, flags=re.MULTILINE)[0]
 
 
 class FromBase(unittest.TestCase):
@@ -64,18 +65,23 @@ class FromBase(unittest.TestCase):
 class Workflow(unittest.TestCase):
     def test_route_main_is_the_base_ref(self):
         job = route_job()
-        self.assertIn("ref: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha || 'main' }}", job)
+        self.assertIn("ref: ${{ github.event.merge_group.base_sha || 'main' }}", job)
         self.assertIn('path: route-main', job)
 
     def test_the_candidate_runs_the_check_resolved_from_the_base(self):
         job = route_job()
         self.assertIn('.github/scripts/route-size-from-base.sh route-main .', job)
-        self.assertIn('cd web && node --test scripts/research-route-budget.test.mjs', job)
-        self.assertIn("node .route-base/check-research-route-size.mjs --baseline '$RUNNER_TEMP/route-main.json'\"", job)
+        fixture_check = 'cd web && node --test scripts/research-route-budget.test.mjs'
+        self.assertIn(fixture_check, route_job('route-tests'))
+        self.assertNotIn(fixture_check, job)
+        candidate_meter = 'node --import "$reader" .route-base/check-research-route-size.mjs'
+        self.assertIn(candidate_meter + ' --baseline "$RUNNER_TEMP/route-main.json"', job)
+        self.assertIn('reader="$PWD/route-tools/web/scripts/read-route-artifact.mjs"', job)
+        self.assertIn('export ROUTE_ARTIFACT="$RUNNER_TEMP/route-artifact"', job)
         self.assertIn("cd route-main/web && node scripts/check-research-route-size.mjs --baseline '$RUNNER_TEMP/route-main.json' --update", job)
-        self.assertEqual(re.findall(r'node (\S*check-research-route-size\.mjs)', job), ['scripts/check-research-route-size.mjs', '.route-base/check-research-route-size.mjs'])
+        self.assertEqual(re.findall(r'node (?:--import "\$reader" )?(\S*check-research-route-size\.mjs)', job), ['scripts/check-research-route-size.mjs', '.route-base/check-research-route-size.mjs'])
         self.assertNotRegex(job, r'cp [^\n]*web/scripts/[^\n]*route-main')
-        self.assertLess(job.index('route-size-from-base.sh'), job.index('node .route-base/'))
+        self.assertLess(job.index('route-size-from-base.sh'), job.index(candidate_meter))
 
     def test_the_pull_request_allowances_are_used_only_when_it_changes_them(self):
         job = route_job()
