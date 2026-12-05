@@ -859,7 +859,7 @@ const vi: Strings = {
   startLost: 'Bộ giải không thể lần theo nhánh vòm ban đầu tại Θ = 1, Δ = 0 đến tải này. Có thể xảy ra vồng ngược. Hãy thử q thấp hơn. Nguyên nhân vẫn còn bỏ ngỏ.',
 
   caseLabel: 'Xem',
-  tabs: { strip: 'Dải', path: 'Path' },
+  tabs: { strip: 'Dải', path: 'Đường đi' },
   strip: 'Dải biến dạng',
   curvature: 'Độ cong κ',
   coordinates: 'Tọa độ theo đơn vị chiều dài dải; màu thể hiện độ cong.',
@@ -874,7 +874,7 @@ const vi: Strings = {
   plane: 'Đường đi của cơ cấu chấp hành trong mặt phẳng (Θ, Δ)',
   pathPlot: 'Chiều cao điểm giữa y(1/2) dọc theo đường đi',
   stepAxis: 'Bước dọc theo đường đi',
-  runNote: mainCopy.en.runNote,
+  runNote: mainCopy.vi.runNote,
   cornerTheta: 'Góc xa Θ',
   cornerDelta: 'Góc xa Δ',
   run: 'Tính lại trực tiếp', stop: 'Dừng', restart: 'Chạy lại',

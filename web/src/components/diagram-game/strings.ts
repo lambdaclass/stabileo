@@ -1194,7 +1194,7 @@ const vi: Record<Key, string> = {
   autoNextHelp: 'Tự chuyển sang vòng tiếp theo sau mỗi câu trả lời. Chạm vào một thẻ để dừng và đọc lý do.',
   score: 'Điểm',
   best: 'Cao nhất',
-  level: 'Level',
+  level: 'Cấp',
   lives: 'Mạng',
   streak: 'Chuỗi đúng',
   livesLeft: 'Còn {n} mạng',

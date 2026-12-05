@@ -476,7 +476,7 @@ const vi: Strings = {
   defaults: 'Các giá trị tham chiếu ứng với các tham số riêng của hướng dẫn (1 MN, 186 m, μ = 0.2).',
   coordinates: 'Tỷ lệ thực, x dọc theo đáy biển và z hướng lên, tính bằng mét. Màu: mô men uốn.',
   cantileverNote: 'Một công xôn 1 m với lực 1000 N ngang qua đầu mút, trong mười gia số.',
-  inputs: 'Tệp đầu vào', code: 'Reference code (BSD-3-Clause)',
+  inputs: 'Tệp đầu vào', code: 'Mã tham chiếu (BSD-3-Clause)',
   tableIntro: 'Chúng tôi không so sánh các hình của bài báo: chúng tôi không có toàn văn. Các tham chiếu là các kết quả được công bố cùng GIRAFFE, mã của tác giả, một nghiệm chính xác độc lập cho công xôn và dây xích giải tích cho ống đứng. Chênh lệch là giá trị lớn nhất trên mọi thứ được so sánh: mười gia số công xôn so với hình vẽ, 134 phần tử của ống đứng về mô men và lực cắt, và toàn bộ phần treo của đường ống.',
   table: { quantity: 'Đại lượng', reference: 'Tham chiếu', ours: 'Stabileo', difference: 'Chênh lệch lớn nhất', tolerance: 'Dung sai' },
   sources: { figure: 'GIRAFFE, Hình 1-6 trong hướng dẫn của nó', exact: 'Nghiệm thanh chính xác, độc lập', giraffe: 'GIRAFFE, kết quả hướng dẫn 16', catenary: 'Dây xích đàn hồi giải tích' } as Record<string, string>,

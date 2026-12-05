@@ -496,7 +496,7 @@ const vi: FerrariStrings = {
   restart: "Phát lại từ đầu",
   step: "Mẫu đường đi",
   failed: "Phép tính trực tiếp thất bại. Dữ liệu hiển thị gần nhất được giữ nguyên.",
-  path: "Evenwichtspad van de booglengtesolver",
+  path: "Đường đi độ dài cung của bộ giải chính thức",
   theta: "Góc xoay tại góc (rad)",
   lambda: "Hệ số tải λ",
   viewer: "Chuyển vị của khung Roorda",
