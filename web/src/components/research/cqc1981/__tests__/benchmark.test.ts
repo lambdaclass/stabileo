@@ -80,7 +80,7 @@ function checkEquations(equations: string) {
   expect(equations).toContain('det(K − ω²M) = 0');
   expect(equations).toContain('Sa = 1 m/s²');
   expect(equations).toContain('ξ = 5%');
-  expect(equations).toMatch(/(?:are|son|são|Fundamentschubkräfte|valent|kuvvetleri|talpnyíróerők|sono|为|voet|равны|adalah) Γ²Sa(?:[.。]|’dır\.)/u);
+  expect(equations).toMatch(/(?:are|son|são|Fundamentschubkräfte|valent|kuvvetleri|talpnyíróerők|sono|为|voet|равны|adalah|は) Γ²Sa(?:[.。]|’dır\.)/u);
   expect(numbers(equations).sort()).toEqual(numbers(translations.en.equations).sort());
   expect(equations).toMatch(/Sa = 1 m\/s²(?![\p{L}\p{N}·/^])/u);
   expect(equations).toMatch(/(?<![−+\-\s]) Γ²Sa(?=[.。’])/u);
