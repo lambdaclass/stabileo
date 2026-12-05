@@ -11,6 +11,8 @@
   import { roleCounts } from '../../../lib/steel-sheets/sheet';
   import { ROLE_ORDER } from '../../../lib/steel-sheets/groups';
   import RcTestingNotice from '../rc-sheets/RcTestingNotice.svelte';
+  import SteelLeftOut from './SteelLeftOut.svelte';
+  import { downloadSteelWorkbook } from '../../../lib/steel-sheets/download';
   import { activeCombinations } from '../../../lib/store/active-results';
   import SteelCodePicker from './SteelCodePicker.svelte';
   import SteelSheetsWorkspace from './SteelSheetsWorkspace.svelte';
@@ -38,6 +40,7 @@
   <div class="ssp-code"><SteelCodePicker /></div>
   <p class="ssp-intro">{t('steelSheet.lede')}</p>
   {#if !open}<SteelSheetProgress />{/if}
+  <SteelLeftOut />
   {#if steelSheets.error}<p class="ssp-err" role="alert" data-testid="steel-sheet-error">{t(steelSheets.error)}</p>{/if}
 
   {#if !solved && !sheet}
@@ -63,6 +66,7 @@
         <li><button type="button" onclick={() => openAt('cut')} data-testid="steel-open-cut"><span>{t('steelSheet.tab.cut')}</span><span class="cnt">{sheet.pieces.length}</span></button></li>
       </ul>
       <button type="button" class="ssp-btn primary" onclick={() => openAt(firstTab())} data-testid="steel-sheets-open">{t('steelSheet.open')}</button>
+      <button type="button" class="ssp-btn" onclick={() => downloadSteelWorkbook(t)} disabled={steelSheets.outOfDate || steelSheets.busy} title={steelSheets.outOfDate ? t('steelSheet.exportStale') : undefined} data-testid="steel-panel-xlsx">{t('steelSheet.exportXlsx')}</button>
     {/if}
   {:else}
     <button type="button" class="ssp-btn primary" onclick={() => steelSheets.verify()} disabled={steelSheets.busy} data-testid="steel-sheet-verify">{t('steelSheet.verify')}</button>

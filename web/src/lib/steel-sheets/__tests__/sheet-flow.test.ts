@@ -9,7 +9,7 @@ import { PROFILE_FAMILIES, profileToSectionFull, type SteelProfile } from '../..
 import { buildSheet } from '../sheet';
 import { adoptProposals, fixFailing } from '../fix';
 import { proposalFor } from '../proposals';
-import { piecesCsv, cutListCsv } from '../export';
+import { piecesCsv, cutListCsv, steelSheetsWorkbook } from '../export';
 import { cutList } from '../cut-list';
 import { cutSettings, proposalCriteria, setCutSettings } from '../../store/steel-sheets.svelte';
 import { migrateDesignData } from '../../model/design-data';
@@ -231,7 +231,12 @@ describe('the steel sheet', () => {
     const list = cutList(sheet.pieces.map((p) => ({ key: p.key, role: p.role, name: p.key, profile: p.sectionName, grade: p.gradeName, length: p.length, cutLength: p.cutLength, kgPerM: p.kgPerM, paintPerM: p.paintPerM })), cutSettings());
     expect(list.marks.map((m) => [m.role, m.count])).toEqual([['column', 2], ['beam', 1]]);
     expect(list.profiles[0]!.bars.map((b) => b.cuts.length)).toEqual([1, 1, 1]);
-    expect(cutListCsv(list, t).split('\n')).toHaveLength(3);
+    expect(cutListCsv(list, t, (v) => v).split('\n')).toHaveLength(3);
+    const book = steelSheetsWorkbook(sheet.pieces, new Map(), list, cutSettings(), t, (v) => v);
+    expect(book.map((b) => b.name)).toEqual(['steelSheet.role.column', 'steelSheet.role.beam', 'steelSheet.tab.cut', 'steelSheet.cut.purchase']);
+    expect(book[0]!.rows).toHaveLength(3);
+    expect(book[2]!.rows[1]!.at(-1)).toBe('ok');
+    expect(book[3]!.rows[1]![0]).toBe(PROFILE_FAMILIES.IPE[0]!.name);
   });
 
   it('reads the proposals after a check, a group at a time, and adopts them from the store', async () => {

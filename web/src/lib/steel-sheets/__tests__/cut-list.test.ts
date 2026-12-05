@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { cutList, nest, type CutPiece } from '../cut-list';
+import { cutListCsv } from '../export';
 
 const piece = (key: string, role: CutPiece['role'], profile: string, cutLength: number, level = 'N+4', kgPerM = 36.1, paintPerM: number | null = 1.16): CutPiece =>
   ({ key, role, name: key, level, profile, grade: 'F-24', length: cutLength + 0.2, cutLength, kgPerM, paintPerM });
@@ -60,3 +61,17 @@ describe('the cut list', () => {
     expect(l.marks[0]!.count).toBe(2);
   });
 });
+
+describe('the cut list and the verdicts of its pieces', () => {
+  it('gives each mark the worst verdict of its pieces and writes it in the CSV', () => {
+    const list = cutList([
+      { ...piece('V1', 'beam', 'IPE 270', 5.8), verdict: 'ok' }, { ...piece('V2', 'beam', 'IPE 270', 5.8), verdict: 'fail' },
+      { ...piece('C1', 'column', 'HEB 200', 4), verdict: 'incomplete' }, { ...piece('C2', 'column', 'HEB 200', 4), verdict: 'ok' },
+      { ...piece('D1', 'brace', 'L 80x8', 3), verdict: 'ok' },
+    ]);
+    expect(list.marks.map((m) => [m.role, m.verdict])).toEqual([['beam', 'fail'], ['column', 'incomplete'], ['brace', 'ok']]);
+    const rows = cutListCsv(list, (k) => k, (v) => `state:${v}`).split('\n').slice(1);
+    expect(rows.map((r) => r.split(',').at(-1))).toEqual(['state:fail', 'state:incomplete', 'state:ok']);
+  });
+});
+

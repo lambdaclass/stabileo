@@ -7,13 +7,29 @@ import { SHEET_COLUMNS, columnRatios } from './columns';
 import { pieceName, markName } from './names';
 import type { SheetPiece } from './sheet';
 import type { SteelRole } from './groups';
-import type { CutList } from './cut-list';
+import type { CutList, CutMark, CutPiece } from './cut-list';
+import { safeText, type WorkbookSheet } from '../export/workbook-cells';
 import type { Proposal } from './proposals';
 
 type T = (key: string) => string;
 const r3 = (x: number | null | undefined) => (x === null || x === undefined || !Number.isFinite(x) ? '' : Math.round(x * 1000) / 1000);
 
+type Table = { header: string[]; rows: Array<Array<string | number>> };
+
+/** A sheet's pieces as the cut list reads them. */
+export function cutPiecesOf(pieces: readonly SheetPiece[], t: T): CutPiece[] {
+  return pieces.map((p) => ({
+    key: p.key, role: p.role, name: pieceName(p, t), ...(p.level ? { level: p.level } : {}), profile: p.sectionName, grade: p.gradeName,
+    length: p.length, cutLength: p.cutLength, kgPerM: p.kgPerM, paintPerM: p.paintPerM, verdict: p.verdict,
+  }));
+}
+
 export function piecesCsv(pieces: readonly SheetPiece[], role: SteelRole, proposals: ReadonlyMap<string, Proposal | null>, t: T): string {
+  const { header, rows } = piecesTable(pieces, role, proposals, t);
+  return toCsv(header, rows);
+}
+
+function piecesTable(pieces: readonly SheetPiece[], role: SteelRole, proposals: ReadonlyMap<string, Proposal | null>, t: T): Table {
   const header = [t('steelSheet.col.piece'), t('steelSheet.col.level'), t('steelSheet.col.profile'), t('steelSheet.col.grade'), 'L', `Lb ${t('steelSheet.bracing.top')}`, `Lb ${t('steelSheet.bracing.bottom')}`,
     ...SHEET_COLUMNS.map((c) => t(`steelSheet.col.${c}`)), t('steelSheet.col.ratio'), t('steelSheet.col.governs'), t('steelSheet.col.proposal'), t('steelSheet.col.verdict')];
   const rows = pieces.filter((p) => p.role === role).map((p) => {
@@ -23,13 +39,39 @@ export function piecesCsv(pieces: readonly SheetPiece[], role: SteelRole, propos
     return [pieceName(p, t), p.level ?? '', p.sectionName, p.gradeName, r3(p.length), r3(p.flanges.top.Lb), r3(p.flanges.bottom.Lb), ...SHEET_COLUMNS.map((c) => r3(ratios[c])), r3(p.ratio),
       g ? `${g.clause ?? ''} ${g.combination ?? ''}`.trim() : '', prop?.kind === 'change' ? prop.profile.name : '', t(`steelSheet.verdict.${p.verdict}`)];
   });
+  return { header, rows };
+}
+
+export function cutListCsv(list: CutList, t: T, state: (v: CutMark['verdict']) => string): string {
+  const { header, rows } = cutListTable(list, t, state);
   return toCsv(header, rows);
 }
 
-export function cutListCsv(list: CutList, t: T): string {
+function cutListTable(list: CutList, t: T, state: (v: CutMark['verdict']) => string): Table {
   const header = [t('steelSheet.cut.mark'), t('steelSheet.col.profile'), t('steelSheet.col.grade'), t('steelSheet.cut.count'), t('steelSheet.cut.cutLength'),
-    t('steelSheet.cut.totalLength'), 'kg/m', 'kg', t('steelSheet.cut.paint'), t('steelSheet.cut.pieces')];
+    t('steelSheet.cut.totalLength'), 'kg/m', 'kg', t('steelSheet.cut.paint'), t('steelSheet.cut.pieces'), t('steelSheet.cut.state')];
   const rows = list.marks.map((m) => [markName(m, t), m.profile, m.grade, m.count, r3(m.cutLength), r3(m.cutLength * m.count), r3(m.kgPerM), r3(m.kg), r3(m.paint),
-    m.pieces.map((p) => p.name).join(' ')]);
-  return toCsv(header, rows);
+    m.pieces.map((p) => p.name).join(' '), state(m.verdict)]);
+  return { header, rows };
+}
+
+function purchaseTable(list: CutList, settings: { stock: number }, t: T): Table {
+  const header = [t('steelSheet.col.profile'), t('steelSheet.col.grade'), t('steelSheet.cut.count'), t('steelSheet.cut.totalLength'), 'kg', t('steelSheet.cut.kgWithWaste'),
+    `${t('steelSheet.cut.barsCount')} ${settings.stock} m`, t('steelSheet.cut.offcut'), t('steelSheet.cut.tooLongCount')];
+  const rows = list.profiles.map((p) => [p.profile, p.grade, p.count, r3(p.length), r3(p.kg), r3(p.kgWithWaste), p.bars.length, r3(p.bars.reduce((s, b) => s + b.offcut, 0)), p.tooLong.length]);
+  return { header, rows };
+}
+
+/**
+ * The whole sheet in one workbook: a sheet per family with pieces, the cut list with each mark's
+ * state, and the purchase by profile. Numbers in SI with a point, as the CSVs.
+ */
+export function steelSheetsWorkbook(pieces: readonly SheetPiece[], proposals: ReadonlyMap<string, Proposal | null>, list: CutList, settings: { stock: number }, t: T, state: (v: CutMark['verdict']) => string): WorkbookSheet[] {
+  const sheet = (name: string, x: Table): WorkbookSheet => ({ name: name.slice(0, 31), rows: [x.header, ...x.rows.map((r) => r.map((c) => (typeof c === 'string' ? safeText(c) : c)))] });
+  const roles: SteelRole[] = ['column', 'beam', 'brace'];
+  return [
+    ...roles.filter((r) => pieces.some((p) => p.role === r)).map((r) => sheet(t(`steelSheet.role.${r}`), piecesTable(pieces, r, proposals, t))),
+    sheet(t('steelSheet.tab.cut'), cutListTable(list, t, state)),
+    sheet(t('steelSheet.cut.purchase'), purchaseTable(list, settings, t)),
+  ];
 }

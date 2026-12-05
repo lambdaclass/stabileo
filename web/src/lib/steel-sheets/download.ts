@@ -1,0 +1,21 @@
+import { modelStore } from '../store/model.svelte';
+import { cutSettings, steelSheets } from '../store/steel-sheets.svelte';
+import { cutList } from './cut-list';
+import { cutPiecesOf, steelSheetsWorkbook } from './export';
+import { codeValidated } from './maturity';
+
+/** The sheet in force as one workbook; false when there is no current sheet or the file was not written. */
+export async function downloadSteelWorkbook(t: (k: string) => string): Promise<boolean> {
+  const sheet = steelSheets.sheet;
+  if (!sheet || steelSheets.outOfDate) return false;
+  const { exportToExcel } = await import('../export/excel');
+  const settings = cutSettings();
+  const list = cutList(cutPiecesOf(sheet.pieces, t), settings);
+  const validated = codeValidated(sheet.code);
+  const state = (v: string) => t(v === 'ok' && !validated ? 'steelSheet.verdict.provisional' : `steelSheet.verdict.${v}`);
+  const name = (modelStore.model.name || 'stabileo').replace(/[^\w.-]+/g, '-');
+  return exportToExcel({
+    filename: `${name}-${t('steelSheet.fileName')}.xlsx`, onlyExtras: true, provenance: false,
+    extraSheets: steelSheetsWorkbook(sheet.pieces, steelSheets.proposals, list, settings, t, state),
+  });
+}

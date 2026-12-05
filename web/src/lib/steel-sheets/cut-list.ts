@@ -4,6 +4,7 @@
  * and paint area, the sums by profile, level and role, and the bars of stock length each profile
  * is bought in, the cuts nested into them longest first.
  */
+import { VERDICT_RANK, type MemberVerdict } from './verdict';
 import type { SteelRole } from './groups';
 
 export interface CutPiece {
@@ -21,6 +22,7 @@ export interface CutPiece {
   kgPerM: number;
   /** m²/m; null when the shape's surface is not known. */
   paintPerM: number | null;
+  verdict?: MemberVerdict;
 }
 
 export interface CutMark {
@@ -38,6 +40,8 @@ export interface CutMark {
   kg: number;
   /** m²; null when some piece's surface is not known. */
   paint: number | null;
+  /** The worst verdict of its pieces. */
+  verdict: MemberVerdict;
 }
 
 export interface StockBar {
@@ -107,13 +111,14 @@ export function cutList(pieces: readonly CutPiece[], settings: CutSettings = DEF
     if (!m) {
       const index = (counter.get(p.role) ?? 0) + 1;
       counter.set(p.role, index);
-      m = { index, role: p.role, profile: p.profile, grade: p.grade, cutLength: cut, count: 0, pieces: [], kgPerM: p.kgPerM, unitKg: p.kgPerM * cut, kg: 0, paint: 0 };
+      m = { index, role: p.role, profile: p.profile, grade: p.grade, cutLength: cut, count: 0, pieces: [], kgPerM: p.kgPerM, unitKg: p.kgPerM * cut, kg: 0, paint: 0, verdict: 'ok' };
       byMark.set(k, m);
     }
     m.count++;
     m.pieces.push(p);
     m.kg += m.unitKg;
     m.paint = m.paint === null || p.paintPerM === null ? null : m.paint + p.paintPerM * cut;
+    if (p.verdict && VERDICT_RANK[p.verdict] > VERDICT_RANK[m.verdict]) m.verdict = p.verdict;
   }
   const marks = [...byMark.values()];
   const byProfile = new Map<string, CutPiece[]>();

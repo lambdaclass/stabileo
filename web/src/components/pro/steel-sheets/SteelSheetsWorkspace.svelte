@@ -5,12 +5,16 @@
    * lightest profile of each group's family that passes) are read in the background after each
    * check, and adopting them writes the profiles, solves and checks again as one undo step.
    */
+  import { num } from '../../../lib/steel-sheets/format';
   import { t, tp } from '../../../lib/i18n';
   import { modelStore, uiStore } from '../../../lib/store';
   import { proposalCriteria, steelSheets } from '../../../lib/store/steel-sheets.svelte';
   import { roleCounts } from '../../../lib/steel-sheets/sheet';
   import { codeValidated } from '../../../lib/steel-sheets/maturity';
   import RcTestingNotice from '../rc-sheets/RcTestingNotice.svelte';
+  import SteelLeftOut from './SteelLeftOut.svelte';
+  import { downloadSteelWorkbook } from '../../../lib/steel-sheets/download';
+  import { fullScreenWorkspace } from '../../../lib/store/fullscreen-workspace.svelte';
   import { piecesCsv } from '../../../lib/steel-sheets/export';
   import { downloadText } from '../../../lib/store/file';
   import { activeCombinations } from '../../../lib/store/active-results';
@@ -40,7 +44,11 @@
   const combos = $derived.by(() => { void resultsStore.results3D; return activeCombinations().length; });
   const proposals = $derived(steelSheets.proposals);
   const criteria = $derived.by(() => { void modelStore.designData; return proposalCriteria(); });
-  const levels = $derived([...new Set((sheet?.pieces ?? []).filter((p) => tab === 'cut' || p.role === tab).map((p) => p.level ?? ''))].filter(Boolean));
+  const levels = $derived.by(() => {
+    const z = new Map((modelStore.model.grid?.levels ?? []).map((l) => [l.name, l.z]));
+    const zOf = (l: string) => z.get(l) ?? (Number.parseFloat(l) || 0);
+    return [...new Set((sheet?.pieces ?? []).filter((p) => tab === 'cut' || p.role === tab).map((p) => p.level ?? ''))].filter(Boolean).sort((a, b) => zOf(a) - zOf(b));
+  });
   const shown = $derived((sheet?.pieces ?? []).filter((p) => p.role === tab
     && (!level || p.level === level)
     && (!failingOnly || p.verdict === 'fail')
@@ -76,7 +84,13 @@
     document.body.appendChild(node);
     return { destroy() { node.remove(); } };
   }
-  function onkey(e: KeyboardEvent) { if (e.key === 'Escape') onclose(); }
+  function onkey(e: KeyboardEvent) {
+    if (e.key !== 'Escape') return;
+    if (showUnify) showUnify = false;
+    else if (openKey) openKey = null;
+    else onclose();
+  }
+  $effect(() => fullScreenWorkspace.enter(onclose));
   function choose(k: SheetTab) { tab = k; level = ''; openKey = null; }
   function exportCsv() {
     if (!sheet || tab === 'cut') return;
@@ -125,7 +139,8 @@
         <button type="button" class="ssw-btn" title={t('steelSheet.fixFailingTitle')} onclick={() => steelSheets.correctFailing()} disabled={steelSheets.busy || steelSheets.outOfDate || failingGroups === 0} data-testid="steel-fix-failing">{tp('steelSheet.fixFailing', { n: failingGroups })}</button>
         <button type="button" class="ssw-btn" class:on={showUnify} aria-pressed={showUnify} onclick={() => (showUnify = !showUnify)} disabled={!sheet} data-testid="steel-unify-open">{t('steelSheet.unify.open')}</button>
         <button type="button" class="ssw-btn primary" title={t('steelSheet.adoptTitle')} onclick={() => steelSheets.adopt(toAdopt)} disabled={steelSheets.busy || steelSheets.outOfDate || toAdopt.length === 0} data-testid="steel-adopt">{tp('steelSheet.adopt', { n: toAdopt.length })}</button>
-        <button type="button" class="ssw-btn" onclick={exportCsv} disabled={!sheet} data-testid="steel-export-csv">{t('steelSheet.exportCsv')}</button>
+        <button type="button" class="ssw-btn" onclick={exportCsv} disabled={!sheet || steelSheets.outOfDate || steelSheets.busy} title={steelSheets.outOfDate ? t('steelSheet.exportStale') : undefined} data-testid="steel-export-csv">{t('steelSheet.exportCsv')}</button>
+        <button type="button" class="ssw-btn" onclick={() => downloadSteelWorkbook(t)} disabled={!sheet || steelSheets.outOfDate || steelSheets.busy} title={steelSheets.outOfDate ? t('steelSheet.exportStale') : undefined} data-testid="steel-export-xlsx">{t('steelSheet.exportXlsx')}</button>
       </div>
     {/if}
     <button type="button" class="ssw-btn ssw-close" onclick={onclose} aria-label={t('steelSheet.close')} data-testid="steel-sheets-close">✕</button>
@@ -134,6 +149,7 @@
   <div class="ssw-body">
     <div data-testid="steel-testing-notice"><RcTestingNotice /></div>
     <SteelSheetProgress />
+    <SteelLeftOut />
     {#if steelSheets.error}<p class="ssw-err" role="alert">{t(steelSheets.error)}</p>{/if}
     {#if steelSheets.fix}<SteelFixReport run={steelSheets.fix} />{/if}
     {#if showUnify && sheet && tab !== 'cut'}<SteelUnifyPanel />{/if}
@@ -145,7 +161,7 @@
           <label class="ssw-ctl">{t('steelSheet.bulk.profile')}
             <select bind:value={bulkProfile} data-testid="steel-bulk-profile">
               <option value="">—</option>
-              {#each bulkChoices as p (p.name)}<option value={p.name}>{p.name} · {p.weight.toFixed(1)} kg/m</option>{/each}
+              {#each bulkChoices as p (p.name)}<option value={p.name}>{p.name} · {num(p.weight, 1)} kg/m</option>{/each}
             </select>
           </label>
           <button type="button" class="ssw-btn" onclick={assignPicked} disabled={steelSheets.busy || !bulkProfile} title={t('steelSheet.bulk.assignTitle')} data-testid="steel-bulk-assign">{t('steelSheet.bulk.assign')}</button>
@@ -160,7 +176,7 @@
       <p class="ssw-empty" data-testid="steel-sheet-need-solve">{t('steelSheet.needSolve')}</p>
       <button type="button" class="ssw-btn primary" onclick={() => steelSheets.recalculate()} disabled={steelSheets.busy}>{t('steelSheet.recalculate')}</button>
     {:else if tab === 'cut'}
-      <SteelCutListView pieces={sheet.pieces} onopen={(p) => { tab = p.role; level = ''; failingOnly = false; proposedOnly = false; openKey = p.key; }} />
+      <SteelCutListView pieces={sheet.pieces} stale={steelSheets.outOfDate || steelSheets.busy} {validated} onopen={(p) => { tab = p.role; level = ''; failingOnly = false; proposedOnly = false; openKey = p.key; }} />
     {:else if shown.length === 0}
       <p class="ssw-empty" data-testid="steel-role-empty">{t(roleCounts(sheet.pieces, tab).n ? 'steelSheet.emptyFilter' : 'steelSheet.emptyRole')}</p>
     {:else}
