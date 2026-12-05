@@ -16638,6 +16638,7 @@ const es: Record<string, string> = {
   "rcSheets.progressTitle": "Dimensionando las armaduras",
   "rcSheets.progressDemands": "Leyendo los esfuerzos: {done} de {total} familias",
   "rcSheets.progressDesign": "Dimensionados {done} de {total} elementos",
+  "rcSheets.progressLeft": "faltan ~{s} s",
   "rcSheets.progressFoundations": "Comparando las disposiciones de la fundación: {index} de {count}, {layout}",
   "rcSheets.progressFoundationsFooting": "Base {done} de {total}",
   "rcSheets.progressFoundationsLevel": "Llevando las bases a un mismo nivel de fundación",

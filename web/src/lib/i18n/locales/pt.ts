@@ -16291,6 +16291,7 @@ const pt: Translations = {
   "rcSheets.progressTitle": "Dimensionando as armaduras",
   "rcSheets.progressDemands": "Lendo os esforços: {done} de {total} famílias",
   "rcSheets.progressDesign": "Dimensionados {done} de {total} elementos",
+  "rcSheets.progressLeft": "faltam ~{s} s",
   "rcSheets.progressFoundations": "Comparando as disposições da fundação: {index} de {count}, {layout}",
   "rcSheets.progressFoundationsFooting": "Sapata {done} de {total}",
   "rcSheets.progressFoundationsLevel": "Levando as sapatas a um mesmo nível de fundação",

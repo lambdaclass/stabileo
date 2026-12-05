@@ -16206,6 +16206,7 @@ const it: Translations = {
   "rcSheets.progressTitle": "Progetto dell’armatura",
   "rcSheets.progressDemands": "Lettura delle sollecitazioni: {done} di {total} famiglie",
   "rcSheets.progressDesign": "Progettate {done} di {total} aste",
+  "rcSheets.progressLeft": "~{s} s rimanenti",
   "rcSheets.progressFoundations": "Confronto delle disposizioni di fondazione: {index} di {count}, {layout}",
   "rcSheets.progressFoundationsFooting": "Plinto {done} di {total}",
   "rcSheets.progressFoundationsLevel": "Portare i plinti a un unico piano di posa",

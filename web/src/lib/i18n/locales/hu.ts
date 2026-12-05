@@ -16205,6 +16205,7 @@ const hu: Translations = {
   "rcSheets.progressTitle": "A vasalás méretezése",
   "rcSheets.progressDemands": "Igénybevételek beolvasása: {done} / {total} család",
   "rcSheets.progressDesign": "{done} / {total} elem méretezve",
+  "rcSheets.progressLeft": "még kb. {s} s",
   "rcSheets.progressFoundations": "Alapozási változatok összevetése: {index}/{count}, {layout}",
   "rcSheets.progressFoundationsFooting": "{done}/{total}. alap",
   "rcSheets.progressFoundationsLevel": "Az alapok egy alapozási szintre hozása",
