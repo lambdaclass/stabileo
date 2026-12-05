@@ -108,6 +108,8 @@ class Workflow(unittest.TestCase):
                 self.assertEqual(output.read_text(), expected)
         strict = subprocess.run(['bash', '-c', f'set -euo pipefail; {cond}'], env={**os.environ, 'CHANGED': 'web/scripts/research-route-allowances.json\n' + 'web/src/x.ts\n' * 9000})
         self.assertEqual(strict.returncode, 0)
+        strict = subprocess.run(['bash', '-c', f'set -euo pipefail; {cond}'], env={**os.environ, 'CHANGED': 'web/scripts/research-route-allowances.json\n' + 'web/src/x.ts\n' * 9000})
+        self.assertEqual(strict.returncode, 0)
 
 
     def test_every_candidate_comparison_receives_the_pull_request_allowances(self):
