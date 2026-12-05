@@ -1,0 +1,38 @@
+{
+  "id": "seven-storey-columns",
+  "date": "2026-11-29",
+  "prs": [
+    2670
+  ],
+  "area": "analysis",
+  "scope": "examples",
+  "examples": [
+    "pro-edificio-7p"
+  ],
+  "title": {
+    "en": "Seven-storey gallery columns",
+    "es": "Columnas del ejemplo de siete pisos",
+    "pt": "Pilares do exemplo de sete pavimentos",
+    "de": "Stützen des siebengeschossigen Beispiels",
+    "fr": "Poteaux de l’exemple de sept étages",
+    "tr": "Yedi katlı örneğin kolonları",
+    "hu": "A hétszintes példa oszlopai",
+    "it": "Colonne dell’esempio in galleria a sette piani",
+    "zh": "七层示例的框架柱"
+  },
+  "explanation": {
+    "en": "The example now uses 400 mm square columns throughout. Reopening the gallery example changes its self-weight, member forces and seismic reinforcement.",
+    "es": "El ejemplo ahora usa columnas cuadradas de 400 mm en todos los pisos. Al volver a abrirlo desde la galería cambian el peso propio, las solicitaciones y la armadura sísmica.",
+    "pt": "O exemplo passou a usar pilares quadrados de 400 mm em todos os pavimentos. Ao abri-lo pela galeria, mudam o peso próprio, os esforços e a armadura sísmica.",
+    "de": "Das Beispiel verwendet jetzt in allen Geschossen quadratische Stützen mit 400 mm Seitenlänge. Beim erneuten Öffnen aus der Galerie ändern sich Eigengewicht, Schnittgrößen und Erdbebenbewehrung.",
+    "fr": "L’exemple utilise désormais des poteaux carrés de 400 mm à tous les niveaux. Une nouvelle ouverture depuis la galerie modifie le poids propre, les efforts et les armatures parasismiques.",
+    "tr": "Örneğin tüm katlarında artık 400 mm kare kolonlar kullanılır. Örnek galeriden yeniden açıldığında öz ağırlık, eleman iç kuvvetleri ve deprem donatısı değişir.",
+    "hu": "A példa minden szintjén 400 mm oldalhosszúságú négyzetes oszlopok állnak. A galériából újra megnyitva megváltozik az önsúly, az elemek igénybevétele és a földrengésre méretezett vasalás.",
+    "it": "L’esempio ora usa colonne quadrate da 400 mm a tutti i piani. Riaprendo l’esempio della galleria cambiano il peso proprio, le sollecitazioni degli elementi e l’armatura sismica.",
+    "zh": "示例各层现均采用边长 400 mm 的方柱。从图库重新打开示例后，自重、构件内力和抗震配筋均会变化。"
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-seven-storey-columns.md",
+    "heading": "Seven-storey gallery column redesign"
+  }
+}

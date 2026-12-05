@@ -169,7 +169,7 @@ export const cirsoc201Flexure: Post = {
           "k": "embed",
           "mode": "pro",
           "query": "example=rc-beam-flexure&proTab=design",
-          "label": "La viga en Stabileo, en el flujo de diseño de PRO. Si el diseño está apagado, tocá \"Activar el diseño en esta visita\" en el aviso. Tres botones y en este orden: \"Calcular solicitaciones\", \"Calcular acero requerido\" y \"Dimensionar…\". El segundo publica lo que el reglamento exige, y recién el tercero elige las barras; hasta que no hay barras no hay nada que verificar, y la tabla dice \"sin armadura\". El tramo de 5 m está modelado con dos elementos; los dos verifican con D/C = 0,91. Gobierna la flexión positiva en el tramo (My+). Cambiá la carga y volvé a correrlo. El diseño normativo del PRO sigue en desarrollo; el módulo de hormigón es la parte implementada y testeada."
+          "label": "La viga en Stabileo, en el flujo de diseño de PRO. Si el diseño está apagado, tocá \"Activar el diseño en esta visita\" en el aviso. Tres botones y en este orden: \"Calcular solicitaciones\", \"Calcular acero requerido\" y \"Dimensionar…\". El segundo publica lo que el reglamento exige, y recién el tercero elige las barras; hasta que no hay barras no hay nada que verificar, y la tabla dice \"sin armadura\". El tramo de 5 m está modelado con dos elementos. Con el recubrimiento por defecto de 30 mm, el dimensionado elige 5 Ø16 en dos capas y los dos verifican con D/C = 0,94. Gobierna la armadura máxima en el tramo (Max steel (span)): la sección tiene que quedar controlada por tracción, con εt ≥ 5,1‰. Cambiá la carga y volvé a correrlo. El diseño normativo del PRO sigue en desarrollo; el módulo de hormigón es la parte implementada y testeada."
         },
         {
           "k": "h",
@@ -346,7 +346,7 @@ export const cirsoc201Flexure: Post = {
           "k": "embed",
           "mode": "pro",
           "query": "example=rc-beam-flexure&proTab=design",
-          "label": "The beam in Stabileo, in PRO's design workflow. If design is off, press \"Turn on design for this visit\" in the notice. Three buttons, in this order: \"Compute demands\", \"Compute required steel\" and \"Size…\". Only the third one picks the bars, and until there are bars there is nothing to verify: the table says \"no reinforcement\". The 5 m span is modelled as two elements; both verify at D/C = 0.91. Positive bending in the span (My+) governs. Change the load and run it again. Code design in PRO is still in development; the concrete module is the part that is implemented and tested."
+          "label": "The beam in Stabileo, in PRO's design workflow. If design is off, press \"Turn on design for this visit\" in the notice. Three buttons, in this order: \"Compute demands\", \"Compute required steel\" and \"Size…\". Only the third one picks the bars, and until there are bars there is nothing to verify: the table says \"no reinforcement\". The 5 m span is modelled as two elements. With the default 30 mm cover, sizing picks 5 Ø16 in two layers, and both verify at D/C = 0.94. The maximum steel in the span (Max steel (span)) governs: the section has to stay tension-controlled, with εt ≥ 5.1‰. Change the load and run it again. Code design in PRO is still in development; the concrete module is the part that is implemented and tested."
         },
         {
           "k": "h",
@@ -523,7 +523,7 @@ export const cirsoc201Flexure: Post = {
           "k": "embed",
           "mode": "pro",
           "query": "example=rc-beam-flexure&proTab=design",
-          "label": "A viga no Stabileo, no fluxo de projeto do PRO. Se o dimensionamento estiver desativado, toque em \"Ativar o dimensionamento nesta visita\" no aviso. Três botões, nesta ordem: \"Calcular solicitações\", \"Calcular aço requerido\" e \"Dimensionar…\". Só o terceiro escolhe as barras, e enquanto não houver barras não há o que verificar: a tabela diz \"sem armadura\". O vão de 5 m está modelado com dois elementos; os dois verificam com D/C = 0,91. A flexão positiva no vão (My+) governa. Mude a carga e rode de novo. O dimensionamento normativo do PRO segue em desenvolvimento; o módulo de concreto é a parte implementada e testada."
+          "label": "A viga no Stabileo, no fluxo de projeto do PRO. Se o dimensionamento estiver desativado, toque em \"Ativar o dimensionamento nesta visita\" no aviso. Três botões, nesta ordem: \"Calcular solicitações\", \"Calcular aço requerido\" e \"Dimensionar…\". Só o terceiro escolhe as barras, e enquanto não houver barras não há o que verificar: a tabela diz \"sem armadura\". O vão de 5 m está modelado com dois elementos. Com o cobrimento padrão de 30 mm, o dimensionamento escolhe 5 Ø16 em duas camadas, e os dois verificam com D/C = 0,94. A armadura máxima no vão (Max steel (span)) governa: a seção tem de ficar controlada por tração, com εt ≥ 5,1‰. Mude a carga e rode de novo. O dimensionamento normativo do PRO segue em desenvolvimento; o módulo de concreto é a parte implementada e testada."
         },
         {
           "k": "h",

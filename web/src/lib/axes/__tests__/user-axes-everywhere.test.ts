@@ -17,6 +17,7 @@ import { t } from '../../i18n';
 import { parseDxf } from '../../dxf/parser';
 import { mapDxfToModel } from '../../dxf/mapper';
 import { shownCoords } from '../display';
+import { activeTranslator } from '../../i18n/engine-text';
 
 afterEach(() => axesStore.reset());
 
@@ -170,13 +171,13 @@ describe('the PRO report keeps its presentation', () => {
     resultsStore.setResults3D({ displacements: [], reactions: [], elementForces: [] } as never);
     const stored = withPresentation(config());
     expect(typeof stored.uprightPlane).toBe('boolean');
-    const standing = generateReportHtml(buildProReportData({ config: { ...config(), uprightPlane: true }, t })!);
-    const lying = generateReportHtml(buildProReportData({ config: { ...config(), uprightPlane: false }, t })!);
+    const standing = generateReportHtml(buildProReportData({ config: { ...config(), uprightPlane: true }, t: activeTranslator })!);
+    const lying = generateReportHtml(buildProReportData({ config: { ...config(), uprightPlane: false }, t: activeTranslator })!);
     const row = (html: string) => /<tr><td>2<\/td><td class="num">([^<]*)<\/td><td class="num">([^<]*)<\/td><td class="num">([^<]*)<\/td>/.exec(html)!.slice(1).map((v) => Number(v.replace(',', '.')));
     expect(row(standing)).toEqual([4, 0, 3]);
     expect(row(lying)).toEqual([4, 3, 0]);
     uiStore.viewportPresentation3D = uiStore.viewportPresentation3D === 'native3d' ? 'upright2dIn3d' : 'native3d';
-    expect(row(generateReportHtml(buildProReportData({ config: { ...config(), uprightPlane: true }, t })!))).toEqual([4, 0, 3]);
+    expect(row(generateReportHtml(buildProReportData({ config: { ...config(), uprightPlane: true }, t: activeTranslator })!))).toEqual([4, 0, 3]);
   });
 });
 

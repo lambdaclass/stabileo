@@ -276,7 +276,7 @@ describe('a span is read under the strictest rule of its elements', () => {
     const rows = deflectionTableRows(serviceDeflections([a, b], serviceSets().sets).values(), run, memberSpans);
     expect(rows).toHaveLength(1);
     expect(deflectionCsvRow(rows[0]!, cell, activeTranslator).slice(-3)).toEqual([`L/${n}`, 'resultant', run.rows.get(b)!.check.ratio]);
-    const report = buildProReportData({ config: REPORT, t })!.deflections!;
+    const report = buildProReportData({ config: REPORT, t: activeTranslator })!.deflections!;
     expect(report).toHaveLength(1);
     expect(report[0]).toMatchObject({ span: `${a}–${b}`, status: 'fail', limit: `L/${n}` });
   });

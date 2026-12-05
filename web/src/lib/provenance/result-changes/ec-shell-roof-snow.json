@@ -1,0 +1,39 @@
+{
+  "id": "ec-shell-roof-snow",
+  "date": "2026-11-28",
+  "prs": [
+    2670
+  ],
+  "area": "loads",
+  "when": {
+    "all": [
+      "ecShellRoofSnow"
+    ]
+  },
+  "title": {
+    "en": "Eurocode snow on roofs carried by shells",
+    "es": "Nieve del Eurocódigo en cubiertas de láminas",
+    "de": "Eurocode-Schnee auf Schalendächern",
+    "fr": "Neige selon l’Eurocode sur les toitures en coques",
+    "pt": "Neve do Eurocódigo em coberturas de cascas",
+    "tr": "Kabuk çatılarda Eurocode kar yükü",
+    "hu": "Eurocode szerinti hóteher héjtetőkön",
+    "it": "Neve Eurocodice su coperture portate da gusci",
+    "zh": "壳单元屋面的欧标雪荷载"
+  },
+  "explanation": {
+    "en": "Check snow coverage and seismic mass for exposed shell roofs. Define roof snow explicitly before relying on the analysis.",
+    "es": "Revisá la nieve y la masa sísmica de las cubiertas con láminas expuestas. Definí la nieve explícitamente antes de usar el análisis.",
+    "de": "Schneelasten und seismische Masse der freiliegenden Dachschalen prüfen. Dachschnee explizit ansetzen.",
+    "fr": "Vérifiez la neige et la masse sismique sur les coques de toiture exposées. Définissez explicitement la neige avant d’utiliser les résultats.",
+    "pt": "Verifique a neve e a massa sísmica nas cascas expostas da cobertura. Defina a neve explicitamente antes de utilizar a análise.",
+    "tr": "Açıkta kalan kabuk çatılarda kar yükünü ve deprem kütlesini kontrol edin. Sonuçları kullanmadan önce çatı karını açıkça tanımlayın.",
+    "hu": "Ellenőrizze a fedetlen héjtetők hóterhét és szeizmikus tömegét. Az eredmények felhasználása előtt adja meg a tető hóterhét.",
+    "it": "Verificare la copertura della neve e la massa sismica per le coperture a guscio esposte. Definire esplicitamente la neve di copertura prima di fare affidamento sull’analisi.",
+    "zh": "请复核外露屋面壳单元的雪荷载及地震质量，并在采用分析结果之前显式定义屋面雪荷载。"
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-ec-shell-roof-snow.md",
+    "heading": "Eurocode snow on roofs carried by shells"
+  }
+}

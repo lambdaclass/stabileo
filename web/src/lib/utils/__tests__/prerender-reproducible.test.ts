@@ -4,7 +4,7 @@ import { promisify } from 'node:util';
 import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { sharedBuild, SHARED_PLAIN_BUILD } from './shared-build';
+import { sharedBuild, SHARED_PLAIN_BUILD, viteBuild } from './shared-build';
 
 const execFileAsync = promisify(execFile);
 const WEB_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
@@ -33,9 +33,7 @@ async function prepareBuild(out: string) {
   if (shared) {
     cpSync(shared, out, { recursive: true });
   } else {
-    await execFileAsync('npx', ['vite', 'build', '--outDir', relative(WEB_ROOT, out), '--emptyOutDir', '--logLevel', 'error'], {
-      cwd: WEB_ROOT, timeout: 300_000, maxBuffer: 32 * 1024 * 1024,
-    });
+    await viteBuild(relative(WEB_ROOT, out), { timeout: 300_000 });
   }
 }
 

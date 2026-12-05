@@ -145,19 +145,18 @@ function restoreBaseline(snap: ModelSnapshot): void {
  * canonical fields it fills in (a legacy nodal load's `fz`/`my`).
  */
 function scaleLoads(): void {
-  const loads = modelStore.model.loads;
-  for (let i = 0; i < loads.length; i++) {
+  if (!modelStore.model.loads.some((_, i) => (loadFactors[i] ?? 1) !== 1)) return;
+  modelStore.model.loads = modelStore.model.loads.map((original, i) => {
     const f = loadFactors[i] ?? 1;
-    if (f === 1) continue;
+    if (f === 1) return original;
     // What every scaling of a load scales: a shell's values per corner and its variation too (a
     // soil or a fluid on a wall is q = 0, all of it in the variation).
-    const original = loads[i]!;
     const intent = original.type === 'surface3d' && original.data.fromDef !== undefined
       ? { baseline: plainDeepCopy(original.data), factor: f }
       : undefined;
     const scaled = scaledLoad(original, f);
-    loads[i] = intent && scaled.type === 'surface3d' ? withScenarioSurfaceIntent(scaled, intent) : scaled;
-  }
+    return intent && scaled.type === 'surface3d' ? withScenarioSurfaceIntent(scaled, intent) : scaled;
+  });
 }
 
 /**
@@ -210,18 +209,25 @@ function pointStation(index: number, original: number, member: number, length: n
 }
 
 function moveLoads(): void {
-  const loads = modelStore.model.loads;
+  const loads = [...modelStore.model.loads];
+  let moved = false;
   for (const [i, l] of loads.entries()) {
     if (l.type !== 'pointOnElement' && l.type !== 'pointOnElement3d') continue;
     const d = l.data as { elementId: number; a: number };
-    loads[i] = { ...l, data: { ...l.data, a: pointStation(i, d.a, d.elementId, memberLength(d.elementId)) } } as typeof l;
+    const a = pointStation(i, d.a, d.elementId, memberLength(d.elementId));
+    if (Object.is(a, d.a)) continue;
+    loads[i] = { ...l, data: { ...l.data, a } } as typeof l;
+    moved = true;
   }
   for (const [key, nodeId] of Object.entries(loadNode)) {
     const i = Number(key), l = loads[i];
     if (i in loadAlong) continue;
     if (!l || (l.type !== 'nodal' && l.type !== 'nodal3d') || !modelStore.model.nodes.has(nodeId)) continue;
+    if (l.data.nodeId === nodeId) continue;
     loads[i] = { ...l, data: { ...l.data, nodeId } } as typeof l;
+    moved = true;
   }
+  if (moved) modelStore.model.loads = loads;
 }
 
 function validStation(elementId: number, t: number): boolean {
@@ -272,7 +278,7 @@ function placeAlong(): true | false | { failedMember: number } {
     add(a, (nodeId) => {
       const i = modelStore.model.loads.indexOf(load);
       if (i < 0) throw new Error(translate('whatif.invalidPlacement'));
-      modelStore.model.loads[i] = { ...load, data: { ...load.data, nodeId } } as typeof load;
+      modelStore.model.loads = modelStore.model.loads.map((l, k) => (k === i ? { ...load, data: { ...load.data, nodeId } } as typeof load : l));
     });
   }
   for (const [key, a] of Object.entries(supportAlong)) {
@@ -302,7 +308,6 @@ function placeAlong(): true | false | { failedMember: number } {
     if (nodeId !== support.nodeId) supports.set(id, { ...support, nodeId });
   }
   m.supports = supports;
-  modelStore.model.loads = [...modelStore.model.loads];
   return true;
 }
 
@@ -405,7 +410,6 @@ function rebuild(snap: ModelSnapshot): void {
   m.materials = new Map(m.materials);
   m.sections = new Map(m.sections);
   m.elements = new Map(m.elements);
-  m.loads = [...m.loads];
 }
 
 function nextFrame(run: () => void): { cancel: () => void } {

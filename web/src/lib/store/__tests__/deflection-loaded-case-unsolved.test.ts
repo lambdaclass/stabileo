@@ -102,7 +102,7 @@ describe('a loaded case without a result makes the deflection "not verified", na
       it('the report prints the beam as not verified with the reason', () => {
         const e = beam(steel);
         dropLive();
-        const data = buildProReportData({ config: REPORT, t })!;
+        const data = buildProReportData({ config: REPORT, t: activeTranslator })!;
         const row = data.deflections!.find((d) => d.span === String(e))!;
         expect(row.status).toBe('unverified');
         expect('reason' in row && row.reason).toContain(caseName(2));

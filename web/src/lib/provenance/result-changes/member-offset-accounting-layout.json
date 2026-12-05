@@ -1,0 +1,41 @@
+{
+  "id": "member-offset-accounting-layout",
+  "date": "2026-11-28",
+  "prs": [
+    2670
+  ],
+  "area": "analysis",
+  "when": {
+    "all": [
+      "space3D",
+      "eccentricities",
+      "memberLoads"
+    ]
+  },
+  "title": {
+    "en": "Verify the requested member load arm",
+    "es": "Verificar el brazo solicitado de la carga de barra",
+    "pt": "Verificar o braço de carga solicitado na barra",
+    "de": "Vorgegebenen Lasthebelarm des Stabes prüfen",
+    "fr": "Vérifier le bras de levier demandé sur la barre",
+    "tr": "İstenen çubuk yük kolunu doğrula",
+    "hu": "A megadott rúdteher-erőkar ellenőrzése",
+    "it": "Verificare il braccio di carico richiesto dell’elemento",
+    "zh": "验证指定的杆件荷载力臂"
+  },
+  "explanation": {
+    "en": "A missing load moment blocks analysis when member offsets are requested. Builders explicitly using the original nodes check loads at those nodes.",
+    "es": "Si se solicitan excentricidades de barra y falta el momento de la carga, se detiene el análisis. Al solicitar los nudos originales, las cargas se verifican en ellos.",
+    "pt": "Se as excentricidades de barra forem solicitadas e o momento da carga faltar, a análise é bloqueada. Com os nós originais, as cargas são verificadas nesses nós.",
+    "de": "Ein fehlendes Lastmoment bei angeforderten Stabversätzen sperrt die Berechnung. Bei ausdrücklich gewählten ursprünglichen Knoten werden die Lasten dort geprüft.",
+    "fr": "Un moment de charge manquant bloque le calcul lorsque des excentrements de barre sont demandés. Si les nœuds initiaux sont demandés, les charges y sont vérifiées.",
+    "tr": "Çubuk eksantrisitesi istendiğinde eksik yük momenti çözümü durdurur. Özgün düğümler özellikle seçildiğinde yükler bu düğümlerde denetlenir.",
+    "hu": "Ha a kért rúdkülpontosság mellett hiányzik a teher nyomatéka, a számítás leáll. Az eredeti csomópontok kiválasztásakor a terheket ezeken ellenőrzi a program.",
+    "it": "La mancanza di un momento di carico blocca l’analisi quando sono richiesti gli offset degli elementi. I costruttori che usano esplicitamente i nodi originali verificano i carichi in quei nodi.",
+    "zh": "指定杆件偏移时，缺少荷载力矩将阻止分析。明确选用原始节点时，在这些节点上核对荷载。"
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-member-offset-accounting-layout.md",
+    "heading": "Verify the requested member load arm"
+  }
+}

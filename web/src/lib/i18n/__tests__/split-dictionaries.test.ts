@@ -33,17 +33,35 @@ import fullZh from '../locales/full/zh';
 import browserNl from '../locales/browser/nl';
 import fullNl from '../locales/full/nl';
 import { isComplete } from '../offered';
+import type { Translations } from '../types';
 
 const LOCALES = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl'] as const;
 const LAZY = ['de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl'] as const;
+
+async function mesherDictionary(locale: typeof LOCALES[number]): Promise<Translations> {
+  if (!__PUBLIC_FEATURES__.proPlatesUnified) return {};
+  const { default: dictionaries } = await import('virtual:mesher-i18n');
+  return dictionaries[locale];
+}
 
 it('#2399 retains the diagram-game navigation label in the eager dictionary', () => {
   expect(publicEntries.en['landing.navGame']).toBe(en['landing.navGame']);
 });
 
-it.each(LOCALES.filter(isComplete))('%s dictionary split preserves every translation exactly once', locale => {
-  expect(Object.keys(appEntries[locale]).filter(key => key in publicEntries[locale])).toEqual([]);
-  expect({ ...publicEntries[locale], ...appEntries[locale] }).toEqual({ en, es, pt, de, fr, tr, hu, it: itDict, zh, nl }[locale]);
+function expectExactPartition(expected: Translations, ...dictionaries: Translations[]) {
+  const entries = dictionaries.flatMap(dictionary => Object.entries(dictionary));
+  const combined = Object.fromEntries(entries);
+  expect(Object.keys(combined)).toHaveLength(entries.length);
+  expect(combined).toEqual(expected);
+}
+
+it.each(LOCALES.filter(isComplete))('#2365 %s dictionaries preserve every translation exactly once', async locale => {
+  const source = { en, es, pt, de, fr, tr, hu, it: itDict, zh, nl }[locale];
+  const mesher = await mesherDictionary(locale);
+  if (__PUBLIC_FEATURES__.proPlatesUnified) {
+    expect(mesher).toEqual(Object.fromEntries(Object.entries(source).filter(([key]) => key.startsWith('mesher.'))));
+  }
+  expectExactPartition(source, publicEntries[locale], appEntries[locale], mesher);
 });
 
 it.each(LOCALES.filter((l) => !isComplete(l)))('%s, not offered, ships no public or app entries', locale => {
@@ -63,6 +81,6 @@ it.each(([
   ['it', browserIt, fullIt],
   ['zh', browserZh, fullZh],
   ['nl', browserNl, fullNl],
-] as const).filter(([locale]) => isComplete(locale)))('%s browser dictionary matches the Node-compatible full dictionary', (_locale, browser, full) => {
-  expect(browser).toEqual(full);
+] as const).filter(([locale]) => isComplete(locale)))('#2365 %s browser dictionaries match the Node-compatible full dictionary', async (locale, browser, full) => {
+  expectExactPartition(full, browser, await mesherDictionary(locale));
 });

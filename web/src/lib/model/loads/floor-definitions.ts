@@ -39,6 +39,8 @@ export interface FloorLoadDef {
   spanAxis?: 'x' | 'y';
   /** On an inclined floor, q per plan area. */
   perPlanArea?: boolean;
+  /** Onto the slab only: q along this global direction (a storey's horizontal force), not down. */
+  dir?: P3;
 }
 
 export interface ZoneData {
@@ -156,7 +158,8 @@ export function expandDefinition(m: DefinitionModel, def: FloorLoadDef, own: Gro
   if (def.distribution === 'slab') {
     const loads: Load[] = [];
     const extra = {
-      ...(def.perPlanArea ? { frame: 'projected' as const, dir: [0, 0, -1] as P3 } : {}),
+      ...(def.perPlanArea ? { frame: 'projected' as const, dir: def.dir ?? [0, 0, -1] as P3, ...(def.dir && { perPlanArea: true as const }) }
+        : def.dir ? { frame: 'global' as const, dir: def.dir } : {}),
       ...(zone ? { region: { normal: [0, 0, 1] as P3, points: zone.outer, ...(zone.holes.length ? { holes: zone.holes } : {}) } } : {}),
     };
     // In a zone, only the shells it reaches: every shell of its plane was given a load, those
@@ -233,9 +236,16 @@ export function expandCurveLoad(m: DefinitionModel, defId: number): Expansion {
 /** Whether the loads a model holds from its definitions are the ones they expand to now. */
 export function definitionsCurrent(loads: readonly Load[], expanded: readonly Expansion[]): boolean {
   const key = (l: Load) => { const { id: _id, ...d } = l.data as unknown as Record<string, unknown>; return `${l.type}|${stable(d)}`; };
-  const have = loads.filter((l) => (l.data as { fromDef?: number }).fromDef !== undefined).map(key).sort();
-  const want = expanded.flatMap((e) => e.loads).map(key).sort();
-  return have.length === want.length && have.every((k, i) => k === want[i]);
+  const have = loads.filter(isDefinedLoad);
+  if (have.length !== expanded.reduce((n, e) => n + e.loads.length, 0)) return false;
+  const left = new Map<string, number>();
+  for (const e of expanded) for (const l of e.loads) { const k = key(l); left.set(k, (left.get(k) ?? 0) + 1); }
+  for (const l of have) {
+    const k = key(l), n = left.get(k);
+    if (!n) return false;
+    left.set(k, n - 1);
+  }
+  return true;
 }
 
 /** JSON with every object's keys in order, so two equal loads read alike. */

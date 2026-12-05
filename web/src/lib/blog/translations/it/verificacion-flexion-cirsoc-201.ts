@@ -157,7 +157,7 @@ const body: PostBody = {
       "k": "embed",
       "mode": "pro",
       "query": "example=rc-beam-flexure&proTab=design",
-      "label": "La trave in Stabileo, nel flusso di progetto di PRO. Se il progetto è disattivato, premi “Attiva il progetto per questa visita” nell’avviso. Tre pulsanti, in quest’ordine: “Calcola le sollecitazioni”, “Calcola l’acciaio necessario” e “Dimensiona…”. Solo il terzo sceglie le barre, e finché non ci sono barre non c’è nulla da verificare: la tabella dice “nessuna armatura”. La luce di 5 m è modellata con due elementi; entrambi verificano con D/C = 0,91. Governa la flessione positiva in campata (My+). Cambia il carico ed eseguilo di nuovo. Il progetto normativo in PRO è ancora in sviluppo; il modulo del calcestruzzo è la parte implementata e collaudata."
+      "label": "La trave in Stabileo, nel flusso di progetto di PRO. Se il progetto è disattivato, premi “Attiva il progetto per questa visita” nell’avviso. Tre pulsanti, in quest’ordine: “Calcola le sollecitazioni”, “Calcola l’acciaio necessario” e “Dimensiona…”. Solo il terzo sceglie le barre, e finché non ci sono barre non c’è nulla da verificare: la tabella dice “nessuna armatura”. La luce di 5 m è modellata con due elementi. Con il copriferro predefinito di 30 mm, il dimensionamento sceglie 5 Ø16 su due strati ed entrambi verificano con D/C = 0,94. Governa l’armatura massima in campata (Max steel (span)): la sezione deve restare controllata dalla trazione, con εt ≥ 5,1‰. Cambia il carico ed eseguilo di nuovo. Il progetto normativo in PRO è ancora in sviluppo; il modulo del calcestruzzo è la parte implementata e collaudata."
     },
     {
       "k": "h",

@@ -1,0 +1,39 @@
+{
+  "id": "ec-roof-snow-arrangements",
+  "date": "2026-11-29",
+  "prs": [
+    2670
+  ],
+  "area": "loads",
+  "when": {
+    "any": [
+      "ecRoofSnow"
+    ]
+  },
+  "title": {
+    "en": "Eurocode snow on opposing roof faces",
+    "es": "Nieve del Eurocódigo en cubiertas a dos aguas",
+    "pt": "Neve do Eurocódigo em coberturas de duas águas",
+    "de": "Eurocode-Schneelast auf Satteldächern",
+    "fr": "Neige Eurocode sur les toitures à deux versants",
+    "tr": "Çift eğimli çatılarda Eurocode kar yükü",
+    "hu": "Eurocode hóteher nyeregtetőn",
+    "it": "Neve Eurocodice su falde di copertura contrapposte",
+    "zh": "欧标双坡屋面雪荷载"
+  },
+  "explanation": {
+    "en": "Regenerate snow and check both asymmetric arrangements on shallow roofs and beams receiving loads from both faces.",
+    "es": "Regenere la nieve y revise ambas disposiciones asimétricas en cubiertas de poca pendiente y vigas que reciben ambas vertientes.",
+    "pt": "Gere novamente a neve e confira os dois padrões assimétricos em coberturas de pequena inclinação e nas vigas que recebem as duas águas.",
+    "de": "Schneelasten neu erzeugen und beide unsymmetrischen Lastfälle auf flach geneigten Dächern und Trägern unter beiden Dachflächen prüfen.",
+    "fr": "Régénérez la neige et vérifiez les deux dispositions dissymétriques sur les toits peu pentus et les poutres recevant les deux versants.",
+    "tr": "Kar yükünü yeniden üretin. Az eğimli çatılarda ve iki yüzeyden yük alan kirişlerde her iki asimetrik düzeni kontrol edin.",
+    "hu": "Generálja újra a hóterheket és ellenőrizze mindkét aszimmetrikus elrendezést kis hajlású tetőkön és a két tetősíkról terhelt gerendákon.",
+    "it": "Rigenerare la neve e verificare entrambe le disposizioni asimmetriche sulle coperture poco inclinate e sulle travi che ricevono carichi da entrambe le falde.",
+    "zh": "请重新生成雪荷载，复核缓坡屋面及承受两坡传荷的梁在两种不对称布置下的结果。"
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-ec-roof-snow-arrangements.md",
+    "heading": "Eurocode snow on opposing roof faces"
+  }
+}

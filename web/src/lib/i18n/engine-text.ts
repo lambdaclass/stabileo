@@ -16,6 +16,7 @@ import { AMBIGUOUS_ROLLER_Z } from '../engine/support-dofs-3d';
 import { DIAGRAM_EXTREMA_UNAVAILABLE } from '../engine/member-diagram';
 import type { StructuredDiagnostic } from '../engine/types';
 import { asCodedRefusal, CodedRefusal, refusalDiagnostic } from '../engine/containment-error';
+import { knownIssueRefusal } from '../engine/known-issues';
 import { i18n, registerFeatureDictionaries, tAt } from './store.svelte';
 import type { Locale } from './offered';
 import { axesStore } from '../axes/axes.svelte';
@@ -244,6 +245,8 @@ const ENGINE_SENTENCES: ReadonlyArray<[string, string]> = [
 ];
 
 export function localizeEngineText(message: string, translate: LocaleTranslate = activeTranslator): string {
+  const issue = knownIssueRefusal(message, translate);
+  if (issue !== null) return issue;
   const rankRefusal = asCodedRefusal(message, 'reduced_stiffness_rank');
   const original = rankRefusal instanceof CodedRefusal ? rankRefusal.message : message;
   const axialJoint = AXIAL_JOINT_REASON.exec(original);
@@ -279,6 +282,7 @@ export function localizeEngineText(message: string, translate: LocaleTranslate =
   if (rankRefusal instanceof CodedRefusal && !translatedRank) {
     out = `${translate(REDUCED_STIFFNESS_RANK)} ${out}`;
   }
+  out = out.replace(CONFLICTING_CONSTRAINTS, (_whole, dof: string, node: string, n: string) => fill('svc.engine.conflictingConstraints', { dof, node, n }, translate));
   out = out.replace(/Non-finite number \((NaN|Infinity|-Infinity)\) at (\S+)/g, (_, value: string, path: string) =>
     fill('svc.engine.nonFiniteNumber', { value, path }, translate));
   out = out.replace(UNKNOWN_FIELD, (_, prefix: string | undefined, path: string, allowed: string | undefined, empty: string | undefined, line: string | undefined, column: string | undefined) => {
@@ -300,6 +304,7 @@ export function localizeEngineText(message: string, translate: LocaleTranslate =
   });
 }
 
+const CONFLICTING_CONSTRAINTS = /DOF (\d+) \(node (\d+)\) is constrained by (\d+) constraints — last one wins/g;
 const UNKNOWN_FIELD = /(Parse error: (?:Error: )?)?unknown field [`']([^`'\n]+)[`'](?:, expected (?:one of )?(`[^`\n]+`(?:(?:, | or )`[^`\n]+`)*)|, (there are no fields))?(?: at line (\d+) column (\d+))?/g;
 
 const INVALID_FIELD = /(Parse error: (?:Error: )?)?(?:missing|unsupported|duplicate key in) field [`']([^`'\n]+)[`'](?: \(Staged construction analysis does not support [^\n)]+\)| \(Nine-node shell elements are not yet supported in staged construction\))?(?: at line (\d+) column (\d+))?/g;

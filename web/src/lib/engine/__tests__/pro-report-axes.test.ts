@@ -8,8 +8,8 @@ import { comparePrintedReport } from '../../actions/reproduce';
 import { axesStore } from '../../axes/axes.svelte';
 import { allChoices, DEFAULT_AXES, makeFrame, pseudoToUser, toUser, type AxesChoice } from '../../axes/frame';
 import { withPresentation } from '../../pro/report-export';
-import { t } from '../../i18n';
 import { rowsOf } from '../result-tables';
+import { activeTranslator } from '../../i18n/engine-text';
 
 const YUP: AxesChoice = { up: '+Y', right: '-Z', hand: 'left' };
 
@@ -41,9 +41,9 @@ describe('the report in the user axes', () => {
   beforeEach(solvedPortal);
 
   it('prints exactly as before in the default axes, whatever the user has picked meanwhile', () => {
-    const before = generateReportHtml(buildProReportData({ config: config(), t })!);
+    const before = generateReportHtml(buildProReportData({ config: config(), t: activeTranslator })!);
     axesStore.choice = YUP;
-    const after = generateReportHtml(buildProReportData({ config: config(), t })!);
+    const after = generateReportHtml(buildProReportData({ config: config(), t: activeTranslator })!);
     expect(printedTables(after)).toEqual(printedTables(before));
   });
 
@@ -52,7 +52,7 @@ describe('the report in the user axes', () => {
     const f = makeFrame(YUP);
     const cfg = withPresentation(config());
     expect(cfg.axes).toEqual(YUP);
-    const html = generateReportHtml(buildProReportData({ config: cfg, t })!);
+    const html = generateReportHtml(buildProReportData({ config: cfg, t: activeTranslator })!);
     expect(html).toContain('up=+Y right=-Z hand=left');
     const solved = resultsStore.perCase3D.get(1)!;
     const r = solved.reactions.find((x) => x.nodeId === 1)!;
@@ -73,7 +73,7 @@ describe('the report in the user axes', () => {
 it('known wrong result: #2259 SRSS and ABS tables and reports permute component magnitudes in every frame', () => {
   solvedPortal();
   for (const method of ['srss', 'abs'] as const) {
-    const base = buildProReportData({ config: config(), t })!;
+    const base = buildProReportData({ config: config(), t: activeTranslator })!;
     const r = { ...base.results, magnitude: { method },
       reactions: [{ nodeId: 1, fx: 1, fy: 2, fz: 3, mx: 4, my: 5, mz: 6 }],
       displacements: [{ nodeId: 1, ux: 0.001, uy: 0.002, uz: 0.003, rx: 0.004, ry: 0.005, rz: 0.006 }] };

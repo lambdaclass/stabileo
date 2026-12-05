@@ -6,7 +6,7 @@
  * specification, so a reader sees at once which members are cables, which ends are released,
  * which supports lift.
  */
-import type { Element, StructureModel } from '../store/model.svelte';
+import type { Element, LiveStructureModel, StructureModel } from '../store/model.svelte';
 
 export interface SpecRow {
   kind: 'member' | 'support' | 'shell';
@@ -66,7 +66,7 @@ export function shellSpecifications(
   return out;
 }
 
-export function specificationRows(m: StructureModel, t: T): SpecRow[] {
+export function specificationRows(m: LiveStructureModel, t: T): SpecRow[] {
   const rows = new Map<string, SpecRow>();
   const add = (kind: SpecRow['kind'], what: string, value: string, id: number, shellKey?: string) => {
     const key = `${kind}|${what}|${value}`;

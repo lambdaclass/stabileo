@@ -40,6 +40,14 @@ function model(over: Partial<FeatureSnapshot> = {}): FeatureSnapshot {
 const ids = (s: FeatureSnapshot, stamp: SolveStamp | null = null) => assessProject(s, stamp, s.analysisMode).changes.map((c) => c.id);
 
 describe('which registered changes concern a model', () => {
+  it('tells a concrete project that never stored its covers about the Table 20.5.1.3.1 defaults in a build with the sheets, and no project that stored its own', () => {
+    const frame = { elements: [member(1, 2, 'frame')] };
+    expect(ids(model(frame))).toContain('default-covers-table-20-5-1-3-1');
+    expect(ids(model({ footings: [[1, { nodeId: 1 }]] as never }))).toContain('default-covers-table-20-5-1-3-1');
+    expect(ids(model({ ...frame, designData: { covers: { beam: 0.025, column: 0.025, slab: 0.025, wall: 0.025, footing: 0.025 } } }))).not.toContain('default-covers-table-20-5-1-3-1');
+    expect(ids(model({ elements: [member(1, 1, 'frame')] }))).not.toContain('default-covers-table-20-5-1-3-1');
+  });
+
   it('known wrong result: #2491 only rechecks a partial spatial batch for load-carrying models with combinations', () => {
     const change = 'incomplete-all-loads-batch';
     const combinations = [{ id: 1, name: 'D', factors: [{ caseId: 1, factor: 1 }] }];
