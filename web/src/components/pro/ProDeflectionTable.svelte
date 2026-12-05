@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { activeTranslator } from '../../lib/i18n/engine-text';
   import { downloadResultText } from '../../lib/export/provenance-attach';
   /**
    * Member deflections relative to the chord: under service loads, or for the result set on
@@ -12,6 +11,7 @@
   import { modelStore, resultsStore, uiStore } from '../../lib/store';
   import { t, tp } from '../../lib/i18n';
   import { caseSumRefusalText } from '../../lib/store/case-sum';
+  import { activeTranslator } from '../../lib/i18n/engine-text';
   import { serviceSets, serviceDeflections, memberSpans } from '../../lib/store/service-deflection';
   import { deflectionChecks } from '../../lib/store/serviceability';
   import { deflectionCell, deflectionCsvRow, deflectionTableRows } from '../../lib/store/deflection-table';
@@ -54,7 +54,7 @@
   </div>
   {#if source === 'service'}
     {#if svc.basis === 'refused'}
-      <span class="dt-basis dt-refused" data-testid="defl-refused">{tp('pro.deflBasisRefused', { names: svc.names.join(' + '), reason: svc.refusal ? caseSumRefusalText(svc.refusal) : '' })}</span>
+      <span class="dt-basis dt-refused" data-testid="defl-refused">{tp('pro.deflBasisRefused', { names: svc.names.join(' + ') || '—', reason: svc.refusal ? caseSumRefusalText(svc.refusal) : '' })}</span>
     {:else}
       <span class="dt-basis">{svc.basis === 'service' ? tp('pro.deflBasisService', { names: svc.names.join(', ') }) : t(`pro.deflBasis.${svc.basis}`)}</span>
     {/if}

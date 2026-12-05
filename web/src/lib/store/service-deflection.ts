@@ -18,20 +18,23 @@
  */
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
-import { activePerCombo3D } from './active-results';
+import { activeCombinationIds, activePerCombo3D } from './active-results';
 import { sumCases, type CaseSumRefusal } from './case-sum';
+import { gravityTerms, loadCarryingCaseIds, uncoveredLoadedCases } from './gravity-sum';
+import { casesToSolve } from '../engine/combination-methods';
 import { memberLocalCurve, chordDeflection, tangentDeflection, eiOf, type ChordDeflection, type LocalCurve } from '../engine/member-deflection';
 import { deflectionSpans, type Span, type SpanModel } from '../engine/deflection-spans';
 import { constraintNodes } from '../engine/steel/unbraced-length';
 import { shouldEmbedFlat2DModelIn3D } from '../engine/solver-service';
 import { envelopeMembers } from '../engine/result-scopes';
-import { gravityTerms } from './gravity-sum';
 import { projectNodeToScene } from '../geometry/coordinate-system';
 import type { AnalysisResults3D, Displacement3D, ElementForces3D } from '../engine/types-3d';
 
 export type DeflectionBasis = 'service' | 'gravity' | 'unfactored' | 'factored' | 'shown' | 'refused';
 
 export interface ServiceSets { basis: DeflectionBasis; names: string[]; sets: Array<{ id: number; name: string; results: AnalysisResults3D }>; refusal?: CaseSumRefusal }
+
+const refused = (refusal: CaseSumRefusal): ServiceSets => ({ basis: 'refused', names: refusal.cases, sets: [], refusal });
 
 /** The id of the gravity sum among the sets; cases take their negated ids, combinations theirs. */
 const GRAVITY_SUM_ID = -1e9;
@@ -40,12 +43,18 @@ const GRAVITY_SUM_ID = -1e9;
 export function serviceSets(): ServiceSets {
   const envs = (modelStore.resultScopes?.envelopes ?? []).filter((e) => e.purpose === 'service');
   const comboName = new Map(modelStore.combinations.map((c) => [c.id, c.name]));
+  const caseName = new Map(modelStore.loadCases.map((c) => [c.id, c.name]));
+  const carrying = loadCarryingCaseIds();
+  const unsolvedCombos = (ids: readonly number[], have: ReadonlyMap<number, unknown>) => modelStore.combinations
+    .filter((c) => ids.includes(c.id) && !have.has(c.id) && c.factors.some((f) => f.factor !== 0 && carrying.has(f.caseId))).map((c) => c.name);
   if (envs.length > 0) {
-    const caseName = new Map(modelStore.loadCases.map((c) => [c.id, c.name]));
-    const members = envelopeMembers(
-      { comboIds: [...new Set(envs.flatMap((e) => e.comboIds))], caseIds: [...new Set(envs.flatMap((e) => e.caseIds ?? []))] },
-      resultsStore.perCombo3D, resultsStore.perCase3D,
-    );
+    const comboIds = [...new Set(envs.flatMap((e) => e.comboIds))], caseIds = [...new Set(envs.flatMap((e) => e.caseIds ?? []))];
+    const unsolved = [
+      ...unsolvedCombos(comboIds, resultsStore.perCombo3D),
+      ...caseIds.filter((id) => carrying.has(id) && !resultsStore.perCase3D.has(id)).map((id) => caseName.get(id) ?? String(id)),
+    ];
+    if (unsolved.length) return refused({ kind: 'unsolved', cases: unsolved });
+    const members = envelopeMembers({ comboIds, caseIds }, resultsStore.perCombo3D, resultsStore.perCase3D);
     // A load case in a service envelope is read unfactored. Its id is negated to keep it apart
     // from the combinations', since the two id spaces overlap.
     const sets = members.map((m) => m.kind === 'combo'
@@ -60,23 +69,43 @@ export function serviceSets(): ServiceSets {
    */
   const perCase = resultsStore.perCase3D;
   if (perCase.size > 0) {
-    const caseName = new Map(modelStore.loadCases.map((c) => [c.id, c.name]));
+    const unsolved = casesToSolve(modelStore.loadCases, modelStore.combinations).filter((c) => carrying.has(c.id) && !perCase.has(c.id)).map((c) => c.name);
+    if (unsolved.length) return refused({ kind: 'unsolved', cases: unsolved });
     const gravity = gravityTerms(['D', 'L', 'LR', 'S', 'R']);
-    if (gravity.refusal) return { basis: 'refused', names: gravity.refusal.cases, sets: [], refusal: gravity.refusal };
+    if (gravity.refusal) return refused(gravity.refusal);
     const sets: ServiceSets['sets'] = [];
     if (gravity.terms.length > 1 || gravity.terms.some((c) => !perCase.has(c.caseId))) {
       const sum = sumCases(gravity.terms, perCase);
-      if (sum.refusal) return { basis: 'refused', names: sum.refusal.cases, sets: [], refusal: sum.refusal };
+      if (sum.refusal) return refused(sum.refusal);
       sets.push({ id: GRAVITY_SUM_ID, name: gravity.names.join(' + '), results: sum.result });
     }
     for (const [id, results] of perCase) sets.push({ id: -id, name: caseName.get(id) ?? String(id), results });
     return { basis: 'gravity', names: [], sets };
   }
-  if (resultsStore.singleResults3D) return { basis: 'unfactored', names: [], sets: [{ id: 0, name: '', results: resultsStore.singleResults3D }] };
+  const covering = (basis: DeflectionBasis, sets: ServiceSets['sets'], read: Iterable<number> | 'all'): ServiceSets => {
+    const missing = uncoveredLoadedCases(read);
+    return missing.length ? refused({ kind: 'unsolved', cases: missing }) : { basis, names: [], sets };
+  };
+  if (resultsStore.singleResults3D) return covering('unfactored', [{ id: 0, name: '', results: resultsStore.singleResults3D }], 'all');
   const active = activePerCombo3D();
-  if (active.size > 0) return { basis: 'factored', names: [], sets: [...active].map(([id, results]) => ({ id, name: comboName.get(id) ?? String(id), results })) };
+  if (active.size > 0) {
+    const unsolved = unsolvedCombos(activeCombinationIds(), active);
+    if (unsolved.length) return refused({ kind: 'unsolved', cases: unsolved });
+    return covering('factored', [...active].map(([id, results]) => ({ id, name: comboName.get(id) ?? String(id), results })), combinationCases(active.keys()));
+  }
   const shown = resultsStore.results3D;
-  return { basis: 'shown', names: [], sets: shown ? [{ id: 0, name: '', results: shown }] : [] };
+  return shown ? covering('shown', [{ id: 0, name: '', results: shown }], shownCases()) : { basis: 'shown', names: [], sets: [] };
+}
+
+function combinationCases(ids: Iterable<number>): number[] {
+  const wanted = new Set(ids);
+  return modelStore.combinations.filter((c) => wanted.has(c.id)).flatMap((c) => c.factors.filter((f) => f.factor !== 0).map((f) => f.caseId));
+}
+
+function shownCases(): number[] | 'all' {
+  if (resultsStore.activeView === 'combo' && resultsStore.activeComboId !== null) return combinationCases([resultsStore.activeComboId]);
+  if (resultsStore.activeView === 'single' && resultsStore.activeCaseId !== null) return [resultsStore.activeCaseId];
+  return 'all';
 }
 
 export type MemberDeflection = ChordDeflection & {

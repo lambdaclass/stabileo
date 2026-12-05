@@ -7,6 +7,7 @@ import { activeTranslator, localizeEngineText, type LocaleTranslate } from '../i
 export type CaseSumRefusal =
   | { kind: 'unsolved'; cases: string[] }
   | { kind: 'composite'; cases: string[] }
+  | { kind: 'compositeLoads'; cases: string[] }
   | { kind: 'unread'; cases: string[] }
   | { kind: 'engine'; cases: string[]; detail: string };
 

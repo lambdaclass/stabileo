@@ -111,13 +111,17 @@ describe('#2670 a load carried only through a composite is in every service sum,
     expect(deflectionChecks().unverified.get(e)).toEqual({ kind: 'composite', cases: ['L ref'] });
   });
 
-  it('a reference case taken by two composites refuses', () => {
+  it('a reference case taken by two solved composites at the same factor is read once, as with one composite', () => {
+    const once = beam(300, (el) => { referenceIn(el, 4, 'L'); });
+    const single = deflectionChecks().rows.get(once)!.check.deltaTotal;
     const e = beam(300, (el) => {
       const { ref } = referenceIn(el, 4, 'L');
       const twice = modelStore.addLoadCase('L comp 2', 'L');
       modelStore.updateLoadCaseFields(twice, { includes: [{ caseId: ref, factor: 1 }] });
     });
-    expect(deflectionChecks().unverified.get(e)).toEqual({ kind: 'composite', cases: ['L ref'] });
+    const run = deflectionChecks();
+    expect(run.unverified.get(e)).toBeUndefined();
+    expect(run.rows.get(e)!.check.deltaTotal).toBe(single);
   });
 
   it.each([360, 240])('a composite of dead and live reference cases is read for D + L but refuses the dead-only sum both readings need, ℓ/%i', (n) => {
@@ -372,14 +376,14 @@ describe('#2670 round 130: each loaded reference counts once in the composite th
     expect(run.rows.get(e)!.check.deltaTotal).toBeCloseTo(handDelta(14), 4);
   });
 
-  it('a composite with Solve unticked that a combination takes, beside the solved one that carries the reference, refuses as counted twice', () => {
+  it('a composite with Solve unticked that a combination takes, beside the solved one that carries the reference, refuses naming the composite without a result', () => {
     const e = beam(360, (el) => {
       const { ref } = referenceIn(el, 4, 'L');
       const idle = modelStore.addLoadCase('L comp idle', 'L');
       modelStore.updateLoadCaseFields(idle, { includes: [{ caseId: ref, factor: 1 }], solve: false });
       modelStore.addCombination('1.2D + 1.6 L comp idle', [{ caseId: 1, factor: 1.2 }, { caseId: idle, factor: 1.6 }]);
     });
-    expect(deflectionChecks().unverified.get(e)).toEqual({ kind: 'composite', cases: ['L ref'] });
+    expect(deflectionChecks().unverified.get(e)).toEqual({ kind: 'unsolved', cases: ['L comp idle'] });
   });
 
   it('the reference only in composites with Solve unticked still refuses, naming them', () => {

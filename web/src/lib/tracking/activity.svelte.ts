@@ -6,8 +6,6 @@ import { tracking } from './tracking';
 
 export type Milestone = 'first_analysis' | 'first_save' | 'first_export';
 
-const ACTIVE_KEY = 'stb-active-day';
-const RECORDED_KEY = 'stb-milestones';
 const BUENOS_AIRES_OFFSET_MS = 3 * 3600_000;
 const SKIP_WINDOW_MS = 30_000;
 const pending = new Set<Milestone>();
@@ -18,40 +16,23 @@ export function today(now = Date.now()): string {
   return new Date(now - BUENOS_AIRES_OFFSET_MS).toISOString().slice(0, 10);
 }
 
+const recordedByAccount = new Map<string, Set<Milestone>>();
+let reportedDay: string | null = null;
+
 function recorded(accountId: string): Set<Milestone> {
-  try {
-    const raw = localStorage.getItem(`${RECORDED_KEY}:${accountId}`);
-    return new Set(raw ? (JSON.parse(raw) as Milestone[]) : []);
-  } catch {
-    return new Set();
-  }
+  return recordedByAccount.get(accountId) ?? new Set();
 }
 
 function markRecorded(accountId: string, milestones: readonly Milestone[]): void {
-  if (milestones.length === 0) return;
-  try {
-    const all = recorded(accountId);
-    for (const m of milestones) all.add(m);
-    localStorage.setItem(`${RECORDED_KEY}:${accountId}`, JSON.stringify([...all]));
-  } catch {
-    return;
-  }
+  if (milestones.length > 0) recordedByAccount.set(accountId, new Set([...recorded(accountId), ...milestones]));
 }
 
 function reportedToday(accountId: string): boolean {
-  try {
-    return localStorage.getItem(ACTIVE_KEY) === `${accountId}:${today()}`;
-  } catch {
-    return false;
-  }
+  return reportedDay === `${accountId}:${today()}`;
 }
 
 function markReported(accountId: string): void {
-  try {
-    localStorage.setItem(ACTIVE_KEY, `${accountId}:${today()}`);
-  } catch {
-    /* private mode: the day may be reported again, which the backend ignores */
-  }
+  reportedDay = `${accountId}:${today()}`;
 }
 
 async function flush(): Promise<void> {
@@ -98,6 +79,13 @@ export function milestone(kind: Milestone): void {
   if (!__PUBLIC_FEATURES__.accounts || !accounts()) return;
   pending.add(kind);
   void reportActivity();
+}
+
+export function resetActivityForTests(): void {
+  recordedByAccount.clear();
+  reportedDay = null;
+  pending.clear();
+  skips = [];
 }
 
 export function pendingMilestones(): Milestone[] {

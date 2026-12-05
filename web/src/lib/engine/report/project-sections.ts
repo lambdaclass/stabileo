@@ -111,7 +111,7 @@ export function deflectionSectionHtml(rows: readonly DeflectionReportRow[], tr: 
   out.push(`<table data-printed="deflections"><thead><tr><th>${esc(tr('pro.elemLabel'))}</th><th>L (m)</th><th>δ (mm)</th><th>${esc(tr('defl.limits.rule'))}</th><th>${esc(tr('defl.limits.direction'))}</th><th>%</th><th></th></tr></thead><tbody>`);
   for (const r of rows) {
     if (r.status === 'unverified') {
-      out.push(`<tr data-unverified="1"><td>${esc(r.span)}</td><td colspan="5">${esc(r.reason)}</td><td class="status-warn" title="${esc(tr('defl.unverifiedTitle'))}">${esc(tr('defl.unverified'))}</td></tr>`);
+      out.push(`<tr data-unverified="1"><td>${esc(r.span)}</td><td colspan="5">${esc(r.reason)}</td><td class="status-fail" title="${esc(tr('defl.unverifiedTitle'))}">${esc(tr('defl.unverified'))}</td></tr>`);
       continue;
     }
     out.push(`<tr><td>${esc(r.span)}${r.cantilever ? ' ⌐' : ''}</td><td class="num">${r.L.toFixed(2)}</td><td class="num">${(r.delta * 1000).toFixed(2)}</td><td>${esc(r.limit)}</td><td>${esc(r.direction)}</td><td class="num">${(r.ratio * 100).toFixed(0)}</td><td class="${r.status === 'ok' ? 'status-ok' : r.status === 'fail' ? 'status-fail' : 'status-warn'}">${r.status === 'ok' ? '✓' : r.status === 'fail' ? '✗' : '⚠'}</td></tr>`);

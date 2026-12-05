@@ -6777,7 +6777,7 @@ const tr: Translations = {
   'pro.deflBasis.factored': 'Etkin kombinasyonlar altında katsayılı sehimler: güvenli tarafta bir sonuç. Bir kullanılabilirlik zarfı tanımlayın.',
   'pro.deflBasis.shown': 'Ekrandaki sonuçtan sehimler.',
   'pro.deflBasisService': 'Kullanılabilirlik zarfları altında sehimler: {names}.',
-  'pro.deflBasisRefused': "Sehimler doğrulanmadı: {reason}",
+  'pro.deflBasisRefused': "Sehimler doğrulanmadı ({names}): {reason}",
   'defl.title': 'Sehimler',
   'defl.limits.title': 'Sehim sınırları',
   'defl.limits.nRules': '{n} kural',
@@ -17612,6 +17612,7 @@ const tr: Translations = {
   "rcSheets.counts": "{n} eleman · {fail} sağlamıyor",
   "rcSheets.line.showMarks": "İşaretler",
   "rcSheets.designHint": "Tablolar tüm elemanların donatısını tek seferde boyutlandırır; büyük bir binada bu biraz zaman alır. Siz istemeden hiçbir şey boyutlandırılmaz.",
+  "caseSum.compositeLoads": "Bu bileşik durumların kendi yükleri var ve ayrıca ayrı hesaplanan durumları da alıyorlar, bu yüzden kendi yükleri başka hiçbir sonuçta yok ve kullanım toplamı oluşturulamıyor: {cases}. Bileşik duruma doğrudan uygulanan yükleri bağımsız bir duruma taşıyın ve o durumu bileşiğe ekleyin",
 };
 
 export default tr;

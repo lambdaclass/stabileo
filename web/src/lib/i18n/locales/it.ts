@@ -15327,7 +15327,7 @@ const it: Translations = {
   "designData.exp.foundationBase": "base della fondazione su magrone di calcestruzzo richiesto",
   "rcSheets.designData.concreteHint": "Assegna il calcestruzzo di pilastri, travi, solai e pareti in una volta, su ogni livello o su uno solo. Modifica il materiale del modello: il modello va risolto di nuovo in seguito.",
   "building.refused.plateConversion": "Un pannello non ha potuto essere convertito in piastra fisica. La sua mesh di gusci originale resta nel modello.",
-  'pro.deflBasisRefused': "Frecce non verificate: {reason}",
+  'pro.deflBasisRefused': "Frecce non verificate ({names}): {reason}",
   "loadPlan.blocked.unknownDeadEntry": "Voce di carico permanente sconosciuta “{key}”. Rimuovi la riga o sostituiscila con una pressione specificata.",
   "loadPlan.blocked.stairOccupancy": "Conferma la destinazione d’uso del carico variabile della piastra di scala {id} e dei suoi pianerottoli prima di generare i carichi strutturali.",
   'verdict.project.held.deflectionUnverified': '{n} con la freccia non verificata',
@@ -17325,6 +17325,7 @@ const it: Translations = {
   "rcSheets.counts": "{n} aste · {fail} non verificate",
   "rcSheets.line.showMarks": "Posizioni",
   "rcSheets.designHint": "I fogli progettano l’armatura di ogni asta in una volta sola, il che richiede del tempo su un edificio grande. Nulla viene progettato finché non lo richiedi.",
+  "caseSum.compositeLoads": "Questi casi composti hanno carichi propri e includono anche casi risolti separatamente, quindi i loro carichi propri non sono in nessun altro risultato e la somma di servizio non può essere formata: {cases}. Sposta i carichi applicati direttamente al caso composto in un caso indipendente e includilo nel composto",
 };
 
 export default it;

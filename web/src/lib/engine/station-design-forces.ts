@@ -1606,21 +1606,15 @@ function columnCapacity(
   // ── Pass/fail determination ──
   let ratio: number;
   if (strainCompatible) {
-    // Direct capacity check: φMn IS the moment capacity at the applied Nu.
-    // Check Mu ≤ φMn(Nu). The ratio is capacity/demand (≥1 = OK).
-    // Also check Nu ≤ φPn (axial limit).
-    if (Nu > phiPn + 0.1) {
-      // Axial overload — section fails regardless of moment
-      ratio = phiPn > 0.01 ? phiPn / NuAbs : 0;
-    } else if (Nu < phiPtMax - 0.1) {
-      // Tension beyond what the yielded bars carry
-      ratio = Math.abs(phiPtMax) / NuAbs;
+    // capacity/demand here: a section with no axial capacity is 0 (utilization ∞), never 999.
+    const axial = Nu >= 0
+      ? (phiPn > 0.01 ? phiPn / Math.max(NuAbs, 1e-9) : 0)
+      : Math.abs(phiPtMax) / NuAbs;
+    if (Nu > phiPn || Nu < phiPtMax) {
+      ratio = axial;
     } else {
-      const axialRatio = Nu >= 0
-        ? (phiPn > 0.01 ? phiPn / Math.max(NuAbs, 1e-9) : 0)
-        : Math.abs(phiPtMax) / NuAbs;
-      const momentRatio = phiMn > 0.01 ? phiMn / MuAbs : 0;
-      ratio = MuAbs === 0 ? axialRatio : MuAbs < 0.01 ? Math.min(axialRatio, momentRatio) : momentRatio;
+      const moment = MuAbs === 0 ? Infinity : phiMn > 0.01 ? phiMn / MuAbs : 0;
+      ratio = Math.min(moment, MuAbs < 0.01 ? axial : Infinity);
     }
   } else {
     // Not verifiable without the bars' positions: capacity/demand 0, a failure.

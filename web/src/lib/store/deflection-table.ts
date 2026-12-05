@@ -1,7 +1,7 @@
 import { ruleLabel } from '../engine/deflection-limits';
 import { caseSumRefusalText } from './case-sum';
+import { spanCheck, type ServiceabilityRun } from './serviceability';
 import type { LocaleTranslate } from '../i18n/engine-text';
-import type { ServiceabilityRun } from './serviceability';
 import type { MemberDeflection } from './service-deflection';
 
 type Tr = LocaleTranslate;
@@ -12,12 +12,10 @@ export type DeflectionCell =
   | { kind: 'none' };
 
 export function deflectionCell(run: ServiceabilityRun, span: readonly number[], cantilever: boolean | undefined, tr: Tr): DeflectionCell {
-  for (const id of span) {
-    const refusal = run.unverified.get(id);
-    if (refusal) return { kind: 'unverified', reason: caseSumRefusalText(refusal, tr) };
-  }
-  const c = run.rows.get(span[0]!);
-  if (!c) return { kind: 'none' };
+  const s = spanCheck(run, span);
+  if (s.kind === 'unverified') return { kind: 'unverified', reason: caseSumRefusalText(s.refusal, tr) };
+  if (s.kind === 'none') return { kind: 'none' };
+  const c = s.row;
   return { kind: 'check', rule: ruleLabel(c.rule, cantilever), direction: c.rule.direction, ratio: c.check.ratio, status: c.check.status, family: c.family, deltaTotal: c.check.deltaTotal, limit: c.check.limit };
 }
 

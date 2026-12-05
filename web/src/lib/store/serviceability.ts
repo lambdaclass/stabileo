@@ -13,7 +13,7 @@ import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
 import { sumCases, engineSum, type CaseSum, type CaseSumRefusal } from './case-sum';
 import type { AnalysisResults3D } from '../engine/types-3d';
-import { gravityTerms } from './gravity-sum';
+import { gravityTerms, loadCarryingCaseIds, type GravityTerms } from './gravity-sum';
 import { serviceSets, serviceDeflections, type MemberDeflection, type DeflectionBasis } from './service-deflection';
 import { checkDeflection, type DeflectionResult } from '../engine/codes/argentina/serviceability';
 import { crackedBasis, type CrackedBasis } from './cracked-deflection';
@@ -60,6 +60,21 @@ export interface MemberServiceability {
 
 /** `unverified`: members a rule covers whose deflection could not be computed, and why; never in `rows`. */
 export interface ServiceabilityRun { basis: DeflectionBasis; names: string[]; rows: Map<number, MemberServiceability>; unverified: Map<number, CaseSumRefusal>; refusal?: CaseSumRefusal }
+
+export type SpanCheck = { kind: 'unverified'; refusal: CaseSumRefusal } | { kind: 'check'; row: MemberServiceability } | { kind: 'none' };
+
+export function spanCheck(run: ServiceabilityRun, span: readonly number[]): SpanCheck {
+  for (const id of span) {
+    const refusal = run.unverified.get(id);
+    if (refusal) return { kind: 'unverified', refusal };
+  }
+  let row: MemberServiceability | undefined;
+  for (const id of span) {
+    const r = run.rows.get(id);
+    if (r && (!row || r.check.ratio > row.check.ratio)) row = r;
+  }
+  return row ? { kind: 'check', row } : { kind: 'none' };
+}
 
 /** How the project's rules see a member: its kind and its groups. */
 export function ruleContext(): RuleContext {
@@ -131,17 +146,25 @@ function spanSlice(span: readonly number[]): (r: AnalysisResults3D) => AnalysisR
 }
 
 /** Null sums are the zero baseline: no load of their types acts in any solve. */
-interface LoadSets { D: CaseSum | null; DL: CaseSum | null; DR: CaseSum | null; Dall: CaseSum | null; names: { D: string[]; L: string[]; R: string[] } }
+type NamedSum = CaseSum & { cases: string[] };
+interface LoadSets { D: NamedSum | null; DL: NamedSum | null; DR: NamedSum | null; Dall: NamedSum | null; names: { D: string[]; L: string[]; R: string[] } }
 const DEAD = ['D'], LIVE = ['L'], ROOF = ['LR', 'S', 'R'];
 function loadSets(): LoadSets | null {
   const perCase = resultsStore.perCase3D;
   if (!perCase.size) return null;
-  const sum = (types: readonly string[]): CaseSum | null => {
-    const g = gravityTerms(types);
-    if (g.refusal) return { refusal: g.refusal };
-    return g.terms.length ? sumCases(g.terms, perCase) : null;
+  const carrying = loadCarryingCaseIds();
+  const terms = (types: readonly string[]): GravityTerms => {
+    const g = gravityTerms(types, { unloaded: true });
+    if (g.refusal) return g;
+    const kept = g.terms.map((t, i) => ({ t, name: g.names[i]! })).filter(({ t }) => perCase.has(t.caseId) || carrying.has(t.caseId));
+    return { terms: kept.map((k) => k.t), names: kept.map((k) => k.name) };
   };
-  const nm = (types: readonly string[]) => { const g = gravityTerms(types); return g.refusal ? g.refusal.cases : g.names; };
+  const sum = (types: readonly string[]): NamedSum | null => {
+    const g = terms(types);
+    if (g.refusal) return { refusal: g.refusal, cases: g.refusal.cases };
+    return g.terms.length ? { ...sumCases(g.terms, perCase), cases: g.names } as NamedSum : null;
+  };
+  const nm = (types: readonly string[]) => { const g = terms(types); return g.refusal ? g.refusal.cases : g.names; };
   const D = sum(DEAD), DL = sum([...DEAD, ...LIVE]), DR = sum([...DEAD, ...ROOF]), Dall = sum([...DEAD, ...LIVE, ...ROOF]);
   if (!D && !DL && !DR && !Dall) return null;
   const L = nm(LIVE), R = nm(ROOF);
@@ -203,7 +226,7 @@ function concreteRow(id: number, d: MemberDeflection, rule: DeflectionRule, over
   if (!loads) return total('los casos de carga no están resueltos por separado: se lee la flecha total a largo plazo (1 + λΔ)·δ, del lado seguro');
   const unread = (cases: string[]): { refusal: CaseSumRefusal } => ({ refusal: { kind: 'unread', cases } });
   const D = loads.D ? at(loads.D.result!) : { delta: 0, cr: null };
-  if (!D) return unread(loads.names.D);
+  if (!D) return unread(loads.D!.cases);
   const steps: string[] = [];
   let demand = 0;
   let governing: CrackedBasis | null | undefined = D.cr;
@@ -211,9 +234,9 @@ function concreteRow(id: number, d: MemberDeflection, rule: DeflectionRule, over
     const live = reading === 'immediateLive' ? loads.DL : loads.DR;
     const name = reading === 'immediateLive' ? loads.names.L : loads.names.R;
     const DX = live ? at(live.result!) : null;
-    if (live && !DX) return unread([...loads.names.D, ...name]);
+    if (live && !DX) return unread(live.cases);
     if (DX) {
-      const due = added(live!.result!, DX.cr?.scale ?? 1, loads.D?.result ?? null, D.cr?.scale ?? 1, [...loads.names.D, ...name]);
+      const due = added(live!.result!, DX.cr?.scale ?? 1, loads.D?.result ?? null, D.cr?.scale ?? 1, live!.cases);
       if (typeof due !== 'number') return due;
       demand = due;
     }
@@ -225,9 +248,9 @@ function concreteRow(id: number, d: MemberDeflection, rule: DeflectionRule, over
     if (DX?.cr) steps.push(`Ie(D + ${reading === 'immediateLive' ? 'L' : 'Lr, S, R'}) = ${DX.cr.Ie.toExponential(3)} m⁴ con Ma = ${DX.cr.Ma.toFixed(1)} kN·m (Mcr = ${DX.cr.Mcr.toFixed(1)} kN·m)`);
   } else {
     const A = loads.Dall ? at(loads.Dall.result!) : { delta: 0, cr: null };
-    if (!A) return unread([...loads.names.D, ...loads.names.L, ...loads.names.R]);
+    if (!A) return unread(loads.Dall!.cases);
     const lambda = (A.cr ?? D.cr)?.lambda ?? LONG_TERM_FACTOR.concrete;
-    const due = loads.Dall ? added(loads.Dall.result!, (1 + lambda) * (A.cr?.scale ?? 1), loads.D?.result ?? null, D.cr?.scale ?? 1, [...loads.names.D, ...loads.names.L, ...loads.names.R]) : 0;
+    const due = loads.Dall ? added(loads.Dall.result!, (1 + lambda) * (A.cr?.scale ?? 1), loads.D?.result ?? null, D.cr?.scale ?? 1, loads.Dall.cases) : 0;
     if (typeof due !== 'number') return due;
     demand = due;
     if (A.cr) governing = A.cr;

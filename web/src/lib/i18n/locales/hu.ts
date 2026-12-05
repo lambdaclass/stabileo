@@ -6487,7 +6487,7 @@ const hu: Translations = {
   "pro.deflBasis.factored": "Lehajlások az aktív kombinációk alatt, szorzótényezőkkel: konzervatív eredmény. Adjon meg használhatósági burkolót.",
   "pro.deflBasis.shown": "A képernyőn lévő eredmény lehajlásai.",
   "pro.deflBasisService": "Lehajlások a használhatósági burkolók alatt: {names}.",
-  "pro.deflBasisRefused": "A lehajlások nincsenek igazolva: {reason}",
+  "pro.deflBasisRefused": "A lehajlások nincsenek igazolva ({names}): {reason}",
   "defl.title": "Lehajlások",
   "defl.limits.title": "Lehajlási határértékek",
   "defl.limits.nRules": "{n} szabály",
@@ -17325,6 +17325,7 @@ const hu: Translations = {
   "rcSheets.line.showMarks": "Pozíciók",
   "rcSheets.designHint": "A táblázatok egyszerre méretezik az összes elem vasalását, ami nagy épületnél eltart egy ideig. Semmi sem lesz méretezve, amíg Ön nem kéri.",
   "rcSheets.counts": "{n} elem · {fail} nem felel meg",
+  "caseSum.compositeLoads": "Ezeknek az összetett eseteknek saját terheik vannak, és külön számított eseteket is tartalmaznak, ezért saját terheik egyetlen más eredményben sincsenek benne, és a használati összeg nem képezhető: {cases}. Helyezze át az összetett esetre közvetlenül működő terheket egy önálló esetbe, és vegye fel azt az összetett esetbe",
 };
 
 export default hu;

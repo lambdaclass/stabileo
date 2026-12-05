@@ -90,7 +90,7 @@ describe('RC design baseline — the flagship frame, member by member', () => {
       return createHash('sha256').update(result).digest('hex');
     };
     expect(digest(false), 'raw secondary shear demand').toBe('257e257f92ec62ed6675c98318331239c7c9a4c26a69bd0633957ebd0acc05a5');
-    expect(digest(true), 'main baseline with its secondary shear rounding, column ratios at full precision').toBe('c4354a7a0e542efa43bdb2d7ef4e00ba856d789a72921620b66f98e537e1a2ef');
+    expect(digest(true), 'secondary shear demand rounded to 0.01').toBe('c4354a7a0e542efa43bdb2d7ef4e00ba856d789a72921620b66f98e537e1a2ef');
   });
 
   it('#2338 shear-depth containment never reopens an exhausted flagship search', () => {

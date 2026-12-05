@@ -89,6 +89,7 @@ export type DisplayStatus =
  *   detailing  — the detailing left a condition open on it: an anchorage, a bar outside the
  *                section, a clash or a lap it could not resolve or check (`detailing.*`);
  *   deflection — its deflection exceeds the limit (Tabla 24.2.2);
+ *   deflectionUnverified — its deflection could not be computed: a loaded case without a result, a sum refused;
  *   refused    — the design refused it (SEARCH_EXHAUSTED, SECTION_INADEQUATE, UNSUPPORTED, …);
  *   seismic    — its chapter-18 checks run only as a substitute, which does not verify them;
  *   enginePending — a provision the engine's checker does not apply yet, which the member needs:

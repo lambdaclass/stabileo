@@ -6770,7 +6770,7 @@ const fr: Translations = {
   'pro.deflBasis.factored': 'Flèches sous les combinaisons actives, pondérées : résultat du côté de la sécurité. Définissez une enveloppe de service.',
   'pro.deflBasis.shown': 'Flèches issues du résultat à l\'écran.',
   'pro.deflBasisService': 'Flèches sous les enveloppes de service : {names}.',
-  'pro.deflBasisRefused': "Flèches non vérifiées : {reason}",
+  'pro.deflBasisRefused': "Flèches non vérifiées ({names}) : {reason}",
   'defl.title': 'Flèches',
   'defl.limits.title': 'Limites de flèche',
   'defl.limits.nRules': '{n} règles',
@@ -17611,6 +17611,7 @@ const fr: Translations = {
   "rcSheets.counts": "{n} éléments · {fail} non vérifiés",
   "rcSheets.line.showMarks": "Repères",
   "rcSheets.designHint": "Les feuilles dimensionnent les armatures de tous les éléments à la fois, ce qui prend un moment sur un grand bâtiment. Rien n’est dimensionné tant que vous ne le demandez pas.",
+  "caseSum.compositeLoads": "Ces cas composés portent leurs propres charges et prennent aussi des cas calculés séparément, donc leurs propres charges ne sont dans aucun autre résultat et la somme de service ne peut pas être formée : {cases}. Déplacez les charges appliquées directement au cas composé dans un cas indépendant et incluez celui-ci dans le composé",
 };
 
 export default fr;

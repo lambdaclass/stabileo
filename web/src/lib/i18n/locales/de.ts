@@ -6770,7 +6770,7 @@ const de: Translations = {
   'pro.deflBasis.factored': 'Durchbiegungen unter den aktiven Kombinationen, mit Teilsicherheitsbeiwerten: ein konservatives Ergebnis. Definieren Sie eine Einhüllende der Gebrauchstauglichkeit.',
   'pro.deflBasis.shown': 'Durchbiegungen aus dem angezeigten Ergebnis.',
   'pro.deflBasisService': 'Durchbiegungen unter den Einhüllenden der Gebrauchstauglichkeit: {names}.',
-  'pro.deflBasisRefused': "Durchbiegungen nicht nachgewiesen: {reason}",
+  'pro.deflBasisRefused': "Durchbiegungen nicht nachgewiesen ({names}): {reason}",
   'defl.title': 'Durchbiegungen',
   'defl.limits.title': 'Durchbiegungsgrenzen',
   'defl.limits.nRules': '{n} Regeln',
@@ -17611,6 +17611,7 @@ const de: Translations = {
   "rcSheets.counts": "{n} Bauteile · {fail} nicht erfüllt",
   "rcSheets.line.showMarks": "Positionen",
   "rcSheets.designHint": "Die Listen bemessen die Bewehrung aller Bauteile auf einmal, was bei einem großen Gebäude eine Weile dauert. Bemessen wird erst, wenn Sie es anstoßen.",
+  "caseSum.compositeLoads": "Diese zusammengesetzten Fälle tragen eigene Lasten und enthalten zugleich einzeln berechnete Fälle, daher sind ihre eigenen Lasten in keinem anderen Ergebnis und die Gebrauchssumme lässt sich nicht bilden: {cases}. Verschieben Sie die direkt auf den zusammengesetzten Fall aufgebrachten Lasten in einen eigenständigen Fall und nehmen Sie diesen in ihn auf",
 };
 
 export default de;

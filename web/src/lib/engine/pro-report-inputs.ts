@@ -29,7 +29,7 @@ import { caseNameIn, combinationNameIn } from '../axes/case-names';
 import { transformSnapshot } from '../model/code/frame';
 import type { Load } from '../store/model.svelte';
 import { definitionName, type DefinitionModel } from '../model/loads/floor-definitions';
-import { deflectionChecks } from '../store/serviceability';
+import { deflectionChecks, spanCheck } from '../store/serviceability';
 import { memberSpans } from '../store/service-deflection';
 import { caseSumRefusalText } from '../store/case-sum';
 import type { LocaleTranslate } from '../i18n/engine-text';
@@ -318,23 +318,17 @@ export function buildProReportData(opts: {
     messages: [...new Set([...data.containment.messages, ...caseContainment.messages])],
   };
   data.statics = staticsRows();
-  const seen = new Set<string>();
   const deflectionRun = deflectionChecks();
   const spanName = (span: readonly number[]) => (span.length > 1 ? `${span[0]}–${span[span.length - 1]}` : String(span[0]));
-  const unverifiedDeflections = memberSpans(deflectionRun.unverified.keys()).map((span) => {
-    const r = deflectionRun.unverified.get(span.find((id) => deflectionRun.unverified.has(id))!)!;
-    return { span: spanName(span), status: 'unverified' as const, reason: caseSumRefusalText(r, t) };
-  });
-  data.deflections = [...unverifiedDeflections, ...[...deflectionRun.rows.values()].flatMap((c) => {
-    const key = c.deflection.span.join(',');
-    if (seen.has(key) || c.deflection.span.some((id) => deflectionRun.unverified.has(id))) return [];
-    seen.add(key);
-    return [{
-      span: spanName(c.deflection.span),
-      L: c.deflection.L, delta: c.check.deltaTotal, limit: ruleLabel(c.rule, !!c.deflection.cantilever),
-      direction: c.rule.direction, ratio: c.check.ratio, status: c.check.status, cantilever: !!c.deflection.cantilever,
-    }];
-  }).sort((a, b) => b.ratio - a.ratio)];
+  const spanChecks = memberSpans([...deflectionRun.unverified.keys(), ...deflectionRun.rows.keys()]).map((span) => ({ span, s: spanCheck(deflectionRun, span) }));
+  data.deflections = [
+    ...spanChecks.flatMap(({ span, s }) => s.kind === 'unverified' ? [{ span: spanName(span), status: 'unverified' as const, reason: caseSumRefusalText(s.refusal, t) }] : []),
+    ...spanChecks.flatMap(({ span, s }) => s.kind === 'check' ? [{
+      span: spanName(span),
+      L: s.row.deflection.L, delta: s.row.check.deltaTotal, limit: ruleLabel(s.row.rule, !!s.row.deflection.cantilever),
+      direction: s.row.rule.direction, ratio: s.row.check.ratio, status: s.row.check.status, cantilever: !!s.row.deflection.cantilever,
+    }] : []).sort((a, b) => b.ratio - a.ratio),
+  ];
   const drift = reportStoryDrifts(reportFrame);
   data.storyDrifts = drift.drifts;
   if (drift.basis) data.storyDriftBasis = drift.basis;

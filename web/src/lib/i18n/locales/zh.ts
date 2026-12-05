@@ -7186,7 +7186,7 @@ const zh: Translations = {
   "pro.deflBasis.factored": "启用的组合（含系数）作用下的挠度：偏保守的结果。请定义正常使用包络。",
   "pro.deflBasis.shown": "屏幕上所示结果的挠度。",
   "pro.deflBasisService": "正常使用包络下的挠度：{names}。",
-  "pro.deflBasisRefused": "挠度未验证：{reason}",
+  "pro.deflBasisRefused": "挠度未验证（{names}）：{reason}",
   "defl.title": "挠度",
   "defl.limits.title": "挠度限值",
   "defl.limits.nRules": "{n} 条规则",
@@ -17349,6 +17349,7 @@ const zh: Translations = {
   "rcSheets.counts": "{n} 个构件 · {fail} 个未通过",
   "rcSheets.line.showMarks": "钢筋编号",
   "rcSheets.designHint": "设计表一次完成所有构件的配筋设计，大型建筑可能需要较长时间。仅在发出请求后才进行设计。",
+  "caseSum.compositeLoads": "这些组合工况带有自身荷载，同时又包含单独计算的工况，因此其自身荷载不在任何其他结果中，无法构成使用状态叠加：{cases}。请将直接施加在组合工况上的荷载移到一个独立工况中，并将该工况纳入组合工况",
 };
 
 export default zh;
