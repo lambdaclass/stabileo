@@ -17,6 +17,13 @@ import saved from './fixtures/adopted-frame.json';
 import placementNotice from '../../provenance/result-changes/saved-placement-offsets.json';
 import { registryLocale } from '../../provenance/registry';
 
+const registeredTranslations = import.meta.glob<Record<string, { explanation?: string }>>('../../provenance/result-change-translations/*.json', { eager: true, import: 'default' });
+const placementExplanation: Record<string, string> = { ...placementNotice.explanation };
+for (const [path, file] of Object.entries(registeredTranslations)) {
+  const text = file['saved-placement-offsets']?.explanation;
+  if (text) placementExplanation[path.replace(/^.*\/(\w+)\.json$/, '$1')] = text;
+}
+
 beforeAll(async () => { await initSolver(); });
 afterEach(() => {
   modelStore.clear();
@@ -144,7 +151,7 @@ it('identifies inactive placement rules before calculation, including legacy col
 it('loads the stored-offsets notice in every locale from the lazily loaded result changes', async () => {
   const { noticeExplanation } = await import('../../provenance/applicability');
   for (const locale of allShippedLocales()) {
-    expect(noticeExplanation('saved-placement-offsets', locale)).toBe(placementNotice.explanation[registryLocale(locale, placementNotice.explanation)]);
+    expect(noticeExplanation('saved-placement-offsets', locale)).toBe(placementExplanation[registryLocale(locale, placementExplanation as Parameters<typeof registryLocale>[1])]);
   }
   expect(noticeExplanation('saved-placement-offsets', 'en')).toBe(placementNotice.explanation.en);
 });

@@ -1766,5 +1766,509 @@
   "zero-weight-shell-cases": {
     "explanation": "Alleen belastinggevallen met een nettofactor ongelijk aan nul dragen bij aan schaalspanning en dwarskracht. Voer schaalcombinaties met nulfactoren of elkaar opheffende factoren opnieuw uit.",
     "title": "Nulfactoren laten schaalcombinatieresultaten intact"
+  },
+  "aci-wall-column-tie-diameter": {
+    "title": "Beugeldiameters van wanden en kolommen volgens ACI",
+    "explanation": "Controleer randbeugels van wanden en beugels van kolommen met dikke staven opnieuw volgens ACI 318-19."
+  },
+  "adopted-column-interaction": {
+    "title": "Interactie van aangenomen kolomstaven",
+    "explanation": "Genereer de kolombladen opnieuw om de werkelijke indeling en de maatgevende krachten te controleren."
+  },
+  "adopted-column-tie-spacing": {
+    "title": "Minimale afstand van aangenomen kolombeugels",
+    "explanation": "Controleer aangenomen kolombeugels tegen de minimale afstand van het project en het geldende maximum."
+  },
+  "ambiguous-panel-snow": {
+    "title": "Sneeuw op panelen met een onbepaalde dakhelling",
+    "explanation": "Als het dakvlak boven een belast paneel niet kan worden bepaald, stopt de automatische sneeuwgeneratie. Controleer eerdere sneeuwgevallen voor panelen die gedeeltelijk door hellende dakvlakken worden bedekt."
+  },
+  "asce-mean-roof-height": {
+    "title": "ASCE-winddruk op gemiddelde dakhoogte",
+    "explanation": "Genereer de ASCE-windgevallen voor hellende daken opnieuw. De referentiedruk gebruikt nu het gemiddelde van goot- en nokhoogte boven de basis."
+  },
+  "asce-one-way-slab-area": {
+    "title": "Belastingoppervlakte van in één richting dragende vloeren volgens ASCE",
+    "explanation": "Controleer de overspanning van elke in één richting dragende vloer en genereer de belastingen van vloeren en gebruikte daken die een reductie van veranderlijke belasting gebruikten opnieuw."
+  },
+  "asce-roof-minimum-snow": {
+    "title": "Minimale sneeuw op daken volgens ASCE",
+    "explanation": "Genereer de daksneeuw opnieuw en voer de combinaties opnieuw uit. De minimale druk gebruikt de volledige helling van het vlak bij hellende daken en de koorde van goot tot top bij gebogen daken."
+  },
+  "asce-seismic-system-eligibility": {
+    "title": "Toelaatbaarheid van het seismische systeem volgens ASCE",
+    "explanation": "Controleer het seismische systeem, de categorie en de hoogte tegen Tabel 12.2-1 en genereer de Amerikaanse aardbevingsgevallen opnieuw."
+  },
+  "beam-adopted-reinforcement": {
+    "title": "Controles van aangenomen liggerwapening",
+    "explanation": "Controleer de afstand van de buitenste staven, de beugelsneden en eventueel vereiste huid- of flenswapening."
+  },
+  "beam-chord-deflection": {
+    "title": "Doorbuiging van liggers tussen momentpunten",
+    "explanation": "Bereken de doorbuigingen in gebruik opnieuw uit de opgeslagen momentenlijnen, inclusief consoles en excentrische puntlasten."
+  },
+  "beam-cutoff-section-shear": {
+    "title": "Dwarskrachtweerstand aan de uiteinden van liggerstaven",
+    "explanation": "Genereer de liggerdetaillering opnieuw. Een dwarskracht elders kon bepalen of een staaf mocht eindigen. De controle gebruikt nu de lokale doorsnede en beugels. Controles van afbreekpunten volgen elke geplaatste staaf door knopen waar staven zijn samengevoegd. Controleer ook nieuw ingekorte of vergrendelde staven opnieuw. De berekening koppelt dwarskracht en normaalkracht en controleert extra beugels langs de afgebroken staaf."
+  },
+  "beam-line-verification-coverage": {
+    "title": "Verificatie van doorgaande liggerlijnen",
+    "explanation": "Controleer per veld de dekking van de krachten, de ophangwapening aan de ontvangende kant en de maatgevende benutting."
+  },
+  "beam-member-minimum": {
+    "title": "Minimumstaal over het hele liggeronderdeel",
+    "explanation": "Controleer de opgeslagen liggerwapening opnieuw. Het gereduceerde minimum vereist overtollig staal in elke doorsnede van het onderdeel."
+  },
+  "beam-station-verification": {
+    "title": "Liggercontroles in gelijktijdige punten",
+    "explanation": "Bereken de liggerbladen opnieuw en bekijk het maatgevende punt en de uiteindelijke wapening."
+  },
+  "beam-stock-cuts": {
+    "title": "Afzonderlijke fabricageknippen voor gestoten staven",
+    "explanation": "Genereer staten, werkboeken en BF2D-bestanden opnieuw vóór de fabricage."
+  },
+  "bulk-load-and-constraint-edits": {
+    "title": "Belastingen en koppelingen controleren na groepsbewerkingen",
+    "explanation": "Een groepsbewerking kon een verwijderde belasting of koppeling herstellen, of een gewijzigde belastingwaarde verliezen. Controleer de opgeslagen belastingen, belastinggevallen en eindpunten van koppelingen tegen het bedoelde model en voer de berekening opnieuw uit."
+  },
+  "bvbs-large-bar-mandrel": {
+    "title": "BVBS-buigdiameter voor dikke staven",
+    "explanation": "Controleer de buigdiameter van dikke staven en genereer de machinebestanden opnieuw vóór de fabricage."
+  },
+  "closed-pier-section": {
+    "title": "Gesloten openingen in pijlers",
+    "explanation": "Als een gesloten wandpijler als polygoon is gecontroleerd, bereken dan de weerstand opnieuw met de inwendige openingen."
+  },
+  "column-actual-bar-spacing": {
+    "title": "Afstand van gemengde kolomstaven",
+    "explanation": "Controleer gemengde diameters en de uitlijning van binnenste kolomstaven opnieuw."
+  },
+  "column-end-zone-limits": {
+    "title": "Afmetingen van de eindzones van kolommen",
+    "explanation": "Genereer kolommen met dichtere eindbeugels opnieuw. Afronding kon de vereiste zone verkorten of de toegestane afstand vergroten."
+  },
+  "column-mixed-splice": {
+    "title": "Kolomstoten tussen ongelijke staven",
+    "explanation": "Controleer de overlappingslengte opnieuw waar de diameter van de kolomstaven tussen verdiepingen verandert."
+  },
+  "column-stock-dowel-anchorage": {
+    "title": "Stoten van handelslengtes en deuvelverankering in kolommen",
+    "explanation": "Genereer de kolomstaten opnieuw en controleer de verankering onder de knoop."
+  },
+  "column-sway-moment-review": {
+    "title": "Verificatie van zijdelingse momenten in kolommen",
+    "explanation": "Vergelijk de eerste- en tweede-orde-rekenmomenten aan hetzelfde uiteinde en om dezelfde as. Controleer de maatgevende vergroting opnieuw."
+  },
+  "column-sway-stability": {
+    "title": "Stabiliteit en vergroting van kolommen in verplaatsbare verdiepingen",
+    "explanation": "Controleer kolommen in verplaatsbare verdiepingen opnieuw. Gebruik de volledige stabiele vergrotingsfactor en los instabiliteit van de verdieping op voordat je de capaciteit van de doorsnede controleert."
+  },
+  "column-tie-zones": {
+    "title": "Kolombeugels aan vlakken en zonegrenzen",
+    "explanation": "Genereer kolomaanzichten en staafstaten opnieuw. Controleer eindbeugels aan knoopvlakken en grenzen van omsnoeringszones."
+  },
+  "common-stair-occupancy": {
+    "title": "Gebruiksfunctie van gemeenschappelijke trappen",
+    "explanation": "Verifieer de veranderlijke belasting op elke steek en elk bordes en controleer geconcentreerde belastingen op treden voordat je de trapresultaten gebruikt."
+  },
+  "continuous-beam-final-cage": {
+    "title": "Uiteindelijke korf van doorgaande liggers",
+    "explanation": "Bouw de liggerbladen en de knipstaat opnieuw op voor de uiteindelijke beugels en vrije ruimtes tussen staven."
+  },
+  "cracked-deflection-governing-set": {
+    "title": "Gescheurde doorbuiging van liggers onder de maatgevende gebruiksset",
+    "explanation": "Controleer de doorbuigingen van liggers van gewapend beton opnieuw. Een gescheurde ligger werd gelezen onder de gebruiksset met de grootste brutodoorbuiging en daarna geschaald met Ig/Ie. Elke gebruiksset wordt nu op haar eigen gescheurde doorsnede gelezen en de grootste doorbuiging op lange termijn is maatgevend."
+  },
+  "default-covers-table-20-5-1-3-1": {
+    "title": "De standaarddekkingen zijn die van CIRSOC 201-2025 Tabel 20.5.1.3.1: 30 mm voor liggers en kolommen, 55 mm onder funderingen",
+    "explanation": "Voor projecten met standaarddekkingen zijn de waarden 30 mm voor liggers en kolommen, 25 mm voor vloeren en wanden en 55 mm onder funderingen. De grotere dekking van liggers en kolommen verkleint de effectieve hoogte. Controleer de opnieuw berekende buig- en dwarskrachtcapaciteiten van elke doorsnede. Expliciet opgegeven dekkingen blijven behouden."
+  },
+  "deferred-panel-connectivity": {
+    "title": "Uitgestelde vloergeometrie en verbindingen",
+    "explanation": "Vergelijk na vereenvoudiging van panelen of hernieuwd net rond kolomvoetafdrukken de vloeromtrek, openingen, aangebrachte belastingen en knoopverbindingen met het vorige model. Herstel ontbrekende geometrie of verbindingen voordat je opnieuw berekent."
+  },
+  "deferred-slab-cell-edits": {
+    "title": "Celbewerkingen op uitgestelde vloeren",
+    "explanation": "Als deze vloer is vereenvoudigd of opnieuw van een net is voorzien voor een kolomvoetafdruk, controleer dan de schaalbelastingen en offsets tegen het model van vóór de vereenvoudiging."
+  },
+  "deferred-slab-resizing": {
+    "title": "Uitgestelde vloernetten tussen ontwerprondes",
+    "explanation": "Herhaal het herdimensioneren in het ontwerp als een vloer is opgeslagen om bij de volgende berekening van een net te worden voorzien."
+  },
+  "directional-floor-plan-area": {
+    "title": "Richtingsgebonden vloerbelastingen per horizontale oppervlakte",
+    "explanation": "Genereer de richtingsgebonden vloerbelastingen op schuine schalen opnieuw en controleer hun horizontale resultanten."
+  },
+  "drawn-quad-formulation": {
+    "title": "Formulering van getekende vierhoekige schalen",
+    "explanation": "Een integratiebuild met uitgeschakeld profiel kon automatisch de gekromde formulering kiezen. Controleer de formulering van opgeslagen getordeerde schalen en voer de berekening opnieuw uit."
+  },
+  "ec-empirical-period-height": {
+    "title": "Hoogtebereik voor de empirische periode van de Eurocode",
+    "explanation": "Controleer de volledige gebouwhoogte. Voer boven 40 m een onafhankelijk bepaalde periode in en genereer de seismische gevallen opnieuw."
+  },
+  "ec-facade-wind-strips": {
+    "title": "Windkrachten op gevels per niveau volgens de Eurocode",
+    "explanation": "Genereer de windgevallen opnieuw om de belastingoppervlakte aan de basis en de referentiehoogte van elke strook aan de loefzijde mee te nemen."
+  },
+  "ec-roof-snow-arrangements": {
+    "title": "Sneeuw op tegenover elkaar liggende dakvlakken volgens de Eurocode",
+    "explanation": "Genereer de sneeuw opnieuw en controleer beide asymmetrische opstellingen op daken met geringe helling en liggers die belastingen van beide vlakken ontvangen."
+  },
+  "ec-shell-roof-snow": {
+    "title": "Sneeuw op door schalen gedragen daken volgens de Eurocode",
+    "explanation": "Controleer de sneeuwdekking en de seismische massa voor blootgestelde schaaldaken. Definieer de daksneeuw expliciet voordat je op de berekening vertrouwt."
+  },
+  "ec2-column-net-section": {
+    "title": "Weerstand van EC2-kolommen met verdrongen beton",
+    "explanation": "Controleer EC2-kolommen opnieuw. Het vroegere drukblok telde beton mee in gebieden die door wapening worden ingenomen en kon de weerstand overschatten. Controleer beide buigrichtingen bij asymmetrische korven."
+  },
+  "ec2-high-strength-ductility": {
+    "title": "Buiging bij hoge sterkte volgens Eurocode 2",
+    "explanation": "Controleer de hoogte van de neutrale lijn en de wapening opnieuw in liggers en vloeren sterker dan C50/60 met het gekozen nationale bijvoegsel."
+  },
+  "eurocode-quasi-permanent": {
+    "title": "Gunstige acties in quasi-blijvende combinaties",
+    "explanation": "Genereer de gebruiksgrenscombinaties opnieuw. Gunstige veranderlijke of sneeuwbelastingen konden eerder een ongunstige respons verbergen."
+  },
+  "example-core-foundation": {
+    "title": "Fundering van de kern bij zeven verdiepingen",
+    "explanation": "Controleer de opleggingen aan de voet van de kern in opgeslagen kopieën van het voorbeeld met zeven verdiepingen en voer de berekening en het betonontwerp opnieuw uit. Nieuwe kopieën klemmen alle vier de hoeken van de kern in bij de fundering."
+  },
+  "family-seismic-mass-centre": {
+    "title": "Aardbevingskrachten in het massamiddelpunt van de verdieping",
+    "explanation": "Genereer de statische aardbevingsgevallen volgens ASCE, EN en de Turkse norm opnieuw. Controleer de posities van vaste installaties en opgegeven puntmassa's, inclusief orthogonale belasting en beide toevallige excentriciteiten."
+  },
+  "footing-dowel-cover-area": {
+    "title": "Dekking en oppervlakte van funderingsdeuvels",
+    "explanation": "Controleer de dekking van de stekstaven in funderingen en gemengde stekdiameters opnieuw."
+  },
+  "footing-opposing-limits": {
+    "title": "Funderingen tussen tegenover elkaar liggende perceelgrenzen",
+    "explanation": "Controleer de voetafdruk van de fundering opnieuw tegen beide perceelgrenzen."
+  },
+  "footing-placement-property-lines": {
+    "title": "Plaatsing van funderingen bij perceelgrenzen controleren",
+    "explanation": "Controleer bestaande poeren en paalkoppen tegen de bedoelde grenzen. Een bredere kolom die gelijk ligt met een gekozen grens kon een gecentreerde fundering krijgen. In integratiebuilds kon het plaatsingsformulier ook opgeslagen grenzen uit de bladen gebruiken. Nieuw geplaatste funderingen gebruiken kolomvlakken bij de gekozen grenzen."
+  },
+  "footing-strip-preload": {
+    "title": "Flexibele funderingsstroken na loskomen van de grond",
+    "explanation": "Controleer de gronddruk, buiging en dwarskracht opnieuw in flexibele funderingsstroken met gedeeltelijk contact met de grond."
+  },
+  "foundation-base-cover": {
+    "title": "Betondekking aan een funderingsvoet",
+    "explanation": "Controleer de netto dekking en bevestig de werkvloer van beton onder onderdelen aan de funderingsvoet. Controleer de wapening en de herziene effectieve hoogtes opnieuw."
+  },
+  "foundation-ground-assumptions": {
+    "title": "Aannames over de grond bij funderingen",
+    "explanation": "Als je toelaatbare gronddrukken, paalbelastingen of grondlagen hebt opgegeven, verifieer dan de waarden en de volgorde van de dieptes voordat je funderingen herdimensioneert."
+  },
+  "frame-row-force-coverage": {
+    "title": "Onvolledige krachtensets van liggers en kolommen",
+    "explanation": "Herstel de ontbrekende combinatiekrachten voordat je een raamwerkrij aanneemt."
+  },
+  "gallery-lift-overrun": {
+    "title": "Wanden van de liftopbouw",
+    "explanation": "Controleer de vier dubbele stijlstaven boven het dak in opgeslagen liftvoorbeelden. Verifieer de windbelastingen op schalen voordat je de berekening opnieuw uitvoert."
+  },
+  "generated-occupancy-choice": {
+    "title": "Gebruiksfuncties in gegenereerde vloer- en dakbelastingen verifiëren",
+    "explanation": "Een integratiebuild kon een niet-beschikbare gebruiksfunctie vervangen door de eerste rij van de tabel. Controleer de opgeslagen gebruiksfuncties van vloer en dak. Als een ervan onjuist is, vervang dan de gegenereerde belastingen en voer de berekening opnieuw uit."
+  },
+  "global-inclined-snow": {
+    "title": "Seismisch gewicht van globale sneeuwbelastingen op hellende staven",
+    "explanation": "Een verticale globale sneeuwbelasting per meter staaf draagt bij over de werkelijke lengte. Controleer de gegenereerde seismische gewichten als het sneeuwgeval deze belasting op een hellende staaf bevat."
+  },
+  "incomplete-worker-cases": {
+    "title": "Ontbrekende workerresultaten voor vermelde belastinggevallen",
+    "explanation": "Voer de 3D-berekening opnieuw uit en controleer elk vermeld belastinggeval. Een geslaagde batch kon een belastinggeval weglaten waarnaar geen enkele combinatie verwees."
+  },
+  "independent-load-producers": {
+    "title": "Trap- en architectonische belastingen behouden bij vervangen van gegenereerde belastingen",
+    "explanation": "Vergelijk na het opnieuw genereren van automatische belastingen de trapreacties, wandgewichten en ruimtedrukken met het model van vóór de vervanging. Herstel ontbrekende belastingen en voer de berekening opnieuw uit."
+  },
+  "individual-flange-span": {
+    "title": "Flensbreedte van afzonderlijke liggers",
+    "explanation": "Voer het betonontwerp opnieuw uit voor bijna horizontale afzonderlijke liggers die beide uiteinden met een vloer delen. Hun effectieve flensbreedte gebruikt de geprojecteerde overspanning."
+  },
+  "load-generator-physical-plates": {
+    "title": "Fysieke platen als belastingvlakken",
+    "explanation": "Controleer de doelen van gegenereerde vlakbelastingen als fysieke platen geen net hadden. Voorzie platen met openingen of gebogen zijden van een net en genereer de belastingen opnieuw."
+  },
+  "manual-occupancy-reduction": {
+    "title": "Gebruiksfunctie controleren voor handmatige reductie van veranderlijke belasting",
+    "explanation": "Controleer de opgeslagen gebruiksfunctie in de details van het belastinggeval, pas de bedoelde reductie toe en bereken opnieuw. Een eerdere integratie kon de eerste beschikbare gebruiksfunctie invullen of een andere reductierij van TS 498 gebruiken."
+  },
+  "member-force-table-scope": {
+    "title": "Actieve combinaties in tabellen met staafkrachten",
+    "explanation": "Controleer geëxporteerde staafmaxima als de actieve lijst leeg of onvolledig was of alleen grootten selecteerde. Bereken de bedoelde combinaties met teken en exporteer opnieuw."
+  },
+  "member-offset-accounting-layout": {
+    "title": "De gevraagde hefboomsarm van staafbelastingen verifiëren",
+    "explanation": "Een ontbrekend belastingmoment blokkeert de berekening als staafoffsets worden gevraagd. Builders die expliciet de oorspronkelijke knopen gebruiken, controleren belastingen in die knopen."
+  },
+  "ordinary-bar-development": {
+    "title": "Verankering en trekoverlappingen van gewone staven",
+    "explanation": "Controleer verankerings- en overlappingslengtes als een integratiebuild een omsnoeringsinvoer uit de bladen doorgaf aan de gewone ontwerper."
+  },
+  "ordinary-detail-compression-lap": {
+    "title": "Drukoverlappingen in constructiedetails",
+    "explanation": "Controleer de drukoverlappingslengtes op T-03 als het detail met een integratiebuild is gegenereerd."
+  },
+  "pending-load-regulation-review": {
+    "title": "Gemengde wijzigingen in belasting- en ontwerpnormen controleren",
+    "explanation": "Een belastingnorm is als toegepast gemarkeerd voorbij de vastgelegde configuratierevisie. Controleer en genereer belastingen en combinaties opnieuw en voer daarna berekening en ontwerp opnieuw uit."
+  },
+  "physical-design-thickness": {
+    "title": "Ontwerpdikte van fysieke platen controleren",
+    "explanation": "Vergelijk de dikte van de fysieke plaat met de cellen van haar net voordat je een controle met uniforme doorsnede gebruikt."
+  },
+  "plate-curved-opening-edits": {
+    "title": "Gebogen openingen in platen",
+    "explanation": "Het bewerken van een plaatrand behoudt de bogen van de openingen. Controleer eerder bewerkte openingen tegen het oorspronkelijke project."
+  },
+  "plate-edit-node-ownership": {
+    "title": "Puntmassa's in plaatknopen",
+    "explanation": "Plaatbewerkingen behouden knopen die puntmassa's dragen. Controleer eerder bewerkte modellen tegen een kopie die vóór de bewerking is opgeslagen."
+  },
+  "plate-foundation-springs": {
+    "title": "Funderingsveren controleren na opnieuw van een net voorzien",
+    "explanation": "Eerdere modellen met geünificeerde platen konden na het opnieuw maken van het net de oude hoekveren behouden. Controleer de grondinstellingen van elke plaat, pas de bedoelde toewijzing opnieuw toe en voer de berekening opnieuw uit."
+  },
+  "plate-mesh-cell-fields": {
+    "title": "Celbelastingen en stijfheid behouden bij het bewerken van een plaatnet",
+    "explanation": "Vergelijk celdrukken, temperatuurbelastingen en lokale schaaleigenschappen met het opgestelde model na het bewerken van een net of een aanrakende boog. Herstel ontbrekende toewijzingen voordat je de berekening opnieuw uitvoert."
+  },
+  "plate-mesh-preview": {
+    "title": "Plaatnetten toegepast na Stoppen",
+    "explanation": "Na het stoppen van een voorvertoning van vervanging kon Toepassen het vorige net gebruiken. Controleer elementtypes en celgroottes op de plaat, en maak zo nodig opnieuw een net en bereken opnieuw."
+  },
+  "plate-mesh-rigid-links": {
+    "title": "Starre verbindingen in knopen van plaatnetten",
+    "explanation": "Netbewerkingen behouden opgestelde starre verbindingen. Vergelijk eerder bewerkte modellen met een kopie die vóór de bewerking is opgeslagen."
+  },
+  "plate-mesh-shared-edges": {
+    "title": "Gedeelde randen van opgegeven platen",
+    "explanation": "Een integratiebuild kon aangrenzende platen van een net voorzien met verschillende knopen op de gedeelde rand. Voorzie ze opnieuw van een net en controleer hun verbinding voordat je berekent."
+  },
+  "plate-offset-layout": {
+    "title": "De gevraagde schaaloffset controleren",
+    "explanation": "Controleer kleine celoffsets van fysieke platen en voer de berekening opnieuw uit. Een meetbare ontbrekende verschuiving blokkeert nu de berekening."
+  },
+  "plate-spring-restraints": {
+    "title": "Gewijzigde fixaties van funderingsveren",
+    "explanation": "Vergelijk elke gegenereerde oplegging met de grondinstellingen van haar vloer, inclusief vrije rotaties, laterale stijfheid en niet-lineaire krommen. Pas de bedoelde instellingen opnieuw toe voordat je berekent."
+  },
+  "point-footing-strap-cone": {
+    "title": "Korte koppelbalken buiten de as controleren",
+    "explanation": "Controleer de gekozen partner van een korte koppelbalk. Eerdere geïntegreerde builds konden een punt voorstellen buiten de gewone richting naar binnen. Corrigeer de balk en zijn verbinding voordat je de controles opnieuw uitvoert."
+  },
+  "positive-split-load-overlaps": {
+    "title": "Positieve overlappingen van belastingen op gesplitste staven",
+    "explanation": "Een integratiebuild kon bij een splitsing een kort deel van een verdeelde belasting laten vallen. Controleer de oorspronkelijke belastingbereiken en herhaal de splitsing. Positieve overlappingen onder de geometriegrens leiden nu tot een weigering."
+  },
+  "rotated-column-edge-placement": {
+    "title": "Gedraaide kolommen aan vloerranden",
+    "explanation": "Pas de automatische plaatsing aan vloerranden opnieuw toe en verifieer beide vlakken van elke gedraaide kolom vóór de berekening."
+  },
+  "rotated-joint-shear": {
+    "title": "Dwarskracht in gedraaide ligger–kolomknopen",
+    "explanation": "Controleer de dwarskrachtweerstand van gedraaide ligger–kolomknopen opnieuw met de fysieke kolomvlakken. Eerdere controles konden de knoopoppervlakte overschatten of de knoop weglaten."
+  },
+  "saved-placement-offsets": {
+    "title": "Opgeslagen offsets van staven en platen",
+    "explanation": "Deze build gebruikt de offsets van staven en platen die in het model zijn opgeslagen. Hij behoudt de plaatsingsregels, maar past ze vóór de berekening niet opnieuw toe."
+  },
+  "saved-sheet-reinforcement-profile": {
+    "title": "Door deze build gebruikte wapening",
+    "explanation": "Controleer de doorbuiging, het berekeningsrapport en de IFC-export opnieuw met de ontworpen wapening."
+  },
+  "saved-uk-beam-design": {
+    "title": "Ontwerp van betonliggers volgens de Britse norm",
+    "explanation": "Het buildprofiel beïnvloedt het grensmoment voor drukwapening. Controleer Britse liggerontwerpen opnieuw."
+  },
+  "schedule-actual-offcuts": {
+    "title": "Ongebruikte handelslengtes in buigstaten",
+    "explanation": "De staat telt de stukken die werkelijk uit de laatste handelsstaaf van elk merk worden geknipt. Genereer de staat opnieuw om de restlengtes per rij en het totale afval bij te werken."
+  },
+  "schedule-before-splice-remainder": {
+    "title": "Restlengte vóór de stoot",
+    "explanation": "Genereer staten met merken die langer zijn dan de handelslengte opnieuw. De vermelde rest en het totaal gaan vooraf aan de stoottoeslag."
+  },
+  "schedule-spliced-stock": {
+    "title": "Handelslengtes voor gestoten staven",
+    "explanation": "Genereer staafstaten en werkboeken opnieuw. Merken die langer zijn dan de handelslengte tellen nu de handelslengtes die nodig zijn voor hun geplande stukken en geven de stoot aan."
+  },
+  "seismic-beam-face-strength": {
+    "title": "Seismische momentsterkten van liggers",
+    "explanation": "Controleer beide momenttekens opnieuw met de werkelijke staaflagen in elke doorsnede."
+  },
+  "seismic-column-capacity-shear": {
+    "title": "Seismische capaciteitsdwarskracht van kolommen",
+    "explanation": "Een normaalkracht tussen de uiteinden kan een hoger waarschijnlijk moment geven dan elk van beide eindpunten. Controleer de seismische dwarskracht en dwarswapening van kolommen opnieuw."
+  },
+  "seismic-column-confinement": {
+    "title": "Wapening van seismische raamwerken en omsnoering van kolommen",
+    "explanation": "Controleer de vastgelegde normaalkrachten en de beugelindeling voordat je deze kolom detailleert. Het primaire onderdeel kan niet worden gecontroleerd zonder doorsnede en wapening. Controleer de seismische detaillering. Knoopcontroles geven kolommen aan zonder gegevens over doorsnede of normaalkracht."
+  },
+  "serviceability-depth-limits": {
+    "title": "Dakdoorbuiging en drukwapening",
+    "explanation": "Controleer de toewijzingen van platte daken en genereer de doorbuigingscontroles opnieuw."
+  },
+  "seven-storey-columns": {
+    "title": "Kolommen van het galerijvoorbeeld met zeven verdiepingen",
+    "explanation": "Het voorbeeld gebruikt nu overal vierkante kolommen van 400 mm. Het opnieuw openen van het galerijvoorbeeld verandert het eigen gewicht, de staafkrachten en de seismische wapening."
+  },
+  "shallow-beam-slab-axis": {
+    "title": "Lage betonliggers op de hartlijn van de vloer",
+    "explanation": "Pas de plaatsing opnieuw toe en controleer beide hoogtes van de liggeruiteinden overal waar een ligger minder hoog is dan zijn vloer."
+  },
+  "sheet-beam-adopted-depth": {
+    "title": "Liggerstaal op de hoogtes van de geplaatste staven",
+    "explanation": "Controleer het optionele liggerblad opnieuw. De vereiste druk- en trekwapening gebruiken nu de hoogtes van de gekozen staven."
+  },
+  "sheet-member-coverage": {
+    "title": "Dekking door het betonontwerp",
+    "explanation": "Controleer niet-gedekte onderdelen en niet-gecontroleerde kolomtorsie."
+  },
+  "sheet-strong-column-axial-range": {
+    "title": "Momentweerstand voor sterke kolommen",
+    "explanation": "Controleer de voorgestelde en aangenomen seismische kolomwapening opnieuw over het volledige bereik van normaalkrachten van elke verdieping."
+  },
+  "signed-service-deflections": {
+    "title": "Opwaartse doorbuigingen in gebruik",
+    "explanation": "Controleer de doorbuiging opnieuw als acties in gebruik het veld omhoog brengen."
+  },
+  "signed-strap-footing-transfer": {
+    "title": "Overdracht met teken tussen gekoppelde funderingen",
+    "explanation": "Controleer de gronddruk, de wapening en de koppelbalk van beide funderingen opnieuw. Eerdere reacties per belastinggeval konden verticale kracht winnen of verliezen als er een kolommoment werkte."
+  },
+  "slab-diagonal-flange": {
+    "title": "Betonliggers over een vloerdiagonaal",
+    "explanation": "Voer het betonontwerp opnieuw uit voor liggers die tegenover elkaar liggende vloerhoeken verbinden. De flensbreedte vereist een verbonden schaalrand."
+  },
+  "slab-main-crack-spacing": {
+    "title": "Afstand voor scheurbeheersing in in één richting dragende vloeren",
+    "explanation": "Controleer de aangenomen afstand van de hoofdstaven opnieuw tegen de grens voor scheurbeheersing bij de werkelijke dekking van het getrokken vlak."
+  },
+  "slab-punching-signed-combinations": {
+    "title": "Ponsrichting en status van combinaties bij vloeren",
+    "explanation": "Controleer aansluitingen vloer–kolom met een ontbrekende kolom of afgewezen belastingcombinaties opnieuw. Verifieer de krachtrichting en de excentrische benutting voor elke combinatie."
+  },
+  "slab-shear-crossing-cells": {
+    "title": "Dwarskracht in één richting in de kolomdoorsnede",
+    "explanation": "Controleer de dwarskracht in de vloer opnieuw waar een schaalcel de kritieke doorsnede bij een kolom kruist."
+  },
+  "slab-support-direction-depth": {
+    "title": "Overspanning en minimale hoogte van vloeren",
+    "explanation": "Verifieer de vloerhoogte met de opgelegde randen en controleer de dikteverhoging bij niet-doorgaande randen. Controleer de werkelijk opgelegde lengte aan elke rand."
+  },
+  "specified-bar-diameters": {
+    "title": "Opgegeven staafdiameters",
+    "explanation": "Open het oorspronkelijke project of het kantoorsjabloon opnieuw en verifieer de opgeslagen diameters van beugels en wandstaven voordat je het ontwerp herhaalt."
+  },
+  "stair-landing-surface-levels": {
+    "title": "Hoogtes van de bordesvlakken",
+    "explanation": "Genereer de traptekeningen opnieuw om de werkelijke bordesvlakken te tonen."
+  },
+  "standard-beam-minimum": {
+    "title": "Minimumstaal in de standaardliggercontrole",
+    "explanation": "Als bladopties in een integratiebuild aan een standaardliggercontrole werden doorgegeven, controleer dan het vereiste trekstaal opnieuw."
+  },
+  "turkish-basis-rain": {
+    "title": "Regen in TS 500-combinaties",
+    "explanation": "Controleer opgeslagen TS 500-combinaties voor zowel sterkte als bruikbaarheid. Genereer projectcombinaties opnieuw die het regengeval bevatten dat de eerdere regels weglieten."
+  },
+  "turkish-earthquake-senses": {
+    "title": "Beide horizontale aardbevingsrichtingen in Turkse combinaties",
+    "explanation": "Genereer de aardbevingscombinaties opnieuw en voer de berekening opnieuw uit om de omgekeerde horizontale kracht en de toevallige torsie mee te nemen."
+  },
+  "turkish-parking-seismic-mass": {
+    "title": "Seismische massa van Turkse parkeergarages",
+    "explanation": "Genereer de seismische belastingen voor parkeergarages opnieuw. TBDY 2018 Tabel 4.3 neemt 30% van hun veranderlijke belasting op in de massa."
+  },
+  "turkish-period-coefficient": {
+    "title": "Turkse empirische seismische perioden",
+    "explanation": "Genereer de aardbevingsbelastingen opnieuw met de voorgeschreven coëfficiënt voor elk raamwerksysteem. Controleer de projectcoëfficiënt voor wandsystemen tegen vgl. 4.28a."
+  },
+  "turkish-snow-ownership": {
+    "title": "Turkse daksneeuw op gedeelde dragers",
+    "explanation": "Genereer de Turkse daksneeuw opnieuw en controleer puntlasten op staven die met vloeren worden gedeeld opnieuw."
+  },
+  "uk-roof-snow-factors": {
+    "title": "Britse blootstellings- en thermische coëfficiënten voor sneeuw",
+    "explanation": "Genereer de Britse daksneeuw en de afhankelijke seismische belastingen opnieuw met Ce = Ct = 1 volgens NA.2.15 en NA.2.16."
+  },
+  "unified-pro-mesh-preparation": {
+    "title": "Netvoorbereiding in geünificeerde PRO",
+    "explanation": "Met geünificeerde PRO ingeschakeld kan het opnieuw van een net voorzien van grove schalen of het aanpassen van aangrenzende platen aan gedeelde knopen verplaatsingen, reacties, staafkrachten en schaalspanningen veranderen. Controleer het voorbereide net en voer de berekening opnieuw uit."
+  },
+  "unpublished-zone-occupancies": {
+    "title": "Vloerbelastingen uit niet-beschikbare tabellen met gebruiksfuncties controleren",
+    "explanation": "Een opgeslagen zonebelasting gebruikt een gebruiksfunctierij die in deze build niet beschikbaar is. Controleer de rij of voer een gedocumenteerde handmatige intensiteit in, genereer de zonebelastingen opnieuw en voer de berekening opnieuw uit."
+  },
+  "unresolved-permanent-load": {
+    "title": "Rijen met permanente belasting oplossen vóór de generatie",
+    "explanation": "Een opgeslagen catalogusrij kon nul bijdragen als de invoer of de vereiste dikte ontbrak. Geef de druk op of verwijder de rij en controleer de gegenereerde belastingen."
+  },
+  "us-flat-snow-mass": {
+    "title": "Sneeuw op platte daken in het Amerikaanse seismische gewicht",
+    "explanation": "Genereer de sneeuw- en aardbevingsbelastingen opnieuw. Een vlak zonder evenwichtige sneeuw kan toch sneeuw van een plat dak bijdragen aan het seismische gewicht."
+  },
+  "us-passenger-garage-load": {
+    "title": "Geconcentreerde belasting in Amerikaanse garages voor personenauto's",
+    "explanation": "Alleen de gelijkmatige garagebelasting liet de controle met een geconcentreerde voertuigbelasting van ASCE 7-22 §4.10.1 weg. Modelleer die belasting en vergelijk de maatgevende effecten."
+  },
+  "us-seismic-snow-2022": {
+    "title": "Sneeuw volgens ASCE 7-22 in het seismische gewicht",
+    "explanation": "Genereer de aardbevingsbelastingen opnieuw en controleer de basisdwarskracht opnieuw. De deelname van sneeuw en de drempel ervan zijn gewijzigd."
+  },
+  "us-strength-generation": {
+    "title": "Generatie van ASCE-sterktecombinaties",
+    "explanation": "Genereer de Amerikaanse sterktecombinaties opnieuw. Controleer de drukgrens van de veranderlijke belasting en geef projectregels voor vloeistof-, grond- of temperatuuracties."
+  },
+  "wall-axial-tension": {
+    "title": "Axiale trek in wanden",
+    "explanation": "Voer het ontwerp van betonwanden opnieuw uit en genereer het rapport opnieuw. Het vloerontwerp kon een axiale trekkracht als nul vastleggen en de wand als voldoende melden. Een verouderd aantal openingen kon ook een vereiste openingscontrole verbergen."
+  },
+  "wall-base-cut": {
+    "title": "Wandresultanten aan de voetrand",
+    "explanation": "Controleer taps toelopende wanden en driehoekige wandnetten opnieuw. De vroegere snede kon de breedte en hefboomsarm van de bovenkant van een schaal gebruiken."
+  },
+  "wall-base-edge-supports": {
+    "title": "Doorgaande fixaties aan wandvoeten controleren",
+    "explanation": "Het eerdere geünificeerde aanmaken van wanden kon overeenkomende puntopleggingen uitbreiden tot een doorgaande fixatie van de voet. Verifieer elke opgeslagen wandrand tegen de bedoelde fundering en corrigeer de opleggingen voordat je de berekening opnieuw uitvoert."
+  },
+  "wall-boundary-bar-overlap": {
+    "title": "Randstaven van beide wanduiteinden uit elkaar gehouden",
+    "explanation": "Voer het wandontwerp opnieuw uit en genereer de detaillering opnieuw. Bij een korte wand konden de randstaven van de twee uiteinden langs elkaar lopen of op hetzelfde punt terechtkomen en allebei worden meegeteld; zo'n indeling wordt nu geweigerd, en het ontwerp stelt alleen randstaven voor die passen."
+  },
+  "wall-curtain-cover": {
+    "title": "Geplaatste wapening in dunne wanden",
+    "explanation": "Voer het wandontwerp opnieuw uit en genereer de detaillering opnieuw. Kruisende staven moeten binnen de dekking passen en de weerstand uit het vlak gebruikt hun geplaatste hartlijnen."
+  },
+  "wall-opening-bars-single-layer": {
+    "title": "Openingsstaven van een wand met één laag",
+    "explanation": "Voer het wandontwerp opnieuw uit. Naast een opening werden bij een wand met één laag twee Ø16 per zijde gevraagd; §11.7.5.1 vraagt één Ø16 in een wand met één laag en twee in een wand met twee, en de controle volgt nu het aantal lagen."
+  },
+  "wall-out-of-plane-end-strips": {
+    "title": "Controle uit het vlak van de eindstroken van een wand",
+    "explanation": "Voer het wandontwerp opnieuw uit. De verticale staven werden uit het vlak gecontroleerd op een strook van een meter met de gemiddelde normaalkracht van de wand Pu/L, ook als het moment in het vlak één uiteinde op trek zet. Elke eindstrook wordt nu gecontroleerd bij Pu/L ± 6·Mu/L², en de ongunstigste is maatgevend."
+  },
+  "wall-strip-reaction-points": {
+    "title": "Funderingsreacties opnieuw controleren na bewerkingen van net of knopen",
+    "explanation": "Verifieer secundaire funderings- en koppelbalkknopen na hernummeren of samenvoegen. Bereken wandstroken opnieuw na het opnieuw maken van het net om de tussenliggende opleggingsreacties mee te nemen."
+  },
+  "wall-vertical-bar-spacing": {
+    "title": "Verticale wandstaven op de aangenomen afstand",
+    "explanation": "Voer het wandontwerp opnieuw uit en genereer de detaillering opnieuw. Verticale staven werden geteld uit de wandlengte maar tussen de eindstaven gelegd, zodat ze verder uit elkaar konden staan dan de aangenomen afstand; het aantal staven houdt nu elke tussenruimte daarbinnen."
+  },
+  "wind-at-landings": {
+    "title": "Gegenereerde wind op tussenliggende niveaus",
+    "explanation": "Een kolom met windbelasting die een bordes kruist, kon het maken van het net verhinderen. Genereer de windbelastingen opnieuw en voer de berekening opnieuw uit."
+  },
+  "wind-pressure-at-member-cuts": {
+    "title": "Winddruk bij snedes in staven",
+    "explanation": "Een gebogen winddruk kon een onjuiste dwarskracht of een onjuist moment binnen een staaf geven. Genereer de windbelastingen opnieuw en voer de berekening opnieuw uit."
   }
 }
