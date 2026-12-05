@@ -15,10 +15,15 @@
   import BridgeGirderPicker from './BridgeGirderPicker.svelte';
   import { ratioStatus } from '../../../lib/bridge/checks';
   import Hint from '../Hint.svelte';
+  import { prestressedChecks } from '../../../lib/store/prestressed.svelte';
+  import { STATION_HEAD, stationRows } from '../../../lib/prestressed/outputs';
 
-  const checks = $derived(bridgeUi.checks);
-  const r = $derived(bridgeUi.results);
-  const c = $derived(checks[bridgeUi.focus] ?? null);
+  /** A prestressed girder of the model opened from Specifications, or else the bridge's girders. */
+  const beam = $derived(bridgeUi.beam === null ? null : (prestressedChecks().find((b) => b.groupId === bridgeUi.beam) ?? null));
+  const checks = $derived(beam ? (beam.check ? [beam.check] : []) : bridgeUi.checks);
+  const r = $derived(beam ? null : bridgeUi.results);
+  const c = $derived(beam ? beam.check : (checks[bridgeUi.focus] ?? null));
+  const code = $derived(beam ? beam.beam.code : (bridgeData()?.spec.code ?? 'cirsoc801'));
   const supports = $derived(bridgeData()?.map.supportS ?? []);
 
   const girder = $derived.by(() => {
@@ -69,26 +74,25 @@
 
   function exportCsv() {
     if (!c) return;
-    const head = ['s (m)', 'Pe (kN)', 'e (m)', 'σt top', 'σt bot', 'σ perm top', 'σ perm bot', 'σ min top', 'σ min bot', 'σ III bot', 'Mu+ (kNm)', 'φMn+ (kNm)', 'Mu− (kNm)', 'φMn− (kNm)', 'Vu (kN)', 'φVn (kN)'];
-    const rows = c.stations.map((s) => [s.s, s.pe, s.e, s.transfer.top, s.transfer.bot, s.perm.top, s.perm.bot, s.total.topMin, s.total.botMin, s.serviceIII, s.mu.pos, s.mr.pos, s.mu.neg, s.mr.neg ?? '', s.vu ?? '', s.vr ?? ''].map((v) => (typeof v === 'number' ? Number(v.toFixed(3)) : v)));
-    void downloadResultText(toCsv(head, rows), c.span < 0 ? `${c.kind}-${c.line + 1}.csv` : `girder-${c.line + 1}-span-${c.span + 1}.csv`, 'text/csv');
+    const head = STATION_HEAD, rows = stationRows(c);
+    void downloadResultText(toCsv(head, rows), beam ? `${beam.name}.csv` : c.span < 0 ? `${c.kind}-${c.line + 1}.csv` : `girder-${c.line + 1}-span-${c.span + 1}.csv`, 'text/csv');
   }
 </script>
 
 <section class="wb" data-testid="bridge-workbench" aria-label={t('bridge.wb.title')} data-keeps-keys>
   <header class="wb-head">
-    <strong>{t('bridge.wb.title')}</strong>
+    <strong>{t('bridge.wb.title')}</strong>{#if beam}<span data-testid="bridge-wb-beam">{beam.name}</span>{/if}
     {#if checks.length}
       {#if c?.losses}<span class="wb-meta">{tp('bridge.wb.meta', { L: c.length.toFixed(2), fpe: c.losses.fpe.toFixed(0) })}</span>{/if}
       {#if c?.rating}<span class="wb-meta" data-testid="bridge-wb-rf">RF {c.rating.inventory.toFixed(2)} / {c.rating.operating.toFixed(2)}</span>{/if}
       <button class="pk-btn" onclick={exportCsv} data-testid="bridge-wb-csv">{t('bridge.wb.csv')}</button>
     {/if}
     <span class="pk-grow"></span>
-    {#if !bridgeUi.current && r}<span class="pk-warn">{t('bridge.results.stale')}</span>{/if}
+    {#if !beam && !bridgeUi.current && r}<span class="pk-warn">{t('bridge.results.stale')}</span>{/if}
     <button class="pk-btn pk-btn-icon" onclick={() => (bridgeUi.dock = false)} aria-label={t('bridge.wb.close')} data-testid="bridge-wb-close">×</button>
   </header>
   <div class="wb-body">
-    {#if checks.length}<BridgeGirderPicker />{/if}
+    {#if !beam && checks.length}<BridgeGirderPicker />{/if}
     {#if girder && c}
       <div class="wb-charts">
         {#if c.prestressed}
@@ -104,7 +108,7 @@
         <tbody>
           {#each c.rows as row (row.key)}
             <tr>
-              <td>{t(`bridge.check.${row.key}`)} <span class="wb-art">{checkCitation(bridgeData()?.spec.code ?? 'cirsoc801', row.key, c.kind)}</span></td>
+              <td>{t(`bridge.check.${row.key}`)} <span class="wb-art">{checkCitation(code, row.key, c.kind)}</span></td>
               <td>{row.demand.toFixed(row.unit === 'MPa' ? 2 : 0)} {row.unit === 'kNm' ? 'kN·m' : row.unit}</td>
               <td>{row.capacity.toFixed(row.unit === 'MPa' ? 2 : 0)}</td>
               <td><span class="wb-r {ratioStatus(row.ratio, row.key)}">{Number.isFinite(row.ratio) ? row.ratio.toFixed(2) : '∞'}</span></td>
@@ -122,7 +126,7 @@
         <BridgeChart title={t('bridge.wb.lineShear')} unit={line.l.kind === 'strip' ? 'kN/m' : 'kN'} xs={line.xs} series={line.v} marks={supports} testid="bridge-chart-line-v" />
       </div>
     {:else}
-      <Hint text={t('bridge.results.none')} />
+      <Hint text={t(beam?.problem === 'chain' ? 'prestressed.chain' : 'bridge.results.none')} />
     {/if}
   </div>
 </section>

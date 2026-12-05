@@ -7,7 +7,7 @@ import { initSolver } from '../../engine/wasm-solver';
 import { applyBridge, bridgeData, BRIDGE_GROUP_KIND } from '../apply';
 import { analyzeBridge } from '../analysis';
 import { checkGirders, nominalShear } from '../checks';
-import { bridgeReportHtml } from '../report';
+import { prestressReportHtml, prestressSheets } from '../../prestressed/outputs';
 import { CONCRETE_ALPHA, LIVE_LOAD, brakingPerLane, reinforcedWeight } from '../codes';
 import { boxProps } from '../girders';
 import { defaultBridgeSpec, fitStrands, girderDims, girderProps, specIssues, type BridgeSpec } from '../spec';
@@ -54,12 +54,21 @@ describe('a bridge in the model', () => {
       expect(c.rows.find((r) => r.key === 'interfaceShear')!.capacity).toBeCloseTo(0.9 * Math.min(1.9 * bt + (av * 420) / 0.2, 0.3 * 30 * bt, 12.4 * bt) * 1000, 6);
       expect(c.rows.find((r) => r.key === 'minStirrups')!.demand).toBeCloseTo(((0.083 * Math.sqrt(45) * girderProps(spec.deck).bw * 0.2) / 420) * 1e6, 6);
     }
-    const html = bridgeReportHtml(spec, r, checks, (k, p) => (p ? `${k}${JSON.stringify(p)}` : k), 'Report');
-    expect(html.startsWith('<!doctype html>')).toBe(true);
-    expect(html.match(/<h3>/g)).toHaveLength(10);
+    const tr = (k: string, p?: Record<string, string | number>) => (p ? `${k}${JSON.stringify(p)}` : k);
+    const out = { members: checks.map((c, i) => ({ name: `G${i}`, from: 'bridge' as const, code: spec.code, check: c })), bridge: { spec, results: r } };
+    const figures: string[] = [];
+    const html = prestressReportHtml(out, tr, 'Prestress', (url, caption) => { figures.push(caption); return `<img src="${url}">`; }).join('');
+    expect(html.match(/<h3>/g)).toHaveLength(10 + 3);
     expect(html).toContain('CIRSOC 802 5.8.3.4');
     expect(html).toContain('bridge.check.serviceTension');
-    expect(html).not.toMatch(/<script|src=/);
+    expect(html).not.toMatch(/<script/);
+    expect(figures).toHaveLength(10 * 5);
+    expect(figures.filter((f) => f.startsWith('G0:'))).toHaveLength(5);
+    const sheets = prestressSheets(out, tr);
+    expect(sheets.map((x) => x.name)).toEqual(['Prestressed members', 'Prestress losses', 'Prestress checks', 'Prestress stations', 'Bridge bearings', 'Bridge live load']);
+    expect(sheets[3]!.rows.length - 1).toBe(checks.reduce((k, c) => k + c.stations.length, 0));
+    expect(sheets[4]!.rows.length - 1).toBe(r.bearings.length);
+    expect(sheets[4]!.rows[1]![2]).toBeCloseTo(r.bearings[0]!.dead, 1);
     for (const c of checks) {
       expect(c.rating!.inventory, `girder ${c.line} span ${c.span}`).toBeGreaterThanOrEqual(1);
       expect(c.rating!.operating).toBeCloseTo((c.rating!.inventory * 1.75) / 1.35, 9);

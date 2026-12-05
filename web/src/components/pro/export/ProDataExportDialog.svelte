@@ -23,6 +23,8 @@
   import { ensureProResults, hasShells } from '../../../lib/pro/export-results';
   import { modelIsEmpty, tellIfEmpty } from '../../../lib/export/empty-model';
   import CheckGroup from './CheckGroup.svelte';
+  import { PRESTRESS_SHEETS } from '../../../lib/prestressed/outputs';
+  import { prestressOutputs } from '../../../lib/store/prestressed.svelte';
   import OutdatedNotice from '../design/OutdatedNotice.svelte';
 
   let { open = $bindable(false), format = $bindable('xlsx') }: { open: boolean; format: 'xlsx' | 'csv' } = $props();
@@ -30,7 +32,7 @@
   /** The design as it stands (`store/design-exchange.ts`): decisions, every check, the verdict. */
   const DESIGN_SHEETS = ['Design elements', 'Design checks', 'Design verdict'];
   const MODEL: string[] = [...MODEL_SHEET_NAMES, 'Specifications', ...DESIGN_SHEETS];
-  const RESULTS: string[] = [...RESULT_SHEET_NAMES, 'Physical member forces'];
+  const RESULTS: string[] = [...RESULT_SHEET_NAMES, 'Physical member forces', ...PRESTRESS_SHEETS];
   /** The sheets by topic, in the order a reader looks for them. */
   const MODEL_GROUPS: Array<{ key: string; sheets: string[] }> = [
     { key: 'geometry', sheets: ['Nodes', 'Members', 'Shells', 'Supports', 'Constraints', 'Groups'] },
@@ -43,6 +45,7 @@
     { key: 'inMembers', sheets: ['EndForces', 'Stations', 'Deflections', 'Stresses', 'Physical member forces'] },
     { key: 'inShells', sheets: ['ShellCentres', 'ShellNodes', 'ShellCorners'] },
     { key: 'summaries', sheets: ['Maxima', 'Envelope', 'Statics', 'SecondOrder', 'OneWay', 'Cables'] },
+    { key: 'prestress', sheets: [...PRESTRESS_SHEETS] },
   ];
   /** The sheets whose name alone does not say what is in them. */
   const HINTED = new Set(['Stations', 'ShellCentres', 'ShellNodes', 'ShellCorners', 'OneWay', 'Constraints']);
@@ -50,6 +53,9 @@
   const LABEL_KEY: Record<string, string> = {
     'Design elements': 'proExport.sheet.DesignElements', 'Design checks': 'proExport.sheet.DesignChecks',
     'Design verdict': 'proExport.sheet.DesignVerdict', 'Physical member forces': 'proExport.sheet.PhysicalForces',
+    'Prestressed members': 'proExport.sheet.PrestressMembers', 'Prestress losses': 'proExport.sheet.PrestressLosses',
+    'Prestress checks': 'proExport.sheet.PrestressChecks', 'Prestress stations': 'proExport.sheet.PrestressStations',
+    'Bridge bearings': 'proExport.sheet.BridgeBearings', 'Bridge live load': 'proExport.sheet.BridgeLiveLoad',
   };
   const itemsOf = (sheets: string[], shown: string[]) => sheets.filter((n) => shown.includes(n))
     .map((n) => ({ id: n, label: t(LABEL_KEY[n] ?? `proExport.sheet.${n}`), hint: HINTED.has(n) ? t(`proExport.hint.${n}`) : undefined }));
@@ -81,7 +87,13 @@
 
   const shells = $derived(open && hasShells());
   const modelShown = $derived(MODEL.filter((n) => n !== 'Shells' || shells));
-  const resultsShown = $derived(RESULTS.filter((n) => !SHELL_RESULTS.has(n) || shells));
+  /** The prestressed girders' and the bridge's sheets, offered when the model has them. */
+  const extraShown = $derived.by(() => {
+    if (!open) return new Set<string>();
+    const o = prestressOutputs();
+    return new Set<string>([...(o.members.length ? ['Prestressed members', 'Prestress losses', 'Prestress checks', 'Prestress stations'] : []), ...(o.bridge ? ['Bridge bearings', 'Bridge live load'] : [])]);
+  });
+  const resultsShown = $derived(RESULTS.filter((n) => (!SHELL_RESULTS.has(n) || shells) && (!(PRESTRESS_SHEETS as readonly string[]).includes(n) || extraShown.has(n))));
   const on = (n: string) => !off.has(n);
   function flip(n: string) { const s = new Set(off); if (s.has(n)) s.delete(n); else s.add(n); off = s; save(); }
   function setAll(names: string[], value: boolean) { const s = new Set(off); for (const n of names) { if (value) s.delete(n); else s.add(n); } off = s; save(); }
@@ -175,7 +187,7 @@
       </div>
       <div class="dx-col">
         <span class="dx-head">{t('proExport.groupResults')}</span>
-        {#each RESULT_GROUPS as g (g.key)}
+        {#each RESULT_GROUPS.filter((g) => g.sheets.some((n) => resultsShown.includes(n))) as g (g.key)}
           <CheckGroup title={t(`proExport.grp.${g.key}`)} items={itemsOf(g.sheets, resultsShown)} on={on} toggle={flip}
             setAll={(v) => setAll(g.sheets.filter((n) => resultsShown.includes(n)), v)} testid="pro-data-sheet" />
         {/each}

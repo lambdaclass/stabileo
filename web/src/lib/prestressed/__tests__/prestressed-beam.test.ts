@@ -104,6 +104,7 @@ describe('the girders of a bridge', () => {
     expect(groups()).toHaveLength(10);
     expect(ownStrands(0, 0)!.rows[0]!.count).toBe(8);
     expect(ownStrands(1, 0)).toBeUndefined();
+    expect(prestressedChecks().map((c) => c.problem)).toEqual(Array(10).fill('bridge'));
 
     const r = await analyzeBridge(spec, map);
     const base = checkGirders(spec, r), own = checkGirders(spec, r, ownStrands);

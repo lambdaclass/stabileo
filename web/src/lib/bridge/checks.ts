@@ -14,7 +14,7 @@
  *
  * Tension positive throughout; forces kN, moments kN·m, stresses MPa.
  */
-import type { BridgeResults, LineResult, Resp, StationResult } from './analysis';
+import type { BridgeResults, Resp, StationResult } from './analysis';
 import { LIVE_LOAD, concreteModulus, reinforcedWeight } from './codes';
 import type { SectionProps } from './girders';
 import { losses, prestressStress, strandAt, transferCamber, type Losses } from './prestress';

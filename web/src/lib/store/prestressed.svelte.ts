@@ -1,14 +1,16 @@
 /**
  * The prestressed girders of the model (`lib/prestressed/beam.ts`) and their checks. A girder bridge
- * mode wrote is checked from the bridge's own analysis while it answers the model on screen (its
- * stages and its influence surfaces); any other, and a bridge girder once that analysis is out of
- * date or the bridge was edited by hand, from the model's solve.
+ * mode wrote is checked from the bridge's own analysis (its stages and its influence surfaces), and
+ * only while it answers the model on screen; any other from the model's solve.
  */
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
 import { uiStore } from './ui.svelte';
 import { bridgeUi } from './bridge.svelte';
 import { checkPrecastGirder, type GirderCheck } from '../bridge/checks';
+import { bridgeData } from '../bridge/apply';
+import { t } from '../i18n';
+import type { CheckedMember, PrestressOutputs } from '../prestressed/outputs';
 import {
   PRESTRESSED_KIND, beamEffects, beamOf, beamStations, defaultPrestressedBeam, memberChain, precastGirder, prestressedGroups,
   type BeamStation, type PrestressedBeam,
@@ -22,8 +24,8 @@ export interface BeamCheck {
   source: 'bridge' | 'model';
   check: GirderCheck | null;
   stations: BeamStation[];
-  /** Why there is no check: its members are not one line, or the model is not solved. */
-  problem: 'chain' | 'unsolved' | null;
+  /** Why there is no check: its members are not one line, the model is not solved, or the bridge it belongs to was not analyzed as it stands. */
+  problem: 'chain' | 'unsolved' | 'bridge' | null;
 }
 
 function selfWeightCase(): number | undefined {
@@ -57,10 +59,12 @@ export function prestressedChecks(): BeamCheck[] {
     const base = { groupId: g.id, name: g.name, beam, stations };
     const bridged = fromBridge(beam);
     if (bridged) return { ...base, source: 'bridge', check: bridged, problem: null };
+    /* Its deck strip is a member of its own in the bridge's grillage: the girder's members alone do not carry the composite section's effects. */
+    if (beam.bridge) return { ...base, source: 'bridge', check: null, problem: 'bridge' };
     if (stations.length < 2) return { ...base, source: 'model', check: null, problem: 'chain' };
     if (perCase.size === 0) return { ...base, source: 'model', check: null, problem: 'unsolved' };
     const effects = beamEffects(beam, stations, cases, perCase, selfWeightCase());
-    const check = checkPrecastGirder(precastGirder(beam), effects, { line: beam.bridge?.line ?? 0, span: beam.bridge?.span ?? 0, t: 0 });
+    const check = checkPrecastGirder(precastGirder(beam), effects, { line: 0, span: 0, t: 0 });
     return { ...base, source: 'model', check, problem: null };
   });
 }
@@ -79,6 +83,19 @@ export function editPrestressed(groupId: number, fn: (b: PrestressedBeam) => voi
   const next = structuredClone(beamOf(g));
   const before = JSON.stringify(next.prestress);
   fn(next);
-  if (next.bridge && JSON.stringify(next.prestress) !== before) next.bridge = { ...next.bridge, ownStrands: true };
+  if (next.bridge && next.bridge.ownStrands !== false && JSON.stringify(next.prestress) !== before) next.bridge = { ...next.bridge, ownStrands: true };
   modelStore.setGroupData(groupId, next as unknown as Record<string, unknown>);
+}
+
+/** What the exports read: every checked member, and the bridge while its analysis answers the model. */
+export function prestressOutputs(): PrestressOutputs {
+  const members: CheckedMember[] = prestressedChecks()
+    .filter((b) => b.check)
+    .map((b) => ({ name: b.name, from: b.beam.bridge ? 'bridge' : 'model', code: b.beam.code, check: b.check!, beam: b.beam }));
+  const data = bridgeData();
+  const current = !!data && bridgeUi.current && !!bridgeUi.results;
+  if (current && data!.spec.deck.type !== 'girders') {
+    for (const c of bridgeUi.checks) members.push({ name: `${t(`bridge.line.${c.kind}`)} ${c.t.toFixed(2)}`, from: 'bridge', code: data!.spec.code, check: c });
+  }
+  return { members, bridge: current ? { spec: data!.spec, results: bridgeUi.results! } : null };
 }

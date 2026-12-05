@@ -16,6 +16,7 @@
   import SpecAnalysis from './SpecAnalysis.svelte';
   import SpecPlacement from './SpecPlacement.svelte';
   import SpecList from './SpecList.svelte';
+  import SpecPrestressed from './SpecPrestressed.svelte';
   import ProConstraintsTab from '../ProConstraintsTab.svelte';
 
   /*
@@ -23,7 +24,7 @@
    * it is held, how it is solved. The summary is not a part: it lists what the others changed from
    * the default, so it stands apart, at the right.
    */
-  const PARTS: SpecSection[] = ['members', 'links', 'surfaces', ...(__PUBLIC_FEATURES__.proRcSheets ? ['placement'] as const : []), 'supports', 'analysis'];
+  const PARTS: SpecSection[] = ['members', 'prestress', 'links', 'surfaces', ...(__PUBLIC_FEATURES__.proRcSheets ? ['placement'] as const : []), 'supports', 'analysis'];
   const SECTIONS: SpecSection[] = [...PARTS, 'list'];
   function navKey(e: KeyboardEvent) {
     const k = SECTIONS.indexOf(uiStore.specSection);
@@ -51,6 +52,7 @@
   </div>
   <div class="spec-body" id="spec-panel" role="tabpanel" aria-labelledby="spec-tab-{uiStore.specSection}">
     {#if uiStore.specSection === 'members'}<SpecMembers />
+    {:else if uiStore.specSection === 'prestress'}<SpecPrestressed />
     {:else if uiStore.specSection === 'supports'}<SpecSupports />
     {:else if uiStore.specSection === 'links'}<ProConstraintsTab />
     {:else if uiStore.specSection === 'surfaces'}<SpecSurfaces />
