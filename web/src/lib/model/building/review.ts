@@ -167,19 +167,32 @@ function columnsAndStairs(levels: readonly Level[], deg: Map<number, number>, ou
       const top = Math.max(...zs);
       if (zs.length && !levels.some((l) => Math.abs(l.z - top) < 0.05)) out.push({ kind: 'columnShort', severity: 'warn', name: g.name, elements: g.members.elements ?? [], ...(levelOf(levels, Math.min(...zs)) ? { level: levelOf(levels, Math.min(...zs))! } : {}) });
     }
-    const kind = (g.data as { kind?: string } | undefined)?.kind;
-    if ((kind === 'stair' || kind === 'ramp') && g.members.quads?.length) {
-      const own = new Map<number, number>();
-      for (const q of g.members.quads) for (const n of modelStore.quads.get(q)?.nodes ?? []) own.set(n, (own.get(n) ?? 0) + 1);
-      const top = Math.max(...[...own.keys()].map((n) => modelStore.nodes.get(n)?.z ?? 0));
-      const head = [...own.keys()].filter((n) => Math.abs((modelStore.nodes.get(n)?.z ?? 0) - top) < 1e-6);
-      // A node on a slab's plane with nothing but the stair at it rests on a mesh it does not share; one a beam or a wall takes is carried.
-      const slab = slabUnder(g.members.quads, (n) => (deg.get(n) ?? 0) <= (own.get(n) ?? 0));
-      // Resting on a slab whose mesh it does not share, it is that which is said, not that it lands on nothing.
-      if (slab) out.push({ kind: 'stairOnSlab', severity: 'error', name: g.name, slab: slab.name, group: g.id, elements: [], ...(levelOf(levels, slab.z) ? { level: levelOf(levels, slab.z)! } : {}) });
-      else if (!head.some((n) => (deg.get(n) ?? 0) > (own.get(n) ?? 0))) out.push({ kind: 'circulationLoose', severity: 'warn', name: g.name, group: g.id, elements: [], ...(levelOf(levels, top) ? { level: levelOf(levels, top)! } : {}) });
-    }
+    const rest = circulationRest(g, deg);
+    if (rest?.on === 'slab') out.push({ kind: 'stairOnSlab', severity: 'error', name: g.name, slab: rest.slab.name, group: g.id, elements: [], ...(levelOf(levels, rest.slab.z) ? { level: levelOf(levels, rest.slab.z)! } : {}) });
+    else if (rest?.on === 'nothing') out.push({ kind: 'circulationLoose', severity: 'error', name: g.name, group: g.id, elements: [], ...(levelOf(levels, rest.top) ? { level: levelOf(levels, rest.top)! } : {}) });
   }
+}
+
+type CirculationRest = { on: 'carried' } | { on: 'slab'; slab: { name: string; z: number } } | { on: 'nothing'; top: number };
+
+function circulationRest(g: { data?: unknown; members: { quads?: number[] } }, deg: Map<number, number>): CirculationRest | null {
+  const kind = (g.data as { kind?: string } | undefined)?.kind;
+  if ((kind !== 'stair' && kind !== 'ramp') || !g.members.quads?.length) return null;
+  const own = new Map<number, number>();
+  for (const q of g.members.quads) for (const n of modelStore.quads.get(q)?.nodes ?? []) own.set(n, (own.get(n) ?? 0) + 1);
+  const top = Math.max(...[...own.keys()].map((n) => modelStore.nodes.get(n)?.z ?? 0));
+  const head = [...own.keys()].filter((n) => Math.abs((modelStore.nodes.get(n)?.z ?? 0) - top) < 1e-6);
+  // A node on a slab's plane with nothing but the stair at it rests on a mesh it does not share; one a beam or a wall takes is carried.
+  const slab = slabUnder(g.members.quads, (n) => (deg.get(n) ?? 0) <= (own.get(n) ?? 0));
+  // Resting on a slab whose mesh it does not share, it is that which is said, not that it lands on nothing.
+  if (slab) return { on: 'slab', slab };
+  return head.some((n) => (deg.get(n) ?? 0) > (own.get(n) ?? 0)) ? { on: 'carried' } : { on: 'nothing', top };
+}
+
+export function circulationCarried(groupId: number): boolean {
+  const g = modelStore.model.groups.get(groupId);
+  const rest = g ? circulationRest(g, incidence()) : null;
+  return rest?.on !== 'slab' && rest?.on !== 'nothing';
 }
 
 /**

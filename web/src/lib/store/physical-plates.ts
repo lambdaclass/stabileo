@@ -2,7 +2,7 @@ import { physicalFootprintGrid } from '../model/building/physical-footprint-grid
 import { cellPressureDefinitions, hasLocalCellProperties, pressureFollowsMesh } from '../model/physical/mesh-cell-fields';
 import { scenarioSurfaceIntentOf } from '../engine/accounting-source';
 import { unifiedPlates } from '../features';
-import { arcEdgeBetween as modelArcEdgeBetween, detachedShells, physicalPlateProblems, plateMeshGeometry, plateMeshInventoryHolds, type PlateStatus } from '../model/physical/plate-analysis';
+import { arcEdgeBetween as modelArcEdgeBetween, detachedShells, physicalPlateProblems, plateMeshGeometry, plateMeshInventoryHolds, withPlateIndex, type PlateStatus } from '../model/physical/plate-analysis';
 import { plateRemeshMessage, wallSlabRefusal } from '../engine/plate-analysis-refusal';
 /**
  * Physical plates in the model (`model/physical/plate.ts`): made from an outline, meshed on demand
@@ -503,15 +503,18 @@ export function plateFaceShift(surface: PlateSurface): number {
 
 /** Every shell of a plate offset so its face lies on its nodes, by its own thickness, unless the shell was offset by hand. */
 function seatPlateFace(quads: readonly number[], plates: readonly number[], surface: PlateSurface, force = false): void {
-  if (!surface.face) return;
-  for (const q of quads) {
-    const shell = modelStore.quads.get(q);
-    if (shell && (force || !shell.offset || isFaceOffset(shell.offset, surface, shell.thickness))) modelStore.setShellOffset('quad', q, faceOffset(surface.face, shell.thickness ?? surface.thickness, surface.rise)!);
-  }
-  for (const q of plates) {
-    const shell = modelStore.plates.get(q);
-    if (shell && (force || !shell.offset || isFaceOffset(shell.offset, surface, shell.thickness))) modelStore.setShellOffset('plate', q, faceOffset(surface.face, shell.thickness ?? surface.thickness, surface.rise)!);
-  }
+  const face = surface.face;
+  if (!face) return;
+  modelStore.bulkShells(() => {
+    for (const q of quads) {
+      const shell = modelStore.quads.get(q);
+      if (shell && (force || !shell.offset || isFaceOffset(shell.offset, surface, shell.thickness))) modelStore.setShellOffset('quad', q, faceOffset(face, shell.thickness ?? surface.thickness, surface.rise)!);
+    }
+    for (const q of plates) {
+      const shell = modelStore.plates.get(q);
+      if (shell && (force || !shell.offset || isFaceOffset(shell.offset, surface, shell.thickness))) modelStore.setShellOffset('plate', q, faceOffset(face, shell.thickness ?? surface.thickness, surface.rise)!);
+    }
+  });
 }
 
 /** Whether a shell's offset is the one its plate's face gives it (for any of the plate's thicknesses), not one set by hand. */
@@ -531,8 +534,10 @@ function applyThicknessZones(quads: readonly number[], plates: readonly number[]
     const c = { x: pts.reduce((a, p) => a + p.x, 0) / pts.length, y: pts.reduce((a, p) => a + p.y, 0) / pts.length };
     return zones.find((z) => pointInRing(c, z.outline));
   };
-  for (const q of quads) { const shell = modelStore.quads.get(q); if (shell) { const z = inZone(shell.nodes); if (!z && zonesOnly) continue; const t = z?.thickness ?? surface.thickness; if (shell.thickness !== t) modelStore.updateQuad(q, { thickness: t }); } }
-  for (const q of plates) { const shell = modelStore.plates.get(q); if (shell) { const z = inZone(shell.nodes); if (!z && zonesOnly) continue; const t = z?.thickness ?? surface.thickness; if (shell.thickness !== t) modelStore.updatePlate(q, { thickness: t }); } }
+  modelStore.bulkShells(() => {
+    for (const q of quads) { const shell = modelStore.quads.get(q); if (shell) { const z = inZone(shell.nodes); if (!z && zonesOnly) continue; const t = z?.thickness ?? surface.thickness; if (shell.thickness !== t) modelStore.updateQuad(q, { thickness: t }); } }
+    for (const q of plates) { const shell = modelStore.plates.get(q); if (shell) { const z = inZone(shell.nodes); if (!z && zonesOnly) continue; const t = z?.thickness ?? surface.thickness; if (shell.thickness !== t) modelStore.updatePlate(q, { thickness: t }); } }
+  });
 }
 
 function pointInRing(p: { x: number; y: number }, ring: ReadonlyArray<[number, number]>): boolean {
@@ -1804,11 +1809,21 @@ function preparationTargets(recognizePhysicalModel?: () => number): PlatePrepara
  */
 export function preparePlatesForAnalysis(recognizePhysicalModel?: () => number): PlatePreparation {
   for (const fn of beforePlateAnalysis()) fn();
-  const targets = preparationTargets(recognizePhysicalModel);
-  if ('ok' in targets) return targets;
-  const r = applyMeshingRun(meshingRun(planPlateMeshesNow(targets.ids), true));
-  return checkPreparedPlates(r);
+  const total = { plates: 0, cells: 0 };
+  for (let round = 0; ; round++) {
+    const targets = preparationTargets(round ? undefined : recognizePhysicalModel);
+    const report = 'ids' in targets ? applyMeshingRun(meshingRun(withPlateIndex(modelStore.model, () => planPlateMeshesNow(targets.ids)), true)) : null;
+    const next = settleRound(targets, report, total, round);
+    if (next !== 'again') return next;
+  }
 }
+
+function afterPlateMeshes(): Array<() => number> {
+  const holder = afterPlateMeshes as unknown as { list?: Array<() => number> };
+  return (holder.list ??= []);
+}
+/** `fn` returns how many meshes it made again. */
+export function onAfterPlateMeshes(fn: () => number): void { const list = afterPlateMeshes(); if (!list.includes(fn)) list.push(fn); }
 
 /** Kept on a function, which exists from the module's start: a module registering while this one still loads (an import cycle) found a `const` not yet made. */
 function beforePlateAnalysis(): Array<() => void> {
@@ -1823,18 +1838,45 @@ export async function preparePlatesForAnalysisAsync(recognizePhysicalModel?: () 
   // A mesh the plates' dialog started is let finish: two runs would write the model at once.
   while (meshProgress.now) await nextFrame();
   for (const fn of beforePlateAnalysis()) fn();
-  const targets = preparationTargets(recognizePhysicalModel);
-  if ('ok' in targets) return targets;
+  const total = { plates: 0, cells: 0 };
   try {
-    const plans = await planPlateMeshes(targets.ids, undefined, { onProgress: (done, total) => setMeshProgress('planning', done, total) });
-    if (!plans) return { ok: false, reason: 'refused', plates: plateNames(targets.ids) };
-    const run = await meshingRunAsync(plans, true, 120);
-    if (!run) return { ok: false, reason: 'refused', plates: plateNames(targets.ids) };
-    const r = await applyMeshingRunAsync(run, (done, total) => setMeshProgress('meshing', done, total), 120, false);
-    return checkPreparedPlates(r);
+    for (let round = 0; ; round++) {
+      const targets = preparationTargets(round ? undefined : recognizePhysicalModel);
+      let report: PlateMeshReport | null = null;
+      if ('ids' in targets) {
+        const plans = await planPlateMeshes(targets.ids, undefined, { onProgress: (done, n) => setMeshProgress('planning', done, n) });
+        if (!plans) return { ok: false, reason: 'refused', plates: plateNames(targets.ids) };
+        const run = await meshingRunAsync(plans, true, 120);
+        if (!run) return { ok: false, reason: 'refused', plates: plateNames(targets.ids) };
+        report = await applyMeshingRunAsync(run, (done, n) => setMeshProgress('meshing', done, n), 120, false);
+      }
+      const next = settleRound(targets, report, total, round);
+      if (next !== 'again') return next;
+    }
   } finally {
     endMeshProgress();
   }
+}
+
+/** Passes of meshing and then meeting those meshes (walls, joined stairs) before the analysis names what still stops it. */
+const CONFORM_ROUNDS = 8;
+
+/**
+ * After a pass of meshing: what meets the meshes is made to (`onAfterPlateMeshes`) and, if anything
+ * changed, the plates it left out of date are meshed again ('again'); else what the analysis is told.
+ */
+function settleRound(targets: PlatePreparation | { ids: number[] }, report: PlateMeshReport | null, total: { plates: number; cells: number }, round: number): PlatePreparation | 'again' {
+  if (!('ids' in targets) && !targets.ok && targets.reason !== 'wallSlab') return targets;
+  if (report) {
+    total.plates += report.plates; total.cells += report.cells;
+    if (report.refused.length) return checkPreparedPlates(report);
+  }
+  // A wall or a stair meets the meshes made before the joint between them is checked.
+  const conformed = round < CONFORM_ROUNDS ? afterPlateMeshes().reduce((n, fn) => n + fn(), 0) : 0;
+  if (conformed) return 'again';
+  if (report) return checkPreparedPlates({ ...report, plates: total.plates, cells: total.cells });
+  const stale = !('ids' in targets) && targets.ok ? targets.stale : undefined;
+  return prepared(total.plates, total.cells, stale);
 }
 
 /**

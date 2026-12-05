@@ -2378,6 +2378,25 @@ function createModelStore() {
       }
     },
 
+    /** Commits only the shell maps: nothing but `setShellOffset`, `updateQuad` and `updatePlate` may run inside it. */
+    bulkShells(fn: () => void): void {
+      if (_bulkMutating) { fn(); return; }
+      if (!_undoBatching) _pushUndo?.();
+      const ownUndoBatch = !_undoBatching;
+      if (ownUndoBatch) _undoBatching = true;
+      _bulkMutating = true;
+      try {
+        fn();
+      } finally {
+        _bulkMutating = false;
+        if (ownUndoBatch) _undoBatching = false;
+        model.plates = new Map(model.plates);
+        model.quads = new Map(model.quads);
+        modelVersion++;
+        _onMutation?.();
+      }
+    },
+
     get modelVersion() { return modelVersion; },
     get loadEpoch() { return loadEpoch; },
     get projectEpoch() { return projectEpoch; },
@@ -3443,7 +3462,7 @@ function createModelStore() {
         ...(data.materialId !== undefined ? { materialId: data.materialId } : {}),
         ...(data.thickness !== undefined ? { thickness: data.thickness } : {}),
       });
-      model.plates = new Map(model.plates);
+      if (!_bulkMutating) model.plates = new Map(model.plates);
     },
 
     addQuad(nodes: [number, number, number, number], materialId: number, thickness: number, metadata?: Pick<Quad, 'offset' | 'curved'>): number {

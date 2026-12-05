@@ -2,7 +2,7 @@ import type { Constraint3D, LinearMpcConstraint } from '../../engine/types-3d';
 import { cross, dot, type Vec3 } from '../edit/affine';
 import { pieceOf, type PieceModel } from '../curve-entity';
 import {
-  arcInterior, circleThrough, externalFeatures, frameOfLoop, onOutline, plateGeometry, plateKindOf, plateLoops,
+  arcInterior, circleThrough, externalFeatures, frameOfLoop, memberChains, onOutline, plateGeometry, plateKindOf, plateLoops,
   PLANE_TOL, analysedSignature, plateProblem, plateSignature, plateSurfaceOf, type ArcSampler, type PlateFrame, type PlateMeshSpec,
 } from './plate';
 
@@ -95,6 +95,49 @@ function meshSampler(model: PieceModel, size: number): ArcSampler {
   };
 }
 
+interface PlateIndex {
+  owned: Set<number>;
+  chains: Array<[number, number]>;
+  walls: Array<[number, number]>;
+  outlines: Map<number, number[]>;
+}
+
+function plateIndex(model: PlateAnalysisModel): PlateIndex {
+  const owned = new Set<number>();
+  const outlines = new Map<number, number[]>();
+  for (const g of model.groups?.values() ?? []) {
+    if (Array.isArray(g.members?.nodes)) for (const n of plateLoops(g).owned) owned.add(n);
+    if (plateSurfaceOf(g as PlateGroup)) { const l = plateLoops(g as PlateGroup); outlines.set(g.id, [...l.outer, ...l.holes.flat()]); }
+  }
+  const walls: Array<[number, number]> = [];
+  const seen = new Set<string>();
+  for (const shells of [model.quads, model.plates]) for (const shell of shells?.values() ?? []) {
+    const zs = shell.nodes.map((id) => model.nodes.get(id)?.z ?? 0);
+    if (Math.max(...zs) - Math.min(...zs) <= 1e-4) continue;
+    shell.nodes.forEach((a, i) => {
+      const b = shell.nodes[(i + 1) % shell.nodes.length]!;
+      if (Math.abs(zs[i]! - zs[(i + 1) % zs.length]!) > 1e-6) return;
+      const key = a < b ? `${a},${b}` : `${b},${a}`;
+      if (!seen.has(key)) { seen.add(key); walls.push(a < b ? [a, b] : [b, a]); }
+    });
+  }
+  return { owned, chains: memberChains(model, owned), walls, outlines };
+}
+
+let scope: { model: PlateAnalysisModel; index?: PlateIndex } | null = null;
+
+/** Only for work that leaves the model as it is: a change inside would be read from the index taken before it. */
+export function withPlateIndex<T>(model: PlateAnalysisModel, fn: () => T): T {
+  if (scope) return fn();
+  scope = { model };
+  try { return fn(); } finally { scope = null; }
+}
+
+function indexOf(model: PlateAnalysisModel): PlateIndex {
+  if (scope?.model !== model) return plateIndex(model);
+  return scope.index ??= plateIndex(model);
+}
+
 export function plateMeshGeometry(model: PlateAnalysisModel, group: PlateGroup, spec: PlateMeshSpec) {
   if (invalidPlateDefinition(model, group)) return { refused: 'invalid' as const };
   const geo = plateGeometry(model, group, meshSampler(model, spec.size));
@@ -120,12 +163,9 @@ export function plateMeshFeatures(model: PlateAnalysisModel, group: PlateGroup, 
   const geometry = plateMeshGeometry(model, group, spec);
   if (geometry.refused) return geometry;
   const { geo } = geometry;
+  const index = indexOf(model);
   const loops = plateLoops(group);
   const mine = new Set(loops.owned);
-  const owned = new Set<number>();
-  for (const g of model.groups?.values() ?? []) {
-    if (Array.isArray(g.members?.nodes)) for (const n of plateLoops(g).owned) owned.add(n);
-  }
   const neighbours = new Set<number>();
   const detached = detachedShells(model);
   for (const [prefix, shells, members] of [['q', model.quads, group.members.quads], ['p', model.plates, group.members.plates]] as const) {
@@ -136,10 +176,9 @@ export function plateMeshFeatures(model: PlateAnalysisModel, group: PlateGroup, 
   }
   // A neighbouring plate's corners count meshed or not, so the order plates are meshed in never changes what one meets.
   const bare = new Set<number>();
-  for (const g of model.groups?.values() ?? []) {
-    if (g.id === group.id || !plateSurfaceOf(g as PlateGroup)) continue;
-    const l = plateLoops(g as PlateGroup);
-    for (const n of [...l.outer, ...l.holes.flat()]) if (!neighbours.has(n)) { neighbours.add(n); bare.add(n); }
+  for (const [id, outline] of index.outlines) {
+    if (id === group.id) continue;
+    for (const n of outline) if (!neighbours.has(n)) { neighbours.add(n); bare.add(n); }
   }
   const loopNodes = new Set([...loops.outer, ...loops.holes.flat()]);
   const shellNeighbours = [...neighbours].flatMap((n): Vec3[] => {
@@ -147,7 +186,7 @@ export function plateMeshFeatures(model: PlateAnalysisModel, group: PlateGroup, 
     const p: Vec3 | null = node ? [node.x, node.y, node.z ?? 0] : null;
     return p && onOutline(geo, p) ? [p] : [];
   });
-  return { refused: undefined, geo, features: externalFeatures(model, geo, owned, loopNodes, { mine, neighbours, bare }), shellNeighbours };
+  return { refused: undefined, geo, features: externalFeatures(model, geo, index.owned, loopNodes, { mine, neighbours, bare, chains: index.chains, walls: index.walls }), shellNeighbours };
 }
 
 export type PlateStatus = 'unmeshed' | 'current' | 'stale' | 'invalid';
@@ -178,6 +217,10 @@ export function plateStatusOf(model: PlateAnalysisModel, group: PlateGroup): Pla
 }
 
 export function physicalPlateProblems(model: PlateAnalysisModel) {
+  return withPlateIndex(model, () => plateProblemsNow(model));
+}
+
+function plateProblemsNow(model: PlateAnalysisModel) {
   const invalid: string[] = [];
   const ambiguousSweep: string[] = [];
   const needsMesh: Array<{ id: number; name: string; status: 'stale' | 'unmeshed' }> = [];

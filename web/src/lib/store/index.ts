@@ -1,5 +1,7 @@
 // Side effect: ribbed and one-way slabs put their ribs in the model before every analysis.
 import '../model/building/slab-ribs';
+// Side effect: walls meet the nodes the slabs' meshes put on them before every analysis.
+import '../model/building/wall-on-plan';
 import { withSavedBeamEvidence } from './beam-line-store';
 import { collapseVariableResults, collapseVariableEnvelope, collapseVariablePDelta, collapseVariableModes, variableExpansionFor } from '../engine/variable-members';
 import { clearMaterialChecks } from './material-check.svelte';

@@ -6,6 +6,8 @@ import { declare, nextName } from './declare';
 import { columnsAtLevel, nodeFinder, type Footprint, type P2, nodeZ } from './draw-on-plan';
 import { editWallSystem, MASONRY_WALLS } from './wall-systems';
 import type { WallMasonry } from './masonry-units';
+import { onAfterPlateMeshes } from '../../store/physical-plates';
+import { plateSurfaceOf } from '../physical/plate';
 
 export interface WallOnPlan {
   a: P2; b: P2; thickness: number;
@@ -61,10 +63,10 @@ function tieToColumn(p: P2, z: number, nodeAt: (x: number, y: number, z: number)
 }
 
 /** Mesh one storey of a wall from `a` to `b`; the shells, or why not. */
-export function meshStorey(a: P2, b: P2, z0: number, z1: number, o: { thickness: number; materialId: number; meshSize: number; openings: readonly WallOpening[] }) {
+export function meshStorey(a: P2, b: P2, z0: number, z1: number, o: { thickness: number; materialId: number; meshSize: number; openings: readonly WallOpening[]; grid?: boolean }) {
   const L = Math.hypot(b.x - a.x, b.y - a.y);
   const t = { x: (b.x - a.x) / L, y: (b.y - a.y) / L };
-  return meshWall((s, z) => [a.x + t.x * s, a.y + t.y * s, z], L, z0, z1, o.openings, { size: o.meshSize, materialId: o.materialId, thickness: o.thickness });
+  return meshWall((s, z) => [a.x + t.x * s, a.y + t.y * s, z], L, z0, z1, o.openings, { size: o.meshSize, materialId: o.materialId, thickness: o.thickness, ...(o.grid ? { grid: true } : {}) });
 }
 
 /** Tie a storey's four end corners to the columns they stand in; after the base is held, which needs no tie. */
@@ -212,7 +214,7 @@ export function wallStorey(groupId: number): WallStorey | null {
  * (`wallStorey`), or along another `line`: its group, name, typology, held base and ties kept.
  * One undo step; the storey's group, or why not (`mesh` leaves it meshed as it was).
  */
-export function setWallOpenings(groupId: number, openings: readonly WallOpening[], size?: number, line?: { a: P2; b: P2 }): number | 'fit' | 'mesh' {
+export function setWallOpenings(groupId: number, openings: readonly WallOpening[], size?: number, line?: { a: P2; b: P2 }, grid = false): number | 'fit' | 'mesh' {
   const stood = wallStorey(groupId);
   const w = stood && line ? { ...stood, a: line.a, b: line.b, length: Math.hypot(line.b.x - line.a.x, line.b.y - line.a.y) } : stood;
   const meshSize = size ?? w?.mesh ?? 0.5;
@@ -231,7 +233,7 @@ export function setWallOpenings(groupId: number, openings: readonly WallOpening[
     for (const q of g.members.plates ?? []) if (modelStore.plates.has(q)) modelStore.removePlate(q);
     const was = (data.openings as WallOpening[] | undefined) ?? [];
     let use: readonly WallOpening[] = openings;
-    let r = meshStorey(w.a, w.b, w.z0, w.z1, { thickness: w.thickness, materialId: w.materialId, meshSize, openings });
+    let r = meshStorey(w.a, w.b, w.z0, w.z1, { thickness: w.thickness, materialId: w.materialId, meshSize, openings, grid });
     // Refused, it is meshed back as it was.
     if ('refused' in r) { failed = 'mesh'; use = was; r = meshStorey(w.a, w.b, w.z0, w.z1, { thickness: w.thickness, materialId: w.materialId, meshSize, openings: was }); }
     if ('refused' in r) return;
@@ -261,3 +263,66 @@ function reshapeWall(gid: number, was: WallStorey, line: { a: P2; b: P2 }): void
   const shift = dot(minus(was.a, line.a), e);
   setWallOpenings(gid, wallOpeningsOf(gid).map((o) => ({ ...o, offset: o.offset + shift })), was.mesh, line);
 }
+
+const isUpright = (nodes: readonly number[]) => {
+  const zs = nodes.map(nodeZ);
+  return Math.max(...zs) - Math.min(...zs) > 1e-4;
+};
+
+/** A storey with loads put by hand on its shells is left as it is: a new mesh would drop them. */
+export function conformWallsToSlabs(): number {
+  const slabNodes = new Set<number>();
+  for (const shells of [modelStore.quads, modelStore.plates]) for (const s of shells.values()) if (!isUpright(s.nodes)) for (const n of s.nodes) slabNodes.add(n);
+  if (!slabNodes.size) return 0;
+  const byHand = new Set<string>();
+  for (const l of modelStore.loads) {
+    const d = l.data as { quadId?: number; on?: string; fromDef?: number };
+    if (d.quadId !== undefined && d.fromDef === undefined) byHand.add(`${d.on === 'plate' ? 'p' : 'q'}${d.quadId}`);
+  }
+  const pts = [...slabNodes].map((id) => modelStore.nodes.get(id)).filter((n): n is NonNullable<typeof n> => !!n);
+  const skip = new Set<number>();
+  let before: ReturnType<typeof modelStore.snapshot> | null = null;
+  for (;;) {
+    let failed: number | null = null;
+    const again = conformPass(pts, byHand, skip, () => { before ??= modelStore.snapshot(); }, (id) => { failed = id; });
+    if (failed === null) return again;
+    // A member along the wall cannot be cut where the new mesh meets it: every wall goes back, this one is skipped.
+    modelStore.restore(before!);
+    skip.add(failed);
+  }
+}
+
+function conformPass(pts: Array<{ id: number; x: number; y: number; z?: number }>, byHand: ReadonlySet<string>, skip: ReadonlySet<number>, beforeFirst: () => void, fail: (id: number) => void): number {
+  let again = 0;
+  for (const g of [...modelStore.model.groups.values()]) {
+    if (skip.has(g.id)) continue;
+    if ((g.data as { kind?: string } | undefined)?.kind !== 'wall' || plateSurfaceOf(g)) continue;
+    const quads = g.members.quads ?? [], plates = g.members.plates ?? [];
+    if (!quads.length && !plates.length) continue;
+    if (quads.some((q) => byHand.has(`q${q}`)) || plates.some((q) => byHand.has(`p${q}`))) continue;
+    const w = wallStorey(g.id);
+    if (!w || w.length < 1e-6) continue;
+    const own = new Set<number>();
+    for (const q of quads) for (const n of modelStore.quads.get(q)?.nodes ?? []) own.add(n);
+    for (const q of plates) for (const n of modelStore.plates.get(q)?.nodes ?? []) own.add(n);
+    const u = { x: (w.b.x - w.a.x) / w.length, y: (w.b.y - w.a.y) / w.length };
+    const lacks = pts.some((p) => {
+      if (own.has(p.id)) return false;
+      const z = p.z ?? 0;
+      if (z < w.z0 - 1e-6 || z > w.z1 + 1e-6) return false;
+      const dx = p.x - w.a.x, dy = p.y - w.a.y, s = dx * u.x + dy * u.y;
+      return Math.abs(dx * u.y - dy * u.x) <= 1e-4 && s > 1e-6 && s < w.length - 1e-6;
+    });
+    if (!lacks) continue;
+    beforeFirst();
+    try {
+      if (typeof setWallOpenings(g.id, wallOpeningsOf(g.id), w.mesh, undefined, true) === 'number') again++;
+    } catch {
+      fail(g.id);
+      return again;
+    }
+  }
+  return again;
+}
+
+onAfterPlateMeshes(conformWallsToSlabs);

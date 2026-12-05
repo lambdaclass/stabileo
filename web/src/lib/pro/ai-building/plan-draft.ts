@@ -10,6 +10,8 @@ import { patchGroupData } from '../../model/building/declare';
 import { HOLLOW_CORE_WIDTH } from '../../model/building/slab-catalogue';
 import { layoutCirculation } from '../../model/building/circulation';
 import { placeCirculation, placeCirculationAsLoads } from '../../model/building/circulation-on-plan';
+import { circulationCarried } from '../../model/building/review';
+import { editCirculation } from '../../model/building/element-edits';
 import { addSlabLoads, concreteId, fixBase, type BuildingPlaced } from './draft';
 import type { PlanBuildingSpec, XY } from './plan-spec';
 import { slabOutlines } from '../../model/building/slab-outlines';
@@ -90,7 +92,11 @@ export function placePlanBuilding(s: PlanBuildingSpec): BuildingPlaced & { refus
     const layout = layoutCirculation(spec);
     const live = Math.max(s.liveLoad, STAIR_LIVE);
     const plates = st.plates ? placeCirculation(spec, layout, { materialId, waist: 0.15, live, landing: st.landing }) : null;
-    const placed = plates ? plates.created > 0 : placeCirculationAsLoads(spec, layout, { materialId, waist: 0.15, live }).loads > 0;
+    let placed = plates ? plates.created > 0 : placeCirculationAsLoads(spec, layout, { materialId, waist: 0.15, live }).loads > 0;
+    if (plates?.groupId !== undefined && !circulationCarried(plates.groupId)) {
+      placed = editCirculation(plates.groupId, { asLoads: true }, materialId) !== null;
+      if (placed) refuse('stair', i, 'put on its supports as loads: its head rests on no beam or wall', `${st.bottom}→${st.top} from ${at(st.path[0]!)}`);
+    }
     if (!placed) refuse('stair', i, 'layout', `${st.bottom}→${st.top} from ${at(st.path[0]!)}`);
     for (const why of plates?.landing?.refused ?? []) refuse('stair', i, `landing left free (${why})`, `${st.bottom}→${st.top} from ${at(st.path[0]!)}`);
   });

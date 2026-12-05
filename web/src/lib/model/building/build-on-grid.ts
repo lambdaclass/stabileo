@@ -310,7 +310,7 @@ function onUprightShell(id: number): boolean {
 }
 
 /** Mesh one storey of a wall with its openings onto the model, as `meshPanel` does a panel. */
-export function meshWall(pt: (s: number, z: number) => Vec3, length: number, z0: number, z1: number, openings: readonly WallOpening[], o: { size: number; materialId: number; thickness: number }): Shells | { refused: string } {
+export function meshWall(pt: (s: number, z: number) => Vec3, length: number, z0: number, z1: number, openings: readonly WallOpening[], o: { size: number; materialId: number; thickness: number; grid?: boolean }): Shells | { refused: string } {
   const { outline, holes } = wallOutline(pt, length, z0, z1, openings);
   const a = pt(0, z0), b = pt(length, z0);
   const u: Vec3 = [(b[0] - a[0]) / length, (b[1] - a[1]) / length, 0];
@@ -318,7 +318,7 @@ export function meshWall(pt: (s: number, z: number) => Vec3, length: number, z0:
   const found = nodesInWall(a, u, length, z0, z1);
   const inside = found.some(({ s, z }) => s > 1e-6 && s < length - 1e-6 && z > z0 + 1e-6 && z < z1 - 1e-6)
     || found.some(({ s, z, id }) => (s <= 1e-6 || s >= length - 1e-6) && z > z0 + 1e-6 && z < z1 - 1e-6 && onUprightShell(id));
-  if (!openings.length && !inside) return meshPanel(outline, holes, o);
+  if (!openings.length && !inside && !o.grid) return meshPanel(outline, holes, o);
   const input: MeshInput = { outer: { kind: 'polygon', points: outline }, holes: holes.map((h) => ({ kind: 'polygon' as const, points: h })), size: o.size, element: 'quad' };
   const r = applyMesh(input, { materialId: o.materialId, thickness: o.thickness, splitBeams: true }, wallGridMesh(pt, length, z0, z1, openings, o.size));
   if (!r) return { refused: 'cannotMesh' };
