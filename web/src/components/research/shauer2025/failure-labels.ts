@@ -126,6 +126,18 @@ const translations: Record<Locale, Record<ComparisonFailure, string>> = {
     'peak-step': "ピークが別のステップで発生",
     'iterations': "反復回数が異なる",
   },
+  vi: {
+    'frame-order': "Khung hình bị thiếu hoặc sai thứ tự",
+    'nonfinite-step': "Kết quả bước không hợp lệ",
+    'nonconverged': "Các bước không hội tụ",
+    'load-coordinate-mismatch': "Thời gian hoặc chuyển vị khác nhau",
+    'damage-max': "Hư hỏng lớn nhất khác nhau",
+    'fields': "Kiểm tra trường nút hoặc ứng suất không đạt",
+    'force-relative': "Vượt dung sai lực tương đối",
+    'force-absolute': "Vượt dung sai lực tuyệt đối",
+    'peak-step': "Đỉnh xảy ra ở bước khác",
+    'iterations': "Số lần lặp khác nhau",
+  },
   zh: {
     'frame-order': "帧缺失或顺序错误",
     'nonfinite-step': "步骤结果无效",

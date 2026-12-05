@@ -47,6 +47,10 @@ export const card = {
     title: 'シェルの難関ケース — Belytschko ら (1985)',
     hook: '屋根と円筒のメッシュを細分化して、変位の精度をライブで確認します。半球は #798 によりエンジンが結果を表示しません。',
   },
+  vi: {
+    title: 'Bài toán vượt chướng ngại cho vỏ — Belytschko và cộng sự (1985)',
+    hook: 'Làm mịn lưới mái và trụ để kiểm tra độ chính xác của chuyển vị trực tiếp. Bộ giải giữ lại bán cầu theo #798.',
+  },
   zh: {
     title: '壳单元障碍赛 — Belytschko et al. (1985)',
     hook: '加密屋面和圆柱网格，实时检查位移精度。由于已知问题 #798，引擎不提供半球结果。',

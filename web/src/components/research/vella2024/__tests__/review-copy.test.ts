@@ -6,7 +6,7 @@ const analytical = {
   fr: 'références analytiques', hu: 'analitikus referenciaértékeket', pt: 'referências analíticas',
   it: 'La teoria dell’arco ribassato fornisce i riferimenti analitici. La simulazione indipendente usa {n} elementi',
   nl: 'De theorie voor vlakke bogen levert de analytische referenties. De onafhankelijke simulatie gebruikt {n}',
-  tr: 'analitik referans', zh: '解析基准', ru: 'аналитические эталоны', id: 'benchmark analitik', ja: '解析的なベンチマーク',
+  tr: 'analitik referans', zh: '解析基准', ru: 'аналитические эталоны', id: 'benchmark analitik', ja: '解析的なベンチマーク', vi: 'chuẩn giải tích',
 };
 
 it.each(Object.entries(translations))('%s identifies the analytical benchmark and the independent simulation', (locale, copy) => {

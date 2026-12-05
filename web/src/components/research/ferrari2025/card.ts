@@ -53,6 +53,10 @@ export const ferrariCard = {
     title: "Roorda フレーム: 座屈荷重と座屈後の勾配",
     lead: "Roorda フレームは非対称に座屈します。座屈荷重と λ/λ₁ の一次係数 α はベンチマークの許容値を満たします。二次係数 β は許容値を超えています。",
   },
+  vi: {
+    title: "Khung Roorda: tải tới hạn và độ dốc sau mất ổn định",
+    lead: "Khung Roorda mất ổn định không đối xứng. Tải tới hạn và hệ số tuyến tính α của λ/λ₁ đáp ứng dung sai của bài toán chuẩn. Hệ số bậc hai β vượt quá dung sai của nó.",
+  },
 };
 
 export const ferrariLocale = (): keyof typeof ferrariCard => (publicI18n.locale in ferrariCard ? publicI18n.locale as keyof typeof ferrariCard : 'en');

@@ -43,6 +43,10 @@ export const card = {
     title: 'MacNeal–Harder (1985)：エンジンのベンチマーク',
     hook: '実運用エンジンで MacNeal–Harder の片持ち梁のケースを実行し、失敗を含むすべての結果を確認します。',
   },
+  vi: {
+    title: 'MacNeal–Harder (1985): các bài toán chuẩn của bộ giải',
+    hook: 'Chạy bộ giải dùng trong sản xuất trên các trường hợp công xôn MacNeal–Harder; xem mọi kết quả, kể cả các trường hợp thất bại.',
+  },
   zh: {
     title: 'MacNeal–Harder (1985)：计算引擎基准算例',
     hook: '用生产环境计算引擎运行 MacNeal–Harder 悬臂梁算例；检查每个结果，包括失败的算例。',

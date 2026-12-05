@@ -11,6 +11,7 @@ import { nl as lazyNl } from 'virtual:app-i18n/nl';
 import { ru as lazyRu } from 'virtual:app-i18n/ru';
 import { id as lazyId } from 'virtual:app-i18n/id';
 import { ja as lazyJa } from 'virtual:app-i18n/ja';
+import { vi as lazyVi } from 'virtual:app-i18n/vi';
 import en from '../locales/en';
 import es from '../locales/es';
 import pt from '../locales/pt';
@@ -24,6 +25,7 @@ import nl from '../locales/nl';
 import ru from '../locales/ru';
 import id from '../locales/id';
 import ja from '../locales/ja';
+import vi from '../locales/vi';
 import browserDe from '../locales/browser/de';
 import fullDe from '../locales/full/de';
 import browserFr from '../locales/browser/fr';
@@ -44,10 +46,12 @@ import browserId from '../locales/browser/id';
 import fullId from '../locales/full/id';
 import browserJa from '../locales/browser/ja';
 import fullJa from '../locales/full/ja';
+import browserVi from '../locales/browser/vi';
+import fullVi from '../locales/full/vi';
 import { isComplete } from '../offered';
 
-const LOCALES = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja'] as const;
-const LAZY = ['de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja'] as const;
+const LOCALES = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi'] as const;
+const LAZY = ['de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi'] as const;
 
 it('#2399 retains the diagram-game navigation label in the eager dictionary', () => {
   expect(publicEntries.en['landing.navGame']).toBe(en['landing.navGame']);
@@ -55,7 +59,7 @@ it('#2399 retains the diagram-game navigation label in the eager dictionary', ()
 
 it.each(LOCALES.filter(isComplete))('%s dictionary split preserves every translation exactly once', locale => {
   expect(Object.keys(appEntries[locale]).filter(key => key in publicEntries[locale])).toEqual([]);
-  expect({ ...publicEntries[locale], ...appEntries[locale] }).toEqual({ en, es, pt, de, fr, tr, hu, it: itDict, zh, nl, ru, id, ja }[locale]);
+  expect({ ...publicEntries[locale], ...appEntries[locale] }).toEqual({ en, es, pt, de, fr, tr, hu, it: itDict, zh, nl, ru, id, ja, vi }[locale]);
 });
 
 it.each(LOCALES.filter((l) => !isComplete(l)))('%s, not offered, ships no public or app entries', locale => {
@@ -64,7 +68,7 @@ it.each(LOCALES.filter((l) => !isComplete(l)))('%s, not offered, ships no public
 });
 
 it.each(LAZY.filter(isComplete))('%s lazy app dictionary shares public strings without dropping app translations', locale => {
-  expect({ de: lazyDe, fr: lazyFr, tr: lazyTr, hu: lazyHu, it: lazyIt, zh: lazyZh, nl: lazyNl, ru: lazyRu, id: lazyId, ja: lazyJa }[locale]).toEqual(appEntries[locale]);
+  expect({ de: lazyDe, fr: lazyFr, tr: lazyTr, hu: lazyHu, it: lazyIt, zh: lazyZh, nl: lazyNl, ru: lazyRu, id: lazyId, ja: lazyJa, vi: lazyVi }[locale]).toEqual(appEntries[locale]);
 });
 
 it.each(([
@@ -78,6 +82,7 @@ it.each(([
   ['ru', browserRu, fullRu],
   ['id', browserId, fullId],
   ['ja', browserJa, fullJa],
+  ['vi', browserVi, fullVi],
 ] as const).filter(([locale]) => isComplete(locale)))('%s browser dictionary matches the Node-compatible full dictionary', (_locale, browser, full) => {
   expect(browser).toEqual(full);
 });
