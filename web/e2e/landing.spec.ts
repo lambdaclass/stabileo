@@ -19,7 +19,7 @@ import fullId from '../src/lib/i18n/locales/full/id';
 import fullJa from '../src/lib/i18n/locales/full/ja';
 
 const NAME: Record<Locale, string> = { en: 'English', es: 'Español', pt: 'Português', de: 'Deutsch', fr: 'Français', tr: 'Türkçe', hu: 'Magyar', zh: '中文', it: 'Italiano', nl: 'Nederlands', ru: 'Русский', id: 'Bahasa Indonesia', ja: '日本語', vi: 'Tiếng Việt', ko: '한국어', pl: 'Polski' };
-const OG: Record<Locale, string> = { en: 'en_US', es: 'es_AR', pt: 'pt_BR', de: 'de_DE', fr: 'fr_FR', tr: 'tr_TR', hu: 'hu_HU', zh: 'zh_CN', it: 'it_IT', nl: 'nl_NL', ru: 'ru_RU', id: 'id_ID', ja: 'ja_JP', vi: 'vi_VN', ko: 'ko_KR' };
+const OG: Record<Locale, string> = { en: 'en_US', es: 'es_AR', pt: 'pt_BR', de: 'de_DE', fr: 'fr_FR', tr: 'tr_TR', hu: 'hu_HU', zh: 'zh_CN', it: 'it_IT', nl: 'nl_NL', ru: 'ru_RU', id: 'id_ID', ja: 'ja_JP', vi: 'vi_VN', ko: 'ko_KR', pl: 'pl_PL' };
 /** The Open Graph alternates a public page in `locale` declares: every other public language. */
 const ogAlternates = (locale: Locale) => BUILD_PUBLIC_LOCALES.filter((l) => l !== locale).map((l) => OG[l]);
 

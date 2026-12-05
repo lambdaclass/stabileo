@@ -568,7 +568,7 @@ const pl: FerrariStrings = {
   restart: "Odtwórz od nowa",
   step: "Próbka ścieżki",
   failed: "Obliczenia na żywo nie powiodły się. Zachowano ostatnio wyświetlone dane.",
-  path: "Evenwichtspad van de booglengtesolver",
+  path: "Ścieżka metody długości łuku w solwerze produkcyjnym",
   theta: "Obrót naroża (rad)",
   lambda: "Mnożnik obciążenia λ",
   viewer: "Przemieszczenie ramy Roorda",

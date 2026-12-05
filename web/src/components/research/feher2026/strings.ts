@@ -1055,7 +1055,7 @@ const pl: Strings = {
   startLost: 'Solwer nie mógł podążyć za początkową gałęzią łuku przy Θ = 1, Δ = 0 aż do tego obciążenia. Możliwy jest przeskok. Wypróbuj mniejsze q. Przyczyna pozostaje otwarta.',
 
   caseLabel: 'Widok',
-  tabs: { strip: 'Taśma', path: 'Path' },
+  tabs: { strip: 'Taśma', path: 'Ścieżka' },
   strip: 'Taśma odkształcona',
   curvature: 'Krzywizna κ',
   coordinates: 'Współrzędne w jednostkach długości taśmy; kolor oznacza krzywiznę.',
@@ -1070,7 +1070,7 @@ const pl: Strings = {
   plane: 'Ścieżka siłowników na płaszczyźnie (Θ, Δ)',
   pathPlot: 'Wysokość w środku y(1/2) wzdłuż ścieżki',
   stepAxis: 'Krok wzdłuż ścieżki',
-  runNote: mainCopy.en.runNote,
+  runNote: mainCopy.pl.runNote,
   cornerTheta: 'Dalekie naroże Θ',
   cornerDelta: 'Dalekie naroże Δ',
   run: 'Przelicz na żywo', stop: 'Zatrzymaj', restart: 'Uruchom ponownie',
