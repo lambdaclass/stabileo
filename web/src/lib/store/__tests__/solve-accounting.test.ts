@@ -316,7 +316,7 @@ it.each(['distributed', 'pointOnElement'] as const)(
         });
       const nearAxial = withLoad(90 - 2 ** -46, -2, isGlobal);
       const root = model.elements.get(elementId)!.nodeI;
-      nearAxial.loads.push({ type: 'nodal', data: { id: 2, nodeId: root, fx: 0, fz: 1, my: 0, caseId: 1 } });
+      (nearAxial.loads as typeof nearAxial.loads[number][]).push({ type: 'nodal', data: { id: 2, nodeId: root, fx: 0, fz: 1, my: 0, caseId: 1 } });
       expect.soft(() => buildSolverInput2D(nearAxial), 'real transverse component').toThrow(/Load case.*Mz/);
     }
   },
@@ -414,6 +414,17 @@ it('#2460 automatic solve refuses the complementary plate sweep', async () => {
   expect(resultsStore.results3D).toBeNull();
 });
 
+it('#2460 a refused manual solve releases the next live solve', async () => {
+  complementaryMeshMarkedCurrent();
+  await expect(runGlobalSolve({ directBase: true })).resolves.toMatchObject({
+    ok: false, error: expect.stringMatching(/Test floor.*sweep/i),
+  });
+  uiStore.liveCalcError = null;
+  await runLiveCalc('pro', uiStore.axisConvention3D);
+  expect(uiStore.liveCalcError).toMatch(/Test floor.*sweep/i);
+  expect(resultsStore.results3D).toBeNull();
+});
+
 it('#2460 direct solve refuses the complementary plate sweep', () => {
   complementaryMeshMarkedCurrent();
   syncDefinedLoadsForAnalysis();
@@ -437,7 +448,7 @@ it('#2461 automatic remesh refuses to discard a shell offset', async () => {
 it('refuses a distributed member load lost in assembly', () => {
   const member = cantilever('3d');
   const model = modelStore.model;
-  model.loads.push({ type: 'distributed3d', data: {
+  model.loads = model.loads.concat({ type: 'distributed3d', data: {
     id: 1, elementId: member, qYI: 0, qYJ: 0, qZI: -2, qZJ: -4, frame: 'global', caseId: 1,
   } });
   const result = modelStore.solve3D();
@@ -498,7 +509,7 @@ it('#2461 refuses arc replacement that would remove a shell edit', () => {
 it('blocks a lost case load before dispatched combinations or live results', async () => {
   const member = cantilever('3d');
   uiStore.analysisMode = 'pro';
-  modelStore.model.loads.push({ type: 'distributed3d', data: {
+  modelStore.model.loads = modelStore.model.loads.concat({ type: 'distributed3d', data: {
     id: 1, elementId: member, qYI: 0, qYJ: 0, qZI: -2, qZJ: -4, frame: 'global', caseId: 1,
   } }, { type: 'distributed3d', data: {
     id: 2, elementId: member, qYI: 0, qYJ: 0, qZI: 2, qZJ: 4, frame: 'global', caseId: 2,
@@ -638,7 +649,7 @@ it('#2479 refuses a missing reference case with cancelling pressures on two floo
   modelStore.addElement(floors[0]!.nodes[0], floors[1]!.nodes[0]);
   for (const [i, { quadId }] of floors.entries()) {
     const baseline = { id: i + 1, quadId, q: i === 0 ? 1 : -1, caseId: source };
-    model.loads.push(withScenarioSurfaceIntent({ type: 'surface3d', data: { ...baseline, q: baseline.q / 2 } },
+    model.loads = model.loads.concat(withScenarioSurfaceIntent({ type: 'surface3d', data: { ...baseline, q: baseline.q / 2 } },
       { baseline, factor: 0.5 }));
   }
   const opts = { includeSelfWeight: false, leftHand: false };
@@ -730,7 +741,7 @@ it('#2479 accepts signed pressures with zero equivalent force at two corners', a
   const baseline = { id: 1, caseId: 1, quadId, q: 0, qNodes: [2, -4, -4, 2] };
   const data = { ...baseline, qNodes: baseline.qNodes.map(q => q / 2) };
   const model = modelStore.model;
-  model.loads.push(withScenarioSurfaceIntent({ type: 'surface3d', data }, { baseline, factor: 0.5 }));
+  model.loads = model.loads.concat(withScenarioSurfaceIntent({ type: 'surface3d', data }, { baseline, factor: 0.5 }));
   const comboId = modelStore.addCombination('Signed pressure', [{ caseId: 1, factor: 2 }]);
   const combo = model.combinations.find(c => c.id === comboId)!;
   const expected = [0, 5, 5, 0];
@@ -822,7 +833,7 @@ it.each([
       vary: baseline.vary && { ...baseline.vary, q1: baseline.vary.q1 / 2, q2: baseline.vary.q2 / 2 },
     };
     const model = modelStore.model;
-    model.loads.push(withScenarioSurfaceIntent({ type: 'surface3d', data }, { baseline, factor: 0.5 }));
+    model.loads = model.loads.concat(withScenarioSurfaceIntent({ type: 'surface3d', data }, { baseline, factor: 0.5 }));
     if (!expected) {
       expect(() => buildSolverInput3D(model)).toThrow(/case.*surface3d/i);
       return;
@@ -1076,7 +1087,7 @@ it.each([
   const tip = [...model.nodes.keys()].at(-1)!;
   modelStore.updateLoadCaseFields(source, { reference: true });
   modelStore.updateLoadCaseFields(1, { includes: [{ caseId: source, factor: 1.5 }] });
-  model.loads.push(kind === 'nodal'
+  model.loads = model.loads.concat(kind === 'nodal'
     ? { type: 'nodal3d', data: { id: 1, nodeId: tip, fx: 0, fy: 0, fz: -4, mx: 0, my: 0, mz: 0, caseId: source } }
     : { type: 'distributed3d', data: { id: 1, elementId: member, qYI: 0, qYJ: 0, qZI: -2, qZJ: -2, frame: 'global', caseId: source } });
 
@@ -1115,7 +1126,7 @@ it.each([false, true])('accounts for the active structure (reference case: %s) (
     modelStore.updateLoadCaseFields(loadCase, { reference: true });
     modelStore.updateLoadCaseFields(1, { includes: [{ caseId: loadCase, factor: 1.5 }] });
   }
-  model.loads.push(
+  model.loads = model.loads.concat(
     { type: 'nodal3d', data: { id: 1, nodeId: tip, fx: 0, fy: 0, fz: -2, mx: 0, my: 0, mz: 0, caseId: loadCase } },
     { type: 'nodal3d', data: { id: 2, nodeId: end, fx: 0, fy: 0, fz: -4, mx: 0, my: 0, mz: 0, caseId: loadCase } },
     { type: 'distributed3d', data: { id: 3, elementId: inactive, qYI: 0, qYJ: 0, qZI: -3, qZJ: -3, frame: 'global', caseId: loadCase } },
@@ -1171,7 +1182,7 @@ it('checks a stale spatial moment at its own roundoff boundary (#2470)', async (
   const source = modelStore.addLoadCase('Reference', 'L');
   modelStore.updateLoadCaseFields(source, { reference: true });
   modelStore.updateLoadCaseFields(1, { includes: [{ caseId: source, factor: 2 }] });
-  model.loads.push(
+  model.loads = model.loads.concat(
     { type: 'nodal3d', data: { id: 1, nodeId: tip, fx: 0, fy: 0, fz: -(2 ** 20), mx: 0, my: 0, mz: 0, caseId: 1 } },
     { type: 'nodal3d', data: { id: 2, nodeId: tip, fx: 0, fy: 0, fz: 0, mx: 0.5, my: 0, mz: 0, caseId: source } },
     { type: 'nodal3d', data: { id: 3, nodeId: tip, fx: 0, fy: 0, fz: 0, mx: -0.5, my: 0, mz: 0, caseId: source } },
@@ -1207,7 +1218,7 @@ it('#2470 solves an inclined member with zero entered Mz under a vertical line l
   model.nodes.set(root, { ...model.nodes.get(root)!, y: 2 });
   model.nodes.set(tip, { ...model.nodes.get(tip)!, y: 2, z: 3 });
   const q = -7 / 4;
-  model.loads.push({
+  model.loads = model.loads.concat({
     type: 'distributed3d',
     data: { id: 1, elementId: member, qYI: 0, qYJ: 0, qZI: q, qZJ: q, frame: 'global', caseId: 1 },
   });
@@ -1243,9 +1254,9 @@ it('#2470 preserves a transverse force at its entered station near either member
   const model = modelStore.model;
   const combination = model.combinations.at(-1)!;
   for (const a of [0, POINT_END_TOL / 2, 2 * POINT_END_TOL, 2 - 2 * POINT_END_TOL, 2 - POINT_END_TOL / 2, 2]) {
-    model.loads.splice(0, model.loads.length, { type: 'pointOnElement3d', data: {
+    model.loads = [{ type: 'pointOnElement3d', data: {
       id: 1, elementId, a, py: 0, pz: -1, frame: 'global', caseId: 1,
-    } });
+    } }];
     const expected = { reactions: [expect.objectContaining({ fz: expect.closeTo(1, 12), my: expect.closeTo(-a, 12) })] };
     expect.soft(await refusal(() => modelStore.solve3D(false, false, true)), 'linear at ' + a).toMatchObject(expected);
     expect.soft(await refusal(() => modelStore.solve3DAsync(false, false, true)), 'async linear at ' + a).toMatchObject(expected);
@@ -1302,7 +1313,7 @@ it('#2470 solves an inclined planar member with a vertical point load at its sup
   model.nodes.set(root, { ...model.nodes.get(root)!, y: 2 });
   model.nodes.set(tip, { ...model.nodes.get(tip)!, y: 5 });
   const force = 5;
-  model.loads.push({
+  model.loads = model.loads.concat({
     type: 'pointOnElement',
     data: { id: 1, elementId, a: 0, p: -force, angle: 0, isGlobal: true, caseId: 1 },
   });
@@ -1404,7 +1415,7 @@ it('#2470 solves a fixed-ended beam with a subnormal live line load', async () =
     { id: 1, name: '1.4D', factors: [{ caseId: 1, factor: 1.4 }] },
     { id: 2, name: '1.2D+1.6L', factors: [{ caseId: 1, factor: 1.2 }, { caseId: 2, factor: 1.6 }] });
   const live = { id: 2, elementId, qYI: 0, qYJ: 0, qZI: -Number.MIN_VALUE, qZJ: -Number.MIN_VALUE, caseId: 2 };
-  model.loads.push(
+  model.loads = model.loads.concat(
     { type: 'distributed3d', data: { ...live, id: 1, qZI: -5, qZJ: -5, caseId: 1 } },
     { type: 'distributed3d', data: live },
   );
@@ -1536,7 +1547,7 @@ it('#2543 refuses an incorrect pressure in a reference case used only for modal 
 it('#2471 detects a lost self-equilibrated line load in spatial analysis', async () => {
   const member = cantilever('3d');
   const model = modelStore.model;
-  model.loads.push({ type: 'distributed3d', data: {
+  model.loads = model.loads.concat({ type: 'distributed3d', data: {
     id: 1, elementId: member, qXI: 2, qXJ: -2, qYI: 0, qYJ: 0, qZI: 0, qZJ: 0, frame: 'global', caseId: 1,
   } });
   const paths = {
@@ -1587,10 +1598,10 @@ it.each([
   { method: 'active set', cut: true },
 ])('#2471 refuses a line lost during combination scaling ($method, cut member: $cut)', async ({ method, cut }) => {
   const member = cantilever('3d');
-  modelStore.model.loads.push({ type: 'distributed3d', data: {
+  modelStore.model.loads = modelStore.model.loads.concat({ type: 'distributed3d', data: {
     id: 1, elementId: member, qXI: 2, qXJ: -2, qYI: 0, qYJ: 0, qZI: 0, qZJ: 0, frame: 'global', caseId: 1,
   } });
-  if (cut) modelStore.model.loads.push({ type: 'pointOnElement3d', data: {
+  if (cut) modelStore.model.loads = modelStore.model.loads.concat({ type: 'pointOnElement3d', data: {
     id: 2, elementId: member, a: 0.5, px: 0, py: 0, pz: 0, my: 1, frame: 'global', caseId: 1,
   } });
   for (const { id } of [...modelStore.combinations]) modelStore.removeCombination(id);
@@ -2122,8 +2133,8 @@ it.each(['split', 'case'] as const)('#2586 retains opposing generated sources ac
   }
   const model = modelStore.model;
   const tip = base.nodeJ;
-  model.loads.push({ type: 'nodal3d', data: { id: 3, nodeId: tip, fx: 0, fy: 0, fz: -5, mx: 0, my: 0, mz: 0, caseId: 1 } });
-  for (const [id, q] of [[1, 2], [2, -2]] as const) model.loads.push({
+  model.loads = model.loads.concat({ type: 'nodal3d', data: { id: 3, nodeId: tip, fx: 0, fy: 0, fz: -5, mx: 0, my: 0, mz: 0, caseId: 1 } });
+  for (const [id, q] of [[1, 2], [2, -2]] as const) model.loads = model.loads.concat({
     type: 'distributed3d',
     data: { id, elementId: member, qYI: 0, qYJ: 0, qZI: q, qZJ: q, frame: 'global', caseId: source, generatedBy: 'inpres103-2018' },
   });

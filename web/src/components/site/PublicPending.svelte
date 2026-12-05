@@ -2,7 +2,7 @@
   import { tPublic as t } from '../../lib/i18n/store.svelte';
 
   let { kind, failed = false }: { kind: string; failed?: boolean } = $props();
-  const KEYS: Record<string, string> = { tools: 'landing.navTools', blog: 'landing.navBlog', paper: 'landing.navPaper' };
+  const KEYS: Record<string, string> = { tools: 'landing.navTools', blog: 'landing.navBlog', paper: 'landing.navPaper', map: 'landing.navMap' };
 </script>
 
 <div class="landing blog" aria-busy={!failed} data-public-pending>

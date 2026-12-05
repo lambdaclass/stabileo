@@ -20,6 +20,7 @@ import { cirsoc201Engine, Cirsoc201EngineUnavailable } from './cirsoc201-engine'
 import { computeColumnLayout, computeColumnCapacity, computeBiaxialCapacity } from '../../station-design-forces';
 import { checkTorsion2025, torsionTransverseMinimums, providedTorsionStirrups, resolveCage, secondaryShearFace, secondaryShearMinimumThreshold, secondaryShearSpacingShortfall, torsionShearReserve, torsionActivation, type CageResolution, type SecondaryLongitudinalLayout, type SecondaryShearFace, type SecondaryShearResolution, type StirrupDeclaration, type TorsionSectionEvidence } from '../../../codes/cirsoc201/torsion';
 
+import { reinforcementSheets } from '../../../features';
 import { REBAR_DB, rebarSpec } from './cirsoc201-rebar';
 
 export { REBAR_DB, type RebarSpec } from './cirsoc201-rebar';
@@ -328,7 +329,7 @@ interface EngineFlexureDesign {
 }
 
 /** The engine's least reinforcement for Mu (kN·m) under Nu (kN, + compression). */
-function engineFlexureDesign(
+export function engineFlexureDesign(
   edition: RegulationEdition, fc: number, fy: number, b: number, h: number, d: number, dPrime: number,
   Mu: number, Nu: number, flange?: { bf: number; hf: number }, allowCompressionSteel = true,
 ): EngineFlexureDesign {
@@ -370,6 +371,20 @@ function enforcePracticalFlexureLimit(result: FlexureResult): FlexureResult {
 export function checkFlexure(
   params: ConcreteDesignParams, Mu: number, Nu: number = 0, opts: FlexureOptions = {},
 ): FlexureResult {
+  return designFlexure(params, Mu, Nu, opts, false);
+}
+
+type SheetFlexureResult = FlexureResult & { AsCompReq?: number };
+
+export function checkSheetFlexure(
+  params: ConcreteDesignParams, Mu: number, Nu: number, flange?: FlexureOptions['flange'],
+): SheetFlexureResult {
+  return designFlexure(params, Mu, Nu, { edition: '2025', flange }, reinforcementSheets());
+}
+
+function designFlexure(
+  params: ConcreteDesignParams, Mu: number, Nu: number, opts: FlexureOptions, sheet: boolean,
+): SheetFlexureResult {
   const { fc, fy, cover, b, h, stirrupDia } = params;
   const edition = opts.edition ?? '2025';
   const steps: string[] = [];
@@ -450,18 +465,17 @@ export function checkFlexure(
     if (passes || design.kind === 'impossible' || rebar.dia === barDia) break;
     barDia = rebar.dia;
   }
-  /*
-   * The requirement reported is the one at the stated depth (the assumed bar, or the caller's):
-   * it is what a worked example prints, and it rises with the moment. The bars, and the verdict,
-   * are those of the last pass, at the depth the chosen bars give.
-   */
   const barsDesign = design;
-  ({ d, design } = first!);
+  const dPrime = sheet && rebarComp ? cover + (stirrupDia + rebarComp.dia / 2) / 1000 : dPrimeAssumed;
+  const requirement = sheet
+    ? { d: providedDepth, design: engineFlexureDesign(edition, fc, fy, b, h, providedDepth, dPrime, MuAbs, Nu, flange) }
+    : first!;
+  ({ d, design } = requirement);
   AsMin = minFlexuralSteelCm2(fc, fy, b, effectiveDepth(h, cover, stirrupDia, rebar.dia));
   AsDesign = design.kind === 'impossible' ? 0.10 * Ag * 1e4 : Math.max(design.As, AsMin);
   // "Needs compression steel" also when no singly-reinforced steel works at all (a footing reports it).
-  const isDoubly = barsDesign.kind !== 'singly' || rebarComp !== undefined;
-  { emissions.push(() => steps.push(`d (dimensionamiento) = ${(d * 100).toFixed(1)} cm, d' = ${(dPrimeAssumed * 100).toFixed(1)} cm`)); }
+  const isDoubly = (sheet && design.kind !== 'singly') || barsDesign.kind !== 'singly' || rebarComp !== undefined;
+  { emissions.push(() => steps.push(`d (dimensionamiento) = ${(d * 100).toFixed(1)} cm, d' = ${(dPrime * 100).toFixed(1)} cm`)); }
   { emissions.push(() => steps.push(`Mu = ${MuAbs.toFixed(2)} kN·m${Nu !== 0 ? `, Nu = ${Nu.toFixed(2)} kN (+ compresión)` : ''}`)); }
   { emissions.push(() => steps.push(`As,mín = ${AsMin.toFixed(2)} cm²`)); }
   if (design.kind === 'impossible') {
@@ -512,6 +526,7 @@ export function checkFlexure(
     steps,
     isDoublyReinforced: isDoubly,
     AsComp: rebarComp?.area,
+    ...(sheet && design.kind === 'doubly' ? { AsCompReq: design.AsComp } : {}),
     barsComp: rebarComp?.label,
     barCountComp: rebarComp?.count,
     barDiaComp: rebarComp?.dia,
@@ -525,13 +540,14 @@ export function checkFlexure(
 // spacing table, whose φVn reaches Vu with at least Av,min. It used to be 2005's
 // (1 + Nu/14Ag)·√f'c/6 with fy uncapped for Vs.
 
-type ShearOptions = { edition?: RegulationEdition; AsTensionCm2?: number; primaryBeamSpacing?: boolean };
+type ShearOptions = { effectiveDepth?: number; edition?: RegulationEdition; AsTensionCm2?: number; primaryBeamSpacing?: boolean };
 type ShearProvision = ({ legs: number } | { secondaryFace: SecondaryShearFace }) & { spacing?: number };
 
 export function checkShear(
   params: ConcreteDesignParams, Vu: number, Nu: number = 0, opts: ShearOptions = {},
+  provided?: { legs: number; spacing: number },
 ): ShearResult {
-  return evaluateShear(params, Vu, Nu, opts);
+  return evaluateShear(params, Vu, Nu, opts, provided);
 }
 
 function evaluateShear(
@@ -543,7 +559,7 @@ function evaluateShear(
   const edition = opts.edition ?? '2025';
   const steps: string[] = [];
   const emissions: Array<() => unknown> = [];
-  const d = secondary?.d ?? effectiveDepth(h, cover, stirrupDia, 16);
+  const d = secondary?.d ?? opts.effectiveDepth ?? effectiveDepth(h, cover, stirrupDia, 16);
   const VuAbs = Math.abs(Vu);
   const stirrupBar = rebarSpec(stirrupDia);
   const stirrupLabel = stirrupBar.label;
@@ -772,6 +788,7 @@ export function checkTorsion(
   params: ConcreteDesignParams, demand: ConcurrentSectionDemand, edition: Cirsoc201EditionLike = '2005',
   secondary?: SecondaryShearResolution,
   evidence?: TorsionSectionEvidence,
+  sectionDepth?: number,
 ): TorsionResult {
   const { b, h, cover, stirrupDia, fc } = params;
   const { Tu, Tcr, threshold, AtOverS, AlReq, neglect, refusal: sizingRefusal, Aoh, ph, fy, root } = sizeTorsionReinforcement(params, demand, edition);
@@ -791,7 +808,7 @@ export function checkTorsion(
 
   steps.push(`Aoh = ${(Aoh * 1e4).toFixed(1)} cm², ph = ${(ph * 100).toFixed(1)} cm`,
     `At/s,req = ${AtOverS.toFixed(2)} cm²/m (una rama)`, `Al,req = ${AlReq.toFixed(2)} cm² (longitudinal por torsión)`);
-  const d = effectiveDepth(h, cover, stirrupDia, 16);
+  const d = sectionDepth ?? effectiveDepth(h, cover, stirrupDia, 16);
   const combined = checkTorsion2025({
     b, h, d, dSecondary: secondary, cover, stirrupDiaMm: stirrupDia, sectionOnly: true,
     fc, fy: params.fy, fyt: params.fy, edition: editionCode(edition) === 2025 ? '2025' : '2005', demand, ...evidence,

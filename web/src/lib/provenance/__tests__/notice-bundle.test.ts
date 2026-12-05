@@ -1,16 +1,22 @@
 import { expect, it } from 'vitest';
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
 import { setImmediate } from 'node:timers/promises';
 import { readFileSync, rmSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { inflateRawSync } from 'node:zlib';
-import packed from 'virtual:result-change-packed';
-import { RESULT_CHANGES } from '../full-registry';
-import { REGISTRY_LOCALES } from '../registry';
-import { sharedBuild, SHARED_PLAIN_BUILD } from '../../utils/__tests__/shared-build';
+import { packResultChangeNotices } from '../../../../scripts/result-change-metadata.mjs';
+import { REGISTRY_LOCALES, type ResultChangeRegistry } from '../registry';
+import { readRegistry } from '../../../../scripts/result-changes/registry.mjs';
+import { sharedBuild, SHARED_PLAIN_BUILD, viteBuild } from '../../utils/__tests__/shared-build';
 
 const SHARED = sharedBuild(SHARED_PLAIN_BUILD);
+const source: ResultChangeRegistry = readRegistry();
+const RESULT_CHANGES = { ...source, changes: source.changes.map(({ quantities: _, ...record }) => record) };
+const { packed } = packResultChangeNotices(source);
+
+it('uses the production notice inventory for the build expectation', () => {
+  expect(RESULT_CHANGES.changes.some(change => change.id === 'plates-coarse-as-modelled-meshed'))
+    .toBe(true);
+});
 
 async function checkLazyNotices(initial: string, allProduct: string, changes: typeof RESULT_CHANGES.changes) {
   for (const change of changes) {
@@ -37,9 +43,7 @@ it('loads translated recheck notices outside the static app route closure', asyn
   const web = resolve(__dirname, '../../../../..', 'web');
   const out = SHARED ?? '.dist-recheck-notice';
   try {
-    if (!SHARED) await promisify(execFile)('npx', ['vite', 'build', '--manifest', '--outDir', out, '--emptyOutDir', '--logLevel', 'error'], {
-      cwd: web, timeout: 240_000, maxBuffer: 32 * 1024 * 1024,
-    });
+    if (!SHARED) await viteBuild(out, { manifest: true, timeout: 240_000 });
     type Chunk = { file: string; imports?: string[]; dynamicImports?: string[] };
     const manifest = JSON.parse(readFileSync(resolve(web, out, '.vite/manifest.json'), 'utf8')) as Record<string, Chunk>;
     const appKey = Object.keys(manifest).find(key => /^assets\/App-.*\.js$/.test(manifest[key].file));
@@ -76,3 +80,7 @@ it('loads translated recheck notices outside the static app route closure', asyn
     if (!SHARED) rmSync(resolve(web, out), { recursive: true, force: true });
   }
 }, 300_000);
+
+it('known wrong result: #2670 — the notice bundle retains every source record and translation', () => {
+  expect(JSON.parse(inflateRawSync(Buffer.from(packed, 'base64')).toString('utf8'))).toEqual(RESULT_CHANGES);
+});

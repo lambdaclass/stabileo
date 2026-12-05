@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const MERGED = { 'N. Cyprus': 'CY', Somaliland: 'SO' };
+const MERGED = { 'N. Cyprus': 'CY', Somaliland: 'SO', 'Falkland Is.': 'AR' };
 const SKIP = new Set(['AQ']);
 const round = (v) => Math.round(v * 10) / 10;
 
@@ -50,6 +50,6 @@ for (const feature of source.features) {
 }
 
 const out = Object.fromEntries(Object.keys(world).sort().map((k) => [k, { c: world[k].c, r: world[k].r }]));
-const target = fileURLToPath(new URL('../src/admin/map/world-110m.json', import.meta.url));
+const target = fileURLToPath(new URL('../src/lib/world-map/world-110m.json', import.meta.url));
 writeFileSync(target, JSON.stringify(out) + '\n');
 console.log(`${Object.keys(out).length} countries → ${target}`);

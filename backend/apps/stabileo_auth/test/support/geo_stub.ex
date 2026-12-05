@@ -1,5 +1,5 @@
 defmodule StabileoAuth.GeoStub do
-  @moduledoc "Stands in for the MMDB database: two documentation addresses with a place, any other none."
+  @moduledoc "Stands in for the MMDB database: a few documentation addresses with a place, any other none."
 
   @behaviour StabileoAuth.Geo
 
@@ -9,6 +9,9 @@ defmodule StabileoAuth.GeoStub do
 
   def lookup("203.0.113.8"),
     do: %{country: "AR", region: "Buenos Aires", city: "La Plata", lat: -34.92, lon: -57.95}
+
+  def lookup("203.0.113.10"),
+    do: %{country: "FK", region: nil, city: "Stanley", lat: -51.69, lon: -57.86}
 
   def lookup("198.51.100.4"), do: %{country: "US", region: nil, city: nil, lat: nil, lon: nil}
   def lookup(_ip), do: nil

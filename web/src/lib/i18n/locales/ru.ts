@@ -1,6 +1,12 @@
 import type { Translations } from '../types';
 
 const ru: Translations = {
+  'project.adoptedReinforcementIgnored': "Эта версия игнорирует сохранённое в проекте принятое армирование и использует расчётное армирование.",
+  'wall.tensionRequiresBarLayout': "Для проверки растяжения с изгибом требуется схема расположения вертикальных стержней.",
+  'wall.boundaryBarCount': "Введите целое неотрицательное число граничных стержней на каждом конце стены.",
+  'wall.boundaryOverlap': "Граничные стержни двух концов стены перекрываются. Уменьшите число или диаметр граничных стержней либо проверьте длину стены.",
+  'wall.tensionAtOpenings': "Для проверки растяжения у проёма нужны сечение нетто и проходящая через него непрерывная арматура.",
+  'wall.tensionShearEdition': "Проверка стены на совместное действие растяжения и сдвига по редакции {edition} недоступна.",
   'svc.planeMagnitudeUnsupported': "Плоский расчёт не поддерживает сочетания ABS и SRSS. Используйте для них пространственный расчёт.",
   'material.custom.fyExceedsFu': "Предел текучести fy не должен превышать сохраняемый предел прочности fu.",
   'whatif.resp.deltaBound': "Верхняя граница перемещения узла",
@@ -110,6 +116,9 @@ const ru: Translations = {
   'svc.accountingSweep': "Расчёт отклонён. Дуга края плиты {plate} в расчётной модели проходит иначе. Заданная площадь {entered}, собранная площадь {assembled}.",
   'svc.accountingShellEdits': "Нельзя перестроить сетку плиты {plate}, поскольку будет потеряно смещение или изменение кривизны оболочки.",
   "plates.remeshAmbiguousSweep": "Дуга криволинейной границы {name} задана неоднозначно. Перед перестроением сетки проверьте промежуточную точку и криволинейные стержни между концами дуги.",
+  "loadPlan.warning.replacedDefinitions": "План заменит созданные им определения нагрузок на перекрытия в количестве {n}.",
+  "loadPlan.warning.independentLoadsKept": "План сохранит нагрузки, созданные другими инструментами в затронутых загружениях. Их количество — {n}.",
+  "plates.meshFieldsKept": "Сетка {names} сохранена. При её удалении или замене будет потеряна нагрузка либо изменится материал, толщина, смещение или кривизна ячейки.",
   "plates.remeshShellEdits": "Сетку {name} нельзя заменить, поскольку изменения смещения или кривизны оболочечных элементов нельзя перенести точно.",
   'loadPlan.gravity.coveragePrecision': "Координаты покрытия оболочками выходят за пределы поддерживаемой точности интервалов на стержнях.",
   'loadPlan.gravity.roundedRoofBoundary': "Округление координат середины стержня {id} меняет результат проверки, перекрывает ли его край крыши. Исправьте геометрию стержня или крыши либо задайте нагрузки вручную.",
@@ -2907,10 +2916,8 @@ const ru: Translations = {
   'pro.unknown': 'Неизвестно',
 
   // ─── PRO: Shell ───
-  'pro.nPlatesQuads': '{plates} пластин, {quads} четырёхугольников',
   'pro.plateTriDKT': 'Треугольная пластина (DKT)',
   'pro.quadMITC4': 'Четырёхугольник MITC4',
-  'pro.meshGenerator': 'Генератор сетки',
   'pro.meshHint': 'Задайте 4 угловых узла (против часовой стрелки) и NxM разбиений. Промежуточные узлы и четырёхугольники создаются автоматически.',
   'pro.corners': 'Углы',
   'pro.subdivisions': 'Разбиения',
@@ -3603,6 +3610,7 @@ const ru: Translations = {
   'design.error.noConcreteMembersMixed': '{code} found no checkable member: {steel} steel and {other} with no usable section or material.',
   'design.error.nothingChecked': '{code} не проверил ни одного элемента для этой модели.',
   'design.error.allLocked': 'Every member chosen is locked: there is nothing to design.',
+  'design.error.runSuperseded': 'Пока этот подбор был приостановлен, запущен другой подбор или изменена модель, поэтому он остановлен без отчёта. Запустите его снова.',
   'design.error.emptySelection': 'Выберите хотя бы один элемент для подбора.',
 
   // ─── PR20 i18n pass: design.* keys, English pending translation ───

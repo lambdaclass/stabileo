@@ -484,7 +484,7 @@ describe('against real corpus files', () => {
       await open();
       const fingerprintWith = (ends: Array<[number, number]>) => {
         const base = modelStore.loads.filter((l) => (l.data as { id: number }).id < 1_000_000);
-        modelStore.loads.splice(0, modelStore.loads.length, ...base, ...ends.map(([qZI, qZJ], i) => ({
+        (modelStore.loads as typeof modelStore.loads[number][]).splice(0, modelStore.loads.length, ...base, ...ends.map(([qZI, qZJ], i) => ({
           type: 'distributed3d', data: { id: 1_000_000 + i, elementId: 1, qYI: 0, qYJ: 0, qZI, qZJ, caseId: 1 },
         }) as never));
         return modelFingerprint();

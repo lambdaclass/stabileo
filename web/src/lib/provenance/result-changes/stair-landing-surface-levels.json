@@ -1,0 +1,51 @@
+{
+  "id": "stair-landing-surface-levels",
+  "date": "2026-11-29",
+  "prs": [
+    2670
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "concreteMembers"
+    ]
+  },
+  "title": {
+    "en": "Landing surface elevations",
+    "es": "Cotas de la superficie de los descansos",
+    "pt": "Cotas da superfície dos patamares",
+    "de": "Höhen der Podestoberflächen",
+    "fr": "Altitudes des surfaces des paliers",
+    "tr": "Sahanlık üst kotları",
+    "zh": "楼梯平台顶面标高",
+    "hu": "Pihenők felső szintje",
+    "ar": "مناسيب أسطح البسطات",
+    "hi": "सीढ़ी की लैंडिंग के ऊपरी तल का स्तर",
+    "id": "Elevasi permukaan bordes",
+    "it": "Quote delle superfici dei pianerottoli",
+    "ja": "踊り場上面の標高",
+    "ko": "계단참 상면 표고",
+    "ru": "Отметки верхней поверхности площадок"
+  },
+  "explanation": {
+    "en": "Regenerate stair drawings to show the actual landing surfaces.",
+    "es": "Regenere los planos de escalera para mostrar la superficie de los descansos.",
+    "pt": "Gere novamente os desenhos de escadas com as superfícies dos patamares.",
+    "de": "Treppenzeichnungen mit den tatsächlichen Podestoberflächen neu erstellen.",
+    "fr": "Régénérez les plans des escaliers avec les surfaces réelles des paliers.",
+    "tr": "Sahanlıkların gerçek üst kotları için merdiven çizimlerini yenileyin.",
+    "zh": "重新生成楼梯图以显示平台实际顶面标高。",
+    "hu": "Készítse újra a lépcsőrajzokat a pihenők tényleges felső szintjével.",
+    "ar": "أعد إنشاء رسومات الدرج لإظهار أسطح البسطات الفعلية.",
+    "hi": "लैंडिंग का वास्तविक ऊपरी स्तर दिखाने के लिए सीढ़ी का चित्र दोबारा बनाएँ।",
+    "id": "Buat ulang gambar tangga agar elevasi permukaan bordes sesuai.",
+    "it": "Rigenerare i disegni delle scale con le quote effettive dei pianerottoli.",
+    "ja": "踊り場の実際の上面標高を示すよう階段図を再作成してください。",
+    "ko": "실제 계단참 상면 표고가 표시되도록 계단 도면을 다시 생성하세요.",
+    "ru": "Обновите чертежи лестниц с фактическими отметками поверхности площадок."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-stair-landing-surface-levels.md",
+    "heading": "Landing surface elevations"
+  }
+}

@@ -5,7 +5,8 @@ defmodule StabileoAuth.Application do
 
   @impl true
   def start(_type, _args) do
-    Supervisor.start_link(StabileoAuth.Geo.child_specs() ++ institution_sync(),
+    Supervisor.start_link(
+      StabileoAuth.Geo.child_specs() ++ [StabileoAuth.Community] ++ institution_sync(),
       strategy: :one_for_one,
       name: StabileoAuth.Supervisor
     )

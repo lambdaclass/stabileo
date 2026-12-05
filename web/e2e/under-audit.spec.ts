@@ -1,6 +1,35 @@
+import { BUILD_FEATURES } from './build-features';
 import { dwellingFloorLoads } from './load-generator-inputs';
 import { test, expect, loadModel, alSection, designAll, designPlace, open3D } from './fixtures';
 import type { DedalFile } from '../src/lib/store/file';
+
+test('@smoke known wrong result: #2670 reopening the same load with and without generator provenance updates the main notice', async ({ pro: page }) => {
+  await loadModel(page, 'rc-design-qa-8');
+  await page.getByTestId('pr-stage-model').click();
+  if (await page.getByTestId('pro-panel-close').isVisible()) await page.getByTestId('pro-panel-close').click();
+  const manual: DedalFile = JSON.parse(await page.evaluate(() => window.__stabileo.serializeProject()));
+  const generated = structuredClone(manual);
+  Object.assign(generated.snapshot.loads[0]!.data, { generatedBy: 'cirsoc' });
+  const notice = BUILD_FEATURES.proPlatesUnified
+    ? page.getByTestId('containment-row').and(page.locator('[data-kind="underReview"]'))
+    : page.locator('main + p[data-testid="under-audit-notice"]');
+  await expect(notice).toHaveCount(0);
+  const reopen = async (file: DedalFile) => {
+    expect(await page.evaluate(project => window.__stabileoActions.loadProject(project), { ...file })).toBe(true);
+  };
+  await reopen(generated);
+  if (BUILD_FEATURES.proPlatesUnified) {
+    const toggle = page.getByTestId('containment-toggle');
+    await expect(toggle).toBeVisible();
+    if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
+  }
+  await expect(notice).toHaveCount(1);
+  await expect(notice).toBeVisible();
+  await expect(notice).toContainText(/(?:check|verify) these results independently/i);
+  await expect(notice.getByRole('link')).toHaveAttribute('href', 'https://github.com/lambdaclass/stabileo/blob/main/docs/under-audit.md');
+  await reopen(manual);
+  await expect(notice).toHaveCount(0);
+});
 
 for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }, { width: 820, height: 1180 }]) {
   test(`@smoke known wrong result: #2228 RC results independently trigger the main-view notice at ${viewport.width}px`, async ({ pro: page }) => {

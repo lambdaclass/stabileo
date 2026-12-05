@@ -18,47 +18,40 @@
   import { toQ, unitQ } from '../../lib/store/display-units.svelte';
   import { te } from '../../lib/i18n/engine-text';
   import {
-    DEAD_TABLE_2025, findDeadEntry, deadComponentLoad, checkPartitionAllowance,
+    DEAD_TABLE_2025, findDeadEntry, checkPartitionAllowance,
     type DeadGroup,
   } from '../../lib/codes/cirsoc101/dead-loads';
   // A row, as the dialog holds it (`auto-loads-sections.ts`).
+  import { resolveDeadRow } from './dead-row';
+  import { totalDeadPressure } from '../../lib/engine/loads/load-plan';
   import type { DeadRow } from './auto-loads-sections';
 
   interface Props {
     rows: DeadRow[];
     /** The unreduced Lo of the chosen occupancy, for the §3.1.4 check. */
-    liveLo: number;
+    liveLo: number | null;
     /**
      * The §4.3.2 partition live load the floor takes, kN/m² (0: none). It is a live load and is
      * entered with the live load; here it only counts toward what §3.1.4 asks for.
      */
     liveAllowance?: number;
+    /**
+     * CIRSOC 101's Tabla 3.1 to build from, with its §3.1.4 partition check. Off under another
+     * family's loads code: its rows are typed, and the table and the check are CIRSOC's.
+     */
+    catalogue?: boolean;
+    /** What to say in place of the table, under another family. */
+    codeHint?: string | null;
   }
-  let { rows = $bindable(), liveLo, liveAllowance = 0 }: Props = $props();
+  let { rows = $bindable(), liveLo, liveAllowance = 0, catalogue: offeredCatalogue = true, codeHint: alternateHint = null }: Props = $props();
+  const catalogue = $derived(!__PUBLIC_FEATURES__.proPlatesUnified || offeredCatalogue);
+  const codeHint = $derived(__PUBLIC_FEATURES__.proPlatesUnified ? alternateHint : null);
 
   const GROUPS: DeadGroup[] = ['ceiling', 'roof', 'concrete', 'floor', 'partition', 'glazing'];
 
-  /** What one row contributes, and anything that has to be said with it. */
-  function resolve(row: DeadRow) {
-    if (row.entryKey === null) {
-      return { q: row.q, labelKey: 'loads.dead.custom', notes: [], error: null, perVolume: false, battens: false };
-    }
-    const entry = findDeadEntry(row.entryKey);
-    if (!entry) {
-      return { q: 0, labelKey: 'loads.dead.custom', notes: [], error: null, perVolume: false, battens: false };
-    }
-    const r = deadComponentLoad(entry, { thicknessM: row.thickness, onBattens: row.onBattens });
-    return {
-      q: r.qKNm2, labelKey: entry.labelKey, notes: r.notes, error: r.error ?? null,
-      perVolume: entry.areaKNm2 === null, battens: !!entry.battenDeduction,
-    };
-  }
-
-  const resolved = $derived(rows.map(resolve));
-  const partitionQ = $derived(
-    rows.reduce((s, row, i) => s + (row.isPartition ? resolved[i].q : 0), 0),
-  );
-  const partition = $derived(checkPartitionAllowance(liveLo, partitionQ, liveAllowance));
+  const resolved = $derived(rows.map(resolveDeadRow));
+  const partitionQ = $derived(totalDeadPressure(resolved.filter((_, i) => rows[i]?.isPartition).map(r => r.component)));
+  const partition = $derived(partitionQ === null || liveLo === null ? null : checkPartitionAllowance(liveLo, partitionQ, liveAllowance));
   /** Typed rows are assumptions and the panel says so once, not per row. */
   const anyAssumed = $derived(rows.some((r) => r.entryKey === null));
 
@@ -92,7 +85,7 @@
   {#each rows as row, i (row)}
     {@const r = resolved[i]}
     <div class="dl-row" data-testid="dead-row">
-      <span class="dl-label">{t(r.labelKey)}</span>
+      <span class="dl-label">{t(r.component.labelKey)}</span>
       {#if row.entryKey === null}
         <span class="dl-qty"><QuantityInput bind:value={rows[i].q} quantity="areaLoad" min={0} cls="dl-num" testid="dead-q" ariaLabel={t('loads.dead.custom')} /></span>
       {:else}
@@ -103,13 +96,15 @@
                      cls="dl-num" testid="dead-thickness" ariaLabel={t('loads.dead.thickness')} title={t('loads.dead.thickness')} />
             </label>
           {/if}
-          <span class="dl-value" data-testid="dead-value">{toQ(r.q, 'areaLoad').toFixed(3)} {unitQ('areaLoad')}</span>
+          {#if r.component.q !== null}<span class="dl-value" data-testid="dead-value">{toQ(r.component.q, 'areaLoad').toFixed(3)} {unitQ('areaLoad')}</span>{/if}
         </span>
       {/if}
-      <label class="dl-inline dl-part">
-        <input type="checkbox" bind:checked={rows[i].isPartition} data-testid="dead-is-partition" />
-        {t('autoLoad.isPartition')}
-      </label>
+      {#if catalogue}
+        <label class="dl-inline dl-part">
+          <input type="checkbox" bind:checked={rows[i].isPartition} data-testid="dead-is-partition" />
+          {t('autoLoad.isPartition')}
+        </label>
+      {:else}<span></span>{/if}
       <button class="dl-del" onclick={() => remove(i)} title={t('loads.dead.remove')}
               aria-label={t('loads.dead.remove')}>&#10005;</button>
     </div>
@@ -122,12 +117,14 @@
     {#each r.notes as n (n.key)}
       <div class="dl-note">{te(n)}</div>
     {/each}
-    {#if r.error}
-      <div class="dl-err" data-testid="dead-error">{te(r.error)}</div>
+    {#if r.component.error}
+      <div class="dl-err" data-testid="dead-error">{te(r.component.error)}</div>
     {/if}
   {/each}
 
+  {#if codeHint}<div class="dl-note" data-testid="dead-code-hint">{codeHint}</div>{/if}
   <div class="dl-add">
+    {#if catalogue}
     <select bind:value={addKey} class="dl-select" data-testid="dead-picker">
       <option value="">{t('loads.dead.title')}…</option>
       {#each GROUPS as g (g)}
@@ -143,6 +140,7 @@
     </select>
     <button class="al-btn-sm" onclick={addFromTable} disabled={!addKey}
             data-testid="dead-add-table">{t('loads.dead.addFromTable')}</button>
+    {/if}
     <button class="al-btn-sm" onclick={addCustom}
             data-testid="dead-add-custom">{t('loads.dead.addCustom')}</button>
   </div>
@@ -157,9 +155,11 @@
     as nothing at all, which is why it is checked rather than looked for. The §4.3.2
     partition live load, set in the live pane, counts toward it.
   -->
-  <div class="dl-part-check" class:warn={partition.missing} data-testid="dead-partition-check">
-    {te(partition.message)}
-  </div>
+  {#if catalogue && partition}
+    <div class="dl-part-check" class:warn={partition.missing} data-testid="dead-partition-check">
+      {te(partition.message)}
+    </div>
+  {/if}
 </div>
 
 <style>

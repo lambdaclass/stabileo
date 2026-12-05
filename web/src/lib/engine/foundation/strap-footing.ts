@@ -1,31 +1,4 @@
-/**
- * A footing balanced by strap beams to other footings.
- *
- * A footing at a property line is set off its column, and a column fixed at its foot brings a
- * moment down to it; on its own, its bearing carries both. Tied by a strap beam (stiff enough to
- * turn the pair as one) to a footing further on, what lies along the strap goes into it. With P1
- * the column, a the offset of the footing's centre along the strap, w the column's moment about
- * the strap's cross axis (as the shift it gives the load, kN·m) and L the distance to the
- * partner's column, moments about the column give the strap's end force
- *
- *   V = (P1 · a + |w|) / (L − a),
- *
- * the footing's reaction R1 = P1 + ΣV, and the partner relieved by (P1 · a − |w|) / (L − a). The
- * moment's sign is the design's to envelope (it checks both): the footing takes the larger
- * reaction and its partner the smaller relief. The strap carries M = P1 · a + |w| at the column.
- * Without a moment this is the classical R1 = P1 · L / (L − a), R2 = P2 − P1 · a / (L − a).
- *
- * Straps in two directions take the whole offset and moment, and the footing is checked centred;
- * straps along one line take what lies along it, and the rest stays with the footing. With more
- * than two, the two that frame the footing best are read: the one the offset points to most, and
- * the one most square to it. All of it is linear in the loads, so it holds case by case and
- * combination by combination.
- *
- * A strip under a basement wall propped at its head by a floor balances its offset across the
- * same way, the wall and the floor being the strap: P·e and the wall foot's moment across are a
- * couple between the foot and the floor, and the strip is checked centred across, under its
- * load alone (`Footing.balanced`).
- */
+import { EngineMessageError, msg } from '../../codes/message';
 import type { Footing } from '../../model/footing';
 import type { CaseReaction, CombinationReaction, FootingNode, NodeReactions } from '../detailing/run-footing-design';
 
@@ -58,7 +31,7 @@ export interface StrapAdjusted {
   straps: StrapReading[];
   balanced: BalancedReading[];
   /** Straps that cannot be read: the partner missing, or the offset pointing away from it. */
-  refused: Array<{ footingId: number; reason: 'noPartner' | 'offsetNotTowardPartner' }>;
+  refused: Array<{ footingId: number; reason: 'noPartner' | 'offsetNotTowardPartner' | 'coupledGeometry' }>;
 }
 
 type V2 = { x: number; y: number };
@@ -73,6 +46,40 @@ function decompose(v: V2, basis: readonly V2[]): { c: number[]; rest: V2 } {
   }
   const [u, w] = basis as [V2, V2], det = cross(u, w);
   return { c: [cross(v, w) / det, cross(u, v) / det], rest: { x: 0, y: 0 } };
+}
+
+export function strapDependencyOrder<K>(partners: ReadonlyMap<K, readonly K[]>) {
+  const incoming = new Map([...partners.keys()].map(key => [key, 0]));
+  for (const destinations of partners.values()) {
+    for (const key of destinations) if (incoming.has(key)) incoming.set(key, incoming.get(key)! + 1);
+  }
+  const ordered = [...incoming].filter(([, count]) => count === 0).map(([key]) => key);
+  for (const key of ordered) {
+    incoming.delete(key);
+    for (const next of partners.get(key)!) {
+      const count = incoming.get(next);
+      if (count === undefined) continue;
+      incoming.set(next, count - 1);
+      if (count === 1) ordered.push(next);
+    }
+  }
+  return { ordered, blocked: [...incoming.keys()] };
+}
+
+export function strapBearingShare(along: readonly number[], lengths: readonly number[]) {
+  return 1 - along.reduce((sum, e, i) => sum + e / lengths[i]!, 0);
+}
+
+export function strapForces(P: number, along: readonly number[], w: readonly number[], L: readonly number[]) {
+  const share = strapBearingShare(along, L);
+  if (!(share > 0) || along.length !== L.length || w.length !== L.length || !Number.isFinite(P)
+    || L.some((length, i) => !(length > 0) || !Number.isFinite(length) || !Number.isFinite(along[i]) || !Number.isFinite(w[i]))) {
+    throw new EngineMessageError(msg('footing.run.strapGeometry'));
+  }
+  const bearing = (P - w.reduce((sum, moment, i) => sum + moment / L[i]!, 0)) / share;
+  const force = L.map((length, i) => (bearing * along[i]! - w[i]!) / length);
+  const moment = force.map((transfer, i) => transfer * (L[i]! - along[i]!));
+  return { force, relief: force, moment };
 }
 
 export function strapAdjust(footings: readonly Footing[], nodes: ReadonlyMap<number, FootingNode>, reactions: ReadonlyMap<number, NodeReactions>): StrapAdjusted {
@@ -108,7 +115,12 @@ export function strapAdjust(footings: readonly Footing[], nodes: ReadonlyMap<num
     out.balanced.push({ footingId: f.id, e, length: f.B, m, ...(f.balanced.height ? { h: m / f.balanced.height } : {}), combinationName: name });
   }
 
-  for (const f of footings) {
+  const byId = new Map(footings.map(f => [f.id, f]));
+  const dependencies = new Map(footings.map(f => [f.id, (f.straps ?? []).map(s => s.toFootingId)]));
+  const { ordered, blocked } = strapDependencyOrder(dependencies);
+  for (const footingId of blocked) out.refused.push({ footingId, reason: 'coupledGeometry' });
+  for (const id of ordered) {
+    const f = byId.get(id)!;
     const list = f.straps ?? [];
     if (!list.length) continue;
     const a = nodes.get(f.nodeId);
@@ -119,7 +131,7 @@ export function strapAdjust(footings: readonly Footing[], nodes: ReadonlyMap<num
     const offLen = Math.hypot(off.x, off.y);
     const usable: Array<{ partner: Footing; node: number; u: V2; L: number }> = [];
     for (const s of list) {
-      const g = footings.find((x) => x.id === s.toFootingId);
+      const g = byId.get(s.toFootingId);
       const node = s.nodeId ?? g?.nodeId;
       const b = node !== undefined ? nodes.get(node) : undefined;
       const L = b ? Math.hypot(b.x - a.x, b.y - a.y) : 0;
@@ -134,41 +146,47 @@ export function strapAdjust(footings: readonly Footing[], nodes: ReadonlyMap<num
     const pair = second ? [first, second] : [first];
     const basis = pair.map((p) => p.u);
     const along = decompose(off, basis);
-    if (along.c.some((c, k) => c >= pair[k]!.L)) { out.refused.push({ footingId: f.id, reason: 'offsetNotTowardPartner' }); continue; }
+    const lengths = pair.map(p => p.L);
+    if (along.c.some((c, k) => c >= lengths[k]!) || !(strapBearingShare(along.c, lengths) > 0)) { out.refused.push({ footingId: f.id, reason: 'offsetNotTowardPartner' }); continue; }
     // What stays with the footing: the offset off the straps' line, in its own axes.
     replace(f.id, { eccentricityB: along.rest.x * ct + along.rest.y * st, eccentricityL: -along.rest.x * st + along.rest.y * ct });
 
     // One reaction (a combination or a case) through the straps: the footing's, and each partner's change.
     const through = <R extends CombinationReaction | CaseReaction>(c: R) => {
-      const P = Math.abs(c.fz), sg = c.fz < 0 ? -1 : 1;
-      // The moments as the shift they give the load: my along x, mx along y.
-      const w = decompose({ x: c.my, y: c.mx }, basis);
-      const force = pair.map((p, k) => (Math.abs(P * along.c[k]!) + Math.abs(w.c[k]!)) / (p.L - along.c[k]!));
-      const relief = pair.map((p, k) => (P * along.c[k]! - Math.abs(w.c[k]!)) / (p.L - along.c[k]!));
-      const moment = pair.map((_, k) => Math.abs(P * along.c[k]!) + Math.abs(w.c[k]!));
-      return { own: { ...c, fz: sg * (P + force.reduce((s, x) => s + x, 0)), mx: w.rest.y, my: w.rest.x }, force, relief, moment, sg, P };
+      const w = decompose({ x: -c.my, y: c.mx }, basis);
+      const { force, moment } = strapForces(c.fz, along.c, w.c, lengths);
+      return { own: { ...c, fz: c.fz + force.reduce((sum, x) => sum + x, 0), mx: w.rest.y, my: -w.rest.x },
+        force, moment, P: c.fz };
     };
-    const r1 = reactions.get(f.nodeId);
+    const r1 = out.reactions.get(f.nodeId);
     if (!r1) continue;
+    if (pair.some(p => {
+      const r = out.reactions.get(p.node);
+      return !r || r1.factored.some(c => !r.factored.some(q => q.combinationId === c.combinationId))
+        || r1.cases?.some(c => !r.cases?.some(q => q.caseId === c.caseId));
+    })) {
+      for (const footingId of [f.id, ...pair.map(p => p.partner.id)]) out.refused.push({ footingId, reason: 'noPartner' });
+      continue;
+    }
     const fact = r1.factored.map(through), cases = r1.cases?.map(through);
     out.reactions.set(f.nodeId, { factored: fact.map((x) => x.own), ...(cases ? { cases: cases.map((x) => x.own) } : {}) });
     pair.forEach((p, k) => {
       const r2 = out.reactions.get(p.node);
       if (!r2) return;
       out.reactions.set(p.node, {
-        factored: r2.factored.map((c) => { const x = fact.find((q) => q.own.combinationId === c.combinationId); return x ? { ...c, fz: c.fz - x.sg * x.relief[k]! } : c; }),
-        ...(r2.cases ? { cases: r2.cases.map((c) => { const x = cases?.find((q) => q.own.caseId === c.caseId); return x ? { ...c, fz: c.fz - x.sg * x.relief[k]! } : c; }) } : {}),
+        factored: r2.factored.map((c) => { const x = fact.find((q) => q.own.combinationId === c.combinationId); return x ? { ...c, fz: c.fz - x.force[k]! } : c; }),
+        ...(r2.cases ? { cases: r2.cases.map((c) => { const x = cases?.find((q) => q.own.caseId === c.caseId); return x ? { ...c, fz: c.fz - x.force[k]! } : c; }) } : {}),
       });
     });
-    const gov = fact.reduce((m, x) => (x.P > m.P ? x : m), fact[0]!);
+    const gov = fact.reduce((m, x) => (Math.abs(x.own.fz) > Math.abs(m.own.fz) ? x : m), fact[0]!);
     pair.forEach((p, k) => {
       // The strap's own demand is its worst combination, which need not be the footing's.
-      const worst = fact.reduce((m, x) => (x.moment[k]! > m.moment[k]! ? x : m), fact[0]!);
+      const worst = fact.reduce((m, x) => (Math.abs(x.moment[k]!) > Math.abs(m.moment[k]!) ? x : m), fact[0]!);
       out.straps.push({
         footingId: f.id, partnerId: p.partner.id, partnerNodeId: p.node, L: p.L, e: along.c[k]!, bothWays: pair.length === 2,
-        factor: gov && gov.P > 0 ? Math.abs(gov.own.fz) / gov.P : 1,
-        M: worst?.moment[k] ?? 0, V: worst?.force[k] ?? 0, combinationName: worst?.own.combinationName ?? null,
-        relief: gov?.relief[k] ?? 0,
+        factor: gov && gov.P !== 0 ? Math.abs(gov.own.fz / gov.P) : 1,
+        M: Math.abs(worst?.moment[k] ?? 0), V: Math.abs(worst?.force[k] ?? 0), combinationName: worst?.own.combinationName ?? null,
+        relief: gov ? Math.sign(gov.P) * gov.force[k]! : 0,
       });
     });
   }

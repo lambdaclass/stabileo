@@ -1,0 +1,51 @@
+{
+  "id": "footing-strip-preload",
+  "date": "2026-11-29",
+  "prs": [
+    2670
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "footings"
+    ]
+  },
+  "title": {
+    "en": "Flexible footing strips after soil lift-off",
+    "es": "Bandas de fundación flexibles con despegue",
+    "pt": "Faixas de fundação flexíveis após descolamento",
+    "de": "Flexible Fundamentstreifen bei Abheben",
+    "fr": "Bandes de fondation flexibles après décollement",
+    "tr": "Zeminden ayrılan esnek temel şeritleri",
+    "zh": "脱离地基的柔性基础条带",
+    "hu": "Elváló rugalmas alapsávok",
+    "ar": "شرائح الأساس المرنة بعد الانفصال",
+    "hi": "मिट्टी से उठी लचीली नींव पट्टियाँ",
+    "id": "Jalur fondasi fleksibel setelah terangkat",
+    "it": "Strisce di fondazione flessibili con distacco",
+    "ja": "地盤から浮き上がる柔な基礎帯",
+    "ko": "지반에서 들뜬 유연 기초 띠",
+    "ru": "Гибкие полосы фундамента при отрыве"
+  },
+  "explanation": {
+    "en": "Recheck soil pressure, bending and shear in flexible footing strips with partial ground contact.",
+    "es": "Revisá presión, flexión y corte en las bandas flexibles con contacto parcial.",
+    "pt": "Reveja pressão, flexão e cortante nas faixas flexíveis com contato parcial.",
+    "de": "Bei Teilkontakt Bodenpressung, Momente und Querkräfte der flexiblen Fundamentstreifen prüfen.",
+    "fr": "Revérifiez pressions, moments et efforts tranchants des bandes flexibles en contact partiel.",
+    "tr": "Kısmi temaslı esnek temel şeritlerinde basınç, moment ve kesmeyi yeniden kontrol edin.",
+    "zh": "复核部分接触地基的柔性基础条带的土压力、弯矩和剪力。",
+    "hu": "Részleges talajkapcsolatnál ellenőrizze újra a rugalmas alapsáv talpnyomását, nyomatékát és nyíróerejét.",
+    "ar": "راجع ضغط التربة والعزم والقص لشرائح الأساس المرنة ذات التلامس الجزئي.",
+    "hi": "आंशिक संपर्क वाली लचीली नींव पट्टियों में मिट्टी का दबाव, आघूर्ण और कतरनी फिर जाँचें।",
+    "id": "Periksa kembali tekanan tanah, lentur dan geser jalur fondasi fleksibel dengan kontak parsial.",
+    "it": "Ricontrollare pressione, flessione e taglio nelle strisce flessibili con contatto parziale.",
+    "ja": "部分接触する柔な基礎帯の地盤反力、曲げ、せん断を再確認してください。",
+    "ko": "부분 접촉하는 유연 기초 띠의 지압, 휨 및 전단을 다시 확인하세요.",
+    "ru": "Перепроверьте давление грунта, моменты и поперечные силы в гибких полосах фундамента с частичным контактом."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-footing-strip-preload.md",
+    "heading": "Flexible footing strips after soil lift-off"
+  }
+}

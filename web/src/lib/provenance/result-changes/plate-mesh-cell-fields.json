@@ -1,0 +1,49 @@
+{
+  "id": "plate-mesh-cell-fields",
+  "date": "2026-11-28",
+  "prs": [],
+  "area": "analysis",
+  "when": {
+    "all": [
+      "physicalPlateCellFields"
+    ]
+  },
+  "title": {
+    "en": "Preserve cell loads and stiffness when editing a plate mesh",
+    "es": "Conservar las cargas y la rigidez de las celdas al editar la malla de una placa",
+    "fr": "Conserver les charges et la rigidité des mailles lors de la modification du maillage d’une plaque",
+    "de": "Zelllasten und Steifigkeiten beim Bearbeiten eines Plattennetzes erhalten",
+    "pt": "Preservar cargas e rigidez das células ao editar a malha de uma placa",
+    "hu": "A cellaterhek és merevségek megőrzése a lemezháló szerkesztésekor",
+    "tr": "Plak ağı düzenlenirken hücre yükleri ve rijitlikleri korunur",
+    "zh": "编辑板网格时保留单元荷载和刚度",
+    "ar": "أحمال خلايا شبكة البلاطة وصلابتها",
+    "hi": "प्लेट जाल कोशिकाओं के भार और कठोरता",
+    "id": "Beban dan kekakuan sel mesh pelat",
+    "it": "Carichi e rigidezze delle celle di piastra",
+    "ja": "プレート要素の荷重と剛性",
+    "ko": "판 요소의 하중 및 강성",
+    "ru": "Нагрузки и жёсткость ячеек плиты"
+  },
+  "explanation": {
+    "en": "Compare cell pressures, thermal loads and local shell properties with the authored model after editing a mesh or a touching arc. Restore missing assignments before rerunning analysis.",
+    "es": "Después de editar una malla o un arco en contacto, compará las presiones, cargas térmicas y propiedades locales de las celdas con el modelo original. Restituí las asignaciones faltantes antes de recalcular.",
+    "fr": "Après modification d’un maillage ou d’un arc en contact, comparez les pressions, charges thermiques et propriétés locales des coques au modèle initial. Rétablissez les affectations manquantes avant de relancer le calcul.",
+    "de": "Nach dem Bearbeiten eines Netzes oder eines angrenzenden Bogens Zelldrücke, Temperaturlasten und lokale Schaleneigenschaften mit dem ursprünglichen Modell vergleichen. Fehlende Zuordnungen vor der Neuberechnung wiederherstellen.",
+    "pt": "Após editar uma malha ou um arco em contato, compare as pressões, cargas térmicas e propriedades locais das cascas com o modelo original. Restaure as atribuições ausentes antes de recalcular.",
+    "hu": "A háló vagy egy érintkező ív módosítása után hasonlítsa össze a cellanyomásokat, a hőterheket és a helyi héjtulajdonságokat az eredeti modellel. Újraszámítás előtt állítsa vissza a hiányzó hozzárendeléseket.",
+    "tr": "Ağı veya temas eden bir yayı düzenledikten sonra hücre basınçlarını, sıcaklık yüklerini ve yerel kabuk özelliklerini özgün modelle karşılaştırın. Analizi yinelemeden önce eksik atamaları geri yükleyin.",
+    "zh": "编辑网格或与其相接的弧形构件后，请对照原始模型检查单元压力、温度荷载及壳单元局部属性。重新分析前请恢复缺失的赋值。",
+    "ar": "بعد تعديل الشبكة أو قوس ملامس قارن الضغوط والأحمال الحرارية والخواص المحلية بالأصل واستعد التعيينات قبل التحليل.",
+    "hi": "जाल या सटे चाप के संपादन के बाद दबाव, ताप भार और स्थानीय गुण मूल मॉडल से मिलाएँ। पुनर्विश्लेषण से पहले खोए आवंटन बहाल करें।",
+    "id": "Setelah mengedit mesh atau busur yang bersinggungan, cocokkan tekanan, beban termal dan sifat lokal dengan model asal. Pulihkan penugasan sebelum analisis.",
+    "it": "Dopo la modifica della mesh o di un arco adiacente confrontare pressioni, azioni termiche e proprietà locali con il modello iniziale. Ripristinare le assegnazioni prima del calcolo.",
+    "ja": "メッシュや接する円弧を編集した後、圧力・温度荷重・局所特性を元モデルと照合し、消えた割当てを復元して再解析してください。",
+    "ko": "메시 또는 맞닿은 호 편집 후 압력·열하중·국부 속성을 원본과 대조하고 누락된 지정을 복구한 뒤 해석하세요.",
+    "ru": "После изменения сетки или примыкающей дуги сверьте давления, температурные нагрузки и местные свойства с исходной моделью. Восстановите назначения перед расчётом."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-plate-mesh-cell-fields.md",
+    "heading": "Preserve cell loads and stiffness when editing a plate mesh"
+  }
+}

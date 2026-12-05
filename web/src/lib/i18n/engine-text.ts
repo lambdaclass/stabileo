@@ -16,6 +16,7 @@ import { AMBIGUOUS_ROLLER_Z } from '../engine/support-dofs-3d';
 import { DIAGRAM_EXTREMA_UNAVAILABLE } from '../engine/member-diagram';
 import type { StructuredDiagnostic } from '../engine/types';
 import { asCodedRefusal, CodedRefusal, refusalDiagnostic } from '../engine/containment-error';
+import { knownIssueRefusal } from '../engine/known-issues';
 import { i18n, registerFeatureDictionaries, tAt } from './store.svelte';
 import type { Locale } from './offered';
 import { axesStore } from '../axes/axes.svelte';
@@ -237,70 +238,74 @@ const ENGINE_SENTENCES: ReadonlyArray<[string, string]> = [
   ['Singular stiffness matrix', 'svc.engine.singular'],
 ];
 
-export function localizeEngineText(message: string): string {
+export function localizeEngineText(message: string, translate: LocaleTranslate = activeTranslator): string {
+  const issue = knownIssueRefusal(message, translate);
+  if (issue !== null) return issue;
   const rankRefusal = asCodedRefusal(message, 'reduced_stiffness_rank');
   const original = rankRefusal instanceof CodedRefusal ? rankRefusal.message : message;
   const axialJoint = AXIAL_JOINT_REASON.exec(original);
   if (axialJoint) {
     const [, node, axes] = axialJoint;
-    const diagnosis = fill(AXIAL_JOINT_MECHANISM, { node });
+    const diagnosis = fill(AXIAL_JOINT_MECHANISM, { node }, translate);
     if (!axes) return diagnosis;
-    const labels = axes.split(', ').map((axis) => tAt(`kin.dof3dU${userLetterIn(axesStore.frame, axis).toLowerCase()}`, i18n.locale));
-    const components = new Intl.ListFormat(i18n.locale).format(labels);
-    return `${diagnosis} ${fill(AXIAL_JOINT_COMPONENTS, { components })}`;
+    const labels = axes.split(', ').map((axis) => translate(`kin.dof3dU${userLetterIn(axesStore.frame, axis).toLowerCase()}`));
+    const components = new Intl.ListFormat(translate.locale).format(labels);
+    return `${diagnosis} ${fill(AXIAL_JOINT_COMPONENTS, { components }, translate)}`;
   }
   const modalSwing = refusalDiagnostic(message, 'reduced_stiffness_rank');
   const modalSwingNode = modalSwing?.nodeIds?.[0];
   if (modalSwing?.phase === 'modal' && typeof modalSwingNode === 'number') {
-    return fill(FRAME_SWING_MECHANISM, { node: String(modalSwingNode) });
+    return fill(FRAME_SWING_MECHANISM, { node: String(modalSwingNode) }, translate);
   }
   const frameSwing = FRAME_SWING_REASON.exec(original);
-  if (frameSwing) return fill(FRAME_SWING_MECHANISM, { node: frameSwing[1] });
+  if (frameSwing) return fill(FRAME_SWING_MECHANISM, { node: frameSwing[1] }, translate);
   const constraintRank = CONSTRAINT_RANK_REASON.exec(original);
   if (constraintRank) {
     const nodes = constraintRank[1];
     return fill(CONSTRAINT_STIFFNESS_RANK, {
-      where: nodes ? fill(CONSTRAINT_STIFFNESS_NODES, { nodes }) : '',
-    });
+      where: nodes ? fill(CONSTRAINT_STIFFNESS_NODES, { nodes }, translate) : '',
+    }, translate);
   }
   let out = original;
   let translatedRank = false;
   for (const [en, key] of ENGINE_SENTENCES) {
     if ((key === REDUCED_STIFFNESS_RANK && translatedRank) || !out.includes(en)) continue;
-    out = out.split(en).join(tAt(key, i18n.locale));
+    out = out.split(en).join(translate(key));
     translatedRank ||= key === REDUCED_STIFFNESS_RANK;
   }
   if (rankRefusal instanceof CodedRefusal && !translatedRank) {
-    out = `${tAt(REDUCED_STIFFNESS_RANK, i18n.locale)} ${out}`;
+    out = `${translate(REDUCED_STIFFNESS_RANK)} ${out}`;
   }
+  out = out.replace(CONFLICTING_CONSTRAINTS, (_whole, dof: string, node: string, n: string) => fill('svc.engine.conflictingConstraints', { dof, node, n }, translate));
   out = out.replace(/Non-finite number \((NaN|Infinity|-Infinity)\) at (\S+)/g, (_, value: string, path: string) =>
-    fill('svc.engine.nonFiniteNumber', { value, path }));
+    fill('svc.engine.nonFiniteNumber', { value, path }, translate));
   out = out.replace(UNKNOWN_FIELD, (_, prefix: string | undefined, path: string, allowed: string | undefined, empty: string | undefined, line: string | undefined, column: string | undefined) => {
-    const field = fill('svc.engine.unknownInputField', { path });
-    const expected = allowed ? ' ' + fill('svc.engine.allowedInputFields', { fields: allowed.replace(' or ', ', ') })
-      : empty ? ' ' + active('svc.engine.noInputFields') : '';
-    return inputDiagnostic(field + expected, prefix, line, column);
+    const field = fill('svc.engine.unknownInputField', { path }, translate);
+    const expected = allowed ? ' ' + fill('svc.engine.allowedInputFields', { fields: allowed.replace(' or ', ', ') }, translate)
+      : empty ? ' ' + translate('svc.engine.noInputFields') : '';
+    return inputDiagnostic(field + expected, prefix, line, column, translate);
   });
   out = out.replace(INVALID_FIELD, (_, prefix: string | undefined, path: string, line: string | undefined, column: string | undefined) =>
-    inputDiagnostic(fill('svc.engine.invalidInputField', { path }), prefix, line, column));
+    inputDiagnostic(fill('svc.engine.invalidInputField', { path }, translate), prefix, line, column, translate));
   return out.replace(SELF_CHECK_REFUSAL, (whole, check: string, mode: string | undefined, rest: string) => {
-    const name = selfCheckName(check, mode);
+    const name = selfCheckName(check, mode, translate);
     if (!name) return whole;
     const exceeds = /^(\S+) exceeds (\S+)$/.exec(rest);
     const value = exceeds ? Number(exceeds[1]) : NaN;
     const limit = exceeds ? Number(exceeds[2]) : NaN;
-    if (Number.isFinite(value) && Number.isFinite(limit)) return fill('selfCheck.refused', { check: name, value: scientific(value), threshold: scientific(limit) });
-    return fill('selfCheck.refusedInvalid', { check: name, reason: selfCheckReason(rest) });
+    if (Number.isFinite(value) && Number.isFinite(limit)) return fill('selfCheck.refused', { check: name, value: scientific(value), threshold: scientific(limit) }, translate);
+    return fill('selfCheck.refusedInvalid', { check: name, reason: selfCheckReason(rest, translate) }, translate);
   });
 }
 
+const CONFLICTING_CONSTRAINTS = /DOF (\d+) \(node (\d+)\) is constrained by (\d+) constraints — last one wins/g;
 const UNKNOWN_FIELD = /(Parse error: (?:Error: )?)?unknown field [`']([^`'\n]+)[`'](?:, expected (?:one of )?(`[^`\n]+`(?:(?:, | or )`[^`\n]+`)*)|, (there are no fields))?(?: at line (\d+) column (\d+))?/g;
 
 const INVALID_FIELD = /(Parse error: (?:Error: )?)?(?:missing|unsupported|duplicate key in) field [`']([^`'\n]+)[`'](?: \(Staged construction analysis does not support [^\n)]+\)| \(Nine-node shell elements are not yet supported in staged construction\))?(?: at line (\d+) column (\d+))?/g;
 
-function inputDiagnostic(detail: string, prefix?: string, line?: string, column?: string): string {
-  const message = prefix ? fill('svc.engine.inputParseError', { detail }) : detail;
-  const location = line && column ? ' ' + fill('svc.engine.inputLocation', { line, column }) : '';
+function inputDiagnostic(detail: string, prefix?: string, line?: string, column?: string, translate: Translate = active): string {
+  const message = prefix ? fill('svc.engine.inputParseError', { detail }, translate) : detail;
+  const location = line && column ? ' ' + fill('svc.engine.inputLocation', { line, column }, translate) : '';
   return message + location;
 }
 
@@ -308,7 +313,10 @@ const SELF_CHECKS = new Set(['static_residual', 'static_balance', 'modal_residua
 const SELF_CHECK_REFUSAL = /REFUSE: self-check ([a-z_]+)(?::(\d+))?: ([^\n]*)/g;
 
 type Translate = (key: string) => string;
-const active: Translate = (key) => tAt(key, i18n.locale);
+export type LocaleTranslate = { (key: string): string; readonly locale: Locale };
+export const translatorAt = (locale: Locale): LocaleTranslate => Object.assign((key: string) => tAt(key, locale), { locale });
+export const activeTranslator: LocaleTranslate = Object.defineProperty((key: string) => tAt(key, i18n.locale), 'locale', { get: () => i18n.locale }) as LocaleTranslate;
+const active: Translate = activeTranslator;
 
 function fill(key: string, params: Record<string, string>, translate: Translate = active): string {
   return translate(key).replace(/\{(\w+)\}/g, (whole, name: string) => params[name] ?? whole);
@@ -319,9 +327,9 @@ const SELF_CHECK_REASONS: ReadonlyArray<[RegExp, string]> = [
   [/^non-positive modal mass$/, 'selfCheck.reason.nonPositiveMass'],
 ];
 
-function selfCheckReason(reason: string): string {
+function selfCheckReason(reason: string, translate: Translate = active): string {
   const known = SELF_CHECK_REASONS.find(([pattern]) => pattern.test(reason));
-  return known ? active(known[1]) : reason;
+  return known ? translate(known[1]) : reason;
 }
 
 function scientific(value: number): string {
