@@ -4,13 +4,13 @@
 import type { CheckRow } from '../design-contract';
 import type { SheetGroup } from './sheet';
 
-export const SHEET_COLUMNS = ['axial', 'flexureStrong', 'flexureWeak', 'shear', 'interaction', 'slenderness'] as const;
+export const SHEET_COLUMNS = ['axial', 'flexureStrong', 'flexureWeak', 'shear', 'interaction', 'slenderness', 'deflection'] as const;
 export type SheetColumn = (typeof SHEET_COLUMNS)[number];
 
 const BY_TITLE: Record<string, SheetColumn> = {
   Tension: 'axial', Compression: 'axial', 'Flexure, strong axis': 'flexureStrong', Flexure: 'flexureStrong',
   'Flexure, weak axis': 'flexureWeak', Shear: 'shear', 'Shear, weak axis': 'shear', 'Axial and flexure': 'interaction', 'Axial and flexure, section': 'interaction',
-  'Compression slenderness': 'slenderness', 'Tension slenderness': 'slenderness',
+  'Compression slenderness': 'slenderness', 'Tension slenderness': 'slenderness', Deflection: 'deflection',
 };
 
 export const columnOf = (r: Pick<CheckRow, 'title'>): SheetColumn | null => BY_TITLE[r.title] ?? null;

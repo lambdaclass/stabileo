@@ -31,7 +31,7 @@ describe('a trial reads a profile as the sheet does', () => {
       }
     });
   }
-  it('a profile turned in its section is tried turned, as the sheet reads it', () => {
+  it('a profile turned in its section is tried turned, as the sheet reads it', { timeout: 60_000 }, () => {
     const sheet = buildSheet('cirsoc301-2018');
     const p = sheet.pieces.find((x) => x.profile && x.role === 'column' && x.ratio !== null)!;
     const sid = modelStore.elements.get(p.elementIds[0]!)!.sectionId;

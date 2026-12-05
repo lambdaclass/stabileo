@@ -96,7 +96,9 @@ describe('the steel sheet', () => {
   it('reads AISC 360-22 through the app checker: its own numbering and its working in the a360 namespace', () => {
     portal(6);
     solve();
-    const rows = buildSheet('aisc360-22').groups.flatMap((g) => g.members.flatMap((m) => m.rows));
+    const all = buildSheet('aisc360-22').groups.flatMap((g) => g.members.flatMap((m) => m.rows));
+    expect(all.some((r) => r.code === 'serviceability' && r.titleKey === 'steelSheet.check.deflection')).toBe(true);
+    const rows = all.filter((r) => r.code !== 'serviceability');
     expect(rows.every((r) => r.code === 'aisc-360' && r.edition === '2022')).toBe(true);
     expect(rows.map((r) => r.clause)).toEqual(expect.arrayContaining(['F2']));
     expect(rows.some((r) => r.clause?.includes('.') && /^[A-K]\./.test(r.clause))).toBe(false);
@@ -108,7 +110,7 @@ describe('the steel sheet', () => {
   it('reads EN 1993-1-1 with its working: each check, 6.2.9 under an axial force, every line an ec3 message', () => {
     portal(6);
     solve();
-    const rows = buildSheet('en1993-1-1').groups.flatMap((g) => g.members.flatMap((m) => m.rows));
+    const rows = buildSheet('en1993-1-1').groups.flatMap((g) => g.members.flatMap((m) => m.rows.filter((r) => r.code !== 'serviceability')));
     expect(rows.every((r) => r.code === 'en-1993-1-1')).toBe(true);
     expect(rows.some((r) => r.clause === '6.2.9.1' || r.clause === '6.2.9.2')).toBe(true);
     const working = rows.flatMap((r) => r.derivationMessages ?? []);
@@ -140,7 +142,7 @@ describe('the steel sheet', () => {
     solve();
     for (const [code, clause] of [['aisc360-22', /^(D|E|F|G|H)/], ['en1993-1-1', /^6\./]] as const) {
       const sheet = buildSheet(code);
-      const rows = sheet.groups.flatMap((g) => g.members.flatMap((m) => m.rows));
+      const rows = sheet.groups.flatMap((g) => g.members.flatMap((m) => m.rows.filter((r) => r.code !== 'serviceability')));
       expect(rows.length, code).toBeGreaterThan(0);
       expect(rows.every((r) => clause.test(r.clause ?? '')), code).toBe(true);
     }

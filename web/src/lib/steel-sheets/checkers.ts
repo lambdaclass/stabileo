@@ -21,6 +21,7 @@ import { computeSteelVerifications, runSteelCheck } from '../store/steel-check';
 import { candidateSection, membersFor } from '../store/steel-optimise.svelte';
 import { activeCombinations, activePerCombo3D, activeResultSet3D } from '../store/active-results';
 import { STEEL_SHEET_CODES, type SteelSheetCode } from './codes';
+import { deflectionTrial, sheetDeflections, type MemberDeflection } from './deflection';
 
 export type MemberVerdict = 'ok' | 'fail' | 'incomplete' | 'skipped';
 
@@ -61,22 +62,25 @@ const amplifiedNow = () => amplifiedByCompression([resultsStore.results3D ?? {},
  * How `profile` does on `members`, each read as the sheet reads it (`steelMember`: the rows and
  * their verdict, a held check with its ratio), so a trial and the sheet agree on the same profile.
  */
-function memberTrial(profile: SteelProfile, members: readonly OptimiseMember[], material: Material, screen: boolean, spec: SteelSpec, amplified: boolean): Trial | null {
+function memberTrial(profile: SteelProfile, members: readonly OptimiseMember[], material: Material, screen: boolean, spec: SteelSpec, amplified: boolean, deflections: ReadonlyMap<number, MemberDeflection>): Trial | null {
   let worst: Trial = { ratio: 0, verdict: 'ok' };
   for (const m of members) {
-    const v = checkSteelMember(m.elementId, m.demand, sectionFor(profile, modelStore.sections.get(modelStore.elements.get(m.elementId)?.sectionId ?? -1)) as never, material as never, m.lengths as never, m.segment, { screen, spec });
+    const section = sectionFor(profile, modelStore.sections.get(modelStore.elements.get(m.elementId)?.sectionId ?? -1));
+    const v = checkSteelMember(m.elementId, m.demand, section as never, material as never, m.lengths as never, m.segment, { screen, spec });
     if (!v) return null;
     const read = steelMember(heldOnFirstOrder(v, amplified), spec);
     worst = joinTrials(worst, { ratio: read.ratio ?? 0, verdict: read.verdict });
+    const d = deflectionTrial(deflections.get(m.elementId), section);
+    if (d) worst = joinTrials(worst, d);
   }
   return worst;
 }
 
 /** How `profile` does over `members`, a chunk at a time; null when a chunk cannot be read. Stops at the first chunk over `target`. */
-function* worstRatio(profile: SteelProfile, members: readonly OptimiseMember[], material: Material, screen: boolean, spec: SteelSpec, amplified: boolean, target = 1): Generator<void, Trial | null> {
+function* worstRatio(profile: SteelProfile, members: readonly OptimiseMember[], material: Material, screen: boolean, spec: SteelSpec, amplified: boolean, deflections: ReadonlyMap<number, MemberDeflection>, target = 1): Generator<void, Trial | null> {
   let worst: Trial = { ratio: 0, verdict: 'ok' };
   for (let i = 0; i < members.length; i += CHUNK) {
-    const t = memberTrial(profile, members.slice(i, i + CHUNK), material, screen, spec, amplified);
+    const t = memberTrial(profile, members.slice(i, i + CHUNK), material, screen, spec, amplified, deflections);
     if (!t) return null;
     worst = joinTrials(worst, t);
     if (worst.ratio > target || worst.verdict === 'fail') return worst;
@@ -160,6 +164,18 @@ export function memberOf(elementId: number, rows: CheckRow[], reasonKeys: string
   return { elementId, rows, ratio, verdict, ...(governing ? { governing } : {}), reasonKeys: [...new Set(reasonKeys)], reasons };
 }
 
+/**
+ * A member with its deflection row beside its strength rows. A member the code could not check
+ * stays skipped unless its deflection fails.
+ */
+export function withDeflection(m: SheetMember, d: MemberDeflection | undefined): SheetMember {
+  if (!d) return m;
+  const rows = [...m.rows, d.row];
+  const merged = memberOf(m.elementId, rows, [...m.reasonKeys, ...(d.unverified ? [d.unverified.key] : [])], [...m.reasons, ...(d.unverified ? [d.unverified] : [])]);
+  if (m.verdict === 'skipped' && merged.verdict !== 'fail') return { ...m, rows };
+  return m.proven ? { ...merged, proven: m.proven } : merged;
+}
+
 /** A member from the app's own verification (CIRSOC 301-2018, or AISC 360-22 through the same checker). */
 export function steelMember(v: SteelVerification, spec?: SteelSpec): SheetMember {
   const rows = steelCheckRows(v, spec);
@@ -203,10 +219,11 @@ function appChecker(code: SteelSheetCode, spec: SteelSpec): SheetChecker {
       const material = members.length ? materialOf.get(members[0]!.elementId) : undefined;
       if (!material) return null;
       const amplified = amplifiedNow();
+      const deflections = sheetDeflections(ids);
       return {
         size: members.length,
         ids: members.map((m) => m.elementId),
-        run: (profile, from, to, screen = false) => memberTrial(profile, members.slice(from, to), material, screen, spec, amplified),
+        run: (profile, from, to, screen = false) => memberTrial(profile, members.slice(from, to), material, screen, spec, amplified, deflections),
         mayPass: (p, from = 0, to = members.length) => !I_FAMILIES.includes(p.family as ProfileFamily) || mayPass(p, members.slice(from, to), material),
       };
     },
@@ -216,6 +233,7 @@ function appChecker(code: SteelSheetCode, spec: SteelSpec): SheetChecker {
       const material = members.length ? materialOf.get(members[0]!.elementId) : undefined;
       if (!material) return null;
       const amplified = amplifiedNow();
+      const deflections = sheetDeflections(ids);
       const target = targetOf(criteria);
       const head = new Set((worst ?? []).slice(0, SCREEN));
       const few = members.filter((m) => head.has(m.elementId));
@@ -223,12 +241,12 @@ function appChecker(code: SteelSheetCode, spec: SteelSpec): SheetChecker {
         if (!fits(p, criteria) || (I_FAMILIES.includes(family) && !mayPass(p, members, material))) continue;
         yield;
         if (few.length && few.length < members.length) {
-          const quick = memberTrial(p, few, material, true, spec, amplified);
+          const quick = memberTrial(p, few, material, true, spec, amplified, deflections);
           if (!quick || quick.ratio > target || quick.verdict === 'fail') continue;
         }
-        const screen = yield* worstRatio(p, members, material, true, spec, amplified, target);
+        const screen = yield* worstRatio(p, members, material, true, spec, amplified, deflections, target);
         if (screen === null || screen.ratio > target || screen.verdict === 'fail') continue;
-        const v = yield* worstRatio(p, members, material, false, spec, amplified, target);
+        const v = yield* worstRatio(p, members, material, false, spec, amplified, deflections, target);
         if (v !== null && v.ratio <= target && v.verdict !== 'fail') return { profile: p, trial: v };
       }
       return null;
@@ -286,6 +304,7 @@ function engineChecker(code: SteelSheetCode, other: OtherCode): SheetChecker {
       const at = new Map(all.map((c) => [c.elementId, c]));
       const order = ids.filter((id) => at.has(id));
       if (order.length === 0) return null;
+      const deflections = sheetDeflections(order);
       // A run validates its demands against the members it was built for, so each stretch has contexts of its own.
       const stretches = new Map<string, MemberContext[]>([[`0|${order.length}`, order.map((id) => at.get(id)!)]]);
       const contextsOf = (from: number, to: number): MemberContext[] => {
@@ -303,10 +322,13 @@ function engineChecker(code: SteelSheetCode, other: OtherCode): SheetChecker {
           const run = runOtherCode(other, ctxs as never);
           let ratio = 0;
           let verdict: MemberVerdict = 'ok';
+          const sections = new Map(ctxs.map((c) => [c.elementId, c.section]));
           for (const row of run.rows) {
             const m = otherCodeMember(code, row);
-            if (VERDICT_RANK[m.verdict] > VERDICT_RANK[verdict]) verdict = m.verdict;
-            ratio = Math.max(ratio, m.ratio ?? 0);
+            const d = deflectionTrial(deflections.get(row.elementId), sections.get(row.elementId)!);
+            const v = d && VERDICT_RANK[d.verdict] > VERDICT_RANK[m.verdict] ? d.verdict : m.verdict;
+            if (VERDICT_RANK[v] > VERDICT_RANK[verdict]) verdict = v;
+            ratio = Math.max(ratio, m.ratio ?? 0, d?.ratio ?? 0);
           }
           return run.errorKey ? null : { ratio, verdict };
         },

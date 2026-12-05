@@ -12,7 +12,8 @@ import { isVariableMember } from '../section/variable';
 import type { SteelProfile } from '../data/steel-profiles';
 import { steelLengths, type Flange, type FlangeLength, type MemberFlanges } from '../engine/steel/flange-bracing';
 import { steelFunctions, type SteelFunction } from './functions';
-import { VERDICT_RANK, checkerFor, type MemberVerdict, type SheetMember } from './checkers';
+import { VERDICT_RANK, checkerFor, withDeflection, type MemberVerdict, type SheetMember } from './checkers';
+import { sheetDeflections } from './deflection';
 import { steelGroups, type SteelGroup, type SteelRole } from './groups';
 import { paintPerMetre, steelPieces, type SteelPiece } from './pieces';
 import type { SteelSheetCode } from './codes';
@@ -139,7 +140,8 @@ function pieceOf(p: SteelPiece, verdicts: ReadonlyMap<number, SheetMember>, leng
 /** Check every steel member to `code` against the analysis on hand. */
 export function buildSheet(code: SteelSheetCode): SteelSheet {
   const ids = steelMemberIds();
-  const verdicts = checkerFor(code).check(ids);
+  const deflections = sheetDeflections(ids);
+  const verdicts = new Map([...checkerFor(code).check(ids)].map(([id, m]) => [id, withDeflection(m, deflections.get(id))]));
   const named = [...modelStore.model.groups.values()].filter((g) => g.kind === 'selection' && g.origin === 'user');
   const groups = steelGroups(ids, modelStore.elements, modelStore.nodes, named)
     .map((g) => groupOf(g, g.elementIds.map((id) => verdicts.get(id)!).filter(Boolean)));
