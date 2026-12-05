@@ -141,4 +141,26 @@ test.describe('@smoke bridge mode', () => {
     await page.keyboard.press('Backspace');
     expect(await page.evaluate(() => window.__stabileo.elementIds().length)).toBe(members);
   });
+
+  test('lists the bridge girders as prestressed girders, opens one on the workbench and offers their sheets', async ({ pro: page }) => {
+    await page.getByTestId('pr-stage-model').click();
+    await ribbonCmd(page, 'bridge');
+    await page.getByTestId('bridge-run').click();
+    await expect(page.getByTestId('bridge-checks')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('bridge-stale')).toHaveCount(0, { timeout: 60_000 });
+
+    await ribbonCmd(page, 'specifications');
+    await page.getByTestId('spec-section-prestress').click();
+    await expect(page.locator('[data-testid^="prestressed-row-"]')).toHaveCount(10);
+    for (const ratio of await page.locator('[data-testid^="prestressed-ratio-"]').allTextContents()) expect(Number(ratio)).toBeLessThanOrEqual(1);
+    await page.locator('[data-testid^="prestressed-open-"]').first().click();
+    await expect(page.getByTestId('bridge-wb-beam')).toBeVisible();
+    await expect(page.getByTestId('bridge-wb-checks')).toContainText('2.5.2.6.2');
+
+    await page.getByTestId('pr-project').click();
+    await page.getByTestId('pp-export-results').click();
+    for (const sheet of ['Prestressed members', 'Prestress losses', 'Prestress checks', 'Prestress stations', 'Bridge bearings', 'Bridge live load']) {
+      await expect(page.getByTestId(`pro-data-sheet-${sheet}`)).toBeChecked();
+    }
+  });
 });
