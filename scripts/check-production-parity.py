@@ -27,8 +27,8 @@ ENGINE_INPUTS = ('engine/src', 'engine/build.rs', 'engine/Cargo.toml', 'Cargo.to
                  '.github/scripts/build-research-wasm.sh', 'flake.nix', 'flake.lock')
 
 
-def git(source, *args):
-    return subprocess.check_output(['git', *args], cwd=source)
+def git(source, *args, stderr=None):
+    return subprocess.check_output(['git', *args], cwd=source, stderr=stderr)
 
 
 def trailers(source, base, key, head='HEAD'):
@@ -42,9 +42,9 @@ def profiles_enable_off_switch(before, after):
                for mode, profile in after.items() if mode != 'production' for key in profile)
 
 
-def changed_paths(source, base, *paths):
+def changed_paths(source, base, *paths, stderr=None):
     return set(os.fsdecode(path) for path in
-               git(source, 'diff', '--name-only', '--no-renames', '-z', base, '--', *paths).split(b'\0') if path)
+               git(source, 'diff', '--name-only', '--no-renames', '-z', base, '--', *paths, stderr=stderr).split(b'\0') if path)
 
 
 def production_changes(source, base, head, paths):
@@ -66,9 +66,43 @@ def production_changes(source, base, head, paths):
         if incoming and incoming - changed_paths(source, f'{target}...{pr}'):
             raise SystemExit(invalid)
         remaining -= incoming
-    if remaining - paths:
+    if remaining - paths - absorbed_by_main(source, base, head, remaining - paths):
         raise SystemExit(invalid)
     return declared & paths
+
+
+def is_ancestor(source, ancestor, descendant):
+    return subprocess.run(['git', 'merge-base', '--is-ancestor', ancestor, descendant], cwd=source).returncode == 0
+
+
+def declarations(source, base, head):
+    log = git(source, 'log', '-z', '--format=%H%n%(trailers:key=Production-Change,valueonly)', f'{base}..{head}')
+    commits = {}
+    for record in log.decode().split('\0'):
+        commit, *values = record.strip('\n').splitlines() or ['']
+        for value in set(values) - {''}:
+            commits.setdefault(value, set()).add(commit)
+    return commits
+
+
+def absorbed_by_main(source, base, head, candidates):
+    candidates = {path for path in candidates
+                  if git(source, 'log', '--full-history', '--no-merges', '--max-count=1', '--format=%H',
+                         f'{base}..{head}', '--', path).strip()}
+    if not candidates:
+        return set()
+    declared_in = declarations(source, base, head)
+    absorbed = set()
+    merges = git(source, 'log', '--first-parent', '--min-parents=2', '--max-parents=2',
+                 '--format=%H %P', f'{base}..{head}')
+    for merge, branch, main in (line.split() for line in merges.decode().splitlines()):
+        if not is_ancestor(source, main, base):
+            continue
+        for path in changed_paths(source, f'{branch}...{main}', *candidates, stderr=subprocess.DEVNULL) - absorbed:
+            if (git(source, 'ls-tree', merge, '--', path) == git(source, 'ls-tree', main, '--', path)
+                    and any(is_ancestor(source, commit, branch) for commit in declared_in.get(path, ()))):
+                absorbed.add(path)
+    return absorbed
 
 
 def snapshot(source, base, target, intended):

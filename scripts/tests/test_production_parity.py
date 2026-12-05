@@ -489,7 +489,6 @@ class ProductionParity(unittest.TestCase):
         git('switch', '-qc', 'branch')
         return git, commit, declared
 
-    @unittest.expectedFailure
     def test_trailers_absorbed_by_an_older_main_merge_stay_valid(self):
         with tempfile.TemporaryDirectory(dir=parity.ROOT) as directory:
             git, commit, declared = self.trailer_fixture(directory)
