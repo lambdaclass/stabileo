@@ -1184,6 +1184,7 @@ const vi: Strings = {
 };
 
 const ko: Strings = {
+  variant: '{deg}°에서의 실시간 결과',
   paperMeshes: "논문 메쉬",
   validationDescription: "Research 워크플로는 직선 캔틸레버와 골조 사례를 네이티브 방식과 실제 WebAssembly 빌드로 해석하고, 검토 결과를 VALIDATION.json에 기록합니다. 모든 검토를 통과해야 합니다. 검토 대상은 정규 사례와 골조 사례의 기준값 비교, 표 3에 대한 Timoshenko 보 이론, 표 5에 대한 지붕, 네이티브 방식과 WebAssembly의 비교, 회귀 검사로 고정된 면외 왜곡 값 두 가지(정확한 값으로 계산하지 않음), 그리고 두 빌드가 모두 보류해야 하는 면내 사례 두 가지입니다.",
   validationHeading: "CI가 검토하는 내용",
@@ -1203,8 +1204,6 @@ const ko: Strings = {
   lead: '실제 Stabileo 엔진을 이 브라우저에서 MacNeal–Harder 직선 캔틸레버 케이스와 해석적 골조 케이스에 대해 실행합니다. 지붕 비교에는 기록된 결과를 사용합니다.',
   metaTitle: 'MacNeal–Harder (1985) — Stabileo 엔진 벤치마크',
   metaDescription: '부호가 있는 참조값, 명시된 허용 오차, 그대로 드러나는 실패를 갖춘 실시간 실무용 엔진 정확도 벤치마크.',
-  referenceWhy: '별도의 참조 해석기는 없습니다. 이 페이지는 실무용 엔진을 실행합니다.',
-  publishedWhy: 'MITC4 쉘 케이스 여섯 개는 논문의 끝단 변위 0.4321과 0.1081(공개된 전사본 기준 표 3, 10쪽)과 비교하며, Timoshenko 보 이론은 이 값을 네 자리까지 모두 재현합니다. 골조 케이스 여섯 개는 논문이 아니라 Euler–Bernoulli 공식과 비교합니다.',
   testedHeading: '검증 대상',
   testedDescription: 'MacNeal과 Harder는 유한요소의 정확도 문제를 제안했습니다. 이 페이지는 그들의 직선 캔틸레버를 MITC4 쉘의 정규, 사다리꼴, 평행사변형 메쉬로 면외 및 면내 하중을 가해 실행합니다. 논문의 문제가 아니라 해석적으로 변형한 Euler–Bernoulli 골조 케이스 여섯 개는 따로 보고합니다. 논문과의 비교에는 Scordelis–Lo 지붕도 포함되며, 이는 쉘 장애물 코스 페이지에서 같은 엔진으로 해석합니다. 곡선 및 비틀린 보, 판, 구형 쉘, 두꺼운 원통은 이 페이지에 없습니다.',
   modelDescription: '단위는 kN과 m입니다. 쉘 스트립은 길이 6 m, 폭 0.2 m, 두께 0.1 m, 영 계수 10⁷ kN/m², 푸아송비 0.3이며, 요소 여섯 개로 나누고 고정단을 구속합니다. 1 kN의 끝단 힘은 끝단의 두 절점에 똑같이 나누어 작용합니다. 엔진은 탄성계수를 MPa로 읽으므로 케이스 파일에는 10 000을 저장합니다(×1000 = 10⁷ kN/m²). 골조 케이스는 E = 200 000 MPa, A = 0.01 m², I = 10⁻⁴ m⁴인 6 m 캔틸레버에 1 kN 끝단 힘 또는 10 kN·m 끝단 모멘트를 가합니다.',

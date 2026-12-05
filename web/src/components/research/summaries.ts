@@ -93,6 +93,7 @@ export const SUMMARIES: Record<string, Summary & { it: string; nl: string; ru: s
     id: snapCard.id.hook + " Rangka batang von Mises dua massa menjelaskan hal ini sebagai lintasan sesaat melalui wilayah ruang keadaan tempat kekakuan asimetris bernilai negatif, yang dilewati begitu saja oleh lintasan cepat.",
     ja: snapCard.ja.hook + "2 質点の von Mises トラスモデルは、これを非対称剛性が負になる状態空間の領域を一時的に通過する現象として説明します。速い軌道はこの領域を飛び越えます。",
     vi: snapCard.vi.hook + " Mô hình giàn von Mises hai khối lượng giải thích điều này là một lần đi qua ngắn ngủi một vùng của không gian trạng thái nơi độ cứng phản đối xứng âm, vùng mà các quỹ đạo nhanh bỏ qua.",
+    ko: snapCard.ko.hook + " 두 질량 von Mises 트러스 모델은 이를 비대칭 강성이 음수가 되는 상태 공간 영역을 잠시 지나가는 현상으로 설명하며, 빠른 궤적은 이 영역을 건너뜁니다.",
   },
   'zmyslony-2026': {
     en: 'Elastica theory and photomechanical experiments on an arch whose preferred curvature varies along its length and in time. A shallow-arch theory projects the curvature pattern onto Euler buckling modes; overlap with the fundamental mode makes the arch snap, other patterns give a continuous switch to a higher mode. Patterns with the largest energy release and the lowest threshold are found, and the same control applies to passive pre-curved arches loaded at the boundaries.',
