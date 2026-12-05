@@ -5,7 +5,6 @@ export const id: Strings = {
   title: archCard.id.title,
   lead: archCard.id.hook,
   referenceLabel: 'Dibandingkan dengan solusi yang telah dipublikasikan dan sebuah implementasi independen',
-  publishedWhy: 'Makalah Heyman tidak dibaca di sini; tabel membandingkan dengan solusi terpublikasi yang ditabulasikan oleh Rizzi dkk. (2010).',
 
   ideaHeading: 'Pasangan batu sebagai material plastis',
   idea: 'Teori plastis pasangan batu dari Heyman bertumpu pada tiga asumsi: batu tidak memikul tarik, tidak pernah hancur, dan antarblok tidak pernah saling menggelincir. Dengan asumsi tersebut, sebuah lengkung aman jika di dalam pasangan batu dapat digambar garis tekan yang setimbang dengan beban. Di tempat garis menyentuh sebuah muka, sambungan dapat terbuka dan berperan sebagai sendi; dengan sendi yang cukup, lengkung menjadi mekanisme dan runtuh. Kekuatan hampir tidak berpengaruh: stabilitas adalah persoalan geometri.',

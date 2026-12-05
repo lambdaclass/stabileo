@@ -25,7 +25,7 @@ const body: StandingPage['i18n']['en'] = {
         "Akun: nama, email dan pengenal yang diteruskan Google kepada kami saat Anda masuk dengan akun Google Anda dan, jika Anda memasukkannya, perusahaan, jabatan, negara dan bahasa. Kami tidak menyimpan kata sandi.",
         "Sesi: alamat IP dan peramban dari setiap proses masuk, untuk melindungi akun Anda.",
         "Persetujuan: apa yang Anda setujui dan kapan, beserta alamat IP dan peramban yang Anda gunakan.",
-        "Proyek awan: proyek yang Anda pilih untuk disimpan dari akun Anda. Saat Anda membuat akun, penggunaannya, secara anonim, untuk meningkatkan Stabileo aktif, dan Anda dapat menonaktifkannya kapan saja dari profil Anda.",
+        "Proyek awan: proyek yang Anda pilih untuk disimpan dari akun Anda. Hanya jika Anda menyalakannya saat membuat akun atau dari profil Anda, kami menggunakannya secara anonim untuk meningkatkan Stabileo, dan Anda dapat mematikannya kapan saja.",
         "Umpan balik: apa yang Anda tulis kepada kami dari profil Anda dan, jika Anda melampirkannya, model yang terbuka.",
         "Penggunaan anonim: dengan akun, aktif sejak akun dibuat; tanpa akun, hanya jika Anda memilih untuk membagikannya. Anda dapat mengubahnya kapan saja di Pengaturan atau di profil Anda. Alat mana yang Anda pakai, tanpa data dari model Anda dan tidak ditautkan ke akun Anda."
       ]
@@ -106,7 +106,33 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Kami menggunakan penyimpanan lokal peramban untuk sesi dan preferensi Anda, termasuk pilihan Anda tentang kuki iklan. Hanya jika Anda menerimanya, kami menetapkan kuki pihak pertama, stb_visit, yang menyimpan selama 30 hari dari mana kunjungan Anda berasal (parameter tautan dan situs perujuk), dan piksel Meta serta Google Tag Manager menetapkan kuki mereka sendiri. Anda dapat mengubah pilihan Anda kapan saja dari Kuki iklan, di bagian bawah halaman situs."
+      "t": "Kami menggunakan penyimpanan lokal peramban untuk sesi dan preferensi Anda, termasuk pilihan Anda tentang cookie iklan. Jika Anda menerimanya, kami tidak bertanya lagi; jika Anda menolaknya, kami baru bertanya lagi setelah 6 bulan. Jika Anda membagikan penggunaan anonim, kami juga menyimpan pengenal instalasi acak, yang diperbarui setiap 13 bulan. Hanya jika Anda menerima cookie iklan, cookie berikut disimpan: stb_visit, milik kami, yang menyimpan selama 30 hari dari mana kunjungan Anda berasal (parameter tautan dan situs perujuk); _fbp dan _fbc, dari piksel Meta, selama 90 hari; serta _ga dan _gcl_au, dari Google, hingga 2 tahun. Anda dapat mengubah pilihan kapan saja dari Cookie iklan, di bagian bawah halaman situs atau di pengaturan editor. Jika peramban Anda mengirim sinyal Global Privacy Control, kami menganggapnya sebagai penolakan."
+    },
+    {
+      "k": "h",
+      "t": "Jika Anda berada di Wilayah Ekonomi Eropa, Britania Raya, atau Swiss"
+    },
+    {
+      "k": "p",
+      "t": "Selain Undang-Undang Argentina 25.326, Anda dilindungi oleh Peraturan Perlindungan Data Umum (GDPR) atau aturan setara di negara Anda. Stabileo SAS adalah pengendali data. Berikut dasar hukum untuk setiap penggunaan:"
+    },
+    {
+      "k": "ul",
+      "items": [
+        "Akun Anda, proyek awan Anda, masukan Anda, dan asisten kecerdasan buatan: pelaksanaan kontrak yang Anda terima bersama ketentuan (Pasal 6(1)(b)).",
+        "Keamanan sesi dan catatan persetujuan Anda: kepentingan sah kami untuk melindungi layanan dan dapat menunjukkan apa yang Anda setujui (Pasal 6(1)(f)).",
+        "Penggunaan anonim dan aktivitas akun: kepentingan sah kami untuk memahami cara Stabileo digunakan agar dapat meningkatkannya (Pasal 6(1)(f)). Anda dapat menolak dengan mematikannya di Pengaturan atau di profil Anda.",
+        "Penggunaan proyek Anda untuk riset: persetujuan Anda (Pasal 6(1)(a)), yang Anda tarik dari profil Anda.",
+        "Cookie iklan, piksel Meta, Google Tag Manager, dan Conversions API Meta: persetujuan Anda (Pasal 6(1)(a)), yang Anda tarik dari Cookie iklan."
+      ]
+    },
+    {
+      "k": "p",
+      "t": "Server kami berada di Jerman. Komisi Eropa mengakui bahwa Argentina memberikan perlindungan yang memadai, sehingga transfer ke Stabileo SAS tidak memerlukan pengamanan tambahan. Meta dan Google dapat memproses data di Amerika Serikat dan tersertifikasi dalam Kerangka Privasi Data UE-AS. Untuk apa yang dikumpulkan piksel Meta, Stabileo SAS dan Meta Platforms Ireland adalah pengendali bersama berdasarkan Controller Addendum Meta."
+    },
+    {
+      "k": "p",
+      "t": "Anda dapat meminta akses ke data Anda, perbaikan atau penghapusannya, pembatasan pemrosesannya, atau salinan dalam format terstruktur, dan Anda dapat menolak penggunaan yang didasarkan pada kepentingan sah kami. Menarik persetujuan tidak memengaruhi apa yang telah dilakukan sebelumnya. Kami menjawab dalam satu bulan. Anda juga dapat mengajukan keluhan kepada otoritas perlindungan data di negara Anda."
     }
   ],
   "faqTitle": "Pertanyaan yang sering diajukan",
