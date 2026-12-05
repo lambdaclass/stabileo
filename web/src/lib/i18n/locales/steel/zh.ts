@@ -1489,7 +1489,6 @@ const steelZh: Translations = {
   "steelSheet.country.AR": "阿根廷",
   "steelSheet.country.US": "美国",
   "steelSheet.country.EU": "欧洲",
-  "steelSheet.provisional": "暂定：本规范的验算尚未复现我们掌握的已发布算例，因此满足的构件不计为已验证。",
   "steelSheet.assumes": "本验算的假定",
   "steelSheet.verify": "验算",
   "steelSheet.recalculate": "计算并验算",

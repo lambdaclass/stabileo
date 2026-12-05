@@ -1544,7 +1544,6 @@ const steelTr: Translations = {
   'steelSheet.country.AR': 'Arjantin',
   'steelSheet.country.US': 'Amerika Birleşik Devletleri',
   'steelSheet.country.EU': 'Avrupa',
-  'steelSheet.provisional': 'Geçici: bu yönetmeliğin kontrolleri elimizdeki yayımlanmış çözümlü örnekleri henüz tekrar üretmiyor; bu yüzden kontrolü sağlayan bir çubuk doğrulanmış sayılmaz.',
   'steelSheet.assumes': 'Bu kontrolün kabulleri',
   'steelSheet.verify': 'Kontrol et',
   'steelSheet.recalculate': 'Çöz ve kontrol et',

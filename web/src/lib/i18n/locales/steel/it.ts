@@ -1489,7 +1489,6 @@ const steelIt: Translations = {
   'steelSheet.country.AR': 'Argentina',
   'steelSheet.country.US': 'Stati Uniti',
   'steelSheet.country.EU': 'Europa',
-  'steelSheet.provisional': 'Provvisorio: le verifiche di questa norma non riproducono ancora gli esempi svolti pubblicati in nostro possesso, quindi un\'asta che verifica non conta come verificata.',
   'steelSheet.assumes': 'Cosa presuppone questa verifica',
   'steelSheet.verify': 'Verifica',
   'steelSheet.recalculate': 'Calcola e verifica',

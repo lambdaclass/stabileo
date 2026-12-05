@@ -1489,7 +1489,6 @@ const steelHu: Translations = {
   'steelSheet.country.AR': 'Argentína',
   'steelSheet.country.US': 'Egyesült Államok',
   'steelSheet.country.EU': 'Európa',
-  'steelSheet.provisional': 'Ideiglenes: e szabvány ellenőrzései még nem adják vissza a birtokunkban lévő publikált mintapéldákat, ezért a megfelelő rúd nem számít igazoltnak.',
   'steelSheet.assumes': 'Mit feltételez ez az ellenőrzés',
   'steelSheet.verify': 'Ellenőrzés',
   'steelSheet.recalculate': 'Számítás és ellenőrzés',

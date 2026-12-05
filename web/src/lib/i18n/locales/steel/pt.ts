@@ -1371,7 +1371,6 @@ const steelPt: Record<string, string> = {
   'steelSheet.country.AR': 'Argentina',
   'steelSheet.country.US': 'Estados Unidos',
   'steelSheet.country.EU': 'Europa',
-  'steelSheet.provisional': 'Provisório: as verificações desta norma ainda não reproduzem os exemplos resolvidos publicados que temos, então uma barra que passa não conta como verificada.',
   'steelSheet.assumes': 'O que esta verificação supõe',
   'steelSheet.verify': 'Verificar',
   'steelSheet.recalculate': 'Resolver e verificar',

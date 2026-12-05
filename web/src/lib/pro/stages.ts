@@ -349,7 +349,7 @@ function allProStages(ctx: ProStageContext): ProStage[] {
           labelKey: 'proRibbon.groupOutput',
           cmds: [
             { id: 'report', labelKey: 'pro.reportBtn', icon: 'project', action: onReport, enabled: () => canReport },
-            { id: 'steelSheets', labelKey: 'steelSheet.cmd', descKey: 'steelSheet.cmdDesc', icon: 'section', tab: 'steelSheets' },
+            { id: 'steelSheets', labelKey: 'steelSheet.cmd', descKey: 'steelSheet.cmdDesc', icon: 'section', tab: 'steelSheets', testing: true },
             ...(__PUBLIC_FEATURES__.proRcSheets ? [{
               id: 'rcSheets', labelKey: 'rcSheets.cmd', descKey: 'rcSheets.cmdDesc', icon: 'data', tab: 'rcSheets', testing: true,
             } satisfies ProCmd] : []),

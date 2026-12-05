@@ -10,7 +10,7 @@
   import { steelSheets } from '../../../lib/store/steel-sheets.svelte';
   import { roleCounts } from '../../../lib/steel-sheets/sheet';
   import { ROLE_ORDER } from '../../../lib/steel-sheets/groups';
-  import { codeValidated } from '../../../lib/steel-sheets/maturity';
+  import RcTestingNotice from '../rc-sheets/RcTestingNotice.svelte';
   import { activeCombinations } from '../../../lib/store/active-results';
   import SteelCodePicker from './SteelCodePicker.svelte';
   import SteelSheetsWorkspace from './SteelSheetsWorkspace.svelte';
@@ -23,7 +23,6 @@
   const sheet = $derived(steelSheets.sheet);
   const solved = $derived(!!resultsStore.results3D);
   const combos = $derived.by(() => { void resultsStore.results3D; return activeCombinations().length; });
-  const validated = $derived(codeValidated(steelSheets.code));
 
   $effect(() => {
     if (steelSheets.readable && (!steelSheets.sheet || steelSheets.resolvedSince || steelSheets.codeChanged) && !steelSheets.busy && !steelSheets.declined) untrack(() => steelSheets.verify());
@@ -35,9 +34,9 @@
 </script>
 
 <div class="ssp" data-testid="steel-sheets-panel">
+  <div data-testid="steel-testing-notice"><RcTestingNotice /></div>
   <div class="ssp-code"><SteelCodePicker /></div>
   <p class="ssp-intro">{t('steelSheet.lede')}</p>
-  {#if !validated}<p class="ssp-prov" data-testid="steel-sheet-provisional">{t('steelSheet.provisional')}</p>{/if}
   {#if !open}<SteelSheetProgress />{/if}
   {#if steelSheets.error}<p class="ssp-err" role="alert" data-testid="steel-sheet-error">{t(steelSheets.error)}</p>{/if}
 
@@ -79,7 +78,6 @@
   .ssp { display: flex; flex-direction: column; gap: 8px; padding: 8px 10px; color: var(--st-text); }
   .ssp-intro { margin: 0; font-size: 0.74rem; line-height: 1.45; color: var(--st-text-2); }
   .ssp-note, .ssp-basis { margin: 0; font-size: 0.72rem; color: var(--st-text-3); }
-  .ssp-prov { margin: 0; padding: 6px 8px; border-radius: 4px; font-size: 0.7rem; background: var(--st-provisional-bg); color: var(--st-provisional-text); }
   .ssp-warn { margin: 0; font-size: 0.72rem; color: var(--st-amber-text); }
   .ssp-err { margin: 0; font-size: 0.72rem; color: var(--st-red-text); }
   .ssp-fams { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }

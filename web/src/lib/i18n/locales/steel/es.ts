@@ -1373,7 +1373,6 @@ const steelEs: Record<string, string> = {
   'steelSheet.country.AR': 'Argentina',
   'steelSheet.country.US': 'Estados Unidos',
   'steelSheet.country.EU': 'Europa',
-  'steelSheet.provisional': 'Provisorio: las verificaciones de este código todavía no reproducen los ejemplos resueltos publicados que tenemos, así que una barra que pasa no cuenta como verificada.',
   'steelSheet.assumes': 'Qué supone esta verificación',
   'steelSheet.verify': 'Verificar',
   'steelSheet.recalculate': 'Resolver y verificar',

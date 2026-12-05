@@ -76,6 +76,7 @@ const teeBeam = {
 test.describe('the steel sheets', () => {
   test('@smoke reads a portal by pieces, opens one to its working, switches the code and lists the cuts', async ({ pro: page }) => {
     await openPortalSheets(page);
+    await expect(page.getByTestId('steel-sheets-workspace').getByTestId('steel-testing-notice')).toBeVisible();
     await expect(page.getByTestId('steel-tab-beam')).toHaveAttribute('aria-selected', 'true');
     const beam = page.locator('[data-testid="steel-piece-row"][data-key="p3"]');
     await expect(beam).toContainText('IPE 300');

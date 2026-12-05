@@ -10,6 +10,7 @@
   import { proposalCriteria, steelSheets } from '../../../lib/store/steel-sheets.svelte';
   import { roleCounts } from '../../../lib/steel-sheets/sheet';
   import { codeValidated } from '../../../lib/steel-sheets/maturity';
+  import RcTestingNotice from '../rc-sheets/RcTestingNotice.svelte';
   import { piecesCsv } from '../../../lib/steel-sheets/export';
   import { downloadText } from '../../../lib/store/file';
   import { activeCombinations } from '../../../lib/store/active-results';
@@ -131,7 +132,7 @@
   </header>
 
   <div class="ssw-body">
-    {#if !validated}<p class="ssw-prov">{t('steelSheet.provisional')}</p>{/if}
+    <div data-testid="steel-testing-notice"><RcTestingNotice /></div>
     <SteelSheetProgress />
     {#if steelSheets.error}<p class="ssw-err" role="alert">{t(steelSheets.error)}</p>{/if}
     {#if steelSheets.fix}<SteelFixReport run={steelSheets.fix} />{/if}
@@ -191,7 +192,6 @@
   .ssw-btn.on { border-color: var(--st-interactive); }
   .ssw-bulk { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 6px 10px; border-radius: 6px; background: var(--st-selected-bg); font-size: 0.74rem; position: sticky; top: 0; z-index: 2; }
   .ssw-body { flex: 1; overflow: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
-  .ssw-prov { margin: 0; padding: 6px 10px; border-radius: 4px; font-size: 0.72rem; background: var(--st-provisional-bg); color: var(--st-provisional-text); }
   .ssw-err { margin: 0; font-size: 0.74rem; color: var(--st-red-text); }
   .ssw-empty { margin: 0; font-size: 0.76rem; color: var(--st-text-3); }
   .ssw-main { display: flex; flex-direction: column; gap: 8px; transition: opacity 0.15s; }

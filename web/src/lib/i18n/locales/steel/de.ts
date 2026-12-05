@@ -1544,7 +1544,6 @@ const steelDe: Translations = {
   'steelSheet.country.AR': 'Argentinien',
   'steelSheet.country.US': 'Vereinigte Staaten',
   'steelSheet.country.EU': 'Europa',
-  'steelSheet.provisional': 'Vorläufig: Die Nachweise dieser Norm reproduzieren die vorliegenden veröffentlichten Rechenbeispiele noch nicht, daher zählt ein bestandener Stab nicht als nachgewiesen.',
   'steelSheet.assumes': 'Was dieser Nachweis annimmt',
   'steelSheet.verify': 'Nachweisen',
   'steelSheet.recalculate': 'Berechnen und nachweisen',

@@ -1544,7 +1544,6 @@ const steelFr: Translations = {
   'steelSheet.country.AR': 'Argentine',
   'steelSheet.country.US': 'États-Unis',
   'steelSheet.country.EU': 'Europe',
-  'steelSheet.provisional': 'Provisoire : les vérifications de cette norme ne reproduisent pas encore les exemples résolus publiés dont nous disposons, donc une barre qui passe n\'est pas comptée comme vérifiée.',
   'steelSheet.assumes': 'Ce que suppose cette vérification',
   'steelSheet.verify': 'Vérifier',
   'steelSheet.recalculate': 'Calculer et vérifier',

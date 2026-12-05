@@ -1367,7 +1367,6 @@ const steelEn: Record<string, string> = {
   'steelSheet.country.AR': 'Argentina',
   'steelSheet.country.US': 'United States',
   'steelSheet.country.EU': 'Europe',
-  'steelSheet.provisional': 'Provisional: this code\'s checks do not yet reproduce the published worked examples on file, so a pass is not counted as verified.',
   'steelSheet.assumes': 'What this check assumes',
   'steelSheet.verify': 'Check',
   'steelSheet.recalculate': 'Solve and check',
