@@ -5,12 +5,230 @@ defmodule StabileoAuth.Controllers.Admin.UserControllerTest do
 
   import Ecto.Query
 
-  @keys ~w(active_sessions company consents country email email_verified_at id inserted_at is_active is_admin job_title last_active_at last_sign_in_at locale milestones name project_count sign_in_method signup_source)
+  @keys ~w(active_sessions annotation company consents country email email_verified_at family_name given_name id inserted_at institution is_active is_admin job_title last_active_at last_ip last_place last_sign_in_at locale milestones name picture_url project_count sign_in_method signup_ip signup_place signup_source)
 
   setup do
     admin = Factory.insert(:admin)
     %{admin: admin, token: admin_log_in(admin).access_token}
   end
+
+  defp active(email, days_ago, ip \\ nil, signup_ip \\ nil) do
+    at =
+      days_ago &&
+        DateTime.utc_now() |> DateTime.add(-days_ago * 86_400) |> DateTime.truncate(:second)
+
+    Factory.insert(:account, email: email)
+    |> Ecto.Changeset.change(last_active_at: at, last_ip: ip, signup_ip: signup_ip)
+    |> Repo.update!()
+  end
+
+  defp emails(body), do: Enum.map(body["data"], & &1["email"])
+
+  describe "GET /users activity" do
+    setup do
+      %{
+        recent: active("act-recent@example.com", 1),
+        month: active("act-month@example.com", 20),
+        never: active("act-never@example.com", nil)
+      }
+    end
+
+    test "active_within keeps the accounts active in the last N days", %{token: token} do
+      week =
+        admin_request(:get, "/users", %{"search" => "act-", "active_within" => "7"}, token)
+        |> json_body(200)
+
+      assert emails(week) == ["act-recent@example.com"]
+      assert week["meta"]["total"] == 1
+
+      month =
+        admin_request(
+          :get,
+          "/users",
+          %{
+            "search" => "act-",
+            "active_within" => "30",
+            "sort_by" => "email",
+            "sort_dir" => "asc"
+          },
+          token
+        )
+        |> json_body(200)
+
+      assert emails(month) == ["act-month@example.com", "act-recent@example.com"]
+    end
+
+    test "inactive_for keeps the ones not seen in N days, never-seen included", %{token: token} do
+      body =
+        admin_request(
+          :get,
+          "/users",
+          %{"search" => "act-", "inactive_for" => "7", "sort_by" => "email", "sort_dir" => "asc"},
+          token
+        )
+        |> json_body(200)
+
+      assert emails(body) == ["act-month@example.com", "act-never@example.com"]
+    end
+
+    test "a window that is not a positive number filters nothing", %{token: token} do
+      for value <- ["0", "-3", "abc", "7days"] do
+        body =
+          admin_request(:get, "/users", %{"search" => "act-", "active_within" => value}, token)
+          |> json_body(200)
+
+        assert body["meta"]["total"] == 3, "active_within=#{value}"
+      end
+    end
+
+    test "sorts by last activity, the never-seen last either way", %{token: token} do
+      desc =
+        admin_request(:get, "/users", %{"search" => "act-", "sort_by" => "last_active_at"}, token)
+        |> json_body(200)
+
+      assert emails(desc) == [
+               "act-recent@example.com",
+               "act-month@example.com",
+               "act-never@example.com"
+             ]
+
+      asc =
+        admin_request(
+          :get,
+          "/users",
+          %{"search" => "act-", "sort_by" => "last_active_at", "sort_dir" => "asc"},
+          token
+        )
+        |> json_body(200)
+
+      assert emails(asc) == [
+               "act-month@example.com",
+               "act-recent@example.com",
+               "act-never@example.com"
+             ]
+    end
+  end
+
+  describe "addresses and places" do
+    setup :use_geo_stub
+
+    test "each row carries its sign-up and last address with their places", %{token: token} do
+      active("ip-row@example.com", 1, "198.51.100.4", "203.0.113.7")
+
+      [row] =
+        admin_request(:get, "/users", %{"search" => "ip-row"}, token)
+        |> json_body(200)
+        |> Map.fetch!("data")
+
+      assert row["signup_ip"] == "203.0.113.7"
+
+      assert row["signup_place"] == %{
+               "country" => "AR",
+               "region" => "Buenos Aires",
+               "city" => "La Plata",
+               "lat" => -34.92,
+               "lon" => -57.95
+             }
+
+      assert row["last_ip"] == "198.51.100.4"
+      assert row["last_place"]["country"] == "US"
+    end
+
+    test "an address the database does not place has no place", %{token: token} do
+      active("ip-none@example.com", 1, "192.0.2.1", nil)
+
+      [row] =
+        admin_request(:get, "/users", %{"search" => "ip-none"}, token)
+        |> json_body(200)
+        |> Map.fetch!("data")
+
+      assert row["last_ip"] == "192.0.2.1"
+      assert row["last_place"] == nil
+      assert row["signup_place"] == nil
+    end
+  end
+
+  describe "GET /users/map" do
+    setup :use_geo_stub
+
+    setup do
+      active("map-a@example.com", 1, "203.0.113.7", "198.51.100.4")
+      active("map-b@example.com", 2, "203.0.113.8", "203.0.113.7")
+      active("map-c@example.com", 40, "198.51.100.4", "198.51.100.4")
+      active("map-d@example.com", 3, "192.0.2.1", nil)
+      active("map-e@example.com", nil, nil, "203.0.113.7")
+      :ok
+    end
+
+    test "counts the selected accounts by country and city from their last address", %{
+      token: token
+    } do
+      data =
+        admin_request(:get, "/users/map", %{"search" => "map-"}, token)
+        |> json_body(200)
+        |> Map.fetch!("data")
+
+      assert data["basis"] == "last"
+      assert data["geo"] == "ready"
+      assert data["total"] == 5
+      assert data["located"] == 4
+
+      assert data["countries"] == [
+               %{"country" => "AR", "count" => 3},
+               %{"country" => "US", "count" => 1}
+             ]
+
+      assert data["cities"] == [
+               %{
+                 "country" => "AR",
+                 "region" => "Buenos Aires",
+                 "city" => "La Plata",
+                 "lat" => -34.91,
+                 "lon" => -57.95,
+                 "count" => 3
+               }
+             ]
+    end
+
+    test "the sign-up basis places each account where it signed up", %{token: token} do
+      data =
+        admin_request(:get, "/users/map", %{"search" => "map-", "basis" => "signup"}, token)
+        |> json_body(200)
+        |> Map.fetch!("data")
+
+      assert data["basis"] == "signup"
+      assert data["located"] == 4
+
+      assert Enum.sort_by(data["countries"], & &1["country"]) == [
+               %{"country" => "AR", "count" => 2},
+               %{"country" => "US", "count" => 2}
+             ]
+    end
+
+    test "takes the list's filters: only the accounts active in the window", %{token: token} do
+      data =
+        admin_request(:get, "/users/map", %{"search" => "map-", "active_within" => "7"}, token)
+        |> json_body(200)
+        |> Map.fetch!("data")
+
+      assert data["total"] == 3
+      assert data["located"] == 2
+      assert data["countries"] == [%{"country" => "AR", "count" => 2}]
+    end
+
+    test "without an admin token", %{} do
+      body = admin_request(:get, "/users/map") |> json_body(401)
+      assert body["error"] == "missing_token"
+    end
+
+    test "with a product token" do
+      user = Factory.insert(:account, email: "map-product@example.com")
+      body = admin_request(:get, "/users/map", %{}, log_in(user).access_token) |> json_body(401)
+      assert body["error"] == "invalid_token"
+    end
+  end
+
+  defp use_geo_stub(context), do: StabileoAuth.GeoStub.use_in(context)
 
   describe "GET /users" do
     test "lists with meta and the admin shape", %{token: token} do
@@ -27,8 +245,10 @@ defmodule StabileoAuth.Controllers.Admin.UserControllerTest do
       assert row["is_active"] == true
       assert row["is_admin"] == false
       assert is_binary(row["last_sign_in_at"])
-      session = Repo.get_by!(StabileoRepo.Schemas.Session, account_id: user.id)
-      assert row["last_active_at"] == DateTime.to_iso8601(session.inserted_at)
+
+      assert row["last_active_at"] ==
+               DateTime.to_iso8601(Repo.get!(Account, user.id).last_active_at)
+
       assert row["project_count"] == 0
       assert row["consents"]["terms"] == nil
       assert row["consents"]["terms_current"] == false

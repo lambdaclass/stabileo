@@ -6,6 +6,9 @@ import { STANDING_PAGE_PATHS, isStandingPagePath } from '../pages/paths';
 import { findPost } from '..';
 import { PUBLIC_LOCALES } from '../../i18n/offered';
 import { PRICING, OBSOLETE_PRICING } from '../../../../e2e/pricing-contract';
+import { isValidationModelId } from '../../templates/validation';
+import { getFixture } from '../../templates/fixture-index';
+import { staadProAlternativePage } from '../pages/staad-pro-alternative';
 
 const LOCALES = (Object.keys(cirsocPage.i18n) as (keyof typeof cirsocPage.i18n)[]).filter((l) => cirsocPage.i18n[l]);
 
@@ -52,7 +55,7 @@ describe('every standing page', () => {
     it(`${page.path}: same structure in every language, descriptions that fit, links that exist`, () => {
       const shape = (l: (typeof LOCALES)[number]) =>
         page.i18n[l]!.blocks.map((b) =>
-          b.k === 'table' ? `table:${b.head.length}x${b.rows.length}` : b.k === 'ul' ? `ul:${b.items.length}` : b.k === 'link' ? `link:${b.slug}` : b.k === 'ext' ? `ext:${b.href}` : b.k,
+          b.k === 'table' ? `table:${b.head.length}x${b.rows.length}` : b.k === 'ul' ? `ul:${b.items.length}` : b.k === 'link' ? `link:${b.slug}` : b.k === 'ext' ? `ext:${b.href}` : b.k === 'app' ? `app:${b.mode ?? 'basic'}:${b.query}` : b.k,
         );
       for (const l of LOCALES.filter((code) => page.i18n[code])) {
         expect(shape(l), l).toEqual(shape('en'));
@@ -62,6 +65,27 @@ describe('every standing page', () => {
       }
     });
   }
+});
+
+describe('links that open the editor', () => {
+  const opened = (page: (typeof STANDING_PAGES)[number], l: (typeof LOCALES)[number]) =>
+    page.i18n[l]!.blocks.flatMap((b) => (b.k === 'app' ? [{ mode: b.mode ?? 'basic', id: new URLSearchParams(b.query).get('example') ?? '' }] : []));
+
+  for (const page of STANDING_PAGES) {
+    it(`${page.path}: every one names a model the app loads`, () => {
+      for (const l of LOCALES.filter((code) => page.i18n[code])) {
+        for (const { mode, id } of opened(page, l)) {
+          expect((mode === 'pro' && isValidationModelId(id)) || !!getFixture(id), `${l}: ${id}`).toBe(true);
+        }
+      }
+    });
+  }
+
+  it('the STAAD.Pro page opens the four samples it compares, and not the shell or crane models it does not', () => {
+    for (const l of LOCALES.filter((code) => staadProAlternativePage.i18n[code])) {
+      expect(opened(staadProAlternativePage, l), l).toEqual(['validation-06', 'validation-02', 'validation-07', 'validation-05'].map((id) => ({ mode: 'pro', id })));
+    }
+  });
 });
 
 // Exercise the same independent pricing contract without requiring a browser.

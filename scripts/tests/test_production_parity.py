@@ -466,6 +466,279 @@ class ProductionParity(unittest.TestCase):
                     parity.restore_research(shared, repo / 'incomplete', key)
                 self.assertFalse((repo / 'incomplete').exists())
 
+    def trailer_fixture(self, directory):
+        repo = Path(directory)
+        def git(*args):
+            return subprocess.check_output(['git', '-C', str(repo), *args], stderr=subprocess.PIPE).decode().strip()
+
+        def record(message, *trailer_lines):
+            paragraphs = ('-m', '\n'.join(trailer_lines)) if trailer_lines else ()
+            git('commit', '-q', '-m', message, *paragraphs)
+            sha = git('rev-parse', 'HEAD')
+            declared = {line.removeprefix('Production-Change: ') for line in trailer_lines}
+            seen = git('log', '-1', '--format=%(trailers:key=Production-Change,valueonly)', sha)
+            self.assertEqual(set(seen.splitlines()), declared)
+            return sha
+
+        def commit(message, files, *trailer_lines):
+            for name, contents in files.items():
+                (repo / name).write_text(contents)
+            git('add', '.')
+            return record(message, *trailer_lines)
+
+        def declared(base, merge_ref=False):
+            head = git('rev-parse', 'HEAD')
+            if merge_ref:
+                head = git('commit-tree', '-p', base, '-p', head, '-m', 'Merge pull request', f'{head}^{{tree}}')
+            return parity.production_changes(repo, base, head, parity.changed_paths(repo, f'{base}..{head}'))
+
+        git('init', '--quiet', '-b', 'main')
+        git('config', 'user.name', 'Production parity fixture')
+        git('config', 'user.email', 'parity@example.invalid')
+        commit('Published sources', {'verdict.js': 'old verdict', 'listing.js': 'old listing', 'other.js': 'old other'})
+        git('switch', '-qc', 'branch')
+        return git, commit, record, declared
+
+    def test_trailers_absorbed_by_an_older_main_merge_stay_valid(self):
+        with tempfile.TemporaryDirectory(dir=parity.ROOT) as directory:
+            git, commit, record, declared = self.trailer_fixture(directory)
+            commit('Branch fixes the verdict and listing', {'verdict.js': 'branch verdict', 'listing.js': 'shared listing'},
+                   'Production-Change: verdict.js', 'Production-Change: listing.js')
+            commit('Branch keeps working', {'feature.js': 'feature'}, 'Production-Change: feature.js')
+            git('switch', '-q', 'main')
+            commit('Main lands the same fixes', {'verdict.js': 'main verdict', 'listing.js': 'shared listing'})
+            git('switch', '-q', 'branch')
+            subprocess.run(['git', '-C', directory, 'merge', '-q', 'main'], capture_output=True)
+            git('checkout', 'main', '--', 'verdict.js')
+            git('commit', '-qm', 'Merge main, keeping main verdict')
+            git('switch', '-q', 'main')
+            base = commit('Main moves on', {'other.js': 'new other'})
+            git('switch', '-q', 'branch')
+            git('merge', '-q', '--no-edit', 'main')
+
+            self.assertEqual(declared(base), {'feature.js'})
+
+    def test_trailers_absorbed_before_the_pull_request_merge_ref_stay_valid(self):
+        with tempfile.TemporaryDirectory(dir=parity.ROOT) as directory:
+            git, commit, record, declared = self.trailer_fixture(directory)
+            commit('Branch fixes the verdict and listing', {'verdict.js': 'branch verdict', 'listing.js': 'shared listing'},
+                   'Production-Change: verdict.js', 'Production-Change: listing.js')
+            commit('Branch keeps working', {'feature.js': 'feature'}, 'Production-Change: feature.js')
+            git('switch', '-q', 'main')
+            commit('Main lands the same fixes', {'verdict.js': 'main verdict', 'listing.js': 'shared listing'})
+            git('switch', '-q', 'branch')
+            subprocess.run(['git', '-C', directory, 'merge', '-q', 'main'], capture_output=True)
+            git('checkout', 'main', '--', 'verdict.js')
+            git('commit', '-qm', 'Merge main, keeping main verdict')
+            git('switch', '-q', 'main')
+            commit('Main moves on', {'other.js': 'new other'})
+            git('switch', '-q', 'branch')
+            git('merge', '-q', '--no-edit', 'main')
+            git('switch', '-q', 'main')
+            base = commit('Main moves on again', {'other.js': 'newer other'})
+            git('switch', '-q', 'branch')
+
+            self.assertEqual(declared(base, merge_ref=True), {'feature.js'})
+
+    def test_trailers_for_a_merge_resolution_absorbed_by_main_stay_valid(self):
+        with tempfile.TemporaryDirectory(dir=parity.ROOT) as directory:
+            git, commit, record, declared = self.trailer_fixture(directory)
+            commit('Branch starts the feature', {'feature.js': 'feature'}, 'Production-Change: feature.js')
+            git('switch', '-qc', 'side', 'main')
+            commit('Side work', {'listing.js': 'side listing'})
+            git('switch', '-q', 'branch')
+            git('merge', '-q', '--no-ff', '--no-commit', 'side')
+            (Path(directory) / 'verdict.js').write_text('resolved verdict')
+            git('add', 'verdict.js')
+            record('Merge side, fixing the verdict', 'Production-Change: verdict.js')
+            git('switch', '-q', 'main')
+            commit('Main lands the verdict fix', {'verdict.js': 'main verdict'})
+            git('switch', '-q', 'branch')
+            subprocess.run(['git', '-C', directory, 'merge', '-q', 'main'], capture_output=True)
+            git('checkout', 'main', '--', 'verdict.js')
+            git('commit', '-qm', 'Merge main, keeping main verdict')
+            git('switch', '-q', 'main')
+            base = commit('Main moves on', {'other.js': 'new other'})
+            git('switch', '-q', 'branch')
+            git('merge', '-q', '--no-edit', 'main')
+
+            self.assertEqual(declared(base), {'feature.js'})
+
+    def test_trailers_reject_paths_no_main_merge_explains(self):
+        cases = {
+            'typo': ('Production-Change: verdcit.js',),
+            'option': ('Production-Change: -verdict.js',),
+            'overlay': (f'Production-Change: {parity.LEGACY_OVERLAY}',),
+            'main-only path': ('Production-Change: other.js',),
+            'branch revert': ('Production-Change: verdict.js',),
+            'branch revert before main edited it': ('Production-Change: verdict.js',),
+            'side branch revert': ('Production-Change: verdict.js',),
+            'merge kept the branch': ('Production-Change: verdict.js',),
+            'main merge reverts the branch': ('Production-Change: verdict.js',),
+            'declared after the merge': (),
+        }
+        for name, trailer_lines in cases.items():
+            with self.subTest(case=name), tempfile.TemporaryDirectory(dir=parity.ROOT) as directory:
+                git, commit, record, declared = self.trailer_fixture(directory)
+                commit('Branch change', {'verdict.js': 'branch verdict', 'feature.js': 'feature'},
+                       'Production-Change: feature.js', *trailer_lines)
+                if name == 'branch revert':
+                    commit('Branch reverts the verdict', {'verdict.js': 'old verdict'})
+                if name == 'branch revert before main edited it':
+                    commit('Branch reverts the verdict', {'verdict.js': 'old verdict'})
+                    git('switch', '-q', 'main')
+                    commit('Main edits the verdict', {'verdict.js': 'main verdict'})
+                    git('switch', '-q', 'branch')
+                    git('merge', '-q', '--no-edit', 'main')
+                if name == 'side branch revert':
+                    git('switch', '-qc', 'side')
+                    commit('Side branch reverts the verdict', {'verdict.js': 'old verdict'})
+                    git('switch', '-q', 'branch')
+                    commit('Branch revises the verdict', {'verdict.js': 'revised verdict'})
+                    subprocess.run(['git', '-C', directory, 'merge', '-q', 'side'], capture_output=True)
+                    git('checkout', 'side', '--', 'verdict.js')
+                    git('commit', '-qm', 'Merge side, keeping its verdict')
+                if name == 'main merge reverts the branch':
+                    git('switch', '-q', 'main')
+                    commit('Main edits the listing', {'listing.js': 'main listing'})
+                    git('switch', '-q', 'branch')
+                    git('merge', '-q', '--no-commit', 'main')
+                    git('checkout', 'main', '--', 'verdict.js')
+                    git('commit', '-qm', 'Merge main, dropping the branch verdict')
+                if name == 'merge kept the branch':
+                    git('switch', '-q', 'main')
+                    commit('Main edits the verdict', {'verdict.js': 'main verdict'})
+                    git('switch', '-q', 'branch')
+                    git('merge', '-q', '--no-edit', '-s', 'ours', 'main')
+                    commit('Branch copies the main verdict', {'verdict.js': 'main verdict'})
+                if name == 'declared after the merge':
+                    commit('Branch edits the listing undeclared', {'listing.js': 'early listing'})
+                    git('switch', '-q', 'main')
+                    commit('Main edits the listing', {'listing.js': 'main listing'})
+                    git('switch', '-q', 'branch')
+                    subprocess.run(['git', '-C', directory, 'merge', '-q', 'main'], capture_output=True)
+                    git('checkout', 'main', '--', 'listing.js')
+                    git('commit', '-qm', 'Merge main, keeping main listing')
+                    commit('Branch edits the listing', {'listing.js': 'branch listing'}, 'Production-Change: listing.js')
+                    commit('Branch reverts the listing', {'listing.js': 'main listing'})
+                git('switch', '-q', 'main')
+                base = commit('Main moves on', {'other.js': 'new other'})
+                git('switch', '-q', 'branch')
+                git('merge', '-q', '--no-edit', 'main')
+                with self.assertRaisesRegex(SystemExit, 'must name actual changed paths'):
+                    declared(base)
+                with self.assertRaisesRegex(SystemExit, 'must name actual changed paths'):
+                    declared(base, merge_ref=True)
+
+    def test_trailers_from_a_commit_that_did_not_edit_the_path_are_not_absorbed(self):
+        with tempfile.TemporaryDirectory(dir=parity.ROOT) as directory:
+            git, commit, record, declared = self.trailer_fixture(directory)
+            commit('Branch changes the verdict', {'verdict.js': 'shared verdict', 'feature.js': 'feature'})
+            git('commit', '-q', '--allow-empty', '-m', 'Declare the verdict', '-m', 'Production-Change: verdict.js')
+            git('switch', '-q', 'main')
+            commit('Main lands the same verdict', {'verdict.js': 'shared verdict'})
+            git('switch', '-q', 'branch')
+            git('merge', '-q', '--no-edit', 'main')
+            git('commit', '-q', '--allow-empty', '-m', 'Declare the feature', '-m', 'Production-Change: feature.js')
+            git('switch', '-q', 'main')
+            base = commit('Main moves on', {'other.js': 'new other'})
+            git('switch', '-q', 'branch')
+            git('merge', '-q', '--no-edit', 'main')
+            head = git('rev-parse', 'HEAD')
+            for merge_ref in (False, True):
+                with self.subTest(merge_ref=merge_ref), \
+                        self.assertRaisesRegex(SystemExit, 'must name actual changed paths'):
+                    declared(base, merge_ref=merge_ref)
+            git('switch', '-q', '--detach', base)
+            git('merge', '-q', '--no-ff', '--no-commit', head)
+            (Path(directory) / 'verdict.js').write_text('merge-only verdict')
+            git('add', 'verdict.js')
+            git('commit', '-qm', 'Outer merge edits the absorbed verdict')
+            outer = git('rev-parse', 'HEAD')
+            with self.subTest(outer_merge=True), self.assertRaisesRegex(SystemExit, 'must name actual changed paths'):
+                parity.production_changes(Path(directory), base, outer, parity.changed_paths(Path(directory), f'{base}..{outer}'))
+
+    def test_trailers_naming_a_directory_are_not_absorbed(self):
+        with tempfile.TemporaryDirectory(dir=parity.ROOT) as directory:
+            git, commit, record, declared = self.trailer_fixture(directory)
+            (Path(directory) / 'lib').mkdir()
+            commit('Branch changes the library', {'lib/a.js': 'shared a', 'feature.js': 'feature'},
+                   'Production-Change: lib', 'Production-Change: feature.js')
+            git('switch', '-q', 'main')
+            (Path(directory) / 'lib').mkdir()
+            commit('Main lands the same library change and more', {'lib/a.js': 'shared a', 'lib/b.js': 'main b'})
+            git('switch', '-q', 'branch')
+            git('merge', '-q', '--no-edit', 'main')
+            git('switch', '-q', 'main')
+            base = commit('Main moves on', {'other.js': 'new other'})
+            git('switch', '-q', 'branch')
+            git('merge', '-q', '--no-edit', 'main')
+            for merge_ref in (False, True):
+                with self.subTest(merge_ref=merge_ref), \
+                        self.assertRaisesRegex(SystemExit, 'must name actual changed paths'):
+                    declared(base, merge_ref=merge_ref)
+
+    def criss_cross(self, directory, carried, bases=2):
+        git, commit, record, declared = self.trailer_fixture(directory)
+        lines = [f'line {n}' for n in range(30)]
+
+        def verdict(*edited, **edits):
+            values = {f'l{n}': 'edited' for n in edited} | edits
+            return '\n'.join(values.get(f'l{n}', line) for n, line in enumerate(lines)) + '\n'
+
+        commit('Published verdict', {'verdict.js': verdict()})
+        root = git('rev-parse', 'HEAD')
+        rows = (0, 29, 14)[:bases]
+        edits = []
+        for row in rows:
+            git('switch', '-q', '--detach', root)
+            edits.append(commit(f'Edit verdict line {row}', {'verdict.js': verdict(row)}))
+        every = verdict(*rows)
+        git('switch', '-q', '--detach', edits[0])
+        subprocess.run(['git', '-C', directory, 'merge', '-q', '--no-commit', *edits[1:]], capture_output=True)
+        files = {'verdict.js': every, 'feature.js': 'feature'}
+        if carried:
+            files['listing.js'] = 'shared listing'
+        commit('Branch merges every edit', files, 'Production-Change: feature.js',
+               'Production-Change: listing.js' if carried else 'Production-Change: verdict.js')
+        git('branch', '-qf', 'branch')
+        git('switch', '-q', '--detach', edits[-1])
+        subprocess.run(['git', '-C', directory, 'merge', '-q', '--no-commit', *edits[:-1]], capture_output=True)
+        commit('Main merges every edit', {'verdict.js': every})
+        main = commit('Main edits the verdict again',
+                      {'verdict.js': verdict(*rows, l22='main again'), 'listing.js': 'shared listing'})
+        git('switch', '-q', 'branch')
+        git('merge', '-q', '--no-edit', main)
+        self.assertEqual(len(git('merge-base', '--all', 'HEAD^1', main).split()), bases)
+        git('switch', '-q', '--detach', main)
+        base = commit('Main moves on', {'other.js': 'new other'})
+        git('switch', '-q', 'branch')
+        git('merge', '-q', '--no-edit', base)
+        return base, declared
+
+    def test_criss_cross_main_merge_compares_against_the_virtual_merge_base(self):
+        with tempfile.TemporaryDirectory(dir=parity.ROOT) as directory:
+            base, declared = self.criss_cross(directory, carried=False)
+            for merge_ref in (False, True):
+                with self.subTest(merge_ref=merge_ref), \
+                        self.assertRaisesRegex(SystemExit, 'must name actual changed paths'):
+                    declared(base, merge_ref=merge_ref)
+
+    def test_criss_cross_main_merge_absorbs_what_the_branch_carried(self):
+        with tempfile.TemporaryDirectory(dir=parity.ROOT) as directory:
+            base, declared = self.criss_cross(directory, carried=True)
+            for merge_ref in (False, True):
+                with self.subTest(merge_ref=merge_ref):
+                    self.assertEqual(declared(base, merge_ref=merge_ref), {'feature.js'})
+
+    def test_main_merge_with_more_than_two_merge_bases_absorbs_nothing(self):
+        with tempfile.TemporaryDirectory(dir=parity.ROOT) as directory:
+            base, declared = self.criss_cross(directory, carried=True, bases=3)
+            for merge_ref in (False, True):
+                with self.subTest(merge_ref=merge_ref), \
+                        self.assertRaisesRegex(SystemExit, 'must name actual changed paths'):
+                    declared(base, merge_ref=merge_ref)
+
     def test_missing_output_cannot_pass_as_matching(self):
         with tempfile.TemporaryDirectory(dir=parity.ROOT) as directory:
             with self.assertRaisesRegex(RuntimeError, 'did not emit index.html'):

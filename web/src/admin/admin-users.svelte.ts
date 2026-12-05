@@ -1,4 +1,4 @@
-import { adminApi, type AdminAccount } from '../lib/api/admin';
+import { adminApi, type AdminAccount, type AnnotationInput } from '../lib/api/admin';
 import { adminAuth } from './admin-auth.svelte';
 import { toParams, type ListQuery } from './list-query';
 
@@ -92,6 +92,13 @@ export const adminUsers = {
     replaceRow(outcome.account);
     if (selectedId === id) selected = outcome.account;
     return outcome;
+  },
+
+  async annotate(id: string, input: AnnotationInput): Promise<AdminAccount> {
+    const account = await adminAuth.call(() => adminApi.annotateUser(id, input));
+    replaceRow(account);
+    if (selectedId === id) selected = account;
+    return account;
   },
 
   reset(): void {

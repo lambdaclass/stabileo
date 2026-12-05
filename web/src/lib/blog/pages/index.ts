@@ -6,6 +6,7 @@ import { cirsocPage, type StandingPage } from './cirsoc';
 import { reliabilityPage } from './reliability';
 import { sap2000AlternativePage } from './sap2000-alternative';
 import { etabsAlternativePage } from './etabs-alternative';
+import { staadProAlternativePage } from './staad-pro-alternative';
 import { addTranslations } from '../types';
 import { changelogPage } from './changelog';
 import { termsPage } from './terms';
@@ -14,7 +15,7 @@ import { usageDataPage } from './usage-data';
 
 export type { StandingPage };
 
-export const STANDING_PAGES: StandingPage[] = [cirsocPage, reliabilityPage, sap2000AlternativePage, etabsAlternativePage, changelogPage, termsPage, privacyPage, usageDataPage];
+export const STANDING_PAGES: StandingPage[] = [cirsocPage, reliabilityPage, sap2000AlternativePage, etabsAlternativePage, staadProAlternativePage, changelogPage, termsPage, privacyPage, usageDataPage];
 
 addTranslations(STANDING_PAGES, (p) => `page-${p.path.slice(1)}`, import.meta.glob('../translations/*/page-*.ts', { eager: true, import: 'default' }));
 
