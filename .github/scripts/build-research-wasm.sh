@@ -30,9 +30,14 @@ if [[ ${1:-} == --list ]]; then
 fi
 jobs=${RESEARCH_BUILD_JOBS:-}
 [[ -z $jobs || $jobs =~ ^[1-9][0-9]*$ ]] || { echo "RESEARCH_BUILD_JOBS must be a positive integer or empty: $jobs" >&2; exit 2; }
+declare -A seen
+unique=()
 for name in "$@"; do
   [[ -n ${script[$name]:-} ]] || { echo "unknown research bundle: $name" >&2; exit 2; }
+  [[ -n ${seen[$name]:-} ]] || unique+=("$name")
+  seen[$name]=1
 done
+set -- "${unique[@]}"
 for name in "$@"; do
   for manifest in ${manifests[$name]}; do
     .github/scripts/retry-infra.sh ${BUILD_PREFIX:-nix develop --command} cargo fetch --locked --manifest-path "$manifest" || exit 1
@@ -55,8 +60,16 @@ printed=0
 names=("$@")
 running=0
 reap() {
-  local finished name
-  if wait -n -p finished "${!bundle[@]}"; then result[${bundle[$finished]}]=ok; else result[${bundle[$finished]}]=FAILED; fi
+  local finished name code pid
+  wait -n -p finished "${!bundle[@]}"
+  code=$?
+  if [[ -z ${finished:-} || -z ${bundle[$finished]:-} ]]; then
+    for pid in "${!bundle[@]}"; do break; done
+    wait "$pid"
+    code=$?
+    finished=$pid
+  fi
+  if (( code == 0 )); then result[${bundle[$finished]}]=ok; else result[${bundle[$finished]}]=FAILED; fi
   unset "bundle[$finished]"
   running=$((running - 1))
   while (( printed < ${#names[@]} )) && [[ -n ${result[${names[$printed]}]:-} ]]; do

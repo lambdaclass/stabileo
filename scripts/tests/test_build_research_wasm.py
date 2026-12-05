@@ -16,10 +16,12 @@ ALL = ['shauer-2025', 'andreassen-2011', 'biggins-2026', 'grossman-2026', 'pastr
 
 
 class BuildResearchWasm(unittest.TestCase):
-    def run_script(self, bundles, fail=(), target=None, jobs=None, cargo_jobs=None, seconds=2):
+    def run_script(self, bundles, fail=(), target=None, jobs=None, cargo_jobs=None, seconds=2, nproc=None, first_fails_late=False, lose_finished=False):
         with tempfile.TemporaryDirectory() as directory:
             record = pathlib.Path(directory) / 'record'
             fake = pathlib.Path(directory) / 'fake'
+            first = pathlib.Path(directory) / 'first'
+            late = f'mkdir {first} 2>/dev/null && {{ sleep 1; echo "end $(date +%s.%N) $1" >> {record}; echo "boom late"; exit 1; }}' if first_fails_late else ''
             fake.write_text(f'''#!/usr/bin/env bash
 if [[ $1 == cargo ]]; then echo "fetch $*" >> {record}; exit 0; fi
 shift
@@ -28,6 +30,7 @@ jobs=none
 while [[ $1 == *=* ]]; do [[ $1 == CARGO_TARGET_DIR=* ]] && target=${{1#*=}}; [[ $1 == CARGO_BUILD_JOBS=* ]] && jobs=${{1#*=}}; shift; done
 echo "build $(date +%s.%N) $1 $target" >> {record}
 echo "jobs $1 $jobs" >> {record}
+{late}
 sleep {seconds}
 echo "end $(date +%s.%N) $1" >> {record}
 for f in {' '.join(fail)}; do [[ $1 == *$f* ]] && {{ echo "boom $f"; exit 1; }}; done
@@ -36,6 +39,14 @@ echo "built $1"
             fake.chmod(0o755)
             outputs = pathlib.Path(directory) / 'outputs'
             env = {**os.environ, 'BUILD_PREFIX': str(fake), 'RETRY_INFRA_DELAY_SECONDS': '0', 'GITHUB_OUTPUT': str(outputs)}
+            if nproc is not None:
+                stubs = pathlib.Path(directory) / 'bin'
+                stubs.mkdir()
+                (stubs / 'nproc').write_text(f'#!/usr/bin/env bash\necho {nproc}\n')
+                (stubs / 'nproc').chmod(0o755)
+                env['PATH'] = f'{stubs}:{env["PATH"]}'
+            if lose_finished:
+                env['BASH_FUNC_wait%%'] = '() { if [[ $1 == -n ]]; then builtin wait "$@"; local code=$?; unset finished; return $code; fi; builtin wait "$@"; }'
             for name in ('CARGO_TARGET_DIR', 'RESEARCH_BUILD_JOBS', 'CARGO_BUILD_JOBS'):
                 env.pop(name, None)
             if target:
@@ -139,13 +150,62 @@ echo "built $1"
         self.assertEqual(started, [paths[name] for name in parity.research_bundles(listed)])
 
     def test_a_bound_splits_cargo_jobs_across_the_bundles_unless_they_are_given(self):
-        _, _, record = self.run_script(ALL[:2], jobs='2', seconds=0)
-        self.assertEqual({line.split()[2] for line in record if line.startswith('jobs ')},
-                         {str(max(1, len(os.sched_getaffinity(0)) // 2))})
-        _, _, record = self.run_script(ALL[:2], jobs='2', cargo_jobs='3', seconds=0)
+        for nproc, jobs, expected in (('8', '2', '4'), ('8', '3', '2'), ('1', '2', '1'), ('4', '64', '1'), ('4', '1', '4')):
+            _, _, record = self.run_script(ALL[:2], jobs=jobs, seconds=0, nproc=nproc)
+            self.assertEqual({line.split()[2] for line in record if line.startswith('jobs ')}, {expected}, (nproc, jobs))
+        _, _, record = self.run_script(ALL[:2], jobs='2', cargo_jobs='3', seconds=0, nproc='8')
         self.assertEqual({line.split()[2] for line in record if line.startswith('jobs ')}, {'3'})
-        _, _, record = self.run_script(ALL[:2], jobs='64', seconds=0)
-        self.assertEqual({line.split()[2] for line in record if line.startswith('jobs ')}, {'1'})
+
+    def test_a_repeated_bundle_is_fetched_and_built_once(self):
+        for jobs in (None, '1', '2'):
+            result, _, record = self.run_script(['biggins-2026', 'pastrana-2026', 'biggins-2026'], jobs=jobs, seconds=0)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(len([line for line in record if line.startswith('build ') and 'biggins-2026' in line]), 1, jobs)
+            self.assertEqual(len([line for line in record if line.startswith('fetch ') and 'biggins-2026' in line]), 1, jobs)
+            self.assertEqual([line for line in self.groups(result.stdout) if line.startswith('::group::')],
+                             ['::group::biggins-2026 (ok)', '::group::pastrana-2026 (ok)'], jobs)
+            self.assertEqual(sorted(self.outputs), ['biggins-2026=ok', 'pastrana-2026=ok'], jobs)
+
+    def test_a_repeated_failing_bundle_fails_the_step_once(self):
+        for jobs in (None, '1', '2'):
+            result, _, record = self.run_script(['biggins-2026', 'biggins-2026'], fail=['biggins-2026'], jobs=jobs, seconds=0)
+            self.assertEqual(result.returncode, 1, jobs)
+            self.assertEqual(self.groups(result.stdout), ['::group::biggins-2026 (FAILED)', '::endgroup::',
+                                                          '::error title=Research WASM::biggins-2026 failed to build (log above)'], jobs)
+            self.assertEqual(self.outputs, [], jobs)
+
+    def test_a_repeated_bundle_whose_build_fails_is_never_hidden_by_a_later_success(self):
+        for jobs in (None, '2'):
+            result, _, record = self.run_script(['biggins-2026', 'biggins-2026'], jobs=jobs, seconds=0, first_fails_late=True)
+            self.assertEqual(result.returncode, 1, (jobs, result.stdout))
+            self.assertIn('::group::biggins-2026 (FAILED)', result.stdout)
+            self.assertNotIn('::group::biggins-2026 (ok)', result.stdout)
+            self.assertEqual(self.outputs, [], jobs)
+
+    def test_builds_that_finish_before_they_are_reaped_keep_their_status(self):
+        for jobs in (None, '1', '2'):
+            result, _, record = self.run_script(ALL, fail=['grossman-2026', 'fairclough-2026'], jobs=jobs, seconds=0)
+            self.assertEqual(result.returncode, 1, (jobs, result.stdout + result.stderr))
+            self.assertEqual([line for line in self.groups(result.stdout) if line.startswith('::group::')],
+                             [f'::group::{name} ({"FAILED" if name in ("grossman-2026", "fairclough-2026") else "ok"})' for name in ALL], jobs)
+            self.assertEqual(sorted(self.outputs), sorted(f'{name}=ok' for name in ALL if name not in ('grossman-2026', 'fairclough-2026')), jobs)
+            result, _, _ = self.run_script(ALL, jobs=jobs, seconds=0)
+            self.assertEqual(result.returncode, 0, (jobs, result.stdout + result.stderr))
+            self.assertEqual(sorted(self.outputs), sorted(f'{name}=ok' for name in ALL), jobs)
+
+    def test_a_reaped_build_whose_pid_wait_does_not_report_keeps_its_status(self):
+        failing = ('grossman-2026', 'fairclough-2026')
+        for jobs in (None, '1', '2'):
+            result, _, record = self.run_script(ALL, fail=failing, jobs=jobs, seconds=0, lose_finished=True)
+            self.assertEqual(result.returncode, 1, (jobs, result.stdout + result.stderr))
+            self.assertEqual([line for line in self.groups(result.stdout) if line.startswith('::group::')],
+                             [f'::group::{name} ({"FAILED" if name in failing else "ok"})' for name in ALL], jobs)
+            self.assertEqual(len([line for line in record if line.startswith('build ')]), len(ALL), jobs)
+            self.assertEqual(sorted(self.outputs), sorted(f'{name}=ok' for name in ALL if name not in failing), jobs)
+            result, _, _ = self.run_script(ALL[:3], jobs=jobs, seconds=0, lose_finished=True)
+            self.assertEqual(result.returncode, 0, (jobs, result.stdout + result.stderr))
+            self.assertEqual([line for line in self.groups(result.stdout) if line.startswith('::group::')],
+                             [f'::group::{name} (ok)' for name in ALL[:3]], jobs)
 
     def test_without_a_bound_cargo_keeps_its_own_job_count(self):
         for jobs in (None, ''):
