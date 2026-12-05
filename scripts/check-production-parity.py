@@ -88,37 +88,56 @@ def is_ancestor(source, ancestor, descendant):
     return subprocess.run(['git', 'merge-base', '--is-ancestor', ancestor, descendant], cwd=source).returncode == 0
 
 
-def declarations(source, base, head):
-    log = git(source, 'log', '-z', '--format=%H%n%(trailers:key=Production-Change,valueonly)', f'{base}..{head}')
+def edited_declarations(source, base, head, paths):
+    log = git(source, 'log', '-z', '--format=%H %P%n%(trailers:key=Production-Change,valueonly)', f'{base}..{head}')
     commits = {}
     for record in log.decode().split('\0'):
-        commit, *values = record.strip('\n').splitlines() or ['']
-        for value in set(values) - {''}:
-            commits.setdefault(value, set()).add(commit)
+        header, *values = record.strip('\n').splitlines() or ['']
+        named = paths & set(values)
+        if not named:
+            continue
+        commit, *parents = header.split()
+        after = entries(source, commit, named)
+        before = entries(source, parents[0], named) if parents else {}
+        for path in named:
+            if after.get(path) != before.get(path):
+                commits.setdefault(path, set()).add(commit)
     return commits
 
 
 def entries(source, commit, paths):
     listing = git(source, 'ls-tree', '-z', commit, '--', *(f':(literal){path}' for path in paths))
     return {os.fsdecode(path): meta for meta, _, path in
-            (record.partition(b'\t') for record in listing.split(b'\0') if record)}
+            (record.partition(b'\t') for record in listing.split(b'\0') if record)
+            if meta.split()[1] != b'tree'}
+
+
+def merge_base(source, ours, theirs):
+    bases = git(source, 'merge-base', '--all', ours, theirs).decode().split()
+    if len(bases) != 2:
+        return bases[0] if len(bases) == 1 else None
+    merged = subprocess.run(['git', 'merge-tree', '--write-tree', '--no-messages', *bases],
+                            cwd=source, stdout=subprocess.PIPE)
+    if merged.returncode not in (0, 1):
+        raise RuntimeError(f'Production parity could not synthesize the merge base of {ours} and {theirs}')
+    return merged.stdout.split(b'\n', 1)[0].decode()
 
 
 def absorbed_by_main(source, base, head, candidates):
     if not candidates:
         return set()
-    declared_in = declarations(source, base, head)
+    declared_in = edited_declarations(source, base, head, candidates)
     absorbed = set()
     merges = git(source, 'log', '--first-parent', '--min-parents=2', '--max-parents=2',
                  '--format=%H %P', f'{base}..{head}')
     for merge, branch, main in (line.split() for line in merges.decode().splitlines()):
         pending = candidates - absorbed
-        if not pending or not is_ancestor(source, main, base):
+        common = merge_base(source, branch, main) if pending and is_ancestor(source, main, base) else None
+        if common is None:
             continue
-        bases = [entries(source, commit, pending) for commit in git(source, 'merge-base', '--all', branch, main).split()]
-        ours, theirs, merged = (entries(source, commit, pending) for commit in (branch, main, merge))
+        ancestor, ours, theirs, merged = (entries(source, commit, pending) for commit in (common, branch, main, merge))
         for path in pending:
-            if (bases and all(tree.get(path) != ours.get(path) and tree.get(path) != theirs.get(path) for tree in bases)
+            if (ancestor.get(path) != ours.get(path) and ancestor.get(path) != theirs.get(path)
                     and merged.get(path) == theirs.get(path)
                     and any(is_ancestor(source, commit, branch) for commit in declared_in.get(path, ()))):
                 absorbed.add(path)
