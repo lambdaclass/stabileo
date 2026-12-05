@@ -274,11 +274,15 @@ if (BUILD_FEATURES.proRcSheets) {
     await expect(ws.getByTestId('rc-resize-hint')).toHaveCount(0);
     // One click holds the three bases, solves again and designs again, with the window kept open.
     await ws.getByTestId('rc-wall-hold-base').click();
-    await expect(walls.filter({ hasText: 'N0' })).toHaveCount(3, { timeout: 120_000 });
+    const heldStatus = BUILD_FEATURES.proPlatesUnified ? /^(Verifica|Holgada)$/ : /^Necesita una malla más fina$/;
+    await expect(ground.first().getByTestId('rc-row-status')).toHaveText(heldStatus, { timeout: 120_000 });
+    await expect(ws.getByTestId('rc-progress')).toHaveCount(0);
+    await expect(walls.filter({ hasText: 'N0' })).toHaveCount(3);
     await expect(ws.getByTestId('rc-wall-hold-base')).toHaveCount(0);
     await expect(ws.getByTestId('rc-wall-base-unheld')).toHaveCount(0);
     await expect(ws.getByTestId('rc-solve-design')).toHaveCount(0);
     const groundKeys = await ground.evaluateAll(rows => rows.map(row => row.getAttribute('data-key')!));
+    expect(groundKeys).toHaveLength(3);
     for (const key of groundKeys) {
       expect(key).toMatch(/^wall:\d+:\d+$/);
       const support = await page.evaluate(id => {
@@ -297,7 +301,7 @@ if (BUILD_FEATURES.proRcSheets) {
       }, Number(key.split(':')[1]));
       expect(support.nodes, key).toBeGreaterThan(1);
       expect(support.fixed, key).toBe(support.nodes);
-      await expect(ws.locator(`[data-testid="rc-row"][data-key="${key}"]`).getByTestId('rc-row-status')).toHaveText(BUILD_FEATURES.proPlatesUnified ? /^(Verifica|Holgada)$/ : /^Necesita una malla más fina$/);
+      await expect(ws.locator(`[data-testid="rc-row"][data-key="${key}"]`).getByTestId('rc-row-status')).toHaveText(heldStatus);
     }
     if (BUILD_FEATURES.proPlatesUnified) {
       await expect(walls.filter({ hasText: 'N1' }).first()).toContainText('Verifica');
