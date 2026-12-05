@@ -2,6 +2,7 @@ import importlib.util
 import os
 import pathlib
 import re
+import shutil
 import subprocess
 import tempfile
 import time
@@ -45,7 +46,7 @@ def step_env(workflow, step_id):
 
 
 class BuildResearchWasm(unittest.TestCase):
-    def run_script(self, bundles, fail=(), target=None, jobs=None, cargo_jobs=None, seconds=2, nproc=None, first_fails_late=False, lose_pid_status=False):
+    def run_script(self, bundles, fail=(), target=None, jobs=None, cargo_jobs=None, seconds=2, nproc=None, first_fails_late=False, lose_pid_status=False, fail_status_write=False):
         with tempfile.TemporaryDirectory() as directory:
             record = pathlib.Path(directory) / 'record'
             fake = pathlib.Path(directory) / 'fake'
@@ -75,6 +76,13 @@ echo "built $1"
                 (stubs / 'nproc').write_text(f'#!/usr/bin/env bash\necho {nproc}\n')
                 (stubs / 'nproc').chmod(0o755)
                 env['PATH'] = f'{stubs}:{env["PATH"]}'
+            moves = pathlib.Path(directory) / 'moves'
+            if fail_status_write:
+                stubs = pathlib.Path(directory) / 'mv-stub'
+                stubs.mkdir()
+                (stubs / 'mv').write_text(f'#!/usr/bin/env bash\n[[ ${{@: -1}} == *.status ]] && {{ echo "mv ${{@: -1}}" >> {moves}; exit 1; }}\nexec {shutil.which("mv")} "$@"\n')
+                (stubs / 'mv').chmod(0o755)
+                env['PATH'] = f'{stubs}:{env["PATH"]}'
             waits = pathlib.Path(directory) / 'waits'
             if lose_pid_status:
                 env['BASH_FUNC_wait%%'] = LOSE_PID_STATUS
@@ -92,6 +100,7 @@ echo "built $1"
             result = subprocess.run([str(SCRIPT), *bundles], cwd=ROOT, env=env, capture_output=True, text=True)
             self.outputs = outputs.read_text().splitlines() if outputs.exists() else []
             self.waits = waits.read_text().splitlines() if waits.exists() else []
+            self.moves = moves.read_text().splitlines() if moves.exists() else []
             return result, time.monotonic() - start, record.read_text().splitlines() if record.exists() else []
 
     def test_ci_registers_every_research_bundle_built_by_make(self):
@@ -115,14 +124,46 @@ echo "built $1"
             self.assertIn(f'{name}=${{{{ steps.build-research.outputs.{name}', save)
             self.assertIn(f'Save research compiled assets ({name})', job)
 
+    def run_barrier(self, jobs):
+        with tempfile.TemporaryDirectory() as directory:
+            record = pathlib.Path(directory) / 'record'
+            started = pathlib.Path(directory) / 'started'
+            started.mkdir()
+            fake = pathlib.Path(directory) / 'fake'
+            fake.write_text(f'''#!/usr/bin/env bash
+[[ $1 == cargo ]] && exit 0
+shift
+while [[ $1 == *=* ]]; do shift; done
+name=${{1%/build.sh}}
+name=${{name%/wasm}}
+name=${{name##*/}}
+touch {started}/$name
+for _ in $(seq 600); do
+  (( $(ls {started} | wc -l) >= {len(ALL)} )) && {{ echo "met $name" >> {record}; exit 0; }}
+  [[ -e {directory}/gave-up ]] && break
+  sleep 0.1
+done
+touch {directory}/gave-up
+echo "serialized $name" >> {record}
+exit 1
+''')
+            fake.chmod(0o755)
+            outputs = pathlib.Path(directory) / 'outputs'
+            env = {**os.environ, 'BUILD_PREFIX': str(fake), 'RETRY_INFRA_DELAY_SECONDS': '0', 'GITHUB_OUTPUT': str(outputs)}
+            for name in ('CARGO_TARGET_DIR', 'RESEARCH_BUILD_JOBS', 'CARGO_BUILD_JOBS'):
+                env.pop(name, None)
+            if jobs is not None:
+                env['RESEARCH_BUILD_JOBS'] = jobs
+            result = subprocess.run([str(SCRIPT), *ALL], cwd=ROOT, env=env, capture_output=True, text=True)
+            lines = record.read_text().splitlines() if record.exists() else []
+            self.assertEqual(sorted(lines), sorted(f'met {name}' for name in ALL), (jobs, lines))
+            self.assertEqual(result.returncode, 0, (jobs, result.stdout + result.stderr))
+            self.assertEqual([line for line in self.groups(result.stdout) if line.startswith('::group::')],
+                             [f'::group::{name} (ok)' for name in ALL], jobs)
+            self.assertEqual(sorted(outputs.read_text().splitlines()), sorted(f'{name}=ok' for name in ALL), jobs)
+
     def test_every_bundle_builds_at_once(self):
-        result, seconds, record = self.run_script(ALL)
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        starts = [float(line.split()[1]) for line in record if line.startswith('build ')]
-        self.assertEqual(len(starts), 6)
-        self.assertLess(max(starts) - min(starts), 1.5)
-        for name in ALL:
-            self.assertIn(f'::group::{name} (ok)', result.stdout)
+        self.run_barrier(None)
 
     def peak(self, record):
         events = sorted([(float(line.split()[1]), 1) for line in record if line.startswith('build ')]
@@ -245,6 +286,30 @@ echo "built $1"
                              [f'::group::{name} (ok)' for name in ALL[:3]], jobs)
             self.assertEqual(sorted(self.outputs), sorted(f'{name}=ok' for name in ALL[:3]), jobs)
 
+    def test_a_bundle_whose_status_cannot_be_recorded_is_judged_by_its_build_exit(self):
+        failing = ('grossman-2026', 'fairclough-2026')
+        for jobs in (None, '1', '2'):
+            result, _, record = self.run_script(ALL, fail=failing, jobs=jobs, seconds=0, fail_status_write=True)
+            self.assertEqual(len(set(self.moves)), len(ALL), (jobs, self.moves))
+            self.assertEqual(result.returncode, 1, (jobs, result.stdout + result.stderr))
+            self.assertEqual([line for line in self.groups(result.stdout) if line.startswith('::group::')],
+                             [f'::group::{name} ({"FAILED" if name in failing else "ok"})' for name in ALL], jobs)
+            self.assertEqual(sorted(self.outputs), sorted(f'{name}=ok' for name in ALL if name not in failing), jobs)
+            result, _, _ = self.run_script(ALL[:3], jobs=jobs, seconds=0, fail_status_write=True)
+            self.assertEqual(len(set(self.moves)), 3, (jobs, self.moves))
+            self.assertEqual(result.returncode, 0, (jobs, result.stdout + result.stderr))
+            self.assertEqual(sorted(self.outputs), sorted(f'{name}=ok' for name in ALL[:3]), jobs)
+
+    def test_a_bundle_with_neither_a_status_record_nor_a_wait_status_fails_and_is_never_published(self):
+        for jobs in (None, '1', '2'):
+            result, _, record = self.run_script(ALL[:3], jobs=jobs, seconds=0, fail_status_write=True, lose_pid_status=True)
+            self.assertEqual(len(set(self.moves)), 3, (jobs, self.moves))
+            self.assertEqual(len(set(self.waits)), 3, (jobs, self.waits))
+            self.assertEqual(result.returncode, 1, (jobs, result.stdout + result.stderr))
+            self.assertEqual([line for line in self.groups(result.stdout) if line.startswith('::group::')],
+                             [f'::group::{name} (FAILED)' for name in ALL[:3]], jobs)
+            self.assertEqual(self.outputs, [], jobs)
+
     def test_a_bound_reuses_a_freed_slot_while_a_slow_bundle_still_builds(self):
         others = ['pastrana-2026', 'biggins-2026', 'fairclough-2026']
         for lose in (False, True):
@@ -301,12 +366,17 @@ touch {directory}/done-$name
             self.assertEqual([line.split()[2] for line in record if line.startswith('jobs ')], ['none', 'none'])
 
     def test_an_empty_bound_builds_every_bundle_at_once(self):
-        result, _, record = self.run_script(ALL, jobs='', seconds=1)
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(self.peak(record), len(ALL))
+        self.run_barrier('')
 
     def test_an_invalid_bound_is_refused_before_anything_builds(self):
         for jobs in ('0', '-1', 'two', '2 '):
+            result, _, record = self.run_script(['shauer-2025'], jobs=jobs)
+            self.assertEqual(result.returncode, 2, jobs)
+            self.assertIn('RESEARCH_BUILD_JOBS', result.stderr)
+            self.assertEqual(record, [], jobs)
+
+    def test_a_zero_padded_bound_is_refused_before_anything_builds(self):
+        for jobs in ('08', '010'):
             result, _, record = self.run_script(['shauer-2025'], jobs=jobs)
             self.assertEqual(result.returncode, 2, jobs)
             self.assertIn('RESEARCH_BUILD_JOBS', result.stderr)

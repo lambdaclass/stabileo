@@ -60,11 +60,13 @@ printed=0
 names=("$@")
 running=()
 collect() {
-  local name left=() done=0
+  local name code left=() done=0
   for name in "${running[@]}"; do
     if [[ ! -e $logs/$name.status ]] && kill -0 "${pid[$name]}" 2>/dev/null; then left+=("$name"); continue; fi
     wait "${pid[$name]}"
-    if [[ $(cat "$logs/$name.status" 2>/dev/null) == 0 ]]; then result[$name]=ok; else result[$name]=FAILED; fi
+    code=$?
+    [[ ! -e $logs/$name.status ]] || code=$(cat "$logs/$name.status")
+    if [[ $code == 0 ]] && { [[ -z ${GITHUB_OUTPUT:-} ]] || echo "$name=ok" >> "$GITHUB_OUTPUT"; }; then result[$name]=ok; else result[$name]=FAILED; fi
     done=1
   done
   running=("${left[@]}")
@@ -89,7 +91,6 @@ for name in "${queue[@]}"; do
   (
     ${BUILD_PREFIX:-nix develop --command} env RUSTC_WRAPPER= SCCACHE_DISABLE=1 ${target:+CARGO_TARGET_DIR=$target} ${cargo_jobs:+CARGO_BUILD_JOBS=$cargo_jobs} "${script[$name]}" > "$logs/$name.log" 2>&1
     code=$?
-    (( code != 0 )) || [[ -z ${GITHUB_OUTPUT:-} ]] || echo "$name=ok" >> "$GITHUB_OUTPUT" || code=1
     echo "$code" > "$logs/$name.status.tmp" && mv "$logs/$name.status.tmp" "$logs/$name.status"
     exit "$code"
   ) &
