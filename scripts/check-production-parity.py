@@ -1,4 +1,5 @@
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextlib import contextmanager
 from datetime import datetime, timezone
 import hashlib
@@ -20,6 +21,9 @@ LEGACY_PROFILES = {
 }
 RESEARCH_WASM = 'web/public/research-wasm'
 RESEARCH_BUILDER = '.github/scripts/build-research-wasm.sh'
+RESEARCH_BUILD_JOBS = 3
+RESEARCH_CARGO_JOBS = 2
+RESEARCH_SLOW_FIRST = ('shauer-2025', 'grossman-2026', 'andreassen-2011')
 RESEARCH_INPUTS = ('research', 'engine', 'web', 'Makefile', 'Cargo.toml', 'Cargo.lock', '.cargo',
                    'flake.nix', 'flake.lock', 'rust-toolchain.toml', 'scripts', '.github/scripts',
                    '.gitattributes', '.gitignore')
@@ -244,9 +248,27 @@ def prepare_web(checkout):
 def build_research(checkout, wasm_env):
     builder = str(checkout / RESEARCH_BUILDER)
     listed = subprocess.run([builder, '--list'], cwd=checkout, capture_output=True, text=True, check=True).stdout
+    bundles = sorted((line.split()[0] for line in listed.splitlines()),
+                     key=lambda name: (RESEARCH_SLOW_FIRST + (name,)).index(name))
+    if not bundles:
+        raise RuntimeError(f'Production parity research builder at {builder} lists no bundles')
     env = {key: value for key, value in wasm_env.items() if key != 'GITHUB_OUTPUT'}
-    subprocess.run([builder, *(line.split()[0] for line in listed.splitlines())], cwd=checkout,
-                   env={**env, 'RESEARCH_SKIP_VIEWER': '0'}, check=True)
+    env |= {'RESEARCH_SKIP_VIEWER': '0', 'CARGO_BUILD_JOBS': str(RESEARCH_CARGO_JOBS)}
+
+    def one(name):
+        return subprocess.run([builder, name], cwd=checkout, env=env, stdout=subprocess.PIPE,
+                              stderr=subprocess.STDOUT, text=True)
+
+    failed = []
+    with ThreadPoolExecutor(RESEARCH_BUILD_JOBS) as pool:
+        running = {pool.submit(one, name): name for name in bundles}
+        for done in as_completed(running):
+            result = done.result()
+            print(result.stdout, end='', flush=True)
+            if result.returncode:
+                failed.append(running[done])
+    if failed:
+        raise RuntimeError('Production parity research build failed for: ' + ', '.join(sorted(failed)))
 
 
 def build(source, checkout, env, research=None):
