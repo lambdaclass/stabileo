@@ -21,6 +21,7 @@ const locales: [PublicLocale, string, string][] = [
   ['hu', 'Magas', 'Javítva a 0.6.2 verzióban'],
   ['it', 'Alta', 'Risolto nella 0.6.2'],
   ['zh', '高', '已在 0.6.2 中修复'],
+  ['nl', 'Hoog', 'Verholpen in 0.6.2'],
 ];
 
 it('#2207 covers every public advisory locale', () => {

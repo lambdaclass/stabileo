@@ -11,7 +11,9 @@ const playwright = 'node_modules/@playwright/test/cli.js';
 const expectedSpecsFile = 'config/switch-on-e2e-specs.json';
 
 function fixture(t, specs, { config = '', sameProfiles = false, expectedSpecs = [] } = {}) {
-  const cwd = mkdtempSync(resolve(web, '.switch-on-collector-'));
+  const target = resolve(web, '../target');
+  mkdirSync(target, { recursive: true });
+  const cwd = mkdtempSync(resolve(target, 'switch-on-collector-'));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   for (const subdir of ['config', 'scripts', 'e2e']) mkdirSync(resolve(cwd, subdir));
   for (const path of [collector, 'config/public-features.mjs']) {
@@ -155,4 +157,9 @@ test('keeps profile-only selection and allows explicit files', t => {
   });
   assertSelected(collect(options), [file]);
   assertSelected(collect(options, 'e2e/ordinary.spec.ts'), ['ordinary.spec.ts']);
+});
+
+test('known wrong result: #2613 — generated Playwright projects stay outside the application test root', t => {
+  const project = fixture(t, { 'ordinary.spec.ts': "test('ordinary', () => {});" });
+  assert.equal(project.cwd.startsWith(web), false);
 });

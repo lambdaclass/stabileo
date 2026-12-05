@@ -46,6 +46,7 @@ export const ADVISORIES: readonly Advisory[] = [
       hu: 'harmonikus analízis',
       it: 'analisi armonica',
       zh: '谐响应分析',
+      nl: 'de harmonische analyse',
     },
     title: {
       en: 'Harmonic analysis chose between modal superposition and the direct solve per load: superposition and reciprocity failed, and responses were off by up to 107 % at a node.',
@@ -57,6 +58,7 @@ export const ADVISORIES: readonly Advisory[] = [
       hu: 'A harmonikus analízis terhenként választott a modális szuperpozíció és a közvetlen megoldás között: a szuperpozíció és a reciprocitás nem teljesült, és a válaszok egy csomópontban akár 107%-kal is eltértek.',
       it: 'L’analisi armonica sceglieva tra sovrapposizione modale e soluzione diretta per ogni carico: sovrapposizione e reciprocità fallivano, e le risposte differivano fino al 107 % in un nodo.',
       zh: '谐响应分析按每个荷载在模态叠加与直接求解之间选择：叠加性和互易性均不成立，某个节点处的响应偏差最高达 107 %。',
+      nl: 'De harmonische analyse koos per belasting tussen modale superpositie en de directe oplossing: superpositie en reciprociteit gingen mis, en antwoorden weken op een knoop tot 107 % af.',
     },
   },
   {
@@ -77,6 +79,7 @@ export const ADVISORIES: readonly Advisory[] = [
       hu: 'egy támaszelmozdulást előíró tehereset',
       it: 'un caso di carico che imponeva uno spostamento di un vincolo',
       zh: '一个施加了支座位移的荷载工况',
+      nl: 'een belastinggeval dat een oplegverplaatsing oplegde',
     },
     title: {
       en: 'In a model with shells, a load case that imposed a support displacement lost all of its shell stresses, and its combinations and envelopes summed only the other cases\' shell stresses: the combined shell stresses could be unconservative, without a warning.',
@@ -88,6 +91,7 @@ export const ADVISORIES: readonly Advisory[] = [
       hu: 'Héjakat tartalmazó modellben a támaszelmozdulást előíró tehereset elvesztette összes héjfeszültségét, kombinációi és burkolói pedig csak a többi tehereset héjfeszültségeit összegezték: a kombinált héjfeszültségek figyelmeztetés nélkül a biztonság kárára tévedhettek.',
       it: 'In un modello con gusci, un caso di carico che imponeva uno spostamento di un vincolo perdeva tutte le sue tensioni nei gusci, e le combinazioni e gli inviluppi tenevano conto solo delle tensioni nei gusci degli altri casi: le tensioni combinate nei gusci potevano essere non conservative, senza alcun avviso.',
       zh: '在带壳的模型中，施加了支座位移的荷载工况丢失了其全部壳应力，其组合和包络只对其他工况的壳应力求和：组合后的壳应力可能偏不安全，且没有任何警告。',
+      nl: 'In een model met schalen verloor een belastinggeval dat een oplegverplaatsing oplegde al zijn schaalspanningen, en de combinaties en omhullenden ervan telden alleen de schaalspanningen van de andere gevallen op: de gecombineerde schaalspanningen konden onveilig uitvallen, zonder waarschuwing.',
     },
   },
   {
@@ -110,6 +114,7 @@ export const ADVISORIES: readonly Advisory[] = [
       hu: 'A kis elmozdulások ellenőrzése figyelmen kívül hagyta a rúd nyírásból adódó hajlásszögét és a felszabadított végnél fellépő hőmérsékleti görbületet: a 0,1 rad-nál jobban elforduló támaszközre nem érkezett figyelmeztetés.',
       it: 'La verifica dei piccoli spostamenti non rilevava la pendenza di taglio di un’asta e la curvatura termica a un’estremità svincolata: una campata che ruotava oltre 0,1 rad non veniva segnalata.',
       zh: '小位移检查遗漏了杆件的剪切斜率以及杆端释放处的温度曲率：跨度转角超过 0.1 rad 时没有给出警告。',
+      nl: 'De controle op kleine verplaatsingen miste de bijdrage van afschuifvervorming aan de helling van de staaf en de thermische kromming bij een vrijgemaakt uiteinde: een overspanning die meer dan 0,1 rad draaide kreeg geen waarschuwing.',
     },
   },
 ];

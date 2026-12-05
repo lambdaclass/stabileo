@@ -3,7 +3,7 @@ import { esFm, enFm, ptFm } from './fm';
 import { esVw, enVw, ptVw } from './vw';
 
 export const es: Translations = {
-  'course.statics.gh.what': 'El grado de hiperestaticidad GH cuenta cuántas fuerzas sobran: las incógnitas de vínculo y de barra menos las ecuaciones de equilibrio que se pueden plantear. Con GH = 0 y una estructura cinemáticamente estable la estática alcanza; con GH > 0 hacen falta GH ecuaciones de compatibilidad. La cuenta sola no prueba la estabilidad.',
+  'course.statics.gh.what': 'El grado de hiperestaticidad GH cuenta cuántas fuerzas sobran: las incógnitas de vínculo y de barra menos las ecuaciones de equilibrio que se pueden plantear. Si la estructura es cinemáticamente estable, con GH = 0 la estática alcanza y con GH > 0 hacen falta GH ecuaciones de compatibilidad. La cuenta sola no prueba la estabilidad.',
   'course.statics.gh.legend.frame': 'm = {m} barras, r = {r} reacciones (un resorte cuenta como una reacción), n = {n} nodos con tres ecuaciones cada uno (ΣFx, ΣFz, ΣM) y c = {c} condiciones que liberan las rótulas internas.',
   'course.statics.gh.legend.truss': 'm = {mb} barras, r = {r} reacciones y n = {nb} nodos. En un reticulado cada nodo da dos ecuaciones (ΣFx, ΣFz), porque todas las fuerzas pasan por él.',
   'course.statics.gh.legend.mixed': 'm = {m} barras de pórtico y m_b = {mb} bielas (una biela tiene una sola incógnita, su esfuerzo axil), r = {r} reacciones, n = {n} nodos con tres ecuaciones, n_b = {nb} nodos a los que llegan solo bielas, con dos, y c = {c} condiciones de rótula.',
@@ -17,7 +17,7 @@ export const es: Translations = {
   'course.statics.gh.verdict.iso': 'La cuenta da GH = 0: tantas incógnitas como ecuaciones de equilibrio. Si la estructura es cinemáticamente estable es isostática y el equilibrio da todas las reacciones y esfuerzos; vínculos como tres apoyos móviles paralelos dan GH = 0 y aun así un mecanismo.',
   'course.statics.gh.verdict.hyper': 'La estructura es hiperestática de grado {g}: sobran {g} incógnitas respecto de las ecuaciones de equilibrio.',
   'course.statics.gh.verdict.hypo': 'La estructura es hipostática (GH = {g}): le faltan vínculos y es un mecanismo.',
-  'course.statics.gh.redundants': 'Para el método de las fuerzas, GH = {g} es la cantidad de incógnitas hiperestáticas X_i: hay que liberar exactamente {g} vínculos o esfuerzos para obtener una estructura fundamental isostática.',
+  'course.statics.gh.redundants': "Para el método de las fuerzas, GH = {g} es la cantidad de incógnitas hiperestáticas X_i: hay que liberar exactamente {g} componentes escalares independientes de reacción o de esfuerzo interno para obtener una estructura fundamental isostática.",
   'course.statics.gh.necessary': 'El conteo es una condición necesaria y no suficiente: una estructura con GH ≥ 0 puede ser un mecanismo si sus vínculos están mal dispuestos (tres apoyos móviles paralelos, tres rótulas alineadas). El análisis cinemático lo verifica.',
   'course.statics.gh.dsm': 'El método de rigidez trabaja igual con cualquier grado: sus incógnitas son los desplazamientos de los nodos.',
   'course.statics.err.count': 'Tus liberaciones suman {chosen} incógnitas y GH = {gh}: la fundamental necesita exactamente {gh}. Con menos queda hiperestática; con más, un mecanismo.',
@@ -37,7 +37,7 @@ export const es: Translations = {
 };
 
 export const en: Translations = {
-  'course.statics.gh.what': 'The degree of static indeterminacy GH counts how many forces are left over: the unknown reactions and member forces minus the equilibrium equations available. With GH = 0 and a kinematically stable structure, statics is enough; with GH > 0 you need GH compatibility equations. The count alone does not prove stability.',
+  'course.statics.gh.what': 'The degree of static indeterminacy GH counts how many forces are left over: the unknown reactions and member forces minus the equilibrium equations available. If the structure is kinematically stable, statics is enough with GH = 0, and GH > 0 requires GH compatibility equations. The count alone does not prove stability.',
   'course.statics.gh.legend.frame': 'm = {m} members, r = {r} reactions (a spring counts as one reaction), n = {n} joints with three equations each (ΣFx, ΣFz, ΣM) and c = {c} conditions released by internal hinges.',
   'course.statics.gh.legend.truss': 'm = {mb} members, r = {r} reactions and n = {nb} joints. In a truss each joint gives two equations (ΣFx, ΣFz), because every force passes through it.',
   'course.statics.gh.legend.mixed': 'm = {m} frame members and m_b = {mb} two-force members (a two-force member has a single unknown, its axial force), r = {r} reactions, n = {n} joints with three equations, n_b = {nb} joints reached only by two-force members, with two, and c = {c} hinge conditions.',
@@ -51,7 +51,7 @@ export const en: Translations = {
   'course.statics.gh.verdict.iso': 'The count gives GH = 0: as many unknowns as equilibrium equations. If the structure is kinematically stable it is statically determinate and equilibrium gives every reaction and internal force; supports such as three parallel rollers give GH = 0 and still a mechanism.',
   'course.statics.gh.verdict.hyper': 'The structure is statically indeterminate of degree {g}: there are {g} more unknowns than equilibrium equations.',
   'course.statics.gh.verdict.hypo': 'The structure is unstable (GH = {g}): it lacks restraints and is a mechanism.',
-  'course.statics.gh.redundants': 'For the force method, GH = {g} is the number of redundants X_i: you release exactly {g} supports or internal forces to get a statically determinate primary structure.',
+  'course.statics.gh.redundants': "For the force method, GH = {g} is the number of redundants X_i: you release exactly {g} independent scalar reaction or internal-force components to get a statically determinate primary structure.",
   'course.statics.gh.necessary': 'The count is a necessary condition, not a sufficient one: a structure with GH ≥ 0 can still be a mechanism if its restraints are badly placed (three parallel rollers, three hinges in a line). The kinematic analysis checks it.',
   'course.statics.gh.dsm': 'The stiffness method works the same whatever the degree: its unknowns are the joint displacements.',
   'course.statics.err.count': 'Your releases add up to {chosen} unknowns and GH = {gh}: the primary structure needs exactly {gh}. With fewer it stays indeterminate; with more it becomes a mechanism.',
@@ -71,7 +71,7 @@ export const en: Translations = {
 };
 
 export const pt: Translations = {
-  'course.statics.gh.what': 'O grau de hiperestaticidade GH conta quantas forças sobram: as incógnitas de vínculo e de barra menos as equações de equilíbrio disponíveis. Com GH = 0 e uma estrutura cinematicamente estável a estática basta; com GH > 0 são necessárias GH equações de compatibilidade. A contagem sozinha não prova a estabilidade.',
+  'course.statics.gh.what': 'O grau de hiperestaticidade GH conta quantas forças sobram: as incógnitas de vínculo e de barra menos as equações de equilíbrio disponíveis. Se a estrutura é cinematicamente estável, com GH = 0 a estática basta e com GH > 0 são necessárias GH equações de compatibilidade. A contagem sozinha não prova a estabilidade.',
   'course.statics.gh.legend.frame': 'm = {m} barras, r = {r} reações (uma mola conta como uma reação), n = {n} nós com três equações cada um (ΣFx, ΣFz, ΣM) e c = {c} condições liberadas pelas rótulas internas.',
   'course.statics.gh.legend.truss': 'm = {mb} barras, r = {r} reações e n = {nb} nós. Numa treliça cada nó dá duas equações (ΣFx, ΣFz), porque todas as forças passam por ele.',
   'course.statics.gh.legend.mixed': 'm = {m} barras de pórtico e m_b = {mb} bielas (uma biela tem uma única incógnita, seu esforço normal), r = {r} reações, n = {n} nós com três equações, n_b = {nb} nós aos quais chegam só bielas, com duas, e c = {c} condições de rótula.',
@@ -85,7 +85,7 @@ export const pt: Translations = {
   'course.statics.gh.verdict.iso': 'A contagem dá GH = 0: tantas incógnitas quanto equações de equilíbrio. Se a estrutura é cinematicamente estável ela é isostática e o equilíbrio dá todas as reações e esforços; vínculos como três apoios móveis paralelos dão GH = 0 e ainda assim um mecanismo.',
   'course.statics.gh.verdict.hyper': 'A estrutura é hiperestática de grau {g}: sobram {g} incógnitas em relação às equações de equilíbrio.',
   'course.statics.gh.verdict.hypo': 'A estrutura é hipostática (GH = {g}): faltam vínculos e ela é um mecanismo.',
-  'course.statics.gh.redundants': 'Para o método das forças, GH = {g} é o número de incógnitas hiperestáticas X_i: é preciso liberar exatamente {g} vínculos ou esforços para obter uma estrutura fundamental isostática.',
+  'course.statics.gh.redundants': "Para o método das forças, GH = {g} é o número de incógnitas hiperestáticas X_i: é preciso liberar exatamente {g} componentes escalares independentes de reação ou esforço interno para obter uma estrutura fundamental isostática.",
   'course.statics.gh.necessary': 'A contagem é uma condição necessária e não suficiente: uma estrutura com GH ≥ 0 pode ser um mecanismo se os vínculos estiverem mal dispostos (três apoios móveis paralelos, três rótulas alinhadas). A análise cinemática verifica isso.',
   'course.statics.gh.dsm': 'O método da rigidez funciona igual qualquer que seja o grau: suas incógnitas são os deslocamentos dos nós.',
   'course.statics.err.count': 'Suas liberações somam {chosen} incógnitas e GH = {gh}: a fundamental precisa de exatamente {gh}. Com menos continua hiperestática; com mais, vira um mecanismo.',

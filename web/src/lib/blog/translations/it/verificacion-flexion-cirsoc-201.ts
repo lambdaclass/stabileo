@@ -90,7 +90,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Il punto di incrocio è a f'c = 31,36 MPa. In tutto l’intervallo usato nell’edilizia residenziale (H-20, H-25, H-30), l’armatura minima non dipende dal calcestruzzo: la sua area è As,min = (1,4/fy)·bw·d. Passare da H-20 a H-30 non riduce il minimo nemmeno di un centimetro quadrato."
+      "t": "Il punto di incrocio è a f'c = 31,36 MPa. In tutto l’intervallo usato nell’edilizia residenziale (H-20, H-25, H-30), l’armatura minima non dipende dal calcestruzzo: il rapporto minimo è 1,4/fy e l’area minima è As,min = (1,4/fy)·bw·d, con fy in MPa. Passare da H-20 a H-30 non riduce il minimo nemmeno di un centimetro quadrato."
     },
     {
       "k": "h",

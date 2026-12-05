@@ -6,7 +6,7 @@
  */
 
 /** A number in KaTeX, with `sig` significant figures (trailing zeros dropped). */
-export function num(v: number, sig = 4, zeroBelow = 1e-12): string {
+export function num(v: number, sig = 4, zeroBelow = 0): string {
   if (!Number.isFinite(v)) return v > 0 ? '\\infty' : v < 0 ? '-\\infty' : '\\text{—}';
   if (v === 0 || Math.abs(v) < zeroBelow) return '0';
   const { digits, exponent } = decimalParts(v, sig);
@@ -17,7 +17,7 @@ export function num(v: number, sig = 4, zeroBelow = 1e-12): string {
 }
 
 /** The same number as plain text (tables, captions). */
-export function numText(v: number, sig = 4, zeroBelow = 1e-12): string {
+export function numText(v: number, sig = 4, zeroBelow = 0): string {
   if (!Number.isFinite(v)) return '—';
   if (v === 0 || Math.abs(v) < zeroBelow) return '0';
   const { digits, exponent } = decimalParts(v, sig);
@@ -47,7 +47,7 @@ export function settle(v: number, target: number, scale: number): { rel: string;
 }
 
 /** A number inside a sum or product: wrapped in parentheses when negative. */
-export function par(v: number, sig = 4, zeroBelow = 1e-12): string {
+export function par(v: number, sig = 4, zeroBelow = 0): string {
   const s = num(v, sig, zeroBelow);
   return v < 0 ? `(${s})` : s;
 }

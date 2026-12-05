@@ -36,7 +36,7 @@ describe('single angle bolted on one leg — D.3(2)(a), B.4.2.2', () => {
     expect(raw).toBeGreaterThan(0.9);
     expect(r.U).toBe(0.9);
     const trace = r.steps.find(line => line.includes('(D.3.2)'));
-    expect(trace).toContain(`= ${raw.toFixed(3)}. U = min(1 − x̄/L; 0,9) = ${r.U.toFixed(3)}`);
+    expect(trace).toContain(`≈ ${raw.toFixed(3)}. U = min(1 − x̄/L; 0,9) = ${r.U.toFixed(3)}`);
   });
 
   it('An with the +2 mm hole, x̄ of the angle, U = 1 − x̄/L', () => {
@@ -300,6 +300,17 @@ describe('presets fill topology, never a dimension', () => {
     expect(presetConnection('gussetWeldedBothSides', 'I')).toMatchObject({ connected: 'flanges' });
     expect(presetConnection('singleAngle1Line')).toMatchObject({ diameterMm: 16, lines: 1, connected: 'legH' });
   });
+});
+
+it.each([62.5, 500])('known wrong result: #2613 — fractional connection length and shear-lag cap at %s mm', lengthMm => {
+  const end: EndConnection = { kind: 'welded', connected: 'legH', weld: 'longitudinal', lengthMm };
+  const angle = { ...L100, b: 0.06, h: 0.025, t: 0.01, a: 0.00075 };
+  const result = ok(endNetArea(angle, end));
+  const raw = 1 - 25 / lengthMm;
+  expect(result.messages.find(m => m.key === 'steel.tc.calc.u')?.params).toMatchObject({
+    xBar: 25, L: lengthMm, raw, U: Math.min(0.9, raw),
+  });
+  expect(result.steps.find(row => row.includes('(D.3.2)'))).toContain(`≈ ${raw.toFixed(3)}`);
 });
 
 it.each(['bolted', 'welded'] as const)('known wrong result: #2595 — %s trace retains fractional connection dimensions', kind => {

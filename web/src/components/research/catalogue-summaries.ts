@@ -1,4 +1,4 @@
-type Summary = { en: string; es: string; pt: string; hu: string; it: string; zh: string };
+type Summary = { en: string; es: string; pt: string; hu: string; it: string; zh: string; nl: string };
 
 export const CATALOGUE_SUMMARIES: Record<string, Summary> = {
   'feher-2026': {
@@ -8,6 +8,7 @@ export const CATALOGUE_SUMMARIES: Record<string, Summary> = {
     hu: 'Azt vizsgálja, hogyan változtatják meg a szimmetrikus bevágások egy kezdetben sík, függőleges befogások között meghajlított és a közepén terhelt csík stabilitását, változó hajlítási merevségű elasztikamodell segítségével.',
     it: 'Studia come i tagli simmetrici cambiano la stabilità di una striscia inizialmente piatta, piegata tra morsetti verticali e caricata a metà, con un modello di elastica a rigidezza variabile.',
     zh: "研究对称切口如何改变一条初始为平直、在竖向夹具之间弯曲并在跨中受荷的窄板条的稳定性，采用变刚度弹性曲线（elastica）模型。",
+    nl: "Onderzoekt hoe symmetrische insnijdingen de stabiliteit veranderen van een aanvankelijk vlakke strip die tussen verticale klemmen is gebogen en op het midden wordt belast, met een elastica-model met variabele stijfheid.",
   },
   'gilbert-2003': {
     en: 'Ground-structure layout optimization of trusses is limited by the number of potential members. The paper presents an iterative member-adding method, built on linear-programming column generation, that starts from a sparsely connected ground structure and adds members as needed until the provably optimal layout is reached, handling problems with very large numbers of potential members.',
@@ -16,6 +17,7 @@ export const CATALOGUE_SUMMARIES: Record<string, Summary> = {
     hu: "A rácsos tartók alapszerkezetes (ground structure) elrendezés-optimalizálását a lehetséges rudak száma korlátozza. A cikk lineáris programozási oszlopgeneráláson alapuló iteratív, rudakat hozzáadó módszert mutat be, amely ritkán összekötött alapszerkezetből indul, és szükség szerint ad hozzá rudakat, amíg el nem éri a bizonyíthatóan optimális elrendezést; így igen sok lehetséges rudat tartalmazó feladatokat is kezel.",
     it: 'L’ottimizzazione del layout di strutture reticolari a partire da una ground structure è limitata dal numero di aste potenziali. L’articolo presenta un metodo iterativo di aggiunta di aste, basato sulla generazione di colonne della programmazione lineare, che parte da una ground structure poco connessa e aggiunge aste secondo necessità finché si raggiunge il layout ottimo dimostrabile, trattando problemi con numeri molto grandi di aste potenziali.',
     zh: "桁架的基结构（ground structure）布局优化受限于潜在杆件的数量。该论文提出一种基于线性规划列生成的迭代加杆方法：从稀疏连接的基结构出发，按需逐步加入杆件，直至得到可证明的最优布局，能够处理潜在杆件数量极大的问题。",
+    nl: "Layoutoptimalisatie van vakwerken met een ground structure wordt beperkt door het aantal mogelijke staven. Het artikel presenteert een iteratieve methode die staven toevoegt, gebouwd op kolomgeneratie met lineair programmeren, en die start met een ijl verbonden ground structure en staven toevoegt waar nodig tot de aantoonbaar optimale layout is bereikt, ook voor problemen met zeer veel mogelijke staven.",
   },
   'zheng-2014': {
     en: 'Octet-truss microlattices made by projection microstereolithography from polymers, metals and ceramics. Because their struts carry load axially instead of bending, the materials are very stiff and strong for their low density.',
@@ -24,6 +26,7 @@ export const CATALOGUE_SUMMARIES: Record<string, Summary> = {
     hu: "Projekciós mikrosztereolitográfiával polimerekből, fémekből és kerámiákból készült oktett-rácsos mikrorácsok. Mivel rúdjaik hajlítás helyett normálerővel viselik a terhet, az anyagok kis sűrűségükhöz képest igen merevek és szilárdak.",
     it: 'Microreticoli a travatura ottaedrica realizzati con microstereolitografia a proiezione da polimeri, metalli e ceramiche. Poiché i loro puntoni portano il carico assialmente invece che a flessione, i materiali sono molto rigidi e resistenti rispetto alla loro bassa densità.',
     zh: "采用投影微立体光刻技术，以聚合物、金属和陶瓷制成的八面体桁架（octet-truss）微点阵。由于杆件以轴向受力而非受弯方式承载，这类材料在密度很低的情况下仍具有很高的刚度和强度。",
+    nl: "Octet-vakwerk-microroosters, gemaakt met projectie-microstereolithografie uit polymeren, metalen en keramiek. Omdat hun staven axiale krachten opnemen in plaats van te buigen, zijn de materialen voor hun lage dichtheid zeer stijf en sterk.",
   },
   'hrennikoff-1941': {
     en: 'Approximates an elastic continuum by a patterned framework of bars with suitable elastic properties. The approach covers several stress and bending problems and is illustrated with examples.',
@@ -32,6 +35,7 @@ export const CATALOGUE_SUMMARIES: Record<string, Summary> = {
     hu: "A rugalmas kontinuumot megfelelő rugalmas tulajdonságú rudakból álló, szabályos mintázatú rácsszerkezettel közelíti. A módszer több feszültségi és hajlítási feladatot lefed, és példákkal szemlélteti.",
     it: 'Approssima un continuo elastico con un reticolo di barre con opportune proprietà elastiche. L’approccio copre diversi problemi di tensione e flessione ed è illustrato con esempi.',
     zh: "以具有合适弹性性质的杆件按规则图案组成的框架来近似弹性连续体。该方法可用于多类应力和弯曲问题，并通过算例加以说明。",
+    nl: "Benadert een elastisch continuüm met een patroonvormig raamwerk van staven met geschikte elastische eigenschappen. De aanpak omvat meerdere spannings- en buigingsproblemen en wordt met voorbeelden toegelicht.",
   },
   'wilson-1981': {
     en: 'Introduces complete quadratic combination for seismic modal maxima. In the examples studied it reduces modal-combination errors, and it approaches SRSS when natural frequencies are well separated.',
@@ -40,6 +44,7 @@ export const CATALOGUE_SUMMARIES: Record<string, Summary> = {
     hu: "Bevezeti a teljes négyzetes kombinációt a földrengési modális maximumokra. A vizsgált példákban csökkenti a modális kombináció hibáit, és jól elkülönülő sajátfrekvenciák esetén az SRSS-hez közelít.",
     it: 'Introduce la combinazione quadratica completa per i massimi modali sismici. Negli esempi studiati riduce gli errori di combinazione modale e si avvicina a SRSS quando le frequenze proprie sono ben separate.',
     zh: "针对地震模态最大值提出完全二次组合（CQC）。在所研究的算例中，它减小了模态组合误差；当自振频率相隔较远时，它趋近于 SRSS。",
+    nl: "Introduceert de volledige kwadratische combinatie voor seismische modale maxima. In de bestudeerde voorbeelden verkleint ze modale combinatiefouten en nadert ze SRSS wanneer eigenfrequenties goed gescheiden zijn.",
   },
   'bathe-dvorkin-1986': {
     en: 'Discusses practical requirements for general shell elements, explains a four-node mixed-interpolation formulation and introduces an eight-node element using the same approach.',
@@ -48,6 +53,7 @@ export const CATALOGUE_SUMMARIES: Record<string, Summary> = {
     hu: "Tárgyalja az általános héjelemekkel szemben támasztott gyakorlati követelményeket, ismertet egy négycsomópontos, vegyes interpolációs formulációt, és ugyanezzel a megközelítéssel bevezet egy nyolccsomópontos elemet.",
     it: 'Discute i requisiti pratici per gli elementi di guscio generali, spiega una formulazione a quattro nodi con interpolazione mista e introduce un elemento a otto nodi che usa lo stesso approccio.',
     zh: "讨论一般壳单元的实用要求，阐述一种四节点混合插值格式，并采用同样的方法提出一种八节点单元。",
+    nl: "Bespreekt praktische eisen aan algemene schaalelementen, legt een gemengde interpolatieformulering met vier knopen uit en introduceert een element met acht knopen volgens dezelfde aanpak.",
   },
   'zienkiewicz-zhu-1987': {
     en: 'Presents an inexpensive estimator of global energy-norm and local finite element errors. The estimates guide adaptive refinement or mesh redesign to reach a chosen accuracy.',
@@ -56,6 +62,7 @@ export const CATALOGUE_SUMMARIES: Record<string, Summary> = {
     hu: "Olcsó becslőt mutat be a globális energianormabeli és a lokális végeselemes hibákra. A becslések az adaptív finomítást vagy a háló újratervezését irányítják a választott pontosság eléréséig.",
     it: 'Presenta uno stimatore poco costoso dell’errore globale in norma energetica e degli errori locali degli elementi finiti. Le stime guidano il raffinamento adattivo o la riprogettazione della mesh per raggiungere una precisione scelta.',
     zh: "提出一种低成本的估计方法，用于估计全局能量范数误差和局部有限元误差。这些估计可用于指导自适应加密或网格重新划分，以达到所选定的精度。",
+    nl: "Presenteert een goedkope schatter van globale energienorm- en lokale eindige-elementenfouten. De schattingen sturen adaptieve verfijning of herontwerp van het elementennet om een gekozen nauwkeurigheid te bereiken.",
   },
   'bathe-dvorkin-1985': {
     en: 'Derives a four-node linear elastic plate bending element as a special case of a general shell formulation and uses example solutions to assess its predictions.',
@@ -64,6 +71,7 @@ export const CATALOGUE_SUMMARIES: Record<string, Summary> = {
     hu: "Négycsomópontos, lineárisan rugalmas lemezhajlítási elemet vezet le egy általános héjformuláció speciális eseteként, és mintapéldák megoldásaival értékeli az előrejelzéseit.",
     it: 'Ricava un elemento di piastra inflessa lineare elastico a quattro nodi come caso particolare di una formulazione generale di guscio e usa soluzioni di esempio per valutarne le previsioni.',
     zh: "将四节点线弹性板弯曲单元作为一般壳格式的特例推导出来，并通过算例解评估其预测结果。",
+    nl: "Leidt een lineair-elastisch plaatbuigingselement met vier knopen af als bijzonder geval van een algemene schaalformulering en beoordeelt de voorspellingen aan de hand van voorbeeldoplossingen.",
   },
   'batoz-1980': {
     en: 'Compares three-node triangular plate bending elements with nine displacement degrees of freedom. Theoretical and numerical assessments favour the discrete Kirchhoff and hybrid-stress formulations among the alternatives examined.',
@@ -72,6 +80,7 @@ export const CATALOGUE_SUMMARIES: Record<string, Summary> = {
     hu: "Kilenc elmozdulási szabadságfokú, háromcsomópontos háromszög lemezhajlítási elemeket hasonlít össze. Az elméleti és numerikus értékelések a vizsgált változatok közül a diszkrét Kirchhoff- és a hibrid feszültségi formulációt részesítik előnyben.",
     it: 'Confronta elementi triangolari a tre nodi per piastre inflesse con nove gradi di libertà in spostamento. Le valutazioni teoriche e numeriche favoriscono le formulazioni di Kirchhoff discreto e a tensioni ibride tra le alternative esaminate.',
     zh: "比较九位移自由度的三节点三角形板弯曲单元。理论与数值评估表明，在所考察的方案中，离散 Kirchhoff 格式和混合应力格式更优。",
+    nl: "Vergelijkt driehoekige plaatbuigingselementen met drie knopen en negen verplaatsingsvrijheidsgraden. Theoretische en numerieke beoordelingen geven van de onderzochte alternatieven de voorkeur aan de discrete-Kirchhoff- en hybride-spanningsformuleringen.",
   },
   'bucalem-1993': {
     en: 'Presents nine-node and sixteen-node MITC shell elements that tie interpolated covariant membrane and shear strains to the displacement field. Numerical tests assess their predictive performance.',
@@ -80,6 +89,7 @@ export const CATALOGUE_SUMMARIES: Record<string, Summary> = {
     hu: "Kilenc- és tizenhat csomópontos MITC héjelemeket mutat be, amelyek az interpolált kovariáns membrán- és nyírási alakváltozásokat az elmozdulásmezőhöz kötik. Numerikus tesztek értékelik az előrejelző képességüket.",
     it: 'Presenta elementi di guscio MITC a nove e sedici nodi che legano le deformazioni covarianti di membrana e di taglio interpolate al campo di spostamento. Prove numeriche ne valutano le prestazioni predittive.',
     zh: "提出九节点和十六节点 MITC 壳单元，将插值的协变薄膜应变和剪切应变与位移场联系起来。数值试验评估了它们的预测性能。",
+    nl: "Presenteert MITC-schaalelementen met negen en zestien knopen die geïnterpoleerde covariante membraan- en afschuifrekken aan het verplaatsingsveld koppelen. Numerieke tests beoordelen hun voorspellende prestaties.",
   },
   'chapelle-1998': {
     en: 'Explains how geometry and boundary conditions determine whether a thin shell is dominated by membrane action or bending. Proposes test cases for evaluating convergence and its dependence on shell thickness.',
@@ -88,6 +98,7 @@ export const CATALOGUE_SUMMARIES: Record<string, Summary> = {
     hu: "Elmagyarázza, hogyan határozza meg a geometria és a peremfeltételek, hogy egy vékony héjban a membránhatás vagy a hajlítás dominál. Tesztfeladatokat javasol a konvergencia és annak héjvastagságtól való függésének értékelésére.",
     it: 'Spiega come geometria e condizioni al contorno determinino se un guscio sottile è dominato dall’azione membranale o dalla flessione. Propone casi di prova per valutare la convergenza e la sua dipendenza dallo spessore del guscio.',
     zh: "阐明几何和边界条件如何决定薄壳以薄膜作用还是以弯曲作用为主。提出用于评估收敛性及其对壳厚度依赖性的测试算例。",
+    nl: "Legt uit hoe geometrie en randvoorwaarden bepalen of een dunne schaal wordt gedomineerd door membraanwerking of buiging. Stelt testgevallen voor om convergentie en de afhankelijkheid ervan van de schaaldikte te beoordelen.",
   },
   'zupan-2004': {
     en: 'Compares three interpretations of an initially twisted beam with different twist distributions and cross-sections. The numerical results identify the MacNeal-Harder reference as a linearly twisted beam with curved edges.',
@@ -96,6 +107,7 @@ export const CATALOGUE_SUMMARIES: Record<string, Summary> = {
     hu: "Egy kezdetben csavart gerenda három értelmezését hasonlítja össze különböző csavarodáseloszlásokkal és keresztmetszetekkel. A numerikus eredmények szerint a MacNeal–Harder-referencia görbült élű, lineárisan csavart gerenda.",
     it: 'Confronta tre interpretazioni di una trave inizialmente svergolata con diverse distribuzioni di torsione e sezioni. I risultati numerici identificano il riferimento MacNeal-Harder come una trave con svergolamento lineare e bordi curvi.',
     zh: "比较初始扭转梁的三种解释，涉及不同的扭转分布和截面。数值结果表明，MacNeal-Harder 基准算例是一根边缘弯曲的线性扭转梁。",
+    nl: "Vergelijkt drie interpretaties van een aanvankelijk gedraaide ligger met verschillende wringingsverdelingen en doorsneden. De numerieke resultaten identificeren de MacNeal-Harder-referentie als een lineair gedraaide ligger met gekromde randen.",
   },
   'bathe-2000': {
     en: 'Evaluates MITC shell elements on selected test problems using fundamental shell-analysis criteria. The reported results support their use for general engineering applications.',
@@ -104,11 +116,12 @@ export const CATALOGUE_SUMMARIES: Record<string, Summary> = {
     hu: "MITC héjelemeket értékel kiválasztott tesztfeladatokon, a héjanalízis alapvető kritériumai szerint. A közölt eredmények alátámasztják általános mérnöki alkalmazásukat.",
     it: 'Valuta gli elementi di guscio MITC su problemi di prova selezionati secondo criteri fondamentali dell’analisi dei gusci. I risultati riportati ne sostengono l’uso per applicazioni ingegneristiche generali.',
     zh: "以壳分析的基本准则，在若干选定的测试问题上评估 MITC 壳单元。所报告的结果支持将其用于一般工程应用。",
+    nl: "Evalueert MITC-schaalelementen op geselecteerde testproblemen met fundamentele criteria voor schaalanalyse. De gerapporteerde resultaten ondersteunen hun gebruik voor algemene technische toepassingen.",
   },
 };
 
 export function summaryIn(paper: { id: string; summary?: string | null }, locale: string): string {
   const own = CATALOGUE_SUMMARIES[paper.id];
-  if (own && own.en === paper.summary && (locale === 'es' || locale === 'pt' || locale === 'hu' || locale === 'it' || locale === 'zh')) return own[locale];
+  if (own && own.en === paper.summary && (locale === 'es' || locale === 'pt' || locale === 'hu' || locale === 'it' || locale === 'zh' || locale === 'nl')) return own[locale];
   return paper.summary ?? '';
 }

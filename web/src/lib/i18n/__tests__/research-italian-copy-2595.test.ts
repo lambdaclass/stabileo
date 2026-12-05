@@ -18,7 +18,7 @@ it('Italian plastic-collapse limits do not deny the load ratio the page lets rea
 
 it('Italian lee1968 provenance gives 0,01 kN as the tabulation resolution, not as the load', () => {
   const text = JSON.stringify(lee.it);
-  expect(text).toContain('con una risoluzione di 0,01 kN');
+  expect(text).toContain('con una precisione di 0,01 kN');
   expect(text).not.toMatch(/limite a 0,01 kN/);
 });
 

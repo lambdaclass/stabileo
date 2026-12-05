@@ -2,7 +2,7 @@ import type { PostBody } from '../../types';
 
 const body: PostBody = {
   "title": "Barres ou éléments finis ? Deux modèles, pas deux méthodes",
-  "excerpt": "Pour une barre prismatique, la méthode des déplacements est le cas particulier exact de la méthode des éléments finis. Pour les deux poutres illustrées avec L/h = 3 et L/h = 2, la flèche du modèle à barres est inférieure de 19 % et 34 % respectivement à celle du modèle en coques.",
+  "excerpt": "Pour une poutre prismatique élastique linéaire d’Euler–Bernoulli avec charges nodales cohérentes, les déplacements nodaux sont exacts. Pour les deux poutres illustrées avec L/h = 3 et L/h = 2, la flèche du modèle à barres est inférieure de 19 % et 34 % respectivement à celle du modèle en coques.",
   "blocks": [
     {
       "k": "p",

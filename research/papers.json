@@ -933,7 +933,7 @@
     "nonlinear dynamics",
     "saddle-node and pitchfork bifurcations"
    ],
-   "summary": "A steel strip clamped at an angle at both ends has a natural and an inverted shape; when its ends are pulled apart the inverted shape disappears and the strip snaps. Linear stability predicts an asymmetric snap, but experiments and discrete-elastic-rod simulations show that only slow releases amplify a small asymmetry, while fast ones snap symmetrically. A two-mass von Mises truss explains this as a transient passage through a region of state space where the asymmetric stiffness is negative, which fast trajectories skip.",
+   "summary": "A steel strip clamped at an angle snaps from its inverted to its natural shape. Pull the ends apart slowly and a tiny asymmetry grows tens of times during the jump. At high release speeds, the peak asymmetry stays below twice its pre-snap value (A < 2). A two-mass von Mises truss explains this as a transient passage through a region of state space where the asymmetric stiffness is negative, which fast trajectories skip.",
    "summary_source": "full-text",
    "code": [],
    "data": [],
