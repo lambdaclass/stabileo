@@ -1,6 +1,6 @@
 import { render } from 'svelte/server';
 import { expect, it } from 'vitest';
-import BuildingGeneral from '../building/BuildingGeneral.svelte';
+import BuildingSite from '../building/BuildingSite.svelte';
 import ProSurfaces from '../ProSurfaces.svelte';
 import { uiStore } from '../../../lib/store';
 
@@ -8,7 +8,7 @@ it.each([false, true])('known wrong result: #1928 building design inputs follow 
   const previous = uiStore.designInPro;
   try {
     uiStore.designInPro = design;
-    const html = render(BuildingGeneral).body;
+    const html = render(BuildingSite).body;
     const available = design || !!__PUBLIC_FEATURES__.proRcSheets;
     expect(html.includes('data-testid="building-rebar-grade"')).toBe(available);
     expect(html.includes('data-testid="building-general-more"')).toBe(available);

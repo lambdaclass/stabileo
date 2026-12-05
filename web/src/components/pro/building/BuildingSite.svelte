@@ -16,6 +16,7 @@
   import { assignConcrete } from '../../../lib/model/building/assign-concrete';
   import { physicalGroups } from '../../../lib/store/physical';
   import ProDesignDataPanel from '../ProDesignDataPanel.svelte';
+  import ProConcreteByLevel from '../ProConcreteByLevel.svelte';
 
   const materials = $derived([...modelStore.materials.values()]);
   const of = (kind: BuildingMaterialKind) => materials.filter((m) => familyOfMaterial(m) === (kind === 'steel' ? 'steel' : kind === 'timber' ? 'timber' : 'concrete'));
@@ -102,6 +103,8 @@
     <summary>{t('building.general.more')} <span class="pk-hint">· {tp('building.general.moreSummary', { c: Math.round(d.covers.beam * 1000), e: t(`designData.exp.${d.exposure.beam}`) })}</span></summary>
     <ProDesignDataPanel />
   </details>
+{:else}
+  <ProConcreteByLevel />
 {/if}
 
 <style>
