@@ -1,4 +1,5 @@
 import { BUILD_PUBLIC_LOCALES } from './build-locales';
+import { readPrerenderSwap, recordPrerenderSwap } from './prerender-swap';
 import { test, expect } from '@playwright/test';
 
 test('@smoke research arches replay, mode and production WASM recomputation', async ({ page }) => {
@@ -77,6 +78,27 @@ for (const locale of BUILD_PUBLIC_LOCALES) {
     });
   }
 }
+
+test.fixme('@smoke arches reports a failure for a width chosen as its live page replaces the prerendered one', async ({ page }) => {
+  await page.addInitScript(() => {
+    class FailingWorker {
+      onmessage: ((event: { data: unknown }) => void) | null = null;
+      onerror: (() => void) | null = null;
+      postMessage() { queueMicrotask(() => this.onmessage?.({ data: { error: 'test failure' } })); }
+      terminate() {}
+    }
+    window.Worker = FailingWorker as unknown as typeof Worker;
+  });
+  await recordPrerenderSwap(page, '#app #arch-width');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/en/research/mechanics/biggins-2026/');
+  expect((await readPrerenderSwap(page)).focused).toBe(true);
+  await page.keyboard.press('End');
+  const app = page.locator('#app .arches-app');
+  await expect(app.getByRole('alert')).toBeVisible();
+  await expect(app.locator('#arch-width')).toHaveValue('0.9');
+  await expect(app).toHaveAttribute('data-width', '0.7');
+});
 
 for (const outcome of ['stop', 'failure']) {
   test(`@smoke arches keeps computed parameters after ${outcome}`, async ({ page }) => {
