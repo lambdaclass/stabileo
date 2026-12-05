@@ -136,6 +136,7 @@ export const aiTranslations: Record<string, Translations> = {
     'landingAi.aiPt2': 'Past het model op het scherm aan en toont elke wijziging voordat die wordt toegepast.',
     'landingAi.aiPt3': 'Controleert een berekend model: bevindingen per ernst, de betrokken staven, de aannamen om na te lopen.',
     'landingAi.aiPt4': 'Legt waarschuwingen van de solver uit en beantwoordt vragen over de resultaten.',
+    'landingAi.aiPt5': "Leest een architectuurplattegrond in DXF en stelt daarop de constructie voor: kolomstramien, liggers, vloeren, de trap en een liftkern.",
     'landingAi.aiStatus': 'Het paneel zit al in de editor en werkt met je eigen Anthropic (Claude)- of OpenAI-sleutel, die alleen in je browser wordt bewaard; de eigen AI-dienst van Stabileo volgt later.',
     'landingAi.shotAiTitle': 'Hij stelt de wijziging voor; jij past hem toe',
     'landingAi.shotAiAlt': 'Het Stabileo AI-paneel: een verzoek in gewone taal en de wijziging die de AI voorstelt voordat die wordt toegepast.',
