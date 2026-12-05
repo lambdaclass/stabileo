@@ -2,7 +2,7 @@ import { PUBLIC_LOCALES, type Locale } from '../../i18n/offered';
 import { describe, expect, it } from 'vitest';
 import { POSTS } from '..';
 
-const width = (s: string) => s.length + (s.match(/[\p{Script=Han}　-〿＀-￯]/gu)?.length ?? 0);
+const width = (s: string) => s.length + (s.match(/[\p{Script=Han}\u3000-\u303f\uff00-\uffef]/gu)?.length ?? 0);
 
 function checkMetadata(locale: Locale) {
   expect(PUBLIC_LOCALES).toContain(locale);
