@@ -242,7 +242,11 @@ export const i18n = {
 	get locale() {
 		return _locale;
 	},
-	t
+	set locale(v: string) {
+		setLocale(v);
+	},
+	t,
+	setLocale
 };
 
 export type PublicLocale = Locale;
