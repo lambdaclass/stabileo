@@ -1,9 +1,18 @@
 import { t } from '../../i18n';
 import type { ToolDef } from '../capabilities';
 
+export type ImageMediaType = 'image/png' | 'image/jpeg' | 'image/webp';
+
+export interface LlmImage {
+  mediaType: ImageMediaType;
+  /** Base64, without the data-URL prefix. */
+  data: string;
+}
+
 export interface LlmMessage {
   role: 'user' | 'assistant';
   content: string;
+  images?: LlmImage[];
 }
 
 export interface LlmRequest {
@@ -84,7 +93,7 @@ export function shortDetail(message: string | undefined, apiKey = ''): string | 
 }
 
 export interface LlmProvider {
-  complete(apiKey: string, req: LlmRequest): Promise<LlmResponse>;
+  complete(apiKey: string, req: LlmRequest, serviceUrl?: string): Promise<LlmResponse>;
 }
 
 export function withoutKey(err: unknown, apiKey: string): unknown {

@@ -9,20 +9,41 @@ import {
   abortError,
   kindForStatus,
   shortDetail,
+  type LlmMessage,
   type LlmProvider,
   type LlmRequest,
   type LlmResponse,
 } from './types';
 
 export const OPENAI_MODEL = 'gpt-6-astra';
+export const OPENROUTER_URL = 'https://openrouter.ai/api/v1';
 
-export function openaiParams(req: LlmRequest): ChatCompletionCreateParamsNonStreaming {
+export interface OpenAiCompatible {
+  model: string;
+  baseURL?: string;
+  parallelToolCalls: boolean;
+}
+
+const OPENAI: OpenAiCompatible = { model: OPENAI_MODEL, parallelToolCalls: true };
+
+function openaiMessage(m: LlmMessage): ChatCompletionMessageParam {
+  if (m.role === 'assistant' || !m.images?.length) return { role: m.role, content: m.content } as ChatCompletionMessageParam;
+  return {
+    role: 'user',
+    content: [
+      { type: 'text', text: m.content },
+      ...m.images.map((img) => ({ type: 'image_url' as const, image_url: { url: `data:${img.mediaType};base64,${img.data}` } })),
+    ],
+  };
+}
+
+export function openaiParams(req: LlmRequest, target: OpenAiCompatible = OPENAI): ChatCompletionCreateParamsNonStreaming {
   const messages: ChatCompletionMessageParam[] = [
     { role: 'system', content: req.system },
-    ...req.messages.map((m) => ({ role: m.role, content: m.content }) as ChatCompletionMessageParam),
+    ...req.messages.map(openaiMessage),
   ];
   const params: ChatCompletionCreateParamsNonStreaming = {
-    model: OPENAI_MODEL,
+    model: target.model,
     messages,
     max_completion_tokens: req.maxTokens,
     reasoning_effort: 'high',
@@ -33,7 +54,7 @@ export function openaiParams(req: LlmRequest): ChatCompletionCreateParamsNonStre
       function: { name: tool.name, description: tool.description, parameters: tool.input_schema },
     }));
     params.tool_choice = 'auto';
-    params.parallel_tool_calls = false;
+    if (target.parallelToolCalls) params.parallel_tool_calls = false;
   }
   if (req.json) {
     params.response_format = {
@@ -89,17 +110,29 @@ export function readOpenAiCompletion(completion: ChatCompletion, startedAt: numb
   };
 }
 
-export const openaiProvider: LlmProvider = {
-  async complete(apiKey, req) {
+export function openAiCompatibleProvider(target: OpenAiCompatible): LlmProvider {
+  return {
+  async complete(apiKey, req, serviceUrl) {
     if (req.signal?.aborted) throw abortError();
-    const client = new OpenAI({ apiKey, dangerouslyAllowBrowser: true, maxRetries: 2 });
+    const client = serviceUrl
+      ? new OpenAI({ apiKey, baseURL: serviceUrl, dangerouslyAllowBrowser: true, maxRetries: 0 })
+      : new OpenAI({ apiKey, baseURL: target.baseURL, dangerouslyAllowBrowser: true, maxRetries: 2 });
     const startedAt = performance.now();
     let completion: ChatCompletion;
     try {
-      completion = await client.chat.completions.create(openaiParams(req), { signal: req.signal });
+      completion = serviceUrl
+        ? await client.chat.completions.stream({ ...openaiParams(req, target), stream: true }, { signal: req.signal }).finalChatCompletion()
+        : await client.chat.completions.create(openaiParams(req, target), { signal: req.signal });
     } catch (err) {
       throw mapOpenAiError(err, apiKey);
     }
     return readOpenAiCompletion(completion, startedAt);
   },
-};
+  };
+}
+
+export const openaiProvider: LlmProvider = openAiCompatibleProvider(OPENAI);
+
+export function openrouterProvider(model: string): LlmProvider {
+  return openAiCompatibleProvider({ model, baseURL: OPENROUTER_URL, parallelToolCalls: false });
+}

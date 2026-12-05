@@ -20,6 +20,7 @@ defmodule StabileoAuth do
       cloud_projects_enabled: Features.cloud_projects_enabled?(),
       save_requires_account: Features.save_requires_account?(),
       editor_requires_account: Features.editor_requires_account?(),
+      ai_service_enabled: Features.ai_service_enabled?(),
       google_login: StabileoAuth.GoogleOAuth.app_configured?()
     }
   end

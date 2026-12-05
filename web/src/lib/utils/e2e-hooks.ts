@@ -239,6 +239,8 @@ export interface StabileoTestHooks {
    * off a screenshot is how an afternoon disappears into guessing which way
    * "up" ended up; these are the numbers that decide it.
    */
+  /** The 3D overlays a draft hides: node and member labels, lengths and load glyphs. */
+  overlays3D(): { nodeLabels: boolean; elementLabels: boolean; lengths: boolean; loads: boolean };
   cameraState(): {
     up: [number, number, number];
     pos: [number, number, number];
@@ -728,6 +730,7 @@ export function installE2EHooks(): void {
     verticalReaction3D: () => resultsStore.results3D?.reactions.reduce((sum, reaction) => sum + reaction.fz, 0) ?? null,
     verticalReaction2D: () => resultsStore.results?.reactions.reduce((sum, reaction) => sum + reaction.rz, 0) ?? null,
     cameraState: () => readCamera(),
+    overlays3D: () => ({ nodeLabels: uiStore.showNodeLabels3D, elementLabels: uiStore.showElementLabels3D, lengths: uiStore.showLengths3D, loads: uiStore.showLoads3D }),
     planCutCensus: () => planCutCensus(),
 
     viewportPick: () => ({

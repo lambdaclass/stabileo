@@ -184,7 +184,7 @@ const modeOf = (mode: string): AnalysisMode => (isSpaceProtocol(mode) ? '3d' : '
 export function promptText(analysisMode: string): string {
   const mode = modeOf(analysisMode);
   let out = `Units: ${UNITS.length} (length), ${UNITS.force} (force), ${UNITS.distributed} (distributed), ${UNITS.moment} (moment), ${UNITS.stress} (stress)\n\n`;
-  out += `Available sections (a in m², iz and iy in m⁴; copy these values with the name, and leave j out: the app takes a listed profile's torsional constant from its catalogue geometry): ${SECTIONS.map((s) => `${s.name} (a=${s.a.toPrecision(4)}, iz=${s.iz.toPrecision(4)}, iy=${s.iy.toPrecision(4)})`).join(', ')}\n`;
+  out += `Available sections (a in m², iy and iz in m⁴: iy about the profile's horizontal axis, the strong axis of an I or H standing upright, iz about its vertical axis; copy these values with the name, and leave j out: the app takes a listed profile's torsional constant from its catalogue geometry): ${SECTIONS.map((s) => `${s.name} (a=${s.a.toPrecision(4)}, iy=${s.iy.toPrecision(4)}, iz=${s.iz.toPrecision(4)})`).join(', ')}\n`;
   out += 'Material: Steel A36 (E=200000 MPa, fy=250 MPa). Always used.\n\n';
   out += 'Element types: ';
   out += ELEMENT_TYPES.filter((e) => e.modes.includes(analysisMode))
@@ -254,8 +254,8 @@ const CREATE_MODEL_SCHEMA: Record<string, unknown> = {
       id: { type: 'integer' },
       name: { type: 'string' },
       a: { type: 'number', description: 'Cross-section area (m²)' },
-      iz: { type: 'number', description: 'Moment of inertia about Z (m⁴)' },
-      iy: { type: 'number', description: 'Moment of inertia about Y (m⁴), required in 3D' },
+      iz: { type: 'number', description: 'Moment of inertia about the profile\'s vertical axis Z, the weak axis of an upright I (m⁴)' },
+      iy: { type: 'number', description: 'Moment of inertia about the profile\'s horizontal axis Y, the strong axis of an upright I (m⁴), required in 3D' },
       j: { type: 'number', description: 'Torsional constant (m⁴): leave it out; the app takes it from the catalogue' },
     }, required: ['id', 'name', 'a', 'iz'] } },
     supports: { type: 'array', items: { type: 'object', properties: {
@@ -272,7 +272,62 @@ const CREATE_MODEL_SCHEMA: Record<string, unknown> = {
   required: ['analysisMode', 'nodes', 'elements', 'materials', 'sections', 'supports', 'interpretation'],
 };
 
-export function toolDefinitions(analysisMode: string, hasModel: boolean): ToolDef[] {
+const pair = { type: 'array', items: { type: 'integer' }, minItems: 2, maxItems: 2 };
+const span = (what: string) => ({
+  type: 'array',
+  description: `${what}, each along one axis between two intersections (same i or same j); a run over several bays is split at every axis it crosses`,
+  items: { type: 'object', properties: { from: pair, to: pair }, required: ['from', 'to'] },
+});
+const rect = (what: string) => ({
+  type: 'object',
+  description: `${what} cross-section, metres: b the width, h the depth`,
+  properties: { b: { type: 'number' }, h: { type: 'number' } },
+  required: ['b', 'h'],
+});
+
+export const CREATE_BUILDING_TOOL = 'create_building';
+
+const CREATE_BUILDING_SCHEMA: Record<string, unknown> = {
+  type: 'object',
+  properties: {
+    axes_x: { type: 'array', items: { type: 'number' }, description: 'Grid axes along X, increasing positions in metres (named 1, 2, 3… in that order). An intersection [i, j] is (axes_x[i], axes_y[j]), indices from 0' },
+    axes_y: { type: 'array', items: { type: 'number' }, description: 'Grid axes along Y (plan depth), increasing positions in metres (named A, B, C…)' },
+    levels: {
+      type: 'array',
+      description: 'Levels from the lowest up. The first is the foundation: it holds nothing and the columns and walls of the next level rise from it, fixed. Every other level lists what reaches it: the columns and walls of the storey below it, and the beams and slabs at its elevation',
+      items: {
+        type: 'object',
+        properties: {
+          name: { type: 'string' },
+          elevation: { type: 'number', description: 'm' },
+          columns: { type: 'array', items: pair, description: 'Intersections [i, j] where a column rises from the level below to this one' },
+          beams: span('Beams at this level'),
+          slabs: { type: 'array', items: pair, description: 'Bays [i, j] holding a slab at this level: the bay between axes_x[i]..axes_x[i+1] and axes_y[j]..axes_y[j+1]. All four of its edges must have a beam at this level' },
+          walls: span('Concrete walls from the level below up to this one'),
+        },
+        required: ['name', 'elevation'],
+      },
+    },
+    column_section: rect('Every column\'s'),
+    beam_section: rect('Every beam\'s'),
+    slab_thickness: { type: 'number', description: 'm' },
+    wall_thickness: { type: 'number', description: 'm' },
+    dead_load: { type: 'number', description: 'Superimposed dead load on the slabs, kN/m² (self-weight is the app\'s own)' },
+    live_load: { type: 'number', description: 'Live load on the slabs, kN/m²' },
+    interpretation: INTERPRETATION,
+  },
+  required: ['axes_x', 'axes_y', 'levels', 'interpretation'],
+};
+
+export function buildingToolDefinition(): ToolDef {
+  return {
+    name: CREATE_BUILDING_TOOL,
+    description: 'Build a reinforced-concrete building on a structural grid in PRO: columns at axis intersections, beams along the axes, slabs in the bays and walls, level by level, fixed at the base, with the floor loads on the slabs. Use it to build what a floor plan shows; it replaces the model on the canvas',
+    input_schema: structuredClone(CREATE_BUILDING_SCHEMA),
+  };
+}
+
+export function toolDefinitions(analysisMode: string, hasModel: boolean, pro = false): ToolDef[] {
   const gens = hasModel ? [...generatorCatalog(), ...editToolCatalog()] : generatorCatalog();
   const tools: ToolDef[] = [];
   for (const gen of gens) {
@@ -296,5 +351,6 @@ export function toolDefinitions(analysisMode: string, hasModel: boolean): ToolDe
     description: "Create an arbitrary structural model by specifying nodes, elements, supports, and loads directly. Use this when no predefined generator matches the user's request.",
     input_schema: structuredClone(CREATE_MODEL_SCHEMA),
   });
+  if (pro && isSpaceProtocol(analysisMode)) tools.push(buildingToolDefinition());
   return tools;
 }

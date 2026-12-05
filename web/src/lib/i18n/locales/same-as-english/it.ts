@@ -391,4 +391,11 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'admin.ads.spend.src.import',
   'admin.ads.spend.src.meta_api',
   'admin.metrics.group.output',
+  'admin.settings.secAi',
+  'ai.service.using',
+  'ai.source.stabileo',
+  'ai.sum.bld.sep',
+  'admin.nav.ai',
+  'admin.aiPage.title',
+  'admin.aiPage.account',
 ];

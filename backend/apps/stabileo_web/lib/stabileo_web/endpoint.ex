@@ -8,11 +8,7 @@ defmodule StabileoWeb.Endpoint do
   plug(Plug.RequestId)
   plug(Plug.Telemetry, event_prefix: [:phoenix, :endpoint])
 
-  plug(Plug.Parsers,
-    parsers: [:urlencoded, :json],
-    pass: ["*/*"],
-    json_decoder: Phoenix.json_library()
-  )
+  plug(StabileoWeb.Plugs.Parsers)
 
   plug(Plug.MethodOverride)
 

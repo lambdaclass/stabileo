@@ -1,4 +1,5 @@
 import type {
+  BuildOptions,
   BuildModelResponse,
   ConversationMessage,
   ExplainDiagnosticResponse,
@@ -10,8 +11,10 @@ import type {
   SolverDiagnosticMsg,
 } from './client';
 import { uiStore } from '../store';
+import { accessToken, renewSession } from '../api/client';
+import { aiService, serviceBaseUrl } from './service.svelte';
 import { axesStore } from '../axes/axes.svelte';
-import type { AiCredentials } from './keys.svelte';
+import { OPENROUTER_MODELS, type AiCredentials } from './keys.svelte';
 import { t } from '../i18n';
 import { is3DWorkspace } from '../utils/workspace';
 import {
@@ -44,16 +47,54 @@ import {
 import { AiProviderError, withoutKey, type LlmProvider, type LlmRequest, type LlmResponse } from './providers/types';
 
 async function providerFor(creds: AiCredentials): Promise<LlmProvider> {
-  if (creds.provider === 'openai') return (await import('./providers/openai')).openaiProvider;
-  return (await import('./providers/anthropic')).anthropicProvider;
+  if (creds.provider === 'anthropic') return (await import('./providers/anthropic')).anthropicProvider;
+  const openai = await import('./providers/openai');
+  if (creds.provider === 'openrouter') return openai.openrouterProvider(creds.model ?? OPENROUTER_MODELS[0]);
+  return openai.openaiProvider;
 }
 
 async function complete(creds: AiCredentials, req: LlmRequest): Promise<LlmResponse> {
   const provider = await providerFor(creds);
+  if (creds.service) return completeOnService(provider, creds, req);
   try {
     return await provider.complete(creds.apiKey, req);
   } catch (err) {
     throw withoutKey(err, creds.apiKey);
+  }
+}
+
+const SERVICE_ERRORS: Record<number, string> = {
+  401: 'ai.service.err.session',
+  402: 'ai.service.err.balance',
+  403: 'ai.service.err.off',
+  409: 'ai.service.err.busy',
+  429: 'ai.service.err.rate',
+};
+
+function serviceError(err: unknown, token: string): unknown {
+  const clean = withoutKey(err, token);
+  if (clean instanceof AiProviderError && clean.status !== undefined && SERVICE_ERRORS[clean.status]) {
+    return new AiActionError(t(SERVICE_ERRORS[clean.status]));
+  }
+  return clean;
+}
+
+async function completeOnService(provider: LlmProvider, creds: AiCredentials, req: LlmRequest): Promise<LlmResponse> {
+  const url = serviceBaseUrl();
+  let token = creds.apiKey;
+  try {
+    try {
+      return await provider.complete(token, req, url);
+    } catch (err) {
+      const expired = err instanceof AiProviderError && err.status === 401;
+      if (!expired || (await renewSession()) !== 'ok') throw err;
+      token = accessToken() ?? token;
+      return await provider.complete(token, req, url);
+    }
+  } catch (err) {
+    throw serviceError(err, token);
+  } finally {
+    void aiService.refresh();
   }
 }
 
@@ -229,6 +270,9 @@ function inMode(outcome: ToolOutcome, mode: AnalysisMode): ToolOutcome {
 }
 
 function toBuildResponse(outcome: ToolOutcome, raw: string, meta: ReviewMeta): BuildModelResponse {
+  if (outcome.kind === 'building') {
+    return { snapshot: null, building: outcome.spec, message: outcome.message, changeSummary: outcome.changeSummary, rawAiResponse: raw, meta };
+  }
   if (outcome.kind === 'snapshot') {
     return { snapshot: outcome.snapshot, message: outcome.message, changeSummary: outcome.changeSummary, rawAiResponse: raw, meta };
   }
@@ -248,6 +292,7 @@ export async function buildModel(
   messages?: ConversationMessage[],
   solverDiagnostics?: SolverDiagnosticMsg[],
   signal?: AbortSignal,
+  opts: BuildOptions = {},
 ): Promise<BuildModelResponse> {
   validateBuildRequest(description, analysisMode, messages, solverDiagnostics);
   if (modelContext) {
@@ -266,24 +311,25 @@ export async function buildModel(
     }
   }
   const current = currentSnapshot ? { ...currentSnapshot, analysisMode: mode } : undefined;
-  const system = buildSystemPrompt(sanitizeLocale(locale), mode, modelContext, current, axesStore.frame);
-  const conversation = buildConversation(description, messages, solverDiagnostics);
+  const pro = opts.pro === true;
+  const system = buildSystemPrompt(sanitizeLocale(locale), mode, modelContext, current, axesStore.frame, pro);
+  const conversation = buildConversation(description, messages, solverDiagnostics, opts.images);
   checkPromptSize(system, conversation.map((m) => m.content).join(''));
   const resp = await complete(creds, {
     system,
     messages: conversation,
     maxTokens: 32000,
-    tools: toolDefinitions(mode, current !== undefined),
+    tools: toolDefinitions(mode, current !== undefined, pro),
     signal,
   });
   let built: BuildModelResponse;
   try {
-    built = buildFromResponse(resp, mode, current);
+    built = buildFromResponse(resp, mode, current, pro);
   } catch (err) {
     if (err instanceof AiActionError && mentionsKey(err.message, creds.apiKey)) throw new AiActionError(t('ai.err.keyInAnswer'));
     throw err;
   }
-  if (built.snapshot && mentionsKey(JSON.stringify(built.snapshot), creds.apiKey)) throw new AiActionError(t('ai.err.keyInAnswer'));
+  if ((built.snapshot || built.building) && mentionsKey(JSON.stringify(built.snapshot ?? built.building), creds.apiKey)) throw new AiActionError(t('ai.err.keyInAnswer'));
   const clean = (v: string | undefined): string | undefined => (v === undefined ? v : scrubKey(v, creds.apiKey));
   return { ...built, message: scrubKey(built.message, creds.apiKey), changeSummary: clean(built.changeSummary), rawAiResponse: clean(built.rawAiResponse) };
 }
@@ -292,14 +338,14 @@ const keyParts = (apiKey: string): string[] => (apiKey ? [apiKey, apiKey.slice(0
 const mentionsKey = (text: string, apiKey: string): boolean => keyParts(apiKey).some((part) => text.includes(part));
 const scrubKey = (text: string, apiKey: string): string => keyParts(apiKey).reduce((out, part) => out.split(part).join('[key]'), text);
 
-function buildFromResponse(resp: LlmResponse, mode: AnalysisMode, current?: Record<string, unknown>): BuildModelResponse {
+function buildFromResponse(resp: LlmResponse, mode: AnalysisMode, current: Record<string, unknown> | undefined, pro: boolean): BuildModelResponse {
   const meta = metaOf(resp);
   if (resp.toolCalls.length > 1) throw new AiActionError(t('ai.err.oneChange'));
   const checked = (outcome: ToolOutcome): ToolOutcome => inMode(outcome, mode);
   const call = resp.toolCalls[0];
   if (call) {
     const raw = `tool_call: ${call.name}(${JSON.stringify(call.input)})`;
-    const outcome = outcomeFromToolCall(call.name, call.input, current);
+    const outcome = outcomeFromToolCall(call.name, call.input, current, pro);
     if (!outcome) throw new AiActionError(`the ${JSON.stringify(call.name)} call could not be read as a tool with valid parameters; nothing was built`);
     return toBuildResponse(checked(outcome), raw, meta);
   }

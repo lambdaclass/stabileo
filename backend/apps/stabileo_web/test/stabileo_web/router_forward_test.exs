@@ -6,7 +6,9 @@ defmodule StabileoWeb.RouterForwardTest do
           "/api/v1/projects",
           "/api/v1/admin/projects",
           "/api/v1/admin/insights/summary",
-          "/api/v1/admin/users"
+          "/api/v1/admin/users",
+          "/api/v1/ai/account",
+          "/api/v1/admin/ai/summary"
         ] do
       body = conn |> get(path) |> json_response(401)
       assert body["error"] == "missing_token", "#{path} answered #{inspect(body)}"

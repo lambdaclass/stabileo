@@ -27,6 +27,10 @@ defmodule StabileoWeb.ErrorJSON do
     %{error: "forbidden", message: "Permission denied"}
   end
 
+  def render("413.json", _assigns) do
+    %{error: "request_too_large", message: "The request is too large"}
+  end
+
   def render("422.json", %{changeset: changeset}) do
     %{
       error: "validation_error",

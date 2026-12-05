@@ -398,7 +398,8 @@ defmodule StabileoMarketing.SpendTest do
 
     test "the daily run is the one the schedule asks for" do
       plugins = Application.fetch_env!(:stabileo_marketing, Oban)[:plugins]
-      assert {Oban.Plugins.Cron, crontab: [{"0 9 * * *", MetaSpendSync, args: %{"scheduled" => true}}]} in plugins
+      crontab = plugins[Oban.Plugins.Cron][:crontab]
+      assert {"0 9 * * *", MetaSpendSync, args: %{"scheduled" => true}} in crontab
     end
 
     test "without an ad account it does nothing" do
