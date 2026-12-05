@@ -16,7 +16,7 @@ import type { IDims } from '../girders';
 import { totalStrandArea } from '../prestress';
 import type { DesignSpec, PrestressSpec } from '../spec';
 import { barArea, barCount, development, roundSpacing } from './rc';
-import { hoop, hooked, spreadCount, straight, uStirrup } from './bars';
+import { hoop, spreadCount, straight, uStirrup } from './bars';
 import type { RebarBar, RebarCheck, RebarElement, Where } from './types';
 
 export interface GirderInput {
@@ -38,7 +38,6 @@ export function girderRebar(o: GirderInput): RebarElement {
   const d = o.dims, ds = o.design, c = o.check, fy = ds.fy;
   const L = c.length, Lg = L + 2 * o.overhang;
   const legs = Math.max(2, ds.stirrupLegs), dia = ds.stirrupBar;
-  const av = legs * barArea(dia);
   const checks: RebarCheck[] = [];
   const bars: RebarBar[] = [];
   const notes: string[] = [];
@@ -80,7 +79,7 @@ export function girderRebar(o: GirderInput): RebarElement {
   if (endAs > 0) {
     const n = barCount(endAs, 16, 2);
     const len = Math.min(Lg / 2, o.overhang + (ds.bearingLength ?? 0.3) + development(16, fy, o.fc));
-    bars.push({ role: 'endBottom', kind: 'bottom', dia: 16, count: 2 * n, shape: straight(len - COVER, 16, fy, o.fc) });
+    bars.push({ role: 'endBottom', kind: 'support', dia: 16, count: 2 * n, shape: straight(len - COVER, 16, fy, o.fc) });
   }
 
   const tTop = Math.max(0, ...c.stations.map((s) => s.transfer.top));
@@ -92,7 +91,7 @@ export function girderRebar(o: GirderInput): RebarElement {
     topAs = tension / Math.min(0.5 * fy, 207);
   }
   const topN = barCount(topAs, 16, 4);
-  bars.push({ role: 'topFlange', kind: 'top', dia: 16, count: topN, shape: straight(Lg - 2 * COVER, 16, fy, o.fc) });
+  bars.push({ role: 'topFlange', kind: 'continuous', dia: 16, count: topN, shape: straight(Lg - 2 * COVER, 16, fy, o.fc) });
   checks.push({ key: 'transferTop', clause: 'Tabla 5.9.4.1.2-1', demand: topAs * 1e6, capacity: topN * barArea(16) * 1e6, unit: 'mm²', ratio: topAs / (topN * barArea(16)) });
 
   const de = d.h - 0.1;

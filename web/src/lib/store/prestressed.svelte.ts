@@ -11,6 +11,7 @@ import { checkPrecastGirder, type GirderCheck } from '../bridge/checks';
 import { bridgeData } from '../bridge/apply';
 import { t } from '../i18n';
 import type { CheckedMember, PrestressOutputs } from '../prestressed/outputs';
+import { rebarReportTables } from './bridge-rebar.svelte';
 import {
   PRESTRESSED_KIND, beamDeflection, beamEffects, beamOf, beamStations, defaultPrestressedBeam, memberChain, precastGirder, prestressedGroups,
   type BeamStation, type PrestressedBeam,
@@ -101,5 +102,5 @@ export function prestressOutputs(): PrestressOutputs {
   if (current && data!.spec.deck.type !== 'girders') {
     for (const c of bridgeUi.checks) members.push({ name: `${t(`bridge.line.${c.kind}`)} ${c.t.toFixed(2)}`, from: 'bridge', code: data!.spec.code, check: c });
   }
-  return { members, bridge: current ? { spec: data!.spec, results: bridgeUi.results! } : null };
+  return { members, bridge: current ? { spec: data!.spec, results: bridgeUi.results! } : null, ...(current ? { rebar: rebarReportTables() } : {}) };
 }

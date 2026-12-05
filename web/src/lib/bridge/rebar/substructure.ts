@@ -59,7 +59,7 @@ function beamDesign(parts: PartResult[], b: number, h: number, length: number, f
     if (n > fits) notes.push('bridge.rebar.note.twoLayers');
     const cap = flexureCapacity(n * barArea(dia), b, d, fc, fy);
     checks.push({ key: role === 'bottom' ? 'beamBottom' : 'beamTop', clause: '5.7.3.2, 5.7.3.3.2', demand: target, capacity: cap, unit: 'kNm', ratio: Number.isFinite(as) ? target / cap : Infinity });
-    bars.push({ role: role === 'bottom' ? 'beamBottom' : 'beamTop', kind: role === 'bottom' ? 'bottom' : 'top', dia, count: n, shape: hooked(length - 2 * cover, dia, [true, true], fy, fc, h - 2 * cover - 0.05) });
+    bars.push({ role: role === 'bottom' ? 'beamBottom' : 'beamTop', kind: 'continuous', dia, count: n, shape: hooked(length - 2 * cover, dia, [true, true], fy, fc, h - 2 * cover - 0.05) });
   };
   face(pos, 'bottom');
   face(neg, 'top');
@@ -111,7 +111,7 @@ export function pierRebar(spec: BridgeSpec, r: RebarSpec, sub: Substructure): Re
       const dz = beamDesign(caps, pier.capWidth, pier.capDepth, length, fc, fy, r.coverSub, r.capBar, Math.max(12, r.tieBar), range, deep);
       out.push({
         key: `cap:${k}`, kind: 'cap', family: 'beam', where: { support: k }, section: { b: pier.capWidth, h: pier.capDepth }, length,
-        checks: dz.checks, bars: dz.bars, notes: [...new Set([...dz.notes, ...(deep ? ['bridge.rebar.note.capStm'] : []), 'bridge.rebar.note.capTorsion'])],
+        checks: dz.checks, bars: dz.bars, notes: [...new Set([...dz.notes, ...(deep ? ['bridge.rebar.note.capStm'] : []), 'bridge.rebar.note.capTorsion'])], members: caps.map((p) => p.member),
       });
     }
     cols.forEach((p, i) => out.push(columnRebar(spec, r, p, sub.memberLength(p.member), k, i, range)));
@@ -182,7 +182,7 @@ function columnRebar(spec: BridgeSpec, r: RebarSpec, p: PartResult, height: numb
   if (ties) bars.push({ role: 'columnCrossTie', kind: 'crossTie', dia: tieDia, count: nTies * ties, spacing: tieS, shape: tie(Math.max(hoopW, hoopH), tieDia) });
   return {
     key: `column:${k}:${i}`, kind: 'column', family: 'column', where: { support: k, index: i }, section: { b, h }, length: height,
-    checks, bars, notes: ['bridge.rebar.note.columnFooting', 'bridge.rebar.note.columnSlenderness'],
+    checks, bars, notes: ['bridge.rebar.note.columnFooting', 'bridge.rebar.note.columnSlenderness'], members: [p.member],
   };
 }
 
@@ -193,6 +193,6 @@ export function diaphragmRebar(spec: BridgeSpec, r: RebarSpec, sub: Substructure
   return sub.parts.filter((p) => p.role === 'diaphragm').map((p, i) => {
     const length = sub.memberLength(p.member);
     const dz = beamDesign([p], b, h, length, fc, fy, r.coverSub, 16, 12, range, false);
-    return { key: `diaphragm:${p.span ?? 0}:${p.gap ?? 0}:${i}`, kind: 'diaphragm', family: 'beam', where: { span: p.span, line: p.gap, index: i }, section: { b, h }, length, checks: dz.checks, bars: dz.bars, notes: dz.notes };
+    return { key: `diaphragm:${p.span ?? 0}:${p.gap ?? 0}:${i}`, kind: 'diaphragm', family: 'beam', where: { span: p.span, line: p.gap, index: i }, section: { b, h }, length, checks: dz.checks, bars: dz.bars, notes: dz.notes, members: [p.member] };
   });
 }

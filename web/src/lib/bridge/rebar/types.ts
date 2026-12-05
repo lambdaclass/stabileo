@@ -48,6 +48,8 @@ export interface RebarElement {
   zones?: Array<{ from: number; to: number; spacing: number; dia: number; legs: number; why: 'bursting' | 'shear' }>;
   /** i18n keys of what the design assumed or could not check here. */
   notes: string[];
+  /** The model's members it stands for, to select them. */
+  members?: number[];
 }
 
 export const governingRatio = (e: Pick<RebarElement, 'checks'>) => Math.max(0, ...e.checks.map((c) => c.ratio));

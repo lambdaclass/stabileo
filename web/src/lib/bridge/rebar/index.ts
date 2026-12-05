@@ -16,6 +16,7 @@ import { diaphragmRebar, pierRebar } from './substructure';
 import { bearingSchedule, pedestalRebar, seatWidths, type BearingRow } from './bearings';
 import { mergeStrandSchedules, strandSchedule, stressingRecord, type StrandSchedule, type StressingRecord } from './prestressing';
 import type { RebarElement } from './types';
+import { stockPieces } from './bars';
 
 export interface BridgeRebar {
   elements: RebarElement[];
@@ -42,7 +43,8 @@ export function bridgeRebar(o: RebarInput): BridgeRebar {
       if (c.kind !== 'girder') continue;
       const key = `girder:${c.line}:${c.span}`;
       const prestress = o.strandsOf?.(c.line, c.span) ?? spec.prestress;
-      elements.push(girderRebar({ key, where: { line: c.line, span: c.span }, dims, prestress, design: spec.design, slab: d.slab, haunch: d.haunch, fc: d.fcGirder, overhang: end.overhang, check: c }));
+      const members = [...new Set((o.map.lines[c.line]?.stations ?? []).filter((s) => s.span === c.span).map((s) => s.member))];
+      elements.push({ ...girderRebar({ key, where: { line: c.line, span: c.span }, dims, prestress, design: spec.design, slab: d.slab, haunch: d.haunch, fc: d.fcGirder, overhang: end.overhang, check: c }), members });
       strands.push(strandSchedule(key, prestress, c.length + 2 * end.overhang, c, d.fciGirder, d.fcGirder));
     }
   }
@@ -59,7 +61,8 @@ export function bridgeRebar(o: RebarInput): BridgeRebar {
 export function rebarSchedule(rb: BridgeRebar, label: (e: RebarElement) => { name: string; level: string }, code: BridgeSpec['code']): BendingSchedule {
   const elements: ScheduleElement[] = rb.elements.map((e) => {
     const l = label(e);
-    return { key: e.key, name: l.name, level: l.level, family: e.family, pieces: e.bars.filter((b) => b.count > 0).map((b) => ({ kind: b.kind, count: b.count, shape: b.shape })) };
+    const pieces = e.bars.filter((b) => b.count > 0).flatMap((b) => stockPieces(b.shape).map((shape) => ({ kind: b.kind, count: b.count, shape })));
+    return { key: e.key, name: l.name, ...(l.level ? { level: l.level } : {}), family: e.family, pieces };
   });
   const s = scheduleOf(elements, { code: 'aci318-19', waste: 0.1, scope: 'element' });
   return { ...s, clause: `${code === 'aashto' ? 'AASHTO LRFD 2012' : 'CIRSOC 802'} 5.10.2.3`, confirm: undefined };

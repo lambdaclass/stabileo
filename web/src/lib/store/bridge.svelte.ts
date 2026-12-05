@@ -5,15 +5,16 @@
  */
 import { designFingerprint, hashString } from './design-fingerprint';
 import { t, tp } from '../i18n';
-import { applyBridge, bridgeData, missingFromModel, ownStrands, type BridgeMap } from '../bridge/apply';
+import { applyBridge, bridgeData, bridgeGroup, missingFromModel, ownStrands, type BridgeMap } from '../bridge/apply';
+import { modelStore } from './model.svelte';
 import { uiStore } from './ui.svelte';
 import { analyzeBridge, type BridgeResults } from '../bridge/analysis';
 import { runGlobalSolve } from '../engine/live-calc';
 import { checkGirders, type GirderCheck } from '../bridge/checks';
 import { checkDeckLines } from '../bridge/checks-deck';
-import { defaultBridgeSpec, specIssues, type BridgeSpec, type SpecIssue } from '../bridge/spec';
+import { defaultBridgeSpec, specIssues, type BridgeSpec, type RebarSpec, type SpecIssue } from '../bridge/spec';
 
-export const BRIDGE_STEPS = ['axis', 'spans', 'deck', 'strands', 'tendons', 'loads', 'results'] as const;
+export const BRIDGE_STEPS = ['axis', 'spans', 'deck', 'strands', 'tendons', 'loads', 'results', 'rebar'] as const;
 export type BridgeStep = (typeof BRIDGE_STEPS)[number];
 
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
@@ -93,6 +94,18 @@ class BridgeUi {
   edit(fn: (s: BridgeSpec) => void): void {
     fn(this.draft);
     this.dirty = true;
+  }
+
+  /** The reinforcement's covers and bars: they change nothing the analysis reads, so they go into the bridge in place and its results stay current. */
+  setRebar(patch: Partial<RebarSpec>): void {
+    this.draft.rebar = { ...(this.draft.rebar ?? {}), ...patch };
+    const g = bridgeGroup(), data = bridgeData();
+    if (!g || !data) return;
+    const wasCurrent = this.current;
+    const spec = { ...data.spec, rebar: { ...(data.spec.rebar ?? {}), ...patch } };
+    modelStore.setGroupData(g.id, { ...data, spec } as unknown as Record<string, unknown>);
+    this.seen = JSON.stringify(spec);
+    if (wasCurrent) this.resultsFor = this.signature();
   }
 
   /** Write the draft into the model: one undo step, replacing the bridge written before. */

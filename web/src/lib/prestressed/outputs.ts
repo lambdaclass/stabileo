@@ -32,6 +32,8 @@ export interface PrestressOutputs {
   members: CheckedMember[];
   /** The bridge, when its analysis answers the model on screen. */
   bridge: { spec: BridgeSpec; results: BridgeResults } | null;
+  /** The bridge's reinforcement as the report prints it, already in words. */
+  rebar?: Array<{ title: string; head: Array<string | number>; rows: Array<Array<string | number>> }>;
 }
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -169,6 +171,7 @@ export function prestressReportHtml(o: PrestressOutputs, tr: Tr, heading: string
   if (o.bridge) out.push(...bridgePart(o.bridge.spec, o.bridge.results, tr));
   if (o.members.length) out.push(`<h2>${esc(tr('bridge.report.checks'))}</h2>`);
   for (const m of o.members) out.push(...memberPart(m, tr, figure));
+  for (const tb of o.rebar ?? []) out.push(`<h2>${esc(tb.title)}</h2>`, table(tb.head, tb.rows));
   return out;
 }
 

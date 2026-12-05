@@ -163,4 +163,28 @@ test.describe('@smoke bridge mode', () => {
       await expect(page.getByTestId(`pro-data-sheet-${sheet}`)).toBeChecked();
     }
   });
+
+  test('schedules the reinforcement of every element and the bearings, and exports it', async ({ pro: page }) => {
+    await page.getByTestId('pr-stage-model').click();
+    await ribbonCmd(page, 'bridge');
+    await page.getByTestId('bridge-run').click();
+    await expect(page.getByTestId('bridge-checks')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('bridge-stale')).toHaveCount(0, { timeout: 60_000 });
+
+    await page.getByTestId('bridge-tab-rebar').click();
+    await expect(page.getByTestId('bridge-rebar-total')).toBeVisible();
+    for (const f of ['girders', 'deck', 'diaphragms', 'piers', 'bearings']) await expect(page.getByTestId(`bridge-rebar-family-${f}`)).toBeVisible();
+    await page.getByTestId('bridge-rebar-family-girders').locator('summary').click();
+    await page.getByTestId('bridge-rebar-el-girder:0:0').click();
+    await expect(page.getByTestId('bridge-rebar-elevation')).toBeVisible();
+    await expect(page.getByTestId('bridge-rebar-detail')).toContainText('5.10.10.1');
+    for (const ratio of await page.locator('[data-testid^="bridge-rebar-ratio-"]').allTextContents()) expect(Number(ratio)).toBeLessThanOrEqual(1);
+    await page.getByTestId('bridge-rebar-family-bearings').locator('summary').click();
+    await expect(page.getByTestId('bridge-rebar-bearings').locator('tbody tr')).toHaveCount(15);
+    await expect(page.getByTestId('bridge-rebar-strands')).toBeVisible();
+
+    const download = page.waitForEvent('download');
+    await page.getByTestId('bridge-rebar-csv').click();
+    expect((await download).suggestedFilename()).toMatch(/bending-schedule\.csv$/);
+  });
 });

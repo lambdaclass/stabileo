@@ -11,11 +11,11 @@
  *                           φ·0.85·f'c·A1·m with φ 0.70 (5.7.5, 5.5.4.2), hoops and dowels
  *   seat width              N = (200 + 0.0017·L + 0.0067·H)(1 + 0.000125·S²) mm (4.7.4.4)
  */
-import type { BearingResult, BridgeResults } from '../analysis';
+import type { BridgeResults } from '../analysis';
 import { temperatureRange } from '../codes';
 import { girderDims, type BridgeSpec, type RebarSpec } from '../spec';
 import { development } from './rc';
-import { hoop, spreadCount, straight } from './bars';
+import { hoop, straight } from './bars';
 import type { RebarCheck, RebarElement } from './types';
 
 export interface BearingRow {
@@ -24,6 +24,8 @@ export interface BearingRow {
   count: number;
   permanent: number; serviceMax: number; serviceMin: number; strength: number; horizontal: number; movement: number;
   /** A steel-reinforced elastomeric pad, when the bearing is one. */
+  /** The bearing members, to select them. */
+  members: number[];
   pad?: { L: number; W: number; layers: number; hri: number; shims: number; height: number; S: number; stress: number; allow: number; stiffness: number; modelStiffness: number };
   checks: RebarCheck[];
 }
@@ -40,14 +42,22 @@ export function bearingSchedule(spec: BridgeSpec, res: BridgeResults, r: RebarSp
     const strength = (1.25 * b.dead + 1.5 * b.dw + 1.75 * Math.max(0, b.ll.max)) / n;
     const horizontal = (1.75 * b.br.h + 0.5 * b.tu.h * Math.max(range.rise, range.fall)) / n;
     const movement = (b.tu.move * Math.max(range.rise, range.fall) + b.br.move) * 1000;
-    const row: BearingRow = { support: b.support, line: b.line, kind: sp.bearing, count: n, permanent, serviceMax, serviceMin, strength, horizontal, movement, checks: [] };
+    const row: BearingRow = { support: b.support, line: b.line, kind: sp.bearing, count: n, members: b.members, permanent, serviceMax, serviceMin, strength, horizontal, movement, checks: [] };
     if (serviceMin < 0) row.checks.push({ key: 'uplift', clause: '14.8.1', demand: -serviceMin, capacity: 0, unit: 'kN', ratio: Infinity });
-    if (sp.bearing === 'elastomeric') row.pad = padFor(spec, b, serviceMax, movement / 1000, G, sp.bearingK, row.checks);
+    if (sp.bearing === 'elastomeric') {
+      row.pad = padFor(spec, serviceMax, movement / 1000, G, sp.bearingK, row.checks);
+      row.horizontal = Math.max(row.horizontal, row.pad.stiffness * (movement / 1000));
+    } else if (sp.bearing !== 'fixed') {
+      row.horizontal = Math.max(row.horizontal, SLIDING_FRICTION * permanent);
+    }
     return row;
-  });
+  }).sort((a, b) => a.support - b.support || a.line - b.line);
 }
 
-function padFor(spec: BridgeSpec, b: BearingResult, load: number, shear: number, G: number, modelK: number, checks: RebarCheck[]): NonNullable<BearingRow['pad']> {
+/** Friction of a sliding (PTFE on stainless steel) bearing the substructure takes, 14.7.2.5. */
+const SLIDING_FRICTION = 0.06;
+
+function padFor(spec: BridgeSpec, load: number, shear: number, G: number, modelK: number, checks: RebarCheck[]): NonNullable<BearingRow['pad']> {
   const W = spec.deck.type === 'girders' ? Math.min(0.6, Math.max(0.2, girderDims(spec.deck).bb - 0.05)) : spec.deck.type === 'box' ? 0.6 : 0.4;
   let L = 0.15, S = 0, stress = 0, allow = 0;
   for (; L <= 0.8 + 1e-9; L += 0.025) {
@@ -91,7 +101,7 @@ export function pedestalRebar(spec: BridgeSpec, rows: BearingRow[], r: RebarSpec
         { role: 'pedestalDowel', kind: 'dowel' as const, dia: 12, count: verticals * row.count, shape: straight(h - r.coverSub + development(12, fy, fc), 12, fy, fc) },
         { role: 'pedestalHoop', kind: 'hoop' as const, dia: 10, count: hoops * row.count, spacing: 0.075, shape: hoop(Lp - 2 * r.coverSub, B - 2 * r.coverSub, 10) },
       ],
-      notes: [],
+      notes: [], members: row.members,
     };
   });
 }

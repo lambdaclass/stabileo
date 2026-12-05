@@ -11,6 +11,7 @@ import { analyzeBridge } from '../../analysis';
 import { checkGirders } from '../../checks';
 import { defaultBridgeSpec, girderDims, type BridgeSpec } from '../../spec';
 import { shapeWeight } from '../../../rc-sheets/shape';
+import { fabricationIssue } from '../../../rc-sheets/schedule/exports';
 import { bridgeRebar, rebarSchedule } from '..';
 import { governingRatio } from '../types';
 
@@ -95,6 +96,8 @@ describe('the reinforcement of a girder bridge', () => {
     const s = rebarSchedule(rb, (e) => ({ name: e.key, level: '' }), spec.code);
     const kg = rb.elements.reduce((n, e) => n + e.bars.reduce((m, b) => m + shapeWeight(b.shape, b.count), 0), 0);
     expect(s.total.kg).toBeCloseTo(kg, 6);
+    expect(fabricationIssue(s)).toBeNull();
+    expect(s.rows.every((row) => row.unitLength <= 12 + 1e-9)).toBe(true);
     expect(s.clause).toBe('CIRSOC 802 5.10.2.3');
     expect(Math.max(...rb.elements.map(governingRatio))).toBeLessThanOrEqual(1 + 1e-9);
   });

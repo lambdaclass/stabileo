@@ -40,8 +40,28 @@ export const tie = (len: number, dia: number) => crossTie(len, dia, mandrel(dia,
 
 /** A column bar: up the column into the cap by `top`, and turned out 90° at the foot by `foot` into the footing. */
 export function columnBar(height: number, top: number, foot: number, dia: number, fy: number, fc: number): BarShape {
-  return lapped({ pts: [[-foot, 0], [0, 0], [height + top, 0]], mandrel: mandrel(dia), dia }, lapLength(dia, fy, fc));
+  return lapped({ pts: [[0, foot], [0, 0], [height + top, 0]], mandrel: mandrel(dia), dia }, lapLength(dia, fy, fc));
 }
 
 /** Bars spread over `length` at `spacing`, ends included. */
 export const spreadCount = (length: number, spacing: number) => (spacing > 0 ? Math.max(2, Math.floor(length / spacing + 1e-9) + 1) : 0);
+
+/**
+ * A lapped bar as the pieces it is cut into: equal pieces overlapping by its lap, the first with
+ * its start hook and the last with its end hook, so a bending machine gets bars no longer than stock.
+ */
+export function stockPieces(s: BarShape): BarShape[] {
+  if (!s.laps) return [s];
+  const pts = s.pts, n = s.laps.count + 1, lap = s.laps.length;
+  const startHook = pts.length > 2 && pts[0]![0] === pts[1]![0] ? pts[0]! : null;
+  const endHook = pts.length > 2 && pts[pts.length - 1]![0] === pts[pts.length - 2]![0] ? pts[pts.length - 1]! : null;
+  const x0 = startHook ? pts[1]![0] : pts[0]![0], x1 = endHook ? pts[pts.length - 2]![0] : pts[pts.length - 1]![0];
+  const y = startHook ? pts[1]![1] : pts[0]![1];
+  const piece = (x1 - x0 + (n - 1) * lap) / n;
+  return Array.from({ length: n }, (_, i) => {
+    const out: Array<[number, number]> = [[0, y], [piece, y]];
+    if (i === 0 && startHook) out.unshift([0, startHook[1]]);
+    if (i === n - 1 && endHook) out.push([piece, endHook[1]]);
+    return { pts: out, mandrel: s.mandrel, dia: s.dia };
+  });
+}
