@@ -88,6 +88,28 @@ test('@smoke a model tool marks its numbers as previous while a new solve is pen
   await expect(page.getByTestId('tool-results')).not.toHaveClass(/\bstale\b/);
 });
 
+test('@smoke under reduced motion a model tool dims pending numbers only after its delay, so a fast solve does not flash', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/en/tools/beam-frame/?e2e=1');
+  await expect(page.getByTestId('readout-maxMoment')).toBeVisible({ timeout: 30000 });
+  await expect(page.getByTestId('tool-results')).toHaveAttribute('aria-busy', 'false');
+  const pending = await page.getByTestId('param-span').evaluate(async (el: HTMLInputElement) => {
+    el.value = '8';
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    await new Promise(resolve => setTimeout(resolve, 40));
+    const results = document.querySelector('[data-testid=tool-results]')!;
+    const figures = [...document.querySelectorAll('[data-testid=figures] .tool-figure')];
+    return {
+      stale: results.classList.contains('stale'),
+      readouts: getComputedStyle(results.querySelector(':scope > div[aria-live]')!).opacity,
+      figures: [...new Set(figures.map(figure => getComputedStyle(figure).opacity))],
+      hasFigures: figures.length > 0,
+    };
+  });
+  expect(pending).toEqual({ stale: true, readouts: '1', figures: ['1'], hasFigures: true });
+  await expect.poll(() => value(page, 'readout-maxMoment')).toBeCloseTo(80, 6);
+});
+
 test('@smoke model tools solve a point load on a support with the zero closed-form solution', async ({ page }) => {
   await page.goto('/en/tools/beam-frame/?load=0&point=50&position=0&e2e=1');
   await expect(page.getByTestId('refusal')).toHaveCount(0);
