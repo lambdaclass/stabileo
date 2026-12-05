@@ -239,6 +239,11 @@ pub struct Ec3LtbData {
     /// `load_position`.
     #[serde(default)]
     pub zg: Option<f64>,
+    /// The member's stability under bending is checked by 6.3.4 outside this checker (a tee or an
+    /// angle, whose Mcr EN 1993-1-1 does not give): with `lb` = 0 the strong-axis resistance here
+    /// is the section's, and its working says where the buckling check is.
+    #[serde(default)]
+    pub general_method: bool,
 }
 
 /// (zg, C2) for the Mcr of SN003b eq. (2), or `None` when the inputs cannot

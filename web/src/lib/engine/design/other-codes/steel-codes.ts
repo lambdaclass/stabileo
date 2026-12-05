@@ -17,6 +17,7 @@ import { steelProps, type SteelProps } from './steel-props';
 import { ec3Class, ec3Curves, ec3CurveLt } from './ec3-classify';
 import { ec3MomentFactors } from './ec3-moment-factors';
 import { ec3OpenProps, ncrFlexuralTorsional, type OpenProps } from './ec3-open-shapes';
+import { bentUnbraced, generalMethod, utilization, type GeneralMethod } from './ec3-general-method';
 import { N, PA, gov, upScaled, type CheckKind, type CheckReading, type MemberContext, type OtherCode, type StationBound3D } from './types';
 import type { CheckRow } from '../../../design-contract';
 import { statusOfRatio } from '../../../design-contract/status';
@@ -223,15 +224,47 @@ export function ec3Chi(lambda: number, curve: string): number {
  */
 const ec3TorsionalNb = new WeakMap<object, number>();
 
-/** The axis a channel, tee or angle's bending is not checked about over an unbraced length (`ec3-open-shapes.ts`), per member. */
-const ec3OpenLtb = new WeakMap<object, OpenProps['ltbUnchecked']>();
+/** A tee or an angle, whose stability under bending is 6.3.4's (`ec3-general-method.ts`): its properties and χ of in-plane flexural buckling about each axis. */
+const ec3General = new WeakMap<object, { p: OpenProps; chiIn: { y: number; z: number } }>();
 
-/** A bending demand over an unbraced length about an axis whose lateral-torsional buckling is not checked. */
+/** 6.3.4 for a demand of a tee or an angle bent over an unbraced length; null otherwise. */
+function ec3GeneralAt(ctx: MemberContext, d: StationTuple): { gm: GeneralMethod | null; p: OpenProps } | null {
+  const g = ec3General.get(ctx);
+  if (!g || !bentUnbraced(lbAt(ctx, d), d.forces)) return null;
+  return { gm: generalMethod(ctx, g.p, g.chiIn, d.comboId), p: g.p };
+}
+
+/** A tee or an angle bent over an unbraced length the member analysis could not read. */
 function ec3LtbUnchecked(ctx: MemberContext, d: StationTuple): string | null {
-  const axis = ec3OpenLtb.get(ctx);
-  if (!axis || !(lbAt(ctx, d) > 0)) return null;
-  const my = Math.abs(d.forces.my) > MOMENT_NOISE_FLOOR, mz = Math.abs(d.forces.mz) > MOMENT_NOISE_FLOOR;
-  return (axis === 'any' ? my || mz : axis === 'y' ? my : mz) ? 'otherCodes.check.ec3LtbOpen' : null;
+  const g = ec3GeneralAt(ctx, d);
+  return g && !g.gm ? 'otherCodes.check.ec3LtbOpen' : null;
+}
+
+/** Where an element lies on the member 6.3.4 analysed: its run, else itself. */
+function placeOf(ctx: MemberContext): { from: number; to: number } {
+  const run = ctx.run, i = run ? run.ids.indexOf(ctx.elementId) : -1;
+  if (run && i >= 0) return { from: run.offsets[i]!, to: run.offsets[i]! + run.lengths[i]! };
+  const L = Math.max(0, ...(ctx.tuples ?? ctx.demands).filter((d) => d.stationT > 0).map((d) => d.stationX / d.stationT));
+  return { from: 0, to: L };
+}
+
+/** The 6.3.4 part of a demand, with its working. */
+function ec3GeneralPart(ctx: MemberContext, d: StationTuple) {
+  const g = ec3GeneralAt(ctx, d);
+  if (!g?.gm) return [];
+  const { gm, p } = g;
+  const u = utilization(ctx, p, gm.chiIn, d.forces);
+  const r = (x: number, k: number) => Math.round(x * 10 ** k) / 10 ** k;
+  return [{
+    kind: 'lateralTorsional' as const, clause: '6.3.4', ratio: u / gm.chi,
+    ...(gm.alphaCr !== null && gm.mode.points.length ? { mode: { ...gm.mode, ...placeOf(ctx) } } : {}),
+    steps: [
+      { key: 'ec3.g.model', params: { n: gm.elements, top: gm.holds.top, bottom: gm.holds.bottom, orient: { key: `ec3.g.${gm.orientation}` } } },
+      gm.compressed ? { key: 'ec3.g.ult', params: { chiIn: r(gm.chiIn, 3), aUlt: r(gm.alphaUlt, 3) } } : { key: 'ec3.g.ultBending', params: { aUlt: r(gm.alphaUlt, 3) } },
+      gm.alphaCr === null ? { key: 'ec3.g.noBuckling', params: {} } : { key: 'ec3.g.cr', params: { aCr: r(gm.alphaCr, 3), lam: r(gm.lambda, 3), chi: r(gm.chi, 3) } },
+      { key: 'ec3.g.check', params: { u: r(u, 3), chi: r(gm.chi, 3), ratio: r(u / gm.chi, 3) } },
+    ],
+  }];
 }
 
 /**
@@ -243,9 +276,13 @@ function ec3LtbUnchecked(ctx: MemberContext, d: StationTuple): string | null {
 function ec3OpenMember(ctx: MemberContext, p: OpenProps) {
   webAreas.set(ctx, areasFrom({ shape: p.shape, A: p.A, h: p.h, b: p.b, Aw: p.Aw, AwWeak: p.AwWeak }));
   ec3WebSlenderness.set(ctx, p.webSlenderness);
-  ec3OpenLtb.set(ctx, p.ltbUnchecked);
   const E = ctx.material.e * PA, G = E / 2.6, fy = ctx.material.fy! * PA;
   const lcrY = (ctx.kStrong ?? 1) * (ctx.Lx ?? ctx.L), lcrZ = (ctx.kWeak ?? 1) * (ctx.Ly ?? ctx.L);
+  if (p.ltbUnchecked) {
+    const sec = ctx.section as { iy?: number; iz: number };
+    const chi = (I: number, lcr: number, curve: string) => ec3Chi(Math.sqrt((p.A * fy) / ((Math.PI ** 2 * E * I) / (lcr * lcr))), curve);
+    ec3General.set(ctx, { p, chiIn: { y: chi(sec.iy ?? p.Iy, lcrY, p.curves.y), z: chi(sec.iz, lcrZ, p.curves.z) } });
+  }
   const angle = p.shape === 'L', lcr = Math.max(lcrY, lcrZ);
   const t = p.torsion;
   const [len1, len2] = angle ? [lcr, lcr] : p.shape === 'U' ? [lcrY, lcrZ] : [lcrZ, lcrY];
@@ -265,7 +302,7 @@ function ec3OpenMember(ctx: MemberContext, p: OpenProps) {
       sectionClass: `Class${p.shape === 'U' && !ctx.demands.some((d) => Math.abs(d.forces.n) > 0 && bends(d)) ? p.cls : 3}`,
       bucklingCurveY: p.curves.y, bucklingCurveZ: p.curves.z, bucklingCurveLt: p.curves.lt,
       av: p.Aw,
-      ...(p.zg !== undefined ? { ltb: { zg: p.zg } } : {}),
+      ...(p.zg !== undefined ? { ltb: { zg: p.zg } } : p.ltbUnchecked ? { ltb: { generalMethod: true } } : {}),
       interaction: { hollow: false },
     },
   };
@@ -341,11 +378,11 @@ export const EC3: OtherCode = {
     if (slender != null && sheared(d) && slender > (72 * Math.sqrt(235 / fy)) / 1.2) flags.push('otherCodes.check.ec3ShearBuckling');
     const ltb = ec3LtbUnchecked(ctx, d);
     if (ltb) flags.push(ltb);
-    return { data: { ...data, lb: ec3OpenLtb.get(ctx) ? 0 : lbAt(ctx, d) }, unevaluated: flags };
+    return { data: { ...data, lb: ec3General.has(ctx) ? 0 : lbAt(ctx, d) }, unevaluated: flags };
   },
   extraParts(ctx, d) {
     const nb = ec3TorsionalNb.get(ctx);
-    return nb && d.forces.n < 0 ? [{ kind: 'compression' as const, clause: '6.3.1.4', ratio: -d.forces.n / nb }] : [];
+    return [...(nb && d.forces.n < 0 ? [{ kind: 'compression' as const, clause: '6.3.1.4', ratio: -d.forces.n / nb }] : []), ...ec3GeneralPart(ctx, d)];
   },
   forces(ctx, d) {
     return { elementId: ctx.elementId, nEd: d.forces.n * N, myEd: d.forces.my * N, mzEd: d.forces.mz * N, vEd: shear(d, areasOf(ctx)?.ec3) };
@@ -415,7 +452,7 @@ export const EC3_SHEET: OtherCode = {
     const interaction = { ...(data.interaction as object), ...(f.cmy !== undefined ? { cmy: f.cmy } : {}), ...(f.cmz !== undefined ? { cmz: f.cmz } : {}), ...(f.cmLt !== undefined ? { cmLt: f.cmLt } : {}) };
     const ltb = ec3LtbUnchecked(ctx, d);
     return {
-      data: { ...data, lb: ec3OpenLtb.get(ctx) ? 0 : lb, interaction, ...(f.c1 !== undefined ? { c1: f.c1, ltb: { ...(data.ltb as object | undefined), c2: f.c2 } } : {}) },
+      data: { ...data, lb: ec3General.has(ctx) ? 0 : lb, interaction, ...(f.c1 !== undefined ? { c1: f.c1, ltb: { ...(data.ltb as object | undefined), c2: f.c2 } } : {}) },
       unevaluated: ltb ? [ltb] : [],
     };
   },

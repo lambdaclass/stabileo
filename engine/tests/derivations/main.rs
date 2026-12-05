@@ -12,6 +12,8 @@ mod common;
 mod aisc360_examples;
 #[path = "../ec3_jrc_examples.rs"]
 mod ec3_jrc_examples;
+#[path = "../member_buckling.rs"]
+mod member_buckling;
 #[path = "../cirsoc301_check.rs"]
 mod cirsoc301_check;
 #[path = "../cirsoc301_inputs.rs"]

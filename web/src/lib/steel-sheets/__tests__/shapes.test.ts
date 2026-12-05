@@ -35,7 +35,7 @@ describe('the steel sheets read the shapes the member checker used to leave out'
   beforeEach(() => { uiStore.analysisMode = 'pro'; });
   afterEach(() => { uiStore.analysisMode = '3d'; });
 
-  it('en1993-1-1: a channel is checked whole; a tee and an angle bent over an unbraced length say what is left out', () => {
+  it('en1993-1-1: a channel is checked whole; a tee and an angle bent over an unbraced length take 6.3.4 with its working', () => {
     const u = beam('UPN 100');
     const mu = buildSheet('en1993-1-1').pieces.flatMap((p) => p.members).find((x) => x.elementId === u)!;
     expect(mu.verdict).toBe('ok');
@@ -43,9 +43,11 @@ describe('the steel sheets read the shapes the member checker used to leave out'
     for (const name of ['T 25x25x3.2', 'L 60x60x6']) {
       const e = beam(name);
       const m = buildSheet('en1993-1-1').pieces.flatMap((p) => p.members).find((x) => x.elementId === e)!;
-      expect(m.verdict, name).not.toBe('ok');
-      expect(m.reasonKeys.join(' '), name).toContain('ec3LtbOpen');
-      expect(m.rows.some((r) => r.status === 'unsupported' && /Flexure/.test(r.title)), name).toBe(true);
+      expect(m.reasonKeys.join(' '), name).not.toContain('ec3LtbOpen');
+      expect(m.rows.some((r) => r.status === 'unsupported'), name).toBe(false);
+      const general = m.rows.find((r) => r.clause === '6.3.4');
+      expect(general?.ratio, name).toBeGreaterThan(0);
+      expect(general?.derivationMessages?.length, name).toBe(4);
     }
   });
 

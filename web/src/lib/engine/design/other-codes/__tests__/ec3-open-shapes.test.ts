@@ -122,15 +122,15 @@ describe('EN 1993-1-1 on channels, tees and angles', () => {
     expect(ec3OpenProps(thin as never, 355, true)).toEqual({ skip: 'otherCodes.skip.ec3Class4' });
   });
 
-  it('a tee or an angle bent over an unbraced length is not checked in lateral-torsional buckling; one without bending is', () => {
+  it('a tee or an angle bent over an unbraced length takes 6.3.4 for its stability; one without bending does not', () => {
     for (const name of ['T 25x25x3.2', 'L 60x60x6']) {
       const bent = runOtherCode(EC3_SHEET, strut(name, 2, 0.5)).rows[0]!;
       if (bent.status !== 'checked') throw new Error(`${name} not checked`);
-      expect(bent.reading.unevaluated, name).toContain('otherCodes.check.ec3LtbOpen');
-      expect(bent.reading.unevaluated.join(' '), name).not.toMatch(/6\.2\.9/);
+      expect(bent.reading.unevaluated, name).toEqual([]);
+      expect(bent.reading.parts!.some((x) => x.clause === '6.3.4'), name).toBe(true);
       const axial = runOtherCode(EC3_SHEET, strut(name, 2)).rows[0]!;
       if (axial.status !== 'checked') throw new Error(`${name} not checked`);
-      expect(axial.reading.unevaluated, name).not.toContain('otherCodes.check.ec3LtbOpen');
+      expect(axial.reading.parts!.some((x) => x.clause === '6.3.4'), name).toBe(false);
     }
   });
 });

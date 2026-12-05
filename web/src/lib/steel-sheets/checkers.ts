@@ -9,7 +9,7 @@ import { statusOfRatio } from '../design-contract/status';
 import { steelCheckRows } from '../engine/design/check-rows';
 import { EC3_SHEET } from '../engine/design/other-codes/steel-codes';
 import { memberContexts, runOtherCode } from '../engine/design/other-codes/run';
-import type { CheckKind, MemberContext, OtherCode, OtherCodeRow } from '../engine/design/other-codes/types';
+import type { CheckKind, CheckReading, MemberContext, OtherCode, OtherCodeRow } from '../engine/design/other-codes/types';
 import type { SteelSpec, SteelVerification } from '../engine/codes/argentina/cirsoc301';
 import { I_FAMILIES, familyByWeight, mayPass, type OptimiseMember } from '../engine/steel/profile-optimise';
 import { amplifiedByCompression, checkSteelMember, heldOnFirstOrder } from '../engine/verification-service';
@@ -268,9 +268,11 @@ function appChecker(code: SteelSheetCode, spec: SteelSpec): SheetChecker {
   };
 }
 
+const ADDED: ReadonlySet<string> = new Set(['6.3.1.4', '6.3.4']);
+
 const CHECK_TITLES: Record<CheckKind, string> = {
   tension: 'Tension', compression: 'Compression', flexureStrong: 'Flexure, strong axis', flexureWeak: 'Flexure, weak axis',
-  flexure: 'Flexure', shear: 'Shear', interaction: 'Axial and flexure', noTensionSteel: 'Tension steel',
+  flexure: 'Flexure', shear: 'Shear', interaction: 'Axial and flexure', noTensionSteel: 'Tension steel', lateralTorsional: 'Lateral-torsional buckling',
 };
 
 /**
@@ -282,14 +284,14 @@ export function otherCodeMember(code: SteelSheetCode, row: OtherCodeRow, disable
   const info = STEEL_SHEET_CODES[code];
   const r = row.reading;
   const at = { combination: row.comboName, location: `x = ${row.stationX.toFixed(2)} m` };
-  const fromPart = (p: { kind: CheckKind; clause: string; ratio: number }): CheckRow => ({
+  const fromPart = (p: NonNullable<CheckReading['parts']>[number]): CheckRow => ({
     code: info.regulation, edition: info.edition, clause: p.clause, title: CHECK_TITLES[p.kind], titleKey: `steelSheet.check.${p.kind}`,
-    inputs: [], ratio: p.ratio, status: statusOfRatio(p.ratio), ...at,
+    inputs: [], ratio: p.ratio, status: statusOfRatio(p.ratio), ...at, ...(p.steps?.length ? { derivationMessages: p.steps as never } : {}), ...(p.mode ? { bucklingMode: p.mode } : {}),
   });
   const parts = r.parts?.length ? r.parts : [{ kind: 'interaction' as CheckKind, clause: r.clause ?? '', ratio: r.ratio }];
-  // A traced checker gives its rows; a resistance the adapter adds beside it (EC3 6.3.1.4) joins them.
+  // A traced checker gives its rows; a resistance the adapter adds beside it (EC3 6.3.1.4, 6.3.4) joins them.
   const read: CheckRow[] = r.rows
-    ? [...r.rows.map((x) => ({ ...x, ...at })), ...parts.filter((p) => !r.rows!.some((x) => x.clause === p.clause) && p.clause === '6.3.1.4').map(fromPart)]
+    ? [...r.rows.map((x) => ({ ...x, ...at })), ...parts.filter((p) => !r.rows!.some((x) => x.clause === p.clause) && ADDED.has(p.clause)).map(fromPart)]
     : parts.map(fromPart);
   const off = new Set(r.unevaluated.flatMap((k) => disables?.[k] ?? []));
   const rows = off.size ? read.map((x) => (off.has(x.titleKey?.replace('steelSheet.check.', '') as CheckKind) ? { ...x, ratio: null, status: 'unsupported' as const } : x)) : read;

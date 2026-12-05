@@ -1680,6 +1680,16 @@ pub fn check_ec3_members(json: &str) -> Result<String, JsValue> {
     to_json(&results)
 }
 
+/// The elastic critical factor of a tee or an angle member under its forces, by the member
+/// buckling eigenproblem (`postprocess::member_buckling`), in its least favourable orientation.
+#[wasm_bindgen]
+pub fn open_member_buckling(json: &str) -> Result<String, JsValue> {
+    let input: postprocess::member_buckling::OpenMemberInput = serde_json::from_str(json)
+        .map_err(|e| JsValue::from_str(&format!("Parse error: {}", e)))?;
+    let result = postprocess::member_buckling::open_member_buckling(&input).map_err(|e| JsValue::from_str(&e))?;
+    to_json(&result)
+}
+
 /// Batched CIRSOC 201 beam-section flexure and shear; layout in
 /// `postprocess::cirsoc201_check::beam_batch`.
 #[wasm_bindgen]

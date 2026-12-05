@@ -10,7 +10,7 @@ import { ConcurrentDemand } from '../../concurrent-demand';
  * be safe, and wrong.
  */
 import { computeStationDemands } from '../../verification-service';
-import { steelLengths } from '../../steel/flange-bracing';
+import { steelLengths, steelRuns } from '../../steel/flange-bracing';
 import { memberEndsFor } from '../../steel/tension-connection';
 import type { AnalysisResults3D } from '../../types-3d';
 import type { LoadCombination, Element, Section, Material, Node, Support } from '../../../store/model.svelte';
@@ -54,17 +54,18 @@ export function memberContexts(
   const scoped = want ? { ...model, elements: new Map([...model.elements].filter(([id]) => want.has(id))) } : model;
   const { demands } = computeStationDemands(perCombo, combinations, scoped as never);
   const lengths = steelLengths(model as never);
+  const runs = steelRuns(model as never);
   const out: MemberContext[] = [];
-  for (const [id, e] of model.elements) {
-    if (want && !want.has(id)) continue;
+  const built = new Map<number, MemberContext | null>();
+  const make = (id: number, raw: (Parameters<typeof maskDemands>[0] & { expectedCombinationIds?: readonly number[]; stationTs?: readonly number[] }) | undefined, report: boolean): MemberContext | null => {
+    const e = model.elements.get(id)!;
     const section = model.sections.get(e.sectionId), material = model.materials.get(e.materialId);
     const behaviour = (e as { behaviour?: string }).behaviour;
-    const raw = demands.get(id);
     const reasonKey = !section || !material ? 'otherCodes.skip.noProperties'
       : !isDesignedMember(e as never, model.sections as never) ? 'otherCodes.skip.notDesigned'
       : !raw ? 'otherCodes.skip.noDemand' : null;
-    if (reasonKey) { opts.omitted?.push({ elementId: id, reasonKey }); continue; }
-    if (!section || !material || !raw) continue;
+    if (reasonKey) { if (report) opts.omitted?.push({ elementId: id, reasonKey }); return null; }
+    if (!section || !material || !raw) return null;
     // Design follows the member's behaviour, as the CIRSOC check does.
     const d = maskDemands(raw, behaviour);
     // The axial force the behaviour excludes, as `maskDemands` reads it, left out of the tuples too.
@@ -74,10 +75,12 @@ export function memberContexts(
     const kind = a && b
       ? classifyElement(a.x, a.y, a.z ?? 0, b.x, b.y, b.z ?? 0, section.b, section.h)
       : 'beam';
-    out.push({
+    const run = runs.get(id);
+    return {
       elementId: id, element: e, section, material, kind,
       L: len?.L ?? d.length, Lb: len ? Math.max(len.flanges.top.Lb, len.flanges.bottom.Lb) : d.length,
       ...(len ? { flanges: len.flanges } : {}),
+      ...(run && run.ids.length > 1 ? { run: { ...run, chains: run.ids.map((r) => lengths.get(r)?.chain ?? [r]), member: sibling } } : {}),
       ...(e.bracing?.Lx ? { Lx: e.bracing.Lx } : {}), ...(e.bracing?.Ly ? { Ly: e.bracing.Ly } : {}),
       ...(opts.unitK ? { kStrong: 1, kWeak: 1 } : {
         ...(e.kStrong !== undefined ? { kStrong: e.kStrong } : {}),
@@ -88,7 +91,22 @@ export function memberContexts(
       expectedCombinationIds: raw.expectedCombinationIds, stationTs: raw.stationTs,
       tensionEnds: memberEndsFor(id, model as never, len?.chain),
       ...(opts.designData ? { cover: kind === 'beam' ? opts.designData.cover.beam : opts.designData.cover.column, rebarFy: opts.designData.rebarFy } : {}),
-    });
+    };
+  };
+  /** Another element of a member's run, built on first use: the run's members need not all be in `ids`. */
+  function sibling(id: number): MemberContext | null {
+    if (built.has(id)) return built.get(id)!;
+    const e = model.elements.get(id);
+    const raw = e ? (demands.get(id) ?? computeStationDemands(perCombo, combinations, { ...model, elements: new Map([[id, e]]) } as never).demands.get(id)) : undefined;
+    const ctx = e ? make(id, raw, false) : null;
+    built.set(id, ctx);
+    return ctx;
+  }
+  for (const id of model.elements.keys()) {
+    if (want && !want.has(id)) continue;
+    const ctx = make(id, demands.get(id), true);
+    built.set(id, ctx);
+    if (ctx) out.push(ctx);
   }
   return out;
 }

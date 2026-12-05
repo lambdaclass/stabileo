@@ -213,6 +213,8 @@ pub fn traced_checks(m: &Ec3MemberData, f: &Ec3DesignForces) -> Ec3Checks {
                     return finish(m, tension, compression, refused(my_ed / KN, "6.3.2", "chiLt", &[], st), mz_ed, shear, n_ed, my_ed, &caps, &props, my_v);
                 }
                 clause = "6.3.2";
+            } else if m.ltb.as_ref().is_some_and(|l| l.general_method) {
+                st.push("m.general", &[]);
             } else {
                 st.push("m.braced", &[]);
             }
