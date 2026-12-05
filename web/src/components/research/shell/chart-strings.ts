@@ -12,6 +12,7 @@ const strings: Record<string, { axes: string; table: string }> = {
   id: { axes: '{y} terhadap {x}', table: 'Lihat data grafik' },
   ja: { axes: '{x} に対する {y}', table: 'グラフのデータを表示' },
   vi: { axes: '{y} theo {x}', table: 'Xem dữ liệu biểu đồ' },
+  ko: { axes: '{x}에 대한 {y}', table: '그래프 데이터 보기' },
   zh: { axes: '{y} 随 {x} 的变化', table: '查看图表数据' },
   nl: { axes: '{y} tegen {x}', table: 'Grafiekgegevens weergeven' },
 };

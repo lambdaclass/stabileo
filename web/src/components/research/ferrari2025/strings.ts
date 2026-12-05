@@ -509,7 +509,43 @@ const vi: FerrariStrings = {
   rows: {"lambda-numerical": "Tải tới hạn λ₁, giá trị số của bài báo", "lambda-closed": "Tải tới hạn λ₁, dạng đóng", "alpha-closed": "hệ số tuyến tính α (λ/λ₁), dạng đóng", "beta-closed": "hệ số bậc hai β (λ/λ₁), dạng đóng"},
 };
 
-export const translations = { en, es, pt, de, fr, tr, hu, it, zh, nl, ru, id, ja, vi };
+const ko: FerrariStrings = {
+  title: ferrariCard.ko.title,
+  checksLabel: "발표된 값, 유한 차분, 네이티브 실행과의 비교",
+  lead: ferrariCard.ko.lead,
+  scope: "재현하는 내용",
+  scopeText: "§2.1.2의 단순 Roorda 골조이며, 실제 엔진만 사용합니다. 선형 좌굴 해석으로 논문 모델의 임계하중 λ₁을 구합니다. λ/λ₁의 계수 α와 β는 완전 골조의 분기 경로에서 구하며, 실제 공동회전 해석기로 점 단위로 추적합니다. 앱은 결함이 있는 골조도 실제 호장 해석기로 추적하며, 결함의 부호는 양쪽 모두 가능합니다.",
+  model: "길이 {length} m인 부재 2개, 바깥쪽 끝은 핀이고 모서리에서 강접합됩니다. E = {young} MPa, A = {area} m², J = {inertia} m⁴. 모서리에 아래 방향 {force} kN의 기준 하중이 작용합니다. 결함 경로는 여기에 기준 모멘트 {moment} kN·m를 추가하며, 부재당 {elements}개 요소를 사용합니다.",
+  methodHeading: "α와 β의 계산 방법",
+  method: `완전 골조의 모서리에 하중을 증가시키는 동안 강한 회전 스프링으로 모서리를 회전각 θ에 고정합니다. 작용하는 모서리 모멘트가 복원 스프링 모멘트와 균형을 이루는 하중 계수가 분기 경로의 한 점 λ(θ)입니다. θ = ±h, ±2h, ±3h의 이러한 점 여섯 개로 5차 다항식 ${momentFit}을 결정하므로, α와 β는 모서리 회전각에 대한 분기 경로의 Taylor 계수를 추정합니다. 이때 θ는 하중이 증가하는 쪽을 양으로 합니다. 논문의 닫힌 형태 해는 부재가 늘어나지 않는다고 가정하므로, 이 점들에는 논문보다 축강성이 {factor}배 큰 부재를 사용하며 부재당 {elements}개 요소를 사용합니다. ${perfectBranch}.`,
+  extensible: "발표된 단면적을 사용하면 축 방향 수축으로 인해 첫 하중 단계부터 모서리가 회전합니다. h를 절반으로 줄이면 α가 {first}에서 {second}로 바뀝니다. 이 추출 방법으로는 신축 가능한 골조의 안정적인 α를 얻을 수 없습니다.",
+  beta: "β는 일치하지 않습니다. 우리 값은 모서리 회전각 기준으로 {beta}이고, 논문이 설명하는 모드 좌표 기준으로는 {modal}입니다. 이는 2차 보정에 직교하는 좌굴 모드로의 투영이며, 논문의 값은 {paper}입니다. 논문은 β가 어떤 2차 좌표를 가리키는지 밝히지 않으므로, 통과하게 만들 좌표를 고르는 대신 이 행을 실패로 표시합니다.",
+  tolerances: "허용 오차: λ₁은 반올림한 수치 값의 10⁻⁴ 이내, 닫힌 형태 해의 0.1% 이내입니다. α는 0.4% 이내, β는 1.1% 이내이며, 이는 논문 자체의 수치 값과 닫힌 형태 값의 차이를 다음 0.1% 단위로 올림한 것입니다.",
+  evidence: "추가 검토",
+  evidenceText: "우리의 α는 부재당 40개 요소와 그 Richardson 외삽 사이에서 상대적으로 {mesh}만큼, 스텝 h를 절반으로 줄일 때 {step}만큼, 축강성을 10으로 나눌 때 {stiff}만큼 변합니다. 요소 하나의 에너지에 대한 4차까지의 모든 편미분은 중심 차분과 {derivative} 이내로 일치합니다(허용 오차 {derivativeTolerance}). 저장된 모든 경로 표본은 실제 호장 해석기로 재현됩니다.",
+  missing: "다루지 않는 내용: 최적화 연구, 그림 2b의 경로 점근 근사, 다중 모드, 704개 부재 조립체, 모든 실험.",
+  replay: "미리 계산된 재생(동일한 실제 해석기)",
+  live: "브라우저에서 실시간 계산",
+  cached: "이 브라우저의 캐시된 결과",
+  run: "실시간 재계산",
+  stop: "중지",
+  restart: "재생 다시 시작",
+  step: "경로 표본",
+  failed: "실시간 계산에 실패했습니다. 마지막으로 표시된 데이터를 유지했습니다.",
+  path: "Evenwichtspad van de booglengtesolver",
+  theta: "모서리 회전각 (rad)",
+  lambda: "하중 계수 λ",
+  viewer: "Roorda 골조 변위",
+  disclaimer: "연구용이며 설계 도구가 아닙니다.",
+  imperfection: "결함",
+  signs: "논문은 결함의 두 부호를 모두 추적합니다. {opposite} kN·m에서는 우리 경로가 여전히 하중이 감소하는 쪽으로 향합니다. 기둥의 수축이 그 모멘트보다 모서리를 더 많이 회전시키기 때문입니다. {larger} kN·m에서는 하중이 증가하는 분기를 따릅니다.",
+  tryNegative: "반대 방향 모멘트 추적",
+  tryLarger: "더 큰 반대 방향 모멘트 추적",
+  pathNote: "저장된 모든 경로 표본은 네이티브 실제 해석 결과와 비교하여 검토하며, 브라우저 해석기는 네이티브 최종 상태와 비교하여 검토합니다. 경로는 그림 2b와 비교하지 않습니다.",
+  rows: {"lambda-numerical": "임계하중 λ₁, 논문의 수치 값", "lambda-closed": "임계하중 λ₁, 닫힌 형태 해", "alpha-closed": "선형 계수 α (λ/λ₁), 닫힌 형태 해", "beta-closed": "2차 계수 β (λ/λ₁), 닫힌 형태 해"},
+};
+
+export const translations = { en, es, pt, de, fr, tr, hu, it, zh, nl, ru, id, ja, vi, ko };
 export { ferrariLocale };
 export const ferrariStrings = () => translations[ferrariLocale()];
 export const fill = (template: string, values: Record<string, string>) =>

@@ -13,6 +13,7 @@ import { ru } from './strings-ru';
 import { id } from './strings-id';
 import { ja } from './strings-ja';
 import { vi } from './strings-vi';
+import { ko } from './strings-ko';
 
-export const translations: Record<string, Strings> = { en, es, pt, de, fr, tr, hu, it, zh, nl, ru, id, ja, vi };
+export const translations: Record<string, Strings> = { en, es, pt, de, fr, tr, hu, it, zh, nl, ru, id, ja, vi, ko };
 export const archStrings = (): Strings => translations[publicI18n.locale] ?? en;
