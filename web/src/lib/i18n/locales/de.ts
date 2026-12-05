@@ -16487,6 +16487,7 @@ const de: Translations = {
   "rcSheets.progressTitle": "Bewehrung wird bemessen",
   "rcSheets.progressDemands": "Schnittgrößen werden gelesen: {done} von {total} Gruppen",
   "rcSheets.progressDesign": "{done} von {total} Bauteilen bemessen",
+  "rcSheets.progressLeft": "noch ~{s} s",
   "rcSheets.progressFoundations": "Die Gründungsvarianten werden verglichen: {index} von {count}, {layout}",
   "rcSheets.progressFoundationsFooting": "Fundament {done} von {total}",
   "rcSheets.progressFoundationsLevel": "Die Fundamente werden auf eine Gründungsebene gebracht",

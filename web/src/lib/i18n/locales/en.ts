@@ -16649,6 +16649,7 @@ const en: Record<string, string> = {
   "rcSheets.progressTitle": "Designing the reinforcement",
   "rcSheets.progressDemands": "Reading the forces: {done} of {total} families",
   "rcSheets.progressDesign": "Designed {done} of {total} members",
+  "rcSheets.progressLeft": "~{s} s left",
   "rcSheets.progressFoundations": "Comparing the foundation layouts: {index} of {count}, {layout}",
   "rcSheets.progressFoundationsFooting": "Footing {done} of {total}",
   "rcSheets.progressFoundationsLevel": "Bringing the footings to one founding level",

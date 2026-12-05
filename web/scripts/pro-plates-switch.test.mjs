@@ -1177,3 +1177,21 @@ test('known wrong result: #2670 released EC2 parameters build without the unpubl
     });
   }
 });
+
+test('every literal label the reinforcement sheets ask for stays in the production dictionaries with the plates switch off', async () => {
+  const dir = resolve(root, 'src/components/pro/rc-sheets');
+  const source = readFileSync(resolve(root, 'src/lib/i18n/locales/en.ts'), 'utf8');
+  const keys = new Set(execFileSync('grep', ['-rhoE', "'[a-z][A-Za-z0-9]*\\.[A-Za-z0-9_.]*[A-Za-z0-9_]'", dir], { encoding: 'utf8' })
+    .split('\n').filter(Boolean).map(literal => literal.slice(1, -1)).filter(key => source.includes(JSON.stringify(key) + ':')));
+  for (const key of ['rcSheets.progressDesign', 'rcSheets.progressDemands']) assert.ok(keys.has(key), key);
+  await withProductionFeatures({ ...featuresForMode('production'), proPlatesUnified: false, proRcSheets: true }, async configFile => {
+    const config = await resolveConfig({ root, configFile }, 'build', 'production');
+    const dictionary = config.plugins.find(plugin => plugin.name === 'public-i18n');
+    for (const locale of ['en', 'es', 'pt', 'de', 'fr', 'tr', 'it', 'zh', 'hu']) {
+      const code = dictionary.load.call({ addWatchFile() {} }, '\0virtual:app-i18n/' + locale);
+      const { [locale]: entries } = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
+      const { en } = locale === 'en' ? { en: entries } : await import('data:text/javascript;base64,' + Buffer.from(dictionary.load.call({ addWatchFile() {} }, '\0virtual:app-i18n/en')).toString('base64'));
+      assert.deepEqual([...keys].filter(key => !Object.hasOwn(entries, key) && !Object.hasOwn(en, key)), [], locale);
+    }
+  });
+});

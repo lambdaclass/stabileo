@@ -21,7 +21,7 @@
   {:else}
     <span data-testid="rc-progress-count">{tp(progress.phase === 'demands' ? 'rcSheets.progressDemands' : 'rcSheets.progressDesign', { done: progress.done, total: progress.total })}</span>
   {/if}
-  {#if left !== null}<span data-testid="rc-progress-left">{tp('solveProgress.left', { s: secs(left) })}</span>{/if}
+  {#if left !== null}<span data-testid="rc-progress-left">{tp('rcSheets.progressLeft', { s: secs(left) })}</span>{/if}
 </div>
 
 <style>

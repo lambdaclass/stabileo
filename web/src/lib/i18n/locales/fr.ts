@@ -16487,6 +16487,7 @@ const fr: Translations = {
   "rcSheets.progressTitle": "Dimensionnement des armatures",
   "rcSheets.progressDemands": "Lecture des efforts : {done} familles sur {total}",
   "rcSheets.progressDesign": "{done} éléments dimensionnés sur {total}",
+  "rcSheets.progressLeft": "encore ~{s} s",
   "rcSheets.progressFoundations": "Comparaison des dispositions de fondation : {index} sur {count}, {layout}",
   "rcSheets.progressFoundationsFooting": "Semelle {done} sur {total}",
   "rcSheets.progressFoundationsLevel": "Mise des semelles à un même niveau de fondation",

@@ -16488,6 +16488,7 @@ const tr: Translations = {
   "rcSheets.progressTitle": "Donatılar boyutlandırılıyor",
   "rcSheets.progressDemands": "İç kuvvetler okunuyor: {total} gruptan {done}",
   "rcSheets.progressDesign": "{total} elemandan {done} tanesi boyutlandırıldı",
+  "rcSheets.progressLeft": "~{s} s kaldı",
   "rcSheets.progressFoundations": "Temel düzenleri karşılaştırılıyor: {index}/{count}, {layout}",
   "rcSheets.progressFoundationsFooting": "Temel {done}/{total}",
   "rcSheets.progressFoundationsLevel": "Temeller aynı temel kotuna getiriliyor",

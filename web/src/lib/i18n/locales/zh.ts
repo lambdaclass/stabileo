@@ -16230,6 +16230,7 @@ const zh: Translations = {
   "rcSheets.progressTitle": "正在设计配筋",
   "rcSheets.progressDemands": "正在读取内力：{done}/{total} 个构件类别",
   "rcSheets.progressDesign": "已完成设计：{done}/{total} 个构件",
+  "rcSheets.progressLeft": "剩余约 {s} 秒",
   "rcSheets.progressFoundations": "正在比较基础布置：第 {index}/{count} 种，{layout}",
   "rcSheets.progressFoundationsFooting": "基础 {done}/{total}",
   "rcSheets.progressFoundationsLevel": "正在将各基础调整到同一基础标高",
