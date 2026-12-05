@@ -1560,6 +1560,7 @@
   $effect(() => { if (__PUBLIC_FEATURES__.proRcSheets && sceneHost.solo) untrack(() => { handleMouseLeave(); uiStore.clearSelection(); }); });
   // The colours by element: a change of scheme or colour, of how members are coloured, or of what an element is.
   $effect(() => {
+    if (sceneHeld()) return;
     void modelColours.version; void uiStore.elementColorMode; void uiStore.analysisMode; void modelStore.model.groups;
     untrack(() => { syncElements(); syncShells(); syncSelection(); });
     invalidate();
