@@ -12,6 +12,8 @@ A Bridge tool beside Building, under More tools, in seven steps:
 
 Each step's drawing carries dimensions, which can be turned off, named like the fields they measure and lit while one is edited. A curve tighter than the deck is wide, or a span of precast girders turning more than 12° in plan, is refused.
 
+Every check, the report and the load hints cite the code chosen, CIRSOC 802/801 or AASHTO LRFD 2012. The analysis runs in the solver's Web Workers, so the page keeps drawing while it runs: a 10-span bridge of 8 girders (5511 members) takes about 9 s instead of 35 s.
+
 It is written into the model as ordinary nodes, members, sections, supports and load cases in one undo step; applying again replaces only what it wrote, keeps the nodes members drawn by hand still use, and leaves the bridge out of the project's self-weight rules. The roadway and lanes are drawn on the deck in 3D.
 
 The analysis, of the bridge alone:
@@ -30,7 +32,7 @@ Pretensioned girders and post-tensioned deck lines are checked to CIRSOC 802, an
 - stresses at transfer and in service;
 - flexure with strand development, both ways;
 - minimum reinforcement;
-- shear by Vci/Vcw or with the tendons' vertical component;
+- shear by Vci/Vcw or with the tendons' vertical component, interface shear between girder and deck, longitudinal reinforcement for shear (also at the inside edge of each simple end's bearing), least stirrups and their largest spacing;
 - camber;
 - the design load rating factor of AASHTO MBE.
 
