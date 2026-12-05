@@ -8,7 +8,7 @@
   import Hint from '../Hint.svelte';
   import { bridgeUi } from '../../../lib/store/bridge.svelte';
   import { bridgeData } from '../../../lib/bridge/apply';
-  import { LIVE_LOAD, temperatureRange } from '../../../lib/bridge/codes';
+  import { LIVE_LOAD, bridgeTemperature, ecKey } from '../../../lib/bridge/codes';
   import { governing, ratioStatus } from '../../../lib/bridge/checks';
 
   const r = $derived(bridgeUi.results);
@@ -19,7 +19,7 @@
     if (!r) return [];
     const f = LIVE_LOAD[bridgeData()?.spec.code ?? 'cirsoc801'].factors.strengthI;
     const spec = bridgeData()?.spec;
-    const tr = spec ? temperatureRange(spec.loads.climate, spec.loads.setTemp) : { rise: 0, fall: 0 };
+    const tr = spec ? bridgeTemperature(spec) : { rise: 0, fall: 0 };
     const dT = Math.max(tr.rise, tr.fall);
     const bySupport = new Map<number, { max: number; min: number; service: number; h: number; move: number }>();
     for (const b of r.bearings) {
@@ -115,7 +115,7 @@
         {/each}
       </tbody>
     </table>
-    <Hint text={t('bridge.results.linesHint')} />
+    <Hint text={t(ecKey('bridge.results.linesHint', bridgeData()?.spec.code))} />
     <button class="pk-btn" onclick={() => open(0)} data-testid="bridge-open-dock">{t('bridge.results.openDock')}</button>
   </section>
 {/if}

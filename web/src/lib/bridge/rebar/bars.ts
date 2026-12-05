@@ -1,16 +1,12 @@
 /**
- * The bridge's bar shapes, bent by the ACI / CIRSOC 201 rules the schedules use, which AASHTO
- * 5.10.2.3 matches (6·db up to Ø25, 8·db above; 4·db for stirrups to Ø16): straight bars cut into
- * stock lengths with their laps, bars hooked at their ends, U stirrups whose legs reach into the
- * deck, and closed hoops.
+ * The bridge's bar shapes, bent by the code's rules (`RcRules.bends`: ACI / CIRSOC 201, which
+ * AASHTO 5.10.2.3 matches, or EN 1992-1-1 8.3) and lapped by its laps: straight bars cut into stock
+ * lengths, bars hooked at their ends, U stirrups whose legs reach into the deck, closed hoops,
+ * cross ties and column bars.
  */
-import { ACI_BENDS } from '../../rc-sheets/bars';
 import { closedHoop, crossTie, type BarShape, type BarUse } from '../../rc-sheets/shape';
 import { STOCK } from '../../rc-sheets/column-run';
-import { lapLength } from './rc';
-
-const mandrel = (dia: number, use: BarUse = 'longitudinal') => ACI_BENDS.mandrel(dia, use);
-const ext = (dia: number, use: BarUse = 'longitudinal') => ACI_BENDS.extension(dia, 90, use);
+import type { RcRules } from './rules';
 
 const hookAt = (pts: ReadonlyArray<readonly [number, number]>, i: number, j: number) => (pts.length > 2 && pts[i]![0] === pts[j]![0] ? Math.abs(pts[i]![1] - pts[j]![1]) : 0);
 
@@ -27,40 +23,49 @@ function lapped(shape: BarShape, lap: number): BarShape {
   return { ...shape, laps: { count: n - 1, length: lap } };
 }
 
-/** A straight bar of `len`, cut into stock lengths with class B laps when longer than one. */
-export function straight(len: number, dia: number, fy: number, fc: number): BarShape {
-  return lapped({ pts: [[0, 0], [len, 0]], mandrel: mandrel(dia), dia }, lapLength(dia, fy, fc));
+export interface Bars {
+  /** The leg of a 90° hook to the bar's outer face, m. */
+  hookLeg(dia: number): number;
+  /** A straight bar of `len`, cut into stock lengths with the code's laps when longer than one. */
+  straight(len: number, dia: number, top?: boolean): BarShape;
+  /** A bar with a 90° hook turned down at each end it is asked for, by `leg` or a standard hook. */
+  hooked(len: number, dia: number, ends: [boolean, boolean], leg?: number): BarShape;
+  /** A U stirrup `w` wide between its legs' centres and `h` tall, its legs turned out at the top by a 90° hook. */
+  uStirrup(w: number, h: number, dia: number): BarShape;
+  /** A closed hoop of centreline width `w` and height `h`, closed by two 135° hooks. */
+  hoop(w: number, h: number, dia: number): BarShape;
+  tie(len: number, dia: number): BarShape;
+  /** A column bar: up the column `height` and into the cap by `top`, turned 90° there by `topHook` when it has one, and at the foot by `foot` into the footing. */
+  columnBar(height: number, top: number, foot: number, dia: number, topHook?: number): BarShape;
 }
 
-/** The leg of a standard 90° hook to the bar's outer face, m. */
-export const hookLeg = (dia: number) => ext(dia) + mandrel(dia) / 2 + dia / 1000;
-
-/** A bar with a 90° hook turned down at each end it is asked for. */
-export function hooked(len: number, dia: number, ends: [boolean, boolean], fy: number, fc: number, leg?: number): BarShape {
-  const l = leg ?? hookLeg(dia);
-  const pts: Array<[number, number]> = [[0, 0], [len, 0]];
-  if (ends[0]) pts.unshift([0, -l]);
-  if (ends[1]) pts.push([len, -l]);
-  return lapped({ pts, mandrel: mandrel(dia), dia }, lapLength(dia, fy, fc));
-}
-
-/** A U stirrup `w` wide between its legs' centres and `h` tall, its legs turned out at the top by a 90° hook. */
-export function uStirrup(w: number, h: number, dia: number): BarShape {
-  const leg = ext(dia, 'transverse') + mandrel(dia, 'transverse') / 2;
-  return { pts: [[-leg, h], [0, h], [0, 0], [w, 0], [w, h], [w + leg, h]], mandrel: mandrel(dia, 'transverse'), dia };
-}
-
-/** A closed hoop of centreline width `w` and height `h`, closed by two 135° hooks. */
-export const hoop = (w: number, h: number, dia: number) => closedHoop(w, h, dia, mandrel(dia, 'transverse'), ACI_BENDS.extension(dia, 135, 'transverse'));
-
-/** A cross tie of `len` with the code's hooks. */
-export const tie = (len: number, dia: number) => crossTie(len, dia, mandrel(dia, 'transverse'), ACI_BENDS.crossTieHooks, [ACI_BENDS.extension(dia, ACI_BENDS.crossTieHooks[0], 'transverse'), ACI_BENDS.extension(dia, ACI_BENDS.crossTieHooks[1], 'transverse')]);
-
-/** A column bar: up the column `height` and into the cap by `top`, turned 90° there by `topHook` when it has one, and at the foot by `foot` into the footing. */
-export function columnBar(height: number, top: number, foot: number, dia: number, fy: number, fc: number, topHook = 0): BarShape {
-  const pts: Array<[number, number]> = [[0, foot], [0, 0], [height + top, 0]];
-  if (topHook > 0) pts.push([height + top, topHook]);
-  return lapped({ pts, mandrel: mandrel(dia), dia }, lapLength(dia, fy, fc));
+export function barsOf(rules: RcRules, fy: number, fc: number): Bars {
+  const R = rules.bends;
+  const mandrel = (dia: number, use: BarUse = 'longitudinal') => R.mandrel(dia, use);
+  const ext = (dia: number, use: BarUse = 'longitudinal') => R.extension(dia, 90, use);
+  const hookLeg = (dia: number) => ext(dia) + mandrel(dia) / 2 + dia / 1000;
+  return {
+    hookLeg,
+    straight: (len, dia, top = false) => lapped({ pts: [[0, 0], [len, 0]], mandrel: mandrel(dia), dia }, rules.lap(dia, fy, fc, top)),
+    hooked: (len, dia, ends, leg) => {
+      const l = leg ?? hookLeg(dia);
+      const pts: Array<[number, number]> = [[0, 0], [len, 0]];
+      if (ends[0]) pts.unshift([0, -l]);
+      if (ends[1]) pts.push([len, -l]);
+      return lapped({ pts, mandrel: mandrel(dia), dia }, rules.lap(dia, fy, fc));
+    },
+    uStirrup: (w, h, dia) => {
+      const leg = ext(dia, 'transverse') + mandrel(dia, 'transverse') / 2;
+      return { pts: [[-leg, h], [0, h], [0, 0], [w, 0], [w, h], [w + leg, h]], mandrel: mandrel(dia, 'transverse'), dia };
+    },
+    hoop: (w, h, dia) => closedHoop(w, h, dia, mandrel(dia, 'transverse'), R.extension(dia, 135, 'transverse')),
+    tie: (len, dia) => crossTie(len, dia, mandrel(dia, 'transverse'), R.crossTieHooks, [R.extension(dia, R.crossTieHooks[0], 'transverse'), R.extension(dia, R.crossTieHooks[1], 'transverse')]),
+    columnBar: (height, top, foot, dia, topHook = 0) => {
+      const pts: Array<[number, number]> = [[0, foot], [0, 0], [height + top, 0]];
+      if (topHook > 0) pts.push([height + top, topHook]);
+      return lapped({ pts, mandrel: mandrel(dia), dia }, rules.lap(dia, fy, fc));
+    },
+  };
 }
 
 /** Bars spread over `length` at `spacing`, ends included. */

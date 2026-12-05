@@ -115,6 +115,26 @@ export function propsOf(outer: Pt[], holes: Pt[][], j: number, bw: number): Sect
   return { a, yb, yt: h - yb, ix: ixx - a * yb * yb, iy: iyy - a * xc * xc, j, h, bw };
 }
 
+/** The first moment of the outline's area above the height `y` about it, m³ (the S of EN 1992-1-1 (6.4) at the centroid). */
+export function firstMomentAbove(outline: Pt[], y: number): number {
+  const out: Pt[] = [];
+  for (let i = 0; i < outline.length; i++) {
+    const a = outline[i]!, b = outline[(i + 1) % outline.length]!;
+    const ina = a[1] >= y, inb = b[1] >= y;
+    if (ina) out.push(a);
+    if (ina !== inb) { const u = (y - a[1]) / (b[1] - a[1]); out.push([a[0] + u * (b[0] - a[0]), y]); }
+  }
+  if (out.length < 3) return 0;
+  const q = polyIntegrals(out);
+  const area = Math.abs(q.a), cy = q.sy / q.a;
+  return area * (cy - y);
+}
+
+/** The outline's perimeter, m. */
+export function perimeter(outline: Pt[]): number {
+  return outline.reduce((n, p, i) => { const q = outline[(i + 1) % outline.length]!; return n + Math.hypot(q[0] - p[0], q[1] - p[1]); }, 0);
+}
+
 /** Saint-Venant J of an I as its thin rectangles, flanges taking their tapers' mean thickness. */
 export function iTorsion(d: IDims): number {
   const top = d.tt + d.topTaper.reduce((n, [, dy]) => n + dy, 0) / 2;

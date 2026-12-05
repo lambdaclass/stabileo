@@ -16,6 +16,7 @@
   import { rebarOf, type RebarSpec } from '../../../lib/bridge/spec';
   import { governingRatio, type RebarElement } from '../../../lib/bridge/rebar/types';
   import { ratioStatus } from '../../../lib/bridge/checks';
+  import { ecKey } from '../../../lib/bridge/codes';
   import { developedLength } from '../../../lib/rc-sheets/shape';
   import { bridgeRebarNow, downloadBridgeRebar, elementName, supportName } from '../../../lib/store/bridge-rebar.svelte';
   import { uiStore } from '../../../lib/store';
@@ -23,7 +24,6 @@
   const now = $derived(bridgeRebarNow());
   const spec = $derived(bridgeData()?.spec ?? null);
   const r = $derived(rebarOf(bridgeUi.draft));
-  const code = $derived(spec?.code === 'aashto' ? 'AASHTO LRFD 2012' : 'CIRSOC 802');
   const FAMILIES: Array<{ key: string; kinds: RebarElement['kind'][] }> = [
     { key: 'girders', kinds: ['girder'] },
     { key: 'deck', kinds: ['deck', 'slabDeck', 'box', 'deckPier'] },
@@ -101,7 +101,7 @@
                     <tbody>
                       {#each e.checks as c, i (i)}
                         <tr>
-                          <td>{t(`bridge.rebar.check.${c.key}`)} <span class="br-art">{code} {c.clause}</span></td>
+                          <td>{t(`bridge.rebar.check.${c.key}`)} <span class="br-art">{c.clause}</span></td>
                           <td>{fmt(c.demand, c.unit)} {unitText(c.unit)}</td><td>{fmt(c.capacity, c.unit)}</td>
                           <td><span class="br-r {ratioStatus(c.ratio)}">{ratioText(c.ratio)}</span></td>
                         </tr>
@@ -128,7 +128,7 @@
         {#if f.key === 'bearings'}
           <h6 class="br-sub">{t('bridge.rebar.bearingSchedule')}</h6>
           <table class="br-t" data-testid="bridge-rebar-bearings">
-            <thead><tr><th>{t('bridge.results.support')}</th><th>{t('bridge.rebar.type')}</th><th>{t('bridge.rebar.vertical')}</th><th>{t('bridge.rebar.horizontal')}</th><th>Δ (mm)</th><th>{t('bridge.rebar.pad')}</th><th>η</th></tr></thead>
+            <thead><tr><th>{t('bridge.results.support')}</th><th>{t('bridge.rebar.type')}</th><th>{t(ecKey('bridge.rebar.vertical', spec?.code))}</th><th>{t('bridge.rebar.horizontal')}</th><th>Δ (mm)</th><th>{t('bridge.rebar.pad')}</th><th>η</th></tr></thead>
             <tbody>
               {#each rb.bearings as b, i (i)}
                 {@const g = Math.max(0, ...b.checks.map((c) => c.ratio))}
@@ -142,6 +142,7 @@
             </tbody>
           </table>
           <Hint text={t('bridge.rebar.bearingHint')} />
+          {#if rb.seats.length}
           <h6 class="br-sub">{t('bridge.rebar.seats')}</h6>
           <table class="br-t" data-testid="bridge-rebar-seats">
             <tbody>
@@ -151,6 +152,7 @@
               {/each}
             </tbody>
           </table>
+          {/if}
         {/if}
       </details>
     {/if}
@@ -160,7 +162,7 @@
     <details class="pk-card br-d" data-testid="bridge-rebar-strands">
       <summary>{t('bridge.rebar.strandSchedule')} <span class="br-sum">{rb.strands.length}</span></summary>
       {#each rb.strands as st, i (i)}
-        <p class="pk-hint">{tp('bridge.rebar.strandHead', { n: st.girders.length, L: st.length.toFixed(2), count: st.count, d: st.strand, P: st.jackPerStrand.toFixed(1), total: Math.round(st.jackTotal), dl: Math.round(st.elongation * 1000), fci: st.fci })}</p>
+        <p class="pk-hint">{tp(ecKey('bridge.rebar.strandHead', spec?.code), { n: st.girders.length, L: st.length.toFixed(2), count: st.count, d: st.strand, P: st.jackPerStrand.toFixed(1), total: Math.round(st.jackTotal), dl: Math.round(st.elongation * 1000), fci: st.fci })}</p>
         <table class="br-t">
           <thead><tr><th>{t('bridge.strands.row')} (mm)</th><th>{t('bridge.strands.count')}</th><th>{t('bridge.strands.debond')}</th><th>{t('bridge.strands.debondLength')} (m)</th></tr></thead>
           <tbody>

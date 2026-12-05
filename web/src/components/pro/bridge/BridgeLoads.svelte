@@ -4,13 +4,15 @@
   import Hint from '../Hint.svelte';
   import BridgeNum from './BridgeNum.svelte';
   import { bridgeUi } from '../../../lib/store/bridge.svelte';
-  import { LIVE_LOAD, loadsCitation, temperatureRange } from '../../../lib/bridge/codes';
+  import { DEFAULT_SHADE, LIVE_LOAD, bridgeTemperature, ecKey, loadsCitation, temperatureRange } from '../../../lib/bridge/codes';
   import { girderEnd, type BridgeCode, type BridgeSpec } from '../../../lib/bridge/spec';
 
   const s = $derived(bridgeUi.draft);
   const edit = (fn: (x: BridgeSpec) => void) => bridgeUi.edit(fn);
   const code = $derived(LIVE_LOAD[s.code]);
-  const temp = $derived(temperatureRange(s.loads.climate, s.loads.setTemp));
+  const ec = $derived(s.code === 'eurocode');
+  const shade = $derived(s.loads.shade ?? DEFAULT_SHADE);
+  const temp = $derived(ec ? { ...bridgeTemperature(s), min: shade.min + 8, max: shade.max + 2 } : temperatureRange(s.loads.climate, s.loads.setTemp));
   const cite = $derived(loadsCitation(s.code));
   const end = $derived(girderEnd(s.design));
   const vehicle = $derived.by(() => {
@@ -26,7 +28,7 @@
       <button class:on={s.code === k} role="radio" aria-checked={s.code === k} onclick={() => edit((x) => (x.code = k as BridgeCode))} data-testid="bridge-code-{k}">{t(`bridge.code.${k}`)}</button>
     {/each}
   </div>
-  <p class="pk-hint" data-testid="bridge-vehicle">{tp('bridge.loads.vehicle', { name: code.designation, axles: code.truck.map((a) => a.weight).join(' + '), tandem: code.tandem.map((a) => a.weight).join(' + '), lane: code.lane })}</p>
+  <p class="pk-hint" data-testid="bridge-vehicle">{ec ? t('bridge.loads.vehicle.ec') : tp('bridge.loads.vehicle', { name: code.designation, axles: code.truck.map((a) => a.weight).join(' + '), tandem: code.tandem.map((a) => a.weight).join(' + '), lane: code.lane })}</p>
   <svg class="bl-svg" viewBox="0 0 300 54" aria-label={code.designation}>
     <rect x="12" y="14" width="210" height="18" rx="2" class="bl-truck" />
     {#each vehicle as a, i (i)}
@@ -35,7 +37,7 @@
     {/each}
     <text x="250" y="27" class="bl-t">+ {code.lane} kN/m</text>
   </svg>
-  <Hint text={t('bridge.loads.codeHint')} />
+  <Hint text={t(ecKey('bridge.loads.codeHint', s.code))} />
 </section>
 
 <section class="pk-card">
@@ -50,24 +52,31 @@
 <section class="pk-card">
   <h5 class="pk-heading">{t('bridge.loads.live')}</h5>
   <div class="bl-grid">
-    <BridgeNum label={t('bridge.loads.pedestrian')} unit="kN/m²" value={s.loads.pedestrian} onchange={(v) => edit((x) => (x.loads.pedestrian = v))} />
-    <BridgeNum label={t('bridge.loads.adtt')} value={s.loads.adtt} step="1" onchange={(v) => edit((x) => (x.loads.adtt = Math.max(0, Math.round(v))))} testid="bridge-adtt" />
+    {#if !ec}
+      <BridgeNum label={t('bridge.loads.pedestrian')} unit="kN/m²" value={s.loads.pedestrian} onchange={(v) => edit((x) => (x.loads.pedestrian = v))} />
+      <BridgeNum label={t('bridge.loads.adtt')} value={s.loads.adtt} step="1" onchange={(v) => edit((x) => (x.loads.adtt = Math.max(0, Math.round(v))))} testid="bridge-adtt" />
+    {/if}
   </div>
-  <Hint text={tp('bridge.loads.liveHint', { code: cite.code })} />
+  <Hint text={ec ? t('bridge.loads.liveHint.ec') : tp('bridge.loads.liveHint', { code: cite.code })} />
 </section>
 
 <section class="pk-card" data-testid="bridge-horizontal">
   <h5 class="pk-heading">{t('bridge.loads.horizontal')}</h5>
   <div class="bl-grid">
-    <label class="bl-l">{t('bridge.loads.climate')}
-      <select value={s.loads.climate} onchange={(e) => edit((x) => (x.loads.climate = e.currentTarget.value as 'moderate' | 'cold'))} data-testid="bridge-climate">
-        <option value="moderate">{t('bridge.loads.climate.moderate')}</option><option value="cold">{t('bridge.loads.climate.cold')}</option>
-      </select>
-    </label>
+    {#if ec}
+      <BridgeNum label={t('bridge.loads.shadeMin')} unit="°C" value={shade.min} onchange={(v) => edit((x) => (x.loads.shade = { ...(x.loads.shade ?? DEFAULT_SHADE), min: v }))} testid="bridge-shade-min" />
+      <BridgeNum label={t('bridge.loads.shadeMax')} unit="°C" value={shade.max} onchange={(v) => edit((x) => (x.loads.shade = { ...(x.loads.shade ?? DEFAULT_SHADE), max: v }))} testid="bridge-shade-max" />
+    {:else}
+      <label class="bl-l">{t('bridge.loads.climate')}
+        <select value={s.loads.climate} onchange={(e) => edit((x) => (x.loads.climate = e.currentTarget.value as 'moderate' | 'cold'))} data-testid="bridge-climate">
+          <option value="moderate">{t('bridge.loads.climate.moderate')}</option><option value="cold">{t('bridge.loads.climate.cold')}</option>
+        </select>
+      </label>
+    {/if}
     <BridgeNum label={t('bridge.loads.setTemp')} unit="°C" value={s.loads.setTemp} onchange={(v) => edit((x) => (x.loads.setTemp = v))} />
     <label class="pk-check bl-l"><input type="checkbox" checked={s.loads.braking} onchange={(e) => edit((x) => (x.loads.braking = e.currentTarget.checked))} data-testid="bridge-braking" /> {t('bridge.loads.braking')}</label>
   </div>
-  <p class="pk-hint" data-testid="bridge-temp-range">{tp('bridge.loads.tempRange', { min: temp.min, max: temp.max, rise: temp.rise, fall: temp.fall, ref: cite.temperature, braking: cite.braking })}</p>
+  <p class="pk-hint" data-testid="bridge-temp-range">{tp(ecKey('bridge.loads.tempRange', s.code), { min: temp.min, max: temp.max, rise: temp.rise, fall: temp.fall, ref: cite.temperature, braking: cite.braking })}</p>
 </section>
 
 <section class="pk-card">

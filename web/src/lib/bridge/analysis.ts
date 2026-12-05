@@ -15,12 +15,13 @@ import { modelStore } from '../store/model.svelte';
 import { caseSolverLoads3D } from '../engine/solver-service';
 import { computeInfluenceMatrix3D, input3DToWireObject, solveMultiCase3D, type InfluenceTarget3D } from '../engine/wasm-solver';
 import { bridgeJobsInWorkers, poolAvailable, poolWidth, PoolUnavailableError, releaseIdlePool, warmPool, type BridgeJob } from '../engine/solver-pool';
-import { FORCE_STRIDE, runCasesJob, runEnvelopeJob, type CasesJob, type CasesResult, type EnvelopeJob, type InfluenceJob } from './jobs';
+import { ENVELOPE_STRIDE, FORCE_STRIDE, runCasesJob, runEnvelopeJob, type CasesJob, type CasesResult, type EnvelopeJob, type InfluenceJob } from './jobs';
 import type { SolverInput3D, SolverLoad3D } from '../engine/types-3d';
 import type { BridgeMap, IdLine, IdStation } from './apply';
 import type { CaseKey } from './generate';
 import { boxProps, rectProps, type SectionProps } from './girders';
 import { sampleDeck, type Envelope, type ResponseKind } from './live-load';
+import { notionalLanes } from './lm1';
 import { girderProps, laneBands, roadway, type BridgeSpec } from './spec';
 
 export type Resp = 'sb' | 'st' | 'sd' | 'm' | 'v';
@@ -306,11 +307,11 @@ export async function analyzeBridge(spec: BridgeSpec, map: BridgeMap, o: RunOpti
   const sidewalks: Array<[number, number]> = [];
   if (spec.deck.sidewalkLeft > 0) sidewalks.push([road.left, road.left + spec.deck.sidewalkLeft]);
   if (spec.deck.sidewalkRight > 0) sidewalks.push([road.right - spec.deck.sidewalkRight, road.right]);
-  const lanesOn = laneBands(spec.deck), lanes = lanesOn.bands.length;
+  const lanesOn = laneBands(spec.deck), lanes = spec.code === 'eurocode' ? notionalLanes(road.width).count : lanesOn.bands.length;
   const length = spec.spans.reduce((n, l) => n + l, 0);
   const smp = sampleDeck({ columns: map.deck.map((c) => ({ t: c.t, s: c.s, node: c.nodes })), roadLeft: road.left, roadRight: road.right, sidewalks }, index, Math.min(0.5, Math.max(0.2, length / 300)));
   const live: EnvelopeJob['live'] = {
-    adtt: spec.loads.adtt, pedestrian: spec.loads.pedestrian, lanes, laneWidth: Math.min(3.6, road.width / Math.max(1, lanes)),
+    adtt: spec.loads.adtt, pedestrian: spec.loads.pedestrian, lanes, laneWidth: Math.min(3.6, road.width / Math.max(1, lanes)), roadway: road.width,
     ...(lanesOn.fixed ? { fixed: lanesOn.bands.map((b): [number, number] => [b.right, b.left]) } : {}),
   };
 
@@ -392,7 +393,7 @@ async function envelopesOf(items: EnvelopeJob['items'], values: Float64Array, co
   }
   let done = 0;
   const out = await runJobs('bridge-envelopes', jobs, runEnvelopeJob, () => onProgress(++done / count));
-  return out.flatMap((r) => Array.from({ length: r.length / 2 }, (_, i) => ({ max: r[2 * i]!, min: r[2 * i + 1]! })));
+  return out.flatMap((r) => Array.from({ length: r.length / ENVELOPE_STRIDE }, (_, i) => ({ max: r[ENVELOPE_STRIDE * i]!, min: r[ENVELOPE_STRIDE * i + 1]!, freqMax: r[ENVELOPE_STRIDE * i + 2]!, freqMin: r[ENVELOPE_STRIDE * i + 3]! })));
 }
 
 function deadAt(resp: Partial<Record<Resp, Coeffs>>, keys: Resp[], st: IdStation, forces: Map<CaseKey, ForceMap>): StationResult['dead'] {

@@ -7,7 +7,7 @@
  */
 import type { BridgeResults } from '../bridge/analysis';
 import type { GirderCheck } from '../bridge/checks';
-import { LIVE_LOAD, checkCitation, temperatureRange } from '../bridge/codes';
+import { LIVE_LOAD, bridgeTemperature, checkCitation, ecKey, symbolsOf } from '../bridge/codes';
 import { formatChainage } from '../bridge/alignment';
 import { roadway, totalLength, type BridgeCode, type BridgeSpec } from '../bridge/spec';
 import { tendonArea } from '../bridge/tendons';
@@ -56,27 +56,27 @@ export function stationRows(c: GirderCheck): Array<Array<string | number>> {
 
 /** The diagrams the workbench draws, as series. */
 export function memberCharts(c: GirderCheck, tr: Tr): Array<{ key: string; title: string; unit: string; series: SvgSeries[]; limits?: SvgLimit[] }> {
-  const st = c.stations, lim = c.limits;
+  const st = c.stations, lim = c.limits, k = (key: string) => tr(ecKey(key, c.code)), sym = symbolsOf(c.code);
   const out: Array<{ key: string; title: string; unit: string; series: SvgSeries[]; limits?: SvgLimit[] }> = [];
   if (c.prestressed) {
     out.push({ key: 'transfer', title: tr('bridge.wb.transfer'), unit: 'MPa',
       series: [{ label: tr('bridge.wb.top'), ys: st.map((s) => s.transfer.top), tone: 'a' }, { label: tr('bridge.wb.bottom'), ys: st.map((s) => s.transfer.bot), tone: 'b' }],
-      limits: [{ label: tr('bridge.wb.limComp'), y: lim.transferComp, tone: 'bad' }, { label: tr('bridge.wb.limTension'), y: lim.transferTension, tone: 'note' }] });
+      limits: [{ label: k('bridge.wb.limComp'), y: lim.transferComp, tone: 'bad' }, { label: tr('bridge.wb.limTension'), y: lim.transferTension, tone: 'note' }] });
     out.push({ key: 'service', title: tr('bridge.wb.service'), unit: 'MPa',
       series: [
         { label: tr('bridge.wb.topPerm'), ys: st.map((s) => s.perm.top), tone: 'a' },
         { label: tr('bridge.wb.botPerm'), ys: st.map((s) => s.perm.bot), tone: 'b' },
         { label: tr('bridge.wb.topTotal'), ys: st.map((s) => s.total.topMin), tone: 'a', dashed: true },
         { label: tr('bridge.wb.botTotal'), ys: st.map((s) => s.total.botMin), tone: 'b', dashed: true },
-        { label: tr('bridge.wb.serviceIII'), ys: st.map((s) => s.serviceIII), tone: 'c' },
+        { label: k('bridge.wb.serviceIII'), ys: st.map((s) => s.serviceIII), tone: 'c' },
       ],
-      limits: [{ label: tr('bridge.wb.limPerm'), y: lim.perm, tone: 'warn' }, { label: tr('bridge.wb.limTotal'), y: lim.total, tone: 'bad' }, { label: tr('bridge.wb.limServiceTension'), y: lim.tension, tone: 'note' }] });
+      limits: [{ label: k('bridge.wb.limPerm'), y: lim.perm, tone: 'warn' }, { label: k('bridge.wb.limTotal'), y: lim.total, tone: 'bad' }, { label: k('bridge.wb.limServiceTension'), y: lim.tension, tone: 'note' }] });
   }
-  out.push({ key: 'flexure', title: tr('bridge.wb.flexure'), unit: 'kN·m', series: [
-    { label: 'Mu+', ys: st.map((s) => s.mu.pos), tone: 'a' }, { label: 'φMn+', ys: st.map((s) => s.mr.pos), tone: 'd' },
-    { label: 'Mu−', ys: st.map((s) => s.mu.neg), tone: 'b' }, { label: 'φMn−', ys: st.map((s) => (s.mr.neg === null ? null : -s.mr.neg)), tone: 'd', dashed: true },
+  out.push({ key: 'flexure', title: k('bridge.wb.flexure'), unit: 'kN·m', series: [
+    { label: `${sym.mu}+`, ys: st.map((s) => s.mu.pos), tone: 'a' }, { label: `${sym.mr}+`, ys: st.map((s) => s.mr.pos), tone: 'd' },
+    { label: `${sym.mu}−`, ys: st.map((s) => s.mu.neg), tone: 'b' }, { label: `${sym.mr}−`, ys: st.map((s) => (s.mr.neg === null ? null : -s.mr.neg)), tone: 'd', dashed: true },
   ] });
-  out.push({ key: 'shear', title: tr('bridge.wb.shear'), unit: 'kN', series: [{ label: 'Vu', ys: st.map((s) => s.vu), tone: 'b' }, { label: 'φVn', ys: st.map((s) => s.vr), tone: 'd' }] });
+  out.push({ key: 'shear', title: k('bridge.wb.shear'), unit: 'kN', series: [{ label: sym.vu, ys: st.map((s) => s.vu), tone: 'b' }, { label: sym.vr, ys: st.map((s) => s.vr), tone: 'd' }] });
   if (c.prestressed) out.push({ key: 'prestress', title: tr('bridge.wb.prestress'), unit: 'kN', series: [{ label: 'Pe', ys: st.map((s) => s.pe), tone: 'c' }] });
   return out;
 }
@@ -141,9 +141,13 @@ function bridgePart(spec: BridgeSpec, res: BridgeResults, tr: Tr): string[] {
     `${i + 1} · ${tr(i === 0 || i === spec.supports.length - 1 ? 'bridge.spans.abutment' : 'bridge.spans.pier')}`, `${n(s.skew, 1)}°`, tr(`bridge.bearing.${s.bearing}`),
   ])));
   out.push(`<h3>${esc(tr('bridge.report.loads'))}</h3>`);
-  out.push(`<p>${esc(tr('bridge.loads.vehicle', { name: code.designation, axles: code.truck.map((a) => a.weight).join(' + '), tandem: code.tandem.map((a) => a.weight).join(' + '), lane: code.lane }))}</p>`);
-  out.push(`<p>${esc(tr('bridge.loads.codeHint'))}</p>`);
-  out.push(table([tr('bridge.report.limitState'), 'DC', 'DW', 'LL+IM'], [
+  const ec = spec.code === 'eurocode';
+  out.push(`<p>${esc(ec ? tr('bridge.loads.vehicle.ec') : tr('bridge.loads.vehicle', { name: code.designation, axles: code.truck.map((a) => a.weight).join(' + '), tandem: code.tandem.map((a) => a.weight).join(' + '), lane: code.lane }))}</p>`);
+  out.push(`<p>${esc(tr(ecKey('bridge.loads.codeHint', spec.code)))}</p>`);
+  out.push(table([tr('bridge.report.limitState'), ec ? 'G' : 'DC', ec ? 'G (DW)' : 'DW', ec ? 'LM1' : 'LL+IM'], ec ? [
+    [tr('bridge.report.strengthI.ec'), `${f.strengthI.dcMax} / ${f.strengthI.dcMin}`, `${f.strengthI.dwMax} / ${f.strengthI.dwMin}`, f.strengthI.ll],
+    [tr('bridge.report.serviceI.ec'), 1, 1, 1], [tr('bridge.report.serviceIII.ec'), 1, 1, '0.75 TS / 0.40 UDL'], [tr('bridge.report.quasi.ec'), 1, 1, 0],
+  ] : [
     [tr('bridge.report.strengthI'), `${f.strengthI.dcMax} / ${f.strengthI.dcMin}`, `${f.strengthI.dwMax} / ${f.strengthI.dwMin}`, f.strengthI.ll],
     [tr('bridge.report.serviceI'), 1, 1, f.serviceI], [tr('bridge.report.serviceIII'), 1, 1, f.serviceIII],
   ]));
@@ -155,7 +159,7 @@ function bridgePart(spec: BridgeSpec, res: BridgeResults, tr: Tr): string[] {
 const BEARING_HEAD = ['Support', 'Line', 'DC (kN)', 'DW (kN)', 'LL+IM max (kN)', 'LL+IM min (kN)', 'BR H (kN)', 'BR along (kN)', 'BR movement (mm)', 'TU rise H (kN)', 'TU rise movement (mm)', 'TU fall H (kN)', 'TU fall movement (mm)'];
 
 function bearingRows(spec: BridgeSpec, res: BridgeResults): Array<Array<string | number>> {
-  const range = temperatureRange(spec.loads.climate, spec.loads.setTemp);
+  const range = bridgeTemperature(spec);
   const r1 = (v: number) => Number(v.toFixed(1));
   const lines = [...new Set(res.bearings.map((b) => b.line))].sort((a, b) => a - b);
   return res.bearings.map((b) => [

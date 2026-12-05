@@ -74,7 +74,8 @@ export function sampleDeck(grid: DeckGrid, index: Map<number, number>, ds: numbe
   return { ds: step, dt: DT, s0, ns, t0, nt, idx: main.idx, w: main.w, walk: { ...walk, n: walkT.length, width: walkT.length ? walkW / walkT.length : 0 } };
 }
 
-export interface Envelope { max: number; min: number }
+/** The largest and smallest effect; with the Eurocode also their frequent values (EN 1990 A2, ψ1), which the serviceability checks read. */
+export interface Envelope { max: number; min: number; freqMax?: number; freqMin?: number }
 
 export interface ResponseKind {
   /** The side of the envelope where two trucks are tried (negative bending, an interior pier's reaction), both sides with 'both'; null for none. */
@@ -89,6 +90,8 @@ export interface LiveOptions {
   fixed?: Array<[number, number]>;
   /** A deflection (3.6.1.3.2): the design truck alone, or 25 % of it with the lane load; no tandem, no second truck. */
   deflection?: boolean;
+  /** The carriageway's width between the barriers' or kerbs' faces, m: the Eurocode's notional lanes (EN 1991-2 Table 4.1). */
+  roadway?: number;
 }
 
 /** Rear spacings tried: the shortest governs positive moment, the longest can govern over piers. */

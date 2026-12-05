@@ -17,6 +17,7 @@ import { bearingSchedule, pedestalRebar, seatWidths, type BearingRow } from './b
 import { mergeStrandSchedules, strandSchedule, stressingRecord, type StrandSchedule, type StressingRecord } from './prestressing';
 import type { RebarElement } from './types';
 import { stockPieces } from './bars';
+import { rcRules } from './rules';
 
 export interface BridgeRebar {
   elements: RebarElement[];
@@ -44,8 +45,8 @@ export function bridgeRebar(o: RebarInput): BridgeRebar {
       const key = `girder:${c.line}:${c.span}`;
       const prestress = o.strandsOf?.(c.line, c.span) ?? spec.prestress;
       const members = [...new Set((o.map.lines[c.line]?.stations ?? []).filter((s) => s.span === c.span).map((s) => s.member))];
-      elements.push({ ...girderRebar({ key, where: { line: c.line, span: c.span }, dims, prestress, design: spec.design, slab: d.slab, haunch: d.haunch, fc: d.fcGirder, overhang: end.overhang, check: c }), members });
-      strands.push(strandSchedule(key, prestress, c.length, end.overhang, c, d.fciGirder, d.fcGirder));
+      elements.push({ ...girderRebar({ key, where: { line: c.line, span: c.span }, code: spec.code, dims, prestress, design: spec.design, slab: d.slab, haunch: d.haunch, fc: d.fcGirder, overhang: end.overhang, check: c }), members });
+      strands.push(strandSchedule(key, prestress, c.length, end.overhang, c, d.fciGirder, d.fcGirder, spec.code));
     }
   }
   elements.push(...deckRebar(spec, r));
@@ -57,15 +58,16 @@ export function bridgeRebar(o: RebarInput): BridgeRebar {
   return { elements, strands: mergeStrandSchedules(strands), stressing: stressingRecord(spec), bearings, seats: seatWidths(spec) };
 }
 
-/** The bending schedule of every element, named and placed by `label`, bent by AASHTO 5.10.2.3 (the CIRSOC 201 / ACI rules the sheets use match it). */
+/** The bending schedule of every element, named and placed by `label`, bent by the code's rules: AASHTO 5.10.2.3 (the CIRSOC 201 / ACI rules the sheets use match it) or EN 1992-1-1 8.3. */
 export function rebarSchedule(rb: BridgeRebar, label: (e: RebarElement) => { name: string; level: string }, code: BridgeSpec['code']): BendingSchedule {
+  const R = rcRules(code);
   const elements: ScheduleElement[] = rb.elements.map((e) => {
     const l = label(e);
     const pieces = e.bars.filter((b) => b.count > 0).flatMap((b) => stockPieces(b.shape).map((shape) => ({ kind: b.kind, count: b.count, shape })));
     return { key: e.key, name: l.name, ...(l.level ? { level: l.level } : {}), family: e.family, pieces };
   });
-  const s = scheduleOf(elements, { code: 'aci318-19', waste: 0.1, scope: 'element' });
-  return { ...s, clause: `${code === 'aashto' ? 'AASHTO LRFD 2012' : 'CIRSOC 802'} 5.10.2.3`, confirm: undefined };
+  const s = scheduleOf(elements, { code: R.sheet, waste: 0.1, scope: 'element' });
+  return { ...s, clause: R.cite('bends'), confirm: undefined };
 }
 
 export type { RebarElement, RebarCheck, RebarBar } from './types';

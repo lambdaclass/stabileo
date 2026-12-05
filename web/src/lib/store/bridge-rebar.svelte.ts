@@ -10,6 +10,7 @@ import { scheduleBvbs, scheduleCsv, scheduleSheet, shapeText } from '../rc-sheet
 import type { BendingSchedule } from '../rc-sheets/schedule/schedule';
 import type { WorkbookSheet } from '../export/workbook-cells';
 import { i18n, t, tp } from '../i18n';
+import { designCodeName } from '../bridge/codes';
 
 let memo: { results: unknown; checks: unknown; spec: string; locale: string; value: { rb: BridgeRebar; schedule: BendingSchedule } } | null = null;
 
@@ -67,11 +68,11 @@ const r1 = (v: number) => Number(v.toFixed(1));
 
 /** The workbook's sheets of the bridge's reinforcement: every element's checks and bars, the strands, the stressing record, the bearings, and the bending schedule's views. */
 export function rebarSheets(rb: BridgeRebar, schedule: BendingSchedule, ranks: Map<number, number>): WorkbookSheet[] {
-  const code = bridgeData()?.spec.code === 'aashto' ? 'AASHTO LRFD 2012' : 'CIRSOC 802';
+  const code = designCodeName(bridgeData()?.spec.code ?? 'cirsoc801'), ec = bridgeData()?.spec.code === 'eurocode';
   const sheets: WorkbookSheet[] = [];
   sheets.push({ name: 'Rebar checks', rows: [
     ['Element', 'Where', 'Check', 'Article', 'Demand', 'Capacity', 'Unit', 'η'],
-    ...rb.elements.flatMap((e) => e.checks.map((c) => [elementName(e, ranks), elementPlace(e), t(`bridge.rebar.check.${c.key}`), `${code} ${c.clause}`, r2(c.demand), r2(c.capacity), c.unit, Number.isFinite(c.ratio) ? r2(c.ratio) : '∞'])),
+    ...rb.elements.flatMap((e) => e.checks.map((c) => [elementName(e, ranks), elementPlace(e), t(`bridge.rebar.check.${c.key}`), c.clause, r2(c.demand), r2(c.capacity), c.unit, Number.isFinite(c.ratio) ? r2(c.ratio) : '∞'])),
   ] });
   sheets.push({ name: 'Rebar bars', rows: [
     ['Element', 'Where', 'Bar', 'Ø (mm)', 'Count', 'Spacing (mm)', 'Shape'],
@@ -98,7 +99,7 @@ export function rebarSheets(rb: BridgeRebar, schedule: BendingSchedule, ranks: M
     ] });
   }
   sheets.push({ name: 'Bearing schedule', rows: [
-    ['Support', 'Line', 'Type', 'Bearings', 'Permanent (kN)', 'Service max (kN)', 'Service min (kN)', 'Strength I (kN)', 'Horizontal (kN)', 'Movement (mm)', 'Pad L × W (mm)', 'Layers × hri (mm)', 'Pad height (mm)', 'Pad stiffness (kN/m)', 'Model stiffness (kN/m)'],
+    ['Support', 'Line', 'Type', 'Bearings', 'Permanent (kN)', ec ? 'Characteristic max (kN)' : 'Service max (kN)', ec ? 'Characteristic min (kN)' : 'Service min (kN)', ec ? 'ULS 6.10 (kN)' : 'Strength I (kN)', 'Horizontal (kN)', 'Movement (mm)', 'Pad L × W (mm)', 'Layers × hri (mm)', 'Pad height (mm)', 'Pad stiffness (kN/m)', 'Model stiffness (kN/m)'],
     ...rb.bearings.map((b) => [supportName(b.support), ranks.get(b.line) ?? b.line + 1, t(`bridge.bearing.${b.kind}`), b.count, r1(b.permanent), r1(b.serviceMax), r1(b.serviceMin), r1(b.strength), r1(b.horizontal), r1(b.movement),
       b.pad ? `${Math.round(b.pad.L * 1000)} × ${Math.round(b.pad.W * 1000)}` : '', b.pad ? `${b.pad.layers} × ${Math.round(b.pad.hri * 1000)}` : '', b.pad ? r1(b.pad.height * 1000) : '', b.pad ? Math.round(b.pad.stiffness) : '', b.pad ? Math.round(b.pad.modelStiffness) : '']),
   ] });
@@ -115,7 +116,6 @@ export function rebarReportTables(): Array<{ title: string; head: Array<string |
   const now = bridgeRebarNow();
   if (!now) return [];
   const { rb, schedule, ranks } = now;
-  const code = bridgeData()?.spec.code === 'aashto' ? 'AASHTO LRFD 2012' : 'CIRSOC 802';
   const sheets = rebarSheets(rb, schedule, ranks);
   const pick = (name: string) => sheets.find((x) => x.name === name);
   const out: Array<{ title: string; head: Array<string | number>; rows: Array<Array<string | number>> }> = [];
@@ -124,7 +124,7 @@ export function rebarReportTables(): Array<{ title: string; head: Array<string |
     head: [t('bridge.rebar.element'), t('bridge.wb.check'), 'η', t('bridge.rebar.bar')],
     rows: rb.elements.map((e) => {
       const g = e.checks.reduce((a, b) => (b.ratio > a.ratio ? b : a), e.checks[0] ?? { key: '', clause: '', ratio: 0 } as never);
-      return [elementName(e, ranks), g.key ? `${t(`bridge.rebar.check.${g.key}`)} (${code} ${g.clause})` : '', Number.isFinite(g.ratio) ? r2(g.ratio) : '∞', e.bars.map((b) => `${b.count} Ø${b.dia}${b.spacing ? ` @ ${Math.round(b.spacing * 1000)}` : ''}`).join(' · ')];
+      return [elementName(e, ranks), g.key ? `${t(`bridge.rebar.check.${g.key}`)} (${g.clause})` : '', Number.isFinite(g.ratio) ? r2(g.ratio) : '∞', e.bars.map((b) => `${b.count} Ø${b.dia}${b.spacing ? ` @ ${Math.round(b.spacing * 1000)}` : ''}`).join(' · ')];
     }),
   });
   for (const [name, key] of [['Bearing schedule', 'bridge.rebar.bearingSchedule'], ['Seat widths', 'bridge.rebar.seats'], ['Strand schedule', 'bridge.rebar.strandSchedule'], ['Stressing record', 'bridge.rebar.stressing']] as const) {

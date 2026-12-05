@@ -1,7 +1,8 @@
 /** The bridge's reinforced concrete against hand calculations. */
 import { describe, it, expect } from 'vitest';
 import { developedLength } from '../../../rc-sheets/shape';
-import { columnBar, hooked, stockPieces, straight } from '../bars';
+import { barsOf, stockPieces } from '../bars';
+import { rcRules } from '../rules';
 import { barArea, biaxialRatio, crackSpacing, development, flexureCapacity, flexureSteel, interaction, leastMoment, momentAt, shrinkageSteel, stirrupSpacing } from '../rc';
 
 describe('reinforced concrete for the bridge', () => {
@@ -57,7 +58,7 @@ describe('reinforced concrete for the bridge', () => {
 
   it('cuts long bars into stock pieces no longer than 12 m with their hooks', () => {
     for (let run = 11; run < 40; run += 0.37) {
-      for (const s of [hooked(run, 20, [true, false], 420, 30, 0.8), hooked(run, 25, [true, true], 420, 30, 1.1), straight(run, 16, 420, 30), columnBar(run, 1.2, 0.4, 25, 420, 30, 0.45)]) {
+      for (const B of [barsOf(rcRules('cirsoc801'), 420, 30), barsOf(rcRules('eurocode'), 500, 30)]) for (const s of [B.hooked(run, 20, [true, false], 0.8), B.hooked(run, 25, [true, true], 1.1), B.straight(run, 16), B.columnBar(run, 1.2, 0.4, 25, 0.45)]) {
         for (const p of stockPieces(s)) expect(developedLength(p), `${run}`).toBeLessThanOrEqual(12 + 1e-9);
       }
     }

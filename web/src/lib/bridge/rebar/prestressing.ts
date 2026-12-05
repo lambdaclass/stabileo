@@ -3,20 +3,22 @@
  *
  *   strand schedule    per girder type: the rows with their strands, the sheathed ones and how far,
  *                      the harped group's ends and hold-down points, the force at the jack per
- *                      strand and in all, the elongation over the bed, the transfer length (60·db,
- *                      5.11.4.1), the concrete strength at release, the losses and the cambers
+ *                      strand and in all, the elongation over the bed, the transfer length (AASHTO
+ *                      60·db, 5.11.4.1; EN 1992-1-1 8.10.2.2), the concrete strength at release,
+ *                      the losses and the cambers
  *   stressing record   for a post-tensioned deck: the tendons' profile above the soffit along the
  *                      bridge, their force after friction and set, at transfer and after all
  *                      losses, and each jack's elongation (5.9.5.2.2, friction μ·α + k·x)
  */
 import type { GirderCheck } from '../checks';
-import { STRAND_AREA, deckCentroid, totalLength, type BridgeSpec, type PrestressSpec } from '../spec';
-import { concreteModulus } from '../codes';
+import { STRAND_AREA, deckCentroid, totalLength, type BridgeCode, type BridgeSpec, type PrestressSpec } from '../spec';
+import { concreteOf } from '../codes';
+import { EP as EP_EC, transmissionLength } from '../ec2';
 import { boxProps, rectProps } from '../girders';
 import { jackElongation, tendonArea, tendonForce, tendonHeight } from '../tendons';
 
-/** Strands' modulus, MPa (5.4.4.2). */
-const EP = 197000;
+/** Strands' modulus, MPa: AASHTO 5.4.4.2; EN 1992-1-1 3.3.6(3). */
+const epOf = (code: BridgeCode) => (code === 'eurocode' ? EP_EC : 197000);
 
 export interface StrandSchedule {
   /** The girders (`key`s) it is for: girders with the same strands and length share one. */
@@ -35,7 +37,7 @@ export interface StrandSchedule {
 }
 
 /** `span` between the bearings and `overhang` past each: the hold-down points are set out from the girder's end. */
-export function strandSchedule(key: string, p: PrestressSpec, span: number, overhang: number, check: GirderCheck, fci: number, fc: number): StrandSchedule {
+export function strandSchedule(key: string, p: PrestressSpec, span: number, overhang: number, check: GirderCheck, fci: number, fc: number, code: BridgeCode): StrandSchedule {
   const length = span + 2 * overhang;
   const area = STRAND_AREA[String(p.strand)] ?? 140e-6;
   const count = p.rows.reduce((n, r) => n + r.count, 0) + p.harped.count;
@@ -45,8 +47,8 @@ export function strandSchedule(key: string, p: PrestressSpec, span: number, over
     rows: p.rows.map((r) => ({ y: r.y, count: r.count, debonded: r.debondCount, debondLength: r.debondLength })),
     harped: p.harped.count > 0 ? { count: p.harped.count, yEnd: p.harped.yEnd, yHold: p.harped.yHold, holdFromEnd: overhang + p.harped.hold * span } : null,
     jackStress, jackPerStrand: jackStress * area * 1000, jackTotal: jackStress * area * count * 1000,
-    elongation: (jackStress * length) / EP,
-    transferLength: 60 * (p.strand / 1000),
+    elongation: (jackStress * length) / epOf(code),
+    transferLength: code === 'eurocode' ? transmissionLength(p.strand, check.losses?.fpt ?? jackStress, fci) : 60 * (p.strand / 1000),
     fci, fc,
     losses: check.losses ? { es: check.losses.es, lt: check.losses.lt, fpe: check.losses.fpe } : null,
     camber: check.camber,
@@ -89,7 +91,7 @@ export function stressingRecord(spec: BridgeSpec): StressingRecord | null {
   let mean = 0;
   for (let i = 0; i <= 50; i++) mean += tendonHeight(t.profile, (L * i) / 50) / 51;
   const e = yc - mean;
-  const f = tendonForce(t, s, (1 / props.a + (e * e) / props.ix) / 1000, concreteModulus(0.8 * d.fcDeck));
+  const f = tendonForce(t, s, (1 / props.a + (e * e) / props.ix) / 1000, concreteOf(spec.code).modulus(0.8 * d.fcDeck));
   const n = Math.max(1, t.count), aps = tendonArea(t) / n;
   return {
     tendons: t.count, strands: t.strands, strand: t.strand, apsPerTendon: aps,

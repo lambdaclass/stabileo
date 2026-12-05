@@ -8,7 +8,8 @@ import { groundAt, planArcs, planFromVertices, profileAt, type Alignment, type P
 import { DEFAULT_CUSTOM_I, GIRDER_CATALOG, boxProps, iProps, strandSlots, type BoxDims, type IDims } from './girders';
 import { defaultProfile, defaultTendons, type TendonSpec } from './tendons';
 
-export type BridgeCode = 'cirsoc801' | 'aashto';
+/** CIRSOC 801/802 (Argentina, adopting AASHTO LRFD 2012), AASHTO LRFD 2012, or the Eurocodes (EN 1990 A2, EN 1991-2, EN 1992-1-1 and 1992-2, recommended values). */
+export type BridgeCode = 'cirsoc801' | 'aashto' | 'eurocode';
 export type DeckType = 'girders' | 'slab' | 'box';
 export type BearingKind = 'fixed' | 'guided' | 'free' | 'elastomeric';
 
@@ -82,6 +83,8 @@ export interface LoadSpec {
   /** Climate for the temperature range (CIRSOC 801 Tabla 3.12.2.1-1) and the temperature the deck is set at, °C. */
   climate: 'moderate' | 'cold';
   setTemp: number;
+  /** Shade air temperatures at the site, °C, the Eurocode's thermal actions start from (EN 1991-1-5 6.1.3.2); absent, `DEFAULT_SHADE`. */
+  shade?: { min: number; max: number };
   /** Braking on every design lane (3.6.4). */
   braking: boolean;
 }

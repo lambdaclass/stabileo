@@ -14,9 +14,9 @@ import type { ModelGroup, LoadCase } from '../store/model.svelte';
 import type { AnalysisResults3D, ElementForces3D } from '../engine/types-3d';
 import type { SpanDeflection, StationResult, Resp } from '../bridge/analysis';
 import type { CaseKey } from '../bridge/generate';
-import { GIRDER_CATALOG, DEFAULT_CUSTOM_I, iProps, type IDims, type SectionProps } from '../bridge/girders';
+import { GIRDER_CATALOG, DEFAULT_CUSTOM_I, iOutline, iProps, type IDims, type SectionProps } from '../bridge/girders';
 import { compositeProps, type PrecastGirder } from '../bridge/checks';
-import { concreteModulus } from '../bridge/codes';
+import { concreteOf } from '../bridge/codes';
 import { defaultBridgeSpec, type BridgeCode, type DesignSpec, type PrestressSpec } from '../bridge/spec';
 
 export const PRESTRESSED_KIND = 'prestressedBeam';
@@ -68,7 +68,7 @@ export function beamProps(b: PrestressedBeam): SectionProps { return iProps(beam
 export function precastGirder(b: PrestressedBeam): PrecastGirder {
   const d = beamDims(b);
   return {
-    code: b.code, g: beamProps(b), bt: d.bt, bb: d.bb,
+    code: b.code, g: beamProps(b), bt: d.bt, bb: d.bb, outline: iOutline(d),
     fc: b.fc, fci: b.fci, fcDeck: b.fcDeck, slab: b.slab, haunch: b.haunch, width: b.slabWidth,
     prestress: b.prestress, design: b.design, simpleStart: b.simpleStart, simpleEnd: b.simpleEnd,
   };
@@ -153,7 +153,7 @@ function effectsAt(f: ElementForces3D | undefined, st: BeamStation): Effects {
 export function responsesOf(b: PrestressedBeam, e: Effects, composite: boolean): Record<Resp, number> {
   const g = beamProps(b), k = 1 / 1000;
   if (!composite) return { sb: k * (e.n / g.a + (e.my * g.yb) / g.ix), st: k * (e.n / g.a - (e.my * g.yt) / g.ix), sd: 0, m: e.my, v: e.vz };
-  const nDeck = concreteModulus(b.fcDeck) / concreteModulus(b.fc);
+  const nDeck = concreteOf(b.code).modulus(b.fcDeck) / concreteOf(b.code).modulus(b.fc);
   const cp = compositeProps(g, b.slabWidth, b.slab, b.haunch, nDeck);
   return {
     sb: k * (e.n / cp.a + (e.my * cp.yb) / cp.ix),

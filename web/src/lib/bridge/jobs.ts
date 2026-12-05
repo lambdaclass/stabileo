@@ -7,6 +7,7 @@
 import { finiteObjectWire, finiteWireJson, type InfluenceTarget3D } from '../engine/wasm-solver';
 import { LIVE_LOAD } from './codes';
 import { liveEnvelope, type LiveOptions, type ResponseKind, type Sampling } from './live-load';
+import { lm1Envelope, notionalLanes } from './lm1';
 import type { BridgeCode } from './spec';
 
 export interface CasesJob { solver: Record<string, unknown>; cases: Array<{ name: string; loads: unknown[] }> }
@@ -44,14 +45,20 @@ export function runCasesJob(job: CasesJob, solveMultiCase: (config: unknown) => 
   });
 }
 
+/** Per item: the characteristic largest and smallest effect, then the frequent ones (Eurocode; the characteristic again otherwise). */
+export const ENVELOPE_STRIDE = 4;
+
 export function runEnvelopeJob(job: EnvelopeJob): Float64Array {
-  const out = new Float64Array(job.items.length * 2), combo = new Float64Array(job.cols);
+  const out = new Float64Array(job.items.length * ENVELOPE_STRIDE), combo = new Float64Array(job.cols);
   const live: LiveOptions = { ...job.live, code: LIVE_LOAD[job.code] };
+  const lanes = notionalLanes(job.live.roadway ?? 0);
   job.items.forEach((it, i) => {
     combo.fill(0);
     for (const [c, r] of it.refs) { const base = r * job.cols; for (let k = 0; k < job.cols; k++) combo[k] += c * job.rows[base + k]!; }
-    const e = liveEnvelope(combo, job.smp, { hog: it.hog }, it.deflection ? { ...live, deflection: true } : live);
-    out[2 * i] = e.max; out[2 * i + 1] = e.min;
+    const e = job.code === 'eurocode'
+      ? lm1Envelope(combo, job.smp, lanes)
+      : (() => { const x = liveEnvelope(combo, job.smp, { hog: it.hog }, it.deflection ? { ...live, deflection: true } : live); return { ...x, freqMax: x.max, freqMin: x.min }; })();
+    out.set([e.max, e.min, e.freqMax, e.freqMin], ENVELOPE_STRIDE * i);
   });
   return out;
 }

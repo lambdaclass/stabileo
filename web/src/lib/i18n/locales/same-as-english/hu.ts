@@ -428,6 +428,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'bridge.deck.props',
   'bridge.code.cirsoc801',
   'bridge.code.aashto',
+  'bridge.code.eurocode',
   'bridge.wb.meta',
   'bridge.plan.x',
   'bridge.plan.y',
