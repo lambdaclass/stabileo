@@ -17,7 +17,7 @@ import { resultsStore } from '../store/results.svelte';
 import type { ProfileFamily, SteelProfile } from '../data/steel-profiles';
 import { modelStore } from '../store/model.svelte';
 import { verificationStore } from '../store/verification.svelte';
-import { computeSteelVerifications, runSteelCheck } from '../store/steel-check';
+import { steelVerificationSteps } from '../store/steel-check';
 import { candidateSection, membersFor } from '../store/steel-optimise.svelte';
 import { activeCombinations, activePerCombo3D, activeResultSet3D } from '../store/active-results';
 import { STEEL_SHEET_CODES, type SteelSheetCode } from './codes';
@@ -89,6 +89,12 @@ function* worstRatio(profile: SteelProfile, members: readonly OptimiseMember[], 
   return worst;
 }
 
+/** How far a check has got: members done of the members it reads. */
+export interface CheckProgress { done: number; total: number }
+
+/** Members the engine checkers read per step. */
+const ENGINE_STEP = 8;
+
 /** How a group does with a profile: its largest ratio, and the worst verdict over its members. */
 export interface Trial { ratio: number; verdict: MemberVerdict }
 
@@ -120,6 +126,8 @@ export interface SheetChecker {
   code: SteelSheetCode;
   /** Each member's verdict against the analysis on hand. */
   check(ids: readonly number[]): Map<number, SheetMember>;
+  /** The same a few members at a time, yielding how many of the model's members are done. */
+  checkSteps(ids: readonly number[]): Generator<CheckProgress, Map<number, SheetMember>>;
   /** How the group would do with `profile` in place of its section, against the analysis on hand. */
   trial(ids: readonly number[], profile: SteelProfile): Trial | null;
   /** The group `ids`, in that order, read once for trying profiles on it; null when it cannot be. */
@@ -144,7 +152,7 @@ export const targetOf = (c?: ProposalCriteria) => Math.min(c?.target ?? 1, 1);
 export const fits = (p: SteelProfile, c?: ProposalCriteria) => !(c?.maxDepth && c.maxDepth > 0 && p.h > c.maxDepth) && !(c?.minWeight && p.weight < c.minWeight - 1e-9);
 
 /** Run a search to its end. */
-export function drain<T>(it: Generator<void, T>): T {
+export function drain<T>(it: Generator<unknown, T>): T {
   for (let r = it.next(); ; r = it.next()) if (r.done) return r.value;
 }
 
@@ -194,16 +202,12 @@ export function steelMember(v: SteelVerification, spec?: SteelSpec): SheetMember
 function appChecker(code: SteelSheetCode, spec: SteelSpec): SheetChecker {
   return {
     code,
-    check(ids) {
+    check(ids) { return drain(this.checkSteps(ids)); },
+    *checkSteps(ids) {
       const out = new Map<number, SheetMember>();
-      let byId: ReadonlyMap<number, SteelVerification>;
-      if (spec === 'cirsoc301-2018') {
-        runSteelCheck();
-        byId = verificationStore.steelMap;
-      } else {
-        const run = computeSteelVerifications(spec);
-        byId = new Map((Array.isArray(run) ? run : []).map((v) => [v.elementId, v]));
-      }
+      const run = yield* steelVerificationSteps(spec);
+      if (spec === 'cirsoc301-2018' && Array.isArray(run)) verificationStore.setSteel(run);
+      const byId: ReadonlyMap<number, SteelVerification> = new Map((Array.isArray(run) ? run : []).map((v) => [v.elementId, v]));
       for (const id of ids) {
         const v = byId.get(id);
         out.set(id, v ? steelMember(v, spec) : memberOf(id, [], ['steelSheet.reason.noCheck']));
@@ -288,11 +292,17 @@ function contextsFor(ids: readonly number[]): MemberContext[] {
 function engineChecker(code: SteelSheetCode, other: OtherCode): SheetChecker {
   return {
     code,
-    check(ids) {
-      const run = runOtherCode(other, contextsFor(ids));
+    check(ids) { return drain(this.checkSteps(ids)); },
+    *checkSteps(ids) {
       const out = new Map<number, SheetMember>();
-      for (const row of run.rows) out.set(row.elementId, otherCodeMember(code, row));
-      for (const id of ids) if (!out.has(id)) out.set(id, memberOf(id, [], [run.errorKey ?? 'steelSheet.reason.noCheck']));
+      yield { done: 0, total: ids.length };
+      for (let i = 0; i < ids.length; i += ENGINE_STEP) {
+        const these = ids.slice(i, i + ENGINE_STEP);
+        const run = runOtherCode(other, contextsFor(these));
+        for (const row of run.rows) out.set(row.elementId, otherCodeMember(code, row));
+        for (const id of these) if (!out.has(id)) out.set(id, memberOf(id, [], [run.errorKey ?? 'steelSheet.reason.noCheck']));
+        yield { done: Math.min(i + ENGINE_STEP, ids.length), total: ids.length };
+      }
       return out;
     },
     trial(ids, profile) {

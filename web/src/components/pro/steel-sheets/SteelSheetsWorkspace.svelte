@@ -19,6 +19,7 @@
   import SteelCutListView from './SteelCutListView.svelte';
   import SteelFixReport from './SteelFixReport.svelte';
   import SteelUnifyPanel from './SteelUnifyPanel.svelte';
+  import SteelSheetProgress from './SteelSheetProgress.svelte';
   import { familyByWeight } from '../../../lib/engine/steel/profile-optimise';
   import type { ProfileFamily } from '../../../lib/data/steel-profiles';
   import { SHEET_TABS, type SheetTab } from './tabs';
@@ -94,7 +95,7 @@
       <button type="button" class="ssw-btn" onclick={() => steelSheets.recalculate()} disabled={steelSheets.busy} data-testid="steel-sheet-recalculate">{t('steelSheet.recalculate')}</button>
     {/if}
     {#if steelSheets.proposing}<span class="ssw-dim" role="status" data-testid="steel-proposing">{tp('steelSheet.proposing', steelSheets.proposing)}</span>{/if}
-    {#if steelSheets.busy}<span class="ssw-dim" role="status">{t('steelSheet.busy')}</span>{/if}
+    {#if steelSheets.busy && !steelSheets.progress}<span class="ssw-dim" role="status">{t('steelSheet.busy')}</span>{/if}
     <div class="ssw-tabs" role="tablist">
       {#each SHEET_TABS as k (k)}
         {@const c = k === 'cut' ? null : roleCounts(sheet?.pieces ?? [], k)}
@@ -131,6 +132,7 @@
 
   <div class="ssw-body">
     {#if !validated}<p class="ssw-prov">{t('steelSheet.provisional')}</p>{/if}
+    <SteelSheetProgress />
     {#if steelSheets.error}<p class="ssw-err" role="alert">{t(steelSheets.error)}</p>{/if}
     {#if steelSheets.fix}<SteelFixReport run={steelSheets.fix} />{/if}
     {#if showUnify && sheet && tab !== 'cut'}<SteelUnifyPanel />{/if}
@@ -152,6 +154,7 @@
         <button type="button" class="ssw-btn" onclick={() => (selected = new Set())} data-testid="steel-bulk-clear">{t('steelSheet.bulk.clear')}</button>
       </div>
     {/if}
+    <div class="ssw-main" class:working={!!steelSheets.progress} aria-busy={!!steelSheets.progress}>
     {#if !sheet}
       <p class="ssw-empty" data-testid="steel-sheet-need-solve">{t('steelSheet.needSolve')}</p>
       <button type="button" class="ssw-btn primary" onclick={() => steelSheets.recalculate()} disabled={steelSheets.busy}>{t('steelSheet.recalculate')}</button>
@@ -162,6 +165,7 @@
     {:else}
       <SteelPieceTable pieces={shown} {sheet} {proposals} {validated} bind:openKey bind:selected onleave={onclose} />
     {/if}
+    </div>
   </div>
 </div>
 
@@ -190,5 +194,7 @@
   .ssw-prov { margin: 0; padding: 6px 10px; border-radius: 4px; font-size: 0.72rem; background: var(--st-provisional-bg); color: var(--st-provisional-text); }
   .ssw-err { margin: 0; font-size: 0.74rem; color: var(--st-red-text); }
   .ssw-empty { margin: 0; font-size: 0.76rem; color: var(--st-text-3); }
+  .ssw-main { display: flex; flex-direction: column; gap: 8px; transition: opacity 0.15s; }
+  .ssw-main.working { opacity: 0.5; pointer-events: none; }
   @media (max-width: 720px) { .ssw-tabs { margin-left: 0; width: 100%; overflow-x: auto; } }
 </style>

@@ -490,6 +490,18 @@ export function heldOnFirstOrder(v: SteelVerification, amplified: boolean): Stee
   return { ...v, overallStatus: 'held', notEvaluated: [...(v.notEvaluated ?? []), hold] };
 }
 
+/** Every steel member the checker can read has a complete set of demands, or this throws. */
+export function gateSteelDemands(results3D: AnalysisResults3D, model: AutoVerifyModelData, stationDemands?: Map<number, ElementDesignDemands>): void {
+  const ids = [...model.elements].filter(([, elem]) => {
+    const material = model.materials.get(elem.materialId), section = model.sections.get(elem.sectionId);
+    return material && section && material.fy && material.fy > 80
+      && materialFamilyOf(material as never, catalogueGradeFamily).family === 'steel'
+      && !(elem as { composite?: unknown }).composite && isDesigned((elem as { behaviour?: string }).behaviour)
+      && steelCheckerFor(section as never).implemented;
+  }).map(([id]) => id);
+  completeResultDemands(results3D, ids, stationDemands, undefined, ids);
+}
+
 export function runSteelVerification(
   results3D: AnalysisResults3D,
   model: AutoVerifyModelData,
@@ -511,19 +523,15 @@ export function runSteelVerification(
   lengths?: ReadonlyMap<number, { L: number; Lb: number; chain?: readonly number[]; freeEnd?: boolean; flanges?: MemberFlanges }>,
   amplified = false,
   spec?: SteelSpec,
+  /** Check only these members, the whole model still read for their chains and ends; the caller has gated the demands (`gateSteelDemands`). */
+  only?: ReadonlySet<number>,
 ): SteelVerification[] {
   const verifs: SteelVerification[] = [];
   amplified ||= amplifiedByCompression([results3D]);
 
-  const ids = [...model.elements].filter(([, elem]) => {
-    const material = model.materials.get(elem.materialId), section = model.sections.get(elem.sectionId);
-    return material && section && material.fy && material.fy > 80
-      && materialFamilyOf(material as never, catalogueGradeFamily).family === 'steel'
-      && !(elem as { composite?: unknown }).composite && isDesigned((elem as { behaviour?: string }).behaviour)
-      && steelCheckerFor(section as never).implemented;
-  }).map(([id]) => id);
-  completeResultDemands(results3D, ids, stationDemands, undefined, ids);
+  if (!only) gateSteelDemands(results3D, model, stationDemands);
   for (const ef of results3D.elementForces) {
+    if (only && !only.has(ef.elementId)) continue;
     const elem = model.elements.get(ef.elementId);
     if (!elem) continue;
     const section = model.sections.get(elem.sectionId);

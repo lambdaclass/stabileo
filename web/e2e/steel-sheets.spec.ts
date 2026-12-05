@@ -62,8 +62,10 @@ test.describe('the steel sheets', () => {
     await expect(page.getByTestId('steel-tab-beam')).toHaveAttribute('aria-selected', 'true');
     const beam = page.locator('[data-testid="steel-piece-row"][data-key="p3"]');
     await expect(beam).toContainText('IPE 300');
+    await expect(beam.getByTestId('steel-piece-p3-deflection')).toHaveText(/^\d+\.\d\d$/);
     await beam.click();
     const detail = page.getByTestId('steel-piece-detail');
+    await expect(detail).toContainText('δ ≤ L/360');
     await expect(detail.getByTestId('steel-piece-section')).toBeVisible();
     await expect(detail.getByTestId('steel-piece-elevation')).toBeVisible();
     await expect(detail.getByTestId('steel-member-sheet').or(detail.getByTestId('member-rows-sheet')).first()).toBeVisible();
@@ -128,6 +130,30 @@ test.describe('the steel sheets', () => {
     await page.getByTestId('steel-unify-apply').click();
     await expect(page.getByTestId('steel-fix-report')).toBeVisible({ timeout: 30_000 });
     expect(await page.evaluate(() => window.__stabileo.undoCount())).toBe(beforeApply + 1);
+  });
+
+  test('@smoke the shed is checked a slice at a time: the bar shows the members done, the sheet underneath waits dimmed', async ({ pro: page }) => {
+    await openShedSheets(page);
+    const workspace = page.getByTestId('steel-sheets-workspace');
+    await page.evaluate(() => {
+      const seen = { dimmed: false, counts: [] as string[] };
+      (window as unknown as { __seen: typeof seen }).__seen = seen;
+      new MutationObserver(() => {
+        if (document.querySelector('.ssw-main.working')) seen.dimmed = true;
+        const count = document.querySelector('[data-testid="steel-sheet-progress"][data-stage="checking"]')?.textContent?.match(/\d+ (de|of) \d+/)?.[0];
+        if (count && count !== seen.counts.at(-1)) seen.counts.push(count);
+      }).observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
+    });
+    await workspace.getByTestId('steel-sheet-code').selectOption('aisc360-22');
+    const bar = workspace.getByTestId('steel-sheet-progress');
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __seen: { counts: string[] } }).__seen.counts.length)).toBeGreaterThan(0);
+    await expect(bar).toHaveCount(0, { timeout: 60_000 });
+    const seen = await page.evaluate(() => (window as unknown as { __seen: { dimmed: boolean; counts: string[] } }).__seen);
+    expect(seen.dimmed).toBe(true);
+    expect(seen.counts.length).toBeGreaterThan(2);
+    await expect(workspace.locator('.ssw-main.working')).toHaveCount(0);
+    await expect(workspace.getByTestId('steel-sheet-stale')).toHaveCount(0);
+    await expect(page.getByTestId('steel-piece-row').first()).toBeVisible();
   });
 
   test('@slow reads the shed by pieces in its three families, with the cut list of all of them', async ({ pro: page }) => {

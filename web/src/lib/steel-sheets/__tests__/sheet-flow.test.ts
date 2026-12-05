@@ -151,7 +151,7 @@ describe('the steel sheet', () => {
   it('a profile changed in the sheet leaves it out of date until it is solved and checked again', async () => {
     portal(6);
     solve();
-    steelSheets.verify();
+    await steelSheets.verify();
     const beam = steelSheets.sheet!.groups.find((g) => g.role === 'beam')!;
     const list = steelSheets.candidates(beam);
     expect(list[0]!.profile.weight).toBeLessThanOrEqual(list[list.length - 1]!.profile.weight);
@@ -237,7 +237,7 @@ describe('the steel sheet', () => {
   it('reads the proposals after a check, a group at a time, and adopts them from the store', async () => {
     portal();
     solve();
-    steelSheets.verify();
+    await steelSheets.verify();
     await vi.waitFor(() => expect(steelSheets.proposing).toBeNull(), { timeout: 20000 });
     const beam = steelSheets.sheet!.groups.find((g) => g.role === 'beam')!;
     expect(steelSheets.proposals.get(beam.key)?.kind).toBe('change');
@@ -270,7 +270,7 @@ describe('the steel sheet', () => {
   it('adopts for a failing group whose proposal is not read yet, finding it then', async () => {
     portal();
     solve();
-    steelSheets.verify();
+    await steelSheets.verify();
     const beam = steelSheets.sheet!.groups.find((g) => g.role === 'beam')!;
     expect(steelSheets.proposals.has(beam.key)).toBe(false);
     await steelSheets.adopt([beam.key]);
@@ -279,10 +279,10 @@ describe('the steel sheet', () => {
     expect(steelSheets.sheet!.pieces.find((p) => p.role === 'beam')!.verdict).not.toBe('fail');
   });
 
-  it('keeps the code with the project', () => {
+  it('keeps the code with the project', async () => {
     portal();
     expect(steelSheetCode()).toBe('cirsoc301-2018');
-    steelSheets.setCode('en1993-1-1');
+    await steelSheets.setCode('en1993-1-1');
     expect(designData().steelSheets?.code).toBe('en1993-1-1');
     expect(steelSheets.code).toBe('en1993-1-1');
   });

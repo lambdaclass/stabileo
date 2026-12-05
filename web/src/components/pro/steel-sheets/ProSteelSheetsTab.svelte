@@ -15,6 +15,7 @@
   import SteelCodePicker from './SteelCodePicker.svelte';
   import SteelSheetsWorkspace from './SteelSheetsWorkspace.svelte';
   import SteelSheetsDocuments from './SteelSheetsDocuments.svelte';
+  import SteelSheetProgress from './SteelSheetProgress.svelte';
   import type { SheetTab } from './tabs';
 
   let open = $state(false);
@@ -25,7 +26,7 @@
   const validated = $derived(codeValidated(steelSheets.code));
 
   $effect(() => {
-    if (steelSheets.readable && (!steelSheets.sheet || steelSheets.resolvedSince) && !steelSheets.busy) untrack(() => steelSheets.verify());
+    if (steelSheets.readable && (!steelSheets.sheet || steelSheets.resolvedSince) && !steelSheets.busy && !steelSheets.declined) untrack(() => steelSheets.verify());
   });
 
   function openAt(k: SheetTab) { tab = k; open = true; }
@@ -37,6 +38,7 @@
   <div class="ssp-code"><SteelCodePicker /></div>
   <p class="ssp-intro">{t('steelSheet.lede')}</p>
   {#if !validated}<p class="ssp-prov" data-testid="steel-sheet-provisional">{t('steelSheet.provisional')}</p>{/if}
+  {#if !open}<SteelSheetProgress />{/if}
   {#if steelSheets.error}<p class="ssp-err" role="alert" data-testid="steel-sheet-error">{t(steelSheets.error)}</p>{/if}
 
   {#if !solved && !sheet}

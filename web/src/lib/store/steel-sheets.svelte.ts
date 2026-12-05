@@ -12,12 +12,12 @@ import { designCombinationsWithheld } from './active-results';
 import { runGlobalSolve } from '../engine/live-calc';
 import { writeProfile } from './steel-optimise.svelte';
 import { loadFamilyOf } from '../codes/families';
-import { buildSheet, type SheetGroup, type SteelSheet } from '../steel-sheets/sheet';
-import { adoptProposals, applyUnify, fixFailing, type FixRun } from '../steel-sheets/fix';
+import { buildSheetSteps, type SheetGroup, type SteelSheet } from '../steel-sheets/sheet';
+import { adoptProposals, applyUnify, fixFailing, type FixRun, type FixStage, type Pace } from '../steel-sheets/fix';
 import { DEFAULT_UNIFY, unifySteps, type UnifyCriteria, type UnifyPlan, type UnifyProgress } from '../steel-sheets/unify';
 import { proposalSteps, worstFirst, type Proposal } from '../steel-sheets/proposals';
 import { DEFAULT_CUT_SETTINGS, type CutSettings } from '../steel-sheets/cut-list';
-import { VERDICT_RANK, checkerFor, joinTrials, type ProposalCriteria, type Trial } from '../steel-sheets/checkers';
+import { VERDICT_RANK, checkerFor, joinTrials, type CheckProgress, type ProposalCriteria, type Trial } from '../steel-sheets/checkers';
 import { STEEL_SHEET_CODES, type SteelSheetCode } from '../steel-sheets/codes';
 import { familyByWeight } from '../engine/steel/profile-optimise';
 import { isEngineError, isEngineUnavailable } from '../engine/engine-unavailable';
@@ -35,7 +35,10 @@ export function steelSheetCode(): SteelSheetCode {
   return FROM_FOREIGN[d.foreignCodes?.steel ?? ''] ?? FROM_FAMILY[loadFamilyOf(regulationsStore.roles as never) ?? ''] ?? 'cirsoc301-2018';
 }
 
-export type SheetError = 'steelSheet.error.needSolve' | 'steelSheet.error.solveFailed' | 'engine.unavailable' | 'steelSheet.error.engine' | ReturnType<typeof designCombinationsWithheld> & string;
+export type SheetError = 'steelSheet.error.needSolve' | 'steelSheet.error.solveFailed' | 'steelSheet.error.stopped' | 'engine.unavailable' | 'steelSheet.error.engine' | ReturnType<typeof designCombinationsWithheld> & string;
+
+/** What a long run on the sheet is doing: its stage, how far it has got, and its round when it has rounds. */
+export interface SheetProgress { stage: FixStage; done: number; total: number; round: number | null }
 
 /** A profile the user put in a group from the sheet, waiting for the solve that checks it. */
 export interface ManualChange { groupKey: string; from: string; to: string; elementIds: number[] }
@@ -69,6 +72,22 @@ async function solveAsCalculate(): Promise<boolean> {
   const o = await runGlobalSolve();
   return o.ok && !!resultsStore.results3D && !designCombinationsWithheld();
 }
+/** How long a run the user asked for works between two frames, ms: short enough that the page still answers. */
+const WORK_MS = 50;
+
+class Stopped extends Error {}
+
+/** Let the page draw once: on the next frame, or after a short timer where frames do not come (a hidden tab). */
+function drawn(): Promise<void> {
+  return new Promise((resolve) => {
+    let done = false;
+    const go = () => { if (!done) { done = true; setTimeout(resolve, 0); } };
+    const raf = (globalThis as { requestAnimationFrame?: (cb: () => void) => number }).requestAnimationFrame;
+    if (raf) raf(go);
+    setTimeout(go, raf ? 50 : 0);
+  });
+}
+
 /** How long the proposals work at a time where the browser cannot say how idle it is, ms. */
 const SLICE_MS = 8;
 
@@ -105,6 +124,9 @@ function createSteelSheets() {
   let fix = $state.raw<FixRun | null>(null);
   let manual = $state<ManualChange[]>([]);
   let busy = $state(false);
+  let progress = $state<SheetProgress | null>(null);
+  let paceRun = 0;
+  let declinedAt = $state<number | null>(null);
   let proposals = $state.raw<ReadonlyMap<string, Proposal | null>>(new Map());
   let proposing = $state<{ done: number; total: number } | null>(null);
   let proposalRun = 0;
@@ -238,17 +260,77 @@ function createSteelSheets() {
     }
   }
 
+  /**
+   * A run's pace: each stage is shown, the page draws between slices of work, and the run stops at
+   * the next slice once it is cancelled or the model or its results change under it.
+   */
+  function pacer(run: number, rounds: boolean): Pace {
+    const now = () => ({ epoch: modelStore.loadEpoch, version: modelStore.modelVersion, solve: verificationStore.solveGeneration });
+    let at = now();
+    const live = () => { const n = now(); return run === paceRun && n.epoch === at.epoch && n.version === at.version && n.solve === at.solve; };
+    return {
+      async at(stage, round) {
+        if (run !== paceRun) throw new Stopped();
+        progress = { stage, done: 0, total: 0, round: rounds ? round : null };
+        await drawn();
+        if (run !== paceRun) throw new Stopped();
+        at = now();
+      },
+      async run(it) {
+        let r = it.next();
+        for (;;) {
+          const until = performance.now() + WORK_MS;
+          let seen: CheckProgress | void = r.done ? undefined : r.value;
+          while (!r.done && performance.now() < until) { r = it.next(); if (!r.done && r.value) seen = r.value; }
+          if (r.done) { if (run !== paceRun) throw new Stopped(); return r.value; }
+          if (seen && progress) progress = { ...progress, done: seen.done, total: seen.total };
+          await drawn();
+          if (!live()) throw new Stopped();
+        }
+      },
+    };
+  }
+
+  /**
+   * Run `body` as the one long run on the sheet: busy while it runs, its progress shown. A run that
+   * stops after editing the model says so: its changes stay, as one undo step.
+   */
+  async function paced(opts: { rounds: boolean; edits: boolean }, body: (pace: Pace) => Promise<void>): Promise<void> {
+    if (busy) return;
+    busy = true;
+    error = null;
+    declinedAt = null;
+    stopProposals();
+    const run = ++paceRun;
+    try {
+      await body(pacer(run, opts.rounds));
+    } catch (err) {
+      if (err instanceof Stopped) { if (opts.edits) error = 'steelSheet.error.stopped'; }
+      else if (isEngineError(err)) error = isEngineUnavailable(err) ? 'engine.unavailable' : 'steelSheet.error.engine';
+      else throw err;
+    } finally {
+      if (run === paceRun) progress = null;
+      busy = false;
+    }
+  }
+
+  /** Check every steel member against the results on screen, a slice at a time. */
+  async function check(pace: Pace): Promise<void> {
+    if (!resultsStore.results3D) { error = 'steelSheet.error.needSolve'; return; }
+    const withheld = designCombinationsWithheld();
+    if (withheld) { error = withheld; return; }
+    await pace.at('checking', 0);
+    const next = await pace.run(buildSheetSteps(steelSheetCode()));
+    sheet = next;
+    manual = [];
+    stampNow();
+    void propose(next);
+  }
+
   /** The analysis on screen can still be read: solved, every combination the design reads in. */
   const readable = () => !!resultsStore.results3D && !designCombinationsWithheld();
-  const fresh = () => stamp !== null && stamp.epoch === modelStore.loadEpoch && stamp.version === modelStore.modelVersion && stamp.solve === verificationStore.solveGeneration;
+  const fresh = () => stamp !== null && stamp.epoch === modelStore.loadEpoch && stamp.version === modelStore.modelVersion && stamp.solve === verificationStore.solveGeneration && sheet?.code === steelSheetCode();
   const stampNow = () => { stamp = { epoch: modelStore.loadEpoch, version: modelStore.modelVersion, solve: verificationStore.solveGeneration }; };
-  const guarded = (fn: () => void): void => {
-    error = null;
-    try { fn(); } catch (err) {
-      if (!isEngineError(err)) throw err;
-      error = isEngineUnavailable(err) ? 'engine.unavailable' : 'steelSheet.error.engine';
-    }
-  };
 
   return {
     get code() { return steelSheetCode(); },
@@ -263,51 +345,47 @@ function createSteelSheets() {
     get fix() { return fix && stamp?.epoch === modelStore.loadEpoch ? fix : null; },
     get manual() { return stamp?.epoch === modelStore.loadEpoch ? manual : []; },
     get busy() { return busy; },
+    /** What the long run on the sheet is doing, while one runs. */
+    get progress() { return progress; },
+    /** Stop the long run at its next slice; what it already changed in the model stays, as one undo step. */
+    cancel(): void { if (!progress) return; paceRun++; progress = null; declinedAt = verificationStore.solveGeneration; },
+    /** A run was cancelled on the results on screen: they are not checked again on their own. */
+    get declined() { return declinedAt === verificationStore.solveGeneration; },
     /** Each group's proposal, by group key, as far as it has been read for the sheet on screen. */
     get proposals(): ReadonlyMap<string, Proposal | null> { return sheet && fresh() ? proposals : new Map(); },
     /** How far the proposals have got, while they are being read. */
     get proposing() { return proposing; },
 
-    setCode(code: SteelSheetCode): void {
-      if (code === steelSheetCode()) return;
+    setCode(code: SteelSheetCode): Promise<void> {
+      if (code === steelSheetCode()) return Promise.resolve();
       patchOwnDesignData({ steelSheets: { ...designData().steelSheets, code } });
       fix = null;
-      if (resultsStore.results3D) this.verify();
+      return resultsStore.results3D ? this.verify() : Promise.resolve();
     },
 
-    /** Check every steel member against the results on screen. */
-    verify(): void {
-      guarded(() => {
-        if (!resultsStore.results3D) { error = 'steelSheet.error.needSolve'; return; }
-        const withheld = designCombinationsWithheld();
-        if (withheld) { error = withheld; return; }
-        const next = buildSheet(steelSheetCode());
-        sheet = next;
-        manual = [];
-        stampNow();
-        void propose(next);
-      });
+    /** Check every steel member against the results on screen, the page drawing the progress meanwhile. */
+    verify(): Promise<void> {
+      return paced({ rounds: false, edits: false }, check);
     },
 
     /** Solve the model again as the Calculate button does, then check: what a changed profile needs. */
-    async recalculate(): Promise<void> {
-      busy = true;
-      try {
+    recalculate(): Promise<void> {
+      return paced({ rounds: false, edits: false }, async (pace) => {
+        await pace.at('solving', 0);
         if (!(await solveAsCalculate())) { error = 'steelSheet.error.solveFailed'; return; }
-        this.verify();
-      } finally { busy = false; }
+        await check(pace);
+      });
     },
 
     /** Correct the failing groups, round after round, as one undo step (`steel-sheets/fix.ts`). */
-    async correctFailing(): Promise<void> {
-      if (busy) return;
-      busy = true;
-      try {
-        error = null;
-        if (!resultsStore.results3D && !(await solveAsCalculate())) { error = 'steelSheet.error.solveFailed'; return; }
-        stopProposals();
-        await finish(() => fixFailing(steelSheetCode(), solveAsCalculate, undefined, proposalCriteria()));
-      } finally { busy = false; }
+    correctFailing(): Promise<void> {
+      return paced({ rounds: true, edits: true }, async (pace) => {
+        if (!resultsStore.results3D) {
+          await pace.at('solving', 0);
+          if (!(await solveAsCalculate())) { error = 'steelSheet.error.solveFailed'; return; }
+        }
+        await finish(() => fixFailing(steelSheetCode(), solveAsCalculate, undefined, proposalCriteria(), pace));
+      });
     },
 
     /**
@@ -325,12 +403,7 @@ function createSteelSheets() {
         else if (!proposals.has(k) && failing.has(k)) wanted.set(k, null);
       }
       if (wanted.size === 0 || !fresh() || busy) return;
-      busy = true;
-      try {
-        error = null;
-        stopProposals();
-        await finish(() => adoptProposals(steelSheetCode(), solveAsCalculate, wanted, undefined, proposalCriteria()));
-      } finally { busy = false; }
+      await paced({ rounds: true, edits: true }, (pace) => finish(() => adoptProposals(steelSheetCode(), solveAsCalculate, wanted, undefined, proposalCriteria(), pace)));
     },
 
     /**
@@ -391,13 +464,11 @@ function createSteelSheets() {
     async applyUnify(): Promise<void> {
       const plan = unify?.plan;
       if (!plan || busy || !fresh()) return;
-      busy = true;
-      try {
-        error = null;
+      await paced({ rounds: true, edits: true }, async (pace) => {
         unifyRun++;
         unify = null;
-        await finish(() => applyUnify(plan.code, solveAsCalculate, plan, undefined, proposalCriteria()));
-      } finally { busy = false; }
+        await finish(() => applyUnify(plan.code, solveAsCalculate, plan, undefined, proposalCriteria(), pace));
+      });
     },
 
     /**
@@ -408,15 +479,13 @@ function createSteelSheets() {
       if (busy || ids.length === 0) return;
       const live = ids.filter((id) => modelStore.elements.has(id));
       if (live.length === 0) return;
-      busy = true;
-      try {
-        error = null;
-        stopProposals();
+      await paced({ rounds: false, edits: true }, async (pace) => {
         modelStore.batch(() => writeProfile(modelStore.elements.get(live[0]!)!.sectionId, live, profile, false));
         fix = null;
+        await pace.at('solving', 0);
         if (!(await solveAsCalculate())) { error = 'steelSheet.error.solveFailed'; return; }
-        this.verify();
-      } finally { busy = false; }
+        await check(pace);
+      });
     },
 
     /** Change what a proposal must meet, and read the proposals again against the sheet on screen. */
@@ -432,15 +501,15 @@ function createSteelSheets() {
      * State how the pieces of `ids` are braced, as one undo step. The analysis does not read it: the
      * solve survives, and a sheet that was current is read again at once on the same results.
      */
-    setBracing(ids: readonly number[], patch: BracingPatch): void {
+    setBracing(ids: readonly number[], patch: BracingPatch): Promise<void> {
       const current = sheet !== null && fresh() && readable();
       const writes = bracingWrites(pieceRuns(modelStore.model as never, ids), (id) => modelStore.elements.get(id)?.bracing, patch);
-      if (writes.size === 0) return;
+      if (writes.size === 0) return Promise.resolve();
       modelStore.setSteelBracing(writes);
-      if (current) this.verify();
+      return current ? this.verify() : Promise.resolve();
     },
 
-    clear(): void { stopProposals(); unifyRun++; unify = null; candidateRun++; reading = false; readingGroup = null; readings = null; sheet = null; stamp = null; fix = null; manual = []; error = null; proposals = new Map(); },
+    clear(): void { paceRun++; progress = null; declinedAt = null; stopProposals(); unifyRun++; unify = null; candidateRun++; reading = false; readingGroup = null; readings = null; sheet = null; stamp = null; fix = null; manual = []; error = null; proposals = new Map(); },
   };
 }
 

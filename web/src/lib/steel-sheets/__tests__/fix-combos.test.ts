@@ -33,7 +33,7 @@ describe('correcting a model solved by combinations', () => {
     modelStore.addCombination('U1', [{ caseId, factor: 1.4 }]);
     modelStore.addCombination('U2', [{ caseId, factor: 1.2 }, { caseId: live, factor: 1.6 }]);
     expect(solveForDesign()).toBe(true);
-    steelSheets.verify();
+    await steelSheets.verify();
     await steelSheets.correctFailing();
     const run = steelSheets.fix!;
     expect(run.stopped).toBe('verified');

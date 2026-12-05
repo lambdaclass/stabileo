@@ -148,8 +148,8 @@ describe('profiles unified across the structure', () => {
   it('the store reads the plan while the page is idle and applies it', async () => {
     sheds();
     solve();
-    steelSheets.setCode('aisc360-22');
-    steelSheets.verify();
+    await steelSheets.setCode('aisc360-22');
+    await steelSheets.verify();
     steelSheets.setUnifyCriteria({ maxPerSet: 1 });
     steelSheets.planUnify();
     const end = Date.now() + 60_000;
@@ -164,7 +164,7 @@ describe('profiles unified across the structure', () => {
   it('a bulk profile goes on the picked pieces only, solved and checked again as one undo step', async () => {
     sheds();
     solve();
-    steelSheets.verify();
+    await steelSheets.verify();
     const webs = steelSheets.sheet!.pieces.filter((p) => p.fn === 'diagonal').slice(0, 3);
     const ids = webs.flatMap((p) => p.elementIds);
     const others = steelSheets.sheet!.pieces.filter((p) => p.fn === 'diagonal').slice(3).flatMap((p) => p.elementIds);

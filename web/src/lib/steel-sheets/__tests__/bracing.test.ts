@@ -67,36 +67,36 @@ describe('flange bracing on the steel sheet', () => {
   });
 
   for (const code of CODES) {
-    it(`${code}: a bottom flange free between the columns reads the uplift worse than one held at the purlins`, () => {
+    it(`${code}: a bottom flange free between the columns reads the uplift worse than one held at the purlins`, async () => {
       const { beam } = shed();
       solve();
-      steelSheets.setCode(code);
-      steelSheets.verify();
+      await steelSheets.setCode(code);
+      await steelSheets.verify();
       const before = beamPiece(code);
-      steelSheets.setBracing(beam, { bottom: { kind: 'points', at: [] } });
+      await steelSheets.setBracing(beam, { bottom: { kind: 'points', at: [] } });
       expect(steelSheets.outOfDate).toBe(false);
       const after = steelSheets.sheet!.pieces.find((p) => p.key === before.key)!;
       expect(after.flanges.bottom).toEqual({ Lb: expect.closeTo(12, 9), source: 'declared' });
       expect(after.ratio!).toBeGreaterThan(before.ratio! * 1.05);
-      steelSheets.setBracing(beam, { bottom: { kind: 'points', at: presetPoints(12, 3) } });
+      await steelSheets.setBracing(beam, { bottom: { kind: 'points', at: presetPoints(12, 3) } });
       expect(steelSheets.sheet!.pieces.find((p) => p.key === before.key)!.ratio!).toBeCloseTo(before.ratio!, 6);
     });
   }
 
-  it('one write for the piece is one undo step, and gives each element its own holds', () => {
+  it('one write for the piece is one undo step, and gives each element its own holds', async () => {
     const { beam } = shed();
     solve();
     const undo = historyStore.undoCount;
-    steelSheets.setBracing([beam[1]!], { top: { kind: 'continuous' } });
+    await steelSheets.setBracing([beam[1]!], { top: { kind: 'continuous' } });
     expect(historyStore.undoCount).toBe(undo + 1);
     expect(beam.map((id) => modelStore.elements.get(id)!.bracing)).toEqual([undefined, { top: 'continuous' }, undefined]);
-    steelSheets.setBracing(beam, { bottom: { kind: 'points', at: [6] }, Ly: 12 });
+    await steelSheets.setBracing(beam, { bottom: { kind: 'points', at: [6] }, Ly: 12 });
     expect(beam.map((id) => modelStore.elements.get(id)!.bracing)).toEqual([
       { bottom: [0], Ly: 12 }, { top: 'continuous', bottom: [2], Ly: 12 }, { bottom: [4], Ly: 12 },
     ]);
     const run = pieceRuns(modelStore.model as never, beam)[0]!;
     expect(readFlange(run, (id) => modelStore.elements.get(id)?.bracing, 'bottom')).toEqual({ kind: 'points', at: [6] });
-    steelSheets.setBracing(beam, { bottom: { kind: 'joints' }, Ly: null });
+    await steelSheets.setBracing(beam, { bottom: { kind: 'joints' }, Ly: null });
     expect(beam.map((id) => modelStore.elements.get(id)!.bracing)).toEqual([undefined, { top: 'continuous' }, undefined]);
     expect(resultsStore.results3D).not.toBeNull();
     historyStore.undo();

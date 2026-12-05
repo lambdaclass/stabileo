@@ -48,8 +48,8 @@ describe('the profile picker reads its candidates without holding the page', () 
     it(`${code}: lists the family at once, then gives each profile what the whole check gives it`, { timeout: 120_000 }, async () => {
       portal();
       expect(solve()).toBe(true);
-      steelSheets.setCode(code);
-      steelSheets.verify();
+      await steelSheets.setCode(code);
+      await steelSheets.verify();
       const beam = steelSheets.sheet!.groups.find((g) => g.role === 'beam')!;
       const first = steelSheets.candidates(beam);
       expect(first.length).toBeGreaterThan(10);
@@ -84,7 +84,7 @@ describe('the profile picker reads its candidates without holding the page', () 
   it('stops when its picker goes, and drops what it had read of a family not finished', async () => {
     portal();
     solve();
-    steelSheets.verify();
+    await steelSheets.verify();
     const beam = steelSheets.sheet!.groups.find((g) => g.role === 'beam')!;
     steelSheets.readCandidates(beam);
     await until(() => steelSheets.candidates(beam).some((c) => c.reading));
@@ -97,13 +97,13 @@ describe('the profile picker reads its candidates without holding the page', () 
   it('keeps a family read to the end for the sheet on screen, and drops it with a new check', async () => {
     portal();
     solve();
-    steelSheets.verify();
+    await steelSheets.verify();
     const beam = steelSheets.sheet!.groups.find((g) => g.role === 'beam')!;
     steelSheets.readCandidates(beam);
     await until(() => steelSheets.candidates(beam).every((c) => c.reading));
     steelSheets.stopCandidates(beam.key);
     expect(steelSheets.candidates(beam).every((c) => c.reading)).toBe(true);
-    steelSheets.verify();
+    await steelSheets.verify();
     const again = steelSheets.sheet!.groups.find((g) => g.role === 'beam')!;
     expect(steelSheets.candidates(again).every((c) => c.reading === undefined)).toBe(true);
   });
