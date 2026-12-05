@@ -174,6 +174,54 @@ export const EXPERIMENTS: Experiment[] = [
     thumbnail: 'research-thumbs/cqc-1981.webp', thumbnailAlt: 'Base shear from our SRSS and CQC runs', thumbnailQuery: '',
     code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/cqc-1981',
   },
+  {
+    paperId: 'der-kiureghian-1981', path: '/research/benchmarks/der-kiureghian-1981',
+    name: 'Close modes, measured by random vibration', hook: 'A torsionally coupled five-storey building: the mean peak, CQC and SRSS against the paper’s Table I.',
+    thumbnail: 'research-thumbs/der-kiureghian-1981.svg', thumbnailAlt: 'CQC envelope of X displacement on the five-storey building from our run', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/der-kiureghian-1981',
+  },
+  {
+    paperId: 'der-kiureghian-neuenhofer-1992', path: '/research/benchmarks/der-kiureghian-neuenhofer-1992',
+    name: "A bridge shaken at three supports", hook: "The multi-support response spectrum method on the paper’s two-span beam: wave passage and loss of coherence, against Tables II–IX.",
+    thumbnail: 'research-thumbs/der-kiureghian-neuenhofer-1992.svg', thumbnailAlt: "Two-span beam with the first mode shape from our production run", thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/der-kiureghian-neuenhofer-1992',
+  },
+  {
+    paperId: 'menun-der-kiureghian-1998', path: '/research/benchmarks/menun-der-kiureghian-1998',
+    name: "From which side does the earthquake come?", hook: "The CQC3 rule on a curved bridge: the response for every orientation of the ground motion, the critical angle and the 30% and 40% rules it replaces.",
+    thumbnail: 'research-thumbs/menun-der-kiureghian-1998.svg', thumbnailAlt: "Plan of the curved bridge with its first mode from our production run", thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/menun-der-kiureghian-1998',
+  },
+  {
+    paperId: 'menun-der-kiureghian-2000', path: '/research/benchmarks/menun-der-kiureghian-2000',
+    name: "An ellipse instead of a box", hook: "Elliptical envelopes of seismic response vectors on the bridge’s column moments.",
+    thumbnail: 'research-thumbs/menun-der-kiureghian-2000.svg', thumbnailAlt: "Ellipse and rectangle of the column-base moments from our run", thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/menun-der-kiureghian-2000',
+  },
+  {
+    paperId: 'pozzi-der-kiureghian-2015', path: '/research/benchmarks/pozzi-der-kiureghian-2015',
+    name: "Floor acceleration and the modes you left out", hook: "CQC for peak floor acceleration with the rigid contribution of truncated modes, on the paper’s T₁ = 1 s cantilever.",
+    thumbnail: 'research-thumbs/pozzi-der-kiureghian-2015.svg', thumbnailAlt: "Peak floor acceleration profile of the cantilever from our run", thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/pozzi-der-kiureghian-2015',
+  },
+  {
+    paperId: 'igusa-der-kiureghian-1985', path: '/research/benchmarks/igusa-der-kiureghian-1985',
+    name: "Heavy equipment changes its own floor spectrum", hook: "Floor response spectra with oscillator–structure interaction on the paper’s nuclear plant model.",
+    thumbnail: 'research-thumbs/igusa-der-kiureghian-1985.svg', thumbnailAlt: "Floor response spectra for four oscillator masses from our run", thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/igusa-der-kiureghian-1985',
+  },
+  {
+    paperId: 'wang-der-kiureghian-2014', path: '/research/benchmarks/wang-der-kiureghian-2014',
+    name: "Ritz vectors that know where the load is", hook: "Load-dependent Ritz vectors in multi-support response spectrum analysis: fewer vectors than modes for the same accuracy.",
+    thumbnail: 'research-thumbs/wang-der-kiureghian-2014.svg', thumbnailAlt: "Shear error against the number of vectors, Ritz vectors against modes, from our run", thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/wang-der-kiureghian-2014',
+  },
+  {
+    paperId: 'smeby-der-kiureghian-1985', path: '/research/benchmarks/smeby-der-kiureghian-1985',
+    name: "Which way the earthquake comes from", hook: "Modal combination for two horizontal components along unknown principal axes: the critical angle, a random direction and a random epicentre along a fault.",
+    thumbnail: 'research-thumbs/smeby-der-kiureghian-1985.svg', thumbnailAlt: "Column moment against the orientation of the ground motion for four intensity ratios, from our run", thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/smeby-der-kiureghian-1985',
+  },
 
   {
     paperId: 'riks-1979',

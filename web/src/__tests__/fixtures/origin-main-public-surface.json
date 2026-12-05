@@ -39,14 +39,22 @@
     "/research",
     "/research/benchmarks/cqc-1981",
     "/research/benchmarks/dadeppo-arch-1975",
+    "/research/benchmarks/der-kiureghian-1981",
+    "/research/benchmarks/der-kiureghian-neuenhofer-1992",
+    "/research/benchmarks/igusa-der-kiureghian-1985",
     "/research/benchmarks/lee-frame-1968",
     "/research/benchmarks/macneal-harder-1985",
     "/research/benchmarks/mattiasson-elastica",
+    "/research/benchmarks/menun-der-kiureghian-1998",
+    "/research/benchmarks/menun-der-kiureghian-2000",
     "/research/benchmarks/navier-plate",
     "/research/benchmarks/newmark-1959",
     "/research/benchmarks/plastic-collapse",
+    "/research/benchmarks/pozzi-der-kiureghian-2015",
     "/research/benchmarks/riks-crisfield",
     "/research/benchmarks/shell-obstacle-course",
+    "/research/benchmarks/smeby-der-kiureghian-1985",
+    "/research/benchmarks/wang-der-kiureghian-2014",
     "/research/form-finding/pastrana-2026",
     "/research/fracture/shauer-2025",
     "/research/mechanics/biggins-2026",
@@ -128,7 +136,15 @@
     "/research/mechanics/vella-2024",
     "/research/mechanics/gay-neto-2014",
     "/research/benchmarks/cqc-1981",
-    "/research/benchmarks/riks-crisfield"
+    "/research/benchmarks/riks-crisfield",
+    "/research/benchmarks/der-kiureghian-1981",
+    "/research/benchmarks/der-kiureghian-neuenhofer-1992",
+    "/research/benchmarks/menun-der-kiureghian-1998",
+    "/research/benchmarks/menun-der-kiureghian-2000",
+    "/research/benchmarks/pozzi-der-kiureghian-2015",
+    "/research/benchmarks/igusa-der-kiureghian-1985",
+    "/research/benchmarks/wang-der-kiureghian-2014",
+    "/research/benchmarks/smeby-der-kiureghian-1985"
   ],
   "researchLocales": {
     "/research": [
@@ -339,6 +355,86 @@
       "zh"
     ],
     "/research/benchmarks/shell-obstacle-course": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/der-kiureghian-1981": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/der-kiureghian-neuenhofer-1992": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/menun-der-kiureghian-1998": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/menun-der-kiureghian-2000": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/pozzi-der-kiureghian-2015": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/igusa-der-kiureghian-1985": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/wang-der-kiureghian-2014": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/smeby-der-kiureghian-1985": [
       "en",
       "es",
       "pt",

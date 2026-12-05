@@ -18,6 +18,7 @@ import { card as macnealCard } from './macneal1985/card';
 import { articleStrings as riksStrings } from './riksCrisfield/article';
 import { researchLocale, rs } from './i18n';
 import { englishOnlyCard } from './english-only-cards';
+import { spectraCard } from './spectra/cards';
 import type { Experiment } from './experiments';
 
 /** The title a gallery card shows for an experiment, in the reader's current language. */
@@ -26,6 +27,8 @@ export function cardTitle(e: Experiment): string {
   const s = rs();
   const translated = englishOnlyCard(e.paperId, locale);
   if (translated) return translated.title;
+  const spectra = spectraCard(e.paperId, locale);
+  if (spectra) return spectra.title;
   switch (e.paperId) {
     case 'dadeppo-arch-1975': return (dadeppoStrings[locale as keyof typeof dadeppoStrings] ?? dadeppoStrings.en).title;
     case 'lee-frame-1968': return (leeStrings[locale as keyof typeof leeStrings] ?? leeStrings.en).title;

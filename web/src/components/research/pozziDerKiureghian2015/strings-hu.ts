@@ -1,0 +1,37 @@
+import type { Strings } from './strings-en';
+import { card } from './card';
+
+export const hu: Strings = {
+  ...card.hu,
+  citation: '”, a módszer és a példa forrása:',
+  referenceLabel: 'A folytonos konzollal és egy független megvalósítással szemben',
+  noPublished: 'A cikk numerikus alkalmazását csak ábrákon közli; itt egyetlen számot sem olvasunk le róluk.',
+  ideaHeading: 'Mit mutat a cikk',
+  idea: 'Egy szint teljes gyorsulása az összes rezgésalak teljes gyorsulásának összege, és az elhagyott rezgésalakok nem tétlenek: a magasak mereven együtt mozognak a talajjal. Pozzi és Der Kiureghian ezt a merev részt a megtartott rezgésalakok r = 1 − Σφᵢ Γᵢ maradékával adja vissza, (9) egyenlet, minden modális válasszal korrelálva, (18) egyenlet. Nélküle a modális kombináció ott jósol nulla gyorsulást, ahol a szerkezet a talajhoz ér; vele a talp pontosan a talajjal mozog.',
+  modelHeading: 'A konzol',
+  model: 'Egy 50 m hosszú, egyenletes konzol 1 t/m tömeggel és úgy választott EI-vel, hogy T₁ = 1 s legyen, mint a cikkben; 200 elem koncentrált vízszintes tömegekkel a termelési 2D megoldóban, ötven rezgésalak. Első húsz sajátfrekvenciája 0,05%-on belül egyezik a folytonos gerendáéval (A függelék).',
+  inputHeading: 'A gerjesztés',
+  input: 'Saját tervezési spektrumunk: 4 m/s² legnagyobb talajgyorsulás, 0,04 és 0,15 s között 10 m/s²-re nő, 0,4 s-ig állandó, majd 1/T szerint csökken, 5% csillapítás. Kompatibilis spektrális sűrűsége a spektrumillesztés tíz iterációjából adódik; a teljes gyorsulási spektrum tartalmazza a cikkben idézett Sadek és társai-féle korrekciót.',
+  resultHeading: 'Mit kapunk',
+  result: 'A talp közelében (2,5 m-en) a merev hozzájárulásos CQC három rezgésalakkal {r3} m/s²-et, ötvennel {r50}-et ad; nélküle {c3}-et és {c50}-et. A merev hozzájárulásos SRSS romlik, ahogy rezgésalakokat adunk hozzá, mert a sok magas rezgésalak, amelyet függetlennek tekint, valójában mind korrelál a talajjal.',
+  tryHeading: 'Próbálja ki',
+  try: 'Változtassa a rezgésalakok számát és a szabályt, és figyelje a profilt a talp közelében.',
+  tryOne: 'Egy rezgésalak',
+  tryNoRigid: 'CQC merev rész nélkül',
+  tryStiff: 'Merevebb konzol (T₁ = 0,5 s)',
+  checksHeading: 'Ellenőrzések',
+  checks: 'A termelési sajátfrekvenciák a folytonos konzollal szemben és ötven rezgésalak effektív tömege ({n} ellenőrzés, legnagyobb eltérés {max}). A kompatibilis spektrális sűrűség, a (16) egyenlet korrelációi és a (18) egyenlet négy magasságban, 1–50 rezgésalakra 10⁻⁹ pontossággal egyeznek egy független, függőségek nélküli Python-megvalósítással. A talpon a szabály bármennyi rezgésalakra pontosan a talajgyorsulást adja.',
+  scopeHeading: 'Hatókör',
+  limitations: [
+    'A cikk spektruma és eredményei csak ábrákon szerepelnek; spektrumunk alakja azonos, számai nem.',
+    'A (18) egyenlet egyszerű szabálya; a csúcstényezős változatot, (15) egyenlet, és az időtörténeti összevetést nem reprodukáljuk.',
+    'Egy 200 elemes modell ötven rezgésalakja a folytonos gerenda zárt alakú rezgésalakjai helyett.',
+  ],
+  run: 'Élő újraszámítás', stop: 'Leállítás', restart: 'Újraindítás', running: 'Számítás…',
+  replay: 'Előre kiszámított visszajátszás (ugyanaz a megoldó)', live: 'Élő eredmény (termelési WASM)', error: 'Az élő számítás nem sikerült',
+  modes: 'Rezgésalakok', rule: 'Szabály', period: 'Első periódus', mode: 'Megjelenített rezgésalak',
+  rules: { cqcRigid: 'CQC + merev', cqc: 'CQC', srssRigid: 'SRSS + merev', srss: 'SRSS' },
+  viewer: 'Legnagyobb szintgyorsulás a termelési modellen', viewNote: 'A konzol a csúszkával növekvő rezgésalakkal; a szín a választott szabály legnagyobb szintgyorsulása, m/s².',
+  step: 'Amplitúdó',
+  pfaAxis: 'Legnagyobb gyorsulás · m/s²', heightAxis: 'Magasság · m', frequencies: 'Az első rezgésalakok sajátfrekvenciái · Hz',
+};
