@@ -343,7 +343,7 @@ const labels: Record<string, Record<string, string>> = {
     "tr": "Şekil 5: periyodik hücre ve şerit karşılaştırması",
     "hu": "5. ábra: periodikus cella és sáv összevetése",
     'it': "Fig. 5: confronto tra celle periodiche e strisce",
-    'ru': "Рис. 5: сравнение периодических протоколов и полос",
+    'ru': "Рис. 5: сравнение периодических ячеек и полос",
     "zh": "图 5：周期性单元与条带的比较",
     "nl": "Fig. 5: vergelijking tussen periodieke cellen en stroken"
   },
