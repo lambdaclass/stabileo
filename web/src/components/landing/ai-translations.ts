@@ -145,6 +145,7 @@ export const aiTranslations: Record<string, Translations> = {
     'landingAi.aiPt2': 'Mengedit model di layar, dan menampilkan setiap perubahan sebelum diterapkan.',
     'landingAi.aiPt3': 'Meninjau model yang sudah dihitung: temuan menurut tingkat keparahan, batang yang terdampak, asumsi yang perlu diperiksa.',
     'landingAi.aiPt4': 'Menjelaskan peringatan solver dan menjawab pertanyaan tentang hasilnya.',
+    'landingAi.aiPt5': "Membaca denah arsitektur dalam DXF dan mengusulkan strukturnya di atas denah: grid kolom, balok, pelat, tangga, dan inti lift.",
     'landingAi.aiStatus': 'Panelnya sudah ada di editor dan bekerja dengan kunci Anthropic (Claude) atau OpenAI milik Anda sendiri, yang disimpan hanya di peramban Anda; layanan AI Stabileo sendiri menyusul kemudian.',
     'landingAi.shotAiTitle': 'Ia mengusulkan perubahan; Anda yang menerapkannya',
     'landingAi.shotAiAlt': 'Panel AI Stabileo: permintaan dalam bahasa sehari-hari dan perubahan yang diusulkan AI sebelum diterapkan.',
