@@ -25,7 +25,7 @@ const body: StandingPage['i18n']['en'] = {
         "Konto: imię i nazwisko, adres e-mail i identyfikator, które przekazuje nam Google, gdy logujesz się kontem Google, a jeśli je podasz, także firma, stanowisko, kraj i język. Nie przechowujemy haseł.",
         "Sesje: adres IP i przeglądarka przy każdym logowaniu, w celu ochrony twojego konta.",
         "Zgody: co i kiedy zaakceptowano, wraz z adresem IP i przeglądarką, których użyto.",
-        "Projekty w chmurze: te, które zdecydujesz się zapisać ze swojego konta. Gdy tworzysz konto, wykorzystywanie ich, zanonimizowanych, do ulepszania Stabileo jest włączone i możesz je w każdej chwili wyłączyć w swoim profilu.",
+        "Projekty w chmurze: te, które zdecydujesz się zapisać ze swojego konta. Tylko jeśli włączysz to przy zakładaniu konta lub w profilu, używamy ich w formie zanonimizowanej do ulepszania Stabileo, a możesz to wyłączyć w dowolnym momencie.",
         "Opinie: to, co do nas piszesz ze swojego profilu, oraz, jeśli go dołączysz, otwarty model.",
         "Anonimowe użytkowanie: z kontem jest włączone od chwili jego utworzenia; bez konta tylko wtedy, gdy zdecydujesz się je udostępniać. Możesz to zmienić w każdej chwili w Ustawieniach lub w swoim profilu. Z jakich narzędzi korzystasz, bez danych z twoich modeli i bez powiązania z twoim kontem."
       ]
@@ -106,7 +106,33 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Używamy pamięci lokalnej przeglądarki do przechowywania twojej sesji i preferencji, w tym twojego wyboru dotyczącego reklamowych plików cookie. Tylko jeśli je zaakceptujesz, ustawiamy własny plik cookie stb_visit, który przez 30 dni przechowuje informację, skąd przyszła twoja wizyta (parametry linku i witryna odsyłająca), a piksel Meta i Google Tag Manager ustawiają własne. Możesz zmienić swój wybór w każdej chwili w opcji Reklamowe pliki cookie, u dołu stron witryny."
+      "t": "Używamy pamięci lokalnej przeglądarki do przechowywania twojej sesji i preferencji, w tym twojej decyzji dotyczącej reklamowych plików cookie. Jeśli je zaakceptujesz, nie pytamy ponownie; jeśli je odrzucisz, pytamy ponownie dopiero po 6 miesiącach. Jeśli udostępniasz anonimowe dane o użyciu, przechowujemy też losowy identyfikator instalacji, odnawiany co 13 miesięcy. Tylko jeśli zaakceptujesz reklamowe pliki cookie, zapisywane są następujące: stb_visit, nasz, który przez 30 dni przechowuje, skąd przyszła twoja wizyta (parametry linku i witrynę odsyłającą); _fbp i _fbc z piksela Meta przez 90 dni; oraz _ga i _gcl_au od Google przez maksymalnie 2 lata. Możesz zmienić swoją decyzję w dowolnym momencie w sekcji Reklamowe pliki cookie u dołu stron witryny lub w ustawieniach edytora. Jeśli twoja przeglądarka wysyła sygnał Global Privacy Control, traktujemy go jako odmowę."
+    },
+    {
+      "k": "h",
+      "t": "Jeśli jesteś w Europejskim Obszarze Gospodarczym, Wielkiej Brytanii lub Szwajcarii"
+    },
+    {
+      "k": "p",
+      "t": "Oprócz argentyńskiej ustawy 25.326 chroni cię ogólne rozporządzenie o ochronie danych (RODO) lub równoważne przepisy twojego kraju. Administratorem danych jest Stabileo SAS. Oto podstawy prawne każdego wykorzystania:"
+    },
+    {
+      "k": "ul",
+      "items": [
+        "Twoje konto, projekty w chmurze, opinie i asystent sztucznej inteligencji: wykonanie umowy, którą akceptujesz wraz z warunkami (art. 6 ust. 1 lit. b).",
+        "Bezpieczeństwo sesji i rejestr twoich zgód: nasz prawnie uzasadniony interes w ochronie usługi i możliwości wykazania, co zaakceptowałeś (art. 6 ust. 1 lit. f).",
+        "Anonimowe dane o użyciu i aktywność konta: nasz prawnie uzasadniony interes w zrozumieniu, jak używane jest Stabileo, aby je ulepszać (art. 6 ust. 1 lit. f). Możesz się sprzeciwić, wyłączając to w Ustawieniach lub w profilu.",
+        "Wykorzystanie twoich projektów do badań: twoja zgoda (art. 6 ust. 1 lit. a), którą wycofujesz w profilu.",
+        "Reklamowe pliki cookie, piksel Meta, Google Tag Manager i Conversions API Meta: twoja zgoda (art. 6 ust. 1 lit. a), którą wycofujesz w sekcji Reklamowe pliki cookie."
+      ]
+    },
+    {
+      "k": "p",
+      "t": "Nasze serwery znajdują się w Niemczech. Komisja Europejska uznaje, że Argentyna zapewnia odpowiedni stopień ochrony, więc przekazanie danych do Stabileo SAS nie wymaga dodatkowych zabezpieczeń. Meta i Google mogą przetwarzać dane w Stanach Zjednoczonych i są certyfikowane w ramach Ramy ochrony danych UE–USA. W odniesieniu do tego, co zbiera piksel Meta, Stabileo SAS i Meta Platforms Ireland są współadministratorami zgodnie z Controller Addendum Meta."
+    },
+    {
+      "k": "p",
+      "t": "Możesz zażądać dostępu do swoich danych, ich sprostowania lub usunięcia, ograniczenia przetwarzania albo kopii w ustrukturyzowanym formacie, a także sprzeciwić się wykorzystaniu opartemu na naszym prawnie uzasadnionym interesie. Wycofanie zgody nie wpływa na to, co zrobiono wcześniej. Odpowiadamy w ciągu miesiąca. Możesz też złożyć skargę do organu ochrony danych w swoim kraju."
     }
   ],
   "faqTitle": "Najczęściej zadawane pytania",

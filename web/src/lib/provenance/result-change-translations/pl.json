@@ -1790,5 +1790,33 @@
   "f62-ih-missing-properties": {
     "title": "Brakujące właściwości względem osi słabszej w raporcie F.6 dla przekrojów I/H",
     "explanation": "Otwórz ponownie raport F.6. Jeśli wskaźnik wytrzymałości względem osi słabszej jest niedostępny, sprawdź wymienione brakujące właściwości przekroju przed użyciem raportu."
+  },
+  "column-capacity-ratio-precision": {
+    "explanation": "Wykorzystanie słupów przy sile osiowej z momentem i na dwuosiowym konturze obciążenia nie jest już zaokrąglane przed ustaleniem statusu. Obciążenie nieco powyżej nośności teraz nie spełnia warunku. Sprawdź ponownie słupy w granicach 0,1 % pełnego wykorzystania. Słup na granicy rozciągania z momentem albo powyżej swojej nośności osiowej teraz nie spełnia warunku.",
+    "title": "Współczynniki wykorzystania słupów z pełną dokładnością"
+  },
+  "envelope-contributor-publication": {
+    "explanation": "Przelicz obwiednię po zmianie jednego ze składników. Poprzedni widok mógł zachować wartość szczytową ze starej serii.",
+    "title": "Sprawdź ponownie składniki obwiedni"
+  },
+  "explore-spatial-inertia": {
+    "explanation": "Powtórz porównania ram przestrzennych wykonane suwakiem bezwładności w Odkrywaniu. Skaluje on Iy i Iz i zachowuje stałą skręcania J.",
+    "title": "Porównania przestrzennych momentów bezwładności w Odkrywaniu"
+  },
+  "incomplete-all-loads-batch": {
+    "explanation": "Widok wszystkich obciążeń mógł pomijać siły z brakującego przypadku obciążenia. Oblicz ponownie i wygeneruj raporty od nowa.",
+    "title": "Przelicz wszystkie obciążenia, gdy seria przestrzenna pominęła żądany przypadek"
+  },
+  "independent-load-cases": {
+    "explanation": "Przelicz i ponownie wybierz przypadek. Wcześniejszy widok przypadku mógł pokazywać reakcje od wszystkich obciążeń razem.",
+    "title": "Przeglądaj pojedyncze przypadki obciążenia bez definiowania kombinacji"
+  },
+  "plane-magnitude-combination-refusal": {
+    "explanation": "Wcześniejsze płaskie kombinacje ABS i SRSS używały sumowania ze znakiem, więc przeciwne obciążenia mogły się znosić. Zapisane wykresy i raporty są niewiarygodne. Oceń te kombinacje obsługiwaną metodą analizy.",
+    "title": "Sprawdź ponownie płaskie kombinacje ABS i SRSS"
+  },
+  "unused-material-thermal-coefficient": {
+    "explanation": "Współczynnik rozszerzalności cieplnej (1/°C): |α| < 10⁻³ 1/°C.",
+    "title": "Sprawdź jednostki współczynników rozszerzalności cieplnej spoza zakresu"
   }
 }

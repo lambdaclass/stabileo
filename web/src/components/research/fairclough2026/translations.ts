@@ -552,7 +552,7 @@ export const translations = {
     plan: 'Rzut',
     area: 'Cross-sectional area',
     scope: 'Co to potwierdza',
-    agreement: 'Przy ρgL/σ = 1.65 sprawdzenia porównują objętość, aktywne pręty, siły, pola przekrojów, współrzędne osi, rzędną wierzchołka i dopuszczalność stożkową z niezmodyfikowanym kodem autorów. Siedem objętości z kolumny pięciu węzłów Tabeli 1 porównano z dokładnością do pół jednostki na czwartym miejscu po przecinku, w tabeli u góry strony. Zgodność z kodem odniesienia nie jest walidacją eksperymentalną ani certyfikacją inżynierską.',
+    agreement: 'Przy ρgL/σ = 1.65 sprawdzenia porównują objętość, aktywne pręty, siły, pola przekrojów, współrzędne osi, rzędną wierzchołka i dopuszczalność stożkową z niezmodyfikowanym kodem autorów. Wszystkie siedem objętości z kolumny pięciu węzłów Tabeli 1 porównano z dokładnością do pół jednostki na czwartym miejscu po przecinku, w tabeli u góry strony. Zgodność z kodem odniesienia nie jest walidacją eksperymentalną ani certyfikacją inżynierską.',
     engine: 'Bilans reakcji i obciążeń oraz edytor',
     engineText: 'Zakrzywiony wynik jest eksportowany jako 128 prostych odcinków ramy 3D o przekrojach kołowych, z przegubami w narożach, E = 1000 MPa i ν = 0.3. Jawne obciążenia węzłowe przybliżają ciągły ciężar własny. Silnik produkcyjny sprawdza liniową odpowiedź statyczną i równowagę sił pionowych. Sztywność na zginanie stabilizuje ten zastępczy model ramowy; nie jest to model łańcuchowy z artykułu, pracujący wyłącznie na ściskanie. Edytor otwiera ten sam model. Automatyczny ciężar własny jest wyłączony, aby nie liczyć go dwukrotnie.',
     limitations: 'Granice zakresu',

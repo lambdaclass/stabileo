@@ -42,7 +42,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Punkt przecięcia wypada przy Mu = 31,1 kN·m. Ten przykład stosuje §9.6.1.2. Wyjątek z §9.6.1.3 ma zastosowanie tylko wtedy, gdy każdy przekrój ma co najmniej 4/3 zbrojenia wymaganego tam z obliczeń. Zanim zacznie się dyskutować o zbrojeniu belki, warto wiedzieć, po której stronie punktu przecięcia się ona znajduje."
+      "t": "Punkt przecięcia wypada przy Mu = 31,1 kN·m. Ten przykład stosuje §9.6.1.2. Wyjątek z §9.6.1.3 ma zastosowanie tylko wtedy, gdy każdy przekrój ma co najmniej 4/3 zbrojenia wymaganego z obliczeń. Zanim zacznie się dyskutować o zbrojeniu belki, warto wiedzieć, po której stronie punktu przecięcia się ona znajduje."
     },
     {
       "k": "h",
