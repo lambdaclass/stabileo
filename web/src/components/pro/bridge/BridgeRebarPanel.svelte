@@ -57,7 +57,7 @@
     <div class="pk-row br-exp">
       <button class="pk-btn" onclick={() => downloadBridgeRebar('xlsx')} data-testid="bridge-rebar-xlsx">{t('bridge.rebar.xlsx')}</button>
       <button class="pk-btn" onclick={() => downloadBridgeRebar('csv')} data-testid="bridge-rebar-csv">{t('bridge.rebar.csv')}</button>
-      <button class="pk-btn" onclick={() => downloadBridgeRebar('bvbs')} data-testid="bridge-rebar-bvbs">BVBS</button>
+      <button class="pk-btn" onclick={() => downloadBridgeRebar('bvbs')} data-testid="bridge-rebar-bvbs">{t('rcSheets.bbs.bvbs')}</button>
     </div>
   </section>
 
