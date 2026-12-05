@@ -63,7 +63,7 @@ export function deckRebar(spec: BridgeSpec, r: RebarSpec): RebarElement[] {
   const width = d.width, out: RebarElement[] = [];
   const strip = deckStrip(spec);
   const h = d.type === 'box' ? d.box.tTop : d.slab;
-  const st = shrinkageSteel(1, h, fy), stS = shrinkageSpacing(h);
+  const st = shrinkageSteel(width, h, fy), stS = shrinkageSpacing(h);
   const stBars = barsPerMetre(st, stS, [12, 16]);
 
   if (strip) {
@@ -140,10 +140,10 @@ export function deckRebar(spec: BridgeSpec, r: RebarSpec): RebarElement[] {
 /** A box's webs: their stirrups as the checks used them, the legs split between the two webs; its bottom slab's shrinkage and temperature steel both ways. */
 function boxWebsAndBottom(spec: BridgeSpec, r: RebarSpec, L: number): RebarBar[] {
   const b = spec.deck.box, ds = spec.design, fy = ds.fy, fc = spec.deck.fcDeck;
-  const perWeb = Math.max(1, Math.round(ds.stirrupLegs / 4));
+  const perWeb = Math.max(1, Math.ceil(ds.stirrupLegs / 4));
   const web = uStirrup(Math.max(0.05, b.tWeb - 2 * r.coverSub - ds.stirrupBar / 1000), b.h - r.coverTop - r.coverBottom, ds.stirrupBar);
-  const st = shrinkageSteel(1, b.tBottom, fy), stBars = barsPerMetre(st, shrinkageSpacing(b.tBottom), [12, 16]);
-  const wst = shrinkageSteel(1, b.tWeb, fy), webLong = barsPerMetre(wst, shrinkageSpacing(b.tWeb), [12, 16]);
+  const st = shrinkageSteel(b.bottom, b.tBottom, fy), stBars = barsPerMetre(st, shrinkageSpacing(b.tBottom), [12, 16]);
+  const wst = shrinkageSteel(b.h, b.tWeb, fy), webLong = barsPerMetre(wst, shrinkageSpacing(b.tWeb), [12, 16]);
   const bottomW = b.bottom - 2 * SIDE;
   return [
     { role: 'boxWebStirrup', kind: 'stirrup', dia: ds.stirrupBar, count: 2 * perWeb * spreadCount(L, ds.stirrupSpacing), spacing: ds.stirrupSpacing, shape: web },

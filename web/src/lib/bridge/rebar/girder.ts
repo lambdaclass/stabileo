@@ -45,10 +45,15 @@ export function girderRebar(o: GirderInput): RebarElement {
   const pi = c.losses ? c.losses.fpbt * totalStrandArea(o.prestress) * 1000 : 0;
   const burstAs = (0.04 * pi) / 1000 / 140;
   const burstZone = d.h / 4;
-  let burstDia = dia, burstN = Math.max(2, Math.ceil(burstAs / (legs * barArea(burstDia)) - 1e-9));
-  if (burstZone / burstN < 0.05) { burstDia = Math.max(dia, 16); burstN = Math.max(2, Math.ceil(burstAs / (legs * barArea(burstDia)) - 1e-9)); }
-  const burstS = Math.max(0.05, Math.floor((burstZone / burstN) * 200) / 200);
-  checks.push({ key: 'bursting', clause: '5.10.10.1', demand: burstAs * 1e6, capacity: burstN * legs * barArea(burstDia) * 1e6, unit: 'mm²', ratio: burstAs / (burstN * legs * barArea(burstDia)) });
+  const uLegs = 2 * Math.ceil(legs / 2);
+  let burstDia = dia, burstS = 0.05, burstPlaced = 0;
+  for (const bd of [dia, 16, 20, 25].filter((x) => x >= dia)) {
+    const n = Math.max(2, Math.ceil(burstAs / (uLegs * barArea(bd)) - 1e-9));
+    burstDia = bd; burstS = Math.max(0.05, Math.floor((burstZone / n) * 200) / 200); burstPlaced = placedOver(burstZone, burstS);
+    if (burstPlaced * uLegs * barArea(bd) >= burstAs - 1e-12) break;
+  }
+  const burstGiven = burstPlaced * uLegs * barArea(burstDia);
+  checks.push({ key: 'bursting', clause: '5.10.10.1', demand: burstAs * 1e6, capacity: burstGiven * 1e6, unit: 'mm²', ratio: burstAs / burstGiven });
 
   const need = c.stirrups ?? [];
   const sAt = (n: (typeof need)[number]) => Math.min(n.smax, n.least, n.vu / 0.9 > n.vcp ? n.perSpacing / (n.vu / 0.9 - n.vcp) : Infinity, 0.6);
@@ -66,8 +71,8 @@ export function girderRebar(o: GirderInput): RebarElement {
   const stirrup = uStirrup(w, ht, dia);
   const shearCount = zones.filter((z) => z.why === 'shear').reduce((n, z) => n + z.count, 0);
   const burstCount = zones.filter((z) => z.why === 'bursting').reduce((n, z) => n + z.count, 0);
-  bars.push({ role: 'stirrup', kind: 'stirrup', dia, count: shearCount * (legs / 2), shape: stirrup });
-  if (burstCount) bars.push({ role: 'bursting', kind: 'stirrup', dia: burstDia, count: burstCount * (legs / 2), spacing: burstS, shape: uStirrup(w, ht, burstDia) });
+  bars.push({ role: 'stirrup', kind: 'stirrup', dia, count: shearCount * (uLegs / 2), shape: stirrup });
+  if (burstCount) bars.push({ role: 'bursting', kind: 'stirrup', dia: burstDia, count: burstCount * (uLegs / 2), spacing: burstS, shape: uStirrup(w, ht, burstDia) });
 
   const hb = d.tb + d.bottomTaper[1];
   const confined = 1.5 * d.h, confS = 0.15;
@@ -146,6 +151,9 @@ function zonesOf(points: Array<{ u: number; s: number }>, Lg: number, burst: num
   const endZ: Zone = { from: Lg - burst, to: Lg, spacing: burstS, need: burstS, count: 0, why: 'bursting' };
   const left = half(burst, mid), right = half(Lg - burst, mid).map((z) => ({ ...z, from: Math.min(z.from, z.to), to: Math.max(z.from, z.to) })).reverse();
   const all = [startZ, ...left, ...right, endZ];
-  for (const z of all) z.count = Math.max(1, Math.round(Math.abs(z.to - z.from) / z.spacing));
+  for (const z of all) z.count = placedOver(Math.abs(z.to - z.from), z.spacing);
   return all;
 }
+
+/** Stirrups a zone `length` long holds at `spacing`. */
+const placedOver = (length: number, spacing: number) => Math.max(1, Math.round(length / spacing));

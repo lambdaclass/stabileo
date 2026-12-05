@@ -45,7 +45,7 @@ export function bridgeRebar(o: RebarInput): BridgeRebar {
       const prestress = o.strandsOf?.(c.line, c.span) ?? spec.prestress;
       const members = [...new Set((o.map.lines[c.line]?.stations ?? []).filter((s) => s.span === c.span).map((s) => s.member))];
       elements.push({ ...girderRebar({ key, where: { line: c.line, span: c.span }, dims, prestress, design: spec.design, slab: d.slab, haunch: d.haunch, fc: d.fcGirder, overhang: end.overhang, check: c }), members });
-      strands.push(strandSchedule(key, prestress, c.length + 2 * end.overhang, c, d.fciGirder, d.fcGirder));
+      strands.push(strandSchedule(key, prestress, c.length, end.overhang, c, d.fciGirder, d.fcGirder));
     }
   }
   elements.push(...deckRebar(spec, r));

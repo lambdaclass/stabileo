@@ -323,7 +323,8 @@ export async function analyzeBridge(spec: BridgeSpec, map: BridgeMap, o: RunOpti
   for (const p of plans) for (const { refs } of p.stations) p.keys.forEach((r, i) => items.push({ refs: refs[i]!, hog: HOG[r] }));
   for (const idx of bearingGroups) items.push({ refs: idx.map((i) => [-1, bearingRefs[i]!] as [number, number]), hog: interior(map.bearings[idx[0]!]!.support) ? 'max' : null });
   probes.forEach((t) => items.push({ refs: [[-1 / PROBE_K, t]], hog: null, deflection: true }));
-  pieces.forEach((p, i) => partRefs[i]!.forEach((qs) => qs.forEach((t, k) => items.push({ refs: [[1, t]], hog: p.role === 'column' && PART_Q.column[k] === 'N' ? 'min' : null }))));
+  const partHog = (p: (typeof pieces)[number], q: PartQ): Item['hog'] => (p.role === 'column' && q === 'N' ? 'min' : p.support !== undefined && interior(p.support) ? 'both' : null);
+  pieces.forEach((p, i) => partRefs[i]!.forEach((qs) => qs.forEach((t, k) => items.push({ refs: [[1, t]], hog: partHog(p, PART_Q[p.role][k]!) }))));
   const envelopes = await envelopesOf(items, values, cols, { smp, code: spec.code, live }, width, (done) => o.onProgress?.(0.6 + 0.4 * done));
   let next = 0;
   const lines: LineResult[] = plans.map((p) => ({

@@ -4,12 +4,14 @@
  * influence surfaces, braking and uniform temperature (its range), combined for Strength I
  * (γDC 1.25 / 0.90, γDW 1.50 / 0.65, γLL and braking 1.75, γTU 0.50; Table 3.4.1-1) and Service I.
  *
- *   pier cap     flexure top and bottom with the least reinforcement (5.7.3.3.2), stirrups by the
- *                simplified procedure (5.8.3.4.1); where a load stands closer than 2·d to a column
- *                (5.6.3.1) the strut-and-tie grid of 5.6.3.6 on both faces
+ *   pier cap     flexure top and bottom with the least reinforcement (5.7.3.3.2) and the crack
+ *                control (5.7.3.4, class 1), stirrups by the simplified procedure (5.8.3.4.1);
+ *                where a load stands closer than 2·d to a column (5.6.3.1) the strut-and-tie grid
+ *                of 5.6.3.6 on both faces
  *   column       biaxial flexure and axial load (5.7.4.5) with its moments magnified for
  *                slenderness (5.7.4.3, k = 2.0 on both axes), 0.135·f'c/fy ≤ ρ ≤ 0.08 (5.7.4.2),
- *                ties (5.10.6.3) with cross ties to every other bar
+ *                ties (5.10.6.3) with cross ties to every other bar, shear in each direction, its
+ *                bars developed in the cap (5.11.2.1, hooked by 5.11.2.4 where the cap is too shallow)
  *   diaphragm    as a beam, mostly its least reinforcement
  */
 import type { CaseKey } from '../generate';
@@ -17,10 +19,10 @@ import type { PartEnd, PartQ, PartResult } from '../analysis';
 import { concreteModulus, temperatureRange } from '../codes';
 import type { BridgeSpec, RebarSpec } from '../spec';
 import {
-  barArea, barCount, barsPerMetre, biaxialRatio, development, flexureCapacity, flexureSteel, leastMoment, stirrupSpacing, roundSpacing,
+  barArea, barCount, barsPerMetre, biaxialRatio, crackSpacing, development, flexureCapacity, flexureSteel, hookDevelopment, leastMoment, stirrupSpacing, roundSpacing,
   type ColumnSection,
 } from './rc';
-import { columnBar, hooked, hoop, spreadCount, straight, tie } from './bars';
+import { columnBar, hookLeg, hooked, hoop, spreadCount, straight, tie } from './bars';
 import type { RebarBar, RebarCheck, RebarElement } from './types';
 
 const DEAD: CaseKey[] = ['DC1', 'DC2', 'DC3'];
@@ -51,18 +53,23 @@ function beamDesign(parts: PartResult[], b: number, h: number, length: number, f
     vu = Math.max(vu, Math.abs(factored(e, 'Vz', 1, range)), Math.abs(factored(e, 'Vz', -1, range)));
   }
   const checks: RebarCheck[] = [], bars: RebarBar[] = [], notes: string[] = [];
-  const face = (mu: number, role: 'bottom' | 'top') => {
+  const inside = b - 2 * cover - 2 * stirrupDia / 1000 - dia / 1000;
+  const face = (mu: number, ms: number, role: 'bottom' | 'top') => {
     const target = leastMoment(Math.abs(mu), b, h, fc);
     const as = flexureSteel(target, b, d, fc, fy);
-    const n = Number.isFinite(as) ? barCount(as, dia, 2) : barCount((0.04 * b * d) / 2, dia, 2);
+    let n = Number.isFinite(as) ? barCount(as, dia, 2) : barCount((0.04 * b * d) / 2, dia, 2);
     const fits = Math.floor((b - 2 * cover - 2 * stirrupDia / 1000 + Math.max(0.038, 1.5 * dia / 1000)) / (dia / 1000 + Math.max(0.038, 1.5 * dia / 1000)));
+    let crack = crackSpacing(Math.abs(ms), n * barArea(dia), b, d, h, fc, 1);
+    while (n < fits && inside / (n - 1) > crack.smax + 1e-9) crack = crackSpacing(Math.abs(ms), ++n * barArea(dia), b, d, h, fc, 1);
     if (n > fits) notes.push('bridge.rebar.note.twoLayers');
     const cap = flexureCapacity(n * barArea(dia), b, d, fc, fy);
-    checks.push({ key: role === 'bottom' ? 'beamBottom' : 'beamTop', clause: '5.7.3.2, 5.7.3.3.2', demand: target, capacity: cap, unit: 'kNm', ratio: Number.isFinite(as) ? target / cap : Infinity });
-    bars.push({ role: role === 'bottom' ? 'beamBottom' : 'beamTop', kind: 'continuous', dia, count: n, shape: hooked(length - 2 * cover, dia, [true, true], fy, fc, h - 2 * cover - 0.05) });
+    const key = role === 'bottom' ? 'beamBottom' : 'beamTop';
+    checks.push({ key, clause: '5.7.3.2, 5.7.3.3.2', demand: target, capacity: cap, unit: 'kNm', ratio: Number.isFinite(as) ? target / cap : Infinity });
+    if (crack.fss > 0) checks.push({ key: `${key}Crack`, clause: '5.7.3.4', demand: (inside / (n - 1)) * 1000, capacity: crack.smax * 1000, unit: 'mm', ratio: inside / (n - 1) / Math.max(1e-9, crack.smax) });
+    bars.push({ role: key, kind: 'continuous', dia, count: n, shape: hooked(length - 2 * cover, dia, [true, true], fy, fc, h - 2 * cover - 0.05) });
   };
-  face(pos, 'bottom');
-  face(neg, 'top');
+  face(pos, msPos, 'bottom');
+  face(neg, msNeg, 'top');
   const least = Math.max(2, Math.ceil((b - 2 * cover) / 0.6) + 1);
   let pick = { dia: stirrupDia, legs: least, sh: stirrupSpacing(vu, b, 0.9 * d, fc, fy, least * barArea(stirrupDia)) };
   for (const dia of [stirrupDia, 16, 20].filter((x) => x >= stirrupDia)) {
@@ -86,7 +93,7 @@ function beamDesign(parts: PartResult[], b: number, h: number, length: number, f
   }
   if (deep || h > 0.9) {
     const perMetre = deep ? 0.0015 * b : Math.max(0, 0.001 * (d * 1000 - 760)) * 1e-3;
-    const pickSkin = barsPerMetre(Math.max(perMetre, 1e-6), Math.min(d / 4, 0.3), [12, 16, 20, 25]);
+    const pickSkin = barsPerMetre(Math.max(perMetre, 1e-6), deep ? Math.min(d / 4, 0.3) : Math.min(d / 6, 0.3), [12, 16, 20, 25]);
     const rows = Math.max(1, Math.ceil((h - 2 * cover) / pickSkin.spacing) - 1);
     bars.push({ role: 'skin', kind: 'continuous', dia: pickSkin.dia, count: 2 * rows, spacing: pickSkin.spacing, shape: straight(length - 2 * cover, pickSkin.dia, fy, fc) });
     checks.push({ key: deep ? 'strutGrid' : 'skin', clause: deep ? '5.6.3.6' : '5.7.3.4', demand: perMetre * 1e6, capacity: pickSkin.provided * 1e6, unit: 'mm²', ratio: perMetre / pickSkin.provided });
@@ -165,18 +172,20 @@ function columnRebar(spec: BridgeSpec, r: RebarSpec, p: PartResult, height: numb
     { key: 'columnRhoMax', clause: '5.7.4.2', demand: rho * 100, capacity: 8, unit: '%', ratio: rho / 0.08 },
     { key: 'columnTies', clause: '5.10.6.3', demand: s * 1000, capacity: Math.min(b, h, 0.3) * 1000, unit: 'mm', ratio: s / Math.min(b, h, 0.3) },
   ];
-  let vu = 0;
-  for (const e of ends(p)) for (const q of ['Vy', 'Vz'] as const) vu = Math.max(vu, Math.abs(factored(e, q, 1, range)), Math.abs(factored(e, q, -1, range)));
-  const sh = stirrupSpacing(vu, Math.min(b, h), 0.72 * Math.max(b, h), fc, fy, 2 * barArea(tieDia));
+  const vOf = (q: 'Vy' | 'Vz') => ends(p).reduce((v, e) => Math.max(v, Math.abs(factored(e, q, 1, range)), Math.abs(factored(e, q, -1, range))), 0);
+  const shZ = stirrupSpacing(vOf('Vz'), b, 0.72 * h, fc, fy, 2 * barArea(tieDia)), shY = stirrupSpacing(vOf('Vy'), h, 0.72 * b, fc, fy, 2 * barArea(tieDia));
+  const sh = shZ.s <= shY.s ? shZ : shY, crushes = shZ.crushes || shY.crushes;
   const tieS = roundSpacing(Math.min(s, sh.s), 0.075);
-  checks.push({ key: 'columnShear', clause: '5.8.3.4.1', demand: tieS * 1000, capacity: sh.s * 1000, unit: 'mm', ratio: sh.crushes ? Infinity : tieS / sh.s });
-  const top = Math.max(development(dia, fy, fc), pier.capDepth - r.coverSub);
+  checks.push({ key: 'columnShear', clause: '5.8.3.4.1', demand: tieS * 1000, capacity: sh.s * 1000, unit: 'mm', ratio: crushes ? Infinity : tieS / sh.s });
+  const embed = Math.max(0.1, pier.capDepth - r.coverSub - r.capBar / 1000 - 0.02);
+  const ld = development(dia, fy, fc), ldh = hookDevelopment(dia, fy, fc), hookUp = ld > embed;
+  checks.push({ key: 'columnAnchorage', clause: hookUp ? '5.11.2.4.1' : '5.11.2.1.1', demand: (hookUp ? ldh : ld) * 1000, capacity: embed * 1000, unit: 'mm', ratio: (hookUp ? ldh : ld) / embed });
   const foot = 12 * (dia / 1000) + 0.1;
   const hoopW = b - 2 * r.coverSub - tieDia / 1000, hoopH = h - 2 * r.coverSub - tieDia / 1000;
   const ties = Math.max(0, Math.floor((sec.nb - 2) / 2)) + Math.max(0, Math.floor((sec.nh - 2) / 2));
   const nTies = spreadCount(lu, tieS);
   const bars: RebarBar[] = [
-    { role: 'columnLong', kind: 'column', dia, count, shape: columnBar(height, top, foot, dia, fy, fc) },
+    { role: 'columnLong', kind: 'column', dia, count, shape: columnBar(lu, embed, foot, dia, fy, fc, hookUp ? hookLeg(dia) : 0) },
     { role: 'columnTie', kind: 'hoop', dia: tieDia, count: nTies, spacing: tieS, shape: hoop(hoopW, hoopH, tieDia) },
   ];
   if (ties) bars.push({ role: 'columnCrossTie', kind: 'crossTie', dia: tieDia, count: nTies * ties, spacing: tieS, shape: tie(Math.max(hoopW, hoopH), tieDia) });
@@ -193,6 +202,6 @@ export function diaphragmRebar(spec: BridgeSpec, r: RebarSpec, sub: Substructure
   return sub.parts.filter((p) => p.role === 'diaphragm').map((p, i) => {
     const length = sub.memberLength(p.member);
     const dz = beamDesign([p], b, h, length, fc, fy, r.coverSub, 16, 12, range, false);
-    return { key: `diaphragm:${p.span ?? 0}:${p.gap ?? 0}:${i}`, kind: 'diaphragm', family: 'beam', where: { span: p.span, line: p.gap, index: i }, section: { b, h }, length, checks: dz.checks, bars: dz.bars, notes: dz.notes, members: [p.member] };
+    return { key: `diaphragm:${p.span ?? 0}:${p.gap ?? 0}:${i}`, kind: 'diaphragm', family: 'beam', where: { span: p.span, line: p.gap, index: i }, section: { b, h }, length, checks: dz.checks, bars: dz.bars, notes: [...new Set(dz.notes)], members: [p.member] };
   });
 }

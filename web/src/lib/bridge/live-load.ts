@@ -77,8 +77,8 @@ export function sampleDeck(grid: DeckGrid, index: Map<number, number>, ds: numbe
 export interface Envelope { max: number; min: number }
 
 export interface ResponseKind {
-  /** The side of the envelope that is negative bending, where two trucks are tried; null for none. */
-  hog: 'max' | 'min' | null;
+  /** The side of the envelope where two trucks are tried (negative bending, an interior pier's reaction), both sides with 'both'; null for none. */
+  hog: 'max' | 'min' | 'both' | null;
 }
 
 export interface LiveOptions {
@@ -180,9 +180,10 @@ export function liveEnvelope(values: Float64Array, smp: Sampling, kind: Response
       hiV = Math.max((1 + c.im) * acc.max, 0.25 * (1 + c.im) * acc.max + lp);
       loV = Math.min((1 + c.im) * acc.min, 0.25 * (1 + c.im) * acc.min + ln);
     } else if (kind.hog) {
-      const sign = kind.hog === 'max' ? 1 : -1;
-      const two = c.twoTrucks.share * ((1 + c.im) * twoTrucks(pair, shortTruck, ds, c.twoTrucks.gap, sign, buf) + (sign > 0 ? lp : ln));
-      if (sign > 0) hiV = Math.max(hiV, two); else loV = Math.min(loV, two);
+      for (const sign of kind.hog === 'both' ? [1, -1] as const : [kind.hog === 'max' ? 1 : -1] as const) {
+        const two = c.twoTrucks.share * ((1 + c.im) * twoTrucks(pair, shortTruck, ds, c.twoTrucks.gap, sign, buf) + (sign > 0 ? lp : ln));
+        if (sign > 0) hiV = Math.max(hiV, two); else loV = Math.min(loV, two);
+      }
     }
     bandMax[q] = hiV; bandMin[q] = loV;
   }

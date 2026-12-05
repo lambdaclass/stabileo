@@ -9,6 +9,7 @@ describe('the deck strip across the girders', () => {
     const w = 25 * 0.2;
     expect(r.overhang.service).toBeCloseTo(-(w * 1 * 1) / 2, 1);
     expect(r.positive.service).toBeCloseTo((w * 4 * 4) / 8 - (w * 1) / 2, 1);
+    expect(r.widths.overhang).toBeCloseTo((1140 + 0.833 * (2.9 - 0.3 - 2) * 1000) / 1000, 9);
   });
 
   it('puts the wheel pair where it hurts most: two equal spans, negative over the middle girder', () => {

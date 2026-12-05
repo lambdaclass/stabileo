@@ -9,7 +9,9 @@ import { initSolver } from '../../../engine/wasm-solver';
 import { applyBridge } from '../../apply';
 import { analyzeBridge } from '../../analysis';
 import { checkGirders } from '../../checks';
-import { defaultBridgeSpec, girderDims, type BridgeSpec } from '../../spec';
+import { defaultBridgeSpec, girderDims, rebarOf, type BridgeSpec } from '../../spec';
+import { CONCRETE_ALPHA, temperatureRange } from '../../codes';
+import { barArea } from '../rc';
 import { shapeWeight } from '../../../rc-sheets/shape';
 import { fabricationIssue } from '../../../rc-sheets/schedule/exports';
 import { bridgeRebar, rebarSchedule } from '..';
@@ -28,7 +30,7 @@ async function run(spec: BridgeSpec) {
   const map = applyBridge(spec, NAMES, 'Bridge');
   const results = await analyzeBridge(spec, map);
   const checks = checkGirders(spec, results);
-  return { results, rb: bridgeRebar({ spec, map, results, checks, memberLength: length }) };
+  return { results, checks, rb: bridgeRebar({ spec, map, results, checks, memberLength: length }) };
 }
 
 describe('the reinforcement of a girder bridge', () => {
@@ -54,18 +56,34 @@ describe('the reinforcement of a girder bridge', () => {
       expect(z[0]!.why).toBe('bursting');
       expect(z[0]!.to).toBeCloseTo(girderDims(spec.deck).h / 4, 9);
       for (const c of g.checks.filter((x) => x.key === 'stirrupZone')) expect(c.demand).toBeLessThanOrEqual(c.capacity + 1e-9);
+      const burst = g.checks.find((x) => x.key === 'bursting')!, legs = 2 * Math.ceil(spec.design.stirrupLegs / 2);
+      expect(burst.capacity).toBeCloseTo(Math.max(1, Math.round((z[0]!.to - z[0]!.from) / z[0]!.spacing)) * legs * barArea(z[0]!.dia) * 1e6, 6);
+    }
+  });
+
+  it('takes the column bars up the clear height and into the cap, hooked where the cap cannot develop them straight', async () => {
+    const spec = defaultBridgeSpec(), r = rebarOf(spec);
+    const { rb } = await run(spec);
+    for (const col of rb.elements.filter((e) => e.kind === 'column')) {
+      const cap = spec.supports[col.where.support!]!.pier.capDepth;
+      const bar = col.bars.find((b) => b.role === 'columnLong')!;
+      const embed = cap - r.coverSub - r.capBar / 1000 - 0.02;
+      expect(Math.max(...bar.shape.pts.map((p) => p[0]))).toBeCloseTo(col.length - cap / 2 + embed, 9);
+      expect(col.checks.find((c) => c.key === 'columnAnchorage')!.ratio).toBeLessThanOrEqual(1);
     }
   });
 
   it('gives each girder type its strands, their force at the jack and their elongation over the girder', async () => {
     const spec = defaultBridgeSpec();
-    const { rb } = await run(spec);
+    const { rb, checks } = await run(spec);
     expect(rb.strands).toHaveLength(1);
     const s = rb.strands[0]!;
     expect(s.girders).toHaveLength(10);
     expect(s.count).toBe(28);
     expect(s.jackPerStrand).toBeCloseTo(0.75 * 1860 * 140e-6 * 1000, 6);
     expect(s.elongation).toBeCloseTo((0.75 * 1860 * s.length) / 197000, 9);
+    const L = checks[0]!.length;
+    expect(s.harped!.holdFromEnd).toBeCloseTo((s.length - L) / 2 + spec.prestress.harped.hold * L, 9);
   });
 
   it('asks each support the seat width of 4.7.4.4', async () => {
@@ -79,7 +97,12 @@ describe('the reinforcement of a girder bridge', () => {
   it('sizes elastomeric pads by Method A and compares their stiffness with the one the model used', async () => {
     const spec = defaultBridgeSpec();
     spec.supports[0]!.bearing = 'elastomeric'; spec.supports[2]!.bearing = 'elastomeric';
-    const { rb } = await run(spec);
+    const { rb, results } = await run(spec);
+    const range = temperatureRange(spec.loads.climate, spec.loads.setTemp);
+    for (const b of rb.bearings) {
+      const a = results.bearings.find((x) => x.support === b.support && x.line === b.line)!;
+      expect(b.movement).toBeCloseTo((Math.max(1.2 * a.tu.move * range.rise, 1.2 * a.tu.move * range.fall + (0.0005 * a.tu.move) / CONCRETE_ALPHA) + a.br.move) * 1000, 9);
+    }
     const pads = rb.bearings.filter((b) => b.pad);
     expect(pads.length).toBeGreaterThan(0);
     for (const b of pads) {

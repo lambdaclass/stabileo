@@ -4,7 +4,8 @@
  * wearing surface and the barriers, and the design truck's wheels anywhere across the roadway
  * with their wheel centres no nearer than 0.30 m to the barrier's face (3.6.1.3.1), one truck or
  * two side by side 1.20 m apart, with multiple presence and the dynamic allowance. Live moments are
- * spread over the strip widths of Table 4.6.2.1.3-1: 1140 + 0.833X on the overhang, 660 + 0.55S
+ * spread over the strip widths of Table 4.6.2.1.3-1: 1140 + 0.833X on the overhang (X from the outer
+ * support to the nearest wheel, 0.30 m inside the barrier's face), 660 + 0.55S
  * for positive and 1220 + 0.25S for negative moment (mm). Moments per metre of bridge, kN·m/m,
  * positive sagging.
  */
@@ -135,7 +136,7 @@ export function stripMoments(o: StripInput): StripMoments {
   const widths = {
     positive: (660 + 0.55 * S * 1000) / 1000,
     negative: (1220 + 0.25 * S * 1000) / 1000,
-    overhang: (1140 + 0.833 * Math.max(0, Math.min(o.left - sup[sup.length - 1]!, sup[0]! - o.right) - 0.3 - o.barrierArm) * 1000) / 1000,
+    overhang: (1140 + 0.833 * Math.max(0, Math.min(o.roadLeft - 0.3 - sup[sup.length - 1]!, sup[0]! - (o.roadRight + 0.3))) * 1000) / 1000,
   };
   const f = c.factors.strengthI;
   const pick = (at: number[], sign: 1 | -1, width: number) => {

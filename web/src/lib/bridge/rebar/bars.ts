@@ -6,20 +6,38 @@
  */
 import { ACI_BENDS } from '../../rc-sheets/bars';
 import { closedHoop, crossTie, type BarShape, type BarUse } from '../../rc-sheets/shape';
-import { lapped } from '../../rc-sheets/schedule/pieces';
+import { STOCK } from '../../rc-sheets/column-run';
 import { lapLength } from './rc';
 
 const mandrel = (dia: number, use: BarUse = 'longitudinal') => ACI_BENDS.mandrel(dia, use);
 const ext = (dia: number, use: BarUse = 'longitudinal') => ACI_BENDS.extension(dia, 90, use);
+
+const hookAt = (pts: ReadonlyArray<readonly [number, number]>, i: number, j: number) => (pts.length > 2 && pts[i]![0] === pts[j]![0] ? Math.abs(pts[i]![1] - pts[j]![1]) : 0);
+
+/**
+ * A bar along x with its ends' hooks, lapped `lap` where it is cut: into as few equal pieces as
+ * keep every piece within a stock bar, the hooked end pieces with their hooks.
+ */
+function lapped(shape: BarShape, lap: number): BarShape {
+  const p = shape.pts, a = hookAt(p, 0, 1), b = hookAt(p, p.length - 1, p.length - 2);
+  const run = Math.abs((b ? p[p.length - 2]! : p[p.length - 1]!)[0] - (a ? p[1]! : p[0]!)[0]);
+  if (run + a + b <= STOCK + 1e-9 || !(lap > 0) || lap >= STOCK / 2) return shape;
+  let n = 2;
+  while ((run + (n - 1) * lap) / n + Math.max(a, b) > STOCK + 1e-9 && n < 40) n++;
+  return { ...shape, laps: { count: n - 1, length: lap } };
+}
 
 /** A straight bar of `len`, cut into stock lengths with class B laps when longer than one. */
 export function straight(len: number, dia: number, fy: number, fc: number): BarShape {
   return lapped({ pts: [[0, 0], [len, 0]], mandrel: mandrel(dia), dia }, lapLength(dia, fy, fc));
 }
 
+/** The leg of a standard 90° hook to the bar's outer face, m. */
+export const hookLeg = (dia: number) => ext(dia) + mandrel(dia) / 2 + dia / 1000;
+
 /** A bar with a 90° hook turned down at each end it is asked for. */
 export function hooked(len: number, dia: number, ends: [boolean, boolean], fy: number, fc: number, leg?: number): BarShape {
-  const l = leg ?? ext(dia) + mandrel(dia) / 2 + dia / 1000;
+  const l = leg ?? hookLeg(dia);
   const pts: Array<[number, number]> = [[0, 0], [len, 0]];
   if (ends[0]) pts.unshift([0, -l]);
   if (ends[1]) pts.push([len, -l]);
@@ -38,9 +56,11 @@ export const hoop = (w: number, h: number, dia: number) => closedHoop(w, h, dia,
 /** A cross tie of `len` with the code's hooks. */
 export const tie = (len: number, dia: number) => crossTie(len, dia, mandrel(dia, 'transverse'), ACI_BENDS.crossTieHooks, [ACI_BENDS.extension(dia, ACI_BENDS.crossTieHooks[0], 'transverse'), ACI_BENDS.extension(dia, ACI_BENDS.crossTieHooks[1], 'transverse')]);
 
-/** A column bar: up the column into the cap by `top`, and turned out 90° at the foot by `foot` into the footing. */
-export function columnBar(height: number, top: number, foot: number, dia: number, fy: number, fc: number): BarShape {
-  return lapped({ pts: [[0, foot], [0, 0], [height + top, 0]], mandrel: mandrel(dia), dia }, lapLength(dia, fy, fc));
+/** A column bar: up the column `height` and into the cap by `top`, turned 90° there by `topHook` when it has one, and at the foot by `foot` into the footing. */
+export function columnBar(height: number, top: number, foot: number, dia: number, fy: number, fc: number, topHook = 0): BarShape {
+  const pts: Array<[number, number]> = [[0, foot], [0, 0], [height + top, 0]];
+  if (topHook > 0) pts.push([height + top, topHook]);
+  return lapped({ pts, mandrel: mandrel(dia), dia }, lapLength(dia, fy, fc));
 }
 
 /** Bars spread over `length` at `spacing`, ends included. */

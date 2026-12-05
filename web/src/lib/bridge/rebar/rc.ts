@@ -59,7 +59,7 @@ export function crackSpacing(ms: number, as: number, b: number, d: number, h: nu
   return { fss, smax: Math.max(0, (123000 * gammaE) / (betaS * Math.max(fss, 1e-6)) - 2 * dc) / 1000 };
 }
 
-/** 5.10.8: shrinkage and temperature steel in each direction and face, m² per m: 0.75·b·h/(2(b + h)·fy) within 233–1270 mm²/m. */
+/** 5.10.8: shrinkage and temperature steel in each direction and face, m² per m: 0.75·b·h/(2(b + h)·fy) within 233–1270 mm²/m, b the component's least width and h its least thickness. */
 export function shrinkageSteel(b: number, h: number, fy: number): number {
   const bm = b * 1000, hm = h * 1000;
   const mm2PerMm = (0.75 * bm * hm) / (2 * (bm + hm) * fy);
@@ -157,11 +157,11 @@ function sectionAt(c: ColumnSection, fc: number, fy: number, cDepth: number): { 
   return { p: phi * p * 1000, m: phi * Math.abs(m) * 1000 };
 }
 
-/** The section's interaction diagram about one axis, φPn falling with φMn rising, kN and kN·m; φPn capped at 0.80·φPo (5.7.4.4). */
-export function interaction(c: ColumnSection, fc: number, fy: number): Array<{ p: number; m: number }> {
+/** The section's interaction diagram about one axis, φPn falling with φMn rising, kN and kN·m; φPn capped at 0.80·φPo (5.7.4.4) unless `capped` is false. */
+export function interaction(c: ColumnSection, fc: number, fy: number, capped = true): Array<{ p: number; m: number }> {
   const ast = columnBars(c).length * barArea(c.dia), ag = c.b * c.h;
   const po = 0.85 * fc * (ag - ast) + fy * ast;
-  const cap = 0.8 * 0.75 * po * 1000;
+  const cap = capped ? 0.8 * 0.75 * po * 1000 : Infinity;
   const pts: Array<{ p: number; m: number }> = [];
   for (let i = 0; i <= 60; i++) {
     const cDepth = c.h * (3 - (2.95 * i) / 60);
@@ -190,15 +190,19 @@ export const turned = (c: ColumnSection): ColumnSection => ({ ...c, b: c.h, h: c
 /**
  * 5.7.4.5 biaxial flexure, its demand over capacity: the reciprocal load method where
  * Pu ≥ 0.1·φ·f'c·Ag (1/Prxy = 1/Prx + 1/Pry − 1/φPo, each Pr at the eccentricity the moment about
- * that axis gives), Mux/Mrx + Muy/Mry otherwise.
+ * that axis gives, read off the diagram without the 0.80 cap, and Prxy then held to 0.80·φPo),
+ * Mux/Mrx + Muy/Mry otherwise.
  */
 export function biaxialRatio(c: ColumnSection, fc: number, fy: number, pu: number, mux: number, muy: number): number {
-  const dx = interaction(c, fc, fy), dy = interaction(turned(c), fc, fy);
   const ag = c.b * c.h, ast = columnBars(c).length * barArea(c.dia);
-  if (pu < 0.1 * 0.75 * fc * ag * 1000) return Math.abs(mux) / Math.max(momentAt(dx, pu), 1e-9) + Math.abs(muy) / Math.max(momentAt(dy, pu), 1e-9);
+  if (pu < 0.1 * 0.75 * fc * ag * 1000) {
+    const dx = interaction(c, fc, fy), dy = interaction(turned(c), fc, fy);
+    return Math.abs(mux) / Math.max(momentAt(dx, pu), 1e-9) + Math.abs(muy) / Math.max(momentAt(dy, pu), 1e-9);
+  }
+  const dx = interaction(c, fc, fy, false), dy = interaction(turned(c), fc, fy, false);
   const phiPo = 0.75 * (0.85 * fc * (ag - ast) + fy * ast) * 1000;
   const prx = rayP(dx, Math.abs(mux) / pu), pry = rayP(dy, Math.abs(muy) / pu);
-  const prxy = 1 / Math.max(1e-12, 1 / prx + 1 / pry - 1 / phiPo);
+  const prxy = Math.min(0.8 * phiPo, 1 / Math.max(1e-12, 1 / prx + 1 / pry - 1 / phiPo));
   return prxy > 0 ? pu / prxy : Infinity;
 }
 

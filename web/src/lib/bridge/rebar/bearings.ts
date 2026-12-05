@@ -3,7 +3,8 @@
  * movements the bridge's analysis gives:
  *
  *   bearing schedule        each bearing's service and factored vertical loads, its horizontal
- *                           force and its movement, as a manufacturer is asked for them
+ *                           force and its movement (uniform temperature by 1.2 and the deck's
+ *                           shrinkage, with braking), as a manufacturer is asked for them
  *   elastomeric bearings    steel-reinforced pads by Method A (14.7.6): σs ≤ 7.0 MPa and ≤ 1.0·G·S,
  *                           hrt ≥ 2·Δs (14.7.6.3.4), total height ≤ the plan's least side / 3
  *                           (14.7.6.3.6); their shear stiffness against the one the model used
@@ -12,7 +13,7 @@
  *   seat width              N = (200 + 0.0017·L + 0.0067·H)(1 + 0.000125·S²) mm (4.7.4.4)
  */
 import type { BridgeResults } from '../analysis';
-import { temperatureRange } from '../codes';
+import { CONCRETE_ALPHA, temperatureRange } from '../codes';
 import { girderDims, type BridgeSpec, type RebarSpec } from '../spec';
 import { development } from './rc';
 import { hoop, straight } from './bars';
@@ -41,7 +42,8 @@ export function bearingSchedule(spec: BridgeSpec, res: BridgeResults, r: RebarSp
     const serviceMax = permanent + Math.max(0, b.ll.max) / n, serviceMin = permanent + Math.min(0, b.ll.min) / n;
     const strength = (1.25 * b.dead + 1.5 * b.dw + 1.75 * Math.max(0, b.ll.max)) / n;
     const horizontal = (1.75 * b.br.h + 0.5 * b.tu.h * Math.max(range.rise, range.fall)) / n;
-    const movement = (b.tu.move * Math.max(range.rise, range.fall) + b.br.move) * 1000;
+    const fromFixed = b.tu.move / CONCRETE_ALPHA;
+  const movement = (Math.max(GAMMA_TU * b.tu.move * range.rise, GAMMA_TU * b.tu.move * range.fall + SHRINKAGE * fromFixed) + b.br.move) * 1000;
     const row: BearingRow = { support: b.support, line: b.line, kind: sp.bearing, count: n, members: b.members, permanent, serviceMax, serviceMin, strength, horizontal, movement, checks: [] };
     if (serviceMin < 0) row.checks.push({ key: 'uplift', clause: '14.8.1', demand: -serviceMin, capacity: 0, unit: 'kN', ratio: Infinity });
     if (sp.bearing === 'elastomeric') {
@@ -53,6 +55,9 @@ export function bearingSchedule(spec: BridgeSpec, res: BridgeResults, r: RebarSp
     return row;
   }).sort((a, b) => a.support - b.support || a.line - b.line);
 }
+
+/** γTU for deformations under Service I (Table 3.4.1-1); and the shrinkage strain of 5.4.2.3.1 after a year of drying, which shortens the deck towards its fixed point as a fall in temperature does. */
+const GAMMA_TU = 1.2, SHRINKAGE = 0.0005;
 
 /** Friction of a sliding (PTFE on stainless steel) bearing the substructure takes, 14.7.2.5. */
 const SLIDING_FRICTION = 0.06;

@@ -34,14 +34,16 @@ export interface StrandSchedule {
   camber: { transfer: number; erection: number; final?: number } | null;
 }
 
-export function strandSchedule(key: string, p: PrestressSpec, length: number, check: GirderCheck, fci: number, fc: number): StrandSchedule {
+/** `span` between the bearings and `overhang` past each: the hold-down points are set out from the girder's end. */
+export function strandSchedule(key: string, p: PrestressSpec, span: number, overhang: number, check: GirderCheck, fci: number, fc: number): StrandSchedule {
+  const length = span + 2 * overhang;
   const area = STRAND_AREA[String(p.strand)] ?? 140e-6;
   const count = p.rows.reduce((n, r) => n + r.count, 0) + p.harped.count;
   const jackStress = p.jack * p.fpu;
   return {
     girders: [key], length, strand: p.strand, area, count, aps: count * area,
     rows: p.rows.map((r) => ({ y: r.y, count: r.count, debonded: r.debondCount, debondLength: r.debondLength })),
-    harped: p.harped.count > 0 ? { count: p.harped.count, yEnd: p.harped.yEnd, yHold: p.harped.yHold, holdFromEnd: p.harped.hold * length } : null,
+    harped: p.harped.count > 0 ? { count: p.harped.count, yEnd: p.harped.yEnd, yHold: p.harped.yHold, holdFromEnd: overhang + p.harped.hold * span } : null,
     jackStress, jackPerStrand: jackStress * area * 1000, jackTotal: jackStress * area * count * 1000,
     elongation: (jackStress * length) / EP,
     transferLength: 60 * (p.strand / 1000),

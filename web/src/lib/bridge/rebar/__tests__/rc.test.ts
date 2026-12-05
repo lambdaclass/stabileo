@@ -1,5 +1,7 @@
 /** The bridge's reinforced concrete against hand calculations. */
 import { describe, it, expect } from 'vitest';
+import { developedLength } from '../../../rc-sheets/shape';
+import { columnBar, hooked, stockPieces, straight } from '../bars';
 import { barArea, biaxialRatio, crackSpacing, development, flexureCapacity, flexureSteel, interaction, leastMoment, momentAt, shrinkageSteel, stirrupSpacing } from '../rc';
 
 describe('reinforced concrete for the bridge', () => {
@@ -45,5 +47,19 @@ describe('reinforced concrete for the bridge', () => {
     expect(biaxialRatio(c, 30, 420, 2000, 300, 0)).toBeCloseTo(biaxialRatio(c, 30, 420, 2000, 0, 300), 6);
     expect(biaxialRatio(c, 30, 420, 2000, 0, 0)).toBeLessThan(1);
     expect(biaxialRatio(c, 30, 420, 2000, momentAt(d, 2000) * 1.2, 0)).toBeGreaterThan(1);
+  });
+
+  it('reads Prx and Pry off the uncapped diagram and holds Prxy to 0.80·φPo (5.7.4.5)', () => {
+    const c = { b: 0.6, h: 0.6, nb: 4, nh: 4, dia: 25, cover: 0.07 };
+    const ast = 12 * barArea(25), phiPo = 0.75 * (0.85 * 30 * (0.36 - ast) + 420 * ast) * 1000;
+    expect(biaxialRatio(c, 30, 420, 0.7 * phiPo, 1e-3, 1e-3)).toBeCloseTo(0.7 / 0.8, 2);
+  });
+
+  it('cuts long bars into stock pieces no longer than 12 m with their hooks', () => {
+    for (let run = 11; run < 40; run += 0.37) {
+      for (const s of [hooked(run, 20, [true, false], 420, 30, 0.8), hooked(run, 25, [true, true], 420, 30, 1.1), straight(run, 16, 420, 30), columnBar(run, 1.2, 0.4, 25, 420, 30, 0.45)]) {
+        for (const p of stockPieces(s)) expect(developedLength(p), `${run}`).toBeLessThanOrEqual(12 + 1e-9);
+      }
+    }
   });
 });

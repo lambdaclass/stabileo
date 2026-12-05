@@ -9,9 +9,9 @@ import { bridgeRebar, rebarSchedule, type BridgeRebar, type RebarElement } from 
 import { scheduleBvbs, scheduleCsv, scheduleSheet, shapeText } from '../rc-sheets/schedule/exports';
 import type { BendingSchedule } from '../rc-sheets/schedule/schedule';
 import type { WorkbookSheet } from '../export/workbook-cells';
-import { t, tp } from '../i18n';
+import { i18n, t, tp } from '../i18n';
 
-let memo: { results: unknown; checks: unknown; spec: string; value: { rb: BridgeRebar; schedule: BendingSchedule } } | null = null;
+let memo: { results: unknown; checks: unknown; spec: string; locale: string; value: { rb: BridgeRebar; schedule: BendingSchedule } } | null = null;
 
 function memberLength(id: number): number {
   const e = modelStore.elements.get(id);
@@ -54,10 +54,10 @@ export function bridgeRebarNow(): { rb: BridgeRebar; schedule: BendingSchedule; 
   const data = bridgeData(), results = bridgeUi.results;
   if (!data || !results || !bridgeUi.current) return null;
   const spec = JSON.stringify(data.spec);
-  if (!memo || memo.results !== results || memo.checks !== bridgeUi.checks || memo.spec !== spec) {
+  if (!memo || memo.results !== results || memo.checks !== bridgeUi.checks || memo.spec !== spec || memo.locale !== i18n.locale) {
     const rb = bridgeRebar({ spec: data.spec, map: data.map, results, checks: bridgeUi.checks, memberLength, strandsOf: ownStrands });
     const ranks = lineRanks(rb);
-    memo = { results, checks: bridgeUi.checks, spec, value: { rb, schedule: rebarSchedule(rb, (e) => ({ name: elementName(e, ranks), level: '' }), data.spec.code) } };
+    memo = { results, checks: bridgeUi.checks, spec, locale: i18n.locale, value: { rb, schedule: rebarSchedule(rb, (e) => ({ name: elementName(e, ranks), level: '' }), data.spec.code) } };
   }
   return { ...memo.value, ranks: lineRanks(memo.value.rb) };
 }
