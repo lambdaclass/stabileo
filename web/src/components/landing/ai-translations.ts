@@ -178,6 +178,7 @@ export const aiTranslations: Record<string, Translations> = {
     'landingAi.aiPt2': '화면의 모델을 수정하며, 적용하기 전에 변경 사항을 각각 보여 줍니다.',
     'landingAi.aiPt3': '해석을 마친 모델을 검토합니다. 심각도별 지적 사항, 영향을 받는 부재, 확인해야 할 가정을 알려 줍니다.',
     'landingAi.aiPt4': '해석기 경고를 설명하고 결과에 관한 질문에 답합니다.',
+    'landingAi.aiPt5': "DXF 건축 평면도를 읽고 그 위에 구조를 제안합니다: 기둥 그리드, 보, 슬래브, 계단, 엘리베이터 코어.",
     'landingAi.aiStatus': '패널은 이미 편집기에 들어 있으며, 브라우저에만 저장되는 본인의 Anthropic(Claude) 또는 OpenAI 키로 작동합니다. Stabileo 자체 AI 서비스는 이후에 제공됩니다.',
     'landingAi.shotAiTitle': 'AI가 변경을 제안하고, 적용은 사용자가 합니다',
     'landingAi.shotAiAlt': 'Stabileo AI 패널: 일상 언어로 입력한 요청과, 적용 전에 AI가 제안하는 변경 사항입니다.',
