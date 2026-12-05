@@ -355,7 +355,8 @@ export interface SteelSlendernessResult {
 }
 
 export interface SteelInteractionResult {
-  equation: 'H1-1a' | 'H1-1b';
+  /** H1-1a/b, or H2 for a single angle (principal axes). */
+  equation: 'H1-1a' | 'H1-1b' | 'H2';
   value: number;   // <= 1.0 verifica
   ratio: number;
   status: SteelStatus;
@@ -672,7 +673,7 @@ function slendernessOf(c: EngineCheck): SteelSlendernessResult {
 }
 
 function interactionOf(c: EngineCheck): SteelInteractionResult {
-  const equation = c.clause === 'H.1.1a' || c.clause === 'H1-1a' ? 'H1-1a' : 'H1-1b';
+  const equation = c.clause === 'H.2' || c.clause === 'H2' ? 'H2' : c.clause === 'H.1.1a' || c.clause === 'H1-1a' ? 'H1-1a' : 'H1-1b';
   return { equation, value: c.ratio, ...common(c) };
 }
 

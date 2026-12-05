@@ -135,8 +135,8 @@ export function steelCheckRows(v: SteelVerification, spec: SteelSpec = 'cirsoc30
   }
   if (v.interaction) {
     out.push({
-      code, edition, clause: v.interaction.equation, title: 'Axial and flexure', titleKey: us ? 'steelSheet.check.interaction' : 'check.steel.H1',
-      formula: v.interaction.equation === 'H1-1a' ? 'Pu/φPn + 8/9·(Mux/φMnx + Muy/φMny) ≤ 1' : 'Pu/2φPn + (Mux/φMnx + Muy/φMny) ≤ 1',
+      code, edition, clause: v.interaction.equation === 'H2' ? (us ? 'H2' : 'H.2') : v.interaction.equation, title: 'Axial and flexure', titleKey: us ? 'steelSheet.check.interaction' : 'check.steel.H1',
+      formula: v.interaction.equation === 'H2' ? 'Pu/φPn + Mw/φMnw + Mz/φMnz ≤ 1' : v.interaction.equation === 'H1-1a' ? 'Pu/φPn + 8/9·(Mux/φMnx + Muy/φMny) ≤ 1' : 'Pu/2φPn + (Mux/φMnx + Muy/φMny) ≤ 1',
       inputs: [], ...judged(v.interaction), ...working(v.interaction),
       ...(g?.interaction ? { combination: g.interaction.comboName, location: `t = ${g.interaction.t.toFixed(3)}` } : {}),
     });

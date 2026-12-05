@@ -485,7 +485,9 @@ fn double_angle_refusals_by_name() {
     assert!(f.not_evaluated.is_none(), "F.9 reads a double angle in its plane of symmetry");
     assert_eq!(f.clause, "F.9");
     let w = check_flexure(&double_angle(json!({})), 1.0, false);
-    assert_eq!(w.not_evaluated.unwrap().key, "c301.refuse.f9Weak");
+    assert!(w.not_evaluated.is_none(), "out of its plane, each angle is read as a single angle");
+    assert_eq!(w.clause, "F.10");
+    assert!(w.steps.iter().any(|m| m.key == "c301.f.doubleAngleWeak"));
 }
 
 // ───────────── Certified evaluation ─────────────
@@ -918,5 +920,28 @@ fn f10_equal_leg_angle_and_h2_with_axial_force() {
     let unequal = member(json!({"shape": "L", "A": 0.0, "Iz": 0.0, "Iy": 0.0, "h": 0.1, "b": 0.075, "tw": t, "tf": t, "L": 2.5, "Lb": 2.5,
         "angle": {"legLong": 0.1, "legShort": 0.075, "t": t, "endCondition": "concentric"}}));
     let fu = check_flexure(&unequal, 0.5, true);
-    assert_eq!(fu.not_evaluated.as_ref().unwrap().key, "c301.refuse.f10Unequal");
+    assert!(fu.not_evaluated.is_none(), "an unequal-leg angle is read on its principal axes");
+    assert!(fu.steps.iter().any(|m| m.key == "c301.f.angleBetaW"));
+    assert!(fu.steps.iter().any(|m| m.key == "c301.f.angleResolved"));
+}
+
+#[test]
+fn cirsoc_reads_an_unequal_leg_angle_on_its_principal_axes_as_aisc_does() {
+    // F.10.5 (4.9·E·Iz·Cb/L²·(√(βw² + 0.052·(L·t/rz)²) + βw)) is F10-4 written another way, and the
+    // F.10.2/F.10.3 branches match F10-2/F10-3 here: the two strengths agree to their rounding.
+    let inch: f64 = 0.0254;
+    let angle = |spec: Option<&str>| {
+        let mut j = json!({"shape": "L", "Fy": 344.7, "E": 199_948.0, "A": 5.80 * inch * inch, "Iz": 38.6 * inch.powi(4), "Iy": 6.75 * inch.powi(4),
+            "h": 8.0 * inch, "b": 4.0 * inch, "tw": 0.5 * inch, "tf": 0.5 * inch, "L": 60.0 * inch, "Lb": 60.0 * inch, "Cb": 1.0,
+            "angle": {"legLong": 8.0 * inch, "legShort": 4.0 * inch, "t": 0.5 * inch, "area": 5.80 * inch * inch, "iParLong": 6.75 * inch.powi(4), "iParShort": 38.6 * inch.powi(4), "endCondition": "concentric"}});
+        if let Some(s) = spec { j["spec"] = json!(s); }
+        member(j)
+    };
+    let (cw, cz, _) = angle_principal_strengths(&angle(None)).unwrap();
+    let (aw, az, _) = angle_principal_strengths(&angle(Some("aisc360-22"))).unwrap();
+    published(cw, aw, 0.01);
+    published(cz, az, 0.001);
+    let r = check_flexure(&angle(None), 1.0, true);
+    assert!(r.not_evaluated.is_none());
+    assert!(r.steps.iter().any(|m| m.key == "c301.f.angleBetaW"));
 }

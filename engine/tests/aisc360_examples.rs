@@ -229,3 +229,77 @@ fn h1b_w14x99_compression_with_bending_about_both_axes() {
     let h = check_interaction(&m, 400.0 * KIP, 250.0 * KIP_FT, 80.0 * KIP_FT);
     published(h.ratio, 0.929, 0.004);
 }
+
+/// L8×4×½ (Manual Table 1-7, Database v16.0): A = 5.80 in², Ix = 38.6 in⁴ (parallel to the short
+/// leg), Iy = 6.75 in⁴, rz = 0.863 in, tan α = 0.266.
+fn l8x4(lb_in: f64) -> Cirsoc301MemberData {
+    let (bl, bs, t) = (8.0 * IN, 4.0 * IN, 0.5 * IN);
+    aisc(json!({"shape": "L", "A": in2(5.80), "Iz": in4(38.6), "Iy": in4(6.75), "h": bl, "b": bs, "tw": t, "tf": t,
+        "L": lb_in * IN, "Lb": lb_in * IN, "Cb": 1.0,
+        "angle": {"legLong": bl, "legShort": bs, "t": t, "area": in2(5.80), "iParLong": in4(6.75), "iParShort": in4(38.6), "endCondition": "concentric"}}))
+}
+
+#[test]
+fn e14b_unequal_leg_angle_about_its_principal_axes_with_beta_w() {
+    // βw = 5.48 in taken negative (the long leg's toe compressed): Mcr = 712 kip-in, F10-2 Mnw = 417;
+    // yielding at the long toe 599, its leg buckling 514; z axis yielding 137: φMnw = 375,
+    // φMnz = 123 kip-in. The engine reads sharp corners (Sw 1 %, Sz 3 % under the Manual's, which
+    // carry the fillets), so it lands a little under the printed strengths, never over.
+    let (phi_w, phi_z, theta) = angle_principal_strengths(&l8x4(60.0)).unwrap();
+    let kip_in = KIP * IN;
+    for (actual, printed) in [(phi_w / kip_in, 375.0), (phi_z / kip_in, 123.0)] {
+        published(actual, printed, 0.04);
+        assert!(actual <= printed * 1.005, "{actual} reads above the printed {printed}");
+    }
+    assert!((theta.tan().abs() - 0.266).abs() < 0.005, "tan α = {}", theta.tan());
+}
+
+#[test]
+fn an_unequal_leg_angle_about_a_geometric_axis_is_read_on_its_principal_axes() {
+    let m = l8x4(60.0);
+    let (pw, pz, th) = angle_principal_strengths(&m).unwrap();
+    let strong = check_flexure(&m, 1.0, true);
+    let weak = check_flexure(&m, 1.0, false);
+    assert!(strong.not_evaluated.is_none() && weak.not_evaluated.is_none());
+    assert!((strong.capacity - 1.0 / (th.cos().abs() / pw + th.sin().abs() / pz)).abs() < 1e-9 * strong.capacity);
+    assert!((weak.capacity - 1.0 / (th.sin().abs() / pw + th.cos().abs() / pz)).abs() < 1e-9 * weak.capacity);
+    let r = check_member(&m, &Cirsoc301DesignForces { element_id: 0, nu: 0.0, mu_strong: 4.0, mu_weak: 1.0, vu: 0.0 });
+    let h2 = r.interaction.unwrap();
+    let expected = (4.0 * th.cos().abs() + th.sin().abs()) / pw + (4.0 * th.sin().abs() + th.cos().abs()) / pz;
+    assert!((h2.ratio - expected).abs() < 1e-9, "H2 {} against {expected}", h2.ratio);
+    assert_eq!(h2.clause, "H2");
+}
+
+#[test]
+fn a_tee_about_its_axis_of_symmetry_is_read_elastically_where_its_flange_is_compact() {
+    // WT5×6: bf/2tf = 9.43. At Fy = 50 ksi λp = 9.15: noncompact, not evaluated. At Fy = 36 ksi
+    // λp = 10.8: Mn = Fy·Sy = 36 × 1.09/1.98 = 19.8 kip-in.
+    let wt = |fy: f64| aisc(json!({"shape": "T", "Fy": fy * KSI, "A": in2(1.77), "Iz": in4(4.35), "Iy": in4(1.09),
+        "h": 4.94 * IN, "b": 3.96 * IN, "tw": 0.190 * IN, "tf": 0.210 * IN, "Zx": in3(2.20), "J": in4(0.0275), "L": 1.0, "Lb": 0.0}));
+    let slender = check_flexure(&wt(50.0), 1.0, false);
+    assert!(slender.not_evaluated.as_ref().unwrap().key.ends_with("refuse.teeWeakFlange"));
+    let compact = check_flexure(&wt(36.0), 1.0, false);
+    assert!(compact.not_evaluated.is_none());
+    assert_eq!(compact.clause, "F12");
+    published(compact.capacity / (KIP * IN), 0.90 * 36.0 * 1.09 / (3.96 / 2.0), 0.002);
+    // WT6×26.5: bf = 10.0 > d = 6.03, its axis of symmetry is the major one.
+    let wide = aisc(json!({"shape": "T", "Fy": 36.0 * KSI, "A": in2(7.78), "Iz": in4(17.7), "Iy": in4(47.9),
+        "h": 6.03 * IN, "b": 10.0 * IN, "tw": 0.345 * IN, "tf": 0.575 * IN, "L": 1.0, "Lb": 0.0}));
+    assert!(check_flexure(&wide, 1.0, false).not_evaluated.as_ref().unwrap().key.ends_with("refuse.teeWeakMajor"));
+}
+
+#[test]
+fn a_double_angle_about_its_axis_of_symmetry_is_two_single_angles_with_half_the_moment() {
+    let (bl, bs, t) = (6.0 * IN, 4.0 * IN, 0.375 * IN);
+    for back in ["long", "short"] {
+        let pair = aisc(json!({"shape": "2L", "A": in2(2.0 * 3.61), "Iz": in4(2.0 * 13.0), "Iy": in4(2.0 * 4.69), "h": bl, "b": 2.0 * bs, "tw": 2.0 * t, "tf": t,
+            "L": 8.0 * 0.3048, "Lb": 8.0 * 0.3048, "Cb": 1.0,
+            "angle": {"legLong": bl, "legShort": bs, "t": t, "area": in2(3.61), "iParLong": in4(4.69), "iParShort": in4(13.0), "backToBack": back, "gap": 0.375 * IN, "connector": "welded", "connectorSpacing": 2.0 * 0.3048}}));
+        let (pw, pz, th) = angle_principal_strengths(&pair).unwrap();
+        let (cw, cz) = if back == "long" { (th.sin().abs(), th.cos().abs()) } else { (th.cos().abs(), th.sin().abs()) };
+        let r = check_flexure(&pair, 1.0, false);
+        assert!(r.not_evaluated.is_none(), "{back}: {:?}", r.not_evaluated);
+        assert_eq!(r.clause, "F10");
+        assert!((r.capacity - 2.0 / (cw / pw + cz / pz)).abs() < 1e-9 * r.capacity, "{back}");
+    }
+}

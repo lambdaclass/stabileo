@@ -2122,7 +2122,7 @@ fn angle_ltb<T: Real>(m: &Cirsoc301MemberData, mcr: T, my: T) -> T {
 /// §F.10 / AISC F10: an equal-leg single angle bent about a geometric axis with no lateral-torsional
 /// restraint (F.10.2(3.a), F10.2(b)(ii)). The toe that is compressed is not known, so the yielding
 /// of a toe in tension and the buckling of a toe in compression are both read.
-fn single_angle_flexure<T: Real>(m: &Cirsoc301MemberData, st: &mut Steps) -> Result<FlexureCap<T>, (Refusal, &'static str)> {
+fn single_angle_flexure<T: Real>(m: &Cirsoc301MemberData, strong: bool, st: &mut Steps) -> Result<FlexureCap<T>, (Refusal, &'static str)> {
     let us = aisc(m);
     let clause = if us { "F10" } else { "F.10" };
     let Some(ang) = &m.angle else { return Err((refuse("angleData", &[]), clause)) };
@@ -2131,7 +2131,8 @@ fn single_angle_flexure<T: Real>(m: &Cirsoc301MemberData, st: &mut Steps) -> Res
         return Err((refuse("angleData", &[]), clause));
     }
     if (bl - bs).abs() > 1e-9 * bl {
-        return Err((refuse("f10Unequal", &[]), clause));
+        // The strong geometric axis is the one parallel to the short leg.
+        return resolved_angle_flexure(m, !strong, 1.0, clause, st);
     }
     let (fy, e) = (m.fy, m.e);
     let (p, _) = angle_section(ang);
@@ -2163,45 +2164,174 @@ fn single_angle_flexure<T: Real>(m: &Cirsoc301MemberData, st: &mut Steps) -> Res
     Ok(FlexureCap { phi_mn: lit::<T>(PHI_B) * mn, mp: lit::<T>(1.5) * my, mn, lp: 0.0, lr: 0.0, clause })
 }
 
-/// The design strengths of an equal-leg single angle about its principal axes, kN·m: (φMnw about
-/// the major axis — the axis of symmetry — and φMnz about the minor one), for H.2.
-fn angle_principal<T: Real>(m: &Cirsoc301MemberData, st: &mut Steps) -> Result<(T, T), Refusal> {
+/// An angle about its principal axes, from its legs and thickness with sharp corners (mm), its
+/// inertias scaled as [`angle_section`] scales them: the major axis at `theta` from the geometric
+/// axis parallel to the short leg, the smallest section moduli over the corners, each toe's leg
+/// slenderness and moduli `(b/t, Sw, Sz)`, and |βw| (AISC Commentary F10), mm.
+struct AnglePrincipal {
+    theta: f64,
+    area: f64,
+    iw: f64,
+    iz: f64,
+    sw: f64,
+    sz: f64,
+    toes: [(f64, f64, f64); 2],
+    beta_w: f64,
+}
+
+fn angle_principal_geometry(ang: &AngleData) -> AnglePrincipal {
+    let (bl, bs, t) = (ang.leg_long * 1000.0, ang.leg_short * 1000.0, ang.t * 1000.0);
+    let (p, _) = angle_section(ang);
+    let k = p.i_major / angle_props(ang.leg_long, ang.leg_short, ang.t).i_major;
+    let rects = [(0.0, t, 0.0, bl), (t, bs, 0.0, t)];
+    let area: f64 = rects.iter().map(|(x0, x1, y0, y1)| (x1 - x0) * (y1 - y0)).sum();
+    let xc = rects.iter().map(|(x0, x1, y0, y1)| (x1 - x0) * (y1 - y0) * (x0 + x1) / 2.0).sum::<f64>() / area;
+    let yc = rects.iter().map(|(x0, x1, y0, y1)| (x1 - x0) * (y1 - y0) * (y0 + y1) / 2.0).sum::<f64>() / area;
+    // Two Gauss points a side integrate a cubic over a rectangle exactly.
+    let integ = |f: &dyn Fn(f64, f64) -> f64| -> f64 {
+        let g = 1.0 / 3f64.sqrt();
+        let mut sum = 0.0;
+        for (x0, x1, y0, y1) in rects {
+            let (xm, ym, hx, hy) = ((x0 + x1) / 2.0, (y0 + y1) / 2.0, (x1 - x0) / 2.0, (y1 - y0) / 2.0);
+            for a in [-g, g] {
+                for b in [-g, g] {
+                    sum += f(xm + a * hx - xc, ym + b * hy - yc) * (x1 - x0) * (y1 - y0) / 4.0;
+                }
+            }
+        }
+        sum
+    };
+    let (ixx, iyy, ixy) = (integ(&|_, y| y * y), integ(&|x, _| x * x), integ(&|x, y| x * y));
+    let theta = 0.5 * (-2.0 * ixy).atan2(ixx - iyy);
+    let (c, sn) = (theta.cos(), theta.sin());
+    let w = move |x: f64, y: f64| x * c + y * sn;
+    let z = move |x: f64, y: f64| -x * sn + y * c;
+    let iw0 = integ(&|x, y| z(x, y).powi(2));
+    let iz0 = integ(&|x, y| w(x, y).powi(2));
+    let z0 = z(t / 2.0 - xc, t / 2.0 - yc);
+    let beta_w = (integ(&|x, y| z(x, y) * (w(x, y).powi(2) + z(x, y).powi(2))) / iw0 - 2.0 * z0).abs();
+    let (iw, iz) = (k * iw0, k * iz0);
+    let reach = |pts: &[(f64, f64)]| {
+        let zm = pts.iter().map(|&(x, y)| z(x - xc, y - yc).abs()).fold(0.0, f64::max);
+        let wm = pts.iter().map(|&(x, y)| w(x - xc, y - yc).abs()).fold(0.0, f64::max);
+        (iw / zm, iz / wm)
+    };
+    let (sw, sz) = reach(&[(0.0, 0.0), (bs, 0.0), (bs, t), (t, t), (t, bl), (0.0, bl)]);
+    let (lw, lz) = reach(&[(0.0, bl), (t, bl)]);
+    let (shw, shz) = reach(&[(bs, 0.0), (bs, t)]);
+    AnglePrincipal { theta, area: p.area * 1e6, iw, iz, sw, sz, toes: [(bl / t, lw, lz), (bs / t, shw, shz)], beta_w }
+}
+
+/// The design strengths of a single angle about its principal axes, kN·m, and the major axis's
+/// angle from the geometric axis parallel to the short leg: (φMnw, φMnz, θ), for H.2. The toe in
+/// compression is not known, so each limit state is read at the worse toe and βw with the sign that
+/// lowers Mcr.
+fn angle_principal<T: Real>(m: &Cirsoc301MemberData, st: &mut Steps) -> Result<(T, T, f64), Refusal> {
     let us = aisc(m);
     let ang = m.angle.as_ref().ok_or_else(|| refuse("angleData", &[]))?;
     let (bl, bs, t) = (ang.leg_long, ang.leg_short, ang.t);
-    if (bl - bs).abs() > 1e-9 * bl {
-        return Err(refuse("f10Unequal", &[]));
+    if !(bl > 0.0 && bs > 0.0 && t > 0.0 && 2.0 * t < bs) {
+        return Err(refuse("angleData", &[]));
     }
+    let equal = (bl - bs).abs() <= 1e-9 * bl;
     let (fy, e) = (m.fy, m.e);
-    let (p, _) = angle_section(ang);
+    let g = angle_principal_geometry(ang);
     let (b, tm) = (bl * 1000.0, t * 1000.0);
-    let c = centroid_from_back(bl, bs, t, true) * 1000.0;
-    let (iw, iz) = (p.i_major * 1e12, p.i_minor * 1e12);
-    let sw = iw / (b / std::f64::consts::SQRT_2);
-    let sz_heel = iz / (std::f64::consts::SQRT_2 * c);
-    let sz_toe = iz / ((b + tm - 2.0 * c) / std::f64::consts::SQRT_2);
     let fyt: T = ex(fy);
-    let myw = fyt * ex::<T>(sw).dv(lit(1e6));
-    let myz = fyt * ex::<T>(sz_heel.min(sz_toe)).dv(lit(1e6));
+    let myw = fyt * ex::<T>(g.sw).dv(lit(1e6));
+    let myz = fyt * ex::<T>(g.sz).dv(lit(1e6));
     let mut mw = lit::<T>(1.5) * myw;
     let lb = m.lb * 1000.0;
     if lb > 0.0 {
         let cb = m.cb.unwrap_or(1.0).min(1.5);
-        let a = p.area * 1e6;
-        let rz = (iz / a).sqrt();
-        let mcr = if us { 9.0 * e * a * rz * tm * cb / (8.0 * lb) } else { 0.46 * e * b * b * tm * tm * cb / lb } / 1e6;
+        let rz = (g.iz / g.area).sqrt();
+        let bw = if equal { 0.0 } else { -g.beta_w };
+        let mcr = if us {
+            let x = 4.4 * bw * rz / (lb * tm);
+            9.0 * e * g.area * rz * tm * cb / (8.0 * lb) * ((1.0 + x * x).sqrt() + x)
+        } else if equal {
+            0.46 * e * b * b * tm * tm * cb / lb
+        } else {
+            4.9 * e * g.iz * cb / (lb * lb) * ((bw * bw + 0.052 * (lb * tm / rz).powi(2)).sqrt() + bw)
+        } / 1e6;
+        if !equal {
+            st.push("f.angleBetaW", &[("bw", n(g.beta_w, 1))]);
+        }
         mw = mw.min(angle_ltb::<T>(m, ex(mcr), myw));
-        st.push("f.anglePrincipalLtb", &[("Mcr", n(mcr, 3)), ("Mn", n(mw.mid(), 3)), ("eq", s(if us { "F10-4" } else { "F.10.4" }))]);
+        st.push("f.anglePrincipalLtb", &[("Mcr", n(mcr, 3)), ("Mn", n(mw.mid(), 3)), ("eq", s(if us { "F10-4" } else if equal { "F.10.4" } else { "F.10.5" }))]);
     }
-    if let Some(v) = leg_buckling::<T>(m, b / tm, sw, st) {
-        mw = mw.min(v);
+    let toes = if equal { &g.toes[..1] } else { &g.toes[..] };
+    for &(bt, sw_toe, _) in toes {
+        if let Some(v) = leg_buckling::<T>(m, bt, sw_toe, st) {
+            mw = mw.min(v);
+        }
     }
     let mut mz = lit::<T>(1.5) * myz;
-    if let Some(v) = leg_buckling::<T>(m, b / tm, sz_toe, st) {
-        mz = mz.min(v);
+    for &(bt, _, sz_toe) in toes {
+        if let Some(v) = leg_buckling::<T>(m, bt, sz_toe, st) {
+            mz = mz.min(v);
+        }
     }
-    st.push("f.anglePrincipal", &[("Iw", n(iw, 0)), ("Iz", n(iz, 0)), ("Sw", n(sw, 0)), ("Sz", n(sz_heel.min(sz_toe), 0)), ("Mnw", n(mw.mid(), 3)), ("Mnz", n(mz.mid(), 3))]);
-    Ok((lit::<T>(PHI_B) * mw, lit::<T>(PHI_B) * mz))
+    st.push("f.anglePrincipal", &[("theta", n(g.theta.to_degrees().abs(), 1)), ("Iw", n(g.iw, 0)), ("Iz", n(g.iz, 0)), ("Sw", n(g.sw, 0)), ("Sz", n(g.sz, 0)), ("Mnw", n(mw.mid(), 3)), ("Mnz", n(mz.mid(), 3))]);
+    Ok((lit::<T>(PHI_B) * mw, lit::<T>(PHI_B) * mz, g.theta))
+}
+
+/// The principal strengths of an angle, f64, for a caller outside the checker: (φMnw, φMnz, θ).
+pub fn angle_principal_strengths(m: &Cirsoc301MemberData) -> Result<(f64, f64, f64), Refusal> {
+    let mut st = Steps::new(false);
+    angle_principal::<f64>(m, &mut st)
+}
+
+/// A moment about one geometric axis of an angle (`parallel_to_long`: the axis parallel to its long
+/// leg), shared by `count` angles side by side without composite action, read on the principal
+/// axes by H.2 with no axial force: Mw = M·|cos|, Mz = M·|sin| of the angle between that axis and
+/// the major one, so φMn = count / (cw/φMnw + cz/φMnz).
+fn resolved_angle_flexure<T: Real>(m: &Cirsoc301MemberData, parallel_to_long: bool, count: f64, clause: &'static str, st: &mut Steps) -> Result<FlexureCap<T>, (Refusal, &'static str)> {
+    let (pw, pz, th) = angle_principal::<T>(m, st).map_err(|r| (r, clause))?;
+    let (cw, cz) = if parallel_to_long { (th.sin().abs(), th.cos().abs()) } else { (th.cos().abs(), th.sin().abs()) };
+    let one = q(lit::<T>(1.0), q(ex::<T>(cw), pw) + q(ex::<T>(cz), pz));
+    let phi_mn = lit::<T>(count) * one;
+    st.push(if count > 1.0 { "f.doubleAngleWeak" } else { "f.angleResolved" }, &[("cw", n(cw, 3)), ("cz", n(cz, 3)), ("phiMnw", n(pw.mid(), 3)), ("phiMnz", n(pz.mid(), 3)), ("one", n(one.mid(), 3)), ("phiMn", n(phi_mn.mid(), 3))]);
+    let mn = q(phi_mn, lit::<T>(PHI_B));
+    Ok(FlexureCap { phi_mn, mp: mn, mn, lp: 0.0, lr: 0.0, clause })
+}
+
+/// A double angle bent about its axis of symmetry: each angle as a single angle (§F.10) about its
+/// own axis parallel to the web leg, with half the moment and no composite action.
+fn double_angle_weak_flexure<T: Real>(m: &Cirsoc301MemberData, st: &mut Steps) -> Result<FlexureCap<T>, (Refusal, &'static str)> {
+    let clause = if aisc(m) { "F10" } else { "F.10" };
+    let Some(ang) = &m.angle else { return Err((refuse("angleData", &[]), clause)) };
+    let long_back = ang.back_to_back.as_deref().unwrap_or("long") == "long";
+    resolved_angle_flexure(m, long_back, 2.0, clause, st)
+}
+
+/// A tee bent about its axis of symmetry, out of the plane §F.9 covers: the elastic moment Fy·Sy of
+/// §F.12, read only where that axis is the minor one (no lateral-torsional buckling) and the flange
+/// is compact in flexure (Table B.4.1b), so that local buckling does not lower it.
+fn tee_weak_flexure<T: Real>(m: &Cirsoc301MemberData, st: &mut Steps) -> Result<FlexureCap<T>, (Refusal, &'static str)> {
+    let us = aisc(m);
+    let clause = if us { "F12" } else { "F.12" };
+    let (d, bf, tf, tw) = (m.h * 1000.0, m.b * 1000.0, m.tf * 1000.0, m.tw * 1000.0);
+    if !(d > tf && bf > 0.0 && tf > 0.0 && tw > 0.0) {
+        return Err((refuse("boxGeometry", &[]), clause));
+    }
+    let (af, aw) = (bf * tf, (d - tf) * tw);
+    let ybar = (af * tf / 2.0 + aw * (tf + (d - tf) / 2.0)) / (af + aw);
+    let ix = bf * tf.powi(3) / 12.0 + af * (ybar - tf / 2.0).powi(2) + tw * (d - tf).powi(3) / 12.0 + aw * (tf + (d - tf) / 2.0 - ybar).powi(2);
+    let iy = tf * bf.powi(3) / 12.0 + (d - tf) * tw.powi(3) / 12.0;
+    if iy >= ix {
+        return Err((refuse("teeWeakMajor", &[]), clause));
+    }
+    let lam = bf / (2.0 * tf);
+    let lp = 0.38 * (m.e / m.fy).sqrt();
+    if lam > lp {
+        return Err((refuse("teeWeakFlange", &[("lam", n(lam, 2)), ("lamP", n(lp, 2))]), clause));
+    }
+    let sy = m.sy.map(|v| v * 1e9).unwrap_or(m.i_weak * 1e12 / (bf / 2.0));
+    let mn = ex::<T>(m.fy) * ex::<T>(sy).dv(lit(1e6));
+    st.push("f.teeWeak", &[("lam", n(lam, 2)), ("lamP", n(lp, 2)), ("Sy", n(sy, 0)), ("Mn", n(mn.mid(), 3))]);
+    st.push("f.governs", &[("clause", s(clause)), ("name", s("yielding")), ("Mn", n(mn.mid(), 3))]);
+    Ok(FlexureCap { phi_mn: lit::<T>(PHI_B) * mn, mp: mn, mn, lp: 0.0, lr: 0.0, clause })
 }
 
 /// §F.9 / AISC F9: a tee (stem `d − tf`, flange `bf × tf`) or a double angle read as one (web legs
@@ -2341,9 +2471,9 @@ pub fn flexure_capacity<T: Real>(m: &Cirsoc301MemberData, strong: bool, st: &mut
         Some(sh @ (Shape::Rhs | Shape::Box)) => box_flexure(m, sh, strong, st),
         Some(Shape::Chs) => round_tube_flexure(m, st),
         Some(Shape::Solid) => solid_flexure(m, strong, st),
-        Some(Shape::SingleAngle) => single_angle_flexure(m, st),
-        Some(Shape::DoubleAngle) => if strong { tee_flexure(m, true, st) } else { Err((refuse("f9Weak", &[]), if aisc(m) { "F9" } else { "F.9" })) },
-        Some(Shape::T) => if strong { tee_flexure(m, false, st) } else { Err((refuse("f9Weak", &[]), if aisc(m) { "F9" } else { "F.9" })) },
+        Some(Shape::SingleAngle) => single_angle_flexure(m, strong, st),
+        Some(Shape::DoubleAngle) => if strong { tee_flexure(m, true, st) } else { double_angle_weak_flexure(m, st) },
+        Some(Shape::T) => if strong { tee_flexure(m, false, st) } else { tee_weak_flexure(m, st) },
         Some(_) => Err((refuse("fShape", &[("shape", s(shape_name(m)))]), "F")),
         None => Err((unknown_shape(m), "F")),
     }
@@ -2636,12 +2766,13 @@ fn check_interaction_t(m: &Cirsoc301MemberData, nu: f64, mux: f64, muy: f64, tra
 }
 
 /// §H.2 / AISC H2 for a single angle: the axial ratio plus each principal-axis moment over its
-/// strength. The geometric moments are resolved onto the principal axes at 45° with their signs
-/// unknown, |Mw|, |Mz| ≤ (|Mx| + |My|)/√2, and the three ratios are summed in absolute value: the
-/// largest of the signed sums H.2 asks for at the section's points is never above that.
+/// strength. The geometric moments are resolved onto the principal axes with their signs unknown,
+/// |Mw| ≤ |Mx|·|cos θ| + |My|·|sin θ| and |Mz| ≤ |Mx|·|sin θ| + |My|·|cos θ|, and the three ratios
+/// are summed in absolute value: the largest of the signed sums H.2 asks for at the section's points
+/// is never above that.
 fn single_angle_h2(m: &Cirsoc301MemberData, nu: f64, mux: f64, muy: f64, ar: f64, phi_pn: f64, mut st: Steps) -> CheckOutcome {
     let clause = if aisc(m) { "H2" } else { "H.2" };
-    let (phi_w, phi_z) = match angle_principal::<f64>(m, &mut st) {
+    let (phi_w, phi_z, th) = match angle_principal::<f64>(m, &mut st) {
         Ok(v) => v,
         Err(r) => {
             let mut o = refused_outcome(1.0, 0.0, clause, r, st.list);
@@ -2649,11 +2780,14 @@ fn single_angle_h2(m: &Cirsoc301MemberData, nu: f64, mux: f64, muy: f64, ar: f64
             return o;
         }
     };
-    let mp = (mux.abs() + muy.abs()) / std::f64::consts::SQRT_2;
-    let rw = ratio_of(mp, phi_w);
-    let rz = ratio_of(mp, phi_z);
+    // The strong geometric axis is the one parallel to the short leg, at θ from the major axis.
+    let (c, sn) = (th.cos().abs(), th.sin().abs());
+    let mw = mux.abs() * c + muy.abs() * sn;
+    let mz = mux.abs() * sn + muy.abs() * c;
+    let rw = ratio_of(mw, phi_w);
+    let rz = ratio_of(mz, phi_z);
     let value = ar + rw + rz;
-    st.push("h.h2Angle", &[("Pu", n(nu.abs(), 2)), ("phiPn", n(phi_pn, 2)), ("M", n(mp, 3)), ("phiMnw", n(phi_w, 3)), ("phiMnz", n(phi_z, 3)), ("value", n(value, 3))]);
+    st.push("h.h2Angle", &[("Pu", n(nu.abs(), 2)), ("phiPn", n(phi_pn, 2)), ("Mw", n(mw, 3)), ("Mz", n(mz, 3)), ("phiMnw", n(phi_w, 3)), ("phiMnz", n(phi_z, 3)), ("value", n(value, 3))]);
     st.push(if value <= 1.0 { "h.ok" } else { "h.fail" }, &[("value", n(value, 3))]);
     CheckOutcome {
         demand: value,
