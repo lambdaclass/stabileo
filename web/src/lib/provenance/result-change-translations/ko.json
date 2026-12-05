@@ -1746,5 +1746,173 @@
   "f62-ih-missing-properties": {
     "title": "F.6 I/H 보고서의 약축 성질 누락",
     "explanation": "F.6 보고서를 다시 여십시오. 약축 단면계수를 사용할 수 없으면 보고서를 사용하기 전에 목록에 나온 누락된 단면 성질을 확인하십시오."
+  },
+  "ambiguous-panel-snow": {
+    "title": "지붕 경사가 확정되지 않은 패널의 적설",
+    "explanation": "재하된 패널 위의 지붕면을 결정할 수 없으면 적설 자동 생성이 중단됩니다. 경사 지붕면에 부분적으로 덮인 패널에 대해 이전 적설 케이스를 검토하세요."
+  },
+  "asce-mean-roof-height": {
+    "title": "평균 지붕 높이에서의 ASCE 풍압",
+    "explanation": "경사 지붕의 ASCE 풍하중 케이스를 다시 생성하세요. 기준 풍압은 이제 기저부로부터 처마 높이와 정점 높이의 평균을 사용합니다."
+  },
+  "asce-roof-minimum-snow": {
+    "title": "ASCE 지붕 최소 적설",
+    "explanation": "지붕 적설을 다시 생성하고 조합을 다시 실행하세요. 최소 압력은 경사 지붕에서는 면의 전체 경사를, 곡면 지붕에서는 처마에서 정점까지의 현을 사용합니다."
+  },
+  "asce-seismic-system-eligibility": {
+    "title": "ASCE 지진력 저항 시스템 적용 가능성",
+    "explanation": "지진력 저항 시스템, 범주, 높이를 표 12.2-1에 대해 확인하고 미국 지진 케이스를 다시 생성하세요."
+  },
+  "beam-member-minimum": {
+    "title": "부재 전체의 보 최소 철근",
+    "explanation": "저장된 보 철근을 다시 검토하세요. 저감된 최소 철근은 부재의 모든 단면에서 여유 철근을 요구합니다."
+  },
+  "column-end-zone-limits": {
+    "title": "기둥 단부 구간 치수",
+    "explanation": "단부 띠철근을 조밀하게 한 기둥을 다시 생성하세요. 반올림으로 필요한 구간이 짧아지거나 허용 간격이 커질 수 있었습니다."
+  },
+  "common-stair-occupancy": {
+    "title": "계단 공통 용도",
+    "explanation": "계단 결과를 사용하기 전에 각 경사부와 계단참의 활하중을 검증하고 디딤면 집중하중을 확인하세요."
+  },
+  "ec-empirical-period-height": {
+    "title": "Eurocode 경험식 주기의 높이 범위",
+    "explanation": "건물 전체 높이를 검토하세요. 40 m를 넘으면 별도로 구한 주기를 입력하고 지진 케이스를 다시 생성하세요."
+  },
+  "ec-facade-wind-strips": {
+    "title": "Eurocode 레벨별 파사드 풍력",
+    "explanation": "기저부 분담면적과 각 풍상측 띠의 기준 높이를 포함하도록 풍하중 케이스를 다시 생성하세요."
+  },
+  "ec-roof-snow-arrangements": {
+    "title": "마주 보는 지붕면의 Eurocode 적설",
+    "explanation": "적설을 다시 생성하고, 완경사 지붕과 양쪽 면에서 하중을 받는 보에 대해 두 비대칭 배치를 모두 확인하세요."
+  },
+  "ec-shell-roof-snow": {
+    "title": "쉘로 지지되는 지붕의 Eurocode 적설",
+    "explanation": "노출된 쉘 지붕의 적설 범위와 지진 질량을 확인하세요. 해석에 의존하기 전에 지붕 적설을 명시적으로 정의하세요."
+  },
+  "ec2-column-net-section": {
+    "title": "철근이 차지하는 콘크리트를 고려한 EC2 기둥 강도",
+    "explanation": "EC2 기둥을 다시 검토하세요. 이전 압축 블록은 철근이 차지하는 부분의 콘크리트를 산입하여 강도를 과대평가할 수 있었습니다. 비대칭 철근망은 양방향 휨을 모두 확인하세요."
+  },
+  "ec2-high-strength-ductility": {
+    "title": "고강도 Eurocode 2 휨",
+    "explanation": "C50/60보다 강한 보와 슬래브에 대해 선택한 국가 부속서로 중립축 깊이와 배근을 다시 검토하세요."
+  },
+  "eurocode-quasi-permanent": {
+    "title": "준영구 조합에서의 유리한 작용",
+    "explanation": "사용성 조합을 다시 생성하세요. 이전에는 유리하게 작용하는 활하중이나 적설하중이 불리한 응답을 가릴 수 있었습니다."
+  },
+  "family-seismic-mass-centre": {
+    "title": "층 질량 중심에서의 지진력",
+    "explanation": "ASCE, EN, 튀르키예 정적 지진 케이스를 다시 생성하세요. 직교 방향 재하와 양쪽 우발 편심을 포함하여 영구 설비와 지정한 집중 질량의 위치를 검토하세요."
+  },
+  "foundation-base-cover": {
+    "title": "기초 바닥의 콘크리트 피복",
+    "explanation": "순피복을 확인하고 기초 바닥 부재 아래에 버림 콘크리트가 있는지 확인하세요. 배근과 수정된 유효깊이를 다시 검토하세요."
+  },
+  "gallery-lift-overrun": {
+    "title": "엘리베이터 오버런 벽",
+    "explanation": "저장된 엘리베이터 예제에서 지붕 위의 중복된 네 개의 문설주 부재를 확인하세요. 해석을 다시 실행하기 전에 쉘 풍하중을 검증하세요."
+  },
+  "global-inclined-snow": {
+    "title": "경사 부재 위 전체 좌표계 적설하중의 지진 중량",
+    "explanation": "부재 길이당 전체 좌표계 연직 적설하중은 부재의 실제 길이에 걸쳐 기여합니다. 적설 케이스가 경사 부재 위에 이 하중을 포함한다면 생성된 지진 중량을 검토하세요."
+  },
+  "incomplete-worker-cases": {
+    "title": "목록의 하중 케이스에서 워커 결과 누락",
+    "explanation": "3D 해석을 다시 실행하고 목록의 각 케이스를 확인하세요. 성공한 배치에서도 어떤 조합도 참조하지 않는 케이스가 빠질 수 있었습니다."
+  },
+  "member-offset-accounting-layout": {
+    "title": "요청한 부재 하중 작용 위치 검증",
+    "explanation": "부재 오프셋을 요청한 경우 하중 모멘트가 없으면 해석이 차단됩니다. 원래 절점을 명시적으로 사용하는 빌더는 그 절점에서 하중을 확인합니다."
+  },
+  "schedule-before-splice-remainder": {
+    "title": "이음 전 자투리",
+    "explanation": "정척을 넘는 마크가 있는 가공표를 다시 생성하세요. 보고된 잔여분과 합계는 이음 여유 전의 값입니다."
+  },
+  "seismic-column-capacity-shear": {
+    "title": "내진 기둥 능력 전단력",
+    "explanation": "중간 축력이 어느 끝점보다 큰 개연 휨강도를 줄 수 있습니다. 내진 기둥 전단과 횡방향 철근을 다시 검토하세요."
+  },
+  "seven-storey-columns": {
+    "title": "7층 갤러리 예제 기둥",
+    "explanation": "이 예제는 이제 모든 기둥에 400 mm 정사각형 기둥을 사용합니다. 갤러리 예제를 다시 열면 자중, 부재력, 내진 철근이 바뀝니다."
+  },
+  "sheet-beam-adopted-depth": {
+    "title": "배치 철근 깊이에서의 보 철근",
+    "explanation": "선택형 보 시트를 다시 검토하세요. 필요한 압축 및 인장 철근은 이제 선택한 철근의 깊이를 사용합니다."
+  },
+  "sheet-strong-column-axial-range": {
+    "title": "강기둥 휨강도",
+    "explanation": "제안 및 채택한 내진 기둥 배근을 각 층의 축력 전체 범위에 대해 다시 검토하세요."
+  },
+  "signed-strap-footing-transfer": {
+    "title": "스트랩보로 연결된 기초 사이의 부호 있는 전달",
+    "explanation": "두 기초의 지압, 배근, 스트랩보를 다시 검토하세요. 이전 케이스 반력은 기둥 모멘트가 작용하면 연직력이 늘거나 줄 수 있었습니다."
+  },
+  "slab-diagonal-flange": {
+    "title": "슬래브 대각선을 가로지르는 콘크리트 보",
+    "explanation": "슬래브의 마주 보는 모서리를 잇는 보에 대해 콘크리트 설계를 다시 실행하세요. 플랜지 폭에는 연결된 쉘 변이 필요합니다."
+  },
+  "turkish-earthquake-senses": {
+    "title": "튀르키예 조합에서 지진 수평 방향의 양쪽",
+    "explanation": "반대 방향 수평력과 우발 비틀림을 포함하도록 지진 조합을 다시 생성하고 해석을 다시 실행하세요."
+  },
+  "turkish-parking-seismic-mass": {
+    "title": "튀르키예 주차장의 지진 질량",
+    "explanation": "주차장의 지진하중을 다시 생성하세요. TBDY 2018 표 4.3은 활하중의 30%를 질량에 포함합니다."
+  },
+  "turkish-period-coefficient": {
+    "title": "튀르키예 경험식 지진 주기",
+    "explanation": "각 골조 시스템에 규정된 계수로 지진하중을 다시 생성하세요. 벽 시스템의 프로젝트 계수를 식 4.28a에 대해 확인하세요."
+  },
+  "turkish-snow-ownership": {
+    "title": "공유 지지 부재 위의 튀르키예 지붕 적설",
+    "explanation": "튀르키예 지붕 적설을 다시 생성하고 바닥과 공유하는 부재 위의 집중하중을 다시 검토하세요."
+  },
+  "uk-roof-snow-factors": {
+    "title": "영국 적설 노출 계수와 열 계수",
+    "explanation": "NA.2.15 및 NA.2.16에 따라 Ce = Ct = 1로 영국 지붕 적설과 이에 의존하는 지진하중을 다시 생성하세요."
+  },
+  "unresolved-permanent-load": {
+    "title": "생성 전에 영구하중 행 해결",
+    "explanation": "저장된 카탈로그 행은 항목이나 필요한 두께가 없으면 0으로 기여할 수 있었습니다. 그 압력을 지정하거나 행을 삭제하고 생성된 하중을 검토하세요."
+  },
+  "us-flat-snow-mass": {
+    "title": "미국 지진 중량의 평지붕 적설",
+    "explanation": "적설하중과 지진하중을 다시 생성하세요. 균형 적설이 0인 면도 평지붕 적설을 지진 중량에 기여할 수 있습니다."
+  },
+  "us-passenger-garage-load": {
+    "title": "미국 승용차 차고의 집중하중",
+    "explanation": "차고 등분포하중만으로는 ASCE 7-22 §4.10.1의 차량 집중하중 검토가 빠졌습니다. 그 하중을 모델링하고 지배 효과를 비교하세요."
+  },
+  "us-strength-generation": {
+    "title": "ASCE 강도 조합 생성",
+    "explanation": "미국 강도 조합을 다시 생성하세요. 활하중 압력 한계를 확인하고 유체, 토압, 온도 작용에 대한 프로젝트 규칙을 지정하세요."
+  },
+  "wall-base-cut": {
+    "title": "기저부 가장자리의 벽 합력",
+    "explanation": "테이퍼 벽과 삼각형 벽 메쉬를 다시 검토하세요. 이전 절단은 쉘 상단의 폭과 팔길이를 사용할 수 있었습니다."
+  },
+  "wall-boundary-bar-overlap": {
+    "title": "양 끝 벽 경계 철근의 분리",
+    "explanation": "벽 설계를 다시 실행하고 배근 상세를 다시 생성하세요. 짧은 벽에서는 양 끝의 경계 철근이 서로 지나치거나 같은 점에 놓여 둘 다 산입될 수 있었습니다. 이제 그런 배치는 거부되며, 설계는 들어가는 경계 철근만 제안합니다."
+  },
+  "wall-curtain-cover": {
+    "title": "얇은 벽의 배치 철근",
+    "explanation": "벽 설계를 다시 실행하고 배근 상세를 다시 생성하세요. 교차 철근은 피복 안에 들어가야 하며 면외 강도는 배치된 철근 중심을 사용합니다."
+  },
+  "wall-opening-bars-single-layer": {
+    "title": "단배근 벽의 개구부 철근",
+    "explanation": "벽 설계를 다시 실행하세요. 개구부 옆에서 단배근 벽에 한쪽당 Ø16 두 개를 요구했습니다. §11.7.5.1은 단배근 벽에는 Ø16 하나, 복배근 벽에는 두 개를 요구하며, 검토는 이제 배근 층 수를 따릅니다."
+  },
+  "wall-out-of-plane-end-strips": {
+    "title": "벽 단부 띠의 면외 검토",
+    "explanation": "벽 설계를 다시 실행하세요. 수직 철근은 면내 모멘트로 한쪽 끝이 인장이 되는 경우에도 벽 평균 축력 Pu/L을 받는 1 m 띠에서 면외 검토되었습니다. 이제 각 단부 띠를 Pu/L ± 6·Mu/L²로 검토하며 더 불리한 쪽이 지배합니다."
+  },
+  "wall-vertical-bar-spacing": {
+    "title": "채택 간격의 벽 수직 철근",
+    "explanation": "벽 설계를 다시 실행하고 배근 상세를 다시 생성하세요. 수직 철근은 벽 길이로 개수를 셌지만 단부 철근 사이에 배치되어 채택 간격보다 넓게 놓일 수 있었습니다. 이제 철근 개수가 모든 간격을 채택 간격 이내로 유지합니다."
   }
 }
