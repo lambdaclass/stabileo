@@ -90,8 +90,10 @@ test('@smoke a model tool marks its numbers as previous while a new solve is pen
 
 type Opacities = { stale: boolean; readouts: string; figures: string[] };
 type Fade = { delay: number; duration: number; from: string; to: string } | null;
-type Cleared = Opacities & { fades: { playState: string; currentTime: number | null }[] };
-type Slid = { fades: Fade[]; cleared: Cleared | null };
+type Progress = { playState: string; currentTime: number | null };
+type Cleared = Opacities & { fades: Progress[] };
+type Held = Cleared & { frames: number; heldMs: number };
+type Slid = { fades: Fade[]; held: Held | null; cleared: Cleared | null };
 type HeldSolves = {
   hold: boolean;
   replayed: number;
@@ -139,14 +141,26 @@ const holdModelSolves = (page: Page) => page.addInitScript(() => {
     slide: (to, releaseOnArrival) => new Promise(resolve => {
       onClass(stale => stale, () => {
         const fades = targets().map(opacityFade);
-        const slid: Slid = { fades: fades.map(describe), cleared: null };
+        const since = performance.now();
+        const progress = (): Progress[] => fades.map(fade => ({ playState: fade?.playState ?? 'missing', currentTime: fade?.currentTime == null ? null : Number(fade.currentTime) }));
+        const slid: Slid = { fades: fades.map(describe), held: null, cleared: null };
         if (!releaseOnArrival) { resolve({ fades, slid }); return; }
         onClass(stale => !stale, () => {
           const opacities = gate.opacities();
-          slid.cleared = { ...opacities, fades: fades.map(fade => ({ playState: fade?.playState ?? 'missing', currentTime: fade?.currentTime == null ? null : Number(fade.currentTime) })) };
+          slid.cleared = { ...opacities, fades: progress() };
           resolve({ fades, slid });
         });
-        void gate.arrived().then(gate.release);
+        void (async () => {
+          await gate.arrived();
+          let frames = 0;
+          while (frames < 2 || performance.now() - since < 100) {
+            await new Promise(requestAnimationFrame);
+            frames++;
+          }
+          const heldMs = performance.now() - since;
+          slid.held = { ...gate.opacities(), fades: progress(), frames, heldMs };
+          gate.release();
+        })();
       });
       const slider = document.querySelector<HTMLInputElement>('[data-testid=param-span]')!;
       slider.value = String(to);
@@ -251,6 +265,13 @@ test('@smoke under reduced motion a model tool dims pending numbers only after i
     return (await gate.slide(to, true)).slid;
   }, initial);
   expect(fast.fades).toEqual(pending.fades.map(() => DIMS_AFTER_DELAY));
+  const { fades: holding, frames, heldMs, ...midHold } = fast.held!;
+  expect(frames).toBeGreaterThanOrEqual(2);
+  expect(heldMs).toBeGreaterThanOrEqual(100);
+  expect(heldMs).toBeLessThan(250);
+  expect(midHold).toEqual({ stale: true, readouts: '1', figures: ['1'] });
+  expect(holding.map(fade => fade.playState !== 'finished' && (fade.currentTime === null || fade.currentTime < 300) ? 'within its delay' : fade))
+    .toEqual(pending.fades.map(() => 'within its delay'));
   const { fades: ended, ...cleared } = fast.cleared!;
   expect(ended.map(fade => fade.playState === 'idle' || (fade.currentTime !== null && fade.currentTime < 300) ? 'ended before its delay' : fade))
     .toEqual(pending.fades.map(() => 'ended before its delay'));
