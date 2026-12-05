@@ -26,7 +26,7 @@
   const validated = $derived(codeValidated(steelSheets.code));
 
   $effect(() => {
-    if (steelSheets.readable && (!steelSheets.sheet || steelSheets.resolvedSince) && !steelSheets.busy && !steelSheets.declined) untrack(() => steelSheets.verify());
+    if (steelSheets.readable && (!steelSheets.sheet || steelSheets.resolvedSince || steelSheets.codeChanged) && !steelSheets.busy && !steelSheets.declined) untrack(() => steelSheets.verify());
   });
 
   function openAt(k: SheetTab) { tab = k; open = true; }

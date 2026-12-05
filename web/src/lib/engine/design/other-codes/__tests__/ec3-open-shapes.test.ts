@@ -108,6 +108,15 @@ describe('EN 1993-1-1 on channels, tees and angles', () => {
     expect(p.Wely).toBeLessThan(sec.iy! / (H - cy));
   });
 
+  it('an unequal-leg angle drawn with its long leg along b swaps its two moduli', () => {
+    const up = section('L 150x100x10');
+    const lying = { ...up, h: up.b, b: up.h, iy: up.iz, iz: up.iy };
+    const a = ec3OpenProps(up as never, FY, false), b = ec3OpenProps(lying as never, FY, false);
+    if (!a || 'skip' in a || !b || 'skip' in b) throw new Error('props');
+    expect(b.Wely).toBeCloseTo(a.Welz, 12);
+    expect(b.Welz).toBeCloseTo(a.Wely, 12);
+  });
+
   it('a class 4 angle is left out, with the reason', () => {
     const thin = { ...section('L 150x100x10'), t: 0.006, tw: 0.006, tf: 0.006 };
     expect(ec3OpenProps(thin as never, 355, true)).toEqual({ skip: 'otherCodes.skip.ec3Class4' });

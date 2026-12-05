@@ -8,7 +8,7 @@ import { initSolver } from '../../engine/wasm-solver';
 import { PROFILE_FAMILIES, profileToSectionFull, profileByName } from '../../data/steel-profiles';
 import { familyByWeight } from '../../engine/steel/profile-optimise';
 import { buildSheet } from '../sheet';
-import { checkerFor, trialOn } from '../checkers';
+import { checkerFor, joinTrials, trialOn } from '../checkers';
 import { partition, unifySteps, DEFAULT_UNIFY, type UnifyCriteria, type UnifyPlan } from '../unify';
 import { applyUnify } from '../fix';
 import { proposalFor, unevaluated } from '../proposals';
@@ -114,6 +114,26 @@ describe('profiles unified across the structure', () => {
       expect(plan.totals.profilesAfter).toBeLessThanOrEqual(plan.sets.length * DEFAULT_UNIFY.maxPerSet);
     });
   }
+
+  it('tries every member with its own steel when pieces of two grades are read together', () => {
+    sheds();
+    const s355 = modelStore.addMaterial({ name: 'S355', e: 200000, nu: 0.3, rho: 78.5, fy: 355, fu: 490 } as never);
+    const cols = [...modelStore.elements.values()].filter((e) => modelStore.sections.get(e.sectionId)!.name === 'IPE 330').map((e) => e.id);
+    modelStore.updateElementMaterial(cols[0]!, s355);
+    expect(solve()).toBe(true);
+    const [a, b] = [cols[0]!, cols[2]!];
+    for (const code of ['cirsoc301-2018', 'aisc360-22', 'en1993-1-1'] as SteelSheetCode[]) {
+      const c = checkerFor(code);
+      for (const name of ['IPE 200', 'IPE 330']) {
+        const p = profileByName(name)!;
+        const both = trialOn(c.prepare([a, b])!, p)!;
+        const each = joinTrials(trialOn(c.prepare([a])!, p)!, trialOn(c.prepare([b])!, p)!);
+        expect(both.ratio, `${code} ${name}`).toBeCloseTo(each.ratio, 9);
+        expect(both.verdict, `${code} ${name}`).toBe(each.verdict);
+        expect(c.prepare([a, b])!.mayPass(p), `${code} ${name}`).toBe(c.prepare([a])!.mayPass(p) && c.prepare([b])!.mayPass(p));
+      }
+    }
+  });
 
   it('merges top and bottom chords, and posts with diagonals, when asked', () => {
     sheds();

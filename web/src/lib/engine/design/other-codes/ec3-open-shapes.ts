@@ -119,7 +119,8 @@ export function ec3OpenProps(sec: Section, fy: number, compressed: boolean): Ope
   const reach = (f: (x: number, y: number, sgn: number) => number) => Math.max(...[1, -1].flatMap((sgn) => g.corners.map(([x, y]) => Math.abs(f(x, y, sgn)))));
   const Wx = D / reach((x, y, sgn) => iyy * y - sgn * ixy * x);
   const Wy = D / reach((x, y, sgn) => ixx * x - sgn * ixy * y);
-  const strongIsX = g.ixx >= g.iyy;
+  // The model's y axis is the one `h` bends about: parallel to the short leg when h is the long leg.
+  const strongIsX = h >= b;
   const J = k.J > 0 ? k.J : ((H - t / 2) + (B - t / 2)) * t ** 3 / 3;
   const Wely = strongIsX ? Wx : Wy, Welz = strongIsX ? Wy : Wx;
   return {

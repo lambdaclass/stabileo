@@ -303,3 +303,21 @@ fn a_double_angle_about_its_axis_of_symmetry_is_two_single_angles_with_half_the_
         assert!((r.capacity - 2.0 / (cw / pw + cz / pz)).abs() < 1e-9 * r.capacity, "{back}");
     }
 }
+
+#[test]
+fn an_unequal_leg_angle_with_its_long_leg_along_b_swaps_its_geometric_axes() {
+    // The same L8×4×½ drawn with the long leg horizontal: the member's strong axis is now parallel
+    // to the long leg, so its moments read as the upright angle's weak-axis ones and vice versa.
+    let upright = l8x4(60.0);
+    let mut lying = upright.clone();
+    lying.h = upright.b;
+    lying.b = upright.h;
+    std::mem::swap(&mut lying.i_strong, &mut lying.i_weak);
+    for strong in [true, false] {
+        let a = check_flexure(&upright, 1.0, strong).capacity;
+        let b = check_flexure(&lying, 1.0, !strong).capacity;
+        assert!((a - b).abs() < 1e-9 * a, "strong = {strong}: {a} against {b}");
+    }
+    let f = |m: &Cirsoc301MemberData, x: f64, y: f64| check_member(m, &Cirsoc301DesignForces { element_id: 0, nu: 0.0, mu_strong: x, mu_weak: y, vu: 0.0 }).interaction.unwrap().ratio;
+    assert!((f(&upright, 4.0, 1.0) - f(&lying, 1.0, 4.0)).abs() < 1e-9);
+}

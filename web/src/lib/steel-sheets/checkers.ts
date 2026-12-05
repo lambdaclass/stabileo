@@ -48,6 +48,15 @@ const SCREEN = 3;
 const CHUNK = 2;
 
 type Material = { fy?: number; e?: number; fu?: number };
+/** Each member's own steel: a group, or a unified set, can mix grades. */
+type Materials = ReadonlyMap<number, Material>;
+
+/** The plastic bound of `profile-optimise.ts` on members of several grades: each grade on its own members. */
+function mayPassEach(p: SteelProfile, members: readonly OptimiseMember[], materials: Materials): boolean {
+  const byGrade = new Map<Material, OptimiseMember[]>();
+  for (const m of members) { const g = materials.get(m.elementId); if (g) byGrade.set(g, [...(byGrade.get(g) ?? []), m]); }
+  return [...byGrade].every(([g, ms]) => mayPass(p, ms, g));
+}
 
 /** The section a member would have with `profile`: its own when it already has that profile, else the profile turned as its own is. */
 function sectionFor(profile: SteelProfile, own: import('../store/model.svelte').Section | undefined): import('../store/model.svelte').Section {
@@ -56,15 +65,17 @@ function sectionFor(profile: SteelProfile, own: import('../store/model.svelte').
 }
 
 /** The model's analysis reads moments amplified by compression: every steel member is held on it, as the sheet holds it. */
-const amplifiedNow = () => amplifiedByCompression([resultsStore.results3D ?? {}, ...resultsStore.perCombo3D.values()]);
+const amplifiedNow = () => amplifiedByCompression([resultsStore.results3D ?? {}, ...activePerCombo3D().values()]);
 
 /**
  * How `profile` does on `members`, each read as the sheet reads it (`steelMember`: the rows and
  * their verdict, a held check with its ratio), so a trial and the sheet agree on the same profile.
  */
-function memberTrial(profile: SteelProfile, members: readonly OptimiseMember[], material: Material, screen: boolean, spec: SteelSpec, amplified: boolean, deflections: ReadonlyMap<number, MemberDeflection>): Trial | null {
+function memberTrial(profile: SteelProfile, members: readonly OptimiseMember[], materials: Materials, screen: boolean, spec: SteelSpec, amplified: boolean, deflections: ReadonlyMap<number, MemberDeflection>): Trial | null {
   let worst: Trial = { ratio: 0, verdict: 'ok' };
   for (const m of members) {
+    const material = materials.get(m.elementId);
+    if (!material) return null;
     const section = sectionFor(profile, modelStore.sections.get(modelStore.elements.get(m.elementId)?.sectionId ?? -1));
     const v = checkSteelMember(m.elementId, m.demand, section as never, material as never, m.lengths as never, m.segment, { screen, spec });
     if (!v) return null;
@@ -77,7 +88,7 @@ function memberTrial(profile: SteelProfile, members: readonly OptimiseMember[], 
 }
 
 /** How `profile` does over `members`, a chunk at a time; null when a chunk cannot be read. Stops at the first chunk over `target`. */
-function* worstRatio(profile: SteelProfile, members: readonly OptimiseMember[], material: Material, screen: boolean, spec: SteelSpec, amplified: boolean, deflections: ReadonlyMap<number, MemberDeflection>, target = 1): Generator<void, Trial | null> {
+function* worstRatio(profile: SteelProfile, members: readonly OptimiseMember[], material: Materials, screen: boolean, spec: SteelSpec, amplified: boolean, deflections: ReadonlyMap<number, MemberDeflection>, target = 1): Generator<void, Trial | null> {
   let worst: Trial = { ratio: 0, verdict: 'ok' };
   for (let i = 0; i < members.length; i += CHUNK) {
     const t = memberTrial(profile, members.slice(i, i + CHUNK), material, screen, spec, amplified, deflections);
@@ -181,7 +192,7 @@ export function withDeflection(m: SheetMember, d: MemberDeflection | undefined):
   const rows = [...m.rows, d.row];
   const merged = memberOf(m.elementId, rows, [...m.reasonKeys, ...(d.unverified ? [d.unverified.key] : [])], [...m.reasons, ...(d.unverified ? [d.unverified] : [])]);
   if (m.verdict === 'skipped' && merged.verdict !== 'fail') return { ...m, rows };
-  return m.proven ? { ...merged, proven: m.proven } : merged;
+  return m.proven && d.row.status !== 'fail' ? { ...merged, proven: m.proven } : merged;
 }
 
 /** A member from the app's own verification (CIRSOC 301-2018, or AISC 360-22 through the same checker). */
@@ -220,29 +231,28 @@ function appChecker(code: SteelSheetCode, spec: SteelSpec): SheetChecker {
     },
     prepare(ids) {
       const { members, materialOf } = membersFor(ids);
-      const material = members.length ? materialOf.get(members[0]!.elementId) : undefined;
-      if (!material) return null;
+      if (!members.length || !members.every((m) => materialOf.has(m.elementId))) return null;
       const amplified = amplifiedNow();
       const deflections = sheetDeflections(ids);
       return {
         size: members.length,
         ids: members.map((m) => m.elementId),
-        run: (profile, from, to, screen = false) => memberTrial(profile, members.slice(from, to), material, screen, spec, amplified, deflections),
-        mayPass: (p, from = 0, to = members.length) => !I_FAMILIES.includes(p.family as ProfileFamily) || mayPass(p, members.slice(from, to), material),
+        run: (profile, from, to, screen = false) => memberTrial(profile, members.slice(from, to), materialOf, screen, spec, amplified, deflections),
+        mayPass: (p, from = 0, to = members.length) => !I_FAMILIES.includes(p.family as ProfileFamily) || mayPassEach(p, members.slice(from, to), materialOf),
       };
     },
     lightest(ids, family, worst, criteria) { return drain(this.search(ids, family, worst, criteria))?.profile ?? null; },
     *search(ids, family, worst, criteria) {
       const { members, materialOf } = membersFor(ids);
-      const material = members.length ? materialOf.get(members[0]!.elementId) : undefined;
-      if (!material) return null;
+      if (!members.length || !members.every((m) => materialOf.has(m.elementId))) return null;
+      const material = materialOf;
       const amplified = amplifiedNow();
       const deflections = sheetDeflections(ids);
       const target = targetOf(criteria);
       const head = new Set((worst ?? []).slice(0, SCREEN));
       const few = members.filter((m) => head.has(m.elementId));
       for (const p of familyByWeight(family)) {
-        if (!fits(p, criteria) || (I_FAMILIES.includes(family) && !mayPass(p, members, material))) continue;
+        if (!fits(p, criteria) || (I_FAMILIES.includes(family) && !mayPassEach(p, members, material))) continue;
         yield;
         if (few.length && few.length < members.length) {
           const quick = memberTrial(p, few, material, true, spec, amplified, deflections);
@@ -328,7 +338,7 @@ function engineChecker(code: SteelSheetCode, other: OtherCode): SheetChecker {
         if (!c) { c = contextsFor(order.slice(from, to)); stretches.set(key, c); }
         return c;
       };
-      let bound: { members: ReturnType<typeof membersFor>['members']; material: Parameters<typeof mayPass>[2] | undefined } | null = null;
+      let bound: ReturnType<typeof membersFor> | null = null;
       return {
         size: order.length,
         ids: order,
@@ -349,9 +359,9 @@ function engineChecker(code: SteelSheetCode, other: OtherCode): SheetChecker {
         },
         mayPass(p, from = 0, to = order.length) {
           if (!I_FAMILIES.includes(p.family as ProfileFamily)) return true;
-          if (!bound) { const { members, materialOf } = membersFor(order); bound = { members, material: members.length ? materialOf.get(members[0]!.elementId) : undefined }; }
+          bound ??= membersFor(order);
           const these = new Set(order.slice(from, to));
-          return !bound.material || mayPass(p, bound.members.filter((m) => these.has(m.elementId)), bound.material);
+          return mayPassEach(p, bound.members.filter((m) => these.has(m.elementId)), bound.materialOf);
         },
       };
     },

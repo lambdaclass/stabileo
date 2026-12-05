@@ -127,6 +127,7 @@ function createSteelSheets() {
   let progress = $state<SheetProgress | null>(null);
   let paceRun = 0;
   let declinedAt = $state<number | null>(null);
+  let cancelledRun = -1;
   let proposals = $state.raw<ReadonlyMap<string, Proposal | null>>(new Map());
   let proposing = $state<{ done: number; total: number } | null>(null);
   let proposalRun = 0;
@@ -246,18 +247,14 @@ function createSteelSheets() {
   const stopProposals = () => { proposalRun++; proposing = null; };
   /** Take a correction run's result as the sheet on screen; an engine refusal is shown, not thrown. */
   async function finish(run: () => Promise<FixRun>): Promise<void> {
-    try {
-      const r = await run();
-      fix = r;
-      sheet = r.sheet;
-      manual = [];
-      if (r.stopped === 'solveFailed') error = 'steelSheet.error.solveFailed';
-      stampNow();
-      void propose(r.sheet);
-    } catch (err) {
-      if (!isEngineError(err)) throw err;
-      error = isEngineUnavailable(err) ? 'engine.unavailable' : 'steelSheet.error.engine';
-    }
+    const r = await run();
+    fix = r;
+    sheet = r.sheet;
+    manual = [];
+    // A failed solve hands back the sheet read before the profiles it wrote: never current.
+    if (r.stopped === 'solveFailed') { error = 'steelSheet.error.solveFailed'; return; }
+    stampNow();
+    void propose(r.sheet);
   }
 
   /**
@@ -267,14 +264,18 @@ function createSteelSheets() {
   function pacer(run: number, rounds: boolean): Pace {
     const now = () => ({ epoch: modelStore.loadEpoch, version: modelStore.modelVersion, solve: verificationStore.solveGeneration });
     let at = now();
+    let solving = false;
     const live = () => { const n = now(); return run === paceRun && n.epoch === at.epoch && n.version === at.version && n.solve === at.solve; };
     return {
       async at(stage, round) {
         if (run !== paceRun) throw new Stopped();
+        // Only the solve's own results may change across it: a model edited meanwhile stops the run.
+        if (solving && (modelStore.loadEpoch !== at.epoch || modelStore.modelVersion !== at.version)) throw new Stopped();
         progress = { stage, done: 0, total: 0, round: rounds ? round : null };
         await drawn();
         if (run !== paceRun) throw new Stopped();
         at = now();
+        solving = stage === 'solving';
       },
       async run(it) {
         let r = it.next();
@@ -305,9 +306,14 @@ function createSteelSheets() {
     try {
       await body(pacer(run, opts.rounds));
     } catch (err) {
-      if (err instanceof Stopped) { if (opts.edits) error = 'steelSheet.error.stopped'; }
-      else if (isEngineError(err)) error = isEngineUnavailable(err) ? 'engine.unavailable' : 'steelSheet.error.engine';
-      else throw err;
+      // A run cancelled or refused by the engine is not started again on its own on the results it ends on.
+      if (err instanceof Stopped) {
+        if (opts.edits) error = 'steelSheet.error.stopped';
+        if (run === cancelledRun) declinedAt = verificationStore.solveGeneration;
+      } else if (isEngineError(err)) {
+        error = isEngineUnavailable(err) ? 'engine.unavailable' : 'steelSheet.error.engine';
+        declinedAt = verificationStore.solveGeneration;
+      } else throw err;
     } finally {
       if (run === paceRun) progress = null;
       busy = false;
@@ -348,8 +354,10 @@ function createSteelSheets() {
     /** What the long run on the sheet is doing, while one runs. */
     get progress() { return progress; },
     /** Stop the long run at its next slice; what it already changed in the model stays, as one undo step. */
-    cancel(): void { if (!progress) return; paceRun++; progress = null; declinedAt = verificationStore.solveGeneration; },
-    /** A run was cancelled on the results on screen: they are not checked again on their own. */
+    cancel(): void { if (!progress) return; cancelledRun = paceRun++; progress = null; declinedAt = verificationStore.solveGeneration; },
+    /** The sheet on screen was read to another code than the one chosen now. */
+    get codeChanged() { return sheet !== null && sheet.code !== steelSheetCode(); },
+    /** A run was cancelled or refused on the results on screen: they are not checked again on their own. */
     get declined() { return declinedAt === verificationStore.solveGeneration; },
     /** Each group's proposal, by group key, as far as it has been read for the sheet on screen. */
     get proposals(): ReadonlyMap<string, Proposal | null> { return sheet && fresh() ? proposals : new Map(); },

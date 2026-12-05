@@ -1,4 +1,7 @@
-import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
+import * as sheetModule from '../sheet';
+import * as liveCalc from '../../engine/live-calc';
+import { EngineCheckError } from '../../engine/engine-unavailable';
 import { modelStore } from '../../store/model.svelte';
 import { historyStore } from '../../store/history.svelte';
 import { uiStore } from '../../store/ui.svelte';
@@ -38,7 +41,7 @@ async function shed() {
 describe('a long run on the steel sheet lets the page draw and shows how far it has got', () => {
   beforeAll(async () => { await initSolver(); });
   beforeEach(() => { uiStore.analysisMode = 'pro'; });
-  afterEach(() => { uiStore.analysisMode = '3d'; });
+  afterEach(() => { vi.restoreAllMocks(); uiStore.analysisMode = '3d'; });
 
   it('checking a few members at a time gives the same verifications as checking them at once', async () => {
     await shed();
@@ -160,4 +163,78 @@ describe('a long run on the steel sheet lets the page draw and shows how far it 
     historyStore.undo();
     expect(modelStore.sections.get(modelStore.elements.get(ids[2]!)!.sectionId)!.name).toBe(p.name);
   });
+  it('a check the engine refuses says so once and is not started again on its own', async () => {
+    await shed();
+    vi.spyOn(sheetModule, 'buildSheetSteps').mockImplementation(() => { throw new EngineCheckError('the steel check', 'boom'); });
+    await steelSheets.verify();
+    expect(steelSheets.error).toBe('steelSheet.error.engine');
+    expect(steelSheets.declined).toBe(true);
+    expect(steelSheets.busy).toBe(false);
+  });
+
+  it('a Recalculate cancelled during its solve is not checked once the solve lands', async () => {
+    await shed();
+    await steelSheets.verify();
+    const shown = steelSheets.sheet;
+    const p = steelSheets.recalculate();
+    while (steelSheets.progress?.stage !== 'solving') await new Promise((r) => setTimeout(r, 0));
+    steelSheets.cancel();
+    await p;
+    expect(steelSheets.declined).toBe(true);
+    expect(steelSheets.sheet).toBe(shown);
+  });
+
+  it('a model edited while the solve runs stops the run before it reads a sheet', async () => {
+    await shed();
+    await steelSheets.verify();
+    const shown = steelSheets.sheet;
+    const solve = liveCalc.runGlobalSolve;
+    vi.spyOn(liveCalc, 'runGlobalSolve').mockImplementation(async (...a: Parameters<typeof solve>) => {
+      const out = await solve(...a);
+      const id = [...modelStore.nodes.keys()].at(-1)!;
+      const n = modelStore.nodes.get(id)!;
+      modelStore.updateNode(id, n.x + 0.01, n.y, n.z);
+      return out;
+    });
+    await steelSheets.recalculate();
+    expect(steelSheets.busy).toBe(false);
+    expect(steelSheets.sheet === null || steelSheets.sheet === shown).toBe(true);
+  });
+
+  it('a correction whose solve fails leaves the sheet out of date, not current', async () => {
+    modelStore.clear();
+    for (const c of [...modelStore.combinations]) modelStore.removeCombination(c.id);
+    historyStore.clear(); steelSheets.clear();
+    const p = PROFILE_FAMILIES.IPE[0]!;
+    const sid = modelStore.addSection({ name: p.name, profileFamily: p.family, ...profileToSectionFull(p) } as never);
+    const mid = modelStore.addMaterial({ name: 'S235', e: 200000, nu: 0.3, rho: 78.5, fy: 235, fu: 360 } as never);
+    const n = [modelStore.addNode(0, 0, 0), modelStore.addNode(0, 0, 4), modelStore.addNode(6, 0, 4), modelStore.addNode(6, 0, 0)];
+    const ids = [modelStore.addElement(n[0]!, n[1]!, 'frame'), modelStore.addElement(n[3]!, n[2]!, 'frame'), modelStore.addElement(n[1]!, n[2]!, 'frame')];
+    for (const id of ids) { modelStore.updateElementSection(id, sid); modelStore.updateElementMaterial(id, mid); }
+    modelStore.addSupport(n[0]!, 'fixed3d');
+    modelStore.addSupport(n[3]!, 'fixed3d');
+    modelStore.addDistributedLoad3D(ids[2]!, 0, 0, -20, -20, modelStore.model.loadCases[0]!.id);
+    expect(solveForDesign()).toBe(true);
+    await steelSheets.verify();
+    vi.spyOn(liveCalc, 'runGlobalSolve').mockResolvedValue({ ok: false } as never);
+    await steelSheets.correctFailing();
+    expect(steelSheets.error).toBe('steelSheet.error.solveFailed');
+    expect(steelSheets.outOfDate || steelSheets.sheet === null).toBe(true);
+  });
+
+  it('a code chosen while another run is busy leaves the sheet marked as read to the other code', async () => {
+    await shed();
+    await steelSheets.verify();
+    const p = steelSheets.verify();
+    while (!steelSheets.progress?.done) await new Promise((r) => setTimeout(r, 1));
+    await steelSheets.setCode('aisc360-22');
+    await p;
+    expect(steelSheets.sheet?.code).toBe('cirsoc301-2018');
+    expect(steelSheets.codeChanged).toBe(true);
+    expect(steelSheets.outOfDate).toBe(true);
+    await steelSheets.verify();
+    expect(steelSheets.codeChanged).toBe(false);
+    await steelSheets.setCode('cirsoc301-2018');
+  });
 });
+

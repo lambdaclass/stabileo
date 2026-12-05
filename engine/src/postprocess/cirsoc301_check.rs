@@ -2131,8 +2131,7 @@ fn single_angle_flexure<T: Real>(m: &Cirsoc301MemberData, strong: bool, st: &mut
         return Err((refuse("angleData", &[]), clause));
     }
     if (bl - bs).abs() > 1e-9 * bl {
-        // The strong geometric axis is the one parallel to the short leg.
-        return resolved_angle_flexure(m, !strong, 1.0, clause, st);
+        return resolved_angle_flexure(m, strong == long_leg_horizontal(m), 1.0, clause, st);
     }
     let (fy, e) = (m.fy, m.e);
     let (p, _) = angle_section(ang);
@@ -2274,6 +2273,12 @@ fn angle_principal<T: Real>(m: &Cirsoc301MemberData, st: &mut Steps) -> Result<(
     }
     st.push("f.anglePrincipal", &[("theta", n(g.theta.to_degrees().abs(), 1)), ("Iw", n(g.iw, 0)), ("Iz", n(g.iz, 0)), ("Sw", n(g.sw, 0)), ("Sz", n(g.sz, 0)), ("Mnw", n(mw.mid(), 3)), ("Mnz", n(mz.mid(), 3))]);
     Ok((lit::<T>(PHI_B) * mw, lit::<T>(PHI_B) * mz, g.theta))
+}
+
+/// A single angle drawn with its long leg along `b`: the member's strong axis (the app's y, about
+/// which `h` bends) is then the one parallel to the long leg, not to the short one.
+fn long_leg_horizontal(m: &Cirsoc301MemberData) -> bool {
+    m.b > m.h
 }
 
 /// The principal strengths of an angle, f64, for a caller outside the checker: (φMnw, φMnz, θ).
@@ -2780,8 +2785,8 @@ fn single_angle_h2(m: &Cirsoc301MemberData, nu: f64, mux: f64, muy: f64, ar: f64
             return o;
         }
     };
-    // The strong geometric axis is the one parallel to the short leg, at θ from the major axis.
-    let (c, sn) = (th.cos().abs(), th.sin().abs());
+    // θ is measured from the axis parallel to the short leg, the member's strong axis unless the long leg lies along b.
+    let (c, sn) = if long_leg_horizontal(m) { (th.sin().abs(), th.cos().abs()) } else { (th.cos().abs(), th.sin().abs()) };
     let mw = mux.abs() * c + muy.abs() * sn;
     let mz = mux.abs() * sn + muy.abs() * c;
     let rw = ratio_of(mw, phi_w);
