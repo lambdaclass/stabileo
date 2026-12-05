@@ -21,7 +21,10 @@ export interface EnvelopeJob {
   items: Array<{ refs: Array<[number, number]>; hog: ResponseKind['hog'] }>;
 }
 
-type Exports = Record<string, unknown>;
+export interface BridgeEngine {
+  influenceMatrix3D?: (json: string) => string;
+  multiCase3D?: (config: unknown) => unknown;
+}
 
 export function runCasesJob(job: CasesJob, solveMultiCase: (config: unknown) => any): CasesResult[] {
   const r = solveMultiCase({ solver: job.solver, loadCases: job.cases, combinations: [{ name: 'all', factors: { [job.cases[0]!.name]: 1 } }] });
@@ -47,15 +50,15 @@ export function runEnvelopeJob(job: EnvelopeJob): Float64Array {
 }
 
 /** A job as the solver worker runs it, on the WASM module's own exports. */
-export function runBridgeJobInWorker(type: string, input: unknown, wasm: Exports): unknown {
+export function runBridgeJobInWorker(type: string, input: unknown, engine: BridgeEngine): unknown {
   if (type === 'bridge-envelopes') return runEnvelopeJob(input as EnvelopeJob);
   if (type === 'bridge-influence') {
-    const fn = wasm.compute_influence_matrix_3d as ((json: string) => string) | undefined;
+    const fn = engine.influenceMatrix3D;
     if (!fn) throw new Error('WASM influence matrix 3D not available.');
     return Float64Array.from((JSON.parse(fn(finiteWireJson(input))) as { values: number[] }).values);
   }
   if (type === 'bridge-cases') {
-    const fn = wasm.solve_multi_case_3d as ((config: unknown) => unknown) | undefined;
+    const fn = engine.multiCase3D;
     if (!fn) throw new Error('WASM multi-case 3D solver not available.');
     return runCasesJob(input as CasesJob, (config) => fn(finiteObjectWire(config)));
   }
