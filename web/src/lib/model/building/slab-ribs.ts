@@ -183,6 +183,13 @@ function placeRibs(slabId: number, o: SlabOutline, s: RibSystem, sig: string, zo
   modelStore.addGroup(`${name} · ribs`, RIB_GROUP_KIND, { elements }, { origin: 'derived', data: { slab: slabId, sig } });
 }
 
+/** The ribs of these slabs taken out, as members and group; `syncSlabRibs` places them again. */
+export function dropSlabRibs(slabIds: readonly number[]): void {
+  const of = new Set(slabIds);
+  const groups = [...modelStore.model.groups.values()].filter((g) => g.kind === RIB_GROUP_KIND && of.has((g.data as { slab?: number } | undefined)?.slab ?? -1)).map((g) => g.id);
+  if (groups.length) modelStore.batch(() => { for (const id of groups) removeRibGroup(id); });
+}
+
 function removeRibGroup(groupId: number): void {
   const g = modelStore.model.groups.get(groupId);
   if (!g) return;

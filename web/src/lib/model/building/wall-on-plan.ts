@@ -6,7 +6,7 @@ import { declare, nextName } from './declare';
 import { columnsAtLevel, nodeFinder, type Footprint, type P2, nodeZ } from './draw-on-plan';
 import { editWallSystem, MASONRY_WALLS } from './wall-systems';
 import type { WallMasonry } from './masonry-units';
-import { onAfterPlateMeshes } from '../../store/physical-plates';
+import { onAfterPlateMeshes, onConformedShells } from '../../store/physical-plates';
 import { plateSurfaceOf } from '../physical/plate';
 
 export interface WallOnPlan {
@@ -325,4 +325,21 @@ function conformPass(pts: Array<{ id: number; x: number; y: number; z?: number }
   return again;
 }
 
+/** The shells of the walls `conformWallsToSlabs` meshes again: a drawn wall's, without loads put on them by hand. */
+function conformableWallShells(): Set<string> {
+  const byHand = new Set<string>();
+  for (const l of modelStore.loads) {
+    const d = l.data as { quadId?: number; on?: string; fromDef?: number };
+    if (d.quadId !== undefined && d.fromDef === undefined) byHand.add(`${d.on === 'plate' ? 'p' : 'q'}${d.quadId}`);
+  }
+  const out = new Set<string>();
+  for (const g of modelStore.model.groups.values()) {
+    if ((g.data as { kind?: string } | undefined)?.kind !== 'wall' || plateSurfaceOf(g)) continue;
+    const keys = [...(g.members.quads ?? []).map((q) => `q${q}`), ...(g.members.plates ?? []).map((q) => `p${q}`)];
+    if (!keys.some((k) => byHand.has(k))) for (const k of keys) out.add(k);
+  }
+  return out;
+}
+
 onAfterPlateMeshes(conformWallsToSlabs);
+onConformedShells(conformableWallShells);

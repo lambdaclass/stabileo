@@ -99,19 +99,30 @@ interface PlateIndex {
   owned: Set<number>;
   chains: Array<[number, number]>;
   walls: Array<[number, number]>;
-  outlines: Map<number, number[]>;
+  detached: Set<string>;
 }
 
-function plateIndex(model: PlateAnalysisModel): PlateIndex {
-  const owned = new Set<number>();
-  const outlines = new Map<number, number[]>();
+/**
+ * The shells of the stairs and ramps not joined to the slab they rest on: a plate's mesh does not
+ * meet them, so they share a slab's nodes only where they were drawn onto them (`stair-join.ts`).
+ */
+export function detachedShells(model: Pick<PlateAnalysisModel, 'groups'>): Set<string> {
+  const out = new Set<string>();
   for (const g of model.groups?.values() ?? []) {
-    if (Array.isArray(g.members?.nodes)) for (const n of plateLoops(g).owned) owned.add(n);
-    if (plateSurfaceOf(g as PlateGroup)) { const l = plateLoops(g as PlateGroup); outlines.set(g.id, [...l.outer, ...l.holes.flat()]); }
+    const d = g.data as { kind?: string; circulation?: { joined?: boolean; asLoads?: unknown } } | undefined;
+    if ((d?.kind !== 'stair' && d?.kind !== 'ramp') || !d.circulation || d.circulation.joined || d.circulation.asLoads) continue;
+    for (const q of g.members?.quads ?? []) out.add(`q${q}`);
+    for (const q of g.members?.plates ?? []) out.add(`p${q}`);
   }
+  return out;
+}
+
+/** The level edges of the model's upright shells (a wall's top and foot): a slab's mesh follows those that cross it. */
+export function wallEdges(model: Pick<PlateAnalysisModel, 'nodes' | 'quads' | 'plates'>, skip: ReadonlySet<string> = new Set()): Array<[number, number]> {
   const walls: Array<[number, number]> = [];
   const seen = new Set<string>();
-  for (const shells of [model.quads, model.plates]) for (const shell of shells?.values() ?? []) {
+  for (const [prefix, shells] of [['q', model.quads], ['p', model.plates]] as const) for (const shell of shells?.values() ?? []) {
+    if (skip.has(`${prefix}${shell.id}`)) continue;
     const zs = shell.nodes.map((id) => model.nodes.get(id)?.z ?? 0);
     if (Math.max(...zs) - Math.min(...zs) <= 1e-4) continue;
     shell.nodes.forEach((a, i) => {
@@ -121,7 +132,16 @@ function plateIndex(model: PlateAnalysisModel): PlateIndex {
       if (!seen.has(key)) { seen.add(key); walls.push(a < b ? [a, b] : [b, a]); }
     });
   }
-  return { owned, chains: memberChains(model, owned), walls, outlines };
+  return walls;
+}
+
+function plateIndex(model: PlateAnalysisModel): PlateIndex {
+  const owned = new Set<number>();
+  for (const g of model.groups?.values() ?? []) {
+    if (Array.isArray(g.members?.nodes)) for (const n of plateLoops(g).owned) owned.add(n);
+  }
+  const detached = detachedShells(model);
+  return { owned, chains: memberChains(model, owned), walls: wallEdges(model, detached), detached };
 }
 
 let scope: { model: PlateAnalysisModel; index?: PlateIndex } | null = null;
@@ -144,21 +164,6 @@ export function plateMeshGeometry(model: PlateAnalysisModel, group: PlateGroup, 
   return geo ? { geo } : { refused: 'ambiguousSweep' as const };
 }
 
-/**
- * The shells of the stairs and ramps modelled with plates: a plate's mesh does not meet them, so
- * they share a slab's nodes only where they were drawn onto them.
- */
-export function detachedShells(model: Pick<PlateAnalysisModel, 'groups'>): Set<string> {
-  const out = new Set<string>();
-  for (const g of model.groups?.values() ?? []) {
-    const d = g.data as { kind?: string; circulation?: { asLoads?: unknown } } | undefined;
-    if ((d?.kind !== 'stair' && d?.kind !== 'ramp') || !d.circulation || d.circulation.asLoads) continue;
-    for (const q of g.members?.quads ?? []) out.add(`q${q}`);
-    for (const q of g.members?.plates ?? []) out.add(`p${q}`);
-  }
-  return out;
-}
-
 export function plateMeshFeatures(model: PlateAnalysisModel, group: PlateGroup, spec: PlateMeshSpec) {
   const geometry = plateMeshGeometry(model, group, spec);
   if (geometry.refused) return geometry;
@@ -167,18 +172,11 @@ export function plateMeshFeatures(model: PlateAnalysisModel, group: PlateGroup, 
   const loops = plateLoops(group);
   const mine = new Set(loops.owned);
   const neighbours = new Set<number>();
-  const detached = detachedShells(model);
   for (const [prefix, shells, members] of [['q', model.quads, group.members.quads], ['p', model.plates, group.members.plates]] as const) {
     const memberIds = new Set(members);
     for (const shell of shells?.values() ?? []) {
-      if (!memberIds.has(shell.id) && !detached.has(`${prefix}${shell.id}`)) shell.nodes.forEach(n => neighbours.add(n));
+      if (!memberIds.has(shell.id) && !index.detached.has(`${prefix}${shell.id}`)) shell.nodes.forEach(n => neighbours.add(n));
     }
-  }
-  // A neighbouring plate's corners count meshed or not, so the order plates are meshed in never changes what one meets.
-  const bare = new Set<number>();
-  for (const [id, outline] of index.outlines) {
-    if (id === group.id) continue;
-    for (const n of outline) if (!neighbours.has(n)) { neighbours.add(n); bare.add(n); }
   }
   const loopNodes = new Set([...loops.outer, ...loops.holes.flat()]);
   const shellNeighbours = [...neighbours].flatMap((n): Vec3[] => {
@@ -186,7 +184,7 @@ export function plateMeshFeatures(model: PlateAnalysisModel, group: PlateGroup, 
     const p: Vec3 | null = node ? [node.x, node.y, node.z ?? 0] : null;
     return p && onOutline(geo, p) ? [p] : [];
   });
-  return { refused: undefined, geo, features: externalFeatures(model, geo, index.owned, loopNodes, { mine, neighbours, bare, chains: index.chains, walls: index.walls }), shellNeighbours };
+  return { refused: undefined, geo, features: externalFeatures(model, geo, index.owned, loopNodes, { mine, neighbours, chains: index.chains, walls: index.walls }), shellNeighbours };
 }
 
 export type PlateStatus = 'unmeshed' | 'current' | 'stale' | 'invalid';

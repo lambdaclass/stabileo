@@ -530,7 +530,7 @@ export class LoadArrowsBatched {
   // ── Build the renderable group ─────────────────────────────
 
   /** `occluded`: hidden behind the members and shells in front of them, as in a solid view; else drawn over everything. */
-  build(occluded = false): THREE.Group {
+  build(occluded = unifiedPlates()): THREE.Group {
     const group = new THREE.Group();
     group.name = 'loadsBatched';
 

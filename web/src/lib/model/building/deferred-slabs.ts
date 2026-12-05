@@ -10,7 +10,7 @@
  * Every call is one undo step.
  */
 import { modelStore } from '../../store/model.svelte';
-import { slabsWithRibsToPlace, syncSlabRibs, RIB_GROUP_KIND } from './slab-ribs';
+import { dropSlabRibs, slabsWithRibsToPlace, syncSlabRibs, RIB_GROUP_KIND } from './slab-ribs';
 import { physicalGroups } from '../../store/physical';
 import { designData } from '../../store/design-data';
 import { meshQuad } from '../edit/mesh-region';
@@ -49,7 +49,8 @@ export function meshDeferredSlabs(): { slabs: number; shells: number } {
   // A meshed slab whose ribs change goes back to one shell, so its mesh is made again along them.
   const ribsChange = new Set(slabsWithRibsToPlace());
   const remesh = deferred().filter((g) => g.physical.meshAtSolve.meshed && ribsChange.has(g.id)).map((g) => g.id);
-  if (remesh.length) simplifySlabs(remesh);
+  // Its ribs hang on the mesh's nodes, which would keep it from going back to one shell.
+  if (remesh.length) { dropSlabRibs(remesh); simplifySlabs(remesh); }
   syncSlabRibs();
   const waiting = deferred().filter((g) => !g.physical.meshAtSolve.meshed);
   if (waiting.length === 0) return out;

@@ -2,7 +2,7 @@ import { physicalFootprintGrid } from '../model/building/physical-footprint-grid
 import { cellPressureDefinitions, hasLocalCellProperties, pressureFollowsMesh } from '../model/physical/mesh-cell-fields';
 import { scenarioSurfaceIntentOf } from '../engine/accounting-source';
 import { unifiedPlates } from '../features';
-import { arcEdgeBetween as modelArcEdgeBetween, detachedShells, physicalPlateProblems, plateMeshGeometry, plateMeshInventoryHolds, withPlateIndex, type PlateStatus } from '../model/physical/plate-analysis';
+import { arcEdgeBetween as modelArcEdgeBetween, physicalPlateProblems, plateMeshGeometry, plateMeshInventoryHolds, detachedShells, wallEdges, withPlateIndex, type PlateStatus } from '../model/physical/plate-analysis';
 import { plateRemeshMessage, wallSlabRefusal } from '../engine/plate-analysis-refusal';
 /**
  * Physical plates in the model (`model/physical/plate.ts`): made from an outline, meshed on demand
@@ -123,7 +123,7 @@ export const arcEdgeBetween = (a: number, b: number) => modelArcEdgeBetween(mode
  * shells on its outline are points the mesh passes through, so neighbouring meshes meet node to
  * node.
  */
-let sharedMemo: { key: unknown[]; owned: Set<number>; shellNodes: Map<number, number>; chains: Array<[number, number]>; detached: Set<string> } | null = null;
+let sharedMemo: { key: unknown[]; owned: Set<number>; shellNodes: Map<number, number>; chains: Array<[number, number]>; walls: Array<[number, number]>; detached: Set<string> } | null = null;
 
 /** What every plate's features read from the whole model, computed once per state of it. */
 function sharedFeatures() {
@@ -137,7 +137,7 @@ function sharedFeatures() {
   const shellNodes = new Map<number, number>();
   for (const sh of modelStore.quads.values()) if (!detached.has(`q${sh.id}`)) for (const n of sh.nodes) shellNodes.set(n, (shellNodes.get(n) ?? 0) + 1);
   for (const sh of modelStore.plates.values()) if (!detached.has(`p${sh.id}`)) for (const n of sh.nodes) shellNodes.set(n, (shellNodes.get(n) ?? 0) + 1);
-  sharedMemo = { key, owned, shellNodes, chains: memberChains(plateModel(), owned), detached };
+  sharedMemo = { key, owned, shellNodes, chains: memberChains(plateModel(), owned), walls: wallEdges({ nodes: modelStore.nodes, quads: modelStore.quads, plates: modelStore.plates }, detached), detached };
   return sharedMemo;
 }
 
@@ -148,7 +148,7 @@ function featuresOf(
   if (!geo) return null;
   const loops = plateLoops(e.group);
   const mine = new Set(loops.owned);
-  const { owned, shellNodes, chains } = sharedFeatures();
+  const { owned, shellNodes, chains, walls } = sharedFeatures();
   const inMine = new Map<number, number>();
   const ids = shellIdsOf(e.group);
   for (const q of ids.quads) for (const n of modelStore.quads.get(q)?.nodes ?? []) inMine.set(n, (inMine.get(n) ?? 0) + 1);
@@ -157,7 +157,7 @@ function featuresOf(
   for (const [n, c] of shellNodes) if (c > (replaced?.get(n) ?? inMine.get(n) ?? 0)) neighbours.add(n);
   const loopNodes = new Set([...loops.outer, ...loops.holes.flat()]);
   const at = (n: number): Vec3 | null => { const p = modelStore.nodes.get(n); return p ? [p.x, p.y, p.z ?? 0] : null; };
-  return { geo, features: externalFeatures(plateModel(), geo, owned, loopNodes, { mine, neighbours, chains }), neighbourAt: (n: number) => (neighbours.has(n) ? at(n) : null), neighbours };
+  return { geo, features: externalFeatures(plateModel(), geo, owned, loopNodes, { mine, neighbours, chains, walls }), neighbourAt: (n: number) => (neighbours.has(n) ? at(n) : null), neighbours };
 }
 
 /** A plate's mesh settings as meshed: a waffle slab no coarser than its rib spacing, so each rib has its row of elements. */
@@ -970,9 +970,9 @@ function planPlateMeshNow(id: number, specOverride?: Partial<PlateMeshSpec>, opt
   const shared = tartan ? rectGridOf(f.geo, spec, f.features, neighbourEdges(e, f, opts.meshedAgain)) : null;
   const general = shared ? null : generateMesh(input);
   const gridded = shared ?? (general?.structured ? general : rectGridOf(f.geo, spec, f.features, neighbourEdges(e, f, opts.meshedAgain)) ?? general);
-  // Quads off a grid are three per triangle, distorted, and too stiff in membrane bending (#798): such a plate is meshed in
-  // triangles. So is one whose structured mesh came out skewed, its opposite sides met at different points.
-  const mesh = gridded && spec.element === 'quad' && (!gridded.structured || distorted(gridded)) ? generateMesh({ ...input, element: 'tri' }) ?? gridded : gridded;
+  // On straight sides, quads the engine would withhold as distorted (#798) give way to triangles; so does no quad mesh at all.
+  const straight = !e.surface.arcMids?.length;
+  const mesh = spec.element === 'quad' && (!gridded || (straight && distorted(gridded))) ? generateMesh({ ...input, element: 'tri' }) ?? gridded : gridded;
   if (!mesh) return { ...base, mesh: null, refused: 'cannotMesh', cells: 0, quality: null, signature, input, mixed: false };
   if (mesh.cells.length > MAX_MESH_CELLS) return { ...base, mesh: null, refused: 'tooManyCells', cells: mesh.cells.length, quality: null, signature, input, mixed: false };
   return preview(mesh, spec.element === 'quad' && !mesh.structured);
@@ -1344,12 +1344,13 @@ function* conformingMeshes(plans: readonly PlateMeshPlan[], report: PlateMeshRep
   ].filter(shell => !detached.has(shell.key));
   const weld = weldTolerance();
   const index = planIndex();
+  const conformed = new Set(conformedShells().flatMap((fn) => [...fn()]));
   while (specs.size) {
     const replaced = new Map<number, number>();
     const meshedAgain = new Set<string>();
     const untouched = new Map<number | undefined, Vec3[][]>();
     for (const { key, nodes } of shells) {
-      const owner = shellOwners.get(key);
+      const owner = shellOwners.get(key) ?? (conformed.has(key) ? CONFORMED : undefined);
       if (owner !== undefined && specs.has(owner)) {
         meshedAgain.add(key);
         for (const id of nodes) replaced.set(id, (replaced.get(id) ?? 0) + 1);
@@ -1403,6 +1404,7 @@ function* conformingMeshes(plans: readonly PlateMeshPlan[], report: PlateMeshRep
     const finalStations = final.map(p => ({ id: p.id, stations: stationIndex(p.mesh.points) }));
     let expanded = false;
     for (const { id, cells, stations } of existing) {
+      if (id === CONFORMED) continue;
       for (const candidate of finalStations) {
         if (!stations.overlaps(candidate.stations) || !cells.some(cell => cell.some((a, i) => {
           const b = cell[(i + 1) % cell.length]!;
@@ -1504,7 +1506,7 @@ function meshingRun(plans: readonly PlateMeshPlan[], forAnalysis = false, planne
       for (const q of r.quads) modelStore.setShellOffset('quad', q, e.surface.offset);
       for (const t of r.plates) modelStore.setShellOffset('plate', t, e.surface.offset);
     }
-    if (e.surface.zones?.length) applyThicknessZones(r.quads, r.plates, e.surface, true);
+    if (!placement && e.surface.zones?.length) applyThicknessZones(r.quads, r.plates, e.surface, true);
     seatPlateFace(r.quads, r.plates, e.surface);
     writeSurface(p.id, (s) => ({ ...s, mesh: p.spec, meshed: { ...meshedKey(p.signature), cells: r.quads.length + r.plates.length, quality: p.quality!, ...(supports.length ? {
       supported: supports.map(support => support.nodeId),
@@ -1824,6 +1826,16 @@ function afterPlateMeshes(): Array<() => number> {
 }
 /** `fn` returns how many meshes it made again. */
 export function onAfterPlateMeshes(fn: () => number): void { const list = afterPlateMeshes(); if (!list.includes(fn)) list.push(fn); }
+
+/** The owner standing for shells a hook after the meshes makes meet them: no plate has a negative id. */
+const CONFORMED = -1;
+
+function conformedShells(): Array<() => ReadonlySet<string>> {
+  const holder = conformedShells as unknown as { list?: Array<() => ReadonlySet<string>> };
+  return (holder.list ??= []);
+}
+/** Shells («q12») an `onAfterPlateMeshes` hook meshes again to meet the plates: a plate's mesh with nodes on their edges is made, not refused. */
+export function onConformedShells(fn: () => ReadonlySet<string>): void { const list = conformedShells(); if (!list.includes(fn)) list.push(fn); }
 
 /** Kept on a function, which exists from the module's start: a module registering while this one still loads (an import cycle) found a `const` not yet made. */
 function beforePlateAnalysis(): Array<() => void> {

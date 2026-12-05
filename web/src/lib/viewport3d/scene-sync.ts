@@ -776,7 +776,7 @@ export function ghostDetailedSlabs(ctx: SceneSyncContext): void {
   const ribs = shown ? asBuiltRibElements() : new Set<number>();
   for (const [key, group] of ctx.shellGroups) ghostGroup(group, keys.has(key));
   const picked = uiStore.selectMode === 'shells' ? new Set<number>() : uiStore.selectedElements;
-  for (const [id, group] of ctx.elementGroups) setOffLayer(group, ribs.has(id) && !picked.has(id));
+  for (const [id, group] of ctx.elementGroups ?? []) setOffLayer(group, ribs.has(id) && !picked.has(id));
 }
 
 /** A layer neither the camera draws nor the picking ray meets. */
