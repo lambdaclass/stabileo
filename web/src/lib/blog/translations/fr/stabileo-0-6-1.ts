@@ -180,11 +180,11 @@ const body: PostBody = {
     },
     {
       "k": "img",
-      "base": "blog/results-recheck",
+      "base": "blog/covers/stabileo-0-6-1",
       "w": 1600,
       "h": 1000,
-      "alt": "Un dialogue de réexamen des résultats dans Stabileo Basic, listant les changements qui concernent un projet enregistré auparavant.",
-      "caption": "Vos résultats peuvent changer : recalculez les projets concernés"
+      "alt": "Un hangar en acier de la galerie PRO de Stabileo, avec les charges de toiture dessinées sur les barres.",
+      "caption": "Un hangar avec des charges en toiture. La 0.6.1 corrige la neige générée : l’accumulation aux décrochements (SA-2026-065) et l’effet d’une rotation en plan (SA-2026-067). Régénérez les charges avant de recalculer."
     },
     {
       "k": "h",

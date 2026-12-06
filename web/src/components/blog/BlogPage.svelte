@@ -18,8 +18,8 @@
   import LandingFooter from '../landing/LandingFooter.svelte';
   import BlogBlocks from './BlogBlocks.svelte';
   import PostCover from './PostCover.svelte';
+  import BlogIndex from './BlogIndex.svelte';
   import { postCovers } from '../../lib/blog/cover';
-  import { indexLayout } from '../../lib/blog/layout';
   import { findStandingPage } from '../../lib/blog/pages';
   import '../landing/landing.css';
   import './blog.css';
@@ -65,7 +65,6 @@
   const older = $derived(position >= 0 && position < POSTS_NEWEST_FIRST.length - 1 ? POSTS_NEWEST_FIRST[position + 1] : undefined);
   const body = $derived(post ? inLocale(post.i18n, publicI18n.locale) : undefined);
   const covers = $derived(postCovers(POSTS_NEWEST_FIRST, publicI18n.locale));
-  const slots = indexLayout(POSTS_NEWEST_FIRST);
 
 
   $effect(() => {
@@ -284,55 +283,7 @@
       </div>
     </article>
   {:else}
-    <section class="sec sec--ink blog-head">
-      <div class="wrap">
-        <p class="eyebrow">
-          <span class="eyebrow-rule" aria-hidden="true"></span>
-          <span class="eyebrow-label">{t('blog.eyebrow')}</span>
-        </p>
-        <h1 class="display">{t('blog.title')}</h1>
-        <p class="lead">{t('blog.lead')}</p>
-        <p class="link-row"><PublicLink to="/changelog" class="link-arrow">{t('landing.footChangelog')}</PublicLink></p>
-      </div>
-    </section>
-
-    <section class="sec sec--paper blog-list">
-      <div class="wrap">
-        {#if POSTS.length === 0}
-          <p class="lead">{t('blog.empty')}</p>
-        {:else}
-          <ul class="post-cards">
-            {#each slots as { item: p, variant, span, wide }, i (p.slug)}
-              {@const b = inLocale(p.i18n, publicI18n.locale)}
-              <li class:featured={i === 0} class:wide-on-tablet={wide} style:--span={span}>
-                <article class="post-card post-card--{variant}" data-slug={p.slug}>
-                  <PostCover
-                    cover={covers.get(p.slug)!}
-                    sizes={i === 0 ? '(max-width: 52rem) 92vw, 620px' : variant === 'large' ? '(max-width: 40rem) 92vw, 540px' : variant === 'list' ? '(max-width: 40rem) 40vw, 220px' : '(max-width: 40rem) 92vw, 360px'}
-                    eager={i === 0}
-                  />
-                  <div class="post-card-body">
-                    <p class="post-card-kicker">
-                      {#if i === 0}<span>{t('landing.blogLatestKicker')}</span><span aria-hidden="true">·</span>{/if}
-                      {#if p.tagKeys[0]}<span>{t(p.tagKeys[0])}</span>{/if}
-                    </p>
-                    <h2>
-                      <PublicLink to={`/blog/${p.slug}`} class="post-card-title">{b.title}</PublicLink>
-                    </h2>
-                    {#if variant !== 'small' && variant !== 'list'}<p class="post-card-excerpt">{b.excerpt}</p>{/if}
-                    <div class="post-card-meta">
-                      <time datetime={p.date}>{formatPostDate(p.date, publicI18n.locale)}</time>
-                      <span>{tp('blog.readingTime', { n: postReadingMinutes(p, publicI18n.locale) })}</span>
-                    </div>
-                    {#if i === 0}<PublicLink to={`/blog/${p.slug}`} class="link-arrow">{t('blog.readMore')}</PublicLink>{/if}
-                  </div>
-                </article>
-              </li>
-            {/each}
-          </ul>
-        {/if}
-      </div>
-    </section>
+    <BlogIndex />
   {/if}
 
   <LandingFooter />

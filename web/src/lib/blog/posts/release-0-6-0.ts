@@ -4,7 +4,7 @@ export const release060: Post = {
   slug: 'stabileo-0-6-0',
   date: '2026-11-14',
   "order": 17,
-  "cover": { "release": "0.6.0" },
+  "cover": { "shot": "blog/covers/stabileo-0-6-0" },
   "authors": [
     "Federico Carrone"
   ],
@@ -233,11 +233,11 @@ export const release060: Post = {
         },
         {
           "k": "img",
-          "base": "blog/results-recheck",
+          "base": "blog/covers/stabileo-0-6-0",
           "w": 1600,
           "h": 1000,
-          "alt": "A results re-check dialog in Stabileo Basic, listing changes affecting an older saved project.",
-          "caption": "The results re-check dialog illustrated in the 0.5.0 article."
+          "alt": "A cable-stayed bridge from the Stabileo PRO gallery, with its deck, towers and stays.",
+          "caption": "A cable-stayed bridge. Among other fixes, 0.6.0 stops advanced analyses from giving cables compression strength (SA-2026-059) and corrects moving-load envelopes (SA-2026-051 to SA-2026-053)."
         },
         {
           "k": "h",
@@ -517,11 +517,11 @@ export const release060: Post = {
         },
         {
           "k": "img",
-          "base": "blog/results-recheck",
+          "base": "blog/covers/stabileo-0-6-0",
           "w": 1600,
           "h": 1000,
-          "alt": "Un diálogo de revisión de resultados en Stabileo Básico, con cambios que afectan a un proyecto guardado anteriormente.",
-          "caption": "El diálogo de revisión de resultados ilustrado en el artículo de la versión 0.5.0."
+          "alt": "Un puente atirantado de la galería PRO de Stabileo, con el tablero, las torres y los tirantes.",
+          "caption": "Un puente atirantado. La 0.6.0 corrige, entre otros, los cables que tomaban compresión en los análisis avanzados (SA-2026-059) y las envolventes de cargas móviles (SA-2026-051 a SA-2026-053)."
         },
         {
           "k": "h",
@@ -801,11 +801,11 @@ export const release060: Post = {
         },
         {
           "k": "img",
-          "base": "blog/results-recheck",
+          "base": "blog/covers/stabileo-0-6-0",
           "w": 1600,
           "h": 1000,
-          "alt": "Um diálogo de revisão de resultados no Stabileo Básico, listando mudanças que afetam um projeto salvo anteriormente.",
-          "caption": "O diálogo de revisão de resultados ilustrado no artigo da versão 0.5.0."
+          "alt": "Uma ponte estaiada da galeria PRO do Stabileo, com o tabuleiro, as torres e os estais.",
+          "caption": "Uma ponte estaiada. Entre outras correções, a 0.6.0 impede que as análises avançadas deem resistência à compressão aos cabos (SA-2026-059) e corrige as envoltórias de cargas móveis (SA-2026-051 a SA-2026-053)."
         },
         {
           "k": "h",

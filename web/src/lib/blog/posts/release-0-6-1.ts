@@ -4,7 +4,7 @@ export const release061: Post = {
   slug: 'stabileo-0-6-1',
   date: '2026-11-15',
   "order": 18,
-  "cover": { "release": "0.6.1" },
+  "cover": { "shot": "blog/covers/stabileo-0-6-1" },
   "authors": [
     "Federico Carrone"
   ],
@@ -194,11 +194,11 @@ export const release061: Post = {
         },
         {
           "k": "img",
-          "base": "blog/results-recheck",
+          "base": "blog/covers/stabileo-0-6-1",
           "w": 1600,
           "h": 1000,
-          "alt": "A results re-check dialog in Stabileo Basic, listing changes affecting an older saved project.",
-          "caption": "Your results may change: re-run affected projects"
+          "alt": "A steel shed from the Stabileo PRO gallery with its roof loads drawn on the members.",
+          "caption": "A shed with loads on its roof. 0.6.1 fixes generated snow: drift at a step in the roof (SA-2026-065) and the effect of a plan rotation (SA-2026-067). Regenerate the loads before solving again."
         },
         {
           "k": "h",
@@ -410,11 +410,11 @@ export const release061: Post = {
         },
         {
           "k": "img",
-          "base": "blog/results-recheck",
+          "base": "blog/covers/stabileo-0-6-1",
           "w": 1600,
           "h": 1000,
-          "alt": "Un diálogo de revisión de resultados en Stabileo Básico, con cambios que afectan a un proyecto guardado anteriormente.",
-          "caption": "Tus resultados pueden cambiar: volvé a calcular los proyectos afectados"
+          "alt": "Una nave de acero de la galería PRO de Stabileo, con las cargas de la cubierta dibujadas sobre las barras.",
+          "caption": "Una nave con cargas sobre la cubierta. La 0.6.1 corrige la nieve generada: la acumulación en desniveles (SA-2026-065) y el efecto de un giro en planta (SA-2026-067). Regenerá las cargas antes de volver a calcular."
         },
         {
           "k": "h",
@@ -626,11 +626,11 @@ export const release061: Post = {
         },
         {
           "k": "img",
-          "base": "blog/results-recheck",
+          "base": "blog/covers/stabileo-0-6-1",
           "w": 1600,
           "h": 1000,
-          "alt": "Um diálogo de revisão de resultados no Stabileo Básico, listando mudanças que afetam um projeto salvo anteriormente.",
-          "caption": "Seus resultados podem mudar: recalcule os projetos afetados"
+          "alt": "Um galpão de aço da galeria PRO do Stabileo com as cargas da cobertura desenhadas sobre as barras.",
+          "caption": "Um galpão com cargas na cobertura. A 0.6.1 corrige a neve gerada: a acumulação em desníveis (SA-2026-065) e o efeito de uma rotação em planta (SA-2026-067). Gere as cargas de novo antes de recalcular."
         },
         {
           "k": "h",

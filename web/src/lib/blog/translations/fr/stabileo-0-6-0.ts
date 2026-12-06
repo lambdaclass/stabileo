@@ -219,11 +219,11 @@ const body: PostBody = {
     },
     {
       "k": "img",
-      "base": "blog/results-recheck",
+      "base": "blog/covers/stabileo-0-6-0",
       "w": 1600,
       "h": 1000,
-      "alt": "Un dialogue de réexamen des résultats dans Stabileo Basic, listant les changements qui concernent un projet enregistré auparavant.",
-      "caption": "Le dialogue de réexamen des résultats illustré dans l’article de la version 0.5.0."
+      "alt": "Un pont à haubans de la galerie PRO de Stabileo, avec son tablier, ses pylônes et ses haubans.",
+      "caption": "Un pont à haubans. Entre autres corrections, la 0.6.0 empêche les analyses avancées de donner une résistance en compression aux câbles (SA-2026-059) et corrige les enveloppes de charges mobiles (SA-2026-051 à SA-2026-053)."
     },
     {
       "k": "h",

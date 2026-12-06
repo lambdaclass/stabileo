@@ -9,6 +9,14 @@ const body: PostBody = {
       "t": "0.4.0’dan bu yana Stabileo’yu aynı anda birkaç yönden kontrol etmeyi sürdürdük: çözücüyü yayımlanmış çözümler ve diğer programlarla, tasarım kontrollerini çözümlü örneklerle, aynı yapıyı yeniden numaralandırarak, ölçekleyerek ve taşıyarak, ayrıca önceki sürümlerin kaydettiği dosyalarla sınadık. Bu çalışmalar, yanlış ya da güvensiz tarafta kalan sonuçlar verebilen yirmi üç kusur daha ortaya çıkardı. Her biri için neyin yanlış olduğunu, kimlerin etkilendiğini ve nelerin yeniden kontrol edilmesi gerektiğini açıklayan bir güvenlik bildirimi var. Yirmi ikisi düzeltildi; 2D plastik göçme hesabı (SA-2026-044), #758 düzeltilene kadar reddedilmeye devam ediyor."
     },
     {
+      "k": "img",
+      "base": "blog/covers/stabileo-0-5-0",
+      "w": 1600,
+      "h": 1000,
+      "alt": "Stabileo PRO galerisinden betonarme bir depo; duvarlar kabuk olarak modellenmiş, çatı çelik makaslardan.",
+      "caption": "Kabuk duvarlı bir model. 0.5.0’dan önce çözülmüş kabuklu projeler açılırken SA-2026-047 uyarısını belirtir."
+    },
+    {
       "k": "note",
       "t": "stabileo.com her değişikliği birleştirildiği anda yayımlar; bu düzeltmelerin çoğu da birleştirildikleri günden beri yayındadır. Kendilerini ilgilendiren bir değişiklikten önce kaydedilen projeler, açıldıklarında okuyucunun dilinde yeniden kontrol ister. İki düzeltme bunu yapamaz: #1295 öncesinde 3D modelden kesilerek oluşturulan bir 2D model, yanlış olan modelin kendisi olduğu için bildirim göstermeden açılır (SA-2026-035). Kesiti 3D modelden yeniden oluşturun veya modeli 3D olarak çözün. Aynısı #1310 öncesinde Excel ya da IFC’den içe aktarılan dikdörtgen veya boru kesitler için de geçerlidir (SA-2026-039): yeniden içe aktarın."
     },

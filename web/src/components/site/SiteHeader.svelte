@@ -6,6 +6,7 @@
   import { REPO_URL, scrollToId, fetchGithubStars, switchPublicLocale, goPublic } from '../landing/landing-utils';
   import { publicHref } from '../../lib/i18n/public-routes';
   import { SITE_NAV, currentNav } from './site-nav';
+  import './public-base.css';
   import './site-header.css';
 
   let { path = '/', actions }: { path?: string; actions?: Snippet } = $props();

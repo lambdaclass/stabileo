@@ -219,11 +219,11 @@ const body: PostBody = {
     },
     {
       "k": "img",
-      "base": "blog/results-recheck",
+      "base": "blog/covers/stabileo-0-6-0",
       "w": 1600,
       "h": 1000,
-      "alt": "Una finestra di ricontrollo dei risultati in Stabileo Base, che elenca le modifiche che interessano un progetto salvato più vecchio.",
-      "caption": "La finestra di ricontrollo dei risultati illustrata nell’articolo della 0.5.0."
+      "alt": "Un ponte strallato della galleria PRO di Stabileo, con impalcato, torri e stralli.",
+      "caption": "Un ponte strallato. Tra le altre correzioni, la 0.6.0 impedisce alle analisi avanzate di dare resistenza a compressione ai cavi (SA-2026-059) e corregge gli inviluppi dei carichi mobili (SA-2026-051 – SA-2026-053)."
     },
     {
       "k": "h",

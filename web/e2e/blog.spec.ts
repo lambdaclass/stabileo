@@ -151,12 +151,40 @@ test.describe('blog', () => {
         await expect(cover.locator('svg')).toBeVisible();
       } else {
         await expect
-          .poll(() => cover.locator('img').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0), { message: `card ${i} image` })
+          .poll(() => cover.locator('img:visible').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0), { message: `card ${i} image` })
           .toBe(true);
       }
     }
-    const stems = await page.locator('.post-cover img').evaluateAll((imgs) => imgs.map((img) => (img as HTMLImageElement).currentSrc.replace(/-(800|1600)\.\w+$/, '')));
+    const stems = await page.locator('.post-cover img:visible').evaluateAll((imgs) => imgs.map((img) => (img as HTMLImageElement).currentSrc.replace(/-(800|1600)\.\w+$/, '')));
     expect(new Set(stems).size).toBe(stems.length);
+  });
+
+  test('@smoke the index searches, filters and lists its posts', async ({ page }) => {
+    await boot(page, '/es/blog', 'es');
+    await expect(page.locator('#prerender')).toHaveCount(0);
+    const cards = page.locator('#app .post-card');
+    await expect(cards).not.toHaveCount(0);
+    const all = await cards.count();
+    await page.getByTestId('blog-search').fill('nieve');
+    await expect(cards.first()).toHaveAttribute('data-slug', 'stabileo-0-6-1');
+    expect(await cards.count()).toBeLessThan(all);
+    await expect(page.getByTestId('blog-count')).toContainText(String(await cards.count()));
+
+    await page.getByTestId('blog-view-list').click();
+    await expect(page.getByTestId('blog-view-list')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#app .post-row').first()).toHaveAttribute('data-slug', 'stabileo-0-6-1');
+
+    await page.getByTestId('blog-search').fill('zzzz sin resultados');
+    await expect(page.getByTestId('blog-empty')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Limpiar filtros' }).click();
+    await expect(page.locator('#app .post-row')).toHaveCount(all);
+    await page.getByTestId('blog-order').selectOption('oldest');
+    const dates = await page.locator('#app .post-row time').evaluateAll((els) => els.map((e) => e.getAttribute('datetime') ?? ''));
+    expect(dates).toEqual([...dates].sort());
+    await page.getByTestId('blog-view-cards').click();
+    await page.getByTestId('blog-order').selectOption('newest');
+    await expect(cards).toHaveCount(all);
   });
 
   test('@smoke opens a post and keeps its address', async ({ page }) => {

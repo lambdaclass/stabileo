@@ -49,7 +49,7 @@
   </div>
 </header>
 
-<section class="sec sec--paper cl-body">
+<section class="sec sec--ink cl-body">
   <div class="wrap cl-layout">
     <aside class="cl-aside">
       <p class="cl-aside-label" id="cl-filter-label">{t('changelog.filterLabel')}</p>

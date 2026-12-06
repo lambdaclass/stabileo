@@ -32,9 +32,8 @@ describe('postCover', () => {
     expect(postCover(p, 'es')).toMatchObject({ kind: 'image', dir: 'photos', base: 'room' });
   });
 
-  it('takes a cover of its own, or draws a release\'s version', () => {
-    expect(postCover(post([shot('blog/first')], { cover: { shot: 'blog/covers/a-post' } }), 'es')).toEqual({ kind: 'image', dir: 'screenshots', base: 'blog/covers/a-post', w: 1600, h: 1000, alt: 't' });
-    expect(postCover(post([shot('blog/first')], { cover: { release: '0.6.1' } }), 'es')).toMatchObject({ kind: 'release', version: '0.6.1' });
+  it('takes a cover of its own, with its dark twin', () => {
+    expect(postCover(post([shot('blog/first')], { cover: { shot: 'blog/covers/a-post' } }), 'es')).toEqual({ kind: 'image', dir: 'screenshots', base: 'blog/covers/a-post', dark: 'blog/covers/a-post-dark', w: 1600, h: 1000, alt: 't' });
   });
 
   it('shows a clip by its poster', () => {
@@ -76,14 +75,10 @@ describe('the published posts’ covers', () => {
       for (const l of locales) expect(p.i18n[l]!.blocks.map(pictureStem), `${p.slug} (${l})`).toContain(p.cover);
     });
 
-    it(`${p.slug}: a release cover names a version`, () => {
-      if (typeof p.cover === 'object' && 'release' in p.cover) expect(p.cover.release).toMatch(/^\d+\.\d+\.\d+$/);
-    });
-
     it(`${p.slug}: its cover file is committed`, () => {
       for (const l of locales) {
         const c = postCover(p, l);
-        if (c.kind === 'image') for (const f of ['800.webp', '800.avif', '1600.webp', '1600.avif']) expect(existsSync(`${PUBLIC}${c.dir}/${c.base}-${f}`), `${c.base}-${f} (${l})`).toBe(true);
+        if (c.kind === 'image') for (const base of [c.base, ...(c.dark ? [c.dark] : [])]) for (const f of ['800.webp', '800.avif', '1600.webp', '1600.avif']) expect(existsSync(`${PUBLIC}${c.dir}/${base}-${f}`), `${base}-${f} (${l})`).toBe(true);
         if (c.kind === 'poster') expect(existsSync(`${PUBLIC}videos/${c.src}-poster.webp`), `${c.src} (${l})`).toBe(true);
       }
     });

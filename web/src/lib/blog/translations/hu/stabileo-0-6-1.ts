@@ -180,11 +180,11 @@ const body: PostBody = {
     },
     {
       "k": "img",
-      "base": "blog/results-recheck",
+      "base": "blog/covers/stabileo-0-6-1",
       "w": 1600,
       "h": 1000,
-      "alt": "Eredmény-felülvizsgálati párbeszédablak a Stabileo Basic felületén, amely egy korábban mentett projektet érintő változásokat sorol fel.",
-      "caption": "Az eredmények megváltozhatnak: számítsa újra az érintett projekteket"
+      "alt": "Acélcsarnok a Stabileo PRO galériájából, a tetőterhekkel a rudakon.",
+      "caption": "Csarnok tetőterhekkel. A 0.6.1 javítja a generált hóterhet: a szintkülönbségnél való felhalmozódást (SA-2026-065) és az alaprajzi elforgatás hatását (SA-2026-067). Az újraszámítás előtt generálja újra a terheket."
     },
     {
       "k": "h",

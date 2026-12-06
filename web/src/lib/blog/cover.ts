@@ -4,10 +4,9 @@ import type { PublicLocale } from '../i18n/store.svelte';
 export type CoverMotif = 'frame' | 'beam' | 'section' | 'plan' | 'modes';
 
 export type PostCover =
-  | { kind: 'image'; dir: 'screenshots' | 'photos'; base: string; w: number; h: number; alt: string }
+  | { kind: 'image'; dir: 'screenshots' | 'photos'; base: string; w: number; h: number; alt: string; dark?: string }
   | { kind: 'poster'; src: string; w: number; h: number; alt: string }
-  | { kind: 'drawing'; motif: CoverMotif; seed: number }
-  | { kind: 'release'; version: string; seed: number };
+  | { kind: 'drawing'; motif: CoverMotif; seed: number };
 
 const MOTIF_BY_TAG: Record<string, CoverMotif> = {
   'blog.tag.verification': 'frame',
@@ -45,8 +44,7 @@ function seedOf(slug: string): number {
 function own(post: Post, locale: PublicLocale): PostCover | undefined {
   const c = post.cover;
   if (!c || typeof c === 'string') return undefined;
-  if ('release' in c) return { kind: 'release', version: c.release, seed: seedOf(post.slug) };
-  return { kind: 'image', dir: 'screenshots', base: c.shot, w: 1600, h: 1000, alt: inLocale(post.i18n, locale).title };
+  return { kind: 'image', dir: 'screenshots', base: c.shot, dark: `${c.shot}-dark`, w: 1600, h: 1000, alt: inLocale(post.i18n, locale).title };
 }
 
 function pictures(post: Post, locale: PublicLocale): Block[] {

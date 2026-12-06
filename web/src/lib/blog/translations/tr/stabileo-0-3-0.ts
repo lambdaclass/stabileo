@@ -9,6 +9,14 @@ const body: PostBody = {
       "t": "0.3.0 sürümü 21 Ekim 2026'da yayımlandı. 0.2.0'dan bu yana çözücüyü birbirinden bağımsız birkaç yolla kontrol etmeye devam ettik ve yanlış sonuç verebilecek on altı kusur daha bulduk. Hepsi düzeltildi ve her biri için neyin yanlış olduğunu, kimi etkilediğini ve neyin yeniden kontrol edilmesi gerektiğini anlatan bir güvenlik bildirimi yayımlandı."
     },
     {
+      "k": "img",
+      "base": "blog/covers/stabileo-0-3-0",
+      "w": 1600,
+      "h": 1000,
+      "alt": "Stabileo’da çözülmüş, uzayda mafsallı bir kemer ve kemer boyunca eksenel kuvvet diyagramı.",
+      "caption": "X–Z düzlemi dışındaki bir kemer: 0.3.0’ın düzelttiği durumlardan biri."
+    },
+    {
       "k": "note",
       "t": "stabileo.com her değişikliği birleştirildiği anda yayına alır; bu düzeltmeler de 19, 20 veya 21 Ekim'den beri canlıdır. Uygulama, sonuçların değişmiş olabileceğini bir kez bildirir; kendilerini ilgilendiren bir değişiklikten önce kaydedilmiş projeler ise açıldıklarında yeniden kontrol edilmeyi ister."
     },

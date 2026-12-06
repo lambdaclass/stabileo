@@ -2,18 +2,18 @@
   import type { PostCover } from '../../lib/blog/cover';
   import Shot from '../landing/Shot.svelte';
   import CoverDrawing from './CoverDrawing.svelte';
-  import ReleaseCover from './ReleaseCover.svelte';
 
   let { cover, sizes, eager = false }: { cover: PostCover; sizes: string; eager?: boolean } = $props();
 </script>
 
 <div class="post-cover" class:post-cover--photo={cover.kind === 'image' && cover.dir === 'photos'} data-cover={cover.kind}>
   {#if cover.kind === 'image'}
-    <Shot dir={cover.dir} base={cover.base} w={cover.w} h={cover.h} alt={cover.alt} {sizes} {eager} />
+    {#if cover.dark}
+      <Shot class="cover-dark" dir={cover.dir} base={cover.dark} w={cover.w} h={cover.h} alt={cover.alt} {sizes} {eager} />
+    {/if}
+    <Shot class={cover.dark ? 'cover-light' : ''} dir={cover.dir} base={cover.base} w={cover.w} h={cover.h} alt={cover.alt} {sizes} {eager} />
   {:else if cover.kind === 'poster'}
     <img src={`/videos/${cover.src}-poster.webp`} alt={cover.alt} width={cover.w} height={cover.h} loading={eager ? 'eager' : 'lazy'} decoding="async" />
-  {:else if cover.kind === 'release'}
-    <ReleaseCover version={cover.version} seed={cover.seed} />
   {:else}
     <CoverDrawing motif={cover.motif} seed={cover.seed} />
   {/if}
@@ -38,5 +38,14 @@
   }
   .post-cover--photo :global(img) {
     object-position: center 30%;
+  }
+  .post-cover :global(.cover-light) {
+    display: none;
+  }
+  :global(:root[data-theme='light']) .post-cover :global(.cover-light) {
+    display: block;
+  }
+  :global(:root[data-theme='light']) .post-cover :global(.cover-dark) {
+    display: none;
   }
 </style>

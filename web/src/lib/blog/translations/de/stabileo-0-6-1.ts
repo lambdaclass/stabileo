@@ -180,11 +180,11 @@ const body: PostBody = {
     },
     {
       "k": "img",
-      "base": "blog/results-recheck",
+      "base": "blog/covers/stabileo-0-6-1",
       "w": 1600,
       "h": 1000,
-      "alt": "Ein Dialog zur erneuten Ergebnisprüfung in Stabileo Basic mit Änderungen, die ein früher gespeichertes Projekt betreffen.",
-      "caption": "Ihre Ergebnisse können sich ändern: betroffene Projekte neu berechnen"
+      "alt": "Eine Stahlhalle aus der Stabileo-PRO-Galerie mit den Dachlasten auf den Stäben.",
+      "caption": "Eine Halle mit Dachlasten. 0.6.1 korrigiert erzeugte Schneelasten: die Anhäufung an Höhensprüngen (SA-2026-065) und den Einfluss einer Drehung im Grundriss (SA-2026-067). Erzeugen Sie die Lasten vor der nächsten Berechnung neu."
     },
     {
       "k": "h",
