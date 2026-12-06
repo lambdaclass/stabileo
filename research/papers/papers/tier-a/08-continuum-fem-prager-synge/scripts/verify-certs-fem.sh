@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "$0")/../../../.." && pwd)"
+ROOT="$(cd "$(dirname "$0")/../../../../../../lean" && pwd)"
 PAPER_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$PAPER_DIR"
 

@@ -81,7 +81,8 @@ para recorrerla: se abre un capítulo y se sigue con los enlaces del final de ca
 | 6 | [Fundamentos teóricos](docs/guide/es/06-fundamentos-teoricos.md) | [Theory](docs/guide/en/06-theory.md) |
 
 La documentación técnica y para colaboradores (referencia del solver, verificación, benchmarks,
-hojas de ruta) está en inglés y se indexa en [docs/README.md](docs/README.md).
+hojas de ruta) está en inglés y se indexa en [docs/README.md](docs/README.md). Las pruebas formales
+están en [lean/](lean/) y [verify/](verify/), y los papers en [research/](research/).
 
 ## Por qué existe
 
@@ -142,6 +143,14 @@ usar desde la interfaz.
 
 </details>
 
+## Biblioteca formal en Lean 4
+
+| Directorio | Qué es |
+|---|---|
+| [`lean/`](lean/) | `StructLean`: una biblioteca de Lean 4 con licencia MIT para mecánica estructural, ingeniería sísmica, análisis límite y reglamentos. 19 bibliotecas, 1.674 declaraciones demostradas, ningún `sorry` y 11 verificadores de certificados. Otros proyectos de Lake pueden depender de ella con `subDir = "lean"`; ver [lean/README.md](lean/README.md). |
+| [`verify/`](verify/) | `Certify`: demostraciones de que los certificados de resultados que emite el solver de Rust de Stabileo son correctos. Ver [CERTIFY.md](testing/docs/CERTIFY.md). |
+| [`research/`](research/) | Stabileo Research: papers publicados reproducidos como experimentos que corren en el navegador, y los 19 papers abiertos de Stabileo ([research/papers/](research/papers/)) con DOI de Zenodo y sellos de tiempo en Bitcoin (OpenTimestamps). |
+
 ## Correrlo localmente
 
 ```bash
@@ -183,7 +192,7 @@ Para reportar una vulnerabilidad, escribí a security@lambdaclass.com.
 
 ## Licencia
 
-[AGPL-3.0](LICENSE)
+[AGPL-3.0](LICENSE). La biblioteca de Lean en [lean/](lean/) es MIT ([lean/LICENSE](lean/LICENSE)).
 
 ## Hecho por
 

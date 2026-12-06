@@ -425,6 +425,8 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "plan.slab.perRib",
   "plan.steel.base",
   "plan.steel.param",
+  "planDraw.key.wall",
+  "planDraw.snapGroup.model",
   "plates.element",
   "plates.max",
   "plates.min",

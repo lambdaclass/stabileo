@@ -18,7 +18,7 @@ export type StabileoPaper = {
   paperId: string;
   /** research/papers/papers/<folder> in this repository. */
   folder: string;
-  /** research/papers/<lean>, the paper's own Lean 4 library, when it has one. */
+  /** lean/<lean>, the paper's own Lean 4 library, when it has one. */
   lean: string | null;
   /** /screenshots/<base>-{800,1600}.{avif,webp}; w and h are the 1600 px file's size. */
   figure: { base: string; w: number; h: number };

@@ -3,6 +3,11 @@ set -euo pipefail
 
 export PATH="$HOME/.elan/bin:$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+if [[ -f "$ROOT_DIR/lean/lakefile.toml" ]]; then
+  LEAN_DIR="$ROOT_DIR/lean"
+else
+  LEAN_DIR="$(cd "$ROOT_DIR/../../lean" && pwd)"
+fi
 cd "$ROOT_DIR"
 
 WITH_BENCHMARKS=0
@@ -16,7 +21,7 @@ echo "==========================================================================
 
 echo ""
 echo "[1/7] Building all 8 Lean 4 libraries + 10 native certificate verifiers..."
-lake build
+(cd "$LEAN_DIR" && lake build)
 
 echo ""
 echo "[2/7] Running all 8 Lean 4 static & kernel #print axioms audits (321 core theorems)..."
@@ -43,13 +48,14 @@ echo ""
 echo "[4/7] Running certstruct v0.5.0 pytest suite, 3D Alfeld projector self-test & StructLean / StructLean-Hard self-test..."
 PYTHONPATH=certstruct uv run --with pytest python3 -m pytest certstruct/tests -q
 uv run --with numpy --with scipy --with scikit-fem python3 papers/tier-a/08-continuum-fem-prager-synge/code/unstructured_3d_alfeld_solver.py
-python3 structlean/scripts/eval_harness.py --self-test
-python3 -m unittest discover -s structlean/tests -v
+python3 "$LEAN_DIR/structlean/scripts/eval_harness.py" --self-test
+python3 -m unittest discover -s "$LEAN_DIR/structlean/tests" -v
 
 echo ""
 echo "[5/7] Checking real seismic catalog provenance, industrial 2D/3D/50k FEM & continuum limit logs, and StructLean-Hard baselines..."
-python3 - <<'PY'
+LEAN_DIR="$LEAN_DIR" python3 - <<'PY'
 import json
+import os
 from pathlib import Path
 
 m = json.loads(Path("earthquake-benchmark/data/catalog_manifest.json").read_text())
@@ -60,10 +66,11 @@ p17_v4 = json.loads(Path("papers/tier-a/08-continuum-fem-prager-synge/code/v4_3d
 p17_v4_scale = json.loads(Path("papers/tier-a/08-continuum-fem-prager-synge/code/v4_3d_scaling_results.json").read_text())
 p17_v41_lim = json.loads(Path("papers/tier-a/08-continuum-fem-prager-synge/code/v41_limit_verified_results.json").read_text())
 p18 = json.loads(Path("papers/tier-b/09-stochastic-fragility-risk/code/verified_results.json").read_text())
-sl = json.loads(Path("structlean/benchmark.json").read_text())
-sl_hard = json.loads(Path("structlean/hard_benchmark.json").read_text())
-tac = json.loads(Path("structlean/baselines/tactic_baseline_hard79.json").read_text())
-llm = json.loads(Path("structlean/baselines/llm_claude_pass1_slice16.json").read_text())
+structlean = Path(os.environ["LEAN_DIR"]) / "structlean"
+sl = json.loads((structlean / "benchmark.json").read_text())
+sl_hard = json.loads((structlean / "hard_benchmark.json").read_text())
+tac = json.loads((structlean / "baselines/tactic_baseline_hard79.json").read_text())
+llm = json.loads((structlean / "baselines/llm_claude_pass1_slice16.json").read_text())
 
 assert len(m["records"]) == 149 and all(r["source_type"] == "real_recorded" for r in m["records"])
 assert eq["summary"]["total_lean4_violations"] == 0
