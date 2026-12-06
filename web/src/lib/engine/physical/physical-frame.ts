@@ -636,7 +636,7 @@ export function buildPhysicalFrame(input: PhysicalFrameInput): PhysicalFrame {
     const reach = (end: XY) => Math.max(0, ...ups.filter((o) => o.sh !== sh && o.w.z0 < w.z1 - TOL && o.w.z1 > w.z0 + TOL && (near(o.w.a, end) || near(o.w.b, end))).map((o) => {
       const L2 = Math.hypot(o.w.b[0] - o.w.a[0], o.w.b[1] - o.w.a[1]) || 1;
       const sin = Math.abs(d[0] * (o.w.b[1] - o.w.a[1]) / L2 - d[1] * (o.w.b[0] - o.w.a[0]) / L2);
-      return sin > 1e-3 ? o.w.t / 2 / sin : 0;
+      return sin > 1e-3 ? Math.min(o.w.t / 2 / sin, o.w.t) : 0;
     }));
     const from = -reach(w.a), to = L + reach(w.b);
     const plan = stripRect(w.a, d, w.t / 2, from, to);

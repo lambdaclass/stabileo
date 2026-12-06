@@ -2467,6 +2467,7 @@
     }
     const b = best as { x: number; y: number; d: number; mode: string; label: string } | null;
     if (b) { restOn(b); return { x: b.x, y: b.y, mode: b.mode, label: t(b.label) }; }
+    resting = null;
     if (near) return { x: near.x, y: near.y, mode: 'nearest', label: t('osnap.nearest') };
     if (planDraw.aids.track && planDraw.acquired.length) {
       const tr = tracked(ground, planDraw.acquired, tol);

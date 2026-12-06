@@ -240,6 +240,21 @@ describe('a beam drawn across the free end of one drawn before', () => {
   }
 });
 
+describe('a free beam end that carries a load of its own', () => {
+  beforeEach(() => { modelStore.clear(); historyStore.clear(); });
+
+  it('keeps its node and its load when a beam is drawn across it', () => {
+    for (const x of [0, 6]) placeColumnOnPlan({ footprint: footprintAt({ x, y: 0 }, 0.3, 0.3, 0, [0, 0]), fixedPoint: [0, 0], levels, levelFrom: 'N0', levelTo: 'N1', materialId: 1 });
+    const secondary = placeBeamOnPlan({ a: { x: 3, y: 4 }, b: { x: 3, y: 0.1 }, width: 0.2, height: 0.5, level: levels[1]!, materialId: 1 });
+    const e = modelStore.elements.get(secondary.bars[0]!)!;
+    const tip = [e.nodeI, e.nodeJ].find((n) => Math.abs(modelStore.nodes.get(n)!.y - 0.1) < 1e-9)!;
+    const load = modelStore.addNodalLoad3D(tip, 0, 0, -10, 0, 0, 0);
+    placeBeamOnPlan({ a: { x: 0, y: 0 }, b: { x: 6, y: 0 }, width: 0.2, height: 0.5, level: levels[1]!, materialId: 1 });
+    expect(modelStore.nodes.has(tip), 'the loaded end stays').toBe(true);
+    expect(modelStore.loads.find((l) => l.data.id === load)?.data).toMatchObject({ nodeId: tip });
+  });
+});
+
 describe('the foundation level, at height 0', () => {
   beforeEach(() => { modelStore.clear(); historyStore.clear(); });
 

@@ -70,8 +70,17 @@ describe('catalogue and composite sections', () => {
     expect(k.a).toBeCloseTo(0.16 - steel.a + k.n * steel.a, 9);
     expect(compositeProperties({ kind: 'encasedRect', profile: 'HEB 160', b: 0.18, h: 0.18, concreteId: c.id })).toBeNull();
     const id = compositeSection({ kind: 'encasedRect', profile: 'HEB 160', b: 0.4, h: 0.4, concreteId: c.id })!;
-    expect(modelStore.sections.get(id)!.composite).toEqual({ kind: 'encasedRect', profile: 'HEB 160' });
+    expect(modelStore.sections.get(id)!.composite).toEqual({ kind: 'encasedRect', profile: 'HEB 160', concreteId: c.id });
     expect(compositeSection({ kind: 'encasedRect', profile: 'HEB 160', b: 0.4, h: 0.4, concreteId: c.id })).toBe(id);
+  });
+
+  it('the same outline and profile in another concrete is another section, with that concrete\'s stiffness', () => {
+    const soft = modelStore.addMaterial({ name: 'H-20', e: 20000, nu: 0.2, rho: 25, fc: 20 } as never);
+    const stiff = modelStore.addMaterial({ name: 'H-40', e: 35000, nu: 0.2, rho: 25, fc: 40 } as never);
+    const a = compositeSection({ kind: 'encasedRect', profile: 'HEB 160', b: 0.4, h: 0.4, concreteId: soft })!;
+    const b = compositeSection({ kind: 'encasedRect', profile: 'HEB 160', b: 0.4, h: 0.4, concreteId: stiff })!;
+    expect(b).not.toBe(a);
+    expect(modelStore.sections.get(b)!.a).not.toBeCloseTo(modelStore.sections.get(a)!.a, 6);
   });
 });
 
@@ -108,6 +117,35 @@ describe('a column\'s span changed from the list', () => {
     expect([...modelStore.supports.values()].length, 'the base it left goes with its support').toBe(0);
     historyStore.undo();
     expect(columnPieces(g, levels)).toHaveLength(2);
+  });
+
+  it('grown from a column placed by a corner, its new piece stands on the old one\'s node with the same offset', () => {
+    const r = placeColumnOnPlan({ footprint: footprintAt({ x: 0, y: 0 }, 0.4, 0.3, 0, [-1, -1]), fixedPoint: [-1, -1], levels, levelFrom: 'N0', levelTo: 'N1', materialId: 1, fixBase: true });
+    const g = r.groupId!;
+    expect(setColumnRange(g, 'N0', 'N2')).toBe(true);
+    const [a, b] = columnPieces(g, levels).map((p) => modelStore.elements.get(p.id)!);
+    const topOfA = [a!.nodeI, a!.nodeJ].find((n) => modelStore.nodes.get(n)!.z === 3)!;
+    expect([b!.nodeI, b!.nodeJ], 'the two pieces share their node').toContain(topOfA);
+    const offA = a!.offset?.frame === 'global' ? a!.offset.i : undefined, offB = b!.offset?.frame === 'global' ? b!.offset.i : undefined;
+    expect(offB).toEqual(offA);
+  });
+
+  it('shortened from below where a beam meets its base, leaves the beam and takes the support away', () => {
+    const g = column(0, 0, 'N0', 'N2').groupId!;
+    const base = columnPieces(g, levels).map((p) => modelStore.elements.get(p.id)!).flatMap((e) => [e.nodeI, e.nodeJ]).find((n) => (modelStore.nodes.get(n)!.z ?? 0) === 0)!;
+    modelStore.addElement(base, modelStore.addNode(6, 0, 0));
+    expect([...modelStore.supports.values()].some((s) => s.nodeId === base)).toBe(true);
+    expect(setColumnRange(g, 'N1', 'N2')).toBe(true);
+    expect(modelStore.nodes.has(base), 'the beam keeps its node').toBe(true);
+    expect([...modelStore.supports.values()].some((s) => s.nodeId === base), 'no support where the column no longer stands').toBe(false);
+  });
+
+  it('shortened from above, keeps a node a slab\'s outline still holds', () => {
+    const g = column(0, 0, 'N0', 'N2').groupId!;
+    const top = columnPieces(g, levels).map((p) => modelStore.elements.get(p.id)!).flatMap((e) => [e.nodeI, e.nodeJ]).find((n) => modelStore.nodes.get(n)!.z === 6)!;
+    modelStore.addGroup('L1', 'physicalMember', { nodes: [top] }, { origin: 'user', data: { kind: 'slab', provenance: 'declared' } });
+    expect(setColumnRange(g, 'N0', 'N1')).toBe(true);
+    expect(modelStore.nodes.has(top)).toBe(true);
   });
 
   it('refuses a span that does not rise', () => {

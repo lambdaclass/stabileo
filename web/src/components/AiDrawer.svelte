@@ -368,11 +368,13 @@
 
     // Model is already on canvas — just solve
     const extent = extentOf(modelStore.nodes.values());
-    await runGlobalSolve();
-    restoreDraftView();
+    try {
+      await runGlobalSolve();
+    } finally {
+      restoreDraftView();
+      pendingDraft = null;
+    }
     if (extentOf(modelStore.nodes.values()) !== extent) frameModel();
-
-    pendingDraft = null;
     justApplied = true;
 
     // Capture solver diagnostics for potential "Fix issues"
@@ -450,6 +452,11 @@
         { role: 'assistant', content: resp.message || resp.rawAiResponse || '' },
       ];
 
+      if (resp.building) {
+        showBuildingDraft(resp);
+        return;
+      }
+
       const snap = resp.snapshot;
       const hasStructure = snap
         && typeof snap === 'object'
@@ -500,13 +507,14 @@
   }
 
   function showBuildingDraft(resp: BuildModelResponse) {
-    resultsStore.clear();
+    const depth = historyStore.undoCount;
     try {
       draftBuilding(resp.building!);
     } catch (err) {
-      historyStore.undo();
+      if (historyStore.undoCount > depth) historyStore.undo();
       throw err;
     }
+    resultsStore.clear();
     quietDraftView();
     frameModel();
     const draft = $state.snapshot(modelStore.snapshot()) as unknown as Record<string, unknown>;

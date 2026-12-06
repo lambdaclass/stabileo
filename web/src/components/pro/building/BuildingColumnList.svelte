@@ -43,6 +43,8 @@
       const fixed = baseNode !== undefined && [...modelStore.supports.values()].some((s) => s.nodeId === baseNode);
       return { id: g.id, name: g.name, wall: false as const, typology: g.physical.typology ?? 'concrete', section: secs.length > 1 ? tp('building.cols.sections', { n: secs.length }) : secs[0] ?? '',
         profile: base ? modelStore.sections.get(base.sectionId)?.composite?.profile ?? modelStore.sections.get(base.sectionId)?.name ?? '' : '',
+        compositeKind: base ? modelStore.sections.get(base.sectionId)?.composite?.kind : undefined,
+        compositeConcrete: base ? modelStore.sections.get(base.sectionId)?.composite?.concreteId : undefined,
         materialId: base?.materialId, fixedPoint: (g.physical.fixedPoint ?? [0, 0]) as [number, number],
         from: levels[pieces[0]?.lo ?? -1]?.id ?? g.physical.levelFrom ?? '', to: levels[pieces[pieces.length - 1]?.hi ?? -1]?.id ?? g.physical.levelTo ?? '', fixed, pieces };
     });
@@ -55,6 +57,10 @@
   const fold = elementFold(() => [...rows.cols, ...rows.walls].map((r) => r.id));
 
   let picked = $state<number[]>([]);
+  $effect(() => {
+    const live = new Set(rows.cols.map((r) => r.id));
+    if (picked.some((id) => !live.has(id))) picked = picked.filter((id) => live.has(id));
+  });
   let bulkFrom = $state(''), bulkTo = $state('');
   let note = $state<string | null>(null);
   const say = (ok: boolean, why: string) => { note = ok ? null : t(why); };
@@ -106,9 +112,9 @@
       : editColumn(id, { typology, materialId });
     say(ok, 'building.elements.refused.column');
   }
-  function reprofile(id: number, typology: string, profile: string) {
+  function reprofile(id: number, typology: string, profile: string, kind = planDraw.column.composite.kind, concreteId = buildingUi.material('column')) {
     const ok = typology === 'composite'
-      ? editColumn(id, { typology, composite: { kind: planDraw.column.composite.kind, profile, concreteId: buildingUi.material('column') } })
+      ? editColumn(id, { typology, composite: { kind, profile, concreteId } })
       : editColumn(id, { typology: 'steel', profile });
     say(ok, 'building.elements.refused.column');
   }
@@ -141,7 +147,7 @@
       </div>
       {#if r.typology === 'steel' || r.typology === 'composite'}
         <div class="ei-row">{t('planDraw.profile')}
-          <ProfilePick value={r.profile} families={r.typology === 'composite' ? COMPOSITE_FAMILIES[planDraw.column.composite.kind] : COLUMN_PROFILE_FAMILIES} onpick={(p) => reprofile(r.id, r.typology, p)} testid="column-profile-{r.name}" />
+          <ProfilePick value={r.profile} families={r.typology === 'composite' ? COMPOSITE_FAMILIES[r.compositeKind ?? planDraw.column.composite.kind] : COLUMN_PROFILE_FAMILIES} onpick={(p) => reprofile(r.id, r.typology, p, r.compositeKind, r.compositeConcrete)} testid="column-profile-{r.name}" />
         </div>
       {/if}
       <div class="ei-row">

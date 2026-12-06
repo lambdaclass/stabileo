@@ -246,6 +246,20 @@ describe('walls', () => {
   });
 });
 
+describe('walls meeting almost in line', () => {
+  it('reach no farther past their shared end than the other wall is thick', () => {
+    const n = (id: number, x: number, y: number, z: number) => ({ id, x, y, z });
+    const kink = Math.tan((0.5 * Math.PI) / 180) * 4;
+    const nodes = [n(1, 0, 0, 0), n(2, 4, 0, 0), n(3, 4, 0, 3), n(4, 0, 0, 3), n(5, 8, kink, 0), n(6, 8, kink, 3)];
+    const f = buildPhysicalFrame({
+      nodes, elements: [], sections: [], elementIds: [],
+      shells: [{ key: 'q1', nodes: [1, 2, 3, 4], thickness: 0.2 }, { key: 'q2', nodes: [2, 5, 6, 3], thickness: 0.2 }],
+    });
+    const total = f.wall.get('q1')!.volume + f.wall.get('q2')!.volume;
+    expect(total, 'about the two walls, not a prism metres long past the kink').toBeLessThan((8 + 2 * 0.2) * 0.2 * 3);
+  });
+});
+
 describe('what it does not cut', () => {
   it('sweeps an inclined member uncut and says so', () => {
     const f = buildPhysicalFrame({

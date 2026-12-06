@@ -403,11 +403,13 @@ export function placeBeamOnPlan(d: BeamOnPlan): PlanPlaced {
     const levelBars = [...modelStore.elements.values()].filter((e) => framesLevel(e) && onLevel(e.nodeI) && onLevel(e.nodeJ)).map((e) => e.id);
     if (levelBars.length) splitAtNodes(levelBars, [n0, n1]);
     for (const r of reattach) {
-      const e = modelStore.elements.get(r.bar)!, to = modelStore.nodes.get(r.to)!;
+      const e = [modelStore.elements.get(r.bar), ...modelStore.elements.values()].find((x) => x && (x.nodeI === r.from || x.nodeJ === r.from));
+      if (!e) continue;
+      const end = e.nodeI === r.from ? 'nodeI' : 'nodeJ', to = modelStore.nodes.get(r.to)!;
       const g = e.offset?.frame === 'global' ? e.offset : undefined;
-      const moved = { x: r.at.x - to.x, y: r.at.y - to.y, z: (r.end === 'nodeI' ? g?.i?.z : g?.j?.z) ?? 0 };
-      const keep = (r.end === 'nodeI' ? g?.j : g?.i) ?? { x: 0, y: 0, z: 0 };
-      modelStore.updateElement(r.bar, { [r.end]: r.to, offset: { frame: 'global', ...(r.end === 'nodeI' ? { i: moved, j: keep } : { i: keep, j: moved }) } } as never);
+      const moved = { x: r.at.x - to.x, y: r.at.y - to.y, z: (end === 'nodeI' ? g?.i?.z : g?.j?.z) ?? 0 };
+      const keep = (end === 'nodeI' ? g?.j : g?.i) ?? { x: 0, y: 0, z: 0 };
+      modelStore.updateElement(e.id, { [end]: r.to, offset: { frame: 'global', ...(end === 'nodeI' ? { i: moved, j: keep } : { i: keep, j: moved }) } } as never);
       if (![...modelStore.elements.values()].some((x) => x.nodeI === r.from || x.nodeJ === r.from)) modelStore.removeNode(r.from);
     }
     const held = heldByPhysical();
@@ -458,6 +460,7 @@ function freeEndsOnto(
   for (const e of modelStore.elements.values()) for (const n of [e.nodeI, e.nodeJ]) degree.set(n, (degree.get(n) ?? 0) + 1);
   const taken = new Set([...modelStore.supports.values()].map((x) => x.nodeId));
   for (const q of [...modelStore.quads.values(), ...modelStore.plates.values()]) for (const n of q.nodes) taken.add(n);
+  for (const l of modelStore.loads) { const n = (l.data as { nodeId?: number }).nodeId; if (n !== undefined) taken.add(n); }
   const across = (p: P2) => (p.x - A.x) * t.y - (p.y - A.y) * t.x;
   const out: Array<{ bar: number; end: 'nodeI' | 'nodeJ'; from: number; to: number; at: P2 }> = [];
   for (const bar of drawn) {

@@ -218,7 +218,7 @@ export interface Section {
    * A composite column's section (`model/building/catalogue-section.ts`): what it is made of. Its
    * a, iz and iy are already in its concrete's units; this says which profile and how.
    */
-  composite?: { kind: import('../model/building/catalogue-section').CompositeKind; profile: string };
+  composite?: { kind: import('../model/building/catalogue-section').CompositeKind; profile: string; concreteId?: number };
   /**
    * Whether the section is rolled or welded, as the user declares it. Absent: not declared.
    *

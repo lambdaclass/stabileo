@@ -44,6 +44,20 @@ describe('a stair laid out along its walking line', () => {
     expect(l.flights[1]!.zB).toBeCloseTo(3, 9);
   });
 
+  it('a single flight with fewer risers set by hand still reaches the head level', () => {
+    const l = layoutCirculation({ ...base, risers: { 0: 15 } });
+    expect(l.flights[0]!.risers).toBe(15);
+    expect(l.risers).toBe(15);
+    expect(l.flights[0]!.zB).toBeCloseTo(3, 9);
+  });
+
+  it('many short flights, each kept to one riser at least, still land on the head level', () => {
+    const path = [{ x: 0, y: 0 }, { x: 0.3, y: 0 }, { x: 0.3, y: 0.3 }, { x: 0.6, y: 0.3 }, { x: 0.6, y: 0.6 }];
+    const l = layoutCirculation({ ...base, path, zTo: 0.35 });
+    expect(l.flights.map((f) => f.risers).reduce((a, b) => a! + b!, 0)).toBe(l.risers);
+    expect(l.flights[l.flights.length - 1]!.zB).toBeCloseTo(0.35, 9);
+  });
+
   it('a ramp alone takes the slope of the rise over its length, and says when it is too steep', () => {
     const l = layoutCirculation({ ...base, kinds: ['ramp'], path: [{ x: 0, y: 0 }, { x: 20, y: 0 }], zTo: 1 });
     expect(l.flights[0]!.slope).toBeCloseTo(0.05, 9);

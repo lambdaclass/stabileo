@@ -116,6 +116,7 @@ export function replaceBeam(g: Picked, c: BeamChange): number | null {
   const sh = beamShape(g);
   if (!sh) return null;
   let out: number | null = null;
+  const before = modelStore.snapshot();
   modelStore.batch(() => {
     removeMembers(g);
     const typology = c.typology ?? sh.typology;
@@ -124,7 +125,7 @@ export function replaceBeam(g: Picked, c: BeamChange): number | null {
       materialId: c.materialId ?? sh.materialId, axisZ: c.axisZ ?? sh.axisZ, ...(typology ? { typology } : {}),
       ...(c.rect && c.sectionId === undefined ? {} : { sectionId: c.sectionId ?? sh.sectionId }),
     });
-    if (r.groupId === undefined) return;
+    if (r.groupId === undefined) { modelStore.restore(before); return; }
     modelStore.renameGroup(r.groupId, g.name);
     const placed = modelStore.model.groups.get(r.groupId)! as Picked;
     const extra: Partial<PhysicalData> = {};

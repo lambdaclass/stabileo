@@ -11,7 +11,7 @@ import { physicalPlates } from '../../../store/physical-plates';
 import { physicalGroups } from '../../../store/physical';
 import {
   alignBeamFace, assignType, beamShape, deleteElements, extendBeamTo, joinBeams, moveElements,
-  releasedEnds, setEndReleased, slabsAlong, splitBeamAt, fitEdgeBeams, type Picked,
+  releasedEnds, replaceBeam, setEndReleased, slabsAlong, splitBeamAt, fitEdgeBeams, type Picked,
 } from '../edit-physical';
 import type { Level } from '../../grid';
 
@@ -48,6 +48,16 @@ describe('editing a beam drawn on the plan', () => {
     expect(sh.b.y).toBeCloseTo(2.5, 6);
     historyStore.undo();
     expect(beamShape(byName(name))!.b.x).toBeCloseTo(2, 6);
+  });
+
+  it('trimmed to almost nothing, is refused and stays as it was', () => {
+    twoBays();
+    const name = nameOf(beam({ x: 0, y: 2.5 }, { x: 2, y: 2.5 }));
+    const before = beamShape(byName(name))!;
+    expect(replaceBeam(byName(name), { b: { x: 0.01, y: 2.5 } })).toBeNull();
+    const after = beamShape(byName(name));
+    expect(after, 'the beam is still there').not.toBeNull();
+    expect(after!.b.x).toBeCloseTo(before.b.x, 9);
   });
 
   it('sets its nearer face on a line, its width kept', () => {
@@ -119,6 +129,15 @@ describe('moving, deleting and assigning', () => {
     assignType([byName(name)], null, { thickness: 0.15, typology: 'solid', ribs: DEFAULT_RIBS, direction: 'x', materialId: 1 });
     expect(loads()).toBe(before);
     expect((byName(name).data as { ribs?: unknown }).ribs).toBeUndefined();
+  });
+
+  it('given a type with no width, keeps each beam\'s own width', () => {
+    twoBays();
+    const wide = placeBeamOnPlan({ a: { x: 0, y: 2 }, b: { x: 3, y: 2 }, width: 0.4, height: 0.5, level: levels[1]!, materialId: 1, typology: 'dropped', axisZ: -0.25 }).groupId!;
+    const narrow = placeBeamOnPlan({ a: { x: 3, y: 2 }, b: { x: 6, y: 2 }, width: 0.2, height: 0.5, level: levels[1]!, materialId: 1, typology: 'dropped', axisZ: -0.25 }).groupId!;
+    const names = [nameOf(wide), nameOf(narrow)];
+    assignType(names.map(byName), { typology: 'dropped', height: 0.6, axisZ: -0.3, rect: true }, null);
+    expect(names.map((n) => beamShape(byName(n))!.width)).toEqual([0.4, 0.2]);
   });
 
   it('gives a beam the flat type: the slab\'s depth, its axis inside the slab', () => {
