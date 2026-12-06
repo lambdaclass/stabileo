@@ -7,6 +7,7 @@
   import { applyPageMeta, restorePageMeta } from '../../lib/page-meta';
   import { publicI18n } from '../../lib/i18n/store.svelte';
   import LandingFooter from '../landing/LandingFooter.svelte';
+  import PublicLink from '../landing/PublicLink.svelte';
   import PaperText from './PaperText.svelte';
   import { PAPER, BODY, REFERENCES, LABELS, PDF_HREF, ORIGINAL_PDF_HREF } from '../../lib/paper/jaie-2026';
   import { ps } from './i18n';
@@ -93,6 +94,11 @@
 
       <p class="pp-footnote"><sup>*</sup>{PAPER.note}</p>
     </article>
+
+    <p class="pp-more">
+      <PublicLink to="/research#stabileo-research">{s.more} →</PublicLink>
+      <PublicLink to="/blog/jaie-2026-talk">{s.talk} →</PublicLink>
+    </p>
   </main>
   <LandingFooter />
 </div>

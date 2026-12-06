@@ -2,7 +2,7 @@ import type { PostBody } from '../../types';
 
 const body: PostBody = {
   "title": "Là où cèdent les règles de calcul : 19 articles ouverts, des preuves Lean et 149 enregistrements sismiques",
-  "excerpt": "Avec 1,3 % d’acier en moins, réparti selon Legendre, la part des effondrements d’un portique de 8 étages en moitié haute passe de 73,2 % à 3,4 %. Plus de frottement abaisse une borne standard d’un pilier en pierre. 19 articles ouverts : où cèdent les règles. Aucun n’est un outil de dimensionnement.",
+  "excerpt": "Dix-neuf articles ouverts de la FIUBA et de Stabileo sur les endroits où cèdent les règles de calcul des structures, des portiques en acier et piliers en pierre aux isolateurs sismiques et aux immeubles jumeaux. Derrière : 18 bibliothèques de preuves Lean 4 et 149 enregistrements sismiques.",
   "blocks": [
     {
       "k": "p",
@@ -26,7 +26,7 @@ const body: PostBody = {
     },
     {
       "k": "note",
-      "t": "Recherche, pas un outil de dimensionnement. Ce sont des prépublications : aucune n’a encore été évaluée par les pairs d’une revue, et les revues citées ci-dessous sont des cibles, pas des acceptations. Rien de ce qu’elles contiennent ne change la façon dont Stabileo calcule un résultat de dimensionnement."
+      "t": "Ces 19 manuscrits sont des prépublications ouvertes, pas encore évaluées par les pairs d’une revue, et les revues citées ci-dessous sont des cibles, pas des acceptations."
     },
     {
       "k": "h",

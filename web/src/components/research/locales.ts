@@ -1,10 +1,11 @@
 import { EXPERIMENTS } from './experiments';
 import catalog from '../../../../research/papers.json';
 import { RESEARCH_GALLERY, isResearchRoute, researchLocales } from '../../lib/i18n/research-routes';
+import { STABILEO_PAPER_PATHS } from '../../lib/research/stabileo-paper-pages';
 
 export { RESEARCH_GALLERY, isResearchRoute, researchLocales } from '../../lib/i18n/research-routes';
 
-export const RESEARCH_PAPER_PATHS: readonly string[] = EXPERIMENTS.map((e) => e.path);
+export const RESEARCH_PAPER_PATHS: readonly string[] = [...EXPERIMENTS.map((e) => e.path), ...STABILEO_PAPER_PATHS];
 
 export function supportsResearchRoute(path: string, locale: string): boolean {
   return !isResearchRoute(path) || researchLocales(path).includes(locale);

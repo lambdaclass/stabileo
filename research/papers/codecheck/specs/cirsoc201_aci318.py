@@ -1,6 +1,6 @@
 """Derived against parent: CIRSOC 201-2025 §11.6.1 against ACI 318-19 §11.6.1.
 
-CIRSOC 201-2025 p. 233 (rendered crop in building-codes/research-notes/.../us-concrete/paginas/crop233.png):
+CIRSOC 201-2025 p. 233 (rendered page of the official PDF, see docs/errata/INTI-CIRSOC-erratas-verificadas-es.md §3):
     Vu ≤ 0,04 φ αc λ √f'c Acv   [N, MPa, mm²], αc = 0,25 (hw/lw ≤ 1,5) to 0,17 (hw/lw ≥ 2,0), §11.5.4.3
 ACI 318-19 §11.6.1, US units, as quoted by StructurePoint (2019); the standard itself is paid:
     Vu ≤ 0.5 φ αc λ √f'c Acv    [lb, psi, in²], αc = 3 to 2
