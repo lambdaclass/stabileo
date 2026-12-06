@@ -153,7 +153,7 @@ export function defaultBridgeSpec(): BridgeSpec {
     deck: {
       type: 'girders', width: 11, barrierLeft: 0.45, barrierRight: 0.45, sidewalkLeft: 0, sidewalkRight: 0,
       slab: 0.2, haunch: 0.05, girderCount: 5, girderSpacing: 2.4, girderType: 'AASHTO IV', custom: { ...DEFAULT_CUSTOM_I },
-      box: { h: 2, bottom: 5, tTop: 0.25, tBottom: 0.22, tWeb: 0.45, tTip: 0.2 },
+      box: { h: 2, bottom: 6, tTop: 0.3, tBottom: 0.22, tWeb: 0.45, tTip: 0.2 },
       diaphragms: 1, diaphragmThickness: 0.25, fcGirder: 45, fciGirder: 35, fcDeck: 30,
     },
     prestress: {

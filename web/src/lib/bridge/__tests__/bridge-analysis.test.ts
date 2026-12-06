@@ -103,7 +103,7 @@ describe('a bridge in the model', () => {
     const spec = defaultBridgeSpec();
     spec.design.stirrupSpacing = 0;
     spec.deck.type = 'box';
-    spec.deck.box.tWeb = 2.4;
+    spec.deck.box.tWeb = 3.2;
     spec.alignment.profile.splice(1, 0, { s: 0, z: 1, curve: 0 });
     expect(specIssues(spec).map((i) => i.key)).toEqual(expect.arrayContaining(['stirrups', 'boxShape', 'profileOrder']));
   });

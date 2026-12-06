@@ -129,7 +129,7 @@ describe('a post-tensioned box in the model', () => {
     const ratio = async (count: number) => {
       modelStore.clear();
       const spec = boxBridge([30, 30]);
-      spec.tendons.count = count; spec.design.stirrupLegs = 4; spec.design.stirrupSpacing = 0.12;
+      spec.tendons.count = count; spec.design.stirrupLegs = 4; spec.design.stirrupSpacing = 0.1;
       const r = await analyzeBridge(spec, applyBridge(spec, NAMES, 'Bridge'));
       return checkDeckLines(spec, r)[0]!;
     };

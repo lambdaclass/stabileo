@@ -282,6 +282,9 @@ function diaphragms(b: Builder, spec: BridgeSpec, cols: Column[], n: number, gp:
   });
 }
 
+/** A bearing's foot farther than this from its line stands on its own point of the cap (a box's webs); nearer, on the line's (a girder's two feet). */
+const FOOT_ON_CAP = 0.5;
+
 /** Bearings, their seats and the piers under them. */
 interface BearingTop { support: number; line: number; top: string; t: number; s: number; width: number }
 
@@ -289,12 +292,18 @@ function substructure(b: Builder, spec: BridgeSpec, tops: BearingTop[], soffitDz
   const d = spec.deck, al = spec.alignment;
   const out: BearingRef[] = [];
   const pierCaps = new Map<number, Array<{ t: number; node: string }>>();
+  const footsOf = (top: BearingTop): number[] => {
+    if (!(top.width > 0)) return [0];
+    const a = d.type === 'box' ? top.width / 2 : Math.max(0.15, top.width * 0.3);
+    return [a, -a];
+  };
+  const capPoints = (top: BearingTop) => footsOf(top).map((f) => (Math.abs(f) > FOOT_ON_CAP ? top.t + f : top.t));
   const E = concreteModulus(d.type === 'girders' ? d.fcGirder : d.fcDeck);
   spec.supports.forEach((sp, k) => {
     if (sp.kind !== 'pier') return;
     const s = spec.spans.slice(0, k).reduce((a, l) => a + l, 0);
     const capDz = soffitDz - BEARING_H - sp.pier.capDepth / 2;
-    const offs = [...new Map([...tops.filter((x) => x.support === k).map((x) => x.t), ...columnOffsets(spec, sp.pier.columns)].map((t) => [t.toFixed(3), t])).values()].sort((p, q) => q - p);
+    const offs = [...new Map([...tops.filter((x) => x.support === k).flatMap((x) => capPoints(x)), ...columnOffsets(spec, sp.pier.columns)].map((t) => [t.toFixed(3), t])).values()].sort((p, q) => q - p);
     const skewS = (t: number) => s + t * Math.tan(sp.skew * RAD);
     const cap = offs.map((t) => ({ t, node: b.node(`cap${k}:${t.toFixed(3)}`, offsetPoint(al, skewS(t), t, capDz)) }));
     b.section(`cap${k}`, `Cap ${sp.pier.capWidth}×${sp.pier.capDepth}`, rectProps(sp.pier.capWidth, sp.pier.capDepth), { b: sp.pier.capWidth });
@@ -325,8 +334,7 @@ function substructure(b: Builder, spec: BridgeSpec, tops: BearingTop[], soffitDz
     const heading = planAt(al, s).heading;
     const across: [number, number, number] = [-Math.sin(heading), Math.cos(heading), 0];
     const twin = width > 0;
-    const a = !twin ? 0 : d.type === 'box' ? width / 2 : Math.max(0.15, width * 0.3);
-    const feet = twin ? [a, -a] : [0];
+    const feet = footsOf(top);
     feet.forEach((off, f) => {
       const footTop = twin
         ? b.node(`${top.top}:f${f}`, [topPos[0] + across[0] * off, topPos[1] + across[1] * off, offsetPoint(al, s, t, soffitDz)[2]])
@@ -340,7 +348,8 @@ function substructure(b: Builder, spec: BridgeSpec, tops: BearingTop[], soffitDz
       out.push({ support: top.support, line: top.line, member });
       const cap = pierCaps.get(top.support);
       if (cap) {
-        const c = cap.find((x) => Math.abs(x.t - t) < 1e-9) ?? cap.reduce((p, q) => (Math.abs(q.t - t) < Math.abs(p.t - t) ? q : p));
+        const ct = Math.abs(off) > FOOT_ON_CAP ? t + off : t;
+        const c = cap.find((x) => Math.abs(x.t - ct) < 1e-9) ?? cap.reduce((p, q) => (Math.abs(q.t - ct) < Math.abs(p.t - ct) ? q : p));
         b.member({ i: c.node, j: seat, section: 'rigid', material: 'rigid', role: 'stub' });
       } else b.supports.push({ node: seat, fixed: true });
     });
@@ -351,7 +360,8 @@ function substructure(b: Builder, spec: BridgeSpec, tops: BearingTop[], soffitDz
 function columnOffsets(spec: BridgeSpec, count: number): number[] {
   const n = Math.max(1, Math.round(count));
   if (n === 1) return [0];
-  const reach = spec.deck.type === 'girders' ? ((spec.deck.girderCount - 1) * spec.deck.girderSpacing) / 2 * 0.8 : spec.deck.width * 0.3;
+  const d = spec.deck;
+  const reach = d.type === 'girders' ? ((d.girderCount - 1) * d.girderSpacing) / 2 * 0.8 : d.type === 'box' ? d.box.bottom / 2 : d.width * 0.3;
   return Array.from({ length: n }, (_, i) => reach - (2 * reach * i) / (n - 1));
 }
 
