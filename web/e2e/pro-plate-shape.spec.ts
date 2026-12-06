@@ -41,7 +41,7 @@ if (BUILD_FEATURES.proPlatesUnified) {
     await expect(page.getByTestId('plate-mesh-dialog')).toHaveCount(0);
   });
 
-  test('@smoke a hole is cut by marking cells on the plate\'s drawing, a side is curved by its sagitta, and the next plate starts clean', async ({ pro: page }) => {
+  test('@slow a hole is cut by marking cells on the plate\'s drawing, a side is curved by its sagitta, and the next plate starts clean', async ({ pro: page }) => {
     // Every click after a remesh of the seven-storey building waits several seconds on a CI runner.
     test.setTimeout(120_000);
     const { slab, other } = await openSlab(page);
