@@ -20,6 +20,11 @@ function memberLength(id: number): number {
   return a && b ? Math.hypot(b.x - a.x, b.y - a.y, (b.z ?? 0) - (a.z ?? 0)) : 0;
 }
 
+function memberEnds(id: number): [number, number] | null {
+  const e = modelStore.elements.get(id);
+  return e ? [e.nodeI, e.nodeJ] : null;
+}
+
 /** A support by what it is: abutments 1 and 2, piers by their order. */
 export function supportName(k: number): string {
   const n = bridgeData()?.spec.supports.length ?? 0;
@@ -56,7 +61,7 @@ export function bridgeRebarNow(): { rb: BridgeRebar; schedule: BendingSchedule; 
   if (!data || !results || !bridgeUi.current) return null;
   const spec = JSON.stringify(data.spec);
   if (!memo || memo.results !== results || memo.checks !== bridgeUi.checks || memo.spec !== spec || memo.locale !== i18n.locale) {
-    const rb = bridgeRebar({ spec: data.spec, map: data.map, results, checks: bridgeUi.checks, memberLength, strandsOf: ownStrands });
+    const rb = bridgeRebar({ spec: data.spec, map: data.map, results, checks: bridgeUi.checks, memberLength, memberEnds, strandsOf: ownStrands });
     const ranks = lineRanks(rb);
     memo = { results, checks: bridgeUi.checks, spec, locale: i18n.locale, value: { rb, schedule: rebarSchedule(rb, (e) => ({ name: elementName(e, ranks), level: '' }), data.spec.code) } };
   }

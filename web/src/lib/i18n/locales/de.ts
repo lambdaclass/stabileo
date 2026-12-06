@@ -18056,6 +18056,7 @@ const de: Translations = {
   "bridge.rebar.check.beamBottomCrack": "Untere Stäbe: Rissbreitenbegrenzung",
   "bridge.rebar.check.beamTopCrack": "Obere Stäbe: Rissbreitenbegrenzung",
   "bridge.rebar.check.columnAnchorage": "Verankerung der Stützenstäbe im Pfeilerkopfbalken",
+  "bridge.rebar.note.sectionTooSmall": "Der Querschnitt kann das Moment einfach bewehrt nicht aufnehmen: er muss vergrößert werden (höher oder breiter).",
   "bridge.loads.vehicle.ec": "LM1: Doppelachsen mit 300, 200 und 100 kN je Achse auf den Fahrstreifen 1 bis 3 (Achsen 1,20 m, Räder 2,00 m), Flächenlast 9 kN/m² auf Fahrstreifen 1 und 2,5 kN/m² auf der übrigen Fläche; Gehwege mit 3 kN/m² zusammen mit dem Verkehr.",
   "bridge.loads.codeHint.ec": "Rechnerische Fahrstreifen von 3 m (EN 1991-2 Tabelle 4.1), nummeriert und dort angeordnet, wo jede Wirkung am größten ist; die dynamische Erhöhung ist enthalten. Die Gebrauchstauglichkeit verwendet die häufigen Werte, ψ1 = 0,75 für die Doppelachsen und 0,40 für die Flächenlast (EN 1990 A2).",
   "bridge.loads.liveHint.ec": "Gehwege tragen 3 kN/m² zusammen mit dem Verkehr (gr1a) und 5 kN/m² allein (gr3, EN 1991-2 5.3.2.1). Der Eurocode mindert die Last bei geringem Verkehr nicht.",

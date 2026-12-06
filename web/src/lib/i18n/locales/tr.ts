@@ -18057,6 +18057,7 @@ const tr: Translations = {
   "bridge.rebar.check.beamBottomCrack": "Alt çubuklar: çatlak kontrolü",
   "bridge.rebar.check.beamTopCrack": "Üst çubuklar: çatlak kontrolü",
   "bridge.rebar.check.columnAnchorage": "Kolon çubuklarının başlık kirişinde ankrajı",
+  "bridge.rebar.note.sectionTooSmall": "Kesit, tek donatıyla momenti taşıyamıyor: büyütülmesi gerekir (daha yüksek veya daha geniş).",
   "bridge.loads.vehicle.ec": "LM1: 1–3 numaralı şeritlerde dingil başına 300, 200 ve 100 kN tandemler (dingiller 1,20 m, tekerlekler 2,00 m arayla), 1. şeritte 9 kN/m², diğer alanda 2,5 kN/m² yayılı yük; trafikle birlikte yaya yollarında 3 kN/m².",
   "bridge.loads.codeHint.ec": "3 m genişliğinde kavramsal şeritler (EN 1991-2 Tablo 4.1), her etkinin en büyük olduğu yere numaralanıp yerleştirilir; dinamik büyütme dahildir. Kullanılabilirlikte sık değerler kullanılır: tandemlerde ψ1 = 0,75, yayılı yükte 0,40 (EN 1990 A2).",
   "bridge.loads.liveHint.ec": "Yaya yolları trafikle birlikte 3 kN/m² (gr1a), tek başına 5 kN/m² taşır (gr3, EN 1991-2 5.3.2.1). Eurokod hafif trafik için yükü azaltmaz.",

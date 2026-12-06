@@ -18219,6 +18219,7 @@ const en: Record<string, string> = {
   "bridge.rebar.check.beamBottomCrack": "Bottom bars: crack control",
   "bridge.rebar.check.beamTopCrack": "Top bars: crack control",
   "bridge.rebar.check.columnAnchorage": "Column bars' anchorage in the cap",
+  "bridge.rebar.note.sectionTooSmall": "The section cannot take the moment singly reinforced: it has to be made larger (deeper or wider).",
   "bridge.loads.vehicle.ec": "LM1: tandems of 300, 200 and 100 kN per axle in lanes 1 to 3 (axles 1.20 m apart, wheels 2.00 m), a UDL of 9 kN/m² on lane 1 and 2.5 kN/m² elsewhere; footways at 3 kN/m² with the traffic.",
   "bridge.loads.codeHint.ec": "Notional lanes 3 m wide (EN 1991-2 Table 4.1), numbered and placed where each effect is largest; the dynamic amplification is included. Serviceability reads the frequent values, ψ1 = 0.75 on the tandems and 0.40 on the UDL (EN 1990 A2).",
   "bridge.loads.liveHint.ec": "Footways carry 3 kN/m² with the traffic (gr1a) and 5 kN/m² on their own (gr3, EN 1991-2 5.3.2.1). The Eurocode does not reduce the load for light traffic.",

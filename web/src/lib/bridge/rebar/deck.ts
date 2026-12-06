@@ -122,8 +122,8 @@ export function deckRebar(spec: BridgeSpec, r: RebarSpec): RebarElement[] {
 
   const st = R.surface(width, h, fc, fy, 12), sec = R.slabSpacing(h);
   const mainBot = spec.design.slabSteelBottom * 1e-4, mainTop = spec.design.slabSteelTop * 1e-4;
-  const bot = barsPerMetre(mainBot, sec.main, [16, 20, 25]);
-  const topB = barsPerMetre(Math.max(mainTop, st), sec.main, [12, 16, 20, 25]);
+  const bot = barsPerMetre(mainBot, sec.main, [16, 20, 25, 32]);
+  const topB = barsPerMetre(Math.max(mainTop, st), sec.main, [12, 16, 20, 25, 32]);
   const topTrans = barsPerMetre(Math.max(st, R.code === 'eurocode' ? 0.2 * topB.provided : 0), R.code === 'eurocode' ? Math.min(sec.secondary, R.surfaceSpacing(h)) : R.surfaceSpacing(h), [12, 16]);
   spec.spans.forEach((L, k) => {
     const distAs = R.code === 'eurocode' ? R.distribution(bot.provided, L, 1, h, h - r.coverBottom - 0.01, fc, fy) : Math.min(0.5, 1750 / Math.sqrt(L * 1000) / 100) * bot.provided;

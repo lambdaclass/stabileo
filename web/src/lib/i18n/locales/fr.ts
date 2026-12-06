@@ -18056,6 +18056,7 @@ const fr: Translations = {
   "bridge.rebar.check.beamBottomCrack": "Armatures inférieures : maîtrise de la fissuration",
   "bridge.rebar.check.beamTopCrack": "Armatures supérieures : maîtrise de la fissuration",
   "bridge.rebar.check.columnAnchorage": "Ancrage des barres du fût dans le chevêtre",
+  "bridge.rebar.note.sectionTooSmall": "La section ne peut pas reprendre le moment en armature simple : il faut l’agrandir (plus haute ou plus large).",
   "bridge.loads.vehicle.ec": "LM1 : tandems de 300, 200 et 100 kN par essieu sur les voies 1 à 3 (essieux à 1,20 m, roues à 2,00 m), charge répartie de 9 kN/m² sur la voie 1 et 2,5 kN/m² ailleurs ; trottoirs à 3 kN/m² avec le trafic.",
   "bridge.loads.codeHint.ec": "Voies conventionnelles de 3 m (EN 1991-2 tableau 4.1), numérotées et placées là où chaque effet est le plus grand ; l’amplification dynamique est incluse. Le service lit les valeurs fréquentes, ψ1 = 0,75 sur les tandems et 0,40 sur la charge répartie (EN 1990 A2).",
   "bridge.loads.liveHint.ec": "Les trottoirs portent 3 kN/m² avec le trafic (gr1a) et 5 kN/m² seuls (gr3, EN 1991-2 5.3.2.1). L’Eurocode ne réduit pas la charge pour un trafic léger.",

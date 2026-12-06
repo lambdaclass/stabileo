@@ -19,6 +19,9 @@ import type { RebarElement } from './types';
 import { stockPieces } from './bars';
 import { rcRules } from './rules';
 
+/** The checks of a section's flexure, whose infinite ratio means the section cannot take the moment singly reinforced. */
+const FLEXURE = new Set(['beamBottom', 'beamTop', 'deckBottomFlexure', 'deckTopFlexure']);
+
 export interface BridgeRebar {
   elements: RebarElement[];
   strands: StrandSchedule[];
@@ -30,6 +33,8 @@ export interface BridgeRebar {
 export interface RebarInput {
   spec: BridgeSpec; map: BridgeMap; results: BridgeResults; checks: readonly GirderCheck[];
   memberLength: (id: number) => number;
+  /** A member's end nodes, to tell a cap's stretch standing on a column; without it every stretch is a beam. */
+  memberEnds?: (id: number) => [number, number] | null;
   /** Strands changed on one girder, where they were. */
   strandsOf?: (line: number, span: number) => PrestressSpec | undefined;
 }
@@ -50,11 +55,12 @@ export function bridgeRebar(o: RebarInput): BridgeRebar {
     }
   }
   elements.push(...deckRebar(spec, r));
-  const sub = { parts: o.results.parts ?? [], memberLength: o.memberLength };
+  const sub = { parts: o.results.parts ?? [], memberLength: o.memberLength, ...(o.memberEnds ? { memberEnds: o.memberEnds } : {}) };
   if (d.type === 'girders') elements.push(...diaphragmRebar(spec, r, sub, girderDims(d).h));
   elements.push(...pierRebar(spec, r, sub));
   const bearings = bearingSchedule(spec, o.results, r);
   elements.push(...pedestalRebar(spec, bearings, r));
+  for (const e of elements) if (e.checks.some((c) => !Number.isFinite(c.ratio) && FLEXURE.has(c.key))) e.notes = [...e.notes, 'bridge.rebar.note.sectionTooSmall'];
   return { elements, strands: mergeStrandSchedules(strands), stressing: stressingRecord(spec), bearings, seats: seatWidths(spec) };
 }
 

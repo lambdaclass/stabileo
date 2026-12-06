@@ -17770,6 +17770,7 @@ const hu: Translations = {
   "bridge.rebar.check.beamBottomCrack": "Alsó vasalás: repedéskorlátozás",
   "bridge.rebar.check.beamTopCrack": "Felső vasalás: repedéskorlátozás",
   "bridge.rebar.check.columnAnchorage": "Az oszlopvasak lehorgonyzása a fejgerendában",
+  "bridge.rebar.note.sectionTooSmall": "A keresztmetszet egyszeres vasalással nem viseli a nyomatékot: növelni kell (magasabbra vagy szélesebbre).",
   "bridge.loads.vehicle.ec": "LM1: 300, 200 és 100 kN tengelyterhű ikertengelyek az 1–3. sávban (tengelytáv 1,20 m, kerékköz 2,00 m), 9 kN/m² megoszló teher az 1. sávon és 2,5 kN/m² máshol; a járdákon 3 kN/m² a forgalommal együtt.",
   "bridge.loads.codeHint.ec": "3 m széles fiktív forgalmi sávok (EN 1991-2 4.1. táblázat), számozva és oda helyezve, ahol az adott hatás a legnagyobb; a dinamikus növelés benne van. A használhatóság a gyakori értékekkel számol: ψ1 = 0,75 az ikertengelyekre, 0,40 a megoszló teherre (EN 1990 A2).",
   "bridge.loads.liveHint.ec": "A járdák a forgalommal együtt 3 kN/m²-t (gr1a), önmagukban 5 kN/m²-t viselnek (gr3, EN 1991-2 5.3.2.1). Az Eurocode gyenge forgalomnál nem csökkenti a terhet.",

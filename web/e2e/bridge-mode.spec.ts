@@ -187,4 +187,29 @@ test.describe('@smoke bridge mode', () => {
     await page.getByTestId('bridge-rebar-csv').click();
     expect((await download).suggestedFilename()).toMatch(/bending-schedule\.csv$/);
   });
+
+  test('checks and reinforces the bridge to the Eurocode, from the site\'s shade temperatures to the schedule', async ({ pro: page }) => {
+    await page.getByTestId('pr-stage-model').click();
+    await ribbonCmd(page, 'bridge');
+    await page.getByTestId('bridge-tab-loads').click();
+    await page.getByTestId('bridge-code-eurocode').click();
+    await expect(page.getByTestId('bridge-vehicle')).toContainText('LM1');
+    await expect(page.getByTestId('bridge-adtt')).toHaveCount(0);
+    await page.getByTestId('bridge-shade-min').fill('-20');
+    await page.getByTestId('bridge-shade-min').press('Tab');
+    await expect(page.getByTestId('bridge-temp-range')).toContainText('EN 1991-1-5');
+    await page.getByTestId('bridge-run').click();
+    await expect(page.getByTestId('bridge-checks')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('bridge-stale')).toHaveCount(0, { timeout: 45_000 });
+    await expect(page.getByTestId('bridge-rf-0')).toHaveText('—');
+
+    await page.getByTestId('bridge-tab-rebar').click();
+    await expect(page.getByTestId('bridge-rebar-total')).toBeVisible();
+    await page.getByTestId('bridge-rebar-family-girders').locator('summary').click();
+    await page.getByTestId('bridge-rebar-el-girder:0:0').click();
+    await expect(page.getByTestId('bridge-rebar-detail')).toContainText('EN 1992-1-1 6.5.3');
+    for (const ratio of await page.locator('[data-testid^="bridge-rebar-ratio-"]').allTextContents()) expect(Number(ratio)).toBeLessThanOrEqual(1);
+    await page.getByTestId('bridge-rebar-family-bearings').locator('summary').click();
+    await expect(page.getByTestId('bridge-rebar-seats')).toHaveCount(0);
+  });
 });

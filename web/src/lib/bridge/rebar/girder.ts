@@ -125,9 +125,13 @@ export function girderRebar(o: GirderInput): RebarElement {
   const de = d.h - 0.1;
   const skin = R.skin(d.bw, d.h, de, o.fc, fy, false);
   if (skin && skin.perMetre > 0) {
-    const sk = Math.min(skin.smax, 0.3), per = Math.ceil(de / 2 / sk - 1e-9);
     const want = skin.perMetre * (de / 2);
-    const skinDia = per * barArea(10) >= want ? 10 : per * barArea(12) >= want ? 12 : 16;
+    let sk = Math.min(skin.smax, 0.3), per = Math.ceil(de / 2 / sk - 1e-9), skinDia = 10;
+    for (let i = 0; i < 40; i++) {
+      const fit = [10, 12, 16, 20].find((x) => per * barArea(x) >= want);
+      if (fit) { skinDia = fit; break; }
+      sk = Math.max(0.1, sk - 0.025); per = Math.ceil(de / 2 / sk - 1e-9); skinDia = 20;
+    }
     bars.push({ role: 'skin', kind: 'continuous', dia: skinDia, count: 2 * per, spacing: sk, shape: B.straight(Lg - 2 * COVER, skinDia) });
     checks.push({ key: 'skin', clause: R.cite('skin'), demand: want * 1e6, capacity: per * barArea(skinDia) * 1e6, unit: 'mm²', ratio: want / (per * barArea(skinDia)) });
   }

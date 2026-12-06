@@ -17794,6 +17794,7 @@ const zh: Translations = {
   "bridge.rebar.check.beamBottomCrack": "底筋：裂缝控制",
   "bridge.rebar.check.beamTopCrack": "顶筋：裂缝控制",
   "bridge.rebar.check.columnAnchorage": "墩柱纵筋在盖梁内的锚固",
+  "bridge.rebar.note.sectionTooSmall": "截面在单筋配筋下无法承受该弯矩：需要加大截面（加高或加宽）。",
   "bridge.loads.vehicle.ec": "LM1：第 1 至 3 车道的双轴每轴 300、200、100 kN（轴距 1.20 m，轮距 2.00 m），第 1 车道均布荷载 9 kN/m²，其余 2.5 kN/m²；人行道随交通取 3 kN/m²。",
   "bridge.loads.codeHint.ec": "3 m 宽的名义车道（EN 1991-2 表 4.1），按各效应最大处编号布置；已含动力放大。正常使用采用频遇值：双轴 ψ1 = 0.75，均布荷载 0.40（EN 1990 A2）。",
   "bridge.loads.liveHint.ec": "人行道随交通取 3 kN/m²（gr1a），单独作用取 5 kN/m²（gr3，EN 1991-2 5.3.2.1）。欧洲规范不对轻交通折减荷载。",

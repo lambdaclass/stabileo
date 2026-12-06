@@ -17861,6 +17861,7 @@ const pt: Translations = {
   "bridge.rebar.check.beamBottomCrack": "Armadura inferior: controle de fissuração",
   "bridge.rebar.check.beamTopCrack": "Armadura superior: controle de fissuração",
   "bridge.rebar.check.columnAnchorage": "Ancoragem das barras do pilar na travessa",
+  "bridge.rebar.note.sectionTooSmall": "A seção não consegue resistir ao momento com armadura simples: é preciso aumentá-la (mais altura ou largura).",
   "bridge.loads.vehicle.ec": "LM1: tandens de 300, 200 e 100 kN por eixo nas faixas 1 a 3 (eixos a 1,20 m, rodas a 2,00 m), carga distribuída de 9 kN/m² na faixa 1 e 2,5 kN/m² no restante; passeios com 3 kN/m² junto ao tráfego.",
   "bridge.loads.codeHint.ec": "Faixas convencionais de 3 m (EN 1991-2 Tabela 4.1), numeradas e posicionadas onde cada efeito é maior; a amplificação dinâmica está incluída. O serviço usa os valores frequentes, ψ1 = 0,75 nos tandens e 0,40 na carga distribuída (EN 1990 A2).",
   "bridge.loads.liveHint.ec": "Os passeios recebem 3 kN/m² junto ao tráfego (gr1a) e 5 kN/m² sozinhos (gr3, EN 1991-2 5.3.2.1). O Eurocódigo não reduz a carga para tráfego leve.",

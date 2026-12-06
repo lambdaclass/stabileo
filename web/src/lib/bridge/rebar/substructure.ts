@@ -30,7 +30,11 @@ type Combine = ReturnType<typeof combine>;
 
 interface BeamDesign { bars: RebarBar[]; checks: RebarCheck[]; notes: string[] }
 
-interface BeamInput { parts: PartResult[]; b: number; h: number; length: number; fc: number; fy: number; cover: number; dia: number; stirrupDia: number; deep: boolean }
+interface BeamInput {
+  parts: PartResult[]; b: number; h: number; length: number; fc: number; fy: number; cover: number; dia: number; stirrupDia: number; deep: boolean;
+  /** The stretches whose shear the stirrups carry; a stretch standing on a column takes its load straight down. */
+  shearParts?: PartResult[];
+}
 
 /** A rectangular beam b × h under the members' ends: bottom and top bars, stirrups, and the skin or the grid a deep member needs. */
 function beamDesign(o: BeamInput, R: RcRules, B: Bars, at: Combine): BeamDesign {
@@ -39,7 +43,9 @@ function beamDesign(o: BeamInput, R: RcRules, B: Bars, at: Combine): BeamDesign 
   const worst = (q: PartQ, side: 1 | -1, c: Combination) => o.parts.reduce((m, p) => ends(p).reduce((n, e) => (side > 0 ? Math.max(n, at(e, q, 1, c)) : Math.min(n, at(e, q, -1, c))), m), 0);
   const pos = worst('My', 1, 'uls'), neg = worst('My', -1, 'uls');
   const ms = { pos: { char: worst('My', 1, 'char'), qp: worst('My', 1, 'qp') }, neg: { char: worst('My', -1, 'char'), qp: worst('My', -1, 'qp') } };
-  const vu = Math.max(Math.abs(worst('Vz', 1, 'uls')), Math.abs(worst('Vz', -1, 'uls')));
+  const shear = o.shearParts ?? o.parts;
+  const vOf = (side: 1 | -1) => shear.reduce((m, p) => ends(p).reduce((n, e) => (side > 0 ? Math.max(n, at(e, 'Vz', 1, 'uls')) : Math.min(n, at(e, 'Vz', -1, 'uls'))), m), 0);
+  const vu = Math.max(Math.abs(vOf(1)), Math.abs(vOf(-1)));
   const checks: RebarCheck[] = [], bars: RebarBar[] = [], notes: string[] = [];
   const inside = b - 2 * cover - 2 * stirrupDia / 1000 - dia / 1000;
   const face = (mu: number, service: { char: number; qp: number }, role: 'bottom' | 'top') => {
@@ -86,7 +92,7 @@ function beamDesign(o: BeamInput, R: RcRules, B: Bars, at: Combine): BeamDesign 
   return { bars, checks, notes };
 }
 
-export interface Substructure { parts: readonly PartResult[]; memberLength: (id: number) => number }
+export interface Substructure { parts: readonly PartResult[]; memberLength: (id: number) => number; memberEnds?: (id: number) => [number, number] | null }
 
 /** Every pier's cap and columns. */
 export function pierRebar(spec: BridgeSpec, r: RebarSpec, sub: Substructure): RebarElement[] {
@@ -100,7 +106,10 @@ export function pierRebar(spec: BridgeSpec, r: RebarSpec, sub: Substructure): Re
       const pier = sp.pier, length = caps.reduce((n, p) => n + sub.memberLength(p.member), 0) + 1;
       const d = pier.capDepth - r.coverSub - 0.02;
       const deep = caps.some((p) => sub.memberLength(p.member) < 2 * d) || cols.length === 1;
-      const dz = beamDesign({ parts: caps, b: pier.capWidth, h: pier.capDepth, length, fc, fy, cover: r.coverSub, dia: r.capBar, stirrupDia: Math.max(12, r.tieBar), deep }, R, B, at);
+      const tops = new Set(cols.flatMap((p) => sub.memberEnds?.(p.member) ?? []));
+      const within = Math.max(pier.columnB, pier.columnH) / 2 + 1e-6;
+      const onColumn = (p: PartResult) => sub.memberLength(p.member) <= within && (sub.memberEnds?.(p.member) ?? []).some((n) => tops.has(n));
+      const dz = beamDesign({ parts: caps, shearParts: caps.filter((p) => !onColumn(p)), b: pier.capWidth, h: pier.capDepth, length, fc, fy, cover: r.coverSub, dia: r.capBar, stirrupDia: Math.max(12, r.tieBar), deep }, R, B, at);
       out.push({
         key: `cap:${k}`, kind: 'cap', family: 'beam', where: { support: k }, section: { b: pier.capWidth, h: pier.capDepth }, length,
         checks: dz.checks, bars: dz.bars, notes: [...new Set([...dz.notes, ...(deep ? ['bridge.rebar.note.capStm'] : []), 'bridge.rebar.note.capTorsion'])], members: caps.map((p) => p.member),

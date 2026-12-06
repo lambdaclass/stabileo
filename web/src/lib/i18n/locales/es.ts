@@ -18208,6 +18208,7 @@ const es: Record<string, string> = {
   "bridge.rebar.check.beamBottomCrack": "Armadura inferior: control de fisuración",
   "bridge.rebar.check.beamTopCrack": "Armadura superior: control de fisuración",
   "bridge.rebar.check.columnAnchorage": "Anclaje de las barras de la columna en la viga cabezal",
+  "bridge.rebar.note.sectionTooSmall": "La sección no alcanza a tomar el momento con armadura simple: hay que agrandarla (más altura o más ancho).",
   "bridge.loads.vehicle.ec": "LM1: tándems de 300, 200 y 100 kN por eje en los carriles 1 a 3 (ejes a 1,20 m, ruedas a 2,00 m), carga uniforme de 9 kN/m² en el carril 1 y 2,5 kN/m² en el resto; veredas con 3 kN/m² junto al tránsito.",
   "bridge.loads.codeHint.ec": "Carriles convencionales de 3 m (EN 1991-2 Tabla 4.1), numerados y ubicados donde cada efecto es mayor; la amplificación dinámica está incluida. Para el servicio se usan los valores frecuentes, ψ1 = 0,75 en los tándems y 0,40 en la carga uniforme (EN 1990 A2).",
   "bridge.loads.liveHint.ec": "Las veredas llevan 3 kN/m² junto al tránsito (gr1a) y 5 kN/m² solas (gr3, EN 1991-2 5.3.2.1). El Eurocódigo no reduce la carga por tránsito liviano.",

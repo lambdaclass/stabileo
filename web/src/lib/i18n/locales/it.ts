@@ -17770,6 +17770,7 @@ const it: Translations = {
   "bridge.rebar.check.beamBottomCrack": "Armatura inferiore: controllo fessurazione",
   "bridge.rebar.check.beamTopCrack": "Armatura superiore: controllo fessurazione",
   "bridge.rebar.check.columnAnchorage": "Ancoraggio delle barre del fusto nel pulvino",
+  "bridge.rebar.note.sectionTooSmall": "La sezione non riesce a portare il momento con armatura semplice: va ingrandita (più alta o più larga).",
   "bridge.loads.vehicle.ec": "LM1: tandem da 300, 200 e 100 kN per asse sulle corsie 1–3 (assi a 1,20 m, ruote a 2,00 m), carico ripartito di 9 kN/m² sulla corsia 1 e 2,5 kN/m² altrove; marciapiedi a 3 kN/m² con il traffico.",
   "bridge.loads.codeHint.ec": "Corsie convenzionali di 3 m (EN 1991-2 prospetto 4.1), numerate e disposte dove ogni effetto è massimo; l’amplificazione dinamica è inclusa. Le verifiche in esercizio leggono i valori frequenti, ψ1 = 0,75 sui tandem e 0,40 sul carico ripartito (EN 1990 A2).",
   "bridge.loads.liveHint.ec": "I marciapiedi portano 3 kN/m² con il traffico (gr1a) e 5 kN/m² da soli (gr3, EN 1991-2 5.3.2.1). L’Eurocodice non riduce il carico per traffico leggero.",
