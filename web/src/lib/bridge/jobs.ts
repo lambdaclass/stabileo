@@ -18,7 +18,8 @@ export interface EnvelopeJob {
   rows: Float64Array; cols: number;
   smp: Sampling; code: BridgeCode; live: Omit<LiveOptions, 'code'>;
   /** Each item: its response as a combination of rows, and the side that is negative bending. */
-  items: Array<{ refs: Array<[number, number]>; hog: ResponseKind['hog'] }>;
+  /** `deflection`: loaded as 3.6.1.3.2 asks for a deflection. */
+  items: Array<{ refs: Array<[number, number]>; hog: ResponseKind['hog']; deflection?: boolean }>;
 }
 
 export interface BridgeEngine {
@@ -30,9 +31,9 @@ export function runCasesJob(job: CasesJob, solveMultiCase: (config: unknown) => 
   const r = solveMultiCase({ solver: job.solver, loadCases: job.cases, combinations: [{ name: 'all', factors: { [job.cases[0]!.name]: 1 } }] });
   return (r.caseResults ?? []).map((cr: any): CasesResult => {
     const ef = cr.results.elementForces as any[], ds = cr.results.displacements as any[];
-    const forces = new Float64Array(ef.length * 8), moves = new Float64Array(ds.length * 3);
+    const forces = new Float64Array(ef.length * 8), moves = new Float64Array(ds.length * 4);
     ef.forEach((f, i) => forces.set([f.elementId, f.nStart, f.nEnd, f.myStart, f.myEnd, f.vzStart, f.vzEnd, f.vyStart ?? 0], i * 8));
-    ds.forEach((d, i) => moves.set([d.nodeId, d.ux, d.uy], i * 3));
+    ds.forEach((d, i) => moves.set([d.nodeId, d.ux, d.uy, d.uz], i * 4));
     return { name: cr.name, forces, moves };
   });
 }
@@ -43,7 +44,7 @@ export function runEnvelopeJob(job: EnvelopeJob): Float64Array {
   job.items.forEach((it, i) => {
     combo.fill(0);
     for (const [c, r] of it.refs) { const base = r * job.cols; for (let k = 0; k < job.cols; k++) combo[k] += c * job.rows[base + k]!; }
-    const e = liveEnvelope(combo, job.smp, { hog: it.hog }, live);
+    const e = liveEnvelope(combo, job.smp, { hog: it.hog }, it.deflection ? { ...live, deflection: true } : live);
     out[2 * i] = e.max; out[2 * i + 1] = e.min;
   });
   return out;
