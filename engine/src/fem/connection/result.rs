@@ -95,8 +95,12 @@ pub struct BearingResult {
 pub struct BoltResult {
     pub id: String,
     pub tension: f64,
-    /// Largest shear force in the shank between plates.
+    /// Largest shear force in the shank where it crosses from one plate to the next, or from
+    /// the last plate into the concrete.
     pub shear: f64,
+    /// That shear as a vector in global axes: the force the shank takes from the plate on the
+    /// head side.
+    pub shear_force: [f64; 3],
     pub yielding: bool,
     pub plastic_elongation: f64,
     pub bearing: Vec<BearingResult>,
@@ -223,12 +227,18 @@ pub(super) fn collect(input: &ConnectionInput, built: &Built, outcome: &Outcome,
 
     let mut bolts = Vec::with_capacity(input.bolts.len());
     for (bolt, parts) in input.bolts.iter().zip(&built.bolts) {
-        let mut out = BoltResult { id: bolt.id.clone(), tension: 0.0, shear: 0.0, yielding: false, plastic_elongation: 0.0, bearing: Vec::new() };
-        for &element in &parts.shank {
+        let mut out = BoltResult { id: bolt.id.clone(), tension: 0.0, shear: 0.0, shear_force: [0.0; 3], yielding: false, plastic_elongation: 0.0, bearing: Vec::new() };
+        let last = if bolt.anchored.is_some() { parts.shank.len() } else { parts.shank.len() - 1 };
+        for (k, &element) in parts.shank.iter().enumerate() {
             let Element::Beam(beam) = &model.elements[element] else { unreachable!("a shank element") };
             let state = beam.state();
             out.tension = out.tension.max(state.axial_force);
-            out.shear = out.shear.max((state.end_forces[1].powi(2) + state.end_forces[2].powi(2)).sqrt());
+            let shear = (state.end_forces[1].powi(2) + state.end_forces[2].powi(2)).sqrt();
+            if k >= 1 && k < last && shear > out.shear {
+                out.shear = shear;
+                let frame = beam.frame();
+                out.shear_force = std::array::from_fn(|c| state.end_forces[1] * frame[1][c] + state.end_forces[2] * frame[2][c]);
+            }
             out.yielding |= state.yielding;
             out.plastic_elongation += state.plastic_elongation;
         }

@@ -1,0 +1,6 @@
+### Added
+#### A joint of a frame assembles itself into a connection model (2026-12-07)
+
+`analyze_joint` takes the members that meet at a node (section, axes, where each stub begins and how it is cut), the connection's own plates and bolts, and the members' end forces in each combination as the frame analysis reports them. The engine turns each member into a stub of plates, finds what is welded to what from the edges that lie on another plate, finds the plates each bolt clamps from the ones its axis crosses, holds the far end of the bearing member, loads the others with the forces carried out to where each stub is cut, and analyses every combination. It returns the checks of plates, welds and bolts against the capacities given, and what the forces given leave out of balance at the node. `preview_joint` returns the assembled geometry alone, for drawing it.
+
+Four-sided plates with nothing inside them (every wall of a member) are now meshed as a grid mapped between their corners, which is symmetric and more accurate than the unstructured mesh on a strip a few elements wide.

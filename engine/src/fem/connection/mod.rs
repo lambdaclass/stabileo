@@ -3,7 +3,9 @@
 
 pub mod build;
 pub mod input;
+pub mod joint;
 pub mod result;
+pub mod section;
 
 pub use input::ConnectionInput;
 pub use result::ConnectionResult;

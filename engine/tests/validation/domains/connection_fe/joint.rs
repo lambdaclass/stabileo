@@ -1,0 +1,323 @@
+//! A joint of a frame assembled into a connection model: the loads it takes from the frame
+//! analysis balance, and a bolted end plate carries a beam's moment as statics says.
+
+use crate::common::make_3d_input;
+use dedaliano_engine::element::compute_local_axes_3d;
+use dedaliano_engine::fem::connection::input::OptionsInput;
+use dedaliano_engine::fem::connection::joint::{self, *};
+use dedaliano_engine::fem::connection::section::SectionInput;
+use dedaliano_engine::fem::solve::{Control, Stop};
+use dedaliano_engine::solver::linear::solve_3d;
+use dedaliano_engine::types::*;
+
+const NODES: [(usize, f64, f64, f64); 4] = [(1, 0.0, 0.0, 0.0), (2, 0.0, 0.0, 3.0), (3, 0.0, 0.0, 6.0), (4, 4.0, 0.0, 3.0)];
+const COLUMN: SectionInput = SectionInput::I { h: 0.2, b: 0.2, tf: 0.015, tw: 0.009 };
+const BEAM: SectionInput = SectionInput::I { h: 0.3, b: 0.15, tf: 0.0107, tw: 0.0071 };
+
+fn node(id: usize) -> [f64; 3] {
+    let n = NODES.iter().find(|n| n.0 == id).unwrap();
+    [n.1, n.2, n.3]
+}
+
+fn axes(from: usize, to: usize) -> [[f64; 3]; 3] {
+    let (a, b) = (node(from), node(to));
+    let (ex, ey, ez) = compute_local_axes_3d(a[0], a[1], a[2], b[0], b[1], b[2], None, None, None, None, false);
+    [ex, ey, ez]
+}
+
+/// A column from the ground through the joint, with a beam framing into it, loaded at the top of
+/// the column and at the tip of the beam. Returns the end forces at the joint of the lower
+/// column, the upper column and the beam, whose element runs from its tip to the joint.
+fn frame_forces(tip: [f64; 3], top: [f64; 3]) -> [[f64; 6]; 3] {
+    let load = |node_id: usize, f: [f64; 3]| SolverLoad3D::Nodal(SolverNodalLoad3D { node_id, fx: f[0], fy: f[1], fz: f[2], mx: 0.0, my: 0.0, mz: 0.0, bw: None });
+    let input = make_3d_input(
+        NODES.to_vec(),
+        vec![(1, 210000.0, 0.3)],
+        vec![(1, 7.8e-3, 5.7e-5, 2.0e-5, 6.0e-7), (2, 5.4e-3, 8.4e-5, 6.0e-6, 2.0e-7)],
+        vec![(1, "frame", 1, 2, 1, 1), (2, "frame", 2, 3, 1, 1), (3, "frame", 4, 2, 1, 2)],
+        vec![(1, vec![true; 6])],
+        vec![load(4, tip), load(3, top)],
+    );
+    let results = solve_3d(&input).unwrap();
+    let of = |id: usize| results.element_forces.iter().find(|f| f.element_id == id).unwrap();
+    let (lower, upper, beam) = (of(1), of(2), of(3));
+    [
+        [lower.n_end, lower.vy_end, lower.vz_end, lower.mx_end, lower.my_end, lower.mz_end],
+        [upper.n_start, upper.vy_start, upper.vz_start, upper.mx_start, upper.my_start, upper.mz_start],
+        [beam.n_end, beam.vy_end, beam.vz_end, beam.mx_end, beam.my_end, beam.mz_end],
+    ]
+}
+
+fn members(mesh: f64) -> Vec<MemberInput> {
+    let member = |id: &str, section: SectionInput, from: usize, to: usize, end: MemberEnd, offset: f64, length: f64| MemberInput {
+        id: id.into(),
+        section,
+        steel: "S".into(),
+        node: node(2),
+        axes: axes(from, to),
+        end,
+        offset,
+        length,
+        cut: None,
+        mesh_size: Some(mesh),
+    };
+    vec![member("lower", COLUMN, 1, 2, MemberEnd::End, 0.0, 0.35), member("upper", COLUMN, 2, 3, MemberEnd::Start, 0.0, 0.35), member("beam", BEAM, 4, 2, MemberEnd::End, 0.12, 0.3)]
+}
+
+fn cross(a: &[f64; 3], b: &[f64; 3]) -> [f64; 3] {
+    [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+}
+
+#[test]
+fn the_loads_on_the_stubs_of_a_joint_balance_as_the_frame_does() {
+    let forces = frame_forces([3.0, -4.0, -25.0], [8.0, 5.0, -40.0]);
+    let members = members(0.05);
+    let (mut force, mut moment) = ([0.0; 3], [0.0; 3]);
+    let mut size = 0.0_f64;
+    for (member, internal) in members.iter().zip(&forces) {
+        let lever = member.offset + member.length;
+        let (f, m) = end_load(member, internal, lever);
+        let out: [f64; 3] = match member.end {
+            MemberEnd::Start => member.axes[0],
+            MemberEnd::End => member.axes[0].map(|c| -c),
+        };
+        let arm = out.map(|c| c * lever);
+        let turning = cross(&arm, &f);
+        for a in 0..3 {
+            force[a] += f[a];
+            moment[a] += m[a] + turning[a];
+            size = size.max(f[a].abs()).max(m[a].abs());
+        }
+    }
+    assert!(size > 10.0);
+    for a in 0..3 {
+        assert!(force[a].abs() < 1e-8 * size, "force out of balance along {a}: {}", force[a]);
+        assert!(moment[a].abs() < 1e-8 * size, "moment out of balance about {a}: {}", moment[a]);
+    }
+}
+
+fn end_plate_joint(forces: [[f64; 6]; 3]) -> JointInput {
+    let m20 = |id: String, y: f64, z: f64| PartBolt {
+        id,
+        position: [0.1, y, 3.0 + z],
+        direction: [1.0, 0.0, 0.0],
+        diameter: 0.02,
+        hole_diameter: 0.022,
+        tensile_area: 245e-6,
+        head_diameter: 0.036,
+        yield_stress: 640e3,
+        preload: 0.0,
+        tension_capacity: 0.75 * 620e3 * 314e-6,
+        shear_capacity: 0.75 * 330e3 * 314e-6,
+        interaction: Interaction::Linear,
+        bearing_factor: 0.75 * 2.4,
+        anchored: None,
+    };
+    let mut bolts = Vec::new();
+    for (row, z) in [0.19, 0.09, -0.09].into_iter().enumerate() {
+        for (column, y) in [-0.05, 0.05].into_iter().enumerate() {
+            bolts.push(m20(format!("b{row}{column}"), y, z));
+        }
+    }
+    JointInput {
+        steels: vec![JointSteel { id: "S".into(), e: 210e6, nu: 0.3, yield_stress: 240e3, ultimate: 370e3 }],
+        members: members(0.06),
+        plates: vec![PartPlate {
+            id: "endPlate".into(),
+            origin: [0.11, -0.09, 3.0 - 0.23],
+            u: [0.0, 1.0, 0.0],
+            v: [0.0, 0.0, 1.0],
+            outline: vec![[0.0, 0.0], [0.18, 0.0], [0.18, 0.46], [0.0, 0.46]],
+            openings: Vec::new(),
+            thickness: 0.02,
+            steel: "S".into(),
+            mesh_size: Some(0.035),
+        }],
+        bolts,
+        welds: WeldRule { throat: 0.006, strength: 0.75 * 0.6 * 480e3, criterion: dedaliano_engine::fem::connection::input::WeldCriterion::Elliptical { transverse: 1.5 } },
+        weld_overrides: Vec::new(),
+        foundation: None,
+        bearing: "lower".into(),
+        cases: vec![CaseInput { id: "c1".into(), forces: ["lower", "upper", "beam"].iter().zip(forces).map(|(id, forces)| MemberForces { member: id.to_string(), forces }).collect() }],
+        plate_factor: 0.9,
+        options: OptionsInput { control: Control { first_step: 1.0, max_step: 1.0, ..OptionsInput::default().control }, ..OptionsInput::default() },
+    }
+}
+
+#[test]
+fn the_parts_of_an_end_plate_joint_are_joined_as_they_touch() {
+    let geometry = preview_joint(&end_plate_joint([[0.0; 6]; 3])).unwrap();
+    assert_eq!(geometry.plates.len(), 10);
+    let mut welded: Vec<&str> = geometry.welds.iter().map(|w| w.id.as_str()).collect();
+    welded.sort_unstable();
+    assert_eq!(welded, vec!["beam/bottomFlange>endPlate", "beam/topFlange>endPlate", "beam/web>endPlate"], "only the beam is welded: the walls of a member and the two lengths of column are one piece");
+    let flange = geometry.welds.iter().find(|w| w.id == "beam/topFlange>endPlate").unwrap();
+    let length = (0..3).map(|a| (flange.until[a] - flange.from[a]).powi(2)).sum::<f64>().sqrt();
+    assert!((length - 0.15).abs() < 1e-9, "the flange is welded across its whole width: {length}");
+    assert_eq!(geometry.bolts.len(), 6);
+    for bolt in &geometry.bolts {
+        assert_eq!(bolt.plates, vec!["lower/topFlange".to_string(), "endPlate".to_string()].into_iter().map(|p| if bolt.head[2] > 3.0 && p.starts_with("lower") { "upper/topFlange".to_string() } else { p }).collect::<Vec<_>>());
+        assert!((bolt.end[0] - bolt.head[0] - 0.035).abs() < 1e-12, "the grip is the flange and the plate");
+    }
+    assert_eq!(geometry.ends.iter().filter(|e| e.supported).count(), 1);
+}
+
+#[test]
+fn a_bolted_end_plate_carries_the_moment_of_the_beam_by_its_tension_bolts() {
+    let forces = frame_forces([0.0, 0.0, -15.0], [0.0, 0.0, 0.0]);
+    let moment = forces[2][4].abs();
+    assert!((moment - 60.0).abs() < 1e-6, "a tip load of 15 kN at 4 m: {moment}");
+    let result = analyze_joint(&end_plate_joint(forces)).unwrap();
+    let case = &result.cases[0];
+    assert_eq!(case.analysis.stop, Stop::Completed, "{:?}", case.analysis.failure);
+    let scale = moment;
+    for a in 0..3 {
+        assert!(case.unbalanced_force[a].abs() < 2e-3 * scale, "the support gives back the lower column's own forces: {:?}", case.unbalanced_force);
+        assert!(case.unbalanced_moment[a].abs() < 2e-3 * scale, "{:?}", case.unbalanced_moment);
+    }
+    let tension = |row: usize| -> f64 { case.analysis.bolts.iter().filter(|b| b.id.starts_with(&format!("b{row}"))).map(|b| b.tension).sum() };
+    let flange_force = moment / (0.3 - 0.0107);
+    let top = tension(0) + tension(1);
+    assert!(top > 0.9 * flange_force && top < 1.6 * flange_force, "the two rows at the tension flange carry its force and the prying on top: {top} against {flange_force}");
+    assert!(tension(2) < 0.15 * top, "the row at the compression flange stays almost unloaded: {}", tension(2));
+    let shear: [f64; 3] = std::array::from_fn(|a| case.analysis.bolts.iter().map(|b| b.shear_force[a]).sum());
+    assert!((shear[2].abs() - 15.0).abs() < 0.3 && shear[0].abs() < 0.3 && shear[1].abs() < 0.3, "between them the bolts carry the beam's shear and nothing else: {shear:?}");
+    assert!(case.checks.iter().any(|c| c.kind == CheckKind::BoltTensionWithShear && c.ratio > 0.2));
+    assert!(case.checks.iter().all(|c| c.ratio.is_finite()));
+    assert_eq!(case.passes, case.utilization <= 1.0);
+}
+
+/// The beam welded straight to the column flange: no bolts and no contact, so the analysis is
+/// one elastic step.
+fn welded_joint(forces: [[f64; 6]; 3]) -> JointInput {
+    let mut input = end_plate_joint(forces);
+    input.plates.clear();
+    input.bolts.clear();
+    input.members[2].offset = 0.1;
+    input
+}
+
+struct Carried {
+    weld_forces: Vec<f64>,
+    stress: Vec<f64>,
+    support: [f64; 6],
+    beam_end: [f64; 6],
+}
+
+fn carried(result: &JointResult, welds: &[&str], plates: &[&str], bearing: &str, beam: &str) -> Carried {
+    let case = &result.cases[0];
+    assert_eq!(case.analysis.load_factor, 1.0, "{:?}", case.analysis.failure);
+    let end = |id: &str| case.analysis.ends.iter().find(|e| e.id == id).unwrap();
+    let (support, moved) = (end(bearing), end(beam));
+    Carried {
+        weld_forces: welds.iter().map(|id| case.analysis.welds.iter().find(|w| w.id == *id).unwrap().force.iter().map(|f| f * f).sum::<f64>().sqrt()).collect(),
+        stress: plates.iter().map(|id| case.analysis.plates.iter().find(|p| p.id == *id).unwrap().max_stress).collect(),
+        support: [support.reaction_force[0], support.reaction_force[1], support.reaction_force[2], support.reaction_moment[0], support.reaction_moment[1], support.reaction_moment[2]],
+        beam_end: [moved.displacement[0], moved.displacement[1], moved.displacement[2], moved.rotation[0], moved.rotation[1], moved.rotation[2]],
+    }
+}
+
+const WELDS: [&str; 4] = ["beam/topFlange>upper/topFlange", "beam/bottomFlange>lower/topFlange", "beam/web>lower/topFlange", "beam/web>upper/topFlange"];
+const PLATES: [&str; 4] = ["beam/topFlange", "beam/web", "lower/web", "upper/topFlange"];
+
+fn assert_same(a: &Carried, b: &Carried, mirrored: bool) {
+    let close = |x: f64, y: f64, what: &str| assert!((x - y).abs() <= 2e-5 * (1.0 + x.abs().max(y.abs())), "{what}: {x} against {y}");
+    for (x, y) in a.weld_forces.iter().zip(&b.weld_forces) {
+        close(*x, *y, "weld force");
+    }
+    for (x, y) in a.stress.iter().zip(&b.stress) {
+        close(*x, *y, "plate stress");
+    }
+    for k in 0..6 {
+        let sign = if mirrored && [1, 3, 5].contains(&k) { -1.0 } else { 1.0 };
+        close(a.support[k], sign * b.support[k], "support reaction");
+        assert!((a.beam_end[k] - sign * b.beam_end[k]).abs() <= 1e-4 * (1e-5 + a.beam_end[k].abs()), "motion of the beam end {k}: {} against {}", a.beam_end[k], b.beam_end[k]);
+    }
+}
+
+fn reference_forces() -> [[f64; 6]; 3] {
+    frame_forces([2.0, 3.0, -12.0], [4.0, -2.0, -30.0])
+}
+
+fn reference() -> Carried {
+    carried(&analyze_joint(&welded_joint(reference_forces())).unwrap(), &WELDS, &PLATES, "lower", "beam")
+}
+
+fn placed(input: &JointInput, map: impl Fn([f64; 3]) -> [f64; 3], shift: [f64; 3]) -> JointInput {
+    let mut out = input.clone();
+    for member in out.members.iter_mut() {
+        let at = map(member.node);
+        member.node = [at[0] + shift[0], at[1] + shift[1], at[2] + shift[2]];
+        member.axes = member.axes.map(&map);
+    }
+    out
+}
+
+#[test]
+fn turning_the_joint_in_space_changes_nothing() {
+    let (c, s) = (0.7_f64.cos(), 0.7_f64.sin());
+    let (c2, s2) = (0.4_f64.cos(), 0.4_f64.sin());
+    let turn = |p: [f64; 3]| {
+        let q = [c * p[0] - s * p[1], s * p[0] + c * p[1], p[2]];
+        [c2 * q[0] + s2 * q[2], q[1], -s2 * q[0] + c2 * q[2]]
+    };
+    let turned = joint::analyze_joint(&placed(&welded_joint(reference_forces()), turn, [1.0, -3.0, 2.0])).unwrap();
+    assert_same(&reference(), &carried(&turned, &WELDS, &PLATES, "lower", "beam"), false);
+}
+
+#[test]
+fn the_mirror_image_of_a_joint_carries_the_mirrored_forces() {
+    let mut input = placed(&welded_joint(reference_forces()), |p| [p[0], -p[1], p[2]], [0.0; 3]);
+    for case in input.cases.iter_mut() {
+        for member in case.forces.iter_mut() {
+            for k in [1, 3, 5] {
+                member.forces[k] = -member.forces[k];
+            }
+        }
+    }
+    for member in input.members.iter_mut() {
+        member.axes[1] = member.axes[1].map(|c| -c);
+    }
+    let mirrored = joint::analyze_joint(&input).unwrap();
+    assert_same(&reference(), &carried(&mirrored, &WELDS, &PLATES, "lower", "beam"), true);
+}
+
+#[test]
+fn renaming_and_reordering_the_members_changes_nothing() {
+    let mut input = welded_joint(reference_forces());
+    input.members.reverse();
+    let rename = |id: &mut String| *id = format!("m-{id}");
+    input.members.iter_mut().for_each(|m| rename(&mut m.id));
+    rename(&mut input.bearing);
+    for case in input.cases.iter_mut() {
+        case.forces.reverse();
+        case.forces.iter_mut().for_each(|f| rename(&mut f.member));
+    }
+    let renamed = joint::analyze_joint(&input).unwrap();
+    let welds: Vec<String> = WELDS.iter().map(|w| w.split('>').map(|p| format!("m-{p}")).collect::<Vec<_>>().join(">")).collect();
+    let plates: Vec<String> = PLATES.iter().map(|p| format!("m-{p}")).collect();
+    assert_same(&reference(), &carried(&renamed, &welds.iter().map(String::as_str).collect::<Vec<_>>(), &plates.iter().map(String::as_str).collect::<Vec<_>>(), "m-lower", "m-beam"), false);
+}
+
+#[test]
+fn a_member_drawn_from_its_other_end_gives_the_same_joint() {
+    let forward = reference_forces();
+    let mut input = welded_joint(forward);
+    let beam = &mut input.members[2];
+    beam.end = MemberEnd::Start;
+    beam.axes = axes(2, 4);
+    let old = axes(4, 2);
+    let (force, moment) = end_load(&MemberInput { end: MemberEnd::End, axes: old, ..beam.clone() }, &forward[2], 0.0);
+    let local = |v: [f64; 3]| -> [f64; 3] { std::array::from_fn(|a| (0..3).map(|c| v[c] * beam.axes[a][c]).sum()) };
+    let (f, m) = (local(force), local(moment));
+    input.cases[0].forces[2].forces = [f[0], -f[1], -f[2], -m[0], -m[1], -m[2]];
+    let reversed = joint::analyze_joint(&input).unwrap();
+    let mut expected = reference();
+    let got = carried(&reversed, &WELDS, &PLATES, "lower", "beam");
+    for k in [1, 2, 4, 5] {
+        if (expected.beam_end[k] + got.beam_end[k]).abs() < (expected.beam_end[k] - got.beam_end[k]).abs() {
+            expected.beam_end[k] = -expected.beam_end[k];
+        }
+    }
+    assert_same(&expected, &got, false);
+}

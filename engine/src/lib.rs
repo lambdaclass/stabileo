@@ -1332,6 +1332,27 @@ pub fn analyze_connection(json: &str) -> Result<String, JsValue> {
     to_json(&result)
 }
 
+/// Assemble a joint of a frame into a connection model (members as stubs of plates, connection
+/// plates, bolts, the welds its geometry implies) and analyse it under each combination of end
+/// forces (`fem::connection::joint`). JSON `JointInput` in → JSON `JointResult` out.
+#[wasm_bindgen]
+pub fn analyze_joint(json: &str) -> Result<String, JsValue> {
+    let input: fem::connection::joint::JointInput = serde_json::from_str(json)
+        .map_err(|e| JsValue::from_str(&format!("Parse error: {}", e)))?;
+    let result = fem::connection::joint::analyze_joint(&input).map_err(|e| JsValue::from_str(&e))?;
+    to_json(&result)
+}
+
+/// The connection a joint assembles into, for drawing it: its plates, bolts with the plates
+/// they clamp, welds and member ends. JSON `JointInput` in → JSON `JointGeometry` out.
+#[wasm_bindgen]
+pub fn preview_joint(json: &str) -> Result<String, JsValue> {
+    let input: fem::connection::joint::JointInput = serde_json::from_str(json)
+        .map_err(|e| JsValue::from_str(&format!("Parse error: {}", e)))?;
+    let geometry = fem::connection::joint::preview_joint(&input).map_err(|e| JsValue::from_str(&e))?;
+    to_json(&geometry)
+}
+
 // ==================== Section Analysis ====================
 
 /// Compute cross-section properties from polygon geometry. JSON: SectionInput
