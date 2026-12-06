@@ -143,6 +143,8 @@ export function searchMetadataSuite(dist: string) {
         hu: ['nyílt forráskódú szerkezettervező szoftver'],
         it: ['open source', 'ingegneria strutturale'],
         zh: ['开源结构工程软件'],
+        nl: ['open-source constructiesoftware'],
+        ru: ["для расчёта конструкций", "открытым исходным кодом"],
       };
       const aiInDevelopment: Record<string, string> = {
         en: 'AI assistant in development',
@@ -154,6 +156,8 @@ export function searchMetadataSuite(dist: string) {
         hu: 'AI-asszisztens fejlesztés alatt áll',
         it: 'Assistente AI in sviluppo',
         zh: 'AI 助手开发中',
+        nl: 'AI-assistent in ontwikkeling',
+        ru: 'ИИ-ассистент в разработке',
       };
       const problems = ownPages()
         .filter((p) => p.path === '/' || p.path === '/tools')

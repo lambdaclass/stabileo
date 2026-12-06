@@ -41,7 +41,7 @@ export const release030: Post = {
             ['SA-2026-013', 'Ménsula de láminas curvas: momento en el empotramiento (kN·m/m)', '35,0', '0'],
           ],
         },
-        { k: 'p', t: 'Los demás avisos cubren el espectro de respuesta con CQC, los modelos planos resueltos en 3D con momentos nodales, los apoyos cambiados de resorte a rígido, los arcos fuera del plano X–Z, las curvas de suelo p-y, t-z y q-z, el sólido-lámina en placas delgadas y, para quienes usan el motor o su API directamente, el análisis no lineal de material, los elementos MITC9 curvos y las cargas de temperatura en barras.' },
+        { k: 'p', t: 'Los demás avisos cubren el espectro de respuesta con CQC, los modelos planos resueltos en 3D con momentos nodales, los apoyos cambiados de resorte a rígido, los arcos fuera del plano X–Z, las curvas de suelo p-y, t-z y q-z, el sólido-lámina en placas delgadas y, para quienes usan el motor o su API directamente, el análisis no lineal de material, los elementos MITC9 curvos y las cargas de temperatura en barras. Revisá también los modelos con cargas térmicas en barras calculados en el navegador antes del 2026-10-07.' },
 
         { k: 'h', t: 'Avisa en lugar de equivocarse en silencio' },
         {
@@ -91,7 +91,7 @@ export const release030: Post = {
             ['SA-2026-013', 'Cantilever of curved shells: moment at the root (kN·m/m)', '35.0', '0'],
           ],
         },
-        { k: 'p', t: 'The other advisories cover the response spectrum with CQC, plane models solved in 3D with nodal moments, supports changed from spring to rigid, arches outside the X–Z plane, the p-y, t-z and q-z soil curves, the solid shell in thin plates and, for those who use the engine or its API directly, material-nonlinear analysis, curved MITC9 elements and temperature loads on members.' },
+        { k: 'p', t: 'The other advisories cover the response spectrum with CQC, plane models solved in 3D with nodal moments, supports changed from spring to rigid, arches outside the X–Z plane, the p-y, t-z and q-z soil curves, the solid shell in thin plates and, for those who use the engine or its API directly, material-nonlinear analysis, curved MITC9 elements and temperature loads on members. Browser models with member temperature loads solved before 2026-10-07 also require a recheck.' },
 
         { k: 'h', t: 'Warned instead of silently wrong' },
         {
@@ -141,7 +141,7 @@ export const release030: Post = {
             ['SA-2026-013', 'Balanço de cascas curvas: momento no engaste (kN·m/m)', '35,0', '0'],
           ],
         },
-        { k: 'p', t: 'Os demais avisos cobrem o espectro de resposta com CQC, modelos planos resolvidos em 3D com momentos nodais, apoios trocados de mola para rígido, arcos fora do plano X–Z, as curvas de solo p-y, t-z e q-z, o sólido-casca em placas finas e, para quem usa o motor ou sua API diretamente, a análise não linear de material, os elementos MITC9 curvos e as cargas de temperatura em barras.' },
+        { k: 'p', t: 'Os demais avisos cobrem o espectro de resposta com CQC, modelos planos resolvidos em 3D com momentos nodais, apoios trocados de mola para rígido, arcos fora do plano X–Z, as curvas de solo p-y, t-z e q-z, o sólido-casca em placas finas e, para quem usa o motor ou sua API diretamente, a análise não linear de material, os elementos MITC9 curvos e as cargas de temperatura em barras. Confira também modelos com cargas térmicas em barras calculados no navegador antes de 2026-10-07.' },
 
         { k: 'h', t: 'Avisa em vez de errar em silêncio' },
         {

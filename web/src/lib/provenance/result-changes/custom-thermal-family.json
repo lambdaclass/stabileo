@@ -32,6 +32,7 @@
     "hi": "बिना ग्रेड वाली सामग्री का तापीय प्रसार गुणांक जाँचें",
     "id": "Periksa kembali koefisien muai termal material tanpa mutu yang ditentukan",
     "it": "Ricontrollare il coefficiente di dilatazione termica dei materiali senza classe",
+    "nl": "Controleer de thermische coëfficiënt van materialen zonder catalogusklasse opnieuw",
     "ja": "等級未指定の材料の熱膨張係数を再確認",
     "ko": "등급을 지정하지 않은 재료의 열팽창계수 재확인",
     "ru": "Перепроверьте коэффициент теплового расширения материалов без указанной марки"
@@ -49,6 +50,7 @@
     "hi": "ग्रेड और प्रसार गुणांक दोनों अनुपस्थित होने पर केवल कठोरता के आधार पर सामग्री का वर्ग तय हो सकता था। पहले गुणांक बदलकर मिटाने से स्वतः चुना गया वर्ग भी हट सकता था। दोबारा निकाली गई तापीय प्रतिक्रिया का उपयोग करने से पहले गुणांक जाँचें।",
     "id": "Jika mutu dan koefisien muai tidak ditentukan, jenis material sebelumnya dapat ditetapkan hanya berdasarkan kekakuan. Mengubah lalu mengosongkan koefisien juga dapat menghilangkan jenis yang ditetapkan otomatis. Periksa koefisien sebelum menggunakan respons termal hasil perhitungan ulang.",
     "it": "In assenza di classe e coefficiente di dilatazione, la famiglia del materiale poteva essere dedotta dalla sola rigidezza. Modificare e poi cancellare il coefficiente poteva anche far perdere la famiglia assegnata automaticamente. Verificare il coefficiente prima di usare la risposta termica ricalcolata.",
+    "nl": "Aan een materiaal zonder catalogusklasse en zonder uitzettingscoëfficiënt kon alleen op basis van de stijfheid een materiaalfamilie worden toegekend. Een eerdere bewerking van de coëfficiënt kon ook een automatisch toegekende familie verliezen wanneer het veld werd leeggemaakt. Controleer de coëfficiënt voordat je de opnieuw berekende thermische respons gebruikt.",
     "ja": "等級と熱膨張係数がともに未指定の場合、以前は剛性だけで材料の種類が決まることがありました。また、係数を編集してから消去すると、自動判定した種類が失われる場合がありました。再計算した温度荷重応答を使用する前に係数を確認してください。",
     "ko": "이전에는 등급과 열팽창계수가 없는 재료의 종류를 강성만으로 결정하기도 했습니다. 계수를 수정한 뒤 지우면 자동으로 지정된 재료 종류가 사라질 수도 있었습니다. 다시 계산한 열응답을 사용하기 전에 계수를 확인하세요.",
     "ru": "Если не были указаны ни марка, ни коэффициент расширения, тип материала мог определяться только по жёсткости. При изменении и последующей очистке коэффициента автоматически назначенный тип также мог теряться. Проверьте коэффициент перед использованием результатов повторного расчёта на температурные воздействия."

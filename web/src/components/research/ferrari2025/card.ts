@@ -1,0 +1,51 @@
+import { publicI18n } from '../../../lib/i18n/store.svelte';
+
+export const ferrariCard = {
+  en: {
+    title: 'Roorda frame: critical load and post-buckling slope',
+    lead: 'The Roorda frame buckles asymmetrically. Its critical load and the linear coefficient α of λ/λ₁ meet the benchmark tolerances. The quadratic coefficient β exceeds its tolerance.',
+  },
+  es: {
+    title: 'Pórtico de Roorda: carga crítica y pendiente poscrítica',
+    lead: 'El pórtico de Roorda pandea de forma asimétrica. La carga crítica y el coeficiente lineal α de λ/λ₁ cumplen las tolerancias del benchmark. El coeficiente cuadrático β supera su tolerancia.',
+  },
+  pt: {
+    title: 'Pórtico de Roorda: carga crítica e inclinação pós-crítica',
+    lead: 'O pórtico de Roorda flamba de forma assimétrica. A carga crítica e o coeficiente linear α de λ/λ₁ atendem às tolerâncias do benchmark. O coeficiente quadrático β excede sua tolerância.',
+  },
+  de: {
+    title: 'Roorda-Rahmen: kritische Last und Anfangssteigung im Nachbeulbereich',
+    lead: 'Der Roorda-Rahmen knickt unsymmetrisch aus. Die kritische Last und der lineare Koeffizient α von λ/λ₁ liegen innerhalb der Benchmark-Toleranzen. Der quadratische Koeffizient β überschreitet seine Toleranz.',
+  },
+  fr: {
+    title: 'Portique de Roorda : charge critique et pente post-critique',
+    lead: 'Le portique de Roorda flambe de façon asymétrique. La charge critique et le coefficient linéaire α de λ/λ₁ respectent les tolérances du benchmark. Le coefficient quadratique β dépasse sa tolérance.',
+  },
+  tr: {
+    title: 'Roorda çerçevesi: kritik yük ve burkulma sonrası eğim',
+    lead: 'Roorda çerçevesi asimetrik burkulur. Kritik yük ve λ/λ₁ ifadesinin doğrusal katsayısı α karşılaştırma toleransları içindedir. İkinci dereceden katsayı β toleransını aşar.',
+  },
+  hu: {
+    title: 'Roorda-keret: kritikus teher és posztkritikus meredekség',
+    lead: 'A Roorda-keret aszimmetrikusan hajlik ki. A kritikus teher és a λ/λ₁ lineáris α együtthatója a vizsgálat tűrésein belül van. A másodfokú β együttható túllépi a tűrést.',
+  },
+  it: {
+    title: "Telaio di Roorda: carico critico e pendenza postcritica",
+    lead: "Il telaio di Roorda perde stabilità in modo asimmetrico. Il carico critico e il coefficiente lineare α di λ/λ₁ rispettano le tolleranze del benchmark. Il coefficiente quadratico β supera la propria tolleranza.",
+  },
+  zh: {
+    title: 'Roorda 框架：临界荷载与后屈曲斜率',
+    lead: 'Roorda 框架发生非对称屈曲。临界荷载和 λ/λ₁ 的一次系数 α 符合基准算例的容差，二次系数 β 超出容差。',
+  },
+  nl: {
+    title: "Roorda-portaal: kritieke belasting en helling na knik",
+    lead: "Het Roorda-portaal knikt asymmetrisch. De kritieke belasting en de lineaire coëfficiënt α van λ/λ₁ voldoen aan de benchmarktoleranties. De kwadratische coëfficiënt β overschrijdt zijn tolerantie.",
+  },
+  ru: {
+    title: "Рама Рурды: критическая нагрузка и наклон закритической ветви",
+    lead: "Рама Рурды теряет устойчивость несимметрично. Её критическая нагрузка и линейный коэффициент α для λ/λ₁ укладываются в допуски эталона. Квадратичный коэффициент β выходит за свой допуск.",
+  },
+};
+
+export const ferrariLocale = (): keyof typeof ferrariCard => (publicI18n.locale in ferrariCard ? publicI18n.locale as keyof typeof ferrariCard : 'en');
+export const ferrariCardCopy = () => ferrariCard[ferrariLocale()];

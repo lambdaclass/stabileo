@@ -16,7 +16,7 @@
     "title": "Corrette le verifiche AISI S100 per profili formati a freddo"
   },
   "aluminium-weak-axis-shear": {
-    "explanation": "La verifica dell’alluminio EN 1999 non aveva una riga per il taglio lungo l’asse debole: un’asta sotto taglio laterale passava senza una verifica a taglio. Una nuova riga la verifica sulle parti parallele al taglio. Riguarda le aste in alluminio con taglio laterale.",
+    "explanation": "La verifica dell’alluminio EN 1999 non aveva una riga per il taglio che provoca flessione attorno all’asse debole: un’asta sotto taglio laterale passava senza una verifica a taglio. Una nuova riga la verifica sulle parti parallele al taglio. Riguarda le aste in alluminio con taglio laterale.",
     "title": "Alluminio: il taglio sull’asse debole viene verificato"
   },
   "ambiguous-engine-tables": {
@@ -60,8 +60,8 @@
     "title": "Le linee d’influenza del momento flettente tornano al segno precedente alla versione 14"
   },
   "basic-pdelta-projected-loads": {
-    "title": "P-Delta in Basic usa il piano selezionato",
-    "explanation": "In Basic l’analisi P-Delta prepara i carichi nello stesso piano selezionato per l’analisi lineare e verifica le forze proiettate rispetto ai carichi spaziali di origine."
+    "title": "P-Delta in Base usa il piano selezionato",
+    "explanation": "In Base l’analisi P-Delta prepara i carichi nello stesso piano selezionato per l’analisi lineare e verifica le forze proiettate rispetto ai carichi spaziali di origine."
   },
   "basic-plastic-closes-unloading-hinges": {
     "explanation": "Il collasso passo dopo passo si fermava al primo meccanismo apparente. Con carichi distribuiti si forma una seconda cerniera accanto alla prima e si scarica; l’analisi si fermava lì con un moltiplicatore di collasso basso (un telaio a portale dava 64,06 invece di 71,30). Quelle cerniere ora si chiudono e l’analisi prosegue; una cerniera che scorre lungo un’asta conta una volta. Un’esecuzione che non raggiunge un meccanismo ammissibile entro il suo limite di passi viene riportata come non confermata invece che come collasso. Ricontrolla i moltiplicatori di collasso plastico dei telai piani, soprattutto con carichi distribuiti.",
@@ -96,7 +96,7 @@
     "title": "Instabilità 2D: aste il cui sforzo normale varia lungo di esse"
   },
   "buckling-3d-round-off-compression-refused": {
-    "explanation": "L’instabilità 3D scambiava per compressione lo sforzo normale di arrotondamento di un’asta non compressa, come faceva il 2D prima di #959. Su una mensola caricata solo trasversalmente, quello sforzo variava con l’orientamento del modello e la scala dei carichi, e l’analisi restituiva moltiplicatori critici da 1,49e-3 a 3,1e7, oppure rifiutava, a seconda della rotazione (#1548). Quando la compressione di ogni asta è entro l’arrotondamento del suo stesso allungamento, l’instabilità 3D e il suo certificato ora rifiutano come non determinabile, indicando la compressione maggiore, come fa il 2D. Un modello con una compressione risolta in qualche punto dà gli stessi moltiplicatori.",
+    "explanation": "L’instabilità 3D scambiava per compressione lo sforzo normale di arrotondamento di un’asta non compressa, come faceva il 2D prima di #959. Su una mensola caricata solo trasversalmente, quello sforzo variava con l’orientamento del modello e la scala dei carichi, e l’analisi restituiva moltiplicatori critici da 1,49e-3 a 3,1e7, oppure rifiutava, a seconda della rotazione (#1548). Quando la compressione di ogni asta è entro l’incertezza sullo sforzo normale ottenuta moltiplicando per EA/L l’incertezza sull’allungamento, l’instabilità 3D e il suo certificato ora rifiutano come non determinabile, indicando la compressione maggiore, come fa il 2D. Un modello con una compressione risolta in qualche punto dà gli stessi moltiplicatori.",
     "title": "L’instabilità 3D rifiuta un modello la cui unica compressione è errore di arrotondamento"
   },
   "buckling-3d-unresolved-mode-named": {
@@ -124,7 +124,7 @@
     "title": "I moltiplicatori di instabilità usano il fascio di rigidezza originale"
   },
   "buckling-round-off-member-kg-omitted": {
-    "explanation": "L’instabilità 2D e 3D costruiva la rigidezza geometrica dallo sforzo normale di ogni asta, comprese le aste il cui sforzo è solo arrotondamento in virgola mobile (una mensola caricata trasversalmente, per esempio). Accanto a una compressione reale poteva aggiungere un modo con moltiplicatore di circa 1e10 che compariva e spariva con l’orientamento, le unità e la scala dei carichi del modello (#982). Tali aste ora non contribuiscono alla rigidezza geometrica, il limite di arrotondamento (100 ε volte la maggiore fra la scala di allungamento convertita in forza con EA/L e la scala di forza di estremità tra le aste accoppiate) non ha più una soglia assoluta di 1e-6 kN, quindi non dipende dalle unità, e un 1/λ inferiore a 100 ε del maggiore viene scartato come arrotondamento del calcolo degli autovalori. Se quelle aste, compresse dal loro intero arrotondamento, potessero abbassare il moltiplicatore critico di più dell’1 %, l’analisi viene rifiutata come non determinabile. Per effetto della compressione di quelle aste il moltiplicatore critico scende al massimo dell’1 %, altrimenti l’analisi viene rifiutata, e nei casi documentati solo per arrotondamento; una trazione lasciata fuori da Kg, fino a N = il suo limite, può abbassare il moltiplicatore critico di più dell’1 %, il che è conservativo; i moltiplicatori più alti non sono limitati; i modi spuri scompaiono, e una compressione inferiore a 1e-6 kN che supera il suo arrotondamento ora viene analizzata invece di essere rifiutata.",
+    "explanation": "L’instabilità 2D e 3D costruiva la rigidezza geometrica dallo sforzo normale di ogni asta, comprese le aste il cui sforzo è solo arrotondamento in virgola mobile (una mensola caricata trasversalmente, per esempio). Accanto a una compressione reale poteva aggiungere un modo con moltiplicatore di circa 1e10 che compariva e spariva con l’orientamento, le unità e la scala dei carichi del modello (#982). Tali aste ora non contribuiscono alla rigidezza geometrica, il limite di arrotondamento (100 ε della maggiore tra la scala di allungamento convertita in forza con EA/L e la scala di forza di estremità tra le aste accoppiate) non ha più una soglia assoluta di 1e-6 kN, quindi non dipende dalle unità, e un 1/λ inferiore a 100 ε del maggiore viene scartato come arrotondamento del calcolo degli autovalori. Se quelle aste, compresse dal loro intero arrotondamento, potessero abbassare il moltiplicatore critico di più dell’1 %, l’analisi viene rifiutata come non determinabile. Per effetto della compressione di quelle aste il moltiplicatore critico scende al massimo dell’1 %, altrimenti l’analisi viene rifiutata, e nei casi documentati solo per arrotondamento; una trazione lasciata fuori da Kg, fino a N = il suo limite, può abbassare il moltiplicatore critico di più dell’1 %, il che è conservativo; i moltiplicatori più alti non sono limitati; i modi spuri scompaiono, e una compressione inferiore a 1e-6 kN che supera il suo arrotondamento ora viene analizzata invece di essere rifiutata.",
     "title": "L’instabilità non prende più la rigidezza geometrica dagli sforzi normali di arrotondamento"
   },
   "bundled-rc-beam-bearing-design": {
@@ -140,7 +140,7 @@
     "title": "I cavi con peso proprio portano la tensione della loro catenaria"
   },
   "cancelling-generated-load-terms": {
-    "explanation": "La verifica dei carichi include i contributi che si annullano in un carico di cavo di precompressione. L’assemblaggio dei carichi piani mantiene le componenti assiale e trasversale negli assi locali dell’asta di un carico globale allineato agli assi quando una delle due proiezioni supera la soglia esistente.",
+    "explanation": "La verifica dei carichi include i contributi che si annullano in un carico di cavo di precompressione. L’assemblaggio dei carichi piani mantiene le componenti assiale e trasversale nel riferimento locale dell’asta di un carico globale allineato agli assi quando una delle due proiezioni supera la soglia esistente.",
     "title": "Termini che si annullano nei carichi dei cavi di precompressione e piani"
   },
   "canonical-model-aliases": {
@@ -216,7 +216,7 @@
     "title": "Il moto puramente assiale mantiene nulla la rotazione della corda"
   },
   "column-capacity-both-signs": {
-    "explanation": "Un pilastro secondo CIRSOC 201 le cui barre non sono simmetriche rispetto all’asse di flessione (6, 10, 14… barre, o facce con numeri diversi) veniva verificato con una sola faccia compressa; l’altro lato è più debole (30×30, 6 Ø20, Nu 100 kN: 78,57 invece di 101,57 kN·m), quindi i pilastri possono ora non verificare o richiedere più barre (SA-2026-023).",
+    "explanation": "Un pilastro secondo CIRSOC 201 le cui barre non sono simmetriche rispetto all’asse di flessione (6, 10, 14… barre, o facce con numeri diversi) veniva verificato con una sola faccia compressa; l’altro lato è più debole (30 × 30 cm, 6 Ø 20 mm, Nu 100 kN: 78,57 invece di 101,57 kN·m), quindi i pilastri possono ora non verificare o richiedere più barre (SA-2026-023).",
     "title": "I pilastri in calcestruzzo armato sono verificati per entrambi i segni del momento"
   },
   "combination-alternative-coverage": {
@@ -288,7 +288,7 @@
     "title": "2D: un meccanismo dietro un connettore viene rifiutato"
   },
   "connectors-shear-and-dofs": {
-    "explanation": "I connettori di lunghezza finita con rigidezza a taglio ora portano il momento V·L, e i connettori sono assemblati sui gradi di libertà propri del modello (modelli solo di travatura reticolare, ingobbamento). Nodi mancanti, rigidezze non finite e molle a taglio finite senza gradi di libertà rotazionali vengono rifiutati.",
+    "explanation": "I connettori di lunghezza finita con rigidezza a taglio ora portano il momento V·L, e i connettori sono assemblati sui gradi di libertà propri del modello (modelli solo di travatura reticolare, ingobbamento). Nodi mancanti, rigidezze non finite e connettori di lunghezza non nulla con rigidezza a taglio senza gradi di libertà rotazionali vengono rifiutati.",
     "title": "Connettori: accoppiamento taglio–momento e gradi di libertà propri del modello"
   },
   "constraint-cut-plane": {
@@ -484,7 +484,7 @@
     "title": "Superata: i contatti di superficie congelati validano la geometria finale"
   },
   "gallery-slab-hard-walls": {
-    "explanation": "La PR #1627 ha cambiato i dati della dimostrazione del solaio appoggiato su pareti: sul bordo w = 0 e si annulla la componente tangenziale dell’inclinazione della normale alla piastra. La rotazione attorno alla normale al bordo nel piano è impedita, mentre è libera la rotazione attorno alla tangente, e il riferimento ora include la deformazione a taglio di Reissner–Mindlin. La sua freccia e il riferimento mostrato cambiano quindi insieme. Questa voce vale solo per la galleria pubblica del solaio su pilastri con le pareti selezionate; i vincoli dei pilastri e i progetti salvati non sono interessati da questa correzione dei dati della dimostrazione.",
+    "explanation": "La PR #1627 ha cambiato i dati della dimostrazione del solaio appoggiato su pareti: lo spostamento verticale è impedito (w = 0) e si annulla la componente tangenziale dell’inclinazione della normale alla piastra. La rotazione attorno alla normale al bordo nel piano è impedita, mentre è libera la rotazione attorno alla tangente. Il riferimento ora include la deformazione a taglio di Reissner–Mindlin. La sua freccia e il riferimento mostrato cambiano quindi insieme. Questa voce vale solo per la galleria pubblica del solaio su pilastri con le pareti selezionate; i vincoli dei pilastri e i progetti salvati non sono interessati da questa correzione dei dati della dimostrazione.",
     "title": "La galleria pubblica dei solai usa appoggi semplici rigidi sulle pareti"
   },
   "generated-area-loads-headroom": {
@@ -500,15 +500,15 @@
     "explanation": "L’analisi si interrompe se durante la preparazione un singolo carico generato, una pressione su guscio o una sorgente di peso proprio perde forza o momento. La verifica comprende il peso proprio usato per ricavare i carichi nozionali e le azioni nodali risultanti."
   },
   "generated-structure-stability": {
-    "explanation": "Travature reticolari piane indipendenti, travi laminate, travi reticolari, coperture Howe e strutture a shed ora hanno vincoli laterali espliciti sui pannelli e appoggi a forcella. I pilastri reticolari indipendenti hanno per default basi incastrate. I capannoni hanno per default controventi di parete, di copertura e verticali a travatura; usano controventi fisici invece di vincoli piani indipendenti. I dati di input precedenti avevano modi nulli fisici e restano rifiutati anche quando i carichi non li eccitano. I modelli salvati non cambiano: rigenera, rivedi i vincoli e i controventi e calcola di nuovo.",
-    "title": "Le strutture piane generate ricevono vincoli espliciti e i capannoni usano di default i controventi"
+    "explanation": "Travature reticolari piane indipendenti, travi laminate, travi reticolari, coperture Howe e strutture a shed ora hanno vincoli laterali espliciti sui pannelli e appoggi a forcella. I pilastri reticolari indipendenti hanno per default basi incastrate. I capannoni (sheds) hanno per default controventi di parete, di copertura e verticali a travatura; usano controventi fisici invece di vincoli piani indipendenti. I dati di input precedenti avevano modi nulli fisici e restano rifiutati anche quando i carichi non li eccitano. I modelli salvati non cambiano: rigenera, rivedi i vincoli e i controventi e calcola di nuovo.",
+    "title": "Le strutture piane generate ricevono vincoli espliciti e i capannoni (sheds) usano di default i controventi"
   },
   "global-axes-inputs": {
     "explanation": "I modelli canonici salvati mantengono i loro risultati. Reimporta i modelli inseriti tramite la funzione degli assi globali non integrata: la geometria 2D esplicita, le curve delle molle non lineari riflesse e le direzioni dei vincoli della cartella di lavoro ora conservano il loro significato fisico (#1986). Le normali dei vincoli locali dei codici di modello ora seguono il riferimento globale dichiarato, e la gravità della cartella di lavoro indipendente conserva il suo significato separato di tutti i carichi (#2259). Le bozze di carichi globali in sospeso e i riferimenti a intervalli di coordinate ora conservano il loro significato fisico quando gli assi cambiano; le informazioni rapide mantengono le intensità delle componenti SRSS/ABS (#2259). Le bozze in sospeso di geometria, trasformazioni, diaframmi e sfondi conservano il loro significato fisico; i campi dei vincoli locali all’asta restano locali. I carichi LoadData supportati della cartella di lavoro si riportano con le loro forze fisiche, i momenti e l’appartenenza ai casi (#2259).",
     "title": "Conversioni degli input per assi globali"
   },
   "governing-envelope-true-peak": {
-    "explanation": "Nei modelli piani con combinazioni e carichi lungo le aste, il momento, il taglio o lo sforzo normale determinante di un’asta e l’inviluppo venivano letti in 21 stazioni lungo di essa. Un picco tra due stazioni veniva letto troppo basso: dello 0,23 % con un carico triangolare e dell’1,05 % con un breve carico parziale, e una combinazione che raggiungeva il picco tra le stazioni poteva perdere il titolo di determinante a favore di una che non lo raggiungeva. Entrambi ora prendono il vero picco: entrambi i lati di ogni carico concentrato e i punti stazionari del diagramma tra le discontinuità del carico. Il modulo del picco può aumentare o restare uguale. Il minimo con segno può diventare più negativo.",
+    "explanation": "Nei modelli piani con combinazioni e carichi lungo le aste, il momento, il taglio o lo sforzo normale determinante di un’asta e l’inviluppo venivano letti in 21 stazioni lungo di essa. Un picco tra due stazioni veniva letto troppo basso: dello 0,23 % con un carico triangolare e dell’1,05 % con un breve carico parziale, e una combinazione che raggiungeva il picco tra le stazioni poteva perdere il titolo di determinante a favore di una che non lo raggiungeva. Entrambi ora prendono il vero picco: entrambi i lati di ogni carico concentrato e i punti stazionari del diagramma tra le discontinuità del carico. Il modulo del picco può aumentare o restare uguale. Il minimo con segno può diventare più negativo. Il massimo con segno può aumentare.",
     "title": "Il valore determinante di un’asta e l’inviluppo 2D leggono il vero picco del diagramma, non la stazione più vicina"
   },
   "gravity-attached-rafter-gaps": {
@@ -684,7 +684,7 @@
     "title": "Richiedi la densità del materiale per la massa dinamica"
   },
   "invalid-static-shell-density": {
-    "explanation": "Una piastra o un guscio coperto da una regola di peso proprio ha una densità del materiale non valida. I risultati statici precedenti potevano omettere il suo peso proprio quando la densità era salvata come valore JSON null. Lo zero numerico è ammesso. Inserisci una densità finita e non negativa e riesegui l’analisi.",
+    "explanation": "Una piastra o un guscio coperto da una regola di peso proprio ha una densità del materiale non valida. I risultati statici precedenti potevano omettere il suo peso proprio quando la densità era mancante (valore JSON null). Il valore zero numerico è ammesso. Inserisci una densità finita e non negativa e riesegui l’analisi.",
     "title": "Segnala la densità non valida nel peso proprio statico dei gusci"
   },
   "joint-weak-axis-moment": {
@@ -952,7 +952,7 @@
     "title": "Direzioni esatte per i carichi piani sulle aste"
   },
   "planar-member-projection-equilibrium": {
-    "explanation": "L’assemblaggio e il recupero piani non lineari proiettano le azioni delle aste usando le componenti della corda su una lunghezza comune. I carichi che si bilanciano si annullano nelle reazioni vincolari e le azioni permanenti perpendicolari contribuiscono con sforzo normale recuperato nullo.",
+    "explanation": "L’assemblaggio e il recupero piani non lineari proiettano le azioni delle aste usando le componenti della corda su una lunghezza comune. I carichi che si bilanciano si annullano nelle reazioni vincolari e i carichi a direzione globale fissa perpendicolari alla corda corrente contribuiscono con sforzo normale recuperato nullo.",
     "title": "Mantieni l’equilibrio nelle proiezioni piane non lineari delle aste"
   },
   "planar-nodal-vectors": {
@@ -993,7 +993,7 @@
   },
   "planar-spatial-distributed-load-component": {
     "title": "Conservazione della componente nel piano dei carichi distribuiti spaziali",
-    "explanation": "L’analisi Basic nel piano XY può trattare carichi distribuiti spaziali rappresentabili usando i valori di qY alle estremità e i limiti originari del tratto caricato. Nei piani XZ e YZ si usa qZ. I carichi con componenti non rappresentabili nel piano vengono ancora rifiutati."
+    "explanation": "L’analisi Base nel piano XY può trattare carichi distribuiti spaziali rappresentabili usando i valori di qY alle estremità e i limiti originari del tratto caricato. Nei piani XZ e YZ si usa qZ. I carichi con componenti non rappresentabili nel piano vengono ancora rifiutati."
   },
   "planar-start-couple-without-projection": {
     "explanation": "Una coppia piana pura all’inizio di un’asta spaziale senza proiezione utilizzabile agisce ora sul nodo iniziale attorno alla normale del piano di carico. Riesegui le analisi interessate.",
@@ -1128,7 +1128,7 @@
     "title": "Le travi in calcestruzzo con un solaio sopra sono progettate rispetto alla loro altezza"
   },
   "rc-other-codes-torsion-unchecked": {
-    "explanation": "Le verifiche ACI 318 ed EN 1992-1-1 in PRO altre normative leggono solo flessione, taglio e sforzo normale, quindi un’asta in calcestruzzo armato con grande torsione poteva risultare verificata (SA-2026-040). Un’asta simile ora è segnata come torsione non verificata e non passa: per ACI 318 sopra la soglia storica del software, basata sul caso di sezioni piene non precompresse senza sforzo normale (Nu = 0) della tabella 22.7.1.1, φ·0.083·λ·√f'c·Acp²/pcp (f'c in MPa, Acp in mm², pcp in mm: il risultato è in N·mm e si divide per 10⁶ per convertirlo in kN·m), per EN 1992 ogni volta che porta torsione. La trazione assiale può abbassare la soglia ACI: fuori dal caso indicato occorre verificare la soglia applicabile al membro. Ricalcola queste verifiche sulle aste in calcestruzzo con torsione.",
+    "explanation": "Le verifiche ACI 318 ed EN 1992-1-1 in PRO altre normative leggono solo flessione, taglio e sforzo normale, quindi un’asta in calcestruzzo armato con grande torsione poteva risultare verificata (SA-2026-040). Un’asta simile ora è segnata come torsione non verificata e non passa: per ACI 318 sopra la soglia storica del software per sezioni piene non precompresse senza sforzo normale (Nu = 0, tabella 22.7.1.1). In questo caso la soglia è φ·0.083·λ·√f'c·Acp²/pcp (f'c in MPa, Acp in mm² e pcp in mm, soglia in N·mm). Dividi per 10⁶ per convertirla in kN·m. In presenza di sforzo normale verifica la soglia applicabile. Per EN 1992 il blocco si applica ogni volta che l’asta porta torsione. Ricalcola queste verifiche sulle aste in calcestruzzo con torsione. Per le sezioni cave non precompresse senza sforzo normale, sostituisci Acp² con Ag² mantenendo il perimetro esterno pcp.",
     "title": "ACI 318 ed EN 1992: le aste in calcestruzzo con torsione sono segnate come non verificate"
   },
   "rc-settled-seat-certification": {
@@ -1300,8 +1300,8 @@
     "title": "Guscio solido (SHB8) non più troppo rigido nelle piastre sottili"
   },
   "shell-edge-load-sign": {
-    "explanation": "I carichi quadEdge e quad9Edge ora seguono la convenzione documentata (qn positivo verso l’esterno). Un modello salvato che ne contiene uno ora produce forze nella direzione opposta; non c’è migrazione automatica.",
-    "title": "I carichi sui bordi dei gusci invertono direzione"
+    "explanation": "I carichi quadEdge e quad9Edge ora seguono la convenzione documentata (qn positivo verso l’esterno). Si inverte il contributo di qn. Nei modelli salvati controlla il suo segno rispetto alla normale uscente; non c’è migrazione automatica.",
+    "title": "Si inverte il segno della componente normale qn dei carichi sui bordi dei gusci"
   },
   "shell-envelope-per-component": {
     "explanation": "L’inviluppo di piastre e quadrilateri (la vista inviluppo, le sue isolinee, la relazione PRO e la cartella di lavoro) conservava, per ogni elemento, l’intero risultato della combinazione con il maggiore Von Mises. Ogni altra componente (σxx, σyy, τxy, mx, my, mxy, qx, qy) era quella di quella combinazione, non il proprio estremo: in una fondazione a platea in flessione pura, dove il Von Mises di membrana usato per selezionare la combinazione è nullo in ogni combinazione, mx leggeva 77,94 kN·m/m dove un’altra combinazione dà 90,93 (14 % in meno). Ogni componente ora mostra la propria massima grandezza, con i valori massimo e minimo e la combinazione di ciascuno; le tensioni principali e l’acciaio richiesto sono gli estremi sulle combinazioni. Il progetto di solai e pareti legge le combinazioni una per una e non cambia. Ricontrolla qualsiasi valore letto dall’inviluppo dei gusci (SA-2026-027).",
@@ -1320,12 +1320,12 @@
     "title": "Convalida la provenienza della neve e le coppie non raggruppate"
   },
   "snow-combination-validation": {
-    "explanation": "SA-2026-082, #2211, #2233. Le combinazioni in cui la neve è un’azione di accompagnamento usavano silenziosamente la neve ridotta per pendenza invece del carico su asta per copertura piana. Le specifiche sismiche ereditate possono anche confondere la neve fisica e quella su copertura piana. Rigenera i carichi di neve e le combinazioni, poi riesegui analisi e verifiche di progetto. (#2211).",
+    "explanation": "SA-2026-082, #2211, #2233. Le combinazioni in cui la neve è un’azione di accompagnamento usavano in silenzio la neve ridotta per pendenza invece del carico lineare ricavato dalla pressione su copertura piana. Rigenera i carichi di neve. Per le specifiche sismiche interessate correggi la base della neve, ricostruisci i pesi sismici e rigenera i casi di carico sismici. Rigenera quindi le combinazioni e riesegui analisi e verifiche di progetto. (#2211).",
     "title": "Rifiuta la neve di accompagnamento ambigua o non disponibile"
   },
   "snow-companion-basis": {
-    "explanation": "Le combinazioni in cui la neve è un’azione di accompagnamento ora scelgono il carico su asta pf separato invece della neve di copertura ridotta per pendenza. La neve fisica resta nelle combinazioni principali e sismiche e nella massa. Rigenera i carichi di neve e le combinazioni, poi riesegui analisi e verifiche. (#2211).",
-    "title": "Neve su copertura piana nelle combinazioni in cui la neve è un’azione di accompagnamento"
+    "explanation": "Nelle combinazioni, quando la neve è l’azione di accompagnamento si usa il carico lineare separato ricavato dalla pressione su copertura piana p_f invece della neve di copertura ridotta per pendenza. La neve fisica resta nelle combinazioni principali e sismiche e nella massa. Rigenera i carichi di neve e le combinazioni, poi riesegui analisi e verifiche. (#2211).",
+    "title": "Carico lineare sull’asta ricavato dalla pressione su copertura piana p_f quando la neve è l’azione di accompagnamento"
   },
   "snow-crossing-profile": {
     "explanation": "Le aste che attraversavano un colmo di neve ricevevano un’unica pressione uniforme e perdevano il momento fisico del carico. I carichi ora si dividono al colmo fisico anche su un’asta non suddivisa, conservando forza e momento. Rigenera tutti i carichi di superficie generati interessati, poi riesegui analisi, combinazioni e verifiche di progetto. Ricalcolare solo i carichi generati memorizzati non li corregge. (#2176; SA-2026-073).",
@@ -1376,8 +1376,8 @@
     "title": "I casi di neve coprono ogni orientamento del colmo"
   },
   "snow-roof-connectivity": {
-    "explanation": "I collegamenti tra coperture controllano tutti i confini delle superfici prima di estendere la distanza sopravento che alimenta l’accumulo o ricevere neve scivolata. Le coperture selezionate determinano il proprio telaio di neve, la larghezza e le direzioni. Rigenera i carichi di neve e riesegui analisi, combinazioni e verifiche di progetto (#2095). Questa correzione è inclusa nella 0.6.1.",
-    "title": "La distanza di trasporto della neve dipende dalla continuità delle coperture e dalla geometria selezionata"
+    "explanation": "I collegamenti tra coperture controllano tutti i confini delle superfici prima di estendere la lunghezza di esposizione sopravento che alimenta l’accumulo o ricevere neve scivolata. Le coperture selezionate determinano il proprio telaio di neve, la larghezza e le direzioni. Rigenera i carichi di neve e riesegui analisi, combinazioni e verifiche di progetto (#2095). Questa correzione è inclusa nella 0.6.1.",
+    "title": "La distanza di trasporto della neve dipende dall’esposizione sopravento lungo le coperture continue e dalla geometria selezionata"
   },
   "snow-roof-rotation": {
     "explanation": "Una pura rotazione in pianta riduceva del 30% il carico di neve lineare bilanciato generato nel modello testimone conservato. La larghezza della copertura e le luci del carico parziale ora usano gli assi della copertura; lo stesso piano fornisce pendenza e quota. Rigenera i carichi di neve, poi riesegui analisi, combinazioni e verifiche derivate. Ruotare indietro un vecchio modello non è una riparazione (SA-2026-067, #2093). La correzione è inclusa nella 0.6.1.",
@@ -1664,8 +1664,8 @@
     "title": "Elementi portanti del vento e larghezze continue affusolate"
   },
   "wind-endpoint-arithmetic": {
-    "explanation": "Riesegui le analisi dei carichi sulle aste rifiutate agli estremi arrotondati del vento. La mappatura condivisa della geometria ora porta coordinate e densità insieme attraverso validazione, assemblaggio e recupero. Sbalzi distinti e intervalli sotto il limite sono ancora rifiutati (#2222, #2223). Gli estremi decimali delle stazioni ora si risolvono anche rispetto alle celle di arrotondamento di entrambi i nodi memorizzati, usando il mappatore condiviso degli estremi in ogni percorso del solutore. Il limite di arrotondamento esistente e il limite relativo dell’intervallo restano in vigore. La validazione dell’adattatore web ora chiama lo stesso certificato di estremo di Rust prima di verificare l’intervallo; la mappatura nativa di coordinate e densità resta autorevole. Le suddivisioni delle aste ora usano quel certificato prima del ritaglio, mappando insieme le coordinate di origine e ogni coppia di intensità di estremo attraverso la verifica nativa di conservazione di forza e momento.",
-    "title": "Gli estremi delle aste di vento con appoggio restano risolvibili"
+    "explanation": "Riesegui le analisi dei carichi sulle aste rifiutate agli estremi arrotondati del vento. La mappatura condivisa della geometria ora porta coordinate e densità insieme attraverso validazione, assemblaggio e recupero. Sono ancora rifiutati gli intervalli di carico che superano un estremo dell’asta oltre quanto spiega l’arrotondamento e quelli sotto il limite di lunghezza (#2222, #2223). Gli estremi decimali delle stazioni ora si risolvono anche rispetto alle celle di arrotondamento di entrambi i nodi memorizzati, usando il mappatore condiviso degli estremi in ogni percorso del solutore. Il limite di arrotondamento esistente e il limite relativo dell’intervallo restano in vigore. La validazione dell’adattatore web ora chiama lo stesso certificato di estremo di Rust prima di verificare l’intervallo; la mappatura nativa di coordinate e densità resta autorevole. Le suddivisioni delle aste ora usano quel certificato prima del ritaglio, mappando insieme le coordinate di origine e ogni coppia di intensità di estremo attraverso la verifica nativa di conservazione di forza e momento.",
+    "title": "Gli estremi arrotondati dei carichi da vento sulle aste restano risolvibili"
   },
   "wind-member-pressure-transfer": {
     "explanation": "Il vento continuo generato poteva diventare forze di estremità, conservando le risultanti globali ma cambiando taglio, flessione e deformazione delle aste. Rigenera i carichi W e Wa, poi riesegui analisi, combinazioni e verifiche di progetto. Gli edifici aperti richiedono la procedura dichiarata per coperture libere e il grado di ostruzione sotto la copertura, anche quando si fornisce un profilo di pressione. Le partizioni degli elementi portanti irrisolte e i momenti torcenti distribuiti rifiutano esplicitamente. Risolvere di nuovo i carichi salvati non li corregge (#2220).",
@@ -1697,7 +1697,7 @@
   },
   "wind-two-part-moments": {
     "title": "Sollecitazioni interne delle aste con carichi del vento rigenerati",
-    "explanation": "Ora si possono generare carichi sulle aste anche per salti di pressione dichiarati e picchi curvi tra punti di discontinuità dichiarati. Il generatore integra la pressione tra questi punti anche sulle aste a larghezza tributaria variabile. Verifica il taglio all’interno delle fasce a curvatura nota e applica gli stessi limiti sui momenti di carico per il lavoro equivalente sia a un carico singolo sia a una coppia di carichi. Possono cambiare le sollecitazioni delle aste, le reazioni vincolari e gli spostamenti. Rigenera i casi di vento W e Wa, poi ripeti le analisi, le combinazioni e le verifiche di progetto."
+    "explanation": "Ora si possono generare carichi sulle aste anche per salti di pressione dichiarati e picchi curvi tra punti di discontinuità dichiarati. Il generatore integra la pressione tra questi punti anche sulle aste a larghezza tributaria variabile. Verifica il taglio all’interno delle fasce a curvatura nota e applica gli stessi limiti sui momenti di carico per il lavoro equivalente sia a un carico singolo sia a una coppia di carichi. Possono cambiare le sollecitazioni delle aste, le reazioni e gli spostamenti. Rigenera W e Wa, poi ripeti le analisi, le combinazioni e le verifiche di progetto."
   },
   "withheld-pdelta-equilibrium-forces": {
     "explanation": "Riverifica le forze P-Delta salvate. Nei risultati nativi, un residuo fisico fallito conserva le identità dei record di reazioni, forze nelle aste, forze di vincolo e tensioni, contrassegnando le loro grandezze numeriche come non disponibili con diagnostiche specifiche per campo. WASM e le esportazioni certificate rifiutano questi stati. Un residuo fisico entro la tolleranza conserva la risposta a piccoli spostamenti, con un avviso se la verifica del bilancio sulla geometria spostata fallisce (#1952).",
@@ -1708,12 +1708,12 @@
     "title": "Le forze a fasi non disponibili sono trattenute"
   },
   "workbook-support-rotations": {
-    "explanation": "Le esportazioni del foglio di lavoro includono le rotazioni di appoggio prescritte in ogni riferimento. Ricalcola i risultati interessati, ed esporta di nuovo il modello originale se un foglio di lavoro ometteva le rotazioni.",
-    "title": "Rotazioni di appoggio nel foglio di lavoro"
+    "explanation": "Le esportazioni della cartella di lavoro includono le rotazioni di appoggio prescritte in ogni riferimento. Ricalcola i risultati interessati, ed esporta di nuovo il modello originale se una cartella di lavoro ometteva le rotazioni.",
+    "title": "Rotazioni di appoggio nella cartella di lavoro"
   },
   "xy-constraint-projection": {
     "title": "Proiezione dei vincoli nel piano XY",
-    "explanation": "L’analisi Basic conserva i vincoli sui moti nel piano XY. Un disassamento Z è normale a XY. Il calcolo rifiuta un collegamento eccentrico quando tale disassamento accoppia moti nel piano e fuori piano. Nel recupero dei vecchi progetti piani si verificano anche gli assi salvati dei collegamenti rigidi che usano le traslazioni predefinite."
+    "explanation": "L’analisi Base conserva i vincoli sui moti nel piano XY. Un disassamento Z è normale a XY. Il calcolo rifiuta un collegamento eccentrico quando tale disassamento accoppia moti nel piano e fuori piano. Nel recupero dei vecchi progetti piani si verificano anche gli assi salvati dei collegamenti rigidi che usano le traslazioni predefinite."
   },
   "zero-weight-shell-cases": {
     "explanation": "Solo i casi di carico con fattore netto diverso da zero contribuiscono alla tensione e al taglio trasversale dei gusci. Riesegui le combinazioni di gusci che includono fattori zero o che si annullano.",

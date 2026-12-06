@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as engine from '../../../lib/engine/wasm-solver';
 import { defaults, type Outcome, type Values } from '../define';
-import { rcColumn, build as buildColumn, squashLoad, balancedPoint, beta1, tieSpacing, barsFit, barsTied, clearSpacing } from '../rc-column';
+import { rcColumn, build as buildColumn, squashLoad, balancedPoint, beta1, tieSpacing, barsFit, barsTied, clearSpacing, HEIGHT } from '../rc-column';
 import { outrigger, build as buildOutrigger, closedForm as outriggerClosedForm, coreInertia, CONCRETE_E } from '../outrigger';
 import { tower, cantileverRoots, closedForm as towerClosedForm, tube, STEEL } from '../tower';
 
@@ -198,14 +198,35 @@ function expectElevationSpacing(out: Ok, spacing: number) {
   expect(3 - levels.at(-1)!).toBeLessThanOrEqual(spacing / 2 + 1e-12);
   expect(3 - levels.at(-1)!).toBeCloseTo(levels[0], 12);
   expect(readout(out, 'tieSpacing').value).toBeCloseTo(spacing * 100, 12);
+  return levels;
 }
 
 it('known wrong result: #2595 — tie diameter governs the square column drawing and readout', () => {
   expectElevationSpacing(run(rcColumn, { b: 0.5, h: 0.5, barDia: 32, perFace: 2 }), 0.48);
 });
 
+it('uses the smaller depth for column ties at every elevation', () => {
+  expectElevationSpacing(run(rcColumn, { b: 0.5, h: 0.31, barDia: 20, perFace: 2 }), 0.31);
+});
+
 it('known wrong result: #2595 — depth alone governs the rectangular column elevation and readout', () => {
   expectElevationSpacing(run(rcColumn, { b: 0.50, h: 0.30, barDia: 20, perFace: 2 }), 0.30);
+});
+
+it('known wrong result: #2613 — both column ends have a tie within half a nominal spacing', () => {
+  const ties = expectElevationSpacing(run(rcColumn, { b: 0.40, barDia: 20 }), 0.32);
+  expect(ties[0]).toBeLessThanOrEqual(0.32 / 2);
+  expect(HEIGHT - ties.at(-1)!).toBeLessThanOrEqual(0.32 / 2);
+});
+
+it('known wrong result: #2613 — a whole number of tie spacings gives a single top tie', () => {
+  const out = run(rcColumn, { b: 0.3, barDia: 20, perFace: 2 });
+  expect(expectElevationSpacing(out, 0.3)).toHaveLength(11);
+});
+
+it.each([0.332, 0.333, 1 / 3, 0.334])('known wrong result: #2613 — ties never crowd at either end at %s m maximum spacing', b => {
+  const ties = expectElevationSpacing(run(rcColumn, { b, barDia: 24, perFace: 2 }), b);
+  for (let i = 1; i < ties.length; i++) expect(ties[i] - ties[i - 1]).toBeGreaterThan(0.010);
 });
 
 it.each([0.30, 0.31, 0.32, 0.333, 0.34])('known wrong result: #2595 — ties cover both ends of the displayed column within half a spacing, width %s', b => {

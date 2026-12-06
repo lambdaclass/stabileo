@@ -52,5 +52,6 @@ it.each(['it', 'en', 'es'] as const)('known wrong result: #2595 — %s identifie
   setLocale(locale);
   await ensureLocale(locale);
   expect(metricLabel('diagrams', 'despiece')).toBe(metricLabel('advanced', 'despiece'));
-  if (locale === 'it') expect(metricLabel('diagrams', 'despiece')).toBe('Vista a corpo libero');
+  const labels = { en: 'Free-body view', es: 'Despiece', it: 'Vista a corpo libero' };
+  expect(metricLabel('diagrams', 'despiece')).toBe(labels[locale]);
 });

@@ -247,7 +247,7 @@ const body: PostBody = {
       "k": "ext",
       "href": "https://github.com/lambdaclass/stabileo/blob/main/docs/advisories/SA-2026-086-seismic-static-story-forces.md",
       "label": "SA-2026-086",
-      "t": "Dati interessati e azione per l’utente."
+      "t": "Dati interessati e azione per l’utente. Rigenera con una versione che includa #2316. Con una versione interessata verifica indipendentemente le forze di piano, le quote di applicazione e i momenti ribaltanti prima di usare le sollecitazioni."
     },
     {
       "k": "note",
@@ -307,7 +307,7 @@ const body: PostBody = {
       "k": "ext",
       "href": "https://github.com/lambdaclass/stabileo/blob/main/docs/advisories/SA-2026-092-section-stress-shear.md",
       "label": "SA-2026-092",
-      "t": "L’esempio del tubo sottile colloca la fibra negli assi locali dell’asta (y = 0,0995 m, z = 0). Il vecchio calcolo dava 4,5697 MPa di taglio totale e 7,9149 MPa di von Mises, e la verifica passava per entrambi i segni del momento torcente. Quando i contributi di taglio si sommano, la somma di taglio con segno è 6,4625 MPa. La tensione di von Mises corrispondente è 11,1934 MPa, che supera la tensione di snervamento di 9 MPa. Quando i contributi si elidono, la tensione di von Mises è prossima a zero e la verifica è superata."
+      "t": "L’esempio del tubo sottile colloca la fibra negli assi locali dell’asta (y = 0,0995 m, z = 0). Il vecchio calcolo dava 4,5697 MPa di taglio totale e 7,9149 MPa di von Mises, e la verifica passava per entrambi i segni del momento torcente. Calcolo indipendente — Quando i contributi di taglio si sommano, la somma di taglio con segno è 6,4625 MPa. La tensione di von Mises corrispondente è 11,1934 MPa, che supera la tensione di snervamento di 9 MPa. Quando i contributi si elidono, la tensione di von Mises è prossima a zero e la verifica è superata."
     },
     {
       "k": "note",
@@ -694,7 +694,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-036",
-          "Passaggio da 3D a 2D su Y–Z o X–Y: i vincoli venivano letti come se il telaio fosse in X–Z (tiranti di spostamento laterale persi o applicati fuori piano)",
+          "Passaggio da 3D a 2D su Y–Z o X–Y: i vincoli venivano letti come se il telaio fosse in X–Z (vincoli allo spostamento laterale persi o applicati fuori piano)",
           "Alta",
           "Risolto nella 0.5.0"
         ],
@@ -706,7 +706,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-038",
-          "Instabilità 3D: il fattore delle aste la cui compressione cresce lungo di esse sotto carichi lungo il proprio asse risultava alto (+43 % per un’asta), e un’asta compressa solo tra gli estremi veniva rifiutata",
+          "Instabilità 3D: il fattore delle aste con compressione concentrata dove la pendenza trasversale del modo di instabilità è massima risultava alto (+43 % per un’asta), e un’asta compressa solo tra gli estremi veniva rifiutata",
           "Alta",
           "Risolto nella 0.5.0"
         ],
@@ -730,7 +730,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-042",
-          "Instabilità 2D: il fattore delle aste la cui compressione cresce lungo di esse sotto carichi lungo il proprio asse risultava alto (da +43 % a +68 % per un’asta)",
+          "Per la mensola 2D con un’asta il fattore era sovrastimato del 43 % con compressione massima in punta e sottostimato del 37 % con compressione massima al vincolo. La concentrazione della compressione dove la pendenza trasversale del modo di instabilità |w′| è massima può rendere non cautelativo l’uso dello sforzo medio.",
           "Alta",
           "Risolto nella 0.5.0"
         ],
@@ -760,7 +760,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-047",
-          "Gusci: un caso di carico che imponeva uno spostamento di vincolo perdeva le tensioni nei gusci, e combinazioni e inviluppi sommavano solo le tensioni nei gusci degli altri casi (poteva essere non a favore di sicurezza, senza avviso); da 0.2.0 a 0.4.0",
+          "Gusci: un caso di carico che imponeva uno spostamento di vincolo perdeva le tensioni nei gusci, e le combinazioni sommavano i contributi fattorizzati senza quel caso e gli inviluppi selezionavano gli estremi da risultati incompleti (poteva essere non a favore di sicurezza, senza avviso); da 0.2.0 a 0.4.0",
           "Alta",
           "Risolto nella 0.5.0"
         ],
@@ -862,7 +862,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-064",
-          "Il Cb dell’acciaio poteva venire da un’altra combinazione o da una breve luce non controventata non localizzata (#1316, #2088). Riesegui le verifiche dell’acciaio CIRSOC 301 e rivedi la capacità flessionale, il coefficiente di utilizzo a interazione e le combinazioni dominanti.",
+          "Il Cb dell’acciaio poteva provenire da un’altra combinazione o da un tratto di lunghezza nota ma di posizione ignota (#1316, #2088). Verifica la posizione effettiva dei controventi e usa il diagramma dei momenti di quel tratto per la combinazione in esame. Riesegui le verifiche dell’acciaio secondo CIRSOC 301 e rivedi capacità flessionale, coefficiente di utilizzo a interazione e combinazioni determinanti. Con controventi non localizzati la verifica assumeva un intervallo centrato e poteva saltare il tratto reale. Usa Cb = 1 finché non sono note le posizioni dei controventi e il diagramma dei momenti su quel tratto per la stessa combinazione.",
           "Alta",
           "Risolto nella 0.6.1"
         ],
@@ -964,7 +964,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-082",
-          "Le combinazioni di accompagnamento usavano in silenzio neve ridotta per pendenza invece del carico sulle aste per copertura piana. Rigenera i carichi di neve. Per le specifiche sismiche interessate correggi la base della neve, ricostruisci i pesi sismici e rigenera i casi di carico sismici. Rigenera quindi le combinazioni e riesegui analisi e verifiche di progetto. (#2211).",
+          "Le combinazioni in cui la neve è un’azione di accompagnamento usavano in silenzio la neve ridotta per pendenza invece del carico lineare ricavato dalla pressione su copertura piana. Rigenera i carichi di neve. Per le specifiche sismiche interessate correggi la base della neve, ricostruisci i pesi sismici e rigenera i casi di carico sismici. Rigenera quindi le combinazioni e riesegui analisi e verifiche di progetto. (#2211).",
           "Alta",
           "Risolto nella 0.6.2"
         ],
@@ -988,7 +988,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-086",
-          "I carichi sismici statici generati potevano dare forze sismiche applicate a ciascun piano e azioni sulle aste errate. Rigenera i carichi interessati e riesegui analisi e progetti.",
+          "I carichi sismici statici generati potevano dare forze sismiche applicate a ciascun piano e azioni sulle aste errate. Rigenera i carichi interessati e riesegui analisi e progetti. Rigenera con una versione che includa #2316. Con una versione interessata verifica indipendentemente le forze di piano, le quote di applicazione e i momenti ribaltanti prima di usare le sollecitazioni.",
           "Alta",
           "Risolto in #2316, in attesa di rilascio"
         ],
@@ -1060,7 +1060,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-098",
-          "Le verifiche del calcestruzzo potevano accettare un passo eccessivo delle staffe o accreditare armatura assente nella sezione. I disegni dei pilastri potevano mostrare diametri di barra sbagliati. Ricontrolla rispetto all’armatura fornita e alle sollecitazioni concomitanti, poi rivedi disegni, distinte e relazioni interessati.",
+          "Le verifiche del calcestruzzo potevano accettare un passo eccessivo delle staffe o accreditare armatura assente nella sezione. I disegni dei pilastri potevano mostrare diametri di barra sbagliati. Ricontrolla rispetto all’armatura fornita e alle sollecitazioni concomitanti, poi rivedi disegni, distinte e relazioni interessati. Verifica le sollecitazioni concomitanti di ogni combinazione attiva applicabile e individua quella determinante.",
           "Alta",
           "Risolto nella 0.6.3"
         ],
@@ -1090,7 +1090,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-103",
-          "Le verifiche di torsione e taglio del calcestruzzo potevano accettare acciaio trasversale insufficiente o accreditare barre perimetrali o tese non verificate. Ripeti la verifica con l’armatura effettiva e le sollecitazioni concomitanti e rivedi le relazioni interessate.",
+          "Le verifiche di torsione e taglio del calcestruzzo potevano accettare acciaio trasversale insufficiente o accreditare barre perimetrali o tese non verificate. Ripeti la verifica con l’armatura effettiva e le sollecitazioni concomitanti e rivedi le relazioni interessate. Verifica le sollecitazioni concomitanti di ogni combinazione attiva applicabile e individua quella determinante.",
           "Alta",
           "Corretto nella 0.6.4"
         ],
@@ -1264,7 +1264,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-132",
-          "I progetti Basic riaperti senza un piano di disegno salvato potevano essere calcolati nel piano errato. Verifica il piano previsto, le direzioni dei carichi e gli appoggi, quindi ripeti le analisi, le combinazioni e le verifiche di progetto interessate.",
+          "I progetti Base riaperti senza un piano di disegno salvato potevano essere calcolati nel piano errato. Verifica il piano previsto, le direzioni dei carichi e gli appoggi, quindi ripeti le analisi, le combinazioni e le verifiche di progetto interessate.",
           "Alta",
           "Prossimo rilascio dopo la 0.6.4"
         ]
@@ -1422,7 +1422,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Con i carichi H, la CIRSOC 101-2025 richiede di valutare anche le combinazioni in cui i carichi pertinenti sono assenti. Le combinazioni 0,9D + 1,6H e 1,2D + 1,6H non venivano mai generate, quindi dove il carico permanente contrasta la spinta del terreno (il ribaltamento o lo scorrimento di un muro) l’effetto risultava basso. Ora vengono generate, con o senza vento o sisma nel modello."
+      "t": "Con i carichi H, la CIRSOC 101-2025 richiede di valutare anche le combinazioni in cui i carichi pertinenti sono assenti. Le combinazioni 0,9 D + 1,6 H e 1,2 D + 1,6 H non venivano mai generate, quindi dove il carico permanente contrasta la spinta del terreno (il ribaltamento o lo scorrimento di un muro) l’effetto risultava basso. Ora vengono generate, con o senza vento o sisma nel modello."
     },
     {
       "k": "ext",
@@ -1442,7 +1442,7 @@ const body: PostBody = {
       "k": "ul",
       "items": [
         "Come capire se ti riguarda: il modello ha pilastri in calcestruzzo verificati con la CIRSOC 201 le cui barre non sono simmetriche rispetto all’asse di flessione: 6, 10, 14, 18 o 22 barre dal progettista, oppure facce inserite a mano con un numero diverso di barre su facce opposte.",
-        "Cosa fare: per un pilastro esistente conserva l’armatura effettiva, verifica entrambi i segni del momento e usa la minore delle due capacità. Una disposizione simmetrica è un’opzione di progetto solo se la gabbia sarà costruita così.",
+        "Cosa fare: in una versione precedente alla correzione, mantieni l’armatura effettiva e verifica entrambi i segni del momento. A parità di valore assoluto della domanda governa la capacità minore. Per domande diverse governa il maggiore rapporto domanda/capacità. Una disposizione simmetrica è un’opzione di riprogettazione solo se la gabbia sarà costruita così.",
         "Stato: corretto nella 0.4.0, attivo su stabileo.com dal 25 ottobre 2026. Il motore calcola entrambi i segni e prende il più sfavorevole; le disposizioni simmetriche danno esattamente ciò che davano prima."
       ]
     },
@@ -1530,7 +1530,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Le curve del terreno non seguivano i riferimenti citati. L’argilla molle ometteva il termine J di Matlock (resistenza ultima inferiore di un terzo o metà vicino alla superficie); la sabbia usava sempre il fattore ciclico A = 0.9 e una tabella a gradini per k; l’argilla rigida saltava da metà a piena resistenza a y50 e scendeva al 70 % oltre. Le curve t-z e q-z (solo motore e WASM) non tenevano conto del perimetro del fusto e dell’area della punta. Riguarda PRO → Avanzate → Interazione terreno-struttura. Il pannello ora chiede J e il carico sulla sabbia, e il motore rifiuta una curva a cui manca un dato invece di assumerlo. Cosa fare: riesegui quei modelli e ricontrolla spostamenti e momenti dei pali."
+      "t": "Le curve del terreno non seguivano i riferimenti citati. L’argilla molle ometteva il termine J di Matlock (resistenza ultima inferiore di un terzo o metà vicino alla superficie); la sabbia usava sempre il fattore ciclico A = 0.9 e una tabella a gradini per k; l’argilla rigida saltava da metà a piena resistenza a y50 e scendeva al 70 % oltre. Le curve t-z e q-z (solo motore e WASM) non tenevano conto del perimetro del fusto e dell’area della punta. Riguarda PRO → Avanzate → Interazione terreno-struttura. Il pannello ora chiede J e il carico sulla sabbia, e il motore rifiuta una curva a cui manca un dato invece di assumerlo. Cosa fare: riesegui quei modelli e ricontrolla spostamenti e momenti dei pali. Per t-z e q-z ricontrolla anche il cedimento assiale e le resistenze del fusto e della punta."
     },
     {
       "k": "ext",
@@ -1572,7 +1572,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "I segmenti rettilinei di un arco prendevano gli assi locali predefiniti di un’asta rettilinea, che per un’asta entro 2,56° dalla verticale assumono come riferimento l’asse X globale. Nell’esempio dell’arco nel piano Y–Z questo ruotava di 90° la sezione dei segmenti quasi verticali alle imposte: lì Iy e Iz erano scambiati. In una semicirconferenza di 40 segmenti nel piano Y–Z la freccia in chiave risultava inferiore del 15 %. Riguarda le travi curve del motore e gli archi disegnati con lo strumento arco della scheda Aste (PRO) quando un segmento è quasi verticale; le curve in pianta non sono interessate. Gli archi salvati prima prendono gli assi corretti all’apertura del progetto."
+      "t": "I segmenti rettilinei di un arco prendevano gli assi locali predefiniti di un’asta rettilinea, che per un’asta entro 2,56° dalla verticale assumono come riferimento l’asse X globale. Fuori dal piano X–Z l’orientamento locale dei segmenti quasi verticali poteva essere errato. Nell’esempio nel piano Y–Z la rotazione di 90° scambiava Iy e Iz: nella semicirconferenza di 40 segmenti la freccia in chiave risultava inferiore del 15 %. Riguarda le travi curve del motore e gli archi disegnati con lo strumento arco della scheda Aste (PRO) quando un segmento è quasi verticale; le curve in pianta non sono interessate. Gli archi salvati prima prendono gli assi corretti all’apertura del progetto."
     },
     {
       "k": "ext",
@@ -1591,7 +1591,7 @@ const body: PostBody = {
     {
       "k": "ul",
       "items": [
-        "Come capire: il modello ha aste con comportamento “cavo”, il loro materiale ha una densità e il cavo non è l’unico percorso di carico.",
+        "Come capire: il modello ha aste con comportamento “cavo”, il loro materiale ha una densità. Controlla gli spostamenti del cavo e dei nodi sostenuti anche quando il cavo è l’unico percorso di carico.",
         "Cosa fare: verifica in modo indipendente le forze determinanti nel cavo e negli ancoraggi includendo il peso proprio del cavo. Riesegui l’analisi con una versione corretta.",
         "Stato: corretto nella 0.3.0. L’analisi dei cavi ora risolve la legge della corda con l’iterazione di Newton."
       ]
@@ -1622,7 +1622,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "In 2D un’asta snerva quando (N/Np)² + |M|/Mp supera 1. In 3D il solutore usava (N/Np)² + (My/Mpy)² + (Mz/Mpz)², con i rapporti dei momenti al quadrato, quindi con sforzo normale combinato con flessione monoassiale lo snervamento arrivava più tardi che in 2D. Nell’esempio di flessione monoassiale con N = 0,5·Np il carico al primo snervamento risultava superiore del 15 %. In flessione biassiale il vecchio criterio sottostimava l’utilizzo rispetto al criterio 3D corretto in misura dipendente dalla direzione del momento. Ora il 3D usa (N/Np)² + |My|/Mpy + |Mz|/Mpz, che per flessione attorno a un solo asse è la superficie 2D. Questo solutore è raggiungibile solo dal motore o dalla sua API WASM: nessuna schermata dell’app lo richiama, quindi i risultati ottenuti su stabileo.com non sono interessati."
+      "t": "In 2D un’asta snerva quando (N/Np)² + |M|/Mp supera 1. In 3D il solutore usava (N/Np)² + (My/Mpy)² + (Mz/Mpz)², con i rapporti dei momenti al quadrato, quindi con sforzo normale combinato con flessione monoassiale lo snervamento arrivava più tardi che in 2D. Nell’esempio monoassiale con N = 0,5·Np il carico al primo snervamento risultava superiore di circa il 15 %. In flessione biassiale il vecchio criterio sottostimava l’utilizzo rispetto al criterio 3D corretto. Lo scarto dipende dalla direzione del momento. Ora il 3D usa (N/Np)² + |My|/Mpy + |Mz|/Mpz, che per flessione attorno a un solo asse è la superficie 2D. Questo solutore è raggiungibile solo dal motore o dalla sua API WASM: nessuna schermata dell’app lo richiama, quindi i risultati ottenuti su stabileo.com non sono interessati."
     },
     {
       "k": "ext",
@@ -1663,7 +1663,7 @@ const body: PostBody = {
     {
       "k": "ul",
       "items": [
-        "Come capire se sei interessato: hai usato il moltiplicatore di instabilità 3D o il P-Delta 3D per strutture con sezioni aperte a pareti sottili di bassa rigidezza torsionale: croci, angolari singoli o doppi, T, profili a C. Anche per una I doppiamente simmetrica, escludi il ricontrollo solo se hai verificato indipendentemente che governa l’instabilità flessionale. Nemmeno le verifiche di progetto che calcolano da sole l’instabilità torsionale (CIRSOC 301 E.4, dalla 0.2.0) sono interessate.",
+        "Come capire se sei interessato: hai usato il moltiplicatore di instabilità 3D o il P-Delta 3D per strutture con sezioni aperte a pareti sottili di bassa rigidezza torsionale: croci, angolari singoli o doppi, T, profili a C. Anche per una I doppiamente simmetrica, escludi il ricontrollo solo se hai verificato indipendentemente che governa l’instabilità flessionale. La resistenza all’instabilità torsionale calcolata indipendentemente (CIRSOC 301 E.4) resta valida. Ripeti le analisi P-Delta 3D interessate e tutte le verifiche che ne usano le sollecitazioni.",
         "Cosa fare: ricalcola i modelli interessati su stabileo.com e confronta con i risultati che hai già usato. Il rimedio indicato da questo bollettino prima della correzione non si applica più.",
         "Stato: corretto su stabileo.com il 21 ottobre 2026."
       ]
@@ -1685,7 +1685,7 @@ const body: PostBody = {
     {
       "k": "ul",
       "items": [
-        "Come capire se sei interessato: il modello 2D è stato mappato nel piano X–Z del solutore 3D e ha momenti nodali o rotazioni imposte ai vincoli. Le molle rotazionali non sono interessate.",
+        "Come capire se sei interessato: il modello 2D è stato mappato nel piano X–Z del solutore 3D, con la rotazione piana mappata sull’asse globale −Y e ha momenti nodali o rotazioni imposte ai vincoli. Le molle rotazionali non sono interessate.",
         "Cosa fare: ricalcola i modelli interessati su stabileo.com e confronta con i risultati che hai già usato. Il rimedio indicato da questo bollettino prima della correzione non si applica più.",
         "Stato: corretto su stabileo.com il 21 ottobre 2026."
       ]
