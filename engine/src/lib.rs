@@ -10,6 +10,7 @@ pub mod solver;
 pub mod postprocess;
 pub mod loads;
 pub mod section;
+pub mod fem;
 pub mod certify;
 pub mod check;
 pub mod boundary;
