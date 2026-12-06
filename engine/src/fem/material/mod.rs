@@ -88,6 +88,15 @@ impl Material {
         }
     }
 
+    /// Whether the tangent of the update is symmetric: an associated flow rule.
+    pub fn symmetric_tangent(&self) -> bool {
+        match self {
+            Material::Elastic(_) | Material::J2(_) => true,
+            Material::DruckerPrager(m) => m.dilation_angle == m.friction_angle,
+            Material::MohrCoulomb(m) => m.dilation_angle == m.friction_angle,
+        }
+    }
+
     /// The state at the end of an increment of strain (engineering shears) from `committed`.
     pub fn update(&self, committed: &PointState, strain_increment: &Voigt) -> Update {
         match self {
