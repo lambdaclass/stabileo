@@ -240,24 +240,31 @@ export function candidateSection(p: SteelProfile, rotation = 0): Section {
 
 export function writeProfile(sectionId: number, elementIds: readonly number[], p: SteelProfile, wholeSection: boolean): void {
   const fields = profileFields(p);
+  // A declared, drawn or built-up section of the same name carries other properties: only the
+  // very profile, turned the same way, is the same section.
+  const sameAs = (rotation: number) => [...modelStore.sections.values()].find(s => {
+    if (s.declared || s.drawn || s.built || (s.rotation ?? 0) !== rotation) return false;
+    return Object.entries(fields).every(([key, value]) => key === 'composition'
+      ? JSON.stringify(s.composition ?? null) === JSON.stringify(value ?? null)
+      : s[key as keyof typeof s] === value);
+  });
   // A section a member of variable section names at end J is shared too: that member is
   // not designed, and an update in place would turn its taper round.
   const allUsersChosen = [...modelStore.elements.values()].every(e =>
     (e.sectionId !== sectionId || elementIds.includes(e.id)) && e.variableSection?.sectionJ !== sectionId);
   if (wholeSection && allUsersChosen) {
-    // The section in place: every member sharing it follows.
-    modelStore.updateSection(sectionId, fields);
+    // The section in place, every member sharing it following; where that profile is already a
+    // section of the model, the members move to it and the section they leave goes.
+    const twin = sameAs(modelStore.sections.get(sectionId)?.rotation ?? 0);
+    if (twin && twin.id !== sectionId) {
+      for (const id of elementIds) modelStore.updateElementSection(id, twin.id);
+      modelStore.removeSection(sectionId);
+    } else modelStore.updateSection(sectionId, fields);
   } else {
-    // Each member keeps its own orientation. A section is reused only when it is that
-    // catalogue profile with the same properties: a declared, drawn or built-up section of
-    // the same name carries other properties.
+    // Each member keeps its own orientation.
     for (const id of elementIds) {
       const rotation = modelStore.sections.get(modelStore.elements.get(id)!.sectionId)?.rotation ?? 0;
-      const existing = [...modelStore.sections.values()].find(s => {
-        if (s.composition || s.declared || s.drawn || s.built || (s.rotation ?? 0) !== rotation) return false;
-        return Object.entries(fields).every(([key, value]) => s[key as keyof typeof s] === value);
-      });
-      const sid = existing?.id ?? modelStore.addSection({ ...fields, rotation } as never);
+      const sid = sameAs(rotation)?.id ?? modelStore.addSection({ ...fields, rotation } as never);
       modelStore.updateElementSection(id, sid);
     }
   }

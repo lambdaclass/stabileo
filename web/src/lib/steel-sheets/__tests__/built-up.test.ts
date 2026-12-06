@@ -52,6 +52,23 @@ describe('pairs of angles back to back', () => {
   });
 });
 
+describe('a profile written over a whole section', () => {
+  it('moves the members to a section of the model that already is that profile, and drops the one they leave', () => {
+    modelStore.clear();
+    const add = (name: string) => { const p = PROFILE_FAMILIES.IPE.find((q) => q.name === name)!; return modelStore.addSection({ name: p.name, profileFamily: p.family, ...profileToSectionFull(p) } as never); };
+    const a = add('IPE 200'), b = add('IPE 240');
+    const e1 = modelStore.addElement(modelStore.addNode(0, 0, 0), modelStore.addNode(3, 0, 0), 'frame');
+    const e2 = modelStore.addElement(modelStore.addNode(0, 0, 1), modelStore.addNode(3, 0, 1), 'frame');
+    modelStore.updateElementSection(e1, a); modelStore.updateElementSection(e2, b);
+    writeProfile(a, [e1], PROFILE_FAMILIES.IPE.find((q) => q.name === 'IPE 240')!, true);
+    expect(modelStore.elements.get(e1)!.sectionId).toBe(b);
+    expect(modelStore.sections.has(a)).toBe(false);
+    expect([...modelStore.sections.values()].filter((s) => s.name.startsWith('IPE')).map((s) => s.name)).toEqual(['IPE 240']);
+    writeProfile(b, [e1, e2], PROFILE_FAMILIES.IPE.find((q) => q.name === 'IPE 270')!, true);
+    expect([...modelStore.sections.values()].filter((s) => s.name.startsWith('IPE')).map((s) => s.name)).toEqual(['IPE 270']);
+  });
+});
+
 /** A tied truss panel: two 3 m angle chords and a diagonal pushed hard enough that no single angle of the catalogue carries it. */
 function truss(force: number) {
   modelStore.clear();

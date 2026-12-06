@@ -254,6 +254,14 @@ test.describe('the steel sheets', () => {
     await page.getByTestId('steel-only-failing').uncheck();
     await expect(beam).not.toHaveAttribute('data-verdict', 'fail');
     expect(await page.evaluate(() => window.__stabileo.undoCount())).toBe(undoBefore + 1);
+    const adopted = (await beam.getByTestId('steel-piece-ratio').locator('xpath=..').locator('td.pf').textContent())!.trim();
+    const sections = await page.evaluate(() => window.__stabileo.sectionNames());
+    expect(sections).toContain(adopted);
+    expect(sections).not.toContain('IPE 80');
+    await page.getByTestId('steel-sheets-close').click();
+    await page.getByTestId('pr-stage-model').click();
+    await page.getByTestId('pr-cmd-sections').click();
+    await expect(page.getByText(adopted).first()).toBeVisible();
   });
 
   test('@smoke a tee bent over its length is checked by the general method of EN 1993-1-1, with the working and the buckled shape', async ({ pro: page }) => {
