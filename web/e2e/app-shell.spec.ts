@@ -410,6 +410,7 @@ test.describe('@smoke moving and selecting from the floating bar', () => {
 
     await page.getByTestId('rb-cmd-select').click();
     const kinds = ['elements', 'nodes', 'supports', 'loads'];
+    for (const k of kinds) await expect(page.getByTestId(`bar-select-${k}`), `${k}: selecting starts on All`).toHaveAttribute('aria-pressed', 'true');
     await page.getByTestId('bar-select-nodes').click();
     await expect(page.getByTestId('bar-select-nodes')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByTestId('bar-select-elements')).toHaveAttribute('aria-pressed', 'false');
@@ -419,12 +420,14 @@ test.describe('@smoke moving and selecting from the floating bar', () => {
     await expect(page.getByTestId('select-all-kinds')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByTestId('multi-kind')).toBeChecked();
 
+    // From All, a kind pressed is the kind wanted.
     await page.getByTestId('bar-select-loads').click();
     await expect(page.getByTestId('select-all-kinds')).toHaveAttribute('aria-pressed', 'false');
-    await expect(page.getByTestId('bar-select-loads')).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.getByTestId('bar-select-loads')).toHaveAttribute('aria-pressed', 'true');
+    for (const k of kinds.filter((k) => k !== 'loads')) await expect(page.getByTestId(`bar-select-${k}`)).toHaveAttribute('aria-pressed', 'false');
 
     await page.getByTestId('select-all-kinds').click();
-    await expect(page.getByTestId('bar-select-loads')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('bar-select-elements')).toHaveAttribute('aria-pressed', 'true');
     await page.getByTestId('select-all-kinds').click();
     await expect(page.getByTestId('multi-kind')).not.toBeChecked();
   });

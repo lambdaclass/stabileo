@@ -25,4 +25,24 @@ test.describe('@smoke Basic 3D defaults', () => {
     if (!(await page.getByTestId('cfg-node-ids').isVisible())) await page.getByTestId('rb-settings').click();
     await expect(page.getByTestId('cfg-node-ids')).not.toBeChecked();
   });
+
+  test('moving nodes is not offered in 3D, on a desktop or a phone, and a remembered choice falls back to the view', async ({ page }) => {
+    await openBasic(page);
+    await page.getByTestId('rb-cmd-move').click();
+    await page.getByTestId('move-nodes').click();
+    await expect.poll(() => page.evaluate(() => window.__stabileo.currentTool())).toBe('moveNodes');
+    await page.getByTestId('ws-space').click();
+    await expect.poll(() => page.evaluate(() => window.__stabileo.currentTool()), 'switching to 3D leaves node dragging').toBe('pan');
+    if (!(await page.getByTestId('move-panel').isVisible())) await page.getByTestId('rb-cmd-move').click();
+    await expect(page.getByTestId('move-view')).toBeVisible();
+    await expect(page.getByTestId('move-nodes')).toHaveCount(0);
+    await expect(page.getByTestId('bar-move-nodes')).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => window.__stabileo.currentTool()), 'Move pans in 3D').toBe('pan');
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByTestId('rb-pointer-more').click();
+    await expect(page.getByTestId('rb-pointer-menu')).toBeVisible();
+    await expect(page.getByTestId('rb-pointer-pan')).toBeVisible();
+    await expect(page.getByTestId('rb-pointer-nodes')).toHaveCount(0);
+  });
 });

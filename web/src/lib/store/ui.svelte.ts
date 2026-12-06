@@ -225,10 +225,11 @@ function createUIStore() {
    * a stress query is a question about one point, and shells share an id space
    * with frame elements so mixing them would mis-resolve a Delete.
    */
-  let multiKindSelect = $state<boolean>(false);
+  /* Selecting starts on All: a first click takes whatever lies under it, and the kinds narrow it. */
+  let multiKindSelect = $state<boolean>(true);
 
   /** Kinds a click or a drag picks up. Never empty: one is always active. */
-  let selectKinds = $state<Set<SelectMode>>(new Set(['elements']));
+  let selectKinds = $state<Set<SelectMode>>(new Set(['elements', 'nodes', 'shells', 'supports', 'loads']));
 
   /**
    * Called when a build tool is armed, so the results view can stand down.
@@ -809,6 +810,8 @@ function createUIStore() {
      * import each other.
      */
     set currentTool(v: Tool) {
+      // Only the plane view drags nodes; asked for in space (a shortcut, a remembered Move), it pans.
+      if (v === 'moveNodes' && is3DWorkspace(analysisMode)) { v = 'pan'; moveMode = 'view'; }
       currentTool = v;
       /*
        * Drawing a plate in PRO is a corner pick, not a pointer tool, so picking any tool (from the
@@ -929,6 +932,9 @@ function createUIStore() {
      */
     toggleSelectKind(k: SelectMode): void {
       if (!multiKindSelect) { applySelectMode(k); dropUnarmed(); return; }
+      // From All, a kind pressed is the kind wanted: it narrows to that one, not to all but it.
+      const every: SelectMode[] = analysisMode === 'pro' ? ['elements', 'nodes', 'shells', 'supports', 'loads'] : ['elements', 'nodes', 'supports', 'loads'];
+      if (every.every((x) => selectKinds.has(x))) { multiKindSelect = false; applySelectMode(k); dropUnarmed(); return; }
       const next = new Set(selectKinds);
       if (next.has(k)) {
         if (next.size === 1) return;
@@ -1354,6 +1360,8 @@ function createUIStore() {
       // its modes: keep the current one instead.
       if (!isAnalysisMode(v)) return;
       analysisMode = v;
+      // Dragging nodes is the plane view's alone: a space workspace has no such pointer.
+      if (is3DWorkspace(v) && currentTool === 'moveNodes') { currentTool = 'pan'; moveMode = 'view'; }
       this.choosePresentation3D();
     },
     /**

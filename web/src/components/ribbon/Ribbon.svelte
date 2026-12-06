@@ -511,7 +511,7 @@
      * the wrong place — neither of these edits a table.
      */
     if (cmd.id === 'move') {
-      uiStore.currentTool = uiStore.moveMode === 'nodes' ? 'moveNodes' : 'pan';
+      uiStore.currentTool = uiStore.moveMode === 'nodes' && !uiStore.is3DWorkspace ? 'moveNodes' : 'pan';
     } else if (cmd.id === 'select') {
       uiStore.currentTool = 'select';
     }
@@ -767,7 +767,7 @@
         ><Icon name="redo" size={19} /></button>
       </div>
 
-      <PhonePointerButton moveNodes testid="rb" onSelect={() => { openCluster = null; onOpenPanel('selection', { toggle: false }); }} />
+      <PhonePointerButton moveNodes={!threeD} testid="rb" onSelect={() => { openCluster = null; onOpenPanel('selection', { toggle: false }); }} />
       {#each PHONE_ROW as item (item.kind === 'cmd' ? item.cmd.id : item.cluster.id)}
         {#if item.kind === 'cmd'}
           {@render cmdButton(item.cmd, false)}

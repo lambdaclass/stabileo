@@ -775,6 +775,8 @@ async function dragANode(ctx: Ctx): Promise<boolean> {
   });
   const before = await page.evaluate((n) => window.__stabileo.nodePos(n), pick);
   await page.getByTestId('rb-cmd-move').click();
+  // Only the plane view drags nodes.
+  if (!(await page.getByTestId('move-nodes').isVisible())) return false;
   await page.getByTestId('move-nodes').click();
   const p = (await page.evaluate((n) => window.__stabileo.nodeScreenPos(n), pick))!;
   await page.mouse.move(p.x, p.y);

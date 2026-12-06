@@ -30,7 +30,12 @@ offers the way back to the command. What a tap selects is chosen from the pointe
 also arms selecting; the sheet's head carries no chips. The three bars (2D, 3D and PRO) share nine
 equal slots, so File, undo, redo, the pointer and the view stand at the same place in every mode,
 with the carets in a corner of their slot. On a phone the gear opens Settings in the sheet, with
-the stage's commands folded away. A new project closes the sheet so its start card is not
+the stage's commands folded away.
+
+Selecting starts on All, so a first click takes whatever lies under it; from All, a kind pressed
+narrows the selection to that kind. Moving nodes is offered only in the plane view: Basic 3D's
+Move panel, its options bar and the phone's pointer menu no longer list it, and a remembered
+choice falls back to moving the view. A new project closes the sheet so its start card is not
 left underneath it.
 
 The command search also looks inside the panels: "stair", "waffle" or "second order" lead to the
