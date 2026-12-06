@@ -85,7 +85,7 @@
     const id = row.id;
     const next = { ...steelMember?.steelSlenderness, [key]: on || undefined };
     const declared = Object.values(next).some(Boolean);
-    modelStore.updateElement(id, { steelSlenderness: declared ? next : undefined });
+    modelStore.setSteelCheckData('steelSlenderness', new Map([[id, declared ? next : undefined]]));
     runSteelCheck();
     deskUi.selected = id;
     note = t('steel.slenderness.note');

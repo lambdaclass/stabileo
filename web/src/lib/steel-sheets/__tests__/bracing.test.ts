@@ -173,3 +173,28 @@ describe('a member edited keeps its holds where they were', () => {
     expect([...new Set(steelRuns(modelStore.model as never, { piece: true }).values())].some((r) => r.ids.join() === beam.join())).toBe(true);
   });
 });
+
+describe('the slenderness data a member declares', () => {
+  beforeAll(async () => { await initSolver(); });
+  beforeEach(() => { uiStore.analysisMode = 'pro'; steelSheets.clear(); });
+  afterEach(() => { uiStore.analysisMode = '3d'; });
+
+  it('go on the design channel: one undo step, the solve survives it and its undo, the bracing stays', async () => {
+    const { beam, purlins } = shed();
+    solve();
+    await steelSheets.setBracing([beam[1]!], { top: { kind: 'continuous' } });
+    const undo = historyStore.undoCount;
+    modelStore.setSteelCheckData('steelSlenderness', new Map([[purlins[0]!, { sizedByTension: true }]]));
+    expect(historyStore.undoCount).toBe(undo + 1);
+    expect(modelStore.elements.get(purlins[0]!)!.steelSlenderness).toEqual({ sizedByTension: true });
+    expect(resultsStore.results3D).not.toBeNull();
+    modelStore.setSteelCheckData('steelSlenderness', new Map([[purlins[0]!, undefined]]));
+    expect('steelSlenderness' in modelStore.elements.get(purlins[0]!)!).toBe(false);
+    historyStore.undo();
+    expect(modelStore.elements.get(purlins[0]!)!.steelSlenderness).toEqual({ sizedByTension: true });
+    historyStore.undo();
+    expect(modelStore.elements.get(purlins[0]!)!.steelSlenderness).toBeUndefined();
+    expect(modelStore.elements.get(beam[1]!)!.bracing).toEqual({ top: 'continuous' });
+    expect(resultsStore.results3D).not.toBeNull();
+  });
+});
