@@ -63,6 +63,9 @@ test('@smoke a beam edited on a master storey reaches its similar storeys and no
   await page.getByTestId('storey-scope-similar').click();
   await page.evaluate((id) => window.__stabileoActions.selectElements([id]), beams[1]!);
   await expect(page.getByTestId('storey-scope-note')).toContainText(/3/);
+  const view = (await page.locator('.viewport-3d').first().boundingBox())!;
+  const note = (await page.getByTestId('storey-scope').boundingBox())!;
+  expect(note.x + note.width / 2, 'the note sits at the bottom right of the view').toBeGreaterThan(view.x + view.width / 2);
 
   await page.getByTestId('pr-cmd-elements').click();
   await page.getByTestId('batch-section').selectOption('2');

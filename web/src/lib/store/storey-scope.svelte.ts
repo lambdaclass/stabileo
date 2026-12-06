@@ -13,6 +13,12 @@ type Selection = { nodes: Set<number>; elements: Set<number>; shells: Set<string
 export interface Replication { copies: number[]; skipped: string[]; resized: string[]; existing: string[] }
 
 let scope = $state<StoreyScope>('this');
+const BAR_KEY = 'stabileo-storey-scope-bar';
+let barShown = $state(readBarShown());
+
+function readBarShown(): boolean {
+  try { return localStorage.getItem(BAR_KEY) !== 'off'; } catch { return true; }
+}
 let last = $state<StoreyExpansion | null>(null);
 let lastReplication = $state<Replication | null>(null);
 let produced: Selection | null = null;
@@ -31,6 +37,13 @@ export const storeyScope = {
     scope = v; last = null; lastReplication = null; produced = null; added = null;
     if (back && selectionKey(back) !== selectionKey(current())) uiStore.setSelection(back.nodes, back.elements, false, back.shells);
     if (v !== 'this') this.expandSelection();
+  },
+  /** Whether the scope sits on the model; hidden, it is back on "this storey", so no edit reaches storeys out of sight. */
+  get barShown() { return barShown; },
+  set barShown(v: boolean) {
+    barShown = v;
+    if (!v && scope !== 'this') this.scope = 'this';
+    try { if (v) localStorage.removeItem(BAR_KEY); else localStorage.setItem(BAR_KEY, 'off'); } catch { /* storage refused: the choice lasts the session */ }
   },
   /** What the last expansion took: how many objects, on which storeys, and what had no counterpart. */
   get last() { return last; },

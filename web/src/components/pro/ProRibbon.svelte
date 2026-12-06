@@ -1,5 +1,6 @@
 <script lang="ts">
   import AnalysisMeshControl from './plates/AnalysisMeshControl.svelte';
+  import { plateMeshSummary } from '../../lib/store/physical-plates';
   import { deskUi } from '../../lib/store/design-desk-ui.svelte';
   import { openDeskAt } from '../../lib/pro/design-navigation';
   import { rememberStageTab, stageEntryTab } from '../../lib/pro/stage-memory.svelte';
@@ -255,31 +256,45 @@
   /** View is shown at every stage, beside the pointer, so it leaves the stage it is defined in. */
   const viewCmd = $derived(STAGES.flatMap((st) => st.groups).flatMap((g) => g.cmds).find((c) => c.id === 'view'));
   /*
-   * The ribbon never scrolls sideways: it gives up room in steps until it fits — tighter cells,
-   * then icons without names, then the stages as glyphs, then no group captions. Measured, so a
-   * long language or a narrow window lands on the step it needs. Only a change of width, stage or
-   * language measures again.
+   * The ribbon never scrolls sideways, and its left part does not move between stages. A hidden
+   * copy of every stage's commands is measured: the stages turn to glyphs only when some stage
+   * cannot fit beside them, so at a given width Move, Selection, View and the stages stay put,
+   * and only the commands to their right give up room — tighter cells, then names on two smaller
+   * lines, then icons without names, then no group captions. Only a change of width or language measures again.
    */
   let navEl: HTMLElement | undefined = $state();
-  let fitLevel = $state(0);
-  const FIT_STEPS = 4;
+  let leftLevel = $state(0);
+  let measured = $state<Record<string, number>>({});
+  const GROUP_STEPS = 5;
   function fit(): void {
     const nav = navEl;
-    if (!nav) return;
-    const groups = nav.querySelector<HTMLElement>('.pr-groups');
-    let level = 0;
-    for (; level < FIT_STEPS; level++) {
-      nav.dataset.fit = String(level);
-      const over = nav.scrollWidth > nav.clientWidth + 1 || (!!groups && groups.scrollWidth > groups.clientWidth + 1);
-      if (!over) break;
+    if (!nav || !ribbonOpen) { leftLevel = 0; measured = {}; return; }
+    const fixed = ['.pr-persist', '.pr-stages', '.pr-side'].map((q) => nav.querySelector<HTMLElement>(q));
+    const copies = [...nav.querySelectorAll<HTMLElement>('.pr-measure > .pr-copy')];
+    let left = 0, levels: Record<string, number> = {};
+    for (; left <= 1; left++) {
+      nav.dataset.left = String(left);
+      const taken = fixed.reduce((sum, el) => sum + (el ? el.offsetWidth + parseFloat(getComputedStyle(el).marginLeft) : 0), 0);
+      const room = nav.clientWidth - taken;
+      levels = {};
+      for (const copy of copies) {
+        let level = 0;
+        for (; level <= GROUP_STEPS; level++) { copy.dataset.fit = String(level); if (copy.offsetWidth <= room) break; }
+        levels[copy.dataset.stage!] = Math.min(level, GROUP_STEPS);
+        if (level > GROUP_STEPS && left === 0) break;
+      }
+      if (copies.every((c) => c.offsetWidth <= room) || left === 1) break;
     }
-    nav.dataset.fit = String(level);
-    fitLevel = level;
+    leftLevel = Math.min(left, 1);
+    nav.dataset.left = String(leftLevel);
+    measured = levels;
   }
+  const groupLevel = $derived(measured[activeStage] ?? 0);
+  const hasPlates = $derived(moreOpen === 'solve-settings' && plateMeshSummary().total > 0);
   $effect(() => {
     const nav = navEl;
     if (!nav) return;
-    void stageGroups; void ribbonOpen; void i18n.locale; void deskUi.open; void STAGES.length;
+    void ribbonOpen; void i18n.locale; void STAGES.length; void canSolve;
     let width = -1;
     const ro = new ResizeObserver((entries) => {
       const w = Math.round(entries[0]!.contentRect.width);
@@ -291,14 +306,20 @@
   });
 
   /* More tools is offered at the end of the stage's last group (Automate on Model), not as a group of its own. */
-  const menuGroup = $derived(stage.groups.find((g) => g.menu));
-  const stageGroups = $derived(stage.groups
+  const groupsOf = (st: ProStage) => st.groups
     .filter((g) => !g.menu)
     .map((g) => ({ ...g, cmds: g.cmds.filter((c) => c.id !== 'view') }))
-    .filter((g) => g.cmds.length > 0));
+    .filter((g) => g.cmds.length > 0);
 </script>
 
-{#snippet cmd(c: ProCmd, inMenu: boolean)}
+{#snippet cmd(c: ProCmd, inMenu: boolean, live = true)}
+  {#if !live}
+    <button type="button" class="pr-cmd" tabindex="-1">
+      <span class="pr-icon"><Icon name={c.icon ?? 'data'} rotate={c.rotate ?? 0} size={20} /></span>
+      <span class="pr-cmd-label" class:symbol={!!c.label} data-text={c.label ?? t(c.labelKey)}></span>
+      {#if c.testing}<span class="pr-cmd-testing" data-text={t('rcSheets.testingBadge')}></span>{/if}
+    </button>
+  {:else}
   {@const on = !c.enabled || c.enabled()}
   {@const steps = on ? [] : (c.blockedKeys?.() ?? []).map((k) => t(k))}
   {@const why = steps.length
@@ -334,9 +355,13 @@
   {#if hint}
     <span class="sr-only" id="pr-cmd-desc-{c.id}" data-testid="pr-cmd-why-{c.id}">{hint}</span>
   {/if}
+  {/if}
 {/snippet}
 
-{#snippet moreMenu(g: ProStage['groups'][number])}
+{#snippet moreMenu(g: ProStage['groups'][number], live = true)}
+  {#if !live}
+    <button type="button" class="pr-cmd" tabindex="-1"><span class="pr-icon"><Icon name="data" size={20} /></span><span class="pr-cmd-label" data-text="{t(g.labelKey)} ▾"></span></button>
+  {:else}
   <!-- Tools on demand: one button, its commands in a list under it (see `ProGroup.menu`). -->
   <div class="pr-more">
     <button
@@ -357,9 +382,67 @@
       </div>
     {/if}
   </div>
+  {/if}
 {/snippet}
 
-<nav class="pro-ribbon" class:folded={!ribbonOpen} data-fit={fitLevel} bind:this={navEl} data-testid="pro-ribbon">
+{#snippet solveCell(c: ProCmd, live: boolean)}
+  <!-- Solve, and under it what the analysis does first: meshing the plates now, more checks later. -->
+  <div class="pr-split" class:pr-more={live}>
+    {@render cmd(c, false, live)}
+    <button type="button" class="pr-sub" class:active={live && moreOpen === 'solve-settings'} tabindex={live ? 0 : -1}
+      aria-haspopup={live ? 'dialog' : undefined} aria-expanded={live ? moreOpen === 'solve-settings' : undefined}
+      onclick={live ? (e) => toggleMore('solve-settings', e.currentTarget) : undefined}
+      title={t('solveSettings.title')} data-testid={live ? 'pr-solve-settings' : undefined}>
+      <Icon name="settings" size={11} />{#if live}<span class="pr-sub-label">{t('solveSettings.button')}</span>{:else}<span class="pr-sub-label" data-text={t('solveSettings.button')}></span>{/if}<span aria-hidden="true">▾</span>
+    </button>
+    {#if live && moreOpen === 'solve-settings'}
+      <div class="pr-more-list pr-settings" role="dialog" aria-label={t('solveSettings.title')} style:left="{morePos.left}px" style:top="{morePos.top}px" data-testid="pr-solve-settings-panel">
+        <p class="pr-settings-title">{t('solveSettings.title')}</p>
+        {#if hasPlates}<div class="pr-settings-mesh"><AnalysisMeshControl /></div>{:else}<p class="pr-settings-empty" data-testid="pr-solve-settings-empty">{t('solveSettings.noPlates')}</p>{/if}
+      </div>
+    {/if}
+  </div>
+{/snippet}
+
+{#snippet stageRow(st: ProStage, live: boolean)}
+  {@const gs = groupsOf(st)}
+  {@const menu = st.groups.find((g) => g.menu)}
+  {#each gs as g (g.id)}
+    <section class="pr-group" data-group={live ? g.id : undefined}>
+      <div class="pr-cmds">
+        {#each g.cmds as c (c.id)}
+          {#if c.id === 'solve'}{@render solveCell(c, live)}{:else}{@render cmd(c, false, live)}{/if}
+        {/each}
+        {#if menu && g === gs[gs.length - 1]}{@render moreMenu(menu, live)}{/if}
+      </div>
+      {@render caption(t(g.labelKey), live)}
+    </section>
+  {/each}
+  {#if menu && gs.length === 0}
+    <section class="pr-group" data-group={live ? menu.id : undefined}><div class="pr-cmds">{@render moreMenu(menu, live)}</div>{@render caption(t(menu.labelKey), live)}</section>
+  {/if}
+  {#if st.id === 'model' && !live}{@render solveGo(false)}{/if}
+{/snippet}
+
+{#snippet caption(text: string, live: boolean)}
+  {#if live}<p class="pr-group-label">{text}</p>{:else}<p class="pr-group-label" data-text={text}></p>{/if}
+{/snippet}
+
+{#snippet solveGo(live: boolean)}
+    <!-- Where modelling ends: solving lands on Analyse, so the way there is at the end of Model's row. -->
+    <section class="pr-group pr-go" data-group={live ? 'go' : undefined}>
+      <div class="pr-cmds">
+        <button type="button" class="pr-cmd pr-go-btn" disabled={live && !canSolve} tabindex={live ? 0 : -1}
+          onclick={live ? onSolve : undefined} title={t('proRibbon.solveGoDesc')} data-testid={live ? 'pr-solve-go' : undefined}>
+          <span class="pr-icon"><Icon name="solve" size={20} /></span>
+          {#if live}<span class="pr-cmd-label">{isSolving ? t('pro.solving') : t('pro.solve')}</span>{:else}<span class="pr-cmd-label" data-text={t('pro.solve')}></span>{/if}
+        </button>
+      </div>
+      {@render caption(`→ ${t('ribbon.tabAnalyse')}`, live)}
+    </section>
+{/snippet}
+
+<nav class="pro-ribbon" class:folded={!ribbonOpen} data-left={leftLevel} bind:this={navEl} data-testid="pro-ribbon">
   <!--
     What every stage needs, so it belongs to none: how the pointer behaves and how the model is
     shown. Move and Selection sit where Basic has them, so switching modes leaves them in place. Move lights its icon while the pointer pans; Select boxes while its panel shows and lights
@@ -427,21 +510,8 @@
     (`DeskProcessBar.svelte`), and the rail holds every place.
   -->
   {#if ribbonOpen && !(stage.id === 'design' && deskUi.open)}
-  <div class="pr-groups">
-    {#each stageGroups as g (g.id)}
-      <section class="pr-group" data-group={g.id}>
-          <div class="pr-cmds">
-            {#each g.cmds as c (c.id)}{@render cmd(c, false)}{/each}
-            {#if g.id === 'run'}<AnalysisMeshControl />{/if}
-            {#if menuGroup && g === stageGroups[stageGroups.length - 1]}{@render moreMenu(menuGroup)}{/if}
-          </div>
-        <p class="pr-group-label">{t(g.labelKey)}</p>
-      </section>
-    {/each}
-    {#if menuGroup && stageGroups.length === 0}
-      <section class="pr-group" data-group={menuGroup.id}><div class="pr-cmds">{@render moreMenu(menuGroup)}</div><p class="pr-group-label">{t(menuGroup.labelKey)}</p></section>
-    {/if}
-  </div>
+  <div class="pr-groups" data-fit={groupLevel}>{@render stageRow(stage, true)}</div>
+  {#if stage.id === 'model'}<div class="pr-tail" data-fit={groupLevel}>{@render solveGo(true)}</div>{/if}
   {:else}
   <span class="pr-fill"></span>
   {/if}
@@ -460,6 +530,12 @@
       data-testid="pr-toggle-ribbon"
     >{ribbonOpen ? '⌃' : '⌄'}</button>
   </div>
+  {#if ribbonOpen}
+    <!-- What `fit()` measures: every stage's row, drawn the same way, out of sight. -->
+    <div class="pr-measure" aria-hidden="true" inert>
+      {#each STAGES as st (st.id)}<div class="pr-copy" data-stage={st.id}>{@render stageRow(st, false)}</div>{/each}
+    </div>
+  {/if}
 </nav>
 
 <ProCommandPalette stages={STAGES} {run} bind:open={paletteOpen} />
@@ -567,7 +643,7 @@
   }
   .pr-cmd.tool-on .pr-icon { color: var(--st-accent); }
 
-  .pr-groups {
+  .pr-groups, .pr-copy {
     display: flex;
     align-items: stretch;
     flex: 1;
@@ -577,20 +653,53 @@
     overflow: hidden;
   }
 
-  /* The steps `fit()` takes, each keeping the ones before it. */
-  .pro-ribbon[data-fit='1'] .pr-group, .pro-ribbon[data-fit='2'] .pr-group, .pro-ribbon[data-fit='3'] .pr-group { padding-left: 0.25rem; padding-right: 0.25rem; }
-  .pro-ribbon[data-fit='1'] .pr-cmd, .pro-ribbon[data-fit='2'] .pr-cmd, .pro-ribbon[data-fit='3'] .pr-cmd { min-width: 40px; padding-left: 0.2rem; padding-right: 0.2rem; }
-  .pro-ribbon[data-fit='2'] .pr-cmd-label, .pro-ribbon[data-fit='3'] .pr-cmd-label { display: none; }
-  .pro-ribbon[data-fit='2'] .pr-cmd, .pro-ribbon[data-fit='3'] .pr-cmd { min-width: 32px; }
-  .pro-ribbon[data-fit='3'] .pr-stages { width: 38px; }
-  .pro-ribbon[data-fit='3'] .pr-stage, .pro-ribbon[data-fit='4'] .pr-stage { justify-content: center; padding: 0; }
-  .pro-ribbon[data-fit='3'] .pr-stage-label, .pro-ribbon[data-fit='3'] .pr-badge { display: none; }
-  .pro-ribbon[data-fit='4'] .pr-group-label { display: none; }
-  .pro-ribbon[data-fit='4'] .pr-cmd-label { display: none; }
-  .pro-ribbon[data-fit='4'] .pr-stages { width: 38px; }
-  .pro-ribbon[data-fit='4'] .pr-stage-label, .pro-ribbon[data-fit='4'] .pr-badge { display: none; }
-  .pro-ribbon[data-fit='4'] .pr-group { padding-left: 0.2rem; padding-right: 0.2rem; }
-  .pro-ribbon[data-fit='4'] .pr-cmd { min-width: 30px; padding-left: 0.15rem; padding-right: 0.15rem; }
+  /* The steps `fit()` takes for the commands, each keeping the ones before it. */
+  :is(.pr-groups, .pr-tail, .pr-copy):is([data-fit='1'], [data-fit='2'], [data-fit='3']) .pr-group { padding-left: 0.25rem; padding-right: 0.25rem; }
+  :is(.pr-groups, .pr-tail, .pr-copy):is([data-fit='1'], [data-fit='2']) .pr-cmd { min-width: 40px; padding-left: 0.2rem; padding-right: 0.2rem; }
+  :is(.pr-groups, .pr-tail, .pr-copy)[data-fit='2'] .pr-cmd-label { white-space: normal; max-width: 5.2rem; font-size: 0.6rem; line-height: 1.05; text-align: center; }
+  :is(.pr-groups, .pr-tail, .pr-copy)[data-fit='2'] .pr-cmd { min-width: 36px; }
+  :is(.pr-groups, .pr-tail, .pr-copy):is([data-fit='3'], [data-fit='4']) .pr-cmd-label { display: none; }
+  :is(.pr-groups, .pr-tail, .pr-copy)[data-fit='3'] .pr-cmd { min-width: 32px; padding-left: 0.2rem; padding-right: 0.2rem; }
+  :is(.pr-groups, .pr-tail, .pr-copy):is([data-fit='4'], [data-fit='5']) .pr-group-label { display: none; }
+  :is(.pr-groups, .pr-tail, .pr-copy)[data-fit='4'] .pr-group { padding-left: 0.2rem; padding-right: 0.2rem; }
+  :is(.pr-groups, .pr-tail, .pr-copy)[data-fit='4'] .pr-cmd { min-width: 30px; padding-left: 0.15rem; padding-right: 0.15rem; }
+  :is(.pr-groups, .pr-tail, .pr-copy)[data-fit='5'] .pr-group { padding-left: 0.1rem; padding-right: 0.1rem; }
+  :is(.pr-groups, .pr-tail, .pr-copy)[data-fit='5'] .pr-cmd { min-width: 24px; padding-left: 0.05rem; padding-right: 0.05rem; }
+  :is(.pr-groups, .pr-tail, .pr-copy)[data-fit='5'] .pr-cmds { gap: 0; }
+  :is(.pr-groups, .pr-tail, .pr-copy):is([data-fit='3'], [data-fit='4'], [data-fit='5']) .pr-sub-label { display: none; }
+  :is(.pr-groups, .pr-tail, .pr-copy)[data-fit='5'] .pr-cmd-label { display: none; }
+  /* And for the stages, only when some stage cannot fit beside them at this width. */
+  .pro-ribbon[data-left='1'] .pr-stages { width: 38px; }
+  .pro-ribbon[data-left='1'] .pr-stage { justify-content: center; padding: 0; }
+  .pro-ribbon[data-left='1'] .pr-stage-label, .pro-ribbon[data-left='1'] .pr-badge { display: none; }
+
+  .pr-measure { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; overflow: hidden; width: 0; height: 0; }
+  .pr-measure > .pr-copy { position: absolute; left: 0; top: 0; width: max-content; flex: none; overflow: visible; }
+  /* Its words are drawn, not written, so the page holds each command's name once. */
+  .pr-measure [data-text]::before { content: attr(data-text); }
+
+  /* Solve and, under it, what is done before solving. */
+  .pr-split { display: flex; flex-direction: column; justify-content: center; align-items: stretch; gap: 2px; }
+  .pr-split > .pr-cmd { flex-direction: row; justify-content: center; gap: 5px; padding-top: 0.2rem; padding-bottom: 0.2rem; }
+  .pr-sub {
+    display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+    padding: 0 6px; line-height: 1.35; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius);
+    background: none; color: var(--st-text-3); font-family: var(--st-sans); font-size: 0.6rem; white-space: nowrap; cursor: pointer;
+  }
+  .pr-sub:hover, .pr-sub.active { color: var(--st-text); border-color: var(--st-accent); }
+  .pr-settings { min-width: 15rem; padding: 8px 10px; gap: 6px; }
+  .pr-settings-title { margin: 0; font-family: var(--st-mono); font-size: 0.6rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-text-3); }
+  .pr-settings-mesh :global(.amc) { max-width: none; padding: 0; gap: 6px; font-size: 0.74rem; }
+  .pr-settings-mesh :global(.amc-btn) { padding: 2px 8px; }
+  .pr-settings-empty { margin: 0; font-size: 0.72rem; color: var(--st-text-3); }
+
+  /* Solve, at the end of Model's row whatever the width. */
+  .pr-tail { flex: none; display: flex; align-items: stretch; height: var(--st-ribbon-body-h); padding: 0.2rem 0 0; }
+  .pr-group.pr-go { border-left: 1px solid var(--st-hair); border-right: none; }
+  .pr-go-btn { color: var(--st-text); }
+  .pr-go-btn .pr-icon { color: var(--st-accent); }
+  .pr-go .pr-group-label { color: var(--st-accent); }
+
   .pr-fill { flex: 1; }
 
   .pr-side {
@@ -711,10 +820,14 @@
    * on `ProCmd`.
    */
 
-  /* Narrow: the command labels go before anything is dropped. */
+  /* Narrow: the pointer and the view keep their icons alone, as Basic's do; the commands are left to `fit()`. */
+  @media (max-width: 860px) {
+    .pr-group.pr-persist { padding-left: 0.5rem; padding-right: 0.3rem; }
+    .pr-persist .pr-cmd { min-width: 30px; }
+  }
   @media (max-width: 1240px) {
-    .pr-cmd-label { display: none; }
-    .pr-cmd { min-width: 34px; }
+    .pr-persist .pr-cmd-label { display: none; }
+    .pr-persist .pr-cmd { min-width: 34px; }
     .pr-stages { width: 104px; }
     .pr-stages:has(> :nth-child(3)) .pr-stage { font-size: 0.58rem; gap: 5px; }
   }

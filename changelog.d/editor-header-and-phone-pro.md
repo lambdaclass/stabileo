@@ -7,16 +7,27 @@ failures still raise their toast.
 
 PRO's desktop ribbon has no tab row: Move and Selection sit where Basic has them, then View, then
 the stages (Model, Analyse, Design) stacked with their glyphs, then the stage's groups, with More
-tools at the end of Automate. The ribbon never scrolls sideways: it tightens its cells, drops the
-names, then shows the stages as glyphs until it fits.
+tools at the end of Automate. At a given width Move, Selection, View and the stages stay put from
+stage to stage, and only the commands to their right give up room (tighter cells, names on two
+lines, icons alone); the ribbon never scrolls sideways. Model ends with Solve, which solves and
+lands on Analyse. Meshing the plates before the analysis moved from beside Solve into Settings,
+under Solve.
+
+Node ids start off. The Nodes, Members and Shells panels in PRO, and the node and member tools in
+Basic, carry an IDs check bound to the same setting as View or Settings. The members panel starts
+at its top, with the link to a member's specifications in its count row. The storey scope sits at
+the bottom right of the model and closes with ×, back to this storey; Grid and levels shows it
+again.
 
 On a phone, Basic's and PRO's bars are drawn alike: a File menu (new, open, examples, tutorials,
 save, project), undo and redo, one pointer button that switches between moving the view and
 selecting (Basic's offers moving nodes from its caret), and the view control at the right end.
 Neither floats over the model any more, and the 2D/3D button left Basic's bar because the mode
 selector above switches it. PRO's bar opens the sheet on Model, Analyse or Design the way Basic's
-ribbon opens its panel. While a stage's commands are up they are the whole sheet, under a
-one-line head that reads as a control. A new project closes the sheet so its start card is not
+ribbon opens its panel. While a stage's commands are up they are the whole sheet. Inside a
+command the head reads "‹ Model" as the way back, beside the command's name; over the commands it
+offers the way back to the command. The selection chips choose what a tap selects, as on a
+desktop. A new project closes the sheet so its start card is not
 left underneath it.
 
 The command search also looks inside the panels: "stair", "waffle" or "second order" lead to the

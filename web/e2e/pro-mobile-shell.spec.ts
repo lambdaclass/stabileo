@@ -230,6 +230,43 @@ test.describe('@smoke PRO phone bar — stages and File', () => {
   });
 });
 
+test.describe('@smoke PRO phone sheet — the head says how to go back', () => {
+  test('inside a command, the stage is a back button and the place a title; over the commands, the place is the way back', async ({ pro: page }) => {
+    await toPhone(page);
+    await page.getByTestId('pmt-stage-model').click();
+    await page.getByTestId('pm-cmd-elements').click();
+    const back = page.getByTestId('pm-grid-toggle');
+    await expect(back).toHaveAttribute('aria-expanded', 'false');
+    await expect(back).toContainText(/model/i);
+    await expect(back.getByTestId('pm-place'), 'the place is not part of the back button').toHaveCount(0);
+    await page.locator('.pm-title').click();
+    await expect(page.getByTestId('pm-grid'), 'the title does nothing').toHaveCount(0);
+    await back.click();
+    await expect(page.getByTestId('pm-grid')).toBeVisible();
+    const ret = page.getByTestId('pm-grid-toggle');
+    await expect(ret).toHaveAttribute('aria-expanded', 'true');
+    await expect(ret.getByTestId('pm-place')).toHaveText(/members/i);
+    await ret.click();
+    await expect(page.getByTestId('pm-grid')).toHaveCount(0);
+    await expect(page.getByTestId('pm-place')).toHaveText(/members/i);
+  });
+
+  test('with the pointer selecting, the chips choose what a tap takes', async ({ pro: page }) => {
+    await toPhone(page);
+    await page.getByTestId('pmt-stage-model').click();
+    await page.getByTestId('pm-cmd-elements').click();
+    await page.getByTestId('pmt-pointer').click();
+    await expect(page.getByTestId('pm-select-modes')).toBeVisible();
+    const members = page.getByTestId('pm-select-elements'), nodes = page.getByTestId('pm-select-nodes');
+    await expect(members).toHaveAttribute('aria-pressed', 'true');
+    await nodes.click();
+    await expect(nodes).toHaveAttribute('aria-pressed', 'true');
+    await expect(members).toHaveAttribute('aria-pressed', 'false');
+    await page.getByTestId('pm-select-all').click();
+    for (const k of ['nodes', 'elements', 'shells', 'supports', 'loads']) await expect(page.getByTestId(`pm-select-${k}`), k).toHaveAttribute('aria-pressed', 'true');
+  });
+});
+
 test.describe('@smoke PRO phone sheet — the grid is the whole sheet while it is up', () => {
   test('no tab content under the grid, no stale highlight, and the head looks like a control', async ({ pro: page }) => {
     await toPhone(page);

@@ -134,6 +134,7 @@ if (BUILD_FEATURES.proPlatesUnified) {
     await page.getByTestId('draw-stop').click();
 
     await page.getByTestId('pr-stage-analyse').click();
+    await page.getByTestId('pr-solve-settings').click();
     await expect(page.getByTestId('analysis-mesh-state')).toHaveAttribute('data-pending', '1');
     await page.getByTestId('analysis-mesh-auto').uncheck();
     await page.getByTestId('pr-cmd-solve').click();

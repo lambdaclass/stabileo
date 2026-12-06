@@ -292,7 +292,7 @@ function createUIStore() {
   let editingSectionId = $state<number | null>(null);
 
   // Visualization toggles
-  let showNodeLabels = $state<boolean>(true);
+  let showNodeLabels = $state<boolean>(false);
   /**
    * The colour-map scale, bottom-left of the viewport.
    *
@@ -651,7 +651,7 @@ function createUIStore() {
   let snapToGrid3D_basic = $state<boolean>(true);
   let gridSize3D_basic = $state<number>(1);
   let gridExtent3D_basic = $state<number>(100);
-  let showNodeLabels3D_basic = $state<boolean>(true);
+  let showNodeLabels3D_basic = $state<boolean>(false);
   let showElementLabels3D_basic = $state<boolean>(false);
   let showShellLabels3D_basic = $state<boolean>(false);
   let showLengths3D_basic = $state<boolean>(false);
@@ -671,7 +671,7 @@ function createUIStore() {
    * to ten; `updateGrid` draws a patch around the view, so the line count stays sane.
    */
   let gridExtent3D_pro = $state<number>(1000);
-  let showNodeLabels3D_pro = $state<boolean>(true);
+  let showNodeLabels3D_pro = $state<boolean>(false);
   let showElementLabels3D_pro = $state<boolean>(false);
   /* Plate ids. PRO is where shells are modelled, so this is where it matters —
      Basic keeps the state so the getter has one shape in both modes. */

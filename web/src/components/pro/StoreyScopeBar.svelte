@@ -40,13 +40,13 @@
 {/if}
 
 <style>
-  .ss { position: absolute; left: 12px; bottom: 12px; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 4px 8px;
+  .ss { position: absolute; right: 12px; bottom: 12px; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 4px 8px;
     max-width: calc(100% - 24px); box-sizing: border-box;
     background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); font-size: 0.7rem; color: var(--st-text-2); }
   .ss-note { min-width: 0; overflow-wrap: anywhere; }
   .ss-note span + span::before { content: ' · '; }
   @media (max-width: 640px) {
-    .ss { left: 8px; bottom: 8px; max-width: calc(100% - 16px); }
+    .ss { right: 8px; bottom: 8px; max-width: calc(100% - 16px); }
   }
   .ss-warn { color: var(--st-warn); }
 </style>

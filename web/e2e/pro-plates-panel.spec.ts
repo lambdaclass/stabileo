@@ -79,6 +79,7 @@ if (BUILD_FEATURES.proPlatesUnified) {
     await page.getByTestId('plate-mesh-dialog').getByRole('button', { name: 'Close' }).click();
 
     await page.getByTestId('pr-stage-analyse').click();
+    await page.getByTestId('pr-solve-settings').click();
     const all = (await page.evaluate(() => window.__stabileo.plates())).length;
     const pending = Number(await page.getByTestId('analysis-mesh-state').getAttribute('data-pending'));
     expect(pending).toBeGreaterThan(0);
