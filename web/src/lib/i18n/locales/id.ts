@@ -164,6 +164,7 @@ const id: Translations = {
   "loadPlan.blocked.seismicMass.slopedMember": "Beban gempa ditolak pada elevasi {elevation} m. Elemen miring membawa massa yang berpartisipasi dan tidak memiliki balok lantai atau diafragma untuk menetapkan elevasi ujungnya.",
   "loadPlan.blocked.seismicDisconnected": "Untuk menghasilkan beban gempa statik, semua elemen yang menyumbang massa seismik atau lebar denah harus menjadi bagian dari satu struktur terhubung dengan setidaknya satu tumpuan.",
   "loadPlan.blocked.concentratedRule": "{occupancy} memerlukan pemeriksaan beban terpusat menurut CIRSOC 101 {article}. Posisi paling merugikan tidak dievaluasi. Pembuatan otomatis diblokir; modelkan dan periksa aksi ini secara manual.",
+  "loadPlan.note.stairTreadCheck": "{occupancy}: beban terpusat CIRSOC 101 {article} adalah pemeriksaan lokal tiap anak tangga dan tidak masuk ke analisis struktur. Periksa secara manual.",
   "loadPlan.blocked.concentratedLive": "{occupancy} memerlukan pemeriksaan beban hidup terpusat {force} kN menurut CIRSOC 101 §4.4. Posisi paling merugikan dan alternatif beban merata/terpusat tidak dievaluasi. Pembuatan otomatis diblokir; modelkan dan periksa aksi ini secara manual.",
   "loadPlan.blocked.concentratedRoof": "CIRSOC 101 §4.4 mensyaratkan aksi atap terpusat pada posisi paling merugikan, terpisah dari beban hidup atap §4.8. Pemeriksaan ini tidak dievaluasi. Pembuatan otomatis diblokir; modelkan dan periksa aksi atap secara manual.",
   "account.err.invalid_credentials": "Email atau kata sandi salah.",

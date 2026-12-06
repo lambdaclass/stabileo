@@ -6,7 +6,7 @@ import { windHeightField } from '../../../engine/loads/wind-pressure-field';
 
 for (const id of ['pro-rc-lift-core', 'pro-rc-party-wall']) {
   for (const entry of ['generator', 'gallery']) {
-    it.each(['x', 'y'] as const)(`known wrong result: #2670 ${id} ${entry} has physical walls alone supporting its overrun in %s`, axis => {
+    it.each(['x', 'y'] as const)(`${id} ${entry}: the wind on its overrun, carried by walls alone, is lumped on the frame's top nodes in %s`, axis => {
       const text = entry === 'generator' ? BUILDINGS[id]!() : readFileSync(new URL(`../${id}.stabileo.txt`, import.meta.url), 'utf8');
       const parsed = codeToModel(text);
       expect(parsed.errors).toEqual([]);
@@ -23,8 +23,13 @@ for (const id of ['pro-rc-lift-core', 'pro-rc-party-wall']) {
       const model = { nodes, elements };
       const field = (from: number, to: number) => windHeightField({ model, axis, from, to, width: 1, pressure: () => 1 });
       expect(() => field(roof, cap)).toThrow('wind.pressure.noHeightCarriers');
-      expect(() => field(elevations[0]!, cap)).toThrow('wind.pressure.heightGap');
-      expect(field(elevations[0]!, roof).members.length).toBeGreaterThan(0);
+      const whole = field(elevations[0]!, cap), below = field(elevations[0]!, roof);
+      expect(below.members.length).toBeGreaterThan(0);
+      expect(below.tops).toBeUndefined();
+      const tops = whole.tops!;
+      expect(tops.every(t => nodes.get(t.nodeId)!.z === roof), 'on the roof, where the frame ends').toBe(true);
+      expect(tops.reduce((s, t) => s + t.force, 0), 'the unit pressure over the overrun, times the declared width').toBeCloseTo(cap - roof, 9);
+      expect(whole.members).toEqual(below.members);
     });
   }
 }

@@ -25,6 +25,7 @@ const en: Record<string, string> = {
 
   "loadPlan.blocked.seismicMassLocation": "The floor mass location cannot be established from all gravity loads. Automatic seismic cases and their combinations are unavailable.",
   "loadPlan.blocked.concentratedRule": "{occupancy} requires a concentrated load check under CIRSOC 101 {article}. Governing placements are not evaluated. Automatic generation is blocked; model and check these actions manually.",
+  "loadPlan.note.stairTreadCheck": "{occupancy}: the concentrated load of CIRSOC 101 {article} checks each tread locally and does not enter the analysis of the structure. Check it by hand.",
   "loadPlan.blocked.concentratedLive": "{occupancy} requires a {force} kN concentrated live load check under CIRSOC 101 §4.4. Governing placements and the uniform/concentrated alternative are not evaluated. Automatic generation is blocked; model and check these actions manually.",
   "loadPlan.blocked.concentratedRoof": "CIRSOC 101 §4.4 requires concentrated roof actions at their most unfavourable positions, separately from §4.8 roof live loading. These checks are not evaluated. Automatic generation is blocked; model and check the roof actions manually.",
   "underAudit.text": "Under audit: an internal review found errors in automatic load generation and concrete design, and fixes are still in progress. Check these results independently before using them in a design.",

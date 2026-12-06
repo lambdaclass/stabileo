@@ -37,7 +37,7 @@ describe('JSON pasted into the code editor', () => {
     expect(back.errors).toEqual([]);
     expect(back.snapshot!.nodes).toHaveLength(2);
     expect(back.snapshot!.loadCases).toHaveLength(2);
-    expect((back.snapshot!.loads as Array<{ data: { frame: string } }>)[0]!.data.frame).toBe('projected');
+    expect((back.snapshot!.loads as unknown as Array<{ data: { frame: string } }>)[0]!.data.frame).toBe('projected');
   });
 
   it('a whole project file is the model it carries, and plain entity objects are accepted', () => {
