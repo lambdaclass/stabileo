@@ -1,12 +1,13 @@
 /**
  * What the calculation report and the IFC export read of the steel sheet in force: each member's
- * rows under the sheet's code, with the working written out in the report's language, and why a
- * member does not pass. Nothing while the sheet is out of date or not yet read, and then the
+ * rows under the sheet's code, with the working written out in the report's language, why a
+ * member does not pass, and that the module is in testing while its code is not validated. Nothing while the sheet is out of date or not yet read, and then the
  * documents fall back to the project's CIRSOC verification.
  */
 import type { CheckRow } from '../design-contract';
 import { teAt } from '../i18n/engine-text';
 import { steelSheets } from '../store/steel-sheets.svelte';
+import { codeValidated } from './maturity';
 
 export interface SheetDocumentMember { rows: CheckRow[]; notes: string[] }
 
@@ -14,10 +15,11 @@ export function steelSheetDocuments(locale: string): Map<number, SheetDocumentMe
   const sheet = steelSheets.sheet;
   if (!sheet || steelSheets.outOfDate) return null;
   const out = new Map<number, SheetDocumentMember>();
+  const testing = codeValidated(sheet.code) ? [] : [teAt({ key: 'rcSheets.testingNotice' }, locale)];
   for (const m of sheet.pieces.flatMap((p) => p.members)) {
     out.set(m.elementId, {
       rows: m.rows.map((r) => (r.derivationMessages?.length ? { ...r, derivation: r.derivationMessages.map((x) => teAt(x, locale)) } : r)),
-      notes: m.reasons.map((x) => teAt(x, locale)),
+      notes: [...testing, ...m.reasons.map((x) => teAt(x, locale))],
     });
   }
   return out;

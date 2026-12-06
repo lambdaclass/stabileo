@@ -1,9 +1,9 @@
 <script lang="ts">
   import { t, tp, tpn } from '../../../lib/i18n';
-  import { modelStore } from '../../../lib/store';
+  import { steelSheets } from '../../../lib/store/steel-sheets.svelte';
   import { steelLeftOut, type SteelLeftOutReason } from '../../../lib/steel-sheets/sheet';
 
-  const left = $derived.by(() => { void modelStore.modelVersion; return steelLeftOut(); });
+  const left = $derived.by(() => { void steelSheets.sheet; return steelLeftOut(); });
   const byReason = $derived.by(() => {
     const out = new Map<SteelLeftOutReason, number[]>();
     for (const x of left) out.set(x.reason, [...(out.get(x.reason) ?? []), x.elementId]);

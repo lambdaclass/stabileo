@@ -23,7 +23,7 @@
   const byKey = $derived(new Map(pieces.map((p) => [p.key, p])));
   const cut = $derived(cutPiecesOf(pieces, t));
   const list = $derived(cutList(cut, settings));
-  const unverified = $derived(cut.filter((p) => p.verdict === 'fail' || p.verdict === 'incomplete').length);
+  const unverified = $derived(cut.filter((p) => p.verdict !== 'ok').length);
   const stateKey = (v: CutMark['verdict']) => (v === 'ok' && !validated ? 'steelSheet.verdict.provisional' : `steelSheet.verdict.${v}`);
   const groups = $derived.by((): Array<{ id: string; title: string; marks: CutMark[] }> => {
     if (view === 'mark') return [{ id: 'all', title: '', marks: list.marks }];

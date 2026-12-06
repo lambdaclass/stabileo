@@ -220,7 +220,7 @@ test.describe('design desk', () => {
     await expect(fab).toBeVisible();
     // Undeclared: the sheet says both readings were checked.
     await expect(fab.locator('select')).toHaveValue('');
-    await expect(page.getByTestId('steel-sheet-fabrication')).toContainText(/rolled η = \d\.\d\d.*welded η = \d\.\d\d|laminado η = \d\.\d\d.*soldado η = \d\.\d\d/);
+    await expect(page.getByTestId('steel-sheet-fabrication')).toContainText(/rolled η = \d\.\d\d.*welded η = \d\.\d\d|laminado η = \d[.,]\d\d.*soldado η = \d[.,]\d\d/);
     // Declared, the section is edited, solved and checked again: one reading, the declared one.
     await fab.locator('select').selectOption('welded');
     await expect(page.getByTestId('desk-inspector')).toContainText(/steel check were run again|verificación de acero/, { timeout: 60_000 });

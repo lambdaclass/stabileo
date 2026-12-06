@@ -10,6 +10,7 @@ import { initSolver } from '../../engine/wasm-solver';
 import { profileByName, profileToSectionFull } from '../../data/steel-profiles';
 import { steelSheets } from '../../store/steel-sheets.svelte';
 import { memoriaInput } from '../../store/memoria-inputs';
+import en from '../../i18n/locales/en';
 
 function beam(): number {
   modelStore.clear(); historyStore.clear(); resultsStore.clear(); verificationStore.clear(); steelSheets.clear();
@@ -41,6 +42,7 @@ describe('the documents read the steel sheet in force', () => {
     const el = memoriaInput(tr, 'en').elements.find((x) => x.id === `s${e}`)!;
     expect(el.rows.some((r) => r.code === 'en-1993-1-1')).toBe(true);
     expect(el.rows.find((r) => r.code === 'en-1993-1-1' && r.derivation?.length)?.derivation?.join(' ')).toMatch(/Mc,Rd|Npl|Vpl/);
+    expect(el.notes).toContain(en['rcSheets.testingNotice']);
     modelStore.setDeflectionLimits({ rules: [{ id: 1, scope: { kind: 'memberKind', value: 'beam' }, n: 500, direction: 'resultant' }] });
     expect(steelSheets.outOfDate).toBe(true);
     const stale = memoriaInput(tr, 'en').elements.find((x) => x.id === `s${e}`);
