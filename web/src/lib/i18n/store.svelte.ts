@@ -153,7 +153,7 @@ function storedVariants(): Record<string, string> {
 function preferredVariant(locale: string): string {
 	const stored = findVariant(storedVariants()[locale]);
 	if (stored?.locale === locale) return stored.id;
-	const languages = typeof navigator === 'undefined' ? [] : navigator.languages ?? [navigator.language];
+	const languages = typeof navigator === 'undefined' ? [] : (navigator.languages ?? [navigator.language]).filter((tag): tag is string => typeof tag === 'string');
 	return detectVariant(locale, languages)?.id ?? '';
 }
 
