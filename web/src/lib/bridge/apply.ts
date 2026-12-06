@@ -28,6 +28,8 @@ export interface BridgeMap {
   lines: IdLine[];
   bearings: Array<{ support: number; line: number; member: number }>;
   supportS: number[];
+  /** The substructure's members and the diaphragms, by what they are and where; absent in a bridge written before them. */
+  parts?: Array<{ role: 'cap' | 'column' | 'diaphragm'; member: number; support?: number; span?: number; gap?: number }>;
 }
 
 export interface BridgeData { spec: BridgeSpec; map: BridgeMap }
@@ -234,5 +236,8 @@ function write(plan: BridgePlan, names: CaseNames, kept: Map<string, number>): B
     lines,
     bearings: plan.bearings.map((b) => ({ support: b.support, line: b.line, member: el.get(b.member)! })),
     supportS: plan.supportS,
+    parts: plan.elements.filter((e) => e.role === 'cap' || e.role === 'column' || e.role === 'diaphragm').map((e) => ({
+      role: e.role as 'cap' | 'column' | 'diaphragm', member: el.get(e.key)!, ...(e.at ?? {}),
+    })),
   };
 }

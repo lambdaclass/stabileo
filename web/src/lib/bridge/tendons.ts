@@ -127,6 +127,29 @@ export function tendonForce(t: TendonSpec, s: number[], fcgpPerKN: number, eci: 
   };
 }
 
+/**
+ * Each jack's elongation at the stressing force before the wedges seat, m: the stress the friction
+ * leaves along the tendon (μ·α + k·x from that end), integrated over the length that jack pulls
+ * (the whole tendon from one end, half of it from each when both ends are stressed), over Ep.
+ */
+export function jackElongation(t: TendonSpec, s: number[]): { start: number; end: number | null } {
+  const n = s.length, fpj = t.jack * t.fpu;
+  const angle = new Float64Array(n);
+  const slope = (i: number) => {
+    const a = s[Math.max(0, i - 1)]!, b = s[Math.min(n - 1, i + 1)]!;
+    return (tendonHeight(t.profile, b) - tendonHeight(t.profile, a)) / Math.max(1e-9, b - a);
+  };
+  for (let i = 1; i < n; i++) angle[i] = angle[i - 1]! + Math.abs(Math.atan(slope(i)) - Math.atan(slope(i - 1)));
+  const mid = t.ends === 'both' ? (s[0]! + s[n - 1]!) / 2 : s[n - 1]!;
+  let start = 0, end = 0;
+  for (let i = 0; i < n - 1; i++) {
+    const dx = s[i + 1]! - s[i]!, xm = (s[i]! + s[i + 1]!) / 2, am = (angle[i]! + angle[i + 1]!) / 2;
+    if (xm <= mid) start += fpj * Math.exp(-(t.mu * am + t.k * (xm - s[0]!))) * dx;
+    else end += fpj * Math.exp(-(t.mu * (angle[n - 1]! - am) + t.k * (s[n - 1]! - xm))) * dx;
+  }
+  return { start: start / EP_PT, end: t.ends === 'both' ? end / EP_PT : null };
+}
+
 type V3 = [number, number, number];
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];

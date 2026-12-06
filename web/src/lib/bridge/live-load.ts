@@ -74,11 +74,12 @@ export function sampleDeck(grid: DeckGrid, index: Map<number, number>, ds: numbe
   return { ds: step, dt: DT, s0, ns, t0, nt, idx: main.idx, w: main.w, walk: { ...walk, n: walkT.length, width: walkT.length ? walkW / walkT.length : 0 } };
 }
 
-export interface Envelope { max: number; min: number }
+/** The largest and smallest effect; with the Eurocode also their frequent values (EN 1990 A2, ψ1), which the serviceability checks read. */
+export interface Envelope { max: number; min: number; freqMax?: number; freqMin?: number }
 
 export interface ResponseKind {
-  /** The side of the envelope that is negative bending, where two trucks are tried; null for none. */
-  hog: 'max' | 'min' | null;
+  /** The side of the envelope where two trucks are tried (negative bending, an interior pier's reaction), both sides with 'both'; null for none. */
+  hog: 'max' | 'min' | 'both' | null;
 }
 
 export interface LiveOptions {
@@ -89,6 +90,8 @@ export interface LiveOptions {
   fixed?: Array<[number, number]>;
   /** A deflection (3.6.1.3.2): the design truck alone, or 25 % of it with the lane load; no tandem, no second truck. */
   deflection?: boolean;
+  /** The carriageway's width between the barriers' or kerbs' faces, m: the Eurocode's notional lanes (EN 1991-2 Table 4.1). */
+  roadway?: number;
 }
 
 /** Rear spacings tried: the shortest governs positive moment, the longest can govern over piers. */
@@ -180,9 +183,10 @@ export function liveEnvelope(values: Float64Array, smp: Sampling, kind: Response
       hiV = Math.max((1 + c.im) * acc.max, 0.25 * (1 + c.im) * acc.max + lp);
       loV = Math.min((1 + c.im) * acc.min, 0.25 * (1 + c.im) * acc.min + ln);
     } else if (kind.hog) {
-      const sign = kind.hog === 'max' ? 1 : -1;
-      const two = c.twoTrucks.share * ((1 + c.im) * twoTrucks(pair, shortTruck, ds, c.twoTrucks.gap, sign, buf) + (sign > 0 ? lp : ln));
-      if (sign > 0) hiV = Math.max(hiV, two); else loV = Math.min(loV, two);
+      for (const sign of kind.hog === 'both' ? [1, -1] as const : [kind.hog === 'max' ? 1 : -1] as const) {
+        const two = c.twoTrucks.share * ((1 + c.im) * twoTrucks(pair, shortTruck, ds, c.twoTrucks.gap, sign, buf) + (sign > 0 ? lp : ln));
+        if (sign > 0) hiV = Math.max(hiV, two); else loV = Math.min(loV, two);
+      }
     }
     bandMax[q] = hiV; bandMin[q] = loV;
   }

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { axisAt, offsetPoint, profileAt, formatChainage, groundAt, vertexRadii, type Alignment } from '../alignment';
-import { GIRDER_CATALOG, boxProps, iProps, rectProps, strandSlots } from '../girders';
+import { GIRDER_CATALOG, boxProps, iOutline, iProps, rectProps, soffitBlock, strandSlots } from '../girders';
 import { DEFAULT_STIRRUPS, setDeckType, defaultBridgeSpec, designLanes, evenLanes, girderOffsets, laneBands, pierHeights, roadway, setPlanVertices, soffitDepth, spanTurns, specIssues } from '../spec';
 import { generateBridge } from '../generate';
 import { checkCitation, loadsCitation } from '../codes';
@@ -57,6 +57,19 @@ describe('the girders', () => {
     const rows = strandSlots(GIRDER_CATALOG['AASHTO IV']!);
     expect(rows[0]).toEqual({ y: 0.05, max: 12 });
     expect(rows.every((r) => r.max >= 1)).toBe(true);
+  });
+});
+
+describe('a girder bent with its soffit in compression', () => {
+  it('fills the bottom flange as a rectangle, then its tapers and the web, which are narrower', () => {
+    const d = GIRDER_CATALOG['AASHTO II']!, outline = iOutline(d);
+    const inFlange = soffitBlock(outline, d.bb * 0.1)!;
+    expect(inFlange.depth).toBeCloseTo(0.1, 9);
+    expect(inFlange.centroid).toBeCloseTo(0.05, 9);
+    const area = d.bb * d.tb * 1.6, past = soffitBlock(outline, area)!;
+    expect(past.depth).toBeGreaterThan(area / d.bb + 0.01);
+    expect(past.centroid).toBeGreaterThan(area / d.bb / 2);
+    expect(soffitBlock(outline, iProps(d).a * 1.01)).toBeNull();
   });
 });
 
