@@ -17,7 +17,7 @@
         {#if ondeclare}<button type="button" onclick={ondeclare}>{t('steelSheet.missing.declare')}</button>{/if}</li>
     {/if}
     {#if missing.firstOrder}
-      <li data-testid="steel-missing-first-order"><span>{tp('steelSheet.missing.firstOrder', { n: missing.firstOrder })}</span><Tip text={t('knownIssue.LIN-SECOND-ORDER')} /></li>
+      <li data-testid="steel-missing-first-order"><span>{tp('steelSheet.missing.firstOrder', { n: missing.firstOrder })}</span><Tip text={t('steelSheet.missing.firstOrderHint')} /></li>
     {/if}
   </ul>
 {/if}

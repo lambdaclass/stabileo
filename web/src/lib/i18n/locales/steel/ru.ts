@@ -1775,6 +1775,7 @@ const steelRu: Translations = {
   "steelSheet.unify.sets": "Показать группы",
   "steelSheet.bracing.other": "Другой шаг и расчётные длины",
   "steelSheet.report.stale": "Таблица стали устарела: пересчитайте её, чтобы отчёт показал её проверки.",
+  "steelSheet.missing.firstOrderHint": "Моменты получены линейным расчётом, и сжатие их увеличивает: CIRSOC 301 и AISC 360 требуют моментов второго порядка. Расчёт P-Δ подтверждает эти стержни.",
 };
 
 export default withA360(steelRu, 'ru');

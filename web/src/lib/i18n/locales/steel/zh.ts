@@ -1777,6 +1777,7 @@ const steelZh: Translations = {
   "steelSheet.unify.sets": "显示分组",
   "steelSheet.bracing.other": "其他间距和计算长度",
   "steelSheet.report.stale": "钢结构表格未更新：请重新计算，以便报告显示其验算。",
+  "steelSheet.missing.firstOrderHint": "弯矩来自线性分析，轴压会将其放大：CIRSOC 301 和 AISC 360 要求二阶弯矩。P-Δ 分析可确认这些杆件。",
 };
 
 export default withA360(steelZh, 'zh');

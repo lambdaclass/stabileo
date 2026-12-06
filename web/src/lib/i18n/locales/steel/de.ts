@@ -1832,6 +1832,7 @@ const steelDe: Translations = {
   'steelSheet.unify.sets': 'Gruppen anzeigen',
   'steelSheet.bracing.other': 'Anderer Abstand und Knicklängen',
   'steelSheet.report.stale': 'Das Stahlblatt ist nicht aktuell: neu berechnen, damit der Bericht seine Nachweise zeigt.',
+  'steelSheet.missing.firstOrderHint': 'Die Momente stammen aus einer linearen Berechnung, und die Druckkraft vergrößert sie: CIRSOC 301 und AISC 360 verlangen Momente nach Theorie II. Ordnung. Eine P-Δ-Berechnung bestätigt diese Stäbe.',
 };
 
 export default withA360(steelDe, 'de');

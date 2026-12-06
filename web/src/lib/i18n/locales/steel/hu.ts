@@ -1777,6 +1777,7 @@ const steelHu: Translations = {
   "steelSheet.unify.sets": "Csoportok",
   "steelSheet.bracing.other": "Más osztás és kihajlási hosszak",
   "steelSheet.report.stale": "Az acéllap nem naprakész: számolja újra, hogy a jelentés mutassa az ellenőrzéseit.",
+  "steelSheet.missing.firstOrderHint": "A nyomatékok lineáris számításból származnak, és a nyomóerő felnagyítja őket: a CIRSOC 301 és az AISC 360 másodrendű nyomatékokat kér. Egy P-Δ számítás megerősíti ezeket a rudakat.",
 };
 
 export default withA360(steelHu, 'hu');

@@ -1658,5 +1658,6 @@ const steelPt: Record<string, string> = {
   'steelSheet.unify.sets': 'Ver grupos',
   'steelSheet.bracing.other': 'Outro espaçamento e comprimentos de flambagem',
   'steelSheet.report.stale': 'A planilha de aço não está atualizada: recalcule-a para que o relatório mostre suas verificações.',
+  'steelSheet.missing.firstOrderHint': 'Os momentos vêm de uma análise linear e a compressão os amplifica: CIRSOC 301 e AISC 360 pedem momentos de segunda ordem. Uma análise P-Δ confirma estas barras.',
 };
 export default withA360(steelPt, 'pt');

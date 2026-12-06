@@ -1777,6 +1777,7 @@ const steelNl: Translations = {
   "steelSheet.unify.sets": "Groepen tonen",
   "steelSheet.bracing.other": "Andere tussenafstand en kniklengten",
   "steelSheet.report.stale": "Het staalblad is niet actueel: herbereken het zodat het rapport de toetsen toont.",
+  "steelSheet.missing.firstOrderHint": "De momenten komen uit een lineaire berekening en de druk vergroot ze: CIRSOC 301 en AISC 360 vragen om tweede-orde momenten. Een P-Δ-berekening bevestigt deze staven.",
 };
 
 export default withA360(steelNl, 'nl');

@@ -1832,6 +1832,7 @@ const steelTr: Translations = {
   'steelSheet.unify.sets': 'Grupları göster',
   'steelSheet.bracing.other': 'Başka aralık ve burkulma boyları',
   'steelSheet.report.stale': 'Çelik tablosu güncel değil: raporun kontrollerini göstermesi için yeniden hesaplayın.',
+  'steelSheet.missing.firstOrderHint': 'Momentler doğrusal analizden gelir ve basınç onları büyütür: CIRSOC 301 ve AISC 360 ikinci mertebe moment ister. Bir P-Δ analizi bu çubukları doğrular.',
 };
 
 export default withA360(steelTr, 'tr');

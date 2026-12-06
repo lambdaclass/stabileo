@@ -1654,5 +1654,6 @@ const steelEn: Record<string, string> = {
   'steelSheet.unify.sets': 'Show groups',
   'steelSheet.bracing.other': 'Other spacing and buckling lengths',
   'steelSheet.report.stale': 'The steel sheet is out of date: recalculate it for the report to show its checks.',
+  'steelSheet.missing.firstOrderHint': 'The moments come from a linear analysis and compression amplifies them: CIRSOC 301 and AISC 360 ask for second-order moments. A P-Δ analysis confirms these members.',
 };
 export default withA360(steelEn, 'en');
