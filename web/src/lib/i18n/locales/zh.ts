@@ -18166,6 +18166,7 @@ const zh: Translations = {
   "ai.sum.bld.stairs.other": "{n} 部楼梯",
   "ai.attach.buttonDxf": "附加平面图图片或 DXF 图纸",
   "planDraw.wallStoreysLeft": "墙体有 {n} 个楼层未能放置：{why}",
+  "rcSheets.bbs.kind.couplingDiagonal": "连梁斜向钢筋",
 };
 
 export default zh;

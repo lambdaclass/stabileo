@@ -1044,7 +1044,7 @@ export function wallDemands(m: DemandInput): WallDemand[] {
         const mid = (l.z0 + l.z1) / 2;
         const over = inside.filter((x) => { const c = centroid(x); return c.s > box.u0 + 1e-3 && c.s < box.u1 - 1e-3 && c.z > l.z0 && c.z < l.z1; });
         const keys = new Set(over.map((x) => x.key));
-        const edgesAt = (s: number) => over.flatMap((x) => x.pts.flatMap((p, j) => {
+        const edgesAt = (s: number) => over.filter((x) => s <= box.u0 + 1e-3 || centroid(x).s < s).flatMap((x) => x.pts.flatMap((p, j) => {
           const q = x.pts[(j + 1) % x.pts.length]!;
           return Math.abs(along(p) - s) < 1e-3 && Math.abs(along(q) - s) < 1e-3 && Math.abs(zOf(p) - zOf(q)) > 1e-6 ? [{ key: x.key, z: (zOf(p) + zOf(q)) / 2 - lo, height: Math.abs(zOf(q) - zOf(p)) }] : [];
         }));
@@ -1064,14 +1064,14 @@ export function wallDemands(m: DemandInput): WallDemand[] {
       const lintelKeys = new Set(lintels.flatMap((l) => l.memberKeys));
       const pierDemands = (zc: number, cut: ReturnType<typeof cutAt>, n: number): WallDemand[] => cut.stretches.map(([s0, s1], j) => {
         const pieces = cut.pieces.map((pc) => ({ ...pc, edges: pc.edges.filter((e) => { const sm = (along(e.start) + along(e.end)) / 2; return sm > s0 - 1e-6 && sm < s1 + 1e-6; }) })).filter((pc) => pc.edges.length);
-        const h = pierHeight(boxes, zc, hi - lo);
+        const h = pierHeight(boxes, zc, hi - lo, [s0, s1]);
         // A pier at the base answers for the whole wall over its stretch but the lintels; one at a sill only for its own height.
         const keys = new Set(inside.filter((x) => { const c = centroid(x); return c.s > s0 - 1e-6 && c.s < s1 + 1e-6 && c.z > zc && (zc === 0 || c.z < zc + h) && !lintelKeys.has(x.key); }).map((x) => x.key));
         const nodes = [...new Set(pieces.flatMap((pc) => pc.edges.flatMap((e) => [e.start.id, e.end.id])))];
         const read = readCut(pieces, (s0 + s1) / 2, zc, keys);
         return {
           memberKeys: [...keys], key: `${storeyKey}:p${n}-${j}`, name: `${g.name}-P${n === 0 ? j + 1 : `${n}.${j + 1}`}`, level,
-          length: s1 - s0, height: h, thickness, baseElements: pieces.reduce((t, pc) => t + pc.edges.length, 0), plan: planOf(s0, s1), z: lo + zc,
+          length: s1 - s0, height: h, unsupported: hi - lo, thickness, baseElements: pieces.reduce((t, pc) => t + pc.edges.length, 0), plan: planOf(s0, s1), z: lo + zc,
           base: { nodes: nodes.length, held: heldOf(nodes).length, unheld: nodes.filter((nd) => !heldOf([nd]).length) }, baseNodes: nodes, combos: read.combos,
           segment: { of: storeyKey, cut: zc, index: j }, ...(read.missing.length ? { missing: read.missing } : {}),
         };

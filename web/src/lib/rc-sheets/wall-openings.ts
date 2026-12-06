@@ -36,8 +36,9 @@ export function pierCuts(boxes: readonly WallOpeningBox[], height: number): numb
 }
 
 /** How tall the piers a cut at `z` gives stand: to the lowest head of the openings beside them, m. */
-export function pierHeight(boxes: readonly WallOpeningBox[], z: number, height: number): number {
-  const across = boxes.filter((o) => o.z0 <= z + 1e-3 && o.z1 > z + 1e-3);
+export function pierHeight(boxes: readonly WallOpeningBox[], z: number, height: number, stretch?: readonly [number, number]): number {
+  const beside = (o: WallOpeningBox) => !stretch || Math.abs(o.u1 - stretch[0]) < 1e-2 || Math.abs(o.u0 - stretch[1]) < 1e-2;
+  const across = boxes.filter((o) => o.z0 <= z + 1e-3 && o.z1 > z + 1e-3 && beside(o));
   return across.length ? Math.min(...across.map((o) => o.z1)) - z : height - z;
 }
 

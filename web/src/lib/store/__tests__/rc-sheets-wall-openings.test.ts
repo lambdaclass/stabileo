@@ -61,6 +61,16 @@ describe('a wall with a door and a window in the sheets', () => {
     }
   });
 
+  it('reads the lintel at mid-span across its depth once, as at its edges', () => {
+    wallWithOpenings();
+    const lintels = rows().wall.flatMap((w) => w.demand.lintels ?? []);
+    for (const l of lintels) for (const c of l.combos) {
+      if (c.nSpan === undefined) continue;
+      const ends = Math.max(Math.abs(c.nStart), Math.abs(c.nEnd));
+      expect(Math.abs(c.nSpan), `${l.name} ${c.combo}: the axial force at mid-span is of the ends' order, not twice it`).toBeLessThan(1.25 * ends + 0.5);
+    }
+  });
+
   it('designs each lintel as a beam of the code, puts the bars round the openings, and leaves no part of the wall undesigned', () => {
     wallWithOpenings();
     const sheets = rows();

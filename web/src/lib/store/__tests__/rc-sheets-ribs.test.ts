@@ -52,6 +52,7 @@ describe('a ribbed slab in the sheets', () => {
     expect(slab.ribs!.length, 'one way').toBe(1);
     const rib = slab.ribs![0]!;
     expect(rib.demand.lines.length).toBeGreaterThan(3);
+    for (const l of rib.demand.lines) expect(l.hog.length, 'one hogging zone per support at most, not one per mesh station').toBeLessThanOrEqual(Math.max(1, l.supports.length));
     expect(rib.demand.span.length, 'they span the 4 m between the long beams').toBeCloseTo(4, 0);
     expect(rib.demand.mPos.value).toBeGreaterThan(0);
     expect(rib.verifications.map((v) => v.label)).toEqual(expect.arrayContaining(['rcSheets.v.ribWidth', 'rcSheets.v.ribDepth', 'rcSheets.v.ribClear', 'rcSheets.v.ribTopping', 'rcSheets.v.ribFlexPos', 'rcSheets.v.ribMin', 'rcSheets.v.ribShear', 'rcSheets.v.ribDepthSpan', 'rcSheets.v.ribToppingMesh']));

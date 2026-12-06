@@ -18580,5 +18580,6 @@ const es: Record<string, string> = {
   "ai.sum.bld.stairs.other": "{n} escaleras",
   "ai.attach.buttonDxf": "Adjuntar imágenes de planos o un dibujo DXF",
   "planDraw.wallStoreysLeft": "La pared quedó afuera de {n} piso(s): {why}",
+  "rcSheets.bbs.kind.couplingDiagonal": "Barra diagonal de viga de acople",
 };
 export default es;

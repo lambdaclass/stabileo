@@ -18591,5 +18591,6 @@ const en: Record<string, string> = {
   "ai.sum.bld.stairs.other": "{n} stairs",
   "ai.attach.buttonDxf": "Attach floor-plan images or a DXF drawing",
   "planDraw.wallStoreysLeft": "The wall was left out of {n} story(ies): {why}",
+  "rcSheets.bbs.kind.couplingDiagonal": "Diagonal bar of a coupling beam",
 };
 export default en;

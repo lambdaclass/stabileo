@@ -18144,6 +18144,7 @@ const nl: Translations = {
   "rcSheets.leftOut.pending": "{name} ({level}): de typologie moet nog opgegeven worden. Geef ze op in de modus Gebouw en het wordt ontworpen volgens de regels die erbij horen.",
   "rcSheets.s.rampGeometry": "Lengte × hoogte · helling",
   "rcSheets.stair.asLoadsSpan": "berekend als één vrij opgelegde overspanning, zoals hij op zijn opleggingen gezet is",
+  "rcSheets.bbs.kind.couplingDiagonal": "Diagonale staaf van een koppelbalk",
 };
 
 export default nl;

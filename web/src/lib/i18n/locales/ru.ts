@@ -18143,6 +18143,7 @@ const ru: Translations = {
   'rcSheets.leftOut.pending': "{name} ({level}): типология ещё не задана. Задайте её в режиме «Здание», и элемент будет рассчитан по своим правилам.",
   'rcSheets.s.rampGeometry': "Длина × подъём · уклон",
   'rcSheets.stair.asLoadsSpan': "рассчитана как один свободно опёртый пролёт, как она задана на опорах",
+  "rcSheets.bbs.kind.couplingDiagonal": "Диагональный стержень балки связи",
 };
 
 export default ru;

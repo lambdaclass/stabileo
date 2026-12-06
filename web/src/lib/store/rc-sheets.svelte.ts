@@ -860,7 +860,8 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
       const d = lintelBeamDemand(l, r.level);
       const ctx = beamCtx(d);
       const row = rules.beamRow(d, ctx, adoptedNow[l.key] as BeamAdopted | undefined, fmt);
-      return { ...row, verifications: [...row.verifications, ...couplingLines(row, { code, seismic: !!seismic, fc: ctx.mat.fc, fy, cover: ctx.cover })] };
+      const coupling = couplingLines(row, { code, seismic: !!seismic, fc: ctx.mat.fc, fy, cover: ctx.cover, diameters: dd.longDiametersMm });
+      return { ...row, verifications: [...row.verifications, ...coupling.lines], ...(coupling.diagonal ? { diagonal: coupling.diagonal } : {}), status: coupling.lines.some((x) => !x.ok) ? 'fail' as const : row.status };
     });
     wall[i] = withHeld({ ...r, ...(r.demand.openings?.length ? { openingBars: openingBars(code, r.req.curtains, dd.longDiametersMm, r.hLap) } : {}), ...(lintels.length ? { lintels } : {}) }, lintels, 'rcSheets.v.lintel');
   });

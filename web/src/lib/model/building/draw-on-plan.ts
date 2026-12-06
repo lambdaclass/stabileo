@@ -77,7 +77,7 @@ export function footprintAngle(f: Footprint): number {
   return Math.abs(a) < 1e-9 ? 0 : a;
 }
 
-export interface PlanPlaced { created: number; bars: number[]; groupId?: number; refused?: 'levels' | 'size' | 'length' }
+export interface PlanPlaced { created: number; bars: number[]; groupId?: number; groups?: number[]; refused?: 'levels' | 'size' | 'length' }
 
 const levelsBetween = (levels: readonly Level[], from: string, to: string): Level[] => {
   const a = levels.find((l) => l.id === from), b = levels.find((l) => l.id === to);
@@ -444,8 +444,9 @@ export function placeBeamOnPlan(d: BeamOnPlan): PlanPlaced {
         ...(d.typology === 'postTensioned' ? { tendon: { profile: 'parabolic' as const, cover: 0.06 } } : {}),
       });
       out.groupId ??= id;
+      out.groups = [...(out.groups ?? []), id];
     }
-    out.created = 1;
+    out.created = out.groups?.length ?? 1;
     out.bars = mine;
   });
   return out;

@@ -18428,6 +18428,7 @@ const de: Translations = {
   "ai.sum.bld.stairs.other": "{n} Treppen",
   "ai.attach.buttonDxf": "Grundrissbilder oder eine DXF-Zeichnung anhängen",
   "planDraw.wallStoreysLeft": "Die Wand fehlt in {n} Geschoss(en): {why}",
+  "rcSheets.bbs.kind.couplingDiagonal": "Diagonalstab eines Koppelbalkens",
 };
 
 export default de;

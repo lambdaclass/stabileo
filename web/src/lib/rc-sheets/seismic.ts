@@ -80,7 +80,7 @@ export function beamDimensionLimits(d: { b: number; h: number; ends?: { start: S
 }
 
 export function beamSeismic(
-  d: SeismicSection & { length: number; faces?: { start: number; end: number }; combos: Array<{ seismic?: boolean; v: number }>; vu: { value: number }; gravityShear?: number; ends?: { start: SeismicEnd; end: SeismicEnd }; posts?: { start?: SeismicPost; end?: SeismicPost } },
+  d: SeismicSection & { length: number; faces?: { start: number; end: number }; combos: Array<{ seismic?: boolean; v: number }>; vu: { value: number }; gravityShear?: number; ends?: { start: SeismicEnd; end: SeismicEnd }; posts?: { start?: SeismicPost; end?: SeismicPost }; coupling?: true },
   c: { mat: { fc: number; fy: number }; cover: number; overstrength: number },
   a: BeamAdopted, at: (s: 'start' | 'span' | 'end') => BeamSide, fmt: Fmt,
 ): { checks: CheckLine[]; steps: Step[]; sZone: number; ve: number; vg: number; ln: number; veCapped: boolean; more: { top: number; bottom: number } } {
@@ -117,7 +117,7 @@ export function beamSeismic(
       check('rcSheets.v.seisBeamHalf', halfOk, { clause: '§18.6.3.2' }),
       check('rcSheets.v.seisBeamQuarter', quarterOk, { clause: '§18.6.3.2', demand: `${fmt(minAny)} kN·m`, capacity: `≥ ${fmt(0.25 * maxEnd)} kN·m` }),
       check('rcSheets.v.seisBeamRho', rho <= 0.025 + 1e-9, { clause: '§18.6.3.1', demand: `${fmt(rho * 100, 2)} %`, capacity: '≤ 2.5 %' }),
-      check('rcSheets.v.seisBeamDims', dims.ok, { clause: '§18.6.2.1', demand: `ln = ${fmt(ln)} m · bw = ${cm(d.b)}`, capacity: `ln ≥ 4d = ${fmt(4 * dEff)} m · ${cm(dims.bMin)} ≤ bw${Number.isFinite(dims.bMax) ? ` ≤ c2 + 2·min(c2; 0,75c1) = ${cm(dims.bMax)}` : ''}` }),
+      ...(d.coupling ? [] : [check('rcSheets.v.seisBeamDims', dims.ok, { clause: '§18.6.2.1', demand: `ln = ${fmt(ln)} m · bw = ${cm(d.b)}`, capacity: `ln ≥ 4d = ${fmt(4 * dEff)} m · ${cm(dims.bMin)} ≤ bw${Number.isFinite(dims.bMax) ? ` ≤ c2 + 2·min(c2; 0,75c1) = ${cm(dims.bMax)}` : ''}` })]),
     ],
     steps: [
       { label: 'rcSheets.s.seisMpr', formula: `Mpr = Mn(${fmt(c.overstrength)}·fy), φ = 1`, value: `${fmt(cap.mprNeg[0])} · ${fmt(cap.mprPos[1])} kN·m` },

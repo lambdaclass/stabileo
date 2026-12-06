@@ -52,6 +52,26 @@ function runs(m: DemandInput, ids: readonly number[]): Array<Array<{ e: El; forw
   return [...comps.values()].flatMap((c) => { const r = chain(m, c); return r ? [r] : []; });
 }
 
+/** Where a rib hogs, as zones along it: each result set's runs of hogging stations, merged where they overlap or touch. */
+export function hogZones(sets: ReadonlyArray<ReadonlyArray<{ x: number; m: number }>>): Array<[number, number]> {
+  const spans: Array<[number, number]> = [];
+  let step = 0;
+  for (const list of sets) {
+    let open: [number, number] | null = null;
+    list.forEach(({ x, m }, i) => {
+      if (i > 0) step = Math.max(step, x - list[i - 1]!.x);
+      if (m < -1e-6) { if (open) open[1] = x; else open = [x, x]; } else if (open) { spans.push(open); open = null; }
+    });
+    if (open) spans.push(open);
+  }
+  const out: Array<[number, number]> = [];
+  for (const [a, b] of spans.sort((p, q) => p[0] - q[0])) {
+    const last = out[out.length - 1];
+    if (last && a - last[1] <= step + 1e-6) last[1] = Math.max(last[1], b); else out.push([a, b]);
+  }
+  return out;
+}
+
 /**
  * Every way of every ribbed slab, read from the rib members of each combination. A rib bears where
  * it meets a beam, a column, a wall's shell or a support; an end that meets none is free. The T's
@@ -88,20 +108,19 @@ export function ribDemands(m: DemandInput, systems: readonly RibSystemInput[]): 
         for (const { e } of run) at.push(at[at.length - 1]! + lengthOf(m, e));
         const length = at[at.length - 1]!;
         const supports = nodes.flatMap((n, i) => (bears(n) ? [at[i]!] : []));
-        const neg = new Set<number>();
+        const read: Array<Array<{ x: number; m: number }>> = [];
         for (const set of m.sets) {
           const list = runStations(m, run, set, bending);
           if (!list.length) { missing.add(set.name); continue; }
-          for (const { x, s: f } of list) {
+          read.push(list.map(({ x, s: f }) => {
             const mt = f.my + f.n * s.drop;
             if (mt > mPos.value) mPos = { value: mt, source: { combo: set.name, x } };
             if (-mt > mNeg.value) mNeg = { value: -mt, source: { combo: set.name, x } };
             if (Math.abs(f.vz) > vu.value) vu = { value: Math.abs(f.vz), source: { combo: set.name, x } };
-            if (mt < -1e-6) neg.add(Math.round(x * 1000) / 1000);
-          }
+            return { x, m: mt };
+          }));
         }
-        const xs = [...neg].sort((a, b) => a - b), hog: Array<[number, number]> = [];
-        for (const x of xs) { const last = hog[hog.length - 1]; if (last && x - last[1] < 0.3) last[1] = x; else hog.push([x, x]); }
+        const hog = hogZones(read);
         lines.push({ length, supports, hog });
         const cuts = [0, ...supports.filter((x) => x > TOL && x < length - TOL), length];
         for (let i = 0; i + 1 < cuts.length; i++) {

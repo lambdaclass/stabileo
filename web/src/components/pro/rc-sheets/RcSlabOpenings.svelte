@@ -9,7 +9,7 @@
   const W = 380, PAD = 18, HMAX = 260;
   const k = $derived(Math.min((W - 2 * PAD) / Math.max(b.x1 - b.x0, 0.1), HMAX / Math.max(b.y1 - b.y0, 0.1)));
   const X = (x: number) => PAD + (x - b.x0) * k, Y = (y: number) => PAD + (b.y1 - y) * k;
-  const holes = $derived(row.demand.openings ?? []);
+  const holes = $derived((row.demand.openings ?? []).filter((h) => h.length >= 3));
   const box = (h: ReadonlyArray<{ x: number; y: number }>) => ({ x0: Math.min(...h.map((p) => p.x)), x1: Math.max(...h.map((p) => p.x)), y0: Math.min(...h.map((p) => p.y)), y1: Math.max(...h.map((p) => p.y)) });
 </script>
 

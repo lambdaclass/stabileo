@@ -18233,5 +18233,6 @@ const pt: Translations = {
   "ai.sum.bld.stairs.other": "{n} escadas",
   "ai.attach.buttonDxf": "Anexar imagens de plantas ou um desenho DXF",
   "planDraw.wallStoreysLeft": "A parede ficou de fora de {n} pavimento(s): {why}",
+  "rcSheets.bbs.kind.couplingDiagonal": "Barra diagonal de viga de acoplamento",
 };
 export default pt;

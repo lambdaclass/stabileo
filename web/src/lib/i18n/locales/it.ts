@@ -18142,6 +18142,7 @@ const it: Translations = {
   "ai.sum.bld.stairs.other": "{n} scale",
   "ai.attach.buttonDxf": "Allega immagini di piante o un disegno DXF",
   "planDraw.wallStoreysLeft": "La parete non è stata posata su {n} piano/i: {why}",
+  "rcSheets.bbs.kind.couplingDiagonal": "Barra diagonale di trave di accoppiamento",
 };
 
 export default it;

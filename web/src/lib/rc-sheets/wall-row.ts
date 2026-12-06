@@ -1,5 +1,5 @@
 import type { WallOpeningBox } from './wall-openings';
-import type { OpeningBars } from './wall-openings-row';
+import type { CouplingDiagonal, OpeningBars } from './wall-openings-row';
 import type { BeamRow } from './beam-row';
 import { checkWallInPlaneShear, wallConcreteShear, maxWallSpacing, minimumWallRatios, minimumWallThickness, PHI_WALL_SHEAR } from './wall-design';
 import { wallBoundaryFits, wallEndStrips, wallInPlane, wallOutOfPlane } from './wall-member';
@@ -44,6 +44,8 @@ export interface WallDemand {
   openings?: WallOpeningBox[];
   /** The storey those openings are measured on, whole, m: a pier is a stretch of it. */
   storey?: { length: number; height: number };
+  /** The storey's clear height a pier stands in, m: its unsupported height, whatever openings bound it. */
+  unsupported?: number;
   /** The lintels over them, each read at the openings' edges. */
   lintels?: LintelDemand[];
   /** A pier the openings leave: of which storey, at which cut up from its base (m), and its place along it. */
@@ -96,7 +98,7 @@ export interface WallRow {
   /** Chapter 18, where the sheets apply it. */
   seismic?: WallSeismic;
   /** The lintels over its openings, each designed as the beam it spans as (`lintel-demand.ts`). */
-  lintels?: BeamRow[];
+  lintels?: Array<BeamRow & { diagonal?: CouplingDiagonal }>;
   /** The bars round its openings (`wall-openings-row.ts`). */
   openingBars?: OpeningBars;
   /** The storeys of the same wall below and above it, by key (`wallStacks`): its verticals lap into the one above. */
@@ -215,7 +217,7 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
   const proposed = a;
   const ad = adopted ?? proposed;
   const ev = adopted ? evaluate(d, c, ad) : e;
-  const tMin = minimumWallThickness(d.height, d.length, EDITION).thickness;
+  const tMin = minimumWallThickness(d.unsupported ?? d.height, d.length, EDITION).thickness;
   const worst = (xs: number[]) => xs.reduce((w, x, i) => (x > xs[w]! ? i : w), 0);
   const ipm = worst(ev.pm), iout = worst(ev.out), ish = worst(ev.shear);
   const gov = wallShearGoverning(d.combos, ev.shear, ev.phiVn);
