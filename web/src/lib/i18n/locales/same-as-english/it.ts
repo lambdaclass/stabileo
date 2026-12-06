@@ -390,6 +390,7 @@ export const SAME_AS_ENGLISH: readonly string[] = withA360Same([
   "cat.region.AR",
   "cat.region.IN",
   'steelSheet.bracing.lb',
+  'steelSheet.dd.weldL',
   'steelSheet.deflection.read',
   'steelSheet.deflection.limit',
   'steelSheet.deflection.ratio',

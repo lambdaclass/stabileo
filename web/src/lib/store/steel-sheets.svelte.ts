@@ -7,7 +7,7 @@ import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
 import { regulationsStore } from './regulations.svelte';
 import { verificationStore } from './verification.svelte';
-import { designData, patchOwnDesignData } from './design-data';
+import { designData, patchOwnDesignData, setDesignData, storedDesignData } from './design-data';
 import { stationDemandBasis } from './active-results';
 import { runGlobalSolve } from '../engine/live-calc';
 import { writeProfile } from './steel-optimise.svelte';
@@ -23,6 +23,8 @@ import { familyByWeight } from '../engine/steel/profile-optimise';
 import { isEngineError, isEngineUnavailable } from '../engine/engine-unavailable';
 import { bracingWrites, pieceRuns, type BracingPatch } from '../steel-sheets/bracing';
 import type { ProfileFamily, SteelProfile } from '../data/steel-profiles';
+import type { SteelTypicals, TypicalAngles, TypicalConnection } from '../engine/steel/typical-ends';
+import type { SteelRole } from '../steel-sheets/groups';
 
 const FROM_FOREIGN: Record<string, SteelSheetCode> = { cirsoc: 'cirsoc301-2018', aisc360: 'aisc360-22', ec3: 'en1993-1-1', 'ec3-uk': 'en1993-1-1' };
 const FROM_FAMILY: Record<string, SteelSheetCode> = { cirsoc: 'cirsoc301-2018', eurocode: 'en1993-1-1', 'aci-aisc': 'aisc360-22' };
@@ -52,7 +54,16 @@ export function cutSettings(): CutSettings {
 /** What the project asks of a proposed profile besides passing: a target ratio and a depth limit (mm). */
 export function proposalCriteria(): ProposalCriteria {
   const c = designData().steelSheets?.criteria;
-  return { ...(c?.target !== undefined ? { target: c.target } : {}), ...(c?.maxDepth !== undefined ? { maxDepth: c.maxDepth } : {}) };
+  return { ...(c?.target !== undefined ? { target: c.target } : {}), ...(c?.maxDepth !== undefined ? { maxDepth: c.maxDepth } : {}), builtUp: (c?.builtUp ?? true) && !!designData().steelSheets?.angles?.connectors, gapMm: c?.gapMm ?? DEFAULT_GAP_MM };
+}
+
+/** The gusset a proposed pair of profiles is set apart by, mm, while the project states none. */
+export const DEFAULT_GAP_MM = 10;
+
+/** The project's typical joints (`engine/steel/typical-ends.ts`). */
+export function steelTypicals(): SteelTypicals {
+  const d = designData().steelSheets;
+  return { ...(d?.connections ? { connections: d.connections } : {}), ...(d?.angles ? { angles: d.angles } : {}) };
 }
 
 /** How the project unifies its profiles (`steel-sheets/unify.ts`). */
@@ -60,7 +71,10 @@ export function unifyCriteria(): UnifyCriteria {
   return { ...DEFAULT_UNIFY, ...designData().steelSheets?.unify };
 }
 
-export function setCutSettings(patch: { waste?: number; stock?: number }): void {
+/** How the order to the mill is rounded up per profile, kg; 0 leaves it as the bars come. */
+export const orderRounding = (): number => designData().steelSheets?.cut?.round ?? 0;
+
+export function setCutSettings(patch: { waste?: number; stock?: number; round?: number }): void {
   const d = designData().steelSheets;
   patchOwnDesignData({ steelSheets: { ...d, cut: { ...d?.cut, ...patch } } });
 }
@@ -88,17 +102,13 @@ function drawn(): Promise<void> {
   });
 }
 
-/** How long the proposals work at a time where the browser cannot say how idle it is, ms. */
-const SLICE_MS = 8;
+/** How long the background readings (proposals, candidates, the unified plan) work between two frames, ms. */
+const SLICE_MS = 16;
 
-/**
- * The next stretch the page is idle, and until when the proposals may work in it: the browser's
- * idle callback where there is one, so the search never takes time the user is using.
- */
-function nextIdle(): Promise<number> {
-  const ric = (globalThis as { requestIdleCallback?: (cb: (d: { timeRemaining(): number }) => void, o?: { timeout: number }) => number }).requestIdleCallback;
-  if (!ric) return new Promise((r) => setTimeout(() => r(performance.now() + SLICE_MS), 0));
-  return new Promise((r) => ric((d) => r(performance.now() + Math.max(1, d.timeRemaining())), { timeout: 500 }));
+/** The next slice the background readings may work in, and until when: a fixed stretch after the page has drawn, so they keep pace while the 3D view draws every frame. */
+async function nextSlice(): Promise<number> {
+  await drawn();
+  return performance.now() + SLICE_MS;
 }
 
 /**
@@ -144,7 +154,7 @@ function createSteelSheets() {
     try {
       let r: IteratorResult<UnifyProgress, UnifyPlan> | null = null;
       while (!r?.done) {
-        const until = await nextIdle();
+        const until = await nextSlice();
         if (run !== unifyRun || !fresh() || !readable()) { if (run === unifyRun) unify = null; return; }
         do r = it.next(); while (!r.done && performance.now() < until);
         if (!r.done) unify = { sheet: of, plan: null, progress: r.value };
@@ -181,7 +191,7 @@ function createSteelSheets() {
     const order = nearestFirst(familyByWeight(group.profile!.family as ProfileFamily), group.profile!.name);
     reading = true;
     try {
-      await nextIdle();
+      await nextSlice();
       if (!live()) return;
       const g = checkerFor(of.code).prepare(worstFirst(group));
       for (const p of order) {
@@ -191,7 +201,7 @@ function createSteelSheets() {
         else {
           let acc: Trial | null = null, from = 0, unread = false;
           while (from < g.size && !unread && !(acc && acc.ratio > 1)) {
-            const until = await nextIdle();
+            const until = await nextSlice();
             if (!live()) return;
             do {
               const t = g.run(p, from, from + PICK_CHUNK);
@@ -231,8 +241,8 @@ function createSteelSheets() {
         const it = proposalSteps(code, g, criteria);
         let r: IteratorResult<void, Proposal | null> | null = null;
         while (!r?.done) {
-          let until = await nextIdle();
-          while (reading && run === proposalRun) until = await nextIdle();
+          let until = await nextSlice();
+          while (reading && run === proposalRun) until = await nextSlice();
           if (run !== proposalRun) return;
           if (!fresh() || !readable()) { proposing = null; return; }
           do r = it.next(); while (!r.done && performance.now() < until);
@@ -336,7 +346,7 @@ function createSteelSheets() {
   /** The analysis on screen can still be read: solved, every combination the design reads in and solved, none a magnitude only. */
   const readable = () => !!resultsStore.results3D && !stationDemandBasis().withheld;
   // Deflection limits are edited on the views channel, which leaves modelVersion alone.
-  const limitsNow = () => JSON.stringify(modelStore.deflectionLimits ?? null);
+  const limitsNow = () => JSON.stringify([modelStore.deflectionLimits ?? null, steelTypicals()]);
   const fresh = () => stamp !== null && stamp.epoch === modelStore.loadEpoch && stamp.version === modelStore.modelVersion && stamp.solve === verificationStore.solveGeneration && stamp.limits === limitsNow() && sheet?.code === steelSheetCode();
   const stampNow = () => { stamp = { epoch: modelStore.loadEpoch, version: modelStore.modelVersion, solve: verificationStore.solveGeneration, limits: limitsNow() }; };
 
@@ -498,8 +508,26 @@ function createSteelSheets() {
       });
     },
 
+    /**
+     * Declare a role's typical end connection, or how the project's angles are loaded, as one undo
+     * step; null clears it. The analysis does not read it: a sheet that was current is read again at
+     * once on the same results.
+     */
+    setTypical(patch: { role: SteelRole; connection: TypicalConnection | null } | { angles: TypicalAngles | null }): Promise<void> {
+      const current = sheet !== null && fresh() && readable();
+      const d = { ...storedDesignData().steelSheets };
+      if ('role' in patch) {
+        const connections = { ...d.connections };
+        if (patch.connection) connections[patch.role] = patch.connection; else delete connections[patch.role];
+        d.connections = Object.keys(connections).length ? connections : undefined;
+      } else d.angles = patch.angles ?? undefined;
+      setDesignData({ ...storedDesignData(), steelSheets: d });
+      if (current) return this.verify();
+      return Promise.resolve();
+    },
+
     /** Change what a proposal must meet, and read the proposals again against the sheet on screen. */
-    setCriteria(patch: { target?: number; maxDepth?: number }): void {
+    setCriteria(patch: { target?: number; maxDepth?: number; builtUp?: boolean; gapMm?: number }): void {
       const d = designData().steelSheets;
       const next = { ...d?.criteria, ...patch };
       if (patch.maxDepth !== undefined && !(patch.maxDepth > 0)) delete next.maxDepth;

@@ -3,6 +3,7 @@
  * fabricated in (`pieces.ts`) and by the design groups that share a profile, each read by its
  * worst member.
  */
+import { pairOfSection } from './built-up';
 import { modelStore } from '../store/model.svelte';
 import { catalogueProfileOf } from '../store/steel-optimise.svelte';
 import { isDesignedMember } from '../engine/design/behaviour-demands';
@@ -106,7 +107,7 @@ export function groupOf(g: SteelGroup, members: SheetMember[]): SheetGroup {
     ratio: members.reduce<number | null>((r, m) => (m.ratio === null ? r : Math.max(r ?? 0, m.ratio)), null),
     verdict: governing?.verdict ?? 'skipped',
     sectionName: section?.name ?? '—',
-    profile: catalogueProfileOf(section),
+    profile: catalogueProfileOf(section) ?? pairOfSection(section),
     mixed: sections.size > 1,
   };
 }
@@ -117,7 +118,7 @@ const worst = (members: readonly SheetMember[]) => members.reduce<SheetMember | 
 /** kg/m of a section in a grade: the catalogue's figure when it is a catalogue profile. */
 export function kgPerMetre(sectionId: number, materialId: number): number {
   const s = modelStore.sections.get(sectionId);
-  const p = catalogueProfileOf(s);
+  const p = catalogueProfileOf(s) ?? pairOfSection(s);
   if (p) return p.weight;
   const rho = (modelStore.materials.get(materialId) as { rho?: number } | undefined)?.rho ?? 77;
   return ((s?.a ?? 0) * rho * 1000) / 9.80665;
@@ -140,7 +141,7 @@ function pieceOf(p: SteelPiece, verdicts: ReadonlyMap<number, SheetMember>, leng
     verdict: governing?.verdict ?? 'skipped',
     sectionName: section?.name ?? '—',
     gradeName: modelStore.materials.get(p.materialId)?.name ?? '—',
-    profile: catalogueProfileOf(section),
+    profile: catalogueProfileOf(section) ?? pairOfSection(section),
     kgPerM: kgPerMetre(p.sectionId, p.materialId),
     paintPerM: section ? paintPerMetre(section) : null,
     ...(() => {

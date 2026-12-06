@@ -1,5 +1,5 @@
 import { modelStore } from '../store/model.svelte';
-import { cutSettings, steelSheets } from '../store/steel-sheets.svelte';
+import { cutSettings, orderRounding, steelSheets } from '../store/steel-sheets.svelte';
 import { cutList } from './cut-list';
 import { cutPiecesOf, steelSheetsWorkbook } from './export';
 import { codeValidated } from './maturity';
@@ -16,6 +16,6 @@ export async function downloadSteelWorkbook(t: (k: string) => string): Promise<b
   const name = (modelStore.model.name || 'stabileo').replace(/[^\w.-]+/g, '-');
   return exportToExcel({
     filename: `${name}-${t('steelSheet.fileName')}.xlsx`, onlyExtras: true, provenance: false,
-    extraSheets: steelSheetsWorkbook(sheet.pieces, steelSheets.proposals, list, settings, t, state),
+    extraSheets: steelSheetsWorkbook(sheet.pieces, steelSheets.proposals, list, { ...settings, round: orderRounding() }, t, state),
   });
 }

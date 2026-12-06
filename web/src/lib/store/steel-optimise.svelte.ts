@@ -1,3 +1,5 @@
+import { isPair } from '../steel-sheets/built-up';
+import { toSectionFields } from '../section/section-choice';
 import { completeResultDemands } from '../engine/result-demand-gate';
 /**
  * Lightest passing steel profiles: propose against the analysis on hand, write them to the
@@ -22,6 +24,7 @@ import { designCombinationsWithheld, stationDemandBasis } from './active-results
 import { computeStationDemands, steelDemandOf, steelMemberLengths, steelSegmentDiagram } from '../engine/verification-service';
 import { steelLengths } from '../engine/steel/flange-bracing';
 import { memberEndsFor } from '../engine/steel/tension-connection';
+import { withTypicalAngle, withTypicalEnds } from '../engine/steel/typical-ends';
 import { lightestPassing, seriesVerdicts, verdictFor, type OptimiseMember, type OptimiseResult, type CandidateVerdict, type OptimiseCriteria } from '../engine/steel/profile-optimise';
 import { deflectionChecks } from './serviceability';
 import { caseSumRefusalText, type CaseSumRefusal } from './case-sum';
@@ -139,8 +142,8 @@ export function membersFor(ids: readonly number[]): { members: OptimiseMember[];
       demand: maskAxialDemand(steelDemandOf(ef, demands.get(id), stations.get(id)), e.behaviour),
       // The same lengths, bracing, end connections and angle data the check reads
       // (`steelMemberLengths`); the end connections are resolved per candidate section (D.3).
-      lengths: steelMemberLengths(e, len ? { L: len.L, Lb: len.Lb, freeEnd: len.freeEnd, flanges: len.flanges } : { L: ef.length, Lb: ef.length },
-        memberEndsFor(id, modelStore.model as never, len?.chain)),
+      lengths: steelMemberLengths(withTypicalAngle(e, modelStore.model as never, len?.L ?? ef.length), len ? { L: len.L, Lb: len.Lb, freeEnd: len.freeEnd, flanges: len.flanges } : { L: ef.length, Lb: ef.length },
+        withTypicalEnds(id, memberEndsFor(id, modelStore.model as never, len?.chain), modelStore.model as never)),
       // Cb reads the whole unbraced segment, which on a chained member spans sibling elements.
       segment: steelSegmentDiagram(id, len, stations, md as never),
     });
@@ -210,6 +213,10 @@ function groups(scope: OptimiseScope, ids?: readonly number[]) {
  */
 /** The fields a catalogue profile is written to a section with. */
 export function profileFields(p: SteelProfile) {
+  if (isPair(p)) {
+    const f = toSectionFields({ kind: 'standard', spec: { profileName: p.pair.part, arrangement: 'doubleBack', gapMm: p.pair.gapMm, rotationDeg: 0 } }, 0)!;
+    return { name: f.name!, profileFamily: p.family, a: f.a, iy: f.iy, iz: f.iz, j: f.j, b: f.b, h: f.h, shape: undefined, tw: undefined, tf: undefined, t: undefined, composition: f.composition };
+  }
   const full = profileToSectionFull(p);
   return { name: p.name, profileFamily: p.family, a: full.a, iy: full.iy, iz: full.iz, j: full.j, b: full.b, h: full.h, shape: full.shape, tw: full.tw, tf: full.tf, t: full.t };
 }
@@ -222,7 +229,7 @@ const candidates = new Map<string, Section>();
  * never another section's geometry with the profile's numbers on top.
  */
 export function candidateSection(p: SteelProfile, rotation = 0): Section {
-  const key = `${p.family}|${p.name}|${rotation}`;
+  const key = `${p.family}|${p.name}|${rotation}|${isPair(p) ? p.pair.gapMm : ''}`;
   let s = candidates.get(key);
   if (!s) {
     s = resolveOnCreate({ id: -1, ...profileFields(p), rotation } as Section);
