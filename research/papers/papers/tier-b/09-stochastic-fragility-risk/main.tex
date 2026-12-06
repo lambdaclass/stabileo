@@ -1,0 +1,80 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[margin=0.68in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{microtype}
+
+\newtheorem{theorem}{Theorem}
+
+\title{\Large\bfseries Certified Probabilistic Collapse Risk Above $B^*$: Non-Asymptotic Weighted-$\chi^2$ and Sub-Gaussian Fragility Envelopes in Lean~4}
+\author{Federico Carrone$^{1,2}$, Bautista Chesta$^{1,2}$, and Diego Kingston$^{1,2}$\\
+\small $^{1}$Facultad de Ingenier\'{i}a, Universidad de Buenos Aires, Buenos Aires, Argentina \quad $^{2}$Stabileo}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Deterministic energy barriers $B^*$ proven in Lean~4 certify exact zero collapse probability whenever modeled ground-motion or gust energy satisfies $\mathrm{IM}(\omega) < B^*$, yet risk-targeted design codes (ASCE~7, FEMA~P695, ASCE~43) operate on probabilistic collapse rates above $B^*$. Standard practice relies on smooth lognormal fragility curves fitted to Incremental Dynamic Analysis (IDA), which assign nonzero probability below $B^*$ and can underpredict narrowband resonance collapse above $B^*$. We present a machine-checked finite-dimensional measure-theoretic concentration library in Lean~4 (\texttt{StochasticFragility}, 35 kernel-audited core theorems, zero \texttt{sorry}, strictly \texttt{[Classical.choice, Quot.sound, propext]}), formalizing the finite-mode weighted-$\chi^2$ / Laurent--Massart setting while leaving the infinite-dimensional continuous-time It\^o--Freidlin--Wentzell problem open. Starting from Mathlib's \texttt{Measure}, \texttt{mul\_meas\_ge\_le\_lintegral₀}, and \texttt{gaussianReal 0 1}, we derive the exact Karhunen--Lo\`eve / Fourier Parseval chi-square MGF, define the Cram\'er rate function $\Psi(r) := r - 1 - \ln r$ (\texttt{rateFunction}, reserving $\Phi(z)$ exclusively for the standard normal CDF), and prove the exact non-asymptotic spectral-bandwidth fragility envelope $\mathbb{P}(\mathrm{Fail}) \le \exp(-\frac{N_{\mathrm{eff}}}{2}\Psi(r))$ for $r = B^*/\mu_E > 1$ and $N_{\mathrm{eff}} = (\sum_k \sigma_k^2)/\sigma_{\max}^2 \in [1, m]$, alongside a first-principles Lean~4 proof of the Laurent--Massart quadratic tail bound. Shrinking bandwidth from $N_2$ to $N_1 < N_2$ at equal mean Arias intensity amplifies the \emph{certified Chernoff collapse-probability upper bound} by $\exp(\frac{N_2 - N_1}{2}\Psi(r)) > 1$. Coupling this envelope to disjoint marked-event Poisson hazard tiers yields certified 50-year collapse-rate upper bounds, closed-form sufficient barriers $B^*_{\min}$ for ASCE~7 targets, and an algebraic aftershock upper-bound sensitivity law under quadratic barrier contraction $B^*_{\mathrm{after}} = (1 - \delta)^2 B_0^*$. We further prove from Mathlib's \texttt{gaussianReal 0 1} CDF $\Phi(z)$ that smooth lognormal fragilities assign strictly positive spurious risk mass inside $(0, B^*)$, and pair Lean's algebraic single-mode point inequality with a common-probability-space comparison integrating $\mathbb{E}_E[F_{\mathrm{LN}}(E)]$ against exact energy-exceedance tails and empirical nonlinear RK4 collapse frequencies. Across 149 real recorded historical earthquakes (21 events), 50,000-sample spectral Monte Carlo sweeps (0/52 violations), and 57,000 idealized nonlinear RK4 ODE runs (0/57,000 sub-barrier violations), near-fault pulses exhibit $2.49\times$ narrower $D_{5\text{--}95}$ time--bandwidth proxy than subduction records ($1.93\times$ event-clustered), smooth lognormal fits place 3.05\%--15.26\% of modeled annual risk inside $[0, B^*)$, and on an 8-story RC shear wall under strong resonant excitation ($\mu_{I_A} = 40 B^*$), actual RK4 collapse hits 80.13\% vs.\ 36.57\% predicted by the common-space integrated broadband lognormal curve ($2.19\times$ underprediction).
+\end{abstract}
+
+\section{Introduction}
+Performance-based seismic and wind codes~\cite{asce7_22,asce43_19,luco2007} regulate structural safety via lifetime collapse probabilities---1\% in 50 years for ASCE~7 Risk Category~II ($\lambda_{\mathrm{col}} \le 2.01 \times 10^{-4}\,\mathrm{yr}^{-1}$), 0.1\% in 50 years for Category~IV ($\lambda_{\mathrm{col}} \le 2.00 \times 10^{-5}\,\mathrm{yr}^{-1}$), and $10^{-4}\,\mathrm{yr}^{-1}$ for nuclear facilities. Standard risk assessments~\cite{fema_p695,cornell2002,baker2015} fit smooth lognormal fragility functions $F_{\mathrm{LN}}(x) = \Phi(\ln(x/\theta_m)/\beta)$ to finite Incremental Dynamic Analysis (IDA) suites~\cite{vamvatsikos2002}, where $\Phi(z)$ denotes the standard normal CDF throughout. Prior papers in this repository certified deterministic $L^2$ Arias energy barriers $B^* > 0$~\cite{drenick1970,arias1970} guaranteeing $\mathrm{Fail} \subseteq \{\omega \mid B^* \le \mathrm{IM}(\omega)\}$ and therefore exact zero sub-barrier mass. Here we formalize the finite-dimensional weighted-$\chi^2$ / Laurent--Massart probability theory in Lean~4 (\texttt{StochasticFragility}, 35 audited theorems) that converts deterministic barriers $B^*$ into non-asymptotic probabilistic fragility envelopes, spectral-bandwidth upper-bound sensitivity laws, and certified marked-Poisson annual risk bounds, while leaving the continuous-time infinite-dimensional It\^o--Freidlin--Wentzell problem open for future work.
+
+\section{Measure-Theoretic Chernoff Core and Spectral-Bandwidth Envelopes}
+In \texttt{StochasticFragility/ChernoffCore.lean} (9 theorems), \texttt{deterministic\_exclusion\_zero\_tail} certifies $\mu(\mathrm{Fail} \cap \{\mathrm{IM} < B^*\}) = 0$ and $\mu(\mathrm{Fail}) \le \mu(\{\mathrm{IM} \ge B^*\})$. Directly from Mathlib's \texttt{mul\_meas\_ge\_le\_lintegral₀} and Bochner integration, \texttt{ennreal\_exponential\_markov\_collapse\_bound} and \texttt{exponential\_markov\_collapse\_bound} establish
+\begin{equation}
+(\mu\,\mathrm{Fail}).\mathrm{toReal} \le e^{-t B^*} \int_\Omega e^{t\,\mathrm{IM}(\omega)}\,d\mu(\omega) \quad (\forall t > 0).
+\end{equation}
+For an $L^2$-orthonormal Karhunen--Lo\`eve / Fourier stochastic process $u(t,\omega) = \sum_{k=1}^m \sigma_k Z_k(\omega)\phi_k(t)$ with independent standard Gaussian modes $Z_k \sim \mathcal{N}(0,1)$, Parseval's identity gives total energy $E(\omega) = \sum_{k=1}^m \sigma_k^2 Z_k(\omega)^2$ with mean $\mu_E = \sum_{k=1}^m \sigma_k^2$ and variance proxy $v = \sum_{k=1}^m \sigma_k^4$. Proving monotonicity of $u \mapsto -\ln(1-u)/u$ on $(0,1)$ (\texttt{neg\_log\_one\_sub\_div\_mono}) yields the sharp cumulant bound (\texttt{weighted\_chi\_square\_mgf\_log\_bound}):
+\begin{equation}
+\sum_{k=1}^m \!\left(-\tfrac{1}{2}\ln(1 - 2t\sigma_k^2)\right) \le -\frac{N_{\mathrm{eff}}}{2}\ln(1 - 2t\sigma_{\max}^2),
+\end{equation}
+where $N_{\mathrm{eff}} := \mu_E / \sigma_{\max}^2$.
+
+\begin{theorem}[Non-Asymptotic Spectral-Bandwidth Fragility \& Laurent--Massart Bounds]
+In \texttt{SpectralBandwidth.lean} (11 theorems), let $\Psi(r) := r - 1 - \ln r > 0$ (\texttt{rateFunction}) for $r > 1$, obeying $\Psi(r) \ge (r-1)^2/(2r)$ (\texttt{rate\_function\_quadratic\_lower\_bound}). Optimizing at $t^* = (1 - \mu_E/B^*)/(2\sigma_{\max}^2)$ certifies for every $B^* > \mu_E$ (\texttt{broadband\_collapse\_probability\_upper\_bound}):
+\begin{equation}
+\mathbb{P}(\mathrm{Fail}) \le \exp\!\left(-\frac{N_{\mathrm{eff}}}{2}\Psi(r)\right), \qquad r = \frac{B^*}{\mu_E} > 1,
+\end{equation}
+and the exact Laurent--Massart~\cite{laurent2000} inverted bound $\mathbb{P}(\mathrm{Fail}) \le \exp(-x^*(B^*))$ with $x^*(B^*) = (\sqrt{v + 2\sigma_{\max}^2(B^* - \mu_E)} - \sqrt{v})^2 / (4\sigma_{\max}^4)$. Furthermore, $1 \le N_{\mathrm{eff}} \le N_{\mathrm{PR}} \le m$, and shrinking bandwidth from $N_2$ to $N_1 < N_2$ at equal mean energy amplifies the certified Chernoff collapse-probability upper bound by $\exp(\frac{N_2-N_1}{2}\Psi(r)) > 1$.
+\end{theorem}
+
+\section{Annual Risk, Aftershocks, and Common-Space Lognormal Audit}
+In \texttt{AnnualRiskAndCodes.lean} (9 theorems), modeling event arrivals as a stationary homogeneous marked Poisson process with disjoint sub-barrier tier rates $\lambda_j$ and super-barrier rate $\lambda_{\mathrm{ext}}$, \texttt{certified\_annual\_collapse\_rate\_bound} and \texttt{fifty\_year\_collapse\_risk\_bound} certify
+\begin{equation}
+\lambda_{\mathrm{col}} \le \lambda_{\mathrm{ext}} + \sum_{j=1}^K \lambda_j \exp\!\left(-\frac{N_{\mathrm{eff},j}}{2}\Psi\!\left(\frac{B^*}{\mu_{E,j}}\right)\right), \quad P_T \le 1 - e^{-T\lambda_{\mathrm{col}}}.
+\end{equation}
+Setting $\kappa := (2/N_{\mathrm{eff}})\ln(\lambda_0/\lambda_{\mathrm{target}})$, any barrier $B^* \ge \mu_E(1 + \kappa + \sqrt{\kappa^2 + 2\kappa})$ certifies $P_T \le P_{\mathrm{target}}$. Coupling to Junction~E's post-mainshock $P\text{--}\Delta$ contraction $B^*_{\mathrm{after}} = (1 - \delta)^2 B_0^*$ ($\delta = \theta x_{p1}$)~\cite{bernal1987,ruizgarcia2012,carrone2026unified} proves exact Chernoff upper-bound inflation $\exp(\frac{N_{\mathrm{eff}}}{2}[r_0(1-(1-\delta)^2) + 2\ln(1-\delta)]) > 1$, the supercritical flip $\delta \ge 1 - 1/\sqrt{r_0}$, and self-centering invariance ($x_{p1} = 0$).
+
+In \texttt{LognormalBreakdown.lean} (6 theorems), defining $\Phi(z)$ (\texttt{stdNormalCDF}) directly from \texttt{gaussianReal 0 1}, smooth lognormal fragility $F_{\mathrm{LN}}(x) > 0$ assigns strictly positive spurious risk mass inside $(0, B^*)$ where true failure mass is $0$. Lean's \texttt{broadband\_lognormal\_underestimates\_narrowband\_pulse} proves the algebraic point inequality $F_{\mathrm{LN}}(\mu_E) < \frac{1}{2}\mathbb{P}(E \ge B^*)$ for $E = \mu_E Z^2$; for a fair common-probability-space comparison, Table~\ref{tab:fema} integrates $\mathbb{E}_E[F_{\mathrm{LN}}(E)]$ over the exact same random intensity law $E$ alongside direct comparisons to empirical nonlinear RK4 collapse frequencies.
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\caption{Empirical audit across 149 real historical earthquakes: FEMA~P695 smooth lognormal fits ($\beta_{\mathrm{tot}} = \sqrt{\beta_{\mathrm{RTR}}^2 + 0.45^2}$) assign spurious sub-barrier risk inside $[0, B^*)$ and are compared on a common probability space $\mathbb{E}_E[F_{\mathrm{LN}}(E)]$ against single-mode $\chi^2_1$ energy exceedance $\mathbb{P}(E \ge B^*) = 0.15730$ at $r = B^*/\mu_E = 2$ (alongside Lean's algebraic point ratio $\mathbb{P}(E \ge B^*)/F_{\mathrm{LN}}(\mu_E)$).}
+\label{tab:fema}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Archetype (149 Real Earthquakes) & $B^*$ (m/s) & $\hat{\theta}_m$ (m/s) & $\hat{\beta}_{\mathrm{tot}}$ & Mass $< B^*$ & $\mathbb{E}[F_{\mathrm{LN}}(E)]$ & Common $\chi^2_1$ & Pt.\ Thm.\ 35 \\
+\midrule
+8-Story Soft-Story Frame & 0.00316 & 0.455 & 1.27 & 0.01\% & $7.36\times 10^{-5}$ & $2.14\times 10^3\times$ & $3.87\times 10^4\times$ \\
+4-Story Steel MRF & 0.03169 & 4.986 & 1.31 & 0.38\% & $7.98\times 10^{-5}$ & $1.97\times 10^3\times$ & $2.92\times 10^4\times$ \\
+8-Story Rocking Spine & 0.04252 & 6.749 & 1.36 & 0.86\% & $1.23\times 10^{-4}$ & $1.28\times 10^3\times$ & $1.29\times 10^4\times$ \\
+8-Story PT Rocking Spine & 0.04252 & 12.794 & 1.35 & 0.23\% & $2.05\times 10^{-5}$ & $7.68\times 10^3\times$ & $1.51\times 10^5\times$ \\
+Soft-Story $P\text{--}\Delta$ Frame & 0.03728 & 2.667 & 1.34 & 2.20\% & $6.65\times 10^{-4}$ & $2.37\times 10^2\times$ & $1.42\times 10^3\times$ \\
+8-Story RC Shear Wall & 0.11266 & 6.554 & 1.26 & 3.05\% & $6.62\times 10^{-4}$ & $2.38\times 10^2\times$ & $1.88\times 10^3\times$ \\
+PT Self-Centering Wall & 0.28403 & 7.902 & 1.27 & \textbf{11.29\%} & $3.19\times 10^{-3}$ & $4.93\times 10^1\times$ & $2.01\times 10^2\times$ \\
+Tall Rocking Bridge Pier & 0.31102 & 71.365 & 1.65 & \textbf{10.27\%} & $3.44\times 10^{-4}$ & $4.57\times 10^2\times$ & $1.60\times 10^3\times$ \\
+Hospital FPS Base Isolator & 0.34914 & 18.955 & 1.46 & \textbf{15.26\%} & $2.02\times 10^{-3}$ & $7.79\times 10^1\times$ & $2.40\times 10^2\times$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{Empirical Validation on 149 Real Earthquakes and 57,000 RK4 Runs}
+Auditing all 149 horizontal strong-motion records from 21 historical earthquakes~\cite{paolucci2011} (zero synthetics; single-record FFT powers $|A_k|^2$ as descriptive sample proxies for ensemble variances $\sigma_k^2$) yields 0/149 violations of $1 \le N_{\mathrm{eff}} \le N_{\mathrm{PR}} \le m$. Near-fault pulses ($n=88$, 15 events) exhibit $D_{5\text{--}95}$ record median $N_{\mathrm{eff}} = 12.36$ (event-clustered median $12.37$, min $2.69$ at 2016 Norcia) vs.\ subduction ($n=27$, 6 events) record median $30.75$ ($2.49\times$ broader; event-clustered $23.92$, $1.93\times$ broader), amplifying the certified Chernoff upper bound by $3,980\times$--$1.39 \times 10^5\times$ at $r = 3$ ($182\times$ event-clustered); under a common fixed $20\,\mathrm{s}$ window ($\Delta f = 0.05\,\mathrm{Hz}$), discrete bin counts equalize ($19.4$ vs.\ $17.2$ record; $20.3$ vs.\ $18.1$ event), confirming that active strong-motion duration drives subduction's larger time--bandwidth product. Across 50,000-sample Kanai--Tajimi~\cite{kanai1957,tajimi1960} sweeps (0/52 violations), summarizing the spectrum by $N_{\mathrm{eff}}$ alone costs $1.00\times$ (single-mode), $1.03\times$--$1.58\times$ (narrowband basin, $r \in [1.25, 3]$), $1.15\times$--$15.5\times$ (crustal), and $1.66\times$--$96.6\times$ ($r \le 2$, broadband subduction) vs.\ full-spectrum Chernoff. Across 57,000 nonlinear RK4 ODE runs (0/57,000 sub-barrier violations), empirical RC wall collapse at $\mu_{I_A} = 15 B^*$ jumps $8.2\times$ under narrowband vs.\ broadband forcing (6.53\% vs.\ 0.80\%), and at $\mu_{I_A} = 40 B^*$ ($4.51\,\mathrm{m/s} < \hat{\theta}_m = 6.55\,\mathrm{m/s}$) hits 80.13\% vs.\ 36.57\% predicted by common-space integrated broadband lognormal fragility ($2.19\times$ underprediction). On historic doublets ($r_0 = 4$), 1999 \.Izmit $\to$ D\"uzce inflates the certified Chernoff upper bound by $10,662\times$--$52,357\times$ and 2023 Pazarc\i k $\to$ Elbistan hits a 96.3\% upper bound. Under CEUS moderate Arias hazard~\cite{travasarou2003} (475-yr DBE $0.045\,\mathrm{m/s}$), Tall Rocking Piers (0.95\%), Hospital FPS isolators (0.80\%), and high-prestress PT spines (0.09\%) achieve certified ASCE~7 Category~II ($\le 1\%$) and Category~IV ($\le 0.1\%$) upper bounds.
+
+\bibliographystyle{plain}
+\bibliography{refs}
+\end{document}

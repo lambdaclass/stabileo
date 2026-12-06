@@ -73,7 +73,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Les autres avis portent sur le spectre de réponse avec CQC, les modèles plans calculés en 3D avec des moments nodaux, les appuis passés de ressort à rigide, les arcs hors du plan X–Z, les courbes de sol p-y, t-z et q-z, la coque volumique dans les plaques minces et, pour ceux qui utilisent directement le moteur ou son API, l'analyse non linéaire matérielle, les éléments courbes MITC9 et les charges de température sur les barres."
+      "t": "Les autres avis portent sur le spectre de réponse avec CQC, les modèles plans calculés en 3D avec des moments nodaux, les appuis passés de ressort à rigide, les arcs hors du plan X–Z, les courbes de sol p-y, t-z et q-z, la coque volumique dans les plaques minces et, pour ceux qui utilisent directement le moteur ou son API, l'analyse non linéaire matérielle, les éléments courbes MITC9 et les charges de température sur les barres. Revérifier aussi les modèles avec charges thermiques sur barres calculés dans le navigateur avant le 2026-10-07."
     },
     {
       "k": "h",

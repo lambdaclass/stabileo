@@ -1,0 +1,687 @@
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[margin=1in,headheight=22pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[font=small,labelfont=bf,labelsep=period]{caption}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{microtype}
+\usepackage[mathlines]{lineno}
+\PassOptionsToPackage{hyphens}{url}
+\usepackage[colorlinks=true,linkcolor=eesdnavy,citecolor=eesdnavy,urlcolor=eesdnavy]{hyperref}
+
+\definecolor{eesdnavy}{HTML}{1B3A5C}
+\definecolor{eesdamber}{HTML}{9A5508}
+\definecolor{eesdgray}{HTML}{4A5568}
+\definecolor{eesdrule}{HTML}{CBD5E1}
+
+\hypersetup{
+  pdftitle={Mitigating Upper-Story Seismic Collapse Localization in Steel Moment Frames via Sturm-Liouville Legendre Shear Envelopes},
+  pdfauthor={Federico Carrone, Bautista Chesta, and Diego Kingston}
+}
+
+\linespread{1.08}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\itshape\color{eesdgray}Legendre Shear Envelopes for Steel Moment Frames}
+\fancyhead[R]{\footnotesize\color{eesdgray}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{eesdrule}\leaders\hrule height \headrulewidth\hfill}}
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyfoot[C]{\footnotesize\color{eesdgray}\thepage}%
+  \renewcommand{\headrulewidth}{0pt}%
+}
+
+\newtheoremstyle{eesdthm}%
+  {8pt}{8pt}{\itshape}{}{\color{eesdnavy}\bfseries}{.}{0.5em}%
+  {\thmname{#1}\thmnumber{ #2}\thmnote{ (#3)}}
+\newtheoremstyle{eesdrem}%
+  {8pt}{8pt}{\normalfont}{}{\color{eesdamber}\bfseries}{.}{0.5em}%
+  {\thmname{#1}\thmnumber{ #2}\thmnote{ (#3)}}
+
+\theoremstyle{eesdthm}
+\newtheorem{theorem}{Theorem}[section]
+\theoremstyle{eesdrem}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Oup}{\Omega_{\mathrm{upper}}}
+\newcommand{\Oiso}{\Omega_{\mathrm{iso}}}
+\newcommand{\SaGM}{S_a^{\mathrm{GM}}}
+\newcommand{\IDR}{\mathrm{IDR}}
+\newcommand{\ELF}{\mathrm{ELF}}
+\newcommand{\CGL}{\mathrm{CGL}}
+\newcommand{\Eres}{E_{\mathrm{res}}}
+\newcommand{\Fres}{F_{\mathrm{res}}}
+\newcommand{\bRTR}{\beta_{\mathrm{RTR}}}
+\newcommand{\clip}{\operatorname{clip}}
+
+\begin{document}
+\thispagestyle{plain}
+\linenumbers
+
+\begin{center}
+  {\Large\bfseries\color{eesdnavy}
+    Mitigating Upper-Story Seismic Collapse Localization in Steel Moment Frames\\[3pt]
+    via Sturm--Liouville Legendre Shear Envelopes\par}
+  \vspace{10pt}
+  {\normalsize
+    Federico Carrone$^{1,2,*}$, Bautista Chesta$^{1,2}$, and Diego Kingston$^{1,2}$\par}
+  \vspace{5pt}
+  {\small\itshape\color{eesdgray}
+    $^1$Facultad de Ingenier\'ia, Universidad de Buenos Aires, Buenos Aires, Argentina\\
+    $^2$Stabileo\qquad
+    $^*$Corresponding author: \href{mailto:mail@fcarrone.com}{\texttt{mail@fcarrone.com}}\par}
+\end{center}
+
+\par\vspace{8pt}
+{\color{eesdnavy}\hrule height 0.8pt}
+\vspace{8pt}
+
+\noindent{\bfseries\color{eesdnavy}Summary}\quad
+Idealized planar steel Special Moment Frame (SMF) archetypes proportioned by the ASCE/SEI 7-22 Equivalent Lateral Force (ELF) vertical shear profile frequently reach sidesway collapse through upper-story localization driven by higher-mode inertial shear demands. Modeling a first-mode-tapered frame as a parabolic-stiffness shear continuum $k(z)=k_0(1-z^2)$ yields odd-Legendre eigenmodes $P_{2n-1}(z)$ ($\omega_2/\omega_1=\sqrt{6}$, $\omega_3/\omega_1=\sqrt{15}$; $90.23\%$ three-mode effective mass) whose Mode-2 and Mode-3 roof-relative shear leverages reach $4\times$ and $8\times$ in the continuum limit $z\to 1^-$. Combining these exact modes with an empirically weighted spectral envelope defines a closed-form upper-story amplification factor $\Oup(z)$ and its shear-sum-normalized redistribution counterpart $\Oiso(z)$, translating continuum roof limits of $2.33\times$--$2.74\times$ into discrete top-story design multipliers of $1.15\times$--$2.13\times$ across 4--20 stories.
+
+We evaluate the resulting steel--capacity--localization trade-off across six vertical shear laws on 4-, 8-, 12-, and 20-story idealized 3-bay bare-frame SMF research archetypes (omitting the ASCE 7-22 Eq.~12.8-6 base-shear floor, with 20-story bare frames exceeding $\theta_{\max}=0.10$) using 149 real earthquake records (21 events, 1999--2023) under both 5\% Chopra--McKenna modal and committed-tangent Rayleigh damping, independently cross-verified against OpenSeesPy. At 8 stories, pure vertical redistribution ($\Oiso$) \emph{reduces} bare-frame steel by $-1.3\%$ while raising common fixed-period collapse intensity $\SaGM(T_{1,\mathrm{base}})$ by $+24.4\%$ modal ($+35.6\%$ Rayleigh) and cutting upper-half collapse localization from $73.2\%$ to $3.4\%$. Across 4--20 stories, $\Oup$ adds $+1.8\%$--$+4.8\%$ bare-frame steel, raises fixed-period collapse intensity over ELF by $+10.0\%$ (4-story), $+48.1\%$ (8-story), $+18.6\%$ (12-story), and $+38.7\%$ (20-story) under modal damping ($+10.5\%$--$+60.3\%$ Rayleigh), and eliminates governing top-story collapse assignments ($0/149$) across 8--20 stories. Compared directly against the Chao, Goel, and Lee (2007) inelastic shear distribution under the same member-sizing rule, $\Oup$ outperforms CGL clearly at 8 and 12 stories ($+10.5\%$ modal / $+15.6\%$ Rayleigh at 12 stories, cutting Story-12 collapses from $33/149$ to $0/149$), whereas at 20 stories the ranking remains statistically unresolved at comparable steel mass (95\% confidence intervals cross zero in both damping models while $\Oup$ uses $3.73\%$ more modeled steel).
+
+\vspace{5pt}
+\noindent{\bfseries\color{eesdnavy}Keywords}\quad
+steel moment frame archetypes; upper-story collapse localization; Sturm--Liouville Legendre modes; incremental dynamic analysis; Chopra--McKenna modal damping; steel--capacity trade-off; Stabileo
+
+\vspace{5pt}
+\noindent{\bfseries\color{eesdnavy}Novelty and Engineering Significance}
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt,topsep=2pt]
+  \item \textbf{Closed-form Sturm--Liouville Legendre roof shear envelope (Theorem 2.1):} Proves parameter-free $4\times$ (Mode 2) and $8\times$ (Mode 3) continuum roof shear leverage and separates weighted continuum limits ($2.33\times$--$2.74\times$) cleanly from discrete story-base design multipliers ($1.15\times$--$2.13\times$).
+  \item \textbf{Negative-steel capacity gain and cross-height anti-inversion:} Pure shear-sum redistribution ($\Oiso$) achieves $+24.4\%$ modal ($+35.6\%$ Rayleigh) fixed-period collapse gain at $-1.3\%$ steel at 8 stories; $\Oup$ adds $+1.8\%$--$+4.8\%$ steel for $+10.0\%$--$+48.1\%$ modal ($+10.5\%$--$+60.3\%$ Rayleigh) gains and $0/149$ top-story collapses across 8--20 stories.
+  \item \textbf{Work-energy-verified Rust solver \& OpenSeesPy 3.8.0 parity (Theorem 3.1):} 99,028 primary-suite trials ($100.00\%$ adjudicated physical $\IDR\ge 10\%$ crossings, median $\Eres=1.06\times 10^{-14}$), matching OpenSeesPy 3.8.0 to $0.75\%$ mean $\SaGM$ across 1,788 full IDA curves with $5.6\times$--$13.2\times$ wall-clock speedup while quantifying OpenSees's chained-equalDOF pitfall ($-11.86\%$ on $T_1$).
+\end{itemize}
+\vspace{4pt}
+{\color{eesdrule}\hrule height 0.6pt}
+
+% =============================================================================
+\section{Introduction and Visual Overview}\label{sec:intro}
+
+Capacity-designed steel Special Moment Frames (SMFs) under ASCE/SEI 7-22~\cite{ASCE72022} and ANSI/AISC 341-22~\cite{AISC3412022} rely on strong-column/weak-beam (SCWB) proportioning and elastic drift control to promote ductile flexural yielding and preserve collapse safety margins~\cite{FEMAP6952009,NISTGCR109178}. Yet nonlinear response-history and Incremental Dynamic Analysis (IDA) studies of moment-frame archetypes~\cite{VamvatsikosCornell2002,IbarraKrawinkler2005,ZareianKrawinkler2007,HaseltonEtAl2011,ElkadyLignos2015} repeatedly document a pronounced failure mode in mid-rise and tall frames: \textbf{upper-story seismic collapse localization} (often termed collapse inversion). Under intense near-fault pulses~\cite{AlaviKrawinkler2004} or long-duration subduction records, higher-mode accelerations and inertial shears concentrate sharply in the upper third of the frame~\cite{MedinaKrawinkler2005,MirandaTaghavi2005,KrawinklerZareianMedinaIbarra2006}, and our six synchronized trace illustrations in Section~\ref{sec:midrise} further observe roof yielding occurring prior to base yielding on 4 of 6 baseline roof-collapse histories. Because the Equivalent Lateral Force (ELF) story-shear profile tapers rapidly toward the roof ($V_{\ELF}(z)/V_0 = 1 - z^{k+1}$), upper stories possess a thin strength cushion and suffer rapid cyclic deterioration~\cite{IbarraMedinaKrawinkler2005,LignosKrawinkler2011} exacerbated by $P$--$\Delta$ destabilization~\cite{Bernal1998,GuptaKrawinkler2000}.
+
+Figure~\ref{fig:headline} gives an immediate visual preview of both the underlying continuum mechanics and our headline 4--20 story nonlinear IDA results. Modeling a first-mode-tapered frame as a parabolic-stiffness shear continuum $k(z)=k_0(1-z^2)$ yields odd-Legendre eigenmodes $P_{2n-1}(z)$ whose higher-mode story-shear leverages amplify in the continuum limit $z\to 1^-$ by \textbf{factors of $4\times$ (Mode 2) and $8\times$ (Mode 3)} relative to Mode 1 (panel a). Reinforcing upper stories with the resulting closed-form Legendre envelope $\Oup$---or redistributing existing shear via $\Oiso$---reduces governing Story-8 assignments from $108/149$ to zero in the 8-story modal suite (panel b) and yields zero governing top-story assignments across the tested 8-, 12-, and 20-story $\Oiso$ and $\Oup$ suites under both damping models, with $\Oup$ delivering substantial fixed-period capacity gains across every height from 4 to 20 stories (panel c).
+
+\begin{figure}[t!]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig0_legendre_mechanism_and_headline.pdf}
+  \caption{\textbf{Sturm--Liouville Legendre mechanism and headline anti-inversion results.} \textbf{(a)} Odd-Legendre roof-relative story-shear leverage $|v_n(z)/v_1(z)|/v_n(0)$ (Theorem~\ref{thm:legendre}, Eq.~\eqref{eq:leverage}) climbing in the continuum limit $z\to 1^-$ to \textbf{$4\times$} (Mode 2, $P_3$) and \textbf{$8\times$} (Mode 3, $P_5$); inset displays the signed continuum shear polynomials $v_1(z), v_2(z), v_3(z)$. \textbf{(b)} 8-story collapse localization across 149 records from 21 historical earthquakes (Chopra--McKenna 5\% modal damping): ASCE 7-22 ELF concentrates $73.2\%$ ($109/149$) of governing collapses in the upper half (Stories 5--8), including $108/149$ ($72.5\%$) at Story 8, whereas both shear-sum-normalized $\Oiso$ ($-1.3\%$ steel) and $\Oup$ ($+4.8\%$ steel) cut governing Story-8 assignments to \textbf{$0/149$}. \textbf{(c)} Cross-height paired fixed-period capacity gains $\Delta \SaGM(T_{1,\mathrm{base}})$ with 21-event clustered 95\% CIs across 4--20 stories ($\Oup$ achieves $+10.0\%$, $+48.1\%$, $+18.6\%$, $+38.7\%$ with $0/149$ governing top-story assignments across 8--20 stories).}
+  \label{fig:headline}
+\end{figure}
+
+Existing vertical strength-distribution alternatives fall into three categories. First, ASCE/SEI 7-22 \S 12.8.3 prescribes the ELF exponent $k$ by linear interpolation from $k=1.0$ ($T\le 0.5\,$s) to $k=2.0$ ($T\ge 2.5\,$s); forcing the upper cap $k=2.0$ (ASCE $k=2$) shifts demand upward only modestly at short-to-medium design periods ($T_{1,\mathrm{est}}<2.5\,$s) and provides zero additional headroom once $T_{1,\mathrm{est}}\ge 2.5\,$s ($k_{\ELF}=2.0$, as in our 20-story archetype). Second, inelastic and uniform-damage vertical load distributions---including iterative uniform-ductility optimization by Moghaddam and Hajirasouliha~\cite{MoghaddamHajirasouliha2006}, the performance-based plastic design (PBPD) inelastic story-shear distribution $\beta_i=(\sum_{j=i}^N w_j h_j/(w_N h_N))^{0.75 T^{-0.2}}$ of Chao, Goel, and Lee~\cite{ChaoGoelLee2007} (calibrated across multiple frame systems specifically to address deficient upper-level design shears), and the concentrated-roof-force pattern of Park and Medina~\cite{ParkMedina2007}---rely on empirically calibrated exponents. Under a common research member-sizing rule (Section~\ref{sec:archetypes}), Chao--Goel--Lee performs strongly at 4, 8, and 20 stories, yet still leaves $27.5\%$ upper-half threshold crossings ($41/149$ in Stories 7--12, including $33/149$ [$22.1\%$] at Story 12; $31.5\%$ [$47/149$] and $44/149$ [$29.5\%$] under Rayleigh damping) in our 12-story SMF archetype. Third, uniform-stiffness shear-beam continuums~\cite{Miranda1999,MirandaTaghavi2005} predict $\omega_2/\omega_1=3.0$ and $\omega_3/\omega_1=5.0$, substantially overestimating the frequency separation of tapered moment frames (where $T_1/T_2\approx 2.5$--$2.7$).
+
+Evaluating nonlinear collapse behavior across 4- to 20-story multi-bay frames, multiple vertical shear laws, controlled modeling ablations, and both Chopra--McKenna modal damping~\cite{ChopraMcKenna2016}---which avoids spurious hinge damping in classical Rayleigh formulations~\cite{Hall2006,Charney2008,ZareianMedina2010}---and committed-tangent Rayleigh damping ($\beta_{K,\mathrm{comm}}$) requires roughly $10^5$ nonlinear dynamic integrations. In Python-orchestrated OpenSeesPy workflows~\cite{McKennaScottFenves2010,ZhuMcKennaScott2018}, dense modal damping and script-level time-stepping overhead limit broad parametric ablations and tight relative IDA bracket tolerances on tall frames.
+
+To keep the main paper focused on physical mechanics, solver architecture, and engineering findings while preserving all formal proofs and verification ledgers, Table~\ref{tab:roadmap} maps every contribution and directs readers to the complete verification tables in \textbf{Appendix~\ref{app:ledgers}}.
+
+\begin{table}[t!]
+  \centering
+  \caption{Executive roadmap of theoretical results, computational architecture, independent verification, and campaign scope.}
+  \label{tab:roadmap}
+  \scriptsize
+  \begin{tabular}{@{}p{2.6cm}p{2.9cm}p{5.2cm}p{4.3cm}@{}}
+    \toprule
+    Section / Component & Governing Theorem or Verification & Headline Quantitative Result & Explicit Scope / Provenance \\
+    \midrule
+    \textbf{\S\ref{sec:theory} Sturm--Liouville Legendre Envelope} & \textbf{Theorem~\ref{thm:legendre}} \& \textbf{Table~\ref{tab:stages}} (Continuum vs.\ Discrete) & Exact modes $P_{2n-1}(z)$, $\omega_2/\omega_1=\sqrt{6}$, $\omega_3/\omega_1=\sqrt{15}$; continuum-limit \textbf{$4\times$ / $8\times$} roof shear leverage; $\Omega_{\mathrm{roof}}=2.33$--$2.74\times$ vs.\ discrete $\Oup((N-1)/N)=1.15$--$2.13\times$ & Continuum elastic demand envelope separated from discrete story-base sizing; Mode-4 yields 0 section changes through 12 stories, Story-16 shift at 20 stories (\S\ref{sec:envelope}) \\
+    \addlinespace[3pt]
+    \textbf{\S\ref{sec:engine} Stabileo Banded-Woodbury Engine} & \textbf{Theorem~\ref{thm:work}} (Step-Lagged Work--Energy Identity) & Story-ordered banded LU ($b_w=23/27$) + rank-$m$ Woodbury modal solve ($m=\min(N,6)\le 6$ FE modes, \S\ref{sec:arch}); \textbf{99,028 primary-suite trials} (5,038.9\,s), med.\ $\Eres=1.06\times 10^{-14}$, max $1.21\times 10^{-6}$; observed suite-max force residuals $<10^{-4}$ across all 72 suites & Plus 54 refined-step adjudication trials (99,082 campaign trials) and separate standalone 1,557-trial strict-equilibrium worst-suite re-check (Appendix~\ref{app:provenance}) \\
+    \addlinespace[3pt]
+    \textbf{\S\ref{sec:verify_sum} \& \S\ref{sec:opens_ida} OpenSeesPy 3.8.0 Parity} & 9-Stage IMKBilin, 48-Case Oracle, \& 12-Suite IDA & IMKBilin $\le 0.0046\%$ of $M_y$; 48-case oracle $47/48$ collapse \& $0.0305\%$ max roof diff; 12-suite IDA: $0.86\%$ mean $\SaGM$ diff \& \textbf{$5.6$--$13.2\times$ speedup} (matched grids); $0.75\%$ mean diff, $94.52\%$ exact-story agreement ($1{,}690/1{,}788$), \& $85.18\%$ reconstructed $2\%$ lower-side overlap (refined) & Resolves OpenSees transformation chained equal-DOF $-11.86\%$ pitfall via stiff axial trusses; Stage-10 bilateral fracture documented (Appendix~\ref{app:imk}--\ref{app:oracle}) \\
+    \addlinespace[3pt]
+    \textbf{\S\ref{sec:midrise}--\S\ref{sec:cert} 4--20 Story Campaign \& Ablations} & 72 Unique (92 Study) 149-Record Suites + 18 Modal Traces & $\Oup$ ($+1.8$--$4.8\%$ steel): \textbf{$+10.0\%$}, \textbf{$+48.1\%$}, \textbf{$+18.6\%$}, \textbf{$+38.7\%$} modal ($+10.5\%$--$+60.3\%$ Rayleigh), \textbf{$0/149$} top-story collapse at 8--20 stories; 8-story $\Oiso$: \textbf{$-1.3\%$ steel, $+24.4\%$ gain} & Idealized 2D bare-frame archetypes omitting ASCE Eq.~12.8-6 (20-story frames exceed $\theta_{\max}=0.10$); $100.00\%$ adjudicated physical $\IDR\ge 10\%$ crossings ($10{,}728/10{,}728$ unique; $7{,}152$ core; \S\ref{sec:scope}, Appendix~\ref{app:provenance}) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% =============================================================================
+\section{Sturm--Liouville Legendre Theory of Upper-Story Shear Demands}\label{sec:theory}
+
+\subsection{Singular Sturm--Liouville Problem for a Parabolic-Taper Shear Continuum}
+
+Consider an idealized regular moment frame of total height $H$, uniform mass per unit height $\rho$, and dimensionless elevation $z=y/H\in[0,1]$ ($z=0$ fixed base, $z=1$ free roof). When lateral member stiffness is proportioned roughly in proportion to the linear-acceleration first-mode story shear $V_1(z)\propto\int_z^1\xi\,d\xi = \frac{1}{2}(1-z^2)$ (a modeling idealization linking strength and stiffness taper), the interstory shear stiffness varies parabolically with height:
+\begin{equation}\label{eq:kz}
+  k(z) = k_0(1 - z^2), \qquad z \in [0, 1],
+\end{equation}
+where $k_0 > 0$ is the base shear stiffness. Free harmonic lateral vibrations $u(z,t)=\varphi(z)e^{i\omega t}$ satisfy the self-adjoint singular Sturm--Liouville eigenvalue problem
+\begin{equation}\label{eq:sl}
+  -\frac{d}{dz}\!\left[(1 - z^2)\frac{d\varphi_n}{dz}\right] = \mu_n \varphi_n(z), \qquad \mu_n := \frac{\rho H^2 \omega_n^2}{k_0},
+\end{equation}
+subject to the fixed-base displacement condition $\varphi_n(0)=0$ (a shear-beam base constrains lateral displacement only) and finite strain energy / zero shear flux at the singular roof endpoint $z=1$:
+\[
+  \int_0^1 (1 - z^2)[\varphi_n'(z)]^2\,dz < \infty, \qquad \lim_{z \to 1^-}(1 - z^2)\varphi_n'(z) = 0.
+\]
+The endpoint $z=1$ is regular-singular in the limit-circle case: for any $\mu$, Eq.~\eqref{eq:sl} admits one bounded solution and a second solution with a $\ln(1-z)$ singularity (the Legendre function of the second kind $Q_\nu(z)$). Although $Q_\nu\in L^2(0,1)$, its derivative scales as $(1-z)^{-1}$, giving nonzero limiting roof shear $\lim_{z\to 1^-}(1-z^2)Q_\nu'(z)\neq 0$ and divergent strain energy $\int_0^1(1-z^2)[Q_\nu'(z)]^2\,dz = \infty$; hence the physical free-roof condition uniquely excludes $Q_\nu$. Extending any eigenfunction $\varphi_n$ oddly across $z=0$ via $\tilde{\varphi}_n(-z)=-\varphi_n(z)$ preserves Eq.~\eqref{eq:sl} and enforces $\tilde{\varphi}_n(0)=0$ with boundedness at both singular endpoints $z=\pm 1$. Bounded solutions of Legendre's equation on $[-1,1]$ exist exclusively for $\mu=m(m+1)$ ($m\in\mathbb{Z}_{\ge 0}$), yielding the Legendre polynomials $P_m(z)$; oddness selects $m=2n-1$ ($n=1,2,3,\dots$):
+\begin{equation}\label{eq:modes}
+  \varphi_n(z) = P_{2n-1}(z), \qquad \mu_n = (2n - 1)(2n).
+\end{equation}
+The first three exact continuum modes and eigenvalues are
+\begin{equation}\label{eq:modes13}
+  \varphi_1(z) = z \;(\mu_1=2), \quad
+  \varphi_2(z) = \tfrac{1}{2}(5z^3 - 3z) \;(\mu_2=12), \quad
+  \varphi_3(z) = \tfrac{1}{8}(63z^5 - 70z^3 + 15z) \;(\mu_3=30),
+\end{equation}
+predicting exact natural-frequency ratios
+\begin{equation}\label{eq:freqratios}
+  \frac{\omega_2}{\omega_1} = \sqrt{\frac{\mu_2}{\mu_1}} = \sqrt{6} \approx 2.4495, \qquad
+  \frac{\omega_3}{\omega_1} = \sqrt{\frac{\mu_3}{\mu_1}} = \sqrt{15} \approx 3.8730.
+\end{equation}
+Relative to $\sqrt{6}$, the exact finite-element period ratios of our four baseline 3-bay AISC SMF archetypes (Section~\ref{sec:engine}) are $T_1/T_2 = 2.649$ ($+8.15\%$, 4st), $2.511$ ($+2.53\%$, 8st: $T_1=2.1217\,$s, $T_2=0.8448\,$s, $T_3=0.4960\,$s), $2.595$ ($+5.93\%$, 12st), and $2.694$ ($+9.97\%$, 20st)---lying closer to $\sqrt{6}$ than to the uniform-shear-beam ratio $3.000$ across all four heights (note that $k(1)=0$ is a continuum idealization, whereas discrete frames retain finite top-story stiffness evaluated at $z_j=j/N$ in Section~\ref{sec:envelope}). On the third mode, $T_1/T_3 = 4.890,\,4.278,\,4.316,\,4.428$ lies between $\sqrt{15}\approx 3.873$ and the uniform-beam ratio $5.000$ (at 4 stories, discrete frame geometry places $T_1/T_3=4.890$ closer to $5.000$).
+
+\subsection{Exact Modal Participation, Effective Mass, and Story-Shear Polynomials}
+
+By oddness of $P_{2n-1}(z)$, its $L^2(0,1)$ squared norm is half its norm on $[-1,1]$:
+\begin{equation}\label{eq:norm}
+  \int_0^1 [P_{2n-1}(z)]^2\,dz = \frac{1}{2}\int_{-1}^1 [P_{2n-1}(z)]^2\,dz = \frac{1}{4n - 1}.
+\end{equation}
+Evaluating $I_n := \int_0^1 P_{2n-1}(z)\,dz$ gives $I_1 = 1/2$, $I_2 = -1/8$, and $I_3 = 1/16$, producing exact modal participation factors $\Gamma_n = I_n/\int_0^1 P_{2n-1}^2\,dz$ and continuum effective modal mass fractions $m_n^*/M = I_n\Gamma_n$~\cite{Chopra2017}:
+\begin{equation}\label{eq:gamma}
+\begin{aligned}
+  \Gamma_1 &= \frac{3}{2}, & \Gamma_2 &= -\frac{7}{8}, & \Gamma_3 &= \frac{11}{16}, \\
+  \frac{m_1^*}{M} &= \frac{3}{4}\;(75.00\%), & \frac{m_2^*}{M} &= \frac{7}{64}\;(10.94\%), & \frac{m_3^*}{M} &= \frac{11}{256}\;(4.30\%).
+\end{aligned}
+\end{equation}
+The first three continuum modes capture $231/256 = 90.234\%$ of the continuum mass (comparable in magnitude to the $90\%$ modal-mass alternative in ASCE 7-22 \S 12.9.1.1, though continuum participation does not substitute for discrete finite-element mass checks). Integrating $\Gamma_n P_{2n-1}(\xi)$ downward from $z$ to $1$ and normalizing by the Mode-1 base shear $V_1(0) = \Gamma_1 I_1 = 3/4$ yields the exact signed modal inertial story-shear polynomials $v_n(z) := V_n(z)/V_1(0)$ (Figure~\ref{fig:headline}a inset):
+\begin{align}
+  v_1(z) &= 1 - z^2, \label{eq:v1}\\
+  v_2(z) &= \frac{7}{48}(1 - z^2)(1 - 5z^2), \label{eq:v2}\\
+  v_3(z) &= \frac{11}{192}(1 - z^2)(21z^4 - 14z^2 + 1). \label{eq:v3}
+\end{align}
+All three vanish at $z=1$, have base values $v_1(0)=1$, $v_2(0)=7/48\approx 0.1458$, and $v_3(0)=11/192\approx 0.0573$, and reverse sign at $z_2 = 1/\sqrt{5}\approx 0.4472$ (Mode 2) and $z_{3,\pm} = \sqrt{(7\pm 2\sqrt{7})/21}\in\{0.2852,\,0.7651\}$ (Mode 3).
+
+\subsection{Three-Mode Demand Envelope, Roof Leverage Theorem, and Truncation Scope}\label{sec:envelope}
+
+When intense shaking drives lower-story plastic hinges onto their yield plateau---or excites higher modes strongly relative to first-mode design capacity---higher modes experience far smaller ductility reduction and amplify upper-story shears~\cite{KrawinklerSeneviratna1998,MedinaKrawinkler2005}. We model the effective inelastic higher-mode spectral weighting relative to Mode-1 shear using the velocity-controlled $1/T$ spectral ratio (reference corner period $T_s=0.6\,$s) multiplied by an inelastic amplification factor $\eta$ (nominal $\eta=2.5$, swept across $\eta\in[1.5,3.0]$ in Section~\ref{sec:ablations}):
+\begin{equation}\label{eq:weights}
+  g_2(T_1) = \eta \cdot \clip\!\left(\frac{T_1}{T_s},\,1,\,\sqrt{6}\right) \cdot \kappa_2, \qquad
+  g_3(T_1) = \eta \cdot \clip\!\left(\frac{T_1}{T_s},\,1,\,\sqrt{15}\right),
+\end{equation}
+where $\clip(x,a,b):=\min(\max(x,a),b)$ bounds the elastic ratio $S_a(T_n)/S_a(T_1)$ by the exact Legendre frequency ratios $\sqrt{6}$ and $\sqrt{15}$ (noting that at $N=20$, actual FE periods $T_2=1.89\,$s and $T_3=1.15\,$s both lie on the $1/T$ branch above $T_s=0.6\,$s, where $S_a(T_n)/S_a(T_1)\approx T_1/T_n$ naturally reaches the upper clip). Here $\kappa_2 := 0.8281^{-0.4} = 1.07837$ ($+7.84\%$) is an empirical Mode-2 flexural-shear stiffness factor carried from earlier continuum calibration ($0.8281=0.91^2$ approximating a $9\%$ flexural period shift on Mode 2); Section~\ref{sec:ablations} explicitly ablates $\kappa_2=1.0$ through full 149-record IDA to quantify its exact impact on both schedules and collapse capacity.
+
+Combining the three weighted modal shear polynomials by SRSS, normalizing to unity at the base $z=0$ via $D_0:=\sqrt{1 + (\frac{7}{48}g_2)^2 + (\frac{11}{192}g_3)^2}$, and dividing by the continuous ELF profile $v_{\ELF}(z)=1-z^{k+1}$ defines the \textbf{Legendre anti-inversion demand-envelope multiplier} (Figure~\ref{fig:verify}a):
+\begin{equation}\label{eq:omega_upper}
+  \Oup(z) := \max\!\left(1,\;\frac{\sqrt{v_1(z)^2 + [g_2 v_2(z)]^2 + [g_3 v_3(z)]^2}}{D_0(1 - z^{k+1})}\right), \qquad z \in [0, 1).
+\end{equation}
+
+\begin{theorem}[Three-Mode Continuum Roof Envelope Ratio]\label{thm:legendre}
+For any ELF exponent $k\in[1,2]$ and any higher-mode weights $g_2, g_3 > 0$, as $z\to 1^-$ the Mode-2 and Mode-3 relative shear leverages satisfy
+\begin{equation}\label{eq:leverage}
+  \lim_{z\to 1^-} \frac{|v_2(z)|}{v_1(z)} = \frac{7}{12} = 4 \cdot v_2(0), \qquad
+  \lim_{z\to 1^-} \frac{|v_3(z)|}{v_1(z)} = \frac{11}{24} = 8 \cdot v_3(0),
+\end{equation}
+and the three-mode continuum envelope multiplier approaches the exact closed-form limit
+\begin{equation}\label{eq:omega_roof}
+  \Omega_{\mathrm{roof}} := \lim_{z\to 1^-} \Oup(z) = \max(1, R), \qquad
+  R := \frac{2}{k+1} \cdot \frac{\sqrt{1 + \left(\frac{7}{12}g_2\right)^2 + \left(\frac{11}{24}g_3\right)^2}}{\sqrt{1 + \left(\frac{7}{48}g_2\right)^2 + \left(\frac{11}{192}g_3\right)^2}}.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Set $z = 1 - \varepsilon$ ($\varepsilon \to 0^+$). Then $1-z^2 = 2\varepsilon + O(\varepsilon^2)$, $1-z^{k+1} = (k+1)\varepsilon + O(\varepsilon^2)$, $1-5z^2 = -4 + O(\varepsilon)$, and $21z^4 - 14z^2 + 1 = 8 + O(\varepsilon)$. Substituting into Eqs.~\eqref{eq:v1}--\eqref{eq:v3} gives Eq.~\eqref{eq:leverage}. Dividing the SRSS numerator $2\varepsilon\sqrt{1+(\frac{7}{12}g_2)^2 + (\frac{11}{24}g_3)^2} + O(\varepsilon^2)$ by $D_0(k+1)\varepsilon + O(\varepsilon^2)$, taking $\varepsilon\to 0^+$, and using continuity of $x\mapsto\max(1,x)$ yields Eq.~\eqref{eq:omega_roof}.
+\end{proof}
+
+\textbf{Separating exact continuum theory ($2.74\times$) from discrete design multipliers ($1.76\times$).} Because the continuum roof ratio $\Omega_{\mathrm{roof}}$ in Theorem~\ref{thm:legendre} is evaluated at the singular endpoint $z\to 1^-$ where both numerator and denominator shears vanish, actual member sizing operates through three distinct stages that separate exact mathematics from engineering calibration (Table~\ref{tab:stages}):
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt]
+  \item \textbf{Exact continuum eigenmode leverage (parameter-free theory):} The Sturm--Liouville eigenfunctions $P_{2n-1}(z)$ establish parameter-free roof-relative shear leverages of $4\times$ (Mode 2) and $8\times$ (Mode 3) as $z\to 1^-$ (Eq.~\eqref{eq:leverage}).
+  \item \textbf{Empirically weighted continuum roof limit ($\Omega_{\mathrm{roof}}=2.33\times$--$2.74\times$):} Introducing the clipped inelastic spectral weights $g_2,g_3$ (Eq.~\eqref{eq:weights}, with nominal $\eta=2.5$ and empirical Mode-2 factor $\kappa_2=1.07837$, ablated in Section~\ref{sec:ablations}) yields exact $z\to 1^-$ roof limits of $2.327\times$ (4st), $2.736\times$ (8st), $2.733\times$ (12st), and $2.658\times$ (20st).
+  \item \textbf{Discrete story-base design evaluation ($\Oup((N-1)/N)=1.15\times$--$2.13\times$):} Discrete frame member selection evaluates Eq.~\eqref{eq:omega_upper} not at $z=1$, but at the finite story-base elevations $z_j=j/N$ ($j=0,\dots,N-1$). At the top story $z_{N-1}=(N-1)/N$, the realized three-mode design multiplier is substantially smaller than the singular limit---for example, \textbf{$1.757\times$} at 8 stories ($z_7=7/8$) versus the $2.736\times$ continuum roof limit---and approaches $\Omega_{\mathrm{roof}}$ only gradually as $N$ grows. Moreover, adding Mode 4 ($P_7$, $\Gamma_4=-75/128$) perturbs discrete story multipliers by $\le 1.31\%$ across 4--12 stories (causing \textbf{zero beam or column changes} in Stabileo's discrete AISC selector) and produces a localized $+7.76\%$ top-story shift at 20 stories (upgrading three Story-16 members: Floor 16 beam W24$\times$84 $\to$ W24$\times$94, Story 16 exterior column W14$\times$82 $\to$ W14$\times$99, Story 16 interior column W14$\times$159 $\to$ W14$\times$193).
+\end{enumerate}
+
+\begin{table}[t!]
+  \centering
+  \caption{Three-stage progression from exact continuum roof leverage (Theorem~\ref{thm:legendre}) through empirically weighted continuum limits $\Omega_{\mathrm{roof}}$ ($z\to 1^-$) to discrete top-story design multipliers $\Oup((N-1)/N)$ and Mode-4 truncation sensitivity.}
+  \label{tab:stages}
+  \scriptsize
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}lrlrrp{4.3cm}@{}}
+    \toprule
+    Archetype ($N$) & $T_{1,\mathrm{est}}$ [s] / $k_{\ELF}$ & Stage 1: Exact Leverage & Stage 2: $\Omega_{\mathrm{roof}}$ & Stage 3: $\Oup(\frac{N-1}{N})$ & Max Mode-4 Shift / AISC Section Changes \\
+    \midrule
+    4-story ($z_3=0.750$) & $0.856$ / $1.178$ & $4\times$ (M2), $8\times$ (M3) & $2.327\times$ & \textbf{1.151$\times$} & $0.57\%$ / 0 changes \\
+    8-story ($z_7=0.875$) & $1.491$ / $1.495$ & $4\times$ (M2), $8\times$ (M3) & $2.736\times$ & \textbf{1.757$\times$} & $0.86\%$ / 0 changes \\
+    12-story ($z_{11}=0.917$) & $2.062$ / $1.781$ & $4\times$ (M2), $8\times$ (M3) & $2.733\times$ & \textbf{1.922$\times$} & $1.31\%$ / 0 changes \\
+    20-story ($z_{19}=0.950$) & $3.103$ / $2.000$ & $4\times$ (M2), $8\times$ (M3) & $2.658\times$ & \textbf{2.127$\times$} & $7.76\%$ ($2.127\to 2.293$; $2.304$ at 64--256 modes) / 3 St.~16 members \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\begin{remark}[CQC vs.\ SRSS and Demand-Ratio Scope]
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt]
+  \item \emph{Exact signed CQC vs.\ SRSS check:} With the signed polynomials~\eqref{eq:v1}--\eqref{eq:v3} and Der Kiureghian Complete Quadratic Combination (CQC) modal cross-correlation coefficients~\cite{WilsonDerKiureghianBayo1981,Chopra2017} for $\omega_2/\omega_1=\sqrt{6}$ and $\omega_3/\omega_1=\sqrt{15}$, we obtain $\rho_{12}=0.01046$, $\rho_{23}=0.04358$, $\rho_{13}=0.00377$ at $\zeta=5\%$ ($0.00169, 0.00724, 0.00061$ at $\zeta=2\%$). Because $v_2(0), v_3(0)>0$ reinforce $v_1(0)$ at the base whereas $v_2(z)<0$ opposes $v_1(z)$ and $v_3(z)$ near $z\to 1^-$, the signed CQC/SRSS ratio at $N=8$ ($\zeta=5\%$) is $1.01275$ at the base and $0.97858$ near the roof, lowering the base-normalized CQC roof limit from $2.736$ to $2.644$ ($-3.37\%$; $-2.88\%$ to $-3.70\%$ across 4--20 stories). SRSS is thus slightly conservative near the roof by $2.9$--$3.7\%$ and requires no damping-dependent correlation matrix.
+  \item \emph{Demand ratio vs.\ inelastic collapse:} Eq.~\eqref{eq:omega_roof} is an elastic-mode demand-envelope ratio evaluated in the continuum limit; it contains no inelastic frame capacity or collapse criterion by itself. Nonlinear FE collapse behavior and modal roof-shear mechanics are evaluated directly via 149-record IDA and synchronized trace illustrations in Section~\ref{sec:results} and Appendix~\ref{app:traces}.
+\end{enumerate}
+\end{remark}
+
+\subsection{Shear-Sum-Normalized Redistribution (\texorpdfstring{$\Oiso$}{Omega\_iso})}
+
+To separate vertical strength redistribution from net upward shear amplification, we define the \textbf{shear-sum-normalized} profile $\Oiso$ by rescaling the discrete Legendre-amplified story-shear vector to conserve $\sum_{j=0}^{N-1} v_j$ (equivalently, the base overturning moment $h_s\sum_{j=0}^{N-1} V_j$ for uniform story height $h_s$):
+\begin{equation}\label{eq:omega_iso}
+  v_{\mathrm{iso},j} := v_{\ELF,j}\,\Oup\!\left(\frac{j}{N}\right) \cdot \frac{\sum_{m=0}^{N-1} v_{\ELF,m}}{\sum_{m=0}^{N-1} v_{\ELF,m}\,\Oup(m/N)}, \qquad j = 0,\dots,N-1.
+\end{equation}
+Eq.~\eqref{eq:omega_iso} imposes a story-shear-sum constraint rather than an explicit steel-mass constraint; it lowers base design shear relative to ELF by factors of $0.9795, 0.9526, 0.9594$, and $0.9633$ at 4, 8, 12, and 20 stories. After upward discrete AISC section quantization and top-down SCWB column sizing, modeled bare-frame steel mass changes relative to the ELF baseline are \textbf{$+1.80\%$ (4-story, $20.03$ vs.\ $19.67\,$t), $-1.34\%$ (8-story, $44.24$ vs.\ $44.84\,$t), $+0.79\%$ (12-story, $73.95$ vs.\ $73.37\,$t), and $+0.41\%$ (20-story, $134.45$ vs.\ $133.90\,$t)}.
+
+% =============================================================================
+\section{Idealized SMF Archetypes, Stabileo Rust Engine, and Solver Verification}\label{sec:engine}
+
+\subsection{Idealized 3-Bay AISC 15th Ed.\ SMF Research Archetypes}\label{sec:archetypes}
+
+We study idealized regular 3-bay planar steel SMF archetypes of $N\in\{4,8,12,20\}$ stories ($L_b=7.2\,$m, $h_s=3.6\,$m, seismic floor mass $m_{\mathrm{fl}}=240\,$t, gravity load $P_{\mathrm{fl}}=2{,}353.6\,$kN carried by an axially rigid, flexurally pinned leaning $P$--$\Delta$ column; ASTM A992 steel $E=200\,$GPa, $F_y=345\,$MPa). To isolate vertical story-shear distribution effects across all four heights using the $1/T$ spectral branch of Eq.~\eqref{eq:design_cs} without the ASCE Eq.~12.8-6 base-shear floor, archetypes are proportioned under high-seismic Site Class D ($S_{DS}=1.0g$, $S_{D1}=0.6g$, $R=8$, $I_e=1.0$) with a uniform bare-frame sizing multiplier $\Omega_{\mathrm{size}}=3.2$ (distinct from ASCE 7-22's system overstrength factor $\Omega_0=3.0$, adopted as a fixed study factor placing mid-rise bare-frame lateral strengths in the range of drift-governed SMF archetypes~\cite{NISTGCR109178}):
+\begin{equation}\label{eq:design_cs}
+\begin{aligned}
+  T_{1,\mathrm{est}} &= 1.4\cdot 0.0724\,H^{0.8},\qquad
+  k_{\ELF} = \clip(1.0 + 0.5(T_{1,\mathrm{est}} - 0.5), 1.0, 2.0),\\
+  C_{s,\mathrm{eff}} &= \Omega_{\mathrm{size}}\min\!\left(\frac{S_{DS}}{R},\,\frac{S_{D1}}{R\,T_{1,\mathrm{est}}}\right),
+\end{aligned}
+\end{equation}
+with $V_{\mathrm{base}} = C_{s,\mathrm{eff}} N P_{\mathrm{fl}}$. Two baseline scope caveats must be stated upfront: \textbf{(i)} Eq.~\eqref{eq:design_cs} omits the ASCE 7-22 \textbf{Eq.~12.8-6} minimum base-shear floor $C_{s,\min}=\max(0.044 S_{DS} I_e, 0.01)=0.044$ (before multiplying by $3.2$, the 12- and 20-story coefficients are $0.03638$ and $0.02417$, so enforcing Eq.~12.8-6 would raise 12- and 20-story design base shears by $21.0\%$ and $82.0\%$); and \textbf{(ii)} because the 20-story bare-frame archetypes omit both Eq.~12.8-6 and interior gravity-frame lateral stiffness, all 20-story bare frames exceed the ASCE 7-22 \S 12.8.7 stability coefficient limit $\theta_{\max}=0.10$ ($\theta_1=0.1321$--$0.1424$ at Stories 3--4; Table~\ref{tab:crossheight}). Accordingly, these models represent \textbf{idealized research SMF archetypes} for isolating vertical shear-distribution trade-offs rather than code-conforming building designs (Section~\ref{sec:scope}).
+
+Six vertical story-shear distributions are sized from identical discrete AISC 15th Ed.\ catalogs~\cite{AISC2017Manual} of 28 wide-flange beams (W14$\times$22--W36$\times$232) and 28 W14 columns (W14$\times$43--W14$\times$605):
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt]
+  \item \textbf{ASCE 7-22 ELF baseline:} Discrete cumulative floor-force story shear $v_{\ELF}(k_{\ELF})$.
+  \item \textbf{ASCE 7-22 $k=2.0$ (ASCE $k=2$):} Upper-bound exponent $v_{\ELF}(2.0)$ permitted under \S 12.8.3 (identical to the ELF baseline at $N=20$, where $k_{\ELF}=2.0$).
+  \item \textbf{Mid-height parabolic control:} A non-code perturbation profile $v_j\propto\max(0.08,\,(1-z_j^{1.8})+0.10 T_{1,\mathrm{est}} z_j(1-z_j))$ (explicitly \textbf{not} the concentrated-roof-force pattern of Park and Medina~\cite{ParkMedina2007}; see \emph{Data and Code Availability} for dataset identifiers) that perturbs mid-height shear while tapering to zero additional shear at the roof (replacing the ELF backbone with $1-z^{1.8}$ also implies slight negative floor-force increments near the base at 12--20 stories).
+  \item \textbf{Chao, Goel \& Lee (2007) (CGL):} The inelastic story-shear distribution of Chao, Goel, and Lee~\cite{ChaoGoelLee2007} evaluated at $T_{1,\mathrm{est}}$ under the same common base-shear and member-sizing procedure (not a full PBPD target-drift redesign):
+  \begin{equation}\label{eq:cgl}
+    \beta_j = \left(\frac{\sum_{m=j}^{N-1} w_m h_m}{w_{N-1} h_{N-1}}\right)^{0.75\,T_{1,\mathrm{est}}^{-0.2}}, \qquad
+    v_{\CGL,j} = \frac{\beta_j}{\beta_0}, \qquad j = 0,\dots,N-1.
+  \end{equation}
+  \item \textbf{Legendre anti-inversion ($\Oup$):} $v_j = v_{\ELF,j}\,\Oup(j/N)$ from Eq.~\eqref{eq:omega_upper} ($\eta=2.5$).
+  \item \textbf{Shear-sum-normalized Legendre ($\Oiso$):} $v_{\mathrm{iso},j}$ from Eq.~\eqref{eq:omega_iso} ($\eta=2.5$).
+\end{enumerate}
+
+At each floor $j$, our primary catalog selector picks the first adequate wide-flange beam in depth-and-weight order satisfying $M_{p,b}\ge (V_j + V_{j+1})h_s/(4 n_{\mathrm{bays}})$ (Section~\ref{sec:ablations} runs a full 8-story \textbf{lightest-mass-first} beam-catalog ablation confirming invariance of our conclusions; eight minor beam-area rounding differences relative to AISC v15.0 tables---e.g., $33.5$ vs.\ $33.6\,\mathrm{in}^2$ on W27$\times$114---have negligible effect under rigid floor diaphragms). Automated member-selection routines enforce explicit catalog-exhaustion guards so no design can silently clamp to the heaviest catalog entry. Columns are sized top-down with non-decreasing splices to satisfy a nominal $1.20$ SCWB ratio using nominal $M_p = F_y Z_x$ (without AISC 341-22 \S E3.4a axial-load reduction or expected beam overstrength $R_y$):
+\begin{equation}\label{eq:scwb}
+  M_{p,c}^{\mathrm{int}}(j) \ge \max\!\left(M_{p,c}^{\mathrm{int}}(j+1),\; 1.20(2 M_{p,b}(j)) - M_{p,c}^{\mathrm{int}}(j+1),\; \frac{1.20 V_j h_s}{6}\right),
+\end{equation}
+with the analogous condition $1.20 M_{p,b}(j)$ and $1.20 V_j h_s/12$ at exterior columns ($M_{p,c}(N)=0$ at the roof).
+
+\subsection{Concentrated Plasticity (IMKBilin) and Geometric Nonlinearity}
+
+Each frame beam and column consists of an elastic interior element ($I_{\mathrm{mod}}=\frac{n_{\mathrm{mod}}+1}{n_{\mathrm{mod}}}I_x$, $n_{\mathrm{mod}}=10$) in series with two zero-length concentrated rotational springs ($K_e = 6 n_{\mathrm{mod}} E I_x / L$; applied identically in both Stabileo and OpenSeesPy---a common simplified implementation whose series double-curvature stiffness $\frac{110}{111}\frac{6EI_x}{L}$ is $0.90\%$ softer than the exact Ibarra--Krawinkler expression $K_e = 6(n_{\mathrm{mod}}+1)EI_x/L$). Each spring follows a \textbf{safeguarded engineering variant} of OpenSees 3.8.0's modified Ibarra--Medina--Krawinkler bilinear deterioration model (IMKBilin~\cite{IbarraMedinaKrawinkler2005,LignosKrawinkler2011,OpenSees380IMK}), with total spring rotation $\theta$ decomposed into elastic rotation $M/K_e$ and plastic excursion rotation relative to yield $\theta_y = M_y/K_e$: $M_y=M_p$, $M_c/M_y=1.10$, $M_{\mathrm{res}}/M_y=0.20$, pre-capping plastic rotation $\theta_p = 0.025\,$rad (beams) / $0.020\,$rad (columns), post-capping plastic rotation $\theta_{pc}=0.16$ / $0.14\,$rad, ultimate rotation $\theta_u = 0.40$ / $0.35\,$rad, and cyclic deterioration parameters $\Lambda_S=\Lambda_C=\Lambda_K=1.0$, $c_S=c_C=c_K=1.0$ (representative generic SMF hinge ductility parameters adopted uniformly across sections rather than section-by-section regressions from~\cite{LignosKrawinkler2011}).
+
+Multi-cycle verification against OpenSeesPy 3.8.0 across a 9-stage protocol ($\theta\in[-0.025,\allowbreak +0.420]\,$rad) matches to \textbf{$\le 0.0046\%$ of $M_y$} ($\le 0.0056\%$ of $|M_{\mathrm{OPS}}|$), while an explicit Stage-10 post-fracture reversal counterexample documents Stabileo's bilateral fracture safeguard relative to OpenSees's directional fracture state (full numerical protocol and safeguards in \textbf{Appendix~\ref{app:imk}}; cyclic energy-exhaustion benchmarking under low-amplitude repeated cycles is noted as an explicit scope boundary in Section~\ref{sec:scope}). Frame columns include $P$--$\Delta$ lateral shear $V_c = (q_2+q_3)/h_s + (q_1/h_s)\Delta u_x$ (where $q_1$ is basic axial force positive in tension, $q_2,q_3$ are end moments, and $\Delta u_x$ is relative column lateral drift; the approximate Newton tangent omits the axial-displacement cross-term $(\partial q_1/\partial \Delta u_y)(\Delta u_x/h_s)$, verified against finite differences by unit tests and compensated to convergence by residual-checked Newton iterations), and the leaning column contributes exact story geometric softening $-P_{\mathrm{tot}}(j)/h_s$.
+
+\subsection{Stabileo Nonlinear Dynamic and Parallel IDA Architecture}\label{sec:arch}
+
+All primary campaigns run natively inside \textbf{Stabileo}, a compiled Rust + Rayon nonlinear structural analysis engine designed for high-throughput parallel IDA:
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt]
+  \item \textbf{Story-ordered banded DOF numbering:} Rigid diaphragms condense horizontal motion at floor $j$ onto a single master DOF $u_x(j)$, leaving $23$ DOFs per story ($8$ column-hinge and $6$ beam-hinge internal rotations, $1$ floor $u_x$, $4$ vertical $u_y$, $4$ joint rotations $\theta$; total $n_{\mathrm{dof}}=23N$). Small regularization masses ($10^{-3}\,$kg / $10^{-3}\,\mathrm{kg\cdot m^2}$) stabilize vertical and rotational DOFs identically in both Stabileo and OpenSees. While local column DOF sets can span $27$ indices (allocated half-bandwidth $b_w=27$), the largest actually assembled nonzero index separation is \textbf{$23$} for all multi-story frames, independent of height $N$. Partial-pivoting banded LU factorization costs strictly $O(N b_w^2)$ per Newton step (verified on a non-diagonally-dominant indefinite banded test system forcing $34$ row interchanges to $<10^{-13}$).
+  \item \textbf{Residual-terminated shift-invert Rayleigh--Ritz eigenpairs:} To handle massless internal hinge DOFs, Stabileo computes the lowest $m=\min(N,6)$ eigenpairs of $(K_0 + K_{G,\mathrm{lean}}, M)$ via banded shift-invert Rayleigh--Ritz iteration terminating on normalized residuals $\|K\varphi_k - \omega_k^2 M\varphi_k\|_2 / \|K\varphi_k\|_2 < 10^{-12}$. Across all 24 core archetypes, the global worst eigenpair residual occurs on Mode 6 of the 12-story $\Oup$ frame (\textbf{$8.46\times 10^{-13}$}), with maximum $M$-orthonormality error $\|\Phi^\top M\Phi - I\|_\infty \le \mathbf{4.44\times 10^{-16}}$.
+  \item \textbf{Exact Sherman--Morrison--Woodbury Chopra--McKenna modal damping:} Chopra--McKenna (2016) modal damping~\cite{ChopraMcKenna2016} forms the rank-$m$ damping matrix
+  \begin{equation}\label{eq:cmodal}
+    C_{\mathrm{modal}} = \sum_{k=1}^m d_k q_k q_k^\top, \qquad d_k = 2\zeta\omega_k, \qquad q_k = M\varphi_k, \qquad m = \min(N, 6).
+  \end{equation}
+  Under implicit Newmark-$\beta$ average acceleration ($\gamma=1/2$, $\beta=1/4$)~\cite{Newmark1959}, Stabileo solves $(K_{\mathrm{band}} + \frac{2}{\Delta t}\sum_{k=1}^m d_k q_k q_k^\top)\Delta u = r$ directly via the Sherman--Morrison--Woodbury identity~\cite{Hager1989} (with automatic step-halving fallback on singular pivots): one banded LU factorization of $K_{\mathrm{band}}=\frac{4}{\Delta t^2}M + K_T$, $m+1\le 7$ banded back-solves ($Z_k=K_{\mathrm{band}}^{-1}q_k$, $y=K_{\mathrm{band}}^{-1}r$), and an $m\times m$ capacitance solve $H_{ij}=\delta_{ij}/(\frac{2}{\Delta t}d_i) + q_i^\top Z_j$ (modes $>6$ carry zero modal damping in $N\ge 8$ frames, matching OpenSees's 6-mode specification).
+  \item \textbf{Committed-tangent Rayleigh damping and modal projections:} For committed-tangent Rayleigh damping ($\beta_{K,\mathrm{comm}}$, anchored at $\omega_1$ and $\omega_3$, excluding zero-length hinges per~\cite{Charney2008,ZareianMedina2010,ChopraMcKenna2016}), $K_{\mathrm{eff}}$ remains purely banded. Because $K_{\mathrm{damp}}$ excludes zero-length hinge springs and retains geometric stiffness, exact projections of Stabileo's implemented $C_0$ give \textbf{Mode-2 $\zeta_{2,\mathrm{proj}} = 3.60\%, 3.75\%, 3.76\%, 3.75\%$} at 4, 8, 12, and 20 stories (at 8 stories, all six initial modes are \textbf{$4.91\%, 3.75\%, 4.60\%, 6.09\%, 7.98\%, 10.03\%$}, with max normalized off-diagonal modal coupling $1.01\times 10^{-4}$). Section~\ref{sec:ablations} runs both a 6-mode Rayleigh-projected ablation and a dedicated \textbf{Mode-2-only} ($\zeta_2=3.755\%$) ablation to separate initial Mode-2 damping reduction from inelastic tangent-stiffness damping evolution.
+  \item \textbf{Immutable trial/commit rollback, force-residual verification, and substep collapse adjudication:} Throughout this study, each individual scaled nonlinear dynamic integration executed during IDA bracketing or re-verification is called a \textbf{time-history trial} (or \textbf{run}). Each IMKBilin spring evaluates candidate trial states functionally without mutating committed history variables, guaranteeing clean rollback across adaptive $4\times$, $16\times$, and $64\times$ subdivisions. In the strict-equilibrium solver configuration, every accepted Newton step enforces $\|\Delta u\|_2 < 10^{-5}$ paired with a post-update normalized equilibrium cap $\|p_{n+1}-M\ddot{u}_{n+1}-f_{d,n+1}-f_{\mathrm{int},n+1}\|_2/\max(\sqrt{\sum_i \max(|p_{n+1,i}|,|f_{\mathrm{int},n+1,i}|)^2},\,10^3) < 10^{-4}$ (unscaled SI Euclidean norms, floored at $10^3$). In the 71-suite base campaign, an auxiliary $\|\Delta u\|_2<10^{-10}$ stagnation check was also active alongside the residual test; post-hoc inspection verified that every suite's observed max force residual stayed strictly $<10^{-4}$ (Appendix~\ref{app:provenance}). Subsequent runs removing that auxiliary check---the Mode-2-only ablation (worst $9.95\times 10^{-5}$), all 6 refined-step adjudicated records (worst $6.77\times 10^{-5}$), and a standalone 1,557-trial strict-equilibrium re-verification of the 20-story ELF modal suite (worst $9.990\times 10^{-5}$)---confirm $<10^{-4}$ compliance under both configurations. Collapse detection checks \textbf{every accepted substep} for $\max_j|\IDR_j|\ge 10\%$ (selecting the single maximum-IDR story on simultaneous crossings) and separates physical drift-threshold crossings from numerical-failure terminations. Both peak roof drift and pushover completion status (23 of 24 pushovers terminate on post-peak softening at $1.49$--$5.57\%$ roof drift past $V_{\max}$ before the $8\%$ target, while 4-story ASCE $k=2$ reaches $7.99\%$) are tracked independently of trace recording.
+\end{enumerate}
+
+\subsection{Exact Discrete Work--Energy Identity for Step-Lagged Newmark Integration}
+
+\begin{theorem}[Discrete Work--Energy Balance under Step-Lagged Tangent Damping]\label{thm:work}
+Consider the reduced-gravity dynamic model initialized at zero state ($u_0=0, \dot{u}_0=0, \ddot{u}_0=0, p_0=0$, with gravity represented via prescribed leaning-column geometric stiffness $K_{G,\mathrm{lean}}$ and zero-padded initial excitation). Let $(u_n, \dot{u}_n, \ddot{u}_n)$ satisfy dynamic equilibrium $M\ddot{u}_n + f_{d,n}^{\mathrm{acc}} + f_{\mathrm{int},n} = p_{\mathrm{ext},n}$ at every accepted step or substep $n=0,\dots,S$ under Newmark-$\beta$ average acceleration ($\gamma=1/2, \beta=1/4$), where $f_{d,n+1}^{\mathrm{acc}}=C_{\mathrm{modal}}\dot{u}_{n+1}$ (modal damping) or $f_{d,n+1}^{\mathrm{acc}}=C_n\dot{u}_{n+1}$ (step-lagged committed-tangent Rayleigh damping, holding $C_n$ constant across step $n\to n+1$ and updating to $C_{n+1}$ only after convergence, while retaining $f_{d,n+1}^{\mathrm{acc}}$ in the trapezoidal increment). Defining external work $\Delta W_{\mathrm{ext},n}:=\frac{1}{2}(p_{\mathrm{ext},n}+p_{\mathrm{ext},n+1})^\top\Delta u_n$, internal work $\Delta W_{\mathrm{int},n}:=\frac{1}{2}(f_{\mathrm{int},n}+f_{\mathrm{int},n+1})^\top\Delta u_n$, viscous damping work $\Delta D_{\mathrm{visc},n}:=\frac{1}{2}(f_{d,n}^{\mathrm{acc}}+f_{d,n+1}^{\mathrm{acc}})^\top\Delta u_n$ (noting that under indefinite softened tangent $C_n$, $D_{\mathrm{visc},S}$ is total viscous work rather than strictly nonnegative dissipation), and kinetic energy $E_{\mathrm{kin},S}:=\frac{1}{2}\dot{u}_S^\top M\dot{u}_S$ with $\Delta u_n := u_{n+1}-u_n$,
+\begin{equation}\label{eq:work}
+  W_{\mathrm{ext},S} = E_{\mathrm{kin},S} + W_{\mathrm{int},S} + D_{\mathrm{visc},S}
+\end{equation}
+holds identically up to the Newton equilibrium residuals, regardless of cyclic deterioration, post-capping softening, adaptive substep sizes $\Delta t_n$, or step-updated $C_n$.
+\end{theorem}
+
+\begin{proof}
+Under $\gamma=1/2, \beta=1/4$, on any accepted step or substep of duration $\Delta t_n$, $\Delta u_n = \frac{\Delta t_n}{2}(\dot{u}_n + \dot{u}_{n+1})$ and $\dot{u}_{n+1}-\dot{u}_n = \frac{\Delta t_n}{2}(\ddot{u}_n + \ddot{u}_{n+1})$. Contracting the step-averaged equilibrium residual $\frac{1}{2}[(M\ddot{u}_n + f_{d,n}^{\mathrm{acc}} + f_{\mathrm{int},n} - p_{\mathrm{ext},n}) + (M\ddot{u}_{n+1} + f_{d,n+1}^{\mathrm{acc}} + f_{\mathrm{int},n+1} - p_{\mathrm{ext},n+1})]=0$ with $\Delta u_n$ gives
+\begin{equation}\label{eq:kin}
+  \frac{1}{2}(M\ddot{u}_n + M\ddot{u}_{n+1})^\top\Delta u_n = \frac{1}{2}(\dot{u}_{n+1} - \dot{u}_n)^\top M(\dot{u}_{n+1} + \dot{u}_n) = E_{\mathrm{kin},n+1} - E_{\mathrm{kin},n},
+\end{equation}
+which telescopes exactly from $n=0$ ($E_{\mathrm{kin},0}=0$) to $S$.
+\end{proof}
+
+Stabileo evaluates the normalized work--energy residual on \textbf{every single time-history attempt} (both surviving and collapsed trials):
+\begin{equation}\label{eq:eres}
+  \Eres := \frac{|W_{\mathrm{ext},S} - (E_{\mathrm{kin},S} + W_{\mathrm{int},S} + D_{\mathrm{visc},S})|}{\max(|W_{\mathrm{ext},S}|,\; E_{\mathrm{kin},S} + |W_{\mathrm{int},S}| + |D_{\mathrm{visc},S}|,\; 1\,\mathrm{J})}.
+\end{equation}
+We emphasize that $\Eres$ (paired with explicit post-update force-residual enforcement $<10^{-4}$) is a discrete equilibrium diagnostic; it does not by itself certify time-step accuracy or constitutive uniqueness, which are instead independently audited against OpenSeesPy 3.8.0 below.
+
+\subsection{Independent OpenSeesPy 3.8.0 Cross-Verification Summary}\label{sec:verify_sum}
+
+Element-by-element cross-verification of Stabileo against OpenSeesPy 3.8.0~\cite{ZhuMcKennaScott2018} yields three core checks (complete constraint-handler diagnostics, IMKBilin 9-stage and Stage-10 logs, and the 48-case unit oracle are documented in \textbf{Appendix~\ref{app:imk}--\ref{app:oracle}}):
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt]
+  \item \textbf{Resolution of OpenSees's transformation constraint-handler pitfall:} Chaining rigid-diaphragm equal-DOF ties with concentrated-hinge equal-DOF ties under OpenSees's transformation constraint handler~\cite{OpenSeesTransformation} silently stiffens the 4-story baseline by \textbf{$-11.86\%$ on $T_1$} ($1.0339\,$s vs.\ exact $1.1730\,$s), whereas replacing diaphragm ties with flexurally uncoupled stiff axial diaphragm trusses ($E=200\,$GPa, $A_{\mathrm{diaph}}=100\,\mathrm{m}^2$) brings Stabileo, OpenSees Lagrange, OpenSees Penalty ($10^{15}$), and OpenSees Transformation into agreement to $+0.00012\%$ (Appendix~\ref{app:imk}).
+  \item \textbf{48-case nonlinear unit-oracle check:} Across 4 models (4- and 8-story ELF baseline and $\Oup$) $\times$ 2 damping modes $\times$ 3 records $\times$ 2 intensities, Stabileo matches OpenSeesPy 3.8.0 to \textbf{$0.00693\%$} max period error, \textbf{$0.00030\%$} max Duhamel $S_a(T_1)$ error, \textbf{$0.00285\%$} max pushover $V_{\max}$ error (Figure~\ref{fig:verify}b inset), \textbf{$47/48$} collapse-state agreement, and \textbf{$0.0305\%$} max roof-displacement difference across all 34 joint survivors; on the sole differing case (4-story ELF baseline, L'Aquila $0.70g$, modal), halving OpenSees's time step to $\Delta t/2 = 0.005\,$s recovers non-collapse matching Stabileo's $\Delta t = 0.01\,$s clean-rollback solution to $0.07\%$ roof displacement (Appendix~\ref{app:oracle}).
+  \item \textbf{12-suite 149-record IDA parity and throughput (Figure~\ref{fig:verify}b--c; Table~\ref{tab:opens_ida}, Section~\ref{sec:opens_ida}):} Across 1,788 full record-suite IDAs spanning 4, 8, and 12 stories, Stabileo matches OpenSeesPy 3.8.0 to $0.00012\%$ max $T_1$; on matched IDA grids, it achieves \textbf{$0.00\%$ per-record median collapse-intensity difference} on all 12 suites and \textbf{$0.86\%$ mean ($1.90\%$ max) $\SaGM$ discrepancy} while running \textbf{$5.6\times$--$13.2\times$ faster} ($6.3\times$--$13.2\times$ modal; $9.6\times$ aggregate). Under refined ($\le 1\%$) IDA brackets, suite $\SaGM$ discrepancy tightens to \textbf{$0.75\%$ mean ($1.59\%$ max)} with \textbf{$94.52\%$ exact-story agreement} ($1{,}690/1{,}788$) and \textbf{$85.18\%$ reconstructed $2\%$ lower-side OpenSees tolerance-window overlap} ($1{,}523/1{,}788$).
+\end{enumerate}
+
+\begin{figure}[t!]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_legendre_and_verification.pdf}
+  \caption{\textbf{Discrete 8-story shear profiles and independent OpenSeesPy 3.8.0 cross-verification.} \textbf{(a)} Discrete 8-story design story shears $V_j/V_0$ at $z_j=j/8$ ($j=0,\dots,7$), illustrating top-story amplification ($\Oup(7/8)=1.76\times$; singular continuum limit $2.74\times$) and $\Oiso$ shear-sum normalization ($0.9526$). \textbf{(b)} Matched-grid Stabileo vs.\ OpenSeesPy 3.8.0 collapse $\SaGM(T_1)$ parity across 12 full 149-record suites ($0.86\%$ mean / $1.90\%$ max diff.; $0.00012\%$ max $T_1$ diff.), with 8-story baseline static pushover overlay inset ($0.002\%$ $V_{\max}$ diff.\ on 8-story baseline; $0.00285\%$ max across all four oracle models). \textbf{(c)} Matched-grid 24-worker wall-clock throughput comparison across the 10 modal-damping suites ($6.3\times$--$13.2\times$ wall-clock workflow speedup).}
+  \label{fig:verify}
+\end{figure}
+
+% =============================================================================
+\section{Real Earthquake Catalog and Statistical Evaluation Protocol}\label{sec:catalog}
+
+All IDAs use \textbf{149 real horizontal strong-motion accelerograms} from \textbf{21 historical earthquakes ($M_w\,6.0$--$8.3$, 1999--2023)} documented in the accompanying waveform manifest with station/component IDs, event magnitudes, source repositories, sequence-cluster IDs (grouping the February 2023 Pazarc{\i}k and Elbistan mainshocks), usable maximum period estimates, sampling intervals, sample counts, and cryptographic SHA-256 checksums for upstream source records and processed float64 binaries (verified across all $149/149$ entries, each starting from $|a_g(0)|=0$): \textbf{74 records} from INGV/ORFEUS ESM v3.0~\cite{ESM32026} and \textbf{75 FDSN records} (GeoNet New Zealand 30, EarthScope/IRIS 22, SCEDC 13, NCEDC 10; instrument-corrected via StationXML, linearly detrended, cosine-tapered, and zero-phase 4th-order Butterworth band-pass filtered). Across the catalog, \textbf{145 records} are stored at $\Delta t=0.01\,$s ($100\,$Hz), \textbf{2 Parkfield 2004 SCEDC records} (BK PKD HLE, CI PHL HLN) retain native $\Delta t=0.0125\,$s ($80\,$Hz), and \textbf{2 Chignik 2021 EarthScope records} (AK CHN BNN, AK CHN BNE) retain native $\Delta t=0.02\,$s ($50\,$Hz). Single horizontal components are grouped into four non-overlapping record groups (multi-station events can populate more than one group): near-fault pulse ($88$ records, $15$ events), subduction/long-duration ($27$ records, $6$ events), moderate regional ($18$ records, $9$ events), and crustal strong ($16$ records, $10$ events).
+
+Following Vamvatsikos and Cornell~\cite{VamvatsikosCornell2002} and Baker~\cite{Baker2015}, each record is scaled to its exact discrete-time piecewise-linear Duhamel 5\%-damped pseudo-spectral acceleration $S_a(T_1)$ and bracketed to physical collapse ($\IDR\ge 10\%$ at any accepted substep) using geometric doubling from $0.5g$ up to $16g$ followed by bisection to a \textbf{strict relative bracket tolerance $(S_{a,\mathrm{hi}}-S_{a,\mathrm{lo}})/S_{a,\mathrm{hi}}\le 1.00\%$} (saving both bounds and reporting the upper collapse endpoint $S_{a,\mathrm{hi}}$). Across all \textbf{72 unique physical suites} ($10{,}728$ unique physical record-suite IDAs, mapping onto 92 study configurations---$13{,}708$ total entries---where 20 identical-model entries reuse existing runs), \textbf{zero records hit the $16g$ censoring ceiling}, and realized bracket widths across all 48 core suites stay tightly controlled: median \textbf{$0.55\%$ (4-story), $0.65\%$ (8-story), $0.71\%$ (12-story), $0.71\%$ (20-story)}, 95th-percentile \textbf{$\le 0.98\%$} ($0.971\%$ at 12--20 stories), and \textbf{strict maximum $\le 1.00\%$ at every height including 20 stories}.
+
+\textbf{IDA time-step and bracket sensitivity scope.} Under local threshold monotonicity with $\le 1\%$ bracket widths on both designs, the underlying true paired threshold ratio corresponding to an upper-endpoint ratio $R$ lies within the symmetric conservative bracketing outer envelope $[0.99 R,\,R/0.99]$, which we report explicitly on every narrow comparative contrast below (noting that structural resurrection in individual IDA curves is not separately audited by bisection). All 72 primary suites integrate at the native catalog sampling interval with adaptive up-to-$64\times$ Newton rollback subdivisions; explicit global time-step refinement ($2\times$--$4\times$) was executed selectively on the 6 adjudicated nonconvergence endpoints (Appendix~\ref{app:provenance}) and the sole differing 48-case oracle run (Appendix~\ref{app:oracle}).
+
+Because altering upper-story sections slightly shifts $T_1$ ($\pm 1$--$5\%$), comparing own-period $\SaGM(T_1)$ alone mixes structural capacity changes with spectral-ordinate shifts~\cite{EadsMirandaLignos2015}. Within each height $N$, we therefore use \textbf{common fixed-period collapse intensity} $S_{a,\mathrm{coll},i}^{\mathrm{var}}(T_{1,\mathrm{base}}) := S_{a,\mathrm{coll},i}^{\mathrm{var}}(T_{1,\mathrm{var}})\cdot S_{a,i}(T_{1,\mathrm{base}})/S_{a,i}(T_{1,\mathrm{var}})$ as our primary comparative estimand: under linear amplitude scaling, its paired geometric-mean ratio equals the collapse scale-factor ratio, the collapse PGA ratio, and any common-band $S_{a,\mathrm{avg}}$ ratio identically. Primary 95\% confidence intervals for paired fixed-period gains and direct paired contrasts are computed via \textbf{$B=20{,}000$ paired 21-event clustered bootstrap resamples}~\cite{EfronTibshirani1993}, reporting exact zero-crossing tail counts $n_{\mathrm{tail}}/20{,}000$, supplemented by 20-cluster bootstrap (merging the two 2023 T\"urkiye mainshocks), equal-event-weighted geometric means, leave-one-event-out (LOEO) min--max ranges, and a retrospective chronological split separating 15 earlier earthquakes (1999--2018, 108 records) from 6 recent earthquakes (2019--2023, 41 records).
+
+% =============================================================================
+\section{Results: Work-Energy-Audited 4--20 Story Campaign in Stabileo}\label{sec:results}
+
+Stabileo executed all \textbf{72 unique physical 149-record IDA suites} (\textbf{99,028 primary-suite nonlinear time-history trials} in \textbf{5,038.9\,s} [$84.0\,$min]: 71 base suites in 4,981.2\,s / 97,693 trials at \textbf{19.61 trials/s}, plus $57.7\,$s for the 1,335-trial Mode-2-only damping ablation) on 24 threads of an AMD Ryzen 9 9950X3D processor, covering \textbf{92 study configurations} (48 core, 35 sensitivity, 9 ablation). Separately, we executed \textbf{54 refined-step adjudication trials} (bringing total campaign trials to \textbf{99,082}) and a standalone \textbf{1,557-trial strict-equilibrium re-verification} of the 20-story ELF modal suite (Appendix~\ref{app:provenance}).
+
+\textbf{100.00\% physical collapse adjudication.} In the initial $\Delta t=0.01\,$s sweep, $13{,}553/13{,}559$ ($99.96\%$) final upper endpoints across the 91 primary study configurations crossed $\IDR\ge 10\%$ physically, with \textbf{zero} numerical failures across every nominal ELF baseline, ASCE $k=2$, $\Oiso$, and $\Oup$ core suite, and \textbf{6} isolated numerical-failure endpoints: 20-story CGL modal on Christchurch 2011 CCCC HN1; 8-story mid-height parabolic modal and Rayleigh on Illapel 2015 CO02 HNN; and three 8-story sensitivity endpoints (ELF baseline at $1.2\times P$--$\Delta$, ELF baseline at $\zeta=2\%$, and $\Oup$ at $\zeta=3\%$). All 6 endpoints were re-adjudicated in Stabileo under strict post-update force-residual enforcement ($54$ trials, $\Fres<10^{-4}$, max $\Eres=2.54\times 10^{-9}$, max $\Fres=6.77\times 10^{-5}$) and independently cross-checked in OpenSeesPy 3.8.0 (Table~\ref{tab:adj}): every case resolved to a physical $\IDR\ge 10\%$ crossing with relative bracket width \textbf{$0.55\%$--$0.9804\%$ ($\le 1.00\%$)}, yielding \textbf{10,728/10,728 ($100.00\%$)} unique physical endpoints (\textbf{7,152/7,152} core; \textbf{13,708/13,708} study; \textbf{0} numerical failures).
+
+\subsection{Mid-Rise Benchmark (8-Story Archetype) and Synchronized Roof-Collapse Modal Traces}\label{sec:midrise}
+
+Table~\ref{tab:8st} and Figure~\ref{fig:8st} summarize the 8-story benchmark across all six vertical shear distributions under both Chopra--McKenna 5\% modal damping (Modal) and committed-tangent Rayleigh damping ($\beta_{K,\mathrm{comm}}$, Rayl.).
+
+\begin{table}[t!]
+  \centering
+  \caption{8-Story 3-bay AISC SMF collapse performance across 149 records (21 earthquakes, 1999--2023), solved in Stabileo ($\le 1.00\%$ max IDA bracket width; all 149 records reach physical $\IDR\ge 10\%$ collapse with zero numerical failures; suite times $53.8$--$58.0\,$s modal, $36.9$--$39.9\,$s Rayleigh). Fixed $\Delta S_a$ evaluates $\Delta \SaGM(T_{1,\mathrm{base}})$; brackets give $B=20{,}000$ 21-event clustered 95\% CIs.}
+  \label{tab:8st}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}lrrlrrrrrrr@{}}
+    \toprule
+    Design Law & Steel [t] ($\Delta\%$) & $T_1$ [s] & Damp. & Own $\SaGM$ [g] ($\Delta\%$) & Fixed $\Delta S_a$ [\%] [95\% CI] & $\bRTR$ (own/fix) & 2019--23 [\%] & Upper [\%] [95\% CI] & St.~8 (/149) & Med.\ $\Eres$ ($\times 10^{-15}$) \\
+    \midrule
+    ELF (base) & $44.84$ ($+0.0\%$) & $2.122$ & Modal & $0.411$ ($+0.0\%$) & $+0.0$ & $0.488/0.488$ & $+0.0$ & $73.2$ [$60.7,84.3$] & $108$ & $9.7$ \\
+    ASCE $k=2$ & $48.21$ ($+7.5\%$) & $2.023$ & Modal & $0.490$ ($+19.4\%$) & $+12.1$ [$7.4,17.1$] & $0.435/0.439$ & $+11.6$ & $55.7$ [$41.4,68.5$] & $83$ & $8.3$ \\
+    Mid-parab. & $43.54$ ($-2.9\%$) & $2.161$ & Modal & $0.421$ ($+2.4\%$) & $+4.9$ [$0.3,10.2$] & $0.462/0.459$ & $+3.3$ & $75.2$ [$63.9,85.6$] & $78$ & $11.0$ \\
+    Chao--Goel--Lee & $46.00$ ($+2.6\%$) & $2.098$ & Modal & $0.595$ ($+45.0\%$) & $+42.9$ [$31.5,54.8$] & $0.411/0.409$ & $+36.5$ & $6.0$ [$3.0,9.4$] & $4$ & $12.0$ \\
+    \textbf{Legendre $\Oiso$} & \textbf{44.24 ($-$1.3\%)} & $2.158$ & Modal & \textbf{0.500 (+21.6\%)} & \textbf{+24.4 [14.3, 35.2]} & \textbf{0.377/0.380} & \textbf{+22.7} & \textbf{3.4 [1.1, 6.0]} & \textbf{0} & $9.3$ \\
+    \textbf{Legendre $\Oup$} & \textbf{46.97 (+4.8\%)} & $2.073$ & Modal & \textbf{0.627 (+52.7\%)} & \textbf{+48.1 [36.5, 60.6]} & \textbf{0.412/0.409} & \textbf{+44.4} & \textbf{7.4 [4.1, 10.9]} & \textbf{0} & $12.0$ \\
+    \midrule
+    ELF (base) & $44.84$ ($+0.0\%$) & $2.122$ & Rayl. & $0.355$ ($+0.0\%$) & $+0.0$ & $0.484/0.484$ & $+0.0$ & $78.5$ [$66.4,88.2$] & $117$ & $8.2$ \\
+    ASCE $k=2$ & $48.21$ ($+7.5\%$) & $2.023$ & Rayl. & $0.433$ ($+22.0\%$) & $+14.6$ [$8.6,19.7$] & $0.448/0.457$ & $+14.4$ & $63.8$ [$48.4,77.3$] & $95$ & $8.1$ \\
+    Mid-parab. & $43.54$ ($-2.9\%$) & $2.161$ & Rayl. & $0.367$ ($+3.4\%$) & $+5.9$ [$1.4,10.3$] & $0.465/0.461$ & $+1.8$ & $81.9$ [$72.2,90.6$] & $88$ & $10.0$ \\
+    Chao--Goel--Lee & $46.00$ ($+2.6\%$) & $2.098$ & Rayl. & $0.552$ ($+55.8\%$) & $+53.6$ [$39.8,67.5$] & $0.406/0.403$ & $+43.2$ & $9.4$ [$4.7,14.6$] & $8$ & $9.6$ \\
+    \textbf{Legendre $\Oiso$} & \textbf{44.24 ($-$1.3\%)} & $2.158$ & Rayl. & \textbf{0.470 (+32.5\%)} & \textbf{+35.6 [22.9, 48.4]} & \textbf{0.375/0.377} & \textbf{+30.1} & \textbf{4.0 [1.4, 7.1]} & \textbf{0} & $8.8$ \\
+    \textbf{Legendre $\Oup$} & \textbf{46.97 (+4.8\%)} & $2.073$ & Rayl. & \textbf{0.586 (+65.2\%)} & \textbf{+60.3 [46.8, 74.0]} & \textbf{0.402/0.398} & \textbf{+52.7} & \textbf{6.0 [2.4, 10.3]} & \textbf{0} & $9.2$ \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+Four observations stand out at 8 stories:
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt]
+  \item \textbf{Severe ELF upper-story localization:} Under the ELF baseline, $73.2\%$ ($109/149$ in Stories 5--8) of modal collapses---and $78.5\%$ ($117/149$) under Rayleigh---occur in the upper half, including $108/149$ ($72.5\%$; $117/149=78.5\%$ Rayleigh) governed specifically at Story 8 (roof beam W16$\times$26, columns W14$\times$43 and W14$\times$68). Raising the ELF exponent to $k=2.0$ (ASCE $k=2$) adds $+7.5\%$ steel ($48.21\,$t) for $+12.1\%$ ($[+7.4,+17.1]\%$, $0/20{,}000$ tail crossings) fixed-period gain while leaving $55.7\%$ ($83/149$) upper-half crossings (all $83/149$ at Story 8).
+  \item \textbf{Negative-steel gain via shear-sum redistribution ($\Oiso$):} Shifting steel from lower stories (W27$\times$114 $\to$ W27$\times$102 at Floors 1--2) to upper stories (W21$\times$57 $\to$ W24$\times$68 at Floor 7; W16$\times$26 $\to$ W18$\times$40 at Floor 8) lowers modeled steel by \textbf{$-1.34\%$} ($44.24$ vs.\ $44.84\,$t; $-8.22\%$ vs.\ ASCE $k=2$) while increasing fixed-period collapse intensity by \textbf{$+24.4\%$} ($[+14.3,+35.2]\%$, $0/20{,}000$; 20-cluster $[+13.7,+36.5]\%$; equal-event $+21.3\%$; LOEO $[+21.9,+26.6]\%$; \textbf{$+35.6\%$} Rayleigh). Direct paired contrast against ASCE $k=2$ gives \textbf{$+11.0\%$} ($[+4.8,+17.1]\%$, $5/20{,}000$; 20-cluster $[+4.4,+18.0]\%$; equal-event $+7.9\%$ $[-0.25,+16.1]\%$) at $8.2\%$ lower steel mass. Upper-half localization drops \textbf{21.8-fold} ($109/149\to 5/149$, $3.4\%$; zero governing Story-8 assignments), shifting $142/149$ crossings to Story 1.
+  \item \textbf{Largest capacity gain with $\Oup$ and paired CGL comparison:} Adding $+4.76\%$ steel ($46.97\,$t), $\Oup$ achieves \textbf{$+48.1\%$} ($[+36.5,+60.6]\%$, $0/20{,}000$; 20-cluster $[+35.9,+61.8]\%$; equal-event $+44.4\%$; LOEO $[+44.8,+50.9]\%$) fixed-period modal gain (\textbf{$+60.3\%$} Rayleigh), cuts governing Story-8 assignments from $108\to 0/149$ ($128/149$ at Story 1, $11/149$ in Stories 5--7), and reduces fixed-period $\bRTR$ by $16.1\%$ ($0.488\to 0.409$). In direct paired contrast against Chao--Goel--Lee ($+2.58\%$ steel), $\Oup$ adds \textbf{$+3.67\%$} ($[+2.25,+4.98]\%$, conservative outer envelope $[+1.23,+6.04]\%$, $0/20{,}000$) under modal damping and \textbf{$+4.37\%$} ($[+3.05,+5.80]\%$, outer envelope $[+2.02,+6.87]\%$, $0/20{,}000$) under Rayleigh, achieving zero governing Story-8 assignments ($0$ vs.\ $4$ modal, $0$ vs.\ $8$ Rayleigh), though CGL exhibits slightly fewer total upper-half assignments under modal damping ($9/149=6.0\%$ vs.\ $11/149=7.4\%$).
+  \item \textbf{Mechanistic illustration via synchronized modal roof-shear traces:} Explicitly as \textbf{mechanistic case illustrations} rather than statistical causal proof across the full catalog, we traced three baseline roof-collapse records from two earthquakes (Chi-Chi 1999 B065 HNN, Chi-Chi 1999 B084 HNE, and \.Izmit 1999 TK 4101 HNN) at 8-story ($0.407g, 0.610g, 0.684g$) and 12-story ($0.313g, 0.206g, 0.358g$) ELF collapse intensities (18 runs, Table~\ref{tab:traces}). On \textbf{4 of 6 ELF baseline roof-collapse traces} (both Chi-Chi records at 8 and 12 stories), \textbf{top-story yielding precedes base-story yielding} ($t_{\mathrm{top}}<t_{\mathrm{base}}$: $6.70<10.36\,$s, $13.98<15.41\,$s at 8 stories; $6.92<12.58\,$s, $13.78<18.92\,$s at 12 stories). At $t_{\mathrm{pk},V_N}$, ELF clips top-story column shear at $1{,}015$--$1{,}064\,$kN with signed higher-mode ratios $V_{N,\ge 2}/V_{N,\mathrm{iner}}$ of \textbf{$30.7$--$125.6\%$}. Under identical records and intensities, \textbf{all $6/6$ $\Oup$ runs survive} ($\max\IDR=2.61$--$5.43\%$, top-story IDR cut from $10.0$--$10.1\%$ to $1.65$--$3.36\%$), resisting $1{,}488$--$1{,}716\,$kN peak top-story shear where higher modes supply \textbf{$60.7$--$102.1\%$} of instantaneous top-story inertial shear at $t_{\mathrm{pk},V_N}$, while $\Oiso$ survives $5/6$ ($64.4$--$103.5\%$). Five fixed-intensity redistribution examples ($S_a(T_{1,\mathrm{base}})=0.45g$ [8st], $0.30g$ [12st]) confirm top-to-base peak column-shear ratios $\mathcal{R}_{\mathrm{peak}}$ rising from $0.94$--$1.13$ (ELF) to $1.37$--$1.80$ ($\Oup$).
+\end{enumerate}
+
+\begin{figure}[t!]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_8story_fragility_and_inversion.pdf}
+  \caption{\textbf{8-story benchmark collapse fragility, localization, and paired gains.} \textbf{(a)} Empirical and lognormal-fitted own-period collapse fragilities across all six design laws (149 records, modal 5\%). \textbf{(b)} Adjudicated physical ($\IDR\ge 10\%$) collapse-story distribution contrasting ELF's $108/149$ Story-8 concentration with $\Oiso$ ($142/149$ Story 1, $0$ Story 8) and $\Oup$ ($128/149$ Story 1, $0$ Story 8). \textbf{(c)} Paired common fixed-period collapse gains $\Delta \SaGM(T_{1,\mathrm{base}})$ with 21-event clustered 95\% CIs under both Chopra--McKenna modal 5\% and committed-tangent Rayleigh ($\beta_{K,\mathrm{comm}}$) damping.}
+  \label{fig:8st}
+\end{figure}
+
+\subsection{Cross-Height Scaling (4-, 8-, 12-, and 20-Story Archetypes)}\label{sec:crossheight}
+
+Table~\ref{tab:crossheight} and Figure~\ref{fig:pareto} synthesize all 48 core suites across 4, 8, 12, and 20 stories, including first-order MDOF elastic drifts and stability coefficients solved directly on $K_{0,\mathrm{1st}}$ (excluding $K_{G,\mathrm{lean}}$).
+
+\begin{table}[t!]
+  \centering
+  \caption{Cross-height scaling across 4--20 story idealized 3-bay AISC SMF archetypes under modal (Modal) and committed-tangent Rayleigh (Rayl.) damping ($100.00\%$ adjudicated physical $\IDR\ge 10\%$ crossings). Fixed-period gains report $B=20{,}000$ paired 21-event 95\% CIs. First-order elastic drifts are MDOF $K_{0,\mathrm{1st}}$ uncapped-$T_1$ solutions as $k_{\ELF}/k(T_1)$ with controlling story (s\#); $\theta_1$ is the first-order stability coefficient under fixed $k_{\ELF}$ (all 20-story bare frames exceed $\theta_{\max}=0.10$; Section~\ref{sec:archetypes}).}
+  \label{tab:crossheight}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}lrrrrrrrrrr@{}}
+    \toprule
+    Archetype / Law & Steel [t] ($\Delta\%$) & $T_1$ [s] & Modal Own $\SaGM$ ($\Delta\%$) & Modal Fixed $\Delta$ [\%] [95\% CI] & $\bRTR$ (own/fix) & 2019--23 [\%] & Modal Up\% (Top) & Rayl.\ $\Delta$ [\%] (Up\%, Top) & Drift [\%] $k_{\ELF}/k(T_1)$ & $\theta_1$ (St.) \\
+    \midrule
+    \textbf{4st} ELF & $19.67$ ($+0.0\%$) & $1.173$ & $1.359$ ($+0.0\%$) & $+0.0$ & $0.404/0.404$ & $+0.0$ & $30.2$ ($45$) & $+0.0$ ($40.3\%, 60$) & $1.609/1.684$ (s4) & $0.0325$ (s2) \\
+    4st ASCE $k=2$ & $20.70$ ($+5.2\%$) & $1.141$ & $1.483$ ($+9.2\%$) & $+6.1$ [$2.4,9.9$] & $0.418/0.416$ & $+7.7$ & $8.7$ ($13$) & $+6.2$ ($14.8\%, 22$) & $1.439/1.500$ (s4) & $0.0324$ (s2) \\
+    4st Mid-parab. & $19.67$ ($+0.0\%$) & $1.173$ & $1.359$ ($+0.0\%$) & $+0.0$ & $0.404/0.404$ & $+0.0$ & $30.2$ ($45$) & $+0.0$ ($40.3\%, 60$) & $1.609/1.684$ (s4) & $0.0325$ (s2) \\
+    4st CGL/$\Oiso$/$\Oup$ & \textbf{20.03 (+1.8\%)} & $1.163$ & \textbf{1.509 (+11.1\%)} & \textbf{+10.0 [5.6, 14.4]} & $0.404/0.404$ & \textbf{+9.8} & \textbf{8.1 (12)} & \textbf{+10.5 (12.8\%, 17)} & \textbf{1.535/1.581 (s3)} & $0.0325$ (s2) \\
+    \midrule
+    \textbf{8st} ELF & $44.84$ ($+0.0\%$) & $2.122$ & $0.411$ ($+0.0\%$) & $+0.0$ & $0.488/0.488$ & $+0.0$ & $73.2$ ($108$) & $+0.0$ ($78.5\%, 117$) & $1.826/\mathbf{2.004}$ (s8) & $0.0592$ (s2) \\
+    8st ASCE $k=2$ & $48.21$ ($+7.5\%$) & $2.023$ & $0.490$ ($+19.4\%$) & $+12.1$ [$7.4,17.1$] & $0.435/0.439$ & $+11.6$ & $55.7$ ($83$) & $+14.6$ ($63.8\%, 95$) & $1.591/1.723$ (s8) & $0.0580$ (s2) \\
+    8st Mid-parab. & $43.54$ ($-2.9\%$) & $2.161$ & $0.421$ ($+2.4\%$) & $+4.9$ [$0.3,10.2$] & $0.462/0.459$ & $+3.3$ & $75.2$ ($78$) & $+5.9$ ($81.9\%, 88$) & $1.905/\mathbf{2.102}$ (s8) & $0.0582$ (s2) \\
+    8st CGL (2007) & $46.00$ ($+2.6\%$) & $2.098$ & $0.595$ ($+45.0\%$) & $+42.9$ [$31.5,54.8$] & $0.411/0.409$ & $+36.5$ & $6.0$ ($4$) & $+53.6$ ($9.4\%, 8$) & $1.539/1.633$ (s6) & $0.0592$ (s2) \\
+    \textbf{8st $\Oiso$} & \textbf{44.24 ($-$1.3\%)} & $2.158$ & \textbf{0.500 (+21.6\%)} & \textbf{+24.4 [14.3, 35.2]} & \textbf{0.377/0.380} & \textbf{+22.7} & \textbf{3.4 (0)} & \textbf{+35.6 (4.0\%, 0)} & \textbf{1.588/1.694 (s6)} & $0.0664$ (s2) \\
+    \textbf{8st $\Oup$} & \textbf{46.97 (+4.8\%)} & $2.073$ & \textbf{0.627 (+52.7\%)} & \textbf{+48.1 [36.5, 60.6]} & \textbf{0.412/0.409} & \textbf{+44.4} & \textbf{7.4 (0)} & \textbf{+60.3 (6.0\%, 0)} & \textbf{1.556/1.623 (s5)} & $0.0582$ (s2) \\
+    \midrule
+    \textbf{12st} ELF & $73.37$ ($+0.0\%$) & $3.039$ & $0.275$ ($+0.0\%$) & $+0.0$ & $0.414/0.414$ & $+0.0$ & $55.0$ ($56$) & $+0.0$ ($65.8\%, 77$) & $1.700/1.803$ (s11/12) & $0.0852$ (s3) \\
+    12st ASCE $k=2$ & $74.30$ ($+1.3\%$) & $2.995$ & $0.272$ ($-1.1\%$) & $-3.0$ [$-4.4,-1.6$] & $0.387/0.390$ & $-3.9$ & $55.0$ ($56$) & $-3.3$ ($65.1\%, 71$) & $1.721/1.827$ (s11/12) & $0.0824$ (s3) \\
+    12st Mid-parab. & $70.62$ ($-3.8\%$) & $3.138$ & $0.214$ ($-22.0\%$) & $-18.8$ [$-22.6,-14.4$] & $0.499/0.488$ & $-15.8$ & $77.2$ ($101$) & $-20.7$ ($88.6\%, 123$) & \textbf{2.086/2.219} (s12) & $0.0852$ (s3) \\
+    12st CGL (2007) & $74.22$ ($+1.2\%$) & $3.049$ & $0.294$ ($+7.0\%$) & $+7.4$ [$2.7,12.0$] & $0.409/0.408$ & $+1.2$ & $27.5$ ($33$) & $+11.9$ ($31.5\%, 44$) & $1.598/1.663$ (s9) & $0.0865$ (s2) \\
+    \textbf{12st $\Oiso$} & \textbf{73.95 (+0.8\%)} & $3.107$ & \textbf{0.277 (+0.7\%)} & \textbf{+3.6 [$-$2.7, 10.2]} & \textbf{0.357/0.355} & $-4.5$ & \textbf{2.0 (0)} & \textbf{+11.5 (2.0\%, 0)} & \textbf{1.602/1.667 (s9)} & $0.0944$ (s2) \\
+    \textbf{12st $\Oup$} & \textbf{75.81 (+3.3\%)} & $3.008$ & \textbf{0.331 (+20.2\%)} & \textbf{+18.6 [12.4, 25.2]} & \textbf{0.357/0.359} & \textbf{+11.1} & \textbf{4.7 (0)} & \textbf{+29.4 (5.4\%, 0)} & \textbf{1.635/1.701 (s9)} & $0.0852$ (s3) \\
+    \midrule
+    \textbf{20st} ELF ($=k=2$) & $133.90$ ($+0.0\%$) & $5.090$ & $0.098$ ($+0.0\%$) & $+0.0$ & $0.567/0.567$ & $+0.0$ & $68.5$ ($57$) & $+0.0$ ($66.4\%, 63$) & $1.968/1.968$ (s19) & $0.1321$ (s3) \\
+    20st Mid-parab. & $126.93$ ($-5.2\%$) & $5.289$ & $0.080$ ($-17.8\%$) & $-12.6$ [$-15.6,-9.4$] & $0.580/0.570$ & $-13.9$ & $85.9$ ($18$) & $-10.1$ ($85.2\%, 22$) & \textbf{2.319/2.319} (s19) & $0.1321$ (s3) \\
+    20st CGL (2007) & $134.02$ ($+0.1\%$) & $5.143$ & $0.131$ ($+33.5\%$) & $+35.7$ [$24.1,48.2$] & $0.451/0.450$ & $+18.2$ & $13.4$ ($7$) & $+38.4$ ($9.4\%, 0$) & $1.671/1.671$ (s16) & $0.1385$ (s4) \\
+    \textbf{20st $\Oiso$} & \textbf{134.45 (+0.4\%)} & $5.172$ & \textbf{0.122 (+24.4\%)} & \textbf{+27.6 [15.7, 40.3]} & \textbf{0.436/0.435} & \textbf{+7.4} & \textbf{3.4 (0)} & \textbf{+28.2 (2.7\%, 0)} & \textbf{1.703/1.703 (s14)} & $0.1424$ (s3) \\
+    \textbf{20st $\Oup$} & \textbf{139.01 (+3.8\%)} & $5.029$ & \textbf{0.138 (+41.3\%)} & \textbf{+38.7 [26.3, 52.3]} & \textbf{0.452/0.454} & \textbf{+19.0} & \textbf{11.4 (0)} & \textbf{+36.8 (9.4\%, 0)} & \textbf{1.705/1.705 (s16)} & $0.1321$ (s3) \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+Five cross-height findings emerge (Figure~\ref{fig:pareto}):
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{Exhaustion of ASCE 7-22 $k=2.0$:} At 4 stories, ASCE $k=2$ adds $+5.2\%$ steel for $+6.1\%$ gain vs.\ $+10.0\%$ at $+1.8\%$ steel for $\Oup$. At 12 stories, ASCE $k=2$ slightly degrades fixed-period collapse intensity ($-3.0\%$ $[-4.4,-1.6]\%$, $0/20{,}000$), and at 20 stories ELF ($=k=2.0$) still experiences $68.5\%$ ($102/149$) upper-half crossings ($57/149$ at Story 20 modal; $63/149$ Rayleigh).
+  \item \textbf{Direct paired comparison against Chao, Goel, and Lee (2007) (Table~\ref{tab:cgl}):} Discrete AISC quantization maps CGL, $\Oiso$, and $\Oup$ onto the identical reinforced schedule at 4 stories. At 8 stories, $\Oup$ adds $+2.11\%$ steel for $+3.67\%$ modal / $+4.37\%$ Rayleigh ($0/20{,}000$) and eliminates Story-8 collapses ($0$ vs.\ $4$/$8$). At \textbf{12 stories}, $\Oup$ ($+2.14\%$ steel over CGL) delivers its clearest comparative advantage: \textbf{$+10.5\%$} modal ($0/20{,}000$; 20-cluster $[+6.10,+15.59]\%$; equal-event $+11.7\%$; LOEO $[+9.5,+11.8]\%$) and \textbf{$+15.6\%$} Rayleigh ($0/20{,}000$), slashing Story-12 assignments from $33/149$ ($22.1\%$) to $0/149$ (Rayleigh $44/149\to 0/149$). At \textbf{20 stories} (where all bare frames exceed $\theta_{\max}=0.10$), record-weighted fixed-period differences remain \textbf{statistically unresolved}---95\% CIs cross zero in both damping models ($+2.20\%$ $[-0.04,+4.76]\%$ modal, $541/20{,}000$; $-1.18\%$ $[-3.25,+0.63]\%$ Rayleigh, $2{,}104/20{,}000$)---while $\Oup$ uses $+3.73\%$ more modeled steel ($139.01$ vs.\ $134.02\,$t; equal-event $+4.00\%$ $[+0.41,+8.57]\%$ modal vs.\ $-2.47\%$ $[-4.79,-0.37]\%$ Rayleigh); $\Oup$'s clearest 20-story distinction over CGL is eliminating modal Story-20 collapses ($0$ vs.\ $7/149$).
+  \item \textbf{Zero governing top-story assignments across 8--20 stories:} Across all 8-, 12-, and 20-story $\Oiso$ and $\Oup$ suites under both damping models, \textbf{zero} of 149 records have their governing collapse assignment at the top story (vs.\ $108, 56, 57$ modal and $117, 77, 63$ Rayleigh for ELF).
+  \item \textbf{Reduced record-to-record dispersion $\bRTR$:} Across 8, 12, and 20 stories, $\Oup$ reduces own-period modal $\bRTR$ by $15.4\%, 13.7\%$, and $20.3\%$ (Rayleigh $17.0\%, 11.8\%, 18.8\%$).
+  \item \textbf{12-story $\Oiso$ trade-off and damping behavior:} At 12 stories, thinning lower-story shear in $\Oiso$ yields $+0.8\%$ net steel, slashing upper-half crossings ($55.0\%\to 2.0\%$) and giving $+11.5\%$ ($[+4.4,+18.6]\%$) under Rayleigh damping, but a non-significant $+3.6\%$ ($[-2.7,+10.2]\%$) under modal damping; preserving base capacity via $\Oup$ resolves this trade-off ($+18.6\%$ modal, $+29.4\%$ Rayleigh).
+\end{itemize}
+
+\begin{table}[t!]
+  \centering
+  \caption{Direct paired contrast of $\Oup$ versus Chao, Goel, and Lee (2007) across 4--20 stories (same research member-sizing rule, Section~\ref{sec:archetypes}). Outer bracket envelopes report conservative $[0.99 R,\,R/0.99]$ IDA tolerance bounds (Section~\ref{sec:catalog}).}
+  \label{tab:cgl}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}lrrrrrll@{}}
+    \toprule
+    Height ($N$) & $\Delta$Steel ($\Oup$ vs.\ CGL) & Modal Fixed $\Delta$ [95\% CI] & Modal Outer Env. & Rayl.\ Fixed $\Delta$ [95\% CI] & Rayl.\ Outer Env. & Top-Story Coll.\ (M / R) & Comparative Verdict \\
+    \midrule
+    4-story & $+0.00\%$ ($20.03$ vs.\ $20.03\,$t) & $+0.00\%$ & --- & $+0.00\%$ & --- & $12/12$ (M), $17/17$ (R) & Identical discrete schedule \\
+    8-story & $+2.11\%$ ($46.97$ vs.\ $46.00\,$t) & \textbf{+3.67\%} [$+2.25,+4.98$] & [$+1.23,+6.04$] & \textbf{+4.37\%} [$+3.05,+5.80$] & [$+2.02,+6.87$] & \textbf{0}/4 (M), \textbf{0}/8 (R) & Clear $\Oup$ gain; zero St.~8 \\
+    12-story & $+2.14\%$ ($75.81$ vs.\ $74.22\,$t) & \textbf{+10.5\%} [$+6.14,+15.13$] & [$+5.08,+16.29$] & \textbf{+15.6\%} [$+9.96,+21.59$] & [$+8.87,+22.82$] & \textbf{0}/33 (M), \textbf{0}/44 (R) & Strongest $\Oup$ advantage \\
+    20-story ($\theta_1>0.10$) & $+3.73\%$ ($139.01$ vs.\ $134.02\,$t) & $+2.20\%$ [$-0.04,+4.76$] & [$-1.04,+5.81$] & $-1.18\%$ [$-3.25,+0.63$] & [$-4.22,+1.64$] & \textbf{0}/7 (M), $0/0$ (R) & \textbf{Unresolved} at comparable steel \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\begin{figure}[t!]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig3_height_scaling_pareto.pdf}
+  \caption{\textbf{Cross-height steel-vs-capacity Pareto frontiers, localization scaling, and 20-story mechanism.} \textbf{(a)} Modeled bare-frame steel change vs.\ paired common fixed-period collapse gain with same-height upper Pareto envelopes across 4--20 stories. \textbf{(b)} Upper-half threshold-crossing fraction vs.\ frame height (modal 5\%) with adjudicated 21-event clustered 95\% CIs. \textbf{(c)} Modal vs.\ committed-tangent Rayleigh paired fixed-period gains for $\Oiso$ and $\Oup$. \textbf{(d)} Story-by-story collapse distribution on the 20-story tall SMF archetype (ELF $68.5\%$ upper-half vs.\ Legendre $3.4$--$11.4\%$, zero Story-20 assignments).}
+  \label{fig:pareto}
+\end{figure}
+
+\subsection{Retrospective Chronological Split and Ground-Motion Groups}\label{sec:regimes}
+
+Figure~\ref{fig:regimes}a inspects the retrospective split between the 15 earlier earthquakes (1999--2018, 108 records) and 6 recent earthquakes (2019--2023, 41 records) on common fixed-period gains. With zero catalog tuning, $\Oup$ maintains positive gains across all four heights on 2019--2023 records: \textbf{$+9.8\%, +44.4\%, +11.1\%, +19.0\%$} modal and \textbf{$+11.8\%, +52.7\%, +21.2\%, +27.9\%$} Rayleigh. Disaggregating the 6 recent events individually at 8 stories ($\Oup$ modal fixed-period) confirms positive gains on every single event: Pazarc{\i}k 2023 ($n=12$, $+20.3\%$), Elbistan 2023 ($n=8$, $+29.5\%$), Ferndale 2022 ($n=4$, $+51.3\%$), Ridgecrest 2019 ($n=9$, $+57.1\%$), Chignik 2021 ($n=4$, $+68.8\%$), and Samos 2020 ($n=4$, $+109.6\%$).
+
+Figure~\ref{fig:regimes}b disaggregates common fixed-period gains across the four non-overlapping record groups (modal damping):
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{Near-fault pulse ($88$ records, $15$ events):} $\Oup$ gains \textbf{$+39.7\%$} at 8 stories (upper-half $62.5\%\to 4.5\%$) and \textbf{$+29.1\%$} at 20 stories ($59.1\%\to 8.0\%$); $\Oiso$ gains $+16.5\%$ (8st) and $+19.5\%$ (20st).
+  \item \textbf{Subduction / long-duration ($27$ records, $6$ events):} Baseline upper-half localization peaks at $88.9\%$ (8st) and $92.6\%$ (20st); $\Oup$ achieves \textbf{$+59.8\%$} at 8 stories ($14.8\%$ upper-half) and \textbf{$+76.4\%$} at 20 stories ($25.9\%$ upper-half), while $\Oiso$ achieves $+36.4\%$ (8st, $7.4\%$) and $+60.6\%$ (20st, $7.4\%$)---vs.\ CGL's $+66.2\%$ and $44.4\%$ upper-half at 20 stories.
+  \item \textbf{Moderate regional ($18$ records, $9$ events) and crustal strong ($16$ records, $10$ events):} At 8 stories, $\Oup$ gains \textbf{$+65.2\%$} under crustal strong motions ($81.2\%\to 6.2\%$) and \textbf{$+59.7\%$} on moderate regional motions ($94.4\%\to 11.1\%$); at 20 stories, $+39.2\%$ (moderate regional) and $+36.3\%$ (crustal strong, $75.0\%\to 0.0\%$).
+\end{itemize}
+
+\begin{figure}[t!]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig4_generalization_and_regimes.pdf}
+  \caption{\textbf{Chronological generalization and ground-motion group disaggregation.} \textbf{(a)} Retrospective chronological split comparing 15 earlier earthquakes (1999--2018, 108 records) against 6 recent earthquakes (2019--2023, 41 records) on common fixed-period gains across 4--20 stories. \textbf{(b)} Disaggregated common fixed-period gains across near-fault pulse, subduction/long-duration, moderate regional, and crustal strong ground-motion groups (modal 5\%).}
+  \label{fig:regimes}
+\end{figure}
+
+\subsection{Parametric Sensitivities and Controlled Ablations (8-Story Archetype)}\label{sec:ablations}
+
+All 35 parametric sensitivity suites (Figure~\ref{fig:cert}a--b) and \textbf{9 dedicated controlled ablation suites} achieve physical $\IDR\ge 10\%$ collapse on all 149 records with zero numerical failures:
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt]
+  \item \textbf{Single-change base-column diagnostic (W14$\times$132 $\to$ W14$\times$120 at Stories 1--2):} Reverting only Story 1--2 exterior columns in 8-story $\Oup$ back to the ELF baseline ($46.72\,$t, $+4.18\%$ steel, $T_1=2.082\,$s; Story-2 exterior nominal SCWB $1.178<1.20$, serving as a causal attribution diagnostic) achieves \textbf{$+41.9\%$} ($[+30.9,+53.6]\%$) modal and \textbf{$+53.1\%$} ($[+40.1,+66.4]\%$) Rayleigh fixed-period gain ($6.0\%$ upper-half, $0/149$ Story-8 in both)---retaining $\sim 87\%$ (modal) and $\sim 88\%$ (Rayleigh) of nominal $\Oup$'s point gain and $100\%$ of its top-story elimination.
+  \item \textbf{$\kappa_2=1.0$ ablation:} Removing $\kappa_2=1.07837$ in Eq.~\eqref{eq:weights} produces $46.33\,$t ($+3.32\%$ steel, $T_1=2.090\,$s), yielding \textbf{$+42.0\%$} ($[+30.9,+53.9]\%$) modal ($6.7\%$ upper-half, $0/149$ Story-8) and \textbf{$+52.5\%$} ($[+39.1,+66.1]\%$) Rayleigh ($10.1\%$ upper-half, $0/149$ Story-8) fixed-period gains (direct difference $-4.16\%$ modal and $-4.87\%$ Rayleigh vs.\ nominal $\Oup$).
+  \item \textbf{Lightest-mass-first AISC beam-catalog ablation:} Re-ordering the AISC beam catalog strictly by unit weight yields ELF baseline $44.97\,$t ($\SaGM=0.423g$, $73.8\%$ upper-half, $109/149$ Story-8), $\Oiso$ $44.24\,$t (\textbf{$-1.62\%$ steel}, \textbf{$+23.1\%$} $[+11.4,+35.6]\%$, $3.4\%$ upper-half, $0/149$ Story-8), and $\Oup$ $47.10\,$t ($+4.74\%$ steel, \textbf{$+54.6\%$} $[+40.7,+69.4]\%$, $0/149$ Story-8, $11.4\%$ upper-half).
+  \item \textbf{Controlled 6-mode Rayleigh-projected and Mode-2-only damping ablations:} Setting Chopra--McKenna modal damping ratios on the 8-story ELF baseline to Rayleigh's 6-mode initial diagonal projections ($4.91\%, 3.75\%, 4.60\%, 6.09\%, 7.98\%, 10.03\%$) lowers baseline $\SaGM$ from $0.4107g$ to $0.3934g$ (\textbf{$-4.22\%$} $[-5.57,-2.80]\%$), or $30.9\%$ of the $-13.67\%$ drop to full committed-tangent Rayleigh ($0.3546g$). A dedicated \textbf{Mode-2-only ablation} ($\zeta_2=3.755\%$, Modes 1 and 3--6 at $5.0\%$, max $\Eres=2.17\times 10^{-7}$, max $\Fres=9.95\times 10^{-5}$) yields $\SaGM=\mathbf{0.3946g}$ (\textbf{$-3.92\%$} $[-4.67,-3.10]\%$, $73.8\%$ upper-half, $109/149$ Story-8)---indicating that Mode 2 alone accounts for \textbf{$93\%$ of the 6-mode initial diagonal shift} ($28.7\%$ of the total modal-vs-Rayleigh drop), while inelastic tangent-stiffness damping reduction, off-diagonal coupling, and higher-mode ($k>6$) damping account for the remaining $\sim 69\%$.
+  \item \textbf{Sweeps across $\eta$, $\theta_p$, $\zeta$, and $P$--$\Delta$ (Figure~\ref{fig:cert}a--b):} Across $\eta\in\{1.5,2.0,2.5,3.0\}$, $\Oup$ fixed-period gains stay in $+41.9\%$--$+48.1\%$ ($2.0$--$7.4\%$ upper-half); $\Oiso$ steps from $+42.9\%/+43.8\%$ at $\eta=1.5/2.0$ to $+24.4\%$ at $\eta=2.5/3.0$ ($-1.3\%$ steel). Across $\theta_p\in\{0.015,0.025,0.035\}\,$rad, $\Oup$ gains $+50.2\%, +48.1\%, +44.5\%$ ($\Oiso$ $+25.7\%, +24.4\%, +22.4\%$). Lowering modal damping to $\zeta=3\%$ and $2\%$ increases baseline upper-half localization to $78.5\%$ and $80.5\%$ and raises $\Oup$ gains to \textbf{$+62.5\%$} and \textbf{$+71.0\%$} ($\Oiso$ $+36.3\%$ and $+43.3\%$). Removing gravity softening ($P$--$\Delta=0.0$) confirms upper-story localization persists (ELF $65.8\%$; $\Oiso$ $0.0\%$, $+35.0\%$; $\Oup$ $0.7\%$, $+49.9\%$), while $1.2\times P$--$\Delta$ retains $+46.5\%$ gain ($\Oiso$ $+22.8\%$).
+\end{enumerate}
+
+\subsection{Observed Work--Energy Residuals and First-Order Elastic Drift Verification}\label{sec:cert}
+
+Figure~\ref{fig:cert}c--d summarizes Stabileo's numerical and static verification across the complete campaign (complete execution and trial ledger in \textbf{Appendix~\ref{app:provenance}}):
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{Observed work--energy residuals across 99,028 primary-suite trials (Theorem~\ref{thm:work}, Figure~\ref{fig:cert}c):} Median of suite-median observed all-attempt work residuals is \textbf{$\Eres=1.06\times 10^{-14}$} ($1.03\times 10^{-14}$ across all 92 study configurations; last-surviving median $1.55\times 10^{-14}$, max $3.01\times 10^{-7}$), max suite 95th-percentile is \textbf{$2.48\times 10^{-10}$}, and global max is \textbf{$1.214\times 10^{-6}$}, with all 72 suite-maximum force residuals strictly $<10^{-4}$. All \textbf{54 refined-step adjudication trials} satisfy $\Eres\le 2.54\times 10^{-9}$ and $\Fres\le 6.77\times 10^{-5}$, and the standalone \textbf{1,557-trial strict-equilibrium re-verification} of 20-story ELF modal (worst $\Fres=9.990\times 10^{-5}$) traces the global worst primary-suite work residual ($1.214\times 10^{-6}$) to \textbf{Iquique 2014 GO01 HNE at $S_a=0.0801g$ (Story 14 physical collapse)}.
+  \item \textbf{First-order MDOF elastic drift and stability check (Table~\ref{tab:crossheight}, Figure~\ref{fig:cert}d):} Solving directly on $K_{0,\mathrm{1st}}$ ($C_d=5.5$, $I_e=1.0$, uncapped-$T_1$ base shear per ASCE 7-22 \S 12.8.6.2) shows ELF exceeding $2.0\%$ at 8 stories under $k(T_1)$ ($2.004\%$ at Story 8) and mid-parabolic exceeding $2.0\%$ at 8, 12, and 20 stories ($2.102\%$--$2.319\%$), whereas CGL, $\Oiso$, and $\Oup$ stay strictly $\le 1.705\%$ under both load shapes across all four heights. All 4-, 8-, and 12-story archetypes stay below $\theta_{\max}=0.10$, whereas all 20-story bare frames ($\theta_1=0.1321$--$0.1424$) exceed $0.10$; governing design-minimum nominal SCWB ratios span $[1.203, 1.224]$.
+\end{itemize}
+
+\begin{figure}[t!]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig5_sensitivity_and_certification.pdf}
+  \caption{\textbf{Parametric sensitivity sweeps, primary-suite work-energy residuals, and first-order elastic drift check.} \textbf{(a)} Higher-mode amplification sweep $\eta\in\{1.5,2.0,2.5,3.0\}$ on common fixed-period 8-story gains and upper-half crossings. \textbf{(b)} Ductility ($\theta_p$), damping ($\zeta$), and gravity ($P$--$\Delta$) fixed-period sweeps. \textbf{(c)} Observed all-attempt work residuals $\Eres$ across all 99,028 primary-suite runs (72 unique suites; global max $1.21\times 10^{-6}$, median of suite medians $1.06\times 10^{-14}$). \textbf{(d)} First-order MDOF uncapped-$T_1$ elastic drifts under fixed $k_{\ELF}$ (bars) and $k(T_1)$ (diamonds) load shapes ($\Oiso$ and $\Oup$ stay $\le 1.705\%$ across all four heights).}
+  \label{fig:cert}
+\end{figure}
+
+\subsection{Independent OpenSeesPy 3.8.0 12-Suite 149-Record IDA Cross-Check}\label{sec:opens_ida}
+
+To verify solver independence across full nonlinear collapse curves, we executed \textbf{12 matched 149-record IDA suites} (1,788 full IDA curves: 10 modal and 2 Rayleigh suites at 4, 8, and 12 stories) independently in \textbf{OpenSeesPy 3.8.0} (24 uncontended Python workers on the identical AMD Ryzen 9 9950X3D host, using stiff axial diaphragm trusses per Section~\ref{sec:verify_sum}). Table~\ref{tab:opens_ida} separates matched-grid Stabileo parity and timing runs from refined-bracket ($\le 1\%$) Stabileo comparisons.
+
+\begin{table}[t!]
+  \centering
+  \caption{Head-to-head verification of Stabileo (Rust + Rayon, 24 threads) against OpenSeesPy 3.8.0 (24 parallel Python workers) across 12 full 149-record IDA suites on identical AMD Ryzen 9 9950X3D hardware. Columns labeled (m.g.) compare matched-grid Stabileo runs against OpenSeesPy; parenthesized (ref.) values compare refined-bracket ($\le 1\%$) Stabileo against OpenSeesPy.}
+  \label{tab:opens_ida}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}lrrrrrrrrr@{}}
+    \toprule
+    Suite (149 Rec.) & $T_1$ Err.\ [\%] & Stab./Ops.\ $\SaGM$ (m.g.) [g] & $\SaGM$ Diff.\ m.g.\ (ref.) & Matched Med./p90/p95 & Upper\% (S/O, m.g.) & Up/Lo (m.g.) & Top St.\ (S/O, m.g.) & Time S/O (m.g.) [s] & Speedup (m.g.) \\
+    \midrule
+    4st ELF (mod.) & $0.00012$ & $1.359 / 1.345$ & $1.05\%$ ($1.05\%$) & $0.00 / 5.66 / 12.23\%$ & $30.2 / 36.2\%$ & $94.0\%$ & $45 / 53$ & $26.9 / 172.1$ & \textbf{6.4$\times$} \\
+    4st $\Oup$ (mod.) & $0.00012$ & $1.509 / 1.512$ & $0.20\%$ ($0.21\%$) & $0.00 / 7.07 / 9.38\%$ & $8.1 / 12.8\%$ & $94.0\%$ & $12 / 16$ & $26.9 / 168.6$ & \textbf{6.3$\times$} \\
+    8st ELF (mod.) & $0.00004$ & $0.411 / 0.404$ & $1.78\%$ ($1.59\%$) & $0.00 / 2.95 / 8.75\%$ & $73.2 / 72.5\%$ & $96.6\%$ & $108 / 108$ & $54.3 / 497.6$ & \textbf{9.2$\times$} \\
+    8st ASCE $k=2$ (mod.) & $0.00004$ & $0.491 / 0.487$ & $0.84\%$ ($0.75\%$) & $0.00 / 3.84 / 14.43\%$ & $55.7 / 57.7\%$ & $98.0\%$ & $83 / 86$ & $52.7 / 526.7$ & \textbf{10.0$\times$} \\
+    8st Mid-parab.\ (mod.) & $0.00003$ & $0.422 / 0.416$ & $1.41\%$ ($1.19\%$) & $0.00 / 3.24 / 7.33\%$ & $75.2 / 77.2\%$ & $98.0\%$ & $77 / 77$ & $52.5 / 530.7$ & \textbf{10.1$\times$} \\
+    8st $\Oiso$ (mod.) & $0.00003$ & $0.500 / 0.498$ & $0.48\%$ ($0.39\%$) & $0.00 / 1.41 / 3.73\%$ & $3.4 / 3.4\%$ & \textbf{100.0\%} & $0 / 0$ & $57.5 / 533.1$ & \textbf{9.3$\times$} \\
+    8st $\Oup$ (mod.) & $0.00004$ & $0.627 / 0.625$ & $0.42\%$ ($0.40\%$) & $0.00 / 2.71 / 6.15\%$ & $7.4 / 8.1\%$ & $98.0\%$ & $0 / 0$ & $59.9 / 563.2$ & \textbf{9.4$\times$} \\
+    8st ELF (Rayl.) & $0.00004$ & $0.356 / 0.356$ & \textbf{0.03\%} ($0.34\%$) & $0.00 / 0.57 / 0.97\%$ & $78.5 / 78.5\%$ & \textbf{100.0\%} & $117 / 117$ & $36.2 / 220.7$ & \textbf{6.1$\times$} \\
+    8st $\Oup$ (Rayl.) & $0.00004$ & $0.586 / 0.587$ & \textbf{0.11\%} ($0.16\%$) & $0.00 / 0.59 / 0.80\%$ & $6.0 / 6.0\%$ & \textbf{100.0\%} & $0 / 0$ & $45.1 / 252.1$ & \textbf{5.6$\times$} \\
+    12st ELF (mod.) & $0.00002$ & $0.276 / 0.271$ & $1.90\%$ ($1.50\%$) & $0.00 / 4.00 / 11.80\%$ & $54.4 / 56.4\%$ & $94.0\%$ & $54 / 55$ & $91.6 / 950.8$ & \textbf{10.4$\times$} \\
+    12st $\Oiso$ (mod.) & $0.00002$ & $0.278 / 0.276$ & $0.81\%$ ($0.42\%$) & $0.00 / 1.58 / 7.11\%$ & $2.7 / 0.7\%$ & $98.0\%$ & $0 / 0$ & $86.4 / 966.5$ & \textbf{11.2$\times$} \\
+    12st $\Oup$ (mod.) & $0.00002$ & $0.331 / 0.327$ & $1.25\%$ ($1.00\%$) & $0.00 / 3.64 / 8.58\%$ & $4.7 / 6.7\%$ & $96.6\%$ & $0 / 0$ & $81.6 / 1074.1$ & \textbf{13.2$\times$} \\
+    \midrule
+    \textbf{Summary (12 Suites)} & \textbf{max 0.00012\%} & --- & \textbf{mean 0.86\% (ref.\ 0.75\%)} & \textbf{med 0.00\% (12/12)} & \textbf{max 6.0 pp} & \textbf{97.3\% (ref.\ 97.4\%)} & \textbf{0/0 on 8--12st $\Omega$} & \textbf{671.4 / 6456.2} & \textbf{9.6$\times$ agg.\ (9.3$\times$ med.)} \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+Under matched-grid runs, $T_1$ agrees to $\le 0.00012\%$, per-record median collapse-intensity difference is \textbf{$0.00\%$ on all 12 suites}, suite $\SaGM$ differs by $0.86\%$ mean ($1.90\%$ max), and pooled upper/lower agreement across all 1,788 pairs is $97.26\%$ ($[583, 12, 37, 1156]$). Comparing refined $\le 1\%$ Stabileo against OpenSeesPy 3.8.0 improves suite $\SaGM$ parity to \textbf{$0.75\%$ mean ($1.59\%$ max)}, \textbf{$94.52\%$ pooled exact-story agreement} ($1{,}690/1{,}788$; $100.0\%$ on both Rayleigh suites; $51$ same-half and $47$ opposite-half disagreements, giving $97.37\%$ upper/lower agreement), and \textbf{$85.18\%$ ($1{,}523/1{,}788$) reconstructed $2\%$ lower-side OpenSees tolerance-window overlap}. OpenSeesPy closely reproduces every headline gain---8-story $\Oup$ achieves $+49.9\%$ fixed / $+54.5\%$ own (modal) and $+60.0\%$ / $+64.9\%$ (Rayleigh) vs.\ $+48.1\%$ / $+52.7\%$ and $+60.3\%$ / $+65.2\%$ in Stabileo; 12-story $\Oup$ modal achieves $+19.2\%$ fixed / $+20.8\%$ own vs.\ $+18.6\%$ / $+20.2\%$; 8-story $\Oiso$ modal achieves $+25.9\%$ / $+23.1\%$ vs.\ $+24.4\%$ / $+21.6\%$; 4-story $\Oup$ modal achieves $+11.4\%$ / $+12.5\%$ vs.\ $+10.0\%$ / $+11.1\%$---and confirms zero governing top-story collapses across all 8- and 12-story $\Oiso$ and $\Oup$ suites while running $9.6\times$ slower in aggregate ($6{,}456.2\,$s vs.\ $671.4\,$s).
+
+% =============================================================================
+\section{Engineering Implications and Scope Limitations}\label{sec:scope}
+
+Within the studied family of idealized 4- to 20-story SMF archetypes, Eq.~\eqref{eq:omega_upper} provides a closed-form analytical story-shear multiplier depending on $T_{1,\mathrm{est}}$, $k_{\ELF}$, $T_s$, $z_j=j/N$, $\eta$, and $\kappa_2$: $\Oup$ adds $+1.8\%$--$+4.8\%$ bare-frame steel to deliver $+10.0\%$--$+48.1\%$ modal ($+10.5\%$--$+60.3\%$ Rayleigh) fixed-period collapse gains, $0/149$ top-story collapses across 8--20 stories, $13$--$20\%$ dispersion reduction, and first-order uncapped-$T_1$ drifts $\le 1.705\%$; $\Oiso$ serves as a clean redistribution benchmark demonstrating large capacity and localization improvements without net base-shear increase at 8 stories ($-1.3\%$ steel, $+24.4\%$ modal / $+35.6\%$ Rayleigh).
+
+Five explicit boundaries define the engineering and verification scope of this study:
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt]
+  \item \textbf{Idealized research baselines, 20-story stability limit, and equal-steel CGL comparison:} Archetypes omit ASCE 7-22 Eq.~12.8-6 ($C_{s,\min}=0.044$), enforce nominal SCWB $\ge 1.20$ without AISC 341-22 \S E3.4a $P_u$ or $R_y$ adjustments, and omit compactness, lateral bracing, panel zones, and gravity-frame stiffness. All 20-story bare frames exceed $\theta_{\max}=0.10$ ($\theta_1=0.1321$--$0.1424$), and the 20-story $\Oup$ vs.\ CGL comparison remains statistically unresolved at comparable steel mass while $\Oup$ uses $+3.73\%$ more steel. Full code-compliant building redesigns remain necessary before proposing formal code provisions.
+  \item \textbf{Planar bare-frame idealization:} Following~\cite{FEMAP6952009,NISTGCR109178}, 2D perimeter SMFs with a leaning column omit 3D bidirectional torsion, interior gravity framing~\cite{ElkadyLignos2015}, composite slabs~\cite{ElkadyLignos2014}, and finite panel zones.
+  \item \textbf{Concentrated plasticity (safeguarded IMKBilin) and cyclic energy-exhaustion verification:} Uniform generic IMKBilin parameters omit section-specific Lignos--Krawinkler regressions and column $P$--$M$ interaction; Stabileo's bilateral fracture flag differs from OpenSees's directional post-fracture state upon deep reversal beyond $\theta_u$ (Appendix~\ref{app:imk}); and a dedicated low-amplitude multi-cycle energy-exhaustion component test remains a future verification item.
+  \item \textbf{Uniform IDA scaling, time-step refinement, and bracket monotonicity:} Linear IDA scaling omits spectral-shape ($\varepsilon$) adjustment~\cite{Baker2015}; collapse is defined by 2D $\IDR\ge 10\%$; bisection assumes local threshold monotonicity; and explicit $2\times$--$4\times$ step refinement was applied selectively to the 6 adjudicated endpoints and 1 oracle case.
+  \item \textbf{Scope of synchronized modal trace evidence:} The 18 synchronized modal trace runs span 3 baseline roof-collapse records from 2 earthquakes (Chi-Chi 1999 and \.Izmit 1999) at 8 and 12 stories as mechanistic illustrations rather than catalog-wide causal attribution.
+\end{enumerate}
+
+% =============================================================================
+\section{Conclusions}\label{sec:conclusions}
+
+We derived a closed-form seismic story-shear amplification envelope $\Oup(z)$ and its shear-sum-normalized redistribution counterpart $\Oiso(z)$ from the exact odd-Legendre eigenmodes $P_{2n-1}(z)$ of a parabolically tapered shear continuum, proving that Mode 2 and Mode 3 amplify roof-relative shear leverage in the continuum limit $z\to 1^-$ by $4\times$ and $8\times$ (Theorem~\ref{thm:legendre}). Separating continuum theory from discrete sizing clarifies how weighted roof limits of $2.33\times$--$2.74\times$ translate into discrete top-story multipliers of $1.15\times$--$2.13\times$ across 4--20 stories (Table~\ref{tab:stages}), with zero Mode-4 section changes through 12 stories. Across idealized 4-, 8-, 12-, and 20-story SMF research archetypes evaluated over 149 real earthquakes under 5\% Chopra--McKenna modal and committed-tangent Rayleigh damping:
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+  \item $\Oup$ ($+1.8\%$--$+4.8\%$ steel) raises fixed-period collapse intensity over ELF by $+10.0\%$ (4st), $+48.1\%$ (8st), $+18.6\%$ (12st), and $+38.7\%$ (20st) under modal damping ($+10.5\%$, $+60.3\%$, $+29.4\%$, and $+36.8\%$ under Rayleigh damping; up to $+71.0\%$ at $\zeta=2\%$ and $+76.4\%$ on 20-story subduction records), eliminates governing top-story collapse assignments across 8--20 stories ($0/149$), lowers mid-rise/tall $\bRTR$ by $13$--$20\%$, and maintains positive aggregate gains on the 2019--2023 subset at every height.
+  \item At 8 stories, pure shear-sum redistribution ($\Oiso$) reduces modeled steel by $-1.3\%$ while delivering $+24.4\%$ modal ($+35.6\%$ Rayleigh) fixed-period gain and cutting upper-half localization 21.8-fold ($73.2\%\to 3.4\%$).
+  \item Against Chao, Goel, and Lee (2007) under the common sizing rule (Table~\ref{tab:cgl}), $\Oup$ achieves clear paired gains at 8 stories ($+3.67\%$ modal / $+4.37\%$ Rayleigh) and 12 stories ($+10.5\%$ modal / $+15.6\%$ Rayleigh, cutting Story-12 collapses from $33/149\to 0/149$ modal and $44/149\to 0/149$ Rayleigh), while at 20 stories (where all bare frames exceed $\theta_{\max}=0.10$) the ranking remains statistically unresolved at comparable steel mass.
+  \item Independent verification in OpenSeesPy 3.8.0 confirms Stabileo's banded-Woodbury Rust engine (Theorem~\ref{thm:work}, $100.00\%$ physical collapse adjudication across 72 unique suites) across component hysteresis, a 48-case nonlinear oracle, and 12 matched 149-record IDA suites ($0.75\%$ refined mean $\SaGM$ difference, $94.52\%$ exact-story agreement, $5.6\times$--$13.2\times$ wall-clock speedup).
+\end{itemize}
+
+% =============================================================================
+\appendix
+\section{Verification Ledgers, Execution Provenance, and Modal Trace Archive}\label{app:ledgers}
+
+\subsection{OpenSeesPy 3.8.0 Constraint-Handler Pitfall and 9-Stage IMKBilin Verification}\label{app:imk}
+
+OpenSees documentation~\cite{OpenSeesTransformation} warns that its transformation constraint handler neither supports chained multipoint constraints nor allows two distinct retained nodes to constrain different DOFs of a single constrained node. In concentrated-hinge SMF models under the transformation handler, chaining rigid-diaphragm horizontal equal-DOF ties with hinge end-node translational equal-DOF ties silently stiffens the 4-story ELF baseline by \textbf{$-11.86\%$ on $T_1$} ($1.03391\,$s vs.\ exact $1.17304\,$s), while flattening the topology produces a singular static matrix (zero diagonal pivot at row 9, error flag $-3$). Replacing diaphragm equal-DOF ties with flexurally uncoupled stiff axial diaphragm trusses ($E=200\,$GPa, $A_{\mathrm{diaph}}=100\,\mathrm{m}^2$) removes the chain cleanly: OpenSees Lagrange ($1.1730356\,$s, $0.00000\%$ error), OpenSees Penalty $10^{15}$ ($1.1730356\,$s, $0.00000\%$), Stabileo ($1.1730356\,$s), and stiff-truss OpenSees Transformation ($1.1730370\,$s, $+0.00012\%$) align cleanly, and sweeping $A_{\mathrm{diaph}}\in\{10, 100, 1000\}\,\mathrm{m}^2$ converges monotonically ($+0.00117\%, +0.00012\%, +0.00001\%$).
+
+Directly testing Stabileo's Rust IMKBilin kernel against OpenSeesPy 3.8.0~\cite{OpenSees380IMK} across a 9-stage multi-cycle loading protocol ($\theta\in[-0.025,+0.420]\,$rad) yields \textbf{$\le 0.0046\%$ of $M_y$} ($\le 0.0056\%$ relative to $|M_{\mathrm{OPS}}|$, at Stage 6 post-capping $+0.834236$ vs.\ $+0.834190$; Stages 1, 2, 8, and 9 match to $0.0000\%$). For numerical robustness, Stabileo caps per-excursion deterioration at $0.99$, floors degraded unloading stiffness at $0.02 K_e$, bounds the post-capping slope ratio, and enforces a \textbf{bilateral} fracture flag once $|\theta|\ge\theta_u$: in an explicit Stage-10 counterexample reversing from $+0.420\,$rad to $-0.050\,$rad after positive fracture, OpenSees 3.8.0 retains $-0.200 M_y$ in the unfractured negative direction whereas Stabileo returns $0.000$.
+
+\subsection{48-Case Nonlinear Unit-Oracle Verification Against OpenSeesPy 3.8.0}\label{app:oracle}
+
+Across 4 archetypes (4- and 8-story ELF and $\Oup$) $\times$ 2 damping modes $\times$ 3 earthquakes (\.Izmit 1999, L'Aquila 2009, Pazarc{\i}k 2023) $\times$ 2 intensities ($S_a(T_1)=0.40g, 0.70g$): max period error is $0.00693\%$ ($0.0029\%$ on $T_1$--$T_3$), max Duhamel $S_a(T_1)$ error is $0.00030\%$, max static pushover $V_{\max}$ error is $0.00285\%$ ($2{,}965.2$ vs.\ $2{,}965.2\,$kN on 4st baseline; $3{,}272.6$ vs.\ $3{,}272.6\,$kN on 8st baseline; $3{,}295.8$ vs.\ $3{,}295.9\,$kN on 8st $\Oup$), and \textbf{47/48 cases agree on collapse state} (34 joint survivors with $0.0305\%$ max / $0.00\%$ median roof displacement difference and $0.01\%$ median / $4.44\%$ max peak IDR difference). On the sole differing case (4-story ELF, L'Aquila $0.70g$, modal), halving OpenSees's time step to $\Delta t/2=0.005\,$s recovered non-collapse ($\IDR=0.0775$, roof $0.4082\,$m), matching Stabileo's $\Delta t=0.01\,$s clean-rollback solution ($\IDR=0.0777$, roof $0.4085\,$m, $\Eres=1.12\times 10^{-14}$) to $0.07\%$ roof displacement and $0.26\%$ peak IDR.
+
+\subsection{Execution Provenance, Trial Accounting, and 6-Endpoint Adjudication Ledger}\label{app:provenance}
+
+Three trial populations are tracked independently: (1) \textbf{Primary-suite population (72 unique physical suites, 99,028 trials, 5,038.9\,s):} 97,693 base-campaign trials (71 unique suites, $4{,}981.2\,$s, $19.61\,$trials/s) plus 1,335 trials ($57.7\,$s) for the Mode-2-only ablation; suite-maximum observed force residuals span $9.77\times 10^{-5}$ to $9.99998\times 10^{-5}$ (all 72 suites $<10^{-4}$, median $9.967\times 10^{-5}$). (2) \textbf{Refined-step 6-endpoint adjudication supplement (54 trials; total campaign trials $= 99{,}082$):} Table~\ref{tab:adj}. (3) \textbf{Standalone worst-suite strict-equilibrium re-verification (1,557 trials):} 20-story ELF modal re-run without auxiliary stagnation check, confirming max $\Fres=9.990\times 10^{-5}$ and tracing global max $\Eres=1.214\times 10^{-6}$ to Iquique 2014 GO01 HNE at $S_a=0.0801g$ (Story 14 physical collapse).
+
+\begin{table}[t!]
+  \centering
+  \caption{Complete 6-endpoint refined-step physical adjudication ledger (54 total trials; relative bracket width $\le 1.00\%$ on every case, max $\Eres=2.54\times 10^{-9}$, max $\Fres=6.77\times 10^{-5}$).}
+  \label{tab:adj}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}llrllrrrl@{}}
+    \toprule
+    Suite & Record & $\Delta t$ Ref. & Bracket $[S_{a,\mathrm{lo}}, S_{a,\mathrm{hi}}]$ [g] & Width [\%] & Adj.\ St. & Peak IDR & $\Eres$ / $\Fres$ & OpenSeesPy 3.8.0 Cross-Check \\
+    \midrule
+    20st CGL (mod.) & Christchurch '11 CCCC HN1 & $2\times$ & $[0.253906, 0.255859]$ & $0.763$ & St.~2 & $0.1000$ & $8.2\times 10^{-11}$ / $6.2\times 10^{-5}$ & Exact 6-digit bracket match (St.~1) \\
+    8st Mid-parab.\ (mod.) & Illapel '15 CO02 HNN & $2\times$ & $[0.203125, 0.205078]$ & $0.952$ & St.~7 & $0.1001$ & $2.8\times 10^{-15}$ / $5.3\times 10^{-10}$ & Verified physical IDR crossing \\
+    8st Mid-parab.\ (Rayl.) & Illapel '15 CO02 HNN & $2\times$ & $[0.197266, 0.199219]$ & $0.980$ & St.~7 & $0.1001$ & $3.7\times 10^{-10}$ / $4.1\times 10^{-5}$ & Exact 6-digit bracket match (St.~7) \\
+    8st $1.2\times P$--$\Delta$ (base) & Illapel '15 CO02 HNN & $2\times$ & $[0.275391, 0.277344]$ & $0.704$ & St.~8 & $0.1001$ & $1.0\times 10^{-11}$ / $1.2\times 10^{-6}$ & Verified physical IDR crossing \\
+    8st $\zeta=2\%$ (base) & L'Aquila '09 GSA HNN & $4\times$ & $[0.664063, 0.667969]$ & $0.585$ & St.~7 & $0.1000$ & $1.6\times 10^{-11}$ / $6.8\times 10^{-5}$ & Verified physical IDR crossing \\
+    8st $\zeta=3\%$ ($\Oup$) & Illapel '15 CO02 HNN & $1\times$ & $[0.353516, 0.355469]$ & $0.549$ & St.~7 & $0.1007$ & $2.5\times 10^{-9}$ / $3.2\times 10^{-11}$ & Verified physical IDR crossing \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\subsection{Synchronized Roof-Collapse Modal Shear Decomposition Ledger (18 Traced Runs)}\label{app:traces}
+
+Table~\ref{tab:traces} records all 18 synchronized modal shear decomposition runs at 8-story ($0.407g, 0.610g, 0.684g$) and 12-story ($0.313g, 0.206g, 0.358g$) ELF baseline collapse intensities.
+
+\begin{table}[t!]
+  \centering
+  \caption{Synchronized modal shear decomposition across all 18 traced runs (Chi-Chi 1999 B065 HNN, Chi-Chi 1999 B084 HNE, and \.Izmit 1999 TK 4101 HNN). Bold on ELF rows marks whichever story (top or base) yields first. Signed modal shears $(V_{N,1}/V_{N,\ge 2})$ [kN] at $t_{\mathrm{pk},V_N}$ sum identically to instantaneous inertial roof shear $V_{N,\mathrm{iner}}$.}
+  \label{tab:traces}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}lllrrrrrr@{}}
+    \toprule
+    Archetype & Record (base $S_a$) & Outcome (Story @ $t_{\mathrm{coll}}$) & $t_{\mathrm{top}}/t_{\mathrm{base}}$ [s] & $t_{\mathrm{pk},V_N}$ [s] & Peak $|V_N|$ [kN] & Signed $(V_{N,1}/V_{N,\ge 2})$ [kN] & $k\ge 2$ @ $t_{\mathrm{pk}}$ & $k\ge 2$ @ $t_{\mathrm{coll}}$ \\
+    \midrule
+    8st ELF & Chi-Chi '99 B065 ($0.407g$) & Coll.\ (St.~8 @ $30.70\,$s) & \textbf{6.70} / $10.36$ & $10.18$ & $1{,}064.4$ & $-511.8$ / $-523.6$ & $50.6\%$ & $-9.2\%$ \\
+    8st ELF & Chi-Chi '99 B084 ($0.610g$) & Coll.\ (St.~8 @ $23.43\,$s) & \textbf{13.98} / $15.41$ & $15.41$ & $1{,}058.9$ & $-253.2$ / $+1{,}252.7$ & $125.3\%$ & $194.7\%$ \\
+    8st ELF & \.Izmit '99 4101 ($0.684g$) & Coll.\ (St.~8 @ $38.87\,$s) & $5.01$ / \textbf{4.66} & $5.17$ & $1{,}064.2$ & $+727.5$ / $+322.3$ & $30.7\%$ & $114.1\%$ \\
+    8st $\Oiso$ & Chi-Chi '99 B065 ($0.407g$) & Surv.\ (max IDR $2.69\%$) & $12.77$ / $10.32$ & $12.77$ & $1{,}541.0$ & $+561.1$ / $+1{,}014.0$ & $64.4\%$ & --- \\
+    8st $\Oiso$ & Chi-Chi '99 B084 ($0.610g$) & Surv.\ (max IDR $5.20\%$) & $15.22$ / $14.82$ & $16.19$ & $1{,}698.9$ & $+181.3$ / $+1{,}505.8$ & $89.3\%$ & --- \\
+    8st $\Oiso$ & \.Izmit '99 4101 ($0.684g$) & Coll.\ (St.~1 @ $13.44\,$s) & $5.04$ / $4.66$ & $7.23$ & $1{,}684.8$ & $+200.6$ / $+1{,}505.2$ & $88.2\%$ & $-477.7\%$ \\
+    8st $\Oup$ & Chi-Chi '99 B065 ($0.407g$) & Surv.\ (max IDR $2.61\%$) & $12.25$ / $10.30$ & $12.74$ & $1{,}542.3$ & $+623.6$ / $+962.2$ & $60.7\%$ & --- \\
+    8st $\Oup$ & Chi-Chi '99 B084 ($0.610g$) & Surv.\ (max IDR $4.80\%$) & $15.19$ / $20.11$ & $16.16$ & $1{,}705.2$ & $+242.2$ / $+1{,}451.7$ & $85.7\%$ & --- \\
+    8st $\Oup$ & \.Izmit '99 4101 ($0.684g$) & Surv.\ (max IDR $5.29\%$) & $5.02$ / $4.66$ & $13.31$ & $1{,}708.4$ & $-169.4$ / $-1{,}496.1$ & $89.8\%$ & --- \\
+    \midrule
+    12st ELF & Chi-Chi '99 B065 ($0.313g$) & Coll.\ (St.~12 @ $33.67\,$s) & \textbf{6.92} / $12.58$ & $11.19$ & $1{,}048.0$ & $-278.9$ / $-642.2$ & $69.7\%$ & $31.5\%$ \\
+    12st ELF & Chi-Chi '99 B084 ($0.206g$) & Coll.\ (St.~12 @ $27.28\,$s) & \textbf{13.78} / $18.92$ & $17.15$ & $1{,}019.1$ & $+221.6$ / $-1{,}088.4$ & $125.6\%$ & $118.8\%$ \\
+    12st ELF & \.Izmit '99 4101 ($0.358g$) & Coll.\ (St.~12 @ $39.85\,$s) & $5.27$ / \textbf{4.68} & $5.36$ & $1{,}015.4$ & $+257.4$ / $+751.3$ & $74.5\%$ & $-17.4\%$ \\
+    12st $\Oiso$ & Chi-Chi '99 B065 ($0.313g$) & Surv.\ (max IDR $2.42\%$) & $27.92$ / $7.47$ & $7.37$ & $1{,}413.9$ & $+48.3$ / $-1{,}421.3$ & $103.5\%$ & --- \\
+    12st $\Oiso$ & Chi-Chi '99 B084 ($0.206g$) & Surv.\ (max IDR $3.63\%$) & $15.25$ / $15.50$ & $15.27$ & $1{,}523.5$ & $+41.1$ / $-1{,}508.1$ & $102.8\%$ & --- \\
+    12st $\Oiso$ & \.Izmit '99 4101 ($0.358g$) & Surv.\ (max IDR $5.19\%$) & $5.29$ / $4.67$ & $39.35$ & $1{,}678.5$ & $-122.4$ / $-1{,}522.6$ & $92.6\%$ & --- \\
+    12st $\Oup$ & Chi-Chi '99 B065 ($0.313g$) & Surv.\ (max IDR $2.72\%$) & $10.41$ / $10.94$ & $7.34$ & $1{,}487.8$ & $+30.6$ / $-1{,}482.2$ & $102.1\%$ & --- \\
+    12st $\Oup$ & Chi-Chi '99 B084 ($0.206g$) & Surv.\ (max IDR $3.74\%$) & $15.24$ / $15.52$ & $26.46$ & $1{,}608.5$ & $+128.5$ / $+1{,}468.5$ & $92.0\%$ & --- \\
+    12st $\Oup$ & \.Izmit '99 4101 ($0.358g$) & Surv.\ (max IDR $5.43\%$) & $5.28$ / $4.68$ & $39.33$ & $1{,}715.6$ & $-82.8$ / $-1{,}616.1$ & $95.1\%$ & --- \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\vspace{6pt}
+\noindent{\bfseries\color{eesdnavy}Data and Code Availability}\quad
+All verification and plotting scripts (\nolinkurl{code/verify_flagship_c.py}, \nolinkurl{code/verify_imk_and_diaphragm.py}, \nolinkurl{code/adjudicate_6_opensees.py}, \nolinkurl{code/generate_early_figures.py}, \nolinkurl{code/generate_figures.py}), the 149-row waveform manifest (\nolinkurl{code/record_manifest.csv}), OpenSeesPy 3.8.0 transcripts, archived JSON campaign datasets, and Stabileo Rust solver sources (\texttt{dedaliano-engine 0.4.0}: \nolinkurl{engine/src/solver/nonlinear_dynamic.rs}, \nolinkurl{engine/src/bin/stabileo_ida.rs}) are provided in the accompanying open-source repository. In the stored JSON datasets, the six vertical shear distributions correspond to keys \texttt{baseline}, \nolinkurl{asce_k2}, \nolinkurl{mid_parabolic} (also aliased under \nolinkurl{park_medina} in legacy outputs, though distinct from~\cite{ParkMedina2007}), \nolinkurl{chao_goel_lee}, \nolinkurl{omega_iso}, and \nolinkurl{omega_upper}.
+
+\bibliographystyle{unsrtnat}
+\bibliography{refs}
+
+\end{document}

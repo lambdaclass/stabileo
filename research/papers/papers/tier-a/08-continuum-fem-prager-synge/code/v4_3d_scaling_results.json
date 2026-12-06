@@ -1,0 +1,353 @@
+{
+  "provenance": {
+    "cpu_model": "AMD Ryzen 9 9950X3D 16-Core Processor",
+    "os": "Linux 6.8.0-147-generic",
+    "python": "3.12.3",
+    "lean_toolchain": "leanprover/lean4:v4.34.1",
+    "binary": ".lake/build/bin/certcheckfem3d_p2",
+    "problem": "Unstructured jittered 3D clamped cantilever [0,2]x[0,1]x[0,1], lam=2, mu=1, b=(0,0,-4), t_y=-1 at x=2, seed=7",
+    "note": "Every row was fully replayed by compiled `certcheckfem3d_p2 --instance` on temporary disk files that were deleted after verification."
+  },
+  "scaling_cantilever_3d_p2": [
+    {
+      "name": "cantilever_3d_p2_scale_384",
+      "tracked_in_git": false,
+      "n_macro_tets": 96,
+      "n_sub_tets": 384,
+      "n_p2_nodes": 705,
+      "n_p2_dofs": 2115,
+      "fem_time_s": 0.0266,
+      "equil_time_s": 0.5007,
+      "project_time_s": 0.2812,
+      "serialize_time_s": 0.0039,
+      "verify_time_s": 0.2882,
+      "peak_rss_mb": 86.45,
+      "cert_size_mb": 0.566,
+      "inst_size_mb": 0.198,
+      "cert_sha256": "f4d874255144e4dc55925c6548919d766d255cbe4f8e1d92c92b83058859fbb3",
+      "inst_sha256": "d575910b549fc7c1987acab7acebdda456ed94bddad781934f7be78c5102aee3",
+      "n_components": 1,
+      "component_reaction_ranks": [
+        6
+      ],
+      "max_bfs_depth": 13,
+      "ref_lcm_den": 8,
+      "peak_inter_num_bits": 57,
+      "peak_inter_den_bits": 85,
+      "peak_final_num_bits": 95,
+      "peak_final_den_bits": 91,
+      "max_correction_abs": 2.1341400556947285e-08,
+      "energy_drift_from_proj": 1.637516788832727e-10,
+      "U_primal": -82.29797697046723,
+      "L_dual": -99.27290839259466,
+      "err_sq": 33.94986284425474,
+      "eta": 5.826651083105521,
+      "rel_err_pct": 45.416058,
+      "mid_err_pct": 22.708029,
+      "lean_stdout": "VERIFIED cantilever_3d_p2_scale_384 [exact-Q+FixIv+inst, S=44]: nodes=705, tets=384, uIv=[-1447801322032316,-1447801321728830], lIv=[-1746427473878004,-1746427473508791], eIv=[597252303314313,597252303441261], E_low=82.297976, E_high=99.272909, errSq=[33.949862,33.949863], approx_eta=5.826651, approx_rel_err_pct=45.416058",
+      "parsed": {
+        "uIv": [
+          -1447801322032316,
+          -1447801321728830
+        ],
+        "lIv": [
+          -1746427473878004,
+          -1746427473508791
+        ],
+        "eIv": [
+          597252303314313,
+          597252303441261
+        ],
+        "errSq_lo": 33.949862,
+        "errSq_hi": 33.949863,
+        "S": 44,
+        "nodes": 705,
+        "tets": 384,
+        "E_low": 82.297976,
+        "E_high": 99.272909,
+        "approx_eta": 5.826651,
+        "approx_rel_err_pct": 45.416058
+      },
+      "grid": [
+        4,
+        2,
+        2
+      ],
+      "seed": 7,
+      "n_smooth": 0,
+      "n_workers": 16
+    },
+    {
+      "name": "cantilever_3d_p2_scale_1296",
+      "tracked_in_git": false,
+      "n_macro_tets": 324,
+      "n_sub_tets": 1296,
+      "n_p2_nodes": 2257,
+      "n_p2_dofs": 6771,
+      "fem_time_s": 0.0748,
+      "equil_time_s": 0.7564,
+      "project_time_s": 1.0525,
+      "serialize_time_s": 0.0126,
+      "verify_time_s": 0.9498,
+      "peak_rss_mb": 100.69,
+      "cert_size_mb": 2.033,
+      "inst_size_mb": 0.658,
+      "cert_sha256": "a4f9736702825d443f6c66a1e8b85301f869156958b82db3bf57b8487929ab93",
+      "inst_sha256": "a180036961b0d9bd6317daa4c36206d9cdfc5863e6d97d0d9d77cc51a4d89a6e",
+      "n_components": 1,
+      "component_reaction_ranks": [
+        6
+      ],
+      "max_bfs_depth": 20,
+      "ref_lcm_den": 8,
+      "peak_inter_num_bits": 83,
+      "peak_inter_den_bits": 112,
+      "peak_final_num_bits": 121,
+      "peak_final_den_bits": 119,
+      "max_correction_abs": 4.911758057949936e-08,
+      "energy_drift_from_proj": 1.0882672540901694e-10,
+      "U_primal": -84.07989281943964,
+      "L_dual": -92.15732677946008,
+      "err_sq": 16.15486792004139,
+      "eta": 4.019311871457774,
+      "rel_err_pct": 30.994928,
+      "mid_err_pct": 15.497464,
+      "lean_stdout": "VERIFIED cantilever_3d_p2_scale_1296 [exact-Q+FixIv+inst, S=44]: nodes=2257, tets=1296, uIv=[-1479149117649954,-1479149116684237], lIv=[-1621248838479153,-1621248837409248], eIv=[284199441834812,284199442036074], E_low=84.079892, E_high=92.157327, errSq=[16.154867,16.154868], approx_eta=4.019312, approx_rel_err_pct=30.994928",
+      "parsed": {
+        "uIv": [
+          -1479149117649954,
+          -1479149116684237
+        ],
+        "lIv": [
+          -1621248838479153,
+          -1621248837409248
+        ],
+        "eIv": [
+          284199441834812,
+          284199442036074
+        ],
+        "errSq_lo": 16.154867,
+        "errSq_hi": 16.154868,
+        "S": 44,
+        "nodes": 2257,
+        "tets": 1296,
+        "E_low": 84.079892,
+        "E_high": 92.157327,
+        "approx_eta": 4.019312,
+        "approx_rel_err_pct": 30.994928
+      },
+      "grid": [
+        6,
+        3,
+        3
+      ],
+      "seed": 7,
+      "n_smooth": 0,
+      "n_workers": 16
+    },
+    {
+      "name": "cantilever_3d_p2_scale_3072",
+      "tracked_in_git": false,
+      "n_macro_tets": 768,
+      "n_sub_tets": 3072,
+      "n_p2_nodes": 5217,
+      "n_p2_dofs": 15651,
+      "fem_time_s": 0.2239,
+      "equil_time_s": 1.3588,
+      "project_time_s": 2.5221,
+      "serialize_time_s": 0.0312,
+      "verify_time_s": 2.1741,
+      "peak_rss_mb": 136.82,
+      "cert_size_mb": 4.759,
+      "inst_size_mb": 1.542,
+      "cert_sha256": "bb43364b96a5407525bba15c9f97efafc08ae9e27d87ea906212950fc6a54124",
+      "inst_sha256": "28a0c502a2756994fc8097f0a4668289b59598570936de390602a6e2b2f73ff1",
+      "n_components": 1,
+      "component_reaction_ranks": [
+        6
+      ],
+      "max_bfs_depth": 27,
+      "ref_lcm_den": 8,
+      "peak_inter_num_bits": 81,
+      "peak_inter_den_bits": 109,
+      "peak_final_num_bits": 114,
+      "peak_final_den_bits": 115,
+      "max_correction_abs": 1.6658716442562328e-07,
+      "energy_drift_from_proj": 6.072298219805816e-11,
+      "U_primal": -84.7255501813821,
+      "L_dual": -89.75837751273487,
+      "err_sq": 10.065654662705862,
+      "eta": 3.172641590647431,
+      "rel_err_pct": 24.372429,
+      "mid_err_pct": 12.186215,
+      "lean_stdout": "VERIFIED cantilever_3d_p2_scale_3072 [exact-Q+FixIv+inst, S=44]: nodes=5217, tets=3072, uIv=[-1490507642022175,-1490507640086023], lIv=[-1579046077795603,-1579046075705396], eIv=[177076869434355,177076869707762], E_low=84.725550, E_high=89.758378, errSq=[10.065654,10.065655], approx_eta=3.172642, approx_rel_err_pct=24.372429",
+      "parsed": {
+        "uIv": [
+          -1490507642022175,
+          -1490507640086023
+        ],
+        "lIv": [
+          -1579046077795603,
+          -1579046075705396
+        ],
+        "eIv": [
+          177076869434355,
+          177076869707762
+        ],
+        "errSq_lo": 10.065654,
+        "errSq_hi": 10.065655,
+        "S": 44,
+        "nodes": 5217,
+        "tets": 3072,
+        "E_low": 84.72555,
+        "E_high": 89.758378,
+        "approx_eta": 3.172642,
+        "approx_rel_err_pct": 24.372429
+      },
+      "grid": [
+        8,
+        4,
+        4
+      ],
+      "seed": 7,
+      "n_smooth": 0,
+      "n_workers": 16
+    },
+    {
+      "name": "cantilever_3d_p2_scale_10368",
+      "tracked_in_git": false,
+      "n_macro_tets": 2592,
+      "n_sub_tets": 10368,
+      "n_p2_nodes": 17185,
+      "n_p2_dofs": 51555,
+      "fem_time_s": 0.7269,
+      "equil_time_s": 3.816,
+      "project_time_s": 8.6631,
+      "serialize_time_s": 0.105,
+      "verify_time_s": 7.1813,
+      "peak_rss_mb": 257.36,
+      "cert_size_mb": 15.655,
+      "inst_size_mb": 5.206,
+      "cert_sha256": "585f23004907fc9031d7fcf0e9b481940714a7272540dc26603f55e796ea8704",
+      "inst_sha256": "616836f98ad572e91161e3cbbcaed38ba59223de86bafe7584051670aa96c5f1",
+      "n_components": 1,
+      "component_reaction_ranks": [
+        6
+      ],
+      "max_bfs_depth": 41,
+      "ref_lcm_den": 8,
+      "peak_inter_num_bits": 67,
+      "peak_inter_den_bits": 93,
+      "peak_final_num_bits": 104,
+      "peak_final_den_bits": 100,
+      "max_correction_abs": 8.306064074967499e-07,
+      "energy_drift_from_proj": 1.0510348147363402e-10,
+      "U_primal": -85.23283615555823,
+      "L_dual": -87.98519326127425,
+      "err_sq": 5.504714211431801,
+      "eta": 2.3462127378888304,
+      "rel_err_pct": 17.970035,
+      "mid_err_pct": 8.985017,
+      "lean_stdout": "VERIFIED cantilever_3d_p2_scale_10368 [exact-Q+FixIv+inst, S=44]: nodes=17185, tets=10368, uIv=[-1499431914384941,-1499431906535314], lIv=[-1547851893355663,-1547851885250779], eIv=[96839956292228,96839956833243], E_low=85.232835, E_high=87.985194, errSq=[5.504714,5.504715], approx_eta=2.346213, approx_rel_err_pct=17.970035",
+      "parsed": {
+        "uIv": [
+          -1499431914384941,
+          -1499431906535314
+        ],
+        "lIv": [
+          -1547851893355663,
+          -1547851885250779
+        ],
+        "eIv": [
+          96839956292228,
+          96839956833243
+        ],
+        "errSq_lo": 5.504714,
+        "errSq_hi": 5.504715,
+        "S": 44,
+        "nodes": 17185,
+        "tets": 10368,
+        "E_low": 85.232835,
+        "E_high": 87.985194,
+        "approx_eta": 2.346213,
+        "approx_rel_err_pct": 17.970035
+      },
+      "grid": [
+        12,
+        6,
+        6
+      ],
+      "seed": 7,
+      "n_smooth": 0,
+      "n_workers": 16
+    },
+    {
+      "name": "cantilever_3d_p2_scale_50400",
+      "tracked_in_git": false,
+      "n_macro_tets": 12600,
+      "n_sub_tets": 50400,
+      "n_p2_nodes": 81963,
+      "n_p2_dofs": 245889,
+      "fem_time_s": 6.0927,
+      "equil_time_s": 17.4544,
+      "project_time_s": 28.1209,
+      "serialize_time_s": 0.4807,
+      "verify_time_s": 33.93,
+      "peak_rss_mb": 842.55,
+      "cert_size_mb": 71.84,
+      "inst_size_mb": 25.465,
+      "cert_sha256": "ecaa9050c36a887f99abcb421fdec8efae8a17003e07480ffe17dd6ca2f28b5f",
+      "inst_sha256": "2776805f6e95c84d5420f7cf3bd54e070e574b97f63c90d79b0ce20333ddf624",
+      "n_components": 1,
+      "component_reaction_ranks": [
+        6
+      ],
+      "max_bfs_depth": 72,
+      "ref_lcm_den": 8,
+      "peak_inter_num_bits": 67,
+      "peak_inter_den_bits": 92,
+      "peak_final_num_bits": 101,
+      "peak_final_den_bits": 98,
+      "max_correction_abs": 3.698153120084484e-05,
+      "energy_drift_from_proj": 4.671960596169811e-10,
+      "U_primal": -85.60899188547845,
+      "L_dual": -86.86236168773614,
+      "err_sq": 2.506739604513816,
+      "eta": 1.5832686457180336,
+      "rel_err_pct": 12.099848,
+      "mid_err_pct": 6.049924,
+      "lean_stdout": "VERIFIED cantilever_3d_p2_scale_50400 [exact-Q+FixIv+inst, S=44]: nodes=81963, tets=50400, uIv=[-1506049334491627,-1506049294840616], lIv=[-1528098844704502,-1528098804411803], eIv=[44099028600529,44099029949500], E_low=85.608990, E_high=86.862363, errSq=[2.506739,2.506740], approx_eta=1.583269, approx_rel_err_pct=12.099848",
+      "parsed": {
+        "uIv": [
+          -1506049334491627,
+          -1506049294840616
+        ],
+        "lIv": [
+          -1528098844704502,
+          -1528098804411803
+        ],
+        "eIv": [
+          44099028600529,
+          44099029949500
+        ],
+        "errSq_lo": 2.506739,
+        "errSq_hi": 2.50674,
+        "S": 44,
+        "nodes": 81963,
+        "tets": 50400,
+        "E_low": 85.60899,
+        "E_high": 86.862363,
+        "approx_eta": 1.583269,
+        "approx_rel_err_pct": 12.099848
+      },
+      "grid": [
+        21,
+        10,
+        10
+      ],
+      "seed": 7,
+      "n_smooth": 0,
+      "n_workers": 16
+    }
+  ]
+}

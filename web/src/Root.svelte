@@ -2,7 +2,7 @@
   import SiteHeader from './components/site/SiteHeader.svelte';
   import EditorPending from './components/site/EditorPending.svelte';
   import PublicPending from './components/site/PublicPending.svelte';
-  import { loadPublicPage, idlePrefetchPublicPages, resetPublicScroll, manualPublicScrollRestoration } from './lib/public-navigation';
+  import { loadPublicPage, idlePrefetchPublicPages, retirePrerender, manualPublicScrollRestoration } from './lib/public-navigation';
   import { tick } from 'svelte';
   import { parsePublicPath, publicHref } from './lib/i18n/public-routes';
   import { publicI18n, setLocale, ensureLocale, ensurePublicLocale, i18n } from './lib/i18n/store.svelte';
@@ -28,6 +28,7 @@
   let pages = $state<Partial<Record<'research' | 'tools' | 'examples' | 'game' | 'paper' | 'blog' | 'register' | 'map' | 'prices' | 'landing', import('svelte').Component<{ path: string }>>>>({});
   let revision = 0;
   let failed = $state(false);
+  let prerendered = $state(!!document.getElementById('prerender'));
   $effect(() => { if (!app && current.kind !== 'landing' && current.kind !== 'app') return idlePrefetchPublicPages(); });
   $effect(() => { if (!app && current.kind !== 'app') return manualPublicScrollRestoration(); });
 
@@ -73,14 +74,17 @@
       if (page) pages[next.kind] = page;
       adoptLocaleFromPath();
       current = next;
+      const restoreScroll = retirePrerender();
+      prerendered = false;
       await tick();
-      if (token === revision) resetPublicScroll(hash);
+      if (token === revision) restoreScroll(hash);
     } catch (error) {
       console.error('Navigation failed', error);
       if (token !== revision) return;
       if (next.kind !== 'app' && token > 1) { location.reload(); return; }
       current = next;
       failed = true;
+      prerendered = false;
       document.getElementById('prerender')?.remove();
       if (next.kind !== 'app') window.addEventListener('online', () => void sync(), { once: true });
     }
@@ -123,7 +127,7 @@
   });
 </script>
 
-{#if !app && current.kind !== 'app' && !(__PUBLIC_FEATURES__.accounts && current.kind === 'register')}
+{#if !app && !prerendered && current.kind !== 'app' && !(__PUBLIC_FEATURES__.accounts && current.kind === 'register')}
   <SiteHeader path={current.path} />
 {/if}
 

@@ -27,3 +27,19 @@ for (const lang of BUILD_PUBLIC_LOCALES) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 }
+
+for (const path of ['/en/', '/en/blog/', '/nl/blog/']) {
+  test(`@smoke ${path} never shows its site header twice while the page loads`, async ({ page }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { __maxSiteHeaders: number };
+      w.__maxSiteHeaders = 0;
+      new MutationObserver(() => {
+        w.__maxSiteHeaders = Math.max(w.__maxSiteHeaders, document.querySelectorAll('nav.site-header').length);
+      }).observe(document, { childList: true, subtree: true });
+    });
+    await page.goto(path);
+    await expect(page.locator('#prerender')).toHaveCount(0);
+    await expect(page.locator('nav.site-header')).toHaveCount(1);
+    expect(await page.evaluate(() => (window as unknown as { __maxSiteHeaders: number }).__maxSiteHeaders)).toBe(1);
+  });
+}

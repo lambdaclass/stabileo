@@ -73,7 +73,7 @@ const body: PostBody = {
         [
           "SA-2026-042",
           "23",
-          "2D burkulma hesabı, basınç kuvveti çubuk boyunca artan çubukların katsayısını fazla hesaplıyordu: tek bir çubuk için +43 % ile +68 % arasında",
+          "Tek çubuklu 2B konsolda en büyük basınç uçta iken katsayı 43 % fazla, mesnette iken 37 % eksikti. Basınç, burkulma modunun enine eğimi |w′| en büyük olan bölgede yoğunlaştığında ortalama kuvvet yaklaşımı güvensiz olabilir.",
           "Yüksek"
         ],
         [

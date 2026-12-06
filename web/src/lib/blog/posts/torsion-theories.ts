@@ -31,24 +31,24 @@ export const torsionTheories: Post = {
     es: {
       title: 'Bredt o Saint-Venant: qué teoría de torsión aplica, y qué cuesta elegir mal',
       excerpt:
-        'Tres fórmulas, una sección, tres números distintos. Cuál corresponde depende de cómo es la pared; y donde dos valen a la vez, Bredt queda 2 a 15 % por debajo.',
+        "En los cuatro tubos circulares de la tabla, Bredt subestima el pico exacto de la cara exterior τₒ. La comparación con el promedio en el espesor usa otro denominador. El caso del 15 % queda fuera de la hipótesis de pared delgada.",
       blocks: [
         { k: 'p', t: 'Tres fórmulas distintas dan la tensión de corte por torsión. Para una misma sección pueden diferir en órdenes de magnitud, y cuál corresponde depende de cómo es la pared de la sección.' },
-        { k: 'p', t: 'Hasta ahí, lo que dice cualquier libro. Lo que casi no se explica es qué pasa cuando dos de las tres se aplican a la misma sección: ahí no dan lo mismo, y la diferencia siempre va para el mismo lado.' },
+        { k: 'p', t: 'Para un tubo circular Saint-Venant y Cauchy coinciden. Bredt puede subestimar el pico exterior y sobreestimar el promedio en el espesor.' },
 
         { k: 'h', t: 'Las tres fórmulas' },
         {
           k: 'ul',
           items: [
             'Cauchy, τ = T·r / Iₚ. Sólo para sección circular, y ahí es exacta: es el único caso en que las secciones planas siguen planas. La tensión crece linealmente con el radio, mínima adentro y máxima en la cara exterior.',
-            'Bredt, τ = T / (2·Aₘ·t). Para pared delgada cerrada. El torsor lo toma un flujo de corte que circula alrededor del área encerrada. Aₘ es el área que encierra la línea media de la pared, no su cara exterior; confundirlas es un error frecuente.',
-            'Saint-Venant, τ = T·t / J con J = (1/3)·Σb·t³. Para pared delgada abierta. Sin circuito cerrado, el flujo tiene que darse vuelta sobre sí mismo cruzando el espesor, y por eso el espesor entra al cubo.',
+            'Bredt, τ = T / (2·Aₘ·t). Para una sola celda cerrada de pared delgada. El torsor lo toma un flujo de corte que circula alrededor del área encerrada. Aₘ es el área que encierra la línea media de la pared, no su cara exterior; confundirlas es un error frecuente.',
+            'Saint-Venant, τmax ≈ |T|·t / J con J = (1/3)·Σb·t³. Para pared delgada abierta. Sin circuito cerrado, el flujo tiene que darse vuelta sobre sí mismo cruzando el espesor, y por eso el espesor entra al cubo.',
           ],
         },
-        { k: 'note', t: 'Saint-Venant suele presentarse como la teoría "de las secciones abiertas", pero es la teoría general, y las otras dos son casos particulares suyos con solución cerrada. En una sección circular su solución coincide exactamente con Cauchy, porque por simetría circular la sección no alabea. En pared delgada cerrada, su solución es la de Bredt.' },
+        { k: 'note', t: 'Saint-Venant suele presentarse como la teoría "de las secciones abiertas", pero es la teoría general, y las otras dos son casos particulares suyos con solución cerrada. En una sección circular su solución coincide exactamente con Cauchy, porque por simetría circular la sección no alabea. En una sola celda cerrada de pared delgada, la fórmula de Bredt aproxima su solución.' },
 
-        { k: 'h', t: 'Cuando se aplican dos, no coinciden' },
-        { k: 'p', t: 'Tomá un tubo circular. Cauchy se aplica y es exacta. Bredt también se aplica: hay una pared cerrada y un flujo que circula. Pero Bredt supone que la tensión es constante en el espesor, y Cauchy sabe que crece con el radio. Así que Bredt da el promedio y Cauchy, el máximo.' },
+        { k: 'h', t: "Pico exterior y promedio en el espesor" },
+        { k: 'p', t: "En un tubo circular la tensión exacta crece linealmente con el radio. Bredt aproxima el promedio en una pared delgada. La tabla compara esa aproximación con la tensión exacta en la cara exterior, τₒ." },
         {
           k: 'table',
           caption: 'Tubo circular hueco: cuánto queda Bredt por debajo del valor exacto, según el espesor relativo de la pared.',
@@ -61,7 +61,7 @@ export const torsionTheories: Post = {
           ],
         },
         { k: 'p', t: 'En los cuatro casos Bredt queda por debajo. Para un tubo de 5 mm de pared sobre 50 mm de radio medio, que por la regla habitual todavía es pared delgada, la tensión real es 4,7 % mayor que la calculada. Con 10 mm de pared, 8,9 %.' },
-        { k: 'quote', t: 'El error mantiene siempre el mismo signo: Bredt queda por debajo.' },
+        { k: 'quote', t: "Para t/rₘ = 0,50: Bredt/τₒ = 0,85 y Bredt/τmedia = 1,0625." },
         { k: 'p', t: 'Una diferencia de 4,5 % no llama la atención en una verificación, y una pieza que no verifica puede pasar como que sí.' },
         { k: 'img', base: 'blog/torsion-tube', w: 1600, h: 1000, alt: 'Stabileo Básico con un voladizo de tubo CHS 105×5 bajo un torsor de 1 kN·m. El panel de la sección está abierto en Torsión: T = 1,00 kN·m, τmax = 13,34 MPa, J = 393,7 cm⁴, con la etiqueta de sección circular exacta, y debajo las tres teorías empezando por Saint-Venant.', caption: 'El tubo de la tabla en Stabileo: 13,34 MPa, con cada teoría listada debajo con su fórmula.' },
 
@@ -79,7 +79,7 @@ export const torsionTheories: Post = {
           ],
         },
         { k: 'p', t: 'La rigidez a torsión cae 271 veces y la tensión se multiplica por 29. Un perfil C y un tubo cuadrado del mismo peso no se comportan igual en torsión.' },
-        { k: 'note', t: 'Hay otro término que suele omitirse: el alabeo. Si una sección abierta no puede alabear libremente, porque está empotrada o porque el torsor varía a lo largo de la barra, aparece una torsión por alabeo que se suma a la de Saint-Venant. Omitirla también subestima.' },
+        { k: 'note', t: "El alabeo impedido puede producir tensiones normales longitudinales y redistribuir las tensiones tangenciales." },
 
         { k: 'h', t: 'Qué hace Stabileo con esto' },
         { k: 'p', t: 'Stabileo muestra las tres, cada una con su fórmula, sus términos y su valor. También las que no se aplican, con el motivo. Y cuando dos son válidas para la misma sección, muestra la diferencia entre ellas en lugar de elegir una en silencio.' },
@@ -90,9 +90,9 @@ export const torsionTheories: Post = {
         {
           k: 'ol',
           items: [
-            '¿La pared forma un circuito cerrado? Bredt, con Aₘ medida sobre la línea media.',
+            '¿La pared forma una sola celda cerrada de pared delgada? Bredt, con Aₘ medida sobre la línea media. Una sección multicelular requiere el flujo de corte de cada celda.',
             '¿Es abierta? Saint-Venant, y el espesor entra al cubo: gobierna la pared más gruesa.',
-            '¿Es circular? Cauchy, y es exacta. Si además usás Bredt, sabé que vas a quedar por debajo.',
+            "¿Es circular? Usá la solución circular exacta. Compará la estimación de Bredt con la tensión en la cara que querés verificar.",
             '¿Está impedido el alabeo? Entonces Saint-Venant sola no alcanza.',
           ],
         },
@@ -106,24 +106,24 @@ export const torsionTheories: Post = {
     en: {
       title: 'Bredt or Saint-Venant: which torsion theory applies, and what the wrong choice costs',
       excerpt:
-        'Three formulas, one section, three different numbers. Which one applies depends on the wall; where two apply at once, Bredt comes out 2 to 15% low.',
+        "For the four circular tubes in the table, Bredt underestimates the exact outer-surface peak τₒ. The comparison with the through-wall mean has a different denominator. The 15% case lies outside the thin-wall assumption.",
       blocks: [
         { k: 'p', t: 'Three different formulas give the shear stress due to torsion. For the same section they can differ by orders of magnitude, and which one applies depends on the kind of wall the section has.' },
-        { k: 'p', t: 'That much is in any textbook. What is rarely explained is what happens when two of the three apply to the same section: they give different answers, and the difference always goes the same way.' },
+        { k: 'p', t: 'For a circular tube Saint-Venant and Cauchy coincide. Bredt can underestimate the outer peak and overestimate the through-wall mean.' },
 
         { k: 'h', t: 'The three formulas' },
         {
           k: 'ul',
           items: [
             'Cauchy, τ = T·r / Iₚ. Circular sections only, and there it is exact: it is the only case in which plane sections remain plane. Stress grows linearly with radius, from a minimum at the inner face to a maximum at the outer face.',
-            'Bredt, τ = T / (2·Aₘ·t). For closed thin-walled sections. The torque is carried by a shear flow that circulates around the enclosed area. Aₘ is the area enclosed by the mid-line of the wall, not by its outer face; mixing the two up is a common mistake.',
-            'Saint-Venant, τ = T·t / J with J = (1/3)·Σb·t³. For open thin-walled sections. With no closed path, the flow has to turn back on itself across the thickness, which is why thickness appears cubed.',
+            'Bredt, τ = T / (2·Aₘ·t). For a single closed thin-walled cell. The torque is carried by a shear flow that circulates around the enclosed area. Aₘ is the area enclosed by the mid-line of the wall, not by its outer face; mixing the two up is a common mistake.',
+            'Saint-Venant, τmax ≈ |T|·t / J with J = (1/3)·Σb·t³. For open thin-walled sections. With no closed path, the flow has to turn back on itself across the thickness, which is why thickness appears cubed.',
           ],
         },
-        { k: 'note', t: 'Saint-Venant is often presented as "the open-section theory", but it is the general theory, and the other two are special cases of it with closed-form solutions. On a circular section its solution matches Cauchy exactly, because circular symmetry means the section does not warp. On a thin closed wall, its solution is Bredt’s.' },
+        { k: 'note', t: 'Saint-Venant is often presented as "the open-section theory", but it is the general theory, and the other two are special cases of it with closed-form solutions. On a circular section its solution matches Cauchy exactly, because circular symmetry means the section does not warp. On a single thin-walled closed cell, Bredt’s formula approximates its solution.' },
 
-        { k: 'h', t: 'When two apply, they disagree' },
-        { k: 'p', t: 'Take a circular tube. Cauchy applies and is exact. Bredt applies too: the wall is closed and a shear flow runs around it. But Bredt assumes the stress is constant through the thickness, while in Cauchy it grows with radius. So Bredt gives the average and Cauchy gives the maximum.' },
+        { k: 'h', t: "Outer peak and through-wall mean" },
+        { k: 'p', t: "For a circular tube, the exact shear stress varies linearly with radius. Bredt approximates the mean in a thin wall. The table compares that approximation with the exact stress at the outside surface, τₒ." },
         {
           k: 'table',
           caption: 'Circular hollow tube: how far Bredt falls below the exact value, by relative wall thickness.',
@@ -136,7 +136,7 @@ export const torsionTheories: Post = {
           ],
         },
         { k: 'p', t: 'Bredt is low in all four cases. For a tube with a 5 mm wall and a 50 mm mean radius, which the usual rule of thumb still counts as thin-walled, the actual stress is 4.7% higher than the calculated one. With a 10 mm wall, 8.9%.' },
-        { k: 'quote', t: 'The error always has the same sign: Bredt comes out low.' },
+        { k: 'quote', t: "At t/rₘ = 0.50: Bredt/τₒ = 0.85 and Bredt/τmean = 1.0625." },
         { k: 'p', t: 'A 4.5% difference does not stand out in a design check, so a member that fails can look as if it passes.' },
         { k: 'img', base: 'blog/torsion-tube', w: 1600, h: 1000, alt: 'Stabileo Basic with a CHS 105×5 cantilever under a 1 kN·m torque. The section panel is open on Torsion: T = 1.00 kN·m, τmax = 13.34 MPa, J = 393.7 cm⁴, labelled “Circular — exact”, followed by the three theories starting with Saint-Venant.', caption: 'The tube from the table in Stabileo: 13.34 MPa, with each theory listed below with its formula.' },
 
@@ -154,7 +154,7 @@ export const torsionTheories: Post = {
           ],
         },
         { k: 'p', t: 'Torsional stiffness drops by a factor of 271 and the stress goes up by a factor of 29. A C-channel and a square tube of the same weight behave very differently in torsion.' },
-        { k: 'note', t: 'There is another term that often gets left out: warping. When an open section cannot warp freely, because it is fixed or because the torque varies along the member, warping torsion appears on top of Saint-Venant torsion. Ignoring it also leads to an underestimate.' },
+        { k: 'note', t: "Restrained warping can introduce longitudinal normal stresses and redistribute shear." },
 
         { k: 'h', t: 'What Stabileo does with this' },
         { k: 'p', t: 'Stabileo shows all three, each with its formula, its terms and its value. The ones that do not apply are shown too, with the reason. And when two are valid for the same section, it shows the difference between them instead of quietly picking one.' },
@@ -165,9 +165,9 @@ export const torsionTheories: Post = {
         {
           k: 'ol',
           items: [
-            'Does the wall form a closed circuit? Bredt, with Aₘ measured on the mid-line.',
+            'Does the wall form a single thin-walled closed cell? Bredt, with Aₘ measured on the mid-line. A multicell section needs the shear flow of each cell.',
             'Is it open? Saint-Venant, and thickness enters cubed: the thickest wall governs.',
-            'Is it circular? Cauchy, and it is exact. If you also use Bredt, expect it to come out low.',
+            "Is it circular? Use the exact circular solution. Compare the Bredt estimate with the required stress at the wall location of interest.",
             'Is warping restrained? Then Saint-Venant alone is not enough.',
           ],
         },
@@ -181,24 +181,24 @@ export const torsionTheories: Post = {
     pt: {
       title: 'Bredt ou Saint-Venant: qual teoria de torção se aplica, e o que custa escolher errado',
       excerpt:
-        'Três fórmulas, uma seção, três números diferentes. Qual se aplica depende de como é a parede; e, onde duas valem ao mesmo tempo, Bredt fica de 2 a 15 % abaixo do exato.',
+        "Nos quatro tubos circulares da tabela, Bredt subestima o pico exato na face externa τₒ. A comparação com a média na espessura usa outro denominador. O caso de 15 % está fora da hipótese de parede fina.",
       blocks: [
         { k: 'p', t: 'Três fórmulas diferentes dão a tensão de cisalhamento por torção. Para uma mesma seção, elas podem diferir em ordens de grandeza, e qual delas se aplica depende de como é a parede da seção.' },
-        { k: 'p', t: 'Até aí, nada que não esteja em qualquer livro. O que quase não se explica é o que acontece quando duas das três se aplicam à mesma seção: os resultados não batem, e a diferença vai sempre para o mesmo lado.' },
+        { k: 'p', t: 'Para um tubo circular Saint-Venant e Cauchy coincidem. Bredt pode subestimar o pico externo e superestimar a média na espessura.' },
 
         { k: 'h', t: 'As três fórmulas' },
         {
           k: 'ul',
           items: [
             'Cauchy, τ = T·r / Iₚ. Só vale para seção circular, e aí é exata: é o único caso em que as seções planas permanecem planas. A tensão cresce linearmente com o raio, mínima na face interna e máxima na externa.',
-            'Bredt, τ = T / (2·Aₘ·t). Para seções fechadas de parede fina. O torque é resistido por um fluxo de cisalhamento que circula em torno da área fechada. Aₘ é a área delimitada pela linha média da parede, não pela face externa; confundir as duas é um erro comum.',
-            'Saint-Venant, τ = T·t / J com J = (1/3)·Σb·t³. Para seções abertas de parede fina. Sem um circuito fechado, o fluxo precisa voltar sobre si mesmo ao longo da espessura, e por isso a espessura aparece elevada ao cubo.',
+            'Bredt, τ = T / (2·Aₘ·t). Para uma única célula fechada de parede fina. O torque é resistido por um fluxo de cisalhamento que circula em torno da área fechada. Aₘ é a área delimitada pela linha média da parede, não pela face externa; confundir as duas é um erro comum.',
+            'Saint-Venant, τmax ≈ |T|·t / J com J = (1/3)·Σb·t³. Para seções abertas de parede fina. Sem um circuito fechado, o fluxo precisa voltar sobre si mesmo ao longo da espessura, e por isso a espessura aparece elevada ao cubo.',
           ],
         },
-        { k: 'note', t: 'Saint-Venant costuma ser apresentada como "a teoria das seções abertas", mas é a teoria geral, e as outras duas são casos particulares dela com solução fechada. Numa seção circular, a solução coincide exatamente com a de Cauchy, porque, por simetria circular, a seção não empena. Em seção fechada de parede fina, a solução é a de Bredt.' },
+        { k: 'note', t: 'Saint-Venant costuma ser apresentada como "a teoria das seções abertas", mas é a teoria geral, e as outras duas são casos particulares dela com solução fechada. Numa seção circular, a solução coincide exatamente com a de Cauchy, porque, por simetria circular, a seção não empena. Em uma única célula fechada de parede fina, a fórmula de Bredt aproxima a sua solução.' },
 
-        { k: 'h', t: 'Onde duas se aplicam, elas discordam' },
-        { k: 'p', t: 'Pegue um tubo circular. Cauchy se aplica e é exata. Bredt também se aplica: a parede é fechada e há um fluxo circulando. Mas Bredt supõe tensão constante ao longo da espessura, enquanto em Cauchy ela cresce com o raio. Então Bredt dá a média, e Cauchy, o máximo.' },
+        { k: 'h', t: "Pico externo e média na espessura" },
+        { k: 'p', t: "Em um tubo circular a tensão exata varia linearmente com o raio. Bredt aproxima a média em uma parede fina. A tabela compara essa aproximação com a tensão exata na face externa, τₒ." },
         {
           k: 'table',
           caption: 'Tubo circular vazado: quanto Bredt fica abaixo do valor exato, conforme a espessura relativa da parede.',
@@ -211,7 +211,7 @@ export const torsionTheories: Post = {
           ],
         },
         { k: 'p', t: 'Nos quatro casos, Bredt fica abaixo. Para um tubo com parede de 5 mm e raio médio de 50 mm, que pela regra prática ainda conta como parede fina, a tensão real é 4,7 % maior que a calculada. Com parede de 10 mm, 8,9 %.' },
-        { k: 'quote', t: 'O erro tem sempre o mesmo sinal: Bredt fica abaixo.' },
+        { k: 'quote', t: "Para t/rₘ = 0,50: Bredt/τₒ = 0,85 e Bredt/τmédia = 1,0625." },
         { k: 'p', t: 'Uma diferença de 4,5 % não chama atenção numa verificação, e uma peça que não passa pode parecer aprovada.' },
         { k: 'img', base: 'blog/torsion-tube', w: 1600, h: 1000, alt: 'Stabileo Básico com um balanço em tubo CHS 105×5 sob um torque de 1 kN·m. O painel da seção está aberto em Torção: T = 1,00 kN·m, τmax = 13,34 MPa, J = 393,7 cm⁴, com o rótulo de seção circular exata, e abaixo as três teorias começando por Saint-Venant.', caption: 'O tubo da tabela no Stabileo: 13,34 MPa, com cada teoria listada abaixo com sua fórmula.' },
 
@@ -229,7 +229,7 @@ export const torsionTheories: Post = {
           ],
         },
         { k: 'p', t: 'A rigidez à torção cai 271 vezes e a tensão é multiplicada por 29. Um perfil C e um tubo quadrado do mesmo peso se comportam de forma muito diferente na torção.' },
-        { k: 'note', t: 'Há outro termo que costuma ser omitido: o empenamento. Quando uma seção aberta não pode empenar livremente, porque está engastada ou porque o torque varia ao longo da barra, surge uma torção de empenamento que se soma à de Saint-Venant. Omiti-la também leva a subestimar.' },
+        { k: 'note', t: "O empenamento impedido pode produzir tensões normais longitudinais e redistribuir as tensões de cisalhamento." },
 
         { k: 'h', t: 'O que o Stabileo faz com isso' },
         { k: 'p', t: 'O Stabileo mostra as três, cada uma com sua fórmula, seus termos e seu valor. As que não se aplicam também aparecem, com o motivo. E, quando duas são válidas para a mesma seção, mostra a diferença entre elas em vez de escolher uma sem avisar.' },
@@ -240,9 +240,9 @@ export const torsionTheories: Post = {
         {
           k: 'ol',
           items: [
-            'A parede forma um circuito fechado? Bredt, com Aₘ medida sobre a linha média.',
+            'A parede forma uma única célula fechada de parede fina? Bredt, com Aₘ medida sobre a linha média. Uma seção multicelular exige o fluxo de cisalhamento de cada célula.',
             'É aberta? Saint-Venant, e a espessura aparece elevada ao cubo: governa a parede mais grossa.',
-            'É circular? Cauchy, e é exata. Se você também usar Bredt, saiba que o resultado vai ficar abaixo.',
+            "É circular? Use a solução circular exata. Compare a estimativa de Bredt com a tensão na face a verificar.",
             'O empenamento está impedido? Então Saint-Venant sozinha não basta.',
           ],
         },

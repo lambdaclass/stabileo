@@ -1,10 +1,11 @@
 import type { ResearchStrings } from '../i18n';
 
-type FormKey = Exclude<Extract<keyof ResearchStrings, `form${string}`>, 'formQuestionsTitle' | 'formQuestions'> | 'editInStabileo';
+type FormKey = Exclude<Extract<keyof ResearchStrings, `form${string}`>, 'formQuestionsTitle' | 'formQuestions'> | 'editInStabileo' | 'researchLanguages';
 type FormStrings = Pick<ResearchStrings, FormKey>;
 
 export const pastranaLocales: Record<'de' | 'fr' | 'tr', FormStrings> = {
   de: {
+    researchLanguages: "Diese Seite ist auf {languages} verfügbar. In anderen Sprachen wird die englische Fassung angezeigt.",
     formPositionError: 'Größte Positionsabweichung zur Referenz',
     formForceError: 'Größte Kraftabweichung zur Referenz',
     formTitle: 'Vier Seile, ein Gleichgewicht',
@@ -48,6 +49,7 @@ export const pastranaLocales: Record<'de' | 'fr' | 'tr', FormStrings> = {
     editInStabileo: 'In Stabileo bearbeiten',
   },
   fr: {
+    researchLanguages: "Cette page est disponible en {languages}. Pour les autres langues, la version anglaise est affichée.",
     formPositionError: 'Écart maximal de position par rapport à la référence',
     formForceError: 'Écart maximal d’effort par rapport à la référence',
     formTitle: 'Quatre câbles, un équilibre',
@@ -91,6 +93,7 @@ export const pastranaLocales: Record<'de' | 'fr' | 'tr', FormStrings> = {
     editInStabileo: 'Modifier dans Stabileo',
   },
   tr: {
+    researchLanguages: "Bu sayfa {languages} dillerinde sunulur. Diğer dillerde İngilizce sürüm gösterilir.",
     formPositionError: 'Referansa göre en büyük konum hatası',
     formForceError: 'Referansa göre en büyük kuvvet hatası',
     formTitle: 'Dört kablo, tek denge',

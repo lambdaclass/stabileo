@@ -7,9 +7,10 @@
 `export` writes papers.json (what the /research gallery reads); `check` fails if it is stale.
 
 `check` validates the schema and the evidence behind each status; without --offline it fetches
-every DOI from Crossref and fails unless title, authors, year and venue match exactly; --links
+every DOI from Crossref, or from DataCite when Crossref does not have it (Zenodo DOIs), and fails
+unless title, authors, year and venue match exactly; --links
 also fetches each GitHub code link (set GITHUB_TOKEN to avoid the anonymous rate limit) and fails unless its detected license matches the catalog.
-`show` prints the Crossref block for a DOI, to paste into a new entry.
+`show` prints the `crossref` block for a DOI from its registry, to paste into a new entry.
 """
 import base64
 import copy
@@ -93,6 +94,38 @@ def crossref_block(doi):
         "year": m["issued"]["date-parts"][0][0],
         "venue": norm((m.get("container-title") or [""])[0]),
     }
+
+
+def datacite_block(doi):
+    msg = get_json("https://api.datacite.org/dois/" + urllib.parse.quote(doi))
+    if msg is None:
+        return None
+    a = msg["data"]["attributes"]
+    authors = []
+    for c in a.get("creators", []):
+        if c.get("familyName"):
+            authors.append(norm(f"{c.get('givenName', '')} {c['familyName']}"))
+        else:
+            authors.append(norm(c.get("name", "")))
+    publisher = a.get("publisher")
+    if isinstance(publisher, dict):
+        publisher = publisher.get("name")
+    return {
+        "title": norm(next((t["title"] for t in a.get("titles", []) if not t.get("titleType")), "")),
+        "authors": authors,
+        "year": int(a["publicationYear"]),
+        "venue": norm((a.get("container") or {}).get("title") or publisher),
+    }
+
+
+def registry_block(doi):
+    got = crossref_block(doi)
+    if got is not None:
+        return "Crossref", got
+    got = datacite_block(doi)
+    if got is not None:
+        return "DataCite", got
+    return None, None
 
 
 with open(os.path.join(os.path.dirname(__file__), "../../web/src/components/research/shell/published-metrics.json"), encoding="utf-8") as metric_file:
@@ -270,14 +303,14 @@ def check_entry(p, errors):
 
 
 def check_crossref(p, errors):
-    got = crossref_block(p["doi"])
+    registry, got = registry_block(p["doi"])
     if got is None:
-        errors.append(f"{p['id']}: DOI {p['doi']} not found in Crossref")
+        errors.append(f"{p['id']}: DOI {p['doi']} not found in Crossref or DataCite")
         return
     want = p.get("crossref") or {}
     for k in ("title", "authors", "year", "venue"):
         if want.get(k) != got[k]:
-            errors.append(f"{p['id']}: crossref.{k} is {want.get(k)!r}, Crossref says {got[k]!r}")
+            errors.append(f"{p['id']}: crossref.{k} is {want.get(k)!r}, {registry} says {got[k]!r}")
 
 
 LICENSE_CLAUSES = {
@@ -329,7 +362,7 @@ def export_text(papers):
 
 def main(argv):
     if len(argv) >= 2 and argv[0] == "show":
-        print(yaml.safe_dump({"crossref": crossref_block(argv[1])}, sort_keys=False, allow_unicode=True))
+        print(yaml.safe_dump({"crossref": registry_block(argv[1])[1]}, sort_keys=False, allow_unicode=True))
         return 0
     if argv and argv[0] == "export":
         with open(CATALOG) as f:

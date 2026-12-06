@@ -73,7 +73,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Diğer bildirimler şunları kapsar: CQC ile tepki spektrumu, düğüm momentleri olan ve 3B olarak çözülen düzlem modeller, yaydan rijide çevrilen mesnetler, X–Z düzleminin dışındaki kemerler, p-y, t-z ve q-z zemin eğrileri, ince plaklarda katı kabuk eleman ve hesap motorunu ya da API'sini doğrudan kullananlar için malzeme bakımından doğrusal olmayan analiz, eğrisel MITC9 elemanları ve çubuklardaki sıcaklık yükleri."
+      "t": "Diğer bildirimler şunları kapsar: CQC ile tepki spektrumu, düğüm momentleri olan ve 3B olarak çözülen düzlem modeller, yaydan rijide çevrilen mesnetler, X–Z düzleminin dışındaki kemerler, p-y, t-z ve q-z zemin eğrileri, ince plaklarda katı kabuk eleman ve hesap motorunu ya da API'sini doğrudan kullananlar için malzeme bakımından doğrusal olmayan analiz, eğrisel MITC9 elemanları ve çubuklardaki sıcaklık yükleri. 2026-10-07 öncesinde tarayıcıda çözülen ve çubuk sıcaklık yükleri içeren modelleri de yeniden kontrol edin."
     },
     {
       "k": "h",

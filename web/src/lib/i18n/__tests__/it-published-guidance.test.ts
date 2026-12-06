@@ -68,7 +68,7 @@ it.each([
   ["safety-advisories", "SA-2026-061 — Correzione della PR #1952 pubblicata nella 0.6.0."],
   ["safety-advisories", "SA-2026-063 — Correzione della PR #2009 pubblicata nella 0.6.0."],
   ["stabileo-0-6-1", "Verificale indipendentemente o riesegui le verifiche con la 0.6.2"],
-  ["same-model-same-numbers", "SA-2026-035 ricrea il taglio 2D dal modello 3D originale e per SA-2026-039 reimporta"],
+  ["same-model-same-numbers", "SA-2026-035 ricrea il ritaglio 2D dal modello 3D originale e per SA-2026-039 reimporta"],
   ["when-results-change", "Sotto il peso proprio la compressione è massima all’incastro e il fattore era troppo basso"],
   ["torsion-bredt-saint-venant", "Bredt approssima la tensione media"],
   ["the-determinism-boundary", "ΣR + ΣF_applicate = 0"],
@@ -111,10 +111,10 @@ it.each([
 });
 
 it.each([
-  ["cusp", feher.it.cusp, "il solutore non ha trovato un equilibrio vicino. Una possibile piega potrebbe spiegare l’arresto."],
-  ["limits", feher.it.limits, "non trovare un equilibrio vicino non dimostra che esista una piega"],
+  ["cusp", feher.it.cusp, "il solutore non trova un equilibrio vicino. Una possibile piega spiegherebbe l’arresto."],
+  ["limits", feher.it.limits, "non trovare un equilibrio vicino non dimostra una piega"],
   ["interactive", feher.it.interactive, "il calcolo riparte quando confermi la modifica"],
-  ["interactive", feher.it.interactive, "il solutore non ha trovato un equilibrio vicino. Una possibile piega potrebbe spiegare l’arresto."],
+  ["interactive", feher.it.interactive, "il solutore non trova un equilibrio vicino. Una possibile piega spiegherebbe l’arresto."],
   ["why", JSON.stringify(feher.it.why.items), "EA resta finito e la deformazione assiale misurata"],
   ["riser", riserHook.it, "come varia il momento flettente vicino al distacco"],
   ["damageLimitation", STRINGS.it.damageLimitation, "Un danno negativo produce una rigidezza superiore a quella integra"],
@@ -141,16 +141,33 @@ it('known wrong result: #2595 — Italian tool names distinguish AI from the pre
   expect(unfinishedProClaims(sentence, 'it', { aboutPro: true })).toEqual([sentence]);
 });
 
-it.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh'] as const)(
-  'known wrong result: #2595 — %s explains the missing-Fy channel report without claiming a modulus',
-  locale => {
-    const report = f62Report({ shape: 'C', b: 0.1, tf: 0.01, iMinor: 1e-6 });
-    expect(report.syM3).toBeNull();
-    const dict = allDictFor(locale);
-    expect(dict[report.reasonKey]).not.toContain('Sy');
-    for (const key of [report.reasonKey, ...report.missingKeys]) {
-      expect(dict[key]).toContain('Fy');
-      expect(dict[key]).toContain('14');
-    }
-  },
-);
+it.each([
+  ['en', 'Minimum elastic section modulus', 'weak axis'],
+  ['es', 'Módulo resistente elástico mínimo', 'eje débil'],
+  ['pt', 'Módulo resistente elástico mínimo', 'eixo fraco'],
+  ['de', 'Kleinstes elastisches Widerstandsmoment', 'schwache Achse'],
+  ['fr', 'Module de section élastique minimal', 'axe faible'],
+  ['tr', 'en küçük elastik kesit modülü', 'zayıf eksene'],
+  ['hu', 'legkisebb rugalmas keresztmetszeti tényezője', 'gyenge tengelyre'],
+  ['it', 'Modulo resistente elastico minimo', 'asse debole'],
+  ['zh', '最小弹性截面模量', '弱轴'],
+  ['nl', 'Minimaal elastisch weerstandsmoment', 'zwakke as'],
+] as const)('known wrong result: #2595 — %s distinguishes missing yield stress from a missing channel modulus', (locale, modulus, axis) => {
+  const section = { shape: 'C', b: 0.1, tf: 0.01, iMinor: 1e-6 };
+  const report = f62Report(section);
+  const supplied = f62Report({ ...section, minimumSy: 1e-5 });
+  const limits = 'steel.f62.missing.slendernessLimits';
+  const minimum = 'steel.f62.missing.minimumSy';
+  expect(report.syM3).toBeNull();
+  expect(report.missingKeys).toEqual([limits, minimum]);
+  expect(supplied.syM3).toBe(1e-5);
+  expect(supplied.missingKeys).toEqual([limits]);
+  const dict = allDictFor(locale);
+  for (const key of [report.reasonKey, supplied.reasonKey, ...supplied.missingKeys]) {
+    expect(dict[key]).not.toContain('Sy');
+    expect(dict[key]).toContain('Fy');
+    expect(dict[key]).toContain('14');
+  }
+  expect(dict[minimum]).toContain(modulus);
+  expect(dict[minimum]).toContain(axis);
+});

@@ -28,7 +28,7 @@ const body: PostBody = {
         [
           "SA-2026-064",
           "Alta",
-          "Il Cb dell’acciaio poteva provenire da un’altra combinazione o da un tratto di lunghezza nota ma di posizione ignota (#1316, #2088). Verifica la posizione effettiva dei controventi e usa il diagramma dei momenti di quel tratto per la combinazione in esame. Riesegui le verifiche dell’acciaio secondo CIRSOC 301 e rivedi capacità flessionale, coefficiente di utilizzo a interazione e combinazioni determinanti."
+          "Il Cb dell’acciaio poteva provenire da un’altra combinazione o da un tratto di lunghezza nota ma di posizione ignota (#1316, #2088). Verifica la posizione effettiva dei controventi e usa il diagramma dei momenti di quel tratto per la combinazione in esame. Riesegui le verifiche dell’acciaio secondo CIRSOC 301 e rivedi capacità flessionale, coefficiente di utilizzo a interazione e combinazioni determinanti. Con controventi non localizzati la verifica assumeva un intervallo centrato e poteva saltare il tratto reale. Usa Cb = 1 finché non sono note le posizioni dei controventi e il diagramma dei momenti su quel tratto per la stessa combinazione."
         ],
         [
           "SA-2026-065",
@@ -48,7 +48,7 @@ const body: PostBody = {
         [
           "SA-2026-068",
           "Alta",
-          "La torsione poteva risultare verificata con staffe progettate inadeguate (#2141). Riesegui le verifiche di progetto del calcestruzzo e rivedi l’effettiva capacità trasversale, il passo delle staffe e i casi di torsione non verificati. Un’armatura longitudinale non verificata non è una gabbia che passa la verifica."
+          "La torsione poteva risultare verificata con staffe progettate inadeguate (#2141). Riesegui le verifiche di progetto del calcestruzzo e controlla area e passo delle staffe nei disegni di armatura e usa questi valori per riverificare la capacità trasversale e tutti i casi di torsione interessati, inclusi quelli che in precedenza risultavano verificati. Un’armatura longitudinale non verificata non è una gabbia che passa la verifica."
         ]
       ]
     },
@@ -100,7 +100,7 @@ const body: PostBody = {
         ],
         [
           "79",
-          "La distanza di trasporto della neve dipende dalla continuità delle coperture e dalla geometria selezionata"
+          "La distanza di trasporto della neve dipende dall’esposizione sopravento lungo le coperture continue e dalla geometria selezionata"
         ],
         [
           "79",
@@ -124,7 +124,7 @@ const body: PostBody = {
         ],
         [
           "80",
-          "La 0.6.1 può accettare sollecitazioni concomitanti mancanti in sezione. Rieseguire le verifiche interessate con la 0.6.2 o successiva (SA-2026-071)."
+          "Le verifiche delle aste richiedono sollecitazioni concomitanti complete in ogni sezione. La 0.6.1 poteva accettare dati incompleti. Verifica in modo indipendente o ricalcola con la 0.6.2 o successiva (SA-2026-071)"
         ],
         [
           "80",
@@ -202,7 +202,7 @@ const body: PostBody = {
       "k": "ul",
       "items": [
         "Restano aperti risultati errati noti: #2096, #2142, #2143 e #2144. Questa versione non li corregge. Consulta il loro ambito di applicazione e verifica in modo indipendente i risultati interessati prima di usarli.",
-        "SA-2026-056 resta non corretto: verifica in modo indipendente le sollecitazioni dinamiche dei modelli misti telaio–guscio vincolati prima di usarle, anche quando rinumerazione, rotazione o conversione delle unità danno risultati concordi. Non è stato stabilito alcun fattore di correzione cautelativo.",
+        "SA-2026-056 resta non corretto: verifica in modo indipendente le sollecitazioni dinamiche prima di usarle. Estendi la verifica a ogni risposta dinamica utilizzata nei modelli misti telaio–guscio vincolati interessati, inclusi spostamenti, sollecitazioni delle aste e reazioni degli appoggi, anche quando rinumerazione, rotazione o conversione delle unità danno risultati concordi. Non è stato stabilito alcun fattore di correzione cautelativo.",
         "Il collasso plastico 2D resta rifiutato in attesa di #758, come descritto in SA-2026-044. Un limite inferiore 3D certificato non certifica la cronologia grezza delle cerniere.",
         "L’analisi time-history non fornisce le sollecitazioni dinamiche totali ai vincoli. Usa un’analisi indipendente che comprenda inerzia, smorzamento e carico sui vincoli. Le analisi dei cavi non supportate e il moto imposto non nullo ai vincoli nei flussi con cavi/time-history vengono rifiutati esplicitamente.",
         "I solutori spaziali a lunghezza d’arco e a controllo di spostamento non sono stati aggiunti. Gli avvisi e le restrizioni esistenti restano applicabili."

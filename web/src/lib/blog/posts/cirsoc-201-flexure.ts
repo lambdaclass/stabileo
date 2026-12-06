@@ -40,7 +40,7 @@ export const cirsoc201Flexure: Post = {
         },
         {
           "k": "p",
-          "t": "El artículo 9.6.1.2 pide una armadura mínima de flexión igual al mayor entre 0,25·√f'c/fy·bw·d y 1,4/fy·bw·d. Se suele leer como un piso que casi nunca se toca. En vigas de vivienda se toca todo el tiempo."
+          "t": "El artículo 9.6.1.2 pide una armadura mínima de flexión igual al mayor entre 0,25·√f'c/fy·bw·d y 1,4/fy·bw·d. Se suele leer como un piso que casi nunca se toca. En vigas de vivienda se toca todo el tiempo. Usá MPa para ambas resistencias. As,min queda en la unidad de área de bw·d."
         },
         {
           "k": "table",
@@ -217,7 +217,7 @@ export const cirsoc201Flexure: Post = {
         },
         {
           "k": "p",
-          "t": "Article 9.6.1.2 asks for a minimum flexural reinforcement equal to the greater of 0.25·√f'c/fy·bw·d and 1.4/fy·bw·d. It is usually treated as a floor that is almost never reached. In residential beams it is reached all the time."
+          "t": "Article 9.6.1.2 asks for a minimum flexural reinforcement equal to the greater of 0.25·√f'c/fy·bw·d and 1.4/fy·bw·d. It is usually treated as a floor that is almost never reached. In residential beams it is reached all the time. Use MPa for both strengths. As,min has the same area units as bw·d."
         },
         {
           "k": "table",
@@ -394,7 +394,7 @@ export const cirsoc201Flexure: Post = {
         },
         {
           "k": "p",
-          "t": "O artigo 9.6.1.2 exige uma armadura mínima de flexão igual ao maior entre 0,25·√f'c/fy·bw·d e 1,4/fy·bw·d. Costuma ser visto como um piso que quase nunca é atingido. Em vigas de edifícios residenciais, ele é atingido o tempo todo."
+          "t": "O artigo 9.6.1.2 exige uma armadura mínima de flexão igual ao maior entre 0,25·√f'c/fy·bw·d e 1,4/fy·bw·d. Costuma ser visto como um piso que quase nunca é atingido. Em vigas de edifícios residenciais, ele é atingido o tempo todo. Use MPa para as duas resistências. As,min fica na unidade de área de bw·d."
         },
         {
           "k": "table",

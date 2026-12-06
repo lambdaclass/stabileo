@@ -1,0 +1,750 @@
+% Main Article for SIAM Journal on Control and Optimization (SICON)
+% Compiled and tested against siamart220329.cls under TeX Live 2025.
+\documentclass[review,onefignum,onetabnum]{siamart220329}
+
+\input{shared}
+\externaldocument[][nocite]{supplement}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+We study the minimax cost of causality for finite-horizon linear systems subject to hard state constraints $\abs{x(t)} \le D$ and peak actuator effort $\norm{u}_\infty$, motivated by stroke-limited seismic base isolation. Under a unified information horizon $\tau_p \in (-T, T]$ spanning preview ($\tau_p > 0$), zero-preview causality ($\tau_p = 0$), and delayed disturbance observation ($\tau_p = -\tau_d < 0$), we synthesize a continuous-time viability and convex separation framework for worst-case causal effort $U^*(\cW, D, \tau_p)$ and the minimax competitive ratio $\gamma^*(\cW, D, \tau_p)$ against a noncausal oracle $J^*(w; D)$. Our central analytical result characterizes delay-induced feasibility breakdown on a $C^2$ equal-energy uncertain-reversal pulse continuum $\cW_{\usr}$. Under the positive-slope blind-window condition \eqref{eq:delay-cond}, blind divergence creates a sharp stroke threshold $D_* = D_{\blind}(\tau_d)$ where optimal two-branch stopping yields the exact $1/\delta$ effort blowup $\lim_{\delta \downarrow 0^+} \delta U_2^*(D_* + \delta, -\tau_d) = v^2 / 8$ on the extreme pair. Under the additional short-blind-window hypothesis \eqref{eq:short-blind} ($\tau_d \le d_r + d_{h,\min}$), sliding reversal times prevent midpoint velocity pre-positioning and double the asymptotic continuum effort constant \emph{exactly} to $\lim_{\delta \downarrow 0^+} \delta U^*(\cW_{\usr}, D_* + \delta, -\tau_d) = v^2 / 4$; whenever the uniform threshold oracle-positivity condition $\inf_{r \in [t_1, t_2]} J^*(w_r; D_*) > 0$ holds, this yields a continuum competitive-ratio $\liminf$/$\limsup$ sandwich whose lower bound exceeds $2.028\times$--$2.084\times$ the extreme-pair limit across three benchmark curves (conditional on archived numerical oracle enclosures). At nonnegative preview on $\cW_{\usr}$, an exact rational three-branch measure certificate proves independently of any parameter cover that continuum nonanticipativity exceeds the pure-inertia extreme pair at $(0.25\,\mathrm{m}, 0)$ by at least $+19.80\%$ ($\gamma_3^* \ge 1.911879 > 1.5958851 > \gamma_2^*$), complemented by verified extreme-pair frontiers for pure inertia and a damped base isolator. Finally, in double-precision continuous-time numerical evaluations on 83 held-out processed earthquake records (11 earthquakes), comparing a zero-preview soft-constrained MPC configuration against a $2.0\,\mathrm{s}$ supplied-preview configuration at $D = 0.30\,\mathrm{m}$ (where prediction horizon, continuation model, and Dev-selected tuning vary jointly with preview) lowers the conditional feasible strong-motion effort ratio from $[8.58, 8.65]$ ($n = 9$) to $[1.53, 1.56]$ ($n = 10$), and descriptively from $[14.85, 15.04]$ to $[1.87, 1.90]$ on the shared feasible strong cohort ($n = 4$ records from 2 earthquakes).
+\end{abstract}
+
+\begin{keywords}
+minimax optimal control, nonanticipative policies, competitive ratio, state constraints, preview control, delayed observation, seismic base isolation, interval enclosures
+\end{keywords}
+
+\begin{MSCcodes}
+49N70, 49K15, 93C05, 93C15, 93C41, 93D99, 70Q05, 65G40
+\end{MSCcodes}
+
+% =============================================================================
+% Section 1: Introduction
+% =============================================================================
+\section{Introduction}\label{sec:intro}
+
+Active and semi-active seismic base isolation protects superstructures by decoupling them from ground motion across a compliant interface, while requiring the base displacement $x(t)$ to stay within a physical moat clearance $\abs{x(t)} \le D$ \cite{Kelly1997,NaeimKelly1999,SpencerNagarajaiah2003,Narasimhan2006}. Under intense near-fault pulse ground motions, excessive base displacement creates a trade-off between isolation effectiveness and moat clearance \cite{MakrisChang2000}, while contact with the moat wall produces impulsive pounding loads that excite higher modes and bypass the isolation layer \cite{Komodromos2007}. Practical actuators simultaneously face hard peak-force limits, naturally measured in continuous time by the $L^\infty$ control norm $\norm{u}_\infty$ (normalized by isolated mass, in $\mathrm{m/s}^2$).
+
+This physical trade-off motivates a quantitative control-theoretic question: \emph{how much additional peak actuator force---or additional moat clearance---must a causal controller expend solely because future ground acceleration is unknown?} Given complete foreknowledge of a disturbance $w$ on $[0, T]$, a noncausal oracle can pre-position the isolator before an intense pulse arrives and exploit the full symmetric corridor $[-D, D]$ to attain the minimum feasible peak effort $J^*(w; D)$. By contrast, a controller with preview horizon $\tau_p \ge 0$, or observation delay $\tau_p = -\tau_d < 0$, must apply identical controls to any two disturbances sharing a prefix until their histories diverge.
+
+\subsection{Relation to Existing Literature}\label{sec:literature}
+
+Several bodies of control theory address disturbance lookahead, nonanticipativity, and state constraints, each differing structurally from the continuous-time hard-constrained $L^\infty$ minimax problem studied here.
+
+\emph{Preview and $H_\infty$ control.} Classical preview control quantifies finite-lookahead gains under quadratic (LQ) or $L^2$-induced ($H_\infty$) criteria \cite{Tomizuka1975,KojimaIshijima2003,HazellLimebeer2008}, without a hard clearance $D$ that can trigger feasibility breakdown or a $1/\delta$ singularity.
+
+\emph{Regret-optimal and competitive control.} Discrete-time regret-optimal \cite{SabagGoelLaleHassibi2021,GoelHassibi2023} and competitive control \cite{GoelHassibi2021}, including system-level synthesis \cite{MartinFurieri2022} and scenario-based relaxations \cite{MartinFurieri2024}, compare causal policies to noncausal benchmarks under quadratic costs. By contrast, our continuous-time hard-corridor \emph{peak $L^\infty$ effort} oracle $J^*(w; D)$ vanishes on slack disturbances (causing zero-cost ratio breakdown) and varies nonlinearly over an uncountable pulse family, while delayed policies lose causal viability abruptly at a positive clearance threshold even though the matched oracle remains feasible.
+
+\emph{Preview safety control, reachability, and $L^\infty$ optimal control.} Whereas controlled-invariance and discrete-time preview-safety formulations via maximal robust controlled invariant sets (RCIS) \cite{BlanchiniMiani2015,LiuOzay2025} quantify invariance and preview safety margins at \emph{fixed actuator capacity} (and trajectory-tube reachability or supremum-cost optimal control \cite{KurzhanskiVaraiya2014,BarronIshii1989,BarronJensen1996} propagate state tubes or value functions without an offline effort-ratio benchmark), we minimize \emph{continuous-time peak actuator effort} at \emph{fixed clearance $D$} across $\tau_p \in (-T, T]$ against the disturbance-dependent oracle $J^*(w; D)$ over the equal-energy shared-prefix continuum $\cW_{\usr}$, where the limiting quantities are the exact $1/\delta$ delay-blowup constants (separating extreme pair from continuum by a factor of $2$) and exact finite-branch separation at zero preview.
+
+\emph{Differential games, viability, and nonanticipative control.} Our $\tau_p$-nonanticipative policies parallel Elliott--Kalton causal strategies \cite{ElliottKalton1972}, corridor maintenance is finite-horizon viability \cite{Aubin1991}, shared-prefix coupling extends multistage nonanticipativity \cite{RockafellarWets1991}, and our lower bounds use Radon-measure multipliers in $C([0, T])^*$ \cite{Vinter2000,Rudin1991}. Section~\ref{sec:theory} synthesizes these tools into a continuous-time viability framework and derives the prefix-minimum dual denominator (Corollary~\ref{cor:measure-cert}) that drives the exact three-branch continuum separation in Theorem~\ref{thm:pure-inertia}(3); by contrast, the delay-blowup and factor-of-two amplification results of Theorems~\ref{thm:delay-pair}--\ref{thm:delay-continuum} proceed directly via shared-history equality, the LTI difference equation, mean-value localization, and constructive stopping policies.
+
+\subsection{Summary of Contributions and Roadmap}\label{sec:contributions}
+
+The paper develops four linked contributions (with regimes, hypotheses, and proof/verification layers mapped in Table~\ref{tab:roadmap}; complete proofs, derivations, and verification inventories appear in Sections~\ref{sec:sm-lemmas}--\ref{sec:sm-verification} of the Supplementary Materials):
+\begin{enumerate}
+  \item \emph{Delay-induced $1/\delta$ blowup and exact factor-of-two continuum amplification (Section~\ref{sec:delay}).} Unlike zero-delay matched disturbances, which admit a finite cancellation ceiling (Proposition~\ref{prop:matched-ceiling}), delayed observation $\tau_d > 0$ under \eqref{eq:delay-cond} induces a sharp threshold $D_* = D_{\blind}(\tau_d)$ with extreme-pair blowup $\delta U_2^* \to v^2 / 8$ (Theorem~\ref{thm:delay-pair}). Under the short-blind-window hypothesis \eqref{eq:short-blind}, sliding reversals eliminate midpoint velocity pre-positioning and double the continuum effort constant \emph{exactly} to $\delta U^* \to v^2 / 4$; uniform threshold oracle positivity $\inf_{r \in [t_1, t_2]} J^*(w_r; D_*) > 0$ then yields a continuum competitive-ratio $\liminf$/$\limsup$ sandwich whose lower bound strictly exceeds twice the extreme-pair limit whenever the oracle comparison of Theorem~\ref{thm:delay-continuum}(2) holds ($\inf_{r \in [t_1, t_2 - \tau_d]} J^*(w_r; D_*) < \tfrac{1}{2}(J_-^*(D_*) + J_+^*(D_*))$), attaining amplification factors of at least $2.028\times$--$2.084\times$ across three benchmark curves (conditional on archived numerical oracle enclosures).
+  \item \emph{Exact rational three-branch separation and extreme-pair frontiers (Section~\ref{sec:frontiers}).} On the equal-energy $C^2$ continuum $\cW_{\usr}$, an interior branch assigned zero dual measure shrinks the prefix-minimum dual denominator of Corollary~\ref{cor:measure-cert}, proving in exact rational arithmetic at $(0.25\,\mathrm{m}, 0)$ that $\gamma_3^* \ge 1.911879 > 1.5958851 > \gamma_2^*$ (at least $+19.80\%$; Theorem~\ref{thm:pure-inertia}(3)), complemented by verified extreme-pair frontiers for pure inertia (Theorem~\ref{thm:pure-inertia}(2)) and a damped base isolator (Theorem~\ref{thm:damped-brackets}).
+  \item \emph{Functional-analytic synthesis (Section~\ref{sec:theory}).} For finite-dimensional LTV systems across $\tau_p \in (-T, T]$, we establish compactness, finite-subset separation and minimax reduction, regularity, measure-valued lower bounds (Corollary~\ref{cor:measure-cert}), and a cap-feasibility versus zero-oracle taxonomy (Axes~A and~B).
+  \item \emph{Empirical earthquake benchmark (Section~\ref{sec:benchmark}).} On 149 processed FOH earthquake records (10 Dev / 11 held-out Test events), we evaluate soft-constrained previewed MPC against passive/semi-active damping laws and continuous-time numerical oracle brackets across conditional, fixed paired-cohort, and event-cluster summaries.
+\end{enumerate}
+
+\begin{table}[tbp]
+  \centering
+  \caption{Summary of main results, regimes, and verification map across the paper and Supplementary Materials (Sections~\ref{sec:sm-lemmas}--\ref{sec:sm-verification}).}\label{tab:roadmap}
+  \scriptsize
+  \setlength{\tabcolsep}{2.8pt}
+  \renewcommand{\arraystretch}{1.04}
+  \begin{tabular}{@{} >{\raggedright\arraybackslash}p{0.19\textwidth} >{\raggedright\arraybackslash}p{0.18\textwidth} >{\raggedright\arraybackslash}p{0.32\textwidth} >{\raggedright\arraybackslash}p{0.24\textwidth} @{}}
+    \toprule
+    \textbf{Result (Location)} & \textbf{Setting / Regime} & \textbf{Principal Analytical or Empirical Result} & \textbf{Proof \& Verification Layer} \\
+    \midrule
+    Lemmas~\ref{lem:compactness}--\ref{lem:nonant-closed}, Theorems~\ref{thm:finite-sep}--\ref{thm:regularity}, Corollary~\ref{cor:measure-cert} (Sec.~\ref{sec:theory}; \ref{sec:sm-lemmas}--\ref{sec:sm-thm25-cor26}) & General LTV, $\tau_p \in (-T, T]$, arbitrary $\cW$ & Compactness, oracle attainment, finite-subset separation \& minimax reduction, regularity, Radon-measure bounds $D_U, D_\gamma$ & Complete analytic proofs (Sec.~\ref{sec:sm-lemmas}--\ref{sec:sm-thm25-cor26}) \\
+    Axis~A / Axis~B taxonomy (Sec.~\ref{sec:taxonomy}; \ref{sec:sm-axis-ab}) & Cap $U_{\max}$ vs.\ zero-cost $J^*(w_0) = 0$ & Disjoint cap regimes (A1)--(A3) vs.\ Property~(B); coexistence witness $S = 1/2$, $U^* \in [1, 3/2]$, $\gamma^* = \infty$ & Analytic (Sec.~\ref{sec:sm-axis-ab}); Lean~4 \code{Certificates} (4 thms) \\
+    Lemma~\ref{lem:pure-inertia-oracles}, Theorem~\ref{thm:pure-inertia} (Sec.~\ref{sec:pure-inertia}; \ref{sec:sm-pure-inertia}) & Pure inertia on $\cW_{\usr}$, $\tau_p \ge 0$ & Exact rational oracles; algebraic floor $J_{\floor}(D) > 0$; $\Omega_2$ frontier; 3-branch $\gamma_3^* > 1.911879 > 1.5958851 > \gamma_2^*$ ($+19.80\%$) & \code{independent_verifier.py} Suites~1, 2, 2b; Lean~4 \code{Smootherstep}, \code{AriasInvariance}, \code{Certificates} \\
+    Theorem~\ref{thm:damped-brackets} (Sec.~\ref{sec:damped-brackets}; \ref{sec:sm-replay}) & Damped isolator ($2.5\,\mathrm{s}, 5\%$), $\cW_{\usr}^{(2)}$, $\tau_p \ge 0$ & 12 oracle \& 36 causal continuous-time brackets on $6 \times 6$ grid; relative width $< 0.09\%$ (max $0.0810\%$) & \code{independent_verifier.py} Suite~3 (30--80-digit \code{mpmath.iv}, 0-tol.); Lean~4 \code{AriasInvariance} \\
+    Proposition~\ref{prop:matched-ceiling} (Sec.~\ref{sec:matched-ceiling}) & Matched LTV, $z_0 = 0$, $0 \in \cD$, $0 \in \cZ_T$, $M = \sup_w \norm{Kw}_\infty < \infty$, $\tau_p \ge 0$ & Causal cancellation ceiling $U^*(\cW, D, \tau_p) \le M < \infty$; excludes Regime~(A3) under zero delay & Analytic proof (Sec.~\ref{sec:matched-ceiling}) \\
+    Theorem~\ref{thm:delay-pair} (Sec.~\ref{sec:delay-pair}; \ref{sec:sm-delay-proofs}) & Delay $\tau_p = -\tau_d < 0$ under \eqref{eq:delay-cond}, $\cW_{\usr}^{(2)}$ & Sharp threshold $D_* = D_{\blind}(\tau_d)$ ($U_2^* = +\infty$ on $(0, D_*]$, giving (A3) whenever $U_{\max} \ge \max(J_-^*, J_+^*)$); $\delta U_2^* \to v^2/8$; when $J_-^*(D_*), J_+^*(D_*) > 0$, $\delta \gamma_2^* \to v^2/[4(J_-^* + J_+^*)]$ & Analytic (Sec.~\ref{sec:sm-delay-proofs}); Suite~4; Lean~4 \code{Smootherstep}, \code{DelayMinimax} (alg.\ minimax) \\
+    Theorem~\ref{thm:delay-continuum} (Sec.~\ref{sec:delay-continuum}; \ref{sec:sm-delay-proofs}) & Delay under \eqref{eq:delay-cond} \& \eqref{eq:short-blind} ($\tau_d \le d_r + d_{h,\min}$), $\cW_{\usr}$ & Exact factor-of-2 effort amplification $\delta U^* \to v^2/4$; when $\inf_{r \in [t_1, t_2]} J^*(w_r; D_*) > 0$, continuum $\gamma^*$ sandwich ($\ge 2.028\times$--$2.084\times$ pair limit$^{\dagger}$) & Analytic (Sec.~\ref{sec:delay-continuum}, \ref{sec:sm-delay-proofs}); Suite~4 (oracle-cond.\ ratios$^{\dagger}$); Lean~4 \code{DelayMinimax} (alg.\ id.) \\
+    149-record benchmark (Sec.~\ref{sec:benchmark}; \ref{sec:sm-benchmark-details}) & 149 FOH records (21 events: 66 Dev, 83 Test), $T_{\iso} = 2.5, 3.0\,\mathrm{s}$ & At $D = 0.30\,\mathrm{m}$, MPC $\tau_p = 0 \to 2\,\mathrm{s}$ (config.\ varies with $\tau_p$) lowers strong ratio $[8.58, 8.65]$ ($n = 9$) $\to [1.53, 1.56]$ ($n = 10$); paired $[14.85, 15.04] \to [1.87, 1.90]$ ($n = 4$, 2 events) & Double-precision CT numerical eval.; \code{independent_verifier.py} Suite~5 (audit) \\
+    \bottomrule
+  \end{tabular}
+  \vspace{2pt}
+  \parbox{\textwidth}{\scriptsize \emph{Note:} Companion release archive \code{sicon-r4-archive} (available in the companion repository and Zenodo release archive; see Section~\ref{sec:sm-comp-arch}) bundles \code{code/independent_verifier.py} (6/6 suites PASS; no generator imports; exact SHA-256 digests and Suite~4 check classifications in Sections~\ref{sec:sm-delay-audit} and~\ref{sec:sm-comp-arch}; $^{\dagger}$oracle-conditional numerical ratio enclosures) and Lean~4 \code{NoPreviewIsolation/} (76 public theorems + 3 private helpers, 0 \code{sorry}; formalization boundary in Section~\ref{sec:sm-lean} and Table~\ref{tab:sm-lean}).}
+\end{table}
+
+% =============================================================================
+% Section 2: Mathematical Formulation and Minimax Viability Theory
+% =============================================================================
+\section{Mathematical Formulation and Minimax Viability Theory}\label{sec:theory}
+
+We now formulate the continuous-time hard-corridor nonanticipative control problem for general finite-dimensional linear time-varying systems and develop the functional-analytic viability and dual-certificate framework.
+
+\subsection{Dynamics, Constraints, and Information Horizons}\label{sec:dynamics}
+
+Fix a finite horizon $T > 0$ and consider the linear time-varying system
+\begin{equation}\label{eq:ltv}
+  \dot{z}(t) = A(t) z(t) + B(t) u(t) + E(t) w(t), \quad t \in [0, T], \quad z(0) = z_0 \in \R^n,
+\end{equation}
+with $A \in L^1(0, T; \R^{n \times n})$, $B \in L^1(0, T; \R^{n \times m})$, and $E \in L^1(0, T; \R^{n \times p})$. Given $u \in L^\infty(0, T; \R^m)$ and $w \in L^\infty(0, T; \R^p)$, let $z(\cdot; u, w) \in W^{1,1}(0, T; \R^n) \subset C([0, T]; \R^n)$ be the unique Carath\'eodory solution of \eqref{eq:ltv}, written via the state-transition matrix $\Phi(t, s)$ as
+\begin{equation}\label{eq:caratheodory}
+  z(t; u, w) = z_{\free}(t; w) + (\cL u)(t),
+\end{equation}
+with $z_{\free}(t; w) = \Phi(t, 0) z_0 + \int_0^t \Phi(t, s) E(s) w(s)\dd s$ and $(\cL u)(t) = \int_0^t \Phi(t, s) B(s) u(s)\dd s$.
+
+Hard pathwise and terminal state constraints are defined by an output matrix $C \in C([0, T]; \R^{q \times n})$, a nonempty closed convex set $\cD \subset \R^q$, and a nonempty closed convex terminal set $\cZ_T \subset \R^n$:
+\begin{equation}\label{eq:constraints}
+  C(t) z(t; u, w) \in \cD \quad \forall t \in [0, T], \qquad z(T; u, w) \in \cZ_T.
+\end{equation}
+Peak actuator effort is measured by $\norm{u}_\infty := \esssup_{t \in [0, T]} \abs{u(t)}_\infty$ (for scalar controls $m = 1$, $\abs{u(t)}_\infty = \abs{u(t)}$).
+
+\emph{Physical units and base-isolation specialization.} In Sections~\ref{sec:frontiers}--\ref{sec:benchmark}, $z = (x, \dot{x})^\top \in \R^2$ represents isolator displacement $x(t)$ (in $\mathrm{m}$) and relative velocity $\dot{x}(t)$ (in $\mathrm{m/s}$), obeying
+\begin{equation}\label{eq:isolator}
+  \ddot{x}(t) + 2\zeta\omega_0 \dot{x}(t) + \omega_0^2 x(t) = u(t) - w(t), \quad x(0) = \dot{x}(0) = 0,
+\end{equation}
+with natural frequency $\omega_0 = 2\pi / T_{\iso}$ (or pure inertia $\omega_0 = 0$), damping ratio $\zeta \in [0, 1)$, control force per unit mass $u(t)$ in $\mathrm{m/s}^2$, ground acceleration $w(t) = a_g(t) = -f(t)$ in $\mathrm{m/s}^2$, symmetric stroke constraint $\abs{x(t)} \le D$ ($C = [1, 0]$, $\cD = [-D, D]$), and $\cZ_T = \R^2$. Squared-acceleration energy integrals $E_0 = \int_0^T w(t)^2\dd t$ are reported in $\mathrm{m}^2/\mathrm{s}^3$ (conventional Arias intensity scales this integral by $\pi / (2g)$).
+
+For a fixed disturbance $w \in L^\infty(0, T; \R^p)$, the \emph{noncausal oracle cost} is
+\begin{equation}\label{eq:oracle}
+  J^*(w; D) := \inf \bigl\{ \norm{u}_\infty : u \in L^\infty(0, T; \R^m) \text{ satisfies \eqref{eq:constraints} for } w \bigr\},
+\end{equation}
+with $\inf \emptyset = +\infty$.
+
+To treat preview, zero-preview causality, and observation delay uniformly, fix an information horizon $\tau_p \in (-T, T]$ and define the \emph{information-cutoff function}
+\begin{equation}\label{eq:alpha}
+  \alpha(t, \tau_p) := \min\bigl(T, \max(0, t + \tau_p)\bigr), \quad t \in [0, T].
+\end{equation}
+Throughout the paper, every disturbance class $\cW \subset L^\infty(0, T; \R^p)$ is assumed nonempty. A \emph{policy} is an arbitrary map $\pi : \cW \to L^\infty(0, T; \R^m)$, written $u_w := \pi(w)$ (no joint measurability in $w$ and no feedback-realization theorem are imposed on $\Pi(\cW, \tau_p)$, which is pertinent when interpreting the Tychonoff attainment in Theorem~\ref{thm:finite-reduction}). A policy $\pi$ is \emph{$\tau_p$-nonanticipative} ($\pi \in \Pi(\cW, \tau_p)$) if for every pair $w, \tilde{w} \in \cW$ and every $t \in [0, T]$,
+\begin{equation}\label{eq:nonanticipative}
+  w = \tilde{w} \text{ a.e.\ on } [0, \alpha(t, \tau_p)] \quad \Longrightarrow \quad \pi(w) = \pi(\tilde{w}) \text{ a.e.\ on } [0, t].
+\end{equation}
+Here $\tau_p > 0$ models lookahead preview, $\tau_p = 0$ models zero-preview causality (allowing instantaneous disturbance observation, in contrast to strict causality), and $\tau_p = -\tau_d < 0$ models disturbance observation delayed by $\tau_d$ (no disturbance information is available on $[0, \tau_d]$, where $\alpha(t, -\tau_d) = 0$).
+
+Let $\Pi_{\feas}(\cW, D, \tau_p)$ denote the set of policies in $\Pi(\cW, \tau_p)$ whose responses satisfy \eqref{eq:constraints} for every $w \in \cW$. We study the worst-case causal effort
+\begin{equation}\label{eq:Ustar}
+  U^*(\cW, D, \tau_p) := \inf_{\pi \in \Pi_{\feas}(\cW, D, \tau_p)} \sup_{w \in \cW} \norm{\pi(w)}_\infty,
+\end{equation}
+and, adopting the convention $0 / 0 := 1$ and $c / 0 := +\infty$ for $c > 0$, the \emph{minimax competitive ratio}
+\begin{equation}\label{eq:gammastar}
+  \gamma^*(\cW, D, \tau_p) := \inf_{\pi \in \Pi_{\feas}(\cW, D, \tau_p)} \sup_{w \in \cW} \frac{\norm{\pi(w)}_\infty}{J^*(w; D)}.
+\end{equation}
+Note that on an infinite class $\cW$, $U^*(\cW, D, \tau_p) = +\infty$ can reflect either absence of any feasible policy ($\Pi_{\feas} = \emptyset$) or absence of a \emph{uniformly bounded} feasible policy ($\sup_{w \in \cW} \norm{\pi(w)}_\infty = +\infty$ for every $\pi \in \Pi_{\feas}$); whenever we assert complete infeasibility we specify $\Pi_{\feas} = \emptyset$ explicitly.
+
+\begin{remark}[Information structures, feedback realization, and delay architectures]\label{rem:info-arch}
+Condition \eqref{eq:nonanticipative} encodes \emph{disturbance-history information} with horizon $\tau_p$ for a known plant \eqref{eq:ltv} and known initial state $z_0$, benchmarked against the unrestricted noncausal oracle \eqref{eq:oracle}. Three physical architectures should be separated explicitly:
+\begin{enumerate}
+  \item \emph{Delayed disturbance observation ($\tau_p = -\tau_d < 0$):} The controller observes $w$ on $[0, \max(0, t - \tau_d)]$ (and knows the plant and its own past commands) and applies $u(t)$ immediately. Note that deterministic \emph{state-history-only} feedback cannot implement an arbitrary $0$-nonanticipative disturbance policy when $u$ cancels $w$ exactly (leaving $x \equiv 0$ uninformative about $w$); direct disturbance sensing (such as a base accelerometer) is required in that regime. The sharp matching thresholds and exact asymptotic constants in Theorem~\ref{thm:delay-pair} and (under the short-blind-window condition $\tau_d \le d_r + d_{h,\min}$) Theorem~\ref{thm:delay-continuum} apply specifically to delayed disturbance observation \eqref{eq:nonanticipative}.
+  \item \emph{Physical input/actuator delay:} If the controller observes $w$ causally (or with delay) but the actuator delivers $u(t - \tau_d)$ with zero command on $[0, \tau_d)$, then every admissible control is additionally constrained to vanish on $[0, \tau_d)$ relative to the unrestricted oracle \eqref{eq:oracle}. Since any such policy is a fortiori $(-\tau_d)$-nonanticipative, every lower bound and infeasibility threshold under \eqref{eq:nonanticipative} remains a valid lower bound under physical input delay, whereas exact matching upper bounds depend on open-loop drift during $[0, \tau_d)$ (Remark~\ref{rem:input-zoh}).
+  \item \emph{Zero-order hold (ZOH) sampled control:} On continuous disturbance inputs (such as the $C^2$ USR family in Section~\ref{sec:frontiers} or processed FOH waveforms in Section~\ref{sec:benchmark}, where point evaluation at sample instants is well-defined---as distinct from arbitrary $L^\infty$ equivalence classes), if $u$ is piecewise constant on $[k\Delta t, (k+1)\Delta t)$ using disturbance measurements up to $k\Delta t$, then two disturbances matching on $[0, k\Delta t]$ force the controller to share the same \emph{control sequence} through the entire blind interval $[0, (k+1)\Delta t)$. Remark~\ref{rem:input-zoh} states the resulting shifted-pair lower bound with adjusted blind window and denominator.
+\end{enumerate}
+\end{remark}
+
+\subsection{Compactness, Convex Separation, and Finite-Subset Reduction}\label{sec:viability}
+
+Complete proofs of the results in this subsection are given in Sections~\ref{sec:sm-lemmas}--\ref{sec:sm-thm25-cor26} of the Supplementary Materials.
+
+\begin{lemma}[Bounded-ball compactness of the control-to-state map and oracle attainment]\label{lem:compactness}
+The linear operator $\cL : L^\infty(0, T; \R^m) \to C([0, T]; \R^n)$ in \eqref{eq:caratheodory} is norm-compact and weak-$*$ to norm continuous on every norm-bounded ball $\{ u \in L^\infty(0, T; \R^m) : \norm{u}_\infty \le R \}$ ($R > 0$). Consequently, for every $w \in L^\infty(0, T; \R^p)$, whenever the feasible set for \eqref{eq:constraints} is nonempty, the infimum $J^*(w; D)$ in \eqref{eq:oracle} is attained by an optimal control $u_w^* \in L^\infty(0, T; \R^m)$.
+\end{lemma}
+
+\begin{lemma}[Closedness of $\tau_p$-nonanticipativity]\label{lem:nonant-closed}
+For any nonempty disturbance class $\cW \subset L^\infty(0, T; \R^p)$ and $\tau_p \in (-T, T]$, the space $\Pi(\cW, \tau_p)$ is weak-$*$ closed in the product space $\prod_{w \in \cW} L^\infty(0, T; \R^m)$ equipped with the product weak-$*$ topology.
+\end{lemma}
+
+Fix a positive weight function $\rho : \cW \to (0, \infty)$ ($\rho \equiv 1$ yields $U^*$; when $J^*(w; D) \in (0, \infty)$ for all $w \in \cW$, $\rho(w) = J^*(w; D)$ yields $\gamma^*$). For each budget $\eta \ge 0$, define the weighted feasibility set
+\[
+  \cF_\rho(\cW, D, \tau_p; \eta) := \bigl\{ \pi \in \Pi_{\feas}(\cW, D, \tau_p) : \norm{\pi(w)}_\infty \le \eta \rho(w) \text{ for all } w \in \cW \bigr\},
+\]
+and the weighted minimax value $V_\rho^*(\cW, D, \tau_p) := \inf \{ \eta \ge 0 : \cF_\rho(\cW, D, \tau_p; \eta) \neq \emptyset \}$.
+
+For a finite subset $F = \{w_1, \dots, w_K\} \subset \cW$, define the Banach space $\cX_F := \prod_{k=1}^K C([0, T]; \R^q) \times (\R^n)^K$, its closed convex target set $\cK_F := \prod_{k=1}^K C([0, T]; \cD) \times \cZ_T^K$, and the weak-$*$ compact convex control set
+\[
+  \cU_{F,\rho}(\eta) := \bigl\{ u = (u_1, \dots, u_K) \in \Pi(F, \tau_p) : \norm{u_k}_\infty \le \eta \rho(w_k),\; k = 1, \dots, K \bigr\}.
+\]
+Define
+\[
+  \cA_F u := \bigl((C \cL u_k)_{k=1}^K, ((\cL u_k)(T))_{k=1}^K\bigr), \quad
+  g_F := \bigl((C z_{\free}(\cdot; w_k))_{k=1}^K, (z_{\free}(T; w_k))_{k=1}^K\bigr).
+\]
+By the Riesz representation theorem \cite{Rudin1991}, the dual space $\cX_F^*$ consists of tuples $\Lambda = ((\mu_k)_{k=1}^K, (\nu_k)_{k=1}^K)$ with finite regular Borel vector measures $\mu_k \in \cM([0, T]; \R^q)$ and $\nu_k \in \R^n$. Write $\sigma_{\cK_F}(\Lambda) := \sup_{y \in \cK_F} \ip{\Lambda}{y}$.
+
+\begin{theorem}[Viability and convex separation for finite disturbance sets]\label{thm:finite-sep}
+For every finite subset $F = \{w_1, \dots, w_K\} \subset \cW$ and every $\eta \ge 0$, the image $\cA_F(\cU_{F,\rho}(\eta))$ is norm-compact and convex in $\cX_F$. Hence $\cF_\rho(F, D, \tau_p; \eta) \neq \emptyset$ if and only if
+\begin{equation}\label{eq:sep-inf}
+  \inf_{\Lambda \in \cX_F^*} \biggl[ \sigma_{\cK_F}(\Lambda) - \ip{\Lambda}{g_F} + \sup_{u \in \cU_{F,\rho}(\eta)} \ip{\cA_F^* \Lambda}{u} \biggr] \ge 0
+\end{equation}
+(where the unnormalized infimum takes value $0$ when feasible and $-\infty$ when infeasible, provided $\cK_F \neq \emptyset$). Equivalently, $\eta < V_\rho^*(F, D, \tau_p)$ if and only if there exists a separating multiplier $\Lambda \in \cX_F^*$ satisfying
+\begin{equation}\label{eq:sep-strict}
+  \ip{\Lambda}{g_F} - \sigma_{\cK_F}(\Lambda) > \sup_{u \in \cU_{F,\rho}(\eta)} \ip{\cA_F^* \Lambda}{u}.
+\end{equation}
+\end{theorem}
+
+Applying Tychonoff's theorem in the product weak-$*$ topology reduces arbitrary uncountable disturbance classes to finite subsets. We refer to this result as a \emph{finite-subset characterization}, reserving \emph{duality} for the separation certificates of Theorem~\ref{thm:finite-sep} and Corollary~\ref{cor:measure-cert}.
+
+\begin{theorem}[Finite-subset minimax characterization]\label{thm:finite-reduction}
+Let $\cW \subset L^\infty(0, T; \R^p)$ be an arbitrary nonempty (possibly uncountable) disturbance class, $\rho : \cW \to (0, \infty)$, and $\tau_p \in (-T, T]$. Then:
+\begin{enumerate}
+  \item For every $\eta \ge 0$, $\cF_\rho(\cW, D, \tau_p; \eta) \neq \emptyset$ if and only if $\cF_\rho(F, D, \tau_p; \eta) \neq \emptyset$ for every finite subset $F \subset \cW$.
+  \item Whenever $V_\rho^*(\cW, D, \tau_p) < \infty$, the infimum is attained by an optimal policy $\pi^* \in \Pi_{\feas}(\cW, D, \tau_p)$, and
+  \begin{equation}\label{eq:finite-subset}
+    V_\rho^*(\cW, D, \tau_p) = \sup_{F \subset \cW \text{ finite}} V_\rho^*(F, D, \tau_p).
+  \end{equation}
+\end{enumerate}
+In particular, both $U^*(\cW, D, \tau_p)$ and $\gamma^*(\cW, D, \tau_p)$ (when $J^*(w; D) \in (0, \infty)$ on $\cW$) are attained whenever finite and equal their suprema over all finite subsets of $\cW$.
+\end{theorem}
+
+\begin{theorem}[Monotonicity, convexity, and right-continuity]\label{thm:regularity}
+Suppose $\cD(D) = D\cD_1$ and $\cZ_T(D) = D\cZ_1$ for $D > 0$, where $\cD_1 \subset \R^q$ and $\cZ_1 \subset \R^n$ are closed convex sets containing $0$ (in particular, $\cD(D) = [-D, D]^q$ and $\cZ_T = \R^n$). Then:
+\begin{enumerate}
+  \item For each $w \in \cW$, $D \mapsto J^*(w; D)$ is convex, nonincreasing, and lower semicontinuous on $(0, \infty)$, hence continuous on the interior of its effective domain and right-continuous at $D_{\mathrm{oracle}}(w) := \inf \{ D > 0 : J^*(w; D) < \infty \}$ whenever $D_{\mathrm{oracle}}(w) \in (0, \infty)$ (for general LTV plants, the effective domain can be empty, in which case $D_{\mathrm{oracle}}(w) = +\infty$).
+  \item For each fixed $\tau_p \in (-T, T]$, $D \mapsto U^*(\cW, D, \tau_p)$ is convex, nonincreasing, and lower semicontinuous on $(0, \infty)$, so every sublevel set $\{ D > 0 : U^*(\cW, D, \tau_p) \le U_{\max} \}$ is relatively closed in $(0, \infty)$.
+  \item For each fixed $D > 0$, $\tau_p \mapsto U^*(\cW, D, \tau_p)$ and $\tau_p \mapsto \gamma^*(\cW, D, \tau_p)$ are nonincreasing on $(-T, T]$. At full preview $\tau_p = T$, $U^*(\cW, D, T) = S := \sup_{w \in \cW} J^*(w; D)$ (including when $S = +\infty$), and $\gamma^*(\cW, D, T) = 1$ whenever $J^*(w; D) \in (0, \infty)$ on $\cW$.
+  \item For every fixed $D > 0$ and $\tau_p \in (-T, T)$, $U^*(\cW, D, \tau_p)$ is right-continuous in $\tau_p$: $\lim_{h \downarrow 0^+} U^*(\cW, D, \tau_p + h) = U^*(\cW, D, \tau_p)$. The same holds for $\gamma^*(\cW, D, \tau_p)$ whenever $J^*(w; D) \in (0, \infty)$ on $\cW$.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Constructive Measure-Valued Lower-Bound Certificates}\label{sec:certificates}
+
+For the scalar isolation plant \eqref{eq:isolator} with impulse response $h(t) = \omega_d^{-1} e^{-\zeta\omega_0 t} \sin(\omega_d t)$ ($\omega_d := \omega_0 \sqrt{1 - \zeta^2}$, or $h(t) = t$ when $\omega_0 = 0$) and free response $x_{\free}(t; w) = -\int_0^t h(t - s) w(s)\dd s$, the adjoint of $u \mapsto x(\cdot; u, w) - x_{\free}(\cdot; w)$ acting on a signed Radon measure $\mu_k \in \cM([0, T])$ is the continuous influence function
+\begin{equation}\label{eq:psi}
+  \psi_k(s) := \int_s^T h(t - s)\dd\mu_k(t), \quad s \in [0, T].
+\end{equation}
+For a finite subset $F = \{w_1, \dots, w_K\}$, let $\cG(s)$ be the partition of $\{1, \dots, K\}$ into equivalence classes of disturbances matching a.e.\ on $[0, \alpha(s, \tau_p)]$. Because $\cG(s)$ is constant on each of finitely many open subintervals partitioning $[0, T]$, membership $u \in \Pi(F, \tau_p)$ implies that on each such subinterval there is a common control $u_C$ with $u_k = u_C$ a.e.\ for all $k \in C \in \cG(s)$; whenever $u$ also belongs to the weighted budget set $\cU_{F,\rho}(\eta)$, this common control satisfies $\abs{u_C(s)} \le \eta \min_{k \in C} \rho(w_k)$ a.e.\ on that subinterval. Evaluating the supremum in \eqref{eq:sep-strict} explicitly gives a closed-form continuous-time lower bound (proved in Section~\ref{sec:sm-thm25-cor26} by first restricting any feasible policy to $F$).
+
+\begin{corollary}[Measure-valued lower-bound certificates]\label{cor:measure-cert}
+For any finite subset $F = \{w_1, \dots, w_K\} \subset \cW$, choose signed Radon measures $\mu_1, \dots, \mu_K \in \cM([0, T])$ with total variations $\norm{\mu_k}_{\TV}$ and adjoint functions $\psi_k$ in \eqref{eq:psi}. Define the numerator
+\begin{equation}\label{eq:Phi}
+  \Phi(\mu; D) := \sum_{k=1}^K \biggl( \int_0^T x_{\free}(t; w_k)\dd\mu_k(t) - D \norm{\mu_k}_{\TV} \biggr),
+\end{equation}
+and the nonanticipative denominators
+\begin{equation}\label{eq:denoms}
+\begin{aligned}
+  D_U(\mu) &:= \int_0^T \sum_{C \in \cG(s)} \Abs{\sum_{k \in C} \psi_k(s)}\dd s, \\
+  D_\gamma(\mu; D) &:= \int_0^T \sum_{C \in \cG(s)} \Bigl(\min_{k \in C} J^*(w_k; D)\Bigr) \Abs{\sum_{k \in C} \psi_k(s)}\dd s,
+\end{aligned}
+\end{equation}
+where $D_\gamma(\mu; D)$ is defined strictly on finite-cost subsets satisfying $J^*(w_k; D) \in (0, \infty)$ for all $k \in \{1, \dots, K\}$. Then:
+\begin{enumerate}
+  \item If $D_U(\mu) > 0$, then $U^*(\cW, D, \tau_p) \ge \Phi(\mu; D) / D_U(\mu)$; if $\Phi(\mu; D) > 0$ and $D_U(\mu) = 0$, then $U^*(\cW, D, \tau_p) = +\infty$ (with $\Pi_{\feas}(\cW, D, \tau_p) = \emptyset$).
+  \item If $J^*(w_k; D) \in (0, \infty)$ for all $k \in \{1, \dots, K\}$ and $D_\gamma(\mu; D) > 0$, then
+  $\gamma^*(\cW, D, \tau_p) \ge \Phi(\mu; D) / D_\gamma(\mu; D)$.
+\end{enumerate}
+\end{corollary}
+
+Equation \eqref{eq:denoms} reveals the exact mechanism behind multi-branch continuum escalation in Section~\ref{sec:pure-inertia}: on any shared prefix class $C \in \cG(s)$, $D_\gamma(\mu; D)$ weights $\abs{\sum_{k \in C} \psi_k(s)}$ by the \emph{minimum} oracle cost $\min_{k \in C} J^*(w_k; D)$ across the indistinguishable branches. Introducing an intermediate branch with lower oracle cost shrinks the shared prefix control budget without reducing the conflicting terminal wall demands of the extreme branches.
+
+\subsection{Structural Taxonomy: Cap-Feasibility (Axis~A) vs.\ Zero-Oracle Breakdown (Axis~B)}\label{sec:taxonomy}
+
+When a finite actuator capacity $U_{\max} \in (0, \infty)$ is specified alongside the clearance $D$, causality separates from the oracle along two distinct qualitative axes. Writing $S := \sup_{w \in \cW} J^*(w; D)$:
+
+\emph{Axis~A (Disjoint finite-cap feasibility regimes for oracle-cap-feasible problems $S \le U_{\max} < \infty$ at fixed $(\cW, D, \tau_p, U_{\max})$):}
+\begin{itemize}
+  \item \emph{Regime (A1) (Jointly cap-feasible):} $U^*(\cW, D, \tau_p) \le U_{\max}$ (both oracle and causal controller are cap-feasible; causality incurs an effort premium $U^* - S \ge 0$ and competitive ratio $\gamma^* \ge 1$).
+  \item \emph{Regime (A2) (Cap-induced causal infeasibility):} $S \le U_{\max} < U^*(\cW, D, \tau_p) < \infty$ (every disturbance is oracle-feasible under $U_{\max}$, yet no $\tau_p$-nonanticipative policy maintains $\abs{x(t)} \le D$ under $\abs{u(t)} \le U_{\max}$).
+  \item \emph{Regime (A3) (Unconditional causal infeasibility):} $S \le U_{\max} < \infty$, $U^*(\cW, D, \tau_p) = +\infty$ (no uniformly bounded causal policy suffices; when $\Pi_{\feas} = \emptyset$, no finite actuator capacity suffices even pointwise).
+\end{itemize}
+(When $U_{\max} < S$, the problem is already oracle-cap-infeasible; together with (A1)--(A3), these four cases are strictly disjoint and exhaustive for every finite $U_{\max} \in (0, \infty)$.)
+
+\emph{Axis~B (Zero-oracle-cost competitive-ratio breakdown):}
+\begin{itemize}
+  \item \emph{Property (B):} $\Pi_{\feas}(\cW, D, \tau_p) \neq \emptyset$, and there exists $w_0 \in \cW$ with $J^*(w_0; D) = 0$ (zero control already satisfies $\abs{x_{\free}(t; w_0)} \le D$), yet every feasible policy $\pi \in \Pi_{\feas}(\cW, D, \tau_p)$ satisfies $\norm{\pi(w_0)}_\infty > 0$, forcing $\gamma^*(\cW, D, \tau_p) = +\infty$.
+\end{itemize}
+
+Axes~A and~B describe distinct structural mechanisms, though they are not logically independent across all three A-regimes: requiring $\Pi_{\feas} \neq \emptyset$ makes Property~(B) incompatible with complete infeasibility ($\Pi_{\feas} = \emptyset$ in Regime~(A3)), whereas Property~(B) is compatible with Regime~(A1) ($U_{\max} \ge U^*$), Regime~(A2) ($S \le U_{\max} < U^* < \infty$), and oracle-cap-infeasible capacities ($U_{\max} < S$). Section~\ref{sec:sm-axis-ab} of the Supplementary Materials gives an explicit unmatched-velocity double-integrator construction ($\dot{x}_1 = x_2 - w$, $\dot{x}_2 = u$, $w_0 = +2$ on $(1, 2]$) with $J^*(w_0; 1) = 0$, $S = 1/2$, and $U^* \in [1, 3/2]$, realizing Property~(B) alongside Regime~(A2) at $U_{\max} = 1/2$ (and alongside Regime~(A1) at $U_{\max} \ge 3/2$).
+
+% =============================================================================
+% Section 3: Exact Preview-Stroke-Effort Frontiers on Uncertain-Reversal Pulses
+% =============================================================================
+\section{Exact Preview--Stroke--Effort Frontiers on Uncertain-Reversal Pulses}\label{sec:frontiers}
+
+We now specialize to a smooth, equal-energy family of pulse-like ground motions whose reversal time is unknown to a causal controller, obtaining exact continuous-time frontiers and proving strict separation between two-branch and multi-branch uncertainty.
+
+\subsection{\texorpdfstring{The $C^2$ Uncertain-Reversal Pulse Family $\cW_{\usr}$}{The C2 Uncertain-Reversal Pulse Family W\_usr}}\label{sec:usr-family}
+
+Let $S(\xi) := 10\xi^3 - 15\xi^4 + 6\xi^5$ ($\xi \in [0, 1]$) be the quintic Hermite step satisfying $S(0) = S'(0) = S''(0) = 0$, $S(1) = 1$, and $S'(1) = S''(1) = 0$. Given amplitudes $A_1, A_2 > 0$, reversal window $[t_1, t_2]$ ($0 < t_1 < t_2$), transition widths $d_r, d_e > 0$, minimum negative hold $d_{h,\min} > 0$, and horizon $T \ge \max_{r \in [t_1, t_2]} (r + d_r + d_h(r) + d_e)$, define for each reversal time $r \in [t_1, t_2]$ the energy-matched negative plateau duration
+\begin{equation}\label{eq:dh}
+  d_h(r) := d_{h,\min} + \frac{A_1^2}{A_2^2}(t_2 - r),
+\end{equation}
+and the $C^2$ forcing waveform $f_r := -w_r \in C^2([0, T])$ by
+\begin{equation}\label{eq:usr}
+  f_r(t) := \begin{cases}
+    A_1 S(t / t_1), & t \in [0, t_1), \\
+    A_1, & t \in [t_1, r), \\
+    A_1 - (A_1 + A_2) S\bigl((t - r) / d_r\bigr), & t \in [r, r + d_r), \\
+    -A_2, & t \in [r + d_r, r + d_r + d_h(r)), \\
+    -A_2 \bigl(1 - S\bigl((t - t_{\eh}(r)) / d_e\bigr)\bigr), & t \in [t_{\eh}(r), t_{\eh}(r) + d_e), \\
+    0, & t \in [t_{\eh}(r) + d_e, T],
+  \end{cases}
+\end{equation}
+where $t_{\eh}(r) := r + d_r + d_h(r)$ (so $T \ge \max_{r \in [t_1, t_2]}(t_{\eh}(r) + d_e)$ ensures every pulse completes recovery inside $[0, T]$). Every pair of disturbances in $\cW_{\usr} := \{ w_r : r \in [t_1, t_2] \}$ satisfies exact prefix identity:
+\begin{equation}\label{eq:prefix}
+  w_r(t) = w_{r'}(t) \quad \forall t \in [0, \min(r, r')], \qquad r, r' \in [t_1, t_2].
+\end{equation}
+Furthermore, because $A_1^2 (r - t_1) + A_2^2 d_h(r) = A_1^2 (t_2 - t_1) + A_2^2 d_{h,\min}$ is independent of $r$ and every pulse terminates within $[0, T]$, every waveform in $\cW_{\usr}$ has identical peak ground acceleration $\norm{w_r}_\infty = \max(A_1, A_2)$ and identical squared-acceleration energy $E_0 = \int_0^T w_r(t)^2\dd t$ (using $\int_0^1 S(\xi)\dd\xi = 1/2$ and $\int_0^1 S(\xi)^2\dd\xi = 181/462$).
+
+We denote the \emph{extreme pair} by $\cW_{\usr}^{(2)} := \{w_{t_1}, w_{t_2}\}$, and abbreviate its exact extreme-branch oracle costs and optimal causal metrics by
+\begin{align*}
+  J_-^*(D) &:= J^*(w_{t_1}; D), & J_+^*(D) &:= J^*(w_{t_2}; D), \\
+  U_2^*(D, \tau_p) &:= U^*(\cW_{\usr}^{(2)}, D, \tau_p), & \gamma_2^*(D, \tau_p) &:= \gamma^*(\cW_{\usr}^{(2)}, D, \tau_p).
+\end{align*}
+For the pure-inertia model ($\omega_0 = 0$, Section~\ref{sec:pure-inertia}), we set the parameters $(t_1, t_2, A_1, A_2,\allowbreak d_r, d_{h,\min}, d_e, T) = \allowbreak (0.4, 1.2, 1.0, 1.5,\allowbreak 0.2, 0.3, 0.2, 3.2)$ (in $\mathrm{s}$ and $\mathrm{m/s}^2$), yielding $\norm{w_r}_\infty = 1.5\,\mathrm{m/s}^2$, exact energy $E_0 = 879 / 440 \approx 1.9977\,\mathrm{m}^2/\mathrm{s}^3$, and peak ground velocity $\PGV(w_r) = \max_{t \in [0, T]} \abs{\int_0^t w_r(s)\dd s} = \max_{t \in [0, T]} \abs{V_r(t)} \in [0.53267, 1.06228]\,\mathrm{m/s}$ across $r \in [0.4, 1.2]$ (enclosed by exact rational bisection in Suite~1 and derived in Section~\ref{sec:sm-pure-inertia} of the Supplementary Materials, where $V_r(t) := \int_0^t f_r(s)\dd s$ is the free isolator velocity and the ground velocity is $\int_0^t w_r(s)\dd s = -V_r(t)$). Two idealizations of this synthetic family should be noted explicitly: first, exact noiseless branch identification occurs immediately once $f_r$ departs from $A_1$ at $t = r$ (delayed by $\tau_d$ under Section~\ref{sec:delay}); second, matching squared-acceleration energy across $r$ leaves a nonzero terminal ground velocity $-V_r(T) = 33/20 - (5/3) r$ whenever $r \neq 99/100$ (including both extreme branches), which models a finite-horizon pulse rather than a zero-residual-velocity record. Figure~\ref{fig:usr-model} illustrates the base-isolation model, the extreme USR pair, and the optimal zero-preview both-wall causal trajectories versus the noncausal oracles.
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_isolation_and_usr_family.pdf}
+  \caption{(a)~Stroke-limited seismic base-isolation model with hard moat clearance $\abs{x(t)} \le D$, control force per unit mass $u(t)$, ground acceleration $w(t) = a_g(t) = -f(t)$, and $\tau_p$-nonanticipative information cutoff $\alpha(t, \tau_p)$. (b)~Exact $C^2$ uncertain-reversal extreme pair $f_{0.4}, f_{1.2}$ ($E_0 = 879/440\,\mathrm{m}^2/\mathrm{s}^3$, identical prefix on $[0, t_1] = [0, 0.4]\,\mathrm{s}$) and pure-inertia trajectories at $D = 0.25\,\mathrm{m}$: noncausal oracles $x_{1.2}^{\orac}, x_{0.4}^{\orac}$ ($\gamma = 1$) versus the optimal zero-preview extreme-pair causal trajectories $x_{1.2}^*, x_{0.4}^*$ ($\gamma_2^* \approx 1.5959$, prefix switch $\theta \approx 0.2375\,\mathrm{s}$, first tangent contacts $s_+ \approx 1.4573\,\mathrm{s}$ and $s_- \approx 2.1799\,\mathrm{s}$).}\label{fig:usr-model}
+\end{figure}
+
+\subsection{Pure-Inertia Exact Extreme-Pair Frontier and Continuum Separation}\label{sec:pure-inertia}
+
+Let $F_r(t) := \int_0^t (t - s) f_r(s)\dd s$ and $V_r(t) := F_r'(t) = \int_0^t f_r(s)\dd s$ denote the pure-inertia free displacement and free velocity under $w_r = -f_r$. Because $f_r$ is piecewise polynomial of degree at most $5$, $F_r$ and $V_r$ are piecewise polynomials on each knot interval, with exact rational coefficients at all rational parameter and reversal values used below. In particular, on $[131/90, 3.2]$ (after $f_{0.4}$ terminates), $F_{0.4}(t) = c_0 + c_v t$ with exact rational constants $c_0 = 82237 / 75600$ and $c_v = -59 / 60$; on the negative plateau $[1.4, 1.7]$ of $f_{1.2}$, $F_{1.2}(t) = f_a + v_a t - (3/4) t^2$ with $f_a = -366 / 175$ and $v_a = 61 / 20$.
+
+\begin{lemma}[Exact pure-inertia extreme-branch oracles]\label{lem:pure-inertia-oracles}
+For every stroke clearance $D \in [0.22, 0.34]\,\mathrm{m}$, the noncausal oracle costs and unique forced first tangent wall-contact times of the extreme pair $\cW_{\usr}^{(2)} = \{w_{0.4}, w_{1.2}\}$ are given in closed rational form by
+\begin{align}
+  J_-^*(D) &= \frac{c_v^2}{2 (D + c_0)}, & t_-^*(D) &= -\frac{2 (D + c_0)}{c_v} \in (2.659, 2.905)\,\mathrm{s}, \label{eq:oracle-minus} \\
+  J_+^*(D) &= \frac{v_a^2}{2 (D - f_a)} - \frac{3}{2}, & t_+^*(D) &= \frac{2 (D - f_a)}{v_a} \in (1.515, 1.595)\,\mathrm{s}, \label{eq:oracle-plus}
+\end{align}
+where $J_-^*(D) < J_+^*(D)$ on $[0.22, 0.34]\,\mathrm{m}$. Piecewise-constant optimal oracle policies attain exact primal--dual matching against the single-point Dirac measures $\mu_- = -\delta_{t_-^*(D)}$ and $\mu_+ = +\delta_{t_+^*(D)}$ (post-contact continuations are nonunique on both branches: the exhibited early oracle in Section~\ref{sec:sm-pure-inertia} holds $x_-^{\orac} \equiv -D$ on $[t_-^*(D), 3.2]$ via $u_-^{\orac} \equiv 0$, though a sufficiently small inward command on $(t_-^*(D), 3.2]$ preserves optimal peak effort; similarly, post-contact controls on $(t_+^*(D), 3.2]$ for $w_{1.2}$ are nonunique).
+\end{lemma}
+
+Explicit verification of these piecewise-constant oracle trajectories across $[0.22, 0.34]\,\mathrm{m}$ (two constant-control pieces on $w_{0.4}$, and three constant-control pieces on $w_{1.2}$ counting the final zero hold on $[t_{\ret}^{\orac}, 3.2]$)---including exact one-sided contact quadratics, post-contact return segments on $w_{1.2}$, and strict wall slacks on every exterior knot piece---is given in Section~\ref{sec:sm-pure-inertia} and independently executed across 48 exact rational $D$-intervals in 35-digit working-precision \code{mpmath.iv} in \code{code/independent_verifier.py} (Suite~2b).
+
+For causal control of the extreme pair $\cW_{\usr}^{(2)}$ with preview $\tau_p \in [0, t_1)$, both branches are indistinguishable on $[0, d]$ where $d := t_1 - \tau_p \in (0, 0.4]\,\mathrm{s}$ is the causal divergence time. On the verified both-wall contact regions established in Theorem~\ref{thm:pure-inertia}(2)---namely all of $\Omega_2$ for $\gamma_2^*$, and the verified interior region $\Omega_2^{U,\mathrm{int}}$ for $U_2^*$ (whereas $U_2^*$ saturates identically at $J_+^*(D)$ on $\Omega_2^{U,\bnd}$ via a 1D boundary policy and monotonicity, and the narrow wedge $0.20 < \tau_p < \tau_p^{\bnd}(D)$ has no verified 2D contact branch)---the optimal policy shares a bang-bang prefix switching at $\theta \in (0, d)$ between $-U_0$ on $[0, \theta)$ and $+U_0$ on $[\theta, d)$, where $U_0 := \min(b_-, b_+)$ and $(b_-, b_+) = (\eta J_-^*(D), \eta J_+^*(D))$ for $\gamma_2^*$ (with $\eta = \gamma_2^*$, where $J_-^*(D) < J_+^*(D)$ forces $U_0 = b_-$) or $(b_-, b_+) = (\eta, \eta)$ for $U_2^*$ (with $\eta = U_2^*$). After divergence at $t = d$, branch $w_{0.4}$ applies $+b_-$ on $[d, s_-)$ to graze $-D$ tangentially at $s_- \in (131/90, 3.2)$ and then coasts at zero velocity, while branch $w_{1.2}$ applies $-b_+$ on $[d, s_+)$ to graze $+D$ tangentially at $s_+ \in (1.4, 1.7)$ and then brakes to rest at $+b_+$ on $[s_+, t_{\ret})$ after $t = 1.90\,\mathrm{s}$ and before $t = 3.2\,\mathrm{s}$. Writing the shared-prefix impulse contributions
+\begin{equation}\label{eq:Ix-Iv}
+  I_x(t; U_0, \theta, d) := U_0 \Bigl(t(d - 2\theta) - \tfrac{1}{2} d^2 + \theta^2\Bigr), \qquad
+  I_v(U_0, \theta, d) := U_0 (d - 2\theta),
+\end{equation}
+the four unknowns $(\eta, \theta, s_-, s_+)$ satisfy the algebraic both-wall contact system
+\begin{equation}\label{eq:contact-sys}
+  \begin{cases}
+    F_{0.4}(s_-) + I_x(s_-; U_0, \theta, d) + \tfrac{1}{2} b_- (s_- - d)^2 + D = 0, \\
+    V_{0.4}(s_-) + I_v(U_0, \theta, d) + b_- (s_- - d) = 0, \\
+    F_{1.2}(s_+) + I_x(s_+; U_0, \theta, d) - \tfrac{1}{2} b_+ (s_+ - d)^2 - D = 0, \\
+    V_{1.2}(s_+) + I_v(U_0, \theta, d) - b_+ (s_+ - d) = 0,
+  \end{cases}
+\end{equation}
+which is polynomial in $(\eta, \theta, s_-, s_+)$ on the knot region $s_- \in (131/90, 3.2)$, $s_+ \in (1.4, 1.7)$, with coefficients that are rational functions of $(D, d)$ via \eqref{eq:oracle-minus}--\eqref{eq:oracle-plus}. Matching dual measures $\mu_- = -\lambda_- \delta_{s_-}$ and $\mu_+ = +\lambda_+ \delta_{s_+}$ have adjoints $\psi_-(s) = -\lambda_- (s_- - s)_+$ and $\psi_+(s) = +\lambda_+ (s_+ - s)_+$; choosing $\lambda_+ / \lambda_- = (s_- - \theta) / (s_+ - \theta) > 0$ places the unique zero of $\psi_- + \psi_+$ at $\theta \in (0, d)$, while the explicitly verified ordering $s_- > s_+$ guarantees $\lambda_+ > \lambda_-$ and hence the exact sign orientation $\psi_+ + \psi_- > 0$ on $[0, \theta)$ (matching $u = -U_0$) and $\psi_+ + \psi_- < 0$ on $(\theta, d]$ (matching $u = +U_0$), closing the continuous-time duality gap identically to zero.
+
+For worst-case effort $U_2^*$, increasing preview $\tau_p$ pushes the prefix switch $\theta$ up to $d$, where the causal effort saturates at the dominant oracle cost $J_+^*(D)$ along the exact boundary curve
+\begin{equation}\label{eq:taup-bnd}
+  \tau_p^{\bnd}(D) := t_1 - \frac{c_v + \sqrt{\tfrac{1}{2} c_v^2 + J_+^*(D) (c_0 + D)}}{J_+^*(D)} \in [0.22113, 0.27450]\,\mathrm{s},
+\end{equation}
+for $D \in [0.22, 0.34]\,\mathrm{m}$. Exhibiting the feasible boundary policy on $\tau_p = \tau_p^{\bnd}(D)$ (where $\theta = d$, $u_{0.4} = -J_+^*$ on $[0, d)$ and $+J_+^*$ on $[d, s_-)$, and $u_{1.2} = u_+^{\orac}$) proves $U_2^*(D, \tau_p) \equiv J_+^*(D)$ for every $\tau_p \ge \tau_p^{\bnd}(D)$ by preview monotonicity (Theorem~\ref{thm:regularity}(3)) and the oracle lower bound $U_2^* \ge J_+^*(D)$ (Section~\ref{sec:sm-pure-inertia} also gives the two-line necessity argument showing $U_2^*(D, \tau_p) > J_+^*(D)$ for every $\tau_p < \tau_p^{\bnd}(D)$, confirming that \eqref{eq:taup-bnd} is the exact saturation onset even inside the excluded wedge).
+
+\begin{theorem}[Pure-inertia continuum floor, extreme-pair frontier, and 3-branch separation]\label{thm:pure-inertia}
+Consider the pure-inertia isolator ($\omega_0 = 0$) on $\cW_{\usr}$ with parameters $(t_1, t_2, A_1, A_2,\allowbreak d_r, d_{h,\min}, d_e, T) = (0.4, 1.2, 1.0, 1.5,\allowbreak 0.2, 0.3, 0.2, 3.2)$, and let $\Omega_2 := [0.22, 0.34]\,\mathrm{m} \times [0.00, 0.35]\,\mathrm{s}$.
+\begin{enumerate}
+  \item \emph{Algebraic continuum oracle floor:} For every $r \in [0.4, 1.2]$ and every $D < m_{\free} := 0.35176933\,\mathrm{m}$,
+  \begin{equation}\label{eq:Jfloor}
+    \inf_{r \in [0.4, 1.2]} J^*(w_r; D) \ge J_{\floor}(D) := \frac{m_{\free} - D}{T^2 / 2} = \frac{0.35176933 - D}{5.12} > 0,
+  \end{equation}
+  established via the purely algebraic two-point bound $\min_{r \in [0.4, 1.2]} \max_{t \in [0, 3.2]} \abs{F_r(t)} \ge 98881 / 280000 > m_{\free}$.
+  \item \emph{Extreme-pair frontier on verified subregions of $\Omega_2$:}
+  \begin{itemize}
+    \item Across all of $\Omega_2$, the both-wall algebraic system \eqref{eq:contact-sys} admits a unique globally smooth verified optimal contact branch $(\gamma_2^*, \theta, s_-, s_+)$ satisfying $0 < \theta < d$, $s_+ \in (1.4, 1.7)$, $s_- \in (131/90, 3.2)$, $s_- > s_+$, $J_-^*(D) < J_+^*(D)$, and $0 < \gamma_2^* J_+^* < 3/2$, whose primal--dual matching yields the exact continuous-time extreme-pair competitive ratio $\gamma_2^*(D, \tau_p)$.
+    \item For worst-case extreme-pair effort $U_2^*(D, \tau_p)$, the same verified optimal contact branch holds with $U_2^* > J_+^*$ across $\Omega_2^{U,\mathrm{int}} := [0.22, 0.34]\,\mathrm{m} \times [0.00, 0.20]\,\mathrm{s}$, while on the entire saturated region $\Omega_2^{U,\bnd} := \{ (D, \tau_p) : D \in [0.22, 0.34]\,\mathrm{m},\; \tau_p \ge \tau_p^{\bnd}(D) \}$ we have $U_2^*(D, \tau_p) \equiv J_+^*(D)$. The narrow intermediate wedge $0.20 < \tau_p < \tau_p^{\bnd}(D)$ is excluded from the 2D cover (bracketed by monotonicity in $\tau_p$, with exact onset \eqref{eq:taup-bnd} proved in Section~\ref{sec:sm-pure-inertia}). At $\tau_p = t_1 = 0.40\,\mathrm{s}$ ($d = 0$), distinct branches have distinguishable histories at every $t > 0$, so $\gamma_2^*(D, 0.40) = 1$ and $U_2^*(D, 0.40) = J_+^*(D)$ exactly.
+  \end{itemize}
+  \item \emph{Exact rational 3-branch separation:} At $(D, \tau_p) = (0.25\,\mathrm{m}, 0)$, adding the single interior branch $w_{0.8} \in \cW_{\usr}$ yields an exact rational continuous-time lower bound from Corollary~\ref{cor:measure-cert}:
+  \begin{equation}\label{eq:3branch-quot}
+  \begin{aligned}
+    \gamma^*(\cW_{\usr}, 0.25, 0) &\ge \gamma^*\bigl(\{w_{0.4}, w_{0.8}, w_{1.2}\}, 0.25, 0\bigr) \\
+    &\ge \frac{\Phi}{\hat{D}_\gamma} = \frac{282244347718348129171250}{147626650313124235128477} > 1.9118793735,
+  \end{aligned}
+  \end{equation}
+  strictly exceeding the extreme-pair value $\gamma_2^*(0.25, 0) \in (1.5958850, 1.5958851)$ by at least $+19.80\%$ ($1.911879 > 1.5958851$), completely self-contained in exact rational arithmetic independently of the 2D Krawczyk cover.
+\end{enumerate}
+\end{theorem}
+
+\emph{Why an interior branch assigned zero dual measure drives $+19.80\%$ escalation.} The three-branch certificate of Theorem~\ref{thm:pure-inertia}(3) assigns \emph{zero} dual measure ($\mu_{0.8} = 0$) to $w_{0.8}$, leaving both the dual numerator $\Phi$ and the adjoints $\psi_{0.4}, \psi_{1.2}$ completely unchanged. Nevertheless, because $w_{0.8}$ reverses near the energy-balanced midpoint, its noncausal oracle cost $J^*(w_{0.8}; 0.25) \le 0.1997\,\mathrm{m/s}^2$ is less than half of $J_+^*(0.25) \approx 0.4865\,\mathrm{m/s}^2$ and well below $J_-^*(0.25) \approx 0.3614\,\mathrm{m/s}^2$. Since $w_{0.8}$ matches $\{w_{0.4}, w_{1.2}\}$ on $[0, 0.4]\,\mathrm{s}$ and continues to match $w_{1.2}$ on $(0.4, 0.8]\,\mathrm{s}$, any policy with competitive ratio $\gamma$ must cap the shared control throughout $[0, 0.4]\,\mathrm{s}$ and the late-branch control on $(0.4, 0.8]\,\mathrm{s}$ by $\gamma J^*(w_{0.8}; 0.25)$, strictly shrinking the nonanticipative denominator $D_\gamma$ in \eqref{eq:denoms} while the conflicting wall demands of $w_{0.4}$ and $w_{1.2}$ remain undiminished.
+
+\emph{Proof structure and verification summary.} Complete derivations and box-by-box verification protocols appear in Sections~\ref{sec:sm-pure-inertia} and~\ref{sec:sm-comp-arch}. Part~(1) follows from monotonicity of $r \mapsto F_r(3.2)$ on $[0.4, 0.75]$ and $r \mapsto F_r(1.28)$ on $[0.75, 1.2]$ (reducing the continuum peak to $F_{0.75}(3.2) = -2011/5600$ and $F_{0.75}(1.28) = 98881/280000 > m_{\free}$) plus a single-atom test of Corollary~\ref{cor:measure-cert}. Part~(2) is proved in Suite~2b via 35-digit \code{mpmath.iv} Krawczyk covers \cite{Neumaier1990} of $\Omega_2$ ($1789$ boxes) and $\Omega_2^{U,\mathrm{int}}$ ($622$ boxes) plus 48 1D rational intervals on $\tau_p = \tau_p^{\bnd}(D)$ and preview monotonicity (with global patching from primal--dual optimality and $\partial r_- / \partial \theta < 0$; row $(0.25, 0.25)$ in Table~\ref{tab:pure-inertia-frontier} lies in $\Omega_2^{U,\bnd}$ since $\tau_p^{\bnd}(0.25) \approx 0.2321\,\mathrm{s}$, whereas the archived interior-effort point $(0.30, 0.25)$---omitted from Table~\ref{tab:pure-inertia-frontier}---lies inside the excluded wedge since $\tau_p^{\bnd}(0.30) \approx 0.2518\,\mathrm{s}$). Part~(3) is proved in Suite~2 in self-contained exact rational degree-$\le 7$ Bernstein arithmetic independently of Suite~2b ($J_-^*(1/4) = 73101/202274$, $J_+^*(1/4) = 6379/13112$, $b_{\wit} = 1997/10000$ inside $[-0.24972, +0.24995]\,\mathrm{m}$, and $1.5958850 < \gamma_2^*(0.25, 0) < 1.5958851$).
+
+Table~\ref{tab:pure-inertia-frontier} reports slices of the exact extreme-pair frontier; numerical continuous-time Regime~(A2) stroke-threshold evaluations $[D_{\mathrm{oracle}}(U_{\max}),\allowbreak D_{\caus}(U_{\max}, \tau_p))$ across $U_{\max} \in [0.42, 0.55]\,\mathrm{m/s}^2$ (e.g., at $U_{\max} = 0.48\,\mathrm{m/s}^2$, $D_{\mathrm{oracle}} \approx 0.2577\,\mathrm{m}$ versus $D_{\caus}(\tau_p = 0) \approx 0.4391\,\mathrm{m}$, closing to $D_{\mathrm{oracle}}$ by $\tau_p = 0.30\,\mathrm{s}$) are tabulated in Table~\ref{tab:a2-thresholds} of the Supplementary Materials. Figure~\ref{fig:frontier-escalation} displays the extreme-pair frontier on $\Omega_2$, the damped-oscillator verified grid brackets, and the discrete-time LP $K$-branch escalation curves alongside the exact continuous-time 3-branch separation \eqref{eq:3branch-quot}.
+
+\begin{table}[tbp]
+  \centering
+  \caption{Pure-inertia extreme-pair exact frontier on $\Omega_2 = [0.22, 0.34]\,\mathrm{m} \times [0.00, 0.35]\,\mathrm{s}$ (plus the boundary identification row marked $^*$ at $\tau_p = t_1 = 0.40\,\mathrm{s}$, $d = 0$, outside $\Omega_2$, separated below the rule). Switching times $(\theta, s_-, s_+)$ correspond to the optimal $\gamma_2^*$ policy; $J_{\floor}(D)$ is strictly outward-rounded downward from \eqref{eq:Jfloor}.}\label{tab:pure-inertia-frontier}
+  \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{@{}rrrrrrrrrr@{}}
+    \toprule
+    $D$ (m) & $\tau_p$ (s) & $J_-^*$ & $J_+^*$ & $J_{\floor}$ & $\gamma_2^*$ & $U_2^*$ & $\theta$ (s) & $s_-$ (s) & $s_+$ (s) \\
+    \midrule
+    0.22 & 0.00 & 0.369686 & 0.512284 & 0.025736 & 1.616875 & 0.684127 & 0.23668 & 2.11845 & 1.43344 \\
+    0.22 & 0.20 & 0.369686 & 0.512284 & 0.025736 & 1.243580 & 0.526335 & 0.12651 & 2.39193 & 1.47541 \\
+    0.22 & 0.35 & 0.369686 & 0.512284 & 0.025736 & 1.052456 & 0.512284 & 0.03293 & 2.59320 & 1.50591 \\
+    0.25 & 0.00 & 0.361396 & 0.486501 & 0.019876 & 1.595885 & 0.650670 & 0.23746 & 2.17988 & 1.45728 \\
+    0.25 & 0.10 & 0.361396 & 0.486501 & 0.019876 & 1.396289 & 0.569411 & 0.18434 & 2.31737 & 1.47714 \\
+    0.25 & 0.20 & 0.361396 & 0.486501 & 0.019876 & 1.237011 & 0.504576 & 0.12668 & 2.45297 & 1.49705 \\
+    0.25 & 0.25 & 0.361396 & 0.486501 & 0.019876 & 1.168990 & 0.486501 & 0.09634 & 2.52027 & 1.50687 \\
+    0.25 & 0.30 & 0.361396 & 0.486501 & 0.019876 & 1.107337 & 0.486501 & 0.06507 & 2.58733 & 1.51654 \\
+    0.25 & 0.35 & 0.361396 & 0.486501 & 0.019876 & 1.051235 & 0.486501 & 0.03294 & 2.65420 & 1.52605 \\
+    0.30 & 0.00 & 0.348375 & 0.444967 & 0.010111 & 1.562875 & 0.599285 & 0.23841 & 2.28286 & 1.49690 \\
+    0.30 & 0.20 & 0.348375 & 0.444967 & 0.010111 & 1.226473 & 0.470561 & 0.12681 & 2.55503 & 1.53306 \\
+    0.34 & 0.00 & 0.338616 & 0.412970 & 0.002298 & 1.538037 & 0.561699 & 0.23886 & 2.36583 & 1.52850 \\
+    0.34 & 0.20 & 0.338616 & 0.412970 & 0.002298 & 1.218375 & 0.445213 & 0.12675 & 2.63699 & 1.56182 \\
+    0.34 & 0.35 & 0.338616 & 0.412970 & 0.002298 & 1.047720 & 0.412970 & 0.03287 & 2.83746 & 1.58643 \\
+    \midrule
+    0.25 & 0.40$^*$ & 0.361396 & 0.486501 & 0.019876 & 1.000000 & 0.486501 & 0.00000 & 2.72093 & 1.53536 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_frontier_and_escalation.pdf}
+  \caption{(a)~Exact pure-inertia extreme-pair frontier $\gamma_2^*(D, \tau_p)$ across $\Omega_2$ (inset: 2D Krawczyk cover region $\Omega_2^{U,\mathrm{int}}$ and saturated region $\Omega_2^{U,\bnd}$---verified via 1D boundary intervals on $\tau_p = \tau_p^{\bnd}(D)$ and preview monotonicity---leaving the narrow unverified orange wedge $0.20 < \tau_p < \tau_p^{\bnd}(D)$), together with verified damped-oscillator extreme-pair grid brackets at $D = 0.25\,\mathrm{m}$ (points with error bars; dotted segment is a visual guide only). At $\tau_p = t_1 = 0.40\,\mathrm{s}$ ($d = 0$), the pure-inertia pair reaches $\gamma_2^* = 1$ (and the oscillator pair at $t_1 = 0.50\,\mathrm{s}$ reaches $\gamma_2^* = 1$ in Table~\ref{tab:damped-brackets}). (b)~Discrete-time $K$-branch LP escalation values ($\Delta t = 0.005\,\mathrm{s}$, both pure inertia and damped oscillator) versus the exact rational continuous-time 3-branch lower bound \eqref{eq:3branch-quot}, proving strict separation $\gamma_3^* \ge 1.911879 > 1.5958851 > \gamma_2^*$ ($\ge +19.80\%$).}\label{fig:frontier-escalation}
+\end{figure}
+
+\subsection{Damped-Oscillator Extreme-Pair Verified Grid Brackets}\label{sec:damped-brackets}
+
+To verify that preview sensitivity persists with realistic bearing stiffness and damping, we evaluate the damped base isolator \eqref{eq:isolator} with period $T_{\iso} = 2.5\,\mathrm{s}$ ($\omega_0 = 2\pi / 2.5 \approx 2.5133\,\mathrm{rad/s}$) and damping $\zeta = 0.05$ on a stronger $C^2$ USR family with parameters $(t_1, t_2, A_1, A_2,\allowbreak d_r, d_{h,\min}, d_e, T) = (0.50, 1.15, 2.5, 4.5,\allowbreak 0.15, 0.15, 0.15, 3.5)$ (constant PGA $= 4.5\,\mathrm{m/s}^2$, exact squared-acceleration energy $E_0 = 395707 / 36960 \approx 10.7064\,\mathrm{m}^2/\mathrm{s}^3$). The free response $x_{\free}(t; w_r) = \int_0^t h(t - s) f_r(s)\dd s$ is evaluated in exact closed form via polynomial--exponential integration in 80-digit \code{mpmath.iv} (e.g., $F_{1.15}(1.285)$ is enclosed to 60 digits as $0.6604180028178617902562\dots$, cross-checked by an independent Taylor impulse response with geometric tail majorant). Suite~3 of \code{code/independent_verifier.py} replays the archived ZOH primal controls and exact \code{Fraction}-aggregated atomic dual measures in pure directed-rounding \code{mpmath.iv} (curvature bootstrap on $h = 1/1600\,\mathrm{s}$ substeps and Peano-remainder adjoint integrals; complete protocol in Section~\ref{sec:sm-replay}), checking every archived and printed endpoint one-sided with zero tolerance.
+
+\begin{theorem}[Verified damped-oscillator extreme-pair brackets]\label{thm:damped-brackets}
+For the damped isolator ($T_{\iso} = 2.5\,\mathrm{s}, \zeta = 0.05$) on the extreme pair $\{w_{0.50}, w_{1.15}\}$, all 12 oracle configurations and 36 causal parameter points on the $6 \times 6$ grid $\{0.20, 0.25, 0.30,\allowbreak 0.35, 0.40, 0.50\}\,\mathrm{m} \times \{0.00, 0.10, 0.20,\allowbreak 0.30, 0.40, 0.50\}\,\mathrm{s}$ (comprising 12 single-branch oracle controls plus 72 two-branch causal policy witnesses---one for $\gamma_2^*$ and one for $U_2^*$ at each of the 36 points, totaling 144 causal branch controls) are enclosed in continuous time against the exact $C^2$ quintic forcing with relative bracket width $(U_{\UB} - U_{\LB}) / U_{\LB} < 0.09\%$ (maximum $0.0810\%$ relative to the lower endpoint, $0.0809\%$ relative to the upper endpoint) on every entry (selected rows in Table~\ref{tab:damped-brackets}).
+\end{theorem}
+
+(The archived witnesses in \code{code/theorem2b_witnesses.json} carry a SHA-256 digest checked in Suite~3 alongside byte-identical shared prefixes.)
+
+\begin{table}[tbp]
+  \centering
+  \caption{Selected rows of the 36-point grid of verified continuous-time extreme-pair brackets for the damped base isolator ($T_{\iso} = 2.5\,\mathrm{s}, \zeta = 0.05$) against exact $C^2$ quintic forcing ($t_1 = 0.50\,\mathrm{s}$). All 13 displayed rows are verified directly in Suite~3 via outward-rounded pure {\ttfamily mpmath.iv} replay ($L_{\mathrm{printed}} \le L_{\mathrm{proved}}$, $U_{\mathrm{proved}} \le U_{\mathrm{printed}}$, zero tolerance); at $\tau_p = 0.50\,\mathrm{s} = t_1$, the extreme pair satisfies $\gamma_2^* = 1$ exactly (the tiny positive upper bracket width reflects oracle bracket uncertainty in $J_{\UB}^* / J_{\LB}^*$).}\label{tab:damped-brackets}
+  \scriptsize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}rrcccc@{}}
+    \toprule
+    $D$ (m) & $\tau_p$ (s) & $J_-^*$ ($\mathrm{m/s}^2$) & $J_+^*$ ($\mathrm{m/s}^2$) & $\gamma_2^*(D, \tau_p)$ & $U_2^*(D, \tau_p)$ ($\mathrm{m/s}^2$) \\
+    \midrule
+    0.20 & 0.00 & $[1.45234, 1.45242]$ & $[1.56569, 1.56584]$ & $[1.21440, 1.21462]$ & $[1.82934, 1.82954]$ \\
+    0.20 & 0.10 & $[1.45234, 1.45242]$ & $[1.56569, 1.56584]$ & $[1.07689, 1.07709]$ & $[1.61245, 1.61262]$ \\
+    0.20 & 0.20 & $[1.45234, 1.45242]$ & $[1.56569, 1.56584]$ & $[1.01068, 1.01087]$ & $[1.56570, 1.56586]$ \\
+    0.25 & 0.00 & $[1.29648, 1.29655]$ & $[1.39567, 1.39577]$ & $[1.19141, 1.19165]$ & $[1.59626, 1.59650]$ \\
+    0.25 & 0.10 & $[1.29648, 1.29655]$ & $[1.39567, 1.39577]$ & $[1.06736, 1.06758]$ & $[1.42239, 1.42260]$ \\
+    0.25 & 0.20 & $[1.29648, 1.29655]$ & $[1.39567, 1.39577]$ & $[1.01012, 1.01032]$ & $[1.39567, 1.39586]$ \\
+    0.25 & 0.30 & $[1.29648, 1.29655]$ & $[1.39567, 1.39577]$ & $[1.00548, 1.00568]$ & $[1.39567, 1.39586]$ \\
+    0.25 & 0.40 & $[1.29648, 1.29655]$ & $[1.39567, 1.39577]$ & $[1.00346, 1.00367]$ & $[1.39567, 1.39586]$ \\
+    0.25 & 0.50 & $[1.29648, 1.29655]$ & $[1.39567, 1.39577]$ & $[1.00000, 1.00014]$ & $[1.39567, 1.39586]$ \\
+    0.30 & 0.00 & $[1.14122, 1.14125]$ & $[1.22564, 1.22570]$ & $[1.17062, 1.17091]$ & $[1.37547, 1.37574]$ \\
+    0.30 & 0.20 & $[1.14122, 1.14125]$ & $[1.22564, 1.22570]$ & $[1.00964, 1.00986]$ & $[1.22564, 1.22586]$ \\
+    0.40 & 0.00 & $[0.83258, 0.83265]$ & $[0.88558, 0.88561]$ & $[1.13436, 1.13481]$ & $[0.96458, 0.96491]$ \\
+    0.50 & 0.00 & $[0.52672, 0.52679]$ & $[0.54552, 0.54563]$ & $[1.10302, 1.10387]$ & $[0.58680, 0.58717]$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+As on pure inertia, discrete-time multi-branch LP evaluations ($\Delta t = 0.005\,\mathrm{s}$) at $D = 0.25\,\mathrm{m}, \tau_p = 0$ (Figure~\ref{fig:frontier-escalation}(b)) exhibit escalation beyond the extreme pair (discrete LP values $\gamma_2^{\LP} \approx 1.1915$ to $\gamma_9^{\LP} \approx 1.3553$), driven by lower-cost interior reversal branches ($J^*(w_{0.825}; 0.25) \approx 0.9659\,\mathrm{m/s}^2 < J_-^* \approx 1.2965\,\mathrm{m/s}^2$).
+
+% =============================================================================
+% Section 4: Matched-Disturbance Ceiling and Delay-Induced 1/delta Blowup
+% =============================================================================
+\section{\texorpdfstring{Matched-Disturbance Ceiling and Delay-Induced $1/\delta$ Blowup}{Matched-Disturbance Ceiling and Delay-Induced 1/delta Blowup}}\label{sec:delay}
+
+Section~\ref{sec:frontiers} demonstrated finite, smooth causal penalties at $\tau_p \ge 0$. We now show why zero-delay matched disturbances satisfying the zero-trajectory hypothesis never trigger Regime~(A3) unconditional infeasibility, and prove that delayed disturbance observation $\tau_d > 0$ satisfying the positive-slope blind-window condition \eqref{eq:delay-cond} creates a sharp blind-divergence threshold $D_*$ with exact $1/\delta$ blowup---and under the additional short-blind-window hypothesis \eqref{eq:short-blind} ($\tau_d \le d_r + d_{h,\min}$), an exact factor-of-two amplification from the extreme pair to the full continuum.
+
+\subsection{Zero-Delay Matched-Disturbance Ceiling}\label{sec:matched-ceiling}
+
+\begin{proposition}[Zero-delay matched-disturbance ceiling]\label{prop:matched-ceiling}
+In the LTV system \eqref{eq:ltv}, suppose $z_0 = 0$, $0 \in \cD$, $0 \in \cZ_T$ (so the zero trajectory $z \equiv 0$ satisfies $C(t) z(t) = 0 \in \cD$ and $z(T) = 0 \in \cZ_T$), and the disturbance is matched: there exists $K \in L^\infty(0, T; \R^{m \times p})$ such that $E(t) = B(t) K(t)$ a.e.\ on $[0, T]$. Let $M := \sup_{w \in \cW} \norm{K w}_\infty < \infty$. Then for every $\tau_p \ge 0$,
+\begin{equation}\label{eq:matched-ceiling}
+  U^*(\cW, D, \tau_p) \le M < \infty,
+\end{equation}
+so Regime~(A3) cannot occur under zero-delay disturbance observation. If in addition $J_{\floor} := \inf_{w \in \cW} J^*(w; D) > 0$, then $\gamma^*(\cW, D, \tau_p) \le M / J_{\floor} < \infty$.
+\end{proposition}
+
+\begin{proof}
+The causal cancellation policy $u_w(t) := -K(t) w(t)$ is $0$-nonanticipative (hence $\tau_p$-nonanticipative for every $\tau_p \ge 0$), yields $z(\cdot; u_w, w) \equiv 0$ (satisfying $C z = 0 \in \cD$ and $z(T) = 0 \in \cZ_T$), and obeys $\norm{u_w}_\infty \le M$. Note that positivity of $J_{\floor}$ is required only for the competitive-ratio bound, not for the effort ceiling \eqref{eq:matched-ceiling}.
+\end{proof}
+
+\subsection{\texorpdfstring{Extreme-Pair Delay Threshold and Matching $1/\delta$ Blowup}{Extreme-Pair Delay Threshold and Matching 1/delta Blowup}}\label{sec:delay-pair}
+
+Now consider delayed disturbance observation $\tau_p = -\tau_d < 0$ (Remark~\ref{rem:info-arch}(1)) on the scalar base isolator \eqref{eq:isolator} with impulse response $h(t)$ ($h(t) = t$ if $\omega_0 = 0$; $h(t) = \omega_d^{-1} e^{-\zeta\omega_0 t} \sin(\omega_d t)$ if $\omega_0 > 0, \zeta \in [0, 1)$) and the $C^2$ USR family $\cW_{\usr}$ of \eqref{eq:usr}. Impose the positive-slope blind-window condition
+\begin{equation}\label{eq:delay-cond}
+  0 < \tau_d < \min(t_2 - t_1, T - t_2) \qquad \text{and} \qquad h'(s) > 0 \quad \forall s \in (0, \tau_d).
+\end{equation}
+For pure inertia ($\omega_0 = 0$), $h'(s) \equiv 1 > 0$ holds unconditionally; for a damped oscillator ($\omega_0 > 0, \zeta \in [0, 1)$), $h'(s) = e^{-\zeta\omega_0 s}\bigl(\cos(\omega_d s) - (\zeta / \sqrt{1 - \zeta^2})\sin(\omega_d s)\bigr) > 0$ holds for all $s \in (0, \tau_d^{\max})$, where $\tau_d^{\max} := \omega_d^{-1}\arctan(\sqrt{1 - \zeta^2}/\zeta)$ for $\zeta \in (0, 1)$ and $\tau_d^{\max} := \pi / (2\omega_0)$ at $\zeta = 0$ by continuity ($\tau_d^{\max} \approx 0.6059\,\mathrm{s}$ for $T_{\iso} = 2.5\,\mathrm{s}, \zeta = 0.05$).
+
+Define the \emph{blind divergence time} of the extreme pair $t_d := t_1 + \tau_d < t_2$, the positive forcing separation $\Delta f(s) := f_{t_2}(s) - f_{t_1}(s) \ge 0$ on $[t_1, t_d]$ (strictly positive on $(t_1, t_d]$), and the blind open-loop displacement and velocity separations
+\begin{equation}\label{eq:blind-sep}
+  \Delta x(t_d) := \int_{t_1}^{t_d} h(t_d - s) \Delta f(s)\dd s > 0, \qquad
+  v := \Delta v(t_d) := \int_{t_1}^{t_d} h'(t_d - s) \Delta f(s)\dd s > 0,
+\end{equation}
+together with the \emph{blind-divergence stroke threshold}
+\begin{equation}\label{eq:Dstar}
+  D_* := D_{\blind}(\tau_d) := \frac{1}{2} \Delta x(t_d) > 0.
+\end{equation}
+Because any $(-\tau_d)$-nonanticipative policy applies identical controls to $w_{t_1}$ and $w_{t_2}$ throughout $[0, t_d]$, linearity cancels the control contribution in the state difference:
+\begin{equation}\label{eq:blind-diff}
+  x_{t_2}(t_d) - x_{t_1}(t_d) = \Delta x(t_d) = 2 D_*, \qquad \dot{x}_{t_2}(t_d) - \dot{x}_{t_1}(t_d) = v.
+\end{equation}
+
+\begin{theorem}[Extreme-pair delay threshold and exact $1/\delta$ blowup]\label{thm:delay-pair}
+Consider the isolator \eqref{eq:isolator} on the extreme pair $\cW_{\usr}^{(2)} = \{w_{t_1}, w_{t_2}\}$ under delayed disturbance observation $\tau_p = -\tau_d < 0$ satisfying \eqref{eq:delay-cond}, and let $D_* = D_{\blind}(\tau_d)$ and $v = \Delta v(t_d)$ be given by \eqref{eq:blind-sep}--\eqref{eq:Dstar}.
+\begin{enumerate}
+  \item \emph{Sharp viability threshold:} For every $D \le D_*$, $\cW_{\usr}^{(2)}$ is causally infeasible, with $U_2^*(D, -\tau_d) = +\infty$ (whenever $U_{\max} \ge \max(J_-^*(D), J_+^*(D))$, Regime~(A3) holds on $(0, D_*]$). Conversely, for every $D > D_*$, $U_2^*(D, -\tau_d) < \infty$.
+  \item \emph{Exact extreme-pair effort blowup:} Writing $\delta := D - D_* > 0$,
+  \begin{equation}\label{eq:pair-U-blowup}
+    \lim_{\delta \downarrow 0^+} \delta \cdot U_2^*(D_* + \delta, -\tau_d) = \frac{v^2}{8}.
+  \end{equation}
+  \item \emph{Exact extreme-pair competitive-ratio blowup:} Suppose \emph{both} extreme oracle costs are strictly positive at the threshold: $J_-^*(D_*) > 0$ and $J_+^*(D_*) > 0$. Then
+  \begin{equation}\label{eq:pair-gamma-blowup}
+    \lim_{\delta \downarrow 0^+} \delta \cdot \gamma_2^*(D_* + \delta, -\tau_d) = \frac{v^2}{4 \bigl(J_-^*(D_*) + J_+^*(D_*)\bigr)}.
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\emph{Proof sketch (complete proof in Section~\ref{sec:sm-delay-proofs} of the Supplementary Materials).} At $D = D_* + \delta$, \eqref{eq:blind-diff} leaves a total combined clearance margin of $2\delta$ between the two walls at $t_d$: $(D - x_{t_2}(t_d)) + (x_{t_1}(t_d) + D) = 2\delta$. Simultaneously, the two velocities separate by $v$, so asymptotically optimal stopping chooses the midpoint arrival velocity $\dot{x}_{t_2}(t_d) = v/2$, $\dot{x}_{t_1}(t_d) = -v/2$ for equal effort $U_2^*$, or oracle-weighted split velocities $v_+ / v_- = J_+^*(D) / J_-^*(D)$ for $\gamma_2^*$ (converging to the threshold ratio $J_+^*(D_*) / J_-^*(D_*)$ as $\delta \downarrow 0^+$). Propagating the difference state over the common test time $\epsilon = 4\delta / v$ yields the finite-margin lower bound $\delta(b_+ + b_-) \ge v^2 / 4 - C_0 \delta$, giving $U_2^* \ge v^2 / (8\delta) - C_0 / 2$ from $b_+, b_- \le U_2^*$ and $\gamma_2^* \ge (v^2 / (4\delta) - C_0) / (J_-^*(D) + J_+^*(D))$ from $b_\pm \le \gamma_2^* J_\pm^*(D)$ (yielding \eqref{eq:pair-U-blowup}--\eqref{eq:pair-gamma-blowup} after multiplying by $\delta$ and letting $\delta \downarrow 0^+$). Matching constructive policies pre-position smoothly to $c = (1 - 2\alpha_+) D$ on $[0, t_1]$, track $x_+ = c + \alpha_+ q$ and $x_- = c - \alpha_- q$ via the identical blind control on $[t_1, t_d]$, and brake each branch smoothly via feedback linearization after $t_d$.
+
+\begin{remark}[Sufficient positivity hypothesis on both extreme branches]\label{rem:positivity}
+In Theorem~\ref{thm:delay-pair}(3), requiring positivity of \emph{both} $J_-^*(D_*) > 0$ and $J_+^*(D_*) > 0$ provides the sufficient positivity hypothesis ensuring that both oracle weights remain strictly positive near $D_*$ in the weighted competitive-ratio proof (so $J_-^*(D_* + \delta) \to J_-^*(D_*) > 0$ and $J_+^*(D_* + \delta) \to J_+^*(D_*) > 0$). By contrast, if one branch satisfies $J^*(D_*) = 0$ (hence $J^*(D_* + \delta) = 0$ for all $\delta > 0$) and every feasible policy is forced to exert nonzero control on that branch at small $\delta > 0$, then $\gamma_2^*(D_* + \delta, -\tau_d) = +\infty$ despite $v^2 / [4(J_-^* + J_+^*)]$ being finite; checking whether nonzero effort is forced requires inspecting the zero-cost branch's free state directly rather than \eqref{eq:blind-diff} alone. Below we certify uniform positivity $\inf_{r \in [t_1, t_2]} J^*(w_r; D_*) > 0$ analytically on all three numerical curves.
+\end{remark}
+
+\begin{remark}[Physical input delay and zero-order hold sampled control]\label{rem:input-zoh}
+Under \emph{physical input delay} (Remark~\ref{rem:info-arch}(2)), where $u$ is constrained to vanish on $[0, \tau_d)$, every admissible policy is $(-\tau_d)$-nonanticipative; hence under \eqref{eq:delay-cond}, $U_{\inidx}^*(D, \tau_d) \ge U_2^*(D, -\tau_d) = +\infty$ ($\Pi_{\feas} = \emptyset$) for $D \le D_*$, and $\liminf_{\delta \downarrow 0^+} \delta U_{\inidx}^*(D_* + \delta, \tau_d) \ge v^2 / 8$ (and $\ge v^2 / 4$ on $\cW_{\usr}$ whenever the short-blind-window hypothesis \eqref{eq:short-blind} of Theorem~\ref{thm:delay-continuum} also holds). Under \emph{zero-order hold} with sampling step $\Delta t > 0$ (Remark~\ref{rem:info-arch}(3)), two continuous branches agreeing through sample time $k_1 \Delta t := \lfloor t_1 / \Delta t \rfloor \Delta t$ must share the same control sequence throughout $[0, (k_1 + 1)\Delta t)$; setting $t_{\ZOH} := (k_1 + 1)\Delta t$, whenever $t_{\ZOH} < T$ and the open-loop branch separation satisfies $\Delta x(t_{\ZOH}) > 0$ and $\Delta v(t_{\ZOH}) > 0$ (for the chosen branch ordering, e.g., when $t_{\ZOH} \le t_2$ and $h' > 0$ on $(0, t_{\ZOH} - t_1)$), replacing $D_*$ by $D_{\ZOH} := \tfrac{1}{2} \Delta x(t_{\ZOH})$ and $v$ by $v_{\ZOH} := \Delta v(t_{\ZOH})$ yields infeasibility for $D \le D_{\ZOH}$ and the asymptotic lower bound $\liminf_{\delta \downarrow 0^+} \delta \cdot U_{\ZOH}^*(D_{\ZOH} + \delta) \ge v_{\ZOH}^2 / 8$ (more explicitly, $U_{\ZOH}^*(D_{\ZOH} + \delta) \ge v_{\ZOH}^2 / (8\delta) - O(1)$ on every margin $\delta > 0$ satisfying $t_{\ZOH} + 4\delta / v_{\ZOH} \le T$ and $h > 0$ on $(0, 4\delta / v_{\ZOH}]$).
+\end{remark}
+
+\subsection{Full-Continuum Factor-of-Two Delay Amplification}\label{sec:delay-continuum}
+
+A natural question is whether the extreme-pair constant $v^2 / 8$ captures the worst-case delay singularity on the entire continuum $\cW_{\usr}$. Remarkably, under the short-blind-window condition \eqref{eq:short-blind}---which guarantees that the blind forcing profile on $[r, r + \tau_d]$ is an exact time translate across \emph{every} branch $r \in [t_1, t_2]$, because trailing recovery begins at reversal-relative age $d_r + d_h(r) \ge d_r + d_{h,\min}$---sliding the reversal time continuously across $[t_1, t_2]$ eliminates the controller's ability to pre-position the velocity at the midpoint $v / 2$, \emph{doubling} the asymptotic effort constant exactly.
+
+\begin{theorem}[Full-continuum factor-of-two delay amplification]\label{thm:delay-continuum}
+Consider the isolator \eqref{eq:isolator} (either pure inertia $\omega_0 = 0$ or damped oscillator $\omega_0 > 0, \zeta \in [0, 1)$) on the full continuum $\cW_{\usr} = \{w_r : r \in [t_1, t_2]\}$ under delayed disturbance observation $\tau_p = -\tau_d < 0$ satisfying \eqref{eq:delay-cond} and the short-blind-window condition
+\begin{equation}\label{eq:short-blind}
+  \tau_d \le d_r + d_{h,\min},
+\end{equation}
+with $D_* = D_{\blind}(\tau_d)$ and $v = \Delta v(t_d)$ from \eqref{eq:blind-sep}--\eqref{eq:Dstar}.
+\begin{enumerate}
+  \item \emph{Exact factor-of-two effort amplification:}
+  \begin{equation}\label{eq:cont-U-blowup}
+    \lim_{\delta \downarrow 0^+} \delta \cdot U^*(\cW_{\usr}, D_* + \delta, -\tau_d) = \frac{v^2}{4} = 2 \lim_{\delta \downarrow 0^+} \delta \cdot U_2^*(D_* + \delta, -\tau_d).
+  \end{equation}
+  \item \emph{Continuum competitive-ratio $\liminf$/$\limsup$ sandwich:} Suppose the threshold infimum satisfies $\inf_{r \in [t_1, t_2]} J^*(w_r; D_*) > 0$. Then
+  \begin{equation}\label{eq:cont-gamma-sandwich}
+  \begin{aligned}
+    \frac{v^2}{4 \inf_{r \in [t_1, t_2 - \tau_d]} J^*(w_r; D_*)}
+    &\le \liminf_{\delta \downarrow 0^+} \delta \cdot \gamma^*(\cW_{\usr}, D_* + \delta, -\tau_d) \\
+    &\le \limsup_{\delta \downarrow 0^+} \delta \cdot \gamma^*(\cW_{\usr}, D_* + \delta, -\tau_d) \\
+    &\le \frac{v^2}{4 \inf_{r \in [t_1, t_2]} J^*(w_r; D_*)}.
+  \end{aligned}
+  \end{equation}
+  Relative to the extreme-pair limit $c_{\gamma,2} = v^2 / [4(J_-^*(D_*) + J_+^*(D_*))]$ of \eqref{eq:pair-gamma-blowup}, the continuum lower bound in \eqref{eq:cont-gamma-sandwich} amplifies $c_{\gamma,2}$ by the factor
+  \[
+    \frac{J_-^*(D_*) + J_+^*(D_*)}{\inf_{r \in [t_1, t_2 - \tau_d]} J^*(w_r; D_*)},
+  \]
+  which strictly exceeds $2$ whenever $\inf_{r \in [t_1, t_2 - \tau_d]} J^*(w_r; D_*) < \tfrac{1}{2}\bigl(J_-^*(D_*) + J_+^*(D_*)\bigr)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+We prove Theorem~\ref{thm:delay-continuum} for both pure inertia and damped oscillators using the variation-of-constants and uniform-oracle-convergence (Dini) estimates of Section~\ref{sec:sm-delay-proofs}.
+
+\emph{Step 1 (Continuum lower bound via shift-invariance and mean-value localization).} Fix $D = D_* + \delta$ ($\delta > 0$) and any feasible $(-\tau_d)$-nonanticipative policy $\pi \in \Pi_{\feas}(\cW_{\usr}, D, -\tau_d)$ with branch effort bounds $b_r := \norm{\pi(w_r)}_\infty$. Fix any closed nondegenerate subinterval $[a, b] \subset [t_1 + \tau_d, t_2]$ of length $L := b - a > 0$. For every $s \in [a, b]$, set $r(s) := s - \tau_d \in [t_1, t_2 - \tau_d]$. Because $w_{t_2}$ and $w_{r(s)}$ coincide on $[0, r(s)]$, $(-\tau_d)$-nonanticipativity forces $\pi(w_{t_2}) = \pi(w_{r(s)})$ a.e.\ on $[0, s]$. Moreover, because \eqref{eq:short-blind} ensures $\tau_d \le d_r + d_{h,\min} \le d_r + d_h(r(s))$, the trailing recovery of $f_{r(s)}$ starts at or after $s$; hence on the entire blind interval $[r(s), s]$, $f_{t_2}(t) - f_{r(s)}(t) = A_1 - f_{r(s)}(t) = \Delta f(t_1 + (t - r(s)))$ is an exact time translate of the extreme-pair blind difference. By LTI shift-invariance of \eqref{eq:isolator}, for \emph{every} $s \in [a, b]$:
+\begin{equation}\label{eq:shift-diff}
+  x_{t_2}(s) - x_{r(s)}(s) = \Delta x(t_d) = 2 D_*, \qquad \dot{x}_{t_2}(s) - \dot{x}_{r(s)}(s) = v.
+\end{equation}
+Since $\abs{x_{r(s)}(s)} \le D = D_* + \delta$ and $x_{t_2}(s) \le D$, the first identity in \eqref{eq:shift-diff} traps the unreversed trajectory inside a $2\delta$-corridor along the upper wall throughout $[a, b]$:
+\begin{equation}\label{eq:upper-corridor}
+  D - 2\delta \le x_{t_2}(s) \le D \quad \forall s \in [a, b].
+\end{equation}
+Because $x_{t_2} \in C^1([0, T])$, the mean value theorem yields a point $s_* \in (a, b)$ satisfying $\abs{\dot{x}_{t_2}(s_*)} = \abs{x_{t_2}(b) - x_{t_2}(a)} / L \le 2\delta / L$. Writing $r_* := s_* - \tau_d \in (a - \tau_d, b - \tau_d)$ and $\tilde{v} := v - 2\delta / L > 0$ (for small $\delta$ at fixed $L$) and inserting $s = s_*$ into \eqref{eq:shift-diff} gives
+\begin{equation}\label{eq:lower-arrival}
+  x_{r_*}(s_*) \le -D + 2\delta, \qquad \dot{x}_{r_*}(s_*) \le -\tilde{v}.
+\end{equation}
+Thus branch $w_{r_*}$ arrives within $2\delta$ of the lower wall $-D$ carrying essentially the \emph{full} separation speed $v$ (rather than $v / 2$). Integrating \eqref{eq:isolator} forward from $s_*$ to $s_* + \epsilon$ with $\epsilon := 4\delta / \tilde{v}$ (valid for small $\delta$ at fixed $L$ since $s_* + \epsilon < T$ and $h > 0$ on $(0, \epsilon]$) via variation of constants (Section~\ref{sec:sm-delay-proofs}, \eqref{eq:sm-fund-bounds}), the requirement $x_{r_*}(s_* + \epsilon) \ge -D$ forces
+\[
+  \tilde{v}(\epsilon - C_h \epsilon^2) \le 2\delta + C_g D \epsilon^2 + \frac{1}{2}(b_{r_*} + M_f)\epsilon^2,
+\]
+where $M_f := \max(A_1, A_2)$, so $\delta \cdot b_{r_*} \ge \tilde{v}^2 / 4 - O(\delta)$ at fixed $L$. Letting $\delta \downarrow 0^+$ at fixed $L = b - a$ yields $\liminf_{\delta \downarrow 0^+} \delta \cdot b_{r_*} \ge v^2 / 4$. Taking $[a, b] = [t_1 + \tau_d, t_2]$ proves $\liminf_{\delta \downarrow 0^+} \delta U^*(\cW_{\usr}, D_* + \delta, -\tau_d) \ge v^2 / 4$. For $\gamma^*$, fix any $r_0 \in (t_1, t_2 - \tau_d)$ and any $\eta_0 > 0$ small enough that $[a, b] := [r_0 + \tau_d - \eta_0, r_0 + \tau_d + \eta_0] \subset [t_1 + \tau_d, t_2]$: by matched-cancellation Lipschitz continuity $\abs{J^*(w_r; D) - J^*(w_{r'}; D)} \le \norm{f_r - f_{r'}}_\infty$ and Dini's theorem (Section~\ref{sec:sm-delay-proofs}), taking \emph{first} $\delta \downarrow 0^+$ at fixed $\eta_0 > 0$ gives $\liminf_{\delta \downarrow 0^+} \delta \gamma^*(\cW_{\usr}, D_* + \delta, -\tau_d) \ge v^2 / [4 \sup_{\abs{r - r_0} \le \eta_0} J^*(w_r; D_*)]$, and \emph{then} letting $\eta_0 \downarrow 0^+$ (by continuity of $r \mapsto J^*(w_r; D_*)$) and taking the supremum over $r_0 \in (t_1, t_2 - \tau_d)$ proves the lower bound in \eqref{eq:cont-gamma-sandwich}.
+
+\emph{Step 2 (Matching constructive continuum policy).} To achieve $v^2 / 4$ asymptotically across \emph{every} $r \in [t_1, t_2]$, define the explicit four-phase $(-\tau_d)$-nonanticipative policy:
+\begin{itemize}
+  \item \emph{Phase~I ($t \in [0, t_1]$):} Pre-position smoothly along $x(t) := D S(t / t_1)$ via feedback linearization $u(t) = -f_{t_1}(t) + D\bigl(S''(t/t_1)/t_1^2 + 2\zeta\omega_0 S'(t/t_1)/t_1 + \omega_0^2 S(t/t_1)\bigr)$, arriving at $(x(t_1), \dot{x}(t_1)) = (+D, 0)$ with $O(1)$ effort independent of $\delta$. (This phase depends only on the known common prefix $f_r|_{[0, t_1]} \equiv A_1 S(t / t_1)$.)
+  \item \emph{Phase~II ($t > t_1$ while no reversal has yet been observed on $[t_1, \max(t_1, t - \tau_d)]$):} Because immediately after $t_1$ the delayed observation time $t - \tau_d$ may still lie in $[0, t_1]$ (on the initial rising ramp), Phase~II is triggered by the clock ($t > t_1$) and continues while $f_r$ has not dropped strictly below $A_1$ on $[t_1, \max(t_1, t - \tau_d)]$, i.e., throughout $(t_1, r + \tau_d]$. Apply the constant holding control $u_{\hold} := -A_1 + \omega_0^2 D$ (verified directly from \eqref{eq:isolator}: $\ddot{x} + 2\zeta\omega_0\dot{x} + \omega_0^2 x = u_{\hold} + A_1 = \omega_0^2 D$). This holds $x_r \equiv +D$ identically on $[t_1, r]$. On $[r, r + \tau_d]$, condition \eqref{eq:short-blind} guarantees that $e(t) := x_r(t) - D$ satisfies $\ddot{e} + 2\zeta\omega_0\dot{e} + \omega_0^2 e = f_r(t) - A_1 = -\Delta f(t_1 + (t - r))$ with $e(r) = \dot{e}(r) = 0$. Since $h \ge 0$ and $h' \ge 0$ on $[0, \tau_d]$ by \eqref{eq:delay-cond}, $e(t)$ decreases monotonically from $0$ to $-2D_*$, so $x_r(t) \in [-D + 2\delta, +D]$ throughout $[r, r + \tau_d]$ and arrives at identification time $t_{\id}(r) := r + \tau_d$ at $(x_r(t_{\id}), \dot{x}_r(t_{\id})) = (-D + 2\delta, -v)$ for \emph{every} $r \in [t_1, t_2]$.
+  \item \emph{Phase~III ($t \in (t_{\id}(r), t_{\stopidx}(r)]$, where $t_{\stopidx}(r) := t_{\id}(r) + 4\delta / v < T$ for small $\delta$):} For every $t > t_{\id}(r)$, the delayed observation $f_r|_{[0, t - \tau_d]}$ drops strictly below $A_1$ on $(r, t - \tau_d]$ and uniquely identifies $r$ (identification for $t > t_{\id}(r)$ suffices for an a.e.\ $L^\infty$ control). Apply constant braking deceleration $a_{\brake} := v^2 / (4\delta)$ via feedback linearization $u_r(t) = -f_r(t) + \omega_0^2 x_r(t) + 2\zeta\omega_0 \dot{x}_r(t) + a_{\brake}$. Then $\dot{x}_r(t) = -v + a_{\brake}(t - t_{\id}(r)) \le 0$ rises monotonically to $0$ while $x_r(t)$ descends monotonically from $-D + 2\delta$ to $-D$, reaching $(-D, 0)$ at $t_{\stopidx}(r)$ with peak effort $v^2 / (4\delta) + O(1)$.
+  \item \emph{Phase~IV ($t \in (t_{\stopidx}(r), T]$):} Hold $(x_r, \dot{x}_r) \equiv (-D, 0)$ via $u_r(t) = -f_r(t) - \omega_0^2 D = O(1)$.
+\end{itemize}
+Because the Phase~I--IV effort is $v^2 / (4\delta) + O(1)$ uniformly over $r \in [t_1, t_2]$, multiplying by $\delta$ and letting $\delta \downarrow 0^+$ yields $\limsup_{\delta \downarrow 0^+} \delta U^*(\cW_{\usr}, D_* + \delta, -\tau_d) \le v^2 / 4$, completing \eqref{eq:cont-U-blowup}. Dividing by $\inf_{r \in [t_1, t_2]} J^*(w_r; D_* + \delta)$ and invoking uniform convergence $J^*(w_r; D_* + \delta) \to J^*(w_r; D_*)$ on $[t_1, t_2]$ yields the upper bound in \eqref{eq:cont-gamma-sandwich}.
+\end{proof}
+
+\subsection{Verification on Pure-Inertia and Damped-Oscillator Delay Curves}\label{sec:delay-curves}
+
+We test Theorems~\ref{thm:delay-pair} and~\ref{thm:delay-continuum} on three configurations: Curve~A (pure inertia, $\tau_d = 0.15\,\mathrm{s} \le d_r + d_{h,\min} = 0.50\,\mathrm{s}$), Curve~B (pure inertia, $\tau_d = 0.20\,\mathrm{s} \le 0.50\,\mathrm{s}$), and Curve~C (damped oscillator $T_{\iso} = 2.5\,\mathrm{s}, \zeta = 0.05$, $\tau_d = 0.15\,\mathrm{s} \le d_r + d_{h,\min} = 0.30\,\mathrm{s}$), all strictly satisfying \eqref{eq:delay-cond} and \eqref{eq:short-blind}. Blind-window constants $D_*$, $v$, $v^2 / 8$, $v^2 / 4$, and $C_{\osc} := \frac{(1 + 2\zeta)\omega_0}{2\sqrt{1 - \zeta^2}} \int_{t_1}^{t_1 + \tau_d} \Delta f(s)\dd s$ are computed in exact rational arithmetic (Curves~A, B) or 80-digit \code{mpmath.iv} (Curve~C: internal width of $D_*$ $< 1.58 \times 10^{-75}$; exported 60-significant-digit outward decimal intervals have width $10^{-61}$ for $D_*, v^2 / 8, v^2 / 4$ and $10^{-60}$ for $v, C_{\osc}$).
+
+\emph{Finite-margin lower endpoints and audit split.} Suite~4 of \code{code/independent_verifier.py} verifies oracle-independently from scratch (zero tolerance) all constants for Curves~A--C, $\tau_d \le d_r + d_{h,\min}$, single-atom positivity and uniform-floor $\limsup$ bounds, all 18/18 pair and 18/18 continuum Phase~I--IV constructive effort upper bounds ($U_2^{\UB}, U_{\cont}^{\UB}$), and 17/18 finite-margin effort lower bounds. On pure inertia (Curves~A and~B, all 12 margins), every test time $s \in (t_d, T]$ gives the exact average-effort lower bound $(b_+ + b_-)/2 \ge \allowbreak (F_{t_2}(s) - F_{t_1}(s) - 2D) / (s - t_d)^2$ \eqref{eq:sm-di-1pt}, which at the canonical instant $s = t_d + \epsilon$ ($\epsilon = 4\delta / v$) yields the retained-forcing witness \eqref{eq:sm-di-retained}:
+\[
+  L_{\mathrm{can}} := \frac{v^2}{8\delta} + \frac{1}{\epsilon^2}\int_0^\epsilon (\epsilon - \sigma)\bigl[f_{t_2}(t_d + \sigma) - f_{t_1}(t_d + \sigma)\bigr]\dd\sigma, \qquad \epsilon = \frac{4\delta}{v}.
+\]
+We distinguish three valid pure-inertia lower endpoints on the 12 tested margins (where $t_d + \epsilon < t_2 < T$ and $f_{t_2} - f_{t_1} \ge 0$ on $[t_d, t_2]$ justify $L_{\mathrm{can}} \ge v^2 / (8\delta)$): (i)~the exact canonical witness $L_{\mathrm{can}}$, which at the narrow margins $D / D_* = 1.020, 1.005$ gives $\approx 43.504859$ and $\approx 170.645256$ on Curve~A and $895/16 = 55.9375$ and $220$ (exact) on Curve~B (where retained forcing adds $5/4$ on every tested margin); (ii)~the conservative coarse-grid archived endpoint $U_2^{\LB,\mathrm{arch}}$ from \code{code/certify_exact_osc_and_delay.py} (taking $\max$ of $v^2 / (8\delta)$ and \eqref{eq:sm-di-1pt} over a uniform $15{,}000$-point grid, which enters the archived ratio lower bound $\gamma_2^{\LB} = \max\bigl(1, 2 U_2^{\LB,\mathrm{arch}} / (J_-^{\UB} + J_+^{\UB})\bigr)$); and (iii)~the 4-decimal outward-rounded endpoint $U_2^{\LB,\mathrm{print}}$ displayed in Table~\ref{tab:delay-curves}, verified one-sided ($U_2^{\LB,\mathrm{print}} \le U_2^{\LB,\mathrm{arch}} \le L_{\mathrm{avg}}^{\mathrm{S4}}$) at zero tolerance in Suite~4 (exact grid strides, binary64 export details, check-type taxonomy, and full 4-row reconciliation appear in Section~\ref{sec:sm-delay-audit} and Table~\ref{tab:sm-delay-reconcile}). On Curve~C, the Taylor average-effort bound $L_{\mathrm{avg}} := v^2 / (8\delta) - C_{\osc}$ \eqref{eq:sm-osc-lb} verifies all 5 margins $D / D_* \le 1.3$ oracle-independently and supplies the average-effort input to $\gamma_2^{\LB} = \max\bigl(1, 2 L_{\mathrm{avg}} / (J_-^{\UB} + J_+^{\UB})\bigr)$ across all 6 margins (so $\gamma_2^{\LB} = 1$ binds at $D / D_* = 2.0$), whereas at $D / D_* = 2.0$ the archived dominant single-branch oracle lower bound $J_-^{\LB} \approx 3.40449$ supersedes $L_{\mathrm{avg}} \approx 2.2584$ in the peak-effort column only (never entering the ratio formula). All oracle brackets, pair ratio brackets $[\delta\gamma_2^{\LB}, \delta\gamma_2^{\UB}]$, pair limits $c_{\gamma,2}$, and continuum $\liminf$ factors ($\ge 2.028\times, 2.044\times, 2.084\times$) are conditional on archived numerical oracle/LP witnesses.
+
+\emph{Analytical single-point verification of uniform continuum positivity.} Because every branch $w_r \in \cW_{\usr}$ coincides identically on $[0, t_1]$ with free displacement $F_{\pre} := x_{\free}(t_1; w_{t_1}) > D_*$, testing Corollary~\ref{cor:measure-cert} with $+\delta_{t_1}$ gives $\inf_{r \in [t_1, t_2]} J^*(w_r; D_*) \ge (F_{\pre} - D_*) / \int_0^{t_1} \abs{h(s)}\dd s$ (where $\int_0^{t_1} \abs{h(s)}\dd s = (1 - g(t_1)) / \omega_0^2$ on Curve~C since $t_1 = 0.5 < \pi / \omega_d$), yielding the uniform threshold floors and uniform-floor $\limsup$ bounds in \eqref{eq:cont-gamma-sandwich}:
+\begin{itemize}
+  \item \emph{Curve~A} ($F_{\pre} = 4/175$, $D_* = 5589/2293760$): floor $33457/131072 > 0.25525\,\mathrm{m/s}^2$, $\limsup$ bound $1108809/68519936 \le 0.016183\,\mathrm{m}$.
+  \item \emph{Curve~B} ($F_{\pre} = 4/175$, $D_* = 1/140$): floor $11/56 > 0.19642\,\mathrm{m/s}^2$, exact $\limsup$ bound $7/88 \le 0.079546\,\mathrm{m}$.
+  \item \emph{Curve~C} ($F_{\pre} \approx 0.082393\,\mathrm{m}$, $D_* \approx 0.011107\,\mathrm{m}$): floor $\ge 0.67842\,\mathrm{m/s}^2$, $\limsup$ bound $\le 0.097742\,\mathrm{m}$.
+\end{itemize}
+
+Using the archived numerical continuous-time oracle upper bound $J_{\UB}^*(w_{t_2 - \tau_d}; D_*)$ in the left-hand denominator of \eqref{eq:cont-gamma-sandwich} yields downward-rounded asymptotic lower bounds on $\liminf_{\delta \downarrow 0^+} \allowbreak \delta \gamma^*(\cW_{\usr}, D_* + \delta,\allowbreak -\tau_d)$ exceeding the extreme-pair limit $c_{\gamma,2}$ by at least $2.028\times$, $2.044\times$, and $2.084\times$ on Curves~A, B, and~C, respectively (conditional on archived oracle enclosures). Table~\ref{tab:delay-curves} and Figure~\ref{fig:delay-blowup} display the finite-margin extreme-pair brackets, the independently verified Phase~I--IV continuum upper bounds $U_{\cont}^{\UB}(\delta)$, and these asymptotic bounds.
+
+\begin{table}[tbp]
+  \centering
+  \caption{Selected delay-blowup rows (4 positive multipliers displayed per curve out of 6 audited in Suite~4, plus $D / D_* = 0.950$) across Curves~A, B, and~C under \eqref{eq:delay-cond} and \eqref{eq:short-blind} (Theorems~\ref{thm:delay-pair}--\ref{thm:delay-continuum}; $\approx$ denotes rounded display). Constructive effort upper bounds ($U_2^{\UB}, U_{\cont}^{\UB}$; exact Curve~B continuum values are $59/16, 187/8, 887/8, 439$) and 17/18 lower endpoints ($U_2^{\LB,\mathrm{print}}$) are verified one-sided at zero tolerance in Suite~4 (outward-rounded). On Curves~A and~B, $U_2^{\LB,\mathrm{print}}$ outward-rounds the conservative coarse-grid archived endpoint $U_2^{\LB,\mathrm{arch}}$ that enters $\gamma_2^{\LB}$, reconciled against the tighter canonical witness $L_{\mathrm{can}}$ in Section~\ref{sec:delay-curves} and Table~\ref{tab:sm-delay-reconcile}; on Curve~C at $D / D_* = 2.000$, the effort column uses the archived single-branch oracle lower bound $J_-^{\LB}$ while $\gamma_2^{\LB} = 1$ uses $L_{\mathrm{avg}}$. All pair ratio brackets $[\delta\gamma_2^{\LB}, \delta\gamma_2^{\UB}]$ (adaptive-LP upper bound at $D / D_* = 2.000$, constructive for $D / D_* \le 1.100$), pair limits $c_{\gamma,2}$, and continuum $\liminf$ factors ($\ge 2.028\times, 2.044\times, 2.084\times$) are conditional on archived numerical oracle/LP witnesses (Section~\ref{sec:sm-delay-audit}). At $D / D_* = 0.950$, all three curves are causally infeasible ($U^* = +\infty$, $\Pi_{\feas} = \emptyset$).}\label{tab:delay-curves}
+  \scriptsize
+  \setlength{\tabcolsep}{2.5pt}
+  \renewcommand{\arraystretch}{1.10}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{} >{\raggedright\arraybackslash}p{0.36\textwidth} r r c r c @{}}
+    \toprule
+    \textbf{Curve \& exact limits} & $D/D_*$ & $D$ (m) & Pair $U_2^*$ ($\mathrm{m/s}^2$) & Cont.\ $U_{\cont}^{\UB}$ & Pair $\delta\gamma_2^*$ (m) \\
+    \midrule
+    \textbf{Curve~A} (DI, $\tau_d = 0.15\,\mathrm{s}$) & 2.000 & $\approx 0.004873$ & $[2.0577, 2.3477]$ & 3.1953 & $[0.003872, 0.003892]$ \\
+    $D_* = 5589/2293760$, $v = 1053/8192$ & 1.100 & $\approx 0.002680$ & $[9.6125, 9.8072]$ & 18.4524 & $[0.001705, 0.001731]$ \\
+    Pair $c_{U,2} = 1108809/536870912$ & 1.020 & $\approx 0.002485$ & $[43.3895, 43.6418]$ & 86.2620 & $[0.001531, 0.001539]$ \\
+    Cont.\ $c_{U,\cont} = 1108809/268435456$ & 1.005 & $\approx 0.002449$ & $[170.1669, 170.7701]$ & 340.5477 & $[0.001499, 0.001505]$ \\
+    Pair $c_{\gamma,2} \in [0.001493, 0.001494]$; Cont.\ $\liminf \ge 0.003030$ ($\ge 2.028\times$) & 0.950 & $\approx 0.002315$ & infeasible & infeasible & infeasible \\
+    \midrule
+    \textbf{Curve~B} (DI, $\tau_d = 0.20\,\mathrm{s}$) & 2.000 & $\approx 0.014286$ & $[2.3437, 2.5938]$ & 3.6876 & $[0.015695, 0.015758]$ \\
+    $D_* = 1/140$, $v = 1/4$ & 1.100 & $\approx 0.007857$ & $[12.1874, 12.4376]$ & 23.3751 & $[0.007233, 0.007298]$ \\
+    Pair $c_{U,2} = 1/128 = 0.0078125$ & 1.020 & $\approx 0.007286$ & $[55.9304, 56.1876]$ & 110.8751 & $[0.006549, 0.006565]$ \\
+    Cont.\ $c_{U,\cont} = 1/64 = 0.015625$ & 1.005 & $\approx 0.007179$ & $[218.7499, 220.2501]$ & 439.0001 & $[0.006388, 0.006429]$ \\
+    Pair $c_{\gamma,2} \in [0.006382, 0.006383]$; Cont.\ $\liminf \ge 0.013052$ ($\ge 2.044\times$) & 0.950 & $\approx 0.006786$ & infeasible & infeasible & infeasible \\
+    \midrule
+    \textbf{Curve~C} (Osc.\ $2.5\,\mathrm{s}, 5\%$, $\tau_d = 0.15\,\mathrm{s}$) & 2.000 & $\approx 0.022215$ & $[3.4044, 7.3510]$ & 10.4700 & $[0.011107, 0.024630]$ \\
+    $D_* \approx 0.011107\,\mathrm{m}$, $v \approx 0.515018\,\mathrm{m/s}$ & 1.100 & $\approx 0.012218$ & $[29.1232, 34.2727]$ & 64.1366 & $[0.009670, 0.011204]$ \\
+    Pair $c_{U,2} \approx 0.0331554$ & 1.020 & $\approx 0.011330$ & $[148.5227, 153.6778]$ & 302.9300 & $[0.009695, 0.010000]$ \\
+    Cont.\ $c_{U,\cont} \approx 0.0663108$ & 1.005 & $\approx 0.011163$ & $[596.2707, 601.4269]$ & 1198.4249 & $[0.009698, 0.009776]$ \\
+    Pair $c_{\gamma,2} \in [0.009700, 0.009702]$; Cont.\ $\liminf \ge 0.020223$ ($\ge 2.084\times$) & 0.950 & $\approx 0.010552$ & infeasible & infeasible & infeasible \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig3_delay_blowup_matching.pdf}
+  \caption{(a)~Log--log scaling of causal effort $U^*(\delta)$ against clearance margin $\delta = D - D_{\blind}(\tau_d)$ across Curves~A, B, and~C (all satisfying \eqref{eq:delay-cond} and \eqref{eq:short-blind}): solid curves show extreme-pair brackets $U_2^*(\delta)$ converging to $v^2 / (8\delta)$ (dotted asymptotes), while dashed open-marker curves show the Phase~I--IV continuum upper bound $U_{\cont}^{\UB}(\delta)$ converging to the exact factor-of-two continuum limit $v^2 / (4\delta)$ (dash-dot asymptotes). (b)~Convergence of scaled extreme-pair competitive-ratio brackets $\delta \cdot \gamma_2^*(\delta)$ to $v^2 / [4(J_-^* + J_+^*)]$ (dotted lines), contrasted with the downward-rounded continuum $\liminf$ lower bounds from \eqref{eq:cont-gamma-sandwich} (dash-dot markers at left edge: $\ge 2.028\times$, $\ge 2.044\times$, and $\ge 2.084\times$ the pair limits; ratio brackets and factors are conditional on the archived numerical oracle/LP witnesses).}\label{fig:delay-blowup}
+\end{figure}
+
+% =============================================================================
+% Section 5: Empirical Preview Benchmark on 149 Records from 21 Earthquakes
+% =============================================================================
+\section{Empirical Preview Benchmark on 149 Records from 21 Earthquakes}\label{sec:benchmark}
+
+The theorems of Sections~\ref{sec:theory}--\ref{sec:delay} characterize minimax limits on structured pulse continua. We next test whether finite preview delivers comparable effort reductions on real strong-motion earthquake accelerograms under concrete controller configurations. Throughout this section, preview is \emph{supplied exact future ground acceleration} of the archived processed first-order-hold (FOH) waveform over $[t, t + \tau_p]$; all oracle brackets, MPC stroke enclosures, and empirical failure audits are \emph{double-precision continuous-time numerical evaluations} on those processed waveforms (distinct from the formal rational and directed-interval proofs of Sections~\ref{sec:frontiers}--\ref{sec:delay}), reporting conditional and paired empirical performance statistics rather than estimating the minimax competitive ratio $\gamma^*$ or modeling sensor-array estimation noise.
+
+\subsection{Catalog, Numerical Oracle Evaluation, and Controller Specification}\label{sec:catalog}
+
+\emph{Catalog and event-disjoint split.} The catalog comprises 149 unique horizontal acceleration records (149 distinct SHA-256 hashes archived in \code{code/benchmark_149_manifest.json}) from 21 historical earthquakes spanning 1999--2023 across five open repositories: INGV/ORFEUS ESM v3.0 \cite{ESMv3} (74 records processed following \cite{Luzi2016,Paolucci2011}), GeoNet New Zealand (30), EarthScope/IRIS (22), SCEDC Caltech (13), and NCEDC UC Berkeley (10). Causality in Section~\ref{sec:benchmark} is strictly relative to the \emph{archived processed FOH waveform}: zero-phase bandpass filtering and FOH interpolation between acquisition samples are offline preprocessing steps that require separate real-time causal filtering in physical deployment (full native sampling-rate breakdown and event lists appear in Section~\ref{sec:sm-benchmark-details}). Earthquakes are ordered chronologically and split strictly by earthquake to prevent event leakage: \emph{Development (Dev)} comprises 10 even-indexed earthquakes (66 records) and \emph{Held-Out Test} comprises 11 earthquakes (83 records, keeping both 2023-02-06 Kahramanmara\c{s} mainshocks---Pazarc{\i}k and Elbistan---together in Test). Each record is modeled in continuous time as the exact FOH interpolant terminated by a 1-sample ramp to zero plus a $T_{\tail} = 5.0\,\mathrm{s}$ zero-forcing plant coast, driving the primary isolator \eqref{eq:isolator} ($T_{\iso} = 2.5\,\mathrm{s}, \zeta = 0.05$) at $D \in \{0.20, 0.30, 0.40\}\,\mathrm{m}$.
+
+\emph{Continuous-time numerical oracle evaluation.} For each record and clearance $D$, we evaluate the exact FOH zero-control peak bound $x_{\free,\ub}$ via the curvature bootstrap: a record is \emph{zero-cost} ($J^* = 0$) if $x_{\free,\ub} \le D$, \emph{active} if not zero-cost with $J_{\LB}^* > 10^{-6}\,\mathrm{m/s}^2$, and \emph{strongly active} if $J_{\LB}^* \ge 0.20\,\mathrm{m/s}^2$. Numerical brackets $[J_{\LB}^*, J_{\UB}^*]$ combine atomic Corollary~\ref{cor:measure-cert} duals on $\Delta t_c = 0.05\,\mathrm{s}$ (10-substep Peano bounds) with margin-tightened ZOH primal solutions ($x_{\ub} \le D$). Across all 149 records and three strokes, 149/149 oracles are feasible with discrete LP gap $< 1.1 \times 10^{-14}$; over active records ($n = 64, 43, 23$ at $D = 0.20, 0.30, 0.40\,\mathrm{m}$), median relative continuous-time bracket width $(J_{\UB}^* - J_{\LB}^*) / J_{\UB}^*$ is $0.840\%, 0.950\%, 0.722\%$ (maxima $48.3\%, 6.14\%, 11.1\%$ on near-zero-cost borderline records). On the 12 strongest held-out Test records at $D = 0.30\,\mathrm{m}$, adaptive \code{DOP853} integration lies strictly inside every $x_{\ub}$ and $\Delta t_c = 0.025\,\mathrm{s}$ refinement agrees within $1.2\%$.
+
+\emph{Soft-constrained receding-horizon MPC.} Active control runs over $T_{\tot} = \lceil (T_{\sig} + T_{\tail}) / \Delta t_c \rceil \Delta t_c$ (including the $5.0\,\mathrm{s}$ plant coast). At $t_k = k\Delta t_c$ ($\Delta t_c = 0.05\,\mathrm{s}$), initialized from the measured state $(x_k, v_k)$ with preview $H_p := \operatorname{round}(\tau_p / \Delta t_c)$ steps and prediction horizon $H := \max(H_p + 28, 28)$ ($1.40\,\mathrm{s}$ prediction tail beyond preview), the controller sets $D_{\tube} := (1 - \beta_{\tube}) D$, $D_{\hard} := 0.98 D$, and evaluates $x_{\free} \in \R^H$ over prediction indices $t_{k+1}, \dots, t_{k+H}$ using exact FOH disturbance increments up to $k_{\mathrm{end}} = \min(N, k + H_p)$ followed by zero forcing when $H_p > 0$, or exact $B_d$-mapped exponentially decaying ZOH hold $-a_g(t_k) e^{-(j\Delta t_c)/\tau_{\hold}}$ (1-step hold if $\tau_{\hold} = 0$) when $H_p = 0$ (complete prediction recursion in Section~\ref{sec:sm-benchmark-details}). If $\norm{x_{\free}}_\infty \le D_{\tube}$, it outputs $u_k = 0$; otherwise it solves the LP (SciPy \code{1.18.1} HiGHS, NumPy \code{2.5.4})
+\begin{equation}\label{eq:mpc-obj}
+  \min_{u_{0:H-1} \in \R^H,\; \overline{u},\, s_{\tube},\, s_{\hard} \ge 0} \quad \overline{u} + w_{\tube} s_{\tube} + 600 s_{\hard}
+\end{equation}
+subject to
+\begin{equation}\label{eq:mpc-cons}
+\begin{aligned}
+  \abs{u_j} &\le \overline{u}, \\
+  \abs{x_{\free} + G u_{0:H-1}} &\le D_{\tube} \one + s_{\tube} \one, \qquad
+  \abs{x_{\free} + G u_{0:H-1}} \le D_{\hard} \one + s_{\hard} \one,
+\end{aligned}
+\end{equation}
+where $G \in \R^{H \times H}$ is the exact ZOH Toeplitz matrix for \eqref{eq:isolator}, applying $u_k := u_0^*$ via ZOH on $[t_k, t_{k+1})$ (fallback $u_k = 0$ if \code{res.success} is false). Because $s_{\tube}, s_{\hard} \ge 0$ are unbounded and no invariant error tube or terminal constraint is imposed, \eqref{eq:mpc-obj}--\eqref{eq:mpc-cons} is a \emph{soft-constrained nominal receding-horizon MPC}. Feasible MPC strokes are evaluated continuously in double precision via exact FOH+ZOH curvature enclosures ($x_{\ub} \le D$), and an $8\times$-refined analytical subgrid audit confirms that all 18/18 reported MPC Test failures across $D \in \{0.20, 0.30, 0.40\}\,\mathrm{m}$ strictly exceed $D$ (minimum stored excess $1.14 \times 10^{-5}\,\mathrm{m}$ on \code{pazarcik2023_TK_3138_HNE} at $D = 0.40\,\mathrm{m}, \tau_p = 0.10\,\mathrm{s}$; key-set equality verified in Suite~5).
+
+\emph{Passive and semi-active baselines (RK4) and Dev tuning.} For empirical comparison, we implement two representative zero-preview nonlinear damping laws motivated by passive and semi-active structural-isolation designs \cite{SpencerNagarajaiah2003,Narasimhan2006}: a smooth viscous--friction damper $u_{\pass}(x, v) = -2\zeta_{\supidx}\omega_0 v - f_c \tanh(v / 0.02)$ and a dissipative quadratic-barrier damper $u_{\sa}(x, v) = \operatorname{clip}(u_{\raw}, -U_{\capidx}, U_{\capidx})$ with $U_{\capidx} = 14\,\mathrm{m/s}^2$, $D_{\tr} = 0.55 D$, and
+\[
+  u_{\raw}(x, v) = \begin{cases}
+    -\bigl(c_0 + c_{\baridx} \max(0, \abs{x}/D_{\tr} - 1)^2\bigr) v - f_{\sky} \tanh(v / 0.02), & x v \ge 0, \\
+    -c_{\inidx} v, & x v < 0,
+  \end{cases}
+\]
+obeying $u_{\sa}(x, v) v \le 0$ identically (max dissipation violation $0.0$), integrated via RK4 at $\Delta t_{\capidx} = 0.0025\,\mathrm{s}$ (step-halving diagnostics, Dev tuning grids, Dev-selected tuples, and the suffix-perturbation causality-audit summary---counts, \code{max_diff = 0.0}, and archive pointer---are documented in Section~\ref{sec:sm-benchmark-details}). Every controller is tuned strictly on the 66 Dev records by lexicographically minimizing \code{(n_dev_violations, median_dev_ratio_vs_J_UB)} (ratio computed strictly over feasible active Dev records).
+
+\subsection{Held-Out Test Results, Paired Cohorts, and Sensitivity}\label{sec:test-results}
+
+Because different controllers fail stroke constraints on different severe Test records---especially at small $\tau_p$ or tight clearance $D = 0.20\,\mathrm{m}$---reporting only \emph{conditional feasible} medians can suffer from survivorship bias. We therefore report \emph{both} conditional feasible medians (over records feasible for that controller) \emph{and} \emph{fixed paired-cohort} medians as a descriptive comparison restricted to the exact shared subset of active Test records feasible for \emph{every} tested controller at a given stroke (not an isolated preview-only causal ablation; at $D = 0.30\,\mathrm{m}$, $n = 28$ all-active across 8 earthquakes and $n = 4$ strongly active across 2 earthquakes, 1999 Chi-Chi and 2023 Pazarc{\i}k; at $D = 0.20\,\mathrm{m}$, $n = 36$ across 8 earthquakes and $n = 8$ strong across 3 earthquakes; at $D = 0.40\,\mathrm{m}$, $n = 18$ across 5 earthquakes and $n = 5$ strong across 3 earthquakes). Table~\ref{tab:test-main} presents the primary clearance $D = 0.30\,\mathrm{m}$ alongside zero-vs.-$2.0\,\mathrm{s}$ cross-stroke headline rows for $D = 0.20$ and $0.40\,\mathrm{m}$ (the complete 24-row multi-stroke breakdown is reported in Table~\ref{tab:sm-test-full} of the Supplementary Materials); Figure~\ref{fig:benchmark} visualizes both conditional and paired trajectories together with the event-level breakdown.
+
+\begin{table}[tbp]
+  \centering
+  \caption{Held-out Test performance at the primary clearance $D = 0.30\,\mathrm{m}$ and cross-stroke headline rows for $D = 0.20, 0.40\,\mathrm{m}$ (83 processed FOH records, 11 earthquakes; $T_{\iso} = 2.5\,\mathrm{s}, \zeta = 0.05$; double-precision continuous-time numerical evaluations; complete 24-row multi-stroke breakdown in Table~\ref{tab:sm-test-full}). Ratio brackets $[\norm{u}_\infty / J_{\UB}^*, \norm{u}_\infty / J_{\LB}^*]$ are outward-rounded against numerical continuous-time oracle brackets (Passive$^*$/Semi-Active$^*$ use RK4 estimates; all 18 MPC failures across all strokes have subgrid violation witnesses exceeding $D$). IQRs are nearest-rounded (vs.\ $J_{\UB}^*$). ``Zero $>0$'' counts zero-cost Test records ($37, 49, 64$ at $D = 0.20, 0.30, 0.40\,\mathrm{m}$) exceeding $\norm{u}_\infty > 10^{-6}\,\mathrm{m/s}^2$; $\tilde{u}_{\act}$ is median peak force over all active Test records. Paired cohorts: $n = 28$ active / $n = 4$ strong (2 events) at $D = 0.30\,\mathrm{m}$; $36 / 8$ at $0.20\,\mathrm{m}$; $18 / 5$ at $0.40\,\mathrm{m}$.}\label{tab:test-main}
+  \scriptsize
+  \setlength{\tabcolsep}{1.15pt}
+  \renewcommand{\arraystretch}{1.06}
+  \begin{tabular}{@{}lcrccccr@{}}
+    \toprule
+    \textbf{Controller} & \textbf{Fail} & \textbf{Zero} & \textbf{Cond.\ Strong} ($n$; IQR) & \textbf{Paired} & \textbf{Cond.\ All} & \textbf{Paired} & $\tilde{u}_{\act}$ \\
+    & & $>0$ & $[J_{\ctrl}/J_{\UB}^*, J_{\ctrl}/J_{\LB}^*]$ & \textbf{Strong} & \textbf{Active} ($n$) & \textbf{All} & \\
+    \midrule
+    \multicolumn{8}{@{}l}{\textbf{Primary $D = 0.30\,\mathrm{m}$} (34 active / 49 zero-cost; paired $n = 28$ active, $n = 4$ strong, 2 events)} \\
+    Passive$^*$ & 1 & 49/49 & $[5.39,5.43]$ (9; 4.44--6.45) & $[6.75,6.81]$ & $[18.71,18.77]$ (33) & $[22.05,22.40]$ & 1.94 \\
+    Semi-Active$^*$ & 5 & 49/49 & $[7.84,7.95]$ (5; 5.36--8.92) & $[8.37,8.49]$ & $[22.32,22.39]$ (29) & $[23.70,23.77]$ & 1.73 \\
+    MPC $0.00\,\mathrm{s}$ & 1 & 19/49 & $[8.58,8.65]$ (9; 7.83--18.35) & $[14.85,15.04]$ & $[19.09,19.34]$ (33) & $[23.97,24.19]$ & 1.91 \\
+    MPC $0.10\,\mathrm{s}$ & 3 & 12/49 & $[10.06,10.13]$ (7; 6.72--12.37) & $[12.36,12.47]$ & $[14.93,14.99]$ (31) & $[16.19,16.31]$ & 1.65 \\
+    MPC $0.25\,\mathrm{s}$ & 0 & 12/49 & $[4.61,4.66]$ (10; 3.72--5.29) & $[5.29,5.34]$ & $[8.79,8.83]$ (34) & $[11.03,11.20]$ & 0.96 \\
+    MPC $0.50\,\mathrm{s}$ & 0 & 10/49 & $[3.25,3.29]$ (10; 2.50--3.59) & $[3.72,3.76]$ & $[5.83,5.92]$ (34) & $[7.45,7.57]$ & 0.74 \\
+    MPC $1.00\,\mathrm{s}$ & 0 & 9/49 & $[2.39,2.42]$ (10; 1.98--2.78) & $[2.83,2.88]$ & $[4.34,4.37]$ (34) & $[5.58,5.64]$ & 0.57 \\
+    MPC $2.00\,\mathrm{s}$ & 0 & 9/49 & $[1.53,1.56]$ (10; 1.42--1.84) & $[1.87,1.90]$ & $[3.12,3.15]$ (34) & $[3.50,3.52]$ & 0.37 \\
+    \midrule
+    \multicolumn{8}{@{}l}{\textbf{Cross-stroke headlines} (MPC $\tau_p = 0.00$ vs.\ $2.00\,\mathrm{s}$; full 24-row table in Table~\ref{tab:sm-test-full})} \\
+    $D{=}0.20, 0.00\,\mathrm{s}$ & 1 & 24/37 & $[6.86,6.91]$ (17; 5.26--11.92) & $[7.62,7.68]$ & $[15.88,15.96]$ (45) & $[24.00,24.06]$ & 2.66 \\
+    $D{=}0.20, 2.00\,\mathrm{s}$ & 0 & 6/37 & $[1.27,1.31]$ (18; 1.17--1.41) & $[1.40,1.42]$ & $[2.34,2.38]$ (46) & $[3.04,3.06]$ & 0.39 \\
+    $D{=}0.40, 0.00\,\mathrm{s}$ & 0 & 31/64 & $[10.18,10.37]$ (6; 8.59--12.89) & $[9.23,9.29]$ & $[18.78,18.92]$ (19) & $[18.86,18.97]$ & 2.45 \\
+    $D{=}0.40, 2.00\,\mathrm{s}$ & 0 & 12/64 & $[1.84,1.85]$ (6; 1.73--2.44) & $[1.91,1.93]$ & $[3.51,3.55]$ (19) & $[3.55,3.58]$ & 0.34 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Three empirical patterns stand out clearly in Tables~\ref{tab:test-main} and~\ref{tab:sm-test-full}:
+\begin{enumerate}
+  \item \emph{Consistent preview reduction across conditional and paired cohorts:} Comparing the zero-preview MPC configuration ($\tau_p = 0$) against the $\tau_p = 2.0\,\mathrm{s}$ supplied-preview configuration at $D = 0.30\,\mathrm{m}$ (noting that prediction horizon, forcing continuation, and Dev-selected tuning change jointly with $\tau_p$ rather than as an isolated preview-only ablation), the conditional feasible strong-motion ratio falls from $[8.58, 8.65]$ ($n = 9$) to $[1.53, 1.56]$ ($n = 10$), the descriptive paired strong-motion ratio ($n = 4$ records from 2 earthquakes feasible under every tested controller) falls from $[14.85, 15.04]$ to $[1.87, 1.90]$, and the paired all-active ratio ($n = 28$) falls from $[23.97, 24.19]$ to $[3.50, 3.52]$, with no observed stroke violations on the held-out Test records at $D = 0.30\,\mathrm{m}$ for $\tau_p \ge 0.25\,\mathrm{s}$. (By contrast, at the tighter clearance $D = 0.20\,\mathrm{m}$ in Table~\ref{tab:sm-test-full}, the tested MPC configuration still incurs 2 failures at $\tau_p = 0.25\,\mathrm{s}$ and 1 at $\tau_p = 0.50\,\mathrm{s}$, reaching zero failures for $\tau_p \ge 1.00\,\mathrm{s}$; at $D = 0.40\,\mathrm{m}$, zero failures occur for $\tau_p \ge 0.25\,\mathrm{s}$.) At $\tau_p = 0.10\,\mathrm{s}$ on $D = 0.20\,\mathrm{m}$ and $0.30\,\mathrm{m}$, the tested MPC configuration incurs 9 and 3 stroke failures respectively; because changing $\tau_p$ from $0$ to $0.10\,\mathrm{s}$ simultaneously alters Dev-selected tuning, prediction horizon, and the post-preview forcing model (exponential hold vs.\ zero-forcing coast), isolating the dominant factor would require a dedicated ablation.
+  \item \emph{Actuation on zero-oracle-cost records:} On zero-cost Test records ($J^* = 0$), the tested Passive and Semi-Active controllers exceed the $10^{-6}\,\mathrm{m/s}^2$ reporting threshold on 100\% of records (37/37, 49/49, 64/64), whereas the previewed MPC configurations stay at or below the $10^{-6}\,\mathrm{m/s}^2$ threshold on $81.25\%$--$83.78\%$ of zero-cost records at $\tau_p \ge 1.0\,\mathrm{s}$ (31/37, 40/49, and 52/64 across $D = 0.20, 0.30, 0.40\,\mathrm{m}$). Note that nonzero effort by these specific controllers on zero-cost records is an empirical property of the chosen control laws rather than a proof of Property~(B) (which quantifies over all feasible policies).
+  \item \emph{Descriptive event-level cluster sensitivity and event-paired contrasts (Table~\ref{tab:event-cluster}):} To assess within-earthquake correlation as a descriptive sensitivity analysis on these selected active events, we compute each active event's median ratio against $J_{\UB}^*$ and run a cluster bootstrap (NumPy \code{default_rng(20260401)}, 2000 draws with replacement, linear-interpolated 2.5th and 97.5th percentiles outward-rounded). At $D = 0.30\,\mathrm{m}$, 8 of the 11 held-out earthquakes contain active records (Parkfield, Amatrice, and Chignik have $J^* = 0$ on all records and contribute no ratio information; at $D = 0.40\,\mathrm{m}$, 5 of 11 events are active). Because the two 2023-02-06 Kahramanmara\c{s} mainshocks (Pazarc{\i}k and Elbistan) occurred nine hours apart on the same fault system, Table~\ref{tab:event-cluster} also reports a true \emph{pooled-record} 7-cluster sensitivity check that pools all feasible active Test records from both mainshocks ($n = 11$ at $\tau_p = 0$, $n = 12$ at $\tau_p \ge 0.50\,\mathrm{s}$) before taking the combined Turkish cluster median (exact Turkish record ratios and ordered cluster vectors are archived in \code{code/verified_w3_data.json}). Beyond separate marginal CIs, jointly resampling the same event clusters across controller configurations yields \emph{event-paired} fold-reduction contrasts (ratios of medians across event summaries, where within-event feasible record sets can differ across controllers, distinct from Table~\ref{tab:test-main}'s fixed record cohorts) from $\tau_p = 0$ to $\tau_p = 0.50\,\mathrm{s}$ and $2.00\,\mathrm{s}$ of $3.41\times$ ($[2.67, 4.96]$) and $6.73\times$ ($[5.37, 11.47]$) under 8 clusters, and $3.70\times$ ($[2.69, 4.62]$) and $7.38\times$ ($[6.11, 11.47]$) under the pooled 7-cluster grouping.
+\end{enumerate}
+
+\begin{table}[tbp]
+  \centering
+  \caption{Descriptive event-level held-out Test median ratios (against $J_{\UB}^*$) and 95\% cluster-bootstrap CIs at $D = 0.30\,\mathrm{m}$ across the 8 contributing active earthquakes (of 11 held-out; 3 zero-active events contribute no ratio) and under the pooled-record 7-cluster sensitivity merging all feasible records from the two Feb.\ 2023 Kahramanmara\c{s} mainshocks before taking the cluster median ({\ttfamily default\_\allowbreak rng(20260401)}, 2000 draws; CIs outward-rounded; paired contrasts in text).}\label{tab:event-cluster}
+  \scriptsize
+  \setlength{\tabcolsep}{2.8pt}
+  \begin{tabular}{@{}lrcrc@{}}
+    \toprule
+    \textbf{Controller ($D = 0.30\,\mathrm{m}$)} & \textbf{8-Ev.\ Med.} & \textbf{8-Cluster 95\% CI} & \textbf{7-Ev.\ Med.} & \textbf{7-Cluster 95\% CI} \\
+    \midrule
+    Passive (RK4) & 26.16 & $[9.26, 55.51]$ & --- & --- \\
+    Semi-Active (RK4) & 26.23 & $[18.11, 55.37]$ & --- & --- \\
+    MPC $\tau_p = 0.00\,\mathrm{s}$ & 25.01 & $[16.73, 63.99]$ & 30.77 & $[18.11, 63.99]$ \\
+    MPC $\tau_p = 0.50\,\mathrm{s}$ & 7.34 & $[3.86, 13.86]$ & 8.33 & $[4.54, 13.86]$ \\
+    MPC $\tau_p = 1.00\,\mathrm{s}$ & 6.07 & $[3.28, 9.22]$ & 7.47 & $[3.54, 9.22]$ \\
+    MPC $\tau_p = 2.00\,\mathrm{s}$ & 3.72 & $[2.08, 5.58]$ & 4.17 & $[2.14, 5.58]$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\emph{Period sensitivity ($T_{\iso} = 3.0\,\mathrm{s}, D = 0.30\,\mathrm{m}$).} Evaluating a softer $T_{\iso} = 3.0\,\mathrm{s}, \zeta = 0.05$ isolator ($n = 47$ active records overall, $36$ active in Test across the same 8 active Test events) under a fixed predetermined MPC schedule ($(0.35, 18, 0.15)$, $(0.20, 15, 0)$, $(0.12, 12, 0)$, $(0.06, 10, 0)$ at $\tau_p = 0, 0.25, 0.50, 1.00\,\mathrm{s}$, neither re-tuned on Dev nor copied from $T_{\iso} = 2.5\,\mathrm{s}$; full breakdown in Table~\ref{tab:period-sensitivity} of the Supplementary Materials) observes 0/83 stroke violations at all four preview levels: strong-motion median ratios ($n = 14$) fall from $[7.99, 8.04]$ at $\tau_p = 0$ to $[2.48, 2.51]$ at $\tau_p = 1.00\,\mathrm{s}$, while the 8-event median of per-event active medians (Table~\ref{tab:period-sensitivity}) falls from $25.19$ to $5.59$ with non-overlapping descriptive 8-cluster 95\% CIs ($[16.99, 36.21]$ vs.\ $[4.15, 8.23]$).
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig4_earthquake_benchmark.pdf}
+  \caption{(a)~Held-out Test median effort ratios $\norm{u}_\infty / J^*$ versus supplied preview horizon $\tau_p$ across strokes $D \in \{0.20, 0.30, 0.40\}\,\mathrm{m}$, displaying both conditional feasible strongly active curves and shared fixed-cohort paired curves at $D = 0.30\,\mathrm{m}$ (with RK4 Passive and Semi-Active strong-motion baselines). (b)~Per-event median ratios against $J_{\UB}^*$ at $D = 0.30\,\mathrm{m}$ across the 8 contributing active held-out earthquakes, explicit annotation of the 3 zero-cost-only held-out earthquakes (Parkfield, Amatrice, Chignik), and descriptive 8-event cluster-bootstrap 95\% confidence intervals.}\label{fig:benchmark}
+\end{figure}
+
+% =============================================================================
+% Section 6: Conclusions and Design Implications
+% =============================================================================
+\section{Conclusions and Design Implications}\label{sec:conclusions}
+
+We established a continuous-time minimax theory quantifying the price of nonanticipativity for stroke-limited linear systems under peak-effort control. Four structural findings connect the mathematical theory to seismic isolation engineering:
+\begin{enumerate}
+  \item \emph{Information horizons govern feasibility qualitatively.} Under zero-delay matched disturbances satisfying Proposition~\ref{prop:matched-ceiling}, causal control admits a finite peak-effort ceiling, so infeasibility under $U_{\max} \ge S$ is purely cap-induced (Regime~(A2)). Under delayed disturbance observation $\tau_d > 0$ satisfying \eqref{eq:delay-cond} on $\cW_{\usr}$, a sharp blind-divergence threshold $D_* = D_{\blind}(\tau_d)$ emerges below which no finite force prevents moat impact ($\Pi_{\feas} = \emptyset$, placing the class in Regime~(A3) whenever the oracle remains cap-feasible, $U_{\max} \ge \sup_w J^*(w; D)$) and above which the extreme-pair policy is feasible with effort diverging as $v^2 / [8(D - D_*)]$ (Theorem~\ref{thm:delay-pair}); under the additional short-blind-window condition \eqref{eq:short-blind}, the full continuum $\cW_{\usr}$ is likewise feasible above $D_*$ with leading effort constant doubled to $v^2 / 4$ (Theorem~\ref{thm:delay-continuum}).
+  \item \emph{Continuum nonanticipativity is strictly harder than extreme-branch uncertainty.} Both at zero preview---where an exact rational three-branch certificate raises $\gamma^*$ by at least $+19.80\%$ over the extreme pair at $(0.25\,\mathrm{m}, 0)$ (Theorem~\ref{thm:pure-inertia}(3))---and under delayed observation satisfying \eqref{eq:delay-cond} and \eqref{eq:short-blind}---where sliding reversals double the asymptotic effort constant from $v^2 / 8$ to $v^2 / 4$ (Theorem~\ref{thm:delay-continuum})---multi-branch uncertainty cannot be reduced to its two extremal disturbances. Characterizing the exact continuum limit on $\cW_{\usr}$ at $\tau_p \ge 0$ separates finite-subset convergence (Theorem~\ref{thm:finite-reduction}, with nested-grid convergence requiring an additional density-and-extension argument) from time-step convergence $\Delta t \downarrow 0$.
+  \item \emph{Short supplied preview in the tested MPC configuration lowers peak actuator effort on processed earthquake records.} Across the 149-record benchmark (Section~\ref{sec:benchmark}), comparing the zero-preview MPC configuration against the $0.5\,\mathrm{s}$--$2.0\,\mathrm{s}$ supplied-preview configurations (with a $1.40\,\mathrm{s}$ prediction tail, where prediction horizon, continuation model, and Dev-selected tuning vary jointly with preview rather than as an isolated preview-only ablation), the $0.5\,\mathrm{s}$--$2.0\,\mathrm{s}$ supplied-preview configurations incur no stroke violations on the held-out Test records at $D = 0.30, 0.40\,\mathrm{m}$ (versus 1 failure at $D = 0.30\,\mathrm{m}$ for zero-preview MPC) and lower held-out active median peak actuator force per unit mass $\norm{u}_\infty$ at $D = 0.30\,\mathrm{m}$ from $1.91\,\mathrm{m/s}^2$ ($\tau_p = 0$) to $0.74\,\mathrm{m/s}^2$ ($0.5\,\mathrm{s}$) and $0.37\,\mathrm{m/s}^2$ ($2.0\,\mathrm{s}$).
+  \item \emph{Open directions.} Extending the continuum analysis to uncertain/noisy preview, multi-degree-of-freedom superstructures with acceleration limits, dedicated short-preview MPC ablations, and physical input delay (closing the gap in Remark~\ref{rem:input-zoh}) remain open directions.
+\end{enumerate}
+
+\bibliographystyle{siamplain}
+\bibliography{refs}
+
+\end{document}

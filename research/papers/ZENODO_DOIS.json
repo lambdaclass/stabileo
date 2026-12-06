@@ -1,0 +1,270 @@
+{
+  "version": "8.3.0",
+  "access_right": "open",
+  "license": "cc-by-4.0",
+  "verified_at": "2026-12-05T22:00:33Z",
+  "portfolio": {
+    "title": "Structural Mechanics, Building-Code Formal Verification & Seismic Engineering (v8.3.0): 19 Manuscripts, 18 Lean 4 Libraries, 7-Code Transcontinental Auditor, and 750-Record Real-Earthquake Studies",
+    "doi": "10.5281/zenodo.24876554",
+    "conceptdoi": "10.5281/zenodo.24876553",
+    "doi_url": "https://doi.org/10.5281/zenodo.24876554",
+    "record_url": "https://zenodo.org/records/24876554",
+    "files": [
+      "SHA256SUMS-v8.3.0.txt",
+      "research-structural-engineering-v8.3.0-full.tar.gz"
+    ]
+  },
+  "papers": [
+    {
+      "paper": "01",
+      "title": "First Yield Sets the Small-Noise Collapse Exponent in Elastoplastic P-Delta Oscillators (v8.3.0)",
+      "doi": "10.5281/zenodo.24876304",
+      "conceptdoi": "10.5281/zenodo.24876303",
+      "doi_url": "https://doi.org/10.5281/zenodo.24876304",
+      "record_url": "https://zenodo.org/records/24876304",
+      "files": [
+        "paper-01-SHA256SUMS-v8.3.0.txt",
+        "paper-01-artifacts-v8.3.0.zip",
+        "paper-01-manuscript.pdf",
+        "paper-01-supplement.pdf"
+      ]
+    },
+    {
+      "paper": "02",
+      "title": "Commutation Regimes, Tricriticality, and Radiation-Gap Noncommutation in the Dynamic Rigid-Plastic Limit of a Damped Shear Bar (v8.3.0)",
+      "doi": "10.5281/zenodo.24876314",
+      "conceptdoi": "10.5281/zenodo.24876313",
+      "doi_url": "https://doi.org/10.5281/zenodo.24876314",
+      "record_url": "https://zenodo.org/records/24876314",
+      "files": [
+        "paper-02-SHA256SUMS-v8.3.0.txt",
+        "paper-02-artifacts-v8.3.0.zip",
+        "paper-02-manuscript.pdf"
+      ]
+    },
+    {
+      "paper": "03",
+      "title": "Singular Stiffness Limits, Dynamic Collapse-Mode Inversion, and Critical-Excitation Energy Bounds in Elastoplastic Frames (v8.3.0)",
+      "doi": "10.5281/zenodo.24876316",
+      "conceptdoi": "10.5281/zenodo.24876315",
+      "doi_url": "https://doi.org/10.5281/zenodo.24876316",
+      "record_url": "https://zenodo.org/records/24876316",
+      "files": [
+        "paper-03-SHA256SUMS-v8.3.0.txt",
+        "paper-03-artifacts-v8.3.0.zip",
+        "paper-03-manuscript.pdf"
+      ]
+    },
+    {
+      "paper": "04",
+      "title": "Mitigating Upper-Story Seismic Collapse Localization in Steel Moment Frames via Sturm-Liouville Legendre Shear Envelopes (v8.3.0)",
+      "doi": "10.5281/zenodo.24876324",
+      "conceptdoi": "10.5281/zenodo.24876323",
+      "doi_url": "https://doi.org/10.5281/zenodo.24876324",
+      "record_url": "https://zenodo.org/records/24876324",
+      "files": [
+        "paper-04-SHA256SUMS-v8.3.0.txt",
+        "paper-04-artifacts-v8.3.0.zip",
+        "paper-04-manuscript.pdf"
+      ]
+    },
+    {
+      "paper": "05",
+      "title": "Worst-Case Seismic Energy of Nonlinear Structures: Action-Dissipation Quasipotentials, Phase Transitions, and the Breakdown of Equivalent Linearization (v8.3.0)",
+      "doi": "10.5281/zenodo.24876333",
+      "conceptdoi": "10.5281/zenodo.24876332",
+      "doi_url": "https://doi.org/10.5281/zenodo.24876333",
+      "record_url": "https://zenodo.org/records/24876333",
+      "files": [
+        "paper-05-SHA256SUMS-v8.3.0.txt",
+        "paper-05-artifacts-v8.3.0.zip",
+        "paper-05-manuscript.pdf"
+      ]
+    },
+    {
+      "paper": "06",
+      "title": "Minimum Arias Intensity for Rocking Block Overturning (v8.3.0)",
+      "doi": "10.5281/zenodo.24876337",
+      "conceptdoi": "10.5281/zenodo.24876336",
+      "doi_url": "https://doi.org/10.5281/zenodo.24876337",
+      "record_url": "https://zenodo.org/records/24876337",
+      "files": [
+        "paper-06-SHA256SUMS-v8.3.0.txt",
+        "paper-06-artifacts-v8.3.0.zip",
+        "paper-06-manuscript.pdf"
+      ]
+    },
+    {
+      "paper": "07",
+      "title": "Minimum Arias Intensity for Friction-Pendulum Base Isolators (v8.3.0)",
+      "doi": "10.5281/zenodo.24876341",
+      "conceptdoi": "10.5281/zenodo.24876340",
+      "doi_url": "https://doi.org/10.5281/zenodo.24876341",
+      "record_url": "https://zenodo.org/records/24876341",
+      "files": [
+        "paper-07-SHA256SUMS-v8.3.0.txt",
+        "paper-07-artifacts-v8.3.0.zip",
+        "paper-07-manuscript.pdf"
+      ]
+    },
+    {
+      "paper": "08",
+      "title": "Exact-Rational 3D Continuum Finite-Element Certification via Alfeld H(div) Reconstruction and Lean 4 (v8.3.0)",
+      "doi": "10.5281/zenodo.24876344",
+      "conceptdoi": "10.5281/zenodo.24876343",
+      "doi_url": "https://doi.org/10.5281/zenodo.24876344",
+      "record_url": "https://zenodo.org/records/24876344",
+      "files": [
+        "paper-08-SHA256SUMS-v8.3.0.txt",
+        "paper-08-artifacts-v8.3.0.zip",
+        "paper-08-manuscript.pdf"
+      ]
+    },
+    {
+      "paper": "09",
+      "title": "Certified Probabilistic Collapse Risk Above B*: Non-Asymptotic Weighted-Chi^2 and Sub-Gaussian Fragility Envelopes in Lean 4 (v8.3.0)",
+      "doi": "10.5281/zenodo.24876348",
+      "conceptdoi": "10.5281/zenodo.24876347",
+      "doi_url": "https://doi.org/10.5281/zenodo.24876348",
+      "record_url": "https://zenodo.org/records/24876348",
+      "files": [
+        "paper-09-SHA256SUMS-v8.3.0.txt",
+        "paper-09-artifacts-v8.3.0.zip",
+        "paper-09-manuscript.pdf"
+      ]
+    },
+    {
+      "paper": "10",
+      "title": "Unloadable Contacts, Split-Slip Discontinuities, and End-to-End Certified Lower Bounds for Non-Associative Frictional Limit Analysis (v8.3.0)",
+      "doi": "10.5281/zenodo.24876353",
+      "conceptdoi": "10.5281/zenodo.24876352",
+      "doi_url": "https://doi.org/10.5281/zenodo.24876353",
+      "record_url": "https://zenodo.org/records/24876353",
+      "files": [
+        "paper-10-SHA256SUMS-v8.3.0.txt",
+        "paper-10-artifacts-v8.3.0.zip",
+        "paper-10-manuscript.pdf"
+      ]
+    },
+    {
+      "paper": "11",
+      "title": "End-to-End Certified Lower Bounds for Non-Associative Cohesive-Frictional Geomechanics: General Dilation Angle, Davis Equivalence Breakdown, and Exact-Q Certification (v8.3.0)",
+      "doi": "10.5281/zenodo.24876355",
+      "conceptdoi": "10.5281/zenodo.24876354",
+      "doi_url": "https://doi.org/10.5281/zenodo.24876355",
+      "record_url": "https://zenodo.org/records/24876355",
+      "files": [
+        "paper-11-SHA256SUMS-v8.3.0.txt",
+        "paper-11-artifacts-v8.3.0.zip",
+        "paper-11-manuscript.pdf"
+      ]
+    },
+    {
+      "paper": "12",
+      "title": "Globally Certified Minimum-Weight Truss Optimization with Euler Buckling and Singular Optima (v8.3.0)",
+      "doi": "10.5281/zenodo.24876358",
+      "conceptdoi": "10.5281/zenodo.24876357",
+      "doi_url": "https://doi.org/10.5281/zenodo.24876358",
+      "record_url": "https://zenodo.org/records/24876358",
+      "files": [
+        "paper-12-SHA256SUMS-v8.3.0.txt",
+        "paper-12-artifacts-v8.3.0.zip",
+        "paper-12-manuscript.pdf"
+      ]
+    },
+    {
+      "paper": "13",
+      "title": "Formally Verified Static Tensegrity Superstability and 1-DOF Unilateral Cable Snap-Back Bounds (v8.3.0)",
+      "doi": "10.5281/zenodo.24876360",
+      "conceptdoi": "10.5281/zenodo.24876359",
+      "doi_url": "https://doi.org/10.5281/zenodo.24876360",
+      "record_url": "https://zenodo.org/records/24876360",
+      "files": [
+        "paper-13-SHA256SUMS-v8.3.0.txt",
+        "paper-13-artifacts-v8.3.0.zip",
+        "paper-13-manuscript.pdf"
+      ]
+    },
+    {
+      "paper": "14",
+      "title": "Rare-Gap Buckling in Intermittently Supported Members (v8.3.0)",
+      "doi": "10.5281/zenodo.24876362",
+      "conceptdoi": "10.5281/zenodo.24876361",
+      "doi_url": "https://doi.org/10.5281/zenodo.24876362",
+      "record_url": "https://zenodo.org/records/24876362",
+      "files": [
+        "paper-14-SHA256SUMS-v8.3.0.txt",
+        "paper-14-artifacts-v8.3.0.zip",
+        "paper-14-manuscript.pdf",
+        "paper-14-supplement.pdf"
+      ]
+    },
+    {
+      "paper": "15",
+      "title": "What Can a Complete Vibration Spectrum Certify About Static Load Capacity? (v8.3.0)",
+      "doi": "10.5281/zenodo.24876365",
+      "conceptdoi": "10.5281/zenodo.24876364",
+      "doi_url": "https://doi.org/10.5281/zenodo.24876365",
+      "record_url": "https://zenodo.org/records/24876365",
+      "files": [
+        "paper-15-SHA256SUMS-v8.3.0.txt",
+        "paper-15-artifacts-v8.3.0.zip",
+        "paper-15-manuscript.pdf",
+        "paper-15-supplement.pdf"
+      ]
+    },
+    {
+      "paper": "16",
+      "title": "The Price of Having No Preview in Stroke-Limited Seismic Isolation (v8.3.0)",
+      "doi": "10.5281/zenodo.24876369",
+      "conceptdoi": "10.5281/zenodo.24876368",
+      "doi_url": "https://doi.org/10.5281/zenodo.24876369",
+      "record_url": "https://zenodo.org/records/24876369",
+      "files": [
+        "paper-16-SHA256SUMS-v8.3.0.txt",
+        "paper-16-artifacts-v8.3.0.zip",
+        "paper-16-manuscript.pdf",
+        "paper-16-supplement.pdf"
+      ]
+    },
+    {
+      "paper": "17",
+      "title": "Sharp Bounds on Seismic Separation under a Common Response-Spectrum Constraint (v8.3.0)",
+      "doi": "10.5281/zenodo.24876375",
+      "conceptdoi": "10.5281/zenodo.24876374",
+      "doi_url": "https://doi.org/10.5281/zenodo.24876375",
+      "record_url": "https://zenodo.org/records/24876375",
+      "files": [
+        "paper-17-SHA256SUMS-v8.3.0.txt",
+        "paper-17-artifacts-v8.3.0.zip",
+        "paper-17-manuscript.pdf"
+      ]
+    },
+    {
+      "paper": "18",
+      "title": "Energy Lower Bounds for Idealized Biaxial Yielding and Elastic Diaphragm Torsion under Two-Component Excitation (Working Preprint) (v8.3.0)",
+      "doi": "10.5281/zenodo.24876377",
+      "conceptdoi": "10.5281/zenodo.24876376",
+      "doi_url": "https://doi.org/10.5281/zenodo.24876377",
+      "record_url": "https://zenodo.org/records/24876377",
+      "files": [
+        "paper-18-SHA256SUMS-v8.3.0.txt",
+        "paper-18-artifacts-v8.3.0.zip",
+        "paper-18-manuscript.pdf"
+      ]
+    },
+    {
+      "paper": "19",
+      "title": "Inelastic Seismic Separation Bounds: Exact Equal-Period Yield-Asymmetry Pounding, Play-Operator Difference Bounds, and Breakdown of Equivalent-Linear Rules (v8.3.0)",
+      "doi": "10.5281/zenodo.24876385",
+      "conceptdoi": "10.5281/zenodo.24876384",
+      "doi_url": "https://doi.org/10.5281/zenodo.24876385",
+      "record_url": "https://zenodo.org/records/24876385",
+      "files": [
+        "paper-19-SHA256SUMS-v8.3.0.txt",
+        "paper-19-artifacts-v8.3.0.zip",
+        "paper-19-manuscript.pdf"
+      ]
+    }
+  ]
+}

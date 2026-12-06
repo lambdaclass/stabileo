@@ -80,7 +80,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "A többi figyelmeztetés a CQC-vel kombinált válaszspektrumot, a 3D-ben számított, csomóponti nyomatékokkal terhelt síkbeli modelleket, a rugósról merevre változtatott támaszokat, az X–Z síkon kívüli íveket, a p-y, t-z és q-z talajgörbéket, vékony lemezekben a tömör héjelemet, valamint azoknak, akik közvetlenül a motort vagy annak API-ját használják, az anyagi nemlinearitású analízist, a görbe MITC9 elemeket és a rudakon működő hőmérsékleti terheket érinti."
+      "t": "A többi figyelmeztetés a CQC-vel kombinált válaszspektrumot, a 3D-ben számított, csomóponti nyomatékokkal terhelt síkbeli modelleket, a rugósról merevre változtatott támaszokat, az X–Z síkon kívüli íveket, a p-y, t-z és q-z talajgörbéket, vékony lemezekben a tömör héjelemet, valamint azoknak, akik közvetlenül a motort vagy annak API-ját használják, az anyagi nemlinearitású analízist, a görbe MITC9 elemeket és a rudakon működő hőmérsékleti terheket érinti. A 2026-10-07 előtt böngészőben számolt rúdhőterhes modelleket is ellenőrizze újra."
     },
     {
       "k": "h",
