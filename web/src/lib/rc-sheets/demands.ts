@@ -36,6 +36,8 @@ export interface DemandGroup {
   level?: string;
   /** The physical element's typology (`TYPOLOGIES`), which says how it is built. */
   typology?: string;
+  /** A slab's openings in plan, each its outline, m. */
+  holes?: ReadonlyArray<ReadonlyArray<{ x: number; y: number }>>;
   /** A wall storey's doors and windows, along it from its start and up from its base, m. */
   openings?: ReadonlyArray<{ offset: number; width: number; sill: number; height: number }>;
   elements: number[]; quads: number[]; plates: number[];
@@ -861,6 +863,7 @@ export function slabDemands(m: DemandInput, thickness: (g: DemandGroup) => numbe
       memberKeys: [...flipOf.keys()], key: `slab:${g.id}`, name: g.name, level: g.level, ...(moved ? { mid: moved.z } : {}),
       lx: bounds.x1 - bounds.x0, ly: bounds.y1 - bounds.y0, bounds, h, m: best, q, combos,
       ...(field.size ? { topField: [...field.values()] } : {}),
+      ...(g.holes?.length ? { openings: g.holes.map((hl) => hl.map((p) => ({ x: p.x, y: p.y }))) } : {}),
       ...(m.sets.length === 1 && !missing.length ? { moments } : {}),
       ...(missing.length ? { missing } : {}),
     });

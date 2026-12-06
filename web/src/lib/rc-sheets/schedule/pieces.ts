@@ -208,6 +208,12 @@ function slabPieces(r: SlabRow, o: PieceOptions, R: BendRules): ScheduleElement 
   return { key: r.key, name: r.name, level: r.level, family: 'slab', pieces };
 }
 
+/** The bars round a slab's openings, both sides of each, as their own element beside the panel's layers or its level's packages. */
+export function slabOpeningPieces(r: SlabRow, R: BendRules): ScheduleElement {
+  const pieces = (r.openingBars ?? []).map((b) => ({ kind: 'openingBar' as const, count: 2 * b.perSide, shape: straightBar(b.length, b.dia, R) }));
+  return { key: `${r.key}:openings`, name: r.name, level: r.level, family: 'slab', pieces };
+}
+
 export const wallAbove = (rows: readonly WallRow[], r: WallRow): WallRow | undefined => (r.stack?.above ? rows.find((x) => x.key === r.stack!.above) : undefined) ?? above(rows, r);
 
 const wallUpDia = (up: WallRow, boundary: boolean) => (boundary ? up.adopted.boundary?.diameter ?? up.adopted.vertical.diameter : up.adopted.vertical.diameter);
@@ -410,6 +416,7 @@ export function scheduleElements(rows: PieceRows, o: PieceOptions): ScheduleElem
     ...rows.column.map((r) => columnPieces(rows.column, r, o, R)),
     ...(rows.slabPlan ?? []).filter((p) => planned.has(p.level)).map(levelPieces),
     ...rows.slab.filter((r) => !inPlan.has(r.key)).map((r) => slabPieces(r, o, R)),
+    ...rows.slab.filter((r) => r.openingBars?.length).map((r) => slabOpeningPieces(r, R)),
     ...rows.wall.map((r) => wallPieces(rows.wall, r, o, R)),
     ...(rows.footing ?? []).filter((r) => r.B > 0 && (!r.uncovered || ownStraps(r, rows.footing ?? []).length)).map((r) => footingPieces(r, rows.footing ?? [], R, rows.column)),
     ...(rows.punching ?? []).flatMap((r) => (r.figure?.reinforcement ? [punchingPieces(r, r.figure, o, R)] : [])),

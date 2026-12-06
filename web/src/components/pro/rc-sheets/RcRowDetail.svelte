@@ -11,6 +11,7 @@
   import RcSlabLayers from './RcSlabLayers.svelte';
   import RcWallDetail from './RcWallDetail.svelte';
   import RcWallOpenings from './RcWallOpenings.svelte';
+  import RcSlabOpenings from './RcSlabOpenings.svelte';
   import RcPunchingSvg from './RcPunchingSvg.svelte';
   import RcResize from './RcResize.svelte';
   import RcFootingDetail from './RcFootingDetail.svelte';
@@ -45,6 +46,7 @@
 {:else if r.family === 'slab'}
   {#if notVerified(r)}<RcFigureUnverified />{/if}
   <div class="rcw-secs"><RcSlabLayers row={r} cover={slabCover} /></div>
+  {#if r.openingBars?.length}<RcSlabOpenings row={r} />{/if}
 {:else if r.family === 'wall'}
   {#if notBuilt(r)}<p class="rcw-unverified" role="status" data-testid="rc-wall-unverified">{t('rcSheets.wallFig.unverified')}</p>{:else}{#if notVerified(r)}<RcFigureUnverified />{/if}<div class="rcw-secs"><RcWallDetail row={r} {code} /></div>{#if r.openingBars || r.lintels?.length}<RcWallOpenings row={r} />{/if}{/if}
 {:else if r.family === 'punching' && r.figure}

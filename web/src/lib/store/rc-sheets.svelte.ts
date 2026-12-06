@@ -14,6 +14,9 @@ import { physicalGroups, physicalThickness } from './physical';
 import { flangeless, routeOf } from '../rc-sheets/typology-routes';
 import { lintelBeamDemand } from '../rc-sheets/lintel-demand';
 import { couplingLines, openingBars } from '../rc-sheets/wall-openings-row';
+import { withPunchingOpenings } from '../rc-sheets/punching-openings';
+import { slabOpeningBars } from '../rc-sheets/slab-openings';
+import { slabOutlines } from '../model/building/slab-outlines';
 import { physicalModelReadable } from './plates-from-shells';
 import { attachService } from './rc-sheets-service';
 import { materialFamilyOf } from '../model/material-family';
@@ -382,12 +385,14 @@ function attachGravityShear(beams: readonly BeamDemand[]): void {
 function demandInput(sets: DemandSet[], dead: AnalysisResults3D[], opts: { faces: boolean; flange: boolean; flangeIn: (elementId: number) => boolean; swayKMin: number }): DemandInput {
   const supportsByNode = new Map([...modelStore.supports.values()].map((s) => [s.nodeId, s]));
   const namer = storeyNamer();
+  const holesOf = new Map(slabOutlines().filter((o) => o.holes?.length).map((o) => [o.id, o.holes!] as const));
   const groups: DemandGroup[] = physicalGroups().map((g) => {
     const rc = routeOf(g.physical.kind, g.physical.typology) === 'rc';
     return {
       id: g.id, name: g.name, kind: g.physical.kind, level: levelName(g.physical.levelFrom, namer), ...(g.physical.stair || (g.physical.kind === 'slab' && g.physical.provenance === 'inferred') ? { stair: true } : {}),
       ...(g.physical.typology ? { typology: g.physical.typology } : {}),
       ...(g.physical.openings?.length ? { openings: g.physical.openings } : {}),
+      ...(g.physical.kind === 'slab' && holesOf.get(g.id)?.length ? { holes: holesOf.get(g.id) } : {}),
       elements: rc ? (g.members.elements ?? []).filter((id) => inConcrete(modelStore.elements.get(id)?.materialId)) : [],
       quads: rc ? (g.members.quads ?? []).filter((id) => inConcrete(modelStore.quads.get(id)?.materialId)) : [],
       plates: rc ? (g.members.plates ?? []).filter((id) => inConcrete(modelStore.plates.get(id)?.materialId)) : [],
@@ -730,6 +735,12 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
     spanned.add(r.level ?? '');
   });
   if (spanned.size) slabPlans = D.levels.map((g) => (spanned.has(g.level) ? planOf(g) : slabPlans.find((p) => p.level === g.level))).filter((p): p is LevelPlan => !!p && p.panels.length > 0);
+  slab.forEach((r, i) => {
+    if (!r.demand.openings?.length) return;
+    const plan = slabPlans.find((p) => p.level === (r.level ?? ''));
+    const ld = (dia: number, top: boolean) => { const a = plan?.anchorage.find((x) => x.dia === dia); return (top ? a?.ldTop : a?.ld) ?? 0.6; };
+    slab[i] = { ...r, openingBars: slabOpeningBars(r, code, ld) };
+  });
   const wall: WallRow[] = [];
   const wallStack = wallStacks(D.walls);
   const wallHeight = wallHeights(D.walls, wallStack);
@@ -801,6 +812,7 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
   });
   const punching: PunchingRow[] = [];
   const slabStrength = new Map<(typeof D.punching)[number]['slab'], number>();
+  const slabHoles = D.punching.length ? slabOutlines() : [];
   for (const d of D.punching) {
     let fc = slabStrength.get(d.slab);
     if (fc === undefined) {
@@ -818,7 +830,9 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
     const ctx = { fc, fy, cover: dd.covers.slab, topBarDia: topBarAt(slab, d.level, slabBars), ...(ix && iy ? { integrity: { x: ix.bars, y: iy.bars, required: ix.required, dia: Math.max(ix.dia, iy.dia) } } : {}) };
     redesigners.set(d.key, ((x: typeof d, o?: RedesignWith) => rules.punchingRow(x, o?.fc ? { ...ctx, fc: o.fc } : ctx, fmt)) as Redesign);
     rowFc.set(d.key, ctx.fc);
-    punching.push(cached(d, [code, ctx, dec], () => rules.punchingRow(d, ctx, fmt)));
+    const jz = modelStore.nodes.get(d.joint.nodeId)?.z ?? 0;
+    const holes = slabHoles.filter((o) => Math.abs(o.z - jz) < 1e-3).flatMap((o) => o.holes ?? []);
+    punching.push(withPunchingOpenings(cached(d, [code, ctx, dec], () => rules.punchingRow(d, ctx, fmt)), code, holes));
     yield step();
   }
   const sort = <T extends { level?: string; name: string }>(rows: T[]) => rows.sort((a, b) => (a.level ?? '').localeCompare(b.level ?? '', undefined, { numeric: true }) || a.name.localeCompare(b.name, undefined, { numeric: true }));
