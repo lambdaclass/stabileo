@@ -63,16 +63,29 @@ impl PlaneStressJ2 {
     }
 
     pub fn update(&self, committed: &LayerState, strain_increment: &Plane) -> LayerUpdate {
-        let (e, nu) = (self.elastic.e, self.elastic.nu);
-        let g = self.elastic.shear_modulus();
-        let elastic = self.elastic_tangent();
+        j2_layer_update(&self.elastic, &self.hardening, committed, strain_increment)
+    }
+}
+
+pub fn elastic_layer_update(elastic: &Elastic, committed: &LayerState, strain_increment: &Plane) -> LayerUpdate {
+    let tangent = elastic_plane_stress(elastic.e, elastic.nu);
+    let de = times(&tangent, strain_increment);
+    let stress: Plane = std::array::from_fn(|i| committed.stress[i] + de[i]);
+    LayerUpdate { state: LayerState { stress, yielding: false, ..*committed }, tangent }
+}
+
+pub fn j2_layer_update(elastic_law: &Elastic, hardening: &Hardening, committed: &LayerState, strain_increment: &Plane) -> LayerUpdate {
+    {
+        let (e, nu) = (elastic_law.e, elastic_law.nu);
+        let g = elastic_law.shear_modulus();
+        let elastic = elastic_plane_stress(e, nu);
         let de = times(&elastic, strain_increment);
         let trial: Plane = std::array::from_fn(|i| committed.stress[i] + de[i]);
         let xi: Plane = std::array::from_fn(|i| trial[i] - committed.back_stress[i]);
         let eta = [(xi[0] + xi[1]) / std::f64::consts::SQRT_2, (xi[1] - xi[0]) / std::f64::consts::SQRT_2, xi[2]];
         let alpha = committed.equivalent_plastic_strain;
-        let h = self.hardening.kinematic;
-        let (k0, _) = self.hardening.at(alpha);
+        let h = hardening.kinematic;
+        let (k0, _) = hardening.at(alpha);
         let f_bar_sq_trial = eta[0] * eta[0] / 3.0 + eta[1] * eta[1] + 2.0 * eta[2] * eta[2];
         if 0.5 * f_bar_sq_trial - k0 * k0 / 3.0 <= 0.0 {
             return LayerUpdate { state: LayerState { stress: trial, yielding: false, ..*committed }, tangent: elastic };
@@ -87,7 +100,7 @@ impl PlaneStressJ2 {
             let f_bar_sq = p1 + p2;
             let f_bar = f_bar_sq.sqrt();
             let d_f_bar_sq = -2.0 * (p1 * a1 / d1 + p2 * a2 / d2);
-            let (k, slope) = self.hardening.at(alpha + ROOT_TWO_THIRDS * gamma * f_bar);
+            let (k, slope) = hardening.at(alpha + ROOT_TWO_THIRDS * gamma * f_bar);
             let d_alpha = ROOT_TWO_THIRDS * (f_bar + gamma * d_f_bar_sq / (2.0 * f_bar));
             let residual = 0.5 * f_bar_sq - k * k / 3.0;
             let derivative = 0.5 * d_f_bar_sq - (2.0 / 3.0) * k * slope * d_alpha;
@@ -136,7 +149,7 @@ impl PlaneStressJ2 {
         state.equivalent_plastic_strain = alpha + ROOT_TWO_THIRDS * gamma * f_bar;
         state.yielding = true;
 
-        let (_, slope) = self.hardening.at(state.equivalent_plastic_strain);
+        let (_, slope) = hardening.at(state.equivalent_plastic_strain);
         let theta1 = 1.0 + (2.0 / 3.0) * h * gamma;
         let theta2 = 1.0 - (2.0 / 3.0) * slope * gamma;
         let reduced = gamma / theta1;

@@ -64,7 +64,7 @@ fn lame_cylinder_axisymmetric_displacements_converge_to_the_closed_form() {
 fn lame_cylinder_axisymmetric_stresses_match_at_the_integration_points() {
     let (plane, _, _) = axisymmetric_cylinder(6, 4);
     for element in &plane.model.elements {
-        let Element::Plane(e) = element;
+        let Element::Plane(e) = element else { unreachable!() };
         for (x, state) in e.point_positions(&plane.model.nodes).iter().zip(e.states()) {
             let (radial, hoop) = lame_stress(x[0]);
             assert!((state.stress[0] - radial).abs() < 1e-4 * P, "σr at r = {}: {} against {radial}", x[0], state.stress[0]);
@@ -116,7 +116,7 @@ fn a_face_tied_to_one_node_stays_plane_under_a_point_load() {
         assert!((plane.model.u[d as usize] - expected).abs() < 1e-10 * expected, "{} against {expected}", plane.model.u[d as usize]);
     }
     for element in &plane.model.elements {
-        let Element::Plane(e) = element;
+        let Element::Plane(e) = element else { unreachable!() };
         for state in e.states() {
             assert!((state.stress[0] - 1000.0).abs() < 1e-7);
             assert!(state.stress[1].abs() < 1e-7 && state.stress[3].abs() < 1e-7);
