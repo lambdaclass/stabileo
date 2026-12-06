@@ -1,0 +1,5 @@
+- First yield sets the exact small-noise collapse exponent under P-Delta softening.
+- Deterministic collapse needs strictly higher action (>=5x at theta=0.2, alpha=0).
+- Universal overdamped ratio; kinetic and overdamped exponent jumps at alpha>theta.
+- Overdamped first-yield collapse clock survives colored Ornstein-Uhlenbeck noise.
+- Dual frames: kinetic dichotomy R_1=k_red/b_1 <> 1 switches collapse mechanism.

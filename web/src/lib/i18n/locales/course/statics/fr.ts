@@ -1,7 +1,7 @@
 import type { Translations } from '../../../types';
 
 const words: Translations = {
-  'course.statics.gh.what': 'Le degré d\'hyperstaticité GH compte les efforts en trop : les inconnues de liaison et de barre moins les équations d\'équilibre disponibles. Avec GH = 0 et une structure cinématiquement stable, la statique suffit ; avec GH > 0, il faut GH équations de compatibilité. Le compte seul ne prouve pas la stabilité.',
+  'course.statics.gh.what': 'Le degré d\'hyperstaticité GH compte les efforts en trop : les inconnues de liaison et de barre moins les équations d\'équilibre disponibles. Si la structure est cinématiquement stable, la statique suffit avec GH = 0, et il faut GH équations de compatibilité avec GH > 0. Le compte seul ne prouve pas la stabilité.',
   'course.statics.gh.legend.frame': 'm = {m} barres, r = {r} réactions (un ressort compte pour une réaction), n = {n} nœuds avec trois équations chacun (ΣFx, ΣFz, ΣM) et c = {c} conditions libérées par les rotules internes.',
   'course.statics.gh.legend.truss': 'm = {mb} barres, r = {r} réactions et n = {nb} nœuds. Dans un treillis, chaque nœud fournit deux équations (ΣFx, ΣFz), car toutes les forces passent par lui.',
   'course.statics.gh.legend.mixed': 'm = {m} barres de portique et m_b = {mb} bielles (une bielle n\'a qu\'une inconnue, son effort normal), r = {r} réactions, n = {n} nœuds avec trois équations, n_b = {nb} nœuds où n\'aboutissent que des bielles, avec deux, et c = {c} conditions de rotule.',
@@ -15,7 +15,7 @@ const words: Translations = {
   'course.statics.gh.verdict.iso': 'Le compte donne GH = 0 : autant d\'inconnues que d\'équations d\'équilibre. Si la structure est cinématiquement stable, elle est isostatique et l\'équilibre donne toutes les réactions et tous les efforts ; des appuis comme trois appuis simples parallèles donnent GH = 0 et pourtant un mécanisme.',
   'course.statics.gh.verdict.hyper': 'La structure est hyperstatique de degré {g} : il y a {g} inconnues de plus que d\'équations d\'équilibre.',
   'course.statics.gh.verdict.hypo': 'La structure est hypostatique (GH = {g}) : il lui manque des liaisons et c\'est un mécanisme.',
-  'course.statics.gh.redundants': 'Pour la méthode des forces, GH = {g} est le nombre d\'inconnues hyperstatiques X_i : il faut libérer exactement {g} liaisons ou efforts pour obtenir une structure de base isostatique.',
+  'course.statics.gh.redundants': "Pour la méthode des forces, GH = {g} est le nombre d'inconnues hyperstatiques X_i : il faut libérer exactement {g} composantes scalaires indépendantes de réaction ou d’effort interne pour obtenir une structure de base isostatique.",
   'course.statics.gh.necessary': 'Ce décompte est une condition nécessaire mais pas suffisante : une structure avec GH ≥ 0 peut être un mécanisme si ses liaisons sont mal disposées (trois appuis à rouleau parallèles, trois rotules alignées). L\'analyse cinématique le vérifie.',
   'course.statics.gh.dsm': 'La méthode des rigidités fonctionne de la même façon quel que soit le degré : ses inconnues sont les déplacements des nœuds.',
   'course.statics.err.count': 'Vos libérations totalisent {chosen} inconnues et GH = {gh} : la structure de base en demande exactement {gh}. Avec moins, elle reste hyperstatique ; avec plus, elle devient un mécanisme.',
@@ -71,8 +71,8 @@ const words: Translations = {
   'course.statics.fm.s5.axialAll': 'Garder le terme axial dans quelques lignes seulement ne suffit pas ici : la matrice mélangée ne serait pas définie positive, donc pas une souplesse. Tous les coefficients gardent le terme axial.',
   'course.statics.fm.s9.axialOff': 'Sans déformation axiale, la structure est plus rigide que celle de la méthode des rigidités, qui l\'inclut. L\'écart maximal est de {d}, soit {pct} de l\'effort le plus grand : c\'est l\'apport du terme axial que vous avez laissé de côté.',
   'course.statics.fm.s9.axialUnverified': 'Le plus grand écart avec la méthode des rigidités est {d}, soit {pct} de la plus grande force. Il peut venir du terme axial que vous avez omis, mais aucune solution de référence avec la même hypothèse ne permet de le vérifier ; le résultat n\'est donc pas vérifié.',
-  'course.statics.fm.s9.rigidOk': 'Cela concorde avec la méthode des rigidités résolue avec des barres axialement rigides, la même hypothèse que celle que vous avez choisie.',
-  'course.statics.fm.s9.rigidBad': 'Cela ne concorde pas avec la méthode des rigidités résolue avec des barres axialement rigides, la même hypothèse que celle que vous avez choisie : la solution n’est pas vérifiée.',
+  'course.statics.fm.s9.rigidOk': "Cela concorde avec la méthode des rigidités résolue avec des barres de portique axialement rigides, la même hypothèse que celle que vous avez choisie.",
+  'course.statics.fm.s9.rigidBad': "Cela ne concorde pas avec la méthode des rigidités résolue avec des barres de portique axialement rigides, la même hypothèse que celle que vous avez choisie : la solution n’est pas vérifiée.",
 
   // Travaux virtuels
   'course.statics.vw.choose': 'Au-dessus du document, dans Objet du calcul, vous choisissez la grandeur (déplacement, rotation, déplacement relatif ou rotation relative), le ou les nœuds et la direction. Vous pouvez aussi sélectionner un nœud dans le modèle avant d\'ouvrir le pas à pas.',

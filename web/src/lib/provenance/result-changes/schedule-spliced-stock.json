@@ -1,0 +1,49 @@
+{
+  "id": "schedule-spliced-stock",
+  "date": "2026-11-27",
+  "prs": [],
+  "area": "design",
+  "when": {
+    "any": [
+      "savedBarSchedule"
+    ]
+  },
+  "title": {
+    "en": "Commercial stock for spliced bars",
+    "es": "Barras comerciales para marcas empalmadas",
+    "pt": "Barras comerciais para peças emendadas",
+    "de": "Handelslängen für gestoßene Stäbe",
+    "fr": "Longueurs commerciales des barres raccordées",
+    "hu": "Kereskedelmi szálhosszak toldott betonacélokhoz",
+    "tr": "Ekli donatı için ticari boy sayısı",
+    "zh": "接长钢筋的原材根数",
+    "ar": "أطوال المخزون للقضبان الموصولة",
+    "hi": "जोड़ वाले सरियों की स्टॉक लंबाइयाँ",
+    "id": "Batang stok untuk tulangan bersambung",
+    "it": "Barre commerciali per ferri giuntati",
+    "ja": "継手鉄筋の定尺材本数",
+    "ko": "이음 철근의 정척 수량",
+    "ru": "Мерные прутки для стыкуемых стержней"
+  },
+  "explanation": {
+    "en": "Regenerate bar schedules and workbooks. Marks longer than stock now count the stock lengths needed for their scheduled pieces and identify the splice.",
+    "es": "Regenerá las planillas de despiece. Las marcas más largas que la barra comercial cuentan ahora las barras necesarias para sus piezas e indican el empalme. Vuelva a generar también los libros de cálculo.",
+    "pt": "Gere novamente as tabelas de corte. Para marcas maiores que o comprimento comercial, são contadas as barras necessárias para as peças e indicada a emenda. Gere também as pastas de trabalho.",
+    "de": "Erstellen Sie die Stahllisten erneut. Für Positionen über Handelslänge zählt die Liste die für die Teilstücke benötigten Stäbe und weist auf den Stoß hin. Erstellen Sie auch die Arbeitsmappen neu.",
+    "fr": "Régénérez les nomenclatures. Pour les repères dépassant la longueur commerciale, elles comptent les barres nécessaires aux pièces prévues et signalent le raccord. Régénérez aussi les classeurs.",
+    "hu": "Készítse el újra a vaskimutatásokat. A kereskedelmi szálhossznál hosszabb tételeknél a kimutatás számolja a darabokhoz szükséges szálakat és jelzi a toldást. Készítse el újra a munkafüzeteket is.",
+    "tr": "Donatı cetvellerini yeniden oluşturun. Ticari boyu aşan pozlarda planlanan parçalar için gereken boylar sayılır ve ek belirtilir. Çalışma kitaplarını da yeniden oluşturun.",
+    "zh": "请重新生成钢筋下料表。对于超过原材长度的编号，表中现按计划分段计算所需原材根数，并注明接头。 同时重新生成工作簿。",
+    "ar": "أعد إنشاء الجداول والمصنفات لتحديث عدد قضبان المخزون اللازمة للقطع الطويلة وإظهار الوصلات.",
+    "hi": "लंबे निशानों के टुकड़ों की स्टॉक संख्या और जोड़ दिखाने के लिए सरिया सूची और कार्यपुस्तिकाएँ फिर बनाएँ।",
+    "id": "Buat ulang daftar batang dan buku kerja untuk memperbarui jumlah stok per potongan panjang dan menunjukkan sambungan.",
+    "it": "Rigenerare distinte e cartelle di lavoro per aggiornare le barre commerciali dei pezzi lunghi e indicare le giunzioni.",
+    "ja": "長い符号の各部品に要する定尺材本数と継手を反映するため、鉄筋表とワークブックを再生成してください。",
+    "ko": "긴 철근의 분할 가공에 필요한 정척 수량과 이음을 표시하도록 명세서와 통합 문서를 재생성하세요.",
+    "ru": "Повторно сформируйте ведомости и рабочие книги, чтобы учесть мерные прутки для отдельных частей длинных стержней и указать стыки."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-beam-cutoff-and-splice-stock.md",
+    "heading": "Commercial stock for spliced bars"
+  }
+}

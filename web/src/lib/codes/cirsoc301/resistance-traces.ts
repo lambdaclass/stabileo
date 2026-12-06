@@ -5,6 +5,7 @@ export const shearForce = '{Fy}·{Aw}·{Cv}·10⁻³';
 export const elasticBucklingMoment = 'Mn = min(Mcr, Mp) = {Mn} kN·m';
 export const inelasticBucklingMoment = 'Mn = min(Cb·[Mp − (Mp − Mr)·(Lb − Lp)/(Lr − Lp)], Mp) = {Mn} kN·m';
 
+export const torsionalLengthTrace = '{source} = {Lz} m, kz = {kz}';
 const substitutionOperands: Record<string, readonly string[]> = {
   'c301.g.vn': ['Fy', 'Aw', 'Cv'],
   'c301.g.web': ['Aw'],

@@ -4,6 +4,7 @@ import { EXPERIMENTS } from '../experiments';
 import { RESEARCH_GALLERY, researchLocales, supportsResearchRoute } from '../locales';
 import { STRINGS } from '../i18n';
 import { galleryStrings } from '../gallery-i18n';
+import { stabileoResearchStrings } from '../stabileo-research-i18n';
 import { text as andreassen } from '../andreassen2011/i18n';
 import { translations as biggins } from '../biggins2026/strings';
 import { translations as riser } from '../gayNeto2014/strings';
@@ -27,7 +28,7 @@ import { pastranaLocales } from '../pastrana2026/locales';
 import { strings as shell } from '../shell1985/i18n';
 import { translations as shellArticle } from '../shell1985/article';
 
-const ALL = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh'];
+const ALL = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru'];
 const defined = (...dictionaries: object[]) => {
   const { research } = buildFeatures();
   return ALL.filter(locale => (locale !== 'hu' || research) && dictionaries.every(dict => locale in dict));
@@ -39,7 +40,7 @@ const either = (base: object, extra: object) => {
 
 /** Every dictionary a page renders its own copy from: the page is written only in the languages all of them define. */
 const DICTIONARIES: Record<string, object[]> = {
-  [RESEARCH_GALLERY]: [galleryStrings, STRINGS],
+  [RESEARCH_GALLERY]: [galleryStrings, STRINGS, stabileoResearchStrings],
   '/research/optimization/andreassen-2011': [andreassen],
   '/research/mechanics/biggins-2026': [biggins],
   '/research/mechanics/gay-neto-2014': [riser],

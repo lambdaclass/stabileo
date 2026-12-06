@@ -1,9 +1,10 @@
 defmodule StabileoAuth.Community do
   @moduledoc """
   Registered accounts and where they signed up from, in aggregate, for the public landing and
-  /map. A city is listed only once `@min_city` accounts share a place, so no public dot stands for
-  one person. One process recomputes it, at most every `:community_ttl_ms` (15 s while the location
-  database is still loading); readers take the last answer from ETS.
+  /map. A city (`StabileoAuth.Geo.Cities`) is listed only once `@min_city` accounts are in it, so
+  no public dot stands for one person. One process recomputes it, at most every
+  `:community_ttl_ms` (15 s while the location database is still loading); readers take the last
+  answer from ETS.
   """
 
   use GenServer
@@ -11,6 +12,7 @@ defmodule StabileoAuth.Community do
   import Ecto.Query
 
   alias StabileoAuth.Geo
+  alias StabileoAuth.Geo.Cities
   alias StabileoRepo.Repo
   alias StabileoRepo.Schemas.Account
 
@@ -101,25 +103,12 @@ defmodule StabileoAuth.Community do
         |> Enum.sort_by(&{-&1.count, &1.country}),
       cities:
         located
-        |> Enum.filter(&(&1.lat && &1.lon))
-        |> Enum.group_by(&{&1.country, &1.lat, &1.lon})
-        |> Enum.filter(fn {_key, group} -> length(group) >= @min_city end)
-        |> Enum.map(fn {{country, lat, lon}, group} ->
-          %{country: country, city: city_name(group), lat: lat, lon: lon, count: length(group)}
-        end)
-        |> Enum.sort_by(&{-&1.count, &1.country, &1.city})
+        |> Cities.tally()
+        |> Enum.filter(&(&1.count >= @min_city))
+        |> Enum.map(&Map.delete(&1, :region))
         |> Enum.take(@max_cities),
       updated_at: DateTime.utc_now() |> DateTime.truncate(:second)
     }
-  end
-
-  defp city_name(group) do
-    group
-    |> Enum.map(& &1.city)
-    |> Enum.reject(&is_nil/1)
-    |> Enum.frequencies()
-    |> Enum.max_by(fn {name, n} -> {n, name} end, fn -> {nil, 0} end)
-    |> elem(0)
   end
 
   defp ttl, do: Application.get_env(:stabileo_auth, :community_ttl_ms, @default_ttl_ms)

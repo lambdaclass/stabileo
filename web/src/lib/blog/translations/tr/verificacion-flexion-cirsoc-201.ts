@@ -27,7 +27,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "9.6.1.2 maddesi, 0.25·√f'c/fy·bw·d ve 1.4/fy·bw·d ifadelerinden büyük olanına eşit bir minimum eğilme donatısı ister. Bu genellikle neredeyse hiç ulaşılmayan bir alt sınır gibi görülür. Konut kirişlerinde ise sürekli ulaşılır."
+      "t": "9.6.1.2 maddesi, 0.25·√f'c/fy·bw·d ve 1.4/fy·bw·d ifadelerinden büyük olanına eşit bir minimum eğilme donatısı ister. Bu genellikle neredeyse hiç ulaşılmayan bir alt sınır gibi görülür. Konut kirişlerinde ise sürekli ulaşılır. Her iki dayanımı MPa cinsinden girin. As,min alan birimi bw·d ile aynıdır."
     },
     {
       "k": "table",
@@ -157,7 +157,7 @@ const body: PostBody = {
       "k": "embed",
       "mode": "pro",
       "query": "example=rc-beam-flexure&proTab=design",
-      "label": "Stabileo'daki kiriş, PRO'nun tasarım akışında. Tasarım kapalıysa bildirimdeki “Bu ziyaret için tasarımı aç” düğmesine basın. Bu sırayla üç düğme: “İstemleri hesapla”, “Gerekli donatıyı hesapla” ve “Boyutlandır…”. Çubukları yalnızca üçüncüsü seçer ve çubuk olmadan kontrol edilecek bir şey yoktur: tablo “donatısız” yazar. 5 m'lik açıklık iki eleman olarak modellenmiştir; ikisi de D/C = 0,91 ile doğrulanır. Açıklıkta pozitif eğilme (My+) belirleyicidir. Yükü değiştirip yeniden çalıştırın. PRO'daki yönetmeliğe göre tasarım hâlâ geliştirme aşamasındadır; betonarme modülü, uygulanmış ve test edilmiş olan kısımdır."
+      "label": "Stabileo'daki kiriş, PRO'nun tasarım akışında. Tasarım kapalıysa bildirimdeki “Bu ziyaret için tasarımı aç” düğmesine basın. Bu sırayla üç düğme: “İstemleri hesapla”, “Gerekli donatıyı hesapla” ve “Boyutlandır…”. Çubukları yalnızca üçüncüsü seçer ve çubuk olmadan kontrol edilecek bir şey yoktur: tablo “donatısız” yazar. 5 m'lik açıklık iki eleman olarak modellenmiştir. Varsayılan 30 mm pas payıyla boyutlandırma iki sırada 5 Ø16 seçer ve ikisi de D/C = 0,94 ile doğrulanır. Açıklıktaki en büyük donatı (Max steel (span)) belirleyicidir: kesit çekme kontrollü kalmalıdır, εt ≥ 5,1‰. Yükü değiştirip yeniden çalıştırın. PRO'daki yönetmeliğe göre tasarım hâlâ geliştirme aşamasındadır; betonarme modülü, uygulanmış ve test edilmiş olan kısımdır."
     },
     {
       "k": "h",

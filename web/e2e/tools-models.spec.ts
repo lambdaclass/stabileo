@@ -88,6 +88,216 @@ test('@smoke a model tool marks its numbers as previous while a new solve is pen
   await expect(page.getByTestId('tool-results')).not.toHaveClass(/\bstale\b/);
 });
 
+type Opacities = { stale: boolean; readouts: string; figures: string[] };
+type Fade = { delay: number; duration: number; from: string; to: string } | null;
+type Progress = { playState: string; currentTime: number | null };
+type Cleared = Opacities & { fades: Progress[] };
+type Held = { samples: Cleared[]; frames: number };
+type Settled = Opacities & { fades: { playState: string; animating: boolean; opacity: string }[] };
+type Slid = { fades: Fade[]; held: Held | null; cleared: Cleared | null; settled: Settled | null };
+type HeldSolves = {
+  hold: boolean;
+  replayed: number;
+  held: number;
+  release: () => void;
+  arrived: () => Promise<void>;
+  opacities: () => Opacities;
+  slide: (to: number, releaseOnArrival: boolean) => Promise<{ fades: (CSSTransition | undefined)[]; slid: Slid }>;
+  releaseAndClear: () => Promise<Opacities & { held: number }>;
+};
+
+const holdModelSolves = (page: Page) => page.addInitScript(() => {
+  const Real = window.Worker;
+  const answers = new Map<string, unknown>();
+  const held: (() => void)[] = [];
+  const arrivals: (() => void)[] = [];
+  const results = () => document.querySelector('[data-testid=tool-results]')!;
+  const targets = () => [results().querySelector(':scope > div[aria-live]')!, ...document.querySelectorAll('[data-testid=figures] .tool-figure')];
+  const opacityFade = (target: Element) => target.getAnimations().find((a): a is CSSTransition => a instanceof CSSTransition && a.transitionProperty === 'opacity');
+  const describe = (fade: CSSTransition | undefined): Fade => {
+    if (!(fade?.effect instanceof KeyframeEffect)) return null;
+    const timing = fade.effect.getComputedTiming();
+    const keyframes = fade.effect.getKeyframes();
+    return { delay: Number(timing.delay), duration: Number(timing.duration), from: String(keyframes[0]?.opacity), to: String(keyframes.at(-1)?.opacity) };
+  };
+  const onClass = (until: (stale: boolean) => boolean, then: () => void) => {
+    const observer = new MutationObserver(() => {
+      if (!until(results().classList.contains('stale'))) return;
+      observer.disconnect();
+      then();
+    });
+    observer.observe(results(), { attributes: true, attributeFilter: ['class'] });
+  };
+  const gate: HeldSolves = {
+    hold: false,
+    replayed: 0,
+    get held() { return held.length; },
+    release() { gate.hold = false; for (const deliver of held.splice(0)) deliver(); },
+    arrived: () => held.length > 0 ? Promise.resolve() : new Promise<void>(resolve => arrivals.push(resolve)),
+    opacities: () => ({
+      stale: results().classList.contains('stale'),
+      readouts: getComputedStyle(results().querySelector(':scope > div[aria-live]')!).opacity,
+      figures: [...new Set([...document.querySelectorAll('[data-testid=figures] .tool-figure')].map(figure => getComputedStyle(figure).opacity))],
+    }),
+    slide: (to, releaseOnArrival) => new Promise(resolve => {
+      onClass(stale => stale, () => {
+        const faded = targets();
+        const fades = faded.map(opacityFade);
+        const progress = (): Progress[] => fades.map(fade => ({ playState: fade?.playState ?? 'missing', currentTime: fade?.currentTime == null ? null : Number(fade.currentTime) }));
+        const slid: Slid = { fades: fades.map(describe), held: null, cleared: null, settled: null };
+        const frames = async (count: number) => { for (let i = 0; i < count; i++) await new Promise(requestAnimationFrame); };
+        const sampleFrames = (count: number) => new Promise<Held>(done => {
+          const held: Held = { samples: [], frames: 0 };
+          const tick = () => {
+            held.frames++;
+            held.samples.push({ ...gate.opacities(), fades: progress() });
+            if (held.frames < count) requestAnimationFrame(tick);
+            else done(held);
+          };
+          requestAnimationFrame(tick);
+        });
+        if (!releaseOnArrival) { resolve({ fades, slid }); return; }
+        onClass(stale => !stale, () => {
+          const opacities = gate.opacities();
+          slid.cleared = { ...opacities, fades: progress() };
+          void frames(2).then(() => {
+            slid.settled = {
+              ...gate.opacities(),
+              fades: fades.map((fade, i) => ({
+                playState: fade?.playState ?? 'missing',
+                animating: fade !== undefined && faded[i].getAnimations().includes(fade),
+                opacity: getComputedStyle(faded[i]).opacity,
+              })),
+            };
+            resolve({ fades, slid });
+          });
+        });
+        void (async () => {
+          await gate.arrived();
+          for (const fade of fades) {
+            fade?.pause();
+            if (fade) fade.currentTime = 150;
+          }
+          slid.held = await sampleFrames(2);
+          gate.release();
+        })();
+      });
+      const slider = document.querySelector<HTMLInputElement>('[data-testid=param-span]')!;
+      slider.value = String(to);
+      slider.dispatchEvent(new Event('input', { bubbles: true }));
+    }),
+    releaseAndClear: async () => {
+      await gate.arrived();
+      const count = held.length;
+      return await new Promise(resolve => {
+        onClass(stale => !stale, () => resolve({ held: count, ...gate.opacities() }));
+        gate.release();
+      });
+    },
+  };
+  (window as unknown as { __solves: HeldSolves }).__solves = gate;
+  class HeldWorker {
+    onmessage: ((event: MessageEvent) => void) | null = null;
+    onerror: ((event: ErrorEvent) => void) | null = null;
+    private worker: Worker;
+    private requests = new Map<number, string>();
+    constructor(url: string | URL, options?: WorkerOptions) {
+      this.worker = new Real(url, options);
+      this.worker.onerror = event => this.onerror?.(event);
+      this.worker.onmessage = event => {
+        const key = this.requests.get(event.data?.token);
+        if (key !== undefined) answers.set(key, event.data.outcome);
+        this.deliver(event);
+      };
+    }
+    private deliver(event: MessageEvent) {
+      if (!gate.hold) { this.onmessage?.(event); return; }
+      held.push(() => this.onmessage?.(event));
+      for (const arrived of arrivals.splice(0)) arrived();
+    }
+    postMessage(message: { id: string; values: unknown; token: number }) {
+      const key = JSON.stringify({ id: message.id, values: message.values });
+      if (answers.has(key)) {
+        gate.replayed++;
+        const event = new MessageEvent('message', { data: { token: message.token, outcome: answers.get(key) } });
+        if (gate.hold) this.deliver(event);
+        else setTimeout(() => this.deliver(event));
+        return;
+      }
+      this.requests.set(message.token, key);
+      this.worker.postMessage(message);
+    }
+    terminate() { this.worker.terminate(); }
+  }
+  window.Worker = new Proxy(Real, {
+    construct: (target, [url, options]) => String(url).includes('run.worker') ? new HeldWorker(url, options) : new target(url, options),
+  });
+});
+
+const DIMS_AFTER_DELAY: Fade = { delay: 300, duration: 0, from: '1', to: '0.55' };
+
+test('@smoke under reduced motion a model tool dims pending numbers only after its delay, so a fast solve does not flash', async ({ page }) => {
+  await holdModelSolves(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/en/tools/beam-frame/?e2e=1');
+  await expect(page.getByTestId('readout-maxMoment')).toBeVisible({ timeout: 30000 });
+  await expect(page.getByTestId('tool-results')).toHaveAttribute('aria-busy', 'false');
+  const initial = Number(await page.getByTestId('param-span').inputValue());
+  const before = await value(page, 'readout-maxMoment');
+  expect(initial).not.toBe(8);
+
+  const pending = await page.evaluate(async () => {
+    const gate = (window as unknown as { __solves: HeldSolves }).__solves;
+    gate.hold = true;
+    const { fades, slid } = await gate.slide(8, false);
+    await Promise.all(fades.map(fade => fade?.finished));
+    return { fades: slid.fades, playStates: fades.map(fade => fade?.playState), ...gate.opacities() };
+  });
+  expect(pending.fades.length).toBeGreaterThan(1);
+  expect(pending).toEqual({ fades: pending.fades.map(() => DIMS_AFTER_DELAY), playStates: pending.fades.map(() => 'finished'), stale: true, readouts: '0.55', figures: ['0.55'] });
+  expect(await page.evaluate(() => {
+    const results = document.querySelector('[data-testid=tool-results]')!;
+    const delayedOpacity = (target: Element) => {
+      const style = getComputedStyle(target);
+      const list = (value: string) => value.split(',').map(entry => entry.trim());
+      const properties = list(style.transitionProperty);
+      const durations = list(style.transitionDuration);
+      const delays = list(style.transitionDelay);
+      return properties
+        .map((property, i) => ({ property, duration: durations[i % durations.length], delay: delays[i % delays.length] }))
+        .filter(({ property, delay }) => (property === 'opacity' || property === 'all') && parseFloat(delay) > 0)
+        .map(({ duration, delay }) => [delay, duration]);
+    };
+    return {
+      stale: results.classList.contains('stale'),
+      readouts: delayedOpacity(results.querySelector(':scope > div[aria-live]')!),
+      figures: [...new Set([...document.querySelectorAll('[data-testid=figures] .tool-figure')].map(figure => JSON.stringify(delayedOpacity(figure))))].map(entry => JSON.parse(entry)),
+    };
+  })).toEqual({ stale: true, readouts: [['0.3s', '0s']], figures: [[['0.3s', '0s']]] });
+  expect(await value(page, 'readout-maxMoment')).toBe(before);
+  expect(await page.evaluate(() => (window as unknown as { __solves: HeldSolves }).__solves.releaseAndClear()))
+    .toEqual({ held: 1, stale: false, readouts: '1', figures: ['1'] });
+  expect(await value(page, 'readout-maxMoment')).toBeCloseTo(80, 6);
+
+  const fast = await page.evaluate(async to => {
+    const gate = (window as unknown as { __solves: HeldSolves }).__solves;
+    gate.hold = true;
+    return (await gate.slide(to, true)).slid;
+  }, initial);
+  expect(fast.fades).toEqual(pending.fades.map(() => DIMS_AFTER_DELAY));
+  const { samples, frames } = fast.held!;
+  expect(frames).toBeGreaterThanOrEqual(2);
+  expect(samples).toHaveLength(frames);
+  expect(samples).toEqual(samples.map(() => ({ stale: true, readouts: '1', figures: ['1'], fades: pending.fades.map(() => ({ playState: 'paused', currentTime: 150 })) })));
+  expect(fast.cleared).toEqual({ stale: false, readouts: '1', figures: ['1'], fades: expect.any(Array) });
+  const { fades: settledFades, ...settled } = fast.settled!;
+  expect(settled).toEqual({ stale: false, readouts: '1', figures: ['1'] });
+  expect(settledFades.map(fade => (fade.playState === 'idle' || !fade.animating) && fade.opacity === '1' ? 'cancelled' : fade))
+    .toEqual(pending.fades.map(() => 'cancelled'));
+  expect(await value(page, 'readout-maxMoment')).toBe(before);
+  expect(await page.evaluate(() => (window as unknown as { __solves: HeldSolves }).__solves.replayed)).toBe(1);
+});
+
 test('@smoke model tools solve a point load on a support with the zero closed-form solution', async ({ page }) => {
   await page.goto('/en/tools/beam-frame/?load=0&point=50&position=0&e2e=1');
   await expect(page.getByTestId('refusal')).toHaveCount(0);

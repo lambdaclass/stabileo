@@ -1,5 +1,11 @@
 import type { Translations } from '../types';
 const hi: Translations = {
+  'project.adoptedReinforcementIgnored': "यह संस्करण परियोजना में सहेजे गए स्वीकृत प्रबलन को अनदेखा करता है और डिज़ाइन किए गए प्रबलन का उपयोग करता है।",
+  'wall.tensionRequiresBarLayout': "तनाव और बंकन की संयुक्त जाँच के लिए ऊर्ध्वाधर सरियों का विन्यास चाहिए।",
+  'wall.boundaryBarCount': "दीवार के प्रत्येक सिरे पर सीमांत सरियों की संख्या शून्य या उससे बड़ी पूर्ण संख्या में दर्ज करें।",
+  'wall.boundaryOverlap': "दीवार के दोनों सिरों की सीमांत सरियाँ एक-दूसरे पर चढ़ रही हैं। कम या पतली सीमांत सरियाँ लें, या दीवार की लंबाई जाँचें।",
+  'wall.tensionAtOpenings': "दीवार के खुलाव पर तनाव की जाँच के लिए शुद्ध अनुप्रस्थ काट और उससे गुजरता सतत प्रबलन चाहिए।",
+  'wall.tensionShearEdition': "संस्करण {edition} के लिए दीवार में संयुक्त तनाव और कतरनी की जाँच उपलब्ध नहीं है।",
   'svc.planeMagnitudeUnsupported': "द्विविमीय विश्लेषण में ABS या SRSS से भार स्थितियों का संयोजन उपलब्ध नहीं है। इनके लिए त्रिविमीय विश्लेषण करें।",
   'material.custom.fyExceedsFu': "पराभव सामर्थ्य fy पहले से दर्ज अंतिम तनन सामर्थ्य fu से अधिक नहीं हो सकता।",
   'whatif.resp.deltaBound': "नोड विस्थापन की ऊपरी सीमा",
@@ -114,6 +120,9 @@ const hi: Translations = {
   'svc.accountingSweep': "विश्लेषण अस्वीकृत। सॉल्वर में प्लेट {plate} के वक्र किनारे का चाप अलग है। निर्दिष्ट क्षेत्रफल {entered}, संयोजित क्षेत्रफल {assembled}।",
   'svc.accountingShellEdits': "प्लेट {plate} की जाली दोबारा नहीं बन सकती क्योंकि शेल का ऑफसेट या वक्रता में किया गया बदलाव हट जाएगा।",
   "plates.remeshAmbiguousSweep": "{name} की घुमावदार सीमा का चाप स्पष्ट नहीं है। दोबारा मेश बनाने से पहले बीच के बिंदु और सिरों के बीच के घुमावदार सदस्यों की जाँच करें।",
+  "loadPlan.warning.replacedDefinitions": "योजना अपनी बनाई हुई {n} फ़्लोर-लोड परिभाषाएँ बदलेगी।",
+  "loadPlan.warning.independentLoadsKept": "प्रभावित भार स्थितियों में दूसरे उपकरणों के बनाए {n} भार बने रहेंगे।",
+  "plates.meshFieldsKept": "{names} की जाली रखी गई है। इसे हटाने या बदलने से कोई भार हट जाएगा या किसी सेल की सामग्री, मोटाई, ऑफ़सेट या वक्रता बदल जाएगी।",
   "plates.remeshShellEdits": "{name} का मेश बदला नहीं जा सकता क्योंकि शेल के ऑफ़सेट या वक्रता में किए गए बदलावों को ठीक उसी तरह स्थानांतरित नहीं किया जा सकता।",
   'loadPlan.gravity.coveragePrecision': "शेल आवरण के निर्देशांक सदस्य खंडों की समर्थित सटीकता सीमा से बाहर हैं।",
   'loadPlan.gravity.roundedRoofBoundary': "सदस्य {id} के मध्यबिंदु को पूर्णांकित करने से यह बदल जाता है कि छत का किनारा उसे ढकता है या नहीं। सदस्य या छत की ज्यामिति सुधारें, या भार स्वयं निर्धारित करें।",
@@ -2362,6 +2371,7 @@ const hi: Translations = {
   'lang.hu': 'Magyar',
   'lang.hi': 'हिन्दी',
   'lang.zh': '中文',
+  'lang.nl': 'Nederlands',
   'lang.ja': '日本語',
   'lang.ko': '한국어',
   'lang.ru': 'Русский',
@@ -2865,10 +2875,8 @@ const hi: Translations = {
   'pro.unknown': 'अज्ञात',
 
   // ─── PRO: Shell ───
-  'pro.nPlatesQuads': '{plates} प्लेट, {quads} क्वाड',
   'pro.plateTriDKT': 'त्रिभुज प्लेट (DKT)',
   'pro.quadMITC4': 'क्वाड MITC4',
-  'pro.meshGenerator': 'जाल जनरेटर',
   'pro.meshHint': '4 कोने नोड (वामावर्त) और NxM उपविभाजन परिभाषित करें। मध्यवर्ती नोड और क्वाड स्वतः बनते हैं।',
   'pro.corners': 'कोने',
   'pro.subdivisions': 'उपविभाजन',
@@ -3611,6 +3619,7 @@ const hi: Translations = {
   'design.error.noConcreteMembersMixed': '{code} found no checkable member: {steel} steel and {other} with no usable section or material.',
   'design.error.nothingChecked': 'इस मॉडल के लिए {code} द्वारा कोई अवयव जाँचा नहीं गया।',
   'design.error.allLocked': 'Every member chosen is locked: there is nothing to design.',
+  'design.error.runSuperseded': 'यह डिज़ाइन रन रुका हुआ था तब कोई दूसरा डिज़ाइन रन या मॉडल में बदलाव आ गया, इसलिए यह बिना रिपोर्ट के रुक गया। इसे फिर से चलाएँ।',
   'design.error.emptySelection': 'डिज़ाइन के लिए कम से कम एक अवयव चुनें।',
 
   // ─── PR20 i18n pass: design.* keys, English pending translation ───

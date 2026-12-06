@@ -1,6 +1,6 @@
 import {
   es as publicEs, en as publicEn, pt as publicPt,
-  de as publicDe, fr as publicFr, tr as publicTr, hu as publicHu, it as publicIt, zh as publicZh, loaders as publicLoaders,
+  de as publicDe, fr as publicFr, tr as publicTr, hu as publicHu, it as publicIt, zh as publicZh, nl as publicNl, ru as publicRu, loaders as publicLoaders,
 } from 'virtual:public-i18n';
 import type { Translations } from './types';
 import { OFFERED_LOCALES, PUBLIC_LOCALES, type Locale } from './offered';
@@ -8,7 +8,7 @@ import { OFFERED_LOCALES, PUBLIC_LOCALES, type Locale } from './offered';
 // A key a language lacks renders in English. The steel keys live only in `locales/steel/*`,
 // so a bundled dictionary registered without its steel half shows raw keys instead.
 const PUBLIC_DICTS: Partial<Record<Locale, Translations>> = {
-  es: publicEs, en: publicEn, pt: publicPt, de: publicDe, fr: publicFr, tr: publicTr, it: publicIt, zh: publicZh,
+  es: publicEs, en: publicEn, pt: publicPt, de: publicDe, fr: publicFr, tr: publicTr, it: publicIt, zh: publicZh, nl: publicNl, ru: publicRu,
   ...(__PUBLIC_FEATURES__.research ? { hu: publicHu } : {}),
 };
 const dicts: Record<string, Translations> = Object.fromEntries(
@@ -65,7 +65,7 @@ export function warnLocaleLoadFailure(loc: string, error: unknown): void {
 export function ensureLocale(loc: string): Promise<void> {
   let request = localeRequests.get(loc);
   if (!request) {
-    request = import('./browser-dictionaries').then(module => module.ensureBrowserLocale(loc, ensurePublicLocale, registerFeatureDictionaries, pendingLoads)).catch(err => {
+    request = import('./browser-dictionaries').then(module => module.ensureBrowserLocale(loc, () => ensurePublicLocale(loc), registerFeatureDictionaries, pendingLoads)).catch(err => {
       warnLocaleLoadFailure(loc, err);
     }).finally(() => localeRequests.delete(loc));
     localeRequests.set(loc, request);
@@ -103,7 +103,7 @@ export function isOfferedLocale(code: string): code is OfferedLocale {
  * The browser's preference, narrowed to what is offered.
  *
  * Matched against what is OFFERED, not against what exists, and on the BARE code so that
- * `es-AR`, `pt-BR`, `de-AT`, `fr-CA`, `tr-TR`, `it-CH` and `zh-CN` (also `zh-TW` and `zh-Hant`, which read the Simplified Chinese rather than the English) all land where they should. Anything else
+ * `es-AR`, `pt-BR`, `de-AT`, `fr-CA`, `tr-TR`, `nl-NL`, `nl-BE`, `it-CH`, `ru-RU` and `zh-CN` (also `zh-TW` and `zh-Hant`, which read the Simplified Chinese rather than the English) all land where they should. Anything else
  * (`ja`, `ko`) falls through to English.
  */
 function detectBrowserLocale(): OfferedLocale {
@@ -152,7 +152,7 @@ function lookup(key: string, locale: string): string {
  * re-render the whole app mid-export.
  */
 export function tAt(key: string, locale: string): string {
-	if (locale !== _locale && appDictionaries && !pendingLoads.has(locale)) void ensureLocale(locale);
+	if (locale !== _locale && appDictionaries && !pendingLoads.has(locale)) void import('./export-locale').then((m) => m.ensureExportLocale(locale));
 	return lookup(key, locale);
 }
 
@@ -186,6 +186,11 @@ export function tp(key: string, params?: Record<string, string | number>): strin
 		const v = params[name];
 		return v === undefined || v === null ? m : String(v);
 	});
+}
+
+/** `key.one` for one, `key.other` for any other count, with `{n}` filled in. */
+export function tpn(key: string, n: number, params?: Record<string, string | number>): string {
+	return tp(`${key}.${n === 1 ? 'one' : 'other'}`, { ...params, n });
 }
 
 /**

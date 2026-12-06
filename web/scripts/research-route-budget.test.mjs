@@ -51,22 +51,22 @@ test('allowances need bytes, a reason and an existing module', () => {
   assert.throws(() => parse([]), /invalid route allowance/);
   assert.throws(() => parse([entry, { ...entry, reason: '' }]), /invalid route allowance/);
 });
-test('the shipped allowances are the #1483 related links on research and tools, the #1619 riser card and #2257 masonry arch card on research, the #447 containment messages on tools, the viewer plane on the two calculators, #818 Rayleigh refinement on the app, #1916 Hungarian, #2256 Chinese and #2595 Italian on the measured routes, and the #2681 light theme on the landings', () => {
+test('the shipped allowances are the #1483 related links on research and tools, the #1619 riser card and #2257 masonry arch card on research, the #447 containment messages on tools, the viewer plane on the two calculators, #818 Rayleigh refinement on the app, #1916 Hungarian, #2256 Chinese and #2595 Italian on the measured routes, #2613 Dutch and its Italian copy fixes, and the #2681 light theme on the landings', () => {
   const routes = routeAllowances(readFileSync(new URL('./research-route-allowances.json', import.meta.url), 'utf8'), () => true);
   assert.deepEqual(Object.keys(routes).sort(), ['/app/basic', '/app/education', '/app/pro', '/en/', '/en/research/', '/en/tools/', '/en/tools/beam-frame/', '/en/tools/continuous-beam/', '/en/tools/mohr-2d/', '/en/tools/simply-supported-beam/', '/es/', '/pt/']);
   for (const route of ['/en/', '/es/', '/pt/']) {
-    assert.deepEqual(routes[route], {"bytes":9324,"italianBytes":821,"reason":"#1916 Hungarian, the seventh offered language: its name and lazy loader + #2256 Chinese, the eighth offered language: its name and lazy loader + #2595 Italian, the ninth offered language: its name and lazy loader + #2681 the light theme on the public pages: its palette, the theme preference and the header toggle","modules":["src/lib/i18n/offered.ts","src/lib/i18n/offered.ts","src/lib/i18n/offered.ts","src/components/ThemeToggle.svelte"]});
+    assert.deepEqual(routes[route], {"italianBytes":821,"bytes":39425,"reason":"#1916 Hungarian, the seventh offered language: its name and lazy loader + #2256 Chinese, the eighth offered language: its name and lazy loader + #2595 Italian, the ninth offered language: its name and lazy loader + #2681 the light theme on the public pages: its palette, the theme preference and the header toggle + #2613 Dutch, the tenth offered language: its name and lazy loader + #2613 Dutch, the tenth offered language: its lazily loaded landing dictionary + #2671 Russian, the eleventh offered language: its name, lazy loader and landing dictionary","modules":["src/lib/i18n/offered.ts","src/lib/i18n/offered.ts","src/lib/i18n/offered.ts","src/components/ThemeToggle.svelte","src/lib/i18n/offered.ts","src/lib/i18n/locales/nl.ts","src/lib/i18n/locales/ru.ts"]});
   }
   for (const route of ['/app/basic', '/app/education', '/app/pro']) {
-    assert.deepEqual(routes[route], {"bytes":3784248,"italianBytes":1337360,"reason":"#818 original-pencil Rayleigh refinement + #1916 Hungarian, the seventh offered language: its lazily loaded app dictionary + #2256 Chinese, the eighth offered language: its lazily loaded app dictionaries + #2595 Italian, the ninth offered language: its lazily loaded app dictionaries","modules":["src/lib/engine/second-order/dense.ts","src/lib/i18n/locales/hu.ts","src/lib/i18n/locales/zh.ts","src/lib/i18n/locales/it.ts"]});
+    assert.deepEqual(routes[route], {"italianBytes":1337360,"italianCopyBytes":1700,"bytes":5171294,"reason":"#818 original-pencil Rayleigh refinement + #1916 Hungarian, the seventh offered language: its lazily loaded app dictionary + #2256 Chinese, the eighth offered language: its lazily loaded app dictionaries + #2595 Italian, the ninth offered language: its lazily loaded app dictionaries + #2613 Dutch, the tenth offered language: its lazily loaded app dictionaries + #2613 Italian copy aligned with the English in the Dutch review + #2671 Russian, the eleventh offered language: its lazily loaded app dictionaries","modules":["src/lib/engine/second-order/dense.ts","src/lib/i18n/locales/hu.ts","src/lib/i18n/locales/zh.ts","src/lib/i18n/locales/it.ts","src/lib/i18n/locales/nl.ts","src/lib/i18n/locales/it.ts","src/lib/i18n/locales/ru.ts"]});
   }
-  assert.deepEqual(routes['/en/research/'], {"bytes":273462,"italianBytes":90677,"reason":"#1483 related links styled as theme chips + #1619 riser gallery card and catalogue entry, with its own lead in seven languages + #2257 masonry arch gallery card and catalogue entry + #1916 Hungarian copy of the research gallery and catalogue + #2256 Chinese copy of the research gallery and catalogue + #2595 Italian copy of the research gallery and catalogue","modules":["src/components/research/RelatedLinks.svelte","src/components/research/gayNeto2014/card.ts","src/components/research/heyman1966/card.ts","src/components/research/gallery-i18n.ts","src/components/research/gallery-i18n.ts","src/components/research/gallery-i18n.ts"]});
-  assert.deepEqual(routes['/en/tools/'], {"bytes":170142,"italianBytes":59133,"reason":"#1483 related links styled as theme chips + #447 containment messages + #1916 Hungarian copy of the free calculators + #2256 Chinese copy of the free calculators + #2595 Italian copy of the free calculators","modules":["src/components/research/RelatedLinks.svelte","src/lib/engine/known-issue-message.ts","src/components/tools/batch-i18n.ts","src/components/tools/batch-i18n.ts","src/components/tools/batch-i18n.ts"]});
+  assert.deepEqual(routes['/en/research/'], {"italianBytes":90677,"bytes":376656,"reason":"#1483 related links styled as theme chips + #1619 riser gallery card and catalogue entry, with its own lead in seven languages + #2257 masonry arch gallery card and catalogue entry + #1916 Hungarian copy of the research gallery and catalogue + #2256 Chinese copy of the research gallery and catalogue + #2595 Italian copy of the research gallery and catalogue + #2613 Dutch copy of the research gallery and catalogue + #2754 Stabileo's own papers as their own gallery section, filtered by track, with its copy in eleven languages","modules":["src/components/research/RelatedLinks.svelte","src/components/research/gayNeto2014/card.ts","src/components/research/heyman1966/card.ts","src/components/research/gallery-i18n.ts","src/components/research/gallery-i18n.ts","src/components/research/gallery-i18n.ts","src/components/research/gallery-i18n.ts","src/components/research/stabileo-research-i18n.ts"]});
+  assert.deepEqual(routes['/en/tools/'], {"italianBytes":59133,"italianCopyBytes":200,"bytes":236163,"reason":"#1483 related links styled as theme chips + #447 containment messages + #1916 Hungarian copy of the free calculators + #2256 Chinese copy of the free calculators + #2595 Italian copy of the free calculators + #2613 Dutch copy of the free calculators + #2613 Italian copy aligned with the English in the Dutch review + #2671 Russian, the eleventh offered language: its copy of the free calculators","modules":["src/components/research/RelatedLinks.svelte","src/lib/engine/known-issue-message.ts","src/components/tools/batch-i18n.ts","src/components/tools/batch-i18n.ts","src/components/tools/batch-i18n.ts","src/components/tools/batch-i18n.ts","src/components/tools/batch-i18n.ts","src/components/tools/batch-i18n.ts"]});
   for (const route of ['/en/tools/continuous-beam/', '/en/tools/simply-supported-beam/']) {
-    assert.deepEqual(routes[route], {"bytes":172766,"italianBytes":59196,"reason":"#1483 related links styled as theme chips + #447 containment messages + #1916 Hungarian copy of the free calculators + the shared scalar-field viewer's plan/elevation plane and unlit category colours (calculators keep plan) + #2256 Chinese copy of the free calculators + #2595 Italian copy of the free calculators","modules":["src/components/research/RelatedLinks.svelte","src/lib/engine/known-issue-message.ts","src/components/tools/batch-i18n.ts","src/components/viewport/scalar-field-plane.ts","src/components/tools/batch-i18n.ts","src/components/tools/batch-i18n.ts"]});
+    assert.deepEqual(routes[route], {"italianBytes":59196,"italianCopyBytes":200,"bytes":236434,"reason":"#1483 related links styled as theme chips + #447 containment messages + #1916 Hungarian copy of the free calculators + the shared scalar-field viewer's plan/elevation plane and unlit category colours (calculators keep plan) + #2256 Chinese copy of the free calculators + #2595 Italian copy of the free calculators + #2613 Dutch copy of the free calculators + #2613 Italian copy aligned with the English in the Dutch review + #2671 Russian, the eleventh offered language: its copy of the free calculators","modules":["src/components/research/RelatedLinks.svelte","src/lib/engine/known-issue-message.ts","src/components/tools/batch-i18n.ts","src/components/viewport/scalar-field-plane.ts","src/components/tools/batch-i18n.ts","src/components/tools/batch-i18n.ts","src/components/tools/batch-i18n.ts","src/components/tools/batch-i18n.ts","src/components/tools/batch-i18n.ts"]});
   }
-  assert.deepEqual(routes['/en/tools/beam-frame/'], {"bytes":132524,"italianBytes":71952,"reason":"#2256 Chinese copy of the free calculators + #2595 Italian copy of the free calculators","modules":["src/components/tools/batch-i18n.ts","src/components/tools/batch-i18n.ts"]});
-  assert.deepEqual(routes['/en/tools/mohr-2d/'], {"bytes":120510,"italianBytes":65369,"reason":"#2256 Chinese copy of the free calculators and the Mohr tools + #2595 Italian copy of the free calculators and the Mohr tools","modules":["src/components/mohr/i18n.ts","src/components/mohr/i18n.ts"]});
+  assert.deepEqual(routes['/en/tools/beam-frame/'], {"italianBytes":71952,"italianCopyBytes":300,"bytes":282229,"reason":"#2256 Chinese copy of the free calculators + #2595 Italian copy of the free calculators + #2613 Dutch copy of the free calculators + #2613 Italian copy aligned with the English in the Dutch review + #2671 Russian, the eleventh offered language: its copy of the free calculators","modules":["src/components/tools/batch-i18n.ts","src/components/tools/batch-i18n.ts","src/components/tools/batch-i18n.ts","src/components/tools/batch-i18n.ts","src/components/tools/batch-i18n.ts"]});
+  assert.deepEqual(routes['/en/tools/mohr-2d/'], {"italianBytes":65369,"italianCopyBytes":200,"bytes":258174,"reason":"#2256 Chinese copy of the free calculators and the Mohr tools + #2595 Italian copy of the free calculators and the Mohr tools + #2613 Dutch copy of the free calculators and the Mohr tools + #2613 Italian copy aligned with the English in the Dutch review + #2671 Russian, the eleventh offered language: its copy of the free calculators and the Mohr tools","modules":["src/components/mohr/i18n.ts","src/components/mohr/i18n.ts","src/components/mohr/i18n.ts","src/components/mohr/i18n.ts","src/components/mohr/i18n.ts"]});
 });
 test('missing and non-finite measurements fail', () => {
   assert.throws(() => routeGrowth({ '/en/': 1000 }, {}), /coverage/);
@@ -237,8 +237,9 @@ test('known wrong result: #2595 — Italian rollout bytes cannot be spent twice'
     publicLocales: { 'es+it': { total: 1000 + copy, italian: copy } },
   });
   const check = growth => comparePartitions(snapshot(2000), snapshot(2000 + growth), 'true');
-  check(128);
-  assert.throws(() => check(129), /research isolation/);
+  const copy = routeAllowances(readFileSync(new URL('./research-route-allowances.json', import.meta.url), 'utf8'), () => true)[route].italianCopyBytes ?? 0;
+  check(128 + copy);
+  assert.throws(() => check(129 + copy), /research isolation/);
 });
 
 test('known wrong result: #2595 — regrouped Spanish bytes are compared with the Spanish footprint', async () => {
@@ -372,4 +373,114 @@ test('an incomplete manifest names the missing Italian dictionary entry', async 
   assert.throws(() => italianAppFiles({ 'index.html': { file: 'entry.js', dynamicImports: ['App'] } }), /missing manifest entry App/);
   assert.throws(() => italianAppFiles({ 'index.html': { file: 'entry.js' }, [key]: { file: 'it.js', imports: ['dictionary'] } }), /missing manifest entry dictionary/);
   assert.ok(italianAppFiles({ 'index.html': { file: 'entry.js' }, [key]: { file: 'it.js' } }).has('it.js'));
+});
+
+const shippedItalian = (route, growth = 0, copy = growth) => ({
+  routes: { [route]: 12000 + growth }, italian: { [route]: 2000 + copy },
+  publicLocales: { 'es+it': { total: 3000 + copy, italian: 2000 + copy } },
+});
+const italianEntries = (route, ...entries) => routeAllowances(JSON.stringify({ routes: { [route]: entries.map(e => ({ reason: '#2613 Italian steel-check messages', module: 'src/x.ts', ...e })) } }), () => true);
+
+test('after Italian ships, a reviewed Italian copy allowance covers its bytes and not one more', async () => {
+  const { comparePartitions } = await import('./research-route-budget.mjs');
+  const route = '/app/basic';
+  const allowances = italianEntries(route, { bytes: 300, locale: 'it', after: 'it-shipped' });
+  assert.deepEqual(allowances[route], { italianCopyBytes: 300, bytes: 300, reason: '#2613 Italian steel-check messages', modules: ['src/x.ts'] });
+  const check = growth => comparePartitions(shippedItalian(route), shippedItalian(route, growth), 'true', allowances);
+  check(428);
+  assert.throws(() => check(429), /\/app\/basic grew: 12000 -> 12429 bytes \(428 byte tolerance, with 300 allowed for #2613/);
+  const shrunk = copy => comparePartitions(shippedItalian(route), shippedItalian(route, copy - 200, copy), 'true', allowances);
+  shrunk(428);
+  assert.throws(() => shrunk(429), /exceeds the accepted Italian footprint by more than 428 bytes/);
+});
+
+test('an Italian copy allowance is not spent on code outside the Italian copy', async () => {
+  const { comparePartitions } = await import('./research-route-budget.mjs');
+  const route = '/app/basic';
+  const allowances = italianEntries(route, { bytes: 300, locale: 'it', after: 'it-shipped' });
+  const check = growth => comparePartitions(shippedItalian(route), shippedItalian(route, growth, 0), 'true', allowances);
+  check(128);
+  assert.throws(() => check(129), /grew 129 bytes outside Italian copy, 128 allowed/);
+});
+
+test('an Italian copy allowance sits beside ordinary allowances without lending them bytes', async () => {
+  const { comparePartitions } = await import('./research-route-budget.mjs');
+  const route = '/app/basic';
+  const allowances = italianEntries(route, { bytes: 300, locale: 'it', after: 'it-shipped' }, { bytes: 500 });
+  const check = (growth, copy) => comparePartitions(shippedItalian(route), shippedItalian(route, growth, copy), 'true', allowances);
+  check(500 + 428, 428);
+  assert.throws(() => check(500 + 429, 429), /928 byte tolerance/);
+  assert.throws(() => check(629 + 299, 299), /grew 629 bytes outside Italian copy, 628 allowed/);
+  assert.throws(() => check(499 + 429, 429), /more than 428 bytes/);
+});
+
+test('the pre-ship Italian rollout allowances stay zeroed once Italian ships', async () => {
+  const { comparePartitions } = await import('./research-route-budget.mjs');
+  const route = '/app/basic';
+  const preShip = italianEntries(route, { bytes: 300, locale: 'it' });
+  assert.deepEqual(preShip[route], { italianBytes: 300, bytes: 300, reason: '#2613 Italian steel-check messages', modules: ['src/x.ts'] });
+  const check = (growth, allowances) => comparePartitions(shippedItalian(route), shippedItalian(route, growth), 'true', allowances);
+  check(128, preShip);
+  assert.throws(() => check(129, preShip), /grew: 12000 -> 12129 bytes \(128 byte tolerance, with 0 allowed/);
+  const shrunk = (copy, allowances) => comparePartitions(shippedItalian(route), shippedItalian(route, copy - 200, copy), 'true', allowances);
+  shrunk(128, preShip);
+  assert.throws(() => shrunk(129, preShip), /exceeds the accepted Italian footprint by more than 128 bytes/);
+});
+
+test('the checked-in #2595 Italian rollout allowances grant nothing once Italian ships', async () => {
+  const { comparePartitions, ITALIAN_SHIPPED } = await import('./research-route-budget.mjs');
+  const text = readFileSync(new URL('./research-route-allowances.json', import.meta.url), 'utf8');
+  const rollout = Object.entries(JSON.parse(text).routes)
+    .map(([route, list]) => [route, list.filter(a => a.locale === 'it' && /^#2595\b/.test(a.reason))])
+    .filter(([, list]) => list.length);
+  assert.ok(rollout.some(([route]) => route === '/app/basic'));
+  const shipped = routeAllowances(text, () => true);
+  for (const [route, list] of rollout) {
+    for (const entry of list) assert.notEqual(entry.after, ITALIAN_SHIPPED, `${route}: ${entry.reason}`);
+    const postShip = JSON.parse(text).routes[route].filter(a => a.after === ITALIAN_SHIPPED).reduce((total, a) => total + a.bytes, 0);
+    assert.equal(shipped[route].italianCopyBytes ?? 0, postShip, route);
+    const only = routeAllowances(JSON.stringify({ routes: { [route]: list } }), () => true);
+    const check = growth => comparePartitions(shippedItalian(route), shippedItalian(route, growth), 'true', only);
+    check(128);
+    assert.throws(() => check(129), /exceeds the accepted Italian footprint by more than 128 bytes|128 byte tolerance, with 0 allowed/, route);
+    const shrunk = copy => comparePartitions(shippedItalian(route), shippedItalian(route, copy - 200, copy), 'true', only);
+    shrunk(128);
+    assert.throws(() => shrunk(129), /exceeds the accepted Italian footprint by more than 128 bytes/, route);
+  }
+});
+
+test('Italian copy split between the route and a public dictionary is counted once against the allowance', async () => {
+  const { comparePartitions } = await import('./research-route-budget.mjs');
+  const route = '/app/basic';
+  const allowances = italianEntries(route, { bytes: 300, locale: 'it', after: 'it-shipped' });
+  const snapshot = (routeCopy, publicCopy) => ({
+    routes: { [route]: 12000 + routeCopy }, italian: { [route]: 2000 + routeCopy },
+    publicLocales: { en: { total: 90000, italian: 0 }, 'es+it': { total: 3000 + publicCopy, italian: 2000 + publicCopy } },
+  });
+  const check = (routeCopy, publicCopy) => comparePartitions(snapshot(0, 0), snapshot(routeCopy, publicCopy), 'true', allowances);
+  check(214, 214);
+  check(428, 0);
+  assert.throws(() => check(214, 215), /\/app\/basic: research isolation: es exceeds the accepted Italian footprint by more than 428 bytes/);
+});
+
+test('without an Italian copy allowance a shipped base keeps the 128-byte Italian boundary', async () => {
+  const { comparePartitions } = await import('./research-route-budget.mjs');
+  const route = '/app/basic';
+  const check = growth => comparePartitions(shippedItalian(route), shippedItalian(route, growth), 'true', {});
+  check(128);
+  assert.throws(() => check(129), /\/app\/basic grew: 12000 -> 12129 bytes \(128 byte tolerance, research isolation/);
+  const shrunk = copy => comparePartitions(shippedItalian(route), shippedItalian(route, copy - 200, copy), 'true', {});
+  shrunk(128);
+  assert.throws(() => shrunk(129), /\/app\/basic: research isolation: es exceeds the accepted Italian footprint by more than 128 bytes/);
+});
+
+test('an Italian copy allowance needs Italian and a base that already ships it', async () => {
+  const { comparePartitions } = await import('./research-route-budget.mjs');
+  const route = '/app/basic';
+  for (const bad of [{ bytes: 300, after: 'it-shipped' }, { bytes: 300, locale: 'hu', after: 'it-shipped' }, { bytes: 300, locale: 'it', after: 'shipped' }, { bytes: 300, locale: 'it', after: '' }]) {
+    assert.throws(() => italianEntries(route, bad), /invalid route allowance.*it-shipped/);
+  }
+  const allowances = italianEntries(route, { bytes: 300, locale: 'it', after: 'it-shipped' });
+  const unshipped = { routes: { [route]: 12000 }, italian: { [route]: 0 }, publicLocales: { en: { total: 90000, italian: 0 }, es: { total: 1000, italian: 0 } } };
+  assert.throws(() => comparePartitions(unshipped, unshipped, 'true', allowances), /needs a base that ships Italian/);
 });

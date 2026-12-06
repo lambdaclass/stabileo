@@ -12,8 +12,9 @@ import { runGlobalSolve } from '../engine/live-calc';
 import { currentResultProvenance, currentScopeRef, provenanceForScope, ensureEngineHashes, scopeOfResultSet } from '../store/result-provenance';
 import { compareProvenance, sameScope, printedManifestIntact, type PrintedManifest, type ResultProvenance, type ReproduceVerdict, type ScopeRef } from '../provenance/result-provenance';
 import { errorText } from '../utils/error-text';
-import { i18n, t } from '../i18n';
+import { i18n } from '../i18n';
 import { buildProReportData } from '../engine/pro-report-inputs';
+import { activeTranslator } from '../i18n/engine-text';
 import { generateReportHtml } from '../engine/pro-report';
 import { comparePrinted, embeddedMatches, embeddedReportConfig, embeddedReportLocale, manifestDifferences, printedTables, type PrintedComparison } from '../engine/report/printed-values';
 import type { ReportConfig } from '../engine/pro-report';
@@ -89,7 +90,7 @@ function reprint(report: string, scope: ScopeRef, config: ReportConfig, locale: 
   const printedScope: ScopeRef | null = screen ? scope : scopeOfResultSet(key);
   if (!printedScope || !sameScope(printedScope, scope)) return { compared: 0, differences: [], structural: [OTHER_RESULT_SET], labels: true, manifest: false };
   if (screen && !sameScope(currentScopeRef(), scope)) return null;
-  const data = buildProReportData({ config, t });
+  const data = buildProReportData({ config, t: activeTranslator });
   if (!data) return null;
   return comparePrinted(printedTables(report), printedTables(generateReportHtml(data)), !locale || locale === i18n.locale);
 }

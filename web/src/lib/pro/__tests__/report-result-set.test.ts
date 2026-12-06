@@ -8,6 +8,7 @@ import type { ReportConfig } from '../../engine/pro-report';
 import { t, i18n, setLocale, ensureLocale } from '../../i18n';
 
 import { solvedPortal } from './solved-report-portal';
+import { activeTranslator } from '../../i18n/engine-text';
 
 const config = (resultSetKey?: string): ReportConfig => ({
   companyName: '', companyLogo: null,
@@ -31,7 +32,7 @@ describe('what the report is of', () => {
     expect(resultsStore.activeCaseId).toBe(9999);
     expect(resultSetName()).toContain('9999');
     expect(resultsStore.results3D).toBeNull();
-    expect(buildProReportData({ config: config('case:9999'), t })).toBeNull();
+    expect(buildProReportData({ config: config('case:9999'), t: activeTranslator })).toBeNull();
     resultsStore.activeCaseId = null;
     expect(resultSetName()).toBe(t('tables.shownSum'));
     expect(reactionX(resultsStore.results3D!)).toBeCloseTo(-10, 6);
@@ -62,7 +63,7 @@ describe('what the report is of', () => {
 
   it('prints the chosen combination, by name, in place of the screen', () => {
     const combo = modelStore.combinations.find((c) => c.name === '1.2 D + 1.6 W')!;
-    const data = buildProReportData({ config: config(`combo:${combo.id}`), t })!;
+    const data = buildProReportData({ config: config(`combo:${combo.id}`), t: activeTranslator })!;
     expect(data.resultSetName).toBe('1.2 D + 1.6 W');
     expect(reactionX(data.results)).toBeCloseTo(reactionX(resultSet(`combo:${combo.id}`).results!), 9);
     expect(reactionX(data.results)).toBeCloseTo(-16, 6);
@@ -71,7 +72,7 @@ describe('what the report is of', () => {
   it('prints the screen, named honestly, when nothing is chosen', () => {
     resultsStore.activeCaseId = null;
     resultsStore.activeView = 'single';
-    expect(buildProReportData({ config: config(), t })!.resultSetName).toBe(t('tables.shownSum'));
+    expect(buildProReportData({ config: config(), t: activeTranslator })!.resultSetName).toBe(t('tables.shownSum'));
   });
 });
 
@@ -79,8 +80,8 @@ describe('a chosen result set that is not there', () => {
   beforeEach(solvedPortal);
 
   it('is refused, never replaced by what is on screen', () => {
-    expect(buildProReportData({ config: config('combo:9999'), t })).toBeNull();
-    expect(buildProReportData({ config: config('case:9999'), t })).toBeNull();
+    expect(buildProReportData({ config: config('combo:9999'), t: activeTranslator })).toBeNull();
+    expect(buildProReportData({ config: config('case:9999'), t: activeTranslator })).toBeNull();
   });
 });
 

@@ -4,7 +4,7 @@ import { promisify } from 'node:util';
 import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { sharedBuild, SHARED_PLAIN_BUILD } from './shared-build';
+import { sharedBuild, SHARED_PLAIN_BUILD, viteBuild } from './shared-build';
 
 const execFileAsync = promisify(execFile);
 const WEB_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
@@ -33,9 +33,7 @@ async function prepareBuild(out: string) {
   if (shared) {
     cpSync(shared, out, { recursive: true });
   } else {
-    await execFileAsync('npx', ['vite', 'build', '--outDir', relative(WEB_ROOT, out), '--emptyOutDir', '--logLevel', 'error'], {
-      cwd: WEB_ROOT, timeout: 300_000, maxBuffer: 32 * 1024 * 1024,
-    });
+    await viteBuild(relative(WEB_ROOT, out), { timeout: 300_000 });
   }
 }
 
@@ -104,7 +102,7 @@ describe('two prerenders of one build are byte-identical (#875)', () => {
 
   it('known wrong result: #2365 — captures completed Mattiasson results when the solver starts late', async () => {
     await withDelayedSolver([MATTIASSON], html => {
-      for (const locale of ['en', 'it', 'tr', 'zh']) {
+      for (const locale of ['en', 'it', 'tr', 'zh', 'nl', 'ru']) {
         expect(html(locale, MATTIASSON), locale).toMatch(/data-testid="mattiasson-summary"[^>]*>[^<]*5\/5/);
       }
     });
@@ -158,7 +156,7 @@ it('Ferrari prerenders omit live WebGL diagnostics (#2483)', async () => {
   try {
     await prepareBuild(out);
     await prerender(out, '4', [path]);
-    for (const locale of ['es', 'en', 'pt', 'it', 'zh', 'hu']) {
+    for (const locale of ['es', 'en', 'pt', 'it', 'zh', 'nl', 'ru', 'hu']) {
       const html = readFileSync(join(out, locale + path, 'index.html'), 'utf8');
       const canvas = html.match(/<canvas data-engine="three\.js [^"]+"[^>]*>/)?.[0];
       expect(canvas, locale).toBeDefined();

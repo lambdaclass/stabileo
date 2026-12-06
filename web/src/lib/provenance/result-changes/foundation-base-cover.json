@@ -1,0 +1,39 @@
+{
+  "id": "foundation-base-cover",
+  "date": "2026-11-28",
+  "prs": [
+    2670
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "groundFacingMemberCover"
+    ]
+  },
+  "title": {
+    "en": "Concrete cover at a foundation base",
+    "es": "Recubrimiento en la base de la fundación",
+    "fr": "Enrobage à la base de la fondation",
+    "de": "Betondeckung an der Fundamentsohle",
+    "pt": "Cobrimento na base da fundação",
+    "tr": "Temel tabanında beton örtüsü",
+    "hu": "Betonfedés az alapfenéken",
+    "it": "Copriferro alla base della fondazione",
+    "zh": "基础底面的混凝土保护层"
+  },
+  "explanation": {
+    "en": "Check the clear cover and confirm concrete blinding under members at the foundation base. Recheck reinforcement and revised effective depths.",
+    "es": "Revise el recubrimiento y confirme la capa de limpieza bajo los elementos de fundación. Verifique las armaduras y las alturas útiles.",
+    "fr": "Vérifiez l’enrobage et le béton de propreté sous la fondation. Revérifiez les armatures et les hauteurs utiles.",
+    "de": "Betondeckung und Sauberkeitsschicht an der Fundamentsohle prüfen. Bewehrung und statische Nutzhöhen erneut prüfen.",
+    "pt": "Verifique o cobrimento e confirme a camada de limpeza sob a fundação. Confira as armaduras e as alturas úteis.",
+    "tr": "Temel tabanında net beton örtüsünü ve grobeton tabakasını doğrulayın. Donatıyı ve faydalı yükseklikleri yeniden kontrol edin.",
+    "hu": "Ellenőrizze az alapfenék betonfedését és a szerelőbetont. Ellenőrizze újra a vasalást és a hasznos magasságokat.",
+    "it": "Verificare il copriferro netto e confermare il magrone sotto gli elementi alla base della fondazione. Ricontrollare l’armatura e le altezze utili riviste.",
+    "zh": "核查基础底面构件的净保护层和混凝土垫层，重新校核钢筋及有效高度。"
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-foundation-base-cover.md",
+    "heading": "Concrete cover at a foundation base"
+  }
+}

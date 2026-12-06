@@ -1,0 +1,1180 @@
+{
+  "baseline": "lean4_automated_tactic_combo_done_guarded",
+  "benchmark": "StructLean-Hard",
+  "lean_toolchain": "leanprover/lean4:v4.34.1",
+  "context_mode": "prefix",
+  "timeout_sec": 120,
+  "tactics_tested": [
+    "rfl",
+    "assumption",
+    "simp_all",
+    "ring",
+    "norm_num",
+    "omega",
+    "positivity",
+    "linarith",
+    "nlinarith",
+    "field_simp",
+    "aesop"
+  ],
+  "tactic_expression": "intros; all_goals first | (rfl; done) | (assumption; done) | (simp_all; done) | (ring; done) | (norm_num; done) | (omega; done) | (positivity; done) | (linarith; done) | (nlinarith; done) | (field_simp; done) | (aesop; done)",
+  "ground_truth_positive_control": {
+    "total": 79,
+    "passed": 79,
+    "elapsed_sec": 127.8
+  },
+  "total_theorems": 79,
+  "passed_count": 0,
+  "pass_at_1_pct": 0.0,
+  "total_elapsed_sec": 118.8,
+  "by_library": {
+    "CertifiedTrussOpt": {
+      "total": 6,
+      "passed": 0
+    },
+    "ContinuumFEM": {
+      "total": 18,
+      "passed": 0
+    },
+    "FrictionIsolator": {
+      "total": 20,
+      "passed": 0
+    },
+    "FrictionalDuality": {
+      "total": 5,
+      "passed": 0
+    },
+    "GeomechanicsLimit": {
+      "total": 7,
+      "passed": 0
+    },
+    "RockingOverturning": {
+      "total": 7,
+      "passed": 0
+    },
+    "StochasticFragility": {
+      "total": 4,
+      "passed": 0
+    },
+    "TensegrityCables": {
+      "total": 12,
+      "passed": 0
+    }
+  },
+  "results": [
+    {
+      "id": "p10/FrictionalDuality.radenkovic_yields_degree2_cert",
+      "full_name": "FrictionalDuality.radenkovic_yields_degree2_cert",
+      "library": "FrictionalDuality",
+      "discipline": "masonry_limit_analysis",
+      "difficulty": "landmark",
+      "proof_lines": 226,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval__nkp1vdk.lean:224:194: error: unknown tactic",
+        "/tmp/structlean_eval__nkp1vdk.lean:223:59: error: unsolved goals"
+      ],
+      "elapsed_sec": 1.838
+    },
+    {
+      "id": "p10/FrictionalDuality.unloadable_face_ray_preserves_lifted_constraints",
+      "full_name": "FrictionalDuality.unloadable_face_ray_preserves_lifted_constraints",
+      "library": "FrictionalDuality",
+      "discipline": "masonry_limit_analysis",
+      "difficulty": "landmark",
+      "proof_lines": 212,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_7ax61pzl.lean:144:194: error: unknown tactic",
+        "/tmp/structlean_eval_7ax61pzl.lean:143:70: error: unsolved goals"
+      ],
+      "elapsed_sec": 1.905
+    },
+    {
+      "id": "p10/FrictionalDuality3D.virtual_power_identity_3d",
+      "full_name": "FrictionalDuality3D.virtual_power_identity_3d",
+      "library": "FrictionalDuality",
+      "discipline": "masonry_limit_analysis",
+      "difficulty": "advanced",
+      "proof_lines": 100,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_dxxsc55s.lean:182:194: error: unknown tactic",
+        "/tmp/structlean_eval_dxxsc55s.lean:181:69: error: unsolved goals"
+      ],
+      "elapsed_sec": 1.761
+    },
+    {
+      "id": "p10/FrictionalDuality3D.dual_positivstellensatz_sound_3d",
+      "full_name": "FrictionalDuality3D.dual_positivstellensatz_sound_3d",
+      "library": "FrictionalDuality",
+      "discipline": "masonry_limit_analysis",
+      "difficulty": "advanced",
+      "proof_lines": 33,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_fjis24np.lean:388:194: error: unknown tactic",
+        "/tmp/structlean_eval_fjis24np.lean:387:27: error: unsolved goals"
+      ],
+      "elapsed_sec": 3.474
+    },
+    {
+      "id": "p10/FrictionalDuality3D.checkCert3DRat_sound",
+      "full_name": "FrictionalDuality3D.checkCert3DRat_sound",
+      "library": "FrictionalDuality",
+      "discipline": "masonry_limit_analysis",
+      "difficulty": "landmark",
+      "proof_lines": 162,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_ei4yz2fv.lean:1485:194: error: unknown tactic",
+        "/tmp/structlean_eval_ei4yz2fv.lean:1484:37: error: unsolved goals"
+      ],
+      "elapsed_sec": 14.139
+    },
+    {
+      "id": "p06/RockingOverturning.zero_impact_pga_arias_bound",
+      "full_name": "RockingOverturning.zero_impact_pga_arias_bound",
+      "library": "RockingOverturning",
+      "discipline": "rocking_dynamics",
+      "difficulty": "landmark",
+      "proof_lines": 158,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_jpfiouja.lean:429:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 4.247
+    },
+    {
+      "id": "p06/RockingOverturning.completed_square_swing_lower",
+      "full_name": "RockingOverturning.completed_square_swing_lower",
+      "library": "RockingOverturning",
+      "discipline": "rocking_dynamics",
+      "difficulty": "advanced",
+      "proof_lines": 100,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_tz14gn4e.lean:211:214: error: Tactic `aesop` failed, made no progress"
+      ],
+      "elapsed_sec": 4.308
+    },
+    {
+      "id": "p06/RockingOverturning.phase_transition_above_half_strict",
+      "full_name": "RockingOverturning.phase_transition_above_half_strict",
+      "library": "RockingOverturning",
+      "discipline": "rocking_dynamics",
+      "difficulty": "advanced",
+      "proof_lines": 61,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_jo7i4kmy.lean:529:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 16.989
+    },
+    {
+      "id": "p06/RockingOverturning.C_lim_integrable",
+      "full_name": "RockingOverturning.C_lim_integrable",
+      "library": "RockingOverturning",
+      "discipline": "rocking_dynamics",
+      "difficulty": "advanced",
+      "proof_lines": 43,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_rnox86nj.lean:198:214: error: Tactic `aesop` failed, made no progress"
+      ],
+      "elapsed_sec": 3.729
+    },
+    {
+      "id": "p06/RockingOverturning.projected_swing_ode_and_energy",
+      "full_name": "RockingOverturning.projected_swing_ode_and_energy",
+      "library": "RockingOverturning",
+      "discipline": "rocking_dynamics",
+      "difficulty": "advanced",
+      "proof_lines": 38,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_cc50gnpm.lean:234:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 3.895
+    },
+    {
+      "id": "p06/RockingOverturning.weak_loss_nonasymptotic_upper",
+      "full_name": "RockingOverturning.weak_loss_nonasymptotic_upper",
+      "library": "RockingOverturning",
+      "discipline": "rocking_dynamics",
+      "difficulty": "advanced",
+      "proof_lines": 113,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_fcow_tle.lean:401:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 4.785
+    },
+    {
+      "id": "p06/RockingOverturning.weak_loss_tendsto_C_lim",
+      "full_name": "RockingOverturning.weak_loss_tendsto_C_lim",
+      "library": "RockingOverturning",
+      "discipline": "rocking_dynamics",
+      "difficulty": "landmark",
+      "proof_lines": 159,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_mnysot0j.lean:800:214: error: Tactic `aesop` failed, made no progress"
+      ],
+      "elapsed_sec": 19.301
+    },
+    {
+      "id": "p07/FrictionIsolator.half_cycle_moment_identities",
+      "full_name": "FrictionIsolator.half_cycle_moment_identities",
+      "library": "FrictionIsolator",
+      "discipline": "base_isolation",
+      "difficulty": "advanced",
+      "proof_lines": 44,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_i2x0chfi.lean:265:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 5.159
+    },
+    {
+      "id": "p07/FrictionIsolator.half_cycle_energy_lower_bound",
+      "full_name": "FrictionIsolator.half_cycle_energy_lower_bound",
+      "library": "FrictionIsolator",
+      "discipline": "base_isolation",
+      "difficulty": "landmark",
+      "proof_lines": 65,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_mddac_cb.lean:378:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 5.743
+    },
+    {
+      "id": "p07/FrictionIsolator.half_cycle_long_time_lower",
+      "full_name": "FrictionIsolator.half_cycle_long_time_lower",
+      "library": "FrictionIsolator",
+      "discipline": "base_isolation",
+      "difficulty": "landmark",
+      "proof_lines": 81,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_7t_wy04j.lean:493:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 5.773
+    },
+    {
+      "id": "p07/FrictionIsolator.exists_unique_sinc_inv",
+      "full_name": "FrictionIsolator.exists_unique_sinc_inv",
+      "library": "FrictionIsolator",
+      "discipline": "base_isolation",
+      "difficulty": "landmark",
+      "proof_lines": 72,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_fbu5gbfh.lean:126:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 3.365
+    },
+    {
+      "id": "p07/FrictionIsolator.regime1_optimal_trajectory",
+      "full_name": "FrictionIsolator.regime1_optimal_trajectory",
+      "library": "FrictionIsolator",
+      "discipline": "base_isolation",
+      "difficulty": "advanced",
+      "proof_lines": 65,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_6zs43otf.lean:802:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 10.413
+    },
+    {
+      "id": "p07/FrictionIsolator.regime2_optimal_trajectory",
+      "full_name": "FrictionIsolator.regime2_optimal_trajectory",
+      "library": "FrictionIsolator",
+      "discipline": "base_isolation",
+      "difficulty": "advanced",
+      "proof_lines": 46,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_85inpffs.lean:884:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 10.175
+    },
+    {
+      "id": "p07/FrictionIsolator.exists_unique_T_of_Phi",
+      "full_name": "FrictionIsolator.exists_unique_T_of_Phi",
+      "library": "FrictionIsolator",
+      "discipline": "base_isolation",
+      "difficulty": "advanced",
+      "proof_lines": 53,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_lnvepl6k.lean:164:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 4.17
+    },
+    {
+      "id": "p07/FrictionIsolator.hasDerivAt_V0",
+      "full_name": "FrictionIsolator.hasDerivAt_V0",
+      "library": "FrictionIsolator",
+      "discipline": "base_isolation",
+      "difficulty": "landmark",
+      "proof_lines": 99,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_1thm6wh0.lean:301:214: error: Tactic `aesop` failed, made no progress"
+      ],
+      "elapsed_sec": 4.917
+    },
+    {
+      "id": "p07/FrictionIsolator.EK_exact_parametric",
+      "full_name": "FrictionIsolator.EK_exact_parametric",
+      "library": "FrictionIsolator",
+      "discipline": "base_isolation",
+      "difficulty": "advanced",
+      "proof_lines": 114,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval__pkwq0p_.lean:464:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 7.191
+    },
+    {
+      "id": "p07/FrictionIsolator.EK_ge_min_E0_E1_of_ge_third",
+      "full_name": "FrictionIsolator.EK_ge_min_E0_E1_of_ge_third",
+      "library": "FrictionIsolator",
+      "discipline": "base_isolation",
+      "difficulty": "advanced",
+      "proof_lines": 50,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_4ufaz2rz.lean:700:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 12.629
+    },
+    {
+      "id": "p07/FrictionIsolator.V0_same_sign_subadd",
+      "full_name": "FrictionIsolator.V0_same_sign_subadd",
+      "library": "FrictionIsolator",
+      "discipline": "base_isolation",
+      "difficulty": "advanced",
+      "proof_lines": 71,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_zmu_guqp.lean:338:214: error: Tactic `aesop` failed, made no progress"
+      ],
+      "elapsed_sec": 5.734
+    },
+    {
+      "id": "p07/FrictionIsolator.bellman_subsolution_upward",
+      "full_name": "FrictionIsolator.bellman_subsolution_upward",
+      "library": "FrictionIsolator",
+      "discipline": "base_isolation",
+      "difficulty": "advanced",
+      "proof_lines": 50,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_ud1ypou5.lean:1794:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 23.784
+    },
+    {
+      "id": "p07/FrictionIsolator.global_optimality_all_chains",
+      "full_name": "FrictionIsolator.global_optimality_all_chains",
+      "library": "FrictionIsolator",
+      "discipline": "base_isolation",
+      "difficulty": "advanced",
+      "proof_lines": 32,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_op759epp.lean:1894:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 23.473
+    },
+    {
+      "id": "p07/FrictionIsolator.polar_universal_lower_bound_4mu",
+      "full_name": "FrictionIsolator.polar_universal_lower_bound_4mu",
+      "library": "FrictionIsolator",
+      "discipline": "base_isolation",
+      "difficulty": "landmark",
+      "proof_lines": 63,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_ii7lxqmi.lean:54:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 4.22
+    },
+    {
+      "id": "p07/FrictionIsolator.E_star_two_term_sandwich",
+      "full_name": "FrictionIsolator.E_star_two_term_sandwich",
+      "library": "FrictionIsolator",
+      "discipline": "base_isolation",
+      "difficulty": "advanced",
+      "proof_lines": 96,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_ycmpdqrp.lean:388:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 11.466
+    },
+    {
+      "id": "p07/FrictionIsolator.drenick_viscous_exact_4zeta",
+      "full_name": "FrictionIsolator.drenick_viscous_exact_4zeta",
+      "library": "FrictionIsolator",
+      "discipline": "base_isolation",
+      "difficulty": "advanced",
+      "proof_lines": 33,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_gwo40jdp.lean:50:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 3.929
+    },
+    {
+      "id": "p07/FrictionIsolator.epp_damped_lower_bound",
+      "full_name": "FrictionIsolator.epp_damped_lower_bound",
+      "library": "FrictionIsolator",
+      "discipline": "base_isolation",
+      "difficulty": "advanced",
+      "proof_lines": 41,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_6yhutkh3.lean:103:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 4.963
+    },
+    {
+      "id": "p07/FrictionIsolator.epp_undamped_elastic_seed",
+      "full_name": "FrictionIsolator.epp_undamped_elastic_seed",
+      "library": "FrictionIsolator",
+      "discipline": "base_isolation",
+      "difficulty": "landmark",
+      "proof_lines": 151,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_vcnm0zs9.lean:163:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 5.376
+    },
+    {
+      "id": "p07/FrictionIsolator.epp_undamped_ratchet_cycle",
+      "full_name": "FrictionIsolator.epp_undamped_ratchet_cycle",
+      "library": "FrictionIsolator",
+      "discipline": "base_isolation",
+      "difficulty": "landmark",
+      "proof_lines": 82,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_8swg4z29.lean:338:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 8.526
+    },
+    {
+      "id": "p07/FrictionIsolator.epp_undamped_infimum_zero",
+      "full_name": "FrictionIsolator.epp_undamped_infimum_zero",
+      "library": "FrictionIsolator",
+      "discipline": "base_isolation",
+      "difficulty": "advanced",
+      "proof_lines": 52,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_4udo9o_4.lean:436:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 7.603
+    },
+    {
+      "id": "p11/GeomechanicsLimit.geo_collapse_one_sided_slip",
+      "full_name": "GeomechanicsLimit.geo_collapse_one_sided_slip",
+      "library": "GeomechanicsLimit",
+      "discipline": "geomechanics",
+      "difficulty": "advanced",
+      "proof_lines": 116,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_2zi9hgd4.lean:611:194: error: unknown tactic",
+        "/tmp/structlean_eval_2zi9hgd4.lean:610:51: error: unsolved goals"
+      ],
+      "elapsed_sec": 3.744
+    },
+    {
+      "id": "p11/GeomechanicsLimit.geo_casapulla_cohesive_lower_bound",
+      "full_name": "GeomechanicsLimit.geo_casapulla_cohesive_lower_bound",
+      "library": "GeomechanicsLimit",
+      "discipline": "geomechanics",
+      "difficulty": "advanced",
+      "proof_lines": 33,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_4uzovc1r.lean:924:194: error: unknown tactic",
+        "/tmp/structlean_eval_4uzovc1r.lean:923:23: error: unsolved goals"
+      ],
+      "elapsed_sec": 5.823
+    },
+    {
+      "id": "p11/GeomechanicsLimit.davis_beta_strict_mono",
+      "full_name": "GeomechanicsLimit.davis_beta_strict_mono",
+      "library": "GeomechanicsLimit",
+      "discipline": "geomechanics",
+      "difficulty": "advanced",
+      "proof_lines": 47,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_yfcyb0iq.lean:162:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 3.484
+    },
+    {
+      "id": "p11/GeomechanicsLimit.dippingToe_subcritical_witness",
+      "full_name": "GeomechanicsLimit.dippingToe_subcritical_witness",
+      "library": "GeomechanicsLimit",
+      "discipline": "geomechanics",
+      "difficulty": "landmark",
+      "proof_lines": 152,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_g_fiizea.lean:255:214: error: Tactic `aesop` failed, made no progress"
+      ],
+      "elapsed_sec": 4.868
+    },
+    {
+      "id": "p11/GeomechanicsLimit.dippingToe_assoc_exact",
+      "full_name": "GeomechanicsLimit.dippingToe_assoc_exact",
+      "library": "GeomechanicsLimit",
+      "discipline": "geomechanics",
+      "difficulty": "landmark",
+      "proof_lines": 197,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_a3fu7g3_.lean:422:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 9.071
+    },
+    {
+      "id": "p11/GeomechanicsLimit.cohesive_loaded_forbids_split_slip",
+      "full_name": "GeomechanicsLimit.cohesive_loaded_forbids_split_slip",
+      "library": "GeomechanicsLimit",
+      "discipline": "geomechanics",
+      "difficulty": "landmark",
+      "proof_lines": 124,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_p_bpmt8z.lean:812:214: error: Tactic `aesop` failed, made no progress"
+      ],
+      "elapsed_sec": 17.886
+    },
+    {
+      "id": "p11/GeomechanicsLimit.checkGeoLeafRat_sound",
+      "full_name": "GeomechanicsLimit.checkGeoLeafRat_sound",
+      "library": "GeomechanicsLimit",
+      "discipline": "geomechanics",
+      "difficulty": "landmark",
+      "proof_lines": 156,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_lpbm0osm.lean:978:194: error: unknown tactic",
+        "/tmp/structlean_eval_lpbm0osm.lean:977:33: error: unsolved goals"
+      ],
+      "elapsed_sec": 6.698
+    },
+    {
+      "id": "p12/CertifiedTrussOpt.buckling_conic_dual_lower_bound",
+      "full_name": "CertifiedTrussOpt.buckling_conic_dual_lower_bound",
+      "library": "CertifiedTrussOpt",
+      "discipline": "truss_optimization",
+      "difficulty": "advanced",
+      "proof_lines": 39,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_funmybsp.lean:246:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 3.973
+    },
+    {
+      "id": "p12/CertifiedTrussOpt.buckling_secant_dual_lower_bound",
+      "full_name": "CertifiedTrussOpt.buckling_secant_dual_lower_bound",
+      "library": "CertifiedTrussOpt",
+      "discipline": "truss_optimization",
+      "difficulty": "advanced",
+      "proof_lines": 38,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_4alonye4.lean:356:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 3.751
+    },
+    {
+      "id": "p12/CertifiedTrussOpt.euler_buckling_convex_envelope_tight",
+      "full_name": "CertifiedTrussOpt.euler_buckling_convex_envelope_tight",
+      "library": "CertifiedTrussOpt",
+      "discipline": "truss_optimization",
+      "difficulty": "advanced",
+      "proof_lines": 44,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_opb5bmus.lean:441:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 4.409
+    },
+    {
+      "id": "p12/CertifiedTrussOpt.kirsch_interior_strict_lower_bound",
+      "full_name": "CertifiedTrussOpt.kirsch_interior_strict_lower_bound",
+      "library": "CertifiedTrussOpt",
+      "discipline": "truss_optimization",
+      "difficulty": "advanced",
+      "proof_lines": 53,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_f5kuzb9a.lean:171:214: error: Tactic `aesop` failed, made no progress"
+      ],
+      "elapsed_sec": 3.342
+    },
+    {
+      "id": "p12/CertifiedTrussOpt.checkTrussLeafRat_sound",
+      "full_name": "CertifiedTrussOpt.checkTrussLeafRat_sound",
+      "library": "CertifiedTrussOpt",
+      "discipline": "truss_optimization",
+      "difficulty": "landmark",
+      "proof_lines": 202,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_qo3246mm.lean:398:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 4.43
+    },
+    {
+      "id": "p12/CertifiedTrussOpt.checkKirschCertRat_sound",
+      "full_name": "CertifiedTrussOpt.checkKirschCertRat_sound",
+      "library": "CertifiedTrussOpt",
+      "discipline": "truss_optimization",
+      "difficulty": "landmark",
+      "proof_lines": 173,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_11x3jtnl.lean:826:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 12.219
+    },
+    {
+      "id": "p13/TensegrityCables.maxwell_load_path_identity",
+      "full_name": "TensegrityCables.maxwell_load_path_identity",
+      "library": "TensegrityCables",
+      "discipline": "tensegrity_cables",
+      "difficulty": "advanced",
+      "proof_lines": 30,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_jelgbyeh.lean:296:214: error: Tactic `aesop` failed, made no progress"
+      ],
+      "elapsed_sec": 3.44
+    },
+    {
+      "id": "p13/TensegrityCables.exact_kernel_dimension_from_ldlt",
+      "full_name": "TensegrityCables.exact_kernel_dimension_from_ldlt",
+      "library": "TensegrityCables",
+      "discipline": "tensegrity_cables",
+      "difficulty": "advanced",
+      "proof_lines": 45,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_nkuxac0g.lean:430:214: error: Tactic `aesop` failed, made no progress"
+      ],
+      "elapsed_sec": 3.756
+    },
+    {
+      "id": "p13/TensegrityCables.connelly_affine_rigidity",
+      "full_name": "TensegrityCables.connelly_affine_rigidity",
+      "library": "TensegrityCables",
+      "discipline": "tensegrity_cables",
+      "difficulty": "advanced",
+      "proof_lines": 51,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_tq0z5qoj.lean:502:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 3.929
+    },
+    {
+      "id": "p13/TensegrityCables.no_conic_at_infinity_implies_isometry",
+      "full_name": "TensegrityCables.no_conic_at_infinity_implies_isometry",
+      "library": "TensegrityCables",
+      "discipline": "tensegrity_cables",
+      "difficulty": "landmark",
+      "proof_lines": 146,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_k35xfqp6.lean:579:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 3.901
+    },
+    {
+      "id": "p13/TensegrityCables.unilateral_elastic_tensegrity_strict_global_minimum",
+      "full_name": "TensegrityCables.unilateral_elastic_tensegrity_strict_global_minimum",
+      "library": "TensegrityCables",
+      "discipline": "tensegrity_cables",
+      "difficulty": "advanced",
+      "proof_lines": 80,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_252ztrlw.lean:938:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 5.359
+    },
+    {
+      "id": "p13/TensegrityCables.anchored_tensegrity_global_uniqueness",
+      "full_name": "TensegrityCables.anchored_tensegrity_global_uniqueness",
+      "library": "TensegrityCables",
+      "discipline": "tensegrity_cables",
+      "difficulty": "landmark",
+      "proof_lines": 137,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_74d2yu_q.lean:1049:214: error: Tactic `aesop` failed, made no progress"
+      ],
+      "elapsed_sec": 5.482
+    },
+    {
+      "id": "p13/TensegrityCables.hasDerivAt_half_sq_max_zero",
+      "full_name": "TensegrityCables.hasDerivAt_half_sq_max_zero",
+      "library": "TensegrityCables",
+      "discipline": "tensegrity_cables",
+      "difficulty": "advanced",
+      "proof_lines": 39,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_aw17st1u.lean:60:214: error: Tactic `aesop` failed, made no progress"
+      ],
+      "elapsed_sec": 2.799
+    },
+    {
+      "id": "p13/TensegrityCables.cable_rupture_viscous_lower_bound",
+      "full_name": "TensegrityCables.cable_rupture_viscous_lower_bound",
+      "library": "TensegrityCables",
+      "discipline": "tensegrity_cables",
+      "difficulty": "advanced",
+      "proof_lines": 46,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_01ueibo2.lean:338:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 3.602
+    },
+    {
+      "id": "p13/TensegrityCables.cable_snapback_rebound_tension_bound",
+      "full_name": "TensegrityCables.cable_snapback_rebound_tension_bound",
+      "library": "TensegrityCables",
+      "discipline": "tensegrity_cables",
+      "difficulty": "advanced",
+      "proof_lines": 30,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_lyscr7ch.lean:552:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 4.399
+    },
+    {
+      "id": "p13/TensegrityCables.single_cable_snapback_daf_bound",
+      "full_name": "TensegrityCables.single_cable_snapback_daf_bound",
+      "library": "TensegrityCables",
+      "discipline": "tensegrity_cables",
+      "difficulty": "landmark",
+      "proof_lines": 95,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_iwp6ds7m.lean:605:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 4.685
+    },
+    {
+      "id": "p13/TensegrityCables.checkFreeSuperstabilityRat_sound",
+      "full_name": "TensegrityCables.checkFreeSuperstabilityRat_sound",
+      "library": "TensegrityCables",
+      "discipline": "tensegrity_cables",
+      "difficulty": "advanced",
+      "proof_lines": 82,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_3x6bl5de.lean:284:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 3.532
+    },
+    {
+      "id": "p13/TensegrityCables.checkAnchoredTensegrityRat_sound",
+      "full_name": "TensegrityCables.checkAnchoredTensegrityRat_sound",
+      "library": "TensegrityCables",
+      "discipline": "tensegrity_cables",
+      "difficulty": "advanced",
+      "proof_lines": 51,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_1bzwbbra.lean:381:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 4.433
+    },
+    {
+      "id": "p08/ContinuumFEM.mesh_equilibrated_virtual_work",
+      "full_name": "ContinuumFEM.mesh_equilibrated_virtual_work",
+      "library": "ContinuumFEM",
+      "discipline": "continuum_fem",
+      "difficulty": "advanced",
+      "proof_lines": 79,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_4cmouidc.lean:707:214: error: Tactic `aesop` failed, made no progress"
+      ],
+      "elapsed_sec": 5.474
+    },
+    {
+      "id": "p08/ContinuumFEM.checkComplianceRat_sound",
+      "full_name": "ContinuumFEM.checkComplianceRat_sound",
+      "library": "ContinuumFEM",
+      "discipline": "continuum_fem",
+      "difficulty": "advanced",
+      "proof_lines": 38,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_47ur7uub.lean:463:214: error: Tactic `aesop` failed, made no progress"
+      ],
+      "elapsed_sec": 3.4
+    },
+    {
+      "id": "p08/ContinuumFEM.checkEquilibriumRat_sound",
+      "full_name": "ContinuumFEM.checkEquilibriumRat_sound",
+      "library": "ContinuumFEM",
+      "discipline": "continuum_fem",
+      "difficulty": "landmark",
+      "proof_lines": 151,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_jxf7mhs5.lean:762:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 4.7
+    },
+    {
+      "id": "p08/ContinuumFEM.checkEnergyBoundsRat_sound",
+      "full_name": "ContinuumFEM.checkEnergyBoundsRat_sound",
+      "library": "ContinuumFEM",
+      "discipline": "continuum_fem",
+      "difficulty": "advanced",
+      "proof_lines": 42,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_5ceg8i2o.lean:1015:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 5.131
+    },
+    {
+      "id": "p08/ContinuumFEM.continuum_1d_exact_prager_synge",
+      "full_name": "ContinuumFEM.continuum_1d_exact_prager_synge",
+      "library": "ContinuumFEM",
+      "discipline": "continuum_fem",
+      "difficulty": "landmark",
+      "proof_lines": 138,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_k0qzvfci.lean:421:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 5.487
+    },
+    {
+      "id": "p08/ContinuumFEM.compliance3d_ldlt_pd",
+      "full_name": "ContinuumFEM.compliance3d_ldlt_pd",
+      "library": "ContinuumFEM",
+      "discipline": "continuum_fem",
+      "difficulty": "advanced",
+      "proof_lines": 35,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_yfhuz3zc.lean:136:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 2.798
+    },
+    {
+      "id": "p08/ContinuumFEM.mesh3d_interelement_traction_cancellation",
+      "full_name": "ContinuumFEM.mesh3d_interelement_traction_cancellation",
+      "library": "ContinuumFEM",
+      "discipline": "continuum_fem",
+      "difficulty": "advanced",
+      "proof_lines": 76,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_1mjrg4f1.lean:697:214: error: Tactic `aesop` failed, made no progress"
+      ],
+      "elapsed_sec": 11.462
+    },
+    {
+      "id": "p08/ContinuumFEM.mesh3d_equilibrated_virtual_work",
+      "full_name": "ContinuumFEM.mesh3d_equilibrated_virtual_work",
+      "library": "ContinuumFEM",
+      "discipline": "continuum_fem",
+      "difficulty": "landmark",
+      "proof_lines": 169,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_6snx3j5y.lean:783:214: error: Tactic `aesop` failed, made no progress"
+      ],
+      "elapsed_sec": 11.305
+    },
+    {
+      "id": "p08/ContinuumFEM.compEnergiesFast2D_sound",
+      "full_name": "ContinuumFEM.compEnergiesFast2D_sound",
+      "library": "ContinuumFEM",
+      "discipline": "continuum_fem",
+      "difficulty": "landmark",
+      "proof_lines": 403,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_xuo55_kp.lean:1030:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 12.361
+    },
+    {
+      "id": "p08/ContinuumFEM.checkFEMFast2D_sound",
+      "full_name": "ContinuumFEM.checkFEMFast2D_sound",
+      "library": "ContinuumFEM",
+      "discipline": "continuum_fem",
+      "difficulty": "landmark",
+      "proof_lines": 223,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_bx_2r1gm.lean:1468:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 28.844
+    },
+    {
+      "id": "p08/ContinuumFEM.compEnergiesFast3D_sound",
+      "full_name": "ContinuumFEM.compEnergiesFast3D_sound",
+      "library": "ContinuumFEM",
+      "discipline": "continuum_fem",
+      "difficulty": "landmark",
+      "proof_lines": 515,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_hmgb_c_t.lean:2552:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 51.829
+    },
+    {
+      "id": "p08/ContinuumFEM.checkFEMFast3D_sound",
+      "full_name": "ContinuumFEM.checkFEMFast3D_sound",
+      "library": "ContinuumFEM",
+      "discipline": "continuum_fem",
+      "difficulty": "landmark",
+      "proof_lines": 220,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_5f5lcyi_.lean:3101:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 94.779
+    },
+    {
+      "id": "p08/ContinuumFEM.mesh3d_p2_equilibrated_virtual_work",
+      "full_name": "ContinuumFEM.mesh3d_p2_equilibrated_virtual_work",
+      "library": "ContinuumFEM",
+      "discipline": "continuum_fem",
+      "difficulty": "advanced",
+      "proof_lines": 117,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_kgnuod6y.lean:613:214: error: Tactic `aesop` failed, made no progress"
+      ],
+      "elapsed_sec": 10.343
+    },
+    {
+      "id": "p08/ContinuumFEM.checkValidFaceIncidenceHybrid3D_sound",
+      "full_name": "ContinuumFEM.checkValidFaceIncidenceHybrid3D_sound",
+      "library": "ContinuumFEM",
+      "discipline": "continuum_fem",
+      "difficulty": "landmark",
+      "proof_lines": 156,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_82iz532t.lean:965:214: error: Tactic `aesop` failed, made no progress"
+      ],
+      "elapsed_sec": 5.904
+    },
+    {
+      "id": "p08/ContinuumFEM.compEnergiesHybrid3D_sound",
+      "full_name": "ContinuumFEM.compEnergiesHybrid3D_sound",
+      "library": "ContinuumFEM",
+      "discipline": "continuum_fem",
+      "difficulty": "landmark",
+      "proof_lines": 433,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_dhbdg5e8.lean:1141:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 27.792
+    },
+    {
+      "id": "p08/ContinuumFEM.checkFEM3DP2Hybrid_sound",
+      "full_name": "ContinuumFEM.checkFEM3DP2Hybrid_sound",
+      "library": "ContinuumFEM",
+      "discipline": "continuum_fem",
+      "difficulty": "landmark",
+      "proof_lines": 216,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_xsa8vu92.lean:1723:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 34.459
+    },
+    {
+      "id": "p08/ContinuumFEM.checkLimitCert2DRat_sound",
+      "full_name": "ContinuumFEM.checkLimitCert2DRat_sound",
+      "library": "ContinuumFEM",
+      "discipline": "continuum_fem",
+      "difficulty": "landmark",
+      "proof_lines": 189,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_sdib4bvi.lean:680:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 13.336
+    },
+    {
+      "id": "p08/ContinuumFEM.checkLimitCert3DRat_sound",
+      "full_name": "ContinuumFEM.checkLimitCert3DRat_sound",
+      "library": "ContinuumFEM",
+      "discipline": "continuum_fem",
+      "difficulty": "landmark",
+      "proof_lines": 167,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_4_3oou0p.lean:1616:214: error: Tactic `aesop` failed, made no progress"
+      ],
+      "elapsed_sec": 16.926
+    },
+    {
+      "id": "p09/StochasticFragility.weighted_chi_square_exp_integrable",
+      "full_name": "StochasticFragility.weighted_chi_square_exp_integrable",
+      "library": "StochasticFragility",
+      "discipline": "stochastic_fragility",
+      "difficulty": "advanced",
+      "proof_lines": 30,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_iup4fby6.lean:213:214: error: Tactic `aesop` failed, made no progress"
+      ],
+      "elapsed_sec": 3.008
+    },
+    {
+      "id": "p09/StochasticFragility.neg_log_one_sub_div_mono",
+      "full_name": "StochasticFragility.neg_log_one_sub_div_mono",
+      "library": "StochasticFragility",
+      "discipline": "stochastic_fragility",
+      "difficulty": "advanced",
+      "proof_lines": 41,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_v0_mqw02.lean:252:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 3.338
+    },
+    {
+      "id": "p09/StochasticFragility.laurent_massart_quadratic_tail_bound",
+      "full_name": "StochasticFragility.laurent_massart_quadratic_tail_bound",
+      "library": "StochasticFragility",
+      "discipline": "stochastic_fragility",
+      "difficulty": "advanced",
+      "proof_lines": 84,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_jl89gsko.lean:288:214: error: Tactic `aesop` failed, made no progress"
+      ],
+      "elapsed_sec": 3.523
+    },
+    {
+      "id": "p09/StochasticFragility.spectral_bandwidth_bounds_1_to_m",
+      "full_name": "StochasticFragility.spectral_bandwidth_bounds_1_to_m",
+      "library": "StochasticFragility",
+      "discipline": "stochastic_fragility",
+      "difficulty": "advanced",
+      "proof_lines": 67,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_mrgzsk8m.lean:442:221: error: unsolved goals"
+      ],
+      "elapsed_sec": 5.779
+    }
+  ]
+}

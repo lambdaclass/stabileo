@@ -40,6 +40,14 @@ function model(over: Partial<FeatureSnapshot> = {}): FeatureSnapshot {
 const ids = (s: FeatureSnapshot, stamp: SolveStamp | null = null) => assessProject(s, stamp, s.analysisMode).changes.map((c) => c.id);
 
 describe('which registered changes concern a model', () => {
+  it('tells a concrete project that never stored its covers about the Table 20.5.1.3.1 defaults in a build with the sheets, and no project that stored its own', () => {
+    const frame = { elements: [member(1, 2, 'frame')] };
+    expect(ids(model(frame))).toContain('default-covers-table-20-5-1-3-1');
+    expect(ids(model({ footings: [[1, { nodeId: 1 }]] as never }))).toContain('default-covers-table-20-5-1-3-1');
+    expect(ids(model({ ...frame, designData: { covers: { beam: 0.025, column: 0.025, slab: 0.025, wall: 0.025, footing: 0.025 } } }))).not.toContain('default-covers-table-20-5-1-3-1');
+    expect(ids(model({ elements: [member(1, 1, 'frame')] }))).not.toContain('default-covers-table-20-5-1-3-1');
+  });
+
   it('known wrong result: #2491 only rechecks a partial spatial batch for load-carrying models with combinations', () => {
     const change = 'incomplete-all-loads-batch';
     const combinations = [{ id: 1, name: 'D', factors: [{ caseId: 1, factor: 1 }] }];
@@ -1369,6 +1377,11 @@ it('rechecks saved results for an explicit empty rigid-link mask in Basic and Pr
 
 it.each(['2d', '3d', 'pro'])('known wrong result: #2595 — the F.6 notice requires a steel channel in %s', analysisMode => {
   const id = 'f62-channel-minimum-modulus';
+  const steelI = { id: 1, shape: 'I' };
+  const nonSteelChannel = { id: 2, shape: 'C' };
+  const mixed = model({ analysisMode, sections: [[1, steelI], [2, nonSteelChannel]],
+    elements: [member(1, 1, 'frame'), member(2, 2, 'frame', { sectionId: 2 })] });
+  expect(ids(mixed)).not.toContain(id);
   for (const [shape, affected] of [['U', true], ['C', true], ['I', false], ['H', false]] as const) {
     const section = { id: 1, shape };
     const snapshot = model({ analysisMode, sections: [[1, section]], elements: [member(1, 1, 'frame')] });
@@ -1384,8 +1397,18 @@ it.each(['2d', '3d', 'pro'])('known wrong result: #2595 — a concrete channel a
   const sections: FeatureSnapshot['sections'] = [[iSection.id, iSection], [channel.id, channel]];
   const elements = [member(1, 1, 'frame'), member(2, 2, 'frame', { sectionId: 2 })];
   expect(ids(model({ analysisMode, sections, elements }))).not.toContain('f62-channel-minimum-modulus');
-  const steelChannel = [member(1, 1, 'frame'), member(2, 1, 'frame', { sectionId: 2 })];
-  expect(ids(model({ analysisMode, sections, elements: steelChannel }))).toContain('f62-channel-minimum-modulus');
+});
+
+it.each(['2d', '3d', 'pro'])('known wrong result: #2613 — a later steel section gets its own F.6 guidance in %s', analysisMode => {
+  for (const shape of ['I', 'H', 'C', 'U']) {
+    const channel = shape === 'C' || shape === 'U';
+    const id = channel ? 'f62-channel-minimum-modulus' : 'f62-ih-missing-properties';
+    const first = { id: 1, shape: channel ? 'I' : 'C' }, second = { id: 2, shape };
+    const sections: FeatureSnapshot['sections'] = [[1, first], [2, second]];
+    const elements = [member(1, 1, 'frame'), member(2, 1, 'frame', { sectionId: 2 })];
+    expect(ids(model({ analysisMode, sections, elements }))).toContain(id);
+    expect(ids(model({ analysisMode, sections, elements: [elements[0], member(2, 2, 'frame', { sectionId: 2 })] }))).not.toContain(id);
+  }
 });
 
 it('flags envelope publication only for saved definitions with contributors', () => {

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ferrariStrings } from './ferrari2025/strings';
+  import { ferrariCardCopy } from './ferrari2025/card';
   import { citation } from './catalogue';
   /**
    * /research: the experiments that run here first, then what is being built, then the
@@ -9,6 +9,7 @@
   import PublicLink from '../landing/PublicLink.svelte';
   import ResearchLink from './ResearchLink.svelte';
   import { isHttpUrl } from './urls';
+  import { researchLocales } from '../../lib/i18n/research-routes';
   import { cardTitle } from './card-title';
   import { cardHook } from './card-hook';
   import { summaryIn } from './catalogue-summaries';
@@ -16,23 +17,29 @@
   import { EXPERIMENTS, COMING_NEXT, SHOW_COMING_NEXT } from './experiments';
   import { rs, fieldName, statusName } from './i18n';
   import { publicI18n, tPublic } from '../../lib/i18n/store.svelte';
+  import { PORTFOLIO_DOI, SOURCE_URL, STABILEO_PAPERS, TRACKS, archiveUrl, inTrack, paperNumber, partitionCatalogue, type Track } from './stabileo-research';
+  import { stabileoResearchIn } from './stabileo-research-i18n';
 
   type Paper = (typeof catalog.papers)[number];
   const ORDER = ['published-figures-compared', 'numerically-validated', 'implementation-in-progress', 'reference-reproduced', 'proposed'];
   const papers: Paper[] = [...catalog.papers].sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status) || b.crossref.year - a.crossref.year);
   const byId = new Map(papers.map((p) => [p.id, p]));
   const run = EXPERIMENTS.map((e) => ({ e, p: byId.get(e.paperId)! })).filter((x) => x.p);
-  const catalogue = papers.filter((p) => !EXPERIMENTS.some((e) => e.paperId === p.id));
+  const { stabileoPapers, externalCatalogue } = partitionCatalogue(papers.filter((p) => !EXPERIMENTS.some((e) => e.paperId === p.id)));
 
-  const fields = [...new Set(catalogue.map((p) => p.area))];
-  const statuses = [...new Set(catalogue.map((p) => p.status))];
+  let track = $state<Track | null>(null);
+  const ownShown = $derived(inTrack(stabileoPapers, track));
+
+  const fields = [...new Set(externalCatalogue.map((p) => p.area))];
+  const statuses = [...new Set(externalCatalogue.map((p) => p.status))];
   let field = $state<string | null>(null);
   let status = $state<string | null>(null);
-  const shown = $derived(catalogue.filter((p) => (!field || p.area === field) && (!status || p.status === status)));
+  const shown = $derived(externalCatalogue.filter((p) => (!field || p.area === field) && (!status || p.status === status)));
   let thumbFailed = $state<Record<string, boolean>>({});
 
   const base = import.meta.env.BASE_URL;
   const s = $derived(rs());
+  const o = $derived(stabileoResearchIn(publicI18n.locale));
 </script>
 
 <section class="sec sec--ink rs-g">
@@ -49,6 +56,7 @@
     <h2 class="rs-g-h2">{s.runIt}</h2>
     <ul class="rs-g-run">
       {#each run as { e, p } (e.paperId)}
+        {@const languages = researchLocales(e.path)}
         <li class="rs-g-runcard">
           <ResearchLink to={e.path} class="rs-g-thumb" aria-label={cardTitle(e)}>
             {#if e.thumbnail && !thumbFailed[e.paperId]}
@@ -61,6 +69,9 @@
             <div class="rs-g-meta"><span>{fieldName(p.area)}</span><span class="rs-g-status rs-g-{p.status}">{statusName(p.status)}</span><span class="rs-g-status rs-g-interactive">{statusName('interactive')}</span></div>
             <h3><ResearchLink to={e.path}>{cardTitle(e)}</ResearchLink></h3>
             <p class="rs-g-hook">{cardHook(e)}</p>
+            {#if s.onlyEnglish && !languages.includes(publicI18n.locale)}
+              <p>{languages.length === 1 ? s.onlyEnglish : s.opensInEnglish}</p>
+            {/if}
             <p class="rs-g-by" lang="en">{p.crossref.title}. {citation(p)}.</p>
             <div class="rs-g-actions">
               <ResearchLink to={e.path} class="btn btn-primary btn-sm">{s.readRun}</ResearchLink>
@@ -81,6 +92,40 @@
         {/each}
       </ul>
     {/if}
+
+    <section id="stabileo-research" class="rs-g-own" aria-labelledby="stabileo-research-title">
+      <h2 class="rs-g-h2" id="stabileo-research-title">{o.title}</h2>
+      <p class="rs-g-own-lead">{o.lead}</p>
+      <div class="rs-g-actions">
+        <a class="btn btn-primary btn-sm" href="https://doi.org/{PORTFOLIO_DOI}" rel="noreferrer" target="_blank">{o.portfolio} · {"doi:"}{PORTFOLIO_DOI} ↗</a>
+        <a class="btn btn-ghost btn-sm" href={SOURCE_URL} rel="noreferrer" target="_blank">{o.source} ↗</a>
+      </div>
+      <div class="rs-g-filters">
+        <div role="group" aria-label={o.track}>
+          <span class="rs-g-flabel">{o.track}</span>
+          <button class:on={track === null} aria-pressed={track === null} onclick={() => (track = null)}>{s.all} ({stabileoPapers.length})</button>
+          {#each TRACKS as t (t)}<button class:on={track === t} aria-pressed={track === t} onclick={() => (track = t)}>{o.tracks[t]} ({inTrack(stabileoPapers, t).length})</button>{/each}
+        </div>
+      </div>
+      <ul class="rs-g-own-list">
+        {#each ownShown as p (p.id)}
+          {@const t = STABILEO_PAPERS[p.id].track}
+          {@const files = archiveUrl(p)}
+          <li class="rs-g-card rs-g-own-card" data-track={t}>
+            <span class="rs-g-own-no">{paperNumber(p.id)}</span>
+            <div>
+              <div class="rs-g-meta"><span class="rs-g-own-track rs-g-own-{t}">{o.tracks[t]}</span><span>{fieldName(p.area)} · {p.crossref.year}</span><span class="rs-g-status rs-g-{p.status}">{statusName(p.status)}</span></div>
+              <h3 lang="en">{p.crossref.title}</h3>
+              <p class="rs-g-by" lang="en">{citation(p)} · <a href="https://doi.org/{p.doi}" rel="noreferrer" target="_blank">{"doi:"}{p.doi}</a>{#if files} · <a href={files} rel="noreferrer" target="_blank" lang={publicI18n.locale}>{o.files} ↗</a>{/if}</p>
+              {#if p.summary && p.summary_source}
+                <p class="rs-g-sum">{summaryIn(p, publicI18n.locale)}</p>
+                <p class="rs-g-by">{s.summaryIntro} {s.sourceLabel[p.summary_source as keyof typeof s.sourceLabel] ?? ''}.</p>
+              {/if}
+            </div>
+          </li>
+        {/each}
+      </ul>
+    </section>
 
     <h2 class="rs-g-h2">{s.catalog}</h2>
     <div class="rs-g-filters">
@@ -110,7 +155,7 @@
               <p class="rs-g-by">{s.summaryIntro} {s.sourceLabel[p.summary_source as keyof typeof s.sourceLabel] ?? ''}.</p>
             {/if}
             {#if p.id === 'ferrari-2025'}
-              <p><PublicLink to="/research/stability/ferrari-sigmund-2025">{ferrariStrings().title}</PublicLink></p>
+              <p><PublicLink to="/research/stability/ferrari-sigmund-2025">{ferrariCardCopy().title}</PublicLink></p>
             {/if}
             {#if p.code.length}
               <p class="rs-g-by">{s.code}: {#each p.code as c, i (c.url)}{i ? ', ' : ''}{#if isHttpUrl(c.url)}<a href={c.url} rel="noreferrer" target="_blank">{c.url.replace('https://github.com/', '')}</a>{:else}{c.url}{/if} ({c.license === 'none' ? s.noLicence : c.license}){/each}</p>
@@ -316,6 +361,7 @@
   }
   .rs-g-filters button {
     min-height: 44px;
+    min-width: 44px;
     font: 13px var(--lp-sans);
     border: 1px solid var(--hair);
     background: transparent;
@@ -345,6 +391,52 @@
     font-weight: 500;
     line-height: 1.35;
     margin: 0.2rem 0;
+  }
+  .rs-g-own {
+    margin: 3rem 0 1rem;
+    padding: 1.5rem 1.25rem 0.75rem;
+    background: var(--card);
+    border: 1px solid var(--card-hair);
+    border-top: 3px solid var(--lp-accent);
+    border-radius: 6px;
+  }
+  .rs-g-own .rs-g-h2 {
+    margin-top: 0;
+  }
+  .rs-g-own-lead {
+    color: var(--fg);
+    font-size: 1rem;
+    max-width: 52rem;
+    margin: 0 0 0.5rem;
+  }
+  .rs-g-own .rs-g-actions {
+    margin: 0 0 1.25rem;
+  }
+  .rs-g-own .rs-g-actions :global(.btn) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.25;
+  }
+  .rs-g-own-list {
+    display: grid;
+  }
+  .rs-g-own-card {
+    grid-template-columns: 2rem minmax(0, 1fr);
+  }
+  .rs-g-own-card:last-child {
+    border-bottom: 0;
+  }
+  .rs-g-own-no {
+    font: 600 0.95rem/1.6 var(--lp-mono);
+    color: var(--lp-accent);
+  }
+  .rs-g-own-track {
+    border-left: 3px solid var(--fg-2);
+    padding-left: 0.4rem;
+    color: var(--fg);
+  }
+  .rs-g-own-math {
+    border-left-color: var(--lp-accent);
   }
   .rs-g-suggest {
     margin-top: 2rem;

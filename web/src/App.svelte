@@ -11,6 +11,8 @@
   import './lib/i18n/full-dictionaries';
   import { seedProStarterLibrary } from './lib/pro/pro-starter-library';
   import ProQuickEdit from './components/pro/ProQuickEdit.svelte';
+  import ProgressToasts from './components/ProgressToasts.svelte';
+  import type { Snippet } from 'svelte';
   import { is3DWorkspace } from './lib/utils/workspace';
   import { captureFigure } from './lib/export/figure';
   import { viewportCanvas } from './lib/utils/viewport-canvas';
@@ -20,6 +22,8 @@
   import { authStore } from './lib/store/auth.svelte';
   import { accounts } from './lib/features';
   import { hasLoadCarrying3D } from './lib/engine/solver-service';
+  import AdoptedReinforcementNotice from './components/AdoptedReinforcementNotice.svelte';
+  import ModelNoticeBoard from './components/notices/ModelNoticeBoard.svelte';
   import ContainmentBanner from './components/ContainmentBanner.svelte';
   import Viewport from './components/Viewport.svelte';
   import Viewport3D from './components/Viewport3D.svelte';
@@ -41,6 +45,7 @@
   import MaterialEditor from './components/MaterialEditor.svelte';
   import SectionEditor from './components/SectionEditor.svelte';
   import { modelStore, uiStore, resultsStore, dsmStepsStore, fmStepsStore, tabManager, historyStore } from './lib/store';
+  import { fitRequest, frameWhenDue } from './lib/store/fit-request.svelte';
   import { explainedSteps } from './lib/store/explained-steps.svelte';
   import { markEngineReady, markEngineFailed } from './lib/store/engine-status.svelte';
   import { EDIT_TOOLS } from './lib/store/ui.svelte';
@@ -62,7 +67,7 @@
   import ContactMenu from './components/ContactMenu.svelte';
   import {
     loadAutosave, clearAutosave,
-    loadWorkspaceFromLocalStorage, saveWorkspaceToLocalStorage, workspaceNeedsDetailing, restoreWorkspaceDetailing, snapshotHoldsWork,
+    loadWorkspaceFromLocalStorage, saveWorkspaceToLocalStorage, requestWorkspaceSave, workspaceNeedsDetailing, restoreWorkspaceDetailing, snapshotHoldsWork,
     downloadCanvasPNG, downloadDataUrlPNG, onProjectOpened, noteBasicSelfWeightRuleIfNeeded, adoptStoredProject,
     type DedalFile,
   } from './lib/store/file';
@@ -329,6 +334,11 @@
    */
   const camPicked = $derived(camActions.find((c) => c.id === camPickId) ?? camActions[0]);
 
+  $effect(() => {
+    const r = fitRequest.pending;
+    if (r) return frameWhenDue(r, () => window.dispatchEvent(new Event('stabileo-zoom-to-fit')));
+  });
+
   let sheetWasOpen = false;
   $effect(() => {
     /*
@@ -381,8 +391,9 @@
   import RebarWorkspace from './components/pro/design/RebarWorkspace.svelte';
   import DesignDesk from './components/pro/desk/DesignDesk.svelte';
   import { deskUi, deskLayout } from './lib/store/design-desk-ui.svelte';
-  import { isDesignTab, syncDeskWithTab, syncTabWithDesk } from './lib/pro/design-navigation';
-  import { askDesignForLink, enableDesignForLink, announceDesignOn } from './lib/store/design-presence';
+  import { syncDeskWithTab, syncTabWithDesk } from './lib/pro/design-navigation';
+  import { enableDesignForLink, announceDesignOn } from './lib/store/design-presence';
+  import { openProTabFromQuery } from './lib/pro/pro-tab-link';
   import { rebarWorkspace } from './lib/store/rebar-workspace.svelte';
   /** Design docks beside the viewer on a desktop PRO screen; elsewhere it is a full-screen sheet. */
   const deskDocked = $derived(uiStore.appMode === 'pro' && !uiStore.isMobile);
@@ -563,17 +574,6 @@
   }
 
   /**
-   * `?proTab=<id>` opens PRO on one of its tabs.
-   *
-   * The companion of `?inspect` for the other half of the application. A post
-   * about CIRSOC verification has to land the reader on the verification, and
-   * that lives in PRO's `design` tab rather than in Basic's section panel.
-   *
-   * NOT named `tab`: that parameter already carries the project tab's slug
-   * (see `replaceAppUrl`), and quietly overloading it would make a shared
-   * link rename someone's project.
-   */
-  /**
    * `?kin=1` opens the kinematic analysis panel.
    *
    * The third of the deep links a post can use, beside `?inspect` and
@@ -596,21 +596,6 @@
      * the example loader resolves, both are in place.
      */
     if (uiStore.appMode === 'basico' && !uiStore.isMobile) openBasicPanel('advanced', { toggle: false });
-  }
-
-  function openProTabFromUrl(params: URLSearchParams) {
-    const tab = params.get('proTab');
-    if (!tab) return;
-    // Mirrors the `ProTab` union in components/pro/ProPanel.svelte — a tab added
-    // there but not here makes `?proTab=` silently no-op for it.
-    const VALID = ['project', 'nodes', 'elements', 'shells', 'materials', 'sections', 'supports',
-      'specifications', 'constraints', 'loads', 'advanced', 'results', 'design', 'connections', 'diagnostics',
-      'settings', 'selection', 'steel', 'grid', 'generators', 'transform', 'edit', 'groups', 'code', 'view',
-      'otherCodes', 'designData', 'desk'];
-    if (!VALID.includes(tab)) return;
-    // A link to a place of design while design is off asks the reader; it turns nothing on.
-    if (isDesignTab(tab) && !uiStore.designInPro) { askDesignForLink(tab); return; }
-    uiStore.proActiveTab = tab;
   }
 
   /** `?mohr=plane|space&…` opens the Mohr circle function with the state the public tool encoded. */
@@ -1227,7 +1212,7 @@
           };
           tryFit(0);
           openInspectFromUrl(queryParams);
-          openProTabFromUrl(queryParams);
+          openProTabFromQuery(queryParams);
           openKinematicFromUrl(queryParams);
         }).catch((err) => {
           /*
@@ -1313,7 +1298,7 @@
     // finishes, because losing one of those to a 30 s window is losing the run.
     autosaveInterval = setInterval(() => {
       void requestAutosave('timer');
-      if (!uiStore.embedMode && !uiStore.viewerMode) saveWorkspaceToLocalStorage();
+      if (!uiStore.embedMode && !uiStore.viewerMode) requestWorkspaceSave();
     }, 30_000);
 
     // Mobile responsive: track window width
@@ -1657,6 +1642,7 @@
     window.addEventListener('mousemove', onMove);
     window.addEventListener('mouseup', onUp);
   }
+
 </script>
 
 <svelte:window onkeydown={handleProKeydown} onclick={handleProBarClickOutside} onpaste={handleProPaste} />
@@ -1974,6 +1960,8 @@
     {/if}
   {/if}
 
+  <AdoptedReinforcementNotice />
+
   {#if !uiStore.is3DWorkspace && uiStore.analysisPlane2D === undefined}
     <div class="saved-plane-choice" role="group" aria-label={t('svc.savedPlaneRequired')}>
       <span>{t('svc.savedPlaneRequired')}</span>
@@ -2012,7 +2000,7 @@
           canSolve={proPanelRef?.canSolve() ?? false}
           canReport={proPanelRef?.canReport() ?? false}
           isSolving={proPanelRef?.isSolving() ?? false}
-          errorCount={proPanelRef?.errorCount() ?? 0}
+          errorCount={proPanelRef?.errorCount() ?? null}
           proPanel={uiStore.proActiveTab}
           onOpenProject={() => { uiStore.proActiveTab = 'project'; uiStore.proPanelVisible = true; }}
         />
@@ -2217,15 +2205,20 @@
 
     <div class="main-area" bind:this={mainAreaEl}>
       <main class="viewport-container">
-        <ContainmentBanner preserveModel disposition={uiStore.is3DWorkspace ? resultsStore.knownIssues3D : resultsStore.knownIssues}>
-        {#key paintedTheme}
-        {#if !uiStore.is3DWorkspace}
-          <Viewport />
+        {#snippet viewport()}
+          {#key paintedTheme}
+          {#if !uiStore.is3DWorkspace}
+            <Viewport />
+          {:else}
+            <Viewport3D />
+          {/if}
+          {/key}
+        {/snippet}
+        {#if __PUBLIC_FEATURES__.proPlatesUnified}
+          <ModelNoticeBoard children={viewport} />
         {:else}
-          <Viewport3D />
+          <ContainmentBanner preserveModel disposition={uiStore.is3DWorkspace ? resultsStore.knownIssues3D : resultsStore.knownIssues} children={viewport} />
         {/if}
-        {/key}
-        </ContainmentBanner>
         {#if uiStore.appMode === 'pro' || uiStore.appMode === 'basico'}<PlacementHud />{/if}
         {#if uiStore.appMode === 'pro' && !uiStore.viewerMode}<ProDrawBar />{/if}
         {#if uiStore.appMode === 'basico' && !uiStore.isMobile && !uiStore.viewerMode}<ToolOptionsBar />{/if}
@@ -2352,8 +2345,10 @@
           <KeyboardShortcuts enabled={editorActive} />
         {/if}
       </main>
-      {#if !deskUi.open && !rebarWorkspace.open}
-        <OutdatedNotice audit={[...modelAuditFeatures(modelStore.model), ...(verificationStore.concrete.length ? ['rc-design' as const] : [])]} />
+      {#if !__PUBLIC_FEATURES__.proPlatesUnified}
+        {#if !deskUi.open && !rebarWorkspace.open}
+          <OutdatedNotice audit={[...modelAuditFeatures(modelStore.model), ...(verificationStore.concrete.length ? ['rc-design' as const] : [])]} />
+        {/if}
       {/if}
     </div>
 
@@ -2598,8 +2593,9 @@
 <RebarWorkspace />
 {#if !deskDocked}<DesignDesk />{/if}
 
-{#if uiStore.toasts.length > 0}
+{#snippet toastContainer(progress?: Snippet)}
   <div class="toast-container" class:toast-over-sheet={uiStore.isMobile && uiStore.appMode === 'basico' && basicPanel !== null}>
+    {@render progress?.()}
     {#each uiStore.toasts as toast (toast.id)}
       <div class="toast toast-{toast.type}">
         <span>{toast.message}</span>
@@ -2633,6 +2629,11 @@
       </div>
     {/each}
   </div>
+{/snippet}
+{#if __PUBLIC_FEATURES__.proPlatesUnified || __PUBLIC_FEATURES__.proRcSheets}
+  <ProgressToasts hasToasts={uiStore.toasts.length > 0} container={toastContainer} />
+{:else}
+  {#if uiStore.toasts.length > 0}{@render toastContainer()}{/if}
 {/if}
 
 {#if uiStore.liveCalcError}
@@ -2662,7 +2663,11 @@
   The re-check notice for a project last solved with an older version, and the banner that keeps
   its results marked stale until they are re-run (`lib/store/recheck.svelte.ts`).
 -->
-<RecheckNotice />
+{#if __PUBLIC_FEATURES__.proPlatesUnified}
+  <RecheckNotice hostedOnBoard />
+{:else}
+  <RecheckNotice />
+{/if}
 <WorkspaceSaveNotice />
 <ReproduceDialog />
 {#if __PUBLIC_FEATURES__.tools && mohrPanel.open}
@@ -3129,7 +3134,7 @@
   }
   .vb-close:hover { background: var(--st-surface-3); color: var(--st-text); }
   @media (min-width: 641px) {
-    .viewport-container :global(.containment-notice) {
+    .viewport-container :global(.containment-notice.published) {
       top: auto;
       bottom: 104px;
       left: 0;
@@ -3149,10 +3154,10 @@
       font-size: 0.72rem;
       pointer-events: auto;
     }
-    .viewport-container :global(.containment-notice.refused) { box-shadow: inset 3px 0 0 var(--st-danger, #e5484d), 0 8px 24px -10px rgba(0, 0, 0, 0.6); color: var(--st-text); }
-    .viewport-container :global(.containment-notice p) { flex: 1; min-width: 0; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .viewport-container :global(.containment-notice p + p) { display: none; }
-    .viewport-container :global(.containment-notice .cn-toggle) {
+    .viewport-container :global(.containment-notice.published.refused) { box-shadow: inset 3px 0 0 var(--st-danger, #e5484d), 0 8px 24px -10px rgba(0, 0, 0, 0.6); color: var(--st-text); }
+    .viewport-container :global(.containment-notice.published p) { flex: 1; min-width: 0; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .viewport-container :global(.containment-notice.published p + p) { display: none; }
+    .viewport-container :global(.containment-notice.published .cn-toggle) {
       display: block;
       order: 1;
       flex: none;
@@ -3164,10 +3169,10 @@
       font: inherit;
       cursor: pointer;
     }
-    .viewport-container :global(.containment-notice.open) { display: block; max-height: 40vh; overflow-y: auto; padding: 8px 12px; }
-    .viewport-container :global(.containment-notice.open p) { white-space: normal; margin: 4px 0; }
-    .viewport-container :global(.containment-notice.open p + p) { display: block; }
-    .viewport-container :global(.containment-notice.open .cn-toggle) { float: right; margin: 0 0 4px 8px; }
+    .viewport-container :global(.containment-notice.published.open) { display: block; max-height: 40vh; overflow-y: auto; padding: 8px 12px; }
+    .viewport-container :global(.containment-notice.published.open p) { white-space: normal; margin: 4px 0; }
+    .viewport-container :global(.containment-notice.published.open p + p) { display: block; }
+    .viewport-container :global(.containment-notice.published.open .cn-toggle) { float: right; margin: 0 0 4px 8px; }
   }
   /* The positioned ancestor the panel measures `top: 100%` from. Without it the panel lands
      one whole app-body below the window — see the note beside the button. */

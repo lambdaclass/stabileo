@@ -60,7 +60,7 @@ import { readFileSync, existsSync, statSync, rmSync, readdirSync } from 'node:fs
 import { resolve, join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { searchMetadataSuite } from './search-metadata';
-import { sharedBuild, SHARED_PRERENDERED_BUILD } from '../../utils/__tests__/shared-build';
+import { sharedBuild, SHARED_PRERENDERED_BUILD, viteBuild } from '../../utils/__tests__/shared-build';
 import catalog from '../../../../../research/papers.json';
 import { EXPERIMENTS } from '../../../components/research/experiments';
 import { RESEARCH_GALLERY, RESEARCH_PAPER_PATHS, researchLastReview } from '../../../components/research/locales';
@@ -146,11 +146,7 @@ function fileServedWithoutRedirect(pathname: string): string | null {
 describe('every published URL is served, not redirected', () => {
   beforeAll(async () => {
     if (SHARED) return;
-    await execFileAsync(
-      'npx',
-      ['vite', 'build', '--outDir', OUT, '--emptyOutDir', '--logLevel', 'error'],
-      { cwd: WEB_ROOT, timeout: 300_000, maxBuffer: 32 * 1024 * 1024 },
-    );
+    await viteBuild(OUT, { timeout: 300_000 });
     // The sitemap and the prerendered pages both come from this step, and
     // PRERENDER_OUT keeps it off the developer's own dist/.
     await execFileAsync('npx', ['tsx', 'scripts/prerender.ts'], {
@@ -307,7 +303,7 @@ describe('every published URL is served, not redirected', () => {
     const prerendered = (page: string) => page.match(/<div id="prerender">([\s\S]*)<div id="app">/)?.[1] ?? '';
     const text = (s: string) => s.replace(/<(script|style|svg)[\s\S]*?<\/\1>/g, '').replace(/<[^>]+>/g, '\n').replace(/&[a-z#0-9]+;/g, ' ');
     // A Chinese character fills the width of two Latin letters, so a Chinese line counts it twice.
-    const lines = (s: string) => text(s).split('\n').map((l) => l.trim()).filter((l) => l.length + (l.match(/\p{Script=Han}/gu)?.length ?? 0) >= 30 && /[a-z]{3}|\p{Script=Han}{3}/u.test(l));
+    const lines = (s: string) => text(s).split('\n').map((l) => l.trim()).filter((l) => l.length + (l.match(/\p{Script=Han}/gu)?.length ?? 0) >= 30 && /\p{Ll}{3}|\p{Script=Han}{3}|\p{Script=Hiragana}{3}|\p{Script=Katakana}{3}|\p{Script=Hangul}{3}/u.test(l));
     const title = (page: string) => page.match(/<title>([^<]*)<\/title>/)?.[1] ?? '';
 
     it('lists every published research page in the sitemap, dated by its latest review', () => {

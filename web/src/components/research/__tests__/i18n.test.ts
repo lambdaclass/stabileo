@@ -5,7 +5,7 @@ import { strings as shells } from '../shell1985/i18n';
 import { numbers } from './localized-numbers';
 import { expect, it } from 'vitest';
 import { publicI18n, setLocale } from '../../../lib/i18n/store.svelte';
-import { rs } from '../i18n';
+import { RESEARCH_DICTIONARIES, rs } from '../i18n';
 import { topoptStrings } from '../andreassen2011/i18n';
 import { PUBLIC_LOCALES } from '../../../lib/i18n/offered';
 
@@ -29,7 +29,7 @@ it('preserves numeric values and interpolation tokens in research translations',
   try {
     setLocale('en');
     const english = rs();
-    for (const locale of ['es', 'pt', 'hu', 'it', 'zh']) {
+    for (const locale of ['es', 'pt', 'hu', 'it', 'zh', 'nl', 'ru']) {
       setLocale(locale);
       const translated = rs();
       expect(translated.paperOverview).not.toBe(english.paperOverview);
@@ -71,14 +71,14 @@ it('formats numbers in every public locale', async () => {
   } finally { setLocale(original); }
 });
 
-it.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh'])(
+it.each(PUBLIC_LOCALES)(
   'known wrong result: #2595 — the %s fracture history retains earlier peaks and admits a larger one',
   locale => {
     const original = publicI18n.locale;
     try {
       setLocale(locale);
       expect(publicI18n.locale).toBe(locale);
-      expect(rs().hybridModel).toMatch(/Hₙ = max\(Hₙ₋₁, ψₙ\).*H₀ = 0/);
+      expect(rs().hybridModel).toMatch(/Hₙ = max\(Hₙ₋₁, ψₙ⁺\).*H₀ = 0/);
     } finally {
       setLocale(original);
     }
@@ -135,4 +135,10 @@ it('preserves the leading sign on an even negative superscript power', () => {
 
 it('distinguishes subtraction from addition in the stiffness formula', () => {
   expect(numbers('1 − 10⁻⁹', 'en')).not.toEqual(numbers('1 + 10⁻⁹', 'en'));
+});
+
+it.each(['es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru'])('%s tells the gallery reader when a card opens in English', locale => {
+  const dictionary = RESEARCH_DICTIONARIES[locale];
+  expect(dictionary.onlyEnglish).not.toBe('');
+  expect(dictionary.opensInEnglish).not.toBe('');
 });

@@ -1,0 +1,3 @@
+# Height range for the Eurocode empirical period
+
+EN 1998-1 §4.3.3.2.2(3) limits expression (4.6) to buildings up to 40 m from the foundation or rigid basement. The Eurocode load generator previously warned above that limit and continued to generate inertia forces. It also measured height to the highest level with participating mass. It now measures to the top building level and requires an independently determined period above the limit. Reopen the seismic load generator, supply the period and regenerate the cases before relying on their forces. [EN 1998-1:2004, §4.3.3.2.2](https://www.phd.eng.br/wp-content/uploads/2015/02/en.1998.1.2004.pdf)

@@ -47,3 +47,18 @@ describe('the public pages use public dictionary keys only', () => {
     expect(outside).toEqual([]);
   });
 });
+
+describe('the public dictionary carries only what renders before the application', () => {
+  const isPublic = (key: string) => PUBLIC_KEY_PREFIXES.some((p) => key.startsWith(p));
+
+  it('keeps only the tab name the stores read at module evaluation', () => {
+    const tabKeys = Object.keys(en).filter((k) => k.startsWith('tabBar.'));
+    expect(tabKeys.length).toBeGreaterThan(1);
+    expect(tabKeys.filter(isPublic)).toEqual(['tabBar.newStructure']);
+  });
+
+  it('names every narrowed entry as an existing key, so it cannot widen to a namespace', () => {
+    const exact = PUBLIC_KEY_PREFIXES.filter((p) => !p.endsWith('.'));
+    for (const entry of exact) expect(Object.keys(en).filter((k) => k.startsWith(entry))).toEqual([entry]);
+  });
+});

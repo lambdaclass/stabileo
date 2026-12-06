@@ -32,7 +32,7 @@ solver, results in the real viewer. (Phase 2; see §4.)
 
 | Status | Evidence required (checked by CI from the experiment's files) |
 |---|---|
-| Proposed | A verified catalog entry (Crossref metadata, checked code licence) |
+| Proposed | A verified catalog entry (Crossref or DataCite metadata, checked code licence) |
 | Reference reproduced | The authors' code ran unmodified; its outputs are stored with versions and checksums |
 | Implementation in progress | Our code exists; checks not yet complete |
 | Numerically validated | Our results match the reference within documented tolerances, all checks green |

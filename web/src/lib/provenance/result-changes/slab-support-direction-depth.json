@@ -1,0 +1,51 @@
+{
+  "id": "slab-support-direction-depth",
+  "date": "2026-11-29",
+  "prs": [
+    2670
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "concreteBarSchedule"
+    ]
+  },
+  "title": {
+    "en": "Slab span and minimum depth",
+    "es": "Luz y espesor mínimo de losas",
+    "pt": "Vão e espessura mínima de lajes",
+    "de": "Plattenspannweite und Mindestdicke",
+    "fr": "Portée et épaisseur minimale des dalles",
+    "tr": "Döşeme açıklığı ve en küçük kalınlık",
+    "zh": "板的跨度和最小厚度",
+    "hu": "Lemezfesztáv és legkisebb vastagság",
+    "ar": "بحر البلاطة وسماكتها الدنيا",
+    "hi": "स्लैब का स्पैन और न्यूनतम मोटाई",
+    "id": "Bentang dan tebal minimum pelat",
+    "it": "Luce e spessore minimo delle solette",
+    "ja": "スラブのスパンと最小厚さ",
+    "ko": "슬래브 경간과 최소 두께",
+    "ru": "Пролёт и минимальная толщина плиты"
+  },
+  "explanation": {
+    "en": "Verify the slab depth using the supported edges and check the thickness increase at discontinuous edges. Check the actual supported length on each edge.",
+    "es": "Compruebe el espesor según los bordes apoyados y el aumento en bordes discontinuos. Compruebe la longitud realmente apoyada en cada borde.",
+    "pt": "Confira a espessura segundo as bordas apoiadas e o acréscimo nas bordas descontínuas. Confira o comprimento realmente apoiado em cada borda.",
+    "de": "Plattendicke anhand der gelagerten Ränder und Zuschlag an unstetigen Rändern prüfen. Prüfen Sie die tatsächlich gestützte Länge jeder Kante.",
+    "fr": "Vérifiez l’épaisseur selon les bords appuyés et la majoration aux bords discontinus. Vérifiez la longueur réellement appuyée sur chaque bord.",
+    "tr": "Kalınlığı mesnetli kenarlara göre ve süreksiz kenarlardaki artışla kontrol edin. Her kenarda gerçekten desteklenen uzunluğu kontrol edin.",
+    "zh": "按支承边复核板厚，并检查不连续边的厚度增加值。 请核对每边实际支承长度。",
+    "hu": "Ellenőrizze a vastagságot a megtámasztott szélek és a megszakadó szélek növekménye alapján. Ellenőrizze az élek ténylegesen megtámasztott hosszát.",
+    "ar": "تحقق من السماكة وفق الحواف المسندة ومن الزيادة عند الحواف غير المستمرة. تحقق من الطول المسنود فعليا على كل حافة.",
+    "hi": "समर्थित किनारों के अनुसार मोटाई और असतत किनारों पर उसकी वृद्धि जाँचें। हर किनारे की वास्तविक समर्थित लंबाई जाँचें।",
+    "id": "Periksa tebal berdasarkan tepi yang ditumpu serta penambahan pada tepi tak menerus. Periksa panjang yang benar-benar ditumpu pada tiap tepi.",
+    "it": "Verificare lo spessore in base ai bordi appoggiati e la maggiorazione ai bordi discontinui. Verificare la lunghezza effettivamente sostenuta di ogni bordo.",
+    "ja": "支持辺に応じた板厚と不連続辺での割増しを確認してください。 各辺で実際に支持される長さを確認してください。",
+    "ko": "지지 변을 기준으로 두께를 확인하고 불연속 변의 할증을 검토하세요. 각 변의 실제 지지 길이를 확인하세요.",
+    "ru": "Проверьте толщину по опёртым краям и её увеличение у непрерывно не опёртых кромок. Проверьте фактическую длину опирания каждой грани."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-slab-support-direction-depth.md",
+    "heading": "Slab span and minimum depth"
+  }
+}

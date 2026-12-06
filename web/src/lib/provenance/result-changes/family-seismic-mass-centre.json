@@ -1,0 +1,39 @@
+{
+  "id": "family-seismic-mass-centre",
+  "date": "2026-11-29",
+  "prs": [
+    2670
+  ],
+  "area": "loads",
+  "when": {
+    "any": [
+      "familySeismicMassCentre"
+    ]
+  },
+  "title": {
+    "en": "Earthquake forces at the storey mass centre",
+    "es": "Fuerzas sísmicas en el centro de masa del piso",
+    "pt": "Forças sísmicas no centro de massa do pavimento",
+    "de": "Erdbebenkräfte am Geschossmassenschwerpunkt",
+    "fr": "Forces sismiques au centre de masse de l’étage",
+    "tr": "Kat kütle merkezinde deprem kuvvetleri",
+    "hu": "Földrengési erők a szint tömegközéppontjában",
+    "it": "Forze sismiche nel baricentro delle masse di piano",
+    "zh": "地震力作用于楼层质心"
+  },
+  "explanation": {
+    "en": "Regenerate ASCE, EN and Turkish static earthquake cases. Review the positions of permanent equipment and stated point masses, including orthogonal loading and both accidental eccentricities.",
+    "es": "Regenere los casos sísmicos estáticos ASCE, EN y turcos. Revise las posiciones de equipos permanentes y masas puntuales, las componentes ortogonales y ambas excentricidades accidentales.",
+    "pt": "Gere novamente os casos sísmicos estáticos ASCE, EN e turcos. Revise os equipamentos permanentes, as massas pontuais, as componentes ortogonais e ambas as excentricidades acidentais.",
+    "de": "Statische Erdbebenlastfälle nach ASCE, EN und türkischer Norm neu erzeugen. Fest installierte Geräte, Punktmassen, orthogonale Lasten und beide zufälligen Ausmitten prüfen.",
+    "fr": "Régénérez les cas sismiques statiques ASCE, EN et turcs. Vérifiez les équipements fixes, les masses ponctuelles, les composantes orthogonales et les deux excentricités accidentelles.",
+    "tr": "ASCE, EN ve Türk yönetmeliği statik deprem yüklerini yeniden oluşturun. Sabit ekipman ve noktasal kütle konumlarını, dik doğrultudaki yükleri ve her iki tesadüfi dışmerkezliği kontrol edin.",
+    "hu": "Generálja újra az ASCE, az EN és a török szabvány szerinti statikus földrengési tehereseteket. Ellenőrizze a berendezések és ponttömegek helyét, a merőleges terheket és mindkét véletlen külpontosságot.",
+    "it": "Rigenerare i casi sismici statici ASCE, EN e turchi. Rivedere le posizioni delle attrezzature permanenti e delle masse puntuali dichiarate, incluso il carico ortogonale ed entrambe le eccentricità accidentali.",
+    "zh": "请重新生成 ASCE、EN 和土耳其规范的静力地震工况。核查固定设备及集中质量的位置、正交荷载分量和两个方向的偶然偏心。"
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-family-seismic-mass-centre.md",
+    "heading": "Earthquake forces at the storey mass centre"
+  }
+}
