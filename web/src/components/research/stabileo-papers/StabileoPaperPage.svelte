@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import catalog from '../../../../../research/papers.json';
   import { publicI18n } from '../../../lib/i18n/store.svelte';
   import { STABILEO_PAPER_PAGES, stabileoPaperPath } from '../../../lib/research/stabileo-paper-pages';
@@ -11,7 +12,7 @@
   import { paperLocale, type StabileoPaper } from './types';
   import { paperUi } from './ui';
 
-  let { paper }: { paper: StabileoPaper } = $props();
+  let { paper, explorer }: { paper: StabileoPaper; explorer?: Snippet } = $props();
 
   const OVERVIEW = '/blog/nineteen-papers-verified-structural-engineering';
   const entry = $derived(catalog.papers.find((p) => p.id === paper.paperId)!);
@@ -20,6 +21,7 @@
   const t = $derived(paperUi[locale]);
   const c = $derived(paper.copy[locale]);
   const track = $derived(stabileoResearchIn(locale).tracks[STABILEO_PAPERS[paper.paperId].track]);
+  const working = $derived(!!STABILEO_PAPERS[paper.paperId].working);
   const cite = $derived(bibtex(entry));
   const pages = STABILEO_PAPER_PAGES.map(([n]) => n);
   const at = $derived(pages.indexOf(number));
@@ -62,6 +64,8 @@
       <span class="sp-badge">{t.license}</span>
     </p>
 
+    {#if working}<p class="sp-working" role="note"><strong>{t.workingLabel}</strong> {t.workingNote}</p>{/if}
+
     <h1>{c.headline}</h1>
     <p class="sp-summary">{c.summary}</p>
     <p class="sp-official">
@@ -87,6 +91,14 @@
     <div class="sp-prose">
       {#each c.idea as paragraph (paragraph)}<p>{paragraph}</p>{/each}
     </div>
+
+    {#if explorer}
+      <section class="sp-explorer-wrap" aria-labelledby="sp-explore">
+        <h2 id="sp-explore">{t.explore}</h2>
+        <p class="sp-explore-note">{t.exploreNote}</p>
+        {@render explorer()}
+      </section>
+    {/if}
 
     <h2>{t.findings}</h2>
     <ul class="sp-findings">
@@ -188,6 +200,23 @@
     border-radius: 3px;
     padding: 0 0.4rem;
   }
+  .sp-working {
+    max-width: 46rem;
+    margin: 0 0 1rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--lp-accent);
+    border-left-width: 4px;
+    border-radius: 6px;
+    background: var(--lp-accent-dim);
+    font-size: 0.95rem;
+    line-height: 1.5;
+  }
+  .sp-working strong {
+    color: var(--accent-text);
+  }
+  .sp-explorer-wrap {
+    margin-top: 2rem;
+  }
   h1 {
     font-family: var(--lp-display);
     font-size: clamp(2rem, 4.5vw, 3rem);
@@ -270,6 +299,218 @@
   }
   .sp-prose p {
     margin: 0 0 1rem;
+  }
+  .sp-explore-note {
+    max-width: 44rem;
+    margin: 0 0 1rem;
+    color: var(--fg-2);
+    font-size: 0.95rem;
+  }
+  .sp-explorer-wrap :global(.ex) {
+    display: grid;
+    gap: 1rem;
+    padding: 1rem;
+    background: var(--card);
+    border: 1px solid var(--card-hair);
+    border-radius: 6px;
+  }
+  .sp-explorer-wrap :global(.ex-controls) {
+    display: grid;
+    gap: 0.75rem 1.5rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  }
+  .sp-explorer-wrap :global(.ex-control) {
+    display: grid;
+    align-content: start;
+    gap: 0.25rem;
+    font-size: 0.92rem;
+  }
+  .sp-explorer-wrap :global(.ex-control label),
+  .sp-explorer-wrap :global(.ex-group-label) {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    color: var(--fg);
+    font-weight: 600;
+  }
+  .sp-explorer-wrap :global(.ex-control output) {
+    font: 600 0.92rem var(--lp-mono);
+    color: var(--accent-text, var(--lp-accent));
+  }
+  .sp-explorer-wrap :global(input[type='range']) {
+    width: 100%;
+    min-height: 44px;
+    margin: 0;
+    accent-color: var(--lp-accent);
+  }
+  .sp-explorer-wrap :global(.ex-chips) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.4rem;
+  }
+  .sp-explorer-wrap :global(.ex-chip) {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0.35rem 0.8rem;
+    border: 1px solid var(--hair);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--fg);
+    font: 500 0.88rem var(--lp-sans);
+    cursor: pointer;
+  }
+  .sp-explorer-wrap :global(.ex-chip[aria-pressed='true']) {
+    border-color: var(--lp-accent);
+    background: var(--lp-accent-dim);
+  }
+  .sp-explorer-wrap :global(.ex-chip:focus-visible),
+  .sp-explorer-wrap :global(input[type='range']:focus-visible) {
+    outline: 2px solid var(--lp-accent);
+    outline-offset: 2px;
+  }
+  .sp-explorer-wrap :global(.ex-plots) {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  }
+  .sp-explorer-wrap :global(.ex-plots figure) {
+    margin: 0;
+  }
+  .sp-explorer-wrap :global(.ex-plots figcaption) {
+    margin-top: 0.3rem;
+    color: var(--fg-2);
+    font-size: 0.85rem;
+  }
+  .sp-explorer-wrap :global(svg.ex-svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    font: 11px var(--lp-sans);
+  }
+  .sp-explorer-wrap :global(.ex-svg text) {
+    fill: var(--fg-2);
+  }
+  .sp-explorer-wrap :global(.ex-svg .ex-strong) {
+    fill: var(--fg);
+    font-weight: 600;
+  }
+  .sp-explorer-wrap :global(.ex-axis) {
+    stroke: var(--fg-2);
+    stroke-width: 1;
+    fill: none;
+  }
+  .sp-explorer-wrap :global(.ex-grid) {
+    stroke: var(--card-hair);
+    stroke-width: 1;
+    fill: none;
+  }
+  .sp-explorer-wrap :global(.ex-line) {
+    fill: none;
+    stroke-width: 2.25;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  .sp-explorer-wrap :global(.ex-dash) {
+    stroke-dasharray: 6 4;
+  }
+  .sp-explorer-wrap :global(.ex-dot) {
+    stroke-dasharray: 2 3;
+  }
+  .sp-explorer-wrap :global(.ex-c1) {
+    stroke: var(--lp-accent);
+    color: var(--lp-accent);
+  }
+  .sp-explorer-wrap :global(.ex-c2) {
+    stroke: var(--dev, var(--lp-blue));
+    color: var(--dev, var(--lp-blue));
+  }
+  .sp-explorer-wrap :global(.ex-c3) {
+    stroke: var(--ok, var(--lp-green));
+    color: var(--ok, var(--lp-green));
+  }
+  .sp-explorer-wrap :global(.ex-c4) {
+    stroke: var(--fg-2);
+    color: var(--fg-2);
+  }
+  .sp-explorer-wrap :global(.ex-fill) {
+    fill: currentColor;
+    stroke: none;
+  }
+  .sp-explorer-wrap :global(.ex-soft) {
+    fill: currentColor;
+    fill-opacity: 0.14;
+    stroke: none;
+  }
+  .sp-explorer-wrap :global(.ex-solid) {
+    fill: var(--card);
+    stroke: var(--fg);
+    stroke-width: 1.5;
+  }
+  .sp-explorer-wrap :global(.ex-readout) {
+    display: grid;
+    gap: 0.5rem 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    margin: 0;
+  }
+  .sp-explorer-wrap :global(.ex-readout div) {
+    display: grid;
+    gap: 0.15rem;
+    padding-left: 0.6rem;
+    border-left: 3px solid var(--card-hair);
+  }
+  .sp-explorer-wrap :global(.ex-readout dt) {
+    color: var(--fg-2);
+    font-size: 0.82rem;
+  }
+  .sp-explorer-wrap :global(.ex-readout dd) {
+    margin: 0;
+    color: var(--fg);
+    font: 600 1.05rem var(--lp-mono);
+  }
+  .sp-explorer-wrap :global(.ex-badge) {
+    justify-self: start;
+    padding: 0.2rem 0.6rem;
+    border: 1px solid currentColor;
+    border-radius: 3px;
+    font: 600 0.88rem/1.4 var(--lp-sans);
+  }
+  .sp-explorer-wrap :global(.ex-badge.ex-c1) {
+    color: var(--accent-text, var(--lp-accent));
+  }
+  .sp-explorer-wrap :global(.ex-legend) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--fg-2);
+    font-size: 0.85rem;
+  }
+  .sp-explorer-wrap :global(.ex-legend li) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .sp-explorer-wrap :global(.ex-legend svg) {
+    width: 1.75rem;
+    height: 0.75rem;
+  }
+  .sp-explorer-wrap :global(.ex-note) {
+    margin: 0;
+    color: var(--fg-2);
+    font-size: 0.88rem;
+    line-height: 1.5;
+  }
+  .sp-explorer-wrap :global(.ex-sr) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   .sp-findings {
     display: grid;

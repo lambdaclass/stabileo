@@ -15,7 +15,7 @@ export const inelasticPounding: StabileoPaper = {
         'Five exact theorems explain the mechanisms. Simulations with four hysteretic models under 149 recorded ground motions, and an independent check in OpenSeesPy, show how often it happens.',
       ],
       findings: [
-        { value: '55.7% to 63.1%', text: 'Records on which the SRSS of the achieved peaks is exceeded, depending on the model, with one building elastic and the other designed for a strength reduction factor of 6, both with a 1.0 s period.' },
+        { value: '55.7% to 63.1%', text: 'Records on which the SRSS of the achieved peaks is exceeded for the elastic-perfectly plastic, modified Clough and self-centering models, with one building elastic and the other designed for a strength reduction factor of 6, both with a 1.0 s period.' },
         { value: '0 violations', text: 'A universal play-operator bound held in all 2,384 record–configuration pairs, and in all 1,043 of a second study.' },
         { value: 'Below SRSS', text: 'The equivalent-linear DDC estimate always lies below SRSS, so wherever SRSS is exceeded, DDC is exceeded too.' },
         { value: '1,341', text: 'OpenSeesPy 3.8.0 shear-chain histories confirm the trend in multi-story models.' },
@@ -41,7 +41,7 @@ export const inelasticPounding: StabileoPaper = {
         'Cinco teoremas exactos explican los mecanismos. Simulaciones con cuatro modelos histeréticos bajo 149 registros sísmicos, y una verificación independiente en OpenSeesPy, muestran con qué frecuencia ocurre.',
       ],
       findings: [
-        { value: '55,7% a 63,1%', text: 'Registros en los que se supera el SRSS de los picos alcanzados, según el modelo, con un edificio elástico y el otro diseñado para un factor de reducción de resistencia de 6, ambos con período de 1,0 s.' },
+        { value: '55,7% a 63,1%', text: 'Registros en los que se supera el SRSS de los picos alcanzados con los modelos elastoplástico perfecto, Clough modificado y autocentrante, con un edificio elástico y el otro diseñado para un factor de reducción de resistencia de 6, ambos con período de 1,0 s.' },
         { value: '0 violaciones', text: 'Una cota universal del operador de juego se cumplió en los 2.384 pares registro–configuración, y en los 1.043 de un segundo estudio.' },
         { value: 'Por debajo de SRSS', text: 'La estimación lineal equivalente DDC siempre queda por debajo de SRSS, así que donde se supera SRSS también se supera DDC.' },
         { value: '1.341', text: 'Historias de cadenas de corte en OpenSeesPy 3.8.0 confirman la tendencia en modelos de varios pisos.' },
@@ -67,7 +67,7 @@ export const inelasticPounding: StabileoPaper = {
         'Cinco teoremas exatos explicam os mecanismos. Simulações com quatro modelos histeréticos sob 149 registros sísmicos, e uma verificação independente no OpenSeesPy, mostram com que frequência isso acontece.',
       ],
       findings: [
-        { value: '55,7% a 63,1%', text: 'Registros em que o SRSS dos picos alcançados é superado, conforme o modelo, com um edifício elástico e o outro dimensionado para um fator de redução de resistência de 6, ambos com período de 1,0 s.' },
+        { value: '55,7% a 63,1%', text: 'Registros em que o SRSS dos picos alcançados é superado com os modelos elastoplástico perfeito, Clough modificado e autocentrante, com um edifício elástico e o outro dimensionado para um fator de redução de resistência de 6, ambos com período de 1,0 s.' },
         { value: '0 violações', text: 'Um limite universal do operador de folga valeu em todos os 2.384 pares registro–configuração, e em todos os 1.043 de um segundo estudo.' },
         { value: 'Abaixo do SRSS', text: 'A estimativa linear equivalente DDC sempre fica abaixo do SRSS, então onde o SRSS é superado o DDC também é.' },
         { value: '1.341', text: 'Históricos de cadeias de cisalhamento no OpenSeesPy 3.8.0 confirmam a tendência em modelos de vários andares.' },

@@ -15,6 +15,8 @@ export type PaperUi = {
   bibtex: string;
   overview: string;
   idea: string;
+  explore: string;
+  exploreNote: string;
   findings: string;
   figure: string;
   figureInEnglish: string;
@@ -27,6 +29,8 @@ export type PaperUi = {
   previous: string;
   next: string;
   allPapers: string;
+  workingLabel: string;
+  workingNote: string;
 };
 
 export const paperUi: Record<PaperLocale, PaperUi> = {
@@ -45,6 +49,8 @@ export const paperUi: Record<PaperLocale, PaperUi> = {
     bibtex: 'Show BibTeX',
     overview: 'Overview of the 19 papers',
     idea: 'The idea in plain words',
+    explore: 'Try it yourself',
+    exploreNote: 'A live sketch built from the paper’s formulas and audited numbers. Move the controls and watch the result change.',
     findings: 'Key findings',
     figure: 'A figure from the paper',
     figureInEnglish: '',
@@ -57,6 +63,8 @@ export const paperUi: Record<PaperLocale, PaperUi> = {
     previous: 'Previous: Paper {n}',
     next: 'Next: Paper {n}',
     allPapers: 'All 19 papers',
+    workingLabel: 'Early working preprint.',
+    workingNote: 'This paper has not been through our internal blind audit yet: read its results as a draft.',
   },
   es: {
     research: 'Investigación',
@@ -73,6 +81,8 @@ export const paperUi: Record<PaperLocale, PaperUi> = {
     bibtex: 'Ver BibTeX',
     overview: 'Panorama de los 19 artículos',
     idea: 'La idea en pocas palabras',
+    explore: 'Probalo vos mismo',
+    exploreNote: 'Un esquema en vivo armado con las fórmulas y los números auditados del artículo. Mové los controles y mirá cómo cambia el resultado.',
     findings: 'Resultados principales',
     figure: 'Una figura del artículo',
     figureInEnglish: 'Los rótulos de la figura están en inglés, como en el artículo.',
@@ -85,6 +95,8 @@ export const paperUi: Record<PaperLocale, PaperUi> = {
     previous: 'Anterior: artículo {n}',
     next: 'Siguiente: artículo {n}',
     allPapers: 'Los 19 artículos',
+    workingLabel: 'Preprint de trabajo, en etapa temprana.',
+    workingNote: 'Este artículo todavía no pasó por nuestra auditoría ciega interna: sus resultados deben leerse como un borrador.',
   },
   pt: {
     research: 'Pesquisa',
@@ -101,6 +113,8 @@ export const paperUi: Record<PaperLocale, PaperUi> = {
     bibtex: 'Ver BibTeX',
     overview: 'Panorama dos 19 artigos',
     idea: 'A ideia em poucas palavras',
+    explore: 'Experimente você mesmo',
+    exploreNote: 'Um esquema ao vivo montado com as fórmulas e os números auditados do artigo. Mova os controles e veja o resultado mudar.',
     findings: 'Principais resultados',
     figure: 'Uma figura do artigo',
     figureInEnglish: 'Os rótulos da figura estão em inglês, como no artigo.',
@@ -113,5 +127,7 @@ export const paperUi: Record<PaperLocale, PaperUi> = {
     previous: 'Anterior: artigo {n}',
     next: 'Próximo: artigo {n}',
     allPapers: 'Os 19 artigos',
+    workingLabel: 'Preprint de trabalho, em fase inicial.',
+    workingNote: 'Este artigo ainda não passou pela nossa auditoria cega interna: seus resultados devem ser lidos como um rascunho.',
   },
 };
