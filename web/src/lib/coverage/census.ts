@@ -28,7 +28,7 @@ const DESIGN_MODULES = {
   timber: { glob: import.meta.glob('../engine/design/materials/timber.ts'), name: 'CIRSOC 601', country: 'AR' },
 };
 
-const BRIDGE_COUNTRY: Record<string, string> = { cirsoc801: 'AR', aashto: 'US' };
+const BRIDGE_COUNTRY: Record<string, string> = { cirsoc801: 'AR', aashto: 'US', eurocode: 'EU' };
 
 const bridgeModules = import.meta.glob<BridgeCodesModule>('../bridge/codes.ts', { eager: true });
 

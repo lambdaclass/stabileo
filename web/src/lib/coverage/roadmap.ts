@@ -58,6 +58,7 @@ export const ROADMAP: readonly RoadmapEntry[] = [
   { area: 'timber', key: 'nds', name: 'NDS 2018', country: 'US', state: 'planned' },
   { area: 'bridges', key: 'cirsoc801', name: 'CIRSOC 801/802-2019', country: 'AR', state: 'review', pr: 2726 },
   { area: 'bridges', key: 'aashto', name: 'AASHTO LRFD', country: 'US', state: 'review', pr: 2726 },
+  { area: 'bridges', key: 'eurocode', name: 'EN 1991-2', country: 'EU', state: 'review', pr: 2749 },
 ];
 
 export function available(census: Census, area: CoverageArea): CensusEntry[] {

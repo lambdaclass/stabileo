@@ -99,8 +99,8 @@ describe('the coverage roadmap', () => {
   });
 
   it('drops the bridge codes once the bridge module counts them', () => {
-    const shipped: Census = { ...census, bridges: [{ key: 'cirsoc801', name: 'CIRSOC 801', country: 'AR' }, { key: 'aashto', name: 'AASHTO LRFD 2012', country: 'US' }] };
-    expect(pending(census, 'bridges', 'review').map((e) => e.key).sort()).toEqual(census.bridges.length ? [] : ['aashto', 'cirsoc801']);
+    const shipped: Census = { ...census, bridges: [{ key: 'cirsoc801', name: 'CIRSOC 801', country: 'AR' }, { key: 'aashto', name: 'AASHTO LRFD 2012', country: 'US' }, { key: 'eurocode', name: 'EN 1991-2', country: 'EU' }] };
+    expect(pending(census, 'bridges', 'review').map((e) => e.key).sort()).toEqual(census.bridges.length ? [] : ['aashto', 'cirsoc801', 'eurocode']);
     expect(pending(shipped, 'bridges', 'review')).toEqual([]);
   });
 
