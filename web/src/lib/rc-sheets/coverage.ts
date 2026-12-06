@@ -48,7 +48,7 @@ export interface CoverageInput {
 }
 
 const ELEMENT_KINDS = new Set(['beam', 'column']);
-const DESIGNED_FAMILIES = new Set(['beam', 'column', 'slab', 'wall']);
+const DESIGNED_FAMILIES = new Set(['beam', 'column', 'slab', 'wall', 'stair']);
 
 /** The torsion a solid rectangular section may take without torsion reinforcement, kN·m: φ·0.083·√f'c·Acp²/pcp (ACI 318-19 / CIRSOC 201-2025 §22.7.4.1, φ = 0.75). */
 export function torsionThreshold(b: number, h: number, fc: number): number {

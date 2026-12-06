@@ -16,7 +16,7 @@ describe('the building between party walls in the sheets', () => {
   it('has its twelve flights as stairs of the risers they declare, each between its landings and verified, and its core walls', async () => {
     await solvedExample('pro-rc-party-wall');
     const rows = buildSheetRows();
-    const stairs = rows.stair.filter((s) => !s.unsupported);
+    const stairs = rows.stair;
     expect(stairs).toHaveLength(12);
     for (const s of stairs) {
       expect(s.demand.source).toBe('model');
