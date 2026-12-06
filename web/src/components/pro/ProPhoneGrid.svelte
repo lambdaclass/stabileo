@@ -10,7 +10,7 @@
    * decide what this shows, which is why the state is in neither component.
    */
   import { t } from '../../lib/i18n';
-  import { uiStore } from '../../lib/store';
+  import { resultsStore, uiStore } from '../../lib/store';
   import Icon from '../ribbon/Icon.svelte';
   import type { PhoneShell } from '../../lib/pro/phone-shell.svelte';
 
@@ -20,26 +20,6 @@
     {#if uiStore.isMobile}
         {#if shell.gridOpen}
         <div class="pm-groups" data-stage={shell.stage?.id} data-testid="pm-grid">
-          <!--
-          Project first, on its own, above the stage's groups. Reached from the
-          same pill as everything else the panel can show, because from the
-          reader's side it is one question — what am I looking at.
-        -->
-        <section class="pm-group">
-          <h4 class="pm-group-title">{t('proProject.documentSection')}</h4>
-          <div class="pm-grid">
-            <button
-              class="pm-cell"
-              class:active={shell.onProject}
-              data-testid="pm-cmd-project"
-              onclick={() => shell.openProject()}
-              title={t('ribbon.project')}
-            >
-              <span class="pm-cell-icon"><Icon name="project" size={20} /></span>
-              <span class="pm-cell-label">{t('ribbon.project')}</span>
-            </button>
-          </div>
-        </section>
         {#each shell.groups as g (g.id)}
             <section class="pm-group">
                 <h4 class="pm-group-title">{t(g.labelKey)}</h4>
@@ -69,6 +49,20 @@
                         <span class="pm-cell-label" class:symbol={!!c.label}>{c.label ?? t(c.labelKey)}</span>
                     </button>
                   {/each}
+                  {#if g.id === 'diagrams'}
+                    <button
+                      class="pm-cell"
+                      class:active={uiStore.mobileResultsPanelOpen}
+                      disabled={!resultsStore.results && !resultsStore.results3D}
+                      aria-pressed={uiStore.mobileResultsPanelOpen}
+                      data-testid="pmt-results"
+                      onclick={() => (uiStore.mobileResultsPanelOpen = !uiStore.mobileResultsPanelOpen)}
+                      title={t('mobile.results')}
+                    >
+                      <span class="pm-cell-icon"><Icon name="deformed" size={20} /></span>
+                      <span class="pm-cell-label">{t('mobile.results')}</span>
+                    </button>
+                  {/if}
                 </div>
             </section>
           {/each}

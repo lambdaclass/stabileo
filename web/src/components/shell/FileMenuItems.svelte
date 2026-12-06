@@ -1,0 +1,87 @@
+<script lang="ts">
+  import { t } from '../../lib/i18n';
+  import { tabManager, uiStore } from '../../lib/store';
+  import { saveProject, loadFile } from '../../lib/store/file';
+  import { accountGate } from '../../lib/store/account-gate.svelte';
+  import Icon from '../ribbon/Icon.svelte';
+  import { examplesUi } from '../../lib/store/examples-ui.svelte';
+  import { projectSettings } from '../../lib/store/project-settings.svelte';
+
+  type Props = { pro: boolean; onProject: () => void; onDone: () => void };
+  let { pro, onProject, onDone }: Props = $props();
+
+  const mod = typeof navigator !== 'undefined' && navigator.platform?.includes('Mac') ? '⌘' : 'Ctrl';
+  let fileInput = $state<HTMLInputElement | undefined>(undefined);
+
+  async function openChosen(e: Event) {
+    const input = e.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    try {
+      const r = await loadFile(file);
+      if (r.type === 'session') uiStore.toast(t('project.sessionRestored').replace('{n}', String(r.count)), 'success');
+    } catch (err) {
+      uiStore.toast((err as Error).message || t('project.loadError'), 'error');
+    }
+  }
+
+  function run(action: () => void) {
+    onDone();
+    action();
+  }
+</script>
+
+<button role="menuitem" class="fm-item" onclick={() => run(() => tabManager.createTab())} data-testid="fm-new">
+  <Icon name="file" size={15} /><span>{t('appShell.newProject')}</span>
+</button>
+<button role="menuitem" class="fm-item" onclick={() => run(() => accountGate.guard('open', () => fileInput?.click()))} data-testid="fm-open">
+  <Icon name="project" size={15} /><span>{t('appShell.openFile')}</span>
+</button>
+<button role="menuitem" class="fm-item" onclick={() => run(() => examplesUi.open('examples'))} data-testid="tb-open-example">
+  <Icon name="examples" size={15} /><span>{t('appShell.openExample')}</span>
+</button>
+<button role="menuitem" class="fm-item" onclick={() => run(() => examplesUi.open('tutorials'))} data-testid="tb-tutorials">
+  <Icon name="solve" size={15} /><span>{t('appShell.tutorials')}</span>
+</button>
+<button role="menuitem" class="fm-item" onclick={() => run(() => saveProject())} data-testid="fm-save">
+  <Icon name="save" size={15} /><span>{t('project.saveTab')}</span>{#if !uiStore.isMobile}<kbd>{mod}+S</kbd>{/if}
+</button>
+<div class="fm-sep"></div>
+<button role="menuitem" class="fm-item" onclick={() => run(onProject)} data-testid="fm-project">
+  <Icon name="bars" size={15} /><span>{t('ribbon.project')}…</span>
+</button>
+{#if pro}
+  <button role="menuitem" class="fm-item" onclick={() => run(() => projectSettings.show('data'))} data-testid="tb-project-settings">
+    <Icon name="settings" size={15} /><span>{t('appShell.projectSettings')}…</span>
+  </button>
+{/if}
+<input bind:this={fileInput} type="file" accept=".ded,.json" hidden onchange={openChosen} />
+
+<style>
+  .fm-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 10px;
+    background: none;
+    border: none;
+    border-radius: 6px;
+    color: var(--st-text);
+    font: inherit;
+    font-size: 0.82rem;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .fm-item:hover { background: var(--st-surface-2); }
+  .fm-item span { flex: 1; }
+  .fm-item kbd { font-family: var(--st-mono); font-size: 0.68rem; color: var(--st-text-3); }
+
+  .fm-sep { height: 1px; margin: 4px 6px; background: var(--st-hair); }
+
+  @media (pointer: coarse) {
+    .fm-item { min-height: 44px; font-size: 0.9rem; }
+  }
+</style>
