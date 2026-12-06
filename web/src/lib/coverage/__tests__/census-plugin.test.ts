@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-const runnerImport = vi.hoisted(() => vi.fn(async () => ({ module: { computeCensus: () => ({ counted: true }) } })));
+const runnerImport = vi.hoisted(() => vi.fn(async (_file: string, _options: { define?: Record<string, unknown> }) => ({ module: { computeCensus: () => ({ counted: true }) } })));
 vi.mock('vite', () => ({ runnerImport }));
 
 import { coverageCensusPlugin } from '../../../../scripts/coverage-census.mjs';
