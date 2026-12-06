@@ -214,7 +214,7 @@ export function codeToModel(text: string): ParseResult {
   let sawHeader = false;
   let declared: AxesChoice | undefined;
 
-  const lines = text.split(/\r?\n/);
+  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/);
   lines.forEach((raw, idx) => {
     const ln = idx + 1;
     const tokens = tokenize(raw);
