@@ -21,6 +21,8 @@
 
   $effect(() => {
     region = topic?.regions[0] ?? '';
+    // A draft written for one inbox does not carry into the other.
+    message = '';
   });
 
   function close() {
