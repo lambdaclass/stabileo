@@ -27,7 +27,7 @@
       const max = f.dcMax * b.dead + f.dwMax * b.dw + f.ll * b.ll.max;
       const min = f.dcMin * b.dead + f.dwMin * b.dw + f.ll * b.ll.min;
       const prev = bySupport.get(b.support) ?? { max: -Infinity, min: Infinity, service: -Infinity, h: 0, move: 0 };
-      const h = b.br.h + b.tu.h * dT, move = b.br.move + b.tu.move * (tr.bearingRise + tr.bearingFall);
+      const h = b.br.h + b.tu.h * dT, move = b.br.move + b.tu.move * Math.max(tr.bearingRise, tr.bearingFall);
       bySupport.set(b.support, { max: Math.max(prev.max, max), min: Math.min(prev.min, min), service: Math.max(prev.service, service), h: Math.max(prev.h, h), move: Math.max(prev.move, move) });
     }
     return [...bySupport.entries()].sort((a, b) => a[0] - b[0]);

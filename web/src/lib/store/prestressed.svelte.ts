@@ -89,7 +89,7 @@ export function editPrestressed(groupId: number, fn: (b: PrestressedBeam) => voi
   const released = wasOwn !== false && next.bridge?.ownStrands === false;
   if (next.bridge && changed && !released) next.bridge = { ...next.bridge, ownStrands: true };
   modelStore.setGroupData(groupId, next as unknown as Record<string, unknown>);
-  if (next.bridge && changed) bridgeUi.recheckGirders();
+  if (next.bridge && changed) bridgeUi.recheck();
 }
 
 /** What the exports read: every checked member, and the bridge while its analysis answers the model. */

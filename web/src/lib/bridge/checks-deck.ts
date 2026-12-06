@@ -15,7 +15,7 @@ import type { BridgeResults, LineResult, Resp, StationResult } from './analysis'
 import { LIVE_LOAD, concreteOf } from './codes';
 import { boxProps, rectProps, type SectionProps } from './girders';
 import { RatingTracker, deflectionRow, withPedestrians, type CheckKey, type CheckRow, type GirderCheck, type StationCheck } from './checks';
-import { deckCentroid, deckDepth, type BridgeSpec } from './spec';
+import { deckCentroid, deckDepth, rebarOf, type BridgeSpec } from './spec';
 import { tendonArea, tendonForce, tendonHeight } from './tendons';
 import { checkLineEC, checkReinforcedLineEC } from './checks-deck-ec';
 
@@ -89,6 +89,7 @@ function checkLine(spec: BridgeSpec, line: LineResult, li: number): GirderCheck 
   const fc = d.fcDeck, fci = 0.8 * fc;
   const g = box ? boxProps({ ...d.box, top: d.width }) : rectProps(line.width, d.slab);
   const share = box ? 1 : line.width / d.width;
+  const depth = deckBarDepths(spec);
   const yc = deckCentroid(d), h = deckDepth(d);
   const aps = tendonArea(t) * share;
   const code = LIVE_LOAD[spec.code], f = code.factors.strengthI;
@@ -151,8 +152,8 @@ function checkLine(spec: BridgeSpec, line: LineResult, li: number): GirderCheck 
     const m2 = sum(st, 'm', ['PS', 'PSLT']) + P.final[i]! * e;
     const dcM = sum(st, 'm', ['DC1', 'DC2', 'DC3']), dwM = sum(st, 'm', ['DW']);
     const mu = { pos: factor(dcM, dwM, 1) + m2 + f.ll * Math.max(0, env(st, 'm').max), neg: factor(dcM, dwM, -1) + m2 + f.ll * Math.min(0, env(st, 'm').min) };
-    const mrPos = box ? strength(h - yt, d.width, d.box.tTop, bv, asBottom, h - 0.05) : strength(h - yt, line.width, h, line.width, asBottom, h - 0.05);
-    const mrNeg = box ? strength(yt, d.box.bottom, d.box.tBottom, bv, asTop, h - 0.05) : strength(yt, line.width, h, line.width, asTop, h - 0.05);
+    const mrPos = box ? strength(h - yt, d.width, d.box.tTop, bv, asBottom, depth.bottom) : strength(h - yt, line.width, h, line.width, asBottom, depth.bottom);
+    const mrNeg = box ? strength(yt, d.box.bottom, d.box.tBottom, bv, asTop, depth.top) : strength(yt, line.width, h, line.width, asTop, depth.top);
     if (mu.pos > 0) worst('flexure', mu.pos, mrPos, st.s, 'kNm');
     rating.add(mrPos - m2, dcM, dwM, Math.max(0, env(st, 'm').max), 'flexure', st.s);
     rating.add(mrNeg + m2, -dcM, -dwM, Math.max(0, -env(st, 'm').min), 'flexure', st.s);
@@ -180,22 +181,29 @@ function checkLine(spec: BridgeSpec, line: LineResult, li: number): GirderCheck 
   return { code: spec.code, kind: line.kind, prestressed: true, line: li, span: -1, t: line.t, length, losses: null, camber: null, stations, rows, limits: lim, rating: rating.get() };
 }
 
+/** The depth of the deck's top and bottom bars from the opposite face, m: the covers and the deck bar of the Rebar step. */
+export function deckBarDepths(spec: BridgeSpec): { top: number; bottom: number } {
+  const h = deckDepth(spec.deck), r = rebarOf(spec), half = r.deckBar / 2000;
+  return { top: h - r.coverTop - half, bottom: h - r.coverBottom - half };
+}
+
 /**
  * A reinforced concrete slab or box line: flexure both ways with the stated bars (CIRSOC 802
- * 5.7.3.2, φ = 0.90, the bars 50 mm in from each face) and shear with β = 2 (5.8.3.4.1), Strength I.
+ * 5.7.3.2, φ = 0.90, the bars at the covers of the Rebar step) and shear with β = 2 (5.8.3.4.1), Strength I.
  */
 function checkReinforcedLine(spec: BridgeSpec, line: LineResult, li: number): GirderCheck {
   const d = spec.deck, box = d.type === 'box', ds = spec.design, fc = d.fcDeck;
   const f = LIVE_LOAD[spec.code].factors.strengthI;
   const h = deckDepth(d);
   const bot = (ds.slabSteelBottom * 1e-4) * (box ? d.box.bottom : line.width), top = (ds.slabSteelTop * 1e-4) * (box ? d.width : line.width);
-  const rc = (As: number, b: number) => {
+  const depth = deckBarDepths(spec);
+  const rc = (As: number, b: number, dd: number) => {
     if (As <= 0) return 0;
-    const dd = h - 0.05, a = (As * ds.fy) / (0.85 * fc * b);
+    const a = (As * ds.fy) / (0.85 * fc * b);
     return 0.9 * As * ds.fy * (dd - a / 2) * 1000;
   };
-  const mrPos = rc(bot, box ? d.width : line.width), mrNeg = rc(top, box ? d.box.bottom : line.width);
-  const bv = box ? 2 * d.box.tWeb : line.width, dv = Math.max(0.9 * (h - 0.05), 0.72 * h);
+  const mrPos = rc(bot, box ? d.width : line.width, depth.bottom), mrNeg = rc(top, box ? d.box.bottom : line.width, depth.top);
+  const bv = box ? 2 * d.box.tWeb : line.width, dv = Math.max(0.9 * Math.min(depth.top, depth.bottom), 0.72 * h);
   const av = (ds.stirrupLegs * Math.PI * (ds.stirrupBar / 1000) ** 2) / 4;
   const vr = 0.9 * Math.min(0.083 * 2 * Math.sqrt(fc) * bv * dv + (box ? (av * ds.fy * dv) / ds.stirrupSpacing : 0), 0.25 * fc * bv * dv) * 1000;
   const rows: CheckRow[] = [];

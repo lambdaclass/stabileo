@@ -11,7 +11,7 @@
  *                    branch, prestrained by the force after losses) and the bars, the secondary
  *                    moment at γP 1.0 (5.10.8); shear by 6.2.2 (6.2a, σcp = P/A) without stirrups in
  *                    a slab and with them in a box's webs (6.2.3), the tendons' Vtd added (6.2.1(1))
- *   reinforced       MRd of the bars 50 mm in from each face (6.1) and shear by 6.2.2 or 6.2.3
+ *   reinforced       MRd of the bars at the Rebar step's covers (6.1) and shear by 6.2.2 or 6.2.3
  *
  * The tendons' losses are those `tendons.ts` gives (friction μ·α + k·x, wedge set, elastic
  * shortening and the long-term loss stated). Tension positive; kN, kN·m, MPa.
@@ -21,7 +21,7 @@ import { LIVE_LOAD } from './codes';
 import { fctm, nu1 } from './ec2';
 import { boxProps, rectProps } from './girders';
 import type { CheckKey, CheckRow, GirderCheck, StationCheck } from './checks';
-import { forcesAlong, shearSection } from './checks-deck';
+import { deckBarDepths, forcesAlong, shearSection } from './checks-deck';
 import { deckCentroid, deckDepth, type BridgeSpec } from './spec';
 import { tendonArea, tendonHeight } from './tendons';
 
@@ -84,6 +84,7 @@ export function checkLineEC(spec: BridgeSpec, line: LineResult, li: number): Gir
   const fck = d.fcDeck, fci = 0.8 * fck, fy = spec.design.fy;
   const g = box ? boxProps({ ...d.box, top: d.width }) : rectProps(line.width, d.slab);
   const share = box ? 1 : line.width / d.width;
+  const depth = deckBarDepths(spec);
   const yc = deckCentroid(d), h = deckDepth(d);
   const aps = tendonArea(t) * share;
   const P = forcesAlong(spec, line, share, box ? g : rectProps(d.width, d.slab));
@@ -118,8 +119,8 @@ export function checkLineEC(spec: BridgeSpec, line: LineResult, li: number): Gir
     const m2 = sum(st, 'm', ['PS', 'PSLT']) + P.final[i]! * e;
     const dcM = sum(st, 'm', ['DC1', 'DC2', 'DC3']), dwM = sum(st, 'm', ['DW']);
     const mu = { pos: factor(dcM, dwM, 1) + m2 + f.ll * Math.max(0, env(st, 'm').max), neg: factor(dcM, dwM, -1) + m2 + f.ll * Math.min(0, env(st, 'm').min) };
-    const mrPos = box ? strengthEC(fck, t.fpu, fy, aps, h - yt, fpe, asBottom, h - 0.05, d.width, d.box.tTop, bv, h) : strengthEC(fck, t.fpu, fy, aps, h - yt, fpe, asBottom, h - 0.05, line.width, h, line.width, h);
-    const mrNeg = box ? strengthEC(fck, t.fpu, fy, aps, yt, fpe, asTop, h - 0.05, d.box.bottom, d.box.tBottom, bv, h) : strengthEC(fck, t.fpu, fy, aps, yt, fpe, asTop, h - 0.05, line.width, h, line.width, h);
+    const mrPos = box ? strengthEC(fck, t.fpu, fy, aps, h - yt, fpe, asBottom, depth.bottom, d.width, d.box.tTop, bv, h) : strengthEC(fck, t.fpu, fy, aps, h - yt, fpe, asBottom, depth.bottom, line.width, h, line.width, h);
+    const mrNeg = box ? strengthEC(fck, t.fpu, fy, aps, yt, fpe, asTop, depth.top, d.box.bottom, d.box.tBottom, bv, h) : strengthEC(fck, t.fpu, fy, aps, yt, fpe, asTop, depth.top, line.width, h, line.width, h);
     if (mu.pos > 0) worst('flexure', mu.pos, mrPos, st.s, 'kNm');
     if (mu.neg < 0) worst('flexureNeg', -mu.neg, mrNeg, st.s, 'kNm');
     const dp = Math.max(h - yt, yt);
@@ -143,10 +144,10 @@ export function checkLineEC(spec: BridgeSpec, line: LineResult, li: number): Gir
 
 export function checkReinforcedLineEC(spec: BridgeSpec, line: LineResult, li: number): GirderCheck {
   const d = spec.deck, box = d.type === 'box', ds = spec.design, fck = d.fcDeck, fy = ds.fy;
-  const h = deckDepth(d), dd = h - 0.05;
+  const h = deckDepth(d), depth = deckBarDepths(spec), dd = Math.min(depth.top, depth.bottom);
   const bot = ds.slabSteelBottom * 1e-4 * (box ? d.box.bottom : line.width), top = ds.slabSteelTop * 1e-4 * (box ? d.width : line.width);
-  const mrPos = strengthEC(fck, 1860, fy, 0, 0, 0, bot, dd, box ? d.width : line.width, box ? d.box.tTop : h, box ? 2 * d.box.tWeb : line.width, h);
-  const mrNeg = strengthEC(fck, 1860, fy, 0, 0, 0, top, dd, box ? d.box.bottom : line.width, box ? d.box.tBottom : h, box ? 2 * d.box.tWeb : line.width, h);
+  const mrPos = strengthEC(fck, 1860, fy, 0, 0, 0, bot, depth.bottom, box ? d.width : line.width, box ? d.box.tTop : h, box ? 2 * d.box.tWeb : line.width, h);
+  const mrNeg = strengthEC(fck, 1860, fy, 0, 0, 0, top, depth.top, box ? d.box.bottom : line.width, box ? d.box.tBottom : h, box ? 2 * d.box.tWeb : line.width, h);
   const bv = box ? 2 * d.box.tWeb : line.width;
   const av = (ds.stirrupLegs * Math.PI * (ds.stirrupBar / 1000) ** 2) / 4;
   const { rows, worst } = rowsOf();

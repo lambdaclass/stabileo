@@ -64,22 +64,28 @@ export function girderRebar(o: GirderInput): RebarElement {
   const a = Math.min(d.h, Math.max(0.1, 2 * ypsOf(o.prestress)));
   const burstAs = ec ? (0.25 * (1 - a / d.h) * 1.2 * p0) / 1000 / (fy / 1.15) : (0.04 * p0) / 1000 / 140;
   const burstZone = ec ? d.h : d.h / 4;
+  const points = need.map((n) => ({ u: n.x + o.overhang, s: sAt(n) }));
+  const sAtU = (u: number) => {
+    const x = u - o.overhang;
+    const near = need.reduce((p, q) => (Math.abs(q.x - x) < Math.abs(p.x - x) ? q : p), need[0] ?? { x: 0, vu: 0, vcp: 0, perSpacing: 0, smax: 0.6, least: 0.6, phi: 1, iface: Infinity });
+    return sAt(near);
+  };
+  const burstTo = Math.min(burstZone, Lg / 2);
+  const endNeed = Math.min(0.6, ...[0, burstTo, Lg - burstTo, Lg].map(sAtU), ...points.filter((p) => p.u <= burstTo + 1e-9 || p.u >= Lg - burstTo - 1e-9).map((p) => p.s));
+  const endCap = roundSpacing(endNeed, 0.05);
   let burstDia = stirrupDia, burstS = 0.05, burstPlaced = 0;
   for (const bd of [stirrupDia, 16, 20, 25].filter((x) => x >= stirrupDia)) {
     const n = Math.max(2, Math.ceil(burstAs / (uLegs * barArea(bd)) - 1e-9));
-    burstDia = bd; burstS = Math.max(0.05, Math.floor((burstZone / n) * 200) / 200); burstPlaced = within(burstZone, burstS);
+    burstDia = bd; burstS = Math.max(0.05, Math.min(endCap, Math.floor((burstZone / n) * 200) / 200)); burstPlaced = within(burstZone, burstS);
     if (burstPlaced * uLegs * barArea(bd) >= burstAs - 1e-12) break;
   }
   const burstGiven = burstPlaced * uLegs * barArea(burstDia);
   checks.push({ key: 'bursting', clause: R.cite('bursting'), demand: burstAs * 1e6, capacity: burstGiven * 1e6, unit: 'mm²', ratio: burstAs / burstGiven });
 
-  const zones = zonesOf(need.map((n) => ({ u: n.x + o.overhang, s: sAt(n) })), Lg, burstZone, burstS, (u) => {
-    const x = u - o.overhang;
-    const near = need.reduce((p, q) => (Math.abs(q.x - x) < Math.abs(p.x - x) ? q : p), need[0] ?? { x: 0, vu: 0, vcp: 0, perSpacing: 0, smax: 0.6, least: 0.6, phi: 1, iface: Infinity });
-    return sAt(near);
-  });
+  const zones = zonesOf(points, Lg, burstZone, burstS, sAtU);
   for (const z of zones) {
-    if (z.why === 'shear') checks.push({ key: 'stirrupZone', clause: R.cite('stirrupZone'), demand: z.spacing * 1000, capacity: z.need * 1000, unit: 'mm', ratio: z.spacing / z.need });
+    const zoneNeed = z.why === 'shear' ? z.need : endNeed;
+    checks.push({ key: 'stirrupZone', clause: R.cite('stirrupZone'), demand: z.spacing * 1000, capacity: zoneNeed * 1000, unit: 'mm', ratio: z.spacing / zoneNeed });
   }
 
   const ht = d.h + o.haunch + o.slab / 2 - COVER;

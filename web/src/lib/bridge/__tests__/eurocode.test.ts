@@ -20,6 +20,7 @@ import { combine, rcRules } from '../rebar/rules';
 import { biaxialEC, designMomentEC, squashEC } from '../rebar/ec-column';
 import { barArea, shrinkageSteel } from '../rebar/rc';
 import { stripMoments } from '../rebar/strip';
+import { deckStrip } from '../rebar/deck';
 import { LIVE_LOAD } from '../codes';
 import type { PartEnd } from '../analysis';
 import { prestressSheets } from '../../prestressed/outputs';
@@ -77,6 +78,16 @@ describe('EN 1992-1-1 materials and detailing', () => {
     expect(creepAt(40, 70, 200, 1, Infinity)).toBe(final);
     expect(creepAt(40, 70, 200, 1, 60) / final).toBeCloseTo((59 / (526.5 + 59)) ** 0.3, 3);
     expect(creepAt(40, 70, 200, 60, Infinity)).toBeLessThan(final);
+  });
+
+  it('loads the deck strip\'s footways with the 3 kN/m² of EN 1991-2 Table 4.4a and the 5 kN/m² of 5.3.2.1, whatever pedestrian load the other codes would read', () => {
+    const strip = (code: 'eurocode' | 'cirsoc801', pedestrian: number) => {
+      const spec = defaultBridgeSpec(); spec.code = code;
+      spec.deck.width = 13; spec.deck.sidewalkLeft = 1.5; spec.deck.sidewalkRight = 1.5; spec.loads.pedestrian = pedestrian;
+      return JSON.stringify(deckStrip(spec));
+    };
+    expect(strip('eurocode', 0)).toBe(strip('eurocode', 4));
+    expect(strip('cirsoc801', 0)).not.toBe(strip('cirsoc801', 4));
   });
 
   it('gives the relaxation of a class 2 strand by (3.29) at 500 000 hours', () => {

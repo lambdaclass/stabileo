@@ -32,7 +32,7 @@ export function deckStrip(spec: BridgeSpec): StripMoments | null {
   const bands: Array<[number, number]> = [];
   if (d.sidewalkLeft > 0) bands.push([road.left, road.left + d.sidewalkLeft]);
   if (d.sidewalkRight > 0) bands.push([road.right - d.sidewalkRight, road.right]);
-  const walk = l.pedestrian > 0 && bands.length ? { bands, withTraffic: ec ? 3 : l.pedestrian, alone: ec ? 5 : l.pedestrian } : undefined;
+  const walk = (ec || l.pedestrian > 0) && bands.length ? { bands, withTraffic: ec ? 3 : l.pedestrian, alone: ec ? 5 : l.pedestrian } : undefined;
   const supports = d.type === 'girders' ? girderOffsets(d) : [d.box.bottom / 2, -d.box.bottom / 2];
   return stripMoments({
     supports, left: d.width / 2, right: -d.width / 2, roadLeft: road.left, roadRight: road.right,

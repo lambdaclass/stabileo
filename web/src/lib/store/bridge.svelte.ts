@@ -106,6 +106,7 @@ class BridgeUi {
     modelStore.setGroupData(g.id, { ...data, spec } as unknown as Record<string, unknown>);
     this.seen = JSON.stringify(spec);
     if (wasCurrent) this.resultsFor = this.signature();
+    this.recheck();
   }
 
   /** Write the draft into the model: one undo step, replacing the bridge written before. */
@@ -137,11 +138,11 @@ class BridgeUi {
     await this.run();
   }
 
-  /** Check the girders again with the strands their groups hold now; the analysis does not read them. */
-  recheckGirders(): void {
+  /** Check the bridge again on its last analysis, with what the analysis does not read: the strands the girders' groups hold now, and the covers of the Rebar step. */
+  recheck(): void {
     const data = bridgeData();
-    if (!data || !this.results || data.spec.deck.type !== 'girders') return;
-    this.checks = checkGirders(data.spec, this.results, ownStrands);
+    if (!data || !this.results) return;
+    this.checks = data.spec.deck.type === 'girders' ? checkGirders(data.spec, this.results, ownStrands) : checkDeckLines(data.spec, this.results);
   }
 
   /** Apply if needed, then solve and check. */
