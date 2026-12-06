@@ -13,7 +13,7 @@ import { PUBLIC_LOCALES } from '../../../lib/i18n/offered';
 
 const MATH = [1, 2, 8, 9, 12, 13, 14, 15, 16, 17];
 const ENGINEERING = [3, 4, 5, 6, 7, 10, 11, 18, 19];
-const ALL_LOCALES = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja'];
+const ALL_LOCALES = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi'];
 const live = new Set(EXPERIMENTS.map((e) => e.paperId));
 const catalogue = catalog.papers.filter((p) => !live.has(p.id));
 const numbersOf = (papers: { id: string }[]) => papers.map((p) => STABILEO_PAPERS[p.id].n);
