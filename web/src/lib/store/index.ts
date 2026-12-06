@@ -6,6 +6,7 @@ import { uiStore } from './ui.svelte';
 import { resultsStore } from './results.svelte';
 import { certificateStore } from './certificate.svelte';
 import { discretizationStore } from './discretization.svelte';
+import { backgroundChecks } from './background-checks';
 import { historyStore } from './history.svelte';
 import { dsmStepsStore } from './dsmSteps.svelte';
 import { fmStepsStore } from './fmSteps.svelte';
@@ -199,13 +200,13 @@ resultsStore._setNormalise3D(
 // (`recheck.svelte.ts`): a project solved here no longer reads as stale; and its discretization
 // error is estimated (`discretization.svelte.ts`: an estimate, not certified).
 resultsStore._setOnStaticPublish((r, dim) => {
-  certificateStore.track(r, dim);
-  discretizationStore.track(r, dim);
+  certificateStore.track(backgroundChecks.on ? r : null, dim);
+  discretizationStore.track(backgroundChecks.on ? r : null, dim);
   noteBaseSolve(r);
   if (r) recheckStore.noteSolved('linear', is3DWorkspace(dim) ? undefined : uiStore.drawPlane2D);
 });
 resultsStore._setOnComboPublish((pc, pco, dim) => {
-  certificateStore.trackCombinations(pc, pco, dim);
+  if (backgroundChecks.on) certificateStore.trackCombinations(pc, pco, dim);
   recheckStore.noteSolved('linear', is3DWorkspace(dim) ? undefined : uiStore.drawPlane2D);
 });
 resultsStore._setOnAnalysisPublish((kind) => recheckStore.noteSolved(kind, is3DWorkspace(uiStore.analysisMode) ? undefined : uiStore.drawPlane2D));

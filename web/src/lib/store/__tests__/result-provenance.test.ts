@@ -28,6 +28,9 @@ import { ensureResults } from '../../actions/solve';
 import { reproduceFrom } from '../../actions/reproduce';
 import { currentWorkbookSheets } from '../project-workbook';
 import type { ResultProvenance } from '../../provenance/result-provenance';
+import { backgroundChecks } from '../background-checks';
+
+backgroundChecks.set(true);
 
 beforeAll(async () => { await initSolver(); });
 beforeEach(() => {

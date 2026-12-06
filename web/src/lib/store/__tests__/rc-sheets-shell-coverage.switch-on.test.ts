@@ -11,6 +11,9 @@ import { buildSheetRows, setSheetCode } from '../rc-sheets.svelte';
 import { certificateStore } from '../certificate.svelte';
 import { galleryExample } from '../../data/__tests__/gallery-examples';
 import type { AnalysisResults3D } from '../../engine/types-3d';
+import { backgroundChecks } from '../background-checks';
+
+backgroundChecks.set(true);
 
 const missingCheck = (r: { verifications: Array<{ label: string; ok: boolean; demand?: string }> }) => r.verifications.find((v) => v.label === 'rcSheets.v.forcesMissing');
 

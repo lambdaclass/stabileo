@@ -1597,7 +1597,7 @@ jobs:
           if-no-files-found: error
 
   web-unit-switch-on:
-    name: Web Unit (switches on)
+    name: Web Unit (switches on, ${{ matrix.shard }}/4)
     needs: [changes, wasm, wasm-switch-on]
     if: ${{ !cancelled() && needs.changes.result == 'success' && (github.event_name == 'pull_request' || (github.event_name != 'merge_group' && needs.changes.outputs.web == 'true')) && (needs.wasm.result == 'success' || needs.wasm-switch-on.result == 'success') }}
     runs-on: ubuntu-24.04
@@ -1605,6 +1605,10 @@ jobs:
     continue-on-error: true
     env:
       VITEST_WORKERS: '2'
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -1625,7 +1629,7 @@ jobs:
           name: ${{ needs.wasm.result == 'success' && 'wasm' || 'wasm-switch-on' }}
           path: web/src/lib/wasm
       - run: .github/scripts/retry-infra.sh make web.deps
-      - run: make test.web.unit.switch-on
+      - run: make test.web.unit.switch-on SHARD=${{ matrix.shard }}/4
       - if: failure()
         run: echo "::warning title=Switch-on unit checks::The test-profile unit checks failed. See this job's logs."
 
