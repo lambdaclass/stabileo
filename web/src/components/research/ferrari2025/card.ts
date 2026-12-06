@@ -41,6 +41,10 @@ export const ferrariCard = {
     title: "Roorda-portaal: kritieke belasting en helling na knik",
     lead: "Het Roorda-portaal knikt asymmetrisch. De kritieke belasting en de lineaire coëfficiënt α van λ/λ₁ voldoen aan de benchmarktoleranties. De kwadratische coëfficiënt β overschrijdt zijn tolerantie.",
   },
+  ru: {
+    title: "Рама Рурды: критическая нагрузка и наклон закритической ветви",
+    lead: "Рама Рурды теряет устойчивость несимметрично. Её критическая нагрузка и линейный коэффициент α для λ/λ₁ укладываются в допуски эталона. Квадратичный коэффициент β выходит за свой допуск.",
+  },
 };
 
 export const ferrariLocale = (): keyof typeof ferrariCard => (publicI18n.locale in ferrariCard ? publicI18n.locale as keyof typeof ferrariCard : 'en');

@@ -97,7 +97,7 @@ describe('Lee frame', () => {
   });
 
   it('has complete dictionaries in all public site locales, translated', () => {
-    expect(Object.keys(strings).sort()).toEqual(['de', 'en', 'es', 'fr', 'hu', 'it', 'nl', 'pt', 'tr', 'zh']);
+    expect(Object.keys(strings).sort()).toEqual(['de', 'en', 'es', 'fr', 'hu', 'it', 'nl', 'pt', 'ru', 'tr', 'zh']);
     for (const [locale, dictionary] of Object.entries(strings)) {
       expect(Object.keys(dictionary)).toEqual(Object.keys(strings.en));
       if (locale !== 'en') for (const key of ['lead', 'description', 'provenance', 'convergence', 'readout', 'meshLive', 'paperWhy'] as const) expect(dictionary[key]).not.toBe(strings.en[key]);

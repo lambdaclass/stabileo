@@ -34,6 +34,11 @@
     "tools.lead": "Travi, pilastri, telai, travature reticolari, linee d’influenza e frequenze proprie, risolti con il motore di produzione di Stabileo e confrontati con le formule classiche.",
     "tools.indexAssumptions": "Elastico lineare, piccoli spostamenti, aste prismatiche di Eulero–Bernoulli; le aste reticolari portano solo sforzo normale. Unità SI. Peso proprio escluso. Ogni strumento dichiara le proprie ipotesi, la convenzione dei segni e il riferimento classico. Non è una verifica di progetto secondo norma."
   },
+  "ru": {
+    "tools.index": "Бесплатные инженерные калькуляторы",
+    "tools.lead": "Балки, колонны, рамы, фермы, линии влияния и собственные частоты, рассчитанные производственным ядром Stabileo и сопоставленные с классическими формулами.",
+    "tools.indexAssumptions": "Линейно-упругий расчёт, малые перемещения, призматические стержни Эйлера–Бернулли; стержни ферм воспринимают только продольную силу. Единицы СИ. Собственный вес не учитывается. Каждый инструмент указывает свои допущения, правило знаков и классический эталон. Не проверка по нормам."
+  },
   "zh": {
     "tools.index": "免费工程计算器",
     "tools.lead": "梁、柱、框架、桁架、影响线和自振频率，由 Stabileo 生产版计算引擎求解，并与经典公式对比。",

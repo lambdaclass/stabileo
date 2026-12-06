@@ -8,6 +8,7 @@ export const DIR = 'web/src/lib/provenance/result-changes';
 export const TRANSLATION_FILES = Object.freeze({
   it: 'web/src/lib/provenance/result-change-translations/it.json',
   nl: 'web/src/lib/provenance/result-change-translations/nl.json',
+  ru: 'web/src/lib/provenance/result-change-translations/ru.json',
 });
 export const NUMBERED = 'numbered.json';
 export const LEGACY = 'web/src/lib/provenance/result-changes.json';

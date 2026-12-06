@@ -439,6 +439,7 @@ describe('the safety-advisories post quotes the advisories', () => {
     it: 'Rimuovi dal modello i casi di carico vuoti che hai verificato essere obsoleti, compresi quelli già vuoti nella versione 0.6.4. Rigenera le combinazioni e verifica che escludano gli identificativi di questi casi prima di ripetere le analisi interessate.',
     zh: '从模型中删除经确认已失效的空荷载工况，包括在 0.6.4 版中已经为空的工况。重新生成组合，并在重新进行受影响的分析前，核实新组合不含这些工况的编号。',
     nl: "Verwijder bevestigde verouderde lege belastinggevallen uit het model, inclusief gevallen die in 0.6.4 al leeg waren. Genereer de combinaties opnieuw en verifieer dat ze die gevals-ID's uitsluiten voordat je getroffen analyses opnieuw uitvoert.",
+    ru: "Удалите из модели подтверждённые устаревшие пустые загружения, включая загружения, которые уже были пустыми в 0.6.4. Заново сгенерируйте сочетания и убедитесь, что они не содержат идентификаторы этих загружений, прежде чем пересчитывать затронутые расчёты.",
   };
 
   it.each(advisoryLocales)('known wrong result: #2589 — %s summarizes how to exclude obsolete empty cases from regenerated combinations', (locale) => {
@@ -505,6 +506,7 @@ describe('the safety-advisories post quotes the advisories', () => {
     it: 'Quando l’asse e il carico puntuale permanente coincidono esattamente, producono un unico salto di taglio combinato. Il taglio tra i due carichi ha limiti unilaterali quando l’asse si avvicina al carico o lo oltrepassa. Verifica entrambi i limiti con l’asse appena prima e appena dopo il carico.',
     zh: '车轴与永久点荷载的位置完全重合时，两项荷载共同产生一次剪力跳变。车轴接近或刚越过该荷载时，两者之间的剪力分别趋于相应的单侧极限。请检查车轴紧邻该荷载前后两个位置所对应的单侧极限。',
     nl: 'Bij exact samenvallen geven de as en de permanente puntlast samen één sprong in de dwarskracht. De dwarskracht ertussen heeft eenzijdige limieten wanneer de as de last nadert of passeert. Controleer beide limieten met de as net vóór en net na de last.',
+    ru: "При точном совпадении ось и постоянная сосредоточенная нагрузка дают единый суммарный скачок поперечной силы. Поперечная сила между ними имеет односторонние пределы при приближении оси к нагрузке или её проезде. Проверьте оба предела с осью непосредственно до и непосредственно после нагрузки.",
   };
 
   it.each(advisoryLocales)('SA-2026-129 coincidence and both approach limits appear in %s', (locale) => {
@@ -624,6 +626,7 @@ describe('the safety-advisories post quotes the advisories', () => {
       it: 'Risolto nella 0.6.2',
       zh: '已在 0.6.2 中修复',
       nl: 'Verholpen in 0.6.2',
+      ru: 'Исправлено в 0.6.2',
     };
     const fixedIds = fixed.map(({ id }) => id).sort();
     const november20 = readdirSync(directory).filter(file => /^SA-2026-09[1-5]-/.test(file));
@@ -792,6 +795,7 @@ const reinforcementRequired: Record<PublicLocale, string> = {
   tr: 'analizle gereken donatının en az 4/3’ü',
   zh: '不少于各自分析所需面积的 4/3',
   nl: 'ten minste 4/3 van de volgens de analyse vereiste wapening',
+  ru: 'не менее 4/3 армирования, требуемого по расчёту',
 };
 
 function checkCrossover(note: Block, locale: PublicLocale = 'en') {
@@ -811,7 +815,7 @@ it('known wrong result: #2595 — detects the obsolete reinforcement crossover',
   expect(() => checkCrossover(note, 'nl')).toThrow();
 });
 
-it.each(['en', 'es', 'pt', 'de', 'fr', 'hu', 'it', 'tr', 'zh', 'nl'] as const)(
+it.each(['en', 'es', 'pt', 'de', 'fr', 'hu', 'it', 'tr', 'zh', 'nl', 'ru'] as const)(
   'known wrong result: #2595 — %s states the minimum reinforcement assumption at the crossover',
   locale => {
     const blocks = findPost('verificacion-flexion-cirsoc-201')!.i18n[locale]!.blocks;
@@ -867,6 +871,7 @@ const minimumSteelException = {
   tr: /ancak her kesitte o kesit için analizle gereken donatının en az 4\/3’ü sağlanırsa/,
   zh: /仅在所有截面提供的钢筋面积均不少于各自分析所需面积的 4\/3 时适用/,
   nl: /alleen als in elke doorsnede ten minste 4\/3/,
+  ru: /применимо, только если каждое сечение имеет не менее 4\/3 армирования, требуемого по расчёту там/,
 };
 it.each(Object.keys(minimumSteelException) as PublicLocale[])('known wrong result: #2613 — minimum steel exception applies to the whole beam in %s', locale => {
   const blocks = findPost('verificacion-flexion-cirsoc-201')!.i18n[locale]!.blocks;
