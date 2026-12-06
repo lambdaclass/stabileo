@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use super::dof::{Group, Reduction};
 use super::element::{Context, TangentKind};
 use super::model::Model;
-use super::system::{ElementMap, Factor, SparseSystem};
+use super::system::{ElementMap, Factor, SparseSystem, Storage};
 
 #[derive(Debug, Clone, Default)]
 pub struct Loading {
@@ -147,7 +147,14 @@ impl<'a> Workspace<'a> {
             }
         }
         let maps: Vec<ElementMap> = model.elements.iter().map(|e| ElementMap::new(e.dofs(&model.dofs), reduction)).collect();
-        let system = SparseSystem::new(reduction.n_eq, maps.iter(), model.symmetric());
+        let storage = if model.symmetric() {
+            Storage::Symmetric
+        } else if model.symmetric_now() {
+            Storage::Either
+        } else {
+            Storage::General
+        };
+        let system = SparseSystem::new(reduction.n_eq, maps.iter(), storage);
         let n = reduction.n_eq;
         let (mut base, mut reference) = (vec![0.0; n], vec![0.0; n]);
         reduction.reduce(&loading.base, &mut base);
@@ -179,7 +186,7 @@ impl<'a> Workspace<'a> {
         self.flux.fill(0.0);
         self.model.internal_force.fill(0.0);
         if tangent.is_some() {
-            self.system.clear();
+            self.system.clear(!self.model.symmetric_now());
             self.load_rate.copy_from_slice(&self.reference);
             self.diagonal.fill(0.0);
         }

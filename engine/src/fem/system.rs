@@ -51,71 +51,94 @@ impl Factor {
     }
 }
 
-/// The tangent matrix of the equations. A symmetric system keeps its lower triangle and is
-/// factorized by Cholesky, falling back to LU when it is not positive definite; a general one
-/// keeps every entry and is factorized by LU.
+/// The tangent matrix of the equations. Kept symmetric, its lower triangle is factorized by
+/// Cholesky, falling back to LU when it is not positive definite; kept general, every entry is
+/// stored and it is factorized by LU. A system built to hold both is told which at each
+/// assembly, so a model whose tangent is only sometimes unsymmetric pays for LU only then.
 pub struct SparseSystem {
-    symmetric: bool,
+    general_now: bool,
     lower: CscMatrix,
-    general: GeneralCsc,
+    general: Option<GeneralCsc>,
     symbolic: Option<Rc<SymbolicCholesky>>,
     lu_order: Option<Vec<usize>>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Storage {
+    Symmetric,
+    General,
+    /// Both, chosen at each assembly.
+    Either,
 }
 
 const SINGULAR_PIVOT_RATIO: f64 = 1e-13;
 const SINGULAR: &str = "The tangent stiffness is singular: the model is a mechanism or has lost all its stiffness";
 
-impl SparseSystem {
-    pub fn new<'a>(n: usize, maps: impl Iterator<Item = &'a ElementMap>, symmetric: bool) -> Self {
-        let mut columns: Vec<Vec<u32>> = vec![Vec::new(); n];
-        for (e, column) in columns.iter_mut().enumerate() {
-            column.push(e as u32);
-        }
-        for map in maps {
-            for &(_, row, _) in &map.entries {
-                for &(_, col, _) in &map.entries {
-                    if !symmetric || row >= col {
-                        columns[col as usize].push(row);
-                    }
+fn pattern<'a>(n: usize, maps: impl Iterator<Item = &'a ElementMap>, lower_only: bool) -> (Vec<usize>, Vec<usize>) {
+    let mut columns: Vec<Vec<u32>> = (0..n).map(|e| vec![e as u32]).collect();
+    for map in maps {
+        for &(_, row, _) in &map.entries {
+            for &(_, col, _) in &map.entries {
+                if !lower_only || row >= col {
+                    columns[col as usize].push(row);
                 }
             }
         }
-        let mut col_ptr = Vec::with_capacity(n + 1);
-        let mut row_idx = Vec::new();
-        col_ptr.push(0);
-        for column in columns.iter_mut() {
-            column.sort_unstable();
-            column.dedup();
-            row_idx.extend(column.iter().map(|&r| r as usize));
-            col_ptr.push(row_idx.len());
-        }
-        let values = vec![0.0; row_idx.len()];
-        let empty = || (vec![0; n + 1], Vec::new(), Vec::new());
-        let (lower, general) = if symmetric {
-            let (cp, ri, v) = empty();
-            (CscMatrix { n, col_ptr, row_idx, values }, GeneralCsc { n, col_ptr: cp, row_idx: ri, values: v })
+    }
+    let mut col_ptr = Vec::with_capacity(n + 1);
+    let mut row_idx = Vec::new();
+    col_ptr.push(0);
+    for column in columns.iter_mut() {
+        column.sort_unstable();
+        column.dedup();
+        row_idx.extend(column.iter().map(|&r| r as usize));
+        col_ptr.push(row_idx.len());
+    }
+    (col_ptr, row_idx)
+}
+
+impl SparseSystem {
+    pub fn new<'a>(n: usize, maps: impl Iterator<Item = &'a ElementMap> + Clone, storage: Storage) -> Self {
+        let lower = if storage == Storage::General {
+            CscMatrix { n, col_ptr: vec![0; n + 1], row_idx: Vec::new(), values: Vec::new() }
         } else {
-            let (cp, ri, v) = empty();
-            (CscMatrix { n, col_ptr: cp, row_idx: ri, values: v }, GeneralCsc { n, col_ptr, row_idx, values })
+            let (col_ptr, row_idx) = pattern(n, maps.clone(), true);
+            let values = vec![0.0; row_idx.len()];
+            CscMatrix { n, col_ptr, row_idx, values }
         };
-        SparseSystem { symmetric, lower, general, symbolic: None, lu_order: None }
+        let general = (storage != Storage::Symmetric).then(|| {
+            let (col_ptr, row_idx) = pattern(n, maps, false);
+            let values = vec![0.0; row_idx.len()];
+            GeneralCsc { n, col_ptr, row_idx, values }
+        });
+        SparseSystem { general_now: storage == Storage::General, lower, general, symbolic: None, lu_order: None }
     }
 
     pub fn n(&self) -> usize {
         self.lower.n
     }
 
-    pub fn symmetric(&self) -> bool {
-        self.symmetric
+    pub fn general(&self) -> bool {
+        self.general_now
     }
 
     pub fn nnz(&self) -> usize {
-        if self.symmetric { self.lower.values.len() } else { self.general.values.len() }
+        match (&self.general, self.general_now) {
+            (Some(general), true) => general.values.len(),
+            _ => self.lower.values.len(),
+        }
     }
 
-    pub fn clear(&mut self) {
-        self.lower.values.fill(0.0);
-        self.general.values.fill(0.0);
+    /// Empty the matrix for a new assembly, general or symmetric when the system holds both.
+    pub fn clear(&mut self, general: bool) {
+        if self.general.is_some() && !self.lower.values.is_empty() {
+            self.general_now = general;
+        }
+        if self.general_now {
+            self.general.as_mut().expect("general storage").values.fill(0.0);
+        } else {
+            self.lower.values.fill(0.0);
+        }
     }
 
     fn slot(col_ptr: &[usize], row_idx: &[usize], row: usize, col: usize) -> usize {
@@ -123,37 +146,32 @@ impl SparseSystem {
         col_ptr[col] + column.partition_point(|&r| r < row)
     }
 
-    /// Add an element matrix, row-major over the element's degrees of freedom.
+    /// Add an element matrix, row-major over the element's degrees of freedom. A symmetric
+    /// assembly takes the symmetric part of an element matrix that is not.
     pub fn add(&mut self, map: &ElementMap, k: &[f64]) {
         let m = map.dofs.len();
+        if self.general_now {
+            let general = self.general.as_mut().expect("general storage");
+            for &(a, row, ca) in &map.entries {
+                for &(b, col, cb) in &map.entries {
+                    let s = Self::slot(&general.col_ptr, &general.row_idx, row as usize, col as usize);
+                    general.values[s] += ca * cb * k[a as usize * m + b as usize];
+                }
+            }
+            return;
+        }
         for &(a, row, ca) in &map.entries {
             for &(b, col, cb) in &map.entries {
-                let v = ca * cb * k[a as usize * m + b as usize];
-                if self.symmetric {
-                    if row >= col {
-                        let s = Self::slot(&self.lower.col_ptr, &self.lower.row_idx, row as usize, col as usize);
-                        self.lower.values[s] += v;
-                    }
-                } else {
-                    let s = Self::slot(&self.general.col_ptr, &self.general.row_idx, row as usize, col as usize);
-                    self.general.values[s] += v;
+                if row >= col {
+                    let s = Self::slot(&self.lower.col_ptr, &self.lower.row_idx, row as usize, col as usize);
+                    self.lower.values[s] += ca * cb * 0.5 * (k[a as usize * m + b as usize] + k[b as usize * m + a as usize]);
                 }
             }
         }
     }
 
-    pub fn add_diagonal(&mut self, equation: usize, value: f64) {
-        if self.symmetric {
-            let s = Self::slot(&self.lower.col_ptr, &self.lower.row_idx, equation, equation);
-            self.lower.values[s] += value;
-        } else {
-            let s = Self::slot(&self.general.col_ptr, &self.general.row_idx, equation, equation);
-            self.general.values[s] += value;
-        }
-    }
-
     pub fn mat_vec(&self, x: &[f64]) -> Vec<f64> {
-        if self.symmetric { self.lower.sym_mat_vec(x) } else { self.general.mat_vec(x) }
+        if self.general_now { self.general.as_ref().expect("general storage").mat_vec(x) } else { self.lower.sym_mat_vec(x) }
     }
 
     fn mirrored(&self) -> GeneralCsc {
@@ -176,7 +194,7 @@ impl SparseSystem {
     }
 
     pub fn factorize(&mut self) -> Result<Factor, String> {
-        if self.symmetric {
+        if !self.general_now {
             let symbolic = self.symbolic.get_or_insert_with(|| Rc::new(symbolic_cholesky(&self.lower)));
             if let Some(factor) = numeric_cholesky(symbolic, &self.lower) {
                 if crate::solver::definiteness::sparse_pivot_check(&factor, &self.lower).is_some() {
@@ -187,9 +205,9 @@ impl SparseSystem {
             let general = self.mirrored();
             return self.lu(&general);
         }
-        let general = std::mem::replace(&mut self.general, GeneralCsc { n: 0, col_ptr: vec![0], row_idx: Vec::new(), values: Vec::new() });
+        let general = self.general.take().expect("general storage");
         let out = self.lu(&general);
-        self.general = general;
+        self.general = Some(general);
         out
     }
 
@@ -224,7 +242,7 @@ mod tests {
     #[test]
     fn a_chain_of_springs_solves_by_cholesky() {
         let (reduction, maps) = chain(5, &[0], &[]);
-        let mut system = SparseSystem::new(reduction.n_eq, maps.iter(), true);
+        let mut system = SparseSystem::new(reduction.n_eq, maps.iter(), Storage::Symmetric);
         for map in &maps {
             system.add(map, &spring(100.0));
         }
@@ -242,7 +260,7 @@ mod tests {
     #[test]
     fn a_tied_end_carries_its_force_to_the_master() {
         let (reduction, maps) = chain(4, &[0], &[Tie { dof: 3, terms: vec![(1, 1.0)] }]);
-        let mut system = SparseSystem::new(reduction.n_eq, maps.iter(), true);
+        let mut system = SparseSystem::new(reduction.n_eq, maps.iter(), Storage::Symmetric);
         for map in &maps {
             system.add(map, &spring(50.0));
         }
@@ -256,7 +274,7 @@ mod tests {
     #[test]
     fn an_indefinite_symmetric_matrix_falls_back_to_lu() {
         let (reduction, maps) = chain(3, &[0], &[]);
-        let mut system = SparseSystem::new(reduction.n_eq, maps.iter(), true);
+        let mut system = SparseSystem::new(reduction.n_eq, maps.iter(), Storage::Symmetric);
         system.add(&maps[0], &spring(10.0));
         system.add(&maps[1], &spring(-30.0));
         let factor = system.factorize().unwrap();
@@ -269,7 +287,7 @@ mod tests {
     #[test]
     fn a_general_system_keeps_its_unsymmetric_entries() {
         let (reduction, maps) = chain(3, &[0], &[]);
-        let mut system = SparseSystem::new(reduction.n_eq, maps.iter(), false);
+        let mut system = SparseSystem::new(reduction.n_eq, maps.iter(), Storage::General);
         system.add(&maps[0], &spring(10.0));
         system.add(&maps[1], &[5.0, -2.0, -7.0, 6.0]);
         let x = system.factorize().unwrap().solve(&[1.0, 3.0]);
@@ -279,9 +297,28 @@ mod tests {
     }
 
     #[test]
+    fn a_system_that_holds_both_takes_the_storage_asked_at_each_assembly() {
+        let (reduction, maps) = chain(3, &[0], &[]);
+        let mut system = SparseSystem::new(reduction.n_eq, maps.iter(), Storage::Either);
+        let skewed = [5.0, -2.0, -7.0, 6.0];
+        system.clear(true);
+        system.add(&maps[0], &spring(10.0));
+        system.add(&maps[1], &skewed);
+        assert!(system.general());
+        let exact = system.factorize().unwrap().solve(&[1.0, 3.0]);
+        assert!((exact[0] * 15.0 - 2.0 * exact[1] - 1.0).abs() < 1e-12);
+        system.clear(false);
+        system.add(&maps[0], &spring(10.0));
+        system.add(&maps[1], &skewed);
+        assert!(!system.general());
+        let halved = system.factorize().unwrap().solve(&[1.0, 3.0]);
+        assert!((halved[0] * 15.0 - 4.5 * halved[1] - 1.0).abs() < 1e-12, "a symmetric assembly keeps the symmetric part");
+    }
+
+    #[test]
     fn a_mechanism_is_reported_as_singular() {
         let (reduction, maps) = chain(3, &[], &[]);
-        let mut system = SparseSystem::new(reduction.n_eq, maps.iter(), true);
+        let mut system = SparseSystem::new(reduction.n_eq, maps.iter(), Storage::Symmetric);
         for map in &maps {
             system.add(map, &spring(10.0));
         }

@@ -23,14 +23,18 @@ impl Attachment {
 pub enum LinkLaw {
     /// Force = stiffness × relative displacement, per local axis.
     Elastic { stiffness: [f64; 3] },
-    /// Along the first local axis only: closes when `gap + δ₀` turns negative and then pushes
-    /// back with `stiffness`.
+    /// Along the first local axis only: closed while `gap + δ₀` is not positive, and then it
+    /// pushes back with `stiffness`. A gap of zero starts closed, so parts that touch hold each
+    /// other from the first iteration.
     Contact { stiffness: f64, gap: f64 },
     /// As a contact, with the push limited to `capacity`: beyond it the closure is plastic.
     Bearing { stiffness: f64, gap: f64, capacity: f64 },
     /// A weld throat. The local axes are the normal to the plate welded to, the direction across
     /// the weld in that plate, and the weld's axis; `strength` is the force at which the
-    /// quadratic form `√(fᵀ·shape·f)` of the force yields, with no hardening.
+    /// quadratic form `√(fᵀ·shape·f)` of the force yields, with no hardening. A force beyond it
+    /// is scaled back along its own direction, as the code check of a weld segment does: the
+    /// throat then takes no force in a direction it is not pulled in, which an associated flow
+    /// rule would add and count as strength.
     Weld { stiffness: [f64; 3], shape: [[f64; 3]; 3], strength: f64 },
 }
 
@@ -45,11 +49,26 @@ pub struct LinkState {
     pub active: bool,
 }
 
+/// A node that carries one of the link's points, and the rows of the relative displacement it
+/// feeds.
+struct Carrier {
+    node: u32,
+    weight: f64,
+    arm: [f64; 3],
+    sign: f64,
+    rows: [bool; 3],
+}
+
 #[derive(Debug, Clone)]
 pub struct LinkElement {
     pub a: Attachment,
     /// `None` ties the first point to the ground.
     pub b: Option<Attachment>,
+    /// Another pair of points whose relative displacement is the one taken along the second
+    /// local axis. The two fillets of a plate welded on both sides measure their slip across the
+    /// weld between the same two points, so they cannot squeeze the plate between them and gain
+    /// strength from it.
+    pub across: Option<(Attachment, Attachment)>,
     /// Rows are the local axes in global components.
     pub axes: [[f64; 3]; 3],
     pub law: LinkLaw,
@@ -115,7 +134,7 @@ impl LinkLaw {
             }
             LinkLaw::Contact { stiffness, gap } => {
                 let opening = gap + total[0];
-                let closed = opening < 0.0;
+                let closed = opening <= 0.0;
                 if closed || kind == TangentKind::Elastic {
                     tangent[0][0] = *stiffness;
                 }
@@ -123,8 +142,8 @@ impl LinkLaw {
             }
             LinkLaw::Bearing { stiffness, gap, capacity } => {
                 let opening = gap + total[0] - committed.plastic[0];
-                let mut state = LinkState { force: [0.0; 3], active: opening < 0.0, ..*committed };
-                if opening < 0.0 {
+                let mut state = LinkState { force: [0.0; 3], active: opening <= 0.0, ..*committed };
+                if opening <= 0.0 {
                     let trial = stiffness * opening;
                     if trial < -capacity {
                         let slip = (trial + capacity) / stiffness;
@@ -143,54 +162,26 @@ impl LinkLaw {
             }
             LinkLaw::Weld { stiffness, shape, strength } => {
                 let trial: [f64; 3] = std::array::from_fn(|i| committed.force[i] + stiffness[i] * increment[i]);
-                let size = |f: &[f64; 3]| (0..3).map(|i| f[i] * (0..3).map(|j| shape[i][j] * f[j]).sum::<f64>()).sum::<f64>().sqrt();
+                let flow: [f64; 3] = std::array::from_fn(|i| (0..3).map(|j| shape[i][j] * trial[j]).sum());
+                let size = (0..3).map(|i| trial[i] * flow[i]).sum::<f64>().sqrt();
                 for i in 0..3 {
                     tangent[i][i] = stiffness[i];
                 }
-                if size(&trial) <= *strength {
+                if size <= *strength {
                     return (LinkState { force: trial, active: false, ..*committed }, tangent);
                 }
-                let returned = |lambda: f64| -> ([f64; 3], [[f64; 3]; 3]) {
-                    let m: [[f64; 3]; 3] = std::array::from_fn(|i| std::array::from_fn(|j| if i == j { 1.0 } else { 0.0 } + lambda * stiffness[i] * shape[i][j]));
-                    (solve3(&m, &trial).unwrap_or(trial), m)
-                };
-                let (mut lo, mut hi) = (0.0, 1.0 / (stiffness.iter().cloned().fold(f64::INFINITY, f64::min) * shape[0][0].min(shape[1][1]).min(shape[2][2])));
-                while size(&returned(hi).0) > *strength {
-                    hi *= 4.0;
-                }
-                let mut lambda = 0.5 * (lo + hi);
-                for _ in 0..200 {
-                    let value = size(&returned(lambda).0) - strength;
-                    if value > 0.0 {
-                        lo = lambda;
-                    } else {
-                        hi = lambda;
-                    }
-                    if value.abs() <= 1e-13 * strength || hi - lo <= 1e-16 * hi {
-                        break;
-                    }
-                    let step = 1e-6 * (hi - lo).max(1e-12 * hi);
-                    let slope = (size(&returned(lambda + step).0) - strength - value) / step;
-                    let newton = lambda - value / slope;
-                    lambda = if slope < 0.0 && newton > lo && newton < hi { newton } else { 0.5 * (lo + hi) };
-                }
-                let (force, _) = returned(lambda);
-                let flow: [f64; 3] = std::array::from_fn(|i| (0..3).map(|j| shape[i][j] * force[j]).sum());
+                let ratio = strength / size;
+                let force: [f64; 3] = std::array::from_fn(|i| ratio * trial[i]);
                 let mut state = LinkState { force, active: true, ..*committed };
                 let mut travelled = 0.0;
                 for i in 0..3 {
-                    let slip = lambda * flow[i];
+                    let slip = (trial[i] - force[i]) / stiffness[i];
                     state.plastic[i] += slip;
                     travelled += slip * slip;
                 }
                 state.accumulated += travelled.sqrt();
                 if kind == TangentKind::Consistent {
-                    let compliance: [[f64; 3]; 3] = std::array::from_fn(|i| std::array::from_fn(|j| if i == j { 1.0 / stiffness[i] } else { 0.0 } + lambda * shape[i][j]));
-                    if let Some(xi) = invert3(&compliance) {
-                        let n: [f64; 3] = std::array::from_fn(|i| (0..3).map(|j| xi[i][j] * flow[j]).sum());
-                        let denominator: f64 = (0..3).map(|i| flow[i] * n[i]).sum();
-                        tangent = std::array::from_fn(|i| std::array::from_fn(|j| xi[i][j] - n[i] * n[j] / denominator));
-                    }
+                    tangent = std::array::from_fn(|i| std::array::from_fn(|j| ratio * (if i == j { 1.0 } else { 0.0 } - trial[i] * flow[j] / (size * size)) * stiffness[j]));
                 }
                 (state, tangent)
             }
@@ -212,27 +203,57 @@ impl LinkElement {
         if a.carriers.is_empty() || b.as_ref().is_some_and(|b| b.carriers.is_empty()) {
             return Err("A link point needs at least one node to carry it".into());
         }
-        Ok(LinkElement { a, b, axes, law, committed: LinkState::default(), trial: LinkState::default() })
+        Ok(LinkElement { a, b, across: None, axes, law, committed: LinkState::default(), trial: LinkState::default() })
     }
 
-    fn carriers(&self) -> impl Iterator<Item = (u32, f64, &[f64; 3], f64)> {
-        self.a.carriers.iter().map(|&(n, w)| (n, w, &self.a.arm, 1.0)).chain(self.b.iter().flat_map(|b| b.carriers.iter().map(|&(n, w)| (n, w, &b.arm, -1.0))))
+    pub fn with_across(mut self, a: Attachment, b: Attachment) -> Self {
+        self.across = Some((a, b));
+        self
+    }
+
+    fn carriers(&self) -> Vec<Carrier> {
+        let main = if self.across.is_some() { [true, false, true] } else { [true; 3] };
+        let side = [false, true, false];
+        let mut all = Vec::new();
+        let push = |attachment: &Attachment, sign: f64, rows: [bool; 3], all: &mut Vec<Carrier>| {
+            for &(node, weight) in &attachment.carriers {
+                all.push(Carrier { node, weight, arm: attachment.arm, sign, rows });
+            }
+        };
+        push(&self.a, 1.0, main, &mut all);
+        if let Some(b) = &self.b {
+            push(b, -1.0, main, &mut all);
+        }
+        if let Some((a, b)) = &self.across {
+            push(a, 1.0, side, &mut all);
+            push(b, -1.0, side, &mut all);
+        }
+        all
     }
 
     pub fn activate(&self, dofs: &mut DofMap) {
-        for (node, ..) in self.carriers() {
+        for carrier in self.carriers() {
             for dof in Dof::SHELL {
-                dofs.activate(node as usize, dof);
+                dofs.activate(carrier.node as usize, dof);
             }
         }
     }
 
     pub fn dofs(&self, dofs: &DofMap) -> Vec<u32> {
-        self.carriers().flat_map(|(node, ..)| Dof::SHELL.map(|d| dofs.get(node as usize, d).expect("an active element has its degrees of freedom"))).collect()
+        self.carriers().iter().flat_map(|carrier| Dof::SHELL.map(|d| dofs.get(carrier.node as usize, d).expect("an active element has its degrees of freedom"))).collect()
     }
 
     pub fn state(&self) -> &LinkState {
         &self.committed
+    }
+
+    /// Only a weld has an unsymmetric tangent, and only while it yields.
+    pub fn symmetric_tangent(&self) -> bool {
+        !matches!(self.law, LinkLaw::Weld { .. })
+    }
+
+    pub fn symmetric_now(&self) -> bool {
+        self.symmetric_tangent() || !self.trial.active
     }
 
     pub fn trial_state(&self) -> &LinkState {
@@ -241,16 +262,16 @@ impl LinkElement {
 
     /// Relative displacement along the local axes per unit of each degree of freedom.
     fn operator(&self) -> Vec<[f64; 3]> {
-        let mut columns = Vec::with_capacity(6 * (self.a.carriers.len() + self.b.as_ref().map_or(0, |b| b.carriers.len())));
-        for (_, weight, arm, sign) in self.carriers() {
+        let mut columns = Vec::new();
+        for Carrier { weight, arm, sign, rows, .. } in self.carriers() {
             for axis in 0..3 {
-                columns.push(std::array::from_fn(|row| sign * weight * self.axes[row][axis]));
+                columns.push(std::array::from_fn(|row| if rows[row] { sign * weight * self.axes[row][axis] } else { 0.0 }));
             }
             for axis in 0..3 {
                 let mut rotation = [0.0; 3];
                 rotation[axis] = 1.0;
                 let spin = [rotation[1] * arm[2] - rotation[2] * arm[1], rotation[2] * arm[0] - rotation[0] * arm[2], rotation[0] * arm[1] - rotation[1] * arm[0]];
-                columns.push(std::array::from_fn(|row| sign * weight * (0..3).map(|k| self.axes[row][k] * spin[k]).sum::<f64>()));
+                columns.push(std::array::from_fn(|row| if rows[row] { sign * weight * (0..3).map(|k| self.axes[row][k] * spin[k]).sum::<f64>() } else { 0.0 }));
             }
         }
         columns
@@ -389,13 +410,15 @@ mod tests {
     }
 
     #[test]
-    fn the_weld_tangent_matches_finite_differences() {
+    fn the_weld_tangent_matches_finite_differences_and_is_not_symmetric() {
         let mut link = LinkElement::new(Attachment { carriers: vec![(0, 1.0)], arm: [0.01, -0.02, 0.005] }, Some(Attachment { carriers: vec![(1, 0.3), (2, 0.7)], arm: [0.0, 0.0, 0.004] }), IDENTITY, weld()).unwrap();
         let n = 18;
         let u: Vec<f64> = (0..n).map(|i| 2e-4 * ((i as f64 * 1.3).sin() + 0.4)).collect();
+        assert!(link.symmetric_now() && !link.symmetric_tangent());
         let (_, k) = evaluate(&mut link, &u, &u);
-        assert!(link.trial_state().active);
+        assert!(link.trial_state().active && !link.symmetric_now());
         let size = k.iter().fold(0.0_f64, |m, v| m.max(v.abs()));
+        let mut skew = 0.0_f64;
         for j in 0..n {
             let (mut plus, mut minus) = (u.clone(), u.clone());
             plus[j] += 1e-9;
@@ -405,8 +428,20 @@ mod tests {
             for i in 0..n {
                 let numeric = (fp[i] - fm[i]) / 2e-9;
                 assert!((k[i * n + j] - numeric).abs() <= 1e-5 * size, "K[{i}][{j}]: {} against {numeric}", k[i * n + j]);
+                skew = skew.max((k[i * n + j] - k[j * n + i]).abs());
             }
         }
+        assert!(skew > 1e-3 * size);
+    }
+
+    #[test]
+    fn a_weld_pulled_straight_takes_no_force_sideways() {
+        let mut link = LinkElement::new(Attachment::node(0), None, IDENTITY, weld()).unwrap();
+        let mut u = vec![0.0; 6];
+        u[0] = 0.01;
+        evaluate(&mut link, &u, &u);
+        let f = link.trial_state().force;
+        assert!((f[0] - 100.0 / 2.0_f64.sqrt()).abs() < 1e-9 && f[1] == 0.0 && f[2] == 0.0, "{f:?}");
     }
 
     #[test]
@@ -425,6 +460,22 @@ mod tests {
         }
         let (f, _) = evaluate(&mut link, &u, &u);
         assert!(f.iter().all(|v| v.abs() < 1e-12), "{f:?}");
+    }
+
+    #[test]
+    fn a_link_can_measure_its_slip_across_between_another_pair_of_points() {
+        let law = LinkLaw::Elastic { stiffness: [10.0, 20.0, 30.0] };
+        let mut link = LinkElement::new(Attachment::node(0), Some(Attachment::node(1)), IDENTITY, law).unwrap().with_across(Attachment::node(2), Attachment::node(3));
+        let mut u = vec![0.0; 24];
+        u[0] = 0.1;
+        u[1] = 5.0;
+        u[12 + 1] = 0.3;
+        u[18 + 1] = 0.1;
+        let (f, _) = evaluate(&mut link, &u, &u);
+        let force = link.trial_state().force;
+        assert!((force[0] - 1.0).abs() < 1e-12 && (force[1] - 4.0).abs() < 1e-12 && force[2] == 0.0, "{force:?}");
+        assert!((f[0] - 1.0).abs() < 1e-12 && f[1] == 0.0, "the main points take no force across");
+        assert!((f[13] - 4.0).abs() < 1e-12 && (f[19] + 4.0).abs() < 1e-12 && f[12] == 0.0);
     }
 
     #[test]
