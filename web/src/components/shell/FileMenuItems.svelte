@@ -6,6 +6,7 @@
   import Icon from '../ribbon/Icon.svelte';
   import { examplesUi } from '../../lib/store/examples-ui.svelte';
   import { projectSettings } from '../../lib/store/project-settings.svelte';
+  import { proPhoneStage } from '../../lib/pro/phone-stage.svelte';
 
   type Props = { pro: boolean; onProject: () => void; onDone: () => void };
   let { pro, onProject, onDone }: Props = $props();
@@ -20,6 +21,8 @@
     input.hidden = true;
     input.onchange = () => { const file = input.files?.[0]; input.remove(); void openChosen(file); };
     input.oncancel = () => input.remove();
+    // Where `cancel` never comes, the page getting focus back means the chooser closed; `change` lands first when a file was picked.
+    window.addEventListener('focus', () => setTimeout(() => { if (!input.files?.length) input.remove(); }, 1000), { once: true });
     document.body.append(input);
     input.click();
   }
@@ -40,7 +43,7 @@
   }
 </script>
 
-<button role="menuitem" class="fm-item" onclick={() => run(() => tabManager.createTab())} data-testid="fm-new">
+<button role="menuitem" class="fm-item" onclick={() => run(() => { tabManager.createTab(); if (pro && uiStore.isMobile) { proPhoneStage.settle(); uiStore.rightDrawerOpen = false; } })} data-testid="fm-new">
   <Icon name="file" size={15} /><span>{t('appShell.newProject')}</span>
 </button>
 <button role="menuitem" class="fm-item" onclick={() => run(() => accountGate.guard('open', chooseFile))} data-testid="fm-open">

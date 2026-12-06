@@ -214,6 +214,17 @@ test.describe('@smoke PRO phone bar — stages and File', () => {
     await expect(head).toHaveCount(0);
   });
 
+  test('a new project from File closes the sheet, with no start card to do it', async ({ pro: page }) => {
+    await toPhone(page);
+    expect(await page.evaluate(() => localStorage.getItem('stabileo-start-card')), 'the start card is off here').toBe('off');
+    await page.getByTestId('pmt-stage-model').click();
+    await expect(page.getByTestId('pm-grid')).toBeVisible();
+    await page.getByTestId('pmt-file').click();
+    await page.getByTestId('phone-file-menu').getByTestId('fm-new').click();
+    await expect(page.locator('.pro-content'), 'the sheet is closed on the new model').toHaveCount(0);
+    await expect(page.getByTestId('pmt-stage-model')).toHaveAttribute('aria-pressed', 'false');
+  });
+
   test('File opens the document commands, and Project from there', async ({ pro: page }) => {
     await toPhone(page);
     await page.getByTestId('pmt-file').click();

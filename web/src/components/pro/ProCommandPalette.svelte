@@ -6,7 +6,8 @@
    * outside it (`palette-actions`). Type, move with the arrows, Enter runs it exactly as its button
    * would (`run` is the ribbon's own), Esc closes.
    */
-  import { t } from '../../lib/i18n';
+  import { untrack } from 'svelte';
+  import { i18n, t } from '../../lib/i18n';
   import { paletteEntries, searchPalette } from '../../lib/pro/command-search';
   import { paletteActions } from '../../lib/pro/palette-actions';
   import { buildDeepIndex, searchDeep } from '../../lib/pro/deep-search';
@@ -19,9 +20,9 @@
   let input: HTMLInputElement | undefined = $state();
   const entries = $derived(open ? paletteEntries(stages, t, paletteActions()) : []);
   const commands = $derived(open ? searchPalette(entries, query).slice(0, 40) : []);
-  /* Built on the first query long enough to search the texts, dropped when the search closes. */
+  /* Built on the first query long enough to search the texts, again only for another language, dropped when the search closes. */
   const wantDeep = $derived(open && query.trim().length >= 3);
-  const deepIndex = $derived(wantDeep ? buildDeepIndex() : null);
+  const deepIndex = $derived.by(() => { void i18n.locale; return wantDeep ? untrack(buildDeepIndex) : null; });
   const TAB_TITLE: Record<string, string> = { results: 'ribbon.results', settings: 'config.title', project: 'ribbon.project' };
   const related = $derived.by(() => {
     if (!deepIndex) return [];
