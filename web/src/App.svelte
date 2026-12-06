@@ -3530,6 +3530,7 @@
     .header-actions { gap: 0.35rem; }
     .header-actions .btn-help { display: none; }
     .app-header :global(.tab-bar) { min-width: 104px; }
+    .hdr-lang :global([data-testid='variant-select']) { display: none; }
   }
   .ribbon-shell {
     display: flex;
