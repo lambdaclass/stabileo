@@ -973,16 +973,19 @@ fn cirsoc_reads_an_unequal_leg_angle_on_its_principal_axes_as_aisc_does() {
 }
 
 #[test]
-fn a_single_angle_bent_and_loaded_axially_is_not_certified_on_h1() {
-    let m = single_angle("e5aLong", 2.0, 0.1, 0.1, 0.01);
-    let f = Cirsoc301DesignForces { element_id: 0, nu: 20.0, mu_strong: 2.0, mu_weak: 0.0, vu: 1.0 };
-    let r = check_member(&m, &f);
-    assert!(r.interaction.is_some(), "the f64 check reads H.2: {r:?}");
+fn a_single_angle_bent_and_loaded_axially_is_certified_on_h2_as_it_is_checked() {
     let zero = DemandBound { n: 0.0, my: 0.0, mz: 0.0, v_weak: 0.0, v_strong: 0.0 };
-    let err = cirsoc301_ratio_enclosures(&m, &f, &zero).expect_err("H.2 is not enclosed by H.1");
-    assert!(err.contains("H.2"), "{err}");
-    let res = certify_cirsoc301_members(&CertifiedCirsoc301CheckInput { members: vec![m], demands: vec![BoundedCirsoc301Demand { forces: f, bound: zero }] });
-    assert!(!res[0].certified && !res[0].certified_ok, "{:?}", res[0]);
+    for (m, f) in [
+        (single_angle("e5aLong", 2.0, 0.1, 0.1, 0.01), Cirsoc301DesignForces { element_id: 0, nu: 20.0, mu_strong: 2.0, mu_weak: 0.0, vu: 1.0 }),
+        (single_angle("e5aLong", 2.0, 0.15, 0.1, 0.01), Cirsoc301DesignForces { element_id: 0, nu: 15.0, mu_strong: 3.0, mu_weak: 1.2, vu: 1.0 }),
+    ] {
+        let r = check_member(&m, &f);
+        let x = r.interaction.as_ref().expect("the f64 check reads H.2");
+        assert!(x.clause.contains('2'), "{} {:?}", x.clause, x.not_evaluated);
+        let enc = cirsoc301_ratio_enclosures(&m, &f, &zero).expect("H.2 is enclosed");
+        let tol = 1e-12 * x.ratio.abs().max(1.0);
+        assert!(enc[5].lo - tol <= x.ratio && x.ratio <= enc[5].hi + tol, "{} ∉ {:?}", x.ratio, enc[5]);
+    }
 }
 
 #[test]
