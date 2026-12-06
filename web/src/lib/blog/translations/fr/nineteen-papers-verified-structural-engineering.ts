@@ -259,7 +259,7 @@ const body: PostBody = {
       "items": [
         "Les bibliothèques Lean vérifient des énoncés de dimension finie sélectionnés et fixés : algèbre, matrices, inégalités d’énergie, témoins d’intervalles et rationnels, théorie de la mesure en dimension finie. Les parties analytiques et stochastiques, comme les estimations de Freidlin–Wentzell de l’article 01, les processus de Poisson marqués de l’article 14 et la compacité faible-* de l’article 16, sont démontrées à la main dans les manuscrits et signalées comme telles.",
         "Les modèles sont idéalisés à dessein : oscillateurs, chaînes de cisaillement, portiques archétypes, blocs rigides. Une borne démontrée pour eux n’est pas une valeur de dimensionnement pour un bâtiment réel, et rien ici ne remplace une vérification réglementaire.",
-        "Le solveur dynamique non linéaire de l’article 04 est un solveur de recherche. Il se trouve dans la pull request #2740 et n’est pas encore sur main, et l’application de dimensionnement n’exécute pas ces analyses.",
+        "Le solveur dynamique non linéaire de l’article 04 est un solveur de recherche développé dans la pull request #2740 ; l’application de dimensionnement n’exécute pas ces analyses.",
         "L’article 18 est une prépublication de travail, et les revues visées ne sont que des cibles."
       ]
     },
@@ -273,7 +273,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "La liste des DOI, ZENODO_DOIS.json, et un manifeste qui hache avec SHA-256 les 1 244 fichiers publiés sont horodatés avec OpenTimestamps, soumis à quatre calendriers publics indépendants. Les deux preuves sont désormais confirmées dans Bitcoin, dans les blocs 978935, 978939 et 978951 : chacun peut vérifier que la version existait au plus tard à ces blocs."
+      "t": "Nous n’avons pas encore déposé les manuscrits sur arXiv ni sur un autre serveur de prépublications ; pour établir quand ils existaient, nous avons donc publié la version sur Zenodo et inscrit leurs empreintes cryptographiques dans Bitcoin. La liste des DOI, ZENODO_DOIS.json, et un manifeste qui hache avec SHA-256 les 1 244 fichiers publiés sont horodatés avec OpenTimestamps, soumis à quatre calendriers publics indépendants. Les deux preuves sont désormais confirmées dans Bitcoin, dans les blocs 978935, 978939 et 978951 : chacun peut vérifier que ces fichiers exacts existaient au plus tard à ces blocs."
     },
     {"k": "ext", "href": "https://github.com/lambdaclass/stabileo/tree/main/research/papers", "label": "lambdaclass/stabileo/research/papers", "t": "La version dans le dépôt Stabileo, avec les bibliothèques Lean et les vérificateurs :"},
     {"k": "ext", "href": "https://github.com/lambdaclass/stabileo/blob/main/research/papers/timestamps/README.md", "label": "Comment vérifier les horodatages", "t": "Vérifiez vous-même les preuves OpenTimestamps sur Bitcoin :"},

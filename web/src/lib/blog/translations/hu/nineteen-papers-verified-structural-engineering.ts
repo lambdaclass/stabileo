@@ -238,7 +238,7 @@ const body: PostBody = {
       "items": [
         "A Lean-könyvtárak kiválasztott, rögzített véges dimenziós állításokat ellenőriznek: algebrát, mátrixokat, energiaegyenlőtlenségeket, intervallum- és racionális tanúkat, véges dimenziós mértékelméletet. Az analitikus és sztochasztikus részeket, például a 01-es cikk Freidlin–Wentzell-becsléseit, a 14-es cikk jelölt Poisson-folyamatait és a 16-os cikk gyenge-* kompaktságát, a kéziratokban kézzel bizonyítjuk, és ezt jelöljük is.",
         "A modellek szándékosan idealizáltak: oszcillátorok, nyírási láncok, archetípus-keretek, merev tömbök. A rájuk bizonyított korlát nem tervezési érték egy valódi épületre, és semmi sem helyettesíti itt a szabvány szerinti ellenőrzést.",
-        "A 04-es cikk nemlineáris dinamikai megoldója kutatási megoldó. A #2740-es pull requestben van, és még nincs a main ágon, a tervezőalkalmazás pedig nem futtatja ezeket az analíziseket.",
+        "A 04-es cikk nemlineáris dinamikai megoldója a #2740-es pull requestben fejlesztett kutatási megoldó; a tervezőalkalmazás nem futtatja ezeket az analíziseket.",
         "A 18-as cikk munkaváltozat, a célfolyóiratok pedig célpontok."
       ]
     },
@@ -252,7 +252,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "A DOI-k listáját, a ZENODO_DOIS.json fájlt, valamint egy jegyzéket, amely mind az 1 244 közzétett fájlt SHA-256 hasítóértékkel rögzíti, OpenTimestamps-szel időbélyegeztük, négy független nyilvános naptárszerverhez beküldve. Mindkét bizonyítás mára megerősítést nyert a Bitcoinban, a 978935, 978939 és 978951 számú blokkban: bárki ellenőrizheti, hogy a kiadás legkésőbb ezeknek a blokkoknak az idején már létezett."
+      "t": "A kéziratokat még nem tettük fel az arXivra vagy más preprintszerverre, ezért hogy igazolható legyen, mikor léteztek, a kiadást a Zenodón tettük közzé, a kriptográfiai hasítóértékeket pedig a Bitcoin blokkláncához kötöttük. A DOI-k listáját, a ZENODO_DOIS.json fájlt, valamint egy jegyzéket, amely mind az 1 244 közzétett fájlt SHA-256 hasítóértékkel rögzíti, OpenTimestamps-szel időbélyegeztük, négy független nyilvános naptárszerverhez beküldve. Mindkét bizonyítás mára megerősítést nyert a Bitcoinban, a 978935, 978939 és 978951 számú blokkban: bárki ellenőrizheti, hogy pontosan ezek a fájlok legkésőbb ezeknek a blokkoknak az idején már létezett."
     },
     {"k": "ext", "href": "https://github.com/lambdaclass/stabileo/tree/main/research/papers", "label": "lambdaclass/stabileo/research/papers", "t": "A kiadás a Stabileo tárolójában, a Lean-könyvtárakkal és az ellenőrzőkkel:"},
     {"k": "ext", "href": "https://github.com/lambdaclass/stabileo/blob/main/research/papers/timestamps/README.md", "label": "Az időbélyegek ellenőrzése", "t": "Ellenőrizze maga az OpenTimestamps-bizonyításokat a Bitcoinnal szemben:"},

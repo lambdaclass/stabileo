@@ -264,7 +264,7 @@ const body: PostBody = {
       "items": [
         "De Lean-bibliotheken controleren geselecteerde, vastgelegde eindigdimensionale uitspraken: algebra, matrices, energieongelijkheden, interval- en rationale getuigen, eindigdimensionale maattheorie. De analytische en stochastische delen, zoals de Freidlin–Wentzell-afschattingen in artikel 01, gemarkeerde Poisson-processen in artikel 14 en zwak-*-compactheid in artikel 16, zijn in de manuscripten met de hand bewezen en als zodanig aangeduid.",
         "De modellen zijn bewust geïdealiseerd: oscillatoren, afschuifketens, archetypische raamwerken, starre blokken. Een grens die voor hen is bewezen, is geen ontwerpwaarde voor een echt gebouw, en niets hiervan vervangt een normtoetsing.",
-        "De niet-lineaire dynamische solver van artikel 04 is een onderzoekssolver. Hij zit in pull request #2740 en staat nog niet in main, en de ontwerpapp voert die analyses niet uit.",
+        "De niet-lineaire dynamische solver van artikel 04 is een onderzoekssolver die is ontwikkeld in pull request #2740; de ontwerpapp voert die analyses niet uit.",
         "Artikel 18 is een werkversie, en de beoogde tijdschriften zijn slechts beoogd."
       ]
     },
@@ -278,7 +278,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "De lijst met DOI’s, ZENODO_DOIS.json, en een manifest dat alle 1 244 gepubliceerde bestanden hasht met SHA-256, hebben een tijdstempel van OpenTimestamps, ingediend bij vier onafhankelijke openbare kalenders. Beide bewijzen zijn nu bevestigd in Bitcoin, in de blokken 978935, 978939 en 978951: iedereen kan controleren dat de versie uiterlijk bij die blokken bestond."
+      "t": "We hebben de manuscripten nog niet op arXiv of een andere preprintserver gezet. Om vast te leggen wanneer ze bestonden, hebben we de versie daarom op Zenodo gepubliceerd en de cryptografische hashes in Bitcoin verankerd. De lijst met DOI’s, ZENODO_DOIS.json, en een manifest dat alle 1 244 gepubliceerde bestanden hasht met SHA-256, hebben een tijdstempel van OpenTimestamps, ingediend bij vier onafhankelijke openbare kalenders. Beide bewijzen zijn nu bevestigd in Bitcoin, in de blokken 978935, 978939 en 978951: iedereen kan controleren dat precies deze bestanden uiterlijk bij die blokken bestond."
     },
     {
       "k": "ext",

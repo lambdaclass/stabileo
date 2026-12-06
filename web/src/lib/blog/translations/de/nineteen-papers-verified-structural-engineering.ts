@@ -264,7 +264,7 @@ const body: PostBody = {
       "items": [
         "Die Lean-Bibliotheken prüfen ausgewählte, festgelegte endlichdimensionale Aussagen: Algebra, Matrizen, Energieungleichungen, Intervall- und rationale Zeugen, endlichdimensionale Maßtheorie. Die analytischen und stochastischen Teile, etwa die Freidlin–Wentzell-Abschätzungen in Artikel 01, markierte Poisson-Prozesse in Artikel 14 und die Schwach-*-Kompaktheit in Artikel 16, sind in den Manuskripten von Hand bewiesen und als solche gekennzeichnet.",
         "Die Modelle sind bewusst idealisiert: Schwinger, Schubketten, Archetyp-Rahmen, starre Blöcke. Eine für sie bewiesene Schranke ist kein Bemessungswert für ein reales Gebäude, und nichts hier ersetzt einen Normnachweis.",
-        "Der nichtlineare dynamische Solver von Artikel 04 ist ein Forschungssolver. Er liegt im Pull Request #2740 und ist noch nicht in main, und die Bemessungs-App führt diese Analysen nicht aus.",
+        "Der nichtlineare dynamische Solver von Artikel 04 ist ein Forschungssolver, entwickelt im Pull Request #2740; die Bemessungs-App führt diese Analysen nicht aus.",
         "Artikel 18 ist eine Arbeitsfassung, und die Zielzeitschriften sind nur angestrebt."
       ]
     },
@@ -278,7 +278,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Die Liste der DOIs, ZENODO_DOIS.json, und ein Manifest, das alle 1.244 veröffentlichten Dateien mit SHA-256 hasht, tragen Zeitstempel von OpenTimestamps, eingereicht bei vier unabhängigen öffentlichen Kalendern. Beide Beweise sind inzwischen in Bitcoin bestätigt, in den Blöcken 978935, 978939 und 978951: Jeder kann prüfen, dass die Ausgabe spätestens zum Zeitpunkt dieser Blöcke existierte."
+      "t": "Wir haben die Manuskripte noch nicht auf arXiv oder einem anderen Preprint-Server veröffentlicht. Um festzuhalten, wann sie existierten, haben wir die Ausgabe deshalb auf Zenodo veröffentlicht und die kryptografischen Hashes in Bitcoin verankert. Die Liste der DOIs, ZENODO_DOIS.json, und ein Manifest, das alle 1.244 veröffentlichten Dateien mit SHA-256 hasht, tragen Zeitstempel von OpenTimestamps, eingereicht bei vier unabhängigen öffentlichen Kalendern. Beide Beweise sind inzwischen in Bitcoin bestätigt, in den Blöcken 978935, 978939 und 978951: Jeder kann prüfen, dass genau diese Dateien spätestens zum Zeitpunkt dieser Blöcke existierten."
     },
     {
       "k": "ext",

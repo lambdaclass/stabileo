@@ -264,7 +264,7 @@ const body: PostBody = {
       "items": [
         "Le librerie Lean verificano enunciati a dimensione finita selezionati e fissati: algebra, matrici, disuguaglianze energetiche, testimoni intervallari e razionali, teoria della misura a dimensione finita. Le parti analitiche e stocastiche, come le stime di Freidlin–Wentzell nell’articolo 01, i processi di Poisson marcati nell’articolo 14 e la compattezza debole-* nell’articolo 16, sono dimostrate a mano nei manoscritti e indicate come tali.",
         "I modelli sono idealizzati di proposito: oscillatori, catene a taglio, telai archetipo, blocchi rigidi. Un limite dimostrato per essi non è un valore di progetto per un edificio reale, e nulla di quanto qui riportato sostituisce una verifica normativa.",
-        "Il solutore dinamico non lineare dell’articolo 04 è un solutore di ricerca. È nella pull request #2740 e non è ancora in main, e l’applicazione di progetto non esegue quelle analisi.",
+        "Il solutore dinamico non lineare dell’articolo 04 è un solutore di ricerca sviluppato nella pull request #2740; l’applicazione di progetto non esegue quelle analisi.",
         "L’articolo 18 è un preprint in corso, e le riviste di destinazione sono obiettivi."
       ]
     },
@@ -278,7 +278,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "L’elenco dei DOI, ZENODO_DOIS.json, e un elenco con l’impronta SHA-256 di tutti i 1.244 file pubblicati hanno una marca temporale OpenTimestamps, inviata a quattro calendari pubblici indipendenti. Entrambe le prove sono ora confermate in Bitcoin, nei blocchi 978935, 978939 e 978951: chiunque può verificare che la versione esisteva non oltre quei blocchi."
+      "t": "Non abbiamo ancora caricato i manoscritti su arXiv né su un altro server di preprint, quindi, per stabilire quando esistevano, abbiamo pubblicato la versione su Zenodo e registrato le impronte crittografiche in Bitcoin. L’elenco dei DOI, ZENODO_DOIS.json, e un elenco con l’impronta SHA-256 di tutti i 1.244 file pubblicati hanno una marca temporale OpenTimestamps, inviata a quattro calendari pubblici indipendenti. Entrambe le prove sono ora confermate in Bitcoin, nei blocchi 978935, 978939 e 978951: chiunque può verificare che esattamente quei file esistevano non oltre quei blocchi."
     },
     {
       "k": "ext",
