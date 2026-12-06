@@ -1506,7 +1506,7 @@ function meshingRun(plans: readonly PlateMeshPlan[], forAnalysis = false, planne
       for (const q of r.quads) modelStore.setShellOffset('quad', q, e.surface.offset);
       for (const t of r.plates) modelStore.setShellOffset('plate', t, e.surface.offset);
     }
-    if (!placement && e.surface.zones?.length) applyThicknessZones(r.quads, r.plates, e.surface, true);
+    if (e.surface.zones?.length) applyThicknessZones(r.quads, r.plates, e.surface, true);
     seatPlateFace(r.quads, r.plates, e.surface);
     writeSurface(p.id, (s) => ({ ...s, mesh: p.spec, meshed: { ...meshedKey(p.signature), cells: r.quads.length + r.plates.length, quality: p.quality!, ...(supports.length ? {
       supported: supports.map(support => support.nodeId),
