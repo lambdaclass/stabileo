@@ -1,0 +1,117 @@
+import type { Track } from './stabileo-research';
+
+export type StabileoResearchStrings = {
+  title: string;
+  lead: string;
+  portfolio: string;
+  source: string;
+  track: string;
+  tracks: Record<Track, string>;
+  files: string;
+};
+
+export const stabileoResearchStrings: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 'tr' | 'hu' | 'it' | 'zh' | 'nl' | 'ru', StabileoResearchStrings> = {
+  en: {
+    title: 'Original research by Stabileo',
+    lead: '19 open-access preprints written by the Stabileo team, published on Zenodo under CC BY 4.0 and backed by 18 Lean 4 libraries with 1,603 machine-checked declarations and no unfinished proofs. They follow two tracks: applied mathematics, optimal control and formal verification; and structural, seismic and geotechnical engineering.',
+    portfolio: 'Full portfolio on Zenodo',
+    source: 'Source and Lean 4 proofs on GitHub',
+    track: 'Track',
+    tracks: { math: 'Applied math & formal verification', engineering: 'Structural, seismic & geotechnical' },
+    files: 'Zenodo files',
+  },
+  es: {
+    title: 'Investigación original de Stabileo',
+    lead: '19 preprints de acceso abierto escritos por el equipo de Stabileo, publicados en Zenodo bajo CC BY 4.0 y respaldados por 18 bibliotecas de Lean 4 con 1.603 declaraciones verificadas por máquina y ninguna demostración pendiente. Se dividen en dos líneas: matemática aplicada, control óptimo y verificación formal; e ingeniería estructural, sísmica y geotécnica.',
+    portfolio: 'Portafolio completo en Zenodo',
+    source: 'Código y demostraciones en Lean 4 en GitHub',
+    track: 'Línea',
+    tracks: { math: 'Matemática aplicada y verificación formal', engineering: 'Estructural, sísmica y geotécnica' },
+    files: 'Archivos en Zenodo',
+  },
+  pt: {
+    title: 'Pesquisa original do Stabileo',
+    lead: '19 preprints de acesso aberto escritos pela equipe do Stabileo, publicados no Zenodo sob CC BY 4.0 e respaldados por 18 bibliotecas em Lean 4 com 1.603 declarações verificadas por máquina e nenhuma prova pendente. Eles seguem duas linhas: matemática aplicada, controle ótimo e verificação formal; e engenharia estrutural, sísmica e geotécnica.',
+    portfolio: 'Portfólio completo no Zenodo',
+    source: 'Código-fonte e provas em Lean 4 no GitHub',
+    track: 'Linha',
+    tracks: { math: 'Matemática aplicada e verificação formal', engineering: 'Estrutural, sísmica e geotécnica' },
+    files: 'Arquivos no Zenodo',
+  },
+  de: {
+    title: 'Eigene Forschung von Stabileo',
+    lead: '19 frei zugängliche Preprints des Stabileo-Teams, auf Zenodo unter CC BY 4.0 veröffentlicht und gestützt auf 18 Bibliotheken in Lean 4 mit 1.603 maschinell geprüften Deklarationen ohne offene Beweise. Sie verteilen sich auf zwei Schwerpunkte: angewandte Mathematik, optimale Steuerung und formale Verifikation sowie konstruktiver Ingenieurbau, Erdbebeningenieurwesen und Geotechnik.',
+    portfolio: 'Gesamtes Portfolio auf Zenodo',
+    source: 'Quellcode und Beweise in Lean 4 auf GitHub',
+    track: 'Schwerpunkt',
+    tracks: { math: 'Angewandte Mathematik und formale Verifikation', engineering: 'Tragwerke, Erdbeben und Geotechnik' },
+    files: 'Dateien auf Zenodo',
+  },
+  fr: {
+    title: 'Recherche originale de Stabileo',
+    lead: '19 prépublications en accès libre rédigées par l’équipe Stabileo, publiées sur Zenodo sous licence CC BY 4.0 et adossées à 18 bibliothèques Lean 4 totalisant 1 603 déclarations vérifiées par machine, sans aucune preuve en suspens. Elles suivent deux axes : mathématiques appliquées, contrôle optimal et vérification formelle ; génie des structures, génie parasismique et géotechnique.',
+    portfolio: 'Portfolio complet sur Zenodo',
+    source: 'Code source et preuves Lean 4 sur GitHub',
+    track: 'Axe',
+    tracks: { math: 'Mathématiques appliquées et vérification formelle', engineering: 'Structures, sismique et géotechnique' },
+    files: 'Fichiers sur Zenodo',
+  },
+  tr: {
+    title: 'Stabileo’nun özgün araştırmaları',
+    lead: 'Stabileo ekibinin yazdığı 19 açık erişimli ön baskı, CC BY 4.0 lisansıyla Zenodo’da yayımlanmıştır ve makinece doğrulanmış 1.603 bildirim içeren, eksik ispatı olmayan 18 Lean 4 kütüphanesine dayanır. Çalışmalar iki alanda toplanır: uygulamalı matematik, optimal kontrol ve biçimsel doğrulama; yapı, deprem ve geoteknik mühendisliği.',
+    portfolio: 'Zenodo’da tüm portföy',
+    source: 'GitHub’da kaynak kod ve Lean 4 ispatları',
+    track: 'Alan',
+    tracks: { math: 'Uygulamalı matematik ve biçimsel doğrulama', engineering: 'Yapı, deprem ve geoteknik' },
+    files: 'Zenodo dosyaları',
+  },
+  hu: {
+    title: 'A Stabileo saját kutatásai',
+    lead: 'A Stabileo csapatának 19 nyílt hozzáférésű preprintje CC BY 4.0 licenccel jelent meg a Zenodón, és 18 Lean 4 könyvtár támasztja alá őket 1 603 gépileg ellenőrzött deklarációval, befejezetlen bizonyítás nélkül. Két irányba sorolhatók: alkalmazott matematika, optimális irányítás és formális verifikáció, valamint tartószerkezet-tervezés, földrengésmérnökség és geotechnika.',
+    portfolio: 'A teljes portfólió a Zenodón',
+    source: 'Forráskód és Lean 4 bizonyítások a GitHubon',
+    track: 'Irány',
+    tracks: { math: 'Alkalmazott matematika és formális verifikáció', engineering: 'Tartószerkezetek, földrengés és geotechnika' },
+    files: 'Fájlok a Zenodón',
+  },
+  it: {
+    title: 'Ricerca originale di Stabileo',
+    lead: '19 preprint ad accesso aperto scritti dal team di Stabileo, pubblicati su Zenodo con licenza CC BY 4.0 e sostenuti da 18 librerie Lean 4 con 1.603 dichiarazioni verificate a macchina e nessuna dimostrazione in sospeso. Seguono due filoni: matematica applicata, controllo ottimo e verifica formale; ingegneria strutturale, sismica e geotecnica.',
+    portfolio: 'Portfolio completo su Zenodo',
+    source: 'Codice sorgente e dimostrazioni Lean 4 su GitHub',
+    track: 'Filone',
+    tracks: { math: 'Matematica applicata e verifica formale', engineering: 'Strutturale, sismica e geotecnica' },
+    files: 'File su Zenodo',
+  },
+  zh: {
+    title: 'Stabileo 原创研究',
+    lead: 'Stabileo 团队撰写的 19 篇开放获取预印本，以 CC BY 4.0 许可发布在 Zenodo 上，并由 18 个 Lean 4 库支撑，其中 1,603 条声明全部经机器检验，没有未完成的证明。这些论文分为两个方向：应用数学、最优控制与形式化验证；结构、地震与岩土工程。',
+    portfolio: 'Zenodo 上的完整论文集',
+    source: 'GitHub 上的源代码与 Lean 4 证明',
+    track: '方向',
+    tracks: { math: '应用数学与形式化验证', engineering: '结构、地震与岩土工程' },
+    files: 'Zenodo 文件',
+  },
+  nl: {
+    title: 'Eigen onderzoek van Stabileo',
+    lead: '19 vrij toegankelijke preprints van het Stabileo-team, gepubliceerd op Zenodo onder CC BY 4.0 en onderbouwd met 18 bibliotheken in Lean 4 met 1.603 machinaal gecontroleerde declaraties en geen onafgemaakte bewijzen. Ze volgen twee sporen: toegepaste wiskunde, optimale besturing en formele verificatie; en constructieleer, aardbevingstechniek en geotechniek.',
+    portfolio: 'Volledig portfolio op Zenodo',
+    source: 'Broncode en bewijzen in Lean 4 op GitHub',
+    track: 'Spoor',
+    tracks: { math: 'Toegepaste wiskunde en formele verificatie', engineering: 'Constructies, aardbevingen en geotechniek' },
+    files: 'Bestanden op Zenodo',
+  },
+  ru: {
+    title: 'Собственные исследования Stabileo',
+    lead: '19 препринтов в открытом доступе, написанных командой Stabileo, опубликованы на Zenodo по лицензии CC BY 4.0 и опираются на 18 библиотек Lean 4: 1 603 машинно проверенных утверждения и ни одного незавершённого доказательства. Работы делятся на два направления: прикладная математика, оптимальное управление и формальная верификация; строительная механика, сейсмостойкость и геотехника.',
+    portfolio: 'Полное собрание работ на Zenodo',
+    source: 'Исходный код и доказательства Lean 4 на GitHub',
+    track: 'Направление',
+    tracks: { math: 'Прикладная математика и формальная верификация', engineering: 'Конструкции, сейсмика и геотехника' },
+    files: 'Файлы на Zenodo',
+  },
+};
+
+export function stabileoResearchIn(locale: string): StabileoResearchStrings {
+  return stabileoResearchStrings[locale as keyof typeof stabileoResearchStrings] ?? stabileoResearchStrings.en;
+}
