@@ -5,6 +5,7 @@ import '../../../store/index';
 import { physicalGroups } from '../../../store/physical';
 import { beamFromRect, footprintAt, placeColumnOnPlan } from '../draw-on-plan';
 import { placeWallOnPlan } from '../wall-on-plan';
+import { wallsAtLevel } from '../plan-supports';
 import { slabFraming } from '../slab-on-plan';
 import type { Level } from '../../grid';
 
@@ -18,6 +19,20 @@ const wall = (p: { x: number; y: number }, q: { x: number; y: number }, o: { fix
 
 describe('a wall drawn on the plan', () => {
   beforeEach(() => { modelStore.clear(); historyStore.clear(); });
+
+  it('counts the storeys it was left out of, where an opening does not fit', () => {
+    const tall: Level[] = [{ id: 'N0', name: 'PB', z: 0 }, { id: 'N1', name: 'P1', z: 3 }, { id: 'N2', name: 'P2', z: 4.5 }];
+    const l = beamFromRect({ x: 0, y: -0.1 }, { x: 6, y: 0.1 })!;
+    const r = placeWallOnPlan({ a: l.a, b: l.b, thickness: 0.2, levels: tall, levelFrom: 'N0', levelTo: 'N2', materialId: 1, meshSize: 0.5, openings: [{ offset: 1, width: 1, sill: 0, height: 2.1 }] });
+    expect(r.created).toBe(1);
+    expect(r.skipped).toBe(1);
+    expect(r.refused).toBe('opening');
+  });
+
+  it('stands on its level as thick as it was drawn', () => {
+    wall({ x: 0, y: -0.125 }, { x: 6, y: 0.125 });
+    expect(wallsAtLevel(3).map((w) => w.width)).toEqual([0.25]);
+  });
 
   it('between two columns, reaches their lines, cuts them to share its mesh, holds its base and undoes in one step', () => {
     column(0, 0); column(6, 0);

@@ -18096,6 +18096,7 @@ const it: Translations = {
   "ai.sum.bld.stairs.one": "{n} scala",
   "ai.sum.bld.stairs.other": "{n} scale",
   "ai.attach.buttonDxf": "Allega immagini di piante o un disegno DXF",
+  "planDraw.wallStoreysLeft": "La parete non è stata posata su {n} piano/i: {why}",
 };
 
 export default it;

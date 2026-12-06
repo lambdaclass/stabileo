@@ -6,7 +6,7 @@ import { physicalGroups } from '../../../store/physical';
 import { planHalf } from '../build-on-grid';
 import {
   beamAxis, beamFromFaces, columnSnapPoints, footprintAt, footprintFromCorners, footprintFromSide,
-  beamsAtLevel, placeBeamOnPlan, placeColumnOnPlan,
+  beamsAtLevel, columnsAtLevel, placeBeamOnPlan, placeColumnOnPlan,
 } from '../draw-on-plan';
 import { computeLocalAxes3D } from '../../../engine/local-axes-3d';
 import type { Level } from '../../grid';
@@ -45,10 +45,21 @@ describe('a column drawn on the plan', () => {
     placeColumnOnPlan({ footprint: footprintFromCorners({ x: 0, y: 0 }, { x: 0.4, y: 0.4 }), fixedPoint: [-1, -1], levels, levelFrom: 'N0', levelTo: 'N1', materialId: 1 });
     const r = placeColumnOnPlan({ footprint: footprintFromCorners({ x: 0, y: 0 }, { x: 0.3, y: 0.3 }), fixedPoint: [-1, -1], levels, levelFrom: 'N1', levelTo: 'N2', materialId: 1 });
     const e = modelStore.elements.get(r.bars[0]!)!;
-    expect(ends(r.bars[0]!).map((n) => [n.x, n.y, n.z])).toEqual([[0.2, 0.2, 3], [0.15, 0.15, 6]]);
-    expect(e.offset?.i?.x).toBeCloseTo(-0.05, 9);
-    expect(e.offset?.i?.y).toBeCloseTo(-0.05, 9);
-    expect(Math.hypot(e.offset!.j!.x, e.offset!.j!.y)).toBe(0);
+    expect(ends(r.bars[0]!).map((n) => [n.x, n.y, n.z]), 'its nodes stay on the vertical of the one it stands on').toEqual([[0.2, 0.2, 3], [0.2, 0.2, 6]]);
+    for (const off of [e.offset!.i!, e.offset!.j!]) {
+      expect(off.x).toBeCloseTo(-0.05, 9);
+      expect(off.y).toBeCloseTo(-0.05, 9);
+    }
+    const top = columnsAtLevel(6);
+    expect(top).toHaveLength(1);
+    expect(top[0]!.footprint.center.x).toBeCloseTo(0.15, 9);
+    expect(top[0]!.footprint.center.y).toBeCloseTo(0.15, 9);
+  });
+
+  it('a larger column drawn on a smaller one, its centre off the smaller one\'s section, still stands on it', () => {
+    placeColumnOnPlan({ footprint: footprintFromCorners({ x: 0, y: 0 }, { x: 0.2, y: 0.2 }), fixedPoint: [-1, -1], levels, levelFrom: 'N0', levelTo: 'N1', materialId: 1 });
+    const r = placeColumnOnPlan({ footprint: footprintFromCorners({ x: 0, y: 0 }, { x: 0.6, y: 0.6 }), fixedPoint: [-1, -1], levels, levelFrom: 'N1', levelTo: 'N2', materialId: 1 });
+    expect(ends(r.bars[0]!).map((n) => [n.x, n.y, n.z])).toEqual([[0.1, 0.1, 3], [0.1, 0.1, 6]]);
   });
 
   it('turned: its section lies on the footprint drawn, b along its local y', () => {
@@ -159,6 +170,28 @@ describe('a beam drawn on the plan', () => {
     modelStore.updateElement(id, { sectionId: 1 });
     modelStore.addGroup('D1', 'physicalMember', { elements: [id] }, { origin: 'user', data: { kind: 'brace', provenance: 'declared' } });
     expect(columnSnapPoints(3)).toEqual([]);
+  });
+
+  it('neither frames into nor cuts a horizontal bar declared as a brace, and does not list it with the level\'s beams', () => {
+    const a = modelStore.addNode(0, 2, 3), b = modelStore.addNode(6, 2, 3);
+    const id = modelStore.addElement(a, b);
+    modelStore.addGroup('D1', 'physicalMember', { elements: [id] }, { origin: 'user', data: { kind: 'brace', provenance: 'declared' } });
+    expect(beamsAtLevel(3).map((x) => x.id)).not.toContain(id);
+    beam({ x: 3, y: 0 }, { x: 3, y: 4 });
+    const brace = modelStore.elements.get(id)!;
+    expect([brace.nodeI, brace.nodeJ], 'the brace is whole').toEqual([a, b]);
+  });
+
+  it('a second beam between the same columns on another line is added; the same beam drawn again is not', () => {
+    column(0, 0, 0.4, 0.4); column(6, 0, 0.4, 0.4);
+    const first = beam({ x: 0, y: 0.1 }, { x: 6, y: 0.1 });
+    expect(first.created).toBe(1);
+    expect(beam({ x: 0, y: 0.1 }, { x: 6, y: 0.1 }).created, 'drawn again on its own line').toBe(0);
+    const second = beam({ x: 0, y: -0.1 }, { x: 6, y: -0.1 });
+    expect(second.created, 'on the opposite face').toBe(1);
+    const beams = beamsAtLevel(3);
+    expect(beams).toHaveLength(2);
+    expect(beams.map((b) => +b.A.y.toFixed(9)).sort()).toEqual([-0.1, 0.1]);
   });
 
   it('from its two faces: the axis between them and the width', () => {

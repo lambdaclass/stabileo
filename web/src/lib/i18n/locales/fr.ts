@@ -18382,6 +18382,7 @@ const fr: Translations = {
   "ai.sum.bld.stairs.one": "{n} escalier",
   "ai.sum.bld.stairs.other": "{n} escaliers",
   "ai.attach.buttonDxf": "Joindre des images de plans ou un dessin DXF",
+  "planDraw.wallStoreysLeft": "Le mur n’a pas été placé sur {n} niveau(x) : {why}",
 };
 
 export default fr;

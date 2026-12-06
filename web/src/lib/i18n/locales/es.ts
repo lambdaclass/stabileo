@@ -18534,5 +18534,6 @@ const es: Record<string, string> = {
   "ai.sum.bld.stairs.one": "{n} escalera",
   "ai.sum.bld.stairs.other": "{n} escaleras",
   "ai.attach.buttonDxf": "Adjuntar imágenes de planos o un dibujo DXF",
+  "planDraw.wallStoreysLeft": "La pared quedó afuera de {n} piso(s): {why}",
 };
 export default es;

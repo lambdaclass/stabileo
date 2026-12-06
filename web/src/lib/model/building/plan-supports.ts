@@ -38,7 +38,9 @@ export function wallsAtLevel(z: number): Array<{ A: P2; B: P2; width: number; no
     const pts = at.map((i) => { const n = modelStore.nodes.get(i)!; return { x: n.x, y: n.y }; });
     let best: [P2, P2] | null = null, far = 0;
     for (const p of pts) for (const q of pts) { const d = Math.hypot(q.x - p.x, q.y - p.y); if (d > far) { far = d; best = [p, q]; } }
-    const t = (g.data as { surface?: { thickness?: number } } | undefined)?.surface?.thickness ?? 0.2;
+    const shell = (g.members.quads ?? []).map((q) => modelStore.quads.get(q)?.thickness).find((x) => x !== undefined)
+      ?? (g.members.plates ?? []).map((q) => modelStore.plates.get(q)?.thickness).find((x) => x !== undefined);
+    const t = (g.data as { surface?: { thickness?: number } } | undefined)?.surface?.thickness ?? shell ?? 0.2;
     if (best && far > 0.05) out.push({ A: best[0], B: best[1], width: t, nodes: at, name: g.name });
   }
   return out;

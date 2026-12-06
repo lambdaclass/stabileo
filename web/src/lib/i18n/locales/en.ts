@@ -18545,5 +18545,6 @@ const en: Record<string, string> = {
   "ai.sum.bld.stairs.one": "{n} stair",
   "ai.sum.bld.stairs.other": "{n} stairs",
   "ai.attach.buttonDxf": "Attach floor-plan images or a DXF drawing",
+  "planDraw.wallStoreysLeft": "The wall was left out of {n} story(ies): {why}",
 };
 export default en;

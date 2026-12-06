@@ -18098,6 +18098,7 @@ const nl: Translations = {
   "ai.sum.bld.stairs.one": "{n} trap",
   "ai.sum.bld.stairs.other": "{n} trappen",
   "ai.attach.buttonDxf": "Afbeeldingen van plattegronden of een DXF-tekening bijvoegen",
+  "planDraw.wallStoreysLeft": "De wand is op {n} verdieping(en) weggelaten: {why}",
 };
 
 export default nl;

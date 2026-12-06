@@ -18383,6 +18383,7 @@ const tr: Translations = {
   "ai.sum.bld.stairs.one": "{n} merdiven",
   "ai.sum.bld.stairs.other": "{n} merdiven",
   "ai.attach.buttonDxf": "Kat planı görselleri veya bir DXF çizimi ekle",
+  "planDraw.wallStoreysLeft": "Duvar {n} katta yerleştirilemedi: {why}",
 };
 
 export default tr;

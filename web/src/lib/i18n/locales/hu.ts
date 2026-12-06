@@ -18096,6 +18096,7 @@ const hu: Translations = {
   "ai.sum.bld.stairs.one": "{n} lépcső",
   "ai.sum.bld.stairs.other": "{n} lépcső",
   "ai.attach.buttonDxf": "Alaprajzképek vagy DXF-rajz csatolása",
+  "planDraw.wallStoreysLeft": "A fal {n} szintre nem került fel: {why}",
 };
 
 export default hu;

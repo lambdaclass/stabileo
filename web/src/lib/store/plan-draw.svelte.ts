@@ -96,6 +96,8 @@ let kind = $state<PlanDrawKind | null>(null);
 let last = $state('');
 let points = $state<P2[]>([]);
 let hover = $state<P2 | null>(null);
+let rawHover: P2 | null = null;
+const reconstrain = () => { hover = rawHover ? constrain(rawHover) : null; };
 let typed = $state('');
 let ortho = $state(false);
 /** Ortho kept on (F8), as Shift holds it while pressed. */
@@ -348,17 +350,20 @@ function span(): { from: string; to: string } {
 
 function placeWalls(lines: Array<{ a: P2; b: P2 }>, thickness: number) {
   const { from, to } = span();
-  let made = 0, shells = 0, refused: string | undefined, system: string | undefined;
+  let made = 0, shells = 0, skipped = 0, refused: string | undefined, system: string | undefined;
   modelStore.batch(() => {
     for (const l of lines) {
       const r = placeWallOnPlan({ a: l.a, b: l.b, thickness, levels: levels(), levelFrom: from, levelTo: to,
         materialId: buildingUi.material('wall'), meshSize: column.wallMesh, typology: column.wallTypology, masonry: column.wallMasonry, fixBase: column.fixBase });
-      made += r.created; shells += r.shells; refused ??= r.refused; system ??= r.system;
+      made += r.created; shells += r.shells; skipped += r.skipped ?? 0; refused ??= r.refused; system ??= r.system;
     }
   });
   if (system) uiStore.toast(t(`building.wall.refused.${system}`), 'info');
   if (made === 0) uiStore.toast(t(refused === 'size' || refused === 'levels' ? `planDraw.refused.${refused}` : `building.refused.${refused ?? 'cannotMesh'}`), 'error');
-  else last = `✓ ${tp('planDraw.placed.walls', { n: lines.length, shells })}`;
+  else {
+    last = `✓ ${tp('planDraw.placed.walls', { n: lines.length, shells })}`;
+    if (skipped) uiStore.toast(tp('planDraw.wallStoreysLeft', { n: skipped, why: t(`building.refused.${refused ?? 'cannotMesh'}`) }), 'info');
+  }
 }
 
 function columnFootprint(pts: readonly P2[]): Footprint | null {
@@ -537,28 +542,28 @@ export const planDraw = {
   forgetPause() { paused = null; },
   /** Ask for a point on the plan for an edit; the drawing in progress, if any, waits. */
   startPick(p: PlanPick) {
-    pick = p; typed = ''; hover = null; acquired = [];
+    pick = p; typed = ''; hover = null; rawHover = null; acquired = [];
     uiStore.workingPlane = 'XY';
     uiStore.planView3D = true;
     uiStore.currentTool = 'pan';
   },
-  endPick() { pick = null; typed = ''; hover = null; },
+  endPick() { pick = null; typed = ''; hover = null; rawHover = null; },
   get last() { return last; },
   get kind() { return kind; },
   get points() { return points; },
   get hover() { return hover; },
-  set hover(p: P2 | null) { hover = p ? constrain(p) : null; },
+  set hover(p: P2 | null) { rawHover = p; hover = p ? constrain(p) : null; },
   get typed() { return typed; },
   get ortho() { return ortho; },
-  set ortho(v: boolean) { ortho = v; },
+  set ortho(v: boolean) { ortho = v; reconstrain(); },
   get orthoLock() { return orthoLock; },
-  set orthoLock(v: boolean) { orthoLock = v; },
+  set orthoLock(v: boolean) { orthoLock = v; reconstrain(); },
   /** The snaps, read by the viewport; set through `setSnap`, which keeps them for the next visit. */
   get snap(): Readonly<typeof snapDefaults> { return snap; },
   setSnap(k: keyof typeof snapDefaults, v: boolean) { snap[k] = v; saveSnaps(); },
   /** The drafting aids; set through `setAid`, which keeps them for the next visit. */
   get aids(): Readonly<typeof aidsDefaults> { return aids; },
-  setAid<K extends keyof typeof aidsDefaults>(k: K, v: (typeof aidsDefaults)[K]) { aids[k] = v; saveAids(); },
+  setAid<K extends keyof typeof aidsDefaults>(k: K, v: (typeof aidsDefaults)[K]) { aids[k] = v; saveAids(); reconstrain(); },
   get acquired(): readonly P2[] { return acquired; },
   /** A point the pointer rested on, kept for tracking (the last four, once each). */
   acquire(p: P2) {
@@ -694,7 +699,7 @@ export const planDraw = {
   },
   start(k: PlanDrawKind) {
     paused = null;
-    kind = k; points = []; typed = ''; hover = null; ortho = false; last = ''; acquired = [];
+    kind = k; points = []; typed = ''; hover = null; rawHover = null; ortho = false; last = ''; acquired = [];
     uiStore.workingPlane = 'XY';
     uiStore.planView3D = true;
     uiStore.currentTool = 'pan';
@@ -703,7 +708,7 @@ export const planDraw = {
   stop() {
     pick = null;
     if (kind === null) return;
-    kind = null; points = []; typed = ''; hover = null; ortho = false;
+    kind = null; points = []; typed = ''; hover = null; rawHover = null; ortho = false;
     if (modeBefore) { uiStore.renderMode3D = modeBefore; modeBefore = null; }
   },
   /** What was half drawn is dropped: another storey was taken, and a rectangle cannot start on one and end on another. */

@@ -21,7 +21,7 @@ export interface WallOnPlan {
   masonry?: Partial<WallMasonry>;
 }
 /** `system`: why a masonry wall stayed as shells of the drawing's material (an infill or partition with nothing under it). */
-export interface WallPlaced { created: number; shells: number; refused?: string; groups: number[]; system?: string }
+export interface WallPlaced { created: number; shells: number; refused?: string; skipped?: number; groups: number[]; system?: string }
 
 const RIGID_DOFS = [0, 1, 2, 3, 4, 5];
 
@@ -165,9 +165,9 @@ export function placeWallOnPlan(d: WallOnPlan): WallPlaced {
       // Its openings stay where they were drawn, measured from where it now starts.
       const shift = atA.meet ? dot(minus(s0, a), dir) : 0;
       const here = openings.map((o) => ({ ...o, offset: o.offset + shift }));
-      if (!openingsFit(here, Math.hypot(b.x - a.x, b.y - a.y), z1 - z0)) { out.refused = 'opening'; continue; }
+      if (!openingsFit(here, Math.hypot(b.x - a.x, b.y - a.y), z1 - z0)) { out.refused = 'opening'; out.skipped = (out.skipped ?? 0) + 1; continue; }
       const r = meshStorey(a, b, z0, z1, { ...d, openings: here });
-      if ('refused' in r) { out.refused = r.refused; continue; }
+      if ('refused' in r) { out.refused = r.refused; out.skipped = (out.skipped ?? 0) + 1; continue; }
       // The walls it meets meshed again to meet its corner's line of nodes.
       for (const m of [atA.meet, atB.meet]) if (m && modelStore.model.groups.has(m.gid)) setWallOpenings(m.gid, wallOpeningsOf(m.gid));
       const id = declare(name(), r, {

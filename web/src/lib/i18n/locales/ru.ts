@@ -18097,6 +18097,7 @@ const ru: Translations = {
   'ai.sum.bld.stairs.one': "{n} лестница",
   'ai.sum.bld.stairs.other': "лестниц: {n}",
   'ai.attach.buttonDxf': "Приложить изображения планов или DXF-чертёж",
+  "planDraw.wallStoreysLeft": "Стена не размещена на этажах: {n}. {why}",
 };
 
 export default ru;
