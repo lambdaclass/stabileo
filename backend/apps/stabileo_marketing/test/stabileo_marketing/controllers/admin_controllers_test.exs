@@ -91,6 +91,10 @@ defmodule StabileoMarketing.Controllers.AdminTest do
 
       assert %{"details" => %{"institution" => [_]}} =
                admin_request(:get, "/lifecycle", %{"institution" => "x"}, token) |> json_body(422)
+
+      for params <- [%{"min_days" => %{"n" => "2"}}, %{"window" => ["7"]}, %{"require" => ["first_save"]}] do
+        assert %{"details" => %{"definition" => [_]}} = admin_request(:get, "/lifecycle", params, token) |> json_body(422)
+      end
     end
   end
 end

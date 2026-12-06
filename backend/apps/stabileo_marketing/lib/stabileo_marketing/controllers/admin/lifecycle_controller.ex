@@ -4,8 +4,8 @@ defmodule StabileoMarketing.Controllers.Admin.LifecycleController do
   action_fallback(StabileoUtils.FallbackController)
 
   alias StabileoAuth.Institutions
-  alias StabileoMarketing.{Days, Lifecycle}
   alias StabileoMarketing.Controllers.Admin.Period
+  alias StabileoMarketing.{Days, Lifecycle}
 
   def show(conn, params) do
     with {:ok, range} <- Period.range(params, Days.today()),

@@ -43,12 +43,14 @@ defmodule StabileoMarketing.Lifecycle do
 
   defp whole(value, default, _max) when value in [nil, ""], do: {:ok, default}
 
-  defp whole(value, _default, max) do
+  defp whole(value, _default, max) when is_binary(value) or is_integer(value) do
     case Integer.parse(to_string(value)) do
       {n, ""} when n >= 1 and n <= max -> {:ok, n}
       _ -> :error
     end
   end
+
+  defp whole(_value, _default, _max), do: :error
 
   defp milestone(value) when value in [nil, "", "none"], do: {:ok, nil}
   defp milestone(value), do: if(value in AccountMilestone.kinds(), do: {:ok, value}, else: :error)
