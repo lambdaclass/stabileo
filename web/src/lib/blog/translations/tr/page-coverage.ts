@@ -3,28 +3,77 @@ import type { StandingPage } from '../../pages';
 const body: StandingPage['i18n']['en'] = {
   "title": "Dünyada Stabileo: diller, profiller ve yönetmelikler",
   "metaTitle": "Stabileo’nun dilleri, çelik profilleri ve yönetmelikleri, ülke ülke",
-  "description": "Stabileo’da bugün kaç dil, çelik profil, malzeme ve betonarme, çelik ve köprü yönetmeliği olduğu, nelerin yolda ve nelerin planlandığı.",
+  "description": "Stabileo’da kaç dil, profil, malzeme ve yük, deprem, beton, çelik, ahşap ve köprü yönetmeliği olduğu, nelerin yolda ve nelerin planlandığı.",
   "eyebrow": "Kapsam",
   "lead": "Her ülke kendi dilini, çelik profillerini ve yönetmeliklerini getirir. Bu pano, Stabileo’da şimdiden kullanılabilenleri, yolda olanları ve planlananları sayar. Kullanılabilenler, site her yayımlandığında programın kendi kodundan sayılır; bu yüzden pano kendiliğinden güncel kalır.",
   "blocks": [
     {
       "k": "coverage",
       "labels": {
+        "groups": {
+          "language": "Dil",
+          "catalogues": "Kataloglar",
+          "loads": "Yükler",
+          "design": "Tasarım"
+        },
         "areas": {
           "languages": "Diller",
           "sections": "Çelik profiller",
           "materials": "Malzemeler",
+          "loads": "Yükler ve kombinasyonlar",
+          "wind": "Rüzgâr",
+          "seismic": "Deprem",
           "concrete": "Betonarme",
           "steel": "Çelik",
+          "masonry": "Yığma",
+          "timber": "Ahşap",
           "bridges": "Köprüler"
         },
         "units": {
-          "languages": "{n} dil",
-          "sections": "{n} profil",
-          "materials": "{n} sınıf",
-          "concrete": "{n} yönetmelik",
-          "steel": "{n} yönetmelik",
-          "bridges": "{n} yönetmelik"
+          "languages": {
+            "one": "{n} dil",
+            "other": "{n} dil"
+          },
+          "sections": {
+            "one": "{n} profil",
+            "other": "{n} profil"
+          },
+          "materials": {
+            "one": "{n} sınıf",
+            "other": "{n} sınıf"
+          },
+          "loads": {
+            "one": "{n} yönetmelik",
+            "other": "{n} yönetmelik"
+          },
+          "wind": {
+            "one": "{n} yönetmelik",
+            "other": "{n} yönetmelik"
+          },
+          "seismic": {
+            "one": "{n} yönetmelik",
+            "other": "{n} yönetmelik"
+          },
+          "concrete": {
+            "one": "{n} yönetmelik",
+            "other": "{n} yönetmelik"
+          },
+          "steel": {
+            "one": "{n} yönetmelik",
+            "other": "{n} yönetmelik"
+          },
+          "masonry": {
+            "one": "{n} yönetmelik",
+            "other": "{n} yönetmelik"
+          },
+          "timber": {
+            "one": "{n} yönetmelik",
+            "other": "{n} yönetmelik"
+          },
+          "bridges": {
+            "one": "{n} yönetmelik",
+            "other": "{n} yönetmelik"
+          }
         },
         "available": "Kullanılabilir",
         "review": "Yolda",

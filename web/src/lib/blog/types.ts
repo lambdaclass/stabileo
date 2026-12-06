@@ -18,7 +18,7 @@
  */
 import { PUBLIC_LOCALES, type PublicLocale } from '../i18n/store.svelte';
 import { BASE_LOCALES } from './base-locales';
-import type { CoverageArea } from '../coverage/types';
+import type { AreaGroup, CoverageArea } from '../coverage/types';
 
 export type Block =
   | { k: 'h'; t: string }
@@ -45,7 +45,7 @@ export type Block =
    */
   | { k: 'embed'; query: string; label: string; mode?: 'basic' | 'pro' }
   /** The live panel of what Stabileo covers, counted from its registries at build time. `units` carry `{n}`. */
-  | { k: 'coverage'; labels: { areas: Record<CoverageArea, string>; units: Record<CoverageArea, string>; available: string; review: string; planned: string; none: string; map: string; mapNote: string } }
+  | { k: 'coverage'; labels: { groups: Record<AreaGroup, string>; areas: Record<CoverageArea, string>; units: Record<CoverageArea, { one: string; other: string }>; available: string; review: string; planned: string; none: string; map: string; mapNote: string } }
   /** A link that opens the editor on a model in a new tab: `/app/<mode>?<query>`. */
   | { k: 'app'; query: string; label: string; t: string; mode?: 'basic' | 'pro' }
   /**

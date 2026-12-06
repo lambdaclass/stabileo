@@ -3,28 +3,77 @@ import type { StandingPage } from '../../pages';
 const body: StandingPage['i18n']['en'] = {
   "title": "Stabileo nel mondo: lingue, profili e norme",
   "metaTitle": "Lingue, profili in acciaio e norme di Stabileo, paese per paese",
-  "description": "Quante lingue, profili in acciaio, materiali e norme per calcestruzzo, acciaio e ponti ha Stabileo oggi, cosa è in arrivo e cosa è pianificato.",
+  "description": "Quante lingue, profili, materiali e norme per carichi, sisma, calcestruzzo, acciaio, legno e ponti ha Stabileo, cosa è in arrivo e cosa è pianificato.",
   "eyebrow": "Copertura",
   "lead": "Ogni paese porta la sua lingua, i suoi profili in acciaio e le sue norme. Questo pannello conta quello che Stabileo ha già disponibile, quello che è in arrivo e quello che è pianificato. Il disponibile si conta dal codice stesso del programma a ogni pubblicazione del sito, quindi il pannello si aggiorna da solo.",
   "blocks": [
     {
       "k": "coverage",
       "labels": {
+        "groups": {
+          "language": "Lingua",
+          "catalogues": "Cataloghi",
+          "loads": "Carichi",
+          "design": "Progetto"
+        },
         "areas": {
           "languages": "Lingue",
           "sections": "Profili in acciaio",
           "materials": "Materiali",
+          "loads": "Carichi e combinazioni",
+          "wind": "Vento",
+          "seismic": "Sisma",
           "concrete": "Cemento armato",
           "steel": "Acciaio",
+          "masonry": "Muratura",
+          "timber": "Legno",
           "bridges": "Ponti"
         },
         "units": {
-          "languages": "{n} lingue",
-          "sections": "{n} profili",
-          "materials": "{n} classi",
-          "concrete": "{n} norme",
-          "steel": "{n} norme",
-          "bridges": "{n} norme"
+          "languages": {
+            "one": "{n} lingua",
+            "other": "{n} lingue"
+          },
+          "sections": {
+            "one": "{n} profilo",
+            "other": "{n} profili"
+          },
+          "materials": {
+            "one": "{n} classe",
+            "other": "{n} classi"
+          },
+          "loads": {
+            "one": "{n} norma",
+            "other": "{n} norme"
+          },
+          "wind": {
+            "one": "{n} norma",
+            "other": "{n} norme"
+          },
+          "seismic": {
+            "one": "{n} norma",
+            "other": "{n} norme"
+          },
+          "concrete": {
+            "one": "{n} norma",
+            "other": "{n} norme"
+          },
+          "steel": {
+            "one": "{n} norma",
+            "other": "{n} norme"
+          },
+          "masonry": {
+            "one": "{n} norma",
+            "other": "{n} norme"
+          },
+          "timber": {
+            "one": "{n} norma",
+            "other": "{n} norme"
+          },
+          "bridges": {
+            "one": "{n} norma",
+            "other": "{n} norme"
+          }
         },
         "available": "Disponibile",
         "review": "In arrivo",

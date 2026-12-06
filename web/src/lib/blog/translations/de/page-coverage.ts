@@ -3,28 +3,77 @@ import type { StandingPage } from '../../pages';
 const body: StandingPage['i18n']['en'] = {
   "title": "Stabileo weltweit: Sprachen, Profile und Normen",
   "metaTitle": "Sprachen, Stahlprofile und Normen von Stabileo, Land für Land",
-  "description": "Wie viele Sprachen, Stahlprofile, Werkstoffe sowie Beton-, Stahl- und Brückennormen Stabileo heute hat, was unterwegs ist und was geplant ist.",
+  "description": "Wie viele Sprachen, Profile, Werkstoffe und Normen für Lasten, Erdbeben, Beton, Stahl, Holz und Brücken Stabileo hat, was unterwegs ist und was geplant ist.",
   "eyebrow": "Abdeckung",
   "lead": "Jedes Land bringt seine Sprache, seine Stahlprofile und seine Normen mit. Diese Übersicht zählt, was Stabileo bereits bietet, was unterwegs ist und was geplant ist. Das Verfügbare wird bei jeder Veröffentlichung der Website aus dem Code des Programms selbst gezählt, die Übersicht bleibt also von allein aktuell.",
   "blocks": [
     {
       "k": "coverage",
       "labels": {
+        "groups": {
+          "language": "Sprache",
+          "catalogues": "Kataloge",
+          "loads": "Lasten",
+          "design": "Bemessung"
+        },
         "areas": {
           "languages": "Sprachen",
           "sections": "Stahlprofile",
           "materials": "Werkstoffe",
+          "loads": "Lasten und Kombinationen",
+          "wind": "Wind",
+          "seismic": "Erdbeben",
           "concrete": "Stahlbeton",
           "steel": "Stahl",
+          "masonry": "Mauerwerk",
+          "timber": "Holz",
           "bridges": "Brücken"
         },
         "units": {
-          "languages": "{n} Sprachen",
-          "sections": "{n} Profile",
-          "materials": "{n} Güten",
-          "concrete": "{n} Normen",
-          "steel": "{n} Normen",
-          "bridges": "{n} Normen"
+          "languages": {
+            "one": "{n} Sprache",
+            "other": "{n} Sprachen"
+          },
+          "sections": {
+            "one": "{n} Profil",
+            "other": "{n} Profile"
+          },
+          "materials": {
+            "one": "{n} Güte",
+            "other": "{n} Güten"
+          },
+          "loads": {
+            "one": "{n} Norm",
+            "other": "{n} Normen"
+          },
+          "wind": {
+            "one": "{n} Norm",
+            "other": "{n} Normen"
+          },
+          "seismic": {
+            "one": "{n} Norm",
+            "other": "{n} Normen"
+          },
+          "concrete": {
+            "one": "{n} Norm",
+            "other": "{n} Normen"
+          },
+          "steel": {
+            "one": "{n} Norm",
+            "other": "{n} Normen"
+          },
+          "masonry": {
+            "one": "{n} Norm",
+            "other": "{n} Normen"
+          },
+          "timber": {
+            "one": "{n} Norm",
+            "other": "{n} Normen"
+          },
+          "bridges": {
+            "one": "{n} Norm",
+            "other": "{n} Normen"
+          }
         },
         "available": "Verfügbar",
         "review": "Unterwegs",

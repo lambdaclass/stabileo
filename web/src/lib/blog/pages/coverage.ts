@@ -7,15 +7,16 @@ export const coveragePage: StandingPage = {
     es: {
       title: 'Stabileo en el mundo: idiomas, perfiles y normas',
       metaTitle: 'Idiomas, perfiles de acero y normas de Stabileo, país por país',
-      description: 'Cuántos idiomas, perfiles de acero, materiales y normas de hormigón, acero y puentes tiene Stabileo hoy, qué está en camino y qué está planificado.',
+      description: 'Cuántos idiomas, perfiles, materiales y normas de cargas, sismo, hormigón, acero, madera y puentes tiene Stabileo, qué está en camino y qué está planificado.',
       eyebrow: 'Cobertura',
       lead: 'Cada país trae su idioma, sus perfiles de acero y sus normas. Este panel cuenta lo que Stabileo ya tiene disponible, lo que está en camino y lo que está planificado. Lo disponible se cuenta desde el propio código del programa cada vez que se publica el sitio, así que el panel se actualiza solo.',
       blocks: [
         {
           k: 'coverage',
           labels: {
-            areas: { languages: 'Idiomas', sections: 'Perfiles de acero', materials: 'Materiales', concrete: 'Hormigón armado', steel: 'Acero', bridges: 'Puentes' },
-            units: { languages: '{n} idiomas', sections: '{n} perfiles', materials: '{n} calidades', concrete: '{n} normas', steel: '{n} normas', bridges: '{n} normas' },
+            groups: { language: 'Idioma', catalogues: 'Catálogos', loads: 'Cargas', design: 'Diseño' },
+            areas: { languages: 'Idiomas', sections: 'Perfiles de acero', materials: 'Materiales', loads: 'Cargas y combinaciones', wind: 'Viento', seismic: 'Sismo', concrete: 'Hormigón armado', steel: 'Acero', masonry: 'Mampostería', timber: 'Madera', bridges: 'Puentes' },
+            units: { languages: { one: '{n} idioma', other: '{n} idiomas' }, sections: { one: '{n} perfil', other: '{n} perfiles' }, materials: { one: '{n} calidad', other: '{n} calidades' }, loads: { one: '{n} norma', other: '{n} normas' }, wind: { one: '{n} norma', other: '{n} normas' }, seismic: { one: '{n} norma', other: '{n} normas' }, concrete: { one: '{n} norma', other: '{n} normas' }, steel: { one: '{n} norma', other: '{n} normas' }, masonry: { one: '{n} norma', other: '{n} normas' }, timber: { one: '{n} norma', other: '{n} normas' }, bridges: { one: '{n} norma', other: '{n} normas' } },
             available: 'Disponible',
             review: 'En camino',
             planned: 'Planificado',
@@ -50,15 +51,16 @@ export const coveragePage: StandingPage = {
     en: {
       title: 'Stabileo around the world: languages, sections and codes',
       metaTitle: 'Stabileo’s languages, steel sections and design codes, country by country',
-      description: 'How many languages, steel sections, materials and concrete, steel and bridge codes Stabileo has today, what is on the way and what is planned.',
+      description: 'How many languages, sections, materials and load, seismic, concrete, steel, timber and bridge codes Stabileo has, what is on the way and what is planned.',
       eyebrow: 'Coverage',
       lead: 'Every country brings its own language, steel sections and codes. This panel counts what Stabileo already has available, what is on the way and what is planned. What is available is counted from the program’s own code every time the site is published, so the panel keeps itself up to date.',
       blocks: [
         {
           k: 'coverage',
           labels: {
-            areas: { languages: 'Languages', sections: 'Steel sections', materials: 'Materials', concrete: 'Reinforced concrete', steel: 'Steel', bridges: 'Bridges' },
-            units: { languages: '{n} languages', sections: '{n} sections', materials: '{n} grades', concrete: '{n} codes', steel: '{n} codes', bridges: '{n} codes' },
+            groups: { language: 'Language', catalogues: 'Catalogues', loads: 'Loads', design: 'Design' },
+            areas: { languages: 'Languages', sections: 'Steel sections', materials: 'Materials', loads: 'Loads and combinations', wind: 'Wind', seismic: 'Seismic', concrete: 'Reinforced concrete', steel: 'Steel', masonry: 'Masonry', timber: 'Timber', bridges: 'Bridges' },
+            units: { languages: { one: '{n} language', other: '{n} languages' }, sections: { one: '{n} section', other: '{n} sections' }, materials: { one: '{n} grade', other: '{n} grades' }, loads: { one: '{n} code', other: '{n} codes' }, wind: { one: '{n} code', other: '{n} codes' }, seismic: { one: '{n} code', other: '{n} codes' }, concrete: { one: '{n} code', other: '{n} codes' }, steel: { one: '{n} code', other: '{n} codes' }, masonry: { one: '{n} code', other: '{n} codes' }, timber: { one: '{n} code', other: '{n} codes' }, bridges: { one: '{n} code', other: '{n} codes' } },
             available: 'Available',
             review: 'On the way',
             planned: 'Planned',
@@ -93,15 +95,16 @@ export const coveragePage: StandingPage = {
     pt: {
       title: 'Stabileo no mundo: idiomas, perfis e normas',
       metaTitle: 'Idiomas, perfis de aço e normas do Stabileo, país por país',
-      description: 'Quantos idiomas, perfis de aço, materiais e normas de concreto, aço e pontes o Stabileo tem hoje, o que está a caminho e o que está planejado.',
+      description: 'Quantos idiomas, perfis, materiais e normas de cargas, sismo, concreto, aço, madeira e pontes o Stabileo tem, o que está a caminho e o que está planejado.',
       eyebrow: 'Cobertura',
       lead: 'Cada país traz seu idioma, seus perfis de aço e suas normas. Este painel conta o que o Stabileo já tem disponível, o que está a caminho e o que está planejado. O que está disponível é contado a partir do próprio código do programa a cada publicação do site, então o painel se atualiza sozinho.',
       blocks: [
         {
           k: 'coverage',
           labels: {
-            areas: { languages: 'Idiomas', sections: 'Perfis de aço', materials: 'Materiais', concrete: 'Concreto armado', steel: 'Aço', bridges: 'Pontes' },
-            units: { languages: '{n} idiomas', sections: '{n} perfis', materials: '{n} classes', concrete: '{n} normas', steel: '{n} normas', bridges: '{n} normas' },
+            groups: { language: 'Idioma', catalogues: 'Catálogos', loads: 'Cargas', design: 'Dimensionamento' },
+            areas: { languages: 'Idiomas', sections: 'Perfis de aço', materials: 'Materiais', loads: 'Cargas e combinações', wind: 'Vento', seismic: 'Sismo', concrete: 'Concreto armado', steel: 'Aço', masonry: 'Alvenaria', timber: 'Madeira', bridges: 'Pontes' },
+            units: { languages: { one: '{n} idioma', other: '{n} idiomas' }, sections: { one: '{n} perfil', other: '{n} perfis' }, materials: { one: '{n} classe', other: '{n} classes' }, loads: { one: '{n} norma', other: '{n} normas' }, wind: { one: '{n} norma', other: '{n} normas' }, seismic: { one: '{n} norma', other: '{n} normas' }, concrete: { one: '{n} norma', other: '{n} normas' }, steel: { one: '{n} norma', other: '{n} normas' }, masonry: { one: '{n} norma', other: '{n} normas' }, timber: { one: '{n} norma', other: '{n} normas' }, bridges: { one: '{n} norma', other: '{n} normas' } },
             available: 'Disponível',
             review: 'A caminho',
             planned: 'Planejado',

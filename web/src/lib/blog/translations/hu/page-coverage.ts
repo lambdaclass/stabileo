@@ -3,28 +3,77 @@ import type { StandingPage } from '../../pages';
 const body: StandingPage['i18n']['en'] = {
   "title": "A Stabileo a világban: nyelvek, szelvények és szabványok",
   "metaTitle": "A Stabileo nyelvei, acélszelvényei és szabványai országonként",
-  "description": "Hány nyelv, acélszelvény, anyag, valamint vasbeton-, acél- és hídszabvány érhető el ma a Stabileóban, mi van úton és mi tervezett.",
+  "description": "Hány nyelv, szelvény, anyag, valamint teher-, földrengés-, beton-, acél-, fa- és hídszabvány érhető el a Stabileóban, mi van úton és mi tervezett.",
   "eyebrow": "Lefedettség",
   "lead": "Minden ország hozza a saját nyelvét, acélszelvényeit és szabványait. Ez a panel megszámolja, mi érhető el már a Stabileóban, mi van úton és mi tervezett. Az elérhetőket a webhely minden közzétételekor magának a programnak a kódjából számoljuk, így a panel magától naprakész marad.",
   "blocks": [
     {
       "k": "coverage",
       "labels": {
+        "groups": {
+          "language": "Nyelv",
+          "catalogues": "Katalógusok",
+          "loads": "Terhek",
+          "design": "Méretezés"
+        },
         "areas": {
           "languages": "Nyelvek",
           "sections": "Acélszelvények",
           "materials": "Anyagok",
+          "loads": "Terhek és kombinációk",
+          "wind": "Szél",
+          "seismic": "Földrengés",
           "concrete": "Vasbeton",
           "steel": "Acél",
+          "masonry": "Falazott szerkezetek",
+          "timber": "Fa",
           "bridges": "Hidak"
         },
         "units": {
-          "languages": "{n} nyelv",
-          "sections": "{n} szelvény",
-          "materials": "{n} minőség",
-          "concrete": "{n} szabvány",
-          "steel": "{n} szabvány",
-          "bridges": "{n} szabvány"
+          "languages": {
+            "one": "{n} nyelv",
+            "other": "{n} nyelv"
+          },
+          "sections": {
+            "one": "{n} szelvény",
+            "other": "{n} szelvény"
+          },
+          "materials": {
+            "one": "{n} minőség",
+            "other": "{n} minőség"
+          },
+          "loads": {
+            "one": "{n} szabvány",
+            "other": "{n} szabvány"
+          },
+          "wind": {
+            "one": "{n} szabvány",
+            "other": "{n} szabvány"
+          },
+          "seismic": {
+            "one": "{n} szabvány",
+            "other": "{n} szabvány"
+          },
+          "concrete": {
+            "one": "{n} szabvány",
+            "other": "{n} szabvány"
+          },
+          "steel": {
+            "one": "{n} szabvány",
+            "other": "{n} szabvány"
+          },
+          "masonry": {
+            "one": "{n} szabvány",
+            "other": "{n} szabvány"
+          },
+          "timber": {
+            "one": "{n} szabvány",
+            "other": "{n} szabvány"
+          },
+          "bridges": {
+            "one": "{n} szabvány",
+            "other": "{n} szabvány"
+          }
         },
         "available": "Elérhető",
         "review": "Úton",

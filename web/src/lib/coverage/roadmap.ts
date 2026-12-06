@@ -1,4 +1,4 @@
-import type { Census, CoverageArea } from './types';
+import type { Census, CensusEntry, CoverageArea } from './types';
 
 export type RoadmapState = 'review' | 'planned';
 
@@ -8,10 +8,13 @@ export interface RoadmapEntry {
   state: RoadmapState;
   name?: string;
   country?: string;
+  also?: string[];
   pr?: number;
 }
 
 const language = (key: string, state: RoadmapState, pr?: number): RoadmapEntry => ({ area: 'languages', key, state, pr });
+const planned = (area: CoverageArea, codes: [string, string, string[]?][]): RoadmapEntry[] =>
+  codes.map(([name, country, also]) => ({ area, key: name, name, country, ...(also ? { also } : {}), state: 'planned' }));
 
 export const ROADMAP: readonly RoadmapEntry[] = [
   language('nl', 'review', 2613),
@@ -25,22 +28,46 @@ export const ROADMAP: readonly RoadmapEntry[] = [
   language('ar', 'planned'),
   ...['US', 'GB', 'AU', 'IN', 'JP', 'CN', 'BR'].map((country): RoadmapEntry => ({ area: 'sections', key: country, country, state: 'review', pr: 2719 })),
   ...['AU', 'IN', 'JP', 'CN'].map((country): RoadmapEntry => ({ area: 'materials', key: country, country, state: 'review', pr: 2719 })),
-  { area: 'concrete', key: 'nsr-10', name: 'NSR-10 Título C', country: 'CO', state: 'planned' },
-  { area: 'concrete', key: 'e060', name: 'E.060', country: 'PE', state: 'planned' },
-  { area: 'concrete', key: 'nch430', name: 'NCh 430 + DS 60', country: 'CL', state: 'planned' },
-  { area: 'concrete', key: 'ntc-cdmx', name: 'NTC CDMX', country: 'MX', state: 'planned' },
-  { area: 'concrete', key: 'is456', name: 'IS 456', country: 'IN', state: 'planned' },
-  { area: 'concrete', key: 'sni2847', name: 'SNI 2847', country: 'ID', state: 'planned' },
-  { area: 'concrete', key: 'nbr6118', name: 'NBR 6118', country: 'BR', state: 'planned' },
-  { area: 'concrete', key: 'gb50010', name: 'GB 50010', country: 'CN', state: 'planned' },
+  ...planned('loads', [
+    ['NSR-10 Título B', 'CO'], ['E.020', 'PE'], ['NCh 1537', 'CL'], ['NTC CDMX', 'MX'], ['NBR 6120', 'BR'], ['NBC 2020', 'CA'],
+    ['AS/NZS 1170', 'AU', ['NZ']], ['IS 875', 'IN'], ['SNI 1727', 'ID'], ['BCP 2021', 'PK'], ['BNBC 2020', 'BD'], ['NSCP 2015', 'PH'],
+    ['SBC 301', 'SA'], ['GB 50009', 'CN'], ['KDS 41', 'KR'], ['SP 20.13330', 'RU'], ['TCVN 2737', 'VN'],
+  ]),
+  ...planned('wind', [
+    ['NSR-10 Título B', 'CO'], ['NCh 432', 'CL'], ['NEC-15', 'EC'], ['NSE 2024', 'GT'], ['REP-2021', 'PA'], ['NBR 6123', 'BR'], ['NBC 2020', 'CA'],
+    ['AS/NZS 1170.2', 'AU', ['NZ']], ['IS 875-3', 'IN'], ['SNI 1727', 'ID'], ['BCP 2021', 'PK'], ['BNBC 2020', 'BD'], ['GB 50009', 'CN'],
+    ['KDS 41 12 00', 'KR'], ['Building Standard Law', 'JP'], ['SP 20.13330', 'RU'], ['TCVN 2737', 'VN'],
+  ]),
+  ...planned('seismic', [
+    ['NTC CDMX 2023', 'MX'], ['CFE MDOC 2015', 'MX'], ['NSR-10 Título A', 'CO'], ['E.030', 'PE'], ['NCh 433', 'CL'], ['NEC-15', 'EC'], ['NSE 2024', 'GT'],
+    ['REP-2021', 'PA'], ['CSCR-2010', 'CR'], ['RNC-07', 'NI'], ['NBR 15421', 'BR'], ['NBC 2020', 'CA'], ['NZS 1170.5', 'NZ'], ['IS 1893-1', 'IN'],
+    ['SNI 1726', 'ID'], ['BCP 2021', 'PK'], ['BNBC 2020', 'BD'], ['NSCP 2015', 'PH'], ['SBC 301', 'SA'], ['Standard 2800', 'IR'], ['ECP 201', 'EG'],
+    ['RPA 2024', 'DZ'], ['RPS 2011', 'MA'], ['SANS 10160-4', 'ZA'], ['GB 50011', 'CN'], ['Building Standard Law', 'JP'], ['KDS 41 17 00', 'KR'],
+    ['TCVN 9386', 'VN'], ['NBC 105', 'NP'], ['SP 14.13330', 'RU'], ['SP RK 2.03-30', 'KZ'],
+  ]),
+  ...planned('concrete', [
+    ['NSR-10 Título C', 'CO'], ['E.060', 'PE'], ['NCh 430 + DS 60', 'CL'], ['NTC CDMX', 'MX'], ['NSE 2024', 'GT'], ['REP-2021', 'PA'], ['NBR 6118', 'BR'],
+    ['CSA A23.3', 'CA'], ['AS 3600', 'AU'], ['NZS 3101', 'NZ'], ['NTC 2018', 'IT'], ['IS 456', 'IN'], ['SNI 2847', 'ID'], ['BCP 2021', 'PK'],
+    ['NSCP 2015', 'PH'], ['SBC 304', 'SA'], ['ECP 203', 'EG'], ['GB 50010', 'CN'], ['AIJ RC Standard', 'JP'], ['KDS 14 20', 'KR'],
+    ['NBC 110', 'NP'], ['SP 63.13330', 'RU'], ['TCVN 5574', 'VN'],
+  ]),
   { area: 'steel', key: 'aisc360-22', name: 'AISC 360-22', country: 'US', state: 'review', pr: 2725 },
-  { area: 'steel', key: 'bs-en1993', name: 'BS EN 1993-1-1 + UK NA', country: 'GB', state: 'planned' },
-  { area: 'steel', key: 'cythye', name: 'ÇYTHYE 2016', country: 'TR', state: 'planned' },
+  ...planned('steel', [
+    ['BS EN 1993-1-1 + UK NA', 'GB'], ['ÇYTHYE 2016', 'TR'], ['NSR-10 Título F', 'CO'], ['NCh 427/1', 'CL'], ['NBR 8800', 'BR'], ['IS 800', 'IN'],
+    ['SNI 1729', 'ID'], ['NSCP 2015', 'PH'], ['SBC 306', 'SA'],
+  ]),
+  { area: 'masonry', key: 'tms402', name: 'TMS 402', country: 'US', state: 'planned' },
+  { area: 'timber', key: 'nds', name: 'NDS 2018', country: 'US', state: 'planned' },
   { area: 'bridges', key: 'cirsoc801', name: 'CIRSOC 801/802-2019', country: 'AR', state: 'review', pr: 2726 },
   { area: 'bridges', key: 'aashto', name: 'AASHTO LRFD', country: 'US', state: 'review', pr: 2726 },
 ];
 
-export function pending(census: Census, area: CoverageArea, state: RoadmapState): RoadmapEntry[] {
-  const shipped = new Set(census[area].map((e) => e.key));
-  return ROADMAP.filter((e) => e.area === area && e.state === state && !shipped.has(e.key));
+export function available(census: Census, area: CoverageArea): CensusEntry[] {
+  return census[area].filter((e) => !e.state);
+}
+
+export function pending(census: Census, area: CoverageArea, state: RoadmapState): (CensusEntry | RoadmapEntry)[] {
+  const counted = new Set(census[area].map((e) => e.key));
+  const built = state === 'review' ? census[area].filter((e) => e.state === 'review') : [];
+  return [...built, ...ROADMAP.filter((e) => e.area === area && e.state === state && !counted.has(e.key))];
 }

@@ -7,12 +7,26 @@ import { SHEET_CODE_LIST, SHEET_CODES } from '../rc-sheets/types';
 import { DESIGN_CODES } from '../engine/codes/design-codes';
 import { REGULATIONS } from '../codes/regulation';
 import { OTHER_CODE_CATALOG } from '../engine/design/other-codes/catalog';
+import { FOREIGN_LOAD_OPTIONS, ROLE_CATALOG, optionIsAvailable, type RegulationRole, type RoleOption } from '../codes/roles';
 import type { Census, CensusEntry } from './types';
 
 interface BridgeCodesModule {
   LIVE_LOAD: Record<string, { designation: string }>;
   loadsCitation: (code: never) => { code: string };
 }
+
+const LOAD_AREAS: Record<'loads' | 'wind' | 'seismic', readonly RegulationRole[]> = {
+  loads: ['basis', 'loads', 'snow', 'thermal'],
+  wind: ['wind'],
+  seismic: ['seismic'],
+};
+
+const FAMILY_COUNTRY: Record<RoleOption['family'], string | undefined> = { cirsoc: 'AR', 'aci-aisc': 'US', turkey: 'TR', eurocode: 'EU', other: undefined };
+
+const DESIGN_MODULES = {
+  masonry: { glob: import.meta.glob('../engine/design/masonry/confined-masonry.ts'), name: 'INPRES-CIRSOC 103-2018 Parte III', country: 'AR' },
+  timber: { glob: import.meta.glob('../engine/design/materials/timber.ts'), name: 'CIRSOC 601', country: 'AR' },
+};
 
 const BRIDGE_COUNTRY: Record<string, string> = { cirsoc801: 'AR', aashto: 'US' };
 
@@ -59,6 +73,38 @@ function steel(): CensusEntry[] {
   return [...cirsoc, ...others];
 }
 
+function optionName(option: RoleOption): string {
+  const regulation = option.regulation && REGULATIONS.find((r) => r.id === option.regulation && r.edition === option.edition);
+  if (!regulation) return String(option.edition);
+  const [code, part] = regulation.name.split(' Parte ');
+  return part ? `${code}-${regulation.edition} Parte ${part}` : `${code}-${regulation.edition}`;
+}
+
+function optionCountry(option: RoleOption): string | undefined {
+  return option.family === 'eurocode' && String(option.edition).includes('UK') ? 'GB' : FAMILY_COUNTRY[option.family];
+}
+
+function loadCodes(area: keyof typeof LOAD_AREAS): CensusEntry[] {
+  const roles = LOAD_AREAS[area];
+  const out = new Map<string, CensusEntry>();
+  const options = [...ROLE_CATALOG, ...FOREIGN_LOAD_OPTIONS.filter((f) => !ROLE_CATALOG.some((o) => o.adapterId === f.adapterId))]
+    .filter((o) => roles.includes(o.role) && optionIsAvailable(o));
+  for (const option of options.filter((o) => o.maturity !== 'UNSUPPORTED')) {
+    const name = optionName(option);
+    out.set(name, { key: name, name, country: optionCountry(option) });
+  }
+  for (const option of options.filter((o) => o.maturity === 'UNSUPPORTED' && o.family !== 'cirsoc')) {
+    const name = optionName(option);
+    if (!out.has(name)) out.set(name, { key: name, name, country: optionCountry(option), state: 'review' });
+  }
+  return [...out.values()];
+}
+
+function designModule(area: keyof typeof DESIGN_MODULES): CensusEntry[] {
+  const m = DESIGN_MODULES[area];
+  return Object.keys(m.glob).length ? [{ key: m.name, name: m.name, country: m.country }] : [];
+}
+
 function bridges(): CensusEntry[] {
   const module = Object.values(bridgeModules)[0];
   if (!module) return [];
@@ -75,8 +121,13 @@ export function computeCensus(): Census {
     languages: PUBLIC_LOCALES.map((code) => ({ key: code })),
     sections: sections(),
     materials: materials(),
+    loads: loadCodes('loads'),
+    wind: loadCodes('wind'),
+    seismic: loadCodes('seismic'),
     concrete: concrete(),
     steel: steel(),
+    masonry: designModule('masonry'),
+    timber: designModule('timber'),
     bridges: bridges(),
   };
 }

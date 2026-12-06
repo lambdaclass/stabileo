@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { computeCensus } from '../census';
-import { COVERAGE_AREAS, type Census } from '../types';
+import { AREA_GROUPS, COVERAGE_AREAS, type Census } from '../types';
 import { ROADMAP, pending } from '../roadmap';
 import { PUBLIC_LOCALES } from '../../i18n/offered';
 import { PROFILE_FAMILIES } from '../../data/steel-profiles';
@@ -11,6 +11,8 @@ import { OTHER_CODES } from '../../engine/design/other-codes';
 import { OTHER_CODE_CATALOG } from '../../engine/design/other-codes/catalog';
 import { coverageCensusPlugin } from '../../../../scripts/coverage-census.mjs';
 import { STANDING_PAGES } from '../../blog/pages';
+import { FOREIGN_LOAD_OPTIONS, ROLE_CATALOG } from '../../codes/roles';
+import { unifiedPlates } from '../../features';
 
 const census = computeCensus();
 const sum = (area: keyof Census) => census[area].reduce((n, e) => n + (e.count ?? 0), 0);
@@ -40,6 +42,25 @@ describe('the coverage census', () => {
     const keys = census.steel.map((e) => e.key);
     expect(keys).toContain('cirsoc-301-2018');
     for (const code of OTHER_CODES.filter((c) => c.family !== 'concrete')) expect(keys).toContain(code.id);
+  });
+
+  it('lists the CIRSOC load, wind and seismic codes as available, and the foreign ones as on the way until the switch publishes them', () => {
+    const names = (area: 'loads' | 'wind' | 'seismic', state?: 'review') => census[area].filter((e) => e.state === state).map((e) => e.name);
+    expect(names('loads')).toEqual(expect.arrayContaining(['CIRSOC 101-2025', 'CIRSOC 104-2005']));
+    expect(names('wind')).toContain('CIRSOC 102-2025');
+    expect(names('seismic')).toContain('INPRES-CIRSOC 103-2018 Parte I');
+    const foreign = new Set(FOREIGN_LOAD_OPTIONS.map((o) => String(o.edition)));
+    const listed = [...census.loads, ...census.wind, ...census.seismic].filter((e) => foreign.has(e.name!));
+    expect(new Set(listed.map((e) => e.name))).toEqual(foreign);
+    expect(listed.every((e) => (e.state === 'review') === !unifiedPlates())).toBe(true);
+    const abroad = [...census.loads, ...census.wind, ...census.seismic].filter((e) => e.country !== 'AR');
+    expect(abroad.every((e) => (e.state === 'review') === !unifiedPlates())).toBe(true);
+    expect(ROLE_CATALOG.some((o) => foreign.has(String(o.edition)))).toBe(unifiedPlates());
+  });
+
+  it('lists the masonry and timber checks the design desk runs', () => {
+    expect(census.masonry.map((e) => e.name)).toEqual(['INPRES-CIRSOC 103-2018 Parte III']);
+    expect(census.timber.map((e) => e.name)).toEqual(['CIRSOC 601']);
   });
 
   it('names the other codes the checkers run, with their family', () => {
@@ -78,6 +99,12 @@ describe('the coverage roadmap', () => {
   });
 });
 
+describe('the coverage groups', () => {
+  it('put every area in one group, in the order of the cards', () => {
+    expect(AREA_GROUPS.flatMap(([, areas]) => areas)).toEqual([...COVERAGE_AREAS]);
+  });
+});
+
 describe('the coverage page', () => {
   const page = STANDING_PAGES.find((p) => p.path === '/coverage')!;
 
@@ -88,8 +115,10 @@ describe('the coverage page', () => {
       const { labels } = panels[0] as Extract<(typeof panels)[number], { k: 'coverage' }>;
       for (const area of COVERAGE_AREAS) {
         expect(labels.areas[area], `${l} ${area}`).toBeTruthy();
-        expect(labels.units[area], `${l} ${area}`).toContain('{n}');
+        expect(labels.units[area].one, `${l} ${area}`).toContain('{n}');
+        expect(labels.units[area].other, `${l} ${area}`).toContain('{n}');
       }
+      for (const [group] of AREA_GROUPS) expect(labels.groups[group].trim(), `${l} ${group}`).not.toBe('');
       for (const key of ['available', 'review', 'planned', 'none', 'map', 'mapNote'] as const) expect(labels[key].trim(), `${l} ${key}`).not.toBe('');
     }
   });

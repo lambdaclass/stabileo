@@ -3,28 +3,77 @@ import type { StandingPage } from '../../pages';
 const body: StandingPage['i18n']['en'] = {
   "title": "Stabileo 走向世界：语言、型钢与规范",
   "metaTitle": "Stabileo 的语言、型钢截面与设计规范，按国家一览",
-  "description": "Stabileo 目前有多少种语言、型钢截面、材料，以及混凝土、钢结构和桥梁规范；哪些即将推出，哪些已列入计划。",
+  "description": "Stabileo 目前有多少种语言、截面、材料，以及荷载、地震、混凝土、钢结构、木结构和桥梁规范；哪些即将推出，哪些已列入计划。",
   "eyebrow": "覆盖范围",
   "lead": "每个国家都有自己的语言、型钢截面和规范。本面板统计 Stabileo 已经提供的内容、即将推出的内容和已列入计划的内容。已提供的部分在每次发布网站时直接从程序代码中统计，因此面板会自动保持最新。",
   "blocks": [
     {
       "k": "coverage",
       "labels": {
+        "groups": {
+          "language": "语言",
+          "catalogues": "截面与材料库",
+          "loads": "荷载",
+          "design": "设计"
+        },
         "areas": {
           "languages": "语言",
           "sections": "型钢截面",
           "materials": "材料",
+          "loads": "荷载与组合",
+          "wind": "风荷载",
+          "seismic": "地震",
           "concrete": "钢筋混凝土",
           "steel": "钢结构",
+          "masonry": "砌体",
+          "timber": "木结构",
           "bridges": "桥梁"
         },
         "units": {
-          "languages": "{n} 种语言",
-          "sections": "{n} 个截面",
-          "materials": "{n} 个等级",
-          "concrete": "{n} 部规范",
-          "steel": "{n} 部规范",
-          "bridges": "{n} 部规范"
+          "languages": {
+            "one": "{n} 种语言",
+            "other": "{n} 种语言"
+          },
+          "sections": {
+            "one": "{n} 个截面",
+            "other": "{n} 个截面"
+          },
+          "materials": {
+            "one": "{n} 个等级",
+            "other": "{n} 个等级"
+          },
+          "loads": {
+            "one": "{n} 部规范",
+            "other": "{n} 部规范"
+          },
+          "wind": {
+            "one": "{n} 部规范",
+            "other": "{n} 部规范"
+          },
+          "seismic": {
+            "one": "{n} 部规范",
+            "other": "{n} 部规范"
+          },
+          "concrete": {
+            "one": "{n} 部规范",
+            "other": "{n} 部规范"
+          },
+          "steel": {
+            "one": "{n} 部规范",
+            "other": "{n} 部规范"
+          },
+          "masonry": {
+            "one": "{n} 部规范",
+            "other": "{n} 部规范"
+          },
+          "timber": {
+            "one": "{n} 部规范",
+            "other": "{n} 部规范"
+          },
+          "bridges": {
+            "one": "{n} 部规范",
+            "other": "{n} 部规范"
+          }
         },
         "available": "已提供",
         "review": "即将推出",

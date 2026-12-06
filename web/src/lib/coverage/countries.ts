@@ -7,7 +7,7 @@ const FRENCH_AFRICA = ['SN', 'CI', 'ML', 'BF', 'NE', 'TD', 'GN', 'BJ', 'TG', 'CD
 
 export const LANGUAGE_COUNTRIES: Readonly<Record<string, readonly string[]>> = {
   es: ['ES', 'MX', 'AR', 'CO', 'PE', 'VE', 'CL', 'EC', 'GT', 'CU', 'BO', 'DO', 'HN', 'PY', 'SV', 'NI', 'CR', 'PA', 'UY', 'PR', 'GQ'],
-  en: ['US', 'GB', 'CA', 'AU', 'NZ', 'IE'],
+  en: ['US', 'GB', 'CA', 'AU', 'NZ', 'IE', 'IN', 'PK', 'PH', 'NG', 'GH', 'KE', 'UG', 'TZ', 'ZA', 'ZM', 'ZW', 'BW', 'NA', 'MW', 'SL', 'LR', 'CM', 'RW', 'SS', 'LS', 'SZ', 'JM', 'BS', 'BZ', 'GY', 'TT', 'PG', 'FJ', 'SB', 'SG', 'MT'],
   pt: ['BR', 'PT', 'AO', 'MZ', 'GW', 'TL'],
   de: ['DE', 'AT', 'CH', 'LI'],
   fr: ['FR', 'BE', 'CH', 'LU', 'HT', ...FRENCH_AFRICA],

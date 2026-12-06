@@ -1,7 +1,7 @@
 <script lang="ts">
   import census from 'virtual:coverage-census';
-  import { COVERAGE_AREAS, type CoverageArea, type CensusEntry } from '../../lib/coverage/types';
-  import { pending, type RoadmapEntry } from '../../lib/coverage/roadmap';
+  import { AREA_GROUPS, type CoverageArea, type CensusEntry } from '../../lib/coverage/types';
+  import { available, pending, type RoadmapEntry } from '../../lib/coverage/roadmap';
   import { coverageByCountry, type MapState } from '../../lib/coverage/map';
   import { publicI18n, tPublic as t, tpPublic as tp } from '../../lib/i18n/store.svelte';
   import WorldMapView, { type MapPaint, type MapText } from '../../lib/world-map/WorldMapView.svelte';
@@ -17,6 +17,8 @@
   const regions = $derived(new Intl.DisplayNames([locale], { type: 'region' }));
   const languages = $derived(new Intl.DisplayNames([locale], { type: 'language' }));
   const number = $derived(new Intl.NumberFormat(locale));
+  const plural = $derived(new Intl.PluralRules(locale));
+  const counted = (of: CoverageArea, n: number) => labels.units[of][plural.select(n) === 'one' ? 'one' : 'other'].replace('{n}', number.format(n));
 
   const capitalized = (text: string) => text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
   const region = (code: string) => regions.of(code) ?? code;
@@ -29,13 +31,13 @@
   }
 
   function total(of: CoverageArea): number {
-    const entries = census[of];
+    const entries = available(census, of);
     return entries.some((e) => e.count !== undefined) ? entries.reduce((sum, e) => sum + (e.count ?? 0), 0) : entries.length;
   }
 
   function groups(of: CoverageArea): { state: MapState; entries: Entry[] }[] {
     return [
-      { state: 'available' as const, entries: census[of] as Entry[] },
+      { state: 'available' as const, entries: available(census, of) as Entry[] },
       { state: 'review' as const, entries: pending(census, of, 'review') },
       { state: 'planned' as const, entries: pending(census, of, 'planned') },
     ].filter((g) => g.entries.length > 0);
@@ -87,27 +89,36 @@
 <section class="coverage">
   <div class="coverage-map">
     <div class="coverage-areas" role="radiogroup" aria-label={labels.map}>
-      {#each COVERAGE_AREAS as option}
-        <button type="button" role="radio" aria-checked={area === option} class:on={area === option} data-area-option={option} onclick={() => (area = option)}>
-          {labels.areas[option]}
-        </button>
+      {#each AREA_GROUPS as [group, options]}
+        <div class="coverage-group">
+          <span class="coverage-group-name">{labels.groups[group]}</span>
+          <div class="coverage-group-options">
+            {#each options as option}
+              <button type="button" role="radio" aria-checked={area === option} class:on={area === option} data-area-option={option} onclick={() => (area = option)}>
+                {labels.areas[option]}
+              </button>
+            {/each}
+          </div>
+        </div>
       {/each}
     </div>
     <WorldMapView countries={[]} cities={[]} {text} {paint} testid="coverage-map" storageKey="stabileo.coverage.map" />
     <p class="coverage-map-note">{labels.mapNote}</p>
   </div>
 
+  {#each AREA_GROUPS as [group, options]}
+  <h3 class="coverage-group-heading">{labels.groups[group]}</h3>
   <div class="coverage-cards">
-    {#each COVERAGE_AREAS as of}
+    {#each options as of}
       <article class="coverage-card" data-area={of}>
         <h3 class="coverage-title">{labels.areas[of]}</h3>
-        <p class="coverage-total">{labels.units[of].replace('{n}', number.format(total(of)))}</p>
+        <p class="coverage-total">{counted(of, total(of))}</p>
         {#each groups(of) as group}
           <p class="coverage-state">{heading(group.state)}</p>
           <ul class="coverage-list" data-state={group.state}>
             {#each group.entries as entry}
               <li class="coverage-chip coverage-chip--{group.state}" title={'detail' in entry ? entry.detail : undefined}>
-                <span>{nameOf(of, entry)}</span>
+                <span translate={entry.name ? 'no' : undefined}>{nameOf(of, entry)}</span>
                 {#if entry.name && entry.country}<span class="coverage-chip-meta">{region(entry.country)}</span>{/if}
                 {#if 'count' in entry && entry.count !== undefined}<span class="coverage-chip-meta">{number.format(entry.count)}</span>{/if}
               </li>
@@ -117,13 +128,14 @@
       </article>
     {/each}
   </div>
+  {/each}
 </section>
 
 <style>
   .coverage {
-    --cov-available: #2b9a66;
-    --cov-review: #e2a72e;
-    --cov-planned: #7aa5d8;
+    --cov-available: var(--lp-green);
+    --cov-review: var(--st-amber);
+    --cov-planned: color-mix(in oklab, var(--lp-blue) 55%, var(--card));
     display: flex;
     flex-direction: column;
     gap: 1rem;
@@ -151,9 +163,45 @@
   }
 
   .coverage-areas {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    align-items: center;
+    gap: 0.5rem 1rem;
+  }
+
+  .coverage-group {
+    display: contents;
+  }
+
+  .coverage-group-name,
+  .coverage-group-heading {
+    font-family: var(--lp-mono);
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--fg-2);
+  }
+
+  .coverage-group-heading {
+    margin: 1rem 0 -0.25rem;
+  }
+
+  .coverage-group-options {
     display: flex;
     flex-wrap: wrap;
     gap: 0.4rem;
+  }
+
+  @media (max-width: 560px) {
+    .coverage-areas {
+      grid-template-columns: 1fr;
+      gap: 0.25rem;
+    }
+
+    .coverage-group-options {
+      margin-bottom: 0.4rem;
+    }
   }
 
   .coverage-areas button {
@@ -184,6 +232,21 @@
     outline-offset: 2px;
   }
 
+  .coverage-map :global(.wm-zoom) {
+    gap: 0;
+  }
+
+  .coverage-map :global(.wm-zoom button) {
+    width: 44px;
+    height: 44px;
+    justify-content: center;
+    font-size: 1.15rem;
+  }
+
+  .coverage-map :global(.wm-zoom button + button) {
+    border-top: none;
+  }
+
   .coverage-map-note {
     margin: 0;
     font-size: 0.75rem;
@@ -209,12 +272,9 @@
 
   .coverage-title {
     margin: 0;
-    font-family: var(--lp-mono);
-    font-size: 0.68rem;
-    font-weight: 500;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--fg-2);
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--fg);
   }
 
   .coverage-total {
