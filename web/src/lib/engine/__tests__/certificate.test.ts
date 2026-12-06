@@ -108,6 +108,8 @@ describe('the certificate store', () => {
       expect(certificateStore.state.status).toBe('idle');
       expect(certificateStore.computing).toBe(false);
       expect(discretizationStore.estimate.status).toBe('idle');
+      vi.resetModules();
+      expect((await import('../../store/background-checks')).backgroundChecks.on).toBe(false);
     } finally {
       backgroundChecks.set(true);
     }

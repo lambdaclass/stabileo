@@ -206,7 +206,7 @@ resultsStore._setOnStaticPublish((r, dim) => {
   if (r) recheckStore.noteSolved('linear', is3DWorkspace(dim) ? undefined : uiStore.drawPlane2D);
 });
 resultsStore._setOnComboPublish((pc, pco, dim) => {
-  if (backgroundChecks.on) certificateStore.trackCombinations(pc, pco, dim);
+  certificateStore.trackCombinations(backgroundChecks.on ? pc : new Map(), backgroundChecks.on ? pco : new Map(), dim);
   recheckStore.noteSolved('linear', is3DWorkspace(dim) ? undefined : uiStore.drawPlane2D);
 });
 resultsStore._setOnAnalysisPublish((kind) => recheckStore.noteSolved(kind, is3DWorkspace(uiStore.analysisMode) ? undefined : uiStore.drawPlane2D));
