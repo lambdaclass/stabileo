@@ -1,3 +1,4 @@
+import { writeFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
 import { addTab, closeTabList, loadModel, openBasicProjectPanel, openTabList, switchToTab, tabCount, tabModes } from './fixtures';
 import { BUILD_FEATURES } from './build-features';
@@ -175,6 +176,26 @@ test.describe('@smoke the title bar and the panel side', () => {
     await page.getByTestId('tb-file').click();
     await page.getByTestId('tb-file-menu').getByRole('menuitem').first().click();
     await expect(page.getByTestId('tab-switcher')).toHaveAttribute('data-count', String(before + 1));
+  });
+
+  test('File › Open file reads the chosen project, on a desktop and from the phone menu', async ({ page }, info) => {
+    page.on('dialog', (d) => d.accept());
+    await openBasic(page);
+    await loadModel(page, 'portal-frame');
+    const ded = await page.evaluate(() => window.__stabileo.serializeProject());
+    const file = info.outputPath('portal.ded');
+    writeFileSync(file, ded);
+    const members = await page.evaluate(() => window.__stabileo.elementIds().length);
+    for (const phone of [false, true]) {
+      if (phone) await page.setViewportSize({ width: 390, height: 844 });
+      await page.evaluate(() => window.__stabileoActions.loadExample('pratt-truss'));
+      await expect.poll(() => page.evaluate(() => window.__stabileo.elementIds().length)).not.toBe(members);
+      const chooser = page.waitForEvent('filechooser');
+      if (phone) { await page.getByTestId('hdr-project').click(); await page.getByTestId('phone-file-menu').getByTestId('fm-open').click(); }
+      else { await page.getByTestId('tb-file').click(); await page.getByTestId('fm-open').click(); }
+      await (await chooser).setFiles(file);
+      await expect.poll(() => page.evaluate(() => window.__stabileo.elementIds().length), phone ? 'phone' : 'desktop').toBe(members);
+    }
   });
 
   test('the history scrubber walks back to the start and forward again', async ({ page }) => {

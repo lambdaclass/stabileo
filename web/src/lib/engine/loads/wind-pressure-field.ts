@@ -387,6 +387,7 @@ export function windHeightField(input: {
   for (const { lo, hi, mid, active, widthKind, apex, supported } of bands) {
     if (!active.length && lo >= carrierTop - 1e-9) {
       const ends = members.filter(m => Math.abs(Z(m.b) - carrierTop) <= 1e-9).map(m => m.b).filter((p, i, a) => a.findIndex(q => q.id === p.id) === i);
+      if (!ends.length) throw new WindPressureRefusal('wind.pressure.heightGap');
       const coords = ends.map(p => p[cross]);
       const width = input.width ?? (Math.max(...coords) - Math.min(...coords));
       if (!(width > 0)) throw new WindPressureRefusal('wind.pressure.heightGap');

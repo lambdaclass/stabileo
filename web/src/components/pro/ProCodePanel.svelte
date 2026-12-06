@@ -66,7 +66,12 @@
       errors = [{ line: r.reason === 'invalid' ? r.line : 1, message: r.reason === 'invalid' ? tp('code.jsonInvalid', { error: r.detail }) : t('code.jsonEmpty') }];
       return;
     }
-    text = modelToCode(r.snapshot, axes());
+    try {
+      text = modelToCode(r.snapshot, axes());
+    } catch (e) {
+      errors = [{ line: 1, message: tp('code.jsonInvalid', { error: (e as Error).message }) }];
+      return;
+    }
     errors = codeToModel(text).errors;
     message = r.whole ? t('code.jsonWhole') : tp('code.jsonPart', { fields: r.fields.map((f) => KEYWORD[f] ?? f).join(', ') });
   }

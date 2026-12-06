@@ -132,7 +132,7 @@ export function createPhoneShell(deps: PhoneShellDeps) {
     if (c.tab) { deps.clearTabError(); uiStore.proActiveTab = c.tab as never; }
     if (c.action) c.action();
     if (c.tab || c.action) proPhoneStage.settle();
-    else proPhoneStage.gridOpen = false;
+    else proPhoneStage.foldKeepingStage();
   }
 
   return {
