@@ -323,6 +323,15 @@
       "planes": {"tracked": 1497},
       "prepared": {"tracked": 1497}
     }},
+    "compute_influence_matrix_3d": {"scope": "solve", "calls": "influence::compute_influence_matrix_3d", "invariances": {
+      "units": {"tracked": 1497},
+      "relabel": {"tracked": 1497},
+      "reversal": {"tracked": 1497},
+      "rotation": {"tracked": 1497},
+      "mirror": {"tracked": 1497},
+      "planes": {"tracked": 1497},
+      "prepared": {"test": "engine/tests/integration/influence_matrix.rs::every_column_is_the_direct_solve_under_that_unit_load"}
+    }},
     "compute_influence_line_3d": {"scope": "solve", "calls": "influence::compute_influence_line_3d", "invariances": {
       "units": {"metamorphic": "pr_3d", "analysis": "influence line"},
       "relabel": {"metamorphic": "pr_3d", "analysis": "influence line"},

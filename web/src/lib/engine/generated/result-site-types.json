@@ -954,6 +954,20 @@
         }
       }
     ],
+    "InfluenceMatrixResult3D": [
+      {
+        "origin": "src/postprocess/influence.rs::InfluenceMatrixResult3D",
+        "shape": {
+          "fields": {
+            "structuredDiagnostics": {
+              "seq": "diagnostic"
+            }
+          },
+          "flatten": [],
+          "kind": "struct"
+        }
+      }
+    ],
     "LabeledResults": [
       {
         "origin": "src/postprocess/beam_stations.rs::LabeledResults",

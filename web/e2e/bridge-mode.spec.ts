@@ -1,0 +1,144 @@
+/**
+ * Bridge mode in PRO: a bridge described step by step becomes the model's members and is checked
+ * girder by girder, with the workbench docked under the model. The engineering is pinned in
+ * `lib/bridge/__tests__`; this checks the panel drives it end to end.
+ */
+import { test, expect, ribbonCmd } from './fixtures';
+
+test.use({ viewport: { width: 1400, height: 900 } });
+
+test.describe('@smoke bridge mode', () => {
+  test('describes a two-span girder bridge, generates it, checks every girder and opens the workbench', async ({ pro: page }) => {
+    await page.getByTestId('pr-stage-model').click();
+    await ribbonCmd(page, 'bridge');
+    await expect(page.getByTestId('bridge-panel')).toBeVisible();
+    await expect(page.getByTestId('bridge-tab-axis')).toHaveAttribute('aria-selected', 'true');
+
+    await page.getByTestId('bridge-plan-draw').click();
+    const canvas = await page.getByTestId('bridge-plan-canvas').boundingBox();
+    for (const [fx, fy] of [[0.1, 0.7], [0.5, 0.7], [0.9, 0.2]] as const) await page.mouse.click(canvas!.x + canvas!.width * fx, canvas!.y + canvas!.height * fy);
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('bridge-plan-vertices').locator('tbody tr')).toHaveCount(3);
+    await expect(page.getByTestId('bridge-plan-segments')).toContainText('arc R');
+    await page.getByTestId('bridge-vertex-r-1').fill('20');
+    await page.getByTestId('bridge-vertex-r-1').press('Tab');
+    await expect(page.getByTestId('bridge-plan-segments')).toContainText('R 20 m');
+    await page.getByTestId('bridge-plan-vertex-1').dblclick();
+    await expect(page.getByTestId('bridge-plan-vertices').locator('tbody tr')).toHaveCount(2);
+    await expect(page.getByTestId('bridge-plan-segments')).not.toContainText('arc');
+
+    await page.getByTestId('bridge-tab-spans').click();
+    await page.getByTestId('bridge-span-0').fill('1');
+    await page.getByTestId('bridge-span-0').press('Tab');
+    await expect(page.getByTestId('bridge-issues')).toContainText('3');
+    await expect(page.getByTestId('bridge-run')).toBeDisabled();
+    await page.getByTestId('bridge-span-0').fill('30');
+    await page.getByTestId('bridge-span-0').press('Tab');
+    await expect(page.getByTestId('bridge-issues')).toHaveCount(0);
+    await page.getByTestId('bridge-span-add').click();
+    await expect(page.getByTestId('bridge-support-3')).toBeVisible();
+    await page.getByTestId('bridge-span-remove-2').click();
+    await expect(page.getByTestId('bridge-support-3')).toHaveCount(0);
+
+    await page.getByTestId('bridge-tab-deck').click();
+    await expect(page.getByTestId('bridge-cross-section')).toBeVisible();
+    await expect(page.getByTestId('bridge-cross-section')).toContainText('2');
+    await expect(page.getByTestId('bridge-girder-props')).toContainText('0.5090');
+
+    await page.getByTestId('bridge-tab-strands').click();
+    const summary = page.getByTestId('bridge-strand-summary');
+    await expect(summary).toContainText('28');
+    await page.getByTestId('bridge-slot-150-5').click();
+    await expect(summary).toContainText('30');
+    await page.getByTestId('bridge-slot-150-5').click();
+    await expect(summary).toContainText('28');
+
+    await page.getByTestId('bridge-run').click();
+    await expect(page.getByTestId('bridge-checks')).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('[data-testid^="bridge-check-row-"]')).toHaveCount(10);
+    for (const ratio of await page.locator('[data-testid^="bridge-ratio-"]').allTextContents()) expect(Number(ratio)).toBeLessThanOrEqual(1);
+    await expect.poll(() => page.evaluate(() => window.__stabileo.elementIds().length)).toBeGreaterThan(500);
+    await expect(page.getByTestId('bridge-bearings')).toBeVisible();
+    await expect(page.getByTestId('bridge-stale')).toHaveCount(0, { timeout: 45_000 });
+
+    await page.getByTestId('bridge-check-row-0').click();
+    await expect(page.getByTestId('bridge-workbench')).toBeVisible();
+    for (const chart of ['transfer', 'service', 'flexure', 'shear', 'prestress']) await expect(page.getByTestId(`bridge-chart-${chart}`)).toBeVisible();
+    await expect(page.getByTestId('bridge-wb-checks')).toContainText('5.8.3.4.3');
+    await page.getByTestId('bridge-wb-close').click();
+    await expect(page.getByTestId('bridge-workbench')).toHaveCount(0);
+
+    await page.getByTestId('bridge-tab-loads').click();
+    await page.getByTestId('bridge-code-aashto').click();
+    await expect(page.getByTestId('bridge-vehicle')).toContainText('HL-93');
+    await expect(page.getByTestId('bridge-dirty')).toBeVisible();
+
+    await page.getByTestId('pr-stage-analyse').click();
+    await expect(page.getByTestId('pr-cmd-deformed')).toBeEnabled({ timeout: 45_000 });
+    await page.getByTestId('pr-cmd-momentY').click();
+    await expect.poll(() => page.evaluate(() => window.__stabileo.diagramType())).toBe('momentY');
+  });
+
+  test('post-tensions a two-span box deck and checks it along the bridge', async ({ pro: page }) => {
+    await page.getByTestId('pr-stage-model').click();
+    await ribbonCmd(page, 'bridge');
+    await page.getByTestId('bridge-tab-deck').click();
+    await page.getByTestId('bridge-deck-type-box').click();
+    await expect(page.getByTestId('bridge-box')).toBeVisible();
+    await expect(page.getByTestId('bridge-tab-strands')).toHaveCount(0);
+    await page.getByTestId('bridge-tab-tendons').click();
+    await expect(page.getByTestId('bridge-tendons-none')).toBeVisible();
+    await page.getByTestId('bridge-tendon-count').fill('10');
+    await page.getByTestId('bridge-tendon-count').press('Tab');
+    await expect(page.getByTestId('bridge-tendon-force')).toBeVisible();
+    await expect(page.getByTestId('bridge-tendon-profile').locator('tbody tr')).toHaveCount(5);
+
+    await page.getByTestId('bridge-run').click();
+    await expect(page.getByTestId('bridge-checks')).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('[data-testid^="bridge-check-row-"]')).toHaveCount(1);
+    await expect(page.getByTestId('bridge-rf-0')).not.toHaveText('—');
+    await expect(page.getByTestId('bridge-bearing-h-1')).not.toHaveText('0');
+    await page.getByTestId('bridge-check-row-0').click();
+    await expect(page.getByTestId('bridge-chart-prestress')).toBeVisible();
+    await expect(page.getByTestId('bridge-wb-checks')).toContainText('5.9.4.2.2');
+  });
+
+  test('stands the piers on the ground, fixes striped lanes, keeps Delete in the panel and picks girders on the workbench map', async ({ pro: page }) => {
+    await page.getByTestId('pr-stage-model').click();
+    await ribbonCmd(page, 'bridge');
+    await expect(page.getByTestId('bridge-elevation-profile')).toBeVisible();
+    await page.getByTestId('bridge-ground-on').check();
+    await expect(page.getByTestId('bridge-ground-table').locator('tbody tr')).toHaveCount(2);
+    await page.getByTestId('bridge-ground-z-1').fill('-12');
+    await page.getByTestId('bridge-ground-z-1').press('Tab');
+    await page.getByTestId('bridge-profile-card').getByTestId('bridge-dims').uncheck();
+    await expect(page.getByTestId('bridge-elevation-profile').locator('[data-dim]')).toHaveCount(0);
+    await page.getByTestId('bridge-profile-card').getByTestId('bridge-dims').check();
+
+    await page.getByTestId('bridge-tab-spans').click();
+    await expect(page.getByTestId('bridge-pier-height-1')).toBeDisabled();
+    await expect(page.getByTestId('bridge-elevation-spans').locator('[data-dim="span0"]')).toBeVisible();
+
+    await page.getByTestId('bridge-tab-deck').click();
+    await page.getByTestId('bridge-lanes-fixed').click();
+    await expect(page.getByTestId('bridge-lane-table').locator('tbody tr')).toHaveCount(2);
+    await page.getByTestId('bridge-lane-width-0').fill('2');
+    await page.getByTestId('bridge-lane-width-0').press('Tab');
+    await expect(page.getByTestId('bridge-issues')).toBeVisible();
+    await page.getByTestId('bridge-lane-even').click();
+    await expect(page.getByTestId('bridge-issues')).toHaveCount(0);
+
+    await page.getByTestId('bridge-run').click();
+    await expect(page.getByTestId('bridge-checks')).toBeVisible({ timeout: 30_000 });
+    await page.getByTestId('bridge-check-row-0').click();
+    await expect(page.getByTestId('bridge-wb-picker')).toBeVisible();
+    await page.getByTestId('bridge-wb-cell-2-1').click();
+    await expect(page.getByTestId('bridge-wb-cell-2-1')).toHaveClass(/\bon\b/);
+    const members = await page.evaluate(() => window.__stabileo.elementIds().length);
+    await page.getByTestId('bridge-wb-next').click();
+    await page.keyboard.press('Delete');
+    await page.getByTestId('bridge-tab-axis').click();
+    await page.keyboard.press('Backspace');
+    expect(await page.evaluate(() => window.__stabileo.elementIds().length)).toBe(members);
+  });
+});

@@ -426,4 +426,11 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "rcSheets.cut.unplanned",
   'admin.ads.spend.src.import',
   'admin.ads.spend.src.meta_api',
+  'bridge.deck.props',
+  'bridge.code.cirsoc801',
+  'bridge.code.aashto',
+  'bridge.wb.meta',
+  'bridge.plan.x',
+  'bridge.plan.y',
+  'bridge.plan.r',
 ];
