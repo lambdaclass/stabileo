@@ -15304,6 +15304,7 @@ const nl: Translations = {
   "landing.mapLoading": "De kaart wordt geladen…",
   "landing.mapUnavailable": "De kaart is op dit moment niet beschikbaar. Probeer het over een paar minuten opnieuw.",
   "landing.footStaad": "Alternatief voor STAAD.Pro",
+  "landing.footCoverage": "Talen en normen",
   "design.error.runSuperseded": "Terwijl deze dimensionering gepauzeerd stond, kwam er een andere dimensionering of een modelwijziging binnen, dus is ze zonder rapport gestopt. Voer haar opnieuw uit.",
   "pro.deflBasisRefused": "Doorbuigingen niet geverifieerd ({names}): {reason}",
   "verdict.project.held.deflectionUnverified": "{n} met de doorbuiging niet geverifieerd",

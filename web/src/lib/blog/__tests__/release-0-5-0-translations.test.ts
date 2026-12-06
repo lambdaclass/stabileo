@@ -38,7 +38,9 @@ function safetyData(block: Block, locale = 'en') {
             ? [block.t, block.label, block.href]
             : block.k === 'link'
               ? [block.t, block.slug]
-              : [block.t];
+              : block.k === 'coverage'
+                ? Object.values(block.labels.areas)
+                : [block.t];
   return prose.flatMap((text) => safetyTokens(text, locale)).sort();
 }
 
