@@ -58,7 +58,7 @@ fn thick_cylinder_partly_plastic_matches_hill() {
     let mut misplaced = 0;
     let mut points = 0;
     for element in &plane.model.elements {
-        let Element::Plane(e) = element;
+        let Element::Plane(e) = element else { unreachable!() };
         for (x, state) in e.point_positions(&plane.model.nodes).iter().zip(e.states()) {
             points += 1;
             let plastic = state.equivalent_plastic_strain() > 0.0;
@@ -140,7 +140,7 @@ fn plane_strain_compression_fails_at_the_mohr_coulomb_strength_with_a_non_associ
         let mut plane = Plane::new(grid, material, PlaneKind::PlaneStrain);
         assert_eq!(plane.model.symmetric(), dilation == friction);
         for element in plane.model.elements.iter_mut() {
-            let Element::Plane(e) = element;
+            let Element::Plane(e) = element else { unreachable!() };
             let n = e.states().len();
             e.set_states(&vec![PointState::with_stress([-confining, -confining, -confining, 0.0, 0.0, 0.0]); n]);
         }
@@ -159,7 +159,7 @@ fn plane_strain_compression_fails_at_the_mohr_coulomb_strength_with_a_non_associ
         let axial = -plane.reaction(&top) / 0.5;
         assert!((axial - strength).abs() < 1e-6 * strength, "c = {cohesion}, φ = {friction}, ψ = {dilation}: {axial} against {strength}");
         for element in &plane.model.elements {
-            let Element::Plane(e) = element;
+            let Element::Plane(e) = element else { unreachable!() };
             assert!(e.states().iter().all(|s| s.mode == Mode::Yielding));
         }
     }

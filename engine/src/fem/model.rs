@@ -38,6 +38,23 @@ impl Model {
         self.elements.len() - 1
     }
 
+    /// Give a node degrees of freedom of its own, as a reference node that carries others needs.
+    pub fn activate(&mut self, node: usize, kinds: &[Dof]) {
+        for &kind in kinds {
+            self.dofs.activate(node, kind);
+        }
+        let n = self.dofs.len();
+        self.u.resize(n, 0.0);
+        self.committed_u.resize(n, 0.0);
+        self.internal_force.resize(n, 0.0);
+    }
+
+    pub fn add_node(&mut self, position: [f64; 3]) -> usize {
+        self.nodes.push(position);
+        self.dofs.push_node();
+        self.nodes.len() - 1
+    }
+
     pub fn dof(&self, node: usize, dof: Dof) -> Option<u32> {
         self.dofs.get(node, dof)
     }

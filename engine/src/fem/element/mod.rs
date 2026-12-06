@@ -1,4 +1,5 @@
 pub mod plane;
+pub mod shell;
 
 use super::dof::DofMap;
 use super::material::Material;
@@ -17,18 +18,21 @@ pub enum TangentKind {
 #[derive(Debug, Clone)]
 pub enum Element {
     Plane(plane::PlaneElement),
+    Shell(shell::ShellElement),
 }
 
 impl Element {
     pub fn activate(&self, dofs: &mut DofMap) {
         match self {
             Element::Plane(e) => e.activate(dofs),
+            Element::Shell(e) => e.activate(dofs),
         }
     }
 
     pub fn dofs(&self, dofs: &DofMap) -> Vec<u32> {
         match self {
             Element::Plane(e) => e.dofs(dofs),
+            Element::Shell(e) => e.dofs(dofs),
         }
     }
 
@@ -37,18 +41,21 @@ impl Element {
     pub fn evaluate(&mut self, ctx: &Context, u: &[f64], du: &[f64], force: &mut [f64], tangent: Option<(TangentKind, &mut [f64])>) -> Result<(), String> {
         match self {
             Element::Plane(e) => e.evaluate(ctx, u, du, force, tangent),
+            Element::Shell(e) => e.evaluate(ctx, u, du, force, tangent),
         }
     }
 
     pub fn commit(&mut self) {
         match self {
             Element::Plane(e) => e.commit(),
+            Element::Shell(e) => e.commit(),
         }
     }
 
     pub fn symmetric_tangent(&self, materials: &[Material]) -> bool {
         match self {
             Element::Plane(e) => materials[e.material as usize].symmetric_tangent(),
+            Element::Shell(_) => true,
         }
     }
 }

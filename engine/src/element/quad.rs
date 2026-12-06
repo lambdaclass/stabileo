@@ -74,7 +74,7 @@ fn dot3(a: &[f64; 3], b: &[f64; 3]) -> f64 {
 
 /// Bilinear shape functions at natural coordinates (xi, eta).
 /// Returns [N1, N2, N3, N4] for nodes at (-1,-1), (1,-1), (1,1), (-1,1).
-fn shape_functions(xi: f64, eta: f64) -> [f64; 4] {
+pub(crate) fn shape_functions(xi: f64, eta: f64) -> [f64; 4] {
     [
         0.25 * (1.0 - xi) * (1.0 - eta),
         0.25 * (1.0 + xi) * (1.0 - eta),
@@ -85,7 +85,7 @@ fn shape_functions(xi: f64, eta: f64) -> [f64; 4] {
 
 /// Shape function derivatives w.r.t. xi and eta.
 /// Returns (dN_dxi[4], dN_deta[4]).
-fn shape_derivatives(xi: f64, eta: f64) -> ([f64; 4], [f64; 4]) {
+pub(crate) fn shape_derivatives(xi: f64, eta: f64) -> ([f64; 4], [f64; 4]) {
     let dn_dxi = [
         -0.25 * (1.0 - eta),
          0.25 * (1.0 - eta),
@@ -102,7 +102,7 @@ fn shape_derivatives(xi: f64, eta: f64) -> ([f64; 4], [f64; 4]) {
 }
 
 /// 2×2 Gauss quadrature points and weights.
-fn gauss_2x2() -> [((f64, f64), f64); 4] {
+pub(crate) fn gauss_2x2() -> [((f64, f64), f64); 4] {
     let g = 1.0 / 3.0_f64.sqrt();
     [
         ((-g, -g), 1.0),
@@ -114,7 +114,7 @@ fn gauss_2x2() -> [((f64, f64), f64); 4] {
 
 /// Compute local orthonormal axes from the 4 quad nodes.
 /// Uses diagonals to find the normal, then edge 0→1 for ex direction.
-fn quad_local_axes(coords: &[[f64; 3]; 4]) -> ([f64; 3], [f64; 3], [f64; 3]) {
+pub(crate) fn quad_local_axes(coords: &[[f64; 3]; 4]) -> ([f64; 3], [f64; 3], [f64; 3]) {
     // Diagonals
     let d13 = sub3(&coords[2], &coords[0]);
     let d24 = sub3(&coords[3], &coords[1]);
@@ -146,7 +146,7 @@ fn quad_local_axes(coords: &[[f64; 3]; 4]) -> ([f64; 3], [f64; 3], [f64; 3]) {
 }
 
 /// Project 4 nodes to 2D local plane.
-fn project_to_2d(
+pub(crate) fn project_to_2d(
     coords: &[[f64; 3]; 4],
     ex: &[f64; 3],
     ey: &[f64; 3],
@@ -167,14 +167,14 @@ fn project_to_2d(
 /// local axes u_p = u − h_i·θy, v_p = v + h_i·θx. With K ← WᵀKW (and u ← W·u in stress
 /// recovery, f ← Wᵀf for element loads) a rigid motion of the warped nodes is a rigid
 /// motion of the flat element, which it annihilates. Zero on planar quads.
-fn warp_offsets(coords: &[[f64; 3]; 4]) -> [f64; 4] {
+pub(crate) fn warp_offsets(coords: &[[f64; 3]; 4]) -> [f64; 4] {
     let (_, _, ez) = quad_local_axes(coords);
     let c: [f64; 3] = std::array::from_fn(|a| 0.25 * coords.iter().map(|p| p[a]).sum::<f64>());
     std::array::from_fn(|i| dot3(&sub3(&coords[i], &c), &ez))
 }
 
 /// u ← W·u (local DOFs), see `warp_offsets`.
-fn warp_correct_displacements(coords: &[[f64; 3]; 4], u_local: &[f64; 24]) -> [f64; 24] {
+pub(crate) fn warp_correct_displacements(coords: &[[f64; 3]; 4], u_local: &[f64; 24]) -> [f64; 24] {
     let h = warp_offsets(coords);
     let mut u = *u_local;
     for i in 0..4 {
@@ -185,7 +185,7 @@ fn warp_correct_displacements(coords: &[[f64; 3]; 4], u_local: &[f64; 24]) -> [f
 }
 
 /// f ← Wᵀ·f (local DOFs), see `warp_offsets`.
-fn warp_correct_forces(coords: &[[f64; 3]; 4], f: &mut [f64]) {
+pub(crate) fn warp_correct_forces(coords: &[[f64; 3]; 4], f: &mut [f64]) {
     let h = warp_offsets(coords);
     for i in 0..4 {
         f[i * 6 + 4] -= h[i] * f[i * 6];
@@ -194,7 +194,7 @@ fn warp_correct_forces(coords: &[[f64; 3]; 4], f: &mut [f64]) {
 }
 
 /// K ← Wᵀ·K·W (local 24×24), see `warp_offsets`.
-fn warp_correct_stiffness(coords: &[[f64; 3]; 4], k: &mut [f64]) {
+pub(crate) fn warp_correct_stiffness(coords: &[[f64; 3]; 4], k: &mut [f64]) {
     let h = warp_offsets(coords);
     if h.iter().all(|&v| v == 0.0) {
         return;
@@ -216,7 +216,7 @@ fn warp_correct_stiffness(coords: &[[f64; 3]; 4], k: &mut [f64]) {
 
 /// Compute Jacobian matrix J = [[dx/dxi, dy/dxi], [dx/deta, dy/deta]]
 /// and its inverse and determinant at (xi, eta).
-fn jacobian_2d(
+pub(crate) fn jacobian_2d(
     pts: &[[f64; 2]; 4],
     xi: f64,
     eta: f64,
@@ -256,7 +256,7 @@ fn jacobian_2d(
 /// The MITC4 tying must operate on these covariant components, NOT on the
 /// physical γ_xz, γ_yz. Physical strains are recovered at each Gauss point
 /// via γ = J⁻¹ · ẽ_covariant.
-fn shear_b_nat(pts: &[[f64; 2]; 4], xi: f64, eta: f64) -> [[f64; 24]; 2] {
+pub(crate) fn shear_b_nat(pts: &[[f64; 2]; 4], xi: f64, eta: f64) -> [[f64; 24]; 2] {
     let (j, _, _) = jacobian_2d(pts, xi, eta);
     let (dn_dxi, dn_deta) = shape_derivatives(xi, eta);
     let n = shape_functions(xi, eta);
@@ -288,7 +288,7 @@ fn shear_b_nat(pts: &[[f64; 2]; 4], xi: f64, eta: f64) -> [[f64; 24]; 2] {
 /// collinear nodes, say — aborted the entire WASM module from inside element
 /// code, with a message addressed to whoever wrote this function rather than
 /// to whoever drew the model.
-fn invert_small_matrix(n: usize, m: &[f64]) -> Option<Vec<f64>> {
+pub(crate) fn invert_small_matrix(n: usize, m: &[f64]) -> Option<Vec<f64>> {
     debug_assert_eq!(m.len(), n * n);
     let cols = 2 * n;
     let mut a = vec![0.0f64; n * cols];

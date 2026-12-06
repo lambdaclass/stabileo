@@ -139,3 +139,45 @@ mod tests {
         assert_eq!(grid.mesh.nodes[edges[1][2] as usize], [2.0, 2.0, 0.0]);
     }
 }
+
+/// A structured mesh of `nx` by `ny` four-node elements on the unit square (s, t) placed in
+/// space by `map`.
+#[derive(Debug, Clone)]
+pub struct QuadGrid {
+    pub nodes: Vec<[f64; 3]>,
+    pub quads: Vec<[u32; 4]>,
+    nx: usize,
+    ny: usize,
+}
+
+impl QuadGrid {
+    pub fn new(nx: usize, ny: usize, map: impl Fn(f64, f64) -> [f64; 3]) -> Self {
+        let mut nodes = Vec::with_capacity((nx + 1) * (ny + 1));
+        for j in 0..=ny {
+            for i in 0..=nx {
+                nodes.push(map(i as f64 / nx as f64, j as f64 / ny as f64));
+            }
+        }
+        let at = |i: usize, j: usize| (j * (nx + 1) + i) as u32;
+        let mut quads = Vec::with_capacity(nx * ny);
+        for j in 0..ny {
+            for i in 0..nx {
+                quads.push([at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)]);
+            }
+        }
+        QuadGrid { nodes, quads, nx, ny }
+    }
+
+    pub fn node(&self, i: usize, j: usize) -> u32 {
+        (j * (self.nx + 1) + i) as u32
+    }
+
+    pub fn side_nodes(&self, side: Side) -> Vec<u32> {
+        match side {
+            Side::Bottom => (0..=self.nx).map(|i| self.node(i, 0)).collect(),
+            Side::Top => (0..=self.nx).map(|i| self.node(i, self.ny)).collect(),
+            Side::Left => (0..=self.ny).map(|j| self.node(0, j)).collect(),
+            Side::Right => (0..=self.ny).map(|j| self.node(self.nx, j)).collect(),
+        }
+    }
+}

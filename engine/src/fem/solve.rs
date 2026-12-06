@@ -5,7 +5,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::dof::{Group, Reduction, GROUPS};
+use super::dof::{Group, Reduction};
 use super::element::{Context, TangentKind};
 use super::model::Model;
 use super::system::{ElementMap, Factor, SparseSystem};
@@ -39,7 +39,8 @@ pub enum TangentUpdate {
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Control {
-    /// Out-of-balance force over the forces in play, per group of unknowns of the same unit.
+    /// Out-of-balance force over the forces in play, both weighted by the flexibility of each
+    /// unknown so forces, moments and flows add up as energies whatever the units.
     pub tolerance: f64,
     pub max_iterations: usize,
     pub first_step: f64,
@@ -125,6 +126,8 @@ struct Workspace<'a> {
     residual: Vec<f64>,
     flux: Vec<f64>,
     load_rate: Vec<f64>,
+    /// Diagonal of the last tangent assembled.
+    diagonal: Vec<f64>,
     factor: Option<Factor>,
     translation: Vec<bool>,
 }
@@ -157,7 +160,7 @@ impl<'a> Workspace<'a> {
         let moves = rate.iter().any(|&v| v != 0.0);
         let translation = (0..n).map(|e| reduction.group(e) == Group::Force).collect();
         let start = model.u.clone();
-        Ok(Workspace { model, reduction, maps, system, base, reference, motion: &loading.motion, start, rate, moves, residual: vec![0.0; n], flux: vec![0.0; n], load_rate: vec![0.0; n], factor: None, translation })
+        Ok(Workspace { model, reduction, maps, system, base, reference, motion: &loading.motion, start, rate, moves, residual: vec![0.0; n], flux: vec![0.0; n], load_rate: vec![0.0; n], diagonal: vec![0.0; n], factor: None, translation })
     }
 
     fn place_motion(&mut self, lambda: f64) {
@@ -178,6 +181,7 @@ impl<'a> Workspace<'a> {
         if tangent.is_some() {
             self.system.clear();
             self.load_rate.copy_from_slice(&self.reference);
+            self.diagonal.fill(0.0);
         }
         let (mut u, mut du, mut f, mut k, mut v) = (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
         let ctx = Context { nodes: &self.model.nodes, materials: &self.model.materials };
@@ -196,6 +200,9 @@ impl<'a> Workspace<'a> {
                     k.resize(m * m, 0.0);
                     element.evaluate(&ctx, &u, &du, &mut f, Some((kind, &mut k)))?;
                     self.system.add(map, &k);
+                    for &(a, e, c) in &map.entries {
+                        self.diagonal[e as usize] += c * c * k[a as usize * m + a as usize];
+                    }
                     if self.moves {
                         v.resize(m, 0.0);
                         map.gather(&self.rate, &mut v);
@@ -218,22 +225,18 @@ impl<'a> Workspace<'a> {
                 self.flux[e as usize] += v.abs();
             }
         }
-        let mut num = [0.0; GROUPS];
-        let mut den = [0.0; GROUPS];
+        let (mut num, mut den) = (0.0, 0.0);
         for e in 0..n {
             let external = self.base[e] + lambda * self.reference[e];
             self.residual[e] += external;
             let flux = self.flux[e] + external.abs();
-            let g = self.reduction.group(e) as usize;
-            num[g] += self.residual[e] * self.residual[e];
-            den[g] += flux * flux;
-        }
-        let mut measure = 0.0_f64;
-        for g in 0..GROUPS {
-            if num[g] > 0.0 {
-                measure = measure.max(if den[g] > 0.0 { (num[g] / den[g]).sqrt() } else { f64::INFINITY });
+            let stiffness = self.diagonal[e].abs();
+            if stiffness > 0.0 {
+                num += self.residual[e] * self.residual[e] / stiffness;
+                den += flux * flux / stiffness;
             }
         }
+        let measure = if num > 0.0 { if den > 0.0 { (num / den).sqrt() } else { f64::INFINITY } } else { 0.0 };
         if measure.is_nan() {
             return Err("The residual is not a number".into());
         }

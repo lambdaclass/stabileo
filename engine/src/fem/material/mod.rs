@@ -88,6 +88,30 @@ impl Material {
         }
     }
 
+    pub fn elastic(&self) -> &Elastic {
+        match self {
+            Material::Elastic(m) => m,
+            Material::J2(m) => &m.elastic,
+            Material::DruckerPrager(m) => &m.elastic,
+            Material::MohrCoulomb(m) => &m.elastic,
+        }
+    }
+
+    /// Whether the law can be integrated in the plane stress of a plate layer.
+    pub fn supports_layers(&self) -> bool {
+        matches!(self, Material::Elastic(_) | Material::J2(_))
+    }
+
+    /// The state of a plate layer at the end of an in-plane strain increment. Only for the laws
+    /// that [`Material::supports_layers`].
+    pub fn layer_update(&self, committed: &plane_stress::LayerState, strain_increment: &plane_stress::Plane) -> plane_stress::LayerUpdate {
+        match self {
+            Material::Elastic(m) => plane_stress::elastic_layer_update(m, committed, strain_increment),
+            Material::J2(m) => plane_stress::j2_layer_update(&m.elastic, &m.hardening, committed, strain_increment),
+            _ => unreachable!("a plate layer of a law that does not support plane stress"),
+        }
+    }
+
     /// Whether the tangent of the update is symmetric: an associated flow rule.
     pub fn symmetric_tangent(&self) -> bool {
         match self {

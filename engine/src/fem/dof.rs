@@ -49,6 +49,10 @@ impl DofMap {
         DofMap { index: vec![[ABSENT; KINDS]; n_nodes], kinds: Vec::new(), nodes: Vec::new() }
     }
 
+    pub fn push_node(&mut self) {
+        self.index.push([ABSENT; KINDS]);
+    }
+
     pub fn n_nodes(&self) -> usize {
         self.index.len()
     }
