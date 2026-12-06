@@ -2,7 +2,7 @@ import type { PostBody } from '../../types';
 
 const body: PostBody = {
   "title": "Waar constructieregels breken: 19 open artikelen, Lean-bewijzen en 149 aardbevingsregistraties",
-  "excerpt": "Met 1,3 % minder staal, herverdeeld langs een Legendre-omhullende, zakt het aandeel bezwijkingen in de bovenste helft van een 8-laags raamwerk van 73,2 % naar 3,4 %. Meer wrijving verlaagt een standaardgrens voor een stenen pijler. 19 open artikelen: waar constructieregels breken. Geen ontwerptool.",
+  "excerpt": "Negentien open artikelen van FIUBA en Stabileo over waar constructieregels breken, van stalen raamwerken en stenen pijlers tot seismische isolatoren en tweelinggebouwen. Erachter staan 18 Lean 4-bewijsbibliotheken en 149 aardbevingsregistraties.",
   "blocks": [
     {
       "k": "p",
@@ -26,7 +26,7 @@ const body: PostBody = {
     },
     {
       "k": "note",
-      "t": "Onderzoek, geen ontwerptool. Dit zijn voorpublicaties: geen ervan heeft al de beoordeling door vakgenoten van een tijdschrift doorlopen, en de hieronder genoemde tijdschriften zijn beoogd, niet geaccepteerd. Niets hierin verandert hoe Stabileo een ontwerpresultaat berekent."
+      "t": "Deze 19 manuscripten zijn open preprints die nog geen peerreview bij een tijdschrift hebben gehad, en de hieronder genoemde tijdschriften zijn doelen, geen acceptaties."
     },
     {
       "k": "h",
