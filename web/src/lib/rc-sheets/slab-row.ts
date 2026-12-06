@@ -157,6 +157,8 @@ export interface SlabRow {
   byDeflection?: true;
   /** The bars round its openings (`slab-openings.ts`). */
   openingBars?: SlabOpeningBars[];
+  /** A ribbed slab's ribs, each way designed as the T its most loaded rib is (`rib-row.ts`). */
+  ribs?: import('./rib-row').RibRow[];
 }
 
 export const slabRowFor = (code: SlabRowCode) => (d: SlabDemand, c: SlabContext, adopted: SlabAdopted | undefined, fmt: Fmt): SlabRow => designSlab(d, c, adopted, fmt, code);

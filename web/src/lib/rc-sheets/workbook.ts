@@ -100,8 +100,20 @@ export function rcSheetsWorkbook(rows: { beam: BeamRow[]; line?: LineLayout[]; c
   const stairBar = (b: { dia: number; spacing: number } | undefined) => (b ? `Ø${b.dia} c/${cm1(b.spacing)}` : '—');
   for (const r of rows.stair ?? []) {
     const s = r.demand.spec;
-    stairs.push([safeText(r.name), safeText(r.level ?? ''), `${s.steps} × ${cm1(s.riser)}/${cm1(s.tread)}`, r.design ? r2(r.design.geometry.span) : '—', cm(s.waist), r.design ? r2(r.design.mu) : '—',
+    stairs.push([safeText(r.name), safeText(r.level ?? ''), s.ramp ? `${r2(r.section.run)} × ${r2(r.section.rise)} m` : `${s.steps} × ${cm1(s.riser)}/${cm1(s.tread)}`, r.design ? r2(r.design.geometry.span) : '—', cm(s.waist), r.design ? r2(r.design.mu) : '—',
       stairBar(r.adopted.main), stairBar(r.adopted.top), stairBar(r.adopted.dist), r3(r.utilization), state(r.status)]);
+  }
+  const ribs: WorkbookSheet['rows'] = [head, [name, level, 'bw × h · hf · s (cm)', 'n', 'ℓ (m)', 'Mu+ (kN·m)', 'Mu− (kN·m)', 'Vu (kN)', tr('rcSheets.col.bottom'), tr('rcSheets.col.top'), tr('rcSheets.ribs.stirrups'), tr('rcSheets.ribs.toppingCol'), ratio, status]];
+  for (const slab of rows.slab) for (const r of slab.ribs ?? []) {
+    const d = r.demand, a = r.adopted;
+    ribs.push([safeText(r.name), safeText(r.level ?? ''), `${cm(d.bw)} × ${cm(d.h)} · ${cm(d.hf)} · ${cm(d.spacing)}`, d.lines.length, r2(d.span.length), r2(d.mPos.value), r2(d.mNeg.value), r2(d.vu.value),
+      `${a.bottom.count} Ø${a.bottom.dia}`, `${a.top.count} Ø${a.top.dia}`, a.stirrups ? `${a.stirrups.legs} Ø${a.stirrups.dia} c/${cm1(a.stirrups.spacing)}` : '—', stairBar(a.topping), r3(r.utilization), state(r.status)]);
+  }
+  const lintels: WorkbookSheet['rows'] = [head, [name, level, 'b × h (cm)', 'ℓ (m)', 'Mu (kN·m)', 'Vu (kN)', tr('rcSheets.col.bottom'), tr('rcSheets.col.top'), tr('rcSheets.ribs.stirrups'), ratio, status]];
+  for (const w of rows.wall) for (const l of w.lintels ?? []) {
+    const groups = (g: readonly { count: number; dia: number }[]) => g.filter((x) => x.count > 0).map((x) => `${x.count} Ø${x.dia}`).join(' + ') || '—';
+    lintels.push([safeText(l.name), safeText(l.level ?? w.level ?? ''), `${cm(l.demand.b)} × ${cm(l.demand.h)}`, r2(l.demand.length), r2(Math.max(l.demand.span.pos.value, l.demand.negAny.value)), r2(l.demand.vu.value),
+      groups(l.adopted.bottom), groups(l.adopted.top), `${l.adopted.stirrups.legs} Ø${l.adopted.stirrups.dia} c/${cm1(l.adopted.stirrups.spacing)}`, r3(worst(l.verifications)), state(l.status)]);
   }
   const notice = tr('rcSheets.testingNotice');
   return [
@@ -113,6 +125,8 @@ export function rcSheetsWorkbook(rows: { beam: BeamRow[]; line?: LineLayout[]; c
     ...((rows.punching ?? []).length ? [{ name: tr('rcSheets.family.punching'), rows: punch }] : []),
     ...((rows.footing ?? []).length ? [{ name: tr('rcSheets.family.footing'), rows: feet }] : []),
     ...((rows.stair ?? []).length ? [{ name: tr('rcSheets.family.stair'), rows: stairs }] : []),
+    ...(ribs.length > 2 ? [{ name: tr('rcSheets.g.ribs'), rows: ribs }] : []),
+    ...(lintels.length > 2 ? [{ name: tr('rcSheets.sheet.lintels'), rows: lintels }] : []),
     ...(bending?.rows.length ? scheduleSheets(bending, tr, rows.code) : []),
     ...(setting?.length ? [settingOutSheet(setting, tr)] : []),
     ...(bending?.rows.length ? [orderSheet(purchaseOrder({ line: rows.line ?? [], column: rows.column, slab: rows.slab, wall: rows.wall, footing: rows.footing ?? [], stair: rows.stair ?? [] }, bending, rows.levels ?? []), tr)] : []),

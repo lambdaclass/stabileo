@@ -23,7 +23,7 @@ import { memberReferenceLine } from '../engine/member-offsets';
 import { resolveShellOffsetGlobal } from '../engine/shell-offsets';
 
 type Pt = { id: number; x: number; y: number; z?: number };
-type El = { id: number; nodeI: number; nodeJ: number; sectionId: number; type?: string; rollAngle?: number; offset?: import('../model/element-3d-metadata').MemberOffset; slabRib?: number };
+export type El = { id: number; nodeI: number; nodeJ: number; sectionId: number; type?: string; rollAngle?: number; offset?: import('../model/element-3d-metadata').MemberOffset; slabRib?: number };
 
 export interface SheetStoreyStability extends StoreyStability {
   byCombo: Map<string, StoreyCaseStability>;
@@ -100,18 +100,18 @@ function direction(m: DemandInput, e: El): [number, number, number] {
 }
 const FRAMED_SQUARE = 1e-3;
 const isVertical = (m: DemandInput, e: El) => Math.abs(direction(m, e)[2]) > VERTICAL;
-const lengthOf = (m: DemandInput, e: El) => {
+export const lengthOf = (m: DemandInput, e: El) => {
   const a = m.nodes.get(e.nodeI), b = m.nodes.get(e.nodeJ);
   return a && b ? Math.hypot(b.x - a.x, b.y - a.y, zOf(b) - zOf(a)) : 0;
 };
 
-function incidence(m: DemandInput): Map<number, El[]> {
+export function incidence(m: DemandInput): Map<number, El[]> {
   const out = new Map<number, El[]>();
   for (const e of m.elements.values()) for (const n of [e.nodeI, e.nodeJ]) { const l = out.get(n); if (l) l.push(e); else out.set(n, [e]); }
   return out;
 }
 
-function chain(m: DemandInput, ids: readonly number[]): Array<{ e: El; forward: boolean }> | null {
+export function chain(m: DemandInput, ids: readonly number[]): Array<{ e: El; forward: boolean }> | null {
   const els = ids.map((id) => m.elements.get(id)).filter((e): e is El => !!e);
   if (!els.length) return null;
   const deg = new Map<number, number>();
@@ -182,7 +182,7 @@ export function designStations(ef: ElementForces3D): number[] {
 
 type Reading = (m: DemandInput, e: El, f: StationForces) => StationForces;
 
-function runStations(m: DemandInput, run: Array<{ e: El; forward: boolean }>, set: DemandSet, read: Reading = unrolled): Station[] {
+export function runStations(m: DemandInput, run: Array<{ e: El; forward: boolean }>, set: DemandSet, read: Reading = unrolled): Station[] {
   const by = forcesOf(set);
   const out: Station[] = [];
   let offset = 0;
@@ -254,7 +254,7 @@ const quarterOf = (m: DemandInput, e: El): 'upright' | 'turned' | null => {
   return r < 5 || r > 175 ? 'upright' : Math.abs(r - 90) < 5 ? 'turned' : null;
 };
 
-function bending(m: DemandInput, e: El, f: StationForces): StationForces {
+export function bending(m: DemandInput, e: El, f: StationForces): StationForces {
   const g = unrolled(m, e, f);
   return quarterOf(m, e) === 'turned' ? { ...g, my: g.mz, mz: g.my, vz: g.vy, vy: g.vz } : g;
 }
@@ -801,6 +801,7 @@ export function slabDemands(m: DemandInput, thickness: (g: DemandGroup) => numbe
     if (!horizontal && (g.kind !== 'slab' || g.stair)) continue;
     const h = thickness(g);
     if (!h) continue;
+    const ribbed = g.typology === 'joist' || g.typology === 'waffle';
     const posts = slabPosts(m, keys, h);
     const boxOf = new Map([...keys].map((k) => {
       const pts = (k[0] === 'q' ? quadNodes(Number(k.slice(1))) : plateNodes(Number(k.slice(1)))).map((n) => m.nodes.get(n)).filter((p): p is Pt => !!p);
@@ -845,7 +846,7 @@ export function slabDemands(m: DemandInput, thickness: (g: DemandGroup) => numbe
         c.qx = wide?.qx ?? (shears.length ? along('x', 0) : c.qx);
         c.qy = wide?.qy ?? (shears.length ? along('y', 1) : c.qy);
       }
-      if (read.size < keys.size || !shears.length) { missing.push(set.name); continue; }
+      if (read.size < keys.size || (!shears.length && !ribbed)) { missing.push(set.name); continue; }
       for (const f of SLAB_FACE_KEYS) if (c[f] > best[f].value) best[f] = { value: c[f], source: { combo: set.name } };
       for (const t of tops) {
         const ct = centre.get(t.key);
