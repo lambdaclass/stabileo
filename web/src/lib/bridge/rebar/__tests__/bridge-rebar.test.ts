@@ -56,7 +56,7 @@ describe('the reinforcement of a girder bridge', () => {
       expect(z[0]!.why).toBe('bursting');
       expect(z[0]!.to).toBeCloseTo(girderDims(spec.deck).h / 4, 9);
       for (const c of g.checks.filter((x) => x.key === 'stirrupZone')) expect(c.demand).toBeLessThanOrEqual(c.capacity + 1e-9);
-      const burst = g.checks.find((x) => x.key === 'bursting')!, legs = 2 * Math.ceil(spec.design.stirrupLegs / 2);
+      const burst = g.checks.find((x) => x.key === 'bursting')!, legs = z[0]!.legs;
       expect(burst.capacity).toBeCloseTo(Math.max(1, Math.round((z[0]!.to - z[0]!.from) / z[0]!.spacing)) * legs * barArea(z[0]!.dia) * 1e6, 6);
     }
   });

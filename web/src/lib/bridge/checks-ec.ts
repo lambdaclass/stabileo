@@ -24,7 +24,8 @@
  *   shear                6.2.2 (uncracked (6.4) or cracked (6.2a)) and 6.2.3 (variable strut, cotθ
  *                        within 1 and 2.5, αcw from σcp), the strands' inclined component Vtd added
  *                        (6.2.1(1)); first section at d from the bearing (6.2.1(8))
- *   interface            6.2.5 rough surface, c 0.40 halved under traffic (6.2.5(5)), μ 0.7, β 1
+ *   interface            6.2.5 rough surface, c 0.40 and μ 0.7, β 1 (EN 1992-2 6.2.5(105) takes c as
+ *                        zero only for fatigue and dynamic verifications)
  *   longitudinal steel   6.2.3(7): MEd/z + ½·VEd·cotθ against the anchored strands; at a simple end
  *                        9.2.1.4(2) with the end bars
  *   stirrups             9.2.2(5) ρw,min = 0.08·√fck/fyk, 9.2.2(6) sl,max = 0.75·d
@@ -266,7 +267,7 @@ function shearEC(spec: PrecastGirder, cp: CompositeProps, sts: StationResult[], 
     const vr = Math.max(vrdc, Math.min(vrds, vmax(cot))) + vtd;
     const bi = spec.bt;
     const vedi = ved / (z * bi);
-    const vrdi = Math.min(0.5 * 0.4 * fctdI + (av / (s * bi)) * fyd * 0.7, 0.5 * nuI * fcdI);
+    const vrdi = Math.min(0.4 * fctdI + (av / (s * bi)) * fyd * 0.7, 0.5 * nuI * fcdI);
     const anchored = anchoredStress(u, fpe, fpd, lpt2, db, fbpd);
     const rhoMin = (0.08 * Math.sqrt(fck)) / ds.fy;
     out.push({
@@ -277,7 +278,7 @@ function shearEC(spec: PrecastGirder, cp: CompositeProps, sts: StationResult[], 
       spacing: { demand: s * 1000, capacity: 0.75 * d * 1000 },
       need: {
         x, vu: ved * 1000, vcp: (ved <= vrdc ? ved : vtd) * 1000, perSpacing: av * z * fyd * cot * 1000, smax: 0.75 * d, least: av / (rhoMin * bw), phi: 1,
-        iface: ved / z > 0.2 * fctdI * bi ? (av * fyd * 0.7) / (ved / z - 0.2 * fctdI * bi) : Infinity,
+        iface: ved / z > 0.4 * fctdI * bi ? (av * fyd * 0.7) / (ved / z - 0.4 * fctdI * bi) : Infinity,
       },
     });
   }

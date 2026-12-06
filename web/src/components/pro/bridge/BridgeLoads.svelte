@@ -35,7 +35,7 @@
       <circle cx={a.x} cy="38" r="5" class="bl-wheel" />
       <text x={a.x} y="52" class="bl-t">{a.w}</text>
     {/each}
-    <text x="250" y="27" class="bl-t">+ {code.lane} kN/m</text>
+    <text x="250" y="27" class="bl-t">{ec ? '+ 9 kN/m²' : `+ ${code.lane} kN/m`}</text>
   </svg>
   <Hint text={t(ecKey('bridge.loads.codeHint', s.code))} />
 </section>

@@ -3,8 +3,9 @@
  *
  *   stirrups by zones     the spacing each shear section needs, from the girder's checks (AASHTO
  *                         5.8.3.4.3 with Vci, Vcw and Vp within 5.8.2.5 and 5.8.2.7; EN 1992-1-1
- *                         6.2.3 with the strands' inclined component, within 9.2.2); their legs run
- *                         up into the deck as the interface shear asks
+ *                         6.2.3 with the strands' inclined component, within 9.2.2) and the deck's
+ *                         interface (5.8.4; 6.2.5), their legs running up into the deck; a larger bar
+ *                         or two more legs where the girder's would come closer than 100 mm
  *   splitting at the end  AASHTO 5.10.10.1: within h/4 of each end, 4 % of the force before transfer
  *                         at 140 MPa. EN 1992-1-1: the tie of a partial discontinuity (6.5.3, (6.58)),
  *                         T = ¼·(1 − a/h)·γP·P0 with γP,unfav 1.2 for local effects (2.4.2.2(3)), a
@@ -50,13 +51,21 @@ export function girderRebar(o: GirderInput): RebarElement {
   const bars: RebarBar[] = [];
   const notes: string[] = [];
 
-  const uLegs = 2 * Math.ceil(legs / 2);
+  const need = c.stirrups ?? [];
+  const sFor = (n: (typeof need)[number], k: number) => Math.min(n.smax, k * n.least, k * n.iface, n.vu / n.phi > n.vcp ? (k * n.perSpacing) / (n.vu / n.phi - n.vcp) : Infinity, 0.6);
+  const av0 = legs * barArea(dia);
+  const choices: Array<[number, number]> = ([[dia, legs], [16, legs], [dia, legs + 2], [16, legs + 2], [20, legs + 2]] as Array<[number, number]>)
+    .filter(([dd]) => dd >= dia).sort((p, q) => p[1] * barArea(p[0]) - q[1] * barArea(q[0]));
+  const [stirrupDia, sLegs] = choices.find(([dd, ll]) => need.every((n) => sFor(n, (ll * barArea(dd)) / av0) >= 0.1 - 1e-9)) ?? choices[choices.length - 1]!;
+  const scale = (sLegs * barArea(stirrupDia)) / av0;
+  const sAt = (n: (typeof need)[number]) => sFor(n, scale);
+  const uLegs = 2 * Math.ceil(sLegs / 2);
   const p0 = c.losses ? (ec ? c.losses.fpt : c.losses.fpbt) * totalStrandArea(o.prestress) * 1000 : 0;
   const a = Math.min(d.h, Math.max(0.1, 2 * ypsOf(o.prestress)));
   const burstAs = ec ? (0.25 * (1 - a / d.h) * 1.2 * p0) / 1000 / (fy / 1.15) : (0.04 * p0) / 1000 / 140;
   const burstZone = ec ? d.h : d.h / 4;
-  let burstDia = dia, burstS = 0.05, burstPlaced = 0;
-  for (const bd of [dia, 16, 20, 25].filter((x) => x >= dia)) {
+  let burstDia = stirrupDia, burstS = 0.05, burstPlaced = 0;
+  for (const bd of [stirrupDia, 16, 20, 25].filter((x) => x >= stirrupDia)) {
     const n = Math.max(2, Math.ceil(burstAs / (uLegs * barArea(bd)) - 1e-9));
     burstDia = bd; burstS = Math.max(0.05, Math.floor((burstZone / n) * 200) / 200); burstPlaced = placedOver(burstZone, burstS);
     if (burstPlaced * uLegs * barArea(bd) >= burstAs - 1e-12) break;
@@ -64,8 +73,6 @@ export function girderRebar(o: GirderInput): RebarElement {
   const burstGiven = burstPlaced * uLegs * barArea(burstDia);
   checks.push({ key: 'bursting', clause: R.cite('bursting'), demand: burstAs * 1e6, capacity: burstGiven * 1e6, unit: 'mm²', ratio: burstAs / burstGiven });
 
-  const need = c.stirrups ?? [];
-  const sAt = (n: (typeof need)[number]) => Math.min(n.smax, n.least, n.iface, n.vu / n.phi > n.vcp ? n.perSpacing / (n.vu / n.phi - n.vcp) : Infinity, 0.6);
   const zones = zonesOf(need.map((n) => ({ u: n.x + o.overhang, s: sAt(n) })), Lg, burstZone, burstS, (u) => {
     const x = u - o.overhang;
     const near = need.reduce((p, q) => (Math.abs(q.x - x) < Math.abs(p.x - x) ? q : p), need[0] ?? { x: 0, vu: 0, vcp: 0, perSpacing: 0, smax: 0.6, least: 0.6, phi: 1, iface: Infinity });
@@ -76,10 +83,10 @@ export function girderRebar(o: GirderInput): RebarElement {
   }
 
   const ht = d.h + o.haunch + o.slab / 2 - COVER;
-  const w = Math.max(0.05, d.bw - 2 * COVER - dia / 1000);
+  const w = Math.max(0.05, d.bw - 2 * COVER - stirrupDia / 1000);
   const shearCount = zones.filter((z) => z.why === 'shear').reduce((n, z) => n + z.count, 0);
   const burstCount = zones.filter((z) => z.why === 'bursting').reduce((n, z) => n + z.count, 0);
-  bars.push({ role: 'stirrup', kind: 'stirrup', dia, count: shearCount * (uLegs / 2), shape: B.uStirrup(w, ht, dia) });
+  bars.push({ role: 'stirrup', kind: 'stirrup', dia: stirrupDia, count: shearCount * (uLegs / 2), shape: B.uStirrup(w, ht, stirrupDia) });
   if (burstCount) bars.push({ role: 'bursting', kind: 'stirrup', dia: burstDia, count: burstCount * (uLegs / 2), spacing: burstS, shape: B.uStirrup(w, ht, burstDia) });
 
   if (!ec) {
@@ -128,7 +135,7 @@ export function girderRebar(o: GirderInput): RebarElement {
   return {
     key: o.key, kind: 'girder', family: 'beam', where: o.where, section: { b: d.bb, h: d.h }, length: Lg,
     checks, bars, notes,
-    zones: zones.map((z) => ({ from: z.from, to: z.to, spacing: z.spacing, dia: z.why === 'bursting' ? burstDia : dia, legs, why: z.why })),
+    zones: zones.map((z) => ({ from: z.from, to: z.to, spacing: z.spacing, dia: z.why === 'bursting' ? burstDia : stirrupDia, legs: uLegs, why: z.why })),
   };
 }
 
