@@ -1,4 +1,4 @@
-export const CODE_AUDIT_PATH = '/research/codes';
+export const CODE_AUDIT_PATH = '/autoresearch';
 
 export const REPO_URL = 'https://github.com/lambdaclass/stabileo';
 export const LEAN_TREE = `${REPO_URL}/tree/main/lean`;

@@ -210,7 +210,7 @@
           </div>
         </article>
         <article class="rs-g-auto" aria-labelledby="autoresearch-title">
-          <h3 id="autoresearch-title"><ResearchLink to="/research/codes">{tPublic('landing.navAutoresearch')} →</ResearchLink></h3>
+          <h3 id="autoresearch-title"><ResearchLink to="/autoresearch">{tPublic('landing.navAutoresearch')} →</ResearchLink></h3>
           <p>{o.codesAuditLead}</p>
         </article>
         <div class="rs-g-portfolio">

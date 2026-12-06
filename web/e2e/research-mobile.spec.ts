@@ -6,7 +6,7 @@ const catalog = JSON.parse(readFileSync(new URL('../../research/papers.json', im
 const runnable = catalog.papers.flatMap(paper => EXPERIMENTS.filter(e => e.paperId === paper.id));
 expect(runnable.length).toBe(EXPERIMENTS.length);
 expect(runnable.length).toBeGreaterThan(0);
-const pages = ['/research', '/research/codes'];
+const pages = ['/research', '/autoresearch'];
 const paths = [...pages, ...runnable.map(e => e.path)];
 const APP = ':is(.rs-shell-app, .navier .app)';
 const viewports = [

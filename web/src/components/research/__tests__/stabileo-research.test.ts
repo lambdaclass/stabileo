@@ -99,7 +99,7 @@ it('renders Run it and the catalogue before the Stabileo section, with honest st
     const overview = '/blog/nineteen-papers-verified-structural-engineering';
     expect(section).toContain(`href="/${publishedLocale(overview, locale)}${overview}/"`);
     expect(section).toContain(`${escape(o.overview)} →`);
-    const codes = '/research/codes';
+    const codes = '/autoresearch';
     expect(section).toContain(`href="/${publishedLocale(codes, locale)}${codes}/"`);
     expect(section).toContain('Autoresearch →');
     expect(section).toContain(escape(o.codesAuditLead));

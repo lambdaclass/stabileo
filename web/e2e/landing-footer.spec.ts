@@ -71,7 +71,7 @@ test.describe('@smoke landing footer sitemap', () => {
     await expect(link('verification', '/en/reliability/')).toHaveText('Reliability');
     await expect(link('verification', '/en/research/')).toHaveText('Research');
     await expect(link('verification', '/en/paper/')).toHaveText('Paper · JAIE 2026');
-    await expect(link('verification', '/en/research/codes/')).toHaveText('Autoresearch');
+    await expect(link('verification', '/en/autoresearch/')).toHaveText('Autoresearch');
     await link('verification', '/en/research/').click();
     await expect(page).toHaveURL(/\/en\/research\/$/);
   });

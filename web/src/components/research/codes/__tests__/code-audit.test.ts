@@ -110,7 +110,7 @@ describe('route', () => {
 
   it.each(AUDIT_LOCALES)('states a %s head with its own canonical URL and a breadcrumb that ends at the page', (locale) => {
     const head = codeAuditHead(locale, { research: 'Research', researchTitle: 'Research in structural engineering' });
-    const url = `https://stabileo.com/${locale}/research/codes/`;
+    const url = `https://stabileo.com/${locale}/autoresearch/`;
     expect(head.path).toBe(CODE_AUDIT_PATH);
     expect(head.title).toMatch(/ — Stabileo Research$/);
     expect(head.title.length).toBeLessThanOrEqual(120);

@@ -21,7 +21,7 @@ cd stabileo
 
 | Area | Problems | Where the work goes |
 |---|---|---|
-| Building codes | Codes listed under Open problems → Codes on https://stabileo.com/en/research/codes/#open-problems (NBR 6118, NCh 433, NTC 2023, NSR-10, CSA S16, IS 456, AIJ, ASCE 7-22) | `research/papers/codecheck/specs/<code>.py`, proofs in `lean/CodeContradictions/` |
+| Building codes | Codes listed under Open problems → Codes on https://stabileo.com/en/autoresearch/#open-problems (NBR 6118, NCh 433, NTC 2023, NSR-10, CSA S16, IS 456, AIJ, ASCE 7-22) | `research/papers/codecheck/specs/<code>.py`, proofs in `lean/CodeContradictions/` |
 | Mechanics | `lean/structlean/OPEN_PROBLEMS.md` (OP-01 … OP-12) | A new module inside the library the problem names, imported by that library's root file |
 | Solver checks | Uncertified results (nonlinear shells, P–Δ, time history) and differential checks | `verify/Certify/`, `testing/differential/` |
 

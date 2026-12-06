@@ -2,6 +2,7 @@
   "revision": "013485aa2629a05672403919060cc1397f510fd1",
   "routes": [
     "/",
+    "/autoresearch",
     "/blog",
     "/blog/bars-or-finite-elements",
     "/blog/building-codes-worldwide",
@@ -49,7 +50,6 @@
     "/research/benchmarks/plastic-collapse",
     "/research/benchmarks/riks-crisfield",
     "/research/benchmarks/shell-obstacle-course",
-    "/research/codes",
     "/research/form-finding/pastrana-2026",
     "/research/fracture/shauer-2025",
     "/research/mechanics/biggins-2026",
@@ -119,7 +119,7 @@
     {
       "kind": "page",
       "id": "autoresearch",
-      "to": "/research/codes",
+      "to": "/autoresearch",
       "key": "landing.navAutoresearch"
     },
     {

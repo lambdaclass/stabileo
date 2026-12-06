@@ -17,7 +17,7 @@ const NAV_ITEMS: NavItem[] = [
   { kind: 'page', id: 'examples', to: '/examples', key: 'landing.navExamples' },
   { kind: 'page', id: 'tools', to: '/tools', key: 'landing.navTools' },
   { kind: 'page', id: 'research', to: '/research', key: 'landing.navResearch' },
-  { kind: 'page', id: 'autoresearch', to: '/research/codes', key: 'landing.navAutoresearch' },
+  { kind: 'page', id: 'autoresearch', to: '/autoresearch', key: 'landing.navAutoresearch' },
   { kind: 'section', id: 'pricing', key: 'landing.navPricing' },
   { kind: 'page', id: 'blog', to: '/blog', key: 'landing.navBlog' },
 ];

@@ -24,7 +24,7 @@
       <PublicLink to="/reliability" class="link-arrow">{t('landing.footReliability')}</PublicLink>
       <PublicLink to="/research" class="link-arrow">{t('landing.navResearch')}</PublicLink>
       <PublicLink to="/paper" class="link-arrow">{t('landing.navPaper')}{' · JAIE 2026'}</PublicLink>
-      <PublicLink to="/research/codes" class="link-arrow">{t('landing.navAutoresearch')}</PublicLink>
+      <PublicLink to="/autoresearch" class="link-arrow">{t('landing.navAutoresearch')}</PublicLink>
     </p>
   </div>
 </section>
