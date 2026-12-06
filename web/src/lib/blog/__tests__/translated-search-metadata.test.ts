@@ -1,6 +1,7 @@
 import { PUBLIC_LOCALES, type Locale } from '../../i18n/offered';
 import { describe, expect, it } from 'vitest';
 import { POSTS } from '..';
+import { completeLocales } from '../../i18n/locales/all';
 
 const width = (s: string) => s.length + (s.match(/[\p{Script=Han}\u3000-\u303f\uff00-\uffef]/gu)?.length ?? 0);
 
@@ -16,5 +17,5 @@ function checkMetadata(locale: Locale) {
 }
 
 describe('search metadata for every blog post in every complete language', () => {
-  it.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh'] as const)('%s fits the published URL title and description limits', checkMetadata);
+  it.each(completeLocales() as Locale[])('%s fits the published URL title and description limits', checkMetadata);
 });
