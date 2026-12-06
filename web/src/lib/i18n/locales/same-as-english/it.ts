@@ -229,6 +229,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "plan.found.size",
   "plan.setout.base",
   "plates.meshHeading",
+  "planDraw.key.slab",
   "pointMasses.izz",
   "post.sev.ok",
   "pro.adv.pdelta",

@@ -10,6 +10,7 @@
   import { tPublic as t } from '../../lib/i18n/store.svelte';
   import Eyebrow from './Eyebrow.svelte';
   import LoopVideo from './LoopVideo.svelte';
+  import PublicLink from './PublicLink.svelte';
 
   const points = ['aiPt1', 'aiPt5', 'aiPt2', 'aiPt3', 'aiPt4'];
 </script>
@@ -29,6 +30,7 @@
           {#each points as key}<li>{t('landingAi.' + key)}</li>{/each}
         </ul>
         <p class="mode-note">{t('landingAi.aiStatus')}</p>
+        <p class="ai-paper-link"><PublicLink to="/paper" class="link-arrow">{t('landingAi.aiPaper')}</PublicLink></p>
       </div>
 
       <figure class="mode-split-shot">
@@ -38,3 +40,14 @@
     </div>
   </div>
 </section>
+
+<style>
+  .ai-paper-link {
+    margin-top: 1rem;
+  }
+  .ai-paper-link :global(a) {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+</style>

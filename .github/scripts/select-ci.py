@@ -81,7 +81,7 @@ RESEARCH_SLOW_SPECS = ('research-dadeppo.spec.ts', 'research-ferrari.spec.ts')
 def slow_specs_for_path(path):
     if not isinstance(path, str) or not path or path.startswith('/') or '..' in path.split('/'):
         return ALL_SLOW_SPECS
-    if path.startswith(('docs/', 'changelog.d/', 'specs/', 'backend/', 'verify/', 'tools/', 'ai-backend/',
+    if path.startswith(('docs/', 'changelog.d/', 'specs/', 'backend/', 'verify/', 'lean/', 'tools/', 'ai-backend/',
                         'engine/tests/', 'engine/benches/', 'scripts/tests/', 'testing/scripts/tests/',
                         'testing/differential/', 'testing/opensees/', 'testing/symbolic/', 'testing/docs/')):
         return ()

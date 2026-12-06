@@ -2,7 +2,7 @@
 set -euo pipefail
 
 export PATH="$HOME/.elan/bin:$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../lean" && pwd)"
 cd "$ROOT_DIR"
 
 echo "=== 0. Ensuring Fresh Kernel Build (UnifiedContinuum + certcheckmesh2d) ==="

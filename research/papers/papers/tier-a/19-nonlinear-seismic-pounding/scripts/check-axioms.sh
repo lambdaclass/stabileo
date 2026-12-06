@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Verify zero-sorry build and strict allow-list axiom footprints for all 43 core theorems in NonlinearPounding.
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../../../lean" && pwd)"
 cd "$ROOT"
 
 export PATH="$HOME/.elan/bin:$PATH"

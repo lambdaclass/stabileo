@@ -9,6 +9,8 @@ import { mesherLabels } from './src/lib/i18n/locales/mesher-labels';
 import { loadedPreloads } from './scripts/loaded-preloads';
 import { buildPublicLocales } from './src/lib/i18n/offered-research';
 import { resultChangeMetadataPlugin } from './scripts/result-change-metadata.mjs';
+import { coverageCensusPlugin } from './scripts/coverage-census.mjs';
+import { GENERATED_OUTPUT } from './config/generated-output.mjs';
 import { prunePublicBuildBranches } from './scripts/prune-public-build-branches.mjs';
 import { researchLocaleBuildPlugin } from './scripts/research-locale-build.mjs';
 import { sharedSwitchOnUnitFiles, switchOnUnitFiles } from './scripts/switch-on-unit.mjs';
@@ -446,6 +448,7 @@ export function createWebConfig(featureConfig?: unknown): UserConfig {
       wasmStubPlugin(),
       publicI18nPlugin(switches.features, switches.testing),
       resultChangeMetadataPlugin(),
+      coverageCensusPlugin(),
       svelte({ preprocess: { markup: ({ content }) => switches.testing() ? { code: content } : prunePublicBuildBranches(content, switches.features()) } }),
       ...(ADMIN ? [adminRootPlugin(), adminPublicAssetsPlugin()] : [previewAuthConfigPlugin()]),
       libraryEntryPlugin(),
@@ -465,6 +468,7 @@ const baseConfig = defineConfig({
   base: process.env.BASE_PATH || '/',
   server: {
     port: (ADMIN ? 4001 : 4000) + INST * 10,
+    watch: { ignored: GENERATED_OUTPUT },
     // The /research pages import the catalog and reference results from ../research.
     fs: { allow: [searchForWorkspaceRoot(process.cwd()), resolve(__dirname, '../research')] },
   },
