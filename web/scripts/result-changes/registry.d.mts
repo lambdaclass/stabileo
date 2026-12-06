@@ -1,7 +1,7 @@
 import type { ResultChange, ResultChangeRegistry } from '../../src/lib/provenance/registry';
 
 export const DIR: string;
-export const TRANSLATION_FILES: Readonly<Record<'it' | 'nl' | 'ru', string>>;
+export const TRANSLATION_FILES: Readonly<Record<'it' | 'nl' | 'ru' | 'id' | 'ja', string>>;
 export const NUMBERED: string;
 export const LEGACY: string;
 export const ORDER_FILE: string;

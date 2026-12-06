@@ -35,6 +35,8 @@ const terms = {
   zh: { compression: '受压' },
   nl: { compression: 'Druk' },
   ru: { compression: 'Сжатие' },
+  id: { compression: 'Tekan' },
+  ja: { compression: '圧縮' },
 };
 
 function caption(html: string) {

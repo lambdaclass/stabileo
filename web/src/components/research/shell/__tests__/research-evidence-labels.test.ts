@@ -55,6 +55,8 @@ it.each(PUBLIC_LOCALES)('identifies the loading convention, fixed-stiffness stud
     hu: ['s referencia-anyagkoordináta', 'rögzített tengelyirányú merevség', 'tető', 'közölt értékekkel'],
     nl: ['materiaalcoördinaat s', 'vaste axiale stijfheid', 'dak', 'gepubliceerde waarden'],
     ru: ['материальной координате s', 'фиксированной осевой жёсткости', 'кровли', 'опубликованными значениями'],
+    id: ['koordinat material acuan s', 'kekakuan aksial tetap', 'atap', 'nilai terpublikasi'],
+    ja: ['基準の材料座標 s', '軸剛性を固定した', '屋根', '公表値'],
     zh: ['材料坐标 s', '轴向刚度不变', '屋面', '已发表数值'],
   }[locale];
   const paragraphs = shapeStrings().why.items.map(item => item.body).join(' ');

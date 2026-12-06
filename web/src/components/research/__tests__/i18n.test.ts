@@ -29,7 +29,7 @@ it('preserves numeric values and interpolation tokens in research translations',
   try {
     setLocale('en');
     const english = rs();
-    for (const locale of ['es', 'pt', 'hu', 'it', 'zh', 'nl', 'ru']) {
+    for (const locale of ['es', 'pt', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja']) {
       setLocale(locale);
       const translated = rs();
       expect(translated.paperOverview).not.toBe(english.paperOverview);
@@ -137,7 +137,7 @@ it('distinguishes subtraction from addition in the stiffness formula', () => {
   expect(numbers('1 − 10⁻⁹', 'en')).not.toEqual(numbers('1 + 10⁻⁹', 'en'));
 });
 
-it.each(['es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru'])('%s tells the gallery reader when a card opens in English', locale => {
+it.each(['es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja'])('%s tells the gallery reader when a card opens in English', locale => {
   const dictionary = RESEARCH_DICTIONARIES[locale];
   expect(dictionary.onlyEnglish).not.toBe('');
   expect(dictionary.opensInEnglish).not.toBe('');

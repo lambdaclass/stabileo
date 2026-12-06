@@ -35,6 +35,14 @@ export const card = {
     title: 'MacNeal–Harder (1985): тесты точности ядра',
     hook: 'Запускайте производственное ядро на консольных задачах MacNeal–Harder; изучайте каждый результат, включая неудачи.',
   },
+  id: {
+    title: 'MacNeal–Harder (1985): benchmark mesin',
+    hook: 'Jalankan mesin produksi pada kasus kantilever MacNeal–Harder; periksa setiap hasil, termasuk yang gagal.',
+  },
+  ja: {
+    title: 'MacNeal–Harder (1985)：エンジンのベンチマーク',
+    hook: '実運用エンジンで MacNeal–Harder の片持ち梁のケースを実行し、失敗を含むすべての結果を確認します。',
+  },
   zh: {
     title: 'MacNeal–Harder (1985)：计算引擎基准算例',
     hook: '用生产环境计算引擎运行 MacNeal–Harder 悬臂梁算例；检查每个结果，包括失败的算例。',

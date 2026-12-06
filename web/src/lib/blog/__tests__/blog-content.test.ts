@@ -399,7 +399,7 @@ describe('the safety-advisories post quotes the advisories', () => {
       expect(rows[i]?.[0], `${locale}: ${id} summary row`).toBe(id);
       expect(existsSync(new URL(filename!, advisoryDirectory)), id).toBe(true);
       return [
-        { k: 'note', t: id + ' — ' + nextRelease + (locale === 'zh' ? '。' : '.') },
+        { k: 'note', t: id + ' — ' + nextRelease + ((locale === 'zh' || locale === 'ja') ? '。' : '.') },
         { k: 'ext', label: id, href: 'https://github.com/lambdaclass/stabileo/blob/main/docs/advisories/' + filename },
       ];
     });
@@ -442,6 +442,8 @@ describe('the safety-advisories post quotes the advisories', () => {
     zh: '从模型中删除经确认已失效的空荷载工况，包括在 0.6.4 版中已经为空的工况。重新生成组合，并在重新进行受影响的分析前，核实新组合不含这些工况的编号。',
     nl: "Verwijder bevestigde verouderde lege belastinggevallen uit het model, inclusief gevallen die in 0.6.4 al leeg waren. Genereer de combinaties opnieuw en verifieer dat ze die gevals-ID's uitsluiten voordat je getroffen analyses opnieuw uitvoert.",
     ru: "Удалите из модели подтверждённые устаревшие пустые загружения, включая загружения, которые уже были пустыми в 0.6.4. Заново сгенерируйте сочетания и убедитесь, что они не содержат идентификаторы этих загружений, прежде чем пересчитывать затронутые расчёты.",
+    id: "Hapus dari model kasus beban kosong usang yang telah dikonfirmasi, termasuk kasus yang sudah kosong di 0.6.4. Bangkitkan ulang kombinasi dan verifikasi bahwa kombinasi itu tidak memuat ID kasus tersebut sebelum menjalankan ulang analisis yang terdampak.",
+    ja: "生成された組合せが、必要な択一ケースや手動の屋根積載荷重を省いたり、誤った積雪の基準を使ったり、廃止された風のケースを含めたりすることがあった。荷重、規則の係数、包絡線の構成を確認してください。0.6.4 ですでに空になっているケースを含め、廃止が確認された空の荷重ケースをモデルから削除してください。組合せを再生成し、それらのケース ID が除かれていることを確認してから、影響を受ける解析を再実行してください。",
   };
 
   it.each(advisoryLocales)('known wrong result: #2589 — %s summarizes how to exclude obsolete empty cases from regenerated combinations', (locale) => {
@@ -509,6 +511,8 @@ describe('the safety-advisories post quotes the advisories', () => {
     zh: '车轴与永久点荷载的位置完全重合时，两项荷载共同产生一次剪力跳变。车轴接近或刚越过该荷载时，两者之间的剪力分别趋于相应的单侧极限。请检查车轴紧邻该荷载前后两个位置所对应的单侧极限。',
     nl: 'Bij exact samenvallen geven de as en de permanente puntlast samen één sprong in de dwarskracht. De dwarskracht ertussen heeft eenzijdige limieten wanneer de as de last nadert of passeert. Controleer beide limieten met de as net vóór en net na de last.',
     ru: "При точном совпадении ось и постоянная сосредоточенная нагрузка дают единый суммарный скачок поперечной силы. Поперечная сила между ними имеет односторонние пределы при приближении оси к нагрузке или её проезде. Проверьте оба предела с осью непосредственно до и непосредственно после нагрузки.",
+    id: "Pada saat bertepatan tepat, gandar dan beban terpusat permanen menghasilkan satu lompatan geser gabungan. Gaya geser di antara keduanya memiliki limit satu sisi ketika gandar mendekati atau melewati beban itu. Periksa kedua limit dengan gandar tepat sebelum dan tepat sesudah beban.",
+    ja: "軸重と永続的な集中荷重がちょうど一致する位置では、せん断力の跳びは一つにまとまります。両者の間のせん断力は、軸重が荷重に近づくとき、あるいは通過するときに片側極限を持ちます。軸重が荷重の直前と直後にある二つの場合で、両方の極限を確認してください。",
   };
 
   it.each(advisoryLocales)('SA-2026-129 coincidence and both approach limits appear in %s', (locale) => {
@@ -629,6 +633,8 @@ describe('the safety-advisories post quotes the advisories', () => {
       zh: '已在 0.6.2 中修复',
       nl: 'Verholpen in 0.6.2',
       ru: 'Исправлено в 0.6.2',
+      id: 'Diperbaiki di 0.6.2',
+      ja: '0.6.2 で修正済み',
     };
     const fixedIds = fixed.map(({ id }) => id).sort();
     const november20 = readdirSync(directory).filter(file => /^SA-2026-09[1-5]-/.test(file));
@@ -650,7 +656,7 @@ describe('the safety-advisories post quotes the advisories', () => {
         const status = summary.rows.find((r) => r[0] === id)?.[3];
         expect(status, `${locale}: ${id} status`).toBeTruthy();
         expect(blocks.filter((b) => b.k === 'note' && b.t.startsWith(`${id} — `)), `${locale}: ${id} note`)
-          .toEqual([{ k: 'note', t: `${id} — ${status}${locale === 'zh' ? '。' : '.'}` }]);
+          .toEqual([{ k: 'note', t: `${id} — ${status}${(locale === 'zh' || locale === 'ja') ? '。' : '.'}` }]);
         expect(blocks.filter((b) => b.k === 'ext' && b.label === id), `${locale}: ${id} evidence`)
           .toEqual([expect.objectContaining({ href: `https://github.com/lambdaclass/stabileo/blob/main/docs/advisories/${file}` })]);
       }
@@ -658,7 +664,7 @@ describe('the safety-advisories post quotes the advisories', () => {
         const status = fixedStatuses[locale];
         expect(summary.rows.find((r) => r[0] === id)?.[3], `${locale}: ${id} status`).toBe(status);
         expect(blocks.filter((b) => b.k === 'note' && b.t.startsWith(`${id} — `)), `${locale}: ${id} note`)
-          .toEqual([{ k: 'note', t: `${id} — ${status}${locale === 'zh' ? '。' : '.'}` }]);
+          .toEqual([{ k: 'note', t: `${id} — ${status}${(locale === 'zh' || locale === 'ja') ? '。' : '.'}` }]);
         expect(blocks.filter((b) => b.k === 'ext' && b.label === id), `${locale}: ${id} evidence`)
           .toEqual([expect.objectContaining({ href: `https://github.com/lambdaclass/stabileo/blob/main/docs/${evidence}` })]);
       }
@@ -798,6 +804,8 @@ const reinforcementRequired: Record<PublicLocale, string> = {
   zh: '不少于各自分析所需面积的 4/3',
   nl: 'ten minste 4/3 van de volgens de analyse vereiste wapening',
   ru: 'не менее 4/3 армирования, требуемого по расчёту',
+  id: 'sekurang-kurangnya 4/3 tulangan yang diperlukan menurut analisis',
+  ja: '解析で必要な鉄筋の 4/3 以上',
 };
 
 function checkCrossover(note: Block, locale: PublicLocale = 'en') {
@@ -817,7 +825,7 @@ it('known wrong result: #2595 — detects the obsolete reinforcement crossover',
   expect(() => checkCrossover(note, 'nl')).toThrow();
 });
 
-it.each(['en', 'es', 'pt', 'de', 'fr', 'hu', 'it', 'tr', 'zh', 'nl', 'ru'] as const)(
+it.each(['en', 'es', 'pt', 'de', 'fr', 'hu', 'it', 'tr', 'zh', 'nl', 'ru', 'id', 'ja'] as const)(
   'known wrong result: #2595 — %s states the minimum reinforcement assumption at the crossover',
   locale => {
     const blocks = findPost('verificacion-flexion-cirsoc-201')!.i18n[locale]!.blocks;
@@ -874,6 +882,8 @@ const minimumSteelException = {
   zh: /仅在所有截面提供的钢筋面积均不少于各自分析所需面积的 4\/3 时适用/,
   nl: /alleen als in elke doorsnede ten minste 4\/3/,
   ru: /применимо, только если каждое сечение имеет не менее 4\/3 армирования, требуемого по расчёту там/,
+  id: /hanya berlaku jika setiap penampang menyediakan sekurang-kurangnya 4\/3 tulangan yang diperlukan menurut analisis/,
+  ja: /すべての断面に、その位置で解析で必要な鉄筋の 4\/3 以上が配置されている場合だけです/,
 };
 it.each(Object.keys(minimumSteelException) as PublicLocale[])('known wrong result: #2613 — minimum steel exception applies to the whole beam in %s', locale => {
   const blocks = findPost('verificacion-flexion-cirsoc-201')!.i18n[locale]!.blocks;

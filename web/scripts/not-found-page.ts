@@ -20,6 +20,8 @@ const LANGUAGE: Record<Locale, string> = {
   hu: 'Magyar',
   it: 'Italiano',
   ru: 'Русский',
+  id: 'Bahasa Indonesia',
+  ja: '日本語',
   zh: '中文',
   nl: 'Nederlands',
 };
@@ -105,6 +107,24 @@ const COPY: Record<Locale, Copy> = {
     tools: 'Инструменты',
     blog: 'Блог',
     app: 'Открыть приложение',
+  },
+  id: {
+    title: 'Halaman tidak ditemukan',
+    lead: 'Tidak ada halaman di alamat ini. Mungkin sudah dipindahkan, atau tautannya salah ketik.',
+    home: 'Beranda',
+    research: 'Riset',
+    tools: 'Alat',
+    blog: 'Blog',
+    app: 'Buka aplikasi',
+  },
+  ja: {
+    title: 'ページが見つかりません',
+    lead: 'このアドレスにはページがありません。移動したか、リンクが誤っている可能性があります。',
+    home: 'ホーム',
+    research: 'リサーチ',
+    tools: 'ツール',
+    blog: 'ブログ',
+    app: 'アプリを開く',
   },
   zh: {
     title: '页面未找到',

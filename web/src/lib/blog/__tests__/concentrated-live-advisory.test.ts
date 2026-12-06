@@ -23,6 +23,8 @@ const locales: [PublicLocale, string, string][] = [
   ['zh', '高', '已在 0.6.2 中修复'],
   ['nl', 'Hoog', 'Verholpen in 0.6.2'],
   ['ru', 'Высокая', 'Исправлено в 0.6.2'],
+  ['id', 'Tinggi', 'Diperbaiki di 0.6.2'],
+  ['ja', '高', '0.6.2 で修正済み'],
 ];
 
 it('#2207 covers every public advisory locale', () => {
@@ -37,7 +39,7 @@ it.each(locales)('#2207 %s lists the assigned advisory and manual review action'
   expect(rows).toHaveLength(1);
   expect(rows[0]!.slice(2)).toEqual([severity, status]);
   expect(rows[0]![1]).toBe(`${notice.explanation[locale]} (#2207).`);
-  expect(blocks.some(b => b.k === 'note' && b.t === `${advisoryId} — ${status}${locale === 'zh' ? '。' : '.'}`)).toBe(true);
+  expect(blocks.some(b => b.k === 'note' && b.t === `${advisoryId} — ${status}${(locale === 'zh' || locale === 'ja') ? '。' : '.'}`)).toBe(true);
   expect(blocks.some(b => b.k === 'ext' && b.label === advisoryId && b.href.endsWith(`/docs/advisories/${filename}`))).toBe(true);
   expect(notice.explanation[locale]).toContain(advisoryId);
   expect(notice.prs).toEqual([2236]);

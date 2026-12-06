@@ -80,9 +80,9 @@ function checkRoofInventory(paragraph: string, checks: typeof validation.checks)
   }
   const pairs = checks.flatMap(check => check.name.match(/^(SRSS|CQC) roof (\d+) X displacement$/)?.[0] ?? []);
   expect(pairs.sort()).toEqual(['CQC roof 5 X displacement', 'CQC roof 6 X displacement', 'SRSS roof 5 X displacement', 'SRSS roof 6 X displacement']);
-  expect(paragraph).toMatch(/(?:\(9 (?:checks|comprobaciones|verificações|Prüfungen|vérifications|kontrol|ellenőrzés|verifiche|controles|проверок)\)|（共 9 项检查）)/);
-  expect(paragraph).toMatch(/(?:roof nodes|nodos de techo|nós de cobertura|Dachknoten|nœuds de toiture|nodi di copertura|dakknopen|узлах покрытия) 5 (?:and|y|e|und|et|en|и) 6\b|5 ve 6 numaralı çatı düğümleri|5-ös és 6-os tetőcsomópont|屋顶节点 5、6/);
-  expect(paragraph).toMatch(/X displacement|desplazamientos en X|deslocamentos em X|X-Verschiebungen|déplacements en X|X yönündeki yerdeğiştirme|X irányú elmozdulás|spostamenti in X|X 向位移|X-verplaatsingen|перемещения по X/);
+  expect(paragraph).toMatch(/(?:\(9 (?:checks|comprobaciones|verificações|Prüfungen|vérifications|kontrol|ellenőrzés|verifiche|controles|проверок|pemeriksaan)\)|（共 9 项检查）|（計 9 項目）)/);
+  expect(paragraph).toMatch(/(?:roof nodes|nodos de techo|nós de cobertura|Dachknoten|nœuds de toiture|nodi di copertura|dakknopen|узлах покрытия|titik simpul atap) 5 (?:and|y|e|und|et|en|и|dan) 6\b|5 ve 6 numaralı çatı düğümleri|5-ös és 6-os tetőcsomópont|屋顶节点 5、6|屋根節点 5・6/);
+  expect(paragraph).toMatch(/X displacement|desplazamientos en X|deslocamentos em X|X-Verschiebungen|déplacements en X|X yönündeki yerdeğiştirme|X irányú elmozdulás|spostamenti in X|X 向位移|X-verplaatsingen|перемещения по X|perpindahan X|X 方向変位/);
   for (const rule of ['SRSS', 'CQC']) expect(paragraph).toContain(rule);
 }
 

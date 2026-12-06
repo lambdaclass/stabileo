@@ -80,7 +80,7 @@ function checkEquations(equations: string) {
   expect(equations).toContain('det(K − ω²M) = 0');
   expect(equations).toContain('Sa = 1 m/s²');
   expect(equations).toContain('ξ = 5%');
-  expect(equations).toMatch(/(?:are|son|são|Fundamentschubkräfte|valent|kuvvetleri|talpnyíróerők|sono|为|voet|равны) Γ²Sa(?:[.。]|’dır\.)/u);
+  expect(equations).toMatch(/(?:are|son|são|Fundamentschubkräfte|valent|kuvvetleri|talpnyíróerők|sono|为|voet|равны|adalah|は) Γ²Sa(?:[.。]|’dır\.)/u);
   expect(numbers(equations).sort()).toEqual(numbers(translations.en.equations).sort());
   expect(equations).toMatch(/Sa = 1 m\/s²(?![\p{L}\p{N}·/^])/u);
   expect(equations).toMatch(/(?<![−+\-\s]) Γ²Sa(?=[.。’])/u);
@@ -93,7 +93,7 @@ it.each([['K − ω²M', 'K + ω²M'], ['m/s²', 'm/s'], [') t', ') t/m'], ['kN/
 
 it('supplies complete keys with the same numbers in all public locales', () => {
   checkEquations(translations.en.equations);
-  for (const locale of ['es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru'] as const) {
+  for (const locale of ['es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja'] as const) {
     expect(Object.keys(translations[locale]).sort()).toEqual(Object.keys(translations.en).sort());
     checkEquations(translations[locale].equations);
     expect(translations[locale].limitations).toHaveLength(3);
