@@ -50,12 +50,12 @@ export function isPricesPath(path: string): boolean {
   return path === '/prices' || path === '/prices/';
 }
 
-/** The landing's old pricing anchor (`/es/#pricing`), now the page `/es/prices/`. */
-export function restorePricingAnchor(loc: Pick<Location, 'pathname' | 'hash'> = location): boolean {
+/** The landing's old pricing anchor (`/es/#pricing`), now the page `/es/prices/`; the query string is kept. */
+export function restorePricingAnchor(loc: Pick<Location, 'pathname' | 'search' | 'hash'> = location): boolean {
   if (loc.hash !== '#pricing') return false;
   const { locale, path } = parsePublicPath(loc.pathname);
   if ((path.replace(/\/+$/, '') || '/') !== '/') return false;
-  history.replaceState(history.state, '', publicHref('/prices', locale ?? 'en'));
+  history.replaceState(history.state, '', publicHref('/prices', locale ?? 'en') + loc.search);
   return true;
 }
 

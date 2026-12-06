@@ -72,6 +72,7 @@ export function postCovers(posts: Post[], locale: PublicLocale): Map<string, Pos
   for (const post of posts) {
     const mine = own(post, locale);
     if (mine) {
+      if (mine.kind === 'image') used.add(mine.base);
       covers.set(post.slug, mine);
       continue;
     }

@@ -64,6 +64,14 @@ describe('postCovers', () => {
     expect(covers.get('with-another')).toMatchObject({ kind: 'image', base: 'blog/refusal' });
     expect(covers.get('with-none')).toMatchObject({ kind: 'drawing', motif: 'modes' });
   });
+
+  it('does not reuse a picture a newer post shows as its own cover', () => {
+    const release = post([shot('blog/covers/release')], { slug: 'release', cover: { shot: 'blog/covers/release' } });
+    const older = post([shot('blog/covers/release'), shot('blog/other')], { slug: 'older' });
+    const covers = postCovers([release, older], 'es');
+    expect(covers.get('release')).toMatchObject({ kind: 'image', base: 'blog/covers/release' });
+    expect(covers.get('older')).toMatchObject({ kind: 'image', base: 'blog/other' });
+  });
 });
 
 describe('the published posts’ covers', () => {

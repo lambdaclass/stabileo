@@ -14,12 +14,19 @@ it('serves pricing at /<locale>/prices', () => {
 it('sends the landing\'s old pricing anchor to the page, in its language', () => {
   const replaceState = vi.fn();
   vi.stubGlobal('history', { state: null, replaceState });
-  expect(restorePricingAnchor({ pathname: '/pt/', hash: '#pricing' })).toBe(true);
+  expect(restorePricingAnchor({ pathname: '/pt/', search: '', hash: '#pricing' })).toBe(true);
   expect(replaceState).toHaveBeenCalledWith(null, '', '/pt/prices/');
-  expect(restorePricingAnchor({ pathname: '/', hash: '#pricing' })).toBe(true);
+  expect(restorePricingAnchor({ pathname: '/', search: '', hash: '#pricing' })).toBe(true);
   expect(replaceState).toHaveBeenLastCalledWith(null, '', '/en/prices/');
-  for (const loc of [{ pathname: '/es/', hash: '#basic' }, { pathname: '/es/blog/', hash: '#pricing' }]) {
+  for (const loc of [{ pathname: '/es/', search: '', hash: '#basic' }, { pathname: '/es/blog/', search: '', hash: '#pricing' }]) {
     expect(restorePricingAnchor(loc)).toBe(false);
   }
   expect(replaceState).toHaveBeenCalledTimes(2);
+});
+
+it('keeps the query string of an old pricing link', () => {
+  const replaceState = vi.fn();
+  vi.stubGlobal('history', { state: null, replaceState });
+  expect(restorePricingAnchor({ pathname: '/es/', search: '?utm_source=mail', hash: '#pricing' })).toBe(true);
+  expect(replaceState).toHaveBeenCalledWith(null, '', '/es/prices/?utm_source=mail');
 });
