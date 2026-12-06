@@ -5,7 +5,7 @@ import Gallery from '../Gallery.svelte';
 import { EXPERIMENTS } from '../experiments';
 import { STABILEO_PAPERS, TRACKS, archiveUrl, inTrack, paperNumber, partitionCatalogue } from '../stabileo-research';
 import { stabileoResearchIn, stabileoResearchStrings, type StabileoResearchStrings } from '../stabileo-research-i18n';
-import { summaryIn } from '../catalogue-summaries';
+import { summaryEntryIn } from '../catalogue-summaries';
 import { STATUS_NAMES } from '../i18n';
 import { numbers } from './localized-numbers';
 import { publicI18n, setLocale } from '../../../lib/i18n/store.svelte';
@@ -97,12 +97,18 @@ it('renders the Stabileo section between Run it and the catalogue, with honest s
       expect(card).toContain(`href="${archiveUrl(paper)}"`);
       expect(card).toContain(escape(o.files));
       expect(card).toContain(escape(paper.crossref.title));
-      expect(card).toContain(escape(summaryIn(paper, locale)));
+      const sum = summaryEntryIn(paper, locale);
+      expect(sum.lang).toBe(['de', 'fr', 'tr'].includes(locale) ? 'en' : locale);
+      expect(card).toContain(`<p class="rs-g-sum" lang="${sum.lang}">${escape(sum.text)}</p>`);
+      expect(card).toMatch(new RegExp(`<div class="rs-g-actions rs-g-own-links">\\s*<a href="https://doi.org/${paper.doi.replace(/\./g, '\\.')}"`));
     });
 
     const external = body.slice(list).match(/<li class="rs-g-card[\s"]/g) ?? [];
     expect(external).toHaveLength(externalCatalogue.length);
     for (const paper of stabileoPapers) expect(body.slice(list)).not.toContain(paper.doi);
+    const sums = [...body.matchAll(/<p class="rs-g-sum"( lang="([a-z]+)")?>/g)];
+    expect(sums.length).toBe(catalogue.filter((p) => p.summary && p.summary_source).length);
+    expect(sums.every(([, , lang]) => lang === (['de', 'fr', 'tr'].includes(locale) ? 'en' : locale))).toBe(true);
     expect(body.match(/<li class="rs-g-card[\s"]/g)).toHaveLength(catalogue.length);
   }
 });

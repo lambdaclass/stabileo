@@ -92,6 +92,14 @@ test.describe('@smoke research', () => {
       await expect(page.locator(`.rs-g-list a[href="https://doi.org/${paper.doi}"]`)).toHaveCount(0);
     }
     await expect(cards.locator('.rs-g-status', { hasText: 'Proposed' })).toHaveCount(19);
+    const links = cards.locator('.rs-g-own-links a');
+    await expect(links).toHaveCount(38);
+    for (const viewport of [{ width: 1280, height: 900 }, { width: 360, height: 740 }]) {
+      await page.setViewportSize(viewport);
+      const small = await links.evaluateAll((all) => all.map((a) => a.getBoundingClientRect()).filter((box) => box.width < 44 || box.height < 44).length);
+      expect(small, `${viewport.width}×${viewport.height}`).toBe(0);
+    }
+    await page.setViewportSize({ width: 1280, height: 720 });
     expect(await page.locator('.rs-g-run').evaluate((run) => {
       const section = document.getElementById('stabileo-research')!;
       const list = document.querySelector('.rs-g-list')!;

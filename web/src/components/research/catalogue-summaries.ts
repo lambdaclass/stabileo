@@ -323,8 +323,14 @@ export const CATALOGUE_SUMMARIES: Record<string, Summary> = {
   },
 };
 
-export function summaryIn(paper: { id: string; summary?: string | null }, locale: string): string {
+const TRANSLATED: readonly string[] = ['es', 'pt', 'hu', 'it', 'zh', 'nl', 'ru'];
+
+export function summaryEntryIn(paper: { id: string; summary?: string | null }, locale: string): { text: string; lang: string } {
   const own = CATALOGUE_SUMMARIES[paper.id];
-  if (own && own.en === paper.summary && (locale === 'es' || locale === 'pt' || locale === 'hu' || locale === 'it' || locale === 'zh' || locale === 'nl' || locale === 'ru')) return own[locale];
-  return paper.summary ?? '';
+  if (own && own.en === paper.summary && TRANSLATED.includes(locale)) return { text: own[locale as keyof Summary], lang: locale };
+  return { text: paper.summary ?? '', lang: 'en' };
+}
+
+export function summaryIn(paper: { id: string; summary?: string | null }, locale: string): string {
+  return summaryEntryIn(paper, locale).text;
 }
