@@ -83,9 +83,10 @@ describe('the coverage roadmap', () => {
   });
 
   it('drops an entry the census already counts', () => {
-    const shipped: Census = { ...census, languages: [...census.languages, { key: 'nl' }] };
-    expect(pending(census, 'languages', 'review').map((e) => e.key)).toContain('nl');
-    expect(pending(shipped, 'languages', 'review').map((e) => e.key)).not.toContain('nl');
+    const before: Census = { ...census, languages: [{ key: 'es' }] };
+    const shipped: Census = { ...census, languages: [{ key: 'es' }, { key: 'ja' }] };
+    expect(pending(before, 'languages', 'review').map((e) => e.key)).toContain('ja');
+    expect(pending(shipped, 'languages', 'review').map((e) => e.key)).not.toContain('ja');
   });
 
   it('drops the bridge codes once the bridge module counts them', () => {

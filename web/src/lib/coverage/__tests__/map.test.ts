@@ -12,8 +12,8 @@ describe('the coverage map', () => {
     const languages = coverageByCountry(only(['es', 'fr']), 'languages');
     expect(languages.get('AR')?.state).toBe('available');
     expect(languages.get('BE')?.state).toBe('available');
-    expect(languages.get('BE')?.entries.map((e) => `${e.state}:${e.entry.key}`)).toEqual(['available:fr', 'review:nl']);
-    expect(languages.get('NL')?.state).toBe('review');
+    expect(languages.get('CH')?.entries.map((e) => `${e.state}:${e.entry.key}`)).toEqual(['available:fr']);
+    expect(languages.get('JP')?.state).toBe('review');
     expect(languages.get('IR')?.state).toBe('planned');
   });
 

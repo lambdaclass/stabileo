@@ -17,8 +17,6 @@ const planned = (area: CoverageArea, codes: [string, string, string[]?][]): Road
   codes.map(([name, country, also]) => ({ area, key: name, name, country, ...(also ? { also } : {}), state: 'planned' }));
 
 export const ROADMAP: readonly RoadmapEntry[] = [
-  language('nl', 'review', 2613),
-  language('ru', 'review', 2671),
   language('id', 'review', 2672),
   language('ja', 'review', 2673),
   language('vi', 'review', 2674),

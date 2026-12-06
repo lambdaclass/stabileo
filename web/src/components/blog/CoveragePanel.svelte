@@ -1,3 +1,9 @@
+<script lang="ts" module>
+  import type { CoverageArea as Area } from '../../lib/coverage/types';
+
+  const chosen = $state<{ area: Area }>({ area: 'languages' });
+</script>
+
 <script lang="ts">
   import census from 'virtual:coverage-census';
   import { AREA_GROUPS, type CoverageArea, type CensusEntry } from '../../lib/coverage/types';
@@ -11,7 +17,7 @@
 
   let { labels }: { labels: Extract<Block, { k: 'coverage' }>['labels'] } = $props();
 
-  let area = $state<CoverageArea>('languages');
+  const area = $derived(chosen.area);
 
   const locale = $derived(publicI18n.locale);
   const regions = $derived(new Intl.DisplayNames([locale], { type: 'region' }));
@@ -94,7 +100,7 @@
           <span class="coverage-group-name">{labels.groups[group]}</span>
           <div class="coverage-group-options">
             {#each options as option}
-              <button type="button" role="radio" aria-checked={area === option} class:on={area === option} data-area-option={option} onclick={() => (area = option)}>
+              <button type="button" role="radio" aria-checked={area === option} class:on={area === option} data-area-option={option} onclick={() => (chosen.area = option)}>
                 {labels.areas[option]}
               </button>
             {/each}
