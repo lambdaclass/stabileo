@@ -374,6 +374,8 @@ export const SAME_AS_ENGLISH: readonly string[] = withA360Same([
   'steel.tc.calc.aeAn',
   'steel.tc.calc.rupture',
   'steel.tc.calc.yield',
+  'steelSheet.dd.weldL',
+  'steelSheet.order.net',
   'steps.cuts.seg.title',
   'steps.deformation.segment',
   'steps.m.crossBeams.rowDF',
