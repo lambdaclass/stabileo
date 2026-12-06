@@ -378,6 +378,11 @@
     color: var(--accent-text);
   }
 
+  .cl-group a {
+    color: var(--accent-text);
+    text-underline-offset: 0.15em;
+  }
+
   .cl-items {
     margin: 0;
     padding-left: 1.1rem;
