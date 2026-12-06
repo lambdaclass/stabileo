@@ -29,7 +29,7 @@ export type StabileoResearchStrings = {
   papersHeading: string;
 };
 
-export const stabileoResearchStrings: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 'tr' | 'hu' | 'it' | 'zh' | 'nl' | 'ru', StabileoResearchStrings> = {
+export const stabileoResearchStrings: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 'tr' | 'hu' | 'it' | 'zh' | 'nl' | 'ru' | 'id', StabileoResearchStrings> = {
   en: {
     title: 'Original research by Stabileo',
     lead: '19 open-access preprints written by the Stabileo team, published on Zenodo under CC BY 4.0 and backed by 18 Lean 4 libraries with 1,603 machine-checked declarations and no unfinished proofs. They follow two tracks: applied mathematics, optimal control and formal verification; and structural, seismic and geotechnical engineering.',
@@ -337,6 +337,15 @@ export const stabileoResearchStrings: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 
     tabLiteratureCount: 'интерактивных: {n}',
     tabCatalogueNote: '+ статей в справочном каталоге: {n}',
     papersHeading: '{n} статей в открытом доступе',
+  },
+  id: {
+    title: "Riset orisinal oleh Stabileo",
+    lead: "19 pracetak akses terbuka yang ditulis oleh tim Stabileo, diterbitkan di Zenodo di bawah CC BY 4.0 dan didukung oleh 18 pustaka Lean 4 dengan 1.603 deklarasi yang diperiksa mesin dan tanpa bukti yang belum selesai. Makalah-makalah ini mengikuti dua jalur: matematika terapan, kendali optimal, dan verifikasi formal; serta rekayasa struktur, kegempaan, dan geoteknik.",
+    portfolio: "Portofolio lengkap di Zenodo",
+    source: "Kode sumber dan bukti Lean 4 di GitHub",
+    track: "Jalur",
+    tracks: { math: "Matematika terapan dan verifikasi formal", engineering: "Struktur, kegempaan, dan geoteknik" },
+    files: "Berkas di Zenodo",
   },
 };
 
