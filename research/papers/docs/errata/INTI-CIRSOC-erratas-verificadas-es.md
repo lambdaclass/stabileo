@@ -14,7 +14,7 @@
 
 ## 1. INPRES-CIRSOC 103 Parte I (Edición Julio 2018) — Construcciones Sismorresistentes
 
-Módulo Lean 4: [`CodeContradictions/Auto/Cirsoc103I.lean`](../../CodeContradictions/Auto/Cirsoc103I.lean) (`0 sorry`).
+Módulo Lean 4: [`CodeContradictions/Auto/Cirsoc103I.lean`](../../../../lean/CodeContradictions/Auto/Cirsoc103I.lean) (`0 sorry`).
 
 ### 1.1 [Nivel 1 — Errata] Doble división por $R$ en desplazamientos últimos por integración en el tiempo (§7.3.4 Ec. `[7.7]`, p. 77) — **Error de cálculo de distorsión de hasta 7× (85,7%)**
 - **Texto impreso:** §7.3.4 define explícitamente $d_e$ como el promedio de los desplazamientos elásticos de cada acelerograma **ya reducidos por $R$** (*«obtenidos por la aplicación de cada acelerograma reducidos por $R$»*, p. 77), y el texto corrido indica multiplicar $d_e$ por $C_d$ y dividir por $\gamma_r$ (en concordancia con §6.4 Ec. `[6.17]` y §7.2.7 Ec. `[7.3]`: $d_u = C_d d_e / \gamma_r$). Sin embargo, la fórmula impresa `[7.7]` escribe:
@@ -50,7 +50,7 @@ Módulo Lean 4: [`CodeContradictions/Auto/Cirsoc103I.lean`](../../CodeContradict
 
 ## 2. CIRSOC 301-2018 — Estructuras de Acero (Páginas renderizadas verificadas)
 
-Módulo Lean 4: [`CodeContradictions/Auto/Cirsoc301.lean`](../../CodeContradictions/Auto/Cirsoc301.lean) (`0 sorry`). *(Hallazgos menores de redondeo < 1% depurados.)*
+Módulo Lean 4: [`CodeContradictions/Auto/Cirsoc301.lean`](../../../../lean/CodeContradictions/Auto/Cirsoc301.lean) (`0 sorry`). *(Hallazgos menores de redondeo < 1% depurados.)*
 
 | Nivel | Cláusula (PDF) | Defecto demostrado | Magnitud / Testigo | Teorema Lean 4 | Estado en AISC 360-22 |
 |---|---|---|---|---|---|
@@ -66,7 +66,7 @@ Módulo Lean 4: [`CodeContradictions/Auto/Cirsoc301.lean`](../../CodeContradicti
 
 ## 3. CIRSOC 201-2025 — Estructuras de Hormigón (Página 233 renderizada verificada)
 
-Módulo Lean 4: [`CodeContradictions/Auto/Cirsoc201Aci318.lean`](../../CodeContradictions/Auto/Cirsoc201Aci318.lean) (`0 sorry`).
+Módulo Lean 4: [`CodeContradictions/Auto/Cirsoc201Aci318.lean`](../../../../lean/CodeContradictions/Auto/Cirsoc201Aci318.lean) (`0 sorry`).
 
 - **[Nivel 1 — Errata] §11.6.1, §11.6.2 y epígrafe de tabla (umbral de corte en el plano de tabiques para armadura mínima, p. 233):**
   - **Impreso:** $V_u \le 0{,}04\,\phi\,\alpha_c\,\lambda\sqrt{f'_c}\,A_{cv}$ con $\alpha_c \in [0{,}17,\,0{,}25]$ ya expresado en SI (§11.5.4.3).

@@ -28,8 +28,9 @@ def _load_json(rel_path: str) -> dict:
 
 
 def _find_lean_repo_root(binary_name: str) -> Optional[Path]:
-    if (REPO_ROOT / ".lake" / "build" / "bin" / binary_name).is_file():
-        return REPO_ROOT
+    lean_root = REPO_ROOT.parent.parent / "lean"
+    if (lean_root / ".lake" / "build" / "bin" / binary_name).is_file():
+        return lean_root
     return None
 
 

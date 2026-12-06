@@ -1811,8 +1811,8 @@ def verify_with_binary(
 ) -> Tuple[bool, str, float]:
     """Run compiled Lean 4 `certcheckfem3d_p2` verifier and return `(ok, stdout_or_stderr, elapsed_s)`."""
     if bin_path is None:
-        root = Path(__file__).resolve().parents[3]
-        bin_path = root / ".lake" / "build" / "bin" / "certcheckfem3d_p2"
+        lean_root = Path(__file__).resolve().parents[6] / "lean"
+        bin_path = lean_root / ".lake" / "build" / "bin" / "certcheckfem3d_p2"
     cmd = [str(bin_path)]
     if inst_path is not None:
         cmd.extend(["--instance", str(inst_path)])

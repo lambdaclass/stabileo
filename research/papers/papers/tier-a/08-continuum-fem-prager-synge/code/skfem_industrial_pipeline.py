@@ -40,14 +40,15 @@ from skfem.helpers import ddot, sym_grad, trace
 
 PAPER_DIR = Path(__file__).resolve().parent.parent
 REPO_ROOT = PAPER_DIR.parent.parent.parent
+LEAN_ROOT = REPO_ROOT.parent.parent / "lean"
 FAST2D_DIR = PAPER_DIR / "certificates_fast2d"
 CERT3D_DIR = PAPER_DIR / "certificates_3d"
 FAST2D_DIR.mkdir(parents=True, exist_ok=True)
 CERT3D_DIR.mkdir(parents=True, exist_ok=True)
 OUT_JSON = Path(__file__).resolve().parent / "industrial_verified_results.json"
 
-BIN_FAST2D = REPO_ROOT / ".lake" / "build" / "bin" / "certcheckfem_fast"
-BIN_3D = REPO_ROOT / ".lake" / "build" / "bin" / "certcheckfem3d"
+BIN_FAST2D = LEAN_ROOT / ".lake" / "build" / "bin" / "certcheckfem_fast"
+BIN_3D = LEAN_ROOT / ".lake" / "build" / "bin" / "certcheckfem3d"
 
 # Exact Tet3D.lean face vertex order (outward CCW viewed from outside)
 TET_FACE_VERTS = (

@@ -131,7 +131,8 @@ def locate_verifier_binary(
       1. Explicit ``binary_path`` argument.
       2. ``<repo_root>/.lake/build/bin/<binary_name>`` if ``repo_root`` is supplied.
       3. ``CERTSTRUCT_BIN_DIR/<binary_name>`` or ``CERTSTRUCT_REPO_ROOT/.lake/build/bin/<binary_name>``.
-      4. Ancestor directories of ``cert_path``, current working directory, and this package.
+      4. ``.lake/build/bin/`` or ``lean/.lake/build/bin/`` under any ancestor of ``cert_path``,
+         the current working directory, and this package.
       5. Executable on ``PATH`` via ``shutil.which``.
     """
     candidates: List[Path] = []
@@ -163,6 +164,7 @@ def locate_verifier_binary(
                 continue
             seen_dirs.add(anc)
             candidates.append(anc / ".lake" / "build" / "bin" / binary_name)
+            candidates.append(anc / "lean" / ".lake" / "build" / "bin" / binary_name)
 
     for cand in candidates:
         if cand.is_file() and os.access(cand, os.X_OK):

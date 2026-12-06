@@ -20,9 +20,10 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
 REPO_ROOT = ROOT.parent.parent.parent
+LEAN_ROOT = REPO_ROOT.parent.parent / "lean"
 CERT_DIR = ROOT / "certificates"
 CERT_DIR.mkdir(parents=True, exist_ok=True)
-CERTCHECK = REPO_ROOT / ".lake" / "build" / "bin" / "certchecktensegrity"
+CERTCHECK = LEAN_ROOT / ".lake" / "build" / "bin" / "certchecktensegrity"
 
 
 # ---------------------------------------------------------------------------
