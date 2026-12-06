@@ -114,7 +114,7 @@ export function rebarSheets(rb: BridgeRebar, schedule: BendingSchedule, ranks: M
     ...rb.bearings.map((b) => [supportName(b.support), ranks.get(b.line) ?? b.line + 1, t(`bridge.bearing.${b.kind}`), b.count, r1(b.permanent), r1(b.serviceMax), r1(b.serviceMin), r1(b.strength), r1(b.horizontal), r1(b.movement),
       b.pad ? `${Math.round(b.pad.L * 1000)} × ${Math.round(b.pad.W * 1000)}` : '', b.pad ? `${b.pad.layers} × ${Math.round(b.pad.hri * 1000)}` : '', b.pad ? r1(b.pad.height * 1000) : '', b.pad ? Math.round(b.pad.stiffness) : '', b.pad ? Math.round(b.pad.modelStiffness) : '']),
   ] });
-  sheets.push({ name: 'Seat widths', rows: [['Support', 'Required N (mm)', 'Provided (mm)'], ...rb.seats.map((s) => [supportName(s.support), Math.round(s.required * 1000), s.provided === null ? '' : Math.round(s.provided * 1000)])] });
+  if (rb.seats.length) sheets.push({ name: 'Seat widths', rows: [['Support', 'Required N (mm)', 'Provided (mm)'], ...rb.seats.map((s) => [supportName(s.support), Math.round(s.required * 1000), s.provided === null ? '' : Math.round(s.provided * 1000)])] });
   sheets.push({ ...scheduleSheet(schedule, t, code, 'element'), name: 'Bending schedule' });
   return sheets;
 }

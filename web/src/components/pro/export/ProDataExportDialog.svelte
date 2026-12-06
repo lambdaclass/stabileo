@@ -99,7 +99,7 @@
     const r = bridgeRebarNow();
     return new Set<string>([
       ...(o.members.length ? ['Prestressed members', ...(o.members.some((m) => m.check.losses) ? ['Prestress losses'] : []), 'Prestress checks', 'Prestress stations'] : []), ...(o.bridge ? ['Bridge bearings', 'Bridge live load'] : []),
-      ...(r ? ['Rebar checks', 'Rebar bars', 'Bearing schedule', 'Seat widths', 'Bending schedule', ...(r.rb.elements.some((e) => e.zones?.length) ? ['Girder stirrup zones'] : []), ...(r.rb.strands.length ? ['Strand schedule'] : []), ...(r.rb.stressing ? ['Stressing record'] : [])] : []),
+      ...(r ? ['Rebar checks', 'Rebar bars', 'Bearing schedule', ...(r.rb.seats.length ? ['Seat widths'] : []), 'Bending schedule', ...(r.rb.elements.some((e) => e.zones?.length) ? ['Girder stirrup zones'] : []), ...(r.rb.strands.length ? ['Strand schedule'] : []), ...(r.rb.stressing ? ['Stressing record'] : [])] : []),
     ]);
   });
   const resultsShown = $derived(RESULTS.filter((n) => (!SHELL_RESULTS.has(n) || shells) && (![...PRESTRESS_SHEETS, ...REBAR_SHEETS].includes(n as never) || extraShown.has(n))));
