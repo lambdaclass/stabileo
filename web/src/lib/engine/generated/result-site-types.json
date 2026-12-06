@@ -877,6 +877,34 @@
         }
       }
     ],
+    "FlagshipCSuiteOutput": [
+      {
+        "origin": "src/bin/stabileo_ida.rs::FlagshipCSuiteOutput",
+        "shape": {
+          "fields": {
+            "meta": {
+              "map": "opaque"
+            }
+          },
+          "flatten": [],
+          "kind": "struct"
+        }
+      }
+    ],
+    "FlagshipCV3Output": [
+      {
+        "origin": "src/bin/stabileo_ida.rs::FlagshipCV3Output",
+        "shape": {
+          "fields": {
+            "meta": {
+              "map": "opaque"
+            }
+          },
+          "flatten": [],
+          "kind": "struct"
+        }
+      }
+    ],
     "FullEnvelope": [
       {
         "origin": "src/postprocess/combinations.rs::FullEnvelope",
@@ -1467,6 +1495,14 @@
     ],
     "TimeHistoryResult": [
       {
+        "origin": "src/solver/nonlinear_dynamic.rs::TimeHistoryResult",
+        "shape": {
+          "fields": {},
+          "flatten": [],
+          "kind": "struct"
+        }
+      },
+      {
         "origin": "src/types/output.rs::TimeHistoryResult",
         "shape": {
           "fields": {
@@ -1487,6 +1523,18 @@
             "structuredDiagnostics": {
               "seq": "diagnostic"
             }
+          },
+          "flatten": [],
+          "kind": "struct"
+        }
+      }
+    ],
+    "V4SupplementOutput": [
+      {
+        "origin": "src/bin/stabileo_ida.rs::V4SupplementOutput",
+        "shape": {
+          "fields": {
+            "worst_eres_20st_baseline_audit": "opaque"
           },
           "flatten": [],
           "kind": "struct"
