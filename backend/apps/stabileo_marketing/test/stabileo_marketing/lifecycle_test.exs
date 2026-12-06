@@ -34,6 +34,7 @@ defmodule StabileoMarketing.LifecycleTest do
       account(3, [3, 1]).id => "active",
       account(60, [60, 12, 2]).id => "active",
       account(60, [60, 12]).id => "occasional",
+      account(20, [20]).id => "never_returned",
       account(90, [90, 80]).id => "dormant",
       account(90, [90]).id => "never_returned",
       account(90, []).id => "never_returned",
@@ -71,6 +72,16 @@ defmodule StabileoMarketing.LifecycleTest do
     assert report.accounts == 3
     assert %{"active" => 1, "new" => 1, "untracked" => 1, "dormant" => 0} = report.categories
     assert report.definition == @definition
+  end
+
+  test "days of use from before the first window do not lower the count" do
+    today = Days.today()
+    account(80, [80, 45, 44, 43, 3, 2])
+
+    report = Lifecycle.report(Date.range(Date.add(today, -4), today), %{min_days: 2, window: 30, require: nil})
+
+    assert Enum.map(report.daily, & &1.active) == [0, 0, 1, 1, 1]
+    assert List.last(report.daily).active == report.categories["active"]
   end
 
   test "an account that signs up after the range's last day is not in it" do

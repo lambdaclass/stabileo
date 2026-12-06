@@ -4,6 +4,7 @@
   import { adminRoute, PAGE_PATHS } from './admin-route.svelte';
   import ActiveDefinitionEditor from './ActiveDefinitionEditor.svelte';
   import { chartBuckets, fillDays, type DayCounts } from './chart-buckets';
+  import { DEFAULT_QUERY, toSearch } from './list-query';
 
   type Mode = 'signups' | 'active' | 'visits';
   const MODES: Mode[] = ['signups', 'active', 'visits'];
@@ -11,12 +12,15 @@
   let {
     data,
     visits,
+    institution = null,
     busy = false,
     ondefinition,
   }: {
     data: Lifecycle | null;
     /** The same span's visits, per day; null where the summary has not arrived. */
     visits: { first: string; last: string; daily: { day: string; visits: number; solving: number }[]; total: number } | null;
+    /** The institution the counts are narrowed to, carried to the users list a category opens. */
+    institution?: string | null;
     busy?: boolean;
     ondefinition: () => void;
   } = $props();
@@ -57,7 +61,7 @@
   }
 
   function openCategory(c: LifecycleCategory) {
-    adminRoute.open(`${PAGE_PATHS.users}?cat=${c}`);
+    adminRoute.open(`${PAGE_PATHS.users}${toSearch({ ...DEFAULT_QUERY, category: c, institution })}`);
   }
 </script>
 

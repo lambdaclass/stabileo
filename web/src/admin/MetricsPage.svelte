@@ -120,7 +120,7 @@
   </div>
 
   {#if lifecycle.error}<div class="ins-banner" role="alert">{adminErrorText(lifecycle.error)}</div>{/if}
-  <AccountsChart data={lifecycle.data} {visits} busy={lifecycle.loading} ondefinition={loadLifecycle} />
+  <AccountsChart data={lifecycle.data} {visits} institution={adminMetrics.institution} busy={lifecycle.loading} ondefinition={loadLifecycle} />
 
   <UsageOffNotice />
 

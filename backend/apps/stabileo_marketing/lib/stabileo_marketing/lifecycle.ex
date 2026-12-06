@@ -5,9 +5,9 @@ defmodule StabileoMarketing.Lifecycle do
     * `active`: it used the app on at least `min_days` of the last `window` days and, when the
       definition asks for a milestone, had reached it by that day;
     * `new`: it signed up less than 7 days before and is not active yet;
-    * `occasional`: it used the app in the window, short of the definition;
-    * `dormant`: it came back after the day it signed up, but not in the window;
     * `never_returned`: it was never seen after the day it signed up;
+    * `occasional`: it came back and used the app in the window, short of the definition;
+    * `dormant`: it came back after the day it signed up, but not in the window;
     * `untracked`: it does not share usage data, so its days are not kept.
 
   The definition of active is the caller's: the admin site sends it with each request.
@@ -96,9 +96,9 @@ defmodule StabileoMarketing.Lifecycle do
     cond do
       in_window >= definition.min_days and reached?(history, definition.require, day) -> "active"
       Date.diff(day, history.signup) < @new_days -> "new"
+      not Enum.any?(history.days, &(Date.compare(&1, history.signup) == :gt)) -> "never_returned"
       in_window > 0 -> "occasional"
-      Enum.any?(history.days, &(Date.compare(&1, history.signup) == :gt)) -> "dormant"
-      true -> "never_returned"
+      true -> "dormant"
     end
   end
 
@@ -112,7 +112,8 @@ defmodule StabileoMarketing.Lifecycle do
   end
 
   # One pass over the days from `window` before the range: `count` is the active days inside
-  # the window that ends on the day being visited.
+  # the window that ends on the day being visited. A day leaves the count only if the pass
+  # added it, so nothing is taken off while the first window fills.
   defp count_active_days(%{tracked: false}, _range, _definition, acc), do: acc
   defp count_active_days(%{days: []}, _range, _definition, acc), do: acc
 
@@ -122,7 +123,9 @@ defmodule StabileoMarketing.Lifecycle do
 
     {_count, acc} =
       Enum.reduce(Date.range(start, range.last), {0, acc}, fn day, {count, acc} ->
-        count = count + hit(days, day) - hit(days, Date.add(day, -definition.window))
+        leaving = Date.add(day, -definition.window)
+        left = if Date.compare(leaving, start) == :lt, do: 0, else: hit(days, leaving)
+        count = count + hit(days, day) - left
 
         if Date.compare(day, range.first) != :lt and count >= definition.min_days and
              reached?(history, definition.require, day),
@@ -146,12 +149,14 @@ defmodule StabileoMarketing.Lifecycle do
     consents = Consents.current_for(ids)
 
     days =
-      from(d in AccountActiveDay, where: d.account_id in ^ids and d.day <= ^last, select: {d.account_id, d.day})
+      from(d in AccountActiveDay, where: d.day <= ^last, select: {d.account_id, d.day})
+      |> of_members(members)
       |> Repo.all()
       |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
 
     milestones =
-      from(m in AccountMilestone, where: m.account_id in ^ids, select: {m.account_id, m.kind, m.occurred_at})
+      from(m in AccountMilestone, select: {m.account_id, m.kind, m.occurred_at})
+      |> of_members(members)
       |> Repo.all()
       |> Enum.group_by(&elem(&1, 0), &{elem(&1, 1), Days.local_date(elem(&1, 2))})
 
@@ -165,4 +170,7 @@ defmodule StabileoMarketing.Lifecycle do
       }
     end)
   end
+
+  defp of_members(query, nil), do: query
+  defp of_members(query, members), do: where(query, [r], r.account_id in subquery(members))
 end

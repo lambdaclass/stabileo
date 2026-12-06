@@ -163,7 +163,7 @@ defmodule StabileoMarketing.Workers.MetaSpendSync do
 
   defp whole(value) do
     case Integer.parse(to_string(value)) do
-      {n, _rest} when n >= 0 -> n
+      {n, ""} when n >= 0 -> n
       _ -> 0
     end
   end
