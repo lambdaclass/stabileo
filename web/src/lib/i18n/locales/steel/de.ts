@@ -1700,7 +1700,7 @@ const steelDe: Translations = {
   'steelSheet.error.stopped': 'Abgebrochen. Bereits geänderte Profile bleiben im Modell und lassen sich in einem Schritt rückgängig machen.',
   'steelSheet.error.engine': 'Der Rechenkern hat den Nachweis abgelehnt: siehe Herleitung der Stäbe.',
   'steelSheet.takeoff': 'Stahlmengen',
-  'steelSheet.inventory': 'Stahlinventar und Grenzen',
+  'steelSheet.inventory': 'Bestand',
   'steelSheet.aisc.basis': 'Derselbe Stabnachweis wie nach CIRSOC 301-2018, mit den Ausdrücken der AISC 360-22, wo sie abweichen: φc = 0.90, E7 mit wirksamer Breite, F2 mit rts, FL = 0.7·Fy, G2.1 mit φv = 1.00 für gewalzte Stege.',
   'steelSheet.aisc.loadHeight': 'Eine Last am Obergurt teilt Cb durch 1.4, wie Commentary F1 zeigt; erklären Sie die Lasthöhe am Stab, um sie im Schubmittelpunkt zu lesen.',
   'steelSheet.aisc.slenderness': 'Die Schlankheitsgrenzen 200 und 300 sind in der AISC 360-22 Empfehlungen (User Notes zu D1 und E2): sie werden nicht nachgewiesen.',
@@ -1787,8 +1787,6 @@ const steelDe: Translations = {
   'steelSheet.tab.order': 'Bestellung',
   'steelSheet.missing.joints': 'Stäbe ohne Nachweis des Nettoquerschnitts (typischer Anschluss fehlt): {n}',
   'steelSheet.missing.angles': 'Winkel ohne Drucknachweis (Lasteinleitung fehlt): {n}',
-  'steelSheet.missing.firstOrder': 'Stäbe zu bestätigen wegen Momenten nach Theorie I. Ordnung: {n}',
-  'steelSheet.missing.declare': 'Festlegen',
   'steelSheet.dd.proposals': 'Vorschläge',
   'steelSheet.dd.builtUp': 'Winkelpaare vorschlagen',
   'steelSheet.dd.builtUpHint': 'Wenn kein Einzelwinkel der Reihe den Nachweis erfüllt, werden zwei Winkel Rücken an Rücken versucht, getrennt durch das Knotenblech. Dazu müssen die Futterbleche der Winkel festgelegt sein.',
@@ -1833,6 +1831,11 @@ const steelDe: Translations = {
   'steelSheet.bracing.other': 'Anderer Abstand und Knicklängen',
   'steelSheet.report.stale': 'Das Stahlblatt ist nicht aktuell: neu berechnen, damit der Bericht seine Nachweise zeigt.',
   'steelSheet.missing.firstOrderHint': 'Die Momente stammen aus einer linearen Berechnung, und die Druckkraft vergrößert sie: CIRSOC 301 und AISC 360 verlangen Momente nach Theorie II. Ordnung. Eine P-Δ-Berechnung bestätigt diese Stäbe.',
+  'steelSheet.missing.count': '{n} nicht festgelegt',
+  'steelSheet.missing.badge': 'Angaben fehlen',
+  'steelSheet.missing.firstOrderShort': '{n} Stäbe nach Theorie I. Ordnung zu bestätigen',
+  'steelSheet.proposal.noneSlender': 'Kein Profil der Reihe erfüllt die Schlankheit: KL/r = {klr} bei einer Grenze von {limit} ({clause}). Das ändert eine kürzere Knicklänge (einen Zwischenpunkt halten, Kreuzverbände am Kreuzungspunkt verbinden), ein nur auf Zug wirkender Stab, eine Reihe mit größerem Trägheitsradius (Rohre) oder Winkelpaare mit festgelegten Futterblechen.',
+  'steelSheet.proposal.noneStrength': 'Kein Profil der Reihe erfüllt den maßgebenden Nachweis ({clause}). Eine andere Reihe, Winkelpaare mit festgelegten Futterblechen oder eine andere Geometrie versuchen: mehr Auflager, kürzere Spannweite oder den Stab halten.',
 };
 
 export default withA360(steelDe, 'de');

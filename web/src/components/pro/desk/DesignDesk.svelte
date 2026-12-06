@@ -41,6 +41,7 @@
   import { currentDocument, documentProjectName } from '../../../lib/store/current-document';
   import DocumentsSection from '../design/DocumentsSection.svelte';
   import ProDesignCompleteness from '../design/ProDesignCompleteness.svelte';
+  import SteelPanel from '../steel/SteelPanel.svelte';
   import ProSteelSheetsTab from '../steel-sheets/ProSteelSheetsTab.svelte';
   import ProConnectionsTab from '../ProConnectionsTab.svelte';
   import { deskRows } from './desk-rows';
@@ -226,6 +227,7 @@
         {:else if deskUi.tab === 'list'}<DeskList />
         {:else if deskUi.tab === 'steel'}<div class="dd-classic"><ProDesignCompleteness /><ProSteelSheetsTab /></div>
         {:else if deskUi.tab === 'connections'}<div class="dd-classic"><ProConnectionsTab /></div>
+        {:else if deskUi.tab === 'steelInventory'}<div class="dd-classic"><SteelPanel /></div>
         {:else if deskUi.tab === 'codes'}<DeskOtherCodes />
         {:else if deskUi.tab === 'detailing'}<DeskDetailing />
         {:else if deskUi.tab === 'column'}<ColumnEditor memberId={deskUi.selected} />

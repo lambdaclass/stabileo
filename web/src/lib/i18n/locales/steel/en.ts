@@ -1522,7 +1522,7 @@ const steelEn: Record<string, string> = {
   'steelSheet.error.stopped': 'Stopped. Any profiles it had already changed stay in the model and undo in a single step.',
   'steelSheet.error.engine': 'The engine refused the check: see the working of the members.',
   'steelSheet.takeoff': 'Steel takeoff',
-  'steelSheet.inventory': 'Steel inventory and limits',
+  'steelSheet.inventory': 'Inventory',
   'steelSheet.aisc.basis': 'Same member checker as CIRSOC 301-2018 with the AISC 360-22 expressions where they differ: φc = 0.90, E7 by effective width, F2 by rts, FL = 0.7·Fy, G2.1 with φv = 1.00 for rolled webs.',
   'steelSheet.aisc.loadHeight': 'A load on the top flange divides Cb by 1.4, as Commentary F1 shows; declare the load height on the member to read it at the shear center.',
   'steelSheet.aisc.slenderness': 'The slenderness limits 200 and 300 are recommendations in AISC 360-22 (User Notes to D1 and E2): they are not checked.',
@@ -1609,8 +1609,6 @@ const steelEn: Record<string, string> = {
   'steelSheet.tab.order': 'Order',
   'steelSheet.missing.joints': 'Members without net-section rupture (typical joint missing): {n}',
   'steelSheet.missing.angles': 'Angles without a compression check (loading missing): {n}',
-  'steelSheet.missing.firstOrder': 'Members to confirm on first-order moments: {n}',
-  'steelSheet.missing.declare': 'Declare',
   'steelSheet.dd.proposals': 'Proposals',
   'steelSheet.dd.builtUp': 'Propose pairs of angles',
   'steelSheet.dd.builtUpHint': 'When no single angle of the family passes, two angles back to back are tried, set apart by the gusset plate. The fillers of the angles must be declared.',
@@ -1655,5 +1653,10 @@ const steelEn: Record<string, string> = {
   'steelSheet.bracing.other': 'Other spacing and buckling lengths',
   'steelSheet.report.stale': 'The steel sheet is out of date: recalculate it for the report to show its checks.',
   'steelSheet.missing.firstOrderHint': 'The moments come from a linear analysis and compression amplifies them: CIRSOC 301 and AISC 360 ask for second-order moments. A P-Δ analysis confirms these members.',
+  'steelSheet.missing.count': '{n} not declared',
+  'steelSheet.missing.badge': 'Data missing',
+  'steelSheet.missing.firstOrderShort': '{n} members to confirm on first order',
+  'steelSheet.proposal.noneSlender': 'No profile of the family meets the slenderness: KL/r = {klr} against a limit of {limit} ({clause}). A shorter buckling length changes it (brace an intermediate point, join crossed braces where they cross), as does a member working in tension only, a family with a larger radius of gyration (tubes) or pairs of angles with their fillers declared.',
+  'steelSheet.proposal.noneStrength': 'No profile of the family passes what governs ({clause}). Try another family, pairs of angles with their fillers declared, or a different geometry: more supports, a shorter span or the member braced.',
 };
 export default withA360(steelEn, 'en');

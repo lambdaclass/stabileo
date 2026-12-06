@@ -20,6 +20,7 @@
   import SteelProfilePicker from './SteelProfilePicker.svelte';
   import SteelBracingEditor from '../steel/SteelBracingEditor.svelte';
   import Tip from './Tip.svelte';
+  import { noProposalReason } from '../../../lib/steel-sheets/no-proposal';
 
   let { piece, sheet, proposal, validated, onleave }: { piece: SheetPiece; sheet: SteelSheet; proposal: Proposal | null; validated: boolean; onleave: () => void } = $props();
   const group = $derived(sheet.groups.find((g) => g.key === piece.groupKey) ?? null);
@@ -65,6 +66,7 @@
         <p class="prop" data-testid="steel-piece-proposal-detail">{tp('steelSheet.piece.proposal', { profile: proposal.profile.name, ratio: proposal.ratio == null ? '—' : num(proposal.ratio, 2), kg: `${proposal.deltaKg >= 0 ? '+' : ''}${num(proposal.deltaKg, 0)}` })}
           <button type="button" class="spd-btn primary" onclick={() => steelSheets.adopt([piece.groupKey])} disabled={steelSheets.busy || steelSheets.outOfDate} data-testid="steel-piece-adopt">{t('steelSheet.piece.adoptOne')}</button></p>
       {/if}
+      {#if proposal?.kind === 'none'}<p class="note warn" data-testid="steel-piece-none-why">{noProposalReason(group, tp)}</p>{/if}
       {#if group?.profile && !steelSheets.outOfDate}
         <SteelProfilePicker {group} {validated} />
       {:else if steelSheets.outOfDate}
@@ -117,6 +119,7 @@
   h4 { margin: 4px 0 0; display: flex; align-items: center; gap: 6px; font-size: 0.7rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--st-text-3); font-weight: 600; }
   .dim { color: var(--st-text-3); font-weight: 400; }
   .note { margin: 0; font-size: 0.72rem; color: var(--st-text-3); }
+  .note.warn { color: var(--st-amber-text); }
   .prop { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 0.74rem; }
   .spd-btn { font: inherit; font-size: 0.72rem; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; padding: 3px 9px; cursor: pointer; }
   .spd-btn.primary { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }

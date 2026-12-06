@@ -1,6 +1,7 @@
 <script lang="ts">
   /** What the steel sheets read besides the model: what a proposal must meet, the typical joints, how angles are loaded and how profiles are unified. */
-  import { t } from '../../../lib/i18n';
+  import { t, tp } from '../../../lib/i18n';
+  import type { MissingData } from '../../../lib/steel-sheets/missing';
   import { modelStore } from '../../../lib/store';
   import { designData } from '../../../lib/store/design-data';
   import { proposalCriteria, steelSheets, unifyCriteria } from '../../../lib/store/steel-sheets.svelte';
@@ -8,6 +9,7 @@
   import SteelTypicalJoint from './SteelTypicalJoint.svelte';
   import Tip from './Tip.svelte';
 
+  let { missing }: { missing?: MissingData } = $props();
   const dd = $derived.by(() => { void modelStore.designData; return designData().steelSheets; });
   const criteria = $derived.by(() => { void modelStore.designData; return proposalCriteria(); });
   const unify = $derived.by(() => { void modelStore.designData; return unifyCriteria(); });
@@ -38,12 +40,12 @@
   </section>
 
   <section>
-    <h4>{t('steelSheet.dd.joints')} <Tip text={t('steelSheet.dd.jointsHint')} /></h4>
+    <h4>{t('steelSheet.dd.joints')} <Tip text={t('steelSheet.dd.jointsHint')} />{#if missing?.joints}<span class="due" data-testid="steel-missing-joints">{tp('steelSheet.missing.count', { n: missing.joints })}</span><Tip warn text={tp('steelSheet.missing.joints', { n: missing.joints })} />{/if}</h4>
     <div class="joints">{#each ROLE_ORDER as role (role)}<SteelTypicalJoint {role} joint={dd?.connections?.[role]} />{/each}</div>
   </section>
 
   <section>
-    <h4>{t('steelSheet.dd.angles')} <Tip text={t('steelSheet.dd.anglesHint')} /></h4>
+    <h4>{t('steelSheet.dd.angles')} <Tip text={t('steelSheet.dd.anglesHint')} />{#if missing?.angles}<span class="due" data-testid="steel-missing-angles">{tp('steelSheet.missing.count', { n: missing.angles })}</span><Tip warn text={tp('steelSheet.missing.angles', { n: missing.angles })} />{/if}</h4>
     <label class="row"><span>{t('steelSheet.dd.angleCond')}</span>
       <select value={angles?.endCondition ?? ''} onchange={(e) => setAngles({ endCondition: e.currentTarget.value || undefined })} disabled={steelSheets.busy} data-testid="steel-angles-condition">
         <option value="">{t('steel.angle.notStated')}</option>
@@ -79,6 +81,7 @@
 <style>
   .sdd { display: flex; flex-direction: column; gap: 10px; font-size: 0.74rem; color: var(--st-text); padding-top: 8px; }
   section { display: flex; flex-direction: column; gap: 5px; }
+  .due { margin-left: auto; padding: 0 6px; border-radius: 8px; background: color-mix(in srgb, var(--st-warn) 18%, transparent); color: var(--st-amber-text); text-transform: none; letter-spacing: 0; font-weight: 600; }
   h4 { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 0.66rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--st-text-3); font-weight: 600; }
   .joints { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: 5px 8px; color: var(--st-text-2); }
   .row { display: flex; align-items: center; gap: 6px; color: var(--st-text-2); }

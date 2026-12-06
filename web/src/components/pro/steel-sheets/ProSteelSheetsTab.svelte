@@ -20,15 +20,13 @@
   import SteelCodePicker from './SteelCodePicker.svelte';
   import SteelSheetsWorkspace from './SteelSheetsWorkspace.svelte';
   import SteelSheetProgress from './SteelSheetProgress.svelte';
-  import SteelMissingData from './SteelMissingData.svelte';
+  import Tip from './Tip.svelte';
   import SteelDesignData from './SteelDesignData.svelte';
-  import SteelPanel from '../steel/SteelPanel.svelte';
   import type { SheetTab } from './tabs';
 
   let open = $state(false);
   let tab = $state<SheetTab>('column');
   let dataOpen = $state(false);
-  let inventoryOpen = $state(untrack(() => !steelSheets.sheet));
   const sheet = $derived(steelSheets.sheet);
   const solved = $derived(!!resultsStore.results3D);
   const combos = $derived.by(() => { void resultsStore.results3D; return activeCombinations().length; });
@@ -59,8 +57,7 @@
       <p class="ssp-warn" data-testid="steel-sheet-stale">{#if steelSheets.manual.length}{tp('steelSheet.staleManual', { n: steelSheets.manual.length })}{:else}{t('steelSheet.stale')}{/if}</p>
       <button type="button" class="ssp-btn primary" onclick={() => steelSheets.recalculate()} disabled={steelSheets.busy} data-testid="steel-sheet-recalculate">{t('steelSheet.recalculate')}</button>
     {/if}
-    <p class="ssp-basis">{combos ? tp('steelSheet.basis', { n: combos }) : t('steelSheet.basisSingle')}</p>
-    <SteelMissingData {missing} ondeclare={() => (dataOpen = true)} />
+    <p class="ssp-basis">{combos ? tp('steelSheet.basis', { n: combos }) : t('steelSheet.basisSingle')}{#if missing.firstOrder}<span class="ssp-fo" data-testid="steel-missing-first-order"> · {tp('steelSheet.missing.firstOrderShort', { n: missing.firstOrder })}</span><Tip text={t('steelSheet.missing.firstOrderHint')} />{/if}</p>
     {#if sheet.pieces.length === 0}
       <p class="ssp-note" data-testid="steel-sheet-empty">{t('steelSheet.noSteel')}</p>
     {:else}
@@ -85,12 +82,8 @@
   {/if}
 
   <details class="ssp-more" bind:open={dataOpen} data-testid="steel-design-data-fold">
-    <summary class="ssp-dd-btn" data-testid="steel-dd-edit"><Icon name="settings" size={14} /><span>{t('designData.title')}</span><span class="ssp-dd-caret" aria-hidden="true">›</span></summary>
-    {#if dataOpen}<SteelDesignData />{/if}
-  </details>
-  <details class="ssp-inv" bind:open={inventoryOpen} data-testid="steel-limits">
-    <summary>{t('steelSheet.inventory')}</summary>
-    {#if inventoryOpen}<SteelPanel />{/if}
+    <summary class="ssp-dd-btn" data-testid="steel-dd-edit"><Icon name="settings" size={14} /><span>{t('designData.title')}</span>{#if missing.joints || missing.angles}<span class="ssp-due" data-testid="steel-dd-due">{t('steelSheet.missing.badge')}</span>{/if}<span class="ssp-dd-caret" aria-hidden="true">›</span></summary>
+    {#if dataOpen}<SteelDesignData {missing} />{/if}
   </details>
 </div>
 
@@ -116,12 +109,14 @@
   .ssp-btn.primary { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .ssp-btn:disabled { opacity: 0.5; cursor: default; }
   .ssp-more { border-top: 1px solid var(--st-hair); padding-top: 8px; }
-  .ssp-inv { font-size: 0.74rem; color: var(--st-text-2); }
-  .ssp-inv summary { cursor: pointer; }
   .ssp-dd-btn { list-style: none; display: flex; align-items: center; gap: 7px; padding: 6px 10px; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); background: var(--st-surface-2); color: var(--st-text); font-size: 0.76rem; font-weight: 500; cursor: pointer; }
   .ssp-dd-btn::-webkit-details-marker { display: none; }
   .ssp-dd-btn:hover { border-color: var(--st-accent); }
   .ssp-dd-btn:focus-visible { outline: 2px solid var(--st-focus); outline-offset: 2px; }
+  .ssp-basis { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+  .ssp-fo { color: var(--st-amber-text); }
+  .ssp-due { margin-left: auto; padding: 0 7px; border-radius: 8px; background: color-mix(in srgb, var(--st-warn) 18%, transparent); color: var(--st-amber-text); font-size: 0.68rem; font-weight: 600; }
+  .ssp-due + .ssp-dd-caret { margin-left: 6px; }
   .ssp-dd-caret { margin-left: auto; color: var(--st-text-3); transition: transform 0.15s; }
   .ssp-more[open] > .ssp-dd-btn { border-color: var(--st-accent); }
   .ssp-more[open] .ssp-dd-caret { transform: rotate(90deg); }

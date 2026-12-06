@@ -1526,7 +1526,7 @@ const steelPt: Record<string, string> = {
   'steelSheet.error.stopped': 'Interrompido. Os perfis que já tinham sido trocados ficam no modelo e se desfazem em um só passo.',
   'steelSheet.error.engine': 'O motor recusou a verificação: veja o desenvolvimento das barras.',
   'steelSheet.takeoff': 'Quantitativo de aço',
-  'steelSheet.inventory': 'Inventário e limites do aço',
+  'steelSheet.inventory': 'Inventário',
   'steelSheet.aisc.basis': 'O mesmo verificador da CIRSOC 301-2018, com as expressões da AISC 360-22 onde diferem: φc = 0,90, E7 por largura efetiva, F2 com rts, FL = 0,7·Fy, G2.1 com φv = 1,00 para almas laminadas.',
   'steelSheet.aisc.loadHeight': 'Uma carga na mesa superior divide Cb por 1,4, como mostra o Comentário F1; declare a altura da carga na barra para lê-la no centro de cisalhamento.',
   'steelSheet.aisc.slenderness': 'Os limites de esbeltez 200 e 300 são recomendações na AISC 360-22 (notas ao usuário de D1 e E2): não são verificados.',
@@ -1613,8 +1613,6 @@ const steelPt: Record<string, string> = {
   'steelSheet.tab.order': 'Pedido',
   'steelSheet.missing.joints': 'Barras sem ruptura na seção líquida (falta a ligação típica): {n}',
   'steelSheet.missing.angles': 'Cantoneiras sem compressão avaliada (falta como são carregadas): {n}',
-  'steelSheet.missing.firstOrder': 'Barras a confirmar por momentos de primeira ordem: {n}',
-  'steelSheet.missing.declare': 'Declarar',
   'steelSheet.dd.proposals': 'Propostas',
   'steelSheet.dd.builtUp': 'Propor pares de cantoneiras',
   'steelSheet.dd.builtUpHint': 'Se nenhuma cantoneira simples da família verifica, testam-se duas cantoneiras costa a costa, separadas pela chapa de ligação. É preciso declarar os espaçadores das cantoneiras.',
@@ -1659,5 +1657,10 @@ const steelPt: Record<string, string> = {
   'steelSheet.bracing.other': 'Outro espaçamento e comprimentos de flambagem',
   'steelSheet.report.stale': 'A planilha de aço não está atualizada: recalcule-a para que o relatório mostre suas verificações.',
   'steelSheet.missing.firstOrderHint': 'Os momentos vêm de uma análise linear e a compressão os amplifica: CIRSOC 301 e AISC 360 pedem momentos de segunda ordem. Uma análise P-Δ confirma estas barras.',
+  'steelSheet.missing.count': '{n} sem declarar',
+  'steelSheet.missing.badge': 'Faltam dados',
+  'steelSheet.missing.firstOrderShort': '{n} barras a confirmar por primeira ordem',
+  'steelSheet.proposal.noneSlender': 'Nenhum perfil da família atende a esbeltez: KL/r = {klr} e o limite é {limit} ({clause}). Muda com um comprimento de flambagem menor (travar um ponto intermediário, unir as diagonais em X onde se cruzam), com a barra trabalhando só à tração, outra família de maior raio de giração (tubos) ou pares de cantoneiras com espaçadores declarados.',
+  'steelSheet.proposal.noneStrength': 'Nenhum perfil da família verifica o que governa ({clause}). Tente outra família, pares de cantoneiras com espaçadores declarados ou uma geometria diferente: mais apoios, menor vão ou a barra travada.',
 };
 export default withA360(steelPt, 'pt');

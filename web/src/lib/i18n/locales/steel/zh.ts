@@ -1645,7 +1645,7 @@ const steelZh: Translations = {
   "steelSheet.error.stopped": "已停止。已更换的截面保留在模型中，可一步撤销。",
   "steelSheet.error.engine": "计算内核拒绝了验算：请查看构件的计算过程。",
   "steelSheet.takeoff": "钢材用量",
-  "steelSheet.inventory": "钢材清单与限制",
+  "steelSheet.inventory": "清单",
   "steelSheet.aisc.basis": "与 CIRSOC 301-2018 相同的构件验算，在不同之处采用 AISC 360-22 的公式：φc = 0.90，E7 采用有效宽度，F2 采用 rts，FL = 0.7·Fy，轧制腹板 G2.1 取 φv = 1.00。",
   "steelSheet.aisc.loadHeight": "荷载作用于上翼缘时 Cb 除以 1.4（见 Commentary F1）；在构件上声明荷载高度可按剪心读取。",
   "steelSheet.aisc.slenderness": "长细比限值 200 和 300 在 AISC 360-22 中是建议（D1 和 E2 的 User Note），不作验算。",
@@ -1732,8 +1732,6 @@ const steelZh: Translations = {
   "steelSheet.tab.order": "订单",
   "steelSheet.missing.joints": "未验算净截面断裂的杆件（缺少典型连接）：{n}",
   "steelSheet.missing.angles": "未验算受压的角钢（缺少端部受力方式）：{n}",
-  "steelSheet.missing.firstOrder": "因一阶弯矩待确认的杆件：{n}",
-  "steelSheet.missing.declare": "设定",
   "steelSheet.dd.proposals": "建议",
   "steelSheet.dd.builtUp": "建议双角钢",
   "steelSheet.dd.builtUpHint": "当该系列中没有单角钢满足时，尝试以节点板隔开的背靠背双角钢。需要设定角钢的填板。",
@@ -1778,6 +1776,11 @@ const steelZh: Translations = {
   "steelSheet.bracing.other": "其他间距和计算长度",
   "steelSheet.report.stale": "钢结构表格未更新：请重新计算，以便报告显示其验算。",
   "steelSheet.missing.firstOrderHint": "弯矩来自线性分析，轴压会将其放大：CIRSOC 301 和 AISC 360 要求二阶弯矩。P-Δ 分析可确认这些杆件。",
+  "steelSheet.missing.count": "{n} 未设定",
+  "steelSheet.missing.badge": "缺少数据",
+  "steelSheet.missing.firstOrderShort": "因一阶需确认的杆件：{n}",
+  "steelSheet.proposal.noneSlender": "该系列中没有型材满足长细比：KL/r = {klr}，限值为 {limit}（{clause}）。缩短计算长度可以改变这一点（在中间点设支撑、在交叉处连接交叉支撑），也可以让杆件只受拉、选用回转半径更大的系列（钢管）或设定填板的双角钢。",
+  "steelSheet.proposal.noneStrength": "该系列中没有型材满足控制验算（{clause}）。请尝试其他系列、设定填板的双角钢或不同的几何形状：增加支座、减小跨度或对杆件设支撑。",
 };
 
 export default withA360(steelZh, 'zh');

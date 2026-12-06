@@ -8,6 +8,7 @@
   import type { Proposal } from '../../../lib/steel-sheets/proposals';
   import SteelPieceDetail from './SteelPieceDetail.svelte';
   import Tip from './Tip.svelte';
+  import { noProposalReason } from '../../../lib/steel-sheets/no-proposal';
 
   /** `selected`: the pieces picked for a change in bulk, by key. */
   let { pieces, sheet, proposals, validated, openKey = $bindable<string | null>(null), selected = $bindable<ReadonlySet<string>>(new Set()), onleave }: {
@@ -63,7 +64,7 @@
               {@const dKg = (prop.profile.weight - p.kgPerM) * p.cutLength}
               <span class="tag">P</span> {prop.profile.name} <span class="dim">{prop.ratio === null ? '' : f2(prop.ratio)} · {dKg >= 0 ? '+' : ''}{num(dKg, 1)} kg</span>
             {:else if prop?.kind === 'keep'}<span class="dim">{t('steelSheet.proposal.keep')}</span>
-            {:else if prop?.kind === 'none'}<span class="bad">{t('steelSheet.proposal.none')}</span>
+            {:else if prop?.kind === 'none'}<span class="none-why"><span class="bad">{t('steelSheet.proposal.none')}</span><Tip warn text={noProposalReason(sheet.groups.find((x) => x.key === p.groupKey), tp)} testid="steel-piece-none-why" /></span>
             {:else if p.profile}<span class="dim">…</span>
             {:else}<span class="dim">—</span>{/if}
           </td>
@@ -84,7 +85,7 @@
   .spt td { padding: 5px 6px; border-bottom: 1px solid var(--st-hair); white-space: nowrap; }
   .spt .n { text-align: right; }
   .ck { width: 22px; }
-  .th-tip { display: inline-flex; align-items: center; gap: 4px; }
+  .th-tip, .none-why { display: inline-flex; align-items: center; gap: 4px; }
   .row { cursor: pointer; }
   .row:hover { background: var(--st-surface-2); }
   .row.open { background: var(--st-selected-bg); }

@@ -13,6 +13,7 @@ describe('what the sheet could not check for want of project data', () => {
       member([{ status: 'unsupported', derivationMessages: [{ key: 'a360.notEvaluated', params: { reason: { key: 'a360.refuse.e5Condition' } } }] }], [{ key: 'c301.refuse.firstOrderMoments' }]),
       member([{ status: 'ok', derivationMessages: [{ key: 'c301.refuse.endsMissing' }] }]),
       member([], [{ key: 'c301.notEvaluated', params: { reason: { key: 'c301.refuse.endRefused', params: { end: '#4 I', reason: { key: 'steel.tc.refuse.pitchMissing' } } } } }]),
+      member([], [{ key: 'c301.notEvaluated', params: { reason: { key: 'c301.refuse.endRefused', params: { end: '#9 I', reason: { key: 'steel.tc.refuse.tube' } } } } }]),
     ]);
     expect(missingData(s)).toEqual({ joints: 3, angles: 1, firstOrder: 1 });
   });

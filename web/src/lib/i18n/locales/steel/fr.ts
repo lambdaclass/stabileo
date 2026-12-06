@@ -1700,7 +1700,7 @@ const steelFr: Translations = {
   'steelSheet.error.stopped': "Arrêté. Les profilés déjà changés restent dans le modèle et s'annulent en une seule étape.",
   'steelSheet.error.engine': 'Le moteur a refusé la vérification : voir le développement des barres.',
   'steelSheet.takeoff': 'Métré de l\'acier',
-  'steelSheet.inventory': 'Inventaire et limites de l\'acier',
+  'steelSheet.inventory': 'Inventaire',
   'steelSheet.aisc.basis': 'Le même vérificateur que pour le CIRSOC 301-2018, avec les expressions de l’AISC 360-22 là où elles diffèrent : φc = 0.90, E7 par largeur efficace, F2 avec rts, FL = 0.7·Fy, G2.1 avec φv = 1.00 pour les âmes laminées.',
   'steelSheet.aisc.loadHeight': 'Une charge sur la semelle supérieure divise Cb par 1.4, comme le montre le Commentary F1 ; déclarez la hauteur de charge sur la barre pour la lire au centre de cisaillement.',
   'steelSheet.aisc.slenderness': 'Les limites d’élancement 200 et 300 sont des recommandations dans l’AISC 360-22 (User Notes de D1 et E2) : elles ne sont pas vérifiées.',
@@ -1787,8 +1787,6 @@ const steelFr: Translations = {
   'steelSheet.tab.order': 'Commande',
   'steelSheet.missing.joints': 'Barres sans rupture en section nette (assemblage type manquant) : {n}',
   'steelSheet.missing.angles': 'Cornières sans vérification en compression (chargement manquant) : {n}',
-  'steelSheet.missing.firstOrder': 'Barres à confirmer sur des moments du premier ordre : {n}',
-  'steelSheet.missing.declare': 'Déclarer',
   'steelSheet.dd.proposals': 'Propositions',
   'steelSheet.dd.builtUp': 'Proposer des paires de cornières',
   'steelSheet.dd.builtUpHint': 'Si aucune cornière simple de la famille ne vérifie, on essaie deux cornières dos à dos, écartées par le gousset. Il faut déclarer les fourrures des cornières.',
@@ -1833,6 +1831,11 @@ const steelFr: Translations = {
   'steelSheet.bracing.other': 'Autre espacement et longueurs de flambement',
   'steelSheet.report.stale': 'La feuille acier n\'est pas à jour : recalculez-la pour que le rapport montre ses vérifications.',
   'steelSheet.missing.firstOrderHint': 'Les moments viennent d\'une analyse linéaire et la compression les amplifie : CIRSOC 301 et AISC 360 demandent des moments du second ordre. Une analyse P-Δ confirme ces barres.',
+  'steelSheet.missing.count': '{n} non déclarées',
+  'steelSheet.missing.badge': 'Données manquantes',
+  'steelSheet.missing.firstOrderShort': '{n} barres à confirmer au premier ordre',
+  'steelSheet.proposal.noneSlender': 'Aucun profil de la famille ne respecte l\'élancement : KL/r = {klr} pour une limite de {limit} ({clause}). Une longueur de flambement plus courte le change (maintenir un point intermédiaire, relier les croix là où elles se coupent), tout comme une barre travaillant en traction seule, une famille de plus grand rayon de giration (tubes) ou des paires de cornières avec leurs fourrures déclarées.',
+  'steelSheet.proposal.noneStrength': 'Aucun profil de la famille ne vérifie ce qui gouverne ({clause}). Essayez une autre famille, des paires de cornières avec leurs fourrures déclarées ou une autre géométrie : plus d’appuis, une portée plus courte ou la barre maintenue.',
 };
 
 export default withA360(steelFr, 'fr');

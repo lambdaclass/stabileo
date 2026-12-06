@@ -165,13 +165,13 @@ export function* buildSheetSteps(code: SteelSheetCode): Generator<CheckProgress,
   const checked = yield* checkerFor(code).checkSteps(ids);
   const verdicts = new Map([...checked].map(([id, m]) => [id, withDeflection(m, deflections.get(id))]));
   const named = [...modelStore.model.groups.values()].filter((g) => g.kind === 'selection' && g.origin === 'user');
-  const groups = steelGroups(ids, modelStore.elements, modelStore.nodes, named)
+  const model = modelStore.model;
+  const functions = steelFunctions(model as never, ids);
+  const groups = steelGroups(ids, modelStore.elements, modelStore.nodes, named, (id) => functions.get(id))
     .map((g) => groupOf(g, g.elementIds.map((id) => verdicts.get(id)!).filter(Boolean)));
   const groupKey = new Map<number, string>();
   for (const g of groups) for (const id of g.elementIds) groupKey.set(id, g.key);
-  const model = modelStore.model;
   const lengths = steelLengths(model as never);
-  const functions = steelFunctions(model as never, ids);
   const pieces = steelPieces(model as never, ids, (id) => groupKey.get(id) ?? '', model.grid?.levels ?? [])
     .map((p) => pieceOf(p, verdicts, lengths, functions));
   const counts: Record<MemberVerdict, number> = { ok: 0, fail: 0, incomplete: 0, skipped: 0 };

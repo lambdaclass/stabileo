@@ -9,6 +9,8 @@ import type { EngineMessage } from '../codes/message';
 const JOINT = /refuse\.(endsMissing|endRefused|netSection|noConnection)$/;
 const ANGLE = /refuse\.(e5Condition|e6Spacing|e6Connector)$/;
 const FIRST_ORDER = /refuse\.firstOrderMoments$/;
+/** A joint refused for what the member is (a tube, a cold-formed or drawn section), which no declared joint changes. */
+const OUT_OF_SCOPE = /refuse\.(tube|coldFormed|drawn|builtUp|builtUpPart|noShape|shape)$/;
 
 function keys(m: EngineMessage | undefined, out: string[]): void {
   if (!m) return;
@@ -25,7 +27,7 @@ export function missingData(sheet: SteelSheet | null): MissingData {
       const ks: string[] = [];
       for (const r of m.reasons) keys(r, ks);
       for (const r of m.rows) if (r.status === 'unsupported' || r.status === 'notVerified') for (const d of r.derivationMessages ?? []) keys(d, ks);
-      if (ks.some((k) => JOINT.test(k))) out.joints++;
+      if (ks.some((k) => JOINT.test(k)) && !ks.some((k) => OUT_OF_SCOPE.test(k))) out.joints++;
       if (ks.some((k) => ANGLE.test(k))) out.angles++;
       if (ks.some((k) => FIRST_ORDER.test(k))) out.firstOrder++;
     }

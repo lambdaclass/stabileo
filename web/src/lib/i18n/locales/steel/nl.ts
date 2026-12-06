@@ -1634,7 +1634,7 @@ const steelNl: Translations = {
   "steelSheet.error.stopped": "Gestopt. Profielen die al waren gewijzigd blijven in het model en worden in één stap ongedaan gemaakt.",
   "steelSheet.error.engine": "De engine heeft de toetsing geweigerd: zie de uitwerking van de staven.",
   "steelSheet.takeoff": "Staalstaat",
-  "steelSheet.inventory": "Staalinventaris en grenzen",
+  "steelSheet.inventory": "Inventaris",
   "steelSheet.aisc.basis": "Dezelfde staaftoetsing als CIRSOC 301-2018 met de uitdrukkingen van AISC 360-22 waar die verschillen: φc = 0,90, E7 met effectieve breedte, F2 met rts, FL = 0,7·Fy, G2.1 met φv = 1,00 voor gewalste lijven.",
   "steelSheet.aisc.loadHeight": "Een belasting op de bovenflens deelt Cb door 1,4, zoals Commentary F1 laat zien; geef de hoogte van de belasting op bij de staaf om die in het dwarskrachtcentrum te lezen.",
   "steelSheet.aisc.slenderness": "De slankheidsgrenzen 200 en 300 zijn aanbevelingen in AISC 360-22 (User Notes bij D1 en E2): ze worden niet getoetst.",
@@ -1732,8 +1732,6 @@ const steelNl: Translations = {
   "steelSheet.tab.order": "Bestelling",
   "steelSheet.missing.joints": "Staven zonder toets van de nettodoorsnede (typische verbinding ontbreekt): {n}",
   "steelSheet.missing.angles": "Hoekprofielen zonder druktoets (belasting aan de einden ontbreekt): {n}",
-  "steelSheet.missing.firstOrder": "Staven te bevestigen wegens eerste-orde momenten: {n}",
-  "steelSheet.missing.declare": "Vastleggen",
   "steelSheet.dd.proposals": "Voorstellen",
   "steelSheet.dd.builtUp": "Paren hoekprofielen voorstellen",
   "steelSheet.dd.builtUpHint": "Als geen enkel hoekprofiel van de familie voldoet, worden twee hoekprofielen rug aan rug geprobeerd, gescheiden door het knoopplaat. Daarvoor moeten de vulplaten van de hoekprofielen zijn vastgelegd.",
@@ -1778,6 +1776,11 @@ const steelNl: Translations = {
   "steelSheet.bracing.other": "Andere tussenafstand en kniklengten",
   "steelSheet.report.stale": "Het staalblad is niet actueel: herbereken het zodat het rapport de toetsen toont.",
   "steelSheet.missing.firstOrderHint": "De momenten komen uit een lineaire berekening en de druk vergroot ze: CIRSOC 301 en AISC 360 vragen om tweede-orde momenten. Een P-Δ-berekening bevestigt deze staven.",
+  "steelSheet.missing.count": "{n} niet vastgelegd",
+  "steelSheet.missing.badge": "Gegevens ontbreken",
+  "steelSheet.missing.firstOrderShort": "{n} staven te bevestigen wegens eerste orde",
+  "steelSheet.proposal.noneSlender": "Geen profiel van de familie voldoet aan de slankheid: KL/r = {klr} tegen een grens van {limit} ({clause}). Een kortere kniklengte verandert dat (een tussenpunt steunen, kruisverbanden verbinden waar ze kruisen), net als een staaf die alleen op trek werkt, een familie met grotere traagheidsstraal (buizen) of paren hoekprofielen met vastgelegde vulplaten.",
+  "steelSheet.proposal.noneStrength": "Geen profiel van de familie voldoet aan wat maatgevend is ({clause}). Probeer een andere familie, paren hoekprofielen met vastgelegde vulplaten of een andere geometrie: meer opleggingen, een kortere overspanning of de staaf gesteund.",
 };
 
 export default withA360(steelNl, 'nl');

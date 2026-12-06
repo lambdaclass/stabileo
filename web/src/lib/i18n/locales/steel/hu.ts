@@ -1645,7 +1645,7 @@ const steelHu: Translations = {
   'steelSheet.error.stopped': 'Leállítva. A már lecserélt szelvények a modellben maradnak, és egy lépésben visszavonhatók.',
   'steelSheet.error.engine': 'A számítómag elutasította az ellenőrzést: lásd a rudak levezetését.',
   'steelSheet.takeoff': 'Acélmennyiség',
-  'steelSheet.inventory': 'Acélleltár és korlátok',
+  'steelSheet.inventory': 'Leltár',
   'steelSheet.aisc.basis': 'Ugyanaz a rúdellenőrzés, mint a CIRSOC 301-2018-nál, az AISC 360-22 kifejezéseivel, ahol eltérnek: φc = 0.90, E7 hatékony szélességgel, F2 rts-sel, FL = 0.7·Fy, G2.1 φv = 1.00-val hengerelt gerincekre.',
   'steelSheet.aisc.loadHeight': 'A felső övön lévő teher 1.4-del osztja Cb-t, ahogy a Commentary F1 mutatja; adja meg a rúdon a teher magasságát, hogy a nyírási középpontban olvassa.',
   'steelSheet.aisc.slenderness': 'A 200 és 300 karcsúsági határ az AISC 360-22-ben ajánlás (D1 és E2 User Note): nincs ellenőrizve.',
@@ -1732,8 +1732,6 @@ const steelHu: Translations = {
   "steelSheet.tab.order": "Rendelés",
   "steelSheet.missing.joints": "Rudak nettó keresztmetszeti szakadás nélkül (hiányzik a jellemző kapcsolat): {n}",
   "steelSheet.missing.angles": "Szögacélok nyomási ellenőrzés nélkül (hiányzik a terhelés módja): {n}",
-  "steelSheet.missing.firstOrder": "Elsőrendű nyomatékok miatt megerősítendő rudak: {n}",
-  "steelSheet.missing.declare": "Megadás",
   "steelSheet.dd.proposals": "Javaslatok",
   "steelSheet.dd.builtUp": "Szögacélpárok javaslata",
   "steelSheet.dd.builtUpHint": "Ha a család egyetlen szögacélja sem felel meg, két hátfal a hátfalhoz szögacélt próbál, a csomólemezzel elválasztva. Ehhez meg kell adni a szögacélok hézaglemezeit.",
@@ -1778,6 +1776,11 @@ const steelHu: Translations = {
   "steelSheet.bracing.other": "Más osztás és kihajlási hosszak",
   "steelSheet.report.stale": "Az acéllap nem naprakész: számolja újra, hogy a jelentés mutassa az ellenőrzéseit.",
   "steelSheet.missing.firstOrderHint": "A nyomatékok lineáris számításból származnak, és a nyomóerő felnagyítja őket: a CIRSOC 301 és az AISC 360 másodrendű nyomatékokat kér. Egy P-Δ számítás megerősíti ezeket a rudakat.",
+  "steelSheet.missing.count": "{n} nincs megadva",
+  "steelSheet.missing.badge": "Hiányzó adatok",
+  "steelSheet.missing.firstOrderShort": "{n} rúd elsőrendű nyomaték miatt megerősítendő",
+  "steelSheet.proposal.noneSlender": "A család egyetlen szelvénye sem felel meg a karcsúságnak: KL/r = {klr}, a határ {limit} ({clause}). Rövidebb kihajlási hossz változtat rajta (egy közbenső pont megtámasztása, a kereszteződő rudak összekötése), ahogy a csak húzott rúd, nagyobb inerciasugarú család (csövek) vagy megadott hézaglemezekkel ellátott szögacélpárok is.",
+  "steelSheet.proposal.noneStrength": "A család egyetlen szelvénye sem felel meg a mértékadó ellenőrzésnek ({clause}). Próbáljon más családot, megadott hézaglemezekkel ellátott szögacélpárokat vagy más geometriát: több támasz, rövidebb fesztáv vagy megtámasztott rúd.",
 };
 
 export default withA360(steelHu, 'hu');

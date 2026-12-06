@@ -29,7 +29,6 @@
   import SteelFixReport from './SteelFixReport.svelte';
   import SteelUnifyPanel from './SteelUnifyPanel.svelte';
   import SteelSheetProgress from './SteelSheetProgress.svelte';
-  import SteelMissingData from './SteelMissingData.svelte';
   import SteelDesignData from './SteelDesignData.svelte';
   import Tip from './Tip.svelte';
   import { familyByWeight } from '../../../lib/engine/steel/profile-optimise';
@@ -130,6 +129,7 @@
     <strong class="ssw-name">{t('steelSheet.title')}</strong>
     <SteelCodePicker compact />
     <span class="ssw-dim">{combos ? tp('steelSheet.basis', { n: combos }) : t('steelSheet.basisSingle')}</span>
+    {#if missing.firstOrder}<span class="ssw-dim warn" data-testid="steel-missing-first-order">{tp('steelSheet.missing.firstOrderShort', { n: missing.firstOrder })}</span><Tip text={t('steelSheet.missing.firstOrderHint')} />{/if}
     {#if steelSheets.outOfDate}
       <span class="ssw-dim warn" data-testid="steel-sheet-stale">{t('steelSheet.staleShort')}</span>
       <button type="button" class="ssw-btn" onclick={() => steelSheets.recalculate()} disabled={steelSheets.busy} data-testid="steel-sheet-recalculate">{t('steelSheet.recalculate')}</button>
@@ -145,7 +145,7 @@
         </button>
       {/each}
     </div>
-    <button type="button" class="ssw-btn" class:on={showData} aria-pressed={showData} onclick={() => (showData = !showData)} data-testid="steel-dd-toggle">{t('designData.title')}</button>
+    <button type="button" class="ssw-btn" class:on={showData} aria-pressed={showData} onclick={() => (showData = !showData)} data-testid="steel-dd-toggle">{t('designData.title')}{#if missing.joints || missing.angles}<span class="ssw-due" data-testid="steel-dd-due">{t('steelSheet.missing.badge')}</span>{/if}</button>
     <button type="button" class="ssw-btn ssw-close" onclick={onclose} aria-label={t('steelSheet.close')} data-testid="steel-sheets-close">✕</button>
     {#if isRole}
       <div class="ssw-tools">
@@ -180,7 +180,6 @@
       <div data-testid="steel-testing-notice"><RcTestingNotice /></div>
       <SteelSheetProgress />
       <SteelLeftOut />
-      <SteelMissingData {missing} ondeclare={() => (showData = true)} />
       {#if steelSheets.error}<p class="ssw-err" role="alert">{t(steelSheets.error)}</p>{/if}
       {#if steelSheets.fix}<SteelFixReport run={steelSheets.fix} />{/if}
       {#if showUnify && sheet && isRole}<SteelUnifyPanel oncriteria={() => (showData = true)} onclose={() => (showUnify = false)} />{/if}
@@ -221,7 +220,7 @@
     {#if showData}
       <aside class="ssw-data" aria-label={t('designData.title')} data-testid="steel-dd-drawer">
         <div class="ssw-data-h"><strong>{t('designData.title')}</strong><button type="button" class="ssw-btn" onclick={() => (showData = false)} aria-label={t('steelSheet.close')}>✕</button></div>
-        <SteelDesignData />
+        <SteelDesignData {missing} />
       </aside>
     {/if}
   </div>
@@ -248,6 +247,7 @@
   .ssw-btn .kg { margin-left: 6px; font-variant-numeric: tabular-nums; opacity: 0.85; }
   .ssw-btn:focus-visible, .ssw-tabs button:focus-visible, .ssw-ctl select:focus-visible { outline: 2px solid var(--st-interactive); outline-offset: 1px; }
   .ssw-close { min-width: 30px; }
+  .ssw-due { margin-left: 6px; padding: 0 6px; border-radius: 8px; background: color-mix(in srgb, var(--st-warn) 18%, transparent); color: var(--st-amber-text); font-size: 0.66rem; font-weight: 600; }
   .ssw-btn.on { border-color: var(--st-interactive); }
   .ssw-bulk { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 6px 10px; border-radius: 6px; background: var(--st-selected-bg); font-size: 0.74rem; position: sticky; top: 0; z-index: 2; }
   .ssw-frame { flex: 1; min-height: 0; display: flex; }

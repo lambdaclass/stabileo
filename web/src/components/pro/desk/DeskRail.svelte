@@ -62,6 +62,7 @@
     <p class="dr-sec">{t('desk.rail.steel')}</p>
     <button class:on={on('steel')} onclick={() => go('steel')} data-testid="desk-rail-steel">{t('desk.rail.profiles')}</button>
     <button class:on={on('connections')} onclick={() => go('connections')} data-testid="desk-rail-connections">{t('desk.rail.connections')}</button>
+    <button class:on={on('steelInventory')} onclick={() => go('steelInventory')} data-testid="desk-rail-steelInventory">{t('steelSheet.inventory')}</button>
     <p class="dr-sec" aria-hidden="true"></p>
     <button class:on={on('codes')} onclick={() => go('codes')} title={t('desk.codes.desc')} data-testid="desk-rail-codes">{t('desk.rail.otherCodes')}</button>
     <button class:on={group === 'pending'} onclick={() => go('report')} data-testid="desk-mode-pending">{tp('desk.mode.pending', { n: pendingCount })}</button>

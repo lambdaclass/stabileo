@@ -1700,7 +1700,7 @@ const steelTr: Translations = {
   'steelSheet.error.stopped': 'Durduruldu. Daha önce değiştirilen profiller modelde kalır ve tek adımda geri alınır.',
   'steelSheet.error.engine': 'Hesap çekirdeği kontrolü reddetti: çubukların hesap adımlarına bakın.',
   'steelSheet.takeoff': 'Çelik metrajı',
-  'steelSheet.inventory': 'Çelik envanteri ve sınırlar',
+  'steelSheet.inventory': 'Envanter',
   'steelSheet.aisc.basis': 'CIRSOC 301-2018 ile aynı çubuk kontrolü, farklı oldukları yerlerde AISC 360-22 ifadeleriyle: φc = 0.90, etkili genişlikle E7, rts ile F2, FL = 0.7·Fy, haddelenmiş gövdeler için φv = 1.00 ile G2.1.',
   'steelSheet.aisc.loadHeight': 'Üst başlıktaki bir yük, Commentary F1’de gösterildiği gibi Cb’yi 1.4’e böler; kayma merkezinde okumak için yük yüksekliğini çubukta belirtin.',
   'steelSheet.aisc.slenderness': '200 ve 300 narinlik sınırları AISC 360-22’de öneridir (D1 ve E2 User Notes): kontrol edilmezler.',
@@ -1787,8 +1787,6 @@ const steelTr: Translations = {
   'steelSheet.tab.order': 'Sipariş',
   'steelSheet.missing.joints': 'Net kesit kopması kontrolü olmayan çubuklar (tipik birleşim eksik): {n}',
   'steelSheet.missing.angles': 'Basınç kontrolü olmayan köşebentler (uç yükleme eksik): {n}',
-  'steelSheet.missing.firstOrder': 'Birinci mertebe momentler nedeniyle doğrulanacak çubuklar: {n}',
-  'steelSheet.missing.declare': 'Tanımla',
   'steelSheet.dd.proposals': 'Öneriler',
   'steelSheet.dd.builtUp': 'Köşebent çiftleri öner',
   'steelSheet.dd.builtUpHint': 'Ailenin hiçbir tek köşebendi sağlamazsa, düğüm levhasıyla ayrılmış sırt sırta iki köşebent denenir. Bunun için köşebentlerin ara levhaları tanımlanmalıdır.',
@@ -1833,6 +1831,11 @@ const steelTr: Translations = {
   'steelSheet.bracing.other': 'Başka aralık ve burkulma boyları',
   'steelSheet.report.stale': 'Çelik tablosu güncel değil: raporun kontrollerini göstermesi için yeniden hesaplayın.',
   'steelSheet.missing.firstOrderHint': 'Momentler doğrusal analizden gelir ve basınç onları büyütür: CIRSOC 301 ve AISC 360 ikinci mertebe moment ister. Bir P-Δ analizi bu çubukları doğrular.',
+  'steelSheet.missing.count': '{n} tanımlanmadı',
+  'steelSheet.missing.badge': 'Eksik veri',
+  'steelSheet.missing.firstOrderShort': 'Birinci mertebe nedeniyle doğrulanacak {n} çubuk',
+  'steelSheet.proposal.noneSlender': 'Ailenin hiçbir profili narinliği sağlamıyor: KL/r = {klr}, sınır {limit} ({clause}). Daha kısa bir burkulma boyu bunu değiştirir (bir ara noktayı tutmak, çaprazları kesiştikleri yerde birleştirmek); ayrıca yalnız çekmeye çalışan bir çubuk, daha büyük atalet yarıçaplı bir aile (borular) veya ara levhaları tanımlanmış köşebent çiftleri.',
+  'steelSheet.proposal.noneStrength': 'Ailenin hiçbir profili belirleyici kontrolü sağlamıyor ({clause}). Başka bir aile, ara levhaları tanımlanmış köşebent çiftleri veya farklı bir geometri deneyin: daha fazla mesnet, daha kısa açıklık veya tutulmuş çubuk.',
 };
 
 export default withA360(steelTr, 'tr');
