@@ -1,16 +1,190 @@
 import type { PostBody } from '../../types';
 
 const body: PostBody = {
-  "title": "19 otwartych prac: udowodnione twierdzenia i prawdziwe zapisy trzęsień ziemi",
-  "excerpt": "Opublikowaliśmy 19 prac z mechaniki konstrukcji na licencji CC BY 4.0 wraz z 18 bibliotekami dowodów w Lean 4. Dziesięć to matematyka stosowana i weryfikacja formalna, dziewięć to inżynieria konstrukcji, sejsmiczna i geotechniczna. Co znalazł każdy nurt i czym nie są: narzędziem projektowym.",
+  "title": "Gdzie zawodzą reguły konstrukcyjne: 19 otwartych prac, dowody w Lean i 149 zapisów trzęsień ziemi",
+  "excerpt": "Przy 1,3 % mniej stali, rozłożonej według obwiedni Legendre’a, udział zniszczeń w górnej połowie 8-kondygnacyjnej ramy spada z 73,2 % do 3,4 %. Większe tarcie obniża standardowe oszacowanie dla kamiennego filara. 19 otwartych prac o tym, gdzie zawodzą reguły. Żadna nie jest narzędziem projektowym.",
   "blocks": [
     {
       "k": "p",
-      "t": "5 grudnia opublikowaliśmy wydanie v8.3.0 naszych badań z mechaniki konstrukcji: 19 rękopisów Federica Carrone, Bautisty Chesty i Diega Kingstona (FIUBA i Stabileo) wraz z dowodami, programami weryfikującymi i danymi. W Zenodo jest 20 rekordów, po jednym na każdą pracę oraz pełne archiwum, wszystkie w otwartym dostępie na licencji CC BY 4.0. Zenodo przechowuje pełną publiczną migawkę, a repozytorium Stabileo na GitHubie zawiera lustro wydania bez prywatnych plików wewnętrznych."
+      "t": "Weźmy wyidealizowaną 8-kondygnacyjną stalową ramę momentową, zwymiarowaną według rozkładu zastępczych sił poziomych z ASCE 7-22, i wstrząsajmy nią aż do zniszczenia 149 zarejestrowanymi ruchami podłoża. Przy tłumieniu modalnym o zniszczeniu decyduje najwyższa kondygnacja w 108 ze 149 zapisów. Teraz rozłóżmy projektową siłę poprzeczną według obwiedni Legendre’a, co daje 1,3 % mniej stali. Udział zniszczeń skupionych w górnej połowie spada z 73,2 % do 3,4 %, a intensywność zniszczenia rośnie o 24,4 %: aby przewrócić ramę, potrzeba silniejszych drgań."
+    },
+    {
+      "k": "p",
+      "t": "Weźmy filar z dwóch kamiennych bloków o suchej spoinie i zwiększmy tarcie między nimi. Większe tarcie może filar tylko wzmocnić. A jednak standardowe wypukłe dolne oszacowanie jego obciążenia niszczącego spada, co najmniej o 0,3685, dokładnie tam, gdzie współczynnik tarcia osiąga 1/√2."
+    },
+    {
+      "k": "p",
+      "t": "Postawmy obok siebie dwa identyczne budynki, oba o okresie 1,0 s. W teorii liniowej poruszają się zgodnie i nigdy się nie stykają. Zostawmy jeden sprężysty, drugi zaprojektujmy ze współczynnikiem redukcji nośności 6, tak aby się uplastycznił, a kombinacja pierwiastka z sumy kwadratów (SRSS) stosowana do odsuwania budynków zostaje przekroczona w 55,7 % do 63,1 % ze 149 zarejestrowanych ruchów podłoża, zależnie od modelu histerezy."
+    },
+    {
+      "k": "p",
+      "t": "Wyniki te pochodzą z wydania v8.3.0 naszych badań z mechaniki konstrukcji, opublikowanego 5 grudnia: 19 otwartych prac Federica Carrone, Bautisty Chesty i Diega Kingstona (FIUBA i Stabileo), na licencji CC BY 4.0, z 18 bibliotekami Lean 4, które budują się bez ani jednego sorry (62 618 wierszy, 1 603 udowodnione deklaracje), oraz, w samym głównym zestawie Pracy 04, 99 028 nieliniowymi próbami sejsmicznymi na 149 zarejestrowanych akcelerogramach. Dziesięć prac to matematyka stosowana i weryfikacja formalna (Nurt 1); dziewięć to inżynieria konstrukcji, sejsmiczna i geotechniczna (Nurt 2). Ten podział jest celowy. Samą symulację można zbyć jako przypadki, które akurat policzono, a samo twierdzenie jako wyidealizowany model. Razem twierdzenie mówi, gdzie reguła musi zawieść i o ile, a zarejestrowane ruchy podłoża mówią, jak często to się zdarza."
+    },
+    {
+      "k": "p",
+      "t": "W Zenodo jest 20 rekordów, po jednym na pracę i pełne archiwum, wszystkie w otwartym dostępie. Zenodo przechowuje pełny publiczny zrzut, a repozytorium Stabileo na GitHubie zawiera kopię wydania bez prywatnych plików wewnętrznych."
     },
     {
       "k": "note",
       "t": "Badania, nie narzędzie projektowe. To preprinty: żaden nie przeszedł jeszcze recenzji w czasopiśmie, a wymienione niżej czasopisma są celami, nie przyjęciami. Nic w nich nie zmienia sposobu, w jaki Stabileo oblicza wynik projektowy."
+    },
+    {
+      "k": "h",
+      "t": "Mniej stali, brak zniszczeń najwyższej kondygnacji i błąd w OpenSees"
+    },
+    {
+      "k": "p",
+      "t": "Wyidealizowane płaskie stalowe ramy momentowe bez wypełnienia, zwymiarowane według rozkładu zastępczych sił poziomych z ASCE 7-22, mają skłonność do zniszczenia na górnych kondygnacjach. W 8-kondygnacyjnym archetypie z tłumieniem modalnym 73,2 % zniszczeń skupia się w górnej połowie, a sama najwyższa kondygnacja decyduje w 108 ze 149 zapisów. Praca 04 wyjaśnia dlaczego, za pomocą kawałka klasycznej matematyki."
+    },
+    {
+      "k": "p",
+      "t": "Jeśli zamodelować ramę jako kontinuum ścinane, którego sztywność maleje z wysokością jak parabola, jej postacie drgań okazują się nieparzystymi wielomianami Legendre’a. Ku dachowi druga i trzecia postać mają 4 i 8 razy większą dźwignię kondygnacyjnej siły poprzecznej niż pierwsza. To daje wzmocnienie górnych kondygnacji w postaci zamkniętej i obwiednię, według której można je zwymiarować. W 8-kondygnacyjnej ramie z tłumieniem modalnym rozłożenie siły poprzecznej według tej obwiedni zmniejsza skupienie zniszczeń w górnej połowie z 73,2 % do 3,4 %, przy 1,3 % mniej stali i intensywności zniszczenia wyższej o 24,4 %."
+    },
+    {
+      "k": "img",
+      "base": "blog/papers-legendre-collapse",
+      "w": 1600,
+      "h": 494,
+      "alt": "Trzyczęściowy rysunek z Pracy 04: postacie Legendre’a, które przy dachu dochodzą do 4 i 8 razy większej dźwigni niż pierwsza postać, wykres słupkowy, na którym zniszczenia 8. kondygnacji spadają ze 108 ze 149 do zera, oraz przyrosty nośności ram od 4 do 20 kondygnacji.",
+      "caption": "Praca 04. (a) Dźwignia przy dachu dla nieparzystych wielomianów Legendre’a: postacie 2 i 3 osiągają przy dachu 4× i 8× dźwignię kondygnacyjnej siły poprzecznej pierwszej postaci. (b) Kondygnacja decydująca o zniszczeniu w 8-kondygnacyjnej ramie z tłumieniem modalnym, 149 zapisów: rozkład ASCE 7-22 umieszcza 108 na 8. kondygnacji; obie obwiednie Legendre’a, ta z 1,3 % mniej stali i ta, która stal dodaje, nie umieszczają tam żadnego. (c) Przyrosty nośności od 4 do 20 kondygnacji, z 95 % przedziałami ufności."
+    },
+    {
+      "k": "quote",
+      "t": "Stali nie trzeba było dokładać. Trzeba ją było przesunąć."
+    },
+    {
+      "k": "p",
+      "t": "Obwiednia górnych kondygnacji usuwa decydujące zniszczenia najwyższej kondygnacji (0 ze 149) od 8 do 20 kondygnacji. Wyraźnie wygrywa z rozkładem Chao–Goel–Lee przy 8 i 12 kondygnacjach; przy 20 porównanie pozostaje nierozstrzygnięte. A są to modele badawcze, nie projekty: archetypy pomijają minimalną siłę poprzeczną w podstawie z ASCE 7-22, a każdy 20-kondygnacyjny archetyp przekracza graniczny współczynnik stateczności."
+    },
+    {
+      "k": "p",
+      "t": "Te przyrostowe analizy dynamiczne działają na własnym nieliniowym solverze dynamicznym Stabileo, z faktoryzacją pasmową i aktualizacjami Woodbury’ego, dlatego sprawdzono go z niezależnym solverem, OpenSeesPy 3.8.0. Zgodność uzyskano w 47 z 48 przypadków wzorcowych. Rozbieżność w zestawie weryfikacyjnym zwykle oznacza błąd w weryfikowanym kodzie. Tym razem nie: przyczyna tkwiła w samym OpenSees. IMKBilin::revertToLastCommit() nie przywraca sztywności stycznej, a szczytowy wskaźnik przemieszczenia międzykondygnacyjnego czwartej kondygnacji ramy kontrolnej zmienia się z 7,72 % na 10,03 %. Opisaliśmy to jako zgłoszenie błędu dla OpenSees."
+    },
+    {
+      "k": "ext",
+      "href": "https://github.com/lambdaclass/stabileo/blob/main/research/papers/docs/errata/OPENSEES-3.8.0-IMKBilin-rollback-bug-report.md",
+      "label": "Zgłoszenie błędu IMKBilin w OpenSees 3.8.0",
+      "t": "Błąd, sposób jego odtworzenia i ramy A/B, które go ujawniają:"
+    },
+    {
+      "k": "p",
+      "t": "Praca 03 kwestionuje granicę, którą modele ram przyjmują za oczywistą: sztywną podstawę. Przy drganiach o ograniczonej energii przejście do sztywnej podstawy jest granicą osobliwą. Energia potrzebna do osiągnięcia danego przemieszczenia skacze co najmniej o stosunek mas, a przewidywany mechanizm zniszczenia może się odwrócić."
+    },
+    {
+      "k": "h",
+      "t": "Pierwsze uplastycznienie uruchamia zegar zniszczenia"
+    },
+    {
+      "k": "p",
+      "t": "Grawitacja osłabia ramę tym bardziej, im bardziej się ona przechyla: to efekt P-Δ. Praca 01 sprowadza problem do jednego sprężysto-plastycznego oscylatora destabilizowanego grawitacją i pobudza go słabym białym szumem. Każde wyjście poza granicę plastyczności zostawia plastyczne przesunięcie, które grawitacja utrzymuje, więc położenie równowagi się przesuwa, a następne wychylenie zaczyna się dalej: to zapadka. Praca dowodzi, że dopóki wzmocnienie pozostaje poniżej grawitacyjnego stosunku sztywności (α < θ), średnie czasy do pierwszego uplastycznienia, do wejścia w basen utraty stateczności i do osiągnięcia przemieszczenia niszczącego mają jeden wspólny wykładnik Freidlina–Wentzella, S = c(1 − θ)·Fy·qy."
+    },
+    {
+      "k": "quote",
+      "t": "W skali wykładniczej, która rządzi zdarzeniami rzadkimi, dojście do pierwszego uplastycznienia kosztuje tyle samo co dojście do zniszczenia."
+    },
+    {
+      "k": "p",
+      "t": "Każda deterministyczna droga do zniszczenia kosztuje ściśle więcej, co najmniej pięć razy więcej przy θ = 0,2 bez wzmocnienia. A gdy wzmocnienie kinematyczne osiąga grawitacyjny stosunek sztywności, funkcja tempa skacze: to przejście fazowe, z własnym skalowaniem."
+    },
+    {
+      "k": "img",
+      "base": "blog/papers-first-yield-ratchet",
+      "w": 1600,
+      "h": 719,
+      "alt": "Dwuczęściowy rysunek z Pracy 01: dwuliniowy wykres siła–przemieszczenie P-Δ, który mięknie po uplastycznieniu, oraz przebieg czasowy, w którym przemieszczenie i pamięć plastyczna rosną skokowo od pierwszego uplastycznienia do zniszczenia.",
+      "caption": "Praca 01. (a) Dwuliniowa histereza P-Δ: po przekroczeniu granicy plastyczności siła przywracająca mięknie w stronę utraty stateczności pod grawitacją, a każde plastyczne wychylenie przesuwa gałąź sprężystą i jej położenie równowagi. (b) Przykładowa trajektoria przy słabym szumie: pierwsze uplastycznienie, wejście w basen utraty stateczności i zniszczenie, z pamięcią plastyczną rosnącą skokowo jak zapadka."
+    },
+    {
+      "k": "p",
+      "t": "Ta sama praca pokazuje, że w dwukondygnacyjnych ramach podwójnych jedna liczba redystrybucji rozstrzyga, który z dwóch mechanizmów zniszczenia wystąpi. Praca 09 zamienia wykładniki na prawdopodobieństwa: nieasymptotyczne oszacowanie prawdopodobieństwa zniszczenia powyżej deterministycznej bariery energetycznej, zbudowane z miar gaussowskich biblioteki Mathlib."
+    },
+    {
+      "k": "p",
+      "t": "Praca 14 dotyczy innego rzadkiego zdarzenia: belki spoczywającej na podkładkach rozdzielonych losowymi szczelinami. Belka wyboczy się przy obciążeniu wyznaczonym przez jedną najdłuższą szczelinę, gdy każdą szczelinę skoryguje się o podatność jej sąsiadów. Dowód przechodzi przez symplektyczne macierze przejścia 4×4 i macierzową rekurencję Riccatiego, a scentrowana długość wyboczeniowa podlega prawu wartości ekstremalnych Gumbela przesuniętemu o tę podatność."
+    },
+    {
+      "k": "h",
+      "t": "Gdy „po bezpiecznej stronie” działa odwrotnie: tarcie, grunt, kołysanie i izolatory"
+    },
+    {
+      "k": "p",
+      "t": "Wróćmy do kamiennego filara. Prace 10 i 11 badają niestowarzyszoną analizę nośności granicznej z tarciem, tę, która rządzi murem na sucho, gruntem i skałą. Dla filara z dwóch bloków standardowe wypukłe dolne oszacowanie spada co najmniej o 0,3685 dokładnie tam, gdzie tarcie osiąga 1/√2, choć większe tarcie może filar tylko wzmocnić. Przyczyną jest nieobciążony kontakt, który pozwala na rozdzielony poślizg bez kosztu. Lokalny warunek znaku go usuwa, a dokładne certyfikaty wymierne dają dolne oszacowania od początku do końca."
+    },
+    {
+      "k": "img",
+      "base": "blog/papers-friction-pier",
+      "w": 1600,
+      "h": 826,
+      "alt": "Dwuczęściowy rysunek z Pracy 10: filar z dwóch kamiennych bloków pod obciążeniem poziomym oraz wykres obciążenia niszczącego w funkcji tarcia, na którym standardowe dolne oszacowanie gwałtownie spada przy współczynniku tarcia 1/√2.",
+      "caption": "Praca 10. (a) Filar z przyporą z dwóch bloków. (b) Mnożnik obciążenia niszczącego w funkcji tarcia: poprawione oszacowanie podąża za wartością dokładną, bazowe oszacowanie wypukłe spada nieciągle przy μ = 1/√2, a oszacowanie stowarzyszone wychodzi w strefę niebezpieczną. Zielone punkty to dokładne certyfikaty wymierne sprawdzone w Lean."
+    },
+    {
+      "k": "p",
+      "t": "Dla gruntu i skały redukcja Davisa z 1968 roku okazuje się niebezpieczna w całym zakresie kątów dylatancji. Na odtwarzalnym zespole bloków przeszacowuje rzeczywiste obciążenie niszczące o 9,1 % i 16,24 % przy dwóch z nich, podczas gdy plastyczność stowarzyszona przeszacowuje je o 24,3 %."
+    },
+    {
+      "k": "quote",
+      "t": "„Po bezpiecznej stronie” to twierdzenie z zakresem. Te prace znajdują, gdzie ten zakres się kończy."
+    },
+    {
+      "k": "p",
+      "t": "Prace 06 i 07 szukają najmniejszej energii ruchu podłoża, mierzonej intensywnością Ariasa, która przewraca smukły kołyszący się blok lub doprowadza izolator wahadłowy cierny do zadanego przemieszczenia, spośród wszystkich możliwych wymuszeń. Dla bloku infimum wynosi dokładnie 2 w jednostkach znormalizowanych dla współczynnika restytucji 0 < r ≤ 1/2 i można się do niego zbliżyć przewróceniem w skończonym czasie, a pojedyncze uderzenie wypada lepiej dla każdego r powyżej 1/2: to przejście fazowe."
+    },
+    {
+      "k": "p",
+      "t": "Dla izolatora optymalna liczba zmian kierunku rośnie przez nieskończoną kaskadę przejść pierwszego rzędu w miarę spadku tarcia. Monotoniczne pchanie jest optymalne powyżej μ = 0,37315…, a gdy znormalizowane tarcie dąży do zera, minimum zbliża się do 16μ/π, dwukrotności przewidywania zastępczego liniowego (Den Hartog). Praca 05 formułuje prawo ogólne: w granicy słabej dyssypacji zastępcza linearyzacja myli się co do energii potrzebnej do zniszczenia dokładnie o czynnik 2/(α + 1) dla tłumików o wykładniku prędkości α. Jest po bezpiecznej stronie dla tarcia Coulomba i podliniowych tłumików płynowych, dokładna tylko dla liniowego tłumienia wiskotycznego i po niebezpiecznej stronie dla oporu nadliniowego."
+    },
+    {
+      "k": "h",
+      "t": "Dwa budynki obok siebie i cena braku ostrzeżenia"
+    },
+    {
+      "k": "p",
+      "t": "Tu oba nurty się zazębiają. Praca 17 pyta, jak daleko od siebie mogą się przemieścić dwa liniowe oscylatory przy jednym spektrum odpowiedzi, a to pytanie stoi za przepisami o odstępach między budynkami w ASCE 7-22 §12.12.2 i EN 1998-1 §4.4.2.7. To problem miary minimalnej na miarach Radona, rozwiązany dokładnie. W granicy wolno zmiennej obwiedni ma postać zamkniętą w dwóch reżimach, z jawnym punktem, w którym reguła SRSS zostaje przekroczona, a ekstremum przy równych promieniach wynosi √2 razy graniczna reguła różnicy spektralnej."
+    },
+    {
+      "k": "p",
+      "t": "Praca 19 wprowadza do tej samej pary asymetrię uplastycznienia. Dwa identyczne liniowe budynki nigdy się nie zderzają, a gdy się różnią, Praca 17 daje dla SRSS strefę bezpieczną; asymetria uplastycznienia niszczy to znoszenie się. Praca dowodzi pięciu dokładnych twierdzeń i sprawdza je na czterech modelach histerezy: uniwersalne oszacowanie operatora play zachodzi z 0 naruszeń w 2 384 parach zapis–konfiguracja i z 0 w 1 043 w drugim badaniu. Gdy jeden budynek jest sprężysty, a drugi zaprojektowany ze współczynnikiem redukcji nośności 6, oba o okresie 1,0 s, SRSS osiągniętych szczytów zostaje przekroczona w 55,7 % do 63,1 % zapisów, zależnie od modelu. Zastępcza liniowa DDC zawsze leży poniżej SRSS, a 1 341 przebiegów OpenSeesPy potwierdza ten trend."
+    },
+    {
+      "k": "quote",
+      "t": "Teoria liniowa mówi, że bliźniaki poruszają się zgodnie. Niech jeden się uplastyczni, a reguła odstępu zostaje przekroczona w większości zapisów."
+    },
+    {
+      "k": "p",
+      "t": "Praca 16 wycenia samo ostrzeżenie: ile kosztuje izolator o ograniczonym skoku zobaczenie ruchu podłoża z opóźnieniem. Istnieje ostry skok, poniżej którego wysiłek sterowania w najgorszym przypadku rośnie jak 1/δ. Na kontinuum impulsów rozważanym w pracy stała wynosi dokładnie v²/4, dwa razy tyle co dla dwóch impulsów skrajnych. Bez podglądu i przy skoku 0,25 m dokładny certyfikat wymierny pokazuje, że koszt jest co najmniej o 19,80 % wyższy niż dla skrajnej pary czysto bezwładnościowej. Na 83 zarejestrowanych ruchach podłoża wyłączonych z projektowania 2-sekundowy podgląd zmniejsza stosunek wysiłku z około 8,6 do około 1,5; ta ostatnia liczba jest numeryczna i warunkowa, nie jest twierdzeniem."
+    },
+    {
+      "k": "h",
+      "t": "Komputer, który sprawdza dowód: siatki, kratownice, cięgna i czujniki"
+    },
+    {
+      "k": "p",
+      "t": "Praca 08 nie wymaga od nikogo zaufania do solvera elementów skończonych. Niezaufany solver dla trójwymiarowej sprężystości z kwadratowymi czworościanami buduje zrównoważone naprężenia na podziałach Alfelda, z każdą resztą równowagi równą dokładnie zeru w liczbach wymiernych, a sprawdzarka udowodniona w Lean 4 je przyjmuje albo odrzuca. Odtwarza do 50 400 podczworościanów (245 889 stopni swobody) w 33,9 s, a w narożu Fichery adaptacyjne zagęszczanie obniżyło certyfikowane oszacowanie błędu względnego z 51,39 % do 21,38 %."
+    },
+    {
+      "k": "p",
+      "t": "Praca 12 zajmuje się kratownicami o minimalnym ciężarze, gdy uwzględni się wyboczenie Eulera. Oczywisty skrót, przeskalowanie plastycznego rozwiązania Michella, daje projekty nawet o 39,7 % cięższe niż certyfikowane projekty dopuszczalne. Optymalność globalną certyfikują rozgałęzione drzewa Positivstellensatz, a w kratownicach sprężystych optimum leży na zdegenerowanej gałęzi oderwanej od wnętrza przestrzeni projektowej."
+    },
+    {
+      "k": "p",
+      "t": "Praca 13 sprawdza superstateczność Connelly’ego tensegracji w dokładnej arytmetyce wymiernej, z oszacowaniami przeskoku dla pary cięgien, które się luzują. Praca 15 pyta, co mogą certyfikować pomiary drgań. Dla sprężysto-idealnie plastycznego budynku ścinanego pełny zbiór częstotliwości własnych nie wyznacza plastycznego obciążenia niszczącego, a praca dokładnie ogranicza tę niejednoznaczność. Pełne dane modalne zmierzone na pierwszej i najwyższej kondygnacji wyznaczają wszystkie stosunki sztywności i mas z dokładnością do skali, bez założeń wstępnych o masach. Ciągłe układy czujników przy podstawie lub przy dachu mają dokładne progi, w liczbie oprzyrządowanych kondygnacji, przy których odtworzenie sztywności przechodzi z możliwego w niemożliwe, przy znanych masach: masach oprzyrządowanych kondygnacji i całkowitej masie powyżej układu dla układu przy podstawie, masach oprzyrządowanych kondygnacji przy dachu dla układu przy dachu. Przy dwóch zmierzonych postaciach i znanych masach obciążenie niszczące można certyfikować pod podanym warunkiem nawet wtedy, gdy sztywności górnych kondygnacji nie da się odtworzyć. Kilka przypadków rozstrzygają przedziałowe dowody Krawczyka prowadzone do 55 cyfr."
+    },
+    {
+      "k": "p",
+      "t": "Praca 02 pyta, kiedy dynamiczna granica sztywno-plastyczna komutuje z minimalizacją energii w tłumionym pręcie ścinanym. Znajduje punkt trójkrytyczny w pobliżu α = 0,3873 i lukę promieniowania, która łamie komutację, udowodnione dla zredukowanego stacjonarnego modelu kontaktu; odpowiedni wynik dla równania różniczkowego cząstkowego kontinuum pozostaje otwarty. Praca 18, o dolnych oszacowaniach energii dla dwuosiowego uplastycznienia i skręcania tarczy, jest wczesnym roboczym preprintem: nie przeszła jeszcze naszego wewnętrznego ślepego audytu, a jej wyniki należy czytać jako szkic."
+    },
+    {
+      "k": "h",
+      "t": "Dwa nurty w skrócie"
+    },
+    {
+      "k": "p",
+      "t": "Nurt 1 formułuje twierdzenia i ich dowodzi narzędziami analizy stosowanej: wielkich odchyleń, sterowania minimaksowego, dualności miar Radona, symplektycznych macierzy przejścia i odwrotnej teorii spektralnej. Wybrane twierdzenia skończenie wymiarowe, przypięte w bibliotece Lean każdej pracy (algebra, macierze, nierówności energetyczne i świadkowie wymierni), są ponownie udowadniane w Lean 4, więc komputer sprawdza każdy ich krok. Liczby bez postaci zamkniętej są zamykane arytmetyką przedziałową z kierunkowym zaokrąglaniem albo liczone dokładnie w arytmetyce wymiernej. Większość celuje w czasopisma SIAM (SIAP, SICON), JMPS, CMAME i Structural and Multidisciplinary Optimization."
+    },
+    {
+      "k": "p",
+      "t": "Nurt 2 zaczyna od konstrukcji i reguły, której używają inżynierowie. Modele są nieliniowe: przeguby plastyczne, kontakt, tarcie suche, kołysanie, płynięcie niestowarzyszone. Ruchy podłoża są zarejestrowane, nie syntetyczne: Prace 04 i 19 używają 149 zapisów z 21 trzęsień ziemi z lat 1999–2023 i obie są sprawdzone z OpenSeesPy 3.8.0, a Prace 10 i 11 opierają się na dokładnych certyfikatach wymiernych i świadkach zniszczenia. Badane reguły są wymienione punkt po punkcie (ASCE 7-22, Eurokod 8, SRSS, DDC Kasaiego, zastępcza linearyzacja, redukcja Davisa), a gdy któraś zawodzi, praca mówi gdzie i o ile. Większość celuje w Earthquake Engineering and Structural Dynamics (EESD), International Journal of Solids and Structures, Computers and Geotechnics i Engineering Structures."
     },
     {
       "k": "table",
@@ -83,191 +257,148 @@ const body: PostBody = {
       ]
     },
     {
-      "k": "h",
-      "t": "Dwa rodzaje prac"
-    },
-    {
-      "k": "p",
-      "t": "19 prac dzieli się nie według tematu, lecz według tego, co twierdzą i jak to twierdzenie się sprawdza. Dziesięć to matematyka stosowana: pytają, co jest ściśle prawdziwe dla modelu mechanicznego, i odpowiadają twierdzeniem, ostrą stałą oraz, dla wybranych stwierdzeń skończenie wymiarowych, dowodem sprawdzanym przez komputer. Większość powstała z myślą o czasopismach SIAM (SIAP, SICON), JMPS, CMAME i Structural and Multidisciplinary Optimization. Dziewięć to inżynieria: pytają, co dzieje się z ramami, izolatorami, murem i gruntem przy zarejestrowanych trzęsieniach ziemi lub rzeczywistych obciążeniach, i gdzie zawodzą reguły praktyki. Odpowiadają symulacją nieliniową na zarejestrowanych ruchach podłoża, ścisłymi certyfikatami, niezależnym drugim solverem tam, gdzie ma to zastosowanie, oraz samymi przepisami norm. Większość powstała z myślą o Earthquake Engineering and Structural Dynamics (EESD), International Journal of Solids and Structures, Computers and Geotechnics i Engineering Structures."
-    },
-    {
-      "k": "p",
-      "t": "Trzęsienia ziemi pojawiają się w obu nurtach i właśnie o to chodzi w tym podziale. Praca 17 dowodzi, jak daleko od siebie mogą się przemieścić dwa liniowe budynki przy wspólnym spektrum odpowiedzi; praca 19 przenosi to samo pytanie na budynki uplastyczniające się i 149 zarejestrowanych ruchów podłoża, i znajduje miejsce, w którym odpowiedź liniowa przestaje obowiązywać."
-    },
-    {
-      "k": "h",
-      "t": "Nurt 1: co jest ściśle prawdziwe"
-    },
-    {
-      "k": "p",
-      "t": "Praca z nurtu 1 formułuje twierdzenie i je dowodzi. Narzędzia pochodzą z analizy stosowanej: duże odchylenia, sterowanie minimaksowe, dualność miar Radona, symplektyczne macierze przeniesienia i odwrotna teoria spektralna. Wybrane stwierdzenia skończenie wymiarowe, przypięte w bibliotece Lean każdej pracy (algebra, macierze, nierówności energetyczne i świadkowie wymierni), są dowodzone ponownie w Lean 4, więc komputer sprawdza każdy ich krok. Liczby, których nie da się zapisać w postaci zamkniętej, ujmuje się w przedziały arytmetyką przedziałową z kierunkowym zaokrąglaniem albo oblicza ściśle w arytmetyce wymiernej. Każda praca mówi, które stwierdzenia sprawdziła maszyna, a które udowodniono ręcznie."
-    },
-    {
       "k": "table",
-      "caption": "Nurt 1: matematyka stosowana, sterowanie optymalne i weryfikacja formalna.",
+      "caption": "Nurt 1: matematyka stosowana, sterowanie optymalne i weryfikacja formalna. Każdy DOI otwiera się w doi.org.",
       "head": [
         "Praca",
         "Pytanie",
-        "Docelowe czasopismo"
+        "Docelowe czasopismo",
+        "DOI"
       ],
       "rows": [
         [
           "01",
           "Kiedy obciążony grawitacją oscylator sprężysto-plastyczny zawala się przy słabym losowym wstrząsie?",
-          "JMPS / SIAP"
+          "JMPS / SIAP",
+          "10.5281/zenodo.24876304"
         ],
         [
           "02",
           "Czy minimalizacja energii wymuszenia komutuje z granicą sztywno-plastyczną w tłumionym pręcie ścinanym?",
-          "IJSS / JMPS"
+          "IJSS / JMPS",
+          "10.5281/zenodo.24876314"
         ],
         [
           "08",
           "Czy oszacowania błędu dla elementów skończonych 3D można certyfikować ściśle, sprawdzarką sprawdzoną maszynowo?",
-          "CMAME"
+          "CMAME",
+          "10.5281/zenodo.24876344"
         ],
         [
           "09",
           "Co można udowodnić o prawdopodobieństwie zawalenia powyżej deterministycznej bariery energetycznej?",
-          "Structural Safety"
+          "Structural Safety",
+          "10.5281/zenodo.24876348"
         ],
         [
           "12",
           "Czy kratownica o minimalnym ciężarze z wyboczeniem Eulera jest globalnie optymalna i czy można to certyfikować?",
-          "SMO"
+          "SMO",
+          "10.5281/zenodo.24876358"
         ],
         [
           "13",
           "Czy tensegracja jest superstabilna i jak daleko może odskoczyć luzująca się para lin?",
-          "IJSS / JSV"
+          "IJSS / JSV",
+          "10.5281/zenodo.24876360"
         ],
         [
           "14",
           "Jak ulega wyboczeniu element na podporach rozmieszczonych losowo?",
-          "SIAP"
+          "SIAP",
+          "10.5281/zenodo.24876362"
         ],
         [
           "15",
           "Co pełne widmo drgań może certyfikować o nośności statycznej?",
-          "SIAP"
+          "SIAP",
+          "10.5281/zenodo.24876365"
         ],
         [
           "16",
           "Ile kosztuje izolator o ograniczonym skoku brak podglądu trzęsienia ziemi?",
-          "SICON"
+          "SICON",
+          "10.5281/zenodo.24876369"
         ],
         [
           "17",
           "Jak daleko od siebie mogą się przemieścić dwa liniowe budynki przy wspólnym spektrum odpowiedzi?",
-          "SIAP"
+          "SIAP",
+          "10.5281/zenodo.24876375"
         ]
       ]
     },
     {
-      "k": "ul",
-      "items": [
-        "Praca 01: w oscylatorze sprężysto-plastycznym zdestabilizowanym przez grawitację (P-Δ) i wzbudzanym słabym szumem białym pierwsze uplastycznienie uruchamia zegar zawalenia. Średnie czasy do pierwszego uplastycznienia, do wejścia w basen niekontrolowanego narastania i do osiągnięcia przemieszczenia zawalenia mają jeden wspólny wykładnik Freidlina–Wentzella, S = c(1 − θ)·Fy·qy, dopóki wzmocnienie pozostaje poniżej współczynnika sztywności grawitacyjnej (α < θ). Każda deterministyczna ścieżka do zawalenia kosztuje ściśle więcej, co najmniej pięciokrotnie więcej przy θ = 0,2 bez wzmocnienia. Gdy wzmocnienie kinematyczne osiąga współczynnik sztywności grawitacyjnej, funkcja tempa skacze: to przejście fazowe z własnym skalowaniem. W dwukondygnacyjnych ramach podwójnych jedna liczba redystrybucji rozstrzyga, który z dwóch mechanizmów zawalenia wystąpi.",
-        "Praca 14: belka oparta na podkładkach oddzielonych losowymi przerwami ulega wyboczeniu przy obciążeniu wyznaczonym przez jej jedną najdłuższą przerwę, po skorygowaniu każdej przerwy o podatność sąsiednich. Dowód przechodzi przez symplektyczne macierze przeniesienia 4×4 i macierzową rekurencję Riccatiego, a scentrowana długość wyboczeniowa podlega rozkładowi wartości ekstremalnych Gumbela przesuniętemu o tę podatność.",
-        "Praca 15: w budynku ścinanym sprężysto-idealnie plastycznym pełny zbiór częstotliwości własnych nie wyznacza obciążenia zawalenia plastycznego, a praca ściśle ogranicza tę niejednoznaczność. Pełne dane modalne zmierzone na pierwszej i najwyższej kondygnacji wyznaczają natomiast każdy stosunek sztywności i mas z dokładnością do skali, bez założeń a priori o masach. Ciągłe układy czujników przy podstawie lub na dachu mają ścisłe progi, liczone w liczbie oprzyrządowanych kondygnacji, przy których odtworzenie sztywności przechodzi z możliwego w niemożliwe, przy znanych masach: masach oprzyrządowanych i całkowitej masie nad układem dla układu przy podstawie, oprzyrządowanych masach dachowych dla układu na dachu. Przy dwóch zmierzonych postaciach i znanych masach obciążenie zawalenia można certyfikować pod podanym warunkiem nawet wtedy, gdy sztywności górnych kondygnacji nie da się odtworzyć. Kilka przypadków rozstrzygnięto dowodami przedziałowymi Krawczyka prowadzonymi do 55 cyfr.",
-        "Praca 16: ścisła minimaksowa cena braku podglądu w izolatorze o ograniczonym skoku. Gdy ruch podłoża jest widoczny z opóźnieniem, istnieje ostry skok, poniżej którego wysiłek sterowania w najgorszym przypadku rośnie jak 1/δ. Dla kontinuum impulsów rozważanego w pracy stała wynosi dokładnie v²/4, dwa razy więcej niż dla dwóch impulsów skrajnych. Bez podglądu i przy skoku 0,25 m ścisły certyfikat wymierny pokazuje, że koszt jest co najmniej o 19,80% wyższy niż dla skrajnej pary czysto bezwładnościowej. Na 83 zarejestrowanych ruchach podłoża wyłączonych z projektowania podgląd 2 sekund obniża stosunek wysiłku z około 8,6 do około 1,5; ta ostatnia wartość jest numeryczna i warunkowa.",
-        "Praca 17: największe przemieszczenie względne dwóch oscylatorów liniowych przy jednym spektrum odpowiedzi to zagadnienie miary minimalnej na miarach Radona, rozwiązane ściśle. W granicy wolnej obwiedni ma ono postać zamkniętą w dwóch reżimach, z jawnym punktem, w którym reguła pierwiastka z sumy kwadratów (SRSS) zostaje przekroczona, a ekstremum przy równych promieniach wynosi √2 razy graniczną regułę różnicy spektralnej. Przepisy o odstępach między budynkami w ASCE 7-22 §12.12.2 i EN 1998-1 §4.4.2.7 to właśnie to pytanie.",
-        "Praca 08: gwarantowane oszacowania błędu dla sprężystości na kwadratowych czworościanach 3D, obliczone ściśle. Niezaufany solver buduje zrównoważone naprężenia na podziałach Alfelda, przy czym każde residuum równowagi jest dokładnie zerowe nad liczbami wymiernymi; sprawdzarka udowodniona w Lean 4 je przyjmuje albo odrzuca. Odtwarza do 50 400 podczworościanów (245 889 stopni swobody) w 33,9 s, a w narożu Fichery adaptacyjne zagęszczanie obniżyło certyfikowane oszacowanie błędu względnego z 51,39% do 21,38%.",
-        "Praca 12: kratownice o minimalnym ciężarze po uwzględnieniu wyboczenia Eulera. Projekty przeskalowane z plastycznego rozwiązania Michella są nawet o 39,7% cięższe od certyfikowanych projektów dopuszczalnych. Optymalność globalną certyfikuje się rozgałęzionymi drzewami Positivstellensatz, a w kratownicach sprężystych optimum leży na zdegenerowanej gałęzi oderwanej od wnętrza przestrzeni projektowej.",
-        "Prace 02, 09 i 13: kiedy dynamiczna granica sztywno-plastyczna komutuje z minimalizacją energii w tłumionym pręcie ścinanym, z punktem trójkrytycznym w pobliżu α = 0,3873 i luką radiacyjną, która łamie komutację, udowodnione dla zredukowanego stacjonarnego modelu kontaktu, podczas gdy odpowiedni wynik dla równania różniczkowego cząstkowego kontinuum pozostaje otwarty (02); nieasymptotyczne ograniczenie prawdopodobieństwa zawalenia powyżej deterministycznej bariery energetycznej, zbudowane z miar gaussowskich Mathlib (09); oraz superstabilność Connelly’ego tensegracji sprawdzona w ścisłej arytmetyce wymiernej, z ograniczeniami odskoku dla pary lin, która się luzuje (13)."
-      ]
-    },
-    {
-      "k": "h",
-      "t": "Nurt 2: co się dzieje przy prawdziwych trzęsieniach ziemi"
-    },
-    {
-      "k": "p",
-      "t": "Praca z nurtu 2 wychodzi od konstrukcji i reguły, której używają inżynierowie. Modele są nieliniowe: przeguby plastyczne, kontakt, tarcie suche, kołysanie, płynięcie niestowarzyszone. Ruchy podłoża są zarejestrowane, nie syntetyczne: prace 04 i 19 wykorzystują 149 zapisów z 21 trzęsień ziemi z lat 1999–2023. Prace 04 i 19 sprawdzono z niezależnym solverem, OpenSeesPy 3.8.0, a przyrostowe analizy dynamiczne pracy 04 działają na własnym nieliniowym solverze Stabileo, z faktoryzacją pasmową i aktualizacjami Woodbury’ego. Prace 10 i 11 opierają się zamiast tego na ścisłych certyfikatach wymiernych i świadkach zawalenia. Testowane reguły są nazwane przepis po przepisie: ASCE 7-22, Eurokod 8, SRSS, DDC Kasaia, linearyzacja równoważna, redukcja Davisa. Gdy reguła zawodzi, praca mówi, gdzie i o ile."
-    },
-    {
       "k": "table",
-      "caption": "Nurt 2: inżynieria konstrukcji, sejsmiczna i geotechniczna.",
+      "caption": "Nurt 2: inżynieria konstrukcji, sejsmiczna i geotechniczna oraz pełne archiwum wydania v8.3.0. Każdy DOI otwiera się w doi.org.",
       "head": [
         "Praca",
         "Pytanie",
-        "Docelowe czasopismo"
+        "Docelowe czasopismo",
+        "DOI"
       ],
       "rows": [
         [
           "03",
           "Czy granica sztywności od sprężystej do sztywnej jest regularna, gdy energia wstrząsu jest ograniczona?",
-          "IJSS / JMPS"
+          "IJSS / JMPS",
+          "10.5281/zenodo.24876316"
         ],
         [
           "04",
           "Czy obwiednia sił poprzecznych może powstrzymać lokalizację zawalenia w górnych kondygnacjach stalowych ram momentowych?",
-          "EESD / Engineering Structures"
+          "EESD / Engineering Structures",
+          "10.5281/zenodo.24876324"
         ],
         [
           "05",
           "Kiedy linearyzacja równoważna źle ocenia energię sejsmiczną potrzebną do zniszczenia?",
-          "EESD / Earthquake Spectra"
+          "EESD / Earthquake Spectra",
+          "10.5281/zenodo.24876333"
         ],
         [
           "06",
           "Jaka jest najmniejsza intensywność Ariasa, która przewraca kołyszący się blok?",
-          "EESD / PRSA"
+          "EESD / PRSA",
+          "10.5281/zenodo.24876337"
         ],
         [
           "07",
           "Jaka jest najmniejsza intensywność Ariasa, która doprowadza izolator wahadłowo-cierny do zadanego przemieszczenia?",
-          "EESD / SIAP"
+          "EESD / SIAP",
+          "10.5281/zenodo.24876341"
         ],
         [
           "10",
           "Dlaczego bezpieczne dolne oszacowanie dla muru na sucho spada, gdy rośnie tarcie, i jak to naprawić?",
-          "IJSS / CMAME"
+          "IJSS / CMAME",
+          "10.5281/zenodo.24876353"
         ],
         [
           "11",
           "Kiedy stowarzyszona redukcja Davisa dla gruntu i skały jest niebezpieczna?",
-          "Computers and Geotechnics"
+          "Computers and Geotechnics",
+          "10.5281/zenodo.24876355"
         ],
         [
           "18",
           "Energetyczne oszacowania dolne dla uplastycznienia dwuosiowego i skręcania przepony (preprint roboczy)",
-          "Engineering Structures"
+          "Engineering Structures",
+          "10.5281/zenodo.24876377"
         ],
         [
           "19",
           "Czy asymetria uplastycznienia łamie reguły odstępów dla sąsiednich budynków?",
-          "EESD"
+          "EESD",
+          "10.5281/zenodo.24876385"
+        ],
+        [
+          "Pełne archiwum",
+          "Pełny publiczny zrzut: rękopisy i ich źródła, biblioteki Lean i skrypty weryfikacyjne",
+          "—",
+          "10.5281/zenodo.24876554"
         ]
       ]
-    },
-    {
-      "k": "ul",
-      "items": [
-        "Praca 04: wyidealizowane płaskie stalowe ramy momentowe bez wypełnień, zwymiarowane według rozkładu równoważnych sił poziomych ASCE 7-22, mają skłonność do zawalania się w górnych kondygnacjach. Kontinuum ścinane o parabolicznej sztywności ma za postacie drgań nieparzyste wielomiany Legendre’a, co daje wzmocnienie górnych kondygnacji w postaci zamkniętej. Na archetypach od 4 do 20 kondygnacji, 149 zapisach i 99 028 próbach Stabileo serii głównej, sprawdzonych z OpenSeesPy: w ramie 8-kondygnacyjnej z tłumieniem modalnym redystrybucja siły poprzecznej obniża lokalizację zawalenia w górnej połowie z 73,2% do 3,4%, przy o 1,3% mniejszym zużyciu stali i o 24,4% wyższej intensywności zawalenia. Obwiednia górnych kondygnacji usuwa decydujące zawalenia najwyższej kondygnacji (0 ze 149) od 8 do 20 kondygnacji. Wyraźnie przewyższa rozkład Chao–Goel–Lee przy 8 i 12 kondygnacjach; przy 20 porównanie pozostaje nierozstrzygnięte. Archetypy pomijają minimalną siłę poprzeczną w podstawie z ASCE 7-22, a każdy archetyp 20-kondygnacyjny przekracza limit współczynnika stateczności, więc są to modele badawcze, nie projekty zgodne z normą.",
-        "Praca 19: dwa identyczne budynki liniowe nigdy się nie zderzają, a praca 17 daje bezpieczną strefę dla SRSS, gdy się różnią. Asymetria uplastycznienia niszczy to znoszenie się. Praca dowodzi pięciu ścisłych twierdzeń i sprawdza je czterema modelami histerezy: uniwersalne ograniczenie operatora play obowiązuje z 0 naruszeń na 2 384 parach zapis–konfiguracja (i 0 na 1 043 w drugim badaniu). Gdy jeden budynek jest sprężysty, a drugi zaprojektowany na współczynnik redukcji nośności 6, oba o okresie 1,0 s, SRSS osiągniętych szczytów jest przekraczane w 55,7% do 63,1% zapisów, zależnie od modelu; równoważnie liniowe DDC zawsze leży poniżej SRSS; a 1 341 przebiegów czasowych OpenSeesPy potwierdza ten trend.",
-        "Prace 06 i 07: najmniejsza energia ruchu podłoża, mierzona intensywnością Ariasa, która przewraca smukły kołyszący się blok albo doprowadza izolator wahadłowo-cierny do zadanego przemieszczenia, po wszystkich możliwych wymuszeniach. Dla bloku kres dolny wynosi dokładnie 2 w jednostkach znormalizowanych dla współczynnika restytucji 0 < r ≤ 1/2 i jest osiągany w granicy przewróceniem w skończonym czasie, a pojedyncze uderzenie daje mniej dla każdego r powyżej 1/2: to przejście fazowe. Dla izolatora optymalna liczba nawrotów rośnie przez nieskończoną kaskadę przejść pierwszego rzędu w miarę spadku tarcia; monotoniczne pchanie jest optymalne powyżej μ = 0,37315…, a gdy znormalizowane tarcie dąży do zera, minimum zbliża się do 16μ/π, dwukrotności przewidywania równoważnie liniowego (Den Hartoga).",
-        "Prace 10 i 11 badają niestowarzyszoną cierną analizę nośności granicznej. Na dwublokowym filarze murowym standardowe wypukłe dolne oszacowanie spada o co najmniej 0,3685 dokładnie tam, gdzie tarcie osiąga 1/√2, choć większe tarcie może filar tylko wzmocnić. Przyczyną jest nieobciążony kontakt, który pozwala na rozdzielony poślizg bez kosztu; lokalny warunek znaku go usuwa, a ścisłe certyfikaty wymierne dają dolne oszacowania od początku do końca. Dla gruntu i skały redukcja Davisa z 1968 roku okazuje się niebezpieczna w całym zakresie kątów dylatancji: na odtwarzalnym zespole bloków zawyża rzeczywiste obciążenie niszczące o 9,1% i 16,24% przy dwóch z nich, podczas gdy plastyczność stowarzyszona zawyża je o 24,3%.",
-        "Prace 03 i 05: przy wstrząsie o ograniczonej energii przejście do sztywnej podstawy jest granicą osobliwą: energia potrzebna do osiągnięcia przemieszczenia skacze co najmniej o stosunek mas, a przewidywany mechanizm zawalenia może się odwrócić (03). W granicy słabej dyssypacji linearyzacja równoważna źle ocenia energię potrzebną do zniszczenia o ścisły czynnik 2/(α + 1) dla tłumików o wykładniku prędkości α: bezpiecznie dla tarcia Coulomba i podliniowych tłumików płynowych, ściśle tylko dla liniowego tłumienia wiskotycznego, niebezpiecznie dla nadliniowego oporu (05).",
-        "Praca 18 to wczesny preprint roboczy. Nie przeszła jeszcze naszego wewnętrznego ślepego audytu, a jej wyniki należy czytać jako wersję roboczą."
-      ]
-    },
-    {
-      "k": "h",
-      "t": "Dlaczego oba nurty należą do siebie"
-    },
-    {
-      "k": "p",
-      "t": "Sama symulacja pokazuje tylko, że reguła zawiodła w przeliczonych przypadkach. Twierdzenie pokazuje, gdzie musi zawieść i o ile, a dopiero potem symulacja na prawdziwych zapisach pokazuje, jak często zdarza się to w praktyce. Nurty są sparowane celowo: praca 17 dowodzi liniowego obrazu odstępów, a praca 19 pokazuje, że uplastycznienie go łamie; praca 05 dowodzi prawa załamania linearyzacji równoważnej przy słabej dyssypacji, a praca 07 znajduje minimum dla wahadła ciernego zbliżające się do dwukrotności wartości równoważnie liniowej, gdy tarcie dąży do zera; prace 10 i 11 dowodzą, dlaczego redukcja Davisa i relaksacje wypukłe zawodzą, i dają certyfikowane ograniczenia, które nie zawodzą."
-    },
-    {
-      "k": "p",
-      "t": "Praca inżynierska zasila też oprogramowanie. Praca 04 działa na nieliniowym solverze dynamicznym Stabileo, który zgadza się z OpenSeesPy 3.8.0 w 47 z 48 przypadków wzorcowych. Jedyną rozbieżność wyśledzono do błędu w samym OpenSees: IMKBilin::revertToLastCommit() nie przywraca swojej sztywności stycznej, a szczytowy wskaźnik przemieszczenia międzykondygnacyjnego czwartej kondygnacji w sterowanej ramie zmienia się z 7,72% na 10,03%. Opisaliśmy to jako zgłoszenie błędu dla OpenSees."
-    },
-    {
-      "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/main/research/papers/docs/errata/OPENSEES-3.8.0-IMKBilin-rollback-bug-report.md",
-      "label": "Zgłoszenie błędu IMKBilin w OpenSees 3.8.0",
-      "t": "Błąd, sposób jego odtworzenia i ramy A/B, które go ujawniają:"
     },
     {
       "k": "h",
@@ -278,128 +409,21 @@ const body: PostBody = {
       "items": [
         "Biblioteki Lean sprawdzają wybrane, przypięte stwierdzenia skończenie wymiarowe: algebrę, macierze, nierówności energetyczne, świadków przedziałowych i wymiernych, skończenie wymiarową teorię miary. Części analityczne i stochastyczne, takie jak oszacowania Freidlina–Wentzella w pracy 01, znakowane procesy Poissona w pracy 14 i słaba-* zwartość w pracy 16, są udowodnione ręcznie w rękopisach i tak oznaczone.",
         "Modele są celowo wyidealizowane: oscylatory, łańcuchy ścinane, ramy-archetypy, bloki sztywne. Ograniczenie udowodnione dla nich nie jest wartością projektową dla prawdziwego budynku i nic tutaj nie zastępuje sprawdzenia według normy.",
-        "Nieliniowy solver dynamiczny pracy 04 jest w pull requeście #2740 i nie trafił jeszcze do main. Aplikacja nie wykonuje tych analiz.",
+        "Nieliniowy solver dynamiczny Pracy 04 to solver badawczy rozwijany w pull requeście #2740; aplikacja projektowa nie wykonuje tych analiz.",
         "Praca 18 to preprint roboczy, a docelowe czasopisma są tylko celami."
       ]
     },
     {
       "k": "h",
-      "t": "Gdzie to znaleźć"
+      "t": "Gdzie to czytać, sprawdzać i uruchamiać"
     },
     {
       "k": "p",
-      "t": "Każda praca ma własny rekord w Zenodo z rękopisem, suplementem, jeśli istnieje, archiwum artefaktów i sumami kontrolnymi SHA-256. Pełne archiwum to kompletna publiczna migawka: rękopisy z ich źródłami, biblioteki Lean i skrypty weryfikacyjne. Repozytorium Stabileo na GitHubie zawiera lustro wydania w research/papers, bez prywatnych plików wewnętrznych, a 19 prac figuruje w katalogu na stabileo.com/research jako „Proposed” (proponowane): są tam cytowane i żadna nie jest jeszcze stroną, którą można uruchomić. Lista DOI i manifest haszujący każdy opublikowany plik mają znaczniki czasu OpenTimestamps, przesłane do czterech niezależnych publicznych kalendarzy, które kotwiczą je w Bitcoinie."
+      "t": "Każda praca ma własny rekord w Zenodo z rękopisem, suplementem, jeśli istnieje, archiwum artefaktów i sumami kontrolnymi SHA-256. Pełne archiwum to pełny publiczny zrzut: rękopisy i ich źródła, biblioteki Lean i skrypty weryfikacyjne. Repozytorium Stabileo na GitHubie zawiera kopię wydania w research/papers, bez prywatnych plików wewnętrznych. Na stabileo.com/research 19 prac ma własną sekcję, „Własne badania Stabileo”, z DOI w Zenodo i filtrem według nurtu. Są tam oznaczone jako „Zaproponowane”: cytowane, i żadna nie jest jeszcze stroną do uruchomienia."
     },
     {
-      "k": "table",
-      "caption": "20 rekordów Zenodo wydania v8.3.0. Każdy DOI rozwiązuje się w doi.org.",
-      "head": [
-        "Praca",
-        "Nurt",
-        "DOI"
-      ],
-      "rows": [
-        [
-          "Pełne archiwum",
-          "Oba",
-          "10.5281/zenodo.24876554"
-        ],
-        [
-          "01",
-          "Matematyka",
-          "10.5281/zenodo.24876304"
-        ],
-        [
-          "02",
-          "Matematyka",
-          "10.5281/zenodo.24876314"
-        ],
-        [
-          "03",
-          "Inżynieria",
-          "10.5281/zenodo.24876316"
-        ],
-        [
-          "04",
-          "Inżynieria",
-          "10.5281/zenodo.24876324"
-        ],
-        [
-          "05",
-          "Inżynieria",
-          "10.5281/zenodo.24876333"
-        ],
-        [
-          "06",
-          "Inżynieria",
-          "10.5281/zenodo.24876337"
-        ],
-        [
-          "07",
-          "Inżynieria",
-          "10.5281/zenodo.24876341"
-        ],
-        [
-          "08",
-          "Matematyka",
-          "10.5281/zenodo.24876344"
-        ],
-        [
-          "09",
-          "Matematyka",
-          "10.5281/zenodo.24876348"
-        ],
-        [
-          "10",
-          "Inżynieria",
-          "10.5281/zenodo.24876353"
-        ],
-        [
-          "11",
-          "Inżynieria",
-          "10.5281/zenodo.24876355"
-        ],
-        [
-          "12",
-          "Matematyka",
-          "10.5281/zenodo.24876358"
-        ],
-        [
-          "13",
-          "Matematyka",
-          "10.5281/zenodo.24876360"
-        ],
-        [
-          "14",
-          "Matematyka",
-          "10.5281/zenodo.24876362"
-        ],
-        [
-          "15",
-          "Matematyka",
-          "10.5281/zenodo.24876365"
-        ],
-        [
-          "16",
-          "Matematyka",
-          "10.5281/zenodo.24876369"
-        ],
-        [
-          "17",
-          "Matematyka",
-          "10.5281/zenodo.24876375"
-        ],
-        [
-          "18",
-          "Inżynieria",
-          "10.5281/zenodo.24876377"
-        ],
-        [
-          "19",
-          "Inżynieria",
-          "10.5281/zenodo.24876385"
-        ]
-      ]
+      "k": "p",
+      "t": "Nie umieściliśmy jeszcze rękopisów w arXiv ani na innym serwerze preprintów, więc aby ustalić, kiedy istniały, opublikowaliśmy wydanie w Zenodo i zapisaliśmy kryptograficzne skróty w Bitcoinie. Lista DOI, ZENODO_DOIS.json, oraz manifest, który haszuje SHA-256 wszystkie 1 244 opublikowane pliki, mają znaczniki czasu OpenTimestamps, zgłoszone do czterech niezależnych publicznych kalendarzy. Oba dowody są już potwierdzone w Bitcoinie, w blokach 978935, 978939 i 978951: każdy może sprawdzić, że dokładnie te pliki istniały najpóźniej w chwili tych bloków."
     },
     {
       "k": "ext",
@@ -419,7 +443,7 @@ const body: PostBody = {
       "w": 1600,
       "h": 1000,
       "alt": "Strona Stabileo Research, „Research in structural engineering”, z adnotacją „Research, not a design tool” i pierwszą wykonywalną pozycją, ramą Lee (1968), z jej ścieżką obciążenia.",
-      "caption": "stabileo.com/research, gdzie 19 prac dołącza do katalogu."
+      "caption": "stabileo.com/research, gdzie 19 prac ma własną sekcję."
     },
     {
       "k": "link",

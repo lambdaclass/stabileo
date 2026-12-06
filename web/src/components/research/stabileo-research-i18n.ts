@@ -29,7 +29,7 @@ export type StabileoResearchStrings = {
   papersHeading: string;
 };
 
-export const stabileoResearchStrings: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 'tr' | 'hu' | 'it' | 'zh' | 'nl' | 'ru' | 'id' | 'ja' | 'vi' | 'ko', StabileoResearchStrings> = {
+export const stabileoResearchStrings: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 'tr' | 'hu' | 'it' | 'zh' | 'nl' | 'ru' | 'id' | 'ja' | 'vi' | 'ko' | 'pl', StabileoResearchStrings> = {
   en: {
     title: 'Original research by Stabileo',
     lead: '19 open-access preprints written by the Stabileo team, published on Zenodo under CC BY 4.0 and backed by 18 Lean 4 libraries with 1,603 machine-checked declarations and no unfinished proofs. They follow two tracks: applied mathematics, optimal control and formal verification; and structural, seismic and geotechnical engineering.',
@@ -449,6 +449,15 @@ export const stabileoResearchStrings: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 
     tabLiteratureCount: "인터랙티브 {n}개",
     tabCatalogueNote: "+ 참고 카탈로그의 논문 {n}편",
     papersHeading: "공개 논문 {n}편",
+  },
+  pl: {
+    title: "Własne badania Stabileo",
+    lead: "19 preprintów w otwartym dostępie napisanych przez zespół Stabileo, opublikowanych w Zenodo na licencji CC BY 4.0 i popartych 18 bibliotekami Lean 4 z 1 603 deklaracjami sprawdzonymi maszynowo i bez niedokończonych dowodów. Dzielą się na dwa nurty: matematykę stosowaną, sterowanie optymalne i weryfikację formalną oraz inżynierię konstrukcji, sejsmiczną i geotechniczną.",
+    portfolio: "Pełny zbiór prac w Zenodo",
+    source: "Kod źródłowy i dowody Lean 4 na GitHubie",
+    track: "Nurt",
+    tracks: { math: "Matematyka stosowana i weryfikacja formalna", engineering: "Konstrukcje, sejsmika i geotechnika" },
+    files: "Pliki w Zenodo",
   },
 };
 

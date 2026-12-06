@@ -15213,6 +15213,7 @@ const pl: Translations = {
   'landing.mapLoading': "Wczytywanie mapy…",
   'landing.mapUnavailable': "Mapa jest teraz niedostępna. Spróbuj ponownie za kilka minut.",
   'landing.footStaad': "Alternatywa dla STAAD.Pro",
+  'landing.footCoverage': "Języki i normy",
   'design.error.runSuperseded': "Gdy to wymiarowanie było wstrzymane, pojawiło się inne wymiarowanie albo zmiana modelu, więc zatrzymało się bez raportu. Uruchom je ponownie.",
   'pro.deflBasisRefused': "Ugięcia niesprawdzone ({names}): {reason}",
   'verdict.project.held.deflectionUnverified': "{n} z niesprawdzonym ugięciem",
