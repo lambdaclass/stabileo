@@ -1618,5 +1618,6 @@ const steelEs: Record<string, string> = {
   'steel.bracing.hint': 'Indique las posiciones de arriostramiento de cada ala en metros desde el inicio de la barra. El momento positivo comprime el ala superior y el negativo la inferior. En secciones monosimétricas con doble curvatura verifique ambas alas según F.1(4). Lx y Ly reemplazan L en el pandeo flexional de cada eje. Los agujeros y el factor U de la sección neta se declaran en la unión extrema de la barra.',
   'steel.bracing.top': 'Puntos arriostrados del ala superior (m)',
   'steel.bracing.bottom': 'Puntos arriostrados del ala inferior (m)',
+  'steelSheet.report.stale': 'La planilla de acero no está al día: recalculala para que el informe muestre sus verificaciones.',
 };
 export default withA360(steelEs, 'es');

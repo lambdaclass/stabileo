@@ -1735,6 +1735,7 @@ const steelNl: Translations = {
   "steelSheet.cut.kgWithWaste": "kg met snijverlies",
   "steelSheet.cut.barsCount": "Staven van",
   "steelSheet.cut.tooLongCount": "Langer dan de staaf",
+  "steelSheet.report.stale": "Het staalblad is niet actueel: herbereken het zodat het rapport de toetsen toont.",
 };
 
 export default withA360(steelNl, 'nl');

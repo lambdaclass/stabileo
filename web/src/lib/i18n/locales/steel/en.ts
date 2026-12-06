@@ -1612,5 +1612,6 @@ const steelEn: Record<string, string> = {
   'steel.bracing.hint': 'Enter brace positions for each flange in metres from the member start. Positive bending compresses the top flange, negative bending the bottom. For singly symmetric sections in reverse curvature, check both flanges under F.1(4). Lx and Ly replace L in the flexural buckling about each axis. The holes and the U factor of the net section are stated in the member\'s end connection.',
   'steel.bracing.top': 'Braced points of the top flange (m)',
   'steel.bracing.bottom': 'Braced points of the bottom flange (m)',
+  'steelSheet.report.stale': 'The steel sheet is out of date: recalculate it for the report to show its checks.',
 };
 export default withA360(steelEn, 'en');

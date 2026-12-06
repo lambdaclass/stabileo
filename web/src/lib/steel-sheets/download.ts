@@ -7,7 +7,7 @@ import { codeValidated } from './maturity';
 /** The sheet in force as one workbook; false when there is no current sheet or the file was not written. */
 export async function downloadSteelWorkbook(t: (k: string) => string): Promise<boolean> {
   const sheet = steelSheets.sheet;
-  if (!sheet || steelSheets.outOfDate) return false;
+  if (!sheet || steelSheets.outOfDate || steelSheets.busy) return false;
   const { exportToExcel } = await import('../export/excel');
   const settings = cutSettings();
   const list = cutList(cutPiecesOf(sheet.pieces, t), settings);

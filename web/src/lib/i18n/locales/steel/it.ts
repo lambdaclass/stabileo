@@ -1735,6 +1735,7 @@ const steelIt: Translations = {
   "steel.bracing.hint": "Inserire i punti di ritegno di ciascuna ala in metri dall’inizio dell’asta. Il momento positivo comprime l’ala superiore, quello negativo l’inferiore. Per una sezione monosimmetrica in doppia curvatura verificare entrambe le ali secondo F.1(4). Lx e Ly sostituiscono L nell’instabilità flessionale rispetto a ciascun asse. I fori e il fattore U della sezione netta si indicano nel collegamento di estremità dell’asta.",
   "steel.bracing.top": "Punti controventati dell’ala superiore (m)",
   "steel.bracing.bottom": "Punti controventati dell’ala inferiore (m)",
+  "steelSheet.report.stale": "Il foglio acciaio non è aggiornato: ricalcolalo perché la relazione mostri le sue verifiche.",
 };
 
 export default withA360(steelIt, 'it');

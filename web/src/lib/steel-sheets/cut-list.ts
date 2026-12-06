@@ -118,7 +118,8 @@ export function cutList(pieces: readonly CutPiece[], settings: CutSettings = DEF
     m.pieces.push(p);
     m.kg += m.unitKg;
     m.paint = m.paint === null || p.paintPerM === null ? null : m.paint + p.paintPerM * cut;
-    if (p.verdict && VERDICT_RANK[p.verdict] > VERDICT_RANK[m.verdict]) m.verdict = p.verdict;
+    const v = p.verdict ?? 'incomplete';
+    if (VERDICT_RANK[v] > VERDICT_RANK[m.verdict]) m.verdict = v;
   }
   const marks = [...byMark.values()];
   const byProfile = new Map<string, CutPiece[]>();

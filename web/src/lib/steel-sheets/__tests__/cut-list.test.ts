@@ -70,6 +70,7 @@ describe('the cut list and the verdicts of its pieces', () => {
       { ...piece('D1', 'brace', 'L 80x8', 3), verdict: 'ok' },
     ]);
     expect(list.marks.map((m) => [m.role, m.verdict])).toEqual([['beam', 'fail'], ['column', 'incomplete'], ['brace', 'ok']]);
+    expect(cutList([piece('V9', 'beam', 'IPE 300', 3)]).marks[0]!.verdict).toBe('incomplete');
     const rows = cutListCsv(list, (k) => k, (v) => `state:${v}`).split('\n').slice(1);
     expect(rows.map((r) => r.split(',').at(-1))).toEqual(['state:fail', 'state:incomplete', 'state:ok']);
   });

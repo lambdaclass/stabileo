@@ -1790,6 +1790,7 @@ const steelFr: Translations = {
   'steel.bracing.hint': 'Saisir les positions de maintien de chaque semelle en mètres depuis le début de la barre. Le moment positif comprime la semelle supérieure, le moment négatif la semelle inférieure. Pour une section monosymétrique en double courbure, vérifier les deux semelles selon F.1(4). Lx et Ly remplacent L dans le flambement par flexion autour de chaque axe. Les trous et le coefficient U de la section nette se déclarent dans l\'assemblage d\'extrémité de la barre.',
   'steel.bracing.top': 'Points maintenus de la semelle supérieure (m)',
   'steel.bracing.bottom': 'Points maintenus de la semelle inférieure (m)',
+  'steelSheet.report.stale': 'La feuille acier n\'est pas à jour : recalculez-la pour que le rapport montre ses vérifications.',
 };
 
 export default withA360(steelFr, 'fr');

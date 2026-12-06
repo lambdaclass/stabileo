@@ -1735,6 +1735,7 @@ const steelZh: Translations = {
   "steel.bracing.hint": "从杆件起点以米计输入各翼缘的支撑位置。正弯矩使上翼缘受压，负弯矩使下翼缘受压。单轴对称截面在反向弯曲时应按 F.1(4) 验算两个翼缘。 Lx 和 Ly 在绕各轴的弯曲屈曲中取代 L。净截面的孔和 U 系数在杆件的端部连接中说明。",
   "steel.bracing.top": "上翼缘的支撑点（m）",
   "steel.bracing.bottom": "下翼缘的支撑点（m）",
+  "steelSheet.report.stale": "钢结构表格未更新：请重新计算，以便报告显示其验算。",
 };
 
 export default withA360(steelZh, 'zh');

@@ -94,7 +94,7 @@
   function choose(k: SheetTab) { tab = k; level = ''; openKey = null; }
   function exportCsv() {
     if (!sheet || tab === 'cut') return;
-    downloadText(piecesCsv(sheet.pieces, tab, proposals, t), `${t(`steelSheet.role.${tab}`)}.csv`, 'text/csv');
+    downloadText(piecesCsv(sheet.pieces, tab, proposals, t, (v) => t(v === 'ok' && !validated ? 'steelSheet.verdict.provisional' : `steelSheet.verdict.${v}`)), `${t(`steelSheet.role.${tab}`)}.csv`, 'text/csv');
   }
 </script>
 

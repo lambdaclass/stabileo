@@ -1790,6 +1790,7 @@ const steelDe: Translations = {
   'steel.bracing.hint': 'Die Haltepunkte jedes Flansches in Metern ab Stabanfang angeben. Positives Moment drückt den Obergurt, negatives den Untergurt. Bei einfachsymmetrischen Querschnitten mit wechselnder Krümmung sind beide Gurte nach F.1(4) zu prüfen. Lx und Ly ersetzen L beim Biegeknicken um die jeweilige Achse. Die Löcher und der Faktor U des Nettoquerschnitts werden im Endanschluss des Stabs angegeben.',
   'steel.bracing.top': 'Gehaltene Punkte des oberen Flanschs (m)',
   'steel.bracing.bottom': 'Gehaltene Punkte des unteren Flanschs (m)',
+  'steelSheet.report.stale': 'Das Stahlblatt ist nicht aktuell: neu berechnen, damit der Bericht seine Nachweise zeigt.',
 };
 
 export default withA360(steelDe, 'de');

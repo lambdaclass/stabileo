@@ -57,7 +57,7 @@
       <h4>{t('steelSheet.tab.profile')}</h4>
       {#if group && groupPieces > 1}<p class="note">{tp('steelSheet.piece.groupNote', { n: groupPieces, name: group.name ?? t(`steelSheet.role.${group.role}`) })}</p>{/if}
       {#if proposal?.kind === 'change'}
-        <p class="prop" data-testid="steel-piece-proposal-detail">{tp('steelSheet.piece.proposal', { profile: proposal.profile.name, ratio: proposal.ratio === null ? '—' : num(proposal.ratio, 2), kg: `${proposal.deltaKg >= 0 ? '+' : ''}${num(proposal.deltaKg, 0)}` })}
+        <p class="prop" data-testid="steel-piece-proposal-detail">{tp('steelSheet.piece.proposal', { profile: proposal.profile.name, ratio: proposal.ratio == null ? '—' : num(proposal.ratio, 2), kg: `${proposal.deltaKg >= 0 ? '+' : ''}${num(proposal.deltaKg, 0)}` })}
           <button type="button" class="spd-btn primary" onclick={() => steelSheets.adopt([piece.groupKey])} disabled={steelSheets.busy || steelSheets.outOfDate} data-testid="steel-piece-adopt">{t('steelSheet.piece.adoptOne')}</button></p>
       {/if}
       {#if group?.profile && !steelSheets.outOfDate}

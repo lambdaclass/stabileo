@@ -24,3 +24,13 @@ export function steelSheetDocuments(locale: string): Map<number, SheetDocumentMe
   }
   return out;
 }
+
+/**
+ * The members of a sheet that is out of date, with the note the documents give each: what they show
+ * of those members is not the sheet's, so the reader is told to recalculate it.
+ */
+export function staleSteelSheet(locale: string): { ids: ReadonlySet<number>; note: string } | null {
+  const sheet = steelSheets.sheet;
+  if (!sheet || !steelSheets.outOfDate) return null;
+  return { ids: new Set(sheet.pieces.flatMap((p) => p.elementIds)), note: teAt({ key: 'steelSheet.report.stale' }, locale) };
+}

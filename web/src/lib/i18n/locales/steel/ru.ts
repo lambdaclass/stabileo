@@ -1733,6 +1733,7 @@ const steelRu: Translations = {
   "steelSheet.cut.kgWithWaste": "кг с отходами",
   "steelSheet.cut.barsCount": "Прутков по",
   "steelSheet.cut.tooLongCount": "Длиннее прутка",
+  "steelSheet.report.stale": "Таблица стали устарела: пересчитайте её, чтобы отчёт показал её проверки.",
 };
 
 export default withA360(steelRu, 'ru');

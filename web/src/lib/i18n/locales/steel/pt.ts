@@ -1616,5 +1616,6 @@ const steelPt: Record<string, string> = {
   'steel.bracing.hint': 'Indique as posições de contenção de cada mesa em metros desde o início da barra. O momento positivo comprime a mesa superior e o negativo a inferior. Em seções monossimétricas com curvatura reversa, verifique ambas as mesas segundo F.1(4). Lx e Ly substituem L na flambagem por flexão de cada eixo. Os furos e o fator U da seção líquida são declarados na ligação de extremidade da barra.',
   'steel.bracing.top': 'Pontos travados da mesa superior (m)',
   'steel.bracing.bottom': 'Pontos travados da mesa inferior (m)',
+  'steelSheet.report.stale': 'A planilha de aço não está atualizada: recalcule-a para que o relatório mostre suas verificações.',
 };
 export default withA360(steelPt, 'pt');

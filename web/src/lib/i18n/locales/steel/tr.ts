@@ -1790,6 +1790,7 @@ const steelTr: Translations = {
   'steel.bracing.hint': 'Her başlığın destek konumlarını çubuk başlangıcından metre cinsinden girin. Pozitif moment üst, negatif moment alt başlığı basınca sokar. Tek simetrili kesitlerde ters eğrilikte F.1(4) uyarınca iki başlığı da kontrol edin. Lx ve Ly, her eksen etrafındaki eğilme burkulmasında L\'nin yerine geçer. Net kesitin delikleri ve U katsayısı çubuğun uç birleşiminde belirtilir.',
   'steel.bracing.top': 'Üst başlığın tutulu noktaları (m)',
   'steel.bracing.bottom': 'Alt başlığın tutulu noktaları (m)',
+  'steelSheet.report.stale': 'Çelik tablosu güncel değil: raporun kontrollerini göstermesi için yeniden hesaplayın.',
 };
 
 export default withA360(steelTr, 'tr');
