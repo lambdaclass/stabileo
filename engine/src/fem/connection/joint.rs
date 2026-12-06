@@ -295,6 +295,9 @@ struct Assembly {
 
 const FACE_GAP: f64 = 2e-3;
 
+/// The two ends of the line along which an edge touches a plate.
+type Span = ([f64; 3], [f64; 3]);
+
 fn add(a: &[f64; 3], b: &[f64; 3], s: f64) -> [f64; 3] {
     [a[0] + s * b[0], a[1] + s * b[1], a[2] + s * b[2]]
 }
@@ -540,7 +543,7 @@ fn assemble(input: &JointInput) -> Result<Assembly, String> {
 
     let count = connection.plates.len();
     let mut found: Vec<Vec<usize>> = vec![vec![0; count]; count];
-    let mut span: Vec<Vec<Option<([f64; 3], [f64; 3])>>> = vec![vec![None; count]; count];
+    let mut span: Vec<Vec<Option<Span>>> = vec![vec![None; count]; count];
     let reach = |i: usize| {
         let mut low = [f64::INFINITY; 3];
         let mut high = [f64::NEG_INFINITY; 3];
