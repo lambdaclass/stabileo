@@ -7,6 +7,8 @@ export { RESEARCH_GALLERY, isResearchRoute, researchLocales } from '../../lib/i1
 
 export const RESEARCH_PAPER_PATHS: readonly string[] = [...EXPERIMENTS.map((e) => e.path), ...STABILEO_PAPER_PATHS];
 
+export const RESEARCH_SECTION_PATHS: readonly string[] = ['/research/codes'];
+
 export function supportsResearchRoute(path: string, locale: string): boolean {
   return !isResearchRoute(path) || researchLocales(path).includes(locale);
 }

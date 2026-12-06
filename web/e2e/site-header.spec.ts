@@ -18,6 +18,8 @@ const PAGES: Array<[string, string | null]> = [
   ['/en/changelog/', 'blog'],
   ['/en/paper/', 'research'],
   ['/en/research/', 'research'],
+  ['/en/research/codes/', 'autoresearch'],
+  ['/es/research/codes/', 'autoresearch'],
   ['/en/tools/', 'tools'],
   ...(BUILD_FEATURES.tools ? [] : [['/en/examples/', 'examples'] as [string, string]]),
   ['/en/tools/beam-frame/', 'tools'],

@@ -940,6 +940,7 @@ const zh: Translations = {
   "landing.loadFailed": "无法加载此页面。请检查网络连接后重试。",
   "landing.reload": "重试",
   "landing.navResearch": "研究",
+  "landing.navAutoresearch": "Autoresearch",
   "landing.ebHero": "免费开源 · 结构分析",
   "landing.heroH": "可验证的结构分析。",
   "landing.heroP": "在您自己的机器上求解 2D 和 3D 框架与桁架，并已与其他七个有限元程序进行对比验证。仍在开发中的 AI 助手已可在同一模型和求解器上工作，使用您自己的 Claude 或 OpenAI 密钥。",

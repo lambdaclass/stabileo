@@ -6,7 +6,8 @@ const catalog = JSON.parse(readFileSync(new URL('../../research/papers.json', im
 const runnable = catalog.papers.flatMap(paper => EXPERIMENTS.filter(e => e.paperId === paper.id));
 expect(runnable.length).toBe(EXPERIMENTS.length);
 expect(runnable.length).toBeGreaterThan(0);
-const paths = ['/research', ...runnable.map(e => e.path)];
+const pages = ['/research', '/research/codes'];
+const paths = [...pages, ...runnable.map(e => e.path)];
 const APP = ':is(.rs-shell-app, .navier .app)';
 const viewports = [
   { width: 360, height: 740 },
@@ -134,7 +135,7 @@ for (const locale of ['en', 'es', 'pt']) {
           await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
           await expect(page.locator('.research h1')).toBeVisible();
           const initialTabs: Locator[] = [];
-          if (path !== '/research') {
+          if (!pages.includes(path)) {
             const canvas = page.locator(`${APP} .sfv-canvas canvas`);
             await expect(canvas).toBeVisible({ timeout: 30_000 });
             await expect.poll(async () => (await canvas.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(280);

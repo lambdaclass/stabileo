@@ -49,6 +49,7 @@
     "/research/benchmarks/plastic-collapse",
     "/research/benchmarks/riks-crisfield",
     "/research/benchmarks/shell-obstacle-course",
+    "/research/codes",
     "/research/form-finding/pastrana-2026",
     "/research/fracture/shauer-2025",
     "/research/mechanics/biggins-2026",
@@ -114,6 +115,12 @@
       "id": "research",
       "to": "/research",
       "key": "landing.navResearch"
+    },
+    {
+      "kind": "page",
+      "id": "autoresearch",
+      "to": "/research/codes",
+      "key": "landing.navAutoresearch"
     },
     {
       "kind": "section",

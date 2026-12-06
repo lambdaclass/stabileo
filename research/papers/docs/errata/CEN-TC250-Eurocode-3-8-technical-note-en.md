@@ -48,6 +48,6 @@ Second-generation building provisions reside in **EN 1998-1-2:2026** (not `EN 19
 ## Reproduction
 
 ```bash
-nix develop --command python3 -I codecheck/run.py eurocode3 eurocode8
-lake build CodeContradictions
+nix develop --command python3 -I research/papers/codecheck/run.py eurocode3 eurocode8
+(cd lean && lake build CodeContradictions)
 ```

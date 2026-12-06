@@ -314,6 +314,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "landing.modAi",
   "landing.modBasic",
   "landing.mohrTag",
+  "landing.navAutoresearch",
   "landing.navBlog",
   "landing.navMenuOpen",
   "landing.navProduct",

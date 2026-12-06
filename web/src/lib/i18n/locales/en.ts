@@ -912,6 +912,7 @@ const en: Record<string, string> = {
   'landing.loadFailed': "This page could not be loaded. Check your connection and try again.",
   'landing.reload': "Try again",
   'landing.navResearch': 'Research',
+  'landing.navAutoresearch': 'Autoresearch',
   'landing.ebHero': 'FREE AND OPEN · STRUCTURAL ANALYSIS',
   'landing.heroH': 'Structural analysis you can check.',
   'landing.heroP': 'Frames and trusses in 2D and 3D, solved on your own machine and checked against seven other finite-element programs. The AI assistant, still in development, already works on the same model and solver with your own Claude or OpenAI key.',

@@ -365,6 +365,7 @@ const tr: Translations = {
   'landing.loadFailed': "Bu sayfa yüklenemedi. Bağlantınızı kontrol edip yeniden deneyin.",
   'landing.reload': "Yeniden dene",
   'landing.navResearch': 'Araştırma',
+  'landing.navAutoresearch': 'Autoresearch',
   'landing.ebHero': 'ÜCRETSİZ VE AÇIK · YAPI ANALİZİ',
   'landing.heroH': 'Kendiniz doğrulayabileceğiniz yapısal analiz.',
   'landing.heroP': '2B ve 3B çerçeve ve kafesler kendi bilgisayarınızda çözülür ve yedi farklı sonlu eleman programıyla karşılaştırılır. Geliştirilmekte olan yapay zekâ asistanı, kendi Claude veya OpenAI anahtarınızla aynı model ve aynı çözücü üzerinde şimdiden çalışıyor.',

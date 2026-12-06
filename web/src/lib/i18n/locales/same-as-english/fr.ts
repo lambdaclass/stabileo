@@ -375,6 +375,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'landing.footRepo',
   'landing.heroMetaB',
   'landing.modMode',
+  'landing.navAutoresearch',
   'landing.navBlog',
   'landing.navMenuOpen',
   'landing.topTag',
