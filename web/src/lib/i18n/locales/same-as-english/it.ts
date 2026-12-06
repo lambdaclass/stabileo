@@ -1,4 +1,5 @@
-export const SAME_AS_ENGLISH: readonly string[] = [
+import { withA360Same } from '../steel/a360';
+export const SAME_AS_ENGLISH: readonly string[] = withA360Same([
   "admin.ads.acq.hours",
   "admin.ads.channel.google",
   "admin.ads.channel.meta",
@@ -388,9 +389,20 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "xls.col.supportType",
   "cat.region.AR",
   "cat.region.IN",
+  'steelSheet.bracing.lb',
+  'steelSheet.deflection.read',
+  'steelSheet.deflection.limit',
+  'steelSheet.deflection.ratio',
+  "steelSheet.col.axial",
+  "steelSheet.col.shear",
+  "steelSheet.col.interaction",
+  "steelSheet.picker.weight",
+  "steelSheet.country.AR",
+  "steelSheet.count.incomplete",
   'admin.ads.cost.basis.accounts',
   'admin.ads.cost.perCol',
   'admin.ads.spend.src.import',
   'admin.ads.spend.src.meta_api',
   'admin.metrics.group.output',
-];
+  'steelSheet.cut.withWaste',
+], 'it');

@@ -186,6 +186,7 @@ let wasmCheckSteelMembers: ((json: string) => string) | null = null;
 let wasmCheckRcMembers: ((json: string) => string) | null = null;
 let wasmCheckTimberMembers: ((json: string) => string) | null = null;
 let wasmCheckEc3Members: ((json: string) => string) | null = null;
+let wasmOpenMemberBuckling: ((json: string) => string) | null = null;
 let wasmCheckEc2Members: ((json: string) => string) | null = null;
 let wasmCheckCirsoc201Members: ((json: string) => string) | null = null;
 let wasmCheckCfsMembers: ((json: string) => string) | null = null;
@@ -393,6 +394,7 @@ export async function initSolver(): Promise<void> {
     wasmCheckRcMembers = wasm.check_rc_members ?? null;
     wasmCheckTimberMembers = wasm.check_timber_members ?? null;
     wasmCheckEc3Members = wasm.check_ec3_members ?? null;
+    wasmOpenMemberBuckling = wasm.open_member_buckling ?? null;
     wasmCheckEc2Members = wasm.check_ec2_members ?? null;
     wasmCheckCirsoc201Members = wasm.check_cirsoc201_members ?? null;
     wasmCheckCfsMembers = wasm.check_cfs_members ?? null;
@@ -1874,6 +1876,11 @@ export function checkEc3Members(input: any): any {
   return runDesignCheck('Eurocode 3 steel member checks', wasmCheckEc3Members, input);
 }
 
+/** The elastic critical factor of a tee or an angle member (`postprocess::member_buckling`). Throws `EngineUnavailableError` without the engine, `EngineCheckError` with the engine's message when it fails. */
+export function openMemberBuckling(input: unknown): { factor: number | null; mirrorY: boolean; mirrorZ: boolean; theta: number; betaY: number; betaZ: number; elements: number; mode: Array<{ x: number; uy: number; uz: number; phi: number }> } {
+  return runDesignCheck('member buckling', wasmOpenMemberBuckling, input);
+}
+
 /** Eurocode 2 RC member checks via WASM. Throws `EngineUnavailableError` without the engine, `EngineCheckError` with the engine's message when it fails. */
 export function checkEc2Members(input: any): any {
   return runDesignCheck('Eurocode 2 RC member checks', wasmCheckEc2Members, input);
@@ -2652,10 +2659,21 @@ export interface PlasticResponse {
  * tee or a channel, and using the centroid understates the result. `Cw` is what
  * lateral-torsional buckling needs alongside `J`.
  */
+/** The plastic pass meshes the section, tens of ms each; strong and weak moduli and Cw of one profile ask for it with the same input. */
+const PLASTIC_MEMO_LIMIT = 1024;
+const plasticMemo = new Map<string, string>();
+
 export function analyzeSectionPlastic(input: {
   geometry: CanonicalGeometry;
   maxArea?: number;
 }): PlasticResponse {
   if (!wasmReady || !wasmAnalyzeSectionPlastic) throw new Error('WASM solver not initialized. Call initSolver() first.');
-  return JSON.parse(wasmAnalyzeSectionPlastic(JSON.stringify(input)));
+  const key = JSON.stringify(input);
+  let out = plasticMemo.get(key);
+  if (out === undefined) {
+    out = wasmAnalyzeSectionPlastic(key) as string;
+    if (plasticMemo.size >= PLASTIC_MEMO_LIMIT) plasticMemo.delete(plasticMemo.keys().next().value!);
+    plasticMemo.set(key, out);
+  }
+  return JSON.parse(out);
 }

@@ -95,7 +95,7 @@ fn steel_nan_demand_does_not_panic() {
 #[test]
 fn steel_healthy_member_reports_nothing_unevaluated() {
     let r = check_steel_members(&SteelCheckInput {
-        members: vec![steel_member(345e6)],
+        members: vec![SteelMemberData { fu: Some(450e6), an: Some(4.19e-3), ..steel_member(345e6) }],
         forces: vec![ElementDesignForces { element_id: 1, n: 500e3, my: 80e3, mz: None, v_weak: None, v_strong: None }],
     })
     .remove(0);
@@ -194,6 +194,9 @@ fn ec3_nan_slenderness_does_not_become_full_capacity() {
             fy: -275e6, // negative strength makes lambda_bar NaN
             e: None,
             a: 5.38e-3,
+            a_net: None,
+            fu: None,
+            gamma_m2: None,
             a_eff: None,
             wpl_y: 628e-6, wel_y: 557e-6,
             weff_y: None,
@@ -363,4 +366,23 @@ fn serviceability_without_vibration_data_is_not_flagged() {
 
     assert!(r.unevaluated.is_empty(), "not requested is not unevaluated: {:?}", r.unevaluated);
     assert!(r.pass, "6000/360 = 16.7 mm allowed vs 10 mm actual");
+}
+
+/// D2(b) without Fu or the net section is not evaluated, never read on the gross section.
+#[test]
+fn steel_tension_rupture_needs_the_net_section() {
+    let pull = ElementDesignForces { element_id: 1, n: 500e3, my: 0.0, mz: None, v_weak: None, v_strong: None };
+    let run = |m: SteelMemberData| check_steel_members(&SteelCheckInput { members: vec![m], forces: vec![pull.clone()] }).remove(0);
+    let blind = run(SteelMemberData { fu: Some(450e6), ..steel_member(345e6) });
+    assert!(blind.unevaluated.iter().any(|u| u == dedaliano_engine::postprocess::steel_check::TENSION_NET), "{:?}", blind.unevaluated);
+    let holed = run(SteelMemberData { fu: Some(450e6), an: Some(0.75 * 4.19e-3), u_factor: Some(0.9), ..steel_member(345e6) });
+    assert!(holed.unevaluated.is_empty(), "{:?}", holed.unevaluated);
+    let rupture = 0.75 * 450e6 * 0.75 * 4.19e-3 * 0.9;
+    assert!((holed.tension_ratio - 500e3 / rupture).abs() < 1e-9, "{}", holed.tension_ratio);
+    let compressed = check_steel_members(&SteelCheckInput {
+        members: vec![steel_member(345e6)],
+        forces: vec![ElementDesignForces { n: -500e3, ..pull }],
+    })
+    .remove(0);
+    assert!(!compressed.unevaluated.iter().any(|u| u == dedaliano_engine::postprocess::steel_check::TENSION_NET));
 }

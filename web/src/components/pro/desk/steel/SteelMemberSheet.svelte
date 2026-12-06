@@ -9,8 +9,10 @@
    */
   import type { CheckRow } from '../../../../lib/design-contract';
   import { t, tp } from '../../../../lib/i18n';
+  import { teAll } from '../../../../lib/i18n/engine-text';
   import { modelStore } from '../../../../lib/store';
   import { steelCheckRows } from '../../../../lib/engine/design/check-rows';
+  import BucklingModeFigure from './BucklingModeFigure.svelte';
   import type { SteelVerification } from '../../../../lib/engine/codes/argentina/cirsoc301';
 
   let { v, rows: given, elementId, note }: { v?: SteelVerification; rows?: CheckRow[]; elementId?: number; note?: string } = $props();
@@ -45,8 +47,8 @@
           <td class="num">{r.capacity !== undefined ? `${r.capacity.toFixed(1)} ${r.unit ?? ''}` : ''}</td>
           <td class="num">{r.ratio !== null ? r.ratio.toFixed(2) : '—'}</td>
         </tr>
-        {#if open === i && r.derivation?.length}
-          <tr class="sms-d"><td colspan="5"><pre data-testid="steel-sheet-derivation">{r.derivation.join('\n')}</pre></td></tr>
+        {#if open === i && (r.derivationMessages?.length || r.derivation?.length)}
+          <tr class="sms-d"><td colspan="5"><pre data-testid="steel-sheet-derivation">{(r.derivationMessages?.length ? teAll(r.derivationMessages) : r.derivation ?? []).join('\n')}</pre>{#if r.bucklingMode}<BucklingModeFigure mode={r.bucklingMode} />{/if}</td></tr>
         {/if}
       {/each}
     </tbody>

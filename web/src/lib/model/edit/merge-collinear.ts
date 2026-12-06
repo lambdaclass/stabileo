@@ -111,6 +111,9 @@ function whyNot(a: Element, b: Element): RefuseReason | null {
   const e = (m: Element) => m as { behaviour?: unknown; cablePretension?: unknown; stiffness?: unknown; kStrong?: unknown; kWeak?: unknown; unbracedLength?: unknown };
   if (!same(e(a).behaviour, e(b).behaviour) || !same(e(a).cablePretension, e(b).cablePretension) || !same(e(a).stiffness, e(b).stiffness)
     || !same(e(a).kStrong, e(b).kStrong) || !same(e(a).kWeak, e(b).kWeak) || !same(e(a).unbracedLength, e(b).unbracedLength)) return 'differentProperties';
+  // Flange holds are measured from each element's own start, so the merged member would misplace them.
+  const points = (m: Element) => Array.isArray(m.bracing?.top) || Array.isArray(m.bracing?.bottom);
+  if (!same(a.bracing, b.bracing) || points(a) || points(b)) return 'differentProperties';
   return null;
 }
 

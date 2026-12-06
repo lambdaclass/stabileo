@@ -16,11 +16,11 @@ import { completeResultDemands } from '../engine/result-demand-gate';
  *     anything else is shown as it is, one pass at a time, never iterated behind the user's back.
  */
 import { isEngineError, isEngineUnavailable, engineFailureText } from '../engine/engine-unavailable';
-import { modelStore } from './model.svelte';
+import { modelStore, type Section } from './model.svelte';
 import { resultsStore } from './results.svelte';
 import { designCombinationsWithheld, stationDemandBasis } from './active-results';
 import { computeStationDemands, steelDemandOf, steelMemberLengths, steelSegmentDiagram } from '../engine/verification-service';
-import { memberLengths } from '../engine/steel/unbraced-length';
+import { steelLengths } from '../engine/steel/flange-bracing';
 import { memberEndsFor } from '../engine/steel/tension-connection';
 import { lightestPassing, seriesVerdicts, verdictFor, type OptimiseMember, type OptimiseResult, type CandidateVerdict, type OptimiseCriteria } from '../engine/steel/profile-optimise';
 import { deflectionChecks } from './serviceability';
@@ -31,6 +31,7 @@ import { isDesignedMember, maskAxialDemand } from '../engine/design/behaviour-de
 import { isVariableMember } from '../section/variable';
 import { materialFamilyOf } from '../engine/steel/material-family';
 import { catalogueGradeFamily } from '../engine/steel/grade-family';
+import { resolveOnCreate } from './canonical-sections';
 import { steelCheckerFor } from '../engine/steel/member-checkers';
 
 export type OptimiseScope = 'section' | 'member' | 'group';
@@ -116,10 +117,14 @@ export function steelDemandsWithheld() {
 export function membersFor(ids: readonly number[]): { members: OptimiseMember[]; materialOf: Map<number, { fy?: number; e?: number; fu?: number }> } {
   const md = { elements: modelStore.elements, nodes: modelStore.nodes, sections: modelStore.sections, materials: modelStore.materials, supports: modelStore.supports };
   const { perCombo, combinations: combos } = stationDemandBasis();
-  const { demands, stations } = computeStationDemands(perCombo, combos, md as never);
+  const lengths = steelLengths(modelStore.model as never);
+  // Only these members and the chains their Cb reads: the rest of the model is not asked about.
+  const wanted = new Set<number>(ids);
+  for (const id of ids) for (const c of lengths.get(id)?.chain ?? []) wanted.add(c);
+  const scoped = { ...md, elements: new Map([...md.elements].filter(([id]) => wanted.has(id))) };
+  const { demands, stations } = computeStationDemands(perCombo, combos, scoped as never);
   const scopedIds = ids.filter(id => isDesignedMember(modelStore.elements.get(id), modelStore.sections));
   completeResultDemands(resultsStore.results3D ?? { elementForces: [], displacements: [], reactions: [] }, scopedIds, demands, undefined, scopedIds);
-  const lengths = memberLengths(modelStore.model);
   const forces = new Map((resultsStore.results3D?.elementForces ?? []).map((f) => [f.elementId, f]));
   const members: OptimiseMember[] = [];
   const materialOf = new Map<number, { fy?: number; e?: number; fu?: number }>();
@@ -134,7 +139,7 @@ export function membersFor(ids: readonly number[]): { members: OptimiseMember[];
       demand: maskAxialDemand(steelDemandOf(ef, demands.get(id), stations.get(id)), e.behaviour),
       // The same lengths, bracing, end connections and angle data the check reads
       // (`steelMemberLengths`); the end connections are resolved per candidate section (D.3).
-      lengths: steelMemberLengths(e, len ? { L: len.L, Lb: len.Lb, freeEnd: len.freeEnd } : { L: ef.length, Lb: ef.length },
+      lengths: steelMemberLengths(e, len ? { L: len.L, Lb: len.Lb, freeEnd: len.freeEnd, flanges: len.flanges } : { L: ef.length, Lb: ef.length },
         memberEndsFor(id, modelStore.model as never, len?.chain)),
       // Cb reads the whole unbraced segment, which on a chained member spans sibling elements.
       segment: steelSegmentDiagram(id, len, stations, md as never),
@@ -195,6 +200,60 @@ function groups(scope: OptimiseScope, ids?: readonly number[]) {
     out.set(key, g);
   }
   return out;
+}
+
+/**
+ * Write a catalogue profile to a group's members. The section in place when the group asks for it
+ * and every member using it is in the group; otherwise each member takes its own section, keeping
+ * its orientation and reusing a section only when it is that profile with the same properties.
+ * Call inside `modelStore.batch` for one undoable edit.
+ */
+/** The fields a catalogue profile is written to a section with. */
+export function profileFields(p: SteelProfile) {
+  const full = profileToSectionFull(p);
+  return { name: p.name, profileFamily: p.family, a: full.a, iy: full.iy, iz: full.iz, j: full.j, b: full.b, h: full.h, shape: full.shape, tw: full.tw, tf: full.tf, t: full.t };
+}
+
+const candidates = new Map<string, Section>();
+
+/**
+ * A catalogue profile as the model would hold it once written: its fields and its own canonical
+ * geometry, which the plastic moduli and the constants are read from. A trial must read this one,
+ * never another section's geometry with the profile's numbers on top.
+ */
+export function candidateSection(p: SteelProfile, rotation = 0): Section {
+  const key = `${p.family}|${p.name}|${rotation}`;
+  let s = candidates.get(key);
+  if (!s) {
+    s = resolveOnCreate({ id: -1, ...profileFields(p), rotation } as Section);
+    if (s.canonical?.kind === 'geometry-backed') candidates.set(key, s);
+  }
+  return s;
+}
+
+export function writeProfile(sectionId: number, elementIds: readonly number[], p: SteelProfile, wholeSection: boolean): void {
+  const fields = profileFields(p);
+  // A section a member of variable section names at end J is shared too: that member is
+  // not designed, and an update in place would turn its taper round.
+  const allUsersChosen = [...modelStore.elements.values()].every(e =>
+    (e.sectionId !== sectionId || elementIds.includes(e.id)) && e.variableSection?.sectionJ !== sectionId);
+  if (wholeSection && allUsersChosen) {
+    // The section in place: every member sharing it follows.
+    modelStore.updateSection(sectionId, fields);
+  } else {
+    // Each member keeps its own orientation. A section is reused only when it is that
+    // catalogue profile with the same properties: a declared, drawn or built-up section of
+    // the same name carries other properties.
+    for (const id of elementIds) {
+      const rotation = modelStore.sections.get(modelStore.elements.get(id)!.sectionId)?.rotation ?? 0;
+      const existing = [...modelStore.sections.values()].find(s => {
+        if (s.composition || s.declared || s.drawn || s.built || (s.rotation ?? 0) !== rotation) return false;
+        return Object.entries(fields).every(([key, value]) => s[key as keyof typeof s] === value);
+      });
+      const sid = existing?.id ?? modelStore.addSection({ ...fields, rotation } as never);
+      modelStore.updateElementSection(id, sid);
+    }
+  }
 }
 
 function createSteelOptimise() {
@@ -313,32 +372,7 @@ function createSteelOptimise() {
       const chosen = rows.filter((r) => keys.includes(r.key) && r.result.chosen && r.changes);
       if (chosen.length === 0) return;
       modelStore.batch(() => {
-        for (const r of chosen) {
-          const p = r.result.chosen!.profile;
-          const full = profileToSectionFull(p);
-          const fields = { name: p.name, profileFamily: p.family, a: full.a, iy: full.iy, iz: full.iz, j: full.j, b: full.b, h: full.h, shape: full.shape, tw: full.tw, tf: full.tf, t: full.t };
-          // A section a member of variable section names at end J is shared too: that member is
-          // not designed, and an update in place would turn its taper round.
-          const allUsersChosen = [...modelStore.elements.values()].every(e =>
-            (e.sectionId !== r.sectionId || r.elementIds.includes(e.id)) && e.variableSection?.sectionJ !== r.sectionId);
-          if (r.scope === 'section' && allUsersChosen) {
-            // The section in place: every member sharing it follows.
-            modelStore.updateSection(r.sectionId, fields);
-          } else {
-            // Each member keeps its own orientation. A section is reused only when it is that
-            // catalogue profile with the same properties: a declared, drawn or built-up section of
-            // the same name carries other properties.
-            for (const id of r.elementIds) {
-              const rotation = modelStore.sections.get(modelStore.elements.get(id)!.sectionId)?.rotation ?? 0;
-              const existing = [...modelStore.sections.values()].find(s => {
-                if (s.composition || s.declared || s.drawn || s.built || (s.rotation ?? 0) !== rotation) return false;
-                return Object.entries(fields).every(([key, value]) => s[key as keyof typeof s] === value);
-              });
-              const sid = existing?.id ?? modelStore.addSection({ ...fields, rotation } as never);
-              modelStore.updateElementSection(id, sid);
-            }
-          }
-        }
+        for (const r of chosen) writeProfile(r.sectionId, r.elementIds, r.result.chosen!.profile, r.scope === 'section');
       });
       applied = chosen.map((r) => ({ key: r.key, scope: r.scope, profileName: r.result.chosen!.profile.name, elementIds: r.elementIds, status: 'unchecked' as const }));
       appliedAt = modelStore.modelVersion;

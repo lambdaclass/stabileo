@@ -80,6 +80,16 @@
     deskUi.selected = id;
     note = t('steel.loadHeight.note');
   }
+  function setSlenderness(key: 'dynamicActions' | 'sizedByTension' | 'pretensioned', on: boolean) {
+    if (!row) return;
+    const id = row.id;
+    const next = { ...steelMember?.steelSlenderness, [key]: on || undefined };
+    const declared = Object.values(next).some(Boolean);
+    modelStore.updateElement(id, { steelSlenderness: declared ? next : undefined });
+    runSteelCheck();
+    deskUi.selected = id;
+    note = t('steel.slenderness.note');
+  }
   const decision = $derived.by(() => { void modelStore.designDecisions; void modelStore.elements; return row ? decisionState(row.id) : 'none'; });
   const sameSection = $derived(row ? rows.filter((r) => r.id !== row.id && modelStore.elements.get(r.id)?.sectionId === modelStore.elements.get(row.id)?.sectionId && Math.abs(r.zTop - row.zTop) < 1e-3).map((r) => r.id) : []);
   const copies = $derived.by(() => { void modelStore.designDecisions; return storedDecisions().copies; });
@@ -215,6 +225,13 @@
           </select>
         </label>
       {/if}
+      <fieldset class="di-fab" data-testid="desk-steel-slenderness">
+        <legend>{t('steel.slenderness.label')}</legend>
+        {#each ['dynamicActions', 'sizedByTension', 'pretensioned'] as const as key (key)}
+          <label><input type="checkbox" checked={!!steelMember?.steelSlenderness?.[key]} onchange={(e) => setSlenderness(key, (e.currentTarget as HTMLInputElement).checked)} data-testid="desk-steel-slenderness-{key}" />
+            {t(key === 'dynamicActions' ? 'steel.slenderness.dynamic' : `steel.slenderness.${key}`)}</label>
+        {/each}
+      </fieldset>
       <SteelMemberSheet v={steel} />
     {/if}
   {/if}

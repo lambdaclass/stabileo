@@ -218,14 +218,31 @@ engine/src/postprocess/cirsoc301_check.rs: let cw = m.cw.unwrap_or(0.0) * 1e18;
 engine/src/postprocess/cirsoc301_check.rs: let cw = m.cw.unwrap_or(0.0) * 1e18;
 engine/src/postprocess/cirsoc301_check.rs: let j = m.j.unwrap_or(0.0) * 1e12;
 engine/src/postprocess/cirsoc301_check.rs: None => ex::<T>(ho / 2.0) * q(ex::<T>(m.i_weak * 1e12), ex(m.cw.unwrap_or(0.0) * 1e18)).sqrt(),
+engine/src/postprocess/cirsoc301_check.rs: let cw = m.cw.unwrap_or(0.0) * 1e18;
+engine/src/postprocess/cirsoc301_check.rs: let j = m.j.unwrap_or(0.0) * 1e12;
 engine/src/postprocess/steel_check.rs: let cw = m.cw.unwrap_or(0.0);
 engine/src/postprocess/steel_check.rs: let cw = m.cw.unwrap_or(0.0);
 
 ## Double-angle gap: absent means back-to-back legs, the smallest radius of gyration about the axis it widens.
 engine/src/postprocess/cirsoc301_check.rs: let gap = ang.gap.unwrap_or(0.0);
+engine/src/postprocess/cirsoc301_check.rs: let gap = ang.gap.unwrap_or(0.0).max(0.0);
+engine/src/postprocess/cirsoc301_check.rs: let gap = ang.gap.unwrap_or(0.0).max(0.0);
+engine/src/postprocess/cirsoc301_check.rs: let gap = ang.gap.unwrap_or(0.0).max(0.0);
+engine/src/postprocess/cirsoc301_check.rs: let gap = ang.gap.unwrap_or(0.0).max(0.0);
 
 ## A refused CIRSOC 301 check with no demand is not applicable (ratio 0); under load it is ∞ and listed as unevaluated.
 engine/src/postprocess/cirsoc301_check.rs: ratio: if loaded { f64::INFINITY } else { 0.0 },
+engine/src/postprocess/ec3_trace.rs: ratio: if loaded { f64::INFINITY } else { 0.0 },
+
+## EN 1993-1-1 traced checks: a force the demand does not carry is zero, as in ec3_check; and 6.2.8(2) reduces nothing while VEd ≤ 0.5·Vpl,Rd (ρ = 0).
+engine/src/postprocess/ec3_trace.rs: let n_ed = f.n_ed.unwrap_or(0.0);
+engine/src/postprocess/ec3_trace.rs: let (my_ed, mz_ed, v_ed) = (f.my_ed.unwrap_or(0.0).abs(), f.mz_ed.unwrap_or(0.0).abs(), f.v_ed.unwrap_or(0.0).abs());
+engine/src/postprocess/ec3_trace.rs: let (my_ed, mz_ed, v_ed) = (f.my_ed.unwrap_or(0.0).abs(), f.mz_ed.unwrap_or(0.0).abs(), f.v_ed.unwrap_or(0.0).abs());
+engine/src/postprocess/ec3_trace.rs: let (my_ed, mz_ed, v_ed) = (f.my_ed.unwrap_or(0.0).abs(), f.mz_ed.unwrap_or(0.0).abs(), f.v_ed.unwrap_or(0.0).abs());
+engine/src/postprocess/ec3_trace.rs: let rho = if vpl > 0.0 && v_ed > 0.5 * vpl { (2.0 * v_ed / vpl - 1.0).powi(2).min(1.0) } else { 0.0 };
+
+## A certified CIRSOC 301 slenderness under an axial force of undecided sign: the enclosure spans the unloaded reading (0) and both limits' ratios, which is sound.
+engine/src/certify/design.rs: Interval::new(0.0, both.hi.max(0.0))
 
 ## MaxInteraction picks a governing station, it is not a check; a zero reference drops that term from the score (documented), and only tests use this strategy.
 engine/src/postprocess/design_demands.rs: let nr = if n_ref.abs() > 1e-30 { (d.n / n_ref).abs() } else { 0.0 };
