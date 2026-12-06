@@ -509,6 +509,10 @@ export interface Element extends Element3DMetadata {
   composite?: import('../engine/design/materials/composite').CompositeSpec;
 }
 
+/** Element fields only the steel checks read: edited on the design channel, so the solve survives them. */
+export const STEEL_CHECK_FIELDS = ['bracing', 'steelSlenderness'] as const;
+export type SteelCheckField = typeof STEEL_CHECK_FIELDS[number];
+
 /** A camera the user named: where it stands and what it looks at, in scene coordinates. */
 export interface SavedView {
   id: number;
@@ -2178,15 +2182,17 @@ function createModelStore() {
       const sameDesign = JSON.stringify(model.designData ?? null) === JSON.stringify(nextDesign ?? null);
       const sameRest = JSON.stringify(model.deflectionLimits ?? null) === JSON.stringify(s.deflectionLimits ?? null)
         && JSON.stringify(model.designDecisions ?? null) === JSON.stringify(s.designDecisions ?? null);
-      const nextBracing = new Map(s.elements.map(([id, v]) => [id, (v as { bracing?: Element['bracing'] }).bracing]));
-      const bracingMoved = [...model.elements].filter(([id, e]) => JSON.stringify(e.bracing ?? null) !== JSON.stringify(nextBracing.get(id) ?? null));
-      if (sameGroups && sameDesign && sameRest && bracingMoved.length === 0) return;
-      if (bracingMoved.length) {
-        for (const [id, e] of bracingMoved) {
-          const next = { ...e };
-          const b = nextBracing.get(id);
-          if (b === undefined) delete next.bracing; else next.bracing = JSON.parse(JSON.stringify(b));
-          model.elements.set(id, next);
+      const stored = new Map(s.elements.map(([id, v]) => [id, v as Partial<Element>]));
+      const checkOnlyMoved = [...model.elements].filter(([id, e]) => STEEL_CHECK_FIELDS.some((f) => JSON.stringify(e[f] ?? null) !== JSON.stringify(stored.get(id)?.[f] ?? null)));
+      if (sameGroups && sameDesign && sameRest && checkOnlyMoved.length === 0) return;
+      if (checkOnlyMoved.length) {
+        for (const [id, e] of checkOnlyMoved) {
+          const next: Record<string, unknown> = { ...e };
+          for (const f of STEEL_CHECK_FIELDS) {
+            const v = stored.get(id)?.[f];
+            if (v === undefined) delete next[f]; else next[f] = JSON.parse(JSON.stringify(v));
+          }
+          model.elements.set(id, next as unknown as Element);
         }
         model.elements = new Map(model.elements);
       }
@@ -2213,20 +2219,24 @@ function createModelStore() {
     },
 
     /**
-     * The flange bracing of steel members (`Element.bracing`): the checks read it, the analysis does
-     * not, so it goes on the design channel, as one undo step, and the solve survives it.
+     * Steel member data the checks read and the analysis does not (`STEEL_CHECK_FIELDS`): on the
+     * design channel, as one undo step, and the solve survives it.
      */
-    setSteelBracing(writes: ReadonlyMap<number, Element['bracing']>): void {
+    setSteelCheckData<K extends SteelCheckField>(field: K, writes: ReadonlyMap<number, Element[K]>): void {
       if (writes.size === 0) return;
       if (!_undoBatching) _pushUndoDesign?.();
-      for (const [id, b] of writes) {
+      for (const [id, v] of writes) {
         const e = model.elements.get(id);
         if (!e) continue;
         const next = { ...($state.snapshot(e) as Element) };
-        if (b === undefined) delete next.bracing; else next.bracing = JSON.parse(JSON.stringify(b));
+        if (v === undefined) delete next[field]; else next[field] = JSON.parse(JSON.stringify(v));
         model.elements.set(id, next);
       }
       model.elements = new Map(model.elements);
+    },
+
+    setSteelBracing(writes: ReadonlyMap<number, Element['bracing']>): void {
+      this.setSteelCheckData('bracing', writes);
     },
 
     /**
