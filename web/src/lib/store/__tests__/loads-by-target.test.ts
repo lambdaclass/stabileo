@@ -218,9 +218,17 @@ describe('the loads-by-target index', () => {
     const inPlace = /(modelStore|model)(\.model)?\.loads(\[[^\]]+\]\s*=[^=]|\.(sort|reverse|fill|copyWithin)\()/;
     const storeListEdit = /modelStore(\.model)?\.loads(\.(splice|push|pop|shift|unshift)\(|\[[^\]]+\]\.data\.\w+\s*=[^=])/;
     const targetWrite = /\.data\.(nodeId|elementId|quadId|on)\s*=[^=]/;
-    const hitsOf = (pattern: RegExp) => files.flatMap((f) => readFileSync(f, 'utf8').split('\n').map((line, i) => [line, `${relative(root, f)}:${i + 1}`] as const).filter(([line]) => pattern.test(line)).map(([, at]) => at));
-    expect(hitsOf(inPlace)).toEqual([]);
-    expect(hitsOf(storeListEdit)).toEqual([]);
-    expect(hitsOf(targetWrite)).toEqual([]);
+    const hits = { inPlace: [] as string[], storeListEdit: [] as string[], targetWrite: [] as string[] };
+    for (const f of files) {
+      const text = readFileSync(f, 'utf8');
+      if (!text.includes('.loads') && !text.includes('.data.')) continue;
+      text.split('\n').forEach((line, i) => {
+        const at = `${relative(root, f)}:${i + 1}`;
+        if (inPlace.test(line)) hits.inPlace.push(at);
+        if (storeListEdit.test(line)) hits.storeListEdit.push(at);
+        if (targetWrite.test(line)) hits.targetWrite.push(at);
+      });
+    }
+    expect(hits).toEqual({ inPlace: [], storeListEdit: [], targetWrite: [] });
   });
 });
