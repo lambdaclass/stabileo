@@ -221,8 +221,8 @@ test.describe('@smoke examples and tutorials', () => {
     await expect.poll(picks).toEqual(['3d-portal-frame', '3d-space-truss', 'pro-simple-shed']);
     await page.getByTestId('ws-pro').click();
     await expect.poll(picks).toEqual(BUILD_FEATURES.proPlatesUnified
-      ? ['pro-rc-party-wall', 'pro-rc-four-storey', 'pro-concrete-wall-storehouse']
-      : ['pro-concrete-wall-storehouse', 'la-bombonera', 'pro-plane-frame-seismic']);
+      ? ['pro-rc-party-wall', 'pro-concrete-wall-storehouse', 'la-bombonera']
+      : ['pro-concrete-wall-storehouse', 'la-bombonera', 'pro-simple-shed']);
   });
 
   test('every example is a shelf away in every mode: a PRO one turns a Basic tab to PRO, and back', async ({ page }) => {
@@ -232,7 +232,7 @@ test.describe('@smoke examples and tutorials', () => {
     await page.getByTestId('tb-open-example').click();
     await expect(page.getByTestId('ex-group-pro')).toBeVisible();
     await page.getByTestId('ex-group-pro').click();
-    await page.locator('[data-example="pro-plane-frame-seismic"] .pp-ex').click();
+    await page.locator('[data-example="pro-guyed-tower"] .pp-ex').click();
     const confirm = page.getByTestId('pp-example-confirm');
     if (await confirm.count()) await confirm.getByRole('button').first().click();
     await expect(page).toHaveURL(/\/app\/pro/);

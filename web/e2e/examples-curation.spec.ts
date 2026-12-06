@@ -9,7 +9,8 @@ import { BUILD_FEATURES } from './build-features';
 test.use({ viewport: { width: 1440, height: 900 } });
 
 const HIDDEN_PRO = ['pro-edificio-7p', 'pro-rc-frame-area-loads', 'rc-design-frame', 'torre-irregular-con-retiros', 'cad-arch-only-dxf',
-  'cad-arch-structure-dxf', '3d-nave-industrial', 'cable-stayed-bridge', 'geodesic-dome', 'full-stadium', 'suspension-bridge'];
+  'cad-arch-structure-dxf', '3d-nave-industrial', 'cable-stayed-bridge', 'geodesic-dome', 'full-stadium', 'suspension-bridge',
+  'pro-plane-frame-seismic', 'pro-steel-building-slabs'];
 
 test('@smoke the galleries list what is offered, in order, and the shed opens in Basic 3D', async ({ page }) => {
   await page.goto('/app/basic?e2e=1');

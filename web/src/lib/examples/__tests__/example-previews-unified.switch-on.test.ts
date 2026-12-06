@@ -11,7 +11,7 @@ describe('previews of the generated buildings', () => {
   it('cover every generated card and match its model', async () => {
     const computed: Record<string, ExamplePreview> = {};
     for (const ex of unifiedBuildingExamples().filter((e) => e.codeFile)) {
-      computed[ex.id] = buildPreview(await sourceOf(ex.id, true, ex.codeFile), false);
+      computed[ex.id] = buildPreview(await sourceOf(ex.id, true, ex.codeFile), false, 1000);
     }
     expect(Object.keys(computed).length).toBeGreaterThan(4);
     if (process.env.UPDATE_EXAMPLE_PREVIEWS === '1') writeFileSync(FILE, JSON.stringify(computed) + '\n');
