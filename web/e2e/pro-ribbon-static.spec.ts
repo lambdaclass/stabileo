@@ -49,14 +49,16 @@ test.describe('@smoke the PRO ribbon holds still', () => {
     expect(await accent('pr-cmd-solve')).toBe(red);
   });
 
-  test('a model without plates says so under Solve\'s settings', async ({ pro: page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await loadModel(page, '3d-portal-frame');
-    await page.getByTestId('pr-stage-analyse').click();
-    await page.getByTestId('pr-solve-settings').click();
-    const panel = page.getByTestId('pr-solve-settings-panel');
-    await expect(panel.getByTestId('pr-solve-settings-empty')).toHaveText('This model has no plates to mesh.');
-    await page.keyboard.press('Escape');
-    await expect(panel).toHaveCount(0);
-  });
+  for (const stage of ['model', 'analyse'] as const) {
+    test(`Solve's settings on ${stage}: a model without plates says so`, async ({ pro: page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await loadModel(page, '3d-portal-frame');
+      await page.getByTestId(`pr-stage-${stage}`).click();
+      await page.getByTestId('pr-solve-settings').click();
+      const panel = page.getByTestId('pr-solve-settings-panel');
+      await expect(panel.getByTestId('pr-solve-settings-empty')).toHaveText('This model has no plates to mesh.');
+      await page.keyboard.press('Escape');
+      await expect(panel).toHaveCount(0);
+    });
+  }
 });

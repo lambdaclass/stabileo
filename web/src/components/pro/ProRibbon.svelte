@@ -385,22 +385,26 @@
   {/if}
 {/snippet}
 
+{#snippet solveSettings(live: boolean)}
+  <button type="button" class="pr-sub" class:active={live && moreOpen === 'solve-settings'} tabindex={live ? 0 : -1}
+    aria-haspopup={live ? 'dialog' : undefined} aria-expanded={live ? moreOpen === 'solve-settings' : undefined}
+    onclick={live ? (e) => toggleMore('solve-settings', e.currentTarget) : undefined}
+    title={t('solveSettings.title')} data-testid={live ? 'pr-solve-settings' : undefined}>
+    <Icon name="settings" size={11} />{#if live}<span class="pr-sub-label">{t('solveSettings.button')}</span>{:else}<span class="pr-sub-label" data-text={t('solveSettings.button')}></span>{/if}<span aria-hidden="true">▾</span>
+  </button>
+  {#if live && moreOpen === 'solve-settings'}
+    <div class="pr-more-list pr-settings" role="dialog" aria-label={t('solveSettings.title')} style:left="{morePos.left}px" style:top="{morePos.top}px" data-testid="pr-solve-settings-panel">
+      <p class="pr-settings-title">{t('solveSettings.title')}</p>
+      {#if hasPlates}<div class="pr-settings-mesh"><AnalysisMeshControl /></div>{:else}<p class="pr-settings-empty" data-testid="pr-solve-settings-empty">{t('solveSettings.noPlates')}</p>{/if}
+    </div>
+  {/if}
+{/snippet}
+
 {#snippet solveCell(c: ProCmd, live: boolean)}
   <!-- Solve, and under it what the analysis does first: meshing the plates now, more checks later. -->
   <div class="pr-split" class:pr-more={live}>
     {@render cmd(c, false, live)}
-    <button type="button" class="pr-sub" class:active={live && moreOpen === 'solve-settings'} tabindex={live ? 0 : -1}
-      aria-haspopup={live ? 'dialog' : undefined} aria-expanded={live ? moreOpen === 'solve-settings' : undefined}
-      onclick={live ? (e) => toggleMore('solve-settings', e.currentTarget) : undefined}
-      title={t('solveSettings.title')} data-testid={live ? 'pr-solve-settings' : undefined}>
-      <Icon name="settings" size={11} />{#if live}<span class="pr-sub-label">{t('solveSettings.button')}</span>{:else}<span class="pr-sub-label" data-text={t('solveSettings.button')}></span>{/if}<span aria-hidden="true">▾</span>
-    </button>
-    {#if live && moreOpen === 'solve-settings'}
-      <div class="pr-more-list pr-settings" role="dialog" aria-label={t('solveSettings.title')} style:left="{morePos.left}px" style:top="{morePos.top}px" data-testid="pr-solve-settings-panel">
-        <p class="pr-settings-title">{t('solveSettings.title')}</p>
-        {#if hasPlates}<div class="pr-settings-mesh"><AnalysisMeshControl /></div>{:else}<p class="pr-settings-empty" data-testid="pr-solve-settings-empty">{t('solveSettings.noPlates')}</p>{/if}
-      </div>
-    {/if}
+    {@render solveSettings(live)}
   </div>
 {/snippet}
 
@@ -432,11 +436,14 @@
     <!-- Where modelling ends: solving lands on Analyse, so the way there is at the end of Model's row. -->
     <section class="pr-group pr-go" data-group={live ? 'go' : undefined}>
       <div class="pr-cmds">
-        <button type="button" class="pr-cmd pr-go-btn" disabled={live && !canSolve} tabindex={live ? 0 : -1}
-          onclick={live ? onSolve : undefined} title={t('proRibbon.solveGoDesc')} data-testid={live ? 'pr-solve-go' : undefined}>
-          <span class="pr-icon"><Icon name="solve" size={20} /></span>
-          {#if live}<span class="pr-cmd-label">{isSolving ? t('pro.solving') : t('pro.solve')}</span>{:else}<span class="pr-cmd-label" data-text={t('pro.solve')}></span>{/if}
-        </button>
+        <div class="pr-split" class:pr-more={live}>
+          <button type="button" class="pr-cmd pr-go-btn" disabled={live && !canSolve} tabindex={live ? 0 : -1}
+            onclick={live ? onSolve : undefined} title={t('proRibbon.solveGoDesc')} data-testid={live ? 'pr-solve-go' : undefined}>
+            <span class="pr-icon"><Icon name="solve" size={20} /></span>
+            {#if live}<span class="pr-cmd-label">{isSolving ? t('pro.solving') : t('pro.solve')}</span>{:else}<span class="pr-cmd-label" data-text={t('pro.solve')}></span>{/if}
+          </button>
+          {@render solveSettings(live)}
+        </div>
       </div>
       {#if live}
         <button type="button" class="pr-group-label pr-go-link" onclick={() => { const a = STAGES.find((x) => x.id === 'analyse'); if (a) openStage(a); }}
@@ -669,7 +676,7 @@
   :is(.pr-groups, .pr-tail, .pr-copy)[data-fit='5'] .pr-group { padding-left: 0.1rem; padding-right: 0.1rem; }
   :is(.pr-groups, .pr-tail, .pr-copy)[data-fit='5'] .pr-cmd { min-width: 24px; padding-left: 0.05rem; padding-right: 0.05rem; }
   :is(.pr-groups, .pr-tail, .pr-copy)[data-fit='5'] .pr-cmds { gap: 0; }
-  :is(.pr-groups, .pr-tail, .pr-copy):is([data-fit='3'], [data-fit='4'], [data-fit='5']) .pr-sub-label { display: none; }
+  :is(.pr-groups, .pr-tail, .pr-copy):is([data-fit='2'], [data-fit='3'], [data-fit='4'], [data-fit='5']) .pr-sub-label { display: none; }
   :is(.pr-groups, .pr-tail, .pr-copy)[data-fit='5'] .pr-cmd-label { display: none; }
   /* And for the stages, only when some stage cannot fit beside them at this width. */
   .pro-ribbon[data-left='1'] .pr-stages { width: 38px; }
