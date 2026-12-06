@@ -4,7 +4,7 @@ export const inelasticPounding: StabileoPaper = {
   paperId: 'carrone-2026-inelastic-pounding',
   folder: 'tier-a/19-nonlinear-seismic-pounding',
   lean: 'NonlinearPounding',
-  figure: { base: 'research/stabileo-p19-pounding', w: 1600, h: 961 },
+  figure: { base: 'stabileo-papers/p19-pounding', w: 1600, h: 961 },
   copy: {
     en: {
       headline: 'Why buildings with the same period can still pound',

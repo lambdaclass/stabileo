@@ -4,7 +4,7 @@ export const frictionalLimitAnalysis: StabileoPaper = {
   paperId: 'carrone-2026-frictional-limit-analysis',
   folder: 'tier-a/10-frictional-limit-analysis',
   lean: 'FrictionalDuality',
-  figure: { base: 'research/stabileo-p10-pier', w: 1600, h: 826 },
+  figure: { base: 'stabileo-papers/p10-pier', w: 1600, h: 826 },
   copy: {
     en: {
       headline: 'When more friction makes a safe bound drop',

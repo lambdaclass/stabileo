@@ -16,7 +16,7 @@ import { webpSize } from '../../../../scripts/research-card';
 const original = publicI18n.locale;
 afterEach(() => setLocale(original));
 
-const repo = (path: string) => new URL(`../../../../../${path}`, import.meta.url);
+const repo = (...segments: string[]) => new URL(`../../../../../${segments.join('/')}`, import.meta.url);
 const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const digits = (text: string) => (text.match(/\d+/g) ?? []).sort();
 const strings = (copy: PaperCopy) => [copy.headline, copy.summary, ...copy.idea, ...copy.findings.flatMap((f) => [f.value, f.text]), copy.figureAlt, copy.figureCaption, ...copy.machine, ...copy.numerical, copy.limits];
@@ -60,12 +60,12 @@ it.each(STABILEO_PAPER_CONTENT)('$paperId ships its figure at both widths in bot
     expect(size.width).toBe(w);
     expect(Math.abs(size.height - (p.figure.h * w) / p.figure.w)).toBeLessThanOrEqual(1);
   }
-  expect(p.figure.base).toMatch(/^research\/stabileo-p\d\d-[a-z-]+$/);
+  expect(p.figure.base).toMatch(/^stabileo-papers\/p\d\d-[a-z-]+$/);
 });
 
 it.each(STABILEO_PAPER_CONTENT)('$paperId links its repository folder and its Lean library, which exist in this repository', (p) => {
-  expect(existsSync(repo(`research/papers/papers/${p.folder}`)), p.folder).toBe(true);
-  if (p.lean) expect(existsSync(repo(`research/papers/${p.lean}`)), p.lean).toBe(true);
+  expect(existsSync(repo('research', 'papers', 'papers', p.folder)), p.folder).toBe(true);
+  if (p.lean) expect(existsSync(repo('research', 'papers', p.lean)), p.lean).toBe(true);
   const entry = catalog.papers.find((e) => e.id === p.paperId)!;
   expect(!!p.lean).toBe((entry.dependencies as string[]).includes('Lean 4'));
 });

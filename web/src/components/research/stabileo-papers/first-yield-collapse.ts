@@ -4,7 +4,7 @@ export const firstYieldCollapse: StabileoPaper = {
   paperId: 'carrone-2026-first-yield-collapse',
   folder: 'tier-a/01-first-yield-collapse-clock',
   lean: 'FirstYieldCollapseClock',
-  figure: { base: 'research/stabileo-p01-ratchet', w: 1600, h: 719 },
+  figure: { base: 'stabileo-papers/p01-ratchet', w: 1600, h: 719 },
   copy: {
     en: {
       headline: 'First yield sets the collapse clock',

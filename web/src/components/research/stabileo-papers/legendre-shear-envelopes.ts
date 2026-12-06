@@ -4,7 +4,7 @@ export const legendreShearEnvelopes: StabileoPaper = {
   paperId: 'carrone-2026-legendre-shear-envelopes',
   folder: 'tier-a/04-legendre-anti-inversion-stabileo',
   lean: null,
-  figure: { base: 'research/stabileo-p04-legendre', w: 1600, h: 494 },
+  figure: { base: 'stabileo-papers/p04-legendre', w: 1600, h: 494 },
   copy: {
     en: {
       headline: 'Keeping steel frames from collapsing at the top',
