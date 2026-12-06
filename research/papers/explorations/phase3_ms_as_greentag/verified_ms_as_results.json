@@ -1,0 +1,503 @@
+{
+  "n_doublets": 284,
+  "archetypes": {
+    "Modern_Ductile_SMF": {
+      "n_valid": 253,
+      "seq_over_min_median": 0.9367411711929987,
+      "seq_over_min_p10": 0.6744031724805004,
+      "seq_over_min_worst": 0.4925672479551347,
+      "n_drop_gt_10pct": 104,
+      "n_drop_gt_20pct": 57,
+      "n_green_and_drop_gt_10pct": 2,
+      "n_unscaled_traps": 2,
+      "unscaled_trap_cases": [
+        {
+          "station": "NZ.REHS.HN1",
+          "shock1": "2011-02-22 2011 Christchurch (NZ) (PGA=0.372g)",
+          "shock2": "2011-06-13 2011 June Christchurch (NZ) (PGA=0.344g)",
+          "lam1": 1.0346098801957386,
+          "lam2": 1.100480402815652,
+          "lam_seq": 0.9209457211521579,
+          "seq_over_min": 0.8901381465426597,
+          "post_shock1_RIDR_pct": 2.7521394223915263,
+          "post_shock1_f_ratio": 0.9937593257208585,
+          "post_shock1_E_frac": 0.04517183276516045
+        },
+        {
+          "station": "TK.8101.HNE",
+          "shock1": "1999-08-17 1999 Izmit (Kocaeli) (PGA=0.375g)",
+          "shock2": "1999-11-12 1999 Duzce (PGA=0.524g)",
+          "lam1": 2.4378510812810292,
+          "lam2": 1.1671654657221215,
+          "lam_seq": 0.9585447719483109,
+          "seq_over_min": 0.8212586819087063,
+          "post_shock1_RIDR_pct": 1.0974033660690223,
+          "post_shock1_f_ratio": 0.9973011778571044,
+          "post_shock1_E_frac": 0.01975239501344075
+        }
+      ],
+      "top_cases": [
+        {
+          "station": "NZ.WDFS.HN1",
+          "shock1": "2013-07-21 2013 Cook Strait / Seddon (NZ) (PGA=0.209g)",
+          "shock2": "2013-08-16 2013 Lake Grassmere (NZ) (PGA=0.553g)",
+          "lam1": 11.375071879880569,
+          "lam2": 8.017595570728876,
+          "lam_seq": 3.9492049854911997,
+          "seq_over_min": 0.4925672479551347,
+          "post_shock1_RIDR_pct": 1.2322630387558773,
+          "post_shock1_f_ratio": 0.997881213201648,
+          "post_shock1_E_frac": 0.015524014926275677
+        },
+        {
+          "station": "CE.89101.HNN",
+          "shock1": "2019-06-23 2019 M5.6 6km SSW of Petrolia, CA (PGA=0.281g)",
+          "shock2": "2021-12-20 2021 M5.7 29km W of Petrolia, CA (PGA=0.322g)",
+          "lam1": 14.313561498992069,
+          "lam2": 19.320562168752797,
+          "lam_seq": 7.137987687013469,
+          "seq_over_min": 0.498687044975921,
+          "post_shock1_RIDR_pct": 3.6179897969243995,
+          "post_shock1_f_ratio": 0.9924810495969375,
+          "post_shock1_E_frac": 0.05446789343274356
+        },
+        {
+          "station": "NC.KPR.HNN",
+          "shock1": "2019-06-23 2019 M5.6 6km SSW of Petrolia, CA (PGA=0.318g)",
+          "shock2": "2021-12-20 2021 M6.2 7km N of Petrolia, CA (PGA=0.230g)",
+          "lam1": 8.870832898496918,
+          "lam2": 7.656395633695784,
+          "lam_seq": 3.911336458173288,
+          "seq_over_min": 0.5108587180316941,
+          "post_shock1_RIDR_pct": 1.8268075655891836,
+          "post_shock1_f_ratio": 0.9929936655714223,
+          "post_shock1_E_frac": 0.05066139846885153
+        },
+        {
+          "station": "NZ.MKVS.HN2",
+          "shock1": "2013-07-21 2013 Cook Strait / Seddon (NZ) (PGA=0.143g)",
+          "shock2": "2013-08-16 2013 Lake Grassmere (NZ) (PGA=0.092g)",
+          "lam1": 16.960525139358435,
+          "lam2": 16.918543135076195,
+          "lam_seq": 8.818928475255065,
+          "seq_over_min": 0.5212581488160948,
+          "post_shock1_RIDR_pct": 2.3494928447998102,
+          "post_shock1_f_ratio": 0.9950740776737224,
+          "post_shock1_E_frac": 0.035776200170215725
+        },
+        {
+          "station": "NZ.VUWS.HN2",
+          "shock1": "2013-07-21 2013 Cook Strait / Seddon (NZ) (PGA=0.205g)",
+          "shock2": "2013-08-16 2013 Lake Grassmere (NZ) (PGA=0.109g)",
+          "lam1": 5.6688852838471835,
+          "lam2": 6.5643055277308076,
+          "lam_seq": 2.968943349481938,
+          "seq_over_min": 0.5237261297104724,
+          "post_shock1_RIDR_pct": 3.5907440288317725,
+          "post_shock1_f_ratio": 0.995281184280885,
+          "post_shock1_E_frac": 0.03439446001227786
+        },
+        {
+          "station": "NZ.TEPS.HN1",
+          "shock1": "2013-07-21 2013 Cook Strait / Seddon (NZ) (PGA=0.110g)",
+          "shock2": "2013-08-16 2013 Lake Grassmere (NZ) (PGA=0.092g)",
+          "lam1": 3.683649025075697,
+          "lam2": 3.2341210423358957,
+          "lam_seq": 1.6978228707326402,
+          "seq_over_min": 0.5249719625541165,
+          "post_shock1_RIDR_pct": 1.7374673176392648,
+          "post_shock1_f_ratio": 0.9941057900079032,
+          "post_shock1_E_frac": 0.042652348091994224
+        },
+        {
+          "station": "NZ.TEPS.HN2",
+          "shock1": "2013-07-21 2013 Cook Strait / Seddon (NZ) (PGA=0.119g)",
+          "shock2": "2013-08-16 2013 Lake Grassmere (NZ) (PGA=0.086g)",
+          "lam1": 8.463146292952723,
+          "lam2": 5.952422187270111,
+          "lam_seq": 3.2250136714515163,
+          "seq_over_min": 0.5417985435153695,
+          "post_shock1_RIDR_pct": 2.257352454282615,
+          "post_shock1_f_ratio": 0.9917313883198879,
+          "post_shock1_E_frac": 0.05944646271725325
+        },
+        {
+          "station": "NZ.WNKS.HN1",
+          "shock1": "2013-07-21 2013 Cook Strait / Seddon (NZ) (PGA=0.160g)",
+          "shock2": "2013-08-16 2013 Lake Grassmere (NZ) (PGA=0.211g)",
+          "lam1": 19.440834375097953,
+          "lam2": 24.219376426535728,
+          "lam_seq": 10.664964726387545,
+          "seq_over_min": 0.548585751033837,
+          "post_shock1_RIDR_pct": 1.0607658457209335,
+          "post_shock1_f_ratio": 0.9983150146564631,
+          "post_shock1_E_frac": 0.012362505601730921
+        }
+      ]
+    },
+    "PreCode_NonDuctile_RC_ck05": {
+      "n_valid": 273,
+      "seq_over_min_median": 0.9470069660579162,
+      "seq_over_min_p10": 0.7069998731936012,
+      "seq_over_min_worst": 0.4625763595784939,
+      "n_drop_gt_10pct": 108,
+      "n_drop_gt_20pct": 60,
+      "n_green_and_drop_gt_10pct": 6,
+      "n_unscaled_traps": 6,
+      "unscaled_trap_cases": [
+        {
+          "station": "IT.NRC.HGE",
+          "shock1": "2016-08-24 2016 Amatrice (Italy) (PGA=0.361g)",
+          "shock2": "2016-10-30 2016 Norcia (Italy) (PGA=0.485g)",
+          "lam1": 2.550206092555251,
+          "lam2": 1.0624496035453315,
+          "lam_seq": 0.9718651786679786,
+          "seq_over_min": 0.9147400266562499,
+          "post_shock1_RIDR_pct": 0.12369550914707675,
+          "post_shock1_f_ratio": 0.9986499648510451,
+          "post_shock1_E_frac": 0.009906929171313215
+        },
+        {
+          "station": "NZ.HPSC.HN2",
+          "shock1": "2011-06-13 2011 June Christchurch (NZ) (PGA=0.431g)",
+          "shock2": "2011-12-23 2011 M5.8 14 km ENE of Christchurch, New Zealand (PGA=0.260g)",
+          "lam1": 1.0676761035179019,
+          "lam2": 2.0655358895115805,
+          "lam_seq": 0.9454430821458939,
+          "seq_over_min": 0.8855148851142584,
+          "post_shock1_RIDR_pct": 2.7185298569340275,
+          "post_shock1_f_ratio": 0.9793158948219148,
+          "post_shock1_E_frac": 0.14669055053643884
+        },
+        {
+          "station": "NZ.HSES.HN2",
+          "shock1": "2016-11-13 2016 Kaikoura (NZ) (PGA=0.245g)",
+          "shock2": "2016-11-14 2016 M6.5 74 km NE of Amberley, New Zealand (PGA=0.245g)",
+          "lam1": 1.0945752066288787,
+          "lam2": 1.6320401758744678,
+          "lam_seq": 0.9147480754165283,
+          "seq_over_min": 0.8357105750949813,
+          "post_shock1_RIDR_pct": 1.5153797182720061,
+          "post_shock1_f_ratio": 0.9649574608823012,
+          "post_shock1_E_frac": 0.23212037101945956
+        },
+        {
+          "station": "NZ.NBLC.HN2",
+          "shock1": "2011-12-23 2011 M5.8 14 km ENE of Christchurch, New Zealand (PGA=0.260g)",
+          "shock2": "2016-02-14 2016 M5.8 12 km ENE of Christchurch, New Zealand (PGA=0.212g)",
+          "lam1": 1.4764510758413865,
+          "lam2": 1.2788786686753046,
+          "lam_seq": 0.9071166347057843,
+          "seq_over_min": 0.709306251581629,
+          "post_shock1_RIDR_pct": 1.5060619609457147,
+          "post_shock1_f_ratio": 0.9891450342213443,
+          "post_shock1_E_frac": 0.07870283412124328
+        },
+        {
+          "station": "NZ.SHLC.HN1",
+          "shock1": "2011-02-22 2011 Christchurch (NZ) (PGA=0.348g)",
+          "shock2": "2011-06-13 2011 June Christchurch (NZ) (PGA=0.160g)",
+          "lam1": 1.0550965620366441,
+          "lam2": 2.1352658249798697,
+          "lam_seq": 0.933727532464994,
+          "seq_over_min": 0.884968794384684,
+          "post_shock1_RIDR_pct": 2.316512614896025,
+          "post_shock1_f_ratio": 0.976234145565012,
+          "post_shock1_E_frac": 0.16581921074471545
+        },
+        {
+          "station": "NZ.SHLC.HN2",
+          "shock1": "2011-02-22 2011 Christchurch (NZ) (PGA=0.318g)",
+          "shock2": "2011-06-13 2011 June Christchurch (NZ) (PGA=0.212g)",
+          "lam1": 1.2097200238558057,
+          "lam2": 2.061708879224428,
+          "lam_seq": 0.6937915049060777,
+          "seq_over_min": 0.5735141117154684,
+          "post_shock1_RIDR_pct": 1.3656812296320486,
+          "post_shock1_f_ratio": 0.9686041047146078,
+          "post_shock1_E_frac": 0.2112920976958511
+        }
+      ],
+      "top_cases": [
+        {
+          "station": "NZ.REHS.HN1",
+          "shock1": "2011-12-23 2011 M5.8 14 km ENE of Christchurch, New Zealand (PGA=0.282g)",
+          "shock2": "2011-12-23 2011 M5.9 8 km E of Christchurch, New Zealand (PGA=0.260g)",
+          "lam1": 2.4130666635540337,
+          "lam2": 2.606778428864491,
+          "lam_seq": 1.1162275926470473,
+          "seq_over_min": 0.4625763595784939,
+          "post_shock1_RIDR_pct": 0.5613949090638495,
+          "post_shock1_f_ratio": 0.9924370100504145,
+          "post_shock1_E_frac": 0.0547464127983375
+        },
+        {
+          "station": "C1.AC06.HNE",
+          "shock1": "2020-09-01 2020 M6.8 86 km NW of Vallenar, Chile (PGA=0.043g)",
+          "shock2": "2025-06-06 2025 M6.4 45 km SW of Diego de Almagro, Chile (PGA=0.165g)",
+          "lam1": 26.530084813359792,
+          "lam2": 25.284557678897244,
+          "lam_seq": 13.705604505554344,
+          "seq_over_min": 0.5420543511027359,
+          "post_shock1_RIDR_pct": 0.8572389370022526,
+          "post_shock1_f_ratio": 0.9893152072750578,
+          "post_shock1_E_frac": 0.07645757576464934
+        },
+        {
+          "station": "NZ.FKPS.HN1",
+          "shock1": "2013-07-21 2013 Cook Strait / Seddon (NZ) (PGA=0.101g)",
+          "shock2": "2013-08-16 2013 Lake Grassmere (NZ) (PGA=0.098g)",
+          "lam1": 8.101621566885637,
+          "lam2": 7.287246035180569,
+          "lam_seq": 3.9508638786818633,
+          "seq_over_min": 0.542161450238995,
+          "post_shock1_RIDR_pct": 0.6481234709266035,
+          "post_shock1_f_ratio": 0.9650694748239633,
+          "post_shock1_E_frac": 0.2313437273161951
+        },
+        {
+          "station": "C.GO04.HNE",
+          "shock1": "2015-11-11 2015 M6.9 81 km NW of Coquimbo, Chile (PGA=0.023g)",
+          "shock2": "2015-11-11 2015 M6.9 85 km NW of Coquimbo, Chile (PGA=0.029g)",
+          "lam1": 25.572498154558414,
+          "lam2": 20.173647962992675,
+          "lam_seq": 11.058832877241585,
+          "seq_over_min": 0.5481821085372531,
+          "post_shock1_RIDR_pct": 1.0358413416683643,
+          "post_shock1_f_ratio": 0.9856289987940833,
+          "post_shock1_E_frac": 0.10164562648755988
+        },
+        {
+          "station": "NZ.TEPS.HN2",
+          "shock1": "2013-07-21 2013 Cook Strait / Seddon (NZ) (PGA=0.119g)",
+          "shock2": "2013-08-16 2013 Lake Grassmere (NZ) (PGA=0.086g)",
+          "lam1": 5.426469558234219,
+          "lam2": 3.632127440852825,
+          "lam_seq": 2.0241526095746325,
+          "seq_over_min": 0.5572911860987346,
+          "post_shock1_RIDR_pct": 1.2709568391799055,
+          "post_shock1_f_ratio": 0.9727089598069677,
+          "post_shock1_E_frac": 0.1860401108355096
+        },
+        {
+          "station": "NC.KPR.HNN",
+          "shock1": "2019-06-23 2019 M5.6 6km SSW of Petrolia, CA (PGA=0.318g)",
+          "shock2": "2021-12-20 2021 M6.2 7km N of Petrolia, CA (PGA=0.230g)",
+          "lam1": 5.670427017027418,
+          "lam2": 4.555654291635978,
+          "lam_seq": 2.5476579022845773,
+          "seq_over_min": 0.5592298579288574,
+          "post_shock1_RIDR_pct": 1.2136225359768436,
+          "post_shock1_f_ratio": 0.9758597799308534,
+          "post_shock1_E_frac": 0.16750267166595398
+        },
+        {
+          "station": "NZ.LPOC.HN1",
+          "shock1": "2011-12-23 2011 M5.8 14 km ENE of Christchurch, New Zealand (PGA=0.274g)",
+          "shock2": "2011-12-23 2011 M5.9 8 km E of Christchurch, New Zealand (PGA=0.304g)",
+          "lam1": 4.348235725605601,
+          "lam2": 2.662664189400802,
+          "lam_seq": 1.494826476808783,
+          "seq_over_min": 0.5614025541633074,
+          "post_shock1_RIDR_pct": 0.2736903236178854,
+          "post_shock1_f_ratio": 0.9966618951598646,
+          "post_shock1_E_frac": 0.024401092471790384
+        },
+        {
+          "station": "NZ.SHLC.HN2",
+          "shock1": "2011-02-22 2011 Christchurch (NZ) (PGA=0.318g)",
+          "shock2": "2011-06-13 2011 June Christchurch (NZ) (PGA=0.212g)",
+          "lam1": 1.2097200238558057,
+          "lam2": 2.061708879224428,
+          "lam_seq": 0.6937915049060777,
+          "seq_over_min": 0.5735141117154684,
+          "post_shock1_RIDR_pct": 1.3656812296320486,
+          "post_shock1_f_ratio": 0.9686041047146078,
+          "post_shock1_E_frac": 0.2112920976958511
+        }
+      ]
+    },
+    "PreCode_NonDuctile_RC_ck01": {
+      "n_valid": 276,
+      "seq_over_min_median": 0.9343865870126775,
+      "seq_over_min_p10": 0.7024415590413358,
+      "seq_over_min_worst": 0.4674387407017416,
+      "n_drop_gt_10pct": 119,
+      "n_drop_gt_20pct": 59,
+      "n_green_and_drop_gt_10pct": 8,
+      "n_unscaled_traps": 6,
+      "unscaled_trap_cases": [
+        {
+          "station": "NZ.HPSC.HN2",
+          "shock1": "2011-06-13 2011 June Christchurch (NZ) (PGA=0.431g)",
+          "shock2": "2011-12-23 2011 M5.8 14 km ENE of Christchurch, New Zealand (PGA=0.260g)",
+          "lam1": 1.0697277668309164,
+          "lam2": 2.0751486161383665,
+          "lam_seq": 0.9497614417552356,
+          "seq_over_min": 0.8878534064502385,
+          "post_shock1_RIDR_pct": 2.782914512650666,
+          "post_shock1_f_ratio": 0.9956964344936924,
+          "post_shock1_E_frac": 0.15068168084704864
+        },
+        {
+          "station": "NZ.HSES.HN2",
+          "shock1": "2016-11-13 2016 Kaikoura (NZ) (PGA=0.245g)",
+          "shock2": "2016-11-14 2016 M6.5 74 km NE of Amberley, New Zealand (PGA=0.245g)",
+          "lam1": 1.0930354108489944,
+          "lam2": 1.6513978556748952,
+          "lam_seq": 0.9118691690103005,
+          "seq_over_min": 0.8342540049109878,
+          "post_shock1_RIDR_pct": 1.6311631961359103,
+          "post_shock1_f_ratio": 0.9934712907853811,
+          "post_shock1_E_frac": 0.21592129713703956
+        },
+        {
+          "station": "NZ.NBLC.HN2",
+          "shock1": "2011-12-23 2011 M5.8 14 km ENE of Christchurch, New Zealand (PGA=0.260g)",
+          "shock2": "2016-02-14 2016 M5.8 12 km ENE of Christchurch, New Zealand (PGA=0.212g)",
+          "lam1": 1.4717138337422777,
+          "lam2": 1.2822853890548007,
+          "lam_seq": 0.9103497461847914,
+          "seq_over_min": 0.7099431639440492,
+          "post_shock1_RIDR_pct": 1.5459353530619586,
+          "post_shock1_f_ratio": 0.9977588183283631,
+          "post_shock1_E_frac": 0.0808977903852321
+        },
+        {
+          "station": "NZ.REHS.HN2",
+          "shock1": "2011-02-22 2011 Christchurch (NZ) (PGA=0.710g)",
+          "shock2": "2011-06-13 2011 June Christchurch (NZ) (PGA=0.246g)",
+          "lam1": 1.001759956042576,
+          "lam2": 2.2957070538112223,
+          "lam_seq": 0.8586570553486808,
+          "seq_over_min": 0.8571485116462239,
+          "post_shock1_RIDR_pct": 0.8169602393807998,
+          "post_shock1_f_ratio": 0.988615063965772,
+          "post_shock1_E_frac": 0.3561853413727357
+        },
+        {
+          "station": "NZ.SHLC.HN1",
+          "shock1": "2011-02-22 2011 Christchurch (NZ) (PGA=0.348g)",
+          "shock2": "2011-06-13 2011 June Christchurch (NZ) (PGA=0.160g)",
+          "lam1": 1.074325289729424,
+          "lam2": 2.12993211772927,
+          "lam_seq": 0.9545063060173521,
+          "seq_over_min": 0.8884704801631831,
+          "post_shock1_RIDR_pct": 2.322330148081599,
+          "post_shock1_f_ratio": 0.9949910421679217,
+          "post_shock1_E_frac": 0.17294920011388504
+        },
+        {
+          "station": "NZ.SHLC.HN2",
+          "shock1": "2011-02-22 2011 Christchurch (NZ) (PGA=0.318g)",
+          "shock2": "2011-06-13 2011 June Christchurch (NZ) (PGA=0.212g)",
+          "lam1": 1.1994221236668716,
+          "lam2": 2.0442798067467063,
+          "lam_seq": 0.7290635376083132,
+          "seq_over_min": 0.6078456643599512,
+          "post_shock1_RIDR_pct": 1.17871389686883,
+          "post_shock1_f_ratio": 0.9932315223468988,
+          "post_shock1_E_frac": 0.22480971233453168
+        }
+      ],
+      "top_cases": [
+        {
+          "station": "NZ.REHS.HN1",
+          "shock1": "2011-12-23 2011 M5.8 14 km ENE of Christchurch, New Zealand (PGA=0.282g)",
+          "shock2": "2011-12-23 2011 M5.9 8 km E of Christchurch, New Zealand (PGA=0.260g)",
+          "lam1": 2.4146580127796735,
+          "lam2": 2.5813945058681544,
+          "lam_seq": 1.1287047007191005,
+          "seq_over_min": 0.4674387407017416,
+          "post_shock1_RIDR_pct": 0.5621054984715588,
+          "post_shock1_f_ratio": 0.9984318628344617,
+          "post_shock1_E_frac": 0.056737754566922996
+        },
+        {
+          "station": "C.GO04.HNE",
+          "shock1": "2015-11-11 2015 M6.9 81 km NW of Coquimbo, Chile (PGA=0.023g)",
+          "shock2": "2015-11-11 2015 M6.9 85 km NW of Coquimbo, Chile (PGA=0.029g)",
+          "lam1": 20.168092269791323,
+          "lam2": 24.860869358523967,
+          "lam_seq": 9.763494664255774,
+          "seq_over_min": 0.4841060093165071,
+          "post_shock1_RIDR_pct": 1.184004802759328,
+          "post_shock1_f_ratio": 0.9975762029123084,
+          "post_shock1_E_frac": 0.08598574167628024
+        },
+        {
+          "station": "C1.AC06.HNE",
+          "shock1": "2020-09-01 2020 M6.8 86 km NW of Vallenar, Chile (PGA=0.043g)",
+          "shock2": "2025-06-06 2025 M6.4 45 km SW of Diego de Almagro, Chile (PGA=0.165g)",
+          "lam1": 25.007138105231384,
+          "lam2": 25.693211661662517,
+          "lam_seq": 13.377929358993224,
+          "seq_over_min": 0.5349644290641407,
+          "post_shock1_RIDR_pct": 0.8229699961401924,
+          "post_shock1_f_ratio": 0.9979728131249213,
+          "post_shock1_E_frac": 0.07242112290151437
+        },
+        {
+          "station": "NZ.FKPS.HN1",
+          "shock1": "2013-07-21 2013 Cook Strait / Seddon (NZ) (PGA=0.101g)",
+          "shock2": "2013-08-16 2013 Lake Grassmere (NZ) (PGA=0.098g)",
+          "lam1": 8.296032399089437,
+          "lam2": 7.303431909587159,
+          "lam_seq": 3.9739739769242135,
+          "seq_over_min": 0.5441241906709102,
+          "post_shock1_RIDR_pct": 0.7987746742230902,
+          "post_shock1_f_ratio": 0.9927182026363472,
+          "post_shock1_E_frac": 0.23864580570089525
+        },
+        {
+          "station": "NC.KPR.HNN",
+          "shock1": "2019-06-23 2019 M5.6 6km SSW of Petrolia, CA (PGA=0.318g)",
+          "shock2": "2021-12-20 2021 M6.2 7km N of Petrolia, CA (PGA=0.230g)",
+          "lam1": 5.626528193316522,
+          "lam2": 4.39979097979469,
+          "lam_seq": 2.3992862564298703,
+          "seq_over_min": 0.5453182361271692,
+          "post_shock1_RIDR_pct": 1.1236463188066166,
+          "post_shock1_f_ratio": 0.9956547882915407,
+          "post_shock1_E_frac": 0.15236062207313655
+        },
+        {
+          "station": "NZ.LPOC.HN1",
+          "shock1": "2011-12-23 2011 M5.8 14 km ENE of Christchurch, New Zealand (PGA=0.274g)",
+          "shock2": "2011-12-23 2011 M5.9 8 km E of Christchurch, New Zealand (PGA=0.304g)",
+          "lam1": 4.2939670369855065,
+          "lam2": 2.6600391945219686,
+          "lam_seq": 1.492192315282821,
+          "seq_over_min": 0.5609662889012357,
+          "post_shock1_RIDR_pct": 0.27531819536572755,
+          "post_shock1_f_ratio": 0.999332570760283,
+          "post_shock1_E_frac": 0.02440448566228629
+        },
+        {
+          "station": "NZ.TEPS.HN2",
+          "shock1": "2013-07-21 2013 Cook Strait / Seddon (NZ) (PGA=0.119g)",
+          "shock2": "2013-08-16 2013 Lake Grassmere (NZ) (PGA=0.086g)",
+          "lam1": 4.183853139182052,
+          "lam2": 3.6538662911128705,
+          "lam_seq": 2.073099508268081,
+          "seq_over_min": 0.5673714753356971,
+          "post_shock1_RIDR_pct": 1.2721553788768971,
+          "post_shock1_f_ratio": 0.994231222885401,
+          "post_shock1_E_frac": 0.19474422760181442
+        },
+        {
+          "station": "NC.KHMB.HNN",
+          "shock1": "2010-01-10 2010 M6.5 The 2010 Eureka, California Earthquake (PGA=0.023g)",
+          "shock2": "2012-02-13 2012 M5.6 26 km NNW of Willow Creek, California (PGA=0.024g)",
+          "lam1": 29.919950076069178,
+          "lam2": 40.0,
+          "lam_seq": 17.23230337760658,
+          "seq_over_min": 0.5759469295167529,
+          "post_shock1_RIDR_pct": 2.2791285128285543,
+          "post_shock1_f_ratio": 0.9943504574587904,
+          "post_shock1_E_frac": 0.1904101342796676
+        }
+      ]
+    }
+  }
+}

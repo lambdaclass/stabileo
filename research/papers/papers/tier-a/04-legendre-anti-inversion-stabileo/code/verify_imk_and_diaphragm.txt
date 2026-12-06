@@ -1,0 +1,27 @@
+====================================================================================
+FLAGSHIP C (00e) SUPPLEMENTARY OPENSEESPY 3.8.0 VERIFICATION LOG
+OpenSeesPy version: 3.8.0
+====================================================================================
+
+[PART A] 9-Stage Multi-Cycle IMKBilin Oracle (Ke=500, My=1.0, dp=0.025, dpc=0.16, du=0.40)
+  Stage 1: Elastic (+0.001)              | theta= +0.001 | OpenSees= +0.500000 | Stabileo= +0.500000 | diff=0.0000% My (0.0000% |M_OPS|)
+  Stage 2: +Plastic (+0.020)             | theta= +0.020 | OpenSees= +1.072000 | Stabileo= +1.072000 | diff=0.0000% My (0.0000% |M_OPS|)
+  Stage 3: Partial unload (+0.015)       | theta= +0.015 | OpenSees= -0.914600 | Stabileo= -0.914608 | diff=0.0008% My (0.0009% |M_OPS|)
+  Stage 4: Reload +capping (+0.027)      | theta= +0.027 | OpenSees= +1.099045 | Stabileo= +1.099037 | diff=0.0008% My (0.0007% |M_OPS|)
+  Stage 5: -Plastic reversal (-0.025)    | theta= -0.025 | OpenSees= -1.062225 | Stabileo= -1.062260 | diff=0.0034% My (0.0032% |M_OPS|)
+  Stage 6: +Post-capping (+0.060)        | theta= +0.060 | OpenSees= +0.834190 | Stabileo= +0.834236 | diff=0.0046% My (0.0056% |M_OPS|)
+  Stage 7: Deep +post-capping (+0.140)   | theta= +0.140 | OpenSees= +0.318953 | Stabileo= +0.318958 | diff=0.0005% My (0.0016% |M_OPS|)
+  Stage 8: Residual plateau (+0.260)     | theta= +0.260 | OpenSees= +0.200000 | Stabileo= +0.200000 | diff=0.0000% My (0.0000% |M_OPS|)
+  Stage 9: Ultimate fracture (+0.420)    | theta= +0.420 | OpenSees= +0.000000 | Stabileo= +0.000000 | diff=0.0000% My (0.0000% |M_OPS|)
+  Stage 10: Reversal after +frac (-0.050) | theta= -0.050 | OpenSees= -0.200000 | Stabileo= +0.000000 | NOTE: directional fracture divergence (OpenSees retains -0.200; Stabileo bilateral=0)
+  -> Summary (Stages 1-9): 9/9 stages <0.005% My, max diff = 0.0046% of My (0.0056% of |M_OPS| at Stage 6)
+
+[PART B] 4-Story Baseline Diaphragm Constraint & Truss Stiffness Sensitivity
+  Stabileo Rust exact reference: T1 = 1.1730356 s
+  chained_equalDOF + Transformation (BUG)      | T1=1.0339104 s | T2=0.402537 s | T3=0.263757 s | err=-11.86027%
+  flattened_equalDOF + Transformation (SING)   | FAILED (singular static system: OpenSees Transformation forbids two distinct retained nodes on one constrained node)
+  chained_equalDOF + Lagrange (exact)          | T1=1.1730356 s | T2=0.442790 s | T3=0.239899 s | err=-0.00000%
+  chained_equalDOF + Penalty(1e15)             | T1=1.1730356 s | T2=0.442790 s | T3=0.239899 s | err=-0.00000%
+  stiff axial truss A =   10 m^2               | T1=1.1730494 s | T2=0.442827 s | T3=0.239967 s | err=+0.00117%
+  stiff axial truss A =  100 m^2 (used)        | T1=1.1730370 s | T2=0.442794 s | T3=0.239905 s | err=+0.00012%
+  stiff axial truss A = 1000 m^2               | T1=1.1730358 s | T2=0.442791 s | T3=0.239899 s | err=+0.00001%

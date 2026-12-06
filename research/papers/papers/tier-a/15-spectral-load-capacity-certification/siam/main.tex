@@ -1,0 +1,704 @@
+% SIAM Journal on Applied Mathematics (SIAP) -- Main Article
+% Verified under siamart220329.cls on TeX Live 2025 (version-guarded shim in shared.tex).
+\documentclass[review,onefignum,onetabnum]{siamart220329}
+
+\input{shared}
+
+% Cross-references to Supplementary Materials (supplement.tex)
+\externaldocument[][nocite]{supplement}
+
+% Compact float spacing and standard LaTeX float fractions for clean SIAP pagination
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{7pt plus 2pt minus 2pt}
+\setlength{\floatsep}{7pt plus 2pt minus 2pt}
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.10}
+\renewcommand{\floatpagefraction}{0.80}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Ambient vibration testing is widely used to monitor aging structures, yet classical Jacobi inverse-spectral theory establishes operator uniqueness from a calibrated boundary measure rather than answering: \emph{for a fixed-base $N$-story elastic--perfectly-plastic shear chain with a specified monotone stiffness--strength law, which modal measurements certify the static plastic collapse load factor $\lambda_c(k)$---even when stiffness reconstruction fails?} Across four physical models (M1: spectrum; M2: spectrum + static compliance; M3 / $\mathrm{M3}_q$: uncalibrated modes in $\RP^{|S|-1}$; M4: spectrum + calibrated driving-point frequency-response functions, FRFs), we establish four arbitrary-$N$ results. First, limit-load duality and fundamental-mode brackets bound M1 capacity ambiguity whenever $p_N > 0$ under $F_{y,i} = c k_i^\beta$; on the unit-mass, linear-strength positive cone ($M = I_N$, $\beta = 1$, $\mathcal{K} = \RR_{>0}^N$), roof ambiguity is $\Omega(N)$ and $O(N^2)$ (exponent open), uniform ambiguity is $O(N)$, power-scale spectra realize all $N!$ positive branches, and roof compliance leaves $\liminf R_N^{(2)} \ge \phi$ under uniform loading while bounding roof ambiguity by $N$ for any $M > 0$. Second, under \emph{uncalibrated} M3, opposite endpoints $\{1,N\}$ determine $J$ and all stiffness/mass ratios up to scale with no mass prior (minimal $|S| = 2$ for uniform full-chain recovery up to scale, vs.\ single-endpoint calibrated M4), while contiguous base (known instrumented masses and total tail mass) and roof (known roof masses) arrays undergo stiffness-reconstruction phase transitions at $\max(2,\lfloor N/2\rfloor)$ and $\lfloor N/2\rfloor + 1$ under specified unknown-mass priors, complemented by Krawczyk proofs of fixed-unit-mass boundary failure and interior M4 twins. Third, under two-mode known-mass sensing on a compact stiffness box, lower-zone capacity certification separates strictly from stiffness recovery under a shear-decay/contrast condition ($V_{r+1}/V_1 \le \kappa^{-\beta}$), even while regular interior points with $r \le N - 3$ vary on an $(N - r - 2)$-dimensional upper fiber. Fourth, under log-coordinate and Fubini--Study metrics, first-order capacity sensitivity on the product domain reduces to conic programs evaluated at a single regular lift, yields an $O(N^2)$ vs.\ $O(1)$ mode-shape conditioning law for $k_2$ on uniform chains, and is illustrated on synthetic 2D finite-element (FE) frames and viaduct piers.
+\end{abstract}
+
+\begin{keywords}
+inverse eigenvalue problems, structural health monitoring, plastic limit analysis, operational modal analysis, Jacobi matrices, Krawczyk interval verification, Fubini--Study sensitivity
+\end{keywords}
+
+\begin{MSCcodes}
+15A29, 34A55, 65F18, 74C05, 74G75, 74K10, 90C25, 93B30
+\end{MSCcodes}
+
+% ==============================================================================
+\section{Introduction and Overview of Main Results}\label{sec:intro}
+
+Evaluating whether an aging structure can still carry its design lateral load is central to structural safety assessment (e.g., bridge load rating \cite{aashto2018}), and vibration-based structural health monitoring (SHM) rests on the premise that modal shifts reflect stiffness changes \cite{doebling1998,farrar2012}. In practice, however, ambient operational modal analysis (OMA) \cite{brincker2015} yields uncalibrated mode-shape ratios for only a few modes, and static tests measure at most one or two deflections. Even when \emph{every} natural frequency is known exactly, a fundamental mathematical question remains: \emph{for a shear chain with a specified stiffness--strength law, what does a complete vibration spectrum certify about the static plastic collapse load factor $\lambda_c(k)$, and what minimal spatial or static information closes the certification gap?}
+
+Classical Jacobi inverse-spectral theory \cite{hochstadt1974,hald1976,deboor1978,gladwell1986,gladwell2004,gesztesy1997} proves operator uniqueness from one calibrated boundary dataset (indeed, a single calibrated endpoint FRF sensor suffices even with unknown masses, as noted next to Theorem~\ref{thm:3a}(1)), leaving four structurally decisive regimes unresolved:
+\begin{enumerate}[leftmargin=1.8em,itemsep=0.5pt,topsep=1.5pt]
+  \item \emph{Spectrum only (M1) and + static compliance (M2):} How fast does isospectral capacity ambiguity $\lambda_c(k^A)/\lambda_c(k^B)$ grow with $N$, and does roof compliance eliminate it?
+  \item \emph{Uncalibrated modes (M3):} Under projective observations in $\RP^{|S|-1}$, how many sensors $|S|$ are required and how does placement govern identifiability?
+  \item \emph{Partial modes ($\mathrm{M3}_q$, $q = 2$):} When can $\lambda_c$ be certified \emph{globally} from two modes while upper-story stiffnesses remain continuously unidentifiable?
+  \item \emph{Interior calibrated FRFs (M4) and noise stability:} Does an interior shaker $j \in \{2,\dots,N-1\}$ certify capacity at fixed masses, and how do noisy envelopes behave?
+\end{enumerate}
+
+\subsection{Relationship to Inverse Eigenvalue Theory and Structural Identification}
+
+Our analysis connects three literatures while isolating what is specific to spring--mass capacity certification:
+\begin{itemize}[leftmargin=1.5em,itemsep=0.5pt,topsep=1.5pt]
+  \item \emph{Multiplicative IEPs:} With $K(k) = \Gamma D_k \Gamma^\top$ and $B := M^{-1/2}\Gamma$, $J(k, M) = B D_k B^\top$ is isospectral to $D_k^{1/2}(B^\top B)D_k^{1/2}$. When all principal minors of $B^\top B$ are nonzero, multiplicative-IEP theory gives complex finiteness and generic B\'ezout count $N!$ \cite[Theorem~1]{friedland1975}, \cite[Theorem~5]{friedland1977} alongside separated-spectrum existence \cite{hadeler1968,hadeler1969}. Beyond the classical algebraic count, Theorem~\ref{thm:2c} derives a path-specific Cauchy--Binet Gram quotient yielding the explicit \emph{cutting-order effective mass} $\mu_s(\pi)$ that tracks all $N!$ positive branches on $\Lambda(\delta)$ and converts them into collapse-capacity bounds (including positive-cone divergence when $p_N = 0$, Remark~\ref{rem:3.1}).
+  \item \emph{Jacobi and interior Green-function inversion:} Building on discrete two-spectrum and half-matrix \cite{hochstadt1974,hald1976,deboor1978,gladwell1986,gladwell2004} and discrete interior $m$-function / three-spectra theory \cite{gesztesy1997,michor2004} (with continuous Sturm--Liouville analogues in \cite{gesztesy1999}), we show that (a) projective opposite ends $\{1, N\}$ recover $J$ and all mass/stiffness ratios via $J v = (k_1/\sqrt{m_1}) e_1$ (Theorem~\ref{thm:3a}(1)); (b) the dual pencil $H(\lambda) = \Gamma^\top M^{-1} \Gamma - \lambda D_k^{-1}$ creates the $+1$ base-vs.-roof offset (Theorem~\ref{thm:3a}(2)); and (c) fixed masses induce the Adjacent-Spring Swap Law and $N = 6, j = 3$ M4 twins (Theorem~\ref{thm:3c}).
+  \item \emph{Model updating and bounded-error identification:} Beyond point updating \cite{mottershead1993} and set-membership envelopes \cite{milanese1991} (cf.\ \eqref{eq:5.11}), Section~\ref{sec:noisy} shows $\lambda_c(k)$ admits global certification and a global first-order conic sensitivity law evaluated at one regular lift even on a positive-dimensional fiber (Theorems~\ref{thm:3b}, \ref{thm:4}(2)).
+\end{itemize}
+
+\emph{Organization.} Section~\ref{sec:models} formulates limit-load duality and M1--M4 (Table~\ref{tab:regimes}); Sections~\ref{sec:m1m2}--\ref{sec:noisy} establish M1/M2 bounds, M3/M4 transitions and two-mode separation, and noisy SOCP/LP sensitivity; Sections~\ref{sec:numerical}--\ref{sec:conclusions} present benchmark/FE examples and open problems. Full proofs, Krawczyk certificates, and the inventory of 38 public Lean~4 theorem/lemma declarations appear in Supplementary Sections~\ref{sec:sm_laguerre}--\ref{sec:sm_lean}.
+
+% ==============================================================================
+\section{Limit-Load Duality, Constitutive Laws, and Four Measurement Models}\label{sec:models}
+
+\subsection{Fixed-Base Shear Chain and Admissible Stiffness Classes}\label{sec:chain}
+
+Consider an $N$-story fixed-base shear chain ($N \ge 2$) with rigid ground displacement $u_0 \equiv 0$, floor displacements $u = (u_1,\dots,u_N)^\top \in \RR^N$, and interstory drifts $\delta_i := u_i - u_{i-1}$ ($i = 1,\dots,N$). The diagonal mass matrix $M = \diag(m_1,\dots,m_N)$ has strictly positive floor masses $m_i > 0$, with cumulative upper masses
+\begin{equation}\label{eq:2.1}
+  M_i := \sum_{j=i}^N m_j > 0, \quad M_1 > M_2 > \dots > M_N = m_N > 0, \quad \mbar := (M_1,\dots,M_N) \in \RR_{>0}^N.
+\end{equation}
+Let $\gamma_1 := e_1$ and $\gamma_i := e_i - e_{i-1}$ ($i = 2,\dots,N$) be the columns of the unit upper-bidiagonal incidence matrix $\Gamma \in \RR^{N \times N}$ ($\Gamma_{ii} = 1$, $\Gamma_{i-1,i} = -1$, $\det\Gamma = 1$). Given story stiffnesses $k = (k_1,\dots,k_N) \in \RR_{>0}^N$ and $D_k := \diag(k_1,\dots,k_N)$, the symmetric positive-definite tridiagonal stiffness matrix is
+\begin{equation}\label{eq:2.2}
+  K(k) = \Gamma D_k \Gamma^\top = \sum_{i=1}^N k_i \gamma_i \gamma_i^\top
+  = \begin{pmatrix}
+    k_1 + k_2 & -k_2 & \cdots & 0 \\
+    -k_2 & k_2 + k_3 & \ddots & \vdots \\
+    \vdots & \ddots & \ddots & -k_N \\
+    0 & \cdots & -k_N & k_N
+  \end{pmatrix},
+\end{equation}
+with $\det K(k) = \prod_{i=1}^N k_i > 0$.
+Since $(\Gamma^{-\top} e_r)_j = \ind_{j \ge r}$, the static flexibility matrix takes the explicit closed form
+\begin{equation}\label{eq:2.3}
+  K(k)^{-1} = \Gamma^{-\top} D_k^{-1} \Gamma^{-1}, \qquad (K(k)^{-1})_{ij} = \sum_{r=1}^{\min(i,j)} \frac{1}{k_r}.
+\end{equation}
+The generalized eigenproblem $K(k)\phi_r = \omega_r^2 M \phi_r$ is similar to the symmetric positive-definite Jacobi matrix $J(k,M) := M^{-1/2} K(k) M^{-1/2}$, whose strictly negative subdiagonals $-k_{i+1}/\sqrt{m_i m_{i+1}} < 0$ ensure \cite{horn2013,gladwell2004} that all $N$ eigenvalues are real, positive, and \emph{strictly simple}: $0 < \omega_1^2(k,M) < \omega_2^2(k,M) < \dots < \omega_N^2(k,M)$.
+
+We examine three admissible stiffness classes $\mathcal{K} \subseteq \RR_{>0}^N$: (i) the positive cone $\mathcal{K}_+ := \RR_{>0}^N$; (ii) the compact box $\mathcal{K}_{\mathrm{box}} := [\kmin, \kmax]^N$ ($0 < \kmin < \kmax$, contrast ratio $\kappa := \kmax / \kmin > 1$); and (iii) the finite member-stock orbit $\mathcal{K}_{\mathrm{stock}}(\kbar) := \{(\kbar_{\pi(1)},\dots,\kbar_{\pi(N)}) : \pi \in S_N\}$ representing all permutations of a known catalog $\kbar \in \RR_{>0}^N$.
+
+\subsection{Proportional Lateral Loading and Constitutive Strength Laws}\label{sec:constitutive}
+
+A proportional lateral load $\lambda p$ scales a nonnegative profile $p = (p_1,\dots,p_N)^\top \in \RR_{\ge 0}^N \setminus \{0\}$ (fixed or smooth mass-dependent $p = p(m)$) by load factor $\lambda \ge 0$, inducing cumulative story shears $V_i := \sum_{j=i}^N p_j \ge 0$ ($V_1 \ge \dots \ge V_N \ge 0$) and active story set $\mathcal{A}(p) := \{i : V_i > 0\} = \{1,\dots,i_{\max}\}$. Canonical profiles include \emph{uniform load} $p = \one_N$ ($V_i = N + 1 - i$), \emph{mass-proportional load} $p = a m$ ($V_i = a M_i$), \emph{roof point load} $p = e_N$ ($V_i \equiv 1$), and \emph{inverted-triangular load} $p_i = i m_i$.
+
+Each story $i$ is elastic--perfectly-plastic (EPP) in shear with yield strength $F_{y,i} = \Phi_i(k_i) > 0$, where $\Phi_i : \RR_{>0} \to \RR_{>0}$ is continuous and strictly increasing. Two structural scaling regimes motivate $\Phi_i(k_i) = c_i k_i^\beta$ ($c_i, \beta > 0$):
+\begin{enumerate}[leftmargin=2em,itemsep=0.5pt,topsep=1.5pt]
+  \item \emph{Constant yield-displacement ($\beta = 1$, $F_{y,i} = \delta_y k_i$):} For $n_i$ identical double-curvature flexural columns of height $h$ forming a sway mechanism ($k_i = n_i 12 E I/h^3$, $F_{y,i} = n_i 2 M_p/h$, $M_p = f_y Z_p$), $F_{y,i}/k_i = M_p h^2/(6 E I) = \delta_y$ is independent of $n_i$. Within a hot-rolled steel depth series ($Z_e = 2I/d$, $\eta = Z_p/Z_e \in [1.10, 1.18]$), $F_{y,i}/k_i = \eta f_y h^2/(3 E d)$ (e.g., AISC W14$\times$38--132 \cite[Part~1, Table~1-1]{aisc2017} has a $5.4\%$ spread in $Z_p/I$, absorbed into $\Delta_{\mathrm{cap}}$ in Section~\ref{sec:fe_examples}); reinforced-concrete frames require story-specific $c_i$ or an explicit margin $\Delta_{\mathrm{cap}}$ (Theorem~\ref{thm:4}(4)).
+  \item \emph{Geometrically similar sections ($\beta = 3/4$, $F_{y,i} = c_i k_i^{3/4}$):} Scaling a section linearly by $b$ at fixed $h$ gives $I \propto b^4$, $Z_p \propto b^3$, hence $F_{y,i} \propto k_i^{3/4}$.
+\end{enumerate}
+
+\subsection{Limit-Load Duality, Constitutive Scope, and Compliance Reduction}\label{sec:duality}
+
+\begin{namedtheorem}{1}{Exact Limit Load, Constitutive Scope, and Compliance Reduction}\label{thm:1}
+\textup{(a)} \emph{Exact Static Limit Multiplier.} For a fixed-base $N$-story shear chain with stiffnesses $k \in \RR_{>0}^N$, perfectly plastic story shear capacities $F_{y,i} = \Phi_i(k_i) > 0$, and lateral load profile $p \in \RR_{\ge 0}^N \setminus \{0\}$ with cumulative shears $V_i = \sum_{j=i}^N p_j$ and active set $\mathcal{A}(p) = \{i : V_i > 0\}$, the exact elastic--perfectly-plastic (and rigid--perfectly-plastic) collapse load factor is
+\begin{equation}\label{eq:2.4}
+  \lambda_c(k; p, \Phi) = \min_{i \in \mathcal{A}(p)} \frac{\Phi_i(k_i)}{V_i}.
+\end{equation}
+
+\textup{(b)} \emph{Scope of Constitutive Coupling.} Suppose story strengths $(F_{y,1},\dots,F_{y,N})$ vary freely in a known box $[\Fmin, \Fmax]^N$ ($0 < \Fmin < \Fmax$) independently of $(K, M)$. Then even exact knowledge of $(K(k), M)$ leaves the worst-case capacity ratio across indistinguishable realizations equal to $\Fmax / \Fmin$: exact certification ($R = 1$) is impossible whenever $\Fmin < \Fmax$, and unconstrained independent strengths yield $R = +\infty$.
+
+\textup{(c)} \emph{Shear-Chain Static Compliance Reduction.} For any nonempty sensor floor subset $S \subseteq \{1,\dots,N\}$, the $S \times S$ static flexibility submatrix $(K(k)^{-1})_{S \times S}$ and the roof-load static deflections $\{(K(k)^{-1} e_N)_j : j \in S\}$ are both algebraically equivalent to the cumulative compliance vector $(c_j(k))_{j \in S}$, where $c_j(k) := \sum_{r=1}^j k_r^{-1}$.
+\end{namedtheorem}
+
+\begin{proof}
+(a) By plastic limit-analysis duality \cite{neal1977,horne1979}, story shears $Q$ satisfy equilibrium $\Gamma Q = \lambda p$. Since $(\Gamma^{-1})_{ij} = \ind_{j \ge i}$, the unique statically admissible shear field is $Q_i = \lambda V_i$, which obeys $|Q_i| \le \Phi_i(k_i)$ for all $i$ iff $\lambda \le \lambda^* := \min_{i \in \mathcal{A}(p)} \Phi_i(k_i)/V_i$ (inactive stories have $V_i = 0$); hence the static theorem gives $\lambda_c \ge \lambda^*$. Conversely, picking $i^* \in \argmin_{i \in \mathcal{A}(p)} \Phi_i(k_i)/V_i$ and the single-story sway velocity $\dot{u} = u^{(i^*)} := \sum_{j=i^*}^N e_j$ (unit drift rate $\dot{\delta}_i = \delta_{i,i^*}$) gives external work rate $p^\top \dot{u} = V_{i^*} > 0$ and internal plastic dissipation $\Phi_{i^*}(k_{i^*})$, so $\lambda_c \le \lambda^*$. Because the chain is statically determinate in shear, monotonic proportional loading reaches yield at $\lambda = \lambda^*$ simultaneously in every critical story.
+
+(b) Every $F_y \in [\Fmin, \Fmax]^N$ generates identical elastic matrices and modal/static observables, while \eqref{eq:2.4} gives $\Fmin / V_1 \le \lambda_c(F_y) \le \Fmax / V_1$, with equality attained at $F_y^{(A)} = \Fmax \one_N$ and $F_y^{(B)} = \Fmin \one_N$.
+
+(c) By \eqref{eq:2.3}, $(K^{-1})_{ij} = c_{\min(i,j)}(k)$ and $(K^{-1} e_N)_j = (K^{-1})_{jN} = c_j(k)$.
+\end{proof}
+
+\subsection{Four-Model Physical Measurement Hierarchy}\label{sec:hierarchy}
+
+Let $\sigma(k,M) :=$ $(\omega_1^2(k,M) < \dots < \omega_N^2(k,M))$ denote the ordered complete spectrum, and for any nonempty observed mode subset $Q \subseteq \{1,\dots,N\}$ write $\sigma_Q(k,M) := (\omega_r^2(k,M))_{r \in Q}$ ($\sigma_q$ when $Q = \{1,\dots,q\}$). Let $\phi_r \in \RR^N$ be the $r$-th $M$-orthonormal eigenvector ($K\phi_r = \omega_r^2 M\phi_r$, $\phi_r^\top M\phi_r = 1$, $\phi_r(1) > 0$, well-defined by Lemma~\ref{lem:3.1}). For any nonempty sensor subset $S \subseteq \{1,\dots,N\}$, we consider four physical measurement maps (Figure~\ref{fig:phase}(a)):
+\begin{itemize}[leftmargin=1.5em,itemsep=0.5pt,topsep=1.5pt]
+  \item \emph{(M1 / $\mathrm{M1}_q$) Spectrum Only:} $\mathcal{M}^{(1)}(k,M) := \sigma(k,M)$, or $\mathcal{M}^{(1,Q)}(k,M) := \sigma_Q(k,M)$ ($\mathcal{M}^{(1,q)}$ for $Q = \{1,\dots,q\}$).
+  \item \emph{(M2) Spectrum + Static Compliance:} $\mathcal{M}_S^{(2)}(k,M) := (\sigma(k,M), (c_j(k))_{j \in S})$.
+  \item \emph{(M3 / $\mathrm{M3}_Q$) Uncalibrated Modes:} Ambient excitation is unknown, while sensors have known relative channel gains and synchronized polarity across $S$, observing each nonzero restriction $\phi_r|_S$ projectively in $\RP^{|S|-1}$. Writing $\mathcal{N}_{S,Q}(k,M) := \{r \in Q : \phi_r|_S = 0\}$ for \emph{sensor-nodal modes} ($\mathcal{N}_S$ for full $Q$), define
+  \begin{equation}\label{eq:2.5}
+    \mathcal{M}_S^{(3,Q)}(k,M) := \bigl(\sigma_Q(k,M),\ ([\phi_r|_S])_{r \in Q \setminus \mathcal{N}_{S,Q}(k,M)},\ \mathcal{N}_{S,Q}(k,M)\bigr)
+  \end{equation}
+  (written $\mathcal{M}_S^{(3)}$ for full $Q$, $\mathcal{M}_S^{(3,q)}$ for $\{1,\dots,q\}$), stipulating independent availability of every frequency in $\sigma_Q$. By the tridiagonal recurrence, $\mathcal{N}_{S,Q} \equiv \emptyset$ whenever $S$ contains an endpoint or consecutive pair, and $\mathcal{M}_{\{1\}}^{(3)}, \mathcal{M}_{\{N\}}^{(3)}$ coincide identically with M1.
+  \item \emph{(M4) Spectrum + Calibrated Driving-Point FRF:} Harmonic forcing at $j \in S$ measures $M$-normalized residues $\phi_r(j)^2$ alongside $\sigma(k,M)$, yielding $\mathcal{M}_S^{(4)}(k,M) := (\sigma(k,M), (G_{jj})_{j \in S})$ (reduced $G_{jj,\mathrm{red}}$ alone is distinguished in Theorem~\ref{thm:3c}), where
+  \begin{equation}\label{eq:2.6}
+    G_{jj}(\lambda; k, M) := e_j^\top (K(k) - \lambda M)^{-1} e_j = \sum_{r=1}^N \frac{\phi_r(j)^2}{\omega_r^2 - \lambda}.
+  \end{equation}
+\end{itemize}
+
+These maps form a \emph{partial order} indexed by $(S, Q)$ and mass prior (Figure~\ref{fig:phase}(a), Table~\ref{tab:regimes}):
+\begin{itemize}[leftmargin=1.5em,itemsep=0.5pt,topsep=1.5pt]
+  \item \emph{Fixed $S$, known $M$:} M4 refines M2 (since $G_{jj}(0) = c_j$) and both refine M1; at $S = \{N\}, M = I_N$, M2 strictly refines M1 for all $N \ge 2$ (Theorems~\ref{thm:2b}(4), \ref{thm:2d}) and single-endpoint M4 strictly refines roof M2 for all $N \ge 3$ (endpoint M4 uniquely recovers $(k,m)$ even with unknown masses, whereas Theorem~\ref{thm:2d}(3) gives nontrivial M2 fibers).
+  \item \emph{Full vs.\ partial M3:} Full M3 refines M1 (coinciding with M1 at $S = \{1\}$ or $\{N\}$, and strictly finer on identifying arrays such as $\{1, N\}$); $\mathrm{M3}_q$ refines $\mathrm{M1}_q$ on the same $q$ modes. At known $M$ and $N \ge 3, r \ge 2$, $\mathrm{M3}_2(S_r)$ on $S_r = \{1,\dots,r\}$ refines full M1 for $r \ge N - 1$ (Theorem~\ref{thm:3b}(2) recovers all $N$ stiffnesses; at $N = 2, r = 1$, both frequencies give full M1 while the singleton leaves Theorem~\ref{thm:2b}(1)'s ambiguity intact), whereas for $2 \le r \le N - 3$ it fails to refine full M1 because regular interior chains lie on positive-dimensional $\mathrm{M3}_2(S_r)$ fibers (Theorem~\ref{thm:3b}(2)--(3)) while fixed-mass M1 fibers are finite (Section~\ref{sec:sm_bezout}).
+  \item \emph{Incomparable sensor sets:} Uncalibrated M3 and interior calibrated M4 on distinct arrays can be strictly \emph{incomparable}: at $N = 6, M = I_6$, $\mathrm{M3}(\{1,2\})$ does not separate the Theorem~\ref{thm:2e}(4) twins while $\mathrm{M4}(\{3\})$ distinguishes them via \eqref{eq:4.17}, whereas $\mathrm{M4}(\{3\})$ does not separate the Theorem~\ref{thm:3c}(3) twins while $\mathrm{M3}(\{1,2\})$ distinguishes them via Theorem~\ref{thm:3b}(1).
+\end{itemize}
+
+For any measurement map $\mathcal{M}_S^{(m)}$, nonempty admissible set $\mathcal{E} \subseteq \RR_{>0}^N \times \RR_{>0}^N$ (specializing to $\mathcal{K} \times \{M\}$ for fixed known $M$), load profile $p$ (fixed or $p = p(m)$), and constitutive law $\Phi$, define the \emph{exact capacity ambiguity ratio}
+\begin{equation}\label{eq:2.7}
+  \begin{aligned}
+    R^{(m)}(N, S; \mathcal{E}, p, \Phi) := \sup \biggl\{ \frac{\lambda_c(k^A; p(m^A), \Phi)}{\lambda_c(k^B; p(m^B), \Phi)} :
+    &\ (k^A, m^A), (k^B, m^B) \in \mathcal{E}, \\
+    &\ \mathcal{M}_S^{(m)}(k^A, M^A) = \mathcal{M}_S^{(m)}(k^B, M^B) \biggr\}
+  \end{aligned}
+\end{equation}
+taking values in $[1, +\infty]$.
+When $M$ is fixed and $\Phi$ is clear from context, we write $R^{(m)}(N, S; \mathcal{K}, M, p)$. Exact static load-capacity certification holds on $\mathcal{E}$ if and only if $R^{(m)} = 1$.
+
+\begin{table}[tbhp]
+\caption{Summary across measurement maps, mass priors, recovered quantities, and obstructions (Theorems~\ref{thm:2a}--\ref{thm:4}; contiguous M3 thresholds apply on $r, t \ge 2$; fixed-mass full-spectrum fibers are finite by Section~\ref{sec:sm_bezout}, whereas positive-dimensional contiguous M3 fibers arise in the specified unknown-mass regimes; verification and Lean~4 maps in Section~\ref{sec:sm_lean}).}
+\label{tab:regimes}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\renewcommand{\arraystretch}{1.06}
+\begin{tabularx}{\textwidth}{@{}P{1.85cm}P{2.50cm}LL@{}}
+\toprule
+\textbf{Model} & \textbf{Mass Prior \& Scope} & \textbf{Recovered / Certified} & \textbf{Obstruction / Threshold} \\
+\midrule
+M1: $\sigma(k,M)$ & Fixed $M$, common $c k_i^\beta$ ($I_N, \beta=1, \RR_{>0}^N$ scalings) & $p_N>0$: brackets \eqref{eq:3.1}--\eqref{eq:3.2}; $N=2$ unif.\ $\lambda_c$ ($I_2,\beta=1$, Thm.~\ref{thm:2b}) & $N!$ branches on $\Lambda(\delta)$ (Thm.~\ref{thm:2c}); $p_N=0 \Rightarrow R^{(1)}=\infty$ on $\RR_{>0}^N$; roof $\Omega(N)$--$O(N^2)$ ($I_N,\beta=1,\RR_{>0}^N$) \\
+M2: $\sigma + c_N$ & Any fixed $M$ ($\beta=1$) roof UB; $I_N,\beta=1$ LB & Roof UB $R^{(2)} \le N$; $N=2$ full $k$ ($I_2$) & Unif.\ ($N \ge 3$): $\liminf R_N^{(2)} \ge \phi$ (Thm.~\ref{thm:2d}); $N=4$ bench.\ fiber $= 3/2$ \\
+M3: $\{1,N\}$ & No prior / 1 mass & No prior: $J$, ratios, $p=am$ $\lambda_c$ (common $c k_i$); 1 mass: $(k,m)$ (Thm.~\ref{thm:3a}(1)) & Exact fiber $\{(ak,am)\}$ with no prior (min.\ $|S|=2$ uncal.\ vs.\ 1 cal.\ endpoint M4) \\
+M3: base $\{1..r\}$ & Unknown tail ($m_{1..r}, \Mtail$ known) / Fixed $M$ & Full $(k,m)$ for $r \ge \max(2,\lfloor N/2\rfloor)$ (either prior) & Unknown tail ($r < r^*_{\mathrm{bot}}$): $(N-2r-1)$-D fiber; Fixed $I_N$: finite fiber, witnesses $N \le 9$ \\
+M3: roof $\{s..N\}$ & Unknown lower ($m_{s..N}$ known) / Fixed $M$ & Full $(k,m)$ for $t \ge \lfloor N/2\rfloor + 1$ (either prior) & Unknown lower ($t < t^*_{\mathrm{roof}}$): $(N-2t+1)$-D fiber; Fixed $I_N$: finite fiber, $N=2m$ inv., odd $N \le 9$ \\
+$\mathrm{M3}_2$: base $\{1..r\}$ & Known $M$, $\mathcal{K}_{\mathrm{box}}$, common $c k_i^\beta$ & $k_{1..r}$; global $\lambda_c$ if $V_{r+1}/V_1 \le \kappa^{-\beta}$; full $k$ ($r \ge N-1$) & $(N-r-2)$-D upper fiber at regular interior pts ($r \le N-3$); $r=N-2$ split; top-down fails ($s \ge 3$) \\
+M4: interior $\{j\}$ & Unknown $m$ / Fixed $M$ & Fixed $M$: $N=3,j=2$ unique; swap law \eqref{eq:4.17} & Unknown $m$: $\binom{N-1}{j-1}$ branches / $h$-D continua, $R^{(4)}=\infty$ (fixed $p_N>0$, common $c k_i^\beta$); Fixed $I_6$: $j=3$ twins \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[tbhp]
+  \centering
+  \includegraphics[width=0.84\textwidth]{figures/fig1_hierarchy_and_phase_transition.pdf}
+  \caption{(a) Shear chain and M1--M4 partial order. (b) Contiguous M3 stiffness-reconstruction thresholds ($r, t \ge 2$, Theorem~\ref{thm:3a}(2)) under the specified unknown-mass priors---roof $\lfloor N/2\rfloor + 1$ (known roof masses), base $\max(2,\lfloor N/2\rfloor)$ (known instrumented masses and total tail mass $\Mtail$), and opposite ends $\{1,N\}$ ($|S|=2$, no prior up to scale)---with fixed-unit-mass boundary witnesses (squares: exact; diamonds: 55-digit Krawczyk).}
+  \label{fig:phase}
+\end{figure}
+
+% ==============================================================================
+\section{Fundamental-Mode Bounds, \texorpdfstring{$N!$}{N!} Isospectral Branches, and Constructive Ambiguity Families}\label{sec:m1m2}
+
+\subsection{Universal Fundamental-Mode Brackets and Explicit Upper Bounds}\label{sec:m1_ceilings}
+
+\begin{namedtheorem}{2a}{Universal Fundamental-Mode Capacity Brackets and Explicit M1/M2 Upper Bounds}\label{thm:2a}
+Let $N \ge 2$, $M = \diag(m_1,\dots,m_N) > 0$, $p \in \RR_{\ge 0}^N$ with $p_N > 0$ ($\mathcal{A}(p) = \{1,\dots,N\}$), and $F_{y,i}(k_i) = c k_i^\beta$ ($c,\beta > 0$). Write $\omega_1^2(k) := \omega_1^2(k,M)$ and $V^{1/\beta} := (V_1^{1/\beta},\dots,V_N^{1/\beta})$.
+\begin{enumerate}[leftmargin=2em,itemsep=0.5pt,topsep=1.5pt]
+  \item \emph{(Fundamental-Mode Bracket)} For every $k \in \RR_{>0}^N$,
+  \begin{equation}\label{eq:3.1}
+    c\,\omega_1^{2\beta}(k) \min_{1 \le r \le N} \frac{M_r^\beta}{V_r} \le \lambda_c(k) \le c \left(\frac{\omega_1^2(k)}{\omega_1^2(V^{1/\beta}, M)}\right)^\beta.
+  \end{equation}
+  Both bounds are sharp for the fundamental-mode problem: right equality holds for $k = \alpha V^{1/\beta}$, and the left is approached as $k_{r^*}/M_{r^*} \ll \min_{i \ne r^*} k_i/M_i$ ($r^* \in \argmin_r M_r^\beta/V_r$).
+
+  \item \emph{(Explicit M1 Upper Bounds)} Across all $k^A, k^B \in \RR_{>0}^N$ sharing even $\omega_1^2$,
+  \begin{equation}\label{eq:3.2}
+    R^{(1)}(N; \RR_{>0}^N, M, p) \le \frac{1}{\bigl(\omega_1^2(V^{1/\beta}, M)\bigr)^\beta \min_{1 \le r \le N} (M_r^\beta / V_r)}.
+  \end{equation}
+  For $M = I_N$ and $\beta = 1$:
+  \begin{itemize}[leftmargin=1.5em,itemsep=0.5pt,topsep=1.5pt]
+    \item \emph{Uniform / mass-proportional load ($V_r = M_r = N + 1 - r$, $\mbar = (N,\dots,1)$):}
+    \begin{equation}\label{eq:3.3}
+      \begin{aligned}
+        R^{(1)}(N; \RR_{>0}^N, I_N, \one_N) &\le \omega_1^{-2}(K(\mbar), I_N) < N, \\
+        \omega_1^{-2}(K(\mbar), I_N) &= \frac{4}{j_{0,1}^2} N + O(1),
+      \end{aligned}
+    \end{equation}
+    where $j_{0,1} \approx 2.40482556$ is the first positive zero of $J_0$ ($4/j_{0,1}^2 \approx 0.69166$).
+    \item \emph{Roof point load ($p = e_N$, $V_r \equiv 1$, $k = \one_N$):}
+    \begin{equation}\label{eq:3.4}
+      R^{(1)}(N; \RR_{>0}^N, I_N, e_N) \le \frac{1}{4\sin^2\bigl(\frac{\pi}{2(2N+1)}\bigr)} = \frac{(2N+1)^2}{\pi^2} + O(1),
+    \end{equation}
+    with leading term $(4/\pi^2) N^2 \approx 0.40528 N^2$ (strictly below the finite-$N$ bound).
+  \end{itemize}
+
+  \item \emph{(M2 Roof-Compliance Trace Upper Bound)} For arbitrary $M > 0$, $\beta = 1$, and roof load $p = e_N$, measuring $C_{NN} = \sum_{i=1}^N k_i^{-1}$ yields $c/C_{NN} \le \lambda_c(k) \le Nc/C_{NN}$ and
+  \begin{equation}\label{eq:3.5}
+    R^{(2)}(N, \{N\}; \RR_{>0}^N, M, e_N) \le N,
+  \end{equation}
+  lowering \eqref{eq:3.4} to $N$ at $M = I_N$ (whereas for unequal fixed masses, M1 admits no mass-independent roof bound: at $N = 2$, $(1,1)$ and $(d, 1/d)$ with $d = 1 + m_1/m_2$ have roof ratio $d$).
+\end{enumerate}
+\end{namedtheorem}
+
+\begin{proof}
+(1) The step vector $u^{(r)} = \sum_{j=r}^N e_j$ obeys $(u^{(r)})^\top K u^{(r)} = k_r$ and $(u^{(r)})^\top M u^{(r)} = M_r$, so $k_r \ge M_r \omega_1^2(k)$, giving the left of \eqref{eq:3.1} (approached as $k_{r^*} \to 0^+$ with $\omega_1^2 = (k_{r^*}/M_{r^*})(1 + O(k_{r^*}))$). With $s := (\lambda_c(k)/c)^{1/\beta} = \min_r k_r/V_r^{1/\beta}$, $K(k) - s K(V^{1/\beta}) = \sum_r (k_r - s V_r^{1/\beta})\gamma_r\gamma_r^\top \succeq 0$, so Courant--Fischer gives the right of \eqref{eq:3.1}.
+
+(2) Dividing upper by lower bounds at equal $\omega_1^2$ yields \eqref{eq:3.2}. At $M = I_N, \beta = 1, p = \one_N$, \eqref{eq:2.3} gives $\tr(K(\mbar)^{-1}) = \sum_{i=1}^N M_i/M_i = N$, forcing $\omega_1^{-2}(K(\mbar), I_N) < N$ strictly (likewise, $\tr(K(\mbar)^{-1}M) = N$ for every $m \in \RR_{>0}^N$ gives $c\omega_1^2/a \le \lambda_c < cN\omega_1^2/a$ under $p = am$, $\beta = 1$); the $O(1)$ Bessel remainder in \eqref{eq:3.3} follows from $\det(\lambda I_N - K(\mbar)) = (-1)^N N!\,L_N(\lambda)$ and Rouch\'e's theorem (Section~\ref{sec:sm_laguerre}). Under $p = e_N$, $u_j = \sin(j(2r-1)\pi/(2N+1))$ gives $\omega_1^2(K(\one_N), I_N) = 4\sin^2(\pi/(2(2N+1)))$, proving \eqref{eq:3.4}.
+
+(3) Under $p = e_N, \beta = 1$, $\lambda_c(k) = c(\max_i k_i^{-1})^{-1}$; inverting $C_{NN}/N \le \max_i k_i^{-1} \le C_{NN}$ proves \eqref{eq:3.5}.
+\end{proof}
+
+\subsection{Exact \texorpdfstring{$N = 2$}{N = 2} Classification: Certification Without Stiffness Uniqueness}\label{sec:n2}
+
+\begin{namedtheorem}{2b}{Exact $N = 2$ Classification on Positive Cones and Compact Boxes}\label{thm:2b}
+Let $N = 2$, $M = I_2$, $F_{y,i}(k_i) = c k_i$ ($c > 0$, $\beta = 1$), and $p = (p_1, p_2) \ge 0$ with $p_2 > 0$ ($V_1 \ge V_2 > 0$).
+\begin{enumerate}[leftmargin=2em,itemsep=0.5pt,topsep=1.5pt]
+  \item Every $k = (k_1, k_2) \in \RR_{>0}^2$ has exact M1 fiber $\{(k_1, k_2), (2 k_2, k_1/2)\}$ (singleton iff $k_1 = 2 k_2$).
+  \item Over $\mathcal{K}_+ = \RR_{>0}^2$, the sharp M1 ratio is
+  \begin{equation}\label{eq:3.6}
+    R^{(1)}(2; \RR_{>0}^2, I_2, p) = \max\left(\frac{V_1}{2 V_2}, \frac{2 V_2}{V_1}\right),
+  \end{equation}
+  giving $R^{(1)} = 1$ under uniform load ($V_1 = 2 V_2$) despite stiffness non-uniqueness, and $R^{(1)} = 2$ under roof load ($V_1 = V_2$).
+  \item Over $\mathcal{K}_{\mathrm{box}} = [\kmin, \kmax]^2$ ($\kappa = \kmax/\kmin \ge 1$) under roof load $p = e_2$,
+  \begin{equation}\label{eq:3.7}
+    R^{(1)}(2; \mathcal{K}_{\mathrm{box}}, I_2, e_2) =
+    \begin{cases}
+      1, & 1 \le \kappa \le 2, \\
+      \min(2, \kappa/2), & \kappa > 2.
+    \end{cases}
+  \end{equation}
+  \item Adding roof compliance $C_{22} = k_1^{-1} + k_2^{-1}$ (M2) gives $R^{(2)}(2, \{2\}; \RR_{>0}^2, I_2, p) = 1$ for every $p$.
+\end{enumerate}
+\end{namedtheorem}
+
+The complete algebraic and compact-box proof of Theorem~\ref{thm:2b}(1)--(4) appears in Section~\ref{sec:sm_thm2b_box}.
+
+\subsection{All-\texorpdfstring{$N$}{N} \texorpdfstring{$N!$}{N!}-Branch Spectral Multiplicity and Constructive Lower Bounds}\label{sec:nfac}
+
+The spectrum $\sigma(k, M)$ imposes $N$ elementary symmetric equations of degrees $1,\dots,N$ with B\'ezout bound $N!$ \cite{hadeler1968,hadeler1969,friedland1975,friedland1977}; Theorem~\ref{thm:2c} realizes all $N!$ positive branches simultaneously along a power-scale family.
+
+\begin{namedtheorem}{2c}{All-$N$ $N!$-Branch Spectral Multiplicity and Load-Ratio Lower Bound}\label{thm:2c}
+Let $N \ge 2$ and $M = \diag(m_1,\dots,m_N) > 0$ be arbitrary. For any permutation $\pi = (r_1,\dots,r_N) \in S_N$ interpreted as a cutting order of stories from softest to stiffest, define the effective mass $\mu_s(\pi) > 0$ at step $s \in \{1,\dots,N\}$ as follows: removing edges $r_1,\dots,r_{s-1}$ from the path graph on $\{0, 1, \dots, N\}$ (ground node $0$) leaves edge $(r_s - 1, r_s)$ inside a connected component $\{a, a+1, \dots, b-1\}$ ($0 \le a < r_s < b \le N+1$); with $m_R := \sum_{j=r_s}^{b-1} m_j$, set
+\begin{equation}\label{eq:3.8}
+  \mu_s(\pi) :=
+  \begin{cases}
+    m_R, & a = 0 \text{ (ground-anchored component)}, \\
+    \dfrac{m_L m_R}{m_L + m_R}, & a \ge 1, \quad m_L := \displaystyle\sum_{j=a}^{r_s - 1} m_j.
+  \end{cases}
+\end{equation}
+Fix arbitrary $\alpha_1,\dots,\alpha_N > 0$ and define $\Lambda(\delta) := (\alpha_1 \delta^N,\dots,\alpha_N \delta)$ ($\delta > 0$). Then:
+\begin{enumerate}[leftmargin=2em,itemsep=1pt,topsep=1.5pt]
+  \item There exists $\delta_0 > 0$ such that for every $\delta \in (0, \delta_0)$, $\sigma(k,M) = \Lambda(\delta)$ has exact complex B\'ezout cardinality $N!$ (zero solutions at projective infinity in $\CP^N$), and all $N!$ solutions are real, strictly positive, simple, and pairwise distinct---one smooth branch $k^{(\pi)}(\delta) \in \RR_{>0}^N$ per $\pi \in S_N$, obeying
+  \begin{equation}\label{eq:3.9}
+    k_{r_s}^{(\pi)}(\delta) = \mu_s(\pi)\,\alpha_s\,\delta^{N + 1 - s}(1 + O(\delta)), \qquad s = 1,\dots,N.
+  \end{equation}
+  \item Consequently, for every $p \in \RR_{\ge 0}^N \setminus \{0\}$ and common power-law strength $F_{y,i} = c k_i^\beta$ ($c,\beta > 0$),
+  \begin{equation}\label{eq:3.10}
+    R^{(1)}(N; \RR_{>0}^N, M, p) \ge \left(\frac{\max_{r \in \mathcal{A}(p)} (M_r / V_r^{1/\beta})}{\min_{r \in \mathcal{A}(p)} (M_r / V_r^{1/\beta})}\right)^\beta.
+  \end{equation}
+  In particular, for $M = I_N$, $\beta = 1$, and roof load $p = e_N$, $R^{(1)}(N; \RR_{>0}^N, I_N, e_N) \ge N$.
+\end{enumerate}
+\end{namedtheorem}
+
+\emph{Proof mechanism.} With $B := M^{-1/2}\Gamma$ and $J(k,M) = B D_k B^\top$, the Cauchy--Binet formula expands the $\ell$-th elementary symmetric polynomial as $E_\ell(k) = \sum_{|T|=\ell} \det(B_T^\top B_T)\prod_{i\in T} k_i$. For each cutting order $\pi$ and nested stiffest-edge set $T_\ell = \{r_{N-\ell+1},\dots,r_N\}$ ($s := N - \ell + 1$), the Gram base-times-height ratio $\det(B_{T_\ell}^\top B_{T_\ell})/\det(B_{T_{\ell-1}}^\top B_{T_{\ell-1}}) = \dist(b_{r_s}, \spn(B_{T_{\ell-1}}))^2$ equals $1/\mu_s(\pi)$, because the unique $M$-orthogonal unit-jump displacement across cut $r_s$ inside its surviving component has squared $M$-norm $\mu_s(\pi)$. Scaling $k_{r_s} = c_s \delta^{N+1-s}$ makes $T_\ell$ the unique leading term at $\delta = 0$, giving a unit lower-triangular log-Jacobian (Implicit Function Theorem) and inductive nonexistence at projective infinity $\{k_0 = 0\}$ so the $N!$ positive branches exhaust the B\'ezout bound (complete proof in Section~\ref{sec:sm_bezout} of the Supplementary Materials).
+
+\begin{namedremark}{3.1}{Necessity of Top-Story Activity for Universal M1 Upper Bounds}\label{rem:3.1}
+If $p_N = 0$ so $N \notin \mathcal{A}(p)$, then for each fixed $\delta \in (0, \delta_0)$ in Theorem~\ref{thm:2c} the spectral fiber over $\Lambda(\delta)$ is finite (cardinality $N!$, hence finite fiber ambiguity); however, choosing $\pi_A$ with softest story $r_1 = N \notin \mathcal{A}(p)$ (every active spring $\Omega(\delta^{N-1})$) against $\pi_B$ with $r_1 = 1 \in \mathcal{A}(p)$ ($k_1 = \Theta(\delta^N)$) gives $\lambda_c(k^{(\pi_A)}(\delta))/\lambda_c(k^{(\pi_B)}(\delta)) = \Omega(\delta^{-\beta}) \to +\infty$ as $\delta \downarrow 0$, forcing the global positive-cone supremum $R^{(1)}(N; \RR_{>0}^N, M, p) = +\infty$.
+\end{namedremark}
+
+Fusing $N - 2$ stiff springs into two rigid blocks nearly doubles the M1 roof growth rate of Theorem~\ref{thm:2c} and produces an asymptotic Golden-Ratio lower bound under uniform loading even when roof static compliance (Model M2) is added.
+
+\begin{namedtheorem}{2d}{All-$N$ Rigid-Block Fusion Theorem for M1 and M2($\{N\}$)}\label{thm:2d}
+Let $N \ge 3$, $M = I_N$, and common linear strength $F_{y,i}(k_i) = c k_i$ ($c > 0$, $\beta = 1$). Then:
+\begin{enumerate}[leftmargin=2em,itemsep=1pt,topsep=1.5pt]
+  \item \emph{(M1 Roof Load --- Linear Growth)}
+  \begin{equation}\label{eq:3.11}
+    \begin{aligned}
+      R^{(1)}(N; \RR_{>0}^N, I_N, e_N) &\ge \frac{2N - 1 + \sqrt{4N^2 - 8N + 1}}{2} \\
+      &= 2N - \frac{3}{2} - \frac{3}{8(N-1)} + O(N^{-3})
+    \end{aligned}
+  \end{equation}
+  (strictly below $2N - 3/2$ for every finite $N \ge 3$; at $N = 2$, Theorem~\ref{thm:2b} gives exact value $2$).
+
+  \item \emph{(M1 Uniform Load)}
+  \begin{equation}\label{eq:3.12}
+    R^{(1)}(N; \RR_{>0}^N, I_N, \one_N) \ge \frac{N - 1 + \sqrt{(N-1)(N-2)}}{N - 1} \xrightarrow{N \to \infty} 2.
+  \end{equation}
+
+  \item \emph{(M2 Spectrum + Roof Compliance Under Uniform Load --- Asymptotic Golden-Ratio Lower Bound)}
+  \begin{equation}\label{eq:3.13}
+    R^{(2)}(N, \{N\}; \RR_{>0}^N, I_N, \one_N) \ge \max_{1 \le m_1 < N/2} \min\!\left(\frac{N - m_1}{m_1},\ \frac{N}{N - m_1}\right),
+  \end{equation}
+  hence $\liminf_{N \to \infty} R^{(2)}(N, \{N\}; \RR_{>0}^N, I_N, \one_N) \ge \phi := (1 + \sqrt{5})/2 \approx 1.61803$. With $m_2 := N - m_1$, this two-block construction yields a limiting split ratio $\ge 3/2$ iff $3N/5 \le m_2 \le 2N/3$, which holds for every $N \ge 3$ \emph{except} $N = 4$ (split max $4/3$; Theorem~\ref{thm:2e}(3) attains pair ratio $3/2$, which is the exact nominal M2 fiber ratio for the benchmark observation of Section~\ref{sec:n4_bb}, not a global $N = 4$ M2 upper bound) and $N = 7$ (split max $7/5$ at $(2,5)$).
+\end{enumerate}
+\end{namedtheorem}
+
+\begin{proof}[Proof outline]
+For $m_1 + m_2 = N$ ($1 \le m_1 < m_2$), set $k^A = (a_1, \varepsilon^{-1}\xi, a_2, \varepsilon^{-1}\zeta)$ and $k^B = (b_1, \varepsilon^{-1}\zeta', b_2, \varepsilon^{-1}\xi')$ with separated-scale $(\xi, \zeta)$ having disjoint free--free module spectra. As $\varepsilon \downarrow 0$, the stiff springs fuse each chain into two rigid blocks of masses $(m_1, m_2)$ vs.\ $(m_2, m_1)$; matching low-mode trace and determinant at $\varepsilon = 0$ is equivalent to
+\begin{equation}\label{eq:3.14}
+  m_1 b_1 + N b_2 = m_2 a_1 + N a_2, \qquad b_1 b_2 = a_1 a_2.
+\end{equation}
+Taking $(m_1, m_2) = (1, N-1)$ with $(a_1, a_2) = (1, 1)$ gives \eqref{eq:3.11} and with $(N, N-1)$ gives \eqref{eq:3.12}; taking general $m_1 < m_2$ with $(a_1, a_2, b_1, b_2) = (m_2, m_1, m_1, m_2)$ also matches $C_{NN}^A = C_{NN}^B$ and gives \eqref{eq:3.13}. Schur-complement reduction and Implicit Function Theorem lifting to $\varepsilon > 0$ appear in Section~\ref{sec:sm_thm2d}.
+\end{proof}
+
+\subsection{Exact Finite-Contrast Algebraic Families: Palindromic Block Construction}\label{sec:palindromic}
+
+\begin{namedtheorem}{2e}{Palindromic Block Construction, Orthogonal Similarity for All $N = 2m$, and Same-Stock Pairs for All $N = 4m$}\label{thm:2e}
+Let $m \ge 1$, let $\mathbf{c} = (c_1,\dots,c_{m-1}) \in \RR_{>0}^{m-1}$ be any \emph{palindromic} internal spring block ($c_r = c_{m-r}$, empty for $m = 1$), and let $M_0 = \diag(m_1,\dots,m_m) > 0$ be any palindromic module mass matrix ($J_m M_0 J_m = M_0$, $(J_m)_{rs} = \delta_{r, m+1-s}$). For any coarse chain $\kbar = (\kbar_1,\dots,\kbar_{N_0}) \in \RR_{>0}^{N_0}$, define its $m$-fold inflated chain $\mathcal{I}_{m,\mathbf{c}}(\kbar) := (\kbar_1, \mathbf{c}, \kbar_2, \mathbf{c}, \dots, \kbar_{N_0}, \mathbf{c}) \in \RR_{>0}^{N_0 m}$ with $M = I_{N_0} \otimes M_0$, and define $Q_{\kbar}(u,v) := \det\bigl(u\diag(1,2,\dots,2) + v A_{\mathrm{path}, N_0} - \diag(\kbar_1^{-1},\dots,\kbar_{N_0}^{-1})\bigr)$.
+\begin{enumerate}[leftmargin=2em,itemsep=1pt,topsep=1.5pt]
+  \item \emph{(Palindromic Block Construction)} If $Q_{\kbar^A}(u,v) \equiv Q_{\kbar^B}(u,v)$, then for every $m \ge 1$ and every palindromic $(\mathbf{c}, M_0)$, $\mathcal{I}_{m,\mathbf{c}}(\kbar^A)$ and $\mathcal{I}_{m,\mathbf{c}}(\kbar^B)$ share all $N_0 m$ eigenvalues identically.
+
+  \item \emph{(Exact Orthogonal Similarity for Every Even $N = 2m$)} For every $a, b > 0$, $m \ge 1$, and palindromic $(\mathbf{c}, M_0)$, the symmetric orthogonal involution
+  \begin{equation}\label{eq:3.15}
+    U := \frac{1}{\sqrt{2}} \begin{pmatrix} -J_m & I_m \\ I_m & J_m \end{pmatrix} \in O(2m)
+  \end{equation}
+  satisfies $U^\top = U$, $U^2 = I_{2m}$, $U M U^\top = M$, and $U K(\mathcal{I}_{m,\mathbf{c}}(2b, a/2)) U^\top = K(\mathcal{I}_{m,\mathbf{c}}(a, b))$. Under $F_{y,i} = c k_i$ and any load $p$ with $V_1 \ge V_{m+1} > 0$, choosing $a = V_1$, $b = V_{m+1}$, and $c_r \ge V_1$ yields an exact M1- and $\mathrm{M3}(\{m+1,\dots,2m\})$-indistinguishable pair with capacity ratio $\max(V_1/(2 V_{m+1}), 2 V_{m+1}/V_1)$ (exact ratio $2$ for roof load for every $m \ge 1$, $\to 3/2$ for triangular load, and $= 1$ when $V_1 = 2 V_{m+1}$).
+
+  \item \emph{(Exact Same-Stock Pair Family for Every $N = 4m$)} For every $t \in (0, 2) \setminus \{1\}$,
+  \begin{equation}\label{eq:3.16}
+    \kbar^A(t) = \left(\frac{2t}{2 - t},\ t,\ 1,\ \frac{t}{2 - t}\right), \qquad
+    \kbar^B(t) = \left(\frac{2t}{2 - t},\ 1,\ \frac{t}{2 - t},\ t\right)
+  \end{equation}
+  satisfy $Q_{\kbar^A(t)}(u,v) \equiv Q_{\kbar^B(t)}(u,v)$. Under $F_{y,i} = c k_i$ and $M = I_{4m}$, for every $m \ge 1$, every palindromic $\mathbf{c}$ with $c_r \ge 2m$, and every $t \in [3/2, 2)$, $\mathcal{I}_{m,\mathbf{c}}(\kbar^A(t))$ and $\mathcal{I}_{m,\mathbf{c}}(\kbar^B(t))$ share exact member stock, all $4m$ eigenvalues, static compliances on $\{1,\dots,m\} \cup \{4m\}$, and all $4m$ M3 mode ratios on $\{1,\dots,m\}$, with exact pair uniform-load capacity ratio $3/2$. At $m = 1, t = 8/5$ (scaled by $5$), this yields the $N = 4$ benchmark pair $k^A = (40, 8, 5, 20)$ versus $k^B = (40, 5, 20, 8)$ ($\lambda_c^A/c = 5/2$, $\lambda_c^B/c = 5/3$, pair ratio $3/2$).
+
+  \item \emph{(Exact $N = 6$ Floor-2 Same-Stock Witness)} Under $M = I_6$ and $F_{y,i} = c k_i$, $k^A = (4, 3, 2, 1, 1, 4)$ and $k^B = (4, 3, 1, 4, 1, 2)$ share exact stock $\{1, 1, 2, 3, 4, 4\}$, characteristic polynomial $\lambda^6 - 26\lambda^5 + 243\lambda^4 - 986\lambda^3 + 1690\lambda^2 - 1000\lambda + 96$, static compliances on $\{1, 2, 6\}$, and all six M3 ratios on $\{1, 2\}$, with uniform-load pair ratio $(1/3)/(1/4) = 4/3$.
+\end{enumerate}
+\end{namedtheorem}
+
+\begin{proof}[Proof outline]
+Introducing the dual spring-space pencil $H(k, M; \lambda) := \Gamma^\top M^{-1} \Gamma - \lambda D_k^{-1}$ with $\det\Gamma = 1$ yields the exact polynomial identity
+\begin{equation}\label{eq:3.17}
+  \det(K(k) - \lambda M) = (\det M)(\det D_k)\det H(k, M; \lambda).
+\end{equation}
+Eliminating the palindromic internal blocks of $H$ via Schur complements proves part~(1); direct block multiplication and Lemma~\ref{lem:3.1} prove part~(2); substituting $b := 1/t > 1/2$ into $Q_{\kbar}(u,v)$ verifies spectral, compliance, M3, and $3/2$ uniform-load capacity identities in part~(3); and direct integer evaluation proves part~(4) (complete algebra in Section~\ref{sec:sm_thm2e} of the Supplementary Materials).
+\end{proof}
+
+\begin{figure}[tbhp]
+  \centering
+  \includegraphics[width=0.84\textwidth]{figures/fig2_isospectral_scaling_and_m4_twins.pdf}
+  \caption{(a) M1 and M2 ambiguity bounds ($M = I_N$, $\beta = 1$, $N \le 12$; Table~\ref{tab:sm_m1m2_bounds}): M1 roof \eqref{eq:3.4} vs.\ \eqref{eq:3.11}, M2 roof \eqref{eq:3.5}, M1 uniform \eqref{eq:3.3} vs.\ \eqref{eq:3.12}, M2 uniform split \eqref{eq:3.13}, and exact $4m$ pairs ($3/2$). (b) Krawczyk-verified $N = 6, j = 3$ fixed-unit-mass M4 twins (Theorem~\ref{thm:3c}(3)), showing the Adjacent-Spring Swap (ratios $1.2873\times$ uniform, $1.4856\times$ roof).}
+  \label{fig:scaling}
+\end{figure}
+
+% ==============================================================================
+\section{Sensor Placement Phase Transitions, Partial-Mode Capacity Separation, and Interior FRF Fibers}\label{sec:sensors}
+
+\subsection{Exact All-\texorpdfstring{$N$}{N} Output-Only Contiguous-Sensor Phase Transition (Model M3)}\label{sec:m3_phase}
+
+Let $P_{1..r}(\lambda) := \det((K(k) - \lambda M)_{1..r, 1..r})$ ($P_{1..0} \equiv 1$, $P_{1..-1} \equiv 0$) and $P_{j..N}(\lambda) := \det((K(k) - \lambda M)_{j..N, j..N})$ ($P_{N+1..N} \equiv 1$, $P_{N+2..N} \equiv 0$).
+
+\begin{namedlemma}{3.1}{Exact Polynomial Eigenvector Identity}\label{lem:3.1}
+For every $N \ge 2$, every $(k, M) \in \RR_{>0}^{2N}$, every eigenpair $(\omega_r^2, \phi_r)$, and every floor $i \in \{1,\dots,N\}$, both endpoint entries are strictly nonzero ($\phi_r(1) \ne 0$, $\phi_r(N) \ne 0$) and
+\begin{equation}\label{eq:4.1}
+  \frac{\phi_r(i)}{\phi_r(1)} = \frac{P_{1..i-1}(\omega_r^2)}{\prod_{s=2}^i k_s}, \qquad
+  \frac{\phi_r(i)}{\phi_r(N)} = \frac{P_{i+1..N}(\omega_r^2)}{\prod_{s=i+1}^N k_s} \qquad (\text{empty products} = 1).
+\end{equation}
+\end{namedlemma}
+
+The elementary continuant derivation of \eqref{eq:4.1} appears in Section~\ref{sec:sm_stripping} of the Supplementary Materials.
+
+\begin{namedtheorem}{3a}{All-$N$ Output-Only Sensor Classification and Contiguous-Sensor Phase Transition}\label{thm:3a}
+Let $N \ge 2$, $M = \diag(m_1,\dots,m_N) > 0$, and define the contiguous base and roof thresholds
+\begin{equation}\label{eq:4.3}
+  r^*_{\mathrm{bot}}(N) := \max(2, \lfloor N/2 \rfloor), \qquad t^*_{\mathrm{roof}}(N) := \lfloor N/2 \rfloor + 1.
+\end{equation}
+\begin{enumerate}[leftmargin=2em,itemsep=1pt,topsep=1.5pt]
+  \item \emph{(Opposite Endpoints $S = \{1, N\}$ --- Exact Scale-Invariant Recovery Under Uncalibrated M3)} With \emph{no mass prior} (and known relative channel gains and synchronized polarity), uncalibrated $\mathcal{M}_{\{1,N\}}^{(3)}(k, M)$ uniquely determines $J(k,M)$ and all stiffness/mass ratios up to common scale: the exact fiber in $\RR_{>0}^{2N}$ is $\{(a k, a m) : a > 0\}$. Hence (i) any single floor mass $m_j$ (or total mass, or known $M$) uniquely recovers $(k, m)$ ($R^{(3)} = 1$ for every $p$), and (ii) under common linear strength $F_{y,i} = c k_i$ and $p = a m$, scale invariance certifies $\lambda_c$ globally ($R^{(3)} = 1$) with \emph{zero absolute mass}. Here $|S| = 2$ is minimal for \emph{uniform full-chain recovery up to scale} under uncalibrated M3 (special loads can require fewer spatial sensors for capacity alone, e.g., Theorem~\ref{thm:2b}(2), while a single \emph{calibrated} endpoint M4 sensor already recovers $(k,m)$ even with unknown masses; see proof below).
+
+  \item \emph{(Exact All-$N$ Contiguous-Sensor Phase Transition --- Specified Unknown-Mass Inverse Problems)}
+  \begin{itemize}[leftmargin=1.5em,itemsep=0.5pt,topsep=1.5pt]
+    \item \emph{Contiguous Base $S = \{1,\dots,r\}$ ($2 \le r \le N$):} On $\mathcal{E}_{\mathrm{bot}}(r)$ (known $m_{1..r}$ and total tail mass $\Mtail := \sum_{j=r+1}^N m_j$, individual tail masses $m_{r+1..N}$ unknown), $r \ge r^*_{\mathrm{bot}}(N)$ uniquely recovers $(k,m)$ ($R^{(3)} = 1$; e.g., $\{1,2\}$ certifies $N \le 5$). For $2 \le r \le \lfloor N/2 \rfloor - 1$ ($N \ge 6$), every chain lies on a smooth $(N - 2r - 1)$-dimensional M3-indistinguishable manifold in $\mathcal{E}_{\mathrm{bot}}(r)$ fixing $(k_{1..r}, m_{1..r}, \Mtail)$ along which $k_{r+1}$ varies linearly ($R^{(3)} > 1$ whenever story~$r+1$ governs at fixed $V_{r+1}$, e.g., fixed $p$ or $p = am$).
+    \item \emph{Contiguous Roof $S = \{s,\dots,N\}$ ($t = N - s + 1 \in \{2,\dots,N\}$):} On $\mathcal{E}_{\mathrm{roof}}(t)$ (only $m_{s..N}$ known, $m_{1..s-1}$ unconstrained), $t \ge t^*_{\mathrm{roof}}(N)$ uniquely recovers $(k,m)$ ($R^{(3)} = 1$). For $2 \le t \le \lfloor N/2 \rfloor$ ($N \ge 4$), every chain lies on a smooth $(N - 2t + 1)$-dimensional M3-indistinguishable manifold in $\mathcal{E}_{\mathrm{roof}}(t)$ fixing $(k_{s+1..N}, m_{s..N})$ along which $k_s$ varies linearly ($R^{(3)} > 1$ whenever story~$s$ governs at fixed $V_s$).
+  \end{itemize}
+
+  \item \emph{(Fixed Known Masses $M > 0$)} By restriction of part~(2), uniqueness ($R^{(3)} = 1$) holds for all $N \ge 2$ whenever $r \ge r^*_{\mathrm{bot}}(N)$ or $t \ge t^*_{\mathrm{roof}}(N)$. Under fixed $M = I_{2m}$ (or palindromic $I_2 \otimes M_0$) and $F_{y,i} = c k_i$, the even-$N$ roof boundary $t = m$ fails for every $N = 2m \ge 4$ via Theorem~\ref{thm:2e}(2) whenever $V_1 \ge V_{m+1} > 0, V_1 \ne 2 V_{m+1}$. Under $M = I_N$ and $F_{y,i} = c k_i$, base boundary failure at $r = \lfloor N/2\rfloor - 1$ is proved algebraically at $N = 6$ via the exact integer witness of Theorem~\ref{thm:2e}(4), while boundary failure for the six remaining cases---base $N \in \{7, 8, 9\}$ and odd roof $N \in \{5, 7, 9\}$ at $t = \lfloor N/2\rfloor$---is proved via 55-digit Krawczyk verification (Table~\ref{tab:sm_krawczyk_summary}). \emph{All-$N$ fixed-mass necessity for base $N \ge 10$ and odd roof $N \ge 11$ remains open.}
+
+  \item \emph{(Strict $+1$ Offset and Single-Endpoint Nonconsecutive Pairs)} For every $N \ge 4$,
+  \begin{equation}\label{eq:4.4}
+    t^*_{\mathrm{roof}}(N) = \lfloor N/2 \rfloor + 1 = r^*_{\mathrm{bot}}(N) + 1,
+  \end{equation}
+  reflecting both the fixed-base Dirichlet condition $u_0 \equiv 0$ and the total tail-mass constraint $\Mtail$ in $\mathcal{E}_{\mathrm{bot}}(r)$ (whereas for a specific load $p$, capacity certification can hold below a reconstruction threshold if the varying interface spring does not govern collapse). At $N = 4$ ($M = I_4$, $F_{y,i} = c k_i$), the pairs $\{1,3\}$ and $\{2,4\}$, each containing exactly one endpoint, fail via exact integer witnesses: $(32,3,4,7)$ vs.\ $(28,6,2,8)$ for $\{1,3\}$ (roof ratio $3/2$) and $(44,12,42,14)$ vs.\ $(16,33,28,21)$ for $\{2,4\}$ (roof ratio $4/3$).
+\end{enumerate}
+\end{namedtheorem}
+
+\begin{proof}
+(1) By Lemma~\ref{lem:3.1}, $q_N(\lambda) := P_{1..N-1}(\lambda)/\prod_{s=2}^N k_s$ has degree $N - 1$ and observed values $q_N(\omega_r^2) = \phi_r(N)/\phi_r(1)$ at the $N$ distinct eigenvalues $\omega_1^2 < \dots < \omega_N^2$. Lagrange interpolation determines $q_N(\lambda)$ uniquely; dividing $q_N$ by its leading coefficient yields the monic characteristic polynomial $\det(\lambda I_{N-1} - J_{1..N-1})$ with \emph{no mass prior}, alongside $\det(\lambda I_N - J) = \prod_{r=1}^N (\lambda - \omega_r^2)$. Classical Jacobi Euclidean division \cite{hochstadt1974,hald1976} recovers $J$ uniquely (since subdiagonals are strictly negative). Setting $v := (\sqrt{m_1},\dots,\sqrt{m_N})^\top > 0$, the free-roof balance $K \one_N = k_1 e_1$ becomes $J v = (k_1/\sqrt{m_1}) e_1$, forcing $v = (k_1/\sqrt{m_1}) J^{-1} e_1 > 0$. Thus $v$ is fixed up to positive scale, determining every ratio $m_i/m_1 = (v_i/v_1)^2$ and $k_i/m_1$, so the exact global fiber is $\{(ak, am) : a > 0\}$. One absolute mass fixes $a = 1$, while linear mass-proportional capacity $(c k_i)/(a M_i)$ is scale-invariant. To see that no singleton placement $S = \{j\}$ achieves uniform full-chain recovery up to scale under uncalibrated M3, normalize $m_1 = 1$: at any regular branch of Theorem~\ref{thm:2c} (where $\frac{\partial \sigma}{\partial k}$ is invertible), the Implicit Function Theorem allows $(m_2,\dots,m_N)$ to vary locally on an $(N - 1)$-dimensional continuum at fixed full spectrum $\sigma(k,M)$ by adjusting $k$. Because every visible projective value of a singleton belongs to the one-point space $\RP^0$, $\mathcal{M}_{\{j\}}^{(3)}$ reports at most a discrete nodal mask $\mathcal{N}_{\{j\}} \subseteq \{1,\dots,N\}$ and cannot separate this continuum, proving $|S| \ge 2$ is necessary for uniform full-chain recovery up to scale. By contrast, a single \emph{calibrated} endpoint M4 sensor ($j = 1$ or $j = N$) suffices even with unknown masses: its driving-point residues yield $m_j^{-1} = \sum_{r=1}^N \phi_r(j)^2$ (fixing $m_j$ directly), so the normalized endpoint spectral weights $m_j \phi_r(j)^2$ uniquely determine $J$ and---via $v \propto J^{-1} e_1$---every floor mass and spring stiffness; the second sensor in $S = \{1, N\}$ is therefore the minimal spatial cost of omitting force calibration.
+
+(2) Pass to the dual spring-space pencil $H(k, M; \lambda) = \Gamma^\top M^{-1}\Gamma - \lambda D_k^{-1}$ with leading minors $D_j$ and trailing minors $T_s$. On a contiguous base array $S = \{1,\dots,r\}$ ($2 \le r \le N - 1$), Theorem~\ref{thm:3b}(1) recovers $r$ springs $(k_1,\dots,k_r)$ (fixing $D_r, D_{r-1}, b_r = m_r^{-1}$); on a contiguous roof array $S = \{s,\dots,N\}$ ($t = N - s + 1 \in \{2,\dots,N-1\}$), \eqref{eq:4.9} recovers only $t - 1$ springs $(k_{s+1},\dots,k_N)$ (fixing $T_{t-1}, T_{t-2}, b_s = m_s^{-1}$). Matching spectra via \eqref{eq:3.17} equates the normalized determinants $\det H^A(\lambda)/\det H^A(0) \equiv \det H^B(\lambda)/\det H^B(0)$, i.e., $\det H^A \equiv \alpha \det H^B$ with $\alpha := \det D_{k^B}/\det D_{k^A} = \det H^A(0)/\det H^B(0) = \det M^B/\det M^A > 0$. Expanding $\det H(\lambda) = D_r T_{N-r} - b_r^2 D_{r-1} T_{N-r-1}$ across the sensor interface and eliminating the $\lambda = 0$ value via the respective mass-prior invariants ($T_{N-r-1}(0)/\det H(0) = (\prod_{j=1}^r m_j)\Mtail$ for base vs.\ $D_{N-t}(0)/\det H(0) = \prod_{j=s}^N m_j$ for roof, requiring no lower mass sum) forces $D_r \mid q$ with $\deg q \le N - r - 2$ for the base array (so $\deg D_r = r > N - r - 2 \iff r \ge \lfloor N/2\rfloor$ forces $q \equiv 0$, whereas nonzero admissible perturbations exist strictly below threshold), versus $T_{t-1} \mid \tilde{q}$ with $\deg \tilde{q} \le N - t - 1$ for the roof array (so $\deg T_{t-1} = t - 1 > N - t - 1 \iff t \ge \lfloor N/2\rfloor + 1$ forces $\tilde{q} \equiv 0$, whereas nonzero admissible perturbations exist strictly below threshold). Above threshold, dual-pencil S-fraction stripping (Lemma~\ref{lem:dual_strip}) uniquely recovers the unobserved tail; strictly below threshold, adding $\lambda D_r g$ (dimension $N - 2r - 1$) or $\lambda T_{t-1} g$ (dimension $N - 2t + 1$) and stripping smoothly yields the stated positive manifolds (complete polynomial division and perturbation proofs in Section~\ref{sec:sm_thm3a_nec}).
+
+(3)--(4) Part~(3) combines part~(2), Theorem~\ref{thm:2e}(2)--(4), and the six M3 Krawczyk proofs in Table~\ref{tab:sm_krawczyk_summary} (Section~\ref{sec:sm_krawczyk_tables}). In part~(4), \eqref{eq:4.4} follows from \eqref{eq:4.3}, while the two $N = 4$ nonconsecutive pairs satisfy Lemma~\ref{lem:3.1} with matching characteristic polynomials and sensor-ratio polynomials: for $\{1,3\}$, $(32,3,4,7)$ and $(28,6,2,8)$ share $\det(\lambda I_4 - K) = \lambda^4 - 60\lambda^3 + 1004\lambda^2 - 4752\lambda + 2688$ and $\phi_r(3)/\phi_r(1) = (\lambda^2 - 42\lambda + 236)/12$ (roof ratio $3/2$); for $\{2,4\}$, $(44,12,42,14)$ and $(16,33,28,21)$ share $\det(\lambda I_4 - K) = \lambda^4 - 180\lambda^3 + 9404\lambda^2 - 142800\lambda + 310464$ and $\phi_r(2)/\phi_r(4) = (\lambda^2 - 70\lambda + 588)/588$ (roof ratio $4/3$; both certified by \code{four_story_non_endpoint_M3_witnesses} in \code{NodalAndSixStory.lean}).
+\end{proof}
+
+\subsection{Partial-Mode (\texorpdfstring{$q = 2$}{q = 2}) Capacity-Only vs.\ Full-Reconstruction Separation}\label{sec:m3_partial}
+
+\begin{namedlemma}{3.2}{Strict Fundamental-Mode Monotonicity}\label{lem:3.2}
+For every $(k, M) \in \RR_{>0}^{2N}$, the fundamental eigenvector $\phi_1$ ($\phi_1(1) > 0$) satisfies $0 < \phi_1(1) < \phi_1(2) < \dots < \phi_1(N)$ and
+\begin{equation}\label{eq:4.9}
+  k_i (\phi_1(i) - \phi_1(i - 1)) = \omega_1^2 \sum_{j=i}^N m_j \phi_1(j) > 0 \qquad \forall\, i = 1,\dots,N \qquad (\phi_1(0) := 0).
+\end{equation}
+\end{namedlemma}
+
+\begin{proof}
+By \eqref{eq:2.3}, $M^{1/2} K^{-1} M^{1/2}$ is entrywise strictly positive, so Perron--Frobenius gives $\phi_1(j) > 0$ for all $j$. Summing rows $j = i,\dots,N$ of $K\phi_1 = \omega_1^2 M\phi_1$ telescopes internal story shears and yields \eqref{eq:4.9}, forcing $\phi_1(i) > \phi_1(i - 1)$.
+\end{proof}
+
+\begin{namedtheorem}{3b}{Partial-Mode Capacity-Only vs.\ Full-Reconstruction Separation}\label{thm:3b}
+Let $N \ge 3$, $M = \diag(m_1,\dots,m_N) > 0$ known, $\mathcal{K}_{\mathrm{box}} = [\kmin, \kmax]^N$ ($\kappa = \kmax/\kmin > 1$), common power-law strength $F_{y,i}(k_i) = c k_i^\beta$ ($c,\beta > 0$), and $p \in \RR_{\ge 0}^N$ with $p_N > 0$. Let $S_r := \{1,\dots,r\}$ ($2 \le r \le N$) and write $\rho_m(i) := \phi_m(i)/\phi_m(1)$.
+\begin{enumerate}[leftmargin=2em,itemsep=1pt,topsep=1.5pt]
+  \item \emph{(Closed-Form Two-Mode Bottom-Up Recovery --- Arbitrary Mode Pair $Q = \{1, b\}$)} For every $r \in \{2,\dots,N\}$ and any $Q = \{1, b\}$ ($2 \le b \le N$) observed projectively on $S_r$, $(k_1,\dots,k_r)$ are recovered explicitly with strictly positive denominators:
+  \begin{align}
+    k_2 &= \frac{m_1(\omega_b^2 - \omega_1^2)}{\rho_1(2) - \rho_b(2)}, \qquad k_1 = m_1 \omega_1^2 + k_2 (\rho_1(2) - 1), \label{eq:4.10} \\
+    k_i &= \frac{k_1 - \omega_1^2 \sum_{j=1}^{i-1} m_j \rho_1(j)}{\rho_1(i) - \rho_1(i - 1)}, \qquad i = 3,\dots,r. \label{eq:4.11}
+  \end{align}
+
+  \item \emph{(Global Sufficiency Threshold, $r = N - 1$ Full Recovery, and Online Bracket --- Arbitrary Pair $Q = \{1, b\}$)} For $\gamma \ge 1$ ($V_{N+1} := 0$), define
+  \begin{equation}\label{eq:4.12}
+    r_{\mathrm{suff}}(\kappa, p, \beta; \gamma) := \min\!\left(N - 1,\ \min\left\{r \in \{2,\dots,N\} : \frac{V_{r+1}}{V_1} \le \gamma \kappa^{-\beta}\right\}\right).
+  \end{equation}
+  \begin{itemize}[leftmargin=1.5em,itemsep=0.5pt,topsep=1.5pt]
+    \item \emph{Lower-zone dominance ($2 \le r \le N - 2$ with $V_{r+1}/V_1 \le \gamma \kappa^{-\beta}$):} Every consistent chain obeys $R^{(3,\{1,b\})} \le \gamma$. At $\gamma = 1$, $\lambda_c(k) = \min_{1 \le i \le r} c k_i^\beta / V_i$ holds ($R = 1$), even though under $\mathcal{M}_{S_r}^{(3,2)}$ ($r \le N - 3$), every regular interior point (open dense in $\mathcal{K}_{\mathrm{box}}$ where $\rank \frac{\partial(\omega_1^2,\omega_2^2)}{\partial(k_{r+1},\dots,k_N)} = 2$) lies on an $(N - r - 2)$-dimensional unidentifiable upper fiber.
+    \item \emph{Full recovery at $r \ge N - 1$:} Any $Q = \{1, b\}$ on $S_{N-1}$ uniquely recovers all $N$ stiffnesses ($k_N$ from Hellmann--Feynman monotonicity of $\omega_1^2(k_N)$), certifying $\lambda_c$ for every $\kappa > 1$ and $p$ (via full recovery, not lower-zone dominance; e.g., $N = 3, r = 2, p = e_3, k = (2,2,1)$).
+    \item \emph{Online bracket:} With $\lambda_c^{(\le r)} := \min_{1 \le i \le r} c k_i^\beta / V_i$ and $\lambda_c^{(>r,\mathrm{lb})} := \min_{r+1 \le i \le N}\allowbreak c \max(\kmin, M_i \omega_1^2)^\beta / V_i$ ($+\infty$ if $r = N$), $\min(\lambda_c^{(\le r)}, \lambda_c^{(>r,\mathrm{lb})}) \le \lambda_c(k) \le \lambda_c^{(\le r)}$.
+  \end{itemize}
+
+  \item \emph{(Sharp Continuum Necessity for $2 \le r \le N - 3$ and $r = N - 2$ Boundary --- Lowest Two Modes)} Under $\mathcal{M}_{S_r}^{(3,2)}$:
+  \begin{itemize}[leftmargin=1.5em,itemsep=0.5pt,topsep=1.5pt]
+    \item If $2 \le r \le N - 3$ and $V_{r+1}/V_1 > \kappa^{-\beta}$, an interior smooth curve $k(s) \in \mathcal{K}_{\mathrm{box}}$ preserves $\mathcal{M}_{S_r}^{(3,2)}$ while varying $\lambda_c(k(s))$ strictly monotonically ($R^{(3,2)} > 1$).
+    \item At $r = N - 2$, $\mathcal{M}_{S_{N-2}}^{(3,2)}$ is locally injective on small boxes around regular points (at $N = 4, r = 2, M = I_4, k = \one_4$, Jacobian det $\approx 5.2927 \times 10^{-3} \ne 0$). On wide boxes ($N = 4, r = 2, M = I_4$), distinct branches coexist: $k^A = (100, 100, 10, 1)$ and $k^B = (100, 100, x, y)$ with $x \in (2.10016734260, 2.10016734261)$, $y \in (3.97299922142, 3.97299922143)$ (certified to 18 decimals from width-$2^{-99}$ rational bisection in 60-digit interval arithmetic; Section~\ref{sec:sm_thm3b_details}) share $\mathcal{M}_{S_2}^{(3,2)}$, giving roof ratio $x^\beta$ ($\approx 2.10017$ at $\beta = 1$) and inverted-triangular ratio $4x/7 \approx 1.20010$ ($\beta = 1$).
+  \end{itemize}
+
+  \item \emph{(Base-vs.-Roof Asymmetry and $\gamma = 1$ Scaling)} Top-down $S_s^{\mathrm{top}} := \{s,\dots,N\}$ ($2 \le s \le N - 1$) recovers $(k_{s+1},\dots,k_N)$ from mode~$1$ via \eqref{eq:4.9}, yet fails to certify capacity ($R > 1$) for every $\kappa > 1$ whenever $s \ge 2$ ($1$-mode) or $s \ge 3$ (lowest two modes $(1,2)$, $N \ge 4$; sharp since at $N = 3, s = 2, M = I_3, k = \one_3$, the $(k_1, k_2)$ spectral Jacobian det is $-0.01958 \ne 0$). Conversely, bottom-up $2$-mode sensing at $\gamma = 1$ gives $r_{\mathrm{suff}} = \min(N - 1, \max(2, \lceil (1 - \kappa^{-\beta}) N \rceil))$ for $p = \one_N$ and $r_{\mathrm{suff}} = \min(N - 1, \max(2, \lceil (\beta/\alpha)\log\kappa \rceil)) = O(\log\kappa)$ (independent of $N$) for exponential shears $V_r/V_1 = e^{-\alpha(r-1)}$.
+\end{enumerate}
+\end{namedtheorem}
+
+\begin{proof}
+(1) Dividing row~$1$ of $K\phi_m = \omega_m^2 M\phi_m$ by $\phi_m(1) > 0$ gives $k_1 + k_2(1 - \rho_m(2)) = m_1 \omega_m^2$ for $m \in \{1, b\}$. Subtracting yields $k_2(\rho_1(2) - \rho_b(2)) = m_1(\omega_b^2 - \omega_1^2) > 0$, proving $\rho_1(2) - \rho_b(2) > 0$ and \eqref{eq:4.10}. Summing rows $1,\dots,i-1$ of $K\phi_1 = \omega_1^2 M\phi_1$ divided by $\phi_1(1)$ and dividing by $\rho_1(i) - \rho_1(i-1) > 0$ (Lemma~\ref{lem:3.2}) yields \eqref{eq:4.11}.
+
+(2) At $r = N - 1$, $(k_1,\dots,k_{N-1})$ are fixed by (1), and Hellmann--Feynman plus Lemma~\ref{lem:3.2} gives $\partial \omega_1^2/\partial k_N = (\phi_1(N) - \phi_1(N-1))^2 > 0$, uniquely determining $k_N$. For $2 \le r \le N - 2$ with $V_{r+1}/V_1 \le \gamma \kappa^{-\beta}$, every consistent chain shares $\lambda_c^{(\le r)} \le c \kmax^\beta / V_1$, while every uninstrumented story $i \ge r + 1$ obeys $c k_i^\beta / V_i \ge c \kmin^\beta / V_{r+1} \ge \lambda_c^{(\le r)}/\gamma$, proving $R \le \gamma$ and exact equality $\lambda_c(k) = \lambda_c^{(\le r)}$ at $\gamma = 1$. The online bracket follows from $k_i \ge \max(\kmin, M_i \omega_1^2)$ (Theorem~\ref{thm:2a}).
+
+(3)--(4) For $N \ge 4$, top-down equilibrium expresses the drift-ratio quotient of columns $(N - 1, N)$ of $\frac{\partial(\omega_1^2,\omega_2^2)}{\partial k}$ in terms of $k_N$, showing that $\det \frac{\partial(\omega_1^2,\omega_2^2)}{\partial(k_{N-1},k_N)}$ vanishes only on a real-analytic zero set excluded as $k_N \to +\infty$, hence is nonzero on an open dense set of $\RR_{>0}^N$. This establishes local injectivity at $r = N - 2$ and open density of the $(N - r - 2)$-dimensional upper fiber in part~(2); when $2 \le r \le N - 3$ and $V_{r+1}/V_1 > \kappa^{-\beta}$, perturbing an interior story-$(r+1)$-critical chain onto that open dense set lets the Implicit Function Theorem vary $k_{r+1}$ smoothly while preserving $(k_{1..r}, \omega_1^2, \omega_2^2)$ (hence $\mathcal{M}_{S_r}^{(3,2)}$ via Lemma~\ref{lem:3.1}). Complete analytic-rank algebra, the $N = 4$ wide-box bivariate elimination/bisection/Weyl proof, and the top-down $(1,2)$ Jacobian proof of part~(4) appear in Section~\ref{sec:sm_thm3b_details} of the Supplementary Materials.
+\end{proof}
+
+\subsection{Interior Calibrated Driving-Point Resolvent Fibers (Model M4)}\label{sec:m4_interior}
+
+When a calibrated shaker sits at an \emph{interior} floor $j \in \{2,\dots,N - 1\}$ (cf.\ \cite{gesztesy1997,michor2004}), deleting row and column~$j$ from $K(k) - \lambda M$ decouples the chain into a lower fixed--fixed subchain $L_j$ on $\{1,\dots,j-1\}$ (stiffness $K_L$, diagonal mass matrix $\mathbf{M}_L := \diag(m_1,\dots,m_{j-1})$, scalar total mass $M_L := \sum_{i=1}^{j-1} m_i$, eigenvalues $0 < \mu_1 < \dots < \mu_{j-1}$, characteristic polynomial $P_L$) and an upper fixed--free subchain $U_j$ on $\{j+1,\dots,N\}$ (stiffness $K_U$, diagonal mass matrix $\mathbf{M}_U := \diag(m_{j+1},\dots,m_N)$, scalar total mass $M_U := \sum_{i=j+1}^N m_i$, eigenvalues $0 < \nu_1 < \dots < \nu_{N-j}$, polynomial $P_U$). By Laplace expansion,
+\begin{equation}\label{eq:4.13}
+  G_{jj}(\lambda)^{-1} = \frac{P_{1..N}(\lambda)}{P_L(\lambda) P_U(\lambda)} = Z_L(\lambda) + Z_U(\lambda) - \lambda m_j,
+\end{equation}
+where the lower and upper Weyl dynamic-stiffness functions have positive-residue expansions
+\begin{align}
+  Z_L(\lambda) &= Z_L(0) + \sum_{a=1}^{j-1} \frac{\alpha_a}{\mu_a} - \sum_{a=1}^{j-1} \frac{\alpha_a}{\mu_a - \lambda}, \qquad Z_L(0) = \left(\sum_{i=1}^j k_i^{-1}\right)^{-1} > 0, \label{eq:4.14} \\
+  Z_U(\lambda) &= \sum_{b=1}^{N-j} \frac{\beta_b}{\nu_b} - \sum_{b=1}^{N-j} \frac{\beta_b}{\nu_b - \lambda}, \qquad Z_U(0) \equiv 0, \label{eq:4.15}
+\end{align}
+with residues $\alpha_a = (k_j \psi_a^{(L)}(j-1))^2 > 0$ and $\beta_b = (k_{j+1} \psi_b^{(U)}(j+1))^2 > 0$.
+
+\begin{namedtheorem}{3c}{All-$N$ Interior Calibrated Resolvent Classification and Krawczyk Proof}\label{thm:3c}
+Let $N \ge 3$ and $j \in \{2,\dots,N - 1\}$.
+\begin{enumerate}[leftmargin=2em,itemsep=1pt,topsep=1.5pt]
+  \item \emph{(Regime~I --- Unknown Floor Masses $(k,m) \in \RR_{>0}^{2N}$)}
+  \begin{itemize}[leftmargin=1.5em,itemsep=1pt,topsep=2pt]
+    \item \emph{Distinct poles:} If $\{\mu_a\} \cap \{\nu_b\} = \emptyset$, the exact fiber consists of precisely $\binom{N-1}{j-1}$ positive chains $(k', m') \in \RR_{>0}^{2N}$---in bijection with partitions of the $N - 1$ pole--residue pairs of $G_{jj}^{-1}$ into $(A', B')$ ($|A'| = j - 1, |B'| = N - j$) via finite Stieltjes S-fraction stripping (Supplementary Materials, Lemma~\ref{lem:stieltjes})---all matching $\sigma(k,M)$, $G_{jj}(\lambda)$, $m_j$, and $c_j = Z_L(0)^{-1}$.
+    \item \emph{Unbounded capacity ambiguity under fixed loads:} For every $N \ge 3$, every interior $j$, every \emph{fixed} load $p \in \RR_{\ge 0}^N$ with $p_N > 0$, and every common power law $F_{y,i} = c k_i^\beta$ ($c,\beta > 0$), even with $m_j$ and $c_j$ fixed,
+    \begin{equation}\label{eq:4.16}
+      R^{(4)}(N, \{j\}; \RR_{>0}^{2N}, p) = +\infty
+    \end{equation}
+    (whereas for mass-proportional loads $p = am$, $\beta = 1$, Theorem~\ref{thm:2a}'s trace identity gives $c\omega_1^2/a \le \lambda_c < cN\omega_1^2/a$ for every positive mass vector, bounding the ratio by $N$ even across arbitrary unknown masses).
+    \item \emph{Shared poles / sensor nodes:} If $h \ge 1$ poles coincide ($\mu_{a_s} = \nu_{b_s} = \gamma_s$), each $\gamma_s$ cancels one factor $(\gamma_s - \lambda)$ in $G_{jj}$ to leave a simple zero of $G_{jj,\mathrm{red}}$ (simple pole of $G_{jj,\mathrm{red}}^{-1}$ with combined residue $\rho_s = \alpha_{a_s} + \beta_{b_s} > 0$). Under \emph{reduced $G_{jj,\mathrm{red}}$ alone} at known $N$, the degree defect $h = N - \deg\operatorname{den}(G_{jj,\mathrm{red}})$ fixes $h$, and among the $N - 1 - h$ distinct reduced zeros, $h$ must be designated shared before partitioning the remaining $N - 1 - 2h$ unshared zeros and choosing positive residue splits $\alpha'_{a_s} + \beta'_{b_s} = \rho_s$, yielding $\binom{N - 1 - h}{h}\binom{N - 1 - 2h}{j - 1 - h}$ disjoint $h$-dimensional continua. Under \emph{full M4} $(\sigma(k,M), G_{jj,\mathrm{red}})$, the missing eigenvalues $\sigma(k,M) \setminus \poles(G_{jj,\mathrm{red}}) = \{\gamma_1,\dots,\gamma_h\}$ uniquely identify the $h$ shared zeros, eliminating $\binom{N - 1 - h}{h}$ and leaving $\binom{N - 1 - 2h}{j - 1 - h}$ continua (details in Section~\ref{sec:sm_thm3c_details}).
+  \end{itemize}
+
+  \item \emph{(Regime~II --- Fixed Known Masses $M$: Two Exact Obstructions and $N = 3$ Uniqueness)}
+  \begin{itemize}[leftmargin=1.5em,itemsep=1pt,topsep=2pt]
+    \item \emph{Adjacent-Spring Swap Law:} The $\lambda \to \infty$ Laurent expansion of $G_{jj}(\lambda)^{-1}$ fixes
+    \begin{equation}\label{eq:4.17}
+      S_1 := k_j + k_{j+1}, \qquad S_2 := \frac{k_j^2}{m_{j-1}} + \frac{k_{j+1}^2}{m_{j+1}},
+    \end{equation}
+    forcing $\{k_j^B, k_{j+1}^B\} = \{k_j^A, k_{j+1}^A\}$ whenever $m_{j-1} = m_{j+1}$ (e.g., $M = I_N$).
+    \item \emph{Low-Frequency Mass-Sum Inequality:}
+    \begin{equation}\label{eq:4.18}
+      \begin{aligned}
+        -\left.\frac{d Z_U}{d\lambda}\right|_{\lambda=0} &= \sum_{b=1}^{N-j} \frac{\beta_b}{\nu_b^2} = \sum_{i=j+1}^N m_i = M_U, \\
+        -\left.\frac{d Z_L}{d\lambda}\right|_{\lambda=0} &= \sum_{a=1}^{j-1} \frac{\alpha_a}{\mu_a^2} = \sum_{i=1}^{j-1} m_i \left(\frac{c_i}{c_j}\right)^2 < M_L.
+      \end{aligned}
+    \end{equation}
+    \item \emph{Exact $N = 3, j = 2$ Uniqueness:} For $N = 3, j = 2$ and arbitrary known positive $(m_1, m_2, m_3)$ (including $m_3 < m_1$ and nodal cases), both $\mathcal{M}_{\{2\}}^{(4)}$ and reduced $G_{22}(\lambda)$ uniquely determine $(k_1, k_2, k_3)$.
+  \end{itemize}
+
+  \item \emph{(Fixed-Unit-Mass Interior M4 Non-Uniqueness at $N = 6, j = 3$ and All-Odd-$N$ Soft-Base Near-Fiber)}
+  \begin{itemize}[leftmargin=1.5em,itemsep=1pt,topsep=2pt]
+    \item \emph{55-Digit Krawczyk Proof:} Under fixed $M = I_6$ and $F_{y,i} = c k_i$ in the slice $k_6^A = 1$, there exists a verified isolated pair $k^A \ne k^B \in \RR_{>0}^6$ (Figure~\ref{fig:scaling}(b)) matching all six eigenvalues and calibrated residues $\phi_r(3)^2$ identically---executing $(k_3^B, k_4^B) = (k_4^A, k_3^A)$---with outward-rounded ratios (Table~\ref{tab:sm_krawczyk_summary})
+    \begin{equation}\label{eq:4.19}
+      \begin{aligned}
+        R^{(4)}(6, \{3\}; \RR_{>0}^6, I_6, \one_6) &> 1.287265265506, \\
+        R^{(4)}(6, \{3\}; \RR_{>0}^6, I_6, e_6) &> 1.485612742956.
+      \end{aligned}
+    \end{equation}
+    \item \emph{All-Odd-$N$ Soft-Base Midpoint Reflection Near-Fiber:} For every odd $N = 2j - 1 \ge 5$, fixed $M = I_N$, fixed superstructure $(k_2,\dots,k_N) \in \RR_{>0}^{N-1}$, and soft base $k_1 = \delta \downarrow 0$, $k^A(\delta) := (\delta, k_2,\dots,k_N)$ and $k^B(\delta) := (\delta, k_N,\dots,k_2)$ differ by $O(\delta)$ in relative eigenvalues and additive residues at floor~$j$. Taking $k_2 = \kmin$, $k_3 = \dots = k_N = \kmax \ge (N - 1)\kmin$ under $p = \one_N$ separates \emph{superstructure capacity} $\lambda_c^{\mathrm{sup}}(k) := \min_{2 \le i \le N} c k_i/V_i$ by $N - 1$ at $O(\delta)$ M4 distance on any admissible $\mathcal{K}(\delta)$ containing $k^A(\delta), k^B(\delta)$ (full-structure attainment requires a base-isolation layer with $F_{y,1}/V_1 \ge \lambda_c^{\mathrm{sup}}$).
+  \end{itemize}
+\end{enumerate}
+\end{namedtheorem}
+
+The complete case-by-case proof of Theorem~\ref{thm:3c} (distinct- and shared-pole Stieltjes S-fraction stripping via Lemma~\ref{lem:stieltjes}, unbounded fixed-load sequence \eqref{eq:4.16}, Laurent/Schur derivations of \eqref{eq:4.17}--\eqref{eq:4.18}, $N = 3$ uniqueness, and odd-$N$ rank-one perturbation analysis) appears in Section~\ref{sec:sm_thm3c_details}, with the $N = 6, j = 3$ Krawczyk proof in Section~\ref{sec:sm_krawczyk_tables}.
+
+% ==============================================================================
+\section{Noisy Capacity Ambiguity Modulus, SOCP/LP Sensitivity, and Mode-Pair Conditioning}\label{sec:noisy}
+
+\subsection{Channel-Wise Symmetric Log-Coordinate and Fubini--Study Projective Metrics}\label{sec:metrics}
+
+For a model $\mathcal{M}_S$, assign tolerances $\boldsymbol{\varepsilon} = (\varepsilon_\omega, \varepsilon_{\mathrm{aux}}) \in \RR_{>0}^2$ ($\varepsilon_\omega = \varepsilon_{\mathrm{aux}} = \varepsilon$ in single-parameter sweeps) and define $d_{S,\boldsymbol{\varepsilon}}(\mathcal{M}_S(k,m), \hat{y}) := \max(d_{\mathrm{spec}}/\varepsilon_\omega, d_{\mathrm{aux}}/\varepsilon_{\mathrm{aux}})$ via:
+\begin{itemize}[leftmargin=1.5em,itemsep=0.5pt,topsep=1.5pt]
+  \item \emph{Spectral, compliance, and mass channels:} $d_{\mathrm{spec}} := \max_{r \in Q} \abs{\log(\omega_r^2(k,m)/\hat{\omega}_r^2)}$, $d_{\mathrm{aux}} := \max_{j \in S} \abs{\log(c_j(k)/\hat{c}_j)}$ (M2), and $\mathcal{M}_{\varepsilon_m} := \{m \in \RR_{>0}^N : \abs{\log(m_i/\hat{m}_i)} \le \varepsilon_m\ \forall\, i\}$.
+  \item \emph{Output-only mode shapes (Fubini--Study metric on $\RP^{|S|-1} \cup \{\bot\}$ for M3 / $\mathrm{M3}_Q$):} For nonzero $\phi_r|_S, \hat{\phi}_r|_S$,
+  \begin{equation}\label{eq:5.1}
+    d_{\RP^{|S|-1}}([\phi_r|_S], [\hat{\phi}_r|_S]) := \arccos\!\left(\frac{\abs{\inner{\phi_r|_S}{\hat{\phi}_r|_S}}}{\norm{\phi_r|_S}_2\,\norm{\hat{\phi}_r|_S}_2}\right) \in \left[0, \frac{\pi}{2}\right],
+  \end{equation}
+  augmented by nodal symbol $\bot$ ($d(\bot,\bot) = 0$, $d(\bot, \cdot) = +\infty$), giving an extended metric obeying the exact triangle inequality on $\RP^{|S|-1} \cup \{\bot\}$, with $d_{\mathrm{aux}} := \max_{r \in Q} d_{\RP^{|S|-1}}$. For unit $\hat{u} := \hat{\phi}_r|_S/\norm{\hat{\phi}_r|_S}_2$, $P_\perp := I_{|S|} - \hat{u}\hat{u}^\top$, $w \ne 0$, and $\varepsilon_{\mathrm{aux}} \in [0, \pi/2)$, $d_{\RP^{|S|-1}}([w], [\hat{u}]) \le \varepsilon_{\mathrm{aux}}$ obeys the division-free quadratic double-cone equivalence
+  \begin{equation}\label{eq:5.2}
+    \norm{P_\perp w}_2^2 \le \tan^2(\varepsilon_{\mathrm{aux}})\,\inner{w}{\hat{u}}^2 \qquad (w \ne 0),
+  \end{equation}
+  and sign-aligned $\tilde{u} = \pm w/\norm{w}_2$ ($\inner{\tilde{u}}{\hat{u}} \ge 0$) obeys $\norm{\tilde{u} - \hat{u}}_2 = 2\sin(d_{\RP^{|S|-1}}/2) \le 2\sin(\varepsilon_{\mathrm{aux}}/2)$.
+  \item \emph{Calibrated driving-point residues (M4):} With per-sensor $\varepsilon_{\mathrm{aux},j} > 0$ ($\varepsilon_\omega = \varepsilon w_\omega$, $\varepsilon_{\mathrm{aux},j} = (\varepsilon w_{\mathrm{aux}})/\hat{m}_j$ along vanishing-noise paths with $\mathbf{w} = (w_\omega, w_{\mathrm{aux}}) > 0$; $\lambda_r := \omega_r^2$),
+  \begin{equation*}
+    d_{S,\boldsymbol{\varepsilon}}^{(4)}(\mathcal{M}_S^{(4)}(k,m), \hat{y}) := \max\left\{ \max_{r \in Q} \frac{\abs{\log(\lambda_r / \hat{\lambda}_r)}}{\varepsilon_\omega},\ \max_{r \in Q,\, j \in S} \frac{\abs{\phi_r(j)^2 - \hat{R}_{rj}}}{\varepsilon_{\mathrm{aux},j}} \right\},
+  \end{equation*}
+  which is continuous everywhere, including across sensor nodes $\phi_r(j) = 0$ (FE tolerances in Section~\ref{sec:sm_fe_specs}).
+\end{itemize}
+
+Fix compact $\mathcal{K} \subset \RR_{>0}^N$, $\bar{\varepsilon}_m > 0$, and a closed admissible domain $\mathcal{D} \subseteq \mathcal{K} \times \mathcal{M}_{\bar{\varepsilon}_m}$ (default $\mathcal{D} = \mathcal{K} \times \mathcal{M}_{\bar{\varepsilon}_m}$); for $0 \le \varepsilon_m \le \bar{\varepsilon}_m$, set $\mathcal{D}_{\varepsilon_m} := \mathcal{D} \cap (\mathcal{K} \times \mathcal{M}_{\varepsilon_m})$, so $\mathcal{D}_0 \subseteq \mathcal{D}_{\varepsilon_m} \subseteq \mathcal{D}_{\varepsilon'_m}$ for $0 \le \varepsilon_m \le \varepsilon'_m \le \bar{\varepsilon}_m$. For $\boldsymbol{\varepsilon} = \varepsilon\mathbf{w}$ ($\varepsilon > 0$), define the feasible set, capacity interval (when $\mathcal{F}_S \ne \emptyset$), and \emph{capacity ambiguity modulus}:
+\begin{equation}\label{eq:5.3}
+  \mathcal{F}_S(\hat{y}, \boldsymbol{\varepsilon}; \varepsilon_m)
+  := \bigl\{(k,m) \in \mathcal{D}_{\varepsilon_m} : d_{S,\boldsymbol{\varepsilon}}(\mathcal{M}_S(k,m), \hat{y}) \le 1\bigr\},
+\end{equation}
+\begin{equation}\label{eq:5.4}
+  \lambda_c^- := \inf_{(k,m) \in \mathcal{F}_S} \lambda_c(k; p(m)), \qquad
+  \lambda_c^+ := \sup_{(k,m) \in \mathcal{F}_S} \lambda_c(k; p(m)), \qquad
+  \omega_S(\hat{y}, \boldsymbol{\varepsilon}; \varepsilon_m) := \frac{\lambda_c^+}{\lambda_c^-},
+\end{equation}
+with exact fiber $\mathcal{F}_S(\hat{y}, \mathbf{0}; \varepsilon_m) := \{(k,m) \in \mathcal{D}_{\varepsilon_m} : \mathcal{M}_S(k,m) = \hat{y}\}$. By the channel-wise triangle inequality, $\omega_S(\hat{y}, \boldsymbol{\varepsilon}; \varepsilon_m) \le \Omega_S(2\boldsymbol{\varepsilon}; \varepsilon_m)$, where
+\begin{equation*}
+  \begin{aligned}
+    \Omega_S(2\boldsymbol{\varepsilon}; \varepsilon_m) := \sup\!\biggl\{\frac{\lambda_c(k^A; p(m^A))}{\lambda_c(k^B; p(m^B))} : &\ (k^A, m^A), (k^B, m^B) \in \mathcal{D}_{\varepsilon_m}, \\
+    &\ d_{S,2\boldsymbol{\varepsilon}}(\mathcal{M}_S(k^A, m^A), \mathcal{M}_S(k^B, m^B)) \le 1\biggr\}.
+  \end{aligned}
+\end{equation*}
+We write $\omega_S(\hat{y}, \varepsilon; \varepsilon_m)$ when $\mathbf{w} = (1,1)$ and $\omega_S^{\mathrm{loc}}$ when restricted to $\mathcal{B} \times \mathcal{M}_{\varepsilon_m}$ for a closed neighborhood $\mathcal{B} \subseteq \mathcal{K}$ of $k^*$.
+
+\subsection{Zero-Noise Limits, Exact SOCP/LP Sensitivity, Conditioning Laws, and FE Coverage}\label{sec:noisy_thm}
+
+Under \eqref{eq:5.1}, a smooth curve $v(t) = v + t\dot{v} + o(t)$ through $v = \phi_r^*|_S \ne 0$ ($a_r := v/\norm{v}_2$) has exact infinitesimal speed
+\begin{equation}\label{eq:5.5}
+  \left.\frac{d}{dt}\, d_{\RP^{|S|-1}}([v(t)], [v])\right|_{t = 0^+} = \frac{\norm{(I_{|S|} - a_r a_r^\top)\dot{v}}_2}{\norm{v}_2}.
+\end{equation}
+Linearizing $d_{S,\varepsilon\mathbf{w}}(\mathcal{M}_S(k^* e^{\varepsilon u}, \hat{m} e^{\varepsilon \eta}), \hat{y}) \le 1$ around $(k^*, \hat{m})$ with $\varepsilon_m = \alpha_m \varepsilon$ ($\alpha_m \ge 0$, absorbing $\mathbf{w}^{-1}$ into Jacobian rows) yields weighted scalar Jacobians $(J_k^{\mathrm{scal}}, J_m^{\mathrm{scal}})$ (log-eigenvalues, log-compliances, calibrated residues) and, on projective M3 / $\mathrm{M3}_Q$ channels only, tangent-projected Jacobians $(J_{k,r}^{\mathrm{FS}}, J_{m,r}^{\mathrm{FS}})$ for $r \in Q$ (explicit channel blocks and stacked matrices $J_k, J_m$ in Section~\ref{sec:sm_thm4_details}), defining the convex \emph{second-order-cone feasible set}
+\begin{equation}\label{eq:5.6}
+  \begin{aligned}
+    \mathcal{W}(\hat{y}) := \Bigl\{(u, \eta) \in \RR^N \times [-\alpha_m, \alpha_m]^N :{}
+    &\norm{J_k^{\mathrm{scal}} u + J_m^{\mathrm{scal}} \eta}_\infty \le 1, \\
+    &\norm{J_{k,r}^{\mathrm{FS}} u + J_{m,r}^{\mathrm{FS}} \eta}_2 \le 1\ \forall\, r \in Q\Bigr\}
+  \end{aligned}
+\end{equation}
+(omitting $\eta \equiv 0$ when $\alpha_m = 0$ so $0$ is strictly feasible, and projective inequalities on purely scalar channels). When $|S| = 2$, $a_r^\perp \subset \RR^2$ is one-dimensional, so $\mathcal{W}(\hat{y})$ is a convex polyhedron and \eqref{eq:5.8} becomes a Linear Program (LP), as on purely scalar M1, M2, and M4 channels (Section~\ref{sec:sm_thm4_details}).
+
+\begin{namedtheorem}{4}{Noisy Ambiguity Modulus, SOCP/LP Sensitivity, Conditioning Laws, and FE Coverage}\label{thm:4}
+In parts~(1)--(2), let $\mathcal{K} \subset \RR_{>0}^N$ be compact and $\hat{y} = \mathcal{M}_S(k^*, \hat{m})$ be noiseless data at $k^* \in \interior(\mathcal{K})$ (parts~(3)--(4) hold independently under their stated hypotheses).
+\begin{enumerate}[leftmargin=2em,itemsep=1pt,topsep=1.5pt]
+  \item \emph{(Zero-Noise Limits on Compatible Compact Domains)} Fix $\bar{\varepsilon}_m > 0$ and a closed set $\mathcal{D} \subseteq \mathcal{K} \times \mathcal{M}_{\bar{\varepsilon}_m}$ (default $\mathcal{K} \times \mathcal{M}_{\bar{\varepsilon}_m}$) with compatible slices $\mathcal{D}_{\varepsilon_m} := \mathcal{D} \cap (\mathcal{K} \times \mathcal{M}_{\varepsilon_m})$ ($0 \le \varepsilon_m \le \bar{\varepsilon}_m$) such that $\mathcal{F}_S(\hat{y}, \mathbf{0}; 0) \subseteq \mathcal{D}_0$ is nonempty (e.g., $(k^*, \hat{m}) \in \mathcal{D}_0$). Defining $\mathcal{F}_S$ and $\omega_S$ over $\mathcal{D}_{\varepsilon_m}$ as in \eqref{eq:5.3}--\eqref{eq:5.4}, monotonicity $\omega_S(\hat{y}, \varepsilon\mathbf{w}; \varepsilon_m) \ge R_S(\hat{y}; \varepsilon_m) \ge R_S(\hat{y}; 0)$ holds unconditionally for all $\varepsilon \ge 0$ and $0 \le \varepsilon_m \le \bar{\varepsilon}_m$. If $d_{S,\mathbf{w}}(\mathcal{M}_S(\cdot), \hat{y})$ is continuous on the compact slice $\mathcal{D}_{\varepsilon_m}$---automatic on $\mathcal{K} \times \mathcal{M}_{\varepsilon_m}$ for M1, M2, and M4 (including at zero residues $\phi_r(j) = 0$) and for projective M3 / $\mathrm{M3}_Q$ whenever $\mathcal{N}_{S,Q} = \emptyset$ on $\mathcal{D}_{\varepsilon_m}$ or on a compact fixed-nodal-stratum slice (cf.\ Remark~\ref{rem:5.1})---then
+  \begin{equation}\label{eq:5.7}
+    \lim_{\varepsilon \to 0^+} \omega_S(\hat{y}, \varepsilon\mathbf{w}; \varepsilon_m)
+    = R_S(\hat{y}; \varepsilon_m)
+    := \frac{\sup_{(k,m) \in \mathcal{F}_S(\hat{y}, \mathbf{0}; \varepsilon_m)} \lambda_c(k; p(m))}{\inf_{(k,m) \in \mathcal{F}_S(\hat{y}, \mathbf{0}; \varepsilon_m)} \lambda_c(k; p(m))}.
+  \end{equation}
+  Moreover, continuity on $\mathcal{D}_{\varepsilon_m^{(0)}}$ for some $0 < \varepsilon_m^{(0)} \le \bar{\varepsilon}_m$ implies the weaker sequential property that every sequence $(k_n, m_n) \in \mathcal{D}_{\varepsilon_{m,n}}$ with $d_{S,\mathbf{w}}(\mathcal{M}_S(k_n, m_n), \hat{y}) \to 0$ and $\varepsilon_{m,n} \downarrow 0$ has a subsequence converging to some $(k, \hat{m}) \in \mathcal{F}_S(\hat{y}, \mathbf{0}; 0) \subseteq \mathcal{D}_0$; under either hypothesis, $\lim_{(\varepsilon, \varepsilon_m) \to (0^+, 0^+)}\allowbreak \omega_S(\hat{y}, \varepsilon\mathbf{w}; \varepsilon_m) = R_S(\hat{y}; 0)$.
+
+  \item \emph{(Two-Sided First-Order SOCP/LP Sensitivity and Capacity-Only Nullspace Extension)} Throughout part~(2), the modulus $\omega_S$ is evaluated on the default product domain $\mathcal{D} = \mathcal{K} \times \mathcal{M}_{\bar{\varepsilon}_m}$ (with local restriction to $\mathcal{B} \times \mathcal{M}_{\bar{\varepsilon}_m}$ where stated), whereas part~(1) holds on any compatible restricted closed domain $\mathcal{D}_{\varepsilon_m} = \mathcal{D} \cap (\mathcal{K} \times \mathcal{M}_{\varepsilon_m})$. Assume $C^1$ strictly increasing $\Phi_i$ with logarithmic elasticities $\beta_i := k_i^* \Phi'_i(k_i^*)/\Phi_i(k_i^*) > 0$, a $C^1$ load profile $p(m)$, $\varepsilon_m = \alpha_m \varepsilon$ ($\alpha_m \ge 0$), and---for projective M3 / $\mathrm{M3}_Q$ channels---$\mathcal{N}_{S,Q}(k^*, \hat{m}) = \emptyset$ (M1, M2, and M4 are $C^1$ everywhere, including at zero residues). Let $\mathcal{I}^*(k^*) := \argmin_{i \in \mathcal{A}(p(\hat{m}))} \Phi_i(k_i^*)/V_i(\hat{m})$ (so $V_i(\hat{m}) > 0$ for every $i \in \mathcal{I}^*(k^*)$), and for $i \in \mathcal{I}^*(k^*)$ define $\ell_i(u, \eta) := \beta_i u_i - D_{\log m} \log V_i[\eta]$ (equaling $\beta_i u_i$ for fixed load $p$, and $\beta_i u_i - \sum_{j=i}^N (\hat{m}_j/\hat{M}_i)\eta_j$ for mass-proportional load $p = am$).
+  \begin{itemize}[leftmargin=1.5em,itemsep=1pt,topsep=2pt]
+    \item \emph{Full-identifiability regime:} Assume $\rank(J_k) = N$. On any sufficiently small closed neighborhood $\mathcal{B} \subseteq \mathcal{K}$ of $k^*$ (domain $\mathcal{B} \times \mathcal{M}_{\alpha_m\varepsilon}$), $\omega_S^{\mathrm{loc}}(\hat{y}, \varepsilon\mathbf{w}; \alpha_m \varepsilon)$ satisfies \eqref{eq:5.8}. Moreover, if $\{k \in \mathcal{K} : \mathcal{M}_S(k, \hat{m}) = \hat{y}\} = \{k^*\}$ is a global singleton \emph{and} either global continuity of part~(1) holds on $\mathcal{K} \times \mathcal{M}_{\varepsilon_m^{(0)}}$ (for some $\varepsilon_m^{(0)} > 0$ when $\alpha_m > 0$, or on $\mathcal{K} \times \{\hat{m}\}$ when $\alpha_m = 0$) or every sequence $(k_n, m_n) \in \mathcal{K} \times \mathcal{M}_{\alpha_m \varepsilon_n}$ with $d_{S,\mathbf{w}}(\mathcal{M}_S(k_n, m_n), \hat{y}) \to 0$ accumulates only at $(k^*, \hat{m})$, then globally on $\mathcal{K} \times \mathcal{M}_{\alpha_m\varepsilon}$ as $\varepsilon \to 0^+$,
+    \begin{equation}\label{eq:5.8}
+      \begin{aligned}
+        \log \omega_S(\hat{y}, \varepsilon\mathbf{w}; \alpha_m \varepsilon)
+        = \varepsilon \biggl(&\max_{(u,\eta) \in \mathcal{W}(\hat{y})} \min_{i \in \mathcal{I}^*(k^*)} \ell_i(u,\eta) \\
+        &- \min_{i \in \mathcal{I}^*(k^*)} \min_{(u,\eta) \in \mathcal{W}(\hat{y})} \ell_i(u,\eta)\biggr) + o(\varepsilon).
+      \end{aligned}
+    \end{equation}
+    The upper term is a single hypograph second-order cone program (SOCP) and the lower term solves $|\mathcal{I}^*(k^*)|$ convex SOCPs; when $\mathcal{I}^*(k^*) = \{i^*\}$ and $\alpha_m = 0$, strong conic duality \cite{boyd2004} yields the dual SOCP/LP form \eqref{eq:sm_dual_socp} and LP pseudoinverse upper bound \eqref{eq:sm_pinv_bound} in Section~\ref{sec:sm_thm4_details}.
+    \item \emph{Capacity-only nullspace regime (Theorem~\ref{thm:3b} on $\mathcal{K} \subseteq \mathcal{K}_{\mathrm{box}}$):} Assume either common power-law strength $\Phi_i(k_i) = c k_i^\beta$ with $V_{r+1}(\hat{m})/V_1(\hat{m}) < \kappa^{-\beta}$, or for general $C^1$ laws $\Phi_i$ the strict global lower-zone dominance condition $\min_{i > r : V_i(\hat{m}) > 0} \Phi_i(\kmin)/V_i(\hat{m}) > \Phi_1(\kmax)/V_1(\hat{m})$ (dropping a global dominance hypothesis can permit a distant twin with a different governing story; see the counterexample in Section~\ref{sec:sm_thm4_details}). Under $\mathrm{M3}_2$ on $S_r = \{1,\dots,r\}$ ($2 \le r \le N - 2$), suppose $k^* \in \interior(\mathcal{K})$ is a regular interior realization with $\rank \frac{\partial(\omega_1^2, \omega_2^2)}{\partial(\log k_{r+1},\dots,\log k_N)} = 2$ (open dense by Theorem~\ref{thm:3b}(3)). Then $\mathcal{I}^*(k^*) \subseteq \{1,\dots,r\}$, $e_i^\top \ker(J_k) = \{0\}$ for $i \le r$, $\{(u_{1..r}, \eta) : (u,\eta) \in \mathcal{W}(\hat{y})\}$ is bounded, and \eqref{eq:5.8} (and \eqref{eq:sm_dual_socp} when $\mathcal{I}^* = \{i^*\}, \alpha_m = 0$) hold verbatim for the global modulus $\omega_{S_r}^{(3,2)}$ without assuming regularity at distant fiber points.
+  \end{itemize}
+
+  \item \emph{(Two-Mode $k_2$ Conditioning and Soft-Base Reflection Radius)}
+  \begin{itemize}[leftmargin=1.5em,itemsep=0.5pt,topsep=1.5pt]
+    \item Differentiating \eqref{eq:4.10} under relative \emph{squared-frequency} error $\abs{\Delta\omega_m^2/\omega_m^2} \le \varepsilon_\omega$ (natural-frequency error contributes $2\times$ to first order), mass error $\abs{\Delta m_1 / m_1} \le \varepsilon_m$, and (when $\rho_b(2) \ne 0$) relative ratio error $\abs{\Delta\rho_m(2)/\rho_m(2)} \le \varepsilon_\phi$ (or absolute $\abs{\Delta\rho_m(2)} \le \varepsilon_{\mathrm{abs}}$ with coefficient $2/(\rho_1(2) - \rho_b(2))$) gives
+    \begin{equation}\label{eq:5.10}
+      \left|\frac{\Delta k_2}{k_2}\right| \le \varepsilon_m + \frac{\omega_b^2 + \omega_1^2}{\omega_b^2 - \omega_1^2}\varepsilon_\omega + \frac{\abs{\rho_1(2)} + \abs{\rho_b(2)}}{\rho_1(2) - \rho_b(2)}\varepsilon_\phi + o(\varepsilon),
+    \end{equation}
+    while Fubini--Study angular tolerances $\abs{\Delta\theta_m} \le \varepsilon_{\mathrm{ang}}$ ($\theta_m = \arctan \rho_m(2)$) replace the mode-shape factor by $((1 + \rho_1(2)^2) + (1 + \rho_b(2)^2))/(\rho_1(2) - \rho_b(2))$. For the \emph{mode-shape contribution to the $k_2$ estimator \eqref{eq:4.10} on uniform chains} ($k = \one_N, M = I_N$, $N \ge 3$), adjacent modes $(1,2)$ grow as $(2/\pi^2) N^2 + O(N)$ (ratio) and $(5/\pi^2) N^2 + O(N)$ (angular; $84.33, 209.00$ at $N = 20$), whereas pairing mode~$1$ with an observable mode $b = \lceil N/2\rceil + 1$ ($\rho_b(2) < 0 < \rho_1(2)$) reduces that factor to $O(1)$: $1.00$ (ratio, $84.3\times$ gain at $N = 20$) and $\to 3.00$ ($2.89$ at $N = 20$, $72.3\times$ gain) angularly (Figure~\ref{fig:conditioning}(b); frequency/mass errors still contribute, and bounded $k_2$ conditioning alone does not bound all springs or capacity).
+    \item Under the odd-$N$ ($N = 2j - 1 \ge 5$) soft-base hypotheses of Theorem~\ref{thm:3c}(3) with fixed $(k_2,\dots,k_N) = (\kmin,\kmax,\dots,\kmax)$ ($\kmax \ge (N - 1)\kmin$) as $\delta \downarrow 0$, $\hat{y} = \mathcal{M}_{\{j\}}^{(4)}(k^A(\delta), I_N)$, and any compact $\mathcal{K}(\delta) \ni k^A(\delta), k^B(\delta)$, constants $C, \delta_0 > 0$ give $k^B(\delta) \in \mathcal{F}_{\{j\}}^{(4)}(\hat{y}, \varepsilon; 0)$ and $\omega_{\{j\}}^{\mathrm{sup}}(\hat{y}, \varepsilon; 0) \ge N - 1$ for all $\delta \in (0, \delta_0), \varepsilon \ge C\delta$.
+  \end{itemize}
+
+  \item \emph{(Conditional Coverage Under FE Model-Reduction Discrepancy)} If a high-fidelity FE model has collapse factor $\lambda_c^{\mathrm{FE}} > 0$ and noisy observation $\hat{y}^{\mathrm{FE}}$, and an equivalent surrogate $(k_{\mathrm{eff}}, m_{\mathrm{eff}}) \in \mathcal{F}_S(\hat{y}^{\mathrm{FE}}, \boldsymbol{\varepsilon}_{\mathrm{tot}}; \varepsilon_m)$ satisfies $\abs{\log(\lambda_c^{\mathrm{FE}}/\lambda_c(k_{\mathrm{eff}}))} \le \Delta_{\mathrm{cap}}$, then any exact global outer enclosure $[\lambda_{\mathrm{outer}}^-, \lambda_{\mathrm{outer}}^+]$ of $[\lambda_c^-, \lambda_c^+]$ guarantees deterministic containment:
+  \begin{equation}\label{eq:5.11}
+    e^{-\Delta_{\mathrm{cap}}}\,\lambda_{\mathrm{outer}}^-(\hat{y}^{\mathrm{FE}}, \boldsymbol{\varepsilon}_{\mathrm{tot}})
+    \le \lambda_c^{\mathrm{FE}}
+    \le e^{+\Delta_{\mathrm{cap}}}\,\lambda_{\mathrm{outer}}^+(\hat{y}^{\mathrm{FE}}, \boldsymbol{\varepsilon}_{\mathrm{tot}}).
+  \end{equation}
+\end{enumerate}
+\end{namedtheorem}
+
+\begin{namedremark}{5.1}{Necessity of Global Continuity / Non-Accumulation: Concrete $N = 4$ Counterexample}\label{rem:5.1}
+For projective M3 on an interior sensor set permitting nodes inside $\mathcal{K} \times \mathcal{M}_{\varepsilon_m}$, the discrete nodal flag in \eqref{eq:2.5} can break \emph{global} localization even with a singleton fiber and full-rank Jacobian. Take $N = 4$, $M = I_4$, $S = \{2\}$, full M3, $F_{y,i} = k_i$, $p = (10, 0, 0, 1)$, and the isospectral pair $A = (4, 2, 3, 2)$, $B = (6, 2, 2, 2)$ of Theorem~\ref{thm:2e}(2). At $A$, floor~$2$ is a node at $\lambda = 6$ (deleted leading root $6$; trailing $(5 - 6)(2 - 6) - 4 = 0$), whereas at $B$ all four modes are visible at floor~$2$ ($(4 - 8)(2 - 8) - 4 = 20 \ne 0$) and singleton projective data are constant. The spectral Jacobian at $B$ has full rank ($|\det| = 1/12$ in $(\tr K, \frac{1}{2}\tr K^2, \log\det K, -\tr K^{-1})$). Taking $\mathcal{K}$ to be a small closed ball around $B$ union $A + \tau e_1$ ($0 \le \tau \le \tau_0$), the exact M3 fiber of $\hat{y} = \mathcal{M}_{\{2\}}^{(3)}(B, I_4)$ is the global singleton $\{B\}$ (the nodal flag excludes $A$, trace excludes $\tau > 0$). Yet for $\tau \downarrow 0$, the node disappears and $\mathcal{M}_{\{2\}}^{(3)}(A + \tau e_1, I_4) \to \hat{y}$ with $\lambda_c(A + \tau e_1) \to 4/11$ vs.\ $\lambda_c(B) = 6/11$, giving $\liminf_{\varepsilon \downarrow 0} \omega_{\{2\}}(\hat{y}, \varepsilon; 0) \ge 3/2$---contradicting \eqref{eq:5.8} unless global continuity or non-accumulation holds (automatic under global nodal freedom).
+\end{namedremark}
+
+\begin{proof}[Proof of Theorem~\ref{thm:4}]
+The compactness proof of (1), the full-identifiability localization and strong conic duality proof of (2), and the conditioning/coverage proofs of (3)--(4) appear in Section~\ref{sec:sm_thm4_details} of the Supplementary Materials. We present here the reduced-variable lifting argument showing why a \emph{single} regular interior lift suffices globally in the capacity-only nullspace regime of part~(2).
+
+Under $\mathrm{M3}_2$ on $S_r = \{1,\dots,r\}$ ($2 \le r \le N - 2$, globally nodal-free since $1 \in S_r$) on the product domain $\mathcal{K} \times \mathcal{M}_{\bar{\varepsilon}_m}$ with either common power-law strength ($V_{r+1}(\hat{m})/V_1(\hat{m}) < \kappa^{-\beta}$) or strict general-law global lower-zone dominance, Lemma~\ref{lem:3.1} supplies the smooth global factorization of the endpoint-normalized vector representative $\rho_q|_{S_r} := \phi_q|_{S_r}/\phi_q(1) = \rho_q(\log k_{1..r}, \log\omega_q^2; \log m_{1..r-1})$ ($q = 1, 2$), hence of $\mathcal{M}_{S_r}^{(3,2)}(k,m) = \mathcal{G}(\log k_{1..r},\allowbreak \log\omega_1^2(k,m),\allowbreak \log\omega_2^2(k,m);\allowbreak \log m_{1..r-1})$ (as $[\phi_q|_{S_r}] = [\rho_q|_{S_r}]$), which admits the global $C^\infty$ left inverse $k_{1..r} = \Psi(\mathcal{M}_{S_r}^{(3,2)}(k,m), m_{1..r-1})$ given by \eqref{eq:4.10}--\eqref{eq:4.11}. Differentiating $\Psi$ proves $e_i^\top \ker(J_k) = \{0\}$ for $i = 1,\dots,r$, so $\{(u_{1..r}, \eta) : (u,\eta) \in \mathcal{W}(\hat{y})\}$ is bounded. Denote the log-frequency Jacobian blocks at $(k^*, \hat{m})$ by
+\begin{equation*}
+  \begin{aligned}
+    A_k &:= \frac{\partial(\log\omega_1^2, \log\omega_2^2)}{\partial \log k_{1..r}} \in \RR^{2 \times r},\qquad
+    B_k := \frac{\partial(\log\omega_1^2, \log\omega_2^2)}{\partial \log k_{r+1..N}} \in \RR^{2 \times (N-r)}, \\
+    C_m &:= \frac{\partial(\log\omega_1^2, \log\omega_2^2)}{\partial \log m} \in \RR^{2 \times N},
+  \end{aligned}
+\end{equation*}
+and, using the endpoint-normalized representative $\rho_q^* := \rho_q|_{S_r}(k^*, \hat{m})$ (sharing unit vector $a_q = \rho_q^*/\norm{\rho_q^*}_2 = \phi_q^*|_{S_r}/\norm{\phi_q^*|_{S_r}}_2$), define the reduced Fubini--Study derivative blocks $(G_{k,q}^{\mathrm{FS}}, G_{w,q}^{\mathrm{FS}}, G_{m,q}^{\mathrm{FS}}) := (w_{\mathrm{aux}}\norm{\rho_q^*}_2)^{-1}(I_r - a_q a_q^\top)\,D_{(\log k_{1..r},\, \log\omega_{1..2}^2,\, \log m)}(\rho_q|_{S_r})$ ($q = 1, 2$). Introducing the reduced log-frequency perturbation $w = (w_1, w_2)^\top \in \RR^2$, define the reduced convex feasible set
+\begin{equation}\label{eq:5.12}
+  \begin{aligned}
+    \mathcal{W}_{\mathrm{red}}(\hat{y}) := \Bigl\{(u_{1..r}, w, \eta) &\in \RR^r \times \RR^2 \times [-\alpha_m, \alpha_m]^N : \norm{w}_\infty \le w_\omega, \\
+    &\norm{G_{k,q}^{\mathrm{FS}} u_{1..r} + G_{w,q}^{\mathrm{FS}} w + G_{m,q}^{\mathrm{FS}} \eta}_2 \le 1\ (q = 1, 2)\Bigr\},
+  \end{aligned}
+\end{equation}
+which is compact (since $D\Psi$ bounds $u_{1..r}$ linearly in $(w, \eta)$ and the two cone norms). For \emph{every} $(k,m) \in \mathcal{F}_{S_r}^{(3,2)}(\hat{y}, \varepsilon\mathbf{w}; \alpha_m \varepsilon)$ anywhere in $\mathcal{K} \times \mathcal{M}_{\alpha_m \varepsilon}$ (even near distant tail realizations), smoothness of $\Psi$ forces $\log(k_{1..r}/k_{1..r}^*) = O(\varepsilon)$, spectral feasibility forces $\log(\omega_{1..2}^2/\hat{\omega}_{1..2}^2) = O(\varepsilon)$, and strict global lower-zone dominance (persisting under $O(\varepsilon)$ mass perturbations) forces $\mathcal{I}^*(k; p(m)) \subseteq \{1,\dots,r\}$ for small $\varepsilon > 0$. Expanding $\rho_q|_{S_r}$ via \eqref{eq:5.5} shows that every feasible $(u_{1..r}, w, \eta)$ lies within $o(1)$ of $\mathcal{W}_{\mathrm{red}}(\hat{y})$, establishing the \emph{upper bound} of \eqref{eq:5.8} globally without assuming regularity at any other fiber point. Conversely, because $\phi_q|_{S_r} = \phi_q(1)\,\rho_q|_{S_r}$ and $(I_r - a_q a_q^\top)\rho_q^* = 0$, the intrinsic projective differential is scale-invariant: $(w_{\mathrm{aux}}\norm{\phi_q^*|_{S_r}}_2)^{-1}(I_r - a_q a_q^\top)D(\phi_q|_{S_r}) = (w_{\mathrm{aux}}\norm{\rho_q^*}_2)^{-1}(I_r - a_q a_q^\top)D(\rho_q|_{S_r})$. By the chain rule, $(u, \eta) \in \mathcal{W}(\hat{y})$ iff $(u_{1..r}, A_k u_{1..r} + B_k u_{r+1..N} + C_m \eta, \eta) \in \mathcal{W}_{\mathrm{red}}(\hat{y})$. At the single interior point $k^* \in \interior(\mathcal{K})$ where $\rank(B_k) = 2$, every $(u_{1..r}, w, \eta) \in \mathcal{W}_{\mathrm{red}}(\hat{y})$ lifts to a full vector $u = (u_{1..r}, u_{r+1..N})$ solving $A_k u_{1..r} + B_k u_{r+1..N} + C_m \eta = w$---identifying the $(u_{1..r}, \eta)$-projection of $\mathcal{W}(\hat{y})$ with that of $\mathcal{W}_{\mathrm{red}}(\hat{y})$---so scaling by $1 - \tau$ ($\tau \downarrow 0$) yields feasible curves through $(k^*, \hat{m})$ in $\mathcal{K} \times \mathcal{M}_{\alpha_m\varepsilon}$ attaining the matching \emph{lower bound} of \eqref{eq:5.8} (and \eqref{eq:sm_dual_socp} when $\mathcal{I}^* = \{i^*\}, \alpha_m = 0$).
+\end{proof}
+
+Applying this LP reduction across $N \in \{4, 6, 8, 10, 12\}$ under $\mathbf{w} = (1,1)$ ($M = I_N$, $\alpha_m = 0$; Figure~\ref{fig:conditioning}(c), Section~\ref{sec:sm_lp_study}, Table~\ref{tab:sm_lp_halfwidths}) shows that uncalibrated $\mathrm{M3}\{1,N\}$ beats every single-sensor calibrated M4 floor on all tested podium--tower frames and on base-critical tapered frames for $N \ge 6$ (e.g., $7.90$ vs.\ roof $\mathrm{M4}\{12\} = 66.13$ at $N = 12$).
+
+\begin{figure}[tbhp]
+  \centering
+  \includegraphics[width=0.84\textwidth]{figures/fig3_noisy_modulus_and_conditioning.pdf}
+  \caption{(a) Float64 outer B\&B modulus $\omega_S^{\mathrm{outer}}(\hat{y}, \varepsilon; \varepsilon_m)$ on the $N = 4$ benchmark ($[3,60]^4$, nominal $M = I_4$, equal channel and log-mass tolerances $\varepsilon_m = \varepsilon \in \{0.005, 0.01, 0.02, 0.05\}$): exact M2 fiber $= 3/2$ vs.\ certified M1 lower bound $> 1.56411$. (b) Uniform-chain $k_2$ mode-shape conditioning: $O(N^2)$ adjacent $(1,2)$ vs.\ $O(1)$ separated $(1, \lceil N/2\rceil + 1)$ ($84.3\times$/$72.3\times$ gain at $N = 20$). (c) Local LP half-widths across M4 floors vs.\ $\mathrm{M3}\{1,12\}$ at $N = 12$ (Table~\ref{tab:sm_lp_halfwidths}).}
+  \label{fig:conditioning}
+\end{figure}
+
+% ==============================================================================
+\section{Numerical Branch-and-Bound Envelopes and Synthetic 2D FE Validation}\label{sec:numerical}
+
+\subsection{\texorpdfstring{$N = 4$}{N = 4} Benchmark Fibers and Numerical Outer/Inner B\&B Envelopes}\label{sec:n4_bb}
+
+On the $N = 4$ benchmark polynomial $P(\lambda) = \lambda^4 - 106\lambda^3 + 3380\lambda^2 - 29600\lambda + 32000$ inside $[3, 60]^4$ ($M = I_4$, $p = \one_4$, $\beta = 1$), generated by $k^A = (40, 8, 5, 20)$ vs.\ $k^B = (40, 5, 20, 8)$ (pair ratio $3/2$), the nominal M1 and M2 fibers separate sharply:
+\begin{itemize}[leftmargin=1.5em,itemsep=0.5pt,topsep=1.5pt]
+  \item \emph{Certified M1 lower bound $\ge 1.564114756092$:} Inside $[3, 60]^4$, $P(\lambda)$ admits a third positive chain $k^C \approx (33.256225, 7.820574, 5.289188, 23.262126)$, verified by our 55-digit Krawczyk solver ($\rho = 10^{-35}$, contraction $\le 1.15 \times 10^{-33}$, deviation $\le 1.76 \times 10^{-52}$; verification summary in Table~\ref{tab:sm_krawczyk_summary}, midpoints in Table~\ref{tab:sm_witness_m4_m1}). Story~$2$ governs $k^C$ ($\lambda_c(k^C)/c = k_2^C/3 \approx 2.60686$); against $k^B$ ($\lambda_c(k^B)/c = 5/3$), $\lambda_c(k^C)/\lambda_c(k^B) \in [1.564114756092, 1.564114756093]$, certifying M1 ambiguity $> 3/2$.
+  \item \emph{Exact M2 fiber ratio $= 3/2$:} Roof compliance $c_4 = 2/5$ eliminates $k^C$ ($c_4(k^C) \approx 0.389991$). In normalized compliances $(X, Y, Z, W) := 40(k_1^{-1},\dots,k_4^{-1})$, eliminating $Z, W, Y$ produces degree-6 and degree-8 primitive Sylvester resultants (exact lists in Section~\ref{sec:sm_n4_bb}, verified rationally by \code{code/verify_krawczyk_certificates.py}) with monic gcd $(X - 1)^2$, collapsing at $X = 1$ to $-4(Y - 5)(Y - 8) = 0$ and recovering $\{k^A, k^B\}$ uniquely (independently certified in \code{FourStoryResultant.lean}).
+\end{itemize}
+
+To approximate \eqref{eq:5.4}, \code{code/verify_ne6.py} pairs multi-start NLP inner extrema with a float64 outer branch-and-bound (B\&B) solver (empirical numerical enclosures via outward-padding heuristics and Bauer--Fike margins, rather than certified interval proofs; Section~\ref{sec:sm_n4_bb}). Across all $184$ records in \code{code/verified_ne6_data.json}, \code{verify_krawczyk_certificates.py} confirms $0/184$ outer--inner inversions and $0$ subset-nesting violations ($32 + 88$ checks). Across the noisy sweep with equal channel and log-mass tolerances $\varepsilon_m = \varepsilon \in \{0.005, 0.01, 0.02, 0.05\}$, at $\varepsilon = \varepsilon_m = 0.01$ (Figure~\ref{fig:conditioning}(a)), representative outer/inner moduli are $\mathrm{M1} = 1.682/1.631$, $\mathrm{M2}\{4\} = 1.625/1.606$, $\mathrm{M3}\{1,4\} = 1.374/1.104$, $\mathrm{M3}\{1,2\} = 1.181/1.156$, $\mathrm{M1}_{q=2} = 2.329/1.940$, and $\mathrm{M3}_{q=2}\{1,2,3\} = 1.217/1.098$.
+
+\subsection{Held-Out Synthetic 2D Steel Frame and Viaduct Pier FE Examples}\label{sec:fe_examples}
+
+To illustrate \eqref{eq:5.11} beyond idealized shear chains, we test $14$ held-out synthetic 2D Euler--Bernoulli FE scenarios across four families---4-story 2-bay and 6-story 1-bay steel moment frames (AISC W14 columns, composite girders) and 4-tier and 6-tier twin-shaft viaduct piers on EPP soil--pile scour springs (intact to $5\,\mathrm{m}$ scour and retrofit)---reusing those $14$ collapse loads across $72$ scenario--measurement combinations per scheme ($144$ intervals across $\mathrm{SF} = 1.00, 1.25$; $\varepsilon_m = 0, \varepsilon_{\mathrm{meas}} = 0.01$; full specifications, pushover-vs.-LP agreement $< 1.3 \times 10^{-13}$, and family breakdown in Section~\ref{sec:sm_fe_specs}, Table~\ref{tab:sm_fe_validation}).
+
+\begin{figure}[tbhp]
+  \centering
+  \includegraphics[width=0.84\textwidth]{figures/fig4_fe_frame_and_bridge_validation.pdf}
+  \caption{Float64 outer B\&B envelopes ($\mathrm{SF} = 1.25$, $\varepsilon_{\mathrm{meas}} = 0.01$, $\varepsilon_m = 0$) vs.\ synthetic 2D FE collapse loads $\lambda_c^{\mathrm{FE}}$ (diamonds; 14 held-out loads reused across 72 combinations; Table~\ref{tab:sm_fe_validation}). (a) Steel frames: on 4-story soft-story-1, \texttt{M1\_full} $\to$ \texttt{M1\_q2} ($4.84 \to 2.99$) changes both mode count and calibrated spectral tolerance, whereas only \texttt{M1\_q2} $\to$ \texttt{M3\_q2} ($2.99 \to 1.58$) isolates added spatial channels at fixed two-mode tolerance. (b) Viaduct piers with EPP scour springs, showing compliance tightening ($1.93$--$2.56\times$) and $5\,\mathrm{m}$ sliding (\texttt{*}: margin exceeded; 6-tier also slides while passing).}
+  \label{fig:fe}
+\end{figure}
+
+Figure~\ref{fig:fe} and Table~\ref{tab:sm_fe_validation} yield two takeaways. First, the float64 outer B\&B envelopes contain $\lambda_c^{\mathrm{FE}}$ on every premise-satisfying case---$44/44$ raw componentwise margin, $45/45$ raw joint-premise, and $55/55$ factored ($\mathrm{SF} = 1.25$) cases---and $72/72$ overall across the $14$ reused loads ($0/144$ inversions): on 4-story soft-story-1 ($\mathrm{SF} = 1.25$), moving from \texttt{M1\_full} ($4.84$, inner $4.80$) to \texttt{M1\_q2} ($2.99$, inner $2.96$) changes both mode count and calibrated spectral tolerance ($\Delta_{\mathrm{spec,full}}^{\mathrm{raw}} = 0.212$ vs.\ $\Delta_{\mathrm{spec},q=2}^{\mathrm{raw}} = 0.053$), so only \texttt{M1\_q2} $\to$ \texttt{M3\_q2} ($2.99 \to 1.58$, inner $2.96 \to 1.57$, $1.89\times$) isolates added lower-zone spatial channels at fixed two-mode tolerance; on 4-tier viaduct piers, pier-cap compliance (\texttt{M2\_cap} $= 4.53$--$4.82$) tightens \texttt{M1\_full} ($9.00$--$11.58$) by $1.93$--$2.56\times$. Second, on wide priors, full-spectrum data can barely tighten the box (6-tier severe-scour \texttt{M1\_full} $= 20.61$ vs.\ prior $20.606$), and while the 4-tier $5\,\mathrm{m}$ scour pier slides and breaches its factored margin ($\Delta_{\mathrm{cap}} = 0.4379 > 0.0932$), the 6-tier pier also slides while passing ($0.1715 \le 0.3087$), confirming that calibrated discrepancy flags (requiring $\lambda_c^{\mathrm{FE}}$) are not field detectors of mechanism change.
+
+% ==============================================================================
+\section{Concluding Remarks and Open Problems}\label{sec:conclusions}
+
+Five scoped lessons separate frequency identification from static plastic capacity certification on fixed-base shear chains with a specified stiffness--strength law:
+\begin{enumerate}[leftmargin=1.8em,itemsep=0.5pt,topsep=1.5pt]
+  \item \emph{Spectrum alone leaves wide ambiguity:} Under $F_{y,i} = c k_i^\beta$ and $p_N > 0$, \eqref{eq:3.1}--\eqref{eq:3.2} bound M1 ambiguity ($p_N = 0 \Rightarrow R^{(1)} = +\infty$ on $\RR_{>0}^N$, Remark~\ref{rem:3.1}). On $(M = I_N, \beta = 1, \RR_{>0}^N)$, M1 roof ambiguity is $\Omega(N)$ and $O(N^2)$ (\eqref{eq:3.11}, \eqref{eq:3.4}), uniform ambiguity is $O(N)$ \eqref{eq:3.3}, and roof compliance still leaves $\liminf R_N^{(2)} \ge \phi$ (uniform) while bounding roof ambiguity by $N$ (any $M > 0$).
+  \item \emph{Opposite ends minimize uncalibrated full-chain sensing:} Synchronized opposite-end accelerometers $\{1, N\}$ with known relative channel gains and synchronized polarity recover $J$ and all ratios up to scale with \emph{no mass prior} (certifying common-linear $p = am$ capacity with zero absolute mass and outperforming single-sensor M4 on most tested frames under unit weights, Table~\ref{tab:sm_lp_halfwidths}). No singleton achieves uniform full-chain recovery up to scale under uncalibrated M3 (special loads can need fewer spatial sensors for capacity alone, while one \emph{calibrated} endpoint M4 sensor recovers $(k,m)$ even with unknown masses).
+  \item \emph{Lower-zone sensing separates two-mode certification from stiffness recovery:} With known $M$, bottom-up $\mathrm{M3}_2$ certifies $\lambda_c$ globally on $\mathcal{K}_{\mathrm{box}}$ when $V_{r+1}/V_1 \le \kappa^{-\beta}$ across $(N - r - 2)$-D upper fibers at regular interior points ($r \le N - 3$), whereas top-down $(1,2)$ fails for $s \ge 3$ ($N \ge 4$).
+  \item \emph{Separated mode pairing cures $O(N^2)$ $k_2$ mode-shape conditioning:} On uniform chains ($N \ge 3$), pairing mode~$1$ with an observable mode $b = \lceil N/2\rceil + 1$ reduces the mode-shape factor in \eqref{eq:4.10} from $O(N^2)$ to $O(1)$.
+  \item \emph{Compliance tightens finite-box envelopes, while field margins remain open:} Pier-cap compliance sharpens finite-box viaduct-pier envelopes, yet certifying a priori margins $\Delta_{\mathrm{cap}}$ under mechanism change remains open beyond linear modal data.
+\end{enumerate}
+
+Three open problems remain: (i) all-$N$ fixed-mass necessity for contiguous base $r = \lfloor N/2\rfloor - 1$ ($N \ge 10$) and odd roof $t = \lfloor N/2\rfloor$ ($N \ge 11$); (ii) closing the complete-spectrum M1 gaps between \eqref{eq:3.11} and \eqref{eq:3.4} (roof) and between $2$ and $(4N)/j_{0,1}^2$ (uniform, $M = I_N, \beta = 1$); and (iii) extending phase-transition and partial-mode separation to continuous Euler--Bernoulli and Timoshenko frame--wall operators.
+
+\bibliographystyle{siamplain}
+\bibliography{refs}
+
+\end{document}
