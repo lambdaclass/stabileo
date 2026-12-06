@@ -12,12 +12,15 @@
 
   const mod = typeof navigator !== 'undefined' && navigator.platform?.includes('Mac') ? '⌘' : 'Ctrl';
 
-  /* Made on demand, not in the markup: the menu closes (and unmounts) as the chooser opens. */
+  /* Made on demand, not in the menu's markup: the menu closes (and unmounts) as the chooser opens. Safari opens a chooser only for an input in the document. */
   function chooseFile() {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = '.ded,.json';
-    input.onchange = () => { void openChosen(input.files?.[0]); };
+    input.hidden = true;
+    input.onchange = () => { const file = input.files?.[0]; input.remove(); void openChosen(file); };
+    input.oncancel = () => input.remove();
+    document.body.append(input);
     input.click();
   }
 
