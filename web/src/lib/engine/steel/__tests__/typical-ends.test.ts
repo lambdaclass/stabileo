@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { typicalEnd, withTypicalAngle, withTypicalEnds, type TypicalConnection } from '../typical-ends';
+import { typicalEnd, typicalValue, withTypicalAngle, withTypicalEnds, type TypicalConnection } from '../typical-ends';
 import { migrateDesignData } from '../../../model/design-data';
 import type { AngleCompressionInput } from '../angle-section';
 
@@ -26,6 +26,7 @@ describe('the typical joints of a project', () => {
     expect(typicalEnd(bolted, { shape: 'T' })).toMatchObject({ connected: 'flange' });
     expect(typicalEnd(bolted, { shape: 'rect' })).toMatchObject({ connected: 'all' });
     expect(typicalEnd(welded, { shape: 'L' })).toEqual({ kind: 'welded', connected: 'all', weld: 'longitudinalAndTransverse' });
+    expect(typicalEnd(bolted, { h: 0.075, b: 0.16, composition: { arrangement: 'doubleBack' } })).toMatchObject({ connected: 'legH' });
   });
 
   it('describes only the ends a member leaves undescribed, by its role, and nothing when the role has none declared', () => {
@@ -60,5 +61,17 @@ describe('the typical joints of a project', () => {
     expect(d.steelSheets?.angles).toEqual({ connectors: 2 });
     expect(d.steelSheets?.cut).toEqual({ round: 500 });
     expect(d.steelSheets?.criteria).toEqual({ builtUp: false, gapMm: 8 });
+  });
+
+  it('takes a typed number only within the bounds a stored project keeps, counts as whole numbers', () => {
+    expect(typicalValue('diameterMm', 16)).toBe(16);
+    expect(typicalValue('diameterMm', 80)).toBeUndefined();
+    expect(typicalValue('boltsPerLine', 2.5)).toBeUndefined();
+    expect(typicalValue('boltsPerLine', 21)).toBeUndefined();
+    expect(typicalValue('lines', 0)).toBeUndefined();
+    expect(typicalValue('pitchMm', Number.NaN)).toBeUndefined();
+    expect(typicalValue('lengthMm', 5000)).toBe(5000);
+    const stored = migrateDesignData({ version: 1, steelSheets: { connections: { brace: { kind: 'bolted', connected: 'auto', holeKind: 'standard', diameterMm: 16, boltsPerLine: 3, pitchMm: 600 } } } });
+    expect(stored.steelSheets?.connections?.brace).toEqual({ kind: 'bolted', connected: 'auto', holeKind: 'standard', diameterMm: 16, boltsPerLine: 3 });
   });
 });

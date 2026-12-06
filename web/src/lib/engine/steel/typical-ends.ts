@@ -17,6 +17,22 @@ export type TypicalConnection =
 
 export type TypicalConnections = Partial<Record<SteelRole, TypicalConnection>>;
 
+/** The numbers a typical connection may state, and their bounds; integers where a count is meant. */
+export const TYPICAL_LIMITS = {
+  diameterMm: { max: 60, integer: false },
+  boltsPerLine: { max: 20, integer: true },
+  lines: { max: 8, integer: true },
+  pitchMm: { max: 500, integer: false },
+  lengthMm: { max: 5000, integer: false },
+} as const;
+export type TypicalField = keyof typeof TYPICAL_LIMITS;
+
+/** A typed value for `field`, or undefined when no clause could read it: what is stored, and what a stored project keeps. */
+export function typicalValue(field: TypicalField, v: unknown): number | undefined {
+  const { max, integer } = TYPICAL_LIMITS[field];
+  return typeof v === 'number' && Number.isFinite(v) && v > 0 && v <= max && (!integer || Number.isInteger(v)) ? v : undefined;
+}
+
 /** How the project's angles are loaded and stitched: a single angle's E.5 condition, and a pair's intermediate connectors. */
 export interface TypicalAngles {
   endCondition?: string;
@@ -30,7 +46,8 @@ export interface SteelTypicals { connections?: TypicalConnections; angles?: Typi
 interface SectionLike { shape?: string; h?: number; b?: number; composition?: { arrangement?: string } }
 
 function grip(section: SectionLike | undefined): ConnectedElements {
-  const s = section?.shape ?? (section?.composition?.arrangement === 'doubleBack' ? 'L' : undefined);
+  if (section?.composition?.arrangement === 'doubleBack') return 'legH';
+  const s = section?.shape;
   if (s === 'L' || s === 'invL') return (section?.h ?? 0) >= (section?.b ?? 0) ? 'legH' : 'legB';
   if (s === 'T') return 'flange';
   if (s === 'I' || s === 'H' || s === 'U' || s === 'C') return 'flanges';

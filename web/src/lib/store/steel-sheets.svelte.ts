@@ -54,7 +54,7 @@ export function cutSettings(): CutSettings {
 /** What the project asks of a proposed profile besides passing: a target ratio and a depth limit (mm). */
 export function proposalCriteria(): ProposalCriteria {
   const c = designData().steelSheets?.criteria;
-  return { ...(c?.target !== undefined ? { target: c.target } : {}), ...(c?.maxDepth !== undefined ? { maxDepth: c.maxDepth } : {}), builtUp: (c?.builtUp ?? true) && !!designData().steelSheets?.angles?.connectors, gapMm: c?.gapMm ?? DEFAULT_GAP_MM };
+  return { ...(c?.target !== undefined ? { target: c.target } : {}), ...(c?.maxDepth !== undefined ? { maxDepth: c.maxDepth } : {}), builtUp: (c?.builtUp ?? true) && !!designData().steelSheets?.angles?.connectors && !!designData().steelSheets?.angles?.connector, gapMm: c?.gapMm ?? DEFAULT_GAP_MM };
 }
 
 /** The gusset a proposed pair of profiles is set apart by, mm, while the project states none. */
@@ -103,7 +103,7 @@ function drawn(): Promise<void> {
 }
 
 /** How long the background readings (proposals, candidates, the unified plan) work between two frames, ms. */
-const SLICE_MS = 16;
+const SLICE_MS = 8;
 
 /** The next slice the background readings may work in, and until when: a fixed stretch after the page has drawn, so they keep pace while the 3D view draws every frame. */
 async function nextSlice(): Promise<number> {

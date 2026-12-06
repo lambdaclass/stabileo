@@ -6,7 +6,7 @@
 import type { SteelSheet } from './sheet';
 import type { EngineMessage } from '../codes/message';
 
-const JOINT = /refuse\.(endsMissing|netSection|noConnection)$/;
+const JOINT = /refuse\.(endsMissing|endRefused|netSection|noConnection)$/;
 const ANGLE = /refuse\.(e5Condition|e6Spacing|e6Connector)$/;
 const FIRST_ORDER = /refuse\.firstOrderMoments$/;
 

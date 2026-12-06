@@ -34,11 +34,21 @@ describe('pairs of angles back to back', () => {
     expect(searchOrder('IPE', { builtUp: true, gapMm: 10 }).some(isPair)).toBe(false);
   });
 
-  it('is written to the model as a composed section the analysis reads as two angles', () => {
+  it('is written to the model as a composed section the analysis reads as two angles, and a single profile written back drops the pair', () => {
     const pair = pairOf(PROFILE_FAMILIES.L[3]!.name, 8)!;
     const s = candidateSection(pair);
     expect(s.composition).toEqual({ profileName: pair.pair.part, arrangement: 'doubleBack', gapMm: 8 });
     expect(s.a).toBeCloseTo(pair.a * 1e-4, 9);
+    modelStore.clear();
+    const single = PROFILE_FAMILIES.L[3]!;
+    const sid = modelStore.addSection({ name: single.name, profileFamily: single.family, ...profileToSectionFull(single) } as never);
+    const id = modelStore.addElement(modelStore.addNode(0, 0, 0), modelStore.addNode(3, 0, 0), 'truss');
+    modelStore.updateElementSection(id, sid);
+    writeProfile(sid, [id], pair, true);
+    expect(modelStore.sections.get(sid)?.composition?.arrangement).toBe('doubleBack');
+    writeProfile(sid, [id], single, true);
+    expect(modelStore.sections.get(sid)?.composition).toBeUndefined();
+    expect(modelStore.sections.get(sid)?.name).toBe(single.name);
   });
 });
 
@@ -93,6 +103,8 @@ describe('a brace no single angle carries', () => {
     const heaviest = Math.max(...PROFILE_FAMILIES.L.map((p) => p.a));
     const { brace } = truss(heaviest * 1e-4 * 235e3 * 0.9);
     await steelSheets.setTypical({ role: 'brace', connection: { kind: 'welded', connected: 'all', weld: 'longitudinalAndTransverse' } });
+    await steelSheets.setTypical({ angles: { endCondition: 'concentric', connectors: 2 } });
+    expect(proposalCriteria().builtUp).toBe(false);
     await steelSheets.setTypical({ angles: { endCondition: 'concentric', connectors: 2, connector: 'welded' } });
     const g = buildSheet('cirsoc301-2018').groups[0]!;
     const single = proposalFor('cirsoc301-2018', g, { ...proposalCriteria(), builtUp: false });

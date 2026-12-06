@@ -1,3 +1,5 @@
+import { typicalValue } from '../engine/steel/typical-ends';
+import type { WeldLayout } from '../engine/steel/tension-connection';
 import type { OccupancyBasis } from '../provenance/occupancy-selection';
 /**
  * The project's design data: what used to be fixed in the code and is now the project's to
@@ -384,7 +386,6 @@ function steelSheetsOf(raw: unknown): Pick<ProjectDesignData, 'steelSheets'> {
 }
 
 const posInt = (v: unknown, max: number) => (typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= max ? v : undefined);
-const posNum = (v: unknown, max: number) => (typeof v === 'number' && Number.isFinite(v) && v > 0 && v <= max ? v : undefined);
 
 function typicalConnectionsOf(raw: unknown): import('../engine/steel/typical-ends').TypicalConnections | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
@@ -394,10 +395,10 @@ function typicalConnectionsOf(raw: unknown): import('../engine/steel/typical-end
     if (!c || typeof c !== 'object') continue;
     const connected = c.connected === 'all' ? 'all' : 'auto';
     if (c.kind === 'welded' && ['longitudinal', 'transverse', 'longitudinalAndTransverse'].includes(String(c.weld))) {
-      const lengthMm = posNum(c.lengthMm, 5000);
-      out[role] = { kind: 'welded', connected, weld: c.weld as 'longitudinal', ...(lengthMm ? { lengthMm } : {}) };
+      const lengthMm = typicalValue('lengthMm', c.lengthMm);
+      out[role] = { kind: 'welded', connected, weld: c.weld as WeldLayout, ...(lengthMm ? { lengthMm } : {}) };
     } else if (c.kind === 'bolted') {
-      const d = posNum(c.diameterMm, 60), n = posInt(c.boltsPerLine, 20), lines = posInt(c.lines, 8), pitch = posNum(c.pitchMm, 500);
+      const d = typicalValue('diameterMm', c.diameterMm), n = typicalValue('boltsPerLine', c.boltsPerLine), lines = typicalValue('lines', c.lines), pitch = typicalValue('pitchMm', c.pitchMm);
       out[role] = { kind: 'bolted', connected, holeKind: c.holeKind === 'oversize' ? 'oversize' : 'standard', ...(d ? { diameterMm: d } : {}), ...(n ? { boltsPerLine: n } : {}), ...(lines ? { lines } : {}), ...(pitch ? { pitchMm: pitch } : {}) };
     }
   }

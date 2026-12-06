@@ -29,8 +29,8 @@
     <label class="row"><span>{t('steelSheet.criteria.depth')}</span><Tip text={t('steelSheet.criteria.depthTitle')} />
       <input type="number" min="0" step="10" value={criteria.maxDepth ?? ''} placeholder="—" onchange={(e) => steelSheets.setCriteria({ maxDepth: num(e.currentTarget.value) || 0 })} disabled={steelSheets.busy} data-testid="steel-criteria-depth" />
     </label>
-    <label class="row chk"><input type="checkbox" checked={dd?.criteria?.builtUp ?? true} onchange={(e) => steelSheets.setCriteria({ builtUp: e.currentTarget.checked })} disabled={steelSheets.busy} data-testid="steel-criteria-builtup" /><span>{t('steelSheet.dd.builtUp')}</span><Tip text={t('steelSheet.dd.builtUpHint')} /></label>
-    {#if dd?.criteria?.builtUp ?? true}
+    <label class="row chk"><input type="checkbox" checked={criteria.builtUp} onchange={(e) => steelSheets.setCriteria({ builtUp: e.currentTarget.checked })} disabled={steelSheets.busy || !angles?.connectors || !angles?.connector} data-testid="steel-criteria-builtup" /><span>{t('steelSheet.dd.builtUp')}</span><Tip text={t('steelSheet.dd.builtUpHint')} /></label>
+    {#if criteria.builtUp}
       <label class="row"><span>{t('steelSheet.dd.gap')}</span>
         <input type="number" min="0" max="50" step="1" value={criteria.gapMm} onchange={(e) => { const v = num(e.currentTarget.value); if (v >= 0 && v <= 50) steelSheets.setCriteria({ gapMm: v }); }} disabled={steelSheets.busy} data-testid="steel-criteria-gap" />
       </label>
