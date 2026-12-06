@@ -8,6 +8,7 @@
   import { applyPageMeta, restorePageMeta } from '../../lib/page-meta';
   import { publicI18n, type PublicLocale } from '../../lib/i18n/store.svelte';
   import { EXPERIMENTS } from './experiments';
+  import { STABILEO_PAPER_PATHS, stabileoPaperPathOf } from '../../lib/research/stabileo-paper-pages';
   import { paperHead } from './head.svelte';
   import { RESEARCH_GALLERY } from './locales';
   import { publishedLocales } from '../../lib/i18n/published';
@@ -28,7 +29,7 @@
     const strings = rs();
     const labels = { research: strings.research, researchTitle: strings.researchTitle };
     const head = paperHead.current;
-    const paperPath = head ? EXPERIMENTS.find((e) => e.paperId === head.paperId)?.path : undefined;
+    const paperPath = head ? (EXPERIMENTS.find((e) => e.paperId === head.paperId)?.path ?? stabileoPaperPathOf(head.paperId)) : undefined;
     if (route === RESEARCH_GALLERY) {
       applyPageMeta({ title: `${strings.researchTitle} — Stabileo Research`, description: strings.galleryLead, locale, path: route, written: publishedLocales(route) as readonly PublicLocale[], graph: galleryGraph(locale, labels) });
     } else if (head && paperPath === route) {
@@ -53,7 +54,7 @@
       </div>
     </section>
   {/if}
-  {#if route !== '/research' && EXPERIMENTS.some((e) => e.path === route)}<RelatedLinks path={route} />{/if}
+  {#if route !== '/research' && (EXPERIMENTS.some((e) => e.path === route) || STABILEO_PAPER_PATHS.includes(route))}<RelatedLinks path={route} />{/if}
   <LandingFooter />
 </div>
 

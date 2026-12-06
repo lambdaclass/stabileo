@@ -5,7 +5,7 @@
   import { publicHref } from '../../lib/i18n/public-routes';
   import { publishedLocale } from '../../lib/i18n/published';
 
-  type Props = { to: string; class?: string; 'aria-label'?: string; children: Snippet };
+  type Props = { to: string; class?: string; 'aria-label'?: string; tabindex?: number; 'aria-hidden'?: 'true'; children: Snippet };
   let { to, class: cls, children, ...rest }: Props = $props();
   const locale = $derived(publishedLocale(to, publicI18n.locale));
 </script>
