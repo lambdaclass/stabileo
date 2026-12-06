@@ -144,7 +144,7 @@ test.describe('@smoke the profile selector is usable from the keyboard alone', (
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowDown');
     await expect(page.locator('[data-cursor="true"]')).toHaveAttribute('id', 'profile-row-2');
-    await page.getByTestId('profile-table-sort-name').click();
+    await page.getByTestId('profile-table-sort-height').click();
     await expect(page.locator('[data-cursor="true"]')).toHaveAttribute('id', 'profile-row-0');
   });
 
