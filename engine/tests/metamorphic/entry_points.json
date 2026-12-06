@@ -47,6 +47,15 @@
       "planes": {"metamorphic": "pr_2d", "analysis": "linear (load session)"},
       "prepared": {"metamorphic": "pr_3d", "analysis": "linear (load session)"}
     }},
+    "analyze_connection": {"scope": "solve", "calls": "connection::analyze", "invariances": {
+      "units": {"exempt": "the input is in metres and kilonewtons by contract: the tolerance for parts that touch and the default element sizes are lengths"},
+      "relabel": {"test": "engine/tests/validation/domains/connection_fe/invariance.rs::renaming_and_reordering_the_parts_changes_nothing"},
+      "reversal": {"test": "engine/tests/validation/domains/connection_fe/invariance.rs::a_bolt_listed_from_its_other_end_changes_nothing"},
+      "rotation": {"test": "engine/tests/validation/domains/connection_fe/invariance.rs::turning_the_connection_in_space_changes_nothing"},
+      "mirror": {"test": "engine/tests/validation/domains/connection_fe/invariance.rs::the_mirror_image_carries_the_mirrored_forces"},
+      "planes": {"exempt": "a connection is three-dimensional: there is no plane model to embed"},
+      "prepared": {"exempt": "no prepared or duplicate linear path: it solves its own iterative, eigenvalue or frequency-domain system"}
+    }},
     "analyze_kinematics_2d": {"scope": "solve", "calls": "kinematic::analyze_kinematics_2d", "invariances": {
       "units": {"metamorphic": "pr_2d", "analysis": "kinematic check"},
       "relabel": {"metamorphic": "pr_2d", "analysis": "kinematic check"},

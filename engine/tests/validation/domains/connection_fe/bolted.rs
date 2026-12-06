@@ -5,23 +5,10 @@ use dedaliano_engine::fem::connection::analyze;
 use dedaliano_engine::fem::connection::input::*;
 use dedaliano_engine::fem::solve::Stop;
 
-fn lap(force: f64, bolts: usize) -> ConnectionInput {
-    let thickness = 0.01;
-    let lower = rectangle("lower", [0.0, -0.05, 0.0], X, Y, 0.25, 0.1, thickness, 0.0125);
-    let upper = rectangle("upper", [0.15, -0.05, thickness], X, Y, 0.25, 0.1, thickness, 0.0125);
-    let ends = vec![end("fixed", &["lower"], [0.0, 0.0, 0.0], [[-1.0, 0.0, 0.0], Y, [0.0, 0.0, -1.0]], true), end("pulled", &["upper"], [0.4, 0.0, thickness], [X, Y, Z], false)];
-    let mut input = connection(vec![lower, upper], ends, vec![EndLoadInput { end: "pulled".into(), force: [force, 0.0, 0.0], moment: [0.0; 3] }]);
-    for k in 0..bolts {
-        let x = 0.2 + 0.05 * (k as f64 - 0.5 * (bolts as f64 - 1.0));
-        input.bolts.push(m16(&format!("b{k}"), [x, 0.0, -0.02], Z, &["lower", "upper"], &[thickness, thickness], 360e3));
-    }
-    input
-}
-
 #[test]
 fn two_bolts_in_a_lap_share_the_shear_equally() {
     let force = 40.0;
-    let result = analyze(&lap(force, 2)).unwrap();
+    let result = analyze(&lap(force, 2, 0.0125)).unwrap();
     assert_eq!(result.stop, Stop::Completed, "{:?}", result.failure);
     for bolt in &result.bolts {
         assert!((bolt.shear - 0.5 * force).abs() < 0.03 * force, "bolt {} carries a shear of {}", bolt.id, bolt.shear);
@@ -38,7 +25,7 @@ fn two_bolts_in_a_lap_share_the_shear_equally() {
 #[test]
 fn bearing_limits_what_a_lap_can_carry() {
     let capacity = 2.0 * 2.5 * 360e3 * 0.016 * 0.01;
-    let mut input = lap(1.5 * capacity, 2);
+    let mut input = lap(1.5 * capacity, 2, 0.0125);
     input.steels[0].yield_stress = 1e6;
     let result = analyze(&input).unwrap();
     assert_ne!(result.stop, Stop::Completed);
