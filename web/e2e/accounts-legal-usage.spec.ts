@@ -694,6 +694,27 @@ test.describe('accounts, legal and anonymous usage', () => {
     expect(backend.feedback).toEqual([expect.objectContaining({ kind: 'idea', message: 'Exportar a IFC estructural', page: '/app/basic' })]);
   });
 
+  test('a term suggested from the glossary post reaches the inbox as a glossary comment, asking for an account first', async ({ page }) => {
+    const backend = await boot(page);
+    await page.goto('/es/blog/how-do-you-say-it-in-your-country');
+    await page.getByTestId('glossary-suggest').click();
+
+    await expect(page.getByTestId('auth-reason')).toBeVisible();
+    await continueWithGoogle(page);
+    await page.getByTestId('auth-accept-terms').check();
+    await page.getByTestId('auth-submit').click();
+
+    await expect(page.getByTestId('feedback-dialog')).toBeVisible();
+    await expect(page.getByTestId('feedback-kind')).toHaveCount(0);
+    await page.getByTestId('feedback-region').selectOption('UY');
+    await page.getByTestId('feedback-message').fill('encadenado: «viga de amarre»');
+    await page.getByTestId('feedback-send').click();
+    await expect(page.getByTestId('feedback-msg')).toBeVisible();
+    expect(backend.feedback).toEqual([expect.objectContaining({
+      kind: 'glossary', message: '[es-UY] encadenado: «viga de amarre»', page: '/es/blog/how-do-you-say-it-in-your-country',
+    })]);
+  });
+
   for (const [locale, path, title] of [
     ['es', '/es/terms/', 'Términos de uso de Stabileo'],
     ['en', '/en/privacy/', 'The Stabileo Privacy Policy'],

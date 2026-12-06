@@ -145,6 +145,11 @@ export function searchMetadataSuite(dist: string) {
         zh: ['开源结构工程软件'],
         nl: ['open-source constructiesoftware'],
         ru: ["для расчёта конструкций", "открытым исходным кодом"],
+        id: ["perangkat lunak", "struktur sumber terbuka"],
+        ja: ["オープンソースの構造", "ソフトウェア"],
+        vi: ["phần mềm kỹ thuật kết cấu mã nguồn mở"],
+        ko: ["오픈 소스 구조공학 소프트웨어"],
+        pl: ['otwartoźródłow', 'oprogramowani', 'konstrukcji'],
       };
       const aiInDevelopment: Record<string, string> = {
         en: 'AI assistant in development',
@@ -158,6 +163,11 @@ export function searchMetadataSuite(dist: string) {
         zh: 'AI 助手开发中',
         nl: 'AI-assistent in ontwikkeling',
         ru: 'ИИ-ассистент в разработке',
+        id: 'Asisten AI dalam pengembangan',
+        ja: 'AI アシスタントは開発中',
+        vi: 'Trợ lý AI đang phát triển',
+        ko: 'AI 어시스턴트 개발 중',
+        pl: 'AI w przygotowaniu',
       };
       const problems = ownPages()
         .filter((p) => p.path === '/' || p.path === '/tools')

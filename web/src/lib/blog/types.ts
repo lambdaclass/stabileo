@@ -66,8 +66,13 @@ export type Block =
    * we do not publish.
    */
   | { k: 'ext'; href: string; label: string; t: string }
+  /**
+   * The regional glossary explorer: the reader picks a language and gets, per concept, the term each
+   * country uses. `t` introduces it; the other fields are its labels in the post's language.
+   */
+  | { k: 'glossary'; t: string; main: string; secondary: string; concept: string; sources: string; words: string; suggest: string; codes: string; site: string }
   /** `base` must exist under /screenshots as -800/-1600 .avif and .webp; `w`/`h` are the 1600 file's pixels. */
-  | { k: 'img'; base: string; w: number; h: number; alt: string; caption: string };
+  | { k: 'img'; base: string; w: number; h: number; alt: string; caption: string; cutout?: true };
 
 export type Localized<T> = Record<(typeof BASE_LOCALES)[number], T> & Partial<Record<PublicLocale, T>>;
 
@@ -156,6 +161,7 @@ export function wordCount(body: PostBody, linkTitle?: (slug: string) => string |
     if (b.k === 'link') parts.push(b.t, linkTitle?.(b.slug) ?? '');
     else if (b.k === 'ext' || b.k === 'app') parts.push(b.t, b.label);
     else if (b.k === 'p' || b.k === 'h' || b.k === 'quote' || b.k === 'note') parts.push(b.t);
+    else if (b.k === 'glossary') parts.push(b.t);
     else if (b.k === 'ul' || b.k === 'ol') parts.push(...b.items);
     else if (b.k === 'embed') parts.push(b.label);
     else if (b.k === 'img') parts.push(b.caption);
@@ -165,10 +171,14 @@ export function wordCount(body: PostBody, linkTitle?: (slug: string) => string |
   }
   const text = parts.join(' ');
   const han = text.match(/\p{Script=Han}/gu)?.length ?? 0;
-  return text.replace(/\p{Script=Han}+/gu, ' ').split(/\s+/).filter(Boolean).length + Math.round(han / HAN_PER_WORD);
+  const words = text.replace(/\p{Script=Han}+/gu, ' ').split(/\s+/).filter(Boolean).length;
+  return (VIETNAMESE.test(text) ? Math.round(words / VI_SYLLABLES_PER_WORD) : words) + Math.round(han / HAN_PER_WORD);
 }
 
 const HAN_PER_WORD = 2;
+/** Vietnamese writes every syllable apart; an English word takes about one and a half of them. */
+const VI_SYLLABLES_PER_WORD = 1.5;
+const VIETNAMESE = /[ăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i;
 
 /** Reading time in whole minutes, never zero. 200 wpm, the usual estimate. */
 export function readingMinutes(body: PostBody, linkTitle?: (slug: string) => string | undefined): number {

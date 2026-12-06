@@ -18,6 +18,7 @@
   import { viewportCanvas } from './lib/utils/viewport-canvas';
   import { onMount, untrack, tick } from 'svelte';
   import LocaleSelect from './components/LocaleSelect.svelte';
+  import VariantSelect from './components/VariantSelect.svelte';
   import AccountButton from './components/account/AccountButton.svelte';
   import { authStore } from './lib/store/auth.svelte';
   import { accounts } from './lib/features';
@@ -1795,6 +1796,7 @@
           ariaLabel={t('app.language')}
           testid="lang-select"
         />
+        <VariantSelect testid="variant-select" />
       </div>
 
       {#if __PUBLIC_FEATURES__.accounts && authStore.showAccountEntry}<AccountButton />{/if}
@@ -3469,6 +3471,7 @@
      that is two pixels short of its neighbours is the kind of thing a reader
      sees without being able to name.
   */
+  .hdr-lang { display: flex; gap: 0.3rem; }
   .hdr-lang :global(.ls-btn) {
     height: 32px;
     background: transparent;
@@ -3513,6 +3516,7 @@
     .header-actions { gap: 0.35rem; }
     .header-actions .btn-help { display: none; }
     .app-header :global(.tab-bar) { min-width: 104px; }
+    .hdr-lang :global([data-testid='variant-select']) { display: none; }
   }
   .ribbon-shell {
     display: flex;

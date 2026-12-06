@@ -35,6 +35,8 @@
     "nl": "Controleer de thermische coëfficiënt van materialen zonder catalogusklasse opnieuw",
     "ja": "等級未指定の材料の熱膨張係数を再確認",
     "ko": "등급을 지정하지 않은 재료의 열팽창계수 재확인",
+    "vi": "Kiểm tra lại hệ số nhiệt của vật liệu không có mác",
+    "pl": "Sprawdź ponownie współczynnik cieplny materiałów bez klasy",
     "ru": "Перепроверьте коэффициент теплового расширения материалов без указанной марки"
   },
   "explanation": {
@@ -53,6 +55,8 @@
     "nl": "Aan een materiaal zonder catalogusklasse en zonder uitzettingscoëfficiënt kon alleen op basis van de stijfheid een materiaalfamilie worden toegekend. Een eerdere bewerking van de coëfficiënt kon ook een automatisch toegekende familie verliezen wanneer het veld werd leeggemaakt. Controleer de coëfficiënt voordat je de opnieuw berekende thermische respons gebruikt.",
     "ja": "等級と熱膨張係数がともに未指定の場合、以前は剛性だけで材料の種類が決まることがありました。また、係数を編集してから消去すると、自動判定した種類が失われる場合がありました。再計算した温度荷重応答を使用する前に係数を確認してください。",
     "ko": "이전에는 등급과 열팽창계수가 없는 재료의 종류를 강성만으로 결정하기도 했습니다. 계수를 수정한 뒤 지우면 자동으로 지정된 재료 종류가 사라질 수도 있었습니다. 다시 계산한 열응답을 사용하기 전에 계수를 확인하세요.",
+    "vi": "Một vật liệu không có mác và không có hệ số giãn nở có thể bị gán một họ vật liệu chỉ dựa vào độ cứng. Việc sửa hệ số trước đó cũng có thể làm mất họ tự động khi ô bị xóa trống. Hãy kiểm tra hệ số trước khi dùng phản ứng nhiệt đã tính lại.",
+    "pl": "Materiałowi bez klasy i bez współczynnika rozszerzalności można było przypisać rodzinę wyłącznie na podstawie sztywności. Wcześniejsza edycja współczynnika mogła też utracić rodzinę przypisaną automatycznie, gdy pole wyczyszczono. Sprawdź współczynnik, zanim użyjesz ponownie obliczonej odpowiedzi termicznej.",
     "ru": "Если не были указаны ни марка, ни коэффициент расширения, тип материала мог определяться только по жёсткости. При изменении и последующей очистке коэффициента автоматически назначенный тип также мог теряться. Проверьте коэффициент перед использованием результатов повторного расчёта на температурные воздействия."
   },
   "changelog": {
