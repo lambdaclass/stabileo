@@ -2,7 +2,7 @@ import type { PostBody } from '../../types';
 
 const body: PostBody = {
   "title": "Certificati end-to-end: verificare il risultato rispetto al modello",
-  "excerpt": "Un certificato che dimostra che un sistema assemblato male è stato risolto bene non vale granché. Come Stabileo ricostruisce da solo i modelli di telaio supportati e certifica il risultato rispetto al modello, cosa ha trovato e cosa lascia fuori.",
+  "excerpt": "Un certificato che dimostra che un sistema assemblato male è stato risolto bene non vale granché. Come Stabileo ricostruisce da solo i modelli supportati di telai e reticoli e certifica il risultato rispetto al modello, cosa ha trovato e cosa lascia fuori.",
   "blocks": [
     {
       "k": "p",
@@ -43,14 +43,14 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Il teorema alla base del limite è dimostrato in Lean. Nell’app, il pannello dei risultati mostra la riga “Verificato end-to-end” con il limite sull’errore di spostamento, oppure il motivo per cui non è stato possibile verificarlo."
+      "t": "Il teorema alla base del limite è dimostrato in Lean. Nell’app, il pannello dei risultati mostra la riga “Verificato da capo a capo” con il limite sull’errore di spostamento, oppure il motivo per cui non è stato possibile verificarlo."
     },
     {
       "k": "img",
       "base": "blog/certificate",
       "w": 1600,
       "h": 1000,
-      "alt": "Stabileo Base con l’esempio del telaio a portale risolto. In Verifiche del risultato nel pannello dei risultati, la riga “Verificato end-to-end: un riassemblaggio indipendente del modello concorda; errore di spostamento ≤ 3.68e-15” compare sotto il certificato.",
+      "alt": "Stabileo Base con l’esempio del telaio a portale risolto. In Verifiche del risultato nel pannello dei risultati, la riga “Verificato da capo a capo: un riassemblaggio indipendente del modello concorda; errore di spostamento ≤ 3.68e-15” compare sotto il certificato.",
       "caption": "La riga nel pannello dei risultati, sull’esempio del telaio a portale."
     },
     {
@@ -113,7 +113,7 @@ const body: PostBody = {
       "items": [
         "Gusci, solidi, connettori, travi curve e torsione con ingobbamento non sono ancora ricostruiti: sono riportati come fuori ambito, mai come verificati.",
         "Le formule del verificatore codificano la meccanica del modello. Sono scritte separatamente dal motore e confrontate con esso, ma non sono dimostrate.",
-        "L’implementazione in Rust non è dimostrata equivalente all’algoritmo in Lean, come per ogni certificato.",
+        "L’equivalenza di questo verificatore end-to-end in Rust con l’algoritmo dimostrato in Lean non è stata provata.",
         "Il certificato limita l’errore degli spostamenti sui gradi di libertà determinati del modello. Non dice che il modello rappresenti bene la struttura: quello resta il lavoro dell’ingegnere."
       ]
     },

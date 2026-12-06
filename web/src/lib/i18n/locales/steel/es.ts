@@ -46,7 +46,7 @@ const steelEs: Record<string, string> = {
   'steel.notice.noDemands': 'Todavía no hay solicitaciones: resolvé el modelo con combinaciones.',
 
   // ─── Hipótesis del verificador existente ───
-  'steel.assume.unbracedLengthIsMemberLength': 'Longitud no arriostrada: la de la barra física (los tramos colineales sin nada que los arriostre, juntos), salvo que se declare una Lb por barra.',
+  'steel.assume.unbracedLengthIsMemberLength': "Longitud no arriostrada: la de la barra física (los tramos colineales sin nada que los arriostre, juntos), salvo que se declare una Lb por barra. Las posiciones de los arriostramientos del ala comprimida también pueden determinar la longitud del tramo no arriostrado.",
   'steel.assume.webAndFlangeThicknessInferred': 'Espesores de alma y ala inferidos como fracciones del ancho cuando la sección no los declara.',
   'steel.assume.ultimateStrengthInferred': 'Resistencia a rotura inferida como 1,25·fy cuando el material no la declara.',
   'steel.assume.netAreaEqualsGross': 'Área neta efectiva igual al área bruta: no se descuentan agujeros ni se aplica factor de retraso de corte.',
@@ -386,7 +386,7 @@ const steelEs: Record<string, string> = {
   'generator.hint.roofBracing': 'Viga de contraviento en el plano de cubierta. No sustituye las correas: arriostrar sólo los vanos extremos deja sin sujeción lateral a los pórticos interiores.',
   'generator.ui.trussBracing': 'Arriostramiento vertical entre cerchas',
   'generator.notice.bracingIncomplete': 'El arriostramiento elegido no forma un camino de carga completo. El recorrido es: plano de cubierta → arriostramiento vertical entre cerchas → línea de aleros → vigas de alero → fachada arriostrada → suelo. Arriostrar sólo el plano de cubierta triangula una placa que sigue desplazándose; arriostrar sólo verticalmente ata la cubierta a una línea de aleros que no baja al suelo. Se genera igual: la geometría es válida y podés arriostrarla a tu manera.',
-  'generator.notice.bracingWithoutEaveBeams': 'El sistema de arriostramiento está completo pero no hay vigas de alero: la reacción sólo llega al suelo en los vanos arriostrados, y la rigidez longitudinal medida cae un orden de magnitud.',
+  'generator.notice.bracingWithoutEaveBeams': 'El sistema de arriostramiento está completo pero no hay vigas de alero: la reacción sólo llega al suelo en los vanos arriostrados, y la rigidez longitudinal puede caer mucho; cuánto depende de la geometría, las secciones y la disposición de los arriostramientos.',
   'generator.hint.trussBracing': 'Cruces verticales entre cerchas contiguas, en tres planos por vano: los dos aleros y la estación central. Es lo que baja el plano de cubierta a la línea de aleros.',
   'generator.assume.trussBracingTiesRoofToBearing': 'Arriostramiento vertical entre cerchas: cruces articuladas en planos verticales a lo largo del edificio, que atan el cordón superior de un pórtico a la línea de apoyo del siguiente. Es el elemento que baja el plano de cubierta al alero; no dimensiona ninguna unión.',
   'generator.ui.material': 'Material',
@@ -625,8 +625,10 @@ const steelEs: Record<string, string> = {
   'steel.f62.branch.slender': 'ala esbelta (F.6.2(c))',
   'steel.f62.branch.undetermined': 'rama indeterminada',
   'steel.f62.missing.flangeGeometry': 'Ancho y espesor del ala.',
+  "steel.f62.missing.symmetricSy": "Momento de inercia o módulo resistente elástico de la sección I/H respecto del eje débil.",
+  "steel.f62.missing.minimumSy": "Módulo resistente elástico mínimo del canal respecto del eje débil.",
   'steel.f62.missing.slendernessLimits': 'Ingresá una Fy positiva para el caso 14 de la Tabla B.4.1b: λpf = 0,38√(E/Fy), λrf = 1,00√(E/Fy).',
-  'steel.f62.lambdaLabel': 'Esbeltez del ala λf',
+  'steel.f62.lambdaLabel': "Esbeltez del ala λf (ancho total del ala b: I/H → b/(2·tf), U/C → b/tf)",
   'steel.f62.fcrLabel': 'Fcr si el ala resultara esbelta (F.6.3)',
   'steel.workflow.clause.cb': 'Cb — factor de gradiente de momento (F.1.1)',
   'steel.workflow.clause.cbState': 'Calculado del diagrama de momentos cuando hay estaciones y la sección está dentro del alcance de F.1.1; si no, Cb = 1, que el reglamento permite. Calcularlo no certifica el arriostramiento.',
@@ -1286,7 +1288,7 @@ const steelEs: Record<string, string> = {
   'steel.tc.calc.xBarWeld': 'x̄ = {xBar} mm (Figura D.3.1), L = {L} mm',
   'steel.tc.calc.hole': 'Agujero: {hole} mm (Tabla J.3.3) + 2 mm = {dh} mm  (B.4.2.2)',
   'steel.tc.calc.chains': 'Cadena recta: {straight} mm²; en zigzag: {zig} mm²; se descuenta la mayor  (B.4.2.2)',
-  'steel.tc.calc.an': 'An = Ag − Σ agujeros = {Ag} − {deduct} = {An} mm²  (B.4.2.2)',
+  'steel.tc.calc.an': "An = Ag − deducción neta gobernante = {Ag} − {deduct} = {An} mm²  (B.4.2.2)",
   'steel.tc.calc.oneBolt': 'Un solo bulón por fila: Ae = área neta de los elementos unidos = {Aconn} − {deduct} = {Ae} mm²  (D.3(2)(a))',
   'steel.tc.calc.xBarBolt': 'x̄ = {xBar} mm (Figura D.3.1), L = ({n} − 1)·{pitch} = {L} mm',
   'steel.tc.calc.aeAn': 'Ae = An·U = {An}·{U} = {Ae} mm²  (D.3(2)(a), D.3.1)',
@@ -1613,5 +1615,8 @@ const steelEs: Record<string, string> = {
   'steelSheet.criteria.targetTitle': 'Una propuesta tiene que verificar con este ratio como máximo, para dejar reserva.',
   'steelSheet.criteria.depth': 'Altura máx. (mm)',
   'steelSheet.criteria.depthTitle': 'Ninguna propuesta supera esta altura de perfil. Vacío: sin límite.',
+  'steel.bracing.hint': 'Indique las posiciones de arriostramiento de cada ala en metros desde el inicio de la barra. El momento positivo comprime el ala superior y el negativo la inferior. En secciones monosimétricas con doble curvatura verifique ambas alas según F.1(4). Lx y Ly reemplazan L en el pandeo flexional de cada eje. Los agujeros y el factor U de la sección neta se declaran en la unión extrema de la barra.',
+  'steel.bracing.top': 'Puntos arriostrados del ala superior (m)',
+  'steel.bracing.bottom': 'Puntos arriostrados del ala inferior (m)',
 };
 export default withA360(steelEs, 'es');

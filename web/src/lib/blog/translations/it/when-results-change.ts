@@ -219,7 +219,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Un meccanismo nascosto in 2D (#1298, versione 22). Un collegamento rigido o un diaframma da un nodo le cui aste sono tutte incernierate all’estremo di un’asta reticolare può formare un meccanismo: nell’esempio il collegamento era libero di ruotare perché l’estremo reticolare non ne impediva il moto. Il solutore lo teneva con una piccolissima molla artificiale e restituiva spostamenti di centinaia di chilometri, che il certificato poi certificava. Un modello del genere ora viene rifiutato. La correzione non ha proposto alcun bollettino per questo caso: nei casi trovati gli spostamenti erano assurdi, intorno a 10⁵ m, e arrivavano con l’avviso dell’app di un probabile meccanismo. È un giudizio su quei casi, non la prova che nessun risultato interessato sembrasse plausibile. A essere sbagliata era l’affermazione del certificato, e la voce di versione informa i progetti che riguarda. Un caso simile attraverso un connettore anziché un collegamento rigido è stato trovato dopo (#1414); la sua correzione (#1415) è arrivata il 5 novembre."
+      "t": "Un meccanismo nascosto in 2D (#1298, versione 22). Un collegamento rigido o un diaframma da un nodo le cui aste sono tutte incernierate all’estremo di un’asta reticolare può formare un meccanismo se il collegamento è libero di ruotare e gli altri vincoli non impediscono quella rotazione. In quel caso il solutore lo teneva con una piccolissima molla artificiale e restituiva spostamenti di centinaia di chilometri, che il certificato poi certificava. Un modello del genere ora viene rifiutato. La correzione non ha proposto alcun bollettino per questo caso: nei casi trovati gli spostamenti erano assurdi, intorno a 10⁵ m, e arrivavano con l’avviso dell’app di un probabile meccanismo. È un giudizio su quei casi, non la prova che nessun risultato interessato sembrasse plausibile. A essere sbagliata era l’affermazione del certificato, e la voce di versione informa i progetti che riguarda. Un caso simile attraverso un connettore anziché un collegamento rigido è stato trovato dopo (#1414); la sua correzione (#1415) è arrivata il 5 novembre."
     },
     {
       "k": "p",
@@ -249,7 +249,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-034",
-          "La verifica di equilibrio tornava per casi in cui la verifica lasciava fuori dei carichi",
+          "La verifica di equilibrio risultava soddisfatta per casi in cui la verifica stessa lasciava fuori dei carichi",
           "Media"
         ],
         [
@@ -279,7 +279,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-042",
-          "Compressione concentrata verso l’estremità libera: fattore sovrastimato. Con il peso proprio con compressione massima all’incastro: fattore sottostimato",
+          "L’instabilità 2D sovrastimava il fattore per la compressione crescente verso l’estremità libera e lo sottostimava per il peso proprio con compressione maggiore presso l’incastro",
           "Alta"
         ]
       ]

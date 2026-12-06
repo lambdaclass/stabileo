@@ -1,4 +1,4 @@
-import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
+import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, torsionalLengthTrace, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 /** O cálculo CIRSOC 301 que o motor emite (`cirsoc301_check.rs`), em português. Ver c301-es.ts. */
 const c301Pt: Record<string, string> = {
@@ -35,7 +35,8 @@ const c301Pt: Record<string, string> = {
   'c301.e.compactQ': '  Sem elementos esbeltos (Tabela B.4.1a): Q = 1',
   'c301.e.fcrInelastic': '  λc·√Q = {lam} ≤ 1,5 → Fcr = Q·0,658^(Q·λc²)·Fy = {Fcr} MPa  ({clause})',
   'c301.e.fcrElastic': '  λc·√Q = {lam} > 1,5 → Fcr = 0,877/λc²·Fy = {Fcr} MPa  ({clause})',
-  'c301.e.e4NotApplicable': '  §E.4: sem J/Cw; não se aplica a uma seção duplamente simétrica com kz·Lz ≤ ky·L',
+  'c301.e.e4NotApplicable': "  §E.4: Perfil I/H duplamente simétrico sem J ou Cw. O comprimento efetivo de torção kz·Lz ≤ ky·L, comprimento efetivo de flexão no eixo fraco.",
+  'c301.e.torsionalLength': `  Comprimento de torção: ${torsionalLengthTrace}`,
   'c301.e.e4Torsional': '  §E.4 flambagem por torção: Fe = [π²·E·Cw/(kz·Lz)² + G·J]/(Ix + Iy) = {Fe} MPa  (E.4.4)',
   'c301.e.e4Geometry': '  §E.4: e0 = {e0} mm, ro² = {ro2} × 100 mm², H = {H}  (E.4.10, E.4.11)',
   'c301.e.e4Tee': '  §E.4(a): Fcry = {Fcry} MPa, Fcrz = G·J/(Ag·ro²) = {Fcrz} MPa → Fcr = {Fcr} MPa  (E.4.2, E.4.3)',

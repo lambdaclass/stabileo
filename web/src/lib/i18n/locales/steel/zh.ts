@@ -1,5 +1,5 @@
 import { withA360 } from './a360';
-import { elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
+import { elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, torsionalLengthTrace, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import type { Translations } from '../../types';
 
@@ -23,7 +23,7 @@ const steelZh: Translations = {
   "steel.notice.noAuthorityBound": "在此版本中，没有任何钢结构设计规范能够产生结果。钢杆件只列出，不验算。",
   "steel.notice.nonFerrousNotCovered": "模型含有有色金属杆件（铝）。此界面不涵盖也不列出它们：尚未实现任何铝结构设计规范。",
   "steel.notice.noDemands": "尚无内力需求：请带组合求解模型。",
-  "steel.assume.unbracedLengthIsMemberLength": "无支撑长度：取实际杆件的长度（无任何支撑的共线杆段合并计算），除非在杆件上声明了 Lb。",
+  "steel.assume.unbracedLengthIsMemberLength": "无支撑长度：取实际杆件的长度（无任何支撑的共线杆段合并计算），除非在杆件上声明了 Lb。 受压翼缘的支撑位置也可确定未支撑区段的长度。",
   "steel.assume.webAndFlangeThicknessInferred": "当截面未给出腹板和翼缘厚度时，按宽度的一定比例推定。",
   "steel.assume.ultimateStrengthInferred": "当材料未给出抗拉强度时，按 1.25·fy 推定。",
   "steel.assume.netAreaEqualsGross": "有效净截面积取等于毛截面积：不扣除孔洞，也不考虑剪切滞后系数。",
@@ -336,7 +336,7 @@ const steelZh: Translations = {
   "generator.hint.roofBracing": "屋面平面内的风桁架。它不能代替檩条：只在端部柱间设支撑，会使中间的刚架没有侧向约束。",
   "generator.ui.trussBracing": "桁架间的竖向支撑",
   "generator.notice.bracingIncomplete": "所选支撑没有构成完整的荷载传递路径。路径为：屋面平面 → 桁架间竖向支撑 → 檐口线 → 檐梁 → 设支撑的墙 → 地面。只给屋面平面设支撑，会使一个仍会滑动的平面形成三角形；只设竖向支撑，会把屋面系到一条到不了地面的檐口线上。仍会生成：几何是有效的，您也可以按自己的方式设置支撑。",
-  "generator.notice.bracingWithoutEaveBeams": "支撑体系完整，但没有檐梁：反力只在设有支撑的柱间传到地面，实测纵向刚度下降一个数量级。",
+  "generator.notice.bracingWithoutEaveBeams": "支撑体系完整，但没有檐梁：反力只在设有支撑的柱间传到地面，纵向刚度可能明显下降，降幅取决于几何、截面和支撑布置。",
   "generator.hint.trussBracing": "相邻桁架之间的竖向交叉撑，每个柱间设三个平面：两侧檐口和中间位置。屋面平面的荷载靠它传到檐口线。",
   "generator.assume.trussBracingTiesRoofToBearing": "桁架间的竖向支撑：沿建筑纵向，在竖向平面内设置两端铰接的交叉撑，把一榀刚架的上弦与下一榀刚架的支承线连接起来。屋面平面的荷载靠这一构件传到檐口；不设计连接。",
   "generator.ui.material": "材料",
@@ -446,11 +446,11 @@ const steelZh: Translations = {
   "steel.rows.prop.depth": "截面高度",
   "steel.rows.prop.depth.why": "给出受剪的腹板面积和翼缘之间的距离。",
   "steel.rows.prop.flangeWidth": "翼缘宽度",
-  "steel.rows.prop.flangeWidth.why": "参与翼缘长细比和塑性模量的计算。",
+  "steel.rows.prop.flangeWidth.why": "参与翼缘宽厚比和塑性模量的计算。",
   "steel.rows.prop.webThickness": "腹板厚度",
   "steel.rows.prop.webThickness.why": "决定受剪面积和腹板长细比。",
   "steel.rows.prop.flangeThickness": "翼缘厚度",
-  "steel.rows.prop.flangeThickness.why": "决定翼缘长细比和牌号的厚度区间。",
+  "steel.rows.prop.flangeThickness.why": "决定翼缘宽厚比和牌号的厚度区间。",
   "steel.rows.origin.tabulated": "来自已发布的表",
   "steel.rows.origin.parametric": "参数化（按尺寸）",
   "steel.rows.origin.built": "由模板生成",
@@ -549,15 +549,17 @@ const steelZh: Translations = {
   "steel.e4.notImplemented": "扭转屈曲不可用。它对角钢、T 形钢和十字形截面起控制作用，而这些恰恰是应用已就其坐标轴发出警告的截面，因此缺失是一种局限，而非不予考虑。",
   "steel.f62.classified": "表 B.4.1b 第 14 种情况：λpf = 0.38·√(E/Fy)，λrf = 1.00·√(E/Fy)。以下分支是 CIRSOC 301 验算所采用的分支。",
   "steel.f62.outOfScope": "F.6 涵盖绕弱轴受弯的工字形截面和槽形截面。此截面不属于它们。",
-  "steel.f62.geometryUnavailable": "缺少翼缘宽度或厚度，因此连长细比 λf 都无法算出。",
+  "steel.f62.geometryUnavailable": "缺少翼缘宽度或厚度，因此连宽厚比 λf 都无法算出。",
   "steel.f62.classificationUnavailable": "翼缘几何参数可以确定 λf。要按表 B.4.1b 第 14 种情况选取分支，需要正的屈服强度 Fy。",
   "steel.f62.branch.notApplicableCompact": "compact 翼缘：不存在局部屈曲（F.6.2(a)）",
   "steel.f62.branch.nonCompact": "non-compact 翼缘（F.6.2(b)）",
   "steel.f62.branch.slender": "slender 翼缘（F.6.2(c)）",
   "steel.f62.branch.undetermined": "分支未确定",
   "steel.f62.missing.flangeGeometry": "翼缘宽度和厚度。",
+  "steel.f62.missing.symmetricSy": "工字形或 H 形截面绕弱轴的惯性矩或弹性截面模量。",
+  "steel.f62.missing.minimumSy": "槽钢绕弱轴的最小弹性截面模量。",
   "steel.f62.missing.slendernessLimits": "请输入正的 Fy，以计算表 B.4.1b 第 14 种情况的限值：λpf = 0.38√(E/Fy)，λrf = 1.00√(E/Fy)。",
-  "steel.f62.lambdaLabel": "翼缘长细比 λf",
+  "steel.f62.lambdaLabel": "翼缘宽厚比 λf (翼缘全宽 b: I/H → b/(2·tf), U/C → b/tf)",
   "steel.f62.fcrLabel": "若翼缘为 slender 时的 Fcr（F.6.3）",
   "steel.workflow.clause.cb": "Cb：弯矩梯度系数（F.1.1）",
   "steel.workflow.clause.cbState": "当存在截面位置且截面在 F.1.1 适用范围内时，由弯矩图计算；否则取 Cb = 1，规范允许这样做。计算它并不证明支撑合格。",
@@ -1209,7 +1211,7 @@ const steelZh: Translations = {
   "steel.tc.calc.xBarWeld": "x̄ = {xBar} mm（图 D.3.1），L = {L} mm",
   "steel.tc.calc.hole": "孔：{hole} mm（表 J.3.3）+ 2 mm = {dh} mm  (B.4.2.2)",
   "steel.tc.calc.chains": "直线链：{straight} mm²；折线链：{zig} mm²；取较大者扣除  (B.4.2.2)",
-  "steel.tc.calc.an": "An = Ag − Σ 孔 = {Ag} − {deduct} = {An} mm²  (B.4.2.2)",
+  "steel.tc.calc.an": "An = Ag − 控制净扣除面积 = {Ag} − {deduct} = {An} mm²  (B.4.2.2)",
   "steel.tc.calc.oneBolt": "每排一个螺栓：Ae = 连接板件的净面积 = {Aconn} − {deduct} = {Ae} mm²  (D.3(2)(a))",
   "steel.tc.calc.xBarBolt": "x̄ = {xBar} mm（图 D.3.1），L = ({n} − 1)·{pitch} = {L} mm",
   "steel.tc.calc.aeAn": "Ae = An·U = {An}·{U} = {Ae} mm²  (D.3(2)(a)，D.3.1)",
@@ -1252,7 +1254,8 @@ const steelZh: Translations = {
   "c301.e.compactQ": "  无细长板件（表 B.4.1a）：Q = 1",
   "c301.e.fcrInelastic": "  λc·√Q = {lam} ≤ 1.5 → Fcr = Q·0.658^(Q·λc²)·Fy = {Fcr} MPa  ({clause})",
   "c301.e.fcrElastic": "  λc·√Q = {lam} > 1.5 → Fcr = 0.877/λc²·Fy = {Fcr} MPa  ({clause})",
-  "c301.e.e4NotApplicable": "  §E.4：无 J/Cw；不适用于 kz·Lz ≤ ky·L 的双轴对称截面",
+  "c301.e.e4NotApplicable": "  §E.4: 缺少 J 或 Cw 的双轴对称 I/H 截面。扭转计算长度 kz·Lz ≤ ky·L，右侧为绕弱轴弯曲屈曲的计算长度。",
+  'c301.e.torsionalLength': `  扭转无支撑长度: ${torsionalLengthTrace}`,
   "c301.e.e4Torsional": "  §E.4 扭转屈曲：Fe = [π²·E·Cw/(kz·Lz)² + G·J]/(Ix + Iy) = {Fe} MPa  (E.4.4)",
   "c301.e.e4Geometry": "  §E.4：e0 = {e0} mm，ro² = {ro2} × 100 mm²，H = {H}  (E.4.10，E.4.11)",
   "c301.e.e4Tee": "  §E.4(a)：Fcry = {Fcry} MPa，Fcrz = G·J/(Ag·ro²) = {Fcrz} MPa → Fcr = {Fcr} MPa  (E.4.2，E.4.3)",
@@ -1729,6 +1732,9 @@ const steelZh: Translations = {
   "steelSheet.criteria.targetTitle": "建议型材的应力比不得超过此值，以留有余量。",
   "steelSheet.criteria.depth": "最大高度（mm）",
   "steelSheet.criteria.depthTitle": "建议型材的高度不超过此值。留空：不限。",
+  "steel.bracing.hint": "从杆件起点以米计输入各翼缘的支撑位置。正弯矩使上翼缘受压，负弯矩使下翼缘受压。单轴对称截面在反向弯曲时应按 F.1(4) 验算两个翼缘。 Lx 和 Ly 在绕各轴的弯曲屈曲中取代 L。净截面的孔和 U 系数在杆件的端部连接中说明。",
+  "steel.bracing.top": "上翼缘的支撑点（m）",
+  "steel.bracing.bottom": "下翼缘的支撑点（m）",
 };
 
 export default withA360(steelZh, 'zh');

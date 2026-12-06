@@ -687,6 +687,32 @@ fn chs_just_past_e72c_lower_limit_keeps_q_at_one() {
 }
 
 #[test]
+fn reported_steel_geometry_retains_shear_lag_operands() {
+    for (offset, length) in [(25.0_f64, 62.5), (25.0, 250.0), (25.0, 500.0), (25.25, 62.5)] {
+        let m = ipn180(json!({"tensionConnection": {"xBar": offset / 1000.0, "length": length / 1000.0}}));
+        let result = check_tension(&m, -10.0);
+        let step = result.steps.iter().find(|step| step.key == "c301.d.uShearLag").unwrap();
+        let raw = 1.0 - offset / length;
+        assert_eq!(step.params["L"], length);
+        assert_eq!(step.params["xBar"], offset);
+        assert_eq!(step.params["raw"], raw);
+        assert_eq!(step.params["U"], raw.min(0.9));
+    }
+}
+
+#[test]
+fn reported_steel_geometry_identifies_effective_torsional_input() {
+    for (length, source, value) in [(None, "Lz = L", 6.0), (Some(4.0), "Lz", 4.0)] {
+        let m = ipn180(json!({"L": 6.0, "Lz": length, "Kz": 1.25, "J": 20.1e-8, "Cw": 125900e-12}));
+        let result = check_compression(&m, 300.0);
+        let step = result.steps.iter().find(|step| step.key == "c301.e.torsionalLength").unwrap();
+        assert_eq!(step.params["source"], source);
+        assert_eq!(step.params["Lz"], value);
+        assert_eq!(step.params["kz"], 1.25);
+    }
+}
+
+#[test]
 fn reported_shear_operands_reproduce_nominal_capacity() {
     for tw in [0.0065938, 0.007, 0.002] {
         let m = member(json!({"Fy": 250.0, "h": 0.3, "tw": tw, "tf": 0.01}));

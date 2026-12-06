@@ -2,7 +2,7 @@ import type { PostBody } from '../../types';
 
 const body: PostBody = {
   "title": "Bredt o De Saint-Venant: quale teoria della torsione si applica e quanto costa sbagliare scelta",
-  "excerpt": "Tre formule, una sezione, tre numeri diversi. Quale si applica dipende dalla parete; nei quattro tubi illustrati Bredt sottostima il picco esterno dal 2 al 15%. Il caso del 15% è fuori dall’ipotesi di parete sottile.",
+  "excerpt": "Nei quattro tubi circolari in tabella Bredt sottostima il picco esatto sulla superficie esterna τₒ. Il confronto con la media nello spessore usa un altro denominatore. Il caso del 15% è fuori dall’ipotesi di parete sottile.",
   "blocks": [
     {
       "k": "p",
@@ -10,7 +10,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Questo è in qualsiasi libro di testo. Ciò che si spiega raramente è cosa succede quando due delle tre valgono per la stessa sezione: nei tubi circolari illustrati Bredt sottostima il picco sulla faccia esterna."
+      "t": "Sul tubo circolare due delle tre soluzioni, De Saint-Venant e Cauchy, coincidono anche nel picco sulla faccia esterna. Bredt può sottostimare il picco esterno e sovrastimare la media nello spessore."
     },
     {
       "k": "h",
@@ -21,7 +21,7 @@ const body: PostBody = {
       "items": [
         "Cauchy, τ = T·r / Iₚ. Solo sezioni circolari, e lì è esatta: è l’unico caso in cui le sezioni piane restano piane. La tensione cresce linearmente con il raggio, da un minimo sulla faccia interna a un massimo sulla faccia esterna.",
         "Bredt, τ = T / (2·Aₘ·t). Per sezioni chiuse monocellulari a parete sottile. Per più celle occorrono l’equilibrio del momento torcente e la compatibilità della rotazione torsionale. Il momento torcente è portato da un flusso di taglio che circola attorno all’area racchiusa. Aₘ è l’area racchiusa dalla linea media della parete, non dalla sua faccia esterna; confondere le due è un errore comune.",
-        "De Saint-Venant, τmax ≈ T·t / J con J = (1/3)·Σb·t³. Per una striscia aperta a parete sottile è il massimo approssimato: la componente parallela alla parete cambia segno nello spessore e si annulla sul piano medio lontano dai bordi stretti. Presso questi bordi il taglio devia attraverso lo spessore. Senza un percorso chiuso, il flusso deve tornare su se stesso attraverso lo spessore, ed è per questo che lo spessore compare al cubo."
+        "De Saint-Venant, τmax ≈ |T|·t / J con J = (1/3)·Σb·t³. Per una striscia aperta a parete sottile è il massimo approssimato: la componente parallela alla parete cambia segno nello spessore e si annulla sul piano medio lontano dai bordi stretti. Presso questi bordi il taglio devia attraverso lo spessore. Senza un percorso chiuso, il flusso deve tornare su se stesso attraverso lo spessore, ed è per questo che lo spessore compare al cubo."
       ]
     },
     {
@@ -30,7 +30,7 @@ const body: PostBody = {
     },
     {
       "k": "h",
-      "t": "Quando ne valgono due, non concordano"
+      "t": "Picco esterno e media nello spessore"
     },
     {
       "k": "p",
@@ -78,7 +78,7 @@ const body: PostBody = {
     },
     {
       "k": "quote",
-      "t": "Nelle quattro righe Bredt sottostima il picco esterno. Per t/rₘ = 0,50 sovrastima invece la media esatta nello spessore del 6,25 %."
+      "t": "Nelle quattro righe Bredt sottostima il picco esterno. Per t/rₘ = 0,50 sovrastima invece la media esatta nello spessore del 6,25 %. Per t/rₘ = 0,50: Bredt/τₒ = 0,85 e Bredt/τmedia = 1,0625."
     },
     {
       "k": "p",

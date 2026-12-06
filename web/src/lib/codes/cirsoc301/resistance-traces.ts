@@ -5,6 +5,8 @@ export const shearForce = '{Fy}·{Aw}·{Cv}·10⁻³';
 export const elasticBucklingMoment = 'Mn = min(Mcr, Mp) = {Mn} kN·m';
 export const inelasticBucklingMoment = 'Mn = min(Cb·[Mp − (Mp − Mr)·(Lb − Lp)/(Lr − Lp)], Mp) = {Mn} kN·m';
 
+export const torsionalLengthTrace = '{source} = {Lz} m, kz = {kz}';
+
 const memberOperands: Record<string, readonly string[]> = {
   'g.vn': ['Fy', 'Aw', 'Cv'],
   'g.vnPhi': ['Fy', 'Aw', 'Cv'],

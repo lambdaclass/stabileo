@@ -2,7 +2,7 @@ import type { PostBody } from '../../types';
 
 const body: PostBody = {
   "title": "Çubuk elemanlar mı, sonlu elemanlar mı? İki yöntem değil, iki model",
-  "excerpt": "Prizmatik bir çubuk için rijitlik yöntemi, sonlu elemanlar yönteminin tam özel halidir. Gösterilen L/h = 3 ve L/h = 2 kirişlerinde çubuk modelinin sehmi kabuk modeline göre sırasıyla %19 ve %34 daha küçüktür.",
+  "excerpt": "Tutarlı düğüm yükleriyle doğrusal elastik prizmatik bir Euler–Bernoulli kirişinin düğüm yer değiştirmeleri tam olarak bulunur. Gösterilen L/h = 3 ve L/h = 2 kirişlerinde çubuk modelinin sehmi kabuk modeline göre sırasıyla %19 ve %34 daha küçüktür.",
   "blocks": [
     {
       "k": "p",
