@@ -700,6 +700,17 @@ exit 0
         smoke_only = next(p.name for p in sorted((ROOT / 'web/e2e').glob('*.spec.ts')) if p.name not in selection.ALL_SLOW_SET)
         self.assertEqual(selection.slow_specs_for_path(f'web/e2e/{smoke_only}'), ())
 
+    def test_lean_proofs_select_no_slow_specs_but_keep_the_full_scope_like_verify(self):
+        for paths in [['lean/FrictionalDuality/Core.lean'], ['lean/lakefile.toml', 'lean/README.md'],
+                      ['verify/Certify.lean', 'lean/StructLean.lean']]:
+            with self.subTest(paths=paths):
+                for path in paths:
+                    self.assertEqual(selection.slow_specs_for_path(path), ())
+                queued = selection.select('merge_group', paths, ROOT)
+                self.assertEqual(queued['slow_e2e'], 'false')
+                self.assertEqual(json.loads(queued['slow_specs']), [])
+                self.assertEqual(selection.select('pull_request', paths, ROOT)['scope'], 'full')
+
     def test_an_unknown_web_script_selects_every_slow_spec(self):
         self.assertEqual(selection.slow_specs_for_path('web/scripts/new-script.mjs'), selection.ALL_SLOW_SPECS)
         self.assertEqual(selection.slow_specs_for_path('web/scripts/__tests__/x.test.mjs'), ())

@@ -298,6 +298,7 @@ export const SAME_AS_ENGLISH: readonly string[] = withA360Same([
   'rcSheets.coversNotice.buttonItem',
   'rcSheets.foundation.pileDiameter',
   'rcSheets.s.panel',
+  'planDraw.snapGroup.model',
   'regulations.name.aci318',
   'regulations.name.asce7',
   'regulations.name.cirsoc101',

@@ -2,7 +2,7 @@ import type { PostBody } from '../../types';
 
 const body: PostBody = {
   "title": "Wo Tragwerksregeln versagen: 19 offene Artikel, Lean-Beweise und 149 Erdbebenaufzeichnungen",
-  "excerpt": "Mit 1,3 % weniger Stahl, nach einer Legendre-Einhüllenden umverteilt, sinkt der Kollapsanteil eines 8-geschossigen Rahmens in der oberen Hälfte von 73,2 % auf 3,4 %. Mehr Reibung senkt eine Standardschranke am Steinpfeiler. 19 offene Artikel: wo Tragwerksregeln versagen. Kein Bemessungswerkzeug.",
+  "excerpt": "Neunzehn offene Artikel von FIUBA und Stabileo darüber, wo Tragwerksregeln versagen: vom Stahlrahmen und Steinpfeiler bis zum Erdbebenisolator und zu Zwillingsgebäuden. Dahinter stehen 18 Lean-4-Beweisbibliotheken und 149 Erdbebenaufzeichnungen.",
   "blocks": [
     {
       "k": "p",
@@ -26,7 +26,7 @@ const body: PostBody = {
     },
     {
       "k": "note",
-      "t": "Forschung, kein Bemessungswerkzeug. Es handelt sich um Vorabdrucke: Keiner hat bisher die Begutachtung durch eine Fachzeitschrift durchlaufen, und die unten genannten Zeitschriften sind angestrebt, nicht zur Veröffentlichung angenommen. Nichts darin ändert, wie Stabileo ein Bemessungsergebnis berechnet."
+      "t": "Diese 19 Manuskripte sind offene Preprints, die noch kein Peer-Review einer Fachzeitschrift durchlaufen haben. Die unten genannten Zeitschriften sind Ziele, keine Zusagen."
     },
     {
       "k": "h",

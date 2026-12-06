@@ -6,7 +6,8 @@ A code formula should respect a few properties that hold for the physics it mode
   unit-safe  a constant converted between unit systems is rounded towards safety.
 
 Each check asks Z3 for a violation inside the domain where the code applies. "sat" comes with a witness, written
-as exact rationals to certificates/axioms.json and re-checked by the Lean kernel in BuildingCodes/Axioms.lean.
+as exact rationals to certificates/axioms.json and re-checked by the Lean kernel in lean/BuildingCodes/Axioms.lean at
+the repository root.
 "unsat" means no violation exists in that domain. Repairs proposed in the paper are checked the same way: never
 less safe than the original, and free of the violation.
 

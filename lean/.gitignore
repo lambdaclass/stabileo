@@ -1,0 +1,5 @@
+.lake/
+build/
+structlean/**/__pycache__/
+structlean/**/*.pyc
+structlean/**/.pytest_cache/

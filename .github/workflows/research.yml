@@ -88,7 +88,6 @@ jobs:
         with:
           use-flakehub: false
       - name: Build candidate assets
-        # The same heap as the app's own build (`build:only`): the candidate is that build, with every component's code kept for the inventory.
         env:
           NODE_OPTIONS: --max-old-space-size=8192
         run: |
