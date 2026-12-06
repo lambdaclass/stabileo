@@ -1,5 +1,4 @@
 import { withA360 } from './a360';
-import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, torsionalLengthTrace, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import type { Translations } from '../../types';
@@ -1774,6 +1773,9 @@ const steelDe: Translations = {
   'steelSheet.criteria.targetTitle': 'Ein Vorschlag muss höchstens mit dieser Ausnutzung bestehen, um eine Reserve zu lassen.',
   'steelSheet.criteria.depth': 'Max. Höhe (mm)',
   'steelSheet.criteria.depthTitle': 'Kein Vorschlag ist höher als dieses Maß. Leer: keine Grenze.',
+  'steel.bracing.hint': 'Die Haltepunkte jedes Flansches in Metern ab Stabanfang angeben. Positives Moment drückt den Obergurt, negatives den Untergurt. Bei einfachsymmetrischen Querschnitten mit wechselnder Krümmung sind beide Gurte nach F.1(4) zu prüfen. Lx und Ly ersetzen L beim Biegeknicken um die jeweilige Achse. Die Löcher und der Faktor U des Nettoquerschnitts werden im Endanschluss des Stabs angegeben.',
+  'steel.bracing.top': 'Gehaltene Punkte des oberen Flanschs (m)',
+  'steel.bracing.bottom': 'Gehaltene Punkte des unteren Flanschs (m)',
 };
 
 export default withA360(steelDe, 'de');

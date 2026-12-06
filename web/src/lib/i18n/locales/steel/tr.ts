@@ -1,5 +1,4 @@
 import { withA360 } from './a360';
-import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, torsionalLengthTrace, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import type { Translations } from '../../types';
@@ -1774,6 +1773,9 @@ const steelTr: Translations = {
   'steelSheet.criteria.targetTitle': 'Bir öneri, yedek bırakmak için en fazla bu oranla sağlamalıdır.',
   'steelSheet.criteria.depth': 'Maks. yükseklik (mm)',
   'steelSheet.criteria.depthTitle': 'Hiçbir öneri bu profil yüksekliğini aşmaz. Boş: sınır yok.',
+  'steel.bracing.hint': 'Her başlığın destek konumlarını çubuk başlangıcından metre cinsinden girin. Pozitif moment üst, negatif moment alt başlığı basınca sokar. Tek simetrili kesitlerde ters eğrilikte F.1(4) uyarınca iki başlığı da kontrol edin. Lx ve Ly, her eksen etrafındaki eğilme burkulmasında L\'nin yerine geçer. Net kesitin delikleri ve U katsayısı çubuğun uç birleşiminde belirtilir.',
+  'steel.bracing.top': 'Üst başlığın tutulu noktaları (m)',
+  'steel.bracing.bottom': 'Alt başlığın tutulu noktaları (m)',
 };
 
 export default withA360(steelTr, 'tr');

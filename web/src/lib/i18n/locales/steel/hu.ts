@@ -1,5 +1,4 @@
 import { withA360 } from './a360';
-import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, torsionalLengthTrace, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import type { Translations } from '../../types';
@@ -1719,6 +1718,9 @@ const steelHu: Translations = {
   'steelSheet.criteria.targetTitle': 'Egy javaslatnak legfeljebb ezzel a kihasználtsággal kell megfelelnie, hogy tartalék maradjon.',
   'steelSheet.criteria.depth': 'Max. magasság (mm)',
   'steelSheet.criteria.depthTitle': 'Egyik javaslat sem magasabb ennél. Üres: nincs korlát.',
+  "steel.bracing.hint": "Az övek megtámasztási helyét a rúd kezdetétől méterben adja meg. Pozitív nyomatéknál a felső, negatívnál az alsó öv nyomott. Egyszeresen szimmetrikus szelvény változó görbületénél mindkét övet ellenőrizni kell az F.1(4) szerint. Lx és Ly az L helyébe lép az egyes tengelyek körüli hajlító kihajlásban. A nettó keresztmetszet furatait és U tényezőjét a rúd végkapcsolata adja meg.",
+  "steel.bracing.top": "A felső öv merevített pontjai (m)",
+  "steel.bracing.bottom": "Az alsó öv merevített pontjai (m)",
 };
 
 export default withA360(steelHu, 'hu');

@@ -1,5 +1,4 @@
 import { withA360 } from './a360';
-import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, torsionalLengthTrace, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import type { Translations } from '../../types';
@@ -1719,6 +1718,9 @@ const steelIt: Translations = {
   'steelSheet.criteria.targetTitle': 'Una proposta deve verificare al massimo con questo rapporto, per lasciare una riserva.',
   'steelSheet.criteria.depth': 'Altezza max. (mm)',
   'steelSheet.criteria.depthTitle': 'Nessuna proposta supera questa altezza di profilo. Vuoto: nessun limite.',
+  "steel.bracing.hint": "Inserire i punti di ritegno di ciascuna ala in metri dall’inizio dell’asta. Il momento positivo comprime l’ala superiore, quello negativo l’inferiore. Per una sezione monosimmetrica in doppia curvatura verificare entrambe le ali secondo F.1(4). Lx e Ly sostituiscono L nell’instabilità flessionale rispetto a ciascun asse. I fori e il fattore U della sezione netta si indicano nel collegamento di estremità dell’asta.",
+  "steel.bracing.top": "Punti controventati dell’ala superiore (m)",
+  "steel.bracing.bottom": "Punti controventati dell’ala inferiore (m)",
 };
 
 export default withA360(steelIt, 'it');

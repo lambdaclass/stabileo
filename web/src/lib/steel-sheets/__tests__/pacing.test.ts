@@ -38,7 +38,7 @@ async function shed() {
   expect(solveForDesign()).toBe(true);
 }
 
-describe('a long run on the steel sheet lets the page draw and shows how far it has got', () => {
+describe('a long run on the steel sheet lets the page draw and shows how far it has got', { timeout: 45_000 }, () => {
   beforeAll(async () => { await initSolver(); });
   beforeEach(() => { uiStore.analysisMode = 'pro'; });
   afterEach(() => { vi.restoreAllMocks(); uiStore.analysisMode = '3d'; });

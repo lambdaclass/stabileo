@@ -1,5 +1,4 @@
 import { withA360 } from './a360';
-import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, torsionalLengthTrace, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import type { Translations } from '../../types';
@@ -1774,6 +1773,9 @@ const steelFr: Translations = {
   'steelSheet.criteria.targetTitle': 'Une proposition doit passer avec au plus ce taux, pour garder une réserve.',
   'steelSheet.criteria.depth': 'Hauteur max. (mm)',
   'steelSheet.criteria.depthTitle': 'Aucune proposition ne dépasse cette hauteur de profilé. Vide : sans limite.',
+  'steel.bracing.hint': 'Saisir les positions de maintien de chaque semelle en mètres depuis le début de la barre. Le moment positif comprime la semelle supérieure, le moment négatif la semelle inférieure. Pour une section monosymétrique en double courbure, vérifier les deux semelles selon F.1(4). Lx et Ly remplacent L dans le flambement par flexion autour de chaque axe. Les trous et le coefficient U de la section nette se déclarent dans l\'assemblage d\'extrémité de la barre.',
+  'steel.bracing.top': 'Points maintenus de la semelle supérieure (m)',
+  'steel.bracing.bottom': 'Points maintenus de la semelle inférieure (m)',
 };
 
 export default withA360(steelFr, 'fr');

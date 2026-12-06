@@ -1599,5 +1599,8 @@ const steelPt: Record<string, string> = {
   'steelSheet.criteria.targetTitle': 'Uma proposta tem de passar com esta razão no máximo, para deixar reserva.',
   'steelSheet.criteria.depth': 'Altura máx. (mm)',
   'steelSheet.criteria.depthTitle': 'Nenhuma proposta ultrapassa esta altura de perfil. Vazio: sem limite.',
+  'steel.bracing.hint': 'Indique as posições de contenção de cada mesa em metros desde o início da barra. O momento positivo comprime a mesa superior e o negativo a inferior. Em seções monossimétricas com curvatura reversa, verifique ambas as mesas segundo F.1(4). Lx e Ly substituem L na flambagem por flexão de cada eixo. Os furos e o fator U da seção líquida são declarados na ligação de extremidade da barra.',
+  'steel.bracing.top': 'Pontos travados da mesa superior (m)',
+  'steel.bracing.bottom': 'Pontos travados da mesa inferior (m)',
 };
 export default withA360(steelPt, 'pt');
