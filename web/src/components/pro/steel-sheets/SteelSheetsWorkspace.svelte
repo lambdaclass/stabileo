@@ -260,6 +260,6 @@
   .ssw-main.working { opacity: 0.5; pointer-events: none; }
   @media (max-width: 720px) {
     .ssw-tabs { margin-left: 0; width: 100%; overflow-x: auto; }
-    .ssw-data { position: absolute; inset: 0 0 0 auto; width: min(100%, 360px); box-shadow: -4px 0 12px rgb(0 0 0 / 0.2); }
+    .ssw-data { position: absolute; inset: 0 0 0 auto; width: min(100%, 360px); border-left-color: var(--st-hair-strong); }
   }
 </style>
