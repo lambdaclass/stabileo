@@ -162,6 +162,7 @@ export const aiTranslations: Record<string, Translations> = {
     'landingAi.aiPt4': 'ソルバーの警告を説明し、結果についての質問に答えます。',
     'landingAi.aiPt5': "DXF の建築平面図を読み取り、その上に構造を提案します：柱の通り芯、梁、スラブ、階段、エレベーターコア。",
     'landingAi.aiStatus': 'パネルはすでにエディターに組み込まれており、ブラウザ内にだけ保存したご自身の Anthropic (Claude) または OpenAI のキーで動作します。Stabileo 独自の AI サービスは後日提供します。',
+    'landingAi.aiPaper': "JAIE 2026の論文を読む：検証済みソルバーの上で動く構造エージェント",
     'landingAi.shotAiTitle': 'AI が変更を提案し、適用はあなたが行います',
     'landingAi.shotAiAlt': 'Stabileo の AI パネル：普通の言葉での依頼と、適用前に AI が提案する変更。',
   },

@@ -208,6 +208,8 @@ const S: Record<'es' | 'en', PaperStrings> & Partial<Record<PublicLocale, PaperS
     language: '',
     metaTitle: '検証済みソルバーの上に構造計算エージェントを構築する（論文） — Stabileo',
     metaDescription: '論文全文：構造計算の AI エージェントが信頼できるのは、検証済みのソルバーを統括し、自分で数値を生成しない場合に限られます。',
+    more: "Stabileoのその他の独自研究：Lean 4の証明とインタラクティブな解説ツールを備えた19本のオープンプレプリント",
+    talk: "JAIE 2026の発表ノート",
   },
   zh: {
     venue: '发表于第 29 届阿根廷结构工程会议（JAIE 2026）。',
