@@ -18,14 +18,15 @@
   const label = $derived(tool === 'select' ? t('float.select') : tool === 'moveNodes' ? t('move.nodes') : t('float.pan'));
 
   function flip() {
-    const toSelect = tool !== 'select';
-    uiStore.currentTool = toSelect ? 'select' : 'pan';
-    if (toSelect) onSelect?.();
+    uiStore.moveMode = 'view';
+    if (tool === 'moveNodes' || tool === 'select') { uiStore.currentTool = 'pan'; return; }
+    uiStore.currentTool = 'select';
+    onSelect?.();
   }
 
   function pick(next: 'pan' | 'moveNodes' | 'select') {
     open = false;
-    if (next === 'select') { uiStore.currentTool = 'select'; onSelect?.(); return; }
+    if (next === 'select') { uiStore.moveMode = 'view'; uiStore.currentTool = 'select'; onSelect?.(); return; }
     uiStore.moveMode = next === 'moveNodes' ? 'nodes' : 'view';
     uiStore.currentTool = next;
   }

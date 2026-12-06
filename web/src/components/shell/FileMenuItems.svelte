@@ -11,12 +11,17 @@
   let { pro, onProject, onDone }: Props = $props();
 
   const mod = typeof navigator !== 'undefined' && navigator.platform?.includes('Mac') ? '⌘' : 'Ctrl';
-  let fileInput = $state<HTMLInputElement | undefined>(undefined);
 
-  async function openChosen(e: Event) {
-    const input = e.currentTarget as HTMLInputElement;
-    const file = input.files?.[0];
-    input.value = '';
+  /* Made on demand, not in the markup: the menu closes (and unmounts) as the chooser opens. */
+  function chooseFile() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.ded,.json';
+    input.onchange = () => { void openChosen(input.files?.[0]); };
+    input.click();
+  }
+
+  async function openChosen(file: File | undefined) {
     if (!file) return;
     try {
       const r = await loadFile(file);
@@ -35,7 +40,7 @@
 <button role="menuitem" class="fm-item" onclick={() => run(() => tabManager.createTab())} data-testid="fm-new">
   <Icon name="file" size={15} /><span>{t('appShell.newProject')}</span>
 </button>
-<button role="menuitem" class="fm-item" onclick={() => run(() => accountGate.guard('open', () => fileInput?.click()))} data-testid="fm-open">
+<button role="menuitem" class="fm-item" onclick={() => run(() => accountGate.guard('open', chooseFile))} data-testid="fm-open">
   <Icon name="project" size={15} /><span>{t('appShell.openFile')}</span>
 </button>
 <button role="menuitem" class="fm-item" onclick={() => run(() => examplesUi.open('examples'))} data-testid="tb-open-example">
@@ -56,7 +61,6 @@
     <Icon name="settings" size={15} /><span>{t('appShell.projectSettings')}…</span>
   </button>
 {/if}
-<input bind:this={fileInput} type="file" accept=".ded,.json" hidden onchange={openChosen} />
 
 <style>
   .fm-item {

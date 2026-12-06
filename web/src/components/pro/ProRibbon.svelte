@@ -438,6 +438,9 @@
         <p class="pr-group-label">{t(g.labelKey)}</p>
       </section>
     {/each}
+    {#if menuGroup && stageGroups.length === 0}
+      <section class="pr-group" data-group={menuGroup.id}><div class="pr-cmds">{@render moreMenu(menuGroup)}</div><p class="pr-group-label">{t(menuGroup.labelKey)}</p></section>
+    {/if}
   </div>
   {:else}
   <span class="pr-fill"></span>

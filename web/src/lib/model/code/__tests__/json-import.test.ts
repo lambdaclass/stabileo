@@ -54,6 +54,14 @@ describe('JSON pasted into the code editor', () => {
     expect(back.snapshot!.loadCases).toEqual([]);
   });
 
+  it('a project file whose snapshot holds only a few blocks merges them, it does not replace the model', () => {
+    const r = importJson(JSON.stringify({ version: '2.0', snapshot: { loadCases: [{ id: 3, type: 'L', name: 'L' }] } }), base);
+    if (!r.ok) throw new Error('not read');
+    expect(r.whole).toBe(false);
+    expect((r.snapshot.nodes as unknown[]).length).toBe(2);
+    expect(r.snapshot.loadCases).toEqual([{ id: 3, type: 'L', name: 'L' }]);
+  });
+
   it('says where a broken JSON breaks, and when it carries nothing of a model', () => {
     const r = importJson('{\n  "loads": [\n    { "type": "nodal3d", }\n  ]\n}', base);
     expect(r.ok).toBe(false);
