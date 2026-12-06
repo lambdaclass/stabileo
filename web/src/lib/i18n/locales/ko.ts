@@ -15313,6 +15313,7 @@ const ko: Translations = {
   'landing.mapLoading': "지도를 불러오는 중…",
   'landing.mapUnavailable': "지금은 지도를 사용할 수 없습니다. 몇 분 후 다시 시도하세요.",
   'landing.footStaad': "STAAD.Pro 대안",
+  'landing.footCoverage': "언어와 기준",
   'design.error.runSuperseded': '이 설계 실행이 일시 중지된 동안 다른 설계 실행 또는 모델 변경이 있어 보고서 없이 중지되었습니다. 다시 실행하십시오.',
   'pro.deflBasisRefused': "처짐 미검증({names}): {reason}",
   'verdict.project.held.deflectionUnverified': "{n}개는 처짐 미검증",
