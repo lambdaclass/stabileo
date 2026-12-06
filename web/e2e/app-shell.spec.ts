@@ -1,5 +1,7 @@
+import { writeFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
-import { loadModel, openBasicProjectPanel } from './fixtures';
+import { addTab, closeTabList, loadModel, openBasicProjectPanel, openTabList, switchToTab, tabCount, tabModes } from './fixtures';
+import { BUILD_FEATURES } from './build-features';
 
 async function openBasic(page: Page) {
   await page.goto('/app/basic?e2e=1');
@@ -155,26 +157,45 @@ test.describe('@smoke the title bar and the panel side', () => {
     await expect(ask).toBeVisible();
     await page.getByTestId('mode-lock-keep').click();
     await expect(ask).toHaveCount(0);
-    await expect(page.locator('.tab-bar .tab').first()).toHaveAttribute('data-mode', '2D');
+    await expect(page.getByTestId('tab-switcher')).toHaveAttribute('data-mode', '2D');
 
-    await page.locator('.tab-add').click();
+    await addTab(page);
     await expect(page.getByTestId('ws-lock')).toHaveAttribute('aria-pressed', 'false');
-    await page.locator('.tab-bar .tab').first().click();
+    await switchToTab(page, 0);
     await expect(page.getByTestId('ws-lock')).toHaveAttribute('aria-pressed', 'true');
 
     await page.getByTestId('ws-space').click();
     await page.getByTestId('mode-lock-unlock').click();
-    await expect(page.locator('.tab-bar .tab').first()).toHaveAttribute('data-mode', '3D');
+    await expect(page.getByTestId('tab-switcher')).toHaveAttribute('data-mode', '3D');
     await expect(page.getByTestId('ws-lock')).toHaveAttribute('aria-pressed', 'false');
   });
 
   test('File › New project opens a tab', async ({ page }) => {
     await openBasic(page);
-    const tabs = page.locator('.tab-bar .tab');
-    const before = await tabs.count();
+    const before = await tabCount(page);
     await page.getByTestId('tb-file').click();
     await page.getByTestId('tb-file-menu').getByRole('menuitem').first().click();
-    await expect(tabs).toHaveCount(before + 1);
+    await expect(page.getByTestId('tab-switcher')).toHaveAttribute('data-count', String(before + 1));
+  });
+
+  test('File › Open file reads the chosen project, on a desktop and from the phone menu', async ({ page }, info) => {
+    page.on('dialog', (d) => d.accept());
+    await openBasic(page);
+    await loadModel(page, 'portal-frame');
+    const ded = await page.evaluate(() => window.__stabileo.serializeProject());
+    const file = info.outputPath('portal.ded');
+    writeFileSync(file, ded);
+    const members = await page.evaluate(() => window.__stabileo.elementIds().length);
+    for (const phone of [false, true]) {
+      if (phone) await page.setViewportSize({ width: 390, height: 844 });
+      await page.evaluate(() => window.__stabileoActions.loadExample('pratt-truss'));
+      await expect.poll(() => page.evaluate(() => window.__stabileo.elementIds().length)).not.toBe(members);
+      const chooser = page.waitForEvent('filechooser');
+      if (phone) { await page.getByTestId('hdr-project').click(); await page.getByTestId('phone-file-menu').getByTestId('fm-open').click(); }
+      else { await page.getByTestId('tb-file').click(); await page.getByTestId('fm-open').click(); }
+      await (await chooser).setFiles(file);
+      await expect.poll(() => page.evaluate(() => window.__stabileo.elementIds().length), phone ? 'phone' : 'desktop').toBe(members);
+    }
   });
 
   test('the history scrubber walks back to the start and forward again', async ({ page }) => {
@@ -218,19 +239,21 @@ test.describe('@smoke examples and tutorials', () => {
       .evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')!.replace('start-example-', '')));
     await expect.poll(picks).toEqual(['portal-frame', 'pratt-truss', 'continuous-beam']);
     await page.getByTestId('ws-space').click();
-    await expect.poll(picks).toEqual(['3d-portal-frame', '3d-space-truss', '3d-nave-industrial']);
+    await expect.poll(picks).toEqual(['3d-portal-frame', '3d-space-truss', 'pro-simple-shed']);
     await page.getByTestId('ws-pro').click();
-    await expect.poll(picks).toEqual(['pro-edificio-7p', 'pro-concrete-wall-storehouse', 'la-bombonera']);
+    await expect.poll(picks).toEqual(BUILD_FEATURES.proPlatesUnified
+      ? ['pro-rc-party-wall', 'pro-concrete-wall-storehouse', 'la-bombonera']
+      : ['pro-concrete-wall-storehouse', 'la-bombonera', 'pro-simple-shed']);
   });
 
   test('every example is a shelf away in every mode: a PRO one turns a Basic tab to PRO, and back', async ({ page }) => {
     await openBasic(page);
-    const tab = page.locator('.tab-bar .tab').first();
+    const tab = page.getByTestId('tab-switcher');
     await page.getByTestId('tb-file').click();
     await page.getByTestId('tb-open-example').click();
     await expect(page.getByTestId('ex-group-pro')).toBeVisible();
     await page.getByTestId('ex-group-pro').click();
-    await page.locator('[data-example="pro-plane-frame-seismic"] .pp-ex').click();
+    await page.locator('[data-example="pro-guyed-tower"] .pp-ex').click();
     const confirm = page.getByTestId('pp-example-confirm');
     if (await confirm.count()) await confirm.getByRole('button').first().click();
     await expect(page).toHaveURL(/\/app\/pro/);
@@ -257,11 +280,9 @@ test.describe('@smoke examples and tutorials', () => {
     await page.getByTestId('ex-group-3d').click();
     await page.getByTestId('example-3d-portal-frame').click();
     await expect(page.getByTestId('example-confirm')).toHaveCount(0);
-    const tabs = page.locator('.tab-bar .tab');
-    await expect(tabs).toHaveCount(2);
-    await expect(tabs.last()).toHaveAttribute('data-mode', '3D');
-    await tabs.first().click();
-    await expect(tabs.first()).toHaveAttribute('data-mode', '2D');
+    await expect.poll(() => tabModes(page)).toEqual(['2D', '3D']);
+    await switchToTab(page, 0);
+    await expect(page.getByTestId('tab-switcher')).toHaveAttribute('data-mode', '2D');
     await expect.poll(() => page.evaluate(() => window.__stabileo.elementIds().length)).toBe(kept);
 
     await page.getByTestId('tb-file').click();
@@ -269,8 +290,8 @@ test.describe('@smoke examples and tutorials', () => {
     await page.getByTestId('ex-group-pro').click();
     await page.locator('[data-testid="pp-gallery"] .pp-ex').first().click();
     await expect(page.getByTestId('pp-example-confirm'), 'a PRO example from a held tab replaces nothing either').toHaveCount(0);
-    await expect(tabs).toHaveCount(3);
-    await expect(tabs.first()).toHaveAttribute('data-mode', '2D');
+    await expect(page.getByTestId('tab-switcher')).toHaveAttribute('data-count', '3');
+    expect((await tabModes(page))[0]).toBe('2D');
   });
 
   test('"Don\'t show at start" is remembered', async ({ page }) => {
@@ -324,14 +345,19 @@ test.describe('@smoke examples and tutorials', () => {
 test.describe('@smoke examples on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test('Project carries the doors a phone has no title bar for', async ({ page }) => {
+  test('the phone File menu carries the doors a phone has no title bar for', async ({ page }) => {
     await openBasic(page);
     await page.getByTestId('hdr-project').click();
-    await page.getByTestId('lib-open-examples').click();
+    await page.getByTestId('phone-file-menu').getByTestId('tb-open-example').click();
     await expect(page.getByTestId('examples-dialog')).toBeVisible();
     await page.getByTestId('pp-gallery-close').click();
-    await page.getByTestId('lib-open-tutorials').click();
+    await page.getByTestId('hdr-project').click();
+    await page.getByTestId('phone-file-menu').getByTestId('tb-tutorials').click();
     await expect(page.getByTestId('tutorials-youtube')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.getByTestId('hdr-project').click();
+    await page.getByTestId('phone-file-menu').getByTestId('fm-project').click();
+    await expect(page.locator('[data-testid="basic-panel"][data-panel="project"]')).toBeVisible();
   });
 });
 
@@ -490,7 +516,7 @@ test.describe('@smoke settings in every mode', () => {
 });
 
 test.describe('@smoke one tab, three modes', () => {
-  const tabs = (page: Page) => page.locator('.tab-bar .tab');
+  const tabs = (page: Page) => page.getByTestId('tab-switcher');
   const members = (page: Page) => page.evaluate(() => window.__stabileo.elementIds().length);
 
   test('a model goes 2D → 3D → Professional and back down unchanged, with no question', async ({ page }) => {
@@ -500,18 +526,18 @@ test.describe('@smoke one tab, three modes', () => {
     const before = await members(page);
 
     await page.getByTestId('ws-space').click();
-    await expect(tabs(page).first()).toHaveAttribute('data-mode', '3D');
+    await expect(tabs(page)).toHaveAttribute('data-mode', '3D');
     await page.getByTestId('ws-pro').click();
     await expect(page).toHaveURL(/\/app\/pro/);
-    await expect(tabs(page).first()).toHaveAttribute('data-mode', 'PRO');
+    await expect(tabs(page)).toHaveAttribute('data-mode', 'PRO');
     expect(await members(page)).toBe(before);
 
     await page.getByTestId('ws-plane').click();
     await expect(page.getByTestId('pro-to-basic')).toHaveCount(0);
     await expect(page).toHaveURL(/\/app\/basic/);
-    await expect(tabs(page).first()).toHaveAttribute('data-mode', '2D');
+    await expect(tabs(page)).toHaveAttribute('data-mode', '2D');
     expect(await members(page)).toBe(before);
-    await expect(tabs(page)).toHaveCount(1);
+    await expect(tabs(page)).toHaveAttribute('data-count', '1');
   });
 
   const shells = (page: Page) => page.evaluate(() => window.__stabileo.shellCount());
@@ -534,13 +560,13 @@ test.describe('@smoke one tab, three modes', () => {
     await expect(dialog.getByTestId('pro-to-basic-simplified')).toContainText(/56/);
     await dialog.getByTestId('pro-to-basic-stay').click();
     await expect(dialog).toHaveCount(0);
-    await expect(tabs(page).first()).toHaveAttribute('data-mode', 'PRO');
+    await expect(tabs(page)).toHaveAttribute('data-mode', 'PRO');
 
     await page.getByTestId('ws-space').click();
     await page.getByTestId('pro-to-basic-view').click();
     await expect(page).toHaveURL(/\/app\/basic/);
-    await expect(tabs(page)).toHaveCount(1);
-    await expect(tabs(page).first()).toHaveAttribute('data-mode', 'PRO → 3D');
+    await expect(tabs(page)).toHaveAttribute('data-count', '1');
+    await expect(tabs(page)).toHaveAttribute('data-mode', 'PRO → 3D');
     await expect(page.getByTestId('view-banner')).toBeVisible();
     expect(await shells(page)).toBe(0);
     expect(await members(page), 'the slab is read as members: joined to the beams under it, or strips of its own').toBeGreaterThanOrEqual(before);
@@ -548,16 +574,16 @@ test.describe('@smoke one tab, three modes', () => {
     await page.getByTestId('ws-plane').click();
     await page.getByTestId('s2d-mode-project').click();
     await page.getByTestId('s2d-apply').click();
-    await expect(tabs(page).first()).toHaveAttribute('data-mode', 'PRO → 2D');
+    await expect(tabs(page)).toHaveAttribute('data-mode', 'PRO → 2D');
     const banner = page.getByTestId('view-banner');
     expect((await banner.boundingBox())!.height, 'the view notice takes at most two rows').toBeLessThan(64);
     await expect(page.getByTestId('view-banner-close'), 'a projection that leaves the slab-only self-weight out keeps its notice').toHaveCount(0);
-    await expect(tabs(page).first()).toHaveAttribute('data-mode', 'PRO → 2D');
+    await expect(tabs(page)).toHaveAttribute('data-mode', 'PRO → 2D');
 
     await page.getByTestId('ws-pro').click();
     await expect(page).toHaveURL(/\/app\/pro/);
-    await expect(tabs(page)).toHaveCount(1);
-    await expect(tabs(page).first()).toHaveAttribute('data-mode', 'PRO');
+    await expect(tabs(page)).toHaveAttribute('data-count', '1');
+    await expect(tabs(page)).toHaveAttribute('data-mode', 'PRO');
     await expect(page.getByTestId('view-banner')).toHaveCount(0);
     expect(await shells(page)).toBe(plates);
     expect(await members(page)).toBe(before);
@@ -577,10 +603,10 @@ test.describe('@smoke one tab, three modes', () => {
     await expect(banner).toHaveCount(0);
 
     await page.getByTestId('ws-pro').click();
-    await expect(tabs(page).first()).toHaveAttribute('data-mode', 'PRO');
+    await expect(tabs(page)).toHaveAttribute('data-mode', 'PRO');
     await page.getByTestId('ws-space').click();
     await page.getByTestId('pro-to-basic-view').click();
-    await expect(tabs(page).first()).toHaveAttribute('data-mode', 'PRO → 3D');
+    await expect(tabs(page)).toHaveAttribute('data-mode', 'PRO → 3D');
     await expect(banner, 'a notice closed on one view comes back on the next').toBeVisible();
   });
 
@@ -589,17 +615,19 @@ test.describe('@smoke one tab, three modes', () => {
     const plates = await shells(page);
     await page.getByTestId('ws-space').click();
     await page.getByTestId('pro-to-basic-view').click();
-    await expect(tabs(page).first()).toHaveAttribute('data-mode', 'PRO → 3D');
+    await expect(tabs(page)).toHaveAttribute('data-mode', 'PRO → 3D');
 
     await page.evaluate(() => window.__stabileoActions.moveNode(window.__stabileo.nodeIds()[0], -1, -1, 0));
     await page.getByTestId('toast-view-to-tab').click();
-    await expect(tabs(page)).toHaveCount(2);
-    await expect(tabs(page).nth(1)).toHaveAttribute('data-mode', '3D');
-    await expect(tabs(page).nth(1).locator('input')).toHaveValue(/PRO → 3D/);
+    await expect(tabs(page)).toHaveAttribute('data-count', '2');
+    expect((await tabModes(page))[1]).toBe('3D');
+    await openTabList(page);
+    await expect(page.getByTestId('tab-switcher-row').nth(1).locator('.mts-row-name')).toHaveText(/PRO → 3D/);
+    await closeTabList(page);
     expect(await page.evaluate(() => window.__stabileo.nodePos(window.__stabileo.nodeIds()[0])!.x)).toBe(-1);
 
-    await tabs(page).nth(0).click();
-    await expect(tabs(page).nth(0)).toHaveAttribute('data-mode', 'PRO');
+    await switchToTab(page, 0);
+    await expect(tabs(page)).toHaveAttribute('data-mode', 'PRO');
     expect(await shells(page)).toBe(plates);
     expect(await page.evaluate(() => window.__stabileo.nodePos(window.__stabileo.nodeIds()[0])!.x)).toBe(0);
   });
@@ -609,13 +637,13 @@ test.describe('@smoke one tab, three modes', () => {
     const before = await members(page);
     await page.getByTestId('ws-space').click();
     await page.getByTestId('pro-to-basic-copy').click();
-    await expect(tabs(page)).toHaveCount(2);
-    await expect(tabs(page).nth(1)).toHaveAttribute('data-mode', '3D');
+    await expect(tabs(page)).toHaveAttribute('data-count', '2');
+    expect((await tabModes(page))[1]).toBe('3D');
     await expect(page).toHaveURL(/\/app\/basic/);
     expect(await members(page)).toBeGreaterThanOrEqual(before);
     expect(await shells(page)).toBe(0);
-    await tabs(page).nth(0).click();
-    await expect(tabs(page).nth(0)).toHaveAttribute('data-mode', 'PRO');
+    await switchToTab(page, 0);
+    await expect(tabs(page)).toHaveAttribute('data-mode', 'PRO');
     await expect(page).toHaveURL(/\/app\/pro/);
   });
 });

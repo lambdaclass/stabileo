@@ -38,3 +38,19 @@ test('@smoke the split view shows the plan of the working level, and its levels 
   await page.getByTestId('view-split').uncheck();
   await expect(split).toHaveCount(0);
 });
+
+test('@smoke the command search finds what is written inside the panels and leads to the panel', async ({ pro: page }) => {
+  await page.getByTestId('pr-search').click();
+  const input = page.getByTestId('palette-input');
+  await input.fill('st');
+  await expect(page.locator('[data-testid^="palette-related-"]'), 'two letters search the names only').toHaveCount(0);
+  await input.fill('stair');
+  const building = page.getByTestId('palette-related-building');
+  await expect(building).toBeVisible();
+  await expect(building).toContainText(/stair/i);
+  await input.fill('second order');
+  await expect(page.getByTestId('palette-related-advanced')).toBeVisible();
+  await page.getByTestId('palette-related-advanced').click();
+  await expect(page.getByTestId('command-palette')).toHaveCount(0);
+  await expect(page.getByTestId('pro-panel-title')).toHaveText(/advanced/i);
+});

@@ -164,6 +164,7 @@ const ko: Translations = {
   "loadPlan.blocked.seismicMass.slopedMember": "표고 {elevation} m에서 지진 하중이 거부되었습니다. 경사 부재에 참여 질량이 있고 끝점 표고를 정하는 바닥 보나 다이어프램이 없습니다.",
   "loadPlan.blocked.seismicDisconnected": "정적 지진 하중을 생성하려면 지진 질량이나 평면 폭에 기여하는 모든 요소가 지점이 하나 이상 있는 단일 연결 구조물에 속해야 합니다.",
   "loadPlan.blocked.concentratedRule": "{occupancy}에는 CIRSOC 101 {article}에 따라 집중 하중 검토가 필요합니다. 가장 불리한 위치는 평가되지 않습니다. 자동 생성이 차단되었습니다. 이러한 작용을 수동으로 모델링하고 검토하세요.",
+  "loadPlan.note.stairTreadCheck": "{occupancy}: CIRSOC 101 {article}의 집중하중은 각 디딤판의 국부 검토이며 구조 해석에는 포함되지 않습니다. 직접 검토하십시오.",
   "loadPlan.blocked.concentratedLive": "{occupancy}에는 CIRSOC 101 §4.4에 따라 {force} kN 집중 활하중 검토가 필요합니다. 가장 불리한 위치와 등분포/집중 하중 대안은 평가되지 않습니다. 자동 생성이 차단되었습니다. 이러한 작용을 수동으로 모델링하고 검토하세요.",
   "loadPlan.blocked.concentratedRoof": "CIRSOC 101 §4.4는 §4.8 지붕 활하중과 별도로 가장 불리한 위치에서의 집중 지붕 작용을 요구합니다. 이러한 검토는 수행되지 않습니다. 자동 생성이 차단되었습니다. 지붕 작용을 수동으로 모델링하고 검토하세요.",
   "account.err.invalid_credentials": "이메일 또는 비밀번호가 올바르지 않습니다.",

@@ -43,10 +43,8 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 820, height: 1180 
     await page.getByTestId('pr-stage-model').click();
     await page.setViewportSize(viewport);
     if (viewport.width < 768) {
-      await page.getByTestId('mobile-panel-toggle').click();
-      const grid = page.getByTestId('pm-grid-toggle');
-      if (await grid.getAttribute('aria-expanded') !== 'true') await grid.click();
-      await expect(grid).toHaveAttribute('aria-expanded', 'true');
+      await page.getByTestId('pmt-stage-model').click();
+      await expect(page.getByTestId('pm-grid-toggle')).toHaveAttribute('aria-expanded', 'true');
       await page.getByTestId('pm-cmd-shells').click();
     } else {
       await page.getByTestId('pr-cmd-shells').click();

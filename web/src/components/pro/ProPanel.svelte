@@ -194,6 +194,9 @@
   onDestroy(leaveSelfWeightRule);
 
 
+  let contentEl: HTMLDivElement | undefined = $state();
+  $effect(() => { if (shell.gridOpen && contentEl) contentEl.scrollTop = 0; });
+
   const shell = createPhoneShell({
     hasModel: () => hasModel,
     solving: () => solving,
@@ -284,7 +287,7 @@
   </header>
 
   <!-- Tab content -->
-  <div class="pro-content">
+  <div class="pro-content" class:grid-up={uiStore.isMobile && shell.gridOpen} bind:this={contentEl}>
     <!-- Above every tab: a failed solve's mechanism is news wherever the user is. -->
     <ProInstabilityReport />
     <!--
@@ -555,6 +558,9 @@
       height: auto;
       min-height: 0;
     }
+
+    /* While the stage's commands are up they are the whole sheet; the open tab stays mounted under them. */
+    .pro-content.grid-up :global(.pm-groups ~ *) { display: none; }
 
     /* Above the rows it holds, and above the grid if that is still open. */
     .pro-content :global(thead) {

@@ -4,29 +4,65 @@
   import { t } from '../lib/i18n';
   let { disposition, children, preserveModel = false }: ComponentProps<typeof UnifiedContainmentBanner> = $props();
   let open = $state(false);
+  let dismissed = $state<string | null>(null);
+  const signature = $derived(disposition.messages.join('\n'));
+  let shown = '';
+  $effect(() => {
+    if (signature !== shown) { shown = signature; open = false; }
+  });
 </script>
 
-{#if disposition.messages.length}
+{#if disposition.messages.length && (disposition.refused || dismissed !== signature)}
   <div class="containment-notice published" class:refused={disposition.refused} class:open role="alert" data-testid="containment-notice">
-    <button class="cn-toggle" aria-expanded={open} onclick={() => (open = !open)} data-testid="containment-toggle">{open ? t('containment.less') : t('containment.more')}</button>
-    {#each disposition.messages as message}<p>{message}</p>{/each}
+    <span class="cn-dot" aria-hidden="true"></span>
+    <div class="cn-msgs">
+      {#each disposition.messages as message}<p>{message}</p>{/each}
+    </div>
+    <button class="cn-toggle" aria-expanded={open} onclick={() => (open = !open)} data-testid="containment-toggle">{open ? t('containment.less') : disposition.messages.length > 1 ? `${t('containment.more')} (${disposition.messages.length})` : t('containment.more')}</button>
+    {#if !disposition.refused}<button class="cn-close" aria-label={t('toast.dismiss')} title={t('toast.dismiss')} onclick={() => (dismissed = signature)} data-testid="containment-dismiss">×</button>{/if}
   </div>
 {/if}
 {#if children && (preserveModel || !disposition.refused)}{@render children()}{/if}
 
 <style>
-  .containment-notice { position: absolute; top: 8px; left: 8px; right: 56px; z-index: 20; pointer-events: none; padding: 8px 12px; border: 2px solid #a65b00; background: #fff4db; color: #513000; font-size: 12px; }
-  .containment-notice.refused { border-color: #b42318; background: #fff0ee; color: #7a1610; }
-  p { margin: 4px 0; }
-  .cn-toggle { display: none; }
+  .containment-notice {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    right: 56px;
+    max-width: 34rem;
+    z-index: 20;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 2px 2px 2px 10px;
+    border: 1px solid var(--st-hair-strong);
+    border-left: 3px solid var(--st-warn);
+    border-radius: 4px;
+    background: var(--st-surface);
+    color: var(--st-text);
+    font-size: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  }
+  .containment-notice.refused { border-left-color: var(--st-danger); }
+  .cn-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--st-warn); }
+  .refused .cn-dot { background: var(--st-danger); }
+  .cn-msgs { flex: 1; min-width: 0; }
+  p { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  p + p { display: none; }
+  .containment-notice.open { align-items: flex-start; padding: 6px 2px 6px 10px; max-height: 60vh; overflow-y: auto; pointer-events: auto; }
+  .open .cn-dot { margin-top: 4px; }
+  .open p { white-space: normal; }
+  .open p + p { display: block; margin-top: 6px; }
+  .cn-toggle { flex: none; pointer-events: auto; cursor: pointer; min-height: 26px; padding: 0 10px; border: 1px solid var(--st-hair-strong); border-radius: 4px; background: transparent; color: inherit; font-size: 12px; }
+  .cn-close { flex: none; pointer-events: auto; cursor: pointer; min-width: 28px; min-height: 26px; padding: 0 6px; border: none; background: transparent; color: var(--st-text-2); font-size: 18px; line-height: 1; }
+  .cn-close:hover { color: var(--st-text); }
+  @media (min-width: 641px) {
+    .containment-notice { top: auto; bottom: 104px; left: 0; right: 0; width: max-content; max-width: min(600px, calc(100% - 24px)); margin: 0 auto; }
+  }
   @media (max-width: 640px) {
-    .containment-notice { display: flex; align-items: center; gap: 8px; padding: 2px 4px 2px 8px; }
-    .containment-notice p { flex: 1; min-width: 0; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .containment-notice p + p { display: none; }
-    .containment-notice.open { display: block; padding: 8px 12px; max-height: 60vh; overflow-y: auto; pointer-events: auto; }
-    .containment-notice.open p { white-space: normal; margin: 4px 0; }
-    .containment-notice.open p + p { display: block; }
-    .cn-toggle { display: block; order: 1; flex: none; pointer-events: auto; min-height: 40px; padding: 0 12px; border: 1px solid currentColor; border-radius: 4px; background: transparent; color: inherit; font-size: 12px; }
-    .containment-notice.open .cn-toggle { float: right; margin: 0 0 4px 8px; }
+    .cn-toggle { min-height: 40px; padding: 0 12px; }
+    .cn-close { min-width: 40px; min-height: 40px; }
   }
 </style>

@@ -310,7 +310,7 @@ it('a clean single solve cannot mask a refused combination in the results table'
   expect(resultsStore.knownIssues3D.refused).toBe(true);
 });
 
-it.each(['2d', '3d'] as const)('known wrong result: #1928 the first published %s table tab shows the complete warning beside the permitted result', async mode => {
+it.each(['2d', '3d'] as const)('the published %s table keeps a permitted result free of the warning, which stays counted under Diagnostics', async mode => {
   uiStore.analysisMode = mode;
   const { default: ResultsTable } = await import('../../../components/tables/ResultsTable.svelte');
   const row = { nodeId: 1, ux: 0.12345, uy: 0, uz: 0, rx: 0, ry: 0, rz: 0 };
@@ -323,10 +323,13 @@ it.each(['2d', '3d'] as const)('known wrong result: #1928 the first published %s
   const cautioned = publish('warning');
   const disposition = mode === '2d' ? resultsStore.knownIssues : resultsStore.knownIssues3D;
   expect(disposition.messages).toHaveLength(1);
-  expect(cautioned).toContain(disposition.messages[0]);
-  expect(cautioned).toContain('role="alert"');
+  expect(cautioned).not.toContain(disposition.messages[0]);
+  expect(cautioned).not.toContain('role="alert"');
+  expect(cautioned).toMatch(/\(1\)<\/button>/);
   expect(cautioned).toContain('123.4500');
-  expect(publish('error')).not.toContain('123.4500');
+  const refused = publish('error');
+  expect(refused).not.toContain('123.4500');
+  expect(refused).toContain('role="alert"');
   const clean = publish();
   expect(clean).toContain('123.4500');
   expect(clean).not.toContain('role="alert"');

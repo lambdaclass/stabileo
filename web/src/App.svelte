@@ -57,13 +57,15 @@
   import { OFFERED_LOCALES } from './lib/i18n/store.svelte';
   import { deleteSelection } from './lib/actions/delete-selection';
   import { overlayWasOpenAtKeydown } from './lib/utils/modal-overlay';
-  import { cameraActions } from './lib/pro/camera-actions';
   import SheetGrab from './components/SheetGrab.svelte';
+  import PhoneFileMenu from './components/shell/PhoneFileMenu.svelte';
+  import PhonePointerButton from './components/shell/PhonePointerButton.svelte';
+  import PhoneViewButton from './components/shell/PhoneViewButton.svelte';
+  import { proPhoneStage } from './lib/pro/phone-stage.svelte';
   import ProVideosOffer from './components/pro/ProVideosOffer.svelte';
   import ProViewer from './components/pro/ProViewer.svelte';
   import StoreyScopeBar from './components/pro/StoreyScopeBar.svelte';
   import ProLinkedLayer from './components/pro/ProLinkedLayer.svelte';
-  import ProSaveStatus from './components/pro/ProSaveStatus.svelte';
   import ContactMenu from './components/ContactMenu.svelte';
   import {
     loadAutosave, clearAutosave,
@@ -317,22 +319,11 @@
     }
   }
 
-  /* ── PRO's phone camera button ─────────────────────────────────────────
-   *
-   * The stage selector that used to live here moved into the sheet, beside the
-   * one that picks a command — two halves of "where am I" belong together, and
-   * a phone bar has better uses for two slots. See `ProPanel.svelte`.
-   */
-  let camMenu = $state(false);
-  let camPickId = $state('fit');
-  const camActions = $derived(cameraActions());
-  /*
-   * Falls back to the first action rather than to whatever `camPickId` held.
-   * The list is built from store state, so an id can stop existing if the set
-   * ever changes; a face that renders `undefined` is worse than one that has
-   * quietly gone back to Zoom-to-fit.
-   */
-  const camPicked = $derived(camActions.find((c) => c.id === camPickId) ?? camActions[0]);
+  const PHONE_STAGES = [
+    { id: 'model', labelKey: 'proRibbon.stageModel', icon: 'element' },
+    { id: 'analyse', labelKey: 'ribbon.tabAnalyse', icon: 'moment' },
+    { id: 'design', labelKey: 'proRibbon.stageDesign', icon: 'section' },
+  ] as const;
 
   $effect(() => {
     const r = fitRequest.pending;
@@ -382,7 +373,7 @@
   import ReproduceDialog from './components/ReproduceDialog.svelte';
   import { mohrPanel, openMohr } from './lib/mohr/panel.svelte';
   import { readAppLink, APP_LINK_KEYS } from './lib/mohr/state';
-  import TabBar from './components/TabBar.svelte';
+  import TabSwitcher from './components/TabSwitcher.svelte';
   import MobileResultsPanel from './components/MobileResultsPanel.svelte';
   import KeyboardShortcuts from './components/KeyboardShortcuts.svelte';
   import { OPEN_PANEL_EVENT } from './lib/tool-keys';
@@ -1747,7 +1738,7 @@
     </div>
     {#if !eduStore.isHandout}
       <span class="separator">|</span>
-      <TabBar />
+      <TabSwitcher />
     {/if}
 
     <!--
@@ -1855,7 +1846,7 @@
         assistant specifically because the two answer the same impulse, "I am
         stuck", one automatically and one with a person on the other end.
       -->
-      {#if uiStore.appMode === 'pro'}{#if !uiStore.compactTabs}<ProSaveStatus />{/if}<ProVideosOffer />{/if}
+      {#if uiStore.appMode === 'pro'}<ProVideosOffer />{/if}
       <ContactMenu />
 
       <!--
@@ -1985,7 +1976,7 @@
     class="app-body"
     class:app-body-pro={uiStore.appMode === 'pro'}
     class:panels-left={shellLayout.panelSide === 'left' && !uiStore.isMobile}
-    class:app-body-bottom-bar={uiStore.isMobile && uiStore.appMode !== 'basico'}
+    class:app-body-bottom-bar={uiStore.isMobile && uiStore.appMode === 'educativo'}
     class:app-body-sheet={uiStore.isMobile
       && ((uiStore.appMode === 'basico' && !!basicPanel)
         || (uiStore.appMode === 'pro' && uiStore.rightDrawerOpen))}
@@ -2024,22 +2015,22 @@
       as the screen at every width and never scrolls.
     -->
     {#if uiStore.appMode === 'pro' && uiStore.isMobile && !uiStore.viewerMode}
-      <!--
-        A positioned wrapper, so the camera menu resolves against THIS bar.
-        ──────────────────────────────────────────────────────────────────
-        `.pmt-menu` is absolute with `left: 4px; right: 4px` and no `top`, so
-        it drops from its static position under the row and takes its width
-        from whichever ancestor is positioned. Without this one that is a
-        distant ancestor, and the menu spans the page instead of the bar —
-        the same way Basic's cluster menu did before `.ribbon` was given a
-        `position`, and just as invisible until someone opens it on a phone.
-
-        This used to say "the stage menu", which the bar carried when the
-        stage selector lived up here. That moved into the sheet's left pill;
-        the camera menu is what needs the wrapper now.
-      -->
       <div class="pmt-wrap">
       <div class="pro-mobile-toolbar">
+        <PhoneFileMenu pro onProject={() => { uiStore.proActiveTab = 'project'; proPhoneStage.settle(); uiStore.rightDrawerOpen = true; }}>
+          {#snippet trigger({ open, toggle, label })}
+            <button
+              class="pmt-btn"
+              class:open={open || (uiStore.rightDrawerOpen && uiStore.proActiveTab === 'project')}
+              onclick={toggle}
+              title={label}
+              aria-label={label}
+              aria-haspopup="menu"
+              aria-expanded={open}
+              data-testid="pmt-file"
+            ><Icon name="bars" size={19} /></button>
+          {/snippet}
+        </PhoneFileMenu>
         <button class="pmt-btn" onclick={() => historyStore.undo()} disabled={!historyStore.canUndo} title={t('toolbar.undo')}
         ><Icon name="undo" size={18} /></button>
         <button class="pmt-btn" onclick={() => historyStore.redo()} disabled={!historyStore.canRedo} title={t('toolbar.redo')}
@@ -2047,22 +2038,19 @@
 
         <span class="pmt-rule" aria-hidden="true"></span>
 
-        <!--
-          Selection arms the pointer AND shows its options in the sheet below,
-          which is where a phone has room for five translated words. On a
-          desktop those chips ride in the bar; here the bar has six slots.
-        -->
-        <button
-          class="pmt-btn pmt-pointer"
-          class:armed={uiStore.currentTool === 'select'}
-          onclick={() => {
-            const on = uiStore.currentTool === 'select';
-            uiStore.currentTool = on ? 'pan' : 'select';
-            if (!on) uiStore.rightDrawerOpen = true;
-          }}
-          title={uiStore.currentTool === 'select' ? t('float.select') : t('float.pan')}
-          data-testid="pmt-pointer"
-        ><Icon name={uiStore.currentTool === 'select' ? 'select' : 'pan'} size={19} /></button>
+        <PhonePointerButton onSelect={() => { proPhoneStage.gridOpen = false; uiStore.rightDrawerOpen = true; }} />
+
+        {#each PHONE_STAGES.filter((st) => st.id !== 'design' || uiStore.designInPro) as st (st.id)}
+          <button
+            class="pmt-btn pmt-stage"
+            class:open={uiStore.rightDrawerOpen && proPhoneStage.shown === st.id}
+            onclick={() => proPhoneStage.press(st.id)}
+            title={t(st.labelKey)}
+            aria-label={t(st.labelKey)}
+            aria-pressed={uiStore.rightDrawerOpen && proPhoneStage.shown === st.id}
+            data-testid="pmt-stage-{st.id}"
+          ><Icon name={st.icon} size={19} /></button>
+        {/each}
 
         <!--
           Calcular cannot ask the panel whether it can solve, because on a
@@ -2085,6 +2073,7 @@
         <button
           class="pmt-btn pmt-solve"
           onclick={async () => {
+            proPhoneStage.settle();
             uiStore.rightDrawerOpen = true;
             // The panel does not exist yet on the first press — it mounts as a
             // result of the line above. `tick()` waits for that, and then the
@@ -2098,93 +2087,9 @@
           data-testid="pmt-solve"
         ><Icon name="solve" size={19} /></button>
 
-        <!--
-          The floating results panel, which had lost its only door.
-          ────────────────────────────────────────────────────────
-          `MobileResultsPanel` says of itself that "PRO mobile has no ribbon,
-          and its own toolbar carries the button that opens this". This bar
-          replaced that toolbar and did not bring the button, so the panel was
-          reachable exactly one way: it opened ITSELF after every solve, on top
-          of the results sheet — the two-panels-arguing arrangement this branch
-          removed from Basic — and once dismissed with its ✕ nothing could
-          bring it back short of solving again.
 
-          Both halves are fixed. The auto-open is gone from all five solve
-          paths, because the sheet already answers a solve by showing Results
-          (`ProPanel.solve()` sets `proActiveTab = 'results'`), so a second
-          surface over it only ever covered the first. And the panel gets its
-          door back rather than being deleted: the deformed animation and its
-          speed live nowhere else in PRO, not even on the desktop, so dropping
-          it would have removed a control instead of fixing a bug.
-        -->
-        <button
-          class="pmt-btn"
-          class:active={uiStore.mobileResultsPanelOpen}
-          onclick={() => (uiStore.mobileResultsPanelOpen = !uiStore.mobileResultsPanelOpen)}
-          disabled={!resultsStore.results && !resultsStore.results3D}
-          title={t('mobile.results')}
-          aria-pressed={uiStore.mobileResultsPanelOpen}
-          data-testid="pmt-results"
-        ><!-- `data`, which is what PRO's own Results command carries in
-             `lib/pro/stages.ts` — one concept, one glyph. There is no
-             `results` icon, and inventing one here would have given the same
-             idea two faces on one screen. -->
-          <Icon name="data" size={19} /></button>
-
-        <!--
-          The camera stack, as one split button.
-          ──────────────────────────────────────
-          The face is whichever view control you used last — Zoom-to-fit until
-          you choose otherwise — and the caret opens the rest, each with its
-          name, because ⊤ and ⊡ and ⊟ are not self-explanatory at 11 px. The
-          nine buttons that used to run down the right edge of the model are
-          gone from it; see `lib/pro/camera-actions.ts`.
-        -->
-        <div class="pmt-split">
-          <button
-            class="pmt-btn pmt-cam"
-            onclick={() => camPicked.run()}
-            class:armed={camPicked.active?.() ?? false}
-            title={t(camPicked.labelKey)}
-            data-testid="pmt-camera"
-          >
-            {#if camPicked.icon}
-              <Icon name={camPicked.icon} size={19} />
-            {:else}
-              <span class="pmt-cam-glyph">{camPicked.glyph}</span>
-            {/if}
-          </button>
-          <button
-            class="pmt-cam-more"
-            class:open={camMenu}
-            onclick={() => camMenu = !camMenu}
-            aria-expanded={camMenu}
-            aria-label={t('viewport3d.zoomToFit')}
-            data-testid="pmt-camera-more"
-          ><span class="pmt-caret" aria-hidden="true"></span></button>
-        </div>
+        <PhoneViewButton space />
       </div>
-
-      {#if camMenu}
-        <!-- svelte-ignore a11y_no_static_element_interactions -->
-        <!-- svelte-ignore a11y_click_events_have_key_events -->
-        <div class="pmt-backdrop" onclick={() => camMenu = false}></div>
-        <div class="pmt-menu" data-testid="pmt-camera-menu">
-          {#each camActions as ca (ca.id)}
-            <button
-              class="pmt-menu-item pmt-cam-item"
-              class:active={ca.active?.() ?? false}
-              data-testid="pmt-cam-{ca.id}"
-              onclick={() => { camPickId = ca.id; ca.run(); camMenu = false; }}
-            >
-              <span class="pmt-cam-item-icon">
-                {#if ca.icon}<Icon name={ca.icon} size={17} />{:else}{ca.glyph}{/if}
-              </span>
-              <span>{t(ca.labelKey)}</span>
-            </button>
-          {/each}
-        </div>
-      {/if}
       </div>
     {/if}
 
@@ -2223,7 +2128,7 @@
         {#if uiStore.appMode === 'pro' && !uiStore.viewerMode}<ProDrawBar />{/if}
         {#if uiStore.appMode === 'basico' && !uiStore.isMobile && !uiStore.viewerMode}<ToolOptionsBar />{/if}
         {#if (uiStore.appMode === 'pro' || uiStore.appMode === 'basico') && !uiStore.viewerMode && !uiStore.embedMode && !eduStore.isHandout && !(deskDocked && deskUi.open)}
-          <StartCard mode={uiStore.appMode === 'pro' ? 'pro' : 'basico'} />
+          <StartCard mode={uiStore.appMode === 'pro' ? 'pro' : 'basico'} onShow={() => { if (uiStore.isMobile) { basicPanel = null; uiStore.rightDrawerOpen = false; } }} />
         {/if}
         {#if uiStore.appMode === 'pro'}{#if !uiStore.viewerMode}<StoreyScopeBar />{/if}<ProLinkedLayer />{/if}
         <!-- Instruction for the armed-but-unanswered stress mode. Inside the
@@ -2542,12 +2447,12 @@
   {/if}
 
   <!--
-    Mobile bottom bar — PRO and Education only, for the same reason.
+    Mobile bottom bar — Education only. PRO opens its sheet from the stage buttons in its bar, as Basic does from its ribbon.
     Basic's two buttons opened the two drawers above. With the ribbon carrying
     every command, a bar whose whole job was to reveal a different set of them
     is 60 px of screen bought back for the model.
   -->
-  {#if uiStore.isMobile && uiStore.appMode !== 'basico'}
+  {#if uiStore.isMobile && uiStore.appMode === 'educativo'}
     <nav class="mobile-bottom-bar">
       <!--
         A drawn icon, like everything else in this shell.
@@ -2563,10 +2468,10 @@
         class="mobile-bar-btn"
         class:active={uiStore.rightDrawerOpen}
         onclick={() => uiStore.rightDrawerOpen = !uiStore.rightDrawerOpen}
-        title={uiStore.appMode === 'pro' ? 'PRO' : t('app.properties')}
-        aria-label={uiStore.appMode === 'pro' ? 'PRO' : t('app.properties')}
+        title={t('app.properties')}
+        aria-label={t('app.properties')}
         data-testid="mobile-panel-toggle"
-      ><Icon name={uiStore.appMode === 'pro' ? 'data' : 'settings'} size={20} /></button>
+      ><Icon name="settings" size={20} /></button>
     </nav>
   {/if}
 </div>
@@ -3133,47 +3038,6 @@
     cursor: pointer;
   }
   .vb-close:hover { background: var(--st-surface-3); color: var(--st-text); }
-  @media (min-width: 641px) {
-    .viewport-container :global(.containment-notice.published) {
-      top: auto;
-      bottom: 104px;
-      left: 0;
-      right: 0;
-      width: max-content;
-      max-width: min(760px, calc(100% - 24px));
-      margin: 0 auto;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 4px 4px 4px 12px;
-      border: 1px solid var(--st-hair-strong);
-      border-radius: 10px;
-      background: color-mix(in srgb, var(--st-surface) 94%, transparent);
-      box-shadow: inset 3px 0 0 var(--st-warn), 0 8px 24px -10px rgba(0, 0, 0, 0.6);
-      color: var(--st-text-2);
-      font-size: 0.72rem;
-      pointer-events: auto;
-    }
-    .viewport-container :global(.containment-notice.published.refused) { box-shadow: inset 3px 0 0 var(--st-danger, #e5484d), 0 8px 24px -10px rgba(0, 0, 0, 0.6); color: var(--st-text); }
-    .viewport-container :global(.containment-notice.published p) { flex: 1; min-width: 0; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .viewport-container :global(.containment-notice.published p + p) { display: none; }
-    .viewport-container :global(.containment-notice.published .cn-toggle) {
-      display: block;
-      order: 1;
-      flex: none;
-      padding: 2px 8px;
-      border: 1px solid var(--st-hair-strong);
-      border-radius: var(--st-radius);
-      background: var(--st-surface-2);
-      color: var(--st-text);
-      font: inherit;
-      cursor: pointer;
-    }
-    .viewport-container :global(.containment-notice.published.open) { display: block; max-height: 40vh; overflow-y: auto; padding: 8px 12px; }
-    .viewport-container :global(.containment-notice.published.open p) { white-space: normal; margin: 4px 0; }
-    .viewport-container :global(.containment-notice.published.open p + p) { display: block; }
-    .viewport-container :global(.containment-notice.published.open .cn-toggle) { float: right; margin: 0 0 4px 8px; }
-  }
   /* The positioned ancestor the panel measures `top: 100%` from. Without it the panel lands
      one whole app-body below the window — see the note beside the button. */
 
@@ -3346,6 +3210,7 @@
     align-items: center;
     gap: 0.5rem;
     flex-shrink: 0;
+    margin-left: auto;
   }
 
   .btn {
@@ -4048,19 +3913,17 @@
   .pmt-wrap { position: relative; flex: none; }
 
   /* ── PRO's phone bar ─────────────────────────────────────────────────
-     Same slot rules as Basic's row: every control is `flex: 1 1 0`, so seven
-     slots divide exactly the width there is and nothing scrolls or is cut. The
-     old bar was fixed 36×34 buttons with `flex-wrap`, which meant the select
-     modes pushed it onto a second line and the whole thing was under the 44 px
-     target besides.
+     Drawn like Basic's ribbon row: bare icons, `flex: 1 1 0` so every slot
+     divides the width there is and nothing scrolls. A stage button lit in the
+     accent means its commands are what the sheet below is showing.
      ────────────────────────────────────────────────────────────────── */
   .pro-mobile-toolbar {
     display: flex;
     align-items: stretch;
-    gap: 3px;
-    padding: 3px 4px;
-    background: var(--st-surface-2);
-    border-bottom: 1px solid var(--st-hair-strong);
+    gap: 1px;
+    padding: 2px 2px;
+    background: var(--st-surface);
+    border-bottom: 1px solid var(--st-hair);
     flex-shrink: 0;
   }
   .pmt-btn {
@@ -4070,39 +3933,20 @@
     display: flex; align-items: center; justify-content: center;
     font-size: 1rem;
     color: var(--st-text-2);
-    background: var(--st-surface-2);
-    border: 1px solid var(--st-hair);
+    background: none;
+    border: 1px solid transparent;
     border-radius: var(--st-radius);
     cursor: pointer;
+    touch-action: manipulation;
   }
-  .pmt-btn:hover { color: var(--st-text); }
+  .pmt-btn:hover:not(:disabled) { color: var(--st-text); background: var(--st-surface-2); }
   .pmt-btn:disabled { opacity: 0.34; cursor: default; }
-  /*
-     `active` means "this is open"; `armed` means "this is the mode you are in".
-     ─────────────────────────────────────────────────────────────────────────
-     One control in the row carries `active` — the results button, lit while
-     its panel is up — and one carries `armed`: the pointer, and the camera
-     face when the view it names is the current one. Two words because they
-     are two claims, and a reader who sees both lit is not looking at a
-     contradiction.
-
-     This used to say Project and the stage were the only two that could carry
-     it. Both left the bar for the sheet; the rule outlived the controls it
-     described.
-  */
-  .pmt-btn.active {
+  .pmt-btn.open {
     background: var(--st-selected-bg);
-    border-color: var(--st-accent);
+    border-color: color-mix(in srgb, var(--st-accent) 45%, transparent);
     color: var(--st-accent);
   }
-
-  /*
-     Armed and open are NOT that. A pointer mode and an open menu are states of
-     the control itself, so they are drawn as a filled key — no accent, nothing
-     that could be mistaken for a second selection.
-  */
-  .pmt-btn.armed,
-  .pmt-btn.open {
+  .pmt-btn.armed {
     background: var(--st-surface-3);
     color: var(--st-text);
   }
@@ -4121,120 +3965,6 @@
     background: var(--st-hair);
     margin: 0 2px;
   }
-
-  /*
-     The camera split button: a face and a caret, sharing one slot's worth of
-     border so it reads as one control rather than two crowded ones.
-  */
-  .pmt-split {
-    flex: 1 1 0;
-    min-width: 0;
-    display: flex;
-    align-items: stretch;
-    gap: 0;
-  }
-  .pmt-split .pmt-cam {
-    flex: 1 1 0;
-    border-top-right-radius: 0;
-    border-bottom-right-radius: 0;
-    border-right: none;
-  }
-  .pmt-cam-glyph { font-size: 0.95rem; line-height: 1; }
-
-  .pmt-cam-more {
-    flex: none;
-    width: 20px;
-    min-height: 44px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--st-surface-2);
-    border: 1px solid var(--st-hair);
-    border-top-left-radius: 0;
-    border-bottom-left-radius: 0;
-    border-radius: 0 var(--st-radius) var(--st-radius) 0;
-    color: var(--st-text-2);
-    cursor: pointer;
-  }
-  .pmt-cam-more.open { background: var(--st-surface-3); color: var(--st-text); }
-
-  .pmt-caret {
-    flex: none;
-    width: 0; height: 0;
-    border-left: 3.5px solid transparent;
-    border-right: 3.5px solid transparent;
-    border-top: 4px solid currentColor;
-    opacity: 0.75;
-  }
-
-  /* Icon and name on one row: ⊤ and ⊡ and ⊟ do not explain themselves. */
-  .pmt-cam-item {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    text-transform: none;
-    letter-spacing: 0.02em;
-    font-family: var(--st-sans);
-    font-size: 0.8rem;
-  }
-  .pmt-cam-item-icon {
-    flex: none;
-    width: 22px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--st-text);
-  }
-
-  /* Same pattern as the Basic ribbon's cluster menu, including the backdrop:
-     without it the tap that dismisses the menu lands on the model behind it. */
-  .pmt-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 70;
-    background: transparent;
-  }
-  .pmt-menu {
-    position: absolute;
-    z-index: 71;
-    left: 4px;
-    right: 4px;
-    background: var(--st-surface);
-    border: 1px solid var(--st-hair-strong);
-    border-top: none;
-    border-radius: 0 0 8px 8px;
-    box-shadow: 0 10px 22px -8px rgba(0, 0, 0, 0.55);
-    padding: 5px;
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-  }
-  .pmt-menu-item {
-    min-height: 44px;
-    padding: 0 12px;
-    text-align: left;
-    background: var(--st-surface-2);
-    border: 1px solid var(--st-hair);
-    border-radius: var(--st-radius);
-    color: var(--st-text-2);
-    font-family: var(--st-mono);
-    font-size: 0.68rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    cursor: pointer;
-  }
-  .pmt-menu-item.active {
-    background: var(--st-selected-bg);
-    border-color: var(--st-accent);
-    color: var(--st-text);
-  }
-  /*
-     What was here: a second `.pmt-btn.active`, `.pmt-undo`, `.pmt-results` and
-     a duplicate `.pmt-sel`, all for the old fixed-size bar. They described
-     classes the markup no longer uses, and the `.pmt-sel` copy sat AFTER the
-     new one and quietly won — a 36 px chip painted as a 25 px one, which is
-     exactly the kind of cascade collision two rules for one class produce.
-  */
 
   /* ─── Mobile mode selector ─── */
   .mode-select-mobile {
@@ -4333,7 +4063,11 @@
     .drawer-right.drawer-shared {
       display: flex;
       flex-direction: column;
+      --st-sheet-bottom: 0px;
     }
+    .drawer-shared .drawer-sheet-top { height: 14px; }
+    .drawer-shared .drawer-sheet-top :global(.grab) { height: 14px; }
+    .drawer-shared .drawer-sheet-close { top: 14px; transform: none; z-index: 1; }
 
     /*
        The panel takes the sheet's height, and no more than it.
