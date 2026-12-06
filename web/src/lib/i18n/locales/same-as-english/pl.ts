@@ -294,6 +294,8 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "plan.det.w.bars",
   "plan.detail.lapLength",
   "plan.found.size",
+  "planDraw.key.beam",
+  "planDraw.snapGroup.model",
   "plates.element",
   "plates.min",
   "pointMasses.izz",
