@@ -15312,6 +15312,7 @@ const ja: Translations = {
   'landing.mapLoading': "地図を読み込み中…",
   'landing.mapUnavailable': "現在、地図は表示できません。数分後に、もう一度お試しください。",
   'landing.footStaad': "STAAD.Pro の代替",
+  'landing.footCoverage': "言語と規準",
   'design.error.runSuperseded': 'この設計の実行が一時停止している間に別の設計の実行またはモデルの変更があったため、レポートなしで停止しました。もう一度実行してください。',
   'pro.deflBasisRefused': "たわみは検証されていません（{names}）：{reason}",
   'verdict.project.held.deflectionUnverified': "{n} 件はたわみが未検証",
