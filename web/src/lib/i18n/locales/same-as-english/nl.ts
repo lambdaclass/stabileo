@@ -680,4 +680,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "wind.other.case",
   "writeLoad.sameAsI",
   "xls.col.supportType",
+  'admin.ads.kpi.ctr',
+  'admin.ads.kpi.cpc',
 ];

@@ -391,4 +391,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'admin.ads.spend.src.import',
   'admin.ads.spend.src.meta_api',
   'admin.metrics.group.output',
+  'admin.ads.kpi.ctr',
+  'admin.ads.kpi.cpc',
 ];

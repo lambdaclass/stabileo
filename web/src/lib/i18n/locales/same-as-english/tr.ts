@@ -416,4 +416,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'rcSheets.cut.unplanned',
   'admin.ads.spend.src.meta_api',
   'admin.ads.spend.src.import',
+  'admin.ads.kpi.ctr',
+  'admin.ads.kpi.cpc',
 ];

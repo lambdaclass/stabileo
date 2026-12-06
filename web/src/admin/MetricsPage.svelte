@@ -7,7 +7,9 @@
   import { adminDay, countryName } from './format';
   import { t, tp, i18n } from '../lib/i18n';
   import { adminApi, type Count, type Segment, type UsageBreakdown } from '../lib/api/admin';
-  import { acquisition } from './admin-marketing.svelte';
+  import { acquisition, lifecycle } from './admin-marketing.svelte';
+  import { activeDefinition } from './active-definition.svelte';
+  import AccountsChart from './AccountsChart.svelte';
   import { adminAuth } from './admin-auth.svelte';
   import AcquisitionPanel from './ads/AcquisitionPanel.svelte';
   import { adminSettings } from './admin-settings.svelte';
@@ -16,8 +18,6 @@
   import InstitutionPicker from './InstitutionPicker.svelte';
 
   const SEGMENTS: Segment[] = ['basic-2d', 'basic-3d', 'pro', 'edu'];
-  const DAY_MS = 86_400_000;
-  const WEEKLY_AFTER = 120;
 
   const USE_GROUPS: { key: string; panels: { kind: UsageBreakdown; help?: string }[] }[] = [
     { key: 'model', panels: [{ kind: 'tools' }, { kind: 'examples', help: 'admin.metrics.examplesHelp' }] },
@@ -33,12 +33,18 @@
     if (!adminSettings.settings) void adminSettings.load();
     void adminMetrics.load();
     void acquisition.load(acquisitionPeriod(adminMetrics.period));
+    loadLifecycle();
     void adminAuth.call(() => adminApi.institutionOptions()).then((list) => (institutions = list)).catch(() => {});
   });
+
+  function loadLifecycle() {
+    void lifecycle.load(acquisitionPeriod(adminMetrics.period), activeDefinition.params, adminMetrics.institution);
+  }
 
   function setPeriod(p: MetricsPeriod) {
     void adminMetrics.load({ period: p });
     void acquisition.load(acquisitionPeriod(p));
+    loadLifecycle();
   }
 
   function setSegment(value: string) {
@@ -47,6 +53,7 @@
 
   function setInstitution(value: string | null) {
     void adminMetrics.load({ institution: value || null });
+    loadLifecycle();
   }
 
   const s = $derived(adminMetrics.summary);
@@ -55,29 +62,11 @@
     return adminMetrics.period.kind === 'range' ? adminMetrics.period.to : adminDay(Date.parse(until) - 1);
   }
 
-  const chart = $derived.by(() => {
-    if (!s) return { buckets: [], weekly: false };
-    const byDay = new Map(s.visitors.daily.map((d) => [d.day.slice(0, 10), d]));
+  const visits = $derived.by(() => {
+    if (!s) return null;
     const first = s.since ? adminDay(s.since) : (s.visitors.daily[0]?.day.slice(0, 10) ?? adminDay());
-    const last = s.until ? lastDay(s.until) : adminDay();
-    const start = Date.parse(`${first}T00:00:00Z`);
-    const n = Math.max(1, Math.round((Date.parse(`${last}T00:00:00Z`) - start) / DAY_MS) + 1);
-    const all = Array.from({ length: n }, (_, i) => {
-      const day = new Date(start + i * DAY_MS).toISOString().slice(0, 10);
-      const d = byDay.get(day);
-      return { day, visits: d?.visits ?? 0, solving: d?.solving ?? 0 };
-    });
-    if (all.length <= WEEKLY_AFTER) return { buckets: all, weekly: false };
-    const weeks: typeof all = [];
-    for (let i = 0; i < all.length; i += 7) {
-      const chunk = all.slice(i, i + 7);
-      weeks.push({ day: chunk[0].day, visits: chunk.reduce((a, d) => a + d.visits, 0), solving: chunk.reduce((a, d) => a + d.solving, 0) });
-    }
-    return { buckets: weeks, weekly: true };
+    return { first, last: s.until ? lastDay(s.until) : adminDay(), daily: s.visitors.daily, total: s.visitors.visits };
   });
-  const days = $derived(chart.buckets);
-  const weekly = $derived(chart.weekly);
-  const peak = $derived(Math.max(1, ...days.map((d) => d.visits)));
 
   function pct(part: number, whole: number): string {
     return whole > 0 ? `${Math.round((part / whole) * 100)} %` : '—';
@@ -130,6 +119,9 @@
     {#if s}<p class="ins-scope" data-testid="admin-metrics-scope">{scope}</p>{/if}
   </div>
 
+  {#if lifecycle.error}<div class="ins-banner" role="alert">{adminErrorText(lifecycle.error)}</div>{/if}
+  <AccountsChart data={lifecycle.data} {visits} busy={lifecycle.loading} ondefinition={loadLifecycle} />
+
   <UsageOffNotice />
 
   {#if adminMetrics.error}
@@ -149,27 +141,6 @@
         {@render card(s.visitors.visits_with_solve, t('admin.metrics.solving'), tp('admin.metrics.solvingHelp', { pct: pct(s.visitors.visits_with_solve, s.visitors.visits) }), 'metric-solving')}
         {@render card(s.visitors.solves, t('admin.metrics.solves'), t('admin.metrics.solvesHelp'), 'metric-solves')}
         {@render card(s.visitors.browsers, t('admin.metrics.browsers'), t('admin.metrics.browsersHelp'), 'metric-browsers')}
-      </div>
-
-      <div class="ins-panel">
-        <h2>{weekly ? t('admin.metrics.weekly') : t('admin.metrics.daily')}</h2>
-        <p class="ins-panel-help">{t('admin.metrics.dailyHelp')}</p>
-        <div class="chart" data-testid="metric-chart">
-          <span class="chart-peak">{peak}</span>
-          <div class="chart-cols">
-            {#each days as d (d.day)}
-              <div class="chart-col" title={tp('admin.metrics.dayTip', { day: shortDay(d.day), visits: d.visits, solving: d.solving })}>
-                <span class="bar all" style={`height:${(d.visits / peak) * 100}%`}></span>
-                <span class="bar solve" style={`height:${(d.solving / peak) * 100}%`}></span>
-              </div>
-            {/each}
-          </div>
-        </div>
-        <div class="ins-legend">
-          <span><span class="sw all"></span>{t('admin.metrics.visits')}</span>
-          <span><span class="sw solve"></span>{t('admin.metrics.solving')}</span>
-          {#if days.length}<span class="range">{shortDay(days[0].day)} – {shortDay(days[days.length - 1].day)}</span>{/if}
-        </div>
       </div>
 
       <div class="ins-section-head">
@@ -414,18 +385,6 @@
 
   .ins-card-help { font-size: 0.68rem; line-height: 1.4; color: var(--st-text-3, var(--st-text-2)); }
   .ins-panel-help { margin: -6px 0 10px; font-size: 0.7rem; line-height: 1.4; color: var(--st-text-2); }
-  .chart { display: grid; grid-template-columns: auto 1fr; gap: 6px; height: 150px; }
-  .chart-peak { font-family: var(--st-mono); font-size: 0.66rem; color: var(--st-text-2); align-self: start; }
-  .chart-cols { display: flex; align-items: flex-end; gap: 2px; border-bottom: 1px solid var(--st-hair-strong); border-left: 1px solid var(--st-hair-strong); padding-left: 2px; }
-  .chart-col { position: relative; flex: 1; height: 100%; min-width: 0; }
-  .chart-col:hover { background: var(--st-surface-2); }
-  .bar { position: absolute; left: 12%; right: 12%; bottom: 0; border-radius: 2px 2px 0 0; }
-  .bar.all { background: color-mix(in srgb, var(--st-accent) 30%, var(--st-surface-3)); }
-  .bar.solve { background: var(--st-accent); left: 30%; right: 30%; }
-  .sw { display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 2px; vertical-align: -1px; }
-  .sw.all { background: color-mix(in srgb, var(--st-accent) 30%, var(--st-surface-3)); }
-  .sw.solve { background: var(--st-accent); }
-  .range { margin-left: auto; font-family: var(--st-mono); }
   .funnel { margin: 0 0 10px; font-size: 0.82rem; color: var(--st-text); }
   .funnel strong { font-family: var(--st-display); font-size: 1.1rem; }
   .ins-link { margin-top: 10px; padding: 0; background: none; border: none; color: var(--st-interactive, var(--st-accent)); font: inherit; font-size: 0.74rem; cursor: pointer; text-decoration: underline; }
