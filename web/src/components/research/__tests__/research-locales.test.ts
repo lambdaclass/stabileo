@@ -1,7 +1,6 @@
 import { buildFeatures } from '../../../../config/public-features.mjs';
 import { expect, it } from 'vitest';
-import { EXPERIMENTS } from '../experiments';
-import { RESEARCH_GALLERY, researchLocales, supportsResearchRoute } from '../locales';
+import { RESEARCH_GALLERY, RESEARCH_PAPER_PATHS, researchLocales, supportsResearchRoute } from '../locales';
 import { STRINGS } from '../i18n';
 import { galleryStrings } from '../gallery-i18n';
 import { stabileoResearchStrings } from '../stabileo-research-i18n';
@@ -27,6 +26,9 @@ import { shauerLocales } from '../shauer2025/locales';
 import { pastranaLocales } from '../pastrana2026/locales';
 import { strings as shell } from '../shell1985/i18n';
 import { translations as shellArticle } from '../shell1985/article';
+import { STABILEO_PAPER_CONTENT } from '../stabileo-papers/papers';
+import { paperUi } from '../stabileo-papers/ui';
+import { stabileoPaperPathOf } from '../../../lib/research/stabileo-paper-pages';
 
 const ALL = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru'];
 const defined = (...dictionaries: object[]) => {
@@ -62,10 +64,11 @@ const DICTIONARIES: Record<string, object[]> = {
   '/research/benchmarks/riks-crisfield': [riks],
   '/research/fracture/shauer-2025': [either(STRINGS, shauerLocales)],
   '/research/benchmarks/shell-obstacle-course': [shell, shellArticle],
+  ...Object.fromEntries(STABILEO_PAPER_CONTENT.map((p) => [stabileoPaperPathOf(p.paperId)!, [paperUi, p.copy, stabileoResearchStrings]])),
 };
 
 it('covers the gallery and every paper page', () => {
-  expect(Object.keys(DICTIONARIES).sort()).toEqual([RESEARCH_GALLERY, ...EXPERIMENTS.map((e) => e.path)].sort());
+  expect(Object.keys(DICTIONARIES).sort()).toEqual([RESEARCH_GALLERY, ...RESEARCH_PAPER_PATHS].sort());
 });
 
 it.each(Object.entries(DICTIONARIES))('publishes %s exactly in the languages its own dictionaries define', (path, dictionaries) => {

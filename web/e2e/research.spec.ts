@@ -2,6 +2,7 @@ import { BUILD_PUBLIC_LOCALES } from './build-locales';
 import { test, expect } from '@playwright/test';
 import { pickLanguage } from './fixtures';
 import { EXPERIMENTS } from '../src/components/research/experiments';
+import { STABILEO_PAPER_PAGES } from '../src/lib/research/stabileo-paper-pages';
 import catalog from '../../research/papers.json' with { type: 'json' };
 import type { StabileoTestActions, StabileoTestHooks } from '../src/lib/utils/e2e-hooks';
 
@@ -91,9 +92,23 @@ test.describe('@smoke research', () => {
       await expect(own.locator(`a[href="https://doi.org/${paper.doi}"]`)).toHaveCount(1);
       await expect(page.locator(`.rs-g-list a[href="https://doi.org/${paper.doi}"]`)).toHaveCount(0);
     }
-    await expect(cards.locator('.rs-g-status', { hasText: 'Proposed' })).toHaveCount(19);
+    const badges = cards.locator('.rs-g-status');
+    await expect(badges).toHaveCount(19);
+    await expect(badges.filter({ hasText: 'Proposed' })).toHaveCount(0);
+    await expect(badges.filter({ hasText: /^Open preprint · Lean 4 proofs$/ })).toHaveCount(14);
+    await expect(badges.filter({ hasText: /^Open preprint$/ })).toHaveCount(4);
+    await expect(badges.filter({ hasText: /^Working preprint$/ })).toHaveCount(1);
+    await expect(cards.filter({ has: page.locator('.rs-g-own-no', { hasText: /^18$/ }) }).locator('.rs-g-status')).toHaveText('Working preprint');
+    await expect(own.getByRole('link', { name: 'Overview of the 19 papers on the blog →', exact: true })).toHaveAttribute('href', '/en/blog/nineteen-papers-verified-structural-engineering/');
+    await expect(own.locator('a.rs-g-own-page')).toHaveCount(STABILEO_PAPER_PAGES.length);
+    for (const [number, slug] of STABILEO_PAPER_PAGES) {
+      const card = cards.filter({ has: page.locator('.rs-g-own-no', { hasText: new RegExp(`^${number}$`) }) });
+      const href = `/en/research/papers/${slug}/`;
+      await expect(card.locator('h3 a')).toHaveAttribute('href', href);
+      await expect(card.getByRole('link', { name: 'Read the plain-language summary →', exact: true })).toHaveAttribute('href', href);
+    }
     const links = cards.locator('.rs-g-own-links a');
-    await expect(links).toHaveCount(38);
+    await expect(links).toHaveCount(38 + STABILEO_PAPER_PAGES.length);
     for (const viewport of [{ width: 1280, height: 900 }, { width: 360, height: 740 }]) {
       await page.setViewportSize(viewport);
       const small = await links.evaluateAll((all) => all.map((a) => a.getBoundingClientRect()).filter((box) => box.width < 44 || box.height < 44).length);

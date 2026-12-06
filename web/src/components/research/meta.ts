@@ -7,6 +7,7 @@ import { publicUrl } from '../../lib/i18n/public-routes';
 import { publishedLocale, publishedLocales } from '../../lib/i18n/published';
 import { ORGANIZATION_ID, PUBLISHER } from '../../lib/page-meta';
 import type { PublicLocale } from '../../lib/i18n/store.svelte';
+import { stabileoPaperPathOf } from '../../lib/research/stabileo-paper-pages';
 
 type Labels = { research: string; researchTitle: string };
 
@@ -46,9 +47,8 @@ export function paperTitle(name: string, paperId: string, locale: PublicLocale):
 
 /** Head metadata for one paper page: the title names the original work, and the graph cites it by DOI. */
 export function paperMeta(head: { paperId: string; name: string; lead: string }, locale: PublicLocale, labels: Labels) {
-  const experiment = EXPERIMENTS.find((e) => e.paperId === head.paperId);
-  if (!experiment) throw new Error(`research meta: ${head.paperId} has no experiment page`);
-  const path = experiment.path;
+  const path = EXPERIMENTS.find((e) => e.paperId === head.paperId)?.path ?? stabileoPaperPathOf(head.paperId);
+  if (!path) throw new Error(`research meta: ${head.paperId} has no page`);
   const own = publishedLocale(path, locale);
   const url = publicUrl(path, own);
   const p = paper(head.paperId);

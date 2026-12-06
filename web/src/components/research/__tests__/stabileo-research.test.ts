@@ -3,7 +3,9 @@ import { render } from 'svelte/server';
 import catalog from '../../../../../research/papers.json';
 import Gallery from '../Gallery.svelte';
 import { EXPERIMENTS } from '../experiments';
-import { STABILEO_PAPERS, TRACKS, archiveUrl, inTrack, paperNumber, partitionCatalogue } from '../stabileo-research';
+import { STABILEO_PAPERS, TRACKS, archiveUrl, inTrack, paperNumber, partitionCatalogue, preprintBadge } from '../stabileo-research';
+import { stabileoPaperPathOf } from '../../../lib/research/stabileo-paper-pages';
+import { publishedLocale } from '../../../lib/i18n/published';
 import { stabileoResearchIn, stabileoResearchStrings, type StabileoResearchStrings } from '../stabileo-research-i18n';
 import { summaryEntryIn } from '../catalogue-summaries';
 import { STATUS_NAMES } from '../i18n';
@@ -33,6 +35,15 @@ it('splits the catalogue into the 19 Stabileo papers, numbered 01 to 19, and the
   expect(externalCatalogue.some((p) => p.id.startsWith('carrone-'))).toBe(false);
   expect(stabileoPapers.length + externalCatalogue.length + live.size).toBe(catalog.papers.length);
   expect(stabileoPapers.every((p) => !live.has(p.id) && p.status === 'proposed')).toBe(true);
+});
+
+it('badges each paper as the preprint it is: a working preprint for 18, Lean 4 only where the paper has its own library', () => {
+  const { stabileoPapers } = partitionCatalogue(catalogue);
+  const badges = Object.fromEntries(stabileoPapers.map((p) => [STABILEO_PAPERS[p.id].n, preprintBadge(p)]));
+  expect(badges[18]).toBe('workingPreprint');
+  for (const n of [2, 3, 4, 5]) expect(badges[n], String(n)).toBe('preprint');
+  for (const n of [1, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19]) expect(badges[n], String(n)).toBe('preprintLean');
+  expect(stabileoPapers.every((p) => p.status === 'proposed')).toBe(true);
 });
 
 it('filters the Stabileo papers by track: 19, then 10, then 9, then 19 again', () => {
@@ -81,6 +92,9 @@ it('renders the Stabileo section between Run it and the catalogue, with honest s
     expect(section).toContain('href="https://doi.org/10.5281/zenodo.24876554"');
     expect(section).toContain('href="https://github.com/lambdaclass/stabileo/tree/main/research/papers"');
     expect(section).toContain('role="group"');
+    const overview = '/blog/nineteen-papers-verified-structural-engineering';
+    expect(section).toContain(`href="/${publishedLocale(overview, locale)}${overview}/"`);
+    expect(section).toContain(`${escape(o.overview)} →`);
     expect(section).toMatch(/\(19\)<\/button>/);
     for (const t of TRACKS) expect(section).toContain(`${escape(o.tracks[t])} (${t === 'math' ? 10 : 9})</button>`);
 
@@ -91,7 +105,21 @@ it('renders the Stabileo section between Run it and the catalogue, with honest s
       const paper = stabileoPapers[i];
       expect(track).toBe(STABILEO_PAPERS[paper.id].track);
       expect(card).toContain(`<span class="rs-g-own-no">${paperNumber(paper.id)}</span>`);
-      expect(card).toContain(`<span class="rs-g-status rs-g-proposed">${escape(STATUS_NAMES[locale]?.proposed ?? STATUS_NAMES.en.proposed)}</span>`);
+      const badge = preprintBadge(paper);
+      expect(card).toContain(`<span class="rs-g-status rs-g-${badge}">${escape(o[badge])}</span>`);
+      expect(card).not.toContain(`>${escape(STATUS_NAMES[locale]?.proposed ?? STATUS_NAMES.en.proposed)}<`);
+      const page = stabileoPaperPathOf(paper.id);
+      const bare = card.replace(/<!--[\s\S]*?-->/g, '').replace(/ class="svelte-[a-z0-9]+"/g, '');
+      if (page) {
+        const href = `href="/${publishedLocale(page, locale)}${page}/"`;
+        expect(bare).toContain(`<h3 lang="en"><a ${href}`);
+        expect(bare).toContain(`>${escape(paper.crossref.title)}</a></h3>`);
+        expect(card).toContain(`${escape(o.plainSummary)} →`);
+        expect(card.split(href)).toHaveLength(3);
+      } else {
+        expect(card).not.toContain('/research/papers/');
+        expect(bare).toContain(`<h3 lang="en">${escape(paper.crossref.title)}</h3>`);
+      }
       expect(card).toContain(`href="https://doi.org/${paper.doi}"`);
       expect(archiveUrl(paper)).toBe(`https://zenodo.org/records/${paper.doi.split('zenodo.')[1]}`);
       expect(card).toContain(`href="${archiveUrl(paper)}"`);

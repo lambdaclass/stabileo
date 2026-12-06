@@ -1,0 +1,21 @@
+export const STABILEO_PAPER_ROOT = '/research/papers';
+
+export const STABILEO_PAPER_PAGES: readonly (readonly [number: string, slug: string])[] = [
+  ['01', 'first-yield-collapse'],
+  ['04', 'legendre-shear-envelopes'],
+  ['10', 'frictional-limit-analysis'],
+  ['19', 'inelastic-pounding'],
+];
+
+export const STABILEO_PAPER_SLUGS: Readonly<Record<string, string>> = Object.fromEntries(STABILEO_PAPER_PAGES);
+
+export const STABILEO_PAPER_PATHS: readonly string[] = STABILEO_PAPER_PAGES.map(([, slug]) => `${STABILEO_PAPER_ROOT}/${slug}`);
+
+export function stabileoPaperPath(number: string): string | undefined {
+  return Object.hasOwn(STABILEO_PAPER_SLUGS, number) ? `${STABILEO_PAPER_ROOT}/${STABILEO_PAPER_SLUGS[number]}` : undefined;
+}
+
+export function stabileoPaperPathOf(paperId: string): string | undefined {
+  const path = `${STABILEO_PAPER_ROOT}/${paperId.replace(/^carrone-2026-/, '')}`;
+  return paperId.startsWith('carrone-2026-') && STABILEO_PAPER_PATHS.includes(path) ? path : undefined;
+}
