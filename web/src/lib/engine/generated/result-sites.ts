@@ -2,5 +2,5 @@
 
 export const diagnosticKeys = ["diagnostics", "structuredDiagnostics"] as const;
 export const recordKeys = ["analysis", "caseResults", "cases", "checks", "combinationResults", "combinations", "compression", "envelope", "finalResults", "flexureStrong", "flexureWeak", "flexureY", "flexureZ", "interaction", "linearResults", "maxAbsResults", "maxAbsResults3D", "members", "messages", "notEvaluated", "notes", "refusedMessage", "resolved", "results", "section", "shear", "slenderness", "stages", "steps", "tension", "tensionConnection"] as const;
-export const mapKeys = ["params", "values"] as const;
-export const opaqueKeys = ["params", "structuredDiagnostics", "values"] as const;
+export const mapKeys = ["meta", "params", "values"] as const;
+export const opaqueKeys = ["meta", "params", "structuredDiagnostics", "values", "worst_eres_20st_baseline_audit"] as const;
