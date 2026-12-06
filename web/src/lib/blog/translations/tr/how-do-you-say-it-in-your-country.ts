@@ -6,7 +6,7 @@ const body: PostBody = {
   "blocks": [
     {
       "k": "p",
-      "t": "Stabileo on bir dil konuşuyor, ama bir dil her yerde aynı konuşulmaz. Buenos Aires'ten bir pafta hormigón, platea ve columna der; Lima'dan biri concreto, losa de cimentación ve columna; Madrid'den biri hormigón, losa de cimentación ve pilar. Londra'da çalışan bir mühendis storey ve centre yazar, Chicago'daki story ve center. Bu sürümden itibaren ülkenizin çeşidini seçebilirsiniz ve program nesneleri orada adlandırıldığı gibi adlandırır."
+      "t": "Stabileo on altı dil konuşuyor, ama bir dil her yerde aynı konuşulmaz. Buenos Aires'ten bir pafta hormigón, platea ve columna der; Lima'dan biri concreto, losa de cimentación ve columna; Madrid'den biri hormigón, losa de cimentación ve pilar. Londra'da çalışan bir mühendis storey ve centre yazar, Chicago'daki story ve center. Bu sürümden itibaren ülkenizin çeşidini seçebilirsiniz ve program nesneleri orada adlandırıldığı gibi adlandırır."
     },
     {
       "k": "img",

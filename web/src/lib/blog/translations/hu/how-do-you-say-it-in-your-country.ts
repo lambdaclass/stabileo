@@ -6,7 +6,7 @@ const body: PostBody = {
   "blocks": [
     {
       "k": "p",
-      "t": "A Stabileo tizenegy nyelven beszél, de egy nyelvet nem mindenhol beszélnek ugyanúgy. Egy Buenos Aires-i terv hormigónt, plateát és columnát mond; egy limai concretót, losa de cimentaciónt és columnát; egy madridi hormigónt, losa de cimentaciónt és pilart. Aki Londonban tervez, storey-t és centre-t ír, aki Chicagóban, story-t és centert. Ettől a verziótól kiválaszthatja országa változatát, és a program úgy nevezi meg a dolgokat, ahogy ott nevezik őket."
+      "t": "A Stabileo tizenhat nyelven beszél, de egy nyelvet nem mindenhol beszélnek ugyanúgy. Egy Buenos Aires-i terv hormigónt, plateát és columnát mond; egy limai concretót, losa de cimentaciónt és columnát; egy madridi hormigónt, losa de cimentaciónt és pilart. Aki Londonban tervez, storey-t és centre-t ír, aki Chicagóban, story-t és centert. Ettől a verziótól kiválaszthatja országa változatát, és a program úgy nevezi meg a dolgokat, ahogy ott nevezik őket."
     },
     {
       "k": "img",

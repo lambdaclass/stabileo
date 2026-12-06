@@ -6,7 +6,7 @@ const body: PostBody = {
   "blocks": [
     {
       "k": "p",
-      "t": "Stabileo spricht elf Sprachen, aber eine Sprache wird nicht überall gleich gesprochen. Ein Plan aus Buenos Aires sagt hormigón, platea und columna; einer aus Lima concreto, losa de cimentación und columna; einer aus Madrid hormigón, losa de cimentación und pilar. Wer in London plant, schreibt storey und centre, wer in Chicago plant, story und center. Ab dieser Version wählen Sie die Variante Ihres Landes, und das Programm benennt die Dinge so, wie man sie dort benennt."
+      "t": "Stabileo spricht sechzehn Sprachen, aber eine Sprache wird nicht überall gleich gesprochen. Ein Plan aus Buenos Aires sagt hormigón, platea und columna; einer aus Lima concreto, losa de cimentación und columna; einer aus Madrid hormigón, losa de cimentación und pilar. Wer in London plant, schreibt storey und centre, wer in Chicago plant, story und center. Ab dieser Version wählen Sie die Variante Ihres Landes, und das Programm benennt die Dinge so, wie man sie dort benennt."
     },
     {
       "k": "img",
