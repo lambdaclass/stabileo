@@ -9,9 +9,9 @@ from pathlib import Path
 import sys
 
 from .config import PRESETS, BudgetPolicy, RunConfig
-from .ledger import StateStore
+from .ledger import StateLockError, StateStore
 from .providers import ProviderError, VastGPUManager
-from .runner import run_problem_loop
+from .runner import run_problems_loop
 from .verifier import parse_open_problems
 
 
@@ -36,14 +36,18 @@ def cmd_off(store: StateStore, args: argparse.Namespace) -> int:
                 VastGPUManager(vast_key, store).destroy_instance(int(inst_id))
                 print(f"Destroyed active Vast.ai GPU instance {inst_id}")
             except ProviderError as exc:
-                print(f"Warning: failed to destroy Vast instance {inst_id}: {exc}", file=sys.stderr)
+                print(
+                    f"ERROR: failed to destroy Vast.ai instance {inst_id} (still recorded active): {exc}",
+                    file=sys.stderr,
+                )
                 return 1
         else:
             print(
-                f"Warning: Vast.ai instance {inst_id} is still recorded active; "
-                "set VAST_API_KEY and re-run `off` or `cleanup-gpu`.",
+                f"ERROR: Vast.ai instance {inst_id} is still recorded active; "
+                "set VAST_API_KEY and re-run `off` to destroy it.",
                 file=sys.stderr,
             )
+            return 1
     return 0
 
 
@@ -114,23 +118,24 @@ def cmd_run(lean_root: Path, store: StateStore, args: argparse.Namespace) -> int
         rounds=args.rounds,
         samples_per_round=args.samples,
         lean_timeout_s=args.lean_timeout,
+        forward_hf_token=args.forward_hf_token,
         dry_run=args.dry_run,
     )
 
-    for pid in target_ids:
-        try:
-            outcome = run_problem_loop(lean_root=lean_root, store=store, problem=by_id[pid], cfg=cfg)
-        except ProviderError as exc:
-            print(f"[{pid}] provider error: {exc}", file=sys.stderr)
-            return 1
+    target_problems = [by_id[pid] for pid in target_ids]
+    try:
+        outcomes = run_problems_loop(lean_root=lean_root, store=store, problems=target_problems, cfg=cfg)
+    except (ProviderError, StateLockError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+
+    for outcome in outcomes:
         print(
             f"[{outcome.problem_id}] run={outcome.run_id} proved={outcome.proved} "
             f"attempts={outcome.attempts} reason={outcome.stop_reason}"
         )
         if outcome.output_file:
             print(f"  verified proof written to: {outcome.output_file}")
-        if not store.is_enabled():
-            break
     return 0
 
 
@@ -167,6 +172,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_run.add_argument("--max-gpu-minutes-per-day", type=float, default=120.0)
     p_run.add_argument("--max-attempts", type=int, default=16)
     p_run.add_argument("--lean-timeout", type=int, default=120)
+    p_run.add_argument(
+        "--forward-hf-token",
+        action="store_true",
+        help="Explicitly opt in to forwarding HF_TOKEN to third-party Vast.ai GPU containers",
+    )
     p_run.add_argument("--dry-run", action="store_true", help="Validate state, budget, and preset without spending")
     return parser
 

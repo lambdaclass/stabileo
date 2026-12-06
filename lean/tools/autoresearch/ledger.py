@@ -1,12 +1,19 @@
-"""Persistent on/off kill switch, consumption ledger, and hard spend circuit breakers."""
+"""Persistent on/off kill switch, consumption ledger, file locking, and hard spend circuit breakers."""
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
+
+try:
+    import fcntl
+except ImportError:  # pragma: no cover - non-POSIX fallback
+    fcntl = None  # type: ignore[assignment]
 
 from .config import BudgetPolicy
 
@@ -42,6 +49,10 @@ class ConsumptionEvent:
         return float(self.api_usd) + float(self.gpu_usd)
 
 
+class StateLockError(RuntimeError):
+    """Raised when a concurrent autoresearch run already holds the run lock."""
+
+
 class StateStore:
     """Manages `.autoresearch/state.json` (on/off switch + active Vast GPU) and `consumption.jsonl`."""
 
@@ -49,61 +60,122 @@ class StateStore:
         self.state_dir = state_dir
         self.state_path = state_dir / "state.json"
         self.ledger_path = state_dir / "consumption.jsonl"
+        self._lock_path = state_dir / "state.lock"
+        self._run_lock_path = state_dir / "run.lock"
 
     def _ensure_dir(self) -> None:
         self.state_dir.mkdir(parents=True, exist_ok=True)
 
-    def read_state(self) -> dict[str, Any]:
+    @contextmanager
+    def _state_lock(self) -> Iterator[None]:
+        self._ensure_dir()
+        with self._lock_path.open("a+", encoding="utf-8") as lock_fh:
+            if fcntl is not None:
+                fcntl.flock(lock_fh.fileno(), fcntl.LOCK_EX)
+            try:
+                yield
+            finally:
+                if fcntl is not None:
+                    fcntl.flock(lock_fh.fileno(), fcntl.LOCK_UN)
+
+    @contextmanager
+    def acquire_run_lock(self) -> Iterator[None]:
+        """Prevent two concurrent `autoresearch run` processes from clobbering budgets or GPUs."""
+        self._ensure_dir()
+        with self._run_lock_path.open("a+", encoding="utf-8") as lock_fh:
+            if fcntl is not None:
+                try:
+                    fcntl.flock(lock_fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except BlockingIOError as exc:
+                    raise StateLockError(
+                        f"Another autoresearch run is already active in {self.state_dir}"
+                    ) from exc
+            try:
+                lock_fh.seek(0)
+                lock_fh.truncate()
+                lock_fh.write(f"pid={os.getpid()} started={utc_now()}\n")
+                lock_fh.flush()
+                yield
+            finally:
+                if fcntl is not None:
+                    fcntl.flock(lock_fh.fileno(), fcntl.LOCK_UN)
+
+    def _default_state(self) -> dict[str, Any]:
+        return {
+            "enabled": False,
+            "updated_at": None,
+            "reason": "default_off",
+            "active_vast_instance_id": None,
+            "active_vast_dph_usd": 0.0,
+        }
+
+    def _read_state_unlocked(self) -> dict[str, Any]:
         if not self.state_path.is_file():
-            return {
-                "enabled": False,
-                "updated_at": None,
-                "reason": "default_off",
-                "active_vast_instance_id": None,
-                "active_vast_dph_usd": 0.0,
-            }
+            return self._default_state()
         return json.loads(self.state_path.read_text(encoding="utf-8"))
 
-    def write_state(self, data: dict[str, Any]) -> None:
+    def _write_state_unlocked(self, data: dict[str, Any]) -> None:
         self._ensure_dir()
-        tmp = self.state_path.with_suffix(".json.tmp")
+        tmp = self.state_path.with_suffix(f".json.tmp.{os.getpid()}")
         tmp.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         tmp.replace(self.state_path)
 
+    def read_state(self) -> dict[str, Any]:
+        with self._state_lock():
+            return self._read_state_unlocked()
+
+    def write_state(self, data: dict[str, Any]) -> None:
+        with self._state_lock():
+            self._write_state_unlocked(data)
+
     def set_enabled(self, enabled: bool, reason: str = "") -> dict[str, Any]:
-        state = self.read_state()
-        state["enabled"] = bool(enabled)
-        state["updated_at"] = utc_now()
-        state["reason"] = reason or ("manual_on" if enabled else "manual_off")
-        self.write_state(state)
-        return state
+        with self._state_lock():
+            state = self._read_state_unlocked()
+            state["enabled"] = bool(enabled)
+            state["updated_at"] = utc_now()
+            state["reason"] = reason or ("manual_on" if enabled else "manual_off")
+            self._write_state_unlocked(state)
+            return state
 
     def is_enabled(self) -> bool:
         return bool(self.read_state().get("enabled", False))
 
     def set_active_vast(self, instance_id: int | None, dph_usd: float = 0.0) -> None:
-        state = self.read_state()
-        state["active_vast_instance_id"] = instance_id
-        state["active_vast_dph_usd"] = float(dph_usd) if instance_id is not None else 0.0
-        state["updated_at"] = utc_now()
-        self.write_state(state)
+        with self._state_lock():
+            state = self._read_state_unlocked()
+            state["active_vast_instance_id"] = instance_id
+            state["active_vast_dph_usd"] = float(dph_usd) if instance_id is not None else 0.0
+            state["updated_at"] = utc_now()
+            self._write_state_unlocked(state)
+
+    def clear_active_vast_if_matches(self, instance_id: int) -> None:
+        with self._state_lock():
+            state = self._read_state_unlocked()
+            if state.get("active_vast_instance_id") == instance_id:
+                state["active_vast_instance_id"] = None
+                state["active_vast_dph_usd"] = 0.0
+                state["updated_at"] = utc_now()
+                self._write_state_unlocked(state)
 
     def append_event(self, event: ConsumptionEvent) -> None:
-        self._ensure_dir()
-        with self.ledger_path.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(asdict(event), sort_keys=True) + "\n")
+        with self._state_lock():
+            self._ensure_dir()
+            with self.ledger_path.open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(asdict(event), sort_keys=True) + "\n")
+                fh.flush()
 
     def read_events(self) -> list[ConsumptionEvent]:
-        if not self.ledger_path.is_file():
-            return []
-        events: list[ConsumptionEvent] = []
-        for raw in self.ledger_path.read_text(encoding="utf-8").splitlines():
-            line = raw.strip()
-            if not line:
-                continue
-            data = json.loads(line)
-            events.append(ConsumptionEvent(**data))
-        return events
+        with self._state_lock():
+            if not self.ledger_path.is_file():
+                return []
+            events: list[ConsumptionEvent] = []
+            for raw in self.ledger_path.read_text(encoding="utf-8").splitlines():
+                line = raw.strip()
+                if not line:
+                    continue
+                data = json.loads(line)
+                events.append(ConsumptionEvent(**data))
+            return events
 
     def summary(self, run_id: str | None = None, today: str | None = None) -> dict[str, Any]:
         day = today or utc_day()

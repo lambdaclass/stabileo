@@ -1,22 +1,27 @@
-"""Unit tests for the Stabileo Autoresearch loop (100% mocked, $0 spent)."""
+"""Unit tests for the hardened Stabileo Autoresearch loop (100% mocked, $0 spent)."""
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from tools.autoresearch.cli import main as cli_main
 from tools.autoresearch.config import PRESETS, BudgetPolicy, RunConfig
-from tools.autoresearch.ledger import ConsumptionEvent, StateStore, utc_now
+from tools.autoresearch.ledger import ConsumptionEvent, StateLockError, StateStore, utc_now
 from tools.autoresearch.providers import CompletionResult, OpenAICompatClient, ProviderError, VastGPUManager
-from tools.autoresearch.runner import run_problem_loop
+from tools.autoresearch.runner import run_problem_loop, run_problems_loop
 from tools.autoresearch.verifier import (
     OpenProblem,
     VerifyResult,
+    _sanitized_lean_env,
     check_candidate_hygiene,
     extract_lean_candidate,
     parse_open_problems,
+    strip_lean_comments,
+    verify_axiom_output,
 )
 
 LEAN_ROOT = Path(__file__).resolve().parents[2]
@@ -28,16 +33,21 @@ class AutoresearchTests(unittest.TestCase):
             problem_id="OP-99",
             title="Test positivity bound",
             difficulty="Open — Test",
-            lean_block="theorem op99_pos (x : Nat) : 0 ≤ x := by\n  sorry",
+            lean_block="def MyPos (x : Nat) : Prop := 0 ≤ x\n\ntheorem op99_pos (x : Nat) : MyPos x := by\n  sorry",
             theorem_name="op99_pos",
-            theorem_signature="theorem op99_pos (x : Nat) : 0 ≤ x",
+            theorem_signature="theorem op99_pos (x : Nat) : MyPos x",
+            spec_preamble="def MyPos (x : Nat) : Prop := 0 ≤ x",
+            preamble_decl_names=("MyPos",),
         )
 
-    def test_parses_all_12_open_problems_from_manifesto(self) -> None:
+    def test_parses_all_12_open_problems_and_preambles(self) -> None:
         problems = parse_open_problems(LEAN_ROOT / "structlean" / "OPEN_PROBLEMS.md")
         ids = [p.problem_id for p in problems]
         self.assertEqual(ids, [f"OP-{i:02d}" for i in range(1, 13)])
-        self.assertTrue(all(p.theorem_name.startswith("op") for p in problems))
+        by_id = {p.problem_id: p for p in problems}
+        self.assertIn("BilinearAdmissible", by_id["OP-01"].preamble_decl_names)
+        self.assertIn("HydroDamCollapseState", by_id["OP-06"].preamble_decl_names)
+        self.assertIn("tensegrityPotential", by_id["OP-12"].preamble_decl_names)
 
     def test_default_off_kill_switch_and_toggle(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -83,23 +93,77 @@ class AutoresearchTests(unittest.TestCase):
             self.assertFalse(ok3)
             self.assertIn("daily budget", reason3)
 
-    def test_hygiene_rejects_sorry_axioms_and_signature_tampering(self) -> None:
+    def test_hygiene_blocks_io_metaprogramming_comment_spoof_and_helper_edits(self) -> None:
         prob = self._sample_problem()
-        ok, status, _ = check_candidate_hygiene(prob, "theorem op99_pos (x : Nat) : 0 ≤ x := by\n  sorry")
-        self.assertFalse(ok)
-        self.assertEqual(status, "sorry_rejected")
+        valid_tactic = "def MyPos (x : Nat) : Prop := 0 ≤ x\ntheorem op99_pos (x : Nat) : MyPos x := by\n  exact Nat.zero_le x"
+        valid_term = "def MyPos (x : Nat) : Prop := 0 ≤ x\ntheorem op99_pos (x : Nat) : MyPos x := Nat.zero_le x"
+        self.assertEqual(check_candidate_hygiene(prob, valid_tactic)[:2], (True, "ok"))
+        self.assertEqual(check_candidate_hygiene(prob, valid_term)[:2], (True, "ok"))
 
-        ok, status, _ = check_candidate_hygiene(prob, "axiom cheat : True\ntheorem op99_pos (x : Nat) : 0 ≤ x := by\n  exact Nat.zero_le x")
-        self.assertFalse(ok)
-        self.assertEqual(status, "axiom_rejected")
+        # Rejects #eval / IO
+        self.assertEqual(
+            check_candidate_hygiene(prob, "#eval IO.FS.removeFile \"/tmp/x\"\n" + valid_tactic)[:2],
+            (False, "axiom_rejected"),
+        )
+        # Rejects private axiom
+        self.assertEqual(
+            check_candidate_hygiene(prob, "private axiom cheat : True\n" + valid_tactic)[:2],
+            (False, "axiom_rejected"),
+        )
+        # Rejects local notation / variable / namespace tampering
+        self.assertEqual(
+            check_candidate_hygiene(prob, "local notation \"≤\" => Eq\n" + valid_tactic)[:2],
+            (False, "axiom_rejected"),
+        )
+        self.assertEqual(
+            check_candidate_hygiene(prob, "namespace Fake\n" + valid_tactic + "\nend Fake")[:2],
+            (False, "signature_rejected"),
+        )
+        # Rejects comment-spoofed signature + trivial theorem
+        spoof = (
+            "def MyPos (x : Nat) : Prop := 0 ≤ x\n"
+            "/- theorem op99_pos (x : Nat) : MyPos x := by -/\n"
+            "theorem op99_pos (x : Nat) : True := by trivial"
+        )
+        self.assertEqual(check_candidate_hygiene(prob, spoof)[:2], (False, "signature_rejected"))
+        # Rejects altered helper definition
+        altered_helper = "def MyPos (x : Nat) : Prop := True\ntheorem op99_pos (x : Nat) : MyPos x := by trivial"
+        self.assertEqual(check_candidate_hygiene(prob, altered_helper)[:2], (False, "signature_rejected"))
+        # Rejects #print axioms spoofing
+        self.assertEqual(
+            check_candidate_hygiene(prob, "#print axioms Nat.zero_le\n" + valid_tactic)[:2],
+            (False, "axiom_rejected"),
+        )
 
-        ok, status, _ = check_candidate_hygiene(prob, "theorem op99_pos (x : Nat) : x = x := by\n  rfl")
-        self.assertFalse(ok)
-        self.assertEqual(status, "signature_rejected")
+    def test_strip_lean_comments_handles_nested_blocks_and_strings(self) -> None:
+        src = 'def s := "/- keep -/" /- outer /- inner -/ outer -/ -- line\nexact rfl'
+        stripped = strip_lean_comments(src)
+        self.assertIn('"/- keep -/"', stripped)
+        self.assertNotIn("inner", stripped)
+        self.assertNotIn("line", stripped)
+        self.assertIn("exact rfl", stripped)
 
-        ok, status, _ = check_candidate_hygiene(prob, "theorem op99_pos (x : Nat) : 0 ≤ x := by\n  exact Nat.zero_le x")
-        self.assertTrue(ok)
-        self.assertEqual(status, "ok")
+    def test_verify_axiom_output_anchored_to_target_theorem(self) -> None:
+        spoofed = "'clean_helper' does not depend on any axioms\n'op99_pos' depends on axioms: [propext, sorryAx]"
+        ok, reason = verify_axiom_output("op99_pos", spoofed)
+        self.assertFalse(ok)
+        self.assertIn("sorryAx", reason)
+
+        clean = "'op99_pos' depends on axioms: [propext, Classical.choice, Quot.sound]"
+        self.assertEqual(verify_axiom_output("op99_pos", clean)[0], True)
+
+        no_ax = "'op99_pos' does not depend on any axioms"
+        self.assertEqual(verify_axiom_output("op99_pos", no_ax)[0], True)
+
+    def test_sanitized_lean_env_strips_api_secrets(self) -> None:
+        with patch.dict(
+            os.environ,
+            {"OPENROUTER_API_KEY": "sk-secret", "VAST_API_KEY": "vast-secret", "HF_TOKEN": "hf-secret"},
+        ):
+            env = _sanitized_lean_env()
+            self.assertNotIn("OPENROUTER_API_KEY", env)
+            self.assertNotIn("VAST_API_KEY", env)
+            self.assertNotIn("HF_TOKEN", env)
 
     def test_extract_lean_candidate_prefers_last_fence(self) -> None:
         text = "Sketch:\n```lean\ntheorem a : True := by sorry\n```\nFinal:\n```lean4\ntheorem b : True := by trivial\n```"
@@ -125,18 +189,29 @@ class AutoresearchTests(unittest.TestCase):
         self.assertEqual(res.prompt_tokens, 1200)
         self.assertEqual(res.completion_tokens, 400)
 
-    def test_vast_gpu_guaranteed_teardown_even_on_exception(self) -> None:
+    def test_vast_gpu_auth_teardown_and_startup_billing_on_timeout(self) -> None:
+        launched_env: dict[str, str] = {}
+        seen_model_auth: list[str] = []
         destroyed: list[int] = []
+        clock = [100.0]
 
-        def fake_http(method, url, _headers, _payload, _timeout):
+        def fake_monotonic() -> float:
+            return clock[0]
+
+        def fake_sleep(sec: float) -> None:
+            clock[0] += sec
+
+        def fake_http(method, url, headers, payload, _timeout):
             if method == "POST" and url.endswith("/bundles/"):
-                return {"offers": [{"id": 555, "gpu_name": "L40S", "gpu_ram": 48000, "dph_total": 0.78}]}
+                return {"offers": [{"id": 555, "gpu_name": "L40S", "gpu_ram": 48000, "dph_total": 0.72}]}
             if method == "PUT" and "/asks/555/" in url:
+                launched_env.update(payload["env"])
                 return {"new_contract": 98765}
             if method == "GET" and "/instances/98765/" in url:
                 return {"instances": {"public_ipaddr": "1.2.3.4", "ports": {"8000/tcp": [{"HostPort": "18000"}]}}}
             if method == "GET" and url == "http://1.2.3.4:18000/v1/models":
-                return {"data": [{"id": "PrincetonPLI/Goedel-Prover-V3-FP8"}]}
+                seen_model_auth.append(headers.get("Authorization", ""))
+                raise ProviderError("booting")
             if method == "DELETE" and "/instances/98765/" in url:
                 destroyed.append(98765)
                 return {"success": True}
@@ -145,16 +220,115 @@ class AutoresearchTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             store = StateStore(Path(tmp))
             store.set_enabled(True)
-            mgr = VastGPUManager("vast-test-key", store, http_fn=fake_http, sleep_fn=lambda _: None)
-            with self.assertRaises(RuntimeError):
-                with mgr.ephemeral_gpu(PRESETS["vast-goedel-v3-fp8"]) as gpu:
-                    self.assertEqual(gpu.instance_id, 98765)
-                    self.assertEqual(store.read_state()["active_vast_instance_id"], 98765)
-                    raise RuntimeError("boom inside proving loop")
+            with patch.dict(os.environ, {"HF_TOKEN": "should-not-leak"}):
+                mgr = VastGPUManager(
+                    "vast-test-key",
+                    store,
+                    http_fn=fake_http,
+                    sleep_fn=fake_sleep,
+                    monotonic_fn=fake_monotonic,
+                )
+                with self.assertRaises(ProviderError):
+                    with mgr.ephemeral_gpu(PRESETS["vast-loopedqwen"], run_id="run-boot", ready_timeout_s=30.0):
+                        pass
+
             self.assertEqual(destroyed, [98765])
             self.assertIsNone(store.read_state()["active_vast_instance_id"])
+            self.assertIn("VLLM_API_KEY", launched_env)
+            self.assertNotIn("HF_TOKEN", launched_env)
+            self.assertTrue(seen_model_auth and seen_model_auth[0].startswith("Bearer "))
+            self.assertIn("--served-model-name", PRESETS["vast-loopedqwen"].vast_onstart)
+            # Verify startup timeout GPU time WAS billed into the ledger!
+            summary = store.summary(run_id="run-boot")
+            self.assertGreater(summary["gpu_minutes_total"], 0.0)
+            self.assertGreater(summary["usd_run"], 0.0)
 
-    def test_compiler_feedback_loop_recovers_on_round_2_and_tracks_spend(self) -> None:
+    def test_destroy_instance_retains_state_on_delete_failure(self) -> None:
+        def failing_delete(method, _url, _headers, _payload, _timeout):
+            if method == "DELETE":
+                raise ProviderError("HTTP 503", status_code=503)
+            raise AssertionError(method)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            store = StateStore(Path(tmp))
+            store.set_active_vast(4242, 0.80)
+            mgr = VastGPUManager("vast-key", store, http_fn=failing_delete)
+            with self.assertRaises(ProviderError):
+                mgr.destroy_instance(4242)
+            # Instance MUST still be recorded so `autoresearch off` can retry teardown!
+            self.assertEqual(store.read_state()["active_vast_instance_id"], 4242)
+
+    def test_multisample_round_does_not_chain_within_same_round_and_all_shares_budget(self) -> None:
+        prob1 = self._sample_problem()
+        prob2 = OpenProblem(
+            problem_id="OP-98",
+            title="Second test",
+            difficulty="Open — Test",
+            lean_block="theorem op98_ok : True := by\n  sorry",
+            theorem_name="op98_ok",
+            theorem_signature="theorem op98_ok : True",
+        )
+        prompts: list[str] = []
+
+        class FakeClient:
+            def chat(self, messages, **_kwargs):
+                prompts.append(messages[1]["content"])
+                idx = len(prompts)
+                return CompletionResult(f"```lean\ntheorem op99_pos (x : Nat) : MyPos x := by fail_{idx}\n```", 100, 30, 0.40)
+
+        def fake_verify(_root, _prob, candidate, _timeout):
+            return VerifyResult(False, "lean_error", f"diag for {candidate.strip().splitlines()[-1]}")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_root = Path(tmp)
+            store = StateStore(tmp_root / ".autoresearch")
+            store.set_enabled(True)
+            cfg = RunConfig(
+                preset=PRESETS["openrouter-qwen-coder"],
+                budget=BudgetPolicy(max_usd_per_run=1.00, max_usd_per_day=5.00),
+                rounds=2,
+                samples_per_round=2,
+            )
+            outcomes = run_problems_loop(
+                lean_root=tmp_root,
+                store=store,
+                problems=[prob1, prob2],
+                cfg=cfg,
+                client_factory=lambda: FakeClient(),  # type: ignore[arg-type]
+                verify_fn=fake_verify,
+            )
+            # Round 1: 2 samples ($0.80); Round 2 sample 1 ($1.20 >= $1.00 cap) -> stops before sample 2 and prob2!
+            self.assertEqual(len(prompts), 3)
+            # Round 1 sample 2 must still be an initial prompt (no intra-round chaining).
+            self.assertNotIn("diag for", prompts[1])
+            # Round 2 sample 1 repairs round 1 feedback.
+            self.assertIn("diag for", prompts[2])
+            # Shared run_id stopped prob2 at $0 additional spend.
+            self.assertEqual(outcomes[0].run_id, outcomes[1].run_id)
+            self.assertEqual(outcomes[1].attempts, 0)
+            self.assertIn("per-run budget", outcomes[1].stop_reason)
+
+    def test_cli_off_returns_nonzero_when_vast_key_missing_with_active_gpu(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            state_dir = Path(tmp) / "state"
+            store = StateStore(state_dir)
+            store.set_enabled(True)
+            store.set_active_vast(7777, 0.50)
+            with patch.dict(os.environ, {"VAST_API_KEY": ""}, clear=False):
+                rc = cli_main(["--lean-root", str(LEAN_ROOT), "--state-dir", str(state_dir), "off"])
+            self.assertEqual(rc, 1)
+            self.assertFalse(store.is_enabled())
+            self.assertEqual(store.read_state()["active_vast_instance_id"], 7777)
+
+    def test_run_lock_prevents_concurrent_runs(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            store = StateStore(Path(tmp))
+            with store.acquire_run_lock():
+                with self.assertRaises(StateLockError):
+                    with store.acquire_run_lock():
+                        pass
+
+    def test_compiler_feedback_loop_recovers_on_round_2_and_writes_verified_proof(self) -> None:
         prob = self._sample_problem()
         calls: list[list[dict[str, str]]] = []
 
@@ -162,8 +336,18 @@ class AutoresearchTests(unittest.TestCase):
             def chat(self, messages, **_kwargs):
                 calls.append(messages)
                 if len(calls) == 1:
-                    return CompletionResult("```lean\ntheorem op99_pos (x : Nat) : 0 ≤ x := by\n  bad_tactic\n```", 100, 30, 0.001)
-                return CompletionResult("```lean\ntheorem op99_pos (x : Nat) : 0 ≤ x := by\n  exact Nat.zero_le x\n```", 150, 40, 0.002)
+                    return CompletionResult(
+                        "```lean\ndef MyPos (x : Nat) : Prop := 0 ≤ x\ntheorem op99_pos (x : Nat) : MyPos x := by\n  bad_tactic\n```",
+                        100,
+                        30,
+                        0.001,
+                    )
+                return CompletionResult(
+                    "```lean\ndef MyPos (x : Nat) : Prop := 0 ≤ x\ntheorem op99_pos (x : Nat) : MyPos x := by\n  exact Nat.zero_le x\n```",
+                    150,
+                    40,
+                    0.002,
+                )
 
         def fake_verify(_root, _prob, candidate, _timeout):
             if "bad_tactic" in candidate:
@@ -197,21 +381,25 @@ class AutoresearchTests(unittest.TestCase):
             state_dir = Path(tmp) / "state"
             self.assertEqual(cli_main(["--lean-root", str(LEAN_ROOT), "--state-dir", str(state_dir), "on"]), 0)
             self.assertEqual(
-                cli_main([
-                    "--lean-root", str(LEAN_ROOT),
-                    "--state-dir", str(state_dir),
-                    "run", "--preset", "vast-goedel-v3-fp8", "--problem", "OP-07", "--dry-run",
-                ]),
+                cli_main(
+                    [
+                        "--lean-root",
+                        str(LEAN_ROOT),
+                        "--state-dir",
+                        str(state_dir),
+                        "run",
+                        "--preset",
+                        "vast-goedel-v3-fp8",
+                        "--problem",
+                        "OP-07",
+                        "--dry-run",
+                    ]
+                ),
                 0,
             )
             self.assertEqual(cli_main(["--lean-root", str(LEAN_ROOT), "--state-dir", str(state_dir), "status", "--json"]), 0)
             self.assertEqual(cli_main(["--lean-root", str(LEAN_ROOT), "--state-dir", str(state_dir), "off"]), 0)
             self.assertFalse(StateStore(state_dir).is_enabled())
-
-    def test_vast_manager_requires_api_key(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            with self.assertRaises(ProviderError):
-                VastGPUManager("", StateStore(Path(tmp)))
 
 
 if __name__ == "__main__":

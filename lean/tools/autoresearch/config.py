@@ -41,7 +41,9 @@ PRESETS: dict[str, ModelPreset] = {
         vast_disk_gb=100,
         vast_onstart=(
             "python3 -m vllm.entrypoints.openai.api_server "
-            "--model PrincetonPLI/Goedel-Prover-V3-FP8 "
+            "--model ${VAST_MODEL:-PrincetonPLI/Goedel-Prover-V3-FP8} "
+            "--served-model-name ${VAST_SERVED_MODEL:-PrincetonPLI/Goedel-Prover-V3-FP8} "
+            "--api-key \"${VLLM_API_KEY}\" "
             "--host 0.0.0.0 --port 8000 --max-model-len 16384"
         ),
         temperature=0.6,
@@ -61,7 +63,9 @@ PRESETS: dict[str, ModelPreset] = {
         vast_disk_gb=60,
         vast_onstart=(
             "python3 -m vllm.entrypoints.openai.api_server "
-            "--model Goedel-LM/Goedel-Prover-V2-8B "
+            "--model ${VAST_MODEL:-Goedel-LM/Goedel-Prover-V2-8B} "
+            "--served-model-name ${VAST_SERVED_MODEL:-Goedel-LM/Goedel-Prover-V2-8B} "
+            "--api-key \"${VLLM_API_KEY}\" "
             "--host 0.0.0.0 --port 8000 --max-model-len 16384"
         ),
         temperature=0.7,
@@ -83,7 +87,9 @@ PRESETS: dict[str, ModelPreset] = {
             "git clone --depth 1 https://github.com/jasontitus/loopedqwen /opt/loopedqwen && "
             "cd /opt/loopedqwen && pip install -q -e . && "
             "python3 -m vllm.entrypoints.openai.api_server "
-            "--model ${LOOPEDQWEN_MODEL:-Qwen/Qwen3-32B} "
+            "--model ${VAST_MODEL:-${LOOPEDQWEN_MODEL:-Qwen/Qwen3-32B}} "
+            "--served-model-name ${VAST_SERVED_MODEL:-loopedqwen} "
+            "--api-key \"${VLLM_API_KEY}\" "
             "--host 0.0.0.0 --port 8000 --max-model-len 16384"
         ),
         temperature=0.6,
@@ -141,6 +147,7 @@ class RunConfig:
     samples_per_round: int = 2
     lean_timeout_s: int = 120
     vast_ready_timeout_s: int = 600
+    forward_hf_token: bool = False
     dry_run: bool = False
     open_draft_pr: bool = False
 
