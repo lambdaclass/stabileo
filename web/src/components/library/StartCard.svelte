@@ -14,7 +14,7 @@
   const PICKS = {
     plane: ['portal-frame', 'pratt-truss', 'continuous-beam'],
     space: ['3d-portal-frame', '3d-space-truss', 'pro-simple-shed'],
-    pro: ['pro-rc-party-wall', 'pro-rc-four-storey', 'pro-concrete-wall-storehouse', 'la-bombonera', 'pro-plane-frame-seismic'],
+    pro: ['pro-rc-party-wall', 'pro-concrete-wall-storehouse', 'la-bombonera', 'pro-simple-shed'],
   } as const;
 
   const empty = $derived(modelStore.nodes.size === 0 && modelStore.elements.size === 0

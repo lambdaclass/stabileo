@@ -270,6 +270,7 @@ const HIDDEN_EXAMPLES = new Set([
   'pro-edificio-7p', 'pro-rc-frame-area-loads', 'rc-design-frame', 'torre-irregular-con-retiros',
   'cad-arch-only-dxf', 'cad-arch-structure-dxf', '3d-nave-industrial',
   'cable-stayed-bridge', 'geodesic-dome', 'full-stadium', 'suspension-bridge',
+  'pro-plane-frame-seismic', 'pro-steel-building-slabs', 'rc-qa-diagnostic', '3d-building',
 ]);
 
 /*

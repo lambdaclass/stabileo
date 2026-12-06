@@ -9,7 +9,14 @@ type Raw = {
   supports: PreviewSource['supports'];
   quads?: { nodes: number[] }[];
   plates?: { nodes: number[] }[];
+  surfaces?: number[][];
 };
+
+type Group = { kind?: string; members?: { nodes?: number[] }; data?: { surface?: unknown } };
+
+/** Slabs and walls drawn as physical members: their outline is the surface the analysis meshes. */
+const physicalSurfaces = (groups: unknown): number[][] =>
+  values<Group>(groups).filter((g) => g.kind === 'physicalMember' && !!g.data?.surface && (g.members?.nodes?.length ?? 0) >= 3).map((g) => g.members!.nodes!);
 
 const values = <T>(v: unknown): T[] => (Array.isArray(v) ? v.map((e) => (Array.isArray(e) ? e[1] : e)) as T[] : []);
 
@@ -19,7 +26,7 @@ export async function sourceOf(id: string, code: boolean, text?: () => Promise<{
     const parsed = codeToModel(text ? (await text()).default : await codeExampleText(id as CodeExampleId));
     if (!parsed.snapshot) throw new Error(`${id} does not parse`);
     const s = parsed.snapshot as Record<string, unknown>;
-    raw = { nodes: values(s.nodes), elements: values(s.elements), supports: values(s.supports), quads: values(s.quads), plates: values(s.plates) };
+    raw = { nodes: values(s.nodes), elements: values(s.elements), supports: values(s.supports), quads: values(s.quads), plates: values(s.plates), surfaces: physicalSurfaces(s.groups) };
   } else {
     const loader = getFixture(id);
     if (!loader) throw new Error(`${id} has no fixture`);
@@ -30,7 +37,7 @@ export async function sourceOf(id: string, code: boolean, text?: () => Promise<{
     nodes: raw.nodes,
     elements: raw.elements,
     supports: raw.supports ?? [],
-    shells: [...(raw.quads ?? []), ...(raw.plates ?? [])].map((q) => q.nodes),
+    shells: [...[...(raw.quads ?? []), ...(raw.plates ?? [])].map((q) => q.nodes), ...(raw.surfaces ?? [])],
   };
 }
 

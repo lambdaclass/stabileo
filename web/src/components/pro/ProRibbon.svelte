@@ -4,7 +4,8 @@
   import { openDeskAt } from '../../lib/pro/design-navigation';
   import { rememberStageTab, stageEntryTab } from '../../lib/pro/stage-memory.svelte';
   import ProCommandPalette from './ProCommandPalette.svelte';
-  import { t } from '../../lib/i18n';
+  import { i18n, t } from '../../lib/i18n';
+  import { tick } from 'svelte';
   /*
    * Through the barrel, like every other PRO component.
    *
@@ -249,6 +250,52 @@
       || (!!c.tool && uiStore.currentTool === c.tool);
   }
   let paletteOpen = $state(false);
+
+  const STAGE_ICON: Record<string, string> = { model: 'element', analyse: 'moment', design: 'section' };
+  /** View is shown at every stage, beside the pointer, so it leaves the stage it is defined in. */
+  const viewCmd = $derived(STAGES.flatMap((st) => st.groups).flatMap((g) => g.cmds).find((c) => c.id === 'view'));
+  /*
+   * The ribbon never scrolls sideways: it gives up room in steps until it fits — tighter cells,
+   * then icons without names, then the stages as glyphs, then no group captions. Measured, so a
+   * long language or a narrow window lands on the step it needs. Only a change of width, stage or
+   * language measures again.
+   */
+  let navEl: HTMLElement | undefined = $state();
+  let fitLevel = $state(0);
+  const FIT_STEPS = 4;
+  function fit(): void {
+    const nav = navEl;
+    if (!nav) return;
+    const groups = nav.querySelector<HTMLElement>('.pr-groups');
+    let level = 0;
+    for (; level < FIT_STEPS; level++) {
+      nav.dataset.fit = String(level);
+      const over = nav.scrollWidth > nav.clientWidth + 1 || (!!groups && groups.scrollWidth > groups.clientWidth + 1);
+      if (!over) break;
+    }
+    nav.dataset.fit = String(level);
+    fitLevel = level;
+  }
+  $effect(() => {
+    const nav = navEl;
+    if (!nav) return;
+    void stageGroups; void ribbonOpen; void i18n.locale; void deskUi.open; void STAGES.length;
+    let width = -1;
+    const ro = new ResizeObserver((entries) => {
+      const w = Math.round(entries[0]!.contentRect.width);
+      if (w !== width) { width = w; fit(); }
+    });
+    ro.observe(nav);
+    void tick().then(fit);
+    return () => ro.disconnect();
+  });
+
+  /* More tools is offered at the end of the stage's last group (Automate on Model), not as a group of its own. */
+  const menuGroup = $derived(stage.groups.find((g) => g.menu));
+  const stageGroups = $derived(stage.groups
+    .filter((g) => !g.menu)
+    .map((g) => ({ ...g, cmds: g.cmds.filter((c) => c.id !== 'view') }))
+    .filter((g) => g.cmds.length > 0));
 </script>
 
 {#snippet cmd(c: ProCmd, inMenu: boolean)}
@@ -289,168 +336,126 @@
   {/if}
 {/snippet}
 
-<nav class="pro-ribbon" data-testid="pro-ribbon">
-  <!--
-    Document commands, in the same 2×2 block Basic uses, spanning both rows.
-    Two rows of two rather than a row of four: at ribbon height a single row of
-    small square glyphs reads as a strip of unrelated marks.
-  -->
-  <div class="pr-main">
-    <div class="pr-tabrow">
-      <!--
-        Select and Pan sit at the tab row, outside the tabs: they are the two
-        controls used at every stage, so they belong to none of them.
-      -->
-      <!--
-        Document commands and the two persistent tools share the tab row, at the
-        tabs' own hierarchy. They were a 2×2 block spanning both rows, which
-        gave four commands the visual weight of an entire stage and pushed the
-        tabs inward; one row of icons beside the tabs says what they are — the
-        things that outrank the tab you happen to be on.
-      -->
-      <div class="pr-tools">
-        <!--
-          ── Move and Select, back beside undo and redo ──────────────────
-          Two different things wear these two buttons, and the difference is
-          the whole reason the highlights differ.
-
-          MOVE is a pointer mode. It lights while the pointer is in it, which
-          is what "mode" means, and the default is Select so it is not lit
-          for free.
-
-          SELECT opens a PANEL — which kinds a click picks up, a setting that
-          persists across dozens of gestures and was a dropdown that closed on
-          every choice. So it lights while that panel is showing, not while
-          the select tool is armed: pressing Nodes changes the panel and takes
-          the paint off this button, and the pointer is STILL selecting,
-          because nothing has yet asked it to draw. The tool only changes when
-          a "Draw …" button in a panel says so.
-        -->
-        <!--
-          ── Two different things a button can be saying ──────────────
-          The BOX means "this is what the right-hand panel is showing". The
-          coloured ICON means "this is what the pointer is doing". For every
-          other command in the bar those coincide, so one highlight served for
-          both; for these two they come apart, and one highlight then claims
-          something untrue.
-
-          Move has no right-hand panel at all, so it never takes a box — it
-          would be pointing at a panel that does not exist. It paints its icon
-          whenever the pointer is panning, however that was reached.
-
-          Select has one, and keeps the pointer SELECTING after you open some
-          other panel: pressing Nodes takes the box off it and leaves the icon
-          lit, because nothing has yet asked the pointer to draw.
-        -->
-        <button
-          class="pr-tool"
-          class:tool-on={uiStore.currentTool === 'pan'}
-          aria-pressed={uiStore.currentTool === 'pan' ? 'true' : 'false'}
-          onclick={() => { uiStore.currentTool = 'pan'; }}
-          title={t('float.pan')}
-          data-testid="pr-pan"
-        ><Icon name="pan" size={16} /></button>
-        <button
-          class="pr-tool"
-          class:active={selectPanelShowing}
-          class:tool-on={uiStore.currentTool === 'select'}
-          aria-pressed={selectPanelShowing ? 'true' : 'false'}
-          onclick={() => {
-            /* Back to selecting AND show what it picks up: the button that
-               opens the panel is also the way back from a drawing mode. */
-            uiStore.currentTool = 'select';
-            uiStore.proActiveTab = 'selection';
-            uiStore.proPanelVisible = true;
-          }}
-          title={t('float.select')}
-          data-testid="pr-select"
-        ><Icon name="select" size={16} /></button>
+{#snippet moreMenu(g: ProStage['groups'][number])}
+  <!-- Tools on demand: one button, its commands in a list under it (see `ProGroup.menu`). -->
+  <div class="pr-more">
+    <button
+      class="pr-cmd"
+      class:active={g.cmds.some(isOn)}
+      aria-haspopup="menu"
+      aria-expanded={moreOpen === g.id}
+      onclick={(e) => toggleMore(g.id, e.currentTarget)}
+      title={t(g.labelKey)}
+      data-testid="pr-more-{g.id}"
+    >
+      <span class="pr-icon"><Icon name="data" size={20} /></span>
+      <span class="pr-cmd-label">{t(g.labelKey)} ▾</span>
+    </button>
+    {#if moreOpen === g.id}
+      <div class="pr-more-list" role="menu" aria-label={t(g.labelKey)} style:left="{morePos.left}px" style:top="{morePos.top}px" data-testid="pr-more-list-{g.id}">
+        {#each g.cmds as c (c.id)}{@render cmd(c, true)}{/each}
       </div>
-
-      <div class="pr-tabs" role="tablist">
-        {#each STAGES as s (s.id)}
-          {@const badge = badges[s.id]}
-          <button
-            class="pr-tab"
-            class:active={s.id === activeStage}
-            role="tab"
-            aria-selected={s.id === activeStage}
-            onclick={() => openStage(s)}
-            data-testid="pr-stage-{s.id}"
-          >
-            {t(s.labelKey)}
-            {#if badge}
-              <span class="pr-badge" data-tone={badge.tone}>{badge.text || '✓'}</span>
-            {/if}
-          </button>
-        {/each}
-      </div>
-
-      <span class="pr-spacer"></span>
-
-      <button class="pr-search" onclick={() => (paletteOpen = true)} title={t('palette.title')} aria-label={t('palette.title')} data-testid="pr-search">
-        <Icon name="search" size={14} />
-        <span class="pr-search-label">{t('palette.find')}</span>
-        <kbd>{mod}+K</kbd>
-      </button>
-
-      <!--
-        Collapse the ribbon, not the bar. On a laptop the model is the scarce
-        resource, and an engineer who has settled into one stage does not need
-        its commands on screen — but does need the tabs, to leave it. So the
-        chevron folds the command row and keeps the tabs.
-      -->
-      <button
-        class="pr-tool"
-        onclick={() => (ribbonOpen = !ribbonOpen)}
-        title={ribbonOpen ? t('proRibbon.collapse') : t('proRibbon.expand')}
-        aria-expanded={ribbonOpen}
-        data-testid="pr-toggle-ribbon"
-      >{ribbonOpen ? '⌃' : '⌄'}</button>
-    </div>
-
-    <!--
-      Design draws no groups while the desk is on screen: the desk's own bar, right under this
-      row, carries the four steps of design with their state and the actions of the step in hand
-      (`DeskProcessBar.svelte`), and the rail holds every place. The commands of the stage open
-      those same places; they are listed here only when the desk is not showing.
-    -->
-    {#if ribbonOpen && !(stage.id === 'design' && deskUi.open)}
-    <div class="pr-groups">
-      {#each stage.groups as g (g.id)}
-        <section class="pr-group" class:pr-group-menu={g.menu} data-group={g.id}>
-          {#if g.menu}
-            <!-- Tools on demand: one button, its commands in a list under it (see `ProGroup.menu`). -->
-            <div class="pr-cmds pr-more">
-              <button
-                class="pr-cmd"
-                class:active={g.cmds.some(isOn)}
-                aria-haspopup="menu"
-                aria-expanded={moreOpen === g.id}
-                onclick={(e) => toggleMore(g.id, e.currentTarget)}
-                title={t(g.labelKey)}
-                data-testid="pr-more-{g.id}"
-              >
-                <span class="pr-icon"><Icon name="data" size={20} /></span>
-                <span class="pr-cmd-label">{t(g.labelKey)} ▾</span>
-              </button>
-              {#if moreOpen === g.id}
-                <div class="pr-more-list" role="menu" aria-label={t(g.labelKey)} style:left="{morePos.left}px" style:top="{morePos.top}px" data-testid="pr-more-list-{g.id}">
-                  {#each g.cmds as c (c.id)}{@render cmd(c, true)}{/each}
-                </div>
-              {/if}
-            </div>
-          {:else}
-            <div class="pr-cmds">
-              {#each g.cmds as c (c.id)}{@render cmd(c, false)}{/each}
-              {#if g.id === 'run'}<AnalysisMeshControl />{/if}
-            </div>
-          {/if}
-          <p class="pr-group-label">{t(g.labelKey)}</p>
-        </section>
-      {/each}
-    </div>
     {/if}
+  </div>
+{/snippet}
+
+<nav class="pro-ribbon" class:folded={!ribbonOpen} data-fit={fitLevel} bind:this={navEl} data-testid="pro-ribbon">
+  <!--
+    What every stage needs, so it belongs to none: how the pointer behaves and how the model is
+    shown. Move and Selection sit where Basic has them, so switching modes leaves them in place. Move lights its icon while the pointer pans; Select boxes while its panel shows and lights
+    its icon while the pointer selects (see `selectPanelShowing`).
+  -->
+  <section class="pr-group pr-persist" data-group="persistent">
+    <div class="pr-cmds">
+      <button
+        class="pr-cmd"
+        class:tool-on={uiStore.currentTool === 'pan'}
+        aria-pressed={uiStore.currentTool === 'pan' ? 'true' : 'false'}
+        onclick={() => { uiStore.currentTool = 'pan'; }}
+        title={t('float.pan')}
+        data-testid="pr-pan"
+      >
+        <span class="pr-icon"><Icon name="move" size={20} /></span>
+        <span class="pr-cmd-label">{t('move.title')}</span>
+      </button>
+      <button
+        class="pr-cmd"
+        class:active={selectPanelShowing}
+        class:tool-on={uiStore.currentTool === 'select'}
+        aria-pressed={selectPanelShowing ? 'true' : 'false'}
+        onclick={() => {
+          uiStore.currentTool = 'select';
+          uiStore.proActiveTab = 'selection';
+          uiStore.proPanelVisible = true;
+        }}
+        title={t('float.select')}
+        data-testid="pr-select"
+      >
+        <span class="pr-icon"><Icon name="select" size={20} /></span>
+        <span class="pr-cmd-label">{t('ribbon.selection')}</span>
+      </button>
+      {#if viewCmd}{@render cmd(viewCmd, false)}{/if}
+    </div>
+    <p class="pr-group-label">{t('ribbon.groupView')}</p>
+  </section>
+
+  <!--
+    The stages, stacked like the mode switch: the one control that changes everything to its right. Each carries the glyph the phone bar gives it.
+  -->
+  <div class="pr-stages" role="tablist" aria-orientation="vertical" aria-label={t('palette.title')}>
+    {#each STAGES as s (s.id)}
+      {@const badge = badges[s.id]}
+      <button
+        class="pr-stage"
+        class:active={s.id === activeStage}
+        role="tab"
+        aria-selected={s.id === activeStage}
+        onclick={() => openStage(s)}
+        title={t(s.labelKey)}
+        data-testid="pr-stage-{s.id}"
+      >
+        <span class="pr-stage-icon"><Icon name={STAGE_ICON[s.id] ?? 'data'} size={15} /></span>
+        <span class="pr-stage-label">{t(s.labelKey)}</span>
+        {#if badge}<span class="pr-badge" data-tone={badge.tone}>{badge.text || '✓'}</span>{/if}
+      </button>
+    {/each}
+  </div>
+
+  <!--
+    Design draws no groups while the desk is on screen: the desk's own bar, right under this
+    row, carries the four steps of design with their state and the actions of the step in hand
+    (`DeskProcessBar.svelte`), and the rail holds every place.
+  -->
+  {#if ribbonOpen && !(stage.id === 'design' && deskUi.open)}
+  <div class="pr-groups">
+    {#each stageGroups as g (g.id)}
+      <section class="pr-group" data-group={g.id}>
+          <div class="pr-cmds">
+            {#each g.cmds as c (c.id)}{@render cmd(c, false)}{/each}
+            {#if g.id === 'run'}<AnalysisMeshControl />{/if}
+            {#if menuGroup && g === stageGroups[stageGroups.length - 1]}{@render moreMenu(menuGroup)}{/if}
+          </div>
+        <p class="pr-group-label">{t(g.labelKey)}</p>
+      </section>
+    {/each}
+  </div>
+  {:else}
+  <span class="pr-fill"></span>
+  {/if}
+
+  <div class="pr-side">
+    <button class="pr-search" onclick={() => (paletteOpen = true)} title="{t('palette.title')} ({mod}+K)" aria-label={t('palette.title')} data-testid="pr-search">
+      <Icon name="search" size={15} />
+      <span class="pr-search-label">{t('palette.find')}</span>
+    </button>
+    <button
+      class="pr-fold"
+      onclick={() => (ribbonOpen = !ribbonOpen)}
+      title={ribbonOpen ? t('proRibbon.collapse') : t('proRibbon.expand')}
+      aria-label={ribbonOpen ? t('proRibbon.collapse') : t('proRibbon.expand')}
+      aria-expanded={ribbonOpen}
+      data-testid="pr-toggle-ribbon"
+    >{ribbonOpen ? '⌃' : '⌄'}</button>
   </div>
 </nav>
 
@@ -475,122 +480,16 @@
     overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
   }
 
-  .pr-quick {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    /*
-       `auto` rows, not `1fr`: the bar is two rows tall, and equal fractions
-       stretched the four cells over the whole height so the pairs drifted
-       apart. The block should hug its buttons and centre as a unit.
-    */
-    grid-template-rows: auto auto;
-    align-content: center;
-    padding: 0;
-    border-right: 1px solid var(--st-hair);
-    flex: none;
-  }
-
-  .pr-quick-row { display: contents; }
-
-  .pr-quick-row:first-child .pr-quick-btn { border-bottom: 1px solid var(--st-hair-strong); }
-  .pr-quick-row:first-child .pr-quick-btn:first-child { border-right: 1px solid var(--st-hair-strong); }
-
-  .pr-quick-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: none;
-    border: none;
-    color: var(--st-text-2);
-    padding: 0.3rem 0.55rem;
-    cursor: pointer;
-    transition: background 0.12s, color 0.12s;
-  }
-
-  .pr-quick-btn:hover:not(:disabled) { background: var(--st-surface-3); color: var(--st-text); }
-  .pr-quick-btn:disabled { opacity: 0.35; cursor: not-allowed; }
-
-  .pr-main { display: flex; flex-direction: column; flex: 1; min-width: 0; }
-
-  /* ── Tab row ───────────────────────────────────────────────────────── */
 
   .pr-search {
-    display: inline-flex; align-items: center; gap: 6px; align-self: center;
-    height: 24px; padding: 0 8px; margin-right: 6px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 26px; min-width: 26px; padding: 0 6px;
     border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius);
     background: var(--st-surface); color: var(--st-text-3); font-size: 0.7rem; cursor: pointer; white-space: nowrap;
   }
   .pr-search:hover { color: var(--st-text-2); border-color: var(--st-accent); }
-  .pr-search kbd { font: inherit; font-size: 0.62rem; color: var(--st-text-3); border: 1px solid var(--st-hair-strong); border-radius: 3px; padding: 0 3px; }
-  @media (max-width: 900px) { .pr-search-label, .pr-search kbd { display: none; } }
-  .pr-tabrow {
-    display: flex;
-    align-items: stretch;
-    gap: 0.15rem;
-    padding: 0 0.4rem;
-    border-bottom: 1px solid var(--st-hair);
-    height: var(--st-ribbon-strip-h);
-  }
-
-  .pr-tools {
-    display: flex;
-    align-items: center;
-    gap: 0.1rem;
-    padding-right: 0.4rem;
-    margin-right: 0.3rem;
-    border-right: 1px solid var(--st-hair);
-    flex: none;
-  }
-
-  .pr-tool {
-    display: flex;
-    align-items: center;
-    gap: 0.1rem;
-    background: none;
-    border: 1px solid transparent;
-    border-radius: var(--st-radius);
-    color: var(--st-text-2);
-    font-size: 0.78rem;
-    padding: 0.2rem 0.4rem;
-    cursor: pointer;
-    transition: background 0.12s, color 0.12s;
-  }
-
-  .pr-tool:hover { background: var(--st-surface-3); color: var(--st-text); }
-  /* The panel this button opens is the one showing: box and icon. */
-  .pr-tool.active { color: var(--st-accent); border-color: var(--st-accent); }
-  /* The pointer is in this mode, but some other panel is showing: icon only. */
-  .pr-tool.tool-on { color: var(--st-accent); }
-
-  .pr-tabs { display: flex; align-items: stretch; gap: 0.1rem; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-
-  /*
-     A tab, in the shell's language: no fill, and the active one marked by an
-     accent rule on its own edge rather than by a coloured block. A filled tab
-     would compete with the accent the ribbon uses below it for the command you
-     are actually on.
-  */
-  .pr-tab {
-    display: flex;
-    align-items: center;
-    gap: 0.35rem;
-    background: none;
-    border: none;
-    border-bottom: 2px solid transparent;
-    color: var(--st-text-3);
-    font-family: var(--st-mono);
-    font-size: 0.66rem;
-    letter-spacing: 0.11em;
-    text-transform: uppercase;
-    padding: 0.25rem 0.7rem 0.2rem;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: color 0.12s, border-color 0.12s;
-  }
-
-  .pr-tab:hover { color: var(--st-text-2); }
-  .pr-tab.active { color: var(--st-accent); border-bottom-color: var(--st-accent); }
-
+  .pr-search-label { display: none; }
+  .folded .pr-search-label { display: inline; }
   .pr-badge {
     font-family: var(--st-mono);
     font-size: 0.58rem;
@@ -604,29 +503,137 @@
   .pr-badge[data-tone='warn'] { color: var(--st-warn); }
   .pr-badge[data-tone='danger'] { color: var(--st-danger); background: var(--st-selected-bg); }
 
-  .pr-spacer { flex: 1; min-width: 0.5rem; }
 
   /* ── Ribbon row ────────────────────────────────────────────────────── */
+
+  /* ── Stages: the switch for everything to their right ─────────────── */
+  .pr-stages {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    align-self: center;
+    width: 116px;
+    height: calc(var(--st-ribbon-body-h) - 12px);
+    margin: 0 0 0 6px;
+  }
+  /* No box of its own: the active stage fades into the commands it leads to, so the two read as one. */
+  .pr-stage {
+    flex: 1 1 0;
+    min-height: 0;
+    max-height: 26px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0 8px;
+    background: transparent;
+    border: none;
+    border-radius: var(--st-radius) 0 0 var(--st-radius);
+    color: var(--st-text-3);
+    font-family: var(--st-mono);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: color 0.12s, background 0.12s;
+  }
+  .pr-stage:hover { color: var(--st-text); background: linear-gradient(to right, color-mix(in srgb, var(--st-text) 6%, transparent), transparent); }
+  .pr-stage.active {
+    color: var(--st-accent);
+    background: linear-gradient(to right, color-mix(in srgb, var(--st-accent) 14%, transparent), transparent 92%);
+    box-shadow: inset 2px 0 0 var(--st-accent);
+  }
+  .pr-stage-icon { display: flex; flex: none; }
+  .pr-stage-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+  .pr-stage:focus-visible { outline: 2px solid var(--st-accent); outline-offset: -2px; }
+
+  /* ── Always here: the pointer and the view ─────────────────────────── */
+  /* Basic's View group, cell for cell, so Move and Selection do not shift when the mode changes. */
+  .pr-group.pr-persist {
+    padding: 3px 0.6rem 0.15rem 1.1rem;
+    border-right: 1px solid var(--st-hair);
+  }
+  .pr-persist .pr-cmd { min-width: 52px; padding: 0.3rem; }
+  .pr-persist .pr-cmd-label { font-size: 0.63rem; line-height: 1.15; }
+  @media (max-width: 1500px) {
+    .pr-group.pr-persist { padding-left: 0.95rem; padding-right: 0.45rem; }
+    .pr-persist .pr-cmd { min-width: 46px; }
+  }
+  .pr-cmd.tool-on .pr-icon { color: var(--st-accent); }
 
   .pr-groups {
     display: flex;
     align-items: stretch;
+    flex: 1;
+    min-width: 0;
     height: var(--st-ribbon-body-h);
     padding: 0.2rem 0.4rem 0;
-    overflow-x: auto;
-    scrollbar-width: thin;
+    overflow: hidden;
   }
+
+  /* The steps `fit()` takes, each keeping the ones before it. */
+  .pro-ribbon[data-fit='1'] .pr-group, .pro-ribbon[data-fit='2'] .pr-group, .pro-ribbon[data-fit='3'] .pr-group { padding-left: 0.25rem; padding-right: 0.25rem; }
+  .pro-ribbon[data-fit='1'] .pr-cmd, .pro-ribbon[data-fit='2'] .pr-cmd, .pro-ribbon[data-fit='3'] .pr-cmd { min-width: 40px; padding-left: 0.2rem; padding-right: 0.2rem; }
+  .pro-ribbon[data-fit='2'] .pr-cmd-label, .pro-ribbon[data-fit='3'] .pr-cmd-label { display: none; }
+  .pro-ribbon[data-fit='2'] .pr-cmd, .pro-ribbon[data-fit='3'] .pr-cmd { min-width: 32px; }
+  .pro-ribbon[data-fit='3'] .pr-stages { width: 38px; }
+  .pro-ribbon[data-fit='3'] .pr-stage { justify-content: center; padding: 0; }
+  .pro-ribbon[data-fit='3'] .pr-stage-label, .pro-ribbon[data-fit='3'] .pr-badge { display: none; }
+  .pro-ribbon[data-fit='4'] .pr-group-label { display: none; }
+  .pro-ribbon[data-fit='4'] .pr-cmd-label { display: none; }
+  .pro-ribbon[data-fit='4'] .pr-stages { width: 38px; }
+  .pro-ribbon[data-fit='4'] .pr-stage-label, .pro-ribbon[data-fit='4'] .pr-badge { display: none; }
+  .pro-ribbon[data-fit='4'] .pr-group { padding-left: 0.2rem; padding-right: 0.2rem; }
+  .pro-ribbon[data-fit='4'] .pr-cmd { min-width: 30px; padding-left: 0.15rem; padding-right: 0.15rem; }
+  .pr-fill { flex: 1; }
+
+  .pr-side {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding: 6px 8px 6px 6px;
+    border-left: 1px solid var(--st-hair);
+  }
+  .pr-fold {
+    width: 26px;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: none;
+    border: 1px solid transparent;
+    border-radius: var(--st-radius);
+    color: var(--st-text-2);
+    cursor: pointer;
+  }
+  .pr-fold:hover { background: var(--st-surface-3); color: var(--st-text); }
+
+  /* ── Folded: one slim row, the stages side by side ─────────────────── */
+  .pro-ribbon.folded { min-height: 0; }
+  .folded .pr-stages { flex-direction: row; width: auto; height: 26px; margin: 4px 8px 4px 6px; }
+  .folded .pr-stage { padding: 0 10px; border-radius: var(--st-radius); }
+  .folded .pr-stage.active { background: color-mix(in srgb, var(--st-accent) 12%, transparent); box-shadow: inset 0 -2px 0 var(--st-accent); }
+  .folded .pr-persist { flex-direction: row; align-items: center; padding: 0 0.4rem; }
+  .folded .pr-persist .pr-group-label, .folded .pr-persist .pr-cmd-label { display: none; }
+  .folded .pr-persist .pr-cmd { min-width: 30px; padding: 0.15rem 0.3rem; }
+  .folded .pr-side { flex-direction: row; align-items: center; gap: 6px; padding: 0 8px; }
 
   .pr-group {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    padding: 0 0.5rem 0.15rem;
+    padding: 0 0.4rem 0.15rem;
     border-right: 1px solid var(--st-hair);
     flex: none;
   }
 
   .pr-group:last-child { border-right: none; }
+  .pr-group-label { white-space: nowrap; }
 
   .pr-cmds { display: flex; align-items: stretch; gap: 0.1rem; }
 
@@ -705,5 +712,8 @@
   @media (max-width: 1240px) {
     .pr-cmd-label { display: none; }
     .pr-cmd { min-width: 34px; }
+    .pr-stages { width: 104px; }
+    .pr-stages:has(> :nth-child(3)) .pr-stage { font-size: 0.58rem; gap: 5px; }
   }
+
 </style>
