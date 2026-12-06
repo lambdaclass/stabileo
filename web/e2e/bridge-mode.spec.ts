@@ -179,7 +179,12 @@ test.describe('@smoke bridge mode', () => {
     await expect(page.getByTestId('bridge-rebar-elevation')).toBeVisible();
     await expect(page.getByTestId('bridge-rebar-detail')).toContainText('5.10.10.1');
     for (const ratio of await page.locator('[data-testid^="bridge-rebar-ratio-"]').allTextContents()) expect(Number(ratio)).toBeLessThanOrEqual(1);
+    await page.getByTestId('bridge-rebar-family-deck').locator('summary').click();
+    await page.getByTestId('bridge-rebar-el-deckPier:1').click();
+    await expect(page.getByTestId('bridge-rebar-deck')).toBeVisible();
     await page.getByTestId('bridge-rebar-family-bearings').locator('summary').click();
+    await page.locator('[data-testid^="bridge-rebar-el-pedestal:0:"]').first().click();
+    expect(await page.getByTestId('bridge-rebar-section').locator('circle').count()).toBeGreaterThanOrEqual(4);
     await expect(page.getByTestId('bridge-rebar-bearings').locator('tbody tr')).toHaveCount(15);
     await expect(page.getByTestId('bridge-rebar-strands')).toBeVisible();
 

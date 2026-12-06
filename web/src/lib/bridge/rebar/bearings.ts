@@ -80,16 +80,16 @@ export function bearingSchedule(spec: BridgeSpec, res: BridgeResults, r: RebarSp
 
 function padFor(spec: BridgeSpec, load: number, shear: number, G: number, modelK: number, checks: RebarCheck[], clause: string): NonNullable<BearingRow['pad']> {
   const W = spec.deck.type === 'girders' ? Math.min(0.6, Math.max(0.2, girderDims(spec.deck).bb - 0.05)) : spec.deck.type === 'box' ? 0.6 : 0.4;
+  const layers = Math.max(2, Math.ceil((2 * shear) / HRI - 1e-9));
+  const hrt = layers * HRI, height = hrt + (layers + 1) * SHIM;
   let L = 0.15, S = 0, stress = 0, allow = 0;
   for (; L <= 0.8 + 1e-9; L += 0.025) {
     S = (L * W) / (2 * HRI * (L + W));
     stress = load / 1000 / (L * W);
     allow = Math.min(7.0, G * S);
-    if (stress <= allow) break;
+    if (stress <= allow && (height <= L / 3 || height > W / 3)) break;
   }
   L = Math.min(L, 0.8);
-  const layers = Math.max(2, Math.ceil((2 * shear) / HRI - 1e-9));
-  const hrt = layers * HRI, height = hrt + (layers + 1) * SHIM;
   const stiffness = (G * 1000 * L * W) / hrt;
   const art = (a: string) => clause.replace('14.7.6', a);
   checks.push(
@@ -112,7 +112,11 @@ export function pedestalRebar(spec: BridgeSpec, rows: BearingRow[], r: RebarSpec
     })();
     const A1 = plan.L * plan.W, Bw = plan.W + 0.15, Lp = plan.L + 0.15, A2 = Bw * Lp;
     const pr = R.bearing(A1, A2, fc);
-    const verticals = 4 + 2 * Math.max(0, Math.floor((Lp - 2 * r.coverSub) / 0.15) - 1) + 2 * Math.max(0, Math.floor((Bw - 2 * r.coverSub) / 0.15) - 1);
+    const c = r.coverSub, alongL = Math.max(0, Math.floor((Lp - 2 * c) / 0.15) - 1), alongB = Math.max(0, Math.floor((Bw - 2 * c) / 0.15) - 1);
+    const dots: Array<[number, number]> = [[c, c], [Bw - c, c], [c, Lp - c], [Bw - c, Lp - c]];
+    for (let i = 1; i <= alongL; i++) { const y = c + ((Lp - 2 * c) * i) / (alongL + 1); dots.push([c, y], [Bw - c, y]); }
+    for (let i = 1; i <= alongB; i++) { const x = c + ((Bw - 2 * c) * i) / (alongB + 1); dots.push([x, c], [x, Lp - c]); }
+    const verticals = dots.length;
     const hoops = Math.max(3, Math.floor((h - r.coverSub) / 0.075) + 1);
     const checks: RebarCheck[] = [{ key: 'pedestalBearing', clause: R.cite('bearing'), demand: row.strength, capacity: pr, unit: 'kN', ratio: row.strength / pr }];
     const notes = R.code === 'eurocode' && row.kind === 'elastomeric' ? ['bridge.rebar.note.padEC'] : [];
@@ -123,7 +127,7 @@ export function pedestalRebar(spec: BridgeSpec, rows: BearingRow[], r: RebarSpec
         { role: 'pedestalDowel', kind: 'dowel' as const, dia: 12, count: verticals * row.count, shape: B.straight(h - r.coverSub + R.development(12, fy, fc), 12) },
         { role: 'pedestalHoop', kind: 'hoop' as const, dia: 10, count: hoops * row.count, spacing: 0.075, shape: B.hoop(Lp - 2 * r.coverSub, Bw - 2 * r.coverSub, 10) },
       ],
-      notes, members: row.members,
+      notes, members: row.members, dots,
     };
   });
 }

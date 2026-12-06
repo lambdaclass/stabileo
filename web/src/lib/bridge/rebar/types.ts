@@ -44,6 +44,8 @@ export interface RebarElement {
   length: number;
   checks: RebarCheck[];
   bars: RebarBar[];
+  /** Where its vertical bars cut its section, m from the section's corner, when the bars alone do not place them. */
+  dots?: Array<[number, number]>;
   /** Stirrup zones of a girder, from its first end: start, end (m) and spacing. */
   zones?: Array<{ from: number; to: number; spacing: number; dia: number; legs: number; why: 'bursting' | 'shear' }>;
   /** i18n keys of what the design assumed or could not check here. */

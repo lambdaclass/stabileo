@@ -36,7 +36,7 @@
 import type { Resp, SpanDeflection, StationResult } from './analysis';
 import { LIVE_LOAD } from './codes';
 import { EP, creepShrinkage, ecm, fctd, fctm, fp01k, nu1, relaxation, transmissionLength } from './ec2';
-import { firstMomentAbove, perimeter } from './girders';
+import { firstMomentAbove, perimeter, soffitBlock } from './girders';
 import { prestressStress, strandAt, transferCamber, type Losses } from './prestress';
 import { STRAND_AREA, girderEnd, type PrestressSpec } from './spec';
 import { compositeProps, finalCamber, type CheckKey, type CheckRow, type CompositeProps, type GirderCheck, type PrecastGirder, type StationCheck, type StirrupNeed } from './checks';
@@ -206,8 +206,8 @@ function flexureEC(spec: PrecastGirder, cp: CompositeProps, x: number, L: number
 /** MRd over a continuous pier from the deck's bars, the girder's bottom flange in compression, kN·m. */
 function negativeEC(spec: PrecastGirder, h: number): number {
   const as = spec.design.deckSteelNeg * 1e-4 * spec.width, fyd = spec.design.fy / GS, fcd = (0.85 * spec.fc) / GC;
-  const d = h - 0.07, x = (as * fyd) / (0.8 * fcd * spec.bb);
-  return as * fyd * (d - 0.4 * x) * 1000;
+  const block = soffitBlock(spec.outline, (as * fyd) / fcd);
+  return block ? as * fyd * (h - 0.07 - block.centroid) * 1000 : 0;
 }
 
 interface ShearPointEC {

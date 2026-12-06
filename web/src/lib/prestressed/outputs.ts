@@ -165,7 +165,7 @@ function bearingRows(spec: BridgeSpec, res: BridgeResults): Array<Array<string |
   return res.bearings.map((b) => [
     b.support + 1, lines.indexOf(b.line) + 1, r1(b.dead), r1(b.dw), r1(b.ll.max), r1(b.ll.min),
     r1(b.br.h), r1(b.br.along), r1(b.br.move * 1000),
-    r1(b.tu.h * range.rise), r1(b.tu.move * range.rise * 1000), r1(-b.tu.h * range.fall), r1(-b.tu.move * range.fall * 1000),
+    r1(b.tu.h * range.rise), r1(b.tu.move * range.bearingRise * 1000), r1(-b.tu.h * range.fall), r1(-b.tu.move * range.bearingFall * 1000),
   ]);
 }
 

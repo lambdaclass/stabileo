@@ -16,7 +16,7 @@
  */
 import type { BridgeResults, Resp, SpanDeflection, StationResult } from './analysis';
 import { LIVE_LOAD, concreteModulus, reinforcedWeight } from './codes';
-import { iOutline, type Pt, type SectionProps } from './girders';
+import { iOutline, soffitBlock, type Pt, type SectionProps } from './girders';
 import { losses, prestressStress, strandAt, transferCamber, type Losses } from './prestress';
 import { STRAND_AREA, girderDims, girderEnd, girderProps, type BridgeCode, type BridgeSpec, type DesignSpec, type PrestressSpec } from './spec';
 import type { Envelope } from './live-load';
@@ -256,7 +256,7 @@ export function checkPrecastGirder(spec: PrecastGirder, sts: StationResult[], at
     if (mu.pos > 0 && inside) worst('minSteel', Math.min(1.33 * mu.pos, mcr), flex.mr, st.s, 'kNm');
     let mrNeg: number | null = null;
     if (mu.neg < -1) {
-      mrNeg = negativeStrength(spec, gd.bb, cp.h, line.width);
+      mrNeg = negativeStrength(spec, cp.h, line.width);
       worst('flexureNeg', -mu.neg, mrNeg, st.s, 'kNm');
       rating.add(mrNeg, -dcM, -dwM, Math.max(0, -env(st, 'm').min), 'flexure', st.s);
     }
@@ -341,12 +341,11 @@ function positiveStrength(spec: PrecastGirder, bt: number, cp: CompositeProps, b
   return { mr: phi * mn * 1000, fpx: f };
 }
 
-/** φMn over a continuous pier from the deck's bars, the girder's bottom flange in compression, kN·m. */
-function negativeStrength(spec: PrecastGirder, bb: number, h: number, b: number): number {
+/** φMn over a continuous pier from the deck's bars, the girder's soffit in compression over its own outline (5.7.2.2), kN·m. */
+function negativeStrength(spec: PrecastGirder, h: number, b: number): number {
   const As = spec.design.deckSteelNeg * 1e-4 * b, fy = spec.design.fy, fc = spec.fc;
-  const dd = h - 0.06;
-  const a = (As * fy) / (0.85 * fc * bb);
-  return 0.9 * As * fy * (dd - a / 2) * 1000;
+  const block = soffitBlock(spec.outline, (As * fy) / (0.85 * fc));
+  return block ? 0.9 * As * fy * (h - 0.06 - block.centroid) * 1000 : 0;
 }
 
 /**

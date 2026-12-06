@@ -59,7 +59,12 @@ export function strandSchedule(key: string, p: PrestressSpec, span: number, over
 export function mergeStrandSchedules(all: StrandSchedule[]): StrandSchedule[] {
   const out = new Map<string, StrandSchedule>();
   for (const s of all) {
-    const sig = JSON.stringify({ ...s, girders: [], losses: null, camber: null, length: Math.round(s.length * 100) });
+    const mm = (v: number | undefined) => (v === undefined ? null : Math.round(v * 1000));
+    const sig = JSON.stringify({
+      ...s, girders: [], length: Math.round(s.length * 100),
+      losses: s.losses && { es: Math.round(s.losses.es), lt: Math.round(s.losses.lt), fpe: Math.round(s.losses.fpe) },
+      camber: s.camber && { transfer: mm(s.camber.transfer), erection: mm(s.camber.erection), final: mm(s.camber.final) },
+    });
     const hit = out.get(sig);
     if (hit) hit.girders.push(...s.girders);
     else out.set(sig, { ...s, girders: [...s.girders] });

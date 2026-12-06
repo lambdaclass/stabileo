@@ -94,6 +94,9 @@ function beamDesign(o: BeamInput, R: RcRules, B: Bars, at: Combine): BeamDesign 
 
 export interface Substructure { parts: readonly PartResult[]; memberLength: (id: number) => number; memberEnds?: (id: number) => [number, number] | null }
 
+/** How far a pier's cap runs past its outermost bearing or column, m: the model's cap members stop at them. */
+const CAP_END = 0.5;
+
 /** Every pier's cap and columns. */
 export function pierRebar(spec: BridgeSpec, r: RebarSpec, sub: Substructure): RebarElement[] {
   const fc = spec.deck.fcDeck, fy = spec.design.fy, R = rcRules(spec.code), B = barsOf(R, fy, fc), at = combine(spec);
@@ -103,7 +106,7 @@ export function pierRebar(spec: BridgeSpec, r: RebarSpec, sub: Substructure): Re
     const caps = sub.parts.filter((p) => p.role === 'cap' && p.support === k);
     const cols = sub.parts.filter((p) => p.role === 'column' && p.support === k);
     if (caps.length) {
-      const pier = sp.pier, length = caps.reduce((n, p) => n + sub.memberLength(p.member), 0) + 1;
+      const pier = sp.pier, length = caps.reduce((n, p) => n + sub.memberLength(p.member), 0) + 2 * CAP_END;
       const d = pier.capDepth - r.coverSub - 0.02;
       const deep = caps.some((p) => sub.memberLength(p.member) < 2 * d) || cols.length === 1;
       const tops = new Set(cols.flatMap((p) => sub.memberEnds?.(p.member) ?? []));

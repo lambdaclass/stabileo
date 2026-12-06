@@ -16,6 +16,7 @@ import { shapeWeight } from '../../../rc-sheets/shape';
 import { fabricationIssue } from '../../../rc-sheets/schedule/exports';
 import { bridgeRebar, rebarSchedule } from '..';
 import { governingRatio } from '../types';
+import { mergeStrandSchedules, type StrandSchedule } from '../prestressing';
 
 const NAMES = { DC1: 'a', DC2: 'b', DC3: 'c', DW: 'd', PS: 'e', PSLT: 'f', TU: 'g', BR: 'h' };
 beforeAll(async () => { await initSolver(); });
@@ -46,6 +47,11 @@ describe('the reinforcement of a girder bridge', () => {
     expect(Math.abs(col.dead.TU?.My ?? 0) + Math.abs(col.dead.TU?.Mz ?? 0) + Math.abs(col.dead.TU?.Vy ?? 0) + Math.abs(col.dead.TU?.Vz ?? 0)).toBeGreaterThan(0);
     for (const e of rb.elements) for (const c of e.checks) expect(c.ratio, `${e.key} ${c.key}`).toBeLessThanOrEqual(1 + 1e-9);
     for (const e of rb.elements) expect(e.bars.every((b) => b.count >= 0 && Number.isFinite(b.count))).toBe(true);
+    for (const e of rb.elements.filter((x) => x.kind === 'pedestal')) {
+      const row = rb.bearings.find((b) => b.support === e.where.support && b.line === e.where.line)!;
+      expect(e.dots!.length * row.count, e.key).toBe(e.bars.find((b) => b.role === 'pedestalDowel')!.count);
+      for (const [x, y] of e.dots!) { expect(x).toBeGreaterThan(0); expect(x).toBeLessThan(e.section.b); expect(y).toBeGreaterThan(0); expect(y).toBeLessThan(e.section.h); }
+    }
   });
 
   it('zones the stirrups of each girder end to end, each zone as close as its sections need', async () => {
@@ -60,7 +66,9 @@ describe('the reinforcement of a girder bridge', () => {
       expect(z[0]!.to).toBeCloseTo(girderDims(spec.deck).h / 4, 9);
       for (const c of g.checks.filter((x) => x.key === 'stirrupZone')) expect(c.demand).toBeLessThanOrEqual(c.capacity + 1e-9);
       const burst = g.checks.find((x) => x.key === 'bursting')!, legs = z[0]!.legs;
-      expect(burst.capacity).toBeCloseTo(Math.max(1, Math.round((z[0]!.to - z[0]!.from) / z[0]!.spacing)) * legs * barArea(z[0]!.dia) * 1e6, 6);
+      expect(burst.capacity).toBeCloseTo(Math.max(1, Math.floor((z[0]!.to - z[0]!.from) / z[0]!.spacing + 1e-9)) * legs * barArea(z[0]!.dia) * 1e6, 6);
+      const placed = g.bars.filter((b) => b.role === 'stirrup' || b.role === 'bursting').reduce((n, b) => n + b.count, 0) / (legs / 2);
+      expect(placed, g.key).toBe(z.reduce((n, zone) => n + Math.ceil((zone.to - zone.from) / zone.spacing - 1e-9), 0) + 1);
     }
   });
 
@@ -76,12 +84,12 @@ describe('the reinforcement of a girder bridge', () => {
     }
   });
 
-  it('gives each girder type its strands, their force at the jack and their elongation over the girder', async () => {
+  it('gives each girder type its strands, their force at the jack and their elongation over the girder, exterior and interior girders apart for their cambers', async () => {
     const spec = defaultBridgeSpec();
     const { rb, checks } = await run(spec);
-    expect(rb.strands).toHaveLength(1);
+    expect(rb.strands.map((x) => x.girders.length)).toEqual([4, 6]);
+    expect(rb.strands[0]!.camber!.final).not.toBeCloseTo(rb.strands[1]!.camber!.final!, 3);
     const s = rb.strands[0]!;
-    expect(s.girders).toHaveLength(10);
     expect(s.count).toBe(28);
     expect(s.jackPerStrand).toBeCloseTo(0.75 * 1860 * 140e-6 * 1000, 6);
     expect(s.elongation).toBeCloseTo((0.75 * 1860 * s.length) / 197000, 9);
@@ -113,6 +121,7 @@ describe('the reinforcement of a girder bridge', () => {
       expect(p.stress).toBeLessThanOrEqual(Math.min(7, 0.9 * p.S) + 1e-9);
       expect(p.layers * p.hri).toBeGreaterThanOrEqual((2 * b.movement) / 1000 - 1e-9);
       expect(p.stiffness).toBeCloseTo((0.9 * 1000 * p.L * p.W) / (p.layers * p.hri), 6);
+      if (p.height <= p.W / 3) expect(p.height, `${b.support}:${b.line}`).toBeLessThanOrEqual(Math.min(p.L, p.W) / 3 + 1e-9);
     }
   });
 
@@ -126,5 +135,17 @@ describe('the reinforcement of a girder bridge', () => {
     expect(s.rows.every((row) => row.unitLength <= 12 + 1e-9)).toBe(true);
     expect(s.clause).toBe('CIRSOC 802 5.10.2.3');
     expect(Math.max(...rb.elements.map(governingRatio))).toBeLessThanOrEqual(1 + 1e-9);
+  });
+});
+
+describe('the strand schedule', () => {
+  it('shares a row only between girders whose strands, losses and cambers are the same', () => {
+    const row = (key: string, fpe: number, camber: number): StrandSchedule => ({
+      girders: [key], length: 30.4, strand: 15.2, area: 140e-6, count: 30, aps: 30 * 140e-6, rows: [{ y: 0.05, count: 30, debonded: 0, debondLength: 0 }], harped: null,
+      jackStress: 1395, jackPerStrand: 195.3, jackTotal: 5859, elongation: 0.21, transferLength: 0.91, fci: 35, fc: 50,
+      losses: { es: 90, lt: 180, fpe: fpe }, camber: { transfer: camber, erection: camber * 1.8 },
+    });
+    expect(mergeStrandSchedules([row('a', 1100, 0.031), row('b', 1100.2, 0.0312)]).map((s) => s.girders)).toEqual([['a', 'b']]);
+    expect(mergeStrandSchedules([row('a', 1100, 0.031), row('c', 1060, 0.031), row('d', 1100, 0.038)]).map((s) => s.girders)).toEqual([['a'], ['c'], ['d']]);
   });
 });

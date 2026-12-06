@@ -23,7 +23,9 @@
       const n = bar('columnLong')?.count ?? 4, per = Math.max(2, Math.round(n / 4) + 1), c = 0.07;
       for (let i = 0; i < per; i++) { const u = c + ((b - 2 * c) * i) / (per - 1); pts.push([u, c], [u, h - c]); }
       for (let i = 1; i < per - 1; i++) { const v = c + ((h - 2 * c) * i) / (per - 1); pts.push([c, v], [b - c, v]); }
-    } else if (e.kind !== 'pedestal') {
+    } else if (e.kind === 'pedestal') {
+      pts.push(...(e.dots ?? []));
+    } else {
       const place = (count: number, y: number) => { for (let i = 0; i < count; i++) pts.push([0.08 + ((b - 0.16) * i) / Math.max(1, count - 1), y]); };
       place(bar('beamBottom')?.count ?? 2, h - 0.08);
       place(bar('beamTop')?.count ?? 2, 0.08);
@@ -53,14 +55,15 @@
     {#each section.pts as [x, y], i (i)}<circle cx={20 + x * section.s} cy={10 + y * section.s} r="2.4" class="rd-dot" />{/each}
     <text x={20 + section.w / 2} y={section.h + 24} class="rd-t">{Math.round(e.section.b * 1000)} × {Math.round(e.section.h * 1000)}</text>
   </svg>
-{:else if e.kind === 'deck' || e.kind === 'slabDeck' || e.kind === 'box'}
-  {@const top = e.bars.find((b) => b.kind === 'slabTop' && b.spacing && b.role.endsWith('Trans')) ?? e.bars.find((b) => b.kind === 'slabTop')}
-  {@const bot = e.bars.find((b) => b.kind === 'slabBottom' && b.role.endsWith('Trans')) ?? e.bars.find((b) => b.kind === 'slabBottom')}
+{:else if e.kind === 'deck' || e.kind === 'slabDeck' || e.kind === 'box' || e.kind === 'deckPier'}
+  {@const overPier = e.kind === 'deckPier'}
+  {@const top = overPier ? bar('deckPierTop') : e.bars.find((b) => b.kind === 'slabTop' && b.spacing && b.role.endsWith('Trans')) ?? e.bars.find((b) => b.kind === 'slabTop')}
+  {@const bot = overPier ? undefined : e.bars.find((b) => b.kind === 'slabBottom' && b.role.endsWith('Trans')) ?? e.bars.find((b) => b.kind === 'slabBottom')}
   <svg class="rd" viewBox="0 0 {W} 54" aria-hidden="true" data-testid="bridge-rebar-deck">
     <rect x="10" y="14" width={W - 20} height="22" class="rd-concrete" />
-    <polyline points="14,30 14,18 {W - 14},18 {W - 14},30" class="rd-bar" />
-    <line x1="14" x2={W - 14} y1="32" y2="32" class="rd-bar" />
-    {#each Array.from({ length: 24 }, (_, i) => i) as i (i)}<circle cx={18 + (i * (W - 36)) / 23} cy="21" r="1.4" class="rd-dot" /><circle cx={18 + (i * (W - 36)) / 23} cy="29" r="1.4" class="rd-dot" />{/each}
+    {#if overPier}<line x1="14" x2={W - 14} y1="18" y2="18" class="rd-bar" />{:else}<polyline points="14,30 14,18 {W - 14},18 {W - 14},30" class="rd-bar" />{/if}
+    {#if bot}<line x1="14" x2={W - 14} y1="32" y2="32" class="rd-bar" />{/if}
+    {#each Array.from({ length: 24 }, (_, i) => i) as i (i)}<circle cx={18 + (i * (W - 36)) / 23} cy="21" r="1.4" class="rd-dot" />{#if bot}<circle cx={18 + (i * (W - 36)) / 23} cy="29" r="1.4" class="rd-dot" />{/if}{/each}
     {#if top}<text x={W / 2} y="10" class="rd-t">Ø{top.dia} @ {Math.round((top.spacing ?? 0) * 1000)}</text>{/if}
     {#if bot}<text x={W / 2} y="48" class="rd-t">Ø{bot.dia} @ {Math.round((bot.spacing ?? 0) * 1000)}</text>{/if}
   </svg>

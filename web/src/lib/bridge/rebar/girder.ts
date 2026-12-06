@@ -67,7 +67,7 @@ export function girderRebar(o: GirderInput): RebarElement {
   let burstDia = stirrupDia, burstS = 0.05, burstPlaced = 0;
   for (const bd of [stirrupDia, 16, 20, 25].filter((x) => x >= stirrupDia)) {
     const n = Math.max(2, Math.ceil(burstAs / (uLegs * barArea(bd)) - 1e-9));
-    burstDia = bd; burstS = Math.max(0.05, Math.floor((burstZone / n) * 200) / 200); burstPlaced = placedOver(burstZone, burstS);
+    burstDia = bd; burstS = Math.max(0.05, Math.floor((burstZone / n) * 200) / 200); burstPlaced = within(burstZone, burstS);
     if (burstPlaced * uLegs * barArea(bd) >= burstAs - 1e-12) break;
   }
   const burstGiven = burstPlaced * uLegs * barArea(burstDia);
@@ -188,9 +188,12 @@ function zonesOf(points: Array<{ u: number; s: number }>, Lg: number, burst: num
   const endZ: Zone = { from: Lg - burstTo, to: Lg, spacing: burstS, need: burstS, count: 0, why: 'bursting' };
   const left = half(burstTo, mid), right = half(Lg - burstTo, mid).map((z) => ({ ...z, from: Math.min(z.from, z.to), to: Math.max(z.from, z.to) })).reverse();
   const all = [startZ, ...left, ...right, endZ];
-  for (const z of all) z.count = placedOver(Math.abs(z.to - z.from), z.spacing);
+  for (const z of all) z.count = spaces(Math.abs(z.to - z.from), z.spacing);
+  endZ.count += 1;
   return all;
 }
 
-/** Stirrups a zone `length` long holds at `spacing`. */
-const placedOver = (length: number, spacing: number) => Math.max(1, Math.round(length / spacing));
+/** The stirrups a zone `length` long takes at no more than `spacing`, one per space; the girder's last one closes its end zone. */
+const spaces = (length: number, spacing: number) => Math.max(1, Math.ceil(length / spacing - 1e-9));
+/** The stirrups at `spacing` that lie within `length` of the girder's end. */
+const within = (length: number, spacing: number) => Math.max(1, Math.floor(length / spacing + 1e-9));

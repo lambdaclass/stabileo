@@ -130,6 +130,32 @@ export function firstMomentAbove(outline: Pt[], y: number): number {
   return area * (cy - y);
 }
 
+function below(outline: Pt[], y: number): { area: number; cy: number } {
+  const out: Pt[] = [];
+  for (let i = 0; i < outline.length; i++) {
+    const a = outline[i]!, b = outline[(i + 1) % outline.length]!;
+    const ina = a[1] <= y, inb = b[1] <= y;
+    if (ina) out.push(a);
+    if (ina !== inb) { const u = (y - a[1]) / (b[1] - a[1]); out.push([a[0] + u * (b[0] - a[0]), y]); }
+  }
+  if (out.length < 3) return { area: 0, cy: 0 };
+  const q = polyIntegrals(out);
+  return { area: Math.abs(q.a), cy: q.sy / q.a };
+}
+
+/**
+ * The compression block of a girder bent with its soffit in compression: the depth from the soffit
+ * whose area under it is `area` (m²), through the bottom flange, its tapers and the web as the
+ * outline has them, and the height of that area's centroid, m. Null past the whole outline.
+ */
+export function soffitBlock(outline: Pt[], area: number): { depth: number; centroid: number } | null {
+  const top = Math.max(...outline.map((p) => p[1]));
+  if (area > below(outline, top).area) return null;
+  let lo = 0, hi = top;
+  for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (below(outline, mid).area < area) lo = mid; else hi = mid; }
+  return { depth: hi, centroid: below(outline, hi).cy };
+}
+
 /** The outline's perimeter, m. */
 export function perimeter(outline: Pt[]): number {
   return outline.reduce((n, p, i) => { const q = outline[(i + 1) % outline.length]!; return n + Math.hypot(q[0] - p[0], q[1] - p[1]); }, 0);

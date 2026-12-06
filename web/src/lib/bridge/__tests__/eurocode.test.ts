@@ -22,6 +22,7 @@ import { barArea, shrinkageSteel } from '../rebar/rc';
 import { stripMoments } from '../rebar/strip';
 import { LIVE_LOAD } from '../codes';
 import type { PartEnd } from '../analysis';
+import { prestressSheets } from '../../prestressed/outputs';
 
 const NAMES = { DC1: 'a', DC2: 'b', DC3: 'c', DW: 'd', PS: 'e', PSLT: 'f', TU: 'g', BR: 'h' };
 
@@ -159,5 +160,11 @@ describe('a girder bridge to the Eurocode', () => {
     const s = rebarSchedule(rb, (e) => ({ name: e.key, level: '' }), spec.code);
     expect(s.clause).toBe('EN 1992-1-1 8.3');
     expect(s.rows.every((row) => row.unitLength <= 12 + 1e-9)).toBe(true);
+    const t = bridgeTemperature(spec), b = results.bearings[0]!;
+    const sheet = prestressSheets({ members: checks.map((c, i) => ({ name: `G${i}`, from: 'bridge' as const, code: spec.code, check: c })), bridge: { spec, results } }, (k) => k).find((x) => x.name === 'Bridge bearings')!;
+    const [head, row] = sheet.rows as Array<Array<string | number>>;
+    expect(row![head!.indexOf('TU rise movement (mm)')]).toBeCloseTo(b.tu.move * t.bearingRise * 1000, 1);
+    expect(row![head!.indexOf('TU fall movement (mm)')]).toBeCloseTo(-b.tu.move * t.bearingFall * 1000, 1);
+    expect(t.bearingRise).toBe(t.rise + 10);
   }, 120000);
 });
