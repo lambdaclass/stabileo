@@ -237,7 +237,8 @@ describe('the steel sheet', () => {
     expect(book.map((b) => b.name)).toEqual(['steelSheet.role.column', 'steelSheet.role.beam', 'steelSheet.tab.cut', 'steelSheet.cut.purchase']);
     expect(book[0]!.rows).toHaveLength(3);
     expect(book[0]!.rows[1]!.at(-1)).toMatch(/^(ok|fail|incomplete|skipped)$/);
-    expect(book[2]!.rows[1]!.at(-1)).toBe('ok');
+    expect(book[2]!.rows[1]!.at(-1)).toBe(list.marks[0]!.verdict);
+    expect(list.marks[0]!.verdict).toBe('fail');
     expect(book[3]!.rows[1]![0]).toBe(PROFILE_FAMILIES.IPE[0]!.name);
   });
 
