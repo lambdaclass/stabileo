@@ -2,15 +2,26 @@
   import { t } from '../../lib/i18n';
   import { errorText } from '../../lib/api/error-text';
   import { feedbackApi, type FeedbackKind } from '../../lib/api/feedback';
-  import { feedbackDialog } from '../../lib/store/feedback-dialog.svelte';
+  import { feedbackDialog, glossaryMessage } from '../../lib/store/feedback-dialog.svelte';
+  import { i18n } from '../../lib/i18n/store.svelte';
+  import { flagEmoji, regionName } from '../../lib/i18n/variants/registry';
   import { generateShareURL } from '../../lib/utils/url-sharing';
   import { APP_VERSION } from '../../lib/build-info';
 
   let kind = $state<FeedbackKind>('bug');
   let message = $state('');
+  $effect(() => feedbackDialog.host());
+
   let attach = $state(false);
+  let region = $state('');
   let busy = $state(false);
   let result = $state<{ kind: 'ok' | 'bad'; text: string } | null>(null);
+
+  const topic = $derived(feedbackDialog.glossary);
+
+  $effect(() => {
+    region = topic?.regions[0] ?? '';
+  });
 
   function close() {
     feedbackDialog.open = false;
@@ -23,13 +34,15 @@
     busy = true;
     result = null;
     try {
-      await feedbackApi.send({
-        kind,
-        message: message.trim(),
-        page: location.pathname,
-        app_version: APP_VERSION,
-        model_link: attach ? generateShareURL()?.url : undefined,
-      });
+      await feedbackApi.send(topic
+        ? { kind: 'glossary', message: glossaryMessage(topic, region, message.trim()), page: location.pathname, app_version: APP_VERSION }
+        : {
+          kind,
+          message: message.trim(),
+          page: location.pathname,
+          app_version: APP_VERSION,
+          model_link: attach ? generateShareURL()?.url : undefined,
+        });
       message = '';
       attach = false;
       result = { kind: 'ok', text: t('feedbackForm.sent') };
@@ -47,25 +60,44 @@
     <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
     <div class="fb" onclick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" tabindex="-1" aria-labelledby="fb-title" data-testid="feedback-dialog">
     <form class="fb-form" onsubmit={send} novalidate>
-      <h3 id="fb-title">{t('feedbackForm.section')}</h3>
-      <p class="lede">{t('feedbackForm.lede')}</p>
-      <label class="field">
-        <span>{t('feedbackForm.kind')}</span>
-        <select bind:value={kind} data-testid="feedback-kind">
-          {#each ['bug', 'idea', 'question', 'other'] as k (k)}
-            <option value={k}>{t(`feedbackForm.kind.${k}`)}</option>
-          {/each}
-        </select>
-      </label>
-      <label class="field">
-        <span>{t('feedbackForm.message')}</span>
-        <!-- svelte-ignore a11y_autofocus -->
-        <textarea rows="5" bind:value={message} maxlength="4000" autofocus data-testid="feedback-message"></textarea>
-      </label>
-      <label class="check">
-        <input type="checkbox" bind:checked={attach} data-testid="feedback-attach" />
-        <span>{t('feedbackForm.attachModel')}</span>
-      </label>
+      {#if topic}
+        <h3 id="fb-title">{t('feedbackForm.glossary.title')}</h3>
+        <p class="lede">{t('feedbackForm.glossary.lede')}</p>
+        <label class="field">
+          <span>{t('feedbackForm.glossary.country')}</span>
+          <select bind:value={region} data-testid="feedback-region">
+            {#each topic.regions as r (r)}
+              <option value={r}>{flagEmoji(r)} {regionName(r, i18n.locale)}</option>
+            {/each}
+            <option value="">{t('feedbackForm.glossary.otherCountry')}</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>{t('feedbackForm.message')}</span>
+          <!-- svelte-ignore a11y_autofocus -->
+          <textarea rows="5" bind:value={message} maxlength="3900" autofocus placeholder={t('feedbackForm.glossary.placeholder')} data-testid="feedback-message"></textarea>
+        </label>
+      {:else}
+        <h3 id="fb-title">{t('feedbackForm.section')}</h3>
+        <p class="lede">{t('feedbackForm.lede')}</p>
+        <label class="field">
+          <span>{t('feedbackForm.kind')}</span>
+          <select bind:value={kind} data-testid="feedback-kind">
+            {#each ['bug', 'idea', 'question', 'other'] as k (k)}
+              <option value={k}>{t(`feedbackForm.kind.${k}`)}</option>
+            {/each}
+          </select>
+        </label>
+        <label class="field">
+          <span>{t('feedbackForm.message')}</span>
+          <!-- svelte-ignore a11y_autofocus -->
+          <textarea rows="5" bind:value={message} maxlength="4000" autofocus data-testid="feedback-message"></textarea>
+        </label>
+        <label class="check">
+          <input type="checkbox" bind:checked={attach} data-testid="feedback-attach" />
+          <span>{t('feedbackForm.attachModel')}</span>
+        </label>
+      {/if}
       {#if result}<p class="msg" class:bad={result.kind === 'bad'} role="status" data-testid="feedback-msg">{result.text}</p>{/if}
       <div class="footer">
         <button type="button" class="btn" onclick={close}>{t('account.close')}</button>

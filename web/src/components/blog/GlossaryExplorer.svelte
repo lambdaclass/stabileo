@@ -1,9 +1,14 @@
 <script lang="ts">
+  import { onMount, type Component } from 'svelte';
   import type { Block } from '../../lib/blog';
-  import { publicI18n } from '../../lib/i18n/store.svelte';
+  import { ensureLocale, i18n, publicI18n } from '../../lib/i18n/store.svelte';
   import { REGIONAL_GLOSSARIES, commonTerm, type GlossaryEntry, type GlossaryLanguage } from '../../lib/glossary/regional-terms';
   import { flagEmoji, regionName } from '../../lib/i18n/variants/registry';
   import { smartQuotes as q } from '../../lib/blog/typography';
+  import { accounts } from '../../lib/features';
+  import { accountGate } from '../../lib/store/account-gate.svelte';
+  import { authStore } from '../../lib/store/auth.svelte';
+  import { feedbackDialog } from '../../lib/store/feedback-dialog.svelte';
 
   let { block }: { block: Extract<Block, { k: 'glossary' }> } = $props();
 
@@ -25,9 +30,27 @@
     { title: block.secondary, entries: glossary.entries.filter((e) => e.level === 'secondary') },
   ]);
   const numbers = $derived(new Intl.NumberFormat(publicI18n.locale));
-  const issueUrl = $derived(
-    `https://github.com/lambdaclass/stabileo/issues/new?labels=glossary&title=${encodeURIComponent(`Glossary (${language}): `)}`,
-  );
+  const accountsOn = __PUBLIC_FEATURES__.accounts && accounts();
+  const canSuggest = $derived(accountsOn && (authStore.isAuthenticated || authStore.userLoginEnabled));
+  let dialogs = $state.raw<Component[]>([]);
+
+  onMount(() => {
+    if (accountsOn && !feedbackDialog.hosted) void authStore.init();
+  });
+
+  async function suggest() {
+    const topic = { language, regions: glossary.regions.map((r) => r.region) };
+    if (!feedbackDialog.hosted) {
+      const [, , gate, feedback] = await Promise.all([
+        import('../../lib/i18n/full-dictionaries'),
+        ensureLocale(i18n.locale),
+        import('../account/AccountGateDialog.svelte'),
+        import('../account/FeedbackDialog.svelte'),
+      ]);
+      dialogs = [gate.default, feedback.default];
+    }
+    accountGate.requireSignIn('feedback', () => feedbackDialog.suggestTerm(topic));
+  }
 
   const differs = (entry: GlossaryEntry, first: string | undefined) => !!first && first !== commonTerm(entry);
 </script>
@@ -99,7 +122,10 @@
     </ul>
   </details>
 
-  <a class="gx-suggest" href={issueUrl} target="_blank" rel="noreferrer" data-testid="glossary-suggest">{block.suggest}</a>
+  {#if canSuggest}
+    <button type="button" class="gx-suggest" onclick={suggest} data-testid="glossary-suggest">{block.suggest}</button>
+  {/if}
+  {#each dialogs as Dialog, i (i)}<Dialog />{/each}
 </figure>
 
 <style>
@@ -134,5 +160,17 @@
   .gx-words { color: var(--st-text-3); margin-left: 0.4rem; }
   .gx-docs { display: block; color: var(--st-text-2); }
   .gx-docs small { color: var(--st-text-3); }
-  .gx-suggest { align-self: flex-start; font-size: 0.9rem; }
+  .gx-suggest {
+    align-self: flex-start;
+    padding: 0.45rem 0.9rem;
+    border: 1px solid color-mix(in srgb, var(--st-accent) 55%, transparent);
+    border-radius: var(--st-radius);
+    background: color-mix(in srgb, var(--st-accent) 14%, var(--st-surface-2));
+    color: var(--st-text);
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .gx-suggest:hover { background: color-mix(in srgb, var(--st-accent) 24%, var(--st-surface-2)); }
 </style>

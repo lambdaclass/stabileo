@@ -12,9 +12,10 @@ const body: PostBody = {
       "k": "img",
       "base": "language-variant-settings",
       "w": 1600,
-      "h": 1000,
+      "h": 942,
       "alt": "Panneau des réglages de Stabileo : dans la section Général, le sélecteur de langue affiche Español et, à sa droite, le sélecteur de variante est ouvert avec sept pays, chacun avec son drapeau : Argentine (par défaut), Uruguay, Chili, Pérou, Colombie, Mexique et Espagne.",
-      "caption": "Le sélecteur de variante se trouve à droite de la langue, dans les réglages et dans la barre supérieure. Il n’apparaît que pour les langues qui ont des variantes."
+      "caption": "Le sélecteur de variante se trouve à droite de la langue, dans les réglages et dans la barre supérieure. Il n’apparaît que pour les langues qui ont des variantes.",
+      "cutout": true
     },
     {
       "k": "h",

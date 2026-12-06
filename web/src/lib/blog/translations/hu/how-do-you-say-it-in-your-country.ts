@@ -12,9 +12,10 @@ const body: PostBody = {
       "k": "img",
       "base": "language-variant-settings",
       "w": 1600,
-      "h": 1000,
+      "h": 942,
       "alt": "A Stabileo beállítási panelje: az Általános szakaszban a nyelvválasztó Españolt mutat, tőle jobbra pedig nyitva van a változatválasztó hét országgal, mindegyik a zászlajával: Argentína (alapértelmezett), Uruguay, Chile, Peru, Kolumbia, Mexikó és Spanyolország.",
-      "caption": "A változatválasztó a nyelvtől jobbra található, a beállításokban és a felső sávban. Csak azoknál a nyelveknél jelenik meg, amelyeknek vannak változatai."
+      "caption": "A változatválasztó a nyelvtől jobbra található, a beállításokban és a felső sávban. Csak azoknál a nyelveknél jelenik meg, amelyeknek vannak változatai.",
+      "cutout": true
     },
     {
       "k": "h",

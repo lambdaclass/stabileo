@@ -8,7 +8,7 @@ defmodule StabileoRepo.Schemas.Feedback do
 
   @type t :: %__MODULE__{}
 
-  @kinds ~w(bug idea question other)
+  @kinds ~w(bug idea question other glossary)
   @statuses ~w(new read done)
 
   schema "feedback" do

@@ -72,7 +72,7 @@ export type Block =
    */
   | { k: 'glossary'; t: string; main: string; secondary: string; concept: string; sources: string; words: string; suggest: string; codes: string; site: string }
   /** `base` must exist under /screenshots as -800/-1600 .avif and .webp; `w`/`h` are the 1600 file's pixels. */
-  | { k: 'img'; base: string; w: number; h: number; alt: string; caption: string };
+  | { k: 'img'; base: string; w: number; h: number; alt: string; caption: string; cutout?: true };
 
 export type Localized<T> = Record<(typeof BASE_LOCALES)[number], T> & Partial<Record<PublicLocale, T>>;
 
