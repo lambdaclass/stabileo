@@ -177,6 +177,7 @@ export const aiTranslations: Record<string, Translations> = {
     'landingAi.aiPt4': 'Giải thích các cảnh báo của bộ giải và trả lời các câu hỏi về kết quả.',
     'landingAi.aiPt5': "Đọc bản vẽ mặt bằng kiến trúc dạng DXF và đề xuất kết cấu trên đó: lưới cột, dầm, sàn, cầu thang và lõi thang máy.",
     'landingAi.aiStatus': 'Bảng điều khiển đã có trong trình soạn thảo và hoạt động với khóa Anthropic (Claude) hoặc OpenAI của riêng bạn, chỉ lưu trong trình duyệt của bạn; dịch vụ AI riêng của Stabileo sẽ ra mắt sau.',
+    'landingAi.aiPaper': "Đọc bài báo JAIE 2026: một tác tử kết cấu chạy trên bộ giải đã được kiểm chứng",
     'landingAi.shotAiTitle': 'AI đề xuất thay đổi; bạn là người áp dụng',
     'landingAi.shotAiAlt': 'Bảng điều khiển Stabileo AI: một yêu cầu bằng ngôn ngữ thông thường và thay đổi mà AI đề xuất trước khi được áp dụng.',
   },

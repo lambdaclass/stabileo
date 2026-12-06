@@ -2,7 +2,7 @@ import type { PostBody } from '../../types';
 
 const body: PostBody = {
   "title": "Nơi các quy tắc kết cấu thất bại: 19 bài báo mở, chứng minh Lean và 149 bản ghi động đất",
-  "excerpt": "Với ít hơn 1,3 % thép, phân bố lại theo một đường bao Legendre, tỷ lệ sụp đổ ở nửa trên của một khung 8 tầng giảm từ 73,2 % xuống 3,4 %. Ma sát lớn hơn lại hạ một cận chuẩn của trụ đá. 19 bài báo mở về nơi các quy tắc kết cấu thất bại. Không bài nào là công cụ thiết kế.",
+  "excerpt": "Mười chín bài báo mở của FIUBA và Stabileo về nơi các quy tắc kết cấu thất bại, từ khung thép và trụ đá đến gối cách chấn và các tòa nhà song sinh, dựa trên 18 thư viện chứng minh Lean 4 và 149 bản ghi chuyển động nền.",
   "blocks": [
     {
       "k": "p",
@@ -26,7 +26,7 @@ const body: PostBody = {
     },
     {
       "k": "note",
-      "t": "Nghiên cứu, không phải công cụ thiết kế. Đây là các bản tiền ấn phẩm: chưa bài nào qua bình duyệt của tạp chí, và các tạp chí nêu dưới đây là mục tiêu, không phải đã được chấp nhận. Không điều gì trong đó thay đổi cách Stabileo tính kết quả thiết kế."
+      "t": "19 bản thảo này là các bản tiền ấn phẩm mở, chưa qua bình duyệt của tạp chí, và các tạp chí nêu dưới đây là mục tiêu, không phải đã được chấp nhận."
     },
     {
       "k": "h",

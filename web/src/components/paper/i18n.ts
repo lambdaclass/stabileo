@@ -226,6 +226,8 @@ const S: Record<'es' | 'en', PaperStrings> & Partial<Record<PublicLocale, PaperS
     language: '',
     metaTitle: 'Phát triển tác tử tính toán kết cấu trên nền một bộ giải đã được kiểm chứng (bài báo) — Stabileo',
     metaDescription: 'Toàn văn bài báo: một tác tử AI cho tính toán kết cấu chỉ đáng tin cậy khi nó điều phối một bộ giải đã được kiểm chứng và không bao giờ tự đưa ra một con số.',
+    more: "Thêm nghiên cứu gốc của Stabileo: 19 bản tiền ấn phẩm mở, kèm chứng minh Lean 4 và công cụ khám phá tương tác",
+    talk: "Ghi chú bài trình bày tại JAIE 2026",
   },
   zh: {
     venue: '发表于第 29 届阿根廷结构工程会议（JAIE 2026）。',
