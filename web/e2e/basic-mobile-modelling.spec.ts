@@ -58,7 +58,7 @@ test.describe('@slow the phone results menu', () => {
     await page.waitForFunction(() => !!window.__stabileoActions, null, { timeout: 60_000 });
     await page.evaluate(() => window.__stabileoActions.loadExample('portal-frame'));
     for (const dim of ['2d', '3d']) {
-      if (dim === '3d') await page.getByTestId('rb-cmd-dim').tap();
+      if (dim === '3d') await page.locator('.mode-select-mobile').selectOption('space');
       await page.evaluate(() => window.__stabileoActions.solve());
       await page.getByTestId('rb-cluster-results').tap();
       await expect(page.getByTestId('rb-pop-results')).toBeVisible();

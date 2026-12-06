@@ -82,7 +82,7 @@
       <NoticeRow kind="withheld" level="blocking" summary={t('notices.kind.withheld')} details={containment.messages} open />
     </div>
   {/if}
-{:else}
+{:else if containment.refused}
   {#each containment.messages as message}
     <div role="alert" class="containment-banner">{message}</div>
   {/each}
@@ -299,7 +299,7 @@
 {/if}
 
 <style>
-  .containment-banner { padding: 12px; border: 2px solid currentColor; margin-bottom: 8px; }
+  .containment-banner { padding: 6px 10px; border: 1px solid var(--st-hair-strong); border-left: 3px solid var(--st-danger); border-radius: 4px; margin-bottom: 8px; font-size: 0.8rem; }
   .withheld-banner { margin-bottom: 8px; }
   .results-case-bar {
     display: flex;

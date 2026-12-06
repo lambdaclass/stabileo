@@ -62,7 +62,7 @@ test.describe('@smoke PRO phone bar — Calcular', () => {
      * rather than assumed.
      */
     await expect(
-      page.getByTestId('pm-stage-toggle'),
+      page.getByTestId('pm-grid-toggle'),
       'the sheet must start shut, or this test is not exercising the defect',
     ).toHaveCount(0);
 
@@ -93,7 +93,7 @@ test.describe('@smoke PRO phone bar — Calcular', () => {
       })
       .toBeGreaterThan(before);
 
-    await expect(page.getByTestId('pm-stage-toggle'), 'and the sheet opens').toBeVisible();
+    await expect(page.getByTestId('pm-grid-toggle'), 'and the sheet opens').toBeVisible();
   });
 
   test('stays enabled after the sheet is closed again', async ({ pro: page }) => {
@@ -102,9 +102,9 @@ test.describe('@smoke PRO phone bar — Calcular', () => {
 
     // Open it the way a reader would, then shut it.
     await page.getByTestId('pmt-solve').click();
-    await expect(page.getByTestId('pm-stage-toggle')).toBeVisible();
+    await expect(page.getByTestId('pm-grid-toggle')).toBeVisible();
     await page.getByTestId('pro-sheet-close').click();
-    await expect(page.getByTestId('pm-stage-toggle')).toHaveCount(0);
+    await expect(page.getByTestId('pm-grid-toggle')).toHaveCount(0);
 
     /*
      * Closing the sheet unmounts `ProPanel`, and Svelte sets a `bind:this` back
@@ -139,6 +139,7 @@ test.describe('@smoke PRO phone bar — the results panel', () => {
     await loadModel(page, SMALL);
 
     const opener = page.getByTestId('pmt-results');
+    await page.getByTestId('pmt-stage-analyse').click();
     await expect(opener, 'nothing to read yet, so nothing to open').toBeDisabled();
 
     await page.getByTestId('pmt-solve').click();
@@ -150,13 +151,14 @@ test.describe('@smoke PRO phone bar — the results panel', () => {
      * The sheet answers the solve. A second surface on top of it is the bug,
      * not the feature — `ProPanel.solve()` has already switched to Results.
      */
-    await expect(page.getByTestId('pm-stage-toggle'), 'the sheet opens').toBeVisible();
+    await expect(page.getByTestId('pm-grid-toggle'), 'the sheet opens').toBeVisible();
     await expect(
       panel(page),
       'a solve must not raise the floating panel over the sheet',
     ).toHaveCount(0);
 
-    await expect(opener, 'with results, the bar can offer it').toBeEnabled();
+    await page.getByTestId('pmt-stage-analyse').click();
+    await expect(opener, 'with results, the Analyse grid can offer it').toBeEnabled();
     await opener.click();
     await expect(panel(page), 'the bar opens it').toHaveCount(1);
   });
@@ -168,6 +170,7 @@ test.describe('@smoke PRO phone bar — the results panel', () => {
     await expect.poll(() => page.evaluate(() => window.__stabileo.solveCount())).toBeGreaterThan(0);
 
     const opener = page.getByTestId('pmt-results');
+    await page.getByTestId('pmt-stage-analyse').click();
     await opener.click();
     await expect(panel(page)).toHaveCount(1);
 
@@ -177,5 +180,52 @@ test.describe('@smoke PRO phone bar — the results panel', () => {
     // THE regression. Before this, the only way back was to solve again.
     await opener.click();
     await expect(panel(page), 'closing it must not strand the reader').toHaveCount(1);
+  });
+});
+
+/**
+ * The bar opens the sheet the way Basic's ribbon opens its panel: a stage button shows that
+ * stage's commands, a command shows its content under a one-line head, and the same button
+ * pressed again over its own commands shuts the sheet. There is no bottom bar.
+ */
+test.describe('@smoke PRO phone bar — stages and File', () => {
+  test('a stage opens its commands, a command its content, and the stage again shuts the sheet', async ({ pro: page }) => {
+    await toPhone(page);
+    await expect(page.getByTestId('mobile-panel-toggle')).toHaveCount(0);
+    const model = page.getByTestId('pmt-stage-model');
+    const head = page.getByTestId('pm-grid-toggle');
+
+    await model.click();
+    await expect(head).toHaveAttribute('aria-expanded', 'true');
+    await expect(model).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('pm-cmd-elements')).toBeVisible();
+    await page.getByTestId('pm-cmd-elements').click();
+    await expect(head).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByTestId('pm-place')).toHaveText(/\S/);
+    expect((await head.boundingBox())!.height, 'the head is one row').toBeLessThanOrEqual(44);
+
+    await page.getByTestId('pmt-stage-analyse').click();
+    await expect(head).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByTestId('pm-cmd-diagnostics')).toBeVisible();
+    await expect(page.getByTestId('pmt-stage-analyse')).toHaveAttribute('aria-pressed', 'true');
+    await expect(model).toHaveAttribute('aria-pressed', 'false');
+
+    await page.getByTestId('pmt-stage-analyse').click();
+    await expect(head).toHaveCount(0);
+  });
+
+  test('File opens the document commands, and Project from there', async ({ pro: page }) => {
+    await toPhone(page);
+    await page.getByTestId('pmt-file').click();
+    const menu = page.getByTestId('phone-file-menu');
+    await expect(menu).toBeVisible();
+    for (const id of ['fm-new', 'fm-open', 'tb-open-example', 'tb-tutorials', 'fm-save', 'fm-project', 'tb-project-settings']) {
+      await expect(menu.getByTestId(id), id).toBeVisible();
+    }
+    await menu.getByTestId('fm-project').click();
+    await expect(menu).toHaveCount(0);
+    await expect(page.getByTestId('pm-place')).toHaveText(/\S/);
+    await expect(page.getByTestId('pm-grid-toggle')).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByTestId('pp-autosave'), 'the Project tab is what the sheet shows').toHaveCount(1);
   });
 });

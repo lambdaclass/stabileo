@@ -653,6 +653,43 @@ export async function openBasicProjectPanel(page: Page): Promise<void> {
   await expect(panel, 'the Básico project panel is showing').toBeVisible();
 }
 
+/** The header's tab switcher: the tabs are rows of the list it opens, at every width. */
+export async function openTabList(page: Page): Promise<void> {
+  const panel = page.getByTestId('tab-switcher-panel');
+  if (await panel.count() === 0) await page.getByTestId('tab-switcher').click();
+  await expect(panel).toBeVisible();
+}
+
+export async function closeTabList(page: Page): Promise<void> {
+  const panel = page.getByTestId('tab-switcher-panel');
+  if (await panel.count()) await page.keyboard.press('Escape');
+  await expect(panel).toHaveCount(0);
+}
+
+/** Every tab's mode badge, in order ("2D", "3D", "PRO", "3D → 2D"…). */
+export async function tabModes(page: Page): Promise<string[]> {
+  await openTabList(page);
+  const modes = await page.getByTestId('tab-switcher-row').evaluateAll((rows) => rows.map((r) => r.getAttribute('data-mode') ?? ''));
+  await closeTabList(page);
+  return modes;
+}
+
+export async function tabCount(page: Page): Promise<number> {
+  return Number(await page.getByTestId('tab-switcher').getAttribute('data-count'));
+}
+
+export async function switchToTab(page: Page, index: number): Promise<void> {
+  await openTabList(page);
+  await page.getByTestId('tab-switcher-row').nth(index).getByTestId('tab-switcher-tab').click();
+  await expect(page.getByTestId('tab-switcher-panel')).toHaveCount(0);
+}
+
+export async function addTab(page: Page): Promise<void> {
+  await openTabList(page);
+  await page.getByTestId('tab-switcher-new').click();
+  await expect(page.getByTestId('tab-switcher-panel')).toHaveCount(0);
+}
+
 export { expect };
 
 /**

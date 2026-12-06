@@ -9,7 +9,7 @@ test.use({ viewport: { width: 1440, height: 900 } });
 
 const title = BUILD_FEATURES.proPlatesUnified
   ? '@smoke on a desktop the second-order notice is one line and opens on a click'
-  : '@smoke the production desktop shows the second-order notice';
+  : '@smoke the production desktop shows the second-order notice as one line that closes';
 
 test(title, async ({ page }) => {
   await page.goto('/app/basic?e2e=1');
@@ -29,6 +29,9 @@ test(title, async ({ page }) => {
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     await expect(notice.locator('p').filter({ hasText: '#1551' })).toBeVisible();
+    await expect(page.locator('.results-content [role="alert"]'), 'the panel does not repeat it').toHaveCount(0);
+    await page.getByTestId('containment-dismiss').click();
+    await expect(notice).toHaveCount(0);
     return;
   }
   await expect(toggle).toBeVisible();

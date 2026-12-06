@@ -2,13 +2,12 @@
   import { t } from '../../lib/i18n';
   import { showDiagram, armTool } from '../../lib/store/view-mode';
   import { commandShowsQuantity, showStressMap, activeMapMeasure } from '../../lib/store/result-view';
-  import { enterPlane, enterSpace } from '../../lib/store/workspace-switch';
-  import { modeLock } from '../../lib/store/mode-lock.svelte';
   import { TWO_D_INTERNAL_FORCE_LABELS as F2D } from '../../lib/geometry/coordinate-system';
   import { uiStore, EDIT_TOOLS } from '../../lib/store/ui.svelte';
   import { historyStore } from '../../lib/store/history.svelte';
   import { resultsStore } from '../../lib/store/results.svelte';
   import Icon from './Icon.svelte';
+  import PhoneFileMenu from '../shell/PhoneFileMenu.svelte';
   import { runSolve } from '../../lib/actions/solve';
   import { TOOL_KEY_MAP, TOOL_DATA_TAB } from '../../lib/tool-keys';
 
@@ -209,16 +208,6 @@
          */
         { id: 'move', icon: 'move', labelKey: 'move.title', panel: 'move' },
         { id: 'select', icon: 'select', labelKey: 'ribbon.selection', panel: 'selection' },
-        ...(narrow ? [{
-          id: 'dim',
-          icon: () => (threeD ? 'view2d' : 'view3d'),
-          labelKey: () => (threeD ? 'ribbon.view2d' : 'ribbon.view3d'),
-          action: () => {
-            if (modeLock.locked) { modeLock.ask(threeD ? 'plane' : 'space'); return; }
-            if (!threeD) enterSpace();
-            else if (enterPlane() === 'ask') uiStore.switchTo2DPrompt = true;
-          },
-        }] : []),
       ],
     },
     /*
@@ -345,7 +334,7 @@
    * they are also the two that are long — so those two collapse to a single
    * button each that opens the group, and everything else stays flat.
    *
-   * Nine controls: Project, undo, redo, Selection, 2D/3D, Model, Solve,
+   * Nine controls: File, undo, redo, Move, Selection, Model, Solve,
    * Advanced, Results. That is the whole application, and it very nearly fits
    * without scrolling at 375 px — see the size variant in the stylesheet.
    *
@@ -735,7 +724,7 @@
   {#if narrow}
     <!--
       The phone row. Nine controls, no group captions, no horizontal scroll to
-      reach anything: Project, undo, redo, Selection, 2D/3D, Model, Solve,
+      reach anything: File, undo, redo, Move, Selection, Model, Solve,
       Advanced, Results.
     -->
     <div class="rb-row rb-row-phone">
@@ -747,14 +736,20 @@
         touch screen, where a mis-tap places a node.
       -->
       <div class="rb-quick" data-testid="rb-quick">
-        <button
-          class="rb-quick-btn"
-          class:active={activePanel === 'project'}
-          onclick={() => { onOpenPanel('project'); openCluster = null; }}
-          title={t('ribbon.project')}
-          aria-label={t('ribbon.project')}
-          data-testid="hdr-project"
-        ><Icon name="project" size={21} /></button>
+        <PhoneFileMenu pro={false} onProject={() => { onOpenPanel('project'); openCluster = null; }}>
+          {#snippet trigger({ open, toggle, label })}
+            <button
+              class="rb-quick-btn"
+              class:active={open || activePanel === 'project'}
+              onclick={(e) => { openCluster = null; toggle(e); }}
+              title={label}
+              aria-label={label}
+              aria-haspopup="menu"
+              aria-expanded={open}
+              data-testid="hdr-project"
+            ><Icon name="bars" size={20} /></button>
+          {/snippet}
+        </PhoneFileMenu>
         <button
           class="rb-quick-btn"
           onclick={() => historyStore.undo()}
@@ -1079,7 +1074,7 @@
      than the scale. See `PHONE_ROW` in the script for why: seventeen commands
      laid flat are 748 px of content in a 375 px row, so the interface becomes
      the swipe. Two long groups collapse to one button each and the row holds
-     nine controls — Project, undo, redo, Selection, 2D/3D, Model, Solve,
+     nine controls — File, undo, redo, Move, Selection, Model, Solve,
      Advanced, Results.
 
      Nine × 44 px is 396 px, so at 375 px the row still gives up about 20 px to
