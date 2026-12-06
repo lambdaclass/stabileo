@@ -24,6 +24,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'adv.ssiJ',
   'advanced.buckling',
   'ai.risk',
+  'ai.sum.bld.sep',
   'ai.title',
   'analysisRules.pdelta',
   'app.betaBadge',

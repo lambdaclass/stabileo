@@ -104,8 +104,6 @@ export function layoutCirculation(s: CirculationSpec): CirculationLayout {
     const plain = Math.abs(stairsRise) - special;
     let total = stairsLen > 0 ? Math.max(1, Math.round(plain / s.riserTarget) + (s.firstRiser ? 1 : 0) + (s.lastRiser ? 1 : 0)) : 0;
     total = Math.max(total, fixed);
-    const evenCount = total - (s.firstRiser ? 1 : 0) - (s.lastRiser ? 1 : 0);
-    const riser = evenCount > 0 ? plain / evenCount : 0;
     // Risers per flight: the hand-set ones, the rest by length.
     const free = sides.map((x, i) => (steps(i) && s.risers?.[i] === undefined ? x.length : 0));
     const freeLen = free.reduce((t, x) => t + x, 0);
@@ -115,6 +113,9 @@ export function layoutCirculation(s: CirculationSpec): CirculationLayout {
     free.forEach((l, i) => { if (l > 0) { per[i] = Math.max(1, Math.round(left * l / freeLen)); given += per[i]!; } });
     const lastFree = free.map((l, i) => (l > 0 ? i : -1)).filter((i) => i >= 0).pop();
     if (lastFree !== undefined) per[lastFree] = Math.max(1, per[lastFree]! + (left - given));
+    if (stairsLen > 0) total = per.reduce((t, x) => t + x, 0);
+    const evenCount = total - (s.firstRiser ? 1 : 0) - (s.lastRiser ? 1 : 0);
+    const riser = evenCount > 0 ? plain / evenCount : 0;
     return { rampLen, rampRise, total, riser, per };
   };
   const square = (i: number) => {

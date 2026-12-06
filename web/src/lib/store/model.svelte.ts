@@ -218,7 +218,7 @@ export interface Section {
    * A composite column's section (`model/building/catalogue-section.ts`): what it is made of. Its
    * a, iz and iy are already in its concrete's units; this says which profile and how.
    */
-  composite?: { kind: import('../model/building/catalogue-section').CompositeKind; profile: string };
+  composite?: { kind: import('../model/building/catalogue-section').CompositeKind; profile: string; concreteId?: number };
   /**
    * Whether the section is rolled or welded, as the user declares it. Absent: not declared.
    *
@@ -504,6 +504,8 @@ export interface Element extends Element3DMetadata {
   steelLoadHeight?: 'web' | 'topFlange';
   /** A steel-concrete member (filled or encased column, beam under a slab): AISC 360-10 Chapter I. */
   composite?: import('../engine/design/materials/composite').CompositeSpec;
+  /** The slab this member is a rib of (`model/building/slab-ribs.ts`): designed with that slab's system, never as a member. */
+  slabRib?: number;
 }
 
 /** A camera the user named: where it stands and what it looks at, in scene coordinates. */
@@ -1799,6 +1801,13 @@ function createModelStore() {
     if (loadIndex().on(target, ids)) model.loads = model.loads.filter(keep);
   }
 
+  /** Quads and plates are read together by element id (results, floor design): a new one never takes an id the other kind has. */
+  function nextShellId(): number {
+    const id = Math.max(nextId.quad, nextId.plate);
+    nextId.quad = nextId.plate = id + 1;
+    return id;
+  }
+
   function dropFromGroups(family: keyof GroupMembers, ids: ReadonlySet<number>): void {
     let touched = false;
     for (const [gid, g] of model.groups) {
@@ -2364,6 +2373,25 @@ function createModelStore() {
         model.quads = new Map(model.quads);
         rekeyLoadIndex(loadList.publish());
         constraintList.publish();
+        modelVersion++;
+        _onMutation?.();
+      }
+    },
+
+    /** Commits only the shell maps: nothing but `setShellOffset`, `updateQuad` and `updatePlate` may run inside it. */
+    bulkShells(fn: () => void): void {
+      if (_bulkMutating) { fn(); return; }
+      if (!_undoBatching) _pushUndo?.();
+      const ownUndoBatch = !_undoBatching;
+      if (ownUndoBatch) _undoBatching = true;
+      _bulkMutating = true;
+      try {
+        fn();
+      } finally {
+        _bulkMutating = false;
+        if (ownUndoBatch) _undoBatching = false;
+        model.plates = new Map(model.plates);
+        model.quads = new Map(model.quads);
         modelVersion++;
         _onMutation?.();
       }
@@ -3095,12 +3123,12 @@ function createModelStore() {
     addShellEntry(kind: 'quad' | 'plate', fields: Omit<Quad, 'id'> | Omit<Plate, 'id'>): number {
       if (!_undoBatching) _pushUndo?.();
       if (kind === 'quad') {
-        const id = nextId.quad++;
+        const id = nextShellId();
         model.quads.set(id, { ...JSON.parse(JSON.stringify(fields)), id } as Quad);
         if (!_bulkMutating) model.quads = new Map(model.quads);
         return id;
       }
-      const id = nextId.plate++;
+      const id = nextShellId();
       model.plates.set(id, { ...JSON.parse(JSON.stringify(fields)), id } as Plate);
       if (!_bulkMutating) model.plates = new Map(model.plates);
       return id;
@@ -3408,7 +3436,7 @@ function createModelStore() {
 
     addPlate(nodes: [number, number, number], materialId: number, thickness: number, metadata?: Pick<Plate, 'offset'>): number {
       if (!_undoBatching) _pushUndo?.();
-      const id = nextId.plate++;
+      const id = nextShellId();
       model.plates.set(id, { id, nodes, materialId, thickness, ...(metadata?.offset ? { offset: { ...metadata.offset } } : {}) });
       if (!_bulkMutating) model.plates = new Map(model.plates);
       return id;
@@ -3434,12 +3462,12 @@ function createModelStore() {
         ...(data.materialId !== undefined ? { materialId: data.materialId } : {}),
         ...(data.thickness !== undefined ? { thickness: data.thickness } : {}),
       });
-      model.plates = new Map(model.plates);
+      if (!_bulkMutating) model.plates = new Map(model.plates);
     },
 
     addQuad(nodes: [number, number, number, number], materialId: number, thickness: number, metadata?: Pick<Quad, 'offset' | 'curved'>): number {
       if (!_undoBatching) _pushUndo?.();
-      const id = nextId.quad++;
+      const id = nextShellId();
       model.quads.set(id, {
         id, nodes, materialId, thickness,
         ...(metadata?.offset ? { offset: { ...metadata.offset } } : {}),

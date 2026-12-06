@@ -41,4 +41,17 @@ test.describe('@smoke displacements on the deformed shape', () => {
     await expect(check).not.toBeChecked();
     await expect(page.locator('label', { hasText: /Show loads|Mostrar cargas/ })).toHaveCount(0);
   });
+
+  test('PRO opened directly: Basic\'s panel, open on its Model data by default, does not take the diagram away, nor does the whole model turn selected', async ({ page }) => {
+    await page.goto('/app/pro?e2e=1');
+    await page.waitForFunction(() => !!window.__stabileoActions, null, { timeout: 45_000 });
+    await page.evaluate(() => window.__stabileoActions.loadExample('3d-portal-frame'));
+    await page.evaluate(() => window.__stabileoActions.solve());
+    await page.getByTestId('pr-stage-analyse').click();
+    await page.getByTestId('pr-cmd-deformed').click();
+    await expect(page.getByTestId('pr-show-displacements'), 'the deformed view stays on').toBeVisible();
+    await page.getByTestId('pr-cmd-momentY').click();
+    await expect.poll(() => page.evaluate(() => window.__stabileo.diagramType())).toBe('momentY');
+    expect(await page.evaluate(() => window.__stabileo.selection().length), 'a query over every member marks none of them').toBe(0);
+  });
 });

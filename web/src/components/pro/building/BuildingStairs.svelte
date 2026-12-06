@@ -44,7 +44,7 @@
         <span class="bs-chip" class:ramp={f.kind === 'ramp'}>
           {#if f.kind === 'stairs'}
             {tp('building.stairs.flight', { n: i + 1 })} ·
-            <input class="bs-n" type="number" min="1" value={f.risers} onchange={(e) => { const v = Math.round(Number(e.currentTarget.value)); st.risers = { ...st.risers, [i]: v }; }} aria-label={tp('building.stairs.risersOf', { n: i + 1 })} data-testid="building-stair-risers-{i}" />
+            <input class="bs-n" type="number" min="1" value={f.risers} onchange={(e) => { const v = Math.round(Number(e.currentTarget.value)); if (Number.isFinite(v) && v >= 1) st.risers = { ...st.risers, [f.index]: v }; else e.currentTarget.value = String(f.risers); }} aria-label={tp('building.stairs.risersOf', { n: i + 1 })} data-testid="building-stair-risers-{i}" />
             × {cm(f.riser ?? 0)} / {cm(f.tread ?? 0)} cm
           {:else}
             {tp('building.stairs.ramp', { n: i + 1 })} · {((f.slope ?? 0) * 100).toFixed(1)} %

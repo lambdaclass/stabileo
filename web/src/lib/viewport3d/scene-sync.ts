@@ -31,7 +31,7 @@ import { createElementGroup } from '../three/create-element-mesh';
 import { createSupportGizmo } from '../three/create-support-gizmo';
 import type { SupportGizmoType } from '../three/create-support-gizmo';
 import { createLoadArrowsBatched } from '../three/load-arrows-batched';
-import { COLORS, setGroupColor, disposeObject } from '../three/selection-helpers';
+import { COLORS, setGroupColor, disposeObject, liftSelected } from '../three/selection-helpers';
 import { createPhysicalPlateMesh, createPlateMesh, createQuadMesh, shellColorForMaterial, paintShell, paintShellEdge, restoreShellColor } from '../three/create-shell-mesh';
 import { computeLocalAxes3D } from '../engine/local-axes-3d';
 import { createLocalAxesTriad } from '../three/create-local-axes';
@@ -51,11 +51,11 @@ function materialTint(materialId: number | undefined): number | undefined {
   return f === 'steel' || f === 'timber' ? TINT[f]() : undefined;
 }
 import { physicalPlates, plateFaceShift } from '../store/physical-plates';
-import { asBuiltShellKeys, asBuiltShown } from './building-detail';
+import { asBuiltRibElements, asBuiltShellKeys, asBuiltShown } from './building-detail';
 import { byElement, memberElementColour, shellFaceColour } from './model-colours.svelte';
 import { physicalDataOf } from '../model/physical';
 import { piece } from '../store/curved-members';
-import { plateGeometry, plateLoops } from '../model/physical/plate';
+import { facingUp, plateGeometry, plateLoops } from '../model/physical/plate';
 import { syncStairSteps } from './stair-steps-sync';
 import type { SolverNode3D } from '../engine/types-3d';
 import {
@@ -435,6 +435,7 @@ export function syncElements(ctx: SceneSyncContext): void {
   // Only the wireframe primary renders the batched LineSegments2.
   eb.mesh.visible = renderMode === 'wireframe';
   eb.flush();
+  ghostDetailedSlabs(ctx);
 }
 
 /**
@@ -566,8 +567,9 @@ function syncShellsNow(ctx: SceneSyncContext): void {
   syncShellMembers(ctx, project2D, merged);
   const drawn = (key: string) => !merged || uiStore.selectedShells.has(key);
   const physical = renderMode === 'sections' && !project2D ? projectPhysicalFrame() : null;
+  const netOf = (key: string) => physical?.slab.get(key) ?? physical?.wall.get(key);
   const netKey = (key: string) => {
-    const s = physical?.slab.get(key);
+    const s = netOf(key);
     return s ? `|ph:${s.volume.toFixed(9)}:${s.layers.length}` : '';
   };
 
@@ -606,7 +608,7 @@ function syncShellsNow(ctx: SceneSyncContext): void {
     }
     const group = createPlateMesh(n0, n1, n2, id, {
       renderMode, thickness: plate.thickness, faceColor,
-      ...(physical?.slab.get(key) ? { physicalLayers: physical.slab.get(key)!.layers } : {}),
+      ...(netOf(key) ? { physicalLayers: netOf(key)!.layers } : {}),
     });
     group.userData.shellSig = signature;
     ctx.shellsParent.add(group);
@@ -635,7 +637,7 @@ function syncShellsNow(ctx: SceneSyncContext): void {
     }
     const group = createQuadMesh(n0, n1, n2, n3, id, {
       renderMode, thickness: quad.thickness, faceColor,
-      ...(physical?.slab.get(key) ? { physicalLayers: physical.slab.get(key)!.layers } : {}),
+      ...(netOf(key) ? { physicalLayers: netOf(key)!.layers } : {}),
     });
     group.userData.shellSig = signature;
     ctx.shellsParent.add(group);
@@ -757,6 +759,7 @@ export function applyShellSelection(ctx: SceneSyncContext): void {
     } else {
       restoreShellColor(group);
     }
+    liftSelected(group, isSel && !contour);
   }
   ghostDetailedSlabs(ctx);
 }
@@ -768,24 +771,45 @@ export function applyShellSelection(ctx: SceneSyncContext): void {
  */
 export function ghostDetailedSlabs(ctx: SceneSyncContext): void {
   if (!ctx.initialized) return;
-  const keys = asBuiltShown() ? asBuiltShellKeys() : new Set<string>();
-  for (const [key, group] of ctx.shellGroups) {
-    const ghost = keys.has(key);
-    group.traverse((c) => {
-      const m = c as THREE.Mesh;
-      if (!m.isMesh || c.userData?.pickingHelper || c.userData?.shellEdge) return;
-      const mat = m.material as THREE.MeshBasicMaterial;
-      if (ghost) {
-        if (!c.userData.ghost) { m.material = mat.clone(); c.userData.ghost = { opacity: mat.opacity, transparent: mat.transparent, depthWrite: mat.depthWrite }; }
-        const g = m.material as THREE.MeshBasicMaterial;
-        g.transparent = true; g.opacity = 0.1; g.depthWrite = false;
-      } else if (c.userData.ghost) {
-        const was = c.userData.ghost as { opacity: number; transparent: boolean; depthWrite: boolean };
-        Object.assign(m.material as THREE.MeshBasicMaterial, was);
-        delete c.userData.ghost;
+  const shown = asBuiltShown();
+  const keys = shown ? asBuiltShellKeys() : new Set<string>();
+  const ribs = shown ? asBuiltRibElements() : new Set<number>();
+  for (const [key, group] of ctx.shellGroups) ghostGroup(group, keys.has(key));
+  const picked = uiStore.selectMode === 'shells' ? new Set<number>() : uiStore.selectedElements;
+  for (const [id, group] of ctx.elementGroups ?? []) setOffLayer(group, ribs.has(id) && !picked.has(id));
+}
+
+/** A layer neither the camera draws nor the picking ray meets. */
+const OFF_LAYER = 31;
+
+function setOffLayer(group: THREE.Object3D, off: boolean): void {
+  group.traverse((c) => {
+    const was = c.userData.layersWas as number | undefined;
+    if (off && was === undefined) { c.userData.layersWas = c.layers.mask; c.layers.set(OFF_LAYER); }
+    else if (!off && was !== undefined) { c.layers.mask = was; delete c.userData.layersWas; }
+  });
+}
+
+type GhostWas = Pick<THREE.MeshBasicMaterial, 'opacity' | 'transparent' | 'depthWrite' | 'polygonOffset' | 'polygonOffsetFactor' | 'polygonOffsetUnits'>;
+
+function ghostGroup(group: THREE.Object3D, ghost: boolean): void {
+  group.traverse((c) => {
+    const m = c as THREE.Mesh;
+    if (!m.isMesh || c.userData?.pickingHelper || c.userData?.shellEdge || Array.isArray(m.material)) return;
+    const mat = m.material as THREE.MeshBasicMaterial;
+    if (ghost) {
+      if (!c.userData.ghost) {
+        m.material = mat.clone();
+        delete m.material.userData.shared;
+        c.userData.ghost = { opacity: mat.opacity, transparent: mat.transparent, depthWrite: mat.depthWrite, polygonOffset: mat.polygonOffset, polygonOffsetFactor: mat.polygonOffsetFactor, polygonOffsetUnits: mat.polygonOffsetUnits } satisfies GhostWas;
       }
-    });
-  }
+      const g = m.material as THREE.MeshBasicMaterial;
+      g.transparent = true; g.opacity = 0.1; g.depthWrite = false; g.polygonOffset = true; g.polygonOffsetFactor = 2; g.polygonOffsetUnits = 2;
+    } else if (c.userData.ghost) {
+      Object.assign(m.material as THREE.MeshBasicMaterial, c.userData.ghost as GhostWas);
+      delete c.userData.ghost;
+    }
+  });
 }
 
 // ─── Loads ───────────────────────────────────────────────────
@@ -1259,15 +1283,14 @@ export function syncLoads(ctx: SceneSyncContext): void {
   }
 
   // Build the merged renderables (shafts, envelopes, cones, fills, labels) and
-  // attach. Flags (renderOrder 3, depthTest/Write off, no frustum culling) are
-  // stamped per object inside build() — no traverse needed.
+  // attach. In a solid view what stands in front of a load hides it; in wireframe it is drawn over all.
   if (grouped) for (const e of grouped.layers) {
     const geo = e.geometry;
     const scene = (l: Array<[number, number, number]>) => l.map(([x, y, z]) => projectNodeToScene({ x, y, z }, project2D));
     batch.own(e.ids[0]!, selected.size === 0 ? null : e.ids.some((id) => selected.has(id)) ? COLORS.nodeSelected : LOAD_DIMMED);
     batch.addPlateLoad(scene(geo.outer), geo.holes.map(scene), e.q, maxQ, new THREE.Vector3(...e.dir), getCaseColor(e.caseId));
   }
-  loadGrp.add(batch.build());
+  loadGrp.add(batch.build(unifiedPlates() || uiStore.renderMode3D !== 'wireframe'));
   ctx.loadFootprints = batch.footprints;
   ctx.loadAreas = batch.areas;
   // Read by the browser tests, which click a load where it is drawn.
@@ -1344,7 +1367,7 @@ export function syncSelection(ctx: SceneSyncContext): void {
     // Brightened colours in wireframe for grid contrast; the category's when colouring by one.
     const baseColor = elem ? memberBaseColour(elem, wireframe, groupOf) : (wireframe ? COLORS.frameWire : COLORS.frame);
     const color = selected ? COLORS.elementSelected : baseColor;
-    if (group) setGroupColor(group, color);
+    if (group) { setGroupColor(group, color); liftSelected(group, selected); }
     // Wireframe mode: batched LineSegments2 carries the visual, so push the
     // color into it as well. In solid/sections, the batched mesh is hidden
     // but we keep the base color in sync for toggle-back.
@@ -1526,7 +1549,8 @@ export function syncLocalAxes(ctx: SceneSyncContext): void {
         cx += a[0]; cy += a[1]; cz += a[2];
       }
       const origin = new THREE.Vector3(cx / pts.length, cy / pts.length, cz / pts.length);
-      group.add(createLocalAxesTriad(origin, { ex: f.u, ey: f.v, ez: f.n, L: per / pts.length } as never, { withLabels: wholePlates.length <= LABEL_CAP }));
+      const up = facingUp(f);
+      group.add(createLocalAxesTriad(origin, { ex: up.u, ey: up.v, ez: up.n, L: per / pts.length } as never, { withLabels: wholePlates.length <= LABEL_CAP }));
     }
     for (const [id, plate] of visiblePlates()) if (!ownedByWhole.has(`p${id}`)) addShellTriad(`p${id}`, [...plate.nodes]);
     for (const [id, quad] of visibleQuads()) if (!ownedByWhole.has(`q${id}`)) addShellTriad(`q${id}`, [...quad.nodes]);

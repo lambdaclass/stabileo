@@ -10,6 +10,7 @@ import { unifiedPlates } from '../../features';
  */
 import { sheetPlacement } from '../../store/sheet-placement';
 import { modelStore } from '../../store/model.svelte';
+import { framesLevel } from './draw-on-plan';
 import { fillHoles } from '../edit/construct';
 import { applyMesh } from '../edit/mesh-apply';
 import type { MeshInput, MeshOutput } from '../edit/mesher';
@@ -163,7 +164,7 @@ export function placeSlabs(g: StructuralGrid, o: {
       const l = g.levels.find((x) => x.id === lid);
       if (!l) continue;
       const onLevel = (id: number) => Math.abs((modelStore.nodes.get(id)?.z ?? 0) - l.z) < 1e-6;
-      const beams = [...modelStore.elements.values()].filter((e) => onLevel(e.nodeI) && onLevel(e.nodeJ)).map((e) => e.id);
+      const beams = [...modelStore.elements.values()].filter((e) => framesLevel(e) && onLevel(e.nodeI) && onLevel(e.nodeJ)).map((e) => e.id);
       const r = fillHoles(beams, o.materialId, o.thickness, o.meshAtSolve ? {} : { density: { mode: 'targetSize', size: o.meshSize } });
       if ('refused' in r) { refused = r.refused; continue; }
       if (r.faces.length === 0 && r.skippedExisting > 0) refused = 'occupied';
@@ -243,15 +244,16 @@ export function wallGridMesh(pt: (s: number, z: number) => Vec3, length: number,
   const a = pt(0, z0), b = pt(length, z0);
   const u: Vec3 = [(b[0] - a[0]) / length, (b[1] - a[1]) / length, 0];
   const onLine = new Set<number>(), onEnds = new Set<number>();
-  for (const n of modelStore.nodes.values()) {
-    const d: Vec3 = [n.x - a[0], n.y - a[1], (n.z ?? 0) - z0];
-    const s = d[0] * u[0] + d[1] * u[1];
-    if (Math.abs(d[0] * u[1] - d[1] * u[0]) > 1e-4 || s < -1e-6 || s > length + 1e-6 || d[2] < -1e-6 || d[2] > z1 - z0 + 1e-6) continue;
-    if (Math.abs(d[2]) < 1e-6 || Math.abs(d[2] - (z1 - z0)) < 1e-6) onLine.add(Math.round(s * 1e6) / 1e6);
-    if (Math.abs(s) < 1e-6 || Math.abs(s - length) < 1e-6) onEnds.add(Math.round((n.z ?? 0) * 1e6) / 1e6);
+  for (const { s, z } of nodesInWall(a, u, length, z0, z1)) {
+    const top = Math.abs(z - z0) < 1e-6 || Math.abs(z - z1) < 1e-6, end = Math.abs(s) < 1e-6 || Math.abs(s - length) < 1e-6;
+    // A node inside the wall (a landing's edge resting on it) is met by a line each way.
+    if (top || !end) onLine.add(Math.round(s * 1e6) / 1e6);
+    if (end || !top) onEnds.add(Math.round(z * 1e6) / 1e6);
   }
   const stations = (lo: number, hi: number, fixed: Iterable<number>): number[] => {
-    const keys = [...new Set([lo, hi, ...[...fixed].filter((x) => x > lo + 1e-6 && x < hi - 1e-6)])].sort((p, q) => p - q);
+    const keys = [lo];
+    for (const x of [...fixed].filter((v) => v > lo + 1e-4 && v < hi - 1e-4).sort((p, q) => p - q)) if (x - keys[keys.length - 1]! > 1e-4) keys.push(x);
+    keys.push(hi);
     const out: number[] = [keys[0]!];
     for (let i = 1; i < keys.length; i++) {
       const from = keys[i - 1]!, to = keys[i]!, n = Math.max(1, Math.ceil((to - from) / size - 1e-9));
@@ -287,10 +289,54 @@ export function wallGridMesh(pt: (s: number, z: number) => Vec3, length: number,
   return { points, cells, structured: true, boundary, plane: { o: a, u, v: [0, 0, 1] } };
 }
 
+/** The model's nodes in a wall's plane, between its ends, floor and top: where along it and how high. */
+function nodesInWall(a: Vec3, u: Vec3, length: number, z0: number, z1: number): Array<{ s: number; z: number; id: number }> {
+  const out: Array<{ s: number; z: number; id: number }> = [];
+  for (const n of modelStore.nodes.values()) {
+    const d: Vec3 = [n.x - a[0], n.y - a[1], (n.z ?? 0) - z0];
+    const s = d[0] * u[0] + d[1] * u[1];
+    if (Math.abs(d[0] * u[1] - d[1] * u[0]) > 1e-4 || s < -1e-6 || s > length + 1e-6 || d[2] < -1e-6 || d[2] > z1 - z0 + 1e-6) continue;
+    out.push({ s, z: n.z ?? 0, id: n.id });
+  }
+  return out;
+}
+
+/** Whether a member ends at node `id` coming from off the wall's line: a beam joined to the wall there keeps its node when the wall is meshed again. */
+function framesInto(id: number, u: Vec3): boolean {
+  const n = modelStore.nodes.get(id);
+  if (!n) return false;
+  for (const e of modelStore.elements.values()) {
+    if (e.nodeI !== id && e.nodeJ !== id) continue;
+    const o = modelStore.nodes.get(e.nodeI === id ? e.nodeJ : e.nodeI);
+    if (!o) continue;
+    const d: Vec3 = [o.x - n.x, o.y - n.y, (o.z ?? 0) - (n.z ?? 0)];
+    const L = Math.hypot(d[0], d[1], d[2]);
+    if (L > 1e-9 && Math.abs(d[0] * u[1] - d[1] * u[0]) > 1e-4) return true;
+  }
+  return false;
+}
+
+/** Whether an upright shell (a wall's) has node `id`. */
+function onUprightShell(id: number): boolean {
+  for (const q of modelStore.quads.values()) {
+    if (!q.nodes.includes(id)) continue;
+    const zs = q.nodes.map((n) => modelStore.nodes.get(n)?.z ?? 0);
+    if (Math.max(...zs) - Math.min(...zs) > 1e-4 && q.nodes.some((n) => { const p = modelStore.nodes.get(n), o = modelStore.nodes.get(id); return !!p && !!o && Math.hypot(p.x - o.x, p.y - o.y) < 1e-6 && Math.abs((p.z ?? 0) - (o.z ?? 0)) > 1e-4; })) return true;
+  }
+  return false;
+}
+
 /** Mesh one storey of a wall with its openings onto the model, as `meshPanel` does a panel. */
-export function meshWall(pt: (s: number, z: number) => Vec3, length: number, z0: number, z1: number, openings: readonly WallOpening[], o: { size: number; materialId: number; thickness: number }): Shells | { refused: string } {
+export function meshWall(pt: (s: number, z: number) => Vec3, length: number, z0: number, z1: number, openings: readonly WallOpening[], o: { size: number; materialId: number; thickness: number; grid?: boolean }): Shells | { refused: string } {
   const { outline, holes } = wallOutline(pt, length, z0, z1, openings);
-  if (!openings.length) return meshPanel(outline, holes, o);
+  const a = pt(0, z0), b = pt(length, z0);
+  const u: Vec3 = [(b[0] - a[0]) / length, (b[1] - a[1]) / length, 0];
+  // A node inside it, or on an end between floor and top where another wall meets it at a corner: the grid meets it.
+  const found = nodesInWall(a, u, length, z0, z1);
+  const inside = found.some(({ s, z }) => s > 1e-6 && s < length - 1e-6 && z > z0 + 1e-6 && z < z1 - 1e-6)
+    || found.some(({ s, z, id }) => (s <= 1e-6 || s >= length - 1e-6) && z > z0 + 1e-6 && z < z1 - 1e-6 && onUprightShell(id))
+    || found.some(({ s, id }) => s > 1e-6 && s < length - 1e-6 && framesInto(id, u));
+  if (!openings.length && !inside && !o.grid) return meshPanel(outline, holes, o);
   const input: MeshInput = { outer: { kind: 'polygon', points: outline }, holes: holes.map((h) => ({ kind: 'polygon' as const, points: h })), size: o.size, element: 'quad' };
   const r = applyMesh(input, { materialId: o.materialId, thickness: o.thickness, splitBeams: true }, wallGridMesh(pt, length, z0, z1, openings, o.size));
   if (!r) return { refused: 'cannotMesh' };

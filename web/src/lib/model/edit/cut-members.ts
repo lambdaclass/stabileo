@@ -42,7 +42,10 @@ function applyCuts(cuts: Map<number, number[]>): CutReport {
   const before = new Set(modelStore.nodes.keys());
   modelStore.batch(() => {
     for (const [elementId, ts] of cuts) {
-      const unique = [...new Set(ts.map((t) => Math.round(t / 1e-9) * 1e-9))].sort((a, b) => a - b);
+      // Rounded only to find repeats: a member offset differently at its ends refuses a cut off its node.
+      const byKey = new Map<number, number>();
+      for (const t of ts) { const k = Math.round(t / 1e-9); if (!byKey.has(k)) byKey.set(k, t); }
+      const unique = [...byKey.values()].sort((a, b) => a - b);
       const r = modelStore.splitMember(elementId, unique, { reuseNodeTol: CUT_TOL });
       if (!r) {
         const e = modelStore.elements.get(elementId);

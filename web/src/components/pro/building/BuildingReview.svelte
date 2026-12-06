@@ -28,6 +28,11 @@
     else if (i.elements.length) uiStore.setSelection(new Set(), new Set(i.elements), false);
   }
   /** A stair whose plates meet a slab, put on its supports as loads instead, which can be solved. */
+  function joinSlab(i: BuildingIssue) {
+    if (i.group === undefined) return;
+    if (editCirculation(i.group, { joined: true }, buildingUi.material('slab')) === null) uiStore.toast(t('building.elements.refused.stair'), 'error');
+  }
+
   function asLoads(i: BuildingIssue) {
     if (i.group === undefined) return;
     if (editCirculation(i.group, { asLoads: true }, buildingUi.material('slab')) === null) uiStore.toast(t('building.elements.refused.stair'), 'error');
@@ -46,7 +51,7 @@
           <li class="br-row"><button class="br-item" class:err={i.severity === 'error'} class:info={i.severity === 'info'} onclick={() => go(i)} data-testid="building-issue-{i.kind}">
             {tp(`building.review.${i.kind}`, { name: i.name ?? '', slab: i.slab ?? '', n: i.n ?? 0 })}
           </button>
-          {#if i.kind === 'stairOnSlab'}<button class="pk-btn br-fix" onclick={() => asLoads(i)} data-testid="building-issue-fix-{i.name}">{t('building.review.stairAsLoads')}</button>{/if}</li>
+          {#if i.kind === 'stairOnSlab'}<button class="pk-btn br-fix" onclick={() => joinSlab(i)} data-testid="building-issue-join-{i.name}">{t('joints.stairJoin')}</button><button class="pk-btn br-fix" onclick={() => asLoads(i)} data-testid="building-issue-fix-{i.name}">{t('building.review.stairAsLoads')}</button>{/if}</li>
         {/each}
       </ul>
     {/each}

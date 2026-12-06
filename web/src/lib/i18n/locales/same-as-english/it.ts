@@ -19,6 +19,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "adv.name.winkler",
   "adv.participationAbbr",
   "adv.ssiJ",
+  "ai.sum.bld.sep",
   "analysisRules.pdelta",
   "app.betaBadge",
   "app.modePro",
