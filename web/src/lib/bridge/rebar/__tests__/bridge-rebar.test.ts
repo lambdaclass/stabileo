@@ -47,6 +47,7 @@ describe('the reinforcement of a girder bridge', () => {
     expect(Math.abs(col.dead.TU?.My ?? 0) + Math.abs(col.dead.TU?.Mz ?? 0) + Math.abs(col.dead.TU?.Vy ?? 0) + Math.abs(col.dead.TU?.Vz ?? 0)).toBeGreaterThan(0);
     for (const e of rb.elements) for (const c of e.checks) expect(c.ratio, `${e.key} ${c.key}`).toBeLessThanOrEqual(1 + 1e-9);
     for (const e of rb.elements) expect(e.bars.every((b) => b.count >= 0 && Number.isFinite(b.count))).toBe(true);
+    for (const e of rb.elements.filter((x) => x.kind === 'column')) expect(e.dots!.length, e.key).toBe(e.bars.find((b) => b.role === 'columnLong')!.count);
     for (const e of rb.elements.filter((x) => x.kind === 'pedestal')) {
       const row = rb.bearings.find((b) => b.support === e.where.support && b.line === e.where.line)!;
       expect(e.dots!.length * row.count, e.key).toBe(e.bars.find((b) => b.role === 'pedestalDowel')!.count);
@@ -122,6 +123,7 @@ describe('the reinforcement of a girder bridge', () => {
       expect(p.layers * p.hri).toBeGreaterThanOrEqual((2 * b.movement) / 1000 - 1e-9);
       expect(p.stiffness).toBeCloseTo((0.9 * 1000 * p.L * p.W) / (p.layers * p.hri), 6);
       if (p.height <= p.W / 3) expect(p.height, `${b.support}:${b.line}`).toBeLessThanOrEqual(Math.min(p.L, p.W) / 3 + 1e-9);
+      else expect(p.L, `${b.support}:${b.line}`).toBeGreaterThanOrEqual(Math.min(p.W, 0.8) - 1e-9);
     }
   });
 

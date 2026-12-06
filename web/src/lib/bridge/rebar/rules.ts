@@ -44,7 +44,7 @@ export interface RcRules {
   /** Design resistance of a singly reinforced rectangle, kN·m. */
   capacity(as: number, b: number, d: number, fc: number, fy: number): number;
   /** The largest bar spacing crack control allows under the service moments, m, and the steel stress it reads. */
-  crack(ms: Service, as: number, b: number, d: number, h: number, fc: number, exposure: 1 | 2): { stress: number; smax: number };
+  crack(ms: Service, as: number, b: number, d: number, h: number, fc: number, fy: number, exposure: 1 | 2): { stress: number; smax: number };
   /** The stirrup spacing a shear `vu` (kN) needs with legs `av` (m²), and whether the web crushes. */
   stirrups(vu: number, bw: number, d: number, h: number, fc: number, fy: number, av: number): { s: number; crushes: boolean };
   /** A straight bar's anchorage in tension, m; with a 90° hook where the side cover is `cover`. */
@@ -93,7 +93,7 @@ function aashto(code: BridgeCode): RcRules {
     cite: (a) => (a === 'strip' || a === 'seat' ? `${code === 'aashto' ? doc : 'CIRSOC 801'} ${AASHTO_ARTICLES[a]}` : a === 'pad' || a === 'uplift' ? `AASHTO LRFD 2012 ${AASHTO_ARTICLES[a]}` : `${doc} ${AASHTO_ARTICLES[a]}`),
     flexure: (mu, b, h, d, fc, fy) => { const target = leastMoment(Math.abs(mu), b, h, fc); return { as: flexureSteel(target, b, d, fc, fy), target }; },
     capacity: flexureCapacity,
-    crack: (ms, as, b, d, h, fc, exposure) => { const r = crackSpacing(Math.abs(ms.char), as, b, d, h, fc, exposure); return { stress: r.fss, smax: r.smax }; },
+    crack: (ms, as, b, d, h, fc, fy, exposure) => { const r = crackSpacing(Math.abs(ms.char), as, b, d, h, fc, fy, exposure); return { stress: r.fss, smax: r.smax }; },
     stirrups: (vu, bw, d, h, fc, fy, av) => { const r = stirrupSpacing(vu, bw, Math.max(0.9 * d, 0.72 * h), fc, fy, av); return { s: r.s, crushes: r.crushes }; },
     development: (dia, fy, fc, top) => development(dia, fy, fc, top),
     hooked: (dia, fy, fc) => hookDevelopment(dia, fy, fc),

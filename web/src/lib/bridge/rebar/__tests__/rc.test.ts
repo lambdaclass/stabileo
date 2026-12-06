@@ -21,10 +21,11 @@ describe('reinforced concrete for the bridge', () => {
   });
 
   it('limits the spacing for crack control with βs and the steel stress of the cracked section (5.7.3.4)', () => {
-    const r = crackSpacing(50, 1340e-6, 1, 0.16, 0.2, 30, 1);
+    const r = crackSpacing(50, 1340e-6, 1, 0.16, 0.2, 30, 420, 1);
     const n = 200000 / (4800 * Math.sqrt(30)), rho = 1340e-6 / 0.16, k = Math.sqrt(2 * rho * n + (rho * n) ** 2) - rho * n;
     const fss = 0.05 / (1340e-6 * (1 - k / 3) * 0.16);
     expect(r.fss).toBeCloseTo(Math.min(252, fss), 3);
+    expect(crackSpacing(500, 1340e-6, 1, 0.16, 0.2, 30, 280, 1).fss).toBeCloseTo(0.6 * 280, 9);
   });
 
   it('gives shrinkage steel within 233 and 1270 mm²/m (5.10.8) and the development of 5.11.2.1.1', () => {

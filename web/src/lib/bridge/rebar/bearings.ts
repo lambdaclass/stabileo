@@ -87,7 +87,7 @@ function padFor(spec: BridgeSpec, load: number, shear: number, G: number, modelK
     S = (L * W) / (2 * HRI * (L + W));
     stress = load / 1000 / (L * W);
     allow = Math.min(7.0, G * S);
-    if (stress <= allow && (height <= L / 3 || height > W / 3)) break;
+    if (stress <= allow && (height <= L / 3 || L >= W)) break;
   }
   L = Math.min(L, 0.8);
   const stiffness = (G * 1000 * L * W) / hrt;

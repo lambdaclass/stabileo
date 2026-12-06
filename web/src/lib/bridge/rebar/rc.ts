@@ -48,11 +48,11 @@ export function leastMoment(mu: number, b: number, h: number, fc: number): numbe
  * the largest spacing 5.7.3.4 allows the bars there: s ≤ 123000·γe/(βs·fss) − 2·dc (mm), class 1
  * exposure (γe 1.00) or class 2 (0.75).
  */
-export function crackSpacing(ms: number, as: number, b: number, d: number, h: number, fc: number, exposure: 1 | 2): { fss: number; smax: number } {
+export function crackSpacing(ms: number, as: number, b: number, d: number, h: number, fc: number, fy: number, exposure: 1 | 2): { fss: number; smax: number } {
   if (as <= 0 || ms <= 0) return { fss: 0, smax: Infinity };
   const n = ES / concreteModulus(fc), rho = as / (b * d);
   const k = Math.sqrt(2 * rho * n + (rho * n) ** 2) - rho * n;
-  const fss = Math.min(0.6 * 420, ms / 1000 / (as * (1 - k / 3) * d));
+  const fss = Math.min(0.6 * fy, ms / 1000 / (as * (1 - k / 3) * d));
   const dc = (h - d) * 1000, hm = h * 1000;
   const betaS = 1 + dc / (0.7 * (hm - dc));
   const gammaE = exposure === 1 ? 1 : 0.75;

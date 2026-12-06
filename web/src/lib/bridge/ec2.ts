@@ -39,6 +39,17 @@ export function creepShrinkage(fck: number, rh: number, h0mm: number, t0: number
   return { phi, eps: kh * ecd0 + Math.max(0, eca) };
 }
 
+/** The creep coefficient φ(t, t0) of a member loaded at `t0` days, `t` days old (Infinity: the final one), by Annex B (B.1, B.7, B.8a/b). */
+export function creepAt(fck: number, rh: number, h0mm: number, t0: number, t: number): number {
+  const phi0 = creepShrinkage(fck, rh, h0mm, t0).phi;
+  if (!Number.isFinite(t)) return phi0;
+  const f = fcm(fck), h = Math.max(50, h0mm), r = Math.min(99, Math.max(40, rh));
+  const a3 = f <= 35 ? 1 : Math.sqrt(35 / f);
+  const betaH = Math.min(1.5 * (1 + (0.012 * r) ** 18) * h + 250 * a3, 1500 * a3);
+  const dt = Math.max(0, t - t0);
+  return phi0 * (dt / (betaH + dt)) ** 0.3;
+}
+
 /** Relaxation loss of a class 2 (low relaxation) strand, MPa, at 500 000 hours (3.3.2(7), eq. 3.29; 5.10.6(1)). */
 export function relaxation(sigmaPi: number, fpk: number, hours = 500000): number {
   const mu = sigmaPi / fpk;

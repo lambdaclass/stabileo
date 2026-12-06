@@ -35,11 +35,11 @@
  */
 import type { Resp, SpanDeflection, StationResult } from './analysis';
 import { LIVE_LOAD } from './codes';
-import { EP, creepShrinkage, ecm, fctd, fctm, fp01k, nu1, relaxation, transmissionLength } from './ec2';
+import { EP, creepAt, creepShrinkage, ecm, fctd, fctm, fp01k, nu1, relaxation, transmissionLength } from './ec2';
 import { firstMomentAbove, perimeter, soffitBlock } from './girders';
 import { prestressStress, strandAt, transferCamber, type Losses } from './prestress';
 import { STRAND_AREA, girderEnd, type PrestressSpec } from './spec';
-import { compositeProps, finalCamber, type CheckKey, type CheckRow, type CompositeProps, type GirderCheck, type PrecastGirder, type StationCheck, type StirrupNeed } from './checks';
+import { compositeProps, type CheckKey, type CheckRow, type CompositeProps, type GirderCheck, type PrecastGirder, type StationCheck, type StirrupNeed } from './checks';
 
 const GC = 1.5, GS = 1.15, ECU = 0.0035;
 
@@ -169,11 +169,28 @@ export function checkPrecastGirderEC(spec: PrecastGirder, sts: StationResult[], 
   const dd = defl?.span.dead;
   return {
     code: 'eurocode', kind: 'girder', prestressed: true, line: at.line, span: at.span, t: at.t, length: L, losses: ls,
-    camber: {
-      transfer: cam.prestress + cam.weight, erection: 1.8 * cam.prestress + 1.85 * cam.weight,
-      ...(dd ? { final: finalCamber(cam, dd.DC2 ?? 0, (dd.DC3 ?? 0) + (dd.DW ?? 0)) } : {}),
-    },
+    camber: cambersEC(cam, ls, fck, p.humidity, ((2 * g.a) / Math.max(1e-9, perimeter(spec.outline))) * 1000, dd ? { slab: dd.DC2 ?? 0, superimposed: (dd.DC3 ?? 0) + (dd.DW ?? 0) } : null),
     stations, rows, limits: lim, rating: null, stirrups: shear.map((c) => c.need), ...(bottomSteel > 0 ? { bottomSteel } : {}),
+  };
+}
+
+/** The girder's age when it is erected and the slab cast on it, days; the PCI erection multipliers assume 30 to 60 days. */
+const ERECTION_DAYS = 60;
+
+/**
+ * Midspan camber, upward positive, m, each part grown by its creep φ(t, t0) of EN 1992-1-1 Annex B:
+ * the prestress less its long-term loss with the ageing coefficient 0.8 of (5.46), the loss taken to
+ * develop as the creep does; the self-weight from transfer (one day); the slab, cast at erection,
+ * and the loads on the finished deck from then on.
+ */
+function cambersEC(cam: { prestress: number; weight: number }, ls: { lt: number; fpt: number }, fck: number, rh: number, h0: number, later: { slab: number; superimposed: number } | null): { transfer: number; erection: number; final?: number } {
+  const phiE = creepAt(fck, rh, h0, 1, ERECTION_DAYS), phiF = creepAt(fck, rh, h0, 1, Infinity), phiLate = creepAt(fck, rh, h0, ERECTION_DAYS, Infinity);
+  const lost = ls.fpt > 0 ? ls.lt / ls.fpt : 0;
+  const grown = (phi: number, loss: number) => cam.prestress * (1 + phi - loss * (1 + 0.8 * phi)) + cam.weight * (1 + phi);
+  return {
+    transfer: cam.prestress + cam.weight,
+    erection: grown(phiE, phiF > 0 ? (lost * phiE) / phiF : 0),
+    ...(later ? { final: grown(phiF, lost) - (later.slab + later.superimposed) * (1 + phiLate) } : {}),
   };
 }
 

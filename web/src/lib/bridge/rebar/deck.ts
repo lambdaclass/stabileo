@@ -54,10 +54,10 @@ function slabFace(R: RcRules, key: string, m: StripMoment, h: number, cover: num
   const sizes = (from: number) => [from, ...[12, 16, 20, 25].filter((x) => x > from)];
   let pick = barsPerMetre(Number.isFinite(f.as) ? f.as : barArea(dia) / 0.1, sMax, sizes(dia));
   const service = { char: m.service, qp: m.qp };
-  let crack = R.crack(service, pick.provided, 1, d, h, fc, exposure);
+  let crack = R.crack(service, pick.provided, 1, d, h, fc, fy, exposure);
   for (let i = 0; i < 12 && pick.spacing > crack.smax + 1e-9 && pick.spacing > 0.1; i++) {
     pick = barsPerMetre(pick.provided * 1.1, Math.min(sMax, crack.smax), sizes(pick.dia));
-    crack = R.crack(service, pick.provided, 1, d, h, fc, exposure);
+    crack = R.crack(service, pick.provided, 1, d, h, fc, fy, exposure);
   }
   const mr = R.capacity(pick.provided, 1, d, fc, fy);
   return {

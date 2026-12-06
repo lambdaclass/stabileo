@@ -18,7 +18,7 @@ import type { PartQ, PartResult } from '../analysis';
 import { concreteModulus } from '../codes';
 import { creepShrinkage, fcd as fcdEC } from '../ec2';
 import type { BridgeSpec, RebarSpec } from '../spec';
-import { barArea, barCount, barsPerMetre, biaxialRatio, roundSpacing, type ColumnSection } from './rc';
+import { barArea, barCount, barsPerMetre, biaxialRatio, columnBars, roundSpacing, type ColumnSection } from './rc';
 import { biaxialEC, columnSteelLimitsEC, columnTiesEC, designMomentEC } from './ec-column';
 import { barsOf, spreadCount, type Bars } from './bars';
 import { combine, rcRules, type Combination, type RcRules } from './rules';
@@ -52,8 +52,8 @@ function beamDesign(o: BeamInput, R: RcRules, B: Bars, at: Combine): BeamDesign 
     const f = R.flexure(mu, b, h, d, fc, fy, dia);
     let n = Number.isFinite(f.as) ? barCount(f.as, dia, 2) : barCount((0.04 * b * d) / 2, dia, 2);
     const fits = Math.floor((b - 2 * cover - 2 * stirrupDia / 1000 + Math.max(0.038, 1.5 * dia / 1000)) / (dia / 1000 + Math.max(0.038, 1.5 * dia / 1000)));
-    let crack = R.crack(service, n * barArea(dia), b, d, h, fc, 1);
-    while (n < fits && inside / (n - 1) > crack.smax + 1e-9) crack = R.crack(service, ++n * barArea(dia), b, d, h, fc, 1);
+    let crack = R.crack(service, n * barArea(dia), b, d, h, fc, fy, 1);
+    while (n < fits && inside / (n - 1) > crack.smax + 1e-9) crack = R.crack(service, ++n * barArea(dia), b, d, h, fc, fy, 1);
     if (n > fits) notes.push('bridge.rebar.note.twoLayers');
     const cap = R.capacity(n * barArea(dia), b, d, fc, fy);
     const key = role === 'bottom' ? 'beamBottom' : 'beamTop';
@@ -187,6 +187,7 @@ function columnRebar(spec: BridgeSpec, r: RebarSpec, p: PartResult, height: numb
   return {
     key: `column:${k}:${i}`, kind: 'column', family: 'column', where: { support: k, index: i }, section: { b, h }, length: height,
     checks, bars, notes: ['bridge.rebar.note.columnFooting', ec ? 'bridge.rebar.note.columnSlendernessEC' : 'bridge.rebar.note.columnSlenderness'], members: [p.member],
+    dots: columnBars(sec).map(([x, y]) => [x + b / 2, h / 2 - y]),
   };
 }
 

@@ -11,7 +11,7 @@ import { applyBridge } from '../apply';
 import { analyzeBridge } from '../analysis';
 import { checkGirders } from '../checks';
 import { bridgeTemperature, checkCitation, concreteOf } from '../codes';
-import { anchorageEC, barStressEC, crackSpacingEC, ecm, fctd, fctm, flexureCapacityEC, flexureSteelEC, relaxation, stirrupsEC, transmissionLength } from '../ec2';
+import { anchorageEC, barStressEC, crackSpacingEC, creepAt, creepShrinkage, ecm, fctd, fctm, flexureCapacityEC, flexureSteelEC, relaxation, stirrupsEC, transmissionLength } from '../ec2';
 import { lm1Envelope, notionalLanes } from '../lm1';
 import { sampleDeck, type DeckGrid } from '../live-load';
 import { defaultBridgeSpec } from '../spec';
@@ -70,6 +70,13 @@ describe('EN 1992-1-1 materials and detailing', () => {
     const fbd = 2.25 * fctd(30);
     expect(anchorageEC(16, 500, 30).lbd * 1000).toBeCloseTo((16 / 4) * (500 / 1.15 / fbd), 6);
     expect(transmissionLength(15.2, 1290, 36) * 1000).toBeCloseTo((1.25 * 0.19 * 15.2 * 1290) / (3.2 * fctd(36)), 6);
+  });
+
+  it('grows creep with time by βc of (B.7), βH of (B.8b) for C40/50 at RH 70 % and h0 200 mm being 526.5 days', () => {
+    const final = creepShrinkage(40, 70, 200, 1).phi;
+    expect(creepAt(40, 70, 200, 1, Infinity)).toBe(final);
+    expect(creepAt(40, 70, 200, 1, 60) / final).toBeCloseTo((59 / (526.5 + 59)) ** 0.3, 3);
+    expect(creepAt(40, 70, 200, 60, Infinity)).toBeLessThan(final);
   });
 
   it('gives the relaxation of a class 2 strand by (3.29) at 500 000 hours', () => {
@@ -152,6 +159,10 @@ describe('a girder bridge to the Eurocode', () => {
     expect(checkCitation('eurocode', 'decompression', 'girder')).toBe('EN 1992-2 7.3.1 Table 7.101N');
     expect(g.losses!.fpe / spec.prestress.fpu).toBeGreaterThan(0.5);
     expect(g.losses!.fpe / spec.prestress.fpu).toBeLessThan(0.7);
+    const c = g.camber!;
+    expect(c.erection).toBeGreaterThan(c.transfer);
+    expect(c.erection / c.transfer).toBeLessThan(2.5);
+    expect(c.final!).toBeLessThan(c.erection);
     const rb = bridgeRebar({ spec, map, results, checks, memberLength: length });
     for (const e of rb.elements) for (const c of e.checks) expect(c.ratio, `${e.key} ${c.key}`).toBeLessThanOrEqual(1 + 1e-9);
     expect(rb.seats).toEqual([]);

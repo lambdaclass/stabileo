@@ -19,13 +19,9 @@
     if (e.kind !== 'column' && e.kind !== 'cap' && e.kind !== 'diaphragm' && e.kind !== 'pedestal') return null;
     const { b, h } = e.section, s = 110 / Math.max(b, h);
     const pts: Array<[number, number]> = [];
-    if (e.kind === 'column') {
-      const n = bar('columnLong')?.count ?? 4, per = Math.max(2, Math.round(n / 4) + 1), c = 0.07;
-      for (let i = 0; i < per; i++) { const u = c + ((b - 2 * c) * i) / (per - 1); pts.push([u, c], [u, h - c]); }
-      for (let i = 1; i < per - 1; i++) { const v = c + ((h - 2 * c) * i) / (per - 1); pts.push([c, v], [b - c, v]); }
-    } else if (e.kind === 'pedestal') {
-      pts.push(...(e.dots ?? []));
-    } else {
+    if (e.dots) {
+      pts.push(...e.dots);
+    } else if (e.kind !== 'column' && e.kind !== 'pedestal') {
       const place = (count: number, y: number) => { for (let i = 0; i < count; i++) pts.push([0.08 + ((b - 0.16) * i) / Math.max(1, count - 1), y]); };
       place(bar('beamBottom')?.count ?? 2, h - 0.08);
       place(bar('beamTop')?.count ?? 2, 0.08);
