@@ -8,6 +8,11 @@ export type StabileoResearchStrings = {
   track: string;
   tracks: Record<Track, string>;
   files: string;
+  overview: string;
+  plainSummary: string;
+  preprint: string;
+  preprintLean: string;
+  workingPreprint: string;
 };
 
 export const stabileoResearchStrings: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 'tr' | 'hu' | 'it' | 'zh' | 'nl' | 'ru', StabileoResearchStrings> = {
@@ -19,6 +24,11 @@ export const stabileoResearchStrings: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 
     track: 'Track',
     tracks: { math: 'Applied math & formal verification', engineering: 'Structural, seismic & geotechnical' },
     files: 'Zenodo files',
+    overview: 'Overview of the 19 papers on the blog',
+    plainSummary: 'Read the plain-language summary',
+    preprint: 'Open preprint',
+    preprintLean: 'Open preprint · Lean 4 proofs',
+    workingPreprint: 'Working preprint',
   },
   es: {
     title: 'Investigación original de Stabileo',
@@ -28,6 +38,11 @@ export const stabileoResearchStrings: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 
     track: 'Línea',
     tracks: { math: 'Matemática aplicada y verificación formal', engineering: 'Estructural, sísmica y geotécnica' },
     files: 'Archivos en Zenodo',
+    overview: 'Panorama de los 19 artículos en el blog',
+    plainSummary: 'Leer el resumen en lenguaje claro',
+    preprint: 'Preprint abierto',
+    preprintLean: 'Preprint abierto · demostraciones en Lean 4',
+    workingPreprint: 'Preprint en elaboración',
   },
   pt: {
     title: 'Pesquisa original do Stabileo',
@@ -37,6 +52,11 @@ export const stabileoResearchStrings: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 
     track: 'Linha',
     tracks: { math: 'Matemática aplicada e verificação formal', engineering: 'Estrutural, sísmica e geotécnica' },
     files: 'Arquivos no Zenodo',
+    overview: 'Panorama dos 19 artigos no blog',
+    plainSummary: 'Ler o resumo em linguagem simples',
+    preprint: 'Preprint aberto',
+    preprintLean: 'Preprint aberto · provas em Lean 4',
+    workingPreprint: 'Preprint em elaboração',
   },
   de: {
     title: 'Eigene Forschung von Stabileo',
@@ -46,6 +66,11 @@ export const stabileoResearchStrings: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 
     track: 'Schwerpunkt',
     tracks: { math: 'Angewandte Mathematik und formale Verifikation', engineering: 'Tragwerke, Erdbeben und Geotechnik' },
     files: 'Dateien auf Zenodo',
+    overview: 'Überblick über die 19 Arbeiten im Blog',
+    plainSummary: 'Allgemeinverständliche Zusammenfassung (auf Englisch)',
+    preprint: 'Offenes Preprint',
+    preprintLean: 'Offenes Preprint · Beweise in Lean 4',
+    workingPreprint: 'Preprint in Arbeit',
   },
   fr: {
     title: 'Recherche originale de Stabileo',
@@ -55,6 +80,11 @@ export const stabileoResearchStrings: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 
     track: 'Axe',
     tracks: { math: 'Mathématiques appliquées et vérification formelle', engineering: 'Structures, sismique et géotechnique' },
     files: 'Fichiers sur Zenodo',
+    overview: 'Présentation des 19 articles sur le blog',
+    plainSummary: 'Résumé en langage clair (en anglais)',
+    preprint: 'Prépublication ouverte',
+    preprintLean: 'Prépublication ouverte · preuves en Lean 4',
+    workingPreprint: 'Prépublication de travail',
   },
   tr: {
     title: 'Stabileo’nun özgün araştırmaları',
@@ -64,6 +94,11 @@ export const stabileoResearchStrings: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 
     track: 'Alan',
     tracks: { math: 'Uygulamalı matematik ve biçimsel doğrulama', engineering: 'Yapı, deprem ve geoteknik' },
     files: 'Zenodo dosyaları',
+    overview: 'Blogda 19 makalenin genel bakışı',
+    plainSummary: 'Sade dilde özet (İngilizce)',
+    preprint: 'Açık ön baskı',
+    preprintLean: 'Açık ön baskı · Lean 4 ispatları',
+    workingPreprint: 'Çalışma aşamasındaki ön baskı',
   },
   hu: {
     title: 'A Stabileo saját kutatásai',
@@ -73,6 +108,11 @@ export const stabileoResearchStrings: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 
     track: 'Irány',
     tracks: { math: 'Alkalmazott matematika és formális verifikáció', engineering: 'Tartószerkezetek, földrengés és geotechnika' },
     files: 'Fájlok a Zenodón',
+    overview: 'A 19 cikk áttekintése a blogon',
+    plainSummary: 'Közérthető összefoglaló (angolul)',
+    preprint: 'Nyílt preprint',
+    preprintLean: 'Nyílt preprint · Lean 4 bizonyítások',
+    workingPreprint: 'Munkaváltozatú preprint',
   },
   it: {
     title: 'Ricerca originale di Stabileo',
@@ -82,6 +122,11 @@ export const stabileoResearchStrings: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 
     track: 'Filone',
     tracks: { math: 'Matematica applicata e verifica formale', engineering: 'Strutturale, sismica e geotecnica' },
     files: 'File su Zenodo',
+    overview: 'Panoramica dei 19 articoli sul blog',
+    plainSummary: 'Sintesi in parole semplici (in inglese)',
+    preprint: 'Preprint aperto',
+    preprintLean: 'Preprint aperto · dimostrazioni in Lean 4',
+    workingPreprint: 'Preprint di lavoro',
   },
   zh: {
     title: 'Stabileo 原创研究',
@@ -91,6 +136,11 @@ export const stabileoResearchStrings: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 
     track: '方向',
     tracks: { math: '应用数学与形式化验证', engineering: '结构、地震与岩土工程' },
     files: 'Zenodo 文件',
+    overview: '博客上的 19 篇论文概览',
+    plainSummary: '通俗摘要（英文）',
+    preprint: '开放预印本',
+    preprintLean: '开放预印本 · Lean 4 证明',
+    workingPreprint: '工作预印本',
   },
   nl: {
     title: 'Eigen onderzoek van Stabileo',
@@ -100,6 +150,11 @@ export const stabileoResearchStrings: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 
     track: 'Spoor',
     tracks: { math: 'Toegepaste wiskunde en formele verificatie', engineering: 'Constructies, aardbevingen en geotechniek' },
     files: 'Bestanden op Zenodo',
+    overview: 'Overzicht van de 19 artikelen op de blog',
+    plainSummary: 'Begrijpelijke samenvatting (in het Engels)',
+    preprint: 'Vrij toegankelijke preprint',
+    preprintLean: 'Vrij toegankelijke preprint · bewijzen in Lean 4',
+    workingPreprint: 'Werkversie van een preprint',
   },
   ru: {
     title: 'Собственные исследования Stabileo',
@@ -109,6 +164,11 @@ export const stabileoResearchStrings: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 
     track: 'Направление',
     tracks: { math: 'Прикладная математика и формальная верификация', engineering: 'Конструкции, сейсмика и геотехника' },
     files: 'Файлы на Zenodo',
+    overview: 'Обзор 19 работ в блоге',
+    plainSummary: 'Краткое изложение простым языком (на английском)',
+    preprint: 'Открытый препринт',
+    preprintLean: 'Открытый препринт · доказательства в Lean 4',
+    workingPreprint: 'Рабочий препринт',
   },
 };
 

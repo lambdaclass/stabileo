@@ -22,6 +22,10 @@ export const researchDetails: Record<string, () => Promise<{ default: Component 
   '/research/benchmarks/lee-frame-1968': () => import('./lee1968/LeePage.svelte'),
   '/research/benchmarks/dadeppo-arch-1975': () => import('./dadeppo1975/ArchPage.svelte'),
   '/research/benchmarks/riks-crisfield': () => import('./riksCrisfield/RiksCrisfieldPage.svelte'),
+  '/research/papers/first-yield-collapse': () => import('./stabileo-papers/FirstYieldCollapse.svelte'),
+  '/research/papers/legendre-shear-envelopes': () => import('./stabileo-papers/LegendreShearEnvelopes.svelte'),
+  '/research/papers/frictional-limit-analysis': () => import('./stabileo-papers/FrictionalLimitAnalysis.svelte'),
+  '/research/papers/inelastic-pounding': () => import('./stabileo-papers/InelasticPounding.svelte'),
 };
 
 const researchData: Record<string, () => Promise<unknown>> = {

@@ -1,0 +1,117 @@
+import type { PaperLocale } from './types';
+
+export type PaperUi = {
+  research: string;
+  own: string;
+  paperOf: string;
+  license: string;
+  officialTitle: string;
+  zenodo: string;
+  codeLean: string;
+  code: string;
+  copyBibtex: string;
+  copied: string;
+  copyFailed: string;
+  bibtex: string;
+  overview: string;
+  idea: string;
+  findings: string;
+  figure: string;
+  figureInEnglish: string;
+  checked: string;
+  machine: string;
+  leanLibrary: string;
+  numerical: string;
+  scope: string;
+  notDesign: string;
+  previous: string;
+  next: string;
+  allPapers: string;
+};
+
+export const paperUi: Record<PaperLocale, PaperUi> = {
+  en: {
+    research: 'Research',
+    own: 'Original research by Stabileo',
+    paperOf: 'Paper {n} of 19',
+    license: 'Preprint · CC BY 4.0',
+    officialTitle: 'Paper',
+    zenodo: 'Read the PDF and data on Zenodo',
+    codeLean: 'Code and Lean 4 proofs on GitHub',
+    code: 'Code and data on GitHub',
+    copyBibtex: 'Copy BibTeX',
+    copied: 'Copied',
+    copyFailed: 'Could not copy: select the BibTeX below',
+    bibtex: 'Show BibTeX',
+    overview: 'Overview of the 19 papers',
+    idea: 'The idea in plain words',
+    findings: 'Key findings',
+    figure: 'A figure from the paper',
+    figureInEnglish: '',
+    checked: 'How it was checked, and what it is not',
+    machine: 'Machine-checked',
+    leanLibrary: 'Lean 4 library on GitHub',
+    numerical: 'Independent numerical checks',
+    scope: 'Scope and caveats',
+    notDesign: 'Research, not a design tool. This is an open preprint (not yet peer-reviewed); the models are idealized and nothing here changes how Stabileo computes a design result.',
+    previous: 'Previous: Paper {n}',
+    next: 'Next: Paper {n}',
+    allPapers: 'All 19 papers',
+  },
+  es: {
+    research: 'Investigación',
+    own: 'Investigación original de Stabileo',
+    paperOf: 'Artículo {n} de 19',
+    license: 'Preprint · CC BY 4.0',
+    officialTitle: 'Artículo',
+    zenodo: 'Leer el PDF y los datos en Zenodo',
+    codeLean: 'Código y demostraciones en Lean 4 en GitHub',
+    code: 'Código y datos en GitHub',
+    copyBibtex: 'Copiar BibTeX',
+    copied: 'Copiado',
+    copyFailed: 'No se pudo copiar: seleccioná el BibTeX de abajo',
+    bibtex: 'Ver BibTeX',
+    overview: 'Panorama de los 19 artículos',
+    idea: 'La idea en pocas palabras',
+    findings: 'Resultados principales',
+    figure: 'Una figura del artículo',
+    figureInEnglish: 'Los rótulos de la figura están en inglés, como en el artículo.',
+    checked: 'Cómo se verificó y qué no es',
+    machine: 'Verificado por máquina',
+    leanLibrary: 'Biblioteca de Lean 4 en GitHub',
+    numerical: 'Comprobaciones numéricas independientes',
+    scope: 'Alcance y advertencias',
+    notDesign: 'Investigación, no una herramienta de diseño. Es un preprint abierto (todavía sin revisión por pares); los modelos son idealizados y nada de esto cambia cómo Stabileo calcula un resultado de diseño.',
+    previous: 'Anterior: artículo {n}',
+    next: 'Siguiente: artículo {n}',
+    allPapers: 'Los 19 artículos',
+  },
+  pt: {
+    research: 'Pesquisa',
+    own: 'Pesquisa original do Stabileo',
+    paperOf: 'Artigo {n} de 19',
+    license: 'Preprint · CC BY 4.0',
+    officialTitle: 'Artigo',
+    zenodo: 'Ler o PDF e os dados no Zenodo',
+    codeLean: 'Código e provas em Lean 4 no GitHub',
+    code: 'Código e dados no GitHub',
+    copyBibtex: 'Copiar BibTeX',
+    copied: 'Copiado',
+    copyFailed: 'Não foi possível copiar: selecione o BibTeX abaixo',
+    bibtex: 'Ver BibTeX',
+    overview: 'Panorama dos 19 artigos',
+    idea: 'A ideia em poucas palavras',
+    findings: 'Principais resultados',
+    figure: 'Uma figura do artigo',
+    figureInEnglish: 'Os rótulos da figura estão em inglês, como no artigo.',
+    checked: 'Como foi verificado e o que não é',
+    machine: 'Verificado por máquina',
+    leanLibrary: 'Biblioteca em Lean 4 no GitHub',
+    numerical: 'Verificações numéricas independentes',
+    scope: 'Escopo e ressalvas',
+    notDesign: 'Pesquisa, não uma ferramenta de projeto. É um preprint aberto (ainda sem revisão por pares); os modelos são idealizados e nada aqui muda como o Stabileo calcula um resultado de projeto.',
+    previous: 'Anterior: artigo {n}',
+    next: 'Próximo: artigo {n}',
+    allPapers: 'Os 19 artigos',
+  },
+};

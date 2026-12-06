@@ -7,7 +7,7 @@ export const TRACKS: readonly Track[] = ['math', 'engineering'];
 export const PORTFOLIO_DOI = '10.5281/zenodo.24876554';
 export const SOURCE_URL = 'https://github.com/lambdaclass/stabileo/tree/main/research/papers';
 
-export const STABILEO_PAPERS: Readonly<Record<string, { n: number; track: Track }>> = {
+export const STABILEO_PAPERS: Readonly<Record<string, { n: number; track: Track; working?: true }>> = {
   'carrone-2026-first-yield-collapse': { n: 1, track: 'math' },
   'carrone-2026-rigid-plastic-commutation': { n: 2, track: 'math' },
   'carrone-2026-singular-stiffness-limits': { n: 3, track: 'engineering' },
@@ -25,7 +25,7 @@ export const STABILEO_PAPERS: Readonly<Record<string, { n: number; track: Track 
   'carrone-2026-spectral-load-capacity': { n: 15, track: 'math' },
   'carrone-2026-no-preview-isolation': { n: 16, track: 'math' },
   'carrone-2026-seismic-separation': { n: 17, track: 'math' },
-  'carrone-2026-biaxial-torsion': { n: 18, track: 'engineering' },
+  'carrone-2026-biaxial-torsion': { n: 18, track: 'engineering', working: true },
   'carrone-2026-inelastic-pounding': { n: 19, track: 'engineering' },
 };
 
@@ -47,3 +47,8 @@ export function archiveUrl(paper: { data: readonly (string | { url: string })[] 
 }
 
 export const paperNumber = (id: string) => String(STABILEO_PAPERS[id].n).padStart(2, '0');
+
+export function preprintBadge(paper: { id: string; dependencies: readonly string[] }): 'workingPreprint' | 'preprintLean' | 'preprint' {
+  if (STABILEO_PAPERS[paper.id]?.working) return 'workingPreprint';
+  return paper.dependencies.includes('Lean 4') ? 'preprintLean' : 'preprint';
+}

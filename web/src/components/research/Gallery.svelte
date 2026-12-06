@@ -17,7 +17,8 @@
   import { EXPERIMENTS, COMING_NEXT, SHOW_COMING_NEXT } from './experiments';
   import { rs, fieldName, statusName } from './i18n';
   import { publicI18n, tPublic } from '../../lib/i18n/store.svelte';
-  import { PORTFOLIO_DOI, SOURCE_URL, STABILEO_PAPERS, TRACKS, archiveUrl, inTrack, paperNumber, partitionCatalogue, type Track } from './stabileo-research';
+  import { PORTFOLIO_DOI, SOURCE_URL, STABILEO_PAPERS, TRACKS, archiveUrl, inTrack, paperNumber, partitionCatalogue, preprintBadge, type Track } from './stabileo-research';
+  import { stabileoPaperPathOf } from '../../lib/research/stabileo-paper-pages';
   import { stabileoResearchIn } from './stabileo-research-i18n';
 
   type Paper = (typeof catalog.papers)[number];
@@ -99,6 +100,7 @@
       <div class="rs-g-actions">
         <a class="btn btn-primary btn-sm" href="https://doi.org/{PORTFOLIO_DOI}" rel="noreferrer" target="_blank">{o.portfolio} · {"doi:"}{PORTFOLIO_DOI} ↗</a>
         <a class="btn btn-ghost btn-sm" href={SOURCE_URL} rel="noreferrer" target="_blank">{o.source} ↗</a>
+        <PublicLink to="/blog/nineteen-papers-verified-structural-engineering" class="btn btn-ghost btn-sm">{o.overview} →</PublicLink>
       </div>
       <div class="rs-g-filters">
         <div role="group" aria-label={o.track}>
@@ -111,15 +113,18 @@
         {#each ownShown as p (p.id)}
           {@const t = STABILEO_PAPERS[p.id].track}
           {@const files = archiveUrl(p)}
+          {@const page = stabileoPaperPathOf(p.id)}
+          {@const badge = preprintBadge(p)}
           <li class="rs-g-card rs-g-own-card" data-track={t}>
             <span class="rs-g-own-no">{paperNumber(p.id)}</span>
             <div>
-              <div class="rs-g-meta"><span class="rs-g-own-track rs-g-own-{t}">{o.tracks[t]}</span><span>{fieldName(p.area)} · {p.crossref.year}</span><span class="rs-g-status rs-g-{p.status}">{statusName(p.status)}</span></div>
-              <h3 lang="en">{p.crossref.title}</h3>
+              <div class="rs-g-meta"><span class="rs-g-own-track rs-g-own-{t}">{o.tracks[t]}</span><span>{fieldName(p.area)} · {p.crossref.year}</span><span class="rs-g-status rs-g-{badge}">{o[badge]}</span></div>
+              <h3 lang="en">{#if page}<ResearchLink to={page}>{p.crossref.title}</ResearchLink>{:else}{p.crossref.title}{/if}</h3>
               <p class="rs-g-by" lang="en">{citation(p)}</p>
               <div class="rs-g-actions rs-g-own-links">
                 <a href="https://doi.org/{p.doi}" rel="noreferrer" target="_blank" lang="en">{"doi:"}{p.doi}</a>
                 {#if files}<a href={files} rel="noreferrer" target="_blank">{o.files} ↗</a>{/if}
+                {#if page}<ResearchLink to={page} class="rs-g-own-page">{o.plainSummary} →</ResearchLink>{/if}
               </div>
               {#if p.summary && p.summary_source}
                 {@const sum = summaryEntryIn(p, publicI18n.locale)}
@@ -436,7 +441,7 @@
     gap: 0.4rem;
     margin: 0.35rem 0 0.2rem;
   }
-  .rs-g-own-links a {
+  .rs-g-own-links :global(a) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -450,8 +455,15 @@
     text-decoration: none;
     overflow-wrap: anywhere;
   }
-  .rs-g-own-links a:hover {
+  .rs-g-own-links :global(a:hover) {
     border-color: currentColor;
+  }
+  .rs-g-own-links :global(a.rs-g-own-page) {
+    border-color: var(--lp-accent);
+  }
+  .rs-g-own-card h3 :global(a) {
+    color: var(--fg);
+    text-underline-offset: 3px;
   }
   .rs-g-own-no {
     font: 600 0.95rem/1.6 var(--lp-mono);
