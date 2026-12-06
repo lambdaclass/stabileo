@@ -138,12 +138,43 @@ fn validate(region: &Region) -> Result<(), String> {
     Ok(())
 }
 
+/// A region with four straight sides and nothing inside it, as a grid mapped between its
+/// corners: the walls of a member, cut square or on the skew.
+fn mapped(outline: &[[f64; 2]], size: f64) -> Option<QuadMesh> {
+    let side = |a: usize, b: usize| ((outline[b][0] - outline[a][0]).powi(2) + (outline[b][1] - outline[a][1]).powi(2)).sqrt();
+    if outline.len() != 4 || corner_quality(&[outline[0], outline[1], outline[2], outline[3]]) < 0.3 {
+        return None;
+    }
+    let nx = ((0.5 * (side(0, 1) + side(3, 2)) / size).round() as usize).max(1);
+    let ny = ((0.5 * (side(1, 2) + side(0, 3)) / size).round() as usize).max(1);
+    let mut nodes = Vec::with_capacity((nx + 1) * (ny + 1));
+    for j in 0..=ny {
+        for i in 0..=nx {
+            let (s, t) = (i as f64 / nx as f64, j as f64 / ny as f64);
+            nodes.push(std::array::from_fn(|a| (1.0 - s) * (1.0 - t) * outline[0][a] + s * (1.0 - t) * outline[1][a] + s * t * outline[2][a] + (1.0 - s) * t * outline[3][a]));
+        }
+    }
+    let at = |i: usize, j: usize| (j * (nx + 1) + i) as u32;
+    let mut quads = Vec::with_capacity(nx * ny);
+    for j in 0..ny {
+        for i in 0..nx {
+            quads.push([at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)]);
+        }
+    }
+    Some(QuadMesh { ring: vec![None; quads.len()], nodes, quads, hole_nodes: Vec::new(), ring_nodes: Vec::new() })
+}
+
 pub fn mesh_region(region: &Region) -> Result<QuadMesh, String> {
     validate(region)?;
     let coarse = 2.0 * region.size;
     let mut outline = region.outline.clone();
     if signed_area(&outline) < 0.0 {
         outline.reverse();
+    }
+    if region.holes.is_empty() && region.rings.is_empty() && region.lines.is_empty() {
+        if let Some(mesh) = mapped(&outline, region.size) {
+            return Ok(mesh);
+        }
     }
     let ring_polygons: Vec<Vec<[f64; 2]>> = region.rings.iter().map(|r| ring_polygon(r, coarse)).collect();
 
@@ -393,6 +424,21 @@ mod tests {
         let mean = (0.12 / mesh.quads.len() as f64).sqrt();
         assert!(mean > 0.4 * 0.025 && mean < 1.3 * 0.025, "mean element size {mean}");
         assert!(mesh.ring.iter().all(|r| r.is_none()));
+    }
+
+    #[test]
+    fn a_four_sided_region_gets_a_grid_mapped_between_its_corners() {
+        let mesh = mesh_region(&Region { outline: rectangle(0.4, 0.3), size: 0.05, ..Default::default() }).unwrap();
+        assert_eq!(mesh.quads.len(), 8 * 6);
+        assert_eq!(mesh.nodes.len(), 9 * 7);
+        assert!((worst(&mesh) - 1.0).abs() < 1e-12);
+        for p in &mesh.nodes {
+            assert!(mesh.nodes.iter().any(|q| (q[0] - (0.4 - p[0])).abs() < 1e-12 && (q[1] - p[1]).abs() < 1e-12), "the grid is its own mirror image");
+        }
+        let skewed = mesh_region(&Region { outline: vec![[0.0, 0.0], [0.4, 0.0], [0.4, 0.3], [0.15, 0.3]], size: 0.05, ..Default::default() }).unwrap();
+        assert!((area(&skewed) - (0.12 - 0.5 * 0.15 * 0.3)).abs() < 1e-12);
+        assert!(worst(&skewed) > 0.3);
+        conforming(&skewed);
     }
 
     #[test]

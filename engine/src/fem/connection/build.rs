@@ -175,7 +175,7 @@ fn mesh_plate(input: &ConnectionInput, index: usize, model: &mut Model) -> Resul
 }
 
 /// Edge nodes of `slave` that touch the surface of `master`, with their foot on it.
-fn touching(input: &ConnectionInput, plates: &[PlateMesh], model: &Model, slave: usize, master: usize) -> Vec<(u32, usize, SurfacePoint)> {
+pub(super) fn touching(input: &ConnectionInput, plates: &[PlateMesh], model: &Model, slave: usize, master: usize) -> Vec<(u32, usize, SurfacePoint)> {
     let host = &input.plates[master];
     let reach = 0.5 * host.thickness + TOUCH;
     plates[slave]
@@ -426,6 +426,12 @@ fn build_contacts(input: &ConnectionInput, plates: &[PlateMesh], model: &mut Mod
 
 pub fn build(input: &ConnectionInput) -> Result<Built, String> {
     input.validate()?;
+    let (model, plates) = mesh_plates(input)?;
+    finish(input, model, plates)
+}
+
+/// The plates meshed, each on its own, before anything joins them.
+pub(super) fn mesh_plates(input: &ConnectionInput) -> Result<(Model, Vec<PlateMesh>), String> {
     let mut materials = Vec::with_capacity(2 * input.steels.len());
     for steel in &input.steels {
         let elastic = Elastic { e: steel.e, nu: steel.nu };
@@ -438,7 +444,10 @@ pub fn build(input: &ConnectionInput) -> Result<Built, String> {
     for index in 0..input.plates.len() {
         plates.push(mesh_plate(input, index, &mut model)?);
     }
+    Ok((model, plates))
+}
 
+fn finish(input: &ConnectionInput, mut model: Model, plates: Vec<PlateMesh>) -> Result<Built, String> {
     let mut ties: Vec<Tie> = Vec::new();
     let mut tied = vec![false; model.nodes.len()];
     for joint in &input.joints {
