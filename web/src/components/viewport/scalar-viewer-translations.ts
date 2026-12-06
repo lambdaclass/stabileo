@@ -180,6 +180,66 @@ export const ru = {
   "scalarViewer.keyboard": "Клавиатура: стрелки — сдвиг, Shift+стрелки — вращение в 3D, + и - — масштаб, 0 или Home — вписать вид",
 };
 
+export const id = {
+  "scalarViewer.view": "Tampilan",
+  "scalarViewer.viewOptions": "Opsi tampilan",
+  "scalarViewer.close": "Tutup",
+  "scalarViewer.fit": "Zoom ke seluruh model",
+  "scalarViewer.plan": "2D (denah, orbit terkunci)",
+  "scalarViewer.orbit": "3D (orbit)",
+  "scalarViewer.switchProjection": "Beralih antara tampilan denah dan orbit 3D",
+  "scalarViewer.viewer": "Penampil Stabileo",
+  "scalarViewer.position": "pos:",
+  "scalarViewer.zoom": "zoom:",
+  "scalarViewer.model": "model:",
+  "scalarViewer.bars": "{nodes} titik simpul, {cells} batang",
+  "scalarViewer.elements": "{nodes} titik simpul, {cells} elemen",
+  "scalarViewer.openEditor": "Buka di editor",
+  "scalarViewer.soon": " (segera)",
+  "scalarViewer.editorNote": "Membuka eksperimen di editor hadir bersama mode riset",
+  "scalarViewer.keyboard": "Papan ketik: tombol panah menggeser, Shift+panah mengorbit dalam 3D, + dan - memperbesar atau memperkecil, 0 atau Home menyesuaikan tampilan",
+};
+
+export const ja = {
+  "scalarViewer.view": "ビュー",
+  "scalarViewer.viewOptions": "表示オプション",
+  "scalarViewer.close": "閉じる",
+  "scalarViewer.fit": "全体表示",
+  "scalarViewer.plan": "2D（平面、軌道回転なし）",
+  "scalarViewer.orbit": "3D（軌道回転）",
+  "scalarViewer.switchProjection": "平面表示と 3D の軌道回転を切り替えます",
+  "scalarViewer.viewer": "Stabileo ビューアー",
+  "scalarViewer.position": "位置：",
+  "scalarViewer.zoom": "ズーム：",
+  "scalarViewer.model": "モデル：",
+  "scalarViewer.bars": "節点 {nodes}、部材 {cells}",
+  "scalarViewer.elements": "節点 {nodes}、要素 {cells}",
+  "scalarViewer.openEditor": "エディターで開く",
+  "scalarViewer.soon": "（近日対応）",
+  "scalarViewer.editorNote": "エディターで実験を開く機能は、リサーチモードで提供します",
+  "scalarViewer.keyboard": "キーボード：矢印キーでパン、Shift+矢印キーで 3D の軌道回転、+ と - でズーム、0 または Home で全体表示",
+};
+
+export const vi = {
+  "scalarViewer.view": "Xem",
+  "scalarViewer.viewOptions": "Tùy chọn xem",
+  "scalarViewer.close": "Đóng",
+  "scalarViewer.fit": "Thu phóng vừa khung nhìn",
+  "scalarViewer.plan": "2D (mặt bằng, khóa xoay)",
+  "scalarViewer.orbit": "3D (xoay quanh)",
+  "scalarViewer.switchProjection": "Chuyển giữa mặt bằng và xoay quanh trong 3D",
+  "scalarViewer.viewer": "Trình xem Stabileo",
+  "scalarViewer.position": "vị trí:",
+  "scalarViewer.zoom": "thu phóng:",
+  "scalarViewer.model": "mô hình:",
+  "scalarViewer.bars": "{nodes} nút, {cells} thanh",
+  "scalarViewer.elements": "{nodes} nút, {cells} phần tử",
+  "scalarViewer.openEditor": "Mở trong trình soạn thảo",
+  "scalarViewer.soon": " (sắp có)",
+  "scalarViewer.editorNote": "Việc mở thí nghiệm trong trình soạn thảo sẽ có trong chế độ nghiên cứu",
+  "scalarViewer.keyboard": "Bàn phím: phím mũi tên để di chuyển, Shift+mũi tên để xoay trong 3D, + và - để thu phóng, 0 hoặc Home để vừa khung nhìn",
+};
+
 export const zh = {
   "scalarViewer.view": "视图",
   "scalarViewer.viewOptions": "视图选项",

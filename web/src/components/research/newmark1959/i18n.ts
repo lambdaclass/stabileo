@@ -143,6 +143,84 @@ const ru: Strings = {
   alt: 'История осевого перемещения из нашего производственного расчёта по методу Ньюмарка',
 };
 
+const id: Strings = {
+  title: 'Percepatan rata-rata Newmark',
+  metaTitle: 'Newmark (1959) — Stabileo Research',
+  metaDescription: 'Percepatan rata-rata Newmark produksi terhadap respons langkah SDOF eksak.',
+  lead: 'Satu derajat kebebasan tanpa redaman di bawah gaya konstan mendadak. Perbesar langkah waktu untuk melihat periode numerik memanjang.',
+  model: 'Contoh',
+  description: 'Batang portal aksial sepanjang {L} m, dijepit di kiri, dengan hanya translasi aksial yang bebas di kanan. E = {E} MPa, A = {A} m², massa jenis sintetis = {rho} kg/m³. Massa aksial konsisten memberikan m = ρAL/3 = {m} t dan k = EA/L = {k} kN/m. Gaya langkah {F} kN bekerja mulai t = 0; perpindahan dan kecepatan awal sama dengan nol. Ini adalah benchmark elemen hingga SDOF eksak, bukan solusi batang kontinu.',
+  method: 'Solver riwayat waktu 3D produksi dijalankan melalui pembungkus WASM yang ada, dengan β = ¼, γ = ½ dan tanpa redaman. Pemutaran ulang adalah eksekusi native dari solver Rust yang sama. Tidak ada integrator baru yang digunakan.',
+  reference: 'Referensi eksak', difference: 'Selisih', measured: 'T Stabileo (s)', predicted: 'Prediksi diskret Tₙ (s)',
+  formula: 'u(t) = (F/k)[1 − cos(ωt)], ω = √(k/m) = {omega} rad/s, T = 2π/ω = {T} s. Solusi percepatan rata-rata diskret adalah uₙ = (F/k)[1 − cos(nθ)] dengan θ = 2 atan(ωΔt/2), sehingga periodenya Tₙ = πΔt / atan(ωΔt/2). Periode di bawah ini diukur dari perpotongan naik berturut-turut pada u = F/k; interpolasi memengaruhi pengukuran pada langkah kasar.',
+  comparison: 'Pemanjangan periode terhadap langkah waktu', elongation: 'Pemanjangan terhadap T (%)',
+  errors: 'Selisih perpindahan', discreteError: 'Maks. |u − uₙ| (m)', continuousError: 'Maks. |u − u(t)| (mm)', bound: 'Batas kelambatan fase (mm)',
+  error: 'Selisih perpindahan maksimum (mm)',
+  tolerance: 'Pemeriksaan, dihitung dari riwayat yang ditampilkan (mengikuti perhitungan ulang langsung): setiap sampel sesuai dengan solusi diskret uₙ dalam 10⁻¹⁰ m; setiap periode terukur sesuai dengan Tₙ dalam 0.5%; selisih maksimum dari solusi kontinu tetap di bawah batas kelambatan fase 2(F/k)·sin(min(π, N(ωΔt − θ))/2) + 10⁻¹⁰ m (toleransi numerik) yang diturunkan dari uₙ selama N langkah; pada Δt/T = 0.025 selisihnya juga di bawah 0.5 mm selama empat periode. Langkah yang lebih kasar sengaja menunjukkan galat yang lebih besar.',
+  published: 'Tidak ada: halaman ini memeriksa metode terhadap solusi bentuk tertutup eksak; halaman ini tidak mereproduksi gambar atau tabel yang dicetak dalam makalah.',
+  notYet: 'Belum', limitations: ['Gambar terbitan dan contoh numerik dari makalah.', 'Redaman, pembebanan harmonik, respons nonlinier, dan portal dengan banyak derajat kebebasan.', 'Ini bukan sertifikasi rekayasa.'],
+  replay: 'Pemutaran ulang yang dihitung sebelumnya (solver yang sama)', live: 'Perhitungan langsung di peramban Anda', cached: 'Hasil tersimpan (dihitung di peramban ini)',
+  run: 'Hitung ulang langsung', stop: 'Hentikan', restart: 'Mulai ulang', busy: 'Menghitung…', step: 'Langkah waktu', sample: 'Sampel',
+  sampleValue: 'Sampel {i} dari {n}, t = {t} s',
+  speed: 'Pemutaran berjalan {x} kali lebih lambat daripada waktu nyata pada setiap langkah waktu, sehingga periode yang lebih panjang memang berlangsung lebih lama.',
+  displacement: 'Perpindahan aksial', time: 'Waktu (s)', scaled: 'Deformasi ×10; titik simpul kiri dijepit, titik simpul kanan dipandu secara aksial.',
+  tryCoarse: 'Coba langkah waktu terkasar', failure: 'Perhitungan gagal; hasil sebelumnya dipertahankan.',
+  paper: 'Makalah menjelaskan prosedur pelangkahan waktu untuk dinamika struktur. Di sini kami menjalankan spesialisasi percepatan rata-ratanya pada benchmark linier yang sengaja dibuat kecil; kami tidak mengklaim mereproduksi gambar dari makalah.',
+  alt: 'Riwayat perpindahan aksial dari eksekusi Newmark produksi kami',
+};
+
+const ja: Strings = {
+  title: 'Newmark の平均加速度法',
+  metaTitle: 'Newmark (1959) — Stabileo Research',
+  metaDescription: '実運用の Newmark 平均加速度法を、厳密な 一自由度系のステップ応答と比較します。',
+  lead: '減衰のない 一自由度系に、突然一定の力が加わる場合です。時間刻みを大きくすると、数値的な周期が伸びる様子が分かります。',
+  model: '例題',
+  description: '長さ {L} m の骨組の軸部材で、左端を固定し、右端は軸方向の並進のみを自由とします。E = {E} MPa、A = {A} m²、仮想の密度 = {rho} kg/m³。整合軸方向質量により m = ρAL/3 = {m} t、k = EA/L = {k} kN/m。{F} kN のステップ荷重を t = 0 から加え、初期変位と初期速度はゼロです。これは厳密な 一自由度系の有限要素ベンチマークであり、連続体の棒の解ではありません。',
+  method: '実運用の 3D 時刻歴ソルバーを既存の WASM ラッパー経由で実行し、β = ¼、γ = ½、減衰なしとします。リプレイは同じ Rust ソルバーのネイティブ実行です。新しい積分法は使っていません。',
+  reference: '厳密な参照値', difference: '差', measured: 'Stabileo の T (s)', predicted: '離散的な予測 Tₙ (s)',
+  formula: 'u(t) = (F/k)[1 − cos(ωt)]、ω = √(k/m) = {omega} rad/s、T = 2π/ω = {T} s。離散的な平均加速度の解は uₙ = (F/k)[1 − cos(nθ)]、θ = 2 atan(ωΔt/2) であり、その周期は Tₙ = πΔt / atan(ωΔt/2) です。以下の周期は、u = F/k を上向きに横切る連続する点から測定しており、粗い時間刻みの測定では補間が影響します。',
+  comparison: '時間刻みに対する周期の伸び', elongation: 'T に対する伸び (%)',
+  errors: '変位の差', discreteError: '最大 |u − uₙ| (m)', continuousError: '最大 |u − u(t)| (mm)', bound: '位相遅れの上限 (mm)',
+  error: '変位差の最大値 (mm)',
+  tolerance: '検証は、表示している時刻歴から計算します（ライブで再計算すると更新されます）。すべてのサンプルが離散解 uₙ と 10⁻¹⁰ m 以内で一致すること、測定したすべての周期が Tₙ と 0.5% 以内で一致すること、連続解との最大差が、N ステップにわたる uₙ から導かれる位相遅れの上限 2(F/k)·sin(min(π, N(ωΔt − θ))/2) + 10⁻¹⁰ m（数値上の許容分）を下回ること、Δt/T = 0.025 では 四周期にわたって 0.5 mm も下回ることを確認します。時間刻みが粗いほど誤差が大きく出るのは意図したものです。',
+  published: 'なし：このページは、手法を厳密な閉形式解と照合するもので、論文に掲載された図や表は再現しません。',
+  notYet: '未対応', limitations: ['論文に掲載された図と数値例。', '減衰、調和荷重、非線形応答、多自由度の骨組。', 'これは工学的な認証ではありません。'],
+  replay: '事前計算したリプレイ（同じソルバー）', live: 'お使いのブラウザでのライブ計算', cached: 'キャッシュした結果（このブラウザで計算）',
+  run: 'ライブで再計算', stop: '停止', restart: '再開', busy: '計算中…', step: '時間刻み', sample: 'サンプル',
+  sampleValue: 'サンプル {i} / {n}、t = {t} s',
+  speed: '再生は、どの時間刻みでも実時間の {x} 倍遅く進むため、周期が長いほど実際に時間がかかります。',
+  displacement: '軸方向変位', time: '時間 (s)', scaled: '変形 ×10、左の節点は固定、右の節点は軸方向にガイド。',
+  tryCoarse: '最も粗い時間刻みを試す', failure: '計算に失敗しました。前の結果を保持しています。',
+  paper: 'この論文は、構造動力学の時間積分の手順を述べています。ここでは、その平均加速度の特別な場合を、意図的に小さくした線形のベンチマークで動かします。論文の図を再現するとは主張しません。',
+  alt: '実運用の Newmark 実行による軸方向変位の時刻歴',
+};
+
+const vi: Strings = {
+  title: 'Gia tốc trung bình Newmark',
+  metaTitle: 'Newmark (1959) — Stabileo Research',
+  metaDescription: 'Gia tốc trung bình Newmark dùng trong sản xuất so với đáp ứng bước chính xác của hệ một bậc tự do (SDOF).',
+  lead: 'Một bậc tự do không cản chịu lực không đổi đặt đột ngột. Hãy tăng bước thời gian để thấy chu kỳ số tăng lên.',
+  model: 'Ví dụ',
+  description: 'Một thanh khung chịu dọc trục dài {L} m, ngàm ở bên trái, chỉ tự do chuyển vị dọc trục ở bên phải. E = {E} MPa, A = {A} m², khối lượng riêng giả định = {rho} kg/m³. Khối lượng dọc trục nhất quán cho m = ρAL/3 = {m} t và k = EA/L = {k} kN/m. Một lực bậc thang {F} kN tác dụng từ t = 0; chuyển vị và vận tốc ban đầu bằng không. Đây là bài toán chuẩn phần tử hữu hạn SDOF chính xác, không phải nghiệm thanh liên tục.',
+  method: 'Bộ giải lịch sử thời gian 3D dùng trong sản xuất chạy qua lớp bao WASM hiện có, với β = ¼, γ = ½ và không có cản. Bản phát lại là một lần chạy gốc (native) của cùng bộ giải Rust. Không dùng bộ tích phân mới nào.',
+  reference: 'Tham chiếu chính xác', difference: 'Sai khác', measured: 'T của Stabileo (s)', predicted: 'Dự đoán rời rạc Tₙ (s)',
+  formula: 'u(t) = (F/k)[1 − cos(ωt)], ω = √(k/m) = {omega} rad/s, T = 2π/ω = {T} s. Nghiệm gia tốc trung bình rời rạc là uₙ = (F/k)[1 − cos(nθ)] với θ = 2 atan(ωΔt/2), nên chu kỳ của nó là Tₙ = πΔt / atan(ωΔt/2). Các chu kỳ bên dưới được đo từ những lần cắt lên liên tiếp của u = F/k; phép nội suy ảnh hưởng đến các phép đo ở bước thô.',
+  comparison: 'Độ dãn dài chu kỳ theo bước thời gian', elongation: 'Độ dãn dài theo T (%)',
+  errors: 'Sai khác chuyển vị', discreteError: '|u − uₙ| lớn nhất (m)', continuousError: '|u − u(t)| lớn nhất (mm)', bound: 'Cận độ trễ pha (mm)',
+  error: 'Sai khác chuyển vị lớn nhất (mm)',
+  tolerance: 'Các phép kiểm tra, tính từ các lịch sử đang hiển thị (chúng thay đổi theo lần tính lại trực tiếp): mọi mẫu đều khớp với nghiệm rời rạc uₙ trong phạm vi 10⁻¹⁰ m; mọi chu kỳ đo được đều khớp với Tₙ trong phạm vi 0.5%; sai khác lớn nhất so với nghiệm liên tục luôn dưới cận độ trễ pha 2(F/k)·sin(min(π, N(ωΔt − θ))/2) + 10⁻¹⁰ m (dung sai số) suy ra từ uₙ qua N bước; tại Δt/T = 0.025 nó cũng dưới 0.5 mm trong bốn chu kỳ. Các bước thô hơn cố ý cho thấy sai số lớn hơn.',
+  published: 'Không có: trang này kiểm tra phương pháp với các nghiệm dạng đóng chính xác; nó không tái lập hình hay bảng nào in trong bài báo.',
+  notYet: 'Chưa có', limitations: ['Các hình và ví dụ số đã công bố trong bài báo.', 'Cản, tải trọng điều hòa, đáp ứng phi tuyến và khung nhiều bậc tự do.', 'Đây không phải là chứng nhận kỹ thuật.'],
+  replay: 'Bản phát lại tính trước (cùng bộ giải)', live: 'Tính toán trực tiếp trong trình duyệt của bạn', cached: 'Kết quả đã lưu đệm (tính trong trình duyệt này)',
+  run: 'Tính lại trực tiếp', stop: 'Dừng', restart: 'Chạy lại từ đầu', busy: 'Đang tính…', step: 'Bước thời gian', sample: 'Mẫu',
+  sampleValue: 'Mẫu {i} trên {n}, t = {t} s',
+  speed: 'Phát lại chạy chậm hơn thời gian thực {x} lần ở mọi bước thời gian, nên chu kỳ dài hơn thì thực sự mất nhiều thời gian hơn.',
+  displacement: 'Chuyển vị dọc trục', time: 'Thời gian (s)', scaled: 'Biến dạng ×10; nút trái ngàm, nút phải được dẫn hướng theo phương dọc trục.',
+  tryCoarse: 'Thử bước thời gian thô nhất', failure: 'Tính toán thất bại; giữ lại kết quả trước đó.',
+  paper: 'Bài báo mô tả một quy trình bước thời gian cho động lực học kết cấu. Ở đây chúng tôi thử phiên bản đặc biệt gia tốc trung bình của nó trên một bài toán chuẩn tuyến tính cố ý để nhỏ; chúng tôi không tuyên bố tái lập một hình nào của bài báo.',
+  alt: 'Lịch sử chuyển vị dọc trục từ lần chạy Newmark dùng trong sản xuất của chúng tôi',
+};
+
 const zh: Strings = {
   title: 'Newmark 平均加速度法',
   metaTitle: 'Newmark (1959) — Stabileo Research',
@@ -268,7 +346,7 @@ const tr: Strings = {
   paper: 'Makale, yapı dinamiği için adım adım bir zaman integrasyonu yöntemi tanımlar. Burada onun ortalama ivme özel durumunu bilerek küçük tutulmuş doğrusal bir test üzerinde deniyoruz; makaledeki bir şekli yeniden ürettiğimizi iddia etmiyoruz.',
   alt: 'Ürün çözücüsüyle yaptığımız Newmark çalıştırmasından eksenel yer değiştirme zaman geçmişi',
 };
-export const translations = { en, es, pt, de, fr, tr, hu, it, ru, zh, nl };
+export const translations = { en, es, pt, de, fr, tr, hu, it, ru, id, ja, vi, zh, nl };
 export const strings = () => translations[researchLocale() as keyof typeof translations] ?? translations.en;
 export const fill = (template: string, values: Record<string, string>) =>
   template.replace(/\{(\w+)\}/g, (match, key: string) => values[key] ?? match);

@@ -35,6 +35,18 @@ export const archCard = {
     title: 'Насколько тонкой может быть каменная арка?',
     hook: 'Жёсткие вуссуары, без растяжения: найдите наименьшую толщину круговой арки и нагрузку, при которой кольцо обрушивается, с помощью линейной программы и всех шарнирных механизмов.',
   },
+  id: {
+    title: 'Seberapa tipis lengkung batu dapat dibuat?',
+    hook: 'Voussoir kaku, tanpa tarik: temukan tebal minimum lengkung lingkaran dan beban yang membuat cincin runtuh, dengan program linear dan setiap mekanisme sendi.',
+  },
+  ja: {
+    title: '石のアーチはどこまで薄くできるか',
+    hook: '剛なせり石、引張なし。線形計画法とすべてのヒンジ機構を使って、円弧アーチの最小厚さと、リングが崩壊する荷重を求めます。',
+  },
+  vi: {
+    title: 'Một vòm đá có thể mỏng đến mức nào?',
+    hook: 'Các viên đá cứng, không chịu kéo: tìm chiều dày nhỏ nhất của một vòm tròn và tải trọng làm một vành sụp đổ, bằng quy hoạch tuyến tính và mọi cơ cấu khớp.',
+  },
   zh: {
     title: '石拱可以有多薄？',
     hook: '刚性拱石，不承受拉力：用线性规划和所有铰机构，求出圆弧拱的最小厚度，以及使拱环倒塌的荷载。',

@@ -10,6 +10,9 @@ import { it } from './strings-it';
 import { zh } from './strings-zh';
 import { nl } from './strings-nl';
 import { ru } from './strings-ru';
+import { id } from './strings-id';
+import { ja } from './strings-ja';
+import { vi } from './strings-vi';
 
-export const translations: Record<string, Strings> = { en, es, pt, de, fr, tr, hu, it, zh, nl, ru };
+export const translations: Record<string, Strings> = { en, es, pt, de, fr, tr, hu, it, zh, nl, ru, id, ja, vi };
 export const archStrings = (): Strings => translations[publicI18n.locale] ?? en;

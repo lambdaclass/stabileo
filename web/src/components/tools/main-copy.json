@@ -39,6 +39,21 @@
     "tools.lead": "Балки, колонны, рамы, фермы, линии влияния и собственные частоты, рассчитанные производственным ядром Stabileo и сопоставленные с классическими формулами.",
     "tools.indexAssumptions": "Линейно-упругий расчёт, малые перемещения, призматические стержни Эйлера–Бернулли; стержни ферм воспринимают только продольную силу. Единицы СИ. Собственный вес не учитывается. Каждый инструмент указывает свои допущения, правило знаков и классический эталон. Не проверка по нормам."
   },
+  "id": {
+    "tools.index": "Kalkulator rekayasa gratis",
+    "tools.lead": "Balok, kolom, portal, rangka batang, garis pengaruh, dan frekuensi alami, diselesaikan dengan mesin produksi Stabileo dan dibandingkan dengan rumus klasik.",
+    "tools.indexAssumptions": "Elastis linier, perpindahan kecil, batang Euler–Bernoulli prismatik; batang rangka batang hanya memikul gaya aksial. Satuan SI. Berat sendiri tidak diperhitungkan. Setiap alat menyatakan asumsi, konvensi tanda, dan referensi klasiknya sendiri. Bukan pemeriksaan desain menurut peraturan."
+  },
+  "ja": {
+    "tools.index": "無料の工学計算ツール",
+    "tools.lead": "梁、柱、骨組、トラス、影響線、固有振動数を、実運用の Stabileo エンジンで解析し、古典的な式と比較します。",
+    "tools.indexAssumptions": "線形弾性、微小変位、断面一様の Euler–Bernoulli 部材で、トラスの棒は軸力のみを負担します。SI 単位。自重は除きます。各ツールに、固有の仮定、符号規約、古典的な参照を示しています。基準に基づく設計の検定ではありません。"
+  },
+  "vi": {
+    "tools.index": "Máy tính kỹ thuật miễn phí",
+    "tools.lead": "Dầm, cột, khung, giàn, đường ảnh hưởng và tần số riêng, được giải bằng bộ giải Stabileo dùng trong sản xuất và so sánh với các công thức cổ điển.",
+    "tools.indexAssumptions": "Đàn hồi tuyến tính, chuyển vị nhỏ, thanh Euler–Bernoulli lăng trụ; thanh giàn chỉ chịu lực dọc. Đơn vị SI. Không tính trọng lượng bản thân. Mỗi công cụ nêu giả thiết, quy ước dấu và tham chiếu cổ điển của riêng nó. Không phải kiểm tra thiết kế theo tiêu chuẩn."
+  },
   "zh": {
     "tools.index": "免费工程计算器",
     "tools.lead": "梁、柱、框架、桁架、影响线和自振频率，由 Stabileo 生产版计算引擎求解，并与经典公式对比。",

@@ -8,6 +8,9 @@ export const riserTitle = {
   hu: 'Tengerfenékről felemelt riser',
   it: 'Un riser sollevato dal fondale marino',
   ru: 'Райзер, поднятый со дна',
+  id: 'Riser yang terangkat dari dasar laut',
+  ja: '海底から持ち上げたライザー',
+  vi: 'Một ống đứng được nhấc khỏi đáy biển',
   zh: '从海床抬起的立管',
   nl: 'Een riser die van de zeebodem wordt getild',
 };
@@ -22,6 +25,9 @@ export const riserHook = {
   hu: 'Egy 835 m hosszú vezeték a tengerfenéken fekszik; szabad végénél fogva meghúzzák, majd 186 m-rel megemelik. Figyelje meg, hol válik el a talajtól, és hol a legnagyobb a hajlítónyomaték abszolút értéke a tengerfenék közeli függő szakaszon.',
   it: 'Una linea di 835 m giace sul fondale, viene tirata per l’estremità libera e sollevata di 186 m. Osserva dove si stacca dal fondo e come varia il momento flettente vicino al distacco. Il momento raggiunge il massimo in valore assoluto nel tratto sospeso vicino al fondale; il confronto individua il distacco a metà del valore di plateau.',
   ru: 'Линия длиной 835 m лежит на морском дне, тянется за свободный конец и поднимается на 186 m. Следите, где она отрывается от грунта и где абсолютный изгибающий момент достигает максимума в провисающей части у дна.',
+  id: "Lintasan sepanjang 835 m terbaring di dasar laut, ditarik pada ujung bebasnya dan diangkat 186 m. Lihat di mana ia meninggalkan tanah dan di mana momen lentur mutlak memuncak pada bagian yang menggantung di dekat dasar laut.",
+  ja: "海底に横たわる全長 835 m の管を、自由端で引いて 186 m 持ち上げます。管が海底を離れる位置と、海底近くの吊られた部分で曲げモーメントの絶対値がどこでピークになるかを見てください。",
+  vi: "Một đường ống dài 835 m nằm trên đáy biển, được kéo ở đầu tự do và nhấc lên 186 m. Hãy xem nó rời khỏi mặt đất ở đâu và nơi mô men uốn tuyệt đối đạt đỉnh trong phần treo gần đáy biển.",
   zh: '一根 835 m 长的管线平躺在海床上，从其自由端拉动并抬起 186 m。观察它从何处离开地面，以及弯矩绝对值在靠近海床的悬空段何处达到峰值。',
   nl: 'Een leiding van 835 m ligt op de zeebodem, wordt aan het vrije uiteinde getrokken en 186 m opgetild. Vergelijk het grootste absolute buigmoment in het vrijhangende deel met het halve plateaumoment waarmee het raakpunt op de bodem wordt geschat.',
 };

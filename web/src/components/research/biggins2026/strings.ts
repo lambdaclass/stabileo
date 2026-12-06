@@ -296,6 +296,111 @@ const ru: Strings = {
   parameterNotice: 'Показанные результаты сохраняют свои вычисленные параметры, пока не завершится пересчёт.',
 };
 
+const id: Strings = {
+  comparisonNames: {"threshold-70": "Ambang snap α/√ε, pola terpusat pada 70% bentang", "k1": "Ragam Euler antisimetris pertama dari balok datar berjepit: bilangan gelombang k₁/π", "k0": "Ragam Euler dasar dari balok datar berjepit: bilangan gelombang k₀/π"},
+  resultParameters: "Parameter terhitung",
+  alpha: "Kelengkungan yang diinginkan α = Lκ₀",
+  force: "Gaya aksial f = NL²/EI (positif: tekan; negatif: tarik)",
+  coordinates: "Dijepit di kedua ujung. Koordinatnya adalah x/L dan w/L; α adalah kelengkungan yang diinginkan dikalikan bentang L.",
+  referenceCaveat: "Pengoptimal bawaan para penulis dan kuadratur profil persegi panjang menghasilkan sedikit ketidakteraturan; keluaran 70% mereka adalah {software}, sedangkan makalah melaporkan {published}.",
+
+  title: 'Lengkung yang melentik tiba-tiba melalui pola kelengkungan',
+  lead: 'Ubah lebar segmen melengkung dan geser ambang tempat lengkung landai berpindah sisi.',
+  model: 'Dari tekuk Euler ke lompatan keseimbangan',
+  theory: 'Lengkung datar terjepit menyimpan pemendekan ujung dalam bentuknya. Pola kelengkungan yang diinginkan berpasangan dengan ragam tekuknya. Persamaan (2) dan (3), arXiv v2 halaman 3–4, memberikan keseimbangan sudut landai dan spektrum tekan. Kami membatasi eksperimen ini pada pola persegi panjang yang berada di tengah.',
+  method: 'Solver tekuk portal 2D Stabileo versi produksi menghitung 16 ragam pada 64 elemen. Lapisan riset memproyeksikan kelengkungan ke ragam-ragam ini dan menyelesaikan kendala tekan makalah. Kode Rust yang sama berjalan di sini sebagai WASM dan menghasilkan pemutaran ulang.',
+  limits: 'Ini adalah model keseimbangan landai yang tak dapat memanjang. Lompatan menghubungkan keseimbangan; ia tidak mensimulasikan dinamika lentik tiba-tiba maupun mereproduksi pengukuran laboratorium. Panjang busur pada mesin produksi menolak perpindahan yang ditetapkan dan beban termal, sehingga tidak digunakan untuk lintasan yang digerakkan kelengkungan ini. Hanya pola di tengah dan pemendekan ujung kecil yang tercakup.',
+  evidence: 'Pada lebar terstimulasi 70%, makalah memberikan α/√ε = {threshold} (arXiv v2 halaman 3, mengikuti Pers. 2). Overlay dibuat ulang dari perangkat lunak sudut landai para penulis di rekaman Zenodo 18256271, berlisensi CC-BY-4.0. Ini adalah acuan numerik, bukan validasi eksperimental.',
+  checks: 'Validasi dan sumber',
+  checkLabels: {"max relative threshold error against 31 Zenodo software outputs": 'Kurva Zenodo: galat relatif maksimum', "64 elements / 16 modes vs 96 elements / 24 modes: max relative threshold change": 'Penghalusan mesh dan ragam', "Euler f0 relative error": 'Beban Euler pertama', "Euler f1 relative error": 'Beban Euler kedua'} as Record<string, string>,
+  publishedValue: 'Ambang terbitan pada lebar 70%',
+  width: 'Lebar terstimulasi γ',
+  compression: 'Pemendekan ujung ε',
+  threshold: 'Ambang lentik tiba-tiba α',
+  normalized: 'Ambang ternormalisasi α/√ε',
+  mode: 'Ragam tekuk antisimetris pertama',
+  arch: 'Keseimbangan lengkung',
+  jump: 'Urutan keseimbangan; lompatan tidak memiliki durasi fisik',
+  run: 'Hitung ulang langsung', stop: 'Berhenti', restart: 'Mulai ulang',
+  error: 'Solver tidak dapat dimuat atau menyelesaikan perhitungan. Hasil sebelumnya tetap tersedia.',
+  computing: 'Menghitung dengan Stabileo…',
+  paper: 'Makalah dan persamaan tambahan',
+  data: 'Data dan perangkat lunak Zenodo',
+  ours: 'Ragam Stabileo + persamaan lengkung landai',
+  reference: 'Perangkat lunak Zenodo para penulis',
+  parameterNotice: 'Hasil yang ditampilkan mempertahankan parameter terhitungnya sampai perhitungan ulang selesai.',
+};
+
+const ja: Strings = {
+  comparisonNames: {"threshold-70": "スナップしきい値 α/√ε、スパンの 70% にわたる中央配置パターン", "k1": "両端固定の平坦な梁の最初の逆対称オイラーモード: 波数 k₁/π", "k0": "両端固定の平坦な梁の基本オイラーモード: 波数 k₀/π"},
+  resultParameters: "計算パラメータ",
+  alpha: "指定曲率 α = Lκ₀",
+  force: "軸力 f = NL²/EI（正：圧縮、負：引張）",
+  coordinates: "両端固定。座標は x/L と w/L で、α は指定曲率にスパン L を掛けた値です。",
+  referenceCaveat: "著者らの既定のオプティマイザーと矩形プロファイルの求積では小さな不規則性が生じます。70% での出力は {software} で、論文の報告値は {published} です。",
+
+  title: '曲率パターンによるアーチのスナップ',
+  lead: '曲がった区間の幅を変えて、浅いアーチが反対側へ反転するしきい値がどう動くかを確かめます。',
+  model: 'Euler 座屈から平衡の跳躍へ',
+  theory: '両端を平らに固定したアーチは、端部の縮みを形状に蓄えます。指定曲率のパターンは、その座屈モードと結合します。式 (2) と (3)（arXiv v2 の 3–4 ページ）が、浅い角度での平衡と圧縮スペクトルを与えます。この実験は、中央に置いた矩形パターンに限ります。',
+  method: '製品版 Stabileo の 2D 骨組座屈ソルバーが、16モードを64要素で計算します。研究用のレイヤーが曲率をこれらのモードに射影し、論文の圧縮の拘束条件を解きます。同じ Rust コードが WASM としてここで動き、リプレイを生成します。',
+  limits: 'これは浅く、伸びない部材を仮定した平衡モデルです。跳躍は平衡どうしをつなぐもので、スナップの動力学を模擬したり、実験室の計測値を再現したりするものではありません。製品版エンジンの弧長法は強制変位と熱荷重を拒否するため、曲率で駆動するこの経路には使いません。対象は、中央のパターンと小さな端部の縮みに限ります。',
+  evidence: '刺激幅 70% のとき、論文は α/√ε = {threshold} を与えています（arXiv v2 の 3 ページ、式 2 の続き）。重ね描きは、Zenodo の記録 18256271（CC-BY-4.0）にある著者らの浅い角度のソフトウェアから再生成したものです。数値上の基準であり、実験による検証ではありません。',
+  checks: '検証と出典',
+  checkLabels: {"max relative threshold error against 31 Zenodo software outputs": 'Zenodo の曲線：最大相対誤差', "64 elements / 16 modes vs 96 elements / 24 modes: max relative threshold change": 'メッシュとモードの細分化', "Euler f0 relative error": '第一 Euler 荷重', "Euler f1 relative error": '第二 Euler 荷重'} as Record<string, string>,
+  publishedValue: '幅 70% での公表しきい値',
+  width: '刺激幅 γ',
+  compression: '端部の縮み ε',
+  threshold: 'スナップのしきい値 α',
+  normalized: '正規化したしきい値 α/√ε',
+  mode: '一次の逆対称座屈モード',
+  arch: 'アーチの平衡',
+  jump: '平衡の列です。跳躍に物理的な継続時間はありません',
+  run: 'ライブで再計算', stop: '停止', restart: '再開',
+  error: 'ソルバーを読み込めなかったか、計算を完了できませんでした。前回の結果はそのまま残っています。',
+  computing: 'Stabileo で計算中…',
+  paper: '論文と補足の式',
+  data: 'Zenodo のデータとソフトウェア',
+  ours: 'Stabileo のモード + 浅いアーチの式',
+  reference: '著者らの Zenodo ソフトウェア',
+  parameterNotice: '表示中の結果は、再計算が完了するまで、計算に使ったパラメータを保持します。',
+};
+
+const vi: Strings = {
+  comparisonNames: {"threshold-70": "Ngưỡng vồng ngược α/√ε, dạng đặt ở giữa trên 70% nhịp", "k1": "Dạng Euler phản đối xứng đầu tiên của dầm phẳng ngàm hai đầu: số sóng k₁/π", "k0": "Dạng Euler cơ bản của dầm phẳng ngàm hai đầu: số sóng k₀/π"},
+  resultParameters: "Các tham số đã tính",
+  alpha: "Độ cong ưu tiên α = Lκ₀",
+  force: "Lực dọc f = NL²/EI (dương: nén; âm: kéo)",
+  coordinates: "Ngàm hai đầu. Tọa độ là x/L và w/L; α là độ cong ưu tiên nhân với nhịp L.",
+  referenceCaveat: "Bộ tối ưu mặc định của các tác giả và phép cầu phương cho tiết diện chữ nhật tạo ra những bất thường nhỏ; kết quả 70% của họ là {software}, trong khi bài báo công bố {published}.",
+
+  title: 'Vòm bật qua độ cong theo mẫu',
+  lead: 'Thay đổi bề rộng của một đoạn cong và dịch chuyển ngưỡng tại đó một vòm thoải chuyển sang phía bên kia.',
+  model: 'Từ mất ổn định Euler đến bước nhảy cân bằng',
+  theory: 'Một vòm phẳng ngàm hai đầu tích trữ độ co ngắn đầu mút trong hình dạng của nó. Một mẫu độ cong ưu tiên liên kết với các dạng mất ổn định của nó. Các phương trình (2) và (3), arXiv v2 trang 3–4, cho cân bằng góc nhỏ và phổ nén. Chúng tôi giới hạn thí nghiệm này ở một mẫu chữ nhật đặt ở giữa.',
+  method: 'Bộ giải mất ổn định khung 2D của Stabileo bản sản xuất tính 16 dạng trên 64 phần tử. Một lớp nghiên cứu chiếu độ cong lên các dạng này và giải ràng buộc nén của bài báo. Cùng một mã Rust chạy ở đây dưới dạng WASM và tạo ra bản phát lại.',
+  limits: 'Đây là mô hình cân bằng thoải, không giãn. Bước nhảy nối các trạng thái cân bằng; nó không mô phỏng động lực học bật và cũng không tái hiện các phép đo trong phòng thí nghiệm. Phương pháp chiều dài cung trong bộ giải bản sản xuất từ chối chuyển vị cưỡng bức và tải nhiệt, nên không được dùng cho đường đi do độ cong điều khiển này. Chỉ các mẫu đặt ở giữa và độ co ngắn đầu mút nhỏ được đề cập.',
+  evidence: 'Tại bề rộng kích thích 70%, bài báo cho α/√ε = {threshold} (arXiv v2 trang 3, sau Pt. 2). Lớp phủ được tạo lại từ phần mềm góc nhỏ của các tác giả trong bản ghi Zenodo 18256271, cấp phép CC-BY-4.0. Đây là tham chiếu số, không phải kiểm chứng thực nghiệm.',
+  checks: 'Kiểm chứng và nguồn',
+  checkLabels: {"max relative threshold error against 31 Zenodo software outputs": 'Đường cong Zenodo: sai số tương đối lớn nhất', "64 elements / 16 modes vs 96 elements / 24 modes: max relative threshold change": 'Tinh chỉnh lưới và dạng dao động', "Euler f0 relative error": 'Tải Euler thứ nhất', "Euler f1 relative error": 'Tải Euler thứ hai'} as Record<string, string>,
+  publishedValue: 'Ngưỡng đã công bố tại bề rộng 70%',
+  width: 'Bề rộng được kích thích γ',
+  compression: 'Độ co ngắn đầu mút ε',
+  threshold: 'Ngưỡng bật α',
+  normalized: 'Ngưỡng chuẩn hóa α/√ε',
+  mode: 'Dạng mất ổn định phản đối xứng thứ nhất',
+  arch: 'Cân bằng của vòm',
+  jump: 'Chuỗi cân bằng; bước nhảy không có thời lượng vật lý',
+  run: 'Tính lại trực tiếp', stop: 'Dừng', restart: 'Chạy lại',
+  error: 'Bộ giải không tải được hoặc không hoàn tất. Kết quả trước đó vẫn còn.',
+  computing: 'Đang tính với Stabileo…',
+  paper: 'Bài báo và các phương trình bổ sung',
+  data: 'Dữ liệu và phần mềm Zenodo',
+  ours: 'Các dạng của Stabileo + phương trình vòm thoải',
+  reference: 'Phần mềm Zenodo của các tác giả',
+  parameterNotice: 'Các kết quả hiển thị giữ nguyên tham số đã tính cho đến khi tính lại hoàn tất.',
+};
+
 const zh: Strings = {
   "title": "曲率分布诱发拱的突跳屈曲",
   "lead": "改变曲线段的宽度，移动浅拱换向的阈值。",
@@ -376,5 +481,5 @@ const nl: Strings = {
     "Euler f1 relative error": "Relatieve fout in de tweede eulerlast"
   }
 };
-export const translations: Record<string, Strings> = { en, es, pt, de, fr, tr, hu, it, ru, zh, nl };
+export const translations: Record<string, Strings> = { en, es, pt, de, fr, tr, hu, it, ru, id, ja, vi, zh, nl };
 export const archStrings = (): Strings => translations[publicI18n.locale] ?? en;

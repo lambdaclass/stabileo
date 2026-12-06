@@ -37,7 +37,7 @@ it('known wrong result: #1916 — keeps Fehér main controls and hides only adde
   for (const path of main.research) {
     const expected = [...main.researchLocales[path as keyof typeof main.researchLocales]];
     expect(expected.indexOf('it'), path).toBe(expected.indexOf('zh') - 1);
-    expected.push('nl', 'ru');
+    expected.push('nl', 'ru', 'id', 'ja', 'vi');
     expect(publishedLocales(path), path).toEqual(expected);
   }
   const body = render(ShapePage).body;

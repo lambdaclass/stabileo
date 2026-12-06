@@ -74,6 +74,27 @@ export const hubStrings: Record<Locale, Record<Key, string>> = {
   lead: 'Короткие игры, которые тренируют глаз и помогают понять, как ведут себя конструкции. Они работают в браузере, бесплатно, на том же ядре расчёта, что и Stabileo.',
   play: 'Играть',
 },
+  id: {
+  title: 'Permainan',
+  metaTitle: 'Permainan analisis struktur untuk mahasiswa',
+  description: 'Permainan peramban gratis untuk mahasiswa analisis struktur: latih membaca diagram gaya dalam melawan waktu, dari balok sederhana hingga portal dan rangka batang.',
+  lead: 'Permainan singkat yang melatih mata untuk memahami perilaku struktur. Berjalan di peramban Anda, gratis, dengan mesin yang sama seperti Stabileo.',
+  play: 'Main',
+},
+  ja: {
+  title: 'ゲーム',
+  metaTitle: '構造解析を学ぶ学生向けのゲーム',
+  description: '構造解析を学ぶ学生向けの無料ブラウザゲームです。単純な梁から骨組やトラスまで、断面力図の読み取りを時間内に練習できます。',
+  lead: '構造物の挙動を見る目を鍛える短いゲームです。ブラウザ上で無料で動き、Stabileo と同じエンジンを使っています。',
+  play: 'プレイ',
+},
+  vi: {
+  title: 'Trò chơi',
+  metaTitle: 'Trò chơi phân tích kết cấu dành cho sinh viên',
+  description: 'Trò chơi miễn phí trên trình duyệt dành cho sinh viên phân tích kết cấu: luyện đọc biểu đồ nội lực trong thời gian giới hạn, từ dầm đơn giản đến khung và giàn.',
+  lead: 'Những trò chơi ngắn giúp rèn mắt nhìn về cách kết cấu làm việc. Chúng chạy ngay trong trình duyệt của bạn, miễn phí, trên cùng bộ giải với Stabileo.',
+  play: 'Chơi',
+},
   zh: {
     title: '游戏',
     metaTitle: '面向学生的结构分析游戏',

@@ -232,6 +232,69 @@ export const PRICING = {
       "Некоторые специализированные модули платные; университеты получают их бесплатно.",
       "Stabileo AI и тяжёлые облачные вычисления оплачивают все, включая университеты, по цене, покрывающей их стоимость."
     ]
+  },
+  "id": {
+    "modules": [
+      "Basic",
+      "PRO · Analisis",
+      "PRO · Desain berdasarkan peraturan",
+      "Stabileo AI",
+      "Edukasi"
+    ],
+    "audiences": [
+      "Perusahaan dan perorangan",
+      "Universitas"
+    ],
+    "free": "Gratis",
+    "paid": "Berbayar",
+    "atCost": "Dibayar sesuai biaya",
+    "intro": "Program inti, untuk analisis struktur di browser, bersifat sumber terbuka dan gratis untuk semua orang. Beberapa modul khusus berbayar; universitas mendapatkan modul tersebut secara gratis. Stabileo AI dan komputasi cloud berat dibayar oleh semua orang, termasuk universitas, dengan harga yang menutup biayanya.",
+    "notes": [
+      "Beberapa modul khusus berbayar; universitas mendapatkan modul tersebut secara gratis.",
+      "Stabileo AI dan komputasi cloud berat dibayar oleh semua orang, termasuk universitas, dengan harga yang menutup biayanya."
+    ]
+  },
+  "ja": {
+    "modules": [
+      "Basic",
+      "PRO · 解析",
+      "PRO · 基準設計",
+      "Stabileo AI",
+      "教育"
+    ],
+    "audiences": [
+      "企業・個人",
+      "大学"
+    ],
+    "free": "無料",
+    "paid": "有料",
+    "atCost": "実費で有料",
+    "intro": "構造解析をブラウザーで行うコアプログラムは、オープンソースで、すべての方に無料です。一部の専門モジュールは有料で、大学ではそれらのモジュールを無料でご利用いただけます。Stabileo AI と大規模なクラウド計算は、大学を含むすべての方に有料で、かかる費用をまかなう価格に設定しています。",
+    "notes": [
+      "一部の専門モジュールは有料で、大学ではそれらのモジュールを無料でご利用いただけます。",
+      "Stabileo AI と大規模なクラウド計算は、大学を含むすべての方に有料で、かかる費用をまかなう価格に設定しています。"
+    ]
+  },
+  "vi": {
+    "modules": [
+      "Basic",
+      "PRO · Phân tích",
+      "PRO · Thiết kế theo tiêu chuẩn",
+      "Stabileo AI",
+      "Giáo dục"
+    ],
+    "audiences": [
+      "Doanh nghiệp và cá nhân",
+      "Trường đại học"
+    ],
+    "free": "Miễn phí",
+    "paid": "Trả phí",
+    "atCost": "Trả phí theo giá vốn",
+    "intro": "Chương trình lõi, dùng để phân tích kết cấu ngay trong trình duyệt, là mã nguồn mở và miễn phí cho mọi người. Một số mô-đun chuyên biệt là trả phí; các trường đại học được dùng miễn phí các mô-đun đó. Stabileo AI và tính toán đám mây nặng do mọi người trả phí, kể cả các trường đại học, với giá chỉ đủ bù chi phí.",
+    "notes": [
+      "Một số mô-đun chuyên biệt là trả phí; các trường đại học được dùng miễn phí các mô-đun đó.",
+      "Stabileo AI và tính toán đám mây nặng do mọi người trả phí, kể cả các trường đại học, với giá chỉ đủ bù chi phí."
+    ]
   }
 } satisfies Record<Locale, { modules: string[]; audiences: string[]; free: string; paid: string; atCost: string; intro: string; notes: string[] }>;
 
@@ -247,6 +310,9 @@ export const OBSOLETE_PRICING: Record<Locale, RegExp> = {
   it: /gratis (?:durante|finché)|gratuit\w* (?:durante|finché)|tutto (?:è )?(?:gratis|gratuit\w*)|senza eccezioni|università pubbliche|partecip\w+ (?:al|allo) (?:suo )?sviluppo/i,
   nl: /gratis (?:tijdens|zolang)|(?:tijdens|zolang)[^.]*gratis|alles (?:is )?gratis|zonder uitzondering|openbare universiteiten|bijdragen aan (?:de|zijn) ontwikkeling/i,
   ru: /бесплатно (?:во время|пока)|всё (?:—\s*)?бесплатно|без исключени|государственн\w* университет|участ\w* в (?:его )?разработке/i,
+  id: /gratis (?:selama|ketika)|semua(?:nya)? gratis|tanpa kecuali|universitas negeri|berpartisipasi dalam pengembangan/i,
+  ja: /開発(?:期間)?中は無料|すべて無料|全て無料|例外なく|国公立大学|開発に参加/,
+  vi: /miễn phí (?:trong (?:suốt )?(?:thời gian|giai đoạn) phát triển|khi còn phát triển)|mọi thứ (?:đều )?miễn phí|không có ngoại lệ|đại học công lập|tham gia phát triển/i,
   zh: /开发期间[^。]*免费|开发阶段[^。]*免费|一切(?:均)?免费|全部免费|无一例外|公立高校|参与其开发|参与开发/,
 };
 

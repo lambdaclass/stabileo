@@ -35,6 +35,18 @@ export const shapeCard = {
     title: 'Управление изогнутой полосой между двумя формами',
     hook: 'Поворачивайте два защемления активно изогнутой полосы под постоянной нагрузкой и переведите её от арки к перевёрнутой форме без перескока.',
   },
+  id: {
+    title: 'Mengarahkan pita yang dilengkungkan di antara dua bentuk',
+    hook: 'Putar kedua penjepit pita yang dilengkungkan secara aktif di bawah beban tetap dan bawa dari lengkung ke bentuk terbaliknya tanpa lentik tiba-tiba.',
+  },
+  ja: {
+    title: '曲げた帯板を二つの形の間で操る',
+    hook: '一定の荷重のもとで、能動的に曲げた帯板の二つのクランプを回し、スナップなしでアーチから反転した形へ移します。',
+  },
+  vi: {
+    title: 'Dẫn một dải bị uốn giữa hai hình dạng',
+    hook: 'Xoay hai ngàm của một dải bị uốn chủ động dưới tải trọng cố định và đưa nó từ dạng vòm sang dạng đảo ngược mà không bị bật.',
+  },
   zh: {
     title: '引导弯曲板条在两种形状之间转换',
     hook: '在固定荷载下转动主动弯曲板条的两个夹具，使其由拱形转为反向形状，而不发生突跳。',

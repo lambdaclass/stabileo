@@ -4802,6 +4802,7 @@ const en: Record<string, string> = {
   'lang.hu': 'Magyar',
   'lang.hi': '\u0939\u093F\u0928\u094D\u0926\u0940',
   'lang.zh': '中文',
+  'lang.vi': 'Tiếng Việt',
   'lang.nl': 'Nederlands',
   'lang.ja': '日本語',
   'lang.ko': '한국어',

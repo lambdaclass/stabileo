@@ -88,6 +88,27 @@ export const adConsentTranslations: Record<string, Record<string, string>> = {
     'adConsent.decline': 'Отклонить',
     'adConsent.privacy': 'Конфиденциальность',
   },
+  id: {
+    'adConsent.label': 'Kuki iklan',
+    'adConsent.text': 'Dengan izin Anda, kami menggunakan kuki Meta dan Google untuk mengetahui iklan mana yang membawa orang ke Stabileo.',
+    'adConsent.accept': 'Terima',
+    'adConsent.decline': 'Tolak',
+    'adConsent.privacy': 'Privasi',
+  },
+  ja: {
+    'adConsent.label': '広告用 Cookie',
+    'adConsent.text': 'ご許可をいただいた場合、どの広告から Stabileo を訪れる人がいるのかを把握するために、Meta と Google の Cookie を使用します。',
+    'adConsent.accept': '同意する',
+    'adConsent.decline': '拒否する',
+    'adConsent.privacy': 'プライバシー',
+  },
+  vi: {
+    'adConsent.label': 'Cookie quảng cáo',
+    'adConsent.text': 'Khi được bạn cho phép, chúng tôi dùng cookie của Meta và Google để biết những quảng cáo nào đưa mọi người đến Stabileo.',
+    'adConsent.accept': 'Chấp nhận',
+    'adConsent.decline': 'Từ chối',
+    'adConsent.privacy': 'Quyền riêng tư',
+  },
   zh: {
     'adConsent.label': '广告 Cookie',
     'adConsent.text': '经您许可，我们使用 Meta 和 Google 的 Cookie，了解哪些广告为 Stabileo 带来了访客。',
