@@ -28,31 +28,74 @@ if [[ ${1:-} == --list ]]; then
   for name in "${!script[@]}"; do echo "$name ${script[$name]} ${manifests[$name]}"; done | sort
   exit 0
 fi
+jobs=${RESEARCH_BUILD_JOBS:-}
+[[ -z $jobs || $jobs =~ ^[1-9][0-9]*$ ]] || { echo "RESEARCH_BUILD_JOBS must be a positive integer or empty: $jobs" >&2; exit 2; }
+declare -A seen
+unique=()
 for name in "$@"; do
   [[ -n ${script[$name]:-} ]] || { echo "unknown research bundle: $name" >&2; exit 2; }
+  [[ -n ${seen[$name]:-} ]] || unique+=("$name")
+  seen[$name]=1
 done
+set -- "${unique[@]}"
 for name in "$@"; do
   for manifest in ${manifests[$name]}; do
     .github/scripts/retry-infra.sh ${BUILD_PREFIX:-nix develop --command} cargo fetch --locked --manifest-path "$manifest" || exit 1
   done
 done
+queue=("$@")
+cargo_jobs=
+if [[ -n $jobs ]]; then
+  slow_first=(shauer-2025 grossman-2026 andreassen-2011)
+  queue=()
+  for name in "${slow_first[@]}"; do [[ " $* " == *" $name "* ]] && queue+=("$name"); done
+  for name in "$@"; do [[ " ${slow_first[*]} " == *" $name "* ]] || queue+=("$name"); done
+  cargo_jobs=${CARGO_BUILD_JOBS:-$(( $(nproc) / jobs > 0 ? $(nproc) / jobs : 1 ))}
+fi
 logs=$(mktemp -d)
 trap 'rm -rf "$logs"' EXIT
-declare -A pid
-for name in "$@"; do
+declare -A result pid
+status=0
+printed=0
+names=("$@")
+running=()
+collect() {
+  local name code recorded left=() done=0
+  for name in "${running[@]}"; do
+    if [[ ! -e $logs/$name.status ]] && kill -0 "${pid[$name]}" 2>/dev/null; then left+=("$name"); continue; fi
+    wait "${pid[$name]}"
+    code=$?
+    if recorded=$(cat "$logs/$name.status" 2>/dev/null) && [[ $recorded =~ ^[0-9]+$ ]]; then code=$recorded; fi
+    if [[ $code == 0 ]] && { [[ -z ${GITHUB_OUTPUT:-} ]] || echo "$name=ok" >> "$GITHUB_OUTPUT"; }; then result[$name]=ok; else result[$name]=FAILED; fi
+    done=1
+  done
+  running=("${left[@]}")
+  (( done ))
+}
+reap() {
+  local name
+  until collect; do sleep 0.2; done
+  while (( printed < ${#names[@]} )) && [[ -n ${result[${names[$printed]}]:-} ]]; do
+    name=${names[$printed]}
+    [[ ${result[$name]} == ok ]] || status=1
+    echo "::group::$name (${result[$name]})"
+    cat "$logs/$name.log"
+    echo "::endgroup::"
+    [[ ${result[$name]} == ok ]] || echo "::error title=Research WASM::$name failed to build (log above)"
+    printed=$((printed + 1))
+  done
+}
+for name in "${queue[@]}"; do
+  [[ -z $jobs ]] || while (( ${#running[@]} >= jobs )); do reap; done
   target=${CARGO_TARGET_DIR:+$CARGO_TARGET_DIR/research-$name}
   (
-    ${BUILD_PREFIX:-nix develop --command} env RUSTC_WRAPPER= SCCACHE_DISABLE=1 ${target:+CARGO_TARGET_DIR=$target} "${script[$name]}" > "$logs/$name.log" 2>&1 || exit
-    [[ -z ${GITHUB_OUTPUT:-} ]] || echo "$name=ok" >> "$GITHUB_OUTPUT"
+    ${BUILD_PREFIX:-nix develop --command} env RUSTC_WRAPPER= SCCACHE_DISABLE=1 ${target:+CARGO_TARGET_DIR=$target} ${cargo_jobs:+CARGO_BUILD_JOBS=$cargo_jobs} "${script[$name]}" > "$logs/$name.log" 2>&1
+    code=$?
+    echo "$code" > "$logs/$name.status.tmp" && mv "$logs/$name.status.tmp" "$logs/$name.status"
+    exit "$code"
   ) &
   pid[$name]=$!
+  running+=("$name")
 done
-status=0
-for name in "$@"; do
-  if wait "${pid[$name]}"; then result=ok; else result=FAILED; status=1; fi
-  echo "::group::$name ($result)"
-  cat "$logs/$name.log"
-  echo "::endgroup::"
-  [[ $result == ok ]] || echo "::error title=Research WASM::$name failed to build (log above)"
-done
+while (( ${#running[@]} > 0 )); do reap; done
 exit "$status"

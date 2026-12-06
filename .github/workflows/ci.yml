@@ -1297,6 +1297,7 @@ jobs:
         timeout-minutes: 75
         env:
           RESEARCH_SKIP_VIEWER: '1'
+          RESEARCH_BUILD_JOBS: ${{ runner.environment == 'github-hosted' && '2' || '' }}
         run: .github/scripts/build-research-wasm.sh ${{ steps.host-cache.outputs.build }}
       - name: Save research compiled assets (this host's cache)
         if: always() && runner.environment == 'self-hosted'
