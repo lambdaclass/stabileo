@@ -1,3 +1,5 @@
+pub mod region;
+
 use super::shape::TriangleBasis;
 
 #[derive(Debug, Clone)]
