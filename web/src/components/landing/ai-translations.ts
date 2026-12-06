@@ -147,6 +147,7 @@ export const aiTranslations: Record<string, Translations> = {
     'landingAi.aiPt4': 'Menjelaskan peringatan solver dan menjawab pertanyaan tentang hasilnya.',
     'landingAi.aiPt5': "Membaca denah arsitektur dalam DXF dan mengusulkan strukturnya di atas denah: grid kolom, balok, pelat, tangga, dan inti lift.",
     'landingAi.aiStatus': 'Panelnya sudah ada di editor dan bekerja dengan kunci Anthropic (Claude) atau OpenAI milik Anda sendiri, yang disimpan hanya di peramban Anda; layanan AI Stabileo sendiri menyusul kemudian.',
+    'landingAi.aiPaper': "Baca makalah JAIE 2026: agen struktural di atas pemecah yang terverifikasi",
     'landingAi.shotAiTitle': 'Ia mengusulkan perubahan; Anda yang menerapkannya',
     'landingAi.shotAiAlt': 'Panel AI Stabileo: permintaan dalam bahasa sehari-hari dan perubahan yang diusulkan AI sebelum diterapkan.',
   },

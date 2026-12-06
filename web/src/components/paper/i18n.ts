@@ -190,6 +190,8 @@ const S: Record<'es' | 'en', PaperStrings> & Partial<Record<PublicLocale, PaperS
     language: '',
     metaTitle: 'Mengembangkan agen perhitungan struktur di atas solver terverifikasi (makalah) — Stabileo',
     metaDescription: 'Makalah lengkap: agen AI untuk perhitungan struktur hanya dapat diandalkan jika ia mengorkestrasi solver terverifikasi dan tidak pernah menghasilkan angka sendiri.',
+    more: "Riset orisinal Stabileo lainnya: 19 pracetak terbuka, dengan bukti Lean 4 dan penjelajah interaktif",
+    talk: "Catatan presentasi di JAIE 2026",
   },
   zh: {
     venue: '发表于第 29 届阿根廷结构工程会议（JAIE 2026）。',

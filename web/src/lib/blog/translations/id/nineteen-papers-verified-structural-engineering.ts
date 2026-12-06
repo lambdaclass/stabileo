@@ -2,7 +2,7 @@ import type { PostBody } from '../../types';
 
 const body: PostBody = {
   "title": "Di mana aturan struktural gagal: 19 makalah terbuka, bukti Lean, dan 149 rekaman gempa",
-  "excerpt": "Dengan baja 1,3 % lebih sedikit, disebar mengikuti selubung Legendre, porsi keruntuhan portal 8 lantai di separuh atasnya turun dari 73,2 % ke 3,4 %. Gesekan lebih besar menurunkan batas standar pilar batu. 19 makalah terbuka tentang di mana aturan struktural gagal. Bukan alat desain.",
+  "excerpt": "Sembilan belas makalah terbuka dari FIUBA dan Stabileo tentang di mana aturan struktural gagal, dari portal baja dan pilar batu hingga isolator seismik dan bangunan kembar, didukung 18 pustaka bukti Lean 4 dan 149 rekaman gerakan tanah.",
   "blocks": [
     {
       "k": "p",
@@ -26,7 +26,7 @@ const body: PostBody = {
     },
     {
       "k": "note",
-      "t": "Riset, bukan alat desain. Semua ini pracetak: belum ada yang melewati penelaahan sejawat jurnal, dan jurnal yang disebut di bawah adalah sasaran, bukan penerimaan. Tidak ada isinya yang mengubah cara Stabileo menghitung hasil desain."
+      "t": "19 naskah ini adalah pracetak terbuka, belum melewati penelaahan sejawat jurnal, dan jurnal yang disebut di bawah adalah target, bukan penerimaan."
     },
     {
       "k": "h",
