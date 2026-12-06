@@ -1322,6 +1322,16 @@ pub fn solve_creep_shrinkage_2d(json: &str) -> Result<String, JsValue> {
     to_json(&results)
 }
 
+/// Analyze a steel connection as plates of shell elements with plasticity joined by welds, bolts
+/// and contact (`fem::connection`). JSON `ConnectionInput` in → JSON `ConnectionResult` out.
+#[wasm_bindgen]
+pub fn analyze_connection(json: &str) -> Result<String, JsValue> {
+    let input: fem::connection::ConnectionInput = serde_json::from_str(json)
+        .map_err(|e| JsValue::from_str(&format!("Parse error: {}", e)))?;
+    let result = fem::connection::analyze(&input).map_err(|e| JsValue::from_str(&e))?;
+    to_json(&result)
+}
+
 // ==================== Section Analysis ====================
 
 /// Compute cross-section properties from polygon geometry. JSON: SectionInput

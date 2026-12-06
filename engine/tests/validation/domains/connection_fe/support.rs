@@ -44,3 +44,17 @@ pub fn m16(id: &str, position: [f64; 3], direction: [f64; 3], plates: &[&str], t
 pub fn connection(plates: Vec<PlateInput>, ends: Vec<EndInput>, loads: Vec<EndLoadInput>) -> ConnectionInput {
     ConnectionInput { steels: vec![steel(235e3)], plates, joints: Vec::new(), welds: Vec::new(), bolts: Vec::new(), contacts: Vec::new(), foundations: Vec::new(), ends, loads, options: OptionsInput::default() }
 }
+
+/// Two plates lapped and bolted, one held at its far end and the other pulled along the lap.
+pub fn lap(force: f64, bolts: usize, mesh_size: f64) -> ConnectionInput {
+    let thickness = 0.01;
+    let lower = rectangle("lower", [0.0, -0.05, 0.0], X, Y, 0.25, 0.1, thickness, mesh_size);
+    let upper = rectangle("upper", [0.15, -0.05, thickness], X, Y, 0.25, 0.1, thickness, mesh_size);
+    let ends = vec![end("fixed", &["lower"], [0.0, 0.0, 0.0], [[-1.0, 0.0, 0.0], Y, [0.0, 0.0, -1.0]], true), end("pulled", &["upper"], [0.4, 0.0, thickness], [X, Y, Z], false)];
+    let mut input = connection(vec![lower, upper], ends, vec![EndLoadInput { end: "pulled".into(), force: [force, 0.0, 0.0], moment: [0.0; 3] }]);
+    for k in 0..bolts {
+        let x = 0.2 + 0.05 * (k as f64 - 0.5 * (bolts as f64 - 1.0));
+        input.bolts.push(m16(&format!("b{k}"), [x, 0.0, -0.02], Z, &["lower", "upper"], &[thickness, thickness], 360e3));
+    }
+    input
+}
