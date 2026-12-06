@@ -4,7 +4,8 @@
  * the shape deciding which, steel columns from the catalogue, the list of columns with their span,
  * copying a storey from Transform, and the review.
  */
-import { test, expect, ribbonCmd, placeFrameFromGrid } from './fixtures';
+import { BUILD_FEATURES } from './build-features';
+import { test, expect, ribbonCmd, placeFrameFromGrid, placeSlabsFromGrid } from './fixtures';
 import type { Page } from '@playwright/test';
 
 test.use({ viewport: { width: 1400, height: 900 } });
@@ -89,6 +90,35 @@ test.describe('@smoke the Building mode in steps', () => {
     const members = (s.groups ?? []).find(([, g]) => g.name === 'C1')![1] as unknown as { members: { elements: number[] } };
     expect(members.members.elements, 'with a piece per storey').toHaveLength(2);
   });
+
+  if (BUILD_FEATURES.proPlatesUnified) {
+    test('a slab waits for its mesh, the analysis meshes it, and its mesh comes out on request', { tag: '@switch-on' }, async ({ pro: page }) => {
+      await page.getByTestId('pr-stage-model').click();
+      await page.getByTestId('pr-cmd-grid').click();
+      await page.getByTestId('grid-bays-x').fill('6');
+      await page.getByTestId('grid-generate-x').click();
+      await page.getByTestId('grid-bays-y').fill('5');
+      await page.getByTestId('grid-generate-y').click();
+      await page.getByTestId('grid-heights').fill('3');
+      await page.getByTestId('grid-generate-levels').click();
+      await placeFrameFromGrid(page);
+      await placeSlabsFromGrid(page);
+      const census = () => page.evaluate(() => window.__stabileo.modelCensus());
+      expect((await census()).elements).toBe(8);
+      const plates = () => page.evaluate(() => window.__stabileo.plates());
+      expect(await plates()).toMatchObject([{ status: 'unmeshed', shells: 0 }]);
+
+      await ribbonCmd(page, 'building');
+      await page.getByTestId('building-tab-slabs').click();
+      await expect(page.getByTestId('building-slabs-waiting')).toBeVisible();
+      await page.evaluate(async () => { await window.__stabileoActions.solve(); });
+      await expect.poll(async () => (await census()).elements, 'the beams cut where the mesh meets them').toBeGreaterThan(8);
+      await expect(page.getByTestId('building-slabs-simplify')).toBeVisible();
+      await page.getByTestId('building-slabs-simplify').click();
+      expect((await census()).elements).toBe(8);
+      await expect(page.getByTestId('building-slabs-waiting')).toBeVisible();
+    });
+  }
 
   test('a storey copied from Transform, and the review lists what does not hold', async ({ pro: page }) => {
     await page.getByTestId('pr-stage-model').click();
