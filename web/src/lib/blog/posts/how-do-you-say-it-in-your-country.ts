@@ -17,7 +17,7 @@ export const howDoYouSayItInYourCountry: Post = {
       "blocks": [
         {
           "k": "p",
-          "t": "Stabileo speaks eleven languages, but a language is not spoken the same way everywhere. A drawing from Buenos Aires says hormigón, platea and columna; one from Lima says concreto, losa de cimentación and columna; one from Madrid says hormigón, losa de cimentación and pilar. An engineer in London writes storey and centre, one in Chicago story and center. From this version you can choose the variant of your country, and the program names things the way they are named there."
+          "t": "Stabileo speaks sixteen languages, but a language is not spoken the same way everywhere. A drawing from Buenos Aires says hormigón, platea and columna; one from Lima says concreto, losa de cimentación and columna; one from Madrid says hormigón, losa de cimentación and pilar. An engineer in London writes storey and centre, one in Chicago story and center. From this version you can choose the variant of your country, and the program names things the way they are named there."
         },
         {
           "k": "img",
@@ -143,7 +143,7 @@ export const howDoYouSayItInYourCountry: Post = {
       "blocks": [
         {
           "k": "p",
-          "t": "Stabileo habla once idiomas, pero un idioma no se habla igual en todos lados. Un plano de Buenos Aires dice hormigón, platea y columna; uno de Lima, concreto, losa de cimentación y columna; uno de Madrid, hormigón, losa de cimentación y pilar. Un ingeniero de Londres escribe storey y centre, y uno de Chicago, story y center. Desde esta versión podés elegir la variante de tu país, y el programa nombra las cosas como se nombran ahí."
+          "t": "Stabileo habla dieciséis idiomas, pero un idioma no se habla igual en todos lados. Un plano de Buenos Aires dice hormigón, platea y columna; uno de Lima, concreto, losa de cimentación y columna; uno de Madrid, hormigón, losa de cimentación y pilar. Un ingeniero de Londres escribe storey y centre, y uno de Chicago, story y center. Desde esta versión podés elegir la variante de tu país, y el programa nombra las cosas como se nombran ahí."
         },
         {
           "k": "img",
@@ -269,7 +269,7 @@ export const howDoYouSayItInYourCountry: Post = {
       "blocks": [
         {
           "k": "p",
-          "t": "O Stabileo fala onze idiomas, mas um idioma não é falado do mesmo jeito em todo lugar. Uma planta de São Paulo diz concreto, fôrma e arquivo; uma de Lisboa, betão, cofragem e ficheiro. Em espanhol, Buenos Aires diz hormigón e platea, e Lima, concreto e losa de cimentación. Um engenheiro de Londres escreve storey e centre, e um de Chicago, story e center. A partir desta versão você pode escolher a variante do seu país, e o programa nomeia as coisas como elas são nomeadas ali."
+          "t": "O Stabileo fala dezesseis idiomas, mas um idioma não é falado do mesmo jeito em todo lugar. Uma planta de São Paulo diz concreto, fôrma e arquivo; uma de Lisboa, betão, cofragem e ficheiro. Em espanhol, Buenos Aires diz hormigón e platea, e Lima, concreto e losa de cimentación. Um engenheiro de Londres escreve storey e centre, e um de Chicago, story e center. A partir desta versão você pode escolher a variante do seu país, e o programa nomeia as coisas como elas são nomeadas ali."
         },
         {
           "k": "img",

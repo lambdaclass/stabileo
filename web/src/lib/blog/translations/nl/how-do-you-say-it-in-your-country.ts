@@ -6,7 +6,7 @@ const body: PostBody = {
   "blocks": [
     {
       "k": "p",
-      "t": "Stabileo spreekt elf talen, maar een taal wordt niet overal hetzelfde gesproken. Een tekening uit Buenos Aires zegt hormigón, platea en columna; een uit Lima concreto, losa de cimentación en columna; een uit Madrid hormigón, losa de cimentación en pilar. Wie in Londen ontwerpt, schrijft storey en centre, wie in Chicago ontwerpt story en center. Vanaf deze versie kies je de variant van je land, en het programma noemt de dingen zoals ze daar heten."
+      "t": "Stabileo spreekt zestien talen, maar een taal wordt niet overal hetzelfde gesproken. Een tekening uit Buenos Aires zegt hormigón, platea en columna; een uit Lima concreto, losa de cimentación en columna; een uit Madrid hormigón, losa de cimentación en pilar. Wie in Londen ontwerpt, schrijft storey en centre, wie in Chicago ontwerpt story en center. Vanaf deze versie kies je de variant van je land, en het programma noemt de dingen zoals ze daar heten."
     },
     {
       "k": "img",

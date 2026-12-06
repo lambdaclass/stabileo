@@ -6,7 +6,7 @@ const body: PostBody = {
   "blocks": [
     {
       "k": "p",
-      "t": "Stabileo 支持十一种语言，但同一种语言在各地的说法并不相同。布宜诺斯艾利斯的图纸写 hormigón、platea 和 columna；利马的写 concreto、losa de cimentación 和 columna；马德里的写 hormigón、losa de cimentación 和 pilar。伦敦的工程师写 storey 和 centre，芝加哥的写 story 和 center。从这个版本起，你可以选择自己国家的变体，程序会按当地的叫法来称呼各种构件。"
+      "t": "Stabileo 支持十六种语言，但同一种语言在各地的说法并不相同。布宜诺斯艾利斯的图纸写 hormigón、platea 和 columna；利马的写 concreto、losa de cimentación 和 columna；马德里的写 hormigón、losa de cimentación 和 pilar。伦敦的工程师写 storey 和 centre，芝加哥的写 story 和 center。从这个版本起，你可以选择自己国家的变体，程序会按当地的叫法来称呼各种构件。"
     },
     {
       "k": "img",

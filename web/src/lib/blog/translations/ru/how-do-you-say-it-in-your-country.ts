@@ -6,7 +6,7 @@ const body: PostBody = {
   "blocks": [
     {
       "k": "p",
-      "t": "Stabileo говорит на одиннадцати языках, но один и тот же язык звучит по-разному в разных местах. Чертёж из Буэнос-Айреса говорит hormigón, platea и columna; из Лимы concreto, losa de cimentación и columna; из Мадрида hormigón, losa de cimentación и pilar. Инженер в Лондоне пишет storey и centre, инженер в Чикаго story и center. Начиная с этой версии вы можете выбрать вариант своей страны, и программа называет вещи так, как их называют там."
+      "t": "Stabileo говорит на шестнадцати языках, но один и тот же язык звучит по-разному в разных местах. Чертёж из Буэнос-Айреса говорит hormigón, platea и columna; из Лимы concreto, losa de cimentación и columna; из Мадрида hormigón, losa de cimentación и pilar. Инженер в Лондоне пишет storey и centre, инженер в Чикаго story и center. Начиная с этой версии вы можете выбрать вариант своей страны, и программа называет вещи так, как их называют там."
     },
     {
       "k": "img",
