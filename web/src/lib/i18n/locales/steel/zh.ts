@@ -1604,6 +1604,20 @@ const steelZh: Translations = {
   "steelSheet.check.flexure": "受弯",
   "steelSheet.check.shear": "受剪",
   "steelSheet.check.interaction": "轴力与弯矩",
+  "steelSheet.exportXlsx": "整表导出为 Excel",
+  "steelSheet.fileName": "钢结构表",
+  "steelSheet.cut.kgWithWaste": "含损耗 kg",
+  "steelSheet.cut.barsCount": "定尺",
+  "steelSheet.cut.tooLongCount": "超过定尺长度",
+  "steelSheet.exportStale": "表格已过期：导出前请重新验算。",
+  "steelSheet.cut.state": "验算",
+  "steelSheet.cut.unverified": "{n} 个构件仍未通过或不完整：订购材料前请先复核。",
+  "steelSheet.leftOut.summary.one": "有 1 根钢构件未由本表验算",
+  "steelSheet.leftOut.summary.other": "有 {n} 根钢构件未由本表验算",
+  "steelSheet.leftOut.composite": "组合截面（钢与混凝土）：{ids}",
+  "steelSheet.leftOut.variable": "沿构件变截面：{ids}",
+  "steelSheet.leftOut.notDesigned": "因工作方式设为不参与的构件：{ids}",
+  "steelSheet.leftOut.note": "这些构件不计入合计、下料单和建议。",
   "steelSheet.check.lateralTorsional": "侧向扭转屈曲（6.3.4，一般方法）",
   "steelSheet.mode.title": "构件屈曲形状",
   "steelSheet.mode.lateral": "侧向位移",
@@ -1721,6 +1735,7 @@ const steelZh: Translations = {
   "steel.bracing.hint": "从杆件起点以米计输入各翼缘的支撑位置。正弯矩使上翼缘受压，负弯矩使下翼缘受压。单轴对称截面在反向弯曲时应按 F.1(4) 验算两个翼缘。 Lx 和 Ly 在绕各轴的弯曲屈曲中取代 L。净截面的孔和 U 系数在杆件的端部连接中说明。",
   "steel.bracing.top": "上翼缘的支撑点（m）",
   "steel.bracing.bottom": "下翼缘的支撑点（m）",
+  "steelSheet.report.stale": "钢结构表格未更新：请重新计算，以便报告显示其验算。",
 };
 
 export default withA360(steelZh, 'zh');

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { num } from '../../../lib/steel-sheets/format';
   import { t, tp } from '../../../lib/i18n';
   import type { FixRun } from '../../../lib/steel-sheets/fix';
 
@@ -13,10 +14,10 @@
       <thead><tr><th>{t('steelSheet.fix.round')}</th><th>{t('steelSheet.fix.from')}</th><th>{t('steelSheet.fix.to')}</th><th class="num">{t('steelSheet.fix.members')}</th><th class="num">Δ kg</th></tr></thead>
       <tbody>
         {#each run.changes as c, i (i)}
-          <tr data-testid="steel-fix-change-{i}"><td>{c.round}</td><td>{c.from}</td><td>{c.to}</td><td class="num">{c.elementIds.length}</td><td class="num">{c.deltaKg >= 0 ? '+' : ''}{c.deltaKg.toFixed(0)}</td></tr>
+          <tr data-testid="steel-fix-change-{i}"><td>{c.round}</td><td>{c.from}</td><td>{c.to}</td><td class="num">{c.elementIds.length}</td><td class="num">{c.deltaKg >= 0 ? '+' : ''}{num(c.deltaKg, 0)}</td></tr>
         {/each}
       </tbody>
-      <tfoot><tr><td colspan="4">{t('steelSheet.fix.total')}</td><td class="num">{total >= 0 ? '+' : ''}{total.toFixed(0)}</td></tr></tfoot>
+      <tfoot><tr><td colspan="4">{t('steelSheet.fix.total')}</td><td class="num">{total >= 0 ? '+' : ''}{num(total, 0)}</td></tr></tfoot>
     </table>
     <p class="sfr-n">{t('steelSheet.fix.undoHint')}</p>
   {/if}

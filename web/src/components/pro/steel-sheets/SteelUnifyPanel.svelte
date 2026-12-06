@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { num } from '../../../lib/steel-sheets/format';
   import { t, tp } from '../../../lib/i18n';
   import { modelStore } from '../../../lib/store';
   import { steelSheets, unifyCriteria } from '../../../lib/store/steel-sheets.svelte';
@@ -7,7 +8,7 @@
   const run = $derived(steelSheets.unify);
   const plan = $derived(run?.plan ?? null);
   const grade = (id: number) => modelStore.materials.get(id)?.name ?? '';
-  const over = $derived(plan && plan.totals.optimumKg > 0 ? ((plan.totals.unifiedKg / plan.totals.optimumKg - 1) * 100).toFixed(1) : '0');
+  const over = $derived(plan && plan.totals.optimumKg > 0 ? num((plan.totals.unifiedKg / plan.totals.optimumKg - 1) * 100, 1) : '0');
   const stuck = $derived(plan ? plan.sets.reduce((s, x) => s + x.stuck.length, 0) : 0);
   const kg = (x: number) => Math.round(x).toLocaleString();
 </script>
@@ -45,7 +46,7 @@
               {#if i === 0}<td rowspan={set.bins.length}>{t(`steelSheet.fn.${set.kind}`)}<span class="dim"> · {set.family} · {grade(set.materialId)}{set.level ? ` · ${set.level}` : ''}</span></td>{/if}
               <td class="pf">{b.profile.name}</td>
               <td class="n">{b.pieces.length}</td>
-              <td class="n">{b.length.toFixed(1)}</td>
+              <td class="n">{num(b.length, 1)}</td>
               <td class="n">{kg(b.kg)}</td>
             </tr>
           {/each}

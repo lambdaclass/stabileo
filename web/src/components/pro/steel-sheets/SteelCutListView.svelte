@@ -4,27 +4,27 @@
    * by profile or by level), every piece a link to its sheet; then the sums by profile with the
    * waste, the bars each profile is bought in, and the sums by family.
    */
+  import { num } from '../../../lib/steel-sheets/format';
   import { t, tp } from '../../../lib/i18n';
   import { modelStore } from '../../../lib/store';
   import { cutSettings, setCutSettings } from '../../../lib/store/steel-sheets.svelte';
   import { cutList, STOCK_LENGTHS, type CutMark, type CutPiece } from '../../../lib/steel-sheets/cut-list';
-  import { cutListCsv } from '../../../lib/steel-sheets/export';
-  import { markName, pieceName } from '../../../lib/steel-sheets/names';
+  import { cutListCsv, cutPiecesOf } from '../../../lib/steel-sheets/export';
+  import { markName } from '../../../lib/steel-sheets/names';
   import { downloadText } from '../../../lib/store/file';
   import type { SheetPiece } from '../../../lib/steel-sheets/sheet';
 
-  let { pieces, onopen }: { pieces: readonly SheetPiece[]; onopen: (p: SheetPiece) => void } = $props();
+  let { pieces, onopen, stale = false, validated = false }: { pieces: readonly SheetPiece[]; onopen: (p: SheetPiece) => void; stale?: boolean; validated?: boolean } = $props();
 
   const VIEWS = ['mark', 'profile', 'level'] as const;
   let view = $state<(typeof VIEWS)[number]>('mark');
   let folded = $state<Set<string>>(new Set());
   const settings = $derived.by(() => { void modelStore.designData; return cutSettings(); });
   const byKey = $derived(new Map(pieces.map((p) => [p.key, p])));
-  const cut = $derived(pieces.map((p): CutPiece => ({
-    key: p.key, role: p.role, name: pieceName(p, t), ...(p.level ? { level: p.level } : {}), profile: p.sectionName, grade: p.gradeName,
-    length: p.length, cutLength: p.cutLength, kgPerM: p.kgPerM, paintPerM: p.paintPerM,
-  })));
+  const cut = $derived(cutPiecesOf(pieces, t));
   const list = $derived(cutList(cut, settings));
+  const unverified = $derived(cut.filter((p) => p.verdict !== 'ok').length);
+  const stateKey = (v: CutMark['verdict']) => (v === 'ok' && !validated ? 'steelSheet.verdict.provisional' : `steelSheet.verdict.${v}`);
   const groups = $derived.by((): Array<{ id: string; title: string; marks: CutMark[] }> => {
     if (view === 'mark') return [{ id: 'all', title: '', marks: list.marks }];
     const key = (m: CutMark) => (view === 'profile' ? `${m.profile} · ${m.grade}` : m.pieces[0]?.level ?? '—');
@@ -38,9 +38,9 @@
     }
     return [...out].map(([id, marks]) => ({ id, title: id, marks }));
   });
-  const f2 = (x: number) => x.toFixed(2);
-  const f3 = (x: number) => x.toFixed(3);
-  const f0 = (x: number) => x.toFixed(0);
+  const f2 = (x: number) => num(x, 2);
+  const f3 = (x: number) => num(x, 3);
+  const f0 = (x: number) => num(x, 0);
   function toggle(id: string) { const n = new Set(folded); if (n.has(id)) n.delete(id); else n.add(id); folded = n; }
   function onWaste(e: Event) { const x = Number((e.currentTarget as HTMLInputElement).value); if (Number.isFinite(x) && x >= 0 && x <= 50) setCutSettings({ waste: x / 100 }); }
 </script>
@@ -56,9 +56,10 @@
         {#each STOCK_LENGTHS as s (s)}<option value={s}>{s} m</option>{/each}
       </select>
     </label>
-    <button type="button" class="btn" onclick={() => downloadText(cutListCsv(list, t), `${t('steelSheet.tab.cut')}.csv`, 'text/csv')} disabled={!list.marks.length} data-testid="steel-cut-csv">{t('steelSheet.exportCsv')}</button>
+    <button type="button" class="btn" onclick={() => downloadText(cutListCsv(list, t, (v) => t(stateKey(v))), `${t('steelSheet.tab.cut')}.csv`, 'text/csv')} disabled={!list.marks.length || stale} title={stale ? t('steelSheet.exportStale') : undefined} data-testid="steel-cut-csv">{t('steelSheet.exportCsv')}</button>
   </div>
   <p class="note">{t('steelSheet.cut.note')}</p>
+  {#if unverified}<p class="warn" role="alert" data-testid="steel-cut-unverified">{tp('steelSheet.cut.unverified', { n: unverified })}</p>{/if}
 
   {#if !list.marks.length}
     <p class="note" data-testid="steel-cut-empty">{t('steelSheet.cut.empty')}</p>
@@ -66,13 +67,13 @@
     <table class="tbl" data-testid="steel-cut-table">
       <thead><tr>
         <th>{t('steelSheet.cut.mark')}</th><th>{t('steelSheet.col.profile')}</th><th>{t('steelSheet.col.grade')}</th><th class="n">{t('steelSheet.cut.count')}</th>
-        <th class="n">{t('steelSheet.cut.cutLength')}</th><th class="n">{t('steelSheet.cut.totalLength')}</th><th class="n">kg/m</th><th class="n">kg</th><th class="n">{t('steelSheet.cut.paint')}</th><th>{t('steelSheet.cut.pieces')}</th>
+        <th class="n">{t('steelSheet.cut.cutLength')}</th><th class="n">{t('steelSheet.cut.totalLength')}</th><th class="n">kg/m</th><th class="n">kg</th><th class="n">{t('steelSheet.cut.paint')}</th><th>{t('steelSheet.cut.pieces')}</th><th>{t('steelSheet.cut.state')}</th>
       </tr></thead>
       {#each groups as g (g.id)}
         {@const open = !folded.has(g.id)}
         <tbody data-testid="steel-cut-group">
           {#if g.title}
-            <tr class="gh"><td colspan="10"><button type="button" class="fold" aria-expanded={open} onclick={() => toggle(g.id)}>{open ? '▾' : '▸'} {g.title}</button>
+            <tr class="gh"><td colspan="11"><button type="button" class="fold" aria-expanded={open} onclick={() => toggle(g.id)}>{open ? '▾' : '▸'} {g.title}</button>
               <span class="dim">{tp('steelSheet.cut.groupSum', { n: g.marks.reduce((s, m) => s + m.count, 0), kg: f0(g.marks.reduce((s, m) => s + m.kg, 0)) })}</span></td></tr>
           {/if}
           {#if open}
@@ -81,12 +82,13 @@
                 <td class="mk">{markName(m, t)}</td><td>{m.profile}</td><td>{m.grade}</td><td class="n">{m.count}</td>
                 <td class="n">{f3(m.cutLength)}</td><td class="n">{f2(m.cutLength * m.count)}</td><td class="n">{f2(m.kgPerM)}</td><td class="n">{f0(m.kg)}</td><td class="n">{m.paint === null ? '—' : f2(m.paint)}</td>
                 <td class="pcs">{#each m.pieces as p (p.key)}{@const sp = byKey.get(p.key)}{#if sp}<button type="button" class="link" onclick={() => onopen(sp)} title={tp('steelSheet.cut.openPiece', { name: p.name })} data-testid="steel-cut-piece">{p.name}</button>{/if}{/each}</td>
+                <td class="st {m.verdict}" data-testid="steel-cut-state">{t(stateKey(m.verdict))}</td>
               </tr>
             {/each}
           {/if}
         </tbody>
       {/each}
-      <tfoot><tr class="sum"><td colspan="3">{t('steelSheet.cut.total')}</td><td class="n">{list.total.count}</td><td></td><td></td><td></td><td class="n" data-testid="steel-cut-total-kg">{f0(list.total.kg)}</td><td class="n">{list.total.paint === null ? '—' : f2(list.total.paint)}</td><td></td></tr></tfoot>
+      <tfoot><tr class="sum"><td colspan="3">{t('steelSheet.cut.total')}</td><td class="n">{list.total.count}</td><td></td><td></td><td></td><td class="n" data-testid="steel-cut-total-kg">{f0(list.total.kg)}</td><td class="n">{list.total.paint === null ? '—' : f2(list.total.paint)}</td><td></td><td></td></tr></tfoot>
     </table>
 
     <h4>{t('steelSheet.cut.purchase')}</h4>
@@ -116,6 +118,9 @@
 </section>
 
 <style>
+  .warn { margin: 0; padding: 5px 8px; border-radius: 4px; background: color-mix(in srgb, var(--st-warn) 12%, transparent); color: var(--st-text); }
+  .st.fail { color: var(--st-danger); }
+  .st.incomplete { color: var(--st-warn); }
   .scl { display: flex; flex-direction: column; gap: 8px; font-size: 0.74rem; }
   .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
   .views { display: flex; gap: 2px; }

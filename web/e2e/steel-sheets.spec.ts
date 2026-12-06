@@ -94,13 +94,21 @@ test.describe('the steel sheets', () => {
     await page.getByTestId('steel-sheets-workspace').getByTestId('steel-sheet-code').selectOption('en1993-1-1');
     await expect(page.getByTestId('steel-piece-detail')).toContainText(/6\.\d/, { timeout: 30_000 });
 
+    await expect(page.getByTestId('steel-export-xlsx')).toBeEnabled();
     await page.getByTestId('steel-tab-cut').click();
     const cut = page.getByTestId('steel-cut-list');
     await expect(cut.getByTestId('steel-cut-mark')).toHaveCount(2);
+    await expect(cut.getByTestId('steel-cut-state')).toHaveCount(2);
+    await expect(cut.getByTestId('steel-cut-csv')).toBeEnabled();
     await expect(cut.getByTestId('steel-cut-profile')).toContainText('IPE 300');
     expect(Number(await cut.getByTestId('steel-cut-total-kg').textContent())).toBeGreaterThan(0);
     await cut.getByTestId('steel-cut-piece').last().click();
     await expect(page.getByTestId('steel-piece-detail')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('steel-piece-detail')).toHaveCount(0);
+    await expect(page.getByTestId('steel-sheets-workspace')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('steel-sheets-workspace')).toHaveCount(0);
   });
 
   test('@smoke the top flange held along the beam takes its unbraced length to zero, read again on the same solve', async ({ pro: page }) => {
@@ -198,6 +206,8 @@ test.describe('the steel sheets', () => {
     await picker.getByTestId('steel-profile-option-IPE 80').click();
     const workspace = page.getByTestId('steel-sheets-workspace');
     await expect(workspace.getByTestId('steel-sheet-stale')).toBeVisible();
+    await expect(workspace.getByTestId('steel-export-csv')).toBeDisabled();
+    await expect(workspace.getByTestId('steel-export-xlsx')).toBeDisabled();
 
     await workspace.getByTestId('steel-sheet-recalculate').click();
     await expect(workspace.getByTestId('steel-sheet-stale')).toHaveCount(0, { timeout: 30_000 });

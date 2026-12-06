@@ -3,6 +3,7 @@
    * A piece drawn: its profile with the table's dimensions, and the piece along its length with the
    * model's joints on it, the length between axes and the cut length.
    */
+  import { num } from '../../../lib/steel-sheets/format';
   import { t } from '../../../lib/i18n';
   import { modelStore } from '../../../lib/store';
   import { sectionOutline, OUTLINE_VIEWBOX } from '../../../lib/section/outline';
@@ -62,8 +63,8 @@
       {#each h.at as u, k (k)}<path d="M{px(u)} {h.y} l-3 {h.dir * 6} h6 z" class="hold" data-testid="steel-piece-hold-{h.f}" />{/each}
     {/each}
     <line x1={px(0)} y1={Y + 20} x2={px(1)} y2={Y + 20} class="dim" />
-    <text x={(px(0) + px(1)) / 2} y={Y + 33} class="lbl">{t('steelSheet.piece.length')} {piece.length.toFixed(3)} m</text>
-    <text x={(px(0) + px(1)) / 2} y={Y - 14} class="lbl">{t('steelSheet.piece.cut')} {piece.cutLength.toFixed(3)} m</text>
+    <text x={(px(0) + px(1)) / 2} y={Y + 33} class="lbl">{t('steelSheet.piece.length')} {num(piece.length, 3)} m</text>
+    <text x={(px(0) + px(1)) / 2} y={Y - 14} class="lbl">{t('steelSheet.piece.cut')} {num(piece.cutLength, 3)} m</text>
   </svg>
 </div>
 

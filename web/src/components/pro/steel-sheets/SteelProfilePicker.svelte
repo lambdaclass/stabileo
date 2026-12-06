@@ -4,6 +4,7 @@
    * analysis the sheet was checked on. Picking one writes it to the group; the forces it moves are
    * only known after the model is solved again.
    */
+  import { num } from '../../../lib/steel-sheets/format';
   import { untrack } from 'svelte';
   import { t, tp } from '../../../lib/i18n';
   import { steelSheets } from '../../../lib/store/steel-sheets.svelte';
@@ -45,7 +46,7 @@
             data-read={c.reading ? 'yes' : 'no'}
           >
             <span class="spp-n">{c.profile.name}</span>
-            <span class="spp-w">{tp('steelSheet.picker.weight', { w: c.profile.weight.toFixed(1) })}</span>
+            <span class="spp-w">{tp('steelSheet.picker.weight', { w: num(c.profile.weight, 1) })}</span>
             {#if !c.reading}
               <span class="spp-wait" title={t('steelSheet.picker.reading')} data-testid="steel-profile-reading">…</span>
             {:else if 'over' in c.reading}

@@ -1659,6 +1659,20 @@ const steelTr: Translations = {
   'steelSheet.check.flexure': 'Eğilme',
   'steelSheet.check.shear': 'Kesme',
   'steelSheet.check.interaction': 'Eksenel kuvvet ve eğilme',
+  'steelSheet.exportXlsx': 'Tüm çizelge Excel olarak',
+  'steelSheet.fileName': 'celik-cizelge',
+  'steelSheet.cut.kgWithWaste': 'Firelı kg',
+  'steelSheet.cut.barsCount': 'Boy',
+  'steelSheet.cut.tooLongCount': 'Boydan uzun',
+  'steelSheet.exportStale': 'Çizelge güncel değil: dışa aktarmadan önce yeniden kontrol edin.',
+  'steelSheet.cut.state': 'Kontrol',
+  'steelSheet.cut.unverified': '{n} parça henüz sağlamıyor veya eksik: malzemeyi sipariş etmeden önce gözden geçirin.',
+  'steelSheet.leftOut.summary.one': '1 çelik çubuk bu çizelgede kontrol edilmiyor',
+  'steelSheet.leftOut.summary.other': '{n} çelik çubuk bu çizelgede kontrol edilmiyor',
+  'steelSheet.leftOut.composite': 'Kompozit kesit (çelik ve beton): {ids}',
+  'steelSheet.leftOut.variable': 'Çubuk boyunca değişken kesit: {ids}',
+  'steelSheet.leftOut.notDesigned': 'Davranışı nedeniyle etkisiz çubuklar: {ids}',
+  'steelSheet.leftOut.note': 'Bu çubuklar toplamların, kesim listesinin ve önerilerin dışında kalır.',
   'steelSheet.check.lateralTorsional': 'Yanal burulmalı burkulma (6.3.4, genel yöntem)',
   'steelSheet.mode.title': 'Çubuğun burkulma şekli',
   'steelSheet.mode.lateral': 'yanal yer değiştirme',
@@ -1776,6 +1790,7 @@ const steelTr: Translations = {
   'steel.bracing.hint': 'Her başlığın destek konumlarını çubuk başlangıcından metre cinsinden girin. Pozitif moment üst, negatif moment alt başlığı basınca sokar. Tek simetrili kesitlerde ters eğrilikte F.1(4) uyarınca iki başlığı da kontrol edin. Lx ve Ly, her eksen etrafındaki eğilme burkulmasında L\'nin yerine geçer. Net kesitin delikleri ve U katsayısı çubuğun uç birleşiminde belirtilir.',
   'steel.bracing.top': 'Üst başlığın tutulu noktaları (m)',
   'steel.bracing.bottom': 'Alt başlığın tutulu noktaları (m)',
+  'steelSheet.report.stale': 'Çelik tablosu güncel değil: raporun kontrollerini göstermesi için yeniden hesaplayın.',
 };
 
 export default withA360(steelTr, 'tr');
