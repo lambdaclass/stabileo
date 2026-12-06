@@ -32,9 +32,9 @@ function profileCounts(): Map<string, number> {
   return counts;
 }
 
-describe('the four regions Basic ships', () => {
-  it('covers Argentina, Europe, the US and Brazil, once each', () => {
-    expect(DESIGN_CODES.map((c) => c.region).sort()).toEqual(['AR', 'BR', 'EU', 'US']);
+describe('the regions the picker ships', () => {
+  it('covers each region once', () => {
+    expect(DESIGN_CODES.map((c) => c.region).sort()).toEqual(['AR', 'AU', 'BR', 'CN', 'EU', 'IN', 'JP', 'US']);
   });
 
   for (const code of DESIGN_CODES) {
@@ -96,11 +96,8 @@ describe('the catalogue as a whole', () => {
   });
 
   it('every European family a Eurocode user needs is offered', () => {
-    // The hollow families in particular: a European frame without a tube is
-    // not a small gap, and the note explaining which tubes ship was already
-    // written while none were listed.
     const eu = familiesForCode('eurocode-3');
-    for (const f of ['IPE', 'HEA', 'HEB', 'L', 'CHS', 'RHS', 'SHS']) {
+    for (const f of ['IPE', 'HEA', 'HEB', 'L', 'HFCHS', 'HFRHS', 'HFSHS', 'CFCHS', 'CFRHS', 'CFSHS']) {
       expect(eu, `Eurocode 3 must offer ${f}`).toContain(f);
     }
   });

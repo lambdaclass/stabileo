@@ -17,12 +17,12 @@ import type { StressMeasure, AnswerContext } from './exercise-spec';
 import { resolveSectionState } from '../../lib/section/state';
 import { canonicalStressState } from '../../lib/section/stress-state';
 import { stationForces2D } from '../../lib/section/panel';
-import { ALL_PROFILES } from '../../lib/data/steel-profiles';
+import { profileNamed } from '../../lib/data/steel-profiles';
 import { drawingGeometry } from '../../lib/section/drawing';
 
 /** Build a section from a catalogue profile name, resolved and ready. */
 export function sectionFromProfile(name: string): Section | null {
-  const p = ALL_PROFILES.find((x) => x.name.trim().toUpperCase() === name.trim().toUpperCase());
+  const p = profileNamed(name);
   if (!p) return null;
   const sec = {
     id: 1,

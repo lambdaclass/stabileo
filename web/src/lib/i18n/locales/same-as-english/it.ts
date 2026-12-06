@@ -386,6 +386,8 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "wb.stations5",
   "writeLoad.sameAsI",
   "xls.col.supportType",
+  "cat.region.AR",
+  "cat.region.IN",
   'admin.ads.cost.basis.accounts',
   'admin.ads.cost.perCol',
   'admin.ads.spend.src.import',
