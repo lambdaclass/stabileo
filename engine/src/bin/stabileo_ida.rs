@@ -19,7 +19,7 @@ compile_error!(
 #[cfg(not(target_arch = "wasm32"))]
 mod native_cli {
     use dedaliano_engine::solver::nonlinear_dynamic::{
-        bracket_record_collapse, bracket_record_collapse_with_options, bracket_rel_width,
+        bracket_catalog, bracket_record_collapse_with_options, bracket_rel_width,
         compute_intensity_scale, default_time_history_intervals, design_3bay_smf,
         design_8st_omega_upper_base_w14x120, load_catalog_bin, parse_catalog_bytes,
         refine_accel_preserving_ramp, run_ida_suite, run_ida_suite_rel, sdof_sa_exact_checked,
@@ -29,8 +29,6 @@ mod native_cli {
         SynchronizedRoofTrace, G_ACC, IMK_CONSTITUTIVE_VARIANT, MAX_CATALOG_BYTES,
         SA_CONVENTION_DISCRETE_SAMPLE_MAX,
     };
-    #[cfg(feature = "parallel")]
-    use rayon::prelude::*;
     use serde::{Deserialize, Serialize};
     use std::collections::BTreeMap;
     use std::env;
@@ -3585,14 +3583,8 @@ mod native_cli {
         println!("\n=== 2. Auditing 20st_baseline_modal via shared bracket routine ===");
         let m20b = SmfModel2D::build(design_3bay_smf(20, "baseline")?)?;
         let cfg_20 = IdaBracketConfig::standard(7, Some(0.01))?;
-        let bracket_20 = |rec: &GroundMotionRecord| {
-            bracket_record_collapse(&m20b, rec, DampingMode::Modal { zeta: 0.05 }, &cfg_20)
-        };
-        #[cfg(feature = "parallel")]
-        let per_rec_20: Result<Vec<_>, String> = catalog.par_iter().map(bracket_20).collect();
-        #[cfg(not(feature = "parallel"))]
-        let per_rec_20: Result<Vec<_>, String> = catalog.iter().map(bracket_20).collect();
-        let per_rec_20 = per_rec_20?;
+        let per_rec_20 =
+            bracket_catalog(&m20b, DampingMode::Modal { zeta: 0.05 }, &catalog, &cfg_20)?;
         let total_att_20: usize = per_rec_20.iter().map(|r| r.runs).sum();
         let total_e_ovf_20: usize = per_rec_20.iter().map(|r| r.n_energy_overflow_attempts).sum();
         let worst_f = per_rec_20

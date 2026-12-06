@@ -8316,6 +8316,22 @@ pub fn run_ida_suite_rel(
     run_ida_suite_with_config(model, damping_mode, catalog, &cfg)
 }
 
+/// Brackets every record of `catalog`, in parallel with `--features parallel`. On failure it
+/// reports the first failing record in catalogue order, as the serial build does.
+pub fn bracket_catalog(
+    model: &SmfModel2D,
+    damping_mode: DampingMode,
+    catalog: &[GroundMotionRecord],
+    cfg: &IdaBracketConfig,
+) -> Result<Vec<RecordBracketResult>, String> {
+    let bracket = |rec: &GroundMotionRecord| bracket_record_collapse(model, rec, damping_mode, cfg);
+    #[cfg(feature = "parallel")]
+    let per_rec: Vec<Result<RecordBracketResult, String>> = catalog.par_iter().map(bracket).collect();
+    #[cfg(not(feature = "parallel"))]
+    let per_rec: Vec<Result<RecordBracketResult, String>> = catalog.iter().map(bracket).collect();
+    per_rec.into_iter().collect()
+}
+
 /// Full IDA suite driver using [`bracket_record_collapse`] with censor-aware and
 /// nonconvergence-safe statistics (never discards per-record bounds on censoring and
 /// never injects `Nonconverged` failures into physical collapse histograms or CIs).
@@ -8351,17 +8367,7 @@ pub fn run_ida_suite_with_config(
         _ => (Vec::new(), 0.0),
     };
 
-    #[cfg(feature = "parallel")]
-    let per_rec_res: Result<Vec<RecordBracketResult>, String> = catalog
-        .par_iter()
-        .map(|rec| bracket_record_collapse(model, rec, damping_mode, cfg))
-        .collect();
-    #[cfg(not(feature = "parallel"))]
-    let per_rec_res: Result<Vec<RecordBracketResult>, String> = catalog
-        .iter()
-        .map(|rec| bracket_record_collapse(model, rec, damping_mode, cfg))
-        .collect();
-    let per_rec = per_rec_res?;
+    let per_rec = bracket_catalog(model, damping_mode, catalog, cfg)?;
 
     let mut total_attempt_eres = 0usize;
     for out in &per_rec {
@@ -9415,6 +9421,30 @@ mod tests {
             assert!(m.modal().max_eigen_residual < 1e-11);
             assert!(m.modal().max_m_ortho_err < 1e-12);
         }
+    }
+
+    #[test]
+    fn test_bracket_catalog_reports_first_failing_record_in_catalogue_order() {
+        let m = SmfModel2D::build(design_3bay_smf(4, "baseline").unwrap()).unwrap();
+        let record = |record_id: String, accel_ms2: Vec<f64>| GroundMotionRecord {
+            event_id: format!("ev_{record_id}"),
+            record_id,
+            regime: "synthetic".to_string(),
+            dt_s: 0.01,
+            accel_ms2,
+        };
+        let mut records = vec![record("slow_zero_0".to_string(), vec![0.0; 1_900_000])];
+        records.extend((1..64).map(|k| record(format!("empty_{k}"), Vec::new())));
+        let cfg = IdaBracketConfig::standard(3, None).unwrap();
+        let damping = DampingMode::Modal { zeta: 0.05 };
+        let first = bracket_record_collapse(&m, &records[0], damping, &cfg).unwrap_err();
+        let serial = records
+            .iter()
+            .find_map(|r| bracket_record_collapse(&m, r, damping, &cfg).err())
+            .unwrap();
+        assert_eq!(serial, first);
+        assert_eq!(bracket_catalog(&m, damping, &records, &cfg).unwrap_err(), first);
+        assert_eq!(run_ida_suite_with_config(&m, damping, &records, &cfg).unwrap_err(), first);
     }
 
     #[cfg(feature = "parallel")]
